@@ -35,6 +35,7 @@ import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.recorder.ShaftRecorder;
 import dev.skysurveyor.screen.JournalScreen;
 import dev.skysurveyor.screen.SettingsScreen;
+import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.util.DataFolder;
 
 /**
@@ -55,9 +56,10 @@ public class Surveyor implements ClientModInitializer {
 
 	public static final ShaftRecorder RECORDER = new ShaftRecorder();
 	public static final LiveTracker TRACKER = new LiveTracker();
-	public static final LiveMoney MONEY = new LiveMoney();
-	public static final LiveJournal JOURNAL = new LiveJournal(TRACKER::inMiningArea, MONEY);
-	public static final LiveHud HUD = new LiveHud(TRACKER, JOURNAL, MONEY);
+	public static final LiveSettings SETTINGS = new LiveSettings();
+	public static final LiveMoney MONEY = new LiveMoney(SETTINGS);
+	public static final LiveJournal JOURNAL = new LiveJournal(TRACKER::inMiningArea, MONEY, SETTINGS);
+	public static final LiveHud HUD = new LiveHud(TRACKER, JOURNAL, MONEY, SETTINGS);
 
 	// unbound, only opens our own screen. old key name on purpose, options.txt saves by name
 	private static final KeyMapping JOURNAL_KEY = new KeyMapping("key.shaftjournal.journal", InputConstants.Type.KEYSYM,
@@ -74,7 +76,12 @@ public class Surveyor implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(TRACKER::onTick);
 		KeyMappingHelper.registerKeyMapping(JOURNAL_KEY);
 		ClientTickEvents.END_CLIENT_TICK.register(this::openJournalIfAsked);
-		ClientLifecycleEvents.CLIENT_STARTED.register(client -> MONEY.start(DataFolder.in(client.gameDirectory.toPath()), Objects.requireNonNullElse(modVersion(), "dev")));
+		ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
+			Path folder = DataFolder.in(client.gameDirectory.toPath());
+			// moneys io thread, config saves + reloads stay in order w/ price refreshes
+			SETTINGS.start(folder, MONEY::run);
+			MONEY.start(folder, Objects.requireNonNullElse(modVersion(), "dev"));
+		});
 		ClientLifecycleEvents.CLIENT_STARTED.register(JOURNAL::start);
 		ClientLifecycleEvents.CLIENT_STARTED.register(HUD::start);
 		ClientTickEvents.END_CLIENT_TICK.register(HUD::onTick);

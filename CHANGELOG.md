@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.22.0-alpha.16
+- No changes in game.
+
 ### 0.22.0-alpha.15
 - Fixed a journal line with missing fields breaking the HUD and journal on every start.
 - Fixed a cut off journal line losing the next shaft.

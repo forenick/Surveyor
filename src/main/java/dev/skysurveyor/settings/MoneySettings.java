@@ -1,4 +1,4 @@
-package dev.skysurveyor.money;
+package dev.skysurveyor.settings;
 
 import com.google.gson.annotations.SerializedName;
 

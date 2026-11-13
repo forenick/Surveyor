@@ -6,9 +6,10 @@ import java.util.regex.Matcher;
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.GemYield;
-import dev.skysurveyor.money.MoneySettings.Crystals;
-import dev.skysurveyor.money.MoneySettings.GemTier;
-import dev.skysurveyor.money.MoneySettings.SellPrice;
+import dev.skysurveyor.settings.MoneySettings;
+import dev.skysurveyor.settings.MoneySettings.Crystals;
+import dev.skysurveyor.settings.MoneySettings.GemTier;
+import dev.skysurveyor.settings.MoneySettings.SellPrice;
 
 // rules in docs/money-design.md
 public record PriceRules(ShaftValue.Prices prices, MoneySettings settings, ItemIds ids, TextPatterns patterns) {

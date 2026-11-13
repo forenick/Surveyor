@@ -39,6 +39,7 @@ import dev.skysurveyor.journal.LiveJournal;
 import dev.skysurveyor.journal.ToastText;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.money.MoneyStats;
+import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.SummarySettings;
 import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.SafeWrite;
@@ -57,6 +58,7 @@ public final class LiveHud {
 	private final LiveTracker tracker;
 	private final LiveJournal journal;
 	private final LiveMoney money;
+	private final LiveSettings settings;
 	private HudLayout layout = HudLayout.defaults();
 	// movable shaft toast, client thread only
 	private ToastText toast;
@@ -102,10 +104,11 @@ public final class LiveHud {
 	private record Prepared(Box box, List<String> lines, HudRenderer.Bounds bounds) {
 	}
 
-	public LiveHud(LiveTracker tracker, LiveJournal journal, LiveMoney money) {
+	public LiveHud(LiveTracker tracker, LiveJournal journal, LiveMoney money, LiveSettings settings) {
 		this.tracker = tracker;
 		this.journal = journal;
 		this.money = money;
+		this.settings = settings;
 	}
 
 	public void start(Minecraft client) {
@@ -316,7 +319,7 @@ public final class LiveHud {
 	// client thread. top right = vanillas toast slot, movable = drawn w/ the hud
 	public void showToast(ToastText text) {
 		Minecraft client = Minecraft.getInstance();
-		SummarySettings summary = money.summary();
+		SummarySettings summary = settings.get().summary();
 		if (summary.position() == SummarySettings.Position.TOP_RIGHT) {
 			client.gui.toastManager().addToast(new ShaftToast(client.font, text, summary.style(), summary.seconds()));
 			return;
@@ -342,7 +345,7 @@ public final class LiveHud {
 
 	private void drawToast(GuiGraphicsExtractor graphics, Minecraft client, int width, int height) {
 		if (toast == null) return;
-		SummarySettings summary = money.summary();
+		SummarySettings summary = settings.get().summary();
 		long shown = Math.round(summary.seconds() * 1000 * client.gui.toastManager().getNotificationDisplayTimeMultiplier());
 		long age = Util.getMillis() - toastAt;
 		if (!summary.movableToast() || age >= shown + TOAST_FADE) {

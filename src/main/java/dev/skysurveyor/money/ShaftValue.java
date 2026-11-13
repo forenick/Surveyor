@@ -14,8 +14,9 @@ import dev.skysurveyor.detection.ItemCount;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.GemYield;
 import dev.skysurveyor.journal.JournalEntry;
-import dev.skysurveyor.money.MoneySettings.Crystals;
-import dev.skysurveyor.money.MoneySettings.GemTier;
+import dev.skysurveyor.settings.MoneySettings;
+import dev.skysurveyor.settings.MoneySettings.Crystals;
+import dev.skysurveyor.settings.MoneySettings.GemTier;
 
 // rules in docs/money-design.md
 public record ShaftValue(List<Line> lines, List<CorpseValue> corpses) {

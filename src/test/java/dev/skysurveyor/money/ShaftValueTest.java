@@ -14,12 +14,13 @@ import dev.skysurveyor.journal.EntryBuilder;
 import dev.skysurveyor.journal.GemYield;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.SummaryText;
-import dev.skysurveyor.money.MoneySettings.Crystals;
-import dev.skysurveyor.money.MoneySettings.GemTier;
-import dev.skysurveyor.money.MoneySettings.OldShafts;
-import dev.skysurveyor.money.MoneySettings.SellPrice;
 import dev.skysurveyor.money.ShaftValue.Line;
 import dev.skysurveyor.money.ShaftValue.Part;
+import dev.skysurveyor.settings.MoneySettings;
+import dev.skysurveyor.settings.MoneySettings.Crystals;
+import dev.skysurveyor.settings.MoneySettings.GemTier;
+import dev.skysurveyor.settings.MoneySettings.OldShafts;
+import dev.skysurveyor.settings.MoneySettings.SellPrice;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;

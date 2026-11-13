@@ -3,10 +3,10 @@ package dev.skysurveyor.settings;
 import java.util.ArrayList;
 import java.util.List;
 
-import dev.skysurveyor.money.MoneySettings.Crystals;
-import dev.skysurveyor.money.MoneySettings.GemTier;
-import dev.skysurveyor.money.MoneySettings.OldShafts;
-import dev.skysurveyor.money.MoneySettings.SellPrice;
+import dev.skysurveyor.settings.MoneySettings.Crystals;
+import dev.skysurveyor.settings.MoneySettings.GemTier;
+import dev.skysurveyor.settings.MoneySettings.OldShafts;
+import dev.skysurveyor.settings.MoneySettings.SellPrice;
 import dev.skysurveyor.settings.Setting.Choice;
 import dev.skysurveyor.settings.Setting.Number;
 import dev.skysurveyor.settings.Setting.Option;
@@ -80,7 +80,7 @@ public final class SettingsList {
 			new Category(JOURNAL, "Journal", "journal_icon", "The journal screen and the summary after each shaft.", List.of(
 					new Section("Overview", List.of(
 							new Toggle("Group by day", "Sessions sit under a row per day with that day's totals.",
-									Settings::byDay, Settings::withByDay))),
+									s -> s.journal().byDay(), (s, v) -> s.withJournal(s.journal().withByDay(v))))),
 					new Section("Shaft summary", List.of(
 							new Choice<>("Show summary", "What you see when you leave a shaft.", List.of(
 									new Option<>(Show.TOAST, "Toast", "A short card that pops up for a few seconds."),

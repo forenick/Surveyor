@@ -58,11 +58,11 @@ import dev.skysurveyor.journal.SummaryText;
 import dev.skysurveyor.money.ChartTips;
 import dev.skysurveyor.money.CoinBreakdown;
 import dev.skysurveyor.money.Coins;
-import dev.skysurveyor.money.MoneySettings;
 import dev.skysurveyor.money.MoneyStats;
 import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.money.ShaftValue.Line;
 import dev.skysurveyor.money.ShaftValue.Part;
+import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.settings.Setting;
 import dev.skysurveyor.util.Format;
 
@@ -174,7 +174,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 	private boolean viewing;
 	private final boolean current;
 	private final boolean started;
-	private boolean byDay = Surveyor.MONEY.byDay();
+	private boolean byDay = byDaySetting();
 	private int sessionIndex;
 	private int selected;
 	private FlowLayout root;
@@ -247,10 +247,14 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 
 	// by day lives on the settings page now
 	private boolean byDayChanged() {
-		if (Surveyor.MONEY.byDay() == byDay) return false;
-		byDay = Surveyor.MONEY.byDay();
+		if (byDaySetting() == byDay) return false;
+		byDay = byDaySetting();
 		moneyChanges = Surveyor.MONEY.changes();
 		return true;
+	}
+
+	private static boolean byDaySetting() {
+		return Surveyor.SETTINGS.get().journal().byDay();
 	}
 
 	private void rebuild() {

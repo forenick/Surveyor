@@ -13,6 +13,7 @@ import org.slf4j.LoggerFactory;
 import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.money.LiveMoney;
+import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.SummarySettings;
 import dev.skysurveyor.util.DataFolder;
 
@@ -22,15 +23,17 @@ public final class LiveJournal {
 
 	private final Journal journal;
 	private final LiveMoney money;
+	private final LiveSettings settings;
 	// client thread only
 	private final List<JournalEntry> entries = new ArrayList<>();
 	private JournalFile file;
 	private Consumer<ToastText> toasts = text -> {
 	};
 
-	public LiveJournal(BooleanSupplier inMiningArea, LiveMoney money) {
+	public LiveJournal(BooleanSupplier inMiningArea, LiveMoney money, LiveSettings settings) {
 		journal = new Journal(TextPatterns.defaults(), inMiningArea, this::onEntry);
 		this.money = money;
+		this.settings = settings;
 	}
 
 	public void onToast(Consumer<ToastText> listener) {
@@ -108,7 +111,7 @@ public final class LiveJournal {
 		JournalEntry entry = money.withPrices(finished);
 		entries.add(entry);
 		if (file != null) file.append(entry);
-		SummarySettings.Show show = money.summary().show();
+		SummarySettings.Show show = settings.get().summary().show();
 		if (show.chat()) {
 			var chat = Minecraft.getInstance().gui.hud.getChat();
 			for (String line : SummaryText.lines(entry, journal.session(), money.value(entry), money.settings().isIronman())) {

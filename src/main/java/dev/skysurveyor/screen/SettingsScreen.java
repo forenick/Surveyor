@@ -79,7 +79,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> {
 			clamp(x + 12 + w <= screenW - TIP_MARGIN ? x + 12 : x - 12 - w, w, screenW), clamp(y - 12, h, screenH));
 
 	private final Screen parent;
-	private Settings settings = current();
+	private Settings settings = Surveyor.SETTINGS.get();
 	private String query = "";
 	private String category = SettingsList.MONEY;
 	private FlowLayout root;
@@ -111,10 +111,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> {
 
 	private static Identifier icon(String name) {
 		return Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/" + name + ".png");
-	}
-
-	private static Settings current() {
-		return new Settings(Surveyor.MONEY.settings(), Surveyor.MONEY.byDay(), Surveyor.MONEY.summary());
 	}
 
 	@Override
@@ -159,7 +155,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> {
 		}
 		for (Card card : List.copyOf(cards)) card.poll();
 		// hand edit picked up on the io thread
-		Settings now = current();
+		Settings now = Surveyor.SETTINGS.get();
 		if (!now.equals(settings)) {
 			settings = now;
 			refreshCards();
@@ -398,7 +394,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> {
 	}
 
 	private void updateSaveNote() {
-		String text = Surveyor.MONEY.saveError() == null ? "§8Saved in config.json" : "§cCould not save config.json, see the log";
+		String text = Surveyor.SETTINGS.saveError() == null ? "§8Saved in config.json" : "§cCould not save config.json, see the log";
 		if (!text.equals(saveText)) saveNote.text(Component.literal(saveText = text));
 	}
 
@@ -425,11 +421,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> {
 	private boolean apply(Function<Settings, Settings> change) {
 		// a click lands before the tick, keep a number typed right before it
 		flushTyped();
-		Settings base = current();
-		Settings next = change.apply(base);
-		if (!next.money().equals(base.money())) Surveyor.MONEY.setSettings(next.money());
-		if (next.byDay() != base.byDay()) Surveyor.MONEY.setByDay(next.byDay());
-		if (!next.summary().equals(base.summary())) Surveyor.MONEY.setSummary(next.summary());
+		Settings next = Surveyor.SETTINGS.change(change);
 		if (next.equals(settings)) return false;
 		settings = next;
 		refreshCards();

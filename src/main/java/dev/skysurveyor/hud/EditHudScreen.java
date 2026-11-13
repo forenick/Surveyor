@@ -817,12 +817,12 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 
 	// null = toast isnt movable, nothing to place
 	private Box toastBox() {
-		if (!Surveyor.MONEY.summary().movableToast()) return null;
+		if (!Surveyor.SETTINGS.get().summary().movableToast()) return null;
 		return hud.layout().toastOrDefault();
 	}
 
 	private static SummarySettings.Style toastStyle() {
-		return Surveyor.MONEY.summary().style();
+		return Surveyor.SETTINGS.get().summary().style();
 	}
 
 	private HudRenderer.Bounds boundsOf(Box box) {
