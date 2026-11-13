@@ -6,6 +6,7 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
+import dev.skysurveyor.journal.EntryBuilder;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.Drops;
@@ -20,8 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 // made up coins, not real ones
 class CoinBreakdownTest {
 	private static JournalEntry entry(long entered) {
-		return new JournalEntry(JournalEntry.VERSION, 0, "JADE_1", entered, 60_000, "BYE", 0, null, List.of(), 0, List.of(),
-				List.of(), List.of(), null, 0, 0, Map.of(), Map.of(), Map.of(), null, List.of(), Map.of(), null);
+		return EntryBuilder.entry().enteredAt(entered).build();
 	}
 
 	private static MoneyStats stats() {

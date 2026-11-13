@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.22.0-alpha.11
+- No changes in game.
+
 ### 0.22.0-alpha.10
 - Shaft summary as a toast. Chat, both or off in Settings.
 - Toast style, time and position, top right or anywhere in Edit HUD.

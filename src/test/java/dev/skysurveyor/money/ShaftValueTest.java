@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import dev.skysurveyor.detection.CorpseLoot;
 import dev.skysurveyor.detection.ItemCount;
 import dev.skysurveyor.detection.TextPatterns;
+import dev.skysurveyor.journal.EntryBuilder;
 import dev.skysurveyor.journal.GemYield;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.SummaryText;
@@ -61,9 +62,9 @@ class ShaftValueTest {
 		Map<String, Long> other = new HashMap<>();
 		other.put("Rough Sapphire Gemstone", 6_400L);
 		other.put("Glossy Gemstone", 2L);
-		return new JournalEntry(JournalEntry.VERSION, 0, "JADE_1", 0, 600_000, "BYE", 1_000, null, List.of(), 0, loots,
-				List.of(), List.of(300_000L), null, 2, 0, Map.of(), Map.of(), Map.of(),
-				new GemYield("Jade", 0, 800, 0, 0, 0), List.of("Jade Crystal"), other, null);
+		return EntryBuilder.entry().durationMillis(600_000).exitPowder(1_000).loots(loots).campfiresAt(List.of(300_000L))
+				.scrapFound(2).gems(new GemYield("Jade", 0, 800, 0, 0, 0)).crystals(List.of("Jade Crystal")).otherDrops(other)
+				.build();
 	}
 
 	private static ShaftValue value(MoneySettings settings) {
@@ -136,9 +137,8 @@ class ShaftValueTest {
 	void npcPriceOnlyWhenNothingElse() {
 		JournalEntry e = entry();
 		Map<String, Long> drops = Map.of("Redstone Dust", 100L, "Pixie Dust", 2L);
-		JournalEntry withDrops = new JournalEntry(e.version(), e.sessionId(), e.shaftId(), e.enteredAt(), e.durationMillis(),
-				e.exit(), e.exitPowder(), null, e.corpses(), 0, List.of(), List.of(), List.of(), null, 0, 0, Map.of(), Map.of(),
-				Map.of(), null, List.of(), drops, null);
+		JournalEntry withDrops = EntryBuilder.from(e).loots(List.of()).campfiresAt(List.of()).scrapFound(0).gems(null)
+				.crystals(List.of()).otherDrops(drops).build();
 		ShaftValue value = ShaftValue.of(withDrops, PRICES::get, MoneySettings.DEFAULTS, IDS, PATTERNS);
 		// npc, no bazaar tax
 		assertEquals(100 + 10, value.total(Part.OTHER), 1e-6);
@@ -170,9 +170,7 @@ class ShaftValueTest {
 	void oldEntriesGuessOtherDrops() {
 		JournalEntry e = entry();
 		Map<String, Long> sacks = Map.of("Rough Jade Gemstone", 1_000L, "Flawed Onyx Gemstone", 20L, "Glossy Gemstone", 2L);
-		JournalEntry old = new JournalEntry(e.version(), e.sessionId(), e.shaftId(), e.enteredAt(), e.durationMillis(), e.exit(),
-				e.exitPowder(), null, e.corpses(), 0, e.loots(), e.mayhemBuffs(), e.campfiresAt(), null, 2, 0, Map.of(), sacks,
-				Map.of(), e.gems(), null, null, null);
+		JournalEntry old = EntryBuilder.from(e).sacksAdded(sacks).crystals(null).otherDrops(null).build();
 		ShaftValue value = ShaftValue.of(old, PRICES::get, MoneySettings.DEFAULTS, IDS, PATTERNS);
 		assertEquals(List.of(new Line(Part.OTHER, "Glossy Gemstone", 2, 100_000 * TAX)),
 				value.lines().stream().filter(l -> l.part() == Part.OTHER).toList());
@@ -185,9 +183,8 @@ class ShaftValueTest {
 		// 160 glacite supercrafted into 1 enchanted, made up counts
 		Map<String, Long> added = Map.of("Glacite", 160L, "Enchanted Glacite", 1L, "Glossy Gemstone", 2L);
 		Map<String, Long> removed = Map.of("Glacite", 160L);
-		JournalEntry old = new JournalEntry(e.version(), e.sessionId(), e.shaftId(), e.enteredAt(), e.durationMillis(), e.exit(),
-				e.exitPowder(), null, e.corpses(), 0, List.of(), e.mayhemBuffs(), e.campfiresAt(), null, 2, 0, Map.of(), added,
-				removed, e.gems(), null, null, null);
+		JournalEntry old = EntryBuilder.from(e).loots(List.of()).sacksAdded(added).sacksRemoved(removed).crystals(null)
+				.otherDrops(null).build();
 		assertEquals(Map.of("Enchanted Glacite", 1L, "Glossy Gemstone", 2L), ShaftValue.otherDrops(old, PATTERNS));
 	}
 
@@ -198,9 +195,8 @@ class ShaftValueTest {
 		ItemIds ids = ItemIds.bundled(Map.of("Frozen Crystal", "FROZEN_CRYSTAL"));
 		Map<String, ItemPrice> prices = new HashMap<>(PRICES);
 		prices.put("FROZEN_CRYSTAL", bz(1_000, 1_100));
-		JournalEntry withDrops = new JournalEntry(e.version(), e.sessionId(), e.shaftId(), e.enteredAt(), e.durationMillis(),
-				e.exit(), e.exitPowder(), null, e.corpses(), 0, List.of(), List.of(), List.of(), null, 0, 0, Map.of(), Map.of(),
-				Map.of(), null, List.of(), Map.of("Frozen Crystal", 3L), null);
+		JournalEntry withDrops = EntryBuilder.from(e).loots(List.of()).campfiresAt(List.of()).scrapFound(0).gems(null)
+				.crystals(List.of()).otherDrops(Map.of("Frozen Crystal", 3L)).build();
 		MoneySettings zero = MoneySettings.DEFAULTS.withCrystals(Crystals.ZERO);
 		assertEquals(3_000 * TAX, ShaftValue.of(withDrops, prices::get, zero, ids, PATTERNS).total(Part.OTHER), 1e-6);
 	}

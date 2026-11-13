@@ -1,7 +1,6 @@
 package dev.skysurveyor.journal;
 
 import java.util.List;
-import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
@@ -14,8 +13,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class ToastTextTest {
 	private static JournalEntry entry(String exit, List<Corpse> corpses) {
-		return new JournalEntry(JournalEntry.VERSION, 0, "JASP_1", 0, 252_000, exit, 0, 60_000L, corpses, 0, List.of(), List.of(),
-				List.of(), null, 0, 0, Map.of(), Map.of(), Map.of(), null, List.of(), Map.of(), null);
+		return EntryBuilder.entry().shaftId("JASP_1").durationMillis(252_000).exit(exit).searchMillis(60_000L).corpses(corpses)
+				.build();
 	}
 
 	@Test

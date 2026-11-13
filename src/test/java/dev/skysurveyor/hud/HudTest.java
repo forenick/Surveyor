@@ -2,7 +2,10 @@ package dev.skysurveyor.hud;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import com.google.gson.JsonParseException;
 import org.junit.jupiter.api.Test;
@@ -33,6 +36,26 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 class HudTest {
+	// ids saved in hud.json + tags, see HudBoxText TAG
+	@Test
+	void everyValueHasAUsableIdAndExamples() {
+		Set<String> ids = new HashSet<>();
+		for (HudValue value : HudValue.values()) {
+			assertTrue(ids.add(value.id()), "id twice: " + value.id());
+			assertTrue(value.id().matches("[a-z_]+"), "not a tag id: " + value.id());
+			if (!value.hasNumber()) continue;
+			List<Range> ranges = new ArrayList<>(value.ranges());
+			if (ranges.isEmpty()) ranges.add(null);
+			for (Range range : ranges) {
+				Object example = HudData.EXAMPLE.get(value, range);
+				String where = value.id() + " " + range;
+				assertTrue(example != null, "no example for " + where);
+				Class<?> type = value.kind() == Kind.COINS || value.kind() == Kind.DECIMAL ? Double.class : Long.class;
+				assertEquals(type, example.getClass(), "example type of " + where);
+			}
+		}
+	}
+
 	@Test
 	void formatsEveryKind() {
 		assertEquals("1:42", HudFormat.format(Kind.TIME, 0, 102_900L));
