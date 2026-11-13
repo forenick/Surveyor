@@ -137,6 +137,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 	private static final Identifier SESSION_ICON = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/session_icon.png");
 	private static final Identifier STATS_ICON = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/stats_icon.png");
 	private static final Identifier SETTINGS_ICON = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/settings_icon.png");
+	private static final Identifier MOVE_ICON = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/move_icon.png");
 	private static final Identifier OPEN_ARROW = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/open_arrow.png");
 	private static final Identifier PREV_ARROW = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/prev_arrow.png");
 	private static final int RECENT_SESSIONS = 5;
@@ -333,11 +334,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		title.margins(Insets.of(0, 0, 2, 8));
 		List<ButtonComponent> tabs = List.of(tabButton("Overview", Tab.OVERVIEW), tabButton("Session", Tab.SESSION),
 				tabButton("Stats", Tab.STATS));
-		ButtonComponent editHud = UIComponents.button(Component.literal("Edit HUD"),
+		IconButton editHud = new IconButton(Component.literal("§fEdit HUD"), MOVE_ICON, 8, 8,
 				b -> minecraft.gui.setScreen(new EditHudScreen(this, Surveyor.HUD)));
-		// same as owo's content(6)
-		editHud.horizontalSizing(Sizing.fixed(font.width("Edit HUD") + 20));
-		editHud.margins(Insets.left(6));
 		IconButton settings = new IconButton(Component.literal("§fSettings"), SETTINGS_ICON, 8, 8,
 				b -> minecraft.gui.setScreen(new SettingsScreen(this)));
 		settings.margins(Insets.left(6));
@@ -385,7 +383,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 	}
 
 	private ButtonComponent backButton(String text) {
-		ButtonComponent back = UIComponents.button(Component.literal(text), b -> {
+		ButtonComponent back = PackButton.button(Component.literal(text), b -> {
 			viewing = false;
 			rebuild();
 		});
@@ -427,7 +425,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 	}
 
 	private ButtonComponent button(String text, boolean active, Runnable action) {
-		ButtonComponent button = UIComponents.button(Component.literal(text), b -> action.run());
+		ButtonComponent button = PackButton.button(Component.literal(text), b -> action.run());
 		button.active(active);
 		button.horizontalSizing(Sizing.fixed(ARROW_WIDTH));
 		return button;

@@ -26,6 +26,7 @@ final class IconButton extends ButtonComponent {
 		this.icon = icon;
 		this.iconWidth = iconWidth;
 		this.iconHeight = iconHeight;
+		renderer(PackButton.RENDERER);
 		horizontalSizing(Sizing.fixed(Minecraft.getInstance().font.width(message) + iconWidth + gap() + 12));
 	}
 

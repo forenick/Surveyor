@@ -56,6 +56,7 @@ import dev.skysurveyor.hud.HudLayout.Background;
 import dev.skysurveyor.hud.HudLayout.Box;
 import dev.skysurveyor.hud.HudLayout.Line;
 import dev.skysurveyor.journal.ToastText;
+import dev.skysurveyor.screen.PackButton;
 import dev.skysurveyor.screen.SafeLabel;
 import dev.skysurveyor.settings.SummarySettings;
 
@@ -1723,7 +1724,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		button.verticalSizing(Sizing.fixed(CHOICE));
 		button.horizontalSizing(Sizing.fixed(4 + 8 + 3 + font.width(text) + 4));
 		button.renderer((graphics, b, delta) -> {
-			ButtonComponent.Renderer.VANILLA.draw(graphics, b, delta);
+			PackButton.RENDERER.draw(graphics, b, delta);
 			int x = b.getX() + 4;
 			int y = b.getY() + (b.getHeight() - 8) / 2;
 			graphics.fill(x - 1, y - 1, x + 9, y + 9, 0xFF000000);
@@ -1925,7 +1926,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		ButtonComponent button = drawnButton(redo ? "Redo" : "Undo", action);
 		button.horizontalSizing(Sizing.fixed(BUTTON + 4));
 		button.renderer((graphics, b, delta) -> {
-			ButtonComponent.Renderer.VANILLA.draw(graphics, b, delta);
+			PackButton.RENDERER.draw(graphics, b, delta);
 			drawIcon(graphics, UNDO_ICON, b.getX() + (b.getWidth() - 8) / 2, b.getY() + (b.getHeight() - UNDO_ICON.length) / 2,
 					redo, b.isActive() ? 0xFFFFFFFF : 0xFF707070);
 		});
@@ -1949,7 +1950,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		ButtonComponent button = drawnButton(text.isEmpty() ? name : text, action);
 		button.horizontalSizing(Sizing.fixed(text.isEmpty() ? CHOICE + 2 : 5 + 8 + 4 + font.width(text) + 5));
 		button.renderer((graphics, b, delta) -> {
-			ButtonComponent.Renderer.VANILLA.draw(graphics, b, delta);
+			PackButton.RENDERER.draw(graphics, b, delta);
 			int x = text.isEmpty() ? b.getX() + (b.getWidth() - 8) / 2 : b.getX() + 5;
 			icon.draw(graphics, x, b.getY(), b.getHeight());
 			if (!text.isEmpty()) graphics.text(font, text, x + 12, b.getY() + (b.getHeight() - 8) / 2, 0xFFFFFFFF, true);
@@ -1972,7 +1973,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 	}
 
 	private static ButtonComponent button(String text, Consumer<ButtonComponent> action) {
-		ButtonComponent button = UIComponents.button(Component.literal(text), action);
+		ButtonComponent button = PackButton.button(Component.literal(text), action);
 		button.horizontalSizing(Sizing.content(4));
 		button.verticalSizing(Sizing.fixed(BUTTON));
 		return button;
@@ -1992,6 +1993,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		DrawnButton(String name, Consumer<ButtonComponent> action) {
 			super(Component.empty(), action);
 			this.name = name;
+			renderer(PackButton.RENDERER);
 		}
 
 		@Override

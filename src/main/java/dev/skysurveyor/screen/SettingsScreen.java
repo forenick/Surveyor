@@ -67,6 +67,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> {
 	private static final int TIP_MARGIN = 5;
 	// typed number applies after this many quiet ticks or on click away
 	private static final int TYPE_DELAY = 10;
+	private static final Identifier SETTINGS_ICON = icon("settings_icon");
 	private static final Identifier SEARCH_ICON = icon("search_icon");
 	private static final Identifier RESET_ICON = icon("reset_icon");
 	private static final Identifier RESET_ALL_ICON = icon("reset_red_icon");
@@ -213,8 +214,12 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> {
 		bar.padding(Insets.of(BAR_PADDING));
 		bar.gap(BAR_GAP);
 		bar.verticalAlignment(VerticalAlignment.CENTER);
-		LabelComponent title = label("§bSurveyor §7Settings");
+		FlowLayout title = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
+		title.gap(3);
+		title.verticalAlignment(VerticalAlignment.CENTER);
 		title.margins(Insets.left(2));
+		title.child(UIComponents.texture(SETTINGS_ICON, 0, 0, 8, 8, 8, 8));
+		title.child(label("§fSurveyor §7Settings"));
 		bar.child(title);
 		bar.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.content()));
 		bar.child(UIComponents.texture(SEARCH_ICON, 0, 0, 8, 8, 8, 8));
@@ -226,10 +231,9 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> {
 		search.setHint(Component.literal("Search settings").setStyle(EditBox.SEARCH_HINT_STYLE));
 		homeFields.add(search);
 		bar.child(search);
-		ButtonComponent back = UIComponents.button(Component.literal("Back"), b -> onClose());
+		ButtonComponent back = PackButton.button(Component.literal("Back"), b -> onClose());
 		// same as owo's content(6)
 		back.horizontalSizing(Sizing.fixed(font.width("Back") + 20));
-		back.verticalSizing(Sizing.fixed(BUTTON + 2));
 		back.margins(Insets.left(2));
 		bar.child(back);
 		return bar;

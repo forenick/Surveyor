@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 0.22.0-alpha.17
+- Even gaps between the journal's top bar buttons.
+- Edit HUD button has a move icon.
+- Settings title is white with the settings icon, and its top bar is the same height as the journal's.
+- Buttons use the resource pack's button texture.
+
 ### 0.22.0-alpha.16
 - No changes in game.
 
