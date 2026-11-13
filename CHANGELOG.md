@@ -4,6 +4,8 @@
 
 ## Unreleased
 - New mod icon.
+
+## 0.21.3 (2026-11-13)
 - Fixed the HUD frame taking the colour of the last hovered item with Iconographic.
 
 ## 0.21.2 (2026-11-13)
