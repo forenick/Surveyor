@@ -10,21 +10,18 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 
+import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.detection.CorpseLoot;
 import dev.skysurveyor.detection.ItemCount;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.GemYield;
 import dev.skysurveyor.journal.JournalEntry;
-import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.money.MoneySettings.Crystals;
 import dev.skysurveyor.money.MoneySettings.GemTier;
 import dev.skysurveyor.money.MoneySettings.SellPrice;
 
 // rules in docs/money-design.md
 public record ShaftValue(List<Line> lines, List<CorpseValue> corpses) {
-	// key per corpse (research/01)
-	private static final Map<String, String> KEYS = Map.of("Umber", "Umber Key", "Tungsten", "Tungsten Key",
-			"Vanguard", "Skeleton Key");
 	// portable campfire recipe (research/01)
 	private static final int CAMPFIRE_MATCH_STICKS = 16;
 	// perfect = 5 flawless + crystal (research/01)
@@ -116,7 +113,7 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses) {
 				if (line.coins() == null) unpriced++;
 				else lootCoins += line.coins();
 			}
-			String key = KEYS.get(corpse.type());
+			String key = CorpseType.key(corpse.type());
 			Double keyCost = null;
 			if (key != null) {
 				keys.merge(key, 1L, Long::sum);
@@ -180,7 +177,7 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses) {
 			for (ItemCount item : corpse.items()) drops.merge(item.item(), -item.count(), Long::sum);
 		}
 		if (entry.sacksRemoved() != null) entry.sacksRemoved().forEach((item, count) -> drops.merge(item, -count, Long::sum));
-		String type = JournalStats.type(entry);
+		String type = entry.shaftType();
 		drops.entrySet().removeIf(e -> e.getValue() <= 0 || GemYield.isShaftGem(e.getKey(), type, patterns));
 		return drops;
 	}
@@ -195,12 +192,7 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses) {
 			Matcher m = patterns.match("gem.item", item);
 			if (m != null) {
 				Double perFine = gemPerFine(m.group("gem"));
-				int steps = switch (m.group("quality")) {
-					case "Rough" -> 2;
-					case "Flawed" -> 1;
-					default -> 0;
-				};
-				return perFine == null ? null : perFine / Math.pow(GemYield.RECIPE, steps);
+				return perFine == null ? null : perFine / GemYield.countPerFine(m.group("quality"));
 			}
 			if ((m = patterns.match("crystal.item", item)) != null) return crystal(m.group("gem"));
 			return sell(ids.id(item));

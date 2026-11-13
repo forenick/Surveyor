@@ -104,8 +104,8 @@ public record MoneyStats(Double coins, int valued, Map<Part, Double> parts, Map<
 								had.unpriced() + corpse.unpriced(), loot));
 			}
 			if (!value.lines().isEmpty() && (best == null || value.net() > best.coins())) best = new Best(entry, value.net());
-			String type = JournalStats.type(entry);
-			if (type != null) types.put(type, plus(types.get(type), JournalStats.variant(entry), value));
+			String type = entry.shaftType();
+			if (type != null) types.put(type, plus(types.get(type), entry.variant(), value));
 		}
 		BestRate bestRate = null;
 		for (SessionSummary session : sessions) {

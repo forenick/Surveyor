@@ -15,6 +15,7 @@ import dev.skysurveyor.detection.RecordingReplay;
 import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.ShaftTracker;
 import dev.skysurveyor.detection.TextPatterns;
+import dev.skysurveyor.util.Format;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -256,9 +257,9 @@ class JournalTest {
 
 	@Test
 	void durations() {
-		assertEquals("45s", SummaryText.duration(45_999));
-		assertEquals("12m 27s", SummaryText.duration(747_000));
-		assertEquals("1h 03m", SummaryText.duration(3_780_000));
+		assertEquals("45s", Format.duration(45_999));
+		assertEquals("12m 27s", Format.duration(747_000));
+		assertEquals("1h 03m", Format.duration(3_780_000));
 	}
 
 	private void replay(Path recording) throws IOException {

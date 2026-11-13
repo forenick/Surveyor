@@ -9,11 +9,11 @@ import java.util.function.Function;
 
 import dev.skysurveyor.journal.JournalStats.Drops;
 import dev.skysurveyor.journal.JournalStats.ItemDrop;
-import dev.skysurveyor.journal.SummaryText;
 import dev.skysurveyor.money.MoneyStats.CorpseCoins;
 import dev.skysurveyor.money.MoneyStats.ItemCoins;
 import dev.skysurveyor.money.MoneyStats.TypeCoins;
 import dev.skysurveyor.money.ShaftValue.Part;
+import dev.skysurveyor.util.Format;
 
 // stats tooltips as §-coded lines, "" = small gap, items cut until it fits maxHeight
 public final class CoinBreakdown {
@@ -79,7 +79,7 @@ public final class CoinBreakdown {
 			lines.add("§7Avg per shaft " + coins(money.perShaft()) + " §8(" + money.valued() + " shafts)");
 		}
 		if (perHour != null) {
-			lines.add("§7Avg per hour shafting " + coins(perHour) + " §8(" + SummaryText.duration(timeMillis) + ")");
+			lines.add("§7Avg per hour shafting " + coins(perHour) + " §8(" + Format.duration(timeMillis) + ")");
 		}
 		long unpriced = money.items().values().stream().flatMap(m -> m.values().stream()).filter(i -> i.coins() == null).count();
 		if (unpriced > 0) lines.add(unpriced(unpriced, money.ironman()));
@@ -100,7 +100,7 @@ public final class CoinBreakdown {
 			lines.add("§7Avg per shaft " + coins(money.perShaft()) + " §8(" + money.valued() + " shafts)");
 		}
 		if (perHour != null) {
-			lines.add("§7Avg per hour shafting " + coins(perHour) + " §8(" + SummaryText.duration(timeMillis) + ")");
+			lines.add("§7Avg per hour shafting " + coins(perHour) + " §8(" + Format.duration(timeMillis) + ")");
 		}
 		return lines;
 	}
@@ -140,7 +140,7 @@ public final class CoinBreakdown {
 					.forEach(e -> {
 						ItemCoins priced = corpse == null ? null : corpse.items().get(e.getKey());
 						rows.add(new Row("§b" + chance(e.getValue().chance(drops.corpses())) + " §7"
-								+ SummaryText.number(e.getValue().count()) + " " + e.getKey(), priced == null ? null : priced.coins()));
+								+ Format.number(e.getValue().count()) + " " + e.getKey(), priced == null ? null : priced.coins()));
 					});
 			addRows(lines, rows, items, "", corpse != null, ironman);
 		}
@@ -230,8 +230,8 @@ public final class CoinBreakdown {
 	}
 
 	private static String count(Part part, double count) {
-		if (part == Part.MINED) return "≈" + SummaryText.decimal(count);
-		return SummaryText.number(Math.round(count));
+		if (part == Part.MINED) return "≈" + Format.decimal(count);
+		return Format.number(Math.round(count));
 	}
 
 	public static String coins(double coins) {

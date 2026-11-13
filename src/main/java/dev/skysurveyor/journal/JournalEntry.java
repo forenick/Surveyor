@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
 
 import dev.skysurveyor.detection.Corpse;
 import dev.skysurveyor.detection.CorpseLoot;
@@ -73,6 +74,31 @@ public record JournalEntry(
 		String type = shaft.id() == null ? null : shaft.id().type();
 		drops.entrySet().removeIf(e -> e.getValue() <= 0 || GemYield.isShaftGem(e.getKey(), type, patterns));
 		return drops;
+	}
+
+	// null = no id seen
+	public String shaftType() {
+		return idPart("type");
+	}
+
+	// f.e. "1", "2", "C" crystal, "L" littlefoot
+	public String variant() {
+		return idPart("variant");
+	}
+
+	private String idPart(String group) {
+		if (shaftId == null) return null;
+		Matcher m = TextPatterns.defaults().match("shaft.id", shaftId);
+		return m == null ? null : m.group(group);
+	}
+
+	// null = still inside, unknown name = UNKNOWN
+	public Shaft.ExitReason exitReason() {
+		if (exit == null) return null;
+		for (Shaft.ExitReason reason : Shaft.ExitReason.values()) {
+			if (reason.name().equals(exit)) return reason;
+		}
+		return Shaft.ExitReason.UNKNOWN;
 	}
 
 	public long corpsePowder() {

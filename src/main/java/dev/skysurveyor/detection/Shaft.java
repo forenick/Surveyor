@@ -35,11 +35,11 @@ public final class Shaft {
 	private long leftAt = -1;
 	private ExitReason exitReason;
 	boolean confirmed;
-	ShaftId id;
+	private ShaftId id;
 	private ExitReason pendingExit;
 	private long exitPowder;
-	Integer cold;
-	List<Corpse> corpses = List.of();
+	private Integer cold;
+	private List<Corpse> corpses = List.of();
 	private int extraCorpses;
 	private final List<CorpseLoot> loots = new ArrayList<>();
 	private final List<String> mayhemBuffs = new ArrayList<>();
@@ -58,7 +58,7 @@ public final class Shaft {
 	// corpse loot + supercrafts wait here until a sacks msg reports them
 	private final Map<String, Long> notMinedPending = new LinkedHashMap<>();
 	private final Map<String, Long> notMinedInSacks = new LinkedHashMap<>();
-	// goes up on every event, so callers can cache
+	// goes up on every change, so callers can cache
 	private int version;
 
 	Shaft(long enteredAt) {
@@ -105,6 +105,21 @@ public final class Shaft {
 			default -> {
 			}
 		}
+	}
+
+	void setId(ShaftId id) {
+		version++;
+		this.id = id;
+	}
+
+	void setCold(Integer cold) {
+		version++;
+		this.cold = cold;
+	}
+
+	void setCorpses(List<Corpse> corpses) {
+		version++;
+		this.corpses = corpses;
 	}
 
 	void leave(long now) {

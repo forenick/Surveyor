@@ -3,8 +3,10 @@ package dev.skysurveyor.journal;
 import java.util.ArrayList;
 import java.util.List;
 
+import dev.skysurveyor.detection.Shaft.ExitReason;
 import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.money.ShaftValue;
+import dev.skysurveyor.util.Format;
 
 // shaft toast, nicks short card (Docs/mockups/toast-v1.html)
 public record ToastText(String title, List<Row> rows) {
@@ -14,7 +16,7 @@ public record ToastText(String title, List<Row> rows) {
 	// session already incl entry, null = no session row. value null = no prices yet
 	public static ToastText of(JournalEntry entry, Journal.Session session, ShaftValue value) {
 		String title = "§e" + (entry.shaftId() == null ? "Mineshaft" : entry.shaftId()) + "  §f"
-				+ SummaryText.duration(entry.durationMillis()) + exit(entry.exit());
+				+ Format.duration(entry.durationMillis()) + exit(entry.exitReason());
 		List<Row> rows = new ArrayList<>();
 		if (!entry.corpses().isEmpty()) rows.add(new Row("Corpses", SummaryText.corpses(entry.corpses())));
 		if (value == null) {
@@ -26,16 +28,16 @@ public record ToastText(String title, List<Row> rows) {
 		if (session != null) {
 			String line = "§f" + session.shafts() + (session.shafts() == 1 ? " shaft" : " shafts");
 			Long average = session.averageSearchMillis();
-			if (average != null) line += "§7, avg spawn §f" + SummaryText.duration(average);
+			if (average != null) line += "§7, avg spawn §f" + Format.duration(average);
 			rows.add(new Row("Session", line));
 		}
 		return new ToastText(title, List.copyOf(rows));
 	}
 
-	private static String exit(String exit) {
+	private static String exit(ExitReason exit) {
 		return switch (exit) {
-			case "DEATH" -> " §c(froze)";
-			case "WARP" -> " §7(warped out)";
+			case DEATH -> " §c(froze)";
+			case WARP -> " §7(warped out)";
 			default -> "";
 		};
 	}

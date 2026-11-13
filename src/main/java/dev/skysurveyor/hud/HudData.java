@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.detection.Corpse;
 import dev.skysurveyor.detection.CorpseLoot;
@@ -191,7 +192,7 @@ public final class HudData {
 		if (corpses.isEmpty()) return null;
 		long looted = corpses.stream().filter(Corpse::looted).count();
 		Set<String> types = new LinkedHashSet<>();
-		for (String type : JournalStats.CORPSE_ORDER) {
+		for (String type : CorpseType.ORDER) {
 			if (corpses.stream().anyMatch(c -> c.type().equals(type))) types.add(type);
 		}
 		corpses.forEach(c -> types.add(c.type()));
