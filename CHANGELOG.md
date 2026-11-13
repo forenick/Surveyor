@@ -3,6 +3,14 @@
 [SemVer](https://semver.org). Betas are `X.Y.Z-beta.N` (GitHub pre-releases).
 
 ## Unreleased
+
+### 0.22.0-alpha.8
+- Fixed the HUD frame taking the colour of the last hovered item with Iconographic (also in 0.21.3).
+
+### 0.22.0-alpha.7
+- Mod icon with a midnight blue background.
+
+### 0.22.0-alpha.6
 - New mod icon.
 
 ## 0.21.3 (2026-11-13)
