@@ -354,13 +354,10 @@ public final class LiveHud {
 		}
 		float alpha = age < TOAST_FADE ? (float) age / TOAST_FADE : age > shown ? 1 - (float) (age - shown) / TOAST_FADE : 1;
 		Box box = layout.toastOrDefault();
-		HudRenderer.Bounds bounds = ToastRenderer.bounds(client.font, toast, summary.style(), box, width, height);
-		graphics.pose().pushMatrix();
-		graphics.pose().translate(bounds.x(), bounds.y());
-		graphics.pose().scale(box.scale, box.scale);
+		ToastRenderer.Size size = ToastRenderer.size(client.font, toast, summary.style());
+		HudRenderer.Bounds bounds = ToastRenderer.bounds(size, box, width, height);
 		// text under ~4% alpha isnt drawn anyway
-		ToastRenderer.draw(graphics, client.font, toast, summary.style(), Math.max(0.05f, alpha));
-		graphics.pose().popMatrix();
+		ToastRenderer.draw(graphics, client.font, toast, summary.style(), size, box, bounds, Math.max(0.05f, alpha));
 	}
 
 	private List<Prepared> prepare(Minecraft client, int width, int height) {

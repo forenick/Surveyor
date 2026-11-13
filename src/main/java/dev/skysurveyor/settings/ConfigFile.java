@@ -91,7 +91,7 @@ final class ConfigFile {
 			if (mtime == loadedMtime) return;
 			loadedMtime = mtime;
 			JsonObject json = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject();
-			// one by one, a broken section keeps the ones before it loaded
+			// one by one, a broken section keeps its last values, the others still load
 			for (ConfigSection<?> section : ConfigSection.ALL) load(section, json);
 			// fixed by hand, next save should work
 			saveError = null;
@@ -102,7 +102,11 @@ final class ConfigFile {
 	}
 
 	private <T> void load(ConfigSection<T> section, JsonObject json) {
-		T loaded = json.has(section.key()) ? section.read().apply(json.get(section.key())) : null;
-		set(section, loaded == null ? section.of(Settings.DEFAULTS) : loaded);
+		try {
+			T loaded = json.has(section.key()) ? section.read().apply(json.get(section.key())) : null;
+			set(section, loaded == null ? section.of(Settings.DEFAULTS) : loaded);
+		} catch (RuntimeException e) {
+			LOGGER.warn("Could not read \"{}\" in {}: {}", section.key(), file, e.toString());
+		}
 	}
 }

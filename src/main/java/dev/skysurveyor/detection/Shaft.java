@@ -58,7 +58,7 @@ public final class Shaft {
 	// corpse loot + supercrafts wait here until a sacks msg reports them
 	private final Map<String, Long> notMinedPending = new LinkedHashMap<>();
 	private final Map<String, Long> notMinedInSacks = new LinkedHashMap<>();
-	// goes up on every change, so callers can cache
+	// goes up on every change but cold, so callers can cache
 	private int version;
 
 	Shaft(long enteredAt) {
@@ -112,8 +112,8 @@ public final class Shaft {
 		this.id = id;
 	}
 
+	// no version bump, cold changes every few secs and never changes coins
 	void setCold(Integer cold) {
-		version++;
 		this.cold = cold;
 	}
 

@@ -118,6 +118,6 @@ public final class LiveJournal {
 				chat.addClientSystemMessage(Component.literal(line));
 			}
 		}
-		if (show.toast()) toasts.accept(ToastText.of(entry, journal.session(), money.value(entry)));
+		if (show.toast()) toasts.accept(ToastText.of(entry, journal.session(), money.value(entry), money.settings().isIronman()));
 	}
 }

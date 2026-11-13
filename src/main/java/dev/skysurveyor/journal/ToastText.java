@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import dev.skysurveyor.detection.Shaft.ExitReason;
+import dev.skysurveyor.money.CoinBreakdown;
 import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.util.Format;
@@ -14,23 +15,21 @@ public record ToastText(String title, List<Row> rows) {
 	}
 
 	// session already incl entry, null = no session row. value null = no prices yet
-	public static ToastText of(JournalEntry entry, Journal.Session session, ShaftValue value) {
+	public static ToastText of(JournalEntry entry, Journal.Session session, ShaftValue value, boolean ironman) {
 		String title = "§e" + (entry.shaftId() == null ? "Mineshaft" : entry.shaftId()) + "  §f"
 				+ Format.duration(entry.durationMillis()) + exit(entry.exitReason());
 		List<Row> rows = new ArrayList<>();
 		if (!entry.corpses().isEmpty()) rows.add(new Row("Corpses", SummaryText.corpses(entry.corpses())));
 		if (value == null) {
 			rows.add(new Row("Coins", "§8no prices yet"));
-		} else if (!value.lines().isEmpty()) {
+		} else if (value.lines().stream().allMatch(line -> line.coins() == null)) {
+			// a gold 0 would read as worth nothing
+			if (!value.lines().isEmpty()) rows.add(new Row("Coins", CoinBreakdown.noPrice(ironman)));
+		} else {
 			double net = value.net();
 			rows.add(new Row("Coins", (Math.round(net) < 0 ? "§c" : "§6") + Coins.signed(net)));
 		}
-		if (session != null) {
-			String line = "§f" + session.shafts() + (session.shafts() == 1 ? " shaft" : " shafts");
-			Long average = session.averageSearchMillis();
-			if (average != null) line += "§7, avg spawn §f" + Format.duration(average);
-			rows.add(new Row("Session", line));
-		}
+		if (session != null) rows.add(new Row("Session", SummaryText.session(session)));
 		return new ToastText(title, List.copyOf(rows));
 	}
 

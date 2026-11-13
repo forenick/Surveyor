@@ -258,7 +258,18 @@ class OldConfigTest {
 				}""", Files.readString(tmp.resolve("config.json")));
 	}
 
-	// sections load in file order, one gson cant read keeps the earlier ones
+	// a section gson cant read keeps its last values, the others still load
+	@Test
+	void brokenMoneyStillLoadsJournalAndSummary(@TempDir Path tmp) throws Exception {
+		Files.writeString(tmp.resolve("config.json"),
+				"{\"money\": {\"ironman\": 1}, \"journal\": {\"byDay\": false}, \"summary\": {\"show\": \"chat\"}}");
+		ConfigFile config = new ConfigFile(tmp);
+		config.reloadIfChanged();
+		assertEquals(MoneySettings.DEFAULTS, config.get().money());
+		assertFalse(byDay(config));
+		assertEquals(SummarySettings.Show.CHAT, config.get().summary().show());
+	}
+
 	@Test
 	void brokenSummaryKeepsMoneyAndJournal(@TempDir Path tmp) throws Exception {
 		Files.writeString(tmp.resolve("config.json"),

@@ -26,30 +26,43 @@ public final class ToastRenderer {
 	private static final int HUD_LINE = 10;
 	private static final int DARK = 0x80000000;
 
-	public record Size(int width, int height) {
+	public record Size(int width, int height, int labelWidth) {
 	}
 
 	private ToastRenderer() {
 	}
 
 	public static Size size(Font font, ToastText text, Style style) {
-		int textWidth = Math.max(font.width(title(text, style)), labelWidth(font, text) + LABEL_GAP + valueWidth(font, text));
+		int labelWidth = labelWidth(font, text);
+		int textWidth = Math.max(font.width(title(text, style)), labelWidth + LABEL_GAP + valueWidth(font, text));
 		int rows = text.rows().size();
-		if (style == Style.VANILLA) return new Size(Math.max(VANILLA_MIN_WIDTH, 2 * VANILLA_X + textWidth), 20 + rows * 12);
-		return new Size(textWidth + 2 * PADDING, 2 * PADDING + HUD_LINE + rows * HUD_LINE - 1);
+		if (style == Style.VANILLA) return new Size(Math.max(VANILLA_MIN_WIDTH, 2 * VANILLA_X + textWidth), 20 + rows * 12, labelWidth);
+		return new Size(textWidth + 2 * PADDING, 2 * PADDING + HUD_LINE + rows * HUD_LINE - 1, labelWidth);
 	}
 
 	public static HudRenderer.Bounds bounds(Font font, ToastText text, Style style, Box box, int screenWidth, int screenHeight) {
-		Size size = size(font, text, style);
+		return bounds(size(font, text, style), box, screenWidth, screenHeight);
+	}
+
+	public static HudRenderer.Bounds bounds(Size size, Box box, int screenWidth, int screenHeight) {
 		int width = Math.round(size.width() * box.scale);
 		int height = Math.round(size.height() * box.scale);
 		return new HudRenderer.Bounds(box.anchorX.start(box.offsetX, width, screenWidth),
 				box.anchorY.start(box.offsetY, height, screenHeight), width, height);
 	}
 
+	// movable spot, hud + editor
+	public static void draw(GuiGraphicsExtractor graphics, Font font, ToastText text, Style style, Size size, Box box,
+			HudRenderer.Bounds bounds, float alpha) {
+		graphics.pose().pushMatrix();
+		graphics.pose().translate(bounds.x(), bounds.y());
+		graphics.pose().scale(box.scale, box.scale);
+		draw(graphics, font, text, style, size, alpha);
+		graphics.pose().popMatrix();
+	}
+
 	// at 0,0 of the current pose, unscaled. alpha 0..1 for the hud fade
-	public static void draw(GuiGraphicsExtractor graphics, Font font, ToastText text, Style style, float alpha) {
-		Size size = size(font, text, style);
+	public static void draw(GuiGraphicsExtractor graphics, Font font, ToastText text, Style style, Size size, float alpha) {
 		int white = ARGB.white(alpha);
 		switch (style) {
 			case VANILLA -> sliced(graphics, size.width(), size.height(), white);
@@ -61,7 +74,7 @@ public final class ToastRenderer {
 		int y = vanilla ? 7 : PADDING;
 		// vanilla toasts draw text w/o shadow
 		graphics.text(font, title(text, style), x, y, white, !vanilla);
-		int valueX = x + labelWidth(font, text) + LABEL_GAP;
+		int valueX = x + size.labelWidth() + LABEL_GAP;
 		int rowY = vanilla ? 18 : PADDING + HUD_LINE;
 		for (ToastText.Row row : text.rows()) {
 			graphics.text(font, "§7" + row.label(), x, rowY, white, !vanilla);

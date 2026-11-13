@@ -152,6 +152,8 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 	private final Screen parent;
 	private final LiveHud hud;
 	private final Map<Box, HudRenderer.Bounds> drawn = new IdentityHashMap<>();
+	// one instance till its moved, drawn is by identity
+	private Box defaultToast;
 	private FlowLayout root;
 	private FlowLayout toolbar;
 	private LabelComponent toolbarTitle;
@@ -310,13 +312,11 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		}
 		Box toast = toastBox();
 		if (toast != null) {
-			HudRenderer.Bounds bounds = boundsOf(toast);
+			ToastText example = ToastText.example();
+			ToastRenderer.Size size = ToastRenderer.size(font, example, toastStyle());
+			HudRenderer.Bounds bounds = ToastRenderer.bounds(size, toast, width, height);
 			drawn.put(toast, bounds);
-			graphics.pose().pushMatrix();
-			graphics.pose().translate(bounds.x(), bounds.y());
-			graphics.pose().scale(toast.scale, toast.scale);
-			ToastRenderer.draw(graphics, font, ToastText.example(), toastStyle(), 1);
-			graphics.pose().popMatrix();
+			ToastRenderer.draw(graphics, font, example, toastStyle(), size, toast, bounds, 1);
 			graphics.outline(bounds.x() - 1, bounds.y() - 1, bounds.width() + 2, bounds.height() + 2,
 					toast == selected ? OUTLINE_SELECTED : OUTLINE);
 		}
@@ -481,7 +481,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 			// never moved = default spot, becomes a real one now
 			if (hud.layout().toast == null) {
 				hud.layout().toast = toast;
-				drawn.put(toast, toastBounds);
+				defaultToast = null;
 			}
 			hit = toast;
 		}
@@ -641,7 +641,10 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 				return;
 			}
 			armReset(false);
-			hud.setLayout(HudLayout.defaults());
+			HudLayout reset = HudLayout.defaults();
+			// boxes only, toast spot stays
+			reset.toast = hud.layout().toast;
+			hud.setLayout(reset);
 			// set here so it doesnt look like a late file load
 			shownLayout = hud.layout();
 			selected = null;
@@ -819,7 +822,9 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 	// null = toast isnt movable, nothing to place
 	private Box toastBox() {
 		if (!Surveyor.SETTINGS.get().summary().movableToast()) return null;
-		return hud.layout().toastOrDefault();
+		if (hud.layout().toast != null) return hud.layout().toast;
+		if (defaultToast == null) defaultToast = HudLayout.defaultToast();
+		return defaultToast;
 	}
 
 	private static SummarySettings.Style toastStyle() {
@@ -1987,13 +1992,12 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		return button;
 	}
 
-	private static final class DrawnButton extends ButtonComponent {
+	private static final class DrawnButton extends PackButton {
 		private final String name;
 
 		DrawnButton(String name, Consumer<ButtonComponent> action) {
 			super(Component.empty(), action);
 			this.name = name;
-			renderer(PackButton.RENDERER);
 		}
 
 		@Override

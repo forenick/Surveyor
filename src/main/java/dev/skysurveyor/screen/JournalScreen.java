@@ -136,7 +136,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 	private static final Identifier OVERVIEW_ICON = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/overview_icon.png");
 	private static final Identifier SESSION_ICON = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/session_icon.png");
 	private static final Identifier STATS_ICON = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/stats_icon.png");
-	private static final Identifier SETTINGS_ICON = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/settings_icon.png");
+	static final Identifier SETTINGS_ICON = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/settings_icon.png");
 	private static final Identifier MOVE_ICON = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/move_icon.png");
 	private static final Identifier OPEN_ARROW = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/open_arrow.png");
 	private static final Identifier PREV_ARROW = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/prev_arrow.png");
@@ -334,7 +334,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		title.margins(Insets.of(0, 0, 2, 8));
 		List<ButtonComponent> tabs = List.of(tabButton("Overview", Tab.OVERVIEW), tabButton("Session", Tab.SESSION),
 				tabButton("Stats", Tab.STATS));
-		IconButton editHud = new IconButton(Component.literal("§fEdit HUD"), MOVE_ICON, 8, 8,
+		IconButton editHud = new IconButton(Component.literal("Edit HUD"), MOVE_ICON, 8, 8,
 				b -> minecraft.gui.setScreen(new EditHudScreen(this, Surveyor.HUD)));
 		IconButton settings = new IconButton(Component.literal("§fSettings"), SETTINGS_ICON, 8, 8,
 				b -> minecraft.gui.setScreen(new SettingsScreen(this)));
@@ -347,10 +347,9 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		if (viewing) {
 			int date = font.width(day(sessions.get(sessionIndex).start()));
 			// 480 wide: title steps aside first, then "<" goes, so the date still fits
-			showTitle = navRoom(withTitle(items, title), backButton("Back")) >= date;
+			showTitle = navRoom(withTitle(items, title), backWidth("Back")) >= date;
 			if (showTitle) items = withTitle(items, title);
-			back = backButton("< Back");
-			if (navRoom(items, back) < date) back = backButton("Back");
+			back = backButton(navRoom(items, backWidth("< Back")) < date ? "Back" : "< Back");
 		} else {
 			items = withTitle(items, title);
 		}
@@ -365,10 +364,10 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 			SessionSummary shown = sessions.get(sessionIndex);
 			nav.child(back);
 			nav.child(button("<", sessionIndex < sessions.size() - 1, () -> showSession(sessionIndex + 1)));
-			nav.child(label("§f" + sessionRange(shown, navRoom(items, back))));
+			nav.child(label("§f" + sessionRange(shown, navRoom(items, fixedWidth(back)))));
 			nav.child(button(">", sessionIndex > 0, () -> showSession(sessionIndex - 1)));
 		} else if (tab == Tab.SESSION && current) {
-			nav.child(label("§f" + sessionRange(sessions.getFirst(), navRoom(items, null))));
+			nav.child(label("§f" + sessionRange(sessions.getFirst(), navRoom(items, 0))));
 		}
 		bar.child(nav);
 		bar.child(settings);
@@ -390,6 +389,11 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		back.horizontalSizing(Sizing.fixed(font.width(text) + 12));
 		back.margins(Insets.right(4));
 		return back;
+	}
+
+	// backButton() width + margin, w/o building one
+	private int backWidth(String text) {
+		return font.width(text) + 12 + 4;
 	}
 
 	private ButtonComponent tabButton(String name, Tab target) {
@@ -494,7 +498,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 				session.entries().stream().map(e -> Format.duration(e.durationMillis())).toList());
 		measured = measured(measured, "corpses", session.entries().stream().map(JournalScreen::corpses).toList());
 		measured = measured(measured, "coins", shaftCoins.stream().map(JournalScreen::coinText).toList());
-		if (session.entries().stream().allMatch(e -> e.campfiresAt().isEmpty())) {
+		if (session.entries().stream().allMatch(e -> campfires(e) == 0)) {
 			measured = measured.stream().filter(c -> !c.key().equals("campfire")).toList();
 		} else {
 			measured = measured(measured, "campfire", session.entries().stream().map(JournalScreen::campfireCell).toList());
@@ -575,9 +579,9 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 			powder += " §8(" + Format.number(entry.corpsePowder()) + " corpses + " + Format.number(entry.exitPowder()) + " exit)";
 		}
 		detail.child(keyValue("Powder", powder));
-		if (!entry.campfiresAt().isEmpty()) {
+		if (campfires(entry) > 0) {
 			String colds = colds(entry);
-			detail.child(keyValue("Campfires", "§f" + entry.campfiresAt().size() + (colds == null ? "" : " §7at " + colds)));
+			detail.child(keyValue("Campfires", "§f" + campfires(entry) + (colds == null ? "" : " §7at " + colds)));
 		}
 		if (entry.coldAtExit() != null) detail.child(keyValue("Cold at exit", "§b" + entry.coldAtExit() + "❄"));
 
@@ -665,11 +669,18 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		detail.child(wrapped("§8" + (saved ? "Prices from " + day(end) + " " + clock(end) : "Today's prices")));
 	}
 
-	// cold at use, count for shafts from before 0.22.0
+	// cold at use, count for shafts from before 0.22.0 or when some werent used
 	private static String campfireCell(JournalEntry entry) {
-		if (entry.campfiresAt().isEmpty() && (entry.campfireColds() == null || entry.campfireColds().isEmpty())) return "§8-";
+		int count = campfires(entry);
+		if (count == 0) return "§8-";
 		String colds = colds(entry);
-		return colds != null ? colds : "§f" + entry.campfiresAt().size();
+		if (colds == null) return "§f" + count;
+		return count > entry.campfireColds().size() ? "§f" + count + " §7at " + colds : colds;
+	}
+
+	// placed or used, whichever saw more
+	private static int campfires(JournalEntry entry) {
+		return Math.max(entry.campfiresAt().size(), entry.campfireColds() == null ? 0 : entry.campfireColds().size());
 	}
 
 	// null = no cold saved
@@ -1569,11 +1580,12 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 	}
 
 	// room left for the date: top bar minus its items, gaps, back and the < > arrows
-	private int navRoom(List<UIComponent> items, ButtonComponent back) {
+	// backWidth 0 = no back button
+	private int navRoom(List<UIComponent> items, int backWidth) {
 		// nav is one more bar item
 		int used = 2 * PADDING + 2 * BAR_PADDING + BAR_GAP * items.size() + 2 * ARROW_WIDTH + 2 * BAR_GAP;
 		for (UIComponent item : items) used += fixedWidth(item);
-		if (back != null) used += fixedWidth(back) + BAR_GAP;
+		if (backWidth > 0) used += backWidth + BAR_GAP;
 		return width - used;
 	}
 

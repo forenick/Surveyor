@@ -67,7 +67,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> {
 	private static final int TIP_MARGIN = 5;
 	// typed number applies after this many quiet ticks or on click away
 	private static final int TYPE_DELAY = 10;
-	private static final Identifier SETTINGS_ICON = icon("settings_icon");
 	private static final Identifier SEARCH_ICON = icon("search_icon");
 	private static final Identifier RESET_ICON = icon("reset_icon");
 	private static final Identifier RESET_ALL_ICON = icon("reset_red_icon");
@@ -218,7 +217,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> {
 		title.gap(3);
 		title.verticalAlignment(VerticalAlignment.CENTER);
 		title.margins(Insets.left(2));
-		title.child(UIComponents.texture(SETTINGS_ICON, 0, 0, 8, 8, 8, 8));
+		title.child(UIComponents.texture(JournalScreen.SETTINGS_ICON, 0, 0, 8, 8, 8, 8));
 		title.child(label("§fSurveyor §7Settings"));
 		bar.child(title);
 		bar.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.content()));

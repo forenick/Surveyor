@@ -16,6 +16,7 @@ public final class ShaftToast implements Toast {
 	private final ToastText text;
 	private final Style style;
 	private final long millis;
+	private final ToastRenderer.Size size;
 	private final int width;
 	private final int height;
 	private Visibility wanted = Visibility.SHOW;
@@ -24,7 +25,7 @@ public final class ShaftToast implements Toast {
 		this.text = text;
 		this.style = style;
 		this.millis = Math.round(seconds * 1000);
-		ToastRenderer.Size size = ToastRenderer.size(font, text, style);
+		size = ToastRenderer.size(font, text, style);
 		int inset = inset();
 		this.width = size.width() + 2 * inset;
 		this.height = size.height() + 2 * inset;
@@ -46,7 +47,7 @@ public final class ShaftToast implements Toast {
 		int inset = inset();
 		graphics.pose().pushMatrix();
 		graphics.pose().translate(inset, inset);
-		ToastRenderer.draw(graphics, font, text, style, 1);
+		ToastRenderer.draw(graphics, font, text, style, size, 1);
 		graphics.pose().popMatrix();
 	}
 

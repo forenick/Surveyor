@@ -3,7 +3,6 @@ package dev.skysurveyor.money;
 import java.util.Locale;
 import java.util.regex.Matcher;
 
-import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.GemYield;
 import dev.skysurveyor.settings.MoneySettings;
@@ -70,12 +69,6 @@ public record PriceRules(ShaftValue.Prices prices, MoneySettings settings, ItemI
 	// by key item name
 	public Double key(String key) {
 		return buy(ids.id(key));
-	}
-
-	// 0 = corpse needs no key
-	public Double keyCost(String corpseType) {
-		String key = CorpseType.key(corpseType);
-		return key == null ? Double.valueOf(0.0) : key(key);
 	}
 
 	public Double campfireCost() {

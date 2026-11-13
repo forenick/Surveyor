@@ -48,14 +48,17 @@ public final class SummaryText {
 		String coins = coins(value, ironman);
 		if (coins != null) lines.add(coins);
 
-		if (session != null) {
-			String line = " §7Session §f" + session.shafts() + (session.shafts() == 1 ? " shaft" : " shafts");
-			Long average = session.averageSearchMillis();
-			if (average != null) line += "§7, avg spawn §f" + Format.duration(average);
-			lines.add(line);
-		}
+		if (session != null) lines.add(" §7Session " + session(session));
 		lines.add(RULE);
 		return lines;
+	}
+
+	// chat + toast
+	static String session(Journal.Session session) {
+		String line = "§f" + session.shafts() + (session.shafts() == 1 ? " shaft" : " shafts");
+		Long average = session.averageSearchMillis();
+		if (average != null) line += "§7, avg spawn §f" + Format.duration(average);
+		return line;
 	}
 
 	static String coins(ShaftValue value, boolean ironman) {

@@ -2,6 +2,7 @@ package dev.skysurveyor.journal;
 
 import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.nio.ByteBuffer;
 import java.nio.channels.SeekableByteChannel;
 import java.nio.charset.StandardCharsets;
@@ -78,7 +79,8 @@ public final class JournalFile {
 	List<JournalEntry> read() throws IOException {
 		List<JournalEntry> entries = new ArrayList<>();
 		if (!Files.exists(file)) return entries;
-		try (BufferedReader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+		// replaces bad utf-8, newBufferedReader throws and one cut off char would hide every line
+		try (BufferedReader reader = new BufferedReader(new InputStreamReader(Files.newInputStream(file), StandardCharsets.UTF_8))) {
 			String line;
 			int number = 0;
 			while ((line = reader.readLine()) != null) {
@@ -101,7 +103,7 @@ public final class JournalFile {
 
 	// in every entry since 0.2.x, null = npe in hud and stats
 	private static boolean complete(JournalEntry entry) {
-		return entry.corpses() != null && entry.loots() != null && entry.mayhemBuffs() != null
+		return entry.exit() != null && entry.corpses() != null && entry.loots() != null && entry.mayhemBuffs() != null
 				&& entry.campfiresAt() != null && entry.pristineItems() != null && entry.sacksAdded() != null
 				&& entry.sacksRemoved() != null;
 	}

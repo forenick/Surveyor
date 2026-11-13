@@ -4,10 +4,19 @@
 
 ## Unreleased
 
+### 0.22.0-alpha.18
+- Buttons light up when picked with the keyboard.
+- Shaft toast says when nothing has a price instead of showing +0.
+- Reset all in Edit HUD keeps the toast's spot.
+- Fixed campfires missing from the shaft view and Session table when some weren't used.
+- Fixed a broken character in the journal file hiding every shaft.
+- Fixed one broken setting in config.json resetting the settings after it.
+
 ### 0.22.0-alpha.17
 - Even gaps between the journal's top bar buttons.
 - Edit HUD button has a move icon.
-- Settings title is white with the settings icon, and its top bar is the same height as the journal's.
+- Settings title is white with the settings icon.
+- Settings top bar is the same height as the journal's.
 - Buttons use the resource pack's button texture.
 
 ### 0.22.0-alpha.16
@@ -38,7 +47,7 @@
 - Cold at each campfire use in the shaft view, Session table and Stats.
 
 ### 0.22.0-alpha.8
-- Fixed the HUD frame taking the colour of the last hovered item with Iconographic (also in 0.21.3).
+- Fixed the HUD frame taking the colour of the last hovered item with Iconographic ([#1](https://github.com/forenick/Surveyor/issues/1), reported by @Raaf404).
 
 ### 0.22.0-alpha.7
 - Mod icon with a midnight blue background.

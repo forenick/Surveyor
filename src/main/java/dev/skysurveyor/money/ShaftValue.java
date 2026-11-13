@@ -110,7 +110,7 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses) {
 			Double keyCost = null;
 			if (key != null) {
 				keys.merge(key, 1L, Long::sum);
-				keyCost = v.keyCost(corpse.type());
+				keyCost = v.key(key);
 				if (keyCost == null) unpriced++;
 			}
 			corpses.add(new CorpseValue(corpse.type(), lootCoins, keyCost == null ? 0 : -keyCost, unpriced, List.copyOf(items)));

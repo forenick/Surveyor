@@ -41,7 +41,8 @@ class JournalFileTest {
 		Path path = dir.resolve("journal.jsonl");
 		// topaz line cut by hand after exitPowder
 		String cut = TOPAZ.substring(0, TOPAZ.indexOf(",\"searchMillis\"")) + "}";
-		String text = String.join("\n", JADE, "{}", cut, "{\"corpses\":null,\"loots\":[]}", PERIDOT_0_2, TOPAZ) + "\n";
+		String noExit = JADE.replace("\"exit\":\"BYE\",", "");
+		String text = String.join("\n", JADE, "{}", cut, "{\"corpses\":null,\"loots\":[]}", noExit, PERIDOT_0_2, TOPAZ) + "\n";
 		Files.writeString(path, text, StandardCharsets.UTF_8);
 
 		List<JournalEntry> entries = new JournalFile(path).read();
@@ -50,6 +51,22 @@ class JournalFileTest {
 		JournalStats.allTime(entries);
 		HudData.Totals.of(entries, TextPatterns.defaults());
 		assertEquals(text, Files.readString(path, StandardCharsets.UTF_8), "read never changes the file");
+	}
+
+	@Test
+	void badUtf8OnlyLosesItsOwnLine(@TempDir Path dir) throws IOException {
+		Path path = dir.resolve("journal.jsonl");
+		// write died inside a ❄ (e2 9d 84)
+		byte[] torn = {'{', '"', 'x', '"', ':', '"', (byte) 0xE2, (byte) 0x9D};
+		byte[] jade = (JADE + "\n").getBytes(StandardCharsets.UTF_8);
+		byte[] topaz = ("\n" + TOPAZ + "\n").getBytes(StandardCharsets.UTF_8);
+		byte[] all = new byte[jade.length + torn.length + topaz.length];
+		System.arraycopy(jade, 0, all, 0, jade.length);
+		System.arraycopy(torn, 0, all, jade.length, torn.length);
+		System.arraycopy(topaz, 0, all, jade.length + torn.length, topaz.length);
+		Files.write(path, all);
+
+		assertEquals(List.of("JADE_1", "TOPA_1"), new JournalFile(path).read().stream().map(JournalEntry::shaftId).toList());
 	}
 
 	@Test
