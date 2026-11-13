@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.22.0-alpha.10
+- Shaft summary as a toast. Chat, both or off in Settings.
+- Toast style, time and position, top right or anywhere in Edit HUD.
+
 ### 0.22.0-alpha.9
 - Ironman setting: coins from NPC sell prices.
 - Cold at each campfire use in the shaft view, Session table and Stats.

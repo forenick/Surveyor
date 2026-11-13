@@ -26,6 +26,7 @@ import dev.skysurveyor.screen.ShaftNames;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -725,5 +726,20 @@ class HudTest {
 		}
 		assertEquals("43.4kms, 1.2Mms", HudFormat.example(Kind.INTEGER, 1, HudBoxText.suffix(HudValue.PING, null)));
 		assertEquals("43,436/h", HudFormat.example(Kind.INTEGER, 0, HudBoxText.suffix(HudValue.SESSION_POWDER, Range.PER_HOUR)));
+	}
+
+	@Test
+	void toastSpotIsOptionalAndRepaired() {
+		HudLayout plain = HudLayout.defaults();
+		assertNull(plain.toast);
+		assertFalse(plain.toJson().contains("toast"), "never moved = not written");
+		HudLayout moved = HudLayout.fromJson("{\"boxes\": [{\"id\": \"toast\"}], \"toast\": {\"id\": \"x\", \"anchorX\": \"END\", \"offsetY\": 30, \"scale\": 9}}");
+		assertEquals(HudLayout.TOAST_ID, moved.toast.id);
+		assertEquals(HudLayout.Anchor.END, moved.toast.anchorX);
+		assertEquals(HudLayout.Anchor.START, moved.toast.anchorY);
+		assertEquals(30, moved.toast.offsetY);
+		assertEquals(HudLayout.MAX_SCALE, moved.toast.scale);
+		assertNotEquals(HudLayout.TOAST_ID, moved.boxes.get(0).id, "a box cant take the toasts id");
+		assertEquals(moved.toJson(), HudLayout.fromJson(moved.toJson()).toJson());
 	}
 }

@@ -88,6 +88,7 @@ public class Surveyor implements ClientModInitializer {
 			HUD.close();
 			MONEY.close();
 		});
+		JOURNAL.onToast(HUD::showToast);
 		TRACKER.addListener(JOURNAL::onEvent);
 		TRACKER.addListener(MONEY::onEvent);
 		// own hits only, PASS = never changes the hit

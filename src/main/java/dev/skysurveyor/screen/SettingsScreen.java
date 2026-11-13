@@ -114,7 +114,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> {
 	}
 
 	private static Settings current() {
-		return new Settings(Surveyor.MONEY.settings(), Surveyor.MONEY.byDay());
+		return new Settings(Surveyor.MONEY.settings(), Surveyor.MONEY.byDay(), Surveyor.MONEY.summary());
 	}
 
 	@Override
@@ -429,6 +429,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> {
 		Settings next = change.apply(base);
 		if (!next.money().equals(base.money())) Surveyor.MONEY.setSettings(next.money());
 		if (next.byDay() != base.byDay()) Surveyor.MONEY.setByDay(next.byDay());
+		if (!next.summary().equals(base.summary())) Surveyor.MONEY.setSummary(next.summary());
 		if (next.equals(settings)) return false;
 		settings = next;
 		refreshCards();

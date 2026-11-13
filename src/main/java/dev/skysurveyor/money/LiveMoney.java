@@ -17,6 +17,7 @@ import dev.skysurveyor.detection.ShaftId;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.money.MoneySettings.OldShafts;
+import dev.skysurveyor.settings.SummarySettings;
 
 // prices refresh on shaft entry + journal open, not on a timer, so no traffic when not shafting
 public final class LiveMoney {
@@ -100,6 +101,19 @@ public final class LiveMoney {
 		config.settings(value);
 		changes.incrementAndGet();
 		run(() -> config.saveMoney(before, value));
+	}
+
+	// shaft summary setting, lives in config.json too
+	public SummarySettings summary() {
+		return config == null ? SummarySettings.DEFAULTS : config.summary();
+	}
+
+	public void setSummary(SummarySettings value) {
+		if (config == null) return;
+		SummarySettings before = config.summary();
+		if (value.equals(before)) return;
+		config.summary(value);
+		run(() -> config.saveSummary(before, value));
 	}
 
 	// null = saved fine

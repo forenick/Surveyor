@@ -15,6 +15,7 @@ import org.junit.jupiter.api.TestFactory;
 import org.junit.jupiter.api.io.TempDir;
 
 import dev.skysurveyor.OldSaves;
+import dev.skysurveyor.settings.SummarySettings;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -203,5 +204,33 @@ class OldConfigTest {
 		config.saveByDay(false);
 		assertNull(config.saveError());
 		assertTrue(Files.readString(file).contains("byDay"));
+	}
+
+	@Test
+	void summaryLoadsRepairsAndSavesOnlyChanges(@TempDir Path tmp) throws Exception {
+		Path file = tmp.resolve("config.json");
+		Files.writeString(file, "{\"summary\": {\"show\": \"both\", \"seconds\": 900, \"later\": 1}}");
+		MoneyConfig config = new MoneyConfig(tmp);
+		config.reloadIfChanged();
+		SummarySettings loaded = config.summary();
+		assertEquals(SummarySettings.Show.BOTH, loaded.show());
+		assertEquals(SummarySettings.DEFAULTS.seconds(), loaded.seconds(), "out of range = default");
+		assertEquals(SummarySettings.Style.VANILLA, loaded.style());
+		config.saveSummary(loaded, loaded.withPosition(SummarySettings.Position.MOVABLE));
+		JsonObject summary = JsonParser.parseString(Files.readString(file)).getAsJsonObject().getAsJsonObject("summary");
+		assertEquals("movable", summary.get("position").getAsString());
+		assertEquals(900, summary.get("seconds").getAsInt(), "unchanged hand edit stays");
+		assertEquals(1, summary.get("later").getAsInt());
+		assertFalse(summary.has("style"));
+	}
+
+	@Test
+	void noSummaryInOldFiles(@TempDir Path tmp) throws Exception {
+		Files.writeString(tmp.resolve("config.json"), "{\"money\": {\"gemTier\": \"fine\"}}");
+		MoneyConfig config = new MoneyConfig(tmp);
+		config.reloadIfChanged();
+		assertEquals(SummarySettings.DEFAULTS, config.summary());
+		assertTrue(config.summary().show().toast());
+		assertFalse(config.summary().show().chat());
 	}
 }

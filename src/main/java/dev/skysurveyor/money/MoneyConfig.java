@@ -14,9 +14,10 @@ import com.google.gson.JsonParser;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import dev.skysurveyor.settings.SummarySettings;
 import dev.skysurveyor.util.SafeWrite;
 
-// "money" + "journal" in config.json. memory set from any thread, file io thread only, hand edits picked up by mtime
+// "money", "journal" + "summary" in config.json. memory set from any thread, file io thread only, hand edits picked up by mtime
 final class MoneyConfig {
 	private static final Logger LOGGER = LoggerFactory.getLogger("Surveyor");
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -24,6 +25,7 @@ final class MoneyConfig {
 	private final Path file;
 	private volatile MoneySettings settings = MoneySettings.DEFAULTS;
 	private volatile boolean byDay = LiveMoney.BY_DAY_DEFAULT;
+	private volatile SummarySettings summary = SummarySettings.DEFAULTS;
 	private volatile String saveError;
 	private long loadedMtime = Long.MIN_VALUE;
 
@@ -49,6 +51,14 @@ final class MoneyConfig {
 		settings = value;
 	}
 
+	SummarySettings summary() {
+		return summary;
+	}
+
+	void summary(SummarySettings value) {
+		summary = value;
+	}
+
 	// null = last save worked
 	String saveError() {
 		return saveError;
@@ -61,9 +71,17 @@ final class MoneyConfig {
 
 	// changed keys only, hand edits not loaded yet (or broken) + unknown keys stay
 	void saveMoney(MoneySettings before, MoneySettings after) {
+		saveChanged("money", before, after);
+	}
+
+	void saveSummary(SummarySettings before, SummarySettings after) {
+		saveChanged("summary", before, after);
+	}
+
+	private void saveChanged(String key, Object before, Object after) {
 		JsonObject old = GSON.toJsonTree(before).getAsJsonObject();
-		save("money", money -> GSON.toJsonTree(after).getAsJsonObject().entrySet().forEach(e -> {
-			if (!Objects.equals(old.get(e.getKey()), e.getValue())) money.add(e.getKey(), e.getValue());
+		save(key, part -> GSON.toJsonTree(after).getAsJsonObject().entrySet().forEach(e -> {
+			if (!Objects.equals(old.get(e.getKey()), e.getValue())) part.add(e.getKey(), e.getValue());
 		}));
 	}
 
@@ -88,15 +106,16 @@ final class MoneyConfig {
 
 	// memory, so a first save keeps page changes made before it
 	private JsonObject defaults() {
-		return file(settings, byDay);
+		return file(settings, byDay, summary);
 	}
 
-	private static JsonObject file(MoneySettings money, boolean byDay) {
+	private static JsonObject file(MoneySettings money, boolean byDay, SummarySettings summary) {
 		JsonObject json = new JsonObject();
 		json.add("money", GSON.toJsonTree(money));
 		JsonObject journal = new JsonObject();
 		journal.addProperty("byDay", byDay);
 		json.add("journal", journal);
+		json.add("summary", GSON.toJsonTree(summary));
 		return json;
 	}
 
@@ -106,7 +125,8 @@ final class MoneyConfig {
 			if (!Files.exists(file)) {
 				settings = MoneySettings.DEFAULTS;
 				byDay = LiveMoney.BY_DAY_DEFAULT;
-				SafeWrite.write(file, GSON.toJson(file(settings, byDay)));
+				summary = SummarySettings.DEFAULTS;
+				SafeWrite.write(file, GSON.toJson(file(settings, byDay, summary)));
 			}
 			long mtime = Files.getLastModifiedTime(file).toMillis();
 			if (mtime == loadedMtime) return;
@@ -117,6 +137,8 @@ final class MoneyConfig {
 			JsonObject journal = json.has("journal") && json.get("journal").isJsonObject() ? json.getAsJsonObject("journal") : null;
 			boolean saved = journal != null && journal.has("byDay") && journal.get("byDay").isJsonPrimitive();
 			byDay = saved ? journal.get("byDay").getAsBoolean() : LiveMoney.BY_DAY_DEFAULT;
+			SummarySettings loadedSummary = json.has("summary") ? GSON.fromJson(json.get("summary"), SummarySettings.class) : null;
+			summary = loadedSummary == null ? SummarySettings.DEFAULTS : loadedSummary.repaired();
 			// fixed by hand, next save should work
 			saveError = null;
 		} catch (IOException | RuntimeException e) {

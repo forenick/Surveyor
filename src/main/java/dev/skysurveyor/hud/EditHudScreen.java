@@ -48,12 +48,15 @@ import net.minecraft.util.Util;
 import org.joml.Vector2i;
 import org.lwjgl.glfw.GLFW;
 
+import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.hud.HudLayout.Align;
 import dev.skysurveyor.hud.HudLayout.Anchor;
 import dev.skysurveyor.hud.HudLayout.Background;
 import dev.skysurveyor.hud.HudLayout.Box;
 import dev.skysurveyor.hud.HudLayout.Line;
+import dev.skysurveyor.journal.ToastText;
 import dev.skysurveyor.screen.SafeLabel;
+import dev.skysurveyor.settings.SummarySettings;
 
 public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 	// opaque, boxes behind it bled through the text
@@ -303,6 +306,18 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 			graphics.outline(bounds.x() - 1, bounds.y() - 1, bounds.width() + 2, bounds.height() + 2,
 					box == selected ? OUTLINE_SELECTED : OUTLINE);
 		}
+		Box toast = toastBox();
+		if (toast != null) {
+			HudRenderer.Bounds bounds = boundsOf(toast);
+			drawn.put(toast, bounds);
+			graphics.pose().pushMatrix();
+			graphics.pose().translate(bounds.x(), bounds.y());
+			graphics.pose().scale(toast.scale, toast.scale);
+			ToastRenderer.draw(graphics, font, ToastText.example(), toastStyle(), 1);
+			graphics.pose().popMatrix();
+			graphics.outline(bounds.x() - 1, bounds.y() - 1, bounds.width() + 2, bounds.height() + 2,
+					toast == selected ? OUTLINE_SELECTED : OUTLINE);
+		}
 		for (HudSnap.Guide guide : guides) {
 			graphics.fill(guide.x(), guide.y(), guide.x() + guide.width(), guide.y() + guide.height(), GUIDE);
 			if (guide.label() != null) graphics.text(font, guide.label(), guide.labelX(), guide.labelY(), GUIDE, true);
@@ -458,6 +473,16 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 			HudRenderer.Bounds bounds = drawn.get(box);
 			if (bounds != null && bounds.contains(click.x(), click.y())) hit = box;
 		}
+		Box toast = toastBox();
+		HudRenderer.Bounds toastBounds = toast == null ? null : drawn.get(toast);
+		if (toastBounds != null && toastBounds.contains(click.x(), click.y())) {
+			// never moved = default spot, becomes a real one now
+			if (hud.layout().toast == null) {
+				hud.layout().toast = toast;
+				drawn.put(toast, toastBounds);
+			}
+			hit = toast;
+		}
 		if (hit != selected) scrollLeft = 0;
 		selected = hit;
 		if (hit != null) {
@@ -559,7 +584,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 			int dy = key.isUp() ? -step : key.isDown() ? step : 0;
 			if (dx != 0 || dy != 0) {
 				// measured now, key repeat beats frame rate
-				HudRenderer.Bounds bounds = HudRenderer.bounds(font, selected, lines(selected), width, height);
+				HudRenderer.Bounds bounds = boundsOf(selected);
 				int x = Anchor.clamp(bounds.x() + dx, bounds.width(), width);
 				int y = Anchor.clamp(bounds.y() + dy, bounds.height(), height);
 				selected.offsetX = selected.anchorX.offset(x, bounds.width(), width);
@@ -778,6 +803,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		for (Box box : layout.boxes) {
 			if (box.id.equals(selectedId)) selected = box;
 		}
+		if (HudLayout.TOAST_ID.equals(selectedId)) selected = layout.toast;
 		// lines moved, the index may point at another line now
 		if (selected != null && !lineValues(selected).equals(lineValues)) editedIndex = -1;
 		dragging = null;
@@ -786,6 +812,32 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		if (resetArmed) armReset(false);
 		rebuildPanel();
 		hud.save();
+	}
+
+	// null = toast isnt movable, nothing to place
+	private Box toastBox() {
+		if (!Surveyor.MONEY.summary().movableToast()) return null;
+		return hud.layout().toastOrDefault();
+	}
+
+	private static SummarySettings.Style toastStyle() {
+		return Surveyor.MONEY.summary().style();
+	}
+
+	private HudRenderer.Bounds boundsOf(Box box) {
+		if (HudLayout.TOAST_ID.equals(box.id)) return ToastRenderer.bounds(font, ToastText.example(), toastStyle(), box, width, height);
+		return HudRenderer.bounds(font, box, lines(box), width, height);
+	}
+
+	private void buildToastPage() {
+		panel.child(label("§fShaft toast"));
+		LabelComponent what = label("§7Shows for a few seconds when you leave a shaft. Drag it to move it, scroll on it to resize it.");
+		what.horizontalSizing(Sizing.fixed(inner()));
+		panel.child(what);
+		LabelComponent where = label("§7Style, time and Top right or Movable are in Settings, Journal.");
+		where.horizontalSizing(Sizing.fixed(inner()));
+		where.margins(Insets.top(4));
+		panel.child(where);
 	}
 
 	private List<String> lines(Box box) {
@@ -1050,10 +1102,11 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		panelScroll.scrollbarThiccness(2);
 		panelScroll.offset(scrollMemory.getOrDefault(panelKey, 0.0));
 		// measured now, after undo the box wasnt drawn yet
-		HudRenderer.Bounds bounds = HudRenderer.bounds(font, box, lines(box), width, height);
+		HudRenderer.Bounds bounds = boundsOf(box);
 		boolean boxOnRight = bounds.x() + bounds.width() / 2 > width / 2;
 		panelScroll.positioning(Positioning.relative(boxOnRight ? 0 : 100, 100));
-		if (picking) buildPicker(box);
+		if (box == hud.layout().toast) buildToastPage();
+		else if (picking) buildPicker(box);
 		else if (editedIndex >= 0) buildLinePage(box, editedIndex);
 		else buildBoxPage(box);
 		// after the content, owo lays out right away and would clamp the offset to 0
