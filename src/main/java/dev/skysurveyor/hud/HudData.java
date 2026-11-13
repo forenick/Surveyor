@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.detection.Corpse;
 import dev.skysurveyor.detection.CorpseLoot;
 import dev.skysurveyor.detection.Shaft;
@@ -17,7 +18,6 @@ import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.LootSummary;
-import dev.skysurveyor.screen.ShaftNames;
 
 public final class HudData {
 	// mockup numbers, not game data
@@ -34,10 +34,6 @@ public final class HudData {
 
 	public long now() {
 		return now;
-	}
-
-	public Object get(HudValue value) {
-		return get(value, value.defaultRange());
 	}
 
 	public Object get(HudValue value, Range range) {

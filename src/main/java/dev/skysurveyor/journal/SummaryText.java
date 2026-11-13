@@ -21,10 +21,6 @@ public final class SummaryText {
 	}
 
 	// session already incl entry, null = no session line. value null = no prices yet
-	public static List<String> lines(JournalEntry entry, Journal.Session session, ShaftValue value) {
-		return lines(entry, session, value, false);
-	}
-
 	public static List<String> lines(JournalEntry entry, Journal.Session session, ShaftValue value, boolean ironman) {
 		List<String> lines = new ArrayList<>();
 		lines.add(RULE);

@@ -229,7 +229,7 @@ class ShaftValueTest {
 
 	@Test
 	void chatSummaryLine() {
-		List<String> lines = SummaryText.lines(entry(), null, value(MoneySettings.DEFAULTS));
+		List<String> lines = SummaryText.lines(entry(), null, value(MoneySettings.DEFAULTS), false);
 		String coins = lines.stream().filter(l -> l.contains("Coins")).findFirst().orElseThrow();
 		assertEquals(" §7Coins §6+58.4M §8(gems 296.6k, other 98.9k, corpses 60.1M, scrap 276.9k, crystals 3.0M, keys -2.8M,"
 				+ " campfires -2.5M) §c1 item without a price", coins);

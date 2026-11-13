@@ -3,6 +3,7 @@ package dev.skysurveyor;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Objects;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -58,9 +59,7 @@ public class Surveyor implements ClientModInitializer {
 	public static final LiveJournal JOURNAL = new LiveJournal(TRACKER::inMiningArea, MONEY);
 	public static final LiveHud HUD = new LiveHud(TRACKER, JOURNAL, MONEY);
 
-	private final ShaftRecorder recorder = RECORDER;
-
-	// unbound, only opens our own screen
+	// unbound, only opens our own screen. old key name on purpose, options.txt saves by name
 	private static final KeyMapping JOURNAL_KEY = new KeyMapping("key.shaftjournal.journal", InputConstants.Type.KEYSYM,
 			InputConstants.UNKNOWN.getValue(), KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main")));
 
@@ -71,17 +70,17 @@ public class Surveyor implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		moveOldDataFolder();
-		ClientTickEvents.END_CLIENT_TICK.register(recorder::onTick);
+		ClientTickEvents.END_CLIENT_TICK.register(RECORDER::onTick);
 		ClientTickEvents.END_CLIENT_TICK.register(TRACKER::onTick);
 		KeyMappingHelper.registerKeyMapping(JOURNAL_KEY);
 		ClientTickEvents.END_CLIENT_TICK.register(this::openJournalIfAsked);
-		ClientLifecycleEvents.CLIENT_STARTED.register(client -> MONEY.start(DataFolder.in(client.gameDirectory.toPath()), modVersion()));
+		ClientLifecycleEvents.CLIENT_STARTED.register(client -> MONEY.start(DataFolder.in(client.gameDirectory.toPath()), Objects.requireNonNullElse(modVersion(), "dev")));
 		ClientLifecycleEvents.CLIENT_STARTED.register(JOURNAL::start);
 		ClientLifecycleEvents.CLIENT_STARTED.register(HUD::start);
 		ClientTickEvents.END_CLIENT_TICK.register(HUD::onTick);
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath(MOD_ID, "hud"), HUD::render);
 		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
-			recorder.stop();
+			RECORDER.stop();
 			// before journal.close, else the shaft ur in is lost
 			TRACKER.onQuit();
 			JOURNAL.close();
@@ -95,7 +94,7 @@ public class Surveyor implements ClientModInitializer {
 		AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) -> {
 			if (level.isClientSide()) {
 				JOURNAL.onBlockHit();
-				recorder.onBlockHit(pos);
+				RECORDER.onBlockHit(pos);
 			}
 			return InteractionResult.PASS;
 		});
@@ -152,14 +151,14 @@ public class Surveyor implements ClientModInitializer {
 		client.gui.setScreen(settings ? new SettingsScreen(journal) : journal);
 	}
 
-	private static String modVersion() {
+	public static String modVersion() {
 		return FabricLoader.getInstance().getModContainer(MOD_ID)
-				.map(mod -> mod.getMetadata().getVersion().getFriendlyString()).orElse("dev");
+				.map(mod -> mod.getMetadata().getVersion().getFriendlyString()).orElse(null);
 	}
 
 	private int startRecording(CommandContext<FabricClientCommandSource> context) {
 		try {
-			Path file = recorder.start(context.getSource().getClient());
+			Path file = RECORDER.start(context.getSource().getClient());
 			context.getSource().sendFeedback(Component.literal("§a[Surveyor] Recording to " + file.getFileName()));
 		} catch (IOException e) {
 			context.getSource().sendError(Component.literal("[Surveyor] Could not start recording: " + e.getMessage()));
@@ -168,7 +167,7 @@ public class Surveyor implements ClientModInitializer {
 	}
 
 	private int stopRecording(CommandContext<FabricClientCommandSource> context) {
-		Path file = recorder.stop();
+		Path file = RECORDER.stop();
 		context.getSource().sendFeedback(Component.literal(file == null
 				? "§e[Surveyor] Not recording."
 				: "§a[Surveyor] Saved " + file.toAbsolutePath()));
@@ -182,11 +181,11 @@ public class Surveyor implements ClientModInitializer {
 	}
 
 	private int mark(CommandContext<FabricClientCommandSource> context) {
-		if (!recorder.isRecording()) {
+		if (!RECORDER.isRecording()) {
 			context.getSource().sendError(Component.literal("[Surveyor] Not recording."));
 			return 0;
 		}
-		recorder.mark(StringArgumentType.getString(context, "note"));
+		RECORDER.mark(StringArgumentType.getString(context, "note"));
 		context.getSource().sendFeedback(Component.literal("§7[Surveyor] Marked."));
 		return 1;
 	}

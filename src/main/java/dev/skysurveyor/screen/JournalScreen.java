@@ -6,6 +6,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -39,6 +40,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
 import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.detection.CorpseLoot;
 import dev.skysurveyor.detection.ItemCount;
 import dev.skysurveyor.detection.TextPatterns;
@@ -106,12 +108,17 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 	private static final Surface ROW_SELECTED = Surface.flat(0x26FFFFFF).and(Surface.outline(0x50FFFFFF));
 	private static final Surface SLOT = Surface.flat(0xFF8B8B8B).and(Surface.outline(0xFF373737));
 	private static final int BAR_GREEN = 0xCC55FF55;
+	private static final int BAR_GOLD = 0xCCFFAA00;
+	private static final int BAR_RED = 0xCCFF5555;
 	private static final Color GREEN = Color.ofArgb(BAR_GREEN);
 	private static final int ROW_HEIGHT = 12;
 	private static final int SPAWN_BAR = 26;
 	private static final int PADDING = 8;
 	private static final int GAP = 5;
 	private static final int COLUMN_PADDING = 6;
+	private static final int COLUMN_GAP = 6;
+	// table padding + row padding + scrollbar
+	private static final int TABLE_CHROME = 10 + 4 + 4;
 	// in %, middle gets the rest
 	private static final int STATS_LEFT = 32;
 	private static final int STATS_RIGHT = 27;
@@ -130,6 +137,16 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 	private static final Identifier SETTINGS_ICON = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/settings_icon.png");
 	private static final Identifier OPEN_ARROW = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/open_arrow.png");
 	private static final Identifier PREV_ARROW = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/prev_arrow.png");
+	private static final int RECENT_SESSIONS = 5;
+	// seconds
+	private static final double[] SPAWN_STEPS = {5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600};
+	// 1, 2, 5 x 10^n coins
+	private static final double[] COIN_STEPS = coinSteps();
+	private static final ZoneId ZONE = ZoneId.systemDefault();
+	private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT);
+	private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm:ss", Locale.ROOT);
+	private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH);
+	private static final DateTimeFormatter DAY_YEAR = DateTimeFormatter.ofPattern("MMM d yyyy", Locale.ENGLISH);
 
 	// width 0 = measured per table, see measured()
 	private static final List<Column> SHAFT_COLUMNS = List.of(
@@ -673,7 +690,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 
 	private static String lootTitle(List<CorpseLoot> loots) {
 		if (loots.isEmpty()) return "Corpse loot";
-		Map<String, Integer> byType = new java.util.LinkedHashMap<>();
+		Map<String, Integer> byType = new LinkedHashMap<>();
 		for (CorpseLoot loot : loots) byType.merge(loot.type(), 1, Integer::sum);
 		List<String> parts = new ArrayList<>();
 		byType.forEach((type, count) -> parts.add(count + " " + type));
@@ -1103,8 +1120,6 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		return color == null ? coins(coins) : color + Coins.signed(coins);
 	}
 
-	private static final int RECENT_SESSIONS = 5;
-
 	private FlowLayout record(String key, String value, Runnable open, String target) {
 		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		row.gap(4);
@@ -1133,13 +1148,6 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 	private static String sessionName(SessionSummary session) {
 		return "session from " + day(session.start()) + " " + clock(session.start());
 	}
-
-	// seconds
-	private static final double[] SPAWN_STEPS = {5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600};
-	// 1, 2, 5 x 10^n coins
-	private static final double[] COIN_STEPS = coinSteps();
-	private static final int BAR_GOLD = 0xCCFFAA00;
-	private static final int BAR_RED = 0xCCFF5555;
 
 	private static double[] coinSteps() {
 		double[] steps = new double[3 * 13];
@@ -1356,11 +1364,6 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		return row;
 	}
 
-	// table padding + row padding + scrollbar
-	private static final int TABLE_CHROME = 10 + 4 + 4;
-
-	private static final int COLUMN_GAP = 6;
-
 	private static List<Column> fit(List<Column> columns, int available) {
 		List<Column> visible = new ArrayList<>(columns);
 		while (visible.stream().mapToInt(Column::width).sum() + COLUMN_GAP * (visible.size() - 1) > available) {
@@ -1565,12 +1568,6 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 	private static String spawn(Long millis) {
 		return millis == null ? "§8-" : "§a" + SummaryText.duration(millis);
 	}
-
-	private static final ZoneId ZONE = ZoneId.systemDefault();
-	private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT);
-	private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm:ss", Locale.ROOT);
-	private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH);
-	private static final DateTimeFormatter DAY_YEAR = DateTimeFormatter.ofPattern("MMM d yyyy", Locale.ENGLISH);
 
 	private static String clock(long millis) {
 		return CLOCK.format(Instant.ofEpochMilli(millis).atZone(ZONE));

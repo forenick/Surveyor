@@ -17,7 +17,6 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 
 import com.google.gson.JsonParseException;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -27,6 +26,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.detection.LiveTracker;
 import dev.skysurveyor.detection.Shaft;
 import dev.skysurveyor.detection.TextPatterns;
@@ -39,7 +39,6 @@ import dev.skysurveyor.journal.LiveJournal;
 import dev.skysurveyor.journal.ToastText;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.money.MoneyStats;
-import dev.skysurveyor.screen.ShaftNames;
 import dev.skysurveyor.settings.SummarySettings;
 import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.SafeWrite;
@@ -53,8 +52,7 @@ public final class LiveHud {
 	private static final String DEFAULT_JSON = HudLayout.defaults().toJson();
 	// locale's own 12h/24h
 	private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT);
-	private static final String MOD_VERSION = FabricLoader.getInstance().getModContainer(Surveyor.MOD_ID)
-			.map(mod -> mod.getMetadata().getVersion().getFriendlyString()).orElse(null);
+	private static final String MOD_VERSION = Surveyor.modVersion();
 
 	private final LiveTracker tracker;
 	private final LiveJournal journal;

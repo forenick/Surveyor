@@ -65,7 +65,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> {
 	private static final int MIN_TEXT = 140;
 	private static final int TIP_WIDTH = 200;
 	private static final int TIP_MARGIN = 5;
-	// typed tax applies after this many quiet ticks or on click away
+	// typed number applies after this many quiet ticks or on click away
 	private static final int TYPE_DELAY = 10;
 	private static final Identifier SEARCH_ICON = icon("search_icon");
 	private static final Identifier RESET_ICON = icon("reset_icon");
@@ -423,7 +423,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> {
 
 	// built on memory now, not a stale copy. true = cards refreshed
 	private boolean apply(Function<Settings, Settings> change) {
-		// a click lands before the tick, keep tax typed right before it
+		// a click lands before the tick, keep a number typed right before it
 		flushTyped();
 		Settings base = current();
 		Settings next = change.apply(base);

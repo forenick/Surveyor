@@ -78,11 +78,6 @@ public record MoneyStats(Double coins, int valued, Map<Part, Double> parts, Map<
 	}
 
 	public static MoneyStats of(List<JournalEntry> entries, List<SessionSummary> sessions,
-			Function<JournalEntry, ShaftValue> values) {
-		return of(entries, sessions, values, false);
-	}
-
-	public static MoneyStats of(List<JournalEntry> entries, List<SessionSummary> sessions,
 			Function<JournalEntry, ShaftValue> values, boolean ironman) {
 		Double coins = null;
 		int valued = 0;

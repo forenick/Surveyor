@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.22.0-alpha.12
+- No changes in game.
+
 ### 0.22.0-alpha.11
 - No changes in game.
 

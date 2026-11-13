@@ -106,10 +106,6 @@ public final class CoinBreakdown {
 	}
 
 	// corpse null = no prices, drops null = no loot seen
-	public static List<String> corpse(String type, int looted, CorpseCoins corpse, Drops drops, int maxHeight) {
-		return corpse(type, looted, corpse, drops, maxHeight, false);
-	}
-
 	public static List<String> corpse(String type, int looted, CorpseCoins corpse, Drops drops, int maxHeight, boolean ironman) {
 		List<String> lines = List.of();
 		for (int items = MOST_ITEMS * 2; items >= 0; items--) {

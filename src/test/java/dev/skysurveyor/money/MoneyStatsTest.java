@@ -51,7 +51,7 @@ class MoneyStatsTest {
 		values.put(empty, new ShaftValue(List.of(), List.of()));
 
 		List<SessionSummary> sessions = JournalStats.sessions(entries);
-		MoneyStats stats = MoneyStats.of(entries, sessions, values::get);
+		MoneyStats stats = MoneyStats.of(entries, sessions, values::get, false);
 		assertEquals(14_000_000, stats.coins(), 1e-6);
 		assertEquals(7, stats.valued(), "the one without prices is left out, the empty one counts");
 		assertEquals(2_000_000, stats.perShaft(), 1e-6);
@@ -73,7 +73,7 @@ class MoneyStatsTest {
 	@Test
 	void noPricesAtAll() {
 		List<JournalEntry> entries = List.of(entry(0, 0), entry(0, 120_000));
-		MoneyStats stats = MoneyStats.of(entries, JournalStats.sessions(entries), e -> null);
+		MoneyStats stats = MoneyStats.of(entries, JournalStats.sessions(entries), e -> null, false);
 		assertNull(stats.coins());
 		assertNull(stats.perShaft());
 		assertNull(stats.bestShaft());

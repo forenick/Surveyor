@@ -303,7 +303,7 @@ public final class HudLayout {
 		}
 		for (Box box : layout.boxes) {
 			repair(box);
-			// share codes find boxes by id
+			// editor finds boxes by id after undo
 			if (box.id == null || box.id.isBlank() || !ids.add(box.id)) {
 				int n = 1;
 				while (!ids.add("box" + n)) n++;

@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -169,7 +170,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 	private final List<TextBoxComponent> homeFields = new ArrayList<>();
 	private Box panelBox;
 	private final List<FlowLayout> lineRows = new ArrayList<>();
-	private final List<List<UIComponent>> lineHandles = new ArrayList<>();
+	private final List<UIComponent> lineHandles = new ArrayList<>();
 	private int lineDrag = -1;
 	private int lineGap;
 	private boolean mouseHeld;
@@ -1297,7 +1298,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 			return true;
 		});
 		lineRows.add(row);
-		lineHandles.add(List.of(grip));
+		lineHandles.add(grip);
 		return row;
 	}
 
@@ -1709,9 +1710,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		// rows scrolled out of view keep their bounds, under the toolbar on narrow screens
 		if (!inPanel(x, y)) return -1;
 		for (int i = 0; i < lineHandles.size(); i++) {
-			for (UIComponent handle : lineHandles.get(i)) {
-				if (handle.isInBoundingBox(x, y)) return i;
-			}
+			if (lineHandles.get(i).isInBoundingBox(x, y)) return i;
 		}
 		return -1;
 	}
@@ -1874,7 +1873,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		return flow;
 	}
 
-	private FlowLayout row(String name, io.wispforest.owo.ui.core.UIComponent... children) {
+	private FlowLayout row(String name, UIComponent... children) {
 		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		row.gap(2);
 		row.verticalAlignment(VerticalAlignment.CENTER);
@@ -2016,7 +2015,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 	}
 
 	private static String name(Enum<?> option) {
-		String lower = option.name().toLowerCase(java.util.Locale.ROOT);
+		String lower = option.name().toLowerCase(Locale.ROOT);
 		return option == Align.CENTER ? "Centre" : Character.toUpperCase(lower.charAt(0)) + lower.substring(1);
 	}
 }

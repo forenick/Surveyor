@@ -45,16 +45,6 @@ public record JournalEntry(
 		List<Integer> campfireColds) {
 	public static final int VERSION = 1;
 
-	public JournalEntry(int version, long sessionId, String shaftId, long enteredAt, long durationMillis, String exit,
-			long exitPowder, Long searchMillis, List<Corpse> corpses, int extraCorpses, List<CorpseLoot> loots,
-			List<String> mayhemBuffs, List<Long> campfiresAt, Integer coldAtExit, int scrapFound, int pristineProcs,
-			Map<String, Long> pristineItems, Map<String, Long> sacksAdded, Map<String, Long> sacksRemoved, GemYield gems,
-			List<String> crystals, Map<String, Long> otherDrops, Map<String, ItemPrice> prices) {
-		this(version, sessionId, shaftId, enteredAt, durationMillis, exit, exitPowder, searchMillis, corpses, extraCorpses,
-				loots, mayhemBuffs, campfiresAt, coldAtExit, scrapFound, pristineProcs, pristineItems, sacksAdded, sacksRemoved,
-				gems, crystals, otherDrops, prices, null);
-	}
-
 	public static JournalEntry of(Shaft shaft, long sessionId, Long searchMillis, TextPatterns patterns) {
 		return new JournalEntry(VERSION, sessionId, shaft.id() == null ? null : shaft.id().id(),
 				shaft.enteredAt(), shaft.durationMillis(),
