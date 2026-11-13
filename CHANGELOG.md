@@ -2,58 +2,23 @@
 
 [SemVer](https://semver.org). Betas are `X.Y.Z-beta.N` (GitHub pre-releases).
 
-## Unreleased
-
-### 0.22.0-alpha.18
-- Buttons light up when picked with the keyboard.
-- Shaft toast says when nothing has a price instead of showing +0.
-- Reset all in Edit HUD keeps the toast's spot.
-- Fixed campfires missing from the shaft view and Session table when some weren't used.
-- Fixed a broken character in the journal file hiding every shaft.
-- Fixed one broken setting in config.json resetting the settings after it.
-
-### 0.22.0-alpha.17
+## 0.22.0-beta.1 (2026-11-13)
+- Shaft summary as a toast. Chat, both or off in Settings.
+- Toast style, time and position, top right or anywhere in Edit HUD.
+- Ironman setting: coins from NPC sell prices.
+- Cold at each campfire use in the shaft view, Session table and Stats.
+- Mod icon with a midnight blue background.
 - Even gaps between the journal's top bar buttons.
 - Edit HUD button has a move icon.
 - Settings title is white with the settings icon.
 - Settings top bar is the same height as the journal's.
 - Buttons use the resource pack's button texture.
-
-### 0.22.0-alpha.16
-- No changes in game.
-
-### 0.22.0-alpha.15
+- Buttons light up when picked with the keyboard.
+- Fixed campfires missing from the shaft view and Session table when some weren't used.
+- Fixed a broken character in the journal file hiding every shaft.
 - Fixed a journal line with missing fields breaking the HUD and journal on every start.
 - Fixed a cut off journal line losing the next shaft.
-
-### 0.22.0-alpha.14
-- No changes in game.
-
-### 0.22.0-alpha.13
-- No changes in game.
-
-### 0.22.0-alpha.12
-- No changes in game.
-
-### 0.22.0-alpha.11
-- No changes in game.
-
-### 0.22.0-alpha.10
-- Shaft summary as a toast. Chat, both or off in Settings.
-- Toast style, time and position, top right or anywhere in Edit HUD.
-
-### 0.22.0-alpha.9
-- Ironman setting: coins from NPC sell prices.
-- Cold at each campfire use in the shaft view, Session table and Stats.
-
-### 0.22.0-alpha.8
-- Fixed the HUD frame taking the colour of the last hovered item with Iconographic ([#1](https://github.com/forenick/Surveyor/issues/1), reported by @Raaf404).
-
-### 0.22.0-alpha.7
-- Mod icon with a midnight blue background.
-
-### 0.22.0-alpha.6
-- New mod icon.
+- Fixed one broken setting in config.json resetting the settings after it.
 
 ## 0.21.3 (2026-11-13)
 - Fixed the HUD frame taking the colour of the last hovered item with Iconographic ([#1](https://github.com/forenick/Surveyor/issues/1), reported by @Raaf404).
