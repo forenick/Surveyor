@@ -3,6 +3,7 @@
 [SemVer](https://semver.org). Betas are `X.Y.Z-beta.N` (GitHub pre-releases).
 
 ## Unreleased
+- Mountains behind the mod icon.
 
 ## 0.21.2 (2026-11-13)
 - Bars / Line and range arrows keep the Stats tab's scroll.
