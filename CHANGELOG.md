@@ -4,6 +4,7 @@
 
 ## Unreleased
 - New mod icon.
+- Fixed the HUD frame taking the colour of the last hovered item with Iconographic.
 
 ## 0.21.2 (2026-11-13)
 - Bars / Line and range arrows keep the Stats tab's scroll.
