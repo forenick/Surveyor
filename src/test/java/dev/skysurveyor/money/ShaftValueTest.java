@@ -121,12 +121,12 @@ class ShaftValueTest {
 		assertTrue(value(fine).unpriced().stream().anyMatch(l -> l.item().equals("Flawed Onyx Gemstone")), "no fine onyx price");
 
 		MoneySettings offer = new MoneySettings(SellPrice.SELL_OFFER, GemTier.FLAWLESS, 1.125, OldShafts.THAT_DAY,
-				Crystals.PERFECT_MINUS_FLAWLESS);
+				Crystals.PERFECT_MINUS_FLAWLESS, false);
 		assertEquals(325_000 * TAX, value(offer).total(Part.MINED), 1e-6);
 		assertEquals(-2_800_000, value(offer).total(Part.KEYS), 1e-6, "keys stay insta-buy");
 
 		MoneySettings noTax = new MoneySettings(SellPrice.INSTA_SELL, GemTier.FLAWLESS, 0.0, OldShafts.THAT_DAY,
-				Crystals.ZERO);
+				Crystals.ZERO, false);
 		assertEquals(300_000, value(noTax).total(Part.MINED), 1e-6);
 		assertEquals(0, value(noTax).total(Part.CRYSTALS), 1e-6);
 		assertFalse(value(noTax).unpriced().stream().anyMatch(l -> l.part() == Part.CRYSTALS));
@@ -143,7 +143,7 @@ class ShaftValueTest {
 		// npc, no bazaar tax
 		assertEquals(100 + 10, value.total(Part.OTHER), 1e-6);
 		MoneySettings offer = new MoneySettings(SellPrice.SELL_OFFER, GemTier.FLAWLESS, 1.125, OldShafts.THAT_DAY,
-				Crystals.ZERO);
+				Crystals.ZERO, false);
 		assertEquals(400 * TAX + 10, ShaftValue.of(withDrops, PRICES::get, offer, IDS, PATTERNS).total(Part.OTHER), 1e-6);
 	}
 
@@ -238,5 +238,42 @@ class ShaftValueTest {
 		assertEquals(" §7Coins §6+58.4M §8(gems 296.6k, other 98.9k, corpses 60.1M, scrap 276.9k, crystals 3.0M, keys -2.8M,"
 				+ " campfires -2.5M) §c1 item without a price", coins);
 		assertNull(lines.stream().filter(l -> l.contains("no prices")).findFirst().orElse(null));
+	}
+
+	@Test
+	void ironmanUsesNpcPricesOnly() {
+		Map<String, ItemPrice> npc = new HashMap<>(PRICES);
+		npc.put("FINE_JADE_GEM", new ItemPrice(28_000.0, 30_000.0, null, 19_200.0));
+		npc.put("FINE_ONYX_GEM", new ItemPrice(30_000.0, 33_000.0, null, 25_600.0));
+		npc.put("GOBLIN_EGG", new ItemPrice(3_000.0, 4_000.0, null, 10.0));
+		MoneySettings ironman = MoneySettings.DEFAULTS.withIronman(true);
+		ShaftValue value = ShaftValue.of(entry(), npc::get, ironman, IDS, PATTERNS);
+		// 10 fine at npc, flawless setting ignored
+		assertEquals(192_000, value.total(Part.MINED), 1e-6);
+		assertTrue(value.lines().stream().anyMatch(l -> l.item().equals("Fine Jade Gemstone") && l.count() == 10));
+		// 20 flawed onyx = 1/4 fine = 6,400 + 4 eggs at 10, no tax. tungsten + wisp have no npc price
+		assertEquals(6_440, value.total(Part.CORPSES), 1e-6);
+		assertEquals(0, value.total(Part.KEYS), 1e-6);
+		assertEquals(0, value.total(Part.CAMPFIRES), 1e-6);
+		assertEquals(1, value.lines().stream().filter(l -> l.part() == Part.KEYS && l.coins() != null).count(), "key shows as used");
+		assertTrue(value.unpriced().stream().anyMatch(l -> l.part() == Part.CRYSTALS), "crystal listed w/o coins");
+		assertTrue(value.unpriced().stream().anyMatch(l -> l.item().equals("Caged Wisp")));
+		assertTrue(value.unpriced().stream().anyMatch(l -> l.part() == Part.SCRAP));
+		assertEquals(0, value.corpses().get(1).key(), 1e-6);
+	}
+
+	@Test
+	void ironmanSnapshotStillSavesBazaarPrices() {
+		MoneySettings ironman = MoneySettings.DEFAULTS.withIronman(true);
+		Map<String, ItemPrice> saved = ShaftValue.snapshot(entry(), PRICES::get, ironman, IDS, PATTERNS);
+		assertTrue(saved.containsKey("FLAWLESS_JADE_GEM"), "turning ironman off later keeps that days prices");
+		assertTrue(saved.containsKey("TUNGSTEN_KEY"));
+	}
+
+	@Test
+	void ironmanWordingIsNotAWarning() {
+		assertEquals("§8no NPC price", CoinBreakdown.noPrice(true));
+		assertEquals("§82 items with no NPC price", CoinBreakdown.unpriced(2, true));
+		assertEquals("§c1 item without a price", CoinBreakdown.unpriced(1, false));
 	}
 }

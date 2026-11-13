@@ -6,6 +6,7 @@ import java.util.Locale;
 import java.util.Map;
 
 import dev.skysurveyor.detection.Corpse;
+import dev.skysurveyor.money.CoinBreakdown;
 import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.money.ShaftValue.Part;
@@ -21,6 +22,10 @@ public final class SummaryText {
 
 	// session already incl entry, null = no session line. value null = no prices yet
 	public static List<String> lines(JournalEntry entry, Journal.Session session, ShaftValue value) {
+		return lines(entry, session, value, false);
+	}
+
+	public static List<String> lines(JournalEntry entry, Journal.Session session, ShaftValue value, boolean ironman) {
 		List<String> lines = new ArrayList<>();
 		lines.add(RULE);
 		lines.add(" §b§l" + (entry.shaftId() == null ? "Mineshaft" : entry.shaftId())
@@ -41,7 +46,7 @@ public final class SummaryText {
 			lines.add(" §7Powder §f+" + number(powder) + parts);
 		}
 		if (!entry.campfiresAt().isEmpty()) lines.add(" §7Campfires §f" + entry.campfiresAt().size());
-		String coins = coins(value);
+		String coins = coins(value, ironman);
 		if (coins != null) lines.add(coins);
 
 		if (session != null) {
@@ -54,7 +59,7 @@ public final class SummaryText {
 		return lines;
 	}
 
-	static String coins(ShaftValue value) {
+	static String coins(ShaftValue value, boolean ironman) {
 		if (value == null) return " §7Coins §8no prices yet";
 		if (value.lines().isEmpty()) return null;
 		double net = value.net();
@@ -67,7 +72,7 @@ public final class SummaryText {
 		// 1 part = same as the total
 		if (parts.size() > 1) line += " §8(" + String.join(", ", parts) + ")";
 		int unpriced = value.unpriced().size();
-		if (unpriced > 0) line += " §c" + unpriced + (unpriced == 1 ? " item" : " items") + " without a price";
+		if (unpriced > 0) line += " " + CoinBreakdown.unpriced(unpriced, ironman);
 		return line;
 	}
 

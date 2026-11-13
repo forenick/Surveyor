@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.22.0-alpha.9
+- Ironman setting: coins from NPC sell prices.
+- Cold at each campfire use in the shaft view, Session table and Stats.
+
 ### 0.22.0-alpha.8
 - Fixed the HUD frame taking the colour of the last hovered item with Iconographic (also in 0.21.3).
 

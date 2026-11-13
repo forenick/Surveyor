@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.net.URISyntaxException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -149,5 +150,22 @@ class JournalStatsTest {
 	private static JournalEntry entry(long session, long entered, String id, Long search, long exitPowder, List<Corpse> corpses) {
 		return new JournalEntry(JournalEntry.VERSION, session, id, entered, 20_000, "BYE", exitPowder, search,
 				corpses, 0, List.of(), List.of(), List.of(), null, 0, 0, Map.of(), Map.of(), Map.of(), null, null, null, null);
+	}
+
+	@Test
+	void campfiresCountPlacedAndAverageKnownColds() {
+		JournalEntry old = withCampfires(List.of(1_000L), null);
+		JournalEntry two = withCampfires(List.of(1_000L, 2_000L), Arrays.asList(-94, null));
+		JournalEntry one = withCampfires(List.of(1_000L), List.of(-80));
+		JournalStats.Campfires campfires = JournalStats.campfires(List.of(old, two, one));
+		assertEquals(4, campfires.placed());
+		assertEquals(List.of(-94, -80), campfires.colds());
+		assertEquals(-87.0, campfires.averageCold());
+		assertNull(JournalStats.campfires(List.of(old)).averageCold());
+	}
+
+	private static JournalEntry withCampfires(List<Long> at, List<Integer> colds) {
+		return new JournalEntry(JournalEntry.VERSION, 0, "JASP_1", 0, 600_000, "BYE", 0, null, List.of(), 0, List.of(), List.of(),
+				at, null, 0, 0, Map.of(), Map.of(), Map.of(), null, List.of(), Map.of(), null, colds);
 	}
 }

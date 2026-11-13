@@ -101,7 +101,7 @@ public final class LiveJournal {
 		entries.add(entry);
 		if (file != null) file.append(entry);
 		var chat = Minecraft.getInstance().gui.hud.getChat();
-		for (String line : SummaryText.lines(entry, journal.session(), money.value(entry))) {
+		for (String line : SummaryText.lines(entry, journal.session(), money.value(entry), money.settings().isIronman())) {
 			chat.addClientSystemMessage(Component.literal(line));
 		}
 	}

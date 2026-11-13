@@ -47,6 +47,10 @@ public final class SettingsList {
 
 	public static final List<Category> CATEGORIES = List.of(
 			new Category(MONEY, "Money", "money_icon", "How a shaft turns into coins, everywhere the journal and HUD show coins.", List.of(
+					new Section("Profile", List.of(
+							new Toggle("Ironman", "NPC sell prices only, gems as Fine. Items with no NPC price show without coins, keys and "
+									+ "campfires cost nothing. Selling and Gems settings don't apply.",
+									s -> s.money().isIronman(), (s, v) -> s.withMoney(s.money().withIronman(v))))),
 					new Section("Selling", List.of(
 							new Choice<>("Sell price", "Price used for everything sold on the Bazaar.", List.of(
 									new Option<>(SellPrice.INSTA_SELL, "Insta-sell", "The highest buy order, what you get right away."),

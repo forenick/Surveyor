@@ -137,7 +137,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 			new Column("time", "Time", 32, false, 3), new Column("spawn", "Spawn", 66, false, 0),
 			new Column("inside", "Inside", 0, true, 2), new Column("corpses", "Corpses", 0, false, 0),
 			new Column("powder", "Powder", 44, true, 1), new Column("gems", "Gems", 40, true, 4),
-			new Column("coins", "Coins", 0, true, 0));
+			new Column("coins", "Coins", 0, true, 0), new Column("campfire", "Campfire", 0, false, 6));
 	// by day: start time goes under the days date, no start column
 	private static final List<Column> SESSION_COLUMNS = List.of(
 			new Column("date", "Date", 56, false, 0), new Column("start", "Start", 32, false, 5),
@@ -473,6 +473,11 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 				session.entries().stream().map(e -> SummaryText.duration(e.durationMillis())).toList());
 		measured = measured(measured, "corpses", session.entries().stream().map(JournalScreen::corpses).toList());
 		measured = measured(measured, "coins", shaftCoins.stream().map(JournalScreen::coinText).toList());
+		if (session.entries().stream().allMatch(e -> e.campfiresAt().isEmpty())) {
+			measured = measured.stream().filter(c -> !c.key().equals("campfire")).toList();
+		} else {
+			measured = measured(measured, "campfire", session.entries().stream().map(JournalScreen::campfireCell).toList());
+		}
 		List<Column> columns = fit(measured, width - 2 * PADDING - GAP - detailWidth - TABLE_CHROME);
 		FlowLayout rows = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		for (int i = 0; i < session.entries().size(); i++) {
@@ -488,6 +493,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 					case "corpses" -> cell(column, corpses(entry));
 					case "powder" -> cell(column, "§f" + number(JournalStats.powder(entry)));
 					case "coins" -> cell(column, coinText(shaftCoins.get(i)));
+					case "campfire" -> cell(column, campfireCell(entry));
 					default -> cell(column, entry.gems() == null ? "§8-" : "§f≈" + decimal(entry.gems().fineEquivalent()));
 				});
 			}
@@ -548,7 +554,10 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 			powder += " §8(" + number(entry.corpsePowder()) + " corpses + " + number(entry.exitPowder()) + " exit)";
 		}
 		detail.child(keyValue("Powder", powder));
-		if (!entry.campfiresAt().isEmpty()) detail.child(keyValue("Campfires", "§f" + entry.campfiresAt().size()));
+		if (!entry.campfiresAt().isEmpty()) {
+			String colds = colds(entry);
+			detail.child(keyValue("Campfires", "§f" + entry.campfiresAt().size() + (colds == null ? "" : " §7at " + colds)));
+		}
 		if (entry.coldAtExit() != null) detail.child(keyValue("Cold at exit", "§b" + entry.coldAtExit() + "❄"));
 
 		detail.child(section(lootTitle(entry.loots())));
@@ -594,34 +603,59 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 			detail.child(wrapped("§8Nothing worth coins"));
 			return;
 		}
+		MoneySettings settings = Surveyor.MONEY.settings();
+		boolean ironman = settings.isIronman();
 		for (Part part : Part.values()) {
 			List<Line> lines = value.lines().stream().filter(l -> l.part() == part).toList();
 			if (lines.isEmpty()) continue;
+			// ironman keys + campfires cost 0, show them as used
+			boolean used = ironman && (part == Part.KEYS || part == Part.CAMPFIRES);
 			boolean priced = lines.stream().anyMatch(l -> l.coins() != null);
 			List<Component> tooltip = new ArrayList<>();
 			tooltip.add(Component.literal("§f" + part.displayName()));
 			for (Line line : lines) {
 				tooltip.add(Component.literal("§7" + count(line) + " " + line.item() + "  "
-						+ (line.coins() == null ? "§8no price" : coins(line.coins()))));
+						+ (used ? "§8used" : line.coins() == null ? CoinBreakdown.noPrice(ironman) : coins(line.coins()))));
 			}
-			FlowLayout row = tipRow(part.displayName(), priced ? coins(value.total(part)) : "§8no price", tooltip);
+			String total = used ? "§7" + Math.round(lines.stream().mapToDouble(Line::count).sum()) + " used"
+					: priced ? coins(value.total(part)) : CoinBreakdown.noPrice(ironman);
+			FlowLayout row = tipRow(part.displayName(), total, tooltip);
 			// indented = breakdown of the net above
 			row.margins(Insets.left(INDENT));
 			detail.child(row);
 		}
-		MoneySettings settings = Surveyor.MONEY.settings();
-		List<Component> how = List.of(Component.literal("§fHow coins are counted"),
-				Component.literal("§7Gems as " + (settings.gemTier() == MoneySettings.GemTier.FINE ? "Fine" : "Flawless")),
-				Component.literal("§7Sold by " + (settings.sellPrice() == MoneySettings.SellPrice.INSTA_SELL ? "insta-sell" : "sell offer")
-						+ ", " + Setting.Number.format(settings.bazaarTax()) + "% Bazaar tax"),
-				Component.literal("§7Keys and campfires at insta-buy"),
-				Component.literal("§8Change it in Settings"));
+		List<Component> how = ironman
+				? List.of(Component.literal("§fHow coins are counted"),
+						Component.literal("§7Ironman: NPC sell prices"),
+						Component.literal("§7Gems as Fine"),
+						Component.literal("§7Keys and campfires cost nothing"),
+						Component.literal("§8Change it in Settings"))
+				: List.of(Component.literal("§fHow coins are counted"),
+						Component.literal("§7Gems as " + (settings.gemTier() == MoneySettings.GemTier.FINE ? "Fine" : "Flawless")),
+						Component.literal("§7Sold by " + (settings.sellPrice() == MoneySettings.SellPrice.INSTA_SELL ? "insta-sell" : "sell offer")
+								+ ", " + Setting.Number.format(settings.bazaarTax()) + "% Bazaar tax"),
+						Component.literal("§7Keys and campfires at insta-buy"),
+						Component.literal("§8Change it in Settings"));
 		withTooltip(heading, how);
 		int unpriced = value.unpriced().size();
-		if (unpriced > 0) detail.child(wrapped("§c" + unpriced + (unpriced == 1 ? " item has" : " items have") + " no price"));
+		if (unpriced > 0) detail.child(wrapped(CoinBreakdown.unpriced(unpriced, ironman)));
 		boolean saved = Surveyor.MONEY.usesSavedPrices(entry);
 		long end = entry.enteredAt() + entry.durationMillis();
 		detail.child(wrapped("§8" + (saved ? "Prices from " + day(end) + " " + clock(end) : "Today's prices")));
+	}
+
+	// cold at use, count for shafts from before 0.22.0
+	private static String campfireCell(JournalEntry entry) {
+		if (entry.campfiresAt().isEmpty() && (entry.campfireColds() == null || entry.campfireColds().isEmpty())) return "§8-";
+		String colds = colds(entry);
+		return colds != null ? colds : "§f" + entry.campfiresAt().size();
+	}
+
+	// null = no cold saved
+	private static String colds(JournalEntry entry) {
+		if (entry.campfireColds() == null) return null;
+		List<String> colds = entry.campfireColds().stream().map(c -> c == null ? "§8?" : "§b" + c + "❄").toList();
+		return colds.isEmpty() ? null : String.join("§7, ", colds);
 	}
 
 	private static FlowLayout tipRow(String key, String value, List<Component> tooltip) {
@@ -797,7 +831,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 			return;
 		}
 		AllTime stats = JournalStats.allTime(rangeEntries);
-		MoneyStats money = MoneyStats.of(rangeEntries, rangeSessions, Surveyor.MONEY::value);
+		MoneyStats money = MoneyStats.of(rangeEntries, rangeSessions, Surveyor.MONEY::value, Surveyor.MONEY.settings().isIronman());
 
 		totals.child(coinsTotal(money, stats));
 		totals.child(keyValue("Powder", "§b" + number(stats.powder())));
@@ -806,6 +840,12 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		totals.child(shafts);
 		totals.child(keyValue("Sessions", "§f" + stats.sessions()));
 		totals.child(keyValue("Time shafting", "§f" + SummaryText.duration(stats.timeMillis())));
+		JournalStats.Campfires campfires = JournalStats.campfires(rangeEntries);
+		if (campfires.placed() > 0) {
+			Double cold = campfires.averageCold();
+			totals.child(keyValue("Campfires", "§f" + campfires.placed()
+					+ (cold == null ? "" : " §7avg at §b" + Math.round(cold) + "❄")));
+		}
 		totals.child(section("Corpses looted"));
 		for (String type : stats.corpsesSeen().keySet()) {
 			totals.child(corpseRow(type, stats.looted().getOrDefault(type, 0), money, stats.drops().get(type)));
@@ -911,7 +951,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		String value = corpseColor(type) + looted;
 		FlowLayout row = keyValue(type, corpse == null ? value : value + " §7(" + coins(corpse.each()) + " §7avg.)");
 		if (corpse == null && drops == null) return row;
-		return withTips(row, TooltipLines.of(CoinBreakdown.corpse(type, looted, corpse, drops, tooltipHeight())));
+		return withTips(row, TooltipLines.of(CoinBreakdown.corpse(type, looted, corpse, drops, tooltipHeight(),
+				Surveyor.MONEY.settings().isIronman())));
 	}
 
 	// best avg first, bar = share of the coins all types made

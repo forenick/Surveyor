@@ -73,7 +73,7 @@ class SettingsListTest {
 	@Test
 	void everyMoneyFieldHasASetting() {
 		MoneySettings changed = new MoneySettings(MoneySettings.SellPrice.SELL_OFFER, MoneySettings.GemTier.FINE, 2.0,
-				MoneySettings.OldShafts.TODAY, MoneySettings.Crystals.ZERO);
+				MoneySettings.OldShafts.TODAY, MoneySettings.Crystals.ZERO, true);
 		Settings all = Settings.DEFAULTS.withMoney(changed);
 		assertFalse(money().isDefault(all));
 		assertEquals(Settings.DEFAULTS, money().reset(all));
@@ -114,7 +114,7 @@ class SettingsListTest {
 	void searchFindsNamesDescriptionsAndChoices() {
 		assertEquals(List.of("Bazaar tax"), names(money().matching("TAX")));
 		assertEquals(List.of("Gemstone Crystals"), names(money().matching("perfect")));
-		assertEquals(List.of("Gem tier", "Gemstone Crystals"), names(money().matching("gem")));
+		assertEquals(List.of("Ironman", "Gem tier", "Gemstone Crystals"), names(money().matching("gem")));
 		assertTrue(money().matching("nothing like this").sections().isEmpty());
 		assertEquals(money().settings().size(), money().matching("  ").settings().size());
 	}

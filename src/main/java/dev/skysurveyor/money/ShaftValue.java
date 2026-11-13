@@ -94,7 +94,7 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses) {
 		if (entry.gems() != null && entry.gems().fineEquivalent() > 0) {
 			double fine = entry.gems().fineEquivalent();
 			String gem = entry.gems().gem();
-			boolean flawless = settings.gemTier() == GemTier.FLAWLESS;
+			boolean flawless = !settings.isIronman() && settings.gemTier() == GemTier.FLAWLESS;
 			Double perFine = v.gemPerFine(gem);
 			lines.add(new Line(Part.MINED, (flawless ? "Flawless " : "Fine ") + gem + " Gemstone",
 					flawless ? fine / GemYield.RECIPE : fine, perFine == null ? null : perFine * fine));
@@ -159,7 +159,9 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses) {
 			return prices.get(id);
 		};
 		for (GemTier tier : GemTier.values()) {
-			of(entry, recording, settings.withGemTier(tier).withCrystals(Crystals.PERFECT_MINUS_FLAWLESS), ids, patterns);
+			// ironman uses a subset of these ids
+			of(entry, recording, settings.withGemTier(tier).withCrystals(Crystals.PERFECT_MINUS_FLAWLESS).withIronman(false), ids,
+					patterns);
 		}
 		Map<String, ItemPrice> saved = new HashMap<>();
 		for (String id : used) {
@@ -205,12 +207,15 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses) {
 		}
 
 		Double gemPerFine(String gem) {
-			if (settings.gemTier() == GemTier.FINE) return sell(gemId("FINE", gem));
+			// flawless has no npc price
+			if (settings.isIronman() || settings.gemTier() == GemTier.FINE) return sell(gemId("FINE", gem));
 			Double flawless = sell(gemId("FLAWLESS", gem));
 			return flawless == null ? null : flawless / GemYield.RECIPE;
 		}
 
 		Double crystal(String gem) {
+			// no npc price, listed w/o coins
+			if (settings.isIronman()) return null;
 			if (settings.crystals() == Crystals.ZERO) return 0.0;
 			Double perfect = sell(gemId("PERFECT", gem));
 			Double flawless = sell(gemId("FLAWLESS", gem));
@@ -218,19 +223,21 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses) {
 			return Math.max(0, perfect - PERFECT_FLAWLESS * flawless);
 		}
 
-		// bazaar w/ tax, else lowest bin, else npc (soulbound mob drops, empty order books)
+		// bazaar w/ tax, else lowest bin, else npc (soulbound mob drops, empty order books). ironman = npc only
 		Double sell(String id) {
 			if (id == null) return null;
 			ItemPrice price = prices.get(id);
 			if (price == null) return null;
+			if (settings.isIronman()) return price.npcSell();
 			Double side = settings.sellPrice() == SellPrice.INSTA_SELL ? price.buyOrder() : price.sellOffer();
 			if (side != null) return side * settings.taxFactor();
 			if (!price.onBazaar() && price.lowestBin() != null) return price.lowestBin();
 			return price.npcSell();
 		}
 
-		// insta-buy
+		// insta-buy. ironman crafts keys + campfires, nicks pick: no cost
 		Double buy(String id) {
+			if (settings.isIronman()) return 0.0;
 			if (id == null) return null;
 			ItemPrice price = prices.get(id);
 			if (price == null) return null;

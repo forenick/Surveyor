@@ -135,6 +135,24 @@ public final class JournalStats {
 		return sessions;
 	}
 
+	// colds only from 0.22.0 shafts on
+	public record Campfires(int placed, List<Integer> colds) {
+		public Double averageCold() {
+			return colds.isEmpty() ? null : colds.stream().mapToInt(Integer::intValue).average().orElseThrow();
+		}
+	}
+
+	public static Campfires campfires(List<JournalEntry> entries) {
+		int placed = 0;
+		List<Integer> colds = new ArrayList<>();
+		for (JournalEntry entry : entries) {
+			placed += entry.campfiresAt().size();
+			if (entry.campfireColds() == null) continue;
+			for (Integer cold : entry.campfireColds()) if (cold != null) colds.add(cold);
+		}
+		return new Campfires(placed, List.copyOf(colds));
+	}
+
 	public static long powder(JournalEntry entry) {
 		return powder(entry.loots(), entry.exitPowder());
 	}

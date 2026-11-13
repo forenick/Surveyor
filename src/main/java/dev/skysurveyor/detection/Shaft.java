@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 
 import dev.skysurveyor.detection.ShaftEvent.CampfirePlaced;
+import dev.skysurveyor.detection.ShaftEvent.CampfireUsed;
 import dev.skysurveyor.detection.ShaftEvent.CaveIn;
 import dev.skysurveyor.detection.ShaftEvent.CorpseLooted;
 import dev.skysurveyor.detection.ShaftEvent.CrystalFound;
@@ -43,6 +44,8 @@ public final class Shaft {
 	private final List<CorpseLoot> loots = new ArrayList<>();
 	private final List<String> mayhemBuffs = new ArrayList<>();
 	private final List<Long> campfiresPlaced = new ArrayList<>();
+	// scoreboard still shows the cold from before the -50 (recording 1)
+	private final List<Integer> campfireColds = new ArrayList<>();
 	private long caveInAt = -1;
 	private int scrapFound;
 	private final List<String> crystals = new ArrayList<>();
@@ -80,6 +83,7 @@ public final class Shaft {
 			}
 			case Supercraft craft -> add(notMinedPending, craft.result());
 			case CampfirePlaced placed -> campfiresPlaced.add(now);
+			case CampfireUsed used -> campfireColds.add(cold);
 			case ScrapFound scrap -> scrapFound++;
 			case CrystalFound crystal -> crystals.add(crystal.item());
 			case CrystalOwned owned -> {
@@ -166,6 +170,11 @@ public final class Shaft {
 
 	public List<Long> campfiresPlaced() {
 		return Collections.unmodifiableList(campfiresPlaced);
+	}
+
+	// null = cold line wasnt there
+	public List<Integer> campfireColds() {
+		return Collections.unmodifiableList(campfireColds);
 	}
 
 	public long caveInAt() {
