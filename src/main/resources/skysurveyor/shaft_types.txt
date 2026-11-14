@@ -15,6 +15,6 @@ TITA = Titanium, #C8CCD2 &7         # seen
 TOPA = Topaz, #F2D33A &e            # seen
 AMBE = Amber, #F28C28 &6            # unconfirmed
 CITR = Citrine, #D9822B &6          # unconfirmed
-TUNG = Tungsten, #8A93A6 &7         # unconfirmed
+TUNG = Tungsten, #8A93A6 &7         # seen
 UMBE = Umber, #8B5A2B &6            # unconfirmed
 FAIR = Vanguard, #55FFFF &b         # unconfirmed (the Fairy shaft, FAIR_1)

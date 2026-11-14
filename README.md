@@ -4,7 +4,7 @@
 
 <p align="center">
   Multi Purpose Mining Mod for Hypixel SkyBlock.<br>
-  (For now, mainly focussed around the Glacite Tunnels!)
+  (For now, mainly focused around the Glacite Tunnels!)
 </p>
 
 <p align="center">
@@ -150,4 +150,4 @@ Open an [issue](../../issues/new/choose). For bugs, add your Surveyor version an
 ### Credits
 Made by [forenick](https://github.com/forenick).
 
-Before you ask, Yes i did use some AI to make this mod. Specifically, Claude (Anthropic). Claude if u read this ur the goat
+AI Disclosure: I use AI tools to help me with reviewing my code and clean up messy logic. 
