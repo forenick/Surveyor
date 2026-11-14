@@ -19,6 +19,7 @@ import dev.skysurveyor.journal.MetalYield;
 import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.settings.MoneySettings.Crystals;
 import dev.skysurveyor.settings.MoneySettings.GemTier;
+import dev.skysurveyor.settings.MoneySettings.OwnMetal;
 
 // rules in docs/money-design.md
 public record ShaftValue(List<Line> lines, List<CorpseValue> corpses) {
@@ -161,9 +162,11 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses) {
 			return prices.get(id);
 		};
 		for (GemTier tier : GemTier.values()) {
-			// ironman uses a subset of these ids
-			of(entry, recording, settings.withGemTier(tier).withCrystals(Crystals.PERFECT_MINUS_FLAWLESS).withIronman(false), ids,
-					patterns);
+			for (OwnMetal own : OwnMetal.values()) {
+				// ironman uses a subset of these ids
+				of(entry, recording, settings.withGemTier(tier).withCrystals(Crystals.PERFECT_MINUS_FLAWLESS).withIronman(false)
+						.withOwnMetal(own), ids, patterns);
+			}
 		}
 		Ladder ladder = entry.metal() == null ? null : entry.metal().ladder();
 		if (ladder != null) {

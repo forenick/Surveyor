@@ -667,7 +667,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 						Component.literal("§7Metal as " + SettingsList.label(settings.metalTier())),
 						Component.literal("§7Sold by " + (settings.sellPrice() == MoneySettings.SellPrice.INSTA_SELL ? "insta-sell" : "sell offer")
 								+ ", " + Setting.Number.format(settings.bazaarTax()) + "% Bazaar tax"),
-						Component.literal("§7Keys and campfires at insta-buy"),
+						Component.literal("§7Keys and campfires " + (settings.ownMetal() == MoneySettings.OwnMetal.CRAFT
+								? "crafted from your metal" : "at insta-buy")),
 						Component.literal("§8Change it in Settings"));
 		withTooltip(heading, how);
 		int unpriced = value.unpriced().size();

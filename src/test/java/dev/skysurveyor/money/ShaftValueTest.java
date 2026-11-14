@@ -125,12 +125,12 @@ class ShaftValueTest {
 		assertTrue(value(fine).unpriced().stream().anyMatch(l -> l.item().equals("Flawed Onyx Gemstone")), "no fine onyx price");
 
 		MoneySettings offer = new MoneySettings(SellPrice.SELL_OFFER, GemTier.FLAWLESS, 1.125, OldShafts.THAT_DAY,
-				Crystals.PERFECT_MINUS_FLAWLESS, false, MetalTier.ENCHANTED);
+				Crystals.PERFECT_MINUS_FLAWLESS, false, MetalTier.ENCHANTED, MoneySettings.OwnMetal.INSTA_BUY);
 		assertEquals(325_000 * TAX, value(offer).total(Part.MINED), 1e-6);
 		assertEquals(-2_800_000, value(offer).total(Part.KEYS), 1e-6, "keys stay insta-buy");
 
 		MoneySettings noTax = new MoneySettings(SellPrice.INSTA_SELL, GemTier.FLAWLESS, 0.0, OldShafts.THAT_DAY,
-				Crystals.ZERO, false, MetalTier.ENCHANTED);
+				Crystals.ZERO, false, MetalTier.ENCHANTED, MoneySettings.OwnMetal.INSTA_BUY);
 		assertEquals(300_000, value(noTax).total(Part.MINED), 1e-6);
 		assertEquals(0, value(noTax).total(Part.CRYSTALS), 1e-6);
 		assertFalse(value(noTax).unpriced().stream().anyMatch(l -> l.part() == Part.CRYSTALS));
@@ -146,7 +146,7 @@ class ShaftValueTest {
 		// npc, no bazaar tax
 		assertEquals(100 + 10, value.total(Part.OTHER), 1e-6);
 		MoneySettings offer = new MoneySettings(SellPrice.SELL_OFFER, GemTier.FLAWLESS, 1.125, OldShafts.THAT_DAY,
-				Crystals.ZERO, false, MetalTier.ENCHANTED);
+				Crystals.ZERO, false, MetalTier.ENCHANTED, MoneySettings.OwnMetal.INSTA_BUY);
 		assertEquals(400 * TAX + 10, ShaftValue.of(withDrops, PRICES::get, offer, IDS, PATTERNS).total(Part.OTHER), 1e-6);
 	}
 
@@ -277,6 +277,35 @@ class ShaftValueTest {
 	}
 
 	// 92 raw + 2 enchanted = 412 raw, corpse loot has 8 enchanted
+	@Test
+	void keysAndCampfiresCraftedFromOwnMetal() {
+		Map<String, ItemPrice> prices = new HashMap<>(PRICES);
+		prices.put("ENCHANTED_UMBER", bz(12_000, 13_000));
+		prices.put("BEJEWELED_HANDLE", bz(450_000, 500_000));
+		MoneySettings craft = MoneySettings.DEFAULTS.withOwnMetal(MoneySettings.OwnMetal.CRAFT);
+		ShaftValue value = ShaftValue.of(entry(), prices::get, craft, IDS, PATTERNS);
+		// 192 enchanted at insta-sell w/ tax + handle at insta-buy
+		assertEquals(-(192 * 10_000 * TAX + 500_000), value.total(Part.KEYS), 1e-6);
+		// refined umber = 160 enchanted umber
+		assertEquals(-(160 * 12_000 * TAX + 16 * 900), value.total(Part.CAMPFIRES), 1e-6);
+		ShaftValue bought = ShaftValue.of(entry(), prices::get, MoneySettings.DEFAULTS, IDS, PATTERNS);
+		assertEquals(-2_800_000, bought.total(Part.KEYS), 1e-6);
+		assertEquals(-(2_500_000 + 16 * 900), bought.total(Part.CAMPFIRES), 1e-6);
+		ShaftValue ironman = ShaftValue.of(entry(), prices::get, craft.withIronman(true), IDS, PATTERNS);
+		assertEquals(0, ironman.total(Part.KEYS), 1e-6, "ironman keys still cost nothing");
+		assertEquals(0, ironman.total(Part.CAMPFIRES), 1e-6);
+
+		// insta-buy shafts save the craft prices too, so the setting can change later
+		Map<String, ItemPrice> saved = ShaftValue.snapshot(entry(), prices::get, MoneySettings.DEFAULTS, IDS, PATTERNS);
+		for (String id : List.of("ENCHANTED_UMBER", "BEJEWELED_HANDLE", "ENCHANTED_TUNGSTEN", "TUNGSTEN_KEY", "REFINED_UMBER")) {
+			assertTrue(saved.containsKey(id), id);
+		}
+		Map<String, ItemPrice> missing = new HashMap<>(prices);
+		missing.remove("BEJEWELED_HANDLE");
+		assertTrue(ShaftValue.of(entry(), missing::get, craft, IDS, PATTERNS).unpriced().stream().anyMatch(l -> l.part() == Part.KEYS),
+				"no handle price = key without a price");
+	}
+
 	private static JournalEntry metalEntry() {
 		return EntryBuilder.from(entry()).shaftId("TUNG_1").gems(null).crystals(List.of())
 				.metal(new MetalYield("Tungsten", 92, 2, 0)).build();

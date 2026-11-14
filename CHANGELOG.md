@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.24.0-alpha.4
+- Keys and campfires setting: insta-buy, or crafted from your own Enchanted Tungsten or Umber.
+
 ### 0.24.0-alpha.3
 - Mined metal HUD line with Shaft, Session, Per hour and All-time ranges, in your Metal tier.
 
