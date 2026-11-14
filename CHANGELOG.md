@@ -2,16 +2,7 @@
 
 [SemVer](https://semver.org). Betas are `X.Y.Z-beta.N` (GitHub pre-releases).
 
-## Unreleased
-
-### 0.23.0-alpha.7
-- Small Advanced line fixes.
-
-### 0.23.0-alpha.6
-- Lines with an older default label, like "Powder:", follow their range again.
-- Edit HUD is lighter while a line page is open.
-
-### 0.23.0-alpha.5
+## 0.23.0-beta.2 (2026-11-14)
 - Each HUD line has an Easy and an Advanced mode.
 - Advanced: type the whole line with colours, values and maths, f.e. `{coins / shafts}`.
 - Advanced lines can show several values.
@@ -23,43 +14,29 @@
 - Mistakes in the text or rules say what's wrong.
 - Numbers in rules can be typed as 1,5M, 150k, 90s or 1m 30s.
 - Turning Advanced on starts with that line's ready-made rules, like Cold yellow at -50 and red at -80.
-- New lines and presets have no colour rules on.
 - Old lines with colour rules show as Advanced and look the same.
-- Negative times show as -0:13.
-
-### 0.23.0-alpha.4
-- Title colour and bold sit next to the box's title field.
-
-### 0.23.0-alpha.3
 - Shaft lines show the last shaft while you're outside one: shaft type, time inside, corpses, Cold, campfires.
 - "Outside" choice on shaft lines: last shaft or -.
+- New HUD lines get their own value colour: coins gold, powder and Cold aqua, corpse Fine blue, campfires gold.
+- Corpse types and the shaft type show in their own colours on the HUD.
+- New lines and presets have no colour rules on.
+- Money preset has white boxes with gold coin lines.
 - Box titles can have their own colour and bold.
-- Ready-made colour rules are on for new lines and presets.
-- Own colour rules and custom text are under Advanced on a line's page.
-- Colour rules can compare with another value, picked by name.
-- Average spawn has Shaft, Session and All-time ranges.
-- "Session" in Add line is now "Totals".
-- Powder is now "Glacite Powder from shafts", labelled "Shaft powder".
-- Onyx shows in gray instead of dark gray.
-
-### 0.23.0-alpha.2
 - Lines with their own colour show a colour square in the box's line list.
 - "All lines" next to the box's Labels or Values colour puts it on every line.
 - Colour menu can set a line back to its value's default colour.
-- Clock lines say "Clock:" instead of "Time:".
-- All-time Avg coins per shaft says "All-time avg coins/shaft:".
-- No format choice for FPS, Ping and Campfires.
-- Line page explains that "This shaft" turns into "Last shaft" outside a shaft.
-
-### 0.23.0-alpha.1
-- New HUD lines get their own value colour: coins gold, powder and Cold aqua, corpse Fine blue, campfires gold.
-- Corpse types and the shaft type show in their own colours on the HUD.
-- Money preset has white boxes with gold coin lines.
-- Shaft lines say "Last shaft" while you're outside a shaft.
-- Clearer HUD labels: Avg coins per shaft, Corpse Fine, Time inside.
 - A line's label follows its range unless you typed your own, f.e. "All-time coins".
+- Clearer HUD labels: Avg coins per shaft, Corpse Fine, Time inside, Clock.
+- All-time Avg coins per shaft says "All-time avg coins/shaft:".
+- Powder is now "Glacite Powder from shafts", labelled "Shaft powder".
+- "Session" in Add line is now "Totals".
+- Average spawn has Shaft, Session and All-time ranges.
+- No format choice for FPS, Ping and Campfires.
+- Negative times show as -0:13.
+- Onyx shows in gray instead of dark gray.
 - Hovering a value in Add line explains what it counts.
 - Help card behind the ? in the Edit HUD toolbar.
+- Edit HUD is lighter while a line page is open.
 
 ## 0.23.0-beta.1 (2026-11-14)
 - Tungsten mined in Tungsten shafts and Umber in Umber shafts count as Mined metal.
