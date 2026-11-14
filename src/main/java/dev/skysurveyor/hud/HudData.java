@@ -289,4 +289,9 @@ public final class HudData {
 	HudData cold(int cold) {
 		return put(HudValue.SHAFT_COLD, (long) cold);
 	}
+
+	// package private for tests
+	HudData set(HudValue value, Range range, Object v) {
+		return put(value, range, v);
+	}
 }

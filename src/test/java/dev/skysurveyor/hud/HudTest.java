@@ -84,7 +84,8 @@ class HudTest {
 		assertEquals(List.of("§e§lSession", "§7Shafts: §f6", "§7Shafts/h: §f19.4", "§7Shaft powder: §b43,436",
 				"§7Corpse Fine: §915.6"),
 				HudBoxText.lines(boxes.get(0), example, false));
-		assertEquals(List.of("§7Spawn: §c§l1:42", "§7Avg: §f§l1:25"), HudBoxText.lines(boxes.get(1), example, false));
+		assertEquals(List.of("§7Spawn: §f§l1:42", "§7Avg: §f§l1:25"), HudBoxText.lines(boxes.get(1), example, false),
+				"no colour rules on the defaults");
 		assertEquals(List.of("§e§l§a§lJade§e§l Shaft", "§7Time inside: §f2:14", "§7Corpses: §f2/4 §9Lapis§f, §6Umber§f",
 				"§7Cold: §b-12❄", "§7Campfires: §61"), HudBoxText.lines(boxes.get(2), example, false));
 	}
@@ -94,7 +95,7 @@ class HudTest {
 		Box spawn = HudLayout.defaults().boxes.get(1);
 		HudData empty = HudData.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults());
 		assertEquals(List.of("§7Spawn: §f§l-", "§7Avg: §f§l-"), HudBoxText.lines(spawn, empty, false));
-		assertEquals(List.of("§7Spawn: §c§l1:42", "§7Avg: §f§l1:25"), HudBoxText.lines(spawn, empty, true));
+		assertEquals(List.of("§7Spawn: §f§l1:42", "§7Avg: §f§l1:25"), HudBoxText.lines(spawn, empty, true));
 		assertEquals("Shaft", HudBoxText.tags("{shaft_type} Shaft", empty, false).strip(), "a missing tag is left out");
 		Box session = HudLayout.defaults().boxes.get(0);
 		assertEquals("§7Shafts: §f0", HudBoxText.lines(session, empty, false).get(1), "the HUD shows the real zero");
@@ -332,24 +333,25 @@ class HudTest {
 	void freeText() {
 		Box box = HudLayout.defaults().boxes.get(1);
 		Line spawn = box.lines.getFirst();
-		spawn.readyRule = false;
-		assertEquals("Spawn: &v{spawn_timer}", HudBoxText.basicText(box, spawn));
+		assertEquals("Spawn: &v{spawn}", HudBoxText.basicText(box, spawn));
 		spawn.advanced = true;
-		spawn.text = "Spawn &8» &e{spawn_timer} &7(avg {average_spawn:seconds}) {nope} {spawn_timer:all_time} &lB&aG &rx";
-		assertEquals("§7Spawn §8» §e1:42 §7(avg 85s) {nope} {spawn_timer:all_time} §lB§aG §r§7x",
+		spawn.text = "Spawn &8» &e{spawn} &7(avg {avg_spawn:seconds}) {nope} {spawn:all_time} &lB&aG &rx";
+		assertEquals("§7Spawn §8» §e1:42 §7(avg 85s) {nope} {spawn:all_time} §lB§aG §r§7x",
 				HudBoxText.lines(box, HudData.EXAMPLE, false).getFirst(),
 				"plain text starts in the label colour; unknown tags and options stay as typed; a colour ends bold");
 		Line powder = new Line(HudValue.SESSION_POWDER);
 		powder.range = Range.ALL_TIME;
 		powder.format = 1;
-		assertEquals("Shaft powder: &b{session_powder:all_time:short}", HudBoxText.basicText(new Box(), powder),
+		assertEquals("Shaft powder: &b{shaft_powder:all_time:short}", HudBoxText.basicText(new Box(), powder),
 				"a line's own colour is written as a code");
 		powder.advanced = true;
-		powder.text = "{session_powder:per_hour} / {session_powder:shaft:plain}";
+		powder.text = "{shaft_powder:per_hour} / {shaft_powder:shaft:plain}";
 		Box one = new Box();
 		one.lines.add(powder);
 		assertEquals("§7137,166/h / 7120", HudBoxText.lines(one, HudData.EXAMPLE, false).getFirst());
-		assertEquals("§a§lJade§e§l 1.2M", HudBoxText.tags("{shaft_type} {session_powder:all_time:short}", HudData.EXAMPLE, false),
+		powder.text = "{session_powder:per_hour} / {session_powder:shaft:plain}";
+		assertEquals("§7137,166/h / 7120", HudBoxText.lines(one, HudData.EXAMPLE, false).getFirst(), "old tag names still read");
+		assertEquals("§a§lJade§e§l 1.2M", HudBoxText.tags("{shaft_type} {shaft_powder:all_time:short}", HudData.EXAMPLE, false),
 				"titles take options too");
 	}
 
@@ -357,14 +359,12 @@ class HudTest {
 	void lineColours() {
 		Box box = HudLayout.defaults().boxes.get(1);
 		Line spawn = box.lines.getFirst();
-		spawn.readyRule = false;
 		spawn.labelColor = "b";
 		spawn.valueColor = "a";
 		spawn.prefix = "Next: ";
 		assertEquals("§bNext: §a§l1:42", HudBoxText.lines(box, HudData.EXAMPLE, false).getFirst());
-		spawn.readyRule = true;
-		assertEquals("§bNext: §c§l1:42", HudBoxText.lines(box, HudData.EXAMPLE, false).getFirst(), "a rule beats the line colour");
-		spawn.readyRule = false;
+		spawn.colorRules = List.of("{spawn} > 1:00 &c");
+		assertEquals("§bNext: §a§l1:42", HudBoxText.lines(box, HudData.EXAMPLE, false).getFirst(), "Easy lines have no rules");
 		spawn.valueColor = null;
 		assertEquals("§bNext: §f§l1:42", HudBoxText.lines(box, HudData.EXAMPLE, false).getFirst(), "no own colour = box colour");
 		spawn.shown = false;
@@ -428,59 +428,88 @@ class HudTest {
 	}
 
 	@Test
-	void unknownTags() {
-		assertEquals(List.of("{gems_hr}", "{session_powder:weekly}", "{Spawn}"),
-				HudBoxText.unknownTags("{spawn_timer} {gems_hr} {session_powder:weekly} {session_powder:per_hour:short} {Spawn}"));
-		assertEquals(List.of(), HudBoxText.unknownTags("no tags { here"));
-		assertEquals(List.of("{nope}"), HudBoxText.unknownTags("&{gems_hr} &&{nope}"), "&{ is a plain {, && a plain &");
+	void tagProblems() {
+		assertEquals(List.of("{gems_hr}: not a value: gems_hr", "{shaft_powder:weekly}: shaft_powder has no :weekly",
+				"{coins + time_inside}: can't add coins and a time"),
+				HudBoxText.problems("{spawn} {gems_hr} {shaft_powder:weekly} {shaft_powder:per_hour:short} {coins + time_inside}"));
+		assertEquals(List.of(), HudBoxText.problems("no tags here"));
+		assertEquals(1, HudBoxText.problems("&{gems_hr} &&{nope}").size(), "&{ is a plain {, && a plain &");
+		assertEquals(List.of("{coin}: not a value: coin. Did you mean coins?"), HudBoxText.problems("{coin}"));
 	}
 
 	@Test
-	void colourRules() {
+	void oldRulesShowAsAdvancedAndLookTheSame() {
 		Box box = HudLayout.defaults().boxes.get(1);
 		Line spawn = box.lines.getFirst();
-		spawn.readyRule = false;
+		assertFalse(spawn.advancedMode());
 		assertEquals("§7Spawn: §f§l1:42", HudBoxText.lines(box, HudData.EXAMPLE, false).getFirst());
 		spawn.readyRule = true;
-		assertEquals("§7Spawn: §c§l1:42", HudBoxText.lines(box, HudData.EXAMPLE, false).getFirst(),
+		assertTrue(spawn.advancedMode(), "an old ticked ready rule");
+		assertEquals(List.of("{spawn} > {avg_spawn} &c"), spawn.advancedRules());
+		assertEquals(visible("§7Spawn: §c§l1:42"), visible(HudBoxText.lines(box, HudData.EXAMPLE, false).getFirst()),
 				"1:42 is above the 1:25 average");
 		HudLayout.ColorRule fast = new HudLayout.ColorRule();
 		fast.when = HudLayout.ColorRule.When.UNDER;
 		fast.value = 120;
 		fast.color = "a";
 		spawn.rules = new java.util.ArrayList<>(List.of(fast));
-		assertEquals("§7Spawn: §a§l1:42", HudBoxText.lines(box, HudData.EXAMPLE, false).getFirst(),
-				"own thresholds come first; times compare in seconds");
-		spawn.advanced = true;
-		spawn.text = "&8» &e&l{spawn_timer} &7avg {average_spawn} {spawn_timer:seconds}";
-		assertEquals("§7§8» §e§l§a§l1:42§e§l §7avg 1:25 §a102s§7", HudBoxText.lines(box, HudData.EXAMPLE, false).getFirst(),
-				"the line's own value takes the rule's colour in any format, the rest keeps its colour");
+		assertEquals(List.of("{spawn} < 2:00 &a", "{spawn} > {avg_spawn} &c"), spawn.advancedRules(), "own rules first");
+		assertEquals(visible("§7Spawn: §a§l1:42"), visible(HudBoxText.lines(box, HudData.EXAMPLE, false).getFirst()));
+		assertEquals("Spawn: &v{spawn}", spawn.advancedText(box), "starts as the line looked");
 
-		Line cold = new Line(HudValue.SHAFT_COLD);
-		cold.readyRule = true;
-		HudData data = HudData.EXAMPLE;
-		assertNull(HudColors.color(cold, data, false), "-12 is fine");
-		assertEquals(-12.0, data.number(HudValue.SHAFT_COLD, null, false));
-		Line campfires = new Line(HudValue.SHAFT_CAMPFIRES);
-		campfires.readyRule = true;
-		assertNull(HudColors.color(campfires, data, false), "no ready-made rule for campfires");
-		HudData empty = HudData.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults());
-		assertNull(HudColors.color(spawn, empty, false), "nothing to compare");
+		spawn.settle(box);
+		assertTrue(spawn.advanced);
+		assertFalse(spawn.readyRule);
+		assertNull(spawn.rules);
+		assertEquals(List.of("{spawn} < 2:00 &a", "{spawn} > {avg_spawn} &c"), spawn.colorRules, "1st edit writes them out");
+		assertEquals("Spawn: &v{spawn}", spawn.text);
+
+		spawn.text = "&8» &e&l{spawn} &7avg {avg_spawn} {spawn:seconds}";
+		assertEquals("§7§8» §e§l§a§l1:42§e§l §7avg 1:25 §a102s§7", HudBoxText.lines(box, HudData.EXAMPLE, false).getFirst(),
+				"the rule colours its value in any format, the rest keeps its colour");
+		spawn.advanced = false;
+		assertEquals("§7Spawn: §f§l1:42", HudBoxText.lines(box, HudData.EXAMPLE, false).getFirst(), "Easy again, rules kept but off");
+		assertTrue(spawn.colorRules.size() == 2 && spawn.text != null);
+	}
+
+	@Test
+	void turningAdvancedOnStartsFromThePreset() {
+		Box box = HudLayout.defaults().boxes.get(2);
+		Line cold = box.lines.get(2);
+		assertEquals(HudValue.SHAFT_COLD, cold.hudValue());
+		assertFalse(cold.readyRule, "presets and new lines have no rules on");
+		cold.settle(box);
+		cold.advanced = true;
+		assertEquals(List.of("{cold} <= -80 &c", "{cold} <= -50 &e"), cold.colorRules);
+		assertEquals("Cold: &b{cold}", cold.text);
+		Line coins = new Line(HudValue.COINS);
+		coins.settle(new Box());
+		assertEquals(List.of(), coins.colorRules, "coins have no preset");
+		cold.text = "x {cold}";
+		cold.colorRules = new java.util.ArrayList<>(List.of("{cold} < 0 &a"));
+		cold.advanced = false;
+		cold.settle(box);
+		assertEquals("x {cold}", cold.text, "kept text stays");
+		assertEquals(List.of("{cold} < 0 &a"), cold.colorRules, "kept rules stay");
+		cold.resetAdvanced(box);
+		assertEquals("Cold: &b{cold}", cold.text);
+		assertEquals(List.of("{cold} <= -80 &c", "{cold} <= -50 &e"), cold.colorRules);
 	}
 
 	@Test
 	void ruleAgainstAnotherValue() {
+		Box box = new Box();
 		Line spawn = new Line(HudValue.SPAWN_TIMER);
-		spawn.readyRule = false;
-		HudLayout.ColorRule slow = new HudLayout.ColorRule();
-		slow.than = "{average_spawn}";
-		slow.color = "6";
-		spawn.rules = new java.util.ArrayList<>(List.of(slow));
-		assertEquals("6", HudColors.color(spawn, HudData.EXAMPLE, false), "example 1:42 is over the 1:25 average");
-		slow.when = HudLayout.ColorRule.When.UNDER;
-		assertNull(HudColors.color(spawn, HudData.EXAMPLE, false));
-		HudData noAverage = HudData.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults());
-		assertNull(HudColors.color(spawn, noAverage, false), "no average yet, rule skipped");
+		box.lines.add(spawn);
+		spawn.advanced = true;
+		spawn.text = "{spawn}";
+		spawn.colorRules = List.of("{spawn} > {avg_spawn} &6");
+		assertEquals("§7§61:42§7", HudBoxText.lines(box, HudData.EXAMPLE, false).getFirst(), "example 1:42 is over the 1:25 average");
+		spawn.colorRules = List.of("{spawn} < {avg_spawn} &6");
+		assertEquals("§71:42", HudBoxText.lines(box, HudData.EXAMPLE, false).getFirst());
+		spawn.colorRules = List.of("{spawn} > {avg_spawn} &6");
+		HudData noAverage = HudData.live(SessionTotals.NONE, Totals.NONE, null, 102_000L, null, 0, ShaftNames.defaults());
+		assertEquals("§71:42", HudBoxText.lines(box, noAverage, false).getFirst(), "no average yet, rule skipped");
 		assertTrue(HudBoxText.isLimitTag(" {session_powder:all_time} ", HudValue.SESSION_POWDER));
 		assertTrue(HudBoxText.isLimitTag("{shafts_per_hour}", HudValue.SESSION_SHAFTS), "counts vs decimals is fine");
 		assertFalse(HudBoxText.isLimitTag("{shaft_type}", HudValue.SESSION_POWDER), "text values cant be compared");
@@ -492,12 +521,12 @@ class HudTest {
 
 	@Test
 	void coldThresholds() {
-		Line cold = new Line(HudValue.SHAFT_COLD);
-		cold.readyRule = true;
+		List<HudRules.Rule> rules = HudRules.parse(HudRules.preset(HudValue.SHAFT_COLD));
 		for (int[] c : new int[][] {{-49, 0}, {-50, 'e'}, {-79, 'e'}, {-80, 'c'}, {-99, 'c'}}) {
 			HudData data = HudData.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults())
 					.cold(c[0]);
-			assertEquals(c[1] == 0 ? null : String.valueOf((char) c[1]), HudColors.color(cold, data, false), "cold " + c[0]);
+			assertEquals(c[1] == 0 ? null : String.valueOf((char) c[1]), HudRules.colors(rules, HudBoxText.values(data, false)).get("cold"),
+					"cold " + c[0]);
 		}
 	}
 
@@ -535,7 +564,7 @@ class HudTest {
 	}
 
 	@Test
-	void freeTextRuleFollowsTheRangeInItsText() {
+	void oldFreeTextRuleFollowsTheRangeInItsText() {
 		Line powder = new Line(HudValue.SESSION_POWDER);
 		powder.valueColor = null;
 		HudLayout.ColorRule big = new HudLayout.ColorRule();
@@ -547,6 +576,7 @@ class HudTest {
 		powder.advanced = true;
 		powder.text = "Powder {session_powder:all_time} ({session_powder})";
 		assertEquals(Range.ALL_TIME, HudBoxText.ruleRange(powder));
+		assertEquals(List.of("{shaft_powder:all_time} > 1000000 &c"), powder.advancedRules());
 		assertEquals("§7Powder §c1,204,310§7 (43,436)", HudBoxText.lines(box, HudData.EXAMPLE, false).getFirst(),
 				"the first tag of the line's value sets the range the rule looks at and colours");
 		powder.text = "Powder {shaft_type}";
@@ -555,14 +585,11 @@ class HudTest {
 
 	@Test
 	void timeRulesCompareTheShownSeconds() {
-		Line spawn = new Line(HudValue.SPAWN_TIMER);
-		HudLayout.ColorRule slow = new HudLayout.ColorRule();
-		slow.value = 90;
-		spawn.rules = new java.util.ArrayList<>(List.of(slow));
+		List<HudRules.Rule> rules = HudRules.parse(List.of("{spawn} > 1:30 &c"));
 		HudData at90 = HudData.live(SessionTotals.NONE, Totals.NONE, null, 90_900L, null, 0, ShaftNames.defaults());
-		assertNull(HudColors.color(spawn, at90, false), "1:30.9 shows as 1:30, which isn't over 1:30");
+		assertNull(HudRules.colors(rules, HudBoxText.values(at90, false)).get("spawn"), "1:30.9 shows as 1:30, which isn't over 1:30");
 		HudData at91 = HudData.live(SessionTotals.NONE, Totals.NONE, null, 91_000L, null, 0, ShaftNames.defaults());
-		assertEquals("c", HudColors.color(spawn, at91, false));
+		assertEquals("c", HudRules.colors(rules, HudBoxText.values(at91, false)).get("spawn"));
 	}
 
 	@Test
@@ -809,7 +836,7 @@ class HudTest {
 	}
 
 	@Test
-	void titleColourAndReadyRules() {
+	void titleColourAndNoRulesOnNewLines() {
 		Box box = HudLayout.defaults().boxes.get(0);
 		assertEquals("§e§lSession", HudBoxText.lines(box, HudData.EXAMPLE, false).getFirst());
 		box.titleColor = "b";
@@ -817,9 +844,9 @@ class HudTest {
 		assertEquals("§bSession", HudBoxText.lines(box, HudData.EXAMPLE, false).getFirst());
 		String json = HudLayout.defaults().toJson();
 		assertFalse(json.contains("titleColor") || json.contains("dashOutside"), "unset = left out of the file");
-		assertTrue(new Line(HudValue.SHAFT_COLD).readyRule, "new lines get the ready rule");
-		assertFalse(new Line(HudValue.COINS).readyRule, "coins have none");
-		assertFalse(new Line().readyRule, "read lines keep what the file says");
+		assertFalse(json.contains("colorRules"), "no typed rules till someone types them");
+		assertFalse(new Line(HudValue.SHAFT_COLD).readyRule, "new lines start w/o colour rules");
+		assertFalse(new Line(HudValue.SHAFT_COLD).advancedMode());
 	}
 
 	@Test

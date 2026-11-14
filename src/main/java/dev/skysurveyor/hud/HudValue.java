@@ -3,7 +3,7 @@ package dev.skysurveyor.hud;
 import java.util.List;
 import java.util.Locale;
 
-// ids saved in hud.json + tags, never rename
+// ids saved in hud.json, never rename. tags use tag()
 public enum HudValue {
 	SESSION_SHAFTS("session_shafts", "Shafts", Group.SESSION, Kind.INTEGER, "Shafts: ", Range.SESSION, Range.ALL_TIME),
 	SHAFTS_PER_HOUR("shafts_per_hour", "Shafts per hour", Group.SESSION, Kind.DECIMAL, "Shafts/h: "),
@@ -121,6 +121,24 @@ public enum HudValue {
 		return id;
 	}
 
+	// short name in {tags}, nicks pick (2026-11-14). old ids still read
+	public String tag() {
+		return switch (this) {
+			case SESSION_SHAFTS -> "shafts";
+			case AVERAGE_SPAWN -> "avg_spawn";
+			case SESSION_POWDER -> "shaft_powder";
+			case SESSION_CORPSE_FINE -> "corpse_fine";
+			case SPAWN_TIMER -> "spawn";
+			case SHAFT_TIME -> "time_inside";
+			case SHAFT_CORPSES -> "corpses";
+			case SHAFT_COLD -> "cold";
+			case SHAFT_CAMPFIRES -> "campfires";
+			case MOD_VERSION -> "version";
+			case MINECRAFT_VERSION -> "mc_version";
+			default -> id;
+		};
+	}
+
 	public String displayName() {
 		return displayName;
 	}
@@ -231,6 +249,14 @@ public enum HudValue {
 
 	public boolean hasNumber() {
 		return kind != Kind.TEXT;
+	}
+
+	// tag name, or the old id
+	public static HudValue byTag(String name) {
+		for (HudValue value : values()) {
+			if (value.tag().equals(name)) return value;
+		}
+		return byId(name);
 	}
 
 	public static HudValue byId(String id) {

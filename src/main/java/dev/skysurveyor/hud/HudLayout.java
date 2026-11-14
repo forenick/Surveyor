@@ -85,13 +85,16 @@ public final class HudLayout {
 		public boolean shown = true;
 		public int format;
 		public Range range;
-		// text kept when switched off
+		// mode, Easy = false. text + colorRules kept in Easy
 		public boolean advanced;
 		public String text;
+		// pre 0.23, read as typed rules till the line is edited
 		public boolean readyRule;
 		public List<ColorRule> rules;
 		// null = false, shaft values show the last shaft outside one
 		public Boolean dashOutside;
+		// typed rules, 1 a line. null = never set (old rules or the preset)
+		public List<String> colorRules;
 
 		public Line() {
 		}
@@ -108,7 +111,6 @@ public final class HudLayout {
 			this.format = format;
 			// not in Line(), gson uses that one
 			this.valueColor = value.defaultColor();
-			this.readyRule = HudColors.readyRule(value) != null;
 		}
 
 		// null in old files = the default range, kept null so the file stays the same
@@ -131,6 +133,46 @@ public final class HudLayout {
 
 		public HudValue hudValue() {
 			return HudValue.byId(value);
+		}
+
+		public boolean advancedMode() {
+			return advanced || oldRules();
+		}
+
+		// rules from before 0.23 on an Easy line: shows as Advanced, looks the same
+		private boolean oldRules() {
+			return !advanced && colorRules == null && (rules != null || readyRule);
+		}
+
+		public String advancedText(Box box) {
+			if (advanced && text != null) return text;
+			return oldRules() || text == null ? HudBoxText.basicText(box, this) : text;
+		}
+
+		public List<String> advancedRules() {
+			if (colorRules != null) return colorRules;
+			if (rules == null && !readyRule) return List.of();
+			return HudRules.fromOld(hudValue(), HudBoxText.ruleRange(this), rules, readyRule);
+		}
+
+		// 1st edit on the line page writes the typed form, just opening it changes nothing
+		public void settle(Box box) {
+			boolean old = oldRules();
+			String start = advancedText(box);
+			List<String> typed = colorRules != null || rules != null || readyRule ? advancedRules() : HudRules.preset(hudValue());
+			text = start;
+			colorRules = new ArrayList<>(typed);
+			rules = null;
+			readyRule = false;
+			if (old) advanced = true;
+		}
+
+		// Reset: the Easy look + the preset rules
+		public void resetAdvanced(Box box) {
+			text = HudBoxText.basicText(box, this);
+			colorRules = new ArrayList<>(HudRules.preset(hudValue()));
+			rules = null;
+			readyRule = false;
 		}
 	}
 
@@ -370,7 +412,7 @@ public final class HudLayout {
 			// pre-range files have none, were all session values
 			if (line.range != null && !value.hasRange(line.range)) line.range = value.defaultRange();
 			if (line.prefix == null) line.prefix = value.defaultPrefix(line.range());
-			if (HudColors.readyRule(value) == null) line.readyRule = false;
+			if (!HudColors.hasReadyRule(value)) line.readyRule = false;
 			if (line.rules != null) {
 				line.rules.removeIf(rule -> rule == null);
 				for (ColorRule rule : line.rules) {
@@ -382,6 +424,7 @@ public final class HudLayout {
 				if (line.rules.isEmpty() || !value.hasNumber()) line.rules = null;
 			}
 			if (line.advanced && line.text == null) line.advanced = false;
+			if (line.colorRules != null) line.colorRules.removeIf(rule -> rule == null);
 		}
 	}
 

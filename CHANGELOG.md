@@ -4,6 +4,22 @@
 
 ## Unreleased
 
+### 0.23.0-alpha.5
+- Each HUD line has an Easy and an Advanced mode.
+- Advanced: type the whole line with colours, values and maths, f.e. `{coins / shafts}`.
+- Advanced lines can show several values.
+- Colour rules are typed, one a line, f.e. `{cold} <= -80 &c`, with maths on both sides.
+- Colour rules can use > >= < <= = and !=.
+- Value list beside the line page: click a value, option, colour or sign to type it.
+- Short value names in text: `{spawn}`, `{avg_spawn}`, `{shafts}`, `{cold}` and more. Old names still work.
+- + Rule types a rule for the first value in the text.
+- Mistakes in the text or rules say what's wrong.
+- Numbers in rules can be typed as 1,5M, 150k, 90s or 1m 30s.
+- Turning Advanced on starts with that line's ready-made rules, like Cold yellow at -50 and red at -80.
+- New lines and presets have no colour rules on.
+- Old lines with colour rules show as Advanced and look the same.
+- Negative times show as -0:13.
+
 ### 0.23.0-alpha.4
 - Title colour and bold sit next to the box's title field.
 
