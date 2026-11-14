@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.24.0-alpha.2
+- Shaft table's Gems column is now Mined: Fine for gem shafts, metal in your Metal tier for metal shafts.
+- Hover a Mined value to see the whole amount, f.e. ≈303.3 Enchanted Tungsten.
+- Metal / shaft personal best on the Stats tab.
+
 ### 0.24.0-alpha.1
 - Recordings also save what Surveyor detected live.
 

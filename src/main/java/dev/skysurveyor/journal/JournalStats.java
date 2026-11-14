@@ -111,6 +111,7 @@ public final class JournalStats {
 			SessionSummary fastestSession,
 			SessionSummary mostShafts,
 			JournalEntry mostGems,
+			JournalEntry mostMetal,
 			Map<String, Map<String, Integer>> types,
 			Map<String, Integer> corpsesSeen,
 			Map<String, Integer> shaftsWithCorpse,
@@ -191,6 +192,7 @@ public final class JournalStats {
 		Best mostPowder = null;
 		Best mostLapis = null;
 		JournalEntry mostGems = null;
+		JournalEntry mostMetal = null;
 		long powder = 0;
 		for (JournalEntry entry : entries) {
 			powder += powder(entry);
@@ -222,6 +224,9 @@ public final class JournalStats {
 			if (lapis > 0 && (mostLapis == null || lapis > mostLapis.value())) mostLapis = new Best(entry, lapis);
 			if (entry.gems() != null && entry.gems().fineEquivalent() > 0
 					&& (mostGems == null || entry.gems().fineEquivalent() > mostGems.gems().fineEquivalent())) mostGems = entry;
+			// raw count, tungsten and umber alike
+			if (entry.metal() != null && (mostMetal == null
+					|| entry.metal().in(MetalYield.RAW) > mostMetal.metal().in(MetalYield.RAW))) mostMetal = entry;
 		}
 
 		SessionSummary bestRate = null;
@@ -248,7 +253,7 @@ public final class JournalStats {
 		return new AllTime(entries.size(), sessions.size(),
 				sessions.stream().mapToLong(SessionSummary::lengthMillis).sum(), powder,
 				orderedMap(looted), averageSearch(entries), fastest, List.copyOf(oldestFirst),
-				mostPowder, mostLapis, bestRate, fastestSession, mostShafts, mostGems, byTotal(types), orderedMap(seen), orderedMap(shaftsWithCorpse),
+				mostPowder, mostLapis, bestRate, fastestSession, mostShafts, mostGems, mostMetal, byTotal(types), orderedMap(seen), orderedMap(shaftsWithCorpse),
 				drops(lootSeen, dropped));
 	}
 

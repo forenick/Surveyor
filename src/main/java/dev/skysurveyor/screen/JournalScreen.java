@@ -157,7 +157,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 			new Column("number", "#", 14, false, 5), new Column("shaft", "Shaft", 44, false, 0),
 			new Column("time", "Time", 32, false, 3), new Column("spawn", "Spawn", 66, false, 0),
 			new Column("inside", "Inside", 0, true, 2), new Column("corpses", "Corpses", 0, false, 0),
-			new Column("powder", "Powder", 44, true, 1), new Column("gems", "Gems", 40, true, 4),
+			new Column("powder", "Powder", 44, true, 1), new Column("mined", "Mined", 40, true, 4),
 			new Column("coins", "Coins", 0, true, 0), new Column("campfire", "Campfire", 0, false, 6));
 	// by day: start time goes under the days date, no start column
 	private static final List<Column> SESSION_COLUMNS = List.of(
@@ -520,7 +520,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 					case "powder" -> cell(column, "§f" + Format.number(JournalStats.powder(entry)));
 					case "coins" -> cell(column, coinText(shaftCoins.get(i)));
 					case "campfire" -> cell(column, campfireCell(entry));
-					default -> cell(column, entry.gems() == null ? "§8-" : "§f≈" + Format.decimal(entry.gems().fineEquivalent()));
+					default -> minedCell(column, entry);
 				});
 			}
 			int index = i;
@@ -903,6 +903,15 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		JournalEntry gems = stats.mostGems();
 		totals.child(record("Gems / shaft", gems == null ? null : "§f≈" + Format.decimal(gems.gems().fineEquivalent()) + " Fine",
 				gems == null ? null : () -> openShaft(gems), gems == null ? null : gems.shaftId()));
+		JournalEntry metal = stats.mostMetal();
+		if (metal != null) {
+			int tier = Surveyor.MONEY.settings().metalTierUsed().tier();
+			String value = metal.metal().shortText(tier);
+			// scale 4: tier word would wrap the label to 3 lines
+			int room = (width - 2 * PADDING) * STATS_LEFT / 100 - 2 * COLUMN_PADDING - 20;
+			if (font.width("Metal / shaft " + value) > room) value = metal.metal().amount(tier);
+			totals.child(record("Metal / shaft", "§f" + value, () -> openShaft(metal), metal.shaftId()));
+		}
 		MoneyStats.Best richest = money.bestShaft();
 		totals.child(record("Coins / shaft", richest == null ? null : CoinBreakdown.coins(richest.coins()),
 				richest == null ? null : () -> openShaft(richest.entry()), richest == null ? null : richest.entry().shaftId()));
@@ -1432,6 +1441,24 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		if ((viewing || tab == Tab.SESSION) && index == selected) return ROW_SELECTED;
 		if (hovered) return ROW_HOVER;
 		return index % 2 == 1 ? ROW_EVEN : Surface.BLANK;
+	}
+
+	// gem shafts in fine, metal shafts in the metal tier setting
+	private static LabelComponent minedCell(Column column, JournalEntry entry) {
+		int tier = Surveyor.MONEY.settings().metalTierUsed().tier();
+		LabelComponent cell;
+		String full;
+		if (entry.gems() != null) {
+			cell = cell(column, "§f≈" + Format.decimal(entry.gems().fineEquivalent()));
+			full = "≈" + Format.decimal(entry.gems().fineEquivalent()) + " Fine " + entry.gems().gem();
+		} else if (entry.metal() != null) {
+			cell = cell(column, "§f" + entry.metal().amount(tier));
+			full = entry.metal().text(tier);
+		} else {
+			return cell(column, "§8-");
+		}
+		cell.tooltip(List.of(Component.literal("§f" + full)));
+		return cell;
 	}
 
 	private static LabelComponent cell(Column column, String text) {
