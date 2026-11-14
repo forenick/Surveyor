@@ -76,7 +76,7 @@ public final class HudBoxText {
 		return text.replace("This shaft", "Last shaft").replace("this shaft", "last shaft").replace("THIS SHAFT", "LAST SHAFT");
 	}
 
-	// HudData.PAINT x = colour x, BACK = the colour around it. styles kept, a colour code resets them
+	// styles kept, a colour code resets them
 	static String paint(String text, String color, String styles) {
 		if (text.indexOf(HudData.PAINT) < 0 && text.indexOf(HudData.BACK) < 0) return text;
 		StringBuilder out = new StringBuilder();
@@ -103,7 +103,7 @@ public final class HudBoxText {
 		Matcher matcher = TAG.matcher(text);
 		StringBuilder out = new StringBuilder();
 		while (matcher.find()) {
-			HudExpr.Parsed parsed = HudExpr.parse(matcher.group(1));
+			HudExpr.Parsed parsed = parseTag(matcher.group(1));
 			String replacement = matcher.group();
 			if (parsed.error() == null && parsed.node() instanceof Val v && value(v.value(), v.range(), data, example) == null) {
 				replacement = "";
@@ -132,8 +132,8 @@ public final class HudBoxText {
 	}
 
 	// &r = box label colour, &v = box value colour, unknown tags stay as typed. colors = rule key -> colour
-	static String free(Box box, Line line, String source, Map<String, String> colors, HudData data, boolean example) {
-		String text = !data.inShaft() && hasShaftTag(source) ? lastShaft(source) : source;
+	static String free(Box box, Line line, String text, Map<String, String> colors, HudData data, boolean example) {
+		boolean shaftTag = false;
 		String color = box.labelColor;
 		StringBuilder styles = new StringBuilder(box.labelBold ? "l" : "");
 		StringBuilder out = new StringBuilder("§").append(color).append(codes(styles));
@@ -174,7 +174,10 @@ public final class HudBoxText {
 				}
 			}
 			if (c == '{' && tags.region(i, text.length()).lookingAt()) {
-				HudExpr.Parsed parsed = HudExpr.parse(tags.group(1));
+				HudExpr.Parsed parsed = parseTag(tags.group(1));
+				if (parsed.error() == null && !shaftTag) {
+					shaftTag = HudExpr.values(parsed.node()).stream().anyMatch(v -> v.range() == Range.SHAFT);
+				}
 				// outside a shaft w/ Outside "-"
 				boolean dash = parsed.error() == null && line.dash() && !data.inShaft() && followsShaft(parsed.node());
 				String shown = parsed.error() != null ? null : dash ? HudFormat.MISSING : tagText(parsed.node(), data, example);
@@ -191,15 +194,18 @@ public final class HudBoxText {
 			out.append(c);
 			i++;
 		}
-		return out.toString();
+		// values never say "this shaft", so the drawn line is safe to swap
+		return shaftTag && !data.inShaft() ? lastShaft(out.toString()) : out.toString();
 	}
 
 	static boolean followsShaft(Node node) {
 		return HudExpr.values(node).stream().anyMatch(v -> v.value().followsShaft(v.range()));
 	}
 
-	private static boolean hasShaftTag(String text) {
-		return nodes(text).stream().flatMap(n -> HudExpr.values(n).stream()).anyMatch(v -> v.range() == Range.SHAFT);
+	// no value in it = not a tag, old text had f.e. {5}
+	private static HudExpr.Parsed parseTag(String inner) {
+		HudExpr.Parsed parsed = HudExpr.parse(inner);
+		return parsed.error() == null && HudExpr.literal(parsed.node()) ? new HudExpr.Parsed(null, "no value in it") : parsed;
 	}
 
 	// {tag}: what's wrong, for the line page. text in maths counts too
@@ -215,7 +221,7 @@ public final class HudBoxText {
 					problems.add(text.substring(i, Math.min(text.length(), i + 12)) + ": a { has no }");
 					break;
 				}
-				HudExpr.Parsed parsed = HudExpr.parse(tags.group(1));
+				HudExpr.Parsed parsed = parseTag(tags.group(1));
 				String error = parsed.error();
 				if (error == null) {
 					try {
@@ -254,7 +260,7 @@ public final class HudBoxText {
 			if (c == '&' && i + 1 < text.length() && escaped(text.charAt(i + 1))) {
 				i++;
 			} else if (c == '{' && tags.region(i, text.length()).lookingAt()) {
-				HudExpr.Parsed parsed = HudExpr.parse(tags.group(1));
+				HudExpr.Parsed parsed = parseTag(tags.group(1));
 				if (parsed.error() == null) nodes.add(parsed.node());
 				i = tags.end() - 1;
 			}

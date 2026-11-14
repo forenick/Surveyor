@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.23.0-alpha.7
+- Small Advanced line fixes.
+
 ### 0.23.0-alpha.6
 - Lines with an older default label, like "Powder:", follow their range again.
 - Edit HUD is lighter while a line page is open.

@@ -12,7 +12,7 @@ import java.util.stream.Stream;
 import dev.skysurveyor.hud.HudValue.Kind;
 import dev.skysurveyor.hud.HudValue.Range;
 
-// whats inside a {tag}: a value, or maths w/ values and numbers. times count in secs
+// times count in secs
 public final class HudExpr {
 	public enum Type {
 		TIME, COINS, COLD, INTEGER, DECIMAL, NUMBER, TEXT

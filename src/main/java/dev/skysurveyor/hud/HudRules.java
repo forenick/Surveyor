@@ -151,10 +151,10 @@ public final class HudRules {
 		if (a.value() == null || b.value() == null) return false;
 		double x = a.value();
 		double y = b.value();
-		// times in the whole secs they show
+		// times in the whole secs they show. typed limits as is, old rules had 90.5
 		if (a.type() == Type.TIME || b.type() == Type.TIME) {
 			x = (long) x;
-			y = (long) y;
+			if (!HudExpr.literal(rule.right())) y = (long) y;
 		}
 		Integer decimals = HudExpr.decimals(rule.right());
 		boolean equality = rule.op().equals("=") || rule.op().equals("≠");

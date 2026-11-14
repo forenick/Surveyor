@@ -160,7 +160,9 @@ public final class HudLayout {
 		public void settle(Box box) {
 			boolean old = oldRules();
 			String start = advancedText(box);
-			List<String> typed = colorRules != null || rules != null || readyRule ? advancedRules() : HudRules.preset(hudValue());
+			// preset only when turning Advanced on, old advanced lines had none
+			List<String> typed = colorRules != null || rules != null || readyRule ? advancedRules()
+					: advancedMode() ? List.of() : HudRules.preset(hudValue());
 			text = start;
 			colorRules = new ArrayList<>(typed);
 			rules = null;

@@ -31,7 +31,6 @@ public final class HudTyping {
 		return new Edit(text.substring(0, at) + typed + text.substring(at), at + typed.length());
 	}
 
-	// adds to the value right before the cursor, swaps a range for a range, a format for a format
 	public static Edit option(String text, int cursor, HudValue value, String option) {
 		int at = Math.max(0, Math.min(cursor, text.length()));
 		String before = text.substring(0, at);
