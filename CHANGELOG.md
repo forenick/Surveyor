@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.24.0-alpha.5
+- Arrows and chart bars in the journal light up when you hover them.
+- Click anywhere on a personal best to open it.
+
 ### 0.24.0-alpha.4
 - Keys and campfires setting: insta-buy, or crafted from your own Enchanted Tungsten or Umber.
 

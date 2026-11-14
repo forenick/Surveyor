@@ -317,7 +317,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 			case STATS -> {
 				footer.child(label("§8Counted from your own " + statsShafts + " shafts"));
 				footer.child(label("§8Hover a row for details"));
-				footer.child(label("§8Click an arrow to open it"));
+				footer.child(label("§8Click a PB to open it"));
 			}
 		}
 		root.child(footer);
@@ -1059,10 +1059,9 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 
 	// padding = bigger click area
 	private UIComponent cyclerArrow(Identifier texture, Runnable action) {
-		FlowLayout arrow = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
+		FlowLayout arrow = new HoverFlow(Sizing.content(), Sizing.content(), HoverFlow.SMALL);
 		arrow.padding(Insets.of(2, 2, 3, 3));
 		arrow.child(UIComponents.texture(texture, 0, 0, 3, 5, 3, 5).blend(true));
-		arrow.cursorStyle(CursorStyle.HAND);
 		arrow.mouseDown().subscribe((event, doubleClick) -> {
 			action.run();
 			rebuild(true);
@@ -1145,7 +1144,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 	}
 
 	private FlowLayout record(String key, String value, Runnable open, String target) {
-		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
+		FlowLayout row = open == null ? UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content())
+				: new HoverFlow(Sizing.fill(100), Sizing.content(), HoverFlow.ROW);
 		row.gap(4);
 		row.verticalAlignment(VerticalAlignment.TOP);
 		LabelComponent keyLabel = label("§7" + key);
@@ -1153,18 +1153,16 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		row.child(keyLabel);
 		row.child(label(value == null ? "§8-" : value));
 		if (open != null) {
-			// padding = bigger click area
 			FlowLayout arrow = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
-			arrow.padding(Insets.of(2, 2, 2, 1));
+			arrow.padding(Insets.of(2, 0, 2, 1));
 			arrow.margins(Insets.top(-1));
 			arrow.child(UIComponents.texture(OPEN_ARROW, 0, 0, 3, 5, 3, 5).blend(true));
-			arrow.cursorStyle(CursorStyle.HAND);
-			arrow.tooltip(Component.literal("§7Open " + (target == null ? "shaft" : target)));
-			arrow.mouseDown().subscribe((event, doubleClick) -> {
+			row.child(arrow);
+			applyTooltip(row, List.of(Component.literal("§7Open " + (target == null ? "shaft" : target))));
+			row.mouseDown().subscribe((event, doubleClick) -> {
 				open.run();
 				return true;
 			});
-			row.child(arrow);
 		}
 		return row;
 	}
@@ -1292,16 +1290,15 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 			BoxComponent box;
 			if (type == ChartType.LINE) {
 				// invisible column, easy to hover
-				box = UIComponents.box(Sizing.fixed(barWidth + barGap), Sizing.fixed(base - plotTop + 1));
+				box = new HoverFlow.Box(Sizing.fixed(barWidth + barGap), Sizing.fixed(base - plotTop + 1), HoverFlow.ROW);
 				box.color(Color.ofArgb(0));
 				box.positioning(Positioning.absolute(2 + i * (barWidth + barGap) - barGap / 2, plotTop));
 			} else {
-				box = UIComponents.box(Sizing.fixed(barWidth), Sizing.fixed(barHeight));
+				box = new HoverFlow.Box(Sizing.fixed(barWidth), Sizing.fixed(barHeight), HoverFlow.SMALL);
 				box.color(Color.ofArgb(bar.argb()));
 				box.positioning(Positioning.absolute(2 + i * (barWidth + barGap), bar.value() < 0 ? zero + 1 : zero - barHeight));
 			}
 			box.fill(true);
-			box.cursorStyle(CursorStyle.HAND);
 			box.tooltip(bar.tooltip());
 			box.mouseDown().subscribe((event, doubleClick) -> {
 				openSession(bar.session());
