@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.24.0-alpha.6
+- Open sessions show your other sessions on the left, click one to switch.
+- Back button moved to the top of that list.
+- On small screens the list folds to a strip, click it to show the list.
+
 ### 0.24.0-alpha.5
 - Arrows and chart bars in the journal light up when you hover them.
 - Click anywhere on a personal best to open it.

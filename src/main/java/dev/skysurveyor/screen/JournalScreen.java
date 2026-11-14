@@ -105,6 +105,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 	}
 
 	private static final Surface PANEL = Surface.flat(0xE8141414).and(Surface.outline(0x30FFFFFF));
+	// opaque, it covers the table
+	private static final Surface OVERLAY = Surface.flat(0xFF141414).and(Surface.outline(0x50FFFFFF));
 	private static final Surface ROW_EVEN = Surface.flat(0x0DFFFFFF);
 	private static final Surface ROW_DAY = Surface.flat(0x1CFFFFFF);
 	private static final Surface ROW_HOVER = Surface.flat(0x1AFFFFFF);
@@ -134,6 +136,10 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 	private static final int DAY_GAP = 8;
 	// display choice
 	private static final int LINE_GAP = 8;
+	// display choice: narrower and the session list folds to a strip
+	private static final int SIDE_MIN_WIDTH = 560;
+	private static final int STRIP_WIDTH = 12;
+	private static final int SIDE_PADDING = 3;
 	private static final Identifier OVERVIEW_ICON = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/overview_icon.png");
 	private static final Identifier SESSION_ICON = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/session_icon.png");
 	private static final Identifier STATS_ICON = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/stats_icon.png");
@@ -193,6 +199,10 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 	private int statsShafts;
 	private boolean shiftShown;
 	private int moneyChanges = Surveyor.MONEY.changes();
+	private boolean stripOpen;
+	private KeptScroll sideScroll;
+	// list clicks keep the list where it was
+	private Double keptSideOffset;
 
 	public JournalScreen(List<JournalEntry> entries) {
 		super(Component.literal("Shaft Journal"));
@@ -282,6 +292,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 	private void buildScreen() {
 		builtWidth = width;
 		builtHeight = height;
+		sideScroll = null;
 		root.clearChildren();
 		shaftRows.clear();
 		shiftTips.clear();
@@ -344,13 +355,11 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		items.add(settings);
 		items.add(editHud);
 		boolean showTitle = true;
-		ButtonComponent back = null;
 		if (viewing) {
 			int date = font.width(day(sessions.get(sessionIndex).start()));
-			// 480 wide: title steps aside first, then "<" goes, so the date still fits
-			showTitle = navRoom(withTitle(items, title), backWidth("Back")) >= date;
+			// 480 wide: title steps aside so the date still fits
+			showTitle = navRoom(withTitle(items, title), 0) >= date;
 			if (showTitle) items = withTitle(items, title);
-			back = backButton(navRoom(items, backWidth("< Back")) < date ? "Back" : "< Back");
 		} else {
 			items = withTitle(items, title);
 		}
@@ -363,9 +372,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		nav.gap(BAR_GAP);
 		if (viewing) {
 			SessionSummary shown = sessions.get(sessionIndex);
-			nav.child(back);
 			nav.child(button("<", sessionIndex < sessions.size() - 1, () -> showSession(sessionIndex + 1)));
-			nav.child(label("§f" + sessionRange(shown, navRoom(items, fixedWidth(back)))));
+			nav.child(label("§f" + sessionRange(shown, navRoom(items, 0))));
 			nav.child(button(">", sessionIndex > 0, () -> showSession(sessionIndex - 1)));
 		} else if (tab == Tab.SESSION && current) {
 			nav.child(label("§f" + sessionRange(sessions.getFirst(), navRoom(items, 0))));
@@ -382,19 +390,16 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		return all;
 	}
 
-	private ButtonComponent backButton(String text) {
-		ButtonComponent back = PackButton.button(Component.literal(text), b -> {
-			viewing = false;
-			rebuild();
-		});
-		back.horizontalSizing(Sizing.fixed(font.width(text) + 12));
-		back.margins(Insets.right(4));
-		return back;
+	// back to the list it came from, session tab goes to overview
+	private void back() {
+		viewing = false;
+		stripOpen = false;
+		if (tab == Tab.SESSION) tab = Tab.OVERVIEW;
+		rebuild();
 	}
 
-	// backButton() width + margin, w/o building one
-	private int backWidth(String text) {
-		return font.width(text) + 12 + 4;
+	private String backText() {
+		return tab == Tab.STATS ? "< Stats" : "< All sessions";
 	}
 
 	private ButtonComponent tabButton(String name, Tab target) {
@@ -406,6 +411,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		};
 		return new IconButton(text, icon, 9, 8, b -> {
 			viewing = false;
+			stripOpen = false;
 			tab = target;
 			if (target == Tab.SESSION) {
 				sessionIndex = 0;
@@ -440,6 +446,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		sessionIndex = index;
 		selectLastShaft();
 		viewing = true;
+		stripOpen = false;
 		rebuild();
 	}
 
@@ -488,12 +495,15 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		tiles.child(coinsTile);
 		content.child(tiles);
 
-		FlowLayout main = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.expand());
+		FlowLayout main = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fill(100));
 		main.gap(GAP);
+		boolean side = width >= SIDE_MIN_WIDTH;
+		int sideWidth = side ? sideListWidth() : STRIP_WIDTH;
+		main.child(side ? sideList(sideWidth) : strip());
 
 		long slowest = session.entries().stream().filter(e -> e.searchMillis() != null)
 				.mapToLong(JournalEntry::searchMillis).max().orElse(1);
-		int detailWidth = Math.clamp(width * 30 / 100, 140, 230);
+		int detailWidth = Math.clamp(width * (side ? 25 : 30) / 100, 140, 230);
 		List<Double> shaftCoins = session.entries().stream().map(e -> MoneyStats.net(Surveyor.MONEY.value(e))).toList();
 		List<Column> measured = measured(SHAFT_COLUMNS, "inside",
 				session.entries().stream().map(e -> Format.duration(e.durationMillis())).toList());
@@ -504,7 +514,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		} else {
 			measured = measured(measured, "campfire", session.entries().stream().map(JournalScreen::campfireCell).toList());
 		}
-		List<Column> columns = fit(measured, width - 2 * PADDING - GAP - detailWidth - TABLE_CHROME);
+		List<Column> columns = fit(measured, width - 2 * PADDING - 2 * GAP - sideWidth - detailWidth - TABLE_CHROME);
 		FlowLayout rows = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		for (int i = 0; i < session.entries().size(); i++) {
 			JournalEntry entry = session.entries().get(i);
@@ -539,8 +549,130 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		detailScroll.surface(PANEL);
 		detailScroll.padding(Insets.of(COLUMN_PADDING));
 		main.child(detailScroll);
-		content.child(main);
+		// stack, so the open list takes no room from the table
+		StackLayout area = UIContainers.stack(Sizing.fill(100), Sizing.expand());
+		area.child(main);
+		if (!side && stripOpen) {
+			// click beside the open list closes it
+			BoxComponent dim = UIComponents.box(Sizing.fill(100), Sizing.fill(100));
+			dim.color(Color.ofArgb(0x66000000));
+			dim.fill(true);
+			dim.mouseDown().subscribe((event, doubleClick) -> {
+				stripOpen = false;
+				rebuild(true);
+				return true;
+			});
+			area.child(dim);
+			FlowLayout list = sideList(sideListWidth());
+			list.surface(OVERLAY);
+			area.child(list);
+		}
+		content.child(area);
 		fillDetail();
+	}
+
+	private int sideListWidth() {
+		int shafts = 0;
+		int coins = 0;
+		for (SessionSummary session : sessions) {
+			shafts = Math.max(shafts, font.width(String.valueOf(session.shafts())));
+			coins = Math.max(coins, font.width(coinText(MoneyStats.coins(session.entries(), Surveyor.MONEY::value))));
+		}
+		int days = sessions.stream().mapToInt(s -> font.width(day(s.start()))).max().orElse(0);
+		int row = Math.max(days, INDENT + font.width("00:00") + 6 + shafts + 6 + coins) + 4;
+		int back = font.width(backText()) + 12;
+		// padding + scrollbar
+		return Math.max(row + 3, back) + 2 * SIDE_PADDING;
+	}
+
+	// overview in short beside an open session
+	private FlowLayout sideList(int listWidth) {
+		FlowLayout panel = UIContainers.verticalFlow(Sizing.fixed(listWidth), Sizing.fill(100));
+		panel.surface(PANEL);
+		panel.padding(Insets.of(SIDE_PADDING));
+		panel.gap(3);
+		ButtonComponent back = PackButton.button(Component.literal(backText()), b -> back());
+		back.horizontalSizing(Sizing.fill(100));
+		panel.child(back);
+
+		boolean inSessionTab = !viewing && tab == Tab.SESSION;
+		int shaftsWidth = 0;
+		for (SessionSummary session : sessions) shaftsWidth = Math.max(shaftsWidth, font.width(String.valueOf(session.shafts())));
+		FlowLayout rows = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
+		int selectedY = 0;
+		LocalDate lastDay = null;
+		for (int i = 0; i < sessions.size(); i++) {
+			SessionSummary session = sessions.get(i);
+			if (!date(session.start()).equals(lastDay)) {
+				lastDay = date(session.start());
+				LabelComponent dayLabel = label("§7" + day(session.start()));
+				dayLabel.margins(Insets.of(rows.children().isEmpty() ? 0 : 3, 1, 2, 0));
+				rows.child(dayLabel);
+			}
+			if (i == sessionIndex) selectedY = rows.children().size();
+			FlowLayout row = new HoverFlow(Sizing.fill(100), Sizing.fixed(ROW_HEIGHT), HoverFlow.ROW);
+			row.padding(Insets.of(0, 0, 2 + INDENT, 2));
+			row.gap(6);
+			row.verticalAlignment(VerticalAlignment.CENTER);
+			if (i == sessionIndex) row.surface(ROW_SELECTED);
+			LabelComponent start = label("§f" + clock(session.start()));
+			start.horizontalSizing(Sizing.expand());
+			row.child(start);
+			LabelComponent shafts = label("§f" + session.shafts());
+			shafts.horizontalSizing(Sizing.fixed(shaftsWidth));
+			shafts.horizontalTextAlignment(HorizontalAlignment.RIGHT);
+			row.child(shafts);
+			row.child(label(coinText(MoneyStats.coins(session.entries(), Surveyor.MONEY::value))));
+			int index = i;
+			row.mouseDown().subscribe((event, doubleClick) -> {
+				if (inSessionTab && index == 0) return true;
+				keptSideOffset = sideScroll == null ? null : sideScroll.offset();
+				if (inSessionTab) tab = Tab.OVERVIEW;
+				showSession(index);
+				return true;
+			});
+			rows.child(row);
+		}
+		KeptScroll scroll = scroll(Sizing.fill(100), Sizing.expand(), rows);
+		scroll.scrollbarThiccness(3);
+		// a few rows of context above the open one, layout clamps it
+		double offset = keptSideOffset != null ? keptSideOffset : Math.max(0, (selectedY - 3) * ROW_HEIGHT);
+		keptSideOffset = null;
+		scroll.offset(offset);
+		sideScroll = scroll;
+		panel.child(scroll);
+		return panel;
+	}
+
+	// session list folded up, < goes back, the rest opens it
+	private FlowLayout strip() {
+		FlowLayout strip = UIContainers.verticalFlow(Sizing.fixed(STRIP_WIDTH), Sizing.fill(100));
+		strip.surface(PANEL);
+		FlowLayout backCell = new HoverFlow(Sizing.fill(100), Sizing.fixed(ROW_HEIGHT), HoverFlow.SMALL);
+		backCell.horizontalAlignment(HorizontalAlignment.CENTER);
+		backCell.verticalAlignment(VerticalAlignment.CENTER);
+		backCell.child(label("§f<"));
+		applyTooltip(backCell, List.of(Component.literal("§7Back to " + (tab == Tab.STATS ? "Stats" : "all sessions"))));
+		backCell.mouseDown().subscribe((event, doubleClick) -> {
+			back();
+			return true;
+		});
+		strip.child(backCell);
+		strip.child(UIComponents.box(Sizing.fill(100), Sizing.fixed(1)).color(Color.ofArgb(0x30FFFFFF)).fill(true));
+		FlowLayout open = new HoverFlow(Sizing.fill(100), Sizing.expand(), HoverFlow.ROW, FlowLayout.Algorithm.VERTICAL);
+		open.horizontalAlignment(HorizontalAlignment.CENTER);
+		open.padding(Insets.top(4));
+		open.child(label("§7>"));
+		open.child(spacer(3));
+		for (char c : "Sessions".toCharArray()) open.child(label("§8" + c));
+		applyTooltip(open, List.of(Component.literal("§7Show sessions")));
+		open.mouseDown().subscribe((event, doubleClick) -> {
+			stripOpen = true;
+			rebuild(true);
+			return true;
+		});
+		strip.child(open);
+		return strip;
 	}
 
 	// measured bc pack fonts (caxton, bold) are wider. +1 slack

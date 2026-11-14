@@ -14,7 +14,11 @@ public class HoverFlow extends FlowLayout {
 	private final int hover;
 
 	public HoverFlow(Sizing horizontal, Sizing vertical, int hover) {
-		super(horizontal, vertical, Algorithm.HORIZONTAL);
+		this(horizontal, vertical, hover, Algorithm.HORIZONTAL);
+	}
+
+	public HoverFlow(Sizing horizontal, Sizing vertical, int hover, Algorithm algorithm) {
+		super(horizontal, vertical, algorithm);
 		this.hover = hover;
 		cursorStyle(CursorStyle.HAND);
 	}
