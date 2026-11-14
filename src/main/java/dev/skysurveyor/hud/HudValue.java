@@ -155,6 +155,21 @@ public enum HudValue {
 		return defaultPrefix;
 	}
 
+	// labels older versions gave new lines, still count as untyped
+	public boolean oldDefaultPrefix(String prefix) {
+		List<String> old = switch (this) {
+			// 0.22 + 0.23 alpha.1-2
+			case SESSION_POWDER -> List.of("Powder: ", "All-time powder: ");
+			case SESSION_CORPSE_FINE -> List.of("Fine: ");
+			case SHAFT_TIME -> List.of("Inside: ");
+			// 0.22, 0.23 alpha.1
+			case COINS_PER_SHAFT -> List.of("Coins/shaft: ", "All-time avg/shaft: ");
+			case CLOCK -> List.of("Time: ");
+			default -> List.of();
+		};
+		return old.contains(prefix);
+	}
+
 	// per hour has /h on the value already
 	public String defaultPrefix(Range range) {
 		if (range == Range.ALL_TIME) {

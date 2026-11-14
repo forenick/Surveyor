@@ -7,6 +7,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import dev.skysurveyor.hud.HudValue.Kind;
 import dev.skysurveyor.hud.HudValue.Range;
@@ -57,7 +58,8 @@ public final class HudExpr {
 	}
 
 	public static final Values NONE = (value, range) -> null;
-	private static final List<String> NUMBER_FORMATS = List.of("comma", "short", "plain", "tenths", "whole", "hundredths");
+	private static final List<String> NUMBER_FORMATS = Stream
+			.concat(HudFormat.names(Kind.INTEGER).stream(), HudFormat.names(Kind.DECIMAL).stream()).toList();
 	private static final Pattern CLOCK = Pattern.compile("(\\d+):(\\d{2})(?!\\d)");
 	private static final Pattern MIN_SEC = Pattern.compile("(\\d+)m\\s*(\\d+)s(?![a-z_])", Pattern.CASE_INSENSITIVE);
 	private static final Pattern SECS = Pattern.compile("(\\d+)s(?![a-z_])", Pattern.CASE_INSENSITIVE);
@@ -71,7 +73,7 @@ public final class HudExpr {
 			Map.entry("alltime", "all_time"), Map.entry("total", "all_time"), Map.entry("all", "all_time"),
 			Map.entry("ever", "all_time"), Map.entry("now", "shaft"), Map.entry("this", "shaft"),
 			Map.entry("current", "shaft"), Map.entry("last", "shaft"), Map.entry("sess", "session"));
-	// parsed once per text, the HUD redraws every 4 ticks
+	// parsed once per text, the HUD redraws every 4 ticks. synced, hud.json repair parses on the IO thread
 	private static final Map<String, Parsed> CACHE = new LinkedHashMap<>(64, 0.75f, true) {
 		@Override
 		protected boolean removeEldestEntry(Map.Entry<String, Parsed> eldest) {
@@ -82,15 +84,18 @@ public final class HudExpr {
 	private HudExpr() {
 	}
 
-	// client thread only, like the layout
 	public static Parsed parse(String src) {
-		Parsed parsed = CACHE.get(src);
-		if (parsed == null) {
-			try {
-				parsed = new Parsed(new Parser(src).parse(), null);
-			} catch (Error e) {
-				parsed = new Parsed(null, e.getMessage());
-			}
+		synchronized (CACHE) {
+			Parsed parsed = CACHE.get(src);
+			if (parsed != null) return parsed;
+		}
+		Parsed parsed;
+		try {
+			parsed = new Parsed(new Parser(src).parse(), null);
+		} catch (Error e) {
+			parsed = new Parsed(null, e.getMessage());
+		}
+		synchronized (CACHE) {
 			CACHE.put(src, parsed);
 		}
 		return parsed;
@@ -110,7 +115,10 @@ public final class HudExpr {
 		private final List<Token> tokens = new ArrayList<>();
 		private int p;
 		// format + where it was, only the last token may have one
-		private final List<Object[]> formats = new ArrayList<>();
+		private record Format(String name, int at, Node site) {
+		}
+
+		private final List<Format> formats = new ArrayList<>();
 
 		Parser(String src) {
 			this.src = src;
@@ -192,12 +200,12 @@ public final class HudExpr {
 			if (tokens.isEmpty()) throw new Error("empty");
 			Node node = sum();
 			if (p < tokens.size()) throw new Error("something's missing before " + shown(tokens.get(p)));
-			for (Object[] f : formats) {
-				if ((int) f[1] != tokens.size() - 1) throw new Error("formats go at the end");
+			for (Format f : formats) {
+				if (f.at() != tokens.size() - 1) throw new Error("formats go at the end");
 			}
 			if (formats.isEmpty()) return node;
-			String format = (String) formats.getFirst()[0];
-			Node site = (Node) formats.getFirst()[2];
+			String format = formats.getFirst().name();
+			Node site = formats.getFirst().site();
 			// a lone value keeps its own format
 			if (node == site && node instanceof Val v) return new Val(v.value(), v.range(), format);
 			if (node == site && node instanceof Group g) return new Group(g.inner(), format);
@@ -250,7 +258,7 @@ public final class HudExpr {
 						if (!NUMBER_FORMATS.contains(format) && !HudFormat.names(Kind.TIME).contains(format)) {
 							throw new Error("no format called :" + format);
 						}
-						formats.add(new Object[] {format, index, num});
+						formats.add(new Format(format, index, num));
 					}
 					return num;
 				}
@@ -262,7 +270,7 @@ public final class HudExpr {
 					if (p >= tokens.size() || tokens.get(p).kind() != ')') throw new Error("a ( has no )");
 					Token close = tokens.get(p++);
 					Group group = new Group(inner, null);
-					if (!close.options().isEmpty()) formats.add(new Object[] {close.options().getLast(), p - 1, group});
+					if (!close.options().isEmpty()) formats.add(new Format(close.options().getLast(), p - 1, group));
 					return group;
 				}
 				default -> throw new Error("something's missing before " + shown(t));
@@ -289,7 +297,7 @@ public final class HudExpr {
 			}
 			Val val = new Val(value, range, null);
 			if (format != null) {
-				formats.add(new Object[] {format, index, val});
+				formats.add(new Format(format, index, val));
 			}
 			return val;
 		}
@@ -378,7 +386,7 @@ public final class HudExpr {
 	private static Result value(Val v, Values values) {
 		HudValue value = v.value();
 		Object o = values.get(value, v.range());
-		String unit = v.range() == Range.PER_HOUR ? "/h" : value.unit();
+		String unit = HudBoxText.suffix(value, v.range());
 		boolean waiting = o == null && HudBoxText.rate(value, v.range());
 		Type type = type(value.kind());
 		if (type == Type.TEXT) return new Result(null, type, "", v.format(), waiting, o == null ? null : o.toString(), null);
@@ -494,7 +502,7 @@ public final class HudExpr {
 		};
 	}
 
-	private static int index(Kind kind, String format) {
+	static int index(Kind kind, String format) {
 		return format == null ? 0 : Math.max(0, HudFormat.names(kind).indexOf(format));
 	}
 

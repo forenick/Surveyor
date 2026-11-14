@@ -120,8 +120,7 @@ public final class HudBoxText {
 	// one tag as shown. null = cant show it (text in maths), stays as typed
 	static String tagText(Node node, HudData data, boolean example) {
 		if (node instanceof Val v && (v.format() == null || HudFormat.names(v.value().kind()).contains(v.format()))) {
-			int format = v.format() == null ? 0 : Math.max(0, HudFormat.names(v.value().kind()).indexOf(v.format()));
-			return text(v.value(), v.range(), format, data, example);
+			return text(v.value(), v.range(), HudExpr.index(v.value().kind(), v.format()), data, example);
 		}
 		try {
 			HudExpr.Result r = HudExpr.eval(node, values(data, example));
@@ -200,12 +199,7 @@ public final class HudBoxText {
 	}
 
 	private static boolean hasShaftTag(String text) {
-		Matcher tags = TAG.matcher(text);
-		while (tags.find()) {
-			HudExpr.Parsed parsed = HudExpr.parse(tags.group(1));
-			if (parsed.error() == null && HudExpr.values(parsed.node()).stream().anyMatch(v -> v.range() == Range.SHAFT)) return true;
-		}
-		return false;
+		return nodes(text).stream().flatMap(n -> HudExpr.values(n).stream()).anyMatch(v -> v.range() == Range.SHAFT);
 	}
 
 	// {tag}: what's wrong, for the line page. text in maths counts too
@@ -272,11 +266,17 @@ public final class HudBoxText {
 		return next == '&' || next == '{';
 	}
 
+	// whats in a whole "{...}", null = not one tag
+	static String unbrace(String text) {
+		Matcher matcher = TAG.matcher(text);
+		return matcher.matches() ? matcher.group(1) : null;
+	}
+
 	// a tag an old colour rule on own can compare against
 	public static boolean isLimitTag(String text, HudValue own) {
-		Matcher matcher = TAG.matcher(text.strip());
-		if (!matcher.matches()) return false;
-		HudExpr.Parsed parsed = HudExpr.parse(matcher.group(1));
+		String inner = unbrace(text.strip());
+		if (inner == null) return false;
+		HudExpr.Parsed parsed = HudExpr.parse(inner);
 		return parsed.error() == null && parsed.node() instanceof Val v && v.value().hasNumber() && HudColors.comparable(own, v.value());
 	}
 

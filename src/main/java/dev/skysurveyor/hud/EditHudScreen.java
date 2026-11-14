@@ -251,6 +251,12 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 	private boolean formatsOff;
 	private String hintSource;
 	private boolean hintNoRoom;
+	// rule hints + placeholder redo only when text, rules or data change
+	private String hintRules;
+	private HudData hintData;
+	private String placeholderSource;
+	private HudData placeholderData;
+	private String placeholderText;
 	private String noRoomFor;
 	private FlowLayout menu;
 	private UIComponent menuAnchor;
@@ -1177,6 +1183,11 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		previewRaw = null;
 		hintSource = null;
 		hintNoRoom = false;
+		hintRules = null;
+		hintData = null;
+		placeholderSource = null;
+		placeholderData = null;
+		placeholderText = null;
 		noRoomFor = null;
 	}
 
@@ -1932,7 +1943,8 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		if (noRoomFor != null && !noRoomFor.equals(source) && !noRoomFor.equals(rulesArea.getValue())) noRoomFor = null;
 		boolean noRoom = noRoomFor != null;
 		// same object = same text, the poll only swaps it on change
-		if (source != hintSource || noRoom != hintNoRoom) {
+		boolean textChanged = source != hintSource;
+		if (textChanged || noRoom != hintNoRoom) {
 			hintSource = source;
 			hintNoRoom = noRoom;
 			List<String> problems = HudBoxText.problems(source);
@@ -1946,7 +1958,12 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 				textHint.text(Component.literal(hint));
 			}
 		}
-		List<String> hints = HudRules.hints(ruleLines(rulesArea.getValue()), source, HudBoxText.values(hud.data(), true));
+		String rulesText = rulesArea.getValue();
+		HudData data = hud.data();
+		if (!textChanged && rulesText == hintRules && data == hintData) return;
+		hintRules = rulesText;
+		hintData = data;
+		List<String> hints = HudRules.hints(ruleLines(rulesText), source, HudBoxText.values(data, true));
 		if (!hints.equals(ruleHintLines)) {
 			ruleHintLines = hints;
 			ruleHints.clearChildren();
@@ -1963,9 +1980,16 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		if (rulesArea == null || menu != null || !rulesArea.getValue().isEmpty() || panelScroll == null) return;
 		int y = rulesArea.y() + 4;
 		if (y < panelScroll.y() || y + font.lineHeight > panelBottom()) return;
-		List<String> tags = HudBoxText.numberTags(textArea.getValue());
-		String example = tags.isEmpty() ? "{coins} > 2M &a" : "{" + tags.getFirst() + "} > " + typedNumber(tags.getFirst()) + " &c";
-		graphics.text(font, clip("§8f.e. " + example, rulesArea.width() - 8), rulesArea.x() + 4, y, 0xFFFFFFFF, false);
+		String source = textArea.getValue();
+		HudData data = hud.data();
+		if (source != placeholderSource || data != placeholderData) {
+			placeholderSource = source;
+			placeholderData = data;
+			List<String> tags = HudBoxText.numberTags(source);
+			String example = tags.isEmpty() ? "{coins} > 2M &a" : "{" + tags.getFirst() + "} > " + typedNumber(tags.getFirst()) + " &c";
+			placeholderText = clip("§8f.e. " + example, rulesArea.width() - 8);
+		}
+		graphics.text(font, placeholderText, rulesArea.x() + 4, y, 0xFFFFFFFF, false);
 	}
 
 	private void openMenu(UIComponent anchor, Consumer<FlowLayout> fill) {
@@ -2132,12 +2156,12 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 				m.child(menuEntry((valueDefault.equals(current) ? "§e" : "§f") + "Default colour §7("
 						+ COLOR_NAMES[colorIndex(valueDefault)] + ")", () -> pick.accept(valueDefault)));
 			}
-			swatchGrid(m, current, false, pick);
+			swatchGrid(m, current, pick);
 		});
 	}
 
 	// dark row + light row, like the code order
-	private void swatchGrid(FlowLayout menu, String selected, boolean showCode, Consumer<String> pick) {
+	private void swatchGrid(FlowLayout menu, String selected, Consumer<String> pick) {
 		for (int half = 0; half < 2; half++) {
 			FlowLayout swatches = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
 			swatches.gap(2);
@@ -2147,7 +2171,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 				FlowLayout swatch = UIContainers.horizontalFlow(Sizing.fixed(MENU_SWATCH), Sizing.fixed(MENU_SWATCH));
 				swatch.surface(Surface.flat(0xFF000000 | COLORS[i])
 						.and(Surface.outline(code.equals(selected) ? OUTLINE_SELECTED : 0xFF000000)));
-				tip(swatch, COLOR_NAMES[i] + (showCode ? " (&" + code + ")" : ""));
+				tip(swatch, COLOR_NAMES[i]);
 				swatch.cursorStyle(CursorStyle.HAND);
 				swatch.mouseDown().subscribe((click, doubled) -> {
 					pick.accept(code);
@@ -2254,13 +2278,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		return row;
 	}
 
-	private FlowLayout optionFlow() {
-		FlowLayout flow = UIContainers.ltrTextFlow(Sizing.fill(100), Sizing.content());
-		flow.gap(2);
-		flow.margins(Insets.vertical(1));
-		return flow;
-	}
-
 	private FlowLayout row(String name, UIComponent... children) {
 		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		row.gap(2);
@@ -2343,10 +2360,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 			if (!text.isEmpty()) graphics.text(font, text, x + 12, b.getY() + (b.getHeight() - 8) / 2, 0xFFFFFFFF, true);
 		});
 		return button;
-	}
-
-	private static int fixedWidth(UIComponent c) {
-		return c.horizontalSizing().get().value;
 	}
 
 	private static void drawIcon(GuiGraphicsExtractor graphics, String[] icon, int x0, int y0, boolean mirror, int color) {

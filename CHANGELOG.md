@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.23.0-alpha.6
+- Lines with an older default label, like "Powder:", follow their range again.
+- Edit HUD is lighter while a line page is open.
+
 ### 0.23.0-alpha.5
 - Each HUD line has an Easy and an Advanced mode.
 - Advanced: type the whole line with colours, values and maths, f.e. `{coins / shafts}`.

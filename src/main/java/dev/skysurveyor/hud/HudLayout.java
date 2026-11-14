@@ -127,7 +127,9 @@ public final class HudLayout {
 		// a label nobody typed follows the range
 		public void setRange(Range range) {
 			HudValue value = hudValue();
-			if (value != null && value.defaultPrefix(range()).equals(prefix)) prefix = value.defaultPrefix(range);
+			if (value != null && (value.defaultPrefix(range()).equals(prefix) || value.oldDefaultPrefix(prefix))) {
+				prefix = value.defaultPrefix(range);
+			}
 			this.range = range;
 		}
 
@@ -145,7 +147,6 @@ public final class HudLayout {
 		}
 
 		public String advancedText(Box box) {
-			if (advanced && text != null) return text;
 			return oldRules() || text == null ? HudBoxText.basicText(box, this) : text;
 		}
 
@@ -412,7 +413,7 @@ public final class HudLayout {
 			// pre-range files have none, were all session values
 			if (line.range != null && !value.hasRange(line.range)) line.range = value.defaultRange();
 			if (line.prefix == null) line.prefix = value.defaultPrefix(line.range());
-			if (!HudColors.hasReadyRule(value)) line.readyRule = false;
+			if (HudRules.preset(value).isEmpty()) line.readyRule = false;
 			if (line.rules != null) {
 				line.rules.removeIf(rule -> rule == null);
 				for (ColorRule rule : line.rules) {

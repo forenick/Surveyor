@@ -770,6 +770,13 @@ class HudTest {
 		coins.prefix = "Money: ";
 		coins.setRange(Range.ALL_TIME);
 		assertEquals("Money: ", coins.prefix, "a typed label stays");
+		// saved by 0.22 + alpha.1-2, before the renames
+		Line powder = new Line(HudValue.SESSION_POWDER, "Powder: ", true, 0);
+		powder.setRange(Range.ALL_TIME);
+		assertEquals("All-time shaft powder: ", powder.prefix, "an old default label follows too");
+		Line perShaft = new Line(HudValue.COINS_PER_SHAFT, "All-time avg/shaft: ", true, 0);
+		perShaft.setRange(Range.SESSION);
+		assertEquals("Avg coins/shaft: ", perShaft.prefix);
 	}
 
 	@Test

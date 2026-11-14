@@ -24,7 +24,6 @@ public final class HudRules {
 			Pattern.CASE_INSENSITIVE);
 	private static final String[] COLOR_WORDS = {"black", "dark blue", "dark green", "dark aqua", "dark red", "purple",
 			"gold", "gray", "dark gray", "blue", "green", "aqua", "red", "pink", "yellow", "white"};
-	private static final Pattern BRACED = Pattern.compile("\\{([^{}]*)}");
 	private static final Map<String, List<Rule>> CACHE = new LinkedHashMap<>(16, 0.75f, true) {
 		@Override
 		protected boolean removeEldestEntry(Map.Entry<String, List<Rule>> eldest) {
@@ -36,9 +35,9 @@ public final class HudRules {
 	}
 
 	// n = line in the rules field, from 1. error = shown, colours nothing
-	public record Rule(int n, String source, String error, Node left, String op, Node right, String color) {
-		public String key() {
-			return left == null ? null : HudExpr.key(left);
+	public record Rule(int n, String source, String error, Node left, String op, Node right, String color, String key) {
+		Rule(int n, String source, String error, Node left, String op, Node right, String color) {
+			this(n, source, error, left, op, right, color, left == null ? null : HudExpr.key(left));
 		}
 
 		// for messages, quotes the start
@@ -51,14 +50,17 @@ public final class HudRules {
 	public static List<Rule> parse(List<String> lines) {
 		if (lines == null || lines.isEmpty()) return List.of();
 		String joined = String.join("\n", lines);
-		List<Rule> rules = CACHE.get(joined);
-		if (rules == null) {
-			rules = new ArrayList<>();
-			for (int i = 0; i < lines.size(); i++) {
-				String line = lines.get(i);
-				if (line != null && !line.isBlank()) rules.add(parse(i + 1, line));
-			}
-			rules = List.copyOf(rules);
+		synchronized (CACHE) {
+			List<Rule> cached = CACHE.get(joined);
+			if (cached != null) return cached;
+		}
+		List<Rule> rules = new ArrayList<>();
+		for (int i = 0; i < lines.size(); i++) {
+			String line = lines.get(i);
+			if (line != null && !line.isBlank()) rules.add(parse(i + 1, line));
+		}
+		rules = List.copyOf(rules);
+		synchronized (CACHE) {
 			CACHE.put(joined, rules);
 		}
 		return rules;
@@ -78,9 +80,9 @@ public final class HudRules {
 		if (left.error() != null) return error(n, line, left.error());
 		String rightText = m.group(3);
 		if (rightText.isEmpty()) return error(n, line, "add a number or a {value} after the compare");
-		Matcher braced = BRACED.matcher(rightText);
-		boolean inBraces = braced.matches();
-		HudExpr.Parsed right = HudExpr.parse(inBraces ? braced.group(1) : rightText);
+		String braced = HudBoxText.unbrace(rightText);
+		boolean inBraces = braced != null;
+		HudExpr.Parsed right = HudExpr.parse(inBraces ? braced : rightText);
 		Result a;
 		try {
 			a = HudExpr.eval(left.node(), HudExpr.NONE);
@@ -226,22 +228,26 @@ public final class HudRules {
 	// what turning Advanced on starts w/. nicks picks (2026-11-12)
 	public static List<String> preset(HudValue value) {
 		return switch (value) {
-			case SPAWN_TIMER -> List.of("{" + HudValue.SPAWN_TIMER.tag() + "} > {" + HudValue.AVERAGE_SPAWN.tag() + "} &c");
-			case SHAFT_COLD -> List.of("{" + HudValue.SHAFT_COLD.tag() + "} <= " + HudColors.COLD_RED + " &c",
-					"{" + HudValue.SHAFT_COLD.tag() + "} <= " + HudColors.COLD_YELLOW + " &e");
+			case SPAWN_TIMER -> List.of(tag(value) + " > " + tag(HudValue.AVERAGE_SPAWN) + " &c");
+			case SHAFT_COLD -> List.of(tag(value) + " <= " + HudColors.COLD_RED + " &c", tag(value) + " <= " + HudColors.COLD_YELLOW + " &e");
 			default -> List.of();
 		};
+	}
+
+	private static String tag(HudValue value) {
+		return HudBoxText.tag(value, value.defaultRange(), 0);
 	}
 
 	// pre 0.23 rules as typed ones: own rules, then the ready rule. range = what they coloured
 	public static List<String> fromOld(HudValue value, Range range, List<ColorRule> rules, boolean readyRule) {
 		List<String> out = new ArrayList<>();
-		String own = "{" + HudExpr.plain(new HudExpr.Val(value, range, null)) + "}";
+		String own = HudBoxText.tag(value, range, 0);
 		if (rules != null) {
 			for (ColorRule rule : rules) {
 				String limit = null;
 				if (rule.than != null) {
-					HudExpr.Parsed than = HudExpr.parse(rule.than.strip().replaceAll("^\\{|}$", ""));
+					String inner = HudBoxText.unbrace(rule.than.strip());
+					HudExpr.Parsed than = HudExpr.parse(inner != null ? inner : rule.than.strip());
 					if (than.error() == null) limit = "{" + HudExpr.plain(than.node()) + "}";
 				}
 				if (limit == null) limit = HudFormat.thresholdText(value.kind(), rule.value);
