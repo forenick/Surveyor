@@ -87,14 +87,18 @@ public class Surveyor implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(HUD::onTick);
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath(MOD_ID, "hud"), HUD::render);
 		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
-			RECORDER.stop();
 			// before journal.close, else the shaft ur in is lost
 			TRACKER.onQuit();
+			// after onQuit, so the last shaft is in the recording
+			RECORDER.stop();
 			JOURNAL.close();
 			HUD.close();
 			MONEY.close();
 		});
 		JOURNAL.onToast(HUD::showToast);
+		JOURNAL.addEntryListener(RECORDER::onLiveEntry);
+		// 1st, so live lines come before the journals
+		TRACKER.addListener(RECORDER::onLiveEvent);
 		TRACKER.addListener(JOURNAL::onEvent);
 		TRACKER.addListener(MONEY::onEvent);
 		// own hits only, PASS = never changes the hit

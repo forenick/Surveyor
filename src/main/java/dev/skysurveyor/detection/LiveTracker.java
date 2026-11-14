@@ -62,17 +62,10 @@ public final class LiveTracker {
 	private void onEvent(ShaftEvent event) {
 		switch (event) {
 			case ShaftEntered entered -> LOGGER.info("Entered shaft {}", entered.shaft().id().id());
-			case ShaftLeft left -> LOGGER.info("Left shaft {}", summary(left.shaft()));
+			case ShaftLeft left -> LOGGER.info("Left shaft {} after {}s", EventText.summary(left.shaft()), left.shaft().durationMillis() / 1000);
 			default -> LOGGER.debug("{}", event);
 		}
 		listeners.forEach(listener -> listener.accept(event));
 	}
 
-	private static String summary(Shaft shaft) {
-		return (shaft.id() == null ? "?" : shaft.id().id())
-				+ " after " + shaft.durationMillis() / 1000 + "s (" + shaft.exitReason() + ", +" + shaft.exitPowder() + " powder)"
-				+ ", corpses " + shaft.corpses() + ", loots " + shaft.loots().size()
-				+ ", campfires " + shaft.campfiresPlaced().size() + ", cold " + shaft.cold()
-				+ ", pristine " + shaft.pristineItems() + ", sacks " + shaft.sacksAdded();
-	}
 }

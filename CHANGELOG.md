@@ -2,6 +2,11 @@
 
 [SemVer](https://semver.org). Betas are `X.Y.Z-beta.N` (GitHub pre-releases).
 
+## Unreleased
+
+### 0.24.0-alpha.1
+- Recordings also save what Surveyor detected live.
+
 ## 0.23.0-beta.2 (2026-11-14)
 - Each HUD line has an Easy and an Advanced mode.
 - Advanced: type the whole line with colours, values and maths, f.e. `{coins / shafts}`.

@@ -29,6 +29,7 @@ public final class LiveJournal {
 	private JournalFile file;
 	private Consumer<ToastText> toasts = text -> {
 	};
+	private final List<Consumer<JournalEntry>> entryListeners = new ArrayList<>();
 
 	public LiveJournal(BooleanSupplier inMiningArea, LiveMoney money, LiveSettings settings) {
 		journal = new Journal(TextPatterns.defaults(), inMiningArea, this::onEntry);
@@ -38,6 +39,10 @@ public final class LiveJournal {
 
 	public void onToast(Consumer<ToastText> listener) {
 		toasts = listener;
+	}
+
+	public void addEntryListener(Consumer<JournalEntry> listener) {
+		entryListeners.add(listener);
 	}
 
 	public void start(Minecraft client) {
@@ -111,6 +116,7 @@ public final class LiveJournal {
 		JournalEntry entry = money.withPrices(finished);
 		entries.add(entry);
 		if (file != null) file.append(entry);
+		entryListeners.forEach(listener -> listener.accept(entry));
 		SummarySettings.Show show = settings.get().summary().show();
 		if (show.chat()) {
 			var chat = Minecraft.getInstance().gui.hud.getChat();
