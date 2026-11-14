@@ -19,6 +19,7 @@ import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.LootSummary;
+import dev.skysurveyor.journal.MetalYield;
 
 public final class HudData {
 	// mockup numbers, not game data
@@ -81,17 +82,17 @@ public final class HudData {
 		return this;
 	}
 
-	// spawnMillis over timedSpawns shafts, for the avg
-	public record Totals(long shafts, long powder, double fine, long spawnMillis, long timedSpawns) {
-		public static final Totals NONE = new Totals(0, 0, 0);
+	// spawnMillis over timedSpawns shafts, for the avg. metal = shafts own metal in raw
+	public record Totals(long shafts, long powder, double fine, long spawnMillis, long timedSpawns, double metal) {
+		public static final Totals NONE = new Totals(0, 0, 0, 0);
 
-		public Totals(long shafts, long powder, double fine) {
-			this(shafts, powder, fine, 0, 0);
+		public Totals(long shafts, long powder, double fine, double metal) {
+			this(shafts, powder, fine, 0, 0, metal);
 		}
 
 		public Totals plus(Totals other) {
 			return new Totals(shafts + other.shafts, powder + other.powder, fine + other.fine,
-					spawnMillis + other.spawnMillis, timedSpawns + other.timedSpawns);
+					spawnMillis + other.spawnMillis, timedSpawns + other.timedSpawns, metal + other.metal);
 		}
 
 		public Long averageSpawn() {
@@ -103,19 +104,23 @@ public final class HudData {
 			double fine = 0;
 			long spawn = 0;
 			long timed = 0;
+			double metal = 0;
 			for (JournalEntry entry : entries) {
 				powder += JournalStats.powder(entry);
 				fine += fine(entry.loots(), patterns);
+				if (entry.metal() != null) metal += entry.metal().in(MetalYield.RAW);
 				if (entry.searchMillis() != null) {
 					spawn += entry.searchMillis();
 					timed++;
 				}
 			}
-			return new Totals(entries.size(), powder, fine, spawn, timed);
+			return new Totals(entries.size(), powder, fine, spawn, timed, metal);
 		}
 
 		public static Totals of(Shaft shaft, TextPatterns patterns) {
-			return new Totals(1, JournalStats.powder(shaft.loots(), shaft.exitPowder()), fine(shaft.loots(), patterns));
+			MetalYield metal = MetalYield.of(shaft);
+			return new Totals(1, JournalStats.powder(shaft.loots(), shaft.exitPowder()), fine(shaft.loots(), patterns),
+					metal == null ? 0 : metal.in(MetalYield.RAW));
 		}
 
 		private static double fine(List<CorpseLoot> loots, TextPatterns patterns) {
@@ -141,9 +146,15 @@ public final class HudData {
 		}
 	}
 
-	// now = same clock as the shafts times
 	public static HudData live(SessionTotals session, Totals allTime, Totals thisShaft, Long spawnTimer, Shaft shaft,
 			long now, ShaftNames names) {
+		return live(session, allTime, thisShaft, spawnTimer, shaft, now, names, MetalYield.ENCHANTED);
+	}
+
+	// now = same clock as the shafts times. metalTier = MetalYield tier
+	public static HudData live(SessionTotals session, Totals allTime, Totals thisShaft, Long spawnTimer, Shaft shaft,
+			long now, ShaftNames names, int metalTier) {
+		double perTier = MetalYield.rawPer(metalTier);
 		HudData data = new HudData();
 		data.now = now;
 		data.session = session;
@@ -151,15 +162,18 @@ public final class HudData {
 		data.put(HudValue.SESSION_SHAFTS, totals.shafts());
 		data.put(HudValue.SESSION_POWDER, totals.powder());
 		data.put(HudValue.SESSION_CORPSE_FINE, totals.fine());
+		data.put(HudValue.MINED_METAL, totals.metal() / perTier);
 		// so the editor shows all examples, not mixed w/ zeros
 		if (session.summary() == null) data.placeholders(Range.SESSION);
 		data.put(HudValue.SESSION_SHAFTS, Range.ALL_TIME, allTime.shafts());
 		data.put(HudValue.SESSION_POWDER, Range.ALL_TIME, allTime.powder());
 		data.put(HudValue.SESSION_CORPSE_FINE, Range.ALL_TIME, allTime.fine());
+		data.put(HudValue.MINED_METAL, Range.ALL_TIME, allTime.metal() / perTier);
 		if (allTime.shafts() == 0) data.placeholders(Range.ALL_TIME);
 		if (thisShaft != null) {
 			data.put(HudValue.SESSION_POWDER, Range.SHAFT, thisShaft.powder());
 			data.put(HudValue.SESSION_CORPSE_FINE, Range.SHAFT, thisShaft.fine());
+			data.put(HudValue.MINED_METAL, Range.SHAFT, thisShaft.metal() / perTier);
 		}
 		data.put(HudValue.AVERAGE_SPAWN, session.averageSpawn());
 		data.put(HudValue.AVERAGE_SPAWN, Range.ALL_TIME, allTime.averageSpawn());
@@ -171,6 +185,7 @@ public final class HudData {
 			Double powderPerHour = summary.perHour(totals.powder(), now);
 			if (powderPerHour != null) data.put(HudValue.SESSION_POWDER, Range.PER_HOUR, Math.round(powderPerHour));
 			data.put(HudValue.SESSION_CORPSE_FINE, Range.PER_HOUR, summary.perHour(totals.fine(), now));
+			data.put(HudValue.MINED_METAL, Range.PER_HOUR, summary.perHour(totals.metal() / perTier, now));
 		}
 		data.put(HudValue.SPAWN_TIMER, spawnTimer);
 		data.inShaft = shaft != null;
@@ -268,6 +283,10 @@ public final class HudData {
 				.put(HudValue.SESSION_CORPSE_FINE, 15.6)
 				.put(HudValue.SESSION_CORPSE_FINE, Range.PER_HOUR, 49.3)
 				.put(HudValue.SESSION_CORPSE_FINE, Range.ALL_TIME, 412.8)
+				.put(HudValue.MINED_METAL, Range.SHAFT, 41.2)
+				.put(HudValue.MINED_METAL, 301.3)
+				.put(HudValue.MINED_METAL, Range.PER_HOUR, 98.6)
+				.put(HudValue.MINED_METAL, Range.ALL_TIME, 2_140.7)
 				.put(HudValue.SPAWN_TIMER, 102_000L)
 				.put(HudValue.SHAFT_TYPE, paint('a', "Jade"))
 				.put(HudValue.SHAFT_TIME, 134_000L)

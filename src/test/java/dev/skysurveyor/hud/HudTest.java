@@ -22,10 +22,12 @@ import dev.skysurveyor.hud.HudLayout.Box;
 import dev.skysurveyor.hud.HudLayout.Line;
 import dev.skysurveyor.hud.HudValue.Kind;
 import dev.skysurveyor.hud.HudValue.Range;
+import dev.skysurveyor.journal.EntryBuilder;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalFile;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
+import dev.skysurveyor.journal.MetalYield;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -664,7 +666,39 @@ class HudTest {
 
 	@Test
 	void totalsAddUp() {
-		assertEquals(new Totals(3, 30, 1.5), new Totals(1, 10, 0.5).plus(new Totals(2, 20, 1)));
+		assertEquals(new Totals(3, 30, 1.5, 480), new Totals(1, 10, 0.5, 160).plus(new Totals(2, 20, 1, 320)));
+	}
+
+	@Test
+	void minedMetalInTheTierSetting() {
+		List<JournalEntry> entries = List.of(
+				EntryBuilder.entry().shaftId("TUNG_1").metal(new MetalYield("Tungsten", 48_211, 2, 0)).build(),
+				EntryBuilder.entry().enteredAt(600_000).build(),
+				EntryBuilder.entry().shaftId("UMBE_1").enteredAt(1_200_000).metal(new MetalYield("Umber", 1_000, 0, 0)).build());
+		TextPatterns patterns = TextPatterns.defaults();
+		SessionTotals session = SessionTotals.of(entries, patterns);
+		Totals all = Totals.of(entries, patterns);
+		Totals last = Totals.of(List.of(entries.getLast()), patterns);
+		HudData enchanted = HudData.live(session, all, last, null, null, 1_260_000, ShaftNames.defaults(), MetalYield.ENCHANTED);
+		assertEquals(49_531 / 160.0, (Double) enchanted.get(HudValue.MINED_METAL, Range.SESSION), 1e-9, "both metals, gem shaft adds 0");
+		assertEquals(49_531 / 160.0, (Double) enchanted.get(HudValue.MINED_METAL, Range.ALL_TIME), 1e-9);
+		assertEquals(1_000 / 160.0, (Double) enchanted.get(HudValue.MINED_METAL, Range.SHAFT), 1e-9, "the last shaft outside one");
+		HudData raw = HudData.live(session, all, last, null, null, 1_260_000, ShaftNames.defaults(), MetalYield.RAW);
+		assertEquals(49_531.0, (Double) raw.get(HudValue.MINED_METAL, Range.SESSION), 1e-9);
+		assertEquals(49_531 / 25_600.0, (Double) HudData.live(session, all, last, null, null, 1_260_000, ShaftNames.defaults(),
+				MetalYield.REFINED).get(HudValue.MINED_METAL, Range.ALL_TIME), 1e-9);
+		assertEquals("mined_metal", HudValue.MINED_METAL.tag());
+		assertNotNull(HudData.EXAMPLE.get(HudValue.MINED_METAL, Range.PER_HOUR));
+
+		// saved lines load back the same, no .old backup
+		HudLayout layout = HudLayout.defaults();
+		for (Range range : HudValue.MINED_METAL.ranges()) {
+			Line line = new Line(HudValue.MINED_METAL);
+			line.range = range;
+			layout.boxes.getFirst().lines.add(line);
+		}
+		String json = layout.toJson();
+		assertEquals(json, HudLayout.fromJson(json).toJson());
 	}
 
 	// recording 3
@@ -838,7 +872,7 @@ class HudTest {
 		assertEquals("§7Last shaft's spawn: §f-", HudBoxText.lines(box, outside, false).getFirst());
 		spawn.setRange(Range.ALL_TIME);
 		assertEquals("§7All-time avg spawn: §f1:31", HudBoxText.lines(box, HudData.EXAMPLE, false).getFirst());
-		assertEquals(Long.valueOf(15), new Totals(2, 0, 0, 30, 2).averageSpawn());
+		assertEquals(Long.valueOf(15), new Totals(2, 0, 0, 30, 2, 0).averageSpawn());
 		assertNull(Totals.NONE.averageSpawn());
 	}
 

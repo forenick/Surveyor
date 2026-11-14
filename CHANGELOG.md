@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.24.0-alpha.3
+- Mined metal HUD line with Shaft, Session, Per hour and All-time ranges, in your Metal tier.
+
 ### 0.24.0-alpha.2
 - Shaft table's Gems column is now Mined: Fine for gem shafts, metal in your Metal tier for metal shafts.
 - Hover a Mined value to see the whole amount, f.e. ≈303.3 Enchanted Tungsten.

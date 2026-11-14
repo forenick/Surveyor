@@ -13,6 +13,11 @@ public record MetalYield(String metal, long raw, long enchanted, long refined) {
 	public static final int ENCHANTED = 1;
 	public static final int REFINED = 2;
 
+	// raw per one of a tier, tungsten + umber same ratios
+	public static double rawPer(int tier) {
+		return Ladder.metalOf("TUNG").base(tier);
+	}
+
 	// null = not a metal shaft or none mined
 	public static MetalYield of(Shaft shaft) {
 		Ladder ladder = Ladder.metalOf(shaft.id() == null ? null : shaft.id().type());

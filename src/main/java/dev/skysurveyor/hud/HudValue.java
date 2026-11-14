@@ -12,6 +12,8 @@ public enum HudValue {
 	SESSION_POWDER("session_powder", "Glacite Powder from shafts", Group.SESSION, Kind.INTEGER, "Shaft powder: ",
 			Range.values()),
 	SESSION_CORPSE_FINE("session_corpse_fine", "Corpse gems (Fine)", Group.SESSION, Kind.DECIMAL, "Corpse Fine: ", Range.values()),
+	// in the metal tier setting
+	MINED_METAL("mined_metal", "Mined metal", Group.SESSION, Kind.DECIMAL, "Mined metal: ", Range.values()),
 	SPAWN_TIMER("spawn_timer", "Spawn timer", Group.SPAWN, Kind.TIME, "Spawn: "),
 	SHAFT_TYPE("shaft_type", "Shaft type", Group.SHAFT, Kind.TEXT, "Shaft: "),
 	SHAFT_TIME("shaft_time", "Time inside", Group.SHAFT, Kind.TIME, "Time inside: "),
@@ -178,6 +180,7 @@ public enum HudValue {
 				case SESSION_POWDER -> "All-time shaft powder: ";
 				case AVERAGE_SPAWN -> "All-time avg spawn: ";
 				case SESSION_CORPSE_FINE -> "All-time corpse Fine: ";
+				case MINED_METAL -> "All-time mined metal: ";
 				case COINS -> "All-time coins: ";
 				case COINS_PER_SHAFT -> "All-time avg coins/shaft: ";
 				default -> defaultPrefix;
@@ -188,6 +191,7 @@ public enum HudValue {
 				case SESSION_POWDER -> "Powder this shaft: ";
 				case AVERAGE_SPAWN -> "This shaft's spawn: ";
 				case SESSION_CORPSE_FINE -> "Corpse Fine this shaft: ";
+				case MINED_METAL -> "Metal this shaft: ";
 				case COINS -> "Coins this shaft: ";
 				default -> defaultPrefix;
 			};
@@ -225,6 +229,8 @@ public enum HudValue {
 					+ "you're in (or the last one) took. Only mining in the Dwarven Mines counts, gaps over 40 s count as 40 s.";
 			case SESSION_POWDER -> "Glacite Powder from shafts: corpse loot plus the bonus for leaving. Not powder from mining.";
 			case SESSION_CORPSE_FINE -> "Gemstones from corpse loot, counted in Fine. 80 Rough make a Flawed, 80 Flawed a Fine.";
+			case MINED_METAL -> "Tungsten mined in Tungsten shafts and Umber in Umber shafts, in your Metal tier setting. "
+					+ "Counted from Sacks messages, so it goes up every 30 s.";
 			case SPAWN_TIMER -> "Mining time since your last shaft. Block hits and pickaxe abilities in the Dwarven Mines "
 					+ "count, gaps over 40 s count as 40 s.";
 			case SHAFT_TYPE -> "The shaft you're in, or the last one, f.e. Jade, in its own colour.";
