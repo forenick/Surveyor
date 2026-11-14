@@ -5,6 +5,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import com.google.gson.JsonParseException;
@@ -323,6 +324,44 @@ class HudTest {
 		List<JournalEntry> entries = file.load().join();
 		file.close();
 		return entries;
+	}
+
+	@Test
+	void longTimesGetHours() {
+		assertEquals("1:16:14", HudFormat.format(Kind.TIME, 0, 4_574_000L));
+		assertEquals("1h 16m", HudFormat.format(Kind.TIME, 1, 4_574_000L));
+		assertEquals("4574s", HudFormat.format(Kind.TIME, 2, 4_574_000L));
+		assertEquals("59:59", HudFormat.format(Kind.TIME, 0, 3_599_000L), "under an hour stays the same");
+	}
+
+	@Test
+	void typedValues() throws Exception {
+		List<JournalEntry> entries = realJournal();
+		long end = new JournalStats.SessionSummary(entries.getFirst().sessionId(), entries).end();
+		HudData data = live(entries, end);
+		long lapis = new JournalStats.SessionSummary(entries.getFirst().sessionId(), entries).looted("Lapis");
+		assertEquals(lapis, data.get(HudValue.CORPSES_LOOTED, Range.SESSION, "lapis"));
+		assertEquals(lapis, data.get(HudValue.CORPSES_LOOTED, Range.ALL_TIME, "lapis"));
+		assertEquals(lapis, data.get(HudValue.CORPSES_LOOTED, Range.SESSION), "lapis is the default");
+		long lastUmber = entries.getLast().corpses().stream().filter(c -> c.looted() && c.type().equals("Umber")).count();
+		assertEquals(lastUmber, data.get(HudValue.CORPSES_LOOTED, Range.SHAFT, "umber"), "the last shaft outside one");
+
+		data.extra(new HudData.Extra(Map.of("jasper", 3L, "umber", 0L), 60_000L, 5_000L, 4L));
+		Box box = new Box();
+		Line dry = new Line(HudValue.DRYSTREAK);
+		box.lines.add(dry);
+		assertEquals("§7Jasper dry: §d3", HudBoxText.lines(box, data, false).getFirst(), "jasper in its own colour");
+		dry.setTarget("umber");
+		assertEquals("§7Umber dry: §60", HudBoxText.lines(box, data, false).getFirst(), "label + colour follow the type");
+		dry.prefix = "Umb: ";
+		dry.setTarget("jade");
+		assertEquals("§7Umb: §a-", HudBoxText.lines(box, data, false).getFirst(), "typed label stays, no number = -");
+		assertEquals("Umb: &a{dry:jade}", HudBoxText.basicText(box, dry), "advanced starts w/ the type");
+		dry.setTarget("jasper");
+		assertNull(dry.target, "the default type isnt saved");
+		assertEquals(5_000L, data.get(HudValue.SINCE_LAST_SHAFT, null));
+		assertEquals(60_000L, data.get(HudValue.SESSION_TIME, null));
+		assertEquals(4L, data.get(HudValue.SHAFTS_TODAY, null));
 	}
 
 	private static HudData live(List<JournalEntry> entries, long now) {

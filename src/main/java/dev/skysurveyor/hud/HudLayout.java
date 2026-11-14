@@ -3,6 +3,7 @@ package dev.skysurveyor.hud;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Supplier;
 
@@ -95,6 +96,8 @@ public final class HudLayout {
 		public Boolean dashOutside;
 		// typed rules, 1 a line. null = never set (old rules or the preset)
 		public List<String> colorRules;
+		// shaft or corpse type tag, f.e. "jasper". null = the values default
+		public String target;
 
 		public Line() {
 		}
@@ -120,6 +123,20 @@ public final class HudLayout {
 			return value.hasRange(range) ? range : value.defaultRange();
 		}
 
+		public String target() {
+			HudValue value = hudValue();
+			return value == null ? target : value.targetOrDefault(target);
+		}
+
+		// label + colour nobody picked follow the target
+		public void setTarget(String target) {
+			HudValue value = hudValue();
+			if (value == null) return;
+			if (value.defaultPrefix(range(), target()).equals(prefix)) prefix = value.defaultPrefix(range(), target);
+			if (Objects.equals(valueColor, value.defaultColor(target()))) valueColor = value.defaultColor(target);
+			this.target = target.equals(value.defaultTarget()) ? null : target;
+		}
+
 		public boolean dash() {
 			return Boolean.TRUE.equals(dashOutside);
 		}
@@ -127,8 +144,8 @@ public final class HudLayout {
 		// a label nobody typed follows the range
 		public void setRange(Range range) {
 			HudValue value = hudValue();
-			if (value != null && (value.defaultPrefix(range()).equals(prefix) || value.oldDefaultPrefix(prefix))) {
-				prefix = value.defaultPrefix(range);
+			if (value != null && (value.defaultPrefix(range(), target()).equals(prefix) || value.oldDefaultPrefix(prefix))) {
+				prefix = value.defaultPrefix(range, target());
 			}
 			this.range = range;
 		}
@@ -414,6 +431,7 @@ public final class HudLayout {
 			if (line.format < 0 || line.format >= formats) line.format = 0;
 			// pre-range files have none, were all session values
 			if (line.range != null && !value.hasRange(line.range)) line.range = value.defaultRange();
+			if (line.target != null && !value.hasTarget(line.target)) line.target = null;
 			if (line.prefix == null) line.prefix = value.defaultPrefix(line.range());
 			if (HudRules.preset(value).isEmpty()) line.readyRule = false;
 			if (line.rules != null) {

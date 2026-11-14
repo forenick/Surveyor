@@ -1414,6 +1414,9 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 			tip.append("\n§8Ranges: ");
 			tip.append(String.join(", ", value.ranges().stream().map(HudValue.Range::displayName).toList()));
 		}
+		if (value.target() != HudValue.Target.NONE) {
+			tip.append("\n§8Pick the ").append(value.target() == HudValue.Target.SHAFT_TYPE ? "shaft" : "corpse").append(" type on its line");
+		}
 		return tip.append("\n§eClick to add").toString();
 	}
 
@@ -1564,6 +1567,19 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		}
 
 		panel.child(heading("Value"));
+		List<String> targets = value.targets();
+		if (!targets.isEmpty()) {
+			boolean shafts = value.target() == HudValue.Target.SHAFT_TYPE;
+			int widest = targets.stream().mapToInt(t -> font.width(value.targetName(t))).max().orElse(0);
+			// 3 a row when the longest name fits, f.e. not at scale 4
+			int columns = shafts && widest + 8 <= (inner() - KEY - 2 - 4) / 3 ? 3 : 2;
+			Grid options = new Grid(columns, KEY);
+			for (String t : targets) {
+				tip(options.add(choice(value.targetName(t), line.target().equals(t), () -> line.setTarget(t))),
+						shafts ? "Shafts since your last " + value.targetName(t) + " shaft" : value.targetName(t) + " corpses");
+			}
+			panel.child(keyRow(shafts ? "Shaft" : "Corpse", options));
+		}
 		List<HudValue.Range> ranges = value.ranges();
 		if (ranges.size() > 1) {
 			Grid options = new Grid(2, KEY);
@@ -1822,6 +1838,16 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 					return true;
 				});
 				listContent.child(row);
+				if (!value.targets().isEmpty()) {
+					FlowLayout options = optionRow();
+					for (String target : value.targets()) {
+						Chip chip = new Chip(":" + target, RANGE_TEXT, () -> typeOption(value, target));
+						tip(chip, "{" + value.tag() + ":" + target + "}: " + value.targetName(target) + ". Now "
+								+ strip(HudBoxText.paint(HudBoxText.text(value, value.defaultRange(), target, 0, hud.data(), true), "7", "")));
+						options.child(chip);
+					}
+					listContent.child(options);
+				}
 				if (value.ranges().size() > 1) {
 					FlowLayout options = optionRow();
 					for (HudValue.Range range : value.ranges()) {

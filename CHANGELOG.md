@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 0.24.0-alpha.7
+- Drystreak HUD line: shafts since your last shaft of a type you pick, f.e. `{dry:jasper}`.
+- Corpses looted HUD line per corpse type, f.e. `{looted:umber}`, with Shaft, Session, Per hour and All-time ranges.
+- Session length, Time since last shaft and Shafts today HUD lines.
+- Times over an hour show hours, f.e. 1:16:00 or 1h 16m.
+
 ### 0.24.0-alpha.6
 - Open sessions show your other sessions on the left, click one to switch.
 - Back button moved to the top of that list.

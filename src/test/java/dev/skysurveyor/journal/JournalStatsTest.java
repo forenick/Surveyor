@@ -163,6 +163,30 @@ class JournalStatsTest {
 		assertNull(JournalStats.campfires(List.of(old)).averageCold());
 	}
 
+	@Test
+	void drystreaksCountShaftsSinceTheLastOne() {
+		List<JournalEntry> entries = List.of(at("JASP_1", 0), at("JADE_1", 0), at("JASP_C", 0), at("RUBY_2", 0), at("JADE_2", 0));
+		Map<String, Long> dry = JournalStats.drystreaks(entries, List.of("JASP", "JADE", "RUBY", "FAIR"));
+		assertEquals(2L, dry.get("JASP"), "crystal counts as jasper");
+		assertEquals(0L, dry.get("JADE"));
+		assertEquals(1L, dry.get("RUBY"));
+		assertEquals(5L, dry.get("FAIR"), "never seen = every shaft");
+	}
+
+	@Test
+	void shaftsTodayByWhenTheyEnded() {
+		java.time.ZoneId zone = java.time.ZoneOffset.UTC;
+		long day = java.time.LocalDate.of(2026, 11, 14).atStartOfDay(zone).toInstant().toEpochMilli();
+		// ends just after midnight = today
+		List<JournalEntry> entries = List.of(at("JADE_1", day - 3_600_000), at("JADE_1", day - 10_000), at("JADE_1", day + 1_000));
+		assertEquals(2, JournalStats.shaftsOn(entries, java.time.LocalDate.of(2026, 11, 14), zone));
+		assertEquals(1, JournalStats.shaftsOn(entries, java.time.LocalDate.of(2026, 11, 13), zone));
+	}
+
+	private static JournalEntry at(String id, long entered) {
+		return EntryBuilder.entry().shaftId(id).enteredAt(entered).durationMillis(20_000).build();
+	}
+
 	private static JournalEntry withCampfires(List<Long> at, List<Integer> colds) {
 		return EntryBuilder.entry().shaftId("JASP_1").durationMillis(600_000).campfiresAt(at).campfireColds(colds).build();
 	}

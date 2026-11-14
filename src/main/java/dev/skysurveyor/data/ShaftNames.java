@@ -1,6 +1,6 @@
 package dev.skysurveyor.data;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -22,7 +22,8 @@ public final class ShaftNames {
 	private record Type(String name, int rgb, Character hudColor) {
 	}
 
-	private final Map<String, Type> types = new HashMap<>();
+	// file order
+	private final Map<String, Type> types = new LinkedHashMap<>();
 
 	ShaftNames(List<String> lines) {
 		for (String line : lines) {
@@ -62,6 +63,10 @@ public final class ShaftNames {
 			defaults = new ShaftNames(lines == null ? List.of() : lines);
 		}
 		return defaults;
+	}
+
+	public List<String> codes() {
+		return List.copyOf(types.keySet());
 	}
 
 	public String name(String code) {

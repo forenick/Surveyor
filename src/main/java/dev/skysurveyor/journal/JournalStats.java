@@ -1,5 +1,8 @@
 package dev.skysurveyor.journal;
 
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -119,6 +122,31 @@ public final class JournalStats {
 		public int typedShafts() {
 			return types.values().stream().flatMap(v -> v.values().stream()).mapToInt(Integer::intValue).sum();
 		}
+	}
+
+	// shaft type code -> shafts since the last one, oldest first in. types never seen = every shaft
+	public static Map<String, Long> drystreaks(List<JournalEntry> entries, List<String> types) {
+		Map<String, Long> dry = new LinkedHashMap<>();
+		long since = 0;
+		for (int i = entries.size() - 1; i >= 0 && dry.size() < types.size(); i--) {
+			String type = entries.get(i).shaftType();
+			if (type != null && types.contains(type)) dry.putIfAbsent(type, since);
+			since++;
+		}
+		for (String type : types) dry.putIfAbsent(type, (long) entries.size());
+		return dry;
+	}
+
+	// finished on that day, oldest first in
+	public static long shaftsOn(List<JournalEntry> entries, LocalDate day, ZoneId zone) {
+		long count = 0;
+		for (int i = entries.size() - 1; i >= 0; i--) {
+			JournalEntry entry = entries.get(i);
+			LocalDate date = Instant.ofEpochMilli(entry.enteredAt() + entry.durationMillis()).atZone(zone).toLocalDate();
+			if (date.isBefore(day)) break;
+			if (date.equals(day)) count++;
+		}
+		return count;
 	}
 
 	public static List<SessionSummary> sessions(List<JournalEntry> entries) {

@@ -4,12 +4,16 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -35,6 +39,7 @@ import dev.skysurveyor.hud.HudData.Totals;
 import dev.skysurveyor.hud.HudLayout.Box;
 import dev.skysurveyor.journal.Journal;
 import dev.skysurveyor.journal.JournalEntry;
+import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.LiveJournal;
 import dev.skysurveyor.journal.ToastText;
 import dev.skysurveyor.money.LiveMoney;
@@ -47,6 +52,8 @@ import dev.skysurveyor.util.SafeWrite;
 public final class LiveHud {
 	private static final Logger LOGGER = LoggerFactory.getLogger("Surveyor");
 	private static final int REFRESH_TICKS = 4;
+	// shafts today never get near this, keeps the scan short
+	private static final int TODAY_LOOKBACK = 2000;
 	// display choice
 	private static final long TOAST_FADE = 300;
 	private static final DateTimeFormatter BACKUP_TIME = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
@@ -82,6 +89,13 @@ public final class LiveHud {
 	private int coinsAt = -1;
 	private JournalEntry coinsFirst;
 	private boolean coinsPending;
+	// type code -> shafts since, from saved shafts. redone when one is saved
+	private Map<String, Long> savedDry = Map.of();
+	private int dryEntries = -1;
+	private JournalEntry dryFirst;
+	private long todayCount;
+	private LocalDate todayDate;
+	private int todayEntries = -1;
 	private List<Prepared> prepared;
 	private int preparedWidth;
 	private int preparedHeight;
@@ -276,8 +290,33 @@ public final class LiveHud {
 		data = HudData.live(totals, allTime, thisShaft, journal.spawnTimerMillis(now), shaft, now, ShaftNames.defaults(), metalTier)
 				.lastShaft(lastEntry, ShaftNames.defaults())
 				.money(new HudData.Money(shaftCoins, sessionCoins, allTimeCoins, coinsUpTo))
+				.extra(extra(session, shaft, now))
 				.game(game(client, now));
 		prepared = null;
+	}
+
+	private HudData.Extra extra(Journal.Session session, Shaft shaft, long now) {
+		ShaftNames names = ShaftNames.defaults();
+		JournalEntry first = journal.firstEntry();
+		if (journal.entryCount() != dryEntries || first != dryFirst) {
+			savedDry = JournalStats.drystreaks(journal.entries(), names.codes());
+			dryEntries = journal.entryCount();
+			dryFirst = first;
+		}
+		// the shaft ur in counts, its own type is 0
+		String inType = shaft == null || shaft.id() == null ? null : shaft.id().type();
+		Map<String, Long> dry = new HashMap<>();
+		savedDry.forEach((type, count) -> dry.put(HudValue.targetTag(names.name(type)),
+				type.equals(inType) ? 0 : count + (shaft == null ? 0 : 1)));
+		Long sessionMillis = session == null ? null : Math.max(0, now - session.id());
+		Long since = shaft != null || lastEntry == null ? null : Math.max(0, now - lastEntry.enteredAt() - lastEntry.durationMillis());
+		LocalDate today = LocalDate.now();
+		if (!today.equals(todayDate) || todayEntries != journal.entryCount()) {
+			todayCount = JournalStats.shaftsOn(journal.entries(Math.max(0, journal.entryCount() - TODAY_LOOKBACK)), today, ZoneId.systemDefault());
+			todayDate = today;
+			todayEntries = journal.entryCount();
+		}
+		return new HudData.Extra(dry, sessionMillis, since, todayCount);
 	}
 
 	// new shafts added here, all of them again on the io thread (thousands of shafts = a hitch)

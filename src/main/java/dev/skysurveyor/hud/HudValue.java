@@ -3,6 +3,9 @@ package dev.skysurveyor.hud;
 import java.util.List;
 import java.util.Locale;
 
+import dev.skysurveyor.data.CorpseType;
+import dev.skysurveyor.data.ShaftNames;
+
 // ids saved in hud.json, never rename. tags use tag()
 public enum HudValue {
 	SESSION_SHAFTS("session_shafts", "Shafts", Group.SESSION, Kind.INTEGER, "Shafts: ", Range.SESSION, Range.ALL_TIME),
@@ -15,6 +18,12 @@ public enum HudValue {
 	// in the metal tier setting
 	MINED_METAL("mined_metal", "Mined metal", Group.SESSION, Kind.DECIMAL, "Mined metal: ", Range.values()),
 	SPAWN_TIMER("spawn_timer", "Spawn timer", Group.SPAWN, Kind.TIME, "Spawn: "),
+	// shafts since the last one of the lines shaft type
+	DRYSTREAK("drystreak", "Drystreak", Group.SPAWN, Kind.INTEGER, "Jasper dry: "),
+	SINCE_LAST_SHAFT("since_last_shaft", "Time since last shaft", Group.SPAWN, Kind.TIME, "Since last shaft: "),
+	CORPSES_LOOTED("corpses_looted", "Corpses looted", Group.SESSION, Kind.INTEGER, "Lapis looted: ", Range.values()),
+	SESSION_TIME("session_time", "Session length", Group.SESSION, Kind.TIME, "Session: "),
+	SHAFTS_TODAY("shafts_today", "Shafts today", Group.SESSION, Kind.INTEGER, "Shafts today: "),
 	SHAFT_TYPE("shaft_type", "Shaft type", Group.SHAFT, Kind.TEXT, "Shaft: "),
 	SHAFT_TIME("shaft_time", "Time inside", Group.SHAFT, Kind.TIME, "Time inside: "),
 	SHAFT_CORPSES("shaft_corpses", "Corpses", Group.SHAFT, Kind.TEXT, "Corpses: "),
@@ -86,6 +95,13 @@ public enum HudValue {
 		}
 	}
 
+	// what a line picks besides the range, f.e. {dry:jasper}
+	public enum Target {
+		NONE,
+		SHAFT_TYPE,
+		CORPSE_TYPE
+	}
+
 	public enum Kind {
 		// ms, Long
 		TIME,
@@ -137,6 +153,9 @@ public enum HudValue {
 			case SHAFT_CAMPFIRES -> "campfires";
 			case MOD_VERSION -> "version";
 			case MINECRAFT_VERSION -> "mc_version";
+			case DRYSTREAK -> "dry";
+			case SINCE_LAST_SHAFT -> "since_shaft";
+			case CORPSES_LOOTED -> "looted";
 			default -> id;
 		};
 	}
@@ -172,8 +191,19 @@ public enum HudValue {
 		return old.contains(prefix);
 	}
 
-	// per hour has /h on the value already
 	public String defaultPrefix(Range range) {
+		return defaultPrefix(range, defaultTarget());
+	}
+
+	// per hour has /h on the value already
+	public String defaultPrefix(Range range, String target) {
+		if (target() != Target.NONE) {
+			String name = targetName(target == null ? defaultTarget() : target);
+			if (this == DRYSTREAK) return name + " dry: ";
+			if (range == Range.ALL_TIME) return "All-time " + name + " looted: ";
+			if (range == Range.SHAFT) return name + " looted this shaft: ";
+			return name + " looted: ";
+		}
 		if (range == Range.ALL_TIME) {
 			return switch (this) {
 				case SESSION_SHAFTS -> "All-time shafts: ";
@@ -199,8 +229,26 @@ public enum HudValue {
 		return defaultPrefix;
 	}
 
-	// colour code for new lines, null = follows the box. display choice
 	public String defaultColor() {
+		return defaultColor(defaultTarget());
+	}
+
+	// colour code for new lines, null = follows the box. display choice
+	public String defaultColor(String target) {
+		if (this == CORPSES_LOOTED) {
+			String label = targetName(target);
+			return CorpseType.of(label) == null ? null : CorpseType.color(label).substring(1);
+		}
+		if (this == DRYSTREAK) {
+			ShaftNames names = ShaftNames.defaults();
+			for (String code : names.codes()) {
+				if (targetTag(names.name(code)).equals(target)) {
+					Character color = names.hudColor(code);
+					return color == null ? null : String.valueOf(color);
+				}
+			}
+			return null;
+		}
 		return switch (this) {
 			case COINS, COINS_PER_SHAFT, SHAFT_CAMPFIRES -> "6";
 			// game's glacite powder + cold colour
@@ -218,7 +266,70 @@ public enum HudValue {
 
 	// small numbers, 1,204 vs 1.2k never matters
 	public boolean hasFormatChoice() {
-		return this != SHAFT_CAMPFIRES && this != FPS && this != PING;
+		return this != SHAFT_CAMPFIRES && this != FPS && this != PING && this != SHAFTS_TODAY;
+	}
+
+	public Target target() {
+		return switch (this) {
+			case DRYSTREAK -> Target.SHAFT_TYPE;
+			case CORPSES_LOOTED -> Target.CORPSE_TYPE;
+			default -> Target.NONE;
+		};
+	}
+
+	// tag names, f.e. "jasper". null = none
+	public String defaultTarget() {
+		return switch (target()) {
+			// most wanted shaft, research/Text File
+			case SHAFT_TYPE -> "jasper";
+			case CORPSE_TYPE -> "lapis";
+			case NONE -> null;
+		};
+	}
+
+	public List<String> targets() {
+		return switch (target()) {
+			case SHAFT_TYPE -> {
+				ShaftNames names = ShaftNames.defaults();
+				yield names.codes().stream().map(names::name).sorted().map(HudValue::targetTag).toList();
+			}
+			case CORPSE_TYPE -> CorpseType.ORDER.stream().map(HudValue::targetTag).toList();
+			case NONE -> List.of();
+		};
+	}
+
+	public boolean hasTarget(String target) {
+		return target != null && targets().contains(target);
+	}
+
+	// unknown or none = the default
+	public String targetOrDefault(String target) {
+		return hasTarget(target) ? target : defaultTarget();
+	}
+
+	// "jasper" -> "Jasper"
+	public String targetName(String target) {
+		if (target == null) return "";
+		return switch (target()) {
+			case SHAFT_TYPE -> {
+				ShaftNames names = ShaftNames.defaults();
+				for (String code : names.codes()) {
+					if (targetTag(names.name(code)).equals(target)) yield names.name(code);
+				}
+				yield target;
+			}
+			case CORPSE_TYPE -> {
+				for (String label : CorpseType.ORDER) {
+					if (targetTag(label).equals(target)) yield label;
+				}
+				yield target;
+			}
+			case NONE -> target;
+		};
+	}
+
+	public static String targetTag(String name) {
+		return name.toLowerCase(Locale.ROOT).replace(' ', '_');
 	}
 
 	public String description() {
@@ -233,6 +344,11 @@ public enum HudValue {
 					+ "Counted from Sacks messages, so it goes up every 30 s.";
 			case SPAWN_TIMER -> "Mining time since your last shaft. Block hits and pickaxe abilities in the Dwarven Mines "
 					+ "count, gaps over 40 s count as 40 s.";
+			case DRYSTREAK -> "Shafts since your last shaft of one type, f.e. Jasper. Any variant counts. 0 while you're in one.";
+			case SINCE_LAST_SHAFT -> "Time since you left your last shaft. - while you're in one.";
+			case CORPSES_LOOTED -> "Corpses you looted of one type, f.e. Lapis.";
+			case SESSION_TIME -> "How long this session has been going.";
+			case SHAFTS_TODAY -> "Shafts you finished today.";
 			case SHAFT_TYPE -> "The shaft you're in, or the last one, f.e. Jade, in its own colour.";
 			case SHAFT_TIME -> "How long you've been in this shaft, or how long you were in the last one.";
 			case SHAFT_CORPSES -> "Corpses looted out of all corpses in this shaft (or the last one), each type in its own colour. From the "

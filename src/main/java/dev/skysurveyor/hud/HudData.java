@@ -25,7 +25,7 @@ public final class HudData {
 	// mockup numbers, not game data
 	public static final HudData EXAMPLE = example();
 
-	private record Key(HudValue value, Range range) {
+	private record Key(HudValue value, Range range, String target) {
 	}
 
 	private final Map<Key, Object> values = new HashMap<>();
@@ -53,24 +53,38 @@ public final class HudData {
 	}
 
 	public Object get(HudValue value, Range range) {
-		return values.get(key(value, range));
+		return get(value, range, null);
+	}
+
+	public Object get(HudValue value, Range range, String target) {
+		return values.get(key(value, range, target));
 	}
 
 	public Object getOrExample(HudValue value, Range range) {
-		Key key = key(value, range);
+		return getOrExample(value, range, null);
+	}
+
+	public Object getOrExample(HudValue value, Range range, String target) {
+		Key key = key(value, range, target);
 		Object v = values.get(key);
-		return v != null && !placeholders.contains(key) ? v : EXAMPLE.values.get(key);
+		return v != null && !placeholders.contains(key) ? v : example(key);
 	}
 
 	public Double number(HudValue value, Range range, boolean example) {
-		Key key = key(value, range);
+		Key key = key(value, range, null);
 		HudData from = example && (values.get(key) == null || placeholders.contains(key)) ? EXAMPLE : this;
 		return from.values.get(key) instanceof Number n ? n.doubleValue() : null;
 	}
 
+	// other targets show the default ones example
+	private static Object example(Key key) {
+		Object v = EXAMPLE.values.get(key);
+		return v != null || key.target() == null ? v : EXAMPLE.values.get(key(key.value(), key.range(), null));
+	}
+
 	// hand edited files can ask for ranges a value doesnt have
-	private static Key key(HudValue value, Range range) {
-		return new Key(value, value.hasRange(range) ? range : value.defaultRange());
+	private static Key key(HudValue value, Range range, String target) {
+		return new Key(value, value.hasRange(range) ? range : value.defaultRange(), value.targetOrDefault(target));
 	}
 
 	private HudData put(HudValue value, Object v) {
@@ -78,21 +92,36 @@ public final class HudData {
 	}
 
 	private HudData put(HudValue value, Range range, Object v) {
-		if (v != null) values.put(key(value, range), v);
+		return put(value, range, null, v);
+	}
+
+	private HudData put(HudValue value, Range range, String target, Object v) {
+		if (v != null) values.put(key(value, range, target), v);
 		return this;
 	}
 
-	// spawnMillis over timedSpawns shafts, for the avg. metal = shafts own metal in raw
-	public record Totals(long shafts, long powder, double fine, long spawnMillis, long timedSpawns, double metal) {
+	// spawnMillis over timedSpawns shafts, for the avg. metal = shafts own metal in raw. looted = corpse type -> count
+	public record Totals(long shafts, long powder, double fine, long spawnMillis, long timedSpawns, double metal,
+			Map<String, Long> looted) {
 		public static final Totals NONE = new Totals(0, 0, 0, 0);
 
 		public Totals(long shafts, long powder, double fine, double metal) {
-			this(shafts, powder, fine, 0, 0, metal);
+			this(shafts, powder, fine, 0, 0, metal, Map.of());
+		}
+
+		public Totals(long shafts, long powder, double fine, long spawnMillis, long timedSpawns, double metal) {
+			this(shafts, powder, fine, spawnMillis, timedSpawns, metal, Map.of());
 		}
 
 		public Totals plus(Totals other) {
+			Map<String, Long> sum = new HashMap<>(looted);
+			other.looted.forEach((type, count) -> sum.merge(type, count, Long::sum));
 			return new Totals(shafts + other.shafts, powder + other.powder, fine + other.fine,
-					spawnMillis + other.spawnMillis, timedSpawns + other.timedSpawns, metal + other.metal);
+					spawnMillis + other.spawnMillis, timedSpawns + other.timedSpawns, metal + other.metal, Map.copyOf(sum));
+		}
+
+		public long looted(String type) {
+			return looted.getOrDefault(type, 0L);
 		}
 
 		public Long averageSpawn() {
@@ -105,7 +134,9 @@ public final class HudData {
 			long spawn = 0;
 			long timed = 0;
 			double metal = 0;
+			Map<String, Long> looted = new HashMap<>();
 			for (JournalEntry entry : entries) {
+				addLooted(looted, entry.corpses());
 				powder += JournalStats.powder(entry);
 				fine += fine(entry.loots(), patterns);
 				if (entry.metal() != null) metal += entry.metal().in(MetalYield.RAW);
@@ -114,13 +145,21 @@ public final class HudData {
 					timed++;
 				}
 			}
-			return new Totals(entries.size(), powder, fine, spawn, timed, metal);
+			return new Totals(entries.size(), powder, fine, spawn, timed, metal, Map.copyOf(looted));
 		}
 
 		public static Totals of(Shaft shaft, TextPatterns patterns) {
 			MetalYield metal = MetalYield.of(shaft);
-			return new Totals(1, JournalStats.powder(shaft.loots(), shaft.exitPowder()), fine(shaft.loots(), patterns),
-					metal == null ? 0 : metal.in(MetalYield.RAW));
+			Map<String, Long> looted = new HashMap<>();
+			addLooted(looted, shaft.corpses());
+			return new Totals(1, JournalStats.powder(shaft.loots(), shaft.exitPowder()), fine(shaft.loots(), patterns), 0, 0,
+					metal == null ? 0 : metal.in(MetalYield.RAW), Map.copyOf(looted));
+		}
+
+		private static void addLooted(Map<String, Long> looted, List<Corpse> corpses) {
+			for (Corpse corpse : corpses) {
+				if (corpse.looted()) looted.merge(corpse.type(), 1L, Long::sum);
+			}
 		}
 
 		private static double fine(List<CorpseLoot> loots, TextPatterns patterns) {
@@ -174,6 +213,16 @@ public final class HudData {
 			data.put(HudValue.SESSION_POWDER, Range.SHAFT, thisShaft.powder());
 			data.put(HudValue.SESSION_CORPSE_FINE, Range.SHAFT, thisShaft.fine());
 			data.put(HudValue.MINED_METAL, Range.SHAFT, thisShaft.metal() / perTier);
+		}
+		for (String type : CorpseType.ORDER) {
+			String target = HudValue.targetTag(type);
+			data.put(HudValue.CORPSES_LOOTED, Range.SESSION, target, totals.looted(type));
+			data.put(HudValue.CORPSES_LOOTED, Range.ALL_TIME, target, allTime.looted(type));
+			if (thisShaft != null) data.put(HudValue.CORPSES_LOOTED, Range.SHAFT, target, thisShaft.looted(type));
+			if (session.summary() != null) {
+				Double rate = session.summary().perHour(totals.looted(type), now);
+				if (rate != null) data.put(HudValue.CORPSES_LOOTED, Range.PER_HOUR, target, Math.round(rate));
+			}
 		}
 		data.put(HudValue.AVERAGE_SPAWN, session.averageSpawn());
 		data.put(HudValue.AVERAGE_SPAWN, Range.ALL_TIME, allTime.averageSpawn());
@@ -232,6 +281,17 @@ public final class HudData {
 		return put(HudValue.AVERAGE_SPAWN, Range.SHAFT, last.searchMillis());
 	}
 
+	// dry = shaft type tag -> shafts since. null = not known
+	public record Extra(Map<String, Long> dry, Long sessionMillis, Long sinceShaft, Long shaftsToday) {
+	}
+
+	public HudData extra(Extra extra) {
+		extra.dry().forEach((target, count) -> put(HudValue.DRYSTREAK, null, target, count));
+		put(HudValue.SESSION_TIME, extra.sessionMillis());
+		put(HudValue.SINCE_LAST_SHAFT, extra.sinceShaft());
+		return put(HudValue.SHAFTS_TODAY, extra.shaftsToday());
+	}
+
 	// null = not known right now
 	public record Game(Integer fps, Long ping, Double tps, String clock, String modVersion, String minecraftVersion) {
 	}
@@ -247,7 +307,9 @@ public final class HudData {
 
 	private void placeholders(Range range) {
 		for (HudValue value : HudValue.values()) {
-			if (value.hasRange(range)) placeholders.add(key(value, range));
+			if (!value.hasRange(range)) continue;
+			if (value.targets().isEmpty()) placeholders.add(key(value, range, null));
+			for (String target : value.targets()) placeholders.add(key(value, range, target));
 		}
 	}
 
@@ -288,6 +350,14 @@ public final class HudData {
 				.put(HudValue.MINED_METAL, Range.PER_HOUR, 98.6)
 				.put(HudValue.MINED_METAL, Range.ALL_TIME, 2_140.7)
 				.put(HudValue.SPAWN_TIMER, 102_000L)
+				.put(HudValue.DRYSTREAK, 12L)
+				.put(HudValue.SINCE_LAST_SHAFT, 48_000L)
+				.put(HudValue.CORPSES_LOOTED, Range.SHAFT, 2L)
+				.put(HudValue.CORPSES_LOOTED, 9L)
+				.put(HudValue.CORPSES_LOOTED, Range.PER_HOUR, 28L)
+				.put(HudValue.CORPSES_LOOTED, Range.ALL_TIME, 172L)
+				.put(HudValue.SESSION_TIME, 1_142_000L)
+				.put(HudValue.SHAFTS_TODAY, 11L)
 				.put(HudValue.SHAFT_TYPE, paint('a', "Jade"))
 				.put(HudValue.SHAFT_TIME, 134_000L)
 				.put(HudValue.SHAFT_CORPSES, "2/4 " + paint('9', "Lapis") + ", " + paint('6', "Umber"))

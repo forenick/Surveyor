@@ -186,5 +186,23 @@ class HudExprTest {
 				HudTyping.option("{coins:all_time:comma} x", 22, HudValue.COINS, "plain"), "a format swaps the format");
 		assertEquals(new HudTyping.Edit("x {coins:shaft}", 15), HudTyping.option("x ", 2, HudValue.COINS, "shaft"));
 		assertEquals(new HudTyping.Edit("{spawn} {coins:plain}", 21), HudTyping.option("{spawn} ", 8, HudValue.COINS, "plain"));
+		assertEquals(new HudTyping.Edit("{looted:umber:session}", 22),
+				HudTyping.option("{looted:lapis:session}", 22, HudValue.CORPSES_LOOTED, "umber"), "a type swaps the type, goes first");
+		assertEquals(new HudTyping.Edit("{dry:vanguard}", 14), HudTyping.option("{dry}", 5, HudValue.DRYSTREAK, "vanguard"));
+	}
+
+	@Test
+	void shaftAndCorpseTypes() {
+		assertEquals("12", show("dry"), "jasper example");
+		assertEquals("-", show("dry:umber"), "no umber number");
+		assertEquals("12", HudBoxText.tagText(HudExpr.parseOrThrow("dry:umber"), HudData.EXAMPLE, true), "editor shows jaspers example");
+		assertEquals("dry:umber", HudExpr.plain(HudExpr.parseOrThrow("dry:umber")));
+		assertEquals("dry", HudExpr.plain(HudExpr.parseOrThrow("dry:jasper")), "default type left out");
+		assertEquals("looted:umber:all_time", HudExpr.plain(HudExpr.parseOrThrow("looted:all_time:umber")), "type, then range");
+		assertEquals("172", show("looted:all_time"));
+		assertEquals("looted has no :lapiz. Did you mean :lapis?", error("looted:lapiz"));
+		assertEquals("spawn has no :jasper", error("spawn:jasper"));
+		assertTrue(HudValue.DRYSTREAK.targets().containsAll(List.of("jasper", "vanguard", "jade")));
+		assertEquals(List.of("lapis", "umber", "tungsten", "vanguard"), HudValue.CORPSES_LOOTED.targets());
 	}
 }
