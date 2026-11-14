@@ -23,7 +23,7 @@ public enum HudValue {
 	FPS("fps", "FPS", Group.GAME, Kind.INTEGER, "FPS: "),
 	PING("ping", "Ping", Group.GAME, Kind.INTEGER, "Ping: ", "ms"),
 	TPS("tps", "TPS", Group.GAME, Kind.DECIMAL, "TPS: "),
-	CLOCK("clock", "Clock", Group.GAME, Kind.TEXT, "Time: "),
+	CLOCK("clock", "Clock", Group.GAME, Kind.TEXT, "Clock: "),
 	MOD_VERSION("mod_version", "Surveyor version", Group.GAME, Kind.TEXT, "Surveyor "),
 	MINECRAFT_VERSION("minecraft_version", "Minecraft version", Group.GAME, Kind.TEXT, "Minecraft ");
 
@@ -143,7 +143,7 @@ public enum HudValue {
 				case SESSION_POWDER -> "All-time powder: ";
 				case SESSION_CORPSE_FINE -> "All-time corpse Fine: ";
 				case COINS -> "All-time coins: ";
-				case COINS_PER_SHAFT -> "All-time avg/shaft: ";
+				case COINS_PER_SHAFT -> "All-time avg coins/shaft: ";
 				default -> defaultPrefix;
 			};
 		}
@@ -168,6 +168,11 @@ public enum HudValue {
 			case SESSION_CORPSE_FINE -> "9";
 			default -> null;
 		};
+	}
+
+	// small numbers, 1,204 vs 1.2k never matters
+	public boolean hasFormatChoice() {
+		return this != SHAFT_CAMPFIRES && this != FPS && this != PING;
 	}
 
 	public String description() {

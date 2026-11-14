@@ -1265,8 +1265,8 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		shows.margins(Insets.top(1));
 		panel.child(shows);
 
-		panel.child(boxColor("Labels", box.labelColor, code -> box.labelColor = code, box.labelBold, b -> box.labelBold = b));
-		panel.child(boxColor("Values", box.valueColor, code -> box.valueColor = code, box.valueBold, b -> box.valueBold = b));
+		panel.child(boxColor(box, true, box.labelColor, code -> box.labelColor = code, box.labelBold, b -> box.labelBold = b));
+		panel.child(boxColor(box, false, box.valueColor, code -> box.valueColor = code, box.valueBold, b -> box.valueBold = b));
 
 		deleteRow = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		deleteRow.margins(Insets.top(5));
@@ -1274,8 +1274,9 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		armDelete(false);
 	}
 
-	private FlowLayout boxColor(String name, String current, Consumer<String> setColor, boolean bold,
+	private FlowLayout boxColor(Box box, boolean labels, String current, Consumer<String> setColor, boolean bold,
 			Consumer<Boolean> setBold) {
+		String name = labels ? "Labels" : "Values";
 		FlowLayout row = row(name);
 		row.margins(Insets.top(1));
 		ButtonComponent color = colorButton(current, null, setColor);
@@ -1289,6 +1290,22 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		boldButton.verticalSizing(Sizing.fixed(CHOICE));
 		tip(boldButton, "Bold");
 		row.child(boldButton);
+		// custom text lines use their own codes, not these
+		List<Line> own = box.lines.stream().filter(l -> !l.advanced && (labels ? l.labelColor : l.valueColor) != null).toList();
+		if (!own.isEmpty()) {
+			ButtonComponent all = button("All lines", b -> {
+				for (Line line : own) {
+					if (labels) line.labelColor = null;
+					else line.valueColor = null;
+				}
+				rebuildPanel();
+			});
+			all.verticalSizing(Sizing.fixed(CHOICE));
+			tip(all, (own.size() == 1 ? "1 line has" : own.size() + " lines have") + " its own " + name.toLowerCase()
+					+ " colour, so this one doesn't reach " + (own.size() == 1 ? "it" : "them")
+					+ ". Click to use the box's colour on every line. Ctrl+Z undoes it.");
+			row.child(all);
+		}
 		return row;
 	}
 
@@ -1365,6 +1382,27 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		look.horizontalSizing(Sizing.expand());
 		tip(look, "Click to change the label, range, format and colours");
 		row.child(look);
+		if (!line.advanced && (line.labelColor != null || line.valueColor != null)) {
+			FlowLayout own = UIContainers.horizontalFlow(Sizing.fixed(8), Sizing.fixed(8));
+			String label = line.labelColor;
+			String value = line.valueColor;
+			own.surface((graphics, c) -> {
+				int x = c.x();
+				int y = c.y();
+				graphics.fill(x, y, x + 8, y + 8, 0xFF000000);
+				// label left, value right, one colour fills it
+				int left = COLORS[colorIndex(label != null ? label : value)];
+				int right = COLORS[colorIndex(value != null ? value : label)];
+				graphics.fill(x + 1, y + 1, x + 4, y + 7, 0xFF000000 | left);
+				graphics.fill(x + 4, y + 1, x + 7, y + 7, 0xFF000000 | right);
+			});
+			List<String> parts = new ArrayList<>();
+			if (label != null) parts.add("labels " + COLOR_NAMES[colorIndex(label)]);
+			if (value != null) parts.add("values " + COLOR_NAMES[colorIndex(value)]);
+			tip(own, "Own colour: " + String.join(", ", parts) + ". The box's colours don't change this line. "
+					+ "Click the line to change it.");
+			row.child(own);
+		}
 		UIComponent marker;
 		if (line.advanced) {
 			FlowLayout pencil = UIContainers.horizontalFlow(Sizing.fixed(8), Sizing.fixed(PENCIL_ICON.length));
@@ -1435,6 +1473,12 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 			tip(labelColor, "Label colour. \"Box\" follows the box's label colour.");
 			labelRow.child(labelColor);
 			panel.child(labelRow);
+			if (line.range == HudValue.Range.SHAFT) {
+				LabelComponent note = label("§8\"This shaft\" in the label says \"Last shaft\" while you're outside a shaft.");
+				note.maxWidth(inner());
+				note.margins(Insets.top(1));
+				panel.child(note);
+			}
 
 			panel.child(heading("Value"));
 			List<HudValue.Range> ranges = value.ranges();
@@ -1446,7 +1490,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 				panel.child(keyRow("Range", options));
 			}
 			List<String> formats = HudFormat.options(value.kind());
-			if (formats.size() > 1) {
+			if (formats.size() > 1 && value.hasFormatChoice()) {
 				Grid options = new Grid(formats.size(), KEY);
 				for (int i = 0; i < formats.size(); i++) {
 					int format = i;
@@ -1455,7 +1499,8 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 				}
 				panel.child(keyRow("Format", options));
 			}
-			ButtonComponent valueColor = colorButton(line.valueColor, box.valueColor, code -> line.valueColor = code);
+			ButtonComponent valueColor = colorButton(line.valueColor, box.valueColor, value.defaultColor(),
+					code -> line.valueColor = code);
 			tip(valueColor, "Value colour. \"Box\" follows the box's value colour. Colour rules beat it.");
 			panel.child(keyRow("Colour", valueColor));
 		}
@@ -1807,9 +1852,14 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 
 	// boxColor null = no "Box" choice. shows the colour it ends up as
 	private ButtonComponent colorButton(String current, String boxColor, Consumer<String> setColor) {
+		return colorButton(current, boxColor, null, setColor);
+	}
+
+	// valueDefault = the values own colour, offered back in the menu
+	private ButtonComponent colorButton(String current, String boxColor, String valueDefault, Consumer<String> setColor) {
 		String text = current == null ? "§fBox §7▾" : "§7▾";
 		int shown = colorIndex(current != null ? current : boxColor);
-		ButtonComponent button = drawnButton("Colour: " + COLOR_NAMES[shown], b -> colorMenu(b, current, boxColor, setColor));
+		ButtonComponent button = drawnButton("Colour: " + COLOR_NAMES[shown], b -> colorMenu(b, current, boxColor, valueDefault, setColor));
 		button.verticalSizing(Sizing.fixed(CHOICE));
 		button.horizontalSizing(Sizing.fixed(4 + 8 + 3 + font.width(text) + 4));
 		button.renderer((graphics, b, delta) -> {
@@ -1823,7 +1873,8 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		return button;
 	}
 
-	private void colorMenu(UIComponent anchor, String current, String boxColor, Consumer<String> setColor) {
+	private void colorMenu(UIComponent anchor, String current, String boxColor, String valueDefault,
+			Consumer<String> setColor) {
 		openMenu(anchor, m -> {
 			Consumer<String> pick = code -> {
 				closeMenu();
@@ -1833,6 +1884,10 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 			if (boxColor != null) {
 				m.child(menuEntry((current == null ? "§e" : "§f") + "Box colour §7(" + COLOR_NAMES[colorIndex(boxColor)] + ")",
 						() -> pick.accept(null)));
+			}
+			if (valueDefault != null) {
+				m.child(menuEntry((valueDefault.equals(current) ? "§e" : "§f") + "Default colour §7("
+						+ COLOR_NAMES[colorIndex(valueDefault)] + ")", () -> pick.accept(valueDefault)));
 			}
 			swatchGrid(m, current, false, pick);
 		});

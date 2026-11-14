@@ -4,6 +4,15 @@
 
 ## Unreleased
 
+### 0.23.0-alpha.2
+- Lines with their own colour show a colour square in the box's line list.
+- "All lines" next to the box's Labels or Values colour puts it on every line.
+- Colour menu can set a line back to its value's default colour.
+- Clock lines say "Clock:" instead of "Time:".
+- All-time Avg coins per shaft says "All-time avg coins/shaft:".
+- No format choice for FPS, Ping and Campfires.
+- Line page explains that "This shaft" turns into "Last shaft" outside a shaft.
+
 ### 0.23.0-alpha.1
 - New HUD lines get their own value colour: coins gold, powder and Cold aqua, corpse Fine blue, campfires gold.
 - Corpse types and the shaft type show in their own colours on the HUD.

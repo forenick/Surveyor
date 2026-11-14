@@ -660,7 +660,7 @@ class HudTest {
 				HudValue.MINECRAFT_VERSION)) {
 			box.lines.add(new Line(value));
 		}
-		assertEquals(List.of("§7FPS: §f144", "§7Ping: §f42ms", "§7TPS: §f19.9", "§7Time: §f21:42", "§7Surveyor §f0.13.0",
+		assertEquals(List.of("§7FPS: §f144", "§7Ping: §f42ms", "§7TPS: §f19.9", "§7Clock: §f21:42", "§7Surveyor §f0.13.0",
 				"§7Minecraft §f26.2"), HudBoxText.lines(box, data, false));
 		HudData unknown = HudData.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults())
 				.game(new HudData.Game(60, null, null, "21:42", null, "26.2"));
@@ -731,6 +731,9 @@ class HudTest {
 		assertEquals("All-time coins: ", coins.prefix, "an untyped label follows the range");
 		coins.setRange(Range.PER_HOUR);
 		assertEquals("Coins: ", coins.prefix, "per hour has /h on the value");
+		assertEquals("All-time avg coins/shaft: ", HudValue.COINS_PER_SHAFT.defaultPrefix(Range.ALL_TIME));
+		assertFalse(HudValue.FPS.hasFormatChoice(), "144 is 144 in every format");
+		assertTrue(HudValue.COINS.hasFormatChoice());
 		coins.prefix = "Money: ";
 		coins.setRange(Range.ALL_TIME);
 		assertEquals("Money: ", coins.prefix, "a typed label stays");
