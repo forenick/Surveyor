@@ -9,16 +9,16 @@ public enum HudValue {
 	SHAFTS_PER_HOUR("shafts_per_hour", "Shafts per hour", Group.SESSION, Kind.DECIMAL, "Shafts/h: "),
 	AVERAGE_SPAWN("average_spawn", "Average spawn", Group.SPAWN, Kind.TIME, "Avg spawn: "),
 	SESSION_POWDER("session_powder", "Powder", Group.SESSION, Kind.INTEGER, "Powder: ", Range.values()),
-	SESSION_CORPSE_FINE("session_corpse_fine", "Fine from corpses", Group.SESSION, Kind.DECIMAL, "Fine: ", Range.values()),
+	SESSION_CORPSE_FINE("session_corpse_fine", "Corpse gems (Fine)", Group.SESSION, Kind.DECIMAL, "Corpse Fine: ", Range.values()),
 	SPAWN_TIMER("spawn_timer", "Spawn timer", Group.SPAWN, Kind.TIME, "Spawn: "),
 	SHAFT_TYPE("shaft_type", "Shaft type", Group.SHAFT, Kind.TEXT, "Shaft: "),
-	SHAFT_TIME("shaft_time", "Time inside", Group.SHAFT, Kind.TIME, "Inside: "),
+	SHAFT_TIME("shaft_time", "Time inside", Group.SHAFT, Kind.TIME, "Time inside: "),
 	SHAFT_CORPSES("shaft_corpses", "Corpses", Group.SHAFT, Kind.TEXT, "Corpses: "),
 	SHAFT_COLD("shaft_cold", "Cold", Group.SHAFT, Kind.COLD, "Cold: "),
 	SHAFT_CAMPFIRES("shaft_campfires", "Campfires", Group.SHAFT, Kind.INTEGER, "Campfires: "),
 	// net, shaft = live while inside
 	COINS("coins", "Coins", Group.MONEY, Kind.COINS, "Coins: ", Range.values()),
-	COINS_PER_SHAFT("coins_per_shaft", "Coins per shaft", Group.MONEY, Kind.COINS, "Coins/shaft: ", Range.SESSION,
+	COINS_PER_SHAFT("coins_per_shaft", "Avg coins per shaft", Group.MONEY, Kind.COINS, "Avg coins/shaft: ", Range.SESSION,
 			Range.ALL_TIME),
 	FPS("fps", "FPS", Group.GAME, Kind.INTEGER, "FPS: "),
 	PING("ping", "Ping", Group.GAME, Kind.INTEGER, "Ping: ", "ms"),
@@ -31,7 +31,7 @@ public enum HudValue {
 	public enum Group {
 		SPAWN("Spawn"),
 		SESSION("Session"),
-		SHAFT("This shaft"),
+		SHAFT("Shaft"),
 		MONEY("Money"),
 		GAME("Game");
 
@@ -49,19 +49,25 @@ public enum HudValue {
 	// names saved in hud.json, never rename
 	public enum Range {
 		// or the last one after leaving
-		SHAFT("Shaft"),
-		SESSION("Session"),
-		PER_HOUR("Per hour"),
-		ALL_TIME("All-time");
+		SHAFT("Shaft", "The shaft you're in, or the last one while you're outside"),
+		SESSION("Session", "This session. It ends after 15 min without mining in the Dwarven Mines or shafting"),
+		PER_HOUR("Per hour", "The session amount per hour of this session, counted up to now"),
+		ALL_TIME("All-time", "Every shaft in your journal");
 
 		private final String displayName;
+		private final String description;
 
-		Range(String displayName) {
+		Range(String displayName, String description) {
 			this.displayName = displayName;
+			this.description = description;
 		}
 
 		public String displayName() {
 			return displayName;
+		}
+
+		public String description() {
+			return description;
 		}
 
 		public String tagName() {
@@ -127,6 +133,68 @@ public enum HudValue {
 
 	public String defaultPrefix() {
 		return defaultPrefix;
+	}
+
+	// per hour has /h on the value already
+	public String defaultPrefix(Range range) {
+		if (range == Range.ALL_TIME) {
+			return switch (this) {
+				case SESSION_SHAFTS -> "All-time shafts: ";
+				case SESSION_POWDER -> "All-time powder: ";
+				case SESSION_CORPSE_FINE -> "All-time corpse Fine: ";
+				case COINS -> "All-time coins: ";
+				case COINS_PER_SHAFT -> "All-time avg/shaft: ";
+				default -> defaultPrefix;
+			};
+		}
+		if (range == Range.SHAFT) {
+			return switch (this) {
+				case SESSION_POWDER -> "Powder this shaft: ";
+				case SESSION_CORPSE_FINE -> "Corpse Fine this shaft: ";
+				case COINS -> "Coins this shaft: ";
+				default -> defaultPrefix;
+			};
+		}
+		return defaultPrefix;
+	}
+
+	// colour code for new lines, null = follows the box. display choice
+	public String defaultColor() {
+		return switch (this) {
+			case COINS, COINS_PER_SHAFT, SHAFT_CAMPFIRES -> "6";
+			// game's glacite powder + cold colour
+			case SESSION_POWDER, SHAFT_COLD -> "b";
+			// fine = rare
+			case SESSION_CORPSE_FINE -> "9";
+			default -> null;
+		};
+	}
+
+	public String description() {
+		return switch (this) {
+			case SESSION_SHAFTS -> "Shafts you finished.";
+			case SHAFTS_PER_HOUR -> "Shafts per hour of this session, counted up to now.";
+			case AVERAGE_SPAWN -> "Average mining time it took to spawn a shaft this session. Only mining in the Dwarven "
+					+ "Mines counts, gaps over 40 s count as 40 s.";
+			case SESSION_POWDER -> "Glacite Powder from shafts: corpse loot plus the bonus for leaving.";
+			case SESSION_CORPSE_FINE -> "Gemstones from corpse loot, counted in Fine. 80 Rough make a Flawed, 80 Flawed a Fine.";
+			case SPAWN_TIMER -> "Mining time since your last shaft. Block hits and pickaxe abilities in the Dwarven Mines "
+					+ "count, gaps over 40 s count as 40 s.";
+			case SHAFT_TYPE -> "The shaft you're in, f.e. Jade, in its own colour.";
+			case SHAFT_TIME -> "How long you've been in this shaft.";
+			case SHAFT_CORPSES -> "Corpses looted out of all corpses in this shaft, each type in its own colour. From the tab list.";
+			case SHAFT_COLD -> "Your Cold in this shaft, from the scoreboard.";
+			case SHAFT_CAMPFIRES -> "Portable Campfires you placed in this shaft.";
+			case COINS -> "Net coins from shafts: everything they gave, minus keys and campfires, at your price settings. "
+					+ "The shaft range is live while you're inside.";
+			case COINS_PER_SHAFT -> "Average net coins per shaft.";
+			case FPS -> "Frames per second.";
+			case PING -> "Time from your block breaks and clicks to the server's answer. Updates while you mine.";
+			case TPS -> "Server ticks per second, 20 is full speed. Shows - where the server doesn't send tick pings.";
+			case CLOCK -> "Your computer's time.";
+			case MOD_VERSION -> "The Surveyor version you're running.";
+			case MINECRAFT_VERSION -> "The Minecraft version you're running.";
+		};
 	}
 
 	public List<Range> ranges() {

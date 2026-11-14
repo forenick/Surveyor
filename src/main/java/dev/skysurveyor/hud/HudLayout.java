@@ -100,10 +100,19 @@ public final class HudLayout {
 
 		Line(HudValue value, String prefix, boolean shown, int format) {
 			this.value = value.id();
-			this.prefix = prefix == null ? value.defaultPrefix() : prefix;
+			this.range = value.defaultRange();
+			this.prefix = prefix == null ? value.defaultPrefix(range) : prefix;
 			this.shown = shown;
 			this.format = format;
-			this.range = value.defaultRange();
+			// not in Line(), gson uses that one
+			this.valueColor = value.defaultColor();
+		}
+
+		// a label nobody typed follows the range
+		public void setRange(Range range) {
+			HudValue value = hudValue();
+			if (value != null && value.defaultPrefix(this.range).equals(prefix)) prefix = value.defaultPrefix(range);
+			this.range = range;
 		}
 
 		public HudValue hudValue() {
@@ -201,10 +210,10 @@ public final class HudLayout {
 	public static List<Preset> presets() {
 		return List.of(
 				new Preset("Spawn", "Spawn timer and average spawn", HudLayout::spawnBox),
-				new Preset("Session", "Shafts, shafts per hour, powder and Fine", HudLayout::sessionBox),
+				new Preset("Session", "Shafts, shafts per hour, powder and corpse Fine", HudLayout::sessionBox),
 				new Preset("Current shaft", "Time inside, corpses, cold and campfires", HudLayout::shaftBox),
-				new Preset("All-time totals", "Shafts, powder and Fine, all-time", HudLayout::allTimeBox),
-				new Preset("Money", "Coins this shaft, this session, per hour and per shaft", HudLayout::moneyBox),
+				new Preset("All-time totals", "Shafts, powder and corpse Fine, all-time", HudLayout::allTimeBox),
+				new Preset("Money", "Coins this shaft, this session, per hour and avg per shaft", HudLayout::moneyBox),
 				new Preset("Performance", "FPS, ping and TPS", HudLayout::performanceBox));
 	}
 
@@ -239,20 +248,18 @@ public final class HudLayout {
 	private static Box allTimeBox() {
 		Box box = box("all_time", "All-time", true, true, Background.DARK, Align.LEFT, Anchor.START, 0, Anchor.MIDDLE, 0);
 		for (HudValue value : List.of(HudValue.SESSION_SHAFTS, HudValue.SESSION_POWDER, HudValue.SESSION_CORPSE_FINE)) {
-			Line line = new Line(value);
-			line.range = Range.ALL_TIME;
-			box.lines.add(line);
+			// box title says all-time already
+			box.lines.add(rangeLine(value, value.defaultPrefix(), Range.ALL_TIME));
 		}
 		return box;
 	}
 
 	private static Box moneyBox() {
 		Box box = box("money", "Money", true, true, Background.DARK, Align.LEFT, Anchor.END, 0, Anchor.MIDDLE, 0);
-		box.valueColor = "6";
 		box.lines.add(rangeLine(HudValue.COINS, "This shaft: ", Range.SHAFT));
 		box.lines.add(rangeLine(HudValue.COINS, "Session: ", Range.SESSION));
 		box.lines.add(rangeLine(HudValue.COINS, "Per hour: ", Range.PER_HOUR));
-		box.lines.add(rangeLine(HudValue.COINS_PER_SHAFT, "Per shaft: ", Range.SESSION));
+		box.lines.add(rangeLine(HudValue.COINS_PER_SHAFT, "Avg per shaft: ", Range.SESSION));
 		return box;
 	}
 
@@ -329,13 +336,13 @@ public final class HudLayout {
 		box.lines.removeIf(line -> line == null || line.hudValue() == null);
 		for (Line line : box.lines) {
 			HudValue value = line.hudValue();
-			if (line.prefix == null) line.prefix = value.defaultPrefix();
 			if (!isColor(line.labelColor)) line.labelColor = null;
 			if (!isColor(line.valueColor)) line.valueColor = null;
 			int formats = HudFormat.options(value.kind()).size();
 			if (line.format < 0 || line.format >= formats) line.format = 0;
 			// pre-range files have none, were all session values
 			if (!value.hasRange(line.range)) line.range = value.defaultRange();
+			if (line.prefix == null) line.prefix = value.defaultPrefix(line.range);
 			if (HudColors.readyRule(value) == null) line.readyRule = false;
 			if (line.rules != null) {
 				line.rules.removeIf(rule -> rule == null);

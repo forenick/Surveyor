@@ -80,11 +80,12 @@ class HudTest {
 	void defaultBoxesMatchTheMockup() {
 		HudData example = HudData.EXAMPLE;
 		List<Box> boxes = HudLayout.defaults().boxes;
-		assertEquals(List.of("§e§lSession", "§7Shafts: §f6", "§7Shafts/h: §f19.4", "§7Powder: §f43,436", "§7Fine: §f15.6"),
+		assertEquals(List.of("§e§lSession", "§7Shafts: §f6", "§7Shafts/h: §f19.4", "§7Powder: §b43,436",
+				"§7Corpse Fine: §915.6"),
 				HudBoxText.lines(boxes.get(0), example, false));
 		assertEquals(List.of("§7Spawn: §f§l1:42", "§7Avg: §f§l1:25"), HudBoxText.lines(boxes.get(1), example, false));
-		assertEquals(List.of("§e§lJade Shaft", "§7Inside: §f2:14", "§7Corpses: §f2/4 Lapis, Umber", "§7Cold: §f-12❄",
-				"§7Campfires: §f1"), HudBoxText.lines(boxes.get(2), example, false));
+		assertEquals(List.of("§e§l§a§lJade§e§l Shaft", "§7Time inside: §f2:14", "§7Corpses: §f2/4 §9Lapis§f, §6Umber§f",
+				"§7Cold: §b-12❄", "§7Campfires: §61"), HudBoxText.lines(boxes.get(2), example, false));
 	}
 
 	@Test
@@ -96,7 +97,8 @@ class HudTest {
 		assertEquals("Shaft", HudBoxText.tags("{shaft_type} Shaft", empty, false).strip(), "a missing tag is left out");
 		Box session = HudLayout.defaults().boxes.get(0);
 		assertEquals("§7Shafts: §f0", HudBoxText.lines(session, empty, false).get(1), "the HUD shows the real zero");
-		assertEquals(List.of("§e§lSession", "§7Shafts: §f6", "§7Shafts/h: §f19.4", "§7Powder: §f43,436", "§7Fine: §f15.6"),
+		assertEquals(List.of("§e§lSession", "§7Shafts: §f6", "§7Shafts/h: §f19.4", "§7Powder: §b43,436",
+				"§7Corpse Fine: §915.6"),
 				HudBoxText.lines(session, empty, true), "the editor previews a whole example session, not 0 shafts at 19.4/h");
 	}
 
@@ -232,7 +234,7 @@ class HudTest {
 	@Test
 	void corpseSummary() {
 		assertNull(HudData.corpses(List.of()));
-		assertEquals("2/4 Lapis, Umber", HudData.corpses(List.of(new Corpse("Umber", false), new Corpse("Lapis", true),
+		assertEquals("2/4 " + HudData.paint('9', "Lapis") + ", " + HudData.paint('6', "Umber"), HudData.corpses(List.of(new Corpse("Umber", false), new Corpse("Lapis", true),
 				new Corpse("Lapis", true), new Corpse("Umber", false))));
 	}
 
@@ -278,6 +280,8 @@ class HudTest {
 		box.lines.add(perHour);
 		Line campfires = new Line(HudValue.SHAFT_CAMPFIRES);
 		box.lines.add(campfires);
+		perHour.valueColor = null;
+		campfires.valueColor = null;
 		assertNull(campfires.range, "values that aren't counted over shafts have no range");
 		assertEquals(List.of("§7Powder: §f137.2k/h", "§7Campfires: §f1"), HudBoxText.lines(box, HudData.EXAMPLE, false));
 		HudData empty = HudData.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults());
@@ -335,13 +339,14 @@ class HudTest {
 		Line powder = new Line(HudValue.SESSION_POWDER);
 		powder.range = Range.ALL_TIME;
 		powder.format = 1;
-		assertEquals("Powder: &v{session_powder:all_time:short}", HudBoxText.basicText(new Box(), powder));
+		assertEquals("Powder: &b{session_powder:all_time:short}", HudBoxText.basicText(new Box(), powder),
+				"a line's own colour is written as a code");
 		powder.advanced = true;
 		powder.text = "{session_powder:per_hour} / {session_powder:shaft:plain}";
 		Box one = new Box();
 		one.lines.add(powder);
 		assertEquals("§7137,166/h / 7120", HudBoxText.lines(one, HudData.EXAMPLE, false).getFirst());
-		assertEquals("Jade 1.2M", HudBoxText.tags("{shaft_type} {session_powder:all_time:short}", HudData.EXAMPLE, false),
+		assertEquals("§a§lJade§e§l 1.2M", HudBoxText.tags("{shaft_type} {session_powder:all_time:short}", HudData.EXAMPLE, false),
 				"titles take options too");
 	}
 
@@ -403,6 +408,7 @@ class HudTest {
 	void freeTextFollowsTheBox() {
 		Box box = new Box();
 		Line powder = new Line(HudValue.SESSION_POWDER);
+		powder.valueColor = null;
 		powder.text = HudBoxText.basicText(box, powder);
 		powder.advanced = true;
 		box.lines.add(powder);
@@ -525,6 +531,7 @@ class HudTest {
 	@Test
 	void freeTextRuleFollowsTheRangeInItsText() {
 		Line powder = new Line(HudValue.SESSION_POWDER);
+		powder.valueColor = null;
 		HudLayout.ColorRule big = new HudLayout.ColorRule();
 		big.value = 1_000_000;
 		powder.rules = new java.util.ArrayList<>(List.of(big));
@@ -591,13 +598,13 @@ class HudTest {
 		assertNull(noPrices.get(HudValue.COINS_PER_SHAFT, HudValue.COINS_PER_SHAFT.defaultRange()));
 		Box box = new Box();
 		box.lines.add(new Line(HudValue.COINS));
-		assertEquals("§7Coins: §f-", HudBoxText.lines(box, noPrices, false).getFirst(), "no prices yet");
-		assertEquals("§7Coins: §f12.0M", HudBoxText.lines(box, data, false).getFirst());
+		assertEquals("§7Coins: §6-", HudBoxText.lines(box, noPrices, false).getFirst(), "no prices yet");
+		assertEquals("§7Coins: §612.0M", HudBoxText.lines(box, data, false).getFirst());
 		box.lines.getFirst().format = 1;
-		assertEquals("§7Coins: §f12,000,000", HudBoxText.lines(box, data, false).getFirst());
+		assertEquals("§7Coins: §612,000,000", HudBoxText.lines(box, data, false).getFirst());
 		box.lines.getFirst().range = Range.SHAFT;
 		box.lines.getFirst().format = 0;
-		assertEquals("§7Coins: §f-250.0k", HudBoxText.lines(box, data, false).getFirst());
+		assertEquals("§7Coins: §6-250.0k", HudBoxText.lines(box, data, false).getFirst());
 		assertEquals("12.0M", HudBoxText.tags("{coins}", data, false));
 		assertEquals("12000000", HudBoxText.tags("{coins:plain}", data, false));
 	}
@@ -712,6 +719,50 @@ class HudTest {
 	}
 
 	@Test
+	void newLinesGetTheirOwnColourAndLabel() {
+		assertEquals("6", new Line(HudValue.COINS).valueColor);
+		assertEquals("b", new Line(HudValue.SHAFT_COLD).valueColor);
+		assertNull(new Line(HudValue.FPS).valueColor, "follows the box");
+		assertNull(new Line().valueColor, "read lines keep what the file says");
+		assertEquals("f", new Box().valueColor, "boxes stay white");
+
+		Line coins = new Line(HudValue.COINS);
+		coins.setRange(Range.ALL_TIME);
+		assertEquals("All-time coins: ", coins.prefix, "an untyped label follows the range");
+		coins.setRange(Range.PER_HOUR);
+		assertEquals("Coins: ", coins.prefix, "per hour has /h on the value");
+		coins.prefix = "Money: ";
+		coins.setRange(Range.ALL_TIME);
+		assertEquals("Money: ", coins.prefix, "a typed label stays");
+	}
+
+	@Test
+	void shaftLinesSayLastShaftOutside() {
+		Box money = HudLayout.presets().get(4).box().get();
+		HudData outside = HudData.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults())
+				.money(new HudData.Money(2_431_000.0, null, null, 0));
+		assertEquals("§7Last shaft: §62.4M", HudBoxText.lines(money, outside, false).get(1));
+		assertEquals("§7This shaft: §62.4M", HudBoxText.lines(money, HudData.EXAMPLE, false).get(1));
+		assertEquals("§7Session: §6-", HudBoxText.lines(money, outside, false).get(2), "other ranges keep their label");
+		Line free = new Line(HudValue.COINS);
+		free.advanced = true;
+		free.text = "This shaft {coins:shaft}";
+		Box box = new Box();
+		box.lines.add(free);
+		assertEquals("§7Last shaft 2.4M", HudBoxText.lines(box, outside, false).getFirst());
+		free.text = "This shaft {coins}";
+		assertEquals("§7This shaft -", HudBoxText.lines(box, outside, false).getFirst(), "only w/ a shaft tag");
+	}
+
+	@Test
+	void shaftTypesHaveAHudColour() {
+		ShaftNames names = ShaftNames.defaults();
+		assertEquals('a', names.hudColor("JADE"));
+		assertEquals(0x4CC552, names.rgb("JADE"), "the stats colour still reads");
+		assertNull(names.hudColor("NOPE"));
+	}
+
+	@Test
 	void presetsAddTheirLines() {
 		List<HudLayout.Preset> presets = HudLayout.presets();
 		assertEquals(List.of("Spawn", "Session", "Current shaft", "All-time totals", "Money", "Performance"),
@@ -720,11 +771,11 @@ class HudTest {
 		assertEquals(defaults.boxes.get(1).id, presets.get(0).box().get().id);
 		assertEquals(json(defaults.boxes.get(1)), json(presets.get(0).box().get()), "same as the default box");
 		Box allTime = presets.get(3).box().get();
-		assertEquals(List.of("§e§lAll-time", "§7Shafts: §f412", "§7Powder: §f1,204,310", "§7Fine: §f412.8"),
+		assertEquals(List.of("§e§lAll-time", "§7Shafts: §f412", "§7Powder: §b1,204,310", "§7Corpse Fine: §9412.8"),
 				HudBoxText.lines(allTime, HudData.EXAMPLE, true));
 		Box money = presets.get(4).box().get();
 		assertEquals(List.of("§e§lMoney", "§7This shaft: §62.4M", "§7Session: §614.8M", "§7Per hour: §646.8M/h",
-				"§7Per shaft: §62.5M"), HudBoxText.lines(money, HudData.EXAMPLE, true));
+				"§7Avg per shaft: §62.5M"), HudBoxText.lines(money, HudData.EXAMPLE, true));
 		Box performance = presets.get(5).box().get();
 		assertTrue(performance.visible(false, false), "shown everywhere");
 		assertEquals(List.of("§7FPS: §f144", "§7Ping: §f42ms", "§7TPS: §f19.9"),

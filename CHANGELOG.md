@@ -2,6 +2,18 @@
 
 [SemVer](https://semver.org). Betas are `X.Y.Z-beta.N` (GitHub pre-releases).
 
+## Unreleased
+
+### 0.23.0-alpha.1
+- New HUD lines get their own value colour: coins gold, powder and Cold aqua, corpse Fine blue, campfires gold.
+- Corpse types and the shaft type show in their own colours on the HUD.
+- Money preset has white boxes with gold coin lines.
+- Shaft lines say "Last shaft" while you're outside a shaft.
+- Clearer HUD labels: Avg coins per shaft, Corpse Fine, Time inside.
+- A line's label follows its range unless you typed your own, f.e. "All-time coins".
+- Hovering a value in Add line explains what it counts.
+- Help card behind the ? in the Edit HUD toolbar.
+
 ## 0.22.0-beta.1 (2026-11-13)
 - Shaft summary as a toast. Chat, both or off in Settings.
 - Toast style, time and position, top right or anywhere in Edit HUD.

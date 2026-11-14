@@ -52,9 +52,32 @@ public final class HudBoxText {
 		String rule = HudColors.color(line, data, example);
 		if (line.advanced && line.text != null) return free(box, line, rule, data, example);
 		String label = "§" + (line.labelColor != null ? line.labelColor : box.labelColor) + (box.labelBold ? "§l" : "");
-		String value = "§" + (rule != null ? rule : line.valueColor != null ? line.valueColor : box.valueColor)
-				+ (box.valueBold ? "§l" : "");
-		return label + line.prefix + value + text(hudValue, line.range, line.format, data, example);
+		String color = rule != null ? rule : line.valueColor != null ? line.valueColor : box.valueColor;
+		String styles = box.valueBold ? "§l" : "";
+		String prefix = line.range == Range.SHAFT && !data.inShaft() ? lastShaft(line.prefix) : line.prefix;
+		return label + prefix + "§" + color + styles + paint(text(hudValue, line.range, line.format, data, example), color, styles);
+	}
+
+	// shaft range shows the last one outside, labels say so
+	static String lastShaft(String text) {
+		return text.replace("This shaft", "Last shaft").replace("this shaft", "last shaft").replace("THIS SHAFT", "LAST SHAFT");
+	}
+
+	// HudData.PAINT x = colour x, BACK = the colour around it. styles kept, a colour code resets them
+	static String paint(String text, String color, String styles) {
+		if (text.indexOf(HudData.PAINT) < 0 && text.indexOf(HudData.BACK) < 0) return text;
+		StringBuilder out = new StringBuilder();
+		for (int i = 0; i < text.length(); i++) {
+			char c = text.charAt(i);
+			if (c == HudData.PAINT && i + 1 < text.length()) {
+				out.append('§').append(text.charAt(++i)).append(styles);
+			} else if (c == HudData.BACK) {
+				out.append('§').append(color).append(styles);
+			} else {
+				out.append(c);
+			}
+		}
+		return out.toString();
 	}
 
 	static String tags(String text, HudData data, boolean example) {
@@ -66,7 +89,8 @@ public final class HudBoxText {
 			String replacement = matcher.group();
 			if (tag != null) {
 				Object v = value(tag.value(), tag.range(), data, example);
-				replacement = v == null ? "" : formatted(tag.value(), tag.range(), tag.format(), v);
+				// titles only, TITLE_STYLE
+				replacement = v == null ? "" : paint(formatted(tag.value(), tag.range(), tag.format(), v), "e", "§l");
 			}
 			matcher.appendReplacement(out, Matcher.quoteReplacement(replacement));
 		}
@@ -76,7 +100,7 @@ public final class HudBoxText {
 
 	// &r = box label colour, &v = box value colour, unknown tags stay as typed
 	static String free(Box box, Line line, String rule, HudData data, boolean example) {
-		String text = line.text;
+		String text = !data.inShaft() && hasShaftTag(line.text) ? lastShaft(line.text) : line.text;
 		String color = box.labelColor;
 		StringBuilder styles = new StringBuilder(box.labelBold ? "l" : "");
 		StringBuilder out = new StringBuilder("§").append(color).append(codes(styles));
@@ -122,7 +146,7 @@ public final class HudBoxText {
 				if (tag != null) {
 					boolean colored = rule != null && tag.value() == line.hudValue() && tag.range() == own;
 					if (colored) out.append('§').append(rule).append(codes(styles));
-					out.append(tag.text(data, example));
+					out.append(paint(tag.text(data, example), colored ? rule : color, codes(styles)));
 					if (colored) out.append('§').append(color).append(codes(styles));
 					i = tags.end();
 					continue;
@@ -132,6 +156,15 @@ public final class HudBoxText {
 			i++;
 		}
 		return out.toString();
+	}
+
+	private static boolean hasShaftTag(String text) {
+		Matcher tags = TAG.matcher(text);
+		while (tags.find()) {
+			Tag tag = Tag.parse(tags.group(1), tags.group(2));
+			if (tag != null && tag.range() == Range.SHAFT) return true;
+		}
+		return false;
 	}
 
 	public static List<String> unknownTags(String text) {

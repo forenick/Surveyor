@@ -143,6 +143,23 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 	private static final String[] COLOR_NAMES = {"Black", "Dark Blue", "Dark Green", "Dark Aqua", "Dark Red",
 			"Dark Purple", "Gold", "Gray", "Dark Gray", "Blue", "Green", "Aqua", "Red", "Light Purple", "Yellow", "White"};
 	private static final String HIDDEN_NOTE = "hidden";
+	// display choice, fits beside the panel at 960x540
+	private static final int HELP_CARD_WIDTH = 330;
+	private static final String HELP_CARD = "§eHow the HUD editor works\n"
+			+ "§fBoxes §7Drag a box to move it. It snaps to the screen edges and other boxes, hold Ctrl to place it "
+			+ "freely. Arrow keys nudge the selected box, scrolling on it resizes it. Click a box to edit it.\n"
+			+ "§fLines §7Add line shows every value, hover one to see what it counts. Click a line to change its "
+			+ "label, range, format and colours. Drag the grip to move it, untick to hide it.\n"
+			+ "§fRanges §7Shaft is the shaft you're in, or the last one while you're outside. A session ends after 15 "
+			+ "min without mining in the Dwarven Mines or shafting. Per hour is per hour of this session. "
+			+ "All-time is your whole journal.\n"
+			+ "§fColours §7A box has a label and a value colour, a line can have its own. Colour rules change a "
+			+ "value's colour when it's over or under a number or another value.\n"
+			+ "§fShow in §7Picks where a box shows: in shafts, in the Mines, elsewhere. A box that wouldn't show "
+			+ "where you are now says \"hidden here\".\n"
+			+ "§fCustom text §7Write a whole line yourself, with &e colours and {value} tags. Its ? lists them all.\n"
+			+ "§fPresets §7+ Preset adds a ready-made box, Reset brings back the three default boxes.\n"
+			+ "§fSaving §7Changes save by themselves. Ctrl+Z undo, Ctrl+Shift+Z redo, Esc steps back.";
 	private static final String TEXT_HINT = "§8The buttons type values and colours for you. &7 is a colour, {spawn_timer} a value.";
 	// right of the mouse if it fits, else left, always on screen
 	private static final ClientTooltipPositioner FIT = (screenW, screenH, x, y, w, h) -> new Vector2i(
@@ -190,6 +207,12 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 	private HudValue helpValue;
 	private boolean helpPinned;
 	private ButtonComponent helpButton;
+	private boolean guideOpen;
+	private ButtonComponent guideButton;
+	private List<FormattedCharSequence> guideLines;
+	// screen + panel the lines were made for
+	private int guideWrap;
+	private boolean guideBeside;
 	private boolean resetArmed;
 	private boolean deleteArmed;
 	private ButtonComponent deleteButton;
@@ -267,6 +290,10 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		ButtonComponent preset = button("+ Preset", this::presetMenu);
 		tip(toolbarTips, preset, "Add a ready-made box");
 		toolbar.child(preset);
+		guideButton = button("?", b -> openGuide(!guideOpen));
+		guideButton.horizontalSizing(Sizing.fixed(BUTTON));
+		tip(toolbarTips, guideButton, "How the editor works");
+		toolbar.child(guideButton);
 		ButtonComponent done = button("Done", b -> onClose());
 		tip(toolbarTips, done, "Changes save by themselves");
 		toolbar.child(done);
@@ -328,7 +355,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 			// short, fits 480 wide (1080p auto scale)
 			String[] hint = {"§7Drag a box to move it, hold Ctrl to place it freely, click it to edit",
 					"§7Scroll on the selected box to resize it, arrow keys nudge it",
-					"§7Changes save by themselves. Ctrl+Z undo, Ctrl+Shift+Z redo"};
+					"§7Changes save by themselves. Click ? in the toolbar for help"};
 			for (int i = 0; i < hint.length; i++) {
 				graphics.text(font, hint[i], (width - font.width(hint[i])) / 2, height - 64 + i * 11, 0xFFFFFFFF, true);
 			}
@@ -384,7 +411,44 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 			graphics.setTooltipForNextFrame(font, pinnedLines, (screenW, screenH, x, y, w, h) -> new Vector2i(
 					clamp(panelRight ? px - 8 - w : px + 8, w, screenW),
 					clamp(Math.max(top + TIP_MARGIN, bottom - TIP_MARGIN - h), h, screenH)), mouseX, mouseY, true);
+		} else if (guideOpen) {
+			drawGuide(graphics, mouseX, mouseY);
 		}
+	}
+
+	// beside the panel if it fits there, else over it. never over the toolbar
+	private void drawGuide(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+		boolean toolbarTop = toolbar.y() < height / 2;
+		int top = (toolbarTop ? toolbar.y() + toolbar.height() + 2 : 0) + TIP_MARGIN;
+		int bottom = (toolbarTop ? height : toolbar.y() - 2) - TIP_MARGIN;
+		boolean panelRight = panelScroll != null && panelScroll.x() > width / 2;
+		int px = panelScroll == null ? 0 : panelRight ? panelScroll.x() : panelScroll.x() + panelScroll.width();
+		int beside = panelScroll == null ? 0 : (panelRight ? px : width - px) - 8 - 2 * TIP_MARGIN - 6;
+		int full = width - 2 * TIP_MARGIN - 8;
+		int key = java.util.Objects.hash(width, height, px, panelRight);
+		if (guideLines == null || guideWrap != key) {
+			guideWrap = key;
+			guideBeside = false;
+			Component text = Component.literal(HELP_CARD);
+			List<Integer> wraps = new ArrayList<>();
+			for (int w : new int[] {HELP_CARD_WIDTH, 400}) {
+				if (w <= beside) wraps.add(-w);
+			}
+			if (beside > 0 && beside < 400) wraps.add(-beside);
+			wraps.add(Math.min(HELP_CARD_WIDTH, full));
+			wraps.add(Math.min(400, full));
+			wraps.add(full);
+			for (int w : wraps) {
+				guideLines = font.split(text, Math.abs(w));
+				guideBeside = w < 0;
+				// 10px a line + frame
+				if (guideLines.size() * 10 + 8 <= bottom - top) break;
+			}
+		}
+		boolean side = guideBeside;
+		graphics.setTooltipForNextFrame(font, guideLines, (screenW, screenH, x, y, w, h) -> new Vector2i(
+				clamp(!side ? (screenW - w) / 2 : panelRight ? px - 8 - w : px + 8, w, screenW),
+				clamp(toolbarTop ? top : Math.max(top, bottom - h), h, screenH)), mouseX, mouseY, true);
 	}
 
 	private void tip(UIComponent c, String text) {
@@ -568,6 +632,10 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 			}
 			if (helpPinned) {
 				pinHelp(false);
+				return true;
+			}
+			if (guideOpen) {
+				openGuide(false);
 				return true;
 			}
 			if (picking || editedIndex >= 0) {
@@ -1251,7 +1319,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 					tip(have, "Already in this box. You can add it again, f.e. with another range.");
 					row.child(have);
 				}
-				tip(row, "Add " + value.displayName());
+				tip(row, valueTip(value));
 				row.mouseDown().subscribe((click, doubled) -> {
 					box.lines.add(new Line(value));
 					picking = false;
@@ -1261,6 +1329,15 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 				panel.child(row);
 			}
 		}
+	}
+
+	private static String valueTip(HudValue value) {
+		StringBuilder tip = new StringBuilder("§f").append(value.displayName()).append("\n§7").append(value.description());
+		if (value.ranges().size() > 1) {
+			tip.append("\n§8Ranges: ");
+			tip.append(String.join(", ", value.ranges().stream().map(HudValue.Range::displayName).toList()));
+		}
+		return tip.append("\n§eClick to add").toString();
 	}
 
 	private FlowLayout lineRow(Box box, int index) {
@@ -1343,6 +1420,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 			tip(hidden, "This line is hidden. Tick it in the box's line list to show it.");
 			look.child(hidden);
 		}
+		tip(look, "§f" + value.displayName() + "\n§7" + value.description());
 		panel.child(look);
 
 		if (!line.advanced) {
@@ -1363,8 +1441,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 			if (ranges.size() > 1) {
 				Grid options = new Grid(2, KEY);
 				for (HudValue.Range r : ranges) {
-					tip(options.add(choice(r.displayName(), line.range == r, () -> line.range = r)),
-							"Shaft: the one you're in, or the last one. Per hour: per hour of this session.");
+					tip(options.add(choice(r.displayName(), line.range == r, () -> line.setRange(r))), r.description() + ".");
 				}
 				panel.child(keyRow("Range", options));
 			}
@@ -1471,7 +1548,14 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 	}
 
 	// click keeps the help open beside the panel while typing
+	private void openGuide(boolean open) {
+		guideOpen = open;
+		guideButton.setMessage(Component.literal(open ? "§e?" : "?"));
+		if (open) pinHelp(false);
+	}
+
 	private void pinHelp(boolean pinned) {
+		if (pinned && guideOpen) openGuide(false);
 		helpPinned = pinned;
 		if (helpButton != null) helpButton.setMessage(Component.literal(pinned ? "§e?" : "?"));
 	}

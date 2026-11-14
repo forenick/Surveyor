@@ -30,11 +30,25 @@ public final class HudData {
 	private final Map<Key, Object> values = new HashMap<>();
 	// real but empty (zeros before the first shaft), editor shows examples
 	private final Set<Key> placeholders = new HashSet<>();
+	// private use chars, HudBoxText swaps them for § codes w/ the right styles
+	static final char PAINT = '\uE003';
+	static final char BACK = '\uE002';
+
 	private long now;
+	private boolean inShaft;
 	private SessionTotals session = SessionTotals.NONE;
 
 	public long now() {
 		return now;
+	}
+
+	public boolean inShaft() {
+		return inShaft;
+	}
+
+	// colour, then back to the value colour
+	static String paint(Character color, String text) {
+		return color == null ? text : PAINT + String.valueOf(color) + text + BACK;
 	}
 
 	public Object get(HudValue value, Range range) {
@@ -140,8 +154,12 @@ public final class HudData {
 			data.put(HudValue.SESSION_CORPSE_FINE, Range.PER_HOUR, summary.perHour(totals.fine(), now));
 		}
 		data.put(HudValue.SPAWN_TIMER, spawnTimer);
+		data.inShaft = shaft != null;
 		if (shaft != null) {
-			if (shaft.id() != null) data.put(HudValue.SHAFT_TYPE, names.name(shaft.id().type()));
+			if (shaft.id() != null) {
+				String type = shaft.id().type();
+				data.put(HudValue.SHAFT_TYPE, paint(names.hudColor(type), names.name(type)));
+			}
 			data.put(HudValue.SHAFT_TIME, Math.max(0, now - shaft.enteredAt()));
 			data.put(HudValue.SHAFT_CORPSES, corpses(shaft.corpses()));
 			if (shaft.cold() != null) data.cold(shaft.cold());
@@ -196,11 +214,15 @@ public final class HudData {
 			if (corpses.stream().anyMatch(c -> c.type().equals(type))) types.add(type);
 		}
 		corpses.forEach(c -> types.add(c.type()));
-		return looted + "/" + corpses.size() + " " + String.join(", ", new ArrayList<>(types));
+		List<String> painted = new ArrayList<>();
+		for (String type : types) painted.add(paint(CorpseType.of(type) == null ? null : CorpseType.color(type).charAt(1), type));
+		return looted + "/" + corpses.size() + " " + String.join(", ", painted);
 	}
 
 	private static HudData example() {
-		return new HudData()
+		HudData example = new HudData();
+		example.inShaft = true;
+		return example
 				.put(HudValue.SESSION_SHAFTS, 6L)
 				.put(HudValue.SESSION_SHAFTS, Range.ALL_TIME, 412L)
 				.put(HudValue.SHAFTS_PER_HOUR, 19.4)
@@ -214,9 +236,9 @@ public final class HudData {
 				.put(HudValue.SESSION_CORPSE_FINE, Range.PER_HOUR, 49.3)
 				.put(HudValue.SESSION_CORPSE_FINE, Range.ALL_TIME, 412.8)
 				.put(HudValue.SPAWN_TIMER, 102_000L)
-				.put(HudValue.SHAFT_TYPE, "Jade")
+				.put(HudValue.SHAFT_TYPE, paint('a', "Jade"))
 				.put(HudValue.SHAFT_TIME, 134_000L)
-				.put(HudValue.SHAFT_CORPSES, "2/4 Lapis, Umber")
+				.put(HudValue.SHAFT_CORPSES, "2/4 " + paint('9', "Lapis") + ", " + paint('6', "Umber"))
 				.cold(-12)
 				.put(HudValue.SHAFT_CAMPFIRES, 1L)
 				.put(HudValue.COINS, Range.SHAFT, 2_431_000.0)
