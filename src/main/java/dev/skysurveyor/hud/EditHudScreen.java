@@ -1233,6 +1233,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		tip(showTitle, "Show the title");
 		titleRow.child(showTitle);
 		titleRow.child(title);
+		titleColor(box, titleRow);
 		panel.child(titleRow);
 
 		DiscreteSliderComponent scale = UIComponents.discreteSlider(Sizing.expand(), HudLayout.MIN_SCALE, HudLayout.MAX_SCALE);
@@ -1270,7 +1271,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		shows.margins(Insets.top(1));
 		panel.child(shows);
 
-		panel.child(titleColor(box));
 		panel.child(boxColor(box, true, box.labelColor, code -> box.labelColor = code, box.labelBold, b -> box.labelBold = b));
 		panel.child(boxColor(box, false, box.valueColor, code -> box.valueColor = code, box.valueBold, b -> box.valueBold = b));
 
@@ -1280,9 +1280,8 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		armDelete(false);
 	}
 
-	private FlowLayout titleColor(Box box) {
-		FlowLayout row = row("Title");
-		row.margins(Insets.top(1));
+	// right of the title field
+	private void titleColor(Box box, FlowLayout row) {
 		ButtonComponent color = colorButton(box.titleColorOrDefault(), null, code -> box.titleColor = "e".equals(code) ? null : code);
 		tip(color, "Title colour of this box: " + COLOR_NAMES[colorIndex(box.titleColorOrDefault())]);
 		row.child(color);
@@ -1294,7 +1293,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		boldButton.verticalSizing(Sizing.fixed(CHOICE));
 		tip(boldButton, "Bold");
 		row.child(boldButton);
-		return row;
 	}
 
 	private FlowLayout boxColor(Box box, boolean labels, String current, Consumer<String> setColor, boolean bold,

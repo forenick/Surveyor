@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.23.0-alpha.4
+- Title colour and bold sit next to the box's title field.
+
 ### 0.23.0-alpha.3
 - Shaft lines show the last shaft while you're outside one: shaft type, time inside, corpses, Cold, campfires.
 - "Outside" choice on shaft lines: last shaft or -.
