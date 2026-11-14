@@ -81,21 +81,37 @@ public final class HudData {
 		return this;
 	}
 
-	public record Totals(long shafts, long powder, double fine) {
+	// spawnMillis over timedSpawns shafts, for the avg
+	public record Totals(long shafts, long powder, double fine, long spawnMillis, long timedSpawns) {
 		public static final Totals NONE = new Totals(0, 0, 0);
 
+		public Totals(long shafts, long powder, double fine) {
+			this(shafts, powder, fine, 0, 0);
+		}
+
 		public Totals plus(Totals other) {
-			return new Totals(shafts + other.shafts, powder + other.powder, fine + other.fine);
+			return new Totals(shafts + other.shafts, powder + other.powder, fine + other.fine,
+					spawnMillis + other.spawnMillis, timedSpawns + other.timedSpawns);
+		}
+
+		public Long averageSpawn() {
+			return timedSpawns == 0 ? null : spawnMillis / timedSpawns;
 		}
 
 		public static Totals of(List<JournalEntry> entries, TextPatterns patterns) {
 			long powder = 0;
 			double fine = 0;
+			long spawn = 0;
+			long timed = 0;
 			for (JournalEntry entry : entries) {
 				powder += JournalStats.powder(entry);
 				fine += fine(entry.loots(), patterns);
+				if (entry.searchMillis() != null) {
+					spawn += entry.searchMillis();
+					timed++;
+				}
 			}
-			return new Totals(entries.size(), powder, fine);
+			return new Totals(entries.size(), powder, fine, spawn, timed);
 		}
 
 		public static Totals of(Shaft shaft, TextPatterns patterns) {
@@ -146,6 +162,9 @@ public final class HudData {
 			data.put(HudValue.SESSION_CORPSE_FINE, Range.SHAFT, thisShaft.fine());
 		}
 		data.put(HudValue.AVERAGE_SPAWN, session.averageSpawn());
+		data.put(HudValue.AVERAGE_SPAWN, Range.ALL_TIME, allTime.averageSpawn());
+		// spawn timer stops at the shafts own spawn while inside
+		if (shaft != null) data.put(HudValue.AVERAGE_SPAWN, Range.SHAFT, spawnTimer);
 		if (session.summary() != null) {
 			SessionSummary summary = session.summary();
 			data.put(HudValue.SHAFTS_PER_HOUR, summary.shaftsPerHour(now));
@@ -184,6 +203,18 @@ public final class HudData {
 			put(HudValue.COINS_PER_SHAFT, Range.ALL_TIME, money.allTime() / money.allTimeShafts());
 		}
 		return this;
+	}
+
+	// outside a shaft, the shaft values show the last one
+	public HudData lastShaft(JournalEntry last, ShaftNames names) {
+		if (inShaft || last == null) return this;
+		String type = last.shaftType();
+		if (type != null) put(HudValue.SHAFT_TYPE, paint(names.hudColor(type), names.name(type)));
+		put(HudValue.SHAFT_TIME, last.durationMillis());
+		put(HudValue.SHAFT_CORPSES, corpses(last.corpses()));
+		if (last.coldAtExit() != null) cold(last.coldAtExit());
+		put(HudValue.SHAFT_CAMPFIRES, (long) last.campfiresAt().size());
+		return put(HudValue.AVERAGE_SPAWN, Range.SHAFT, last.searchMillis());
 	}
 
 	// null = not known right now
@@ -227,6 +258,8 @@ public final class HudData {
 				.put(HudValue.SESSION_SHAFTS, Range.ALL_TIME, 412L)
 				.put(HudValue.SHAFTS_PER_HOUR, 19.4)
 				.put(HudValue.AVERAGE_SPAWN, 85_000L)
+				.put(HudValue.AVERAGE_SPAWN, Range.SHAFT, 102_000L)
+				.put(HudValue.AVERAGE_SPAWN, Range.ALL_TIME, 91_000L)
 				.put(HudValue.SESSION_POWDER, Range.SHAFT, 7_120L)
 				.put(HudValue.SESSION_POWDER, 43_436L)
 				.put(HudValue.SESSION_POWDER, Range.PER_HOUR, 137_166L)

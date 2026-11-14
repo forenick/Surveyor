@@ -10,7 +10,6 @@ import dev.skysurveyor.hud.HudLayout.Line;
 import dev.skysurveyor.hud.HudValue.Range;
 
 public final class HudBoxText {
-	private static final String TITLE_STYLE = "§e§l";
 	private static final Pattern TAG = Pattern.compile("\\{([a-z_]+)((?::[a-z_]+)*)}");
 	private static final Pattern ANY_TAG = Pattern.compile("\\{[^{}]*}");
 	// &k left out on purpose
@@ -29,8 +28,9 @@ public final class HudBoxText {
 	public static List<String> lines(Box box, HudData data, boolean example) {
 		List<String> lines = new ArrayList<>();
 		if (box.showTitle) {
-			String title = tags(box.title, data, example).strip();
-			if (!title.isEmpty()) lines.add(TITLE_STYLE + title);
+			String style = box.titleBoldOrDefault() ? "§l" : "";
+			String title = tags(box.title, data, example, box.titleColorOrDefault(), style).strip();
+			if (!title.isEmpty()) lines.add("§" + box.titleColorOrDefault() + style + title);
 		}
 		for (Line line : box.lines) {
 			if (!line.shown) continue;
@@ -54,8 +54,11 @@ public final class HudBoxText {
 		String label = "§" + (line.labelColor != null ? line.labelColor : box.labelColor) + (box.labelBold ? "§l" : "");
 		String color = rule != null ? rule : line.valueColor != null ? line.valueColor : box.valueColor;
 		String styles = box.valueBold ? "§l" : "";
-		String prefix = line.range == Range.SHAFT && !data.inShaft() ? lastShaft(line.prefix) : line.prefix;
-		return label + prefix + "§" + color + styles + paint(text(hudValue, line.range, line.format, data, example), color, styles);
+		Range range = line.range();
+		String prefix = range == Range.SHAFT && !data.inShaft() ? lastShaft(line.prefix) : line.prefix;
+		String text = line.dash() && !data.inShaft() && hudValue.followsShaft(range) ? HudFormat.MISSING
+				: text(hudValue, range, line.format, data, example);
+		return label + prefix + "§" + color + styles + paint(text, color, styles);
 	}
 
 	// shaft range shows the last one outside, labels say so
@@ -81,6 +84,11 @@ public final class HudBoxText {
 	}
 
 	static String tags(String text, HudData data, boolean example) {
+		return tags(text, data, example, "e", "§l");
+	}
+
+	// color + styles = the title's, for painted values
+	static String tags(String text, HudData data, boolean example, String color, String styles) {
 		if (text.indexOf('{') < 0) return text;
 		Matcher matcher = TAG.matcher(text);
 		StringBuilder out = new StringBuilder();
@@ -89,8 +97,7 @@ public final class HudBoxText {
 			String replacement = matcher.group();
 			if (tag != null) {
 				Object v = value(tag.value(), tag.range(), data, example);
-				// titles only, TITLE_STYLE
-				replacement = v == null ? "" : paint(formatted(tag.value(), tag.range(), tag.format(), v), "e", "§l");
+				replacement = v == null ? "" : paint(formatted(tag.value(), tag.range(), tag.format(), v), color, styles);
 			}
 			matcher.appendReplacement(out, Matcher.quoteReplacement(replacement));
 		}
@@ -207,13 +214,13 @@ public final class HudBoxText {
 	// free text: range of the first tag w/ the lines own value
 	public static Range ruleRange(Line line) {
 		HudValue value = line.hudValue();
-		if (!line.advanced || line.text == null || value == null) return line.range;
+		if (!line.advanced || line.text == null || value == null) return line.range();
 		Matcher tags = TAG.matcher(line.text);
 		while (tags.find()) {
 			Tag tag = Tag.parse(tags.group(1), tags.group(2));
 			if (tag != null && tag.value() == value) return tag.range();
 		}
-		return line.range;
+		return line.range();
 	}
 
 	// own colours as codes, box colours stay live (&v). label escaped, its typed as is
@@ -222,7 +229,7 @@ public final class HudBoxText {
 		String label = line.labelColor == null ? "" : "&" + line.labelColor + (box.labelBold ? "&l" : "");
 		String valueCode = line.valueColor == null ? "&v" : "&" + line.valueColor + (box.valueBold ? "&l" : "");
 		String prefix = line.prefix.replace("&", "&&").replace("{", "&{");
-		return label + prefix + valueCode + Tag.of(value, line.range, line.format);
+		return label + prefix + valueCode + Tag.of(value, line.range(), line.format);
 	}
 
 	private static String codes(CharSequence styles) {

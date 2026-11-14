@@ -4,6 +4,18 @@
 
 ## Unreleased
 
+### 0.23.0-alpha.3
+- Shaft lines show the last shaft while you're outside one: shaft type, time inside, corpses, Cold, campfires.
+- "Outside" choice on shaft lines: last shaft or -.
+- Box titles can have their own colour and bold.
+- Ready-made colour rules are on for new lines and presets.
+- Own colour rules and custom text are under Advanced on a line's page.
+- Colour rules can compare with another value, picked by name.
+- Average spawn has Shaft, Session and All-time ranges.
+- "Session" in Add line is now "Totals".
+- Powder is now "Glacite Powder from shafts", labelled "Shaft powder".
+- Onyx shows in gray instead of dark gray.
+
 ### 0.23.0-alpha.2
 - Lines with their own colour show a colour square in the box's line list.
 - "All lines" next to the box's Labels or Values colour puts it on every line.

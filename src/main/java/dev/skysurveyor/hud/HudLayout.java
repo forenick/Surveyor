@@ -90,6 +90,8 @@ public final class HudLayout {
 		public String text;
 		public boolean readyRule;
 		public List<ColorRule> rules;
+		// null = false, shaft values show the last shaft outside one
+		public Boolean dashOutside;
 
 		public Line() {
 		}
@@ -106,12 +108,24 @@ public final class HudLayout {
 			this.format = format;
 			// not in Line(), gson uses that one
 			this.valueColor = value.defaultColor();
+			this.readyRule = HudColors.readyRule(value) != null;
+		}
+
+		// null in old files = the default range, kept null so the file stays the same
+		public Range range() {
+			HudValue value = hudValue();
+			if (value == null) return range;
+			return value.hasRange(range) ? range : value.defaultRange();
+		}
+
+		public boolean dash() {
+			return Boolean.TRUE.equals(dashOutside);
 		}
 
 		// a label nobody typed follows the range
 		public void setRange(Range range) {
 			HudValue value = hudValue();
-			if (value != null && value.defaultPrefix(this.range).equals(prefix)) prefix = value.defaultPrefix(range);
+			if (value != null && value.defaultPrefix(range()).equals(prefix)) prefix = value.defaultPrefix(range);
 			this.range = range;
 		}
 
@@ -161,6 +175,18 @@ public final class HudLayout {
 		Float x;
 		Float y;
 		Visibility visibility;
+		// null = yellow, nulls stay out of the file
+		public String titleColor;
+		// null = bold
+		public Boolean titleBold;
+
+		public String titleColorOrDefault() {
+			return titleColor != null ? titleColor : "e";
+		}
+
+		public boolean titleBoldOrDefault() {
+			return titleBold == null || titleBold;
+		}
 
 		// shaft wins over mines
 		public boolean visible(boolean inMines, boolean inShaft) {
@@ -328,6 +354,7 @@ public final class HudLayout {
 		if (box.align == null) box.align = Align.LEFT;
 		if (!isColor(box.labelColor)) box.labelColor = "7";
 		if (!isColor(box.valueColor)) box.valueColor = "f";
+		if (box.titleColor != null && !isColor(box.titleColor)) box.titleColor = null;
 		box.scale = clamp(box.scale == 0 ? 1 : box.scale, MIN_SCALE, MAX_SCALE);
 		if (box.anchorX == null) box.anchorX = Anchor.START;
 		if (box.anchorY == null) box.anchorY = Anchor.START;
@@ -341,8 +368,8 @@ public final class HudLayout {
 			int formats = HudFormat.options(value.kind()).size();
 			if (line.format < 0 || line.format >= formats) line.format = 0;
 			// pre-range files have none, were all session values
-			if (!value.hasRange(line.range)) line.range = value.defaultRange();
-			if (line.prefix == null) line.prefix = value.defaultPrefix(line.range);
+			if (line.range != null && !value.hasRange(line.range)) line.range = value.defaultRange();
+			if (line.prefix == null) line.prefix = value.defaultPrefix(line.range());
 			if (HudColors.readyRule(value) == null) line.readyRule = false;
 			if (line.rules != null) {
 				line.rules.removeIf(rule -> rule == null);

@@ -16,8 +16,8 @@ public final class HudColors {
 
 	public static String readyRule(HudValue value) {
 		return switch (value) {
-			case SPAWN_TIMER -> "Red above the average spawn";
-			case SHAFT_COLD -> "Yellow at " + COLD_YELLOW + "❄, red at " + COLD_RED + "❄";
+			case SPAWN_TIMER -> "Red above average spawn";
+			case SHAFT_COLD -> COLD_YELLOW + "❄ yellow, " + COLD_RED + "❄ red";
 			default -> null;
 		};
 	}

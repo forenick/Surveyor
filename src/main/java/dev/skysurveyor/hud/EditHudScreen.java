@@ -153,11 +153,12 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 			+ "§fRanges §7Shaft is the shaft you're in, or the last one while you're outside. A session ends after 15 "
 			+ "min without mining in the Dwarven Mines or shafting. Per hour is per hour of this session. "
 			+ "All-time is your whole journal.\n"
-			+ "§fColours §7A box has a label and a value colour, a line can have its own. Colour rules change a "
-			+ "value's colour when it's over or under a number or another value.\n"
+			+ "§fColours §7A box has a title, label and value colour, a line can have its own. A small square in the "
+			+ "line list means the line has its own. Some values have a ready-made colour rule, f.e. Cold.\n"
 			+ "§fShow in §7Picks where a box shows: in shafts, in the Mines, elsewhere. A box that wouldn't show "
 			+ "where you are now says \"hidden here\".\n"
-			+ "§fCustom text §7Write a whole line yourself, with &e colours and {value} tags. Its ? lists them all.\n"
+			+ "§fAdvanced §7On a line's page: your own colour rules (over or under a number or another value) and "
+			+ "custom text, a whole line with &e colours and {value} tags.\n"
 			+ "§fPresets §7+ Preset adds a ready-made box, Reset brings back the three default boxes.\n"
 			+ "§fSaving §7Changes save by themselves. Ctrl+Z undo, Ctrl+Shift+Z redo, Esc steps back.";
 	private static final String TEXT_HINT = "§8The buttons type values and colours for you. &7 is a colour, {spawn_timer} a value.";
@@ -208,6 +209,8 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 	private boolean helpPinned;
 	private ButtonComponent helpButton;
 	private boolean guideOpen;
+	// line page, opens by itself when the line uses it
+	private boolean advancedOpen;
 	private ButtonComponent guideButton;
 	private List<FormattedCharSequence> guideLines;
 	// screen + panel the lines were made for
@@ -1191,6 +1194,8 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 
 	private void openLine(int index) {
 		editedIndex = index;
+		Line line = selected == null || index >= selected.lines.size() ? null : selected.lines.get(index);
+		advancedOpen = line != null && (line.advanced || (line.rules != null && !line.rules.isEmpty()));
 		scrollMemory.remove(pageBox + "/line" + index);
 		rebuildPanel();
 	}
@@ -1265,6 +1270,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		shows.margins(Insets.top(1));
 		panel.child(shows);
 
+		panel.child(titleColor(box));
 		panel.child(boxColor(box, true, box.labelColor, code -> box.labelColor = code, box.labelBold, b -> box.labelBold = b));
 		panel.child(boxColor(box, false, box.valueColor, code -> box.valueColor = code, box.valueBold, b -> box.valueBold = b));
 
@@ -1272,6 +1278,23 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		deleteRow.margins(Insets.top(5));
 		panel.child(deleteRow);
 		armDelete(false);
+	}
+
+	private FlowLayout titleColor(Box box) {
+		FlowLayout row = row("Title");
+		row.margins(Insets.top(1));
+		ButtonComponent color = colorButton(box.titleColorOrDefault(), null, code -> box.titleColor = "e".equals(code) ? null : code);
+		tip(color, "Title colour of this box: " + COLOR_NAMES[colorIndex(box.titleColorOrDefault())]);
+		row.child(color);
+		boolean bold = box.titleBoldOrDefault();
+		ButtonComponent boldButton = button((bold ? "§e" : "§f") + "§lB", b -> {
+			box.titleBold = bold ? false : null;
+			rebuildPanel();
+		});
+		boldButton.verticalSizing(Sizing.fixed(CHOICE));
+		tip(boldButton, "Bold");
+		row.child(boldButton);
+		return row;
 	}
 
 	private FlowLayout boxColor(Box box, boolean labels, String current, Consumer<String> setColor, boolean bold,
@@ -1473,7 +1496,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 			tip(labelColor, "Label colour. \"Box\" follows the box's label colour.");
 			labelRow.child(labelColor);
 			panel.child(labelRow);
-			if (line.range == HudValue.Range.SHAFT) {
+			if (line.range() == HudValue.Range.SHAFT) {
 				LabelComponent note = label("§8\"This shaft\" in the label says \"Last shaft\" while you're outside a shaft.");
 				note.maxWidth(inner());
 				note.margins(Insets.top(1));
@@ -1485,7 +1508,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 			if (ranges.size() > 1) {
 				Grid options = new Grid(2, KEY);
 				for (HudValue.Range r : ranges) {
-					tip(options.add(choice(r.displayName(), line.range == r, () -> line.setRange(r))), r.description() + ".");
+					tip(options.add(choice(r.displayName(), line.range() == r, () -> line.setRange(r))), r.description() + ".");
 				}
 				panel.child(keyRow("Range", options));
 			}
@@ -1495,7 +1518,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 				for (int i = 0; i < formats.size(); i++) {
 					int format = i;
 					tip(options.add(choice(formats.get(i), line.format == i, () -> line.format = format)),
-							"Shows as " + HudFormat.example(value.kind(), i, HudBoxText.suffix(value, line.range)));
+							"Shows as " + HudFormat.example(value.kind(), i, HudBoxText.suffix(value, line.range())));
 				}
 				panel.child(keyRow("Format", options));
 			}
@@ -1503,16 +1526,39 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 					code -> line.valueColor = code);
 			tip(valueColor, "Value colour. \"Box\" follows the box's value colour. Colour rules beat it.");
 			panel.child(keyRow("Colour", valueColor));
+			if (value.followsShaft(line.range())) {
+				Grid outside = new Grid(2, KEY);
+				tip(outside.add(choice("Last shaft", !line.dash(), () -> line.dashOutside = null)),
+						"Outside a shaft, show the last shaft's number");
+				tip(outside.add(choice("-", line.dash(), () -> line.dashOutside = true)), "Outside a shaft, show -");
+				panel.child(keyRow("Outside", outside));
+			}
 		}
 
+		// ready rule stays here, one tick box. own rules are advanced
+		String ready = HudColors.readyRule(value);
+		if (ready != null) {
+			if (line.advanced) panel.child(heading("Value"));
+			FlowLayout rule = check(ready, line.readyRule, on -> line.readyRule = on);
+			tip(rule, "A ready-made colour rule: " + ready + ". Your own rules under Advanced come first.");
+			panel.child(keyRow("Rule", rule));
+		}
+
+		ButtonComponent toggle = button(advancedOpen ? "Hide" : "Show", b -> {
+			advancedOpen = !advancedOpen;
+			rebuildPanel();
+		});
+		tip(toggle, advancedOpen ? "Hide the advanced options" : "Your own colour rules and custom text");
+		FlowLayout advancedHead = heading("Advanced");
+		advancedHead.child(spacer());
+		advancedHead.child(toggle);
+		panel.child(advancedHead);
+		if (!advancedOpen) return;
+
 		if (value.hasNumber()) {
-			panel.child(heading("Colour rules"));
-			String ready = HudColors.readyRule(value);
-			if (ready != null) {
-				FlowLayout rule = check(ready, line.readyRule, on -> line.readyRule = on);
-				tip(rule, "A ready-made colour rule: " + ready + ". Your own rules below come first.");
-				panel.child(rule);
-			}
+			LabelComponent rulesHead = label("§fColour rules");
+			rulesHead.margins(Insets.top(2));
+			panel.child(rulesHead);
 			List<HudLayout.ColorRule> rules = line.rules == null ? List.of() : line.rules;
 			for (HudLayout.ColorRule rule : rules) ruleRow(line, rule);
 			ButtonComponent add = button("+ Colour rule", b -> {
@@ -1538,8 +1584,11 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		tip(custom, line.advanced ? "Back to the label, range, format and colours. Your text is kept for next time."
 				: "Type the whole line yourself, with colours like &e and values like {spawn_timer}. "
 						+ "For two values on one line, or a colour per word. Starts from how the line looks now.");
+		FlowLayout customHead = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
+		customHead.verticalAlignment(VerticalAlignment.CENTER);
+		customHead.margins(Insets.top(value.hasNumber() ? 5 : 2));
 		// clipped, caxton fonts push the button out
-		FlowLayout customHead = heading(clip("Custom text §8(ADVANCED)", inner() - fixedWidth(custom) - 2));
+		customHead.child(label(clip("§fCustom text", inner() - fixedWidth(custom) - 2)));
 		customHead.child(spacer());
 		customHead.child(custom);
 		panel.child(customHead);
@@ -1771,24 +1820,37 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 						: HudLayout.ColorRule.When.OVER);
 		tip(when, "Click to switch between over and under");
 		row.child(when);
-		String start = rule.than != null ? rule.than : HudFormat.thresholdText(kind, rule.value);
-		TextBoxComponent[] field = {null};
-		field[0] = textField(start, 64, typed -> {
-			Double parsed = HudFormat.parseThreshold(kind, typed);
-			boolean tag = HudBoxText.isLimitTag(typed, value);
-			if (tag) rule.than = typed.strip();
-			else if (parsed != null) {
-				rule.value = parsed;
-				rule.than = null;
-			}
-			field[0].setTextColor(tag || parsed != null ? EditBox.DEFAULT_TEXT_COLOR : BAD_TEXT);
-		});
-		String example = HudColors.limitExample(value);
-		tip(field[0], (kind == HudValue.Kind.TIME ? "A time, like 1:30 or 90 (seconds)" : "A number")
-				+ (kind == HudValue.Kind.TIME ? ", or another time value" : ", or another number value")
-				+ (example != null ? ", like " + example : " in {curly brackets}")
-				+ ". Red = not a number or a value that fits.");
-		row.child(field[0]);
+		HudBoxText.Tag than = rule.than == null ? null : HudBoxText.numberTag(rule.than);
+		if (than != null) {
+			String name = than.value().displayName() + (than.value().ranges().size() > 1 ? " (" + than.range().displayName() + ")" : "");
+			ButtonComponent chip = button("", b -> limitMenu(b, line, rule));
+			chip.setMessage(Component.literal(clip("§b" + name, inner() - 90)));
+			chip.horizontalSizing(Sizing.expand());
+			chip.verticalSizing(Sizing.fixed(CHOICE));
+			tip(chip, "Compares with " + name + ". Click to pick another value or a number.");
+			row.child(chip);
+		} else {
+			String start = rule.than != null ? rule.than : HudFormat.thresholdText(kind, rule.value);
+			TextBoxComponent[] field = {null};
+			field[0] = textField(start, 64, typed -> {
+				Double parsed = HudFormat.parseThreshold(kind, typed);
+				boolean tag = HudBoxText.isLimitTag(typed, value);
+				if (tag) rule.than = typed.strip();
+				else if (parsed != null) {
+					rule.value = parsed;
+					rule.than = null;
+				}
+				field[0].setTextColor(tag || parsed != null ? EditBox.DEFAULT_TEXT_COLOR : BAD_TEXT);
+			});
+			tip(field[0], (kind == HudValue.Kind.TIME ? "A time, like 1:30 or 90 (seconds)" : "A number")
+					+ ". ▾ picks another value to compare with instead. Red = not a number.");
+			row.child(field[0]);
+			ButtonComponent pick = button("▾", b -> limitMenu(b, line, rule));
+			pick.horizontalSizing(Sizing.fixed(CHOICE));
+			pick.verticalSizing(Sizing.fixed(CHOICE));
+			tip(pick, "Compare with another value, f.e. " + exampleLimit(value));
+			row.child(pick);
+		}
 		ButtonComponent color = colorButton(rule.color, null, code -> rule.color = code);
 		tip(color, "Colour when the rule matches");
 		row.child(color);
@@ -1801,6 +1863,39 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		tip(remove, "Remove this rule");
 		row.child(remove);
 		panel.child(row);
+	}
+
+	// values a rule on own can compare w/, by name
+	private void limitMenu(UIComponent anchor, Line line, HudLayout.ColorRule rule) {
+		HudValue own = line.hudValue();
+		openMenu(anchor, m -> {
+			m.child(menuEntry((rule.than == null ? "§e" : "§f") + "A number", () -> {
+				closeMenu();
+				rule.than = null;
+				rebuildPanel();
+			}));
+			for (HudValue v : HudValue.values()) {
+				if (!HudColors.comparable(own, v)) continue;
+				List<HudValue.Range> ranges = v.ranges().isEmpty() ? java.util.Collections.singletonList(null) : v.ranges();
+				for (HudValue.Range r : ranges) {
+					if (v == own && r == line.range()) continue;
+					String tag = HudBoxText.tag(v, r, 0);
+					String name = v.displayName() + (r != null && ranges.size() > 1 ? " §7(" + r.displayName() + ")" : "");
+					m.child(menuEntry((tag.equals(rule.than) ? "§e" : "§f") + name, () -> {
+						closeMenu();
+						rule.than = tag;
+						rebuildPanel();
+					}));
+				}
+			}
+		});
+	}
+
+	private static String exampleLimit(HudValue value) {
+		for (HudValue v : HudValue.values()) {
+			if (v != value && HudColors.comparable(value, v)) return v.displayName();
+		}
+		return "a number";
 	}
 
 	// wider when it wouldnt fit the screen's height

@@ -7,8 +7,10 @@ import java.util.Locale;
 public enum HudValue {
 	SESSION_SHAFTS("session_shafts", "Shafts", Group.SESSION, Kind.INTEGER, "Shafts: ", Range.SESSION, Range.ALL_TIME),
 	SHAFTS_PER_HOUR("shafts_per_hour", "Shafts per hour", Group.SESSION, Kind.DECIMAL, "Shafts/h: "),
-	AVERAGE_SPAWN("average_spawn", "Average spawn", Group.SPAWN, Kind.TIME, "Avg spawn: "),
-	SESSION_POWDER("session_powder", "Powder", Group.SESSION, Kind.INTEGER, "Powder: ", Range.values()),
+	AVERAGE_SPAWN("average_spawn", "Average spawn", Group.SPAWN, Kind.TIME, "Avg spawn: ", Range.SHAFT, Range.SESSION,
+			Range.ALL_TIME),
+	SESSION_POWDER("session_powder", "Glacite Powder from shafts", Group.SESSION, Kind.INTEGER, "Shaft powder: ",
+			Range.values()),
 	SESSION_CORPSE_FINE("session_corpse_fine", "Corpse gems (Fine)", Group.SESSION, Kind.DECIMAL, "Corpse Fine: ", Range.values()),
 	SPAWN_TIMER("spawn_timer", "Spawn timer", Group.SPAWN, Kind.TIME, "Spawn: "),
 	SHAFT_TYPE("shaft_type", "Shaft type", Group.SHAFT, Kind.TEXT, "Shaft: "),
@@ -30,7 +32,7 @@ public enum HudValue {
 	// picker headings, display only
 	public enum Group {
 		SPAWN("Spawn"),
-		SESSION("Session"),
+		SESSION("Totals"),
 		SHAFT("Shaft"),
 		MONEY("Money"),
 		GAME("Game");
@@ -140,7 +142,8 @@ public enum HudValue {
 		if (range == Range.ALL_TIME) {
 			return switch (this) {
 				case SESSION_SHAFTS -> "All-time shafts: ";
-				case SESSION_POWDER -> "All-time powder: ";
+				case SESSION_POWDER -> "All-time shaft powder: ";
+				case AVERAGE_SPAWN -> "All-time avg spawn: ";
 				case SESSION_CORPSE_FINE -> "All-time corpse Fine: ";
 				case COINS -> "All-time coins: ";
 				case COINS_PER_SHAFT -> "All-time avg coins/shaft: ";
@@ -150,6 +153,7 @@ public enum HudValue {
 		if (range == Range.SHAFT) {
 			return switch (this) {
 				case SESSION_POWDER -> "Powder this shaft: ";
+				case AVERAGE_SPAWN -> "This shaft's spawn: ";
 				case SESSION_CORPSE_FINE -> "Corpse Fine this shaft: ";
 				case COINS -> "Coins this shaft: ";
 				default -> defaultPrefix;
@@ -170,6 +174,11 @@ public enum HudValue {
 		};
 	}
 
+	// shows the last shaft outside one, or - if the line asks
+	public boolean followsShaft(Range range) {
+		return group == Group.SHAFT || range == Range.SHAFT;
+	}
+
 	// small numbers, 1,204 vs 1.2k never matters
 	public boolean hasFormatChoice() {
 		return this != SHAFT_CAMPFIRES && this != FPS && this != PING;
@@ -179,17 +188,18 @@ public enum HudValue {
 		return switch (this) {
 			case SESSION_SHAFTS -> "Shafts you finished.";
 			case SHAFTS_PER_HOUR -> "Shafts per hour of this session, counted up to now.";
-			case AVERAGE_SPAWN -> "Average mining time it took to spawn a shaft this session. Only mining in the Dwarven "
-					+ "Mines counts, gaps over 40 s count as 40 s.";
-			case SESSION_POWDER -> "Glacite Powder from shafts: corpse loot plus the bonus for leaving.";
+			case AVERAGE_SPAWN -> "Average mining time it took to spawn a shaft. The shaft range is how long the shaft "
+					+ "you're in (or the last one) took. Only mining in the Dwarven Mines counts, gaps over 40 s count as 40 s.";
+			case SESSION_POWDER -> "Glacite Powder from shafts: corpse loot plus the bonus for leaving. Not powder from mining.";
 			case SESSION_CORPSE_FINE -> "Gemstones from corpse loot, counted in Fine. 80 Rough make a Flawed, 80 Flawed a Fine.";
 			case SPAWN_TIMER -> "Mining time since your last shaft. Block hits and pickaxe abilities in the Dwarven Mines "
 					+ "count, gaps over 40 s count as 40 s.";
-			case SHAFT_TYPE -> "The shaft you're in, f.e. Jade, in its own colour.";
-			case SHAFT_TIME -> "How long you've been in this shaft.";
-			case SHAFT_CORPSES -> "Corpses looted out of all corpses in this shaft, each type in its own colour. From the tab list.";
-			case SHAFT_COLD -> "Your Cold in this shaft, from the scoreboard.";
-			case SHAFT_CAMPFIRES -> "Portable Campfires you placed in this shaft.";
+			case SHAFT_TYPE -> "The shaft you're in, or the last one, f.e. Jade, in its own colour.";
+			case SHAFT_TIME -> "How long you've been in this shaft, or how long you were in the last one.";
+			case SHAFT_CORPSES -> "Corpses looted out of all corpses in this shaft (or the last one), each type in its own colour. From the "
+					+ "tab list.";
+			case SHAFT_COLD -> "Your Cold in this shaft, from the scoreboard. After leaving, the Cold you left with.";
+			case SHAFT_CAMPFIRES -> "Portable Campfires you placed in this shaft, or in the last one.";
 			case COINS -> "Net coins from shafts: everything they gave, minus keys and campfires, at your price settings. "
 					+ "The shaft range is live while you're inside.";
 			case COINS_PER_SHAFT -> "Average net coins per shaft.";
