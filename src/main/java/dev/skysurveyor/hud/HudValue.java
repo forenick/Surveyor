@@ -36,6 +36,9 @@ public enum HudValue {
 	COINS("coins", "Coins", Group.MONEY, Kind.COINS, "Coins: ", Range.values()),
 	COINS_PER_SHAFT("coins_per_shaft", "Avg coins per shaft", Group.MONEY, Kind.COINS, "Avg coins/shaft: ", Range.SESSION,
 			Range.ALL_TIME),
+	// sacks msgs while mining in the mines, not in a shaft. nicks name pick (2026-11-14)
+	OUTSIDE_COINS("outside_coins", "Coins outside shafts", Group.MONEY, Kind.COINS, "Outside shafts: ", Range.SESSION,
+			Range.PER_HOUR, Range.ALL_TIME),
 	FPS("fps", "FPS", Group.GAME, Kind.INTEGER, "FPS: "),
 	PING("ping", "Ping", Group.GAME, Kind.INTEGER, "Ping: ", "ms"),
 	TPS("tps", "TPS", Group.GAME, Kind.DECIMAL, "TPS: "),
@@ -259,6 +262,7 @@ public enum HudValue {
 				case MINED_METAL -> "All-time mined metal: ";
 				case COINS -> "All-time coins: ";
 				case COINS_PER_SHAFT -> "All-time avg coins/shaft: ";
+				case OUTSIDE_COINS -> "All-time outside shafts: ";
 				default -> defaultPrefix;
 			};
 		}
@@ -295,7 +299,7 @@ public enum HudValue {
 			}
 		}
 		return switch (this) {
-			case COINS, COINS_PER_SHAFT, SHAFT_CAMPFIRES -> "6";
+			case COINS, COINS_PER_SHAFT, OUTSIDE_COINS, SHAFT_CAMPFIRES -> "6";
 			// game's glacite powder + cold colour
 			case SESSION_POWDER, SHAFT_COLD -> "b";
 			// fine = rare
@@ -430,8 +434,11 @@ public enum HudValue {
 			case SHAFT_COLD -> "Your Cold in this shaft, from the scoreboard. After leaving, the Cold you left with.";
 			case SHAFT_CAMPFIRES -> "Portable Campfires you placed in this shaft, or in the last one.";
 			case COINS -> "Net coins from shafts: everything they gave, minus keys and campfires, at your price settings. "
-					+ "The shaft range is live while you're inside.";
-			case COINS_PER_SHAFT -> "Average net coins per shaft.";
+					+ "Session, per hour and all-time also count what you mine outside shafts. The shaft range is live "
+					+ "while you're inside.";
+			case COINS_PER_SHAFT -> "Average net coins per shaft. Shafts only.";
+			case OUTSIDE_COINS -> "Coins from what you mine in the Dwarven Mines outside shafts, from the Sacks messages, at "
+					+ "your price settings. Items that go to your material stash aren't counted.";
 			case FPS -> "Frames per second.";
 			case PING -> "Time from your block breaks and clicks to the server's answer. Updates while you mine.";
 			case TPS -> "Server ticks per second, 20 is full speed. Shows - where the server doesn't send tick pings.";

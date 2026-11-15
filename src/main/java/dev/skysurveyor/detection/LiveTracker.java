@@ -21,11 +21,17 @@ public final class LiveTracker {
 
 	private final ShaftTracker tracker = new ShaftTracker(TextPatterns.defaults(), this::onEvent);
 	private final List<Consumer<ShaftEvent>> listeners = new ArrayList<>();
+	private final List<Runnable> worldChanges = new ArrayList<>();
 	private ClientLevel lastLevel;
 	private int tick;
 
 	public void addListener(Consumer<ShaftEvent> listener) {
 		listeners.add(listener);
+	}
+
+	// after the tracker, so a shaft left comes first
+	public void onWorldChange(Runnable listener) {
+		worldChanges.add(listener);
 	}
 
 	public boolean inMiningArea() {
@@ -45,6 +51,7 @@ public final class LiveTracker {
 	// game closing inside a shaft, no world change comes
 	public void onQuit() {
 		tracker.onWorldChange(System.currentTimeMillis());
+		worldChanges.forEach(Runnable::run);
 	}
 
 	public void onTick(Minecraft client) {
@@ -53,6 +60,7 @@ public final class LiveTracker {
 		if (client.level != lastLevel) {
 			lastLevel = client.level;
 			tracker.onWorldChange(now);
+			worldChanges.forEach(Runnable::run);
 		}
 		if (client.level == null || tick % 10 != 0) return;
 		tracker.onScoreboard(now, GameText.scoreboardLines(client.level.getScoreboard()));

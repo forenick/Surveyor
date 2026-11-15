@@ -22,6 +22,7 @@ import dev.skysurveyor.journal.LootSummary;
 import dev.skysurveyor.journal.MetalYield;
 import dev.skysurveyor.journal.PersonalBests;
 import dev.skysurveyor.money.Coins;
+import dev.skysurveyor.money.MoneyStats;
 import dev.skysurveyor.util.Format;
 
 public final class HudData {
@@ -255,22 +256,43 @@ public final class HudData {
 		return data;
 	}
 
-	// net coins, null = no prices yet. shaft = live or the last one
-	public record Money(Double shaft, Double session, Double allTime, long allTimeShafts) {
+	// net coins, null = no prices yet. shaft = live or the last one. session + allTime = shafts only
+	// outside = mined outside shafts, sessionStart = live session, null = none
+	public record Money(Double shaft, Double session, Double allTime, long allTimeShafts, Double outsideSession,
+			Double outsideAllTime, Long sessionStart) {
+		public Money(Double shaft, Double session, Double allTime, long allTimeShafts) {
+			this(shaft, session, allTime, allTimeShafts, null, null, null);
+		}
 	}
 
 	public HudData money(Money money) {
+		Double sessionCoins = MoneyStats.plus(money.session(), money.outsideSession());
 		put(HudValue.COINS, Range.SHAFT, money.shaft());
-		put(HudValue.COINS, Range.SESSION, money.session());
-		put(HudValue.COINS, Range.ALL_TIME, money.allTime());
+		real(HudValue.COINS, Range.SESSION, sessionCoins);
+		real(HudValue.COINS, Range.ALL_TIME, MoneyStats.plus(money.allTime(), money.outsideAllTime()));
+		real(HudValue.OUTSIDE_COINS, Range.SESSION, money.outsideSession());
+		real(HudValue.OUTSIDE_COINS, Range.ALL_TIME, money.outsideAllTime());
+		real(HudValue.COINS, Range.PER_HOUR, perHour(sessionCoins, money.sessionStart()));
+		real(HudValue.OUTSIDE_COINS, Range.PER_HOUR, perHour(money.outsideSession(), money.sessionStart()));
 		if (money.session() != null && session.shafts() > 0) {
 			put(HudValue.COINS_PER_SHAFT, Range.SESSION, money.session() / session.shafts());
-			if (session.summary() != null) put(HudValue.COINS, Range.PER_HOUR, session.summary().perHour(money.session(), now));
 		}
 		if (money.allTime() != null && money.allTimeShafts() > 0) {
 			put(HudValue.COINS_PER_SHAFT, Range.ALL_TIME, money.allTime() / money.allTimeShafts());
 		}
 		return this;
+	}
+
+	private Double perHour(Double amount, Long sessionStart) {
+		if (amount == null) return null;
+		if (session.summary() != null) return session.summary().perHour(amount, now);
+		return sessionStart == null ? null : JournalStats.perHour(amount, now - sessionStart);
+	}
+
+	// a session w/o shafts can still have coins, not an editor example then
+	private void real(HudValue value, Range range, Double v) {
+		put(value, range, v);
+		if (v != null) placeholders.remove(key(value, range, null));
 	}
 
 	// outside a shaft, the shaft values show the last one
@@ -385,6 +407,9 @@ public final class HudData {
 				.put(HudValue.COINS, Range.ALL_TIME, 612_300_000.0)
 				.put(HudValue.COINS_PER_SHAFT, 2_470_000.0)
 				.put(HudValue.COINS_PER_SHAFT, Range.ALL_TIME, 1_486_000.0)
+				.put(HudValue.OUTSIDE_COINS, 4_210_000.0)
+				.put(HudValue.OUTSIDE_COINS, Range.PER_HOUR, 13_300_000.0)
+				.put(HudValue.OUTSIDE_COINS, Range.ALL_TIME, 96_400_000.0)
 				.put(HudValue.FPS, 144L)
 				.put(HudValue.PING, 42L)
 				.put(HudValue.TPS, 19.9);

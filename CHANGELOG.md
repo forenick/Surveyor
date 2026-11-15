@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.24.0-alpha.11
+- Coins outside shafts HUD line: what you mine in the Dwarven Mines between shafts, with Session, Per hour and All-time ranges.
+- Session, per hour and all-time Coins now also count mining outside shafts.
+
 ### 0.24.0-alpha.10
 - Personal best HUD lines keep their PB when you reorder the Stats tab list.
 - Typos in `{pb:...}` tags show an error with a suggestion.

@@ -26,6 +26,8 @@ import dev.skysurveyor.detection.ShaftTracker;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.Journal;
 import dev.skysurveyor.journal.JournalEntry;
+import dev.skysurveyor.journal.MiningEntry;
+import dev.skysurveyor.journal.OutsideMining;
 import dev.skysurveyor.journal.SummaryText;
 import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.util.Format;
@@ -45,6 +47,9 @@ public final class Replay {
 	private final List<ShaftEvent> recordEvents = new ArrayList<>();
 	private final ShaftTracker tracker = new ShaftTracker(TextPatterns.defaults(), recordEvents::add);
 	private final Journal journal = new Journal(TextPatterns.defaults(), tracker::inMiningArea, entries::add);
+	private final List<MiningEntry> mining = new ArrayList<>();
+	private final OutsideMining outside = new OutsideMining(TextPatterns.defaults(), tracker::inMiningArea, journal::activeSession,
+			mining::add);
 	private long now;
 	private long shaftEnteredAt = -1;
 	// runs of pristine procs, one line each
@@ -114,11 +119,18 @@ public final class Replay {
 			boolean wasSearching = journal.searchRunning();
 			int entryCount = entries.size();
 			recordEvents.clear();
-			RecordingReplay.feed(record, tracker, journal::onBlockHit);
+			int miningCount = mining.size();
+			RecordingReplay.feed(record, tracker, t -> {
+				journal.onBlockHit(t);
+				outside.onBlockHit(t);
+			});
 			for (ShaftEvent event : recordEvents) {
 				journal.onEvent(event, now);
+				outside.onEvent(event, now);
 				print(event);
 			}
+			if (type.equals("world_change")) outside.onWorldChange(now);
+			for (MiningEntry entry : mining.subList(miningCount, mining.size())) printMining(entry);
 			if (!wasSearching && journal.searchRunning()) line("spawn timer started");
 			if (wasSearching && !journal.searchRunning()) {
 				Long spawn = journal.spawnTimerMillis(now);
@@ -128,6 +140,7 @@ public final class Replay {
 			printOther(record, type);
 		}
 		flushPristine();
+		printMiningTotals();
 		System.out.println();
 		printLiveCheck(RecordingReplay.liveCheck(records), liveEntries);
 	}
@@ -166,6 +179,25 @@ public final class Replay {
 			// no prices in a replay
 			if (!clean.isEmpty() && !clean.startsWith("Coins")) System.out.println(INDENT + "| " + clean);
 		}
+	}
+
+	private void printMining(MiningEntry entry) {
+		flushPristine();
+		long items = entry.items().values().stream().mapToLong(Long::longValue).sum();
+		line((entry.estimated() ? "outside shafts, estimated tail: " : "outside shafts: ") + Format.number(items) + " items");
+	}
+
+	private void printMiningTotals() {
+		if (mining.isEmpty()) return;
+		System.out.println();
+		System.out.println("Mined outside shafts (" + mining.size() + " entries), estimated tail in brackets");
+		Map<String, long[]> totals = new LinkedHashMap<>();
+		for (MiningEntry entry : mining) {
+			entry.items().forEach((item, count) -> totals.computeIfAbsent(item, i -> new long[2])[entry.estimated() ? 1 : 0] += count);
+		}
+		totals.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(e -> System.out.println("  "
+				+ Format.number(e.getValue()[0]) + (e.getValue()[1] > 0 ? " (+" + Format.number(e.getValue()[1]) + ")" : "") + " "
+				+ e.getKey()));
 	}
 
 	private void printOther(JsonObject record, String type) {

@@ -22,17 +22,22 @@ public final class LiveJournal {
 	private static final Logger LOGGER = LoggerFactory.getLogger("Surveyor");
 
 	private final Journal journal;
+	private final OutsideMining outside;
 	private final LiveMoney money;
 	private final LiveSettings settings;
 	// client thread only
 	private final List<JournalEntry> entries = new ArrayList<>();
 	private JournalFile file;
+	// client thread only
+	private final List<MiningEntry> mining = new ArrayList<>();
+	private JsonLinesFile<MiningEntry> miningFile;
 	private Consumer<ToastText> toasts = text -> {
 	};
 	private final List<Consumer<JournalEntry>> entryListeners = new ArrayList<>();
 
 	public LiveJournal(BooleanSupplier inMiningArea, LiveMoney money, LiveSettings settings) {
 		journal = new Journal(TextPatterns.defaults(), inMiningArea, this::onEntry);
+		outside = new OutsideMining(TextPatterns.defaults(), inMiningArea, journal::activeSession, this::onMining);
 		this.money = money;
 		this.settings = settings;
 	}
@@ -52,18 +57,32 @@ public final class LiveJournal {
 			journal.resume(this.entries);
 			LOGGER.info("Loaded {} journal entries from {}", entries.size(), file.path());
 		}));
+		miningFile = new JsonLinesFile<>(file.path().resolveSibling("mining.jsonl"), MiningEntry.class,
+				entry -> entry.items() != null, "Surveyor mining", "Mining");
+		miningFile.load().thenAccept(entries -> client.execute(() -> {
+			mining.addAll(0, entries);
+			LOGGER.info("Loaded {} mining entries from {}", entries.size(), miningFile.path());
+		}));
 	}
 
 	public void onEvent(ShaftEvent event) {
 		boolean wasRunning = journal.searchRunning();
-		journal.onEvent(event, System.currentTimeMillis());
+		long now = System.currentTimeMillis();
+		journal.onEvent(event, now);
+		outside.onEvent(event, now);
 		logTimerStart(wasRunning);
 	}
 
 	public void onBlockHit() {
 		boolean wasRunning = journal.searchRunning();
-		journal.onBlockHit(System.currentTimeMillis());
+		long now = System.currentTimeMillis();
+		journal.onBlockHit(now);
+		outside.onBlockHit(now);
 		logTimerStart(wasRunning);
+	}
+
+	public void onWorldChange() {
+		outside.onWorldChange(System.currentTimeMillis());
 	}
 
 	private void logTimerStart(boolean wasRunning) {
@@ -100,6 +119,27 @@ public final class LiveJournal {
 		return List.copyOf(entries.subList(first, entries.size()));
 	}
 
+	// only goes up, change = new entries. client thread only
+	public int miningCount() {
+		return mining.size();
+	}
+
+	public List<MiningEntry> mining(int from) {
+		return List.copyOf(mining.subList(from, mining.size()));
+	}
+
+	// changes when the file loads (loaded entries go in front). client thread only
+	public MiningEntry firstMining() {
+		return mining.isEmpty() ? null : mining.getFirst();
+	}
+
+	public List<MiningEntry> sessionMining(Journal.Session session) {
+		if (session == null) return List.of();
+		int first = mining.size();
+		while (first > 0 && mining.get(first - 1).sessionId() == session.id()) first--;
+		return List.copyOf(mining.subList(first, mining.size()));
+	}
+
 	public Long spawnTimerMillis(long now) {
 		return journal.spawnTimerMillis(now);
 	}
@@ -110,6 +150,15 @@ public final class LiveJournal {
 
 	public void close() {
 		if (file != null) file.close();
+		if (miningFile != null) miningFile.close();
+	}
+
+	// keeps prices fresh while mining, fetches only whats stale
+	private void onMining(MiningEntry found) {
+		MiningEntry entry = money.withPrices(found);
+		mining.add(entry);
+		if (miningFile != null) miningFile.append(entry);
+		money.refresh();
 	}
 
 	private void onEntry(JournalEntry finished) {

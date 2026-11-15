@@ -14,6 +14,7 @@ import dev.skysurveyor.detection.Shaft;
 import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.JournalEntry;
+import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.settings.MoneySettings.OldShafts;
@@ -36,6 +37,7 @@ public final class LiveMoney {
 	private PriceFeed feed;
 	// client thread only, saved entries only (live ones would pile up). cleared when changes() moves
 	private final Map<JournalEntry, ShaftValue> values = new IdentityHashMap<>();
+	private final Map<MiningEntry, Double> miningValues = new IdentityHashMap<>();
 	private int valuesAt = -1;
 	// client thread only, live value until the shaft or prices change
 	private Shaft liveShaft;
@@ -108,6 +110,12 @@ public final class LiveMoney {
 		return entry.withPrices(ShaftValue.snapshot(entry, book::get, settings(), ids(), TextPatterns.defaults()));
 	}
 
+	public MiningEntry withPrices(MiningEntry entry) {
+		PriceBook book = book();
+		if (!freshForSnapshot(book, entry.at())) return entry.withPrices(Map.of());
+		return entry.withPrices(MiningValue.snapshot(entry, book::get, settings(), ids(), TextPatterns.defaults()));
+	}
+
 	// no bazaar = npc/bin only, would undercut gems for good
 	static boolean freshForSnapshot(PriceBook book, long end) {
 		return book.hasBazaar() && end - book.bazaarAt() <= SNAPSHOT_MAX_AGE;
@@ -118,12 +126,37 @@ public final class LiveMoney {
 		int now = changes.get();
 		if (now != valuesAt) {
 			values.clear();
+			miningValues.clear();
 			valuesAt = now;
 		}
 		if (values.containsKey(entry)) return values.get(entry);
 		ShaftValue value = compute(entry);
 		values.put(entry, value);
 		return value;
+	}
+
+	// null = no prices at all yet. saved entries only, cached
+	public Double value(MiningEntry entry) {
+		int now = changes.get();
+		if (now != valuesAt) {
+			values.clear();
+			miningValues.clear();
+			valuesAt = now;
+		}
+		if (miningValues.containsKey(entry)) return miningValues.get(entry);
+		Double value = compute(entry);
+		miningValues.put(entry, value);
+		return value;
+	}
+
+	// uncached, any thread
+	public Double compute(MiningEntry entry) {
+		PriceBook book = book();
+		MoneySettings settings = settings();
+		boolean saved = settings.oldShafts() == OldShafts.THAT_DAY && entry.prices() != null && !entry.prices().isEmpty();
+		if (book.isEmpty() && !saved) return null;
+		ShaftValue.Prices prices = saved ? ShaftValue.layered(entry.prices(), book::get) : book::get;
+		return MiningValue.coins(entry, prices, settings, ids(), TextPatterns.defaults());
 	}
 
 	// shaft still going, todays prices

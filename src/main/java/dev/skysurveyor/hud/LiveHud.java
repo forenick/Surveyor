@@ -41,6 +41,7 @@ import dev.skysurveyor.journal.Journal;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.LiveJournal;
+import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.PersonalBests;
 import dev.skysurveyor.journal.ToastText;
 import dev.skysurveyor.money.LiveMoney;
@@ -90,6 +91,15 @@ public final class LiveHud {
 	private int coinsAt = -1;
 	private JournalEntry coinsFirst;
 	private boolean coinsPending;
+	// mining outside shafts, same idea
+	private Double outsideSession;
+	private int outsideCount = -1;
+	private MiningEntry outsideFirst;
+	private Double outsideAllTime;
+	private int outsideUpTo;
+	private int outsideAt = -1;
+	private MiningEntry outsideAllFirst;
+	private boolean outsidePending;
 	// type code -> shafts since, from saved shafts. redone when one is saved
 	private Map<String, Long> savedDry = Map.of();
 	private int dryEntries = -1;
@@ -295,12 +305,21 @@ public final class LiveHud {
 		}
 		if (lastEntry != last || revalue) lastShaftCoins = lastEntry == null ? null : MoneyStats.net(money.value(lastEntry));
 		allTimeCoins(client, changes);
+		int miningCount = journal.miningCount();
+		if (newSession || revalue || miningCount != outsideCount || journal.firstMining() != outsideFirst) {
+			outsideSession = null;
+			for (MiningEntry entry : journal.sessionMining(session)) outsideSession = MoneyStats.plus(outsideSession, money.value(entry));
+			outsideCount = miningCount;
+			outsideFirst = journal.firstMining();
+		}
+		outsideAllTime(client, changes);
 		Totals thisShaft = shaft != null ? Totals.of(shaft, patterns) : lastShaft;
 		Double shaftCoins = shaft != null ? MoneyStats.net(money.live(shaft)) : lastShaftCoins;
 		int metalTier = money.settings().metalTierUsed().tier();
 		data = HudData.live(totals, allTime, thisShaft, journal.spawnTimerMillis(now), shaft, now, ShaftNames.defaults(), metalTier)
 				.lastShaft(lastEntry, ShaftNames.defaults())
-				.money(new HudData.Money(shaftCoins, sessionCoins, allTimeCoins, coinsUpTo))
+				.money(new HudData.Money(shaftCoins, sessionCoins, allTimeCoins, coinsUpTo, outsideSession, outsideAllTime,
+						session == null ? null : session.id()))
 				.extra(extra(session, shaft, now))
 				.game(game(client, now));
 		prepared = null;
@@ -407,6 +426,40 @@ public final class LiveHud {
 		} catch (RejectedExecutionException e) {
 			// closing
 			coinsPending = false;
+		}
+	}
+
+	// like allTimeCoins, mining outside shafts
+	private void outsideAllTime(Minecraft client, int changes) {
+		MiningEntry first = journal.firstMining();
+		if (outsideAt == changes && outsideAllFirst == first) {
+			int count = journal.miningCount();
+			if (outsideUpTo < count) {
+				for (MiningEntry entry : journal.mining(outsideUpTo)) outsideAllTime = MoneyStats.plus(outsideAllTime, money.value(entry));
+				outsideUpTo = count;
+			}
+			return;
+		}
+		if (outsidePending) return;
+		List<MiningEntry> all = journal.mining(0);
+		try {
+			outsidePending = true;
+			CompletableFuture.supplyAsync(() -> {
+				Double total = null;
+				for (MiningEntry entry : all) total = MoneyStats.plus(total, money.compute(entry));
+				return total;
+			}, io).whenComplete((coins, error) -> client.execute(() -> {
+				outsidePending = false;
+				if (error != null) LOGGER.warn("Could not add up all-time outside coins", error);
+				else outsideAllTime = coins;
+				// on error too, else it retries every refresh
+				outsideUpTo = all.size();
+				outsideAt = changes;
+				outsideAllFirst = all.isEmpty() ? null : all.getFirst();
+			}));
+		} catch (RejectedExecutionException e) {
+			// closing
+			outsidePending = false;
 		}
 	}
 

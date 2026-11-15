@@ -656,6 +656,36 @@ class HudTest {
 	}
 
 	@Test
+	void outsideCoinsAddToSessionHourAndAllTime() throws Exception {
+		List<JournalEntry> entries = realJournal();
+		long end = entries.getLast().enteredAt() + entries.getLast().durationMillis();
+		long start = entries.getFirst().sessionId();
+		HudData data = live(entries, end).money(new HudData.Money(-250_000.0, 12_000_000.0, 40_000_000.0, 20, 3_000_000.0,
+				9_000_000.0, start));
+		SessionSummary session = new SessionSummary(start, entries);
+		assertEquals(-250_000.0, data.get(HudValue.COINS, Range.SHAFT));
+		assertEquals(15_000_000.0, data.get(HudValue.COINS, Range.SESSION));
+		assertEquals(49_000_000.0, data.get(HudValue.COINS, Range.ALL_TIME));
+		assertEquals(session.perHour(15_000_000, end), data.get(HudValue.COINS, Range.PER_HOUR));
+		assertEquals(3_000_000.0, data.get(HudValue.OUTSIDE_COINS, Range.SESSION));
+		assertEquals(session.perHour(3_000_000, end), data.get(HudValue.OUTSIDE_COINS, Range.PER_HOUR));
+		assertEquals(9_000_000.0, data.get(HudValue.OUTSIDE_COINS, Range.ALL_TIME));
+		// shafts only
+		assertEquals(12_000_000.0 / entries.size(), data.get(HudValue.COINS_PER_SHAFT, Range.SESSION));
+		assertEquals(2_000_000.0, data.get(HudValue.COINS_PER_SHAFT, Range.ALL_TIME));
+
+		// session w/o shafts yet, mined for 30 min
+		HudData noShafts = HudData.live(SessionTotals.NONE, Totals.NONE, null, null, null, start + 30 * 60_000, ShaftNames.defaults()).money(new HudData.Money(null, null, null, 0, 3_000_000.0, 3_000_000.0,
+				start));
+		assertEquals(3_000_000.0, noShafts.get(HudValue.COINS, Range.SESSION));
+		assertEquals(6_000_000.0, noShafts.get(HudValue.COINS, Range.PER_HOUR));
+		assertEquals(3_000_000.0, noShafts.getOrExample(HudValue.COINS, Range.SESSION), "real value, not the editor example");
+		Box box = new Box();
+		box.lines.add(new Line(HudValue.OUTSIDE_COINS));
+		assertEquals("§7Outside shafts: §63.0M", HudBoxText.lines(box, noShafts, false).getFirst());
+	}
+
+	@Test
 	void coinValues() throws Exception {
 		List<JournalEntry> entries = realJournal();
 		long end = entries.getLast().enteredAt() + entries.getLast().durationMillis();
