@@ -80,6 +80,14 @@ public final class ShaftNames {
 		return type == null ? null : type.hudColor();
 	}
 
+	// by name, f.e. "Jade" or "Tungsten". null = none
+	public Character hudColorByName(String name) {
+		for (Type type : types.values()) {
+			if (type.name().equalsIgnoreCase(name)) return type.hudColor();
+		}
+		return null;
+	}
+
 	public int rgb(String code) {
 		Type type = types.get(code);
 		return type == null ? DEFAULT_RGB : type.rgb();

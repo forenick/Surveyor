@@ -277,6 +277,8 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		super(Component.literal("Edit HUD"));
 		this.parent = parent;
 		this.hud = hud;
+		// they found the editor, saved on close
+		if (hud.layout().dropHints()) hud.setLayout(hud.layout());
 		this.history = new HudHistory(hud.layout().toJson());
 	}
 

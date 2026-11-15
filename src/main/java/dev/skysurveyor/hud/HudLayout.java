@@ -242,9 +242,15 @@ public final class HudLayout {
 		public String titleColor;
 		// null = bold
 		public Boolean titleBold;
+		// "(/sv hud)" under the box till the editor opens, new players only. null = none
+		public Boolean hint;
 
 		public String titleColorOrDefault() {
 			return titleColor != null ? titleColor : "e";
+		}
+
+		public boolean hint() {
+			return hint != null && hint;
 		}
 
 		public boolean titleBoldOrDefault() {
@@ -276,6 +282,23 @@ public final class HudLayout {
 		layout.boxes.add(spawnBox());
 		layout.boxes.add(shaftBox());
 		return layout;
+	}
+
+	// a new players HUD, so they can find where the boxes come from
+	public static HudLayout firstStart() {
+		HudLayout layout = defaults();
+		for (Box box : layout.boxes) box.hint = true;
+		return layout;
+	}
+
+	// editor opened, hints gone for good. false = there were none
+	public boolean dropHints() {
+		boolean had = false;
+		for (Box box : boxes) {
+			had |= box.hint();
+			box.hint = null;
+		}
+		return had;
 	}
 
 	public record Preset(String name, String description, Supplier<Box> box) {

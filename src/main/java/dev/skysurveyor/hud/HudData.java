@@ -391,8 +391,8 @@ public final class HudData {
 				.pb("session_rate", "26.5")
 				.pb("session_shafts", "22")
 				.pb("shaft_powder", "27,429")
-				.pb("shaft_gems", "≈391.0 Fine")
-				.pb("shaft_metal", "≈303.3 Enchanted Tungsten")
+				.pb("shaft_gems", "391.0 Fine")
+				.pb("shaft_metal", "303.3 Enchanted Tungsten")
 				.pb("shaft_coins", "+10.0M")
 				.pb("session_coin_rate", "+33.4M")
 				.pb("drystreak_jasp", "9 (longest 18)")
@@ -428,7 +428,7 @@ public final class HudData {
 		return switch (stat) {
 			case SHAFT_COINS, SESSION_COINS, SESSION_COIN_RATE -> Coins.signed(v);
 			case SHAFT_POWDER, SESSION_POWDER -> Format.number(n);
-			case SHAFT_GEMS -> "≈" + Format.decimal(v) + " Fine";
+			case SHAFT_GEMS -> Format.decimal(v) + " Fine";
 			case SHAFT_METAL -> result.entry().metal().shortText(metalTier);
 			case SHAFT_SPAWN, SHAFT_INSIDE -> Format.duration(n);
 			case SESSION_SPAWN -> Format.duration(n) + " avg";

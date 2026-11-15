@@ -4,6 +4,15 @@
 
 ## Unreleased
 
+### 0.24.0-alpha.12
+- Sort the shafts in a session by clicking a column header.
+- Mined amounts in the colour of the gem or metal, without the ≈.
+- Glossy Gemstones get their own row in the coins breakdown.
+- Coins breakdown tooltips list the most valuable items first.
+- `/sv hud` opens the HUD editor.
+- New players see `(/sv hud)` under the default HUD boxes until they open the editor.
+- Stats chart types (bars or line) are saved.
+
 ### 0.24.0-alpha.11
 - Coins outside shafts HUD line: what you mine in the Dwarven Mines between shafts, with Session, Per hour and All-time ranges.
 - Session, per hour and all-time Coins now also count mining outside shafts.

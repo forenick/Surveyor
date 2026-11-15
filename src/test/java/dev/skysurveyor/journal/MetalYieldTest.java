@@ -85,12 +85,12 @@ class MetalYieldTest {
 		assertEquals(48_531 / 160.0, metal.in(MetalYield.ENCHANTED), 1e-9);
 		assertEquals(48_531 / 25_600.0, metal.in(MetalYield.REFINED), 1e-9);
 		assertEquals("48,531 Tungsten", metal.text(MetalYield.RAW));
-		assertEquals("≈303.3 Enchanted Tungsten", metal.text(MetalYield.ENCHANTED));
-		assertEquals("≈1.9 Refined Tungsten", metal.text(MetalYield.REFINED));
+		assertEquals("303.3 Enchanted Tungsten", metal.text(MetalYield.ENCHANTED));
+		assertEquals("1.9 Refined Tungsten", metal.text(MetalYield.REFINED));
 		assertEquals("48,531", metal.amount(MetalYield.RAW));
-		assertEquals("≈303.3", metal.amount(MetalYield.ENCHANTED));
-		assertEquals("≈303.3 Enchanted", metal.shortText(MetalYield.ENCHANTED));
-		assertEquals("≈1.9 Refined", metal.shortText(MetalYield.REFINED));
+		assertEquals("303.3", metal.amount(MetalYield.ENCHANTED));
+		assertEquals("303.3 Enchanted", metal.shortText(MetalYield.ENCHANTED));
+		assertEquals("1.9 Refined", metal.shortText(MetalYield.REFINED));
 		assertEquals("48,531 Tungsten", metal.shortText(MetalYield.RAW));
 		assertEquals(25_600, Ladder.metalOf("UMBE").base(MetalYield.REFINED));
 		assertNull(Ladder.metalOf("JADE"));

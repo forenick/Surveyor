@@ -23,9 +23,13 @@ import dev.skysurveyor.settings.MoneySettings.OwnMetal;
 
 // rules in docs/money-design.md
 public record ShaftValue(List<Line> lines, List<CorpseValue> corpses) {
+	// mining fiesta drop, own row bc its worth so much
+	public static final String GLOSSY = "Glossy Gemstone";
+
 	public enum Part {
 		MINED("Mined gems"),
 		MINED_METAL("Mined metal"),
+		GLOSSY("Glossy Gemstones"),
 		OTHER("Other drops"),
 		CORPSES("Corpse loot"),
 		SCRAP("Suspicious Scrap"),
@@ -105,7 +109,7 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses) {
 			metal.items().forEach((item, count) -> lines.add(line(v, Part.MINED_METAL, item, count)));
 		}
 
-		otherDrops(entry, patterns).forEach((item, count) -> lines.add(line(v, Part.OTHER, item, count)));
+		otherDrops(entry, patterns).forEach((item, count) -> lines.add(line(v, item.equals(GLOSSY) ? Part.GLOSSY : Part.OTHER, item, count)));
 
 		Map<String, Long> loot = new LinkedHashMap<>();
 		Map<String, Long> keys = new LinkedHashMap<>();

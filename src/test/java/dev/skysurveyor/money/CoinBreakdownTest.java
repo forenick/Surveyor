@@ -51,7 +51,7 @@ class CoinBreakdownTest {
 		List<String> lines = CoinBreakdown.detailed(stats(), null, 0, 1000);
 		// income 3M + 3.5k + 602k per shaft
 		assertTrue(lines.contains("§fMined gems §6+6.0M §883%"), lines.toString());
-		assertTrue(lines.contains("  §7≈201.0 Fine Jade Gemstone §6+6.0M"), lines.toString());
+		assertTrue(lines.contains("  §7201.0 Fine Jade Gemstone §6+6.0M"), lines.toString());
 		assertTrue(lines.contains("§fOther drops §6+7.0k §8<1%"), lines.toString());
 		assertTrue(lines.contains("  §72 Umber corpses §6+1.2M"), lines.toString());
 		assertTrue(lines.contains("§fKeys §c-800.0k"), "no share on costs");

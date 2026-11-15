@@ -94,6 +94,18 @@ class HudTest {
 	}
 
 	@Test
+	void hintOnlyOnFirstStartTillTheEditorOpens() throws Exception {
+		HudLayout first = HudLayout.firstStart();
+		assertTrue(first.boxes.stream().allMatch(Box::hint));
+		assertFalse(HudLayout.defaults().toJson().contains("hint"), "reset all + presets get none");
+		HudLayout saved = HudLayout.fromJson(first.toJson());
+		assertTrue(saved.boxes.getFirst().hint());
+		assertTrue(saved.dropHints());
+		assertFalse(saved.dropHints());
+		assertEquals(HudLayout.defaults().toJson(), saved.toJson(), "dropped = plain defaults, no hint key");
+	}
+
+	@Test
 	void missingValuesShowADashOrTheExample() {
 		Box spawn = HudLayout.defaults().boxes.get(1);
 		HudData empty = HudData.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults());

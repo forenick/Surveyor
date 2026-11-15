@@ -230,10 +230,10 @@ public final class CoinBreakdown {
 		return percent == 0 ? "<1%" : percent + "%";
 	}
 
-	// mined = ≈ like fine gems, raw metal stays whole
+	// mined 1 decimal like fine gems, raw metal stays whole
 	public static String count(Part part, String item, double count) {
-		boolean approx = part == Part.MINED || part == Part.MINED_METAL && Ladder.metal(item) == null;
-		if (approx) return "≈" + Format.decimal(count);
+		boolean decimal = part == Part.MINED || part == Part.MINED_METAL && Ladder.metal(item) == null;
+		if (decimal) return Format.decimal(count);
 		return Format.number(Math.round(count));
 	}
 

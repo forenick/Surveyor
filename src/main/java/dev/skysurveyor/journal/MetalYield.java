@@ -55,7 +55,7 @@ public record MetalYield(String metal, long raw, long enchanted, long refined) {
 		return items;
 	}
 
-	// raw whole, others ≈ like fine gems. f.e. "≈301.3 Enchanted Tungsten"
+	// raw whole, others 1 decimal like fine gems. f.e. "301.3 Enchanted Tungsten"
 	public String text(int tier) {
 		Ladder ladder = ladder();
 		if (ladder == null) {
@@ -64,13 +64,13 @@ public record MetalYield(String metal, long raw, long enchanted, long refined) {
 		return amount(ladder, tier) + " " + ladder.name(tier, null);
 	}
 
-	// stats record, tier only like "≈391.0 Fine". f.e. "≈301.3 Enchanted", "48,531 Tungsten"
+	// stats record, tier only like "391.0 Fine". f.e. "301.3 Enchanted", "48,531 Tungsten"
 	public String shortText(int tier) {
 		if (ladder() == null || tier == RAW) return amount(RAW) + " " + metal;
 		return amount(tier) + (tier == ENCHANTED ? " Enchanted" : " Refined");
 	}
 
-	// no name, f.e. "≈301.3". null ladder = raw count
+	// no name, f.e. "301.3". null ladder = raw count
 	public String amount(int tier) {
 		Ladder ladder = ladder();
 		return ladder == null ? Format.number(raw) : amount(ladder, tier);
@@ -78,6 +78,6 @@ public record MetalYield(String metal, long raw, long enchanted, long refined) {
 
 	private String amount(Ladder ladder, int tier) {
 		if (tier == RAW) return Format.number(Math.round(in(ladder, RAW)));
-		return "≈" + Format.decimal(in(ladder, tier));
+		return Format.decimal(in(ladder, tier));
 	}
 }

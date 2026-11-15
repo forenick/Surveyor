@@ -59,7 +59,7 @@ public final class LiveHud {
 	// display choice
 	private static final long TOAST_FADE = 300;
 	private static final DateTimeFormatter BACKUP_TIME = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
-	private static final String DEFAULT_JSON = HudLayout.defaults().toJson();
+	private static final String DEFAULT_JSON = HudLayout.firstStart().toJson();
 	// locale's own 12h/24h
 	private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT);
 	private static final String MOD_VERSION = Surveyor.modVersion();
@@ -68,7 +68,7 @@ public final class LiveHud {
 	private final LiveJournal journal;
 	private final LiveMoney money;
 	private final LiveSettings settings;
-	private HudLayout layout = HudLayout.defaults();
+	private HudLayout layout = HudLayout.firstStart();
 	// movable shaft toast, client thread only
 	private ToastText toast;
 	private long toastAt;

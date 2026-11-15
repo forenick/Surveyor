@@ -81,7 +81,7 @@ class SettingsListTest {
 
 	@Test
 	void resetCategoryLeavesOthers() {
-		Settings changed = Settings.DEFAULTS.withJournal(new JournalSettings(false)).withMoney(MoneySettings.DEFAULTS.withGemTier(MoneySettings.GemTier.FINE));
+		Settings changed = Settings.DEFAULTS.withJournal(JournalSettings.DEFAULTS.withByDay(false)).withMoney(MoneySettings.DEFAULTS.withGemTier(MoneySettings.GemTier.FINE));
 		Settings reset = money().reset(changed);
 		assertEquals(MoneySettings.DEFAULTS, reset.money());
 		assertFalse(reset.journal().byDay());

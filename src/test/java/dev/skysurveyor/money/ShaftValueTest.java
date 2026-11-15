@@ -79,8 +79,9 @@ class ShaftValueTest {
 		ShaftValue value = value(MoneySettings.DEFAULTS);
 		// 10 fine = 1/8 flawless
 		assertEquals(300_000 * TAX, value.total(Part.MINED), 1e-6);
-		// glossy only, rough sapphire has no flawless price
-		assertEquals(100_000 * TAX, value.total(Part.OTHER), 1e-6);
+		// glossy own row, rough sapphire has no flawless price
+		assertEquals(100_000 * TAX, value.total(Part.GLOSSY), 1e-6);
+		assertEquals(0, value.total(Part.OTHER), 1e-6);
 		// 20 flawed onyx = 1/4 fine = 6,250, eggs 12k, tungsten 80k taxed, wisp = lowest bin w/o tax
 		assertEquals((6_250 + 12_000 + 80_000) * TAX + 60_000_000, value.total(Part.CORPSES), 1e-6);
 		assertEquals(280_000 * TAX, value.total(Part.SCRAP), 1e-6);
@@ -175,8 +176,8 @@ class ShaftValueTest {
 		Map<String, Long> sacks = Map.of("Rough Jade Gemstone", 1_000L, "Flawed Onyx Gemstone", 20L, "Glossy Gemstone", 2L);
 		JournalEntry old = EntryBuilder.from(e).sacksAdded(sacks).crystals(null).otherDrops(null).build();
 		ShaftValue value = ShaftValue.of(old, PRICES::get, MoneySettings.DEFAULTS, IDS, PATTERNS);
-		assertEquals(List.of(new Line(Part.OTHER, "Glossy Gemstone", 2, 100_000 * TAX)),
-				value.lines().stream().filter(l -> l.part() == Part.OTHER).toList());
+		assertEquals(List.of(new Line(Part.GLOSSY, "Glossy Gemstone", 2, 100_000 * TAX)),
+				value.lines().stream().filter(l -> l.part() == Part.GLOSSY).toList());
 		assertTrue(value.lines().stream().noneMatch(l -> l.part() == Part.CRYSTALS));
 	}
 
@@ -234,7 +235,7 @@ class ShaftValueTest {
 	void chatSummaryLine() {
 		List<String> lines = SummaryText.lines(entry(), null, value(MoneySettings.DEFAULTS), MoneySettings.DEFAULTS);
 		String coins = lines.stream().filter(l -> l.contains("Coins")).findFirst().orElseThrow();
-		assertEquals(" §7Coins §6+58.4M §8(gems 296.6k, other 98.9k, corpses 60.1M, scrap 276.9k, crystals 3.0M, keys -2.8M,"
+		assertEquals(" §7Coins §6+58.4M §8(gems 296.6k, glossy 98.9k, corpses 60.1M, scrap 276.9k, crystals 3.0M, keys -2.8M,"
 				+ " campfires -2.5M) §c1 item without a price", coins);
 		assertNull(lines.stream().filter(l -> l.contains("no prices")).findFirst().orElse(null));
 	}
@@ -374,13 +375,13 @@ class ShaftValueTest {
 	@Test
 	void metalSummaryAndCounts() {
 		List<String> lines = SummaryText.lines(metalEntry(), null, metalValue(MoneySettings.DEFAULTS), MoneySettings.DEFAULTS);
-		assertTrue(lines.contains(" §7Metal §f≈2.6 Enchanted Tungsten"), lines.toString());
-		assertTrue(lines.stream().anyMatch(l -> l.contains("(metal 25.5k, other")), lines.toString());
+		assertTrue(lines.contains(" §7Metal §f2.6 Enchanted Tungsten"), lines.toString());
+		assertTrue(lines.stream().anyMatch(l -> l.contains("(metal 25.5k, glossy")), lines.toString());
 		List<String> raw = SummaryText.lines(metalEntry(), null, null, MoneySettings.DEFAULTS.withMetalTier(MetalTier.RAW));
 		assertTrue(raw.contains(" §7Metal §f412 Tungsten"), raw.toString());
 		assertFalse(String.join("\n", SummaryText.lines(entry(), null, null, MoneySettings.DEFAULTS)).contains("Metal"));
 		assertEquals("412", CoinBreakdown.count(Part.MINED_METAL, "Tungsten", 412));
-		assertEquals("≈2.6", CoinBreakdown.count(Part.MINED_METAL, "Enchanted Tungsten", 412 / 160.0));
-		assertEquals("≈0.1", CoinBreakdown.count(Part.MINED, "Flawless Jade Gemstone", 0.125));
+		assertEquals("2.6", CoinBreakdown.count(Part.MINED_METAL, "Enchanted Tungsten", 412 / 160.0));
+		assertEquals("0.1", CoinBreakdown.count(Part.MINED, "Flawless Jade Gemstone", 0.125));
 	}
 }

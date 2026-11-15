@@ -29,6 +29,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import dev.skysurveyor.detection.LiveTracker;
+import dev.skysurveyor.hud.EditHudScreen;
 import dev.skysurveyor.hud.LiveHud;
 import dev.skysurveyor.journal.LiveJournal;
 import dev.skysurveyor.money.LiveMoney;
@@ -68,6 +69,7 @@ public class Surveyor implements ClientModInitializer {
 	// opens next tick once the chat screen is closed
 	private boolean openJournal;
 	private boolean openSettings;
+	private boolean openHud;
 
 	@Override
 	public void onInitializeClient() {
@@ -121,6 +123,7 @@ public class Surveyor implements ClientModInitializer {
 				.executes(this::openJournal)
 				.then(ClientCommands.literal("journal").executes(this::openJournal))
 				.then(ClientCommands.literal("settings").executes(this::openSettings))
+				.then(ClientCommands.literal("hud").executes(this::openHud))
 				.then(ClientCommands.literal("record")
 						.then(ClientCommands.literal("start").executes(this::startRecording))
 						.then(ClientCommands.literal("stop").executes(this::stopRecording)))
@@ -141,6 +144,11 @@ public class Surveyor implements ClientModInitializer {
 		return 1;
 	}
 
+	private int openHud(CommandContext<FabricClientCommandSource> context) {
+		openHud = true;
+		return 1;
+	}
+
 	private static void moveOldDataFolder() {
 		Path gameDir = FabricLoader.getInstance().getGameDir();
 		try {
@@ -153,6 +161,12 @@ public class Surveyor implements ClientModInitializer {
 
 	private void openJournalIfAsked(Minecraft client) {
 		while (JOURNAL_KEY.consumeClick()) openJournal = true;
+		if (openHud) {
+			openHud = false;
+			// no parent, done goes back to the game
+			client.gui.setScreen(new EditHudScreen(null, HUD));
+			return;
+		}
 		if (!openJournal && !openSettings) return;
 		boolean settings = openSettings;
 		openJournal = false;
