@@ -135,7 +135,7 @@ public final class HudLayout {
 		public void setTarget(String target) {
 			HudValue value = hudValue();
 			if (value == null) return;
-			if (value.defaultPrefix(range(), target()).equals(prefix)) prefix = value.defaultPrefix(range(), target);
+			if (value.isDefaultPrefix(prefix)) prefix = value.defaultPrefix(range(), target);
 			if (Objects.equals(valueColor, value.defaultColor(target()))) valueColor = value.defaultColor(target);
 			this.target = !value.pinsTarget() && target.equals(value.defaultTarget()) ? null : target;
 		}
@@ -147,7 +147,7 @@ public final class HudLayout {
 		// a label nobody typed follows the range
 		public void setRange(Range range) {
 			HudValue value = hudValue();
-			if (value != null && (value.defaultPrefix(range(), target()).equals(prefix) || value.oldDefaultPrefix(prefix))) {
+			if (value != null && value.isDefaultPrefix(prefix)) {
 				prefix = value.defaultPrefix(range, target());
 			}
 			this.range = range;
@@ -327,7 +327,7 @@ public final class HudLayout {
 				new Preset("Spawn", "Spawn timer and average spawn", HudLayout::spawnBox),
 				new Preset("Session", "Shafts, shafts per hour, powder and corpse Fine", HudLayout::sessionBox),
 				new Preset("Current shaft", "Time inside, corpses, campfires and coins", HudLayout::shaftBox),
-				new Preset("All-time totals", "Shafts, powder and corpse Fine, all-time", HudLayout::allTimeBox),
+				new Preset("All-time", "Shafts, powder and corpse Fine, all-time", HudLayout::allTimeBox),
 				new Preset("Session profit", "Coins this session, per hour, per shaft and session length", HudLayout::moneyBox),
 				new Preset("Performance", "FPS, ping and TPS", HudLayout::performanceBox));
 	}

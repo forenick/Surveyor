@@ -1386,7 +1386,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		panel.child(header);
 		for (HudValue.Group group : HudValue.Group.values()) {
 			panel.child(section(group.displayName()));
-			for (HudValue value : HudValue.values()) {
+			for (HudValue value : HudValue.listed()) {
 				if (value.group() != group) continue;
 				HoverRow row = new HoverRow();
 				int nameWidth = 88 + (inner() - (PANEL_MIN - 10)) / 2;
@@ -1619,7 +1619,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 			for (int i = 0; i < formats.size(); i++) {
 				int format = i;
 				tip(options.add(choice(formats.get(i), line.format == i, () -> line.format = format)),
-						"Shows as " + HudFormat.example(value.kind(), i, HudBoxText.suffix(value, line.range())));
+						"Shows as " + HudFormat.example(value.kind(), i, HudBoxText.suffix(value, line.range(), line.prefix)));
 			}
 			panel.child(keyRow("Format", options));
 		}
@@ -1845,7 +1845,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		int inner = listWidth() - 8 - 3;
 		for (HudValue.Group group : HudValue.Group.values()) {
 			List<HudValue> shown = new ArrayList<>();
-			for (HudValue value : HudValue.values()) {
+			for (HudValue value : HudValue.listed()) {
 				if (value.group() == group && matches(value, query)) shown.add(value);
 			}
 			if (shown.isEmpty()) continue;

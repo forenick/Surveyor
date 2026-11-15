@@ -4,6 +4,13 @@
 
 ## Unreleased
 
+### 0.25.0-periods.1
+- New default HUD labels, period after the name: "Coins/h: ", "Coins all-time: ", "Outside coins: ", "Lapis corpses: ", "Jasper drystreak: " and more.
+- A per hour value no longer shows "/h" twice when its label says per hour.
+- Glacite Powder from shafts is now Shaft powder, Avg coins per shaft is now Coins per shaft.
+- Add line groups: Spawn, Shafts and loot, Current shaft, Coins, Other and Game.
+- All-time totals preset renamed to All-time.
+
 ### 0.25.0-alpha.2
 - Frame boxes and the Frame toast snap and keep their margin by the frame's edge.
 

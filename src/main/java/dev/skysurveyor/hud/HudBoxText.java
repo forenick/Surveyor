@@ -23,6 +23,9 @@ public final class HudBoxText {
 	static final String HIDE_START = "§";
 	static final String HIDE_END = "§";
 	private static final Pattern HIDDEN = Pattern.compile(Pattern.quote(HIDE_START) + ".*?" + Pattern.quote(HIDE_END));
+	// text before a rate says /h already. \b so w/helmet doesnt count
+	private static final Pattern SAYS_RATE = Pattern.compile("(?i)(/\\s*h(r|our)?\\b|per hour|hourly)");
+	private static final String PER_HOUR = "/h";
 
 	private HudBoxText() {
 	}
@@ -72,7 +75,7 @@ public final class HudBoxText {
 		Range range = line.range();
 		String prefix = range == Range.SHAFT && !data.inShaft() ? lastShaft(line.prefix) : line.prefix;
 		String text = line.dash() && !data.inShaft() && hudValue.followsShaft(range) ? HudFormat.MISSING
-				: text(hudValue, range, line.target(), line.format, data, example);
+				: oncePerHour(line.prefix, text(hudValue, range, line.target(), line.format, data, example));
 		return label + prefix + "§" + color + styles + paint(text, color, styles);
 	}
 
@@ -148,6 +151,7 @@ public final class HudBoxText {
 		StringBuilder out = new StringBuilder("§").append(color).append(codes(styles));
 		Matcher tags = TAG.matcher(text);
 		int i = 0;
+		int since = 0;
 		while (i < text.length()) {
 			char c = text.charAt(i);
 			if (c == '&' && i + 1 < text.length()) {
@@ -191,12 +195,14 @@ public final class HudBoxText {
 				boolean dash = parsed.error() == null && line.dash() && !data.inShaft() && followsShaft(parsed.node());
 				String shown = parsed.error() != null ? null : dash ? HudFormat.MISSING : tagText(parsed.node(), data, example);
 				if (shown != null) {
+					shown = oncePerHour(text.substring(since, i), shown);
 					// a - gets no rule colour
 					String rule = shown.equals(HudFormat.MISSING) ? null : colors.get(HudExpr.key(parsed.node()));
 					if (rule != null) out.append('§').append(rule).append(codes(styles));
 					out.append(paint(shown, rule != null ? rule : color, codes(styles)));
 					if (rule != null) out.append('§').append(color).append(codes(styles));
 					i = tags.end();
+					since = i;
 					continue;
 				}
 			}
@@ -405,6 +411,21 @@ public final class HudBoxText {
 	}
 
 	public static String suffix(HudValue value, Range range) {
-		return range == Range.PER_HOUR ? "/h" : value.unit();
+		return range == Range.PER_HOUR ? PER_HOUR : value.unit();
+	}
+
+	// as drawn after this label, /h shows once
+	public static String suffix(HudValue value, Range range, String before) {
+		String suffix = suffix(value, range);
+		return suffix.equals(PER_HOUR) && saysRate(before) ? "" : suffix;
+	}
+
+	static boolean saysRate(String text) {
+		return text != null && SAYS_RATE.matcher(text).find();
+	}
+
+	// "Coins/h: 46.8M", not 46.8M/h
+	static String oncePerHour(String before, String shown) {
+		return shown.endsWith(PER_HOUR) && saysRate(before) ? shown.substring(0, shown.length() - PER_HOUR.length()) : shown;
 	}
 }
