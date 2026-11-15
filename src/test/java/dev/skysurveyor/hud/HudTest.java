@@ -23,6 +23,8 @@ import dev.skysurveyor.hud.HudLayout.Box;
 import dev.skysurveyor.hud.HudLayout.Line;
 import dev.skysurveyor.hud.HudValue.Kind;
 import dev.skysurveyor.hud.HudValue.Range;
+import dev.skysurveyor.journal.BreakEntry;
+import dev.skysurveyor.journal.Breaks;
 import dev.skysurveyor.journal.EntryBuilder;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalFile;
@@ -380,6 +382,29 @@ class HudTest {
 		TextPatterns patterns = TextPatterns.defaults();
 		return HudData.live(SessionTotals.of(entries, patterns), Totals.of(entries, patterns),
 				Totals.of(List.of(entries.getLast()), patterns), null, null, now, ShaftNames.defaults());
+	}
+
+	// made-up 20 min break after the last shaft, the live rates stop at 2 min of it
+	@Test
+	void liveRatesLeaveBreaksOut() throws Exception {
+		List<JournalEntry> entries = realJournal();
+		long end = entries.getLast().enteredAt() + entries.getLast().durationMillis();
+		long start = entries.getFirst().sessionId();
+		long now = end + 20 * 60_000;
+		List<BreakEntry> breaks = List.of(new BreakEntry(BreakEntry.VERSION, start, end, now));
+		long breakMillis = Breaks.counted(breaks, start, now);
+		assertEquals(18 * 60_000, breakMillis);
+		TextPatterns patterns = TextPatterns.defaults();
+		HudData data = HudData.live(SessionTotals.of(entries, patterns).withBreaks(breaks), Totals.of(entries, patterns), null, null, null, now,
+				ShaftNames.defaults()).money(new HudData.Money(null, 12_000_000.0, null, 0, 3_000_000.0, null, start, breakMillis));
+		long counted = now - start - breakMillis;
+		assertEquals(15_000_000.0 * 3_600_000 / counted, (double) data.get(HudValue.COINS, Range.PER_HOUR), 1e-6);
+		assertEquals(entries.size() * 3_600_000.0 / counted, (double) data.get(HudValue.SHAFTS_PER_HOUR, null), 1e-9);
+
+		// session w/o shafts yet: 30 min, 10 of it not counted
+		HudData noShafts = HudData.live(SessionTotals.NONE, Totals.NONE, null, null, null, start + 30 * 60_000, ShaftNames.defaults())
+				.money(new HudData.Money(null, null, null, 0, 3_000_000.0, 3_000_000.0, start, 10 * 60_000));
+		assertEquals(9_000_000.0, (double) noShafts.get(HudValue.COINS, Range.PER_HOUR), 1e-6);
 	}
 
 	@Test

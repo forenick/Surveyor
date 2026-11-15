@@ -46,23 +46,32 @@ public final class CoinBreakdown {
 		return lines;
 	}
 
-	// session coins tile, tax null = none taken off
 	public static List<String> session(MoneyStats money, Double perHour, Double tax, MoneySettings settings, int maxHeight) {
+		return session(money, perHour, 0, tax, settings, maxHeight);
+	}
+
+	// session coins tile, tax null = none taken off, breakMillis = not counted per hour
+	public static List<String> session(MoneyStats money, Double perHour, long breakMillis, Double tax, MoneySettings settings,
+			int maxHeight) {
 		List<String> lines = List.of();
 		for (int items = MOST_ITEMS; items >= 0; items--) {
-			lines = sessionWith(money, perHour, tax, settings, items, true);
+			lines = sessionWith(money, perHour, breakMillis, tax, settings, items, true);
 			if (height(lines) <= maxHeight) break;
 		}
 		return lines;
 	}
 
-	// shift: parts + items left out
 	public static List<String> sessionShort(MoneyStats money, Double perHour, Double tax, MoneySettings settings) {
-		return sessionWith(money, perHour, tax, settings, 0, false);
+		return sessionShort(money, perHour, 0, tax, settings);
 	}
 
-	private static List<String> sessionWith(MoneyStats money, Double perHour, Double tax, MoneySettings settings, int items,
-			boolean detailed) {
+	// shift: parts + items left out
+	public static List<String> sessionShort(MoneyStats money, Double perHour, long breakMillis, Double tax, MoneySettings settings) {
+		return sessionWith(money, perHour, breakMillis, tax, settings, 0, false);
+	}
+
+	private static List<String> sessionWith(MoneyStats money, Double perHour, long breakMillis, Double tax, MoneySettings settings,
+			int items, boolean detailed) {
 		List<String> lines = new ArrayList<>();
 		lines.add("§fCoins this session");
 		gap(lines);
@@ -98,6 +107,7 @@ public final class CoinBreakdown {
 		}
 		gap(lines);
 		lines.add("§7Per hour " + (perHour == null ? "§8after " + JournalStats.MIN_RATE_MILLIS / 60_000 + " minutes" : coins(perHour)));
+		if (perHour != null && breakMillis > 0) lines.add("§8Breaks left out: " + Format.duration(breakMillis));
 		if (money.perShaft() != null) lines.add("§7Per shaft " + coins(money.perShaft()) + (outside ? " §8(shafts only)" : ""));
 		gap(lines);
 		lines.add(pricing(settings));

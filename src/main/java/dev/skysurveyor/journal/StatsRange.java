@@ -49,4 +49,10 @@ public enum StatsRange {
 		for (SessionSummary session : newestFirst.reversed()) mining.addAll(session.mining());
 		return mining;
 	}
+
+	public static List<BreakEntry> breaks(List<SessionSummary> newestFirst) {
+		List<BreakEntry> breaks = new ArrayList<>();
+		for (SessionSummary session : newestFirst.reversed()) breaks.addAll(session.breaks());
+		return breaks;
+	}
 }

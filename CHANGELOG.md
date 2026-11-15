@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.24.0-alpha.18
+- Per hour rates stop counting after 2 minutes without mining.
+- Hover a session's length to see how much was a break.
+- Time shafting on the Stats tab leaves breaks out.
+
 ### 0.24.0-alpha.17
 - Prices stay up to date during long shafts.
 

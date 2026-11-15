@@ -37,6 +37,8 @@ import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.hud.HudData.SessionTotals;
 import dev.skysurveyor.hud.HudData.Totals;
 import dev.skysurveyor.hud.HudLayout.Box;
+import dev.skysurveyor.journal.BreakEntry;
+import dev.skysurveyor.journal.Breaks;
 import dev.skysurveyor.journal.Journal;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats;
@@ -319,10 +321,13 @@ public final class LiveHud {
 		Totals thisShaft = shaft != null ? Totals.of(shaft, patterns) : lastShaft;
 		Double shaftCoins = shaft != null ? MoneyStats.net(money.live(shaft)) : lastShaftCoins;
 		int metalTier = money.settings().metalTierUsed().tier();
-		data = HudData.live(totals, allTime, thisShaft, journal.spawnTimerMillis(now), shaft, now, ShaftNames.defaults(), metalTier)
+		List<BreakEntry> breaks = journal.sessionBreaks(session, now);
+		long breakMillis = session == null ? 0 : Breaks.counted(breaks, session.id(), now);
+		data = HudData.live(totals.withBreaks(breaks), allTime, thisShaft, journal.spawnTimerMillis(now), shaft, now, ShaftNames.defaults(),
+				metalTier)
 				.lastShaft(lastEntry, ShaftNames.defaults())
 				.money(new HudData.Money(shaftCoins, sessionCoins, allTimeCoins, coinsUpTo, outsideSession, outsideAllTime,
-						session == null ? null : session.id()))
+						session == null ? null : session.id(), breakMillis))
 				.extra(extra(session, shaft, now))
 				.game(game(client, now));
 		prepared = null;
@@ -364,7 +369,7 @@ public final class LiveHud {
 			pbChanges = changes;
 			pbFirst = first;
 			pbFirstMining = firstMining;
-			computePbs(list, all, journal.mining(0), changes);
+			computePbs(list, all, journal.mining(0), journal.breaks(), changes);
 		}
 		int tier = money.settings().metalTierUsed().tier();
 		Map<String, String> texts = new HashMap<>();
@@ -378,7 +383,8 @@ public final class LiveHud {
 	}
 
 	// each shaft valued once, uncached compute is safe on the io thread
-	private void computePbs(List<PersonalBests.Def> list, List<JournalEntry> all, List<MiningEntry> mining, int changes) {
+	private void computePbs(List<PersonalBests.Def> list, List<JournalEntry> all, List<MiningEntry> mining, List<BreakEntry> breaks,
+			int changes) {
 		Minecraft client = Minecraft.getInstance();
 		try {
 			pbPending = true;
@@ -389,7 +395,7 @@ public final class LiveHud {
 					pbNetsChanges = changes;
 				}
 				for (JournalEntry entry : all) pbNets.computeIfAbsent(entry, e -> MoneyStats.net(money.compute(e)));
-				List<JournalStats.SessionSummary> sessions = JournalStats.sessions(all, mining);
+				List<JournalStats.SessionSummary> sessions = JournalStats.sessions(all, mining, breaks);
 				for (JournalStats.SessionSummary session : sessions) {
 					for (MiningEntry entry : session.mining()) if (!pbOutside.containsKey(entry)) pbOutside.put(entry, money.compute(entry));
 				}

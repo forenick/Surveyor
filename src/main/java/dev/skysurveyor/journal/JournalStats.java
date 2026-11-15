@@ -36,10 +36,18 @@ public final class JournalStats {
 	public record CorpseCount(int looted, int total) {
 	}
 
-	// mining = outside shafts, empty before 0.24.0-alpha.11
-	public record SessionSummary(long id, List<JournalEntry> entries, List<MiningEntry> mining) {
+	// mining = outside shafts, empty before 0.24.0-alpha.11. breaks = none before 0.24.0-alpha.18
+	public record SessionSummary(long id, List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks) {
 		public SessionSummary(long id, List<JournalEntry> entries) {
-			this(id, entries, List.of());
+			this(id, entries, List.of(), List.of());
+		}
+
+		public SessionSummary(long id, List<JournalEntry> entries, List<MiningEntry> mining) {
+			this(id, entries, mining, List.of());
+		}
+
+		public SessionSummary withBreaks(List<BreakEntry> breaks) {
+			return new SessionSummary(id, entries, mining, breaks);
 		}
 
 		public long start() {
@@ -52,8 +60,27 @@ public final class JournalStats {
 			return mining.isEmpty() ? end : Math.max(end, mining.getLast().at());
 		}
 
+		// wall clock, breaks included
 		public long lengthMillis() {
 			return end() - start();
+		}
+
+		public long breakMillis() {
+			return breakMillis(end());
+		}
+
+		// not counted per hour, breaks ended by then
+		public long breakMillis(long now) {
+			return Breaks.counted(breaks, start(), Math.max(end(), now));
+		}
+
+		// what every per hour rate divides by
+		public long rateMillis() {
+			return rateMillis(end());
+		}
+
+		public long rateMillis(long now) {
+			return Math.max(end(), now) - start() - breakMillis(now);
 		}
 
 		public int shafts() {
@@ -77,7 +104,7 @@ public final class JournalStats {
 		}
 
 		public Double perHour(double amount, long now) {
-			return JournalStats.perHour(amount, Math.max(end(), now) - start());
+			return JournalStats.perHour(amount, rateMillis(now));
 		}
 
 		public long powder() {
@@ -149,8 +176,12 @@ public final class JournalStats {
 		return sessions(entries, List.of());
 	}
 
-	// sessions w/o a shaft dont show, their mining neither
 	public static List<SessionSummary> sessions(List<JournalEntry> entries, List<MiningEntry> mining) {
+		return sessions(entries, mining, List.of());
+	}
+
+	// sessions w/o a shaft dont show, their mining + breaks neither
+	public static List<SessionSummary> sessions(List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks) {
 		Map<Long, List<JournalEntry>> bySession = new LinkedHashMap<>();
 		for (JournalEntry entry : entries) {
 			bySession.computeIfAbsent(entry.sessionId(), id -> new ArrayList<>()).add(entry);
@@ -159,8 +190,13 @@ public final class JournalStats {
 		for (MiningEntry entry : mining) {
 			if (bySession.containsKey(entry.sessionId())) outside.computeIfAbsent(entry.sessionId(), id -> new ArrayList<>()).add(entry);
 		}
+		Map<Long, List<BreakEntry>> paused = new HashMap<>();
+		for (BreakEntry entry : breaks) {
+			if (bySession.containsKey(entry.sessionId())) paused.computeIfAbsent(entry.sessionId(), id -> new ArrayList<>()).add(entry);
+		}
 		List<SessionSummary> sessions = new ArrayList<>();
-		bySession.forEach((id, list) -> sessions.add(new SessionSummary(id, List.copyOf(list), List.copyOf(outside.getOrDefault(id, List.of())))));
+		bySession.forEach((id, list) -> sessions.add(new SessionSummary(id, List.copyOf(list), List.copyOf(outside.getOrDefault(id, List.of())),
+				List.copyOf(paused.getOrDefault(id, List.of())))));
 		sessions.sort(Comparator.comparingLong(SessionSummary::start).reversed());
 		return sessions;
 	}
@@ -215,7 +251,12 @@ public final class JournalStats {
 	}
 
 	public static AllTime allTime(List<JournalEntry> entries, List<MiningEntry> mining) {
-		List<SessionSummary> sessions = sessions(entries, mining);
+		return allTime(entries, mining, List.of());
+	}
+
+	// timeMillis = w/o breaks, what the avg rates divide by
+	public static AllTime allTime(List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks) {
+		List<SessionSummary> sessions = sessions(entries, mining, breaks);
 		List<SessionSummary> oldestFirst = new ArrayList<>(sessions);
 		oldestFirst.sort(Comparator.comparingLong(SessionSummary::start));
 
@@ -250,7 +291,7 @@ public final class JournalStats {
 		}
 
 		return new AllTime(entries.size(), sessions.size(),
-				sessions.stream().mapToLong(SessionSummary::lengthMillis).sum(), powder,
+				sessions.stream().mapToLong(SessionSummary::rateMillis).sum(), powder,
 				orderedMap(looted), averageSearch(entries), List.copyOf(oldestFirst), byTotal(types), orderedMap(seen), orderedMap(shaftsWithCorpse),
 				drops(lootSeen, dropped));
 	}

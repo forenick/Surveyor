@@ -25,6 +25,7 @@ public final class LiveJournal {
 	private final OutsideMining outside;
 	private final Stash stash;
 	private final PriceCheck priceCheck = new PriceCheck();
+	private final Breaks breaks;
 	private final LiveMoney money;
 	private final LiveSettings settings;
 	// client thread only
@@ -36,6 +37,9 @@ public final class LiveJournal {
 	// client thread only
 	private final List<StashEntry> stashed = new ArrayList<>();
 	private JsonLinesFile<StashEntry> stashFile;
+	// client thread only
+	private final List<BreakEntry> paused = new ArrayList<>();
+	private JsonLinesFile<BreakEntry> breaksFile;
 	private Consumer<ToastText> toasts = text -> {
 	};
 	private final List<Consumer<JournalEntry>> entryListeners = new ArrayList<>();
@@ -44,6 +48,7 @@ public final class LiveJournal {
 		journal = new Journal(TextPatterns.defaults(), inMiningArea, this::onEntry);
 		outside = new OutsideMining(TextPatterns.defaults(), inMiningArea, journal::activeSession, this::onMining);
 		stash = new Stash(TextPatterns.defaults(), inMiningArea, journal::activeSession, this::onStash);
+		breaks = new Breaks(inMiningArea, journal::activeSession, this::onBreak);
 		this.money = money;
 		this.settings = settings;
 	}
@@ -61,17 +66,32 @@ public final class LiveJournal {
 		file.load().thenAccept(entries -> client.execute(() -> {
 			this.entries.addAll(0, entries);
 			journal.resume(this.entries);
+			resumeBreaks();
 			LOGGER.info("Loaded {} journal entries from {}", entries.size(), file.path());
 		}));
 		miningFile = new JsonLinesFile<>(file.path().resolveSibling("mining.jsonl"), MiningEntry.class,
 				entry -> entry.items() != null, "Surveyor mining", "Mining");
 		miningFile.load().thenAccept(entries -> client.execute(() -> {
 			mining.addAll(0, entries);
+			resumeBreaks();
 			LOGGER.info("Loaded {} mining entries from {}", entries.size(), miningFile.path());
 		}));
 		stashFile = new JsonLinesFile<>(file.path().resolveSibling("stash.jsonl"), StashEntry.class, entry -> entry.grew() > 0,
 				"Surveyor stash", "Stash");
 		stashFile.load().thenAccept(entries -> client.execute(() -> stashed.addAll(0, entries)));
+		breaksFile = new JsonLinesFile<>(file.path().resolveSibling("breaks.jsonl"), BreakEntry.class, entry -> entry.to() > entry.from(),
+				"Surveyor breaks", "Breaks");
+		breaksFile.load().thenAccept(entries -> client.execute(() -> paused.addAll(0, entries)));
+	}
+
+	// a restart mid session is a gap too
+	private void resumeBreaks() {
+		Journal.Session session = journal.session();
+		if (session == null) return;
+		long last = -1;
+		if (!entries.isEmpty() && entries.getLast().sessionId() == session.id()) last = entries.getLast().endedAt();
+		if (!mining.isEmpty() && mining.getLast().sessionId() == session.id()) last = Math.max(last, mining.getLast().at());
+		if (last >= 0) breaks.resume(session.id(), last);
 	}
 
 	public void onEvent(ShaftEvent event) {
@@ -80,6 +100,7 @@ public final class LiveJournal {
 		journal.onEvent(event, now);
 		outside.onEvent(event, now);
 		stash.onEvent(event, now);
+		breaks.onEvent(event, now);
 		// prices age in a long shaft too
 		if (priceCheck.onEvent(event, now)) money.refresh();
 		logTimerStart(wasRunning);
@@ -96,6 +117,7 @@ public final class LiveJournal {
 		outside.onBlockHit(now);
 		stash.onBlockHit(now);
 		priceCheck.onBlockHit(now);
+		breaks.onBlockHit(now);
 		logTimerStart(wasRunning);
 	}
 
@@ -163,6 +185,20 @@ public final class LiveJournal {
 		return Stash.grew(stashed, sessionId);
 	}
 
+	public List<BreakEntry> breaks() {
+		return List.copyOf(paused);
+	}
+
+	// saved + the one going on now, for live rates. client thread only
+	public List<BreakEntry> sessionBreaks(Journal.Session session, long now) {
+		if (session == null) return List.of();
+		List<BreakEntry> list = new ArrayList<>();
+		for (BreakEntry entry : paused) if (entry.sessionId() == session.id()) list.add(entry);
+		BreakEntry current = breaks.current(now);
+		if (current != null && current.sessionId() == session.id()) list.add(current);
+		return list;
+	}
+
 	public Long spawnTimerMillis(long now) {
 		return journal.spawnTimerMillis(now);
 	}
@@ -175,6 +211,7 @@ public final class LiveJournal {
 		if (file != null) file.close();
 		if (miningFile != null) miningFile.close();
 		if (stashFile != null) stashFile.close();
+		if (breaksFile != null) breaksFile.close();
 	}
 
 	// keeps prices fresh while mining, fetches only whats stale
@@ -183,6 +220,11 @@ public final class LiveJournal {
 		mining.add(entry);
 		if (miningFile != null) miningFile.append(entry);
 		money.refresh();
+	}
+
+	private void onBreak(BreakEntry entry) {
+		paused.add(entry);
+		if (breaksFile != null) breaksFile.append(entry);
 	}
 
 	private void onStash(StashEntry entry) {
