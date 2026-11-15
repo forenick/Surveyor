@@ -39,6 +39,8 @@ public final class LiveMoney {
 	// client thread only, saved entries only (live ones would pile up). cleared when changes() moves
 	private final Map<JournalEntry, ShaftValue> values = new IdentityHashMap<>();
 	private final Map<MiningEntry, List<ShaftValue.Line>> miningValues = new IdentityHashMap<>();
+	private final Map<JournalEntry, ShaftValue> untaxedValues = new IdentityHashMap<>();
+	private final Map<MiningEntry, List<ShaftValue.Line>> untaxedMining = new IdentityHashMap<>();
 	private int valuesAt = -1;
 	// client thread only, live value until the shaft or prices change
 	private Shaft liveShaft;
@@ -124,16 +126,48 @@ public final class LiveMoney {
 
 	// null = no prices at all yet. saved entries only, cached
 	public ShaftValue value(JournalEntry entry) {
-		int now = changes.get();
-		if (now != valuesAt) {
-			values.clear();
-			miningValues.clear();
-			valuesAt = now;
-		}
+		clearIfChanged();
 		if (values.containsKey(entry)) return values.get(entry);
 		ShaftValue value = compute(entry);
 		values.put(entry, value);
 		return value;
+	}
+
+	// same w/o bazaar tax, for the tax line. cached
+	public ShaftValue untaxed(JournalEntry entry) {
+		MoneySettings untaxed = untaxedSettings();
+		if (untaxed == null) return value(entry);
+		clearIfChanged();
+		if (untaxedValues.containsKey(entry)) return untaxedValues.get(entry);
+		ShaftValue value = compute(entry, untaxed);
+		untaxedValues.put(entry, value);
+		return value;
+	}
+
+	public List<ShaftValue.Line> untaxedLines(MiningEntry entry) {
+		MoneySettings untaxed = untaxedSettings();
+		if (untaxed == null) return lines(entry);
+		clearIfChanged();
+		if (untaxedMining.containsKey(entry)) return untaxedMining.get(entry);
+		List<ShaftValue.Line> lines = computeLines(entry, untaxed);
+		untaxedMining.put(entry, lines);
+		return lines;
+	}
+
+	// null = no tax to take off
+	private MoneySettings untaxedSettings() {
+		MoneySettings settings = settings();
+		return settings.isIronman() || settings.bazaarTax() == 0 ? null : settings.withBazaarTax(0);
+	}
+
+	private void clearIfChanged() {
+		int now = changes.get();
+		if (now == valuesAt) return;
+		values.clear();
+		miningValues.clear();
+		untaxedValues.clear();
+		untaxedMining.clear();
+		valuesAt = now;
 	}
 
 	// null = no prices at all yet. saved entries only, cached
@@ -144,12 +178,7 @@ public final class LiveMoney {
 
 	// per item, null = no prices at all yet. saved entries only, cached
 	public List<ShaftValue.Line> lines(MiningEntry entry) {
-		int now = changes.get();
-		if (now != valuesAt) {
-			values.clear();
-			miningValues.clear();
-			valuesAt = now;
-		}
+		clearIfChanged();
 		if (miningValues.containsKey(entry)) return miningValues.get(entry);
 		List<ShaftValue.Line> lines = computeLines(entry);
 		miningValues.put(entry, lines);
@@ -163,8 +192,11 @@ public final class LiveMoney {
 	}
 
 	private List<ShaftValue.Line> computeLines(MiningEntry entry) {
+		return computeLines(entry, settings());
+	}
+
+	private List<ShaftValue.Line> computeLines(MiningEntry entry, MoneySettings settings) {
 		PriceBook book = book();
-		MoneySettings settings = settings();
 		boolean saved = settings.oldShafts() == OldShafts.THAT_DAY && entry.prices() != null && !entry.prices().isEmpty();
 		if (book.isEmpty() && !saved) return null;
 		ShaftValue.Prices prices = saved ? ShaftValue.layered(entry.prices(), book::get) : book::get;
@@ -185,8 +217,11 @@ public final class LiveMoney {
 
 	// uncached, any thread
 	public ShaftValue compute(JournalEntry entry) {
+		return compute(entry, settings());
+	}
+
+	private ShaftValue compute(JournalEntry entry, MoneySettings settings) {
 		PriceBook book = book();
-		MoneySettings settings = settings();
 		boolean saved = usesSavedPrices(entry, settings);
 		if (book.isEmpty() && !saved) return null;
 		ShaftValue.Prices prices = saved ? ShaftValue.layered(entry.prices(), book::get) : book::get;

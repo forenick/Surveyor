@@ -48,7 +48,7 @@ class CoinBreakdownTest {
 
 	@Test
 	void detailedSharesAndCosts() {
-		List<String> lines = CoinBreakdown.detailed(stats(), null, 0, false, 1000);
+		List<String> lines = CoinBreakdown.detailed(stats(), null, 0, false, null, 1000);
 		// income 3M + 3.5k + 602k per shaft
 		assertTrue(lines.contains("§fMined gems §6+6.0M §883%"), lines.toString());
 		assertTrue(lines.contains("  §7201.0 Fine Jade Gemstone §6+6.0M"), lines.toString());
@@ -59,14 +59,16 @@ class CoinBreakdownTest {
 		assertTrue(lines.contains("§c1 item without a price"));
 		assertEquals(CoinBreakdown.SHIFT_HINT, lines.getLast());
 		assertEquals("", lines.get(lines.size() - 2), "gap before the hint");
+		assertTrue(lines.stream().noneMatch(l -> l.contains("tax")), "no tax line w/o tax");
+		assertTrue(CoinBreakdown.detailed(stats(), null, 0, false, 70_000.0, 1000).contains("§7Bazaar tax taken off: 70.0k"));
 	}
 
 	@Test
 	void itemsCutToFit() {
 		MoneyStats stats = stats();
-		List<String> all = CoinBreakdown.detailed(stats, null, 0, false, 1000);
+		List<String> all = CoinBreakdown.detailed(stats, null, 0, false, null, 1000);
 		assertTrue(all.contains("  §71,280 Coal §6+2.0k"), "3 other drops all shown");
-		List<String> cut = CoinBreakdown.detailed(stats, null, 0, false, CoinBreakdown.height(all) - 1);
+		List<String> cut = CoinBreakdown.detailed(stats, null, 0, false, null, CoinBreakdown.height(all) - 1);
 		assertTrue(CoinBreakdown.height(cut) < CoinBreakdown.height(all));
 		assertTrue(cut.stream().anyMatch(l -> l.startsWith("  §8") && l.contains(" more ")), cut.toString());
 	}

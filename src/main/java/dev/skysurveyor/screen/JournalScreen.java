@@ -559,7 +559,10 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		FlowLayout coinsTile = tile(tileWidth, "Coins", coinText(sessionCoins));
 		if (sessionCoins != null) {
 			Double perHour = session.perHour(sessionCoins, session.end());
-			withTips(coinsTile, TooltipLines.of(CoinBreakdown.session(sessionMoney, perHour, tooltipHeight())));
+			double tax = tax(session.entries(), session.mining(), sessionMoney);
+			MoneySettings settings = Surveyor.MONEY.settings();
+			shiftTooltip(coinsTile, CoinBreakdown.session(sessionMoney, perHour, tax, settings, tooltipHeight()),
+					CoinBreakdown.sessionShort(sessionMoney, perHour, tax, settings));
 		}
 		tiles.child(coinsTile);
 		content.child(tiles);
@@ -1114,7 +1117,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		MoneyStats money = MoneyStats.of(rangeEntries, Surveyor.MONEY::value, rangeMining, Surveyor.MONEY::lines,
 				Surveyor.MONEY.settings().isIronman());
 
-		totals.child(coinsTotal(money, stats, beforeOutside(rangeSessions)));
+		totals.child(coinsTotal(money, stats, beforeOutside(rangeSessions), tax(rangeEntries, rangeMining, money)));
 		totals.child(keyValue("Powder", "§b" + Format.number(stats.powder())));
 		FlowLayout shafts = keyValue("Shafts", "§f" + stats.shafts());
 		shafts.margins(Insets.top(LINE_GAP));
@@ -1193,13 +1196,19 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		content.child(columns);
 	}
 
-	private FlowLayout coinsTotal(MoneyStats money, AllTime stats, boolean beforeOutside) {
+	private FlowLayout coinsTotal(MoneyStats money, AllTime stats, boolean beforeOutside, double tax) {
 		FlowLayout row = keyValue("Coins", coinText(money.total()));
 		if (money.total() == null) return row;
 		Double perHour = JournalStats.perHour(money.total(), stats.timeMillis());
-		shiftTooltip(row, CoinBreakdown.detailed(money, perHour, stats.timeMillis(), beforeOutside, tooltipHeight()),
+		shiftTooltip(row, CoinBreakdown.detailed(money, perHour, stats.timeMillis(), beforeOutside, tax, tooltipHeight()),
 				CoinBreakdown.basic(money, perHour, stats.timeMillis()));
 		return row;
+	}
+
+	// same entries valued w/o bazaar tax
+	private static double tax(List<JournalEntry> entries, List<MiningEntry> mining, MoneyStats money) {
+		MoneyStats untaxed = MoneyStats.of(entries, Surveyor.MONEY::untaxed, mining, Surveyor.MONEY::untaxedLines, money.ironman());
+		return MoneyStats.tax(money, untaxed);
 	}
 
 	private FlowLayout corpseRow(String type, int looted, MoneyStats money, JournalStats.Drops drops) {

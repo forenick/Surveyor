@@ -57,6 +57,26 @@ public record MoneyStats(Double coins, int valued, Map<Part, Double> parts, Map<
 		return plus(coins, outside);
 	}
 
+	// positive parts + outside, after tax
+	public double income() {
+		double income = 0;
+		for (double part : parts.values()) if (part > 0) income += part;
+		if (outside != null && outside > 0) income += outside;
+		return income;
+	}
+
+	// keys, campfires, negative
+	public double costs() {
+		double costs = 0;
+		for (double part : parts.values()) if (part < 0) costs += part;
+		return costs;
+	}
+
+	// same entries valued w/o tax, so income + tax = what hypixels sell screens show
+	public static double tax(MoneyStats taxed, MoneyStats untaxed) {
+		return untaxed.income() - taxed.income();
+	}
+
 	public static Double net(ShaftValue value) {
 		return value == null ? null : value.net();
 	}

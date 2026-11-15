@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.24.0-alpha.14
+- Session Coins tooltip shows where the coins came from, then Earned, Spent and Net.
+- Coins tooltips show how much Bazaar tax was taken off.
+
 ### 0.24.0-alpha.13
 - Session, day and Stats coins and Coins / h in the journal now count mining outside shafts.
 - Outside shafts row at the bottom of a session's shafts.

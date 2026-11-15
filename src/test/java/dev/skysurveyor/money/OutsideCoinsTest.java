@@ -126,23 +126,60 @@ class OutsideCoinsTest {
 		assertEquals(1_200_800, money.outside(), 1e-6);
 		assertEquals(31_200_800, money.total(), 1e-6);
 
-		List<String> lines = CoinBreakdown.detailed(money, null, 0, true, 1000);
+		List<String> lines = CoinBreakdown.detailed(money, null, 0, true, null, 1000);
 		assertTrue(lines.contains("§fOutside shafts §6+1.2M §84%"), lines.toString());
 		assertTrue(lines.contains("  §70.1 Flawless Jade Gemstone §6+1.1M"), lines.toString());
 		assertTrue(lines.contains("  §72 Glossy Gemstone §6+100.0k"), lines.toString());
 		assertTrue(lines.contains("§8Outside shafts counted since 0.24.0"));
 		assertTrue(lines.contains("§c1 item without a price"), "outside items count too");
-		assertFalse(CoinBreakdown.detailed(money, null, 0, false, 1000).contains("§8Outside shafts counted since 0.24.0"));
+		assertFalse(CoinBreakdown.detailed(money, null, 0, false, null, 1000).contains("§8Outside shafts counted since 0.24.0"));
 		assertTrue(CoinBreakdown.basic(money, null, 0).contains("§7Outside shafts §6+1.2M"));
 
-		List<String> tile = CoinBreakdown.session(money, 40_000_000.0, 1000);
+		List<String> tile = CoinBreakdown.session(money, 40_000_000.0, null, NO_TAX, 1000);
 		assertTrue(tile.contains("§fShafts §6+30.0M"), tile.toString());
+		assertTrue(tile.contains("  §7Mined gems §6+30.0M"), tile.toString());
 		assertTrue(tile.contains("§fOutside shafts §6+1.2M"), tile.toString());
+		assertTrue(tile.contains("  §70.1 Flawless Jade Gemstone §6+1.1M"), tile.toString());
+		assertTrue(tile.contains("§7Earned §6+31.2M"), tile.toString());
 		assertTrue(tile.contains("§7Per shaft §6+30.0M §8(shafts only)"), tile.toString());
 		assertTrue(tile.contains("§7Per hour §6+40.0M"), tile.toString());
+		List<String> shift = CoinBreakdown.sessionShort(money, 40_000_000.0, null, NO_TAX);
+		assertTrue(shift.contains("§fOutside shafts §6+1.2M"), shift.toString());
+		assertFalse(shift.contains("  §7Mined gems §6+30.0M"), "no parts w/ shift");
+		assertFalse(shift.contains(CoinBreakdown.SHIFT_HINT));
 
-		List<String> shaftOnly = CoinBreakdown.session(MoneyStats.of(entries, shafts::get, false), null, 1000);
-		assertEquals(List.of("§fCoins this session", "", "§7Per shaft §6+30.0M", "§7Per hour §8after 5 minutes"), shaftOnly);
+		List<String> shaftOnly = CoinBreakdown.session(MoneyStats.of(entries, shafts::get, false), null, null, NO_TAX, 1000);
+		assertEquals(List.of("§fCoins this session", "", "§fShafts §6+30.0M", "  §7Mined gems §6+30.0M", "", "§7Earned §6+30.0M", "",
+				"§7Per hour §8after 5 minutes", "§7Per shaft §6+30.0M", "", "§7Gems as Flawless, insta-sell", "", CoinBreakdown.SHIFT_HINT),
+				shaftOnly);
+	}
+
+	// made up prices: 11 fine jade 990k, 2 glossy 100k, 100 glacite 800 = 1,090,800 before tax
+	@Test
+	void taxLineAddsUpToBeforeTax() {
+		MoneySettings fine = NO_TAX.withGemTier(GemTier.FINE).withBazaarTax(1.125);
+		List<MiningEntry> mining = List.of(tunnels());
+		JournalEntry keyShaft = shaft(START + 60_000, 60_000, 0);
+		shafts.put(keyShaft, new ShaftValue(List.of(new Line(Part.KEYS, "Umber Key", 1, -3_000_000.0)), List.of()));
+		List<JournalEntry> entries = List.of(keyShaft);
+		MoneyStats taxed = MoneyStats.of(entries, shafts::get, mining, e -> MiningValue.lines(e, PRICES::get, fine, IDS, PATTERNS), false);
+		MoneyStats untaxed = MoneyStats.of(entries, shafts::get, mining,
+				e -> MiningValue.lines(e, PRICES::get, fine.withBazaarTax(0), IDS, PATTERNS), false);
+		assertEquals(1_090_800 * 0.98875, taxed.income(), 1e-6);
+		assertEquals(-3_000_000, taxed.costs(), 1e-6, "keys bought, no tax");
+		double tax = MoneyStats.tax(taxed, untaxed);
+		assertEquals(1_090_800, taxed.income() + tax, 1e-6);
+
+		List<String> tile = CoinBreakdown.session(taxed, null, tax, fine, 1000);
+		assertTrue(tile.contains("§7Earned §6+1.1M"), tile.toString());
+		assertTrue(tile.contains("§7Spent §c-3.0M"), tile.toString());
+		assertTrue(tile.contains("§fNet §c-1.9M"), tile.toString());
+		assertTrue(tile.contains("§7Gems as Fine, insta-sell"), tile.toString());
+		assertTrue(tile.contains("§7Bazaar tax taken off: 12.3k"), tile.toString());
+
+		List<String> ironman = CoinBreakdown.sessionShort(taxed, null, 0.0, fine.withIronman(true));
+		assertTrue(ironman.contains("§7Ironman: NPC sell prices"), ironman.toString());
+		assertTrue(ironman.stream().noneMatch(l -> l.contains("tax")), ironman.toString());
 	}
 
 	@Test
