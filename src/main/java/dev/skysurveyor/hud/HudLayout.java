@@ -119,11 +119,33 @@ public final class HudLayout {
 			if (value.pinsTarget()) this.target = value.defaultTarget();
 		}
 
-		// Add line: a value in one of its periods
 		public static Line of(HudValue.Period period) {
 			Line line = new Line(period.value());
 			if (period.range() != null) line.setRange(period.range());
 			return line;
+		}
+
+		// null = the value has no periods
+		public HudValue.Period period() {
+			HudValue value = hudValue();
+			return value == null ? null : value.period(range());
+		}
+
+		// period row. across the shafts family it changes the value, saved ids stay
+		public void setPeriod(HudValue.Period period) {
+			HudValue old = hudValue();
+			if (old == null) return;
+			HudValue now = period.value();
+			if (now == old) {
+				if (period.range() != null) setRange(period.range());
+				return;
+			}
+			if (old.isDefaultPrefix(prefix)) prefix = now.defaultPrefix(period.range(), target);
+			// formats are per kind, an index from another is wrong
+			if (now.kind() != old.kind()) format = 0;
+			if (Objects.equals(valueColor, old.defaultColor(target()))) valueColor = now.defaultColor(target);
+			value = now.id();
+			range = period.range();
 		}
 
 		// null in old files = the default range, kept null so the file stays the same

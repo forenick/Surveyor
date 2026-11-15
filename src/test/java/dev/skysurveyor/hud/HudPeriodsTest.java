@@ -286,6 +286,62 @@ class HudPeriodsTest {
 		assertEquals("Coins/h: ", Line.of(HudValue.COINS.period(Range.PER_HOUR)).prefix);
 	}
 
+	@Test
+	void periodSwitchesInsideTheShaftsFamily() {
+		List<HudValue.Period> shafts = HudValue.SESSION_SHAFTS.periods();
+		Line line = new Line(HudValue.SESSION_SHAFTS);
+		line.format = 2;
+		line.text = "{shafts} kept";
+		line.colorRules = new ArrayList<>(List.of("{shafts} > 5 &a"));
+		line.dashOutside = true;
+		assertEquals(shafts.get(0), line.period());
+		line.setPeriod(shafts.get(2));
+		assertEquals("shafts_per_hour", line.value);
+		assertEquals(null, line.range, "shafts per hour has no ranges");
+		assertEquals("Shafts/h: ", line.prefix);
+		assertEquals(0, line.format, "integer format index means nothing for a decimal");
+		assertEquals(shafts.get(2), line.period());
+		assertEquals("{shafts} kept", line.text);
+		assertEquals(List.of("{shafts} > 5 &a"), line.colorRules);
+		assertTrue(line.dash());
+		line.format = 1;
+		line.setPeriod(shafts.get(1));
+		assertEquals("shafts_today", line.value);
+		assertEquals("Shafts today: ", line.prefix);
+		assertEquals(0, line.format);
+		line.setPeriod(shafts.get(3));
+		assertEquals("session_shafts", line.value);
+		assertEquals(Range.ALL_TIME, line.range);
+		assertEquals("Shafts all-time: ", line.prefix);
+
+		Line typed = new Line(HudValue.SHAFTS_PER_HOUR, "Rate: ", true, 0);
+		typed.valueColor = "a";
+		typed.setPeriod(shafts.get(0));
+		assertEquals("Rate: ", typed.prefix, "typed stays");
+		assertEquals("a", typed.valueColor, "own colour stays");
+		assertEquals(Range.SESSION, typed.range());
+
+		Line coins = new Line(HudValue.COINS);
+		coins.format = 1;
+		coins.setPeriod(HudValue.COINS.period(Range.PER_HOUR));
+		assertEquals("Coins/h: ", coins.prefix);
+		assertEquals(1, coins.format, "same value, format stays");
+		assertEquals("6", coins.valueColor);
+
+		// ctrl+z = whole layout snapshots
+		HudLayout layout = new HudLayout();
+		Box box = new Box();
+		box.id = "b";
+		box.lines.add(new Line(HudValue.SHAFTS_PER_HOUR));
+		layout.boxes.add(box);
+		HudHistory history = new HudHistory(layout.toJson());
+		box.lines.getFirst().setPeriod(shafts.get(3));
+		history.record(layout.toJson());
+		Line back = HudLayout.fromJson(history.undo()).boxes.getFirst().lines.getFirst();
+		assertEquals("shafts_per_hour", back.value);
+		assertEquals("Shafts/h: ", back.prefix);
+	}
+
 	private static int count(String text, String part) {
 		int n = 0;
 		for (int i = text.indexOf(part); i >= 0; i = text.indexOf(part, i + 1)) n++;

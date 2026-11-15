@@ -148,10 +148,11 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 			+ "§fBoxes §7Drag a box to move it. It snaps to the screen edges and other boxes, hold Ctrl to place it "
 			+ "freely. Arrow keys nudge the selected box, scrolling on it resizes it. Click a box to edit it.\n"
 			+ "§fLines §7Add line shows every value, hover one to see what it counts. Click a line to change its "
-			+ "label, range, format and colours. Drag the grip to move it, untick to hide it.\n"
-			+ "§fRanges §7Shaft is the shaft you're in, or the last one while you're outside. A session ends after 15 "
-			+ "min without mining in the Dwarven Mines or shafting. Per hour is per hour of this session. "
-			+ "All-time is your whole journal.\n"
+			+ "label, period, format and colours. Drag the grip to move it, untick to hide it.\n"
+			+ "§fPeriods §7This shaft is the shaft you're in. Outside a shaft, the last one. Session is this session, it "
+			+ "ends after 15 min without mining in the Dwarven Mines or shafting. Per hour is this session's amount per "
+			+ "hour, breaks over 2 min left out. All-time is everything in your journal. In Add line, click a period "
+			+ "under a value to add that line.\n"
 			+ "§fColours §7A box has a title, label and value colour, a line can have its own. A small square in the "
 			+ "line list means the line has its own.\n"
 			+ "§fShow in §7Picks where a box shows: in shafts, in the Mines, elsewhere. A box that wouldn't show "
@@ -173,6 +174,8 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 	// add line period row, display choice
 	private static final int PERIOD_INDENT = 8;
 	private static final int PERIOD_GAP = 7;
+	// line row period tag from here, display choice
+	private static final int TAG_MIN_PANEL = 240;
 	private static final int FORMAT_TEXT = 0x6A6A6A;
 	private static final int FORMAT_OFF = 0x333333;
 	// right of the mouse if it fits, else left, always on screen
@@ -1438,7 +1441,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		return row;
 	}
 
-	// full words if every row fits, else all short
+	// all full words or all short, mixed looked messy
 	private boolean periodsFit(Box box) {
 		int room = inner() - PERIOD_INDENT;
 		int tick = font.width(" ✔");
@@ -1455,7 +1458,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		return true;
 	}
 
-	// the number as the line shows it, in the values colour
 	private String nowText(HudValue value, HudValue.Range range, String target) {
 		String color = value.defaultColor(target == null ? value.defaultTarget() : target);
 		color = color == null ? "f" : color;
@@ -1498,12 +1500,23 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		row.child(shown);
 		String text = HudBoxText.line(box, line, hud.data(), true);
 		if (!line.shown) text = "§8" + strip(text);
+		HudValue.Period period = line.advancedMode() ? null : line.period();
+		boolean ownColor = !line.advancedMode() && (line.labelColor != null || line.valueColor != null);
+		// cramped at 204 px, tooltip only there
+		String tag = period == null || panelWidth() < TAG_MIN_PANEL ? null : "§8" + period.name().toLowerCase(Locale.ROOT);
 		// grip, checkbox, marker, gaps + slack so it never wraps
-		LabelComponent look = label(clip(text, inner() - 40));
+		int room = inner() - 40 - (tag == null ? 0 : font.width(tag) + 4 + (ownColor ? 12 : 0));
+		LabelComponent look = label(clip(text, room));
 		look.horizontalSizing(Sizing.expand());
-		tip(look, "Click to change the label, range, format and colours");
+		tip(look, "Click to change the label, period, format and colours"
+				+ (period != null && tag == null ? "\n§7Period: " + period.name() : ""));
 		row.child(look);
-		if (!line.advancedMode() && (line.labelColor != null || line.valueColor != null)) {
+		if (tag != null) {
+			LabelComponent periodTag = label(tag);
+			tip(periodTag, period.name() + ": " + period.description() + ".");
+			row.child(periodTag);
+		}
+		if (ownColor) {
 			FlowLayout own = UIContainers.horizontalFlow(Sizing.fixed(8), Sizing.fixed(8));
 			String label = line.labelColor;
 			String value = line.valueColor;
@@ -1562,7 +1575,8 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		tip(remove, "Remove this line. Ctrl+Z brings it back.");
 		header.child(spacer());
 		header.child(remove);
-		panel.child(crumbs(box, value.displayName()));
+		String lineName = value.lineName(line.range(), line.target());
+		panel.child(crumbs(box, lineName));
 		panel.child(header);
 
 		FlowLayout look = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
@@ -1578,7 +1592,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 			tip(hidden, "This line is hidden. Tick it in the box's line list to show it.");
 			look.child(hidden);
 		}
-		tip(look, "§f" + value.displayName() + "\n§7" + value.description());
+		tip(look, "§f" + lineName + "\n§7" + value.description());
 		panel.child(look);
 
 		boolean advanced = line.advancedMode();
@@ -1587,7 +1601,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 			if (!line.advancedMode()) return;
 			line.settle(box);
 			line.advanced = false;
-		})), "Pick a label, range, format and colour");
+		})), "Pick a label, period, format and colour");
 		tip(modes.add(choice("Advanced", advanced, () -> {
 			if (line.advancedMode()) return;
 			line.settle(box);
@@ -1610,9 +1624,23 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		FlowLayout labelRow = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		labelRow.gap(3);
 		labelRow.verticalAlignment(VerticalAlignment.CENTER);
-		TextBoxComponent prefix = textField(line.prefix, 64, typed -> line.prefix = typed);
+		String auto = value.defaultPrefix(line.range(), line.target());
+		ButtonComponent reset = iconTextButton(pixels(RESET_ICON), "", "Automatic label", b -> {
+			syncFields();
+			line.prefix = auto;
+			rebuildPanel();
+		});
+		tip(reset, "Use the automatic label: " + auto.strip());
+		// field is polled, so the button comes + goes as u type
+		TextBoxComponent prefix = textField(line.prefix, 64, typed -> {
+			line.prefix = typed;
+			boolean typedOwn = !value.isDefaultPrefix(typed);
+			if (typedOwn && reset.parent() == null) labelRow.child(1, reset);
+			else if (!typedOwn && reset.parent() != null) labelRow.removeChild(reset);
+		});
 		tip(prefix, "The text before the value. Spaces count.");
 		labelRow.child(prefix);
+		if (!value.isDefaultPrefix(line.prefix)) labelRow.child(reset);
 		ButtonComponent labelColor = colorButton(line.labelColor, box.labelColor, code -> line.labelColor = code);
 		tip(labelColor, "Label colour. \"Box\" follows the box's label colour.");
 		labelRow.child(labelColor);
@@ -1654,13 +1682,14 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 				panel.child(gone);
 			}
 		}
-		List<HudValue.Range> ranges = value.ranges();
-		if (ranges.size() > 1) {
+		List<HudValue.Period> periods = value.periods();
+		if (!periods.isEmpty()) {
 			Grid options = new Grid(2, KEY);
-			for (HudValue.Range r : ranges) {
-				tip(options.add(choice(r.displayName(), line.range() == r, () -> line.setRange(r))), r.description() + ".");
+			HudValue.Period now = line.period();
+			for (HudValue.Period period : periods) {
+				tip(options.add(choice(period.name(), period.equals(now), () -> line.setPeriod(period))), period.description() + ".");
 			}
-			panel.child(keyRow("Range", options));
+			panel.child(keyRow("Period", options));
 		}
 		List<String> formats = HudFormat.options(value.kind());
 		if (formats.size() > 1 && value.hasFormatChoice()) {

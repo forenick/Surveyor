@@ -103,7 +103,7 @@ public enum HudValue {
 		}
 	}
 
-	// one way to show a value in Add line + on the line page. range null = the value has none
+	// range null = the value has none, f.e. shafts today
 	public record Period(String name, String shortName, String description, HudValue value, Range range) {
 		static Period of(HudValue value, Range range) {
 			String shortName = switch (range) {
@@ -492,7 +492,6 @@ public enum HudValue {
 		return this == SHAFTS_TODAY || this == SHAFTS_PER_HOUR ? SESSION_SHAFTS : this;
 	}
 
-	// a row in Add line, the rest are periods of one
 	public boolean inAddLine() {
 		return family() == this;
 	}
@@ -565,7 +564,6 @@ public enum HudValue {
 		return byId(name);
 	}
 
-	// every value, by group, in list order
 	public static List<HudValue> listed() {
 		return Fixed.LISTED;
 	}
