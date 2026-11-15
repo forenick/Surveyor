@@ -4,19 +4,15 @@
 
 ## Unreleased
 
-### 0.25.0-periods.3
+### 0.25.0-alpha.3
 - Line page: Period row instead of Range, and the line's full name on top, f.e. "Coins per hour".
 - Shafts lines switch between session, today, per hour and all-time on the Period row.
 - Typed labels get a button to go back to the automatic label.
 - Line list shows each line's period in grey, or in its tooltip on narrow screens.
 - Help card explains periods.
-
-### 0.25.0-periods.2
 - Add line shows each value once with its periods under it: click a period to add that line.
 - Shafts today and Shafts per hour are periods of Shafts in Add line.
 - Add line tooltips show the line's full name, its number now and the label it adds.
-
-### 0.25.0-periods.1
 - New default HUD labels, period after the name: "Coins/h: ", "Coins all-time: ", "Outside coins: ", "Lapis corpses: ", "Jasper drystreak: " and more.
 - A per hour value no longer shows "/h" twice when its label says per hour.
 - Glacite Powder from shafts is now Shaft powder, Avg coins per shaft is now Coins per shaft.
