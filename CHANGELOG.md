@@ -2,102 +2,45 @@
 
 [SemVer](https://semver.org). Betas are `X.Y.Z-beta.N` (GitHub pre-releases).
 
-## Unreleased
-
-### 0.24.0-alpha.20
-- Fixed a restart ending your session when you mined outside shafts after your last shaft.
-- Personal best HUD lines update when you mine outside shafts or take a break.
-- Keys and campfires set to Don't count no longer makes Skeleton Keys free.
-- Fixed a key saved by Resourceful sometimes going to the wrong corpse.
-- The "Outside shafts counted since 0.24.0" note only shows once you've mined outside shafts.
-
-### 0.24.0-alpha.19
-- No changes in game.
-
-### 0.24.0-alpha.18
+## 0.24.0 (2026-11-15)
+- Coins outside shafts: what you mine in the Dwarven Mines between shafts counts in session, day, Stats and HUD coins and Coins / h.
+- Coins outside shafts HUD line with Session, Per hour and All-time ranges.
+- Outside shafts row at the bottom of a session's shafts, and in the coins tooltips.
+- A session lasts until your last mining, not the end of its last shaft.
 - Per hour rates stop counting after 2 minutes without mining.
 - Hover a session's length to see how much was a break.
 - Time shafting on the Stats tab leaves breaks out.
-
-### 0.24.0-alpha.17
-- Prices stay up to date during long shafts.
-
-### 0.24.0-alpha.16
 - A session says how many items went to the material stash while you mined.
-
-### 0.24.0-alpha.15
-- Keys and campfires setting has a Don't count choice.
-- A key saved by Resourceful costs nothing and the shaft says so.
-
-### 0.24.0-alpha.14
+- Prices stay up to date during long shafts.
 - Session Coins tooltip shows where the coins came from, then Earned, Spent and Net.
 - Coins tooltips show how much Bazaar tax was taken off.
-
-### 0.24.0-alpha.13
-- Session, day and Stats coins and Coins / h in the journal now count mining outside shafts.
-- Outside shafts row at the bottom of a session's shafts.
-- Coins tooltips show what you mined outside shafts.
-- Coins / session and Coins / h personal bests count mining outside shafts.
-- A session now lasts until your last mining, not the end of its last shaft.
-
-### 0.24.0-alpha.12
-- Sort the shafts in a session by clicking a column header.
-- Mined amounts in the colour of the gem or metal, without the ≈.
-- Glossy Gemstones get their own row in the coins breakdown.
 - Coins breakdown tooltips list the most valuable items first.
-- `/sv hud` opens the HUD editor.
-- New players see `(/sv hud)` under the default HUD boxes until they open the editor.
-- Stats chart types (bars or line) are saved.
-
-### 0.24.0-alpha.11
-- Coins outside shafts HUD line: what you mine in the Dwarven Mines between shafts, with Session, Per hour and All-time ranges.
-- Session, per hour and all-time Coins now also count mining outside shafts.
-
-### 0.24.0-alpha.10
-- Personal best HUD lines keep their PB when you reorder the Stats tab list.
-- Typos in `{pb:...}` tags show an error with a suggestion.
-- Faster personal best builder.
-- Small HUD and personal best fixes.
-
-### 0.24.0-alpha.9
-- Personal best HUD line: show any personal best from the Stats tab, f.e. `{pb:drystreak_jasp}`.
-
-### 0.24.0-alpha.8
+- Glossy Gemstones get their own row in the coins breakdown.
+- Keys and campfires setting: insta-buy, crafted from your own Enchanted Tungsten or Umber, or not counted.
+- A key saved by Resourceful costs nothing and the shaft says so.
+- Shaft table's Gems column is now Mined: Fine for gem shafts, metal in your Metal tier for metal shafts.
+- Mined amounts in the colour of the gem or metal, without the ≈.
+- Hover a Mined value to see the whole amount, f.e. 303.3 Enchanted Tungsten.
+- Sort the shafts in a session by clicking a column header.
 - Make your own personal bests on the Stats tab: pick a value, per shaft or per session, highest or lowest, and a shaft type.
 - Edit personal bests: drag to reorder, remove, rename, or reset to the default list.
-- Drystreak personal best, f.e. Jasper dry 9 (longest 18).
+- Metal / shaft and Drystreak personal bests, f.e. Jasper dry 9 (longest 18).
 - Fastest spawn, Fastest session and Lapis / shaft are no longer in the default list.
-
-### 0.24.0-alpha.7
+- Click anywhere on a personal best to open it.
+- Open sessions show your other sessions on the left, click one to switch. On small screens it folds to a strip.
+- Back button moved to the top of that list.
+- Arrows and chart bars in the journal light up when you hover them.
+- Stats chart types (bars or line) are saved.
+- Personal best HUD line: show any personal best from the Stats tab, f.e. `{pb:drystreak_jasp}`.
+- Typos in `{pb:...}` tags show an error with a suggestion.
 - Drystreak HUD line: shafts since your last shaft of a type you pick, f.e. `{dry:jasper}`.
 - Corpses looted HUD line per corpse type, f.e. `{looted:umber}`, with Shaft, Session, Per hour and All-time ranges.
+- Mined metal HUD line with Shaft, Session, Per hour and All-time ranges, in your Metal tier.
 - Session length, Time since last shaft and Shafts today HUD lines.
 - Times over an hour show hours, f.e. 1:16:00 or 1h 16m.
-
-### 0.24.0-alpha.6
-- Open sessions show your other sessions on the left, click one to switch.
-- Back button moved to the top of that list.
-- On small screens the list folds to a strip, click it to show the list.
-
-### 0.24.0-alpha.5
-- Arrows and chart bars in the journal light up when you hover them.
-- Click anywhere on a personal best to open it.
-
-### 0.24.0-alpha.4
-- Keys and campfires setting: insta-buy, or crafted from your own Enchanted Tungsten or Umber.
-
-### 0.24.0-alpha.3
-- Mined metal HUD line with Shaft, Session, Per hour and All-time ranges, in your Metal tier.
-
-### 0.24.0-alpha.2
-- Shaft table's Gems column is now Mined: Fine for gem shafts, metal in your Metal tier for metal shafts.
-- Hover a Mined value to see the whole amount, f.e. ≈303.3 Enchanted Tungsten.
-- Metal / shaft personal best on the Stats tab.
-
-### 0.24.0-alpha.1
+- `/sv hud` opens the HUD editor.
+- New players see `(/sv hud)` under the default HUD boxes until they open the editor.
 - Recordings also save what Surveyor detected live.
-
-## 0.23.0-beta.2 (2026-11-14)
 - Each HUD line has an Easy and an Advanced mode.
 - Advanced: type the whole line with colours, values and maths, f.e. `{coins / shafts}`.
 - Advanced lines can show several values.
@@ -132,13 +75,9 @@
 - Hovering a value in Add line explains what it counts.
 - Help card behind the ? in the Edit HUD toolbar.
 - Edit HUD is lighter while a line page is open.
-
-## 0.23.0-beta.1 (2026-11-14)
 - Tungsten mined in Tungsten shafts and Umber in Umber shafts count as Mined metal.
 - Metal tier setting: Enchanted, Tungsten or Umber, or Refined.
 - Metal line in the shaft summary and Metal mined in the shaft view.
-
-## 0.22.0-beta.1 (2026-11-13)
 - Shaft summary as a toast. Chat, both or off in Settings.
 - Toast style, time and position, top right or anywhere in Edit HUD.
 - Ironman setting: coins from NPC sell prices.
