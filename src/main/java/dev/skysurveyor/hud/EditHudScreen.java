@@ -170,6 +170,9 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 	private static final int LIST_MIN = 170;
 	private static final int LIST_MAX = 190;
 	private static final int RANGE_TEXT = 0xAAAAAA;
+	// add line period row, display choice
+	private static final int PERIOD_INDENT = 8;
+	private static final int PERIOD_GAP = 7;
 	private static final int FORMAT_TEXT = 0x6A6A6A;
 	private static final int FORMAT_OFF = 0x333333;
 	// right of the mouse if it fits, else left, always on screen
@@ -1381,44 +1384,89 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		ButtonComponent back = button("‹ Back", b -> backToLines());
 		tip(back, "Back without adding (Esc)");
 		header.child(back);
-		header.child(label("§7Pick a value to add"));
+		header.child(label(clip("§7Pick a value or a period", inner() - font.width("‹ Back") - 16)));
 		panel.child(crumbs(box, "Add a line"));
 		panel.child(header);
+		boolean full = periodsFit(box);
 		for (HudValue.Group group : HudValue.Group.values()) {
 			panel.child(section(group.displayName()));
 			for (HudValue value : HudValue.listed()) {
-				if (value.group() != group) continue;
+				if (value.group() != group || !value.inAddLine()) continue;
+				List<HudValue.Period> periods = value.periods();
 				HoverRow row = new HoverRow();
-				int nameWidth = 88 + (inner() - (PANEL_MIN - 10)) / 2;
-				LabelComponent name = label(clip("§f" + value.displayName(), nameWidth - 2));
-				name.horizontalSizing(Sizing.fixed(nameWidth));
+				boolean have = periods.isEmpty() && box.lines.stream().anyMatch(line -> line.hudValue() == value);
+				String now = nowText(value, value.defaultRange(), null);
+				int nowWidth = Math.min(font.width(now), inner() / 2);
+				LabelComponent name = label(clip("§f" + value.displayName(), inner() - nowWidth - (have ? 12 : 4)));
 				row.child(name);
-				LabelComponent shows = label(clip(HudBoxText.line(box, new Line(value), hud.data(), true), inner() - nameWidth - 20));
-				shows.horizontalSizing(Sizing.expand());
-				row.child(shows);
-				if (box.lines.stream().anyMatch(line -> line.hudValue() == value)) {
-					LabelComponent have = label("§a✔");
-					tip(have, "Already in this box. You can add it again, f.e. with another range.");
-					row.child(have);
+				row.child(spacer());
+				row.child(label(clip(now, nowWidth)));
+				if (have) {
+					LabelComponent tick = label("§a✔");
+					tip(tick, "Already in this box. You can add it again.");
+					row.child(tick);
 				}
-				tip(row, valueTip(value));
-				row.mouseDown().subscribe((click, doubled) -> {
-					box.lines.add(new Line(value));
-					picking = false;
-					openLine(box.lines.size() - 1);
-					return true;
-				});
+				Line added = new Line(value);
+				tip(row, addTip(box, value, value.period(value.defaultRange()), added));
+				row.mouseDown().subscribe((click, doubled) -> addLine(box, new Line(value)));
 				panel.child(row);
+				if (periods.isEmpty()) continue;
+				FlowLayout options = periodRow();
+				for (HudValue.Period period : periods) {
+					boolean in = box.lines.stream().anyMatch(line -> period.shows(line.hudValue(), line.range()));
+					String word = full ? period.name().toLowerCase(Locale.ROOT) : period.shortName();
+					Chip chip = new Chip(word + (in ? " §a✔" : ""), RANGE_TEXT, () -> addLine(box, Line.of(period)));
+					tip(chip, addTip(box, value, period, Line.of(period)));
+					options.child(chip);
+				}
+				panel.child(options);
 			}
 		}
 	}
 
-	private static String valueTip(HudValue value) {
-		StringBuilder tip = new StringBuilder("§f").append(value.displayName()).append("\n§7").append(value.description());
-		if (value.ranges().size() > 1) {
-			tip.append("\n§8Ranges: ");
-			tip.append(String.join(", ", value.ranges().stream().map(HudValue.Range::displayName).toList()));
+	private boolean addLine(Box box, Line line) {
+		box.lines.add(line);
+		picking = false;
+		openLine(box.lines.size() - 1);
+		return true;
+	}
+
+	private FlowLayout periodRow() {
+		FlowLayout row = UIContainers.ltrTextFlow(Sizing.fill(100), Sizing.content());
+		row.margins(Insets.of(0, 2, PERIOD_INDENT, 0));
+		row.gap(PERIOD_GAP);
+		return row;
+	}
+
+	// full words if every row fits, else all short
+	private boolean periodsFit(Box box) {
+		int room = inner() - PERIOD_INDENT;
+		int tick = font.width(" ✔");
+		for (HudValue value : HudValue.listed()) {
+			List<HudValue.Period> periods = value.periods();
+			if (!value.inAddLine() || periods.isEmpty()) continue;
+			int width = (periods.size() - 1) * PERIOD_GAP;
+			for (HudValue.Period period : periods) {
+				width += font.width(period.name().toLowerCase(Locale.ROOT));
+				if (box.lines.stream().anyMatch(line -> period.shows(line.hudValue(), line.range()))) width += tick;
+			}
+			if (width > room) return false;
 		}
+		return true;
+	}
+
+	// the number as the line shows it, in the values colour
+	private String nowText(HudValue value, HudValue.Range range, String target) {
+		String color = value.defaultColor(target == null ? value.defaultTarget() : target);
+		color = color == null ? "f" : color;
+		return "§" + color + HudBoxText.paint(HudBoxText.text(value, range, target, 0, hud.data(), true), color, "");
+	}
+
+	private String addTip(Box box, HudValue value, HudValue.Period period, Line line) {
+		HudValue shown = period == null ? value : period.value();
+		HudValue.Range range = period == null ? value.defaultRange() : period.range();
+		StringBuilder tip = new StringBuilder("§f").append(shown.lineName(range, null)).append("\n§7").append(value.description());
+		if (period != null) tip.append("\n§7").append(period.description()).append('.');
 		switch (value.target()) {
 			case SHAFT_TYPE -> tip.append("\n§8Pick the shaft type on its line");
 			case CORPSE_TYPE -> tip.append("\n§8Pick the corpse type on its line");
@@ -1426,7 +1474,8 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 			case NONE -> {
 			}
 		}
-		return tip.append("\n§eClick to add").toString();
+		tip.append("\n§7Now ").append(nowText(shown, range, null));
+		return tip.append("\n§eAdds ").append(HudBoxText.line(box, line, hud.data(), true)).toString();
 	}
 
 	private FlowLayout lineRow(Box box, int index) {

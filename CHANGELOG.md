@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.25.0-periods.2
+- Add line shows each value once with its periods under it: click a period to add that line.
+- Shafts today and Shafts per hour are periods of Shafts in Add line.
+- Add line tooltips show the line's full name, its number now and the label it adds.
+
 ### 0.25.0-periods.1
 - New default HUD labels, period after the name: "Coins/h: ", "Coins all-time: ", "Outside coins: ", "Lapis corpses: ", "Jasper drystreak: " and more.
 - A per hour value no longer shows "/h" twice when its label says per hour.

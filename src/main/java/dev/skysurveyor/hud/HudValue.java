@@ -70,10 +70,10 @@ public enum HudValue {
 	// names saved in hud.json, never rename
 	public enum Range {
 		// or the last one after leaving
-		SHAFT("Shaft", "The shaft you're in, or the last one while you're outside"),
+		SHAFT("This shaft", "The shaft you're in. Outside a shaft, the last one"),
 		SESSION("Session", "This session. It ends after 15 min without mining in the Dwarven Mines or shafting"),
-		PER_HOUR("Per hour", "The session amount per hour of this session, counted up to now"),
-		ALL_TIME("All-time", "Every shaft in your journal");
+		PER_HOUR("Per hour", "This session's amount per hour, breaks over 2 min left out"),
+		ALL_TIME("All-time", "Everything in your journal");
 
 		private final String displayName;
 		private final String description;
@@ -100,6 +100,23 @@ public enum HudValue {
 				if (range.tagName().equals(name)) return range;
 			}
 			return null;
+		}
+	}
+
+	// one way to show a value in Add line + on the line page. range null = the value has none
+	public record Period(String name, String shortName, String description, HudValue value, Range range) {
+		static Period of(HudValue value, Range range) {
+			String shortName = switch (range) {
+				case SHAFT -> "shaft";
+				case PER_HOUR -> "/h";
+				default -> range.displayName().toLowerCase(Locale.ROOT);
+			};
+			return new Period(range.displayName(), shortName, range.description(), value, range);
+		}
+
+		// any target
+		public boolean shows(HudValue value, Range range) {
+			return this.value == value && this.range == range;
 		}
 	}
 
@@ -431,7 +448,7 @@ public enum HudValue {
 		return switch (this) {
 			case SESSION_SHAFTS -> "Shafts you finished.";
 			case SHAFTS_PER_HOUR -> "Shafts per hour of this session, counted up to now.";
-			case AVERAGE_SPAWN -> "Average mining time it took to spawn a shaft. The This shaft period is how long the shaft "
+			case AVERAGE_SPAWN -> "Average mining time it took to spawn a shaft. Spawn time of this shaft is how long the shaft "
 					+ "you're in (or the last one) took. Only mining in the Dwarven Mines counts, gaps over 40 s count as 40 s.";
 			case SESSION_POWDER -> "Glacite Powder from shafts: corpse loot plus the bonus for leaving. Not powder from mining.";
 			case SESSION_CORPSE_FINE -> "Gemstones from corpse loot, counted in Fine. 80 Rough make a Flawed, 80 Flawed a Fine.";
@@ -452,7 +469,7 @@ public enum HudValue {
 			case SHAFT_COLD -> "Your Cold in this shaft, from the scoreboard. After leaving, the Cold you left with.";
 			case SHAFT_CAMPFIRES -> "Portable Campfires you placed in this shaft, or in the last one.";
 			case COINS -> "Net coins from shafts: everything they gave, minus keys and campfires, at your price settings. "
-					+ "Session, per hour and all-time also count what you mine outside shafts. The This shaft period is "
+					+ "Session, per hour and all-time also count what you mine outside shafts. Coins this shaft are "
 					+ "live while you're inside.";
 			case COINS_PER_SHAFT -> "Average net coins per shaft. Shafts only.";
 			case OUTSIDE_COINS -> "Coins from what you mine in the Dwarven Mines outside shafts, from the Sacks messages, at "
@@ -468,6 +485,59 @@ public enum HudValue {
 
 	public List<Range> ranges() {
 		return ranges;
+	}
+
+	// shafts today + per hour are periods of shafts, add line + line page only. ids + tags stay
+	public HudValue family() {
+		return this == SHAFTS_TODAY || this == SHAFTS_PER_HOUR ? SESSION_SHAFTS : this;
+	}
+
+	// a row in Add line, the rest are periods of one
+	public boolean inAddLine() {
+		return family() == this;
+	}
+
+	// in Range order, today after session. none = no periods
+	public List<Period> periods() {
+		if (family() != this) return family().periods();
+		if (this == SESSION_SHAFTS) {
+			return List.of(Period.of(this, Range.SESSION), new Period("Today", "today", SHAFTS_TODAY.description().replace(".", ""),
+					SHAFTS_TODAY, null), new Period(Range.PER_HOUR.displayName(), "/h", Range.PER_HOUR.description(), SHAFTS_PER_HOUR, null),
+					Period.of(this, Range.ALL_TIME));
+		}
+		if (ranges.size() < 2) return List.of();
+		return ranges.stream().map(range -> Period.of(this, range)).toList();
+	}
+
+	// null = not one of this values periods
+	public Period period(Range range) {
+		for (Period period : periods()) {
+			if (period.shows(this, range)) return period;
+		}
+		return null;
+	}
+
+	// page title + tooltips, docs/hud-rethink.md names table
+	public String lineName(Range range, String target) {
+		String name = targetName(target == null ? defaultTarget() : target);
+		String noun = switch (this) {
+			case SESSION_SHAFTS -> "Shafts";
+			case AVERAGE_SPAWN -> range == Range.SHAFT ? "Spawn time of" : "Average spawn";
+			case SESSION_POWDER -> range == Range.SHAFT ? "Powder from" : "Shaft powder";
+			case SESSION_CORPSE_FINE -> "Corpse Fine";
+			case CORPSES_LOOTED -> name + " corpses";
+			case DRYSTREAK -> name + " drystreak";
+			case SHAFT_CORPSES -> "Corpses in this shaft";
+			case PERSONAL_BEST -> name;
+			default -> displayName;
+		};
+		if (!hasRange(range)) return noun;
+		return noun + switch (range) {
+			case SHAFT -> " this shaft";
+			case SESSION -> " this session";
+			case PER_HOUR -> " per hour";
+			case ALL_TIME -> " all-time";
+		};
 	}
 
 	public boolean hasRange(Range range) {

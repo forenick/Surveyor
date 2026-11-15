@@ -211,6 +211,81 @@ class HudPeriodsTest {
 		assertTrue(rates > 0, "the fixtures have per hour lines");
 	}
 
+	@Test
+	void periodsOfEveryValue() {
+		for (HudValue value : HudValue.values()) {
+			List<HudValue.Period> periods = value.periods();
+			if (value.family() == HudValue.SESSION_SHAFTS) {
+				assertEquals(List.of("Session", "Today", "Per hour", "All-time"), periods.stream().map(HudValue.Period::name).toList());
+				assertEquals(List.of("session", "today", "/h", "all-time"), periods.stream().map(HudValue.Period::shortName).toList());
+				assertEquals(List.of(HudValue.SESSION_SHAFTS, HudValue.SHAFTS_TODAY, HudValue.SHAFTS_PER_HOUR, HudValue.SESSION_SHAFTS),
+						periods.stream().map(HudValue.Period::value).toList());
+				assertEquals(Arrays.asList(Range.SESSION, null, null, Range.ALL_TIME), periods.stream().map(HudValue.Period::range).toList());
+				assertEquals(value == HudValue.SESSION_SHAFTS, value.inAddLine(), value + " folds into Shafts");
+				continue;
+			}
+			assertTrue(value.inAddLine());
+			if (value.ranges().size() < 2) {
+				assertTrue(periods.isEmpty(), value + " has no periods");
+				continue;
+			}
+			assertEquals(value.ranges(), periods.stream().map(HudValue.Period::range).toList(), value + " in Range order");
+			for (HudValue.Period period : periods) {
+				assertEquals(value, period.value());
+				assertEquals(period.range().displayName(), period.name());
+				assertEquals(period, value.period(period.range()));
+			}
+		}
+		assertEquals(List.of("This shaft", "Session", "Per hour", "All-time"),
+				HudValue.COINS.periods().stream().map(HudValue.Period::name).toList());
+		assertEquals(List.of("shaft", "session", "/h", "all-time"),
+				HudValue.COINS.periods().stream().map(HudValue.Period::shortName).toList());
+		assertEquals(HudValue.SHAFTS_TODAY.periods(), HudValue.SESSION_SHAFTS.periods(), "same family both ways");
+		assertEquals("Today", HudValue.SHAFTS_TODAY.period(null).name());
+		assertEquals("Per hour", HudValue.SHAFTS_PER_HOUR.period(null).name());
+		assertEquals(25, HudValue.listed().stream().filter(HudValue::inAddLine).count(), "25 rows in Add line");
+		assertEquals(HudValue.values().length, HudValue.listed().size(), "every value listed once");
+	}
+
+	@Test
+	void lineNames() {
+		assertEquals("Coins per hour", HudValue.COINS.lineName(Range.PER_HOUR, null));
+		assertEquals("Coins this shaft", HudValue.COINS.lineName(Range.SHAFT, null));
+		assertEquals("Spawn time of this shaft", HudValue.AVERAGE_SPAWN.lineName(Range.SHAFT, null));
+		assertEquals("Average spawn this session", HudValue.AVERAGE_SPAWN.lineName(Range.SESSION, null));
+		assertEquals("Powder from this shaft", HudValue.SESSION_POWDER.lineName(Range.SHAFT, null));
+		assertEquals("Shaft powder all-time", HudValue.SESSION_POWDER.lineName(Range.ALL_TIME, null));
+		assertEquals("Corpse Fine per hour", HudValue.SESSION_CORPSE_FINE.lineName(Range.PER_HOUR, null));
+		assertEquals("Lapis corpses all-time", HudValue.CORPSES_LOOTED.lineName(Range.ALL_TIME, null));
+		assertEquals("Umber corpses this shaft", HudValue.CORPSES_LOOTED.lineName(Range.SHAFT, "umber"));
+		assertEquals("Jasper drystreak", HudValue.DRYSTREAK.lineName(null, null));
+		assertEquals("Shafts this session", HudValue.SESSION_SHAFTS.lineName(Range.SESSION, null));
+		assertEquals("Shafts today", HudValue.SHAFTS_TODAY.lineName(null, null));
+		assertEquals("Shafts per hour", HudValue.SHAFTS_PER_HOUR.lineName(null, null));
+		assertEquals("Coins per shaft all-time", HudValue.COINS_PER_SHAFT.lineName(Range.ALL_TIME, null));
+		assertEquals("Coins outside shafts this session", HudValue.OUTSIDE_COINS.lineName(Range.SESSION, null));
+		assertEquals("Corpses in this shaft", HudValue.SHAFT_CORPSES.lineName(null, null));
+		assertEquals("Spawn timer", HudValue.SPAWN_TIMER.lineName(null, null));
+		assertEquals("FPS", HudValue.FPS.lineName(null, null));
+	}
+
+	@Test
+	void addingByPeriodGivesItsLabel() {
+		for (HudValue value : HudValue.values()) {
+			for (HudValue.Period period : value.periods()) {
+				Line line = Line.of(period);
+				assertEquals(period.value().id(), line.value);
+				assertEquals(period.range(), line.range());
+				assertEquals(period.value().defaultPrefix(period.range()), line.prefix, period.toString());
+			}
+		}
+		HudValue.Period today = HudValue.SESSION_SHAFTS.periods().get(1);
+		assertEquals("Shafts today: ", Line.of(today).prefix);
+		assertEquals("Shafts/h: ", Line.of(HudValue.SESSION_SHAFTS.periods().get(2)).prefix);
+		assertEquals("Shafts all-time: ", Line.of(HudValue.SESSION_SHAFTS.periods().get(3)).prefix);
+		assertEquals("Coins/h: ", Line.of(HudValue.COINS.period(Range.PER_HOUR)).prefix);
+	}
+
 	private static int count(String text, String part) {
 		int n = 0;
 		for (int i = text.indexOf(part); i >= 0; i = text.indexOf(part, i + 1)) n++;

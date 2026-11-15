@@ -119,6 +119,13 @@ public final class HudLayout {
 			if (value.pinsTarget()) this.target = value.defaultTarget();
 		}
 
+		// Add line: a value in one of its periods
+		public static Line of(HudValue.Period period) {
+			Line line = new Line(period.value());
+			if (period.range() != null) line.setRange(period.range());
+			return line;
+		}
+
 		// null in old files = the default range, kept null so the file stays the same
 		public Range range() {
 			HudValue value = hudValue();
