@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 
+import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.detection.Corpse;
 import dev.skysurveyor.detection.CorpseLoot;
 import dev.skysurveyor.detection.Shaft;
@@ -74,6 +75,16 @@ public record JournalEntry(
 
 	public boolean keySaved(int loot) {
 		return keysSaved != null && keysSaved.contains(loot);
+	}
+
+	// key item -> how many resourceful saved
+	public Map<String, Integer> savedKeys() {
+		Map<String, Integer> saved = new LinkedHashMap<>();
+		for (int i = 0; i < loots.size(); i++) {
+			String key = CorpseType.key(loots.get(i).type());
+			if (key != null && keySaved(i)) saved.merge(key, 1, Integer::sum);
+		}
+		return saved;
 	}
 
 	// sacks minus corpse loot, supercrafts and the shafts own gem + metal (GemYield, MetalYield)

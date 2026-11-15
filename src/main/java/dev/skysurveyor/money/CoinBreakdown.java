@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.function.IntFunction;
 import java.util.stream.Stream;
 
 import dev.skysurveyor.data.Ladder;
@@ -38,31 +39,13 @@ public final class CoinBreakdown {
 	// beforeOutside = has sessions from before outside coins were saved
 	public static List<String> detailed(MoneyStats money, Double perHour, long timeMillis, boolean beforeOutside, Double tax,
 			int maxHeight) {
-		List<String> lines = List.of();
-		for (int items = MOST_ITEMS; items >= 0; items--) {
-			lines = detailedWith(money, perHour, timeMillis, beforeOutside, tax, items);
-			if (height(lines) <= maxHeight) break;
-		}
-		return lines;
-	}
-
-	public static List<String> session(MoneyStats money, Double perHour, Double tax, MoneySettings settings, int maxHeight) {
-		return session(money, perHour, 0, tax, settings, maxHeight);
+		return fit(MOST_ITEMS, maxHeight, items -> detailedWith(money, perHour, timeMillis, beforeOutside, tax, items));
 	}
 
 	// session coins tile, tax null = none taken off, breakMillis = not counted per hour
 	public static List<String> session(MoneyStats money, Double perHour, long breakMillis, Double tax, MoneySettings settings,
 			int maxHeight) {
-		List<String> lines = List.of();
-		for (int items = MOST_ITEMS; items >= 0; items--) {
-			lines = sessionWith(money, perHour, breakMillis, tax, settings, items, true);
-			if (height(lines) <= maxHeight) break;
-		}
-		return lines;
-	}
-
-	public static List<String> sessionShort(MoneyStats money, Double perHour, Double tax, MoneySettings settings) {
-		return sessionShort(money, perHour, 0, tax, settings);
+		return fit(MOST_ITEMS, maxHeight, items -> sessionWith(money, perHour, breakMillis, tax, settings, items, true));
 	}
 
 	// shift: parts + items left out
@@ -77,25 +60,16 @@ public final class CoinBreakdown {
 		gap(lines);
 		boolean outside = !money.outsideItems().isEmpty();
 		if (!money.items().isEmpty()) {
-			lines.add("§fShafts " + (money.coins() == null ? noPrice(money.ironman()) : coins(money.coins())));
+			lines.add("§fShafts " + coinsOrNoPrice(money.coins(), money.ironman()));
 			if (detailed) {
-				for (Part part : Part.values()) {
-					Map<String, ItemCoins> partItems = money.items().getOrDefault(part, Map.of());
-					if (partItems.isEmpty()) continue;
-					Double total = money.parts().get(part);
-					if (total != null && Math.round(total) == 0 && partItems.values().stream().allMatch(i -> i.coins() != null)) continue;
-					lines.add("  §7" + part.displayName() + " " + (total == null ? noPrice(money.ironman()) : coins(total)));
+				for (Part part : shownParts(money)) {
+					lines.add("  §7" + part.displayName() + " " + coinsOrNoPrice(money.parts().get(part), money.ironman()));
 				}
 			}
 		}
 		if (outside) {
-			Double total = money.outside();
-			lines.add("§fOutside shafts " + (total == null ? noPrice(money.ironman()) : coins(total)));
-			if (detailed) {
-				List<Row> rows = new ArrayList<>();
-				money.outsideItems().forEach((part, partItems) -> rows.addAll(itemRows(part, partItems)));
-				addRows(lines, rows, items, "  ", true, money.ironman());
-			}
+			lines.add("§fOutside shafts " + coinsOrNoPrice(money.outside(), money.ironman()));
+			if (detailed) addRows(lines, outsideRows(money), items, "  ", true, money.ironman());
 		}
 		gap(lines);
 		double income = money.income();
@@ -122,14 +96,21 @@ public final class CoinBreakdown {
 	}
 
 	// gem tier + sell price the coins used
-	public static String pricing(MoneySettings settings) {
+	private static String pricing(MoneySettings settings) {
 		if (settings.isIronman()) return "§7Ironman: NPC sell prices";
-		return "§7Gems as " + (settings.gemTier() == GemTier.FINE ? "Fine" : "Flawless") + ", "
-				+ (settings.sellPrice() == SellPrice.INSTA_SELL ? "insta-sell" : "sell offer");
+		return "§7Gems as " + gemTierName(settings) + ", " + sellName(settings);
+	}
+
+	public static String gemTierName(MoneySettings settings) {
+		return settings.gemTier() == GemTier.FINE ? "Fine" : "Flawless";
+	}
+
+	public static String sellName(MoneySettings settings) {
+		return settings.sellPrice() == SellPrice.INSTA_SELL ? "insta-sell" : "sell offer";
 	}
 
 	// earned + this = before tax, what hypixels sell screens show
-	public static String taxLine(double tax) {
+	private static String taxLine(double tax) {
 		return "§7Bazaar tax taken off: " + Coins.format(tax);
 	}
 
@@ -140,15 +121,13 @@ public final class CoinBreakdown {
 
 	// session tables outside row
 	public static List<String> outside(MoneyStats money, int maxHeight) {
-		List<String> lines = List.of();
-		for (int items = MOST_ITEMS * 2; items >= 0; items--) {
-			lines = new ArrayList<>();
+		return fit(MOST_ITEMS * 2, maxHeight, items -> {
+			List<String> lines = new ArrayList<>();
 			outsidePart(lines, money, null, items);
 			lines.add("");
 			lines.add("§8Mined in the Dwarven Mines, not in a shaft");
-			if (height(lines) <= maxHeight) break;
-		}
-		return lines;
+			return lines;
+		});
 	}
 
 	// income null = no share
@@ -157,10 +136,37 @@ public final class CoinBreakdown {
 		Double total = money.outside();
 		String share = total != null && total > 0 && income != null && income > 0 ? " §8" + share(total / income) : "";
 		gap(lines);
-		lines.add("§fOutside shafts " + (total == null ? noPrice(money.ironman()) : coins(total)) + share);
+		lines.add("§fOutside shafts " + coinsOrNoPrice(total, money.ironman()) + share);
+		addRows(lines, outsideRows(money), items, "  ", true, money.ironman());
+	}
+
+	private static List<Row> outsideRows(MoneyStats money) {
 		List<Row> rows = new ArrayList<>();
 		money.outsideItems().forEach((part, partItems) -> rows.addAll(itemRows(part, partItems)));
-		addRows(lines, rows, items, "  ", true, money.ironman());
+		return rows;
+	}
+
+	// parts w/ items, minus ones that round to 0 w/ every item priced
+	private static List<Part> shownParts(MoneyStats money) {
+		List<Part> parts = new ArrayList<>();
+		for (Part part : Part.values()) {
+			Map<String, ItemCoins> partItems = money.items().getOrDefault(part, Map.of());
+			if (partItems.isEmpty()) continue;
+			Double total = money.parts().get(part);
+			if (total != null && Math.round(total) == 0 && partItems.values().stream().allMatch(i -> i.coins() != null)) continue;
+			parts.add(part);
+		}
+		return parts;
+	}
+
+	// fewer items until it fits
+	private static List<String> fit(int most, int maxHeight, IntFunction<List<String>> build) {
+		List<String> lines = List.of();
+		for (int items = most; items >= 0; items--) {
+			lines = build.apply(items);
+			if (height(lines) <= maxHeight) break;
+		}
+		return lines;
 	}
 
 	public static int height(List<String> lines) {
@@ -179,15 +185,12 @@ public final class CoinBreakdown {
 		lines.add("§fWhere your coins came from");
 		double income = money.income();
 		double costs = money.costs();
-		for (Part part : Part.values()) {
-			Map<String, ItemCoins> partItems = money.items().getOrDefault(part, Map.of());
-			if (partItems.isEmpty()) continue;
+		for (Part part : shownParts(money)) {
 			Double total = money.parts().get(part);
-			if (total != null && Math.round(total) == 0 && partItems.values().stream().allMatch(i -> i.coins() != null)) continue;
 			String share = total != null && total > 0 && income > 0 ? " §8" + share(total / income) : "";
 			gap(lines);
-			lines.add("§f" + part.displayName() + " " + (total == null ? noPrice(money.ironman()) : coins(total)) + share);
-			List<Row> rows = part == Part.CORPSES ? corpseRows(money) : itemRows(part, partItems);
+			lines.add("§f" + part.displayName() + " " + coinsOrNoPrice(total, money.ironman()) + share);
+			List<Row> rows = part == Part.CORPSES ? corpseRows(money) : itemRows(part, money.items().get(part));
 			addRows(lines, rows, items, "  ", true, money.ironman());
 		}
 		outsidePart(lines, money, income, items);
@@ -233,12 +236,7 @@ public final class CoinBreakdown {
 
 	// corpse null = no prices, drops null = no loot seen
 	public static List<String> corpse(String type, int looted, CorpseCoins corpse, Drops drops, int maxHeight, boolean ironman) {
-		List<String> lines = List.of();
-		for (int items = MOST_ITEMS * 2; items >= 0; items--) {
-			lines = corpseWith(type, looted, corpse, drops, items, ironman);
-			if (height(lines) <= maxHeight) break;
-		}
-		return lines;
+		return fit(MOST_ITEMS * 2, maxHeight, items -> corpseWith(type, looted, corpse, drops, items, ironman));
 	}
 
 	private static List<String> corpseWith(String type, int looted, CorpseCoins corpse, Drops drops, int items, boolean ironman) {
@@ -331,13 +329,17 @@ public final class CoinBreakdown {
 		// a "1 more" line would take the same room as the item
 		int shown = sorted.size() <= items + 1 ? sorted.size() : items;
 		for (Row row : sorted.subList(0, shown)) {
-			String coins = !withCoins ? "" : " " + (row.coins() == null ? noPrice(ironman) : coins(row.coins()));
+			String coins = !withCoins ? "" : " " + coinsOrNoPrice(row.coins(), ironman);
 			lines.add(indent + "§7" + row.text() + coins);
 		}
 		if (shown == sorted.size()) return;
 		Double rest = null;
 		for (Row row : sorted.subList(shown, sorted.size())) rest = MoneyStats.plus(rest, row.coins());
 		lines.add(indent + "§8" + (sorted.size() - shown) + " more" + (rest == null || !withCoins ? "" : " " + coins(rest)));
+	}
+
+	private static String coinsOrNoPrice(Double coins, boolean ironman) {
+		return coins == null ? noPrice(ironman) : coins(coins);
 	}
 
 	public static String noPrice(boolean ironman) {

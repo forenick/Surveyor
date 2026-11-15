@@ -197,9 +197,8 @@ class JournalTest {
 		replay(recording);
 		assertEquals(2, entries.size());
 
-		JournalFile file = new JournalFile(dir.resolve("skysurveyor").resolve("journal.jsonl"));
+		JournalFile file = new JournalFile(dir.resolve("skysurveyor").resolve("journal.jsonl"), Runnable::run);
 		entries.forEach(file::append);
-		file.close();
 		assertEquals(entries, file.read());
 	}
 

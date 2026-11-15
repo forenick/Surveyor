@@ -68,14 +68,13 @@ class MetalYieldTest {
 		leave();
 		assertNull(entries.getFirst().metal());
 
-		JournalFile file = new JournalFile(dir.resolve("journal.jsonl"));
+		JournalFile file = new JournalFile(dir.resolve("journal.jsonl"), Runnable::run);
 		file.append(entries.getFirst());
 		file.append(EntryBuilder.from(entries.getFirst()).metal(new MetalYield("Tungsten", 48_211, 2, 0)).build());
-		file.close();
 		List<String> lines = Files.readAllLines(dir.resolve("journal.jsonl"));
 		assertFalse(lines.get(0).contains("metal"), lines.get(0));
 		assertTrue(lines.get(1).endsWith(",\"metal\":{\"metal\":\"Tungsten\",\"raw\":48211,\"enchanted\":2,\"refined\":0}}"), lines.get(1));
-		assertEquals(new MetalYield("Tungsten", 48_211, 2, 0), new JournalFile(dir.resolve("journal.jsonl")).read().get(1).metal());
+		assertEquals(new MetalYield("Tungsten", 48_211, 2, 0), new JournalFile(dir.resolve("journal.jsonl"), Runnable::run).read().get(1).metal());
 	}
 
 	@Test

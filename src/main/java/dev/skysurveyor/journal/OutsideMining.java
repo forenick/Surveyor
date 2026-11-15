@@ -10,6 +10,7 @@ import java.util.function.Consumer;
 import java.util.function.LongFunction;
 import java.util.regex.Matcher;
 
+import dev.skysurveyor.data.Ladder;
 import dev.skysurveyor.detection.ItemCount;
 import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.ShaftEvent.PickaxeAbility;
@@ -25,7 +26,7 @@ import dev.skysurveyor.detection.TextPatterns;
 // removed ignored, sell sacks or withdrawing isnt income lost
 public final class OutsideMining {
 	// msg comes a moment after its window, display choice
-	static final long SLACK_MILLIS = 2_000L;
+	private static final long SLACK_MILLIS = 2_000L;
 
 	private final TextPatterns patterns;
 	private final BooleanSupplier inMiningArea;
@@ -77,12 +78,7 @@ public final class OutsideMining {
 	// gem -> fine equivalent, biggest first
 	public static Map<String, Double> fineGems(List<MiningEntry> mining, TextPatterns patterns) {
 		Map<String, Double> gems = new HashMap<>();
-		for (MiningEntry entry : mining) {
-			entry.items().forEach((item, count) -> {
-				Matcher m = patterns.match("gem.item", item);
-				if (m != null) gems.merge(m.group("gem"), GemYield.toFine(m.group("quality"), count), Double::sum);
-			});
-		}
+		for (MiningEntry entry : mining) GemYield.fineByGem(entry.items(), patterns).forEach((gem, fine) -> gems.merge(gem, fine, Double::sum));
 		Map<String, Double> sorted = new LinkedHashMap<>();
 		gems.entrySet().stream().sorted(Map.Entry.<String, Double>comparingByValue().reversed())
 				.forEach(e -> sorted.put(e.getKey(), e.getValue()));
@@ -108,9 +104,14 @@ public final class OutsideMining {
 		}
 		crafted.clear();
 		pristineSinceSacks.clear();
-		if (items.isEmpty() || !minedSince(now - sacks.windowSeconds() * 1000L - SLACK_MILLIS)) return;
+		if (items.isEmpty() || !minedSince(windowStart(sacks, now))) return;
 		items.forEach(this::remember);
 		emit(now, items, false);
+	}
+
+	// mining since then = the msgs items came from mining
+	static long windowStart(SacksChanged sacks, long now) {
+		return now - sacks.windowSeconds() * 1000L - SLACK_MILLIS;
 	}
 
 	private void emit(long now, Map<String, Long> items, boolean estimated) {
@@ -128,9 +129,9 @@ public final class OutsideMining {
 			Matcher m = patterns.match("gem.item", item);
 			if (m == null || !"Flawed".equals(m.group("quality"))) return;
 			long[] seen = reported.get(m.group("gem"));
-			if (seen == null || seen[1] == 0) return;
-			long rough = Math.round(flawed * (double) seen[0] / seen[1]);
-			if (rough > 0) tail.merge("Rough " + m.group("gem") + " Gemstone", rough, Long::sum);
+			if (seen == null) return;
+			long rough = GemYield.tailRough(flawed, seen[0], seen[1]);
+			if (rough > 0) tail.merge(Ladder.gem().name(0, m.group("gem")), rough, Long::sum);
 		});
 		return tail;
 	}
@@ -138,12 +139,8 @@ public final class OutsideMining {
 	private void remember(String item, long count) {
 		Matcher m = patterns.match("gem.item", item);
 		if (m == null) return;
-		int index = switch (m.group("quality")) {
-			case "Rough" -> 0;
-			case "Flawed" -> 1;
-			default -> -1;
-		};
-		if (index >= 0) reported.computeIfAbsent(m.group("gem"), gem -> new long[2])[index] += count;
+		Integer tier = Ladder.gem().tier(item, m.group("gem"));
+		if (tier != null && tier <= 1) reported.computeIfAbsent(m.group("gem"), gem -> new long[2])[tier] += count;
 	}
 
 	private void mining(long now) {

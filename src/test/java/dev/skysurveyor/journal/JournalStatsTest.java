@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 class JournalStatsTest {
 	private static List<JournalEntry> realJournal() throws IOException, URISyntaxException {
 		Path path = Path.of(JournalStatsTest.class.getResource("/journal-2026-11-11.jsonl").toURI());
-		return new JournalFile(path).read();
+		return new JournalFile(path, Runnable::run).read();
 	}
 
 	@Test

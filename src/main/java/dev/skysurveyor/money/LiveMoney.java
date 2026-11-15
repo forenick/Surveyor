@@ -10,6 +10,7 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Function;
 
 import dev.skysurveyor.detection.Shaft;
 import dev.skysurveyor.detection.ShaftEvent;
@@ -126,38 +127,38 @@ public final class LiveMoney {
 
 	// null = no prices at all yet. saved entries only, cached
 	public ShaftValue value(JournalEntry entry) {
-		clearIfChanged();
-		if (values.containsKey(entry)) return values.get(entry);
-		ShaftValue value = compute(entry);
-		values.put(entry, value);
-		return value;
+		return cached(values, entry, e -> compute(e, settings()));
 	}
 
 	// same w/o bazaar tax, for the tax line. cached
 	public ShaftValue untaxed(JournalEntry entry) {
 		MoneySettings untaxed = untaxedSettings();
-		if (untaxed == null) return value(entry);
-		clearIfChanged();
-		if (untaxedValues.containsKey(entry)) return untaxedValues.get(entry);
-		ShaftValue value = compute(entry, untaxed);
-		untaxedValues.put(entry, value);
-		return value;
+		return untaxed == null ? value(entry) : cached(untaxedValues, entry, e -> compute(e, untaxed));
 	}
 
 	public List<ShaftValue.Line> untaxedLines(MiningEntry entry) {
 		MoneySettings untaxed = untaxedSettings();
-		if (untaxed == null) return lines(entry);
-		clearIfChanged();
-		if (untaxedMining.containsKey(entry)) return untaxedMining.get(entry);
-		List<ShaftValue.Line> lines = computeLines(entry, untaxed);
-		untaxedMining.put(entry, lines);
-		return lines;
+		return untaxed == null ? lines(entry) : cached(untaxedMining, entry, e -> computeLines(e, untaxed));
+	}
+
+	// false = untaxed values are the same, no tax line to work out
+	public boolean taxed() {
+		return untaxedSettings() != null;
 	}
 
 	// null = no tax to take off
 	private MoneySettings untaxedSettings() {
 		MoneySettings settings = settings();
 		return settings.isIronman() || settings.bazaarTax() == 0 ? null : settings.withBazaarTax(0);
+	}
+
+	// containsKey bc null = no prices is cached too
+	private <K, V> V cached(Map<K, V> map, K key, Function<K, V> compute) {
+		clearIfChanged();
+		if (map.containsKey(key)) return map.get(key);
+		V value = compute.apply(key);
+		map.put(key, value);
+		return value;
 	}
 
 	private void clearIfChanged() {
@@ -172,35 +173,26 @@ public final class LiveMoney {
 
 	// null = no prices at all yet. saved entries only, cached
 	public Double value(MiningEntry entry) {
-		List<ShaftValue.Line> lines = lines(entry);
-		return lines == null ? null : MiningValue.total(lines);
+		return total(lines(entry));
 	}
 
 	// per item, null = no prices at all yet. saved entries only, cached
 	public List<ShaftValue.Line> lines(MiningEntry entry) {
-		clearIfChanged();
-		if (miningValues.containsKey(entry)) return miningValues.get(entry);
-		List<ShaftValue.Line> lines = computeLines(entry);
-		miningValues.put(entry, lines);
-		return lines;
+		return cached(miningValues, entry, e -> computeLines(e, settings()));
 	}
 
 	// uncached, any thread
 	public Double compute(MiningEntry entry) {
-		List<ShaftValue.Line> lines = computeLines(entry);
+		return total(computeLines(entry, settings()));
+	}
+
+	private static Double total(List<ShaftValue.Line> lines) {
 		return lines == null ? null : MiningValue.total(lines);
 	}
 
-	private List<ShaftValue.Line> computeLines(MiningEntry entry) {
-		return computeLines(entry, settings());
-	}
-
 	private List<ShaftValue.Line> computeLines(MiningEntry entry, MoneySettings settings) {
-		PriceBook book = book();
-		boolean saved = settings.oldShafts() == OldShafts.THAT_DAY && entry.prices() != null && !entry.prices().isEmpty();
-		if (book.isEmpty() && !saved) return null;
-		ShaftValue.Prices prices = saved ? ShaftValue.layered(entry.prices(), book::get) : book::get;
-		return MiningValue.lines(entry, prices, settings, ids(), TextPatterns.defaults());
+		ShaftValue.Prices prices = prices(entry.prices(), settings);
+		return prices == null ? null : MiningValue.lines(entry, prices, settings, ids(), TextPatterns.defaults());
 	}
 
 	// shaft still going, todays prices
@@ -221,19 +213,24 @@ public final class LiveMoney {
 	}
 
 	private ShaftValue compute(JournalEntry entry, MoneySettings settings) {
+		ShaftValue.Prices prices = prices(entry.prices(), settings);
+		return prices == null ? null : ShaftValue.of(entry, prices, settings, ids(), TextPatterns.defaults());
+	}
+
+	// null = no prices at all yet
+	private ShaftValue.Prices prices(Map<String, ItemPrice> saved, MoneySettings settings) {
 		PriceBook book = book();
-		boolean saved = usesSavedPrices(entry, settings);
-		if (book.isEmpty() && !saved) return null;
-		ShaftValue.Prices prices = saved ? ShaftValue.layered(entry.prices(), book::get) : book::get;
-		return ShaftValue.of(entry, prices, settings, ids(), TextPatterns.defaults());
+		boolean useSaved = usesSavedPrices(saved, settings);
+		if (book.isEmpty() && !useSaved) return null;
+		return useSaved ? ShaftValue.layered(saved, book::get) : book::get;
 	}
 
 	public boolean usesSavedPrices(JournalEntry entry) {
-		return usesSavedPrices(entry, settings());
+		return usesSavedPrices(entry.prices(), settings());
 	}
 
-	private static boolean usesSavedPrices(JournalEntry entry, MoneySettings settings) {
-		return settings.oldShafts() == OldShafts.THAT_DAY && entry.prices() != null && !entry.prices().isEmpty();
+	private static boolean usesSavedPrices(Map<String, ItemPrice> saved, MoneySettings settings) {
+		return settings.oldShafts() == OldShafts.THAT_DAY && saved != null && !saved.isEmpty();
 	}
 
 	// shutdown not shutdownNow, queued config saves must still run

@@ -19,6 +19,10 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
+import java.util.function.IntFunction;
+import java.util.function.IntSupplier;
+import java.util.function.Supplier;
 
 import com.google.gson.JsonParseException;
 import net.minecraft.SharedConstants;
@@ -87,21 +91,12 @@ public final class LiveHud {
 	private List<JournalEntry> sessionEntries = List.of();
 	private Double sessionCoins;
 	private Double lastShaftCoins;
-	// entries [0, coinsUpTo) at prices coinsAt, from coinsFirst on
-	private Double allTimeCoins;
-	private int coinsUpTo;
-	private int coinsAt = -1;
-	private JournalEntry coinsFirst;
-	private boolean coinsPending;
-	// mining outside shafts, same idea
+	private final RunningTotal<JournalEntry> allTimeCoins;
+	// mining outside shafts
 	private Double outsideSession;
 	private int outsideCount = -1;
 	private MiningEntry outsideFirst;
-	private Double outsideAllTime;
-	private int outsideUpTo;
-	private int outsideAt = -1;
-	private MiningEntry outsideAllFirst;
-	private boolean outsidePending;
+	private final RunningTotal<MiningEntry> outsideAllTime;
 	// type code -> shafts since, from saved shafts. redone when one is saved
 	private Map<String, Long> savedDry = Map.of();
 	private int dryEntries = -1;
@@ -149,6 +144,10 @@ public final class LiveHud {
 		this.journal = journal;
 		this.money = money;
 		this.settings = settings;
+		allTimeCoins = new RunningTotal<>("all-time coins", journal::entryCount, journal::firstEntry, journal::entries,
+				list -> MoneyStats.coins(list, money::value), list -> MoneyStats.coins(list, money::compute));
+		outsideAllTime = new RunningTotal<>("all-time outside coins", journal::miningCount, journal::firstMining, journal::mining,
+				list -> MoneyStats.outside(list, money::value), list -> MoneyStats.outside(list, money::compute));
 	}
 
 	public void start(Minecraft client) {
@@ -309,15 +308,14 @@ public final class LiveHud {
 			}
 		}
 		if (lastEntry != last || revalue) lastShaftCoins = lastEntry == null ? null : MoneyStats.net(money.value(lastEntry));
-		allTimeCoins(client, changes);
+		allTimeCoins.update(client, changes);
 		int miningCount = journal.miningCount();
 		if (newSession || revalue || miningCount != outsideCount || journal.firstMining() != outsideFirst) {
-			outsideSession = null;
-			for (MiningEntry entry : journal.sessionMining(session)) outsideSession = MoneyStats.plus(outsideSession, money.value(entry));
+			outsideSession = MoneyStats.outside(journal.sessionMining(session), money::value);
 			outsideCount = miningCount;
 			outsideFirst = journal.firstMining();
 		}
-		outsideAllTime(client, changes);
+		outsideAllTime.update(client, changes);
 		Totals thisShaft = shaft != null ? Totals.of(shaft, patterns) : lastShaft;
 		Double shaftCoins = shaft != null ? MoneyStats.net(money.live(shaft)) : lastShaftCoins;
 		int metalTier = money.settings().metalTierUsed().tier();
@@ -326,7 +324,8 @@ public final class LiveHud {
 		data = HudData.live(totals.withBreaks(breaks), allTime, thisShaft, journal.spawnTimerMillis(now), shaft, now, ShaftNames.defaults(),
 				metalTier)
 				.lastShaft(lastEntry, ShaftNames.defaults())
-				.money(new HudData.Money(shaftCoins, sessionCoins, allTimeCoins, coinsUpTo, outsideSession, outsideAllTime,
+				.money(new HudData.Money(shaftCoins, sessionCoins, allTimeCoins.total, allTimeCoins.upTo, outsideSession,
+						outsideAllTime.total,
 						session == null ? null : session.id(), breakMillis))
 				.extra(extra(session, shaft, now))
 				.game(game(client, now));
@@ -414,68 +413,58 @@ public final class LiveHud {
 		}
 	}
 
-	// new shafts added here, all of them again on the io thread (thousands of shafts = a hitch)
-	private void allTimeCoins(Minecraft client, int changes) {
-		JournalEntry first = journal.firstEntry();
-		if (coinsAt == changes && coinsFirst == first) {
-			int count = journal.entryCount();
-			if (coinsUpTo < count) {
-				allTimeCoins = MoneyStats.plus(allTimeCoins, MoneyStats.coins(journal.entries(coinsUpTo), money::value));
-				coinsUpTo = count;
-			}
-			return;
-		}
-		if (coinsPending) return;
-		List<JournalEntry> all = journal.entries();
-		try {
-			coinsPending = true;
-			CompletableFuture.supplyAsync(() -> MoneyStats.coins(all, money::compute), io)
-					.whenComplete((coins, error) -> client.execute(() -> {
-						coinsPending = false;
-						if (error != null) LOGGER.warn("Could not add up all-time coins", error);
-						else allTimeCoins = coins;
-						// on error too, else it retries every refresh
-						coinsUpTo = all.size();
-						coinsAt = changes;
-						coinsFirst = all.isEmpty() ? null : all.getFirst();
-					}));
-		} catch (RejectedExecutionException e) {
-			// closing
-			coinsPending = false;
-		}
-	}
+	// list [0, upTo) at prices at, from first on. new ones added here, all again on the io thread (thousands = a hitch)
+	private final class RunningTotal<E> {
+		private final String what;
+		private final IntSupplier count;
+		private final Supplier<E> first;
+		private final IntFunction<List<E>> from;
+		// client thread, cached values
+		private final Function<List<E>, Double> cached;
+		// io thread, uncached
+		private final Function<List<E>, Double> compute;
+		private Double total;
+		private int upTo;
+		private int at = -1;
+		private E firstSeen;
+		private boolean pending;
 
-	// like allTimeCoins, mining outside shafts
-	private void outsideAllTime(Minecraft client, int changes) {
-		MiningEntry first = journal.firstMining();
-		if (outsideAt == changes && outsideAllFirst == first) {
-			int count = journal.miningCount();
-			if (outsideUpTo < count) {
-				for (MiningEntry entry : journal.mining(outsideUpTo)) outsideAllTime = MoneyStats.plus(outsideAllTime, money.value(entry));
-				outsideUpTo = count;
-			}
-			return;
+		RunningTotal(String what, IntSupplier count, Supplier<E> first, IntFunction<List<E>> from, Function<List<E>, Double> cached,
+				Function<List<E>, Double> compute) {
+			this.what = what;
+			this.count = count;
+			this.first = first;
+			this.from = from;
+			this.cached = cached;
+			this.compute = compute;
 		}
-		if (outsidePending) return;
-		List<MiningEntry> all = journal.mining(0);
-		try {
-			outsidePending = true;
-			CompletableFuture.supplyAsync(() -> {
-				Double total = null;
-				for (MiningEntry entry : all) total = MoneyStats.plus(total, money.compute(entry));
-				return total;
-			}, io).whenComplete((coins, error) -> client.execute(() -> {
-				outsidePending = false;
-				if (error != null) LOGGER.warn("Could not add up all-time outside coins", error);
-				else outsideAllTime = coins;
-				// on error too, else it retries every refresh
-				outsideUpTo = all.size();
-				outsideAt = changes;
-				outsideAllFirst = all.isEmpty() ? null : all.getFirst();
-			}));
-		} catch (RejectedExecutionException e) {
-			// closing
-			outsidePending = false;
+
+		void update(Minecraft client, int changes) {
+			if (at == changes && firstSeen == first.get()) {
+				int now = count.getAsInt();
+				if (upTo < now) {
+					total = MoneyStats.plus(total, cached.apply(from.apply(upTo)));
+					upTo = now;
+				}
+				return;
+			}
+			if (pending) return;
+			List<E> all = from.apply(0);
+			try {
+				pending = true;
+				CompletableFuture.supplyAsync(() -> compute.apply(all), io).whenComplete((coins, error) -> client.execute(() -> {
+					pending = false;
+					if (error != null) LOGGER.warn("Could not add up {}", what, error);
+					else total = coins;
+					// on error too, else it retries every refresh
+					upTo = all.size();
+					at = changes;
+					firstSeen = all.isEmpty() ? null : all.getFirst();
+				}));
+			} catch (RejectedExecutionException e) {
+				// closing
+				pending = false;
+			}
 		}
 	}
 

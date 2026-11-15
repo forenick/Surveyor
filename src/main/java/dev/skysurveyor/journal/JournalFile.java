@@ -1,11 +1,12 @@
 package dev.skysurveyor.journal;
 
 import java.nio.file.Path;
+import java.util.concurrent.Executor;
 
 // append per shaft so a crash only loses the current one
 public final class JournalFile extends JsonLinesFile<JournalEntry> {
-	public JournalFile(Path file) {
-		super(file, JournalEntry.class, JournalFile::complete, "Surveyor journal", "Journal");
+	public JournalFile(Path file, Executor io) {
+		super(file, JournalEntry.class, JournalFile::complete, io);
 	}
 
 	// in every entry since 0.2.x, null = npe in hud and stats

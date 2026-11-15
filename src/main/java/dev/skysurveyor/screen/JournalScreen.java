@@ -664,11 +664,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 
 	// under the shafts, not sorted or clickable
 	private void outsideRow(FlowLayout rows, List<Column> columns, SessionSummary session, MoneyStats money) {
-		rows.child(UIComponents.box(Sizing.fill(100), Sizing.fixed(1)).color(Color.ofArgb(0x1FFFFFFF)).fill(true));
-		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(ROW_HEIGHT));
-		row.padding(Insets.horizontal(2));
-		row.gap(COLUMN_GAP);
-		row.verticalAlignment(VerticalAlignment.CENTER);
+		rows.child(divider());
+		FlowLayout row = tableRow();
 		int first = 0;
 		while (first < columns.size() && !columns.get(first).key().equals("mined") && !columns.get(first).key().equals("coins")) first++;
 		int span = -COLUMN_GAP;
@@ -926,9 +923,9 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 						Component.literal("§7Keys and campfires cost nothing"),
 						Component.literal("§8Change it in Settings"))
 				: List.of(Component.literal("§fHow coins are counted"),
-						Component.literal("§7Gems as " + (settings.gemTier() == MoneySettings.GemTier.FINE ? "Fine" : "Flawless")),
+						Component.literal("§7Gems as " + CoinBreakdown.gemTierName(settings)),
 						Component.literal("§7Metal as " + SettingsList.label(settings.metalTier())),
-						Component.literal("§7Sold by " + (settings.sellPrice() == MoneySettings.SellPrice.INSTA_SELL ? "insta-sell" : "sell offer")
+						Component.literal("§7Sold by " + CoinBreakdown.sellName(settings)
 								+ ", " + Setting.Number.format(settings.bazaarTax()) + "% Bazaar tax"),
 						Component.literal("§7Keys and campfires " + switch (settings.ownMetal()) {
 							case CRAFT -> "crafted from your metal";
@@ -937,12 +934,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 						}),
 						Component.literal("§8Change it in Settings"));
 		withTooltip(heading, how);
-		Map<String, Integer> keysSaved = new LinkedHashMap<>();
-		for (int i = 0; i < entry.loots().size(); i++) {
-			String key = CorpseType.key(entry.loots().get(i).type());
-			if (key != null && entry.keySaved(i)) keysSaved.merge(key, 1, Integer::sum);
-		}
-		keysSaved.forEach((key, count) -> detail.child(wrapped("§7" + count + " " + key + (count == 1 ? "" : "s") + " saved by Resourceful")));
+		entry.savedKeys().forEach((key, count) -> detail.child(wrapped("§7" + count + " " + key + (count == 1 ? "" : "s") + " saved by Resourceful")));
 		int unpriced = value.unpriced().size();
 		if (unpriced > 0) detail.child(wrapped(CoinBreakdown.unpriced(unpriced, ironman)));
 		boolean saved = Surveyor.MONEY.usesSavedPrices(entry);
@@ -1087,10 +1079,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 	}
 
 	private FlowLayout dayRow(List<Column> columns, Day day) {
-		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(ROW_HEIGHT));
-		row.padding(Insets.horizontal(2));
-		row.gap(COLUMN_GAP);
-		row.verticalAlignment(VerticalAlignment.CENTER);
+		FlowLayout row = tableRow();
 		row.surface(ROW_DAY);
 		int count = day.sessions().size();
 		for (Column column : columns) {
@@ -1123,7 +1112,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 	private void buildStatsTab(FlowLayout content) {
 		boolean all = statsRange == StatsRange.ALL_TIME;
 		List<SessionSummary> rangeSessions = statsRange.sessions(sessions, System.currentTimeMillis());
-		List<JournalEntry> rangeEntries = all ? entries : StatsRange.entries(rangeSessions);
+		List<JournalEntry> rangeEntries = all ? entries : StatsRange.flat(rangeSessions, SessionSummary::entries);
 		statsShafts = rangeEntries.size();
 		FlowLayout columns = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fill(100));
 		columns.gap(GAP);
@@ -1137,8 +1126,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 			content.child(columns);
 			return;
 		}
-		List<MiningEntry> rangeMining = StatsRange.mining(rangeSessions);
-		AllTime stats = JournalStats.allTime(rangeEntries, rangeMining, StatsRange.breaks(rangeSessions));
+		List<MiningEntry> rangeMining = StatsRange.flat(rangeSessions, SessionSummary::mining);
+		AllTime stats = JournalStats.allTime(rangeEntries, rangeMining, StatsRange.flat(rangeSessions, SessionSummary::breaks));
 		MoneyStats money = MoneyStats.of(rangeEntries, Surveyor.MONEY::value, rangeMining, Surveyor.MONEY::lines,
 				Surveyor.MONEY.settings().isIronman());
 
@@ -1148,8 +1137,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		shafts.margins(Insets.top(LINE_GAP));
 		totals.child(shafts);
 		totals.child(keyValue("Sessions", "§f" + stats.sessions()));
-		long rangeMillis = rangeSessions.stream().mapToLong(SessionSummary::lengthMillis).sum();
-		totals.child(breakTooltip(keyValue("Time shafting", "§f" + Format.duration(stats.timeMillis())), rangeMillis - stats.timeMillis()));
+		long breakMillis = rangeSessions.stream().mapToLong(SessionSummary::breakMillis).sum();
+		totals.child(breakTooltip(keyValue("Time shafting", "§f" + Format.duration(stats.timeMillis())), breakMillis));
 		JournalStats.Campfires campfires = JournalStats.campfires(rangeEntries);
 		if (campfires.placed() > 0) {
 			Double cold = campfires.averageCold();
@@ -1233,6 +1222,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 
 	// same entries valued w/o bazaar tax
 	private static double tax(List<JournalEntry> entries, List<MiningEntry> mining, MoneyStats money) {
+		if (!Surveyor.MONEY.taxed()) return 0;
 		MoneyStats untaxed = MoneyStats.of(entries, Surveyor.MONEY::untaxed, mining, Surveyor.MONEY::untaxedLines, money.ironman());
 		return MoneyStats.tax(money, untaxed);
 	}
@@ -1440,7 +1430,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		FlowLayout header = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		header.margins(Insets.vertical(4));
 		header.gap(3);
-		header.child(UIComponents.box(Sizing.fill(100), Sizing.fixed(1)).color(Color.ofArgb(0x1FFFFFFF)).fill(true));
+		header.child(divider());
 		FlowLayout title = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		title.verticalAlignment(VerticalAlignment.CENTER);
 		LabelComponent name = label("§7Personal bests");
@@ -2095,13 +2085,10 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		FlowLayout table = UIContainers.verticalFlow(Sizing.expand(), Sizing.fill(100));
 		table.surface(PANEL);
 		table.padding(Insets.of(5));
-		FlowLayout header = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(ROW_HEIGHT));
-		header.padding(Insets.horizontal(2));
-		header.gap(COLUMN_GAP);
-		header.verticalAlignment(VerticalAlignment.CENTER);
+		FlowLayout header = tableRow();
 		for (Column column : columns) header.child(sort == null ? cell(column, "§7" + column.title()) : sortHeader(column, sort));
 		table.child(header);
-		table.child(UIComponents.box(Sizing.fill(100), Sizing.fixed(1)).color(Color.ofArgb(0x1FFFFFFF)).fill(true));
+		table.child(divider());
 		KeptScroll scroll = scroll(Sizing.fill(100), Sizing.expand(), rows);
 		scroll.scrollbarThiccness(3);
 		scroll.margins(Insets.top(2));
@@ -2200,10 +2187,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 	}
 
 	private FlowLayout row(int position, int index) {
-		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(ROW_HEIGHT));
-		row.padding(Insets.horizontal(2));
-		row.gap(COLUMN_GAP);
-		row.verticalAlignment(VerticalAlignment.CENTER);
+		FlowLayout row = tableRow();
 		row.surface(rowSurface(position, index, false));
 		row.cursorStyle(CursorStyle.HAND);
 		row.mouseEnter().subscribe(() -> row.surface(rowSurface(position, index, true)));
@@ -2312,6 +2296,18 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 	}
 
 	// gaps over Breaks.BREAK_MILLIS w/o mining, minus their 1st minutes. none = no tooltip
+	private static BoxComponent divider() {
+		return UIComponents.box(Sizing.fill(100), Sizing.fixed(1)).color(Color.ofArgb(0x1FFFFFFF)).fill(true);
+	}
+
+	private static FlowLayout tableRow() {
+		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(ROW_HEIGHT));
+		row.padding(Insets.horizontal(2));
+		row.gap(COLUMN_GAP);
+		row.verticalAlignment(VerticalAlignment.CENTER);
+		return row;
+	}
+
 	private static <T extends UIComponent> T breakTooltip(T component, long breakMillis) {
 		if (breakMillis <= 0) return component;
 		component.tooltip(List.of(Component.literal("§7Breaks left out: §f" + Format.duration(breakMillis)),
@@ -2339,7 +2335,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		FlowLayout section = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		section.margins(Insets.vertical(4));
 		section.gap(3);
-		section.child(UIComponents.box(Sizing.fill(100), Sizing.fixed(1)).color(Color.ofArgb(0x1FFFFFFF)).fill(true));
+		section.child(divider());
 		section.child(wrapped("§7" + title));
 		return section;
 	}

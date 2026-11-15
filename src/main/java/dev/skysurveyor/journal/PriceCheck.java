@@ -28,8 +28,7 @@ public final class PriceCheck {
 			}
 			case ShaftLeft left -> inShaft = false;
 			case SacksChanged sacks -> {
-				return inShaft && !sacks.added().isEmpty() && lastMiningAt >= 0
-						&& lastMiningAt >= now - sacks.windowSeconds() * 1000L - OutsideMining.SLACK_MILLIS;
+				return inShaft && !sacks.added().isEmpty() && lastMiningAt >= 0 && lastMiningAt >= OutsideMining.windowStart(sacks, now);
 			}
 			default -> {
 			}

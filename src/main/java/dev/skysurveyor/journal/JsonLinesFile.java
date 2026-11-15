@@ -12,9 +12,7 @@ import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.Executor;
 import java.util.function.Predicate;
 
 import com.google.gson.Gson;
@@ -30,20 +28,15 @@ public class JsonLinesFile<T> {
 	private final Path file;
 	private final Class<T> type;
 	private final Predicate<T> complete;
-	private final String writesName;
 	private final Gson gson = new GsonBuilder().disableHtmlEscaping().create();
-	private final ExecutorService io;
+	// one thread for every file, owner shuts it down
+	private final Executor io;
 
-	public JsonLinesFile(Path file, Class<T> type, Predicate<T> complete, String threadName, String writesName) {
+	public JsonLinesFile(Path file, Class<T> type, Predicate<T> complete, Executor io) {
 		this.file = file;
 		this.type = type;
 		this.complete = complete;
-		this.writesName = writesName;
-		io = Executors.newSingleThreadExecutor(task -> {
-			Thread thread = new Thread(task, threadName);
-			thread.setDaemon(true);
-			return thread;
-		});
+		this.io = io;
 	}
 
 	public Path path() {
@@ -73,15 +66,6 @@ public class JsonLinesFile<T> {
 				LOGGER.error("Could not write to {}", file, e);
 			}
 		});
-	}
-
-	public void close() {
-		io.shutdown();
-		try {
-			if (!io.awaitTermination(5, TimeUnit.SECONDS)) LOGGER.warn("{} writes did not finish in time", writesName);
-		} catch (InterruptedException e) {
-			Thread.currentThread().interrupt();
-		}
 	}
 
 	List<T> read() throws IOException {

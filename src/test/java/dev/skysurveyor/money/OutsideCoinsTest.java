@@ -96,7 +96,7 @@ class OutsideCoinsTest {
 		List<JournalEntry> entries = List.of(shaft(START + 60_000, 60_000, 30_000_000), shaft(LAST_EXIT - 600_000, 600_000, 25_580_000));
 		List<MiningEntry> mining = List.of(outside(START, START + 30_000, 24_090_000), outside(START, LAST_EXIT - 600_000, 1_690_000),
 				outside(9, 10, 5_000_000));
-		SessionSummary session = JournalStats.sessions(entries, mining).getFirst();
+		SessionSummary session = JournalStats.sessions(entries, mining, List.of()).getFirst();
 		assertEquals(2, session.mining().size(), "other sessions mining left out");
 		assertEquals(LAST_EXIT, session.end());
 		assertEquals(55_580_000, MoneyStats.coins(session.entries(), shafts::get), 1e-6);
@@ -109,10 +109,10 @@ class OutsideCoinsTest {
 	void sessionEndsAtItsLastActivity() {
 		List<JournalEntry> entries = List.of(shaft(START + 60_000, 60_000, 30_000_000), shaft(LAST_EXIT - 600_000, 600_000, 25_580_000));
 		List<MiningEntry> mining = List.of(outside(START, START + 30_000, 24_090_000), outside(START, LAST_EXIT + 600_000, 2_000_000));
-		SessionSummary session = JournalStats.sessions(entries, mining).getFirst();
+		SessionSummary session = JournalStats.sessions(entries, mining, List.of()).getFirst();
 		assertEquals(LAST_EXIT + 600_000, session.end(), "tunnels after the last shaft count w/ their time");
 		assertEquals(81_670_000 * 3_600_000.0 / (LAST_EXIT + 600_000 - START), MoneyStats.perHour(session, shafts::get, outside::get), 1e-3);
-		assertEquals(LAST_EXIT + 600_000 - START, JournalStats.allTime(entries, mining).timeMillis());
+		assertEquals(LAST_EXIT + 600_000 - START, JournalStats.allTime(entries, mining, List.of()).timeMillis());
 		assertEquals(LAST_EXIT - START, JournalStats.allTime(entries).timeMillis(), "w/o mining like before");
 	}
 
@@ -135,7 +135,7 @@ class OutsideCoinsTest {
 		assertFalse(CoinBreakdown.detailed(money, null, 0, false, null, 1000).contains("§8Outside shafts counted since 0.24.0"));
 		assertTrue(CoinBreakdown.basic(money, null, 0).contains("§7Outside shafts §6+1.2M"));
 
-		List<String> tile = CoinBreakdown.session(money, 40_000_000.0, null, NO_TAX, 1000);
+		List<String> tile = CoinBreakdown.session(money, 40_000_000.0, 0, null, NO_TAX, 1000);
 		assertTrue(tile.contains("§fShafts §6+30.0M"), tile.toString());
 		assertTrue(tile.contains("  §7Mined gems §6+30.0M"), tile.toString());
 		assertTrue(tile.contains("§fOutside shafts §6+1.2M"), tile.toString());
@@ -143,12 +143,12 @@ class OutsideCoinsTest {
 		assertTrue(tile.contains("§7Earned §6+31.2M"), tile.toString());
 		assertTrue(tile.contains("§7Per shaft §6+30.0M §8(shafts only)"), tile.toString());
 		assertTrue(tile.contains("§7Per hour §6+40.0M"), tile.toString());
-		List<String> shift = CoinBreakdown.sessionShort(money, 40_000_000.0, null, NO_TAX);
+		List<String> shift = CoinBreakdown.sessionShort(money, 40_000_000.0, 0, null, NO_TAX);
 		assertTrue(shift.contains("§fOutside shafts §6+1.2M"), shift.toString());
 		assertFalse(shift.contains("  §7Mined gems §6+30.0M"), "no parts w/ shift");
 		assertFalse(shift.contains(CoinBreakdown.SHIFT_HINT));
 
-		List<String> shaftOnly = CoinBreakdown.session(MoneyStats.of(entries, shafts::get, false), null, null, NO_TAX, 1000);
+		List<String> shaftOnly = CoinBreakdown.session(MoneyStats.of(entries, shafts::get, false), null, 0, null, NO_TAX, 1000);
 		assertEquals(List.of("§fCoins this session", "", "§fShafts §6+30.0M", "  §7Mined gems §6+30.0M", "", "§7Earned §6+30.0M", "",
 				"§7Per hour §8after 5 minutes", "§7Per shaft §6+30.0M", "", "§7Gems as Flawless, insta-sell", "", CoinBreakdown.SHIFT_HINT),
 				shaftOnly);
@@ -170,14 +170,14 @@ class OutsideCoinsTest {
 		double tax = MoneyStats.tax(taxed, untaxed);
 		assertEquals(1_090_800, taxed.income() + tax, 1e-6);
 
-		List<String> tile = CoinBreakdown.session(taxed, null, tax, fine, 1000);
+		List<String> tile = CoinBreakdown.session(taxed, null, 0, tax, fine, 1000);
 		assertTrue(tile.contains("§7Earned §6+1.1M"), tile.toString());
 		assertTrue(tile.contains("§7Spent §c-3.0M"), tile.toString());
 		assertTrue(tile.contains("§fNet §c-1.9M"), tile.toString());
 		assertTrue(tile.contains("§7Gems as Fine, insta-sell"), tile.toString());
 		assertTrue(tile.contains("§7Bazaar tax taken off: 12.3k"), tile.toString());
 
-		List<String> ironman = CoinBreakdown.sessionShort(taxed, null, 0.0, fine.withIronman(true));
+		List<String> ironman = CoinBreakdown.sessionShort(taxed, null, 0, 0.0, fine.withIronman(true));
 		assertTrue(ironman.contains("§7Ironman: NPC sell prices"), ironman.toString());
 		assertTrue(ironman.stream().noneMatch(l -> l.contains("tax")), ironman.toString());
 	}
@@ -187,7 +187,7 @@ class OutsideCoinsTest {
 		List<JournalEntry> entries = new java.util.ArrayList<>();
 		for (int i = 0; i < 5; i++) entries.add(shaft(START + i * 120_000L, 60_000, 1_000_000));
 		List<MiningEntry> mining = List.of(outside(START, START + 30_000, 4_000_000));
-		List<SessionSummary> sessions = JournalStats.sessions(entries, mining);
+		List<SessionSummary> sessions = JournalStats.sessions(entries, mining, List.of());
 		PersonalBests.Coins coins = PersonalBests.Coins.of(e -> shafts.get(e).net(), outside::get);
 		assertEquals(9_000_000, best("session_coins", null, entries, sessions, coins).value(), 1e-6);
 		// 9M over 9 min

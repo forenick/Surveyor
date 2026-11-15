@@ -1,9 +1,14 @@
 package dev.skysurveyor.journal;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.ToLongFunction;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -28,18 +33,21 @@ public final class LiveJournal {
 	private final Breaks breaks;
 	private final LiveMoney money;
 	private final LiveSettings settings;
-	// client thread only
-	private final List<JournalEntry> entries = new ArrayList<>();
-	private JournalFile file;
-	// client thread only
-	private final List<MiningEntry> mining = new ArrayList<>();
-	private JsonLinesFile<MiningEntry> miningFile;
-	// client thread only
-	private final List<StashEntry> stashed = new ArrayList<>();
-	private JsonLinesFile<StashEntry> stashFile;
-	// client thread only
-	private final List<BreakEntry> paused = new ArrayList<>();
-	private JsonLinesFile<BreakEntry> breaksFile;
+	// every .jsonl write + load, in order per file
+	private final ExecutorService io = Executors.newSingleThreadExecutor(task -> {
+		Thread thread = new Thread(task, "Surveyor journal");
+		thread.setDaemon(true);
+		return thread;
+	});
+	private final Saved<JournalEntry> saved = new Saved<>();
+	private final Saved<MiningEntry> savedMining = new Saved<>();
+	private final Saved<StashEntry> savedStash = new Saved<>();
+	private final Saved<BreakEntry> savedBreaks = new Saved<>();
+	// client thread only, loaded entries go in front
+	private final List<JournalEntry> entries = saved.list;
+	private final List<MiningEntry> mining = savedMining.list;
+	private final List<StashEntry> stashed = savedStash.list;
+	private final List<BreakEntry> paused = savedBreaks.list;
 	private Consumer<ToastText> toasts = text -> {
 	};
 	private final List<Consumer<JournalEntry>> entryListeners = new ArrayList<>();
@@ -47,8 +55,8 @@ public final class LiveJournal {
 	public LiveJournal(BooleanSupplier inMiningArea, LiveMoney money, LiveSettings settings) {
 		journal = new Journal(TextPatterns.defaults(), inMiningArea, this::onEntry);
 		outside = new OutsideMining(TextPatterns.defaults(), inMiningArea, journal::activeSession, this::onMining);
-		stash = new Stash(TextPatterns.defaults(), inMiningArea, journal::activeSession, this::onStash);
-		breaks = new Breaks(inMiningArea, journal::activeSession, this::onBreak);
+		stash = new Stash(TextPatterns.defaults(), inMiningArea, journal::activeSession, savedStash::add);
+		breaks = new Breaks(inMiningArea, journal::activeSession, savedBreaks::add);
 		this.money = money;
 		this.settings = settings;
 	}
@@ -62,26 +70,38 @@ public final class LiveJournal {
 	}
 
 	public void start(Minecraft client) {
-		file = new JournalFile(DataFolder.in(client.gameDirectory.toPath()).resolve("journal.jsonl"));
-		file.load().thenAccept(entries -> client.execute(() -> {
-			this.entries.addAll(0, entries);
-			journal.resume(this.entries);
+		Path folder = DataFolder.in(client.gameDirectory.toPath());
+		saved.load(client, new JournalFile(folder.resolve("journal.jsonl"), io), () -> {
+			journal.resume(entries);
 			resumeBreaks();
-			LOGGER.info("Loaded {} journal entries from {}", entries.size(), file.path());
-		}));
-		miningFile = new JsonLinesFile<>(file.path().resolveSibling("mining.jsonl"), MiningEntry.class,
-				entry -> entry.items() != null, "Surveyor mining", "Mining");
-		miningFile.load().thenAccept(entries -> client.execute(() -> {
-			mining.addAll(0, entries);
-			resumeBreaks();
-			LOGGER.info("Loaded {} mining entries from {}", entries.size(), miningFile.path());
-		}));
-		stashFile = new JsonLinesFile<>(file.path().resolveSibling("stash.jsonl"), StashEntry.class, entry -> entry.grew() > 0,
-				"Surveyor stash", "Stash");
-		stashFile.load().thenAccept(entries -> client.execute(() -> stashed.addAll(0, entries)));
-		breaksFile = new JsonLinesFile<>(file.path().resolveSibling("breaks.jsonl"), BreakEntry.class, entry -> entry.to() > entry.from(),
-				"Surveyor breaks", "Breaks");
-		breaksFile.load().thenAccept(entries -> client.execute(() -> paused.addAll(0, entries)));
+		});
+		savedMining.load(client, new JsonLinesFile<>(folder.resolve("mining.jsonl"), MiningEntry.class, entry -> entry.items() != null, io),
+				this::resumeBreaks);
+		savedStash.load(client, new JsonLinesFile<>(folder.resolve("stash.jsonl"), StashEntry.class, entry -> entry.grew() > 0, io), () -> {
+		});
+		savedBreaks.load(client, new JsonLinesFile<>(folder.resolve("breaks.jsonl"), BreakEntry.class, entry -> entry.to() > entry.from(), io),
+				() -> {
+				});
+	}
+
+	// client thread list + its file
+	private static final class Saved<T> {
+		final List<T> list = new ArrayList<>();
+		private JsonLinesFile<T> file;
+
+		void load(Minecraft client, JsonLinesFile<T> file, Runnable after) {
+			this.file = file;
+			file.load().thenAccept(loaded -> client.execute(() -> {
+				list.addAll(0, loaded);
+				after.run();
+				LOGGER.info("Loaded {} entries from {}", loaded.size(), file.path());
+			}));
+		}
+
+		void add(T entry) {
+			list.add(entry);
+			if (file != null) file.append(entry);
+		}
 	}
 
 	// a restart mid session is a gap too
@@ -153,10 +173,15 @@ public final class LiveJournal {
 	}
 
 	public List<JournalEntry> sessionEntries(Journal.Session session) {
+		return trailing(entries, JournalEntry::sessionId, session);
+	}
+
+	// sessions are saved in order, so its entries are the last ones
+	private static <T> List<T> trailing(List<T> list, ToLongFunction<T> sessionId, Journal.Session session) {
 		if (session == null) return List.of();
-		int first = entries.size();
-		while (first > 0 && entries.get(first - 1).sessionId() == session.id()) first--;
-		return List.copyOf(entries.subList(first, entries.size()));
+		int first = list.size();
+		while (first > 0 && sessionId.applyAsLong(list.get(first - 1)) == session.id()) first--;
+		return List.copyOf(list.subList(first, list.size()));
 	}
 
 	// only goes up, change = new entries. client thread only
@@ -174,10 +199,7 @@ public final class LiveJournal {
 	}
 
 	public List<MiningEntry> sessionMining(Journal.Session session) {
-		if (session == null) return List.of();
-		int first = mining.size();
-		while (first > 0 && mining.get(first - 1).sessionId() == session.id()) first--;
-		return List.copyOf(mining.subList(first, mining.size()));
+		return trailing(mining, MiningEntry::sessionId, session);
 	}
 
 	// items that went to the material stash in that session. client thread only
@@ -192,8 +214,7 @@ public final class LiveJournal {
 	// saved + the one going on now, for live rates. client thread only
 	public List<BreakEntry> sessionBreaks(Journal.Session session, long now) {
 		if (session == null) return List.of();
-		List<BreakEntry> list = new ArrayList<>();
-		for (BreakEntry entry : paused) if (entry.sessionId() == session.id()) list.add(entry);
+		List<BreakEntry> list = new ArrayList<>(trailing(paused, BreakEntry::sessionId, session));
 		BreakEntry current = breaks.current(now);
 		if (current != null && current.sessionId() == session.id()) list.add(current);
 		return list;
@@ -208,34 +229,25 @@ public final class LiveJournal {
 	}
 
 	public void close() {
-		if (file != null) file.close();
-		if (miningFile != null) miningFile.close();
-		if (stashFile != null) stashFile.close();
-		if (breaksFile != null) breaksFile.close();
+		io.shutdown();
+		try {
+			if (!io.awaitTermination(5, TimeUnit.SECONDS)) LOGGER.warn("Journal writes did not finish in time");
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+		}
 	}
 
 	// keeps prices fresh while mining, fetches only whats stale
 	private void onMining(MiningEntry found) {
-		MiningEntry entry = money.withPrices(found);
-		mining.add(entry);
-		if (miningFile != null) miningFile.append(entry);
+		savedMining.add(money.withPrices(found));
 		money.refresh();
 	}
 
-	private void onBreak(BreakEntry entry) {
-		paused.add(entry);
-		if (breaksFile != null) breaksFile.append(entry);
-	}
 
-	private void onStash(StashEntry entry) {
-		stashed.add(entry);
-		if (stashFile != null) stashFile.append(entry);
-	}
 
 	private void onEntry(JournalEntry finished) {
 		JournalEntry entry = money.withPrices(finished);
-		entries.add(entry);
-		if (file != null) file.append(entry);
+		saved.add(entry);
 		entryListeners.forEach(listener -> listener.accept(entry));
 		SummarySettings.Show show = settings.get().summary().show();
 		if (show.chat()) {

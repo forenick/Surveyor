@@ -171,10 +171,8 @@ class BreaksTest {
 	@Test
 	void fileRoundTrip(@TempDir Path dir) throws IOException {
 		BreakEntry entry = new BreakEntry(BreakEntry.VERSION, 1_794_754_944_760L, 1_794_755_452_390L, 1_794_755_812_390L);
-		JsonLinesFile<BreakEntry> file = new JsonLinesFile<>(dir.resolve("breaks.jsonl"), BreakEntry.class, e -> e.to() > e.from(),
-				"test", "Test");
+		JsonLinesFile<BreakEntry> file = new JsonLinesFile<>(dir.resolve("breaks.jsonl"), BreakEntry.class, e -> e.to() > e.from(), Runnable::run);
 		file.append(entry);
-		file.close();
 		assertEquals(List.of(entry), file.read());
 	}
 
@@ -184,7 +182,7 @@ class BreaksTest {
 		Replayed plain = replay(-1);
 		assumeTrue(plain != null, "Recording not available");
 		assertTrue(plain.breaks.isEmpty());
-		SessionSummary without = JournalStats.sessions(plain.entries, plain.mining).getFirst();
+		SessionSummary without = JournalStats.sessions(plain.entries, plain.mining, List.of()).getFirst();
 		SessionSummary with = JournalStats.sessions(plain.entries, plain.mining, plain.breaks).getFirst();
 		assertEquals(without.rateMillis(), with.rateMillis());
 		assertEquals(without.lengthMillis(), with.rateMillis());
@@ -201,7 +199,7 @@ class BreaksTest {
 		BreakEntry pause = paused.breaks.getFirst();
 		long before = pause.to() - pause.from() - 10 * MINUTE;
 		assertTrue(before >= 0 && before < Breaks.BREAK_MILLIS, "gap there w/o the pause " + before);
-		SessionSummary original = JournalStats.sessions(plain.entries, plain.mining).getFirst();
+		SessionSummary original = JournalStats.sessions(plain.entries, plain.mining, List.of()).getFirst();
 		SessionSummary session = JournalStats.sessions(paused.entries, paused.mining, paused.breaks).getFirst();
 		assertEquals(original.shafts(), session.shafts());
 		assertEquals(original.lengthMillis() + 10 * MINUTE, session.lengthMillis());

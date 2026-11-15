@@ -9,6 +9,8 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.ToLongFunction;
 
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.detection.Corpse;
@@ -40,10 +42,6 @@ public final class JournalStats {
 	public record SessionSummary(long id, List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks) {
 		public SessionSummary(long id, List<JournalEntry> entries) {
 			this(id, entries, List.of(), List.of());
-		}
-
-		public SessionSummary(long id, List<JournalEntry> entries, List<MiningEntry> mining) {
-			this(id, entries, mining, List.of());
 		}
 
 		public SessionSummary withBreaks(List<BreakEntry> breaks) {
@@ -173,11 +171,7 @@ public final class JournalStats {
 	}
 
 	public static List<SessionSummary> sessions(List<JournalEntry> entries) {
-		return sessions(entries, List.of());
-	}
-
-	public static List<SessionSummary> sessions(List<JournalEntry> entries, List<MiningEntry> mining) {
-		return sessions(entries, mining, List.of());
+		return sessions(entries, List.of(), List.of());
 	}
 
 	// sessions w/o a shaft dont show, their mining + breaks neither
@@ -186,19 +180,22 @@ public final class JournalStats {
 		for (JournalEntry entry : entries) {
 			bySession.computeIfAbsent(entry.sessionId(), id -> new ArrayList<>()).add(entry);
 		}
-		Map<Long, List<MiningEntry>> outside = new HashMap<>();
-		for (MiningEntry entry : mining) {
-			if (bySession.containsKey(entry.sessionId())) outside.computeIfAbsent(entry.sessionId(), id -> new ArrayList<>()).add(entry);
-		}
-		Map<Long, List<BreakEntry>> paused = new HashMap<>();
-		for (BreakEntry entry : breaks) {
-			if (bySession.containsKey(entry.sessionId())) paused.computeIfAbsent(entry.sessionId(), id -> new ArrayList<>()).add(entry);
-		}
+		Map<Long, List<MiningEntry>> outside = bySession(mining, MiningEntry::sessionId, bySession.keySet());
+		Map<Long, List<BreakEntry>> paused = bySession(breaks, BreakEntry::sessionId, bySession.keySet());
 		List<SessionSummary> sessions = new ArrayList<>();
 		bySession.forEach((id, list) -> sessions.add(new SessionSummary(id, List.copyOf(list), List.copyOf(outside.getOrDefault(id, List.of())),
 				List.copyOf(paused.getOrDefault(id, List.of())))));
 		sessions.sort(Comparator.comparingLong(SessionSummary::start).reversed());
 		return sessions;
+	}
+
+	private static <T> Map<Long, List<T>> bySession(List<T> list, ToLongFunction<T> sessionId, Set<Long> keep) {
+		Map<Long, List<T>> grouped = new HashMap<>();
+		for (T item : list) {
+			long id = sessionId.applyAsLong(item);
+			if (keep.contains(id)) grouped.computeIfAbsent(id, k -> new ArrayList<>()).add(item);
+		}
+		return grouped;
 	}
 
 	// colds only from 0.22.0 shafts on
@@ -247,11 +244,7 @@ public final class JournalStats {
 	}
 
 	public static AllTime allTime(List<JournalEntry> entries) {
-		return allTime(entries, List.of());
-	}
-
-	public static AllTime allTime(List<JournalEntry> entries, List<MiningEntry> mining) {
-		return allTime(entries, mining, List.of());
+		return allTime(entries, List.of(), List.of());
 	}
 
 	// timeMillis = w/o breaks, what the avg rates divide by

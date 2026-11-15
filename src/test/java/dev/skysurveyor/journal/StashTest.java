@@ -95,11 +95,9 @@ class StashTest {
 
 	@Test
 	void fileRoundTrip(@TempDir Path dir) throws IOException {
-		JsonLinesFile<StashEntry> file = new JsonLinesFile<>(dir.resolve("stash.jsonl"), StashEntry.class, e -> e.grew() > 0, "test",
-				"Test");
+		JsonLinesFile<StashEntry> file = new JsonLinesFile<>(dir.resolve("stash.jsonl"), StashEntry.class, e -> e.grew() > 0, Runnable::run);
 		StashEntry entry = new StashEntry(StashEntry.VERSION, 1_794_754_944_760L, 1_794_755_452_390L, 3_202);
 		file.append(entry);
-		file.close();
 		assertEquals(List.of(entry), file.read());
 		assertEquals("{\"version\":1,\"sessionId\":1794754944760,\"at\":1794755452390,\"grew\":3202}",
 				Files.readString(dir.resolve("stash.jsonl")).strip());

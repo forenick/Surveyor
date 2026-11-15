@@ -141,10 +141,8 @@ class OutsideMiningTest {
 		hit(0);
 		sacks(23_300, 30, item("Glossy Gemstone", 1), item("Refined Mineral", 1));
 		MiningEntry priced = mining.getFirst().withPrices(Map.of("GLOSSY_GEMSTONE", new ItemPrice(1_509_805.7, 1_579_563.2, null, null)));
-		JsonLinesFile<MiningEntry> file = new JsonLinesFile<>(dir.resolve("mining.jsonl"), MiningEntry.class, e -> e.items() != null,
-				"test", "Test");
+		JsonLinesFile<MiningEntry> file = new JsonLinesFile<>(dir.resolve("mining.jsonl"), MiningEntry.class, e -> e.items() != null, Runnable::run);
 		file.append(priced);
-		file.close();
 		assertEquals(List.of(priced), file.read());
 	}
 

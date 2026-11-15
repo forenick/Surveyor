@@ -17,11 +17,11 @@ class OldSessionsTest {
 	@TestFactory
 	Stream<DynamicTest> oldSessionsKeepTheirRates() {
 		return OldSaves.withFile("mining.jsonl").stream().map(dir -> DynamicTest.dynamicTest(dir.getFileName().toString(), () -> {
-			List<JournalEntry> entries = new JournalFile(dir.resolve("journal.jsonl")).read();
+			List<JournalEntry> entries = new JournalFile(dir.resolve("journal.jsonl"), Runnable::run).read();
 			List<MiningEntry> mining = read(dir.resolve("mining.jsonl"));
 			StringBuilder out = new StringBuilder();
-			out.append("time ").append(JournalStats.allTime(entries, mining).timeMillis()).append('\n');
-			for (SessionSummary session : JournalStats.sessions(entries, mining)) {
+			out.append("time ").append(JournalStats.allTime(entries, mining, List.of()).timeMillis()).append('\n');
+			for (SessionSummary session : JournalStats.sessions(entries, mining, List.of())) {
 				out.append(String.format(Locale.ROOT, "%d shafts=%d outside=%d length=%d shafts/h=%s per1k/h=%s%n", session.start(),
 						session.shafts(), session.mining().size(), session.lengthMillis(), rate(session.shaftsPerHour()),
 						rate(session.perHour(1000, session.end()))));
@@ -36,6 +36,6 @@ class OldSessionsTest {
 
 	private static List<MiningEntry> read(Path file) throws Exception {
 		if (!Files.exists(file)) return List.of();
-		return new JsonLinesFile<>(file, MiningEntry.class, e -> e.items() != null, "test", "Test").read();
+		return new JsonLinesFile<>(file, MiningEntry.class, e -> e.items() != null, Runnable::run).read();
 	}
 }
