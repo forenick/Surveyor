@@ -19,6 +19,7 @@ import io.wispforest.owo.ui.component.BoxComponent;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.ItemComponent;
 import io.wispforest.owo.ui.component.LabelComponent;
+import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.component.UIComponents;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.StackLayout;
@@ -35,7 +36,9 @@ import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.UIComponent;
 import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
@@ -53,6 +56,10 @@ import dev.skysurveyor.journal.JournalStats.AllTime;
 import dev.skysurveyor.journal.JournalStats.CorpseCount;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.LootSummary;
+import dev.skysurveyor.journal.PersonalBests;
+import dev.skysurveyor.journal.PersonalBests.Def;
+import dev.skysurveyor.journal.PersonalBests.Per;
+import dev.skysurveyor.journal.PersonalBests.Stat;
 import dev.skysurveyor.journal.StatsRange;
 import dev.skysurveyor.journal.SummaryText;
 import dev.skysurveyor.money.ChartTips;
@@ -90,6 +97,28 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		}
 	}
 
+	// the builders picks, saved on Done. index -1 = new
+	private static final class PbDraft {
+		int index;
+		Stat stat;
+		String shaft;
+		String best;
+		String name;
+
+		PbDraft(int index, Def def) {
+			this.index = index;
+			this.stat = def.type();
+			this.shaft = def.shaftOrDefault();
+			this.best = def.best();
+			this.name = def.name();
+		}
+
+		Def def() {
+			String typed = name == null || name.isBlank() ? null : name.strip();
+			return new Def(stat.id(), shaft, best, typed);
+		}
+	}
+
 	private record ShiftTip(FlowLayout row, List<ClientTooltipComponent> normal, List<ClientTooltipComponent> shifted) {
 	}
 
@@ -105,6 +134,13 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 	}
 
 	private static final Surface PANEL = Surface.flat(0xE8141414).and(Surface.outline(0x30FFFFFF));
+	private static final Surface GRIP = (graphics, c) -> {
+		int x = c.x() + (c.width() - 3) / 2;
+		int y = c.y() + (c.height() - 5) / 2;
+		for (int dx = 0; dx <= 2; dx += 2) {
+			for (int dy = 0; dy <= 4; dy += 2) graphics.fill(x + dx, y + dy, x + dx + 1, y + dy + 1, 0xFFA0A0A0);
+		}
+	};
 	// opaque, it covers the table
 	private static final Surface OVERLAY = Surface.flat(0xFF141414).and(Surface.outline(0x50FFFFFF));
 	private static final Surface ROW_EVEN = Surface.flat(0x0DFFFFFF);
@@ -200,6 +236,22 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 	private boolean shiftShown;
 	private int moneyChanges = Surveyor.MONEY.changes();
 	private boolean stripOpen;
+	// personal bests: edit mode, builder, drag
+	private boolean editingPbs;
+	private PbDraft draft;
+	// "value" or "shaft", null = none open
+	private String dropdown;
+	private UIComponent dropdownAnchor;
+	private TextBoxComponent nameField;
+	private TextBoxComponent homeField;
+	private LabelComponent previewLabel;
+	private String previewName;
+	private List<JournalEntry> pbEntries = List.of();
+	private List<SessionSummary> pbSessions = List.of();
+	private final List<FlowLayout> pbRows = new ArrayList<>();
+	private final List<FlowLayout> pbGrips = new ArrayList<>();
+	private int pbDrag = -1;
+	private int pbGap = -1;
 	private KeptScroll sideScroll;
 	// list clicks keep the list where it was
 	private Double keptSideOffset;
@@ -225,6 +277,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 	@Override
 	public void tick() {
 		super.tick();
+		// caxton cancels onValueChange, poll
+		updatePreview();
 		if (byDayChanged()) {
 			rebuild();
 			return;
@@ -293,6 +347,11 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		builtWidth = width;
 		builtHeight = height;
 		sideScroll = null;
+		pbRows.clear();
+		pbGrips.clear();
+		if (draft != null) keepTypedName();
+		nameField = null;
+		previewLabel = null;
 		root.clearChildren();
 		shaftRows.clear();
 		shiftTips.clear();
@@ -328,10 +387,11 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 			case STATS -> {
 				footer.child(label("§8Counted from your own " + statsShafts + " shafts"));
 				footer.child(label("§8Hover a row for details"));
-				footer.child(label("§8Click a PB to open it"));
+				footer.child(label(editingPbs ? "§8Drag the grips to reorder" : "§8Click a PB to open it"));
 			}
 		}
 		root.child(footer);
+		if (draft != null && !viewing && tab == Tab.STATS) buildPbBuilder();
 	}
 
 	private FlowLayout topBar() {
@@ -412,6 +472,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		return new IconButton(text, icon, 9, 8, b -> {
 			viewing = false;
 			stripOpen = false;
+			draft = null;
+			dropdown = null;
 			tab = target;
 			if (target == Tab.SESSION) {
 				sessionIndex = 0;
@@ -1014,43 +1076,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		for (String type : stats.corpsesSeen().keySet()) {
 			totals.child(corpseRow(type, stats.looted().getOrDefault(type, 0), money, stats.drops().get(type)));
 		}
-		totals.child(section("Personal bests"));
-		JournalEntry fastest = stats.fastest();
-		totals.child(record("Fastest spawn", fastest == null ? null : spawn(fastest.searchMillis()),
-				fastest == null ? null : () -> openShaft(fastest), fastest == null ? null : fastest.shaftId()));
-		SessionSummary fastestSession = stats.fastestSession();
-		totals.child(record("Fastest session", fastestSession == null ? null : spawn(fastestSession.averageSearchMillis()) + " §7avg",
-				fastestSession == null ? null : () -> openSession(fastestSession), fastestSession == null ? null : sessionName(fastestSession)));
-		SessionSummary bestRate = stats.bestRate();
-		totals.child(record("Shafts / h", bestRate == null ? null : "§f" + Format.decimal(bestRate.shaftsPerHour()),
-				bestRate == null ? null : () -> openSession(bestRate), bestRate == null ? null : sessionName(bestRate)));
-		SessionSummary mostShafts = stats.mostShafts();
-		totals.child(record("Shafts / session", mostShafts == null ? null : "§f" + mostShafts.shafts(),
-				mostShafts == null ? null : () -> openSession(mostShafts), mostShafts == null ? null : sessionName(mostShafts)));
-		JournalStats.Best lapis = stats.mostLapis();
-		totals.child(record("Lapis / shaft", lapis == null ? null : "§9" + lapis.value(),
-				lapis == null ? null : () -> openShaft(lapis.entry()), lapis == null ? null : lapis.entry().shaftId()));
-		JournalStats.Best powder = stats.mostPowder();
-		totals.child(record("Powder / shaft", powder == null ? null : "§b" + Format.number(powder.value()),
-				powder == null ? null : () -> openShaft(powder.entry()), powder == null ? null : powder.entry().shaftId()));
-		JournalEntry gems = stats.mostGems();
-		totals.child(record("Gems / shaft", gems == null ? null : "§f≈" + Format.decimal(gems.gems().fineEquivalent()) + " Fine",
-				gems == null ? null : () -> openShaft(gems), gems == null ? null : gems.shaftId()));
-		JournalEntry metal = stats.mostMetal();
-		if (metal != null) {
-			int tier = Surveyor.MONEY.settings().metalTierUsed().tier();
-			String value = metal.metal().shortText(tier);
-			// scale 4: tier word would wrap the label to 3 lines
-			int room = (width - 2 * PADDING) * STATS_LEFT / 100 - 2 * COLUMN_PADDING - 20;
-			if (font.width("Metal / shaft " + value) > room) value = metal.metal().amount(tier);
-			totals.child(record("Metal / shaft", "§f" + value, () -> openShaft(metal), metal.shaftId()));
-		}
-		MoneyStats.Best richest = money.bestShaft();
-		totals.child(record("Coins / shaft", richest == null ? null : CoinBreakdown.coins(richest.coins()),
-				richest == null ? null : () -> openShaft(richest.entry()), richest == null ? null : richest.entry().shaftId()));
-		MoneyStats.BestRate coinRate = money.bestRate();
-		totals.child(record("Coins / h", coinRate == null ? null : CoinBreakdown.coins(coinRate.perHour()),
-				coinRate == null ? null : () -> openSession(coinRate.session()), coinRate == null ? null : sessionName(coinRate.session())));
+		personalBests(totals, rangeEntries, rangeSessions);
 		columns.child(scrollColumn(Sizing.fill(STATS_LEFT), totals));
 
 		FlowLayout spawn = column();
@@ -1250,7 +1276,14 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 			shiftShown = shift;
 			for (ShiftTip tip : shiftTips) withTips(tip.row(), shift ? tip.shifted() : tip.normal());
 		}
+		// caxton: text set at 0 width can scroll 1st letter out, rehome next frame
+		if (homeField != null) {
+			homeField.moveCursorToEnd(false);
+			homeField.moveCursorToStart(false);
+			homeField = null;
+		}
 		super.extractRenderState(graphics, mouseX, mouseY, delta);
+		drawPbDrag(graphics);
 	}
 
 	private static FlowLayout withTooltip(FlowLayout row, List<Component> tooltip) {
@@ -1273,6 +1306,436 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		if (coins == null) return "§8-";
 		if (Math.round(coins) == 0) return "§80";
 		return color == null ? CoinBreakdown.coins(coins) : color + Coins.signed(coins);
+	}
+
+	private List<Def> pbList() {
+		return Surveyor.SETTINGS.get().personalBests().list();
+	}
+
+	private void savePbs(List<Def> list) {
+		Surveyor.SETTINGS.change(s -> s.withPersonalBests(s.personalBests().withList(list)));
+	}
+
+	private PersonalBests.Coins pbCoins() {
+		return new PersonalBests.Coins() {
+			@Override
+			public Double shaft(JournalEntry entry) {
+				return MoneyStats.net(Surveyor.MONEY.value(entry));
+			}
+
+			@Override
+			public Double session(List<JournalEntry> list) {
+				return MoneyStats.coins(list, Surveyor.MONEY::value);
+			}
+		};
+	}
+
+	private void personalBests(FlowLayout totals, List<JournalEntry> entries, List<SessionSummary> sessions) {
+		pbEntries = entries;
+		pbSessions = sessions;
+		FlowLayout header = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
+		header.margins(Insets.vertical(4));
+		header.gap(3);
+		header.child(UIComponents.box(Sizing.fill(100), Sizing.fixed(1)).color(Color.ofArgb(0x1FFFFFFF)).fill(true));
+		FlowLayout title = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
+		title.verticalAlignment(VerticalAlignment.CENTER);
+		LabelComponent name = label("§7Personal bests");
+		name.horizontalSizing(Sizing.expand());
+		title.child(name);
+		title.child(textButton(editingPbs ? "§eDone" : "§7Edit", editingPbs ? "Stop editing" : "Add, remove or reorder personal bests", () -> {
+			editingPbs = !editingPbs;
+			rebuild(true);
+		}));
+		header.child(title);
+		totals.child(header);
+
+		List<Def> list = pbList();
+		ShaftNames names = ShaftNames.defaults();
+		PersonalBests.Coins coins = pbCoins();
+		for (int i = 0; i < list.size(); i++) {
+			Def def = list.get(i);
+			PersonalBests.Result result = PersonalBests.best(def, entries, sessions, coins);
+			String key = PersonalBests.name(def, names);
+			// metal record only once u have metal shafts
+			if (!editingPbs && def.type() == Stat.SHAFT_METAL && result.value() == null && def.shaft() == null) continue;
+			if (editingPbs) {
+				totals.child(editRow(i, key, pbText(def, result, key)));
+				continue;
+			}
+			Runnable open = result.entry() != null ? () -> openShaft(result.entry())
+					: result.session() != null ? () -> openSession(result.session()) : null;
+			String target = result.entry() != null ? result.entry().shaftId() : result.session() != null ? sessionName(result.session()) : null;
+			totals.child(record(key, pbText(def, result, key), open, target));
+		}
+		if (editingPbs) {
+			FlowLayout buttons = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
+			buttons.gap(6);
+			buttons.margins(Insets.top(3));
+			buttons.child(textButton("§a+ Add PB", "Make your own personal best", () -> {
+				draft = new PbDraft(-1, new Def(Stat.SHAFT_COINS.id(), null, null, null));
+				rebuild(true);
+			}));
+			if (!list.equals(PersonalBests.DEFAULTS)) {
+				buttons.child(textButton("§7Reset", "Back to the default list", () -> {
+					savePbs(PersonalBests.DEFAULTS);
+					rebuild(true);
+				}));
+			}
+			totals.child(buttons);
+		}
+	}
+
+	// null result value = "-"
+	private String pbText(Def def, PersonalBests.Result result, String key) {
+		Stat stat = def.type();
+		Double v = result.value();
+		if (stat == null || v == null) return null;
+		long n = Math.round(v);
+		return switch (stat) {
+			case SHAFT_COINS, SESSION_COINS, SESSION_COIN_RATE -> CoinBreakdown.coins(v);
+			case SHAFT_POWDER, SESSION_POWDER -> "§b" + Format.number(n);
+			case SHAFT_GEMS -> "§f≈" + Format.decimal(v) + " Fine";
+			case SHAFT_METAL -> {
+				int tier = Surveyor.MONEY.settings().metalTierUsed().tier();
+				String text = result.entry().metal().shortText(tier);
+				// scale 4: tier word would wrap the label to 3 lines
+				int room = (width - 2 * PADDING) * STATS_LEFT / 100 - 2 * COLUMN_PADDING - 20;
+				if (font.width(key + " " + text) > room) text = result.entry().metal().amount(tier);
+				yield "§f" + text;
+			}
+			case SHAFT_SPAWN -> spawn(n);
+			case SESSION_SPAWN -> spawn(n) + " §7avg";
+			case SHAFT_INSIDE -> "§f" + Format.duration(n);
+			case SHAFT_CORPSES, SESSION_SHAFTS -> "§f" + n;
+			case SHAFT_LAPIS -> "§9" + n;
+			case SHAFT_COLD -> "§b" + n + "❄";
+			case SESSION_RATE -> "§f" + Format.decimal(v);
+			case DRYSTREAK -> "§f" + result.current() + " §7(longest " + n + ")";
+		};
+	}
+
+	private FlowLayout editRow(int index, String key, String value) {
+		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
+		row.gap(3);
+		row.verticalAlignment(VerticalAlignment.CENTER);
+		FlowLayout grip = UIContainers.horizontalFlow(Sizing.fixed(7), Sizing.fixed(9));
+		grip.surface(GRIP);
+		grip.cursorStyle(CursorStyle.MOVE);
+		grip.tooltip(Component.literal("§7Drag to move"));
+		row.child(grip);
+		pbGrips.add(grip);
+		FlowLayout name = new HoverFlow(Sizing.expand(), Sizing.content(), HoverFlow.ROW);
+		name.gap(4);
+		LabelComponent keyLabel = label("§7" + key);
+		keyLabel.horizontalSizing(Sizing.expand());
+		name.child(keyLabel);
+		name.child(label(value == null ? "§8-" : value));
+		applyTooltip(name, List.of(Component.literal("§7Click to change it")));
+		name.mouseDown().subscribe((event, doubleClick) -> {
+			draft = new PbDraft(index, pbList().get(index));
+			rebuild(true);
+			return true;
+		});
+		row.child(name);
+		row.child(textButton("§c×", "Remove", () -> {
+			List<Def> list = new ArrayList<>(pbList());
+			list.remove(index);
+			savePbs(list);
+			rebuild(true);
+		}));
+		pbRows.add(row);
+		return row;
+	}
+
+	private FlowLayout textButton(String text, String tip, Runnable action) {
+		FlowLayout button = new HoverFlow(Sizing.content(), Sizing.content(), HoverFlow.SMALL);
+		button.padding(Insets.of(1, 1, 2, 2));
+		button.child(label(text));
+		applyTooltip(button, List.of(Component.literal("§7" + tip)));
+		button.mouseDown().subscribe((event, doubleClick) -> {
+			action.run();
+			return true;
+		});
+		return button;
+	}
+
+	private void buildPbBuilder() {
+		ShaftNames names = ShaftNames.defaults();
+		Def def = draft.def();
+		boolean streak = draft.stat.per() == Per.STREAK;
+		FlowLayout dim = UIContainers.horizontalFlow(Sizing.fixed(width), Sizing.fixed(height));
+		dim.positioning(Positioning.absolute(-PADDING, -PADDING));
+		dim.surface(Surface.flat(0x99000000));
+		dim.mouseDown().subscribe((event, doubleClick) -> {
+			if (dropdown != null) dropdown = null;
+			else draft = null;
+			rebuild(true);
+			return true;
+		});
+		root.child(dim);
+
+		int cardWidth = Math.min(250, width - 2 * PADDING);
+		FlowLayout card = UIContainers.verticalFlow(Sizing.fixed(cardWidth), Sizing.content());
+		card.surface(OVERLAY);
+		card.padding(Insets.of(6));
+		card.gap(3);
+		card.positioning(Positioning.relative(50, 35));
+		// clicks on the card stay on it
+		card.mouseDown().subscribe((event, doubleClick) -> {
+			if (dropdown == null) return true;
+			dropdown = null;
+			rebuild(true);
+			return true;
+		});
+		card.child(label("§f" + (draft.index < 0 ? "New personal best" : "Edit personal best")));
+
+		ButtonComponent value = choice(statName(draft.stat) + " §7▾", false, b -> openDropdown("value", b));
+		value.horizontalSizing(Sizing.expand());
+		card.child(builderRow("Value", value));
+		if (!streak) {
+			Stat shaftTwin = draft.stat.in(Per.SHAFT);
+			Stat sessionTwin = draft.stat.in(Per.SESSION);
+			ButtonComponent perShaft = choice("Shaft", draft.stat.per() == Per.SHAFT, b -> setStat(shaftTwin));
+			perShaft.active(shaftTwin != null);
+			ButtonComponent perSession = choice("Session", draft.stat.per() == Per.SESSION, b -> setStat(sessionTwin));
+			perSession.active(sessionTwin != null);
+			card.child(builderRow("Per", perShaft, perSession));
+			boolean lowest = def.lowest();
+			card.child(builderRow("Best is", choice("Highest", !lowest, b -> setBest(false)), choice("Lowest", lowest, b -> setBest(true))));
+		}
+		String shaftText = draft.shaft == null ? "Any" : names.name(draft.shaft);
+		ButtonComponent shaft = choice(shaftText + " §7▾", false, b -> openDropdown("shaft", b));
+		shaft.horizontalSizing(Sizing.expand());
+		card.child(builderRow("Shaft", shaft));
+
+		String typed = nameField == null ? (draft.name == null ? "" : draft.name) : nameField.getValue();
+		nameField = UIComponents.textBox(Sizing.expand());
+		nameField.verticalSizing(Sizing.fixed(14));
+		nameField.setMaxLength(40);
+		nameField.text(typed);
+		nameField.setHint(Component.literal(PersonalBests.name(new Def(def.stat(), def.shaft(), def.best(), null), names))
+				.setStyle(EditBox.SEARCH_HINT_STYLE));
+		homeField = nameField;
+		card.child(builderRow("Name", nameField));
+
+		FlowLayout preview = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
+		preview.surface(Surface.flat(0x80000000));
+		preview.padding(Insets.of(3, 3, 5, 5));
+		previewLabel = label("");
+		previewLabel.horizontalSizing(Sizing.fill(100));
+		previewName = null;
+		preview.child(previewLabel);
+		card.child(preview);
+		updatePreview();
+		LabelComponent hint = label("§8" + builderHint(def));
+		hint.horizontalSizing(Sizing.fill(100));
+		card.child(hint);
+
+		FlowLayout buttons = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
+		buttons.horizontalAlignment(HorizontalAlignment.RIGHT);
+		buttons.gap(4);
+		buttons.margins(Insets.top(3));
+		buttons.child(choice("Cancel", false, b -> {
+			draft = null;
+			dropdown = null;
+			rebuild(true);
+		}));
+		buttons.child(choice("Done", false, b -> savePb()));
+		card.child(buttons);
+		root.child(card);
+		if (dropdown != null && dropdownAnchor != null) root.child(dropdownList());
+	}
+
+	private FlowLayout builderRow(String key, UIComponent... children) {
+		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
+		row.gap(3);
+		row.verticalAlignment(VerticalAlignment.CENTER);
+		LabelComponent label = label("§7" + key);
+		label.horizontalSizing(Sizing.fixed(52));
+		row.child(label);
+		for (UIComponent child : children) row.child(child);
+		return row;
+	}
+
+	private ButtonComponent choice(String text, boolean on, java.util.function.Consumer<ButtonComponent> action) {
+		ButtonComponent button = PackButton.button(Component.literal((on ? "§e" : "§f") + text), action);
+		button.verticalSizing(Sizing.fixed(14));
+		button.horizontalSizing(Sizing.fixed(font.width(text) + 12));
+		return button;
+	}
+
+	private static String statName(Stat stat) {
+		return switch (stat.per()) {
+			case SHAFT -> stat.displayName() + " / shaft";
+			case SESSION -> stat == Stat.SESSION_RATE || stat == Stat.SESSION_COIN_RATE ? stat.displayName() : stat.displayName() + " / session";
+			case STREAK -> stat.displayName();
+		};
+	}
+
+	private static String builderHint(Def def) {
+		Stat stat = def.type();
+		if (stat.per() == Per.STREAK) return "Shafts since your last one, and your longest run without one";
+		if (stat == Stat.SESSION_RATE || stat == Stat.SESSION_COIN_RATE) {
+			return "Sessions with " + JournalStats.MIN_SHAFTS_FOR_RATE_RECORD + "+ shafts only";
+		}
+		if (def.shaft() == null) return stat.per() == Per.SHAFT ? "Every shaft counts" : "Every session counts";
+		return "Only " + ShaftNames.defaults().name(def.shaft()) + " shafts count, any variant";
+	}
+
+	private void setStat(Stat stat) {
+		if (stat == null) return;
+		draft.stat = stat;
+		draft.best = null;
+		if (stat == Stat.DRYSTREAK && draft.shaft == null) draft.shaft = PersonalBests.DEFAULT_DRY;
+		keepTypedName();
+		dropdown = null;
+		rebuild(true);
+	}
+
+	private void setBest(boolean lowest) {
+		draft.best = lowest == draft.stat.lowestByDefault() ? null : lowest ? Def.LOWEST : Def.HIGHEST;
+		keepTypedName();
+		rebuild(true);
+	}
+
+	private void keepTypedName() {
+		if (nameField != null) draft.name = nameField.getValue();
+	}
+
+	private void openDropdown(String which, UIComponent anchor) {
+		keepTypedName();
+		dropdown = which.equals(dropdown) ? null : which;
+		dropdownAnchor = anchor;
+		rebuild(true);
+	}
+
+	private FlowLayout dropdownList() {
+		FlowLayout items = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
+		if (dropdown.equals("value")) {
+			for (Per per : Per.values()) {
+				LabelComponent heading = label("§7" + per.displayName());
+				heading.margins(Insets.of(items.children().isEmpty() ? 0 : 3, 1, 1, 0));
+				items.child(heading);
+				for (Stat stat : PersonalBests.stats(per)) items.child(dropdownItem(statName(stat), stat == draft.stat, () -> setStat(stat)));
+			}
+		} else {
+			ShaftNames names = ShaftNames.defaults();
+			if (draft.stat.per() != Per.STREAK) items.child(dropdownItem("Any", draft.shaft == null, () -> setShaft(null)));
+			names.codes().stream().sorted(Comparator.comparing(names::name))
+					.forEach(code -> items.child(dropdownItem(names.name(code), code.equals(draft.shaft), () -> setShaft(code))));
+		}
+		int listWidth = Math.max(dropdownAnchor.width(), 90);
+		int top = dropdownAnchor.y() + dropdownAnchor.height();
+		int room = height - PADDING - top;
+		// owo cant content-size a vertical scroll, so rows + headings measured
+		int needed = items.children().stream().mapToInt(c -> c instanceof HoverFlow ? 11 : 13).sum();
+		KeptScroll scroll = scroll(Sizing.fixed(listWidth), Sizing.fixed(Math.max(40, Math.min(needed, room - 4))), items);
+		scroll.scrollbarThiccness(3);
+		FlowLayout panel = UIContainers.verticalFlow(Sizing.content(), Sizing.content());
+		panel.surface(OVERLAY);
+		panel.padding(Insets.of(2));
+		panel.child(scroll);
+		panel.positioning(Positioning.absolute(dropdownAnchor.x() - PADDING, top - PADDING));
+		return panel;
+	}
+
+	private FlowLayout dropdownItem(String text, boolean on, Runnable action) {
+		FlowLayout item = new HoverFlow(Sizing.fill(100), Sizing.fixed(11), HoverFlow.SMALL);
+		item.padding(Insets.horizontal(4));
+		item.verticalAlignment(VerticalAlignment.CENTER);
+		item.child(label((on ? "§e" : "§f") + text));
+		item.mouseDown().subscribe((event, doubleClick) -> {
+			action.run();
+			return true;
+		});
+		return item;
+	}
+
+	private void setShaft(String code) {
+		draft.shaft = code;
+		keepTypedName();
+		dropdown = null;
+		rebuild(true);
+	}
+
+	private void updatePreview() {
+		if (previewLabel == null || draft == null) return;
+		String typed = nameField == null ? draft.name : nameField.getValue();
+		if (typed != null && typed.equals(previewName)) return;
+		previewName = typed;
+		draft.name = typed;
+		Def def = draft.def();
+		String key = PersonalBests.name(def, ShaftNames.defaults());
+		PersonalBests.Result result = PersonalBests.best(def, pbEntries, pbSessions, pbCoins());
+		String value = pbText(def, result, key);
+		previewLabel.text(Component.literal("§7" + key + " " + (value == null ? "§8-" : value)));
+	}
+
+	private void savePb() {
+		keepTypedName();
+		List<Def> list = new ArrayList<>(pbList());
+		Def def = draft.def();
+		if (draft.index < 0 || draft.index >= list.size()) list.add(def);
+		else list.set(draft.index, def);
+		savePbs(list);
+		draft = null;
+		dropdown = null;
+		rebuild(true);
+	}
+
+	// drag a grip in edit mode, like the HUD editors lines
+	@Override
+	public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
+		if (editingPbs && draft == null && click.button() == 0) {
+			for (int i = 0; i < pbGrips.size(); i++) {
+				if (pbGrips.get(i).isInBoundingBox(click.x(), click.y())) {
+					pbDrag = i;
+					pbGap = i;
+					return true;
+				}
+			}
+		}
+		return super.mouseClicked(click, doubled);
+	}
+
+	@Override
+	public boolean mouseDragged(MouseButtonEvent drag, double dx, double dy) {
+		if (pbDrag < 0) return super.mouseDragged(drag, dx, dy);
+		pbGap = pbRows.size();
+		for (int i = 0; i < pbRows.size(); i++) {
+			FlowLayout row = pbRows.get(i);
+			if (drag.y() < row.y() + row.height() / 2.0) {
+				pbGap = i;
+				break;
+			}
+		}
+		return true;
+	}
+
+	@Override
+	public boolean mouseReleased(MouseButtonEvent release) {
+		if (pbDrag < 0) return super.mouseReleased(release);
+		int from = pbDrag;
+		int gap = pbGap;
+		pbDrag = -1;
+		if (gap != from && gap != from + 1) {
+			List<Def> list = new ArrayList<>(pbList());
+			Def moved = list.remove(from);
+			list.add(gap > from ? gap - 1 : gap, moved);
+			savePbs(list);
+			rebuild(true);
+		}
+		return true;
+	}
+
+	private void drawPbDrag(GuiGraphicsExtractor graphics) {
+		if (pbDrag < 0 || pbDrag >= pbRows.size()) return;
+		FlowLayout from = pbRows.get(pbDrag);
+		graphics.fill(from.x(), from.y(), from.x() + from.width(), from.y() + from.height(), 0x30FFFFFF);
+		if (pbGap == pbDrag || pbGap == pbDrag + 1) return;
+		FlowLayout last = pbRows.getLast();
+		int y = pbGap < pbRows.size() ? pbRows.get(pbGap).y() : last.y() + last.height();
+		graphics.fill(from.x(), y - 1, from.x() + from.width(), y + 1, 0xFFFFFF55);
 	}
 
 	private FlowLayout record(String key, String value, Runnable open, String target) {

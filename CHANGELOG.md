@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 0.24.0-alpha.8
+- Make your own personal bests on the Stats tab: pick a value, per shaft or per session, highest or lowest, and a shaft type.
+- Edit personal bests: drag to reorder, remove, rename, or reset to the default list.
+- Drystreak personal best, f.e. Jasper dry 9 (longest 18).
+- Fastest spawn, Fastest session and Lapis / shaft are no longer in the default list.
+
 ### 0.24.0-alpha.7
 - Drystreak HUD line: shafts since your last shaft of a type you pick, f.e. `{dry:jasper}`.
 - Corpses looted HUD line per corpse type, f.e. `{looted:umber}`, with Shaft, Session, Per hour and All-time ranges.
