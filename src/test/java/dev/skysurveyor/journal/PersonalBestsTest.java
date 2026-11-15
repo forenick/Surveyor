@@ -80,6 +80,20 @@ class PersonalBestsTest {
 	}
 
 	@Test
+	void keysAndTheLiveDrystreak() {
+		assertEquals("shaft_coins", PersonalBests.key(new Def("shaft_coins", null, null, "renamed")), "names dont change it");
+		assertEquals("drystreak_jasp", PersonalBests.key(new Def("drystreak", null, null, null)));
+		assertEquals("shaft_powder_opal_lowest", PersonalBests.key(new Def("shaft_powder", "OPAL", "lowest", null)));
+
+		Def dry = new Def("drystreak", "JASP", null, null);
+		Result saved = new Result(3.0, null, null, 3L);
+		assertEquals(4L, PersonalBests.live(dry, saved, "JADE").current(), "the shaft ur in counts");
+		assertEquals(4.0, PersonalBests.live(dry, saved, "JADE").value(), "and can be the longest");
+		assertEquals(0L, PersonalBests.live(dry, saved, "JASP").current(), "in a jasper = 0");
+		assertSame(saved, PersonalBests.live(dry, saved, null), "outside = as saved");
+	}
+
+	@Test
 	void namesFollowThePicks() {
 		ShaftNames names = ShaftNames.defaults();
 		assertEquals("Coins / shaft", PersonalBests.name(new Def("shaft_coins", null, null, null), names));

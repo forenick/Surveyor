@@ -192,6 +192,22 @@ class HudExprTest {
 	}
 
 	@Test
+	void personalBestTags() {
+		HudData data = HudData.EXAMPLE;
+		assertEquals("+10.0M", HudBoxText.tagText(HudExpr.parseOrThrow("pb:shaft_coins"), data, true));
+		assertEquals("26.5", HudBoxText.tagText(HudExpr.parseOrThrow("pb"), data, true), "first pb in the list");
+		assertEquals("-", HudBoxText.tagText(HudExpr.parseOrThrow("pb:shaft_cold_lowest"), data, true), "no made up example");
+		assertNull(error("pb:not_in_my_list"), "a removed pb isnt a mistake, it shows -");
+		assertEquals("pb:drystreak_jasp", HudExpr.plain(HudExpr.parseOrThrow("pb:drystreak_jasp")));
+		assertEquals("Coins / shaft", HudValue.PERSONAL_BEST.targetName("shaft_coins"));
+		assertEquals("PB Jasper dry: ", HudValue.PERSONAL_BEST.defaultPrefix(null, "drystreak_jasp"));
+		assertEquals("9 (longest 18)", HudData.pbText(new dev.skysurveyor.journal.PersonalBests.Def("drystreak", "JASP", null, null),
+				new dev.skysurveyor.journal.PersonalBests.Result(18.0, null, null, 9L), 0));
+		assertEquals("1m 31s avg", HudData.pbText(new dev.skysurveyor.journal.PersonalBests.Def("session_spawn", null, null, null),
+				new dev.skysurveyor.journal.PersonalBests.Result(91_000.0, null, null, null), 0));
+	}
+
+	@Test
 	void shaftAndCorpseTypes() {
 		assertEquals("12", show("dry"), "jasper example");
 		assertEquals("-", show("dry:umber"), "no umber number");

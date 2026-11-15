@@ -431,7 +431,8 @@ public final class HudLayout {
 			if (line.format < 0 || line.format >= formats) line.format = 0;
 			// pre-range files have none, were all session values
 			if (line.range != null && !value.hasRange(line.range)) line.range = value.defaultRange();
-			if (line.target != null && !value.hasTarget(line.target)) line.target = null;
+			// pbs come from settings, maybe not loaded yet
+			if (line.target != null && !value.acceptsTarget(line.target)) line.target = null;
 			if (line.prefix == null) line.prefix = value.defaultPrefix(line.range());
 			if (HudRules.preset(value).isEmpty()) line.readyRule = false;
 			if (line.rules != null) {

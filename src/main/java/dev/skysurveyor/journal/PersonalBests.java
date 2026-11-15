@@ -137,6 +137,20 @@ public final class PersonalBests {
 	private PersonalBests() {
 	}
 
+	// stable id for HUD lines, from what it counts. survives renames + reordering
+	public static String key(Def def) {
+		String shaft = def.shaftOrDefault();
+		return def.stat() + (shaft == null ? "" : "_" + shaft.toLowerCase(java.util.Locale.ROOT)) + (def.best() == null ? "" : "_" + def.best());
+	}
+
+	// the shaft ur in counts for a drystreak, its own type ends it
+	public static Result live(Def def, Result saved, String inShaftType) {
+		if (def.type() != Stat.DRYSTREAK || inShaftType == null || saved.current() == null) return saved;
+		if (inShaftType.equals(def.shaftOrDefault())) return new Result(saved.value(), saved.entry(), null, 0L);
+		long current = saved.current() + 1;
+		return current > saved.value() ? new Result((double) current, null, null, current) : new Result(saved.value(), saved.entry(), null, current);
+	}
+
 	public static String name(Def def, ShaftNames names) {
 		if (def.name() != null && !def.name().isBlank()) return def.name();
 		Stat stat = def.type();

@@ -5,6 +5,7 @@ import java.util.Locale;
 
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.data.ShaftNames;
+import dev.skysurveyor.journal.PersonalBests;
 
 // ids saved in hud.json, never rename. tags use tag()
 public enum HudValue {
@@ -24,6 +25,8 @@ public enum HudValue {
 	CORPSES_LOOTED("corpses_looted", "Corpses looted", Group.SESSION, Kind.INTEGER, "Lapis looted: ", Range.values()),
 	SESSION_TIME("session_time", "Session length", Group.SESSION, Kind.TIME, "Session: "),
 	SHAFTS_TODAY("shafts_today", "Shafts today", Group.SESSION, Kind.INTEGER, "Shafts today: "),
+	// one of the Stats tabs personal bests, all-time
+	PERSONAL_BEST("personal_best", "Personal best", Group.SESSION, Kind.TEXT, "PB: "),
 	SHAFT_TYPE("shaft_type", "Shaft type", Group.SHAFT, Kind.TEXT, "Shaft: "),
 	SHAFT_TIME("shaft_time", "Time inside", Group.SHAFT, Kind.TIME, "Time inside: "),
 	SHAFT_CORPSES("shaft_corpses", "Corpses", Group.SHAFT, Kind.TEXT, "Corpses: "),
@@ -99,7 +102,23 @@ public enum HudValue {
 	public enum Target {
 		NONE,
 		SHAFT_TYPE,
-		CORPSE_TYPE
+		CORPSE_TYPE,
+		// a PersonalBests.key, the list can change
+		PERSONAL_BEST
+	}
+
+	// the players list, set by LiveHud. defaults till settings load
+	private static volatile List<PersonalBests.Def> personalBests = PersonalBests.DEFAULTS;
+
+	public static void personalBests(List<PersonalBests.Def> list) {
+		personalBests = list;
+	}
+
+	private static PersonalBests.Def personalBest(String key) {
+		for (PersonalBests.Def def : personalBests) {
+			if (PersonalBests.key(def).equals(key)) return def;
+		}
+		return null;
 	}
 
 	public enum Kind {
@@ -156,6 +175,7 @@ public enum HudValue {
 			case DRYSTREAK -> "dry";
 			case SINCE_LAST_SHAFT -> "since_shaft";
 			case CORPSES_LOOTED -> "looted";
+			case PERSONAL_BEST -> "pb";
 			default -> id;
 		};
 	}
@@ -199,6 +219,7 @@ public enum HudValue {
 	public String defaultPrefix(Range range, String target) {
 		if (target() != Target.NONE) {
 			String name = targetName(target == null ? defaultTarget() : target);
+			if (this == PERSONAL_BEST) return "PB " + name + ": ";
 			if (this == DRYSTREAK) return name + " dry: ";
 			if (range == Range.ALL_TIME) return "All-time " + name + " looted: ";
 			if (range == Range.SHAFT) return name + " looted this shaft: ";
@@ -273,6 +294,7 @@ public enum HudValue {
 		return switch (this) {
 			case DRYSTREAK -> Target.SHAFT_TYPE;
 			case CORPSES_LOOTED -> Target.CORPSE_TYPE;
+			case PERSONAL_BEST -> Target.PERSONAL_BEST;
 			default -> Target.NONE;
 		};
 	}
@@ -283,6 +305,10 @@ public enum HudValue {
 			// most wanted shaft, research/Text File
 			case SHAFT_TYPE -> "jasper";
 			case CORPSE_TYPE -> "lapis";
+			case PERSONAL_BEST -> {
+				List<PersonalBests.Def> list = personalBests;
+				yield PersonalBests.key(list.isEmpty() ? PersonalBests.DEFAULTS.getFirst() : list.getFirst());
+			}
 			case NONE -> null;
 		};
 	}
@@ -294,6 +320,7 @@ public enum HudValue {
 				yield names.codes().stream().map(names::name).sorted().map(HudValue::targetTag).toList();
 			}
 			case CORPSE_TYPE -> CorpseType.ORDER.stream().map(HudValue::targetTag).toList();
+			case PERSONAL_BEST -> personalBests.stream().map(PersonalBests::key).distinct().toList();
 			case NONE -> List.of();
 		};
 	}
@@ -302,9 +329,14 @@ public enum HudValue {
 		return target != null && targets().contains(target);
 	}
 
+	// a pb removed from the list stays on its line + shows -
+	public boolean acceptsTarget(String target) {
+		return target() == Target.PERSONAL_BEST ? target != null && !target.isEmpty() : hasTarget(target);
+	}
+
 	// unknown or none = the default
 	public String targetOrDefault(String target) {
-		return hasTarget(target) ? target : defaultTarget();
+		return acceptsTarget(target) ? target : defaultTarget();
 	}
 
 	// "jasper" -> "Jasper"
@@ -323,6 +355,10 @@ public enum HudValue {
 					if (targetTag(label).equals(target)) yield label;
 				}
 				yield target;
+			}
+			case PERSONAL_BEST -> {
+				PersonalBests.Def def = personalBest(target);
+				yield def == null ? target : PersonalBests.name(def, ShaftNames.defaults());
 			}
 			case NONE -> target;
 		};
@@ -349,6 +385,7 @@ public enum HudValue {
 			case CORPSES_LOOTED -> "Corpses you looted of one type, f.e. Lapis.";
 			case SESSION_TIME -> "How long this session has been going.";
 			case SHAFTS_TODAY -> "Shafts you finished today.";
+			case PERSONAL_BEST -> "One of your personal bests from the Stats tab, over all your shafts.";
 			case SHAFT_TYPE -> "The shaft you're in, or the last one, f.e. Jade, in its own colour.";
 			case SHAFT_TIME -> "How long you've been in this shaft, or how long you were in the last one.";
 			case SHAFT_CORPSES -> "Corpses looted out of all corpses in this shaft (or the last one), each type in its own colour. From the "

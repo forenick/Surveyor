@@ -41,6 +41,7 @@ import dev.skysurveyor.journal.Journal;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.LiveJournal;
+import dev.skysurveyor.journal.PersonalBests;
 import dev.skysurveyor.journal.ToastText;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.money.MoneyStats;
@@ -93,6 +94,13 @@ public final class LiveHud {
 	private Map<String, Long> savedDry = Map.of();
 	private int dryEntries = -1;
 	private JournalEntry dryFirst;
+	// pbs over the whole journal, done on the io thread. key -> result, client thread only
+	private Map<String, PersonalBests.Result> pbResults = Map.of();
+	private List<PersonalBests.Def> pbList;
+	private int pbEntries = -1;
+	private int pbChanges = -1;
+	private JournalEntry pbFirst;
+	private boolean pbPending;
 	private long todayCount;
 	private LocalDate todayDate;
 	private int todayEntries = -1;
@@ -316,7 +324,67 @@ public final class LiveHud {
 			todayDate = today;
 			todayEntries = journal.entryCount();
 		}
-		return new HudData.Extra(dry, sessionMillis, since, todayCount);
+		return new HudData.Extra(dry, sessionMillis, since, todayCount, pbTexts(inType));
+	}
+
+	private Map<String, String> pbTexts(String inType) {
+		List<PersonalBests.Def> list = settings.get().personalBests().list();
+		HudValue.personalBests(list);
+		JournalEntry first = journal.firstEntry();
+		int changes = money.changes();
+		if (!pbPending && (!list.equals(pbList) || journal.entryCount() != pbEntries || changes != pbChanges || first != pbFirst)) {
+			List<JournalEntry> all = journal.entries();
+			pbList = list;
+			pbEntries = all.size();
+			pbChanges = changes;
+			pbFirst = first;
+			computePbs(list, all);
+		}
+		int tier = money.settings().metalTierUsed().tier();
+		Map<String, String> texts = new HashMap<>();
+		for (PersonalBests.Def def : list) {
+			PersonalBests.Result result = pbResults.get(PersonalBests.key(def));
+			if (result == null) continue;
+			String text = HudData.pbText(def, PersonalBests.live(def, result, inType), tier);
+			if (text != null) texts.put(PersonalBests.key(def), text);
+		}
+		return texts;
+	}
+
+	// each shaft valued once, uncached compute is safe on the io thread
+	private void computePbs(List<PersonalBests.Def> list, List<JournalEntry> all) {
+		Minecraft client = Minecraft.getInstance();
+		try {
+			pbPending = true;
+			CompletableFuture.supplyAsync(() -> {
+				Map<JournalEntry, Double> nets = new java.util.IdentityHashMap<>();
+				for (JournalEntry entry : all) nets.put(entry, MoneyStats.net(money.compute(entry)));
+				PersonalBests.Coins coins = new PersonalBests.Coins() {
+					@Override
+					public Double shaft(JournalEntry entry) {
+						return nets.get(entry);
+					}
+
+					@Override
+					public Double session(List<JournalEntry> entries) {
+						Double total = null;
+						for (JournalEntry entry : entries) total = MoneyStats.plus(total, nets.get(entry));
+						return total;
+					}
+				};
+				List<JournalStats.SessionSummary> sessions = JournalStats.sessions(all);
+				Map<String, PersonalBests.Result> results = new HashMap<>();
+				for (PersonalBests.Def def : list) results.put(PersonalBests.key(def), PersonalBests.best(def, all, sessions, coins));
+				return results;
+			}, io).whenComplete((results, error) -> client.execute(() -> {
+				pbPending = false;
+				if (error != null) LOGGER.warn("Could not work out personal bests", error);
+				else pbResults = results;
+			}));
+		} catch (RejectedExecutionException e) {
+			// closing
+			pbPending = false;
+		}
 	}
 
 	// new shafts added here, all of them again on the io thread (thousands of shafts = a hitch)

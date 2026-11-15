@@ -20,6 +20,9 @@ import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.LootSummary;
 import dev.skysurveyor.journal.MetalYield;
+import dev.skysurveyor.journal.PersonalBests;
+import dev.skysurveyor.money.Coins;
+import dev.skysurveyor.util.Format;
 
 public final class HudData {
 	// mockup numbers, not game data
@@ -76,10 +79,11 @@ public final class HudData {
 		return from.values.get(key) instanceof Number n ? n.doubleValue() : null;
 	}
 
-	// other targets show the default ones example
+	// other targets show the default ones example, pbs differ too much
 	private static Object example(Key key) {
 		Object v = EXAMPLE.values.get(key);
-		return v != null || key.target() == null ? v : EXAMPLE.values.get(key(key.value(), key.range(), null));
+		if (v != null || key.target() == null || key.value() == HudValue.PERSONAL_BEST) return v;
+		return EXAMPLE.values.get(key(key.value(), key.range(), null));
 	}
 
 	// hand edited files can ask for ranges a value doesnt have
@@ -281,11 +285,15 @@ public final class HudData {
 		return put(HudValue.AVERAGE_SPAWN, Range.SHAFT, last.searchMillis());
 	}
 
-	// dry = shaft type tag -> shafts since. null = not known
-	public record Extra(Map<String, Long> dry, Long sessionMillis, Long sinceShaft, Long shaftsToday) {
+	// dry = shaft type tag -> shafts since. pbs = PersonalBests.key -> shown text. null = not known
+	public record Extra(Map<String, Long> dry, Long sessionMillis, Long sinceShaft, Long shaftsToday, Map<String, String> pbs) {
+		public Extra(Map<String, Long> dry, Long sessionMillis, Long sinceShaft, Long shaftsToday) {
+			this(dry, sessionMillis, sinceShaft, shaftsToday, Map.of());
+		}
 	}
 
 	public HudData extra(Extra extra) {
+		extra.pbs().forEach((key, text) -> put(HudValue.PERSONAL_BEST, null, key, text));
 		extra.dry().forEach((target, count) -> put(HudValue.DRYSTREAK, null, target, count));
 		put(HudValue.SESSION_TIME, extra.sessionMillis());
 		put(HudValue.SINCE_LAST_SHAFT, extra.sinceShaft());
@@ -358,6 +366,14 @@ public final class HudData {
 				.put(HudValue.CORPSES_LOOTED, Range.ALL_TIME, 172L)
 				.put(HudValue.SESSION_TIME, 1_142_000L)
 				.put(HudValue.SHAFTS_TODAY, 11L)
+				.pb("session_rate", "26.5")
+				.pb("session_shafts", "22")
+				.pb("shaft_powder", "27,429")
+				.pb("shaft_gems", "≈391.0 Fine")
+				.pb("shaft_metal", "≈303.3 Enchanted Tungsten")
+				.pb("shaft_coins", "+10.0M")
+				.pb("session_coin_rate", "+33.4M")
+				.pb("drystreak_jasp", "9 (longest 18)")
 				.put(HudValue.SHAFT_TYPE, paint('a', "Jade"))
 				.put(HudValue.SHAFT_TIME, 134_000L)
 				.put(HudValue.SHAFT_CORPSES, "2/4 " + paint('9', "Lapis") + ", " + paint('6', "Umber"))
@@ -372,6 +388,30 @@ public final class HudData {
 				.put(HudValue.FPS, 144L)
 				.put(HudValue.PING, 42L)
 				.put(HudValue.TPS, 19.9);
+	}
+
+	private HudData pb(String key, String text) {
+		return put(HudValue.PERSONAL_BEST, null, key, text);
+	}
+
+	// plain, the lines value colour paints it
+	public static String pbText(PersonalBests.Def def, PersonalBests.Result result, int metalTier) {
+		PersonalBests.Stat stat = def.type();
+		Double v = result.value();
+		if (stat == null || v == null) return null;
+		long n = Math.round(v);
+		return switch (stat) {
+			case SHAFT_COINS, SESSION_COINS, SESSION_COIN_RATE -> Coins.signed(v);
+			case SHAFT_POWDER, SESSION_POWDER -> Format.number(n);
+			case SHAFT_GEMS -> "≈" + Format.decimal(v) + " Fine";
+			case SHAFT_METAL -> result.entry().metal().shortText(metalTier);
+			case SHAFT_SPAWN, SHAFT_INSIDE -> Format.duration(n);
+			case SESSION_SPAWN -> Format.duration(n) + " avg";
+			case SHAFT_CORPSES, SHAFT_LAPIS, SESSION_SHAFTS -> Long.toString(n);
+			case SHAFT_COLD -> n + "❄";
+			case SESSION_RATE -> Format.decimal(v);
+			case DRYSTREAK -> result.current() + " (longest " + n + ")";
+		};
 	}
 
 	// package private for tests

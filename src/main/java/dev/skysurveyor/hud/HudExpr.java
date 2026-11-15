@@ -292,12 +292,12 @@ public final class HudExpr {
 			String target = value.defaultTarget();
 			for (String o : t.options()) {
 				Range r = Range.byTagName(o);
-				if (value.hasTarget(o)) {
-					target = o;
-				} else if (value.hasRange(r)) {
+				if (value.hasRange(r)) {
 					range = r;
 				} else if (HudFormat.names(value.kind()).contains(o) || (value.hasNumber() && NUMBER_FORMATS.contains(o))) {
 					format = o;
+				} else if (value.acceptsTarget(o)) {
+					target = o;
 				} else {
 					throw new Error(value.tag() + " has no :" + o + guessOption(value, o));
 				}

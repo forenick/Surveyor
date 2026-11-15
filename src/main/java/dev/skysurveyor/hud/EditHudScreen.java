@@ -1414,8 +1414,12 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 			tip.append("\n§8Ranges: ");
 			tip.append(String.join(", ", value.ranges().stream().map(HudValue.Range::displayName).toList()));
 		}
-		if (value.target() != HudValue.Target.NONE) {
-			tip.append("\n§8Pick the ").append(value.target() == HudValue.Target.SHAFT_TYPE ? "shaft" : "corpse").append(" type on its line");
+		switch (value.target()) {
+			case SHAFT_TYPE -> tip.append("\n§8Pick the shaft type on its line");
+			case CORPSE_TYPE -> tip.append("\n§8Pick the corpse type on its line");
+			case PERSONAL_BEST -> tip.append("\n§8Pick which personal best on its line. Make your own on the Stats tab");
+			case NONE -> {
+			}
 		}
 		return tip.append("\n§eClick to add").toString();
 	}
@@ -1569,16 +1573,32 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		panel.child(heading("Value"));
 		List<String> targets = value.targets();
 		if (!targets.isEmpty()) {
-			boolean shafts = value.target() == HudValue.Target.SHAFT_TYPE;
+			HudValue.Target kind = value.target();
 			int widest = targets.stream().mapToInt(t -> font.width(value.targetName(t))).max().orElse(0);
-			// 3 a row when the longest name fits, f.e. not at scale 4
-			int columns = shafts && widest + 8 <= (inner() - KEY - 2 - 4) / 3 ? 3 : 2;
+			// as many a row as the longest name fits, f.e. 2 at scale 4
+			int columns = 1;
+			for (int c = kind == HudValue.Target.SHAFT_TYPE ? 3 : 2; c > 1 && columns == 1; c--) {
+				if (widest + 8 <= (inner() - KEY - 2 - 2 * (c - 1)) / c) columns = c;
+			}
 			Grid options = new Grid(columns, KEY);
 			for (String t : targets) {
-				tip(options.add(choice(value.targetName(t), line.target().equals(t), () -> line.setTarget(t))),
-						shafts ? "Shafts since your last " + value.targetName(t) + " shaft" : value.targetName(t) + " corpses");
+				String name = value.targetName(t);
+				tip(options.add(choice(name, line.target().equals(t), () -> line.setTarget(t))), switch (kind) {
+					case SHAFT_TYPE -> "Shafts since your last " + name + " shaft";
+					case CORPSE_TYPE -> name + " corpses";
+					default -> "Your " + name + " personal best";
+				});
 			}
-			panel.child(keyRow(shafts ? "Shaft" : "Corpse", options));
+			panel.child(keyRow(switch (kind) {
+				case SHAFT_TYPE -> "Shaft";
+				case CORPSE_TYPE -> "Corpse";
+				default -> "PB";
+			}, options));
+			if (kind == HudValue.Target.PERSONAL_BEST && !value.hasTarget(line.target())) {
+				LabelComponent gone = label("§8This personal best isn't on your Stats tab any more, so it shows -.");
+				gone.maxWidth(inner());
+				panel.child(gone);
+			}
 		}
 		List<HudValue.Range> ranges = value.ranges();
 		if (ranges.size() > 1) {

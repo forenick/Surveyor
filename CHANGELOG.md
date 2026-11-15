@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.24.0-alpha.9
+- Personal best HUD line: show any personal best from the Stats tab, f.e. `{pb:drystreak_jasp}`.
+
 ### 0.24.0-alpha.8
 - Make your own personal bests on the Stats tab: pick a value, per shaft or per session, highest or lowest, and a shaft type.
 - Edit personal bests: drag to reorder, remove, rename, or reset to the default list.
