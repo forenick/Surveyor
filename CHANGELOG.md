@@ -2,6 +2,8 @@
 
 [SemVer](https://semver.org). Betas are `X.Y.Z-beta.N` (GitHub pre-releases).
 
+## Unreleased
+
 ## 0.24.0 (2026-11-15)
 - Coins outside shafts: what you mine in the Dwarven Mines between shafts counts in session, day, Stats and HUD coins and Coins / h.
 - Coins outside shafts HUD line with Session, Per hour and All-time ranges.
