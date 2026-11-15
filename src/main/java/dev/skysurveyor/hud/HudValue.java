@@ -107,15 +107,33 @@ public enum HudValue {
 		PERSONAL_BEST
 	}
 
-	// the players list, set by LiveHud. defaults till settings load
-	private static volatile List<PersonalBests.Def> personalBests = PersonalBests.DEFAULTS;
+	// the players list + its keys, set by LiveHud. defaults till settings load
+	private record PbList(List<PersonalBests.Def> list, List<String> keys) {
+		static PbList of(List<PersonalBests.Def> list) {
+			return new PbList(list, list.stream().map(PersonalBests::key).distinct().toList());
+		}
+	}
 
+	private static volatile PbList personalBests = PbList.of(PersonalBests.DEFAULTS);
+
+	// every refresh, keys only redone when the list changes
 	public static void personalBests(List<PersonalBests.Def> list) {
-		personalBests = list;
+		if (!list.equals(personalBests.list())) personalBests = PbList.of(list);
+	}
+
+	// built once, enum constants come before static fields
+	private static final class Fixed {
+		static final List<String> SHAFTS = shafts();
+		static final List<String> CORPSES = CorpseType.ORDER.stream().map(HudValue::targetTag).toList();
+
+		private static List<String> shafts() {
+			ShaftNames names = ShaftNames.defaults();
+			return names.codes().stream().map(names::name).sorted().map(HudValue::targetTag).toList();
+		}
 	}
 
 	private static PersonalBests.Def personalBest(String key) {
-		for (PersonalBests.Def def : personalBests) {
+		for (PersonalBests.Def def : personalBests.list()) {
 			if (PersonalBests.key(def).equals(key)) return def;
 		}
 		return null;
@@ -217,13 +235,20 @@ public enum HudValue {
 
 	// per hour has /h on the value already
 	public String defaultPrefix(Range range, String target) {
-		if (target() != Target.NONE) {
-			String name = targetName(target == null ? defaultTarget() : target);
-			if (this == PERSONAL_BEST) return "PB " + name + ": ";
-			if (this == DRYSTREAK) return name + " dry: ";
-			if (range == Range.ALL_TIME) return "All-time " + name + " looted: ";
-			if (range == Range.SHAFT) return name + " looted this shaft: ";
-			return name + " looted: ";
+		String name = targetName(target == null ? defaultTarget() : target);
+		switch (target()) {
+			case PERSONAL_BEST -> {
+				return "PB " + name + ": ";
+			}
+			case SHAFT_TYPE -> {
+				return name + " dry: ";
+			}
+			case CORPSE_TYPE -> {
+				if (range == Range.ALL_TIME) return "All-time " + name + " looted: ";
+				return range == Range.SHAFT ? name + " looted this shaft: " : name + " looted: ";
+			}
+			case NONE -> {
+			}
 		}
 		if (range == Range.ALL_TIME) {
 			return switch (this) {
@@ -256,19 +281,18 @@ public enum HudValue {
 
 	// colour code for new lines, null = follows the box. display choice
 	public String defaultColor(String target) {
-		if (this == CORPSES_LOOTED) {
-			String label = targetName(target);
-			return CorpseType.of(label) == null ? null : CorpseType.color(label).substring(1);
-		}
-		if (this == DRYSTREAK) {
-			ShaftNames names = ShaftNames.defaults();
-			for (String code : names.codes()) {
-				if (targetTag(names.name(code)).equals(target)) {
-					Character color = names.hudColor(code);
-					return color == null ? null : String.valueOf(color);
-				}
+		switch (target()) {
+			case CORPSE_TYPE -> {
+				String label = targetName(target);
+				return CorpseType.of(label) == null ? null : CorpseType.color(label).substring(1);
 			}
-			return null;
+			case SHAFT_TYPE -> {
+				String code = shaftCode(target);
+				Character color = code == null ? null : ShaftNames.defaults().hudColor(code);
+				return color == null ? null : String.valueOf(color);
+			}
+			case PERSONAL_BEST, NONE -> {
+			}
 		}
 		return switch (this) {
 			case COINS, COINS_PER_SHAFT, SHAFT_CAMPFIRES -> "6";
@@ -306,7 +330,7 @@ public enum HudValue {
 			case SHAFT_TYPE -> "jasper";
 			case CORPSE_TYPE -> "lapis";
 			case PERSONAL_BEST -> {
-				List<PersonalBests.Def> list = personalBests;
+				List<PersonalBests.Def> list = personalBests.list();
 				yield PersonalBests.key(list.isEmpty() ? PersonalBests.DEFAULTS.getFirst() : list.getFirst());
 			}
 			case NONE -> null;
@@ -315,12 +339,9 @@ public enum HudValue {
 
 	public List<String> targets() {
 		return switch (target()) {
-			case SHAFT_TYPE -> {
-				ShaftNames names = ShaftNames.defaults();
-				yield names.codes().stream().map(names::name).sorted().map(HudValue::targetTag).toList();
-			}
-			case CORPSE_TYPE -> CorpseType.ORDER.stream().map(HudValue::targetTag).toList();
-			case PERSONAL_BEST -> personalBests.stream().map(PersonalBests::key).distinct().toList();
+			case SHAFT_TYPE -> Fixed.SHAFTS;
+			case CORPSE_TYPE -> Fixed.CORPSES;
+			case PERSONAL_BEST -> personalBests.keys();
 			case NONE -> List.of();
 		};
 	}
@@ -329,9 +350,19 @@ public enum HudValue {
 		return target != null && targets().contains(target);
 	}
 
-	// a pb removed from the list stays on its line + shows -
+	// a pb removed from the list stays on its line + shows -. still has to look like a key, so typos error
 	public boolean acceptsTarget(String target) {
-		return target() == Target.PERSONAL_BEST ? target != null && !target.isEmpty() : hasTarget(target);
+		if (target() != Target.PERSONAL_BEST) return hasTarget(target);
+		if (target == null) return false;
+		for (PersonalBests.Stat stat : PersonalBests.Stat.values()) {
+			if (target.equals(stat.id()) || target.startsWith(stat.id() + "_")) return true;
+		}
+		return false;
+	}
+
+	// pbs: the default is just the 1st in the list, so lines + tags always save theirs
+	public boolean pinsTarget() {
+		return target() == Target.PERSONAL_BEST;
 	}
 
 	// unknown or none = the default
@@ -344,11 +375,8 @@ public enum HudValue {
 		if (target == null) return "";
 		return switch (target()) {
 			case SHAFT_TYPE -> {
-				ShaftNames names = ShaftNames.defaults();
-				for (String code : names.codes()) {
-					if (targetTag(names.name(code)).equals(target)) yield names.name(code);
-				}
-				yield target;
+				String code = shaftCode(target);
+				yield code == null ? target : ShaftNames.defaults().name(code);
 			}
 			case CORPSE_TYPE -> {
 				for (String label : CorpseType.ORDER) {
@@ -362,6 +390,15 @@ public enum HudValue {
 			}
 			case NONE -> target;
 		};
+	}
+
+	// "jasper" -> "JASP", null = unknown
+	private static String shaftCode(String tag) {
+		ShaftNames names = ShaftNames.defaults();
+		for (String code : names.codes()) {
+			if (targetTag(names.name(code)).equals(tag)) return code;
+		}
+		return null;
 	}
 
 	public static String targetTag(String name) {

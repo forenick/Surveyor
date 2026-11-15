@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Test;
 
 import dev.skysurveyor.journal.EntryBuilder;
 import dev.skysurveyor.journal.JournalEntry;
-import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.Drops;
 import dev.skysurveyor.journal.JournalStats.ItemDrop;
 import dev.skysurveyor.money.ShaftValue.CorpseValue;
@@ -34,7 +33,7 @@ class CoinBreakdownTest {
 				new Line(Part.KEYS, "Umber Key", 1, -400_000.0)),
 				List.of(new CorpseValue("Umber", 602_000, -400_000, 1, loot)));
 		List<JournalEntry> entries = List.of(entry(0), entry(120_000));
-		return MoneyStats.of(entries, JournalStats.sessions(entries), e -> value, false);
+		return MoneyStats.of(entries, e -> value, false);
 	}
 
 	@Test

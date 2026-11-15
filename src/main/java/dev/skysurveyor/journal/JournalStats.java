@@ -42,7 +42,7 @@ public final class JournalStats {
 
 		public long end() {
 			JournalEntry last = entries.getLast();
-			return Math.max(id, last.enteredAt() + last.durationMillis());
+			return Math.max(id, last.endedAt());
 		}
 
 		public long lengthMillis() {
@@ -81,12 +81,9 @@ public final class JournalStats {
 			return entries.stream().mapToInt(e -> looted(e, type)).sum();
 		}
 
-		private static int looted(JournalEntry entry, String type) {
+		static int looted(JournalEntry entry, String type) {
 			return (int) entry.corpses().stream().filter(c -> c.looted() && c.type().equals(type)).count();
 		}
-	}
-
-	public record Best(JournalEntry entry, long value) {
 	}
 
 	// corpses = with loot seen, item corpses = how many of those dropped it
@@ -106,15 +103,7 @@ public final class JournalStats {
 			long powder,
 			Map<String, Integer> looted,
 			Long averageSearchMillis,
-			JournalEntry fastest,
 			List<SessionSummary> oldestFirst,
-			Best mostPowder,
-			Best mostLapis,
-			SessionSummary bestRate,
-			SessionSummary fastestSession,
-			SessionSummary mostShafts,
-			JournalEntry mostGems,
-			JournalEntry mostMetal,
 			Map<String, Map<String, Integer>> types,
 			Map<String, Integer> corpsesSeen,
 			Map<String, Integer> shaftsWithCorpse,
@@ -142,7 +131,7 @@ public final class JournalStats {
 		long count = 0;
 		for (int i = entries.size() - 1; i >= 0; i--) {
 			JournalEntry entry = entries.get(i);
-			LocalDate date = Instant.ofEpochMilli(entry.enteredAt() + entry.durationMillis()).atZone(zone).toLocalDate();
+			LocalDate date = Instant.ofEpochMilli(entry.endedAt()).atZone(zone).toLocalDate();
 			if (date.isBefore(day)) break;
 			if (date.equals(day)) count++;
 		}
@@ -216,11 +205,6 @@ public final class JournalStats {
 		Map<String, Integer> shaftsWithCorpse = new LinkedHashMap<>();
 		Map<String, Integer> lootSeen = new LinkedHashMap<>();
 		Map<String, Map<String, ItemDrop>> dropped = new LinkedHashMap<>();
-		JournalEntry fastest = null;
-		Best mostPowder = null;
-		Best mostLapis = null;
-		JournalEntry mostGems = null;
-		JournalEntry mostMetal = null;
 		long powder = 0;
 		for (JournalEntry entry : entries) {
 			powder += powder(entry);
@@ -243,45 +227,11 @@ public final class JournalStats {
 			if (type != null && variant != null) {
 				types.computeIfAbsent(type, t -> new LinkedHashMap<>()).merge(variant, 1, Integer::sum);
 			}
-			if (entry.searchMillis() != null && (fastest == null || entry.searchMillis() < fastest.searchMillis())) {
-				fastest = entry;
-			}
-			long shaftPowder = powder(entry);
-			if (mostPowder == null || shaftPowder > mostPowder.value()) mostPowder = new Best(entry, shaftPowder);
-			long lapis = SessionSummary.looted(entry, CorpseType.LAPIS.label());
-			if (lapis > 0 && (mostLapis == null || lapis > mostLapis.value())) mostLapis = new Best(entry, lapis);
-			if (entry.gems() != null && entry.gems().fineEquivalent() > 0
-					&& (mostGems == null || entry.gems().fineEquivalent() > mostGems.gems().fineEquivalent())) mostGems = entry;
-			// raw count, tungsten and umber alike
-			if (entry.metal() != null && (mostMetal == null
-					|| entry.metal().in(MetalYield.RAW) > mostMetal.metal().in(MetalYield.RAW))) mostMetal = entry;
-		}
-
-		SessionSummary bestRate = null;
-		double bestRateValue = 0;
-		SessionSummary fastestSession = null;
-		long fastestAverage = 0;
-		SessionSummary mostShafts = null;
-		for (SessionSummary session : sessions) {
-			Double rate = session.shaftsPerHour();
-			if (rate != null && session.shafts() >= MIN_SHAFTS_FOR_RATE_RECORD && (bestRate == null || rate > bestRateValue)) {
-				bestRate = session;
-				bestRateValue = rate;
-			}
-			if (session.timedSpawns() >= MIN_TIMED_FOR_RECORD) {
-				long average = session.averageSearchMillis();
-				if (fastestSession == null || average < fastestAverage) {
-					fastestSession = session;
-					fastestAverage = average;
-				}
-			}
-			if (mostShafts == null || session.shafts() > mostShafts.shafts()) mostShafts = session;
 		}
 
 		return new AllTime(entries.size(), sessions.size(),
 				sessions.stream().mapToLong(SessionSummary::lengthMillis).sum(), powder,
-				orderedMap(looted), averageSearch(entries), fastest, List.copyOf(oldestFirst),
-				mostPowder, mostLapis, bestRate, fastestSession, mostShafts, mostGems, mostMetal, byTotal(types), orderedMap(seen), orderedMap(shaftsWithCorpse),
+				orderedMap(looted), averageSearch(entries), List.copyOf(oldestFirst), byTotal(types), orderedMap(seen), orderedMap(shaftsWithCorpse),
 				drops(lootSeen, dropped));
 	}
 

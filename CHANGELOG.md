@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 0.24.0-alpha.10
+- Personal best HUD lines keep their PB when you reorder the Stats tab list.
+- Typos in `{pb:...}` tags show an error with a suggestion.
+- Faster personal best builder.
+- Small HUD and personal best fixes.
+
 ### 0.24.0-alpha.9
 - Personal best HUD line: show any personal best from the Stats tab, f.e. `{pb:drystreak_jasp}`.
 

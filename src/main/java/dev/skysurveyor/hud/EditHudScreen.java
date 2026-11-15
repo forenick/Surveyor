@@ -94,7 +94,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 	private static final int HOVER = 0x20FFFFFF;
 	// box name keeps at least this much before the page name gets cut
 	private static final int CRUMB_MIN = 40;
-	private static final Surface GRIP = (graphics, c) -> {
+	public static final Surface GRIP = (graphics, c) -> {
 		int x = c.x() + (c.width() - 3) / 2;
 		int y = c.y() + (c.height() - 5) / 2;
 		for (int dx = 0; dx <= 2; dx += 2) {

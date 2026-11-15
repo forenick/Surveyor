@@ -114,6 +114,7 @@ public final class HudLayout {
 			this.format = format;
 			// not in Line(), gson uses that one
 			this.valueColor = value.defaultColor();
+			if (value.pinsTarget()) this.target = value.defaultTarget();
 		}
 
 		// null in old files = the default range, kept null so the file stays the same
@@ -134,7 +135,7 @@ public final class HudLayout {
 			if (value == null) return;
 			if (value.defaultPrefix(range(), target()).equals(prefix)) prefix = value.defaultPrefix(range(), target);
 			if (Objects.equals(valueColor, value.defaultColor(target()))) valueColor = value.defaultColor(target);
-			this.target = target.equals(value.defaultTarget()) ? null : target;
+			this.target = !value.pinsTarget() && target.equals(value.defaultTarget()) ? null : target;
 		}
 
 		public boolean dash() {
@@ -433,7 +434,7 @@ public final class HudLayout {
 			if (line.range != null && !value.hasRange(line.range)) line.range = value.defaultRange();
 			// pbs come from settings, maybe not loaded yet
 			if (line.target != null && !value.acceptsTarget(line.target)) line.target = null;
-			if (line.prefix == null) line.prefix = value.defaultPrefix(line.range());
+			if (line.prefix == null) line.prefix = value.defaultPrefix(line.range(), line.target());
 			if (HudRules.preset(value).isEmpty()) line.readyRule = false;
 			if (line.rules != null) {
 				line.rules.removeIf(rule -> rule == null);

@@ -80,6 +80,10 @@ public record JournalEntry(
 	}
 
 	// null = no id seen
+	public long endedAt() {
+		return enteredAt + durationMillis;
+	}
+
 	public String shaftType() {
 		return idPart("type");
 	}

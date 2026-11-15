@@ -101,8 +101,12 @@ class MetalYieldTest {
 		JournalEntry tungsten = EntryBuilder.entry().shaftId("TUNG_1").metal(new MetalYield("Tungsten", 30_000, 0, 0)).build();
 		JournalEntry umber = EntryBuilder.entry().shaftId("UMBE_1").metal(new MetalYield("Umber", 1_000, 200, 0)).build();
 		JournalEntry gems = EntryBuilder.entry().shaftId("JADE_1").build();
-		assertEquals(umber, JournalStats.allTime(List.of(tungsten, umber, gems)).mostMetal());
-		assertNull(JournalStats.allTime(List.of(gems)).mostMetal());
+		assertEquals(umber, best("shaft_metal", List.of(tungsten, umber, gems)).entry());
+		assertNull(best("shaft_metal", List.of(gems)).entry());
+	}
+
+	private static PersonalBests.Result best(String stat, List<JournalEntry> entries) {
+		return PersonalBests.best(new PersonalBests.Def(stat, null, null, null), entries, JournalStats.sessions(entries), e -> null);
 	}
 
 	// same numbers as before the ladder

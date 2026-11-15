@@ -108,11 +108,11 @@ class JournalStatsTest {
 		assertEquals(2, stats.sessions());
 		assertEquals(43_436 + 50_000, stats.powder());
 		assertEquals(Map.of("Lapis", 9, "Vanguard", 1), stats.looted());
-		assertEquals("JADE_C", stats.mostPowder().entry().shaftId());
-		assertEquals(3, stats.mostLapis().value());
-		assertEquals("AMET_1", stats.mostLapis().entry().shaftId());
+		assertEquals("JADE_C", best("shaft_powder", entries).entry().shaftId());
+		assertEquals(3, best("shaft_lapis", entries).value());
+		assertEquals("AMET_1", best("shaft_lapis", entries).entry().shaftId());
 		// file still has 0.2.0 times
-		assertEquals("PERI_1", stats.fastest().shaftId());
+		assertEquals("PERI_1", best("shaft_spawn", entries).entry().shaftId());
 		assertEquals(Map.of("1", 1, "C", 1), stats.types().get("JADE"));
 		assertEquals(Map.of("C", 1), stats.types().get("AQUA"));
 		assertEquals(7, stats.typedShafts());
@@ -122,11 +122,11 @@ class JournalStatsTest {
 		assertEquals(9, stats.corpsesSeen().get("Lapis"));
 		assertEquals(List.of("Lapis", "Umber", "Tungsten", "Vanguard"), List.copyOf(stats.corpsesSeen().keySet()));
 		// 1 min session too short for a rate
-		assertEquals(realJournal().getFirst().sessionId(), stats.bestRate().id());
+		assertEquals(realJournal().getFirst().sessionId(), best("session_rate", entries).session().id());
 		// added session: 1 timed spawn, too few
-		assertEquals(realJournal().getFirst().sessionId(), stats.fastestSession().id());
-		assertEquals(6, stats.mostShafts().shafts());
-		assertNull(stats.mostGems());
+		assertEquals(realJournal().getFirst().sessionId(), best("session_spawn", entries).session().id());
+		assertEquals(6, best("session_shafts", entries).value());
+		assertNull(best("shaft_gems", entries).value());
 		List<JournalStats.SessionSummary> sessions = JournalStats.sessions(entries);
 		assertEquals(30_000L, JournalStats.recentAverage(sessions, 1));
 		assertEquals(JournalStats.averageSearch(entries), JournalStats.recentAverage(sessions, 5));
@@ -141,9 +141,13 @@ class JournalStatsTest {
 		for (int i = 0; i < 4; i++) {
 			entries.add(entry(later, later + 60_000 + i * 90_000L, "JADE_1", 30_000L, 1_000, List.of()));
 		}
-		assertEquals(realJournal().getFirst().sessionId(), JournalStats.allTime(entries).bestRate().id());
+		assertEquals(realJournal().getFirst().sessionId(), best("session_rate", entries).session().id());
 		entries.add(entry(later, later + 340_000, "JADE_1", 30_000L, 1_000, List.of()));
-		assertEquals(later, JournalStats.allTime(entries).bestRate().id());
+		assertEquals(later, best("session_rate", entries).session().id());
+	}
+
+	private static PersonalBests.Result best(String stat, List<JournalEntry> entries) {
+		return PersonalBests.best(new PersonalBests.Def(stat, null, null, null), entries, JournalStats.sessions(entries), e -> null);
 	}
 
 	private static JournalEntry entry(long session, long entered, String id, Long search, long exitPowder, List<Corpse> corpses) {

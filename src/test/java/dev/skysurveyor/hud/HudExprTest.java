@@ -197,7 +197,8 @@ class HudExprTest {
 		assertEquals("+10.0M", HudBoxText.tagText(HudExpr.parseOrThrow("pb:shaft_coins"), data, true));
 		assertEquals("26.5", HudBoxText.tagText(HudExpr.parseOrThrow("pb"), data, true), "first pb in the list");
 		assertEquals("-", HudBoxText.tagText(HudExpr.parseOrThrow("pb:shaft_cold_lowest"), data, true), "no made up example");
-		assertNull(error("pb:not_in_my_list"), "a removed pb isnt a mistake, it shows -");
+		assertNull(error("pb:session_powder_jasp"), "a removed pb isnt a mistake, it shows -");
+		assertEquals("pb has no :shaft_powdr. Did you mean :shaft_powder?", error("pb:shaft_powdr"), "typo, not a pb key");
 		assertEquals("pb:drystreak_jasp", HudExpr.plain(HudExpr.parseOrThrow("pb:drystreak_jasp")));
 		assertEquals("Coins / shaft", HudValue.PERSONAL_BEST.targetName("shaft_coins"));
 		assertEquals("PB Jasper dry: ", HudValue.PERSONAL_BEST.defaultPrefix(null, "drystreak_jasp"));

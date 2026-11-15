@@ -104,7 +104,7 @@ public final class LiveMoney {
 
 	public JournalEntry withPrices(JournalEntry entry) {
 		PriceBook book = book();
-		if (!freshForSnapshot(book, entry.enteredAt() + entry.durationMillis())) return entry.withPrices(Map.of());
+		if (!freshForSnapshot(book, entry.endedAt())) return entry.withPrices(Map.of());
 		return entry.withPrices(ShaftValue.snapshot(entry, book::get, settings(), ids(), TextPatterns.defaults()));
 	}
 

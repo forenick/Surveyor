@@ -67,7 +67,7 @@ public final class Journal {
 			if (entry.sessionId() == last.sessionId()) resumed = resumed.add(entry);
 		}
 		session = resumed;
-		lastActivity = last.enteredAt() + last.durationMillis();
+		lastActivity = last.endedAt();
 	}
 
 	public boolean searchRunning() {

@@ -2,11 +2,13 @@ package dev.skysurveyor.journal;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.detection.Corpse;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
+import dev.skysurveyor.money.MoneyStats;
 
 // the Stats tabs personal bests, built from a list the player can change
 public final class PersonalBests {
@@ -74,6 +76,19 @@ public final class PersonalBests {
 			return lowest;
 		}
 
+		// already per hour, no "/ session"
+		public boolean isRate() {
+			return this == SESSION_RATE || this == SESSION_COIN_RATE;
+		}
+
+		public String label() {
+			return switch (per) {
+				case SHAFT -> displayName + " / shaft";
+				case SESSION -> isRate() ? displayName : displayName + " / session";
+				case STREAK -> displayName;
+			};
+		}
+
 		// same name in the other per, f.e. coins / shaft <-> coins / session
 		public Stat in(Per other) {
 			for (Stat stat : values()) {
@@ -122,11 +137,16 @@ public final class PersonalBests {
 			new Def("shaft_coins", null, null, null), new Def("session_coin_rate", null, null, null),
 			new Def("drystreak", DEFAULT_DRY, null, null));
 
+	@FunctionalInterface
 	public interface Coins {
 		// net, null = no price yet
 		Double shaft(JournalEntry entry);
 
-		Double session(List<JournalEntry> entries);
+		default Double session(List<JournalEntry> entries) {
+			Double total = null;
+			for (JournalEntry entry : entries) total = MoneyStats.plus(total, shaft(entry));
+			return total;
+		}
 	}
 
 	// value null = nothing counts yet. streaks: value = longest, entry = the shaft that ended it (null = still going)
@@ -144,10 +164,14 @@ public final class PersonalBests {
 	}
 
 	// the shaft ur in counts for a drystreak, its own type ends it
+	public static long liveDry(long saved, String type, boolean inShaft, String inShaftType) {
+		if (!inShaft) return saved;
+		return type.equals(inShaftType) ? 0 : saved + 1;
+	}
+
 	public static Result live(Def def, Result saved, String inShaftType) {
 		if (def.type() != Stat.DRYSTREAK || inShaftType == null || saved.current() == null) return saved;
-		if (inShaftType.equals(def.shaftOrDefault())) return new Result(saved.value(), saved.entry(), null, 0L);
-		long current = saved.current() + 1;
+		long current = liveDry(saved.current(), def.shaftOrDefault(), true, inShaftType);
 		return current > saved.value() ? new Result((double) current, null, null, current) : new Result(saved.value(), saved.entry(), null, current);
 	}
 
@@ -162,7 +186,7 @@ public final class PersonalBests {
 			case SESSION -> {
 				String base = stat.displayName();
 				if (shaft != null) base = shaft + " " + Character.toLowerCase(base.charAt(0)) + base.substring(1);
-				yield stat == Stat.SESSION_RATE || stat == Stat.SESSION_COIN_RATE ? base : base + " / session";
+				yield stat.isRate() ? base : base + " / session";
 			}
 		};
 	}
@@ -175,29 +199,28 @@ public final class PersonalBests {
 		return switch (stat.per()) {
 			case STREAK -> drystreak(entries, shaft);
 			case SHAFT -> {
-				JournalEntry best = null;
-				double bestValue = 0;
-				for (JournalEntry entry : entries) {
-					if (!matches(entry, shaft)) continue;
-					Double value = shaftValue(stat, entry, coins);
-					if (value == null || best != null && !(lowest ? value < bestValue : value > bestValue)) continue;
-					best = entry;
-					bestValue = value;
-				}
-				yield best == null ? Result.NONE : new Result(bestValue, best, null, null);
+				Best<JournalEntry> best = best(entries, lowest, e -> matches(e, shaft) ? shaftValue(stat, e, coins) : null);
+				yield best == null ? Result.NONE : new Result(best.value(), best.item(), null, null);
 			}
 			case SESSION -> {
-				SessionSummary best = null;
-				double bestValue = 0;
-				for (SessionSummary session : sessions) {
-					Double value = sessionValue(stat, session, shaft, coins);
-					if (value == null || best != null && !(lowest ? value < bestValue : value > bestValue)) continue;
-					best = session;
-					bestValue = value;
-				}
-				yield best == null ? Result.NONE : new Result(bestValue, null, best, null);
+				Best<SessionSummary> best = best(sessions, lowest, s -> sessionValue(stat, s, shaft, coins));
+				yield best == null ? Result.NONE : new Result(best.value(), null, best.item(), null);
 			}
 		};
+	}
+
+	private record Best<T>(T item, double value) {
+	}
+
+	// first one wins a tie
+	private static <T> Best<T> best(List<T> items, boolean lowest, Function<T, Double> valueOf) {
+		Best<T> best = null;
+		for (T item : items) {
+			Double value = valueOf.apply(item);
+			if (value == null || best != null && !(lowest ? value < best.value() : value > best.value())) continue;
+			best = new Best<>(item, value);
+		}
+		return best;
 	}
 
 	private static boolean matches(JournalEntry entry, String shaft) {
@@ -215,17 +238,14 @@ public final class PersonalBests {
 			case SHAFT_SPAWN -> entry.searchMillis() == null ? null : (double) entry.searchMillis();
 			case SHAFT_INSIDE -> (double) entry.durationMillis();
 			case SHAFT_CORPSES -> (double) entry.corpses().stream().filter(Corpse::looted).count();
-			case SHAFT_LAPIS -> (double) entry.corpses().stream().filter(c -> c.looted() && c.type().equals(CorpseType.LAPIS.label())).count();
+			case SHAFT_LAPIS -> (double) SessionSummary.looted(entry, CorpseType.LAPIS.label());
 			case SHAFT_COLD -> entry.coldAtExit() == null ? null : (double) entry.coldAtExit();
 			default -> null;
 		};
 	}
 
 	static Double sessionValue(Stat stat, SessionSummary session, String shaft, Coins coins) {
-		List<JournalEntry> counted = new ArrayList<>();
-		for (JournalEntry entry : session.entries()) {
-			if (matches(entry, shaft)) counted.add(entry);
-		}
+		List<JournalEntry> counted = shaft == null ? session.entries() : session.entries().stream().filter(e -> matches(e, shaft)).toList();
 		if (counted.isEmpty()) return null;
 		// rates need a few shafts in the session, so 1 lucky spawn isnt a record
 		boolean rateOk = session.shafts() >= JournalStats.MIN_SHAFTS_FOR_RATE_RECORD;

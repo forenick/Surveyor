@@ -528,7 +528,7 @@ public final class HudExpr {
 	public static String plain(Node node) {
 		return switch (node) {
 			case Num n -> n.type() == Type.TIME ? HudFormat.thresholdText(Kind.TIME, n.value()) : HudFormat.thresholdText(Kind.COINS, n.value());
-			case Val v -> v.value().tag() + (v.target() == null || v.target().equals(v.value().defaultTarget()) ? "" : ":" + v.target())
+			case Val v -> v.value().tag() + (v.target() == null || !v.value().pinsTarget() && v.target().equals(v.value().defaultTarget()) ? "" : ":" + v.target())
 					+ (v.range() == null || v.range() == v.value().defaultRange() ? "" : ":" + v.range().tagName());
 			case Group g -> plain(g.inner());
 			case Neg n -> "-" + (bare(n.inner()) instanceof Op ? "(" + plain(n.inner()) + ")" : plain(n.inner()));

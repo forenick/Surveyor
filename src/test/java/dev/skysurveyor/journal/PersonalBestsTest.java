@@ -16,17 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 
 class PersonalBestsTest {
 	// made up shafts, not game data
-	private static final PersonalBests.Coins COINS = new PersonalBests.Coins() {
-		@Override
-		public Double shaft(JournalEntry entry) {
-			return entry.exitPowder() * 1000.0;
-		}
-
-		@Override
-		public Double session(List<JournalEntry> entries) {
-			return entries.stream().mapToDouble(this::shaft).sum();
-		}
-	};
+	private static final PersonalBests.Coins COINS = entry -> entry.exitPowder() * 1000.0;
 
 	private static JournalEntry shaft(long session, int minute, String id, long powder, Long spawn, List<Corpse> corpses) {
 		return EntryBuilder.entry().sessionId(session).shaftId(id).enteredAt(session + minute * 60_000L).durationMillis(60_000)

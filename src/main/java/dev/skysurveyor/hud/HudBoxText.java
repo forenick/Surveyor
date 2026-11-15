@@ -293,7 +293,7 @@ public final class HudBoxText {
 	// order: target, range, format
 	public static String tag(HudValue value, Range range, String target, int format) {
 		StringBuilder tag = new StringBuilder("{").append(value.tag());
-		if (value.acceptsTarget(target) && !target.equals(value.defaultTarget())) tag.append(':').append(target);
+		if (value.acceptsTarget(target) && (value.pinsTarget() || !target.equals(value.defaultTarget()))) tag.append(':').append(target);
 		if (range != null && range != value.defaultRange()) tag.append(':').append(range.tagName());
 		if (format > 0 && format < HudFormat.names(value.kind()).size()) {
 			tag.append(':').append(HudFormat.names(value.kind()).get(format));

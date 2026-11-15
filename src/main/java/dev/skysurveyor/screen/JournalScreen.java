@@ -5,7 +5,9 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -49,6 +51,7 @@ import dev.skysurveyor.detection.CorpseLoot;
 import dev.skysurveyor.detection.ItemCount;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.hud.EditHudScreen;
+import dev.skysurveyor.hud.HudData;
 import dev.skysurveyor.journal.Journal;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats;
@@ -97,16 +100,16 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		}
 	}
 
-	// the builders picks, saved on Done. index -1 = new
+	// the builders picks, saved on Done. original null = new, found again by value (list can change under it)
 	private static final class PbDraft {
-		int index;
+		final Def original;
 		Stat stat;
 		String shaft;
 		String best;
 		String name;
 
-		PbDraft(int index, Def def) {
-			this.index = index;
+		PbDraft(Def original, Def def) {
+			this.original = original;
 			this.stat = def.type();
 			this.shaft = def.shaftOrDefault();
 			this.best = def.best();
@@ -134,18 +137,11 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 	}
 
 	private static final Surface PANEL = Surface.flat(0xE8141414).and(Surface.outline(0x30FFFFFF));
-	private static final Surface GRIP = (graphics, c) -> {
-		int x = c.x() + (c.width() - 3) / 2;
-		int y = c.y() + (c.height() - 5) / 2;
-		for (int dx = 0; dx <= 2; dx += 2) {
-			for (int dy = 0; dy <= 4; dy += 2) graphics.fill(x + dx, y + dy, x + dx + 1, y + dy + 1, 0xFFA0A0A0);
-		}
-	};
 	// opaque, it covers the table
 	private static final Surface OVERLAY = Surface.flat(0xFF141414).and(Surface.outline(0x50FFFFFF));
 	private static final Surface ROW_EVEN = Surface.flat(0x0DFFFFFF);
 	private static final Surface ROW_DAY = Surface.flat(0x1CFFFFFF);
-	private static final Surface ROW_HOVER = Surface.flat(0x1AFFFFFF);
+	private static final Surface ROW_HOVER = Surface.flat(HoverFlow.ROW);
 	private static final Surface ROW_SELECTED = Surface.flat(0x26FFFFFF).and(Surface.outline(0x50FFFFFF));
 	private static final Surface SLOT = Surface.flat(0xFF8B8B8B).and(Surface.outline(0xFF373737));
 	private static final int BAR_GREEN = 0xCC55FF55;
@@ -246,10 +242,17 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 	private TextBoxComponent homeField;
 	private LabelComponent previewLabel;
 	private String previewName;
+	// name doesnt change it, only the builder rebuild does
+	private PersonalBests.Result previewResult;
 	private List<JournalEntry> pbEntries = List.of();
 	private List<SessionSummary> pbSessions = List.of();
+	// builder + edit clicks rebuild the tab, same range + prices = same results
+	private final Map<Def, PersonalBests.Result> pbCache = new HashMap<>();
+	private List<Object> pbCacheKey = List.of();
 	private final List<FlowLayout> pbRows = new ArrayList<>();
 	private final List<FlowLayout> pbGrips = new ArrayList<>();
+	// the list the rows were built from, drag indexes point into it
+	private List<Def> pbShown = List.of();
 	private int pbDrag = -1;
 	private int pbGap = -1;
 	private KeptScroll sideScroll;
@@ -418,7 +421,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		if (viewing) {
 			int date = font.width(day(sessions.get(sessionIndex).start()));
 			// 480 wide: title steps aside so the date still fits
-			showTitle = navRoom(withTitle(items, title), 0) >= date;
+			showTitle = navRoom(withTitle(items, title)) >= date;
 			if (showTitle) items = withTitle(items, title);
 		} else {
 			items = withTitle(items, title);
@@ -433,10 +436,10 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		if (viewing) {
 			SessionSummary shown = sessions.get(sessionIndex);
 			nav.child(button("<", sessionIndex < sessions.size() - 1, () -> showSession(sessionIndex + 1)));
-			nav.child(label("§f" + sessionRange(shown, navRoom(items, 0))));
+			nav.child(label("§f" + sessionRange(shown, navRoom(items))));
 			nav.child(button(">", sessionIndex > 0, () -> showSession(sessionIndex - 1)));
 		} else if (tab == Tab.SESSION && current) {
-			nav.child(label("§f" + sessionRange(sessions.getFirst(), navRoom(items, 0))));
+			nav.child(label("§f" + sessionRange(sessions.getFirst(), navRoom(items))));
 		}
 		bar.child(nav);
 		bar.child(settings);
@@ -560,8 +563,9 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		FlowLayout main = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fill(100));
 		main.gap(GAP);
 		boolean side = width >= SIDE_MIN_WIDTH;
-		int sideWidth = side ? sideListWidth() : STRIP_WIDTH;
-		main.child(side ? sideList(sideWidth) : strip());
+		List<String> sideCoins = side || stripOpen ? sessions.stream().map(s -> coinText(MoneyStats.coins(s.entries(), Surveyor.MONEY::value))).toList() : null;
+		int sideWidth = side ? sideListWidth(sideCoins) : STRIP_WIDTH;
+		main.child(side ? sideList(sideWidth, sideCoins) : strip());
 
 		long slowest = session.entries().stream().filter(e -> e.searchMillis() != null)
 				.mapToLong(JournalEntry::searchMillis).max().orElse(1);
@@ -625,7 +629,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 				return true;
 			});
 			area.child(dim);
-			FlowLayout list = sideList(sideListWidth());
+			FlowLayout list = sideList(sideListWidth(sideCoins), sideCoins);
 			list.surface(OVERLAY);
 			area.child(list);
 		}
@@ -633,13 +637,9 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		fillDetail();
 	}
 
-	private int sideListWidth() {
-		int shafts = 0;
-		int coins = 0;
-		for (SessionSummary session : sessions) {
-			shafts = Math.max(shafts, font.width(String.valueOf(session.shafts())));
-			coins = Math.max(coins, font.width(coinText(MoneyStats.coins(session.entries(), Surveyor.MONEY::value))));
-		}
+	private int sideListWidth(List<String> coinTexts) {
+		int shafts = sideShaftsWidth();
+		int coins = coinTexts.stream().mapToInt(font::width).max().orElse(0);
 		int days = sessions.stream().mapToInt(s -> font.width(day(s.start()))).max().orElse(0);
 		int row = Math.max(days, INDENT + font.width("00:00") + 6 + shafts + 6 + coins) + 4;
 		int back = font.width(backText()) + 12;
@@ -648,7 +648,11 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 	}
 
 	// overview in short beside an open session
-	private FlowLayout sideList(int listWidth) {
+	private int sideShaftsWidth() {
+		return sessions.stream().mapToInt(s -> font.width(String.valueOf(s.shafts()))).max().orElse(0);
+	}
+
+	private FlowLayout sideList(int listWidth, List<String> coinTexts) {
 		FlowLayout panel = UIContainers.verticalFlow(Sizing.fixed(listWidth), Sizing.fill(100));
 		panel.surface(PANEL);
 		panel.padding(Insets.of(SIDE_PADDING));
@@ -658,8 +662,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		panel.child(back);
 
 		boolean inSessionTab = !viewing && tab == Tab.SESSION;
-		int shaftsWidth = 0;
-		for (SessionSummary session : sessions) shaftsWidth = Math.max(shaftsWidth, font.width(String.valueOf(session.shafts())));
+		int shaftsWidth = sideShaftsWidth();
 		FlowLayout rows = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		int selectedY = 0;
 		LocalDate lastDay = null;
@@ -684,7 +687,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 			shafts.horizontalSizing(Sizing.fixed(shaftsWidth));
 			shafts.horizontalTextAlignment(HorizontalAlignment.RIGHT);
 			row.child(shafts);
-			row.child(label(coinText(MoneyStats.coins(session.entries(), Surveyor.MONEY::value))));
+			row.child(label(coinTexts.get(i)));
 			int index = i;
 			row.mouseDown().subscribe((event, doubleClick) -> {
 				if (inSessionTab && index == 0) return true;
@@ -868,7 +871,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		int unpriced = value.unpriced().size();
 		if (unpriced > 0) detail.child(wrapped(CoinBreakdown.unpriced(unpriced, ironman)));
 		boolean saved = Surveyor.MONEY.usesSavedPrices(entry);
-		long end = entry.enteredAt() + entry.durationMillis();
+		long end = entry.endedAt();
 		detail.child(wrapped("§8" + (saved ? "Prices from " + day(end) + " " + clock(end) : "Today's prices")));
 	}
 
@@ -1057,7 +1060,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 			return;
 		}
 		AllTime stats = JournalStats.allTime(rangeEntries);
-		MoneyStats money = MoneyStats.of(rangeEntries, rangeSessions, Surveyor.MONEY::value, Surveyor.MONEY.settings().isIronman());
+		MoneyStats money = MoneyStats.of(rangeEntries, Surveyor.MONEY::value, Surveyor.MONEY.settings().isIronman());
 
 		totals.child(coinsTotal(money, stats));
 		totals.child(keyValue("Powder", "§b" + Format.number(stats.powder())));
@@ -1316,23 +1319,22 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		Surveyor.SETTINGS.change(s -> s.withPersonalBests(s.personalBests().withList(list)));
 	}
 
-	private PersonalBests.Coins pbCoins() {
-		return new PersonalBests.Coins() {
-			@Override
-			public Double shaft(JournalEntry entry) {
-				return MoneyStats.net(Surveyor.MONEY.value(entry));
-			}
+	private static final PersonalBests.Coins PB_COINS = entry -> MoneyStats.net(Surveyor.MONEY.value(entry));
 
-			@Override
-			public Double session(List<JournalEntry> list) {
-				return MoneyStats.coins(list, Surveyor.MONEY::value);
-			}
-		};
+	private PersonalBests.Result pbResult(Def def) {
+		return pbCache.computeIfAbsent(def, d -> PersonalBests.best(d, pbEntries, pbSessions, PB_COINS));
 	}
 
 	private void personalBests(FlowLayout totals, List<JournalEntry> entries, List<SessionSummary> sessions) {
 		pbEntries = entries;
 		pbSessions = sessions;
+		// both ends, so new shafts + loaded older ones count as a change
+		List<Object> cacheKey = Arrays.asList(entries.size(), entries.isEmpty() ? null : entries.getFirst(),
+				entries.isEmpty() ? null : entries.getLast(), sessions.size(), Surveyor.MONEY.changes());
+		if (!cacheKey.equals(pbCacheKey)) {
+			pbCache.clear();
+			pbCacheKey = cacheKey;
+		}
 		FlowLayout header = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		header.margins(Insets.vertical(4));
 		header.gap(3);
@@ -1350,16 +1352,15 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		totals.child(header);
 
 		List<Def> list = pbList();
+		pbShown = list;
 		ShaftNames names = ShaftNames.defaults();
-		PersonalBests.Coins coins = pbCoins();
-		for (int i = 0; i < list.size(); i++) {
-			Def def = list.get(i);
-			PersonalBests.Result result = PersonalBests.best(def, entries, sessions, coins);
+		for (Def def : list) {
+			PersonalBests.Result result = pbResult(def);
 			String key = PersonalBests.name(def, names);
 			// metal record only once u have metal shafts
 			if (!editingPbs && def.type() == Stat.SHAFT_METAL && result.value() == null && def.shaft() == null) continue;
 			if (editingPbs) {
-				totals.child(editRow(i, key, pbText(def, result, key)));
+				totals.child(editRow(def, key, pbText(def, result, key)));
 				continue;
 			}
 			Runnable open = result.entry() != null ? () -> openShaft(result.entry())
@@ -1372,7 +1373,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 			buttons.gap(6);
 			buttons.margins(Insets.top(3));
 			buttons.child(textButton("§a+ Add PB", "Make your own personal best", () -> {
-				draft = new PbDraft(-1, new Def(Stat.SHAFT_COINS.id(), null, null, null));
+				draft = new PbDraft(null, new Def(Stat.SHAFT_COINS.id(), null, null, null));
 				rebuild(true);
 			}));
 			if (!list.equals(PersonalBests.DEFAULTS)) {
@@ -1385,41 +1386,31 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		}
 	}
 
-	// null result value = "-"
+	// null result value = "-". same text as the hud line, plus colours
 	private String pbText(Def def, PersonalBests.Result result, String key) {
 		Stat stat = def.type();
-		Double v = result.value();
-		if (stat == null || v == null) return null;
-		long n = Math.round(v);
-		return switch (stat) {
-			case SHAFT_COINS, SESSION_COINS, SESSION_COIN_RATE -> CoinBreakdown.coins(v);
-			case SHAFT_POWDER, SESSION_POWDER -> "§b" + Format.number(n);
-			case SHAFT_GEMS -> "§f≈" + Format.decimal(v) + " Fine";
-			case SHAFT_METAL -> {
-				int tier = Surveyor.MONEY.settings().metalTierUsed().tier();
-				String text = result.entry().metal().shortText(tier);
-				// scale 4: tier word would wrap the label to 3 lines
-				int room = (width - 2 * PADDING) * STATS_LEFT / 100 - 2 * COLUMN_PADDING - 20;
-				if (font.width(key + " " + text) > room) text = result.entry().metal().amount(tier);
-				yield "§f" + text;
-			}
-			case SHAFT_SPAWN -> spawn(n);
-			case SESSION_SPAWN -> spawn(n) + " §7avg";
-			case SHAFT_INSIDE -> "§f" + Format.duration(n);
-			case SHAFT_CORPSES, SESSION_SHAFTS -> "§f" + n;
-			case SHAFT_LAPIS -> "§9" + n;
-			case SHAFT_COLD -> "§b" + n + "❄";
-			case SESSION_RATE -> "§f" + Format.decimal(v);
-			case DRYSTREAK -> "§f" + result.current() + " §7(longest " + n + ")";
+		if (stat == null || result.value() == null) return null;
+		int tier = Surveyor.MONEY.settings().metalTierUsed().tier();
+		String text = HudData.pbText(def, result, tier);
+		// scale 4: tier word would wrap the label to 3 lines
+		int room = (width - 2 * PADDING) * STATS_LEFT / 100 - 2 * COLUMN_PADDING - 20;
+		if (stat == Stat.SHAFT_METAL && font.width(key + " " + text) > room) text = result.entry().metal().amount(tier);
+		String color = switch (stat) {
+			case SHAFT_COINS, SESSION_COINS, SESSION_COIN_RATE -> Math.round(result.value()) < 0 ? "§c" : "§6";
+			case SHAFT_POWDER, SESSION_POWDER, SHAFT_COLD -> "§b";
+			case SHAFT_SPAWN, SESSION_SPAWN -> "§a";
+			case SHAFT_LAPIS -> "§9";
+			default -> "§f";
 		};
+		return color + text.replace(" avg", " §7avg").replace(" (longest", " §7(longest");
 	}
 
-	private FlowLayout editRow(int index, String key, String value) {
+	private FlowLayout editRow(Def def, String key, String value) {
 		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		row.gap(3);
 		row.verticalAlignment(VerticalAlignment.CENTER);
 		FlowLayout grip = UIContainers.horizontalFlow(Sizing.fixed(7), Sizing.fixed(9));
-		grip.surface(GRIP);
+		grip.surface(EditHudScreen.GRIP);
 		grip.cursorStyle(CursorStyle.MOVE);
 		grip.tooltip(Component.literal("§7Drag to move"));
 		row.child(grip);
@@ -1432,15 +1423,14 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		name.child(label(value == null ? "§8-" : value));
 		applyTooltip(name, List.of(Component.literal("§7Click to change it")));
 		name.mouseDown().subscribe((event, doubleClick) -> {
-			draft = new PbDraft(index, pbList().get(index));
+			draft = new PbDraft(def, def);
 			rebuild(true);
 			return true;
 		});
 		row.child(name);
 		row.child(textButton("§c×", "Remove", () -> {
 			List<Def> list = new ArrayList<>(pbList());
-			list.remove(index);
-			savePbs(list);
+			if (list.remove(def)) savePbs(list);
 			rebuild(true);
 		}));
 		pbRows.add(row);
@@ -1487,9 +1477,9 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 			rebuild(true);
 			return true;
 		});
-		card.child(label("§f" + (draft.index < 0 ? "New personal best" : "Edit personal best")));
+		card.child(label("§f" + (draft.original == null ? "New personal best" : "Edit personal best")));
 
-		ButtonComponent value = choice(statName(draft.stat) + " §7▾", false, b -> openDropdown("value", b));
+		ButtonComponent value = choice(draft.stat.label() + " §7▾", false, b -> openDropdown("value", b));
 		value.horizontalSizing(Sizing.expand());
 		card.child(builderRow("Value", value));
 		if (!streak) {
@@ -1524,6 +1514,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		previewLabel = label("");
 		previewLabel.horizontalSizing(Sizing.fill(100));
 		previewName = null;
+		previewResult = null;
 		preview.child(previewLabel);
 		card.child(preview);
 		updatePreview();
@@ -1564,18 +1555,10 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		return button;
 	}
 
-	private static String statName(Stat stat) {
-		return switch (stat.per()) {
-			case SHAFT -> stat.displayName() + " / shaft";
-			case SESSION -> stat == Stat.SESSION_RATE || stat == Stat.SESSION_COIN_RATE ? stat.displayName() : stat.displayName() + " / session";
-			case STREAK -> stat.displayName();
-		};
-	}
-
 	private static String builderHint(Def def) {
 		Stat stat = def.type();
 		if (stat.per() == Per.STREAK) return "Shafts since your last one, and your longest run without one";
-		if (stat == Stat.SESSION_RATE || stat == Stat.SESSION_COIN_RATE) {
+		if (stat.isRate()) {
 			return "Sessions with " + JournalStats.MIN_SHAFTS_FOR_RATE_RECORD + "+ shafts only";
 		}
 		if (def.shaft() == null) return stat.per() == Per.SHAFT ? "Every shaft counts" : "Every session counts";
@@ -1616,7 +1599,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 				LabelComponent heading = label("§7" + per.displayName());
 				heading.margins(Insets.of(items.children().isEmpty() ? 0 : 3, 1, 1, 0));
 				items.child(heading);
-				for (Stat stat : PersonalBests.stats(per)) items.child(dropdownItem(statName(stat), stat == draft.stat, () -> setStat(stat)));
+				for (Stat stat : PersonalBests.stats(per)) items.child(dropdownItem(stat.label(), stat == draft.stat, () -> setStat(stat)));
 			}
 		} else {
 			ShaftNames names = ShaftNames.defaults();
@@ -1666,8 +1649,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		draft.name = typed;
 		Def def = draft.def();
 		String key = PersonalBests.name(def, ShaftNames.defaults());
-		PersonalBests.Result result = PersonalBests.best(def, pbEntries, pbSessions, pbCoins());
-		String value = pbText(def, result, key);
+		if (previewResult == null) previewResult = pbResult(def);
+		String value = pbText(def, previewResult, key);
 		previewLabel.text(Component.literal("§7" + key + " " + (value == null ? "§8-" : value)));
 	}
 
@@ -1675,8 +1658,9 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		keepTypedName();
 		List<Def> list = new ArrayList<>(pbList());
 		Def def = draft.def();
-		if (draft.index < 0 || draft.index >= list.size()) list.add(def);
-		else list.set(draft.index, def);
+		int index = draft.original == null ? -1 : list.indexOf(draft.original);
+		if (index < 0) list.add(def);
+		else list.set(index, def);
 		savePbs(list);
 		draft = null;
 		dropdown = null;
@@ -1718,7 +1702,9 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		int from = pbDrag;
 		int gap = pbGap;
 		pbDrag = -1;
-		if (gap != from && gap != from + 1) {
+		if (!pbList().equals(pbShown)) {
+			rebuild(true);
+		} else if (gap != from && gap != from + 1) {
 			List<Def> list = new ArrayList<>(pbList());
 			Def moved = list.remove(from);
 			list.add(gap > from ? gap - 1 : gap, moved);
@@ -2202,13 +2188,11 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		return font.width(start) <= room ? start : day(session.start());
 	}
 
-	// room left for the date: top bar minus its items, gaps, back and the < > arrows
-	// backWidth 0 = no back button
-	private int navRoom(List<UIComponent> items, int backWidth) {
+	// room left for the date: top bar minus its items, gaps and the < > arrows
+	private int navRoom(List<UIComponent> items) {
 		// nav is one more bar item
 		int used = 2 * PADDING + 2 * BAR_PADDING + BAR_GAP * items.size() + 2 * ARROW_WIDTH + 2 * BAR_GAP;
 		for (UIComponent item : items) used += fixedWidth(item);
-		if (backWidth > 0) used += backWidth + BAR_GAP;
 		return width - used;
 	}
 

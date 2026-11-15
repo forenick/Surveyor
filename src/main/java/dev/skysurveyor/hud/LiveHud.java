@@ -101,6 +101,9 @@ public final class LiveHud {
 	private int pbChanges = -1;
 	private JournalEntry pbFirst;
 	private boolean pbPending;
+	// io thread only. kept until prices or settings change, new shafts valued on top
+	private final Map<JournalEntry, Double> pbNets = new java.util.IdentityHashMap<>();
+	private int pbNetsChanges = -1;
 	private long todayCount;
 	private LocalDate todayDate;
 	private int todayEntries = -1;
@@ -311,13 +314,11 @@ public final class LiveHud {
 			dryEntries = journal.entryCount();
 			dryFirst = first;
 		}
-		// the shaft ur in counts, its own type is 0
 		String inType = shaft == null || shaft.id() == null ? null : shaft.id().type();
 		Map<String, Long> dry = new HashMap<>();
-		savedDry.forEach((type, count) -> dry.put(HudValue.targetTag(names.name(type)),
-				type.equals(inType) ? 0 : count + (shaft == null ? 0 : 1)));
+		savedDry.forEach((type, count) -> dry.put(HudValue.targetTag(names.name(type)), PersonalBests.liveDry(count, type, shaft != null, inType)));
 		Long sessionMillis = session == null ? null : Math.max(0, now - session.id());
-		Long since = shaft != null || lastEntry == null ? null : Math.max(0, now - lastEntry.enteredAt() - lastEntry.durationMillis());
+		Long since = shaft != null || lastEntry == null ? null : Math.max(0, now - lastEntry.endedAt());
 		LocalDate today = LocalDate.now();
 		if (!today.equals(todayDate) || todayEntries != journal.entryCount()) {
 			todayCount = JournalStats.shaftsOn(journal.entries(Math.max(0, journal.entryCount() - TODAY_LOOKBACK)), today, ZoneId.systemDefault());
@@ -338,7 +339,7 @@ public final class LiveHud {
 			pbEntries = all.size();
 			pbChanges = changes;
 			pbFirst = first;
-			computePbs(list, all);
+			computePbs(list, all, changes);
 		}
 		int tier = money.settings().metalTierUsed().tier();
 		Map<String, String> texts = new HashMap<>();
@@ -352,26 +353,17 @@ public final class LiveHud {
 	}
 
 	// each shaft valued once, uncached compute is safe on the io thread
-	private void computePbs(List<PersonalBests.Def> list, List<JournalEntry> all) {
+	private void computePbs(List<PersonalBests.Def> list, List<JournalEntry> all, int changes) {
 		Minecraft client = Minecraft.getInstance();
 		try {
 			pbPending = true;
 			CompletableFuture.supplyAsync(() -> {
-				Map<JournalEntry, Double> nets = new java.util.IdentityHashMap<>();
-				for (JournalEntry entry : all) nets.put(entry, MoneyStats.net(money.compute(entry)));
-				PersonalBests.Coins coins = new PersonalBests.Coins() {
-					@Override
-					public Double shaft(JournalEntry entry) {
-						return nets.get(entry);
-					}
-
-					@Override
-					public Double session(List<JournalEntry> entries) {
-						Double total = null;
-						for (JournalEntry entry : entries) total = MoneyStats.plus(total, nets.get(entry));
-						return total;
-					}
-				};
+				if (changes != pbNetsChanges || pbNets.size() > all.size()) {
+					pbNets.clear();
+					pbNetsChanges = changes;
+				}
+				for (JournalEntry entry : all) pbNets.computeIfAbsent(entry, e -> MoneyStats.net(money.compute(e)));
+				PersonalBests.Coins coins = pbNets::get;
 				List<JournalStats.SessionSummary> sessions = JournalStats.sessions(all);
 				Map<String, PersonalBests.Result> results = new HashMap<>();
 				for (PersonalBests.Def def : list) results.put(PersonalBests.key(def), PersonalBests.best(def, all, sessions, coins));
