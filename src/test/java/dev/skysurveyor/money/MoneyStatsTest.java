@@ -56,7 +56,7 @@ class MoneyStatsTest {
 		assertEquals(2_000_000, stats.perShaft(), 1e-6);
 		assertEquals(Map.of(Part.MINED, 14_000_000.0), stats.parts(), "lines summed per part");
 		// 5M over 9 min (start to last shafts end)
-		assertEquals(5_000_000 * 60 / 9.0, MoneyStats.perHour(sessions.get(1), values::get), 1e-6);
+		assertEquals(5_000_000 * 60 / 9.0, MoneyStats.perHour(sessions.get(1), values::get, e -> null), 1e-6);
 
 		MoneyStats.CorpseCoins umber = stats.corpses().get("Umber");
 		assertEquals(6, umber.corpses());

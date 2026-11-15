@@ -147,6 +147,25 @@ public final class PersonalBests {
 			for (JournalEntry entry : entries) total = MoneyStats.plus(total, shaft(entry));
 			return total;
 		}
+
+		// mining outside shafts, null = none or no price
+		default Double outside(List<MiningEntry> mining) {
+			return null;
+		}
+
+		static Coins of(Coins shaft, Function<MiningEntry, Double> outside) {
+			return new Coins() {
+				@Override
+				public Double shaft(JournalEntry entry) {
+					return shaft.shaft(entry);
+				}
+
+				@Override
+				public Double outside(List<MiningEntry> mining) {
+					return MoneyStats.outside(mining, outside);
+				}
+			};
+		}
 	}
 
 	// value null = nothing counts yet. streaks: value = longest, entry = the shaft that ended it (null = still going)
@@ -252,9 +271,9 @@ public final class PersonalBests {
 		return switch (stat) {
 			case SESSION_SHAFTS -> (double) counted.size();
 			case SESSION_RATE -> rateOk ? session.perHour(counted.size(), session.end()) : null;
-			case SESSION_COINS -> coins.session(counted);
+			case SESSION_COINS -> sessionCoins(session, counted, shaft, coins);
 			case SESSION_COIN_RATE -> {
-				Double total = coins.session(counted);
+				Double total = sessionCoins(session, counted, shaft, coins);
 				yield rateOk && total != null ? session.perHour(total, session.end()) : null;
 			}
 			case SESSION_POWDER -> (double) counted.stream().mapToLong(JournalStats::powder).sum();
@@ -265,6 +284,12 @@ public final class PersonalBests {
 			}
 			default -> null;
 		};
+	}
+
+	// all shafts = whole session w/ outside, one shaft type = only those shafts
+	private static Double sessionCoins(SessionSummary session, List<JournalEntry> counted, String shaft, Coins coins) {
+		Double shafts = coins.session(counted);
+		return shaft == null ? MoneyStats.plus(shafts, coins.outside(session.mining())) : shafts;
 	}
 
 	// shafts before the first one count as a streak too

@@ -61,6 +61,8 @@ import dev.skysurveyor.journal.JournalStats.AllTime;
 import dev.skysurveyor.journal.JournalStats.CorpseCount;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.LootSummary;
+import dev.skysurveyor.journal.MiningEntry;
+import dev.skysurveyor.journal.OutsideMining;
 import dev.skysurveyor.journal.PersonalBests;
 import dev.skysurveyor.journal.PersonalBests.Def;
 import dev.skysurveyor.journal.PersonalBests.Per;
@@ -191,6 +193,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 			new Column("coins", "Coins", 0, true, 0), new Column("coinRate", "Coins / h", 0, true, 2));
 
 	private final List<JournalEntry> entries;
+	private final List<MiningEntry> mining;
 	private final List<SessionSummary> sessions;
 	private final ItemIcons icons = new ItemIcons();
 	private final ShaftNames shaftNames = ShaftNames.defaults();
@@ -247,10 +250,12 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 	// list clicks keep the list where it was
 	private Double keptSideOffset;
 
-	public JournalScreen(List<JournalEntry> entries) {
+	// mining = outside shafts
+	public JournalScreen(List<JournalEntry> entries, List<MiningEntry> mining) {
 		super(Component.literal("Shaft Journal"));
 		this.entries = List.copyOf(entries);
-		this.sessions = JournalStats.sessions(this.entries);
+		this.mining = List.copyOf(mining);
+		this.sessions = JournalStats.sessions(this.entries, this.mining);
 		selectLastShaft();
 		// session tab = only the one still going
 		Journal.Session active = Surveyor.JOURNAL.activeSession(System.currentTimeMillis());
@@ -488,6 +493,10 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		if (started) {
 			panel.child(wrapped("§7Your session has started."));
 			panel.child(wrapped("§8Each shaft shows up here after you leave it."));
+			Journal.Session active = Surveyor.JOURNAL.activeSession(System.currentTimeMillis());
+			List<MiningEntry> outside = active == null ? List.of() : mining.stream().filter(m -> m.sessionId() == active.id()).toList();
+			Double coins = MoneyStats.outside(outside, Surveyor.MONEY::value);
+			if (coins != null && Math.round(coins) != 0) panel.child(wrapped("§7Mined outside shafts so far " + CoinBreakdown.coins(coins)));
 		} else {
 			panel.child(wrapped("§7No session going right now."));
 			panel.child(wrapped("§8A session starts when you mine in the Dwarven Mines and ends after "
@@ -536,7 +545,9 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 	private void buildSessionTab(FlowLayout content) {
 		SessionSummary session = sessions.get(sessionIndex);
 		Double rate = session.shaftsPerHour();
-		Double sessionCoins = MoneyStats.coins(session.entries(), Surveyor.MONEY::value);
+		MoneyStats sessionMoney = MoneyStats.of(session.entries(), Surveyor.MONEY::value, session.mining(), Surveyor.MONEY::lines,
+				Surveyor.MONEY.settings().isIronman());
+		Double sessionCoins = sessionMoney.total();
 		FlowLayout tiles = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		tiles.gap(GAP);
 		int tileWidth = (width - 2 * PADDING - 5 * GAP) / 6;
@@ -548,10 +559,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		FlowLayout coinsTile = tile(tileWidth, "Coins", coinText(sessionCoins));
 		if (sessionCoins != null) {
 			Double perHour = session.perHour(sessionCoins, session.end());
-			withTooltip(coinsTile, List.of(Component.literal("§fCoins this session"),
-					Component.literal("§7Per shaft " + CoinBreakdown.coins(sessionCoins / session.shafts())),
-					Component.literal("§7Per hour " + (perHour == null ? "§8after " + JournalStats.MIN_RATE_MILLIS / 60_000 + " minutes"
-							: CoinBreakdown.coins(perHour)))));
+			withTips(coinsTile, TooltipLines.of(CoinBreakdown.session(sessionMoney, perHour, tooltipHeight())));
 		}
 		tiles.child(coinsTile);
 		content.child(tiles);
@@ -559,7 +567,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		FlowLayout main = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fill(100));
 		main.gap(GAP);
 		boolean side = width >= SIDE_MIN_WIDTH;
-		List<String> sideCoins = side || stripOpen ? sessions.stream().map(s -> coinText(MoneyStats.coins(s.entries(), Surveyor.MONEY::value))).toList() : null;
+		List<String> sideCoins = side || stripOpen ? sessions.stream().map(s -> coinText(sessionCoins(s))).toList() : null;
 		int sideWidth = side ? sideListWidth(sideCoins) : STRIP_WIDTH;
 		main.child(side ? sideList(sideWidth, sideCoins) : strip());
 
@@ -570,7 +578,9 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		List<Column> measured = measured(SHAFT_COLUMNS, "inside",
 				session.entries().stream().map(e -> Format.duration(e.durationMillis())).toList());
 		measured = measured(measured, "corpses", session.entries().stream().map(JournalScreen::corpses).toList());
-		measured = measured(measured, "coins", shaftCoins.stream().map(JournalScreen::coinText).toList());
+		List<String> coinTexts = new ArrayList<>(shaftCoins.stream().map(JournalScreen::coinText).toList());
+		if (!session.mining().isEmpty()) coinTexts.add(coinText(sessionMoney.outside()));
+		measured = measured(measured, "coins", coinTexts);
 		if (session.entries().stream().allMatch(e -> campfires(e) == 0)) {
 			measured = measured.stream().filter(c -> !c.key().equals("campfire")).toList();
 		} else {
@@ -605,6 +615,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 			shaftRows.add(row);
 			rows.child(row);
 		}
+		if (!session.mining().isEmpty()) outsideRow(rows, columns, session, sessionMoney);
 		main.child(table(columns, rows, this::sortShafts));
 
 		detail = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
@@ -633,6 +644,44 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		}
 		content.child(area);
 		fillDetail();
+	}
+
+	// under the shafts, not sorted or clickable
+	private void outsideRow(FlowLayout rows, List<Column> columns, SessionSummary session, MoneyStats money) {
+		rows.child(UIComponents.box(Sizing.fill(100), Sizing.fixed(1)).color(Color.ofArgb(0x1FFFFFFF)).fill(true));
+		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(ROW_HEIGHT));
+		row.padding(Insets.horizontal(2));
+		row.gap(COLUMN_GAP);
+		row.verticalAlignment(VerticalAlignment.CENTER);
+		int first = 0;
+		while (first < columns.size() && !columns.get(first).key().equals("mined") && !columns.get(first).key().equals("coins")) first++;
+		int span = -COLUMN_GAP;
+		for (Column column : columns.subList(0, first)) span += column.total() + COLUMN_GAP;
+		if (first > 0) {
+			LabelComponent name = label("§fOutside shafts");
+			name.horizontalSizing(Sizing.fixed(span));
+			row.child(name);
+		}
+		LabelComponent gems = null;
+		for (Column column : columns.subList(first, columns.size())) {
+			LabelComponent cell = cell(column, switch (column.key()) {
+				case "coins" -> coinText(money.outside());
+				case "mined" -> "§8-";
+				default -> "";
+			});
+			if (column.key().equals("mined")) gems = cell;
+			row.child(cell);
+		}
+		withTips(row, TooltipLines.of(CoinBreakdown.outside(money, tooltipHeight())));
+		Map<String, Double> fine = OutsideMining.fineGems(session.mining(), TextPatterns.defaults());
+		if (gems != null && !fine.isEmpty()) {
+			gems.text(Component.literal("§f" + Format.decimal(fine.values().stream().mapToDouble(Double::doubleValue).sum())));
+			List<Component> tooltip = new ArrayList<>();
+			tooltip.add(Component.literal("§fGems mined outside shafts"));
+			fine.forEach((gem, count) -> tooltip.add(Component.literal(minedColor(gem) + Format.decimal(count) + " Fine " + gem)));
+			gems.tooltip(tooltip);
+		}
+		rows.child(row);
 	}
 
 	private int sideListWidth(List<String> coinTexts) {
@@ -953,7 +1002,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 	private void buildOverviewTab(FlowLayout content) {
 		long slowest = sessions.stream().map(SessionSummary::averageSearchMillis).filter(a -> a != null)
 				.mapToLong(Long::longValue).max().orElse(1);
-		List<Double> sessionCoins = sessions.stream().map(s -> MoneyStats.coins(s.entries(), Surveyor.MONEY::value)).toList();
+		List<Double> sessionCoins = sessions.stream().map(JournalScreen::sessionCoins).toList();
 		List<Double> coinRates = new ArrayList<>();
 		for (int i = 0; i < sessions.size(); i++) {
 			Double coins = sessionCoins.get(i);
@@ -1060,10 +1109,12 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 			content.child(columns);
 			return;
 		}
-		AllTime stats = JournalStats.allTime(rangeEntries);
-		MoneyStats money = MoneyStats.of(rangeEntries, Surveyor.MONEY::value, Surveyor.MONEY.settings().isIronman());
+		List<MiningEntry> rangeMining = StatsRange.mining(rangeSessions);
+		AllTime stats = JournalStats.allTime(rangeEntries, rangeMining);
+		MoneyStats money = MoneyStats.of(rangeEntries, Surveyor.MONEY::value, rangeMining, Surveyor.MONEY::lines,
+				Surveyor.MONEY.settings().isIronman());
 
-		totals.child(coinsTotal(money, stats));
+		totals.child(coinsTotal(money, stats, beforeOutside(rangeSessions)));
 		totals.child(keyValue("Powder", "§b" + Format.number(stats.powder())));
 		FlowLayout shafts = keyValue("Shafts", "§f" + stats.shafts());
 		shafts.margins(Insets.top(LINE_GAP));
@@ -1117,8 +1168,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		}
 		spawn.child(chartSection("Coins / h per session", journalSettings().coinChart(),
 				step -> changeJournal(j -> j.withCoinChart(j.coinChart().next(step)))));
-		Double averageRate = money.coins() == null ? null : JournalStats.perHour(money.coins(), stats.timeMillis());
-		spawn.child(coinChart(stats.oldestFirst(), averageRate, money.coins() != null, legend, stats.timeMillis()));
+		Double averageRate = money.total() == null ? null : JournalStats.perHour(money.total(), stats.timeMillis());
+		spawn.child(coinChart(stats.oldestFirst(), averageRate, money.total() != null, legend, stats.timeMillis()));
 		columns.child(scrollColumn(Sizing.expand(), spawn));
 
 		FlowLayout odds = column();
@@ -1142,11 +1193,11 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		content.child(columns);
 	}
 
-	private FlowLayout coinsTotal(MoneyStats money, AllTime stats) {
-		FlowLayout row = keyValue("Coins", coinText(money.coins()));
-		if (money.coins() == null) return row;
-		Double perHour = JournalStats.perHour(money.coins(), stats.timeMillis());
-		shiftTooltip(row, CoinBreakdown.detailed(money, perHour, stats.timeMillis(), tooltipHeight()),
+	private FlowLayout coinsTotal(MoneyStats money, AllTime stats, boolean beforeOutside) {
+		FlowLayout row = keyValue("Coins", coinText(money.total()));
+		if (money.total() == null) return row;
+		Double perHour = JournalStats.perHour(money.total(), stats.timeMillis());
+		shiftTooltip(row, CoinBreakdown.detailed(money, perHour, stats.timeMillis(), beforeOutside, tooltipHeight()),
 				CoinBreakdown.basic(money, perHour, stats.timeMillis()));
 		return row;
 	}
@@ -1298,6 +1349,18 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		return row;
 	}
 
+	// shafts + outside
+	private static Double sessionCoins(SessionSummary session) {
+		return MoneyStats.session(session, Surveyor.MONEY::value, Surveyor.MONEY::value);
+	}
+
+	// sessions before outside coins were saved (0.24.0-alpha.11) have none
+	private boolean beforeOutside(List<SessionSummary> range) {
+		if (mining.isEmpty()) return true;
+		long first = mining.getFirst().sessionId();
+		return range.stream().anyMatch(s -> s.id() < first);
+	}
+
 	private static String coinText(Double coins) {
 		return coinText(coins, null);
 	}
@@ -1322,7 +1385,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		Surveyor.SETTINGS.change(s -> s.withPersonalBests(s.personalBests().withList(list)));
 	}
 
-	private static final PersonalBests.Coins PB_COINS = entry -> MoneyStats.net(Surveyor.MONEY.value(entry));
+	private static final PersonalBests.Coins PB_COINS = PersonalBests.Coins.of(entry -> MoneyStats.net(Surveyor.MONEY.value(entry)),
+			Surveyor.MONEY::value);
 
 	private PersonalBests.Result pbResult(Def def) {
 		return pbCache.computeIfAbsent(def, d -> PersonalBests.best(d, pbEntries, pbSessions, PB_COINS));
@@ -1782,7 +1846,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		List<Bar> bars = new ArrayList<>();
 		List<ChartTips.SessionCoins> sessionCoins = new ArrayList<>();
 		for (SessionSummary session : oldestFirst) {
-			Double coins = MoneyStats.coins(session.entries(), Surveyor.MONEY::value);
+			Double coins = sessionCoins(session);
 			Double rate = coins == null ? null : session.perHour(coins, session.end());
 			sessionCoins.add(new ChartTips.SessionCoins(coins, rate));
 			if (rate == null) continue;

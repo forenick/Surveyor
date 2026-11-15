@@ -3,6 +3,7 @@ package dev.skysurveyor.journal;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -71,6 +72,21 @@ public final class OutsideMining {
 			default -> {
 			}
 		}
+	}
+
+	// gem -> fine equivalent, biggest first
+	public static Map<String, Double> fineGems(List<MiningEntry> mining, TextPatterns patterns) {
+		Map<String, Double> gems = new HashMap<>();
+		for (MiningEntry entry : mining) {
+			entry.items().forEach((item, count) -> {
+				Matcher m = patterns.match("gem.item", item);
+				if (m != null) gems.merge(m.group("gem"), GemYield.toFine(m.group("quality"), count), Double::sum);
+			});
+		}
+		Map<String, Double> sorted = new LinkedHashMap<>();
+		gems.entrySet().stream().sorted(Map.Entry.<String, Double>comparingByValue().reversed())
+				.forEach(e -> sorted.put(e.getKey(), e.getValue()));
+		return sorted;
 	}
 
 	// last secs before it never show in sacks (research/06, 07)

@@ -8,13 +8,16 @@ import java.util.function.Function;
 
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
+import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.money.ShaftValue.CorpseValue;
 import dev.skysurveyor.money.ShaftValue.Part;
 
 // values null = no prices at all yet
 // parts = all-time total per part, in Part order, items = the same per item. ironman = only npc prices, for the wording
+// coins = shafts only, outside = mining outside shafts (null = none or no prices), outsideItems per part like items
 public record MoneyStats(Double coins, int valued, Map<Part, Double> parts, Map<String, CorpseCoins> corpses,
-		Map<Part, Map<String, ItemCoins>> items, Map<String, TypeCoins> types, boolean ironman) {
+		Map<Part, Map<String, ItemCoins>> items, Map<String, TypeCoins> types, boolean ironman, Double outside,
+		Map<Part, Map<String, ItemCoins>> outsideItems) {
 	public record CorpseCoins(int corpses, double loot, double keys, int unpriced, Map<String, ItemCoins> items) {
 		public double net() {
 			return loot + keys;
@@ -49,6 +52,11 @@ public record MoneyStats(Double coins, int valued, Map<Part, Double> parts, Map<
 		return coins == null || valued == 0 ? null : coins / valued;
 	}
 
+	// shafts + outside
+	public Double total() {
+		return plus(coins, outside);
+	}
+
 	public static Double net(ShaftValue value) {
 		return value == null ? null : value.net();
 	}
@@ -65,12 +73,30 @@ public record MoneyStats(Double coins, int valued, Map<Part, Double> parts, Map<
 		return b == null ? a : a + b;
 	}
 
-	public static Double perHour(SessionSummary session, Function<JournalEntry, ShaftValue> values) {
-		Double coins = coins(session.entries(), values);
+	// null when none of them has a value
+	public static Double outside(List<MiningEntry> mining, Function<MiningEntry, Double> values) {
+		Double total = null;
+		for (MiningEntry entry : mining) total = plus(total, values.apply(entry));
+		return total;
+	}
+
+	// shafts + outside
+	public static Double session(SessionSummary session, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside) {
+		return plus(coins(session.entries(), values), outside(session.mining(), outside));
+	}
+
+	public static Double perHour(SessionSummary session, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside) {
+		Double coins = session(session, values, outside);
 		return coins == null ? null : session.perHour(coins, session.end());
 	}
 
 	public static MoneyStats of(List<JournalEntry> entries, Function<JournalEntry, ShaftValue> values, boolean ironman) {
+		return of(entries, values, List.of(), e -> null, ironman);
+	}
+
+	// outside null = no prices for that entry
+	public static MoneyStats of(List<JournalEntry> entries, Function<JournalEntry, ShaftValue> values, List<MiningEntry> mining,
+			Function<MiningEntry, List<ShaftValue.Line>> outside, boolean ironman) {
 		Double coins = null;
 		int valued = 0;
 		Map<Part, Double> parts = new EnumMap<>(Part.class);
@@ -97,7 +123,15 @@ public record MoneyStats(Double coins, int valued, Map<Part, Double> parts, Map<
 			String type = entry.shaftType();
 			if (type != null) types.put(type, plus(types.get(type), entry.variant(), value));
 		}
-		return new MoneyStats(coins, valued, parts, corpses, items, types, ironman);
+		Double outsideCoins = null;
+		Map<Part, Map<String, ItemCoins>> outsideItems = new EnumMap<>(Part.class);
+		for (MiningEntry entry : mining) {
+			List<ShaftValue.Line> lines = outside.apply(entry);
+			if (lines == null) continue;
+			outsideCoins = plus(outsideCoins, MiningValue.total(lines));
+			for (ShaftValue.Line line : lines) add(outsideItems.computeIfAbsent(line.part(), part -> new LinkedHashMap<>()), line);
+		}
+		return new MoneyStats(coins, valued, parts, corpses, items, types, ironman, outsideCoins, outsideItems);
 	}
 
 	private static TypeCoins plus(TypeCoins had, String variant, ShaftValue value) {

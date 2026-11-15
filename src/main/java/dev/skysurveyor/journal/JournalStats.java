@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -35,14 +36,20 @@ public final class JournalStats {
 	public record CorpseCount(int looted, int total) {
 	}
 
-	public record SessionSummary(long id, List<JournalEntry> entries) {
+	// mining = outside shafts, empty before 0.24.0-alpha.11
+	public record SessionSummary(long id, List<JournalEntry> entries, List<MiningEntry> mining) {
+		public SessionSummary(long id, List<JournalEntry> entries) {
+			this(id, entries, List.of());
+		}
+
 		public long start() {
 			return id;
 		}
 
+		// last activity, coins mined after the last shaft count w/ their time
 		public long end() {
-			JournalEntry last = entries.getLast();
-			return Math.max(id, last.endedAt());
+			long end = Math.max(id, entries.getLast().endedAt());
+			return mining.isEmpty() ? end : Math.max(end, mining.getLast().at());
 		}
 
 		public long lengthMillis() {
@@ -139,12 +146,21 @@ public final class JournalStats {
 	}
 
 	public static List<SessionSummary> sessions(List<JournalEntry> entries) {
+		return sessions(entries, List.of());
+	}
+
+	// sessions w/o a shaft dont show, their mining neither
+	public static List<SessionSummary> sessions(List<JournalEntry> entries, List<MiningEntry> mining) {
 		Map<Long, List<JournalEntry>> bySession = new LinkedHashMap<>();
 		for (JournalEntry entry : entries) {
 			bySession.computeIfAbsent(entry.sessionId(), id -> new ArrayList<>()).add(entry);
 		}
+		Map<Long, List<MiningEntry>> outside = new HashMap<>();
+		for (MiningEntry entry : mining) {
+			if (bySession.containsKey(entry.sessionId())) outside.computeIfAbsent(entry.sessionId(), id -> new ArrayList<>()).add(entry);
+		}
 		List<SessionSummary> sessions = new ArrayList<>();
-		bySession.forEach((id, list) -> sessions.add(new SessionSummary(id, List.copyOf(list))));
+		bySession.forEach((id, list) -> sessions.add(new SessionSummary(id, List.copyOf(list), List.copyOf(outside.getOrDefault(id, List.of())))));
 		sessions.sort(Comparator.comparingLong(SessionSummary::start).reversed());
 		return sessions;
 	}
@@ -195,7 +211,11 @@ public final class JournalStats {
 	}
 
 	public static AllTime allTime(List<JournalEntry> entries) {
-		List<SessionSummary> sessions = sessions(entries);
+		return allTime(entries, List.of());
+	}
+
+	public static AllTime allTime(List<JournalEntry> entries, List<MiningEntry> mining) {
+		List<SessionSummary> sessions = sessions(entries, mining);
 		List<SessionSummary> oldestFirst = new ArrayList<>(sessions);
 		oldestFirst.sort(Comparator.comparingLong(SessionSummary::start));
 

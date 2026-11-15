@@ -2,6 +2,7 @@ package dev.skysurveyor.money;
 
 import java.nio.file.Path;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -37,7 +38,7 @@ public final class LiveMoney {
 	private PriceFeed feed;
 	// client thread only, saved entries only (live ones would pile up). cleared when changes() moves
 	private final Map<JournalEntry, ShaftValue> values = new IdentityHashMap<>();
-	private final Map<MiningEntry, Double> miningValues = new IdentityHashMap<>();
+	private final Map<MiningEntry, List<ShaftValue.Line>> miningValues = new IdentityHashMap<>();
 	private int valuesAt = -1;
 	// client thread only, live value until the shaft or prices change
 	private Shaft liveShaft;
@@ -137,6 +138,12 @@ public final class LiveMoney {
 
 	// null = no prices at all yet. saved entries only, cached
 	public Double value(MiningEntry entry) {
+		List<ShaftValue.Line> lines = lines(entry);
+		return lines == null ? null : MiningValue.total(lines);
+	}
+
+	// per item, null = no prices at all yet. saved entries only, cached
+	public List<ShaftValue.Line> lines(MiningEntry entry) {
 		int now = changes.get();
 		if (now != valuesAt) {
 			values.clear();
@@ -144,19 +151,24 @@ public final class LiveMoney {
 			valuesAt = now;
 		}
 		if (miningValues.containsKey(entry)) return miningValues.get(entry);
-		Double value = compute(entry);
-		miningValues.put(entry, value);
-		return value;
+		List<ShaftValue.Line> lines = computeLines(entry);
+		miningValues.put(entry, lines);
+		return lines;
 	}
 
 	// uncached, any thread
 	public Double compute(MiningEntry entry) {
+		List<ShaftValue.Line> lines = computeLines(entry);
+		return lines == null ? null : MiningValue.total(lines);
+	}
+
+	private List<ShaftValue.Line> computeLines(MiningEntry entry) {
 		PriceBook book = book();
 		MoneySettings settings = settings();
 		boolean saved = settings.oldShafts() == OldShafts.THAT_DAY && entry.prices() != null && !entry.prices().isEmpty();
 		if (book.isEmpty() && !saved) return null;
 		ShaftValue.Prices prices = saved ? ShaftValue.layered(entry.prices(), book::get) : book::get;
-		return MiningValue.coins(entry, prices, settings, ids(), TextPatterns.defaults());
+		return MiningValue.lines(entry, prices, settings, ids(), TextPatterns.defaults());
 	}
 
 	// shaft still going, todays prices

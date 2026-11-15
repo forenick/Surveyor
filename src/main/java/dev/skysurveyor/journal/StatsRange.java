@@ -43,4 +43,10 @@ public enum StatsRange {
 		for (SessionSummary session : newestFirst.reversed()) entries.addAll(session.entries());
 		return entries;
 	}
+
+	public static List<MiningEntry> mining(List<SessionSummary> newestFirst) {
+		List<MiningEntry> mining = new ArrayList<>();
+		for (SessionSummary session : newestFirst.reversed()) mining.addAll(session.mining());
+		return mining;
+	}
 }

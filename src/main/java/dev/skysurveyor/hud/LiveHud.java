@@ -110,9 +110,12 @@ public final class LiveHud {
 	private int pbEntries = -1;
 	private int pbChanges = -1;
 	private JournalEntry pbFirst;
+	private MiningEntry pbFirstMining;
 	private boolean pbPending;
 	// io thread only. kept until prices or settings change, new shafts valued on top
 	private final Map<JournalEntry, Double> pbNets = new java.util.IdentityHashMap<>();
+	// null values too, so no HashMap.computeIfAbsent
+	private final Map<MiningEntry, Double> pbOutside = new java.util.IdentityHashMap<>();
 	private int pbNetsChanges = -1;
 	private long todayCount;
 	private LocalDate todayDate;
@@ -351,14 +354,17 @@ public final class LiveHud {
 		List<PersonalBests.Def> list = settings.get().personalBests().list();
 		HudValue.personalBests(list);
 		JournalEntry first = journal.firstEntry();
+		MiningEntry firstMining = journal.firstMining();
 		int changes = money.changes();
-		if (!pbPending && (!list.equals(pbList) || journal.entryCount() != pbEntries || changes != pbChanges || first != pbFirst)) {
+		if (!pbPending && (!list.equals(pbList) || journal.entryCount() != pbEntries || changes != pbChanges || first != pbFirst
+				|| firstMining != pbFirstMining)) {
 			List<JournalEntry> all = journal.entries();
 			pbList = list;
 			pbEntries = all.size();
 			pbChanges = changes;
 			pbFirst = first;
-			computePbs(list, all, changes);
+			pbFirstMining = firstMining;
+			computePbs(list, all, journal.mining(0), changes);
 		}
 		int tier = money.settings().metalTierUsed().tier();
 		Map<String, String> texts = new HashMap<>();
@@ -372,18 +378,22 @@ public final class LiveHud {
 	}
 
 	// each shaft valued once, uncached compute is safe on the io thread
-	private void computePbs(List<PersonalBests.Def> list, List<JournalEntry> all, int changes) {
+	private void computePbs(List<PersonalBests.Def> list, List<JournalEntry> all, List<MiningEntry> mining, int changes) {
 		Minecraft client = Minecraft.getInstance();
 		try {
 			pbPending = true;
 			CompletableFuture.supplyAsync(() -> {
-				if (changes != pbNetsChanges || pbNets.size() > all.size()) {
+				if (changes != pbNetsChanges || pbNets.size() > all.size() || pbOutside.size() > mining.size()) {
 					pbNets.clear();
+					pbOutside.clear();
 					pbNetsChanges = changes;
 				}
 				for (JournalEntry entry : all) pbNets.computeIfAbsent(entry, e -> MoneyStats.net(money.compute(e)));
-				PersonalBests.Coins coins = pbNets::get;
-				List<JournalStats.SessionSummary> sessions = JournalStats.sessions(all);
+				List<JournalStats.SessionSummary> sessions = JournalStats.sessions(all, mining);
+				for (JournalStats.SessionSummary session : sessions) {
+					for (MiningEntry entry : session.mining()) if (!pbOutside.containsKey(entry)) pbOutside.put(entry, money.compute(entry));
+				}
+				PersonalBests.Coins coins = PersonalBests.Coins.of(pbNets::get, pbOutside::get);
 				Map<String, PersonalBests.Result> results = new HashMap<>();
 				for (PersonalBests.Def def : list) results.put(PersonalBests.key(def), PersonalBests.best(def, all, sessions, coins));
 				return results;

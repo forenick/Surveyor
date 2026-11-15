@@ -6,8 +6,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 import dev.skysurveyor.data.Ladder;
+import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.Drops;
 import dev.skysurveyor.journal.JournalStats.ItemDrop;
 import dev.skysurveyor.money.MoneyStats.CorpseCoins;
@@ -30,13 +32,64 @@ public final class CoinBreakdown {
 	private CoinBreakdown() {
 	}
 
-	public static List<String> detailed(MoneyStats money, Double perHour, long timeMillis, int maxHeight) {
+	// beforeOutside = has sessions from before outside coins were saved
+	public static List<String> detailed(MoneyStats money, Double perHour, long timeMillis, boolean beforeOutside, int maxHeight) {
 		List<String> lines = List.of();
 		for (int items = MOST_ITEMS; items >= 0; items--) {
-			lines = detailedWith(money, perHour, timeMillis, items);
+			lines = detailedWith(money, perHour, timeMillis, beforeOutside, items);
 			if (height(lines) <= maxHeight) break;
 		}
 		return lines;
+	}
+
+	// session coins tile
+	public static List<String> session(MoneyStats money, Double perHour, int maxHeight) {
+		List<String> lines = List.of();
+		for (int items = MOST_ITEMS; items >= 0; items--) {
+			lines = sessionWith(money, perHour, items);
+			if (height(lines) <= maxHeight) break;
+		}
+		return lines;
+	}
+
+	private static List<String> sessionWith(MoneyStats money, Double perHour, int items) {
+		List<String> lines = new ArrayList<>();
+		lines.add("§fCoins this session");
+		boolean outside = !money.outsideItems().isEmpty();
+		if (outside) {
+			gap(lines);
+			lines.add("§fShafts " + (money.coins() == null ? noPrice(money.ironman()) : coins(money.coins())));
+			outsidePart(lines, money, null, items);
+		}
+		gap(lines);
+		if (money.perShaft() != null) lines.add("§7Per shaft " + coins(money.perShaft()) + (outside ? " §8(shafts only)" : ""));
+		lines.add("§7Per hour " + (perHour == null ? "§8after " + JournalStats.MIN_RATE_MILLIS / 60_000 + " minutes" : coins(perHour)));
+		return lines;
+	}
+
+	// session tables outside row
+	public static List<String> outside(MoneyStats money, int maxHeight) {
+		List<String> lines = List.of();
+		for (int items = MOST_ITEMS * 2; items >= 0; items--) {
+			lines = new ArrayList<>();
+			outsidePart(lines, money, null, items);
+			lines.add("");
+			lines.add("§8Mined in the Dwarven Mines, not in a shaft");
+			if (height(lines) <= maxHeight) break;
+		}
+		return lines;
+	}
+
+	// income null = no share
+	private static void outsidePart(List<String> lines, MoneyStats money, Double income, int items) {
+		if (money.outsideItems().isEmpty()) return;
+		Double total = money.outside();
+		String share = total != null && total > 0 && income != null && income > 0 ? " §8" + share(total / income) : "";
+		gap(lines);
+		lines.add("§fOutside shafts " + (total == null ? noPrice(money.ironman()) : coins(total)) + share);
+		List<Row> rows = new ArrayList<>();
+		money.outsideItems().forEach((part, partItems) -> rows.addAll(itemRows(part, partItems)));
+		addRows(lines, rows, items, "  ", true, money.ironman());
 	}
 
 	public static int height(List<String> lines) {
@@ -49,7 +102,7 @@ public final class CoinBreakdown {
 		if (!lines.isEmpty() && !lines.getLast().isEmpty()) lines.add("");
 	}
 
-	private static List<String> detailedWith(MoneyStats money, Double perHour, long timeMillis, int items) {
+	private static List<String> detailedWith(MoneyStats money, Double perHour, long timeMillis, boolean beforeOutside, int items) {
 		List<String> lines = new ArrayList<>();
 		lines.add("§fWhere your coins came from");
 		double income = 0;
@@ -58,6 +111,7 @@ public final class CoinBreakdown {
 			if (coins > 0) income += coins;
 			else costs += coins;
 		}
+		if (money.outside() != null && money.outside() > 0) income += money.outside();
 		for (Part part : Part.values()) {
 			Map<String, ItemCoins> partItems = money.items().getOrDefault(part, Map.of());
 			if (partItems.isEmpty()) continue;
@@ -69,6 +123,7 @@ public final class CoinBreakdown {
 			List<Row> rows = part == Part.CORPSES ? corpseRows(money) : itemRows(part, partItems);
 			addRows(lines, rows, items, "  ", true, money.ironman());
 		}
+		outsidePart(lines, money, income, items);
 		gap(lines);
 		if (Math.round(costs) != 0) {
 			lines.add("§7Earned " + coins(income));
@@ -82,7 +137,9 @@ public final class CoinBreakdown {
 		if (perHour != null) {
 			lines.add("§7Avg per hour shafting " + coins(perHour) + " §8(" + Format.duration(timeMillis) + ")");
 		}
-		long unpriced = money.items().values().stream().flatMap(m -> m.values().stream()).filter(i -> i.coins() == null).count();
+		if (beforeOutside) lines.add("§8Outside shafts counted since 0.24.0");
+		long unpriced = Stream.concat(money.items().values().stream(), money.outsideItems().values().stream())
+				.flatMap(m -> m.values().stream()).filter(i -> i.coins() == null).count();
 		if (unpriced > 0) lines.add(unpriced(unpriced, money.ironman()));
 		gap(lines);
 		lines.add(SHIFT_HINT);
@@ -96,6 +153,7 @@ public final class CoinBreakdown {
 		money.parts().forEach((part, coins) -> {
 			if (Math.round(coins) != 0) lines.add("§7" + part.displayName() + " " + coins(coins));
 		});
+		if (money.outside() != null && Math.round(money.outside()) != 0) lines.add("§7Outside shafts " + coins(money.outside()));
 		gap(lines);
 		if (money.perShaft() != null) {
 			lines.add("§7Avg per shaft " + coins(money.perShaft()) + " §8(" + money.valued() + " shafts)");

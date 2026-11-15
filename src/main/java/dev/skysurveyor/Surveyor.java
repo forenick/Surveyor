@@ -172,7 +172,7 @@ public class Surveyor implements ClientModInitializer {
 		openJournal = false;
 		openSettings = false;
 		MONEY.refresh();
-		JournalScreen journal = new JournalScreen(JOURNAL.entries());
+		JournalScreen journal = new JournalScreen(JOURNAL.entries(), JOURNAL.mining(0));
 		// back from settings lands in the journal
 		client.gui.setScreen(settings ? new SettingsScreen(journal) : journal);
 	}

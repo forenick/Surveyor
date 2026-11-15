@@ -4,6 +4,13 @@
 
 ## Unreleased
 
+### 0.24.0-alpha.13
+- Session, day and Stats coins and Coins / h in the journal now count mining outside shafts.
+- Outside shafts row at the bottom of a session's shafts.
+- Coins tooltips show what you mined outside shafts.
+- Coins / session and Coins / h personal bests count mining outside shafts.
+- A session now lasts until your last mining, not the end of its last shaft.
+
 ### 0.24.0-alpha.12
 - Sort the shafts in a session by clicking a column header.
 - Mined amounts in the colour of the gem or metal, without the ≈.
