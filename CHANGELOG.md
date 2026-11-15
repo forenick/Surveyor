@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.25.0-alpha.2
+- Frame boxes and the Frame toast snap and keep their margin by the frame's edge.
+
 ### 0.25.0-alpha.1
 - Session and per hour coins count the shaft you're in.
 - Session profit box in the default HUD: coins this session, per hour, per shaft and session time.

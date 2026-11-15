@@ -19,6 +19,8 @@ public final class HudRenderer {
 	private static final Identifier FRAME_BORDER = Identifier.withDefaultNamespace("tooltip/frame");
 	// vanilla tooltip sprites overhang the text by 12px
 	private static final int FRAME_OVERHANG = 12;
+	// sprite shows 1px past the padding. in bounds, so snap + margin use it
+	static final int FRAME_RIM = 1;
 	private static final String HINT = "§7(/sv hud)";
 
 	public record Bounds(int x, int y, int width, int height) {
@@ -42,8 +44,9 @@ public final class HudRenderer {
 
 	public static Bounds bounds(Font font, Box box, List<String> lines, int screenWidth, int screenHeight) {
 		float hintScale = hintScale(box);
-		int width = Math.round(Math.max(innerWidth(font, lines), hintWidth(font, box, hintScale) + 2 * PADDING) * box.scale);
-		int height = Math.round((innerHeight(font, lines) + hintHeight(font, box, hintScale)) * box.scale);
+		int rim = rim(box);
+		int width = Math.round((Math.max(innerWidth(font, lines), hintWidth(font, box, hintScale) + 2 * PADDING) + 2 * rim) * box.scale);
+		int height = Math.round((innerHeight(font, lines) + hintHeight(font, box, hintScale) + 2 * rim) * box.scale);
 		return new Bounds(box.anchorX.start(box.offsetX, width, screenWidth),
 				box.anchorY.start(box.offsetY, height, screenHeight), width, height);
 	}
@@ -62,6 +65,7 @@ public final class HudRenderer {
 		graphics.pose().pushMatrix();
 		graphics.pose().translate(bounds.x(), bounds.y());
 		graphics.pose().scale(box.scale, box.scale);
+		graphics.pose().translate(rim(box), rim(box));
 		switch (box.background) {
 			case DARK -> graphics.fill(0, 0, width, height, DARK);
 			case FRAME -> drawFrame(graphics, width, height, -1);
@@ -94,6 +98,10 @@ public final class HudRenderer {
 			graphics.pose().popMatrix();
 		}
 		graphics.pose().popMatrix();
+	}
+
+	private static int rim(Box box) {
+		return box.background == HudLayout.Background.FRAME ? FRAME_RIM : 0;
 	}
 
 	// not via TooltipRenderUtil, iconographic recolours that w/ the last hovered item
