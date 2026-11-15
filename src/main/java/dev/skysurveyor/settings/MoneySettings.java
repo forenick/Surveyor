@@ -107,11 +107,6 @@ public record MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarT
 		return isIronman() ? MetalTier.RAW : metalTier;
 	}
 
-	// ironman or dont count: keys + campfires cost 0, shown as used
-	public boolean freeKeys() {
-		return isIronman() || ownMetal == OwnMetal.DONT_COUNT;
-	}
-
 	// null in configs from before 0.22.0
 	public boolean isIronman() {
 		return Boolean.TRUE.equals(ironman);

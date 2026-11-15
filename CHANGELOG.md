@@ -4,6 +4,13 @@
 
 ## Unreleased
 
+### 0.24.0-alpha.20
+- Fixed a restart ending your session when you mined outside shafts after your last shaft.
+- Personal best HUD lines update when you mine outside shafts or take a break.
+- Keys and campfires set to Don't count no longer makes Skeleton Keys free.
+- Fixed a key saved by Resourceful sometimes going to the wrong corpse.
+- The "Outside shafts counted since 0.24.0" note only shows once you've mined outside shafts.
+
 ### 0.24.0-alpha.19
 - No changes in game.
 

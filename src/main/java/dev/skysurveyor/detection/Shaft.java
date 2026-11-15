@@ -46,8 +46,10 @@ public final class Shaft {
 	private final List<CorpseLoot> loots = new ArrayList<>();
 	// loot indexes whose key resourceful saved
 	private final List<Integer> keysSaved = new ArrayList<>();
-	private boolean keySavedPending;
+	// msg before its loot block, -1 = none
+	private long keySavedAt = -1;
 	private long lastKeyLootAt = -1;
+	private int lastKeyLoot = -1;
 	private final List<String> mayhemBuffs = new ArrayList<>();
 	private final List<Long> campfiresPlaced = new ArrayList<>();
 	// scoreboard still shows the cold from before the -50 (recording 1)
@@ -90,15 +92,16 @@ public final class Shaft {
 				looted.loot().items().forEach(item -> add(notMinedPending, item));
 				if (CorpseType.key(looted.loot().type()) != null) {
 					lastKeyLootAt = now;
-					if (keySavedPending) keySaved();
+					lastKeyLoot = loots.size() - 1;
+					if (keySavedAt >= 0 && now - keySavedAt <= KEY_SAVED_WINDOW) keySaved();
 				}
 			}
 			case KeySaved saved -> {
 				// msg order vs the loot block unrecorded, so either way
-				if (lastKeyLootAt >= 0 && now - lastKeyLootAt <= KEY_SAVED_WINDOW && !keysSaved.contains(loots.size() - 1)) {
+				if (lastKeyLootAt >= 0 && now - lastKeyLootAt <= KEY_SAVED_WINDOW && !keysSaved.contains(lastKeyLoot)) {
 					keySaved();
 				} else {
-					keySavedPending = true;
+					keySavedAt = now;
 				}
 			}
 			case Supercraft craft -> add(notMinedPending, craft.result());
@@ -148,10 +151,9 @@ public final class Shaft {
 		exitReason = pendingExit == null ? ExitReason.UNKNOWN : pendingExit;
 	}
 
-	// last loot is the key corpse
 	private void keySaved() {
-		keysSaved.add(loots.size() - 1);
-		keySavedPending = false;
+		keysSaved.add(lastKeyLoot);
+		keySavedAt = -1;
 		lastKeyLootAt = -1;
 	}
 

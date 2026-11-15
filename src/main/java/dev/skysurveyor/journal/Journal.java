@@ -70,6 +70,11 @@ public final class Journal {
 		lastActivity = last.endedAt();
 	}
 
+	// saved activity after the last shaft, f.e. mining outside shafts
+	public void resumeActivity(long sessionId, long at) {
+		if (session != null && session.id() == sessionId && at > lastActivity) lastActivity = at;
+	}
+
 	public boolean searchRunning() {
 		return searching;
 	}

@@ -75,6 +75,7 @@ import dev.skysurveyor.money.ChartTips;
 import dev.skysurveyor.money.CoinBreakdown;
 import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.money.MoneyStats;
+import dev.skysurveyor.money.PriceRules;
 import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.money.ShaftValue.Line;
 import dev.skysurveyor.money.ShaftValue.Part;
@@ -900,14 +901,13 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 					.sorted(Comparator.comparing((Line l) -> l.coins() == null).thenComparing(l -> l.coins() == null ? 0 : -Math.abs(l.coins())))
 					.toList();
 			if (lines.isEmpty()) continue;
-			// ironman or dont count: keys + campfires cost 0, show them as used
-			boolean used = settings.freeKeys() && (part == Part.KEYS || part == Part.CAMPFIRES);
+			boolean used = lines.stream().allMatch(l -> PriceRules.free(settings, part, l.item()));
 			boolean priced = lines.stream().anyMatch(l -> l.coins() != null);
 			List<Component> tooltip = new ArrayList<>();
 			tooltip.add(Component.literal("§f" + part.displayName()));
 			for (Line line : lines) {
 				tooltip.add(Component.literal("§7" + CoinBreakdown.count(line.part(), line.item(), line.count()) + " " + line.item() + "  "
-						+ (used ? "§8used" : line.coins() == null ? CoinBreakdown.noPrice(ironman) : CoinBreakdown.coins(line.coins()))));
+						+ (PriceRules.free(settings, part, line.item()) ? "§8used" : line.coins() == null ? CoinBreakdown.noPrice(ironman) : CoinBreakdown.coins(line.coins()))));
 			}
 			String total = used ? "§7" + Math.round(lines.stream().mapToDouble(Line::count).sum()) + " used"
 					: priced ? CoinBreakdown.coins(value.total(part)) : CoinBreakdown.noPrice(ironman);
@@ -1379,9 +1379,9 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		return MoneyStats.session(session, Surveyor.MONEY::value, Surveyor.MONEY::value);
 	}
 
-	// sessions before outside coins were saved (0.24.0-alpha.11) have none
+	// sessions before outside coins were saved (0.24.0-alpha.11) have none. none saved = nothing to say
 	private boolean beforeOutside(List<SessionSummary> range) {
-		if (mining.isEmpty()) return true;
+		if (mining.isEmpty()) return false;
 		long first = mining.getFirst().sessionId();
 		return range.stream().anyMatch(s -> s.id() < first);
 	}

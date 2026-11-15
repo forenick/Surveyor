@@ -316,8 +316,16 @@ class ShaftValueTest {
 		assertTrue(value.lines().stream().anyMatch(l -> l.part() == Part.KEYS && l.count() == 1), "still listed as used");
 		assertEquals(0, value.corpses().get(1).key(), 1e-6);
 		assertEquals(value(MoneySettings.DEFAULTS).net() + 2_800_000 + 2_500_000 + 16 * 900, value.net(), 1e-6);
-		assertTrue(none.freeKeys());
-		assertTrue(!MoneySettings.DEFAULTS.freeKeys());
+		assertTrue(PriceRules.free(none, Part.KEYS, "Tungsten Key"));
+		assertTrue(PriceRules.free(none, Part.CAMPFIRES, "Portable Campfire"));
+		assertTrue(!PriceRules.free(MoneySettings.DEFAULTS, Part.KEYS, "Tungsten Key"));
+		// setting is about ur own metal, skeleton keys stay bought
+		assertTrue(!PriceRules.free(none, Part.KEYS, "Skeleton Key"));
+		Map<String, ItemPrice> prices = new HashMap<>(PRICES);
+		prices.put("SKELETON_KEY", bz(90_000, 100_000));
+		Double skeleton = new PriceRules(prices::get, none, IDS, PATTERNS).key("Skeleton Key");
+		assertEquals(new PriceRules(prices::get, MoneySettings.DEFAULTS, IDS, PATTERNS).key("Skeleton Key"), skeleton);
+		assertTrue(skeleton != null && skeleton > 0);
 	}
 
 	@Test

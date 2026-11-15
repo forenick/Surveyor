@@ -51,8 +51,25 @@ class KeySavedTest {
 		shaft.apply(new KeySaved(), 1_100);
 		shaft.apply(new KeySaved(), 1_200);
 		assertEquals(List.of(0), shaft.keysSaved());
-		shaft.apply(loot("Tungsten"), 9_000);
+		shaft.apply(loot("Tungsten"), 3_000);
 		assertEquals(List.of(0, 1), shaft.keysSaved(), "2nd msg waited for the next key corpse");
+	}
+
+	@Test
+	void otherCorpseInTheWindowDoesntTakeIt() {
+		Shaft shaft = new Shaft(0);
+		shaft.apply(loot("Umber"), 1_000);
+		shaft.apply(loot("Lapis"), 2_000);
+		shaft.apply(new KeySaved(), 2_100);
+		assertEquals(List.of(0), shaft.keysSaved(), "the umber, not the lapis looted after it");
+	}
+
+	@Test
+	void waitingMsgRunsOut() {
+		Shaft shaft = new Shaft(0);
+		shaft.apply(new KeySaved(), 1_000);
+		shaft.apply(loot("Tungsten"), 600_000);
+		assertEquals(List.of(), shaft.keysSaved(), "10 min later isnt the same click");
 	}
 
 	@Test

@@ -73,10 +73,10 @@ public final class LiveJournal {
 		Path folder = DataFolder.in(client.gameDirectory.toPath());
 		saved.load(client, new JournalFile(folder.resolve("journal.jsonl"), io), () -> {
 			journal.resume(entries);
-			resumeBreaks();
+			resumeActivity();
 		});
 		savedMining.load(client, new JsonLinesFile<>(folder.resolve("mining.jsonl"), MiningEntry.class, entry -> entry.items() != null, io),
-				this::resumeBreaks);
+				this::resumeActivity);
 		savedStash.load(client, new JsonLinesFile<>(folder.resolve("stash.jsonl"), StashEntry.class, entry -> entry.grew() > 0, io), () -> {
 		});
 		savedBreaks.load(client, new JsonLinesFile<>(folder.resolve("breaks.jsonl"), BreakEntry.class, entry -> entry.to() > entry.from(), io),
@@ -105,13 +105,15 @@ public final class LiveJournal {
 	}
 
 	// a restart mid session is a gap too
-	private void resumeBreaks() {
+	private void resumeActivity() {
 		Journal.Session session = journal.session();
 		if (session == null) return;
 		long last = -1;
 		if (!entries.isEmpty() && entries.getLast().sessionId() == session.id()) last = entries.getLast().endedAt();
 		if (!mining.isEmpty() && mining.getLast().sessionId() == session.id()) last = Math.max(last, mining.getLast().at());
-		if (last >= 0) breaks.resume(session.id(), last);
+		if (last < 0) return;
+		journal.resumeActivity(session.id(), last);
+		breaks.resume(session.id(), last);
 	}
 
 	public void onEvent(ShaftEvent event) {
@@ -205,6 +207,11 @@ public final class LiveJournal {
 	// items that went to the material stash in that session. client thread only
 	public long stashed(long sessionId) {
 		return Stash.grew(stashed, sessionId);
+	}
+
+	// only goes up, change = a new break. client thread only
+	public int breakCount() {
+		return paused.size();
 	}
 
 	public List<BreakEntry> breaks() {

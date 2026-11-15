@@ -3,6 +3,7 @@ package dev.skysurveyor.money;
 import java.util.Locale;
 import java.util.regex.Matcher;
 
+import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.data.Ladder;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.GemYield;
@@ -80,10 +81,12 @@ public record PriceRules(ShaftValue.Prices prices, MoneySettings settings, ItemI
 
 	// by key item name. craft = enchanted u could have sold + a bought handle
 	public Double key(String key) {
-		if (settings.ownMetal() == OwnMetal.DONT_COUNT) return 0.0;
 		String id = ids.id(key);
 		String metal = "TUNGSTEN_KEY".equals(id) ? "ENCHANTED_TUNGSTEN" : "UMBER_KEY".equals(id) ? "ENCHANTED_UMBER" : null;
-		if (metal == null || !crafts()) return buy(id);
+		// skeleton key isnt from ur metal, always bought
+		if (metal == null) return buy(id);
+		if (settings.ownMetal() == OwnMetal.DONT_COUNT) return 0.0;
+		if (!crafts()) return buy(id);
 		Double enchanted = sell(metal);
 		Double handle = buy("BEJEWELED_HANDLE");
 		return enchanted == null || handle == null ? null : KEY_ENCHANTED * enchanted + handle;
@@ -94,6 +97,14 @@ public record PriceRules(ShaftValue.Prices prices, MoneySettings settings, ItemI
 		Double umber = crafts() ? refinedUmberFromOwn() : buy("REFINED_UMBER");
 		Double sticks = buy("MATCH_STICKS");
 		return umber == null || sticks == null ? null : umber + CAMPFIRE_MATCH_STICKS * sticks;
+	}
+
+	// costs 0 w/ these settings, shown as used
+	public static boolean free(MoneySettings settings, ShaftValue.Part part, String item) {
+		if (part != ShaftValue.Part.KEYS && part != ShaftValue.Part.CAMPFIRES) return false;
+		if (settings.isIronman()) return true;
+		return settings.ownMetal() == OwnMetal.DONT_COUNT && (part == ShaftValue.Part.CAMPFIRES
+				|| item.equals(CorpseType.key(CorpseType.TUNGSTEN.label())) || item.equals(CorpseType.key(CorpseType.UMBER.label())));
 	}
 
 	// ironman keeps no cost

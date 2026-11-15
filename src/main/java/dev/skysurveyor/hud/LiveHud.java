@@ -108,12 +108,16 @@ public final class LiveHud {
 	private int pbChanges = -1;
 	private JournalEntry pbFirst;
 	private MiningEntry pbFirstMining;
+	private int pbMining = -1;
+	private int pbBreaks = -1;
 	private boolean pbPending;
 	// io thread only. kept until prices or settings change, new shafts valued on top
 	private final Map<JournalEntry, Double> pbNets = new java.util.IdentityHashMap<>();
-	// null values too, so no HashMap.computeIfAbsent
-	private final Map<MiningEntry, Double> pbOutside = new java.util.IdentityHashMap<>();
 	private int pbNetsChanges = -1;
+	// io thread only, each mining entry valued once per price change, for pbs + all-time outside coins
+	// null values too, so no HashMap.computeIfAbsent
+	private final Map<MiningEntry, Double> ioOutside = new java.util.IdentityHashMap<>();
+	private int ioOutsideChanges = -1;
 	private long todayCount;
 	private LocalDate todayDate;
 	private int todayEntries = -1;
@@ -147,7 +151,7 @@ public final class LiveHud {
 		allTimeCoins = new RunningTotal<>("all-time coins", journal::entryCount, journal::firstEntry, journal::entries,
 				list -> MoneyStats.coins(list, money::value), list -> MoneyStats.coins(list, money::compute));
 		outsideAllTime = new RunningTotal<>("all-time outside coins", journal::miningCount, journal::firstMining, journal::mining,
-				list -> MoneyStats.outside(list, money::value), list -> MoneyStats.outside(list, money::compute));
+				list -> MoneyStats.outside(list, money::value), list -> MoneyStats.outside(list, this::ioOutside));
 	}
 
 	public void start(Minecraft client) {
@@ -360,14 +364,17 @@ public final class LiveHud {
 		JournalEntry first = journal.firstEntry();
 		MiningEntry firstMining = journal.firstMining();
 		int changes = money.changes();
+		// outside coins + breaks count in session pbs too
 		if (!pbPending && (!list.equals(pbList) || journal.entryCount() != pbEntries || changes != pbChanges || first != pbFirst
-				|| firstMining != pbFirstMining)) {
+				|| firstMining != pbFirstMining || journal.miningCount() != pbMining || journal.breakCount() != pbBreaks)) {
 			List<JournalEntry> all = journal.entries();
 			pbList = list;
 			pbEntries = all.size();
 			pbChanges = changes;
 			pbFirst = first;
 			pbFirstMining = firstMining;
+			pbMining = journal.miningCount();
+			pbBreaks = journal.breakCount();
 			computePbs(list, all, journal.mining(0), journal.breaks(), changes);
 		}
 		int tier = money.settings().metalTierUsed().tier();
@@ -388,17 +395,13 @@ public final class LiveHud {
 		try {
 			pbPending = true;
 			CompletableFuture.supplyAsync(() -> {
-				if (changes != pbNetsChanges || pbNets.size() > all.size() || pbOutside.size() > mining.size()) {
+				if (changes != pbNetsChanges || pbNets.size() > all.size()) {
 					pbNets.clear();
-					pbOutside.clear();
 					pbNetsChanges = changes;
 				}
 				for (JournalEntry entry : all) pbNets.computeIfAbsent(entry, e -> MoneyStats.net(money.compute(e)));
 				List<JournalStats.SessionSummary> sessions = JournalStats.sessions(all, mining, breaks);
-				for (JournalStats.SessionSummary session : sessions) {
-					for (MiningEntry entry : session.mining()) if (!pbOutside.containsKey(entry)) pbOutside.put(entry, money.compute(entry));
-				}
-				PersonalBests.Coins coins = PersonalBests.Coins.of(pbNets::get, pbOutside::get);
+				PersonalBests.Coins coins = PersonalBests.Coins.of(pbNets::get, this::ioOutside);
 				Map<String, PersonalBests.Result> results = new HashMap<>();
 				for (PersonalBests.Def def : list) results.put(PersonalBests.key(def), PersonalBests.best(def, all, sessions, coins));
 				return results;
@@ -411,6 +414,16 @@ public final class LiveHud {
 			// closing
 			pbPending = false;
 		}
+	}
+
+	private Double ioOutside(MiningEntry entry) {
+		int changes = money.changes();
+		if (changes != ioOutsideChanges) {
+			ioOutside.clear();
+			ioOutsideChanges = changes;
+		}
+		if (!ioOutside.containsKey(entry)) ioOutside.put(entry, money.compute(entry));
+		return ioOutside.get(entry);
 	}
 
 	// list [0, upTo) at prices at, from first on. new ones added here, all again on the io thread (thousands = a hitch)
