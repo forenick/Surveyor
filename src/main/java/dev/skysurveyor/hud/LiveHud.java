@@ -330,7 +330,7 @@ public final class LiveHud {
 				.lastShaft(lastEntry, ShaftNames.defaults())
 				.money(new HudData.Money(shaftCoins, sessionCoins, allTimeCoins.total, allTimeCoins.upTo, outsideSession,
 						outsideAllTime.total,
-						session == null ? null : session.id(), breakMillis))
+						session == null ? null : session.id(), breakMillis, shaft != null ? shaftCoins : null))
 				.extra(extra(session, shaft, now))
 				.game(game(client, now));
 		prepared = null;

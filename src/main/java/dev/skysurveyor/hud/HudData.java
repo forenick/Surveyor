@@ -42,6 +42,8 @@ public final class HudData {
 
 	private long now;
 	private boolean inShaft;
+	// the shafts (or last ones) colour code, null = none
+	private Character shaftColor;
 	private SessionTotals session = SessionTotals.NONE;
 
 	public long now() {
@@ -50,6 +52,15 @@ public final class HudData {
 
 	public boolean inShaft() {
 		return inShaft;
+	}
+
+	public Character shaftColor() {
+		return shaftColor;
+	}
+
+	private HudData shaftType(ShaftNames names, String type) {
+		shaftColor = names.hudColor(type);
+		return put(HudValue.SHAFT_TYPE, paint(shaftColor, names.name(type)));
 	}
 
 	// colour, then back to the value colour
@@ -251,8 +262,7 @@ public final class HudData {
 		data.inShaft = shaft != null;
 		if (shaft != null) {
 			if (shaft.id() != null) {
-				String type = shaft.id().type();
-				data.put(HudValue.SHAFT_TYPE, paint(names.hudColor(type), names.name(type)));
+				data.shaftType(names, shaft.id().type());
 			}
 			data.put(HudValue.SHAFT_TIME, Math.max(0, now - shaft.enteredAt()));
 			data.put(HudValue.SHAFT_CORPSES, corpses(shaft.corpses()));
@@ -265,23 +275,25 @@ public final class HudData {
 	// net coins, null = no prices yet. shaft = live or the last one. session + allTime = shafts only
 	// outside = mined outside shafts, sessionStart = live session, null = none
 	// breakMillis = live sessions break time not counted per hour, up to now
+	// inside = the shaft ur in, not saved yet. counts in session + all-time coins, not per shaft
 	public record Money(Double shaft, Double session, Double allTime, long allTimeShafts, Double outsideSession,
-			Double outsideAllTime, Long sessionStart, long breakMillis) {
+			Double outsideAllTime, Long sessionStart, long breakMillis, Double inside) {
 		public Money(Double shaft, Double session, Double allTime, long allTimeShafts) {
 			this(shaft, session, allTime, allTimeShafts, null, null, null);
 		}
 
 		public Money(Double shaft, Double session, Double allTime, long allTimeShafts, Double outsideSession,
 				Double outsideAllTime, Long sessionStart) {
-			this(shaft, session, allTime, allTimeShafts, outsideSession, outsideAllTime, sessionStart, 0);
+			this(shaft, session, allTime, allTimeShafts, outsideSession, outsideAllTime, sessionStart, 0, null);
 		}
 	}
 
 	public HudData money(Money money) {
-		Double sessionCoins = MoneyStats.plus(money.session(), money.outsideSession());
+		Double sessionCoins = MoneyStats.plus(MoneyStats.plus(money.session(), money.outsideSession()), money.inside());
+		Double allTimeCoins = MoneyStats.plus(MoneyStats.plus(money.allTime(), money.outsideAllTime()), money.inside());
 		put(HudValue.COINS, Range.SHAFT, money.shaft());
 		real(HudValue.COINS, Range.SESSION, sessionCoins);
-		real(HudValue.COINS, Range.ALL_TIME, MoneyStats.plus(money.allTime(), money.outsideAllTime()));
+		real(HudValue.COINS, Range.ALL_TIME, allTimeCoins);
 		real(HudValue.OUTSIDE_COINS, Range.SESSION, money.outsideSession());
 		real(HudValue.OUTSIDE_COINS, Range.ALL_TIME, money.outsideAllTime());
 		real(HudValue.COINS, Range.PER_HOUR, perHour(sessionCoins, money));
@@ -312,7 +324,7 @@ public final class HudData {
 	public HudData lastShaft(JournalEntry last, ShaftNames names) {
 		if (inShaft || last == null) return this;
 		String type = last.shaftType();
-		if (type != null) put(HudValue.SHAFT_TYPE, paint(names.hudColor(type), names.name(type)));
+		if (type != null) shaftType(names, type);
 		put(HudValue.SHAFT_TIME, last.durationMillis());
 		put(HudValue.SHAFT_CORPSES, corpses(last.corpses()));
 		if (last.coldAtExit() != null) cold(last.coldAtExit());
@@ -409,7 +421,7 @@ public final class HudData {
 				.pb("shaft_coins", "+10.0M")
 				.pb("session_coin_rate", "+33.4M")
 				.pb("drystreak_jasp", "9 (longest 18)")
-				.put(HudValue.SHAFT_TYPE, paint('a', "Jade"))
+				.shaftType(ShaftNames.defaults(), "JADE")
 				.put(HudValue.SHAFT_TIME, 134_000L)
 				.put(HudValue.SHAFT_CORPSES, "2/4 " + paint('9', "Lapis") + ", " + paint('6', "Umber"))
 				.cold(-12)

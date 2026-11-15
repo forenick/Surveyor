@@ -1323,8 +1323,11 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 
 	// right of the title field
 	private void titleColor(Box box, FlowLayout row) {
-		ButtonComponent color = colorButton(box.titleColorOrDefault(), null, code -> box.titleColor = "e".equals(code) ? null : code);
-		tip(color, "Title colour of this box: " + COLOR_NAMES[colorIndex(box.titleColorOrDefault())]);
+		boolean shaft = HudLayout.SHAFT_COLOR.equals(box.titleColor);
+		String shown = HudBoxText.titleColor(box, hud.data(), true);
+		ButtonComponent color = colorButton(shown, null, null, shaft,
+				code -> box.titleColor = "e".equals(code) ? null : code);
+		tip(color, "Title colour of this box: " + (shaft ? "the shaft's colour" : COLOR_NAMES[colorIndex(shown)]));
 		row.child(color);
 		boolean bold = box.titleBoldOrDefault();
 		ButtonComponent boldButton = button((bold ? "§e" : "§f") + "§lB", b -> {
@@ -2170,11 +2173,18 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		return colorButton(current, boxColor, null, setColor);
 	}
 
-	// valueDefault = the values own colour, offered back in the menu
 	private ButtonComponent colorButton(String current, String boxColor, String valueDefault, Consumer<String> setColor) {
+		return colorButton(current, boxColor, valueDefault, null, setColor);
+	}
+
+	// valueDefault = the values own colour, offered back in the menu. shaft null = no Shaft colour choice, else picked or not
+	private ButtonComponent colorButton(String current, String boxColor, String valueDefault, Boolean shaft,
+			Consumer<String> setColor) {
 		String text = current == null ? "§fBox §7▾" : "§7▾";
 		int shown = colorIndex(current != null ? current : boxColor);
-		ButtonComponent button = drawnButton("Colour: " + COLOR_NAMES[shown], b -> colorMenu(b, current, boxColor, valueDefault, setColor));
+		ButtonComponent button = drawnButton("Colour: " + (Boolean.TRUE.equals(shaft) ? "Shaft colour" : COLOR_NAMES[shown]),
+				b -> colorMenu(b, Boolean.TRUE.equals(shaft) ? HudLayout.SHAFT_COLOR : current, boxColor, valueDefault, shaft != null,
+						setColor));
 		button.verticalSizing(Sizing.fixed(CHOICE));
 		button.horizontalSizing(Sizing.fixed(4 + 8 + 3 + font.width(text) + 4));
 		button.renderer((graphics, b, delta) -> {
@@ -2188,7 +2198,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		return button;
 	}
 
-	private void colorMenu(UIComponent anchor, String current, String boxColor, String valueDefault,
+	private void colorMenu(UIComponent anchor, String current, String boxColor, String valueDefault, boolean shaft,
 			Consumer<String> setColor) {
 		openMenu(anchor, m -> {
 			Consumer<String> pick = code -> {
@@ -2203,6 +2213,10 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 			if (valueDefault != null) {
 				m.child(menuEntry((valueDefault.equals(current) ? "§e" : "§f") + "Default colour §7("
 						+ COLOR_NAMES[colorIndex(valueDefault)] + ")", () -> pick.accept(valueDefault)));
+			}
+			if (shaft) {
+				m.child(menuEntry((HudLayout.SHAFT_COLOR.equals(current) ? "§e" : "§f") + "Shaft colour",
+						() -> pick.accept(HudLayout.SHAFT_COLOR)));
 			}
 			swatchGrid(m, current, pick);
 		});

@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 0.25.0-alpha.1
+- Session and per hour coins count the shaft you're in.
+- Session profit box in the default HUD: coins this session, per hour, per shaft and session time.
+- Default shaft box shows the shaft's coins and leaves Cold out.
+- Shaft box title in the shaft's colour, with a Shaft colour choice for box titles.
+
 ## 0.24.0 (2026-11-15)
 - Coins outside shafts: what you mine in the Dwarven Mines between shafts counts in session, day, Stats and HUD coins and Coins / h.
 - Coins outside shafts HUD line with Session, Per hour and All-time ranges.

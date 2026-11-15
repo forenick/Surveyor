@@ -32,8 +32,9 @@ public final class HudBoxText {
 		List<String> lines = new ArrayList<>();
 		if (box.showTitle) {
 			String style = box.titleBoldOrDefault() ? "§l" : "";
-			String title = tags(box.title, data, example, box.titleColorOrDefault(), style).strip();
-			if (!title.isEmpty()) lines.add("§" + box.titleColorOrDefault() + style + title);
+			String color = titleColor(box, data, example);
+			String title = tags(box.title, data, example, color, style).strip();
+			if (!title.isEmpty()) lines.add("§" + color + style + title);
 		}
 		for (Line line : box.lines) {
 			if (!line.shown) continue;
@@ -41,6 +42,14 @@ public final class HudBoxText {
 			if (text != null) lines.add(text);
 		}
 		return lines;
+	}
+
+	// SHAFT_COLOR = the shafts colour, yellow w/o one
+	public static String titleColor(Box box, HudData data, boolean example) {
+		String color = box.titleColorOrDefault();
+		if (!HudLayout.SHAFT_COLOR.equals(color)) return color;
+		Character shaft = data.shaftColor() != null ? data.shaftColor() : example ? HudData.EXAMPLE.shaftColor() : null;
+		return shaft != null ? String.valueOf(shaft) : "e";
 	}
 
 	// also hidden lines, for the editor. no hidden dots, labels would draw them

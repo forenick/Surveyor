@@ -22,6 +22,8 @@ public final class HudLayout {
 	public static final float MAX_SCALE = 2;
 	public static final String COLOR_CODES = "0123456789abcdef";
 	public static final String TOAST_ID = "toast";
+	// box title in the shafts (or last ones) colour, yellow w/o one
+	public static final String SHAFT_COLOR = "shaft";
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
 	enum Visibility {
@@ -238,7 +240,7 @@ public final class HudLayout {
 		Float x;
 		Float y;
 		Visibility visibility;
-		// null = yellow, nulls stay out of the file
+		// null = yellow, nulls stay out of the file. or SHAFT_COLOR
 		public String titleColor;
 		// null = bold
 		public Boolean titleBold;
@@ -281,6 +283,7 @@ public final class HudLayout {
 		layout.boxes.add(sessionBox());
 		layout.boxes.add(spawnBox());
 		layout.boxes.add(shaftBox());
+		layout.boxes.add(moneyBox());
 		return layout;
 	}
 
@@ -323,9 +326,9 @@ public final class HudLayout {
 		return List.of(
 				new Preset("Spawn", "Spawn timer and average spawn", HudLayout::spawnBox),
 				new Preset("Session", "Shafts, shafts per hour, powder and corpse Fine", HudLayout::sessionBox),
-				new Preset("Current shaft", "Time inside, corpses, cold and campfires", HudLayout::shaftBox),
+				new Preset("Current shaft", "Time inside, corpses, campfires and coins", HudLayout::shaftBox),
 				new Preset("All-time totals", "Shafts, powder and corpse Fine, all-time", HudLayout::allTimeBox),
-				new Preset("Money", "Coins this shaft, this session, per hour and avg per shaft", HudLayout::moneyBox),
+				new Preset("Session profit", "Coins this session, per hour, per shaft and session length", HudLayout::moneyBox),
 				new Preset("Performance", "FPS, ping and TPS", HudLayout::performanceBox));
 	}
 
@@ -350,10 +353,12 @@ public final class HudLayout {
 
 	private static Box shaftBox() {
 		Box shaft = box("shaft", "{shaft_type} Shaft", true, false, Background.FRAME, Align.LEFT, Anchor.END, 0, Anchor.START, 0);
+		shaft.titleColor = SHAFT_COLOR;
 		shaft.lines.add(new Line(HudValue.SHAFT_TIME, null, true, 0));
 		shaft.lines.add(new Line(HudValue.SHAFT_CORPSES, null, true, 0));
-		shaft.lines.add(new Line(HudValue.SHAFT_COLD, null, true, 0));
 		shaft.lines.add(new Line(HudValue.SHAFT_CAMPFIRES, null, true, 0));
+		// title says the shaft already. no cold, the scoreboard has it (nick, 2026-11-15)
+		shaft.lines.add(rangeLine(HudValue.COINS, "Coins: ", Range.SHAFT));
 		return shaft;
 	}
 
@@ -367,11 +372,12 @@ public final class HudLayout {
 	}
 
 	private static Box moneyBox() {
-		Box box = box("money", "Money", true, true, Background.DARK, Align.LEFT, Anchor.END, 0, Anchor.MIDDLE, 0);
-		box.lines.add(rangeLine(HudValue.COINS, "This shaft: ", Range.SHAFT));
-		box.lines.add(rangeLine(HudValue.COINS, "Session: ", Range.SESSION));
+		Box box = box("money", "Session profit", true, true, Background.DARK, Align.LEFT, Anchor.END, 0, Anchor.MIDDLE, 0);
+		// this shaft lives in the shaft box (nick, 2026-11-15)
+		box.lines.add(rangeLine(HudValue.COINS, "Total: ", Range.SESSION));
 		box.lines.add(rangeLine(HudValue.COINS, "Per hour: ", Range.PER_HOUR));
-		box.lines.add(rangeLine(HudValue.COINS_PER_SHAFT, "Avg per shaft: ", Range.SESSION));
+		box.lines.add(rangeLine(HudValue.COINS_PER_SHAFT, "Per shaft: ", Range.SESSION));
+		box.lines.add(new Line(HudValue.SESSION_TIME, "Time: ", true, 0));
 		return box;
 	}
 
@@ -440,7 +446,7 @@ public final class HudLayout {
 		if (box.align == null) box.align = Align.LEFT;
 		if (!isColor(box.labelColor)) box.labelColor = "7";
 		if (!isColor(box.valueColor)) box.valueColor = "f";
-		if (box.titleColor != null && !isColor(box.titleColor)) box.titleColor = null;
+		if (box.titleColor != null && !isColor(box.titleColor) && !SHAFT_COLOR.equals(box.titleColor)) box.titleColor = null;
 		box.scale = clamp(box.scale == 0 ? 1 : box.scale, MIN_SCALE, MAX_SCALE);
 		if (box.anchorX == null) box.anchorX = Anchor.START;
 		if (box.anchorY == null) box.anchorY = Anchor.START;
