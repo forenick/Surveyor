@@ -56,7 +56,9 @@ public record MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarT
 		@SerializedName("insta_buy")
 		INSTA_BUY,
 		@SerializedName("craft")
-		CRAFT
+		CRAFT,
+		@SerializedName("dont_count")
+		DONT_COUNT
 	}
 
 	// hand edited file, anything missing or weird = default
@@ -103,6 +105,11 @@ public record MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarT
 	// ironman = raw npc price
 	public MetalTier metalTierUsed() {
 		return isIronman() ? MetalTier.RAW : metalTier;
+	}
+
+	// ironman or dont count: keys + campfires cost 0, shown as used
+	public boolean freeKeys() {
+		return isIronman() || ownMetal == OwnMetal.DONT_COUNT;
 	}
 
 	// null in configs from before 0.22.0

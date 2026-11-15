@@ -890,8 +890,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 					.sorted(Comparator.comparing((Line l) -> l.coins() == null).thenComparing(l -> l.coins() == null ? 0 : -Math.abs(l.coins())))
 					.toList();
 			if (lines.isEmpty()) continue;
-			// ironman keys + campfires cost 0, show them as used
-			boolean used = ironman && (part == Part.KEYS || part == Part.CAMPFIRES);
+			// ironman or dont count: keys + campfires cost 0, show them as used
+			boolean used = settings.freeKeys() && (part == Part.KEYS || part == Part.CAMPFIRES);
 			boolean priced = lines.stream().anyMatch(l -> l.coins() != null);
 			List<Component> tooltip = new ArrayList<>();
 			tooltip.add(Component.literal("§f" + part.displayName()));
@@ -917,10 +917,19 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 						Component.literal("§7Metal as " + SettingsList.label(settings.metalTier())),
 						Component.literal("§7Sold by " + (settings.sellPrice() == MoneySettings.SellPrice.INSTA_SELL ? "insta-sell" : "sell offer")
 								+ ", " + Setting.Number.format(settings.bazaarTax()) + "% Bazaar tax"),
-						Component.literal("§7Keys and campfires " + (settings.ownMetal() == MoneySettings.OwnMetal.CRAFT
-								? "crafted from your metal" : "at insta-buy")),
+						Component.literal("§7Keys and campfires " + switch (settings.ownMetal()) {
+							case CRAFT -> "crafted from your metal";
+							case DONT_COUNT -> "not counted";
+							default -> "at insta-buy";
+						}),
 						Component.literal("§8Change it in Settings"));
 		withTooltip(heading, how);
+		Map<String, Integer> keysSaved = new LinkedHashMap<>();
+		for (int i = 0; i < entry.loots().size(); i++) {
+			String key = CorpseType.key(entry.loots().get(i).type());
+			if (key != null && entry.keySaved(i)) keysSaved.merge(key, 1, Integer::sum);
+		}
+		keysSaved.forEach((key, count) -> detail.child(wrapped("§7" + count + " " + key + (count == 1 ? "" : "s") + " saved by Resourceful")));
 		int unpriced = value.unpriced().size();
 		if (unpriced > 0) detail.child(wrapped(CoinBreakdown.unpriced(unpriced, ironman)));
 		boolean saved = Surveyor.MONEY.usesSavedPrices(entry);

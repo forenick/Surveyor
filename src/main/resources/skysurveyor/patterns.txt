@@ -35,6 +35,8 @@ loot.bonus             ^  \+1 bonus drop!$
 loot.rewards           ^  REWARDS$
 loot.item              ^    (?:\p{Co} )?(?<item>\S.*?)(?: x(?<count>[\d,]+))?$
 loot.end               ^▬+$
+# unconfirmed, from other mods (research/02), never recorded
+loot.key_saved         ^LUCKY! Your Resourceful perk saved your key from being consumed!$
 # corpse powder, not a real item
 loot.powder            ^Glacite Powder$
 

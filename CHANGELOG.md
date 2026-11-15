@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.24.0-alpha.15
+- Keys and campfires setting has a Don't count choice.
+- A key saved by Resourceful costs nothing and the shaft says so.
+
 ### 0.24.0-alpha.14
 - Session Coins tooltip shows where the coins came from, then Earned, Spent and Net.
 - Coins tooltips show how much Bazaar tax was taken off.

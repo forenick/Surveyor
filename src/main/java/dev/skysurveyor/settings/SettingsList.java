@@ -84,7 +84,9 @@ public final class SettingsList {
 									new Option<>(OwnMetal.INSTA_BUY, "Insta-buy", "Bought on the Bazaar."),
 									new Option<>(OwnMetal.CRAFT, "Craft from your metal",
 											"A key is 192 Enchanted Tungsten or Umber at your sell price plus a Bejeweled Handle. "
-													+ "A campfire is 160 Enchanted Umber plus 16 Match-Sticks.")),
+													+ "A campfire is 160 Enchanted Umber plus 16 Match-Sticks."),
+									new Option<>(OwnMetal.DONT_COUNT, "Don't count", "Keys and campfires cost nothing. "
+											+ "A shaft shows how many you used.")),
 									s -> s.money().ownMetal(), (s, v) -> s.withMoney(s.money().withOwnMetal(v))))),
 					new Section("Old shafts", List.of(
 							new Choice<>("Prices for old shafts",

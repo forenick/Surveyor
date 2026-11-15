@@ -114,7 +114,8 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses) {
 		Map<String, Long> loot = new LinkedHashMap<>();
 		Map<String, Long> keys = new LinkedHashMap<>();
 		List<CorpseValue> corpses = new ArrayList<>();
-		for (CorpseLoot corpse : entry.loots()) {
+		for (int i = 0; i < entry.loots().size(); i++) {
+			CorpseLoot corpse = entry.loots().get(i);
 			double lootCoins = 0;
 			int unpriced = 0;
 			List<Line> items = new ArrayList<>();
@@ -125,7 +126,8 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses) {
 				if (line.coins() == null) unpriced++;
 				else lootCoins += line.coins();
 			}
-			String key = CorpseType.key(corpse.type());
+			// resourceful: key kept, costs nothing
+			String key = entry.keySaved(i) ? null : CorpseType.key(corpse.type());
 			Double keyCost = null;
 			if (key != null) {
 				keys.merge(key, 1L, Long::sum);

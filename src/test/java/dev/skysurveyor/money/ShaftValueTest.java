@@ -307,6 +307,32 @@ class ShaftValueTest {
 				"no handle price = key without a price");
 	}
 
+	@Test
+	void keysAndCampfiresNotCounted() {
+		MoneySettings none = MoneySettings.DEFAULTS.withOwnMetal(MoneySettings.OwnMetal.DONT_COUNT);
+		ShaftValue value = value(none);
+		assertEquals(0, value.total(Part.KEYS), 1e-6);
+		assertEquals(0, value.total(Part.CAMPFIRES), 1e-6);
+		assertTrue(value.lines().stream().anyMatch(l -> l.part() == Part.KEYS && l.count() == 1), "still listed as used");
+		assertEquals(0, value.corpses().get(1).key(), 1e-6);
+		assertEquals(value(MoneySettings.DEFAULTS).net() + 2_800_000 + 2_500_000 + 16 * 900, value.net(), 1e-6);
+		assertTrue(none.freeKeys());
+		assertTrue(!MoneySettings.DEFAULTS.freeKeys());
+	}
+
+	@Test
+	void resourcefulKeyCostsNothing() {
+		JournalEntry saved = EntryBuilder.from(entry()).keysSaved(List.of(1)).build();
+		Map<String, ItemPrice> noKey = new HashMap<>(PRICES);
+		noKey.remove("TUNGSTEN_KEY");
+		ShaftValue value = ShaftValue.of(saved, noKey::get, MoneySettings.DEFAULTS, IDS, PATTERNS);
+		assertTrue(value.lines().stream().noneMatch(l -> l.part() == Part.KEYS), "no key used");
+		assertEquals(0, value.corpses().get(1).key());
+		assertEquals(0, value.corpses().get(1).unpriced(), "a saved key needs no price");
+		assertEquals(value(MoneySettings.DEFAULTS).net() + 2_800_000, ShaftValue.of(saved, PRICES::get, MoneySettings.DEFAULTS,
+				IDS, PATTERNS).net(), 1e-6);
+	}
+
 	private static JournalEntry metalEntry() {
 		return EntryBuilder.from(entry()).shaftId("TUNG_1").gems(null).crystals(List.of())
 				.metal(new MetalYield("Tungsten", 92, 2, 0)).build();

@@ -80,6 +80,7 @@ public record PriceRules(ShaftValue.Prices prices, MoneySettings settings, ItemI
 
 	// by key item name. craft = enchanted u could have sold + a bought handle
 	public Double key(String key) {
+		if (settings.ownMetal() == OwnMetal.DONT_COUNT) return 0.0;
 		String id = ids.id(key);
 		String metal = "TUNGSTEN_KEY".equals(id) ? "ENCHANTED_TUNGSTEN" : "UMBER_KEY".equals(id) ? "ENCHANTED_UMBER" : null;
 		if (metal == null || !crafts()) return buy(id);
@@ -89,6 +90,7 @@ public record PriceRules(ShaftValue.Prices prices, MoneySettings settings, ItemI
 	}
 
 	public Double campfireCost() {
+		if (settings.ownMetal() == OwnMetal.DONT_COUNT) return 0.0;
 		Double umber = crafts() ? refinedUmberFromOwn() : buy("REFINED_UMBER");
 		Double sticks = buy("MATCH_STICKS");
 		return umber == null || sticks == null ? null : umber + CAMPFIRE_MATCH_STICKS * sticks;
