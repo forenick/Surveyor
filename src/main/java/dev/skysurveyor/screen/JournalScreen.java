@@ -619,6 +619,12 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 			rows.child(row);
 		}
 		if (!session.mining().isEmpty()) outsideRow(rows, columns, session, sessionMoney);
+		long stashed = Surveyor.JOURNAL.stashed(session.id());
+		if (stashed > 0) {
+			LabelComponent note = wrapped("§7" + Coins.whole(stashed) + " items went to the stash (a sack is full). Not counted.");
+			note.margins(Insets.of(4, 0, 2, 0));
+			rows.child(note);
+		}
 		main.child(table(columns, rows, this::sortShafts));
 
 		detail = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());

@@ -22,11 +22,17 @@ public final class LiveTracker {
 	private final ShaftTracker tracker = new ShaftTracker(TextPatterns.defaults(), this::onEvent);
 	private final List<Consumer<ShaftEvent>> listeners = new ArrayList<>();
 	private final List<Runnable> worldChanges = new ArrayList<>();
+	private final List<Consumer<String>> chatListeners = new ArrayList<>();
 	private ClientLevel lastLevel;
 	private int tick;
 
 	public void addListener(Consumer<ShaftEvent> listener) {
 		listeners.add(listener);
+	}
+
+	// raw chat (legacy), after the tracker had it
+	public void addChatListener(Consumer<String> listener) {
+		chatListeners.add(listener);
 	}
 
 	// after the tracker, so a shaft left comes first
@@ -45,7 +51,9 @@ public final class LiveTracker {
 
 	public void onGameMessage(Component message, boolean overlay) {
 		if (overlay) return;
-		tracker.onChat(System.currentTimeMillis(), TextUtil.toLegacy(message), TextUtil.hoverTexts(message));
+		String legacy = TextUtil.toLegacy(message);
+		tracker.onChat(System.currentTimeMillis(), legacy, TextUtil.hoverTexts(message));
+		chatListeners.forEach(listener -> listener.accept(legacy));
 	}
 
 	// game closing inside a shaft, no world change comes

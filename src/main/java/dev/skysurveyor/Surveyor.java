@@ -102,6 +102,7 @@ public class Surveyor implements ClientModInitializer {
 		// 1st, so live lines come before the journals
 		TRACKER.addListener(RECORDER::onLiveEvent);
 		TRACKER.addListener(JOURNAL::onEvent);
+		TRACKER.addChatListener(JOURNAL::onChat);
 		TRACKER.addListener(MONEY::onEvent);
 		TRACKER.onWorldChange(JOURNAL::onWorldChange);
 		// own hits only, PASS = never changes the hit

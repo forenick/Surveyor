@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.24.0-alpha.16
+- A session says how many items went to the material stash while you mined.
+
 ### 0.24.0-alpha.15
 - Keys and campfires setting has a Don't count choice.
 - A key saved by Resourceful costs nothing and the shaft says so.
