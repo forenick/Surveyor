@@ -24,6 +24,7 @@ public final class LiveJournal {
 	private final Journal journal;
 	private final OutsideMining outside;
 	private final Stash stash;
+	private final PriceCheck priceCheck = new PriceCheck();
 	private final LiveMoney money;
 	private final LiveSettings settings;
 	// client thread only
@@ -79,6 +80,8 @@ public final class LiveJournal {
 		journal.onEvent(event, now);
 		outside.onEvent(event, now);
 		stash.onEvent(event, now);
+		// prices age in a long shaft too
+		if (priceCheck.onEvent(event, now)) money.refresh();
 		logTimerStart(wasRunning);
 	}
 
@@ -92,6 +95,7 @@ public final class LiveJournal {
 		journal.onBlockHit(now);
 		outside.onBlockHit(now);
 		stash.onBlockHit(now);
+		priceCheck.onBlockHit(now);
 		logTimerStart(wasRunning);
 	}
 

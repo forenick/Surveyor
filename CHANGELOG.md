@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.24.0-alpha.17
+- Prices stay up to date during long shafts.
+
 ### 0.24.0-alpha.16
 - A session says how many items went to the material stash while you mined.
 
