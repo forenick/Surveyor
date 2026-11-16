@@ -83,15 +83,21 @@ public final class HudBoxText {
 
 	// rule above unless its the boxes 1st row
 	static List<HudRow> dropRows(Line line, HudData data, boolean example, boolean rule) {
+		List<HudRow> rows = dropRows(line, data, example);
+		if (rule) rows.set(0, rows.getFirst().withRule());
+		return rows;
+	}
+
+	private static List<HudRow> dropRows(Line line, HudData data, boolean example) {
 		Range range = line.range();
-		if (line.dash() && !data.inShaft() && HudValue.DROPS.followsShaft(range)) return List.of(HudRow.columns("§7" + HudFormat.MISSING, "", null, rule));
+		if (line.dash() && !data.inShaft() && HudValue.DROPS.followsShaft(range)) return note(HudFormat.MISSING);
 		DropList list = data.drops(range, example);
 		// worked out on the io thread
-		if (list == null && range == Range.ALL_TIME && !example) return List.of(HudRow.columns("§7" + waiting(data.now()), "", null, rule));
+		if (list == null && range == Range.ALL_TIME && !example) return note(waiting(data.now()));
 		if (list == null) list = DropList.NONE;
 		if (list.noPrices()) {
 			String none = ToastText.NO_PRICES;
-			return List.of(HudRow.columns("§7" + Character.toUpperCase(none.charAt(0)) + none.substring(1), "", null, rule));
+			return note(Character.toUpperCase(none.charAt(0)) + none.substring(1));
 		}
 		int most = line.rowsOrDefault();
 		List<HudRow> rows = new ArrayList<>();
@@ -102,14 +108,14 @@ public final class HudBoxText {
 			double biggest = bars ? list.biggest() : 0;
 			for (DropList.Row row : list.shown(most)) {
 				Double bar = biggest > 0 ? row.coins() / biggest : null;
-				rows.add(HudRow.columns(dropText(row, amounts), CoinBreakdown.coins(row.coins()), bar, rule && rows.isEmpty()));
+				rows.add(HudRow.columns(dropText(row, amounts), CoinBreakdown.coins(row.coins()), bar, false));
 			}
 		} else {
 			double biggest = bars ? list.biggestSource() : 0;
 			for (DropList.Source source : list.shownSources(most)) {
 				DropList.Row row = source.row();
 				Double bar = biggest > 0 ? row.coins() / biggest : null;
-				rows.add(HudRow.columns(dropText(row, amounts), CoinBreakdown.coins(row.coins()), bar, rule && rows.isEmpty()));
+				rows.add(HudRow.columns(dropText(row, amounts), CoinBreakdown.coins(row.coins()), bar, false));
 				// a single item says nothing new
 				if (view != HudLayout.DropsView.BOTH || source.items().size() < 2) continue;
 				for (DropList.Row item : source.items().subList(0, Math.min(SUB_ITEMS, source.items().size()))) {
@@ -120,15 +126,18 @@ public final class HudBoxText {
 		}
 		// only w/ all rows, or when its all there is
 		if (list.unpriced() > 0 && (most == 0 || list.items().isEmpty())) {
-			rows.add(HudRow.columns("§7" + CoinBreakdown.unpricedText(list.unpriced(), list.ironman()), "", null, rule && rows.isEmpty()));
+			rows.add(HudRow.columns("§7" + CoinBreakdown.unpricedText(list.unpriced(), list.ironman()), "", null, false));
 		}
 		if (!Boolean.TRUE.equals(line.hideSpent)) {
 			for (DropList.Row row : list.spent()) {
-				rows.add(HudRow.columns(dropText(row, amounts), CoinBreakdown.coins(row.coins()), null, rule && rows.isEmpty()));
+				rows.add(HudRow.columns(dropText(row, amounts), CoinBreakdown.coins(row.coins()), null, false));
 			}
 		}
-		if (rows.isEmpty()) rows.add(HudRow.columns("§7No drops yet", "", null, rule));
-		return rows;
+		return rows.isEmpty() ? note("No drops yet") : rows;
+	}
+
+	private static List<HudRow> note(String text) {
+		return new ArrayList<>(List.of(HudRow.columns("§7" + text, "", null, false)));
 	}
 
 	private static String dropText(DropList.Row row, boolean amounts) {
@@ -164,7 +173,7 @@ public final class HudBoxText {
 				Object now = value(value, line.range(), line.target(), data, example);
 				Long max = value == HudValue.PITY ? data.pityMax(example) : null;
 				if (!(now instanceof Number n) || max == null || max <= 0) yield null;
-				yield new HudGraph.Bar(n.doubleValue() / max, argb(line.valueColor != null ? line.valueColor : box.valueColor));
+				yield new HudGraph.Bar(n.doubleValue() / max, HudLayout.argb(line.valueColor != null ? line.valueColor : box.valueColor));
 			}
 			case CHART -> {
 				Object avg = value(value, line.range(), line.target(), data, example);
@@ -186,11 +195,6 @@ public final class HudBoxText {
 			columns.add(new HudGraph.Column(spawn.millis() / scale, 0xFF000000 | rgb));
 		}
 		return new HudGraph.Chart(columns, average == null ? null : average / scale);
-	}
-
-	static int argb(String code) {
-		int i = code == null || code.isEmpty() ? -1 : HudLayout.COLOR_CODES.indexOf(Character.toLowerCase(code.charAt(0)));
-		return 0xFF000000 | HudLayout.COLOR_RGB[i < 0 ? HudLayout.COLOR_CODES.indexOf('f') : i];
 	}
 
 	// SHAFT_COLOR = the shafts colour, yellow w/o one

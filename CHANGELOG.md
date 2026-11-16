@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.25.0-alpha.10
+- No changes in game.
+
 ### 0.25.0-alpha.9
 - Drops line has an All-time period.
 

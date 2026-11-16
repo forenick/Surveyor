@@ -33,6 +33,10 @@ public record HudRow(String text, HudGraph graph, String right, Double bar, bool
 		return new HudRow(left, null, right, null, false, SUB_INDENT);
 	}
 
+	HudRow withRule() {
+		return new HudRow(text, graph, right, bar, true, indent);
+	}
+
 	public boolean columns() {
 		return right != null;
 	}

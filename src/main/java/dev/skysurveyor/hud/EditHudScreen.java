@@ -138,7 +138,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 	private static final Anchor[][] NEW_BOX_SPOTS = {{Anchor.START, Anchor.MIDDLE}, {Anchor.END, Anchor.MIDDLE},
 			{Anchor.START, Anchor.END}, {Anchor.END, Anchor.END}, {Anchor.MIDDLE, Anchor.END}, {Anchor.MIDDLE, Anchor.MIDDLE}};
 
-	private static final int[] COLORS = HudLayout.COLOR_RGB;
 	private static final String[] COLOR_NAMES = {"Black", "Dark Blue", "Dark Green", "Dark Aqua", "Dark Red",
 			"Dark Purple", "Gold", "Gray", "Dark Gray", "Blue", "Green", "Aqua", "Red", "Light Purple", "Yellow", "White"};
 	private static final String HIDDEN_NOTE = "hidden";
@@ -1334,7 +1333,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		String shown = HudBoxText.titleColor(box, hud.data(), true);
 		ButtonComponent color = colorButton(shown, null, null, shaft,
 				code -> box.titleColor = "e".equals(code) ? null : code);
-		tip(color, "Title colour of this box: " + (shaft ? "the shaft's colour" : COLOR_NAMES[colorIndex(shown)]));
+		tip(color, "Title colour of this box: " + (shaft ? "the shaft's colour" : COLOR_NAMES[HudLayout.colorIndex(shown)]));
 		row.child(color);
 		boolean bold = box.titleBoldOrDefault();
 		ButtonComponent boldButton = button((bold ? "§e" : "§f") + "§lB", b -> {
@@ -1352,7 +1351,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		FlowLayout row = row(name);
 		row.margins(Insets.top(1));
 		ButtonComponent color = colorButton(current, null, setColor);
-		tip(color, name + " colour of this box: " + COLOR_NAMES[colorIndex(current)]
+		tip(color, name + " colour of this box: " + COLOR_NAMES[HudLayout.colorIndex(current)]
 				+ ". Lines with their own colour keep it.");
 		row.child(color);
 		ButtonComponent boldButton = button((bold ? "§e" : "§f") + "§lB", b -> {
@@ -1526,14 +1525,14 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 				int y = c.y();
 				graphics.fill(x, y, x + 8, y + 8, 0xFF000000);
 				// label left, value right, one colour fills it
-				int left = COLORS[colorIndex(label != null ? label : value)];
-				int right = COLORS[colorIndex(value != null ? value : label)];
+				int left = HudLayout.COLOR_RGB[HudLayout.colorIndex(label != null ? label : value)];
+				int right = HudLayout.COLOR_RGB[HudLayout.colorIndex(value != null ? value : label)];
 				graphics.fill(x + 1, y + 1, x + 4, y + 7, 0xFF000000 | left);
 				graphics.fill(x + 4, y + 1, x + 7, y + 7, 0xFF000000 | right);
 			});
 			List<String> parts = new ArrayList<>();
-			if (label != null) parts.add("labels " + COLOR_NAMES[colorIndex(label)]);
-			if (value != null) parts.add("values " + COLOR_NAMES[colorIndex(value)]);
+			if (label != null) parts.add("labels " + COLOR_NAMES[HudLayout.colorIndex(label)]);
+			if (value != null) parts.add("values " + COLOR_NAMES[HudLayout.colorIndex(value)]);
 			tip(own, "Own colour: " + String.join(", ", parts) + ". The box's colours don't change this line. "
 					+ "Click the line to change it.");
 			row.child(own);
@@ -1921,7 +1920,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		for (int i = 0; i < 16; i++) {
 			String code = String.valueOf(HudLayout.COLOR_CODES.charAt(i));
 			FlowLayout swatch = UIContainers.horizontalFlow(Sizing.fixed(size), Sizing.fixed(size));
-			swatch.surface(Surface.flat(0xFF000000 | COLORS[i]).and(Surface.outline(0xFF000000)));
+			swatch.surface(Surface.flat(0xFF000000 | HudLayout.COLOR_RGB[i]).and(Surface.outline(0xFF000000)));
 			swatch.cursorStyle(CursorStyle.HAND);
 			tip(swatch, COLOR_NAMES[i] + " (&" + code + ")");
 			swatch.mouseDown().subscribe((click, doubled) -> {
@@ -2313,7 +2312,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 	private ButtonComponent colorButton(String current, String boxColor, String valueDefault, Boolean shaft,
 			Consumer<String> setColor) {
 		String text = current == null ? "§fBox §7▾" : "§7▾";
-		int shown = colorIndex(current != null ? current : boxColor);
+		int shown = HudLayout.colorIndex(current != null ? current : boxColor);
 		ButtonComponent button = drawnButton("Colour: " + (Boolean.TRUE.equals(shaft) ? "Shaft colour" : COLOR_NAMES[shown]),
 				b -> colorMenu(b, Boolean.TRUE.equals(shaft) ? HudLayout.SHAFT_COLOR : current, boxColor, valueDefault, shaft != null,
 						setColor));
@@ -2324,7 +2323,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 			int x = b.getX() + 4;
 			int y = b.getY() + (b.getHeight() - 8) / 2;
 			graphics.fill(x - 1, y - 1, x + 9, y + 9, 0xFF000000);
-			graphics.fill(x, y, x + 8, y + 8, 0xFF000000 | COLORS[shown]);
+			graphics.fill(x, y, x + 8, y + 8, HudLayout.argb(current != null ? current : boxColor));
 			graphics.text(font, text, x + 11, y, 0xFFFFFFFF, true);
 		});
 		return button;
@@ -2339,12 +2338,12 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 				rebuildPanel();
 			};
 			if (boxColor != null) {
-				m.child(menuEntry((current == null ? "§e" : "§f") + "Box colour §7(" + COLOR_NAMES[colorIndex(boxColor)] + ")",
+				m.child(menuEntry((current == null ? "§e" : "§f") + "Box colour §7(" + COLOR_NAMES[HudLayout.colorIndex(boxColor)] + ")",
 						() -> pick.accept(null)));
 			}
 			if (valueDefault != null) {
 				m.child(menuEntry((valueDefault.equals(current) ? "§e" : "§f") + "Default colour §7("
-						+ COLOR_NAMES[colorIndex(valueDefault)] + ")", () -> pick.accept(valueDefault)));
+						+ COLOR_NAMES[HudLayout.colorIndex(valueDefault)] + ")", () -> pick.accept(valueDefault)));
 			}
 			if (shaft) {
 				m.child(menuEntry((HudLayout.SHAFT_COLOR.equals(current) ? "§e" : "§f") + "Shaft colour",
@@ -2363,7 +2362,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 			for (int i = half * 8; i < half * 8 + 8; i++) {
 				String code = String.valueOf(HudLayout.COLOR_CODES.charAt(i));
 				FlowLayout swatch = UIContainers.horizontalFlow(Sizing.fixed(MENU_SWATCH), Sizing.fixed(MENU_SWATCH));
-				swatch.surface(Surface.flat(0xFF000000 | COLORS[i])
+				swatch.surface(Surface.flat(0xFF000000 | HudLayout.COLOR_RGB[i])
 						.and(Surface.outline(code.equals(selected) ? OUTLINE_SELECTED : 0xFF000000)));
 				tip(swatch, COLOR_NAMES[i]);
 				swatch.cursorStyle(CursorStyle.HAND);
@@ -2377,9 +2376,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		}
 	}
 
-	private static int colorIndex(String code) {
-		return Math.max(0, HudLayout.COLOR_CODES.indexOf(code == null || code.isEmpty() ? 'f' : code.charAt(0)));
-	}
 
 	private FlowLayout keyRow(String name, UIComponent child) {
 		FlowLayout row = row(name, child);

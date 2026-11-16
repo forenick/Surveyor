@@ -70,6 +70,7 @@ public final class HudRenderer {
 		int y = PADDING;
 		for (int i = 0; i < rows.size(); i++) {
 			HudRow row = rows.get(i);
+			int top = y;
 			if (row.rule()) {
 				graphics.fill(PADDING, y + HudRow.RULE_ABOVE, PADDING + textWidth, y + HudRow.RULE_ABOVE + 1, HudRow.RULE);
 				y += HudRow.RULE_HEIGHT;
@@ -77,26 +78,16 @@ public final class HudRenderer {
 			if (row.columns()) {
 				drawColumns(graphics, font, row, y, textWidth);
 			} else if (row.text() != null) {
-				int lineWidth = font.width(row.text());
-				int x = PADDING + switch (box.align) {
-					case LEFT -> 0;
-					case CENTER -> (textWidth - lineWidth) / 2;
-					case RIGHT -> textWidth - lineWidth;
-				};
-				drawLine(graphics, font, row.text(), x, y);
+				drawLine(graphics, font, row.text(), PADDING + (int) alignX(box.align, textWidth, font.width(row.text())), y);
 			}
 			if (row.graph() != null) {
 				drawGraph(graphics, row.graph(), box.align, PADDING, y + (row.text() == null ? 0 : font.lineHeight) + HudGraph.ABOVE, textWidth);
 			}
-			y += row.height(font.lineHeight) - (row.rule() ? HudRow.RULE_HEIGHT : 0);
+			y = top + row.height(font.lineHeight);
 			if (i < rows.size() - 1) y += row.gapBelow(LINE_GAP);
 		}
 		if (hintWidth > 0) {
-			float x = PADDING + switch (box.align) {
-				case LEFT -> 0;
-				case CENTER -> (textWidth - hintWidth) / 2f;
-				case RIGHT -> textWidth - hintWidth;
-			};
+			float x = PADDING + alignX(box.align, textWidth, hintWidth);
 			graphics.pose().pushMatrix();
 			graphics.pose().translate(x, y + HINT_GAP);
 			graphics.pose().scale(hintScale, hintScale);
@@ -104,6 +95,14 @@ public final class HudRenderer {
 			graphics.pose().popMatrix();
 		}
 		graphics.pose().popMatrix();
+	}
+
+	private static float alignX(HudLayout.Align align, int room, float width) {
+		return switch (align) {
+			case LEFT -> 0;
+			case CENTER -> (room - width) / 2;
+			case RIGHT -> room - width;
+		};
 	}
 
 	// bar 1px over + under the text, so neighbours touch. text centred in it
@@ -125,11 +124,7 @@ public final class HudRenderer {
 			}
 			case HudGraph.Chart chart -> {
 				int w = chart.width();
-				int left = x + switch (align) {
-					case LEFT -> 0;
-					case CENTER -> (width - w) / 2;
-					case RIGHT -> width - w;
-				};
+				int left = x + (int) alignX(align, width, w);
 				int bottom = y + chart.height();
 				for (int i = 0; i < chart.columns().size(); i++) {
 					int cx = left + i * (HudGraph.Chart.COLUMN + HudGraph.Chart.GAP);

@@ -5,6 +5,8 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
+import java.util.function.ToDoubleFunction;
 import java.util.regex.Matcher;
 
 import dev.skysurveyor.data.Ladder;
@@ -220,16 +222,17 @@ public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean i
 
 	// rows 0 = all, like shown
 	public List<Source> shownSources(int rows) {
-		if (rows <= 0 || sources.size() <= rows + 1) return sources;
-		List<Source> shown = new ArrayList<>(sources.subList(0, rows));
-		double rest = 0;
-		for (Source source : sources.subList(rows, sources.size())) rest += source.row().coins();
-		shown.add(new Source(more(sources.size() - rows, rest), List.of()));
-		return shown;
+		return fold(sources, rows, s -> s.row().coins(), more -> new Source(more, List.of()));
 	}
 
-	private static Row more(int count, double coins) {
-		return new Row(Kind.MORE, count + " more", 0, coins, '7');
+	// rows 0 = all. the rest folds into "N more", 1 left over shows itself
+	private static <T> List<T> fold(List<T> all, int rows, ToDoubleFunction<T> coins, Function<Row, T> wrap) {
+		if (rows <= 0 || all.size() <= rows + 1) return all;
+		List<T> shown = new ArrayList<>(all.subList(0, rows));
+		double rest = 0;
+		for (T t : all.subList(rows, all.size())) rest += coins.applyAsDouble(t);
+		shown.add(wrap.apply(new Row(Kind.MORE, all.size() - rows + " more", 0, rest, '7')));
+		return shown;
 	}
 
 	public boolean isEmpty() {
@@ -248,14 +251,8 @@ public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean i
 		return items.isEmpty() ? 0 : items.getFirst().coins();
 	}
 
-	// rows 0 = all. the rest folds into "N more", 1 left over shows itself
 	public List<Row> shown(int rows) {
-		if (rows <= 0 || items.size() <= rows + 1) return items;
-		List<Row> shown = new ArrayList<>(items.subList(0, rows));
-		double rest = 0;
-		for (Row row : items.subList(rows, items.size())) rest += row.coins();
-		shown.add(more(items.size() - rows, rest));
-		return shown;
+		return fold(items, rows, Row::coins, more -> more);
 	}
 
 	// gems + metals 1 decimal under 10, raw metal stays whole. no amount on more + source rows

@@ -254,7 +254,7 @@ public enum HudValue {
 	}
 
 	// labels older versions gave new lines, still count as untyped
-	public boolean oldDefaultPrefix(String prefix) {
+	private boolean oldDefaultPrefix(String prefix) {
 		List<String> old = switch (this) {
 			// 0.22 + 0.23 alpha.1-2
 			case SESSION_POWDER -> List.of("Powder: ", "All-time powder: ", "All-time shaft powder: ");
