@@ -304,7 +304,7 @@ public enum HudValue {
 
 	// noun 1st, period after. session = the short one. /h in the label, HudBoxText drops the values
 	public String defaultPrefix(Range range, String target) {
-		if (target() == Target.NONE && ranges.isEmpty() || this == DROPS) return defaultPrefix;
+		if (target() == Target.NONE && ranges.isEmpty() || multiRow()) return defaultPrefix;
 		String name = targetName(target == null ? defaultTarget() : target);
 		String noun = switch (target()) {
 			case PERSONAL_BEST -> "PB " + name;
@@ -585,7 +585,12 @@ public enum HudValue {
 
 	// drops draws rows, {drops} stays as typed
 	public boolean isTag() {
-		return this != DROPS;
+		return !multiRow();
+	}
+
+	// draws its own rows, no label or tag
+	public boolean multiRow() {
+		return this == DROPS;
 	}
 
 	// tag name, or the old id

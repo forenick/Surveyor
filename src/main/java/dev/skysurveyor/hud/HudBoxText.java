@@ -58,7 +58,7 @@ public final class HudBoxText {
 		}
 		for (Line line : box.lines) {
 			if (!line.shown) continue;
-			if (line.hudValue() == HudValue.DROPS) {
+			if (line.hudValue() != null && line.hudValue().multiRow()) {
 				rows.addAll(dropRows(line, data, example, !rows.isEmpty()));
 				continue;
 			}
@@ -171,7 +171,7 @@ public final class HudBoxText {
 		return switch (value.graph(line.range())) {
 			case BAR -> {
 				Object now = value(value, line.range(), line.target(), data, example);
-				Long max = value == HudValue.PITY ? data.pityMax(example) : null;
+				Long max = data.max(value, example);
 				if (!(now instanceof Number n) || max == null || max <= 0) yield null;
 				yield new HudGraph.Bar(n.doubleValue() / max, HudLayout.argb(line.valueColor != null ? line.valueColor : box.valueColor));
 			}
@@ -214,7 +214,7 @@ public final class HudBoxText {
 	private static String rawLine(Box box, Line line, HudData data, boolean example) {
 		HudValue hudValue = line.hudValue();
 		if (hudValue == null) return null;
-		if (hudValue == HudValue.DROPS) return "§7" + dropsName(line);
+		if (hudValue.multiRow()) return "§7" + dropsName(line);
 		if (line.advancedMode()) {
 			HudExpr.Values values = values(data, example);
 			Map<String, String> colors = HudRules.colors(HudRules.parse(line.advancedRules()), values);
@@ -497,11 +497,11 @@ public final class HudBoxText {
 	}
 
 	static String text(HudValue value, Range range, String target, int format, HudData data, boolean example) {
-		if (value == HudValue.DROPS) return dropsText(data.drops(range, example));
+		if (value.multiRow()) return dropsText(data.drops(range, example));
 		Object v = value(value, range, target, data, example);
 		if (v == null && rate(value, range)) return waiting(data.now());
 		String shown = formatted(value, range, format, v);
-		Long max = v == null || value != HudValue.PITY ? null : data.pityMax(example);
+		Long max = v == null ? null : data.max(value, example);
 		// 1,498/2,000, rules + maths use the 1st
 		return max == null ? shown : shown + "/" + HudFormat.format(value.kind(), format, max);
 	}

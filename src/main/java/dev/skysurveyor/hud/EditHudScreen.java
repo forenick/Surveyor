@@ -1594,7 +1594,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		}
 		tip(look, "§f" + lineName + "\n§7" + value.description());
 		panel.child(look);
-		if (value == HudValue.DROPS) {
+		if (value.multiRow()) {
 			buildDrops(line);
 			return;
 		}

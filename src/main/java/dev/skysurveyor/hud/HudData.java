@@ -48,8 +48,8 @@ public final class HudData {
 	// the shafts (or last ones) colour code, null = none
 	private Character shaftColor;
 	private SessionTotals session = SessionTotals.NONE;
-	// pity widgets 2nd number, PITY holds the 1st
-	private Long pityMax;
+	// a values max, f.e. the pity widgets 2nd number. values w/o a range
+	private final Map<HudValue, Long> maxes = new EnumMap<>(HudValue.class);
 	// oldest 1st, empty = none
 	private List<Spawn> recentSpawns = List.of();
 	// drops line per period, missing = not worked out (no line wants it)
@@ -359,14 +359,14 @@ public final class HudData {
 	// null = no pity widget
 	public HudData pity(TabListParser.Pity pity) {
 		if (pity == null) return this;
-		pityMax = pity.max();
+		maxes.put(HudValue.PITY, pity.max());
 		return put(HudValue.PITY, pity.now());
 	}
 
 	// the examples max when the number is the example
-	public Long pityMax(boolean example) {
-		if (values.get(key(HudValue.PITY, null, null)) != null) return pityMax;
-		return example ? EXAMPLE.pityMax : null;
+	public Long max(HudValue value, boolean example) {
+		if (values.get(key(value, null, null)) != null) return maxes.get(value);
+		return example ? EXAMPLE.maxes.get(value) : null;
 	}
 
 	// a timed shaft for the chart. type = shaft code, null = unknown

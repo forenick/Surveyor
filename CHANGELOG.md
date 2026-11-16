@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.25.0-alpha.11
+- Fixed keys without a price counting as items without a price on the Drops line.
+- Drops line shows <0.1 instead of 0.0 for tiny gem amounts.
+
 ### 0.25.0-alpha.10
 - No changes in game.
 

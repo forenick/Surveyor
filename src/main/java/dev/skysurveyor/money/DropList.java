@@ -90,7 +90,8 @@ public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean i
 		int unpriced = 0;
 		for (Sum sum : sums.values()) {
 			if (sum.coins == null) {
-				unpriced++;
+				// unpriced keys arent items
+				if (sum.kind != Kind.SPENT) unpriced++;
 				continue;
 			}
 			Row row = sum.row();
@@ -259,6 +260,8 @@ public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean i
 	public static String amount(Row row) {
 		if (row.kind() == Kind.MORE || row.kind() == Kind.SOURCE) return "";
 		boolean decimal = row.kind() == Kind.GEM || row.kind() == Kind.METAL && Ladder.metal(row.name()) == null;
+		// a few rough gems in fine
+		if (decimal && row.count() != 0 && Math.abs(row.count()) < 0.05) return "<0.1";
 		if (decimal && Math.abs(row.count()) < 9.95) return Format.decimal(row.count());
 		return Format.number(Math.round(row.count()));
 	}

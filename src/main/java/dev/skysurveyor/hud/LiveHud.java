@@ -19,6 +19,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BinaryOperator;
 import java.util.function.Function;
 import java.util.function.IntFunction;
 import java.util.function.IntSupplier;
@@ -94,12 +95,12 @@ public final class LiveHud {
 	private List<JournalEntry> sessionEntries = List.of();
 	private Double sessionCoins;
 	private Double lastShaftCoins;
-	private final RunningTotal<JournalEntry> allTimeCoins;
+	private final RunningTotal<JournalEntry, Double> allTimeCoins;
 	// mining outside shafts
 	private Double outsideSession;
 	private int outsideCount = -1;
 	private MiningEntry outsideFirst;
-	private final RunningTotal<MiningEntry> outsideAllTime;
+	private final RunningTotal<MiningEntry, Double> outsideAllTime;
 	// type code -> shafts since, from saved shafts. redone when one is saved
 	private Map<String, Long> savedDry = Map.of();
 	private int dryEntries = -1;
@@ -153,14 +154,9 @@ public final class LiveHud {
 	private final Cached sessionDrops = new Cached();
 	private final Cached shaftDrops = new Cached();
 	private final Cached allTimeDrops = new Cached();
-	// saved shafts + outside, summed on the io thread, new ones added here. null = not ready. client thread
-	private DropList.Lines allTimeLines;
-	private int allTimeEntries;
-	private int allTimeMining;
-	private int allTimeAt = -1;
-	private JournalEntry allTimeFirst;
-	private MiningEntry allTimeFirstMining;
-	private boolean allTimePending;
+	// saved shafts + outside, summed on the io thread, new ones added here. null = not ready
+	private final RunningTotal<JournalEntry, DropList.Lines> allTimeShaftLines;
+	private final RunningTotal<MiningEntry, DropList.Lines> allTimeOutsideLines;
 
 	private record Prepared(Box box, List<HudRow> rows, HudRenderer.Bounds bounds) {
 	}
@@ -171,9 +167,14 @@ public final class LiveHud {
 		this.money = money;
 		this.settings = settings;
 		allTimeCoins = new RunningTotal<>("all-time coins", journal::entryCount, journal::firstEntry, journal::entries,
-				list -> MoneyStats.coins(list, money::value), list -> MoneyStats.coins(list, money::compute));
+				list -> MoneyStats.coins(list, money::value), list -> MoneyStats.coins(list, money::compute), MoneyStats::plus);
 		outsideAllTime = new RunningTotal<>("all-time outside coins", journal::miningCount, journal::firstMining, journal::mining,
-				list -> MoneyStats.outside(list, money::value), list -> MoneyStats.outside(list, this::ioOutside));
+				list -> MoneyStats.outside(list, money::value), list -> MoneyStats.outside(list, this::ioOutside), MoneyStats::plus);
+		allTimeShaftLines = new RunningTotal<>("all-time drops", journal::entryCount, journal::firstEntry, journal::entries,
+				list -> shaftLines(list, money::value), list -> shaftLines(list, money::compute), LiveHud::plusLines);
+		allTimeOutsideLines = new RunningTotal<>("all-time outside drops", journal::miningCount, journal::firstMining,
+				journal::mining, list -> outsideLines(list, money::lines), list -> outsideLines(list, money::computeLines),
+				LiveHud::plusLines);
 	}
 
 	public void onTabList(List<String> lines) {
@@ -375,9 +376,13 @@ public final class LiveHud {
 		boolean wantSession = false;
 		boolean wantShaft = false;
 		boolean wantAllTime = false;
+		// editor shows every box + line
+		boolean editing = client.gui.screen() instanceof EditHudScreen;
 		for (Box box : layout.boxes) {
+			if (!editing && !visible(box)) continue;
 			for (HudLayout.Line line : box.lines) {
-				if (line.hudValue() != HudValue.DROPS) continue;
+				HudValue value = line.hudValue();
+				if (value == null || !value.multiRow() || !editing && !line.shown) continue;
 				switch (line.range()) {
 					case SHAFT -> wantShaft = true;
 					case ALL_TIME -> wantAllTime = true;
@@ -403,62 +408,40 @@ public final class LiveHud {
 			}, shaft, live, lastEntry, changes));
 		}
 		if (wantAllTime) {
-			updateAllTimeLines(client, changes);
+			allTimeShaftLines.update(client, changes);
+			allTimeOutsideLines.update(client, changes);
+			DropList.Lines shafts = allTimeShaftLines.total;
+			DropList.Lines outside = allTimeOutsideLines.total;
 			// shaft ur in counts like in all-time coins
-			if (allTimeLines != null) {
-				DropList.Lines saved = allTimeLines;
-				data.drops(HudValue.Range.ALL_TIME, allTimeDrops.get(() -> list(shaft == null ? saved : saved.plus(new DropList.Lines().shaft(live))),
-						saved, shaft, live, changes));
+			if (shafts != null && outside != null) {
+				data.drops(HudValue.Range.ALL_TIME, allTimeDrops.get(() -> {
+					DropList.Lines in = shafts.plus(outside);
+					return list(shaft == null ? in : in.plus(new DropList.Lines().shaft(live)));
+				}, shafts, outside, shaft, live, changes));
 			}
 		}
+	}
+
+	private static DropList.Lines shaftLines(List<JournalEntry> entries, Function<JournalEntry, ShaftValue> value) {
+		DropList.Lines in = new DropList.Lines();
+		for (JournalEntry entry : entries) in.shaft(value.apply(entry));
+		return in.summed();
+	}
+
+	private static DropList.Lines outsideLines(List<MiningEntry> entries, Function<MiningEntry, List<ShaftValue.Line>> lines) {
+		DropList.Lines in = new DropList.Lines();
+		for (MiningEntry entry : entries) in.outside(lines.apply(entry));
+		return in.summed();
+	}
+
+	// null = not worked out yet
+	private static DropList.Lines plusLines(DropList.Lines a, DropList.Lines b) {
+		if (a == null) return b;
+		return b == null ? a : a.plus(b).summed();
 	}
 
 	private DropList list(DropList.Lines in) {
 		return in.list(money.settings().isIronman(), TextPatterns.defaults(), ShaftNames.defaults());
-	}
-
-	// like RunningTotal: new entries added here w/ cached values, all again on the io thread
-	private void updateAllTimeLines(Minecraft client, int changes) {
-		JournalEntry first = journal.firstEntry();
-		MiningEntry firstMining = journal.firstMining();
-		if (allTimeAt == changes && first == allTimeFirst && firstMining == allTimeFirstMining) {
-			int entries = journal.entryCount();
-			int mining = journal.miningCount();
-			if (allTimeLines != null && (allTimeEntries < entries || allTimeMining < mining)) {
-				DropList.Lines added = new DropList.Lines();
-				for (JournalEntry entry : journal.entries(allTimeEntries)) added.shaft(money.value(entry));
-				for (MiningEntry entry : journal.mining(allTimeMining)) added.outside(money.lines(entry));
-				allTimeLines = allTimeLines.plus(added).summed();
-			}
-			allTimeEntries = entries;
-			allTimeMining = mining;
-			return;
-		}
-		if (allTimePending) return;
-		List<JournalEntry> all = journal.entries();
-		List<MiningEntry> mining = journal.mining(0);
-		try {
-			allTimePending = true;
-			CompletableFuture.supplyAsync(() -> {
-				DropList.Lines in = new DropList.Lines();
-				for (JournalEntry entry : all) in.shaft(money.compute(entry));
-				for (MiningEntry entry : mining) in.outside(money.computeLines(entry));
-				return in.summed();
-			}, io).whenComplete((lines, error) -> client.execute(() -> {
-				allTimePending = false;
-				if (error != null) LOGGER.warn("Could not add up all-time drops", error);
-				else allTimeLines = lines;
-				// on error too, else it retries every refresh
-				allTimeEntries = all.size();
-				allTimeMining = mining.size();
-				allTimeAt = changes;
-				allTimeFirst = all.isEmpty() ? null : all.getFirst();
-				allTimeFirstMining = mining.isEmpty() ? null : mining.getFirst();
-			}));
-		} catch (RejectedExecutionException e) {
-			// closing
-			allTimePending = false;
-		}
 	}
 
 	// inputs compared by identity, numbers by value
@@ -583,36 +566,38 @@ public final class LiveHud {
 	}
 
 	// list [0, upTo) at prices at, from first on. new ones added here, all again on the io thread (thousands = a hitch)
-	private final class RunningTotal<E> {
+	private final class RunningTotal<E, T> {
 		private final String what;
 		private final IntSupplier count;
 		private final Supplier<E> first;
 		private final IntFunction<List<E>> from;
 		// client thread, cached values
-		private final Function<List<E>, Double> cached;
+		private final Function<List<E>, T> cached;
 		// io thread, uncached
-		private final Function<List<E>, Double> compute;
-		private Double total;
+		private final Function<List<E>, T> compute;
+		private final BinaryOperator<T> plus;
+		private T total;
 		private int upTo;
 		private int at = -1;
 		private E firstSeen;
 		private boolean pending;
 
-		RunningTotal(String what, IntSupplier count, Supplier<E> first, IntFunction<List<E>> from, Function<List<E>, Double> cached,
-				Function<List<E>, Double> compute) {
+		RunningTotal(String what, IntSupplier count, Supplier<E> first, IntFunction<List<E>> from, Function<List<E>, T> cached,
+				Function<List<E>, T> compute, BinaryOperator<T> plus) {
 			this.what = what;
 			this.count = count;
 			this.first = first;
 			this.from = from;
 			this.cached = cached;
 			this.compute = compute;
+			this.plus = plus;
 		}
 
 		void update(Minecraft client, int changes) {
 			if (at == changes && firstSeen == first.get()) {
 				int now = count.getAsInt();
 				if (upTo < now) {
-					total = MoneyStats.plus(total, cached.apply(from.apply(upTo)));
+					total = plus.apply(total, cached.apply(from.apply(upTo)));
 					upTo = now;
 				}
 				return;
@@ -621,10 +606,10 @@ public final class LiveHud {
 			List<E> all = from.apply(0);
 			try {
 				pending = true;
-				CompletableFuture.supplyAsync(() -> compute.apply(all), io).whenComplete((coins, error) -> client.execute(() -> {
+				CompletableFuture.supplyAsync(() -> compute.apply(all), io).whenComplete((result, error) -> client.execute(() -> {
 					pending = false;
 					if (error != null) LOGGER.warn("Could not add up {}", what, error);
-					else total = coins;
+					else total = result;
 					// on error too, else it retries every refresh
 					upTo = all.size();
 					at = changes;
