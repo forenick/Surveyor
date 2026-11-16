@@ -1710,6 +1710,14 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 	private void buildDrops(Line line) {
 		panel.child(periodRow(line));
 		if (line.hudValue().followsShaft(line.range())) panel.child(outsideRow(line, false));
+		HudLayout.DropsView view = line.dropsView();
+		Grid show = new Grid(3, KEY);
+		tip(show.add(choice("Items", view == HudLayout.DropsView.ITEMS, () -> line.dropsView(HudLayout.DropsView.ITEMS))), "One row per item");
+		tip(show.add(choice("Sources", view == HudLayout.DropsView.SOURCES, () -> line.dropsView(HudLayout.DropsView.SOURCES))),
+				"One row per source: mined gems, corpse loot, outside shafts and so on");
+		tip(show.add(choice("Both", view == HudLayout.DropsView.BOTH, () -> line.dropsView(HudLayout.DropsView.BOTH))),
+				"Sources with their biggest items under them");
+		panel.child(keyRow("Show", show));
 		Grid rows = new Grid(4, KEY);
 		String rowsTip = "How many items before the rest folds into one row";
 		for (int n : new int[] {3, 5, 8, 0}) {

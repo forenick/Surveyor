@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.25.0-alpha.8
+- Drops line can group by source.
+
 ### 0.25.0-alpha.7
 - Drops HUD line: what your coins are made of, by item, for this shaft or the session.
 - Default Session profit box shows the drops.

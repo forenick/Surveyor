@@ -84,6 +84,30 @@ class DropListTest {
 	}
 
 	@Test
+	void sourcesPerPartOutsideAsOne() {
+		DropList list = of(List.of(new Line(Part.MINED, "Flawless Jasper Gemstone", 1, 500.0), new Line(Part.CORPSES, "Rough Jasper Gemstone", 6_400, 10.0),
+				new Line(Part.CORPSES, "Flawed Jasper Gemstone", 80, 5.0), new Line(Part.CORPSES, "Glossy Gemstone", 1, 150.0),
+				new Line(Part.GLOSSY, "Glossy Gemstone", 2, 300.0), new Line(Part.OTHER, "Weird Thing", 3, null),
+				new Line(Part.KEYS, "Umber Key", 1, -100.0)),
+				List.of(new Line(Part.MINED, "Fine Jade Gemstone", 3, 60.0), new Line(Part.GLOSSY, "Glossy Gemstone", 1, 160.0)));
+		assertEquals(List.of("Mined gems", "Glossy Gemstones", "Outside shafts", "Corpse loot"),
+				list.sources().stream().map(s -> s.row().name()).toList(), "biggest first, no keys, unpriced only = no row");
+		DropList.Source corpses = list.sources().getLast();
+		assertEquals(165, corpses.row().coins(), 1e-9);
+		assertEquals(List.of("Glossy Gemstone", "Jasper"), corpses.items().stream().map(Row::name).toList(), "gems merged inside it");
+		assertEquals(2, corpses.items().getLast().count(), 1e-9, "1 + 1 fine");
+		DropList.Source outside = list.sources().get(2);
+		assertEquals(220, outside.row().coins(), 1e-9);
+		assertEquals(Kind.SOURCE, outside.row().kind());
+		double sum = list.sources().stream().mapToDouble(s -> s.row().coins()).sum() + list.spent().getFirst().coins();
+		assertEquals(list.total(), sum, 1e-9, "sources add up like items");
+		List<DropList.Source> two = list.shownSources(2);
+		assertEquals(new Row(Kind.MORE, "2 more", 0, 385, '7'), two.getLast().row());
+		assertEquals(4, list.shownSources(3).size(), "1 left over shows itself");
+		assertEquals("", DropList.amount(outside.row()), "no amount on a source");
+	}
+
+	@Test
 	void amounts() {
 		assertEquals("3.0", DropList.amount(new Row(Kind.GEM, "Jasper", 3.04, 1, 'd')));
 		assertEquals("931", DropList.amount(new Row(Kind.GEM, "Jasper", 931.2, 1, 'd')));

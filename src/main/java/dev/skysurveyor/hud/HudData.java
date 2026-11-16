@@ -505,17 +505,28 @@ public final class HudData {
 				.drops(Range.SESSION, exampleDrops(List.of(gem("Jasper", 931, 42.7), item("Glossy Gemstone", 13, 18.8), gem("Jade", 378, 11.1),
 						item("Refined Mineral", 35, 3.4), gem("Amber", 83, 2.6), item("Suspicious Scrap", 18, 2.5), gem("Aquamarine", 57, 1.9),
 						gem("Citrine", 52, 1.7), gem("Sapphire", 47, 1.7), gem("Peridot", 26, 0.9), item("Enchanted Umber", 18, 0.6),
-						item("Enchanted Glacite", 176, 0.5)), List.of(new DropList.Row(DropList.Kind.SPENT, DropList.KEYS, 3, -10.4e6, 'c'))))
+						item("Enchanted Glacite", 176, 0.5)), List.of(new DropList.Row(DropList.Kind.SPENT, DropList.KEYS, 3, -10.4e6, 'c')),
+						List.of(source("Mined gems", 42.7, gem("Jasper", 931, 42.7)),
+								source(DropList.OUTSIDE, 25.8, gem("Jade", 364, 10.4), item("Glossy Gemstone", 5, 6.9), item("Refined Mineral", 35, 3.4)),
+								source("Glossy Gemstones", 11.9, item("Glossy Gemstone", 8, 11.9)),
+								source("Corpse loot", 9.2, gem("Aquamarine", 57, 1.9), gem("Citrine", 52, 1.7), item("Suspicious Scrap", 11, 1.5)),
+								source("Suspicious Scrap", 1.0, item("Suspicious Scrap", 7, 1.0)), source("Other drops", 0.8))))
 				.drops(Range.SHAFT, exampleDrops(List.of(gem("Jasper", 61, 2.8), item("Glossy Gemstone", 1, 1.5), gem("Citrine", 6, 0.2),
-						item("Suspicious Scrap", 1, 0.14)), List.of()))
+						item("Suspicious Scrap", 1, 0.14)), List.of(),
+						List.of(source("Mined gems", 2.8, gem("Jasper", 61, 2.8)), source("Glossy Gemstones", 1.5, item("Glossy Gemstone", 1, 1.5)),
+								source("Corpse loot", 0.2, gem("Citrine", 6, 0.2)), source("Suspicious Scrap", 0.14, item("Suspicious Scrap", 1, 0.14)))))
 				.put(HudValue.FPS, 144L)
 				.put(HudValue.PING, 42L)
 				.put(HudValue.TPS, 19.9);
 	}
 
-	// mockup hud-drops-v1, coins in M
-	private static DropList exampleDrops(List<DropList.Row> items, List<DropList.Row> spent) {
-		return new DropList(items, spent, 0, false, false);
+	// mockup hud-drops-v1, coins in M. other drops w/o items, the mockup names none
+	private static DropList exampleDrops(List<DropList.Row> items, List<DropList.Row> spent, List<DropList.Source> sources) {
+		return new DropList(items, spent, 0, false, false, sources);
+	}
+
+	private static DropList.Source source(String name, double millions, DropList.Row... items) {
+		return new DropList.Source(new DropList.Row(DropList.Kind.SOURCE, name, 0, millions * 1e6, 'f'), List.of(items));
 	}
 
 	private static DropList.Row gem(String name, double fine, double millions) {

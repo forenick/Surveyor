@@ -113,6 +113,8 @@ public final class HudLayout {
 		public Boolean hideAmounts;
 		public Boolean hideBars;
 		public Boolean hideSpent;
+		// drops line. null = items, "sources" or "both". unknown kept + drawn as items
+		public String view;
 
 		public Line() {
 		}
@@ -185,6 +187,17 @@ public final class HudLayout {
 		// drops line, 0 = all
 		public int rowsOrDefault() {
 			return rows == null ? DEFAULT_ROWS : Math.max(0, rows);
+		}
+
+		public DropsView dropsView() {
+			for (DropsView v : DropsView.values()) {
+				if (v.saved != null && v.saved.equals(view)) return v;
+			}
+			return DropsView.ITEMS;
+		}
+
+		public void dropsView(DropsView v) {
+			view = v.saved;
 		}
 
 		public boolean dash() {
@@ -269,6 +282,19 @@ public final class HudLayout {
 		private final String saved;
 
 		ShowAs(String saved) {
+			this.saved = saved;
+		}
+	}
+
+	public enum DropsView {
+		ITEMS(null),
+		SOURCES("sources"),
+		BOTH("both");
+
+		// saved in hud.json, never rename
+		private final String saved;
+
+		DropsView(String saved) {
 			this.saved = saved;
 		}
 	}

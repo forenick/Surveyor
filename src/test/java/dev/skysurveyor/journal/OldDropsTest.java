@@ -9,6 +9,7 @@ import java.util.function.Function;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 
 import dev.skysurveyor.OldSaves;
@@ -61,16 +62,40 @@ class OldDropsTest {
 					DropList list = DropList.of(shaftLines, outsideLines, money.isIronman(), PATTERNS, NAMES);
 					double coins = MoneyStats.of(session.entries(), values, session.mining(), outside, money.isIronman()).total();
 					assertEquals(coins, list.total(), 0.01, "session " + session.start());
+					double spent = list.spent().stream().mapToDouble(Row::coins).sum();
 					for (int rows : new int[] {3, 5, 8, 0}) {
 						double shown = list.shown(rows).stream().mapToDouble(Row::coins).sum();
-						for (Row spent : list.spent()) shown += spent.coins();
-						assertEquals(coins, shown, 0.01, rows + " rows, session " + session.start());
+						assertEquals(coins, shown + spent, 0.01, rows + " rows, session " + session.start());
+						double sources = list.shownSources(rows).stream().mapToDouble(s -> s.row().coins()).sum();
+						assertEquals(coins, sources + spent, 0.01, rows + " sources, session " + session.start());
 					}
 					sessions++;
 				}
 			}
 			assertTrue(sessions > 0);
 		}));
+	}
+
+	// money-tracker-design.md section 1: 25 recorded shafts of this 29 shaft session
+	// corpse loot there leaves out the 4 shafts before the recording, outside entries were replayed w/o prices
+	@Test
+	void recordingFiveSources() throws Exception {
+		Path dir = OldSaves.ROOT.resolve("0.24.0-alpha.13");
+		// game reads this id from hypixels item list, not bundled
+		ItemIds ids = ItemIds.bundled(Map.of("Glossy Gemstone", "GLOSSY_GEMSTONE"));
+		List<Line> lines = new ArrayList<>();
+		for (JournalEntry entry : new JournalFile(dir.resolve("journal.jsonl"), Runnable::run).read()) {
+			if (entry.sessionId() != 1794754944760L) continue;
+			lines.addAll(ShaftValue.of(entry, ShaftValue.layered(entry.prices(), id -> null), MoneySettings.DEFAULTS, ids, PATTERNS).lines());
+		}
+		DropList list = DropList.of(lines, List.of(), false, PATTERNS, NAMES);
+		Map<String, Double> sources = new java.util.HashMap<>();
+		for (DropList.Source source : list.sources()) sources.put(source.row().name(), source.row().coins());
+		assertEquals(42.74e6, sources.get("Mined gems"), 0.005e6);
+		assertEquals(11.92e6, sources.get("Glossy Gemstones"), 0.005e6);
+		assertEquals(0.98e6, sources.get("Suspicious Scrap"), 0.005e6);
+		assertEquals(-10.43e6, list.spent().getFirst().coins(), 0.005e6);
+		assertEquals("Mined gems", list.sources().getFirst().row().name());
 	}
 
 	private static List<MiningEntry> mining(Path file) throws Exception {

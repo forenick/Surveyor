@@ -4,19 +4,21 @@ import java.util.List;
 
 // one drawn row of a box. text null = graph only, graph null = text only
 // right != null = 2 columns: text left, right at the right edge, alignment ignored (drops line)
-// bar = background bar 0..1 of the text area, null = none. rule = thin line above
+// bar = background bar 0..1 of the text area, null = none. rule = thin line above. indent = px before the left text
 // sizes = display choices from docs/mockups/hud-drops-v1.html
-public record HudRow(String text, HudGraph graph, String right, Double bar, boolean rule) {
+public record HudRow(String text, HudGraph graph, String right, Double bar, boolean rule, int indent) {
 	public static final int COLUMN_GAP = 10;
 	public static final int BAR = 0x26FFFFFF;
 	public static final int RULE = 0x30FFFFFF;
+	// both: items under their source
+	public static final int SUB_INDENT = 4;
 	// 1 + the gap above = 2 px over the rule, 2 under
 	static final int RULE_ABOVE = 1;
 	static final int RULE_BELOW = 2;
 	static final int RULE_HEIGHT = RULE_ABOVE + 1 + RULE_BELOW;
 
 	public HudRow(String text, HudGraph graph) {
-		this(text, graph, null, null, false);
+		this(text, graph, null, null, false, 0);
 	}
 
 	public static HudRow text(String text) {
@@ -24,7 +26,11 @@ public record HudRow(String text, HudGraph graph, String right, Double bar, bool
 	}
 
 	public static HudRow columns(String left, String right, Double bar, boolean rule) {
-		return new HudRow(left, null, right == null ? "" : right, bar, rule);
+		return new HudRow(left, null, right == null ? "" : right, bar, rule, 0);
+	}
+
+	public static HudRow sub(String left, String right) {
+		return new HudRow(left, null, right, null, false, SUB_INDENT);
 	}
 
 	public boolean columns() {

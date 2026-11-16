@@ -15,6 +15,7 @@ import dev.skysurveyor.hud.HudLayout.ShowAs;
 import dev.skysurveyor.hud.HudValue.Range;
 import dev.skysurveyor.journal.ToastText;
 import dev.skysurveyor.money.CoinBreakdown;
+import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.money.DropList;
 
 public final class HudBoxText {
@@ -31,6 +32,8 @@ public final class HudBoxText {
 	// text before a rate says /h already. \b so w/helmet doesnt count
 	private static final Pattern SAYS_RATE = Pattern.compile("(?i)(/\\s*h(r|our)?\\b|per hour|hourly)");
 	private static final String PER_HOUR = "/h";
+	// drops both: items under each source, display choice
+	private static final int SUB_ITEMS = 2;
 
 	private HudBoxText() {
 	}
@@ -91,10 +94,27 @@ public final class HudBoxText {
 		int most = line.rowsOrDefault();
 		List<HudRow> rows = new ArrayList<>();
 		boolean amounts = !Boolean.TRUE.equals(line.hideAmounts);
-		double biggest = Boolean.TRUE.equals(line.hideBars) ? 0 : list.biggest();
-		for (DropList.Row row : list.shown(most)) {
-			Double bar = biggest > 0 ? row.coins() / biggest : null;
-			rows.add(HudRow.columns(dropText(row, amounts), CoinBreakdown.coins(row.coins()), bar, rule && rows.isEmpty()));
+		boolean bars = !Boolean.TRUE.equals(line.hideBars);
+		HudLayout.DropsView view = line.dropsView();
+		if (view == HudLayout.DropsView.ITEMS) {
+			double biggest = bars ? list.biggest() : 0;
+			for (DropList.Row row : list.shown(most)) {
+				Double bar = biggest > 0 ? row.coins() / biggest : null;
+				rows.add(HudRow.columns(dropText(row, amounts), CoinBreakdown.coins(row.coins()), bar, rule && rows.isEmpty()));
+			}
+		} else {
+			double biggest = bars ? list.biggestSource() : 0;
+			for (DropList.Source source : list.shownSources(most)) {
+				DropList.Row row = source.row();
+				Double bar = biggest > 0 ? row.coins() / biggest : null;
+				rows.add(HudRow.columns(dropText(row, amounts), CoinBreakdown.coins(row.coins()), bar, rule && rows.isEmpty()));
+				// a single item says nothing new
+				if (view != HudLayout.DropsView.BOTH || source.items().size() < 2) continue;
+				for (DropList.Row item : source.items().subList(0, Math.min(SUB_ITEMS, source.items().size()))) {
+					String amount = amounts ? DropList.amount(item) : "";
+					rows.add(HudRow.sub("§7" + (amount.isEmpty() ? "" : amount + " ") + item.name(), "§7" + Coins.signed(item.coins())));
+				}
+			}
 		}
 		// only w/ all rows, or when its all there is
 		if (list.unpriced() > 0 && (most == 0 || list.items().isEmpty())) {

@@ -112,7 +112,7 @@ public final class HudRenderer {
 			int filled = (int) Math.round(Math.clamp(row.bar(), 0, 1) * textWidth);
 			if (filled > 0) graphics.fill(PADDING, y - 1, PADDING + filled, y + font.lineHeight, HudRow.BAR);
 		}
-		if (row.text() != null) drawLine(graphics, font, row.text(), PADDING, y);
+		if (row.text() != null) drawLine(graphics, font, row.text(), PADDING + row.indent(), y);
 		if (!row.right().isEmpty()) drawLine(graphics, font, row.right(), PADDING + textWidth - font.width(row.right()), y);
 	}
 
@@ -189,7 +189,7 @@ public final class HudRenderer {
 	private static int innerWidth(Font font, List<HudRow> rows, int hintWidth) {
 		int width = Math.max(HudRow.minWidth(rows), hintWidth);
 		for (HudRow row : rows) {
-			int text = row.text() == null ? 0 : font.width(row.text());
+			int text = row.text() == null ? 0 : row.indent() + font.width(row.text());
 			if (row.columns() && !row.right().isEmpty()) text += HudRow.COLUMN_GAP + font.width(row.right());
 			width = Math.max(width, text);
 		}
