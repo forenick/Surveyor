@@ -51,8 +51,10 @@ import dev.skysurveyor.journal.LiveJournal;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.PersonalBests;
 import dev.skysurveyor.journal.ToastText;
+import dev.skysurveyor.money.DropList;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.money.MoneyStats;
+import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.SummarySettings;
 import dev.skysurveyor.util.DataFolder;
@@ -147,6 +149,9 @@ public final class LiveHud {
 	// client thread. null = no widget, or a new world till the next tab list
 	private TabListParser.Pity pity;
 	private final PingTimer pingTimer = new PingTimer();
+	// drops line, redone when an input changes + a line wants it. client thread
+	private final Cached sessionDrops = new Cached();
+	private final Cached shaftDrops = new Cached();
 
 	private record Prepared(Box box, List<HudRow> rows, HudRenderer.Bounds bounds) {
 	}
@@ -338,7 +343,8 @@ public final class LiveHud {
 		}
 		outsideAllTime.update(client, changes);
 		Totals thisShaft = shaft != null ? Totals.of(shaft, patterns) : lastShaft;
-		Double shaftCoins = shaft != null ? MoneyStats.net(money.live(shaft)) : lastShaftCoins;
+		ShaftValue live = shaft != null ? money.live(shaft) : null;
+		Double shaftCoins = shaft != null ? MoneyStats.net(live) : lastShaftCoins;
 		int metalTier = money.settings().metalTierUsed().tier();
 		List<BreakEntry> breaks = journal.sessionBreaks(session, now);
 		long breakMillis = session == null ? 0 : Breaks.counted(breaks, session.id(), now);
@@ -352,7 +358,86 @@ public final class LiveHud {
 				.pity(pity)
 				.recentSpawns(recentSpawns())
 				.game(game(client, now));
+		drops(session, shaft, live, changes, miningCount);
 		prepared = null;
+	}
+
+	private void drops(Journal.Session session, Shaft shaft, ShaftValue live, int changes, int miningCount) {
+		boolean wantSession = false;
+		boolean wantShaft = false;
+		for (Box box : layout.boxes) {
+			for (HudLayout.Line line : box.lines) {
+				if (line.hudValue() != HudValue.DROPS) continue;
+				if (line.range() == HudValue.Range.SHAFT) wantShaft = true;
+				else wantSession = true;
+			}
+		}
+		if (wantSession) {
+			data.drops(HudValue.Range.SESSION, sessionDrops.get(() -> {
+				Inputs in = new Inputs();
+				for (JournalEntry entry : sessionEntries) in.shaft(money.value(entry));
+				if (shaft != null) in.shaft(live);
+				for (MiningEntry entry : journal.sessionMining(session)) in.outside(money.lines(entry));
+				return in.list();
+			}, sessionEntries, session, shaft, live, changes, miningCount, journal.firstMining()));
+		}
+		if (wantShaft) {
+			data.drops(HudValue.Range.SHAFT, shaftDrops.get(() -> {
+				Inputs in = new Inputs();
+				if (shaft != null) in.shaft(live);
+				else if (lastEntry != null) in.shaft(money.value(lastEntry));
+				return in.list();
+			}, shaft, live, lastEntry, changes));
+		}
+	}
+
+	// null value = no prices for it yet
+	private final class Inputs {
+		private final List<ShaftValue.Line> shafts = new ArrayList<>();
+		private final List<ShaftValue.Line> outside = new ArrayList<>();
+		private boolean any;
+		private boolean priced;
+
+		void shaft(ShaftValue value) {
+			any = true;
+			if (value == null) return;
+			priced = true;
+			shafts.addAll(value.lines());
+		}
+
+		void outside(List<ShaftValue.Line> lines) {
+			any = true;
+			if (lines == null) return;
+			priced = true;
+			outside.addAll(lines);
+		}
+
+		DropList list() {
+			if (!any) return DropList.NONE;
+			if (!priced) return DropList.NO_PRICES;
+			return DropList.of(shafts, outside, money.settings().isIronman(), TextPatterns.defaults(), ShaftNames.defaults());
+		}
+	}
+
+	// inputs compared by identity, numbers by value
+	private static final class Cached {
+		private Object[] inputs;
+		private DropList list;
+
+		DropList get(Supplier<DropList> compute, Object... now) {
+			if (inputs == null || !same(inputs, now)) {
+				list = compute.get();
+				inputs = now;
+			}
+			return list;
+		}
+
+		private static boolean same(Object[] a, Object[] b) {
+			for (int i = 0; i < a.length; i++) {
+				if (a[i] != b[i] && !(a[i] instanceof Number && a[i].equals(b[i]))) return false;
+			}
+			return true;
+		}
 	}
 
 	private List<HudData.Spawn> recentSpawns() {

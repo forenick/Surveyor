@@ -70,7 +70,13 @@ public final class HudRenderer {
 		int y = PADDING;
 		for (int i = 0; i < rows.size(); i++) {
 			HudRow row = rows.get(i);
-			if (row.text() != null) {
+			if (row.rule()) {
+				graphics.fill(PADDING, y + HudRow.RULE_ABOVE, PADDING + textWidth, y + HudRow.RULE_ABOVE + 1, HudRow.RULE);
+				y += HudRow.RULE_HEIGHT;
+			}
+			if (row.columns()) {
+				drawColumns(graphics, font, row, y, textWidth);
+			} else if (row.text() != null) {
 				int lineWidth = font.width(row.text());
 				int x = PADDING + switch (box.align) {
 					case LEFT -> 0;
@@ -82,7 +88,7 @@ public final class HudRenderer {
 			if (row.graph() != null) {
 				drawGraph(graphics, row.graph(), box.align, PADDING, y + (row.text() == null ? 0 : font.lineHeight) + HudGraph.ABOVE, textWidth);
 			}
-			y += row.height(font.lineHeight);
+			y += row.height(font.lineHeight) - (row.rule() ? HudRow.RULE_HEIGHT : 0);
 			if (i < rows.size() - 1) y += row.gapBelow(LINE_GAP);
 		}
 		if (hintWidth > 0) {
@@ -98,6 +104,16 @@ public final class HudRenderer {
 			graphics.pose().popMatrix();
 		}
 		graphics.pose().popMatrix();
+	}
+
+	// bar 1px over + under the text, so neighbours touch. text centred in it
+	private static void drawColumns(GuiGraphicsExtractor graphics, Font font, HudRow row, int y, int textWidth) {
+		if (row.bar() != null) {
+			int filled = (int) Math.round(Math.clamp(row.bar(), 0, 1) * textWidth);
+			if (filled > 0) graphics.fill(PADDING, y - 1, PADDING + filled, y + font.lineHeight, HudRow.BAR);
+		}
+		if (row.text() != null) drawLine(graphics, font, row.text(), PADDING, y);
+		if (!row.right().isEmpty()) drawLine(graphics, font, row.right(), PADDING + textWidth - font.width(row.right()), y);
 	}
 
 	private static void drawGraph(GuiGraphicsExtractor graphics, HudGraph graph, HudLayout.Align align, int x, int y, int width) {
@@ -173,7 +189,9 @@ public final class HudRenderer {
 	private static int innerWidth(Font font, List<HudRow> rows, int hintWidth) {
 		int width = Math.max(HudRow.minWidth(rows), hintWidth);
 		for (HudRow row : rows) {
-			if (row.text() != null) width = Math.max(width, font.width(row.text()));
+			int text = row.text() == null ? 0 : font.width(row.text());
+			if (row.columns() && !row.right().isEmpty()) text += HudRow.COLUMN_GAP + font.width(row.right());
+			width = Math.max(width, text);
 		}
 		return width + 2 * PADDING;
 	}

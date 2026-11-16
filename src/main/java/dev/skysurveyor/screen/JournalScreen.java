@@ -2224,8 +2224,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 
 	// the gem or metals hud colour, white if none
 	private static String minedColor(String name) {
-		Character color = ShaftNames.defaults().hudColorByName(name);
-		return "§" + (color == null ? 'f' : color);
+		return "§" + ShaftNames.defaults().minedColor(name);
 	}
 
 	private static String minedGems(JournalEntry entry) {

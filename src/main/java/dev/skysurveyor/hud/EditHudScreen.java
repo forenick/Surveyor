@@ -1595,6 +1595,10 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		}
 		tip(look, "§f" + lineName + "\n§7" + value.description());
 		panel.child(look);
+		if (value == HudValue.DROPS) {
+			buildDrops(line);
+			return;
+		}
 
 		boolean advanced = line.advancedMode();
 		Grid modes = new Grid(2, KEY);
@@ -1683,15 +1687,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 				panel.child(gone);
 			}
 		}
-		List<HudValue.Period> periods = value.periods();
-		if (!periods.isEmpty()) {
-			Grid options = new Grid(2, KEY);
-			HudValue.Period now = line.period();
-			for (HudValue.Period period : periods) {
-				tip(options.add(choice(period.name(), period.equals(now), () -> line.setPeriod(period))), period.description() + ".");
-			}
-			panel.child(keyRow("Period", options));
-		}
+		if (!value.periods().isEmpty()) panel.child(periodRow(line));
 		List<String> formats = HudFormat.options(value.kind());
 		if (formats.size() > 1 && value.hasFormatChoice()) {
 			Grid options = new Grid(formats.size(), KEY);
@@ -1710,6 +1706,31 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		if (value.followsShaft(line.range())) panel.child(outsideRow(line, false));
 	}
 
+	// no mode, label, format or colour
+	private void buildDrops(Line line) {
+		panel.child(periodRow(line));
+		if (line.hudValue().followsShaft(line.range())) panel.child(outsideRow(line, false));
+		Grid rows = new Grid(4, KEY);
+		String rowsTip = "How many items before the rest folds into one row";
+		for (int n : new int[] {3, 5, 8, 0}) {
+			tip(rows.add(choice(n == 0 ? "All" : String.valueOf(n), line.rowsOrDefault() == n, () -> line.rows = n)), rowsTip);
+		}
+		panel.child(keyRow("Rows", rows));
+		// "Amounts" wraps in the key column
+		panel.child(showHide("Amount", "The amount before each name", line.hideAmounts, hide -> line.hideAmounts = hide));
+		panel.child(showHide("Bars", "A bar behind each row, against the biggest one", line.hideBars, hide -> line.hideBars = hide));
+		panel.child(showHide("Spent", "Keys and campfires as red rows", line.hideSpent, hide -> line.hideSpent = hide));
+	}
+
+	// null = shown, never writes false
+	private FlowLayout showHide(String name, String tip, Boolean hidden, Consumer<Boolean> set) {
+		boolean hide = Boolean.TRUE.equals(hidden);
+		Grid options = new Grid(2, KEY);
+		tip(options.add(choice("Show", !hide, () -> set.accept(null))), tip);
+		tip(options.add(choice("Hide", hide, () -> set.accept(true))), tip);
+		return keyRow(name, options);
+	}
+
 	// "Show as" doesnt fit the key column
 	private FlowLayout showRow(Line line) {
 		ShowAs now = line.showAs();
@@ -1721,6 +1742,15 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		tip(options.add(choice(chart ? "Chart" : "Bar", now == ShowAs.GRAPH, () -> line.showAs(ShowAs.GRAPH))),
 				chart ? "Your last 12 shafts' spawn times without the number" : "A bar without the number");
 		return keyRow("Show", options);
+	}
+
+	private FlowLayout periodRow(Line line) {
+		Grid options = new Grid(2, KEY);
+		HudValue.Period now = line.period();
+		for (HudValue.Period period : line.hudValue().periods()) {
+			tip(options.add(choice(period.name(), period.equals(now), () -> line.setPeriod(period))), period.description() + ".");
+		}
+		return keyRow("Period", options);
 	}
 
 	private FlowLayout outsideRow(Line line, boolean advanced) {
@@ -1940,7 +1970,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		for (HudValue.Group group : HudValue.Group.values()) {
 			List<HudValue> shown = new ArrayList<>();
 			for (HudValue value : HudValue.listed()) {
-				if (value.group() == group && matches(value, query)) shown.add(value);
+				if (value.group() == group && value.isTag() && matches(value, query)) shown.add(value);
 			}
 			if (shown.isEmpty()) continue;
 			listContent.child(section(group.displayName()));

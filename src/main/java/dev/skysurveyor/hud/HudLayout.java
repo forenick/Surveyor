@@ -27,6 +27,8 @@ public final class HudLayout {
 	public static final String TOAST_ID = "toast";
 	// box title in the shafts (or last ones) colour, yellow w/o one
 	public static final String SHAFT_COLOR = "shaft";
+	// drops line, mockup hud-drops-v1
+	public static final int DEFAULT_ROWS = 5;
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
 	enum Visibility {
@@ -105,6 +107,12 @@ public final class HudLayout {
 		public String target;
 		// null = text, "both" or "graph". unknown kept + drawn as text
 		public String showAs;
+		// drops line. null = DEFAULT_ROWS, 0 = all
+		public Integer rows;
+		// drops line, null = shown
+		public Boolean hideAmounts;
+		public Boolean hideBars;
+		public Boolean hideSpent;
 
 		public Line() {
 		}
@@ -172,6 +180,11 @@ public final class HudLayout {
 			if (value.isDefaultPrefix(prefix)) prefix = value.defaultPrefix(range(), target);
 			if (Objects.equals(valueColor, value.defaultColor(target()))) valueColor = value.defaultColor(target);
 			this.target = !value.pinsTarget() && target.equals(value.defaultTarget()) ? null : target;
+		}
+
+		// drops line, 0 = all
+		public int rowsOrDefault() {
+			return rows == null ? DEFAULT_ROWS : Math.max(0, rows);
 		}
 
 		public boolean dash() {
@@ -389,7 +402,7 @@ public final class HudLayout {
 				new Preset("Session", "Shafts, shafts per hour, powder and corpse Fine", HudLayout::sessionBox),
 				new Preset("Current shaft", "Time inside, corpses, campfires and coins", HudLayout::shaftBox),
 				new Preset("All-time", "Shafts, powder and corpse Fine, all-time", HudLayout::allTimeBox),
-				new Preset("Session profit", "Coins this session, per hour, per shaft and session length", HudLayout::moneyBox),
+				new Preset("Session profit", "Coins this session, per hour, per shaft, session length and drops", HudLayout::moneyBox),
 				new Preset("Performance", "FPS, ping and TPS", HudLayout::performanceBox));
 	}
 
@@ -439,6 +452,8 @@ public final class HudLayout {
 		box.lines.add(rangeLine(HudValue.COINS, "Per hour: ", Range.PER_HOUR));
 		box.lines.add(rangeLine(HudValue.COINS_PER_SHAFT, "Per shaft: ", Range.SESSION));
 		box.lines.add(new Line(HudValue.SESSION_TIME, "Time: ", true, 0));
+		// nick, 2026-11-16
+		box.lines.add(rangeLine(HudValue.DROPS, "", Range.SESSION));
 		return box;
 	}
 

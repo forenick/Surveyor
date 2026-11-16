@@ -348,8 +348,12 @@ public final class CoinBreakdown {
 
 	// ironman: expected, so not red
 	public static String unpriced(long count, boolean ironman) {
+		return (ironman ? "§8" : "§c") + unpricedText(count, ironman);
+	}
+
+	public static String unpricedText(long count, boolean ironman) {
 		String items = count + (count == 1 ? " item" : " items");
-		return ironman ? "§8" + items + " with no NPC price" : "§c" + items + " without a price";
+		return items + (ironman ? " with no NPC price" : " without a price");
 	}
 
 	private static String share(double fraction) {

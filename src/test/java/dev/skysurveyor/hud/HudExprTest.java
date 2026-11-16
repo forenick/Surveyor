@@ -104,6 +104,10 @@ class HudExprTest {
 			assertTrue(value.tag().matches("[a-z_]+"), value.tag());
 			assertFalse(tags.contains(value.tag()), "tag twice: " + value.tag());
 			tags.add(value.tag());
+			if (!value.isTag()) {
+				assertNull(HudValue.byTag(value.tag()), "rows, not a tag");
+				continue;
+			}
 			assertEquals(value, HudValue.byTag(value.tag()));
 			assertEquals(value, HudValue.byTag(value.id()), "old id still works");
 		}

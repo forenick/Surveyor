@@ -3,14 +3,37 @@ package dev.skysurveyor.hud;
 import java.util.List;
 
 // one drawn row of a box. text null = graph only, graph null = text only
-public record HudRow(String text, HudGraph graph) {
+// right != null = 2 columns: text left, right at the right edge, alignment ignored (drops line)
+// bar = background bar 0..1 of the text area, null = none. rule = thin line above
+// sizes = display choices from docs/mockups/hud-drops-v1.html
+public record HudRow(String text, HudGraph graph, String right, Double bar, boolean rule) {
+	public static final int COLUMN_GAP = 10;
+	public static final int BAR = 0x26FFFFFF;
+	public static final int RULE = 0x30FFFFFF;
+	// 1 + the gap above = 2 px over the rule, 2 under
+	static final int RULE_ABOVE = 1;
+	static final int RULE_BELOW = 2;
+	static final int RULE_HEIGHT = RULE_ABOVE + 1 + RULE_BELOW;
+
+	public HudRow(String text, HudGraph graph) {
+		this(text, graph, null, null, false);
+	}
+
 	public static HudRow text(String text) {
 		return new HudRow(text, null);
 	}
 
+	public static HudRow columns(String left, String right, Double bar, boolean rule) {
+		return new HudRow(left, null, right == null ? "" : right, bar, rule);
+	}
+
+	public boolean columns() {
+		return right != null;
+	}
+
 	// w/o the gap under it
 	int height(int lineHeight) {
-		return (text == null ? 0 : lineHeight) + (graph == null ? 0 : HudGraph.ABOVE + graph.height());
+		return (rule ? RULE_HEIGHT : 0) + (text == null ? 0 : lineHeight) + (graph == null ? 0 : HudGraph.ABOVE + graph.height());
 	}
 
 	int gapBelow(int lineGap) {

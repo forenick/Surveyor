@@ -332,7 +332,9 @@ public final class HudExpr {
 
 	private static List<String> tags() {
 		List<String> tags = new ArrayList<>();
-		for (HudValue v : HudValue.values()) tags.add(v.tag());
+		for (HudValue v : HudValue.values()) {
+			if (v.isTag()) tags.add(v.tag());
+		}
 		return tags;
 	}
 

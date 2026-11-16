@@ -67,6 +67,14 @@ public record Ladder(String key, List<String> names, List<Long> base) {
 		return null;
 	}
 
+	// metal ladder w/ this item at any tier, f.e. "Enchanted Umber". null = none
+	public static Ladder metalOfItem(String item) {
+		for (Ladder ladder : defaults().values()) {
+			if (!ladder.key.equals(GEM) && ladder.tier(item, null) != null) return ladder;
+		}
+		return null;
+	}
+
 	public int tiers() {
 		return names.size();
 	}

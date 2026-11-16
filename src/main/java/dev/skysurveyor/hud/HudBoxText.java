@@ -13,6 +13,9 @@ import dev.skysurveyor.hud.HudLayout.Box;
 import dev.skysurveyor.hud.HudLayout.Line;
 import dev.skysurveyor.hud.HudLayout.ShowAs;
 import dev.skysurveyor.hud.HudValue.Range;
+import dev.skysurveyor.journal.ToastText;
+import dev.skysurveyor.money.CoinBreakdown;
+import dev.skysurveyor.money.DropList;
 
 public final class HudBoxText {
 	// anything in { }, HudExpr reads it
@@ -52,6 +55,10 @@ public final class HudBoxText {
 		}
 		for (Line line : box.lines) {
 			if (!line.shown) continue;
+			if (line.hudValue() == HudValue.DROPS) {
+				rows.addAll(dropRows(line, data, example, !rows.isEmpty()));
+				continue;
+			}
 			HudRow row = row(box, line, data, example);
 			if (row != null) rows.add(row);
 		}
@@ -69,6 +76,55 @@ public final class HudBoxText {
 		String name = line.advancedMode() ? "" : graphLabel(line.range() == Range.SHAFT && !data.inShaft() ? lastShaft(line.prefix) : line.prefix);
 		String label = "§" + (line.labelColor != null ? line.labelColor : box.labelColor) + (box.labelBold ? "§l" : "");
 		return new HudRow(name.isEmpty() ? null : label + name, graph);
+	}
+
+	// rule above unless its the boxes 1st row
+	static List<HudRow> dropRows(Line line, HudData data, boolean example, boolean rule) {
+		Range range = line.range();
+		if (line.dash() && !data.inShaft() && HudValue.DROPS.followsShaft(range)) return List.of(HudRow.columns("§7" + HudFormat.MISSING, "", null, rule));
+		DropList list = data.drops(range, example);
+		if (list == null) list = DropList.NONE;
+		if (list.noPrices()) {
+			String none = ToastText.NO_PRICES;
+			return List.of(HudRow.columns("§7" + Character.toUpperCase(none.charAt(0)) + none.substring(1), "", null, rule));
+		}
+		int most = line.rowsOrDefault();
+		List<HudRow> rows = new ArrayList<>();
+		boolean amounts = !Boolean.TRUE.equals(line.hideAmounts);
+		double biggest = Boolean.TRUE.equals(line.hideBars) ? 0 : list.biggest();
+		for (DropList.Row row : list.shown(most)) {
+			Double bar = biggest > 0 ? row.coins() / biggest : null;
+			rows.add(HudRow.columns(dropText(row, amounts), CoinBreakdown.coins(row.coins()), bar, rule && rows.isEmpty()));
+		}
+		// only w/ all rows, or when its all there is
+		if (list.unpriced() > 0 && (most == 0 || list.items().isEmpty())) {
+			rows.add(HudRow.columns("§7" + CoinBreakdown.unpricedText(list.unpriced(), list.ironman()), "", null, rule && rows.isEmpty()));
+		}
+		if (!Boolean.TRUE.equals(line.hideSpent)) {
+			for (DropList.Row row : list.spent()) {
+				rows.add(HudRow.columns(dropText(row, amounts), CoinBreakdown.coins(row.coins()), null, rule && rows.isEmpty()));
+			}
+		}
+		if (rows.isEmpty()) rows.add(HudRow.columns("§7No drops yet", "", null, rule));
+		return rows;
+	}
+
+	private static String dropText(DropList.Row row, boolean amounts) {
+		String amount = amounts ? DropList.amount(row) : "";
+		return (amount.isEmpty() ? "" : "§7" + amount + " ") + "§" + row.color() + row.name();
+	}
+
+	// editor line list + preview
+	static String dropsName(Line line) {
+		int rows = line.rowsOrDefault();
+		return "Drops, " + (rows == 0 ? "all" : String.valueOf(rows)) + " rows";
+	}
+
+	// add line: how many items now
+	static String dropsText(DropList list) {
+		if (list == null || list.noPrices()) return HudFormat.MISSING;
+		int items = list.items().size();
+		return items + (items == 1 ? " item" : " items");
 	}
 
 	// "Pity: " -> "Pity"
@@ -132,6 +188,7 @@ public final class HudBoxText {
 	private static String rawLine(Box box, Line line, HudData data, boolean example) {
 		HudValue hudValue = line.hudValue();
 		if (hudValue == null) return null;
+		if (hudValue == HudValue.DROPS) return "§7" + dropsName(line);
 		if (line.advancedMode()) {
 			HudExpr.Values values = values(data, example);
 			Map<String, String> colors = HudRules.colors(HudRules.parse(line.advancedRules()), values);
@@ -414,6 +471,7 @@ public final class HudBoxText {
 	}
 
 	static String text(HudValue value, Range range, String target, int format, HudData data, boolean example) {
+		if (value == HudValue.DROPS) return dropsText(data.drops(range, example));
 		Object v = value(value, range, target, data, example);
 		if (v == null && rate(value, range)) return waiting(data.now());
 		String shown = formatted(value, range, format, v);

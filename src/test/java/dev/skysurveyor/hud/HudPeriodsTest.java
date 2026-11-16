@@ -35,7 +35,9 @@ class HudPeriodsTest {
 					List.of("Mined metal this shaft: ", "Mined metal: ", "Mined metal/h: ", "Mined metal all-time: ")),
 			Map.entry(HudValue.COINS, List.of("Coins this shaft: ", "Coins: ", "Coins/h: ", "Coins all-time: ")),
 			Map.entry(HudValue.COINS_PER_SHAFT, Arrays.asList(null, "Coins/shaft: ", null, "Coins/shaft all-time: ")),
-			Map.entry(HudValue.OUTSIDE_COINS, Arrays.asList(null, "Outside coins: ", "Outside coins/h: ", "Outside coins all-time: ")));
+			Map.entry(HudValue.OUTSIDE_COINS, Arrays.asList(null, "Outside coins: ", "Outside coins/h: ", "Outside coins all-time: ")),
+			// rows, no label
+			Map.entry(HudValue.DROPS, Arrays.asList("", "", null, null)));
 
 	private static final Map<HudValue, String> NO_RANGE = Map.ofEntries(Map.entry(HudValue.SHAFTS_PER_HOUR, "Shafts/h: "),
 			Map.entry(HudValue.SHAFTS_TODAY, "Shafts today: "), Map.entry(HudValue.SPAWN_TIMER, "Spawn: "), Map.entry(HudValue.PITY, "Pity: "),
@@ -243,13 +245,15 @@ class HudPeriodsTest {
 		assertEquals(HudValue.SHAFTS_TODAY.periods(), HudValue.SESSION_SHAFTS.periods(), "same family both ways");
 		assertEquals("Today", HudValue.SHAFTS_TODAY.period(null).name());
 		assertEquals("Per hour", HudValue.SHAFTS_PER_HOUR.period(null).name());
-		assertEquals(26, HudValue.listed().stream().filter(HudValue::inAddLine).count(), "26 rows in Add line");
+		assertEquals(27, HudValue.listed().stream().filter(HudValue::inAddLine).count(), "27 rows in Add line");
 		assertEquals(HudValue.values().length, HudValue.listed().size(), "every value listed once");
 	}
 
 	@Test
 	void lineNames() {
 		assertEquals("Coins per hour", HudValue.COINS.lineName(Range.PER_HOUR, null));
+		assertEquals("Drops this shaft", HudValue.DROPS.lineName(Range.SHAFT, null));
+		assertEquals("Drops this session", HudValue.DROPS.lineName(Range.SESSION, null));
 		assertEquals("Coins this shaft", HudValue.COINS.lineName(Range.SHAFT, null));
 		assertEquals("Spawn time of this shaft", HudValue.AVERAGE_SPAWN.lineName(Range.SHAFT, null));
 		assertEquals("Average spawn this session", HudValue.AVERAGE_SPAWN.lineName(Range.SESSION, null));

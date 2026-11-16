@@ -42,6 +42,8 @@ public enum HudValue {
 	// sacks msgs while mining in the mines, not in a shaft. nicks name pick (2026-11-14)
 	OUTSIDE_COINS("outside_coins", "Coins outside shafts", Group.MONEY, Kind.COINS, "Outside coins: ", Range.SESSION,
 			Range.PER_HOUR, Range.ALL_TIME),
+	// several rows, not a tag. label stays empty
+	DROPS("drops", "Drops", Group.MONEY, Kind.TEXT, "", Range.SHAFT, Range.SESSION),
 	FPS("fps", "FPS", Group.GAME, Kind.INTEGER, "FPS: "),
 	PING("ping", "Ping", Group.GAME, Kind.INTEGER, "Ping: ", "ms"),
 	TPS("tps", "TPS", Group.GAME, Kind.DECIMAL, "TPS: "),
@@ -160,7 +162,7 @@ public enum HudValue {
 		// Add line order, docs/hud-rethink.md
 		static final List<HudValue> LISTED = List.of(SPAWN_TIMER, AVERAGE_SPAWN, SINCE_LAST_SHAFT, DRYSTREAK, PITY, SESSION_SHAFTS,
 				SHAFTS_PER_HOUR, SHAFTS_TODAY, SESSION_POWDER, SESSION_CORPSE_FINE, MINED_METAL, CORPSES_LOOTED, SHAFT_TYPE,
-				SHAFT_TIME, SHAFT_CORPSES, SHAFT_COLD, SHAFT_CAMPFIRES, COINS, COINS_PER_SHAFT, OUTSIDE_COINS, SESSION_TIME,
+				SHAFT_TIME, SHAFT_CORPSES, SHAFT_COLD, SHAFT_CAMPFIRES, COINS, COINS_PER_SHAFT, OUTSIDE_COINS, DROPS, SESSION_TIME,
 				PERSONAL_BEST, FPS, PING, TPS, CLOCK, MOD_VERSION, MINECRAFT_VERSION);
 
 		private static List<String> shafts() {
@@ -302,7 +304,7 @@ public enum HudValue {
 
 	// noun 1st, period after. session = the short one. /h in the label, HudBoxText drops the values
 	public String defaultPrefix(Range range, String target) {
-		if (target() == Target.NONE && ranges.isEmpty()) return defaultPrefix;
+		if (target() == Target.NONE && ranges.isEmpty() || this == DROPS) return defaultPrefix;
 		String name = targetName(target == null ? defaultTarget() : target);
 		String noun = switch (target()) {
 			case PERSONAL_BEST -> "PB " + name;
@@ -488,6 +490,7 @@ public enum HudValue {
 			case COINS_PER_SHAFT -> "Average net coins per shaft. Shafts only.";
 			case OUTSIDE_COINS -> "Coins from what you mine in the Dwarven Mines outside shafts, from the Sacks messages, at "
 					+ "your price settings. Items that go to your material stash aren't counted.";
+			case DROPS -> "What your coins are made of, one row per item, biggest first. Gems count as Fine.";
 			case FPS -> "Frames per second.";
 			case PING -> "Time from your block breaks and clicks to the server's answer. Updates while you mine.";
 			case TPS -> "Server ticks per second, 20 is full speed. Shows - where the server doesn't send tick pings.";
@@ -580,12 +583,18 @@ public enum HudValue {
 		return kind != Kind.TEXT;
 	}
 
+	// drops draws rows, {drops} stays as typed
+	public boolean isTag() {
+		return this != DROPS;
+	}
+
 	// tag name, or the old id
 	public static HudValue byTag(String name) {
 		for (HudValue value : values()) {
-			if (value.tag().equals(name)) return value;
+			if (value.isTag() && value.tag().equals(name)) return value;
 		}
-		return byId(name);
+		HudValue value = byId(name);
+		return value == null || !value.isTag() ? null : value;
 	}
 
 	public static List<HudValue> listed() {

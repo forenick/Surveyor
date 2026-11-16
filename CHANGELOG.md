@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.25.0-alpha.7
+- Drops HUD line: what your coins are made of, by item, for this shaft or the session.
+- Default Session profit box shows the drops.
+
 ### 0.25.0-alpha.6
 - Average spawn can show your last 12 shafts as bars in each shaft's colour.
 

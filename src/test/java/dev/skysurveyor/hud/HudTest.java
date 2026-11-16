@@ -95,7 +95,8 @@ class HudTest {
 		assertEquals(List.of("§a§l§a§lJade§a§l Shaft", "§7Time inside: §f2:14", "§7Corpses: §f2/4 §9Lapis§f, §6Umber§f",
 				"§7Campfires: §61", "§7Coins: §62.4M"), HudBoxText.lines(boxes.get(2), example, false), "title in the shafts colour");
 		assertEquals(List.of("§e§lSession profit", "§7Total: §614.8M", "§7Per hour: §646.8M", "§7Per shaft: §62.5M",
-				"§7Time: §f19:02"), HudBoxText.lines(boxes.get(3), example, false), "/h once, the label says it");
+				"§7Time: §f19:02", "§7931 §dJasper", "§713 §fGlossy Gemstone", "§7378 §aJade", "§735 §fRefined Mineral", "§783 §6Amber",
+				"§77 more", "§73 §cKeys"), HudBoxText.lines(boxes.get(3), example, false), "/h once, drops last (nick, 2026-11-16)");
 		HudData noShaft = HudData.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults());
 		assertEquals("§e§lShaft", HudBoxText.lines(boxes.get(2), noShaft, false).getFirst(), "yellow w/o a shaft");
 	}

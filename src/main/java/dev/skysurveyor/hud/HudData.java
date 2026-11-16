@@ -1,6 +1,7 @@
 package dev.skysurveyor.hud;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -24,6 +25,7 @@ import dev.skysurveyor.journal.LootSummary;
 import dev.skysurveyor.journal.MetalYield;
 import dev.skysurveyor.journal.PersonalBests;
 import dev.skysurveyor.money.Coins;
+import dev.skysurveyor.money.DropList;
 import dev.skysurveyor.money.MoneyStats;
 import dev.skysurveyor.util.Format;
 
@@ -50,6 +52,8 @@ public final class HudData {
 	private Long pityMax;
 	// oldest 1st, empty = none
 	private List<Spawn> recentSpawns = List.of();
+	// drops line per period, missing = not worked out (no line wants it)
+	private final Map<Range, DropList> drops = new EnumMap<>(Range.class);
 
 	public long now() {
 		return now;
@@ -392,6 +396,18 @@ public final class HudData {
 		return recentSpawns.isEmpty() && example ? EXAMPLE.recentSpawns : recentSpawns;
 	}
 
+	public HudData drops(Range range, DropList list) {
+		if (list != null) drops.put(range, list);
+		return this;
+	}
+
+	// editor shows the example while there are none. null = not worked out
+	public DropList drops(Range range, boolean example) {
+		DropList real = drops.get(range);
+		if (!example || real != null && !real.isEmpty()) return real;
+		return EXAMPLE.drops.get(range);
+	}
+
 	// null = not known right now
 	public record Game(Integer fps, Long ping, Double tps, String clock, String modVersion, String minecraftVersion) {
 	}
@@ -486,9 +502,28 @@ public final class HudData {
 				.put(HudValue.OUTSIDE_COINS, 4_210_000.0)
 				.put(HudValue.OUTSIDE_COINS, Range.PER_HOUR, 13_300_000.0)
 				.put(HudValue.OUTSIDE_COINS, Range.ALL_TIME, 96_400_000.0)
+				.drops(Range.SESSION, exampleDrops(List.of(gem("Jasper", 931, 42.7), item("Glossy Gemstone", 13, 18.8), gem("Jade", 378, 11.1),
+						item("Refined Mineral", 35, 3.4), gem("Amber", 83, 2.6), item("Suspicious Scrap", 18, 2.5), gem("Aquamarine", 57, 1.9),
+						gem("Citrine", 52, 1.7), gem("Sapphire", 47, 1.7), gem("Peridot", 26, 0.9), item("Enchanted Umber", 18, 0.6),
+						item("Enchanted Glacite", 176, 0.5)), List.of(new DropList.Row(DropList.Kind.SPENT, DropList.KEYS, 3, -10.4e6, 'c'))))
+				.drops(Range.SHAFT, exampleDrops(List.of(gem("Jasper", 61, 2.8), item("Glossy Gemstone", 1, 1.5), gem("Citrine", 6, 0.2),
+						item("Suspicious Scrap", 1, 0.14)), List.of()))
 				.put(HudValue.FPS, 144L)
 				.put(HudValue.PING, 42L)
 				.put(HudValue.TPS, 19.9);
+	}
+
+	// mockup hud-drops-v1, coins in M
+	private static DropList exampleDrops(List<DropList.Row> items, List<DropList.Row> spent) {
+		return new DropList(items, spent, 0, false, false);
+	}
+
+	private static DropList.Row gem(String name, double fine, double millions) {
+		return new DropList.Row(DropList.Kind.GEM, name, fine, millions * 1e6, ShaftNames.defaults().minedColor(name));
+	}
+
+	private static DropList.Row item(String name, double count, double millions) {
+		return new DropList.Row(DropList.Kind.ITEM, name, count, millions * 1e6, 'f');
 	}
 
 	private HudData pb(String key, String text) {
