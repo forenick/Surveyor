@@ -42,26 +42,20 @@ public final class HudRenderer {
 	private HudRenderer() {
 	}
 
-	public static Bounds bounds(Font font, Box box, List<String> lines, int screenWidth, int screenHeight) {
+	public static Bounds bounds(Font font, Box box, List<HudRow> rows, int screenWidth, int screenHeight) {
 		float hintScale = hintScale(box);
 		int rim = rim(box);
-		int width = Math.round((Math.max(innerWidth(font, lines), hintWidth(font, box, hintScale) + 2 * PADDING) + 2 * rim) * box.scale);
-		int height = Math.round((innerHeight(font, lines) + hintHeight(font, box, hintScale) + 2 * rim) * box.scale);
+		int width = Math.round((innerWidth(font, rows, hintWidth(font, box, hintScale)) + 2 * rim) * box.scale);
+		int height = Math.round((innerHeight(font, rows) + hintHeight(font, box, hintScale) + 2 * rim) * box.scale);
 		return new Bounds(box.anchorX.start(box.offsetX, width, screenWidth),
 				box.anchorY.start(box.offsetY, height, screenHeight), width, height);
 	}
 
-	public static void draw(GuiGraphicsExtractor graphics, Font font, Box box, List<String> lines, Bounds bounds) {
-		int[] lineWidths = new int[lines.size()];
-		int widest = 0;
-		for (int i = 0; i < lineWidths.length; i++) {
-			lineWidths[i] = font.width(lines.get(i));
-			widest = Math.max(widest, lineWidths[i]);
-		}
+	public static void draw(GuiGraphicsExtractor graphics, Font font, Box box, List<HudRow> rows, Bounds bounds) {
 		float hintScale = hintScale(box);
 		int hintWidth = hintWidth(font, box, hintScale);
-		int width = Math.max(widest, hintWidth) + 2 * PADDING;
-		int height = innerHeight(font, lines) + hintHeight(font, box, hintScale);
+		int width = innerWidth(font, rows, hintWidth);
+		int height = innerHeight(font, rows) + hintHeight(font, box, hintScale);
 		graphics.pose().pushMatrix();
 		graphics.pose().translate(bounds.x(), bounds.y());
 		graphics.pose().scale(box.scale, box.scale);
@@ -74,16 +68,20 @@ public final class HudRenderer {
 		}
 		int textWidth = width - 2 * PADDING;
 		int y = PADDING;
-		for (int i = 0; i < lineWidths.length; i++) {
-			String line = lines.get(i);
-			int lineWidth = lineWidths[i];
-			int x = PADDING + switch (box.align) {
-				case LEFT -> 0;
-				case CENTER -> (textWidth - lineWidth) / 2;
-				case RIGHT -> textWidth - lineWidth;
-			};
-			drawLine(graphics, font, line, x, y);
-			y += font.lineHeight + LINE_GAP;
+		for (int i = 0; i < rows.size(); i++) {
+			HudRow row = rows.get(i);
+			if (row.text() != null) {
+				int lineWidth = font.width(row.text());
+				int x = PADDING + switch (box.align) {
+					case LEFT -> 0;
+					case CENTER -> (textWidth - lineWidth) / 2;
+					case RIGHT -> textWidth - lineWidth;
+				};
+				drawLine(graphics, font, row.text(), x, y);
+			}
+			if (row.graph() != null) drawGraph(graphics, row.graph(), PADDING, y + (row.text() == null ? 0 : font.lineHeight) + HudGraph.ABOVE, textWidth);
+			y += row.height(font.lineHeight);
+			if (i < rows.size() - 1) y += row.gapBelow(LINE_GAP);
 		}
 		if (hintWidth > 0) {
 			float x = PADDING + switch (box.align) {
@@ -92,12 +90,22 @@ public final class HudRenderer {
 				case RIGHT -> textWidth - hintWidth;
 			};
 			graphics.pose().pushMatrix();
-			graphics.pose().translate(x, y - LINE_GAP + HINT_GAP);
+			graphics.pose().translate(x, y + HINT_GAP);
 			graphics.pose().scale(hintScale, hintScale);
 			graphics.text(font, HINT, 0, 0, 0xFFFFFFFF, true);
 			graphics.pose().popMatrix();
 		}
 		graphics.pose().popMatrix();
+	}
+
+	private static void drawGraph(GuiGraphicsExtractor graphics, HudGraph graph, int x, int y, int width) {
+		switch (graph) {
+			case HudGraph.Bar bar -> {
+				int filled = bar.filled(width);
+				graphics.fill(x, y, x + width, y + bar.height(), HudGraph.Bar.TRACK);
+				if (filled > 0) graphics.fill(x, y, x + filled, y + bar.height(), bar.argb());
+			}
+		}
 	}
 
 	private static int rim(Box box) {
@@ -142,13 +150,15 @@ public final class HudRenderer {
 		return box.hint() ? HINT_GAP + (int) Math.ceil((font.lineHeight - 1) * scale) : 0;
 	}
 
-	private static int innerWidth(Font font, List<String> lines) {
-		int width = 0;
-		for (String line : lines) width = Math.max(width, font.width(line));
+	private static int innerWidth(Font font, List<HudRow> rows, int hintWidth) {
+		int width = Math.max(HudRow.minWidth(rows), hintWidth);
+		for (HudRow row : rows) {
+			if (row.text() != null) width = Math.max(width, font.width(row.text()));
+		}
 		return width + 2 * PADDING;
 	}
 
-	private static int innerHeight(Font font, List<String> lines) {
-		return Math.max(0, lines.size() * (font.lineHeight + LINE_GAP) - LINE_GAP) + 2 * PADDING;
+	private static int innerHeight(Font font, List<HudRow> rows) {
+		return HudRow.height(rows, font.lineHeight, LINE_GAP) + 2 * PADDING;
 	}
 }

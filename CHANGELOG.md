@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.25.0-alpha.5
+- Shaft pity can show as a bar: Show on its line page.
+
 ### 0.25.0-alpha.4
 - Shaft pity HUD line, from the tab list's Pity widget.
 

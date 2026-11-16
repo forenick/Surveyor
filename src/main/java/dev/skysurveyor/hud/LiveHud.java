@@ -144,7 +144,7 @@ public final class LiveHud {
 	private TabListParser.Pity pity;
 	private final PingTimer pingTimer = new PingTimer();
 
-	private record Prepared(Box box, List<String> lines, HudRenderer.Bounds bounds) {
+	private record Prepared(Box box, List<HudRow> rows, HudRenderer.Bounds bounds) {
 	}
 
 	public LiveHud(LiveTracker tracker, LiveJournal journal, LiveMoney money, LiveSettings settings) {
@@ -525,7 +525,7 @@ public final class LiveHud {
 			preparedWidth = width;
 			preparedHeight = height;
 		}
-		for (Prepared box : prepared) HudRenderer.draw(graphics, client.font, box.box(), box.lines(), box.bounds());
+		for (Prepared box : prepared) HudRenderer.draw(graphics, client.font, box.box(), box.rows(), box.bounds());
 		drawToast(graphics, client, width, height);
 	}
 
@@ -550,9 +550,9 @@ public final class LiveHud {
 		List<Prepared> result = new ArrayList<>();
 		for (Box box : layout.boxes) {
 			if (!visible(box)) continue;
-			List<String> lines = HudBoxText.lines(box, data, false);
-			if (lines.isEmpty()) continue;
-			result.add(new Prepared(box, lines, HudRenderer.bounds(client.font, box, lines, width, height)));
+			List<HudRow> rows = HudBoxText.rows(box, data, false);
+			if (rows.isEmpty()) continue;
+			result.add(new Prepared(box, rows, HudRenderer.bounds(client.font, box, rows, width, height)));
 		}
 		return result;
 	}

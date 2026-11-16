@@ -55,6 +55,7 @@ import dev.skysurveyor.hud.HudLayout.Anchor;
 import dev.skysurveyor.hud.HudLayout.Background;
 import dev.skysurveyor.hud.HudLayout.Box;
 import dev.skysurveyor.hud.HudLayout.Line;
+import dev.skysurveyor.hud.HudLayout.ShowAs;
 import dev.skysurveyor.journal.ToastText;
 import dev.skysurveyor.screen.PackButton;
 import dev.skysurveyor.screen.SafeLabel;
@@ -137,8 +138,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 	private static final Anchor[][] NEW_BOX_SPOTS = {{Anchor.START, Anchor.MIDDLE}, {Anchor.END, Anchor.MIDDLE},
 			{Anchor.START, Anchor.END}, {Anchor.END, Anchor.END}, {Anchor.MIDDLE, Anchor.END}, {Anchor.MIDDLE, Anchor.MIDDLE}};
 
-	private static final int[] COLORS = {0x000000, 0x0000AA, 0x00AA00, 0x00AAAA, 0xAA0000, 0xAA00AA, 0xFFAA00, 0xAAAAAA,
-			0x555555, 0x5555FF, 0x55FF55, 0x55FFFF, 0xFF5555, 0xFF55FF, 0xFFFF55, 0xFFFFFF};
+	private static final int[] COLORS = HudLayout.COLOR_RGB;
 	private static final String[] COLOR_NAMES = {"Black", "Dark Blue", "Dark Green", "Dark Aqua", "Dark Red",
 			"Dark Purple", "Gold", "Gray", "Dark Gray", "Blue", "Green", "Aqua", "Red", "Light Purple", "Yellow", "White"};
 	private static final String HIDDEN_NOTE = "hidden";
@@ -148,7 +148,8 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 			+ "§fBoxes §7Drag a box to move it. It snaps to the screen edges and other boxes, hold Ctrl to place it "
 			+ "freely. Arrow keys nudge the selected box, scrolling on it resizes it. Click a box to edit it.\n"
 			+ "§fLines §7Add line shows every value, hover one to see what it counts. Click a line to change its "
-			+ "label, period, format and colours. Drag the grip to move it, untick to hide it.\n"
+			+ "label, period, format and colours. Drag the grip to move it, untick to hide it. Some values can show a bar: pick "
+			+ "it under Show.\n"
 			+ "§fPeriods §7This shaft is the shaft you're in. Outside a shaft, the last one. Session is this session, it "
 			+ "ends after 15 min without mining in the Dwarven Mines or shafting. Per hour is this session's amount per "
 			+ "hour, breaks over 2 min left out. All-time is everything in your journal. In Add line, click a period "
@@ -363,10 +364,10 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		redoButton.active(history.canRedo());
 		drawn.clear();
 		for (Box box : hud.layout().boxes) {
-			List<String> lines = lines(box);
-			HudRenderer.Bounds bounds = HudRenderer.bounds(font, box, lines, width, height);
+			List<HudRow> rows = rows(box);
+			HudRenderer.Bounds bounds = HudRenderer.bounds(font, box, rows, width, height);
 			drawn.put(box, bounds);
-			HudRenderer.draw(graphics, font, box, lines, bounds);
+			HudRenderer.draw(graphics, font, box, rows, bounds);
 			if (!hud.visible(box)) drawHidden(graphics, bounds);
 			graphics.outline(bounds.x() - 1, bounds.y() - 1, bounds.width() + 2, bounds.height() + 2,
 					box == selected ? OUTLINE_SELECTED : OUTLINE);
@@ -795,7 +796,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 	}
 
 	private boolean free(Box box) {
-		HudRenderer.Bounds bounds = HudRenderer.bounds(font, box, lines(box), width, height).grown(HudLayout.MARGIN);
+		HudRenderer.Bounds bounds = HudRenderer.bounds(font, box, rows(box), width, height).grown(HudLayout.MARGIN);
 		return drawn.values().stream().noneMatch(b -> bounds.overlapArea(b) > 0);
 	}
 
@@ -918,7 +919,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 
 	private HudRenderer.Bounds boundsOf(Box box) {
 		if (HudLayout.TOAST_ID.equals(box.id)) return ToastRenderer.bounds(font, ToastText.example(), toastStyle(), box, width, height);
-		return HudRenderer.bounds(font, box, lines(box), width, height);
+		return HudRenderer.bounds(font, box, rows(box), width, height);
 	}
 
 	private void buildToastPage() {
@@ -932,9 +933,9 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		panel.child(where);
 	}
 
-	private List<String> lines(Box box) {
-		List<String> lines = HudBoxText.lines(box, hud.data(), true);
-		return lines.isEmpty() ? List.of("§8(empty)") : lines;
+	private List<HudRow> rows(Box box) {
+		List<HudRow> rows = HudBoxText.rows(box, hud.data(), true);
+		return rows.isEmpty() ? List.of(HudRow.text("§8(empty)")) : rows;
 	}
 
 	// not while dragging or reset armed, so nothing jumps under the mouse
@@ -1705,7 +1706,18 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 				code -> line.valueColor = code);
 		tip(valueColor, "Value colour. \"Box\" follows the box's value colour.");
 		panel.child(keyRow("Colour", valueColor));
+		if (value.graph(line.range()) != HudValue.Graph.NONE) panel.child(showRow(line));
 		if (value.followsShaft(line.range())) panel.child(outsideRow(line, false));
+	}
+
+	// "Show as" doesnt fit the key column
+	private FlowLayout showRow(Line line) {
+		ShowAs now = line.showAs();
+		Grid options = new Grid(3, KEY);
+		tip(options.add(choice("Text", now == ShowAs.TEXT, () -> line.showAs(ShowAs.TEXT))), "The number only");
+		tip(options.add(choice("Both", now == ShowAs.BOTH, () -> line.showAs(ShowAs.BOTH))), "The number with a bar under it");
+		tip(options.add(choice("Bar", now == ShowAs.GRAPH, () -> line.showAs(ShowAs.GRAPH))), "A bar without the number");
+		return keyRow("Show", options);
 	}
 
 	private FlowLayout outsideRow(Line line, boolean advanced) {
@@ -1761,6 +1773,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		textHintText = TEXT_HINT;
 		panel.child(textHint);
 		panel.child(outsideRow(line, true));
+		if (line.hudValue().graph(line.range()) != HudValue.Graph.NONE) panel.child(showRow(line));
 
 		FlowLayout rulesHead = heading("Colour rules");
 		tip(rulesHead, RULES_HELP);

@@ -122,6 +122,12 @@ public enum HudValue {
 		}
 	}
 
+	// what a line can draw under or instead of its number
+	public enum Graph {
+		NONE,
+		BAR
+	}
+
 	// what a line picks besides the range, f.e. {dry:jasper}
 	public enum Target {
 		NONE,
@@ -556,6 +562,11 @@ public enum HudValue {
 
 	public String unit() {
 		return unit;
+	}
+
+	// range = the lines period
+	public Graph graph(Range range) {
+		return this == PITY ? Graph.BAR : Graph.NONE;
 	}
 
 	public boolean hasNumber() {

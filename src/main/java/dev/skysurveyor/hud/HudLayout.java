@@ -21,6 +21,9 @@ public final class HudLayout {
 	public static final float MIN_SCALE = 0.5f;
 	public static final float MAX_SCALE = 2;
 	public static final String COLOR_CODES = "0123456789abcdef";
+	// rgb of each code above, same order
+	public static final int[] COLOR_RGB = {0x000000, 0x0000AA, 0x00AA00, 0x00AAAA, 0xAA0000, 0xAA00AA, 0xFFAA00, 0xAAAAAA,
+			0x555555, 0x5555FF, 0x55FF55, 0x55FFFF, 0xFF5555, 0xFF55FF, 0xFFFF55, 0xFFFFFF};
 	public static final String TOAST_ID = "toast";
 	// box title in the shafts (or last ones) colour, yellow w/o one
 	public static final String SHAFT_COLOR = "shaft";
@@ -100,6 +103,8 @@ public final class HudLayout {
 		public List<String> colorRules;
 		// shaft or corpse type tag, f.e. "jasper". null = the values default
 		public String target;
+		// null = text, "both" or "graph". unknown kept + drawn as text
+		public String showAs;
 
 		public Line() {
 		}
@@ -186,6 +191,20 @@ public final class HudLayout {
 			return HudValue.byId(value);
 		}
 
+		// a value w/o a graph (or not in this period) shows text, showAs kept
+		public ShowAs showAs() {
+			HudValue value = hudValue();
+			if (value == null || value.graph(range()) == HudValue.Graph.NONE) return ShowAs.TEXT;
+			for (ShowAs as : ShowAs.values()) {
+				if (as.saved != null && as.saved.equals(showAs)) return as;
+			}
+			return ShowAs.TEXT;
+		}
+
+		public void showAs(ShowAs as) {
+			showAs = as.saved;
+		}
+
 		public boolean advancedMode() {
 			return advanced || oldRules();
 		}
@@ -225,6 +244,19 @@ public final class HudLayout {
 			colorRules = new ArrayList<>(HudRules.preset(hudValue()));
 			rules = null;
 			readyRule = false;
+		}
+	}
+
+	public enum ShowAs {
+		TEXT(null),
+		BOTH("both"),
+		GRAPH("graph");
+
+		// saved in hud.json, never rename
+		private final String saved;
+
+		ShowAs(String saved) {
+			this.saved = saved;
 		}
 	}
 

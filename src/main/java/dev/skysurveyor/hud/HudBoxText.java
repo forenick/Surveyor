@@ -10,6 +10,7 @@ import dev.skysurveyor.hud.HudExpr.Node;
 import dev.skysurveyor.hud.HudExpr.Val;
 import dev.skysurveyor.hud.HudLayout.Box;
 import dev.skysurveyor.hud.HudLayout.Line;
+import dev.skysurveyor.hud.HudLayout.ShowAs;
 import dev.skysurveyor.hud.HudValue.Range;
 
 public final class HudBoxText {
@@ -30,21 +31,69 @@ public final class HudBoxText {
 	private HudBoxText() {
 	}
 
-	// for HudRenderer only, keeps the hidden dots
+	// text of the rows, keeps the hidden dots
 	public static List<String> lines(Box box, HudData data, boolean example) {
 		List<String> lines = new ArrayList<>();
+		for (HudRow row : rows(box, data, example)) {
+			if (row.text() != null) lines.add(row.text());
+		}
+		return lines;
+	}
+
+	// for HudRenderer, keeps the hidden dots
+	public static List<HudRow> rows(Box box, HudData data, boolean example) {
+		List<HudRow> rows = new ArrayList<>();
 		if (box.showTitle) {
 			String style = box.titleBoldOrDefault() ? "§l" : "";
 			String color = titleColor(box, data, example);
 			String title = tags(box.title, data, example, color, style).strip();
-			if (!title.isEmpty()) lines.add("§" + color + style + title);
+			if (!title.isEmpty()) rows.add(HudRow.text("§" + color + style + title));
 		}
 		for (Line line : box.lines) {
 			if (!line.shown) continue;
-			String text = rawLine(box, line, data, example);
-			if (text != null) lines.add(text);
+			HudRow row = row(box, line, data, example);
+			if (row != null) rows.add(row);
 		}
-		return lines;
+		return rows;
+	}
+
+	// no data = the text line, so - still shows
+	static HudRow row(Box box, Line line, HudData data, boolean example) {
+		String text = rawLine(box, line, data, example);
+		if (text == null) return null;
+		ShowAs as = line.showAs();
+		HudGraph graph = as == ShowAs.TEXT ? null : graph(box, line, data, example);
+		if (graph == null) return HudRow.text(text);
+		if (as == ShowAs.BOTH) return new HudRow(text, graph);
+		String name = line.advancedMode() ? "" : graphLabel(line.range() == Range.SHAFT && !data.inShaft() ? lastShaft(line.prefix) : line.prefix);
+		String label = "§" + (line.labelColor != null ? line.labelColor : box.labelColor) + (box.labelBold ? "§l" : "");
+		return new HudRow(name.isEmpty() ? null : label + name, graph);
+	}
+
+	// "Pity: " -> "Pity"
+	static String graphLabel(String prefix) {
+		String name = prefix == null ? "" : prefix.strip();
+		return name.endsWith(":") ? name.substring(0, name.length() - 1).strip() : name;
+	}
+
+	// null = nothing to draw right now
+	static HudGraph graph(Box box, Line line, HudData data, boolean example) {
+		HudValue value = line.hudValue();
+		if (value == null || line.dash() && !data.inShaft() && value.followsShaft(line.range())) return null;
+		return switch (value.graph(line.range())) {
+			case BAR -> {
+				Object now = value(value, line.range(), line.target(), data, example);
+				Long max = value == HudValue.PITY ? data.pityMax(example) : null;
+				if (!(now instanceof Number n) || max == null || max <= 0) yield null;
+				yield new HudGraph.Bar(n.doubleValue() / max, argb(line.valueColor != null ? line.valueColor : box.valueColor));
+			}
+			case NONE -> null;
+		};
+	}
+
+	static int argb(String code) {
+		int i = code == null || code.isEmpty() ? -1 : HudLayout.COLOR_CODES.indexOf(Character.toLowerCase(code.charAt(0)));
+		return 0xFF000000 | HudLayout.COLOR_RGB[i < 0 ? HudLayout.COLOR_CODES.indexOf('f') : i];
 	}
 
 	// SHAFT_COLOR = the shafts colour, yellow w/o one

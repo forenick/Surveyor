@@ -701,6 +701,101 @@ class HudTest {
 		assertEquals("c", HudRules.colors(rules, HudBoxText.values(at1500, false)).get("pity"));
 	}
 
+	private static HudData pityData(long now, long max) {
+		return HudData.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults())
+				.pity(new TabListParser.Pity(now, max));
+	}
+
+	private static Box pityBox(Line line) {
+		Box box = new Box();
+		box.showTitle = false;
+		box.lines.add(line);
+		return box;
+	}
+
+	@Test
+	void showAsIsKeptAndOnlyWrittenWhenSet() {
+		String old = HudLayout.defaults().toJson();
+		assertFalse(old.contains("showAs"), "null isn't written");
+		HudLayout layout = HudLayout.fromJson(old);
+		Line pity = new Line(HudValue.PITY);
+		pity.showAs(HudLayout.ShowAs.BOTH);
+		layout.boxes.getFirst().lines.add(pity);
+		Line odd = new Line(HudValue.FPS);
+		odd.showAs = "sparkline";
+		layout.boxes.getFirst().lines.add(odd);
+		String json = layout.toJson();
+		assertEquals(json, HudLayout.fromJson(json).toJson(), "round trip, unknown kept");
+		Line read = HudLayout.fromJson(json).boxes.getFirst().lines.get(layout.boxes.getFirst().lines.size() - 2);
+		assertEquals(HudLayout.ShowAs.BOTH, read.showAs());
+		assertEquals(HudLayout.ShowAs.TEXT, odd.showAs(), "unknown draws as text");
+		odd.showAs = "graph";
+		assertEquals(HudLayout.ShowAs.TEXT, odd.showAs(), "fps has no graph");
+		pity.showAs(HudLayout.ShowAs.TEXT);
+		assertNull(pity.showAs, "text = not written");
+	}
+
+	@Test
+	void pityRows() {
+		HudData data = pityData(1_498, 2_000);
+		Line line = new Line(HudValue.PITY);
+		Box box = pityBox(line);
+		assertEquals(List.of(HudRow.text("§7Pity: §e1,498/2,000")), HudBoxText.rows(box, data, false), "text = as before");
+		int yellow = 0xFFFFFF55;
+		line.showAs(HudLayout.ShowAs.BOTH);
+		assertEquals(List.of(new HudRow("§7Pity: §e1,498/2,000", new HudGraph.Bar(0.749, yellow))), HudBoxText.rows(box, data, false));
+		assertEquals(List.of("§7Pity: §e1,498/2,000"), HudBoxText.lines(box, data, false), "lines = the rows' text");
+		line.showAs(HudLayout.ShowAs.GRAPH);
+		assertEquals(List.of(new HudRow("§7Pity", new HudGraph.Bar(0.749, yellow))), HudBoxText.rows(box, data, false));
+		line.prefix = "";
+		assertEquals(List.of(new HudRow(null, new HudGraph.Bar(0.749, yellow))), HudBoxText.rows(box, data, false), "no label = bar only");
+		assertEquals(List.of(), HudBoxText.lines(box, data, false));
+		line.prefix = "Pity: ";
+		line.valueColor = null;
+		box.valueColor = "a";
+		assertEquals(0xFF55FF55, ((HudGraph.Bar) HudBoxText.rows(box, data, false).getFirst().graph()).argb(), "box colour");
+
+		line.advanced = true;
+		line.text = "Shaft {pity}";
+		assertEquals(List.of(new HudRow(null, new HudGraph.Bar(0.749, 0xFF55FF55))), HudBoxText.rows(box, data, false), "advanced bar hides the text");
+		line.showAs(HudLayout.ShowAs.BOTH);
+		assertEquals("§7Shaft 1,498/2,000", HudBoxText.rows(box, data, false).getFirst().text());
+
+		HudData none = HudData.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults());
+		line.advanced = false;
+		line.showAs(HudLayout.ShowAs.GRAPH);
+		assertEquals(List.of(HudRow.text("§7Pity: §a-")), HudBoxText.rows(box, none, false), "no data: no bar, the text stays");
+		assertEquals(0.749, ((HudGraph.Bar) HudBoxText.rows(box, none, true).getFirst().graph()).fill(), "editor example bar");
+	}
+
+	@Test
+	void pityBarFill() {
+		Line line = new Line(HudValue.PITY);
+		line.showAs(HudLayout.ShowAs.BOTH);
+		Box box = pityBox(line);
+		HudGraph.Bar empty = (HudGraph.Bar) HudBoxText.rows(box, pityData(0, 2_000), false).getFirst().graph();
+		assertEquals(0, empty.fill());
+		assertEquals(0, empty.filled(60));
+		HudGraph.Bar part = (HudGraph.Bar) HudBoxText.rows(box, pityData(1_498, 2_000), false).getFirst().graph();
+		assertEquals(45, part.filled(60), "74.9% of 60 px");
+		HudGraph.Bar over = (HudGraph.Bar) HudBoxText.rows(box, pityData(2_400, 2_000), false).getFirst().graph();
+		assertEquals(1, over.fill(), "clamped");
+		assertNull(HudBoxText.rows(box, pityData(5, 0), false).getFirst().graph(), "no max, no bar");
+	}
+
+	@Test
+	void rowGeometry() {
+		HudRow text = HudRow.text("a");
+		HudRow both = new HudRow("a", new HudGraph.Bar(0.5, -1));
+		HudRow bar = new HudRow(null, new HudGraph.Bar(0.5, -1));
+		assertEquals(9 + 1 + 9, HudRow.height(List.of(text, text), 9, 1), "text rows as before");
+		assertEquals(9 + 1 + 9 + 1 + 3, HudRow.height(List.of(text, both), 9, 1), "1 px above, no gap under the last");
+		assertEquals(9 + 1 + 3 + 2 + 9, HudRow.height(List.of(both, text), 9, 1), "2 px under a bar");
+		assertEquals(9 + 1 + 1 + 3, HudRow.height(List.of(text, bar), 9, 1));
+		assertEquals(0, HudRow.minWidth(List.of(text)));
+		assertEquals(60, HudRow.minWidth(List.of(text, bar)));
+	}
+
 	@Test
 	void coldIsANumber() {
 		HudData data = HudData.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults()).cold(-12);
