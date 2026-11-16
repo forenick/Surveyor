@@ -37,7 +37,7 @@ class HudPeriodsTest {
 			Map.entry(HudValue.COINS_PER_SHAFT, Arrays.asList(null, "Coins/shaft: ", null, "Coins/shaft all-time: ")),
 			Map.entry(HudValue.OUTSIDE_COINS, Arrays.asList(null, "Outside coins: ", "Outside coins/h: ", "Outside coins all-time: ")),
 			// rows, no label
-			Map.entry(HudValue.DROPS, Arrays.asList("", "", null, null)));
+			Map.entry(HudValue.DROPS, Arrays.asList("", "", null, "")));
 
 	private static final Map<HudValue, String> NO_RANGE = Map.ofEntries(Map.entry(HudValue.SHAFTS_PER_HOUR, "Shafts/h: "),
 			Map.entry(HudValue.SHAFTS_TODAY, "Shafts today: "), Map.entry(HudValue.SPAWN_TIMER, "Spawn: "), Map.entry(HudValue.PITY, "Pity: "),
@@ -254,6 +254,7 @@ class HudPeriodsTest {
 		assertEquals("Coins per hour", HudValue.COINS.lineName(Range.PER_HOUR, null));
 		assertEquals("Drops this shaft", HudValue.DROPS.lineName(Range.SHAFT, null));
 		assertEquals("Drops this session", HudValue.DROPS.lineName(Range.SESSION, null));
+		assertEquals("Drops all-time", HudValue.DROPS.lineName(Range.ALL_TIME, null));
 		assertEquals("Coins this shaft", HudValue.COINS.lineName(Range.SHAFT, null));
 		assertEquals("Spawn time of this shaft", HudValue.AVERAGE_SPAWN.lineName(Range.SHAFT, null));
 		assertEquals("Average spawn this session", HudValue.AVERAGE_SPAWN.lineName(Range.SESSION, null));

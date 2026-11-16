@@ -186,6 +186,11 @@ public final class LiveMoney {
 		return total(computeLines(entry, settings()));
 	}
 
+	// per item, uncached, any thread
+	public List<ShaftValue.Line> computeLines(MiningEntry entry) {
+		return computeLines(entry, settings());
+	}
+
 	private static Double total(List<ShaftValue.Line> lines) {
 		return lines == null ? null : MiningValue.total(lines);
 	}

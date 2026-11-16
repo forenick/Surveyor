@@ -401,6 +401,12 @@ public final class HudData {
 		return this;
 	}
 
+	// session example stands in for all-time
+	private HudData drops(List<Range> ranges, DropList list) {
+		for (Range range : ranges) drops(range, list);
+		return this;
+	}
+
 	// editor shows the example while there are none. null = not worked out
 	public DropList drops(Range range, boolean example) {
 		DropList real = drops.get(range);
@@ -502,7 +508,7 @@ public final class HudData {
 				.put(HudValue.OUTSIDE_COINS, 4_210_000.0)
 				.put(HudValue.OUTSIDE_COINS, Range.PER_HOUR, 13_300_000.0)
 				.put(HudValue.OUTSIDE_COINS, Range.ALL_TIME, 96_400_000.0)
-				.drops(Range.SESSION, exampleDrops(List.of(gem("Jasper", 931, 42.7), item("Glossy Gemstone", 13, 18.8), gem("Jade", 378, 11.1),
+				.drops(List.of(Range.SESSION, Range.ALL_TIME), exampleDrops(List.of(gem("Jasper", 931, 42.7), item("Glossy Gemstone", 13, 18.8), gem("Jade", 378, 11.1),
 						item("Refined Mineral", 35, 3.4), gem("Amber", 83, 2.6), item("Suspicious Scrap", 18, 2.5), gem("Aquamarine", 57, 1.9),
 						gem("Citrine", 52, 1.7), gem("Sapphire", 47, 1.7), gem("Peridot", 26, 0.9), item("Enchanted Umber", 18, 0.6),
 						item("Enchanted Glacite", 176, 0.5)), List.of(new DropList.Row(DropList.Kind.SPENT, DropList.KEYS, 3, -10.4e6, 'c')),

@@ -108,6 +108,26 @@ class DropListTest {
 	}
 
 	@Test
+	void linesSumAndWait() {
+		assertEquals(DropList.NONE, new DropList.Lines().list(false, PATTERNS, NAMES), "nothing yet");
+		assertEquals(DropList.NO_PRICES, new DropList.Lines().shaft(null).outside(null).list(false, PATTERNS, NAMES));
+		ShaftValue a = new ShaftValue(List.of(new Line(Part.MINED, "Flawless Jade Gemstone", 1, 100.0), new Line(Part.CORPSES, "Thing", 2, null),
+				new Line(Part.KEYS, "Umber Key", 1, -40.0)), List.of());
+		ShaftValue b = new ShaftValue(List.of(new Line(Part.MINED, "Flawless Jade Gemstone", 2, 200.0), new Line(Part.CORPSES, "Thing", 1, 5.0)),
+				List.of());
+		DropList.Lines in = new DropList.Lines().shaft(a).shaft(null).outside(List.of(new Line(Part.MINED, "Fine Jade Gemstone", 8, 10.0)));
+		DropList.Lines all = in.plus(new DropList.Lines().shaft(b));
+		DropList plain = all.list(false, PATTERNS, NAMES);
+		DropList summed = all.summed().list(false, PATTERNS, NAMES);
+		assertEquals(plain, summed, "summing per part + item changes nothing");
+		assertEquals(275, summed.total(), 1e-9);
+		assertEquals(3 * 80 + 8, row(summed, "Jade").count(), 1e-9);
+		assertEquals(List.of("Mined gems", "Outside shafts", "Corpse loot"), summed.sources().stream().map(s -> s.row().name()).toList());
+		assertEquals(3, row(summed, "Thing").count(), 1e-9, "a price in 1 shaft prices the item");
+		assertEquals(70, in.list(false, PATTERNS, NAMES).total(), 1e-9, "plus leaves both as they were");
+	}
+
+	@Test
 	void amounts() {
 		assertEquals("3.0", DropList.amount(new Row(Kind.GEM, "Jasper", 3.04, 1, 'd')));
 		assertEquals("931", DropList.amount(new Row(Kind.GEM, "Jasper", 931.2, 1, 'd')));

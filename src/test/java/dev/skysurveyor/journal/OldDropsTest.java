@@ -73,6 +73,19 @@ class OldDropsTest {
 				}
 			}
 			assertTrue(sessions > 0);
+			// all-time like LiveHud: summed lines, = the all-time coins line
+			for (MoneySettings money : settings) {
+				DropList.Lines in = new DropList.Lines();
+				for (JournalEntry entry : entries) in.shaft(ShaftValue.of(entry, ShaftValue.layered(entry.prices(), id -> null), money, ids, PATTERNS));
+				for (MiningEntry entry : mining) in.outside(MiningValue.lines(entry, ShaftValue.layered(entry.prices(), id -> null), money, ids, PATTERNS));
+				DropList all = in.summed().list(money.isIronman(), PATTERNS, NAMES);
+				double coins = MoneyStats.of(entries, e -> ShaftValue.of(e, ShaftValue.layered(e.prices(), id -> null), money, ids, PATTERNS), mining,
+						m -> MiningValue.lines(m, ShaftValue.layered(m.prices(), id -> null), money, ids, PATTERNS), money.isIronman()).total();
+				assertEquals(coins, all.total(), 0.01, "all-time");
+				double spent = all.spent().stream().mapToDouble(Row::coins).sum();
+				assertEquals(coins, all.shown(5).stream().mapToDouble(Row::coins).sum() + spent, 0.01, "all-time, 5 rows");
+				assertEquals(coins, all.shownSources(5).stream().mapToDouble(s -> s.row().coins()).sum() + spent, 0.01, "all-time sources");
+			}
 		}));
 	}
 

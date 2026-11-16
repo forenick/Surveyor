@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.25.0-alpha.9
+- Drops line has an All-time period.
+
 ### 0.25.0-alpha.8
 - Drops line can group by source.
 

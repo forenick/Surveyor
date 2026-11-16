@@ -116,6 +116,71 @@ public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean i
 		return new DropList(items, spent, unpriced, ironman, false, sources);
 	}
 
+	// what a list is made from, per origin. any = something to count, priced = some of it had prices
+	public static final class Lines {
+		private final List<Line> shafts = new ArrayList<>();
+		private final List<Line> outside = new ArrayList<>();
+		private boolean any;
+		private boolean priced;
+
+		// null = no prices for it yet
+		public Lines shaft(ShaftValue value) {
+			any = true;
+			if (value != null) {
+				priced = true;
+				shafts.addAll(value.lines());
+			}
+			return this;
+		}
+
+		// null = no prices for it yet
+		public Lines outside(List<Line> lines) {
+			any = true;
+			if (lines != null) {
+				priced = true;
+				outside.addAll(lines);
+			}
+			return this;
+		}
+
+		// new object, both kept
+		public Lines plus(Lines other) {
+			Lines sum = new Lines();
+			sum.shafts.addAll(shafts);
+			sum.shafts.addAll(other.shafts);
+			sum.outside.addAll(outside);
+			sum.outside.addAll(other.outside);
+			sum.any = any || other.any;
+			sum.priced = priced || other.priced;
+			return sum;
+		}
+
+		// 1 line per part + item, so all-time stays small. same list after
+		public Lines summed() {
+			Lines sum = new Lines();
+			sum.shafts.addAll(sum(shafts));
+			sum.outside.addAll(sum(outside));
+			sum.any = any;
+			sum.priced = priced;
+			return sum;
+		}
+
+		public DropList list(boolean ironman, TextPatterns patterns, ShaftNames names) {
+			if (!any) return NONE;
+			if (!priced) return NO_PRICES;
+			return of(shafts, outside, ironman, patterns, names);
+		}
+	}
+
+	static List<Line> sum(List<Line> lines) {
+		Map<String, Line> sums = new LinkedHashMap<>();
+		for (Line line : lines) {
+			sums.merge(line.part() + ":" + line.item(), line, (a, b) -> new Line(a.part(), a.item(), a.count() + b.count(),
+					MoneyStats.plus(a.coins(), b.coins())));
+		}
+		return List.copyOf(sums.values());
+	}
+
 	private static final Comparator<Row> BIGGEST = Comparator.comparingDouble((Row r) -> -r.coins()).thenComparing(Row::name);
 
 	private static void add(Map<String, Sum> sums, Line line, TextPatterns patterns, ShaftNames names) {

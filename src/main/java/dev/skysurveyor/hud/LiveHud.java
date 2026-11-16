@@ -152,6 +152,15 @@ public final class LiveHud {
 	// drops line, redone when an input changes + a line wants it. client thread
 	private final Cached sessionDrops = new Cached();
 	private final Cached shaftDrops = new Cached();
+	private final Cached allTimeDrops = new Cached();
+	// saved shafts + outside, summed on the io thread, new ones added here. null = not ready. client thread
+	private DropList.Lines allTimeLines;
+	private int allTimeEntries;
+	private int allTimeMining;
+	private int allTimeAt = -1;
+	private JournalEntry allTimeFirst;
+	private MiningEntry allTimeFirstMining;
+	private boolean allTimePending;
 
 	private record Prepared(Box box, List<HudRow> rows, HudRenderer.Bounds bounds) {
 	}
@@ -358,64 +367,97 @@ public final class LiveHud {
 				.pity(pity)
 				.recentSpawns(recentSpawns())
 				.game(game(client, now));
-		drops(session, shaft, live, changes, miningCount);
+		drops(client, session, shaft, live, changes, miningCount);
 		prepared = null;
 	}
 
-	private void drops(Journal.Session session, Shaft shaft, ShaftValue live, int changes, int miningCount) {
+	private void drops(Minecraft client, Journal.Session session, Shaft shaft, ShaftValue live, int changes, int miningCount) {
 		boolean wantSession = false;
 		boolean wantShaft = false;
+		boolean wantAllTime = false;
 		for (Box box : layout.boxes) {
 			for (HudLayout.Line line : box.lines) {
 				if (line.hudValue() != HudValue.DROPS) continue;
-				if (line.range() == HudValue.Range.SHAFT) wantShaft = true;
-				else wantSession = true;
+				switch (line.range()) {
+					case SHAFT -> wantShaft = true;
+					case ALL_TIME -> wantAllTime = true;
+					default -> wantSession = true;
+				}
 			}
 		}
 		if (wantSession) {
 			data.drops(HudValue.Range.SESSION, sessionDrops.get(() -> {
-				Inputs in = new Inputs();
+				DropList.Lines in = new DropList.Lines();
 				for (JournalEntry entry : sessionEntries) in.shaft(money.value(entry));
 				if (shaft != null) in.shaft(live);
 				for (MiningEntry entry : journal.sessionMining(session)) in.outside(money.lines(entry));
-				return in.list();
+				return list(in);
 			}, sessionEntries, session, shaft, live, changes, miningCount, journal.firstMining()));
 		}
 		if (wantShaft) {
 			data.drops(HudValue.Range.SHAFT, shaftDrops.get(() -> {
-				Inputs in = new Inputs();
+				DropList.Lines in = new DropList.Lines();
 				if (shaft != null) in.shaft(live);
 				else if (lastEntry != null) in.shaft(money.value(lastEntry));
-				return in.list();
+				return list(in);
 			}, shaft, live, lastEntry, changes));
+		}
+		if (wantAllTime) {
+			updateAllTimeLines(client, changes);
+			// shaft ur in counts like in all-time coins
+			if (allTimeLines != null) {
+				DropList.Lines saved = allTimeLines;
+				data.drops(HudValue.Range.ALL_TIME, allTimeDrops.get(() -> list(shaft == null ? saved : saved.plus(new DropList.Lines().shaft(live))),
+						saved, shaft, live, changes));
+			}
 		}
 	}
 
-	// null value = no prices for it yet
-	private final class Inputs {
-		private final List<ShaftValue.Line> shafts = new ArrayList<>();
-		private final List<ShaftValue.Line> outside = new ArrayList<>();
-		private boolean any;
-		private boolean priced;
+	private DropList list(DropList.Lines in) {
+		return in.list(money.settings().isIronman(), TextPatterns.defaults(), ShaftNames.defaults());
+	}
 
-		void shaft(ShaftValue value) {
-			any = true;
-			if (value == null) return;
-			priced = true;
-			shafts.addAll(value.lines());
+	// like RunningTotal: new entries added here w/ cached values, all again on the io thread
+	private void updateAllTimeLines(Minecraft client, int changes) {
+		JournalEntry first = journal.firstEntry();
+		MiningEntry firstMining = journal.firstMining();
+		if (allTimeAt == changes && first == allTimeFirst && firstMining == allTimeFirstMining) {
+			int entries = journal.entryCount();
+			int mining = journal.miningCount();
+			if (allTimeLines != null && (allTimeEntries < entries || allTimeMining < mining)) {
+				DropList.Lines added = new DropList.Lines();
+				for (JournalEntry entry : journal.entries(allTimeEntries)) added.shaft(money.value(entry));
+				for (MiningEntry entry : journal.mining(allTimeMining)) added.outside(money.lines(entry));
+				allTimeLines = allTimeLines.plus(added).summed();
+			}
+			allTimeEntries = entries;
+			allTimeMining = mining;
+			return;
 		}
-
-		void outside(List<ShaftValue.Line> lines) {
-			any = true;
-			if (lines == null) return;
-			priced = true;
-			outside.addAll(lines);
-		}
-
-		DropList list() {
-			if (!any) return DropList.NONE;
-			if (!priced) return DropList.NO_PRICES;
-			return DropList.of(shafts, outside, money.settings().isIronman(), TextPatterns.defaults(), ShaftNames.defaults());
+		if (allTimePending) return;
+		List<JournalEntry> all = journal.entries();
+		List<MiningEntry> mining = journal.mining(0);
+		try {
+			allTimePending = true;
+			CompletableFuture.supplyAsync(() -> {
+				DropList.Lines in = new DropList.Lines();
+				for (JournalEntry entry : all) in.shaft(money.compute(entry));
+				for (MiningEntry entry : mining) in.outside(money.computeLines(entry));
+				return in.summed();
+			}, io).whenComplete((lines, error) -> client.execute(() -> {
+				allTimePending = false;
+				if (error != null) LOGGER.warn("Could not add up all-time drops", error);
+				else allTimeLines = lines;
+				// on error too, else it retries every refresh
+				allTimeEntries = all.size();
+				allTimeMining = mining.size();
+				allTimeAt = changes;
+				allTimeFirst = all.isEmpty() ? null : all.getFirst();
+				allTimeFirstMining = mining.isEmpty() ? null : mining.getFirst();
+			}));
+		} catch (RejectedExecutionException e) {
+			// closing
+			allTimePending = false;
 		}
 	}
 

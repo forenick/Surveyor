@@ -142,6 +142,17 @@ class HudDropsTest {
 	}
 
 	@Test
+	void allTimeWaitsForTheIoThread() {
+		Box box = box(drops(Range.ALL_TIME));
+		HudRow waiting = HudBoxText.rows(box, empty(), false).get(1);
+		assertTrue(waiting.text().startsWith("§7."), "dots like other all-time values");
+		assertTrue(waiting.rule());
+		assertEquals(8, HudBoxText.rows(box, empty(), true).size(), "editor shows the example");
+		assertEquals("§7931 §dJasper", HudBoxText.rows(box, empty().drops(Range.ALL_TIME, list(0, 0)).drops(Range.ALL_TIME, withSources()), false)
+				.get(1).text());
+	}
+
+	@Test
 	void thisShaftOutside() {
 		Line shaft = drops(Range.SHAFT);
 		HudData data = empty().drops(Range.SHAFT, list(2, 0));

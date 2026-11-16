@@ -86,6 +86,8 @@ public final class HudBoxText {
 		Range range = line.range();
 		if (line.dash() && !data.inShaft() && HudValue.DROPS.followsShaft(range)) return List.of(HudRow.columns("§7" + HudFormat.MISSING, "", null, rule));
 		DropList list = data.drops(range, example);
+		// worked out on the io thread
+		if (list == null && range == Range.ALL_TIME && !example) return List.of(HudRow.columns("§7" + waiting(data.now()), "", null, rule));
 		if (list == null) list = DropList.NONE;
 		if (list.noPrices()) {
 			String none = ToastText.NO_PRICES;
