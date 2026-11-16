@@ -23,6 +23,7 @@ public final class LiveTracker {
 	private final List<Consumer<ShaftEvent>> listeners = new ArrayList<>();
 	private final List<Runnable> worldChanges = new ArrayList<>();
 	private final List<Consumer<String>> chatListeners = new ArrayList<>();
+	private final List<Consumer<List<String>>> tabListeners = new ArrayList<>();
 	private ClientLevel lastLevel;
 	private int tick;
 
@@ -33,6 +34,11 @@ public final class LiveTracker {
 	// raw chat (legacy), after the tracker had it
 	public void addChatListener(Consumer<String> listener) {
 		chatListeners.add(listener);
+	}
+
+	// same lines the tracker got, client thread
+	public void addTabListener(Consumer<List<String>> listener) {
+		tabListeners.add(listener);
 	}
 
 	// after the tracker, so a shaft left comes first
@@ -72,7 +78,9 @@ public final class LiveTracker {
 		}
 		if (client.level == null || tick % 10 != 0) return;
 		tracker.onScoreboard(now, GameText.scoreboardLines(client.level.getScoreboard()));
-		tracker.onTabList(now, GameText.tabListLines(client));
+		List<String> tab = GameText.tabListLines(client);
+		tracker.onTabList(now, tab);
+		tabListeners.forEach(listener -> listener.accept(tab));
 	}
 
 	private void onEvent(ShaftEvent event) {

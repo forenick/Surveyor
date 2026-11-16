@@ -13,6 +13,7 @@ import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.detection.Corpse;
 import dev.skysurveyor.detection.CorpseLoot;
 import dev.skysurveyor.detection.Shaft;
+import dev.skysurveyor.detection.TabListParser;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.hud.HudValue.Range;
 import dev.skysurveyor.journal.BreakEntry;
@@ -45,6 +46,8 @@ public final class HudData {
 	// the shafts (or last ones) colour code, null = none
 	private Character shaftColor;
 	private SessionTotals session = SessionTotals.NONE;
+	// pity widgets 2nd number, PITY holds the 1st
+	private Long pityMax;
 
 	public long now() {
 		return now;
@@ -347,6 +350,19 @@ public final class HudData {
 		return put(HudValue.SHAFTS_TODAY, extra.shaftsToday());
 	}
 
+	// null = no pity widget
+	public HudData pity(TabListParser.Pity pity) {
+		if (pity == null) return this;
+		pityMax = pity.max();
+		return put(HudValue.PITY, pity.now());
+	}
+
+	// the examples max when the number is the example
+	public Long pityMax(boolean example) {
+		if (values.get(key(HudValue.PITY, null, null)) != null) return pityMax;
+		return example ? EXAMPLE.pityMax : null;
+	}
+
 	// null = not known right now
 	public record Game(Integer fps, Long ping, Double tps, String clock, String modVersion, String minecraftVersion) {
 	}
@@ -406,6 +422,7 @@ public final class HudData {
 				.put(HudValue.MINED_METAL, Range.ALL_TIME, 2_140.7)
 				.put(HudValue.SPAWN_TIMER, 102_000L)
 				.put(HudValue.DRYSTREAK, 12L)
+				.pity(new TabListParser.Pity(1_498, 2_000))
 				.put(HudValue.SINCE_LAST_SHAFT, 48_000L)
 				.put(HudValue.CORPSES_LOOTED, Range.SHAFT, 2L)
 				.put(HudValue.CORPSES_LOOTED, 9L)

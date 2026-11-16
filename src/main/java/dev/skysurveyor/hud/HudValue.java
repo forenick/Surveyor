@@ -22,6 +22,8 @@ public enum HudValue {
 	SPAWN_TIMER("spawn_timer", "Spawn timer", Group.SPAWN, Kind.TIME, "Spawn: "),
 	// shafts since the last one of the lines shaft type
 	DRYSTREAK("drystreak", "Drystreak", Group.SPAWN, Kind.INTEGER, "Jasper drystreak: "),
+	// tab list pity widget, shows now/max
+	PITY("pity", "Shaft pity", Group.SPAWN, Kind.INTEGER, "Pity: "),
 	SINCE_LAST_SHAFT("since_last_shaft", "Time since last shaft", Group.SPAWN, Kind.TIME, "Since last shaft: "),
 	CORPSES_LOOTED("corpses_looted", "Corpses looted", Group.SESSION, Kind.INTEGER, "Lapis corpses: ", Range.values()),
 	SESSION_TIME("session_time", "Session length", Group.OTHER, Kind.TIME, "Session: "),
@@ -148,7 +150,7 @@ public enum HudValue {
 		static final List<String> SHAFTS = shafts();
 		static final List<String> CORPSES = CorpseType.ORDER.stream().map(HudValue::targetTag).toList();
 		// Add line order, docs/hud-rethink.md
-		static final List<HudValue> LISTED = List.of(SPAWN_TIMER, AVERAGE_SPAWN, SINCE_LAST_SHAFT, DRYSTREAK, SESSION_SHAFTS,
+		static final List<HudValue> LISTED = List.of(SPAWN_TIMER, AVERAGE_SPAWN, SINCE_LAST_SHAFT, DRYSTREAK, PITY, SESSION_SHAFTS,
 				SHAFTS_PER_HOUR, SHAFTS_TODAY, SESSION_POWDER, SESSION_CORPSE_FINE, MINED_METAL, CORPSES_LOOTED, SHAFT_TYPE,
 				SHAFT_TIME, SHAFT_CORPSES, SHAFT_COLD, SHAFT_CAMPFIRES, COINS, COINS_PER_SHAFT, OUTSIDE_COINS, SESSION_TIME,
 				PERSONAL_BEST, FPS, PING, TPS, CLOCK, MOD_VERSION, MINECRAFT_VERSION);
@@ -339,6 +341,8 @@ public enum HudValue {
 			case SESSION_POWDER, SHAFT_COLD -> "b";
 			// fine = rare
 			case SESSION_CORPSE_FINE -> "9";
+			// games colour for the pity number
+			case PITY -> "e";
 			default -> null;
 		};
 	}
@@ -457,6 +461,8 @@ public enum HudValue {
 			case SPAWN_TIMER -> "Mining time since your last shaft. Block hits and pickaxe abilities in the Dwarven Mines "
 					+ "count, gaps over 40 s count as 40 s.";
 			case DRYSTREAK -> "Shafts since your last shaft of one type, f.e. Jasper. Any variant counts. 0 while you're in one.";
+			case PITY -> "The game's shaft pity from the tab list: a shaft is guaranteed when it reaches the second number. "
+					+ "Needs the Pity widget in your tab list, else it shows -.";
 			case SINCE_LAST_SHAFT -> "Time since you left your last shaft. - while you're in one.";
 			case CORPSES_LOOTED -> "Corpses you looted of one type, f.e. Lapis.";
 			case SESSION_TIME -> "How long this session has been going.";

@@ -347,7 +347,11 @@ public final class HudBoxText {
 
 	static String text(HudValue value, Range range, String target, int format, HudData data, boolean example) {
 		Object v = value(value, range, target, data, example);
-		return v == null && rate(value, range) ? waiting(data.now()) : formatted(value, range, format, v);
+		if (v == null && rate(value, range)) return waiting(data.now());
+		String shown = formatted(value, range, format, v);
+		Long max = v == null || value != HudValue.PITY ? null : data.pityMax(example);
+		// 1,498/2,000, rules + maths use the 1st
+		return max == null ? shown : shown + "/" + HudFormat.format(value.kind(), format, max);
 	}
 
 	// rates wait for 1 saved shaft + JournalStats.MIN_RATE_MILLIS

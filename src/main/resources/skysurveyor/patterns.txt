@@ -29,6 +29,8 @@ cave_in                ^The mineshaft entrance has caved in\.\.\. it doesn't loo
 
 tab.corpses_header     ^Frozen Corpses:$
 tab.corpse             ^ (?<type>\w+): (?<status>(?:NOT )?LOOTED)$
+# pity widget, max read from the line not hardcoded
+tab.pity_mineshafts    ^ Glacite Mineshafts: (?<now>[\d,]+)/(?<max>[\d,]+)$
 
 loot.start             ^  (?<type>[A-Z]+) CORPSE LOOT!$
 loot.bonus             ^  \+1 bonus drop!$

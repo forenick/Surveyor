@@ -15,6 +15,7 @@ import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.detection.Corpse;
 import dev.skysurveyor.detection.RecordingReplay;
 import dev.skysurveyor.detection.ShaftEvent;
+import dev.skysurveyor.detection.TabListParser;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.hud.HudData.SessionTotals;
 import dev.skysurveyor.hud.HudData.Totals;
@@ -671,6 +672,33 @@ class HudTest {
 		assertNull(HudRules.colors(rules, HudBoxText.values(at90, false)).get("spawn"), "1:30.9 shows as 1:30, which isn't over 1:30");
 		HudData at91 = HudData.live(SessionTotals.NONE, Totals.NONE, null, 91_000L, null, 0, ShaftNames.defaults());
 		assertEquals("c", HudRules.colors(rules, HudBoxText.values(at91, false)).get("spawn"));
+	}
+
+	@Test
+	void pityShowsBothNumbers() {
+		HudData none = HudData.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults());
+		HudData data = HudData.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults())
+				.pity(new TabListParser.Pity(1_498, 2_000));
+		assertEquals("1,498/2,000", HudBoxText.text(HudValue.PITY, null, 0, data, false));
+		assertEquals("1.5k/2.0k", HudBoxText.text(HudValue.PITY, null, 1, data, false), "short format on both");
+		assertEquals("-", HudBoxText.text(HudValue.PITY, null, 0, none, false), "no widget");
+		assertEquals("1,498/2,000", HudBoxText.text(HudValue.PITY, null, 0, none, true), "editor example");
+		assertEquals(1498.0, data.number(HudValue.PITY, null, false), "maths use the 1st number");
+
+		Line line = new Line(HudValue.PITY);
+		Box box = new Box();
+		box.lines.add(line);
+		assertEquals("§7Pity: §e1,498/2,000", HudBoxText.lines(box, data, false).getFirst());
+		assertEquals("§7Pity: §e-", HudBoxText.lines(box, none, false).getFirst());
+		line.advanced = true;
+		line.text = "Shaft &v{pity} &r({pity:short})";
+		assertEquals("§7Shaft §f1,498/2,000 §r§7(1.5k/2.0k)", HudBoxText.lines(box, data, false).getFirst());
+
+		List<HudRules.Rule> rules = HudRules.parse(List.of("{pity} >= 1500 &c"));
+		assertNull(HudRules.colors(rules, HudBoxText.values(data, false)).get("pity"));
+		HudData at1500 = HudData.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults())
+				.pity(new TabListParser.Pity(1_500, 2_000));
+		assertEquals("c", HudRules.colors(rules, HudBoxText.values(at1500, false)).get("pity"));
 	}
 
 	@Test

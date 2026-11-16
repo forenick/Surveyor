@@ -37,6 +37,7 @@ import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.detection.LiveTracker;
 import dev.skysurveyor.detection.Shaft;
+import dev.skysurveyor.detection.TabListParser;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.hud.HudData.SessionTotals;
 import dev.skysurveyor.hud.HudData.Totals;
@@ -138,6 +139,9 @@ public final class LiveHud {
 	private Path file;
 	private int tick;
 	private final TickRate tickRate = new TickRate();
+	private final TabListParser tabList = new TabListParser(TextPatterns.defaults());
+	// client thread. null = no widget, or a new world till the next tab list
+	private TabListParser.Pity pity;
 	private final PingTimer pingTimer = new PingTimer();
 
 	private record Prepared(Box box, List<String> lines, HudRenderer.Bounds bounds) {
@@ -152,6 +156,15 @@ public final class LiveHud {
 				list -> MoneyStats.coins(list, money::value), list -> MoneyStats.coins(list, money::compute));
 		outsideAllTime = new RunningTotal<>("all-time outside coins", journal::miningCount, journal::firstMining, journal::mining,
 				list -> MoneyStats.outside(list, money::value), list -> MoneyStats.outside(list, this::ioOutside));
+	}
+
+	public void onTabList(List<String> lines) {
+		pity = tabList.pity(lines);
+	}
+
+	// old island's number never lingers after a warp
+	public void onWorldChange() {
+		pity = null;
 	}
 
 	public void start(Minecraft client) {
@@ -332,6 +345,7 @@ public final class LiveHud {
 						outsideAllTime.total,
 						session == null ? null : session.id(), breakMillis, shaft != null ? shaftCoins : null))
 				.extra(extra(session, shaft, now))
+				.pity(pity)
 				.game(game(client, now));
 		prepared = null;
 	}

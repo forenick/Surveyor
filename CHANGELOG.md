@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.25.0-alpha.4
+- Shaft pity HUD line, from the tab list's Pity widget.
+
 ### 0.25.0-alpha.3
 - Line page: Period row instead of Range, and the line's full name on top, f.e. "Coins per hour".
 - Shafts lines switch between session, today, per hour and all-time on the Period row.
