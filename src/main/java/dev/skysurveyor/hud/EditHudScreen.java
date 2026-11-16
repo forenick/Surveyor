@@ -148,8 +148,8 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 			+ "§fBoxes §7Drag a box to move it. It snaps to the screen edges and other boxes, hold Ctrl to place it "
 			+ "freely. Arrow keys nudge the selected box, scrolling on it resizes it. Click a box to edit it.\n"
 			+ "§fLines §7Add line shows every value, hover one to see what it counts. Click a line to change its "
-			+ "label, period, format and colours. Drag the grip to move it, untick to hide it. Some values can show a bar: pick "
-			+ "it under Show.\n"
+			+ "label, period, format and colours. Drag the grip to move it, untick to hide it. Some values can show a bar or a "
+			+ "chart: pick it under Show.\n"
 			+ "§fPeriods §7This shaft is the shaft you're in. Outside a shaft, the last one. Session is this session, it "
 			+ "ends after 15 min without mining in the Dwarven Mines or shafting. Per hour is this session's amount per "
 			+ "hour, breaks over 2 min left out. All-time is everything in your journal. In Add line, click a period "
@@ -1713,10 +1713,13 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 	// "Show as" doesnt fit the key column
 	private FlowLayout showRow(Line line) {
 		ShowAs now = line.showAs();
+		boolean chart = line.hudValue().graph(line.range()) == HudValue.Graph.CHART;
+		String graph = chart ? "your last 12 shafts' spawn times, dashes = this average" : "a bar";
 		Grid options = new Grid(3, KEY);
 		tip(options.add(choice("Text", now == ShowAs.TEXT, () -> line.showAs(ShowAs.TEXT))), "The number only");
-		tip(options.add(choice("Both", now == ShowAs.BOTH, () -> line.showAs(ShowAs.BOTH))), "The number with a bar under it");
-		tip(options.add(choice("Bar", now == ShowAs.GRAPH, () -> line.showAs(ShowAs.GRAPH))), "A bar without the number");
+		tip(options.add(choice("Both", now == ShowAs.BOTH, () -> line.showAs(ShowAs.BOTH))), "The number with " + graph + " under it");
+		tip(options.add(choice(chart ? "Chart" : "Bar", now == ShowAs.GRAPH, () -> line.showAs(ShowAs.GRAPH))),
+				chart ? "Your last 12 shafts' spawn times without the number" : "A bar without the number");
 		return keyRow("Show", options);
 	}
 

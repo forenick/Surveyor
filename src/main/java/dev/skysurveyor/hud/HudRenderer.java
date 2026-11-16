@@ -79,7 +79,9 @@ public final class HudRenderer {
 				};
 				drawLine(graphics, font, row.text(), x, y);
 			}
-			if (row.graph() != null) drawGraph(graphics, row.graph(), PADDING, y + (row.text() == null ? 0 : font.lineHeight) + HudGraph.ABOVE, textWidth);
+			if (row.graph() != null) {
+				drawGraph(graphics, row.graph(), box.align, PADDING, y + (row.text() == null ? 0 : font.lineHeight) + HudGraph.ABOVE, textWidth);
+			}
 			y += row.height(font.lineHeight);
 			if (i < rows.size() - 1) y += row.gapBelow(LINE_GAP);
 		}
@@ -98,12 +100,30 @@ public final class HudRenderer {
 		graphics.pose().popMatrix();
 	}
 
-	private static void drawGraph(GuiGraphicsExtractor graphics, HudGraph graph, int x, int y, int width) {
+	private static void drawGraph(GuiGraphicsExtractor graphics, HudGraph graph, HudLayout.Align align, int x, int y, int width) {
 		switch (graph) {
 			case HudGraph.Bar bar -> {
 				int filled = bar.filled(width);
 				graphics.fill(x, y, x + width, y + bar.height(), HudGraph.Bar.TRACK);
 				if (filled > 0) graphics.fill(x, y, x + filled, y + bar.height(), bar.argb());
+			}
+			case HudGraph.Chart chart -> {
+				int w = chart.width();
+				int left = x + switch (align) {
+					case LEFT -> 0;
+					case CENTER -> (width - w) / 2;
+					case RIGHT -> width - w;
+				};
+				int bottom = y + chart.height();
+				for (int i = 0; i < chart.columns().size(); i++) {
+					int cx = left + i * (HudGraph.Chart.COLUMN + HudGraph.Chart.GAP);
+					graphics.fill(cx, bottom - chart.columnHeight(i), cx + HudGraph.Chart.COLUMN, bottom, chart.columns().get(i).argb());
+				}
+				Integer lineY = chart.lineY();
+				if (lineY == null) return;
+				for (int dx = 0; dx < w; dx += 2 * HudGraph.Chart.DASH) {
+					graphics.fill(left + dx, y + lineY, left + Math.min(dx + HudGraph.Chart.DASH, w), y + lineY + 1, HudGraph.Chart.LINE);
+				}
 			}
 		}
 	}

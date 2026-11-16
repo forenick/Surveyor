@@ -792,8 +792,75 @@ class HudTest {
 		assertEquals(9 + 1 + 9 + 1 + 3, HudRow.height(List.of(text, both), 9, 1), "1 px above, no gap under the last");
 		assertEquals(9 + 1 + 3 + 2 + 9, HudRow.height(List.of(both, text), 9, 1), "2 px under a bar");
 		assertEquals(9 + 1 + 1 + 3, HudRow.height(List.of(text, bar), 9, 1));
+		assertEquals(9 + 1 + 16, HudRow.height(List.of(new HudRow("a", new HudGraph.Chart(List.of(), null))), 9, 1), "chart 16 px");
 		assertEquals(0, HudRow.minWidth(List.of(text)));
 		assertEquals(60, HudRow.minWidth(List.of(text, bar)));
+	}
+
+	private static JournalEntry timed(String id, Long search) {
+		return EntryBuilder.entry().shaftId(id).searchMillis(search).build();
+	}
+
+	@Test
+	void lastSpawnsSkipUntimedAndKeepTheNewest12() {
+		List<JournalEntry> entries = new ArrayList<>();
+		for (int i = 1; i <= 14; i++) entries.add(timed("JADE_1", i * 1_000L));
+		entries.add(timed("JASP_1", null));
+		List<HudData.Spawn> spawns = HudData.lastSpawns(entries);
+		assertEquals(12, spawns.size());
+		assertEquals(new HudData.Spawn(3_000, "JADE"), spawns.getFirst(), "oldest left, 2 oldest dropped");
+		assertEquals(new HudData.Spawn(14_000, "JADE"), spawns.getLast(), "untimed one skipped");
+		assertEquals(List.of(new HudData.Spawn(5_000, "TOPA")), HudData.lastSpawns(List.of(timed("TOPA_1", 5_000L))));
+		assertEquals(List.of(), HudData.lastSpawns(List.of(timed("TOPA_1", null))));
+	}
+
+	@Test
+	void spawnChartScale() {
+		ShaftNames names = ShaftNames.defaults();
+		List<HudData.Spawn> spawns = List.of(new HudData.Spawn(40_000, "JADE"), new HudData.Spawn(80_000, "JASP"),
+				new HudData.Spawn(0, "ONYX"));
+		HudGraph.Chart chart = HudBoxText.spawnChart(spawns, 60_000.0, names);
+		assertEquals(List.of(new HudGraph.Column(0.5, 0xFF000000 | names.rgb("JADE")), new HudGraph.Column(1, 0xFF000000 | names.rgb("JASP")),
+				new HudGraph.Column(0, 0xFF000000 | names.rgb("ONYX"))), chart.columns(), "longest = full height");
+		assertEquals(0.75, chart.line());
+		assertEquals(8, chart.columnHeight(0));
+		assertEquals(16, chart.columnHeight(1));
+		assertEquals(1, chart.columnHeight(2), "never under 1 px");
+		assertEquals(4, chart.lineY(), "12 px up from the bottom");
+		assertEquals(14, chart.width(), "3 columns of 4 + 2 gaps");
+		HudGraph.Chart over = HudBoxText.spawnChart(spawns, 160_000.0, names);
+		assertEquals(0.25, over.columns().get(0).height(), "avg over the longest sets the scale");
+		assertEquals(0, over.lineY());
+		assertNull(HudBoxText.spawnChart(spawns, null, names).line(), "no average, no line");
+		assertNull(HudBoxText.spawnChart(List.of(), 60_000.0, names), "no shafts, no chart");
+		assertEquals(1, HudBoxText.spawnChart(List.of(new HudData.Spawn(30_000, "JADE")), null, names).columns().size());
+		assertEquals(59, HudBoxText.spawnChart(HudData.EXAMPLE.recentSpawns(false), null, names).width(), "12 columns");
+	}
+
+	@Test
+	void averageSpawnChartRows() {
+		HudData data = HudData.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults())
+				.recentSpawns(List.of(new HudData.Spawn(40_000, "JADE"), new HudData.Spawn(80_000, "JASP")));
+		data.set(HudValue.AVERAGE_SPAWN, Range.SESSION, 60_000L);
+		Line line = new Line(HudValue.AVERAGE_SPAWN);
+		line.prefix = "Avg: ";
+		line.valueColor = null;
+		Box box = pityBox(line);
+		line.showAs(HudLayout.ShowAs.BOTH);
+		HudRow row = HudBoxText.rows(box, data, false).getFirst();
+		assertEquals("§7Avg: §f1:00", row.text());
+		assertEquals(0.75, ((HudGraph.Chart) row.graph()).line());
+		line.showAs(HudLayout.ShowAs.GRAPH);
+		assertEquals("§7Avg", HudBoxText.rows(box, data, false).getFirst().text());
+		line.setRange(Range.SHAFT);
+		assertEquals(HudLayout.ShowAs.TEXT, line.showAs(), "this shaft has no chart");
+		assertEquals("graph", line.showAs, "kept for the other periods");
+		assertNull(HudBoxText.rows(box, data, false).getFirst().graph());
+		line.setRange(Range.ALL_TIME);
+		assertNull(((HudGraph.Chart) HudBoxText.rows(box, data, false).getFirst().graph()).line(), "no all-time avg here");
+		HudData none = HudData.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults());
+		assertNull(HudBoxText.rows(box, none, false).getFirst().graph(), "no shafts, no chart");
+		assertEquals(12, ((HudGraph.Chart) HudBoxText.rows(box, none, true).getFirst().graph()).columns().size(), "editor example");
 	}
 
 	@Test

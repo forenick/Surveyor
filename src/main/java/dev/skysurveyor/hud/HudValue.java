@@ -125,7 +125,9 @@ public enum HudValue {
 	// what a line can draw under or instead of its number
 	public enum Graph {
 		NONE,
-		BAR
+		BAR,
+		// last shafts as columns
+		CHART
 	}
 
 	// what a line picks besides the range, f.e. {dry:jasper}
@@ -566,7 +568,12 @@ public enum HudValue {
 
 	// range = the lines period
 	public Graph graph(Range range) {
-		return this == PITY ? Graph.BAR : Graph.NONE;
+		return switch (this) {
+			case PITY -> Graph.BAR;
+			// this shaft is 1 number, no chart
+			case AVERAGE_SPAWN -> range == Range.SESSION || range == Range.ALL_TIME ? Graph.CHART : Graph.NONE;
+			default -> Graph.NONE;
+		};
 	}
 
 	public boolean hasNumber() {

@@ -48,6 +48,8 @@ public final class HudData {
 	private SessionTotals session = SessionTotals.NONE;
 	// pity widgets 2nd number, PITY holds the 1st
 	private Long pityMax;
+	// oldest 1st, empty = none
+	private List<Spawn> recentSpawns = List.of();
 
 	public long now() {
 		return now;
@@ -363,6 +365,33 @@ public final class HudData {
 		return example ? EXAMPLE.pityMax : null;
 	}
 
+	// a timed shaft for the chart. type = shaft code, null = unknown
+	public record Spawn(long millis, String type) {
+	}
+
+	// display choice
+	public static final int RECENT_SHAFTS = 12;
+
+	// last timed shafts, oldest 1st
+	public static List<Spawn> lastSpawns(List<JournalEntry> entries) {
+		List<Spawn> spawns = new ArrayList<>();
+		for (int i = entries.size() - 1; i >= 0 && spawns.size() < RECENT_SHAFTS; i--) {
+			JournalEntry entry = entries.get(i);
+			if (entry.searchMillis() != null) spawns.add(new Spawn(entry.searchMillis(), entry.shaftType()));
+		}
+		return List.copyOf(spawns.reversed());
+	}
+
+	public HudData recentSpawns(List<Spawn> spawns) {
+		recentSpawns = List.copyOf(spawns);
+		return this;
+	}
+
+	// the examples when there are none yet
+	public List<Spawn> recentSpawns(boolean example) {
+		return recentSpawns.isEmpty() && example ? EXAMPLE.recentSpawns : recentSpawns;
+	}
+
 	// null = not known right now
 	public record Game(Integer fps, Long ping, Double tps, String clock, String modVersion, String minecraftVersion) {
 	}
@@ -423,6 +452,11 @@ public final class HudData {
 				.put(HudValue.SPAWN_TIMER, 102_000L)
 				.put(HudValue.DRYSTREAK, 12L)
 				.pity(new TabListParser.Pity(1_498, 2_000))
+				// mockup hud-graphs-v1, real journal shafts
+				.recentSpawns(List.of(new Spawn(16_000, "UMBE"), new Spawn(4_000, "TITA"), new Spawn(79_000, "FAIR"),
+						new Spawn(81_000, "JASP"), new Spawn(41_000, "TUNG"), new Spawn(42_000, "CITR"), new Spawn(80_000, "ONYX"),
+						new Spawn(93_000, "JADE"), new Spawn(81_000, "UMBE"), new Spawn(91_000, "TITA"), new Spawn(78_000, "SAPP"),
+						new Spawn(98_000, "JASP")))
 				.put(HudValue.SINCE_LAST_SHAFT, 48_000L)
 				.put(HudValue.CORPSES_LOOTED, Range.SHAFT, 2L)
 				.put(HudValue.CORPSES_LOOTED, 9L)

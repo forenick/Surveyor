@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.25.0-alpha.6
+- Average spawn can show your last 12 shafts as bars in each shaft's colour.
+
 ### 0.25.0-alpha.5
 - Shaft pity can show as a bar: Show on its line page.
 

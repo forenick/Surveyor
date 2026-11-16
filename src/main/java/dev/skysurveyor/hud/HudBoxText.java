@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.hud.HudExpr.Node;
 import dev.skysurveyor.hud.HudExpr.Val;
 import dev.skysurveyor.hud.HudLayout.Box;
@@ -87,8 +88,26 @@ public final class HudBoxText {
 				if (!(now instanceof Number n) || max == null || max <= 0) yield null;
 				yield new HudGraph.Bar(n.doubleValue() / max, argb(line.valueColor != null ? line.valueColor : box.valueColor));
 			}
+			case CHART -> {
+				Object avg = value(value, line.range(), line.target(), data, example);
+				yield spawnChart(data.recentSpawns(example), avg instanceof Number n ? n.doubleValue() : null, ShaftNames.defaults());
+			}
 			case NONE -> null;
 		};
+	}
+
+	// scale = longest shaft or the avg, whichever is bigger
+	static HudGraph.Chart spawnChart(List<HudData.Spawn> spawns, Double average, ShaftNames names) {
+		if (spawns.isEmpty()) return null;
+		double scale = average == null ? 0 : average;
+		for (HudData.Spawn spawn : spawns) scale = Math.max(scale, spawn.millis());
+		if (scale <= 0) scale = 1;
+		List<HudGraph.Column> columns = new ArrayList<>();
+		for (HudData.Spawn spawn : spawns) {
+			int rgb = spawn.type() == null ? 0xFFFFFF : names.rgb(spawn.type());
+			columns.add(new HudGraph.Column(spawn.millis() / scale, 0xFF000000 | rgb));
+		}
+		return new HudGraph.Chart(columns, average == null ? null : average / scale);
 	}
 
 	static int argb(String code) {

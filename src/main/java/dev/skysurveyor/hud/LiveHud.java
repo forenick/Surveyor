@@ -102,6 +102,10 @@ public final class LiveHud {
 	private Map<String, Long> savedDry = Map.of();
 	private int dryEntries = -1;
 	private JournalEntry dryFirst;
+	// avg spawn chart, redone when a shaft is saved
+	private List<HudData.Spawn> recentSpawns = List.of();
+	private int spawnEntries = -1;
+	private JournalEntry spawnFirst;
 	// pbs over the whole journal, done on the io thread. key -> result, client thread only
 	private Map<String, PersonalBests.Result> pbResults = Map.of();
 	private List<PersonalBests.Def> pbList;
@@ -346,8 +350,19 @@ public final class LiveHud {
 						session == null ? null : session.id(), breakMillis, shaft != null ? shaftCoins : null))
 				.extra(extra(session, shaft, now))
 				.pity(pity)
+				.recentSpawns(recentSpawns())
 				.game(game(client, now));
 		prepared = null;
+	}
+
+	private List<HudData.Spawn> recentSpawns() {
+		JournalEntry first = journal.firstEntry();
+		if (journal.entryCount() != spawnEntries || first != spawnFirst) {
+			recentSpawns = HudData.lastSpawns(journal.entries());
+			spawnEntries = journal.entryCount();
+			spawnFirst = first;
+		}
+		return recentSpawns;
 	}
 
 	private HudData.Extra extra(Journal.Session session, Shaft shaft, long now) {
