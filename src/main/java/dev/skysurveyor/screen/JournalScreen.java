@@ -160,6 +160,12 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 	private static final int BAR_GAP = 4;
 	private static final int ARROW_WIDTH = 16;
 	private static final int INDENT = 6;
+	private static final int DOT = 3;
+	private static final int DOT_GAP = 2;
+	private static final int DOTS_MARGIN = 3;
+	private static final int ARROW_TEX = 3;
+	private static final int ARROW_PAD = 3;
+	private static final int ARROWS_WIDTH = 2 * (ARROW_TEX + 2 * ARROW_PAD);
 	// display choice
 	private static final int DAY_GAP = 8;
 	// display choice
@@ -1363,11 +1369,18 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		row.surface(Surface.flat(0x14FFFFFF));
 		row.padding(Insets.of(2, 2, 4, 1));
 		row.margins(Insets.bottom(4));
-		LabelComponent name = label("§7Range §e" + statsRange.displayName());
+		int count = StatsRange.values().length;
+		int widest = 0;
+		for (StatsRange range : StatsRange.values()) widest = Math.max(widest, font.width(range.displayName()));
+		// row padding 4 + 1
+		int room = statsLeftRoom() - 5;
+		RangeFit.Fit fit = RangeFit.fit(room, font.width("Range "), widest, dotsWidth(count), ARROWS_WIDTH);
+		LabelComponent name = label((fit == RangeFit.Fit.FULL ? "§7Range §e" : "§e") + statsRange.displayName());
 		name.horizontalSizing(Sizing.expand());
 		row.child(name);
-		row.child(cycler(statsRange.ordinal(), StatsRange.values().length, step -> statsRange = statsRange.next(step)));
-		List<Component> tooltip = List.of(Component.literal("§fTime range"),
+		row.child(cycler(statsRange.ordinal(), count, fit != RangeFit.Fit.NO_DOTS, step -> statsRange = statsRange.next(step)));
+		String title = fit == RangeFit.Fit.FULL ? "§fTime range" : "§fRange §e" + statsRange.displayName();
+		List<Component> tooltip = List.of(Component.literal(title),
 				Component.literal("§7Which sessions the whole Stats tab counts"),
 				Component.literal("§8Click the arrows to cycle"));
 		applyTooltip(row, tooltip);
@@ -1383,18 +1396,24 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 
 	// dots show where u are, arrows wrap around
 	private FlowLayout cycler(int index, int count, IntConsumer step) {
+		return cycler(index, count, true, step);
+	}
+
+	private FlowLayout cycler(int index, int count, boolean withDots, IntConsumer step) {
 		FlowLayout cycler = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
 		cycler.verticalAlignment(VerticalAlignment.CENTER);
-		FlowLayout dots = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
-		dots.gap(2);
-		dots.margins(Insets.right(3));
-		for (int i = 0; i < count; i++) {
-			BoxComponent dot = UIComponents.box(Sizing.fixed(3), Sizing.fixed(3));
-			dot.fill(true);
-			dot.color(Color.ofArgb(i == index ? 0xFFFFFF55 : 0xFF555555));
-			dots.child(dot);
+		if (withDots) {
+			FlowLayout dots = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
+			dots.gap(DOT_GAP);
+			dots.margins(Insets.right(DOTS_MARGIN));
+			for (int i = 0; i < count; i++) {
+				BoxComponent dot = UIComponents.box(Sizing.fixed(DOT), Sizing.fixed(DOT));
+				dot.fill(true);
+				dot.color(Color.ofArgb(i == index ? 0xFFFFFF55 : 0xFF555555));
+				dots.child(dot);
+			}
+			cycler.child(dots);
 		}
-		cycler.child(dots);
 		cycler.child(cyclerArrow(PREV_ARROW, () -> step.accept(-1)));
 		cycler.child(cyclerArrow(OPEN_ARROW, () -> step.accept(1)));
 		return cycler;
@@ -1403,8 +1422,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 	// padding = bigger click area
 	private UIComponent cyclerArrow(Identifier texture, Runnable action) {
 		FlowLayout arrow = new HoverFlow(Sizing.content(), Sizing.content(), HoverFlow.SMALL);
-		arrow.padding(Insets.of(2, 2, 3, 3));
-		arrow.child(UIComponents.texture(texture, 0, 0, 3, 5, 3, 5).blend(true));
+		arrow.padding(Insets.of(2, 2, ARROW_PAD, ARROW_PAD));
+		arrow.child(UIComponents.texture(texture, 0, 0, ARROW_TEX, 5, ARROW_TEX, 5).blend(true));
 		arrow.mouseDown().subscribe((event, doubleClick) -> {
 			action.run();
 			rebuild(true);
@@ -1592,7 +1611,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		int tier = Surveyor.MONEY.settings().metalTierUsed().tier();
 		String text = HudData.pbText(def, result, tier);
 		// scale 4: tier word would wrap the label to 3 lines
-		int room = (width - 2 * PADDING) * STATS_LEFT / 100 - 2 * COLUMN_PADDING - 20;
+		int room = statsLeftRoom() - 20;
 		if (stat == Stat.SHAFT_METAL && font.width(key + " " + text) > room) text = result.entry().metal().amount(tier);
 		String color = switch (stat) {
 			case SHAFT_COINS, SESSION_COINS, SESSION_COIN_RATE -> Math.round(result.value()) < 0 ? "§c" : "§6";
@@ -2512,6 +2531,15 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		int used = 2 * PADDING + 2 * BAR_PADDING + BAR_GAP * items.size() + 2 * ARROW_WIDTH + 2 * BAR_GAP;
 		for (UIComponent item : items) used += fixedWidth(item);
 		return width - used;
+	}
+
+	// stats left column inside its padding
+	private int statsLeftRoom() {
+		return (width - 2 * PADDING) * STATS_LEFT / 100 - 2 * COLUMN_PADDING;
+	}
+
+	private static int dotsWidth(int count) {
+		return count * DOT + (count - 1) * DOT_GAP + DOTS_MARGIN;
 	}
 
 	// fixed sizing only

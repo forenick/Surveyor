@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.25.0-alpha.20
+- Stats range names fit on one line on small screens.
+
 ### 0.25.0-alpha.19
 - Journal updates while it's open, also when opened right after launch.
 - Esc in the journal steps back one step before it closes it.
