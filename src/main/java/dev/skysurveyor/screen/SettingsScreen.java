@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 
+import com.mojang.blaze3d.platform.NativeImage;
 import io.wispforest.owo.ui.base.BaseOwoScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.LabelComponent;
@@ -26,6 +27,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
@@ -63,6 +65,8 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> {
 	private static final int FIELD = 44;
 	// below this the control goes under the text
 	private static final int MIN_TEXT = 140;
+	// below this each card sizes its own control, display choice
+	private static final int NARROW = 560;
 	private static final int TIP_WIDTH = 200;
 	private static final int TIP_MARGIN = 5;
 	// typed number applies after this many quiet ticks or on click away
@@ -74,6 +78,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> {
 	private static final Identifier RADIO_OFF = icon("radio_off_icon");
 	private static final Identifier CHECK_ICON = icon("check_icon");
 	private static final Identifier CROSS_ICON = icon("cross_icon");
+	private static final Map<Identifier, Integer> ICON_WIDTHS = new HashMap<>();
 	// owo's tooltips dont wrap or stay on screen
 	private static final ClientTooltipPositioner FIT = (screenW, screenH, x, y, w, h) -> new Vector2i(
 			clamp(x + 12 + w <= screenW - TIP_MARGIN ? x + 12 : x - 12 - w, w, screenW), clamp(y - 12, h, screenH));
@@ -89,6 +94,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> {
 	private TextBoxComponent search;
 	private FlowLayout categoryHead;
 	private ButtonComponent resetCategory;
+	private boolean resetArmed;
 	private LabelComponent bazaarAge;
 	private LabelComponent binsAge;
 	private String bazaarText;
@@ -258,6 +264,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> {
 		sectionHeads.clear();
 		categoryHead = null;
 		resetCategory = null;
+		resetArmed = false;
 		bazaarAge = null;
 		binsAge = null;
 		bazaarText = null;
@@ -287,7 +294,12 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> {
 			});
 			row.padding(Insets.horizontal(4));
 			row.gap(4);
-			row.child(UIComponents.texture(icon(c.icon()), 0, 0, 8, 8, 8, 8));
+			// fixed 8 wide so names line up, icon drawn at its own width
+			FlowLayout iconBox = UIContainers.horizontalFlow(Sizing.fixed(8), Sizing.fixed(8));
+			Identifier icon = icon(c.icon());
+			int iconWidth = iconWidth(icon);
+			iconBox.child(UIComponents.texture(icon, 0, 0, iconWidth, 8, iconWidth, 8));
+			row.child(iconBox);
 			LabelComponent name = label((on ? "§e" : searching() && hits == 0 ? "§8" : "§f") + c.name());
 			name.horizontalSizing(Sizing.expand());
 			row.child(name);
@@ -346,9 +358,49 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> {
 		main.child(wrapped("§7" + c.description()));
 		sections(c);
 		if (c.id().equals(SettingsList.MONEY)) prices();
-		resetCategory = new IconButton(Component.literal("§cReset all"), RESET_ALL_ICON, 8, 8, b -> apply(c::reset));
+		armReset(false);
+	}
+
+	// asks twice like edit hud. new button each time, owo doesnt re-measure a changed label
+	private void armReset(boolean armed) {
+		resetArmed = armed;
+		boolean shown = resetCategory != null && resetCategory.hasParent();
+		if (resetCategory != null) {
+			tips.remove(resetCategory);
+			if (shown) {
+				dropFocusIn(resetCategory);
+				categoryHead.removeChild(resetCategory);
+			}
+		}
+		Category c = category(category);
+		resetCategory = new IconButton(Component.literal(armed ? "§cReally reset all?" : "§cReset all"), RESET_ALL_ICON, 8, 8, b -> {
+			if (!resetArmed) {
+				armReset(true);
+				return;
+			}
+			armReset(false);
+			apply(c::reset);
+		});
 		resetCategory.verticalSizing(Sizing.fixed(BUTTON));
-		tip(resetCategory, "§fReset every " + c.name() + " setting to its default");
+		tip(resetCategory, armed ? "§fClick again to reset every " + c.name() + " setting to its default. This can't be undone."
+				: "§fReset every " + c.name() + " setting to its default");
+		if (shown) categoryHead.child(resetCategory);
+	}
+
+	private void dropFocusIn(UIComponent removed) {
+		for (UIComponent f = root.focusHandler().focused(); f != null; f = f.parent()) {
+			if (f == removed) {
+				root.focusHandler().focus(null, null);
+				return;
+			}
+		}
+	}
+
+	// any click off the armed button disarms it, like edit hud
+	@Override
+	public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
+		if (resetArmed && !resetCategory.isInBoundingBox(click.x(), click.y())) armReset(false);
+		return super.mouseClicked(click, doubled);
 	}
 
 	private void sections(Category c) {
@@ -441,7 +493,10 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> {
 		// only there when something isnt default, like the per setting ones
 		boolean show = !category(category).isDefault(settings);
 		if (show && !resetCategory.hasParent()) categoryHead.child(resetCategory);
-		else if (!show && resetCategory.hasParent()) categoryHead.removeChild(resetCategory);
+		else if (!show && resetCategory.hasParent()) {
+			categoryHead.removeChild(resetCategory);
+			if (resetArmed) armReset(false);
+		}
 	}
 
 	private void tip(UIComponent c, String text) {
@@ -478,24 +533,37 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> {
 		return label;
 	}
 
-	// widest of all settings, so controls line up
-	private int controlWidth() {
+	// widest of all settings, so controls line up. narrow screens: own width, more room for text
+	private int controlWidth(Setting of) {
+		if (width < NARROW) return controlWidthOf(of);
 		int widest = toggleWidth();
 		for (Category c : SettingsList.CATEGORIES) {
-			for (Setting setting : c.settings()) {
-				int w = switch (setting) {
-					case Choice<?> choice -> {
-						int text = 0;
-						for (Option<?> option : choice.options()) text = Math.max(text, font.width(option.label()));
-						yield 2 + 8 + 4 + text + 2;
-					}
-					case Setting.Number number -> FIELD + 3 + font.width(number.unit());
-					case Setting.Toggle toggle -> toggleWidth();
-				};
-				widest = Math.max(widest, w);
-			}
+			for (Setting setting : c.settings()) widest = Math.max(widest, controlWidthOf(setting));
 		}
 		return widest;
+	}
+
+	private int controlWidthOf(Setting setting) {
+		return switch (setting) {
+			case Choice<?> choice -> {
+				int text = 0;
+				for (Option<?> option : choice.options()) text = Math.max(text, font.width(option.label()));
+				yield 2 + 8 + 4 + text + 2;
+			}
+			case Setting.Number number -> FIELD + 3 + font.width(number.unit());
+			case Setting.Toggle toggle -> toggleWidth();
+		};
+	}
+
+	// read once, f.e. journal_icon is 7 wide
+	private int iconWidth(Identifier icon) {
+		return ICON_WIDTHS.computeIfAbsent(icon, id -> {
+			try (var in = minecraft.getResourceManager().open(id); NativeImage image = NativeImage.read(in)) {
+				return Math.min(8, image.getWidth());
+			} catch (Exception e) {
+				return 8;
+			}
+		});
 	}
 
 	private int toggleWidth() {
@@ -505,7 +573,9 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> {
 	private final class Card {
 		private final Setting setting;
 		private final FlowLayout nameRow;
+		private final LabelComponent description;
 		private final FlowLayout extra;
+		private String descriptionText;
 		private final IconButton reset;
 		private final List<FlowLayout> options = new ArrayList<>();
 		private int picked = -1;
@@ -519,7 +589,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> {
 		Card(Setting setting) {
 			this.setting = setting;
 			int content = mainInner() - 2 * CARD_PADDING;
-			int controlWidth = controlWidth();
+			int controlWidth = controlWidth(setting);
 			boolean beside = content - controlWidth - CARD_GAP >= MIN_TEXT;
 			int textWidth = beside ? content - controlWidth - CARD_GAP : content;
 
@@ -538,7 +608,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> {
 			nameRow.gap(3);
 			nameRow.verticalAlignment(VerticalAlignment.CENTER);
 			text.child(nameRow);
-			LabelComponent description = label("§7" + setting.description());
+			description = label(descriptionText = "§7" + setting.description());
 			description.horizontalSizing(Sizing.fixed(textWidth));
 			text.child(description);
 			extra = UIContainers.verticalFlow(Sizing.fixed(textWidth), Sizing.content());
@@ -634,10 +704,19 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> {
 		}
 
 		void refresh() {
+			String unused = setting.unused(settings);
 			nameRow.clearChildren();
-			nameRow.child(label("§f" + setting.name()));
+			nameRow.child(label((unused == null ? "§f" : "§8") + setting.name()));
 			if (!setting.isDefault(settings)) nameRow.child(reset);
+			String text = (unused == null ? "§7" : "§8") + setting.description();
+			// .text() relayouts, only on a real change
+			if (!text.equals(descriptionText)) description.text(Component.literal(descriptionText = text));
 			extra.clearChildren();
+			if (unused != null) {
+				LabelComponent why = label("§7" + unused);
+				why.horizontalSizing(Sizing.fill(100));
+				extra.child(why);
+			}
 			switch (setting) {
 				case Choice<?> choice -> refreshChoice(choice);
 				case Setting.Number number -> {

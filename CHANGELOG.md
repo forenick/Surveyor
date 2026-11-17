@@ -4,6 +4,13 @@
 
 ## Unreleased
 
+### 0.25.0-alpha.23
+- Settings that don't apply are dimmed and say why: Selling, Gems and Metal with Ironman on, the toast settings with the toast off.
+- Reset all in Settings asks twice.
+- Settings on small screens: descriptions get more room.
+- Toast styles are named Vanilla, Frame and Dark.
+- Small Settings wording and icon fixes.
+
 ### 0.25.0-alpha.22
 - Hover the Corpses, Mined, Spawn or Lapis column title in the journal to see what it counts.
 - Shaft table: "Time" is now "Entered".
