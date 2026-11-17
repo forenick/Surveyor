@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -12,15 +11,16 @@ import java.util.Set;
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.data.ItemNames;
 import dev.skysurveyor.data.ShaftNames;
-import dev.skysurveyor.detection.Corpse;
 import dev.skysurveyor.detection.CorpseLoot;
 import dev.skysurveyor.detection.Shaft;
 import dev.skysurveyor.detection.TabListParser;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.hud.HudValue.Range;
 import dev.skysurveyor.journal.BreakEntry;
+import dev.skysurveyor.journal.CorpseCounts;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats;
+import dev.skysurveyor.journal.JournalStats.CorpseCount;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.LootSummary;
 import dev.skysurveyor.journal.MetalYield;
@@ -163,7 +163,7 @@ public final class HudData {
 			double metal = 0;
 			Map<String, Long> looted = new HashMap<>();
 			for (JournalEntry entry : entries) {
-				addLooted(looted, entry.corpses());
+				addLooted(looted, CorpseCounts.of(entry));
 				powder += JournalStats.powder(entry);
 				fine += fine(entry.loots(), patterns);
 				if (entry.metal() != null) metal += entry.metal().in(MetalYield.RAW);
@@ -178,15 +178,15 @@ public final class HudData {
 		public static Totals of(Shaft shaft, TextPatterns patterns) {
 			MetalYield metal = MetalYield.of(shaft);
 			Map<String, Long> looted = new HashMap<>();
-			addLooted(looted, shaft.corpses());
+			addLooted(looted, CorpseCounts.of(shaft));
 			return new Totals(1, JournalStats.powder(shaft.loots(), shaft.exitPowder()), fine(shaft.loots(), patterns), 0, 0,
 					metal == null ? 0 : metal.in(MetalYield.RAW), Map.copyOf(looted));
 		}
 
-		private static void addLooted(Map<String, Long> looted, List<Corpse> corpses) {
-			for (Corpse corpse : corpses) {
-				if (corpse.looted()) looted.merge(corpse.type(), 1L, Long::sum);
-			}
+		private static void addLooted(Map<String, Long> looted, Map<String, CorpseCount> counts) {
+			counts.forEach((type, count) -> {
+				if (count.looted() > 0) looted.merge(type, (long) count.looted(), Long::sum);
+			});
 		}
 
 		private static double fine(List<CorpseLoot> loots, TextPatterns patterns) {
@@ -275,7 +275,7 @@ public final class HudData {
 				data.shaftType(names, shaft.id().type());
 			}
 			data.put(HudValue.SHAFT_TIME, Math.max(0, now - shaft.enteredAt()));
-			data.put(HudValue.SHAFT_CORPSES, corpses(shaft.corpses()));
+			data.put(HudValue.SHAFT_CORPSES, corpses(CorpseCounts.of(shaft)));
 			if (shaft.cold() != null) data.cold(shaft.cold());
 			data.put(HudValue.SHAFT_CAMPFIRES, (long) shaft.campfiresPlaced().size());
 		}
@@ -336,7 +336,7 @@ public final class HudData {
 		String type = last.shaftType();
 		if (type != null) shaftType(names, type);
 		put(HudValue.SHAFT_TIME, last.durationMillis());
-		put(HudValue.SHAFT_CORPSES, corpses(last.corpses()));
+		put(HudValue.SHAFT_CORPSES, corpses(CorpseCounts.of(last)));
 		if (last.coldAtExit() != null) cold(last.coldAtExit());
 		put(HudValue.SHAFT_CAMPFIRES, (long) last.campfiresAt().size());
 		return put(HudValue.AVERAGE_SPAWN, Range.SHAFT, last.searchMillis());
@@ -436,18 +436,12 @@ public final class HudData {
 		}
 	}
 
-	// null until the tab list shows them
-	static String corpses(List<Corpse> corpses) {
-		if (corpses.isEmpty()) return null;
-		long looted = corpses.stream().filter(Corpse::looted).count();
-		Set<String> types = new LinkedHashSet<>();
-		for (String type : CorpseType.ORDER) {
-			if (corpses.stream().anyMatch(c -> c.type().equals(type))) types.add(type);
-		}
-		corpses.forEach(c -> types.add(c.type()));
+	// null until the tab list or a loot msg shows them
+	static String corpses(Map<String, CorpseCount> counts) {
+		if (counts.isEmpty()) return null;
 		List<String> painted = new ArrayList<>();
-		for (String type : types) painted.add(paint(CorpseType.of(type) == null ? null : CorpseType.color(type).charAt(1), type));
-		return looted + "/" + corpses.size() + " " + String.join(", ", painted);
+		for (String type : counts.keySet()) painted.add(paint(CorpseType.of(type) == null ? null : CorpseType.color(type).charAt(1), type));
+		return CorpseCounts.looted(counts) + "/" + CorpseCounts.total(counts) + " " + String.join(", ", painted);
 	}
 
 	private static HudData example() {

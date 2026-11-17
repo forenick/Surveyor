@@ -11,6 +11,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import dev.skysurveyor.detection.Corpse;
 import dev.skysurveyor.detection.RecordingReplay;
 import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.ShaftTracker;
@@ -285,6 +286,19 @@ class JournalTest {
 		assertEquals(Map.of("Fine Aquamarine Gemstone", 2L, "Fine Peridot Gemstone", 2L, "Fine Citrine Gemstone", 1L,
 				"Glacite Jewel", 1L, "Fine Onyx Gemstone", 1L), fair.otherDrops());
 		assertEquals(Map.of(), fair.sacksAdded());
+	}
+
+	// lapis looted 9:53.3, tab list still not looted at 9:53.5, left 9:56.3. exit 1,250 = 1,000 + 250 for it
+	@Test
+	void recording6LootedLapisBeforeTheTabListFlipped() throws IOException {
+		Path recording = RecordingReplay.RECORDINGS.resolve("2026-11-17_19-16-17.jsonl");
+		assumeTrue(Files.exists(recording), "Recording not available: " + recording);
+		replay(recording);
+		JournalEntry aqua = entries.stream().filter(entry -> "AQUA_2".equals(entry.shaftId())).findFirst().orElseThrow();
+		assertEquals(1250, aqua.exitPowder());
+		assertTrue(aqua.corpses().stream().noneMatch(Corpse::looted), "tab list lagged");
+		String text = String.join("\n", SummaryText.lines(aqua, null, null, MoneySettings.DEFAULTS));
+		assertTrue(text.contains("§9Lapis 1/1§7, §fUmber 0/1§7, §fTungsten 0/2"), text);
 	}
 
 	@Test

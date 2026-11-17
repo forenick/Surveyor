@@ -57,6 +57,7 @@ import dev.skysurveyor.hud.EditHudScreen;
 import dev.skysurveyor.hud.HudData;
 import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.Breaks;
+import dev.skysurveyor.journal.CorpseCounts;
 import dev.skysurveyor.journal.Journal;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats;
@@ -2172,7 +2173,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 			case "corpses" -> {
 				int looted = 0;
 				int total = 0;
-				for (CorpseCount count : JournalStats.corpses(entry).values()) {
+				for (CorpseCount count : CorpseCounts.of(entry).values()) {
 					looted += count.looted();
 					total += count.total();
 				}
@@ -2356,7 +2357,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 
 	private static String corpses(JournalEntry entry) {
 		List<String> parts = new ArrayList<>();
-		for (Map.Entry<String, CorpseCount> e : JournalStats.corpses(entry).entrySet()) {
+		for (Map.Entry<String, CorpseCount> e : CorpseCounts.of(entry).entrySet()) {
 			CorpseCount count = e.getValue();
 			String color = count.looted() > 0 ? CorpseType.color(e.getKey()) : "§8";
 			parts.add(color + count.looted() + "/" + count.total() + " " + e.getKey().charAt(0));

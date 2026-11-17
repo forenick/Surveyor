@@ -22,7 +22,8 @@ public record ToastText(String title, List<Row> rows) {
 		String title = "§e" + (entry.shaftId() == null ? "Mineshaft" : entry.shaftId()) + "  §f"
 				+ Format.duration(entry.durationMillis()) + exit(entry.exitReason());
 		List<Row> rows = new ArrayList<>();
-		if (!entry.corpses().isEmpty()) rows.add(new Row("Corpses", SummaryText.corpses(entry.corpses())));
+		String corpses = SummaryText.corpses(entry);
+		if (corpses != null) rows.add(new Row("Corpses", corpses));
 		if (value == null) {
 			rows.add(new Row("Coins", "§8" + NO_PRICES));
 		} else if (value.lines().stream().allMatch(line -> line.coins() == null)) {

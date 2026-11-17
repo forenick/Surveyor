@@ -14,7 +14,9 @@ import org.junit.jupiter.api.Test;
 import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.detection.Corpse;
 import dev.skysurveyor.detection.RecordingReplay;
+import dev.skysurveyor.detection.Shaft;
 import dev.skysurveyor.detection.ShaftEvent;
+import dev.skysurveyor.detection.ShaftTracker;
 import dev.skysurveyor.detection.TabListParser;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.hud.HudData.SessionTotals;
@@ -26,6 +28,7 @@ import dev.skysurveyor.hud.HudValue.Kind;
 import dev.skysurveyor.hud.HudValue.Range;
 import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.Breaks;
+import dev.skysurveyor.journal.CorpseCounts;
 import dev.skysurveyor.journal.EntryBuilder;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalFile;
@@ -256,11 +259,41 @@ class HudTest {
 		assertEquals(HudHistory.LIMIT, steps);
 	}
 
+	// recording 6 AQUA_2: loot msg 9:53.3, widget shows up 9:53.5 w/ lapis not looted, never flips before leaving
+	@Test
+	void liveShaftCountsALootBeforeTheTabListFlips() throws Exception {
+		Path recording = RecordingReplay.RECORDINGS.resolve("2026-11-17_19-16-17.jsonl");
+		assumeTrue(Files.exists(recording), "Recording not available: " + recording);
+		TextPatterns patterns = TextPatterns.defaults();
+		List<HudData> seen = new ArrayList<>();
+		List<List<Corpse>> tab = new ArrayList<>();
+		ShaftTracker[] tracker = new ShaftTracker[1];
+		tracker[0] = new ShaftTracker(patterns, event -> {
+			Shaft shaft = tracker[0].current();
+			if (shaft == null || shaft.id() == null || !shaft.id().id().equals("AQUA_2")) return;
+			if (event instanceof ShaftEvent.CorpseLooted || event instanceof ShaftEvent.CorpsesChanged) {
+				tab.add(shaft.corpses());
+				seen.add(HudData.live(SessionTotals.NONE, Totals.NONE, Totals.of(shaft, patterns), null, shaft, 0, ShaftNames.defaults()));
+			}
+		});
+		RecordingReplay.replay(recording, tracker[0], t -> {
+		}, t -> {
+		});
+		assertEquals(2, seen.size());
+		assertEquals(List.of(), tab.get(0), "no widget yet at the loot msg");
+		assertEquals(1L, seen.get(0).get(HudValue.CORPSES_LOOTED, Range.SHAFT, "lapis"));
+		assertEquals("1/1 " + HudData.paint('9', "Lapis"), seen.get(0).get(HudValue.SHAFT_CORPSES, HudValue.SHAFT_CORPSES.defaultRange()));
+		assertEquals(new Corpse("Lapis", false), tab.get(1).getFirst());
+		assertEquals(1L, seen.get(1).get(HudValue.CORPSES_LOOTED, Range.SHAFT, "lapis"));
+		assertEquals("1/4 " + HudData.paint('9', "Lapis") + ", " + HudData.paint('6', "Umber") + ", " + HudData.paint('7', "Tungsten"),
+				seen.get(1).get(HudValue.SHAFT_CORPSES, HudValue.SHAFT_CORPSES.defaultRange()));
+	}
+
 	@Test
 	void corpseSummary() {
-		assertNull(HudData.corpses(List.of()));
-		assertEquals("2/4 " + HudData.paint('9', "Lapis") + ", " + HudData.paint('6', "Umber"), HudData.corpses(List.of(new Corpse("Umber", false), new Corpse("Lapis", true),
-				new Corpse("Lapis", true), new Corpse("Umber", false))));
+		assertNull(HudData.corpses(CorpseCounts.of(List.of(), List.of())));
+		assertEquals("2/4 " + HudData.paint('9', "Lapis") + ", " + HudData.paint('6', "Umber"), HudData.corpses(CorpseCounts.of(List.of(
+				new Corpse("Umber", false), new Corpse("Lapis", true), new Corpse("Lapis", true), new Corpse("Umber", false)), List.of())));
 	}
 
 	// nicks real session 2026-11-11
@@ -362,7 +395,7 @@ class HudTest {
 		assertEquals(lapis, data.get(HudValue.CORPSES_LOOTED, Range.SESSION, "lapis"));
 		assertEquals(lapis, data.get(HudValue.CORPSES_LOOTED, Range.ALL_TIME, "lapis"));
 		assertEquals(lapis, data.get(HudValue.CORPSES_LOOTED, Range.SESSION), "lapis is the default");
-		long lastUmber = entries.getLast().corpses().stream().filter(c -> c.looted() && c.type().equals("Umber")).count();
+		long lastUmber = CorpseCounts.looted(entries.getLast(), "Umber");
 		assertEquals(lastUmber, data.get(HudValue.CORPSES_LOOTED, Range.SHAFT, "umber"), "the last shaft outside one");
 
 		data.extra(new HudData.Extra(Map.of("jasper", 3L, "umber", 0L), 60_000L, 5_000L, 4L));
