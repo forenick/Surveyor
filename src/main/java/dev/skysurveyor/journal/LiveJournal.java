@@ -3,6 +3,7 @@ package dev.skysurveyor.journal;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -21,6 +22,7 @@ import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.SummarySettings;
 import dev.skysurveyor.util.DataFolder;
+import dev.skysurveyor.util.Guard;
 
 // summary only goes to local chat or a toast, nothing sent to the server
 public final class LiveJournal {
@@ -116,15 +118,18 @@ public final class LiveJournal {
 		breaks.resume(session.id(), last);
 	}
 
+	// each part guarded, one bug doesnt stop the others
 	public void onEvent(ShaftEvent event) {
 		boolean wasRunning = journal.searchRunning();
 		long now = System.currentTimeMillis();
-		journal.onEvent(event, now);
-		outside.onEvent(event, now);
-		stash.onEvent(event, now);
-		breaks.onEvent(event, now);
+		Guard.run("journal", () -> journal.onEvent(event, now));
+		Guard.run("outside mining", () -> outside.onEvent(event, now));
+		Guard.run("stash", () -> stash.onEvent(event, now));
+		Guard.run("breaks", () -> breaks.onEvent(event, now));
 		// prices age in a long shaft too
-		if (priceCheck.onEvent(event, now)) money.refresh();
+		Guard.run("price check", () -> {
+			if (priceCheck.onEvent(event, now)) money.refresh();
+		});
 		logTimerStart(wasRunning);
 	}
 
@@ -135,11 +140,11 @@ public final class LiveJournal {
 	public void onBlockHit() {
 		boolean wasRunning = journal.searchRunning();
 		long now = System.currentTimeMillis();
-		journal.onBlockHit(now);
-		outside.onBlockHit(now);
-		stash.onBlockHit(now);
-		priceCheck.onBlockHit(now);
-		breaks.onBlockHit(now);
+		Guard.run("journal block hit", () -> journal.onBlockHit(now));
+		Guard.run("outside mining block hit", () -> outside.onBlockHit(now));
+		Guard.run("stash block hit", () -> stash.onBlockHit(now));
+		Guard.run("price check block hit", () -> priceCheck.onBlockHit(now));
+		Guard.run("breaks block hit", () -> breaks.onBlockHit(now));
 		logTimerStart(wasRunning);
 	}
 
@@ -246,23 +251,28 @@ public final class LiveJournal {
 
 	// keeps prices fresh while mining, fetches only whats stale
 	private void onMining(MiningEntry found) {
-		savedMining.add(money.withPrices(found));
+		savedMining.add(Guard.get("mining prices", () -> money.withPrices(found), found.withPrices(Map.of())));
 		money.refresh();
 	}
 
 
 
+	// called from inside journal.onEvent, a throw here would leave the journal half done
 	private void onEntry(JournalEntry finished) {
-		JournalEntry entry = money.withPrices(finished);
+		JournalEntry entry = Guard.get("entry prices", () -> money.withPrices(finished), finished.withPrices(Map.of()));
 		saved.add(entry);
-		entryListeners.forEach(listener -> listener.accept(entry));
+		Guard.each("entry listener", entryListeners, entry);
 		SummarySettings.Show show = settings.get().summary().show();
 		if (show.chat()) {
-			var chat = Minecraft.getInstance().gui.hud.getChat();
-			for (String line : SummaryText.lines(entry, journal.session(), money.value(entry), money.settings())) {
-				chat.addClientSystemMessage(Component.literal(line));
-			}
+			Guard.run("chat summary", () -> {
+				var chat = Minecraft.getInstance().gui.hud.getChat();
+				for (String line : SummaryText.lines(entry, journal.session(), money.value(entry), money.settings())) {
+					chat.addClientSystemMessage(Component.literal(line));
+				}
+			});
 		}
-		if (show.toast()) toasts.accept(ToastText.of(entry, journal.session(), money.value(entry), money.settings().isIronman()));
+		if (show.toast()) {
+			Guard.run("toast", () -> toasts.accept(ToastText.of(entry, journal.session(), money.value(entry), money.settings().isIronman())));
+		}
 	}
 }

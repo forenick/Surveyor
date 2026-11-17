@@ -8,6 +8,7 @@ import net.minecraft.util.Util;
 
 import dev.skysurveyor.journal.ToastText;
 import dev.skysurveyor.settings.SummarySettings.Style;
+import dev.skysurveyor.util.Guard;
 
 // vanilla toast slot, top right. manager does the slide + stacking
 public final class ShaftToast implements Toast {
@@ -22,6 +23,7 @@ public final class ShaftToast implements Toast {
 	private final int height;
 	private final ToastClock clock = new ToastClock();
 	private Visibility wanted = Visibility.SHOW;
+	private boolean broken;
 
 	public ShaftToast(Font font, ToastText text, Style style, double seconds) {
 		this.text = text;
@@ -39,20 +41,30 @@ public final class ShaftToast implements Toast {
 	}
 
 	// own clock, not vanillas time: pauses on mod screens. notification time option stretches it like vanillas own
+	// vanilla calls these, guarded. a broken toast just goes away
 	@Override
 	public void update(ToastManager manager, long time) {
-		long age = clock.tick(Util.getMillis(), LiveHud.modScreenOpen());
-		wanted = age < millis * manager.getNotificationDisplayTimeMultiplier() ? Visibility.SHOW : Visibility.HIDE;
+		if (!broken) broken = !Guard.run("toast", () -> {
+			long age = clock.tick(Util.getMillis(), LiveHud.modScreenOpen());
+			wanted = age < millis * manager.getNotificationDisplayTimeMultiplier() ? Visibility.SHOW : Visibility.HIDE;
+		});
+		if (broken) wanted = Visibility.HIDE;
 	}
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, Font font, long time) {
-		if (LiveHud.modScreenOpen()) return;
-		int inset = inset();
-		graphics.pose().pushMatrix();
-		graphics.pose().translate(inset, inset);
-		ToastRenderer.draw(graphics, font, text, style, size, 1);
-		graphics.pose().popMatrix();
+		if (broken) return;
+		broken = !Guard.run("toast render", () -> {
+			if (LiveHud.modScreenOpen()) return;
+			int inset = inset();
+			graphics.pose().pushMatrix();
+			try {
+				graphics.pose().translate(inset, inset);
+				ToastRenderer.draw(graphics, font, text, style, size, 1);
+			} finally {
+				graphics.pose().popMatrix();
+			}
+		});
 	}
 
 	@Override

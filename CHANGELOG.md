@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.25.0-alpha.14
+- Errors in Surveyor no longer disconnect you or crash the game.
+- Ping, TPS and title recording turn off instead of crashing if a Minecraft hotfix breaks them.
+- Needs Fabric API 0.161.0 or newer and owo-lib 0.13.
+
 ### 0.25.0-alpha.13
 - Drops line shows campfires as Portable Campfire.
 

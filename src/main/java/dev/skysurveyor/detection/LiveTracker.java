@@ -13,6 +13,7 @@ import org.slf4j.LoggerFactory;
 import dev.skysurveyor.detection.ShaftEvent.ShaftEntered;
 import dev.skysurveyor.detection.ShaftEvent.ShaftLeft;
 import dev.skysurveyor.util.GameText;
+import dev.skysurveyor.util.Guard;
 import dev.skysurveyor.util.TextUtil;
 
 // same data and rate as the recorder, so replays act like live
@@ -55,17 +56,18 @@ public final class LiveTracker {
 		return tracker.current();
 	}
 
+	// each step + listener guarded on its own, a throw here would reach vanilla
 	public void onGameMessage(Component message, boolean overlay) {
 		if (overlay) return;
-		String legacy = TextUtil.toLegacy(message);
-		tracker.onChat(System.currentTimeMillis(), legacy, TextUtil.hoverTexts(message));
-		chatListeners.forEach(listener -> listener.accept(legacy));
+		String legacy = Guard.get("chat", () -> TextUtil.toLegacy(message), null);
+		if (legacy == null) return;
+		Guard.run("chat", () -> tracker.onChat(System.currentTimeMillis(), legacy, TextUtil.hoverTexts(message)));
+		Guard.each("chat listener", chatListeners, legacy);
 	}
 
 	// game closing inside a shaft, no world change comes
 	public void onQuit() {
-		tracker.onWorldChange(System.currentTimeMillis());
-		worldChanges.forEach(Runnable::run);
+		worldChange(System.currentTimeMillis());
 	}
 
 	public void onTick(Minecraft client) {
@@ -73,23 +75,31 @@ public final class LiveTracker {
 		long now = System.currentTimeMillis();
 		if (client.level != lastLevel) {
 			lastLevel = client.level;
-			tracker.onWorldChange(now);
-			worldChanges.forEach(Runnable::run);
+			worldChange(now);
 		}
 		if (client.level == null || tick % 10 != 0) return;
-		tracker.onScoreboard(now, GameText.scoreboardLines(client.level.getScoreboard()));
-		List<String> tab = GameText.tabListLines(client);
-		tracker.onTabList(now, tab);
-		tabListeners.forEach(listener -> listener.accept(tab));
+		ClientLevel level = client.level;
+		Guard.run("scoreboard", () -> tracker.onScoreboard(now, GameText.scoreboardLines(level.getScoreboard())));
+		List<String> tab = Guard.get("tab list", () -> GameText.tabListLines(client), null);
+		if (tab == null) return;
+		Guard.run("tab list", () -> tracker.onTabList(now, tab));
+		Guard.each("tab list listener", tabListeners, tab);
+	}
+
+	private void worldChange(long now) {
+		Guard.run("world change", () -> tracker.onWorldChange(now));
+		Guard.each("world change listener", worldChanges);
 	}
 
 	private void onEvent(ShaftEvent event) {
-		switch (event) {
-			case ShaftEntered entered -> LOGGER.info("Entered shaft {}", entered.shaft().id().id());
-			case ShaftLeft left -> LOGGER.info("Left shaft {} after {}s", EventText.summary(left.shaft()), left.shaft().durationMillis() / 1000);
-			default -> LOGGER.debug("{}", event);
-		}
-		listeners.forEach(listener -> listener.accept(event));
+		Guard.run("event log", () -> {
+			switch (event) {
+				case ShaftEntered entered -> LOGGER.info("Entered shaft {}", entered.shaft().id().id());
+				case ShaftLeft left -> LOGGER.info("Left shaft {} after {}s", EventText.summary(left.shaft()), left.shaft().durationMillis() / 1000);
+				default -> LOGGER.debug("{}", event);
+			}
+		});
+		Guard.each("event listener", listeners, event);
 	}
 
 }
