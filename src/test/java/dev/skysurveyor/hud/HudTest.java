@@ -679,6 +679,70 @@ class HudTest {
 		assertEquals(read.toJson(), HudLayout.fromJson(read.toJson()).toJson());
 	}
 
+	// reviewers probe threw StackOverflowError on every refresh
+	@Test
+	void hostileTagsShowAsTypedAndTheBoxStillDraws() {
+		String chain = "{coins" + "+1".repeat(2000) + "}";
+		String deep = "{" + "(".repeat(2000) + "coins" + ")".repeat(2000) + "}";
+		Box box = HudLayout.defaults().boxes.get(1);
+		List<String> before = HudBoxText.lines(box, HudData.EXAMPLE, true);
+		Line bad = new Line(HudValue.COINS);
+		bad.advanced = true;
+		bad.text = "Bad " + chain + " " + deep;
+		bad.colorRules = new ArrayList<>(List.of(chain + " > 1 &c", deep + " < 1 &a"));
+		box.lines.add(1, bad);
+		List<String> lines = HudBoxText.lines(box, HudData.EXAMPLE, true);
+		assertEquals(List.of(before.get(0), "§7" + bad.text, before.get(1)), lines, "like any tag mistake: as typed");
+		assertEquals(List.of(chain + ": too long", deep + ": too long"), HudBoxText.problems(bad.text));
+		assertEquals(List.of("too long", "too long"), HudRules.parse(bad.colorRules).stream().map(HudRules.Rule::error).toList());
+	}
+
+	@Test
+	void hostileRulesLoad() {
+		String chain = "{coins" + "+1".repeat(2000) + "}";
+		String deep = "{" + "(".repeat(2000) + "coins" + ")".repeat(2000) + "}";
+		HudLayout read = HudLayout.fromJson("""
+				{"boxes": [{"id": "a", "lines": [
+				  {"value": "spawn_timer", "rules": [{"value": 90, "than": "%s"}, {"value": 90, "than": "%s"}]},
+				  {"value": "coins", "advanced": true, "text": "%s", "colorRules": ["%s > 1 &c"]}]}]}""".formatted(chain, deep, chain, deep));
+		List<Line> lines = read.boxes.getFirst().lines;
+		assertNull(lines.get(0).rules.get(0).than, "not a limit, back to the number like any bad one");
+		assertNull(lines.get(0).rules.get(1).than);
+		assertEquals(2, HudBoxText.lines(read.boxes.getFirst(), HudData.EXAMPLE, false).size());
+	}
+
+	@Test
+	void capsCutOnlyWhatsFarTooLong() {
+		HudLayout layout = new HudLayout();
+		for (int i = 0; i < HudLayout.MAX_BOXES + 5; i++) layout.boxes.add(new Box());
+		Box first = layout.boxes.getFirst();
+		first.title = "t".repeat(HudLayout.MAX_TEXT + 1);
+		layout.boxes.get(1).title = "t".repeat(HudLayout.MAX_TEXT);
+		for (int i = 0; i < HudLayout.MAX_LINES + 3; i++) first.lines.add(new Line(HudValue.COINS));
+		Line line = first.lines.getFirst();
+		line.prefix = "p".repeat(5000);
+		line.advanced = true;
+		line.text = "{coins}" + "x".repeat(5000);
+		line.colorRules = new ArrayList<>();
+		line.colorRules.add("{coins} > 1 &c" + " ".repeat(5000));
+		for (int i = 0; i < HudLayout.MAX_RULES + 1; i++) line.colorRules.add("{coins} > 1 &c");
+
+		HudLayout read = HudLayout.fromJson(layout.toJson());
+		assertEquals(5 + 1 + 3 + 1 + 1 + 2 + 1, read.cutParts());
+		assertEquals(HudLayout.MAX_BOXES, read.boxes.size());
+		Box box = read.boxes.getFirst();
+		assertEquals(HudLayout.MAX_TEXT, box.title.length());
+		assertEquals(HudLayout.MAX_TEXT, read.boxes.get(1).title.length(), "at the cap = kept");
+		assertEquals(HudLayout.MAX_LINES, box.lines.size());
+		Line cut = box.lines.getFirst();
+		assertEquals(HudLayout.MAX_TEXT, cut.prefix.length());
+		assertTrue(cut.text.startsWith("{coins}xxx"));
+		assertEquals(HudLayout.MAX_TEXT, cut.text.length());
+		assertEquals(HudLayout.MAX_RULES, cut.colorRules.size());
+		assertEquals(HudLayout.MAX_TEXT, cut.colorRules.getFirst().length());
+		assertEquals(0, HudLayout.fromJson(read.toJson()).cutParts(), "cut once");
+	}
+
 	@Test
 	void oldFreeTextRuleFollowsTheRangeInItsText() {
 		Line powder = new Line(HudValue.SESSION_POWDER);

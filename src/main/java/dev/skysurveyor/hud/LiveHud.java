@@ -1,11 +1,6 @@
 package dev.skysurveyor.hud;
 
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -25,7 +20,6 @@ import java.util.function.IntFunction;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
-import com.google.gson.JsonParseException;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -64,7 +58,6 @@ import dev.skysurveyor.screen.SettingsScreen;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.SummarySettings;
 import dev.skysurveyor.util.DataFolder;
-import dev.skysurveyor.util.SafeWrite;
 
 public final class LiveHud {
 	private static final Logger LOGGER = LoggerFactory.getLogger("Surveyor");
@@ -74,7 +67,6 @@ public final class LiveHud {
 	private static final int TODAY_LOOKBACK = 2000;
 	// display choice
 	private static final long TOAST_FADE = 300;
-	private static final DateTimeFormatter BACKUP_TIME = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
 	private static final String DEFAULT_JSON = HudLayout.firstStart().toJson();
 	// locale's own 12h/24h
 	private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT);
@@ -144,12 +136,9 @@ public final class LiveHud {
 		thread.setDaemon(true);
 		return thread;
 	});
-	private boolean loaded;
-	// io thread only. null = no backup, ".bad" unreadable, ".old" older format
-	private String backupSuffix;
 	private boolean inMines;
 	private boolean inShaft;
-	private Path file;
+	private HudFile file;
 	private int tick;
 	private final TickRate tickRate = new TickRate();
 	private final TabListParser tabList = new TabListParser(TextPatterns.defaults());
@@ -193,16 +182,16 @@ public final class LiveHud {
 	}
 
 	public void start(Minecraft client) {
-		file = DataFolder.in(client.gameDirectory.toPath()).resolve("hud.json");
-		CompletableFuture.supplyAsync(this::read, io).thenAccept(read -> client.execute(() -> loaded(read)));
+		file = new HudFile(DataFolder.in(client.gameDirectory.toPath()).resolve("hud.json"), io);
+		file.load().thenAccept(read -> client.execute(() -> loaded(read)));
 	}
 
 	private void loaded(HudLayout read) {
-		loaded = true;
+		file.loaded();
 		if (read == null) return;
 		// editor changes made before the load win
 		if (!unchanged()) {
-			LOGGER.warn("Loaded {} after the HUD was changed in the editor; keeping the changes", file);
+			LOGGER.warn("Loaded {} after the HUD was changed in the editor; keeping the changes", file.path());
 			return;
 		}
 		layout = read;
@@ -213,62 +202,10 @@ public final class LiveHud {
 		return layout.toJson().equals(DEFAULT_JSON);
 	}
 
-	private HudLayout read() {
-		if (!Files.exists(file)) return null;
-		String json;
-		try {
-			json = Files.readString(file, StandardCharsets.UTF_8);
-		} catch (IOException e) {
-			// maybe just locked, keep it, first save backs it up
-			backupSuffix = ".bad";
-			LOGGER.warn("Could not read {}, using the default HUD", file, e);
-			return null;
-		}
-		try {
-			HudLayout layout = HudLayout.fromJson(json);
-			// older format or repaired hand edit, keep the original
-			if (!layout.toJson().equals(json)) backupSuffix = ".old";
-			return layout;
-		} catch (JsonParseException e) {
-			// else the next save overwrites a hand edit
-			try {
-				Path backup = Files.move(file, backupPath(".bad"));
-				LOGGER.warn("Could not read {}, moved it to {} and using the default HUD", file, backup, e);
-			} catch (IOException moveFailed) {
-				backupSuffix = ".bad";
-				LOGGER.warn("Could not read {} or move it away, using the default HUD", file, e);
-			}
-			return null;
-		}
-	}
-
-	private Path backupPath(String suffix) {
-		return file.resolveSibling("hud.json." + LocalDateTime.now().format(BACKUP_TIME) + suffix);
-	}
-
 	// client thread, after changing the layout
 	public void save() {
 		prepared = null;
-		// still loading, saving defaults would overwrite the file
-		if (file == null || (!loaded && unchanged())) return;
-		String json = layout.toJson();
-		Runnable write = () -> {
-			try {
-				if (backupSuffix != null && Files.exists(file)) {
-					Files.copy(file, backupPath(backupSuffix));
-					backupSuffix = null;
-				}
-				SafeWrite.write(file, json);
-			} catch (IOException e) {
-				LOGGER.error("Could not save the HUD to {}", file, e);
-			}
-		};
-		try {
-			io.execute(write);
-		} catch (RejectedExecutionException e) {
-			// game closing w/ editor open, io thread already gone
-			write.run();
-		}
+		if (file != null) file.save(layout.toJson(), this::unchanged);
 	}
 
 	public void close() {

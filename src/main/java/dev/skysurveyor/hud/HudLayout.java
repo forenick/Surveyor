@@ -40,6 +40,11 @@ public final class HudLayout {
 	// drops line, mockup hud-drops-v1
 	public static final int DEFAULT_ROWS = 5;
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+	// display choice, not a game number. fixtures have 6 boxes, 6 lines, 66 chars, the editor allows 64 to 512 chars
+	static final int MAX_BOXES = 100;
+	static final int MAX_LINES = 100;
+	static final int MAX_RULES = 100;
+	static final int MAX_TEXT = 1000;
 
 	enum Visibility {
 		ALWAYS, MINES, IN_SHAFT, OUTSIDE_SHAFT
@@ -387,6 +392,8 @@ public final class HudLayout {
 	public List<Box> boxes = new ArrayList<>();
 	// movable shaft toast spot, null = never moved (defaultToast). only position + scale count
 	public Box toast;
+	// parts the caps cut on load, never saved
+	transient int cutParts;
 
 	// from Docs/mockups/hud-v1.html
 	public static HudLayout defaults() {
@@ -533,14 +540,15 @@ public final class HudLayout {
 		HudLayout layout = GSON.fromJson(json, HudLayout.class);
 		if (layout == null || layout.boxes == null) throw new JsonParseException("No boxes in the HUD file");
 		layout.boxes.removeIf(box -> box == null);
+		layout.cutParts += cut(layout.boxes, MAX_BOXES);
 		Set<String> ids = new HashSet<>();
 		ids.add(TOAST_ID);
 		if (layout.toast != null) {
-			repair(layout.toast);
+			layout.cutParts += repair(layout.toast);
 			layout.toast.id = TOAST_ID;
 		}
 		for (Box box : layout.boxes) {
-			repair(box);
+			layout.cutParts += repair(box);
 			// editor finds boxes by id after undo
 			if (box.id == null || box.id.isBlank() || !ids.add(box.id)) {
 				int n = 1;
@@ -552,8 +560,14 @@ public final class HudLayout {
 		return layout;
 	}
 
-	private static void repair(Box box) {
+	// = parts the caps cut
+	private static int repair(Box box) {
+		int cut = 0;
 		if (box.title == null) box.title = "";
+		if (box.title.length() > MAX_TEXT) {
+			box.title = cut(box.title);
+			cut++;
+		}
 		if (box.visibility != null) convertVersion2(box);
 		if (box.background == null) box.background = Background.DARK;
 		if (box.align == null) box.align = Align.LEFT;
@@ -566,8 +580,17 @@ public final class HudLayout {
 		if (box.x != null || box.y != null) convertVersion1(box);
 		if (box.lines == null) box.lines = new ArrayList<>();
 		box.lines.removeIf(line -> line == null || line.hudValue() == null);
+		cut += cut(box.lines, MAX_LINES);
 		for (Line line : box.lines) {
 			HudValue value = line.hudValue();
+			if (line.prefix != null && line.prefix.length() > MAX_TEXT) {
+				line.prefix = cut(line.prefix);
+				cut++;
+			}
+			if (line.text != null && line.text.length() > MAX_TEXT) {
+				line.text = cut(line.text);
+				cut++;
+			}
 			if (!isColor(line.labelColor)) line.labelColor = null;
 			if (!isColor(line.valueColor)) line.valueColor = null;
 			int formats = HudFormat.options(value.kind()).size();
@@ -580,6 +603,7 @@ public final class HudLayout {
 			if (HudRules.preset(value).isEmpty()) line.readyRule = false;
 			if (line.rules != null) {
 				line.rules.removeIf(rule -> rule == null);
+				cut += cut(line.rules, MAX_RULES);
 				for (ColorRule rule : line.rules) {
 					if (rule.when == null) rule.when = ColorRule.When.OVER;
 					if (!isColor(rule.color)) rule.color = "c";
@@ -589,8 +613,35 @@ public final class HudLayout {
 				if (line.rules.isEmpty() || !value.hasNumber()) line.rules = null;
 			}
 			if (line.advanced && line.text == null) line.advanced = false;
-			if (line.colorRules != null) line.colorRules.removeIf(rule -> rule == null);
+			if (line.colorRules != null) {
+				line.colorRules.removeIf(rule -> rule == null);
+				cut += cut(line.colorRules, MAX_RULES);
+				for (int i = 0; i < line.colorRules.size(); i++) {
+					if (line.colorRules.get(i).length() > MAX_TEXT) {
+						line.colorRules.set(i, cut(line.colorRules.get(i)));
+						cut++;
+					}
+				}
+			}
 		}
+		return cut;
+	}
+
+	private static int cut(List<?> list, int max) {
+		if (list.size() <= max) return 0;
+		int over = list.size() - max;
+		list.subList(max, list.size()).clear();
+		return over;
+	}
+
+	// never half a surrogate pair
+	private static String cut(String text) {
+		int end = Character.isHighSurrogate(text.charAt(MAX_TEXT - 1)) ? MAX_TEXT - 1 : MAX_TEXT;
+		return text.substring(0, end);
+	}
+
+	public int cutParts() {
+		return cutParts;
 	}
 
 	private static void convertVersion2(Box box) {

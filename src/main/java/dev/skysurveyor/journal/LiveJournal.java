@@ -95,8 +95,9 @@ public final class LiveJournal {
 			this.file = file;
 			file.load().thenAccept(loaded -> client.execute(() -> {
 				list.addAll(0, loaded);
-				after.run();
 				LOGGER.info("Loaded {} entries from {}", loaded.size(), file.path());
+				// entries stay loaded if resuming throws
+				Guard.run("resume " + file.path().getFileName(), after);
 			}));
 		}
 

@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.25.0-alpha.18
+- Fixed a HUD file Surveyor can't read being replaced by the default HUD without a backup.
+- Fixed a very long or deeply nested HUD tag crashing the game. It shows as a mistake instead.
+- Fixed one unreadable line in the journal hiding every shaft for that run.
+
 ### 0.25.0-alpha.17
 - Fixed a corpse you looted right before leaving showing as not looted, also in older shafts.
 

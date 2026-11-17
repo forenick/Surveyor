@@ -17,7 +17,6 @@ import java.util.function.Predicate;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import com.google.gson.JsonParseException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -43,14 +42,16 @@ public class JsonLinesFile<T> {
 		return file;
 	}
 
+	// never completes exceptionally, a failed future = empty journal w/o a word. throwable on purpose
 	public CompletableFuture<List<T>> load() {
 		return CompletableFuture.supplyAsync(() -> {
+			List<T> entries = new ArrayList<>();
 			try {
-				return read();
-			} catch (IOException e) {
-				LOGGER.error("Could not read {}", file, e);
-				return List.of();
+				read(entries);
+			} catch (Throwable e) {
+				LOGGER.error("Could not read all of {}, keeping {} entries read before it", file, entries.size(), e);
 			}
+			return entries;
 		}, io);
 	}
 
@@ -70,7 +71,12 @@ public class JsonLinesFile<T> {
 
 	List<T> read() throws IOException {
 		List<T> entries = new ArrayList<>();
-		if (!Files.exists(file)) return entries;
+		read(entries);
+		return entries;
+	}
+
+	private void read(List<T> entries) throws IOException {
+		if (!Files.exists(file)) return;
 		// replaces bad utf-8, newBufferedReader throws and one cut off char would hide every line
 		try (BufferedReader reader = new BufferedReader(new InputStreamReader(Files.newInputStream(file), StandardCharsets.UTF_8))) {
 			String line;
@@ -85,12 +91,12 @@ public class JsonLinesFile<T> {
 					// f.e. {} from a hand edit, line stays in the file
 					else if (!complete.test(entry)) LOGGER.warn("Skipping line {} of {}: fields missing", number, file);
 					else entries.add(entry);
-				} catch (JsonParseException e) {
-					LOGGER.warn("Skipping unreadable line {} of {}: {}", number, file, e.getMessage());
+				} catch (RuntimeException e) {
+					// not just JsonParseException, f.e. a price typed as text. line stays in the file
+					LOGGER.warn("Skipping unreadable line {} of {}: {}", number, file, e.toString());
 				}
 			}
 		}
-		return entries;
 	}
 
 	// cant tell = true, a blank line is skipped on read
