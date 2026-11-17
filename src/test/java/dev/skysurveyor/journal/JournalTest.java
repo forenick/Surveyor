@@ -267,6 +267,24 @@ class JournalTest {
 		assertNull(jade.otherDrops().get("Hard Stone"));
 		assertEquals(88L, jade.otherDrops().get("Enchanted Hard Stone"));
 		assertEquals(47_931L, jade.sacksAdded().get("Hard Stone"));
+		// 7 RARE DROP! lines, each in the next sacks msg. sacks onyx 3, peridot 2, citrine 3, 1 onyx from a corpse
+		assertEquals(2L, jade.otherDrops().get("Fine Onyx Gemstone"));
+		assertEquals(2L, jade.otherDrops().get("Fine Peridot Gemstone"));
+		assertEquals(3L, jade.otherDrops().get("Fine Citrine Gemstone"));
+	}
+
+	// left before any sacks msg, drops only in chat: 0:55.9 + 12:48.0 to 12:58.3
+	@Test
+	void recording6RareDropsInShortShafts() throws IOException {
+		Path recording = RecordingReplay.RECORDINGS.resolve("2026-11-17_19-16-17.jsonl");
+		assumeTrue(Files.exists(recording), "Recording not available: " + recording);
+		replay(recording);
+		JournalEntry amethyst = entries.stream().filter(entry -> "AMET_1".equals(entry.shaftId())).findFirst().orElseThrow();
+		assertEquals(Map.of("Fine Citrine Gemstone", 1L, "Fine Peridot Gemstone", 1L), amethyst.otherDrops());
+		JournalEntry fair = entries.stream().filter(entry -> "FAIR_1".equals(entry.shaftId())).findFirst().orElseThrow();
+		assertEquals(Map.of("Fine Aquamarine Gemstone", 2L, "Fine Peridot Gemstone", 2L, "Fine Citrine Gemstone", 1L,
+				"Glacite Jewel", 1L, "Fine Onyx Gemstone", 1L), fair.otherDrops());
+		assertEquals(Map.of(), fair.sacksAdded());
 	}
 
 	@Test

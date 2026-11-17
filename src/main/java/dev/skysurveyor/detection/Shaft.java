@@ -19,6 +19,7 @@ import dev.skysurveyor.detection.ShaftEvent.FrozeToDeath;
 import dev.skysurveyor.detection.ShaftEvent.KeySaved;
 import dev.skysurveyor.detection.ShaftEvent.MayhemBuff;
 import dev.skysurveyor.detection.ShaftEvent.Pristine;
+import dev.skysurveyor.detection.ShaftEvent.RareDrop;
 import dev.skysurveyor.detection.ShaftEvent.SacksChanged;
 import dev.skysurveyor.detection.ShaftEvent.ScrapFound;
 import dev.skysurveyor.detection.ShaftEvent.Supercraft;
@@ -65,7 +66,9 @@ public final class Shaft {
 	private final Map<String, Long> craftedSinceSacks = new LinkedHashMap<>();
 	private long lastSacksAt = -1;
 	private final Map<String, Long> pristineSinceSacks = new LinkedHashMap<>();
-	// corpse loot + supercrafts wait here until a sacks msg reports them
+	// counted from chat, like corpse loot
+	private final Map<String, Long> rareDrops = new LinkedHashMap<>();
+	// corpse loot, rare drops + supercrafts wait here until a sacks msg reports them
 	private final Map<String, Long> notMinedPending = new LinkedHashMap<>();
 	private final Map<String, Long> notMinedInSacks = new LinkedHashMap<>();
 	// display choice, unconfirmed. loot block + msg come in the same click
@@ -109,6 +112,10 @@ public final class Shaft {
 			case Supercraft craft -> {
 				add(notMinedPending, craft.result());
 				add(craftedSinceSacks, craft.result());
+			}
+			case RareDrop drop -> {
+				add(rareDrops, drop.item());
+				add(notMinedPending, drop.item());
 			}
 			case CampfirePlaced placed -> campfiresPlaced.add(now);
 			case CampfireUsed used -> campfireColds.add(cold);
@@ -270,6 +277,10 @@ public final class Shaft {
 	// start of the unreported tail, everything if no sacks msg yet
 	public Map<String, Long> pristineSinceSacks() {
 		return Collections.unmodifiableMap(pristineSinceSacks);
+	}
+
+	public Map<String, Long> rareDrops() {
+		return Collections.unmodifiableMap(rareDrops);
 	}
 
 	public Map<String, Long> notMinedInSacks() {

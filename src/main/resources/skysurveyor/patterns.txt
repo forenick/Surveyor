@@ -56,6 +56,9 @@ crystal.name           ^ +(?<item>\w+ Crystal)$
 # already had 1, so none given (research/05, nicks call 2026-11-12)
 crystal.owned          ^You have already obtained this Crystal!$
 supercraft             ^You Supercrafted (?:\p{Co} )?(?<item>.+) x(?<count>[\d,]+)!$
+# 0.27.3+, drops w/ base chance <= 5%. gems have an icon, glacite jewel doesnt (recording 6)
+# never seen w/o magic find or w/ an amount, those wont match
+rare_drop              ^RARE DROP! (?:\p{Co} )?(?<item>.+) \(\+[\d,]+\p{Co} Magic Find\)$
 
 # icon already removed
 gem.item               ^(?<quality>Rough|Flawed|Fine) (?<gem>\w+) Gemstone$

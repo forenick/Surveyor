@@ -17,6 +17,7 @@ import dev.skysurveyor.detection.ShaftEvent.FrozeToDeath;
 import dev.skysurveyor.detection.ShaftEvent.MayhemBuff;
 import dev.skysurveyor.detection.ShaftEvent.PortalSpawned;
 import dev.skysurveyor.detection.ShaftEvent.Pristine;
+import dev.skysurveyor.detection.ShaftEvent.RareDrop;
 import dev.skysurveyor.detection.ShaftEvent.SacksChanged;
 import dev.skysurveyor.detection.ShaftEvent.ScrapFound;
 import dev.skysurveyor.detection.ShaftEvent.Supercraft;
@@ -86,6 +87,17 @@ class ChatParserTest {
 		assertEquals(new Supercraft(new ItemCount("Flawed Jasper Gemstone", 1944)),
 				parse("§eYou Supercrafted §a Flawed Jasper Gemstone §8x1,944§e!"));
 		assertNull(parse("§eMaxed the Supercraft to §b2,432x crafts§e!"));
+	}
+
+	// recording 6 at 0:55.9 (gem, icon) and 12:54.0 (no icon)
+	@Test
+	void rareDrops() {
+		assertEquals(new RareDrop(new ItemCount("Fine Citrine Gemstone", 1)),
+				parse("§6§lRARE DROP! §9 Fine Citrine Gemstone §b(§b+103 Magic Find§b)"));
+		assertEquals(new RareDrop(new ItemCount("Fine Aquamarine Gemstone", 1)),
+				parse("§6§lRARE DROP! §9 Fine Aquamarine Gemstone §b(§b+105 Magic Find§b)"));
+		assertEquals(new RareDrop(new ItemCount("Glacite Jewel", 1)),
+				parse("§6§lRARE DROP! §9Glacite Jewel §b(§b+103 Magic Find§b)"));
 	}
 
 	@Test

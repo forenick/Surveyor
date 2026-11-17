@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.25.0-alpha.16
+- RARE DROP! drops in a shaft count under other drops, also when you leave before your Sacks report them.
+- "Since 0.27.3" range on the Stats tab.
+
 ### 0.25.0-alpha.15
 - Fixed Glacite and Hard Stone counted twice when your compactor compacts them in your Sacks.
 

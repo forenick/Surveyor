@@ -10,9 +10,9 @@ import dev.skysurveyor.data.Ladder;
 import dev.skysurveyor.detection.Shaft;
 import dev.skysurveyor.detection.TextPatterns;
 
-// sacks added - compaction - corpse loot - supercrafts, tail estimated (research/06, 07)
+// sacks added - compaction - corpse loot - rare drops - supercrafts, tail estimated (research/06, 07)
 // silent gemstone spread in the tail is missing, slight undercount
-// mob drops of the same gem count as mined (research/07)
+// mob drops of the same gem w/o a RARE DROP! line count as mined (research/07)
 public record GemYield(String gem, long rough, long flawed, long fine, long tailRough, long tailFlawed) {
 	private static final int ROUGH = 0;
 	private static final int FLAWED = 1;
