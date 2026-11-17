@@ -10,7 +10,7 @@ import dev.skysurveyor.journal.JournalStats.SessionSummary;
 
 // whole sessions only, so records and bars still open them
 public enum StatsRange {
-	ALL_TIME("All time"),
+	ALL_TIME("All-time"),
 	LAST_7_DAYS("Last 7 days"),
 	LAST_5_SESSIONS("Last 5 sessions"),
 	// newest patch in patches.txt, name from there

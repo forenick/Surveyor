@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 0.25.0-alpha.19
+- Journal updates while it's open, also when opened right after launch.
+- Esc in the journal steps back one step before it closes it.
+- "Per hour" in the journal is now "Shafts / h".
+- Small wording fixes: "All-time" Stats range, "avg" in corpse rows, no "F.e." in the HUD editor.
+
 ### 0.25.0-alpha.18
 - Fixed a HUD file Surveyor can't read being replaced by the default HUD without a backup.
 - Fixed a very long or deeply nested HUD tag crashing the game. It shows as a mistake instead.

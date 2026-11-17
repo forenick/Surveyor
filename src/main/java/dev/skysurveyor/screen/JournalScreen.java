@@ -12,6 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.DoubleFunction;
 import java.util.function.DoubleUnaryOperator;
@@ -39,9 +40,11 @@ import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.UIComponent;
 import io.wispforest.owo.ui.core.VerticalAlignment;
+import io.wispforest.owo.ui.util.FocusHandler;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -64,6 +67,7 @@ import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.AllTime;
 import dev.skysurveyor.journal.JournalStats.CorpseCount;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
+import dev.skysurveyor.journal.LiveJournal;
 import dev.skysurveyor.journal.LootSummary;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.OutsideMining;
@@ -193,21 +197,30 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 	private static final List<Column> SESSION_COLUMNS = List.of(
 			new Column("date", "Date", 56, false, 0), new Column("start", "Start", 32, false, 5),
 			new Column("length", "Length", 44, true, 4), new Column("shafts", "Shafts", 36, true, 0),
-			new Column("spawn", "Avg spawn", 78, false, 0), new Column("rate", "Per hour", 46, true, 3),
+			new Column("spawn", "Avg spawn", 78, false, 0), new Column("rate", "Shafts / h", 0, true, 3),
 			new Column("powder", "Powder", 58, true, 0), new Column("lapis", "Lapis", 36, true, 6),
 			new Column("coins", "Coins", 0, true, 0), new Column("coinRate", "Coins / h", 0, true, 2));
 
-	private final List<JournalEntry> entries;
-	private final List<MiningEntry> mining;
-	private final List<BreakEntry> breaks;
-	private final List<SessionSummary> sessions;
+	private List<JournalEntry> entries;
+	private List<MiningEntry> mining;
+	private List<BreakEntry> breaks;
+	private List<SessionSummary> sessions;
+	// what the snapshot was taken at, checked every tick
+	private int seenEntries;
+	private JournalEntry seenFirstEntry;
+	private int seenMining;
+	private MiningEntry seenFirstMining;
+	private int seenBreaks;
+	private BreakEntry seenFirstBreak;
+	private Long seenActive;
 	private final ItemIcons icons = new ItemIcons();
 	private final ShaftNames shaftNames = ShaftNames.defaults();
 	private Tab tab;
 	// an older session opened from overview or stats, tab stays where it came from
 	private boolean viewing;
-	private final boolean current;
-	private final boolean started;
+	// session tab = only the one still going, started = going but no shaft yet
+	private boolean current;
+	private boolean started;
 	private boolean byDay = byDaySetting();
 	private int sessionIndex;
 	private int selected;
@@ -256,19 +269,69 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 	// list clicks keep the list where it was
 	private Double keptSideOffset;
 
-	// mining = outside shafts, breaks = gaps not counted per hour
-	public JournalScreen(List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks) {
+	public JournalScreen() {
 		super(Component.literal("Shaft Journal"));
-		this.entries = List.copyOf(entries);
-		this.mining = List.copyOf(mining);
-		this.breaks = List.copyOf(breaks);
-		this.sessions = JournalStats.sessions(this.entries, this.mining, this.breaks);
-		selectLastShaft();
-		// session tab = only the one still going
-		Journal.Session active = Surveyor.JOURNAL.activeSession(System.currentTimeMillis());
-		current = active != null && !sessions.isEmpty() && sessions.getFirst().id() == active.id();
-		started = active != null && !current;
+		snapshot();
+		apply(JournalRefresh.opened(sessions, seenActive));
 		tab = current ? Tab.SESSION : Tab.OVERVIEW;
+	}
+
+	// mining = outside shafts, breaks = gaps not counted per hour
+	private void snapshot() {
+		LiveJournal journal = Surveyor.JOURNAL;
+		seenEntries = journal.entryCount();
+		seenFirstEntry = journal.firstEntry();
+		seenMining = journal.miningCount();
+		seenFirstMining = journal.firstMining();
+		seenBreaks = journal.breakCount();
+		seenFirstBreak = journal.firstBreak();
+		seenActive = activeId();
+		entries = journal.entries();
+		mining = journal.mining(0);
+		breaks = journal.breaks();
+		sessions = JournalStats.sessions(entries, mining, breaks);
+	}
+
+	private static Long activeId() {
+		Journal.Session active = Surveyor.JOURNAL.activeSession(System.currentTimeMillis());
+		return active == null ? null : active.id();
+	}
+
+	// ints + refs only, runs every tick
+	private boolean journalChanged() {
+		LiveJournal journal = Surveyor.JOURNAL;
+		return journal.entryCount() != seenEntries || journal.firstEntry() != seenFirstEntry || journal.miningCount() != seenMining
+				|| journal.firstMining() != seenFirstMining || journal.breakCount() != seenBreaks || journal.firstBreak() != seenFirstBreak
+				|| !Objects.equals(activeId(), seenActive);
+	}
+
+	// not under the players hands, caught up once it ends
+	private boolean busy() {
+		if (draft != null || dropdown != null || pbDrag >= 0) return true;
+		FocusHandler focus = root == null ? null : root.focusHandler();
+		UIComponent focused = focus == null ? null : focus.focused();
+		return focused instanceof TextBoxComponent && focused.hasParent();
+	}
+
+	// new snapshot, same tab + session + shaft, nothing indexes the old lists
+	private void takeChanges() {
+		List<SessionSummary> before = sessions;
+		JournalRefresh.View view = new JournalRefresh.View(sessionIndex, selected, viewing, current, started);
+		boolean sessionTab = !viewing && tab == Tab.SESSION;
+		snapshot();
+		apply(JournalRefresh.after(before, sessions, view, seenActive, sessionTab));
+		pbCache.clear();
+		pbCacheKey = List.of();
+		previewResult = null;
+		moneyChanges = Surveyor.MONEY.changes();
+	}
+
+	private void apply(JournalRefresh.View view) {
+		sessionIndex = view.sessionIndex();
+		selected = view.selected();
+		viewing = view.viewing();
+		current = view.current();
+		started = view.started();
 	}
 
 	@Override
@@ -276,7 +339,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		return OwoUIAdapter.create(this, UIContainers::verticalFlow);
 	}
 
-	// prices + settings load on the io thread after the journal opens
+	// prices + settings load on the io thread after the journal opens, the journal file too
 	@Override
 	public void tick() {
 		super.tick();
@@ -286,10 +349,44 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 			rebuild();
 			return;
 		}
+		if (journalChanged() && !busy()) {
+			takeChanges();
+			rebuild(true);
+			return;
+		}
 		int changes = Surveyor.MONEY.changes();
 		if (changes == moneyChanges) return;
 		moneyChanges = changes;
 		rebuild(true);
+	}
+
+	// esc goes back one step before it closes the journal, also while typing
+	@Override
+	public boolean keyPressed(KeyEvent key) {
+		if (key.isEscape() && stepBack()) return true;
+		return super.keyPressed(key);
+	}
+
+	private boolean stepBack() {
+		boolean builder = draft != null && !viewing && tab == Tab.STATS;
+		if (builder && dropdown != null) {
+			dropdown = null;
+		} else if (builder) {
+			draft = null;
+			dropdown = null;
+		} else if (editingPbs && !viewing && tab == Tab.STATS) {
+			editingPbs = false;
+			pbDrag = -1;
+		} else if (stripOpen && width < SIDE_MIN_WIDTH && (viewing || tab == Tab.SESSION && current)) {
+			stripOpen = false;
+		} else if (viewing) {
+			back();
+			return true;
+		} else {
+			return false;
+		}
+		rebuild(true);
+		return true;
 	}
 
 	@Override
@@ -310,8 +407,12 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 	@Override
 	protected void init() {
 		super.init();
-		// back from settings, before the 1st frame
-		if (root != null && (byDayChanged() || width != builtWidth || height != builtHeight)) rebuild();
+		// back from settings or edit hud, before the 1st frame
+		if (root == null) return;
+		boolean journal = journalChanged() && !busy();
+		if (journal) takeChanges();
+		if (byDayChanged() || width != builtWidth || height != builtHeight) rebuild();
+		else if (journal) rebuild(true);
 	}
 
 	// by day lives on the settings page now
@@ -560,7 +661,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		int tileWidth = (width - 2 * PADDING - 5 * GAP) / 6;
 		tiles.child(tile(tileWidth, "Shafts", "§f" + session.shafts()));
 		tiles.child(tile(tileWidth, "Avg spawn", spawn(session.averageSearchMillis())));
-		FlowLayout rateTile = tile(tileWidth, "Per hour", rate == null ? "§8-" : "§f" + Format.decimal(rate));
+		FlowLayout rateTile = tile(tileWidth, "Shafts / h", shaftRate(rate));
 		breakTooltip(rateTile, session.breakMillis());
 		tiles.child(rateTile);
 		tiles.child(tile(tileWidth, "Powder", "§b" + Format.number(session.powder())));
@@ -1043,6 +1144,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		List<Column> measured = measured(SESSION_COLUMNS.stream().filter(c -> !byDay || !c.key().equals("start")).toList(),
 				"coins", coinTexts);
 		measured = measured(measured, "coinRate", rateTexts);
+		measured = measured(measured, "rate", sessions.stream().map(s -> shaftRate(s.shaftsPerHour())).toList());
 		List<Column> columns = fit(measured, width - 2 * PADDING - TABLE_CHROME);
 		FlowLayout rows = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		for (Day day : days) {
@@ -1053,7 +1155,6 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 			}
 			for (int i : day.sessions()) {
 				SessionSummary session = sessions.get(i);
-				Double rate = session.shaftsPerHour();
 				FlowLayout row = row(i, i);
 				for (Column column : columns) {
 					row.child(switch (column.key()) {
@@ -1062,7 +1163,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 						case "length" -> breakTooltip(cell(column, "§f" + Format.duration(session.lengthMillis())), session.breakMillis());
 						case "shafts" -> cell(column, "§f" + session.shafts());
 						case "spawn" -> barCell(column, session.averageSearchMillis(), slowest);
-						case "rate" -> cell(column, rate == null ? "§8-" : "§f" + Format.decimal(rate));
+						case "rate" -> cell(column, shaftRate(session.shaftsPerHour()));
 						case "powder" -> cell(column, "§b" + Format.number(session.powder()));
 						case "coins" -> cell(column, coinText(sessionCoins.get(i)));
 						case "coinRate" -> cell(column, rateText(coinRates.get(i)));
@@ -1232,7 +1333,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 	private FlowLayout corpseRow(String type, int looted, MoneyStats money, JournalStats.Drops drops) {
 		MoneyStats.CorpseCoins corpse = money.corpses().get(type);
 		String value = CorpseType.color(type) + looted;
-		FlowLayout row = keyValue(type, corpse == null ? value : value + " §7(" + CoinBreakdown.coins(corpse.each()) + " §7avg.)");
+		FlowLayout row = keyValue(type, corpse == null ? value : value + " §7(" + CoinBreakdown.coins(corpse.each()) + " §7avg)");
 		if (corpse == null && drops == null) return row;
 		return withTips(row, TooltipLines.of(CoinBreakdown.corpse(type, looted, corpse, drops, tooltipHeight(),
 				Surveyor.MONEY.settings().isIronman())));
@@ -1390,6 +1491,10 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 
 	private static String coinText(Double coins) {
 		return coinText(coins, null);
+	}
+
+	private static String shaftRate(Double rate) {
+		return rate == null ? "§8-" : "§f" + Format.decimal(rate);
 	}
 
 	// gray so only the totals are gold

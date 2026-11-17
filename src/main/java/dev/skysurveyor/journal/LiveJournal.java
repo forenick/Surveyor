@@ -224,6 +224,11 @@ public final class LiveJournal {
 		return List.copyOf(paused);
 	}
 
+	// changes when the file loads (loaded entries go in front). client thread only
+	public BreakEntry firstBreak() {
+		return paused.isEmpty() ? null : paused.getFirst();
+	}
+
 	// saved + the one going on now, for live rates. client thread only
 	public List<BreakEntry> sessionBreaks(Journal.Session session, long now) {
 		if (session == null) return List.of();

@@ -162,7 +162,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 			+ "§fPresets §7+ Preset adds a ready-made box, Reset brings back the three default boxes.\n"
 			+ "§fSaving §7Changes save by themselves. Ctrl+Z undo, Ctrl+Shift+Z redo, Esc steps back.";
 	private static final String TEXT_HINT = "§8&e colours, {values}, maths like {coins / shafts}. Click the list to type them.";
-	private static final String RULES_HELP = "One rule a line: a {value}, a compare, a number or {value}, a colour. F.e. "
+	private static final String RULES_HELP = "One rule a line: a {value}, a compare, a number or {value}, a colour. For example "
 			+ "{cold} <= -80 &c. A rule colours that value in the text, the first match wins. Maths works on both sides: "
 			+ "{coins / shafts} >= 2M &a. Numbers: 1:30, 90s, 2m next to a time, 2.5M, 1,5M, 150k.";
 	private static final int TEXT_LIMIT = 256;
@@ -2057,7 +2057,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		for (String tag : tags) {
 			HoverRow row = new HoverRow();
 			row.child(label(clip("§f{" + tag + "}", inner)));
-			tip(row, "Click to type it, f.e. to start a rule for it");
+			tip(row, "Click to type it, for example to start a rule for it");
 			row.mouseDown().subscribe((click, doubled) -> {
 				typeValue(tag);
 				return true;
@@ -2168,7 +2168,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 			placeholderData = data;
 			List<String> tags = HudBoxText.numberTags(source);
 			String example = tags.isEmpty() ? "{coins} > 2M &a" : "{" + tags.getFirst() + "} > " + typedNumber(tags.getFirst()) + " &c";
-			placeholderText = clip("§8f.e. " + example, rulesArea.width() - 8);
+			placeholderText = clip("§8Example: " + example, rulesArea.width() - 8);
 		}
 		graphics.text(font, placeholderText, rulesArea.x() + 4, y, 0xFFFFFFFF, false);
 	}

@@ -126,6 +126,7 @@ Coming from the older private mod ShaftJournal? Remove the old jar. Your data an
 | --- | --- |
 | `/sv` | journal (`/surveyor` and `/sj` work too) |
 | `/sv settings` | settings |
+| `/sv hud` | HUD editor |
 | `/sv session new` | starts a new session |
 
 The journal can also get a hotkey in Controls, under Surveyor.
@@ -134,7 +135,7 @@ The journal can also get a hotkey in Controls, under Surveyor.
 
 ### Is it safe?
 Surveyor only reads what your game already receives and draws its own screens. It never sends chat, commands,
-clicks or packets (This might change in the future), and has no ESP or x-ray. The only thing it downloads is
+clicks or packets, and has no ESP or x-ray. The only thing it downloads is
 prices, from Hypixel's API and a lowest BIN list (EliteSkyblock or hysky.de).
 
 ### Your data
@@ -150,4 +151,4 @@ Open an [issue](../../issues/new/choose). For bugs, add your Surveyor version an
 ### Credits
 Made by [forenick](https://github.com/forenick).
 
-AI Disclosure: I use AI tools to help me with reviewing my code and clean up messy logic. 
+It's coded with a lot of help from AI (Claude); I decide what goes in and test every build in-game.

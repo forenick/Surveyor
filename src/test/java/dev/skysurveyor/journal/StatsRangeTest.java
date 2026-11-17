@@ -68,6 +68,7 @@ class StatsRangeTest {
 		assertEquals(Instant.parse("2026-11-17T15:42:53Z").toEpochMilli(), patch.startMillis());
 		assertEquals("Since 0.27.3", StatsRange.SINCE_PATCH.displayName());
 		assertEquals("Last 5 sessions", StatsRange.LAST_5_SESSIONS.displayName());
+		assertEquals("All-time", StatsRange.ALL_TIME.displayName());
 	}
 
 	// cut at the start of day 5: before, on and after
