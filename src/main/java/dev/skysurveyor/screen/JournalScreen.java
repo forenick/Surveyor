@@ -85,6 +85,7 @@ import dev.skysurveyor.money.PriceRules;
 import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.money.ShaftValue.Line;
 import dev.skysurveyor.money.ShaftValue.Part;
+import dev.skysurveyor.screen.TableColumns.Column;
 import dev.skysurveyor.settings.JournalSettings;
 import dev.skysurveyor.settings.JournalSettings.ChartType;
 import dev.skysurveyor.settings.MoneySettings;
@@ -121,17 +122,6 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 	private record ShiftTip(FlowLayout row, List<ClientTooltipComponent> normal, List<ClientTooltipComponent> shifted) {
 	}
 
-	// higher dropOrder hides first, 0 = never. extra = spare room handed out by fit()
-	private record Column(String key, String title, int width, boolean right, int dropOrder, int extra) {
-		Column(String key, String title, int width, boolean right, int dropOrder) {
-			this(key, title, width, right, dropOrder, 0);
-		}
-
-		int total() {
-			return width + extra;
-		}
-	}
-
 	private static final Surface PANEL = Surface.flat(0xE8141414).and(Surface.outline(0x30FFFFFF));
 	// opaque, it covers the table
 	private static final Surface OVERLAY = Surface.flat(0xFF141414).and(Surface.outline(0x50FFFFFF));
@@ -150,6 +140,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 	private static final int GAP = 5;
 	private static final int COLUMN_PADDING = 6;
 	private static final int COLUMN_GAP = 6;
+	private static final int SECTION_GAP = 6;
 	// table padding + row padding + scrollbar
 	private static final int TABLE_CHROME = 10 + 4 + 4;
 	// in %, middle gets the rest
@@ -193,14 +184,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 	private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH);
 	private static final DateTimeFormatter DAY_YEAR = DateTimeFormatter.ofPattern("MMM d yyyy", Locale.ENGLISH);
 
-	// width 0 = measured per table, see measured()
-	private static final List<Column> SHAFT_COLUMNS = List.of(
-			new Column("number", "#", 14, false, 5), new Column("shaft", "Shaft", 44, false, 0),
-			new Column("time", "Entered", 0, false, 3), new Column("spawn", "Spawn", 66, false, 0),
-			new Column("inside", "Inside", 0, true, 2), new Column("corpses", "Corpses", 0, false, 0),
-			new Column("powder", "Powder", 44, true, 1), new Column("mined", "Mined", 40, true, 4),
-			new Column("coins", "Coins", 0, true, 0), new Column("campfire", "Campfire", 0, false, 6));
-	// by day: start time goes under the days date, no start column
+	// width 0 = measured per table, see measured(). by day: start time goes under the days date, no start column
 	private static final List<Column> SESSION_COLUMNS = List.of(
 			new Column("date", "Date", 56, false, 0), new Column("start", "Start", 32, false, 5),
 			new Column("length", "Length", 44, true, 4), new Column("shafts", "Shafts", 36, true, 0),
@@ -231,10 +215,14 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 	private boolean byDay = byDaySetting();
 	private int sessionIndex;
 	private int selected;
+	// next build scrolls the table to the selected shaft, not on kept-view rebuilds
+	private boolean revealSelected = true;
+	private KeptScroll tableScroll;
 	private FlowLayout root;
 	private int builtWidth;
 	private int builtHeight;
 	private FlowLayout detail;
+	private int detailInner;
 	private final List<FlowLayout> shaftRows = new ArrayList<>();
 	private final List<KeptScroll> scrolls = new ArrayList<>();
 	private final List<ShiftTip> shiftTips = new ArrayList<>();
@@ -325,8 +313,11 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		List<SessionSummary> before = sessions;
 		JournalRefresh.View view = new JournalRefresh.View(sessionIndex, selected, viewing, current, started);
 		boolean sessionTab = !viewing && tab == Tab.SESSION;
+		JournalEntry shown = selectedEntry();
 		snapshot();
 		apply(JournalRefresh.after(before, sessions, view, seenActive, sessionTab));
+		// f.e. following the newest shaft
+		if (!Objects.equals(selectedEntry(), shown)) revealSelected = true;
 		pbCache.clear();
 		pbCacheKey = List.of();
 		previewResult = null;
@@ -371,7 +362,31 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 	@Override
 	public boolean keyPressed(KeyEvent key) {
 		if (key.isEscape() && stepBack()) return true;
+		if (arrowKey(key)) return true;
 		return super.keyPressed(key);
+	}
+
+	// left/right = the top bars < >, up/down = the shaft above or below. only our own screen
+	private boolean arrowKey(KeyEvent key) {
+		boolean sideways = key.isLeft() || key.isRight();
+		if (!sideways && !key.isUp() && !key.isDown()) return false;
+		// detail = a session view is built, not overview or stats
+		if (detail == null || busy() || stripOpen && width < SIDE_MIN_WIDTH) return false;
+		if (sideways) {
+			if (!viewing) return false;
+			int target = key.isLeft() ? sessionIndex + 1 : sessionIndex - 1;
+			if (target >= 0 && target < sessions.size()) showSession(target);
+			return true;
+		}
+		int position = -1;
+		for (int i = 0; i < shaftOrder.length; i++) {
+			if (shaftOrder[i] == selected) position = i;
+		}
+		int next = position < 0 ? (key.isDown() ? 0 : shaftOrder.length - 1) : position + (key.isDown() ? 1 : -1);
+		if (next < 0 || next >= shaftOrder.length || next == position) return true;
+		select(shaftOrder[next]);
+		if (tableScroll != null) tableScroll.reveal(next * ROW_HEIGHT, (next + 1) * ROW_HEIGHT, ROW_HEIGHT);
+		return true;
 	}
 
 	private boolean stepBack() {
@@ -418,8 +433,9 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		if (root == null) return;
 		boolean journal = journalChanged() && !busy();
 		if (journal) takeChanges();
-		if (byDayChanged() || width != builtWidth || height != builtHeight) rebuild();
-		else if (journal) rebuild(true);
+		if (byDayChanged()) rebuild();
+		// resize keeps the scrolls the new layout still has
+		else if (journal || width != builtWidth || height != builtHeight) rebuild(true);
 	}
 
 	// by day lives on the settings page now
@@ -446,13 +462,24 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		rebuild(false);
 	}
 
-	// keepScroll = same view w/ new prices, scrolls stay put
+	// keepScroll = same view w/ new prices or size, scrolls stay put
 	private void rebuild(boolean keepScroll) {
-		List<Double> offsets = keepScroll ? scrolls.stream().map(KeptScroll::offset).toList() : List.of();
+		List<KeptScroll> before = keepScroll ? List.copyOf(scrolls) : List.of();
+		List<Double> offsets = before.stream().map(KeptScroll::offset).toList();
 		scrolls.clear();
 		buildScreen();
-		if (offsets.size() == scrolls.size()) {
+		if (before.isEmpty()) return;
+		List<String> tags = scrolls.stream().map(KeptScroll::tag).toList();
+		if (before.stream().map(KeptScroll::tag).toList().equals(tags)) {
 			for (int i = 0; i < offsets.size(); i++) scrolls.get(i).offset(offsets.get(i));
+			return;
+		}
+		// side list came or went (resize past SIDE_MIN_WIDTH): the tagged ones by tag
+		for (int i = 0; i < before.size(); i++) {
+			String tag = before.get(i).tag();
+			if (tag == null || tags.indexOf(tag) != tags.lastIndexOf(tag)) continue;
+			int now = tags.indexOf(tag);
+			if (now >= 0) scrolls.get(now).offset(offsets.get(i));
 		}
 	}
 
@@ -475,6 +502,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		shaftRows.clear();
 		shiftTips.clear();
 		detail = null;
+		tableScroll = null;
 		root.child(topBar());
 		FlowLayout content = UIContainers.verticalFlow(Sizing.fill(100), Sizing.expand());
 		content.gap(GAP);
@@ -500,6 +528,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		footerLines().forEach(line -> footer.child(label(line)));
 		root.child(footer);
 		if (draft != null && !viewing && tab == Tab.STATS) buildPbBuilder();
+		revealSelected = false;
 	}
 
 	// nothing to explain w/o shafts
@@ -658,6 +687,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 				sessionIndex = i;
 				selected = index;
 				viewing = true;
+				revealSelected = true;
 				rebuild();
 				return;
 			}
@@ -671,6 +701,23 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 
 	private void selectLastShaft() {
 		selected = sessions.isEmpty() ? -1 : sessions.get(sessionIndex).shafts() - 1;
+		revealSelected = true;
+	}
+
+	// selected row + a row of context in view, after the table is built
+	private void revealSelected() {
+		if (tableScroll == null) return;
+		for (int position = 0; position < shaftOrder.length; position++) {
+			if (shaftOrder[position] != selected) continue;
+			tableScroll.reveal(position * ROW_HEIGHT, (position + 1) * ROW_HEIGHT, ROW_HEIGHT);
+			return;
+		}
+	}
+
+	private JournalEntry selectedEntry() {
+		if (sessionIndex < 0 || sessionIndex >= sessions.size()) return null;
+		List<JournalEntry> shafts = sessions.get(sessionIndex).entries();
+		return selected >= 0 && selected < shafts.size() ? shafts.get(selected) : null;
 	}
 
 	private void buildSessionTab(FlowLayout content) {
@@ -712,7 +759,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 				.mapToLong(JournalEntry::searchMillis).max().orElse(1);
 		int detailWidth = Math.clamp(width * (side ? 25 : 30) / 100, 140, 230);
 		List<Double> shaftCoins = session.entries().stream().map(e -> MoneyStats.net(Surveyor.MONEY.value(e))).toList();
-		List<Column> measured = measured(SHAFT_COLUMNS, "inside",
+		List<Column> measured = measured(TableColumns.SHAFTS, "inside",
 				session.entries().stream().map(e -> Format.duration(e.durationMillis())).toList());
 		measured = measured(measured, "time", session.entries().stream().map(e -> "§7" + clock(e.enteredAt())).toList());
 		measured = measured(measured, "corpses", session.entries().stream().map(JournalScreen::corpses).toList());
@@ -726,7 +773,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		}
 		List<Column> columns = fit(measured, width - 2 * PADDING - 2 * GAP - sideWidth - detailWidth - TABLE_CHROME);
 		FlowLayout rows = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
-		shaftOrder = shaftOrder(session.entries(), shaftCoins);
+		shaftOrder = shaftOrder(session.entries(), shaftCoins, TableColumns.shownSort(shaftSort, columns));
 		for (int position = 0; position < shaftOrder.length; position++) {
 			int i = shaftOrder[position];
 			JournalEntry entry = session.entries().get(i);
@@ -761,10 +808,13 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 			rows.child(note);
 		}
 		main.child(table(columns, rows, this::sortShafts));
+		if (revealSelected) revealSelected();
 
 		detail = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		detail.gap(2);
+		detailInner = detailWidth - 2 * COLUMN_PADDING;
 		KeptScroll detailScroll = scroll(Sizing.fixed(detailWidth), Sizing.fill(100), detail);
+		detailScroll.tag("detail");
 		detailScroll.surface(PANEL);
 		detailScroll.padding(Insets.of(COLUMN_PADDING));
 		main.child(detailScroll);
@@ -888,6 +938,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		}
 		KeptScroll scroll = scroll(Sizing.fill(100), Sizing.expand(), rows);
 		scroll.scrollbarThiccness(3);
+		scroll.tag("side");
 		// a few rows of context above the open one, layout clamps it
 		double offset = keptSideOffset != null ? keptSideOffset : Math.max(0, (selectedY - 3) * ROW_HEIGHT);
 		keptSideOffset = null;
@@ -934,7 +985,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 			if (!c.key().equals(key)) return c;
 			int widest = font.width(c.title());
 			for (String text : texts) widest = Math.max(widest, font.width(text));
-			return new Column(c.key(), c.title(), widest + 1, c.right(), c.dropOrder());
+			return c.withWidth(widest + 1);
 		}).toList();
 	}
 
@@ -960,18 +1011,25 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		detail.child(keyValue("Spawned in", entry.searchMillis() == null ? "§8not timed" : spawn(entry.searchMillis())));
 		detail.child(keyValue("Inside", "§f" + Format.duration(entry.durationMillis())));
 		if (!entry.mayhemBuffs().isEmpty()) detail.child(keyValue("Mayhem", "§e" + String.join(", ", entry.mayhemBuffs())));
-		String powder = "§b" + Format.number(JournalStats.powder(entry));
+		detail.child(keyValue("Powder", "§b" + Format.number(JournalStats.powder(entry))));
 		if (entry.corpsePowder() > 0 && entry.exitPowder() > 0) {
-			powder += " §8(" + Format.number(entry.corpsePowder()) + " corpses + " + Format.number(entry.exitPowder()) + " exit)";
+			String corpses = "§8" + Format.number(entry.corpsePowder()) + " corpses";
+			String exit = "+ " + Format.number(entry.exitPowder()) + " exit";
+			// too wide: split at the +, not wherever the wrap lands
+			if (font.width(corpses + " " + exit) <= detailInner) {
+				detail.child(wrapped(corpses + " " + exit));
+			} else {
+				detail.child(wrapped(corpses));
+				detail.child(wrapped("§8" + exit));
+			}
 		}
-		detail.child(keyValue("Powder", powder));
 		if (campfires(entry) > 0) {
 			String colds = colds(entry);
 			detail.child(keyValue("Campfires", "§f" + campfires(entry) + (colds == null ? "" : " §7at " + colds)));
 		}
 		if (entry.coldAtExit() != null) detail.child(keyValue("Cold at exit", "§b" + entry.coldAtExit() + "❄"));
 
-		detail.child(section(lootTitle(entry.loots())));
+		detail.child(lootSection(entry.loots()));
 		LootSummary loot = LootSummary.of(entry.loots(), TextPatterns.defaults());
 		if (loot.gems() == null && loot.items().isEmpty()) {
 			detail.child(wrapped("§8No corpses looted"));
@@ -1094,13 +1152,30 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		return withTooltip(keyValue(key, value), tooltip);
 	}
 
-	private static String lootTitle(List<CorpseLoot> loots) {
-		if (loots.isEmpty()) return "Corpse loot";
+	// counts on the right, 1st letters when the full words dont fit
+	private FlowLayout lootSection(List<CorpseLoot> loots) {
+		String title = "Corpse loot";
+		if (loots.isEmpty()) return section(title);
 		Map<String, Integer> byType = new LinkedHashMap<>();
 		for (CorpseLoot loot : loots) byType.merge(loot.type(), 1, Integer::sum);
-		List<String> parts = new ArrayList<>();
-		byType.forEach((type, count) -> parts.add(count + " " + type));
-		return "Corpse loot (" + String.join(", ", parts) + ")";
+		List<String> full = new ArrayList<>();
+		List<String> letters = new ArrayList<>();
+		byType.forEach((type, count) -> {
+			full.add(count + " " + type);
+			letters.add(count + " " + type.charAt(0));
+		});
+		String counts = String.join(", ", full);
+		if (font.width(title) + SECTION_GAP + font.width(counts) > detailInner) counts = String.join(", ", letters);
+		FlowLayout section = section(null);
+		FlowLayout heading = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
+		heading.gap(SECTION_GAP);
+		heading.child(label("§7" + title));
+		LabelComponent right = label("§8" + counts);
+		right.horizontalSizing(Sizing.expand());
+		right.horizontalTextAlignment(HorizontalAlignment.RIGHT);
+		heading.child(right);
+		section.child(heading);
+		return section;
 	}
 
 	private StackLayout slot(String name, String count, List<Component> tooltip) {
@@ -2205,23 +2280,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 	}
 
 	private static List<Column> fit(List<Column> columns, int available) {
-		List<Column> visible = new ArrayList<>(columns);
-		while (visible.stream().mapToInt(Column::width).sum() + COLUMN_GAP * (visible.size() - 1) > available) {
-			Column drop = visible.stream().filter(c -> c.dropOrder() > 0)
-					.max(Comparator.comparingInt(Column::dropOrder)).orElse(null);
-			if (drop == null) break;
-			visible.remove(drop);
-		}
-		// wide screens (gui scale 2) spread the spare room, up to 2x each
-		int base = visible.stream().mapToInt(Column::width).sum();
-		int spare = available - base - COLUMN_GAP * (visible.size() - 1);
-		if (spare <= 0) return visible;
-		List<Column> spread = new ArrayList<>();
-		for (Column c : visible) {
-			int extra = Math.min(c.width(), spare * c.width() / base);
-			spread.add(new Column(c.key(), c.title(), c.width(), c.right(), c.dropOrder(), extra));
-		}
-		return spread;
+		return TableColumns.fit(columns, available, COLUMN_GAP);
 	}
 
 	// sort null = headers not clickable
@@ -2254,6 +2313,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		KeptScroll scroll = scroll(Sizing.fill(100), Sizing.expand(), rows);
 		scroll.scrollbarThiccness(3);
 		scroll.margins(Insets.top(2));
+		scroll.tag("table");
+		tableScroll = scroll;
 		table.child(scroll);
 		return table;
 	}
@@ -2323,11 +2384,10 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		return first != shaftSortFlipped;
 	}
 
-	// nulls last both ways, ties in played order
-	private static int[] shaftOrder(List<JournalEntry> shafts, List<Double> coins) {
+	// nulls last both ways, ties in played order. key null = played order
+	private static int[] shaftOrder(List<JournalEntry> shafts, List<Double> coins, String key) {
 		List<Integer> order = new ArrayList<>();
 		for (int i = 0; i < shafts.size(); i++) order.add(i);
-		String key = shaftSort;
 		if (key != null) {
 			boolean ascending = ascending(key);
 			order.sort((a, b) -> {
@@ -2514,12 +2574,13 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		return label;
 	}
 
+	// title null = caller adds its own heading
 	private static FlowLayout section(String title) {
 		FlowLayout section = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		section.margins(Insets.vertical(4));
 		section.gap(3);
 		section.child(divider());
-		section.child(wrapped("§7" + title));
+		if (title != null) section.child(wrapped("§7" + title));
 		return section;
 	}
 

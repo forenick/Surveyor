@@ -4,6 +4,14 @@
 
 ## Unreleased
 
+### 0.25.0-alpha.25
+- Opening a session scrolls its table to the selected shaft.
+- Arrow keys in an open session: left and right switch sessions, up and down move through the shafts.
+- Shaft details: the powder split sits on its own line, corpse counts on the right of "Corpse loot".
+- Small screens keep the Mined column in the session table, Spawn drops out before it.
+- Fixed the session table staying sorted by a column that isn't shown.
+- Resizing the window keeps the journal's scroll positions.
+
 ### 0.25.0-alpha.24
 - Edit HUD help card has a gap between its parts and scrolls when it doesn't fit.
 - Edit HUD hint lines have a dark backdrop.
