@@ -24,7 +24,7 @@ public record MetalYield(String metal, long raw, long enchanted, long refined) {
 		Ladder ladder = Ladder.metalOf(shaft.id() == null ? null : shaft.id().type());
 		if (ladder == null) return null;
 		String metal = ladder.name(RAW, null);
-		MinedCount mined = MinedCount.of(ladder, item -> metal, shaft.sacksAdded(), shaft.notMinedInSacks());
+		MinedCount mined = MinedCount.of(ladder, item -> metal, shaft.sacksNet(), shaft.notMinedInSacks());
 		MetalYield yield = new MetalYield(metal, mined.at(RAW), mined.at(ENCHANTED), mined.at(REFINED));
 		return yield.raw + yield.enchanted + yield.refined > 0 ? yield : null;
 	}

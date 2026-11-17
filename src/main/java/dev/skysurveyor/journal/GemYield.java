@@ -10,7 +10,7 @@ import dev.skysurveyor.data.Ladder;
 import dev.skysurveyor.detection.Shaft;
 import dev.skysurveyor.detection.TextPatterns;
 
-// sacks added - corpse loot - supercrafts, tail estimated (research/06, 07)
+// sacks added - compaction - corpse loot - supercrafts, tail estimated (research/06, 07)
 // silent gemstone spread in the tail is missing, slight undercount
 // mob drops of the same gem count as mined (research/07)
 public record GemYield(String gem, long rough, long flawed, long fine, long tailRough, long tailFlawed) {
@@ -55,15 +55,16 @@ public record GemYield(String gem, long rough, long flawed, long fine, long tail
 			Matcher m = shaftGem(item, type, patterns);
 			return m == null ? null : m.group("gem");
 		};
-		MinedCount mined = MinedCount.of(Ladder.gem(), gemOf, shaft.sacksAdded(), shaft.notMinedInSacks());
+		MinedCount mined = MinedCount.of(Ladder.gem(), gemOf, shaft.sacksNet(), shaft.notMinedInSacks());
 		MinedCount tail = MinedCount.of(Ladder.gem(), gemOf, shaft.pristineSinceSacks(), Map.of());
 		String gem = mined.material() != null ? mined.material() : tail.material();
 		if (gem == null) return null;
 
-		long rough = mined.at(ROUGH);
-		long flawed = mined.at(FLAWED);
+		// tail ratio from gross, compaction turns rough into flawed and would skew it
+		MinedCount gross = MinedCount.of(Ladder.gem(), gemOf, shaft.sacksAdded(), shaft.notMinedInSacks());
 		long tailFlawed = tail.counts()[FLAWED];
-		return new GemYield(gem, rough, flawed, mined.at(FINE), tailRough(tailFlawed, rough, flawed), tailFlawed);
+		return new GemYield(gem, mined.at(ROUGH), mined.at(FLAWED), mined.at(FINE), tailRough(tailFlawed, gross.at(ROUGH), gross.at(FLAWED)),
+				tailFlawed);
 	}
 
 	// tail is flawed only, rough in the same ratio as reported

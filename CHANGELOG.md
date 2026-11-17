@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.25.0-alpha.15
+- Fixed Glacite and Hard Stone counted twice when your compactor compacts them in your Sacks.
+
 ### 0.25.0-alpha.14
 - Errors in Surveyor no longer disconnect you or crash the game.
 - Ping, TPS and title recording turn off instead of crashing if a Minecraft hotfix breaks them.

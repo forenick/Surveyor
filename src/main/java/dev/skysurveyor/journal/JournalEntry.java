@@ -22,6 +22,7 @@ import dev.skysurveyor.money.ItemPrice;
 // campfireColds = cold before each campfire use, null in entries before 0.22.0, null items = no cold line
 // metal = shafts own metal, null = none or before 0.23.0 (those keep it in otherDrops)
 // keysSaved = loots indexes whose key resourceful saved, null = none or before 0.24.0
+// sacksAdded, sacksRemoved = raw sacks msgs. gems, otherDrops, metal have compaction taken off since 0.25.0
 public record JournalEntry(
 		int version,
 		long sessionId,
@@ -87,9 +88,9 @@ public record JournalEntry(
 		return saved;
 	}
 
-	// sacks minus corpse loot, supercrafts and the shafts own gem + metal (GemYield, MetalYield)
+	// sacks minus compaction, corpse loot, supercrafts and the shafts own gem + metal (GemYield, MetalYield)
 	static Map<String, Long> otherDrops(Shaft shaft, TextPatterns patterns) {
-		Map<String, Long> drops = new LinkedHashMap<>(shaft.sacksAdded());
+		Map<String, Long> drops = new LinkedHashMap<>(shaft.sacksNet());
 		shaft.notMinedInSacks().forEach((item, count) -> drops.merge(item, -count, Long::sum));
 		String type = shaft.id() == null ? null : shaft.id().type();
 		drops.entrySet().removeIf(e -> e.getValue() <= 0 || GemYield.isShaftGem(e.getKey(), type, patterns)

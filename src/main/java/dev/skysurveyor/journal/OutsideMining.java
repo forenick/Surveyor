@@ -11,6 +11,7 @@ import java.util.function.LongFunction;
 import java.util.regex.Matcher;
 
 import dev.skysurveyor.data.Ladder;
+import dev.skysurveyor.detection.Compaction;
 import dev.skysurveyor.detection.ItemCount;
 import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.ShaftEvent.PickaxeAbility;
@@ -23,7 +24,7 @@ import dev.skysurveyor.detection.TextPatterns;
 
 // sacks gains while mining in the dwarven mines, not in a shaft (research/09)
 // only msgs w/ mining in their window, so stash pickups, crafts etc when idle dont count
-// removed ignored, sell sacks or withdrawing isnt income lost
+// removed ignored, sell sacks or withdrawing isnt income lost. only compaction comes off (Compaction)
 public final class OutsideMining {
 	// msg comes a moment after its window, display choice
 	private static final long SLACK_MILLIS = 2_000L;
@@ -36,6 +37,8 @@ public final class OutsideMining {
 	private long lastMiningAt = -1;
 	private final Map<String, Long> pristineSinceSacks = new LinkedHashMap<>();
 	private final Map<String, Long> crafted = new HashMap<>();
+	// owed carries on for the whole game, a leftover compacted later was counted here too
+	private final Compaction compaction = new Compaction();
 	// per gem, rough + flawed reported outside, for the tails rough
 	private final Map<String, long[]> reported = new HashMap<>();
 
@@ -97,6 +100,7 @@ public final class OutsideMining {
 
 	private void onSacks(SacksChanged sacks, long now) {
 		if (!outside()) return;
+		Map<String, Long> compacted = Compaction.of(sacks, crafted);
 		Map<String, Long> items = new LinkedHashMap<>();
 		for (ItemCount item : sacks.added()) {
 			long count = item.count() - crafted.getOrDefault(item.item(), 0L);
@@ -105,8 +109,10 @@ public final class OutsideMining {
 		crafted.clear();
 		pristineSinceSacks.clear();
 		if (items.isEmpty() || !minedSince(windowStart(sacks, now))) return;
+		// tail ratio from gross, like GemYield
 		items.forEach(this::remember);
-		emit(now, items, false);
+		items = compaction.net(items, compacted);
+		if (!items.isEmpty()) emit(now, items, false);
 	}
 
 	// mining since then = the msgs items came from mining
