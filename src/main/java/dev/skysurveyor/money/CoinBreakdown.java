@@ -206,7 +206,7 @@ public final class CoinBreakdown {
 			lines.add("§7Avg per shaft " + coins(money.perShaft()) + " §8(" + money.valued() + " shafts)");
 		}
 		if (perHour != null) {
-			lines.add("§7Avg per hour shafting " + coins(perHour) + " §8(" + Format.duration(timeMillis) + ")");
+			lines.add("§7Coins / h " + coins(perHour) + " §8(" + Format.duration(timeMillis) + ")");
 		}
 		if (tax != null && Math.round(tax) > 0) lines.add(taxLine(tax));
 		if (beforeOutside) lines.add("§8Outside shafts counted since 0.24.0");
@@ -230,7 +230,7 @@ public final class CoinBreakdown {
 			lines.add("§7Avg per shaft " + coins(money.perShaft()) + " §8(" + money.valued() + " shafts)");
 		}
 		if (perHour != null) {
-			lines.add("§7Avg per hour shafting " + coins(perHour) + " §8(" + Format.duration(timeMillis) + ")");
+			lines.add("§7Coins / h " + coins(perHour) + " §8(" + Format.duration(timeMillis) + ")");
 		}
 		return lines;
 	}

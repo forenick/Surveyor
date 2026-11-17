@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 0.25.0-alpha.22
+- Hover the Corpses, Mined, Spawn or Lapis column title in the journal to see what it counts.
+- Shaft table: "Time" is now "Entered".
+- Stats: "Corpse % per shaft" is now "Shafts with a corpse", and the Coins tooltip says "Coins / h".
+- Empty journal: no footer hints, and the Session tab says when your session has started.
+
 ### 0.25.0-alpha.21
 - A chat line points to /sv the first time you're in the Dwarven Mines, until your first shaft is saved.
 - Mod Menu's config button opens Surveyor's Settings.

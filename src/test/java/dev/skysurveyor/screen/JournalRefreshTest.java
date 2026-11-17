@@ -40,6 +40,16 @@ class JournalRefreshTest {
 		return list;
 	}
 
+	// 1st session ever, no shaft yet
+	@Test
+	void startedWithNoShaftsAtAll() {
+		assertEquals(new View(0, -1, false, false, true), JournalRefresh.opened(List.of(), 5 * MINUTE));
+		assertEquals(new View(0, -1, false, false, false), JournalRefresh.opened(List.of(), null));
+		View view = new View(0, -1, false, false, false);
+		assertEquals(new View(0, -1, false, false, true), JournalRefresh.after(List.of(), List.of(), view, 5 * MINUTE, true));
+		assertEquals(new View(0, -1, false, false, true), JournalRefresh.after(List.of(), List.of(), view, 5 * MINUTE, false));
+	}
+
 	@Test
 	void openedSessionFoundByIdWhenANewOneStarts() {
 		List<JournalEntry> old = entries(3, 2);

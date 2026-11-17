@@ -64,6 +64,15 @@ class CoinBreakdownTest {
 	}
 
 	@Test
+	void coinsPerHour() {
+		// 6h 17m
+		long time = (6 * 60 + 17) * 60_000L;
+		String line = "§7Coins / h §6+59.6M §8(6h 17m)";
+		assertTrue(CoinBreakdown.detailed(stats(), 59_600_000.0, time, false, null, 1000).contains(line));
+		assertTrue(CoinBreakdown.basic(stats(), 59_600_000.0, time).contains(line));
+	}
+
+	@Test
 	void itemsCutToFit() {
 		MoneyStats stats = stats();
 		List<String> all = CoinBreakdown.detailed(stats, null, 0, false, null, 1000);

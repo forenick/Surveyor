@@ -170,6 +170,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 	private static final int DAY_GAP = 8;
 	// display choice
 	private static final int LINE_GAP = 8;
+	private static final int FOOTER_GAP = 16;
 	// display choice: narrower and the session list folds to a strip
 	private static final int SIDE_MIN_WIDTH = 560;
 	private static final int STRIP_WIDTH = 12;
@@ -195,7 +196,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 	// width 0 = measured per table, see measured()
 	private static final List<Column> SHAFT_COLUMNS = List.of(
 			new Column("number", "#", 14, false, 5), new Column("shaft", "Shaft", 44, false, 0),
-			new Column("time", "Time", 32, false, 3), new Column("spawn", "Spawn", 66, false, 0),
+			new Column("time", "Entered", 0, false, 3), new Column("spawn", "Spawn", 66, false, 0),
 			new Column("inside", "Inside", 0, true, 2), new Column("corpses", "Corpses", 0, false, 0),
 			new Column("powder", "Powder", 44, true, 1), new Column("mined", "Mined", 40, true, 4),
 			new Column("coins", "Coins", 0, true, 0), new Column("campfire", "Campfire", 0, false, 6));
@@ -477,7 +478,9 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		root.child(topBar());
 		FlowLayout content = UIContainers.verticalFlow(Sizing.fill(100), Sizing.expand());
 		content.gap(GAP);
-		if (entries.isEmpty()) {
+		if (entries.isEmpty() && !viewing && tab == Tab.SESSION && started) {
+			noSession(content);
+		} else if (entries.isEmpty()) {
 			content.child(panelWith(label("§7No shafts yet. Each shaft shows up here after you leave it."),
 					Sizing.fill(100), Sizing.content()));
 		} else {
@@ -493,23 +496,37 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		}
 		root.child(content);
 		FlowLayout footer = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
-		footer.gap(16);
-		if (viewing) {
-			footer.child(label("§8Click a shaft for details"));
-			footer.child(label("§8< > other sessions"));
-		} else switch (tab) {
-			case SESSION -> {
-				if (current) footer.child(label("§8Click a shaft for details"));
-			}
-			case OVERVIEW -> footer.child(label("§8Click a session to open it"));
-			case STATS -> {
-				footer.child(label("§8Counted from your own " + statsShafts + " shafts"));
-				footer.child(label("§8Hover a row for details"));
-				footer.child(label(editingPbs ? "§8Drag the grips to reorder" : "§8Click a PB to open it"));
-			}
-		}
+		footer.gap(FOOTER_GAP);
+		footerLines().forEach(line -> footer.child(label(line)));
 		root.child(footer);
 		if (draft != null && !viewing && tab == Tab.STATS) buildPbBuilder();
+	}
+
+	// nothing to explain w/o shafts
+	private List<String> footerLines() {
+		if (entries.isEmpty()) return List.of();
+		List<String> lines = new ArrayList<>();
+		boolean table = viewing || tab == Tab.SESSION && current || tab == Tab.OVERVIEW;
+		if (viewing) {
+			lines.add("§8Click a shaft for details");
+			lines.add("§8< > other sessions");
+		} else switch (tab) {
+			case SESSION -> {
+				if (current) lines.add("§8Click a shaft for details");
+			}
+			case OVERVIEW -> lines.add("§8Click a session to open it");
+			case STATS -> {
+				if (statsShafts == 0) return List.of();
+				lines.add("§8Counted from your own " + statsShafts + " shafts");
+				lines.add("§8Hover a row for details");
+				lines.add(editingPbs ? "§8Drag the grips to reorder" : "§8Click a PB to open it");
+			}
+		}
+		// one line only, left out when it doesnt fit
+		String hint = "§8Hover a column for what it counts";
+		int used = lines.stream().mapToInt(line -> font.width(line) + FOOTER_GAP).sum() + font.width(hint);
+		if (table && used <= width - 2 * PADDING) lines.add(hint);
+		return lines;
 	}
 
 	private FlowLayout topBar() {
@@ -697,6 +714,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		List<Double> shaftCoins = session.entries().stream().map(e -> MoneyStats.net(Surveyor.MONEY.value(e))).toList();
 		List<Column> measured = measured(SHAFT_COLUMNS, "inside",
 				session.entries().stream().map(e -> Format.duration(e.durationMillis())).toList());
+		measured = measured(measured, "time", session.entries().stream().map(e -> "§7" + clock(e.enteredAt())).toList());
 		measured = measured(measured, "corpses", session.entries().stream().map(JournalScreen::corpses).toList());
 		List<String> coinTexts = new ArrayList<>(shaftCoins.stream().map(JournalScreen::coinText).toList());
 		if (!session.mining().isEmpty()) coinTexts.add(coinText(sessionMoney.outside()));
@@ -1282,7 +1300,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		spawn.child(chartSection("Avg spawn per session", journalSettings().spawnChart(),
 				step -> changeJournal(j -> j.withSpawnChart(j.spawnChart().next(step)))));
 		spawn.child(spawnChart(stats.oldestFirst(), stats.averageSearchMillis(), legend));
-		spawn.child(section("Corpse % per shaft"));
+		spawn.child(section("Shafts with a corpse"));
 		for (String type : stats.corpsesSeen().keySet()) {
 			int with = stats.shaftsWithCorpse().getOrDefault(type, 0);
 			FlowLayout row = barRow(CorpseType.color(type) + type, with / (double) stats.shafts(),
@@ -2212,7 +2230,25 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		table.surface(PANEL);
 		table.padding(Insets.of(5));
 		FlowLayout header = tableRow();
-		for (Column column : columns) header.child(sort == null ? cell(column, "§7" + column.title()) : sortHeader(column, sort));
+		for (Column column : columns) {
+			List<Component> tips = headerTips(column);
+			if (sort != null) {
+				header.child(sortHeader(column, sort, tips));
+				continue;
+			}
+			LabelComponent title = cell(column, "§7" + column.title());
+			if (tips == null) {
+				header.child(title);
+				continue;
+			}
+			// row high + both, so the whole cell shows it
+			FlowLayout cell = UIContainers.horizontalFlow(Sizing.fixed(column.total()), Sizing.fixed(ROW_HEIGHT));
+			cell.verticalAlignment(VerticalAlignment.CENTER);
+			cell.child(title);
+			cell.tooltip(tips);
+			title.tooltip(tips);
+			header.child(cell);
+		}
 		table.child(header);
 		table.child(divider());
 		KeptScroll scroll = scroll(Sizing.fill(100), Sizing.expand(), rows);
@@ -2222,8 +2258,24 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		return table;
 	}
 
+	// what a column counts, null = says it already
+	private static List<Component> headerTips(Column column) {
+		List<String> lines = switch (column.title()) {
+			case "Corpses" -> List.of("Looted / in the shaft", "L Lapis, U Umber, T Tungsten, V Vanguard");
+			case "Lapis" -> List.of("Lapis corpses looted");
+			case "Mined" -> List.of("Gems in Fine, metal as " + SettingsList.label(Surveyor.MONEY.settings().metalTierUsed()));
+			case "Spawn" -> List.of("Mining time until the shaft spawned");
+			default -> null;
+		};
+		if (lines == null) return null;
+		List<Component> tips = new ArrayList<>();
+		tips.add(Component.literal("§f" + column.title()));
+		lines.forEach(line -> tips.add(Component.literal("§7" + line)));
+		return tips;
+	}
+
 	// active column: white + arrow, if the arrow fits
-	private FlowLayout sortHeader(Column column, Consumer<String> sort) {
+	private FlowLayout sortHeader(Column column, Consumer<String> sort, List<Component> tips) {
 		FlowLayout cell = new HoverFlow(Sizing.fixed(column.total()), Sizing.fixed(ROW_HEIGHT), HoverFlow.ROW);
 		cell.verticalAlignment(VerticalAlignment.CENTER);
 		String text = "§7" + column.title();
@@ -2238,7 +2290,13 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 				}
 			}
 		}
-		cell.child(cell(column, text));
+		LabelComponent title = cell(column, text);
+		cell.child(title);
+		// both, so the whole cell shows it
+		if (tips != null) {
+			cell.tooltip(tips);
+			title.tooltip(tips);
+		}
 		cell.mouseDown().subscribe((event, doubleClick) -> {
 			sort.accept(column.key());
 			return true;
