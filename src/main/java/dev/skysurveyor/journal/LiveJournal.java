@@ -33,6 +33,7 @@ public final class LiveJournal {
 	private final Stash stash;
 	private final PriceCheck priceCheck = new PriceCheck();
 	private final Breaks breaks;
+	private final FirstRunHint firstRun = new FirstRunHint();
 	private final LiveMoney money;
 	private final LiveSettings settings;
 	// every .jsonl write + load, in order per file
@@ -89,12 +90,15 @@ public final class LiveJournal {
 	// client thread list + its file
 	private static final class Saved<T> {
 		final List<T> list = new ArrayList<>();
+		// read w/o failing, client thread
+		boolean complete;
 		private JsonLinesFile<T> file;
 
 		void load(Minecraft client, JsonLinesFile<T> file, Runnable after) {
 			this.file = file;
 			file.load().thenAccept(loaded -> client.execute(() -> {
 				list.addAll(0, loaded);
+				complete = !file.failed();
 				LOGGER.info("Loaded {} entries from {}", loaded.size(), file.path());
 				// entries stay loaded if resuming throws
 				Guard.run("resume " + file.path().getFileName(), after);
@@ -147,6 +151,13 @@ public final class LiveJournal {
 		Guard.run("price check block hit", () -> priceCheck.onBlockHit(now));
 		Guard.run("breaks block hit", () -> breaks.onBlockHit(now));
 		logTimerStart(wasRunning);
+	}
+
+	// local chat only, nothing sent. client thread
+	public void onTick(boolean inMines) {
+		if (firstRun.check(inMines, saved.complete, entries.size())) {
+			Minecraft.getInstance().gui.hud.getChat().addClientSystemMessage(Component.literal(FirstRunHint.TEXT));
+		}
 	}
 
 	public void onWorldChange() {

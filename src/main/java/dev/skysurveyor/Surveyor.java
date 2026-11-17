@@ -89,6 +89,9 @@ public class Surveyor implements ClientModInitializer {
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Guard.run("journal start", () -> JOURNAL.start(client)));
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Guard.run("hud start", () -> HUD.start(client)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("hud tick", () -> HUD.onTick(client)));
+		// a shaft counts as the mines too
+		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("first run hint",
+				() -> JOURNAL.onTick(TRACKER.inMiningArea() || TRACKER.currentShaft() != null)));
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath(MOD_ID, "hud"),
 				(graphics, delta) -> Guard.run("hud render", () -> HUD.render(graphics, delta)));
 		// each step on its own, one failing doesnt skip the journal close after it

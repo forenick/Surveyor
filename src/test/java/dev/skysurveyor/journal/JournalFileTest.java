@@ -96,6 +96,20 @@ class JournalFileTest {
 		Files.writeString(path, "{\"name\":\"a\"}\n{\"name\":\"boom\"}\n{}\n{\"name\":\"b\"}\n", StandardCharsets.UTF_8);
 		JsonLinesFile<Probe> file = new JsonLinesFile<>(path, Probe.class, probe -> true, Runnable::run);
 		assertEquals(List.of("a", "b"), file.load().join().stream().map(Probe::name).toList());
+		assertFalse(file.failed(), "skipped lines arent a failed read");
+	}
+
+	// first run hint waits on this, a player w/ shafts must never see it
+	@Test
+	void unreadableFileCountsAsFailed(@TempDir Path dir) throws IOException {
+		JournalFile missing = new JournalFile(dir.resolve("none.jsonl"), Runnable::run);
+		assertTrue(missing.load().join().isEmpty());
+		assertFalse(missing.failed(), "no file yet = new player");
+
+		Path folder = Files.createDirectory(dir.resolve("journal.jsonl"));
+		JournalFile broken = new JournalFile(folder, Runnable::run);
+		assertTrue(broken.load().join().isEmpty());
+		assertTrue(broken.failed());
 	}
 
 	@Test

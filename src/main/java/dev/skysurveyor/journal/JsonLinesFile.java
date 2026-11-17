@@ -30,6 +30,7 @@ public class JsonLinesFile<T> {
 	private final Gson gson = new GsonBuilder().disableHtmlEscaping().create();
 	// one thread for every file, owner shuts it down
 	private final Executor io;
+	private volatile boolean failed;
 
 	public JsonLinesFile(Path file, Class<T> type, Predicate<T> complete, Executor io) {
 		this.file = file;
@@ -42,6 +43,11 @@ public class JsonLinesFile<T> {
 		return file;
 	}
 
+	// read threw, so some lines may be missing
+	public boolean failed() {
+		return failed;
+	}
+
 	// never completes exceptionally, a failed future = empty journal w/o a word. throwable on purpose
 	public CompletableFuture<List<T>> load() {
 		return CompletableFuture.supplyAsync(() -> {
@@ -49,6 +55,7 @@ public class JsonLinesFile<T> {
 			try {
 				read(entries);
 			} catch (Throwable e) {
+				failed = true;
 				LOGGER.error("Could not read all of {}, keeping {} entries read before it", file, entries.size(), e);
 			}
 			return entries;

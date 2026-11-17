@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.25.0-alpha.21
+- A chat line points to /sv the first time you're in the Dwarven Mines, until your first shaft is saved.
+- Mod Menu's config button opens Surveyor's Settings.
+
 ### 0.25.0-alpha.20
 - Stats range names fit on one line on small screens.
 

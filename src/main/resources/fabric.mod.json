@@ -18,6 +18,9 @@
 	"entrypoints": {
 		"client": [
 			"dev.skysurveyor.Surveyor"
+		],
+		"modmenu": [
+			"dev.skysurveyor.ModMenuEntry"
 		]
 	},
 	"mixins": [
