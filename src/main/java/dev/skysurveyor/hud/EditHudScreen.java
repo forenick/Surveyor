@@ -38,6 +38,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Whence;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner;
+import net.minecraft.client.gui.screens.inventory.tooltip.TooltipRenderUtil;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -75,8 +76,13 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 	// fits 480x270, grows on wide screens (gui scale 2)
 	private static final int PANEL_MIN = 204;
 	private static final int PANEL_MAX = 280;
-	private static final int ROW_LABEL = 62;
-	private static final int KEY = 38;
+	// text columns, measured in build(). these are the vanilla font minimums
+	private static final int ROW_LABEL_MIN = 62;
+	private static final int KEY_MIN = 38;
+	// every row() and keyRow() name, caxton fonts are wider
+	private static final String[] ROW_NAMES = {"Size", "Background", "Align", "Show in", "Labels", "Values"};
+	private static final String[] KEY_NAMES = {"Mode", "Shaft", "Corpse", "PB", "Period", "Format", "Colour", "Show", "Rows",
+			"Amount", "Spent", "Outside"};
 	// action buttons / choices + line rows. fits 480x270
 	private static final int BUTTON = 16;
 	private static final int CHOICE = 14;
@@ -141,8 +147,19 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 	private static final String[] COLOR_NAMES = {"Black", "Dark Blue", "Dark Green", "Dark Aqua", "Dark Red",
 			"Dark Purple", "Gold", "Gray", "Dark Gray", "Blue", "Green", "Aqua", "Red", "Light Purple", "Yellow", "White"};
 	private static final String HIDDEN_NOTE = "hidden";
+	// short, fits 480 wide (1080p auto scale)
+	private static final String[] HINTS = {"§7Drag a box to move it, hold Ctrl to place it freely, click it to edit",
+			"§7Scroll on the selected box to resize it, arrow keys nudge it",
+			"§7Changes save by themselves. Click ? in the toolbar for help"};
+	// from the bottom
+	private static final int HINT_UP = 64;
 	// display choice, fits beside the panel at 960x540
 	private static final int HELP_CARD_WIDTH = 330;
+	// before each heading, display choice
+	private static final int HELP_GAP = 3;
+	private static final int HELP_SCROLL_STEP = 12;
+	// hint lines backdrop, panel colour but see-through
+	private static final int HINT_FILL = 0xC0000000 | (PANEL_FILL & 0xFFFFFF);
 	private static final String HELP_CARD = "§eHow the HUD editor works\n"
 			+ "§fBoxes §7Drag a box to move it. It snaps to the screen edges and other boxes, hold Ctrl to place it "
 			+ "freely. Arrow keys nudge the selected box, scrolling on it resizes it. Click a box to edit it.\n"
@@ -159,7 +176,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 			+ "where you are now says \"hidden here\".\n"
 			+ "§fAdvanced §7On a line's page, Mode Advanced: type the whole line with &e colours, {values} and maths like "
 			+ "{coins / shafts}, plus colour rules like {cold} <= -80 &c. The list beside it types them for you.\n"
-			+ "§fPresets §7+ Preset adds a ready-made box, Reset brings back the three default boxes.\n"
+			+ "§fPresets §7+ Preset adds a ready-made box, Reset all brings back the default boxes.\n"
 			+ "§fSaving §7Changes save by themselves. Ctrl+Z undo, Ctrl+Shift+Z redo, Esc steps back.";
 	private static final String TEXT_HINT = "§8&e colours, {values}, maths like {coins / shafts}. Click the list to type them.";
 	private static final String RULES_HELP = "One rule a line: a {value}, a compare, a number or {value}, a colour. For example "
@@ -219,9 +236,21 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 	private final Map<UIComponent, List<FormattedCharSequence>> panelTips = new IdentityHashMap<>();
 	private final Map<UIComponent, List<FormattedCharSequence>> menuTips = new IdentityHashMap<>();
 	private Map<UIComponent, List<FormattedCharSequence>> tipTarget = panelTips;
+	private int rowLabel = ROW_LABEL_MIN;
+	private int keyWidth = KEY_MIN;
+	// colour buttons on this line page
+	private String boxWord = "Box";
 	private boolean guideOpen;
 	private ButtonComponent guideButton;
+	// null = gap before a heading
 	private List<FormattedCharSequence> guideLines;
+	private int guideHeight;
+	private int guideScroll;
+	// last drawn card, for the wheel
+	private int guideX;
+	private int guideY;
+	private int guideW;
+	private int guideH;
 	// screen + panel the lines were made for
 	private int guideWrap;
 	private boolean guideBeside;
@@ -301,6 +330,8 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 	@Override
 	protected void build(FlowLayout root) {
 		this.root = root;
+		rowLabel = EditorFit.widest(ROW_LABEL_MIN, widths(ROW_NAMES));
+		keyWidth = EditorFit.widest(KEY_MIN, widths(KEY_NAMES));
 		root.padding(Insets.of(PADDING));
 		root.horizontalAlignment(HorizontalAlignment.CENTER);
 		toolbar = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
@@ -362,6 +393,8 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		undoButton.active(history.canUndo());
 		redoButton.active(history.canRedo());
 		drawn.clear();
+		// before the boxes, so it never covers one more than the text does
+		if (selected == null) drawHintBackdrop(graphics);
 		for (Box box : hud.layout().boxes) {
 			List<HudRow> rows = rows(box);
 			HudRenderer.Bounds bounds = HudRenderer.bounds(font, box, rows, width, height);
@@ -386,12 +419,8 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 			if (guide.label() != null) graphics.text(font, guide.label(), guide.labelX(), guide.labelY(), GUIDE, true);
 		}
 		if (selected == null) {
-			// short, fits 480 wide (1080p auto scale)
-			String[] hint = {"§7Drag a box to move it, hold Ctrl to place it freely, click it to edit",
-					"§7Scroll on the selected box to resize it, arrow keys nudge it",
-					"§7Changes save by themselves. Click ? in the toolbar for help"};
-			for (int i = 0; i < hint.length; i++) {
-				graphics.text(font, hint[i], (width - font.width(hint[i])) / 2, height - 64 + i * 11, 0xFFFFFFFF, true);
+			for (int i = 0; i < HINTS.length; i++) {
+				graphics.text(font, HINTS[i], (width - font.width(HINTS[i])) / 2, height - HINT_UP + i * 11, 0xFFFFFFFF, true);
 			}
 		}
 		placeToolbar();
@@ -416,8 +445,11 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 
 	// replaces owo's tooltip, smallest hovered component wins
 	private void drawTip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+		boolean onGuide = guideOpen && overGuide(mouseX, mouseY);
 		if (dragging != null || lineDrag >= 0) return;
+		// card wins over panel tips under it, else it cant be scrolled
 		Map<UIComponent, List<FormattedCharSequence>> tips = menu != null && menu.isInBoundingBox(mouseX, mouseY) ? menuTips
+				: onGuide ? Map.of()
 				: inPanel(mouseX, mouseY) || inList(mouseX, mouseY) ? panelTips
 				: toolbar.isInBoundingBox(mouseX, mouseY) ? toolbarTips : Map.of();
 		List<FormattedCharSequence> lines = null;
@@ -433,12 +465,17 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		if (lines != null) {
 			graphics.setTooltipForNextFrame(font, lines, FIT, mouseX, mouseY, true);
 		} else if (guideOpen) {
-			drawGuide(graphics, mouseX, mouseY);
+			drawGuide(graphics);
 		}
 	}
 
-	// beside the panel if it fits there, else over it. never over the toolbar
-	private void drawGuide(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+	// last drawn card + frame. kept while a tip hides it
+	private boolean overGuide(double x, double y) {
+		return guideH > 0 && x >= guideX - 4 && x < guideX + guideW + 4 && y >= guideY - 4 && y < guideY + guideH + 4;
+	}
+
+	// beside the panel if it fits there, else over it. never over the toolbar. scrolls if taller than the screen
+	private void drawGuide(GuiGraphicsExtractor graphics) {
 		boolean toolbarTop = toolbar.y() < height / 2;
 		int top = (toolbarTop ? toolbar.y() + toolbar.height() + 2 : 0) + TIP_MARGIN;
 		int bottom = (toolbarTop ? height : toolbar.y() - 2) - TIP_MARGIN;
@@ -446,11 +483,12 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		int px = panelScroll == null ? 0 : panelRight ? panelScroll.x() : panelScroll.x() + panelScroll.width();
 		int beside = panelScroll == null ? 0 : (panelRight ? px : width - px) - 8 - 2 * TIP_MARGIN - 6;
 		int full = width - 2 * TIP_MARGIN - 8;
+		// frame
+		int room = bottom - top - 8;
 		int key = java.util.Objects.hash(width, height, px, panelRight);
 		if (guideLines == null || guideWrap != key) {
 			guideWrap = key;
 			guideBeside = false;
-			Component text = Component.literal(HELP_CARD);
 			List<Integer> wraps = new ArrayList<>();
 			for (int w : new int[] {HELP_CARD_WIDTH, 400}) {
 				if (w <= beside) wraps.add(-w);
@@ -460,16 +498,81 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 			wraps.add(Math.min(400, full));
 			wraps.add(full);
 			for (int w : wraps) {
-				guideLines = font.split(text, Math.abs(w));
+				wrapGuide(Math.abs(w));
 				guideBeside = w < 0;
-				// 10px a line + frame
-				if (guideLines.size() * 10 + 8 <= bottom - top) break;
+				if (guideHeight <= room) break;
 			}
 		}
-		boolean side = guideBeside;
-		graphics.setTooltipForNextFrame(font, guideLines, (screenW, screenH, x, y, w, h) -> new Vector2i(
-				clamp(!side ? (screenW - w) / 2 : panelRight ? px - 8 - w : px + 8, w, screenW),
-				clamp(toolbarTop ? top : Math.max(top, bottom - h), h, screenH)), mouseX, mouseY, true);
+		int visible = Math.max(10, Math.min(guideHeight, room));
+		boolean scrolls = visible < guideHeight;
+		guideScroll = EditorFit.clampScroll(guideScroll, guideHeight, visible);
+		int textWidth = 0;
+		for (FormattedCharSequence line : guideLines) {
+			if (line != null) textWidth = Math.max(textWidth, font.width(line));
+		}
+		// room for the scrollbar
+		int w = textWidth + (scrolls ? 4 : 0);
+		int x = clamp(!guideBeside ? (width - w) / 2 : panelRight ? px - 8 - w : px + 8, w, width);
+		int y = clamp(toolbarTop ? top : Math.max(top, bottom - visible), visible, height);
+		graphics.nextStratum();
+		TooltipRenderUtil.extractTooltipBackground(graphics, x, y, w, visible, null);
+		graphics.enableScissor(x, y, x + w, y + visible);
+		int lineY = y - guideScroll;
+		for (FormattedCharSequence line : guideLines) {
+			if (line == null) {
+				lineY += HELP_GAP;
+				continue;
+			}
+			if (lineY + 10 > y && lineY < y + visible) graphics.text(font, line, x, lineY, 0xFFFFFFFF, true);
+			lineY += 10;
+		}
+		graphics.disableScissor();
+		if (scrolls) {
+			// like the panel's scrollbar
+			int thumb = Math.max(8, visible * visible / guideHeight);
+			int thumbY = y + (visible - thumb) * guideScroll / (guideHeight - visible);
+			graphics.fill(x + w - 2, thumbY, x + w, thumbY + thumb, 0x80FFFFFF);
+		}
+		guideX = x;
+		guideY = y;
+		guideW = w;
+		guideH = visible;
+	}
+
+	// title, then a gap + wrapped lines per heading
+	private void wrapGuide(int wrap) {
+		List<FormattedCharSequence> lines = new ArrayList<>();
+		int total = 0;
+		String[] paragraphs = HELP_CARD.split("\n");
+		for (int i = 0; i < paragraphs.length; i++) {
+			if (i > 0) {
+				lines.add(null);
+				total += HELP_GAP;
+			}
+			for (FormattedCharSequence line : font.split(Component.literal(paragraphs[i]), wrap)) {
+				lines.add(line);
+				total += 10;
+			}
+		}
+		guideLines = lines;
+		guideHeight = total;
+	}
+
+	private void drawHintBackdrop(GuiGraphicsExtractor graphics) {
+		int widest = 0;
+		for (String hint : HINTS) widest = Math.max(widest, font.width(hint));
+		int x = (width - widest) / 2 - 4;
+		int y = height - HINT_UP - 3;
+		// 3 lines 11 apart, text + shadow 9 tall
+		int h = 2 * 11 + 9 + 5;
+		graphics.fill(x, y, x + widest + 8, y + h, HINT_FILL);
+		graphics.outline(x, y, widest + 8, h, PANEL_OUTLINE);
+	}
+
+	private int[] widths(String[] texts) {
+		int[] widths = new int[texts.length];
+		for (int i = 0; i < texts.length; i++) widths[i] = font.width(texts[i]);
+		return widths;
 	}
 
 	private void tip(UIComponent c, String text) {
@@ -625,6 +728,10 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 	public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
 		// panel would scroll away from it
 		if (menu != null && !menu.isInBoundingBox(mouseX, mouseY)) closeMenu();
+		if (vertical != 0 && guideOpen && overGuide(mouseX, mouseY)) {
+			guideScroll = EditorFit.clampScroll(guideScroll - (int) Math.round(vertical * HELP_SCROLL_STEP), guideHeight, guideH);
+			return true;
+		}
 		HudRenderer.Bounds bounds = selected == null ? null : drawn.get(selected);
 		if (vertical == 0 || bounds == null || overPanel(mouseX, mouseY) || !bounds.contains(mouseX, mouseY)) {
 			return super.mouseScrolled(mouseX, mouseY, horizontal, vertical);
@@ -735,8 +842,8 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 			selected = null;
 			rebuildPanel();
 		});
-		tip(toolbarTips, resetButton, armed ? "Click again to replace all boxes with the three default ones. Ctrl+Z brings yours back."
-				: "Replace all boxes with the three default ones");
+		tip(toolbarTips, resetButton, armed ? "Click again to replace all boxes with the default ones. Ctrl+Z brings yours back."
+				: "Replace all boxes with the default ones");
 		resetButton.margins(Insets.left(6));
 		toolbar.child(resetButton);
 	}
@@ -1294,13 +1401,13 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		scaleSlider = scale;
 		panel.child(row("Size", scale));
 
-		Grid background = new Grid(Background.values().length, ROW_LABEL);
+		Grid background = new Grid(Background.values().length, rowLabel);
 		for (Background option : Background.values()) {
 			background.add(choice(name(option), box.background == option, () -> box.background = option));
 		}
 		panel.child(row("Background", background));
 
-		Grid align = new Grid(Align.values().length, ROW_LABEL);
+		Grid align = new Grid(Align.values().length, rowLabel);
 		for (Align option : Align.values()) {
 			align.add(choice(name(option), box.align == option, () -> box.align = option));
 		}
@@ -1600,7 +1707,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		}
 
 		boolean advanced = line.advancedMode();
-		Grid modes = new Grid(2, KEY);
+		Grid modes = new Grid(2, keyWidth);
 		tip(modes.add(choice("Easy", !advanced, () -> {
 			if (!line.advancedMode()) return;
 			line.settle(box);
@@ -1619,6 +1726,8 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 
 	private void buildEasy(Box box, Line line) {
 		HudValue value = line.hudValue();
+		// both colour buttons say the same, the label row is the tight one
+		boxWord = boxWord();
 		if (line.text != null || line.colorRules != null) {
 			LabelComponent kept = label("§8Your Advanced text and rules are kept. Reset there starts again from this.");
 			kept.maxWidth(inner());
@@ -1646,7 +1755,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		labelRow.child(prefix);
 		if (!value.isDefaultPrefix(line.prefix)) labelRow.child(reset);
 		ButtonComponent labelColor = colorButton(line.labelColor, box.labelColor, code -> line.labelColor = code);
-		tip(labelColor, "Label colour. \"Box\" follows the box's label colour.");
+		tip(labelColor, line.labelColor == null ? sameAsBoxTip(box.labelColor) : "Label colour. \"Box\" follows the box's label colour.");
 		labelRow.child(labelColor);
 		panel.child(labelRow);
 		if (line.range() == HudValue.Range.SHAFT) {
@@ -1664,9 +1773,9 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 			// as many a row as the longest name fits, f.e. 2 at scale 4
 			int columns = 1;
 			for (int c = kind == HudValue.Target.SHAFT_TYPE ? 3 : 2; c > 1 && columns == 1; c--) {
-				if (widest + 8 <= (inner() - KEY - 2 - 2 * (c - 1)) / c) columns = c;
+				if (widest + 8 <= (inner() - keyWidth - 2 - 2 * (c - 1)) / c) columns = c;
 			}
-			Grid options = new Grid(columns, KEY);
+			Grid options = new Grid(columns, keyWidth);
 			for (String t : targets) {
 				String name = value.targetName(t);
 				tip(options.add(choice(name, line.target().equals(t), () -> line.setTarget(t))), switch (kind) {
@@ -1689,7 +1798,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		if (!value.periods().isEmpty()) panel.child(periodRow(line));
 		List<String> formats = HudFormat.options(value.kind());
 		if (formats.size() > 1 && value.hasFormatChoice()) {
-			Grid options = new Grid(formats.size(), KEY);
+			Grid options = new Grid(formats.size(), keyWidth);
 			for (int i = 0; i < formats.size(); i++) {
 				int format = i;
 				tip(options.add(choice(formats.get(i), line.format == i, () -> line.format = format)),
@@ -1699,7 +1808,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		}
 		ButtonComponent valueColor = colorButton(line.valueColor, box.valueColor, value.defaultColor(),
 				code -> line.valueColor = code);
-		tip(valueColor, "Value colour. \"Box\" follows the box's value colour.");
+		tip(valueColor, line.valueColor == null ? sameAsBoxTip(box.valueColor) : "Value colour. \"Box\" follows the box's value colour.");
 		panel.child(keyRow("Colour", valueColor));
 		if (value.graph(line.range()) != HudValue.Graph.NONE) panel.child(showRow(line));
 		if (value.followsShaft(line.range())) panel.child(outsideRow(line, false));
@@ -1710,14 +1819,14 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		panel.child(periodRow(line));
 		if (line.hudValue().followsShaft(line.range())) panel.child(outsideRow(line, false));
 		HudLayout.DropsView view = line.dropsView();
-		Grid show = new Grid(3, KEY);
+		Grid show = new Grid(3, keyWidth);
 		tip(show.add(choice("Items", view == HudLayout.DropsView.ITEMS, () -> line.dropsView(HudLayout.DropsView.ITEMS))), "One row per item");
 		tip(show.add(choice("Sources", view == HudLayout.DropsView.SOURCES, () -> line.dropsView(HudLayout.DropsView.SOURCES))),
 				"One row per source: mined gems, corpse loot, outside shafts and so on");
 		tip(show.add(choice("Both", view == HudLayout.DropsView.BOTH, () -> line.dropsView(HudLayout.DropsView.BOTH))),
 				"Sources with their biggest items under them");
 		panel.child(keyRow("Show", show));
-		Grid rows = new Grid(4, KEY);
+		Grid rows = new Grid(4, keyWidth);
 		String rowsTip = "How many items before the rest folds into one row";
 		for (int n : new int[] {3, 5, 8, 0}) {
 			tip(rows.add(choice(n == 0 ? "All" : String.valueOf(n), line.rowsOrDefault() == n, () -> line.rows = n)), rowsTip);
@@ -1731,7 +1840,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 	// null = shown, never writes false
 	private FlowLayout showHide(String name, String tip, Boolean hidden, Consumer<Boolean> set) {
 		boolean hide = Boolean.TRUE.equals(hidden);
-		Grid options = new Grid(2, KEY);
+		Grid options = new Grid(2, keyWidth);
 		tip(options.add(choice("Show", !hide, () -> set.accept(null))), tip);
 		tip(options.add(choice("Hide", hide, () -> set.accept(true))), tip);
 		return keyRow(name, options);
@@ -1742,7 +1851,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		ShowAs now = line.showAs();
 		boolean chart = line.hudValue().graph(line.range()) == HudValue.Graph.CHART;
 		String graph = chart ? "your last 12 shafts' spawn times, dashes = this average" : "a bar";
-		Grid options = new Grid(3, KEY);
+		Grid options = new Grid(3, keyWidth);
 		tip(options.add(choice("Text", now == ShowAs.TEXT, () -> line.showAs(ShowAs.TEXT))), "The number only");
 		tip(options.add(choice("Both", now == ShowAs.BOTH, () -> line.showAs(ShowAs.BOTH))), "The number with " + graph + " under it");
 		tip(options.add(choice(chart ? "Chart" : "Bar", now == ShowAs.GRAPH, () -> line.showAs(ShowAs.GRAPH))),
@@ -1751,7 +1860,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 	}
 
 	private FlowLayout periodRow(Line line) {
-		Grid options = new Grid(2, KEY);
+		Grid options = new Grid(2, keyWidth);
 		HudValue.Period now = line.period();
 		for (HudValue.Period period : line.hudValue().periods()) {
 			tip(options.add(choice(period.name(), period.equals(now), () -> line.setPeriod(period))), period.description() + ".");
@@ -1761,7 +1870,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 
 	private FlowLayout outsideRow(Line line, boolean advanced) {
 		String which = advanced ? "shaft values in this line show " : "show ";
-		Grid outside = new Grid(2, KEY);
+		Grid outside = new Grid(2, keyWidth);
 		tip(outside.add(choice("Last shaft", !line.dash(), () -> line.dashOutside = null)),
 				"Outside a shaft, " + which + "the last shaft's number");
 		tip(outside.add(choice("-", line.dash(), () -> line.dashOutside = true)), "Outside a shaft, " + which + "-");
@@ -2096,6 +2205,8 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 	// click keeps the help open beside the panel while typing
 	private void openGuide(boolean open) {
 		guideOpen = open;
+		guideScroll = 0;
+		guideH = 0;
 		guideButton.setMessage(Component.literal(open ? "§e?" : "?"));
 	}
 
@@ -2310,13 +2421,13 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 	// valueDefault = the values own colour, offered back in the menu. shaft null = no Shaft colour choice, else picked or not
 	private ButtonComponent colorButton(String current, String boxColor, String valueDefault, Boolean shaft,
 			Consumer<String> setColor) {
-		String text = current == null ? "§fBox §7▾" : "§7▾";
+		String text = current == null ? boxText(boxWord) : "§7▾";
 		int shown = HudLayout.colorIndex(current != null ? current : boxColor);
 		ButtonComponent button = drawnButton("Colour: " + (Boolean.TRUE.equals(shaft) ? "Shaft colour" : COLOR_NAMES[shown]),
 				b -> colorMenu(b, Boolean.TRUE.equals(shaft) ? HudLayout.SHAFT_COLOR : current, boxColor, valueDefault, shaft != null,
 						setColor));
 		button.verticalSizing(Sizing.fixed(CHOICE));
-		button.horizontalSizing(Sizing.fixed(4 + 8 + 3 + font.width(text) + 4));
+		button.horizontalSizing(Sizing.fixed(colorButtonWidth(text)));
 		button.renderer((graphics, b, delta) -> {
 			PackButton.RENDERER.draw(graphics, b, delta);
 			int x = b.getX() + 4;
@@ -2326,6 +2437,25 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 			graphics.text(font, text, x + 11, y, 0xFFFFFFFF, true);
 		});
 		return button;
+	}
+
+	private static String boxText(String word) {
+		return "§f" + word + " §7▾";
+	}
+
+	// swatch + gaps + padding, as colorButton sizes it
+	private int colorButtonWidth(String text) {
+		return 4 + 8 + 3 + font.width(text) + 4;
+	}
+
+	// "Same as box" only if the label field keeps the room "Box" leaves it in the smallest panel
+	private String boxWord() {
+		return EditorFit.sameAsBoxFits(inner(), PANEL_MIN - 10, colorButtonWidth(boxText("Same as box")),
+				colorButtonWidth(boxText("Box"))) ? "Same as box" : "Box";
+	}
+
+	private static String sameAsBoxTip(String boxColor) {
+		return "Colour: same as the box (" + COLOR_NAMES[HudLayout.colorIndex(boxColor)] + ")";
 	}
 
 	private void colorMenu(UIComponent anchor, String current, String boxColor, String valueDefault, boolean shaft,
@@ -2378,7 +2508,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 
 	private FlowLayout keyRow(String name, UIComponent child) {
 		FlowLayout row = row(name, child);
-		row.children().getFirst().horizontalSizing(Sizing.fixed(KEY));
+		row.children().getFirst().horizontalSizing(Sizing.fixed(keyWidth));
 		row.margins(Insets.vertical(1));
 		return row;
 	}
@@ -2472,7 +2602,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		row.gap(2);
 		row.verticalAlignment(VerticalAlignment.CENTER);
 		LabelComponent label = label("§7" + name);
-		label.horizontalSizing(Sizing.fixed(ROW_LABEL));
+		label.horizontalSizing(Sizing.fixed(rowLabel));
 		row.child(label);
 		for (var child : children) row.child(child);
 		return row;

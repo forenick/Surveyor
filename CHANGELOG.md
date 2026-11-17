@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.25.0-alpha.24
+- Edit HUD help card has a gap between its parts and scrolls when it doesn't fit.
+- Edit HUD hint lines have a dark backdrop.
+- A line's colour button says "Same as box" when there's room.
+
 ### 0.25.0-alpha.23
 - Settings that don't apply are dimmed and say why: Selling, Gems and Metal with Ironman on, the toast settings with the toast off.
 - Reset all in Settings asks twice.
