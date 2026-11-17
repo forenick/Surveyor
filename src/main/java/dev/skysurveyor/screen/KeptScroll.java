@@ -2,12 +2,16 @@ package dev.skysurveyor.screen;
 
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.ScrollContainer;
+import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.OwoUIGraphics;
 import io.wispforest.owo.ui.core.Size;
 import io.wispforest.owo.ui.core.Sizing;
 
 // owo has no public getter for the offset. layout clamps it to the new content
 final class KeptScroll extends ScrollContainer<FlowLayout> {
+	static final int BAR = 2;
+	// bar + 1 px, room a padded scroll leaves for it so text doesnt run under the bar
+	static final int GUTTER = BAR + 1;
 	// which scroll this is across rebuilds, null = matched by position only
 	private String tag;
 	// span to show, -1 = none. kept until the 1st draw, size isnt known before layout
@@ -18,6 +22,17 @@ final class KeptScroll extends ScrollContainer<FlowLayout> {
 
 	KeptScroll(Sizing horizontalSizing, Sizing verticalSizing, FlowLayout child) {
 		super(ScrollDirection.VERTICAL, horizontalSizing, verticalSizing, child);
+		scrollbarThiccness(BAR);
+		// like the hud editors, but always shown: owos flat one fades out, so a cut row looked like the end
+		scrollbar((graphics, x, y, w, h, trackX, trackY, trackW, trackH, lastInteract, direction, active) -> {
+			if (active) graphics.fill(x, y, x + w, y + h, 0x80FFFFFF);
+		});
+	}
+
+	// padding w/ the right side handed to the child, content keeps its width
+	void paddedWithBar(int padding) {
+		padding(Insets.of(padding, padding, padding, padding - GUTTER));
+		child().padding(Insets.right(GUTTER));
 	}
 
 	double offset() {

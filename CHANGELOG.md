@@ -4,6 +4,13 @@
 
 ## Unreleased
 
+### 0.25.0-alpha.26
+- Stats on small screens: bars too narrow to say anything are left out.
+- Range and chart arrows on Stats are easier to see.
+- Journal scrollbars are lighter and stay visible while there's more to scroll.
+- Edit, Done, + Add PB and Reset under Personal bests look like buttons.
+- Journal columns grow for wider fonts and longer dates instead of wrapping.
+
 ### 0.25.0-alpha.25
 - Opening a session scrolls its table to the selected shaft.
 - Arrow keys in an open session: left and right switch sessions, up and down move through the shafts.

@@ -64,6 +64,27 @@ class TableColumnsTest {
 	}
 
 	@Test
+	void measuredNeverBelowFixed() {
+		// vanilla font fits: width stays
+		assertEquals(44, TableColumns.atLeast(44, 30));
+		assertEquals(44, TableColumns.atLeast(44, 43));
+		// wider font or "Nov 15 2025": grows, +1 slack
+		assertEquals(45, TableColumns.atLeast(44, 44));
+		assertEquals(61, TableColumns.atLeast(44, 60));
+		// 0 = all measured
+		assertEquals(31, TableColumns.atLeast(0, 30));
+	}
+
+	@Test
+	void measureKeepsTheRest() {
+		Column corpses = new Column("corpses", "Corpses", 40, false, 3).asTight();
+		Column grown = TableColumns.measure(corpses, 50);
+		assertEquals(51, grown.width());
+		assertEquals(List.of("corpses", "Corpses", false, 3, true), List.of(grown.key(), grown.title(), grown.right(), grown.dropOrder(), grown.tight()));
+		assertEquals(40, TableColumns.measure(corpses, 20).width());
+	}
+
+	@Test
 	void sortOnlyWhileItsColumnShows() {
 		List<Column> small = TableColumns.fit(EVEN, 0, GAP);
 		assertEquals("coins", TableColumns.shownSort("coins", small));

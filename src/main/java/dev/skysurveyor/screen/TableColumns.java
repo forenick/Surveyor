@@ -25,7 +25,7 @@ final class TableColumns {
 		}
 	}
 
-	// width 0 = measured per table. drops: campfire, #, entered, inside, powder, spawn
+	// width = least, measured per table (0 = all measured). drops: campfire, #, entered, inside, powder, spawn
 	static final List<Column> SHAFTS = List.of(
 			new Column("number", "#", 14, false, 5), new Column("shaft", "Shaft", 44, false, 0),
 			new Column("time", "Entered", 0, false, 4), new Column("spawn", "Spawn", 66, false, 1),
@@ -54,6 +54,16 @@ final class TableColumns {
 			spread.add(new Column(c.key(), c.title(), c.width(), c.right(), c.dropOrder(), c.tight(), extra));
 		}
 		return spread;
+	}
+
+	// widest text + 1 slack, never below the fixed width: vanilla font stays put, wider fonts grow it
+	static int atLeast(int fixed, int widest) {
+		return Math.max(fixed, widest + 1);
+	}
+
+	// width 0 = all measured
+	static Column measure(Column column, int widest) {
+		return column.withWidth(atLeast(column.width(), widest));
 	}
 
 	// sorted by a column thats not shown = played order, sort comes back w/ the column
