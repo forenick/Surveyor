@@ -61,7 +61,7 @@ class DropListTest {
 		DropList list = of(List.of(new Line(Part.MINED, "Fine Jade Gemstone", 10, 1_000.0), new Line(Part.CAMPFIRES, "Portable Campfire", 1, -30.0),
 				new Line(Part.KEYS, "Umber Key", 2, -200.0), new Line(Part.KEYS, "Skeleton Key", 1, -50.0)), List.of());
 		assertEquals(List.of(new Row(Kind.SPENT, "Umber Key", 2, -200, 'f'), new Row(Kind.SPENT, "Skeleton Key", 1, -50, 'f'),
-				new Row(Kind.SPENT, "Campfires", 1, -30, 'c')), list.spent(), "keys per key, biggest cost first, campfires last");
+				new Row(Kind.SPENT, "Portable Campfire", 1, -30, 'f')), list.spent(), "keys per key, biggest cost first, campfires last");
 		assertEquals(720, list.total(), 1e-9);
 		DropList free = of(List.of(new Line(Part.KEYS, "Umber Key", 1, 0.0), new Line(Part.CAMPFIRES, "Portable Campfire", 1, 0.0)), List.of());
 		assertTrue(free.spent().isEmpty(), "dont count + ironman cost 0, no row");

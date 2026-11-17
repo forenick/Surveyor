@@ -24,7 +24,8 @@ import dev.skysurveyor.util.Format;
 public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean ironman, boolean noPrices, List<Source> sources) {
 	public static final DropList NONE = new DropList(List.of(), List.of(), 0, false, false);
 	public static final DropList NO_PRICES = new DropList(List.of(), List.of(), 0, false, true);
-	public static final String CAMPFIRES = "Campfires";
+	// shaftvalues campfire item, sorted after the keys
+	public static final String CAMPFIRE = "Portable Campfire";
 	// journal tooltips name for it
 	public static final String OUTSIDE = "Outside shafts";
 
@@ -101,7 +102,7 @@ public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean i
 		}
 		items.sort(BIGGEST);
 		// keys first, biggest cost first
-		spent.sort(Comparator.comparing((Row r) -> r.name().equals(CAMPFIRES)).thenComparingDouble(Row::coins));
+		spent.sort(Comparator.comparing((Row r) -> r.name().equals(CAMPFIRE)).thenComparingDouble(Row::coins));
 		List<Source> sources = new ArrayList<>();
 		bySource.forEach((name, sourceSums) -> {
 			List<Row> sourceItems = new ArrayList<>();
@@ -193,10 +194,7 @@ public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean i
 		double count = line.count();
 		String mined = ShaftValue.minedGemName(line);
 		Matcher gem = mined != null ? null : patterns.match("gem.item", line.item());
-		if (line.part() == Part.CAMPFIRES) {
-			kind = Kind.SPENT;
-			name = CAMPFIRES;
-		} else if (line.part() == Part.KEYS) {
+		if (line.part() == Part.KEYS || line.part() == Part.CAMPFIRES) {
 			kind = Kind.SPENT;
 			name = line.item();
 		} else if (mined != null || gem != null) {
@@ -208,7 +206,7 @@ public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean i
 			kind = line.part() == Part.MINED_METAL ? Kind.METAL : Kind.ITEM;
 			name = line.item();
 		}
-		char color = name.equals(CAMPFIRES) ? 'c' : ItemNames.current().color(name);
+		char color = ItemNames.current().color(name);
 		Sum sum = sums.get(kind + ":" + name);
 		if (sum == null) sums.put(kind + ":" + name, sum = new Sum(kind, name, color));
 		sum.count += count;

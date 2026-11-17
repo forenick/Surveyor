@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.25.0-alpha.13
+- Drops line shows campfires as Portable Campfire.
+
 ### 0.25.0-alpha.12
 - Shaft toast hides while the journal, Edit HUD or Settings is open, and shows its remaining time after.
 - Item names look like Hypixel's: rarity colour, gem icon with Hypixel's pack, and the amount after the name (Fine Jasper Gemstone x931). On the Drops line, in the journal's loot lists, the coin tooltips and the chat summary.

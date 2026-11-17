@@ -138,7 +138,7 @@ public final class HudBoxText {
 	// items like hypixel: rarity colour, gem icon, name, §8x amount
 	static String dropText(DropList.Row row, boolean amounts) {
 		String amount = amounts ? DropList.amount(row) : "";
-		boolean item = row.kind() != DropList.Kind.SOURCE && row.kind() != DropList.Kind.MORE && !row.name().equals(DropList.CAMPFIRES);
+		boolean item = row.kind() != DropList.Kind.SOURCE && row.kind() != DropList.Kind.MORE;
 		// rarity now, not when the list was made (item list may load later)
 		if (item) return ItemNames.current().styled(row.name(), amount);
 		return "§" + row.color() + row.name() + ItemNames.amount(amount);
