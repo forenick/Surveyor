@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import dev.skysurveyor.data.ItemNames;
 import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.hud.HudExpr.Node;
 import dev.skysurveyor.hud.HudExpr.Val;
@@ -102,47 +103,45 @@ public final class HudBoxText {
 		int most = line.rowsOrDefault();
 		List<HudRow> rows = new ArrayList<>();
 		boolean amounts = !Boolean.TRUE.equals(line.hideAmounts);
-		boolean bars = !Boolean.TRUE.equals(line.hideBars);
 		HudLayout.DropsView view = line.dropsView();
 		if (view == HudLayout.DropsView.ITEMS) {
-			double biggest = bars ? list.biggest() : 0;
 			for (DropList.Row row : list.shown(most)) {
-				Double bar = biggest > 0 ? row.coins() / biggest : null;
-				rows.add(HudRow.columns(dropText(row, amounts), CoinBreakdown.coins(row.coins()), bar, false));
+				rows.add(HudRow.columns(dropText(row, amounts), CoinBreakdown.coins(row.coins()), false));
 			}
 		} else {
-			double biggest = bars ? list.biggestSource() : 0;
 			for (DropList.Source source : list.shownSources(most)) {
 				DropList.Row row = source.row();
-				Double bar = biggest > 0 ? row.coins() / biggest : null;
-				rows.add(HudRow.columns(dropText(row, amounts), CoinBreakdown.coins(row.coins()), bar, false));
+				rows.add(HudRow.columns(dropText(row, amounts), CoinBreakdown.coins(row.coins()), false));
 				// a single item says nothing new
 				if (view != HudLayout.DropsView.BOTH || source.items().size() < 2) continue;
 				for (DropList.Row item : source.items().subList(0, Math.min(SUB_ITEMS, source.items().size()))) {
-					String amount = amounts ? DropList.amount(item) : "";
-					rows.add(HudRow.sub("§7" + (amount.isEmpty() ? "" : amount + " ") + item.name(), "§7" + Coins.signed(item.coins())));
+					rows.add(HudRow.sub(dropText(item, amounts), "§7" + Coins.signed(item.coins())));
 				}
 			}
 		}
 		// only w/ all rows, or when its all there is
 		if (list.unpriced() > 0 && (most == 0 || list.items().isEmpty())) {
-			rows.add(HudRow.columns("§7" + CoinBreakdown.unpricedText(list.unpriced(), list.ironman()), "", null, false));
+			rows.add(HudRow.columns("§7" + CoinBreakdown.unpricedText(list.unpriced(), list.ironman()), "", false));
 		}
 		if (!Boolean.TRUE.equals(line.hideSpent)) {
 			for (DropList.Row row : list.spent()) {
-				rows.add(HudRow.columns(dropText(row, amounts), CoinBreakdown.coins(row.coins()), null, false));
+				rows.add(HudRow.columns(dropText(row, amounts), CoinBreakdown.coins(row.coins()), false));
 			}
 		}
 		return rows.isEmpty() ? note("No drops yet") : rows;
 	}
 
 	private static List<HudRow> note(String text) {
-		return new ArrayList<>(List.of(HudRow.columns("§7" + text, "", null, false)));
+		return new ArrayList<>(List.of(HudRow.columns("§7" + text, "", false)));
 	}
 
-	private static String dropText(DropList.Row row, boolean amounts) {
+	// items like hypixel: rarity colour, gem icon, name, §8x amount
+	static String dropText(DropList.Row row, boolean amounts) {
 		String amount = amounts ? DropList.amount(row) : "";
-		return (amount.isEmpty() ? "" : "§7" + amount + " ") + "§" + row.color() + row.name();
+		boolean item = row.kind() != DropList.Kind.SOURCE && row.kind() != DropList.Kind.MORE && !row.name().equals(DropList.CAMPFIRES);
+		// rarity now, not when the list was made (item list may load later)
+		if (item) return ItemNames.current().styled(row.name(), amount);
+		return "§" + row.color() + row.name() + ItemNames.amount(amount);
 	}
 
 	// editor line list + preview

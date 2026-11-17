@@ -121,6 +121,7 @@ public final class HudLayout {
 		public Integer rows;
 		// drops line, null = shown
 		public Boolean hideAmounts;
+		// row bars gone since 0.25.0-alpha.12, kept so old files load unchanged
 		public Boolean hideBars;
 		public Boolean hideSpent;
 		// drops line. null = items, "sources" or "both". unknown kept + drawn as items

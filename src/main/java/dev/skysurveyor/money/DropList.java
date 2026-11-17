@@ -9,6 +9,7 @@ import java.util.function.Function;
 import java.util.function.ToDoubleFunction;
 import java.util.regex.Matcher;
 
+import dev.skysurveyor.data.ItemNames;
 import dev.skysurveyor.data.Ladder;
 import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.detection.TextPatterns;
@@ -23,7 +24,6 @@ import dev.skysurveyor.util.Format;
 public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean ironman, boolean noPrices, List<Source> sources) {
 	public static final DropList NONE = new DropList(List.of(), List.of(), 0, false, false);
 	public static final DropList NO_PRICES = new DropList(List.of(), List.of(), 0, false, true);
-	public static final String KEYS = "Keys";
 	public static final String CAMPFIRES = "Campfires";
 	// journal tooltips name for it
 	public static final String OUTSIDE = "Outside shafts";
@@ -32,7 +32,7 @@ public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean i
 		GEM, METAL, ITEM, SOURCE, MORE, SPENT
 	}
 
-	// gems counted in fine. color = § code char
+	// gems counted in fine, named fine. color = § code char, rarity for items
 	public record Row(Kind kind, String name, double count, double coins, char color) {
 	}
 
@@ -100,7 +100,8 @@ public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean i
 			else if (sum.coins != 0) spent.add(row);
 		}
 		items.sort(BIGGEST);
-		spent.sort(Comparator.comparing((Row r) -> !r.name().equals(KEYS)));
+		// keys first, biggest cost first
+		spent.sort(Comparator.comparing((Row r) -> r.name().equals(CAMPFIRES)).thenComparingDouble(Row::coins));
 		List<Source> sources = new ArrayList<>();
 		bySource.forEach((name, sourceSums) -> {
 			List<Row> sourceItems = new ArrayList<>();
@@ -190,35 +191,28 @@ public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean i
 		Kind kind;
 		String name;
 		double count = line.count();
-		char color = 'f';
 		String mined = ShaftValue.minedGemName(line);
 		Matcher gem = mined != null ? null : patterns.match("gem.item", line.item());
-		if (line.part() == Part.KEYS || line.part() == Part.CAMPFIRES) {
+		if (line.part() == Part.CAMPFIRES) {
 			kind = Kind.SPENT;
-			name = line.part() == Part.KEYS ? KEYS : CAMPFIRES;
-			color = 'c';
+			name = CAMPFIRES;
+		} else if (line.part() == Part.KEYS) {
+			kind = Kind.SPENT;
+			name = line.item();
 		} else if (mined != null || gem != null) {
 			kind = Kind.GEM;
-			name = mined != null ? mined : gem.group("gem");
+			// counted in fine, so named fine
+			name = ItemNames.gemName("Fine", mined != null ? mined : gem.group("gem"));
 			count = mined != null ? ShaftValue.minedFine(line) : count / GemYield.countPerFine(gem.group("quality"));
-			color = names.minedColor(name);
-		} else if (line.part() == Part.MINED_METAL) {
-			kind = Kind.METAL;
-			name = line.item();
-			Ladder ladder = Ladder.metalOfItem(name);
-			if (ladder != null) color = names.minedColor(ladder.name(0, null));
 		} else {
-			kind = Kind.ITEM;
+			kind = line.part() == Part.MINED_METAL ? Kind.METAL : Kind.ITEM;
 			name = line.item();
 		}
+		char color = name.equals(CAMPFIRES) ? 'c' : ItemNames.current().color(name);
 		Sum sum = sums.get(kind + ":" + name);
 		if (sum == null) sums.put(kind + ":" + name, sum = new Sum(kind, name, color));
 		sum.count += count;
 		sum.coins = MoneyStats.plus(sum.coins, line.coins());
-	}
-
-	public double biggestSource() {
-		return sources.isEmpty() ? 0 : sources.getFirst().row().coins();
 	}
 
 	// rows 0 = all, like shown
@@ -246,10 +240,6 @@ public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean i
 		for (Row row : items) total += row.coins();
 		for (Row row : spent) total += row.coins();
 		return total;
-	}
-
-	public double biggest() {
-		return items.isEmpty() ? 0 : items.getFirst().coins();
 	}
 
 	public List<Row> shown(int rows) {

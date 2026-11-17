@@ -37,11 +37,11 @@ class DropListTest {
 				new Line(Part.MINED_METAL, "Enchanted Umber", 3.5, 50.0)),
 				List.of(new Line(Part.MINED, "Fine Jasper Gemstone", 3, 7.0), new Line(Part.GLOSSY, "Glossy Gemstone", 1, 160.0),
 						new Line(Part.MINED_METAL, "Enchanted Umber", 1.5, 20.0)));
-		Row jasper = row(list, "Jasper");
+		Row jasper = row(list, "Fine Jasper Gemstone");
 		assertEquals(Kind.GEM, jasper.kind());
 		assertEquals(160 + 1 + 1 + 3, jasper.count(), 1e-9, "flawless back to fine, rough + flawed through GemYield");
 		assertEquals(122, jasper.coins(), 1e-9);
-		assertEquals(NAMES.minedColor("Jasper"), jasper.color());
+		assertEquals('9', jasper.color(), "counted in fine, fines rarity");
 		Row glossy = row(list, "Glossy Gemstone");
 		assertEquals(4, glossy.count(), 1e-9, "shafts, corpses + outside, one row");
 		assertEquals(610, glossy.coins(), 1e-9);
@@ -49,9 +49,9 @@ class DropListTest {
 		Row umber = row(list, "Enchanted Umber");
 		assertEquals(Kind.METAL, umber.kind());
 		assertEquals(5, umber.count(), 1e-9);
-		assertEquals(NAMES.minedColor("Umber"), umber.color());
+		assertEquals('f', umber.color(), "no item list in tests");
 		assertEquals(1, list.unpriced(), "counted, not a row");
-		assertEquals(List.of("Glossy Gemstone", "Jasper", "Enchanted Umber", "Jasper Crystal"), list.items().stream().map(Row::name).toList(),
+		assertEquals(List.of("Glossy Gemstone", "Fine Jasper Gemstone", "Enchanted Umber", "Jasper Crystal"), list.items().stream().map(Row::name).toList(),
 				"biggest first");
 		assertEquals(842, list.total(), 1e-9);
 	}
@@ -60,8 +60,8 @@ class DropListTest {
 	void spentRows() {
 		DropList list = of(List.of(new Line(Part.MINED, "Fine Jade Gemstone", 10, 1_000.0), new Line(Part.CAMPFIRES, "Portable Campfire", 1, -30.0),
 				new Line(Part.KEYS, "Umber Key", 2, -200.0), new Line(Part.KEYS, "Skeleton Key", 1, -50.0)), List.of());
-		assertEquals(List.of(new Row(Kind.SPENT, "Keys", 3, -250, 'c'), new Row(Kind.SPENT, "Campfires", 1, -30, 'c')), list.spent(),
-				"keys first");
+		assertEquals(List.of(new Row(Kind.SPENT, "Umber Key", 2, -200, 'f'), new Row(Kind.SPENT, "Skeleton Key", 1, -50, 'f'),
+				new Row(Kind.SPENT, "Campfires", 1, -30, 'c')), list.spent(), "keys per key, biggest cost first, campfires last");
 		assertEquals(720, list.total(), 1e-9);
 		DropList free = of(List.of(new Line(Part.KEYS, "Umber Key", 1, 0.0), new Line(Part.CAMPFIRES, "Portable Campfire", 1, 0.0)), List.of());
 		assertTrue(free.spent().isEmpty(), "dont count + ironman cost 0, no row");
@@ -80,7 +80,6 @@ class DropListTest {
 		assertEquals(6, six.shown(5).size(), "1 left over shows itself");
 		assertTrue(six.shown(5).stream().noneMatch(r -> r.kind() == Kind.MORE));
 		assertEquals(7, seven.shown(0).size(), "all");
-		assertEquals(700, seven.biggest(), 1e-9);
 	}
 
 	@Test
@@ -94,7 +93,7 @@ class DropListTest {
 				list.sources().stream().map(s -> s.row().name()).toList(), "biggest first, no keys, unpriced only = no row");
 		DropList.Source corpses = list.sources().getLast();
 		assertEquals(165, corpses.row().coins(), 1e-9);
-		assertEquals(List.of("Glossy Gemstone", "Jasper"), corpses.items().stream().map(Row::name).toList(), "gems merged inside it");
+		assertEquals(List.of("Glossy Gemstone", "Fine Jasper Gemstone"), corpses.items().stream().map(Row::name).toList(), "gems merged inside it");
 		assertEquals(2, corpses.items().getLast().count(), 1e-9, "1 + 1 fine");
 		DropList.Source outside = list.sources().get(2);
 		assertEquals(220, outside.row().coins(), 1e-9);
@@ -121,7 +120,7 @@ class DropListTest {
 		DropList summed = all.summed().list(false, PATTERNS, NAMES);
 		assertEquals(plain, summed, "summing per part + item changes nothing");
 		assertEquals(275, summed.total(), 1e-9);
-		assertEquals(3 * 80 + 8, row(summed, "Jade").count(), 1e-9);
+		assertEquals(3 * 80 + 8, row(summed, "Fine Jade Gemstone").count(), 1e-9);
 		assertEquals(List.of("Mined gems", "Outside shafts", "Corpse loot"), summed.sources().stream().map(s -> s.row().name()).toList());
 		assertEquals(3, row(summed, "Thing").count(), 1e-9, "a price in 1 shaft prices the item");
 		assertEquals(70, in.list(false, PATTERNS, NAMES).total(), 1e-9, "plus leaves both as they were");

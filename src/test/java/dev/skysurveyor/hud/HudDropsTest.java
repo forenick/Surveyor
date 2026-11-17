@@ -29,7 +29,7 @@ class HudDropsTest {
 	private static DropList list(int items, int unpriced) {
 		List<Row> rows = new ArrayList<>();
 		for (int i = 0; i < items; i++) rows.add(new Row(Kind.ITEM, "Item " + i, 2, 800_000 - i * 100_000, 'f'));
-		return new DropList(rows, List.of(new Row(Kind.SPENT, "Keys", 1, -300_000, 'c')), unpriced, false, false);
+		return new DropList(rows, List.of(new Row(Kind.SPENT, "Tungsten Key", 1, -300_000, '5')), unpriced, false, false);
 	}
 
 	private static Box box(Line... lines) {
@@ -58,28 +58,26 @@ class HudDropsTest {
 		assertEquals(7, list.size(), "5 + more + keys");
 		assertTrue(list.getFirst().rule(), "rule above, the title is above it");
 		assertTrue(list.stream().skip(1).noneMatch(HudRow::rule));
-		assertEquals(HudRow.columns("§72 §fItem 0", "§6+800.0k", 1.0, true), list.get(0));
-		assertEquals(0.5, list.get(4).bar(), 1e-9, "against the biggest");
-		assertEquals(HudRow.columns("§72 more", "§6+500.0k", 0.625, false), list.get(5));
-		assertEquals(HudRow.columns("§71 §cKeys", "§c-300.0k", null, false), list.get(6), "spent last, no bar");
+		assertEquals(HudRow.columns("§fItem 0 §8x2", "§6+800.0k", true), list.get(0), "name then amount, like hypixel");
+		assertEquals(HudRow.columns("§72 more", "§6+500.0k", false), list.get(5));
+		assertEquals(HudRow.columns("§fTungsten Key", "§c-300.0k", false), list.get(6), "spent last, x1 left out");
 
 		drops.rows = 0;
 		drops.hideAmounts = true;
-		drops.hideBars = true;
 		drops.hideSpent = true;
 		list = HudBoxText.rows(box(drops), data, false).subList(1, 9);
-		assertEquals(HudRow.columns("§fItem 0", "§6+800.0k", null, true), list.getFirst());
-		assertEquals(HudRow.columns("§72 items without a price", "", null, false), list.getLast(), "all rows: no price row");
+		assertEquals(HudRow.columns("§fItem 0", "§6+800.0k", true), list.getFirst());
+		assertEquals(HudRow.columns("§72 items without a price", "", false), list.getLast(), "all rows: no price row");
 		assertEquals(9, HudBoxText.rows(box(drops), data, false).size(), "no keys row");
 	}
 
 	private static DropList withSources() {
-		List<Row> jade = List.of(new Row(Kind.GEM, "Jade", 364, 10_400_000, 'a'), new Row(Kind.ITEM, "Glossy Gemstone", 5, 6_900_000, 'f'),
+		List<Row> jade = List.of(new Row(Kind.GEM, "Fine Jade Gemstone", 364, 10_400_000, '9'), new Row(Kind.ITEM, "Glossy Gemstone", 5, 6_900_000, 'f'),
 				new Row(Kind.ITEM, "Refined Mineral", 35, 3_400_000, 'f'));
 		List<DropList.Source> sources = List.of(
-				new DropList.Source(new Row(Kind.SOURCE, "Mined gems", 0, 42_700_000, 'f'), List.of(new Row(Kind.GEM, "Jasper", 931, 42_700_000, 'd'))),
+				new DropList.Source(new Row(Kind.SOURCE, "Mined gems", 0, 42_700_000, 'f'), List.of(new Row(Kind.GEM, "Fine Jasper Gemstone", 931, 42_700_000, '9'))),
 				new DropList.Source(new Row(Kind.SOURCE, "Outside shafts", 0, 20_700_000, 'f'), jade));
-		return new DropList(List.of(new Row(Kind.GEM, "Jasper", 931, 42_700_000, 'd')), List.of(new Row(Kind.SPENT, "Keys", 3, -10_400_000, 'c')),
+		return new DropList(List.of(new Row(Kind.GEM, "Fine Jasper Gemstone", 931, 42_700_000, '9')), List.of(new Row(Kind.SPENT, "Tungsten Key", 3, -10_400_000, '5')),
 				0, false, false, sources);
 	}
 
@@ -90,14 +88,14 @@ class HudDropsTest {
 		assertEquals("sources", drops.view);
 		HudData data = empty().drops(Range.SESSION, withSources());
 		List<HudRow> rows = HudBoxText.rows(box(drops), data, false);
-		assertEquals(List.of(HudRow.columns("§fMined gems", "§6+42.7M", 1.0, true), HudRow.columns("§fOutside shafts", "§6+20.7M", 20_700_000 / 42_700_000.0, false),
-				HudRow.columns("§73 §cKeys", "§c-10.4M", null, false)), rows.subList(1, rows.size()), "no amounts on sources");
+		assertEquals(List.of(HudRow.columns("§fMined gems", "§6+42.7M", true), HudRow.columns("§fOutside shafts", "§6+20.7M", false),
+				HudRow.columns("§fTungsten Key §8x3", "§c-10.4M", false)), rows.subList(1, rows.size()), "no amounts on sources");
 
 		drops.dropsView(HudLayout.DropsView.BOTH);
 		rows = HudBoxText.rows(box(drops), data, false);
-		assertEquals(List.of(HudRow.columns("§fMined gems", "§6+42.7M", 1.0, true), HudRow.columns("§fOutside shafts", "§6+20.7M", 20_700_000 / 42_700_000.0, false),
-				new HudRow("§7364 Jade", null, "§7+10.4M", null, false, HudRow.SUB_INDENT), HudRow.sub("§75 Glossy Gemstone", "§7+6.9M"),
-				HudRow.columns("§73 §cKeys", "§c-10.4M", null, false)), rows.subList(1, rows.size()), "2 biggest, a single item gets none");
+		assertEquals(List.of(HudRow.columns("§fMined gems", "§6+42.7M", true), HudRow.columns("§fOutside shafts", "§6+20.7M", false),
+				new HudRow("§9Fine Jade Gemstone §8x364", null, "§7+10.4M", false, HudRow.SUB_INDENT), HudRow.sub("§fGlossy Gemstone §8x5", "§7+6.9M"),
+				HudRow.columns("§fTungsten Key §8x3", "§c-10.4M", false)), rows.subList(1, rows.size()), "2 biggest, a single item gets none");
 		drops.rows = 1;
 		assertEquals(6, HudBoxText.rows(box(drops), data, false).size(), "title + all, sub rows dont count, 1 left over shows itself");
 	}
@@ -108,7 +106,7 @@ class HudDropsTest {
 		drops.view = "pie";
 		assertEquals(HudLayout.DropsView.ITEMS, drops.dropsView());
 		HudData data = empty().drops(Range.SESSION, withSources());
-		assertEquals("§7931 §dJasper", HudBoxText.rows(box(drops), data, false).get(1).text());
+		assertEquals("§9Fine Jasper Gemstone §8x931", HudBoxText.rows(box(drops), data, false).get(1).text());
 		HudLayout layout = new HudLayout();
 		layout.boxes.add(box(drops));
 		String json = layout.toJson();
@@ -130,13 +128,13 @@ class HudDropsTest {
 	@Test
 	void emptyAndWaiting() {
 		Box box = box(drops(Range.SESSION));
-		assertEquals(HudRow.columns("§7No drops yet", "", null, true), HudBoxText.rows(box, empty(), false).get(1));
-		assertEquals(HudRow.columns("§7No drops yet", "", null, true),
+		assertEquals(HudRow.columns("§7No drops yet", "", true), HudBoxText.rows(box, empty(), false).get(1));
+		assertEquals(HudRow.columns("§7No drops yet", "", true),
 				HudBoxText.rows(box, empty().drops(Range.SESSION, DropList.NONE), false).get(1));
-		assertEquals(HudRow.columns("§7No prices yet", "", null, true),
+		assertEquals(HudRow.columns("§7No prices yet", "", true),
 				HudBoxText.rows(box, empty().drops(Range.SESSION, DropList.NO_PRICES), false).get(1));
 		DropList unpriced = new DropList(List.of(), List.of(), 3, true, false);
-		assertEquals(HudRow.columns("§73 items with no NPC price", "", null, true),
+		assertEquals(HudRow.columns("§73 items with no NPC price", "", true),
 				HudBoxText.rows(box, empty().drops(Range.SESSION, unpriced), false).get(1), "nothing else to show");
 		assertEquals(8, HudBoxText.rows(box, empty(), true).size(), "editor shows the mockup rows");
 	}
@@ -148,7 +146,7 @@ class HudDropsTest {
 		assertTrue(waiting.text().startsWith("§7."), "dots like other all-time values");
 		assertTrue(waiting.rule());
 		assertEquals(8, HudBoxText.rows(box, empty(), true).size(), "editor shows the example");
-		assertEquals("§7931 §dJasper", HudBoxText.rows(box, empty().drops(Range.ALL_TIME, list(0, 0)).drops(Range.ALL_TIME, withSources()), false)
+		assertEquals("§9Fine Jasper Gemstone §8x931", HudBoxText.rows(box, empty().drops(Range.ALL_TIME, list(0, 0)).drops(Range.ALL_TIME, withSources()), false)
 				.get(1).text());
 	}
 
@@ -158,7 +156,7 @@ class HudDropsTest {
 		HudData data = empty().drops(Range.SHAFT, list(2, 0));
 		assertEquals(4, HudBoxText.rows(box(shaft), data, false).size(), "the last shaft");
 		shaft.dashOutside = true;
-		assertEquals(List.of(HudRow.columns("§7-", "", null, true)), HudBoxText.rows(box(shaft), data, false).subList(1, 2));
+		assertEquals(List.of(HudRow.columns("§7-", "", true)), HudBoxText.rows(box(shaft), data, false).subList(1, 2));
 	}
 
 	@Test

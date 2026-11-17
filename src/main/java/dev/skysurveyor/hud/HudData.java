@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Set;
 
 import dev.skysurveyor.data.CorpseType;
+import dev.skysurveyor.data.ItemNames;
 import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.detection.Corpse;
 import dev.skysurveyor.detection.CorpseLoot;
@@ -511,7 +512,7 @@ public final class HudData {
 				.drops(List.of(Range.SESSION, Range.ALL_TIME), exampleDrops(List.of(gem("Jasper", 931, 42.7), item("Glossy Gemstone", 13, 18.8), gem("Jade", 378, 11.1),
 						item("Refined Mineral", 35, 3.4), gem("Amber", 83, 2.6), item("Suspicious Scrap", 18, 2.5), gem("Aquamarine", 57, 1.9),
 						gem("Citrine", 52, 1.7), gem("Sapphire", 47, 1.7), gem("Peridot", 26, 0.9), item("Enchanted Umber", 18, 0.6),
-						item("Enchanted Glacite", 176, 0.5)), List.of(new DropList.Row(DropList.Kind.SPENT, DropList.KEYS, 3, -10.4e6, 'c')),
+						item("Enchanted Glacite", 176, 0.5)), List.of(new DropList.Row(DropList.Kind.SPENT, "Tungsten Key", 3, -10.4e6, ItemNames.current().color("Tungsten Key"))),
 						List.of(source("Mined gems", 42.7, gem("Jasper", 931, 42.7)),
 								source(DropList.OUTSIDE, 25.8, gem("Jade", 364, 10.4), item("Glossy Gemstone", 5, 6.9), item("Refined Mineral", 35, 3.4)),
 								source("Glossy Gemstones", 11.9, item("Glossy Gemstone", 8, 11.9)),
@@ -535,12 +536,13 @@ public final class HudData {
 		return new DropList.Source(new DropList.Row(DropList.Kind.SOURCE, name, 0, millions * 1e6, 'f'), List.of(items));
 	}
 
-	private static DropList.Row gem(String name, double fine, double millions) {
-		return new DropList.Row(DropList.Kind.GEM, name, fine, millions * 1e6, ShaftNames.defaults().minedColor(name));
+	private static DropList.Row gem(String gem, double fine, double millions) {
+		String name = ItemNames.gemName("Fine", gem);
+		return new DropList.Row(DropList.Kind.GEM, name, fine, millions * 1e6, ItemNames.current().color(name));
 	}
 
 	private static DropList.Row item(String name, double count, double millions) {
-		return new DropList.Row(DropList.Kind.ITEM, name, count, millions * 1e6, 'f');
+		return new DropList.Row(DropList.Kind.ITEM, name, count, millions * 1e6, ItemNames.current().color(name));
 	}
 
 	private HudData pb(String key, String text) {

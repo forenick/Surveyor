@@ -6,6 +6,7 @@ import java.util.Locale;
 import java.util.Map;
 
 import dev.skysurveyor.data.CorpseType;
+import dev.skysurveyor.data.ItemNames;
 import dev.skysurveyor.detection.Corpse;
 import dev.skysurveyor.detection.Shaft.ExitReason;
 import dev.skysurveyor.money.CoinBreakdown;
@@ -34,10 +35,10 @@ public final class SummaryText {
 
 		if (!entry.corpses().isEmpty()) lines.add(" §7Corpses " + corpses(entry.corpses()));
 		if (entry.gems() != null) {
-			lines.add(" §7Gems §f" + Format.decimal(entry.gems().fineEquivalent())
-					+ " Fine " + entry.gems().gem() + " §8(" + Format.number(entry.pristineProcs()) + " pristine procs)");
+			lines.add(" §7Gems " + ItemNames.current().styled(ItemNames.gemName("Fine", entry.gems().gem()), Format.decimal(entry.gems().fineEquivalent()))
+					+ " §8(" + Format.number(entry.pristineProcs()) + " pristine procs)");
 		}
-		if (entry.metal() != null) lines.add(" §7Metal §f" + entry.metal().text(money.metalTierUsed().tier()));
+		if (entry.metal() != null) lines.add(" §7Metal " + entry.metal().styledText(money.metalTierUsed().tier(), ItemNames.current()));
 		long corpsePowder = entry.corpsePowder();
 		long powder = corpsePowder + entry.exitPowder();
 		if (powder > 0) {

@@ -3,6 +3,7 @@ package dev.skysurveyor.journal;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import dev.skysurveyor.data.ItemNames;
 import dev.skysurveyor.data.Ladder;
 import dev.skysurveyor.detection.Shaft;
 import dev.skysurveyor.util.Format;
@@ -62,6 +63,15 @@ public record MetalYield(String metal, long raw, long enchanted, long refined) {
 			return String.join(", ", items().entrySet().stream().map(e -> Format.number(e.getValue()) + " " + e.getKey()).toList());
 		}
 		return amount(ladder, tier) + " " + ladder.name(tier, null);
+	}
+
+	// like text, names in hypixels look
+	public String styledText(int tier, ItemNames names) {
+		Ladder ladder = ladder();
+		if (ladder == null) {
+			return String.join("§7, ", items().entrySet().stream().map(e -> names.styled(e.getKey(), Format.number(e.getValue()))).toList());
+		}
+		return names.styled(ladder.name(tier, null), amount(ladder, tier));
 	}
 
 	// stats record, tier only like "391.0 Fine". f.e. "301.3 Enchanted", "48,531 Tungsten"

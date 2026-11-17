@@ -4,6 +4,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.toasts.Toast;
 import net.minecraft.client.gui.components.toasts.ToastManager;
+import net.minecraft.util.Util;
 
 import dev.skysurveyor.journal.ToastText;
 import dev.skysurveyor.settings.SummarySettings.Style;
@@ -19,6 +20,7 @@ public final class ShaftToast implements Toast {
 	private final ToastRenderer.Size size;
 	private final int width;
 	private final int height;
+	private final ToastClock clock = new ToastClock();
 	private Visibility wanted = Visibility.SHOW;
 
 	public ShaftToast(Font font, ToastText text, Style style, double seconds) {
@@ -36,14 +38,16 @@ public final class ShaftToast implements Toast {
 		return wanted;
 	}
 
-	// time = ms since shown, notification time option stretches it like vanillas own
+	// own clock, not vanillas time: pauses on mod screens. notification time option stretches it like vanillas own
 	@Override
 	public void update(ToastManager manager, long time) {
-		wanted = time < millis * manager.getNotificationDisplayTimeMultiplier() ? Visibility.SHOW : Visibility.HIDE;
+		long age = clock.tick(Util.getMillis(), LiveHud.modScreenOpen());
+		wanted = age < millis * manager.getNotificationDisplayTimeMultiplier() ? Visibility.SHOW : Visibility.HIDE;
 	}
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, Font font, long time) {
+		if (LiveHud.modScreenOpen()) return;
 		int inset = inset();
 		graphics.pose().pushMatrix();
 		graphics.pose().translate(inset, inset);

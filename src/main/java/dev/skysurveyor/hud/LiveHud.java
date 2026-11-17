@@ -30,11 +30,14 @@ import net.minecraft.SharedConstants;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.item.MissingItemModel;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.data.ItemNames;
 import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.detection.LiveTracker;
 import dev.skysurveyor.detection.Shaft;
@@ -56,6 +59,8 @@ import dev.skysurveyor.money.DropList;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.money.MoneyStats;
 import dev.skysurveyor.money.ShaftValue;
+import dev.skysurveyor.screen.JournalScreen;
+import dev.skysurveyor.screen.SettingsScreen;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.SummarySettings;
 import dev.skysurveyor.util.DataFolder;
@@ -64,6 +69,7 @@ import dev.skysurveyor.util.SafeWrite;
 public final class LiveHud {
 	private static final Logger LOGGER = LoggerFactory.getLogger("Surveyor");
 	private static final int REFRESH_TICKS = 4;
+	private static final Identifier HYPIXEL_GEM = Identifier.parse("hypixel_skyblock:item/collections/gemstone/jasper/fine_jasper_gem");
 	// shafts today never get near this, keeps the scan short
 	private static final int TODAY_LOOKBACK = 2000;
 	// display choice
@@ -81,7 +87,7 @@ public final class LiveHud {
 	private HudLayout layout = HudLayout.firstStart();
 	// movable shaft toast, client thread only
 	private ToastText toast;
-	private long toastAt;
+	private ToastClock toastClock;
 	private HudData data = HudData.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults());
 	// new object per saved shaft, compared by identity
 	private Journal.Session totalsSession;
@@ -312,6 +318,10 @@ public final class LiveHud {
 
 	public void onTick(Minecraft client) {
 		if (++tick % REFRESH_TICKS != 0) return;
+		// gem icon glyphs come w/ hypixels pack, its models say if its loaded. models null until the loading overlay is gone
+		if (client.gui.overlay() == null) {
+			ItemNames.iconsLoaded(!(client.getModelManager().getItemModel(HYPIXEL_GEM) instanceof MissingItemModel));
+		}
 		long now = System.currentTimeMillis();
 		Shaft shaft = tracker.currentShaft();
 		inShaft = shaft != null;
@@ -638,11 +648,21 @@ public final class LiveHud {
 			return;
 		}
 		toast = text;
-		toastAt = Util.getMillis();
+		toastClock = new ToastClock();
+		toastClock.tick(Util.getMillis(), false);
+	}
+
+	// toast hides + pauses while one is open
+	public static boolean modScreenOpen() {
+		var screen = Minecraft.getInstance().gui.screen();
+		return screen instanceof JournalScreen || screen instanceof EditHudScreen || screen instanceof SettingsScreen;
 	}
 
 	public void render(GuiGraphicsExtractor graphics, DeltaTracker delta) {
 		Minecraft client = Minecraft.getInstance();
+		boolean modScreen = modScreenOpen();
+		// before the early return, so mod screen time doesnt count
+		if (toast != null) toastClock.tick(Util.getMillis(), modScreen);
 		// editor draws the boxes itself
 		if (client.gui.hud.isHidden() || client.gui.screen() instanceof EditHudScreen) return;
 		int width = graphics.guiWidth();
@@ -653,14 +673,14 @@ public final class LiveHud {
 			preparedHeight = height;
 		}
 		for (Prepared box : prepared) HudRenderer.draw(graphics, client.font, box.box(), box.rows(), box.bounds());
-		drawToast(graphics, client, width, height);
+		if (!modScreen) drawToast(graphics, client, width, height);
 	}
 
 	private void drawToast(GuiGraphicsExtractor graphics, Minecraft client, int width, int height) {
 		if (toast == null) return;
 		SummarySettings summary = settings.get().summary();
 		long shown = Math.round(summary.seconds() * 1000 * client.gui.toastManager().getNotificationDisplayTimeMultiplier());
-		long age = Util.getMillis() - toastAt;
+		long age = toastClock.age();
 		if (!summary.movableToast() || age >= shown + TOAST_FADE) {
 			toast = null;
 			return;

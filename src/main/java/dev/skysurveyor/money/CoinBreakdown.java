@@ -9,6 +9,7 @@ import java.util.function.Function;
 import java.util.function.IntFunction;
 import java.util.stream.Stream;
 
+import dev.skysurveyor.data.ItemNames;
 import dev.skysurveyor.data.Ladder;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.Drops;
@@ -263,8 +264,8 @@ public final class CoinBreakdown {
 					.sorted(Comparator.comparingInt((Map.Entry<String, ItemDrop> e) -> -e.getValue().corpses()))
 					.forEach(e -> {
 						ItemCoins priced = corpse == null ? null : corpse.items().get(e.getKey());
-						rows.add(new Row("§b" + chance(e.getValue().chance(drops.corpses())) + " §7"
-								+ Format.number(e.getValue().count()) + " " + e.getKey(), priced == null ? null : priced.coins()));
+						rows.add(new Row("§b" + chance(e.getValue().chance(drops.corpses())) + " "
+								+ ItemNames.current().styled(e.getKey(), Format.number(e.getValue().count())), priced == null ? null : priced.coins()));
 					});
 			addRows(lines, rows, items, "", corpse != null, ironman);
 		}
@@ -310,7 +311,7 @@ public final class CoinBreakdown {
 
 	private static List<Row> itemRows(Part part, Map<String, ItemCoins> items) {
 		List<Row> rows = new ArrayList<>();
-		items.forEach((item, coins) -> rows.add(new Row(count(part, item, coins.count()) + " " + item, coins.coins())));
+		items.forEach((item, coins) -> rows.add(new Row(ItemNames.current().styled(item, count(part, item, coins.count())), coins.coins())));
 		return rows;
 	}
 

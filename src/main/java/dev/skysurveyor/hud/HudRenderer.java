@@ -105,12 +105,7 @@ public final class HudRenderer {
 		};
 	}
 
-	// bar 1px over + under the text, so neighbours touch. text centred in it
 	private static void drawColumns(GuiGraphicsExtractor graphics, Font font, HudRow row, int y, int textWidth) {
-		if (row.bar() != null) {
-			int filled = (int) Math.round(Math.clamp(row.bar(), 0, 1) * textWidth);
-			if (filled > 0) graphics.fill(PADDING, y - 1, PADDING + filled, y + font.lineHeight, HudRow.BAR);
-		}
 		if (row.text() != null) drawLine(graphics, font, row.text(), PADDING + row.indent(), y);
 		if (!row.right().isEmpty()) drawLine(graphics, font, row.right(), PADDING + textWidth - font.width(row.right()), y);
 	}

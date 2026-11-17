@@ -1724,9 +1724,8 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
 		}
 		panel.child(keyRow("Rows", rows));
 		// "Amounts" wraps in the key column
-		panel.child(showHide("Amount", "The amount before each name", line.hideAmounts, hide -> line.hideAmounts = hide));
-		panel.child(showHide("Bars", "A bar behind each row, against the biggest one", line.hideBars, hide -> line.hideBars = hide));
-		panel.child(showHide("Spent", "Keys and campfires as red rows", line.hideSpent, hide -> line.hideSpent = hide));
+		panel.child(showHide("Amount", "The amount after each name", line.hideAmounts, hide -> line.hideAmounts = hide));
+		panel.child(showHide("Spent", "Keys and campfires, with their cost in red", line.hideSpent, hide -> line.hideSpent = hide));
 	}
 
 	// null = shown, never writes false

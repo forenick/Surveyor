@@ -107,7 +107,7 @@ class OldDropsTest {
 		assertEquals(42.74e6, sources.get("Mined gems"), 0.005e6);
 		assertEquals(11.92e6, sources.get("Glossy Gemstones"), 0.005e6);
 		assertEquals(0.98e6, sources.get("Suspicious Scrap"), 0.005e6);
-		assertEquals(-10.43e6, list.spent().getFirst().coins(), 0.005e6);
+		assertEquals(-10.43e6, list.spent().stream().mapToDouble(DropList.Row::coins).sum(), 0.005e6, "keys per key now");
 		assertEquals("Mined gems", list.sources().getFirst().row().name());
 	}
 

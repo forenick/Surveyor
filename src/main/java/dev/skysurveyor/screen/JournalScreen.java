@@ -48,6 +48,7 @@ import net.minecraft.resources.Identifier;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.data.CorpseType;
+import dev.skysurveyor.data.ItemNames;
 import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.detection.CorpseLoot;
 import dev.skysurveyor.detection.ItemCount;
@@ -692,7 +693,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 			gems.text(Component.literal("§f" + Format.decimal(fine.values().stream().mapToDouble(Double::doubleValue).sum())));
 			List<Component> tooltip = new ArrayList<>();
 			tooltip.add(Component.literal("§fGems mined outside shafts"));
-			fine.forEach((gem, count) -> tooltip.add(Component.literal(minedColor(gem) + Format.decimal(count) + " Fine " + gem)));
+			fine.forEach((gem, count) -> tooltip.add(Component.literal(ItemNames.current().styled(ItemNames.gemName("Fine", gem), Format.decimal(count)))));
 			gems.tooltip(tooltip);
 		}
 		rows.child(row);
@@ -854,20 +855,20 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 			if (loot.gems() != null) {
 				List<Component> tooltip = new ArrayList<>();
 				tooltip.add(Component.literal("§fGemstones §7" + fine(loot.gems().fine()) + " Fine"));
-				for (ItemCount part : loot.gems().parts()) tooltip.add(Component.literal("§7" + Format.number(part.count()) + " " + part.item()));
+				for (ItemCount part : loot.gems().parts()) tooltip.add(Component.literal(ItemNames.current().styled(part.item(), Format.number(part.count()))));
 				// parts sorted, first = most common
 				grid.child(slot(loot.gems().parts().getFirst().item(), compact(loot.gems().fine()), tooltip));
 			}
 			for (ItemCount item : loot.items()) {
 				grid.child(slot(item.item(), Format.number(item.count()),
-						List.of(Component.literal("§f" + item.item()), Component.literal("§7× " + Format.number(item.count())))));
+						List.of(Component.literal(ItemNames.current().styled(item.item(), Format.number(item.count()))))));
 			}
 			detail.child(grid);
 		}
 
 		if (entry.gems() != null) {
 			detail.child(section("Gems mined"));
-			detail.child(wrapped(minedColor(entry.gems().gem()) + minedGems(entry)));
+			detail.child(wrapped(ItemNames.current().styled(ItemNames.gemName("Fine", entry.gems().gem()), Format.decimal(entry.gems().fineEquivalent()))));
 			if (entry.pristineProcs() > 0) detail.child(wrapped("§8" + entry.pristineProcs() + " pristine procs"));
 		} else if (entry.metal() == null) {
 			// metal shafts skip the empty gems section
@@ -876,7 +877,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 		}
 		if (entry.metal() != null) {
 			detail.child(section("Metal mined"));
-			detail.child(wrapped(minedColor(entry.metal().metal()) + entry.metal().text(Surveyor.MONEY.settings().metalTierUsed().tier())));
+			detail.child(wrapped(entry.metal().styledText(Surveyor.MONEY.settings().metalTierUsed().tier(), ItemNames.current())));
 		}
 		coinsSection(entry, value);
 	}
@@ -906,7 +907,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 			List<Component> tooltip = new ArrayList<>();
 			tooltip.add(Component.literal("§f" + part.displayName()));
 			for (Line line : lines) {
-				tooltip.add(Component.literal("§7" + CoinBreakdown.count(line.part(), line.item(), line.count()) + " " + line.item() + "  "
+				tooltip.add(Component.literal(ItemNames.current().styled(line.item(), CoinBreakdown.count(line.part(), line.item(), line.count())) + "  "
 						+ (PriceRules.free(settings, part, line.item()) ? "§8used" : line.coins() == null ? CoinBreakdown.noPrice(ironman) : CoinBreakdown.coins(line.coins()))));
 			}
 			String total = used ? "§7" + Math.round(lines.stream().mapToDouble(Line::count).sum()) + " used"
