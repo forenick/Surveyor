@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 0.25.0-alpha.28
+- Default HUD boxes sit in a column on the left, away from the scoreboard.
+- Default Spawn box is no longer in the middle of the screen and hides in shafts.
+- Default Session box no longer shows Corpse Fine.
+- New boxes in Edit HUD no longer land on the right middle.
+
 ### 0.25.0-alpha.27
 - Fixed Glacite or Hard Stone mined before a shaft and compacted inside it counting twice.
 - Fixed selling or withdrawing gems while mining lowering your mined gems.

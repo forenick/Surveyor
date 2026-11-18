@@ -395,7 +395,7 @@ public final class HudLayout {
 	// parts the caps cut on load, never saved
 	transient int cutParts;
 
-	// from Docs/mockups/hud-v1.html
+	// left column, right side is hypixels scoreboard (nick, 2026-11-18)
 	public static HudLayout defaults() {
 		HudLayout layout = new HudLayout();
 		layout.boxes.add(sessionBox());
@@ -443,7 +443,7 @@ public final class HudLayout {
 	public static List<Preset> presets() {
 		return List.of(
 				new Preset("Spawn", "Spawn timer and average spawn", HudLayout::spawnBox),
-				new Preset("Session", "Shafts, shafts per hour, powder and corpse Fine", HudLayout::sessionBox),
+				new Preset("Session", "Shafts, shafts per hour and powder", HudLayout::sessionBox),
 				new Preset("Current shaft", "Time inside, corpses, campfires and coins", HudLayout::shaftBox),
 				new Preset("All-time", "Shafts, powder and corpse Fine, all-time", HudLayout::allTimeBox),
 				new Preset("Session profit", "Coins this session, per hour, per shaft, session length and drops", HudLayout::moneyBox),
@@ -456,13 +456,13 @@ public final class HudLayout {
 		session.lines.add(new Line(HudValue.SHAFTS_PER_HOUR, null, true, 0));
 		session.lines.add(new Line(HudValue.AVERAGE_SPAWN, null, false, 1));
 		session.lines.add(new Line(HudValue.SESSION_POWDER, null, true, 0));
-		session.lines.add(new Line(HudValue.SESSION_CORPSE_FINE, null, true, 0));
 		return session;
 	}
 
 	private static Box spawnBox() {
-		// = v1s 58% at 1080p, under the crosshair
-		Box spawn = box("spawn", "Spawn", false, true, Background.NONE, Align.CENTER, Anchor.MIDDLE, 0, Anchor.MIDDLE, 18);
+		// same spot as the shaft box, never both at once. offsets leave room for the first start hint
+		Box spawn = box("spawn", "Spawn", false, true, Background.NONE, Align.LEFT, Anchor.START, 0, Anchor.START, 54);
+		spawn.showInShaft = false;
 		spawn.valueBold = true;
 		spawn.lines.add(new Line(HudValue.SPAWN_TIMER, null, true, 0));
 		spawn.lines.add(new Line(HudValue.AVERAGE_SPAWN, "Avg: ", true, 0));
@@ -470,7 +470,7 @@ public final class HudLayout {
 	}
 
 	private static Box shaftBox() {
-		Box shaft = box("shaft", "{shaft_type} Shaft", true, false, Background.FRAME, Align.LEFT, Anchor.END, 0, Anchor.START, 0);
+		Box shaft = box("shaft", "{shaft_type} Shaft", true, false, Background.FRAME, Align.LEFT, Anchor.START, 0, Anchor.START, 54);
 		shaft.titleColor = SHAFT_COLOR;
 		shaft.lines.add(new Line(HudValue.SHAFT_TIME, null, true, 0));
 		shaft.lines.add(new Line(HudValue.SHAFT_CORPSES, null, true, 0));
@@ -490,7 +490,7 @@ public final class HudLayout {
 	}
 
 	private static Box moneyBox() {
-		Box box = box("money", "Session profit", true, true, Background.DARK, Align.LEFT, Anchor.END, 0, Anchor.MIDDLE, 0);
+		Box box = box("money", "Session profit", true, true, Background.DARK, Align.LEFT, Anchor.START, 0, Anchor.START, 120);
 		// this shaft lives in the shaft box (nick, 2026-11-15)
 		box.lines.add(rangeLine(HudValue.COINS, "Total: ", Range.SESSION));
 		box.lines.add(rangeLine(HudValue.COINS, "Per hour: ", Range.PER_HOUR));
