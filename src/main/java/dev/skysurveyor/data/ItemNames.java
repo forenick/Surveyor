@@ -5,13 +5,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
+import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.util.Resources;
 
 // item names like hypixel writes them: rarity colour, gem icon, name, §8x count
 public final class ItemNames {
-	private static final Pattern GEM = Pattern.compile("^(?<quality>Rough|Flawed|Fine|Flawless|Perfect) (?<gem>\\w+) Gemstone$");
 	private static final char COMMON = 'f';
 
 	// set on the client thread when hypixels pack (un)loads
@@ -90,8 +89,8 @@ public final class ItemNames {
 		if (fixed != null) return fixed;
 		String tier = rarity.apply(name);
 		if (tier == null) {
-			Matcher gem = GEM.matcher(name);
-			tier = gem.matches() ? d.qualities().get(gem.group("quality")) : null;
+			Matcher gem = gem(name);
+			tier = gem != null ? d.qualities().get(gem.group("quality")) : null;
 		}
 		if (tier == null) return COMMON;
 		Character color = d.rarities().get(tier);
@@ -101,10 +100,14 @@ public final class ItemNames {
 	// glyph + space, "" w/o hypixels pack or for non gems
 	public String icon(String name) {
 		if (!iconsLoaded) return "";
-		Matcher gem = GEM.matcher(name);
-		if (!gem.matches()) return "";
+		Matcher gem = gem(name);
+		if (gem == null) return "";
 		Character icon = data().icons().get(gem.group("gem"));
 		return icon == null ? "" : icon + " ";
+	}
+
+	private static Matcher gem(String name) {
+		return TextPatterns.defaults().match("gem.any_tier", name);
 	}
 
 	public String styled(String name) {

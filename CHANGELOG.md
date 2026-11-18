@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.25.0-alpha.30
+- Fixed corpse loot cut off by a warp or disconnect counting in the next shaft.
+
 ### 0.25.0-alpha.29
 - The HUD does less work while mining: personal bests only update while one is shown, and each shaft is priced once per price change.
 - Saving the HUD layout no longer waits behind other work.

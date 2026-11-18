@@ -74,12 +74,9 @@ public final class LiveJournal {
 
 	public void start(Minecraft client) {
 		Path folder = DataFolder.in(client.gameDirectory.toPath());
-		saved.load(client, new JournalFile(folder.resolve("journal.jsonl"), io), () -> {
-			journal.resume(entries);
-			resumeActivity();
-		});
+		saved.load(client, new JournalFile(folder.resolve("journal.jsonl"), io), () -> Resume.shafts(journal, breaks, entries, mining));
 		savedMining.load(client, new JsonLinesFile<>(folder.resolve("mining.jsonl"), MiningEntry.class, entry -> entry.items() != null, io),
-				this::resumeActivity);
+				() -> Resume.activity(journal, breaks, entries, mining));
 		savedStash.load(client, new JsonLinesFile<>(folder.resolve("stash.jsonl"), StashEntry.class, entry -> entry.grew() > 0, io), () -> {
 		});
 		savedBreaks.load(client, new JsonLinesFile<>(folder.resolve("breaks.jsonl"), BreakEntry.class, entry -> entry.to() > entry.from(), io),
@@ -109,18 +106,6 @@ public final class LiveJournal {
 			list.add(entry);
 			if (file != null) file.append(entry);
 		}
-	}
-
-	// a restart mid session is a gap too
-	private void resumeActivity() {
-		Journal.Session session = journal.session();
-		if (session == null) return;
-		long last = -1;
-		if (!entries.isEmpty() && entries.getLast().sessionId() == session.id()) last = entries.getLast().endedAt();
-		if (!mining.isEmpty() && mining.getLast().sessionId() == session.id()) last = Math.max(last, mining.getLast().at());
-		if (last < 0) return;
-		journal.resumeActivity(session.id(), last);
-		breaks.resume(session.id(), last);
 	}
 
 	// each part guarded, one bug doesnt stop the others

@@ -35,6 +35,12 @@ public final class ChatParser {
 		this.patterns = patterns;
 	}
 
+	// world change, a block cut off by a warp or disconnect never finishes
+	void reset() {
+		loot = null;
+		crystalNext = false;
+	}
+
 	// chat only, not action bar. returns the event this msg finishes
 	public ShaftEvent parse(String legacy, List<String> hovers) {
 		String text = TextPatterns.clean(legacy);

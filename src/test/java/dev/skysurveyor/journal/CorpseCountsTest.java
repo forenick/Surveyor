@@ -10,6 +10,8 @@ import com.google.gson.Gson;
 import org.junit.jupiter.api.Test;
 
 import dev.skysurveyor.detection.Corpse;
+import dev.skysurveyor.detection.ShaftTracker;
+import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.JournalStats.CorpseCount;
 import dev.skysurveyor.journal.PersonalBests.Stat;
 import dev.skysurveyor.settings.MoneySettings;
@@ -58,6 +60,32 @@ class CorpseCountsTest {
 				ToastText.of(aqua, null, null, false).rows().getFirst());
 		assertEquals(1.0, PersonalBests.shaftValue(Stat.SHAFT_LAPIS, aqua, null));
 		assertEquals(1.0, PersonalBests.shaftValue(Stat.SHAFT_CORPSES, aqua, null));
+	}
+
+	// same shaft live, lines from recording 6: loot msg 9:53.3, tab list still not looted 9:53.5
+	@Test
+	void liveShaftCountsTheLootBeforeTheTabListFlips() {
+		ShaftTracker tracker = new ShaftTracker(TextPatterns.defaults(), e -> {
+		});
+		tracker.onWorldChange(0);
+		tracker.onScoreboard(0, List.of("§f§lS§6§lK§e§lYBLOCK", "§8§711/17/26 §8m18§8§u§8§86G AQUA_2"));
+		String bar = "§a§l" + "▬".repeat(64);
+		for (String line : List.of(bar, "§r  §9§lLAPIS §b§lCORPSE LOOT! ", "", "§r  §a§lREWARDS", "§r    §9Yellow Goblin Egg",
+				"§r    §a Flawed Onyx Gemstone §8x20", "§r    §a Flawed Peridot Gemstone §8x20", "§r    §bGlacite Powder §8x5,536", bar)) {
+			tracker.onChat(1_744, line, List.of());
+		}
+		String notLooted = "§c§lNOT LOOTED";
+		tracker.onTabList(2_001, widget(notLooted));
+		Map<String, CorpseCount> expected = Map.of("Lapis", new CorpseCount(1, 1), "Umber", new CorpseCount(0, 1), "Tungsten",
+				new CorpseCount(0, 2));
+		assertEquals(expected, CorpseCounts.of(tracker.current()));
+		tracker.onTabList(3_000, widget("§a§lLOOTED"));
+		assertEquals(expected, CorpseCounts.of(tracker.current()), "flipped tab list doesnt count it twice");
+	}
+
+	private static List<String> widget(String lapis) {
+		return List.of("§b§lFrozen Corpses:", "§r §9Lapis§f: " + lapis, "§r §6Umber§f: §c§lNOT LOOTED", "§r §7Tungsten§f: §c§lNOT LOOTED",
+				"§r §7Tungsten§f: §c§lNOT LOOTED", "");
 	}
 
 	// real 0.2.0 line w/ its loots taken off, as if the loot msg wasnt parsed

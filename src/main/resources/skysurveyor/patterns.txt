@@ -62,6 +62,8 @@ rare_drop              ^RARE DROP! (?:\p{Co} )?(?<item>.+) \(\+[\d,]+\p{Co} Magi
 
 # icon already removed
 gem.item               ^(?<quality>Rough|Flawed|Fine) (?<gem>\w+) Gemstone$
+# item names (rarity colour, icon), every tier
+gem.any_tier           ^(?<quality>Rough|Flawed|Fine|Flawless|Perfect) (?<gem>\w+) Gemstone$
 # gem crystals only, other "x crystal" items get their own price
 crystal.item           ^(?<gem>Ruby|Amber|Sapphire|Jade|Amethyst|Topaz|Jasper|Opal|Aquamarine|Citrine|Onyx|Peridot) Crystal$
 

@@ -16,7 +16,8 @@ import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.util.Guard;
 
 // read only, never cancels or edits a packet
-// after ensureRunningOnSameThread (not HEAD) = once, on client thread, before other mods hide it
+// after ensureRunningOnSameThread (not HEAD) = once, on client thread
+// sees chat before fabric msg events + the chat hud, a cancelling HEAD inject in another mod still hides it
 // guarded, a throw here = vanilla disconnects. chat required, rest require 0 so a moved target in a hotfix cant crash on join
 @Mixin(value = ClientPacketListener.class, priority = 500)
 public abstract class ClientPacketListenerMixin {
