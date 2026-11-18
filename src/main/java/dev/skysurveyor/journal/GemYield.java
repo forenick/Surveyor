@@ -39,6 +39,11 @@ public record GemYield(String gem, long rough, long flawed, long fine, long tail
 		return count / countPerFine(quality);
 	}
 
+	// f.e. "Fine Jade Gemstone", name from ladders.txt
+	public static String fineName(String gem) {
+		return Ladder.gem().name(FINE, gem);
+	}
+
 	// how many of this quality make 1 fine
 	public static double countPerFine(String quality) {
 		return switch (quality) {
@@ -60,8 +65,8 @@ public record GemYield(String gem, long rough, long flawed, long fine, long tail
 		String gem = mined.material() != null ? mined.material() : tail.material();
 		if (gem == null) return null;
 
-		// tail ratio from gross, compaction turns rough into flawed and would skew it
-		MinedCount gross = MinedCount.of(Ladder.gem(), gemOf, shaft.sacksAdded(), shaft.notMinedInSacks());
+		// tail ratio from the mix as mined, compaction turns rough into flawed and would skew it
+		MinedCount gross = MinedCount.of(Ladder.gem(), gemOf, shaft.sacksBeforeCompacting(), shaft.notMinedInSacks());
 		long tailFlawed = tail.counts()[FLAWED];
 		return new GemYield(gem, mined.at(ROUGH), mined.at(FLAWED), mined.at(FINE), tailRough(tailFlawed, gross.at(ROUGH), gross.at(FLAWED)),
 				tailFlawed);

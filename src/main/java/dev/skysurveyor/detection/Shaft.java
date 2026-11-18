@@ -274,6 +274,18 @@ public final class Shaft {
 		return new Compaction().net(sacksAdded, sacksCompacted);
 	}
 
+	// compacted here but added before the shaft, outside mining pays it (OutsideMining)
+	public Map<String, Long> compactionOwed() {
+		Compaction compaction = new Compaction();
+		compaction.net(sacksAdded, sacksCompacted);
+		return compaction.owed();
+	}
+
+	// gross w/o what compaction made, the tier mix as mined
+	public Map<String, Long> sacksBeforeCompacting() {
+		return Compaction.beforeCompacting(sacksAdded, sacksCompacted);
+	}
+
 	// start of the unreported tail, everything if no sacks msg yet
 	public Map<String, Long> pristineSinceSacks() {
 		return Collections.unmodifiableMap(pristineSinceSacks);

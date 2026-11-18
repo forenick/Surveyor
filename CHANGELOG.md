@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.25.0-alpha.27
+- Fixed Glacite or Hard Stone mined before a shaft and compacted inside it counting twice.
+- Fixed selling or withdrawing gems while mining lowering your mined gems.
+- Small fixes to the estimated gems from just before you leave.
+
 ### 0.25.0-alpha.26
 - Stats on small screens: bars too narrow to say anything are left out.
 - Range and chart arrows on Stats are easier to see.

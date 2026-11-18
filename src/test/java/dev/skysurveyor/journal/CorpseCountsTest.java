@@ -83,6 +83,14 @@ class CorpseCountsTest {
 	}
 
 	@Test
+	void oneTypeMatchesTheFullCount() throws Exception {
+		for (JournalEntry entry : realJournal()) {
+			CorpseCounts.of(entry).forEach((type, count) -> assertEquals(count.looted(), CorpseCounts.looted(entry, type), entry.shaftId()));
+			assertEquals(0, CorpseCounts.looted(entry, "Nope"));
+		}
+	}
+
+	@Test
 	void normalEntriesUnchanged() throws Exception {
 		int loots = 0;
 		for (JournalEntry entry : realJournal()) {

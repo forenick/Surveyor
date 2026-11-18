@@ -75,8 +75,10 @@ class GuardTest {
 		Object fallback = new Object();
 		assertSame(fallback, guard.attemptGet("tab list", () -> {
 			throw new IllegalStateException("no tab");
-		}, fallback));
-		assertEquals("ok", guard.attemptGet("tab list", () -> "ok", "fallback"));
+		}, () -> fallback));
+		assertEquals("ok", guard.attemptGet("tab list", () -> "ok", () -> {
+			throw new AssertionError("fallback built w/o a throw");
+		}));
 	}
 
 	private static void boom() {

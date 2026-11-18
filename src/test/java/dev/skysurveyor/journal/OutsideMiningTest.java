@@ -89,6 +89,44 @@ class OutsideMiningTest {
 		assertTrue(mining.isEmpty());
 	}
 
+	// synthetic: 140 glacite from before the shaft got compacted in it, the shaft counted its enchanted glacite
+	@Test
+	void shaftCompactionShortfallComesOffOutsideAdds() {
+		hit(0);
+		ShaftTracker tracker = new ShaftTracker(TextPatterns.defaults(), event -> {
+			journal.onEvent(event, now);
+			outside.onEvent(event, now);
+		});
+		now = 5_000;
+		tracker.onWorldChange(now);
+		tracker.onScoreboard(now, List.of("§8§711/15/26 §8m10§8§u§8§88A TUNG_1", "§b §7 §bGlacite M§b§p§b§bineshafts"));
+		hit(10_000);
+		now = 30_000;
+		tracker.onChat(now, "§6[Sacks] §a+21§e items§e, §c-160§e items§e.§8 (Last 18s.)", List.of(
+				"§aAdded items:\n§a  +1 §eEnchanted Glacite§8 (Enchanted Mining Sack)§a\n§a  +20 §eGlacite§8 (Mining Sack)§a"
+						+ "\n\n§8This message can be disabled in the settings.",
+				"§cRemoved items:\n§c  -160 §eGlacite§8 (Mining Sack)§c\n\n§8This message can be disabled in the settings."));
+		now = 40_000;
+		tracker.onWorldChange(now);
+		hit(50_000);
+		sacks(60_000, 30, item("Glacite", 200));
+		assertEquals(Map.of("Glacite", 60L), mining.getLast().items());
+	}
+
+	// synthetic: 24 of the 412 flawed came from compacting rough, the tail ratio uses 2,000 rough to 388 flawed
+	@Test
+	void tailRatioLeavesOutCompactedFlawed() {
+		hit(0);
+		event(20_000, new SacksChanged(30, List.of(item("Flawed Jade Gemstone", 412), item("Rough Jade Gemstone", 2_000)),
+				List.of(item("Rough Jade Gemstone", 1_920)), 0, 0));
+		hit(25_000);
+		event(26_000, new Pristine(item("Flawed Jade Gemstone", 97)));
+		now = 30_000;
+		outside.onWorldChange(now);
+		// 97 * 2000 / 388 = 500
+		assertEquals(500L, mining.getLast().items().get("Rough Jade Gemstone"));
+	}
+
 	@Test
 	void supercraftResultsArentMined() {
 		hit(0);
@@ -176,11 +214,12 @@ class OutsideMiningTest {
 	}
 
 	// sum of the sacks msgs outside shafts by hand: glacite 79,666 in, 79,200 out, hard stone 8,761 in, 8,640 out
+	// JADE_1 compacted 453 hard stone more than it got, those come off the hard stone after it
 	@Test
 	void recordingSix() throws IOException {
 		Map<String, Long> reported = totals(replayed("2026-11-17_19-16-17.jsonl"), false);
 		assertEquals(466L, reported.get("Glacite"));
-		assertEquals(121L, reported.get("Hard Stone"));
+		assertEquals(null, reported.get("Hard Stone"));
 		assertEquals(525L, reported.get("Enchanted Glacite"));
 		assertEquals(17L, reported.get("Enchanted Hard Stone"));
 		// jade supercrafts after JADE_1 not mined

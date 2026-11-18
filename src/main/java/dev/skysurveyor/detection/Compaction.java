@@ -17,6 +17,9 @@ public final class Compaction {
 	private final Map<String, Long> owed = new HashMap<>();
 
 	// per item, how many this msg compacted. crafted = supercraft results since the last msg
+	// compaction removes whole steps (always 160s / 576s in recording 6), at most one per compacted add
+	// anything else = sell or withdraw, f.e. selling rough gems while pristine adds flawed
+	// a msg w/ compaction + a sell of the same item counts as a plain remove, rare
 	public static Map<String, Long> of(SacksChanged sacks, Map<String, Long> crafted) {
 		Map<String, Long> added = new HashMap<>();
 		sacks.added().forEach(item -> added.merge(item.item(), item.count(), Long::sum));
@@ -29,12 +32,22 @@ public final class Compaction {
 			long craftedInto = crafted.getOrDefault(step.into(), 0L);
 			// no compacted form in the same msg = plain remove
 			long into = added.getOrDefault(step.into(), 0L) - craftedInto;
-			if (into <= 0) return;
-			// supercraft inputs arent compaction, and each compacted one took step.per
-			long taken = Math.min(count - craftedInto * step.per(), into * step.per());
-			if (taken > 0) compacted.put(item, taken);
+			// supercraft inputs arent compaction
+			long taken = count - craftedInto * step.per();
+			if (into <= 0 || taken <= 0 || taken % step.per() != 0 || taken / step.per() > into) return;
+			compacted.put(item, taken);
 		});
 		return compacted;
+	}
+
+	// added - what compaction made from it, never below 0. the tier mix before compacting, for tail ratios
+	public static Map<String, Long> beforeCompacting(Map<String, Long> added, Map<String, Long> compacted) {
+		Map<String, Long> made = new LinkedHashMap<>(added);
+		compacted.forEach((item, count) -> {
+			Ladder.Step step = Ladder.compactsInto(item);
+			if (step != null) made.computeIfPresent(step.into(), (into, has) -> Math.max(0, has - count / step.per()));
+		});
+		return made;
 	}
 
 	// added - compacted, never below 0. compaction can use what earlier msgs added (4,133 in, 4,160 out),
@@ -53,5 +66,15 @@ public final class Compaction {
 			}
 		}
 		return net;
+	}
+
+	// still short after the last net
+	public Map<String, Long> owed() {
+		return Map.copyOf(owed);
+	}
+
+	// f.e. a shafts shortfall, paid by the adds after it
+	public void owe(Map<String, Long> more) {
+		more.forEach((item, count) -> owed.merge(item, count, Long::sum));
 	}
 }

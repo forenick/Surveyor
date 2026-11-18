@@ -41,9 +41,17 @@ public final class CorpseCounts {
 		return result;
 	}
 
+	// like of(entry).get(type).looted(), w/o building every type
 	public static int looted(JournalEntry entry, String type) {
-		CorpseCount count = of(entry).get(type);
-		return count == null ? 0 : count.looted();
+		int tab = 0;
+		for (Corpse corpse : entry.corpses()) {
+			if (corpse.looted() && corpse.type().equals(type)) tab++;
+		}
+		int chat = 0;
+		for (CorpseLoot loot : entry.loots()) {
+			if (loot.type().equals(type)) chat++;
+		}
+		return Math.max(tab, chat);
 	}
 
 	public static int looted(Map<String, CorpseCount> counts) {

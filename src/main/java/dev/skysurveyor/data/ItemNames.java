@@ -119,8 +119,4 @@ public final class ItemNames {
 	public static String amount(String amount) {
 		return amount == null || amount.isEmpty() || amount.equals("1") ? "" : " §8x" + amount;
 	}
-
-	public static String gemName(String quality, String gem) {
-		return quality + " " + gem + " Gemstone";
-	}
 }

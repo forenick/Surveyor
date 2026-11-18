@@ -65,6 +65,8 @@ public final class OutsideMining {
 			case ShaftLeft left -> {
 				inShaft = false;
 				lastMiningAt = -1;
+				// leftovers from before the shaft compacted in it, counted out here first
+				compaction.owe(left.shaft().compactionOwed());
 			}
 			case Pristine pristine -> {
 				if (outside()) add(pristineSinceSacks, pristine.gems());
@@ -109,8 +111,8 @@ public final class OutsideMining {
 		crafted.clear();
 		pristineSinceSacks.clear();
 		if (items.isEmpty() || !minedSince(windowStart(sacks, now))) return;
-		// tail ratio from gross, like GemYield
-		items.forEach(this::remember);
+		// tail ratio from the mix as mined, like GemYield
+		Compaction.beforeCompacting(items, compacted).forEach(this::remember);
 		items = compaction.net(items, compacted);
 		if (!items.isEmpty()) emit(now, items, false);
 	}

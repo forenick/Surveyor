@@ -13,7 +13,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 
 import dev.skysurveyor.OldSaves;
-import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.money.DropList;
@@ -32,7 +31,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 // hud drops line over real journals, saved prices only
 class OldDropsTest {
 	private static final TextPatterns PATTERNS = TextPatterns.defaults();
-	private static final ShaftNames NAMES = ShaftNames.defaults();
 
 	// the test that matters: rows (folded ones too) + spent = the coins line, every old session
 	@TestFactory
@@ -55,11 +53,11 @@ class OldDropsTest {
 					for (JournalEntry entry : session.entries()) {
 						ShaftValue value = values.apply(entry);
 						shaftLines.addAll(value.lines());
-						DropList one = DropList.of(value.lines(), List.of(), money.isIronman(), PATTERNS, NAMES);
+						DropList one = DropList.of(value.lines(), List.of(), money.isIronman(), PATTERNS);
 						assertEquals(value.net(), one.total(), 0.01, "one shaft " + entry.enteredAt());
 					}
 					for (MiningEntry entry : session.mining()) outsideLines.addAll(outside.apply(entry));
-					DropList list = DropList.of(shaftLines, outsideLines, money.isIronman(), PATTERNS, NAMES);
+					DropList list = DropList.of(shaftLines, outsideLines, money.isIronman(), PATTERNS);
 					double coins = MoneyStats.of(session.entries(), values, session.mining(), outside, money.isIronman()).total();
 					assertEquals(coins, list.total(), 0.01, "session " + session.start());
 					double spent = list.spent().stream().mapToDouble(Row::coins).sum();
@@ -78,7 +76,7 @@ class OldDropsTest {
 				DropList.Lines in = new DropList.Lines();
 				for (JournalEntry entry : entries) in.shaft(ShaftValue.of(entry, ShaftValue.layered(entry.prices(), id -> null), money, ids, PATTERNS));
 				for (MiningEntry entry : mining) in.outside(MiningValue.lines(entry, ShaftValue.layered(entry.prices(), id -> null), money, ids, PATTERNS));
-				DropList all = in.summed().list(money.isIronman(), PATTERNS, NAMES);
+				DropList all = in.summed().list(money.isIronman(), PATTERNS);
 				double coins = MoneyStats.of(entries, e -> ShaftValue.of(e, ShaftValue.layered(e.prices(), id -> null), money, ids, PATTERNS), mining,
 						m -> MiningValue.lines(m, ShaftValue.layered(m.prices(), id -> null), money, ids, PATTERNS), money.isIronman()).total();
 				assertEquals(coins, all.total(), 0.01, "all-time");
@@ -101,7 +99,7 @@ class OldDropsTest {
 			if (entry.sessionId() != 1794754944760L) continue;
 			lines.addAll(ShaftValue.of(entry, ShaftValue.layered(entry.prices(), id -> null), MoneySettings.DEFAULTS, ids, PATTERNS).lines());
 		}
-		DropList list = DropList.of(lines, List.of(), false, PATTERNS, NAMES);
+		DropList list = DropList.of(lines, List.of(), false, PATTERNS);
 		Map<String, Double> sources = new java.util.HashMap<>();
 		for (DropList.Source source : list.sources()) sources.put(source.row().name(), source.row().coins());
 		assertEquals(42.74e6, sources.get("Mined gems"), 0.005e6);

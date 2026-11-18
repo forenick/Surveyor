@@ -59,7 +59,7 @@ public final class LiveTracker {
 	// each step + listener guarded on its own, a throw here would reach vanilla
 	public void onGameMessage(Component message, boolean overlay) {
 		if (overlay) return;
-		String legacy = Guard.get("chat", () -> TextUtil.toLegacy(message), null);
+		String legacy = Guard.get("chat", () -> TextUtil.toLegacy(message), () -> null);
 		if (legacy == null) return;
 		Guard.run("chat", () -> tracker.onChat(System.currentTimeMillis(), legacy, TextUtil.hoverTexts(message)));
 		Guard.each("chat listener", chatListeners, legacy);
@@ -80,7 +80,7 @@ public final class LiveTracker {
 		if (client.level == null || tick % 10 != 0) return;
 		ClientLevel level = client.level;
 		Guard.run("scoreboard", () -> tracker.onScoreboard(now, GameText.scoreboardLines(level.getScoreboard())));
-		List<String> tab = Guard.get("tab list", () -> GameText.tabListLines(client), null);
+		List<String> tab = Guard.get("tab list", () -> GameText.tabListLines(client), () -> null);
 		if (tab == null) return;
 		Guard.run("tab list", () -> tracker.onTabList(now, tab));
 		Guard.each("tab list listener", tabListeners, tab);

@@ -122,6 +122,37 @@ class CompactionTest {
 				new Compaction().net(added(sacks), compacted));
 	}
 
+	// synthetic: sell sacks or a withdraw while pristine adds flawed in the same msg
+	@Test
+	void roughRemovedWithPristineFlawedIsntCompaction() {
+		SacksChanged sold = new SacksChanged(30, List.of(new ItemCount("Flawed Jade Gemstone", 3), new ItemCount("Rough Jade Gemstone", 400)),
+				List.of(new ItemCount("Rough Jade Gemstone", 5_000)), 0, 0);
+		assertEquals(Map.of(), Compaction.of(sold, Map.of()));
+		// whole steps, but more than 3 flawed worth
+		SacksChanged withdrawn = new SacksChanged(30, List.of(new ItemCount("Flawed Jade Gemstone", 3)),
+				List.of(new ItemCount("Rough Jade Gemstone", 640)), 0, 0);
+		assertEquals(Map.of(), Compaction.of(withdrawn, Map.of()));
+	}
+
+	// synthetic: 1,920 rough made 24 of the 412 flawed, 160 flawed made the 2 fine
+	@Test
+	void mixBeforeCompactingTakesOffWhatCompactionMade() {
+		Map<String, Long> added = Map.of("Flawed Jade Gemstone", 412L, "Rough Jade Gemstone", 2_000L, "Fine Jade Gemstone", 2L);
+		Map<String, Long> compacted = Map.of("Rough Jade Gemstone", 1_920L, "Flawed Jade Gemstone", 160L);
+		assertEquals(Map.of("Flawed Jade Gemstone", 388L, "Rough Jade Gemstone", 2_000L, "Fine Jade Gemstone", 0L),
+				Compaction.beforeCompacting(added, compacted));
+	}
+
+	@Test
+	void owedCanBeHandedOn() {
+		Compaction shaft = new Compaction();
+		shaft.net(Map.of("Glacite", 20L, "Enchanted Glacite", 1L), Map.of("Glacite", 160L));
+		assertEquals(Map.of("Glacite", 140L), shaft.owed());
+		Compaction outside = new Compaction();
+		outside.owe(shaft.owed());
+		assertEquals(Map.of("Glacite", 60L), outside.net(Map.of("Glacite", 200L), Map.of()));
+	}
+
 	private SacksChanged sacks(String legacy, String... hovers) {
 		return (SacksChanged) parser.parse(legacy, List.of(hovers));
 	}

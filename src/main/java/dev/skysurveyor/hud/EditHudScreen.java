@@ -58,11 +58,12 @@ import dev.skysurveyor.hud.HudLayout.Box;
 import dev.skysurveyor.hud.HudLayout.Line;
 import dev.skysurveyor.hud.HudLayout.ShowAs;
 import dev.skysurveyor.journal.ToastText;
+import dev.skysurveyor.screen.ModScreen;
 import dev.skysurveyor.screen.PackButton;
 import dev.skysurveyor.screen.SafeLabel;
 import dev.skysurveyor.settings.SummarySettings;
 
-public final class EditHudScreen extends BaseOwoScreen<FlowLayout> {
+public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements ModScreen {
 	// opaque, boxes behind it bled through the text
 	private static final int PANEL_FILL = 0xFF141414;
 	private static final int PANEL_OUTLINE = 0x30FFFFFF;

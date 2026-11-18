@@ -35,7 +35,7 @@ public final class SummaryText {
 		String corpses = corpses(entry);
 		if (corpses != null) lines.add(" §7Corpses " + corpses);
 		if (entry.gems() != null) {
-			lines.add(" §7Gems " + ItemNames.current().styled(ItemNames.gemName("Fine", entry.gems().gem()), Format.decimal(entry.gems().fineEquivalent()))
+			lines.add(" §7Gems " + ItemNames.current().styled(GemYield.fineName(entry.gems().gem()), Format.decimal(entry.gems().fineEquivalent()))
 					+ " §8(" + Format.number(entry.pristineProcs()) + " pristine procs)");
 		}
 		if (entry.metal() != null) lines.add(" §7Metal " + entry.metal().styledText(money.metalTierUsed().tier(), ItemNames.current()));

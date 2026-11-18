@@ -53,8 +53,7 @@ import dev.skysurveyor.money.DropList;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.money.MoneyStats;
 import dev.skysurveyor.money.ShaftValue;
-import dev.skysurveyor.screen.JournalScreen;
-import dev.skysurveyor.screen.SettingsScreen;
+import dev.skysurveyor.screen.ModScreen;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.SummarySettings;
 import dev.skysurveyor.util.DataFolder;
@@ -388,7 +387,7 @@ public final class LiveHud {
 	}
 
 	private DropList list(DropList.Lines in) {
-		return in.list(money.settings().isIronman(), TextPatterns.defaults(), ShaftNames.defaults());
+		return in.list(money.settings().isIronman(), TextPatterns.defaults());
 	}
 
 	// inputs compared by identity, numbers by value
@@ -591,8 +590,7 @@ public final class LiveHud {
 
 	// toast hides + pauses while one is open
 	public static boolean modScreenOpen() {
-		var screen = Minecraft.getInstance().gui.screen();
-		return screen instanceof JournalScreen || screen instanceof EditHudScreen || screen instanceof SettingsScreen;
+		return Minecraft.getInstance().gui.screen() instanceof ModScreen;
 	}
 
 	public void render(GuiGraphicsExtractor graphics, DeltaTracker delta) {

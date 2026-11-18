@@ -37,7 +37,8 @@ public final class Guard {
 		return SHARED.attempt(what, task);
 	}
 
-	public static <T> T get(String what, Supplier<T> task, T fallback) {
+	// fallback only built when it threw
+	public static <T> T get(String what, Supplier<T> task, Supplier<T> fallback) {
 		return SHARED.attemptGet(what, task, fallback);
 	}
 
@@ -60,12 +61,12 @@ public final class Guard {
 		}
 	}
 
-	<T> T attemptGet(String what, Supplier<T> task, T fallback) {
+	<T> T attemptGet(String what, Supplier<T> task, Supplier<T> fallback) {
 		try {
 			return task.get();
 		} catch (RuntimeException e) {
 			failed(what, e);
-			return fallback;
+			return fallback.get();
 		}
 	}
 

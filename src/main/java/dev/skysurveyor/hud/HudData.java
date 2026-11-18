@@ -18,6 +18,7 @@ import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.hud.HudValue.Range;
 import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.CorpseCounts;
+import dev.skysurveyor.journal.GemYield;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.CorpseCount;
@@ -531,7 +532,7 @@ public final class HudData {
 	}
 
 	private static DropList.Row gem(String gem, double fine, double millions) {
-		String name = ItemNames.gemName("Fine", gem);
+		String name = GemYield.fineName(gem);
 		return new DropList.Row(DropList.Kind.GEM, name, fine, millions * 1e6, ItemNames.current().color(name));
 	}
 

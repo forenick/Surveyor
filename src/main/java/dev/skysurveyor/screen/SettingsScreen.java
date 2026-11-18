@@ -45,7 +45,7 @@ import dev.skysurveyor.settings.SettingsList.Category;
 import dev.skysurveyor.settings.SettingsList.Section;
 
 // mockup: docs/mockups/settings-v2.html. every change saves right away
-public final class SettingsScreen extends BaseOwoScreen<FlowLayout> {
+public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements ModScreen {
 	private static final Surface PANEL = Surface.flat(0xE8141414).and(Surface.outline(0x30FFFFFF));
 	private static final Surface CARD = Surface.flat(0x0CFFFFFF);
 	private static final Surface CARD_HOVER = Surface.flat(0x16FFFFFF);

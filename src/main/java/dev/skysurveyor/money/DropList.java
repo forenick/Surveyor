@@ -11,7 +11,6 @@ import java.util.regex.Matcher;
 
 import dev.skysurveyor.data.ItemNames;
 import dev.skysurveyor.data.Ladder;
-import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.GemYield;
 import dev.skysurveyor.money.ShaftValue.Line;
@@ -73,18 +72,18 @@ public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean i
 	}
 
 	// shafts + outside kept apart, by source needs it later
-	public static DropList of(List<Line> shafts, List<Line> outside, boolean ironman, TextPatterns patterns, ShaftNames names) {
+	public static DropList of(List<Line> shafts, List<Line> outside, boolean ironman, TextPatterns patterns) {
 		Map<String, Sum> sums = new LinkedHashMap<>();
 		Map<String, Map<String, Sum>> bySource = new LinkedHashMap<>();
 		for (Line line : shafts) {
-			add(sums, line, patterns, names);
+			add(sums, line, patterns);
 			if (line.part() != Part.KEYS && line.part() != Part.CAMPFIRES) {
-				add(bySource.computeIfAbsent(line.part().displayName(), k -> new LinkedHashMap<>()), line, patterns, names);
+				add(bySource.computeIfAbsent(line.part().displayName(), k -> new LinkedHashMap<>()), line, patterns);
 			}
 		}
 		for (Line line : outside) {
-			add(sums, line, patterns, names);
-			add(bySource.computeIfAbsent(OUTSIDE, k -> new LinkedHashMap<>()), line, patterns, names);
+			add(sums, line, patterns);
+			add(bySource.computeIfAbsent(OUTSIDE, k -> new LinkedHashMap<>()), line, patterns);
 		}
 		List<Row> items = new ArrayList<>();
 		List<Row> spent = new ArrayList<>();
@@ -170,10 +169,10 @@ public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean i
 			return sum;
 		}
 
-		public DropList list(boolean ironman, TextPatterns patterns, ShaftNames names) {
+		public DropList list(boolean ironman, TextPatterns patterns) {
 			if (!any) return NONE;
 			if (!priced) return NO_PRICES;
-			return of(shafts, outside, ironman, patterns, names);
+			return of(shafts, outside, ironman, patterns);
 		}
 	}
 
@@ -188,7 +187,7 @@ public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean i
 
 	private static final Comparator<Row> BIGGEST = Comparator.comparingDouble((Row r) -> -r.coins()).thenComparing(Row::name);
 
-	private static void add(Map<String, Sum> sums, Line line, TextPatterns patterns, ShaftNames names) {
+	private static void add(Map<String, Sum> sums, Line line, TextPatterns patterns) {
 		Kind kind;
 		String name;
 		double count = line.count();
@@ -200,7 +199,7 @@ public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean i
 		} else if (mined != null || gem != null) {
 			kind = Kind.GEM;
 			// counted in fine, so named fine
-			name = ItemNames.gemName("Fine", mined != null ? mined : gem.group("gem"));
+			name = GemYield.fineName(mined != null ? mined : gem.group("gem"));
 			count = mined != null ? ShaftValue.minedFine(line) : count / GemYield.countPerFine(gem.group("quality"));
 		} else {
 			kind = line.part() == Part.MINED_METAL ? Kind.METAL : Kind.ITEM;

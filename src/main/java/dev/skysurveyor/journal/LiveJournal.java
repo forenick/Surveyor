@@ -268,7 +268,7 @@ public final class LiveJournal {
 
 	// keeps prices fresh while mining, fetches only whats stale
 	private void onMining(MiningEntry found) {
-		savedMining.add(Guard.get("mining prices", () -> money.withPrices(found), found.withPrices(Map.of())));
+		savedMining.add(Guard.get("mining prices", () -> money.withPrices(found), () -> found.withPrices(Map.of())));
 		money.refresh();
 	}
 
@@ -276,7 +276,7 @@ public final class LiveJournal {
 
 	// called from inside journal.onEvent, a throw here would leave the journal half done
 	private void onEntry(JournalEntry finished) {
-		JournalEntry entry = Guard.get("entry prices", () -> money.withPrices(finished), finished.withPrices(Map.of()));
+		JournalEntry entry = Guard.get("entry prices", () -> money.withPrices(finished), () -> finished.withPrices(Map.of()));
 		saved.add(entry);
 		Guard.each("entry listener", entryListeners, entry);
 		SummarySettings.Show show = settings.get().summary().show();

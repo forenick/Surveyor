@@ -62,6 +62,7 @@ import dev.skysurveyor.hud.HudData;
 import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.Breaks;
 import dev.skysurveyor.journal.CorpseCounts;
+import dev.skysurveyor.journal.GemYield;
 import dev.skysurveyor.journal.Journal;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats;
@@ -95,7 +96,7 @@ import dev.skysurveyor.settings.SettingsList;
 import dev.skysurveyor.util.Format;
 
 // mc font only so pack fonts work
-public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
+public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements ModScreen {
 	private enum Tab { OVERVIEW, SESSION, STATS }
 
 	// the builders picks, saved on Done. original null = new, found again by value (list can change under it)
@@ -888,7 +889,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 			gems.text(Component.literal(outsideMined(session)));
 			List<Component> tooltip = new ArrayList<>();
 			tooltip.add(Component.literal("§fGems mined outside shafts"));
-			fine.forEach((gem, count) -> tooltip.add(Component.literal(ItemNames.current().styled(ItemNames.gemName("Fine", gem), Format.decimal(count)))));
+			fine.forEach((gem, count) -> tooltip.add(Component.literal(ItemNames.current().styled(GemYield.fineName(gem), Format.decimal(count)))));
 			gems.tooltip(tooltip);
 		}
 		rows.child(row);
@@ -1075,7 +1076,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> {
 
 		if (entry.gems() != null) {
 			detail.child(section("Gems mined"));
-			detail.child(wrapped(ItemNames.current().styled(ItemNames.gemName("Fine", entry.gems().gem()), Format.decimal(entry.gems().fineEquivalent()))));
+			detail.child(wrapped(ItemNames.current().styled(GemYield.fineName(entry.gems().gem()), Format.decimal(entry.gems().fineEquivalent()))));
 			if (entry.pristineProcs() > 0) detail.child(wrapped("§8" + entry.pristineProcs() + " pristine procs"));
 		} else if (entry.metal() == null) {
 			// metal shafts skip the empty gems section
