@@ -37,7 +37,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Whence;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner;
 import net.minecraft.client.gui.screens.inventory.tooltip.TooltipRenderUtil;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -47,7 +46,6 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Util;
-import org.joml.Vector2i;
 import org.lwjgl.glfw.GLFW;
 
 import dev.skysurveyor.Surveyor;
@@ -60,8 +58,10 @@ import dev.skysurveyor.hud.HudLayout.ShowAs;
 import dev.skysurveyor.journal.ToastText;
 import dev.skysurveyor.screen.ModScreen;
 import dev.skysurveyor.screen.PackButton;
-import dev.skysurveyor.screen.SafeLabel;
+import dev.skysurveyor.screen.ScreenParts;
 import dev.skysurveyor.settings.SummarySettings;
+
+import static dev.skysurveyor.screen.ScreenParts.label;
 
 public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements ModScreen {
 	// opaque, boxes behind it bled through the text
@@ -89,8 +89,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private static final int CHOICE = 14;
 	private static final int MENU_SWATCH = 10;
 	private static final int TIP_WIDTH = 240;
-	// tooltip frame sticks out ~3px
-	private static final int TIP_MARGIN = 5;
 	private static final Identifier REMOVE_ICON = Identifier.withDefaultNamespace("player_list/remove_player");
 	private static final int OUTLINE = 0x70FFFFFF;
 	private static final int OUTLINE_SELECTED = 0xFFFFFF55;
@@ -197,10 +195,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private static final int TAG_MIN_PANEL = 240;
 	private static final int FORMAT_TEXT = 0x6A6A6A;
 	private static final int FORMAT_OFF = 0x333333;
-	// right of the mouse if it fits, else left, always on screen
-	private static final ClientTooltipPositioner FIT = (screenW, screenH, x, y, w, h) -> new Vector2i(
-			clamp(x + 12 + w <= screenW - TIP_MARGIN ? x + 12 : x - 12 - w, w, screenW),
-			clamp(y - 12, h, screenH));
 
 	private final Screen parent;
 	private final LiveHud hud;
@@ -384,10 +378,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			}
 			shownLayout = hud.layout();
 		}
-		for (TextBoxComponent field : homeFields) {
-			field.moveCursorToEnd(false);
-			field.moveCursorToStart(false);
-		}
+		homeFields.forEach(ScreenParts::rehome);
 		homeFields.clear();
 		syncFields();
 		refreshLinePage();
@@ -441,10 +432,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		drawTip(graphics, mouseX, mouseY);
 	}
 
-	private static int clamp(int pos, int size, int screen) {
-		return Math.max(TIP_MARGIN, Math.min(pos, screen - TIP_MARGIN - size));
-	}
-
 	// replaces owo's tooltip, smallest hovered component wins
 	private void drawTip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
 		boolean onGuide = guideOpen && overGuide(mouseX, mouseY);
@@ -454,18 +441,9 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 				: onGuide ? Map.of()
 				: inPanel(mouseX, mouseY) || inList(mouseX, mouseY) ? panelTips
 				: toolbar.isInBoundingBox(mouseX, mouseY) ? toolbarTips : Map.of();
-		List<FormattedCharSequence> lines = null;
-		long smallest = Long.MAX_VALUE;
-		for (Map.Entry<UIComponent, List<FormattedCharSequence>> tip : tips.entrySet()) {
-			UIComponent c = tip.getKey();
-			long area = (long) c.width() * c.height();
-			if (area < smallest && c.isInBoundingBox(mouseX, mouseY)) {
-				smallest = area;
-				lines = tip.getValue();
-			}
-		}
+		List<FormattedCharSequence> lines = ScreenParts.pick(tips, mouseX, mouseY, c -> true);
 		if (lines != null) {
-			graphics.setTooltipForNextFrame(font, lines, FIT, mouseX, mouseY, true);
+			graphics.setTooltipForNextFrame(font, lines, ScreenParts.FIT, mouseX, mouseY, true);
 		} else if (guideOpen) {
 			drawGuide(graphics);
 		}
@@ -479,12 +457,12 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	// beside the panel if it fits there, else over it. never over the toolbar. scrolls if taller than the screen
 	private void drawGuide(GuiGraphicsExtractor graphics) {
 		boolean toolbarTop = toolbar.y() < height / 2;
-		int top = (toolbarTop ? toolbar.y() + toolbar.height() + 2 : 0) + TIP_MARGIN;
-		int bottom = (toolbarTop ? height : toolbar.y() - 2) - TIP_MARGIN;
+		int top = (toolbarTop ? toolbar.y() + toolbar.height() + 2 : 0) + ScreenParts.TIP_MARGIN;
+		int bottom = (toolbarTop ? height : toolbar.y() - 2) - ScreenParts.TIP_MARGIN;
 		boolean panelRight = panelScroll != null && panelScroll.x() > width / 2;
 		int px = panelScroll == null ? 0 : panelRight ? panelScroll.x() : panelScroll.x() + panelScroll.width();
-		int beside = panelScroll == null ? 0 : (panelRight ? px : width - px) - 8 - 2 * TIP_MARGIN - 6;
-		int full = width - 2 * TIP_MARGIN - 8;
+		int beside = panelScroll == null ? 0 : (panelRight ? px : width - px) - 8 - 2 * ScreenParts.TIP_MARGIN - 6;
+		int full = width - 2 * ScreenParts.TIP_MARGIN - 8;
 		// frame
 		int room = bottom - top - 8;
 		int key = java.util.Objects.hash(width, height, px, panelRight);
@@ -514,8 +492,8 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		}
 		// room for the scrollbar
 		int w = textWidth + (scrolls ? 4 : 0);
-		int x = clamp(!guideBeside ? (width - w) / 2 : panelRight ? px - 8 - w : px + 8, w, width);
-		int y = clamp(toolbarTop ? top : Math.max(top, bottom - visible), visible, height);
+		int x = ScreenParts.clamp(!guideBeside ? (width - w) / 2 : panelRight ? px - 8 - w : px + 8, w, width);
+		int y = ScreenParts.clamp(toolbarTop ? top : Math.max(top, bottom - visible), visible, height);
 		graphics.nextStratum();
 		TooltipRenderUtil.extractTooltipBackground(graphics, x, y, w, visible, null);
 		graphics.enableScissor(x, y, x + w, y + visible);
@@ -2730,10 +2708,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		LabelComponent label = label("§7" + text);
 		label.margins(Insets.top(4));
 		return label;
-	}
-
-	private static LabelComponent label(String text) {
-		return new SafeLabel(Component.literal(text));
 	}
 
 	private static String name(Enum<?> option) {

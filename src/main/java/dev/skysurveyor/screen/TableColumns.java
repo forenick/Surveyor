@@ -4,7 +4,12 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-// which columns fit + how wide, plain java
+import dev.skysurveyor.journal.CorpseCounts;
+import dev.skysurveyor.journal.JournalEntry;
+import dev.skysurveyor.journal.JournalStats;
+import dev.skysurveyor.journal.JournalStats.CorpseCount;
+
+// which columns fit + how wide, the shaft sort. plain java
 final class TableColumns {
 	// higher dropOrder hides first, 0 = never. tight = no spare room. extra = spare room handed out by fit()
 	record Column(String key, String title, int width, boolean right, int dropOrder, boolean tight, int extra) {
@@ -32,6 +37,14 @@ final class TableColumns {
 			new Column("inside", "Inside", 0, true, 3), new Column("corpses", "Corpses", 0, false, 0).asTight(),
 			new Column("powder", "Powder", 44, true, 2), new Column("mined", "Mined", 40, true, 0),
 			new Column("coins", "Coins", 0, true, 0), new Column("campfire", "Campfire", 0, false, 6));
+
+	// overview. by day: start time goes under the days date, no start column
+	static final List<Column> SESSIONS = List.of(
+			new Column("date", "Date", 56, false, 0), new Column("start", "Start", 32, false, 5),
+			new Column("length", "Length", 44, true, 4), new Column("shafts", "Shafts", 36, true, 0),
+			new Column("spawn", "Avg spawn", 78, false, 0), new Column("rate", "Shafts / h", 0, true, 3),
+			new Column("powder", "Powder", 58, true, 0), new Column("lapis", "Lapis", 36, true, 6),
+			new Column("coins", "Coins", 0, true, 0), new Column("coinRate", "Coins / h", 0, true, 2));
 
 	private TableColumns() {
 	}
@@ -70,5 +83,62 @@ final class TableColumns {
 	static String shownSort(String sort, List<Column> shown) {
 		if (sort == null) return null;
 		return shown.stream().anyMatch(c -> c.key().equals(sort)) ? sort : null;
+	}
+
+	// shaft names a to z + fastest spawn first, rest biggest first. flipped = 2nd click
+	static boolean ascending(String key, boolean flipped) {
+		boolean first = key.equals("shaft") || key.equals("spawn");
+		return first != flipped;
+	}
+
+	// display row -> entry index. nulls last both ways, ties in played order. key null = played order
+	static int[] shaftOrder(List<JournalEntry> shafts, List<Double> coins, String key, boolean flipped, int metalTier) {
+		List<Integer> order = new ArrayList<>();
+		for (int i = 0; i < shafts.size(); i++) order.add(i);
+		if (key != null) {
+			boolean ascending = ascending(key, flipped);
+			order.sort((a, b) -> {
+				Comparable<?> ka = sortKey(key, a, shafts.get(a), coins.get(a), metalTier);
+				Comparable<?> kb = sortKey(key, b, shafts.get(b), coins.get(b), metalTier);
+				if (ka == null || kb == null) return ka == kb ? Integer.compare(a, b) : ka == null ? 1 : -1;
+				int compared = compare(ka, kb);
+				if (!ascending) compared = -compared;
+				return compared != 0 ? compared : Integer.compare(a, b);
+			});
+		}
+		return order.stream().mapToInt(Integer::intValue).toArray();
+	}
+
+	@SuppressWarnings("unchecked")
+	private static int compare(Comparable<?> a, Comparable<?> b) {
+		return ((Comparable<Object>) a).compareTo(b);
+	}
+
+	private static Comparable<?> sortKey(String key, int index, JournalEntry entry, Double coins, int metalTier) {
+		return switch (key) {
+			case "shaft" -> entry.shaftId();
+			case "spawn" -> entry.searchMillis();
+			case "inside" -> entry.durationMillis();
+			case "corpses" -> {
+				int looted = 0;
+				int total = 0;
+				for (CorpseCount count : CorpseCounts.of(entry).values()) {
+					looted += count.looted();
+					total += count.total();
+				}
+				yield looted * 1000L + total;
+			}
+			case "powder" -> JournalStats.powder(entry);
+			case "mined" -> entry.gems() != null ? (Comparable<?>) entry.gems().fineEquivalent()
+					: entry.metal() != null ? entry.metal().in(metalTier) : null;
+			case "coins" -> coins;
+			case "campfire" -> campfires(entry);
+			default -> index;
+		};
+	}
+
+	// placed or used, whichever saw more
+	static int campfires(JournalEntry entry) {
+		return Math.max(entry.campfiresAt().size(), entry.campfireColds() == null ? 0 : entry.campfireColds().size());
 	}
 }

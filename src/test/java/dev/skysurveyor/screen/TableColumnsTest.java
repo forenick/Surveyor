@@ -1,13 +1,17 @@
 package dev.skysurveyor.screen;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
+import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.screen.TableColumns.Column;
 
+import static dev.skysurveyor.journal.EntryBuilder.entry;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
@@ -91,5 +95,55 @@ class TableColumnsTest {
 		assertNull(TableColumns.shownSort("inside", small));
 		assertEquals("inside", TableColumns.shownSort("inside", EVEN));
 		assertNull(TableColumns.shownSort(null, EVEN));
+	}
+
+	@Test
+	void overviewDropsLapisStartLengthRateFirst() {
+		// widths made up
+		List<Column> even = TableColumns.SESSIONS.stream().map(c -> c.withWidth(10)).toList();
+		List<String> dropped = new ArrayList<>(keys(even));
+		dropped.removeAll(keys(TableColumns.fit(even, needed(even) - 4 * (10 + GAP), GAP)));
+		assertEquals(Set.of("lapis", "start", "length", "rate"), Set.copyOf(dropped));
+		assertEquals(List.of("date", "shafts", "spawn", "powder", "coins"), keys(TableColumns.fit(even, 0, GAP)));
+	}
+
+	// made up shafts: spawn 30s, none, 10s, 30s. coins 5, null, 9, 5
+	private static final List<JournalEntry> SHAFTS = List.of(
+			entry().shaftId("TOPAZ_1").searchMillis(30_000L).build(), entry().shaftId("AMBER_1").build(),
+			entry().shaftId("JADE_1").searchMillis(10_000L).build(), entry().shaftId("AMBER_2").searchMillis(30_000L).build());
+	private static final List<Double> COINS = Arrays.asList(5.0, null, 9.0, 5.0);
+
+	private static int[] order(String key, boolean flipped) {
+		return TableColumns.shaftOrder(SHAFTS, COINS, key, flipped, 1);
+	}
+
+	@Test
+	void noSortIsPlayedOrder() {
+		assertArrayEquals(new int[] {0, 1, 2, 3}, order(null, false));
+	}
+
+	@Test
+	void spawnFastestFirstThenFlipped() {
+		// ties in played order, no spawn last both ways
+		assertArrayEquals(new int[] {2, 0, 3, 1}, order("spawn", false));
+		assertArrayEquals(new int[] {0, 3, 2, 1}, order("spawn", true));
+	}
+
+	@Test
+	void coinsBiggestFirst() {
+		assertArrayEquals(new int[] {2, 0, 3, 1}, order("coins", false));
+		assertArrayEquals(new int[] {0, 3, 2, 1}, order("coins", true));
+	}
+
+	@Test
+	void shaftNamesAToZ() {
+		assertArrayEquals(new int[] {1, 3, 2, 0}, order("shaft", false));
+	}
+
+	@Test
+	void campfiresPlacedOrUsed() {
+		assertEquals(0, TableColumns.campfires(entry().build()));
+		assertEquals(2, TableColumns.campfires(entry().campfiresAt(List.of(1L, 2L)).campfireColds(List.of(-50)).build()));
+		assertEquals(3, TableColumns.campfires(entry().campfiresAt(List.of(1L)).campfireColds(Arrays.asList(-50, null, -70)).build()));
 	}
 }

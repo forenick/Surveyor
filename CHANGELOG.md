@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.25.0-alpha.31
+- The Stats tab and the Settings search respond faster.
+
 ### 0.25.0-alpha.30
 - Fixed corpse loot cut off by a warp or disconnect counting in the next shaft.
 
