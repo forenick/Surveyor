@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 // made up coins
 class HudDropsTest {
 	private static HudData empty() {
-		return HudData.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults());
+		return HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults());
 	}
 
 	private static DropList list(int items, int unpriced) {

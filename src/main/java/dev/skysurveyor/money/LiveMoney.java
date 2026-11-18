@@ -37,7 +37,8 @@ public final class LiveMoney {
 	private final AtomicBoolean refreshing = new AtomicBoolean();
 	private final AtomicInteger changes = new AtomicInteger();
 	private final LiveSettings config;
-	private PriceFeed feed;
+	// read by 3 threads
+	private volatile PriceFeed feed;
 	// client thread only, saved entries only (live ones would pile up). cleared when changes() moves
 	private final Map<JournalEntry, ShaftValue> values = new IdentityHashMap<>();
 	private final Map<MiningEntry, List<ShaftValue.Line>> miningValues = new IdentityHashMap<>();

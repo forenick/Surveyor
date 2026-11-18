@@ -39,23 +39,56 @@ public final class HudRenderer {
 		}
 	}
 
+	// a box measured once: text + right column widths per row, inner size w/ padding + hint, unscaled
+	public record Measured(List<HudRow> rows, int[] textWidths, int[] rightWidths, int width, int height, float hintScale,
+			int hintWidth) {
+	}
+
 	private HudRenderer() {
 	}
 
-	public static Bounds bounds(Font font, Box box, List<HudRow> rows, int screenWidth, int screenHeight) {
+	public static Measured measure(Font font, Box box, List<HudRow> rows) {
 		float hintScale = hintScale(box);
+		int hintWidth = hintWidth(font, box, hintScale);
+		int[] textWidths = new int[rows.size()];
+		int[] rightWidths = new int[rows.size()];
+		int width = Math.max(HudRow.minWidth(rows), hintWidth);
+		for (int i = 0; i < rows.size(); i++) {
+			HudRow row = rows.get(i);
+			textWidths[i] = row.text() == null ? 0 : font.width(row.text());
+			int text = row.text() == null ? 0 : row.indent() + textWidths[i];
+			if (row.columns() && !row.right().isEmpty()) {
+				rightWidths[i] = font.width(row.right());
+				text += HudRow.COLUMN_GAP + rightWidths[i];
+			}
+			width = Math.max(width, text);
+		}
+		int height = HudRow.height(rows, font.lineHeight, LINE_GAP) + 2 * PADDING + hintHeight(font, box, hintScale);
+		return new Measured(rows, textWidths, rightWidths, width + 2 * PADDING, height, hintScale, hintWidth);
+	}
+
+	public static Bounds bounds(Font font, Box box, List<HudRow> rows, int screenWidth, int screenHeight) {
+		return bounds(measure(font, box, rows), box, screenWidth, screenHeight);
+	}
+
+	public static Bounds bounds(Measured measured, Box box, int screenWidth, int screenHeight) {
 		int rim = rim(box);
-		int width = Math.round((innerWidth(font, rows, hintWidth(font, box, hintScale)) + 2 * rim) * box.scale);
-		int height = Math.round((innerHeight(font, rows) + hintHeight(font, box, hintScale) + 2 * rim) * box.scale);
+		int width = Math.round((measured.width() + 2 * rim) * box.scale);
+		int height = Math.round((measured.height() + 2 * rim) * box.scale);
 		return new Bounds(box.anchorX.start(box.offsetX, width, screenWidth),
 				box.anchorY.start(box.offsetY, height, screenHeight), width, height);
 	}
 
 	public static void draw(GuiGraphicsExtractor graphics, Font font, Box box, List<HudRow> rows, Bounds bounds) {
-		float hintScale = hintScale(box);
-		int hintWidth = hintWidth(font, box, hintScale);
-		int width = innerWidth(font, rows, hintWidth);
-		int height = innerHeight(font, rows) + hintHeight(font, box, hintScale);
+		draw(graphics, font, box, measure(font, box, rows), bounds);
+	}
+
+	public static void draw(GuiGraphicsExtractor graphics, Font font, Box box, Measured measured, Bounds bounds) {
+		List<HudRow> rows = measured.rows();
+		float hintScale = measured.hintScale();
+		int hintWidth = measured.hintWidth();
+		int width = measured.width();
+		int height = measured.height();
 		graphics.pose().pushMatrix();
 		graphics.pose().translate(bounds.x(), bounds.y());
 		graphics.pose().scale(box.scale, box.scale);
@@ -76,9 +109,9 @@ public final class HudRenderer {
 				y += HudRow.RULE_HEIGHT;
 			}
 			if (row.columns()) {
-				drawColumns(graphics, font, row, y, textWidth);
+				drawColumns(graphics, font, row, measured.rightWidths()[i], y, textWidth);
 			} else if (row.text() != null) {
-				drawLine(graphics, font, row.text(), PADDING + (int) alignX(box.align, textWidth, font.width(row.text())), y);
+				drawLine(graphics, font, row.text(), PADDING + (int) alignX(box.align, textWidth, measured.textWidths()[i]), y);
 			}
 			if (row.graph() != null) {
 				drawGraph(graphics, row.graph(), box.align, PADDING, y + (row.text() == null ? 0 : font.lineHeight) + HudGraph.ABOVE, textWidth);
@@ -105,9 +138,9 @@ public final class HudRenderer {
 		};
 	}
 
-	private static void drawColumns(GuiGraphicsExtractor graphics, Font font, HudRow row, int y, int textWidth) {
+	private static void drawColumns(GuiGraphicsExtractor graphics, Font font, HudRow row, int rightWidth, int y, int textWidth) {
 		if (row.text() != null) drawLine(graphics, font, row.text(), PADDING + row.indent(), y);
-		if (!row.right().isEmpty()) drawLine(graphics, font, row.right(), PADDING + textWidth - font.width(row.right()), y);
+		if (!row.right().isEmpty()) drawLine(graphics, font, row.right(), PADDING + textWidth - rightWidth, y);
 	}
 
 	private static void drawGraph(GuiGraphicsExtractor graphics, HudGraph graph, HudLayout.Align align, int x, int y, int width) {
@@ -174,19 +207,5 @@ public final class HudRenderer {
 	// below the last line, font height w/o the gap under it
 	private static int hintHeight(Font font, Box box, float scale) {
 		return box.hint() ? HINT_GAP + (int) Math.ceil((font.lineHeight - 1) * scale) : 0;
-	}
-
-	private static int innerWidth(Font font, List<HudRow> rows, int hintWidth) {
-		int width = Math.max(HudRow.minWidth(rows), hintWidth);
-		for (HudRow row : rows) {
-			int text = row.text() == null ? 0 : row.indent() + font.width(row.text());
-			if (row.columns() && !row.right().isEmpty()) text += HudRow.COLUMN_GAP + font.width(row.right());
-			width = Math.max(width, text);
-		}
-		return width + 2 * PADDING;
-	}
-
-	private static int innerHeight(Font font, List<HudRow> rows) {
-		return HudRow.height(rows, font.lineHeight, LINE_GAP) + 2 * PADDING;
 	}
 }

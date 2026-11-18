@@ -326,10 +326,6 @@ public final class HudLayout {
 		// a value tag like {average_spawn}, beats value. null = value
 		public String than;
 		public String color = "c";
-
-		public boolean matches(double number, double limit) {
-			return when == When.UNDER ? number < limit : number > limit;
-		}
 	}
 
 	public static final class Box {

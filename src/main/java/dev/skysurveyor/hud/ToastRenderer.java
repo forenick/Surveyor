@@ -94,9 +94,14 @@ public final class ToastRenderer {
 		return style == Style.FRAME ? HudRenderer.FRAME_RIM : 0;
 	}
 
-	private static String title(ToastText text, Style style) {
+	// per frame, so no regex
+	static String title(ToastText text, Style style) {
+		String title = text.title();
+		if (style == Style.VANILLA) return title;
 		// hud box titles are bold
-		return style == Style.VANILLA ? text.title() : text.title().replaceFirst("^§e", "§e§l").replaceFirst("  ", "§r  ");
+		if (title.startsWith("§e")) title = "§e§l" + title.substring(2);
+		int gap = title.indexOf("  ");
+		return gap < 0 ? title : title.substring(0, gap) + "§r" + title.substring(gap);
 	}
 
 	private static int labelWidth(Font font, ToastText text) {

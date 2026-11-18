@@ -56,6 +56,8 @@ public final class HudData {
 	private List<Spawn> recentSpawns = List.of();
 	// drops line per period, missing = not worked out (no line wants it)
 	private final Map<Range, DropList> drops = new EnumMap<>(Range.class);
+	// a line asked for a pb, LiveHud only works them out then. client thread
+	private boolean pbRead;
 
 	public long now() {
 		return now;
@@ -84,6 +86,7 @@ public final class HudData {
 	}
 
 	public Object get(HudValue value, Range range, String target) {
+		read(value);
 		return values.get(key(value, range, target));
 	}
 
@@ -92,15 +95,25 @@ public final class HudData {
 	}
 
 	public Object getOrExample(HudValue value, Range range, String target) {
+		read(value);
 		Key key = key(value, range, target);
 		Object v = values.get(key);
 		return v != null && !placeholders.contains(key) ? v : example(key);
 	}
 
 	public Double number(HudValue value, Range range, boolean example) {
+		read(value);
 		Key key = key(value, range, null);
 		HudData from = example && (values.get(key) == null || placeholders.contains(key)) ? EXAMPLE : this;
 		return from.values.get(key) instanceof Number n ? n.doubleValue() : null;
+	}
+
+	private void read(HudValue value) {
+		if (value == HudValue.PERSONAL_BEST) pbRead = true;
+	}
+
+	public boolean pbRead() {
+		return pbRead;
 	}
 
 	// other targets show the default ones example, pbs differ too much
@@ -131,15 +144,7 @@ public final class HudData {
 	// spawnMillis over timedSpawns shafts, for the avg. metal = shafts own metal in raw. looted = corpse type -> count
 	public record Totals(long shafts, long powder, double fine, long spawnMillis, long timedSpawns, double metal,
 			Map<String, Long> looted) {
-		public static final Totals NONE = new Totals(0, 0, 0, 0);
-
-		public Totals(long shafts, long powder, double fine, double metal) {
-			this(shafts, powder, fine, 0, 0, metal, Map.of());
-		}
-
-		public Totals(long shafts, long powder, double fine, long spawnMillis, long timedSpawns, double metal) {
-			this(shafts, powder, fine, spawnMillis, timedSpawns, metal, Map.of());
-		}
+		public static final Totals NONE = new Totals(0, 0, 0, 0, 0, 0, Map.of());
 
 		public Totals plus(Totals other) {
 			Map<String, Long> sum = new HashMap<>(looted);
@@ -218,11 +223,6 @@ public final class HudData {
 		}
 	}
 
-	public static HudData live(SessionTotals session, Totals allTime, Totals thisShaft, Long spawnTimer, Shaft shaft,
-			long now, ShaftNames names) {
-		return live(session, allTime, thisShaft, spawnTimer, shaft, now, names, MetalYield.ENCHANTED);
-	}
-
 	// now = same clock as the shafts times. metalTier = MetalYield tier
 	public static HudData live(SessionTotals session, Totals allTime, Totals thisShaft, Long spawnTimer, Shaft shaft,
 			long now, ShaftNames names, int metalTier) {
@@ -289,14 +289,6 @@ public final class HudData {
 	// inside = the shaft ur in, not saved yet. counts in session + all-time coins, not per shaft
 	public record Money(Double shaft, Double session, Double allTime, long allTimeShafts, Double outsideSession,
 			Double outsideAllTime, Long sessionStart, long breakMillis, Double inside) {
-		public Money(Double shaft, Double session, Double allTime, long allTimeShafts) {
-			this(shaft, session, allTime, allTimeShafts, null, null, null);
-		}
-
-		public Money(Double shaft, Double session, Double allTime, long allTimeShafts, Double outsideSession,
-				Double outsideAllTime, Long sessionStart) {
-			this(shaft, session, allTime, allTimeShafts, outsideSession, outsideAllTime, sessionStart, 0, null);
-		}
 	}
 
 	public HudData money(Money money) {
@@ -345,9 +337,6 @@ public final class HudData {
 
 	// dry = shaft type tag -> shafts since. pbs = PersonalBests.key -> shown text. null = not known
 	public record Extra(Map<String, Long> dry, Long sessionMillis, Long sinceShaft, Long shaftsToday, Map<String, String> pbs) {
-		public Extra(Map<String, Long> dry, Long sessionMillis, Long sinceShaft, Long shaftsToday) {
-			this(dry, sessionMillis, sinceShaft, shaftsToday, Map.of());
-		}
 	}
 
 	public HudData extra(Extra extra) {

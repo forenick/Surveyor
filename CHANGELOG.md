@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.25.0-alpha.29
+- The HUD does less work while mining: personal bests only update while one is shown, and each shaft is priced once per price change.
+- Saving the HUD layout no longer waits behind other work.
+
 ### 0.25.0-alpha.28
 - Default HUD boxes sit in a column on the left, away from the scoreboard.
 - Default Spawn box is no longer in the middle of the screen and hides in shafts.

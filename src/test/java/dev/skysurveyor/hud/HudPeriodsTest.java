@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class HudPeriodsTest {
-	private static final HudData OUTSIDE = HudData.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults());
+	private static final HudData OUTSIDE = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults());
 
 	// docs/hud-periods-plan.md 1a: shaft, session, per hour, all-time. null = value has no such range
 	private static final Map<HudValue, List<String>> TABLE = Map.ofEntries(

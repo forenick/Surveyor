@@ -9,15 +9,9 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
-import java.util.function.BinaryOperator;
-import java.util.function.Function;
-import java.util.function.IntFunction;
-import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
 import net.minecraft.SharedConstants;
@@ -46,6 +40,7 @@ import dev.skysurveyor.journal.Journal;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.LiveJournal;
+import dev.skysurveyor.journal.MetalYield;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.PersonalBests;
 import dev.skysurveyor.journal.ToastText;
@@ -79,7 +74,8 @@ public final class LiveHud {
 	// movable shaft toast, client thread only
 	private ToastText toast;
 	private ToastClock toastClock;
-	private HudData data = HudData.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults());
+	private HudData data = HudData.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults(),
+			MetalYield.ENCHANTED);
 	// new object per saved shaft, compared by identity
 	private Journal.Session totalsSession;
 	private SessionTotals totals = SessionTotals.NONE;
@@ -92,12 +88,14 @@ public final class LiveHud {
 	private List<JournalEntry> sessionEntries = List.of();
 	private Double sessionCoins;
 	private Double lastShaftCoins;
-	private final RunningTotal<JournalEntry, Double> allTimeCoins;
 	// mining outside shafts
 	private Double outsideSession;
 	private int outsideCount = -1;
 	private MiningEntry outsideFirst;
-	private final RunningTotal<MiningEntry, Double> outsideAllTime;
+	// the shaft ur in, redone when it changes
+	private Shaft totalsShaft;
+	private int totalsVersion;
+	private Totals shaftTotals;
 	// type code -> shafts since, from saved shafts. redone when one is saved
 	private Map<String, Long> savedDry = Map.of();
 	private int dryEntries = -1;
@@ -106,35 +104,19 @@ public final class LiveHud {
 	private List<HudData.Spawn> recentSpawns = List.of();
 	private int spawnEntries = -1;
 	private JournalEntry spawnFirst;
-	// pbs over the whole journal, done on the io thread. key -> result, client thread only
-	private Map<String, PersonalBests.Result> pbResults = Map.of();
-	private List<PersonalBests.Def> pbList;
-	private int pbEntries = -1;
-	private int pbChanges = -1;
-	private JournalEntry pbFirst;
-	private MiningEntry pbFirstMining;
-	private int pbMining = -1;
-	private int pbBreaks = -1;
-	private boolean pbPending;
-	// io thread only. kept until prices or settings change, new shafts valued on top
-	private final Map<JournalEntry, Double> pbNets = new java.util.IdentityHashMap<>();
-	private int pbNetsChanges = -1;
-	// io thread only, each mining entry valued once per price change, for pbs + all-time outside coins
-	// null values too, so no HashMap.computeIfAbsent
-	private final Map<MiningEntry, Double> ioOutside = new java.util.IdentityHashMap<>();
-	private int ioOutsideChanges = -1;
+	// all-time coins, drops + pbs, summed on sumsIo
+	private final HudSums sums;
+	// a drawn box read a pb at the last prepare, pbs only redone then
+	private boolean pbsDrawn;
 	private long todayCount;
 	private LocalDate todayDate;
 	private int todayEntries = -1;
 	private List<Prepared> prepared;
 	private int preparedWidth;
 	private int preparedHeight;
-	// single thread = read before first save, saves stay in order
-	private final ExecutorService io = Executors.newSingleThreadExecutor(task -> {
-		Thread thread = new Thread(task, "Surveyor HUD");
-		thread.setDaemon(true);
-		return thread;
-	});
+	// single thread = read before first save, saves stay in order. own thread so a save never waits behind sums
+	private final ExecutorService fileIo = thread("Surveyor HUD file");
+	private final ExecutorService sumsIo = thread("Surveyor HUD");
 	private boolean inMines;
 	private boolean inShaft;
 	private HudFile file;
@@ -148,11 +130,8 @@ public final class LiveHud {
 	private final Cached sessionDrops = new Cached();
 	private final Cached shaftDrops = new Cached();
 	private final Cached allTimeDrops = new Cached();
-	// saved shafts + outside, summed on the io thread, new ones added here. null = not ready
-	private final RunningTotal<JournalEntry, DropList.Lines> allTimeShaftLines;
-	private final RunningTotal<MiningEntry, DropList.Lines> allTimeOutsideLines;
 
-	private record Prepared(Box box, List<HudRow> rows, HudRenderer.Bounds bounds) {
+	private record Prepared(Box box, HudRenderer.Measured measured, HudRenderer.Bounds bounds) {
 	}
 
 	public LiveHud(LiveTracker tracker, LiveJournal journal, LiveMoney money, LiveSettings settings) {
@@ -160,15 +139,18 @@ public final class LiveHud {
 		this.journal = journal;
 		this.money = money;
 		this.settings = settings;
-		allTimeCoins = new RunningTotal<>("all-time coins", journal::entryCount, journal::firstEntry, journal::entries,
-				list -> MoneyStats.coins(list, money::value), list -> MoneyStats.coins(list, money::compute), MoneyStats::plus);
-		outsideAllTime = new RunningTotal<>("all-time outside coins", journal::miningCount, journal::firstMining, journal::mining,
-				list -> MoneyStats.outside(list, money::value), list -> MoneyStats.outside(list, this::ioOutside), MoneyStats::plus);
-		allTimeShaftLines = new RunningTotal<>("all-time drops", journal::entryCount, journal::firstEntry, journal::entries,
-				list -> shaftLines(list, money::value), list -> shaftLines(list, money::compute), LiveHud::plusLines);
-		allTimeOutsideLines = new RunningTotal<>("all-time outside drops", journal::miningCount, journal::firstMining,
-				journal::mining, list -> outsideLines(list, money::lines), list -> outsideLines(list, money::computeLines),
-				LiveHud::plusLines);
+		sums = new HudSums(new HudSums.Journal(journal::entryCount, journal::firstEntry, journal::entries, journal::miningCount,
+				journal::firstMining, journal::mining, journal::breakCount, journal::breaks),
+				new HudSums.Money(money::value, money::lines, money::compute, money::computeLines), sumsIo,
+				task -> Minecraft.getInstance().execute(task));
+	}
+
+	private static ExecutorService thread(String name) {
+		return Executors.newSingleThreadExecutor(task -> {
+			Thread thread = new Thread(task, name);
+			thread.setDaemon(true);
+			return thread;
+		});
 	}
 
 	public void onTabList(List<String> lines) {
@@ -181,7 +163,7 @@ public final class LiveHud {
 	}
 
 	public void start(Minecraft client) {
-		file = new HudFile(DataFolder.in(client.gameDirectory.toPath()).resolve("hud.json"), io);
+		file = new HudFile(DataFolder.in(client.gameDirectory.toPath()).resolve("hud.json"), fileIo);
 		file.load().thenAccept(read -> client.execute(() -> loaded(read)));
 	}
 
@@ -207,10 +189,12 @@ public final class LiveHud {
 		if (file != null) file.save(layout.toJson(), this::unchanged);
 	}
 
+	// sums are thrown away, saves still run
 	public void close() {
-		io.shutdown();
+		sumsIo.shutdownNow();
+		fileIo.shutdown();
 		try {
-			if (!io.awaitTermination(5, TimeUnit.SECONDS)) LOGGER.warn("HUD save did not finish in time");
+			if (!fileIo.awaitTermination(5, TimeUnit.SECONDS)) LOGGER.warn("HUD save did not finish in time");
 		} catch (InterruptedException e) {
 			Thread.currentThread().interrupt();
 		}
@@ -290,32 +274,43 @@ public final class LiveHud {
 			}
 		}
 		if (lastEntry != last || revalue) lastShaftCoins = lastEntry == null ? null : MoneyStats.net(money.value(lastEntry));
-		allTimeCoins.update(client, changes);
+		sums.update(changes);
 		int miningCount = journal.miningCount();
 		if (newSession || revalue || miningCount != outsideCount || journal.firstMining() != outsideFirst) {
 			outsideSession = MoneyStats.outside(journal.sessionMining(session), money::value);
 			outsideCount = miningCount;
 			outsideFirst = journal.firstMining();
 		}
-		outsideAllTime.update(client, changes);
-		Totals thisShaft = shaft != null ? Totals.of(shaft, patterns) : lastShaft;
+		Totals thisShaft = shaft != null ? shaftTotals(shaft, patterns) : lastShaft;
 		ShaftValue live = shaft != null ? money.live(shaft) : null;
 		Double shaftCoins = shaft != null ? MoneyStats.net(live) : lastShaftCoins;
 		int metalTier = money.settings().metalTierUsed().tier();
 		List<BreakEntry> breaks = journal.sessionBreaks(session, now);
 		long breakMillis = session == null ? 0 : Breaks.counted(breaks, session.id(), now);
+		HudSums.AllTime coins = sums.allTime();
+		// editor shows every pb in its value list
+		boolean wantPbs = pbsDrawn || client.gui.screen() instanceof EditHudScreen;
 		data = HudData.live(totals.withBreaks(breaks), allTime, thisShaft, journal.spawnTimerMillis(now), shaft, now, ShaftNames.defaults(),
 				metalTier)
 				.lastShaft(lastEntry, ShaftNames.defaults())
-				.money(new HudData.Money(shaftCoins, sessionCoins, allTimeCoins.total, allTimeCoins.upTo, outsideSession,
-						outsideAllTime.total,
+				.money(new HudData.Money(shaftCoins, sessionCoins, coins.coins(), coins.shafts(), outsideSession, coins.outside(),
 						session == null ? null : session.id(), breakMillis, shaft != null ? shaftCoins : null))
-				.extra(extra(session, shaft, now))
+				.extra(extra(session, shaft, now, changes, wantPbs, metalTier))
 				.pity(pity)
 				.recentSpawns(recentSpawns())
 				.game(game(client, now));
 		drops(client, session, shaft, live, changes, miningCount);
 		prepared = null;
+	}
+
+	// cold changes dont bump the version, totals dont use it
+	private Totals shaftTotals(Shaft shaft, TextPatterns patterns) {
+		if (shaft != totalsShaft || shaft.version() != totalsVersion || shaftTotals == null) {
+			shaftTotals = Totals.of(shaft, patterns);
+			totalsShaft = shaft;
+			totalsVersion = shaft.version();
+		}
+		return shaftTotals;
 	}
 
 	private void drops(Minecraft client, Journal.Session session, Shaft shaft, ShaftValue live, int changes, int miningCount) {
@@ -354,10 +349,8 @@ public final class LiveHud {
 			}, shaft, live, lastEntry, changes));
 		}
 		if (wantAllTime) {
-			allTimeShaftLines.update(client, changes);
-			allTimeOutsideLines.update(client, changes);
-			DropList.Lines shafts = allTimeShaftLines.total;
-			DropList.Lines outside = allTimeOutsideLines.total;
+			DropList.Lines shafts = sums.allTime().shaftLines();
+			DropList.Lines outside = sums.allTime().outsideLines();
 			// shaft ur in counts like in all-time coins
 			if (shafts != null && outside != null) {
 				data.drops(HudValue.Range.ALL_TIME, allTimeDrops.get(() -> {
@@ -366,24 +359,6 @@ public final class LiveHud {
 				}, shafts, outside, shaft, live, changes));
 			}
 		}
-	}
-
-	private static DropList.Lines shaftLines(List<JournalEntry> entries, Function<JournalEntry, ShaftValue> value) {
-		DropList.Lines in = new DropList.Lines();
-		for (JournalEntry entry : entries) in.shaft(value.apply(entry));
-		return in.summed();
-	}
-
-	private static DropList.Lines outsideLines(List<MiningEntry> entries, Function<MiningEntry, List<ShaftValue.Line>> lines) {
-		DropList.Lines in = new DropList.Lines();
-		for (MiningEntry entry : entries) in.outside(lines.apply(entry));
-		return in.summed();
-	}
-
-	// null = not worked out yet
-	private static DropList.Lines plusLines(DropList.Lines a, DropList.Lines b) {
-		if (a == null) return b;
-		return b == null ? a : a.plus(b).summed();
 	}
 
 	private DropList list(DropList.Lines in) {
@@ -421,7 +396,7 @@ public final class LiveHud {
 		return recentSpawns;
 	}
 
-	private HudData.Extra extra(Journal.Session session, Shaft shaft, long now) {
+	private HudData.Extra extra(Journal.Session session, Shaft shaft, long now, int changes, boolean wantPbs, int metalTier) {
 		ShaftNames names = ShaftNames.defaults();
 		JournalEntry first = journal.firstEntry();
 		if (journal.entryCount() != dryEntries || first != dryFirst) {
@@ -440,132 +415,10 @@ public final class LiveHud {
 			todayDate = today;
 			todayEntries = journal.entryCount();
 		}
-		return new HudData.Extra(dry, sessionMillis, since, todayCount, pbTexts(inType));
-	}
-
-	private Map<String, String> pbTexts(String inType) {
-		List<PersonalBests.Def> list = settings.get().personalBests().list();
-		HudValue.personalBests(list);
-		JournalEntry first = journal.firstEntry();
-		MiningEntry firstMining = journal.firstMining();
-		int changes = money.changes();
-		// outside coins + breaks count in session pbs too
-		if (!pbPending && (!list.equals(pbList) || journal.entryCount() != pbEntries || changes != pbChanges || first != pbFirst
-				|| firstMining != pbFirstMining || journal.miningCount() != pbMining || journal.breakCount() != pbBreaks)) {
-			List<JournalEntry> all = journal.entries();
-			pbList = list;
-			pbEntries = all.size();
-			pbChanges = changes;
-			pbFirst = first;
-			pbFirstMining = firstMining;
-			pbMining = journal.miningCount();
-			pbBreaks = journal.breakCount();
-			computePbs(list, all, journal.mining(0), journal.breaks(), changes);
-		}
-		int tier = money.settings().metalTierUsed().tier();
-		Map<String, String> texts = new HashMap<>();
-		for (PersonalBests.Def def : list) {
-			PersonalBests.Result result = pbResults.get(PersonalBests.key(def));
-			if (result == null) continue;
-			String text = HudData.pbText(def, PersonalBests.live(def, result, inType), tier);
-			if (text != null) texts.put(PersonalBests.key(def), text);
-		}
-		return texts;
-	}
-
-	// each shaft valued once, uncached compute is safe on the io thread
-	private void computePbs(List<PersonalBests.Def> list, List<JournalEntry> all, List<MiningEntry> mining, List<BreakEntry> breaks,
-			int changes) {
-		Minecraft client = Minecraft.getInstance();
-		try {
-			pbPending = true;
-			CompletableFuture.supplyAsync(() -> {
-				if (changes != pbNetsChanges || pbNets.size() > all.size()) {
-					pbNets.clear();
-					pbNetsChanges = changes;
-				}
-				for (JournalEntry entry : all) pbNets.computeIfAbsent(entry, e -> MoneyStats.net(money.compute(e)));
-				List<JournalStats.SessionSummary> sessions = JournalStats.sessions(all, mining, breaks);
-				PersonalBests.Coins coins = PersonalBests.Coins.of(pbNets::get, this::ioOutside);
-				Map<String, PersonalBests.Result> results = new HashMap<>();
-				for (PersonalBests.Def def : list) results.put(PersonalBests.key(def), PersonalBests.best(def, all, sessions, coins));
-				return results;
-			}, io).whenComplete((results, error) -> client.execute(() -> {
-				pbPending = false;
-				if (error != null) LOGGER.warn("Could not work out personal bests", error);
-				else pbResults = results;
-			}));
-		} catch (RejectedExecutionException e) {
-			// closing
-			pbPending = false;
-		}
-	}
-
-	private Double ioOutside(MiningEntry entry) {
-		int changes = money.changes();
-		if (changes != ioOutsideChanges) {
-			ioOutside.clear();
-			ioOutsideChanges = changes;
-		}
-		if (!ioOutside.containsKey(entry)) ioOutside.put(entry, money.compute(entry));
-		return ioOutside.get(entry);
-	}
-
-	// list [0, upTo) at prices at, from first on. new ones added here, all again on the io thread (thousands = a hitch)
-	private final class RunningTotal<E, T> {
-		private final String what;
-		private final IntSupplier count;
-		private final Supplier<E> first;
-		private final IntFunction<List<E>> from;
-		// client thread, cached values
-		private final Function<List<E>, T> cached;
-		// io thread, uncached
-		private final Function<List<E>, T> compute;
-		private final BinaryOperator<T> plus;
-		private T total;
-		private int upTo;
-		private int at = -1;
-		private E firstSeen;
-		private boolean pending;
-
-		RunningTotal(String what, IntSupplier count, Supplier<E> first, IntFunction<List<E>> from, Function<List<E>, T> cached,
-				Function<List<E>, T> compute, BinaryOperator<T> plus) {
-			this.what = what;
-			this.count = count;
-			this.first = first;
-			this.from = from;
-			this.cached = cached;
-			this.compute = compute;
-			this.plus = plus;
-		}
-
-		void update(Minecraft client, int changes) {
-			if (at == changes && firstSeen == first.get()) {
-				int now = count.getAsInt();
-				if (upTo < now) {
-					total = plus.apply(total, cached.apply(from.apply(upTo)));
-					upTo = now;
-				}
-				return;
-			}
-			if (pending) return;
-			List<E> all = from.apply(0);
-			try {
-				pending = true;
-				CompletableFuture.supplyAsync(() -> compute.apply(all), io).whenComplete((result, error) -> client.execute(() -> {
-					pending = false;
-					if (error != null) LOGGER.warn("Could not add up {}", what, error);
-					else total = result;
-					// on error too, else it retries every refresh
-					upTo = all.size();
-					at = changes;
-					firstSeen = all.isEmpty() ? null : all.getFirst();
-				}));
-			} catch (RejectedExecutionException e) {
-				// closing
-				pending = false;
-			}
-		}
+		List<PersonalBests.Def> pbs = settings.get().personalBests().list();
+		HudValue.personalBests(pbs);
+		sums.updatePbs(pbs, changes, wantPbs);
+		return new HudData.Extra(dry, sessionMillis, since, todayCount, sums.pbTexts(pbs, inType, metalTier));
 	}
 
 	private HudData.Game game(Minecraft client, long now) {
@@ -607,7 +460,7 @@ public final class LiveHud {
 			preparedWidth = width;
 			preparedHeight = height;
 		}
-		for (Prepared box : prepared) HudRenderer.draw(graphics, client.font, box.box(), box.rows(), box.bounds());
+		for (Prepared box : prepared) HudRenderer.draw(graphics, client.font, box.box(), box.measured(), box.bounds());
 		if (!modScreen) drawToast(graphics, client, width, height);
 	}
 
@@ -634,8 +487,10 @@ public final class LiveHud {
 			if (!visible(box)) continue;
 			List<HudRow> rows = HudBoxText.rows(box, data, false);
 			if (rows.isEmpty()) continue;
-			result.add(new Prepared(box, rows, HudRenderer.bounds(client.font, box, rows, width, height)));
+			HudRenderer.Measured measured = HudRenderer.measure(client.font, box, rows);
+			result.add(new Prepared(box, measured, HudRenderer.bounds(measured, box, width, height)));
 		}
+		pbsDrawn = data.pbRead();
 		return result;
 	}
 }

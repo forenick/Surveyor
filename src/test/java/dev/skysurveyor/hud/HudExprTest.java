@@ -130,7 +130,7 @@ class HudExprTest {
 
 	@Test
 	void rulesMatch() {
-		HudData data = HudData.live(SessionTotals.NONE, Totals.NONE, null, 102_000L, null, 0, ShaftNames.defaults())
+		HudData data = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, 102_000L, null, 0, ShaftNames.defaults())
 				.set(HudValue.TPS, null, 19.97).set(HudValue.AVERAGE_SPAWN, Range.SESSION, 85_000L);
 		HudExpr.Values values = HudBoxText.values(data, false);
 		assertTrue(matches("{tps} = 20 &a", values), "= at the typed precision");
@@ -151,7 +151,7 @@ class HudExprTest {
 
 	@Test
 	void hintsUnderTheRules() {
-		HudData data = HudData.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults()).cold(-63)
+		HudData data = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults()).cold(-63)
 				.set(HudValue.COINS, Range.PER_HOUR, 46_800_000.0);
 		HudExpr.Values values = HudBoxText.values(data, false);
 		assertEquals(List.of("§7Now: {cold} §eyellow§7 (rule 2)."),
