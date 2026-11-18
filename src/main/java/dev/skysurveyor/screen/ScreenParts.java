@@ -12,6 +12,7 @@ import io.wispforest.owo.ui.core.ParentUIComponent;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.UIComponent;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner;
 import net.minecraft.network.chat.Component;
@@ -26,6 +27,14 @@ public final class ScreenParts {
 	// owo's tooltips dont wrap or stay on screen. right of the mouse if it fits, else left
 	public static final ClientTooltipPositioner FIT = (screenW, screenH, x, y, w, h) -> new Vector2i(
 			clamp(x + 12 + w <= screenW - TIP_MARGIN ? x + 12 : x - 12 - w, w, screenW), clamp(y - 12, h, screenH));
+	// 2x3 dots, drag handle of hud lines + pb rows
+	public static final Surface GRIP = (graphics, c) -> {
+		int x = c.x() + (c.width() - 3) / 2;
+		int y = c.y() + (c.height() - 5) / 2;
+		for (int dx = 0; dx <= 2; dx += 2) {
+			for (int dy = 0; dy <= 4; dy += 2) graphics.fill(x + dx, y + dy, x + dx + 1, y + dy + 1, 0xFFA0A0A0);
+		}
+	};
 
 	private ScreenParts() {
 	}
@@ -42,6 +51,27 @@ public final class ScreenParts {
 		LabelComponent label = label(text);
 		label.horizontalSizing(Sizing.fill(100));
 		return label;
+	}
+
+	// cut to width w/ "…", never mid § code. binary search, caxton shapes every width call
+	public static String clip(Font font, String text, int max) {
+		if (font.width(text) <= max) return text;
+		int low = 0;
+		int high = text.length();
+		while (low < high) {
+			int mid = (low + high + 1) >>> 1;
+			if (font.width(text.substring(0, codeSafe(text, mid)) + "…") <= max) low = mid;
+			else high = mid - 1;
+		}
+		return text.substring(0, codeSafe(text, low)) + "…";
+	}
+
+	private static int codeSafe(String text, int cut) {
+		return cut > 0 && text.charAt(cut - 1) == '§' ? cut - 1 : cut;
+	}
+
+	public static String strip(String text) {
+		return text.replaceAll("§.", "");
 	}
 
 	// own tooltips: smallest hovered part wins, null = none

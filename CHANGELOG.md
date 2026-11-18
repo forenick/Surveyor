@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.25.0-alpha.32
+- Edit HUD does less work per frame.
+
 ### 0.25.0-alpha.31
 - The Stats tab and the Settings search respond faster.
 

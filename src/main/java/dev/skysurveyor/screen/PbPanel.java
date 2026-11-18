@@ -31,7 +31,6 @@ import net.minecraft.resources.Identifier;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.data.ShaftNames;
-import dev.skysurveyor.hud.EditHudScreen;
 import dev.skysurveyor.hud.HudData;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats;
@@ -270,7 +269,7 @@ final class PbPanel {
 		row.gap(3);
 		row.verticalAlignment(VerticalAlignment.CENTER);
 		FlowLayout grip = UIContainers.horizontalFlow(Sizing.fixed(7), Sizing.fixed(9));
-		grip.surface(EditHudScreen.GRIP);
+		grip.surface(ScreenParts.GRIP);
 		grip.cursorStyle(CursorStyle.MOVE);
 		grip.tooltip(Component.literal("§7Drag to move"));
 		row.child(grip);
