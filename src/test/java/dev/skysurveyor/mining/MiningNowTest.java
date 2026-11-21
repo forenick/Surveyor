@@ -125,6 +125,13 @@ class MiningNowTest {
 			now.onBreak(t, i % 2 == 0 ? "quartz_block" : "quartz_slab", 1 + i % 3, false, 0);
 		}
 		assertNull(now.percent(t), "no real mining yet");
+		// hard stone at the 4 tick minimum, 7 going w/ it (recording 9, AQUA_1)
+		for (int i = 0; i < 20; i++) {
+			t += 300;
+			now.onHit(t - 200);
+			now.onBreak(t, "stone", 4, true, 0);
+		}
+		assertNull(now.percent(t), "4 ticks is the floor, still insta-mined");
 		long end = mine(t + 40_000, 100, 13, 13);
 		assertEquals(100L, now.percent(end), "counted from the first gem block, quartz left out");
 	}

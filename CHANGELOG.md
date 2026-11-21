@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.26.0-alpha.20
+
+- Efficiency HUD line also shows - while you loot when you break Hard Stone on the way.
+
 ### 0.26.0-alpha.19
 
 - Efficiency HUD line shows - while you loot, instead of a low number from the blocks you break on the way.

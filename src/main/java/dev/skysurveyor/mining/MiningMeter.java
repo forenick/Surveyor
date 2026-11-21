@@ -2,9 +2,11 @@ package dev.skysurveyor.mining;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 
 import dev.skysurveyor.detection.ShaftEvent;
@@ -188,9 +190,14 @@ public final class MiningMeter {
 	// by time not count: hard stone goes in 1 tick, 821 stone against 554 peridot blocks in recording 8
 	private String mainBlock() {
 		Map<String, Long> time = new LinkedHashMap<>();
-		// insta-broken blocks dont count: ~50 quartz from the shafts structure while looting (recording 9)
+		// only a kind w/ a break over the game minimum: insta-mined stone + quartz go in 1 to 4 ticks (recording 9),
+		// gems in boost also take 4, so 4 itself says nothing
+		Set<String> slow = new HashSet<>();
 		for (Break b : breaks) {
-			if (b.ticks() >= MIN_TICKS) time.merge(base(b.block()), (long) Math.min(b.ticks(), TIME_CAP), Long::sum);
+			if (b.ticks() > MIN_TICKS) slow.add(base(b.block()));
+		}
+		for (Break b : breaks) {
+			if (slow.contains(base(b.block()))) time.merge(base(b.block()), (long) Math.min(b.ticks(), TIME_CAP), Long::sum);
 		}
 		String kind = null;
 		for (Map.Entry<String, Long> e : time.entrySet()) {
