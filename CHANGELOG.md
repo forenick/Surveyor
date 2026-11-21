@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.26.0-alpha.24
+
+- Fossil waypoints setting: a box around the shaft's fossil, seen through walls, with how far it is.
+
 ### 0.26.0-alpha.23
 
 - Title when you enter a shaft: its type, then its corpses, whether it has a fossil and your Mayhem buff.

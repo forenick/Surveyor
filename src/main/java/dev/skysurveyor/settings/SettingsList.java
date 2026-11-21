@@ -103,7 +103,7 @@ public final class SettingsList {
 											new Option<>(OldShafts.THAT_DAY, "That day's", "The prices saved when each shaft ended."),
 											new Option<>(OldShafts.TODAY, "Today's", "Every shaft at the latest prices.")),
 									s -> s.money().oldShafts(), (s, v) -> s.withMoney(s.money().withOldShafts(v))))))),
-			new Category(JOURNAL, "Journal", "journal_icon", "The journal screen, the title when you enter a shaft and the summary "
+			new Category(JOURNAL, "Journal", "journal_icon", "The journal screen, what you see in a shaft and the summary "
 					+ "after each one.", List.of(
 					new Section("Overview", List.of(
 							new Toggle("Group by day", "Sessions sit under a row per day with that day's totals.",
@@ -115,6 +115,10 @@ public final class SettingsList {
 							new Number("Title time", "How long the title stays after the last thing it learned.", "s",
 									EntryTitleSettings.MIN_SECONDS, EntryTitleSettings.MAX_SECONDS,
 									s -> s.entryTitle().seconds(), (s, v) -> s.withEntryTitle(s.entryTitle().withSeconds(v)), NO_TITLE))),
+					new Section("Waypoints", List.of(
+							new Toggle("Fossil waypoints", "A box around the fossil you can mine for Fossil Essence, seen through walls, "
+									+ "with how far it is. Only in shafts whose fossil Surveyor knows.",
+									s -> s.waypoints().isFossil(), (s, v) -> s.withWaypoints(s.waypoints().withFossil(v))))),
 					new Section("Shaft summary", List.of(
 							new Choice<>("Show summary", "What you see when you leave a shaft.", List.of(
 									new Option<>(Show.TOAST, "Toast", "A short card that pops up for a few seconds."),
