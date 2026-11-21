@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.26.0-alpha.9
+
+- A patterns.txt in the skysurveyor folder adds to or fixes Surveyor's chat patterns, /sv debug reload reloads it.
+
 ### 0.26.0-alpha.8
 
 - Anonymize recordings setting (on): player names in recordings become Player1, Player2, yours becomes You.

@@ -65,6 +65,15 @@ public final class RecordingReplay {
 		return records;
 	}
 
+	// recorded w/ skysurveyor/patterns.txt overrides (0.26.0-alpha.9+) = replay w/ them too
+	static TextPatterns patterns(List<JsonObject> records) {
+		for (JsonObject record : records) {
+			if (!type(record).equals("start") || !record.has("patternOverrides")) continue;
+			return TextPatterns.builtInWith(strings(record.getAsJsonArray("patternOverrides")));
+		}
+		return TextPatterns.defaults();
+	}
+
 	public static void feed(JsonObject record, ShaftTracker tracker, LongConsumer onBlockHit) {
 		long t = time(record);
 		switch (type(record)) {
@@ -87,7 +96,7 @@ public final class RecordingReplay {
 		List<Timed> replayed = new ArrayList<>();
 		long[] now = {0};
 		boolean[] synced = {false};
-		ShaftTracker tracker = new ShaftTracker(TextPatterns.defaults(), event -> {
+		ShaftTracker tracker = new ShaftTracker(patterns(records), event -> {
 			if (synced[0] && knows(version, event)) replayed.add(new Timed(now[0], EventText.of(event)));
 		});
 		long syncedAt = -1;

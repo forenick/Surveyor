@@ -32,6 +32,7 @@ import dev.skysurveyor.debug.ChatWatch;
 import dev.skysurveyor.debug.DebugOverlay;
 import dev.skysurveyor.debug.EventLog;
 import dev.skysurveyor.debug.LiveDebug;
+import dev.skysurveyor.debug.PatternOverrides;
 import dev.skysurveyor.detection.EventText;
 import dev.skysurveyor.detection.LiveTracker;
 import dev.skysurveyor.detection.TextPatterns;
@@ -96,6 +97,8 @@ public class Surveyor implements ClientModInitializer {
 	private boolean openSettings;
 	private boolean openHud;
 	private boolean openLog;
+	// shown once a world is loaded
+	private volatile String pendingChat;
 
 	@Override
 	public void onInitializeClient() {
@@ -117,6 +120,7 @@ public class Surveyor implements ClientModInitializer {
 			MONEY.start(folder, Objects.requireNonNullElse(modVersion(), "dev"));
 			// queued behind the config load
 			MONEY.run(() -> AUTO_RECORD.deleteOld(folder.resolve("recordings")));
+			MONEY.run(() -> pendingChat = PatternOverrides.load(folder));
 		}));
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Guard.run("journal start", () -> JOURNAL.start(client)));
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Guard.run("hud start", () -> HUD.start(client)));
@@ -129,6 +133,12 @@ public class Surveyor implements ClientModInitializer {
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath(MOD_ID, "hud"),
 				(graphics, delta) -> Guard.run("hud render", () -> HUD.render(graphics, delta)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("debug overlay tick", () -> DEBUG_OVERLAY.onTick(client)));
+		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("pending chat", () -> {
+			String text = pendingChat;
+			if (text == null || client.player == null) return;
+			pendingChat = null;
+			client.gui.hud.getChat().addClientSystemMessage(Component.literal(text));
+		}));
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath(MOD_ID, "debug"),
 				(graphics, delta) -> Guard.run("debug overlay render", () -> DEBUG_OVERLAY.render(graphics, delta)));
 		// each step on its own, one failing doesnt skip the journal close after it
@@ -197,7 +207,8 @@ public class Surveyor implements ClientModInitializer {
 						.then(ClientCommands.literal("log").executes(context -> {
 							openLog = true;
 							return 1;
-						})))
+						}))
+						.then(ClientCommands.literal("reload").executes(this::reloadPatterns)))
 				.then(ClientCommands.literal("session")
 						.then(ClientCommands.literal("new").executes(this::newSession)))
 				.then(ClientCommands.literal("mark")
@@ -286,6 +297,16 @@ public class Surveyor implements ClientModInitializer {
 	private int copyDebugInfo(CommandContext<FabricClientCommandSource> context) {
 		LiveDebug.copyDebugInfo(context.getSource().getClient(),
 				() -> context.getSource().sendFeedback(Component.literal("§a[Surveyor] Debug info copied, paste it into your GitHub issue.")));
+		return 1;
+	}
+
+	private int reloadPatterns(CommandContext<FabricClientCommandSource> context) {
+		Minecraft client = context.getSource().getClient();
+		Path folder = DataFolder.in(client.gameDirectory.toPath());
+		MONEY.run(() -> {
+			String text = PatternOverrides.load(folder);
+			pendingChat = text != null ? text : "§7[Surveyor] No skysurveyor/" + PatternOverrides.FILE + ", using the built-in patterns.";
+		});
 		return 1;
 	}
 

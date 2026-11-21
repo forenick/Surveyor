@@ -128,6 +128,12 @@ public final class ShaftRecorder {
 		}
 		event.add("settings", LiveSettings.toJson(Surveyor.SETTINGS.get()));
 		if (anonymize) event.addProperty("anonymized", true);
+		// replay needs the same patterns
+		if (!TextPatterns.overrides().isEmpty()) {
+			JsonArray overrides = new JsonArray();
+			TextPatterns.overrides().forEach(overrides::add);
+			event.add("patternOverrides", overrides);
+		}
 		write(event);
 		return file;
 	}
