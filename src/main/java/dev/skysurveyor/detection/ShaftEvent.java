@@ -62,6 +62,10 @@ public sealed interface ShaftEvent {
 	record PickaxeAbility(String ability) implements ShaftEvent {
 	}
 
+	// mining speed boost ran out
+	record AbilityExpired(String ability) implements ShaftEvent {
+	}
+
 	record ScrapFound() implements ShaftEvent {
 	}
 

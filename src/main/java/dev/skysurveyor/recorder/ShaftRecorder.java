@@ -99,7 +99,7 @@ public final class ShaftRecorder {
 		return file;
 	}
 
-	// fires every tick while held, only a new block pos gets written
+	// once per new target (every tick in creative), only a new block pos gets written
 	public void onBlockHit(BlockPos pos) {
 		if (writer == null || pos.asLong() == lastBlockHit) return;
 		lastBlockHit = pos.asLong();
@@ -107,6 +107,25 @@ public final class ShaftRecorder {
 		event.addProperty("x", pos.getX());
 		event.addProperty("y", pos.getY());
 		event.addProperty("z", pos.getZ());
+		writer.write(event);
+	}
+
+	// what BlockWatch saw go, to check the block count against sacks
+	public void onBlockBreak(BlockPos pos, String block, int ticks, boolean clean, boolean boost, List<String> gone) {
+		if (writer == null) return;
+		JsonObject event = event("block_break");
+		event.addProperty("x", pos.getX());
+		event.addProperty("y", pos.getY());
+		event.addProperty("z", pos.getZ());
+		event.addProperty("block", block);
+		event.addProperty("ticks", ticks);
+		event.addProperty("clean", clean);
+		event.addProperty("boost", boost);
+		if (!gone.isEmpty()) {
+			JsonArray array = new JsonArray();
+			gone.forEach(array::add);
+			event.add("gone", array);
+		}
 		writer.write(event);
 	}
 

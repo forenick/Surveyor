@@ -49,6 +49,8 @@ campfire.used          ^You've warmed your feet by your campfire\. Your ❄ Cold
 pristine               ^PRISTINE! You found (?:\p{Co} )?(?<item>.+) x(?<count>[\d,]+)!$
 # pickobulus breaks ~180 blocks w/o a block hit (research/08)
 ability.used           ^You used your (?<ability>.+) Pickaxe Ability!$
+# boost only, 9 of 9 uses in recording 6. other abilities unrecorded
+ability.expired        ^Your (?<ability>Mining Speed Boost) has expired!$
 scrap                  ^EXCAVATOR! You found a Suspicious Scrap!$
 # _C shaft crystal, name comes on the next line (recording 1)
 crystal.found          ^ +✦ CRYSTAL FOUND$

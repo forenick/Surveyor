@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 
+import dev.skysurveyor.detection.ShaftEvent.AbilityExpired;
 import dev.skysurveyor.detection.ShaftEvent.CampfirePlaced;
 import dev.skysurveyor.detection.ShaftEvent.CampfireUsed;
 import dev.skysurveyor.detection.ShaftEvent.CaveIn;
@@ -102,6 +103,7 @@ public final class ChatParser {
 		if (patterns.matches("scrap", text)) return new ScrapFound();
 		if (patterns.matches("loot.key_saved", text)) return new KeySaved();
 		if ((m = patterns.match("ability.used", text)) != null) return new PickaxeAbility(m.group("ability"));
+		if ((m = patterns.match("ability.expired", text)) != null) return new AbilityExpired(m.group("ability"));
 		if ((m = patterns.match("supercraft", text)) != null) {
 			return new Supercraft(new ItemCount(m.group("item"), TextPatterns.number(m.group("count"))));
 		}

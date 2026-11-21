@@ -15,6 +15,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
+import dev.skysurveyor.detection.ShaftEvent.AbilityExpired;
 import dev.skysurveyor.detection.ShaftEvent.RareDrop;
 import dev.skysurveyor.detection.ShaftEvent.ShaftLeft;
 
@@ -24,7 +25,8 @@ public final class RecordingReplay {
 	// world change + the live ShaftLeft it causes land in the same tick
 	private static final long SAME_TICK_MILLIS = 50;
 	// event added after live lines -> 1st version that writes it. older recordings cant have it, so replay skips it there
-	static final Map<Class<? extends ShaftEvent>, String> NEWER_EVENTS = Map.of(RareDrop.class, "0.25.0-alpha.16");
+	static final Map<Class<? extends ShaftEvent>, String> NEWER_EVENTS = Map.of(RareDrop.class, "0.25.0-alpha.16",
+			AbilityExpired.class, "0.26.0-alpha.1");
 
 	private RecordingReplay() {
 	}

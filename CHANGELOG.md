@@ -2,6 +2,12 @@
 
 [SemVer](https://semver.org). Betas are `X.Y.Z-beta.N` (GitHub pre-releases).
 
+## Unreleased
+
+### 0.26.0-alpha.1
+
+- Shaft details show a Mining part for new shafts: efficiency, blocks broken, ticks a block, boost, setup and paused time.
+
 ## 0.25.0 (2026-11-18)
 
 - Drops HUD line: what your coins are made of, by item or by source, for this shaft, the session or all-time.

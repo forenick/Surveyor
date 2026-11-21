@@ -32,6 +32,7 @@ import dev.skysurveyor.detection.LiveTracker;
 import dev.skysurveyor.hud.EditHudScreen;
 import dev.skysurveyor.hud.LiveHud;
 import dev.skysurveyor.journal.LiveJournal;
+import dev.skysurveyor.mining.BlockWatch;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.recorder.ShaftRecorder;
 import dev.skysurveyor.screen.JournalScreen;
@@ -62,6 +63,11 @@ public class Surveyor implements ClientModInitializer {
 	public static final LiveMoney MONEY = new LiveMoney(SETTINGS);
 	public static final LiveJournal JOURNAL = new LiveJournal(TRACKER::inMiningArea, MONEY, SETTINGS);
 	public static final LiveHud HUD = new LiveHud(TRACKER, JOURNAL, MONEY, SETTINGS);
+	// reads the clients world only
+	private static final BlockWatch BLOCKS = new BlockWatch((pos, block, ticks, clean, gone) -> {
+		Guard.run("recorder block break", () -> RECORDER.onBlockBreak(pos, block, ticks, clean, JOURNAL.boosting(), gone));
+		Guard.run("journal block break", () -> JOURNAL.onBlockBreak(block, ticks, clean, gone.size()));
+	});
 
 	// unbound, only opens our own screen. old key name on purpose, options.txt saves by name
 	private static final KeyMapping JOURNAL_KEY = new KeyMapping("key.shaftjournal.journal", InputConstants.Type.KEYSYM,
@@ -78,6 +84,8 @@ public class Surveyor implements ClientModInitializer {
 		// every hook from the game guarded (util/Guard), a throw would crash or disconnect
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("recorder tick", () -> RECORDER.onTick(client)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("tracker tick", () -> TRACKER.onTick(client)));
+		// after the tracker, a world change there saves the shaft before the meter resets
+		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("block watch tick", () -> BLOCKS.onTick(client)));
 		KeyMappingHelper.registerKeyMapping(JOURNAL_KEY);
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("open journal", () -> openJournalIfAsked(client)));
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Guard.run("settings + prices start", () -> {
@@ -119,6 +127,7 @@ public class Surveyor implements ClientModInitializer {
 			if (level.isClientSide()) {
 				Guard.run("block hit", JOURNAL::onBlockHit);
 				Guard.run("recorder block hit", () -> RECORDER.onBlockHit(pos));
+				Guard.run("block watch hit", () -> BLOCKS.onAttack(level, pos));
 			}
 			return InteractionResult.PASS;
 		});

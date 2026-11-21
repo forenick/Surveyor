@@ -68,6 +68,7 @@ import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.OutsideMining;
 import dev.skysurveyor.journal.StatsRange;
 import dev.skysurveyor.journal.SummaryText;
+import dev.skysurveyor.mining.MiningText;
 import dev.skysurveyor.money.ChartTips;
 import dev.skysurveyor.money.CoinBreakdown;
 import dev.skysurveyor.money.Coins;
@@ -1006,6 +1007,12 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		if (entry.metal() != null) {
 			detail.child(section("Metal mined"));
 			detail.child(wrapped(entry.metal().styledText(Surveyor.MONEY.settings().metalTierUsed().tier(), ItemNames.current())));
+		}
+		MiningText.Lines mining = MiningText.of(entry.mining());
+		if (mining != null) {
+			detail.child(section("Mining"));
+			detail.child(keyValue("Efficiency", "§f" + mining.value()));
+			for (String line : mining.details()) detail.child(wrapped(line));
 		}
 		coinsSection(entry, value);
 	}
