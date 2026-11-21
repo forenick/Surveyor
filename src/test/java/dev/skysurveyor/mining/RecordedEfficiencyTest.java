@@ -90,8 +90,6 @@ class RecordedEfficiencyTest {
 				gaps.clear();
 				boostGaps.clear();
 				lastHit[0] = -1;
-				// a block at second 0 so the meter measures the whole time inside, like research/11
-				meter.onBreak(now[0], "x", 0, true, 0);
 			}
 		}
 		return out;
@@ -103,11 +101,12 @@ class RecordedEfficiencyTest {
 		if (gem == null) return null;
 		long items = shaft.sacksAdded().getOrDefault("Rough " + gem + " Gemstone", 0L) + shaft.sacksAdded().getOrDefault("Flawed " + gem + " Gemstone", 0L);
 		double blocks = items / procSize(procs) / BASE_DROPS;
-		MiningStats stats = meter.stats(shaft.enteredAt(), shaft.enteredAt() + shaft.durationMillis());
+		// whole time inside, like research/11
+		long boostMillis = meter.boostMillis(shaft.enteredAt(), shaft.enteredAt() + shaft.durationMillis());
 		double ticks = MiningMeter.mode(gaps.stream().filter(gap -> gap >= MIN_TICKS).toList());
 		double boostTicks = MiningMeter.mode(boostGaps.stream().filter(gap -> gap >= MIN_TICKS).toList());
-		double nonstop = Efficiency.nonstop(shaft.durationMillis(), stats.boostMillis(), ticks, boostTicks);
-		return new Mined(shaft.id().id(), Math.round(shaft.durationMillis() / 1000.0), Math.round(stats.boostMillis() / 1000.0), (int) ticks,
+		double nonstop = Efficiency.nonstop(shaft.durationMillis(), boostMillis, ticks, boostTicks);
+		return new Mined(shaft.id().id(), Math.round(shaft.durationMillis() / 1000.0), Math.round(boostMillis / 1000.0), (int) ticks,
 				(int) boostTicks, blocks, blocks / nonstop);
 	}
 

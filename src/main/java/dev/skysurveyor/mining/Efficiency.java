@@ -4,7 +4,6 @@ package dev.skysurveyor.mining;
 public final class Efficiency {
 	// display choice, skipped shafts show nothing
 	public static final int MIN_BLOCKS = 100;
-	private static final double TICK_MILLIS = 50;
 
 	private Efficiency() {
 	}
@@ -15,7 +14,8 @@ public final class Efficiency {
 		Double boost = boostTicks != null ? boostTicks : ticks;
 		if (normal == null || normal <= 0 || boost <= 0) return 0;
 		long boosted = Math.max(0, Math.min(boostMillis, millis));
-		return boosted / TICK_MILLIS / boost + (millis - boosted) / TICK_MILLIS / normal;
+		double tick = MiningMeter.TICK_MILLIS;
+		return boosted / tick / boost + (millis - boosted) / tick / normal;
 	}
 
 	public static double nonstop(MiningStats stats) {

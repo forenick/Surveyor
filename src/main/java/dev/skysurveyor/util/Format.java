@@ -21,4 +21,13 @@ public final class Format {
 	public static String decimal(double value) {
 		return String.format(Locale.ROOT, "%.1f", value);
 	}
+
+	// 0.69 = "69%"
+	public static String percent(double fraction) {
+		return Math.round(fraction * 100) + "%";
+	}
+
+	public static String percent(long part, long of) {
+		return percent(of == 0 ? 0 : part / (double) of);
+	}
 }

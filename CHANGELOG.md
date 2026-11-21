@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.26.0-alpha.2
+
+- Mining part: fewer blocks counted that weren't yours, slow blocks no longer count as paused, better break times.
+
 ### 0.26.0-alpha.1
 
 - Shaft details show a Mining part for new shafts: efficiency, blocks broken, ticks a block, boost, setup and paused time.

@@ -73,12 +73,14 @@ public record JournalEntry(
 	}
 
 	public JournalEntry withPrices(Map<String, ItemPrice> prices) {
-		return new JournalEntry(version, sessionId, shaftId, enteredAt, durationMillis, exit, exitPowder, searchMillis,
-				corpses, extraCorpses, loots, mayhemBuffs, campfiresAt, coldAtExit, scrapFound, pristineProcs,
-				pristineItems, sacksAdded, sacksRemoved, gems, crystals, otherDrops, prices, campfireColds, metal, keysSaved, mining);
+		return with(prices, mining);
 	}
 
 	public JournalEntry withMining(MiningStats mining) {
+		return with(prices, mining);
+	}
+
+	private JournalEntry with(Map<String, ItemPrice> prices, MiningStats mining) {
 		return new JournalEntry(version, sessionId, shaftId, enteredAt, durationMillis, exit, exitPowder, searchMillis,
 				corpses, extraCorpses, loots, mayhemBuffs, campfiresAt, coldAtExit, scrapFound, pristineProcs,
 				pristineItems, sacksAdded, sacksRemoved, gems, crystals, otherDrops, prices, campfireColds, metal, keysSaved, mining);

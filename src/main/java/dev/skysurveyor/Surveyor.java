@@ -84,8 +84,10 @@ public class Surveyor implements ClientModInitializer {
 		// every hook from the game guarded (util/Guard), a throw would crash or disconnect
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("recorder tick", () -> RECORDER.onTick(client)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("tracker tick", () -> TRACKER.onTick(client)));
-		// after the tracker, a world change there saves the shaft before the meter resets
-		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("block watch tick", () -> BLOCKS.onTick(client)));
+		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("block watch tick", () -> {
+			BLOCKS.onTick(client);
+			if (BLOCKS.holding()) JOURNAL.onStillMining();
+		}));
 		KeyMappingHelper.registerKeyMapping(JOURNAL_KEY);
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("open journal", () -> openJournalIfAsked(client)));
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Guard.run("settings + prices start", () -> {
@@ -120,6 +122,7 @@ public class Surveyor implements ClientModInitializer {
 		TRACKER.addChatListener(JOURNAL::onChat);
 		TRACKER.addListener(MONEY::onEvent);
 		TRACKER.onWorldChange(JOURNAL::onWorldChange);
+		TRACKER.onWorldChange(BLOCKS::reset);
 		TRACKER.addTabListener(HUD::onTabList);
 		TRACKER.onWorldChange(HUD::onWorldChange);
 		// own hits only, PASS = never changes the hit

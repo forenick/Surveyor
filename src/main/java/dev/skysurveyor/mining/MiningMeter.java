@@ -17,7 +17,7 @@ public final class MiningMeter {
 	static final int MODE_MIN = 10;
 	static final long PAUSE_MILLIS = 5_000;
 	static final String BOOST = "Mining Speed Boost";
-	private static final long TICK_MILLIS = 50;
+	static final long TICK_MILLIS = 50;
 
 	// clean = hit w/o a break until it went, only those time a kind
 	private record Break(long at, String block, int ticks, boolean clean, boolean boost, int spread) {
@@ -29,13 +29,16 @@ public final class MiningMeter {
 		}
 	}
 
+	private record Kind(String block, boolean boost) {
+	}
+
 	private final List<Break> breaks = new ArrayList<>();
 	private final List<Span> boosts = new ArrayList<>();
 	private final List<Span> pauses = new ArrayList<>();
 	private long boostSince = -1;
 	private long lastHitAt = -1;
 
-	// boost never outlives a world change
+	// no expired msg ever comes after a warp (3 of 3 recordings), so boost ends here
 	public void onWorldChange() {
 		breaks.clear();
 		boosts.clear();
@@ -48,11 +51,11 @@ public final class MiningMeter {
 		switch (event) {
 			case PickaxeAbility used when BOOST.equals(used.ability()) -> {
 				// expired msg missed, cant be on twice
-				if (boostSince >= 0) boosts.add(new Span(boostSince, now));
+				endBoost(now);
 				boostSince = now;
 			}
 			case AbilityExpired expired when BOOST.equals(expired.ability()) -> {
-				if (boostSince >= 0) boosts.add(new Span(boostSince, now));
+				endBoost(now);
 				boostSince = -1;
 			}
 			default -> {
@@ -60,11 +63,15 @@ public final class MiningMeter {
 		}
 	}
 
+	private void endBoost(long now) {
+		if (boostSince >= 0) boosts.add(new Span(boostSince, now));
+	}
+
 	public boolean boosting() {
 		return boostSince >= 0;
 	}
 
-	// each new block hit (AttackBlockCallback), so a gap is never much over a break time
+	// each new block hit + every tick still on one (BlockWatch.holding)
 	public void onHit(long now) {
 		if (lastHitAt >= 0 && now - lastHitAt > PAUSE_MILLIS) pauses.add(new Span(lastHitAt, now));
 		lastHitAt = now;
@@ -82,12 +89,14 @@ public final class MiningMeter {
 		long start = entered;
 		for (Break b : breaks) {
 			if (b.block().equals(main)) {
-				// its 1st hit, not when it went
-				start = Math.max(entered, b.at() - b.ticks() * TICK_MILLIS);
+				// its 1st hit, not when it went. unclean ticks have the look away in them
+				double ticks = b.clean() ? b.ticks() : breakTime(new Kind(main, b.boost()), entered);
+				start = Math.max(entered, b.at() - Math.round(ticks * TICK_MILLIS));
 				break;
 			}
 		}
-		Map<String, Double> times = new HashMap<>();
+		long from = start;
+		Map<Kind, Double> times = new HashMap<>();
 		int blocks = 0;
 		int spread = 0;
 		double normalTicks = 0;
@@ -98,7 +107,7 @@ public final class MiningMeter {
 			if (b.at() < start) continue;
 			blocks++;
 			spread += b.spread();
-			double time = times.computeIfAbsent(b.block() + (b.boost() ? "+" : "-"), key -> breakTime(b.block(), b.boost()));
+			double time = times.computeIfAbsent(new Kind(b.block(), b.boost()), kind -> breakTime(kind, from));
 			if (b.boost()) {
 				boostTicks += time;
 				boosted++;
@@ -107,14 +116,21 @@ public final class MiningMeter {
 				normal++;
 			}
 		}
-		long boostMillis = 0;
-		for (Span boost : boosts) boostMillis += boost.inside(start, now);
-		if (boostSince >= 0) boostMillis += new Span(boostSince, now).inside(start, now);
-		long paused = 0;
-		for (Span pause : pauses) paused += pause.inside(start, now);
-		if (lastHitAt >= 0 && now - lastHitAt > PAUSE_MILLIS) paused += new Span(lastHitAt, now).inside(start, now);
+		Span openPause = lastHitAt >= 0 && now - lastHitAt > PAUSE_MILLIS ? new Span(lastHitAt, now) : null;
 		return new MiningStats(Math.max(0, now - start), start - entered, blocks, spread, main,
-				normal == 0 ? null : normalTicks / normal, boosted == 0 ? null : boostTicks / boosted, boostMillis, paused);
+				normal == 0 ? null : normalTicks / normal, boosted == 0 ? null : boostTicks / boosted, boostMillis(start, now),
+				total(pauses, openPause, start, now));
+	}
+
+	long boostMillis(long start, long now) {
+		return total(boosts, boostSince >= 0 ? new Span(boostSince, now) : null, start, now);
+	}
+
+	// open = still going, null = none
+	private static long total(List<Span> closed, Span open, long start, long end) {
+		long sum = open == null ? 0 : open.inside(start, end);
+		for (Span span : closed) sum += span.inside(start, end);
+		return sum;
 	}
 
 	// most broken kind, ties = first seen
@@ -128,18 +144,18 @@ public final class MiningMeter {
 		return main;
 	}
 
-	// MODE_MIN clean breaks = their most common time, fewer = the average
-	private double breakTime(String block, boolean boost) {
+	// MODE_MIN clean breaks = their most common time, fewer = the average, none = the shortest unclean one
+	private double breakTime(Kind kind, long start) {
 		List<Integer> clean = new ArrayList<>();
-		List<Integer> all = new ArrayList<>();
+		int shortest = Integer.MAX_VALUE;
 		for (Break b : breaks) {
-			if (b.boost() != boost || !b.block().equals(block)) continue;
-			all.add(b.ticks());
+			if (b.at() < start || b.boost() != kind.boost() || !b.block().equals(kind.block())) continue;
+			shortest = Math.min(shortest, b.ticks());
 			if (b.clean()) clean.add(b.ticks());
 		}
 		if (clean.size() >= MODE_MIN) return mode(clean);
-		List<Integer> few = clean.isEmpty() ? all : clean;
-		return Math.max(1, few.stream().mapToInt(Integer::intValue).average().orElse(1));
+		if (clean.isEmpty()) return Math.max(1, shortest == Integer.MAX_VALUE ? 1 : shortest);
+		return Math.max(1, clean.stream().mapToInt(Integer::intValue).average().orElse(1));
 	}
 
 	// ties = the shorter one

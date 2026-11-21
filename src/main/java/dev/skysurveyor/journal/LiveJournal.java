@@ -35,6 +35,7 @@ public final class LiveJournal {
 	private final PriceCheck priceCheck = new PriceCheck();
 	private final Breaks breaks;
 	private final MiningMeter meter = new MiningMeter();
+	private boolean inShaft;
 	private final FirstRunHint firstRun = new FirstRunHint();
 	private final LiveMoney money;
 	private final LiveSettings settings;
@@ -116,6 +117,9 @@ public final class LiveJournal {
 		long now = System.currentTimeMillis();
 		// before the journal, a shaft left reads it
 		Guard.run("mining meter", () -> meter.onEvent(event, now));
+		// meter only reads shaft blocks, rest would pile up unread
+		if (event instanceof ShaftEvent.ShaftEntered) inShaft = true;
+		if (event instanceof ShaftEvent.ShaftLeft) inShaft = false;
 		Guard.run("journal", () -> journal.onEvent(event, now));
 		Guard.run("outside mining", () -> outside.onEvent(event, now));
 		Guard.run("stash", () -> stash.onEvent(event, now));
@@ -139,7 +143,7 @@ public final class LiveJournal {
 		Guard.run("stash block hit", () -> stash.onBlockHit(now));
 		Guard.run("price check block hit", () -> priceCheck.onBlockHit(now));
 		Guard.run("breaks block hit", () -> breaks.onBlockHit(now));
-		Guard.run("mining meter block hit", () -> meter.onHit(now));
+		if (inShaft) Guard.run("mining meter block hit", () -> meter.onHit(now));
 		logTimerStart(wasRunning);
 	}
 
@@ -152,7 +156,12 @@ public final class LiveJournal {
 
 	// a block u were hitting went (mining/BlockWatch). spread = touching blocks that went w/ it
 	public void onBlockBreak(String block, int ticks, boolean clean, int spread) {
-		meter.onBreak(System.currentTimeMillis(), block, ticks, clean, spread);
+		if (inShaft) meter.onBreak(System.currentTimeMillis(), block, ticks, clean, spread);
+	}
+
+	// every tick on the same block, so a slow block isnt a pause
+	public void onStillMining() {
+		if (inShaft) meter.onHit(System.currentTimeMillis());
 	}
 
 	public boolean boosting() {
@@ -163,6 +172,7 @@ public final class LiveJournal {
 	public void onWorldChange() {
 		outside.onWorldChange(System.currentTimeMillis());
 		meter.onWorldChange();
+		inShaft = false;
 	}
 
 	private void logTimerStart(boolean wasRunning) {

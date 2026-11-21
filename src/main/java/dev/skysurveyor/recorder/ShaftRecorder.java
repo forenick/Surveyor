@@ -104,9 +104,7 @@ public final class ShaftRecorder {
 		if (writer == null || pos.asLong() == lastBlockHit) return;
 		lastBlockHit = pos.asLong();
 		JsonObject event = event("block_hit");
-		event.addProperty("x", pos.getX());
-		event.addProperty("y", pos.getY());
-		event.addProperty("z", pos.getZ());
+		writePos(event, pos);
 		writer.write(event);
 	}
 
@@ -114,9 +112,7 @@ public final class ShaftRecorder {
 	public void onBlockBreak(BlockPos pos, String block, int ticks, boolean clean, boolean boost, List<String> gone) {
 		if (writer == null) return;
 		JsonObject event = event("block_break");
-		event.addProperty("x", pos.getX());
-		event.addProperty("y", pos.getY());
-		event.addProperty("z", pos.getZ());
+		writePos(event, pos);
 		event.addProperty("block", block);
 		event.addProperty("ticks", ticks);
 		event.addProperty("clean", clean);
@@ -127,6 +123,12 @@ public final class ShaftRecorder {
 			event.add("gone", array);
 		}
 		writer.write(event);
+	}
+
+	private static void writePos(JsonObject event, BlockPos pos) {
+		event.addProperty("x", pos.getX());
+		event.addProperty("y", pos.getY());
+		event.addProperty("z", pos.getZ());
 	}
 
 	public void mark(String note) {

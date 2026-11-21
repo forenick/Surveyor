@@ -25,12 +25,15 @@ public final class BlockWatch {
 	private static final int LATE_TICKS = 10;
 	// own breaks kept this long so they dont count as spread of the next block
 	private static final int OWN_TICKS = 20;
+	// game minimum, research/11 section 8. less = crosshair passing, cant be ur break
+	private static final int MIN_TICKS = 4;
 
 	private static final class Target {
 		final BlockPos pos;
 		final Block block;
 		final int since;
-		final Block[] around;
+		// refreshed while held, so neighbours that went before it arent spread
+		Block[] around;
 		int lastHit;
 		// false = looked away and came back, time says nothing
 		boolean clean = true;
@@ -51,11 +54,17 @@ public final class BlockWatch {
 	private final List<Target> left = new ArrayList<>();
 	private final Deque<Own> own = new ArrayDeque<>();
 	private Target target;
-	private ClientLevel lastLevel;
 	private int tick;
 
 	public BlockWatch(Listener listener) {
 		this.listener = listener;
+	}
+
+	// LiveTracker world change, before this ticks
+	public void reset() {
+		target = null;
+		left.clear();
+		own.clear();
 	}
 
 	// AttackBlockCallback: once per new target in survival, fabric only fires it every tick in creative
@@ -83,11 +92,7 @@ public final class BlockWatch {
 	// end of the client tick, after packets and the attack
 	public void onTick(Minecraft client) {
 		ClientLevel level = client.level;
-		if (level != lastLevel || level == null) {
-			lastLevel = level;
-			target = null;
-			left.clear();
-			own.clear();
+		if (level == null) {
 			tick++;
 			return;
 		}
@@ -99,14 +104,16 @@ public final class BlockWatch {
 			target = null;
 		}
 		if (target != null && gone(level, target)) {
-			report(level, target, tick - target.since, target.clean);
+			if (tick - target.since >= MIN_TICKS) report(level, target, tick - target.since, target.clean);
 			target = null;
+		} else if (target != null) {
+			target.around = around(level, target.pos);
 		}
 		for (Iterator<Target> it = left.iterator(); it.hasNext();) {
 			Target old = it.next();
 			if (gone(level, old)) {
 				// went the tick the crosshair moved on = still a clean time
-				report(level, old, old.lastHit - old.since + 1, old.clean && tick - old.lastHit <= 1);
+				if (held(old)) report(level, old, old.lastHit - old.since + 1, old.clean && tick - old.lastHit <= 1);
 				it.remove();
 			} else if (tick - old.lastHit > LATE_TICKS) {
 				it.remove();
@@ -114,6 +121,15 @@ public final class BlockWatch {
 		}
 		while (!own.isEmpty() && tick - own.peekFirst().tick() > OWN_TICKS) own.removeFirst();
 		tick++;
+	}
+
+	// still on a block after this tick, counts as mining
+	public boolean holding() {
+		return target != null;
+	}
+
+	private static boolean held(Target target) {
+		return target.lastHit - target.since + 1 >= MIN_TICKS;
 	}
 
 	private static boolean gone(ClientLevel level, Target target) {
@@ -138,7 +154,7 @@ public final class BlockWatch {
 			if (o.pos().equals(pos)) return true;
 		}
 		for (Target old : left) {
-			if (old.pos.equals(pos)) return true;
+			if (old.pos.equals(pos) && held(old)) return true;
 		}
 		return target != null && target.pos.equals(pos);
 	}
