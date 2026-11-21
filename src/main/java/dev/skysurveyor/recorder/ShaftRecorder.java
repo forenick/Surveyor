@@ -32,8 +32,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.debug.ChatWatch;
+import dev.skysurveyor.debug.ShaftChecks;
 import dev.skysurveyor.detection.EventText;
 import dev.skysurveyor.detection.ShaftEvent;
+import dev.skysurveyor.detection.ShaftEvent.ShaftLeft;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.mixin.PlayerTabOverlayAccessor;
@@ -41,6 +44,7 @@ import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.Settings;
 import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.GameText;
+import dev.skysurveyor.util.Guard;
 import dev.skysurveyor.util.TextUtil;
 
 // dev tool. read only, never sends anything to the server
@@ -55,6 +59,8 @@ public final class ShaftRecorder {
 
 	private RecordingWriter writer;
 	private Long autoSession;
+	private final Set<String> marked = new HashSet<>();
+	private final ChatWatch watch = ChatWatch.defaults(PATTERNS);
 	private long lastBlockHit = Long.MIN_VALUE;
 	private long startMillis;
 	private int tick;
@@ -86,6 +92,7 @@ public final class ShaftRecorder {
 		writer = new RecordingWriter(file);
 		startMillis = System.currentTimeMillis();
 		autoSession = session;
+		marked.clear();
 		// only real world changes, live tracker has none here either
 		lastLevel = client.level;
 		resetSnapshots();
@@ -180,12 +187,55 @@ public final class ShaftRecorder {
 		writer.write(event);
 	}
 
+	// quick mark hotkey, at = when the key was pressed
+	public boolean quickMark(String category, String note, long at) {
+		if (writer == null) return false;
+		JsonObject event = new JsonObject();
+		event.addProperty("t", Math.max(0, at - startMillis));
+		event.addProperty("type", "mark");
+		event.addProperty("note", note);
+		event.addProperty("auto", "key");
+		event.addProperty("category", category);
+		writer.write(event);
+		return true;
+	}
+
+	// once per kind + key per file, so claude jumps straight to the odd spots
+	private void autoMark(String kind, String key, String note) {
+		if (writer == null || !marked.add(kind + "|" + key)) return;
+		JsonObject event = event("mark");
+		event.addProperty("note", note);
+		event.addProperty("auto", kind);
+		writer.write(event);
+	}
+
+	// client thread
+	public void onError(Guard.Failure failure) {
+		if (writer == null) return;
+		JsonObject event = event("error");
+		event.addProperty("what", failure.what());
+		event.addProperty("count", failure.count());
+		event.addProperty("error", failure.error());
+		event.addProperty("frame", failure.frame());
+		writer.write(event);
+		autoMark("error", failure.what() + "|" + failure.frame(), failure.what() + ": " + failure.error());
+	}
+
+	public void onChatText(String legacy) {
+		if (writer == null) return;
+		String text = watch.unmatched(legacy);
+		if (text != null) autoMark("unmatched", ChatWatch.key(text), text);
+	}
+
 	// what live detection made of the lines above, replay checks it
 	public void onLiveEvent(ShaftEvent event) {
 		if (writer == null) return;
 		JsonObject json = event("live");
 		json.addProperty("event", EventText.of(event));
 		writer.write(json);
+		if (event instanceof ShaftLeft left) {
+			for (String failed : ShaftChecks.failed(left.shaft())) autoMark("check", failed, failed);
+		}
 	}
 
 	public void onLiveEntry(JournalEntry entry) {

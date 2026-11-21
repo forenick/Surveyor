@@ -3,6 +3,7 @@ package dev.skysurveyor.util;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -16,10 +17,24 @@ public final class Guard {
 	// display choice, a throw per tick or frame cant flood the log
 	static final int LOG_EVERY = 1000;
 	private static final Logger LOGGER = LoggerFactory.getLogger("Surveyor");
+	private static final List<Consumer<Failure>> LISTENERS = new CopyOnWriteArrayList<>();
 	private static final Guard SHARED = new Guard((what, count, error) -> {
 		if (count == 1) LOGGER.error("Error in {}, carrying on", what, error);
 		else LOGGER.error("Error in {} again ({} times), carrying on", what, count, error);
+		Failure failure = new Failure(what, count, error.toString(), ownFrame(error.getStackTrace()));
+		for (Consumer<Failure> listener : LISTENERS) {
+			try {
+				listener.accept(failure);
+			} catch (RuntimeException e) {
+				// not through the guard, it'd loop
+				LOGGER.warn("Error listener failed: {}", e.toString());
+			}
+		}
 	});
+
+	// logged ones only (1st + every LOG_EVERY), any thread
+	public record Failure(String what, long count, String error, String frame) {
+	}
 
 	interface Report {
 		void failed(String what, long count, RuntimeException error);
@@ -30,6 +45,10 @@ public final class Guard {
 
 	Guard(Report report) {
 		this.report = report;
+	}
+
+	public static void addListener(Consumer<Failure> listener) {
+		LISTENERS.add(listener);
 	}
 
 	// false = it threw

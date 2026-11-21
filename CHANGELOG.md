@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.26.0-alpha.4
+
+- Mark key (unbound): marks the moment in a recording as Bug, Wrong number or Note, with an optional note.
+- Recordings mark errors, chat Surveyor doesn't know yet and corpse loots that don't add up.
+
 ### 0.26.0-alpha.3
 
 - Developer settings: Auto-record records your mining sessions, with a chat line when it starts and stops.

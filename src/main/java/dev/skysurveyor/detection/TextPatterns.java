@@ -58,6 +58,16 @@ public final class TextPatterns {
 		return match(key, text) != null;
 	}
 
+	// any pattern of any key
+	public boolean matchesAny(String text) {
+		for (List<Pattern> candidates : patterns.values()) {
+			for (Pattern pattern : candidates) {
+				if (pattern.matcher(text).find()) return true;
+			}
+		}
+		return false;
+	}
+
 	// also hypixels junk codes inside scoreboard words
 	public static String strip(String legacy) {
 		return FORMATTING.matcher(legacy).replaceAll("");

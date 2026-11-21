@@ -37,6 +37,7 @@ import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.recorder.AutoRecorder;
 import dev.skysurveyor.recorder.ShaftRecorder;
 import dev.skysurveyor.screen.JournalScreen;
+import dev.skysurveyor.screen.QuickMarkScreen;
 import dev.skysurveyor.screen.SettingsScreen;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.util.DataFolder;
@@ -76,6 +77,10 @@ public class Surveyor implements ClientModInitializer {
 	private static final KeyMapping JOURNAL_KEY = new KeyMapping("key.shaftjournal.journal", InputConstants.Type.KEYSYM,
 			InputConstants.UNKNOWN.getValue(), KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main")));
 
+	// unbound, only opens our own screen
+	private static final KeyMapping MARK_KEY = new KeyMapping("key.skysurveyor.mark", InputConstants.Type.KEYSYM,
+			InputConstants.UNKNOWN.getValue(), JOURNAL_KEY.getCategory());
+
 	// opens next tick once the chat screen is closed
 	private boolean openJournal;
 	private boolean openSettings;
@@ -92,6 +97,7 @@ public class Surveyor implements ClientModInitializer {
 			if (BLOCKS.holding()) JOURNAL.onStillMining();
 		}));
 		KeyMappingHelper.registerKeyMapping(JOURNAL_KEY);
+		KeyMappingHelper.registerKeyMapping(MARK_KEY);
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("open journal", () -> openJournalIfAsked(client)));
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Guard.run("settings + prices start", () -> {
 			Path folder = DataFolder.in(client.gameDirectory.toPath());
@@ -127,6 +133,15 @@ public class Surveyor implements ClientModInitializer {
 		TRACKER.addListener(RECORDER::onLiveEvent);
 		TRACKER.addListener(JOURNAL::onEvent);
 		TRACKER.addChatListener(JOURNAL::onChat);
+		TRACKER.addChatListener(RECORDER::onChatText);
+		// any thread, recorder is client thread only. no guard, a throw there would loop
+		Guard.addListener(failure -> Minecraft.getInstance().execute(() -> {
+			try {
+				RECORDER.onError(failure);
+			} catch (RuntimeException e) {
+				LOGGER.warn("Could not record an error: {}", e.toString());
+			}
+		}));
 		TRACKER.addListener(MONEY::onEvent);
 		TRACKER.onWorldChange(JOURNAL::onWorldChange);
 		TRACKER.onWorldChange(BLOCKS::reset);
@@ -190,6 +205,12 @@ public class Surveyor implements ClientModInitializer {
 
 	private void openJournalIfAsked(Minecraft client) {
 		while (JOURNAL_KEY.consumeClick()) openJournal = true;
+		if (MARK_KEY.consumeClick()) {
+			while (MARK_KEY.consumeClick()) {
+				// one screen per press burst
+			}
+			if (client.gui.screen() == null) client.gui.setScreen(new QuickMarkScreen(System.currentTimeMillis()));
+		}
 		if (openHud) {
 			openHud = false;
 			// no parent, done goes back to the game

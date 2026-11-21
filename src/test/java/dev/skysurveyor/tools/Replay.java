@@ -33,7 +33,7 @@ import dev.skysurveyor.recorder.RecordingFiles;
 import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.util.Format;
 
-// dev tool, not in the jar. ./gradlew replay --args="<recording> [--raw] [--cold]"
+// dev tool, not in the jar. ./gradlew replay --args="<recording> [--raw] [--cold] [--marks]"
 public final class Replay {
 	private static final String INDENT = "          ";
 	// live + replay entry of the same shaft, enteredAt off by a ms or so
@@ -67,14 +67,17 @@ public final class Replay {
 	public static void main(String[] args) throws IOException {
 		boolean raw = false;
 		boolean cold = false;
+		boolean marks = false;
 		String name = null;
 		for (String arg : args) {
 			switch (arg) {
 				case "--raw" -> raw = true;
 				case "--cold" -> cold = true;
+				case "--marks" -> marks = true;
 				default -> {
 					if (arg.startsWith("--")) {
-						System.err.println("Unknown option " + arg + ". Options: --raw (unmatched chat, titles), --cold (cold changes)");
+						System.err.println("Unknown option " + arg
+								+ ". Options: --raw (unmatched chat, titles), --cold (cold changes), --marks (marks + the lines around them)");
 						System.exit(1);
 					}
 					name = arg;
@@ -86,7 +89,8 @@ public final class Replay {
 			System.err.println("No recording found" + (name == null ? " in " + RecordingReplay.RECORDINGS.toAbsolutePath().normalize() : ": " + name));
 			System.exit(1);
 		}
-		new Replay(raw, cold).run(file);
+		if (marks) Marks.print(file, RecordingReplay.read(file));
+		else new Replay(raw, cold).run(file);
 	}
 
 	// newest in ../Recordings, a name in there, or any path
@@ -260,7 +264,7 @@ public final class Replay {
 		System.out.println(String.format(Locale.ROOT, "%9s  %s", time(now), text));
 	}
 
-	private static String time(long millis) {
+	static String time(long millis) {
 		long tenths = millis / 100;
 		long seconds = tenths / 10;
 		if (seconds >= 3600) {

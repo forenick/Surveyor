@@ -32,6 +32,20 @@ class GuardTest {
 	}
 
 	@Test
+	void listenersHearLoggedFailures() {
+		List<Guard.Failure> heard = new ArrayList<>();
+		Guard.addListener(failure -> {
+			throw new IllegalStateException("broken listener");
+		});
+		Guard.addListener(heard::add);
+		assertFalse(Guard.run("listener test", () -> Integer.parseInt("x")));
+		Guard.Failure failure = heard.stream().filter(f -> f.what().equals("listener test")).findFirst().orElseThrow();
+		assertEquals(1, failure.count());
+		assertTrue(failure.error().startsWith("java.lang.NumberFormatException"));
+		assertTrue(failure.frame().contains("GuardTest"), failure.frame());
+	}
+
+	@Test
 	void errorsAreNotCaught() {
 		assertThrows(StackOverflowError.class, () -> guard.attempt("hud", () -> {
 			throw new StackOverflowError();
