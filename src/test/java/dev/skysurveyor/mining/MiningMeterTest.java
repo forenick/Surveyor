@@ -177,7 +177,7 @@ class MiningMeterTest {
 		// 6 stone went w/ a stone block, as in the recording
 		meter.onBreak(now + 200, STONE, 4, true, MiningMeter.spread(STONE, List.of(STONE, STONE, STONE, STONE, STONE, STONE)));
 		MiningStats stats = meter.stats(0, now + 200);
-		assertEquals(121, stats.blocks());
+		assertEquals(120, stats.blocks(), "the stone isnt the shafts block");
 		assertEquals(20, stats.spread());
 	}
 
@@ -210,7 +210,27 @@ class MiningMeterTest {
 		MiningStats stats = meter.stats(0, now + 200);
 		assertEquals(11.0, stats.blockTicks());
 		assertEquals(11.0, stats.shownTicks());
-		assertTrue(stats.ticks() < 11.0, "the mix is lower: " + stats.ticks());
+		assertEquals(11.0, stats.ticks(), "stone isnt counted since alpha.17");
+	}
+
+	// recording 8 (PERI_C, 2026-11-21): 821 insta-mined hard stone, 554 peridot blocks + 500 panes
+	@Test
+	void instaMinedStoneIsNotTheMainBlock() {
+		MiningMeter meter = new MiningMeter();
+		long now = 0;
+		for (int i = 0; i < 100; i++) {
+			now += 11 * 50L;
+			meter.onBreak(now, i % 2 == 0 ? "green_stained_glass" : "green_stained_glass_pane", 11, true, 0);
+			// 2 stone a gem block, 1 tick each, 6 more going w/ each
+			meter.onBreak(now + 100, STONE, 1, false, 6);
+			meter.onBreak(now + 200, STONE, 1, false, 6);
+		}
+		MiningStats stats = meter.stats(0, now + 200);
+		assertEquals("green_stained_glass", stats.block());
+		assertEquals(100, stats.blocks());
+		assertEquals(0, stats.spread());
+		assertEquals(11.0, stats.ticks());
+		assertEquals(1.0, Efficiency.of(stats), 0.01);
 	}
 
 	@Test

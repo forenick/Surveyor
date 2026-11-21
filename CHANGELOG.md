@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.26.0-alpha.17
+
+- Efficiency counts only the shaft's gem, not the Hard Stone you break on the way.
+
 ### 0.26.0-alpha.16
 
 - Efficiency HUD line can show a line of your last minutes, with your usual for that shaft type.

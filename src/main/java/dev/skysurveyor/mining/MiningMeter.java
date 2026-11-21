@@ -2,6 +2,7 @@ package dev.skysurveyor.mining;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -18,6 +19,8 @@ public final class MiningMeter {
 	static final long PAUSE_MILLIS = 5_000;
 	static final String BOOST = "Mining Speed Boost";
 	static final long TICK_MILLIS = 50;
+	// a look away doesnt make a block the main one
+	private static final int TIME_CAP = 40;
 
 	// clean = hit w/o a break until it went, only those time a kind
 	private record Break(long at, String block, int ticks, boolean clean, boolean boost, int spread) {
@@ -133,10 +136,10 @@ public final class MiningMeter {
 		int normal = 0;
 		int boosted = 0;
 		for (Break b : breaks) {
-			if (b.at() < start) continue;
+			// the main block only. insta-mined hard stone was 5,400 blocks in one shaft (recording 8)
+			if (b.at() < start || !sameKind(b.block(), main)) continue;
 			blocks++;
-			// the shafts own gem only, stone has its own spread
-			if (sameKind(b.block(), main)) spread += b.spread();
+			spread += b.spread();
 			double time = times.computeIfAbsent(new Kind(b.block(), b.boost()), kind -> breakTime(kind, from));
 			if (b.boost()) {
 				boostTicks += time;
@@ -156,11 +159,11 @@ public final class MiningMeter {
 	}
 
 	// own blocks in [from, to) against nonstop at the given break times. null = nothing to say
-	public Double window(long from, long to, Double ticks, Double boostTicks) {
+	public Double window(long from, long to, String main, Double ticks, Double boostTicks) {
 		if (to <= from) return null;
 		int blocks = 0;
 		for (Break b : breaks) {
-			if (b.at() >= from && b.at() < to) blocks++;
+			if (b.at() >= from && b.at() < to && sameKind(b.block(), main)) blocks++;
 		}
 		double nonstop = Efficiency.nonstop(to - from, boostMillis(from, to), ticks, boostTicks);
 		return nonstop <= 0 ? null : blocks / nonstop;
@@ -178,14 +181,27 @@ public final class MiningMeter {
 	}
 
 	// most broken kind, ties = first seen
+	// the kind u spent most ticks on, block + pane together, then its most broken id. ties = first seen
+	// by time not count: hard stone goes in 1 tick, 821 stone against 554 peridot blocks in recording 8
 	private String mainBlock() {
-		Map<String, Integer> counts = new HashMap<>();
+		Map<String, Long> time = new LinkedHashMap<>();
+		for (Break b : breaks) time.merge(base(b.block()), (long) Math.min(b.ticks(), TIME_CAP), Long::sum);
+		String kind = null;
+		for (Map.Entry<String, Long> e : time.entrySet()) {
+			if (kind == null || e.getValue() > time.get(kind)) kind = e.getKey();
+		}
+		Map<String, Integer> counts = new LinkedHashMap<>();
 		String main = null;
 		for (Break b : breaks) {
+			if (!base(b.block()).equals(kind)) continue;
 			int count = counts.merge(b.block(), 1, Integer::sum);
 			if (main == null || count > counts.get(main)) main = b.block();
 		}
 		return main;
+	}
+
+	private static String base(String block) {
+		return block.endsWith("_pane") ? block.substring(0, block.length() - "_pane".length()) : block;
 	}
 
 	// MODE_MIN clean breaks = their most common time, fewer = the average, none = the shortest unclean one
