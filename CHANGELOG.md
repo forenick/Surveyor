@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.26.0-alpha.22
+
+- Fossil Essence from shaft fossils counts in your coins, at the Bazaar price.
+- Fossil Essence HUD line.
+
 ### 0.26.0-alpha.21
 
 - Crystals you collect in crystal shafts now count.

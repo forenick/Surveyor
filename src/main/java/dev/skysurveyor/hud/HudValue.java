@@ -21,6 +21,7 @@ public enum HudValue {
 	SESSION_CORPSE_FINE("session_corpse_fine", "Corpse gems (Fine)", Group.SESSION, Kind.DECIMAL, "Corpse Fine: ", Range.values()),
 	// in the metal tier setting
 	MINED_METAL("mined_metal", "Mined metal", Group.SESSION, Kind.DECIMAL, "Mined metal: ", Range.values()),
+	FOSSIL_ESSENCE("fossil_essence", "Fossil Essence", Group.SESSION, Kind.INTEGER, "Fossil Essence: ", Range.values()),
 	SPAWN_TIMER("spawn_timer", "Spawn timer", Group.SPAWN, Kind.TIME, "Spawn: "),
 	// shafts since the last one of the lines shaft type
 	DRYSTREAK("drystreak", "Drystreak", Group.SPAWN, Kind.INTEGER, "Jasper drystreak: "),
@@ -168,7 +169,7 @@ public enum HudValue {
 		static final List<String> CORPSES = CorpseType.ORDER.stream().map(HudValue::targetTag).toList();
 		// Add line order, docs/hud-rethink.md
 		static final List<HudValue> LISTED = List.of(SPAWN_TIMER, AVERAGE_SPAWN, SINCE_LAST_SHAFT, DRYSTREAK, PITY, SESSION_SHAFTS,
-				SHAFTS_PER_HOUR, SHAFTS_TODAY, SESSION_POWDER, SESSION_CORPSE_FINE, MINED_METAL, CORPSES_LOOTED, SHAFT_TYPE,
+				SHAFTS_PER_HOUR, SHAFTS_TODAY, SESSION_POWDER, SESSION_CORPSE_FINE, MINED_METAL, FOSSIL_ESSENCE, CORPSES_LOOTED, SHAFT_TYPE,
 				SHAFT_TIME, SHAFT_CORPSES, SHAFT_COLD, SHAFT_CAMPFIRES, COINS, COINS_PER_SHAFT, OUTSIDE_COINS, DROPS, EFFICIENCY, SESSION_TIME,
 				PERSONAL_BEST, FPS, PING, TPS, CLOCK, MOD_VERSION, MINECRAFT_VERSION);
 
@@ -358,6 +359,8 @@ public enum HudValue {
 			case SESSION_POWDER, SHAFT_COLD -> "b";
 			// fine = rare
 			case SESSION_CORPSE_FINE -> "9";
+			// games essence colour
+			case FOSSIL_ESSENCE -> "d";
 			// games colour for the pity number
 			case PITY -> "e";
 			default -> null;
@@ -475,6 +478,8 @@ public enum HudValue {
 			case SESSION_CORPSE_FINE -> "Gemstones from corpse loot, counted in Fine. 80 Rough make a Flawed, 80 Flawed a Fine.";
 			case MINED_METAL -> "Tungsten mined in Tungsten shafts and Umber in Umber shafts, in your Metal tier setting. "
 					+ "Counted from Sacks messages, so it goes up every 30 s.";
+			case FOSSIL_ESSENCE -> "Fossil Essence from mining fossils in shafts. The game only shows the last block's, so it's "
+					+ "the fossil blocks you broke times the average shown.";
 			case SPAWN_TIMER -> "Mining time since your last shaft. Block hits and pickaxe abilities in the Dwarven Mines "
 					+ "count, gaps over 40 s count as 40 s.";
 			case DRYSTREAK -> "Shafts since your last shaft of one type, f.e. Jasper. Any variant counts. 0 while you're in one.";

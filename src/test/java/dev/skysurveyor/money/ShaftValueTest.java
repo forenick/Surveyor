@@ -11,6 +11,7 @@ import dev.skysurveyor.detection.CorpseLoot;
 import dev.skysurveyor.detection.ItemCount;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.EntryBuilder;
+import dev.skysurveyor.journal.FossilYield;
 import dev.skysurveyor.journal.GemYield;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.MetalYield;
@@ -274,6 +275,22 @@ class ShaftValueTest {
 		assertTrue(value.unpriced().stream().anyMatch(l -> l.item().equals("Caged Wisp")));
 		assertTrue(value.unpriced().stream().anyMatch(l -> l.part() == Part.SCRAP));
 		assertEquals(0, value.corpses().get(1).key(), 1e-6);
+	}
+
+	@Test
+	void fossilEssenceAtTheSellPrice() {
+		Map<String, ItemPrice> prices = new HashMap<>(PRICES);
+		prices.put("ESSENCE_FOSSIL", bz(1_700, 1_900));
+		JournalEntry entry = EntryBuilder.from(entry()).fossil(new FossilYield(43, 17, 112)).build();
+		ShaftValue value = ShaftValue.of(entry, prices::get, MoneySettings.DEFAULTS, IDS, PATTERNS);
+		assertEquals(List.of(new Line(Part.FOSSIL, "Fossil Essence", 283, 283 * 1_700 * TAX)),
+				value.lines().stream().filter(l -> l.part() == Part.FOSSIL).toList());
+		assertTrue(ShaftValue.snapshot(entry, prices::get, MoneySettings.DEFAULTS, IDS, PATTERNS).containsKey("ESSENCE_FOSSIL"));
+		// no npc price
+		ShaftValue ironman = ShaftValue.of(entry, prices::get, MoneySettings.DEFAULTS.withIronman(true), IDS, PATTERNS);
+		assertTrue(ironman.unpriced().stream().anyMatch(l -> l.part() == Part.FOSSIL));
+		assertTrue(ShaftValue.of(entry(), prices::get, MoneySettings.DEFAULTS, IDS, PATTERNS).lines().stream()
+				.noneMatch(l -> l.part() == Part.FOSSIL));
 	}
 
 	@Test

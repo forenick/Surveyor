@@ -33,6 +33,8 @@ class HudPeriodsTest {
 					List.of("Corpse Fine this shaft: ", "Corpse Fine: ", "Corpse Fine/h: ", "Corpse Fine all-time: ")),
 			Map.entry(HudValue.MINED_METAL,
 					List.of("Mined metal this shaft: ", "Mined metal: ", "Mined metal/h: ", "Mined metal all-time: ")),
+			Map.entry(HudValue.FOSSIL_ESSENCE,
+					List.of("Fossil Essence this shaft: ", "Fossil Essence: ", "Fossil Essence/h: ", "Fossil Essence all-time: ")),
 			Map.entry(HudValue.COINS, List.of("Coins this shaft: ", "Coins: ", "Coins/h: ", "Coins all-time: ")),
 			Map.entry(HudValue.COINS_PER_SHAFT, Arrays.asList(null, "Coins/shaft: ", null, "Coins/shaft all-time: ")),
 			Map.entry(HudValue.OUTSIDE_COINS, Arrays.asList(null, "Outside coins: ", "Outside coins/h: ", "Outside coins all-time: ")),
@@ -245,7 +247,7 @@ class HudPeriodsTest {
 		assertEquals(HudValue.SHAFTS_TODAY.periods(), HudValue.SESSION_SHAFTS.periods(), "same family both ways");
 		assertEquals("Today", HudValue.SHAFTS_TODAY.period(null).name());
 		assertEquals("Per hour", HudValue.SHAFTS_PER_HOUR.period(null).name());
-		assertEquals(28, HudValue.listed().stream().filter(HudValue::inAddLine).count(), "28 rows in Add line");
+		assertEquals(29, HudValue.listed().stream().filter(HudValue::inAddLine).count(), "29 rows in Add line");
 		assertEquals(HudValue.values().length, HudValue.listed().size(), "every value listed once");
 	}
 

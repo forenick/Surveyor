@@ -318,6 +318,18 @@ class JournalTest {
 		assertTrue(text.contains("§9Lapis 1/1§7, §fUmber 0/1§7, §fTungsten 0/2"), text);
 	}
 
+	// jade fossil 2:17 to 2:26: 43 quartz blocks (42 + 1 spread), 17 bars after a break summing 112
+	@Test
+	void recording7FossilEssence() throws IOException {
+		Path recording = RecordingReplay.RECORDINGS.resolve("2026-11-21_19-12-23.jsonl.gz");
+		assumeTrue(Files.exists(recording), "Recording not available: " + recording);
+		replay(recording);
+		JournalEntry jade = entries.stream().filter(entry -> "JADE_1".equals(entry.shaftId())).findFirst().orElseThrow();
+		assertEquals(new FossilYield(43, 17, 112), jade.fossil());
+		assertEquals(283, jade.fossilEssence());
+		assertTrue(entries.stream().filter(entry -> !"JADE_1".equals(entry.shaftId())).allMatch(entry -> entry.fossil() == null));
+	}
+
 	@Test
 	void summaryOfRecording3() throws IOException {
 		Path recording = RecordingReplay.RECORDINGS.resolve("2026-11-11_14-13-53.jsonl");

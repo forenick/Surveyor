@@ -73,6 +73,10 @@ public sealed interface ShaftEvent {
 	record ScrapFound() implements ShaftEvent {
 	}
 
+	// action bar, the last fossil blocks amount only. sent when the bar changes
+	record FossilEssence(int amount) implements ShaftEvent {
+	}
+
 	// f.e. "Aquamarine Crystal"
 	record CrystalFound(String item) implements ShaftEvent {
 	}

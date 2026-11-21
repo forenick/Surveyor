@@ -1110,8 +1110,8 @@ class HudTest {
 
 	@Test
 	void totalsAddUp() {
-		assertEquals(new Totals(3, 30, 1.5, 0, 0, 480, Map.of()),
-				new Totals(1, 10, 0.5, 0, 0, 160, Map.of()).plus(new Totals(2, 20, 1, 0, 0, 320, Map.of())));
+		assertEquals(new Totals(3, 30, 1.5, 0, 0, 480, Map.of(), 0),
+				new Totals(1, 10, 0.5, 0, 0, 160, Map.of(), 0).plus(new Totals(2, 20, 1, 0, 0, 320, Map.of(), 0)));
 	}
 
 	@Test
@@ -1323,7 +1323,7 @@ class HudTest {
 		assertEquals("§7Spawn time last shaft: §f-", HudBoxText.lines(box, outside, false).getFirst());
 		spawn.setRange(Range.ALL_TIME);
 		assertEquals("§7Avg spawn all-time: §f1:31", HudBoxText.lines(box, HudData.EXAMPLE, false).getFirst());
-		assertEquals(Long.valueOf(15), new Totals(2, 0, 0, 30, 2, 0, Map.of()).averageSpawn());
+		assertEquals(Long.valueOf(15), new Totals(2, 0, 0, 30, 2, 0, Map.of(), 0).averageSpawn());
 		assertNull(Totals.NONE.averageSpawn());
 	}
 

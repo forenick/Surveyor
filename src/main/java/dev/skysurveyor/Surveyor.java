@@ -81,6 +81,7 @@ public class Surveyor implements ClientModInitializer {
 	// reads the clients world only
 	private static final BlockWatch BLOCKS = new BlockWatch((pos, block, ticks, clean, gone) -> {
 		Guard.run("recorder block break", () -> RECORDER.onBlockBreak(pos, block, ticks, clean, JOURNAL.boosting(), gone));
+		Guard.run("tracker block break", () -> TRACKER.onBlockBreak(block, gone));
 		Guard.run("journal block break", () -> JOURNAL.onBlockBreak(block, ticks, clean, gone));
 	});
 

@@ -15,6 +15,7 @@ import dev.skysurveyor.detection.ShaftEvent.CrystalFound;
 import dev.skysurveyor.detection.ShaftEvent.CrystalOwned;
 import dev.skysurveyor.detection.ShaftEvent.ExitBonus;
 import dev.skysurveyor.detection.ShaftEvent.ExtraCorpses;
+import dev.skysurveyor.detection.ShaftEvent.FossilEssence;
 import dev.skysurveyor.detection.ShaftEvent.FrozeToDeath;
 import dev.skysurveyor.detection.ShaftEvent.KeySaved;
 import dev.skysurveyor.detection.ShaftEvent.MayhemBuff;
@@ -74,6 +75,11 @@ public final class Shaft {
 	private final Map<String, Long> notMinedInSacks = new LinkedHashMap<>();
 	// display choice, unconfirmed. loot block + msg come in the same click
 	static final long KEY_SAVED_WINDOW = 3_000;
+	// fossil blocks u broke, the bar only shows the last ones essence: essence = blocks x avg of the bars after a break
+	private int fossilBlocks;
+	private int essenceSamples;
+	private long essenceShown;
+	private boolean essencePending;
 	// goes up on every change but cold, so callers can cache
 	private int version;
 
@@ -124,6 +130,14 @@ public final class Shaft {
 			case CampfirePlaced placed -> campfiresPlaced.add(now);
 			case CampfireUsed used -> campfireColds.add(cold);
 			case ScrapFound scrap -> scrapFound++;
+			// 1st bar after a new block, lingering bars would weigh the last block twice
+			case FossilEssence essence -> {
+				if (essencePending) {
+					essenceSamples++;
+					essenceShown += essence.amount();
+					essencePending = false;
+				}
+			}
 			case CrystalFound crystal -> crystals.add(crystal.item());
 			// each click runs twice: find = FOUND + 1 owned, owned crystal = 2 owned (recordings)
 			case CrystalOwned owned -> {
@@ -145,6 +159,12 @@ public final class Shaft {
 			default -> {
 			}
 		}
+	}
+
+	void addFossilBlocks(int count) {
+		version++;
+		fossilBlocks += count;
+		essencePending = true;
 	}
 
 	void setId(ShaftId id) {
@@ -265,6 +285,19 @@ public final class Shaft {
 
 	public List<String> crystals() {
 		return Collections.unmodifiableList(crystals);
+	}
+
+	public int fossilBlocks() {
+		return fossilBlocks;
+	}
+
+	public int essenceSamples() {
+		return essenceSamples;
+	}
+
+	// sum of the sampled bars
+	public long essenceShown() {
+		return essenceShown;
 	}
 
 	public int pristineProcs() {

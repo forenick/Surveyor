@@ -18,6 +18,7 @@ import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.hud.HudValue.Range;
 import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.CorpseCounts;
+import dev.skysurveyor.journal.FossilYield;
 import dev.skysurveyor.journal.GemYield;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats;
@@ -145,14 +146,15 @@ public final class HudData {
 
 	// spawnMillis over timedSpawns shafts, for the avg. metal = shafts own metal in raw. looted = corpse type -> count
 	public record Totals(long shafts, long powder, double fine, long spawnMillis, long timedSpawns, double metal,
-			Map<String, Long> looted) {
-		public static final Totals NONE = new Totals(0, 0, 0, 0, 0, 0, Map.of());
+			Map<String, Long> looted, long essence) {
+		public static final Totals NONE = new Totals(0, 0, 0, 0, 0, 0, Map.of(), 0);
 
 		public Totals plus(Totals other) {
 			Map<String, Long> sum = new HashMap<>(looted);
 			other.looted.forEach((type, count) -> sum.merge(type, count, Long::sum));
 			return new Totals(shafts + other.shafts, powder + other.powder, fine + other.fine,
-					spawnMillis + other.spawnMillis, timedSpawns + other.timedSpawns, metal + other.metal, Map.copyOf(sum));
+					spawnMillis + other.spawnMillis, timedSpawns + other.timedSpawns, metal + other.metal, Map.copyOf(sum),
+					essence + other.essence);
 		}
 
 		public long looted(String type) {
@@ -169,8 +171,10 @@ public final class HudData {
 			long spawn = 0;
 			long timed = 0;
 			double metal = 0;
+			long essence = 0;
 			Map<String, Long> looted = new HashMap<>();
 			for (JournalEntry entry : entries) {
+				essence += entry.fossilEssence();
 				addLooted(looted, CorpseCounts.of(entry));
 				powder += JournalStats.powder(entry);
 				fine += fine(entry.loots(), patterns);
@@ -180,15 +184,17 @@ public final class HudData {
 					timed++;
 				}
 			}
-			return new Totals(entries.size(), powder, fine, spawn, timed, metal, Map.copyOf(looted));
+			return new Totals(entries.size(), powder, fine, spawn, timed, metal, Map.copyOf(looted), essence);
 		}
 
 		public static Totals of(Shaft shaft, TextPatterns patterns) {
 			MetalYield metal = MetalYield.of(shaft);
+			FossilYield fossil = FossilYield.of(shaft);
 			Map<String, Long> looted = new HashMap<>();
 			addLooted(looted, CorpseCounts.of(shaft));
 			return new Totals(1, JournalStats.powder(shaft.loots(), shaft.exitPowder()), fine(shaft.loots(), patterns), 0, 0,
-					metal == null ? 0 : metal.in(MetalYield.RAW), Map.copyOf(looted));
+					metal == null ? 0 : metal.in(MetalYield.RAW), Map.copyOf(looted),
+					fossil == null ? 0 : fossil.essence());
 		}
 
 		private static void addLooted(Map<String, Long> looted, Map<String, CorpseCount> counts) {
@@ -237,17 +243,20 @@ public final class HudData {
 		data.put(HudValue.SESSION_POWDER, totals.powder());
 		data.put(HudValue.SESSION_CORPSE_FINE, totals.fine());
 		data.put(HudValue.MINED_METAL, totals.metal() / perTier);
+		data.put(HudValue.FOSSIL_ESSENCE, totals.essence());
 		// so the editor shows all examples, not mixed w/ zeros
 		if (session.summary() == null) data.placeholders(Range.SESSION);
 		data.put(HudValue.SESSION_SHAFTS, Range.ALL_TIME, allTime.shafts());
 		data.put(HudValue.SESSION_POWDER, Range.ALL_TIME, allTime.powder());
 		data.put(HudValue.SESSION_CORPSE_FINE, Range.ALL_TIME, allTime.fine());
 		data.put(HudValue.MINED_METAL, Range.ALL_TIME, allTime.metal() / perTier);
+		data.put(HudValue.FOSSIL_ESSENCE, Range.ALL_TIME, allTime.essence());
 		if (allTime.shafts() == 0) data.placeholders(Range.ALL_TIME);
 		if (thisShaft != null) {
 			data.put(HudValue.SESSION_POWDER, Range.SHAFT, thisShaft.powder());
 			data.put(HudValue.SESSION_CORPSE_FINE, Range.SHAFT, thisShaft.fine());
 			data.put(HudValue.MINED_METAL, Range.SHAFT, thisShaft.metal() / perTier);
+			data.put(HudValue.FOSSIL_ESSENCE, Range.SHAFT, thisShaft.essence());
 		}
 		for (String type : CorpseType.ORDER) {
 			String target = HudValue.targetTag(type);
@@ -270,6 +279,8 @@ public final class HudData {
 			if (powderPerHour != null) data.put(HudValue.SESSION_POWDER, Range.PER_HOUR, Math.round(powderPerHour));
 			data.put(HudValue.SESSION_CORPSE_FINE, Range.PER_HOUR, summary.perHour(totals.fine(), now));
 			data.put(HudValue.MINED_METAL, Range.PER_HOUR, summary.perHour(totals.metal() / perTier, now));
+			Double essencePerHour = summary.perHour(totals.essence(), now);
+			if (essencePerHour != null) data.put(HudValue.FOSSIL_ESSENCE, Range.PER_HOUR, Math.round(essencePerHour));
 		}
 		data.put(HudValue.SPAWN_TIMER, spawnTimer);
 		data.inShaft = shaft != null;
@@ -478,6 +489,10 @@ public final class HudData {
 				.put(HudValue.MINED_METAL, 301.3)
 				.put(HudValue.MINED_METAL, Range.PER_HOUR, 98.6)
 				.put(HudValue.MINED_METAL, Range.ALL_TIME, 2_140.7)
+				.put(HudValue.FOSSIL_ESSENCE, Range.SHAFT, 283L)
+				.put(HudValue.FOSSIL_ESSENCE, 1_131L)
+				.put(HudValue.FOSSIL_ESSENCE, Range.PER_HOUR, 566L)
+				.put(HudValue.FOSSIL_ESSENCE, Range.ALL_TIME, 6_412L)
 				.put(HudValue.SPAWN_TIMER, 102_000L)
 				.put(HudValue.DRYSTREAK, 12L)
 				.pity(new TabListParser.Pity(1_498, 2_000))
