@@ -39,7 +39,7 @@ public final class AutoRecorder {
 		switch (rule.next(on, recorder.isRecording(), recorder.autoSession(), id, inArea.getAsBoolean())) {
 			case START -> {
 				try {
-					recorder.start(client, id);
+					recorder.start(client, id, false);
 					chat(client, "§7[Surveyor] Auto-recording started.");
 				} catch (IOException e) {
 					ShaftRecorder.LOGGER.error("Could not start auto recording", e);

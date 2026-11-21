@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.26.0-alpha.10
+
+- /sv record start extra also records boss bars and sounds.
+
 ### 0.26.0-alpha.9
 
 - A patterns.txt in the skysurveyor folder adds to or fixes Surveyor's chat patterns, /sv debug reload reloads it.

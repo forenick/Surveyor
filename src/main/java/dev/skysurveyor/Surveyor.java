@@ -200,7 +200,8 @@ public class Surveyor implements ClientModInitializer {
 				.then(ClientCommands.literal("settings").executes(this::openSettings))
 				.then(ClientCommands.literal("hud").executes(this::openHud))
 				.then(ClientCommands.literal("record")
-						.then(ClientCommands.literal("start").executes(this::startRecording))
+						.then(ClientCommands.literal("start").executes(context -> startRecording(context, false))
+								.then(ClientCommands.literal("extra").executes(context -> startRecording(context, true))))
 						.then(ClientCommands.literal("stop").executes(this::stopRecording)))
 				.then(ClientCommands.literal("debug")
 						.then(ClientCommands.literal("info").executes(this::copyDebugInfo))
@@ -275,9 +276,10 @@ public class Surveyor implements ClientModInitializer {
 				.map(mod -> mod.getMetadata().getVersion().getFriendlyString()).orElse(null);
 	}
 
-	private int startRecording(CommandContext<FabricClientCommandSource> context) {
+	// extra = boss bar + sounds, to find out if hypixel uses them in the mines
+	private int startRecording(CommandContext<FabricClientCommandSource> context, boolean extra) {
 		try {
-			Path file = RECORDER.start(context.getSource().getClient());
+			Path file = RECORDER.start(context.getSource().getClient(), null, extra);
 			context.getSource().sendFeedback(Component.literal("§a[Surveyor] Recording to " + file.getFileName()));
 		} catch (IOException e) {
 			context.getSource().sendError(Component.literal("[Surveyor] Could not start recording: " + e.getMessage()));

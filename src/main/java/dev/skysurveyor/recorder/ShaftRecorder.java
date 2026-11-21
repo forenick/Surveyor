@@ -16,6 +16,7 @@ import java.util.Set;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.LerpingBossEvent;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
@@ -24,9 +25,12 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Inventory;
@@ -47,6 +51,7 @@ import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.ShaftEvent.ShaftLeft;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.JournalEntry;
+import dev.skysurveyor.mixin.BossHealthOverlayAccessor;
 import dev.skysurveyor.mixin.PlayerTabOverlayAccessor;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.Settings;
@@ -71,6 +76,9 @@ public final class ShaftRecorder {
 	private final ChatWatch watch = ChatWatch.defaults(PATTERNS);
 	private final NameMask names = NameMask.defaults();
 	private boolean anonymize;
+	private boolean extra;
+	// none = nothing to write at start
+	private String lastBossBars = "[]";
 	// static bc describeItem is, client thread only
 	private static boolean skipProfiles;
 	private long lastBlockHit = Long.MIN_VALUE;
@@ -92,11 +100,11 @@ public final class ShaftRecorder {
 
 	// manual
 	public Path start(Minecraft client) throws IOException {
-		return start(client, null);
+		return start(client, null, false);
 	}
 
-	// session != null = auto record, stops when that session ends
-	public Path start(Minecraft client, Long session) throws IOException {
+	// session != null = auto record, stops when that session ends. extra = boss bar + sounds too
+	public Path start(Minecraft client, Long session, boolean extra) throws IOException {
 		stop();
 		Path folder = folder(client);
 		String name = LocalDateTime.now().format(FILE_NAME);
@@ -106,6 +114,8 @@ public final class ShaftRecorder {
 		writer = new RecordingWriter(file);
 		startMillis = System.currentTimeMillis();
 		autoSession = session;
+		this.extra = extra;
+		lastBossBars = "[]";
 		marked.clear();
 		names.reset();
 		anonymize = Surveyor.SETTINGS.get().dev().isAnonymize();
@@ -128,6 +138,7 @@ public final class ShaftRecorder {
 		}
 		event.add("settings", LiveSettings.toJson(Surveyor.SETTINGS.get()));
 		if (anonymize) event.addProperty("anonymized", true);
+		if (extra) event.addProperty("extra", true);
 		// replay needs the same patterns
 		if (!TextPatterns.overrides().isEmpty()) {
 			JsonArray overrides = new JsonArray();
@@ -314,6 +325,7 @@ public final class ShaftRecorder {
 
 		// contents come a few ticks after it opens
 		if (tick % 5 == 0) recordScreen(client.gui.screen());
+		if (extra && tick % 10 == 0) recordBossBars(client);
 		if (tick % 10 == 0) {
 			recordScoreboard(client.level.getScoreboard());
 			recordTabList(client);
@@ -356,6 +368,40 @@ public final class ShaftRecorder {
 		event.addProperty("title", title);
 		if (update) event.addProperty("update", true);
 		event.add("slots", slots);
+		write(event);
+	}
+
+	// extra mode. unknown if skyblock shows one in the mines, this finds out
+	private void recordBossBars(Minecraft client) {
+		JsonArray bars = new JsonArray();
+		for (LerpingBossEvent bar : ((BossHealthOverlayAccessor) client.gui.hud.getBossOverlay()).skysurveyor$getEvents().values()) {
+			JsonObject json = new JsonObject();
+			json.addProperty("name", TextUtil.toLegacy(bar.getName()));
+			json.addProperty("progress", Math.round(bar.getProgress() * 100) / 100.0);
+			json.addProperty("color", bar.getColor().name());
+			bars.add(json);
+		}
+		String signature = bars.toString();
+		if (signature.equals(lastBossBars)) return;
+		lastBossBars = signature;
+		JsonObject event = event("bossbar");
+		event.add("bars", bars);
+		write(event);
+	}
+
+	// extra mode, packet thread = client thread (after ensureRunningOnSameThread)
+	public void onSound(Holder<SoundEvent> sound, SoundSource source, double x, double y, double z, float volume, float pitch, Integer entity) {
+		if (writer == null || !extra) return;
+		String id = sound.unwrapKey().map(key -> key.identifier().toString()).orElseGet(() -> sound.value().location().toString());
+		String path = id.startsWith("minecraft:") ? id.substring("minecraft:".length()) : id;
+		if (!SoundFilter.keep(path)) return;
+		JsonObject event = event("sound");
+		event.addProperty("sound", id);
+		event.addProperty("source", source.getName());
+		if (entity != null) event.addProperty("entity", entity);
+		else addPosition(event, new Vec3(x, y, z));
+		event.addProperty("volume", Math.round(volume * 100) / 100.0);
+		event.addProperty("pitch", Math.round(pitch * 100) / 100.0);
 		write(event);
 	}
 
