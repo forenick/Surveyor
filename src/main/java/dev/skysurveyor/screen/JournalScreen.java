@@ -69,6 +69,7 @@ import dev.skysurveyor.journal.OutsideMining;
 import dev.skysurveyor.journal.StatsRange;
 import dev.skysurveyor.journal.SummaryText;
 import dev.skysurveyor.mining.Efficiency;
+import dev.skysurveyor.mining.EfficiencyStats;
 import dev.skysurveyor.mining.MiningText;
 import dev.skysurveyor.money.ChartTips;
 import dev.skysurveyor.money.CoinBreakdown;
@@ -1367,6 +1368,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			totals.child(keyValue("Campfires", "§f" + campfires.placed()
 					+ (cold == null ? "" : " §7avg at §b" + Math.round(cold) + "❄")));
 		}
+		EfficiencyStats.Summary efficiency = EfficiencyStats.of(rangeEntries);
+		if (efficiency.all() != null) totals.child(efficiencyRow(efficiency.all()));
 		totals.child(section("Corpses looted"));
 		for (String type : stats.corpsesSeen().keySet()) {
 			totals.child(corpseRow(type, stats.looted().getOrDefault(type, 0), money, stats.drops().get(type)));
@@ -1441,8 +1444,44 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			odds.child(row);
 		}
 		typeCoins(odds, money, typeSizes.name());
+		typeEfficiency(odds, efficiency, typeSizes.name());
 		columns.child(scrollColumn(Sizing.fill(STATS_RIGHT), odds));
 		content.child(columns);
+	}
+
+	private FlowLayout efficiencyRow(EfficiencyStats.Group all) {
+		FlowLayout row = keyValue("Efficiency", "§f" + Format.percent(all.median()) + " §8" + all.shafts() + (all.shafts() == 1 ? " shaft" : " shafts"));
+		List<Component> tooltip = new ArrayList<>();
+		tooltip.add(Component.literal("§fEfficiency"));
+		tooltip.add(Component.literal("§7Blocks you broke against nonstop mining"));
+		tooltip.add(Component.literal("§7Middle of your mined shafts in this range"));
+		tooltip.add(Component.literal("§8From your first gem block, no Gemstone Spread"));
+		applyTooltip(row, tooltip);
+		return row;
+	}
+
+	// best first, bar = the efficiency itself
+	private void typeEfficiency(FlowLayout column, EfficiencyStats.Summary efficiency, int nameWidth) {
+		if (efficiency.types().isEmpty()) return;
+		column.child(section("Efficiency per shaft type"));
+		int valueWidth = efficiency.types().stream().mapToInt(t -> font.width(Format.percent(t.all().median()))).max().orElse(0);
+		BarSizes sizes = new BarSizes(nameWidth, valueWidth, statsRightRoom());
+		for (EfficiencyStats.Type type : efficiency.types()) {
+			String name = shaftNames.name(type.type());
+			EfficiencyStats.Group all = type.all();
+			FlowLayout row = barRow(name, Math.min(1, all.median()), "§f" + Format.percent(all.median()),
+					0xFF000000 | shaftNames.rgb(type.type()), sizes);
+			List<Component> tooltip = new ArrayList<>();
+			tooltip.add(Component.literal("§f" + name + " §7" + Format.percent(all.median()) + " over " + all.shafts()
+					+ (all.shafts() == 1 ? " shaft" : " shafts")));
+			if (all.ticks() != null) tooltip.add(Component.literal("§7" + MiningText.ticks(all.ticks()) + " ticks a block"));
+			if (type.variants().size() > 1) {
+				type.variants().forEach((variant, group) -> tooltip.add(Component.literal("§7" + capitalized(ShaftNames.variantName(variant))
+						+ " §f" + Format.percent(group.median()) + " §8" + group.shafts())));
+			}
+			row.tooltip(tooltip);
+			column.child(row);
+		}
 	}
 
 	private FlowLayout coinsTotal(MoneyStats money, AllTime stats, boolean beforeOutside, double tax) {

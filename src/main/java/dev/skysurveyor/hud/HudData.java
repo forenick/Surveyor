@@ -554,6 +554,7 @@ public final class HudData {
 			case SESSION_SPAWN -> Format.duration(n) + " avg";
 			case SHAFT_CORPSES, SHAFT_LAPIS, SESSION_SHAFTS -> Long.toString(n);
 			case SHAFT_COLD -> n + "❄";
+			case SHAFT_EFFICIENCY -> Format.percent(v);
 			case SESSION_RATE -> Format.decimal(v);
 			case DRYSTREAK -> result.current() + " (longest " + n + ")";
 		};

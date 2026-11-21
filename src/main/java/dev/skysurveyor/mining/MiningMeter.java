@@ -147,9 +147,12 @@ public final class MiningMeter {
 			}
 		}
 		Span openPause = lastHitAt >= 0 && now - lastHitAt > PAUSE_MILLIS ? new Span(lastHitAt, now) : null;
+		Kind mainNormal = new Kind(main, false);
+		Double blockTicks = breaks.stream().anyMatch(b -> b.at() >= from && !b.boost() && b.block().equals(main))
+				? times.computeIfAbsent(mainNormal, kind -> breakTime(kind, from)) : null;
 		return new MiningStats(Math.max(0, now - start), start - entered, blocks, spread, main,
 				normal == 0 ? null : normalTicks / normal, boosted == 0 ? null : boostTicks / boosted, boostMillis(start, now),
-				total(pauses, openPause, start, now));
+				total(pauses, openPause, start, now), blockTicks);
 	}
 
 	long boostMillis(long start, long now) {

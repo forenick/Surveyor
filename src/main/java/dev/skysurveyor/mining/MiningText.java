@@ -22,7 +22,7 @@ public final class MiningText {
 		details.add("§8" + Format.number(stats.blocks()) + " blocks of " + Format.number(Math.round(Efficiency.nonstop(stats)))
 				+ " at your speed");
 		if (stats.spread() > 0) details.add("§8" + Format.number(stats.spread()) + " more from Gemstone Spread");
-		Double ticks = stats.ticks();
+		Double ticks = stats.shownTicks();
 		Double boostTicks = stats.boostTicks();
 		if (ticks != null || boostTicks != null) {
 			String line = "§8" + ticks(ticks != null ? ticks : boostTicks) + " ticks a block";
@@ -38,7 +38,7 @@ public final class MiningText {
 	}
 
 	// 13 or 12.4, an average over kinds can land between
-	static String ticks(double ticks) {
+	public static String ticks(double ticks) {
 		return Math.abs(ticks - Math.rint(ticks)) < 0.05 ? String.valueOf((long) Math.rint(ticks)) : Format.decimal(ticks);
 	}
 }

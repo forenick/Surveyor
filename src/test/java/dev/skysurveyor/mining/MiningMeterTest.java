@@ -197,6 +197,22 @@ class MiningMeterTest {
 		assertEquals(21, stats.blocks());
 	}
 
+	// recording 7: 30 stone + snow pulled the average to 10.8, the gem took 11
+	@Test
+	void theGemsOwnBreakTimeIsSavedApart() {
+		MiningMeter meter = new MiningMeter();
+		long now = 0;
+		for (int i = 0; i < 40; i++) {
+			now += 11 * 50L;
+			meter.onBreak(now, "green_stained_glass", 11, true, 0);
+			if (i % 4 == 0) meter.onBreak(now + 200, STONE, 4, true, 0);
+		}
+		MiningStats stats = meter.stats(0, now + 200);
+		assertEquals(11.0, stats.blockTicks());
+		assertEquals(11.0, stats.shownTicks());
+		assertTrue(stats.ticks() < 11.0, "the mix is lower: " + stats.ticks());
+	}
+
 	@Test
 	void pausesOverFiveSecondsAddUp() {
 		MiningMeter meter = new MiningMeter();

@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 0.26.0-alpha.15
+
+- Stats tab: your efficiency in the range and per shaft type.
+- Efficiency / shaft personal best, for shafts with 5 minutes or more of mining.
+- Ticks a block in the Mining part is the gem's own, without the stone you broke on the way.
+
 ### 0.26.0-alpha.14
 
 - Efficiency HUD line: this shaft from your first gem block, or your mining in the tunnels since the last shaft.
