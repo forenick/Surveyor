@@ -28,6 +28,7 @@ import net.minecraft.world.InteractionResult;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import dev.skysurveyor.debug.LiveDebug;
 import dev.skysurveyor.detection.LiveTracker;
 import dev.skysurveyor.hud.EditHudScreen;
 import dev.skysurveyor.hud.LiveHud;
@@ -171,6 +172,8 @@ public class Surveyor implements ClientModInitializer {
 				.then(ClientCommands.literal("record")
 						.then(ClientCommands.literal("start").executes(this::startRecording))
 						.then(ClientCommands.literal("stop").executes(this::stopRecording)))
+				.then(ClientCommands.literal("debug")
+						.then(ClientCommands.literal("info").executes(this::copyDebugInfo)))
 				.then(ClientCommands.literal("session")
 						.then(ClientCommands.literal("new").executes(this::newSession)))
 				.then(ClientCommands.literal("mark")
@@ -248,6 +251,12 @@ public class Surveyor implements ClientModInitializer {
 		context.getSource().sendFeedback(Component.literal(file == null
 				? "§e[Surveyor] Not recording."
 				: "§a[Surveyor] Saved " + file.toAbsolutePath()));
+		return 1;
+	}
+
+	private int copyDebugInfo(CommandContext<FabricClientCommandSource> context) {
+		LiveDebug.copyDebugInfo(context.getSource().getClient(),
+				() -> context.getSource().sendFeedback(Component.literal("§a[Surveyor] Debug info copied, paste it into your GitHub issue.")));
 		return 1;
 	}
 

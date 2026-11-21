@@ -32,6 +32,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 
 import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.debug.LiveDebug;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.money.PriceBook;
 import dev.skysurveyor.settings.Setting;
@@ -366,6 +367,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		body.add(wrapped("§7" + c.description()));
 		sections(body, c);
 		if (c.id().equals(SettingsList.MONEY)) prices(body);
+		if (c.id().equals(SettingsList.DEV)) bugReports(body);
 		armReset(false);
 	}
 
@@ -446,6 +448,27 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		LabelComponent note = label("§7Fetched when you enter a shaft or open the journal.");
 		note.horizontalSizing(Sizing.fixed(mainInner() - 2 * CARD_PADDING));
 		box.child(note);
+		body.add(box);
+	}
+
+	private void bugReports(List<UIComponent> body) {
+		body.add(sectionHead("Bug reports"));
+		FlowLayout box = card();
+		LabelComponent note = label("§7Copies versions, your mods, changed settings, errors and data file sizes, to paste into a "
+				+ "GitHub issue. No names, chat or coordinates.");
+		note.horizontalSizing(Sizing.fixed(mainInner() - 2 * CARD_PADDING));
+		box.child(note);
+		FlowLayout row = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
+		row.gap(6);
+		row.verticalAlignment(VerticalAlignment.CENTER);
+		LabelComponent done = label("");
+		ButtonComponent copy = PackButton.button(Component.literal("Copy debug info"),
+				b -> LiveDebug.copyDebugInfo(minecraft, () -> done.text(Component.literal("§aCopied"))));
+		copy.horizontalSizing(Sizing.fixed(font.width("Copy debug info") + 20));
+		copy.verticalSizing(Sizing.fixed(BUTTON));
+		row.child(copy);
+		row.child(done);
+		box.child(row);
 		body.add(box);
 	}
 

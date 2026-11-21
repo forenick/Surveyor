@@ -1,5 +1,7 @@
 package dev.skysurveyor.util;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -42,9 +44,22 @@ public final class Guard {
 
 	private final Report report;
 	private final Map<String, AtomicLong> counts = new ConcurrentHashMap<>();
+	private final Map<String, Failure> firsts = new ConcurrentHashMap<>();
 
 	Guard(Report report) {
 		this.report = report;
+	}
+
+	// every kind since start, w/ its count so far + its 1st error
+	public static List<Failure> failures() {
+		return SHARED.all();
+	}
+
+	List<Failure> all() {
+		List<Failure> all = new ArrayList<>();
+		firsts.forEach((key, first) -> all.add(new Failure(first.what(), counts.get(key).get(), first.error(), first.frame())));
+		all.sort(Comparator.comparing(Failure::what));
+		return all;
 	}
 
 	public static void addListener(Consumer<Failure> listener) {
@@ -97,6 +112,7 @@ public final class Guard {
 	private void failed(String what, RuntimeException error) {
 		String key = what + "|" + error.getClass().getName() + "|" + ownFrame(error.getStackTrace());
 		long count = counts.computeIfAbsent(key, k -> new AtomicLong()).incrementAndGet();
+		if (count == 1) firsts.put(key, new Failure(what, 1, error.toString(), ownFrame(error.getStackTrace())));
 		if (count == 1 || count % LOG_EVERY == 0) report.failed(what, count, error);
 	}
 

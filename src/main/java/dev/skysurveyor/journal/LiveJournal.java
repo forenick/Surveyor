@@ -2,6 +2,7 @@ package dev.skysurveyor.journal;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
@@ -262,6 +263,15 @@ public final class LiveJournal {
 
 	public Long spawnTimerMillis(long now) {
 		return journal.spawnTimerMillis(now);
+	}
+
+	// file name -> lines it couldnt read, for bug reports
+	public Map<String, Integer> skippedLines() {
+		Map<String, Integer> skipped = new LinkedHashMap<>();
+		for (Saved<?> part : List.of(saved, savedMining, savedStash, savedBreaks)) {
+			if (part.file != null) skipped.put(part.file.path().getFileName().toString(), part.file.skipped());
+		}
+		return skipped;
 	}
 
 	public void newSession() {

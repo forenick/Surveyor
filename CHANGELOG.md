@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.26.0-alpha.6
+
+- Copy debug info button in the Developer settings and /sv debug info, for GitHub issues.
+
 ### 0.26.0-alpha.5
 
 - Recordings note what menus like Sell Sacks show (Record screens setting).

@@ -46,6 +46,15 @@ class GuardTest {
 	}
 
 	@Test
+	void failuresKeepTheFirstErrorAndCount() {
+		for (int i = 0; i < 3; i++) guard.attempt("kinds", () -> Integer.parseInt("y" + System.nanoTime()));
+		List<Guard.Failure> all = guard.all();
+		assertEquals(1, all.size());
+		assertEquals(3, all.getFirst().count());
+		assertTrue(all.getFirst().error().contains("NumberFormatException"));
+	}
+
+	@Test
 	void errorsAreNotCaught() {
 		assertThrows(StackOverflowError.class, () -> guard.attempt("hud", () -> {
 			throw new StackOverflowError();
