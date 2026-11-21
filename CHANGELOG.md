@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.26.0-alpha.5
+
+- Recordings note what menus like Sell Sacks show (Record screens setting).
+
 ### 0.26.0-alpha.4
 
 - Mark key (unbound): marks the moment in a recording as Bug, Wrong number or Note, with an optional note.

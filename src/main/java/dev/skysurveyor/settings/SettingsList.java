@@ -139,7 +139,9 @@ public final class SettingsList {
 											new Option<>(KeepRecordings.DAYS_30, "30 days", "About 1 MB per hour played."),
 											new Option<>(KeepRecordings.DAYS_90, "90 days", "About 1 MB per hour played."),
 											new Option<>(KeepRecordings.FOREVER, "Forever", "Never deleted.")),
-									s -> s.dev().keepRecordings(), (s, v) -> s.withDev(s.dev().withKeepRecordings(v))))))));
+									s -> s.dev().keepRecordings(), (s, v) -> s.withDev(s.dev().withKeepRecordings(v))),
+							new Toggle("Record screens", "Recordings also note what menus like Sell Sacks show. Your own inventory isn't recorded.",
+									s -> s.dev().isRecordScreens(), (s, v) -> s.withDev(s.dev().withRecordScreens(v))))))));
 
 	private SettingsList() {
 	}

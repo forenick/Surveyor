@@ -15,6 +15,10 @@ import java.util.Set;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
@@ -23,6 +27,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.phys.AABB;
@@ -71,6 +77,8 @@ public final class ShaftRecorder {
 	private String lastTabHeaderFooter = "";
 	private String lastHeldItem = "";
 	private final Map<Integer, String> knownStands = new HashMap<>();
+	private AbstractContainerScreen<?> lastScreen;
+	private String lastScreenSignature = "";
 
 	public boolean isRecording() {
 		return writer != null;
@@ -93,6 +101,8 @@ public final class ShaftRecorder {
 		startMillis = System.currentTimeMillis();
 		autoSession = session;
 		marked.clear();
+		lastScreen = null;
+		lastScreenSignature = "";
 		// only real world changes, live tracker has none here either
 		lastLevel = client.level;
 		resetSnapshots();
@@ -283,6 +293,8 @@ public final class ShaftRecorder {
 		}
 		if (client.level == null || client.player == null) return;
 
+		// contents come a few ticks after it opens
+		if (tick % 5 == 0) recordScreen(client.gui.screen());
 		if (tick % 10 == 0) {
 			recordScoreboard(client.level.getScoreboard());
 			recordTabList(client);
@@ -296,6 +308,36 @@ public final class ShaftRecorder {
 			addPosition(event, client.player.position());
 			writer.write(event);
 		}
+	}
+
+	// container screens only (sell sacks, sacks, menus), not ur own inventory below them
+	private void recordScreen(Screen screen) {
+		AbstractContainerScreen<?> shown = screen instanceof AbstractContainerScreen<?> container && !(screen instanceof InventoryScreen)
+				&& !(screen instanceof CreativeModeInventoryScreen) && Surveyor.SETTINGS.get().dev().isRecordScreens() ? container : null;
+		if (shown != lastScreen) {
+			if (lastScreen != null) writer.write(event("screen_close"));
+			lastScreen = shown;
+			lastScreenSignature = "";
+		}
+		if (shown == null) return;
+		JsonArray slots = new JsonArray();
+		for (Slot slot : shown.getMenu().slots) {
+			if (slot.container instanceof Inventory) continue;
+			JsonObject item = describeItem(slot.getItem());
+			if (item == null) continue;
+			item.addProperty("slot", slot.index);
+			slots.add(item);
+		}
+		String title = TextUtil.toLegacy(shown.getTitle());
+		String signature = title + slots;
+		if (signature.equals(lastScreenSignature)) return;
+		boolean update = !lastScreenSignature.isEmpty();
+		lastScreenSignature = signature;
+		JsonObject event = event("screen");
+		event.addProperty("title", title);
+		if (update) event.addProperty("update", true);
+		event.add("slots", slots);
+		writer.write(event);
 	}
 
 	private void resetSnapshots() {
