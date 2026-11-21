@@ -203,6 +203,10 @@ public final class LiveJournal {
 		return journal.activeSession(now);
 	}
 
+	public long lastActivity() {
+		return journal.lastActivity();
+	}
+
 	public List<JournalEntry> sessionEntries(Journal.Session session) {
 		return trailing(entries, JournalEntry::sessionId, session);
 	}

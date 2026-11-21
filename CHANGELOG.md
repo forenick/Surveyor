@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.26.0-alpha.7
+
+- Debug overlay setting: what Surveyor sees right now, in the top left.
+- /sv debug log lists the last shaft events, unknown chat and errors.
+
 ### 0.26.0-alpha.6
 
 - Copy debug info button in the Developer settings and /sv debug info, for GitHub issues.

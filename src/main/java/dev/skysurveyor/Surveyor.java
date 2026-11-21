@@ -28,8 +28,13 @@ import net.minecraft.world.InteractionResult;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import dev.skysurveyor.debug.ChatWatch;
+import dev.skysurveyor.debug.DebugOverlay;
+import dev.skysurveyor.debug.EventLog;
 import dev.skysurveyor.debug.LiveDebug;
+import dev.skysurveyor.detection.EventText;
 import dev.skysurveyor.detection.LiveTracker;
+import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.hud.EditHudScreen;
 import dev.skysurveyor.hud.LiveHud;
 import dev.skysurveyor.journal.LiveJournal;
@@ -37,6 +42,7 @@ import dev.skysurveyor.mining.BlockWatch;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.recorder.AutoRecorder;
 import dev.skysurveyor.recorder.ShaftRecorder;
+import dev.skysurveyor.screen.EventLogScreen;
 import dev.skysurveyor.screen.JournalScreen;
 import dev.skysurveyor.screen.QuickMarkScreen;
 import dev.skysurveyor.screen.SettingsScreen;
@@ -66,6 +72,9 @@ public class Surveyor implements ClientModInitializer {
 	public static final LiveMoney MONEY = new LiveMoney(SETTINGS);
 	public static final LiveJournal JOURNAL = new LiveJournal(TRACKER::inMiningArea, MONEY, SETTINGS);
 	public static final LiveHud HUD = new LiveHud(TRACKER, JOURNAL, MONEY, SETTINGS);
+	private static final EventLog EVENT_LOG = new EventLog();
+	private static final ChatWatch CHAT_WATCH = ChatWatch.defaults(TextPatterns.defaults());
+	private static final DebugOverlay DEBUG_OVERLAY = new DebugOverlay(EVENT_LOG);
 	private static final AutoRecorder AUTO_RECORD = new AutoRecorder(RECORDER, SETTINGS, JOURNAL::activeSession,
 			() -> TRACKER.inMiningArea() || TRACKER.currentShaft() != null);
 	// reads the clients world only
@@ -86,6 +95,7 @@ public class Surveyor implements ClientModInitializer {
 	private boolean openJournal;
 	private boolean openSettings;
 	private boolean openHud;
+	private boolean openLog;
 
 	@Override
 	public void onInitializeClient() {
@@ -118,6 +128,9 @@ public class Surveyor implements ClientModInitializer {
 				() -> JOURNAL.onTick(TRACKER.inMiningArea() || TRACKER.currentShaft() != null)));
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath(MOD_ID, "hud"),
 				(graphics, delta) -> Guard.run("hud render", () -> HUD.render(graphics, delta)));
+		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("debug overlay tick", () -> DEBUG_OVERLAY.onTick(client)));
+		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath(MOD_ID, "debug"),
+				(graphics, delta) -> Guard.run("debug overlay render", () -> DEBUG_OVERLAY.render(graphics, delta)));
 		// each step on its own, one failing doesnt skip the journal close after it
 		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
 			// before journal.close, else the shaft ur in is lost
@@ -135,6 +148,13 @@ public class Surveyor implements ClientModInitializer {
 		TRACKER.addListener(JOURNAL::onEvent);
 		TRACKER.addChatListener(JOURNAL::onChat);
 		TRACKER.addChatListener(RECORDER::onChatText);
+		TRACKER.addListener(event -> EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.EVENT, EventText.of(event)));
+		TRACKER.addChatListener(legacy -> {
+			String unmatched = CHAT_WATCH.unmatched(legacy);
+			if (unmatched != null) EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.UNMATCHED, unmatched);
+		});
+		Guard.addListener(failure -> EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.ERROR,
+				failure.what() + ": " + failure.error() + " at " + failure.frame()));
 		// any thread, recorder is client thread only. no guard, a throw there would loop
 		Guard.addListener(failure -> Minecraft.getInstance().execute(() -> {
 			try {
@@ -173,7 +193,11 @@ public class Surveyor implements ClientModInitializer {
 						.then(ClientCommands.literal("start").executes(this::startRecording))
 						.then(ClientCommands.literal("stop").executes(this::stopRecording)))
 				.then(ClientCommands.literal("debug")
-						.then(ClientCommands.literal("info").executes(this::copyDebugInfo)))
+						.then(ClientCommands.literal("info").executes(this::copyDebugInfo))
+						.then(ClientCommands.literal("log").executes(context -> {
+							openLog = true;
+							return 1;
+						})))
 				.then(ClientCommands.literal("session")
 						.then(ClientCommands.literal("new").executes(this::newSession)))
 				.then(ClientCommands.literal("mark")
@@ -213,6 +237,11 @@ public class Surveyor implements ClientModInitializer {
 				// one screen per press burst
 			}
 			if (client.gui.screen() == null) client.gui.setScreen(new QuickMarkScreen(System.currentTimeMillis()));
+		}
+		if (openLog) {
+			openLog = false;
+			client.gui.setScreen(new EventLogScreen(EVENT_LOG));
+			return;
 		}
 		if (openHud) {
 			openHud = false;

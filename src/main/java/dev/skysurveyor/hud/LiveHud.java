@@ -446,6 +446,15 @@ public final class LiveHud {
 		return Minecraft.getInstance().gui.screen() instanceof ModScreen;
 	}
 
+	// null = not measured yet
+	public Long ping(long now) {
+		return pingTimer.ping(now);
+	}
+
+	public Double tps(long now) {
+		return tickRate.tps(now);
+	}
+
 	public void render(GuiGraphicsExtractor graphics, DeltaTracker delta) {
 		Minecraft client = Minecraft.getInstance();
 		boolean modScreen = modScreenOpen();

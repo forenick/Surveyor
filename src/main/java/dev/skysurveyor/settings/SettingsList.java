@@ -141,7 +141,11 @@ public final class SettingsList {
 											new Option<>(KeepRecordings.FOREVER, "Forever", "Never deleted.")),
 									s -> s.dev().keepRecordings(), (s, v) -> s.withDev(s.dev().withKeepRecordings(v))),
 							new Toggle("Record screens", "Recordings also note what menus like Sell Sacks show. Your own inventory isn't recorded.",
-									s -> s.dev().isRecordScreens(), (s, v) -> s.withDev(s.dev().withRecordScreens(v))))))));
+									s -> s.dev().isRecordScreens(), (s, v) -> s.withDev(s.dev().withRecordScreens(v))))),
+					new Section("Debug", List.of(
+							new Toggle("Debug overlay", "A box in the top left with what Surveyor sees right now: area, shaft, session, "
+									+ "spawn timer, last event, errors, prices, ping and recording. /sv debug log lists the last events.",
+									s -> s.dev().isDebugOverlay(), (s, v) -> s.withDev(s.dev().withDebugOverlay(v))))))));
 
 	private SettingsList() {
 	}
