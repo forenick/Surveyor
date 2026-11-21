@@ -54,6 +54,8 @@ public final class HudData {
 	private final Map<HudValue, Long> maxes = new EnumMap<>(HudValue.class);
 	// oldest 1st, empty = none
 	private List<Spawn> recentSpawns = List.of();
+	private List<Double> efficiencyTrack = List.of();
+	private Double usualEfficiency;
 	// drops line per period, missing = not worked out (no line wants it)
 	private final Map<Range, DropList> drops = new EnumMap<>(Range.class);
 	// a line asked for a pb, LiveHud only works them out then. client thread
@@ -352,6 +354,21 @@ public final class HudData {
 		return put(HudValue.EFFICIENCY, percent);
 	}
 
+	// last minute every 10 s, oldest 1st. usual = median of this shaft type, null = none (tunnels, never mined)
+	public HudData efficiencyTrack(List<Double> points, Double usual) {
+		efficiencyTrack = List.copyOf(points);
+		usualEfficiency = usual;
+		return this;
+	}
+
+	public List<Double> efficiencyTrack(boolean example) {
+		return efficiencyTrack.size() < 2 && example ? EXAMPLE.efficiencyTrack : efficiencyTrack;
+	}
+
+	public Double usualEfficiency(boolean example) {
+		return efficiencyTrack.size() < 2 && example ? EXAMPLE.usualEfficiency : usualEfficiency;
+	}
+
 	// null = no pity widget
 	public HudData pity(TabListParser.Pity pity) {
 		if (pity == null) return this;
@@ -465,6 +482,8 @@ public final class HudData {
 				.put(HudValue.DRYSTREAK, 12L)
 				.pity(new TabListParser.Pity(1_498, 2_000))
 				.efficiency(69L)
+				// recording 5, 2nd jasper shaft per minute from pristine msgs, own blocks (mockups/efficiency-v1.html)
+				.efficiencyTrack(List.of(0.74, 0.81, 0.78, 0.58, 0.70, 0.68, 0.69, 0.52, 0.62, 0.78, 0.62), 0.68)
 				// mockup hud-graphs-v1, real journal shafts
 				.recentSpawns(List.of(new Spawn(16_000, "UMBE"), new Spawn(4_000, "TITA"), new Spawn(79_000, "FAIR"),
 						new Spawn(81_000, "JASP"), new Spawn(41_000, "TUNG"), new Spawn(42_000, "CITR"), new Spawn(80_000, "ONYX"),

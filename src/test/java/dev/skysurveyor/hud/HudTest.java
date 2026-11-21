@@ -962,6 +962,44 @@ class HudTest {
 	}
 
 	@Test
+	void efficiencyLineRows() {
+		HudData data = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults())
+				.efficiency(66L).efficiencyTrack(List.of(0.5, 0.8, 0.66), 0.7);
+		Line line = new Line(HudValue.EFFICIENCY);
+		line.valueColor = null;
+		Box box = pityBox(line);
+		line.showAs(HudLayout.ShowAs.BOTH);
+		HudRow row = HudBoxText.rows(box, data, false).getFirst();
+		assertEquals("§7Efficiency: §f66%", row.text());
+		HudGraph.Line chart = (HudGraph.Line) row.graph();
+		assertEquals(List.of(0.5, 0.8, 0.66), chart.points());
+		assertEquals(0.7, chart.usual());
+		line.showAs(HudLayout.ShowAs.GRAPH);
+		assertEquals("§7Efficiency", HudBoxText.rows(box, data, false).getFirst().text());
+		HudData one = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults())
+				.efficiency(66L).efficiencyTrack(List.of(0.66), null);
+		assertNull(HudBoxText.rows(box, one, false).getFirst().graph(), "one point is no line yet");
+		assertEquals(11, ((HudGraph.Line) HudBoxText.rows(box, one, true).getFirst().graph()).points().size(), "editor example");
+	}
+
+	@Test
+	void efficiencyLineMaths() {
+		HudGraph.Line line = HudGraph.Line.of(List.of(0.0, 1.0), 0.5, 0xFFFFFFFF);
+		assertEquals(15, line.yAt(0), "lowest point at the bottom row");
+		assertEquals(0, line.yAt(HudGraph.Line.WIDTH - 1), "highest at the top row");
+		assertEquals(7, line.usualY(), "middle = row 15 - 7.5 rounded up");
+		assertEquals(HudGraph.Line.WIDTH, line.minWidth());
+		HudGraph.Line steady = HudGraph.Line.of(List.of(0.68, 0.70), null, 0);
+		assertEquals(0.59, steady.low(), 1e-9, "at least 20 points tall, around the points");
+		assertEquals(0.79, steady.high(), 1e-9);
+		HudGraph.Line real = HudGraph.Line.of(List.of(0.74, 0.81, 0.52), 0.68, 0);
+		assertEquals(0.52, real.low(), 1e-9, "wide enough on its own");
+		assertEquals(0, real.y(0.81));
+		HudGraph.Line one = HudGraph.Line.of(List.of(0.7), null, 0);
+		assertEquals(one.yAt(0), one.yAt(30), "one point is flat");
+	}
+
+	@Test
 	void coldIsANumber() {
 		HudData data = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults()).cold(-12);
 		assertEquals("-12❄", HudBoxText.text(HudValue.SHAFT_COLD, null, 0, data, false));

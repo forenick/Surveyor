@@ -44,6 +44,7 @@ import dev.skysurveyor.journal.MetalYield;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.PersonalBests;
 import dev.skysurveyor.journal.ToastText;
+import dev.skysurveyor.mining.EfficiencyStats;
 import dev.skysurveyor.money.DropList;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.money.MoneyStats;
@@ -125,6 +126,9 @@ public final class LiveHud {
 	private final TabListParser tabList = new TabListParser(TextPatterns.defaults());
 	// client thread. null = no widget, or a new world till the next tab list
 	private TabListParser.Pity pity;
+	private Map<String, Double> usual = Map.of();
+	private int usualCount = -1;
+	private JournalEntry usualFirst;
 	private final PingTimer pingTimer = new PingTimer();
 	// drops line, redone when an input changes + a line wants it. client thread
 	private final Cached sessionDrops = new Cached();
@@ -298,10 +302,23 @@ public final class LiveHud {
 				.extra(extra(session, shaft, now, changes, wantPbs, metalTier))
 				.pity(pity)
 				.efficiency(journal.efficiency(now))
+				.efficiencyTrack(journal.efficiencyTrack(now), shaft == null || shaft.id() == null ? null : usualEfficiency().get(shaft.id().type()))
 				.recentSpawns(recentSpawns())
 				.game(game(client, now));
 		drops(client, session, shaft, live, changes, miningCount);
 		prepared = null;
+	}
+
+	// shaft type -> median efficiency, the line charts dashes. redone when entries change
+	private Map<String, Double> usualEfficiency() {
+		if (journal.entryCount() != usualCount || journal.firstEntry() != usualFirst) {
+			Map<String, Double> map = new HashMap<>();
+			for (EfficiencyStats.Type type : EfficiencyStats.of(journal.entries()).types()) map.put(type.type(), type.all().median());
+			usual = map;
+			usualCount = journal.entryCount();
+			usualFirst = journal.firstEntry();
+		}
+		return usual;
 	}
 
 	// cold changes dont bump the version, totals dont use it

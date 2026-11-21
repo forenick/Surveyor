@@ -172,6 +172,11 @@ public final class LiveJournal {
 		return meter.percent(now);
 	}
 
+	// the hud line chart, oldest 1st. client thread
+	public List<Double> efficiencyTrack(long now) {
+		return meter.track(now);
+	}
+
 	// after the trackers world change, so the shaft left already has its numbers
 	public void onWorldChange() {
 		outside.onWorldChange(System.currentTimeMillis());

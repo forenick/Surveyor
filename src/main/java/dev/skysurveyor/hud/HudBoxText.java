@@ -178,6 +178,11 @@ public final class HudBoxText {
 				Object avg = value(value, line.range(), line.target(), data, example);
 				yield spawnChart(data.recentSpawns(example), avg instanceof Number n ? n.doubleValue() : null, ShaftNames.defaults());
 			}
+			case LINE -> {
+				List<Double> points = data.efficiencyTrack(example);
+				yield points.size() < 2 ? null
+						: HudGraph.Line.of(points, data.usualEfficiency(example), HudLayout.argb(line.valueColor != null ? line.valueColor : box.valueColor));
+			}
 			case NONE -> null;
 		};
 	}

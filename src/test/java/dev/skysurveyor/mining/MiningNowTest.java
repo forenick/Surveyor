@@ -1,5 +1,7 @@
 package dev.skysurveyor.mining;
 
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 
 import dev.skysurveyor.detection.Shaft;
@@ -93,6 +95,22 @@ class MiningNowTest {
 		assertNull(now.percent(end + 1_000));
 		long tunnels = mine(end + 10_000, 30, 8, 8);
 		assertEquals(100L, now.percent(tunnels));
+	}
+
+	@Test
+	void trackSamplesTheLastMinuteEveryTenSeconds() {
+		// 1 min at 100%, then 1 min at 50%
+		long end = mine(0, 150, 8, 8);
+		assertEquals(1, now.track(end).size());
+		assertEquals(1.0, now.track(end).getFirst(), 0.02);
+		assertEquals(1, now.track(end + 5_000).size(), "not before 10 s");
+		end = mine(end, 75, 8, 16);
+		List<Double> points = now.track(end);
+		assertEquals(2, points.size());
+		assertEquals(0.5, points.getLast(), 0.03, "the last minute only");
+		// a new loop starts the line over
+		long next = mine(end + MiningNow.LOOP_GAP_MILLIS + 60_000, 30, 8, 8);
+		assertEquals(1, now.track(next).size());
 	}
 
 	@Test

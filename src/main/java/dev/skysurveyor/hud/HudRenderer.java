@@ -164,6 +164,23 @@ public final class HudRenderer {
 					graphics.fill(left + dx, y + lineY, left + Math.min(dx + HudGraph.Chart.DASH, w), y + lineY + 1, HudGraph.Chart.LINE);
 				}
 			}
+			case HudGraph.Line chart -> {
+				int w = HudGraph.Line.WIDTH;
+				int left = x + (int) alignX(align, width, w);
+				Integer usual = chart.usualY();
+				if (usual != null) {
+					for (int dx = 0; dx < w; dx += 2 * HudGraph.Chart.DASH) {
+						graphics.fill(left + dx, y + usual, left + Math.min(dx + HudGraph.Chart.DASH, w), y + usual + 1, HudGraph.Chart.LINE);
+					}
+				}
+				// 1 px line, steps filled so it never breaks
+				int last = chart.yAt(0);
+				for (int dx = 0; dx < w; dx++) {
+					int now = chart.yAt(dx);
+					graphics.fill(left + dx, y + Math.min(last, now), left + dx + 1, y + Math.max(last, now) + 1, chart.argb());
+					last = now;
+				}
+			}
 		}
 	}
 

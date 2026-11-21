@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.26.0-alpha.16
+
+- Efficiency HUD line can show a line of your last minutes, with your usual for that shaft type.
+
 ### 0.26.0-alpha.15
 
 - Stats tab: your efficiency in the range and per shaft type.

@@ -134,7 +134,9 @@ public enum HudValue {
 		NONE,
 		BAR,
 		// last shafts as columns
-		CHART
+		CHART,
+		// a value over the last minutes
+		LINE
 	}
 
 	// what a line picks besides the range, f.e. {dry:jasper}
@@ -581,6 +583,7 @@ public enum HudValue {
 	public Graph graph(Range range) {
 		return switch (this) {
 			case PITY -> Graph.BAR;
+			case EFFICIENCY -> Graph.LINE;
 			// this shaft is 1 number, no chart
 			case AVERAGE_SPAWN -> range == Range.SESSION || range == Range.ALL_TIME ? Graph.CHART : Graph.NONE;
 			default -> Graph.NONE;

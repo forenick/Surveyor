@@ -1604,13 +1604,26 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	// "Show as" doesnt fit the key column
 	FlowLayout showRow(Line line) {
 		ShowAs now = line.showAs();
-		boolean chart = line.hudValue().graph(line.range()) == HudValue.Graph.CHART;
-		String graph = chart ? "your last 12 shafts' spawn times, dashes = this average" : "a bar";
+		HudValue.Graph kind = line.hudValue().graph(line.range());
+		String graph = switch (kind) {
+			case CHART -> "your last 12 shafts' spawn times, dashes = this average";
+			case LINE -> "a line of the last minute, every 10 s, dashes = your usual for this shaft type";
+			default -> "a bar";
+		};
 		Grid options = new Grid(3, keyWidth);
 		tip(options.add(choice("Text", now == ShowAs.TEXT, () -> line.showAs(ShowAs.TEXT))), "The number only");
 		tip(options.add(choice("Both", now == ShowAs.BOTH, () -> line.showAs(ShowAs.BOTH))), "The number with " + graph + " under it");
-		tip(options.add(choice(chart ? "Chart" : "Bar", now == ShowAs.GRAPH, () -> line.showAs(ShowAs.GRAPH))),
-				chart ? "Your last 12 shafts' spawn times without the number" : "A bar without the number");
+		String only = switch (kind) {
+			case CHART -> "Chart";
+			case LINE -> "Line";
+			default -> "Bar";
+		};
+		String onlyTip = switch (kind) {
+			case CHART -> "Your last 12 shafts' spawn times without the number";
+			case LINE -> "The line without the number";
+			default -> "A bar without the number";
+		};
+		tip(options.add(choice(only, now == ShowAs.GRAPH, () -> line.showAs(ShowAs.GRAPH))), onlyTip);
 		return keyRow("Show", options);
 	}
 

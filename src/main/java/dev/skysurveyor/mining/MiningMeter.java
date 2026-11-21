@@ -155,6 +155,17 @@ public final class MiningMeter {
 				total(pauses, openPause, start, now), blockTicks);
 	}
 
+	// own blocks in [from, to) against nonstop at the given break times. null = nothing to say
+	public Double window(long from, long to, Double ticks, Double boostTicks) {
+		if (to <= from) return null;
+		int blocks = 0;
+		for (Break b : breaks) {
+			if (b.at() >= from && b.at() < to) blocks++;
+		}
+		double nonstop = Efficiency.nonstop(to - from, boostMillis(from, to), ticks, boostTicks);
+		return nonstop <= 0 ? null : blocks / nonstop;
+	}
+
 	long boostMillis(long start, long now) {
 		return total(boosts, boostSince >= 0 ? new Span(boostSince, now) : null, start, now);
 	}
