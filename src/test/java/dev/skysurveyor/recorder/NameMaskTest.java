@@ -1,0 +1,66 @@
+package dev.skysurveyor.recorder;
+
+import java.util.List;
+import java.util.Set;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+class NameMaskTest {
+	@Test
+	void ownNameIsYouOthersNumbered() {
+		NameMask mask = new NameMask(Set.of());
+		mask.update("Steve_1", List.of("Alex", "Steve_1", "Notch"));
+		// lines from recording 6, name swapped
+		assertEquals("[MVP+] You entered Glacite Mineshafts!", mask.apply("[MVP+] Steve_1 entered Glacite Mineshafts!"));
+		assertEquals("§b[MVP+] You's Mineshaft Portal", mask.apply("§b[MVP+] Steve_1's Mineshaft Portal"));
+		assertEquals("§7[312] §aPlayer1 §7and Player2", mask.apply("§7[312] §aAlex §7and Notch"));
+	}
+
+	@Test
+	void sameMaskAllFileLongAndNewNamesGetTheNext() {
+		NameMask mask = new NameMask(Set.of());
+		mask.update(null, List.of("Alex"));
+		mask.update(null, List.of("Notch", "Alex"));
+		assertEquals("Player1 Player2", mask.apply("Alex Notch"));
+		mask.reset();
+		mask.update(null, List.of("Notch"));
+		assertEquals("Player1", mask.apply("Notch"));
+	}
+
+	@Test
+	void partsOfWordsAndGameWordsStay() {
+		NameMask mask = new NameMask(Set.of("Jasper"));
+		mask.update(null, List.of("Ab", "jasper", "Alex", "!A-a", "Al"));
+		assertEquals("Alexander Jasper Gemstone Player1", mask.apply("Alexander Jasper Gemstone Alex"));
+		assertEquals("Ab", mask.apply("Ab"), "too short to be a name");
+	}
+
+	@Test
+	void longerNameWinsOverItsStart() {
+		NameMask mask = new NameMask(Set.of());
+		mask.update(null, List.of("Alex", "Alex_2"));
+		assertEquals("Player2 Player1", mask.apply("Alex_2 Alex"));
+	}
+
+	@Test
+	void everyStringInAJsonLine() {
+		NameMask mask = new NameMask(Set.of());
+		mask.update("Alex", List.of());
+		JsonObject line = JsonParser.parseString("{\"type\":\"tablist\",\"lines\":[\"[100] Alex\",\"x\"],\"stand\":{\"name\":\"Alex's Portable Campfire\"},"
+				+ "\"t\":5}").getAsJsonObject();
+		mask.apply(line);
+		assertEquals("{\"type\":\"tablist\",\"lines\":[\"[100] You\",\"x\"],\"stand\":{\"name\":\"You's Portable Campfire\"},\"t\":5}",
+				line.toString());
+	}
+
+	@Test
+	void realVocabularyKeepsGameWords() {
+		NameMask mask = NameMask.defaults();
+		mask.update(null, List.of("Jasper", "Umber", "Alex"));
+		assertEquals("Jasper Umber Player1", mask.apply("Jasper Umber Alex"));
+	}
+}

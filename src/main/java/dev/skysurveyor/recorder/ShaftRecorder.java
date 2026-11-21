@@ -5,6 +5,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -20,6 +21,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -67,6 +69,10 @@ public final class ShaftRecorder {
 	private Long autoSession;
 	private final Set<String> marked = new HashSet<>();
 	private final ChatWatch watch = ChatWatch.defaults(PATTERNS);
+	private final NameMask names = NameMask.defaults();
+	private boolean anonymize;
+	// static bc describeItem is, client thread only
+	private static boolean skipProfiles;
 	private long lastBlockHit = Long.MIN_VALUE;
 	private long startMillis;
 	private int tick;
@@ -101,6 +107,10 @@ public final class ShaftRecorder {
 		startMillis = System.currentTimeMillis();
 		autoSession = session;
 		marked.clear();
+		names.reset();
+		anonymize = Surveyor.SETTINGS.get().dev().isAnonymize();
+		skipProfiles = anonymize;
+		if (anonymize) updateNames(client);
 		lastScreen = null;
 		lastScreenSignature = "";
 		// only real world changes, live tracker has none here either
@@ -117,7 +127,8 @@ public final class ShaftRecorder {
 			event.addProperty("session", session);
 		}
 		event.add("settings", LiveSettings.toJson(Surveyor.SETTINGS.get()));
-		writer.write(event);
+		if (anonymize) event.addProperty("anonymized", true);
+		write(event);
 		return file;
 	}
 
@@ -144,14 +155,14 @@ public final class ShaftRecorder {
 		if (writer == null) return;
 		JsonObject event = event("settings");
 		event.add("settings", LiveSettings.toJson(settings));
-		writer.write(event);
+		write(event);
 	}
 
 	public Path stop() {
 		if (writer == null) {
 			return null;
 		}
-		writer.write(event("stop"));
+		write(event("stop"));
 		Path file = writer.file();
 		writer.close();
 		writer = null;
@@ -164,7 +175,7 @@ public final class ShaftRecorder {
 		lastBlockHit = pos.asLong();
 		JsonObject event = event("block_hit");
 		writePos(event, pos);
-		writer.write(event);
+		write(event);
 	}
 
 	// what BlockWatch saw go, to check the block count against sacks
@@ -181,7 +192,7 @@ public final class ShaftRecorder {
 			gone.forEach(array::add);
 			event.add("gone", array);
 		}
-		writer.write(event);
+		write(event);
 	}
 
 	private static void writePos(JsonObject event, BlockPos pos) {
@@ -194,7 +205,7 @@ public final class ShaftRecorder {
 		if (writer == null) return;
 		JsonObject event = event("mark");
 		event.addProperty("note", note);
-		writer.write(event);
+		write(event);
 	}
 
 	// quick mark hotkey, at = when the key was pressed
@@ -206,7 +217,7 @@ public final class ShaftRecorder {
 		event.addProperty("note", note);
 		event.addProperty("auto", "key");
 		event.addProperty("category", category);
-		writer.write(event);
+		write(event);
 		return true;
 	}
 
@@ -216,7 +227,7 @@ public final class ShaftRecorder {
 		JsonObject event = event("mark");
 		event.addProperty("note", note);
 		event.addProperty("auto", kind);
-		writer.write(event);
+		write(event);
 	}
 
 	// client thread
@@ -227,7 +238,7 @@ public final class ShaftRecorder {
 		event.addProperty("count", failure.count());
 		event.addProperty("error", failure.error());
 		event.addProperty("frame", failure.frame());
-		writer.write(event);
+		write(event);
 		autoMark("error", failure.what() + "|" + failure.frame(), failure.what() + ": " + failure.error());
 	}
 
@@ -242,7 +253,7 @@ public final class ShaftRecorder {
 		if (writer == null) return;
 		JsonObject json = event("live");
 		json.addProperty("event", EventText.of(event));
-		writer.write(json);
+		write(json);
 		if (event instanceof ShaftLeft left) {
 			for (String failed : ShaftChecks.failed(left.shaft())) autoMark("check", failed, failed);
 		}
@@ -255,7 +266,7 @@ public final class ShaftRecorder {
 		// recording time, like t
 		json.addProperty("entered", entry.enteredAt() - startMillis);
 		if (entry.searchMillis() != null) json.addProperty("search", entry.searchMillis());
-		writer.write(json);
+		write(json);
 	}
 
 	public void onTitle(Component text, boolean subtitle) {
@@ -263,7 +274,7 @@ public final class ShaftRecorder {
 		JsonObject event = event(subtitle ? "subtitle" : "title");
 		event.addProperty("text", text.getString());
 		event.addProperty("legacy", TextUtil.toLegacy(text));
-		writer.write(event);
+		write(event);
 	}
 
 	public void onGameMessage(Component message, boolean overlay) {
@@ -279,7 +290,7 @@ public final class ShaftRecorder {
 			hovers.forEach(array::add);
 			event.add("hover", array);
 		}
-		writer.write(event);
+		write(event);
 	}
 
 	public void onTick(Minecraft client) {
@@ -289,9 +300,11 @@ public final class ShaftRecorder {
 		if (client.level != lastLevel) {
 			lastLevel = client.level;
 			resetSnapshots();
-			writer.write(event("world_change"));
+			write(event("world_change"));
 		}
 		if (client.level == null || client.player == null) return;
+		// before anything this tick writes
+		if (anonymize && tick % 20 == 0) updateNames(client);
 
 		// contents come a few ticks after it opens
 		if (tick % 5 == 0) recordScreen(client.gui.screen());
@@ -306,7 +319,7 @@ public final class ShaftRecorder {
 		if (tick % 100 == 0) {
 			JsonObject event = event("position");
 			addPosition(event, client.player.position());
-			writer.write(event);
+			write(event);
 		}
 	}
 
@@ -315,7 +328,7 @@ public final class ShaftRecorder {
 		AbstractContainerScreen<?> shown = screen instanceof AbstractContainerScreen<?> container && !(screen instanceof InventoryScreen)
 				&& !(screen instanceof CreativeModeInventoryScreen) && Surveyor.SETTINGS.get().dev().isRecordScreens() ? container : null;
 		if (shown != lastScreen) {
-			if (lastScreen != null) writer.write(event("screen_close"));
+			if (lastScreen != null) write(event("screen_close"));
 			lastScreen = shown;
 			lastScreenSignature = "";
 		}
@@ -337,7 +350,16 @@ public final class ShaftRecorder {
 		event.addProperty("title", title);
 		if (update) event.addProperty("update", true);
 		event.add("slots", slots);
-		writer.write(event);
+		write(event);
+	}
+
+	// whos on the server now. own name from the login, not the tab list
+	private void updateNames(Minecraft client) {
+		List<String> online = new ArrayList<>();
+		if (client.getConnection() != null) {
+			for (PlayerInfo info : client.getConnection().getOnlinePlayers()) online.add(info.getProfile().name());
+		}
+		names.update(client.getUser().getName(), online);
 	}
 
 	private void resetSnapshots() {
@@ -352,7 +374,7 @@ public final class ShaftRecorder {
 		List<String> lines = GameText.scoreboardLines(scoreboard);
 		if (!lines.equals(lastScoreboard)) {
 			lastScoreboard = lines;
-			writer.write(linesEvent("scoreboard", lines));
+			write(linesEvent("scoreboard", lines));
 		}
 	}
 
@@ -361,7 +383,7 @@ public final class ShaftRecorder {
 		List<String> lines = GameText.tabListLines(client);
 		if (!lines.equals(lastTabList)) {
 			lastTabList = lines;
-			writer.write(linesEvent("tablist", lines));
+			write(linesEvent("tablist", lines));
 		}
 
 		PlayerTabOverlayAccessor accessor = (PlayerTabOverlayAccessor) client.gui.hud.getTabList();
@@ -372,7 +394,7 @@ public final class ShaftRecorder {
 			JsonObject event = event("tab_header_footer");
 			event.addProperty("header", header);
 			event.addProperty("footer", footer);
-			writer.write(event);
+			write(event);
 		}
 	}
 
@@ -383,7 +405,7 @@ public final class ShaftRecorder {
 			lastHeldItem = signature;
 			JsonObject event = event("held_item");
 			event.add("item", item);
-			writer.write(event);
+			write(event);
 		}
 	}
 
@@ -399,14 +421,14 @@ public final class ShaftRecorder {
 			if (!signature.equals(knownStands.put(stand.getId(), signature))) {
 				JsonObject event = event("armor_stand");
 				event.add("stand", description);
-				writer.write(event);
+				write(event);
 			}
 		}
 		knownStands.keySet().removeIf(id -> {
 			if (seen.contains(id)) return false;
 			JsonObject event = event("armor_stand_gone");
 			event.addProperty("id", id);
-			writer.write(event);
+			write(event);
 			return true;
 		});
 	}
@@ -446,11 +468,17 @@ public final class ShaftRecorder {
 			lore.lines().forEach(line -> lines.add(TextUtil.toLegacy(line)));
 			item.add("lore", lines);
 		}
+		// uuid + skin, left out when anonymizing
 		var profile = stack.get(DataComponents.PROFILE);
-		if (profile != null) {
+		if (profile != null && !skipProfiles) {
 			item.addProperty("profile", profile.toString());
 		}
 		return item;
+	}
+
+	private void write(JsonObject event) {
+		if (anonymize) names.apply(event);
+		writer.write(event);
 	}
 
 	private JsonObject event(String type) {

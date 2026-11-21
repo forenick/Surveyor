@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.26.0-alpha.8
+
+- Anonymize recordings setting (on): player names in recordings become Player1, Player2, yours becomes You.
+
 ### 0.26.0-alpha.7
 
 - Debug overlay setting: what Surveyor sees right now, in the top left.

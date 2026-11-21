@@ -141,7 +141,10 @@ public final class SettingsList {
 											new Option<>(KeepRecordings.FOREVER, "Forever", "Never deleted.")),
 									s -> s.dev().keepRecordings(), (s, v) -> s.withDev(s.dev().withKeepRecordings(v))),
 							new Toggle("Record screens", "Recordings also note what menus like Sell Sacks show. Your own inventory isn't recorded.",
-									s -> s.dev().isRecordScreens(), (s, v) -> s.withDev(s.dev().withRecordScreens(v))))),
+									s -> s.dev().isRecordScreens(), (s, v) -> s.withDev(s.dev().withRecordScreens(v))),
+							new Toggle("Anonymize recordings", "Player names in new recordings become Player1, Player2 and so on, "
+									+ "yours becomes You. Names that are also SkyBlock words stay.",
+									s -> s.dev().isAnonymize(), (s, v) -> s.withDev(s.dev().withAnonymize(v))))),
 					new Section("Debug", List.of(
 							new Toggle("Debug overlay", "A box in the top left with what Surveyor sees right now: area, shaft, session, "
 									+ "spawn timer, last event, errors, prices, ping and recording. /sv debug log lists the last events.",
