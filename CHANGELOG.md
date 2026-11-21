@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 0.26.0-alpha.3
+
+- Developer settings: Auto-record records your mining sessions, with a chat line when it starts and stops.
+- Old auto recordings are deleted after 30 days, or another time you pick.
+- Recordings are about 14 times smaller.
+
 ### 0.26.0-alpha.2
 
 - Mining part: fewer blocks counted that weren't yours, slow blocks no longer count as paused, better break times.

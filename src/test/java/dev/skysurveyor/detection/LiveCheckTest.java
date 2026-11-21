@@ -11,6 +11,7 @@ import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
 
 import dev.skysurveyor.detection.RecordingReplay.LiveCheck;
+import dev.skysurveyor.recorder.RecordingFiles;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -104,7 +105,7 @@ class LiveCheckTest {
 		assumeTrue(Files.isDirectory(RecordingReplay.RECORDINGS), "No recordings");
 		List<Path> files;
 		try (Stream<Path> list = Files.list(RecordingReplay.RECORDINGS)) {
-			files = list.filter(path -> path.toString().endsWith(".jsonl")).sorted().toList();
+			files = list.filter(RecordingFiles::isRecording).sorted().toList();
 		}
 		for (Path file : files) {
 			LiveCheck check = RecordingReplay.liveCheck(RecordingReplay.read(file));

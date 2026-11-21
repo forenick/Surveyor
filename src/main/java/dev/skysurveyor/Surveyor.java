@@ -34,6 +34,7 @@ import dev.skysurveyor.hud.LiveHud;
 import dev.skysurveyor.journal.LiveJournal;
 import dev.skysurveyor.mining.BlockWatch;
 import dev.skysurveyor.money.LiveMoney;
+import dev.skysurveyor.recorder.AutoRecorder;
 import dev.skysurveyor.recorder.ShaftRecorder;
 import dev.skysurveyor.screen.JournalScreen;
 import dev.skysurveyor.screen.SettingsScreen;
@@ -63,6 +64,8 @@ public class Surveyor implements ClientModInitializer {
 	public static final LiveMoney MONEY = new LiveMoney(SETTINGS);
 	public static final LiveJournal JOURNAL = new LiveJournal(TRACKER::inMiningArea, MONEY, SETTINGS);
 	public static final LiveHud HUD = new LiveHud(TRACKER, JOURNAL, MONEY, SETTINGS);
+	private static final AutoRecorder AUTO_RECORD = new AutoRecorder(RECORDER, SETTINGS, JOURNAL::activeSession,
+			() -> TRACKER.inMiningArea() || TRACKER.currentShaft() != null);
 	// reads the clients world only
 	private static final BlockWatch BLOCKS = new BlockWatch((pos, block, ticks, clean, gone) -> {
 		Guard.run("recorder block break", () -> RECORDER.onBlockBreak(pos, block, ticks, clean, JOURNAL.boosting(), gone));
@@ -95,10 +98,14 @@ public class Surveyor implements ClientModInitializer {
 			// moneys io thread, config saves + reloads stay in order w/ price refreshes
 			SETTINGS.start(folder, MONEY::run);
 			MONEY.start(folder, Objects.requireNonNullElse(modVersion(), "dev"));
+			// queued behind the config load
+			MONEY.run(() -> AUTO_RECORD.deleteOld(folder.resolve("recordings")));
 		}));
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Guard.run("journal start", () -> JOURNAL.start(client)));
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Guard.run("hud start", () -> HUD.start(client)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("hud tick", () -> HUD.onTick(client)));
+		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("auto record", () -> AUTO_RECORD.onTick(client)));
+		SETTINGS.onChange((before, after) -> Guard.run("recorder settings", () -> RECORDER.onSettings(after)));
 		// a shaft counts as the mines too
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("first run hint",
 				() -> JOURNAL.onTick(TRACKER.inMiningArea() || TRACKER.currentShaft() != null)));
@@ -215,6 +222,7 @@ public class Surveyor implements ClientModInitializer {
 	}
 
 	private int stopRecording(CommandContext<FabricClientCommandSource> context) {
+		AUTO_RECORD.stoppedByHand();
 		Path file = RECORDER.stop();
 		context.getSource().sendFeedback(Component.literal(file == null
 				? "§e[Surveyor] Not recording."

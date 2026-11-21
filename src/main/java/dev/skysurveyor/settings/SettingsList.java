@@ -3,6 +3,8 @@ package dev.skysurveyor.settings;
 import java.util.ArrayList;
 import java.util.List;
 
+import dev.skysurveyor.settings.DevSettings.AutoRecord;
+import dev.skysurveyor.settings.DevSettings.KeepRecordings;
 import dev.skysurveyor.settings.MoneySettings.Crystals;
 import dev.skysurveyor.settings.MoneySettings.GemTier;
 import dev.skysurveyor.settings.MoneySettings.MetalTier;
@@ -50,6 +52,7 @@ public final class SettingsList {
 
 	public static final String MONEY = "money";
 	public static final String JOURNAL = "journal";
+	public static final String DEV = "dev";
 
 	// money/PriceRules: ironman returns before reading these. old shafts still picks saved vs todays npc prices
 	private static final Unused IRONMAN = new Unused(s -> s.money().isIronman(), "Not used while Ironman is on");
@@ -121,7 +124,22 @@ public final class SettingsList {
 									s -> s.summary().position(), (s, v) -> s.withSummary(s.summary().withPosition(v)), NO_TOAST),
 							new Number("Toast time", "How long the card stays. Minecraft's Notification Time setting stretches it.", "s",
 									SummarySettings.MIN_SECONDS, SummarySettings.MAX_SECONDS,
-									s -> s.summary().seconds(), (s, v) -> s.withSummary(s.summary().withSeconds(v)), NO_TOAST))))));
+									s -> s.summary().seconds(), (s, v) -> s.withSummary(s.summary().withSeconds(v)), NO_TOAST))))),
+			new Category(DEV, "Developer", "dev_icon", "For testing and bug reports.", List.of(
+					new Section("Recording", List.of(
+							new Choice<>("Auto-record", "Records what the game shows you to a file in skysurveyor/recordings, "
+									+ "for bug reports and testing.", List.of(
+											new Option<>(AutoRecord.OFF, "Off", "Only /sv record start records."),
+											new Option<>(AutoRecord.MINING_AREAS, "Mining areas",
+													"Starts when you mine in the Dwarven Mines or a shaft, stops when your session ends.")),
+									s -> s.dev().autoRecord(), (s, v) -> s.withDev(s.dev().withAutoRecord(v))),
+							new Choice<>("Keep auto recordings", "Older auto recordings are deleted when the game starts. "
+									+ "Recordings you started yourself always stay.", List.of(
+											new Option<>(KeepRecordings.DAYS_7, "7 days", "About 1 MB per hour played."),
+											new Option<>(KeepRecordings.DAYS_30, "30 days", "About 1 MB per hour played."),
+											new Option<>(KeepRecordings.DAYS_90, "90 days", "About 1 MB per hour played."),
+											new Option<>(KeepRecordings.FOREVER, "Forever", "Never deleted.")),
+									s -> s.dev().keepRecordings(), (s, v) -> s.withDev(s.dev().withKeepRecordings(v))))))));
 
 	private SettingsList() {
 	}

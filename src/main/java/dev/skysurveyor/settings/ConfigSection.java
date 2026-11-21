@@ -18,8 +18,9 @@ record ConfigSection<T>(String key, Function<Settings, T> get, BiFunction<Settin
 			SummarySettings::repaired);
 	static final ConfigSection<PersonalBestSettings> PERSONAL_BESTS = new ConfigSection<>("personalBests", Settings::personalBests,
 			Settings::withPersonalBests, PersonalBestSettings::read, true);
+	static final ConfigSection<DevSettings> DEV = gson("dev", DevSettings.class, Settings::dev, Settings::withDev, DevSettings::repaired);
 	// a new files key order + the load order, new ones go last
-	static final List<ConfigSection<?>> ALL = List.of(MONEY, JOURNAL, SUMMARY, PERSONAL_BESTS);
+	static final List<ConfigSection<?>> ALL = List.of(MONEY, JOURNAL, SUMMARY, PERSONAL_BESTS, DEV);
 
 	private static <T> ConfigSection<T> gson(String key, Class<T> type, Function<Settings, T> get, BiFunction<Settings, T, Settings> with,
 			UnaryOperator<T> repaired) {

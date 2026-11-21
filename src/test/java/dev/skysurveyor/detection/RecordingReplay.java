@@ -1,9 +1,6 @@
 package dev.skysurveyor.detection;
 
-import java.io.BufferedReader;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -18,6 +15,7 @@ import com.google.gson.JsonParser;
 import dev.skysurveyor.detection.ShaftEvent.AbilityExpired;
 import dev.skysurveyor.detection.ShaftEvent.RareDrop;
 import dev.skysurveyor.detection.ShaftEvent.ShaftLeft;
+import dev.skysurveyor.recorder.RecordingFiles;
 
 public final class RecordingReplay {
 	// not in git (player names), tests skip w/o them
@@ -63,12 +61,7 @@ public final class RecordingReplay {
 
 	public static List<JsonObject> read(Path file) throws IOException {
 		List<JsonObject> records = new ArrayList<>();
-		try (BufferedReader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
-			String line;
-			while ((line = reader.readLine()) != null) {
-				if (!line.isBlank()) records.add(JsonParser.parseString(line).getAsJsonObject());
-			}
-		}
+		for (String line : RecordingFiles.lines(file)) records.add(JsonParser.parseString(line).getAsJsonObject());
 		return records;
 	}
 

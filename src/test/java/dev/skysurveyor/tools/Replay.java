@@ -29,6 +29,7 @@ import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.OutsideMining;
 import dev.skysurveyor.journal.SummaryText;
+import dev.skysurveyor.recorder.RecordingFiles;
 import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.util.Format;
 
@@ -93,11 +94,12 @@ public final class Replay {
 		if (name == null) {
 			if (!Files.isDirectory(RecordingReplay.RECORDINGS)) return null;
 			try (Stream<Path> files = Files.list(RecordingReplay.RECORDINGS)) {
-				return files.filter(path -> path.toString().endsWith(".jsonl"))
+				return files.filter(RecordingFiles::isRecording)
 						.max(Comparator.comparing(path -> path.getFileName().toString())).orElse(null);
 			}
 		}
-		for (Path path : List.of(Path.of(name), RecordingReplay.RECORDINGS.resolve(name), RecordingReplay.RECORDINGS.resolve(name + ".jsonl"))) {
+		for (Path path : List.of(Path.of(name), RecordingReplay.RECORDINGS.resolve(name), RecordingReplay.RECORDINGS.resolve(name + ".jsonl"),
+				RecordingReplay.RECORDINGS.resolve(name + ".jsonl.gz"))) {
 			if (Files.isRegularFile(path)) return path;
 		}
 		return null;

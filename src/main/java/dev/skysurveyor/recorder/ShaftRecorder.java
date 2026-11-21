@@ -37,6 +37,8 @@ import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.mixin.PlayerTabOverlayAccessor;
+import dev.skysurveyor.settings.LiveSettings;
+import dev.skysurveyor.settings.Settings;
 import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.GameText;
 import dev.skysurveyor.util.TextUtil;
@@ -46,11 +48,13 @@ public final class ShaftRecorder {
 	static final Logger LOGGER = LoggerFactory.getLogger("Surveyor Recorder");
 
 	private static final DateTimeFormatter FILE_NAME = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss");
+	public static final String EXTENSION = ".jsonl.gz";
 	private static final double ENTITY_SCAN_RADIUS = 48;
 	// keeps player chat out of recordings
 	private static final TextPatterns PATTERNS = TextPatterns.defaults();
 
 	private RecordingWriter writer;
+	private Long autoSession;
 	private long lastBlockHit = Long.MIN_VALUE;
 	private long startMillis;
 	private int tick;
@@ -66,15 +70,22 @@ public final class ShaftRecorder {
 		return writer != null;
 	}
 
+	// manual
 	public Path start(Minecraft client) throws IOException {
+		return start(client, null);
+	}
+
+	// session != null = auto record, stops when that session ends
+	public Path start(Minecraft client, Long session) throws IOException {
 		stop();
-		Path folder = DataFolder.in(client.gameDirectory.toPath()).resolve("recordings");
+		Path folder = folder(client);
 		String name = LocalDateTime.now().format(FILE_NAME);
-		Path file = folder.resolve(name + ".jsonl");
+		Path file = folder.resolve(name + EXTENSION);
 		// 2 starts in 1 second, dont overwrite the 1st
-		for (int i = 2; Files.exists(file); i++) file = folder.resolve(name + "_" + i + ".jsonl");
+		for (int i = 2; Files.exists(file); i++) file = folder.resolve(name + "_" + i + EXTENSION);
 		writer = new RecordingWriter(file);
 		startMillis = System.currentTimeMillis();
+		autoSession = session;
 		// only real world changes, live tracker has none here either
 		lastLevel = client.level;
 		resetSnapshots();
@@ -84,8 +95,39 @@ public final class ShaftRecorder {
 		event.addProperty("live", true);
 		// replay skips events added after it (0.25.0-alpha.16+)
 		event.addProperty("version", Surveyor.modVersion());
+		if (session != null) {
+			event.addProperty("auto", true);
+			event.addProperty("session", session);
+		}
+		event.add("settings", LiveSettings.toJson(Surveyor.SETTINGS.get()));
 		writer.write(event);
 		return file;
+	}
+
+	public static Path folder(Minecraft client) {
+		return DataFolder.in(client.gameDirectory.toPath()).resolve("recordings");
+	}
+
+	// null = manual or not recording
+	public Long autoSession() {
+		return writer == null ? null : autoSession;
+	}
+
+	// 0 = not recording
+	public long writtenBytes() {
+		return writer == null ? 0 : writer.written();
+	}
+
+	public Path file() {
+		return writer == null ? null : writer.file();
+	}
+
+	// settings page change, replays numbers depend on them
+	public void onSettings(Settings settings) {
+		if (writer == null) return;
+		JsonObject event = event("settings");
+		event.add("settings", LiveSettings.toJson(settings));
+		writer.write(event);
 	}
 
 	public Path stop() {
