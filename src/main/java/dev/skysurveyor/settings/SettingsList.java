@@ -57,6 +57,7 @@ public final class SettingsList {
 	// money/PriceRules: ironman returns before reading these. old shafts still picks saved vs todays npc prices
 	private static final Unused IRONMAN = new Unused(s -> s.money().isIronman(), "Not used while Ironman is on");
 	private static final Unused NO_TOAST = new Unused(s -> !s.summary().show().toast(), "Not used while the toast is off");
+	private static final Unused NO_TITLE = new Unused(s -> !s.entryTitle().isShow(), "Not used while the entry title is off");
 
 	public static final List<Category> CATEGORIES = List.of(
 			new Category(MONEY, "Money", "money_icon", "How a shaft turns into coins, everywhere the journal and HUD show coins.", List.of(
@@ -102,10 +103,18 @@ public final class SettingsList {
 											new Option<>(OldShafts.THAT_DAY, "That day's", "The prices saved when each shaft ended."),
 											new Option<>(OldShafts.TODAY, "Today's", "Every shaft at the latest prices.")),
 									s -> s.money().oldShafts(), (s, v) -> s.withMoney(s.money().withOldShafts(v))))))),
-			new Category(JOURNAL, "Journal", "journal_icon", "The journal screen and the summary after each shaft.", List.of(
+			new Category(JOURNAL, "Journal", "journal_icon", "The journal screen, the title when you enter a shaft and the summary "
+					+ "after each one.", List.of(
 					new Section("Overview", List.of(
 							new Toggle("Group by day", "Sessions sit under a row per day with that day's totals.",
 									s -> s.journal().byDay(), (s, v) -> s.withJournal(s.journal().withByDay(v))))),
+					new Section("Entry title", List.of(
+							new Toggle("Entry title", "A title when you enter a shaft: its type, then its corpses, "
+									+ "whether it has a fossil and your Mayhem buff once the game shows them.",
+									s -> s.entryTitle().isShow(), (s, v) -> s.withEntryTitle(s.entryTitle().withShow(v))),
+							new Number("Title time", "How long the title stays after the last thing it learned.", "s",
+									EntryTitleSettings.MIN_SECONDS, EntryTitleSettings.MAX_SECONDS,
+									s -> s.entryTitle().seconds(), (s, v) -> s.withEntryTitle(s.entryTitle().withSeconds(v)), NO_TITLE))),
 					new Section("Shaft summary", List.of(
 							new Choice<>("Show summary", "What you see when you leave a shaft.", List.of(
 									new Option<>(Show.TOAST, "Toast", "A short card that pops up for a few seconds."),

@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.26.0-alpha.23
+
+- Title when you enter a shaft: its type, then its corpses, whether it has a fossil and your Mayhem buff.
+
 ### 0.26.0-alpha.22
 
 - Fossil Essence from shaft fossils counts in your coins, at the Bazaar price.

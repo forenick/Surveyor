@@ -37,6 +37,7 @@ import dev.skysurveyor.detection.EventText;
 import dev.skysurveyor.detection.LiveTracker;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.hud.EditHudScreen;
+import dev.skysurveyor.hud.EntryTitleOverlay;
 import dev.skysurveyor.hud.LiveHud;
 import dev.skysurveyor.journal.LiveJournal;
 import dev.skysurveyor.mining.BlockWatch;
@@ -73,6 +74,7 @@ public class Surveyor implements ClientModInitializer {
 	public static final LiveMoney MONEY = new LiveMoney(SETTINGS);
 	public static final LiveJournal JOURNAL = new LiveJournal(TRACKER::inMiningArea, MONEY, SETTINGS);
 	public static final LiveHud HUD = new LiveHud(TRACKER, JOURNAL, MONEY, SETTINGS);
+	private static final EntryTitleOverlay ENTRY_TITLE = new EntryTitleOverlay(() -> SETTINGS.get().entryTitle());
 	private static final EventLog EVENT_LOG = new EventLog();
 	private static final ChatWatch CHAT_WATCH = ChatWatch.defaults(TextPatterns.defaults());
 	private static final DebugOverlay DEBUG_OVERLAY = new DebugOverlay(EVENT_LOG);
@@ -139,6 +141,8 @@ public class Surveyor implements ClientModInitializer {
 			pendingChat = null;
 			client.gui.hud.getChat().addClientSystemMessage(Component.literal(text));
 		}));
+		HudElementRegistry.attachElementAfter(VanillaHudElements.TITLE_AND_SUBTITLE, Identifier.fromNamespaceAndPath(MOD_ID, "entry_title"),
+				(graphics, delta) -> Guard.run("entry title render", () -> ENTRY_TITLE.render(graphics, delta)));
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath(MOD_ID, "debug"),
 				(graphics, delta) -> Guard.run("debug overlay render", () -> DEBUG_OVERLAY.render(graphics, delta)));
 		// each step on its own, one failing doesnt skip the journal close after it
@@ -156,6 +160,7 @@ public class Surveyor implements ClientModInitializer {
 		// 1st, so live lines come before the journals
 		TRACKER.addListener(RECORDER::onLiveEvent);
 		TRACKER.addListener(JOURNAL::onEvent);
+		TRACKER.addListener(ENTRY_TITLE::onEvent);
 		TRACKER.addChatListener(JOURNAL::onChat);
 		TRACKER.addListener(event -> EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.EVENT, EventText.of(event)));
 		TRACKER.addChatListener(legacy -> {
