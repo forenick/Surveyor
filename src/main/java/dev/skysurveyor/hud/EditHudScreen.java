@@ -1688,7 +1688,8 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	TextBoxComponent textField(String text, int maxLength, Consumer<String> apply) {
 		TextBoxComponent field = UIComponents.textBox(Sizing.expand());
 		field.verticalSizing(Sizing.fixed(BUTTON));
-		field.setMaxLength(maxLength);
+		// setValue cuts to the max, a longer hand edit in hud.json would get saved cut
+		field.setMaxLength(Math.max(maxLength, text.length()));
 		field.text(text);
 		String[] last = {text};
 		field(field::getValue, typed -> {

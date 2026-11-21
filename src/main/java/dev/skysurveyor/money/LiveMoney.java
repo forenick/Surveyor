@@ -123,20 +123,26 @@ public final class LiveMoney {
 	}
 
 	public JournalEntry withPrices(JournalEntry entry) {
-		PriceBook book = book();
-		if (!freshForSnapshot(book, entry.endedAt())) return entry.withPrices(Map.of());
+		PriceBook book = forSnapshot(book(), entry.endedAt());
+		if (book == null) return entry.withPrices(Map.of());
 		return entry.withPrices(ShaftValue.snapshot(entry, book::get, settings(), ids(), TextPatterns.defaults()));
 	}
 
 	public MiningEntry withPrices(MiningEntry entry) {
-		PriceBook book = book();
-		if (!freshForSnapshot(book, entry.at())) return entry.withPrices(Map.of());
+		PriceBook book = forSnapshot(book(), entry.at());
+		if (book == null) return entry.withPrices(Map.of());
 		return entry.withPrices(MiningValue.snapshot(entry, book::get, settings(), ids(), TextPatterns.defaults()));
 	}
 
 	// no bazaar = npc/bin only, would undercut gems for good
 	static boolean freshForSnapshot(PriceBook book, long end) {
 		return book.hasBazaar() && end - book.bazaarAt() <= SNAPSHOT_MAX_AGE;
+	}
+
+	// null = nothing saved. old bins left out, those items keep todays price instead of a days old one
+	static PriceBook forSnapshot(PriceBook book, long end) {
+		if (!freshForSnapshot(book, end)) return null;
+		return end - book.binsAt() <= SNAPSHOT_MAX_AGE ? book : book.withBins(Map.of(), book.binsAt());
 	}
 
 	// null = no prices at all yet. saved entries only, cached

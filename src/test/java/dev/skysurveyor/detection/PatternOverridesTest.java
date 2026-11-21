@@ -13,6 +13,7 @@ import dev.skysurveyor.debug.PatternOverrides;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -33,6 +34,15 @@ class PatternOverridesTest {
 	void badLineThrows() {
 		assertThrows(IllegalArgumentException.class, () -> TextPatterns.builtInWith(List.of("nospace")));
 		assertThrows(RuntimeException.class, () -> TextPatterns.builtInWith(List.of("key ([")));
+	}
+
+	// LootSummary reads quality, a missing group crashed the journal
+	@Test
+	void missingGroupThrows() {
+		IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+				() -> TextPatterns.builtInWith(List.of("gem.item ^(Rough|Fine) (?<gem>\\w+) Gemstone$")));
+		assertEquals("gem.item needs the group (?<quality>...)", e.getMessage());
+		TextPatterns.builtInWith(List.of("gem.item ^(?<quality>Rough|Fine) (?<gem>\\w+) Gemstone$"));
 	}
 
 	@Test
@@ -62,6 +72,8 @@ class PatternOverridesTest {
 		JsonObject start = JsonParser.parseString("{\"t\":0,\"type\":\"start\",\"patternOverrides\":[\"campfire.placed ^You set down a Portable Campfire!$\"]}")
 				.getAsJsonObject();
 		assertTrue(RecordingReplay.patterns(List.of(start)).matches("campfire.placed", NEW_TEXT));
-		assertEquals(TextPatterns.defaults(), RecordingReplay.patterns(List.of()));
+		TextPatterns none = RecordingReplay.patterns(List.of());
+		assertNotSame(TextPatterns.defaults(), none, "own copy, a patterns line swaps it");
+		assertFalse(none.matches("campfire.placed", NEW_TEXT));
 	}
 }

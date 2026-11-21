@@ -311,8 +311,14 @@ public class Surveyor implements ClientModInitializer {
 		Minecraft client = context.getSource().getClient();
 		Path folder = DataFolder.in(client.gameDirectory.toPath());
 		MONEY.run(() -> {
-			String text = PatternOverrides.load(folder);
-			pendingChat = text != null ? text : "§7[Surveyor] No skysurveyor/" + PatternOverrides.FILE + ", using the built-in patterns.";
+			PatternOverrides.Read read = PatternOverrides.read(folder);
+			// swap between two chat lines + in the recording, so replay switches at the same spot
+			client.execute(() -> Guard.run("pattern reload", () -> {
+				List<String> before = TextPatterns.overrides();
+				String text = PatternOverrides.apply(read);
+				if (!TextPatterns.overrides().equals(before)) RECORDER.onPatterns(TextPatterns.overrides());
+				pendingChat = text != null ? text : "§7[Surveyor] No skysurveyor/" + PatternOverrides.FILE + ", using the built-in patterns.";
+			}));
 		});
 		return 1;
 	}

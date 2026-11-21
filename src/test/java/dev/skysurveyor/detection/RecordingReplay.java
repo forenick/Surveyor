@@ -15,6 +15,7 @@ import com.google.gson.JsonParser;
 import dev.skysurveyor.detection.ShaftEvent.AbilityExpired;
 import dev.skysurveyor.detection.ShaftEvent.RareDrop;
 import dev.skysurveyor.detection.ShaftEvent.ShaftLeft;
+import dev.skysurveyor.detection.ShaftEvent.WarpFailed;
 import dev.skysurveyor.recorder.RecordingFiles;
 
 public final class RecordingReplay {
@@ -24,7 +25,7 @@ public final class RecordingReplay {
 	private static final long SAME_TICK_MILLIS = 50;
 	// event added after live lines -> 1st version that writes it. older recordings cant have it, so replay skips it there
 	static final Map<Class<? extends ShaftEvent>, String> NEWER_EVENTS = Map.of(RareDrop.class, "0.25.0-alpha.16",
-			AbilityExpired.class, "0.26.0-alpha.1");
+			AbilityExpired.class, "0.26.0-alpha.1", WarpFailed.class, "0.26.0-alpha.21");
 
 	private RecordingReplay() {
 	}
@@ -71,7 +72,8 @@ public final class RecordingReplay {
 			if (!type(record).equals("start") || !record.has("patternOverrides")) continue;
 			return TextPatterns.builtInWith(strings(record.getAsJsonArray("patternOverrides")));
 		}
-		return TextPatterns.defaults();
+		// own copy, a patterns line swaps it
+		return TextPatterns.builtInWith(List.of());
 	}
 
 	public static void feed(JsonObject record, ShaftTracker tracker, LongConsumer onBlockHit) {
@@ -96,7 +98,8 @@ public final class RecordingReplay {
 		List<Timed> replayed = new ArrayList<>();
 		long[] now = {0};
 		boolean[] synced = {false};
-		ShaftTracker tracker = new ShaftTracker(patterns(records), event -> {
+		TextPatterns patterns = patterns(records);
+		ShaftTracker tracker = new ShaftTracker(patterns, event -> {
 			if (synced[0] && knows(version, event)) replayed.add(new Timed(now[0], EventText.of(event)));
 		});
 		long syncedAt = -1;
@@ -111,6 +114,8 @@ public final class RecordingReplay {
 							&& now[0] - syncedAt <= SAME_TICK_MILLIS;
 					if (!syncLeft) live.add(new Timed(now[0], text));
 				}
+				// /sv debug reload mid recording (0.26.0-alpha.21+)
+				case "patterns" -> patterns.replaceOverrides(strings(record.getAsJsonArray("patternOverrides")));
 				case "world_change" -> {
 					feed(record, tracker, t -> {
 					});

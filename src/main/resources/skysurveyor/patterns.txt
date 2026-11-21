@@ -19,6 +19,8 @@ tab.mining_area        ^Area: Dwarven Mines$
 exit.bye               ^BYE! You got a \+(?<powder>[\d,]+) Glacite Powder bonus for leaving a Mineshaft before you died!$
 exit.warp              ^Warping\.\.\.$
 exit.warp              ^Warping you to your SkyBlock island\.\.\.$
+# reason in () varies: DYNAMIC_POOL_ERROR, PLAYER_TRANSFER_COOLDOWN (recording 5)
+exit.warp_failed       ^Couldn't warp you! Try again later\.
 death.cold             ^ ☠ You froze to death\.$
 
 mayhem                 ^MAYHEM! You received a (?:\p{Co} )?(?<buff>.+) buff from your Mineshaft Mayhem perk!$
@@ -55,7 +57,7 @@ scrap                  ^EXCAVATOR! You found a Suspicious Scrap!$
 # _C shaft crystal, name comes on the next line (recording 1)
 crystal.found          ^ +✦ CRYSTAL FOUND$
 crystal.name           ^ +(?<item>\w+ Crystal)$
-# already had 1, so none given (research/05, nicks call 2026-11-12)
+# also right after every find, each click runs twice. not a takeback (recordings 1 to 8)
 crystal.owned          ^You have already obtained this Crystal!$
 supercraft             ^You Supercrafted (?:\p{Co} )?(?<item>.+) x(?<count>[\d,]+)!$
 # 0.27.3+, drops w/ base chance <= 5%. gems have an icon, glacite jewel doesnt (recording 6)

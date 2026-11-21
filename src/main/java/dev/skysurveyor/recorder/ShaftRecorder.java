@@ -273,6 +273,16 @@ public final class ShaftRecorder {
 		}
 	}
 
+	// /sv debug reload mid recording, empty = built-in only
+	public void onPatterns(List<String> overrides) {
+		if (writer == null) return;
+		JsonObject json = event("patterns");
+		JsonArray lines = new JsonArray();
+		overrides.forEach(lines::add);
+		json.add("patternOverrides", lines);
+		write(json);
+	}
+
 	public void onLiveEntry(JournalEntry entry) {
 		if (writer == null) return;
 		JsonObject json = event("live_entry");

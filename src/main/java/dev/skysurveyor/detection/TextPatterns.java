@@ -58,7 +58,20 @@ public final class TextPatterns {
 	// overrides 1st per key, so they win (first match per key wins). a bad line throws + changes nothing
 	private static Map<String, List<Pattern>> merged(List<String> extra) {
 		Map<String, List<Pattern>> merged = read(extra);
-		read(builtIn()).forEach((key, list) -> merged.computeIfAbsent(key, k -> new ArrayList<>()).addAll(list));
+		Map<String, List<Pattern>> builtIn = read(builtIn());
+		// code reads the built-in groups, a missing one throws on every match
+		merged.forEach((key, list) -> {
+			List<Pattern> own = builtIn.get(key);
+			if (own == null) return;
+			for (Pattern pattern : list) {
+				for (String group : own.getFirst().namedGroups().keySet()) {
+					if (!pattern.namedGroups().containsKey(group)) {
+						throw new IllegalArgumentException(key + " needs the group (?<" + group + ">...)");
+					}
+				}
+			}
+		});
+		builtIn.forEach((key, list) -> merged.computeIfAbsent(key, k -> new ArrayList<>()).addAll(list));
 		return merged;
 	}
 
@@ -73,6 +86,12 @@ public final class TextPatterns {
 	// for a recordings start line, so replay can use the same
 	public static synchronized List<String> overrides() {
 		return overrides;
+	}
+
+	// replay of a mid recording reload, never on defaults()
+	public void replaceOverrides(List<String> lines) {
+		if (this == defaults) throw new IllegalStateException("replay only");
+		patterns = merged(lines);
 	}
 
 	// replay of a recording made w/ overrides, never touches defaults()

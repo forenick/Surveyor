@@ -135,7 +135,10 @@ public final class Replay {
 				outside.onEvent(event, now);
 				print(event);
 			}
-			if (type.equals("world_change")) outside.onWorldChange(now);
+			if (type.equals("world_change")) {
+				journal.onWorldChange(now);
+				outside.onWorldChange(now);
+			}
 			for (MiningEntry entry : mining.subList(miningCount, mining.size())) printMining(entry);
 			if (!wasSearching && journal.searchRunning()) line("spawn timer started");
 			if (wasSearching && !journal.searchRunning()) {

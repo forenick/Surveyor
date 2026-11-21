@@ -18,6 +18,10 @@ public sealed interface ShaftEvent {
 	record Warping() implements ShaftEvent {
 	}
 
+	// right after Warping, still in the shaft
+	record WarpFailed() implements ShaftEvent {
+	}
+
 	record FrozeToDeath() implements ShaftEvent {
 	}
 
@@ -73,7 +77,7 @@ public sealed interface ShaftEvent {
 	record CrystalFound(String item) implements ShaftEvent {
 	}
 
-	// takes back the last CrystalFound
+	// never takes a crystal back, see Shaft
 	record CrystalOwned() implements ShaftEvent {
 	}
 

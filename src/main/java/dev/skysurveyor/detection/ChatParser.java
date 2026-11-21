@@ -24,6 +24,7 @@ import dev.skysurveyor.detection.ShaftEvent.RareDrop;
 import dev.skysurveyor.detection.ShaftEvent.SacksChanged;
 import dev.skysurveyor.detection.ShaftEvent.ScrapFound;
 import dev.skysurveyor.detection.ShaftEvent.Supercraft;
+import dev.skysurveyor.detection.ShaftEvent.WarpFailed;
 import dev.skysurveyor.detection.ShaftEvent.Warping;
 
 // hypixel sends corpse loot as 1 msg per line, hence the state
@@ -94,6 +95,7 @@ public final class ChatParser {
 		if (patterns.matches("spawn.nearby", text)) return new PortalSpawned(false);
 		if ((m = patterns.match("exit.bye", text)) != null) return new ExitBonus(TextPatterns.number(m.group("powder")));
 		if (patterns.matches("exit.warp", text)) return new Warping();
+		if (patterns.matches("exit.warp_failed", text)) return new WarpFailed();
 		if (patterns.matches("death.cold", text)) return new FrozeToDeath();
 		if ((m = patterns.match("mayhem", text)) != null) return new MayhemBuff(m.group("buff"));
 		if ((m = patterns.match("corpse.extra", text)) != null) return new ExtraCorpses(Integer.parseInt(m.group("count")));

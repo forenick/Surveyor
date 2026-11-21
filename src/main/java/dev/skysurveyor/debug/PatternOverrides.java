@@ -8,30 +8,49 @@ import java.util.List;
 
 import dev.skysurveyor.detection.TextPatterns;
 
-// skysurveyor/patterns.txt on top of the built-in one. io thread
+// skysurveyor/patterns.txt on top of the built-in one
 public final class PatternOverrides {
 	public static final String FILE = "patterns.txt";
+
+	// lines null = no file, error = couldnt read it
+	public record Read(List<String> lines, String error) {
+	}
 
 	private PatternOverrides() {
 	}
 
-	// chat line to show, null = no file + none before
-	public static String load(Path folder) {
+	// io thread
+	public static Read read(Path folder) {
 		Path file = folder.resolve(FILE);
+		if (!Files.isRegularFile(file)) return new Read(null, null);
+		try {
+			return new Read(Files.readAllLines(file, StandardCharsets.UTF_8), null);
+		} catch (IOException | RuntimeException e) {
+			return new Read(null, e.getMessage());
+		}
+	}
+
+	// chat line to show, null = no file + none before. swaps the patterns, so client thread once chat comes in
+	public static String apply(Read read) {
 		boolean had = !TextPatterns.overrides().isEmpty();
-		if (!Files.isRegularFile(file)) {
+		String kept = had ? "kept the last overrides" : "using the built-in patterns";
+		if (read.error() != null) return "§c[Surveyor] Could not read skysurveyor/" + FILE + ", " + kept + ": " + read.error();
+		if (read.lines() == null) {
 			if (!had) return null;
 			TextPatterns.useOverrides(List.of());
 			return "§7[Surveyor] No skysurveyor/" + FILE + " anymore, using the built-in patterns.";
 		}
 		try {
-			List<String> lines = Files.readAllLines(file, StandardCharsets.UTF_8);
-			int count = TextPatterns.useOverrides(lines);
+			int count = TextPatterns.useOverrides(read.lines());
 			return "§e[Surveyor] Using " + count + " pattern override" + (count == 1 ? "" : "s") + " from skysurveyor/" + FILE + ".";
-		} catch (IOException | RuntimeException e) {
-			// bad regex or line: nothing changed
-			return "§c[Surveyor] Could not use skysurveyor/" + FILE + ", " + (had ? "kept the last overrides" : "using the built-in patterns")
-					+ ": " + e.getMessage();
+		} catch (RuntimeException e) {
+			// bad regex, line or missing group: nothing changed
+			return "§c[Surveyor] Could not use skysurveyor/" + FILE + ", " + kept + ": " + e.getMessage();
 		}
+	}
+
+	// at start, before any chat
+	public static String load(Path folder) {
+		return apply(read(folder));
 	}
 }

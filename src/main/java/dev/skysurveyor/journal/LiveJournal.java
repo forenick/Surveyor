@@ -79,14 +79,13 @@ public final class LiveJournal {
 
 	public void start(Minecraft client) {
 		Path folder = DataFolder.in(client.gameDirectory.toPath());
-		saved.load(client, new JournalFile(folder.resolve("journal.jsonl"), io), () -> Resume.shafts(journal, breaks, entries, mining));
+		saved.load(client, new JournalFile(folder.resolve("journal.jsonl"), io), () -> Resume.shafts(journal, breaks, entries, mining, paused));
 		savedMining.load(client, new JsonLinesFile<>(folder.resolve("mining.jsonl"), MiningEntry.class, entry -> entry.items() != null, io),
-				() -> Resume.activity(journal, breaks, entries, mining));
+				() -> Resume.activity(journal, breaks, entries, mining, paused));
 		savedStash.load(client, new JsonLinesFile<>(folder.resolve("stash.jsonl"), StashEntry.class, entry -> entry.grew() > 0, io), () -> {
 		});
 		savedBreaks.load(client, new JsonLinesFile<>(folder.resolve("breaks.jsonl"), BreakEntry.class, entry -> entry.to() > entry.from(), io),
-				() -> {
-				});
+				() -> Resume.activity(journal, breaks, entries, mining, paused));
 	}
 
 	// client thread list + its file
@@ -179,6 +178,7 @@ public final class LiveJournal {
 
 	// after the trackers world change, so the shaft left already has its numbers
 	public void onWorldChange() {
+		journal.onWorldChange(System.currentTimeMillis());
 		outside.onWorldChange(System.currentTimeMillis());
 		meter.onWorldChange();
 	}

@@ -216,6 +216,20 @@ class ShaftValueTest {
 		assertFalse(LiveMoney.freshForSnapshot(PriceBook.EMPTY, at));
 	}
 
+	// bin sources down for days, bazaar fine: the cached bin isnt saved as that days price
+	@Test
+	void snapshotsLeaveOldBinsOut() {
+		long at = 1_000_000_000L;
+		PriceBook book = PriceBook.EMPTY.withBins(Map.of("CAGED_WISP", 60_000_000.0), at)
+				.withBazaar(Map.of("FINE_JADE_GEM", bz(28_000, 30_000)), at + 3 * 24 * 60 * 60_000L);
+		PriceBook saved = LiveMoney.forSnapshot(book, at + 3 * 24 * 60 * 60_000L + 60_000);
+		assertNull(saved.get("CAGED_WISP"));
+		assertEquals(28_000, saved.get("FINE_JADE_GEM").buyOrder(), 1e-6);
+		assertEquals(60_000_000.0, LiveMoney.forSnapshot(book.withBins(Map.of("CAGED_WISP", 60_000_000.0), at + 3 * 24 * 60 * 60_000L),
+				at + 3 * 24 * 60 * 60_000L + 60_000).get("CAGED_WISP").lowestBin(), 1e-6);
+		assertNull(LiveMoney.forSnapshot(PriceBook.EMPTY, at));
+	}
+
 	@Test
 	void pricesSaveAsShortArrays() {
 		Gson gson = new Gson();

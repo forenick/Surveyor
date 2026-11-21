@@ -4,6 +4,19 @@
 
 ## Unreleased
 
+### 0.26.0-alpha.21
+
+- Crystals you collect in crystal shafts now count.
+- Corpse loot hidden in "+N other items" no longer lowers your mined gems.
+- Spawn timer stops at a warp instead of counting the pause after it.
+- Breaks no longer count twice after a restart.
+- A failed warp no longer saves the shaft as a warp.
+- Shafts where you mined none of the shaft's gem show no gems instead of 0.0 Fine.
+- Edit HUD no longer cuts long titles, labels or rules edited in hud.json.
+- {pb} follows your personal best list without a restart.
+- Saved prices no longer use days-old Auction House prices.
+- Small pattern override fixes.
+
 ### 0.26.0-alpha.20
 
 - Efficiency HUD line also shows - while you loot when you break Hard Stone on the way.
