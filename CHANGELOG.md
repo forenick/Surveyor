@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.26.0-alpha.18
+
+- Shafts where alpha.12 to alpha.16 counted Hard Stone show no efficiency.
+
 ### 0.26.0-alpha.17
 
 - Efficiency counts only the shaft's gem, not the Hard Stone you break on the way.

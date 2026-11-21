@@ -34,6 +34,20 @@ class EfficiencyTest {
 		assertNull(Efficiency.of(new MiningStats(0, 0, 5, 0, "x", 13.0, null, 0, 0)));
 	}
 
+	// nicks PERI_C of 2026-11-21 19:22 as alpha.16 saved it (hard stone counted)
+	@Test
+	void stoneCountedSavesAreHidden() {
+		MiningStats saved = new MiningStats(712_790, 41_776, 1949, 4475, "stone", 7.6747776033490345, 3.937777777777778, 138_392, 55_449,
+				4.0);
+		assertEquals(0.886, Efficiency.of(saved), 0.001, "what alpha.16 showed");
+		assertNull(Efficiency.shown(saved));
+		assertNull(Efficiency.record(saved));
+		assertNull(MiningText.of(saved));
+		// a real shaft: 180 spread on 1,054 blocks
+		assertEquals(0.60, Efficiency.shown(new MiningStats(712_790, 39_000, 1054, 180, "green_stained_glass", 8.6, 4.0, 141_000, 55_449, 11.0)),
+				0.1);
+	}
+
 	@Test
 	void skippedShaftsShowNothing() {
 		MiningStats few = new MiningStats(60_000, 0, Efficiency.MIN_BLOCKS - 1, 0, "x", 8.0, null, 0, 0);

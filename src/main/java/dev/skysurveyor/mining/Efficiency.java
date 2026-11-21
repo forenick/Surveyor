@@ -35,8 +35,14 @@ public final class Efficiency {
 		return stats == null || stats.millis() < RECORD_MILLIS ? null : shown(stats);
 	}
 
-	// null under MIN_BLOCKS too
+	// null under MIN_BLOCKS too, and for broken saves (see broken)
 	public static Double shown(MiningStats stats) {
-		return stats == null || stats.blocks() < MIN_BLOCKS ? null : of(stats);
+		return stats == null || stats.blocks() < MIN_BLOCKS || broken(stats) ? null : of(stats);
+	}
+
+	// alpha.12 to 16 counted insta-mined hard stone, its neighbours as spread: 4,475 spread on 1,949 blocks (recording 8)
+	// real gem spread is 5 to 17% of the blocks. file stays as is, only hidden (nick, 2026-11-21)
+	static boolean broken(MiningStats stats) {
+		return stats.spread() > stats.blocks();
 	}
 }
