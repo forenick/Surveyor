@@ -13,7 +13,7 @@ public final class DebugLines {
 
 	// null = unknown/none
 	public record Values(String version, boolean inMines, String shaft, Long sessionId, Integer sessionShafts, Long sinceActivity,
-			Long spawnTimer, String lastEvent, Long sinceLastEvent, int unmatched, int errors, Long bazaarAge, Long binsAge, Long ping,
+			Long spawnTimer, String lastEvent, Long sinceLastEvent, int unmatched, long errors, Long bazaarAge, Long binsAge, Long ping,
 			Double tps, String recording) {
 	}
 

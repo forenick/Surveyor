@@ -52,12 +52,12 @@ public final class Journal {
 		return session;
 	}
 
-	// session only really ends at the next activity
 	// last block hit, ability or shaft activity of the session
 	public long lastActivity() {
 		return lastActivity;
 	}
 
+	// session only really ends at the next activity
 	public Session activeSession(long now) {
 		return session == null || now - lastActivity > SESSION_GAP_MILLIS ? null : session;
 	}

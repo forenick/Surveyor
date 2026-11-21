@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 0.26.0-alpha.11
+
+- Anonymized recordings also hide players who just joined and ranked players from other lobbies.
+- Copy debug info leaves out error messages.
+- Debug overlay counts every error.
+
 ### 0.26.0-alpha.10
 
 - /sv record start extra also records boss bars and sounds.

@@ -24,7 +24,7 @@ public record DebugInfo(Map<String, String> versions, List<String> mods, List<St
 		changedSettings.forEach(line -> text.append("  ").append(line).append('\n'));
 		text.append("\nErrors since start:").append(errors.isEmpty() ? " none\n" : "\n");
 		errors.stream().limit(MAX_ERRORS).forEach(e -> text.append("  ").append(e.what()).append(" (").append(e.count()).append("x): ")
-				.append(e.error()).append("\n    at ").append(e.frame()).append('\n'));
+				.append(errorClass(e.error())).append("\n    at ").append(e.frame()).append('\n'));
 		if (errors.size() > MAX_ERRORS) text.append("  and ").append(errors.size() - MAX_ERRORS).append(" more kinds\n");
 		text.append("\nData files:").append(files.isEmpty() ? " none\n" : "\n");
 		files.forEach(line -> text.append("  ").append(line).append('\n'));
@@ -35,6 +35,12 @@ public record DebugInfo(Map<String, String> versions, List<String> mods, List<St
 		text.append("\nOther mods (").append(mods.size()).append("):\n");
 		mods.forEach(line -> text.append("  ").append(line).append('\n'));
 		return text.toString();
+	}
+
+	// class only, a message can hold the game text it choked on
+	static String errorClass(String error) {
+		int colon = error.indexOf(':');
+		return colon < 0 ? error : error.substring(0, colon);
 	}
 
 	// "money.gemTier: fine", from config.json's own shape

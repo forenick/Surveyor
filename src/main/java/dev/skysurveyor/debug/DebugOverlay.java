@@ -12,6 +12,7 @@ import dev.skysurveyor.detection.Shaft;
 import dev.skysurveyor.journal.Journal;
 import dev.skysurveyor.money.PriceBook;
 import dev.skysurveyor.screen.ScreenParts;
+import dev.skysurveyor.util.Guard;
 
 // debug overlay, top left, not in hud.json. only draws
 public final class DebugOverlay {
@@ -45,7 +46,7 @@ public final class DebugOverlay {
 		lines = DebugLines.of(new DebugLines.Values(version == null ? "dev" : version, Surveyor.TRACKER.inMiningArea(), shaftText,
 				session == null ? null : session.id(), session == null ? null : session.shafts(),
 				session == null ? null : now - Surveyor.JOURNAL.lastActivity(), Surveyor.JOURNAL.spawnTimerMillis(now),
-				last == null ? null : last.text(), last == null ? null : now - last.at(), log.unmatched(), log.errors(),
+				last == null ? null : last.text(), last == null ? null : now - last.at(), log.unmatched(), Guard.errorCount(),
 				book.bazaarAt() <= 0 ? null : now - book.bazaarAt(), book.binsAt() <= 0 ? null : now - book.binsAt(), Surveyor.HUD.ping(now),
 				Surveyor.HUD.tps(now), LiveDebug.recording(Surveyor.RECORDER)));
 	}

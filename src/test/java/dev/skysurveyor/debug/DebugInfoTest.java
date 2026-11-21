@@ -39,11 +39,12 @@ class DebugInfoTest {
 	void textHasEveryPart() {
 		Map<String, String> versions = new LinkedHashMap<>();
 		versions.put("Surveyor", "0.26.0");
-		String text = new DebugInfo(versions, List.of("caxton 0.6"), List.of(), List.of(new Guard.Failure("hud tick", 3, "java.lang.X", "a.B(B.java:1)")),
+		String text = new DebugInfo(versions, List.of("caxton 0.6"), List.of(), List.of(new Guard.Failure("hud tick", 3, "java.lang.X: For input string: \"Alex\"", "a.B(B.java:1)")),
 				List.of(DebugInfo.file("journal.jsonl", 2048, 12)), Map.of("journal.jsonl", 2), "off").text();
 		assertTrue(text.contains("Surveyor: 0.26.0\n"));
 		assertTrue(text.contains("Settings not at default: none"));
 		assertTrue(text.contains("  hud tick (3x): java.lang.X\n    at a.B(B.java:1)"));
+		assertFalse(text.contains("Alex"), "no error message, it can hold game text");
 		assertTrue(text.contains("  journal.jsonl: 2 KB, 12 lines"));
 		assertTrue(text.contains("  journal.jsonl: 2 lines couldn't be read"));
 		assertTrue(text.contains("Recording: off"));

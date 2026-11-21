@@ -73,7 +73,6 @@ public final class ShaftRecorder {
 	private RecordingWriter writer;
 	private Long autoSession;
 	private final Set<String> marked = new HashSet<>();
-	private final ChatWatch watch = ChatWatch.defaults(PATTERNS);
 	private final NameMask names = NameMask.defaults();
 	private boolean anonymize;
 	private boolean extra;
@@ -120,7 +119,6 @@ public final class ShaftRecorder {
 		names.reset();
 		anonymize = Surveyor.SETTINGS.get().dev().isAnonymize();
 		skipProfiles = anonymize;
-		if (anonymize) updateNames(client);
 		lastScreen = null;
 		lastScreenSignature = "";
 		// only real world changes, live tracker has none here either
@@ -259,10 +257,9 @@ public final class ShaftRecorder {
 		autoMark("error", failure.what() + "|" + failure.frame(), failure.what() + ": " + failure.error());
 	}
 
-	public void onChatText(String legacy) {
-		if (writer == null) return;
-		String text = watch.unmatched(legacy);
-		if (text != null) autoMark("unmatched", ChatWatch.key(text), text);
+	// chat ChatWatch flagged, checked once in Surveyor
+	public void onUnmatched(String text) {
+		autoMark("unmatched", ChatWatch.key(text), text);
 	}
 
 	// what live detection made of the lines above, replay checks it
@@ -320,8 +317,6 @@ public final class ShaftRecorder {
 			write(event("world_change"));
 		}
 		if (client.level == null || client.player == null) return;
-		// before anything this tick writes
-		if (anonymize && tick % 20 == 0) updateNames(client);
 
 		// contents come a few ticks after it opens
 		if (tick % 5 == 0) recordScreen(client.gui.screen());
@@ -405,7 +400,7 @@ public final class ShaftRecorder {
 		write(event);
 	}
 
-	// whos on the server now. own name from the login, not the tab list
+	// whos on the server now. own name from the login, not the tab list. every write, a joiner's 1st chat or tab line comes before any tick
 	private void updateNames(Minecraft client) {
 		List<String> online = new ArrayList<>();
 		if (client.getConnection() != null) {
@@ -529,7 +524,10 @@ public final class ShaftRecorder {
 	}
 
 	private void write(JsonObject event) {
-		if (anonymize) names.apply(event);
+		if (anonymize) {
+			updateNames(Minecraft.getInstance());
+			names.apply(event);
+		}
 		writer.write(event);
 	}
 

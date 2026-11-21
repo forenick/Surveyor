@@ -55,7 +55,7 @@ final class RecordingWriter implements AutoCloseable {
 			try {
 				writer.write(line);
 				writer.newLine();
-				written += line.length() + 1;
+				written += line.getBytes(StandardCharsets.UTF_8).length + 1;
 			} catch (IOException e) {
 				ShaftRecorder.LOGGER.error("Failed to write recording line", e);
 			}

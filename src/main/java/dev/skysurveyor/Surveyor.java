@@ -77,7 +77,7 @@ public class Surveyor implements ClientModInitializer {
 	private static final ChatWatch CHAT_WATCH = ChatWatch.defaults(TextPatterns.defaults());
 	private static final DebugOverlay DEBUG_OVERLAY = new DebugOverlay(EVENT_LOG);
 	private static final AutoRecorder AUTO_RECORD = new AutoRecorder(RECORDER, SETTINGS, JOURNAL::activeSession,
-			() -> TRACKER.inMiningArea() || TRACKER.currentShaft() != null);
+			Surveyor::inMines);
 	// reads the clients world only
 	private static final BlockWatch BLOCKS = new BlockWatch((pos, block, ticks, clean, gone) -> {
 		Guard.run("recorder block break", () -> RECORDER.onBlockBreak(pos, block, ticks, clean, JOURNAL.boosting(), gone));
@@ -127,9 +127,8 @@ public class Surveyor implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("hud tick", () -> HUD.onTick(client)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("auto record", () -> AUTO_RECORD.onTick(client)));
 		SETTINGS.onChange((before, after) -> Guard.run("recorder settings", () -> RECORDER.onSettings(after)));
-		// a shaft counts as the mines too
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("first run hint",
-				() -> JOURNAL.onTick(TRACKER.inMiningArea() || TRACKER.currentShaft() != null)));
+				() -> JOURNAL.onTick(inMines())));
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath(MOD_ID, "hud"),
 				(graphics, delta) -> Guard.run("hud render", () -> HUD.render(graphics, delta)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("debug overlay tick", () -> DEBUG_OVERLAY.onTick(client)));
@@ -157,11 +156,12 @@ public class Surveyor implements ClientModInitializer {
 		TRACKER.addListener(RECORDER::onLiveEvent);
 		TRACKER.addListener(JOURNAL::onEvent);
 		TRACKER.addChatListener(JOURNAL::onChat);
-		TRACKER.addChatListener(RECORDER::onChatText);
 		TRACKER.addListener(event -> EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.EVENT, EventText.of(event)));
 		TRACKER.addChatListener(legacy -> {
 			String unmatched = CHAT_WATCH.unmatched(legacy);
-			if (unmatched != null) EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.UNMATCHED, unmatched);
+			if (unmatched == null) return;
+			EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.UNMATCHED, unmatched);
+			if (RECORDER.isRecording()) RECORDER.onUnmatched(unmatched);
 		});
 		Guard.addListener(failure -> EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.ERROR,
 				failure.what() + ": " + failure.error() + " at " + failure.frame()));
@@ -269,6 +269,11 @@ public class Surveyor implements ClientModInitializer {
 		JournalScreen journal = new JournalScreen();
 		// back from settings lands in the journal
 		client.gui.setScreen(settings ? new SettingsScreen(journal) : journal);
+	}
+
+	// a shaft counts as the mines too
+	private static boolean inMines() {
+		return TRACKER.inMiningArea() || TRACKER.currentShaft() != null;
 	}
 
 	public static String modVersion() {

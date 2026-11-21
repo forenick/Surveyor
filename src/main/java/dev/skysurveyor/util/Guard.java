@@ -62,6 +62,15 @@ public final class Guard {
 		return all;
 	}
 
+	// every error since start, listeners only see the logged ones
+	public static long errorCount() {
+		return SHARED.total();
+	}
+
+	long total() {
+		return counts.values().stream().mapToLong(AtomicLong::get).sum();
+	}
+
 	public static void addListener(Consumer<Failure> listener) {
 		LISTENERS.add(listener);
 	}

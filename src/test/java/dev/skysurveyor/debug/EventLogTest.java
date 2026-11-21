@@ -18,6 +18,5 @@ class EventLogTest {
 		assertEquals("boom", log.lines().getLast().text());
 		assertEquals("line " + (EventLog.SIZE + 4), log.last(Kind.EVENT).text());
 		assertEquals((EventLog.SIZE + 5) / 2, log.unmatched());
-		assertEquals(1, log.errors());
 	}
 }

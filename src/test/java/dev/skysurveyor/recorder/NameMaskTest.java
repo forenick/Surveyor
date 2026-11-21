@@ -58,6 +58,35 @@ class NameMaskTest {
 	}
 
 	@Test
+	void lineStructureStays() {
+		NameMask mask = new NameMask(Set.of());
+		mask.update(null, List.of("mark", "live"));
+		JsonObject line = JsonParser.parseString("{\"type\":\"mark\",\"auto\":\"live\",\"note\":\"mark live\"}").getAsJsonObject();
+		mask.apply(line);
+		assertEquals("{\"type\":\"mark\",\"auto\":\"live\",\"note\":\"Player1 Player2\"}", line.toString());
+	}
+
+	@Test
+	void rankedNamesFromOtherLobbiesMaskedInTheWholeLine() {
+		NameMask mask = new NameMask(Set.of());
+		mask.update("Steve_1", List.of());
+		// recording 3 line, name swapped. text 1st, legacy after
+		JsonObject line = JsonParser.parseString("{\"type\":\"chat\",\"text\":\"Party > Alex_9 hi\","
+				+ "\"legacy\":\"§9The party leader, §b[MVP§c+§b] Alex_9 §ehas disconnected\"}").getAsJsonObject();
+		mask.apply(line);
+		assertEquals("Party > Player1 hi", line.get("text").getAsString());
+		assertEquals("§9The party leader, §b[MVP§c+§b] Player1 §ehas disconnected", line.get("legacy").getAsString());
+		assertEquals("[NPC] Kalhuiki", mask.apply("[NPC] Kalhuiki"), "npcs arent ranks");
+	}
+
+	@Test
+	void nameRightAfterAColourCode() {
+		NameMask mask = new NameMask(Set.of());
+		mask.update(null, List.of("Alex"));
+		assertEquals("§bPlayer1 §#a1b2c3Player1 bAlex", mask.apply("§bAlex §#a1b2c3Alex bAlex"));
+	}
+
+	@Test
 	void realVocabularyKeepsGameWords() {
 		NameMask mask = NameMask.defaults();
 		mask.update(null, List.of("Jasper", "Umber", "Alex"));

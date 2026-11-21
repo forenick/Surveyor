@@ -19,13 +19,11 @@ public final class EventLog {
 
 	private final Deque<Line> lines = new ArrayDeque<>();
 	private int unmatched;
-	private int errors;
 
 	public synchronized void add(long at, Kind kind, String text) {
 		lines.addLast(new Line(at, kind, text));
 		if (lines.size() > SIZE) lines.removeFirst();
 		if (kind == Kind.UNMATCHED) unmatched++;
-		if (kind == Kind.ERROR) errors++;
 	}
 
 	public synchronized List<Line> lines() {
@@ -45,9 +43,5 @@ public final class EventLog {
 	// since start, not just whats still kept
 	public synchronized int unmatched() {
 		return unmatched;
-	}
-
-	public synchronized int errors() {
-		return errors;
 	}
 }

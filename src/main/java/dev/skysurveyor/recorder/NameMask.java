@@ -1,8 +1,6 @@
 package dev.skysurveyor.recorder;
 
-import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -18,22 +16,26 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 
+import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.util.Resources;
 
 // anonymize recordings: player names -> Player1, Player2.., ur own -> You. same mask all file long
 public final class NameMask {
 	// valid mc names. hypixels fake tab entries (!A-a) + npcs w/ odd names fall out here
-	private static final Pattern VALID = Pattern.compile("[A-Za-z0-9_]{3,16}");
-	private static final Pattern WORD = Pattern.compile("[A-Za-z0-9_]{3,16}");
-	// a name right after a § code still counts, "§bName"
-	private static final String BEFORE = "(?:(?<=§[0-9a-fk-orA-FK-OR])|(?<=§#[0-9A-Fa-f]{6})|(?<![A-Za-z0-9_]))";
-	private static final String AFTER = "(?![A-Za-z0-9_])";
+	private static final Pattern NAME = Pattern.compile("[A-Za-z0-9_]{3,16}");
+	private static final Pattern TOKEN = Pattern.compile("[A-Za-z0-9_]+");
+	// "[MVP+] Name", catches players not in this lobby too (party invites, auctions). vip/mvp from recordings, rest hypixel staff ranks
+	private static final Pattern RANKED = Pattern.compile("\\[(?:VIP|MVP|YOUTUBE|ADMIN|GM|MOD|HELPER|OWNER)\\+*] ([A-Za-z0-9_]{3,16})(?![A-Za-z0-9_])");
+	// line structure, not game text. a player named "mark" would break replay
+	private static final Set<String> STRUCTURE = Set.of("type", "auto", "category", "version", "event", "sound", "source", "color", "item",
+			"block");
 	private static final List<String> VOCABULARY_FILES = List.of("/skysurveyor/patterns.txt", "/skysurveyor/skyblock_items.txt",
 			"/skysurveyor/shaft_types.txt", "/skysurveyor/item_names.txt", "/skysurveyor/dev_watch.txt");
 
 	private final Set<String> vocabulary;
 	private final Map<String, String> masks = new HashMap<>();
-	private Pattern pattern;
+	// not names, so the online list check skips them fast
+	private final Set<String> rejected = new HashSet<>();
 	private int next = 1;
 
 	NameMask(Set<String> vocabulary) {
@@ -48,7 +50,7 @@ public final class NameMask {
 			if (lines == null) continue;
 			for (String line : lines) {
 				if (line.strip().startsWith("#")) continue;
-				Matcher matcher = WORD.matcher(line);
+				Matcher matcher = NAME.matcher(line);
 				while (matcher.find()) words.add(matcher.group());
 			}
 		}
@@ -57,47 +59,88 @@ public final class NameMask {
 
 	public void reset() {
 		masks.clear();
-		pattern = null;
+		rejected.clear();
 		next = 1;
 	}
 
 	// own = null when unknown
 	public void update(String own, Collection<String> names) {
-		boolean changed = false;
-		if (own != null && usable(own) && !masks.containsKey(own)) {
-			masks.put(own, "You");
-			changed = true;
-		}
-		for (String name : names) {
-			if (name == null || !usable(name) || masks.containsKey(name)) continue;
-			masks.put(name, "Player" + next++);
-			changed = true;
-		}
-		if (!changed) return;
-		List<String> sorted = new ArrayList<>(masks.keySet());
-		// longest 1st, so Ab_cd isnt cut by Ab
-		sorted.sort(Comparator.comparingInt(String::length).reversed());
-		pattern = Pattern.compile(BEFORE + "(?:" + sorted.stream().map(Pattern::quote).collect(Collectors.joining("|")) + ")" + AFTER);
+		if (own != null && !masks.containsKey(own) && usable(own)) masks.put(own, "You");
+		for (String name : names) add(name);
+	}
+
+	private void add(String name) {
+		if (name == null || masks.containsKey(name) || rejected.contains(name)) return;
+		if (usable(name)) masks.put(name, "Player" + next++);
+		else rejected.add(name);
 	}
 
 	private boolean usable(String name) {
-		return VALID.matcher(name).matches() && !vocabulary.contains(name.toLowerCase(Locale.ROOT));
+		return NAME.matcher(name).matches() && !vocabulary.contains(name.toLowerCase(Locale.ROOT));
 	}
 
 	public String apply(String text) {
-		if (pattern == null || text == null) return text;
-		return pattern.matcher(text).replaceAll(m -> Matcher.quoteReplacement(masks.get(m.group())));
+		if (masks.isEmpty() || text == null) return text;
+		Matcher matcher = TOKEN.matcher(text);
+		StringBuilder out = null;
+		int last = 0;
+		while (matcher.find()) {
+			int start = matcher.start();
+			String mask = masks.get(matcher.group());
+			// "§bName" is one token, try w/o the code
+			int code = codeLength(text, start);
+			if (mask == null && code > 0 && code < matcher.end() - start) {
+				mask = masks.get(text.substring(start + code, matcher.end()));
+				if (mask != null) start += code;
+			}
+			if (mask == null) continue;
+			if (out == null) out = new StringBuilder(text.length());
+			out.append(text, last, start).append(mask);
+			last = matcher.end();
+		}
+		return out == null ? text : out.append(text, last, text.length()).toString();
 	}
 
-	// every string in it, keys stay
+	// chars of a § code inside the token at i: "§b" = 1, "§#a1b2c3" = 6, else 0
+	private static int codeLength(String text, int i) {
+		if (i >= 1 && text.charAt(i - 1) == '§' && "0123456789abcdefklmnorABCDEFKLMNOR".indexOf(text.charAt(i)) >= 0) return 1;
+		if (i >= 2 && text.charAt(i - 1) == '#' && text.charAt(i - 2) == '§' && text.length() >= i + 6
+				&& text.substring(i, i + 6).matches("[0-9A-Fa-f]{6}")) {
+			return 6;
+		}
+		return 0;
+	}
+
+	// every string in it, keys + line structure stay. ranked names learned 1st so the whole line gets them
 	public void apply(JsonObject json) {
-		if (pattern == null) return;
-		for (Map.Entry<String, JsonElement> entry : json.entrySet()) entry.setValue(applyTo(entry.getValue()));
+		learn(json);
+		if (masks.isEmpty()) return;
+		mask(json);
+	}
+
+	private void learn(JsonElement element) {
+		if (element.isJsonObject()) {
+			for (Map.Entry<String, JsonElement> entry : element.getAsJsonObject().entrySet()) learn(entry.getValue());
+		} else if (element.isJsonArray()) {
+			for (JsonElement child : element.getAsJsonArray()) learn(child);
+		} else if (element.isJsonPrimitive() && element.getAsJsonPrimitive().isString()) {
+			String text = element.getAsString();
+			if (text.indexOf(']') < 0) return;
+			Matcher matcher = RANKED.matcher(TextPatterns.strip(text));
+			while (matcher.find()) add(matcher.group(1));
+		}
+	}
+
+	private void mask(JsonObject json) {
+		for (Map.Entry<String, JsonElement> entry : json.entrySet()) {
+			if (STRUCTURE.contains(entry.getKey()) && entry.getValue().isJsonPrimitive()) continue;
+			entry.setValue(applyTo(entry.getValue()));
+		}
 	}
 
 	private JsonElement applyTo(JsonElement element) {
 		if (element.isJsonObject()) {
-			apply(element.getAsJsonObject());
+			mask(element.getAsJsonObject());
 		} else if (element.isJsonArray()) {
 			JsonArray array = element.getAsJsonArray();
 			for (int i = 0; i < array.size(); i++) array.set(i, applyTo(array.get(i)));

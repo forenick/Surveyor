@@ -52,6 +52,7 @@ class GuardTest {
 		assertEquals(1, all.size());
 		assertEquals(3, all.getFirst().count());
 		assertTrue(all.getFirst().error().contains("NumberFormatException"));
+		assertEquals(3, guard.total(), "every error, not just the logged ones");
 	}
 
 	@Test

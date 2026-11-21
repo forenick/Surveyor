@@ -29,10 +29,11 @@ public final class ChatWatch {
 	// null = nothing to note, else the clean text
 	public String unmatched(String legacy) {
 		String text = TextPatterns.clean(legacy);
-		if (text.isBlank() || patterns.matches("chat.private", text) || patterns.matchesAny(text)) return null;
+		if (text.isBlank()) return null;
 		String lower = text.toLowerCase(Locale.ROOT);
+		// words 1st, cheap. matchesAny covers chat.private too
 		for (String word : words) {
-			if (lower.contains(word)) return text;
+			if (lower.contains(word)) return patterns.matchesAny(text) ? null : text;
 		}
 		return null;
 	}
