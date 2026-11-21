@@ -68,6 +68,7 @@ import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.OutsideMining;
 import dev.skysurveyor.journal.StatsRange;
 import dev.skysurveyor.journal.SummaryText;
+import dev.skysurveyor.mining.Efficiency;
 import dev.skysurveyor.mining.MiningText;
 import dev.skysurveyor.money.ChartTips;
 import dev.skysurveyor.money.CoinBreakdown;
@@ -722,6 +723,12 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		List<String> coinTexts = new ArrayList<>(shaftCoins.stream().map(JournalScreen::coinText).toList());
 		if (!session.mining().isEmpty()) coinTexts.add(coinText(sessionMoney.outside()));
 		measured = tables.measured(measured, "coins", coinTexts);
+		// most sessions have no mined shaft, an all - column only takes room
+		if (session.entries().stream().allMatch(e -> Efficiency.shown(e.mining()) == null)) {
+			measured = measured.stream().filter(c -> !c.key().equals("eff")).toList();
+		} else {
+			measured = tables.measured(measured, "eff", session.entries().stream().map(TableColumns::efficiency).toList());
+		}
 		if (session.entries().stream().allMatch(e -> TableColumns.campfires(e) == 0)) {
 			measured = measured.stream().filter(c -> !c.key().equals("campfire")).toList();
 		} else {
@@ -745,6 +752,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 					case "powder" -> cell(column, "§f" + Format.number(JournalStats.powder(entry)));
 					case "coins" -> cell(column, coinText(shaftCoins.get(i)));
 					case "campfire" -> cell(column, campfireCell(entry));
+					case "eff" -> cell(column, TableColumns.efficiency(entry));
 					default -> minedCell(column, entry);
 				});
 			}

@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.26.0-alpha.13
+
+- Eff. column in the shaft table: how efficiently you mined each shaft, click to sort.
+
 ### 0.26.0-alpha.12
 
 - Mining part: blocks broken during Mining Speed Boost no longer go uncounted.
