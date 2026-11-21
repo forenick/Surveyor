@@ -30,6 +30,8 @@ public enum HudValue {
 	CORPSES_LOOTED("corpses_looted", "Corpses looted", Group.SESSION, Kind.INTEGER, "Lapis corpses: ", Range.values()),
 	SESSION_TIME("session_time", "Session length", Group.OTHER, Kind.TIME, "Session: "),
 	SHAFTS_TODAY("shafts_today", "Shafts today", Group.SESSION, Kind.INTEGER, "Shafts today: "),
+	// this shaft from the 1st gem block, or this tunnel loop. whole percent (Docs/efficiency-design.md)
+	EFFICIENCY("efficiency", "Efficiency", Group.OTHER, Kind.INTEGER, "Efficiency: ", "%"),
 	// one of the Stats tabs personal bests, all-time
 	PERSONAL_BEST("personal_best", "Personal best", Group.OTHER, Kind.TEXT, "PB: "),
 	SHAFT_TYPE("shaft_type", "Shaft type", Group.SHAFT, Kind.TEXT, "Shaft: "),
@@ -165,7 +167,7 @@ public enum HudValue {
 		// Add line order, docs/hud-rethink.md
 		static final List<HudValue> LISTED = List.of(SPAWN_TIMER, AVERAGE_SPAWN, SINCE_LAST_SHAFT, DRYSTREAK, PITY, SESSION_SHAFTS,
 				SHAFTS_PER_HOUR, SHAFTS_TODAY, SESSION_POWDER, SESSION_CORPSE_FINE, MINED_METAL, CORPSES_LOOTED, SHAFT_TYPE,
-				SHAFT_TIME, SHAFT_CORPSES, SHAFT_COLD, SHAFT_CAMPFIRES, COINS, COINS_PER_SHAFT, OUTSIDE_COINS, DROPS, SESSION_TIME,
+				SHAFT_TIME, SHAFT_CORPSES, SHAFT_COLD, SHAFT_CAMPFIRES, COINS, COINS_PER_SHAFT, OUTSIDE_COINS, DROPS, EFFICIENCY, SESSION_TIME,
 				PERSONAL_BEST, FPS, PING, TPS, CLOCK, MOD_VERSION, MINECRAFT_VERSION);
 
 		private static List<String> shafts() {
@@ -367,7 +369,7 @@ public enum HudValue {
 
 	// small numbers, 1,204 vs 1.2k never matters
 	public boolean hasFormatChoice() {
-		return this != SHAFT_CAMPFIRES && this != FPS && this != PING && this != SHAFTS_TODAY;
+		return this != SHAFT_CAMPFIRES && this != FPS && this != PING && this != SHAFTS_TODAY && this != EFFICIENCY;
 	}
 
 	public Target target() {
@@ -480,6 +482,9 @@ public enum HudValue {
 			case CORPSES_LOOTED -> "Corpses you looted of one type, f.e. Lapis.";
 			case SESSION_TIME -> "How long this session has been going.";
 			case SHAFTS_TODAY -> "Shafts you finished today.";
+			case EFFICIENCY -> "Blocks you broke against the blocks nonstop mining at your speed would break. In a shaft from "
+					+ "your first gem block, in the tunnels since you left the last shaft. Starts over after 2 min without mining. "
+					+ "Gemstone Spread doesn't count.";
 			case PERSONAL_BEST -> "One of your personal bests from the Stats tab, over all your shafts.";
 			case SHAFT_TYPE -> "The shaft you're in, or the last one, f.e. Jade, in its own colour.";
 			case SHAFT_TIME -> "How long you've been in this shaft, or how long you were in the last one.";

@@ -44,7 +44,7 @@ class HudPeriodsTest {
 			Map.entry(HudValue.SINCE_LAST_SHAFT, "Since last shaft: "), Map.entry(HudValue.SESSION_TIME, "Session: "),
 			Map.entry(HudValue.SHAFT_TYPE, "Shaft: "), Map.entry(HudValue.SHAFT_TIME, "Time inside: "),
 			Map.entry(HudValue.SHAFT_CORPSES, "Corpses: "), Map.entry(HudValue.SHAFT_COLD, "Cold: "),
-			Map.entry(HudValue.SHAFT_CAMPFIRES, "Campfires: "), Map.entry(HudValue.FPS, "FPS: "), Map.entry(HudValue.PING, "Ping: "),
+			Map.entry(HudValue.SHAFT_CAMPFIRES, "Campfires: "), Map.entry(HudValue.FPS, "FPS: "), Map.entry(HudValue.PING, "Ping: "), Map.entry(HudValue.EFFICIENCY, "Efficiency: "),
 			Map.entry(HudValue.TPS, "TPS: "), Map.entry(HudValue.CLOCK, "Clock: "), Map.entry(HudValue.MOD_VERSION, "Surveyor "),
 			Map.entry(HudValue.MINECRAFT_VERSION, "Minecraft "));
 
@@ -245,7 +245,7 @@ class HudPeriodsTest {
 		assertEquals(HudValue.SHAFTS_TODAY.periods(), HudValue.SESSION_SHAFTS.periods(), "same family both ways");
 		assertEquals("Today", HudValue.SHAFTS_TODAY.period(null).name());
 		assertEquals("Per hour", HudValue.SHAFTS_PER_HOUR.period(null).name());
-		assertEquals(27, HudValue.listed().stream().filter(HudValue::inAddLine).count(), "27 rows in Add line");
+		assertEquals(28, HudValue.listed().stream().filter(HudValue::inAddLine).count(), "28 rows in Add line");
 		assertEquals(HudValue.values().length, HudValue.listed().size(), "every value listed once");
 	}
 

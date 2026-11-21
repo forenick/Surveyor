@@ -438,9 +438,9 @@ public final class HudLayout {
 	// nicks picks (2026-11-12), lines matter more than looks
 	public static List<Preset> presets() {
 		return List.of(
-				new Preset("Spawn", "Spawn timer and average spawn", HudLayout::spawnBox),
+				new Preset("Spawn", "Spawn timer, average spawn and efficiency", HudLayout::spawnBox),
 				new Preset("Session", "Shafts, shafts per hour and powder", HudLayout::sessionBox),
-				new Preset("Current shaft", "Time inside, corpses, campfires and coins", HudLayout::shaftBox),
+				new Preset("Current shaft", "Time inside, corpses, campfires, coins and efficiency", HudLayout::shaftBox),
 				new Preset("All-time", "Shafts, powder and corpse Fine, all-time", HudLayout::allTimeBox),
 				new Preset("Session profit", "Coins this session, per hour, per shaft, session length and drops", HudLayout::moneyBox),
 				new Preset("Performance", "FPS, ping and TPS", HudLayout::performanceBox));
@@ -462,6 +462,8 @@ public final class HudLayout {
 		spawn.valueBold = true;
 		spawn.lines.add(new Line(HudValue.SPAWN_TIMER, null, true, 0));
 		spawn.lines.add(new Line(HudValue.AVERAGE_SPAWN, "Avg: ", true, 0));
+		// this tunnel loop here, this shaft in the shaft box (nick, 2026-11-21)
+		spawn.lines.add(new Line(HudValue.EFFICIENCY, null, true, 0));
 		return spawn;
 	}
 
@@ -473,6 +475,7 @@ public final class HudLayout {
 		shaft.lines.add(new Line(HudValue.SHAFT_CAMPFIRES, null, true, 0));
 		// title says the shaft already. no cold, the scoreboard has it (nick, 2026-11-15)
 		shaft.lines.add(rangeLine(HudValue.COINS, "Coins: ", Range.SHAFT));
+		shaft.lines.add(new Line(HudValue.EFFICIENCY, null, true, 0));
 		return shaft;
 	}
 
@@ -486,7 +489,8 @@ public final class HudLayout {
 	}
 
 	private static Box moneyBox() {
-		Box box = box("money", "Session profit", true, true, Background.DARK, Align.LEFT, Anchor.START, 0, Anchor.START, 120);
+		// under the shaft box w/ its efficiency line + the 4 px snap gap
+		Box box = box("money", "Session profit", true, true, Background.DARK, Align.LEFT, Anchor.START, 0, Anchor.START, 128);
 		// this shaft lives in the shaft box (nick, 2026-11-15)
 		box.lines.add(rangeLine(HudValue.COINS, "Total: ", Range.SESSION));
 		box.lines.add(rangeLine(HudValue.COINS, "Per hour: ", Range.PER_HOUR));

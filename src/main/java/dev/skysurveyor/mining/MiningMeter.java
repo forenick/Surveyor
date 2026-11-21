@@ -71,6 +71,21 @@ public final class MiningMeter {
 		return boostSince >= 0;
 	}
 
+	// last block hit or break, -1 = none since the start
+	public long lastAt() {
+		long last = lastHitAt;
+		if (!breaks.isEmpty()) last = Math.max(last, breaks.getLast().at());
+		return last;
+	}
+
+	// a new tunnel loop. a boost going on stays on
+	public void startOver() {
+		breaks.clear();
+		boosts.clear();
+		pauses.clear();
+		lastHitAt = -1;
+	}
+
 	// each new block hit + every tick still on one (BlockWatch.holding)
 	public void onHit(long now) {
 		if (lastHitAt >= 0 && now - lastHitAt > PAUSE_MILLIS) pauses.add(new Span(lastHitAt, now));

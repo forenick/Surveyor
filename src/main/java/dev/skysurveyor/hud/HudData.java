@@ -347,6 +347,11 @@ public final class HudData {
 		return put(HudValue.SHAFTS_TODAY, extra.shaftsToday());
 	}
 
+	// whole percent, null = -
+	public HudData efficiency(Long percent) {
+		return put(HudValue.EFFICIENCY, percent);
+	}
+
 	// null = no pity widget
 	public HudData pity(TabListParser.Pity pity) {
 		if (pity == null) return this;
@@ -459,6 +464,7 @@ public final class HudData {
 				.put(HudValue.SPAWN_TIMER, 102_000L)
 				.put(HudValue.DRYSTREAK, 12L)
 				.pity(new TabListParser.Pity(1_498, 2_000))
+				.efficiency(69L)
 				// mockup hud-graphs-v1, real journal shafts
 				.recentSpawns(List.of(new Spawn(16_000, "UMBE"), new Spawn(4_000, "TITA"), new Spawn(79_000, "FAIR"),
 						new Spawn(81_000, "JASP"), new Spawn(41_000, "TUNG"), new Spawn(42_000, "CITR"), new Spawn(80_000, "ONYX"),

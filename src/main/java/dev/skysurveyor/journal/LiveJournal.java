@@ -20,6 +20,7 @@ import org.slf4j.LoggerFactory;
 import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.mining.MiningMeter;
+import dev.skysurveyor.mining.MiningNow;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.SummarySettings;
@@ -35,8 +36,7 @@ public final class LiveJournal {
 	private final Stash stash;
 	private final PriceCheck priceCheck = new PriceCheck();
 	private final Breaks breaks;
-	private final MiningMeter meter = new MiningMeter();
-	private boolean inShaft;
+	private final MiningNow meter;
 	private final FirstRunHint firstRun = new FirstRunHint();
 	private final LiveMoney money;
 	private final LiveSettings settings;
@@ -64,6 +64,7 @@ public final class LiveJournal {
 		outside = new OutsideMining(TextPatterns.defaults(), inMiningArea, journal::activeSession, this::onMining);
 		stash = new Stash(TextPatterns.defaults(), inMiningArea, journal::activeSession, savedStash::add);
 		breaks = new Breaks(inMiningArea, journal::activeSession, savedBreaks::add);
+		meter = new MiningNow(inMiningArea);
 		this.money = money;
 		this.settings = settings;
 	}
@@ -118,9 +119,6 @@ public final class LiveJournal {
 		long now = System.currentTimeMillis();
 		// before the journal, a shaft left reads it
 		Guard.run("mining meter", () -> meter.onEvent(event, now));
-		// meter only reads shaft blocks, rest would pile up unread
-		if (event instanceof ShaftEvent.ShaftEntered) inShaft = true;
-		if (event instanceof ShaftEvent.ShaftLeft) inShaft = false;
 		Guard.run("journal", () -> journal.onEvent(event, now));
 		Guard.run("outside mining", () -> outside.onEvent(event, now));
 		Guard.run("stash", () -> stash.onEvent(event, now));
@@ -144,7 +142,7 @@ public final class LiveJournal {
 		Guard.run("stash block hit", () -> stash.onBlockHit(now));
 		Guard.run("price check block hit", () -> priceCheck.onBlockHit(now));
 		Guard.run("breaks block hit", () -> breaks.onBlockHit(now));
-		if (inShaft) Guard.run("mining meter block hit", () -> meter.onHit(now));
+		Guard.run("mining meter block hit", () -> meter.onHit(now));
 		logTimerStart(wasRunning);
 	}
 
@@ -157,23 +155,27 @@ public final class LiveJournal {
 
 	// a block u were hitting went (mining/BlockWatch). spread = touching blocks that went w/ it
 	public void onBlockBreak(String block, int ticks, boolean clean, List<String> gone) {
-		if (inShaft) meter.onBreak(System.currentTimeMillis(), block, ticks, clean, MiningMeter.spread(block, gone));
+		meter.onBreak(System.currentTimeMillis(), block, ticks, clean, MiningMeter.spread(block, gone));
 	}
 
 	// every tick on the same block, so a slow block isnt a pause
 	public void onStillMining() {
-		if (inShaft) meter.onHit(System.currentTimeMillis());
+		meter.onHit(System.currentTimeMillis());
 	}
 
 	public boolean boosting() {
 		return meter.boosting();
 	}
 
+	// the hud line: this shaft or this tunnel loop, whole percent. null = -. client thread
+	public Long efficiency(long now) {
+		return meter.percent(now);
+	}
+
 	// after the trackers world change, so the shaft left already has its numbers
 	public void onWorldChange() {
 		outside.onWorldChange(System.currentTimeMillis());
 		meter.onWorldChange();
-		inShaft = false;
 	}
 
 	private void logTimerStart(boolean wasRunning) {
@@ -301,7 +303,7 @@ public final class LiveJournal {
 
 	// called from inside journal.onEvent, a throw here would leave the journal half done
 	private void onEntry(JournalEntry finished) {
-		JournalEntry mined = Guard.get("entry mining", () -> finished.withMining(meter.stats(finished.enteredAt(), finished.endedAt())), () -> finished);
+		JournalEntry mined = Guard.get("entry mining", () -> finished.withMining(meter.shaftStats(finished.enteredAt(), finished.endedAt())), () -> finished);
 		JournalEntry entry = Guard.get("entry prices", () -> money.withPrices(mined), () -> mined.withPrices(Map.of()));
 		saved.add(entry);
 		Guard.each("entry listener", entryListeners, entry);

@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.26.0-alpha.14
+
+- Efficiency HUD line: this shaft from your first gem block, or your mining in the tunnels since the last shaft.
+- Default Spawn and Shaft boxes show Efficiency.
+
 ### 0.26.0-alpha.13
 
 - Eff. column in the shaft table: how efficiently you mined each shaft, click to sort.

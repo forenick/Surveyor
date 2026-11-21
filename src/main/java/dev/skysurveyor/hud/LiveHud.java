@@ -297,6 +297,7 @@ public final class LiveHud {
 						session == null ? null : session.id(), breakMillis, shaft != null ? shaftCoins : null))
 				.extra(extra(session, shaft, now, changes, wantPbs, metalTier))
 				.pity(pity)
+				.efficiency(journal.efficiency(now))
 				.recentSpawns(recentSpawns())
 				.game(game(client, now));
 		drops(client, session, shaft, live, changes, miningCount);
