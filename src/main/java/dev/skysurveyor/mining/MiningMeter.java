@@ -21,6 +21,8 @@ public final class MiningMeter {
 	static final long TICK_MILLIS = 50;
 	// a look away doesnt make a block the main one
 	private static final int TIME_CAP = 40;
+	// game minimum, research/11 section 8
+	static final int MIN_TICKS = 4;
 
 	// clean = hit w/o a break until it went, only those time a kind
 	private record Break(long at, String block, int ticks, boolean clean, boolean boost, int spread) {
@@ -114,10 +116,11 @@ public final class MiningMeter {
 		return spread;
 	}
 
-	// null = nothing broken since the world change
+	// null = nothing broken since the world change, or only insta-broken blocks
 	public MiningStats stats(long entered, long now) {
-		if (breaks.isEmpty()) return null;
 		String main = mainBlock();
+		// nothing yet, or only insta-broken blocks
+		if (main == null) return null;
 		long start = entered;
 		for (Break b : breaks) {
 			if (sameKind(b.block(), main)) {
@@ -185,7 +188,10 @@ public final class MiningMeter {
 	// by time not count: hard stone goes in 1 tick, 821 stone against 554 peridot blocks in recording 8
 	private String mainBlock() {
 		Map<String, Long> time = new LinkedHashMap<>();
-		for (Break b : breaks) time.merge(base(b.block()), (long) Math.min(b.ticks(), TIME_CAP), Long::sum);
+		// insta-broken blocks dont count: ~50 quartz from the shafts structure while looting (recording 9)
+		for (Break b : breaks) {
+			if (b.ticks() >= MIN_TICKS) time.merge(base(b.block()), (long) Math.min(b.ticks(), TIME_CAP), Long::sum);
+		}
 		String kind = null;
 		for (Map.Entry<String, Long> e : time.entrySet()) {
 			if (kind == null || e.getValue() > time.get(kind)) kind = e.getKey();

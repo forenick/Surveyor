@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.26.0-alpha.19
+
+- Efficiency HUD line shows - while you loot, instead of a low number from the blocks you break on the way.
+
 ### 0.26.0-alpha.18
 
 - Shafts where alpha.12 to alpha.16 counted Hard Stone show no efficiency.

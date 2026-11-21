@@ -113,6 +113,22 @@ class MiningNowTest {
 		assertEquals(1, now.track(next).size());
 	}
 
+	// recording 9 (PERI_2, 2026-11-21 20:03): looting first, ~50 quartz blocks + slabs broken in 1 to 3 ticks
+	@Test
+	void instaBrokenBlocksWhileLootingShowNothing() {
+		Shaft shaft = TestShafts.entered(0);
+		now.onEvent(new ShaftEntered(shaft), 0);
+		long t = 20_000;
+		for (int i = 0; i < 50; i++) {
+			t += 200;
+			now.onHit(t - 100);
+			now.onBreak(t, i % 2 == 0 ? "quartz_block" : "quartz_slab", 1 + i % 3, false, 0);
+		}
+		assertNull(now.percent(t), "no real mining yet");
+		long end = mine(t + 40_000, 100, 13, 13);
+		assertEquals(100L, now.percent(end), "counted from the first gem block, quartz left out");
+	}
+
 	@Test
 	void boostIsSeenInTheTunnelsToo() {
 		now.onEvent(new PickaxeAbility("Mining Speed Boost"), 0);
