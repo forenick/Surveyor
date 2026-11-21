@@ -156,8 +156,8 @@ public final class LiveJournal {
 	}
 
 	// a block u were hitting went (mining/BlockWatch). spread = touching blocks that went w/ it
-	public void onBlockBreak(String block, int ticks, boolean clean, int spread) {
-		if (inShaft) meter.onBreak(System.currentTimeMillis(), block, ticks, clean, spread);
+	public void onBlockBreak(String block, int ticks, boolean clean, List<String> gone) {
+		if (inShaft) meter.onBreak(System.currentTimeMillis(), block, ticks, clean, MiningMeter.spread(block, gone));
 	}
 
 	// every tick on the same block, so a slow block isnt a pause

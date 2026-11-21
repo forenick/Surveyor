@@ -25,7 +25,9 @@ public final class BlockWatch {
 	private static final int LATE_TICKS = 10;
 	// own breaks kept this long so they dont count as spread of the next block
 	private static final int OWN_TICKS = 20;
-	// game minimum, research/11 section 8. less = crosshair passing, cant be ur break
+	// game minimum, research/11 section 8. a block can still go after fewer ticks on it: in boost 57 of 62 pristine msgs
+	// w/o a counted block had one (recording 7), so hypixel keeps the progress of an earlier touch or finishes it late.
+	// under this the time says nothing, and a touched block next to one that just went is its spread
 	private static final int MIN_TICKS = 4;
 
 	private static final class Target {
@@ -53,6 +55,8 @@ public final class BlockWatch {
 	private final Listener listener;
 	private final List<Target> left = new ArrayList<>();
 	private final Deque<Own> own = new ArrayDeque<>();
+	// went this tick, not counted yet
+	private final List<Target> went = new ArrayList<>();
 	private Target target;
 	private int tick;
 
@@ -103,8 +107,9 @@ public final class BlockWatch {
 			left.add(target);
 			target = null;
 		}
+		went.clear();
 		if (target != null && gone(level, target)) {
-			if (tick - target.since >= MIN_TICKS) report(level, target, tick - target.since, target.clean);
+			went.add(target);
 			target = null;
 		} else if (target != null) {
 			target.around = around(level, target.pos);
@@ -112,13 +117,23 @@ public final class BlockWatch {
 		for (Iterator<Target> it = left.iterator(); it.hasNext();) {
 			Target old = it.next();
 			if (gone(level, old)) {
-				// went the tick the crosshair moved on = still a clean time
-				if (held(old)) report(level, old, old.lastHit - old.since + 1, old.clean && tick - old.lastHit <= 1);
+				went.add(old);
 				it.remove();
 			} else if (tick - old.lastHit > LATE_TICKS) {
 				it.remove();
 			}
 		}
+		// longest held first, so a short touch next to it is its spread and not a 2nd block of urs
+		went.sort((a, b) -> Integer.compare(ticks(b), ticks(a)));
+		List<BlockPos> counted = new ArrayList<>();
+		for (Target old : went) {
+			int ticks = ticks(old);
+			if (ticks < MIN_TICKS && touches(old.pos, counted)) continue;
+			// went the tick the crosshair moved on = still a clean time
+			report(level, old, ticks, old.clean && ticks >= MIN_TICKS && tick - old.lastHit <= 1);
+			counted.add(old.pos);
+		}
+		went.clear();
 		while (!own.isEmpty() && tick - own.peekFirst().tick() > OWN_TICKS) own.removeFirst();
 		tick++;
 	}
@@ -129,7 +144,20 @@ public final class BlockWatch {
 	}
 
 	private static boolean held(Target target) {
-		return target.lastHit - target.since + 1 >= MIN_TICKS;
+		return ticks(target) >= MIN_TICKS;
+	}
+
+	// ticks u were on it, the one it went in counted
+	private static int ticks(Target target) {
+		return target.lastHit - target.since + 1;
+	}
+
+	private static boolean touches(BlockPos pos, List<BlockPos> others) {
+		for (BlockPos other : others) {
+			if (Math.abs(pos.getX() - other.getX()) <= 1 && Math.abs(pos.getY() - other.getY()) <= 1
+					&& Math.abs(pos.getZ() - other.getZ()) <= 1) return true;
+		}
+		return false;
 	}
 
 	private static boolean gone(ClientLevel level, Target target) {
@@ -154,6 +182,9 @@ public final class BlockWatch {
 			if (o.pos().equals(pos)) return true;
 		}
 		for (Target old : left) {
+			if (old.pos.equals(pos) && held(old)) return true;
+		}
+		for (Target old : went) {
 			if (old.pos.equals(pos) && held(old)) return true;
 		}
 		return target != null && target.pos.equals(pos);

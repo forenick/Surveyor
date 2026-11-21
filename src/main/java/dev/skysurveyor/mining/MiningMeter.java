@@ -82,13 +82,27 @@ public final class MiningMeter {
 		breaks.add(new Break(now, block, Math.max(0, ticks), clean, boosting(), Math.max(0, spread)));
 	}
 
+	// a gem is 2 vanilla blocks, f.e. green_stained_glass + green_stained_glass_pane (recording 7)
+	static boolean sameKind(String a, String b) {
+		return a.equals(b) || a.equals(b + "_pane") || b.equals(a + "_pane");
+	}
+
+	// touching blocks of its own kind that went w/ it
+	public static int spread(String block, List<String> gone) {
+		int spread = 0;
+		for (String other : gone) {
+			if (sameKind(block, other)) spread++;
+		}
+		return spread;
+	}
+
 	// null = nothing broken since the world change
 	public MiningStats stats(long entered, long now) {
 		if (breaks.isEmpty()) return null;
 		String main = mainBlock();
 		long start = entered;
 		for (Break b : breaks) {
-			if (b.block().equals(main)) {
+			if (sameKind(b.block(), main)) {
 				// its 1st hit, not when it went. unclean ticks have the look away in them
 				double ticks = b.clean() ? b.ticks() : breakTime(new Kind(main, b.boost()), entered);
 				start = Math.max(entered, b.at() - Math.round(ticks * TICK_MILLIS));
@@ -106,7 +120,8 @@ public final class MiningMeter {
 		for (Break b : breaks) {
 			if (b.at() < start) continue;
 			blocks++;
-			spread += b.spread();
+			// the shafts own gem only, stone has its own spread
+			if (sameKind(b.block(), main)) spread += b.spread();
 			double time = times.computeIfAbsent(new Kind(b.block(), b.boost()), kind -> breakTime(kind, from));
 			if (b.boost()) {
 				boostTicks += time;

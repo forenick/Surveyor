@@ -155,6 +155,48 @@ class MiningMeterTest {
 		assertEquals(1.0, Efficiency.of(stats), 1e-9);
 	}
 
+	// recording 7 (PERI_2, 2026-11-21): a peridot block is green_stained_glass or its pane, stone went w/ stone 9 times
+	@Test
+	void spreadIsTheSameGemOnly() {
+		assertEquals(1, MiningMeter.spread("green_stained_glass", List.of("green_stained_glass_pane")));
+		assertEquals(2, MiningMeter.spread("green_stained_glass_pane", List.of("green_stained_glass", "green_stained_glass_pane", "stone")));
+		assertEquals(0, MiningMeter.spread("green_stained_glass", List.of("stone", "ice", "snow")));
+		// another gems glass isnt this gem, snow_block isnt snow
+		assertEquals(0, MiningMeter.spread("green_stained_glass", List.of("lime_stained_glass", "lime_stained_glass_pane")));
+		assertEquals(0, MiningMeter.spread("snow", List.of("snow_block")));
+	}
+
+	@Test
+	void stoneSpreadIsNotTheShaftsSpread() {
+		MiningMeter meter = new MiningMeter();
+		long now = 0;
+		for (int i = 0; i < 120; i++) {
+			now += 11 * 50L;
+			meter.onBreak(now, i % 2 == 0 ? "green_stained_glass" : "green_stained_glass_pane", 11, true, i % 6 == 0 ? 1 : 0);
+		}
+		// 6 stone went w/ a stone block, as in the recording
+		meter.onBreak(now + 200, STONE, 4, true, MiningMeter.spread(STONE, List.of(STONE, STONE, STONE, STONE, STONE, STONE)));
+		MiningStats stats = meter.stats(0, now + 200);
+		assertEquals(121, stats.blocks());
+		assertEquals(20, stats.spread());
+	}
+
+	@Test
+	void theFirstPaneStartsTheClockToo() {
+		MiningMeter meter = new MiningMeter();
+		// pane first, then mostly blocks
+		meter.onBreak(30_000, "green_stained_glass_pane", 11, true, 0);
+		long now = 30_000;
+		for (int i = 0; i < 20; i++) {
+			now += 11 * 50L;
+			meter.onBreak(now, "green_stained_glass", 11, true, 0);
+		}
+		MiningStats stats = meter.stats(0, now);
+		assertEquals("green_stained_glass", stats.block());
+		assertEquals(30_000 - 11 * 50, stats.setupMillis());
+		assertEquals(21, stats.blocks());
+	}
+
 	@Test
 	void pausesOverFiveSecondsAddUp() {
 		MiningMeter meter = new MiningMeter();

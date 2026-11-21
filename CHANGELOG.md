@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.26.0-alpha.12
+
+- Mining part: blocks broken during Mining Speed Boost no longer go uncounted.
+- Mining part: Gemstone Spread counts only the shaft's own gem.
+
 ### 0.26.0-alpha.11
 
 - Anonymized recordings also hide players who just joined and ranked players from other lobbies.
