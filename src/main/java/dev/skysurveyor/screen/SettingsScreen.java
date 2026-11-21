@@ -43,6 +43,7 @@ import dev.skysurveyor.settings.Settings;
 import dev.skysurveyor.settings.SettingsList;
 import dev.skysurveyor.settings.SettingsList.Category;
 import dev.skysurveyor.settings.SettingsList.Section;
+import dev.skysurveyor.util.Format;
 
 import static dev.skysurveyor.screen.ScreenParts.label;
 import static dev.skysurveyor.screen.ScreenParts.wrapped;
@@ -611,6 +612,9 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		// open picker, null = closed. not in extra, a refresh mid drag would rebuild it
 		private FlowLayout pickerBox;
 		private LabelComponent pickerHex;
+		private ColorPickerComponent picker;
+		// picker moved by us, not a drag
+		private boolean syncingPicker;
 		// dragged colour not saved yet, saved like a typed number
 		private Integer pendingColor;
 		private int colorAt;
@@ -731,19 +735,21 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			if (!pickerBox.children().isEmpty()) {
 				flushColor();
 				pickerBox.clearChildren();
+				picker = null;
 				return;
 			}
-			ColorPickerComponent picker = new ColorPickerComponent();
+			picker = new ColorPickerComponent();
 			picker.horizontalSizing(Sizing.fixed(Math.min(PICKER_WIDTH, pickerBox.width() > 0 ? pickerBox.width() : PICKER_WIDTH)));
 			picker.verticalSizing(Sizing.fixed(PICKER_HEIGHT));
 			picker.showAlpha(false);
 			picker.selectedColor(Color.ofRgb(of.get().applyAsInt(settings)));
 			picker.onChanged().subscribe(color -> {
+				if (syncingPicker) return;
 				pendingColor = color.rgb();
 				colorAt = ticks;
 				paintSwatch(pendingColor);
 			});
-			pickerHex = label("§7" + of.name() + " §f" + Setting.Swatch.hex(of.get().applyAsInt(settings)));
+			pickerHex = label("§7" + of.name() + " §f" + Format.hex(of.get().applyAsInt(settings)));
 			pickerBox.child(picker);
 			pickerBox.child(pickerHex);
 		}
@@ -751,9 +757,9 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		private void paintSwatch(int rgb) {
 			swatch.surface(Surface.flat(0xFF000000 | rgb).and(Surface.outline(0xFF000000)));
 			Setting.Swatch of = ((Setting.Toggle) setting).swatch();
-			tip(tips, swatch, "§f" + of.name() + " §7" + Setting.Swatch.hex(rgb) + "\n§7Click to pick\n§8Default: "
-					+ Setting.Swatch.hex(of.get().applyAsInt(Settings.DEFAULTS)));
-			if (pickerHex != null) pickerHex.text(Component.literal("§7" + of.name() + " §f" + Setting.Swatch.hex(rgb)));
+			tip(tips, swatch, "§f" + of.name() + " §7" + Format.hex(rgb) + "\n§7Click to pick\n§8Default: "
+					+ Format.hex(of.get().applyAsInt(Settings.DEFAULTS)));
+			if (pickerHex != null) pickerHex.text(Component.literal("§7" + of.name() + " §f" + Format.hex(rgb)));
 		}
 
 		private void flushColor() {
@@ -825,7 +831,19 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 					boolean on = t.get().test(settings);
 					toggle.icon(on ? CHECK_ICON : CROSS_ICON);
 					toggle.setMessage(Component.literal(on ? "§fOn" : "§fOff"));
-					if (swatch != null && pendingColor == null) paintSwatch(t.swatch().get().applyAsInt(settings));
+					if (swatch != null && pendingColor == null) {
+						int rgb = t.swatch().get().applyAsInt(settings);
+						paintSwatch(rgb);
+						// reset or hand edit while its open
+						if (picker != null && picker.selectedColor().rgb() != rgb) {
+							syncingPicker = true;
+							try {
+								picker.selectedColor(Color.ofRgb(rgb));
+							} finally {
+								syncingPicker = false;
+							}
+						}
+					}
 				}
 			}
 		}

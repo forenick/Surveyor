@@ -64,6 +64,21 @@ class FossilEssenceTest {
 		assertEquals(18, FossilYield.of(shaft).essence());
 	}
 
+	// bar lands the tick before the break, then only same-text resends
+	@Test
+	void resendSamplesABlockWhoseBarCameFirst() {
+		Shaft shaft = enter();
+		tracker.onActionBar(1, END);
+		tracker.onBlockBreak("quartz_block", List.of());
+		int version = shaft.version();
+		tracker.onActionBar(2, END);
+		tracker.onActionBar(3, END);
+		assertEquals(1, shaft.essenceSamples());
+		assertEquals(8, shaft.essenceShown());
+		assertEquals(version + 1, shaft.version(), "only the sample bumps it");
+		assertEquals(1, events.stream().filter(e -> e instanceof FossilEssence).count(), "resends arent events");
+	}
+
 	@Test
 	void noFossilNoYield() {
 		Shaft shaft = enter();

@@ -1,6 +1,6 @@
 package dev.skysurveyor.settings;
 
-import java.util.Locale;
+import dev.skysurveyor.util.Format;
 
 // "waypoints" in config.json, names never rename. color = "#RRGGBB"
 public record WaypointSettings(Boolean fossil, String color) {
@@ -9,7 +9,7 @@ public record WaypointSettings(Boolean fossil, String color) {
 
 	// hand edited file, anything missing or weird = default
 	public WaypointSettings repaired() {
-		return new WaypointSettings(fossil == null ? DEFAULTS.fossil : fossil, rgb(color) == null ? DEFAULTS.color : color);
+		return new WaypointSettings(fossil == null ? DEFAULTS.fossil : fossil, Format.rgb(color) == null ? DEFAULTS.color : color);
 	}
 
 	public boolean isFossil() {
@@ -17,8 +17,8 @@ public record WaypointSettings(Boolean fossil, String color) {
 	}
 
 	public int colorRgb() {
-		Integer rgb = rgb(color);
-		return rgb == null ? rgb(DEFAULTS.color) : rgb;
+		Integer rgb = Format.rgb(color);
+		return rgb == null ? Format.rgb(DEFAULTS.color) : rgb;
 	}
 
 	public WaypointSettings withFossil(boolean value) {
@@ -26,16 +26,6 @@ public record WaypointSettings(Boolean fossil, String color) {
 	}
 
 	public WaypointSettings withColor(int rgb) {
-		return new WaypointSettings(fossil, hex(rgb));
-	}
-
-	public static String hex(int rgb) {
-		return String.format(Locale.ROOT, "#%06X", rgb & 0xFFFFFF);
-	}
-
-	// null = not #RRGGBB
-	static Integer rgb(String text) {
-		if (text == null || !text.matches("#[0-9A-Fa-f]{6}")) return null;
-		return Integer.parseInt(text.substring(1), 16);
+		return new WaypointSettings(fossil, Format.hex(rgb));
 	}
 }

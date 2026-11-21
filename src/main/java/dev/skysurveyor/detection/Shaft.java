@@ -130,13 +130,8 @@ public final class Shaft {
 			case CampfirePlaced placed -> campfiresPlaced.add(now);
 			case CampfireUsed used -> campfireColds.add(cold);
 			case ScrapFound scrap -> scrapFound++;
-			// 1st bar after a new block, lingering bars would weigh the last block twice
+			// ShaftTracker samples it, not here
 			case FossilEssence essence -> {
-				if (essencePending) {
-					essenceSamples++;
-					essenceShown += essence.amount();
-					essencePending = false;
-				}
 			}
 			case CrystalFound crystal -> crystals.add(crystal.item());
 			// each click runs twice: find = FOUND + 1 owned, owned crystal = 2 owned (recordings)
@@ -165,6 +160,19 @@ public final class Shaft {
 		version++;
 		fossilBlocks += count;
 		essencePending = true;
+	}
+
+	boolean essencePending() {
+		return essencePending;
+	}
+
+	// 1st bar after a new block, lingering bars would weigh the last block twice. version only on a sample
+	void sampleEssence(int amount) {
+		if (!essencePending) return;
+		version++;
+		essenceSamples++;
+		essenceShown += amount;
+		essencePending = false;
 	}
 
 	void setId(ShaftId id) {

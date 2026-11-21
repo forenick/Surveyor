@@ -1,10 +1,12 @@
 package dev.skysurveyor.hud;
 
+import java.util.BitSet;
+
 import dev.skysurveyor.data.FossilSpots;
 import dev.skysurveyor.data.FossilSpots.Spot;
 import dev.skysurveyor.detection.Shaft;
 
-// fossil waypoint from fossil_spots.txt only, never read from the world. plain java
+// fossil waypoint from fossil_spots.txt only, the world only hides it. plain java
 public final class FossilWaypoint {
 	// display choices, not game numbers. scale per meter keeps the label ~same size on screen
 	static final double SCALE_PER_METER = 0.08;
@@ -17,14 +19,48 @@ public final class FossilWaypoint {
 	private FossilWaypoint() {
 	}
 
-	// null = not in a shaft w/ a known fossil, or u mined most of it
+	// null = not in a shaft w/ a known fossil
 	public static Spot spot(Shaft shaft, FossilSpots spots) {
-		Spot spot = shaft == null || shaft.id() == null ? null : spots.get(shaft.id().id());
-		return spot == null || mined(shaft.fossilBlocks(), spot) ? null : spot;
+		return shaft == null || shaft.id() == null ? null : spots.get(shaft.id().id());
 	}
 
 	static boolean mined(int broken, Spot spot) {
 		return broken >= MINED_SHARE * spot.blocks();
+	}
+
+	// box blocks seen as fossil, then gone. anyones breaks + pickobulus count. seen 1st so an unloaded chunk isnt mined
+	public static final class Mined {
+		public interface Blocks {
+			boolean fossil(int x, int y, int z);
+		}
+
+		private final BitSet seen = new BitSet();
+		private Shaft shaft;
+		private boolean mined;
+
+		public void update(Shaft shaft, Spot spot, Blocks blocks) {
+			if (shaft != this.shaft) {
+				this.shaft = shaft;
+				seen.clear();
+				mined = false;
+			}
+			if (spot == null) return;
+			int gone = 0;
+			int i = 0;
+			for (int x = spot.minX(); x <= spot.maxX(); x++) {
+				for (int y = spot.minY(); y <= spot.maxY(); y++) {
+					for (int z = spot.minZ(); z <= spot.maxZ(); z++, i++) {
+						if (blocks.fossil(x, y, z)) seen.set(i);
+						else if (seen.get(i)) gone++;
+					}
+				}
+			}
+			mined = FossilWaypoint.mined(gone, spot);
+		}
+
+		public boolean mined(Shaft shaft) {
+			return shaft == this.shaft && mined;
+		}
 	}
 
 	// to the nearest block of the box, 0 inside

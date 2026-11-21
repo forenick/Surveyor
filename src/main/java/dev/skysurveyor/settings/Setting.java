@@ -10,6 +10,8 @@ import java.util.function.Predicate;
 import java.util.function.ToDoubleFunction;
 import java.util.function.ToIntFunction;
 
+import dev.skysurveyor.util.Format;
+
 public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.Toggle {
 	String name();
 
@@ -52,9 +54,6 @@ public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.
 
 	// colour next to a toggle, same row. rgb
 	record Swatch(String name, ToIntFunction<Settings> get, BiFunction<Settings, Integer, Settings> set) {
-		public static String hex(int rgb) {
-			return WaypointSettings.hex(rgb);
-		}
 	}
 
 	record Choice<T>(String name, String description, List<Option<T>> options, Function<Settings, T> get,
@@ -149,7 +148,7 @@ public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.
 
 		public String defaultText() {
 			String onOff = get.test(Settings.DEFAULTS) ? "On" : "Off";
-			return swatch == null ? onOff : onOff + ", " + Swatch.hex(swatch.get().applyAsInt(Settings.DEFAULTS));
+			return swatch == null ? onOff : onOff + ", " + Format.hex(swatch.get().applyAsInt(Settings.DEFAULTS));
 		}
 	}
 }

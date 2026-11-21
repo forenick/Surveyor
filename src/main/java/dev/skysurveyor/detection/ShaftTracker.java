@@ -14,7 +14,7 @@ import dev.skysurveyor.detection.ShaftEvent.ShaftLeft;
 // candidate per world change, so msgs before its confirmed still count
 public final class ShaftTracker {
 	// fossil blocks, wiki Fossil_Essence: quartz block, stairs, slabs
-	static final Set<String> FOSSIL_BLOCKS = Set.of("quartz_block", "quartz_stairs", "quartz_slab");
+	public static final Set<String> FOSSIL_BLOCKS = Set.of("quartz_block", "quartz_stairs", "quartz_slab");
 
 	private final ChatParser chat;
 	private final ScoreboardParser scoreboard;
@@ -67,13 +67,15 @@ public final class ShaftTracker {
 	}
 
 	public void onActionBar(long now, String legacy) {
-		if (legacy.equals(lastBar)) return;
+		boolean same = legacy.equals(lastBar);
+		// a resend still samples a pending block, its 1st bar comes the tick before BlockWatch sees the break
+		if (same && (shaft == null || !shaft.essencePending())) return;
 		lastBar = legacy;
 		Matcher m = patterns.match("fossil.essence", TextPatterns.clean(legacy));
 		if (m == null) return;
-		ShaftEvent event = new FossilEssence(Integer.parseInt(m.group("amount")));
-		if (shaft != null) shaft.apply(event, now);
-		listener.accept(event);
+		int amount = Integer.parseInt(m.group("amount"));
+		if (shaft != null) shaft.sampleEssence(amount);
+		if (!same) listener.accept(new FossilEssence(amount));
 	}
 
 	// mining/BlockWatch, block ids. gone = spread that went w/ it

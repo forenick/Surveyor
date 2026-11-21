@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 0.26.0-alpha.26
+
+- Fossil Essence no longer misses blocks when the action bar stays the same.
+- Fossil waypoint also goes away when the fossil was mined with Pickobulus or by someone else.
+- Open colour picker follows a reset.
+
 ### 0.26.0-alpha.25
 
 - Fossil waypoints on by default.
