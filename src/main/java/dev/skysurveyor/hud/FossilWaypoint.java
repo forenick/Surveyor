@@ -11,13 +11,20 @@ public final class FossilWaypoint {
 	static final float MIN_SCALE = 0.4f;
 	// fill tints the whole screen from inside, so only from further off
 	static final double FILL_FROM = 5;
+	// "gone if u mined it for the most part" (nick 2026-11-21). recording 2026-11-21 23:03: 11 of 13, 29 of 29
+	static final double MINED_SHARE = 0.8;
 
 	private FossilWaypoint() {
 	}
 
-	// null = not in a shaft w/ a known fossil
+	// null = not in a shaft w/ a known fossil, or u mined most of it
 	public static Spot spot(Shaft shaft, FossilSpots spots) {
-		return shaft == null || shaft.id() == null ? null : spots.get(shaft.id().id());
+		Spot spot = shaft == null || shaft.id() == null ? null : spots.get(shaft.id().id());
+		return spot == null || mined(shaft.fossilBlocks(), spot) ? null : spot;
+	}
+
+	static boolean mined(int broken, Spot spot) {
+		return broken >= MINED_SHARE * spot.blocks();
 	}
 
 	// to the nearest block of the box, 0 inside

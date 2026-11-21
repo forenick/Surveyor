@@ -33,6 +33,22 @@ class FossilWaypointTest {
 		assertNull(FossilWaypoint.spot(null, FossilSpots.defaults()));
 	}
 
+	// tung fossil 13 blocks: 11 broken (recording 2026-11-21 23:03) hides it, 10 doesnt
+	@Test
+	void goneOnceMostlyMined() {
+		Spot tung = FossilSpots.defaults().get("TUNG_1");
+		assertFalse(FossilWaypoint.mined(10, tung));
+		assertTrue(FossilWaypoint.mined(11, tung));
+		Shaft shaft = shaft("§711/21/26 §8m113BD TUNG_1");
+		ShaftTracker tracker = new ShaftTracker(TextPatterns.defaults(), event -> {
+		});
+		assertEquals(tung, FossilWaypoint.spot(shaft, FossilSpots.defaults()));
+		tracker.onWorldChange(0);
+		tracker.onScoreboard(0, List.of("§711/21/26 §8m113BD TUNG_1"));
+		for (int i = 0; i < 11; i++) tracker.onBlockBreak("quartz_block", List.of());
+		assertNull(FossilWaypoint.spot(tracker.current(), FossilSpots.defaults()));
+	}
+
 	@Test
 	void distanceToTheNearestBlock() {
 		// box x -115..-106 (blocks, so up to -105.0), y 18..23, z -187..-175

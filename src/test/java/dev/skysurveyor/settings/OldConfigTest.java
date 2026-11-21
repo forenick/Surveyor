@@ -294,7 +294,8 @@ class OldConfigTest {
 				    "seconds": 5.0
 				  },
 				  "waypoints": {
-				    "fossil": false
+				    "fossil": true,
+				    "color": "#FF55FF"
 				  }
 				}""", Files.readString(tmp.resolve("config.json")));
 	}

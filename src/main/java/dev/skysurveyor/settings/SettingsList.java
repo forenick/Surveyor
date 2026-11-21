@@ -117,8 +117,10 @@ public final class SettingsList {
 									s -> s.entryTitle().seconds(), (s, v) -> s.withEntryTitle(s.entryTitle().withSeconds(v)), NO_TITLE))),
 					new Section("Waypoints", List.of(
 							new Toggle("Fossil waypoints", "A box around the fossil you can mine for Fossil Essence, seen through walls, "
-									+ "with how far it is. Only in shafts whose fossil Surveyor knows.",
-									s -> s.waypoints().isFossil(), (s, v) -> s.withWaypoints(s.waypoints().withFossil(v))))),
+									+ "with how far it is. Only in shafts whose fossil Surveyor knows, gone once you mined most of it.",
+									s -> s.waypoints().isFossil(), (s, v) -> s.withWaypoints(s.waypoints().withFossil(v)), null,
+									new Setting.Swatch("Waypoint colour", s -> s.waypoints().colorRgb(),
+											(s, v) -> s.withWaypoints(s.waypoints().withColor(v)))))),
 					new Section("Shaft summary", List.of(
 							new Choice<>("Show summary", "What you see when you leave a shaft.", List.of(
 									new Option<>(Show.TOAST, "Toast", "A short card that pops up for a few seconds."),

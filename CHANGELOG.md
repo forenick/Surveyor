@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 0.26.0-alpha.25
+
+- Fossil waypoints on by default.
+- Colour picker for the fossil waypoint, next to its setting.
+- Fossil waypoint goes away once you mined most of the fossil.
+
 ### 0.26.0-alpha.24
 
 - Fossil waypoints setting: a box around the shaft's fossil, seen through walls, with how far it is.
