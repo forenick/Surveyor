@@ -15,6 +15,7 @@ import dev.skysurveyor.detection.CorpseLoot;
 import dev.skysurveyor.detection.Shaft;
 import dev.skysurveyor.detection.TabListParser;
 import dev.skysurveyor.detection.TextPatterns;
+import dev.skysurveyor.effects.Consumable;
 import dev.skysurveyor.hud.HudValue.Range;
 import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.CorpseCounts;
@@ -380,6 +381,15 @@ public final class HudData {
 		return efficiencyTrack.size() < 2 && example ? EXAMPLE.usualEfficiency : usualEfficiency;
 	}
 
+	// ms left per active one, missing = off
+	public HudData consumables(Map<Consumable, Long> left) {
+		for (HudValue value : HudValue.values()) {
+			Long ms = value.consumable() == null ? null : left.get(value.consumable());
+			if (ms != null) put(value, ms);
+		}
+		return this;
+	}
+
 	// null = no pity widget
 	public HudData pity(TabListParser.Pity pity) {
 		if (pity == null) return this;
@@ -546,6 +556,8 @@ public final class HudData {
 						item("Suspicious Scrap", 1, 0.14)), List.of(),
 						List.of(source("Mined gems", 2.8, gem("Jasper", 61, 2.8)), source("Glossy Gemstones", 1.5, item("Glossy Gemstone", 1, 1.5)),
 								source("Corpse loot", 0.2, gem("Citrine", 6, 0.2)), source("Suspicious Scrap", 0.14, item("Suspicious Scrap", 1, 0.14)))))
+				.consumables(Map.of(Consumable.PRISTINE_POTATO, 2_532_000L, Consumable.FILET_O_FORTUNE, 2_528_000L,
+						Consumable.COLD_RESISTANCE, 1_814_000L, Consumable.FIESTA_FLASK, 712_000L))
 				.put(HudValue.FPS, 144L)
 				.put(HudValue.PING, 42L)
 				.put(HudValue.TPS, 19.9);

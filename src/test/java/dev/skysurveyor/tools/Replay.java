@@ -12,6 +12,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Stream;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
 import dev.skysurveyor.detection.EventText;
@@ -24,6 +26,9 @@ import dev.skysurveyor.detection.ShaftEvent.Pristine;
 import dev.skysurveyor.detection.ShaftEvent.ShaftEntered;
 import dev.skysurveyor.detection.ShaftTracker;
 import dev.skysurveyor.detection.TextPatterns;
+import dev.skysurveyor.effects.Consumable;
+import dev.skysurveyor.effects.EffectText;
+import dev.skysurveyor.effects.EffectTimers;
 import dev.skysurveyor.journal.Journal;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.MiningEntry;
@@ -58,6 +63,11 @@ public final class Replay {
 	private long pristineTo;
 	private int pristineProcs;
 	private final Map<String, Long> pristineItems = new LinkedHashMap<>();
+	private final EffectText effectText = new EffectText(TextPatterns.defaults());
+	private final EffectTimers effects = new EffectTimers(effectText);
+	private boolean onSkyblock;
+	private Map<Consumable, Long> effectsBefore = Map.of();
+	private long effectsAt;
 
 	private Replay(boolean raw, boolean cold) {
 		this.raw = raw;
@@ -147,6 +157,7 @@ public final class Replay {
 			}
 			for (JournalEntry entry : entries.subList(entryCount, entries.size())) printEntry(entry);
 			printOther(record, type);
+			feedEffects(record, type);
 		}
 		flushPristine();
 		printMiningTotals();
@@ -224,6 +235,55 @@ public final class Replay {
 			default -> {
 			}
 		}
+	}
+
+	// no slot or use key in recordings: every stack drop counts as used
+	private void feedEffects(JsonObject record, String type) {
+		boolean running = onSkyblock;
+		effects.tick(now, running);
+		switch (type) {
+			case "scoreboard" -> {
+				JsonArray lines = record.getAsJsonArray("lines");
+				onSkyblock = !lines.isEmpty() && effectText.skyblock(lines.get(0).getAsString());
+			}
+			case "held_item" -> {
+				JsonElement item = record.get("item");
+				JsonObject held = item == null || item.isJsonNull() ? null : item.getAsJsonObject();
+				effects.onHeld(now, 0, held == null ? null : held.get("name").getAsString(), held == null ? 0 : held.get("count").getAsInt(),
+						() -> held == null ? null : strings(held.getAsJsonArray("lore")), true);
+			}
+			case "chat" -> effects.onChat(now, record.get("legacy").getAsString());
+			case "tab_header_footer" -> effects.onFooter(now, effectText.footer(record.get("footer").getAsString()));
+			case "screen" -> {
+				List<EffectText.Item> items = new ArrayList<>();
+				for (JsonElement slot : record.getAsJsonArray("slots")) {
+					JsonObject o = slot.getAsJsonObject();
+					if (o.has("name")) items.add(new EffectText.Item(o.get("name").getAsString(), strings(o.getAsJsonArray("lore"))));
+				}
+				effects.onScreen(effectText.screen(record.get("title").getAsString(), items));
+			}
+			default -> {
+			}
+		}
+		Map<Consumable, Long> after = effects.all();
+		long passed = running ? now - effectsAt : 0;
+		for (Consumable c : Consumable.values()) {
+			Long was = effectsBefore.get(c);
+			Long is = after.get(c);
+			if (was != null && is == null) line(c.id() + " ended");
+			else if (was == null && is != null) line(c.id() + " started, " + Format.duration(is) + " left");
+			// countdown alone moves it by about the time passed
+			else if (was != null && Math.abs(was - passed - is) > 1500) line(c.id() + " set to " + Format.duration(is) + " (was " + Format.duration(Math.max(0, was - passed)) + ")");
+		}
+		effectsBefore = after;
+		effectsAt = now;
+	}
+
+	private static List<String> strings(JsonArray array) {
+		if (array == null) return null;
+		List<String> out = new ArrayList<>();
+		array.forEach(e -> out.add(e.getAsString()));
+		return out;
 	}
 
 	private void printLiveCheck(LiveCheck check, List<LiveEntry> liveEntries) {

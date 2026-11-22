@@ -458,7 +458,9 @@ public final class HudLayout {
 				new Preset("Current shaft", "Time inside, corpses, campfires, coins and efficiency", HudLayout::shaftBox),
 				new Preset("All-time", "Shafts, powder and corpse Fine, all-time", HudLayout::allTimeBox),
 				new Preset("Session profit", "Coins this session, per hour, per shaft, session length and drops", HudLayout::moneyBox),
-				new Preset("Performance", "FPS, ping and TPS", HudLayout::performanceBox));
+				new Preset("Performance", "FPS, ping and TPS", HudLayout::performanceBox),
+				new Preset("Consumables", "Time left on the Pristine Potato, Filet O' Fortune, Cold Resistance potion and Fiesta Flask. "
+						+ "A line only shows while its effect is on", HudLayout::consumablesBox));
 	}
 
 	private static Box sessionBox() {
@@ -520,6 +522,16 @@ public final class HudLayout {
 		Line line = new Line(value, prefix, true, 0);
 		line.range = range;
 		return line;
+	}
+
+	// no title, so the box takes no room w/o an effect on. mines + shafts (nick, 2026-11-22)
+	private static Box consumablesBox() {
+		// left middle: top right has the potion icons, right middle the scoreboard. editor moves it if taken
+		Box box = box("consumables", "Consumables", false, true, Background.DARK, Align.LEFT, Anchor.START, 0, Anchor.MIDDLE, 0);
+		for (HudValue value : List.of(HudValue.PRISTINE_POTATO, HudValue.FILET_O_FORTUNE, HudValue.COLD_RESISTANCE, HudValue.FIESTA_FLASK)) {
+			box.lines.add(new Line(value));
+		}
+		return box;
 	}
 
 	private static Box performanceBox() {

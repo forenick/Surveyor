@@ -20,6 +20,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -37,6 +38,7 @@ import dev.skysurveyor.debug.PatternOverrides;
 import dev.skysurveyor.detection.EventText;
 import dev.skysurveyor.detection.LiveTracker;
 import dev.skysurveyor.detection.TextPatterns;
+import dev.skysurveyor.effects.LiveEffects;
 import dev.skysurveyor.hud.EditHudScreen;
 import dev.skysurveyor.hud.EntryTitleOverlay;
 import dev.skysurveyor.hud.FossilWaypointRenderer;
@@ -75,7 +77,8 @@ public class Surveyor implements ClientModInitializer {
 	public static final LiveSettings SETTINGS = new LiveSettings();
 	public static final LiveMoney MONEY = new LiveMoney(SETTINGS);
 	public static final LiveJournal JOURNAL = new LiveJournal(TRACKER::inMiningArea, MONEY, SETTINGS);
-	public static final LiveHud HUD = new LiveHud(TRACKER, JOURNAL, MONEY, SETTINGS);
+	public static final LiveEffects EFFECTS = new LiveEffects();
+	public static final LiveHud HUD = new LiveHud(TRACKER, JOURNAL, MONEY, SETTINGS, EFFECTS::left);
 	private static final EntryTitleOverlay ENTRY_TITLE = new EntryTitleOverlay(() -> SETTINGS.get().entryTitle());
 	private static final FossilWaypointRenderer FOSSIL_WAYPOINT = new FossilWaypointRenderer(TRACKER::currentShaft,
 			() -> SETTINGS.get().waypoints());
@@ -128,9 +131,12 @@ public class Surveyor implements ClientModInitializer {
 			// queued behind the config load
 			MONEY.run(() -> AUTO_RECORD.deleteOld(folder.resolve("recordings")));
 			MONEY.run(() -> pendingChat = PatternOverrides.load(folder));
+			EFFECTS.start(folder, MONEY::run);
 		}));
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Guard.run("journal start", () -> JOURNAL.start(client)));
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Guard.run("hud start", () -> HUD.start(client)));
+		// before the hud, so it shows this ticks timers
+		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("effects tick", () -> EFFECTS.onTick(client)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("hud tick", () -> HUD.onTick(client)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("auto record", () -> AUTO_RECORD.onTick(client)));
 		SETTINGS.onChange((before, after) -> Guard.run("recorder settings", () -> RECORDER.onSettings(after)));
@@ -159,6 +165,8 @@ public class Surveyor implements ClientModInitializer {
 			Guard.run("recorder stop", RECORDER::stop);
 			Guard.run("journal close", JOURNAL::close);
 			Guard.run("hud close", HUD::close);
+			// queues its save, before the io thread closes
+			Guard.run("effects close", EFFECTS::close);
 			Guard.run("money close", MONEY::close);
 		});
 		JOURNAL.onToast(HUD::showToast);
@@ -168,6 +176,7 @@ public class Surveyor implements ClientModInitializer {
 		TRACKER.addListener(JOURNAL::onEvent);
 		TRACKER.addListener(ENTRY_TITLE::onEvent);
 		TRACKER.addChatListener(JOURNAL::onChat);
+		TRACKER.addChatListener(EFFECTS::onChat);
 		TRACKER.addListener(event -> EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.EVENT, EventText.of(event)));
 		TRACKER.addChatListener(legacy -> {
 			String unmatched = CHAT_WATCH.unmatched(legacy);
@@ -197,6 +206,12 @@ public class Surveyor implements ClientModInitializer {
 				Guard.run("recorder block hit", () -> RECORDER.onBlockHit(pos));
 				Guard.run("block watch hit", () -> BLOCKS.onAttack(level, pos));
 			}
+			return InteractionResult.PASS;
+		});
+
+		// own right-clicks only, PASS = never changes the use
+		UseItemCallback.EVENT.register((player, level, hand) -> {
+			if (level.isClientSide()) Guard.run("item use", EFFECTS::onUse);
 			return InteractionResult.PASS;
 		});
 

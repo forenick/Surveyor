@@ -19,6 +19,7 @@ import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.ShaftTracker;
 import dev.skysurveyor.detection.TabListParser;
 import dev.skysurveyor.detection.TextPatterns;
+import dev.skysurveyor.effects.Consumable;
 import dev.skysurveyor.hud.HudData.SessionTotals;
 import dev.skysurveyor.hud.HudData.Totals;
 import dev.skysurveyor.hud.HudLayout.Anchor;
@@ -1346,7 +1347,7 @@ class HudTest {
 	@Test
 	void presetsAddTheirLines() {
 		List<HudLayout.Preset> presets = HudLayout.presets();
-		assertEquals(List.of("Spawn", "Session", "Current shaft", "All-time", "Session profit", "Performance"),
+		assertEquals(List.of("Spawn", "Session", "Current shaft", "All-time", "Session profit", "Performance", "Consumables"),
 				presets.stream().map(HudLayout.Preset::name).toList());
 		HudLayout defaults = HudLayout.defaults();
 		assertEquals(defaults.boxes.get(1).id, presets.get(0).box().get().id);
@@ -1360,6 +1361,21 @@ class HudTest {
 		assertEquals(List.of("§7FPS: §f144", "§7Ping: §f42ms", "§7TPS: §f19.9"),
 				HudBoxText.lines(performance, HudData.EXAMPLE, true));
 		assertTrue(presets.get(0).box().get() != presets.get(0).box().get(), "a new box each time");
+		Box consumables = presets.get(6).box().get();
+		assertTrue(consumables.visible(true, false) && consumables.visible(false, true), "mines + shafts");
+		assertFalse(consumables.visible(false, false), "not elsewhere");
+		assertEquals(List.of("§7Pristine Potato: §542:12", "§7Filet O' Fortune: §942:08", "§7Cold Resistance: §b30:14", "§7Fiesta Flask: §f11:52"),
+				HudBoxText.lines(consumables, HudData.EXAMPLE, true));
+	}
+
+	@Test
+	void consumableLinesHideWhileOff() {
+		Box box = HudLayout.presets().get(6).box().get();
+		HudData none = HudData.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults(), MetalYield.ENCHANTED);
+		assertEquals(List.of(), HudBoxText.lines(box, none, false));
+		HudData potato = HudData.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults(), MetalYield.ENCHANTED)
+				.consumables(Map.of(Consumable.PRISTINE_POTATO, 61_000L));
+		assertEquals(List.of("§7Pristine Potato: §51:01"), HudBoxText.lines(box, potato, false));
 	}
 
 	private static String json(Box box) {

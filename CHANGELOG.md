@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.26.0-alpha.31
+
+- Consumables HUD preset: time left on the Pristine Potato, Filet O' Fortune, Cold Resistance potion and Fiesta Flask.
+
 ### 0.26.0-alpha.30
 
 - Efficiency hover: ticks a block match the nonstop count.

@@ -85,3 +85,37 @@ sacks.other            ^  (?<sign>[+-])(?<count>[\d,]+) other items\.$
 chat.private           ^(?:From|To) \S
 chat.private           ^(?:Guild|Officer|Party|Co-op|Friend) > \S
 chat.private           ^\[\d+\] [^:]+:\s
+
+# consumable timers, Docs/consumables-design.md. item names + lore from held items (recording 2026-11-08)
+consumable.pristine_potato  ^Chilled Pristine Potato$
+consumable.filet_o_fortune  ^Filet O' Fortune$
+# splash seen, drinkable unconfirmed
+consumable.cold_resistance  ^Cold Resistance [IVX]+(?: Splash)? Potion$
+# unconfirmed, never held in a recording
+consumable.fiesta_flask     ^Fiesta Flask$
+# potato + filet "Duration: 60m"
+consumable.duration         ^Duration: (?<time>.+)$
+# potion "Cold Resistance IV (51:12)"
+consumable.duration         ^.+ [IVX]+ \((?<time>\d+(?::\d\d)+)\)$
+# others splashing u unconfirmed
+consumable.buff             ^BUFF! You splashed yourself with (?<effect>.+) [IVX]+!
+
+# effect names in the tab footer + /effects. potato + flask seen in the footer, rest unconfirmed
+effect.pristine_potato      ^Chilled Pristine Potato$
+effect.filet_o_fortune      ^Filet O' Fortune$
+effect.cold_resistance      ^Cold Resistance$
+effect.fiesta_flask         ^Fiesta Flask$
+# footer, f.e. "Chilled Pristine Potato I 45m", "Glowing Mush Mixin I 8h"
+effect.line                 ^(?<effect>.+?) (?<level>[IVX]+) (?<time>(?:\d+[dhms] ?)+)$
+effect.footer_start         ^Active Effects$
+# "You have 6 non-god effects." w/ a god potion, w/o one unconfirmed
+effect.footer_count         ^You have (?<count>\d+) (?:non-god |active )?effects?[.!]
+# /effects screen, unconfirmed, never opened in a recording
+# narrow on purpose, debug chat watch skips anything a pattern matches
+effect.screen               ^(?:Active |Potion )?Effects\b
+# item name w/o its level, no level = the whole name
+effect.screen_name          ^(?<effect>.+) (?<level>[IVX]+)$
+effect.screen_time          ^(?:Remaining|Time left|Duration): (?<time>.+)$
+effect.screen_time          ^(?<time>\d+(?::\d\d)+)$
+# scoreboard title, timers pause off skyblock
+scoreboard.skyblock         ^SKYBLOCK

@@ -34,6 +34,7 @@ import dev.skysurveyor.detection.LiveTracker;
 import dev.skysurveyor.detection.Shaft;
 import dev.skysurveyor.detection.TabListParser;
 import dev.skysurveyor.detection.TextPatterns;
+import dev.skysurveyor.effects.Consumable;
 import dev.skysurveyor.hud.HudData.SessionTotals;
 import dev.skysurveyor.hud.HudData.Totals;
 import dev.skysurveyor.hud.HudLayout.Box;
@@ -74,6 +75,7 @@ public final class LiveHud {
 	private final LiveJournal journal;
 	private final LiveMoney money;
 	private final LiveSettings settings;
+	private final Supplier<Map<Consumable, Long>> consumables;
 	private HudLayout layout = HudLayout.firstStart();
 	// movable shaft toast, client thread only
 	private ToastText toast;
@@ -141,7 +143,9 @@ public final class LiveHud {
 	private record Prepared(Box box, HudRenderer.Measured measured, HudRenderer.Bounds bounds) {
 	}
 
-	public LiveHud(LiveTracker tracker, LiveJournal journal, LiveMoney money, LiveSettings settings) {
+	public LiveHud(LiveTracker tracker, LiveJournal journal, LiveMoney money, LiveSettings settings,
+			Supplier<Map<Consumable, Long>> consumables) {
+		this.consumables = consumables;
 		this.tracker = tracker;
 		this.journal = journal;
 		this.money = money;
@@ -307,6 +311,7 @@ public final class LiveHud {
 				.efficiency(journal.efficiency(now))
 				.efficiencyTrack(journal.efficiencyTrack(now), shaft == null || shaft.id() == null ? null : usualEfficiency().get(shaft.id().type()))
 				.recentSpawns(recentSpawns())
+				.consumables(consumables.get())
 				.game(game(client, now));
 		drops(client, session, shaft, live, changes, miningCount);
 		prepared = null;
