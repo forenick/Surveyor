@@ -515,14 +515,8 @@ public final class LiveHud {
 		List<Prepared> result = new ArrayList<>();
 		// hidden boxes only measured when a shown one hangs on them
 		Map<Box, HudRenderer.Measured> measured = new IdentityHashMap<>();
-		Function<Box, HudRenderer.Measured> measure = box -> {
-			HudRenderer.Measured size = measured.get(box);
-			if (size == null) {
-				size = HudRenderer.measure(client.font, box, HudBoxText.rows(box, data, false));
-				measured.put(box, size);
-			}
-			return size;
-		};
+		Function<Box, HudRenderer.Measured> measure = box -> measured.computeIfAbsent(box,
+				b -> HudRenderer.measure(client.font, b, HudBoxText.rows(b, data, false)));
 		Predicate<Box> shown = box -> visible(box) && !measure.apply(box).rows().isEmpty();
 		Map<Box, HudRenderer.Bounds> placed = HudPlace.place(layout.boxes, box -> HudRenderer.size(measure.apply(box), box), shown,
 				width, height);

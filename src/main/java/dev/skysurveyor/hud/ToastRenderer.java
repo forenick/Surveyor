@@ -26,7 +26,7 @@ public final class ToastRenderer {
 	private static final int HUD_LINE = 10;
 	private static final int DARK = 0x80000000;
 
-	public record Size(int width, int height, int labelWidth) {
+	public record Size(int width, int height, int labelWidth, FrameRim.Rim rim) {
 	}
 
 	private ToastRenderer() {
@@ -36,9 +36,10 @@ public final class ToastRenderer {
 		int labelWidth = labelWidth(font, text);
 		int textWidth = Math.max(font.width(title(text, style)), labelWidth + LABEL_GAP + valueWidth(font, text));
 		int rows = text.rows().size();
-		if (style == Style.VANILLA) return new Size(Math.max(VANILLA_MIN_WIDTH, 2 * VANILLA_X + textWidth), 20 + rows * 12, labelWidth);
+		if (style == Style.VANILLA) return new Size(Math.max(VANILLA_MIN_WIDTH, 2 * VANILLA_X + textWidth), 20 + rows * 12, labelWidth, FrameRim.NONE);
 		FrameRim.Rim rim = rim(style);
-		return new Size(textWidth + 2 * PADDING + rim.width(), 2 * PADDING + HUD_LINE + rows * HUD_LINE - 1 + rim.height(), labelWidth);
+		return new Size(textWidth + 2 * PADDING + rim.width(), 2 * PADDING + HUD_LINE + rows * HUD_LINE - 1 + rim.height(), labelWidth,
+				rim);
 	}
 
 	public static HudRenderer.Bounds bounds(Font font, ToastText text, Style style, Box box, int screenWidth, int screenHeight) {
@@ -65,7 +66,7 @@ public final class ToastRenderer {
 	// at 0,0 of the current pose, unscaled. alpha 0..1 for the hud fade
 	public static void draw(GuiGraphicsExtractor graphics, Font font, ToastText text, Style style, Size size, float alpha) {
 		int white = ARGB.white(alpha);
-		FrameRim.Rim rim = rim(style);
+		FrameRim.Rim rim = size.rim();
 		switch (style) {
 			case VANILLA -> sliced(graphics, size.width(), size.height(), white);
 			case FRAME -> {
@@ -91,7 +92,7 @@ public final class ToastRenderer {
 	}
 
 	private static FrameRim.Rim rim(Style style) {
-		return style == Style.FRAME ? HudRenderer.frameRim() : FrameRim.NONE;
+		return style == Style.FRAME ? FrameRim.get() : FrameRim.NONE;
 	}
 
 	// per frame, so no regex

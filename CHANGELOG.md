@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 0.26.0-alpha.28
+
+- Framed boxes fit their frame right after a resource pack change.
+- A stuck box stays where it was when the box it sticks to is gone.
+- Small HUD editor fixes.
+
 ### 0.26.0-alpha.27
 
 - HUD boxes stick to each other: drop one on the 4 px gap under or next to another and it moves along when that box grows, shrinks or hides.

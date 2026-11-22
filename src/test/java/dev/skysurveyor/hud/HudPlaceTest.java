@@ -201,6 +201,37 @@ class HudPlaceTest {
 	}
 
 	@Test
+	void goneBoxLeavesTheStuckBoxWhereItWas() {
+		Box parent = box("parent", 100, 40);
+		parent.anchorX = Anchor.END;
+		parent.offsetX = 30;
+		Box child = box("child", 60, 20);
+		Bounds at = new Bounds(380, 48, 60, 20);
+		HudPlace.stick(child, parent, Side.BELOW, Anchor.END, new Bounds(346, 4, 100, 40), at, W, H);
+		HudLayout layout = HudLayout.defaults();
+		layout.boxes.clear();
+		layout.boxes.add(child);
+		Box read = HudLayout.fromJson(layout.toJson()).boxes.get(0);
+		assertNull(read.stickTo);
+		assertNull(read.freeAnchor);
+		assertEquals(at, place(List.of(read), Set.of()).get(read));
+	}
+
+	@Test
+	void loopCutKeepsTheScreenSpot() {
+		Box a = box("a", 50, 20);
+		Box b = box("b", 50, 20);
+		Bounds aAt = new Bounds(200, 100, 50, 20);
+		HudPlace.stick(a, b, Side.RIGHT, Anchor.START, new Bounds(146, 90, 50, 20), aAt, W, H);
+		HudPlace.stick(b, a, Side.LEFT, Anchor.START, aAt, new Bounds(146, 90, 50, 20), W, H);
+		HudLayout layout = HudLayout.defaults();
+		layout.boxes.clear();
+		layout.boxes.addAll(List.of(a, b));
+		HudLayout read = HudLayout.fromJson(layout.toJson());
+		assertEquals(aAt, place(read.boxes, Set.of()).get(read.boxes.get(0)));
+	}
+
+	@Test
 	void badLinksInAFileAreDropped() {
 		HudLayout layout = HudLayout.defaults();
 		layout.boxes.get(0).stickTo = "nope";

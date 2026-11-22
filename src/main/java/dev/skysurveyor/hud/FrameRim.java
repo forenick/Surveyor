@@ -34,8 +34,10 @@ final class FrameRim {
 	private FrameRim() {
 	}
 
-	// reach = sprite px past the box edge (overhang - padding)
-	static Rim get(int reach) {
+	// sprite px past the box edge
+	private static final int REACH = HudRenderer.FRAME_OVERHANG - HudRenderer.PADDING;
+
+	static Rim get() {
 		Minecraft client = Minecraft.getInstance();
 		if (client == null) return VANILLA;
 		try {
@@ -43,7 +45,7 @@ final class FrameRim {
 			TextureAtlasSprite background = atlas.getSprite(BACKGROUND);
 			TextureAtlasSprite border = atlas.getSprite(BORDER);
 			if (background != seenBackground || border != seenBorder) {
-				seen = larger(measure(background, reach), measure(border, reach));
+				seen = larger(measure(background), measure(border));
 				seenBackground = background;
 				seenBorder = border;
 			}
@@ -58,7 +60,7 @@ final class FrameRim {
 		return new Rim(Math.max(a.left, b.left), Math.max(a.top, b.top), Math.max(a.right, b.right), Math.max(a.bottom, b.bottom));
 	}
 
-	private static Rim measure(TextureAtlasSprite sprite, int reach) {
+	private static Rim measure(TextureAtlasSprite sprite) {
 		SpriteContents contents = sprite.contents();
 		GuiSpriteScaling scaling = contents.getAdditionalMetadata(GuiMetadataSection.TYPE).orElse(GuiMetadataSection.DEFAULT).scaling();
 		// stretched sprites scale w/ the box, no fixed rim
@@ -86,10 +88,10 @@ final class FrameRim {
 		int right = slice.width() - 1 - maxX * slice.width() / w;
 		int top = minY * slice.height() / h;
 		int bottom = slice.height() - 1 - maxY * slice.height() / h;
-		return new Rim(rim(reach, left), rim(reach, top), rim(reach, right), rim(reach, bottom));
+		return new Rim(rim(left), rim(top), rim(right), rim(bottom));
 	}
 
-	private static int rim(int reach, int inset) {
-		return Math.clamp(reach - inset, 0, reach);
+	private static int rim(int inset) {
+		return Math.clamp(REACH - inset, 0, REACH);
 	}
 }

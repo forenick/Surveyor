@@ -10,7 +10,7 @@ import dev.skysurveyor.hud.HudLayout.Anchor;
 import dev.skysurveyor.hud.HudLayout.Box;
 import dev.skysurveyor.hud.HudRenderer.Bounds;
 
-// where boxes land, w/ boxes stuck to each other. client thread
+// client thread
 public final class HudPlace {
 	// side of the other box this one sits on
 	public enum Side {
@@ -41,9 +41,8 @@ public final class HudPlace {
 
 	// box moves when mover does
 	public static boolean follows(Box box, Box mover, List<Box> boxes) {
-		Box up = box;
-		for (int i = 0; i <= boxes.size() && up != null; i++) {
-			up = parent(up, boxes);
+		// parent() is null on a loop, so this ends
+		for (Box up = parent(box, boxes); up != null; up = parent(up, boxes)) {
 			if (up == mover) return true;
 		}
 		return false;
@@ -86,33 +85,17 @@ public final class HudPlace {
 			int x = switch (box.stickSide) {
 				case RIGHT -> p.x() + pw + gap;
 				case LEFT -> p.x() + p.width() - pw - gap - w;
-				default -> across(box.anchorX, box.offsetX, p.x(), p.width(), w);
+				default -> box.anchorX.startIn(box.offsetX, w, p.x(), p.width());
 			};
 			int y = switch (box.stickSide) {
 				case BELOW -> p.y() + ph + gap;
 				case ABOVE -> p.y() + p.height() - ph - gap - h;
-				default -> across(box.anchorY, box.offsetY, p.y(), p.height(), h);
+				default -> box.anchorY.startIn(box.offsetY, h, p.y(), p.height());
 			};
 			bounds = new Bounds(Anchor.clamp(x, w, screenWidth), Anchor.clamp(y, h, screenHeight), w, h);
 		}
 		placed.put(box, bounds);
 		return bounds;
-	}
-
-	private static int across(Anchor anchor, int offset, int start, int length, int size) {
-		return switch (anchor) {
-			case START -> start + offset;
-			case MIDDLE -> start + (int) Math.round((length - size) / 2.0) + offset;
-			case END -> start + length - size - offset;
-		};
-	}
-
-	private static int offset(Anchor anchor, int at, int start, int length, int size) {
-		return switch (anchor) {
-			case START -> at - start;
-			case MIDDLE -> at - start - (int) Math.round((length - size) / 2.0);
-			case END -> start + length - size - at;
-		};
 	}
 
 	// box at bounds, stuck to parent at parentBounds. across = which edges line up
@@ -123,11 +106,15 @@ public final class HudPlace {
 		box.stickTo = parent.id;
 		box.stickSide = side;
 		if (side.vertical()) {
+			box.freeAnchor = box.anchorX;
+			box.freeOffset = box.offsetX;
 			box.anchorX = across;
-			box.offsetX = offset(across, bounds.x(), parentBounds.x(), parentBounds.width(), bounds.width());
+			box.offsetX = across.offsetIn(bounds.x(), bounds.width(), parentBounds.x(), parentBounds.width());
 		} else {
+			box.freeAnchor = box.anchorY;
+			box.freeOffset = box.offsetY;
 			box.anchorY = across;
-			box.offsetY = offset(across, bounds.y(), parentBounds.y(), parentBounds.height(), bounds.height());
+			box.offsetY = across.offsetIn(bounds.y(), bounds.height(), parentBounds.y(), parentBounds.height());
 		}
 	}
 
@@ -140,8 +127,24 @@ public final class HudPlace {
 		box.offsetY = box.anchorY.offset(bounds.y(), bounds.height(), screenHeight);
 	}
 
+	// other box gone: across back to the screen spot saved when it stuck
+	static void unlink(Box box) {
+		if (box.stickSide != null && box.freeAnchor != null && box.freeOffset != null) {
+			if (box.stickSide.vertical()) {
+				box.anchorX = box.freeAnchor;
+				box.offsetX = box.freeOffset;
+			} else {
+				box.anchorY = box.freeAnchor;
+				box.offsetY = box.freeOffset;
+			}
+		}
+		clear(box);
+	}
+
 	static void clear(Box box) {
 		box.stickTo = null;
 		box.stickSide = null;
+		box.freeAnchor = null;
+		box.freeOffset = null;
 	}
 }

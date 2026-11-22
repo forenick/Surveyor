@@ -64,19 +64,27 @@ public final class HudLayout {
 		}
 
 		public int start(int offset, int size, int screen) {
-			int start = switch (this) {
-				case START -> MARGIN + offset;
-				case MIDDLE -> centred(size, screen) + offset;
-				case END -> screen - MARGIN - size - offset;
-			};
-			return clamp(start, size, screen);
+			return clamp(startIn(offset, size, MARGIN, screen - 2 * MARGIN), size, screen);
 		}
 
 		public int offset(int start, int size, int screen) {
+			return offsetIn(start, size, MARGIN, screen - 2 * MARGIN);
+		}
+
+		// span = screen inside the margin, or the box this one sticks to
+		public int startIn(int offset, int size, int spanStart, int spanLength) {
 			return switch (this) {
-				case START -> start - MARGIN;
-				case MIDDLE -> start - centred(size, screen);
-				case END -> screen - MARGIN - size - start;
+				case START -> spanStart + offset;
+				case MIDDLE -> spanStart + centred(size, spanLength) + offset;
+				case END -> spanStart + spanLength - size - offset;
+			};
+		}
+
+		public int offsetIn(int start, int size, int spanStart, int spanLength) {
+			return switch (this) {
+				case START -> start - spanStart;
+				case MIDDLE -> start - spanStart - centred(size, spanLength);
+				case END -> spanStart + spanLength - size - start;
 			};
 		}
 
@@ -85,8 +93,8 @@ public final class HudLayout {
 			return Math.max(MARGIN, Math.min(start, screen - MARGIN - size));
 		}
 
-		private static int centred(int size, int screen) {
-			return (int) Math.round((screen - size) / 2.0);
+		private static int centred(int size, int span) {
+			return (int) Math.round((span - size) / 2.0);
 		}
 	}
 
@@ -362,6 +370,9 @@ public final class HudLayout {
 		// stuck: anchor + offset across are against that box, along is the gap (HudPlace)
 		public String stickTo;
 		public HudPlace.Side stickSide;
+		// screen anchor + offset across from when it stuck, used if that box is gone. null before 0.26.0-alpha.28
+		public Anchor freeAnchor;
+		public Integer freeOffset;
 
 		public String titleColorOrDefault() {
 			return titleColor != null ? titleColor : "e";
@@ -560,11 +571,9 @@ public final class HudLayout {
 				box.id = "box" + n;
 			}
 		}
-		if (layout.toast != null) HudPlace.clear(layout.toast);
+		if (layout.toast != null) HudPlace.unlink(layout.toast);
 		for (Box box : layout.boxes) {
-			if (box.stickTo != null || box.stickSide != null) {
-				if (box.stickSide == null || HudPlace.parent(box, layout.boxes) == null) HudPlace.clear(box);
-			}
+			if (HudPlace.parent(box, layout.boxes) == null) HudPlace.unlink(box);
 		}
 		layout.version = VERSION;
 		return layout;

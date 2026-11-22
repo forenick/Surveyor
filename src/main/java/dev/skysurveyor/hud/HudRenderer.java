@@ -15,7 +15,7 @@ public final class HudRenderer {
 	private static final int HINT_GAP = 2;
 	private static final int DARK = 0x80000000;
 	// vanilla tooltip sprites overhang the text by 12px
-	private static final int FRAME_OVERHANG = 12;
+	static final int FRAME_OVERHANG = 12;
 	private static final String HINT = "§7(/sv hud)";
 
 	public record Bounds(int x, int y, int width, int height) {
@@ -34,9 +34,10 @@ public final class HudRenderer {
 		}
 	}
 
-	// a box measured once: text + right column widths per row, inner size w/ padding + hint, unscaled
+	// a box measured once: text + right column widths per row, inner size w/ padding + hint, unscaled.
+	// rim here so bounds + draw use the same one after a pack reload
 	public record Measured(List<HudRow> rows, int[] textWidths, int[] rightWidths, int width, int height, float hintScale,
-			int hintWidth) {
+			int hintWidth, FrameRim.Rim rim) {
 	}
 
 	private HudRenderer() {
@@ -59,7 +60,7 @@ public final class HudRenderer {
 			width = Math.max(width, text);
 		}
 		int height = HudRow.height(rows, font.lineHeight, LINE_GAP) + 2 * PADDING + hintHeight(font, box, hintScale);
-		return new Measured(rows, textWidths, rightWidths, width + 2 * PADDING, height, hintScale, hintWidth);
+		return new Measured(rows, textWidths, rightWidths, width + 2 * PADDING, height, hintScale, hintWidth, rim(box));
 	}
 
 	public static Bounds bounds(Font font, Box box, List<HudRow> rows, int screenWidth, int screenHeight) {
@@ -75,7 +76,7 @@ public final class HudRenderer {
 
 	// on screen, w/ scale + frame rim. in bounds, so snap + margin use it
 	public static HudPlace.Size size(Measured measured, Box box) {
-		FrameRim.Rim rim = rim(box);
+		FrameRim.Rim rim = measured.rim();
 		return new HudPlace.Size(Math.round((measured.width() + rim.width()) * box.scale),
 				Math.round((measured.height() + rim.height()) * box.scale));
 	}
@@ -93,7 +94,7 @@ public final class HudRenderer {
 		graphics.pose().pushMatrix();
 		graphics.pose().translate(bounds.x(), bounds.y());
 		graphics.pose().scale(box.scale, box.scale);
-		FrameRim.Rim rim = rim(box);
+		FrameRim.Rim rim = measured.rim();
 		graphics.pose().translate(rim.left(), rim.top());
 		switch (box.background) {
 			case DARK -> graphics.fill(0, 0, width, height, DARK);
@@ -187,11 +188,7 @@ public final class HudRenderer {
 	}
 
 	private static FrameRim.Rim rim(Box box) {
-		return box.background == HudLayout.Background.FRAME ? frameRim() : FrameRim.NONE;
-	}
-
-	static FrameRim.Rim frameRim() {
-		return FrameRim.get(FRAME_OVERHANG - PADDING);
+		return box.background == HudLayout.Background.FRAME ? FrameRim.get() : FrameRim.NONE;
 	}
 
 	// not via TooltipRenderUtil, iconographic recolours that w/ the last hovered item

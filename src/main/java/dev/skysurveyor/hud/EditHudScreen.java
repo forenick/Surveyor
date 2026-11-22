@@ -423,10 +423,13 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		}
 	}
 
-	// badge, not a dark cover, so edits stay readable
 	// editor shows every box, so none takes no room
 	private Map<Box, HudRenderer.Bounds> placeAll() {
 		return HudPlace.place(hud.layout().boxes, box -> HudRenderer.size(measured(box), box), box -> true, width, height);
+	}
+
+	private static HudSnap.Rect rect(Box box, HudRenderer.Bounds b) {
+		return new HudSnap.Rect(b.x(), b.y(), b.width(), b.height(), box.anchorX, box.anchorY);
 	}
 
 	// clip across the gap of 2 stuck boxes
@@ -437,17 +440,20 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		if (b == null || p == null) return;
 		// pushed over each other by the screen edge = no gap to mark
 		if (b.overlapArea(p) > 0) return;
-		if (box.stickSide.vertical()) {
-			int x = (Math.max(b.x(), p.x()) + Math.min(b.x() + b.width(), p.x() + p.width())) / 2;
-			int top = Math.min(b.y() + b.height(), p.y() + p.height());
-			graphics.fill(x - LINK / 2, top, x - LINK / 2 + LINK, Math.max(b.y(), p.y()), GUIDE);
-		} else {
-			int y = (Math.max(b.y(), p.y()) + Math.min(b.y() + b.height(), p.y() + p.height())) / 2;
-			int left = Math.min(b.x() + b.width(), p.x() + p.width());
-			graphics.fill(left, y - LINK / 2, Math.max(b.x(), p.x()), y - LINK / 2 + LINK, GUIDE);
-		}
+		boolean vertical = box.stickSide.vertical();
+		HudSnap.Rect r = vertical ? rect(box, b).transposed() : rect(box, b);
+		HudSnap.Rect q = vertical ? rect(parent, p).transposed() : rect(parent, p);
+		// no overlap across = mark would float between them
+		if (Math.max(r.y(), q.y()) >= Math.min(r.y() + r.height(), q.y() + q.height())) return;
+		int from = (int) Math.min(r.x() + r.width(), q.x() + q.width());
+		int to = (int) Math.max(r.x(), q.x());
+		HudSnap.Guide link = new HudSnap.Guide(from, HudSnap.middle(r.y(), r.height(), q.y(), q.height()) - LINK / 2, to - from,
+				LINK, null, 0, 0);
+		if (vertical) link = link.transposed();
+		graphics.fill(link.x(), link.y(), link.x() + link.width(), link.y() + link.height(), GUIDE);
 	}
 
+	// badge, not a dark cover, so edits stay readable
 	private void drawHidden(GuiGraphicsExtractor graphics, HudRenderer.Bounds bounds) {
 		graphics.fill(bounds.x(), bounds.y(), bounds.x() + bounds.width(), bounds.y() + bounds.height(), HIDDEN_SHADE);
 		String badge = "hidden here";
@@ -570,14 +576,10 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		Box stickTo = null;
 		guides = List.of();
 		if (!minecraft.hasControlDown()) {
-			List<HudSnap.Rect> others = new ArrayList<>();
-			List<Box> otherBoxes = new ArrayList<>();
-			drawn.forEach((box, b) -> {
-				// boxes hanging on this one move w/ it
-				if (box == dragging || HudPlace.follows(box, dragging, hud.layout().boxes)) return;
-				others.add(new HudSnap.Rect(b.x(), b.y(), b.width(), b.height(), box.anchorX, box.anchorY));
-				otherBoxes.add(box);
-			});
+			// boxes hanging on this one move w/ it
+			List<Box> otherBoxes = drawn.keySet().stream()
+					.filter(box -> box != dragging && !HudPlace.follows(box, dragging, hud.layout().boxes)).toList();
+			List<HudSnap.Rect> others = otherBoxes.stream().map(box -> rect(box, drawn.get(box))).toList();
 			HudSnap.Result snap = HudSnap.snap(new HudSnap.Rect(x, y, bounds.width(), bounds.height(), dragging.anchorX,
 					dragging.anchorY), others, width, height, HudLayout.MARGIN);
 			x = (int) Math.round(snap.x());
@@ -590,19 +592,24 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		}
 		x = Anchor.clamp(x, bounds.width(), width);
 		y = Anchor.clamp(y, bounds.height(), height);
-		HudPlace.clear(dragging);
+		HudRenderer.Bounds at = new HudRenderer.Bounds(x, y, bounds.width(), bounds.height());
+		Box toast = toastBox();
 		// toast is no box
-		if (stickTo != null && hud.layout().boxes.contains(stickTo) && hud.layout().boxes.contains(dragging)) {
+		if (stickTo != null && dragging != toast && stickTo != toast) {
 			boolean vertical = stick.side().vertical();
 			Anchor across = stick.cross() != null ? stick.cross() : vertical ? stickTo.anchorX : stickTo.anchorY;
-			HudPlace.stick(dragging, stickTo, stick.side(), across, drawn.get(stickTo),
-					new HudRenderer.Bounds(x, y, bounds.width(), bounds.height()), width, height);
+			HudPlace.stick(dragging, stickTo, stick.side(), across, drawn.get(stickTo), at, width, height);
 			return true;
 		}
-		dragging.anchorX = anchorX != null ? anchorX : Anchor.forPosition(x, bounds.width(), width);
-		dragging.anchorY = anchorY != null ? anchorY : Anchor.forPosition(y, bounds.height(), height);
-		dragging.offsetX = dragging.anchorX.offset(x, bounds.width(), width);
-		dragging.offsetY = dragging.anchorY.offset(y, bounds.height(), height);
+		HudPlace.free(dragging, at, width, height);
+		if (anchorX != null) {
+			dragging.anchorX = anchorX;
+			dragging.offsetX = anchorX.offset(x, bounds.width(), width);
+		}
+		if (anchorY != null) {
+			dragging.anchorY = anchorY;
+			dragging.offsetY = anchorY.offset(y, bounds.height(), height);
+		}
 		return true;
 	}
 
@@ -676,8 +683,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			int dy = key.isUp() ? -step : key.isDown() ? step : 0;
 			if (dx != 0 || dy != 0) {
 				// measured now, key repeat beats frame rate
-				Map<Box, HudRenderer.Bounds> placed = placeAll();
-				HudRenderer.Bounds bounds = placed.containsKey(selected) ? placed.get(selected) : boundsOf(selected);
+				HudRenderer.Bounds bounds = boundsOf(selected);
 				int x = Anchor.clamp(bounds.x() + dx, bounds.width(), width);
 				int y = Anchor.clamp(bounds.y() + dy, bounds.height(), height);
 				HudRenderer.Bounds moved = new HudRenderer.Bounds(x, y, bounds.width(), bounds.height());
@@ -688,7 +694,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 				} else if (selected.stickSide.vertical() ? dy == 0 : dx == 0) {
 					// along the other box, stays stuck
 					HudPlace.stick(selected, parent, selected.stickSide, selected.stickSide.vertical() ? selected.anchorX : selected.anchorY,
-							placed.get(parent), moved, width, height);
+							placeAll().get(parent), moved, width, height);
 				} else {
 					HudPlace.free(selected, moved, width, height);
 				}
