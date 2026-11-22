@@ -113,6 +113,8 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			{Anchor.START, Anchor.END}, {Anchor.END, Anchor.END}, {Anchor.MIDDLE, Anchor.END}, {Anchor.MIDDLE, Anchor.MIDDLE}};
 
 	private static final String HIDDEN_NOTE = "hidden";
+	// display choice
+	private static final int LINK = 6;
 	// short, fits 480 wide (1080p auto scale)
 	private static final String[] HINTS = {"§7Drag a box to move it, hold Ctrl to place it freely, click it to edit",
 			"§7Scroll on the selected box to resize it, arrow keys nudge it",
@@ -297,9 +299,10 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		drawn.clear();
 		// before the boxes, so it never covers one more than the text does
 		if (selected == null) drawHintBackdrop(graphics);
+		Map<Box, HudRenderer.Bounds> placed = placeAll();
 		for (Box box : hud.layout().boxes) {
 			HudRenderer.Measured size = measured(box);
-			HudRenderer.Bounds bounds = HudRenderer.bounds(size, box, width, height);
+			HudRenderer.Bounds bounds = placed.get(box);
 			drawn.put(box, bounds);
 			HudRenderer.draw(graphics, font, box, size, bounds);
 			if (!hud.visible(box)) drawHidden(graphics, bounds);
@@ -316,6 +319,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			graphics.outline(bounds.x() - 1, bounds.y() - 1, bounds.width() + 2, bounds.height() + 2,
 					toast == selected ? OUTLINE_SELECTED : OUTLINE);
 		}
+		for (Box box : hud.layout().boxes) drawLink(graphics, box);
 		for (HudSnap.Guide guide : guides) {
 			graphics.fill(guide.x(), guide.y(), guide.x() + guide.width(), guide.y() + guide.height(), GUIDE);
 			if (guide.label() != null) graphics.text(font, guide.label(), guide.labelX(), guide.labelY(), GUIDE, true);
@@ -420,6 +424,30 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	// badge, not a dark cover, so edits stay readable
+	// editor shows every box, so none takes no room
+	private Map<Box, HudRenderer.Bounds> placeAll() {
+		return HudPlace.place(hud.layout().boxes, box -> HudRenderer.size(measured(box), box), box -> true, width, height);
+	}
+
+	// clip across the gap of 2 stuck boxes
+	private void drawLink(GuiGraphicsExtractor graphics, Box box) {
+		Box parent = HudPlace.parent(box, hud.layout().boxes);
+		HudRenderer.Bounds b = drawn.get(box);
+		HudRenderer.Bounds p = parent == null ? null : drawn.get(parent);
+		if (b == null || p == null) return;
+		// pushed over each other by the screen edge = no gap to mark
+		if (b.overlapArea(p) > 0) return;
+		if (box.stickSide.vertical()) {
+			int x = (Math.max(b.x(), p.x()) + Math.min(b.x() + b.width(), p.x() + p.width())) / 2;
+			int top = Math.min(b.y() + b.height(), p.y() + p.height());
+			graphics.fill(x - LINK / 2, top, x - LINK / 2 + LINK, Math.max(b.y(), p.y()), GUIDE);
+		} else {
+			int y = (Math.max(b.y(), p.y()) + Math.min(b.y() + b.height(), p.y() + p.height())) / 2;
+			int left = Math.min(b.x() + b.width(), p.x() + p.width());
+			graphics.fill(left, y - LINK / 2, Math.max(b.x(), p.x()), y - LINK / 2 + LINK, GUIDE);
+		}
+	}
+
 	private void drawHidden(GuiGraphicsExtractor graphics, HudRenderer.Bounds bounds) {
 		graphics.fill(bounds.x(), bounds.y(), bounds.x() + bounds.width(), bounds.y() + bounds.height(), HIDDEN_SHADE);
 		String badge = "hidden here";
@@ -538,11 +566,17 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		int y = (int) Math.round(drag.y() - grabY);
 		Anchor anchorX = null;
 		Anchor anchorY = null;
+		HudSnap.Stick stick = null;
+		Box stickTo = null;
 		guides = List.of();
 		if (!minecraft.hasControlDown()) {
 			List<HudSnap.Rect> others = new ArrayList<>();
+			List<Box> otherBoxes = new ArrayList<>();
 			drawn.forEach((box, b) -> {
-				if (box != dragging) others.add(new HudSnap.Rect(b.x(), b.y(), b.width(), b.height(), box.anchorX, box.anchorY));
+				// boxes hanging on this one move w/ it
+				if (box == dragging || HudPlace.follows(box, dragging, hud.layout().boxes)) return;
+				others.add(new HudSnap.Rect(b.x(), b.y(), b.width(), b.height(), box.anchorX, box.anchorY));
+				otherBoxes.add(box);
 			});
 			HudSnap.Result snap = HudSnap.snap(new HudSnap.Rect(x, y, bounds.width(), bounds.height(), dragging.anchorX,
 					dragging.anchorY), others, width, height, HudLayout.MARGIN);
@@ -551,9 +585,20 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			anchorX = snap.anchorX();
 			anchorY = snap.anchorY();
 			guides = snap.guides();
+			stick = snap.stick();
+			if (stick != null) stickTo = otherBoxes.get(stick.other());
 		}
 		x = Anchor.clamp(x, bounds.width(), width);
 		y = Anchor.clamp(y, bounds.height(), height);
+		HudPlace.clear(dragging);
+		// toast is no box
+		if (stickTo != null && hud.layout().boxes.contains(stickTo) && hud.layout().boxes.contains(dragging)) {
+			boolean vertical = stick.side().vertical();
+			Anchor across = stick.cross() != null ? stick.cross() : vertical ? stickTo.anchorX : stickTo.anchorY;
+			HudPlace.stick(dragging, stickTo, stick.side(), across, drawn.get(stickTo),
+					new HudRenderer.Bounds(x, y, bounds.width(), bounds.height()), width, height);
+			return true;
+		}
 		dragging.anchorX = anchorX != null ? anchorX : Anchor.forPosition(x, bounds.width(), width);
 		dragging.anchorY = anchorY != null ? anchorY : Anchor.forPosition(y, bounds.height(), height);
 		dragging.offsetX = dragging.anchorX.offset(x, bounds.width(), width);
@@ -631,11 +676,22 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			int dy = key.isUp() ? -step : key.isDown() ? step : 0;
 			if (dx != 0 || dy != 0) {
 				// measured now, key repeat beats frame rate
-				HudRenderer.Bounds bounds = boundsOf(selected);
+				Map<Box, HudRenderer.Bounds> placed = placeAll();
+				HudRenderer.Bounds bounds = placed.containsKey(selected) ? placed.get(selected) : boundsOf(selected);
 				int x = Anchor.clamp(bounds.x() + dx, bounds.width(), width);
 				int y = Anchor.clamp(bounds.y() + dy, bounds.height(), height);
-				selected.offsetX = selected.anchorX.offset(x, bounds.width(), width);
-				selected.offsetY = selected.anchorY.offset(y, bounds.height(), height);
+				HudRenderer.Bounds moved = new HudRenderer.Bounds(x, y, bounds.width(), bounds.height());
+				Box parent = HudPlace.parent(selected, hud.layout().boxes);
+				if (parent == null) {
+					selected.offsetX = selected.anchorX.offset(x, bounds.width(), width);
+					selected.offsetY = selected.anchorY.offset(y, bounds.height(), height);
+				} else if (selected.stickSide.vertical() ? dy == 0 : dx == 0) {
+					// along the other box, stays stuck
+					HudPlace.stick(selected, parent, selected.stickSide, selected.stickSide.vertical() ? selected.anchorX : selected.anchorY,
+							placed.get(parent), moved, width, height);
+				} else {
+					HudPlace.free(selected, moved, width, height);
+				}
 				return true;
 			}
 		}
@@ -791,6 +847,11 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 				return;
 			}
 			page.deleteArmed = false;
+			// boxes stuck to it stay where they are
+			Map<Box, HudRenderer.Bounds> placed = placeAll();
+			for (Box other : hud.layout().boxes) {
+				if (HudPlace.parent(other, hud.layout().boxes) == box) HudPlace.free(other, placed.get(other), width, height);
+			}
 			hud.layout().boxes.remove(box);
 			selected = null;
 			rebuildPanel();
@@ -916,7 +977,8 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	private HudRenderer.Bounds boundsOf(Box box) {
 		if (HudLayout.TOAST_ID.equals(box.id)) return ToastRenderer.bounds(font, ToastText.example(), toastStyle(), box, width, height);
-		return HudRenderer.bounds(font, box, rows(box), width, height);
+		HudRenderer.Bounds placed = placeAll().get(box);
+		return placed != null ? placed : HudRenderer.bounds(font, box, rows(box), width, height);
 	}
 
 	private void buildToastPage(FlowLayout panel) {

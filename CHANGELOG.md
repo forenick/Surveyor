@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.26.0-alpha.27
+
+- HUD boxes stick to each other: drop one on the 4 px gap under or next to another and it moves along when that box grows, shrinks or hides.
+- Framed boxes snap by the frame of the resource pack in use, so it no longer touches the screen edge or another box.
+
 ### 0.26.0-alpha.26
 
 - Fossil Essence no longer misses blocks when the action bar stays the same.

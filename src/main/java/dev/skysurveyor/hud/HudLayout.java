@@ -358,6 +358,10 @@ public final class HudLayout {
 		public Boolean titleBold;
 		// "(/sv hud)" under the box till the editor opens, new players only. null = none
 		public Boolean hint;
+		// id of the box this one sticks to + on which side of it. null = own anchors.
+		// stuck: anchor + offset across are against that box, along is the gap (HudPlace)
+		public String stickTo;
+		public HudPlace.Side stickSide;
 
 		public String titleColorOrDefault() {
 			return titleColor != null ? titleColor : "e";
@@ -554,6 +558,12 @@ public final class HudLayout {
 				int n = 1;
 				while (!ids.add("box" + n)) n++;
 				box.id = "box" + n;
+			}
+		}
+		if (layout.toast != null) HudPlace.clear(layout.toast);
+		for (Box box : layout.boxes) {
+			if (box.stickTo != null || box.stickSide != null) {
+				if (box.stickSide == null || HudPlace.parent(box, layout.boxes) == null) HudPlace.clear(box);
 			}
 		}
 		layout.version = VERSION;

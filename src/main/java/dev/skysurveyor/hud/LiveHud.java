@@ -7,11 +7,14 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 import net.minecraft.SharedConstants;
@@ -510,12 +513,21 @@ public final class LiveHud {
 
 	private List<Prepared> prepare(Minecraft client, int width, int height) {
 		List<Prepared> result = new ArrayList<>();
+		// hidden boxes only measured when a shown one hangs on them
+		Map<Box, HudRenderer.Measured> measured = new IdentityHashMap<>();
+		Function<Box, HudRenderer.Measured> measure = box -> {
+			HudRenderer.Measured size = measured.get(box);
+			if (size == null) {
+				size = HudRenderer.measure(client.font, box, HudBoxText.rows(box, data, false));
+				measured.put(box, size);
+			}
+			return size;
+		};
+		Predicate<Box> shown = box -> visible(box) && !measure.apply(box).rows().isEmpty();
+		Map<Box, HudRenderer.Bounds> placed = HudPlace.place(layout.boxes, box -> HudRenderer.size(measure.apply(box), box), shown,
+				width, height);
 		for (Box box : layout.boxes) {
-			if (!visible(box)) continue;
-			List<HudRow> rows = HudBoxText.rows(box, data, false);
-			if (rows.isEmpty()) continue;
-			HudRenderer.Measured measured = HudRenderer.measure(client.font, box, rows);
-			result.add(new Prepared(box, measured, HudRenderer.bounds(measured, box, width, height)));
+			if (shown.test(box)) result.add(new Prepared(box, measure.apply(box), placed.get(box)));
 		}
 		pbsDrawn = data.pbRead();
 		return result;
