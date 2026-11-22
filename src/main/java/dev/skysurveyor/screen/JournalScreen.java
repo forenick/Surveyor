@@ -1020,8 +1020,19 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		MiningText.Lines mining = MiningText.of(entry.mining());
 		if (mining != null) {
 			detail.child(section("Mining"));
-			detail.child(keyValue("Efficiency", "§f" + mining.value()));
-			for (String line : mining.details()) detail.child(wrapped(line));
+			String aside = mining.withSetup() == null ? "" : " §8(" + mining.withSetup() + " with setup)";
+			// narrow panel: the aside would wrap, so its own row
+			boolean fits = font.width("Efficiency") + 6 + font.width("§f" + mining.value() + aside) <= detailInner;
+			List<Component> tooltip = new ArrayList<>();
+			for (String line : mining.tooltip()) tooltip.add(Component.literal(line));
+			FlowLayout row = keyValue("Efficiency", "§f" + mining.value() + (fits ? aside : ""));
+			applyTooltip(row, tooltip);
+			detail.child(row);
+			if (!fits) {
+				FlowLayout second = keyValue("With setup", "§8" + mining.withSetup());
+				applyTooltip(second, tooltip);
+				detail.child(second);
+			}
 		}
 		coinsSection(entry, value);
 	}

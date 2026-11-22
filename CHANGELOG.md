@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.26.0-alpha.29
+
+- Shaft details: the lines under Efficiency moved to a hover on it, which also shows how it's counted.
+- Efficiency with setup time counted shows next to it in gray.
+
 ### 0.26.0-alpha.28
 
 - Framed boxes fit their frame right after a resource pack change.

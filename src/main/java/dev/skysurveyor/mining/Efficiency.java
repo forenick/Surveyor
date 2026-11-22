@@ -30,6 +30,13 @@ public final class Efficiency {
 		return nonstop <= 0 ? null : stats.blocks() / nonstop;
 	}
 
+	// setup seconds in too, at the break time outside boost. the number itself leaves them out (nick, 2026-11-21)
+	public static Double withSetup(MiningStats stats) {
+		if (shown(stats) == null) return null;
+		double nonstop = nonstop(stats.millis() + Math.max(0, stats.setupMillis()), stats.boostMillis(), stats.ticks(), stats.boostTicks());
+		return nonstop <= 0 ? null : stats.blocks() / nonstop;
+	}
+
 	// for the personal best, null = under RECORD_MILLIS of mining
 	public static Double record(MiningStats stats) {
 		return stats == null || stats.millis() < RECORD_MILLIS ? null : shown(stats);

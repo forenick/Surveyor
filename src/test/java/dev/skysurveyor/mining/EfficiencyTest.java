@@ -60,13 +60,18 @@ class EfficiencyTest {
 	void shaftDetailsLines() {
 		MiningText.Lines lines = MiningText.of(JASPER);
 		assertEquals("67%", lines.value());
-		assertEquals(List.of("§81,168 blocks of 1,735 at your speed", "§863 more from Gemstone Spread",
-				"§813 ticks a block, 4 in boost", "§8Boost 3m 8s (27%)", "§8Setup 36s, not counted"), lines.details());
+		// 1,735.4 + 36 s x 20 / 13
+		assertEquals("65%", lines.withSetup());
+		assertEquals(List.of("§fEfficiency 67%", "§7Blocks you broke §f1,168", "§7Nonstop mining would break §f1,735",
+				"§8Over 11m 45s, from your first gem block", "§8At 13 ticks a block, 4 in boost", "§8Boost 3m 8s (27%)", "",
+				"§7Not counted", "§8Setup 36s, 65% with it", "§8Gemstone Spread 63 blocks, 5% on top"), lines.tooltip());
 	}
 
 	@Test
 	void pausedLineAndMixedTicks() {
-		MiningStats stats = new MiningStats(600_000, 500, 900, 0, "x", 12.4, null, 0, 14_000);
-		assertEquals(List.of("§8900 blocks of 968 at your speed", "§812.4 ticks a block", "§8Paused 14s"), MiningText.of(stats).details());
+		MiningText.Lines lines = MiningText.of(new MiningStats(600_000, 500, 900, 0, "x", 12.4, null, 0, 14_000));
+		assertNull(lines.withSetup());
+		assertEquals(List.of("§fEfficiency 93%", "§7Blocks you broke §f900", "§7Nonstop mining would break §f968",
+				"§8Over 10m 0s, from your first gem block", "§8At 12.4 ticks a block", "§8Paused 14s"), lines.tooltip());
 	}
 }
