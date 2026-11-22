@@ -1,7 +1,5 @@
 package dev.skysurveyor.mining;
 
-import java.util.List;
-
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -57,21 +55,15 @@ class EfficiencyTest {
 	}
 
 	@Test
-	void shaftDetailsLines() {
-		MiningText.Lines lines = MiningText.of(JASPER);
-		assertEquals("67%", lines.value());
-		// 1,735.4 + 36 s x 20 / 13
-		assertEquals("65%", lines.withSetup());
-		assertEquals(List.of("§fEfficiency 67%", "§7Blocks you broke §f1,168", "§7Nonstop mining would break §f1,735",
-				"§8Over 11m 45s, from your first gem block", "§8At 13 ticks a block, 4 in boost", "§8Boost 3m 8s (27%)", "",
-				"§7Not counted", "§8Setup 36s, 65% with it", "§8Gemstone Spread 63 blocks, 5% on top"), lines.tooltip());
+	void setupCountsAtTheBreakTimeOutsideBoost() {
+		// 1,735.4 nonstop + 36 s x 20 / 13
+		assertEquals(1168 / (Efficiency.nonstop(JASPER) + 36.0 * 20 / 13), Efficiency.withSetup(JASPER), 1e-6);
 	}
 
 	@Test
-	void pausedLineAndMixedTicks() {
-		MiningText.Lines lines = MiningText.of(new MiningStats(600_000, 500, 900, 0, "x", 12.4, null, 0, 14_000));
-		assertNull(lines.withSetup());
-		assertEquals(List.of("§fEfficiency 93%", "§7Blocks you broke §f900", "§7Nonstop mining would break §f968",
-				"§8Over 10m 0s, from your first gem block", "§8At 12.4 ticks a block", "§8Paused 14s"), lines.tooltip());
+	void noWithSetupForSkippedOrAllBoostShafts() {
+		assertNull(Efficiency.withSetup(new MiningStats(60_000, 30_000, 20, 0, "x", 10.0, null, 0, 0)));
+		assertNull(Efficiency.withSetup(null));
+		assertNull(Efficiency.withSetup(new MiningStats(20_000, 30_000, 100, 0, "x", null, 4.0, 20_000, 0)));
 	}
 }

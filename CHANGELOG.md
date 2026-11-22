@@ -4,9 +4,15 @@
 
 ## Unreleased
 
+### 0.26.0-alpha.30
+
+- Efficiency hover: ticks a block match the nonstop count.
+- No "with setup" number for shafts mined fully in boost.
+- Fixed an empty With setup row on narrow screens.
+
 ### 0.26.0-alpha.29
 
-- Shaft details: the lines under Efficiency moved to a hover on it, which also shows how it's counted.
+- Efficiency details moved to a hover in the shaft details.
 - Efficiency with setup time counted shows next to it in gray.
 
 ### 0.26.0-alpha.28

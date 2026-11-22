@@ -128,6 +128,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private static final int GAP = 5;
 	private static final int COLUMN_PADDING = 6;
 	private static final int SECTION_GAP = 6;
+	private static final int KEY_GAP = 6;
 	// table padding + row padding + scrollbar
 	private static final int TABLE_CHROME = 10 + 4 + 4;
 	// in %, middle gets the rest
@@ -1022,13 +1023,13 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			detail.child(section("Mining"));
 			String aside = mining.withSetup() == null ? "" : " §8(" + mining.withSetup() + " with setup)";
 			// narrow panel: the aside would wrap, so its own row
-			boolean fits = font.width("Efficiency") + 6 + font.width("§f" + mining.value() + aside) <= detailInner;
+			boolean fits = font.width("Efficiency") + KEY_GAP + font.width("§f" + mining.value() + aside) <= detailInner;
 			List<Component> tooltip = new ArrayList<>();
 			for (String line : mining.tooltip()) tooltip.add(Component.literal(line));
 			FlowLayout row = keyValue("Efficiency", "§f" + mining.value() + (fits ? aside : ""));
 			applyTooltip(row, tooltip);
 			detail.child(row);
-			if (!fits) {
+			if (!fits && mining.withSetup() != null) {
 				FlowLayout second = keyValue("With setup", "§8" + mining.withSetup());
 				applyTooltip(second, tooltip);
 				detail.child(second);
@@ -1896,7 +1897,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	private static FlowLayout keyValue(String key, String value) {
 		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
-		row.gap(6);
+		row.gap(KEY_GAP);
 		row.child(label("§7" + key));
 		LabelComponent valueLabel = label(value);
 		valueLabel.horizontalSizing(Sizing.expand());

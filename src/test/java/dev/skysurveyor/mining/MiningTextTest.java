@@ -30,14 +30,27 @@ class MiningTextTest {
 	}
 
 	@Test
-	void setupCountsAtTheBreakTimeOutsideBoost() {
-		// 1,888 nonstop + 50.722 s x 20 / 10
-		assertEquals(1255 / (Efficiency.nonstop(JASPER) + 101.444), Efficiency.withSetup(JASPER), 1e-6);
+	void pausedLineAndMixedTicks() {
+		MiningText.Lines lines = MiningText.of(new MiningStats(600_000, 500, 900, 0, "x", 12.4, null, 0, 14_000));
+		assertNull(lines.withSetup());
+		assertEquals(List.of("§fEfficiency 93%", "§7Blocks you broke §f900", "§7Nonstop mining would break §f968",
+				"§8Over 10m 0s, from your first gem block", "§8At 12.4 ticks a block", "§8Paused 14s"), lines.tooltip());
 	}
 
 	@Test
-	void aSkippedShaftHasNoWithSetup() {
-		assertNull(Efficiency.withSetup(new MiningStats(60_000, 30_000, 20, 0, "x", 10.0, null, 0, 0)));
-		assertNull(Efficiency.withSetup(null));
+	void allBoostShowsSetupWithoutANumber() {
+		MiningText.Lines lines = MiningText.of(new MiningStats(20_000, 30_000, 100, 0, "x", null, 4.0, 20_000, 0));
+		assertNull(lines.withSetup());
+		assertEquals(List.of("§fEfficiency 100%", "§7Blocks you broke §f100", "§7Nonstop mining would break §f100",
+				"§8Over 20s, from your first gem block", "§8At 4 ticks a block in boost", "§8Boost 20s (100%)", "", "§7Not counted",
+				"§8Setup 30s"), lines.tooltip());
+	}
+
+	@Test
+	void hoverTicksMatchTheNonstopCount() {
+		// pane faster than the block: ticks 9 over both, blockTicks 10 for the block alone
+		MiningText.Lines lines = MiningText.of(new MiningStats(600_000, 0, 900, 0, "x", 9.0, null, 0, 0, 10.0));
+		assertEquals("§7Nonstop mining would break §f1,333", lines.tooltip().get(2));
+		assertEquals("§8At 9 ticks a block", lines.tooltip().get(4));
 	}
 }

@@ -26,15 +26,19 @@ public final class Efficiency {
 	// 0.69 = 69%. null = nothing to say
 	public static Double of(MiningStats stats) {
 		if (stats == null || stats.blocks() <= 0) return null;
-		double nonstop = nonstop(stats);
-		return nonstop <= 0 ? null : stats.blocks() / nonstop;
+		return ratio(stats.blocks(), nonstop(stats));
 	}
 
 	// setup seconds in too, at the break time outside boost. the number itself leaves them out (nick, 2026-11-21)
+	// null w/o a break time outside boost, boost ticks would undercount setup
 	public static Double withSetup(MiningStats stats) {
-		if (shown(stats) == null) return null;
-		double nonstop = nonstop(stats.millis() + Math.max(0, stats.setupMillis()), stats.boostMillis(), stats.ticks(), stats.boostTicks());
-		return nonstop <= 0 ? null : stats.blocks() / nonstop;
+		if (shown(stats) == null || stats.ticks() == null) return null;
+		return ratio(stats.blocks(),
+				nonstop(stats.millis() + Math.max(0, stats.setupMillis()), stats.boostMillis(), stats.ticks(), stats.boostTicks()));
+	}
+
+	private static Double ratio(int blocks, double nonstop) {
+		return nonstop <= 0 ? null : blocks / nonstop;
 	}
 
 	// for the personal best, null = under RECORD_MILLIS of mining

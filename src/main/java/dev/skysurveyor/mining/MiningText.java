@@ -24,7 +24,8 @@ public final class MiningText {
 		tooltip.add("§7Blocks you broke §f" + Format.number(stats.blocks()));
 		tooltip.add("§7Nonstop mining would break §f" + Format.number(Math.round(Efficiency.nonstop(stats))));
 		tooltip.add("§8Over " + Format.duration(stats.millis()) + ", from your first gem block");
-		Double ticks = stats.shownTicks();
+		// same ticks as nonstop, so the hover adds up
+		Double ticks = stats.ticks();
 		Double boostTicks = stats.boostTicks();
 		if (ticks != null || boostTicks != null) {
 			String line = "§8At " + ticks(ticks != null ? ticks : boostTicks) + " ticks a block";
@@ -35,11 +36,14 @@ public final class MiningText {
 			tooltip.add("§8Boost " + Format.duration(stats.boostMillis()) + " (" + Format.percent(stats.boostMillis(), stats.millis()) + ")");
 		}
 		if (stats.pausedMillis() >= 1000) tooltip.add("§8Paused " + Format.duration(stats.pausedMillis()));
-		Double withSetup = stats.setupMillis() >= 1000 ? Efficiency.withSetup(stats) : null;
-		if (withSetup != null || stats.spread() > 0) {
+		boolean setup = stats.setupMillis() >= 1000;
+		Double withSetup = setup ? Efficiency.withSetup(stats) : null;
+		if (setup || stats.spread() > 0) {
 			tooltip.add("");
 			tooltip.add("§7Not counted");
-			if (withSetup != null) tooltip.add("§8Setup " + Format.duration(stats.setupMillis()) + ", " + Format.percent(withSetup) + " with it");
+			if (setup) {
+				tooltip.add("§8Setup " + Format.duration(stats.setupMillis()) + (withSetup == null ? "" : ", " + Format.percent(withSetup) + " with it"));
+			}
 			if (stats.spread() > 0) {
 				tooltip.add("§8Gemstone Spread " + Format.number(stats.spread()) + (stats.spread() == 1 ? " block, " : " blocks, ")
 						+ Format.percent(stats.spread(), stats.blocks()) + " on top");
