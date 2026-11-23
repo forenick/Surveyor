@@ -30,6 +30,7 @@ import org.slf4j.LoggerFactory;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.mixin.PlayerTabOverlayAccessor;
 import dev.skysurveyor.util.GameText;
+import dev.skysurveyor.util.Guard;
 import dev.skysurveyor.util.SafeWrite;
 import dev.skysurveyor.util.TextUtil;
 
@@ -62,14 +63,16 @@ public final class LiveEffects {
 		this.io = io;
 		io.accept(() -> {
 			Map<String, Long> read = read(file);
-			Minecraft.getInstance().execute(() -> {
+			// null = broken file still there, never save over it
+			if (read == null) return;
+			Minecraft.getInstance().execute(() -> Guard.run("effects load", () -> {
 				timers.restore(read);
 				loaded = true;
-			});
+			}));
 		});
 	}
 
-	// missing = none, unreadable = moved aside + none
+	// missing = none, unreadable = moved aside + none, null = couldnt move it
 	private static Map<String, Long> read(Path file) {
 		if (!Files.isRegularFile(file)) return Map.of();
 		try {
@@ -83,7 +86,8 @@ public final class LiveEffects {
 			try {
 				Files.move(file, file.resolveSibling(FILE + "." + System.currentTimeMillis() + ".bad"));
 			} catch (IOException moveFailed) {
-				LOGGER.warn("Could not move {} aside: {}", file, moveFailed.toString());
+				LOGGER.warn("Could not move {} aside, not saving consumable timers: {}", file, moveFailed.toString());
+				return null;
 			}
 			return Map.of();
 		}
@@ -114,19 +118,20 @@ public final class LiveEffects {
 		LocalPlayer player = client.player;
 		if (player != null) {
 			if (client.options.keyUse.isDown()) lastUse = now;
-			held(player.getInventory(), now);
+			// a click in a menu isnt eating
+			held(player.getInventory(), now, client.gui.screen() == null);
 		}
 		if (tick % 10 == 0 && client.level != null) {
 			Component footer = ((PlayerTabOverlayAccessor) client.gui.hud.getTabList()).skysurveyor$getFooter();
 			if (footer != null) timers.onFooter(now, text.footer(TextUtil.toLegacy(footer)));
 			screen(client);
 		}
-		if (loaded && (timers.version() != savedVersion || !timers.all().isEmpty() && onSkyblock && now - savedAt >= SAVE_EVERY_MILLIS)) {
+		if (loaded && (timers.version() != savedVersion || !timers.isEmpty() && onSkyblock && now - savedAt >= SAVE_EVERY_MILLIS)) {
 			save(now);
 		}
 	}
 
-	private void held(Inventory inventory, long now) {
+	private void held(Inventory inventory, long now, boolean noMenu) {
 		int slot = inventory.getSelectedSlot();
 		ItemStack stack = inventory.getSelectedItem();
 		int count = stack.isEmpty() ? 0 : stack.getCount();
@@ -135,7 +140,7 @@ public final class LiveEffects {
 		lastCount = count;
 		lastSlot = slot;
 		String name = stack.isEmpty() ? null : TextUtil.toLegacy(stack.getHoverName());
-		timers.onHeld(now, slot, name, count, () -> lore(stack), now - lastUse <= USE_WINDOW_MILLIS);
+		timers.onHeld(now, slot, name, count, () -> lore(stack), noMenu && now - lastUse <= USE_WINDOW_MILLIS);
 	}
 
 	private static List<String> lore(ItemStack stack) {
@@ -153,7 +158,7 @@ public final class LiveEffects {
 			return;
 		}
 		String title = TextUtil.toLegacy(shown.getTitle());
-		if (!TextPatterns.defaults().matches("effect.screen", TextPatterns.clean(title))) return;
+		if (!text.isScreen(title)) return;
 		List<EffectText.Item> items = new ArrayList<>();
 		for (Slot slot : shown.getMenu().slots) {
 			if (slot.container instanceof Inventory || slot.getItem().isEmpty()) continue;

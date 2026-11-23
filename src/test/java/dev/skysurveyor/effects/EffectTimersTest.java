@@ -43,6 +43,8 @@ class EffectTimersTest {
 		assertEquals(new EffectTime(3_723_000, 1000), EffectTime.parse("1:02:03"));
 		assertEquals(new EffectTime(53 * 60_000, 60_000), EffectTime.parse("53 minutes"));
 		assertEquals(new EffectTime(6 * 86_400_000L + 18 * HOUR, HOUR), EffectTime.parse("6 days, 18 hours"));
+		assertEquals(new EffectTime(71 * 60_000, 60_000), EffectTime.parse("1h11m"));
+		assertEquals(new EffectTime(45 * 60_000 + 30_000, 1000), EffectTime.parse("45m30s"));
 		assertNull(EffectTime.parse("+20 Mining Fortune"));
 		assertNull(EffectTime.parse("Consumable"));
 	}
@@ -82,6 +84,15 @@ class EffectTimersTest {
 	void splashStartsFromThePotion() {
 		timers.onHeld(0, 2, SPLASH, 1, () -> SPLASH_LORE, false);
 		timers.onChat(357, BUFF);
+		assertEquals(3_072_000L, timers.left(Consumable.COLD_RESISTANCE));
+	}
+
+	@Test
+	void splashAfterALongHoldStillStarts() {
+		timers.onHeld(0, 2, SPLASH, 1, () -> SPLASH_LORE, false);
+		// count drop missed the use window
+		timers.onHeld(15_000, 2, null, 0, () -> null, false);
+		timers.onChat(15_400, BUFF);
 		assertEquals(3_072_000L, timers.left(Consumable.COLD_RESISTANCE));
 	}
 
@@ -128,10 +139,11 @@ class EffectTimersTest {
 	@Test
 	void fewerEffectsClearsTheOneEnding() {
 		timers.onFooter(0, text.footer(FLASK_FOOTER));
-		timers.restore(Map.of("pristine_potato", 30_000L, "filet_o_fortune", 20 * 60_000L));
+		timers.restore(Map.of("pristine_potato", 20_000L, "filet_o_fortune", 90_000L));
 		timers.onFooter(1000, text.footer(footer(3, "§6Fiesta Flask I§r §f54m")));
 		assertNull(timers.left(Consumable.PRISTINE_POTATO));
-		assertEquals(20 * 60_000L, timers.left(Consumable.FILET_O_FORTUNE));
+		// ours runs fast, 1:30 left can still be minutes in game
+		assertEquals(90_000L, timers.left(Consumable.FILET_O_FORTUNE));
 	}
 
 	@Test
@@ -158,6 +170,11 @@ class EffectTimersTest {
 		assertEquals(Map.of(Consumable.COLD_RESISTANCE, new EffectTime(754_000, 1000)), shown);
 		timers.onScreen(shown);
 		assertEquals(754_500L, timers.left(Consumable.COLD_RESISTANCE));
+		// polled while open: counts down inside the shown second, not reset each poll
+		timers.tick(0, true);
+		timers.tick(400, true);
+		timers.onScreen(shown);
+		assertEquals(754_100L, timers.left(Consumable.COLD_RESISTANCE));
 		assertNull(text.screen("§rSkyBlock Menu", List.of()));
 	}
 

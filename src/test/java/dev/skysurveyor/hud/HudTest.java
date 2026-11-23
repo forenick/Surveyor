@@ -73,6 +73,10 @@ class HudTest {
 		assertEquals("1m 42s", HudFormat.format(Kind.TIME, 1, 102_000L));
 		assertEquals("42s", HudFormat.format(Kind.TIME, 1, 42_000L));
 		assertEquals("102s", HudFormat.format(Kind.TIME, 2, 102_000L));
+		assertEquals("42m", HudFormat.format(Kind.TIME, 3, 2_532_000L));
+		assertEquals("1h 0m", HudFormat.format(Kind.TIME, 3, 3_600_000L));
+		assertEquals("3:15", HudFormat.format(Kind.TIME, 3, 195_000L));
+		assertEquals(3, new HudLayout.Line(HudValue.PRISTINE_POTATO).format);
 		assertEquals("43,436", HudFormat.format(Kind.INTEGER, 0, 43_436L));
 		assertEquals("43.4k", HudFormat.format(Kind.INTEGER, 1, 43_436L));
 		assertEquals("1.2M", HudFormat.format(Kind.INTEGER, 1, 1_204_310L));
@@ -1364,7 +1368,7 @@ class HudTest {
 		Box consumables = presets.get(6).box().get();
 		assertTrue(consumables.visible(true, false) && consumables.visible(false, true), "mines + shafts");
 		assertFalse(consumables.visible(false, false), "not elsewhere");
-		assertEquals(List.of("§7Pristine Potato: §542:12", "§7Filet O' Fortune: §942:08", "§7Cold Resistance: §b30:14", "§7Fiesta Flask: §f11:52"),
+		assertEquals(List.of("§7Pristine Potato: §542m", "§7Filet O' Fortune: §942m", "§7Cold Resistance: §b30m", "§7Fiesta Flask: §f11m"),
 				HudBoxText.lines(consumables, HudData.EXAMPLE, true));
 	}
 
@@ -1388,7 +1392,7 @@ class HudTest {
 	void formatCodesMatchTheFormats() {
 		assertEquals(List.of("#,##0", "0.0k", "0"), HudFormat.options(Kind.INTEGER));
 		assertEquals(List.of("0.0", "0", "0.00"), HudFormat.options(Kind.DECIMAL));
-		assertEquals(List.of("m:ss", "m\"m\" s\"s\"", "s\"s\""), HudFormat.options(Kind.TIME));
+		assertEquals(List.of("m:ss", "m\"m\" s\"s\"", "s\"s\"", "m\"m\""), HudFormat.options(Kind.TIME));
 		for (Kind kind : List.of(Kind.INTEGER, Kind.DECIMAL, Kind.TIME)) {
 			assertEquals(HudFormat.options(kind).size(), HudFormat.names(kind).size(), kind + " names");
 			for (int i = 0; i < HudFormat.options(kind).size(); i++) assertFalse(HudFormat.example(kind, i, "").isEmpty());

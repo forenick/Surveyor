@@ -379,6 +379,11 @@ public enum HudValue {
 		};
 	}
 
+	// index into HudFormat.options, consumables count down in whole minutes
+	public int defaultFormat() {
+		return consumable() != null ? 3 : 0;
+	}
+
 	// null = not a consumable timer
 	public Consumable consumable() {
 		return switch (this) {

@@ -144,7 +144,7 @@ public final class HudLayout {
 		}
 
 		public Line(HudValue value) {
-			this(value, null, true, 0);
+			this(value, null, true, value.defaultFormat());
 		}
 
 		Line(HudValue value, String prefix, boolean shown, int format) {

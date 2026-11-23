@@ -13,9 +13,9 @@ import java.util.function.Supplier;
 public final class EffectTimers {
 	// footer lags the eat by ~2.5s, its old time would undo a reset (recording 2026-11-08). display choice
 	static final long FOOTER_IGNORE_MILLIS = 5_000;
-	// a count drop clears timers this close to 0. display choice
-	static final long ENDING_MILLIS = 120_000;
-	// splash msg comes after the potion left ur hand
+	// a count drop clears timers this close to 0. ours runs fast, so only our overshoot (half a footer step, save gap). display choice
+	static final long ENDING_MILLIS = 30_000;
+	// splash msg comes after the potion left ur hand. display choice
 	static final long BUFF_ITEM_MILLIS = 10_000;
 	// smaller fixes ride along w/ the next timed save
 	static final long SAVE_CHANGE_MILLIS = 2_000;
@@ -34,6 +34,7 @@ public final class EffectTimers {
 	private record Held(int slot, Consumable consumable, int count, EffectTime duration) {
 	}
 
+	// at = last time it was in hand
 	private record Seen(EffectTime duration, long at) {
 	}
 
@@ -48,6 +49,10 @@ public final class EffectTimers {
 
 	public Long left(Consumable consumable) {
 		return left.get(consumable);
+	}
+
+	public boolean isEmpty() {
+		return left.isEmpty();
 	}
 
 	public Map<Consumable, Long> all() {
@@ -71,6 +76,9 @@ public final class EffectTimers {
 			// eating again resets to the full length (nick, 2026-11-22)
 			if (gone) start(held.consumable(), held.duration().millis(), now);
 		}
+		if (held != null && held.consumable() != null && held.duration() != null) {
+			seen.put(held.consumable(), new Seen(held.duration(), now));
+		}
 		if (held != null && held.slot() == slot && held.consumable() == consumable && held.count() == count && consumable != null) return;
 		EffectTime duration = consumable == null ? null : text.duration(lore.get());
 		if (duration != null) seen.put(consumable, new Seen(duration, now));
@@ -92,12 +100,7 @@ public final class EffectTimers {
 		footer.shown().forEach((consumable, time) -> {
 			Long started = startedAt.get(consumable);
 			if (started != null && now - started < FOOTER_IGNORE_MILLIS) return;
-			Long ms = left.get(consumable);
-			// "45m" = 45:00 to 45:59
-			long low = time.millis();
-			long high = time.millis() + time.step() - 1;
-			long fixed = ms == null ? low + time.step() / 2 : Math.clamp(ms, low, high);
-			if (ms == null || fixed != ms) set(consumable, fixed);
+			correct(consumable, time);
 		});
 		Integer count = footer.count();
 		if (count != null && footerCount != null && count < footerCount) ended(footerCount - count, footer.shown().keySet());
@@ -107,7 +110,17 @@ public final class EffectTimers {
 	// /effects, opened by the player
 	public void onScreen(Map<Consumable, EffectTime> shown) {
 		if (shown == null) return;
-		shown.forEach((consumable, time) -> set(consumable, time.millis() + time.step() / 2));
+		// polled while open, so clamp or it never counts down
+		shown.forEach(this::correct);
+	}
+
+	// "45m" = 45:00 to 45:59, a count inside that stays
+	private void correct(Consumable consumable, EffectTime time) {
+		Long ms = left.get(consumable);
+		long low = time.millis();
+		long high = time.millis() + time.step() - 1;
+		long fixed = ms == null ? low + time.step() / 2 : Math.clamp(ms, low, high);
+		if (ms == null || fixed != ms) set(consumable, fixed);
 	}
 
 	// fewer effects in the footer: the ones about to end are gone

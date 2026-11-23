@@ -4,6 +4,14 @@
 
 ## Unreleased
 
+### 0.26.0-alpha.32
+
+- Consumable timers show whole minutes, like the tab list.
+- Fixed consumable timers starting when an item is moved in a menu.
+- Fixed consumable timers freezing while /effects is open.
+- Fixed a Cold Resistance splash not starting its timer after holding the potion a while.
+- Fixed a consumable timer vanishing minutes early when another effect ran out.
+
 ### 0.26.0-alpha.31
 
 - Consumables HUD preset: time left on the Pristine Potato, Filet O' Fortune, Cold Resistance potion and Fiesta Flask.

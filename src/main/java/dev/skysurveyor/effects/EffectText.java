@@ -75,9 +75,13 @@ public final class EffectText {
 		return inside ? new Footer(count, shown) : null;
 	}
 
+	public boolean isScreen(String legacyTitle) {
+		return legacyTitle != null && patterns.matches("effect.screen", TextPatterns.clean(legacyTitle));
+	}
+
 	// null = not the effects screen
 	public Map<Consumable, EffectTime> screen(String legacyTitle, List<Item> items) {
-		if (legacyTitle == null || !patterns.matches("effect.screen", TextPatterns.clean(legacyTitle))) return null;
+		if (!isScreen(legacyTitle)) return null;
 		Map<Consumable, EffectTime> found = new EnumMap<>(Consumable.class);
 		for (Item item : items) {
 			String clean = TextPatterns.clean(item.name()).strip();
