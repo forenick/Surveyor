@@ -23,8 +23,10 @@ record ConfigSection<T>(String key, Function<Settings, T> get, BiFunction<Settin
 			Settings::withEntryTitle, EntryTitleSettings::repaired);
 	static final ConfigSection<WaypointSettings> WAYPOINTS = gson("waypoints", WaypointSettings.class, Settings::waypoints,
 			Settings::withWaypoints, WaypointSettings::repaired);
+	static final ConfigSection<CalculatorSettings> CALCULATOR = new ConfigSection<>("calculator", Settings::calculator,
+			Settings::withCalculator, CalculatorSettings::read, true);
 	// a new files key order + the load order, new ones go last
-	static final List<ConfigSection<?>> ALL = List.of(MONEY, JOURNAL, SUMMARY, PERSONAL_BESTS, DEV, ENTRY_TITLE, WAYPOINTS);
+	static final List<ConfigSection<?>> ALL = List.of(MONEY, JOURNAL, SUMMARY, PERSONAL_BESTS, DEV, ENTRY_TITLE, WAYPOINTS, CALCULATOR);
 
 	private static <T> ConfigSection<T> gson(String key, Class<T> type, Function<Settings, T> get, BiFunction<Settings, T, Settings> with,
 			UnaryOperator<T> repaired) {

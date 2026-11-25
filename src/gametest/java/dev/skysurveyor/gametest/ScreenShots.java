@@ -4,6 +4,7 @@ import java.lang.reflect.Field;
 
 import io.wispforest.owo.ui.base.BaseOwoScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
+import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.core.OwoUIAdapter;
 import io.wispforest.owo.ui.core.ParentUIComponent;
 import io.wispforest.owo.ui.core.UIComponent;
@@ -41,6 +42,14 @@ public class ScreenShots implements FabricClientGameTest {
 				context.waitTicks(10);
 				context.takeScreenshot("stats-scale" + scale);
 
+				clickButton(context, "Guide");
+				context.waitTicks(10);
+				context.takeScreenshot("guide-scale" + scale);
+				hoverLabel(context, "Average spawn");
+				context.waitTicks(5);
+				context.takeScreenshot("guide-tip-scale" + scale);
+				parkCursor(context);
+
 				context.setScreen(() -> new SettingsScreen(null));
 				context.waitTicks(10);
 				context.takeScreenshot("settings-scale" + scale);
@@ -71,6 +80,27 @@ public class ScreenShots implements FabricClientGameTest {
 		context.getInput().setCursorPos(at[0], at[1]);
 		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
 		parkCursor(context);
+	}
+
+	private static void hoverLabel(ClientGameTestContext context, String text) {
+		double[] at = context.computeOnClient(mc -> {
+			LabelComponent label = findLabel(root(mc), text);
+			if (label == null) throw new AssertionError("No label " + text + " on " + mc.gui.screen());
+			int scale = mc.getWindow().getGuiScale();
+			return new double[]{(label.x() + 4) * scale, (label.y() + label.height() / 2.0) * scale};
+		});
+		context.getInput().setCursorPos(at[0], at[1]);
+	}
+
+	private static LabelComponent findLabel(UIComponent component, String text) {
+		if (component instanceof LabelComponent label && text.equals(ChatFormatting.stripFormatting(label.text().getString()))) return label;
+		if (component instanceof ParentUIComponent parent) {
+			for (UIComponent child : parent.children()) {
+				LabelComponent found = findLabel(child, text);
+				if (found != null) return found;
+			}
+		}
+		return null;
 	}
 
 	// corner, so no button or row shows hovered

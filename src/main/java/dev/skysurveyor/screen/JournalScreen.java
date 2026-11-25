@@ -98,7 +98,7 @@ import static dev.skysurveyor.screen.ScreenParts.wrapped;
 
 // mc font only so pack fonts work
 public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements ModScreen {
-	private enum Tab { OVERVIEW, SESSION, STATS }
+	private enum Tab { OVERVIEW, SESSION, STATS, GUIDE }
 
 	// stats tab w/o prices, per range. stats null = no shafts in it
 	private record StatsData(List<SessionSummary> sessions, List<JournalEntry> entries, List<MiningEntry> mining, AllTime stats,
@@ -162,6 +162,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private static final Identifier OVERVIEW_ICON = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/overview_icon.png");
 	private static final Identifier SESSION_ICON = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/session_icon.png");
 	private static final Identifier STATS_ICON = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/stats_icon.png");
+	private static final Identifier GUIDE_ICON = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/guide_icon.png");
 	static final Identifier SETTINGS_ICON = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/settings_icon.png");
 	private static final Identifier MOVE_ICON = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/move_icon.png");
 	// label grey, the dark ones got lost on the panel
@@ -189,6 +190,9 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private final ItemIcons icons = new ItemIcons();
 	private final ShaftNames shaftNames = ShaftNames.defaults();
 	private final PbPanel pbs = new PbPanel(this);
+	private final GuidePanel guide = new GuidePanel(this);
+	// set by the top bar, built before the content
+	private boolean guideRangeShown;
 	private final JournalTable tables = new JournalTable(font, () -> rebuild(true));
 	private Tab tab;
 	// an older session opened from overview or stats, tab stays where it came from
@@ -280,6 +284,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		// f.e. following the newest shaft
 		if (!Objects.equals(selectedEntry(), shown)) revealSelected = true;
 		pbs.forget();
+		guide.forget();
 		statsCache.clear();
 		moneyCache.clear();
 		moneyChanges = Surveyor.MONEY.changes();
@@ -304,6 +309,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		super.tick();
 		// caxton cancels onValueChange, poll
 		pbs.updatePreview();
+		if (tab == Tab.GUIDE && !viewing) guide.poll();
 		if (byDayChanged()) {
 			rebuild();
 			return;
@@ -323,6 +329,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	@Override
 	public boolean keyPressed(KeyEvent key) {
 		if (key.isEscape() && stepBack()) return true;
+		if (key.isConfirmation() && tab == Tab.GUIDE && !viewing && guide.enter()) return true;
 		if (arrowKey(key)) return true;
 		return super.keyPressed(key);
 	}
@@ -461,7 +468,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		content.gap(GAP);
 		if (entries.isEmpty() && !viewing && tab == Tab.SESSION && started) {
 			noSession(content);
-		} else if (entries.isEmpty()) {
+		} else if (entries.isEmpty() && tab != Tab.GUIDE) {
 			content.child(panelWith(label("§7No shafts yet. Each shaft shows up here after you leave it."),
 					Sizing.fill(100), Sizing.content()));
 		} else {
@@ -473,6 +480,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 					else noSession(content);
 				}
 				case STATS -> buildStatsTab(content);
+				case GUIDE -> guide.build(content, sessions, width, !guideRangeShown);
 			}
 		}
 		root.child(content);
@@ -486,6 +494,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	// nothing to explain w/o shafts
 	private List<String> footerLines() {
+		if (!viewing && tab == Tab.GUIDE) return guide.footer();
 		if (entries.isEmpty()) return List.of();
 		List<String> lines = new ArrayList<>();
 		boolean table = viewing || tab == Tab.SESSION && current || tab == Tab.OVERVIEW;
@@ -522,7 +531,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		title.horizontalSizing(Sizing.fixed(font.width("Shaft Journal")));
 		title.margins(Insets.of(0, 0, 2, 8));
 		List<ButtonComponent> tabs = List.of(tabButton("Overview", Tab.OVERVIEW), tabButton("Session", Tab.SESSION),
-				tabButton("Stats", Tab.STATS));
+				tabButton("Stats", Tab.STATS), tabButton("Guide", Tab.GUIDE));
 		IconButton editHud = new IconButton(Component.literal("Edit HUD"), MOVE_ICON, 8, 8,
 				b -> minecraft.gui.setScreen(new EditHudScreen(this, Surveyor.HUD)));
 		IconButton settings = new IconButton(Component.literal("§fSettings"), SETTINGS_ICON, 8, 8,
@@ -537,8 +546,11 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			// 480 wide: title steps aside so the date still fits
 			showTitle = navRoom(withTitle(items, title)) >= date;
 			if (showTitle) items = withTitle(items, title);
-		} else {
+		} else if (navRoom(withTitle(items, title)) + 2 * ARROW_WIDTH + 2 * BAR_GAP >= 0) {
 			items = withTitle(items, title);
+		} else {
+			// 4 tabs at 480 wide: the title steps aside so settings + edit hud still fit
+			showTitle = false;
 		}
 		if (showTitle) bar.child(title);
 		tabs.forEach(bar::child);
@@ -554,6 +566,13 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			nav.child(button(">", sessionIndex > 0, () -> showSession(sessionIndex - 1)));
 		} else if (tab == Tab.SESSION && current) {
 			nav.child(label("§f" + sessionRange(sessions.getFirst(), navRoom(items))));
+		} else if (tab == Tab.GUIDE && (guideRangeShown = guideRangeInBar(items))) {
+			nav.child(button("<", true, () -> guideRange(-1)));
+			LabelComponent range = label("§f" + guide.range().displayName());
+			applyTooltip(range, List.of(Component.literal("§fRange §e" + guide.range().displayName()),
+					Component.literal("§7Which sessions your numbers come from")));
+			nav.child(range);
+			nav.child(button(">", true, () -> guideRange(1)));
 		}
 		bar.child(nav);
 		bar.child(settings);
@@ -585,6 +604,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			case OVERVIEW -> OVERVIEW_ICON;
 			case SESSION -> SESSION_ICON;
 			case STATS -> STATS_ICON;
+			case GUIDE -> GUIDE_ICON;
 		};
 		return new IconButton(text, icon, 9, 8, b -> {
 			viewing = false;
@@ -622,6 +642,16 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		button.active(active);
 		button.horizontalSizing(Sizing.fixed(ARROW_WIDTH));
 		return button;
+	}
+
+	// too narrow = the guide puts it above its tiles
+	private boolean guideRangeInBar(List<UIComponent> items) {
+		return navRoom(items) >= font.width(guide.range().displayName());
+	}
+
+	void guideRange(int step) {
+		guide.step(step);
+		rebuild();
 	}
 
 	private void showSession(int index) {
@@ -1645,6 +1675,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			for (ShiftTip tip : shiftTips) withTips(tip.row(), shift ? tip.shifted() : tip.normal());
 		}
 		pbs.rehome();
+		if (tab == Tab.GUIDE && !viewing) guide.rehome();
 		super.extractRenderState(graphics, mouseX, mouseY, delta);
 		pbs.drawDrag(graphics);
 	}

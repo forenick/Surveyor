@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 0.27.0-calc.2
+
+- Guide tab in the journal: your freeze time, campfire time and spawn gem, and every number the shaft guide works with, tracked from your own shafts.
+- Click a number on the Guide tab to type your own, right-click it to go back to the tracked one.
+- The journal title steps aside on narrow screens so Settings and Edit HUD still fit.
+
 ### 0.27.0-calc.1
 
 - Freeze in HUD line: time left until you freeze in the shaft you're in. It follows how fast your Cold builds, so buffs, potions and campfires are in it.

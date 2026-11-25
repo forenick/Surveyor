@@ -70,10 +70,18 @@ public final class FreezeClock {
 	}
 
 	// exposure per cold over the last freezes in the journal, null = none
-	// a campfire used under 50 cold wastes part of it, those shafts say nothing
 	public static Double prior(List<JournalEntry> entries) {
+		Prior prior = prior(entries, PRIOR_FREEZES);
+		return prior == null ? null : prior.perCold();
+	}
+
+	public record Prior(double perCold, int freezes) {
+	}
+
+	// newest max freezes. a campfire used under 50 cold wastes part of it, those shafts say nothing
+	public static Prior prior(List<JournalEntry> entries, int max) {
 		List<Double> found = new ArrayList<>();
-		for (int i = entries.size() - 1; i >= 0 && found.size() < PRIOR_FREEZES; i--) {
+		for (int i = entries.size() - 1; i >= 0 && found.size() < max; i--) {
 			JournalEntry entry = entries.get(i);
 			if (entry.exitReason() != ExitReason.DEATH) continue;
 			Integer campfires = fullCampfires(entry);
@@ -81,7 +89,7 @@ public final class FreezeClock {
 			double cold = ColdModel.FREEZE_COLD + ColdModel.CAMPFIRE_COLD * campfires;
 			found.add(ColdModel.exposure(entry.durationMillis() / 1000.0) / cold);
 		}
-		return found.isEmpty() ? null : median(found);
+		return found.isEmpty() ? null : new Prior(median(found), found.size());
 	}
 
 	// null = one of them was used too early or w/o a cold line
@@ -99,7 +107,7 @@ public final class FreezeClock {
 		return Math.abs(step.cold());
 	}
 
-	private static double median(List<Double> values) {
+	static double median(List<Double> values) {
 		List<Double> sorted = values.stream().sorted().toList();
 		int n = sorted.size();
 		return n % 2 == 1 ? sorted.get(n / 2) : (sorted.get(n / 2 - 1) + sorted.get(n / 2)) / 2;

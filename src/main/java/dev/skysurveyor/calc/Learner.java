@@ -1,0 +1,362 @@
+package dev.skysurveyor.calc;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.regex.Matcher;
+
+import dev.skysurveyor.calc.YourNumbers.Num;
+import dev.skysurveyor.calc.YourNumbers.Source;
+import dev.skysurveyor.data.CorpseType;
+import dev.skysurveyor.detection.TextPatterns;
+import dev.skysurveyor.journal.CorpseCounts;
+import dev.skysurveyor.journal.GemYield;
+import dev.skysurveyor.journal.JournalEntry;
+import dev.skysurveyor.journal.JournalStats.CorpseCount;
+import dev.skysurveyor.journal.JournalStats.SessionSummary;
+import dev.skysurveyor.journal.MiningEntry;
+import dev.skysurveyor.journal.StatsRange;
+import dev.skysurveyor.mining.Efficiency;
+import dev.skysurveyor.mining.MiningStats;
+import dev.skysurveyor.money.ShaftValue;
+import dev.skysurveyor.money.ShaftValue.Part;
+
+// ur numbers from the journal in a range, typed ones on top (Docs/calculator-design.md)
+public final class Learner {
+	// display choices: what a number needs before it counts as tracked
+	static final int MIN_SPAWNS = 5;
+	static final int MIN_SHAFTS = 10;
+	static final int MIN_CORPSES = 5;
+	static final int MIN_FIT_SHAFTS = 8;
+	// a session w/ fewer spawns is left out of the average spawn, display choice
+	static final int MIN_SESSION_SPAWNS = 5;
+	// under 2 min inside = skipped, the journals mined rule (research/10 section 1)
+	static final long SKIPPED_MILLIS = 120_000;
+	// entry to entry longer than this is a break, not a cycle. display choice
+	static final long MAX_CYCLE_MILLIS = 600_000;
+	// most a looted corpse can add, display choice to keep a bad fit sane
+	static final double MAX_PER_CORPSE = 3;
+
+	private Learner() {
+	}
+
+	// sessions = the range, newest first. values + outside = coins at the players price settings
+	public record Input(List<SessionSummary> sessions, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside,
+			Map<String, Double> typed, long patchStart, TextPatterns patterns) {
+	}
+
+	private record Tracked(double value, int basis, String unit) {
+	}
+
+	public static YourNumbers learn(Input in, GameData data) {
+		List<JournalEntry> entries = StatsRange.flat(in.sessions(), SessionSummary::entries);
+		List<JournalEntry> mined = entries.stream().filter(Learner::mined).toList();
+		Map<NumberId, Tracked> tracked = new EnumMap<>(NumberId.class);
+		put(tracked, NumberId.SPAWN, spawn(in.sessions()));
+		put(tracked, NumberId.NOT_MINING, notMining(in.sessions()));
+		put(tracked, NumberId.COINS_PER_SPAWN, coinsPerSpawn(in));
+		if (!mined.isEmpty()) {
+			int n = mined.size();
+			put(tracked, NumberId.EFFICIENCY, new Tracked(median(mined, e -> Efficiency.shown(e.mining())), n, "shafts"));
+			put(tracked, NumberId.SETUP, new Tracked(median(mined, e -> e.mining().setupMillis() / 1000.0), n, "shafts"));
+			put(tracked, NumberId.BOOST, new Tracked(median(mined, e -> share(e.mining().boostMillis(), e.mining().millis())), n, "shafts"));
+			put(tracked, NumberId.SPREAD, new Tracked(median(mined, e -> share(e.mining().spread(), e.mining().blocks())), n, "shafts"));
+			put(tracked, NumberId.GEMS_PER_BLOCK, roughPerBlock(mined));
+			put(tracked, NumberId.OTHER, otherPerMinute(mined, in.values()));
+		}
+		put(tracked, NumberId.LAPIS_LOOT, lapisLoot(entries, in.values()));
+		FreezeClock.Prior prior = FreezeClock.prior(entries, Integer.MAX_VALUE);
+		if (prior != null) {
+			put(tracked, NumberId.FREEZE, new Tracked(ColdModel.secondsUntil(ColdModel.FREEZE_COLD, prior.perCold()), prior.freezes(), "freezes"));
+		}
+		String spawnGem = spawnGem(StatsRange.flat(in.sessions(), SessionSummary::mining), in.patterns(), data);
+		if (spawnGem != null && entries.size() >= MIN_SHAFTS) {
+			long of = entries.stream().filter(e -> spawnGem.equals(e.shaftType())).count();
+			put(tracked, NumberId.SPAWN_GEM, new Tracked((double) of / entries.size(), entries.size(), "shafts"));
+		}
+		corpseRules(entries, tracked);
+
+		Map<NumberId, Num> out = new EnumMap<>(NumberId.class);
+		for (NumberId id : NumberId.values()) {
+			if (id == NumberId.CAMPFIRE || id == NumberId.FLAWED || isTicks(id) || id == NumberId.BOOST_TICKS) continue;
+			out.put(id, resolve(id, tracked.get(id), in.typed(), start(id, data)));
+		}
+		ticks(mined, in.patchStart(), in.typed(), data, out);
+		flawed(mined, in.typed(), data, out);
+		double freeze = out.get(NumberId.FREEZE).value();
+		double perCold = ColdModel.exposure(freeze) / ColdModel.FREEZE_COLD;
+		double campfire = ColdModel.secondsUntil(ColdModel.FREEZE_COLD + ColdModel.CAMPFIRE_COLD, perCold) - freeze;
+		out.put(NumberId.CAMPFIRE, new Num(campfire, Source.CALCULATED, null, 0, null));
+		return new YourNumbers(out, spawnGem);
+	}
+
+	// a shaft u really mined: a whole shaft of mining w/ a number (Efficiency.RECORD_MILLIS)
+	static boolean mined(JournalEntry entry) {
+		MiningStats mining = entry.mining();
+		return entry.gems() != null && Efficiency.record(mining) != null && mining.blocks() + mining.spread() > 0;
+	}
+
+	private static boolean isTicks(NumberId id) {
+		return id == NumberId.TICKS_4000 || id == NumberId.TICKS_3500 || id == NumberId.TICKS_3000 || id == NumberId.TICKS_2500;
+	}
+
+	private static void put(Map<NumberId, Tracked> tracked, NumberId id, Tracked value) {
+		if (value != null && Double.isFinite(value.value())) tracked.put(id, value);
+	}
+
+	private static Num resolve(NumberId id, Tracked tracked, Map<String, Double> typed, double start) {
+		Double set = typed.get(id.key());
+		Double trackedValue = tracked == null ? null : tracked.value();
+		int basis = tracked == null ? 0 : tracked.basis();
+		String unit = tracked == null ? null : tracked.unit();
+		if (set != null && Double.isFinite(set)) return new Num(set, Source.SET, trackedValue, basis, unit);
+		if (tracked != null) return new Num(tracked.value(), Source.TRACKED, trackedValue, basis, unit);
+		return new Num(start, Source.START, null, 0, null);
+	}
+
+	private static double start(NumberId id, GameData data) {
+		return switch (id) {
+			case SPAWN -> data.start("spawn");
+			case NOT_MINING -> data.start("not_mining");
+			case COINS_PER_SPAWN -> data.start("coins_per_spawn");
+			case EFFICIENCY -> data.start("efficiency");
+			case SETUP -> data.start("setup");
+			case BOOST -> data.start("boost");
+			case LAPIS_LOOT -> data.start("lapis_loot");
+			case OTHER -> data.start("other");
+			case LOST_TICKS -> data.start("lost_ticks");
+			case SPREAD -> data.start("spread");
+			case GEMS_PER_BLOCK -> data.start("gems_per_block");
+			case FLAWED -> data.start("flawed");
+			case PER_CORPSE -> data.start("per_corpse");
+			case FREEZE -> data.start("freeze");
+			case SPAWN_GEM -> data.start("spawn_gem");
+			case EXTRA_CORPSE -> data.start("extra_corpse");
+			case LAPIS_SHARE -> data.start("lapis_share");
+			case CLOSE_CALL -> data.start("close_call");
+			case BOOST_TICKS -> data.start("boost_ticks");
+			default -> throw new IllegalArgumentException("No starting value for " + id);
+		};
+	}
+
+	// median per session, then over sessions. falls back to all spawns when no session has enough
+	private static Tracked spawn(List<SessionSummary> sessions) {
+		List<Double> perSession = new ArrayList<>();
+		List<Double> all = new ArrayList<>();
+		int counted = 0;
+		for (SessionSummary session : sessions) {
+			List<Double> spawns = new ArrayList<>();
+			for (JournalEntry entry : session.entries()) {
+				if (entry.searchMillis() != null) spawns.add(entry.searchMillis() / 1000.0);
+			}
+			all.addAll(spawns);
+			if (spawns.size() >= MIN_SESSION_SPAWNS) {
+				perSession.add(FreezeClock.median(spawns));
+				counted += spawns.size();
+			}
+		}
+		if (!perSession.isEmpty()) return new Tracked(FreezeClock.median(perSession), counted, "spawns");
+		return all.size() >= MIN_SPAWNS ? new Tracked(FreezeClock.median(all), all.size(), "spawns") : null;
+	}
+
+	// entry to entry after a skipped shaft, minus the spawn time
+	private static Tracked notMining(List<SessionSummary> sessions) {
+		List<Double> found = new ArrayList<>();
+		for (SessionSummary session : sessions) {
+			List<JournalEntry> entries = session.entries();
+			for (int i = 1; i < entries.size(); i++) {
+				JournalEntry before = entries.get(i - 1);
+				JournalEntry entry = entries.get(i);
+				if (before.durationMillis() >= SKIPPED_MILLIS || entry.searchMillis() == null) continue;
+				long cycle = entry.enteredAt() - before.enteredAt();
+				long rest = cycle - entry.searchMillis();
+				if (cycle <= MAX_CYCLE_MILLIS && rest >= 0) found.add(rest / 1000.0);
+			}
+		}
+		return found.size() >= MIN_SPAWNS ? new Tracked(FreezeClock.median(found), found.size(), "spawns") : null;
+	}
+
+	// sessions w/ coins outside saved (0.24.0-alpha.11 on), all their spawns
+	private static Tracked coinsPerSpawn(Input in) {
+		double coins = 0;
+		int spawns = 0;
+		for (SessionSummary session : in.sessions()) {
+			if (session.mining().isEmpty()) continue;
+			for (MiningEntry entry : session.mining()) {
+				Double value = in.outside().apply(entry);
+				if (value != null) coins += value;
+			}
+			for (JournalEntry entry : session.entries()) {
+				if (entry.searchMillis() != null) spawns++;
+			}
+		}
+		return spawns >= MIN_SPAWNS ? new Tracked(coins / spawns, spawns, "spawns") : null;
+	}
+
+	// rough before pristine = fine x 6400 / (blocks x (1 + 79 x flawed share)). own + spread blocks, both give drops
+	private static Tracked roughPerBlock(List<JournalEntry> mined) {
+		double perTier = GemYield.RECIPE;
+		List<Double> found = new ArrayList<>();
+		for (JournalEntry entry : mined) {
+			double p = flawedShare(entry.gems());
+			int blocks = entry.mining().blocks() + entry.mining().spread();
+			found.add(entry.gems().fineEquivalent() * perTier * perTier / (blocks * (1 + (perTier - 1) * p)));
+		}
+		return new Tracked(FreezeClock.median(found), mined.size(), "shafts");
+	}
+
+	static double flawedShare(GemYield gems) {
+		double rough = gems.rough() + gems.tailRough();
+		double flawed = gems.flawed() + gems.tailFlawed();
+		return rough + flawed <= 0 ? 0 : flawed / (rough + flawed);
+	}
+
+	// glossy, scrap, fossil + other drops, per minute inside. crystals left out, only crystal shafts have one
+	private static Tracked otherPerMinute(List<JournalEntry> mined, Function<JournalEntry, ShaftValue> values) {
+		List<Double> found = new ArrayList<>();
+		for (JournalEntry entry : mined) {
+			ShaftValue value = values.apply(entry);
+			if (value == null) continue;
+			double coins = value.total(Part.OTHER) + value.total(Part.GLOSSY) + value.total(Part.SCRAP) + value.total(Part.FOSSIL);
+			found.add(coins / (entry.durationMillis() / 60_000.0));
+		}
+		return found.isEmpty() ? null : new Tracked(FreezeClock.median(found), found.size(), "shafts");
+	}
+
+	private static Tracked lapisLoot(List<JournalEntry> entries, Function<JournalEntry, ShaftValue> values) {
+		double sum = 0;
+		int count = 0;
+		for (JournalEntry entry : entries) {
+			if (entry.loots().stream().noneMatch(l -> l.type().equals(CorpseType.LAPIS.label()))) continue;
+			ShaftValue value = values.apply(entry);
+			if (value == null) continue;
+			for (ShaftValue.CorpseValue corpse : value.corpses()) {
+				if (!corpse.type().equals(CorpseType.LAPIS.label())) continue;
+				sum += corpse.loot();
+				count++;
+			}
+		}
+		return count >= MIN_CORPSES ? new Tracked(sum / count, count, "corpses") : null;
+	}
+
+	// the gem u mine most outside shafts, by fine. null = none
+	static String spawnGem(List<MiningEntry> mining, TextPatterns patterns, GameData data) {
+		Map<String, Double> fine = new HashMap<>();
+		for (MiningEntry entry : mining) {
+			entry.items().forEach((item, count) -> {
+				Matcher m = patterns.match("gem.item", item);
+				if (m != null) fine.merge(m.group("gem"), GemYield.toFine(m.group("quality"), count), Double::sum);
+			});
+		}
+		return fine.entrySet().stream().max(Map.Entry.comparingByValue())
+				.map(e -> data.gemByName(e.getKey())).map(GameData.Gem::code).orElse(null);
+	}
+
+	// vanguard shafts always have 1 corpse, littlefoot never an extra (research/11 section 10)
+	private static void corpseRules(List<JournalEntry> entries, Map<NumberId, Tracked> tracked) {
+		int shafts = 0;
+		int extra = 0;
+		int lapis = 0;
+		int corpses = 0;
+		for (JournalEntry entry : entries) {
+			String type = entry.shaftType();
+			if (type == null || type.equals("FAIR") || type.equals("LITT")) continue;
+			shafts++;
+			if (entry.extraCorpses() > 0) extra++;
+			for (Map.Entry<String, CorpseCount> count : CorpseCounts.of(entry).entrySet()) {
+				if (count.getKey().equals(CorpseType.VANGUARD.label())) continue;
+				corpses += count.getValue().total();
+				if (count.getKey().equals(CorpseType.LAPIS.label())) lapis += count.getValue().total();
+			}
+		}
+		if (shafts >= MIN_SHAFTS) put(tracked, NumberId.EXTRA_CORPSE, new Tracked((double) extra / shafts, shafts, "shafts"));
+		if (shafts >= MIN_SHAFTS && corpses > 0) put(tracked, NumberId.LAPIS_SHARE, new Tracked((double) lapis / corpses, corpses, "corpses"));
+	}
+
+	// per strength: measured on shafts since the newest patch (block strengths changed in it), the rest from ur speed
+	private static void ticks(List<JournalEntry> mined, long patchStart, Map<String, Double> typed, GameData data, Map<NumberId, Num> out) {
+		Map<Integer, List<Double>> byStrength = new HashMap<>();
+		List<Double> boost = new ArrayList<>();
+		List<Double> speeds = new ArrayList<>();
+		double factor = data.value("tick_factor");
+		int strongest = data.strengths().getFirst();
+		for (JournalEntry entry : mined) {
+			if (entry.enteredAt() < patchStart) continue;
+			GameData.Gem gem = data.gem(entry.shaftType());
+			Double ticks = entry.mining().shownTicks();
+			if (gem == null || ticks == null) continue;
+			byStrength.computeIfAbsent(gem.strength(), s -> new ArrayList<>()).add(ticks);
+			speeds.add(gem.strength() * factor / ticks);
+			if (gem.strength() == strongest && entry.mining().boostTicks() != null) boost.add(entry.mining().boostTicks());
+		}
+		Map<Integer, Double> typedTicks = new HashMap<>();
+		for (int strength : data.strengths()) {
+			Double set = typed.get(YourNumbers.ticksOf(strength).key());
+			if (set != null) {
+				typedTicks.put(strength, set);
+				speeds.add(strength * factor / set);
+			}
+		}
+		double speed = speeds.isEmpty() ? data.start("speed") : FreezeClock.median(speeds);
+		for (int strength : data.strengths()) {
+			NumberId id = YourNumbers.ticksOf(strength);
+			List<Double> found = byStrength.get(strength);
+			Double trackedValue = found == null ? null : FreezeClock.median(found);
+			int basis = found == null ? 0 : found.size();
+			String unit = found == null ? null : "shafts";
+			Double set = typedTicks.get(strength);
+			Source fallback = speeds.isEmpty() ? Source.START : Source.CALCULATED;
+			if (set != null) out.put(id, new Num(set, Source.SET, trackedValue, basis, unit));
+			else if (trackedValue != null) out.put(id, new Num(trackedValue, Source.TRACKED, trackedValue, basis, unit));
+			else out.put(id, new Num(data.ticks(strength, speed), fallback, null, 0, null));
+		}
+		Tracked boostTicks = boost.isEmpty() ? null : new Tracked(FreezeClock.median(boost), boost.size(), "shafts");
+		out.put(NumberId.BOOST_TICKS, resolve(NumberId.BOOST_TICKS, boostTicks, typed, data.start("boost_ticks")));
+	}
+
+	// flawed share = base + per corpse x looted corpses (frozen perfection, research/10 section 3). fit when the shafts allow it
+	private static void flawed(List<JournalEntry> mined, Map<String, Double> typed, GameData data, Map<NumberId, Num> out) {
+		List<double[]> points = new ArrayList<>();
+		for (JournalEntry entry : mined) {
+			points.add(new double[] {CorpseCounts.looted(CorpseCounts.of(entry)), flawedShare(entry.gems())});
+		}
+		Tracked fit = null;
+		long distinct = points.stream().mapToDouble(p -> p[0]).distinct().count();
+		if (points.size() >= MIN_FIT_SHAFTS && distinct >= 2) {
+			double mx = points.stream().mapToDouble(p -> p[0]).average().orElse(0);
+			double my = points.stream().mapToDouble(p -> p[1]).average().orElse(0);
+			double sxy = 0;
+			double sxx = 0;
+			for (double[] p : points) {
+				sxy += (p[0] - mx) * (p[1] - my);
+				sxx += (p[0] - mx) * (p[0] - mx);
+			}
+			double perCorpse = Math.max(0, Math.min(MAX_PER_CORPSE, sxy / sxx * 100));
+			fit = new Tracked(perCorpse, points.size(), "shafts");
+		}
+		Num perCorpse = resolve(NumberId.PER_CORPSE, fit, typed, data.start("per_corpse"));
+		out.put(NumberId.PER_CORPSE, perCorpse);
+		Tracked base = null;
+		if (!points.isEmpty()) {
+			List<Double> bases = points.stream().map(p -> p[1] - perCorpse.value() / 100 * p[0]).toList();
+			base = new Tracked(FreezeClock.median(bases), points.size(), "shafts");
+		}
+		out.put(NumberId.FLAWED, resolve(NumberId.FLAWED, base, typed, data.start("flawed")));
+	}
+
+	private static double share(double part, double of) {
+		return of <= 0 ? 0 : part / of;
+	}
+
+	private static double median(List<JournalEntry> entries, Function<JournalEntry, Double> value) {
+		List<Double> found = new ArrayList<>();
+		for (JournalEntry entry : entries) {
+			Double v = value.apply(entry);
+			if (v != null && Double.isFinite(v)) found.add(v);
+		}
+		return found.isEmpty() ? Double.NaN : FreezeClock.median(found);
+	}
+}
