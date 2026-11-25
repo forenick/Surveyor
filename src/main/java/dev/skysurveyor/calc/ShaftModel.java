@@ -14,8 +14,9 @@ public final class ShaftModel {
 	private ShaftModel() {
 	}
 
-	// per lapis count. fine = gem fine, coins = gems + other drops
-	public record Shaft(double seconds, double blocks, double fine, double gems, double other, double gain, double campfire) {
+	// per lapis count. fine = gem fine, coins = gems + other drops. extraSecond = a second past the freeze against leaving
+	public record Shaft(double seconds, double blocks, double fine, double gems, double other, double gain, double campfire,
+			double extraSecond) {
 		public double coins() {
 			return gems + other;
 		}
@@ -32,7 +33,7 @@ public final class ShaftModel {
 
 	// leaving = coins per second of the whole loop w/ the best rule
 	public record Guide(double leaving, double jasperOnly, double minedShare, double freeze, double campfire, double band, List<Row> rows,
-			double[] lapisChance) {
+			double[] lapisChance, double campfireCost) {
 		public double perHour(double perSecond) {
 			return perSecond * 3600;
 		}
@@ -113,13 +114,13 @@ public final class ShaftModel {
 				// the extra minutes are all mining, no setup in them (research/11 section 17, v6)
 				double extraRate = mining <= 0 ? 0 : gems / mining + otherPerSecond;
 				double campfire = campfireSeconds * (extraRate - leaving) - campfireCostOr;
-				lapis.add(new Shaft(freeze, pace.blocksPerSecond() * mining, fine.get(i)[k], gems, other, gain, campfire));
+				lapis.add(new Shaft(freeze, pace.blocksPerSecond() * mining, fine.get(i)[k], gems, other, gain, campfire, extraRate - leaving));
 				if (perFine != null && gain >= band && mineFrom == null) mineFrom = k;
 				if (perFine != null && gain >= 0) minedShare += type * chance[k];
 			}
 			rows.add(new Row(pace.gem(), pace.ticks(), pace.boostTicks(), perFine, List.copyOf(lapis), mineFrom));
 		}
-		return new Guide(leaving, jasperOnly, minedShare, freeze, campfireSeconds, band, List.copyOf(rows), chance);
+		return new Guide(leaving, jasperOnly, minedShare, freeze, campfireSeconds, band, List.copyOf(rows), chance, campfireCostOr);
 	}
 
 	// blocks a second nonstop: boost time + the rest, each w/ the ticks lost per block on top (research/11 section 17)

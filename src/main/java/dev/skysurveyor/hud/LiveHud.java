@@ -317,12 +317,19 @@ public final class LiveHud {
 				.efficiency(journal.efficiency(now))
 				.freezeIn(freezeIn(shaft, now))
 				.shaftGain(shaftGain(shaft))
+				.campfireGain(campfireGain(shaft))
 				.efficiencyTrack(journal.efficiencyTrack(now), shaft == null || shaft.id() == null ? null : usualEfficiency().get(shaft.id().type()))
 				.recentSpawns(recentSpawns())
 				.consumables(consumables.get())
 				.game(game(client, now));
 		drops(client, session, shaft, live, changes, miningCount);
 		prepared = null;
+	}
+
+	private static Double campfireGain(Shaft shaft) {
+		if (shaft == null || shaft.id() == null) return null;
+		return Verdict.campfire(Surveyor.GUIDE.guide(), Surveyor.GUIDE.numbers(), shaft.id().type(), shaft.corpses(),
+				shaft.campfiresPlaced().size());
 	}
 
 	private static Double shaftGain(Shaft shaft) {

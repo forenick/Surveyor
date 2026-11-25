@@ -233,7 +233,7 @@ public final class HudRules {
 			// last minute, display choice
 			case FREEZE_IN -> List.of(tag(value) + " < 1:00 &c");
 			// the guides close call band, its default
-			case SHAFT_GAIN -> List.of(tag(value) + " >= 1M &a", tag(value) + " <= -1M &c", tag(value) + " < 1M &e");
+			case SHAFT_GAIN, CAMPFIRE_GAIN -> List.of(tag(value) + " >= 1M &a", tag(value) + " <= -1M &c", tag(value) + " < 1M &e");
 			default -> List.of();
 		};
 	}

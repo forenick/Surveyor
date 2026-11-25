@@ -32,6 +32,18 @@ class VerdictTest {
 	}
 
 	@Test
+	void campfire() {
+		// the guides own campfire cell, 2 lapis
+		ShaftModel.Shaft two = GUIDE.row("PERI").lapis().get(2);
+		assertEquals(two.campfire(), Verdict.campfire(GUIDE, NICK, "PERI", corpses("Lapis", "Lapis"), 0), 1e-6);
+		assertEquals(-1_981_791.4, two.campfire(), 0.5);
+		// a 2nd one adds less: 150 -> 200 cold at the same pace
+		double perCold = ColdModel.exposure(755) / 100;
+		double second = ColdModel.secondsUntil(200, perCold) - ColdModel.secondsUntil(150, perCold);
+		assertEquals(second * two.extraSecond() - 2_810_000, Verdict.campfire(GUIDE, NICK, "PERI", corpses("Lapis", "Lapis"), 1), 1e-6);
+	}
+
+	@Test
 	void nothingToSay() {
 		assertNull(Verdict.of(GUIDE, NICK, "TUNG", corpses("Lapis")), "not a gem shaft");
 		assertNull(Verdict.of(GUIDE, NICK, "PERI", List.of()), "corpses not known yet");

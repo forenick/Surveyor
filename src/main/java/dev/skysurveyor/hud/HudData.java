@@ -361,6 +361,11 @@ public final class HudData {
 		return put(HudValue.SHAFTS_TODAY, extra.shaftsToday());
 	}
 
+	// one more campfire over leaving, null = -
+	public HudData campfireGain(Double coins) {
+		return put(HudValue.CAMPFIRE_GAIN, coins);
+	}
+
 	// coins over leaving, null = - (not a gem shaft, nothing tracked)
 	public HudData shaftGain(Double coins) {
 		return put(HudValue.SHAFT_GAIN, coins);
@@ -519,6 +524,7 @@ public final class HudData {
 				.efficiency(69L)
 				.freezeIn(308_000L)
 				.shaftGain(1_500_000.0)
+				.campfireGain(-2_000_000.0)
 				// recording 5, 2nd jasper shaft per minute from pristine msgs, own blocks (mockups/efficiency-v1.html)
 				.efficiencyTrack(List.of(0.74, 0.81, 0.78, 0.58, 0.70, 0.68, 0.69, 0.52, 0.62, 0.78, 0.62), 0.68)
 				// mockup hud-graphs-v1, real journal shafts

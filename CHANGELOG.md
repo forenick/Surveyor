@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.27.0-calc.5
+
+- Campfire gain HUD line: what one more campfire in the shaft you're in adds or loses.
+
 ### 0.27.0-calc.4
 
 - Entry title: mine, skip or close call once the corpses show, with what mining it makes over leaving. Its own setting under Entry title.
