@@ -45,9 +45,9 @@ public class ScreenShots implements FabricClientGameTest {
 				clickButton(context, "Guide");
 				context.waitTicks(10);
 				context.takeScreenshot("guide-scale" + scale);
-				hoverLabel(context, "Average spawn");
+				hoverCell(context, "Peridot", 5);
 				context.waitTicks(5);
-				context.takeScreenshot("guide-tip-scale" + scale);
+				context.takeScreenshot("guide-cell-scale" + scale);
 				parkCursor(context);
 
 				context.setScreen(() -> new SettingsScreen(null));
@@ -88,6 +88,19 @@ public class ScreenShots implements FabricClientGameTest {
 			if (label == null) throw new AssertionError("No label " + text + " on " + mc.gui.screen());
 			int scale = mc.getWindow().getGuiScale();
 			return new double[]{(label.x() + 4) * scale, (label.y() + label.height() / 2.0) * scale};
+		});
+		context.getInput().setCursorPos(at[0], at[1]);
+	}
+
+	// nth part of the row a label sits in, f.e. the 2 lapis cell of a gem
+	private static void hoverCell(ClientGameTestContext context, String rowLabel, int index) {
+		double[] at = context.computeOnClient(mc -> {
+			LabelComponent label = findLabel(root(mc), rowLabel);
+			if (label == null) throw new AssertionError("No label " + rowLabel + " on " + mc.gui.screen());
+			UIComponent row = label.parent().parent();
+			UIComponent cell = ((ParentUIComponent) row).children().get(index);
+			int scale = mc.getWindow().getGuiScale();
+			return new double[]{(cell.x() + cell.width() / 2.0) * scale, (cell.y() + cell.height() / 2.0) * scale};
 		});
 		context.getInput().setCursorPos(at[0], at[1]);
 	}

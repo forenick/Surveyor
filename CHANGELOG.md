@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 0.27.0-calc.3
+
+- Guide tab: which gem shafts are worth mining, by Lapis corpses looted, against what leaving makes you. Green to mine, red to skip, yellow for a close call. Hover a cell for the sum.
+- Guide tab: what leaving is worth per hour, Jasper only, the share of shafts worth mining and what a campfire adds or loses per gem.
+- Sell price setting: Insta-sell or NPC, whichever pays more.
+
 ### 0.27.0-calc.2
 
 - Guide tab in the journal: your freeze time, campfire time and spawn gem, and every number the shaft guide works with, tracked from your own shafts.

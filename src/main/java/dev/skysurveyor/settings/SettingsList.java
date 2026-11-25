@@ -68,7 +68,8 @@ public final class SettingsList {
 					new Section("Selling", List.of(
 							new Choice<>("Sell price", "Price used for everything sold on the Bazaar.", List.of(
 									new Option<>(SellPrice.INSTA_SELL, "Insta-sell", "The highest buy order, what you get right away."),
-									new Option<>(SellPrice.SELL_OFFER, "Sell offer", "The lowest sell offer, more coins but you wait for a buyer.")),
+									new Option<>(SellPrice.SELL_OFFER, "Sell offer", "The lowest sell offer, more coins but you wait for a buyer."),
+									new Option<>(SellPrice.BEST, "Insta-sell or NPC", "Whichever pays more. BP9 gems often sell better to an NPC.")),
 									s -> s.money().sellPrice(), (s, v) -> s.withMoney(s.money().withSellPrice(v)), IRONMAN),
 							new Number("Bazaar tax", "Taken off everything sold on the Bazaar. Not off lowest BIN or NPC prices.", "%", 0, 100,
 									s -> s.money().bazaarTax(), (s, v) -> s.withMoney(s.money().withBazaarTax(v)), IRONMAN))),

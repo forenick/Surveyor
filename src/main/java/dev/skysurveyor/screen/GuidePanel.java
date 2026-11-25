@@ -1,6 +1,7 @@
 package dev.skysurveyor.screen;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -22,6 +23,7 @@ import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.calc.GameData;
 import dev.skysurveyor.calc.Learner;
 import dev.skysurveyor.calc.NumberId;
+import dev.skysurveyor.calc.ShaftModel;
 import dev.skysurveyor.calc.YourNumbers;
 import dev.skysurveyor.calc.YourNumbers.Num;
 import dev.skysurveyor.calc.YourNumbers.Source;
@@ -30,6 +32,10 @@ import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.StatsRange;
+import dev.skysurveyor.money.CoinBreakdown;
+import dev.skysurveyor.money.Coins;
+import dev.skysurveyor.money.PriceRules;
+import dev.skysurveyor.util.Format;
 
 import static dev.skysurveyor.screen.ScreenParts.PANEL;
 import static dev.skysurveyor.screen.ScreenParts.applyTooltip;
@@ -40,6 +46,7 @@ final class GuidePanel {
 	// display choices from here, not game numbers
 	private static final int GAP = 5;
 	private static final int TILES = 6;
+	private static final int TILE_MIN = 100;
 	private static final int ROW = 13;
 	private static final int BOX = 46;
 	private static final int ICON = 5;
@@ -60,6 +67,9 @@ final class GuidePanel {
 	private StatsRange numbersRange;
 	private Map<String, Double> numbersTyped;
 	private int numbersChanges = -1;
+	private ShaftModel.Guide guide;
+	private YourNumbers guideOf;
+	private int guideChanges = -1;
 
 	private static final class Field {
 		final NumberId id;
@@ -89,6 +99,24 @@ final class GuidePanel {
 	// new journal snapshot
 	void forget() {
 		numbers = null;
+		guide = null;
+	}
+
+	// null = no prices yet
+	ShaftModel.Guide guide(YourNumbers yours) {
+		int changes = Surveyor.MONEY.changes();
+		if (guide != null && guideOf == yours && guideChanges == changes) return guide;
+		PriceRules rules = Surveyor.MONEY.rules();
+		guideOf = yours;
+		guideChanges = changes;
+		if (rules == null) return guide = null;
+		Map<String, Double> prices = new HashMap<>();
+		for (GameData.Gem gem : GameData.defaults().gems()) {
+			Double perFine = rules.gemPerFine(gem.name());
+			if (perFine != null) prices.put(gem.code(), perFine);
+		}
+		guide = prices.isEmpty() ? null : ShaftModel.run(yours, prices, rules.campfireCost(), GameData.defaults());
+		return guide;
 	}
 
 	YourNumbers numbers(List<SessionSummary> sessions) {
@@ -116,7 +144,9 @@ final class GuidePanel {
 		column.gap(GAP);
 		int inner = width - 2 * JournalScreen.PADDING - KeptScroll.GUTTER - 2;
 		if (rangeHere) column.child(rangeRow());
-		column.child(tiles(yours, inner));
+		ShaftModel.Guide worth = guide(yours);
+		column.child(tiles(yours, worth, inner));
+		column.child(worth == null ? noPrices() : table(yours, worth, inner));
 		column.child(numbersBar(yours));
 		column.child(segments(yours, inner));
 		KeptScroll scroll = screen.scroll(Sizing.fill(100), Sizing.fill(100), column);
@@ -147,14 +177,198 @@ final class GuidePanel {
 		return button;
 	}
 
+	private record Col(String key, String title, int width, String tip) {
+	}
+
+	// columns that fit, the rest dropped in this order. extra room goes to the lapis cells
+	private static final List<String> DROP = List.of("ticks", "campfire", "inside");
+	private static final int COL_GAP = 4;
+	private static final int YES = 0x601D7A2A;
+	private static final int CLOSE = 0x606A5D13;
+	private static final int NO = 0x605E1C1C;
+
+	private FlowLayout table(YourNumbers yours, ShaftModel.Guide worth, int inner) {
+		Font font = font();
+		ShaftNames names = ShaftNames.defaults();
+		int nameWidth = 0;
+		for (ShaftModel.Row row : worth.rows()) nameWidth = Math.max(nameWidth, font.width(row.gem().name()));
+		int cell = Math.max(font.width("+12.1M") + 6, font.width("4 Lapis") + 4);
+		List<Col> cols = new ArrayList<>();
+		cols.add(new Col("name", "Shaft", nameWidth + 4, "Every gem shaft"));
+		cols.add(new Col("ticks", "Ticks", Math.max(font.width("Ticks"), font.width("10.9")) + 6, "Ticks a block takes you"));
+		cols.add(new Col("inside", "Inside / h", font.width("Inside / h") + 6, "Coins per hour inside without Lapis: gems and other drops"));
+		for (int k = 0; k <= ShaftModel.MAX_LAPIS; k++) {
+			cols.add(new Col("lapis" + k, k == 0 ? "0 Lapis" : k + " Lapis", cell,
+					"Mining it against leaving, with " + k + " Lapis looted first"));
+		}
+		cols.add(new Col("from", "Mine from", font.width("Mine from") + 4, "The first Lapis count that's green"));
+		cols.add(new Col("campfire", "Campfire", Math.max(font.width("Campfire"), font.width("-12.1M")) + 4,
+				"What one campfire adds or loses, with 2 Lapis looted"));
+		int available = inner - 12;
+		for (String drop : DROP) {
+			if (width(cols) <= available) break;
+			cols.removeIf(c -> c.key().equals(drop));
+		}
+		int extra = Math.max(0, available - width(cols)) / (ShaftModel.MAX_LAPIS + 1);
+		int lapisWidth = cell + Math.min(extra, 40);
+
+		FlowLayout panel = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
+		panel.surface(PANEL);
+		panel.padding(Insets.of(5, 5, 6, 6));
+		panel.gap(1);
+		FlowLayout header = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(ROW));
+		header.gap(COL_GAP);
+		header.verticalAlignment(VerticalAlignment.CENTER);
+		for (Col col : cols) {
+			LabelComponent title = label("§7" + col.title());
+			FlowLayout box = cellBox(col, lapisWidth, !col.key().equals("name") && !col.key().equals("from"));
+			box.child(title);
+			tip(box, List.of("§f" + col.title(), "§7" + col.tip()));
+			header.child(box);
+		}
+		panel.child(header);
+		panel.child(JournalScreen.divider());
+		int index = 0;
+		for (ShaftModel.Row row : worth.rows()) {
+			FlowLayout line = new HoverFlow(Sizing.fill(100), Sizing.fixed(ROW), HoverFlow.ROW);
+			line.gap(COL_GAP);
+			line.verticalAlignment(VerticalAlignment.CENTER);
+			if (index++ % 2 == 1) line.surface(Surface.flat(0x08FFFFFF));
+			String code = row.gem().code();
+			for (Col col : cols) {
+				boolean right = !col.key().equals("name") && !col.key().equals("from");
+				FlowLayout box = cellBox(col, lapisWidth, right);
+				switch (col.key()) {
+					case "name" -> {
+						box.child(label("§" + colour(names, code) + row.gem().name()));
+						tip(box, gemTip(row));
+					}
+					case "ticks" -> box.child(label("§7" + NumberId.TICKS_4000.format(row.ticks())));
+					case "inside" -> box.child(label(row.perFine() == null ? "§8-" : "§f" + Coins.format(row.insidePerHour())));
+					case "from" -> box.child(label(row.perFine() == null ? "§8no price"
+							: row.mineFrom() == null ? "§cSkip" : row.mineFrom() == 0 ? "§aAlways" : "§a" + row.mineFrom() + " Lapis"));
+					case "campfire" -> {
+						ShaftModel.Shaft two = row.lapis().get(2);
+						if (row.perFine() == null) {
+							box.child(label("§8-"));
+						} else {
+							box.surface(Surface.flat(state(two.campfire(), worth.band())));
+							box.child(label(stateText(two.campfire(), worth.band()) + Coins.signed(two.campfire())));
+							tip(box, campfireTip(row, worth));
+						}
+					}
+					default -> {
+						int k = col.key().charAt(5) - '0';
+						ShaftModel.Shaft shaft = row.lapis().get(k);
+						if (row.perFine() == null) {
+							box.child(label("§8-"));
+						} else {
+							box.surface(Surface.flat(state(shaft.gain(), worth.band())));
+							box.child(label(stateText(shaft.gain(), worth.band()) + Coins.signed(shaft.gain())));
+							tip(box, cellTip(row, k, worth));
+						}
+					}
+				}
+				line.child(box);
+			}
+			panel.child(line);
+		}
+		return panel;
+	}
+
+	private static int width(List<Col> cols) {
+		return cols.stream().mapToInt(Col::width).sum() + COL_GAP * (cols.size() - 1);
+	}
+
+	private static FlowLayout cellBox(Col col, int lapisWidth, boolean right) {
+		int width = col.key().startsWith("lapis") ? lapisWidth : col.width();
+		FlowLayout box = UIContainers.horizontalFlow(Sizing.fixed(width), Sizing.fixed(ROW));
+		box.verticalAlignment(VerticalAlignment.CENTER);
+		box.horizontalAlignment(right ? io.wispforest.owo.ui.core.HorizontalAlignment.RIGHT : io.wispforest.owo.ui.core.HorizontalAlignment.LEFT);
+		box.padding(Insets.horizontal(right ? 2 : 0));
+		return box;
+	}
+
+	private static int state(double gain, double band) {
+		return gain >= band ? YES : gain > -band ? CLOSE : NO;
+	}
+
+	private static String stateText(double gain, double band) {
+		return gain >= band ? "§a" : gain > -band ? "§e" : "§c";
+	}
+
+	private static List<String> gemTip(ShaftModel.Row row) {
+		List<String> lines = new ArrayList<>();
+		lines.add("§f" + row.gem().name());
+		lines.add("§7" + NumberId.TICKS_4000.format(row.ticks()) + " ticks a block, " + NumberId.TICKS_4000.format(row.boostTicks()) + " in boost");
+		if (row.perFine() == null) lines.add("§8No price for its gems yet");
+		else lines.add("§7Fine at §6" + Coins.format(row.perFine()) + " §7(" + CoinBreakdown.sellName(Surveyor.MONEY.settings()) + ")");
+		return lines;
+	}
+
+	private static List<String> cellTip(ShaftModel.Row row, int k, ShaftModel.Guide worth) {
+		ShaftModel.Shaft shaft = row.lapis().get(k);
+		List<String> lines = new ArrayList<>();
+		lines.add("§f" + row.gem().name() + ", " + k + " Lapis looted first");
+		lines.add("§7" + NumberId.FREEZE.format(shaft.seconds()) + " inside until you freeze");
+		lines.add("");
+		lines.add("§7Gems §8" + Math.round(shaft.fine()) + " Fine §6+" + Coins.format(shaft.gems()));
+		lines.add("§7Other drops §6+" + Coins.format(shaft.other()));
+		lines.add("§7Leaving instead §c-" + Coins.format(shaft.seconds() * worth.leaving()));
+		lines.add("");
+		lines.add("§fGain " + stateText(shaft.gain(), worth.band()) + Coins.signed(shaft.gain()));
+		if (k < ShaftModel.MAX_LAPIS) {
+			double more = row.lapis().get(k + 1).gain() - shaft.gain();
+			lines.add("§8Each Lapis adds " + Coins.signed(more) + " here");
+		}
+		return lines;
+	}
+
+	private static List<String> campfireTip(ShaftModel.Row row, ShaftModel.Guide worth) {
+		List<String> lines = new ArrayList<>();
+		lines.add("§fOne campfire in " + row.gem().name());
+		lines.add("§7" + NumberId.CAMPFIRE.format(worth.campfire()) + " more inside, minus the campfire");
+		lines.add("§7and what leaving makes in that time");
+		lines.add("");
+		for (int k = 0; k <= ShaftModel.MAX_LAPIS; k++) {
+			double gain = row.lapis().get(k).campfire();
+			lines.add("§7" + k + " Lapis " + stateText(gain, worth.band()) + Coins.signed(gain));
+		}
+		return lines;
+	}
+
+	private static FlowLayout noPrices() {
+		FlowLayout panel = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
+		panel.surface(PANEL);
+		panel.padding(Insets.of(8));
+		panel.child(label("§7No prices yet. The list shows once the Bazaar prices are in."));
+		return panel;
+	}
+
 	List<String> footer() {
 		return List.of("§8Hover for details", "§8Click a number to type your own", "§8Right-click it to go back");
 	}
 
-	private FlowLayout tiles(YourNumbers yours, int inner) {
+	private FlowLayout tiles(YourNumbers yours, ShaftModel.Guide worth, int inner) {
 		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		row.gap(GAP);
-		int tileWidth = (inner - (TILES - 1) * GAP) / TILES;
+		// narrow screens: 3 a row, so "Leaving is worth" still fits
+		int perRow = (inner - (TILES - 1) * GAP) / TILES >= TILE_MIN ? TILES : TILES / 2;
+		int tileWidth = (inner - (perRow - 1) * GAP) / perRow;
+		if (worth != null) {
+			String leaving = Coins.format(worth.perHour(worth.leaving())) + " / h";
+			List<String> tip = new ArrayList<>(List.of("§fLeaving is worth " + leaving, "§7What your whole loop makes: spawning, skipping",
+					"§7and mining every shaft worth it", ""));
+			double cycle = yours.get(NumberId.SPAWN) + yours.get(NumberId.NOT_MINING);
+			tip.add("§7A skipped shaft takes §f" + NumberId.SPAWN.format(cycle));
+			tip.add("§7A mined one §f" + NumberId.FREEZE.format(worth.freeze()) + " §7more");
+			if (!yours.ownPace()) tip.add("§8From starting values until you've mined a shaft");
+			row.child(tile(tileWidth, "Leaving is worth", "§6" + leaving, tip));
+			row.child(tile(tileWidth, "Jasper only", "§f" + Coins.format(worth.perHour(worth.jasperOnly())) + " / h",
+					List.of("§fJasper only", "§7What your loop would make mining only Jasper shafts")));
+			row.child(tile(tileWidth, "Worth mining", "§f" + Format.percent(worth.minedShare()) + " §7of shafts",
+					List.of("§fWorth mining " + Format.percent(worth.minedShare()), "§7Share of the shafts you spawn that beat leaving")));
+		}
 		Num freeze = yours.num(NumberId.FREEZE);
 		row.child(tile(tileWidth, "Freeze after", "§b" + NumberId.FREEZE.format(freeze.value()),
 				List.of("§fFreeze after " + NumberId.FREEZE.format(freeze.value()), "§7Time in a shaft until you freeze, without a campfire",
@@ -171,7 +385,21 @@ final class GuidePanel {
 				? List.of("§fSpawn gem", "§7The gem you mine most in the tunnels", "§8None mined in this range")
 				: List.of("§fSpawn gem " + names.name(gem), "§7The gem you mine most in the tunnels, and how many",
 						"§7of your shafts are that gem", "§8" + sourceLine(share))));
-		return row;
+		if (perRow == TILES) return row;
+		FlowLayout rows = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
+		rows.gap(GAP);
+		List<UIComponent> tiles = List.copyOf(row.children());
+		FlowLayout current = null;
+		for (int i = 0; i < tiles.size(); i++) {
+			if (i % perRow == 0) {
+				current = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
+				current.gap(GAP);
+				rows.child(current);
+			}
+			row.removeChild(tiles.get(i));
+			current.child(tiles.get(i));
+		}
+		return rows;
 	}
 
 	private static String colour(ShaftNames names, String code) {

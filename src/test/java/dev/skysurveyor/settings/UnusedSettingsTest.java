@@ -21,8 +21,8 @@ import dev.skysurveyor.settings.Setting.Choice;
 import dev.skysurveyor.settings.SummarySettings.Show;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class UnusedSettingsTest {
 	private static final Settings IRONMAN = Settings.DEFAULTS.withMoney(MoneySettings.DEFAULTS.withIronman(true));
@@ -119,7 +119,9 @@ class UnusedSettingsTest {
 		for (Setting setting : SettingsList.CATEGORIES.getFirst().settings()) {
 			if (setting.unused(IRONMAN) == null) continue;
 			List<Settings> variants = variants(setting, Settings.DEFAULTS);
-			assertNotEquals(values(variants.getFirst()), values(variants.getLast()), setting.name());
+			// some choice moves a number. insta-sell or npc only differs where an npc pays more
+			List<?> first = values(variants.getFirst());
+			assertTrue(variants.stream().anyMatch(v -> !values(v).equals(first)), setting.name());
 		}
 	}
 

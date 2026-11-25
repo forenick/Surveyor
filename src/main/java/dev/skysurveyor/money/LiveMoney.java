@@ -109,6 +109,12 @@ public final class LiveMoney {
 		return feed == null ? PriceBook.EMPTY : feed.book();
 	}
 
+	// todays prices at the players settings, null = none yet
+	public PriceRules rules() {
+		PriceBook book = book();
+		return book.isEmpty() ? null : new PriceRules(book::get, settings(), ids(), TextPatterns.defaults());
+	}
+
 	public ItemIds ids() {
 		return ItemIds.bundled(feed == null ? Map.of() : feed.names());
 	}

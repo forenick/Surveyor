@@ -20,7 +20,6 @@ import dev.skysurveyor.money.MoneyStats.TypeCoins;
 import dev.skysurveyor.money.ShaftValue.Part;
 import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.settings.MoneySettings.GemTier;
-import dev.skysurveyor.settings.MoneySettings.SellPrice;
 import dev.skysurveyor.util.Format;
 
 // stats tooltips as §-coded lines, "" = small gap, items cut until it fits maxHeight
@@ -107,7 +106,11 @@ public final class CoinBreakdown {
 	}
 
 	public static String sellName(MoneySettings settings) {
-		return settings.sellPrice() == SellPrice.INSTA_SELL ? "insta-sell" : "sell offer";
+		return switch (settings.sellPrice()) {
+			case INSTA_SELL -> "insta-sell";
+			case SELL_OFFER -> "sell offer";
+			case BEST -> "insta-sell or NPC";
+		};
 	}
 
 	// earned + this = before tax, what hypixels sell screens show

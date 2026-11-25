@@ -92,6 +92,8 @@ tasks.register('cleanGameTestRun', Delete) {
 tasks.register('seedGameTestData', Copy) {
 	from('src/test/resources/old-saves/0.26.0-alpha.20') { exclude 'expected-*', 'hud.json' }
 	from('src/test/resources/old-saves/0.26.0-alpha.25') { include 'hud.json' }
+	// nicks bazaar prices of 2026-11-24, gems + campfire only, so the guide tab has its list
+	from('src/gametest/resources/seed') { include 'prices.json' }
 	into gameTestData
 	dependsOn 'cleanGameTestRun'
 }

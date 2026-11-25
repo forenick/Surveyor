@@ -64,8 +64,12 @@ public record PriceRules(ShaftValue.Prices prices, MoneySettings settings, ItemI
 		ItemPrice price = prices.get(id);
 		if (price == null) return null;
 		if (settings.isIronman()) return price.npcSell();
-		Double side = settings.sellPrice() == SellPrice.INSTA_SELL ? price.buyOrder() : price.sellOffer();
-		if (side != null) return side * settings.taxFactor();
+		Double side = settings.sellPrice() == SellPrice.SELL_OFFER ? price.sellOffer() : price.buyOrder();
+		if (side != null) {
+			double bazaar = side * settings.taxFactor();
+			Double npc = price.npcSell();
+			return settings.sellPrice() == SellPrice.BEST && npc != null ? Math.max(bazaar, npc) : bazaar;
+		}
 		if (!price.onBazaar() && price.lowestBin() != null) return price.lowestBin();
 		return price.npcSell();
 	}

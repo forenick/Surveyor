@@ -13,7 +13,10 @@ public record MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarT
 		@SerializedName("insta_sell")
 		INSTA_SELL,
 		@SerializedName("sell_offer")
-		SELL_OFFER
+		SELL_OFFER,
+		// insta-sell or the npc, whichever pays more. bp9 gems sell better to the npc since 0.27.3 (research/11 section 1)
+		@SerializedName("insta_sell_or_npc")
+		BEST
 	}
 
 	public enum GemTier {
