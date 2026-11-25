@@ -284,7 +284,6 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		// f.e. following the newest shaft
 		if (!Objects.equals(selectedEntry(), shown)) revealSelected = true;
 		pbs.forget();
-		guide.forget();
 		statsCache.clear();
 		moneyCache.clear();
 		moneyChanges = Surveyor.MONEY.changes();
@@ -480,7 +479,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 					else noSession(content);
 				}
 				case STATS -> buildStatsTab(content);
-				case GUIDE -> guide.build(content, sessions, width, !guideRangeShown);
+				case GUIDE -> guide.build(content, width, !guideRangeShown);
 			}
 		}
 		root.child(content);

@@ -455,7 +455,7 @@ public final class HudLayout {
 		return List.of(
 				new Preset("Spawn", "Spawn timer, average spawn and efficiency", HudLayout::spawnBox),
 				new Preset("Session", "Shafts, shafts per hour and powder", HudLayout::sessionBox),
-				new Preset("Current shaft", "Time inside, corpses, campfires, freeze timer, coins and efficiency", HudLayout::shaftBox),
+				new Preset("Current shaft", "Time inside, corpses, campfires, freeze timer, shaft gain, coins and efficiency", HudLayout::shaftBox),
 				new Preset("All-time", "Shafts, powder and corpse Fine, all-time", HudLayout::allTimeBox),
 				new Preset("Session profit", "Coins this session, per hour, per shaft, session length and drops", HudLayout::moneyBox),
 				new Preset("Performance", "FPS, ping and TPS", HudLayout::performanceBox),
@@ -491,6 +491,7 @@ public final class HudLayout {
 		shaft.lines.add(new Line(HudValue.SHAFT_CORPSES, null, true, 0));
 		shaft.lines.add(new Line(HudValue.SHAFT_CAMPFIRES, null, true, 0));
 		shaft.lines.add(new Line(HudValue.FREEZE_IN, null, true, 0));
+		shaft.lines.add(new Line(HudValue.SHAFT_GAIN, null, true, 0));
 		// title says the shaft already. no cold, the scoreboard has it (nick, 2026-11-15)
 		shaft.lines.add(rangeLine(HudValue.COINS, "Coins: ", Range.SHAFT));
 		shaft.lines.add(new Line(HudValue.EFFICIENCY, null, true, 0));
@@ -508,7 +509,7 @@ public final class HudLayout {
 
 	private static Box moneyBox() {
 		// under the shaft box w/ its freeze + efficiency lines + the 4 px snap gap
-		Box box = box("money", "Session profit", true, true, Background.DARK, Align.LEFT, Anchor.START, 0, Anchor.START, 138);
+		Box box = box("money", "Session profit", true, true, Background.DARK, Align.LEFT, Anchor.START, 0, Anchor.START, 148);
 		// this shaft lives in the shaft box (nick, 2026-11-15)
 		box.lines.add(rangeLine(HudValue.COINS, "Total: ", Range.SESSION));
 		box.lines.add(rangeLine(HudValue.COINS, "Per hour: ", Range.PER_HOUR));

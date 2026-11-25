@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 0.27.0-calc.4
+
+- Entry title: mine, skip or close call once the corpses show, with what mining it makes over leaving. Its own setting under Entry title.
+- Shaft gain HUD line: what mining the shaft you're in makes over leaving.
+- Default Shaft box shows Shaft gain.
+
 ### 0.27.0-calc.3
 
 - Guide tab: which gem shafts are worth mining, by Lapis corpses looted, against what leaving makes you. Green to mine, red to skip, yellow for a close call. Hover a cell for the sum.

@@ -100,7 +100,7 @@ class HudTest {
 		assertEquals(List.of("§7Spawn: §f§l1:42", "§7Avg: §f§l1:25", "§7Efficiency: §f§l69%"), HudBoxText.lines(boxes.get(1), example, false),
 				"no colour rules on the defaults");
 		assertEquals(List.of("§a§l§a§lJade§a§l Shaft", "§7Time inside: §f2:14", "§7Corpses: §f2/4 §9Lapis§f, §6Umber§f",
-				"§7Campfires: §61", "§7Freeze in: §b5:08", "§7Coins: §62.4M", "§7Efficiency: §f69%"), HudBoxText.lines(boxes.get(2), example, false), "title in the shafts colour");
+				"§7Campfires: §61", "§7Freeze in: §b5:08", "§7Shaft gain: §f1.5M", "§7Coins: §62.4M", "§7Efficiency: §f69%"), HudBoxText.lines(boxes.get(2), example, false), "title in the shafts colour");
 		assertEquals(List.of("§e§lSession profit", "§7Total: §614.8M", "§7Per hour: §646.8M", "§7Per shaft: §62.5M",
 				"§7Time: §f19:02", "§9Fine Jasper Gemstone §8x931", "§fGlossy Gemstone §8x13", "§9Fine Jade Gemstone §8x378",
 				"§fRefined Mineral §8x35", "§9Fine Amber Gemstone §8x83", "§77 more", "§fTungsten Key §8x3"), HudBoxText.lines(boxes.get(3), example, false), "/h once, drops last (nick, 2026-11-16)");

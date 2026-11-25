@@ -291,7 +291,8 @@ class OldConfigTest {
 				  },
 				  "entryTitle": {
 				    "show": true,
-				    "seconds": 5.0
+				    "seconds": 5.0,
+				    "verdict": true
 				  },
 				  "waypoints": {
 				    "fossil": true,

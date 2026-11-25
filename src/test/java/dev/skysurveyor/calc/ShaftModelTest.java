@@ -17,14 +17,14 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 class ShaftModelTest {
 	private static final GameData DATA = GameData.defaults();
 	// guide_model.py PRICES
-	private static final Map<String, Double> PRICES = Map.ofEntries(Map.entry("JASP", 3_180_000 / 80.0), Map.entry("ONYX", 38_400.0),
+	static final Map<String, Double> PRICES = Map.ofEntries(Map.entry("JASP", 3_180_000 / 80.0), Map.entry("ONYX", 38_400.0),
 			Map.entry("PERI", 38_400.0), Map.entry("CITR", 38_400.0), Map.entry("AQUA", 38_400.0), Map.entry("TOPA", 32_000.0),
 			Map.entry("AMBE", 2_220_000 / 80.0), Map.entry("SAPP", 2_150_000 / 80.0), Map.entry("AMET", 2_120_000 / 80.0),
 			Map.entry("JADE", 25_600.0), Map.entry("OPAL", 25_600.0), Map.entry("RUBY", 1_700_000 / 80.0));
 	private static final double CAMPFIRE = 2_810_000;
 
 	// guide_model.py NICK
-	private static Map<NumberId, Double> nick() {
+	static Map<NumberId, Double> nick() {
 		Map<NumberId, Double> v = new EnumMap<>(NumberId.class);
 		v.put(NumberId.FREEZE, 755.0);
 		v.put(NumberId.SETUP, 72.0);
@@ -52,7 +52,7 @@ class ShaftModelTest {
 		return v;
 	}
 
-	private static YourNumbers numbers(Map<NumberId, Double> values, String spawnGem) {
+	static YourNumbers numbers(Map<NumberId, Double> values, String spawnGem) {
 		Map<NumberId, Num> nums = new EnumMap<>(NumberId.class);
 		values.forEach((id, value) -> nums.put(id, new Num(value, Source.TRACKED, value, id == NumberId.TICKS_4000 ? 7 : 1, "shafts")));
 		for (NumberId id : new NumberId[] {NumberId.TICKS_3500, NumberId.TICKS_3000, NumberId.TICKS_2500}) {

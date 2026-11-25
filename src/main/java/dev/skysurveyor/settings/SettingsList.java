@@ -115,7 +115,10 @@ public final class SettingsList {
 									s -> s.entryTitle().isShow(), (s, v) -> s.withEntryTitle(s.entryTitle().withShow(v))),
 							new Number("Title time", "How long the title stays after the last thing it learned.", "s",
 									EntryTitleSettings.MIN_SECONDS, EntryTitleSettings.MAX_SECONDS,
-									s -> s.entryTitle().seconds(), (s, v) -> s.withEntryTitle(s.entryTitle().withSeconds(v)), NO_TITLE))),
+									s -> s.entryTitle().seconds(), (s, v) -> s.withEntryTitle(s.entryTitle().withSeconds(v)), NO_TITLE),
+							new Toggle("Mine or skip", "A last line on the title once the corpses show: mine, skip or close call, "
+									+ "and what mining it makes over leaving. From the Guide tab, once you've mined a shaft.",
+									s -> s.entryTitle().isVerdict(), (s, v) -> s.withEntryTitle(s.entryTitle().withVerdict(v)), NO_TITLE))),
 					new Section("Waypoints", List.of(
 							new Toggle("Fossil waypoints", "A box around the fossil you can mine for Fossil Essence, seen through walls, "
 									+ "with how far it is. Only in shafts whose fossil Surveyor knows, gone once you mined most of it.",

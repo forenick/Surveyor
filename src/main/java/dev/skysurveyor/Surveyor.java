@@ -30,6 +30,7 @@ import net.minecraft.world.InteractionResult;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import dev.skysurveyor.calc.LiveGuide;
 import dev.skysurveyor.debug.ChatWatch;
 import dev.skysurveyor.debug.DebugOverlay;
 import dev.skysurveyor.debug.EventLog;
@@ -79,6 +80,8 @@ public class Surveyor implements ClientModInitializer {
 	public static final LiveJournal JOURNAL = new LiveJournal(TRACKER::inMiningArea, MONEY, SETTINGS);
 	public static final LiveEffects EFFECTS = new LiveEffects();
 	public static final LiveHud HUD = new LiveHud(TRACKER, JOURNAL, MONEY, SETTINGS, EFFECTS::left);
+	// client thread only
+	public static final LiveGuide GUIDE = new LiveGuide();
 	private static final EntryTitleOverlay ENTRY_TITLE = new EntryTitleOverlay(() -> SETTINGS.get().entryTitle());
 	private static final FossilWaypointRenderer FOSSIL_WAYPOINT = new FossilWaypointRenderer(TRACKER::currentShaft,
 			() -> SETTINGS.get().waypoints());

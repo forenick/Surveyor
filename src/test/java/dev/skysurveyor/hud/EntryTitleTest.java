@@ -55,6 +55,21 @@ class EntryTitleTest {
 	}
 
 	@Test
+	void verdictLineOnceTheCorpsesShow() {
+		EntryTitle withVerdict = new EntryTitle(ShaftNames.defaults(), FossilSpots.defaults()::has,
+				shaft -> "§aMine: " + shaft.corpses().size() + " corpses");
+		ShaftTracker live = new ShaftTracker(TextPatterns.defaults(), event -> withVerdict.onEvent(event, now));
+		live.onWorldChange(0);
+		at(500);
+		live.onScoreboard(now, SCOREBOARD);
+		assertEquals(List.of("§dFossil"), withVerdict.text(now, 5).lines(), "no verdict before the corpses");
+		at(2_004);
+		live.onTabList(now, TAB);
+		assertEquals(List.of("§f3 corpses: §9Lapis§7, §6Umber§7, §7Tungsten", "§dFossil", "§aMine: 3 corpses"),
+				withVerdict.text(now, 5).lines(), "last line");
+	}
+
+	@Test
 	void staysAfterTheLastChangeThenIsDone() {
 		tracker.onWorldChange(0);
 		tracker.onScoreboard(0, SCOREBOARD);

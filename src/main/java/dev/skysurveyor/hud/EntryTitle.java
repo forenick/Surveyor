@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 import dev.skysurveyor.data.CorpseType;
@@ -26,14 +27,21 @@ public final class EntryTitle {
 
 	private final ShaftNames names;
 	private final Predicate<String> hasFossil;
+	// mine or skip line, null = none (off, not a gem shaft, nothing tracked)
+	private final Function<Shaft, String> verdict;
 	private Shaft shaft;
 	private long shownAt;
 	private long changedAt;
 	private List<String> lastLines;
 
 	public EntryTitle(ShaftNames names, Predicate<String> hasFossil) {
+		this(names, hasFossil, shaft -> null);
+	}
+
+	public EntryTitle(ShaftNames names, Predicate<String> hasFossil, Function<Shaft, String> verdict) {
 		this.names = names;
 		this.hasFossil = hasFossil;
+		this.verdict = verdict;
 	}
 
 	public void onEvent(ShaftEvent event, long now) {
@@ -83,6 +91,9 @@ public final class EntryTitle {
 		if (corpses != null) lines.add(corpses);
 		if (hasFossil.test(shaft.id().id())) lines.add("§dFossil");
 		for (String buff : shaft.mayhemBuffs()) lines.add("§7Mayhem: §f" + buff);
+		// once the corpses are known, the lapis decide it
+		String line = corpses == null ? null : verdict.apply(shaft);
+		if (line != null) lines.add(line);
 		return lines;
 	}
 

@@ -1,0 +1,43 @@
+package dev.skysurveyor.calc;
+
+import java.util.EnumMap;
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+import dev.skysurveyor.calc.YourNumbers.Num;
+import dev.skysurveyor.calc.YourNumbers.Source;
+import dev.skysurveyor.detection.Corpse;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
+// gains from ShaftModelTest.nicksNumbers (guide_model.py)
+class VerdictTest {
+	private static final YourNumbers NICK = ShaftModelTest.numbers(ShaftModelTest.nick(), "PERI");
+	private static final ShaftModel.Guide GUIDE = ShaftModel.run(NICK, ShaftModelTest.PRICES, 2_810_000.0, GameData.defaults());
+
+	private static List<Corpse> corpses(String... types) {
+		return java.util.Arrays.stream(types).map(t -> new Corpse(t, false)).toList();
+	}
+
+	@Test
+	void lapisDecideIt() {
+		// peridot: -0.09M at 0 lapis, +0.59M at 1, +1.27M at 2
+		assertEquals("§eClose call: -90.6k", Verdict.of(GUIDE, NICK, "PERI", corpses("Umber", "Tungsten")).text());
+		assertEquals("§eClose call: +591.4k", Verdict.of(GUIDE, NICK, "PERI", corpses("Lapis", "Umber")).text());
+		assertEquals("§aMine: +1.3M", Verdict.of(GUIDE, NICK, "PERI", corpses("Lapis", "Lapis", "Tungsten")).text());
+		// ruby 4 lapis is still -1.4M
+		assertEquals("§cSkip: -1.4M", Verdict.of(GUIDE, NICK, "RUBY", corpses("Lapis", "Lapis", "Lapis", "Lapis")).text());
+	}
+
+	@Test
+	void nothingToSay() {
+		assertNull(Verdict.of(GUIDE, NICK, "TUNG", corpses("Lapis")), "not a gem shaft");
+		assertNull(Verdict.of(GUIDE, NICK, "PERI", List.of()), "corpses not known yet");
+		assertNull(Verdict.of(null, NICK, "PERI", corpses("Lapis")), "no prices");
+		EnumMap<NumberId, Num> nums = new EnumMap<>(NICK.numbers());
+		nums.put(NumberId.EFFICIENCY, new Num(0.65, Source.START, null, 0, null));
+		assertNull(Verdict.of(GUIDE, new YourNumbers(nums, "PERI"), "PERI", corpses("Lapis")), "pace not tracked yet");
+	}
+}

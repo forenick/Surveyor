@@ -1,9 +1,7 @@
 package dev.skysurveyor.screen;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.component.TextBoxComponent;
@@ -20,21 +18,16 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
 
 import dev.skysurveyor.Surveyor;
-import dev.skysurveyor.calc.GameData;
-import dev.skysurveyor.calc.Learner;
+import dev.skysurveyor.calc.LiveGuide;
 import dev.skysurveyor.calc.NumberId;
 import dev.skysurveyor.calc.ShaftModel;
 import dev.skysurveyor.calc.YourNumbers;
 import dev.skysurveyor.calc.YourNumbers.Num;
 import dev.skysurveyor.calc.YourNumbers.Source;
-import dev.skysurveyor.data.Patches;
 import dev.skysurveyor.data.ShaftNames;
-import dev.skysurveyor.detection.TextPatterns;
-import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.StatsRange;
 import dev.skysurveyor.money.CoinBreakdown;
 import dev.skysurveyor.money.Coins;
-import dev.skysurveyor.money.PriceRules;
 import dev.skysurveyor.util.Format;
 
 import static dev.skysurveyor.screen.ScreenParts.PANEL;
@@ -59,17 +52,7 @@ final class GuidePanel {
 	private static final int CALCULATED_RGB = 0xFF5599FF;
 
 	private final JournalScreen screen;
-	// kept while the game runs, not saved. the numbers change w/ ur play, so recent sessions
-	private static StatsRange range = StatsRange.LAST_5_SESSIONS;
 	private final List<Field> fields = new ArrayList<>();
-	private YourNumbers numbers;
-	private List<SessionSummary> numbersOf;
-	private StatsRange numbersRange;
-	private Map<String, Double> numbersTyped;
-	private int numbersChanges = -1;
-	private ShaftModel.Guide guide;
-	private YourNumbers guideOf;
-	private int guideChanges = -1;
 
 	private static final class Field {
 		final NumberId id;
@@ -88,63 +71,33 @@ final class GuidePanel {
 		this.screen = screen;
 	}
 
+	// the same range the entry title + hud use
 	StatsRange range() {
-		return range;
+		return LiveGuide.range();
 	}
 
 	void step(int step) {
-		range = range.next(step);
+		LiveGuide.range(LiveGuide.range().next(step));
 	}
 
-	// new journal snapshot
-	void forget() {
-		numbers = null;
-		guide = null;
+
+	YourNumbers numbers() {
+		return Surveyor.GUIDE.numbers();
 	}
 
 	// null = no prices yet
-	ShaftModel.Guide guide(YourNumbers yours) {
-		int changes = Surveyor.MONEY.changes();
-		if (guide != null && guideOf == yours && guideChanges == changes) return guide;
-		PriceRules rules = Surveyor.MONEY.rules();
-		guideOf = yours;
-		guideChanges = changes;
-		if (rules == null) return guide = null;
-		Map<String, Double> prices = new HashMap<>();
-		for (GameData.Gem gem : GameData.defaults().gems()) {
-			Double perFine = rules.gemPerFine(gem.name());
-			if (perFine != null) prices.put(gem.code(), perFine);
-		}
-		guide = prices.isEmpty() ? null : ShaftModel.run(yours, prices, rules.campfireCost(), GameData.defaults());
-		return guide;
+	ShaftModel.Guide guide() {
+		return Surveyor.GUIDE.guide();
 	}
 
-	YourNumbers numbers(List<SessionSummary> sessions) {
-		List<SessionSummary> inRange = range.sessions(sessions, System.currentTimeMillis());
-		Map<String, Double> typed = Surveyor.SETTINGS.get().calculator().typed();
-		int changes = Surveyor.MONEY.changes();
-		if (numbers != null && numbersRange == range && sameItems(numbersOf, inRange) && typed.equals(numbersTyped)
-				&& changes == numbersChanges) {
-			return numbers;
-		}
-		Patches.Patch patch = Patches.defaults().newest();
-		numbers = Learner.learn(new Learner.Input(inRange, Surveyor.MONEY::value, Surveyor.MONEY::value, typed,
-				patch == null ? 0 : patch.startMillis(), TextPatterns.defaults()), GameData.defaults());
-		numbersOf = inRange;
-		numbersRange = range;
-		numbersTyped = typed;
-		numbersChanges = changes;
-		return numbers;
-	}
-
-	void build(FlowLayout content, List<SessionSummary> sessions, int width, boolean rangeHere) {
+	void build(FlowLayout content, int width, boolean rangeHere) {
 		fields.clear();
-		YourNumbers yours = numbers(sessions);
+		YourNumbers yours = numbers();
 		FlowLayout column = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		column.gap(GAP);
 		int inner = width - 2 * JournalScreen.PADDING - KeptScroll.GUTTER - 2;
 		if (rangeHere) column.child(rangeRow());
-		ShaftModel.Guide worth = guide(yours);
+		ShaftModel.Guide worth = guide();
 		column.child(tiles(yours, worth, inner));
 		column.child(worth == null ? noPrices() : table(yours, worth, inner));
 		column.child(numbersBar(yours));
@@ -162,12 +115,12 @@ final class GuidePanel {
 		row.padding(Insets.of(3, 3, 6, 4));
 		row.gap(4);
 		row.verticalAlignment(VerticalAlignment.CENTER);
-		LabelComponent name = label("§7Range §f" + range.displayName());
+		LabelComponent name = label("§7Range §f" + range().displayName());
 		name.horizontalSizing(Sizing.expand());
 		row.child(name);
 		row.child(arrow("<", -1));
 		row.child(arrow(">", 1));
-		tip(row, List.of("§fRange §e" + range.displayName(), "§7Which sessions your numbers come from"));
+		tip(row, List.of("§fRange §e" + range().displayName(), "§7Which sessions your numbers come from"));
 		return row;
 	}
 
@@ -678,13 +631,5 @@ final class GuidePanel {
 		}
 		if (!line.isEmpty()) lines.add(color + line);
 		return lines;
-	}
-
-	private static <T> boolean sameItems(List<T> a, List<T> b) {
-		if (a == null || a.size() != b.size()) return false;
-		for (int i = 0; i < a.size(); i++) {
-			if (a.get(i) != b.get(i)) return false;
-		}
-		return true;
 	}
 }

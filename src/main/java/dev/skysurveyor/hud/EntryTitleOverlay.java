@@ -8,8 +8,11 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.util.ARGB;
 
+import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.calc.Verdict;
 import dev.skysurveyor.data.FossilSpots;
 import dev.skysurveyor.data.ShaftNames;
+import dev.skysurveyor.detection.Shaft;
 import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.settings.EntryTitleSettings;
 
@@ -20,11 +23,17 @@ public final class EntryTitleOverlay {
 	private static final float LINE_SCALE = 1.5f;
 	private static final int SIDE_GAP = 10;
 
-	private final EntryTitle title = new EntryTitle(ShaftNames.defaults(), FossilSpots.defaults()::has);
+	private final EntryTitle title = new EntryTitle(ShaftNames.defaults(), FossilSpots.defaults()::has, this::verdict);
 	private final Supplier<EntryTitleSettings> settings;
 
 	public EntryTitleOverlay(Supplier<EntryTitleSettings> settings) {
 		this.settings = settings;
+	}
+
+	private String verdict(Shaft shaft) {
+		if (!settings.get().isVerdict()) return null;
+		Verdict verdict = Verdict.of(Surveyor.GUIDE.guide(), Surveyor.GUIDE.numbers(), shaft.id().type(), shaft.corpses());
+		return verdict == null ? null : verdict.text();
 	}
 
 	public void onEvent(ShaftEvent event) {

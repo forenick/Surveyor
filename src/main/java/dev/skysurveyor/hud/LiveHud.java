@@ -29,6 +29,7 @@ import org.slf4j.LoggerFactory;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.calc.FreezeClock;
+import dev.skysurveyor.calc.Verdict;
 import dev.skysurveyor.data.ItemNames;
 import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.detection.LiveTracker;
@@ -315,12 +316,19 @@ public final class LiveHud {
 				.pity(pity)
 				.efficiency(journal.efficiency(now))
 				.freezeIn(freezeIn(shaft, now))
+				.shaftGain(shaftGain(shaft))
 				.efficiencyTrack(journal.efficiencyTrack(now), shaft == null || shaft.id() == null ? null : usualEfficiency().get(shaft.id().type()))
 				.recentSpawns(recentSpawns())
 				.consumables(consumables.get())
 				.game(game(client, now));
 		drops(client, session, shaft, live, changes, miningCount);
 		prepared = null;
+	}
+
+	private static Double shaftGain(Shaft shaft) {
+		if (shaft == null || shaft.id() == null) return null;
+		Verdict verdict = Verdict.of(Surveyor.GUIDE.guide(), Surveyor.GUIDE.numbers(), shaft.id().type(), shaft.corpses());
+		return verdict == null ? null : verdict.gain();
 	}
 
 	// null = not in a shaft, or too few cold changes to tell
