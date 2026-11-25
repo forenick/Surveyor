@@ -2,178 +2,37 @@
 
 [SemVer](https://semver.org). Betas are `X.Y.Z-beta.N` (GitHub pre-releases).
 
-## Unreleased
-
-### 0.26.0-alpha.33
-
-- Fixed Auction House items saved at their NPC price while Auction House prices couldn't load.
-- Stopping your own recording no longer turns Auto-record off for the session.
-- /sv debug log and the debug overlay no longer fill up with Fossil Essence and Cold changes.
-- Recordings mark unknown chat that ends in a level, like II.
-- Recordings no longer stall the game when they start or stop.
-- A patterns.txt can add player ranks for anonymized recordings.
-
-### 0.26.0-alpha.32
-
-- Consumable timers show whole minutes, like the tab list.
-- Fixed consumable timers starting when an item is moved in a menu.
-- Fixed consumable timers freezing while /effects is open.
-- Fixed a Cold Resistance splash not starting its timer after holding the potion a while.
-- Fixed a consumable timer vanishing minutes early when another effect ran out.
-
-### 0.26.0-alpha.31
-
-- Consumables HUD preset: time left on the Pristine Potato, Filet O' Fortune, Cold Resistance potion and Fiesta Flask.
-
-### 0.26.0-alpha.30
-
-- Efficiency hover: ticks a block match the nonstop count.
-- No "with setup" number for shafts mined fully in boost.
-- Fixed an empty With setup row on narrow screens.
-
-### 0.26.0-alpha.29
-
-- Efficiency details moved to a hover in the shaft details.
-- Efficiency with setup time counted shows next to it in gray.
-
-### 0.26.0-alpha.28
-
-- Framed boxes fit their frame right after a resource pack change.
-- A stuck box stays where it was when the box it sticks to is gone.
-- Small HUD editor fixes.
-
-### 0.26.0-alpha.27
-
-- HUD boxes stick to each other: drop one on the 4 px gap under or next to another and it moves along when that box grows, shrinks or hides.
-- Framed boxes snap by the frame of the resource pack in use, so it no longer touches the screen edge or another box.
-
-### 0.26.0-alpha.26
-
-- Fossil Essence no longer misses blocks when the action bar stays the same.
-- Fossil waypoint also goes away when the fossil was mined with Pickobulus or by someone else.
-- Open colour picker follows a reset.
-
-### 0.26.0-alpha.25
-
-- Fossil waypoints on by default.
-- Colour picker for the fossil waypoint, next to its setting.
-- Fossil waypoint goes away once you mined most of the fossil.
-
-### 0.26.0-alpha.24
-
-- Fossil waypoints setting: a box around the shaft's fossil, seen through walls, with how far it is.
-
-### 0.26.0-alpha.23
-
-- Title when you enter a shaft: its type, then its corpses, whether it has a fossil and your Mayhem buff.
-
-### 0.26.0-alpha.22
-
-- Fossil Essence from shaft fossils counts in your coins, at the Bazaar price.
-- Fossil Essence HUD line.
-
-### 0.26.0-alpha.21
-
-- Crystals you collect in crystal shafts now count.
-- Corpse loot hidden in "+N other items" no longer lowers your mined gems.
-- Spawn timer stops at a warp instead of counting the pause after it.
-- Breaks no longer count twice after a restart.
-- A failed warp no longer saves the shaft as a warp.
-- Shafts where you mined none of the shaft's gem show no gems instead of 0.0 Fine.
-- Edit HUD no longer cuts long titles, labels or rules edited in hud.json.
-- {pb} follows your personal best list without a restart.
-- Saved prices no longer use days-old Auction House prices.
-- Small pattern override fixes.
-
-### 0.26.0-alpha.20
-
-- Efficiency HUD line also shows - while you loot when you break Hard Stone on the way.
-
-### 0.26.0-alpha.19
-
-- Efficiency HUD line shows - while you loot, instead of a low number from the blocks you break on the way.
-
-### 0.26.0-alpha.18
-
-- Shafts where alpha.12 to alpha.16 counted Hard Stone show no efficiency.
-
-### 0.26.0-alpha.17
-
-- Efficiency counts only the shaft's gem, not the Hard Stone you break on the way.
-
-### 0.26.0-alpha.16
-
-- Efficiency HUD line can show a line of your last minutes, with your usual for that shaft type.
-
-### 0.26.0-alpha.15
-
-- Stats tab: your efficiency in the range and per shaft type.
-- Efficiency / shaft personal best, for shafts with 5 minutes or more of mining.
-- Ticks a block in the Mining part is the gem's own, without the stone you broke on the way.
-
-### 0.26.0-alpha.14
-
-- Efficiency HUD line: this shaft from your first gem block, or your mining in the tunnels since the last shaft.
-- Default Spawn and Shaft boxes show Efficiency.
-
-### 0.26.0-alpha.13
+## 0.26.0 (2026-11-25)
 
 - Eff. column in the shaft table: how efficiently you mined each shaft, click to sort.
-
-### 0.26.0-alpha.12
-
-- Mining part: blocks broken during Mining Speed Boost no longer go uncounted.
-- Mining part: Gemstone Spread counts only the shaft's own gem.
-
-### 0.26.0-alpha.11
-
-- Anonymized recordings also hide players who just joined and ranked players from other lobbies.
-- Copy debug info leaves out error messages.
-- Debug overlay counts every error.
-
-### 0.26.0-alpha.10
-
-- /sv record start extra also records boss bars and sounds.
-
-### 0.26.0-alpha.9
-
-- A patterns.txt in the skysurveyor folder adds to or fixes Surveyor's chat patterns, /sv debug reload reloads it.
-
-### 0.26.0-alpha.8
-
-- Anonymize recordings setting (on): player names in recordings become Player1, Player2, yours becomes You.
-
-### 0.26.0-alpha.7
-
-- Debug overlay setting: what Surveyor sees right now, in the top left.
-- /sv debug log lists the last shaft events, unknown chat and errors.
-
-### 0.26.0-alpha.6
-
-- Copy debug info button in the Developer settings and /sv debug info, for GitHub issues.
-
-### 0.26.0-alpha.5
-
-- Recordings note what menus like Sell Sacks show (Record screens setting).
-
-### 0.26.0-alpha.4
-
+- Shaft details: hover the efficiency for blocks broken, ticks a block, boost, setup and paused time, with the number with setup time counted next to it in gray.
+- Efficiency HUD line: this shaft from your first gem block, or your mining in the tunnels since the last shaft, and - while you loot. It can show a line of your last minutes, with your usual for that shaft type.
+- Default Spawn and Shaft boxes show Efficiency.
+- Stats tab: your efficiency in the range and per shaft type.
+- Efficiency / shaft personal best, for shafts with 5 minutes or more of mining.
+- Title when you enter a shaft: its type, then its corpses, whether it has a fossil and your Mayhem buff.
+- Fossil waypoints (on by default): a box around the shaft's fossil, seen through walls, with how far it is. It goes away once the fossil is mined, and has a colour picker next to its setting.
+- Fossil Essence from shaft fossils counts in your coins, at the Bazaar price, and has its own HUD line.
+- Consumables HUD preset: time left on the Pristine Potato, Filet O' Fortune, Cold Resistance potion and Fiesta Flask.
+- HUD boxes stick to each other: drop one on the 4 px gap under or next to another and it moves along when that box grows, shrinks or hides.
+- Framed boxes snap by the frame of the resource pack in use, so it no longer touches the screen edge or another box.
+- Crystals you collect in crystal shafts now count.
+- Developer settings: Auto-record, Record screens, Anonymize recordings, Debug overlay and Copy debug info.
+- Auto-record records your mining sessions, with a chat line when it starts and stops. Old auto recordings are deleted after 30 days, or another time you pick.
+- Anonymize recordings (on): player names in recordings become Player1, Player2, yours becomes You.
 - Mark key (unbound): marks the moment in a recording as Bug, Wrong number or Note, with an optional note.
 - Recordings mark errors, chat Surveyor doesn't know yet and corpse loots that don't add up.
-
-### 0.26.0-alpha.3
-
-- Developer settings: Auto-record records your mining sessions, with a chat line when it starts and stops.
-- Old auto recordings are deleted after 30 days, or another time you pick.
+- Recordings note what menus like Sell Sacks show.
 - Recordings are about 14 times smaller.
-
-### 0.26.0-alpha.2
-
-- Mining part: fewer blocks counted that weren't yours, slow blocks no longer count as paused, better break times.
-
-### 0.26.0-alpha.1
-
-- Shaft details show a Mining part for new shafts: efficiency, blocks broken, ticks a block, boost, setup and paused time.
+- /sv record start extra also records boss bars and sounds.
+- /sv debug info copies debug info for GitHub issues, /sv debug log lists the last shaft events, unknown chat and errors.
+- A patterns.txt in the skysurveyor folder adds to or fixes Surveyor's chat patterns, /sv debug reload reloads it.
+- Corpse loot hidden in "+N other items" no longer lowers your mined gems.
+- Spawn timer stops at a warp instead of counting the pause after it.
+- Fixed breaks counting twice after a restart.
+- Fixed Auction House items saved at their NPC price while Auction House prices couldn't load.
+- Recordings no longer stall the game when they start or stop.
+- Small HUD editor fixes.
 
 ## 0.25.0 (2026-11-18)
 
