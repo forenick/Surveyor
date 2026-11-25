@@ -21,6 +21,7 @@ import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.settings.MoneySettings.OldShafts;
+import dev.skysurveyor.settings.MoneySettings.SellPrice;
 
 // prices refresh on shaft entry + journal open, not on a timer, so no traffic when not shafting
 public final class LiveMoney {
@@ -180,7 +181,9 @@ public final class LiveMoney {
 	// null = no tax to take off
 	private MoneySettings untaxedSettings() {
 		MoneySettings settings = settings();
-		return settings.isIronman() || settings.bazaarTax() == 0 ? null : settings.withBazaarTax(0);
+		// insta-sell or npc: w/o tax the bazaar can win where the npc got it, so no honest tax line
+		return settings.isIronman() || settings.bazaarTax() == 0 || settings.sellPrice() == SellPrice.BEST ? null
+				: settings.withBazaarTax(0);
 	}
 
 	// containsKey bc null = no prices is cached too

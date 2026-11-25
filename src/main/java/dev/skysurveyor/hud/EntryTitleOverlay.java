@@ -32,7 +32,8 @@ public final class EntryTitleOverlay {
 
 	private String verdict(Shaft shaft) {
 		if (!settings.get().isVerdict()) return null;
-		Verdict verdict = Verdict.of(Surveyor.GUIDE.guide(), Surveyor.GUIDE.numbers(), shaft.id().type(), shaft.corpses());
+		// cached, a rebuild here stalls a frame. LiveHud.onTick rebuilds it in a shaft
+		Verdict verdict = Verdict.of(Surveyor.GUIDE.cachedGuide(), Surveyor.GUIDE.cachedNumbers(), shaft.id().type(), shaft.corpses());
 		return verdict == null ? null : verdict.text();
 	}
 

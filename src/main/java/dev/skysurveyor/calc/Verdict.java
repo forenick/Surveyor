@@ -50,11 +50,23 @@ public record Verdict(State state, double gain) {
 
 	// share of the mining time still ahead, setup left out
 	public static double left(ShaftModel.Guide guide, YourNumbers numbers, long insideMillis) {
+		return left(guide, numbers, insideMillis, 0);
+	}
+
+	// placed = campfires used, their minutes are mining too. against the no campfire shaft, so can go past 1
+	public static double left(ShaftModel.Guide guide, YourNumbers numbers, long insideMillis, int placed) {
 		double setup = Math.min(numbers.get(NumberId.SETUP), guide.freeze());
 		double mining = guide.freeze() - setup;
 		if (mining <= 0) return 0;
 		double done = Math.max(0, insideMillis / 1000.0 - setup);
-		return Math.max(0, (mining - done) / mining);
+		return Math.max(0, (mining + campfireSeconds(guide, placed) - done) / mining);
+	}
+
+	// time the campfires placed add, each less than the one before
+	private static double campfireSeconds(ShaftModel.Guide guide, int placed) {
+		if (placed <= 0) return 0;
+		double perCold = ColdModel.exposure(guide.freeze()) / ColdModel.FREEZE_COLD;
+		return ColdModel.secondsUntil(ColdModel.FREEZE_COLD + ColdModel.CAMPFIRE_COLD * placed, perCold) - guide.freeze();
 	}
 
 	private static int lapis(List<Corpse> corpses) {

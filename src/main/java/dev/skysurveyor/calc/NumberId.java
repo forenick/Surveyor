@@ -43,7 +43,8 @@ public enum NumberId {
 	EXTRA_ROLL("extra_roll", "Extra loot roll", Segment.SHAFTS, Kind.PERCENT,
 			"Share of your corpses with a +1 bonus drop: Gifts from the Departed and corpse milestones."),
 	CLOSE_CALL("close_call", "Close call inside", Segment.SHAFTS, Kind.COINS,
-			"A gain smaller than this either way shows yellow. About what the model can be off by.");
+			"A gain smaller than this either way shows yellow. About what the model can be off by. The Shaft gain and Campfire "
+					+ "gain HUD colours stay at 1M, change those in Edit HUD.");
 
 	public enum Segment {
 		PLAY("How you play"),
@@ -145,10 +146,15 @@ public enum NumberId {
 				case COINS -> parseCoins(t);
 				case TICKS, DECIMAL, ROUGH -> Double.parseDouble(t.startsWith("x") ? t.substring(1) : t);
 			};
-			return value == null || !Double.isFinite(value) || value < 0 || !inRange(value) ? null : value;
+			return value == null || !valid(value) ? null : value;
 		} catch (NumberFormatException e) {
 			return null;
 		}
+	}
+
+	// typed or hand edited in config.json
+	public boolean valid(double value) {
+		return Double.isFinite(value) && value >= 0 && inRange(value);
 	}
 
 	// keeps the model away from 0 ticks and the like

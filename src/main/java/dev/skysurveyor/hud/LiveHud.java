@@ -339,7 +339,7 @@ public final class LiveHud {
 		ShaftModel.Guide guide = Surveyor.GUIDE.guide();
 		YourNumbers numbers = Surveyor.GUIDE.numbers();
 		if (guide == null) return null;
-		double left = Verdict.left(guide, numbers, now - shaft.enteredAt());
+		double left = Verdict.left(guide, numbers, now - shaft.enteredAt(), shaft.campfiresPlaced().size());
 		List<String> parts = new ArrayList<>();
 		Map<String, CorpseCount> counts = CorpseCounts.of(shaft);
 		for (CorpseType type : List.of(CorpseType.TUNGSTEN, CorpseType.UMBER)) {

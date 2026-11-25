@@ -62,6 +62,7 @@ public final class EntryTitle {
 	public Text text(long now, double seconds) {
 		if (shaft == null || shaft.id() == null) return null;
 		List<String> lines = lines(shaft);
+		// verdict left out, a price refresh moving its gain isnt news
 		if (!lines.equals(lastLines)) {
 			if (lastLines != null) changedAt = now;
 			lastLines = lines;
@@ -73,6 +74,12 @@ public final class EntryTitle {
 		}
 		float in = Math.min(1, (now - shownAt) / (float) FADE_IN_MILLIS);
 		float out = Math.min(1, left / (float) FADE_OUT_MILLIS);
+		// once the corpses are known, the lapis decide it
+		String line = corpses(shaft.corpses()) == null ? null : verdict.apply(shaft);
+		if (line != null) {
+			lines = new ArrayList<>(lines);
+			lines.add(line);
+		}
 		return new Text(title(shaft), lines, Math.max(0, Math.min(in, out)));
 	}
 
@@ -91,9 +98,6 @@ public final class EntryTitle {
 		if (corpses != null) lines.add(corpses);
 		if (hasFossil.test(shaft.id().id())) lines.add("§dFossil");
 		for (String buff : shaft.mayhemBuffs()) lines.add("§7Mayhem: §f" + buff);
-		// once the corpses are known, the lapis decide it
-		String line = corpses == null ? null : verdict.apply(shaft);
-		if (line != null) lines.add(line);
 		return lines;
 	}
 

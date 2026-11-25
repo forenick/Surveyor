@@ -415,6 +415,7 @@ final class GuidePanel {
 		boolean anyTyped = yours.numbers().values().stream().anyMatch(n -> n.source() == Source.SET);
 		if (anyTyped) {
 			var reset = PackButton.button(Component.literal("§fReset all"), b -> {
+				fields.clear();
 				Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withoutTyped()));
 				screen.rebuild(true);
 			});
@@ -597,8 +598,20 @@ final class GuidePanel {
 	}
 
 	private void reset(NumberId id) {
+		// else saveTyped puts unsaved text back
+		fields.clear();
 		Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withTyped(id.key(), null)));
 		screen.rebuild(true);
+	}
+
+	// every field w/ new text that parses, w/o a rebuild. bad text = dropped
+	void saveTyped() {
+		for (Field field : fields) {
+			String text = field.box.getValue();
+			Double value = text.equals(field.shown) ? null : field.id.parse(text);
+			if (value != null) Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withTyped(field.id.key(), value)));
+		}
+		fields.clear();
 	}
 
 	// caxton: text set at 0 width can scroll its 1st letter out
@@ -608,12 +621,12 @@ final class GuidePanel {
 		}
 	}
 
-	// polled every tick, caxton cancels onValueChange. a field u leave is saved
+	// polled every tick, caxton cancels onValueChange. a field u leave is saved by the rebuild, bad text = the old value back
 	void poll() {
 		for (Field field : fields) {
 			boolean focused = field.box.isFocused();
 			if (field.wasFocused && !focused) {
-				commit(field);
+				screen.rebuild(true);
 				return;
 			}
 			field.wasFocused = focused;
@@ -624,21 +637,11 @@ final class GuidePanel {
 	boolean enter() {
 		for (Field field : fields) {
 			if (field.box.isFocused()) {
-				commit(field);
+				screen.rebuild(true);
 				return true;
 			}
 		}
 		return false;
-	}
-
-	private void commit(Field field) {
-		String text = field.box.getValue();
-		Double value = text.equals(field.shown) ? null : field.id.parse(text);
-		if (value != null) {
-			Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withTyped(field.id.key(), value)));
-		}
-		// bad text = the old value back
-		screen.rebuild(true);
 	}
 
 	private static void tip(UIComponent component, List<String> lines) {

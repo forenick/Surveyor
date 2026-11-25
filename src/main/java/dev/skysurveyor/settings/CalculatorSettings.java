@@ -6,6 +6,8 @@ import java.util.Map;
 import com.google.gson.JsonElement;
 import com.google.gson.annotations.SerializedName;
 
+import dev.skysurveyor.calc.NumberId;
+
 // "calculator" in config.json. typed = NumberId key -> the players own value (Docs/calculator-design.md). keys never rename
 public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot) {
 	// wiki table, nicks pick 2026-11-25 (research/16)
@@ -33,7 +35,10 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot) {
 		if (typed != null && typed.isJsonObject()) {
 			for (Map.Entry<String, JsonElement> e : typed.getAsJsonObject().entrySet()) {
 				JsonElement value = e.getValue();
-				if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber() && Double.isFinite(value.getAsDouble())) {
+				// same limits as typing it, 0 ticks would divide by 0. unknown keys kept
+				NumberId id = NumberId.byKey(e.getKey());
+				if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber() && Double.isFinite(value.getAsDouble())
+						&& (id == null || id.valid(value.getAsDouble()))) {
 					values.put(e.getKey(), value.getAsDouble());
 				}
 			}

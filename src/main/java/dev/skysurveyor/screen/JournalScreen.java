@@ -319,7 +319,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			return;
 		}
 		int changes = Surveyor.MONEY.changes();
-		if (changes == moneyChanges) return;
+		// caught up once the typing ends
+		if (changes == moneyChanges || busy()) return;
 		moneyChanges = changes;
 		rebuild(true);
 	}
@@ -427,6 +428,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	// keepScroll = same view w/ new prices or size, scrolls stay put
 	void rebuild(boolean keepScroll) {
+		// a tab, range or button click rebuilds before poll() sees the field go
+		guide.saveTyped();
 		List<KeptScroll> before = keepScroll ? List.copyOf(scrolls) : List.of();
 		List<Double> offsets = before.stream().map(KeptScroll::offset).toList();
 		scrolls.clear();

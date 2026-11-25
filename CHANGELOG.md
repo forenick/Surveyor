@@ -4,9 +4,19 @@
 
 ## Unreleased
 
+### 0.27.0-alpha.2
+
+- Key corpse loot setting now changes the Guide tab and Keys line right away.
+- Keys line counts the time your campfires add.
+- No Bazaar tax line with Insta-sell or NPC.
+- Last 7 days on the Guide tab drops old sessions without waiting for a new shaft.
+- A number typed on the Guide tab is kept when you click elsewhere before pressing Enter.
+- The entry title no longer stays up longer when prices refresh.
+- Small Guide tab fixes.
+
 ### 0.27.0-alpha.1
 
-- Freeze in HUD line: time left until you freeze in the shaft you're in. It follows how fast your Cold builds, so buffs, potions and campfires are in it.
+- Freeze in HUD line: time left until you freeze in the shaft you're in.
 - Guide tab in the journal: your freeze time, campfire time and spawn gem, and every number the shaft guide works with, tracked from your own shafts.
 - Click a number on the Guide tab to type your own, right-click it to go back to the tracked one.
 - The journal title steps aside on narrow screens so Settings and Edit HUD still fit.

@@ -55,6 +55,11 @@ class VerdictTest {
 		assertEquals(1, Verdict.left(keyed, NICK, 30_000), 1e-9, "still setting up");
 		assertEquals(0.5, Verdict.left(keyed, NICK, 413_500), 1e-9);
 		assertEquals(0, Verdict.left(keyed, NICK, 900_000), 1e-9);
+		// a campfire: its minutes are mining still ahead (683 s of mining w/o one)
+		double perCold = ColdModel.exposure(755) / 100;
+		double campfire = ColdModel.secondsUntil(150, perCold) - 755;
+		assertEquals((683 + campfire - 828) / 683, Verdict.left(keyed, NICK, 900_000, 1), 1e-9, "past the old freeze, still mining");
+		assertEquals(Verdict.left(keyed, NICK, 413_500), Verdict.left(keyed, NICK, 413_500, 0), 1e-12);
 	}
 
 	@Test

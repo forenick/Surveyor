@@ -22,6 +22,8 @@ import dev.skysurveyor.settings.CalculatorSettings.KeyLoot;
 public final class LiveGuide {
 	// kept while the game runs, not saved. ur play changes, so recent sessions
 	private static StatsRange range = StatsRange.LAST_5_SESSIONS;
+	// display choice
+	private static final long AGE_MILLIS = 3_600_000;
 
 	private int entries = -1;
 	private JournalEntry firstEntry;
@@ -29,7 +31,9 @@ public final class LiveGuide {
 	private MiningEntry firstMining;
 	private int changes = -1;
 	private Map<String, Double> typed;
+	private KeyLoot keyLoot;
 	private StatsRange builtRange;
+	private long builtAt;
 	private YourNumbers numbers;
 	private ShaftModel.Guide guide;
 
@@ -52,12 +56,26 @@ public final class LiveGuide {
 		return guide;
 	}
 
+	// last built, no rebuild. for the render thread, the hud tick keeps it fresh. null = not built yet
+	public YourNumbers cachedNumbers() {
+		return numbers;
+	}
+
+	public ShaftModel.Guide cachedGuide() {
+		return guide;
+	}
+
 	private void update() {
 		LiveJournal journal = Surveyor.JOURNAL;
 		Map<String, Double> nowTyped = Surveyor.SETTINGS.get().calculator().typed();
+		KeyLoot nowKeyLoot = Surveyor.SETTINGS.get().calculator().keyLoot();
 		int nowChanges = Surveyor.MONEY.changes();
-		if (journal.entryCount() == entries && journal.firstEntry() == firstEntry && journal.miningCount() == mining
-				&& journal.firstMining() == firstMining && nowChanges == changes && nowTyped.equals(typed) && builtRange == range) {
+		long now = System.currentTimeMillis();
+		// last 7 days drops old sessions w/o a journal change
+		boolean aged = range == StatsRange.LAST_7_DAYS && now - builtAt >= AGE_MILLIS;
+		if (!aged && journal.entryCount() == entries && journal.firstEntry() == firstEntry && journal.miningCount() == mining
+				&& journal.firstMining() == firstMining && nowChanges == changes && nowTyped.equals(typed) && nowKeyLoot == keyLoot
+				&& builtRange == range) {
 			return;
 		}
 		entries = journal.entryCount();
@@ -66,9 +84,11 @@ public final class LiveGuide {
 		firstMining = journal.firstMining();
 		changes = nowChanges;
 		typed = nowTyped;
+		keyLoot = nowKeyLoot;
 		builtRange = range;
+		builtAt = now;
 		List<SessionSummary> sessions = JournalStats.sessions(journal.entries(), journal.mining(0), journal.breaks());
-		numbers = learn(range.sessions(sessions, System.currentTimeMillis()), nowTyped);
+		numbers = learn(range.sessions(sessions, now), nowTyped);
 		PriceRules rules = Surveyor.MONEY.rules();
 		if (rules != null) numbers = withKeyLoot(numbers, rules);
 		guide = run(numbers);
