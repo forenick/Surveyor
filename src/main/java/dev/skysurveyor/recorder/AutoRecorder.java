@@ -33,19 +33,16 @@ public final class AutoRecorder {
 
 	public void onTick(Minecraft client) {
 		if (++tick % CHECK_TICKS != 0) return;
+		// file couldnt be written, no retry every second
+		Long failed = recorder.takeFailedAuto();
+		if (failed != null) rule.stoppedByHand(failed);
 		boolean on = settings.get().dev().autoRecord() == DevSettings.AutoRecord.MINING_AREAS;
 		Journal.Session session = activeSession.apply(System.currentTimeMillis());
 		Long id = session == null ? null : session.id();
 		switch (rule.next(on, recorder.isRecording(), recorder.autoSession(), id, inArea.getAsBoolean())) {
 			case START -> {
-				try {
-					recorder.start(client, id, false);
-					chat(client, "§7[Surveyor] Auto-recording started.");
-				} catch (IOException e) {
-					ShaftRecorder.LOGGER.error("Could not start auto recording", e);
-					// no retry every second
-					rule.stoppedByHand(id);
-				}
+				recorder.start(client, id, false);
+				chat(client, "§7[Surveyor] Auto-recording started.");
 			}
 			case STOP -> {
 				Path file = recorder.stop();

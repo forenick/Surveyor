@@ -5,6 +5,10 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 
+import dev.skysurveyor.detection.ShaftEvent;
+import dev.skysurveyor.detection.ShaftEvent.ColdChanged;
+import dev.skysurveyor.detection.ShaftEvent.FossilEssence;
+
 // last events, unmatched chat + errors for /sv debug log. any thread
 public final class EventLog {
 	// display choice
@@ -19,6 +23,11 @@ public final class EventLog {
 
 	private final Deque<Line> lines = new ArrayDeque<>();
 	private int unmatched;
+
+	// fossil bars come 2 to 3 per block, cold every few secs. theyd push the shaft events + errors out
+	public static boolean keeps(ShaftEvent event) {
+		return !(event instanceof FossilEssence || event instanceof ColdChanged);
+	}
 
 	public synchronized void add(long at, Kind kind, String text) {
 		lines.addLast(new Line(at, kind, text));

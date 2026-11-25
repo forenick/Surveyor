@@ -24,6 +24,14 @@ class ChatWatchTest {
 		assertNull(watch.unmatched("   "));
 	}
 
+	// made up lines, screen + lore patterns would call them known
+	@Test
+	void screenAndLorePatternsDontCount() {
+		assertEquals("Unlocked Cold Resistance II", watch.unmatched("§aUnlocked §bCold Resistance II"));
+		assertEquals("Cold Resistance IV (51:12)", watch.unmatched("§bCold Resistance IV §7(51:12)"));
+		assertNull(watch.unmatched("§a§lBUFF! §fYou splashed yourself with §bCold Resistance IV§f!"), "consumable.buff is chat");
+	}
+
 	@Test
 	void keyIgnoresNumbers() {
 		assertEquals(ChatWatch.key("Your Cold went to 12,345!"), ChatWatch.key("Your Cold went to 7!"));

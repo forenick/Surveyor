@@ -11,6 +11,9 @@ import dev.skysurveyor.util.Resources;
 public final class ChatWatch {
 	private static final String RESOURCE = "/skysurveyor/dev_watch.txt";
 	private static final Pattern DIGITS = Pattern.compile("\\d[\\d,.]*");
+	// not chat: scoreboard, tab list, footer, screens, lore, action bar, the recorders rank finder.
+	// effect.screen_name alone matches any line ending in II
+	private static final List<String> NOT_CHAT = List.of("scoreboard.", "tab.", "effect.", "fossil.", "consumable.duration", "recorder.");
 
 	private final List<String> words;
 	private final TextPatterns patterns;
@@ -31,11 +34,18 @@ public final class ChatWatch {
 		String text = TextPatterns.clean(legacy);
 		if (text.isBlank()) return null;
 		String lower = text.toLowerCase(Locale.ROOT);
-		// words 1st, cheap. matchesAny covers chat.private too
+		// words 1st, cheap. chat keys cover chat.private too
 		for (String word : words) {
-			if (lower.contains(word)) return patterns.matchesAny(text) ? null : text;
+			if (lower.contains(word)) return patterns.matchesAny(text, ChatWatch::chatKey) ? null : text;
 		}
 		return null;
+	}
+
+	static boolean chatKey(String key) {
+		for (String prefix : NOT_CHAT) {
+			if (key.startsWith(prefix)) return false;
+		}
+		return true;
 	}
 
 	// same msg w/ other numbers = one mark per file

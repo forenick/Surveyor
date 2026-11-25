@@ -221,13 +221,22 @@ class ShaftValueTest {
 	@Test
 	void snapshotsLeaveOldBinsOut() {
 		long at = 1_000_000_000L;
-		PriceBook book = PriceBook.EMPTY.withBins(Map.of("CAGED_WISP", 60_000_000.0), at)
-				.withBazaar(Map.of("FINE_JADE_GEM", bz(28_000, 30_000)), at + 3 * 24 * 60 * 60_000L);
-		PriceBook saved = LiveMoney.forSnapshot(book, at + 3 * 24 * 60 * 60_000L + 60_000);
-		assertNull(saved.get("CAGED_WISP"));
-		assertEquals(28_000, saved.get("FINE_JADE_GEM").buyOrder(), 1e-6);
-		assertEquals(60_000_000.0, LiveMoney.forSnapshot(book.withBins(Map.of("CAGED_WISP", 60_000_000.0), at + 3 * 24 * 60 * 60_000L),
-				at + 3 * 24 * 60 * 60_000L + 60_000).get("CAGED_WISP").lowestBin(), 1e-6);
+		long end = at + 3 * 24 * 60 * 60_000L + 60_000;
+		// made up npc prices, the live book always has them from the item list
+		PriceBook book = PriceBook.EMPTY.withBins(Map.of("CAGED_WISP", 60_000_000.0, "FINE_JADE_GEM", 1.0), at)
+				.withBazaar(Map.of("FINE_JADE_GEM", bz(28_000, 30_000)), at + 3 * 24 * 60 * 60_000L)
+				.withNpc(Map.of("CAGED_WISP", 50_000.0, "FINE_JADE_GEM", 3_000.0));
+		ShaftValue.Prices saved = LiveMoney.forSnapshot(book, end);
+		assertNull(saved.get("CAGED_WISP"), "ah item w/ an npc price isnt saved at npc");
+		assertEquals(new ItemPrice(28_000.0, 30_000.0, null, 3_000.0), saved.get("FINE_JADE_GEM"));
+		// layered = todays bin once it comes back
+		JournalEntry withSaved = entry().withPrices(ShaftValue.snapshot(saved, (prices, used) -> {
+			prices.get("CAGED_WISP");
+			prices.get("FINE_JADE_GEM");
+		}));
+		assertFalse(withSaved.prices().containsKey("CAGED_WISP"));
+		assertEquals(60_000_000.0, LiveMoney.forSnapshot(book.withBins(Map.of("CAGED_WISP", 60_000_000.0), at + 3 * 24 * 60 * 60_000L), end)
+				.get("CAGED_WISP").lowestBin(), 1e-6);
 		assertNull(LiveMoney.forSnapshot(PriceBook.EMPTY, at));
 	}
 

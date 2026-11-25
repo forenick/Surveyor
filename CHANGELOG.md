@@ -4,6 +4,15 @@
 
 ## Unreleased
 
+### 0.26.0-alpha.33
+
+- Fixed Auction House items saved at their NPC price while Auction House prices couldn't load.
+- Stopping your own recording no longer turns Auto-record off for the session.
+- /sv debug log and the debug overlay no longer fill up with Fossil Essence and Cold changes.
+- Recordings mark unknown chat that ends in a level, like II.
+- Recordings no longer stall the game when they start or stop.
+- A patterns.txt can add player ranks for anonymized recordings.
+
 ### 0.26.0-alpha.32
 
 - Consumable timers show whole minutes, like the tab list.

@@ -161,8 +161,8 @@ public class Surveyor implements ClientModInitializer {
 		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
 			// before journal.close, else the shaft ur in is lost
 			Guard.run("quit", TRACKER::onQuit);
-			// after onQuit, so the last shaft is in the recording
-			Guard.run("recorder stop", RECORDER::stop);
+			// after onQuit, so the last shaft is in the recording. waits, the recorder thread dies w/ the game
+			Guard.run("recorder stop", () -> RECORDER.stop(true));
 			Guard.run("journal close", JOURNAL::close);
 			Guard.run("hud close", HUD::close);
 			// queues its save, before the io thread closes
@@ -177,7 +177,9 @@ public class Surveyor implements ClientModInitializer {
 		TRACKER.addListener(ENTRY_TITLE::onEvent);
 		TRACKER.addChatListener(JOURNAL::onChat);
 		TRACKER.addChatListener(EFFECTS::onChat);
-		TRACKER.addListener(event -> EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.EVENT, EventText.of(event)));
+		TRACKER.addListener(event -> {
+			if (EventLog.keeps(event)) EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.EVENT, EventText.of(event));
+		});
 		TRACKER.addChatListener(legacy -> {
 			String unmatched = CHAT_WATCH.unmatched(legacy);
 			if (unmatched == null) return;
@@ -310,17 +312,14 @@ public class Surveyor implements ClientModInitializer {
 
 	// extra = boss bar + sounds, to find out if hypixel uses them in the mines
 	private int startRecording(CommandContext<FabricClientCommandSource> context, boolean extra) {
-		try {
-			Path file = RECORDER.start(context.getSource().getClient(), null, extra);
-			context.getSource().sendFeedback(Component.literal("§a[Surveyor] Recording to " + file.getFileName()));
-		} catch (IOException e) {
-			context.getSource().sendError(Component.literal("[Surveyor] Could not start recording: " + e.getMessage()));
-		}
+		Path file = RECORDER.start(context.getSource().getClient(), null, extra);
+		context.getSource().sendFeedback(Component.literal("§a[Surveyor] Recording to " + file.getFileName()));
 		return 1;
 	}
 
 	private int stopRecording(CommandContext<FabricClientCommandSource> context) {
-		AUTO_RECORD.stoppedByHand();
+		// only an auto one, stopping ur own test recording keeps auto record on
+		if (RECORDER.autoSession() != null) AUTO_RECORD.stoppedByHand();
 		Path file = RECORDER.stop();
 		context.getSource().sendFeedback(Component.literal(file == null
 				? "§e[Surveyor] Not recording."

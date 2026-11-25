@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -114,10 +115,11 @@ public final class TextPatterns {
 		return match(key, text) != null;
 	}
 
-	// any pattern of any key
-	public boolean matchesAny(String text) {
-		for (List<Pattern> candidates : patterns.values()) {
-			for (Pattern pattern : candidates) {
+	// any pattern of the keys asked for
+	public boolean matchesAny(String text, Predicate<String> keys) {
+		for (Map.Entry<String, List<Pattern>> entry : patterns.entrySet()) {
+			if (!keys.test(entry.getKey())) continue;
+			for (Pattern pattern : entry.getValue()) {
 				if (pattern.matcher(text).find()) return true;
 			}
 		}

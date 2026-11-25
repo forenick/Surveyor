@@ -85,6 +85,8 @@ sacks.other            ^  (?<sign>[+-])(?<count>[\d,]+) other items\.$
 chat.private           ^(?:From|To) \S
 chat.private           ^(?:Guild|Officer|Party|Co-op|Friend) > \S
 chat.private           ^\[\d+\] [^:]+:\s
+# anonymize: "[MVP+] Name" anywhere in a line, also players not in this lobby. vip/mvp from recordings, rest hypixel staff ranks
+recorder.ranked        \[(?:VIP|MVP|YOUTUBE|ADMIN|GM|MOD|HELPER|OWNER)\+*] (?<name>[A-Za-z0-9_]{3,16})(?![A-Za-z0-9_])
 
 # consumable timers, Docs/consumables-design.md. item names + lore from held items (recording 2026-11-08)
 consumable.pristine_potato  ^Chilled Pristine Potato$

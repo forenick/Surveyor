@@ -1,7 +1,5 @@
 package dev.skysurveyor.recorder;
 
-import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -55,7 +53,6 @@ import dev.skysurveyor.mixin.BossHealthOverlayAccessor;
 import dev.skysurveyor.mixin.PlayerTabOverlayAccessor;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.Settings;
-import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.GameText;
 import dev.skysurveyor.util.Guard;
 import dev.skysurveyor.util.TextUtil;
@@ -70,8 +67,14 @@ public final class ShaftRecorder {
 	// keeps player chat out of recordings
 	private static final TextPatterns PATTERNS = TextPatterns.defaults();
 
+	// display choice, only on game close
+	private static final long CLOSE_WAIT_MILLIS = 5_000;
+
 	private RecordingWriter writer;
 	private Long autoSession;
+	private Long failedAuto;
+	private String lastName;
+	private int sameName;
 	private final Set<String> marked = new HashSet<>();
 	private final NameMask names = NameMask.defaults();
 	private boolean anonymize;
@@ -98,19 +101,21 @@ public final class ShaftRecorder {
 	}
 
 	// manual
-	public Path start(Minecraft client) throws IOException {
+	public Path start(Minecraft client) {
 		return start(client, null, false);
 	}
 
-	// session != null = auto record, stops when that session ends. extra = boss bar + sounds too
-	public Path start(Minecraft client, Long session, boolean extra) throws IOException {
+	// session != null = auto record, stops when that session ends. extra = boss bar + sounds too.
+	// file opens on the recorder thread, a failure shows up in onTick
+	public Path start(Minecraft client, Long session, boolean extra) {
 		stop();
-		Path folder = folder(client);
 		String name = LocalDateTime.now().format(FILE_NAME);
-		Path file = folder.resolve(name + EXTENSION);
-		// 2 starts in 1 second, dont overwrite the 1st
-		for (int i = 2; Files.exists(file); i++) file = folder.resolve(name + "_" + i + EXTENSION);
-		writer = new RecordingWriter(file);
+		// 2 starts in 1 second, so the name in chat is the real one. the writer still skips taken names
+		sameName = name.equals(lastName) ? sameName + 1 : 1;
+		lastName = name;
+		if (sameName > 1) name += "_" + sameName;
+		writer = new RecordingWriter(client.gameDirectory.toPath(), name, EXTENSION);
+		failedAuto = null;
 		startMillis = System.currentTimeMillis();
 		autoSession = session;
 		this.extra = extra;
@@ -144,11 +149,14 @@ public final class ShaftRecorder {
 			event.add("patternOverrides", overrides);
 		}
 		write(event);
-		return file;
+		return writer.file();
 	}
 
-	public static Path folder(Minecraft client) {
-		return DataFolder.in(client.gameDirectory.toPath()).resolve("recordings");
+	// session of an auto recording whose file couldnt be written, once. null = none
+	public Long takeFailedAuto() {
+		Long failed = failedAuto;
+		failedAuto = null;
+		return failed;
 	}
 
 	// null = manual or not recording
@@ -174,12 +182,18 @@ public final class ShaftRecorder {
 	}
 
 	public Path stop() {
+		return stop(false);
+	}
+
+	// wait = game closing, else the recorder thread finishes the file on its own
+	public Path stop(boolean wait) {
 		if (writer == null) {
 			return null;
 		}
 		write(event("stop"));
 		Path file = writer.file();
 		writer.close();
+		if (wait) writer.awaitClosed(CLOSE_WAIT_MILLIS);
 		writer = null;
 		return file;
 	}
@@ -320,6 +334,13 @@ public final class ShaftRecorder {
 	public void onTick(Minecraft client) {
 		// counts while off too, same ticks as LiveTracker
 		tick++;
+		if (writer != null && writer.failure() != null) {
+			String why = writer.failure();
+			failedAuto = autoSession;
+			writer.close();
+			writer = null;
+			client.gui.hud.getChat().addClientSystemMessage(Component.literal("§c[Surveyor] Could not write the recording: " + why));
+		}
 		if (writer == null) return;
 		if (client.level != lastLevel) {
 			lastLevel = client.level;

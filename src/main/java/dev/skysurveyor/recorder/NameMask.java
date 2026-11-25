@@ -24,8 +24,6 @@ public final class NameMask {
 	// valid mc names. hypixels fake tab entries (!A-a) + npcs w/ odd names fall out here
 	private static final Pattern NAME = Pattern.compile("[A-Za-z0-9_]{3,16}");
 	private static final Pattern TOKEN = Pattern.compile("[A-Za-z0-9_]+");
-	// "[MVP+] Name", catches players not in this lobby too (party invites, auctions). vip/mvp from recordings, rest hypixel staff ranks
-	private static final Pattern RANKED = Pattern.compile("\\[(?:VIP|MVP|YOUTUBE|ADMIN|GM|MOD|HELPER|OWNER)\\+*] ([A-Za-z0-9_]{3,16})(?![A-Za-z0-9_])");
 	// line structure, not game text. a player named "mark" would break replay
 	private static final Set<String> STRUCTURE = Set.of("type", "auto", "category", "version", "event", "sound", "source", "color", "item",
 			"block");
@@ -33,13 +31,20 @@ public final class NameMask {
 			"/skysurveyor/shaft_types.txt", "/skysurveyor/item_names.txt", "/skysurveyor/dev_watch.txt");
 
 	private final Set<String> vocabulary;
+	// recorder.ranked, w/ any patterns.txt override
+	private final TextPatterns patterns;
 	private final Map<String, String> masks = new HashMap<>();
 	// not names, so the online list check skips them fast
 	private final Set<String> rejected = new HashSet<>();
 	private int next = 1;
 
 	NameMask(Set<String> vocabulary) {
+		this(vocabulary, TextPatterns.defaults());
+	}
+
+	NameMask(Set<String> vocabulary, TextPatterns patterns) {
 		this.vocabulary = vocabulary.stream().map(w -> w.toLowerCase(Locale.ROOT)).collect(Collectors.toSet());
+		this.patterns = patterns;
 	}
 
 	// a player named like a game word (Jasper, Umber) keeps the word, else "Jasper Gemstone" would break
@@ -126,8 +131,11 @@ public final class NameMask {
 		} else if (element.isJsonPrimitive() && element.getAsJsonPrimitive().isString()) {
 			String text = element.getAsString();
 			if (text.indexOf(']') < 0) return;
-			Matcher matcher = RANKED.matcher(TextPatterns.strip(text));
-			while (matcher.find()) add(matcher.group(1));
+			Matcher matcher = patterns.match("recorder.ranked", TextPatterns.strip(text));
+			if (matcher == null) return;
+			do {
+				add(matcher.group("name"));
+			} while (matcher.find());
 		}
 	}
 

@@ -7,6 +7,8 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
 
+import dev.skysurveyor.detection.TextPatterns;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class NameMaskTest {
@@ -77,6 +79,16 @@ class NameMaskTest {
 		assertEquals("Party > Player1 hi", line.get("text").getAsString());
 		assertEquals("§9The party leader, §b[MVP§c+§b] Player1 §ehas disconnected", line.get("legacy").getAsString());
 		assertEquals("[NPC] Kalhuiki", mask.apply("[NPC] Kalhuiki"), "npcs arent ranks");
+	}
+
+	// made up rank, a patterns.txt override adds it w/o a release
+	@Test
+	void anOverrideAddsARank() {
+		TextPatterns patterns = TextPatterns.builtInWith(List.of("recorder.ranked \\[NEWRANK] (?<name>[A-Za-z0-9_]{3,16})"));
+		NameMask mask = new NameMask(Set.of(), patterns);
+		JsonObject line = JsonParser.parseString("{\"type\":\"chat\",\"legacy\":\"§d[NEWRANK] Alex_9 §ejoined the party\"}").getAsJsonObject();
+		mask.apply(line);
+		assertEquals("§d[NEWRANK] Player1 §ejoined the party", line.get("legacy").getAsString());
 	}
 
 	@Test
