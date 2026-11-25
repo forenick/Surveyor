@@ -1,0 +1,104 @@
+package dev.skysurveyor.gametest;
+
+import java.lang.reflect.Field;
+
+import io.wispforest.owo.ui.base.BaseOwoScreen;
+import io.wispforest.owo.ui.component.ButtonComponent;
+import io.wispforest.owo.ui.core.OwoUIAdapter;
+import io.wispforest.owo.ui.core.ParentUIComponent;
+import io.wispforest.owo.ui.core.UIComponent;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import org.lwjgl.glfw.GLFW;
+
+import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.hud.EditHudScreen;
+import dev.skysurveyor.screen.JournalScreen;
+import dev.skysurveyor.screen.SettingsScreen;
+
+public class ScreenShots implements FabricClientGameTest {
+	// nick's screenshot rule: 1920x1080 at scale 2, 3, 4
+	private static final int[] SCALES = {2, 3, 4};
+
+	@Override
+	public void runTest(ClientGameTestContext context) {
+		context.getInput().resizeWindow(1920, 1080);
+		// journal item icons need a world
+		try (TestSingleplayerContext world = context.worldBuilder().create()) {
+			world.getConnection().waitForChunksRender();
+			parkCursor(context);
+			for (int scale : SCALES) {
+				setScale(context, scale);
+				Surveyor.MONEY.refresh();
+				context.setScreen(JournalScreen::new);
+				context.waitTicks(20);
+				context.takeScreenshot("journal-scale" + scale);
+
+				clickButton(context, "Stats");
+				context.waitTicks(10);
+				context.takeScreenshot("stats-scale" + scale);
+
+				context.setScreen(() -> new SettingsScreen(null));
+				context.waitTicks(10);
+				context.takeScreenshot("settings-scale" + scale);
+
+				context.setScreen(() -> new EditHudScreen(null, Surveyor.HUD));
+				context.waitTicks(10);
+				context.takeScreenshot("hud-editor-scale" + scale);
+			}
+			context.setScreen(() -> null);
+		}
+	}
+
+	private static void setScale(ClientGameTestContext context, int scale) {
+		context.runOnClient(mc -> {
+			mc.options.guiScale().set(scale);
+			mc.resizeGui();
+		});
+	}
+
+	// owo buttons arent screen children, so clickScreenButton cant see them
+	private static void clickButton(ClientGameTestContext context, String text) {
+		double[] at = context.computeOnClient(mc -> {
+			ButtonComponent button = find(root(mc), text);
+			if (button == null) throw new AssertionError("No button " + text + " on " + mc.gui.screen());
+			int scale = mc.getWindow().getGuiScale();
+			return new double[]{(button.x() + button.width() / 2.0) * scale, (button.y() + button.height() / 2.0) * scale};
+		});
+		context.getInput().setCursorPos(at[0], at[1]);
+		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		parkCursor(context);
+	}
+
+	// corner, so no button or row shows hovered
+	private static void parkCursor(ClientGameTestContext context) {
+		context.getInput().setCursorPos(0, 0);
+	}
+
+	private static UIComponent root(Minecraft mc) {
+		try {
+			Field field = BaseOwoScreen.class.getDeclaredField("uiAdapter");
+			field.setAccessible(true);
+			return ((OwoUIAdapter<?>) field.get(mc.gui.screen())).rootComponent;
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError("Not an owo screen: " + mc.gui.screen(), e);
+		}
+	}
+
+	private static ButtonComponent find(UIComponent component, String text) {
+		if (component instanceof ButtonComponent button
+				&& text.equals(ChatFormatting.stripFormatting(button.getMessage().getString()))) {
+			return button;
+		}
+		if (component instanceof ParentUIComponent parent) {
+			for (UIComponent child : parent.children()) {
+				ButtonComponent found = find(child, text);
+				if (found != null) return found;
+			}
+		}
+		return null;
+	}
+}

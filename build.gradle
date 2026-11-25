@@ -69,6 +69,34 @@ tasks.register('replay', JavaExec) {
 	workingDir = projectDir
 }
 
+// screenshot checks: ./gradlew runClientGameTest, shots in build/run/clientGameTest/screenshots
+// not part of build/check, it opens a game window
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "skysurveyor-gametest"
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = true
+		// loom clears on every launch setup, ide sync too, wiped a run mid test
+		clearRunDirectory = false
+	}
+}
+
+def gameTestRun = layout.buildDirectory.dir('run/clientGameTest')
+def gameTestData = gameTestRun.map { it.dir('skysurveyor') }
+tasks.register('cleanGameTestRun', Delete) {
+	delete gameTestRun.map { it.dir('screenshots') }, gameTestRun.map { it.dir('saves') }, gameTestData
+}
+// real journal + hud from old-saves so the screens arent empty
+tasks.register('seedGameTestData', Copy) {
+	from('src/test/resources/old-saves/0.26.0-alpha.20') { exclude 'expected-*', 'hud.json' }
+	from('src/test/resources/old-saves/0.26.0-alpha.25') { include 'hud.json' }
+	into gameTestData
+	dependsOn 'cleanGameTestRun'
+}
+tasks.named('runClientGameTest') { dependsOn 'seedGameTestData' }
+
 // build fails until spotlessApply
 spotless {
 	java {
