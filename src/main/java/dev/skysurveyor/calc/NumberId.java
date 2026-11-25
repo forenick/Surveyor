@@ -37,6 +37,11 @@ public enum NumberId {
 			"Share of your shafts that are the gem you mine in the tunnels."),
 	EXTRA_CORPSE("extra_corpse", "Extra corpse", Segment.SHAFTS, Kind.PERCENT, "Share of your shafts with an extra corpse."),
 	LAPIS_SHARE("lapis_share", "Lapis, of all corpses", Segment.SHAFTS, Kind.PERCENT, "Share of corpses that are Lapis."),
+	KEY_LOOT("key_loot", "Key corpse loot", Segment.SHAFTS, Kind.COINS,
+			"What an Umber or Tungsten corpse gives on average. From the wiki's loot table at your prices, or your own average "
+					+ "(Key corpse loot setting)."),
+	EXTRA_ROLL("extra_roll", "Extra loot roll", Segment.SHAFTS, Kind.PERCENT,
+			"Share of your corpses with a +1 bonus drop: Gifts from the Departed and corpse milestones."),
 	CLOSE_CALL("close_call", "Close call inside", Segment.SHAFTS, Kind.COINS,
 			"A gain smaller than this either way shows yellow. About what the model can be off by.");
 

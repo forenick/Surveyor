@@ -9,6 +9,8 @@ import org.junit.jupiter.api.Test;
 import dev.skysurveyor.data.Patches;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.StatsRange;
+import dev.skysurveyor.money.ItemIds;
+import dev.skysurveyor.money.PriceRules;
 import dev.skysurveyor.settings.MoneySettings;
 
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -24,6 +26,13 @@ class LearnerNickTest {
 					e -> files.value(e, MoneySettings.DEFAULTS), e -> files.outside(e, MoneySettings.DEFAULTS), Map.of(),
 					Patches.defaults().newest().startMillis(), TextPatterns.defaults()), GameData.defaults());
 			System.out.println("== " + range.displayName() + ", spawn gem " + numbers.spawnGem());
+			PriceRules rules = new PriceRules(files.prices()::get, MoneySettings.DEFAULTS, ItemIds.bundled(Map.of()), TextPatterns.defaults());
+			CorpseLootTable.Value wiki = CorpseLootTable.value(CorpseLootTable.defaults().of("Umber"), row -> {
+				Double each = rules.each(row.name());
+				return each != null ? each : rules.sell(row.id());
+			}, numbers.get(NumberId.EXTRA_ROLL));
+			System.out.printf("  wiki key corpse loot %.0f (%.0f a roll, %.2f rolls), no price: %s%n", wiki.worth(), wiki.perRoll(), wiki.rolls(),
+					wiki.unpriced());
 			for (NumberId id : NumberId.values()) {
 				YourNumbers.Num num = numbers.num(id);
 				System.out.printf("  %-30s %10s  %-10s %s%n", id.displayName(), id.format(num.value()), num.source(),

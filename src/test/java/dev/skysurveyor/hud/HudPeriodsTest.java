@@ -46,7 +46,7 @@ class HudPeriodsTest {
 			Map.entry(HudValue.SINCE_LAST_SHAFT, "Since last shaft: "), Map.entry(HudValue.SESSION_TIME, "Session: "),
 			Map.entry(HudValue.SHAFT_TYPE, "Shaft: "), Map.entry(HudValue.SHAFT_TIME, "Time inside: "),
 			Map.entry(HudValue.SHAFT_CORPSES, "Corpses: "), Map.entry(HudValue.SHAFT_COLD, "Cold: "),
-			Map.entry(HudValue.SHAFT_CAMPFIRES, "Campfires: "), Map.entry(HudValue.FREEZE_IN, "Freeze in: "), Map.entry(HudValue.SHAFT_GAIN, "Shaft gain: "), Map.entry(HudValue.CAMPFIRE_GAIN, "Campfire: "), Map.entry(HudValue.FPS, "FPS: "), Map.entry(HudValue.PING, "Ping: "), Map.entry(HudValue.EFFICIENCY, "Efficiency: "),
+			Map.entry(HudValue.SHAFT_CAMPFIRES, "Campfires: "), Map.entry(HudValue.FREEZE_IN, "Freeze in: "), Map.entry(HudValue.SHAFT_GAIN, "Shaft gain: "), Map.entry(HudValue.CAMPFIRE_GAIN, "Campfire: "), Map.entry(HudValue.KEY_CORPSES, "Keys: "), Map.entry(HudValue.FPS, "FPS: "), Map.entry(HudValue.PING, "Ping: "), Map.entry(HudValue.EFFICIENCY, "Efficiency: "),
 			Map.entry(HudValue.TPS, "TPS: "), Map.entry(HudValue.CLOCK, "Clock: "), Map.entry(HudValue.MOD_VERSION, "Surveyor "),
 			Map.entry(HudValue.MINECRAFT_VERSION, "Minecraft "), Map.entry(HudValue.PRISTINE_POTATO, "Pristine Potato: "),
 			Map.entry(HudValue.FILET_O_FORTUNE, "Filet O' Fortune: "), Map.entry(HudValue.COLD_RESISTANCE, "Cold Resistance: "),
@@ -249,7 +249,7 @@ class HudPeriodsTest {
 		assertEquals(HudValue.SHAFTS_TODAY.periods(), HudValue.SESSION_SHAFTS.periods(), "same family both ways");
 		assertEquals("Today", HudValue.SHAFTS_TODAY.period(null).name());
 		assertEquals("Per hour", HudValue.SHAFTS_PER_HOUR.period(null).name());
-		assertEquals(36, HudValue.listed().stream().filter(HudValue::inAddLine).count(), "36 rows in Add line");
+		assertEquals(37, HudValue.listed().stream().filter(HudValue::inAddLine).count(), "37 rows in Add line");
 		assertEquals(HudValue.values().length, HudValue.listed().size(), "every value listed once");
 	}
 

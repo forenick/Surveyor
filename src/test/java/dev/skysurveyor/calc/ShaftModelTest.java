@@ -49,6 +49,9 @@ class ShaftModelTest {
 		v.put(NumberId.SPAWN, 106.0);
 		v.put(NumberId.NOT_MINING, 27.0);
 		v.put(NumberId.CLOSE_CALL, 1_000_000.0);
+		// research/16: wiki table at his prices, 5.80 rolls
+		v.put(NumberId.KEY_LOOT, 2_989_000.0);
+		v.put(NumberId.EXTRA_ROLL, 0.302);
 		return v;
 	}
 
@@ -90,6 +93,14 @@ class ShaftModelTest {
 				new double[] {-3285971.3, -3095077.0, -2904182.7, -2713288.3, -2522394.0});
 		gains(guide, "RUBY", new double[] {-3351526.4, -2870011.8, -2388497.2, -1906982.6, -1425467.9},
 				new double[] {-3618781.5, -3448347.9, -3277914.2, -3107480.6, -2937047.0});
+		// key corpse: pristine on the whole shaft (guide_model.py) + loot - key, keys at insta-buy (research/16)
+		ShaftModel.Guide keyed = ShaftModel.run(numbers(nick(), "PERI"), PRICES, CAMPFIRE,
+				Map.of("Tungsten", 3_213_703.1, "Umber", 3_705_229.4), DATA);
+		assertEquals(681_990.0, keyed.row("PERI").lapis().get(2).pristine(), 0.5);
+		assertEquals(705_966.3, keyed.row("JASP").lapis().get(0).pristine(), 0.5);
+		assertEquals(681_990.0 + 2_989_000 - 3_213_703.1, keyed.keyGain(keyed.row("PERI"), 2, "Tungsten"), 0.5);
+		assertEquals(681_990.0 + 2_989_000 - 3_705_229.4, keyed.keyGain(keyed.row("PERI"), 2, "Umber"), 0.5);
+		assertNull(guide.keyGain(guide.row("PERI"), 2, "Umber"), "no key price");
 		// green from the first lapis count at or above the close call band
 		assertEquals(1, guide.row("JASP").mineFrom());
 		assertEquals(2, guide.row("PERI").mineFrom());

@@ -55,3 +55,7 @@ start.lapis_share = 0.5
 start.spawn_gem = 0.0588
 # display choice
 start.close_call = 1000000
+# replaced by the wiki table at ur prices once prices are in
+start.key_loot = 0
+# none until ur corpses show a bonus drop
+start.extra_roll = 0

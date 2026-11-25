@@ -29,7 +29,10 @@ import org.slf4j.LoggerFactory;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.calc.FreezeClock;
+import dev.skysurveyor.calc.ShaftModel;
 import dev.skysurveyor.calc.Verdict;
+import dev.skysurveyor.calc.YourNumbers;
+import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.data.ItemNames;
 import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.detection.LiveTracker;
@@ -42,15 +45,18 @@ import dev.skysurveyor.hud.HudData.Totals;
 import dev.skysurveyor.hud.HudLayout.Box;
 import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.Breaks;
+import dev.skysurveyor.journal.CorpseCounts;
 import dev.skysurveyor.journal.Journal;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats;
+import dev.skysurveyor.journal.JournalStats.CorpseCount;
 import dev.skysurveyor.journal.LiveJournal;
 import dev.skysurveyor.journal.MetalYield;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.PersonalBests;
 import dev.skysurveyor.journal.ToastText;
 import dev.skysurveyor.mining.EfficiencyStats;
+import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.money.DropList;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.money.MoneyStats;
@@ -318,12 +324,33 @@ public final class LiveHud {
 				.freezeIn(freezeIn(shaft, now))
 				.shaftGain(shaftGain(shaft))
 				.campfireGain(campfireGain(shaft))
+				.keyCorpses(keyCorpses(shaft, now))
 				.efficiencyTrack(journal.efficiencyTrack(now), shaft == null || shaft.id() == null ? null : usualEfficiency().get(shaft.id().type()))
 				.recentSpawns(recentSpawns())
 				.consumables(consumables.get())
 				.game(game(client, now));
 		drops(client, session, shaft, live, changes, miningCount);
 		prepared = null;
+	}
+
+	// once per type, only ones not looted. the guides band colours them
+	private static String keyCorpses(Shaft shaft, long now) {
+		if (shaft == null || shaft.id() == null) return null;
+		ShaftModel.Guide guide = Surveyor.GUIDE.guide();
+		YourNumbers numbers = Surveyor.GUIDE.numbers();
+		if (guide == null) return null;
+		double left = Verdict.left(guide, numbers, now - shaft.enteredAt());
+		List<String> parts = new ArrayList<>();
+		Map<String, CorpseCount> counts = CorpseCounts.of(shaft);
+		for (CorpseType type : List.of(CorpseType.TUNGSTEN, CorpseType.UMBER)) {
+			CorpseCount count = counts.get(type.label());
+			if (count == null || count.looted() >= count.total()) continue;
+			Double gain = Verdict.key(guide, numbers, shaft.id().type(), shaft.corpses(), type.label(), left);
+			if (gain == null) continue;
+			String color = gain >= guide.band() ? "§a" : gain > -guide.band() ? "§e" : "§c";
+			parts.add(CorpseType.color(type.label()) + type.label() + " " + color + Coins.signed(gain));
+		}
+		return parts.isEmpty() ? null : String.join(" ", parts);
 	}
 
 	private static Double campfireGain(Shaft shaft) {

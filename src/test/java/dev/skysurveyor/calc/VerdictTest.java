@@ -44,6 +44,20 @@ class VerdictTest {
 	}
 
 	@Test
+	void keyCorpseLosesItsPristineAsTheShaftRunsOut() {
+		ShaftModel.Guide keyed = ShaftModel.run(NICK, ShaftModelTest.PRICES, 2_810_000.0, java.util.Map.of("Tungsten", 3_213_703.1),
+				GameData.defaults());
+		List<Corpse> corpses = corpses("Lapis", "Lapis", "Tungsten");
+		double start = 681_990.0 + 2_989_000 - 3_213_703.1;
+		assertEquals(start, Verdict.key(keyed, NICK, "PERI", corpses, "Tungsten", 1), 0.5);
+		assertEquals(start - 681_990.0 / 2, Verdict.key(keyed, NICK, "PERI", corpses, "Tungsten", 0.5), 0.5);
+		// 755 s freeze, 72 s setup: halfway through the mining is 413.5 s in
+		assertEquals(1, Verdict.left(keyed, NICK, 30_000), 1e-9, "still setting up");
+		assertEquals(0.5, Verdict.left(keyed, NICK, 413_500), 1e-9);
+		assertEquals(0, Verdict.left(keyed, NICK, 900_000), 1e-9);
+	}
+
+	@Test
 	void nothingToSay() {
 		assertNull(Verdict.of(GUIDE, NICK, "TUNG", corpses("Lapis")), "not a gem shaft");
 		assertNull(Verdict.of(GUIDE, NICK, "PERI", List.of()), "corpses not known yet");

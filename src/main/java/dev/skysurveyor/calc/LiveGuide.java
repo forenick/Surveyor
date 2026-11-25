@@ -1,10 +1,12 @@
 package dev.skysurveyor.calc;
 
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.data.Patches;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.JournalEntry;
@@ -14,6 +16,7 @@ import dev.skysurveyor.journal.LiveJournal;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.StatsRange;
 import dev.skysurveyor.money.PriceRules;
+import dev.skysurveyor.settings.CalculatorSettings.KeyLoot;
 
 // the guide for the entry title + hud, same range as the guide tab. redone when the journal, prices or typed numbers change. client thread
 public final class LiveGuide {
@@ -66,6 +69,8 @@ public final class LiveGuide {
 		builtRange = range;
 		List<SessionSummary> sessions = JournalStats.sessions(journal.entries(), journal.mining(0), journal.breaks());
 		numbers = learn(range.sessions(sessions, System.currentTimeMillis()), nowTyped);
+		PriceRules rules = Surveyor.MONEY.rules();
+		if (rules != null) numbers = withKeyLoot(numbers, rules);
 		guide = run(numbers);
 	}
 
@@ -75,7 +80,7 @@ public final class LiveGuide {
 				patch == null ? 0 : patch.startMillis(), TextPatterns.defaults()), GameData.defaults());
 	}
 
-	// null = no prices yet
+	// null = no prices yet. numbers w/ the key loot already picked (withKeyLoot)
 	public static ShaftModel.Guide run(YourNumbers numbers) {
 		PriceRules rules = Surveyor.MONEY.rules();
 		if (rules == null) return null;
@@ -84,6 +89,33 @@ public final class LiveGuide {
 			Double perFine = rules.gemPerFine(gem.name());
 			if (perFine != null) prices.put(gem.code(), perFine);
 		}
-		return prices.isEmpty() ? null : ShaftModel.run(numbers, prices, rules.campfireCost(), GameData.defaults());
+		if (prices.isEmpty()) return null;
+		Map<String, Double> keys = new HashMap<>();
+		for (CorpseType type : List.of(CorpseType.UMBER, CorpseType.TUNGSTEN)) {
+			Double key = rules.key(CorpseType.key(type.label()));
+			if (key != null) keys.put(type.label(), key);
+		}
+		return ShaftModel.run(numbers, prices, rules.campfireCost(), keys, GameData.defaults());
+	}
+
+	// the key loot setting picks the wiki table, ur own average or none. typed always wins
+	static YourNumbers withKeyLoot(YourNumbers numbers, PriceRules rules) {
+		YourNumbers.Num own = numbers.num(NumberId.KEY_LOOT);
+		if (own.source() == YourNumbers.Source.SET) return numbers;
+		KeyLoot choice = Surveyor.SETTINGS.get().calculator().keyLoot();
+		if (choice == KeyLoot.OWN && own.source() == YourNumbers.Source.TRACKED) return numbers;
+		double value = choice == KeyLoot.PRISTINE_ONLY ? 0 : wiki(rules, numbers.get(NumberId.EXTRA_ROLL));
+		Map<NumberId, YourNumbers.Num> map = new EnumMap<>(numbers.numbers());
+		map.put(NumberId.KEY_LOOT, new YourNumbers.Num(value, YourNumbers.Source.CALCULATED, own.tracked(), own.basis(), own.basisText()));
+		return new YourNumbers(map, numbers.spawnGem());
+	}
+
+	// gems + crystals by the gem tier + crystal settings, like corpse loot in a shaft. the rest by id
+	static double wiki(PriceRules rules, double extraRoll) {
+		CorpseLootTable.Table table = CorpseLootTable.defaults().of(CorpseType.UMBER.label());
+		return CorpseLootTable.value(table, row -> {
+			Double each = rules.each(row.name());
+			return each != null ? each : rules.sell(row.id());
+		}, extraRoll).worth();
 	}
 }

@@ -361,6 +361,11 @@ public final class HudData {
 		return put(HudValue.SHAFTS_TODAY, extra.shaftsToday());
 	}
 
+	// f.e. "Tungsten +0.4M", null = -
+	public HudData keyCorpses(String text) {
+		return put(HudValue.KEY_CORPSES, text);
+	}
+
 	// one more campfire over leaving, null = -
 	public HudData campfireGain(Double coins) {
 		return put(HudValue.CAMPFIRE_GAIN, coins);
@@ -525,6 +530,7 @@ public final class HudData {
 				.freezeIn(308_000L)
 				.shaftGain(1_500_000.0)
 				.campfireGain(-2_000_000.0)
+				.keyCorpses("§7Tungsten §a+400.0k")
 				// recording 5, 2nd jasper shaft per minute from pristine msgs, own blocks (mockups/efficiency-v1.html)
 				.efficiencyTrack(List.of(0.74, 0.81, 0.78, 0.58, 0.70, 0.68, 0.69, 0.52, 0.62, 0.78, 0.62), 0.68)
 				// mockup hud-graphs-v1, real journal shafts

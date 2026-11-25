@@ -30,6 +30,9 @@ public final class Learner {
 	static final int MIN_SPAWNS = 5;
 	static final int MIN_SHAFTS = 10;
 	static final int MIN_CORPSES = 5;
+	static final int MIN_LOOTS = 20;
+	// nick, 2026-11-25: own average from 20 corpses of the type
+	static final int MIN_KEY_CORPSES = 20;
 	static final int MIN_FIT_SHAFTS = 8;
 	// a session w/ fewer spawns is left out of the average spawn, display choice
 	static final int MIN_SESSION_SPAWNS = 5;
@@ -68,6 +71,8 @@ public final class Learner {
 			put(tracked, NumberId.OTHER, otherPerMinute(mined, in.values()));
 		}
 		put(tracked, NumberId.LAPIS_LOOT, lapisLoot(entries, in.values()));
+		put(tracked, NumberId.KEY_LOOT, keyLoot(entries, in.values()));
+		put(tracked, NumberId.EXTRA_ROLL, extraRoll(entries));
 		FreezeClock.Prior prior = FreezeClock.prior(entries, Integer.MAX_VALUE);
 		if (prior != null) {
 			put(tracked, NumberId.FREEZE, new Tracked(ColdModel.secondsUntil(ColdModel.FREEZE_COLD, prior.perCold()), prior.freezes(), "freezes"));
@@ -137,6 +142,8 @@ public final class Learner {
 			case EXTRA_CORPSE -> data.start("extra_corpse");
 			case LAPIS_SHARE -> data.start("lapis_share");
 			case CLOSE_CALL -> data.start("close_call");
+			case KEY_LOOT -> data.start("key_loot");
+			case EXTRA_ROLL -> data.start("extra_roll");
 			case BOOST_TICKS -> data.start("boost_ticks");
 			default -> throw new IllegalArgumentException("No starting value for " + id);
 		};
@@ -240,6 +247,40 @@ public final class Learner {
 			}
 		}
 		return count >= MIN_CORPSES ? new Tracked(sum / count, count, "corpses") : null;
+	}
+
+	// own average over umber + tungsten corpses, they share a loot table (research/16). rare drops need a lot of corpses
+	private static Tracked keyLoot(List<JournalEntry> entries, Function<JournalEntry, ShaftValue> values) {
+		double sum = 0;
+		int count = 0;
+		for (JournalEntry entry : entries) {
+			if (entry.loots().stream().noneMatch(l -> isKeyCorpse(l.type()))) continue;
+			ShaftValue value = values.apply(entry);
+			if (value == null) continue;
+			for (ShaftValue.CorpseValue corpse : value.corpses()) {
+				if (!isKeyCorpse(corpse.type())) continue;
+				sum += corpse.loot();
+				count++;
+			}
+		}
+		return count >= MIN_KEY_CORPSES ? new Tracked(sum / count, count, "corpses") : null;
+	}
+
+	static boolean isKeyCorpse(String type) {
+		return type.equals(CorpseType.UMBER.label()) || type.equals(CorpseType.TUNGSTEN.label());
+	}
+
+	// "+1 bonus drop!" under a loot, any corpse type
+	private static Tracked extraRoll(List<JournalEntry> entries) {
+		int loots = 0;
+		int bonus = 0;
+		for (JournalEntry entry : entries) {
+			for (var loot : entry.loots()) {
+				loots++;
+				if (loot.bonusDrop()) bonus++;
+			}
+		}
+		return loots >= MIN_LOOTS ? new Tracked((double) bonus / loots, loots, "corpses") : null;
 	}
 
 	// the gem u mine most outside shafts, by fine. null = none

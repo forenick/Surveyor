@@ -4,13 +4,25 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import com.google.gson.JsonElement;
+import com.google.gson.annotations.SerializedName;
 
 // "calculator" in config.json. typed = NumberId key -> the players own value (Docs/calculator-design.md). keys never rename
-public record CalculatorSettings(Map<String, Double> typed) {
-	public static final CalculatorSettings DEFAULTS = new CalculatorSettings(Map.of());
+public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot) {
+	// wiki table, nicks pick 2026-11-25 (research/16)
+	public static final CalculatorSettings DEFAULTS = new CalculatorSettings(Map.of(), KeyLoot.WIKI);
+
+	public enum KeyLoot {
+		@SerializedName("wiki")
+		WIKI,
+		@SerializedName("own")
+		OWN,
+		@SerializedName("pristine_only")
+		PRISTINE_ONLY
+	}
 
 	public CalculatorSettings {
 		typed = Map.copyOf(typed);
+		if (keyLoot == null) keyLoot = KeyLoot.WIKI;
 	}
 
 	// null = default. by hand, a non number is skipped, the rest still load
@@ -26,17 +38,22 @@ public record CalculatorSettings(Map<String, Double> typed) {
 				}
 			}
 		}
-		return new CalculatorSettings(values);
+		KeyLoot keyLoot = ConfigFile.GSON.fromJson(json.getAsJsonObject().get("keyLoot"), KeyLoot.class);
+		return new CalculatorSettings(values, keyLoot);
 	}
 
 	public CalculatorSettings withTyped(String key, Double value) {
 		Map<String, Double> map = new LinkedHashMap<>(typed);
 		if (value == null) map.remove(key);
 		else map.put(key, value);
-		return new CalculatorSettings(map);
+		return new CalculatorSettings(map, keyLoot);
 	}
 
 	public CalculatorSettings withoutTyped() {
-		return new CalculatorSettings(Map.of());
+		return new CalculatorSettings(Map.of(), keyLoot);
+	}
+
+	public CalculatorSettings withKeyLoot(KeyLoot value) {
+		return new CalculatorSettings(typed, value);
 	}
 }

@@ -3,6 +3,7 @@ package dev.skysurveyor.settings;
 import java.util.ArrayList;
 import java.util.List;
 
+import dev.skysurveyor.settings.CalculatorSettings.KeyLoot;
 import dev.skysurveyor.settings.DevSettings.AutoRecord;
 import dev.skysurveyor.settings.DevSettings.KeepRecordings;
 import dev.skysurveyor.settings.MoneySettings.Crystals;
@@ -119,6 +120,12 @@ public final class SettingsList {
 							new Toggle("Mine or skip", "A last line on the title once the corpses show: mine, skip or close call, "
 									+ "and what mining it makes over leaving. From the Guide tab, once you've mined a shaft.",
 									s -> s.entryTitle().isVerdict(), (s, v) -> s.withEntryTitle(s.entryTitle().withVerdict(v)), NO_TITLE))),
+					new Section("Shaft guide", List.of(
+							new Choice<>("Key corpse loot", "What an Umber or Tungsten corpse counts as on the Guide tab.", List.of(
+									new Option<>(KeyLoot.WIKI, "Wiki table", "The wiki's loot table at your prices."),
+									new Option<>(KeyLoot.OWN, "Your own average", "Your own corpses, once you've looted 20. The wiki's table until then."),
+									new Option<>(KeyLoot.PRISTINE_ONLY, "Pristine only", "Only the Pristine it gives, no loot.")),
+									s -> s.calculator().keyLoot(), (s, v) -> s.withCalculator(s.calculator().withKeyLoot(v))))),
 					new Section("Waypoints", List.of(
 							new Toggle("Fossil waypoints", "A box around the fossil you can mine for Fossil Essence, seen through walls, "
 									+ "with how far it is. Only in shafts whose fossil Surveyor knows, gone once you mined most of it.",

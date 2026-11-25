@@ -15,8 +15,9 @@ public final class ShaftModel {
 	}
 
 	// per lapis count. fine = gem fine, coins = gems + other drops. extraSecond = a second past the freeze against leaving
+	// pristine = what one more looted corpse adds to the gems, mined from the start
 	public record Shaft(double seconds, double blocks, double fine, double gems, double other, double gain, double campfire,
-			double extraSecond) {
+			double extraSecond, double pristine) {
 		public double coins() {
 			return gems + other;
 		}
@@ -32,8 +33,16 @@ public final class ShaftModel {
 	}
 
 	// leaving = coins per second of the whole loop w/ the best rule
+	// keyCosts = corpse type -> its key, missing = no price
 	public record Guide(double leaving, double jasperOnly, double minedShare, double freeze, double campfire, double band, List<Row> rows,
-			double[] lapisChance, double campfireCost) {
+			double[] lapisChance, double campfireCost, double keyLoot, Map<String, Double> keyCosts) {
+		// a key corpse looted at the start: its loot + the pristine on the whole shaft - the key. null = no key price
+		public Double keyGain(Row row, int lapis, String type) {
+			Double key = keyCosts.get(type);
+			if (key == null || row.perFine() == null) return null;
+			return row.lapis().get(lapis).pristine() + keyLoot - key;
+		}
+
 		public double perHour(double perSecond) {
 			return perSecond * 3600;
 		}
@@ -45,6 +54,10 @@ public final class ShaftModel {
 
 	// prices: gem code -> coins per fine at the players sell settings. campfire = its cost, null = no price
 	public static Guide run(YourNumbers n, Map<String, Double> prices, Double campfireCost, GameData data) {
+		return run(n, prices, campfireCost, Map.of(), data);
+	}
+
+	public static Guide run(YourNumbers n, Map<String, Double> prices, Double campfireCost, Map<String, Double> keyCosts, GameData data) {
 		double freeze = n.get(NumberId.FREEZE);
 		double campfireSeconds = n.get(NumberId.CAMPFIRE);
 		double setup = Math.min(n.get(NumberId.SETUP), freeze);
@@ -114,13 +127,17 @@ public final class ShaftModel {
 				// the extra minutes are all mining, no setup in them (research/11 section 17, v6)
 				double extraRate = mining <= 0 ? 0 : gems / mining + otherPerSecond;
 				double campfire = campfireSeconds * (extraRate - leaving) - campfireCostOr;
-				lapis.add(new Shaft(freeze, pace.blocksPerSecond() * mining, fine.get(i)[k], gems, other, gain, campfire, extraRate - leaving));
+				double blocks = pace.blocksPerSecond() * mining;
+				double pristine = perFine == null ? 0
+						: blocks * n.get(NumberId.GEMS_PER_BLOCK) * (perTier - 1) * n.get(NumberId.PER_CORPSE) / 100 / fineDrops * perFine;
+				lapis.add(new Shaft(freeze, blocks, fine.get(i)[k], gems, other, gain, campfire, extraRate - leaving, pristine));
 				if (perFine != null && gain >= band && mineFrom == null) mineFrom = k;
 				if (perFine != null && gain >= 0) minedShare += type * chance[k];
 			}
 			rows.add(new Row(pace.gem(), pace.ticks(), pace.boostTicks(), perFine, List.copyOf(lapis), mineFrom));
 		}
-		return new Guide(leaving, jasperOnly, minedShare, freeze, campfireSeconds, band, List.copyOf(rows), chance, campfireCostOr);
+		return new Guide(leaving, jasperOnly, minedShare, freeze, campfireSeconds, band, List.copyOf(rows), chance, campfireCostOr,
+				n.get(NumberId.KEY_LOOT), Map.copyOf(keyCosts));
 	}
 
 	// blocks a second nonstop: boost time + the rest, each w/ the ticks lost per block on top (research/11 section 17)

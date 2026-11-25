@@ -36,6 +36,27 @@ public record Verdict(State state, double gain) {
 		return extra * shaft.extraSecond() - guide.campfireCost();
 	}
 
+	// a key corpse not looted yet, its gain if u loot it now. left = share of the mining time still ahead
+	public static Double key(ShaftModel.Guide guide, YourNumbers numbers, String type, List<Corpse> corpses, String corpseType, double left) {
+		if (guide == null || numbers == null || !numbers.ownPace() || type == null || corpses.isEmpty()) return null;
+		ShaftModel.Row row = guide.row(type);
+		if (row == null) return null;
+		int lapis = lapis(corpses);
+		Double atStart = guide.keyGain(row, lapis, corpseType);
+		if (atStart == null) return null;
+		double pristine = row.lapis().get(lapis).pristine();
+		return atStart - pristine * (1 - Math.max(0, Math.min(1, left)));
+	}
+
+	// share of the mining time still ahead, setup left out
+	public static double left(ShaftModel.Guide guide, YourNumbers numbers, long insideMillis) {
+		double setup = Math.min(numbers.get(NumberId.SETUP), guide.freeze());
+		double mining = guide.freeze() - setup;
+		if (mining <= 0) return 0;
+		double done = Math.max(0, insideMillis / 1000.0 - setup);
+		return Math.max(0, (mining - done) / mining);
+	}
+
 	private static int lapis(List<Corpse> corpses) {
 		return (int) Math.min(ShaftModel.MAX_LAPIS, corpses.stream().filter(c -> c.type().equals(CorpseType.LAPIS.label())).count());
 	}

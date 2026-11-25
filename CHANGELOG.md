@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 0.27.0-calc.6
+
+- Guide tab: Tungsten key and Umber key columns, whether looting that corpse pays for its key.
+- Key corpses HUD line: each Umber and Tungsten corpse you haven't looted, against its key.
+- Key corpse loot setting: the wiki's loot table, your own average or Pristine only.
+
 ### 0.27.0-calc.5
 
 - Campfire gain HUD line: what one more campfire in the shaft you're in adds or loses.

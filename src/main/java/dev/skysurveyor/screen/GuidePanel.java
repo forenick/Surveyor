@@ -28,6 +28,7 @@ import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.journal.StatsRange;
 import dev.skysurveyor.money.CoinBreakdown;
 import dev.skysurveyor.money.Coins;
+import dev.skysurveyor.settings.CalculatorSettings.KeyLoot;
 import dev.skysurveyor.util.Format;
 
 import static dev.skysurveyor.screen.ScreenParts.PANEL;
@@ -134,7 +135,7 @@ final class GuidePanel {
 	}
 
 	// columns that fit, the rest dropped in this order. extra room goes to the lapis cells
-	private static final List<String> DROP = List.of("ticks", "campfire", "inside");
+	private static final List<String> DROP = List.of("ticks", "campfire", "umber", "tungsten", "inside");
 	private static final int COL_GAP = 4;
 	private static final int YES = 0x601D7A2A;
 	private static final int CLOSE = 0x606A5D13;
@@ -157,6 +158,10 @@ final class GuidePanel {
 		cols.add(new Col("from", "Mine from", font.width("Mine from") + 4, "The first Lapis count that's green"));
 		cols.add(new Col("campfire", "Campfire", Math.max(font.width("Campfire"), font.width("-12.1M")) + 4,
 				"What one campfire adds or loses, with 2 Lapis looted"));
+		for (String type : List.of("Tungsten", "Umber")) {
+			cols.add(new Col(type.toLowerCase(java.util.Locale.ROOT), type + " key", Math.max(font.width(type + " key"), font.width("-12.1M")) + 4,
+					"Looting a " + type + " corpse first: its loot and the Pristine it gives, minus the key. With 2 Lapis looted"));
+		}
 		int available = inner - 12;
 		for (String drop : DROP) {
 			if (width(cols) <= available) break;
@@ -208,6 +213,17 @@ final class GuidePanel {
 							box.surface(Surface.flat(state(two.campfire(), worth.band())));
 							box.child(label(stateText(two.campfire(), worth.band()) + Coins.signed(two.campfire())));
 							tip(box, campfireTip(row, worth));
+						}
+					}
+					case "tungsten", "umber" -> {
+						String type = col.key().equals("umber") ? "Umber" : "Tungsten";
+						Double gain = worth.keyGain(row, 2, type);
+						if (gain == null) {
+							box.child(label("§8-"));
+						} else {
+							box.surface(Surface.flat(state(gain, worth.band())));
+							box.child(label(stateText(gain, worth.band()) + Coins.signed(gain)));
+							tip(box, keyTip(row, worth, type));
 						}
 					}
 					default -> {
@@ -274,6 +290,21 @@ final class GuidePanel {
 			double more = row.lapis().get(k + 1).gain() - shaft.gain();
 			lines.add("§8Each Lapis adds " + Coins.signed(more) + " here");
 		}
+		return lines;
+	}
+
+	private static List<String> keyTip(ShaftModel.Row row, ShaftModel.Guide worth, String type) {
+		List<String> lines = new ArrayList<>();
+		lines.add("§f" + type + " corpse in " + row.gem().name());
+		lines.add("§7Loot §6+" + Coins.format(worth.keyLoot()));
+		lines.add("§7Pristine, 2 Lapis §6+" + Coins.format(row.lapis().get(2).pristine()));
+		lines.add("§7Key §c-" + Coins.format(worth.keyCosts().get(type)));
+		lines.add("");
+		for (int k = 0; k <= ShaftModel.MAX_LAPIS; k++) {
+			double gain = worth.keyGain(row, k, type);
+			lines.add("§7" + k + " Lapis " + stateText(gain, worth.band()) + Coins.signed(gain));
+		}
+		lines.add("§8Looted first. Later in the shaft the Pristine is worth less");
 		return lines;
 	}
 
@@ -491,7 +522,13 @@ final class GuidePanel {
 			}
 			case CALCULATED -> {
 				lines.add("§9Calculated §f" + value);
-				lines.add("§8" + (id == NumberId.CAMPFIRE ? "From your freeze time" : "From your speed on the gems you mined"));
+				lines.add("§8" + switch (id) {
+					case CAMPFIRE -> "From your freeze time";
+					case KEY_LOOT -> Surveyor.SETTINGS.get().calculator().keyLoot() == KeyLoot.PRISTINE_ONLY ? "Key corpse loot setting: Pristine only"
+							: "The wiki's loot table at your prices";
+					default -> "From your speed on the gems you mined";
+				});
+				if (id == NumberId.KEY_LOOT && num.tracked() != null) lines.add("§aYour own §7" + basis(num) + " §f" + id.format(num.tracked()));
 				if (id.typeable()) lines.add("§8Click to type your own");
 			}
 		}
