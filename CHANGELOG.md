@@ -2,6 +2,13 @@
 
 [SemVer](https://semver.org). Betas are `X.Y.Z-beta.N` (GitHub pre-releases).
 
+## Unreleased
+
+### 0.27.0-calc.1
+
+- Freeze in HUD line: time left until you freeze in the shaft you're in. It follows how fast your Cold builds, so buffs, potions and campfires are in it.
+- Default Shaft box shows Freeze in.
+
 ## 0.26.0 (2026-11-25)
 
 - Eff. column in the shaft table: how efficiently you mined each shaft, click to sort.

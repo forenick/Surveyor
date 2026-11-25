@@ -44,6 +44,8 @@ public final class Shaft {
 	private ExitReason pendingExit;
 	private long exitPowder;
 	private Integer cold;
+	// every change, for the freeze timer. ~150 a shaft
+	private final List<ColdStep> coldSteps = new ArrayList<>();
 	private List<Corpse> corpses = List.of();
 	private int extraCorpses;
 	private final List<CorpseLoot> loots = new ArrayList<>();
@@ -181,8 +183,9 @@ public final class Shaft {
 	}
 
 	// no version bump, cold changes every few secs and never changes coins
-	void setCold(Integer cold) {
+	void setCold(long now, Integer cold) {
 		this.cold = cold;
+		if (cold != null) coldSteps.add(new ColdStep(now - enteredAt, cold));
 	}
 
 	void setCorpses(List<Corpse> corpses) {
@@ -250,6 +253,15 @@ public final class Shaft {
 
 	public Integer cold() {
 		return cold;
+	}
+
+	// millis = since entering, cold as the scoreboard shows it (-12)
+	public record ColdStep(long millis, int cold) {
+	}
+
+	// oldest 1st
+	public List<ColdStep> coldSteps() {
+		return Collections.unmodifiableList(coldSteps);
 	}
 
 	// last non empty widget state

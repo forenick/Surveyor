@@ -361,6 +361,11 @@ public final class HudData {
 		return put(HudValue.SHAFTS_TODAY, extra.shaftsToday());
 	}
 
+	// ms till the freeze, null = - (outside a shaft, or cant tell yet)
+	public HudData freezeIn(Long millis) {
+		return put(HudValue.FREEZE_IN, millis);
+	}
+
 	// whole percent, null = -
 	public HudData efficiency(Long percent) {
 		return put(HudValue.EFFICIENCY, percent);
@@ -507,6 +512,7 @@ public final class HudData {
 				.put(HudValue.DRYSTREAK, 12L)
 				.pity(new TabListParser.Pity(1_498, 2_000))
 				.efficiency(69L)
+				.freezeIn(308_000L)
 				// recording 5, 2nd jasper shaft per minute from pristine msgs, own blocks (mockups/efficiency-v1.html)
 				.efficiencyTrack(List.of(0.74, 0.81, 0.78, 0.58, 0.70, 0.68, 0.69, 0.52, 0.62, 0.78, 0.62), 0.68)
 				// mockup hud-graphs-v1, real journal shafts

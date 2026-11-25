@@ -41,6 +41,8 @@ public enum HudValue {
 	SHAFT_CORPSES("shaft_corpses", "Corpses", Group.SHAFT, Kind.TEXT, "Corpses: "),
 	SHAFT_COLD("shaft_cold", "Cold", Group.SHAFT, Kind.COLD, "Cold: "),
 	SHAFT_CAMPFIRES("shaft_campfires", "Campfires", Group.SHAFT, Kind.INTEGER, "Campfires: "),
+	// till u freeze, - outside a shaft (Docs/calculator-design.md slice 1)
+	FREEZE_IN("freeze_in", "Freeze in", Group.GUIDE, Kind.TIME, "Freeze in: "),
 	// net, shaft = live while inside
 	COINS("coins", "Coins", Group.MONEY, Kind.COINS, "Coins: ", Range.values()),
 	COINS_PER_SHAFT("coins_per_shaft", "Coins per shaft", Group.MONEY, Kind.COINS, "Coins/shaft: ", Range.SESSION,
@@ -67,6 +69,8 @@ public enum HudValue {
 		SPAWN("Spawn"),
 		SESSION("Shafts and loot"),
 		SHAFT("Current shaft"),
+		// the calculators values, this shaft only + nothing to show after it
+		GUIDE("Shaft guide"),
 		MONEY("Coins"),
 		CONSUMABLES("Consumables"),
 		OTHER("Other"),
@@ -177,7 +181,7 @@ public enum HudValue {
 		// Add line order, docs/hud-rethink.md
 		static final List<HudValue> LISTED = List.of(SPAWN_TIMER, AVERAGE_SPAWN, SINCE_LAST_SHAFT, DRYSTREAK, PITY, SESSION_SHAFTS,
 				SHAFTS_PER_HOUR, SHAFTS_TODAY, SESSION_POWDER, SESSION_CORPSE_FINE, MINED_METAL, FOSSIL_ESSENCE, CORPSES_LOOTED, SHAFT_TYPE,
-				SHAFT_TIME, SHAFT_CORPSES, SHAFT_COLD, SHAFT_CAMPFIRES, COINS, COINS_PER_SHAFT, OUTSIDE_COINS, DROPS, PRISTINE_POTATO, FILET_O_FORTUNE,
+				SHAFT_TIME, SHAFT_CORPSES, SHAFT_COLD, SHAFT_CAMPFIRES, FREEZE_IN, COINS, COINS_PER_SHAFT, OUTSIDE_COINS, DROPS, PRISTINE_POTATO, FILET_O_FORTUNE,
 				COLD_RESISTANCE, FIESTA_FLASK, EFFICIENCY, SESSION_TIME,
 				PERSONAL_BEST, FPS, PING, TPS, CLOCK, MOD_VERSION, MINECRAFT_VERSION);
 
@@ -364,7 +368,7 @@ public enum HudValue {
 		return switch (this) {
 			case COINS, COINS_PER_SHAFT, OUTSIDE_COINS, SHAFT_CAMPFIRES -> "6";
 			// game's glacite powder + cold colour
-			case SESSION_POWDER, SHAFT_COLD -> "b";
+			case SESSION_POWDER, SHAFT_COLD, FREEZE_IN -> "b";
 			// fine = rare
 			case SESSION_CORPSE_FINE -> "9";
 			// games essence colour
@@ -527,6 +531,8 @@ public enum HudValue {
 					+ "tab list.";
 			case SHAFT_COLD -> "Your Cold in this shaft, from the scoreboard. After leaving, the Cold you left with.";
 			case SHAFT_CAMPFIRES -> "Portable Campfires you placed in this shaft, or in the last one.";
+			case FREEZE_IN -> "Time until you freeze in this shaft, from how fast your Cold builds here. Starts from your earlier "
+					+ "freezes and moves when a campfire warms you. - outside a shaft.";
 			case COINS -> "Net coins from shafts: everything they gave, minus keys and campfires, at your price settings. "
 					+ "Session, per hour and all-time also count what you mine outside shafts. Coins this shaft are "
 					+ "live while you're inside.";

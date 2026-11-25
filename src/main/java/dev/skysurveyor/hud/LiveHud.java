@@ -28,6 +28,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.calc.FreezeClock;
 import dev.skysurveyor.data.ItemNames;
 import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.detection.LiveTracker;
@@ -132,6 +133,10 @@ public final class LiveHud {
 	// client thread. null = no widget, or a new world till the next tab list
 	private TabListParser.Pity pity;
 	private Map<String, Double> usual = Map.of();
+	// exposure per cold from the journals freezes, redone when entries change
+	private Double freezePrior;
+	private int priorCount = -1;
+	private JournalEntry priorFirst;
 	private int usualCount = -1;
 	private JournalEntry usualFirst;
 	private final PingTimer pingTimer = new PingTimer();
@@ -309,12 +314,25 @@ public final class LiveHud {
 				.extra(extra(session, shaft, now, changes, wantPbs, metalTier))
 				.pity(pity)
 				.efficiency(journal.efficiency(now))
+				.freezeIn(freezeIn(shaft, now))
 				.efficiencyTrack(journal.efficiencyTrack(now), shaft == null || shaft.id() == null ? null : usualEfficiency().get(shaft.id().type()))
 				.recentSpawns(recentSpawns())
 				.consumables(consumables.get())
 				.game(game(client, now));
 		drops(client, session, shaft, live, changes, miningCount);
 		prepared = null;
+	}
+
+	// null = not in a shaft, or too few cold changes to tell
+	private Long freezeIn(Shaft shaft, long now) {
+		if (shaft == null) return null;
+		if (journal.entryCount() != priorCount || journal.firstEntry() != priorFirst) {
+			freezePrior = FreezeClock.prior(journal.entries());
+			priorCount = journal.entryCount();
+			priorFirst = journal.firstEntry();
+		}
+		Long at = FreezeClock.freezeAt(shaft.coldSteps(), freezePrior);
+		return at == null ? null : Math.max(0, shaft.enteredAt() + at - now);
 	}
 
 	// shaft type -> median efficiency, the line charts dashes. redone when entries change

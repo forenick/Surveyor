@@ -230,6 +230,8 @@ public final class HudRules {
 		return switch (value) {
 			case SPAWN_TIMER -> List.of(tag(value) + " > " + tag(HudValue.AVERAGE_SPAWN) + " &c");
 			case SHAFT_COLD -> List.of(tag(value) + " <= " + HudColors.COLD_RED + " &c", tag(value) + " <= " + HudColors.COLD_YELLOW + " &e");
+			// last minute, display choice
+			case FREEZE_IN -> List.of(tag(value) + " < 1:00 &c");
 			default -> List.of();
 		};
 	}

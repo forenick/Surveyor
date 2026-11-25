@@ -101,7 +101,7 @@ public final class ShaftTracker {
 		Integer newCold = scoreboard.cold(lines);
 		if (newCold != null && !newCold.equals(cold)) {
 			cold = newCold;
-			if (shaft != null) shaft.setCold(newCold);
+			if (shaft != null) shaft.setCold(now, newCold);
 			listener.accept(new ColdChanged(newCold));
 		}
 	}
