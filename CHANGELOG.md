@@ -4,38 +4,22 @@
 
 ## Unreleased
 
-### 0.27.0-calc.6
+### 0.27.0-alpha.1
 
-- Guide tab: Tungsten key and Umber key columns, whether looting that corpse pays for its key.
-- Key corpses HUD line: each Umber and Tungsten corpse you haven't looted, against its key.
-- Key corpse loot setting: the wiki's loot table, your own average or Pristine only.
-
-### 0.27.0-calc.5
-
-- Campfire gain HUD line: what one more campfire in the shaft you're in adds or loses.
-
-### 0.27.0-calc.4
-
-- Entry title: mine, skip or close call once the corpses show, with what mining it makes over leaving. Its own setting under Entry title.
-- Shaft gain HUD line: what mining the shaft you're in makes over leaving.
-- Default Shaft box shows Shaft gain.
-
-### 0.27.0-calc.3
-
-- Guide tab: which gem shafts are worth mining, by Lapis corpses looted, against what leaving makes you. Green to mine, red to skip, yellow for a close call. Hover a cell for the sum.
-- Guide tab: what leaving is worth per hour, Jasper only, the share of shafts worth mining and what a campfire adds or loses per gem.
-- Sell price setting: Insta-sell or NPC, whichever pays more.
-
-### 0.27.0-calc.2
-
+- Freeze in HUD line: time left until you freeze in the shaft you're in. It follows how fast your Cold builds, so buffs, potions and campfires are in it.
 - Guide tab in the journal: your freeze time, campfire time and spawn gem, and every number the shaft guide works with, tracked from your own shafts.
 - Click a number on the Guide tab to type your own, right-click it to go back to the tracked one.
 - The journal title steps aside on narrow screens so Settings and Edit HUD still fit.
-
-### 0.27.0-calc.1
-
-- Freeze in HUD line: time left until you freeze in the shaft you're in. It follows how fast your Cold builds, so buffs, potions and campfires are in it.
-- Default Shaft box shows Freeze in.
+- Guide tab: which gem shafts are worth mining, by Lapis corpses looted, against what leaving makes you. Green to mine, red to skip, yellow for a close call. Hover a cell for the sum.
+- Guide tab: what leaving is worth per hour, Jasper only, the share of shafts worth mining and what a campfire adds or loses per gem.
+- Sell price setting: Insta-sell or NPC, whichever pays more.
+- Entry title: mine, skip or close call once the corpses show, with what mining it makes over leaving. Its own setting under Entry title.
+- Shaft gain HUD line: what mining the shaft you're in makes over leaving.
+- Default Shaft box shows Freeze in and Shaft gain.
+- Campfire gain HUD line: what one more campfire in the shaft you're in adds or loses.
+- Guide tab: Tungsten key and Umber key columns, whether looting that corpse pays for its key.
+- Key corpses HUD line: each Umber and Tungsten corpse you haven't looted, against its key.
+- Key corpse loot setting: the wiki's loot table, your own average or Pristine only.
 
 ## 0.26.0 (2026-11-25)
 
