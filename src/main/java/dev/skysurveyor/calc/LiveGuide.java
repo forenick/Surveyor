@@ -95,18 +95,18 @@ public final class LiveGuide {
 		builtRange = range;
 		builtAt = now;
 		List<SessionSummary> sessions = JournalStats.sessions(journal.entries(), journal.mining(0), journal.breaks());
-		numbers = learn(range.sessions(sessions, now), nowTyped);
+		numbers = learn(range.sessions(sessions, now), nowTyped, journal.entries());
 		PriceRules rules = Surveyor.MONEY.rules();
 		if (rules != null) numbers = withKeyLoot(numbers, rules);
 		guide = run(numbers);
 	}
 
-	public static YourNumbers learn(List<SessionSummary> inRange, Map<String, Double> typed) {
+	public static YourNumbers learn(List<SessionSummary> inRange, Map<String, Double> typed, List<JournalEntry> allTime) {
 		Patches.Patch patch = Patches.defaults().newest();
 		PriceRules rules = Surveyor.MONEY.rules();
 		return Learner.learn(new Learner.Input(inRange, Surveyor.MONEY::value, Surveyor.MONEY::value, typed,
 				patch == null ? 0 : patch.startMillis(), TextPatterns.defaults(), Surveyor.fiestaState(),
-				rules == null ? null : rules.sell(GLOSSY)), GameData.defaults());
+				rules == null ? null : rules.sell(GLOSSY), allTime), GameData.defaults());
 	}
 
 	// null = no prices yet. numbers w/ the key loot already picked (withKeyLoot)

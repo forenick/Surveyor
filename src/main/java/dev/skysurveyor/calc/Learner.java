@@ -56,12 +56,18 @@ public final class Learner {
 	}
 
 	// sessions = the range, newest first. values + outside = coins at the players price settings
+	// allTime = every shaft whatever the range, for the corpse odds. null = the range
 	// state = the fiesta state right now, null = unknown. glossy = what a glossy gemstone sells for, null = no price
 	public record Input(List<SessionSummary> sessions, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside,
-			Map<String, Double> typed, long patchStart, TextPatterns patterns, State state, Double glossy) {
+			Map<String, Double> typed, long patchStart, TextPatterns patterns, State state, Double glossy, List<JournalEntry> allTime) {
 		public Input(List<SessionSummary> sessions, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside,
 				Map<String, Double> typed, long patchStart, TextPatterns patterns) {
-			this(sessions, values, outside, typed, patchStart, patterns, null, null);
+			this(sessions, values, outside, typed, patchStart, patterns, null, null, null);
+		}
+
+		public Input(List<SessionSummary> sessions, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside,
+				Map<String, Double> typed, long patchStart, TextPatterns patterns, State state, Double glossy) {
+			this(sessions, values, outside, typed, patchStart, patterns, state, glossy, null);
 		}
 	}
 
@@ -70,7 +76,9 @@ public final class Learner {
 
 	public static YourNumbers learn(Input in, GameData data) {
 		List<JournalEntry> entries = StatsRange.flat(in.sessions(), SessionSummary::entries);
-		List<JournalEntry> mined = entries.stream().filter(Learner::mined).toList();
+		List<JournalEntry> mined = entries.stream().filter(entry -> mined(entry, data)).toList();
+		// corpse odds follow perks that rarely change, and 20 shafts are off by 10 points either way: every shaft counts
+		List<JournalEntry> allTime = in.allTime() == null ? entries : in.allTime();
 		Map<NumberId, Tracked> tracked = new EnumMap<>(NumberId.class);
 		put(tracked, NumberId.SPAWN, spawn(in.sessions()));
 		put(tracked, NumberId.NOT_MINING, notMining(in.sessions()));
@@ -89,7 +97,7 @@ public final class Learner {
 		}
 		put(tracked, NumberId.LAPIS_LOOT, lapisLoot(entries, in.values()));
 		put(tracked, NumberId.KEY_LOOT, keyLoot(entries, in.values()));
-		put(tracked, NumberId.EXTRA_ROLL, extraRoll(entries));
+		put(tracked, NumberId.EXTRA_ROLL, extraRoll(allTime));
 		FreezeClock.Prior prior = FreezeClock.prior(entries, Integer.MAX_VALUE);
 		if (prior != null) {
 			put(tracked, NumberId.FREEZE, new Tracked(ColdModel.secondsUntil(ColdModel.FREEZE_COLD, prior.perCold()), prior.freezes(), "freezes"));
@@ -102,7 +110,7 @@ public final class Learner {
 			long of = entries.stream().filter(e -> spawnGem.equals(e.shaftType())).count();
 			put(tracked, NumberId.SPAWN_GEM, new Tracked((double) of / entries.size(), entries.size(), "shafts"));
 		}
-		corpseRules(entries, tracked);
+		corpseRules(allTime, tracked);
 
 		Map<NumberId, Map<State, StateNum>> states = perState(in, mined, data);
 		Map<NumberId, Num> out = new EnumMap<>(NumberId.class);
@@ -222,9 +230,13 @@ public final class Learner {
 	}
 
 	// a shaft u really mined: a whole shaft of mining w/ a number (Efficiency.RECORD_MILLIS)
-	static boolean mined(JournalEntry entry) {
+	// and saved w/ its own gem as the main block + that blocks own break time: before 0.26.0-alpha.17 about 11% of the
+	// blocks were missed, spread counted every kind and ticks had stone in them (efficiency-design.md)
+	static boolean mined(JournalEntry entry, GameData data) {
 		MiningStats mining = entry.mining();
-		return entry.gems() != null && Efficiency.record(mining) != null && mining.blocks() + mining.spread() > 0;
+		if (entry.gems() == null || Efficiency.record(mining) == null || mining.blocks() + mining.spread() <= 0) return false;
+		GameData.Gem gem = data.gemOfBlock(mining.block());
+		return mining.blockTicks() != null && gem != null && gem.code().equals(entry.shaftType());
 	}
 
 	private static boolean isTicks(NumberId id) {

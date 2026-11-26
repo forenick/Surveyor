@@ -147,6 +147,8 @@ final class GuidePanel {
 	// columns that fit, the rest dropped in this order. extra room goes to the lapis cells
 	private static final List<String> DROP = List.of("ticks", "campfire", "umber", "tungsten", "inside");
 	private static final List<String> LEFT = List.of("name", "from", "campfire");
+	// corpse odds, Learner takes them over every shaft
+	private static final List<NumberId> ALL_TIME = List.of(NumberId.EXTRA_CORPSE, NumberId.LAPIS_SHARE, NumberId.EXTRA_ROLL);
 	private static final int COL_GAP = 4;
 	private static final int FROM_GAP = 6;
 	private static final int YES = 0x601D7A2A;
@@ -178,8 +180,8 @@ final class GuidePanel {
 			cols.add(new Col("lapis" + k, GuideText.lapis(k), cell, "Mining it over leaving, with " + k + " Lapis looted\n§aGreen §7mine, §eyellow §7a small gain, §cred §7skip\n"
 					+ "§8Yellow from 0 up to " + Coins.format(worth.band())));
 		}
-		cols.add(new Col("from", "Mine from", font.width("Mine from") + 4 + FROM_GAP, "Mine it from this many Lapis looted\n§cSkip §7is never green"));
-		cols.add(new Col("campfire", "Campfire", font.width("Campfire") + 4, "Place one from this many Lapis looted\n§eYellow §7pays a little, §cNever §7doesn't pay"));
+		cols.add(new Col("from", "Mine from", font.width("Mine from") + 4 + FROM_GAP, "Mine it from this many Lapis looted\n§eYellow §7a small gain at that count\n§cSkip §7never beats leaving"));
+		cols.add(new Col("campfire", "Campfire", font.width("Campfire") + 4, "Place one from this many Lapis looted\n§eYellow §7a small gain at that count\n§cNever §7doesn't pay"));
 		for (String type : List.of("Tungsten", "Umber")) {
 			cols.add(new Col(type.toLowerCase(java.util.Locale.ROOT), type + " key", Math.max(font.width(type + " key"), keyCell) + 6,
 					"Looting it first: its loot and the Pristine\nit adds, minus the key\n§8Yellow from 0 up to " + Coins.format(worth.keyBand())));
@@ -226,8 +228,7 @@ final class GuidePanel {
 					}
 					case "ticks" -> box.child(label("§7" + NumberId.TICKS_4000.format(row.ticks())));
 					case "inside" -> box.child(label(row.perFine() == null ? "§8-" : "§f" + Coins.format(row.insidePerHour())));
-					case "from" -> box.child(label(row.perFine() == null ? "§8no price"
-							: row.mineFrom() == null ? "§cSkip" : "§a" + GuideText.from(row.mineFrom())));
+					case "from" -> box.child(label(row.perFine() == null ? "§8no price" : GuideText.mineFrom(row, worth.band())));
 					case "campfire" -> {
 						if (row.perFine() == null) {
 							box.child(label("§8-"));
@@ -238,7 +239,8 @@ final class GuidePanel {
 					}
 					case "tungsten", "umber" -> {
 						String type = col.key().equals("umber") ? "Umber" : "Tungsten";
-						Double gain = worth.keyGain(row, 2, type);
+						// a row u never mine: nothing left for its pristine to work on
+						Double gain = row.gainFrom(0) == null ? worth.keyGainSkipped(type) : worth.keyGain(row, 0, type);
 						if (gain == null) {
 							box.child(label("§8-"));
 						} else {
@@ -324,7 +326,9 @@ final class GuidePanel {
 		lines.add("§7Key §c-" + Coins.format(worth.keyCosts().get(type)));
 		lines.add("");
 		double gain = worth.keyGain(row, 0, type);
-		lines.add("§fGain " + stateText(gain, worth.keyBand()) + Coins.signed(gain));
+		double skipped = worth.keyGainSkipped(type);
+		lines.add("§fGain " + stateText(gain, worth.keyBand()) + Coins.signed(gain) + " §7if you mine the shaft");
+		lines.add("§7Skipping it, no Pristine " + stateText(skipped, worth.keyBand()) + Coins.signed(skipped));
 		lines.add("§8Same at any Lapis count");
 		lines.add("§8Worth less the later you loot it");
 		return lines;
@@ -608,7 +612,10 @@ final class GuidePanel {
 				if (num.tracked() != null) lines.add("§aTracked §f" + id.format(num.tracked()) + " §8" + basis(num, false));
 				lines.add("§8Right-click to undo");
 			}
-			case TRACKED -> lines.add("§aTracked §f" + value + " §8" + basis(num, false));
+			case TRACKED -> {
+				lines.add("§aTracked §f" + value + " §8" + basis(num, false));
+				if (ALL_TIME.contains(id)) lines.add("§8From every shaft you have, whatever the range");
+			}
 			case START -> {
 				lines.add("§7Starting value §f" + value);
 				lines.add("§8" + startHint(id));

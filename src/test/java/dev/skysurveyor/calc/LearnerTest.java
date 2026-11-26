@@ -260,7 +260,10 @@ class LearnerTest {
 		List<JournalEntry> entries = new ArrayList<>();
 		for (int i = 0; i < 3; i++) entries.add(mined(i * 1_000_000L, 0, 0.15));
 		assertEquals(Source.START, learn(List.of(new SessionSummary(1, entries)), Map.of()).num(NumberId.LOST_TICKS).source());
-		for (MiningStats stats : List.of(recorded, made, made)) entries.add(EntryBuilder.from(mined(9_000_000L, 0, 0.15)).mining(stats).build());
+		for (MiningStats stats : List.of(recorded, made, made)) {
+			// the shaft has to be the gem its main block says
+			entries.add(EntryBuilder.from(mined(9_000_000L, 0, 0.15)).shaftId(stats == recorded ? "PERI_C" : "JASP_1").mining(stats).build());
+		}
 		YourNumbers numbers = learn(List.of(new SessionSummary(1, entries)), Map.of());
 		assertEquals(Source.TRACKED, numbers.num(NumberId.LOST_TICKS).source());
 		assertEquals(0.2, numbers.get(NumberId.LOST_TICKS), 1e-9);
@@ -303,6 +306,43 @@ class LearnerTest {
 					.stream().filter(colour -> DATA.gemOfBlock(colour + "_stained_glass") == gem).count();
 			assertEquals(1, blocks, gem.name());
 		}
+	}
+
+	// before 0.26.0-alpha.17 blocks were missed + stone counted (efficiency-design.md): no own break time saved, or stone as the main block
+	@Test
+	void badlySavedOldShaftsDontCount() {
+		List<JournalEntry> entries = new ArrayList<>();
+		for (int i = 0; i < 3; i++) entries.add(mined(i * 1_000_000L, 0, 0.15));
+		// alpha.10: every kind averaged, no blockTicks. alpha.15: stone as the main block
+		entries.add(EntryBuilder.from(mined(5_000_000L, 0, 0.15))
+				.mining(new MiningStats(700_000, 60_000, 500, 300, "magenta_stained_glass", 10.8, 4.0, 140_000, 0)).build());
+		entries.add(EntryBuilder.from(mined(6_000_000L, 0, 0.15)).mining(new MiningStats(700_000, 60_000, 1_949, 100, "stone", 7.7, 3.9, 140_000, 0, 7.7))
+				.build());
+		YourNumbers numbers = learn(List.of(new SessionSummary(1, entries)), Map.of());
+		assertEquals(3, numbers.num(NumberId.EFFICIENCY).basis());
+		assertEquals(0.1, numbers.get(NumberId.SPREAD), 1e-9);
+		assertEquals(11, numbers.get(NumberId.TICKS_4000));
+	}
+
+	@Test
+	void corpseOddsComeFromEveryShaft() {
+		long recent = 2_000_000_000L;
+		long old = 1_000_000_000L;
+		// in range: 12 shafts, 1 lapis of 2 corpses each, an extra corpse on every 4th
+		List<JournalEntry> inRange = skips(recent, 12, 100_000);
+		// older: 20 shafts w/ lapis only and never an extra corpse
+		List<JournalEntry> all = new ArrayList<>();
+		for (JournalEntry entry : skips(old, 20, 100_000)) {
+			all.add(EntryBuilder.from(entry).corpses(List.of(new Corpse("Lapis", true), new Corpse("Lapis", false))).extraCorpses(0).build());
+		}
+		all.addAll(inRange);
+		YourNumbers numbers = Learner.learn(new Learner.Input(List.of(new SessionSummary(recent, inRange)), e -> null, e -> 100_000.0, Map.of(), 0,
+				TextPatterns.defaults(), null, null, all), DATA);
+		assertEquals(3.0 / 32, numbers.get(NumberId.EXTRA_CORPSE), 1e-9);
+		assertEquals(32, numbers.num(NumberId.EXTRA_CORPSE).basis());
+		assertEquals(52.0 / 64, numbers.get(NumberId.LAPIS_SHARE), 1e-9);
+		// the range still decides the rest
+		assertEquals(12, numbers.num(NumberId.SPAWN).basis());
 	}
 
 	@Test

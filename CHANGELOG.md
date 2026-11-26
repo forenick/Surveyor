@@ -4,6 +4,13 @@
 
 ## Unreleased
 
+### 0.27.0-alpha.11
+
+- Shafts saved before 0.26.0-alpha.17 no longer feed Efficiency, Gemstone Spread, ticks and Gems per block: their block counts were off.
+- Mine from and Campfire show the first Lapis count that beats leaving at all, yellow when that is a small gain. This matches Worth mining.
+- Extra corpse, Lapis share and Extra loot roll use every shaft you have, not only the range.
+- Key columns: a row you never mine shows the key without its Pristine. The hover shows both.
+
 ### 0.27.0-alpha.10
 
 - Guide tab: clearer hovers. Column headers explain the colours, Mine from and Campfire, and the Tracked, Set by you, Starting value and Calculated icons have their own hover.

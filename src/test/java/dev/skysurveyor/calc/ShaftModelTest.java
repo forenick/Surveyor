@@ -121,7 +121,17 @@ class ShaftModelTest {
 		assertEquals("4l", GuideText.from(4));
 		assertEquals("§cNever", GuideText.campfire(guide.row("JASP"), guide.band()));
 		ShaftModel.Guide freeFire = ShaftModel.run(numbers(nick(), "PERI"), PRICES, 0.0, DATA);
-		assertEquals("§a3l+", GuideText.campfire(freeFire.row("JASP"), freeFire.band()));
+		// a free one pays from the start, +483k: a small gain, so yellow
+		assertEquals("§eAlways", GuideText.campfire(freeFire.row("JASP"), freeFire.band()));
+		assertEquals("§aAlways", GuideText.campfire(freeFire.row("JASP"), 400_000));
+		// mine from = the first count that beats leaving, as the worth mining share counts it. peridot +591k at 1 lapis
+		assertEquals("§e1l+", GuideText.mineFrom(guide.row("PERI"), guide.band()));
+		assertEquals("§eAlways", GuideText.mineFrom(guide.row("JASP"), guide.band()));
+		assertEquals("§aAlways", GuideText.mineFrom(guide.row("JASP"), 250_000));
+		assertEquals("§cSkip", GuideText.mineFrom(guide.row("JADE"), guide.band()));
+		// a key corpse in a shaft u skip: loot - key, no pristine
+		assertEquals(2_989_000 - 3_213_703.1, keyed.keyGainSkipped("Tungsten"), 0.5);
+		assertNull(guide.keyGainSkipped("Tungsten"), "no key price");
 		// ruby w/ a free campfire still loses at every count (-127k at 4)
 		assertEquals("§cNever", GuideText.campfire(freeFire.row("RUBY"), freeFire.band()));
 		// none over a 2M band, but above 0 from the start: yellow

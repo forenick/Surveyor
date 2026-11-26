@@ -15,14 +15,17 @@ public final class GuideText {
 		return count == 0 ? "Always" : count >= ShaftModel.MAX_LAPIS ? lapis(count) : lapis(count) + "+";
 	}
 
-	// the first count where a campfire is green. none green = the first one above 0 in yellow, same rule as the cells
+	// mine it from this many lapis: the first count that beats leaving at all, like the "worth mining" share counts them.
+	// yellow when thats only a small gain
+	public static String mineFrom(ShaftModel.Row row, double band) {
+		Integer from = row.gainFrom(0);
+		return from == null ? "§cSkip" : colour(row.lapis().get(from).gain(), band) + from(from);
+	}
+
+	// same rule for one campfire
 	public static String campfire(ShaftModel.Row row, double band) {
-		Integer from = row.campfireFrom(band);
-		if (from != null) return "§a" + from(from);
-		for (int k = 0; k < row.lapis().size(); k++) {
-			if (row.lapis().get(k).campfire() >= 0) return "§e" + from(k);
-		}
-		return "§cNever";
+		Integer from = row.campfireFrom(0);
+		return from == null ? "§cNever" : colour(row.lapis().get(from).campfire(), band) + from(from);
 	}
 
 	// red under 0, yellow from 0 up to the band, green from the band (nick, 2026-11-26: a loss is never a close call)

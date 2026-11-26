@@ -25,6 +25,14 @@ public final class ShaftModel {
 
 	// perFine null = no price, its row says so
 	public record Row(GameData.Gem gem, double ticks, double boostTicks, Double perFine, List<Shaft> lapis, Integer mineFrom) {
+		// first lapis count where mining it gains at least this much over leaving. null = never
+		public Integer gainFrom(double atLeast) {
+			for (int k = 0; k < lapis.size(); k++) {
+				if (lapis.get(k).gain() >= atLeast) return k;
+			}
+			return null;
+		}
+
 		// first lapis count where one campfire gains at least this much, it only goes up w/ lapis. null = never
 		public Integer campfireFrom(double atLeast) {
 			for (int k = 0; k < lapis.size(); k++) {
@@ -50,6 +58,12 @@ public final class ShaftModel {
 			Double key = keyCosts.get(type);
 			if (key == null || row.perFine() == null) return null;
 			return row.lapis().get(lapis).pristine() + keyLoot - key;
+		}
+
+		// in a shaft u skip theres nothing left to mine: loot - key, no pristine. null = no key price
+		public Double keyGainSkipped(String type) {
+			Double key = keyCosts.get(type);
+			return key == null ? null : keyLoot - key;
 		}
 
 		public double perHour(double perSecond) {
