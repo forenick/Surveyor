@@ -18,13 +18,13 @@ import dev.skysurveyor.journal.StatsRange;
 import dev.skysurveyor.money.PriceRules;
 import dev.skysurveyor.settings.CalculatorSettings.KeyLoot;
 
-// the guide for the entry title + hud, same range as the guide tab. redone when the journal, prices or typed numbers change. client thread
+// redone on journal, price or typed changes. client thread
 public final class LiveGuide {
-	// kept while the game runs, not saved. ur play changes, so recent sessions
+	// not saved. ur play changes, so recent sessions
 	private static StatsRange range = StatsRange.LAST_5_SESSIONS;
 	// display choice
 	private static final long AGE_MILLIS = 3_600_000;
-	// item id, recording 2026-11-22_14-07-41 (held item)
+	// item id, rec 2026-11-22_14-07-41 (held item)
 	private static final String GLOSSY = "GLOSSY_GEMSTONE";
 
 	private int entries = -1;
@@ -60,7 +60,7 @@ public final class LiveGuide {
 		return guide;
 	}
 
-	// last built, no rebuild. for the render thread, the hud tick keeps it fresh. null = not built yet
+	// no rebuild, for the render thread. hud tick keeps it fresh. null = not built
 	public YourNumbers cachedNumbers() {
 		return numbers;
 	}
@@ -76,7 +76,7 @@ public final class LiveGuide {
 		int nowChanges = Surveyor.MONEY.changes();
 		long now = System.currentTimeMillis();
 		Fiesta.State nowFiesta = Surveyor.fiestaState();
-		// last 7 days drops old sessions w/o a journal change
+		// 7 days drops old sessions w/o a journal change
 		boolean aged = range == StatsRange.LAST_7_DAYS && now - builtAt >= AGE_MILLIS;
 		if (!aged && journal.entryCount() == entries && journal.firstEntry() == firstEntry && journal.miningCount() == mining
 				&& journal.firstMining() == firstMining && nowChanges == changes && nowTyped.equals(typed) && nowKeyLoot == keyLoot
@@ -109,7 +109,7 @@ public final class LiveGuide {
 				rules == null ? null : rules.sell(GLOSSY), allTime), GameData.defaults());
 	}
 
-	// null = no prices yet. numbers w/ the key loot already picked (withKeyLoot)
+	// null = no prices yet. key loot already picked (withKeyLoot)
 	public static ShaftModel.Guide run(YourNumbers numbers) {
 		PriceRules rules = Surveyor.MONEY.rules();
 		if (rules == null) return null;
@@ -127,7 +127,7 @@ public final class LiveGuide {
 		return ShaftModel.run(numbers, prices, rules.campfireCost(), keys, GameData.defaults());
 	}
 
-	// the key loot setting picks the wiki table, ur own average or none. typed always wins
+	// wiki table, own avg or none. typed always wins
 	static YourNumbers withKeyLoot(YourNumbers numbers, PriceRules rules) {
 		YourNumbers.Num own = numbers.num(NumberId.KEY_LOOT);
 		if (own.source() == YourNumbers.Source.SET) return numbers;
@@ -139,7 +139,7 @@ public final class LiveGuide {
 		return new YourNumbers(map, numbers.spawnGem(), numbers.fiesta());
 	}
 
-	// gems + crystals by the gem tier + crystal settings, like corpse loot in a shaft. the rest by id
+	// gems + crystals by tier + crystal settings, rest by id
 	static double wiki(PriceRules rules, double extraRoll) {
 		CorpseLootTable.Table table = CorpseLootTable.defaults().of(CorpseType.UMBER.label());
 		return CorpseLootTable.value(table, row -> {

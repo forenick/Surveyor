@@ -8,12 +8,12 @@ import dev.skysurveyor.data.Patches;
 import dev.skysurveyor.data.Patches.Patch;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 
-// whole sessions only, so records and bars still open them
+// whole sessions only, so records + bars still open them
 public enum StatsRange {
 	ALL_TIME("All-time"),
 	LAST_7_DAYS("Last 7 days"),
 	LAST_5_SESSIONS("Last 5 sessions"),
-	// newest patch in patches.txt, name from there
+	// newest patch in patches.txt
 	SINCE_PATCH("Since");
 
 	// display choices, not game numbers
@@ -56,7 +56,7 @@ public enum StatsRange {
 		};
 	}
 
-	// oldest first, f.e. flat(sessions, SessionSummary::entries)
+	// oldest first
 	public static <T> List<T> flat(List<SessionSummary> newestFirst, Function<SessionSummary, List<T>> part) {
 		List<T> all = new ArrayList<>();
 		for (SessionSummary session : newestFirst.reversed()) all.addAll(part.apply(session));

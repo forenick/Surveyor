@@ -21,13 +21,13 @@ import dev.skysurveyor.screen.JournalScreen;
 import dev.skysurveyor.screen.SettingsScreen;
 
 public class ScreenShots implements FabricClientGameTest {
-	// nick's screenshot rule: 1920x1080 at scale 2, 3, 4
+	// 1080p at scale 2, 3, 4 (nick's rule)
 	private static final int[] SCALES = {2, 3, 4};
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		context.getInput().resizeWindow(1920, 1080);
-		// journal item icons need a world
+		// item icons need a world
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			world.getConnection().waitForChunksRender();
 			parkCursor(context);
@@ -48,7 +48,7 @@ public class ScreenShots implements FabricClientGameTest {
 				hoverCell(context, "Peridot", 5);
 				context.waitTicks(5);
 				context.takeScreenshot("guide-cell-scale" + scale);
-				// the numbers sit below the fold on scale 3 + 4
+				// below the fold on 3 + 4
 				if (scale == 2) {
 					hoverLabel(context, "Gems per block");
 					context.waitTicks(5);
@@ -78,7 +78,7 @@ public class ScreenShots implements FabricClientGameTest {
 		});
 	}
 
-	// owo buttons arent screen children, so clickScreenButton cant see them
+	// owo buttons arent screen children
 	private static void clickButton(ClientGameTestContext context, String text) {
 		double[] at = context.computeOnClient(mc -> {
 			ButtonComponent button = find(root(mc), text);
@@ -101,7 +101,7 @@ public class ScreenShots implements FabricClientGameTest {
 		context.getInput().setCursorPos(at[0], at[1]);
 	}
 
-	// nth part of the row a label sits in, f.e. the 2 lapis cell of a gem
+	// index = cell in the row, f.e. 2 lapis of a gem
 	private static void hoverCell(ClientGameTestContext context, String rowLabel, int index) {
 		double[] at = context.computeOnClient(mc -> {
 			LabelComponent label = findLabel(root(mc), rowLabel);
@@ -125,7 +125,7 @@ public class ScreenShots implements FabricClientGameTest {
 		return null;
 	}
 
-	// corner, so no button or row shows hovered
+	// so nothing shows hovered
 	private static void parkCursor(ClientGameTestContext context) {
 		context.getInput().setCursorPos(0, 0);
 	}

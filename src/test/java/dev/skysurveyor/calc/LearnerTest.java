@@ -24,7 +24,7 @@ import dev.skysurveyor.money.ShaftValue.Part;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-// made up journals, numbers worked out by hand
+// made up, worked out by hand
 class LearnerTest {
 	private static final GameData DATA = GameData.defaults();
 
@@ -32,7 +32,7 @@ class LearnerTest {
 		return Learner.learn(new Learner.Input(sessions, e -> null, e -> 100_000.0, typed, 0, TextPatterns.defaults()), DATA);
 	}
 
-	// skipped shafts 10 s inside, a spawn every 100 s + 20 s
+	// skips 10 s inside, spawn every 100 s + 20 s
 	private static List<JournalEntry> skips(long session, int count, long spawnMillis) {
 		List<JournalEntry> out = new ArrayList<>();
 		long at = session;
@@ -50,13 +50,13 @@ class LearnerTest {
 		YourNumbers numbers = learn(List.of(), Map.of());
 		assertEquals(Source.START, numbers.num(NumberId.SPAWN).source());
 		assertEquals(100, numbers.get(NumberId.SPAWN));
-		// speed 10,000: jasper 12, topaz 10.5 rounds to 11, bp7 9, ruby 7.5 to 8
+		// speed 10,000: jasper 12, topaz 10.5 -> 11, bp7 9, ruby 7.5 -> 8
 		assertEquals(12, numbers.get(NumberId.TICKS_4000));
 		assertEquals(11, numbers.get(NumberId.TICKS_3500));
 		assertEquals(9, numbers.get(NumberId.TICKS_3000));
 		assertEquals(8, numbers.get(NumberId.TICKS_2500));
 		assertNull(numbers.spawnGem());
-		// 760 s freeze, 1 campfire is 150 cold: 1001.1 s at the same pace
+		// 760 s freeze, 1 campfire = 150 cold: 1001.1 s
 		assertEquals(Source.CALCULATED, numbers.num(NumberId.CAMPFIRE).source());
 		double perCold = ColdModel.exposure(760) / 100;
 		assertEquals(ColdModel.secondsUntil(150, perCold) - 760, numbers.get(NumberId.CAMPFIRE), 1e-9);
@@ -66,14 +66,14 @@ class LearnerTest {
 	void spawnIsTheMedianOfSessionMedians() {
 		List<SessionSummary> sessions = List.of(new SessionSummary(2_000_000_000L, skips(2_000_000_000L, 6, 90_000)),
 				new SessionSummary(1_000_000_000L, skips(1_000_000_000L, 9, 120_000)),
-				// 3 spawns, too few to count on their own
+				// 3 spawns, too few alone
 				new SessionSummary(500_000_000L, skips(500_000_000L, 3, 30_000)));
 		YourNumbers numbers = learn(sessions, Map.of());
 		assertEquals(105, numbers.get(NumberId.SPAWN), 1e-9);
 		assertEquals(15, numbers.num(NumberId.SPAWN).basis());
 		// cycle = spawn + 20 s, a skip is 10 s of it
 		assertEquals(20, numbers.get(NumberId.NOT_MINING), 1e-9);
-		// 100k per mining entry, none saved here
+		// 100k a mining entry, none saved here
 		assertEquals(Source.START, numbers.num(NumberId.COINS_PER_SPAWN).source());
 	}
 
@@ -92,9 +92,9 @@ class LearnerTest {
 		assertEquals(200_000.0 / 12, numbers.get(NumberId.COINS_PER_SPAWN), 1e-9);
 	}
 
-	// a mined jasper shaft: 1000 own blocks + 100 spread at 11 ticks, 4 in boost
+	// mined jasper: 1000 own + 100 spread at 11 ticks, 4 in boost
 	private static JournalEntry mined(long at, int looted, double flawedShare) {
-		// same 1,100,000 base drops every shaft, a share of them flawed
+		// 1,100,000 base drops every shaft, a share flawed
 		long flawed = Math.round(1_100_000 * flawedShare);
 		long rough = 1_100_000 - flawed;
 		List<Corpse> corpses = new ArrayList<>();
@@ -107,7 +107,7 @@ class LearnerTest {
 	@Test
 	void minedShaftsGiveThePace() {
 		List<JournalEntry> entries = new ArrayList<>();
-		// flawed share 15% + 1 point per looted corpse
+		// flawed 15% + 1 point per looted corpse
 		for (int i = 0; i < 8; i++) entries.add(mined(i * 1_000_000L, i % 4, 0.15 + 0.01 * (i % 4)));
 		YourNumbers numbers = learn(List.of(new SessionSummary(1, entries)), Map.of());
 		assertEquals(Source.TRACKED, numbers.num(NumberId.TICKS_4000).source());
@@ -123,7 +123,7 @@ class LearnerTest {
 		assertEquals(60, numbers.get(NumberId.SETUP), 1e-9);
 		assertEquals(1.0, numbers.get(NumberId.PER_CORPSE), 1e-3);
 		assertEquals(0.15, numbers.get(NumberId.FLAWED), 1e-5);
-		// rough + 80 x flawed = drops x (1 + 79 x share), so 1,100,000 drops / 1,100 blocks whatever the share
+		// rough + 80 x flawed = drops x (1 + 79 x share), so 1,100,000 / 1,100 whatever the share
 		assertEquals(1_000, numbers.get(NumberId.GEMS_PER_BLOCK), 1e-6);
 	}
 
@@ -132,14 +132,14 @@ class LearnerTest {
 				DATA);
 	}
 
-	// 760k of scrap, + its glossy at 1M each
+	// 760k scrap + glossy at 1M each
 	private static ShaftValue value(JournalEntry entry) {
 		long glossy = entry.otherDrops().getOrDefault(ShaftValue.GLOSSY, 0L);
 		return new ShaftValue(List.of(new Line(Part.SCRAP, "Suspicious Scrap", 1, 760_000.0),
 				new Line(Part.GLOSSY, ShaftValue.GLOSSY, glossy, glossy * 1_000_000.0)), List.of());
 	}
 
-	// a mined jasper shaft like mined(), w/ its fiesta saved. drops = base drops over its 1,100 blocks
+	// like mined() w/ fiesta saved, drops over its 1,100 blocks
 	private static JournalEntry fiesta(long at, long drops, Boolean on, Long flask, long glossy) {
 		return EntryBuilder.from(mined(at, 0, 0)).gems(new GemYield("Jasper", drops, 0, 0, 0, 0)).fiesta(on, flask)
 				.otherDrops(glossy == 0 ? Map.of() : Map.of(ShaftValue.GLOSSY, glossy)).build();
@@ -158,7 +158,7 @@ class LearnerTest {
 		Map<State, StateNum> gems = numbers.fiesta().of(NumberId.GEMS_PER_BLOCK);
 		assertEquals(1_000, gems.get(State.NONE).num().value(), 1e-6);
 		assertEquals(2, gems.get(State.NONE).num().basis());
-		// no cole shaft: from the state w/ the most shafts, x 1.25
+		// no cole shaft: biggest state x 1.25
 		assertEquals(1_250, gems.get(State.COLE).num().value(), 1e-6);
 		assertEquals(Source.CALCULATED, gems.get(State.COLE).num().source());
 		assertEquals(State.NONE, gems.get(State.COLE).from());
@@ -166,9 +166,9 @@ class LearnerTest {
 		assertEquals((760_000 + 4_000_000) / (760 / 60.0), numbers.get(NumberId.OTHER), 1e-6);
 		Map<State, StateNum> other = numbers.fiesta().of(NumberId.OTHER);
 		assertEquals(760_000 / (760 / 60.0), other.get(State.NONE).num().value(), 1e-6);
-		// cole from the no cole shafts: their scrap + 1,100 jasper blocks x 9 / 5000 x 1M
+		// cole from no cole: scrap + 1,100 blocks x 9 / 5000 x 1M
 		assertEquals((760_000 + 1_100 * 0.0018 * 1_000_000) / (760 / 60.0), other.get(State.COLE).num().value(), 1e-6);
-		// the same numbers w/ cole in office: the calculated one is in use and still counts as ur own pace
+		// cole in office: calculated one in use, still counts as ur pace
 		YourNumbers cole = learn(List.of(new SessionSummary(1, entries)), Map.of(), State.COLE);
 		assertEquals(1_250, cole.get(NumberId.GEMS_PER_BLOCK), 1e-6);
 		assertEquals(true, cole.ownPace());
@@ -182,13 +182,13 @@ class LearnerTest {
 		assertEquals(1_000, gems.num().value(), 1e-6, "as it is, nobody knows what state they were");
 		assertEquals(Source.TRACKED, gems.num().source());
 		assertEquals(true, gems.pool());
-		// a known shaft beats the pool, also from another state
+		// known shaft beats the pool, any state
 		List<JournalEntry> both = new ArrayList<>(old);
 		both.add(fiesta(2_000_000, 1_210_000, false, 0L, 0));
 		numbers = learn(List.of(new SessionSummary(1, both)), Map.of(), State.COLE);
 		assertEquals(1_100 * 1.25, numbers.get(NumberId.GEMS_PER_BLOCK), 1e-6);
 		assertEquals(Source.CALCULATED, numbers.num(NumberId.GEMS_PER_BLOCK).source());
-		// fiesta unknown now: every shaft together, like before
+		// fiesta unknown: all shafts together
 		numbers = learn(List.of(new SessionSummary(1, both)), Map.of(), null);
 		assertEquals(1_000, numbers.get(NumberId.GEMS_PER_BLOCK), 1e-6);
 		assertEquals(3, numbers.num(NumberId.GEMS_PER_BLOCK).basis());
@@ -209,7 +209,7 @@ class LearnerTest {
 		YourNumbers none = learn(List.of(), typed, State.NONE);
 		assertEquals(Source.SET, none.num(NumberId.GEMS_PER_BLOCK).source());
 		assertEquals(900, none.get(NumberId.GEMS_PER_BLOCK));
-		// other typed for cole only: no cole takes it as it is, a typed value has no glossy to take out
+		// typed for cole only: no cole takes it as is, no glossy to take out
 		assertEquals(300_000, none.get(NumberId.OTHER));
 		assertEquals(Source.CALCULATED, none.num(NumberId.OTHER).source());
 		YourNumbers cole = learn(List.of(), typed, State.COLE);
@@ -237,17 +237,17 @@ class LearnerTest {
 		assertEquals(5, numbers.num(NumberId.COINS_PER_SPAWN).basis());
 		Map<State, StateNum> coins = numbers.fiesta().of(NumberId.COINS_PER_SPAWN);
 		assertEquals(50_000, coins.get(State.NONE).num().value(), 1e-6);
-		// no flask spawns: from no cole (6 spawns against 5), x 1.5
+		// no flask spawns: no cole (6 vs 5 spawns) x 1.5
 		assertEquals(75_000, coins.get(State.FLASK).num().value(), 1e-6);
 		assertEquals(State.NONE, coins.get(State.FLASK).from());
-		// unknown: all 13 msgs over all 11 spawns
+		// unknown: 13 msgs over 11 spawns
 		assertEquals(1_300_000.0 / 11, learn(sessions, Map.of(), null).get(NumberId.COINS_PER_SPAWN), 1e-6);
 	}
 
-	// numbers from guide_model.py lost_ticks (2026-11-26)
+	// guide_model.py lost_ticks (11-26)
 	@Test
 	void lostTicksFromBlocksInBoost() {
-		// recording 8's peridot crystal shaft as RecordedBreaksTest replays it
+		// rec 8 peridot crystal shaft, as RecordedBreaksTest replays it
 		MiningStats recorded = new MiningStats(714_891, 39_675, 1054, 180, "green_stained_glass", 11.0, 4.0, 140_490, 55_500, 11.0, 373);
 		assertEquals(1.647898352174157, Learner.lostTicks(recorded), 1e-9);
 		MiningStats made = new MiningStats(700_000, 60_000, 1_000, 100, "magenta_stained_glass", 11.0, 4.0, 140_000, 0, 11.0, 400);
@@ -256,12 +256,12 @@ class LearnerTest {
 		assertNull(Learner.lostTicks(new MiningStats(700_000, 60_000, 1_000, 100, "x", 11.0, 4.0, 140_000, 0, 11.0)), "saved before 0.27.0-alpha.3");
 		assertNull(Learner.lostTicks(new MiningStats(700_000, 60_000, 1_000, 100, "x", 11.0, 4.0, 14_000, 0, 11.0, 40)), "too few blocks in boost");
 
-		// old shafts say nothing: the starting value. then the median of the ones that do
+		// old shafts: starting value, then median of the rest
 		List<JournalEntry> entries = new ArrayList<>();
 		for (int i = 0; i < 3; i++) entries.add(mined(i * 1_000_000L, 0, 0.15));
 		assertEquals(Source.START, learn(List.of(new SessionSummary(1, entries)), Map.of()).num(NumberId.LOST_TICKS).source());
 		for (MiningStats stats : List.of(recorded, made, made)) {
-			// the shaft has to be the gem its main block says
+			// shaft must match its main blocks gem
 			entries.add(EntryBuilder.from(mined(9_000_000L, 0, 0.15)).shaftId(stats == recorded ? "PERI_C" : "JASP_1").mining(stats).build());
 		}
 		YourNumbers numbers = learn(List.of(new SessionSummary(1, entries)), Map.of());
@@ -276,18 +276,18 @@ class LearnerTest {
 		List<JournalEntry> skips = skips(session, 14, 100_000);
 		List<JournalEntry> entries = new ArrayList<>();
 		for (int i = 0; i < skips.size(); i++) {
-			// 9 portals on peridot (block or pane), 3 on jade, 1 w/ stone as its main block, 1 not timed
+			// 9 peridot (block or pane), 3 jade, 1 stone main block, 1 not timed
 			String block = i < 9 ? (i % 2 == 0 ? "green_stained_glass" : "green_stained_glass_pane") : i < 12 ? "lime_stained_glass" : i == 12 ? "stone" : null;
 			entries.add(EntryBuilder.from(skips.get(i)).spawnBlock(block).build());
 		}
-		// the tunnels say jade, the portals say peridot
+		// tunnels say jade, portals peridot
 		List<MiningEntry> mining = List.of(new MiningEntry(1, session, session + 1, Map.of("Flawed Jade Gemstone", 1_000L), false, Map.of()));
 		YourNumbers numbers = learn(List.of(new SessionSummary(session, entries, mining, List.of())), Map.of());
 		assertEquals("PERI", numbers.spawnGem());
-		// skips() makes every 3rd shaft peridot: 0, 3, 6 of the 9 spawned on it
+		// skips() makes every 3rd peridot: 0, 3, 6 of 9
 		assertEquals(3.0 / 9, numbers.get(NumberId.SPAWN_GEM), 1e-9);
 		assertEquals(9, numbers.num(NumberId.SPAWN_GEM).basis());
-		// under 10 shafts w/ a gem spawn block: the old rule, the gem mined most outside
+		// under 10 w/ a spawn block: old rule, gem mined most outside
 		List<JournalEntry> few = new ArrayList<>(skips.subList(0, 6));
 		for (int i = 6; i < 14; i++) few.add(entries.get(i));
 		numbers = learn(List.of(new SessionSummary(session, few, mining, List.of())), Map.of());
@@ -308,7 +308,7 @@ class LearnerTest {
 		}
 	}
 
-	// before 0.26.0-alpha.17 blocks were missed + stone counted (efficiency-design.md): no own break time saved, or stone as the main block
+	// before 0.26.0-alpha.17: missed blocks + stone counted (efficiency-design.md)
 	@Test
 	void badlySavedOldShaftsDontCount() {
 		List<JournalEntry> entries = new ArrayList<>();
@@ -328,9 +328,9 @@ class LearnerTest {
 	void corpseOddsComeFromEveryShaft() {
 		long recent = 2_000_000_000L;
 		long old = 1_000_000_000L;
-		// in range: 12 shafts, 1 lapis of 2 corpses each, an extra corpse on every 4th
+		// in range: 12 shafts, 1 lapis of 2, extra corpse every 4th
 		List<JournalEntry> inRange = skips(recent, 12, 100_000);
-		// older: 20 shafts w/ lapis only and never an extra corpse
+		// older: 20 shafts, lapis only, no extra corpse
 		List<JournalEntry> all = new ArrayList<>();
 		for (JournalEntry entry : skips(old, 20, 100_000)) {
 			all.add(EntryBuilder.from(entry).corpses(List.of(new Corpse("Lapis", true), new Corpse("Lapis", false))).extraCorpses(0).build());
@@ -341,7 +341,7 @@ class LearnerTest {
 		assertEquals(3.0 / 32, numbers.get(NumberId.EXTRA_CORPSE), 1e-9);
 		assertEquals(32, numbers.num(NumberId.EXTRA_CORPSE).basis());
 		assertEquals(52.0 / 64, numbers.get(NumberId.LAPIS_SHARE), 1e-9);
-		// the range still decides the rest
+		// range decides the rest
 		assertEquals(12, numbers.num(NumberId.SPAWN).basis());
 	}
 
@@ -350,7 +350,7 @@ class LearnerTest {
 		long session = 1_000_000_000L;
 		List<JournalEntry> entries = new ArrayList<>();
 		long at = session;
-		// mined 760 s, then 80 s until mining again + a 100 s spawn. the 4th gap is a 20 min break
+		// 760 s mined, 80 s back + 100 s spawn. 4th gap = 20 min break
 		long[] back = {80_000, 60_000, 100_000, 1_200_000};
 		for (int i = 0; i <= back.length; i++) {
 			entries.add(EntryBuilder.from(mined(at, 0, 0.15)).sessionId(session).searchMillis(100_000L).build());
@@ -359,7 +359,7 @@ class LearnerTest {
 		YourNumbers numbers = learn(List.of(new SessionSummary(session, entries)), Map.of());
 		assertEquals(80, numbers.get(NumberId.BACK_MINED), 1e-9);
 		assertEquals(3, numbers.num(NumberId.BACK_MINED).basis());
-		// skips only: nothing to learn it from
+		// skips only, nothing to learn from
 		numbers = learn(List.of(new SessionSummary(session, skips(session, 8, 100_000))), Map.of());
 		assertEquals(Source.START, numbers.num(NumberId.BACK_MINED).source());
 		assertEquals(70, numbers.get(NumberId.BACK_MINED));
@@ -372,7 +372,7 @@ class LearnerTest {
 		assertEquals(Source.SET, numbers.num(NumberId.SPAWN).source());
 		assertEquals(75, numbers.get(NumberId.SPAWN));
 		assertEquals(90, numbers.num(NumberId.SPAWN).tracked());
-		// typed bp7 ticks set the speed for the rest: 3000 x 30 / 6 = 15,000, jasper 8
+		// typed bp7 ticks set the speed: 3000 x 30 / 6 = 15,000, jasper 8
 		assertEquals(6, numbers.get(NumberId.TICKS_3000));
 		assertEquals(8, numbers.get(NumberId.TICKS_4000));
 	}

@@ -21,7 +21,7 @@ import dev.skysurveyor.settings.SummarySettings.Position;
 import dev.skysurveyor.settings.SummarySettings.Show;
 import dev.skysurveyor.settings.SummarySettings.Style;
 
-// new setting = one entry here, the page builds its card, search + reset from it
+// new setting = one entry here
 public final class SettingsList {
 	public record Section(String name, List<Setting> settings) {
 	}
@@ -55,7 +55,7 @@ public final class SettingsList {
 	public static final String JOURNAL = "journal";
 	public static final String DEV = "dev";
 
-	// money/PriceRules: ironman returns before reading these. old shafts still picks saved vs todays npc prices
+	// PriceRules: ironman skips these. old shafts still picks saved vs todays npc
 	private static final Unused IRONMAN = new Unused(s -> s.money().isIronman(), "Not used while Ironman is on");
 	private static final Unused NO_TOAST = new Unused(s -> !s.summary().show().toast(), "Not used while the toast is off");
 	private static final Unused NO_TITLE = new Unused(s -> !s.entryTitle().isShow(), "Not used while the entry title is off");
@@ -179,7 +179,6 @@ public final class SettingsList {
 	private SettingsList() {
 	}
 
-	// a choices option label, f.e. for tooltips outside the settings page
 	public static String label(Object value) {
 		for (Category category : CATEGORIES) {
 			for (Setting setting : category.settings()) {

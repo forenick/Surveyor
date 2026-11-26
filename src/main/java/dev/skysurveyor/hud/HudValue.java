@@ -24,7 +24,7 @@ public enum HudValue {
 	MINED_METAL("mined_metal", "Mined metal", Group.SESSION, Kind.DECIMAL, "Mined metal: ", Range.values()),
 	FOSSIL_ESSENCE("fossil_essence", "Fossil Essence", Group.SESSION, Kind.INTEGER, "Fossil Essence: ", Range.values()),
 	SPAWN_TIMER("spawn_timer", "Spawn timer", Group.SPAWN, Kind.TIME, "Spawn: "),
-	// shafts since the last one of the lines shaft type
+	// shafts since the lines type
 	DRYSTREAK("drystreak", "Drystreak", Group.SPAWN, Kind.INTEGER, "Jasper drystreak: "),
 	// tab list pity widget, shows now/max
 	PITY("pity", "Shaft pity", Group.SPAWN, Kind.INTEGER, "Pity: "),
@@ -32,7 +32,7 @@ public enum HudValue {
 	CORPSES_LOOTED("corpses_looted", "Corpses looted", Group.SESSION, Kind.INTEGER, "Lapis corpses: ", Range.values()),
 	SESSION_TIME("session_time", "Session length", Group.OTHER, Kind.TIME, "Session: "),
 	SHAFTS_TODAY("shafts_today", "Shafts today", Group.SESSION, Kind.INTEGER, "Shafts today: "),
-	// this shaft from the 1st gem block, or this tunnel loop. whole percent (Docs/efficiency-design.md)
+	// from the 1st gem block, or this tunnel loop (efficiency-design)
 	EFFICIENCY("efficiency", "Efficiency", Group.OTHER, Kind.INTEGER, "Efficiency: ", "%"),
 	// one of the Stats tabs personal bests, all-time
 	PERSONAL_BEST("personal_best", "Personal best", Group.OTHER, Kind.TEXT, "PB: "),
@@ -41,9 +41,9 @@ public enum HudValue {
 	SHAFT_CORPSES("shaft_corpses", "Corpses", Group.SHAFT, Kind.TEXT, "Corpses: "),
 	SHAFT_COLD("shaft_cold", "Cold", Group.SHAFT, Kind.COLD, "Cold: "),
 	SHAFT_CAMPFIRES("shaft_campfires", "Campfires", Group.SHAFT, Kind.INTEGER, "Campfires: "),
-	// till u freeze, - outside a shaft (Docs/calculator-design.md slice 1)
+	// - outside a shaft (calculator-design slice 1)
 	FREEZE_IN("freeze_in", "Freeze in", Group.GUIDE, Kind.TIME, "Freeze in: "),
-	// this shaft against leaving, from the guide tab. - outside a gem shaft
+	// vs leaving, from the guide tab. - outside a gem shaft
 	SHAFT_GAIN("shaft_gain", "Shaft gain", Group.GUIDE, Kind.COINS, "Shaft gain: "),
 	// one more campfire against leaving. - outside a gem shaft
 	CAMPFIRE_GAIN("campfire_gain", "Campfire gain", Group.GUIDE, Kind.COINS, "Campfire: "),
@@ -53,12 +53,12 @@ public enum HudValue {
 	COINS("coins", "Coins", Group.MONEY, Kind.COINS, "Coins: ", Range.values()),
 	COINS_PER_SHAFT("coins_per_shaft", "Coins per shaft", Group.MONEY, Kind.COINS, "Coins/shaft: ", Range.SESSION,
 			Range.ALL_TIME),
-	// sacks msgs while mining in the mines, not in a shaft. nicks name pick (2026-11-14)
+	// sacks msgs outside shafts. nicks name pick (2026-11-14)
 	OUTSIDE_COINS("outside_coins", "Coins outside shafts", Group.MONEY, Kind.COINS, "Outside coins: ", Range.SESSION,
 			Range.PER_HOUR, Range.ALL_TIME),
 	// several rows, not a tag. label stays empty
 	DROPS("drops", "Drops", Group.MONEY, Kind.TEXT, "", Range.SHAFT, Range.SESSION, Range.ALL_TIME),
-	// time left, line hides while its effect is off (Docs/consumables-design.md)
+	// line hides while its off (consumables-design)
 	PRISTINE_POTATO("pristine_potato", "Pristine Potato", Group.CONSUMABLES, Kind.TIME, "Pristine Potato: "),
 	FILET_O_FORTUNE("filet_o_fortune", "Filet O' Fortune", Group.CONSUMABLES, Kind.TIME, "Filet O' Fortune: "),
 	COLD_RESISTANCE("cold_resistance", "Cold Resistance potion", Group.CONSUMABLES, Kind.TIME, "Cold Resistance: "),
@@ -75,7 +75,7 @@ public enum HudValue {
 		SPAWN("Spawn"),
 		SESSION("Shafts and loot"),
 		SHAFT("Current shaft"),
-		// the calculators values, this shaft only + nothing to show after it
+		// this shaft only, nothing after it
 		GUIDE("Shaft guide"),
 		MONEY("Coins"),
 		CONSUMABLES("Consumables"),
@@ -147,7 +147,6 @@ public enum HudValue {
 		}
 	}
 
-	// what a line can draw under or instead of its number
 	public enum Graph {
 		NONE,
 		BAR,
@@ -166,7 +165,7 @@ public enum HudValue {
 		PERSONAL_BEST
 	}
 
-	// the players list + its keys, set by LiveHud. defaults till settings load
+	// set by LiveHud, defaults till settings load
 	private record PbList(List<PersonalBests.Def> list, List<String> keys) {
 		static PbList of(List<PersonalBests.Def> list) {
 			return new PbList(list, list.stream().map(PersonalBests::key).distinct().toList());
@@ -311,7 +310,7 @@ public enum HudValue {
 		return false;
 	}
 
-	// a label nobody typed: any default this value has or had, any range + target
+	// any default this value has or had
 	public boolean isDefaultPrefix(String prefix) {
 		if (prefix == null || oldDefaultPrefix(prefix) || prefix.equals(defaultPrefix)) return true;
 		List<String> targets = target() == Target.NONE ? Collections.singletonList(null) : targets();
@@ -328,7 +327,7 @@ public enum HudValue {
 		return defaultPrefix(range, defaultTarget());
 	}
 
-	// noun 1st, period after. session = the short one. /h in the label, HudBoxText drops the values
+	// noun 1st, period after. /h in the label, HudBoxText drops the values
 	public String defaultPrefix(Range range, String target) {
 		if (target() == Target.NONE && ranges.isEmpty() || multiRow()) return defaultPrefix;
 		String name = targetName(target == null ? defaultTarget() : target);
@@ -451,7 +450,7 @@ public enum HudValue {
 		return target != null && targets().contains(target);
 	}
 
-	// a pb removed from the list stays on its line + shows -. still has to look like a key, so typos error
+	// removed pb stays + shows -, typos still error
 	public boolean acceptsTarget(String target) {
 		if (target() != Target.PERSONAL_BEST) return hasTarget(target);
 		if (target == null) return false;
@@ -461,7 +460,7 @@ public enum HudValue {
 		return false;
 	}
 
-	// pbs: the default is just the 1st in the list, so lines + tags always save theirs
+	// pbs: default is just the 1st in the list, so always saved
 	public boolean pinsTarget() {
 		return target() == Target.PERSONAL_BEST;
 	}
@@ -567,7 +566,7 @@ public enum HudValue {
 		return ranges;
 	}
 
-	// shafts today + per hour are periods of shafts, add line + line page only. ids + tags stay
+	// periods of shafts, add line + line page only. ids + tags stay
 	public HudValue family() {
 		return this == SHAFTS_TODAY || this == SHAFTS_PER_HOUR ? SESSION_SHAFTS : this;
 	}

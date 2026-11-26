@@ -30,35 +30,35 @@ import dev.skysurveyor.mining.MiningStats;
 import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.money.ShaftValue.Part;
 
-// ur numbers from the journal in a range, typed ones on top (Docs/calculator-design.md)
+// typed on top (calculator-design.md)
 public final class Learner {
-	// display choices: what a number needs before it counts as tracked
+	// display choices, min before tracked
 	static final int MIN_SPAWNS = 5;
 	static final int MIN_SHAFTS = 10;
 	static final int MIN_CORPSES = 5;
 	static final int MIN_LOOTS = 20;
-	// nick, 2026-11-25: own average from 20 corpses of the type
+	// own avg from 20 corpses of the type (nick 11-25)
 	static final int MIN_KEY_CORPSES = 20;
 	static final int MIN_FIT_SHAFTS = 8;
 	static final int MIN_BACK = 3;
-	// a session w/ fewer spawns is left out of the average spawn, display choice
+	// display choice
 	static final int MIN_SESSION_SPAWNS = 5;
-	// under 2 min inside = skipped, the journals mined rule (research/10 section 1)
+	// under 2 min = skipped, journals rule (research/10 s1)
 	static final long SKIPPED_MILLIS = 120_000;
-	// entry to entry longer than this is a break, not a cycle. display choice
+	// longer = a break, not a cycle. display choice
 	static final long MAX_CYCLE_MILLIS = 600_000;
-	// most a looted corpse can add, display choice to keep a bad fit sane
+	// display choice, keeps a bad fit sane
 	static final double MAX_PER_CORPSE = 3;
-	// a shaft needs this many blocks in boost to say what u lose per block, and the answer stays under the max. display choices
+	// min boost blocks for lost per block, + its cap. display choices
 	static final int MIN_BOOST_BLOCKS = 50;
 	static final double MAX_LOST_TICKS = 10;
 
 	private Learner() {
 	}
 
-	// sessions = the range, newest first. values + outside = coins at the players price settings
-	// allTime = every shaft whatever the range, for the corpse odds. null = the range
-	// state = the fiesta state right now, null = unknown. glossy = what a glossy gemstone sells for, null = no price
+	// sessions newest first. values + outside at the players price settings
+	// allTime = every shaft, for corpse odds. null = the range
+	// state null = unknown. glossy = glossy price, null = none
 	public record Input(List<SessionSummary> sessions, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside,
 			Map<String, Double> typed, long patchStart, TextPatterns patterns, State state, Double glossy, List<JournalEntry> allTime) {
 		public Input(List<SessionSummary> sessions, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside,
@@ -78,13 +78,13 @@ public final class Learner {
 	public static YourNumbers learn(Input in, GameData data) {
 		List<JournalEntry> entries = StatsRange.flat(in.sessions(), SessionSummary::entries);
 		List<JournalEntry> mined = entries.stream().filter(entry -> mined(entry, data)).toList();
-		// corpse odds follow perks that rarely change, and 20 shafts are off by 10 points either way: every shaft counts
+		// perks rarely change + 20 shafts are off by 10 pts, so every shaft
 		List<JournalEntry> allTime = in.allTime() == null ? entries : in.allTime();
 		Map<NumberId, Tracked> tracked = new EnumMap<>(NumberId.class);
 		put(tracked, NumberId.SPAWN, spawn(in.sessions()));
 		put(tracked, NumberId.NOT_MINING, notMining(in.sessions()));
 		put(tracked, NumberId.BACK_MINED, backMined(in.sessions()));
-		// fiesta unknown: every shaft together. else the 3 below come from perState
+		// fiesta unknown: all shafts together, else the 3 below via perState
 		put(tracked, NumberId.COINS_PER_SPAWN, coinsPerSpawn(in));
 		if (!mined.isEmpty()) {
 			int n = mined.size();
@@ -130,8 +130,8 @@ public final class Learner {
 		return new YourNumbers(out, spawnGem, new PerState(in.state(), states));
 	}
 
-	// gems per block, other drops + coins per spawn for each fiesta state (Docs/calculator-design.md, "Next slice")
-	// a shaft saved before the fiesta was (null) goes in the pool, one w/ the flask on for part of it nowhere
+	// per fiesta state (calculator-design.md "Next slice")
+	// pre-fiesta shafts (null) go in the pool, part-flask ones nowhere
 	private static Map<NumberId, Map<State, StateNum>> perState(Input in, List<JournalEntry> mined, GameData data) {
 		Map<State, List<JournalEntry>> shafts = new EnumMap<>(State.class);
 		for (State state : State.values()) shafts.put(state, new ArrayList<>());
@@ -155,7 +155,7 @@ public final class Learner {
 				(from, to, value, typed) -> FiestaScale.byFortune(value, from, to, data)));
 		out.put(NumberId.OTHER, resolveStates(NumberId.OTHER, other, finite(otherPerMinute(pool, in.values())), in.typed(),
 				state -> data.start("other"), (from, to, value, typed) -> {
-					// a typed value has no glossy part to take out
+					// typed has no glossy part to take out
 					Tracked scaled = typed ? null : finite(otherScaled(shafts.get(from), in.values(), to, in.glossy(), data));
 					return scaled == null ? value : scaled.value();
 				}));
@@ -170,12 +170,12 @@ public final class Learner {
 	}
 
 	private interface Scale {
-		// typed = the donors value was typed, not tracked
+		// typed = donor value typed, not tracked
 		double to(State from, State to, double value, boolean typed);
 	}
 
-	// per state, first that has a value: typed there, tracked there, scaled from another state (a typed one first, else
-	// the one w/ the most shafts), the pool as it is, the starting value
+	// per state, first w/ a value: typed, tracked, scaled from another (typed first, else
+	// most shafts), the pool, the starting value
 	private static Map<State, StateNum> resolveStates(NumberId id, Map<State, Tracked> own, Tracked pool, Map<String, Double> typed,
 			ToDoubleFunction<State> start, Scale scale) {
 		Map<State, StateNum> out = new EnumMap<>(State.class);
@@ -231,9 +231,9 @@ public final class Learner {
 		if (finite(value) != null) tracked.put(state, value);
 	}
 
-	// a shaft u really mined: a whole shaft of mining w/ a number (Efficiency.RECORD_MILLIS)
-	// and saved w/ its own gem as the main block + that blocks own break time: before 0.26.0-alpha.17 about 11% of the
-	// blocks were missed, spread counted every kind and ticks had stone in them (efficiency-design.md)
+	// whole shaft of mining (Efficiency.RECORD_MILLIS), own gem as main block w/ its own ticks
+	// before 0.26.0-alpha.17 ~11% blocks missed, spread counted every kind, stone in ticks
+	// (efficiency-design.md)
 	static boolean mined(JournalEntry entry, GameData data) {
 		MiningStats mining = entry.mining();
 		if (entry.gems() == null || Efficiency.record(mining) == null || mining.blocks() + mining.spread() <= 0) return false;
@@ -288,7 +288,7 @@ public final class Learner {
 		};
 	}
 
-	// median per session, then over sessions. falls back to all spawns when no session has enough
+	// median per session, then over sessions. all spawns if no session has enough
 	private static Tracked spawn(List<SessionSummary> sessions) {
 		List<Double> perSession = new ArrayList<>();
 		List<Double> all = new ArrayList<>();
@@ -308,7 +308,7 @@ public final class Learner {
 		return all.size() >= MIN_SPAWNS ? new Tracked(FreezeClock.median(all), all.size(), "spawns") : null;
 	}
 
-	// entry to entry after a skipped shaft, minus the spawn time
+	// after a skip, minus the spawn time
 	private static Tracked notMining(List<SessionSummary> sessions) {
 		List<Double> found = new ArrayList<>();
 		for (SessionSummary session : sessions) {
@@ -325,8 +325,8 @@ public final class Learner {
 		return found.size() >= MIN_SPAWNS ? new Tracked(FreezeClock.median(found), found.size(), "spawns") : null;
 	}
 
-	// after a shaft u mined: its exit to the next entry, minus that spawn. the walk back from where u respawn is much
-	// longer than after a skip (nick: 82 s against 8 s), a break in between is left out by the cycle cap
+	// mined shaft exit to next entry, minus spawn. walk back from respawn is way longer
+	// (nick: 82 s vs 8 s), breaks cut by the cycle cap
 	private static Tracked backMined(List<SessionSummary> sessions) {
 		List<Double> found = new ArrayList<>();
 		for (SessionSummary session : sessions) {
@@ -342,7 +342,7 @@ public final class Learner {
 		return found.size() >= MIN_BACK ? new Tracked(FreezeClock.median(found), found.size(), "shafts") : null;
 	}
 
-	// sessions w/ coins outside saved (0.24.0-alpha.11 on), all their spawns
+	// sessions w/ outside coins saved (0.24.0-alpha.11 on)
 	private static Tracked coinsPerSpawn(Input in) {
 		double coins = 0;
 		int spawns = 0;
@@ -359,7 +359,7 @@ public final class Learner {
 		return spawns >= MIN_SPAWNS ? new Tracked(coins / spawns, spawns, "spawns") : null;
 	}
 
-	// spawns that ended in a shaft that counts, w/ the coins mined on the way to it (after the sessions last shaft: that one)
+	// spawns ending in a counted shaft + coins mined on the way (after the last shaft: that one)
 	private static Tracked coinsPerSpawn(Input in, Predicate<JournalEntry> counts) {
 		double coins = 0;
 		int spawns = 0;
@@ -385,7 +385,7 @@ public final class Learner {
 		return spawns >= MIN_SPAWNS ? new Tracked(coins / spawns, spawns, "spawns") : null;
 	}
 
-	// rough before pristine = fine x 6400 / (blocks x (1 + 79 x flawed share)). own + spread blocks, both give drops
+	// rough before pristine = fine x 6400 / (blocks x (1 + 79 x flawed share)). own + spread
 	private static Tracked roughPerBlock(List<JournalEntry> mined) {
 		if (mined.isEmpty()) return null;
 		double perTier = GemYield.RECIPE;
@@ -404,7 +404,7 @@ public final class Learner {
 		return rough + flawed <= 0 ? 0 : flawed / (rough + flawed);
 	}
 
-	// glossy, scrap, fossil + other drops, per minute inside. crystals left out, only crystal shafts have one
+	// glossy, scrap, fossil + others per min inside. no crystals (crystal shafts only)
 	private static Tracked otherPerMinute(List<JournalEntry> mined, Function<JournalEntry, ShaftValue> values) {
 		List<Double> found = new ArrayList<>();
 		for (JournalEntry entry : mined) {
@@ -416,7 +416,7 @@ public final class Learner {
 		return found.isEmpty() ? null : new Tracked(FreezeClock.median(found), found.size(), "shafts");
 	}
 
-	// other drops of shafts mined in one state, as they would be in another: their glossy out, glossy at the game rate in
+	// as if mined in another state: their glossy out, game-rate glossy in
 	private static Tracked otherScaled(List<JournalEntry> donor, Function<JournalEntry, ShaftValue> values, State to, Double glossy,
 			GameData data) {
 		List<Double> found = new ArrayList<>();
@@ -449,7 +449,7 @@ public final class Learner {
 		return count >= MIN_CORPSES ? new Tracked(sum / count, count, "corpses") : null;
 	}
 
-	// own average over umber + tungsten corpses, they share a loot table (research/16). rare drops need a lot of corpses
+	// umber + tungsten share a loot table (research/16). rare drops need lots of corpses
 	private static Tracked keyLoot(List<JournalEntry> entries, Function<JournalEntry, ShaftValue> values) {
 		double sum = 0;
 		int count = 0;
@@ -470,7 +470,7 @@ public final class Learner {
 		return type.equals(CorpseType.UMBER.label()) || type.equals(CorpseType.TUNGSTEN.label());
 	}
 
-	// "+1 bonus drop!" under a loot, any corpse type
+	// "+1 bonus drop!" under a loot, any type
 	private static Tracked extraRoll(List<JournalEntry> entries) {
 		int loots = 0;
 		int bonus = 0;
@@ -483,8 +483,8 @@ public final class Learner {
 		return loots >= MIN_LOOTS ? new Tracked((double) bonus / loots, loots, "corpses") : null;
 	}
 
-	// lost ticks = (ticks - R x ticks in boost) / (R - 1), R = blocks a second in boost against outside it, from the 1st gem
-	// block (research/11 section 17). null = this shaft cant say. one shaft is noisy: 0.7 to 6.0 over 10 recorded ones, median 1.8
+	// lost ticks = (ticks - R x boost ticks) / (R - 1), R = blocks/s boost vs not, from the 1st gem
+	// block (research/11 s17). null = cant say. noisy lol: 0.7 to 6.0 over 10 shafts, median 1.8
 	static Double lostTicks(MiningStats mining) {
 		Integer boosted = mining.boostBlocks();
 		Double ticks = mining.shownTicks();
@@ -494,7 +494,7 @@ public final class Learner {
 		int normal = mining.blocks() - boosted;
 		if (mining.boostMillis() <= 0 || outside <= 0 || normal <= 0) return null;
 		double ratio = ((double) boosted / mining.boostMillis()) / ((double) normal / outside);
-		// boost gave nothing, not a shaft to learn from
+		// boost gave nothing
 		if (ratio <= 1) return null;
 		return Math.max(0, Math.min(MAX_LOST_TICKS, (ticks - ratio * boostTicks) / (ratio - 1)));
 	}
@@ -502,8 +502,8 @@ public final class Learner {
 	private record SpawnGem(String code, Tracked share) {
 	}
 
-	// the gem most of ur portals spawned on, and how many of those shafts were that gem. null = under MIN_SHAFTS w/ a gem
-	// spawn block saved (0.27.0-alpha.3 on), then the mining.jsonl rule below
+	// gem most portals spawned on + how many. null = under MIN_SHAFTS w/ a gem
+	// spawn block saved since 0.27.0-alpha.3, else the mining.jsonl rule below
 	private static SpawnGem spawnGem(List<JournalEntry> entries, GameData data) {
 		Map<String, int[]> byGem = new HashMap<>();
 		int total = 0;
@@ -525,7 +525,7 @@ public final class Learner {
 		return new SpawnGem(best, new Tracked((double) counts[1] / counts[0], counts[0], "shafts"));
 	}
 
-	// the gem u mine most outside shafts, by fine. null = none
+	// most mined outside shafts, by fine. null = none
 	static String spawnGem(List<MiningEntry> mining, TextPatterns patterns, GameData data) {
 		Map<String, Double> fine = new HashMap<>();
 		for (MiningEntry entry : mining) {
@@ -538,7 +538,7 @@ public final class Learner {
 				.map(e -> data.gemByName(e.getKey())).map(GameData.Gem::code).orElse(null);
 	}
 
-	// vanguard shafts always have 1 corpse, littlefoot never an extra (research/11 section 10)
+	// vanguard always 1 corpse, littlefoot never extra (research/11 s10)
 	private static void corpseRules(List<JournalEntry> entries, Map<NumberId, Tracked> tracked) {
 		int shafts = 0;
 		int extra = 0;
@@ -559,7 +559,7 @@ public final class Learner {
 		if (shafts >= MIN_SHAFTS && corpses > 0) put(tracked, NumberId.LAPIS_SHARE, new Tracked((double) lapis / corpses, corpses, "corpses"));
 	}
 
-	// per strength: measured on shafts since the newest patch (block strengths changed in it), the rest from ur speed
+	// measured since the newest patch (it changed strengths), rest from ur speed
 	private static void ticks(List<JournalEntry> mined, long patchStart, Map<String, Double> typed, GameData data, Map<NumberId, Num> out) {
 		Map<Integer, List<Double>> byStrength = new HashMap<>();
 		List<Double> boost = new ArrayList<>();
@@ -600,7 +600,7 @@ public final class Learner {
 		out.put(NumberId.BOOST_TICKS, resolve(NumberId.BOOST_TICKS, boostTicks, typed, data.start("boost_ticks")));
 	}
 
-	// flawed share = base + per corpse x looted corpses (frozen perfection, research/10 section 3). fit when the shafts allow it
+	// flawed share = base + per corpse x looted (frozen perfection, research/10 s3). fit when it can
 	private static void flawed(List<JournalEntry> mined, Map<String, Double> typed, GameData data, Map<NumberId, Num> out) {
 		List<double[]> points = new ArrayList<>();
 		for (JournalEntry entry : mined) {

@@ -1,6 +1,6 @@
 package dev.skysurveyor.settings;
 
-// everything the settings page edits, all of it in config.json. new part = a record, a field here + a ConfigSection
+// new part = record + field here + ConfigSection
 public record Settings(MoneySettings money, JournalSettings journal, SummarySettings summary, PersonalBestSettings personalBests,
 		DevSettings dev, EntryTitleSettings entryTitle, WaypointSettings waypoints, CalculatorSettings calculator) {
 	public static final Settings DEFAULTS = new Settings(MoneySettings.DEFAULTS, JournalSettings.DEFAULTS, SummarySettings.DEFAULTS,

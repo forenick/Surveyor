@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class HudPeriodsTest {
 	private static final HudData OUTSIDE = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults());
 
-	// docs/hud-periods-plan.md 1a: shaft, session, per hour, all-time. null = value has no such range
+	// hud-periods-plan.md 1a: shaft, session, per hour, all-time. null = no such range
 	private static final Map<HudValue, List<String>> TABLE = Map.ofEntries(
 			Map.entry(HudValue.SESSION_SHAFTS, Arrays.asList(null, "Shafts: ", null, "Shafts all-time: ")),
 			Map.entry(HudValue.AVERAGE_SPAWN, Arrays.asList("Spawn time this shaft: ", "Avg spawn: ", null, "Avg spawn all-time: ")),
@@ -164,7 +164,7 @@ class HudPeriodsTest {
 		return text.replaceAll("§.", "");
 	}
 
-	// turning Advanced on never changes the look, /h rule included
+	// Advanced on never changes the look, /h rule too
 	@Test
 	void advancedLooksTheSameForEveryDefault() {
 		for (HudValue value : HudValue.values()) {

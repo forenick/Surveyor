@@ -2,7 +2,7 @@ package dev.skysurveyor.data;
 
 import java.util.List;
 
-// enum order = display order, colours a display choice. keys from research/01
+// enum order = display order, colours display choice. keys research/01
 public enum CorpseType {
 	LAPIS("Lapis", "§9", 0xFF5555FF, null),
 	UMBER("Umber", "§6", 0xFFFFAA00, "Umber Key"),
@@ -28,7 +28,7 @@ public enum CorpseType {
 		return label;
 	}
 
-	// null = unknown type
+	// null = unknown
 	public static CorpseType of(String label) {
 		for (CorpseType type : values()) {
 			if (type.label.equals(label)) return type;

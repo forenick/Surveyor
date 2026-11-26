@@ -40,18 +40,18 @@ import static dev.skysurveyor.screen.ScreenParts.PANEL;
 import static dev.skysurveyor.screen.ScreenParts.applyTooltip;
 import static dev.skysurveyor.screen.ScreenParts.label;
 
-// the journals Guide tab: the list + ur numbers (Docs/calculator-design.md, mockups/calculator-v2.html)
+// Docs/calculator-design.md, mockups/calculator-v2.html
 final class GuidePanel {
-	// display choices from here, not game numbers
+	// display choices, not game numbers
 	private static final int GAP = 5;
 	private static final int TILES = 7;
-	// when all 7 dont fit in a row
+	// all 7 dont fit
 	private static final int TILES_NARROW = 4;
 	private static final int TILE_MIN = 100;
 	private static final int ROW = 13;
 	private static final int BOX = 46;
 	private static final int ICON = 5;
-	// narrower and the segments go under each other
+	// narrower = segments stack
 	private static final int SEGMENT_MIN = 230;
 	private static final int TIP_WIDTH = 220;
 	private static final int TRACKED_RGB = 0xFF55FF55;
@@ -64,7 +64,7 @@ final class GuidePanel {
 
 	private static final class Field {
 		final NumberId id;
-		// config.json key, per fiesta state for 3 of them
+		// config.json key, per fiesta state for 3
 		final String key;
 		final TextBoxComponent box;
 		final String shown;
@@ -82,7 +82,7 @@ final class GuidePanel {
 		this.screen = screen;
 	}
 
-	// the same range the entry title + hud use
+	// same as entry title + hud
 	StatsRange range() {
 		return LiveGuide.range();
 	}
@@ -119,7 +119,7 @@ final class GuidePanel {
 		content.child(scroll);
 	}
 
-	// narrow screens, the top bar has no room for it
+	// no room in the top bar
 	private FlowLayout rangeRow() {
 		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		row.surface(PANEL);
@@ -144,10 +144,10 @@ final class GuidePanel {
 	private record Col(String key, String title, int width, String tip) {
 	}
 
-	// columns that fit, the rest dropped in this order. extra room goes to the lapis cells
+	// dropped in this order
 	private static final List<String> DROP = List.of("ticks", "campfire", "umber", "tungsten", "inside");
 	private static final List<String> LEFT = List.of("name", "from", "campfire");
-	// corpse odds, Learner takes them over every shaft
+	// corpse odds, Learner takes these over each shaft
 	private static final List<NumberId> ALL_TIME = List.of(NumberId.EXTRA_CORPSE, NumberId.LAPIS_SHARE, NumberId.EXTRA_ROLL);
 	private static final int COL_GAP = 4;
 	private static final int FROM_GAP = 6;
@@ -160,7 +160,7 @@ final class GuidePanel {
 		ShaftNames names = ShaftNames.defaults();
 		int nameWidth = 0;
 		for (ShaftModel.Row row : worth.rows()) nameWidth = Math.max(nameWidth, font.width(row.gem().name()));
-		// the widest value that shows: "+556.7k" is wider than "+12.1M" and lost half its + on scale 3
+		// "+556.7k" beats "+12.1M", lost its + on scale 3 lol
 		int cell = font.width("+12.1M");
 		int keyCell = font.width("-12.1M");
 		for (ShaftModel.Row row : worth.rows()) {
@@ -191,7 +191,6 @@ final class GuidePanel {
 			if (width(cols) <= available) break;
 			cols.removeIf(c -> c.key().equals(drop));
 		}
-		// spare room goes to the lapis cells, the table runs to the panels edge
 		int lapisWidth = cell + Math.max(0, available - width(cols)) / (ShaftModel.MAX_LAPIS + 1);
 
 		FlowLayout panel = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
@@ -239,7 +238,7 @@ final class GuidePanel {
 					}
 					case "tungsten", "umber" -> {
 						String type = col.key().equals("umber") ? "Umber" : "Tungsten";
-						// a row u never mine: nothing left for its pristine to work on
+						// never mined = nothing for pristine
 						Double gain = row.gainFrom(0) == null ? worth.keyGainSkipped(type) : worth.keyGain(row, 0, type);
 						if (gain == null) {
 							box.child(label("§8-"));
@@ -361,7 +360,7 @@ final class GuidePanel {
 	private FlowLayout tiles(YourNumbers yours, ShaftModel.Guide worth, int inner) {
 		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		row.gap(GAP);
-		// narrow screens: 4 + 3, so "Leaving is worth" still fits
+		// 4 + 3 so "Leaving is worth" fits
 		int perRow = (inner - (TILES - 1) * GAP) / TILES >= TILE_MIN ? TILES : TILES_NARROW;
 		int tileWidth = (inner - (perRow - 1) * GAP) / perRow;
 		if (worth != null) {
@@ -397,7 +396,7 @@ final class GuidePanel {
 		long now = System.currentTimeMillis();
 		Fiesta.Reading fiesta = Surveyor.FIESTA.reading(now);
 		Long flask = Surveyor.flaskRunning() ? Surveyor.EFFECTS.left().get(Consumable.FIESTA_FLASK) : null;
-		// the last one takes the px the division left, so the row ends where the table does
+		// last takes the leftover px
 		int lastWidth = perRow == TILES ? inner - (TILES - 1) * (tileWidth + GAP) : tileWidth;
 		row.child(tile(lastWidth, "Mining Fiesta", FiestaText.tile(fiesta, flask), FiestaText.tip(fiesta, flask, now)));
 		if (perRow == TILES) return row;
@@ -484,7 +483,7 @@ final class GuidePanel {
 				: UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		segments.gap(GAP);
 		int segmentWidth = perRow == 3 ? (inner - 2 * GAP) / 3 : inner;
-		// side by side: every segment as tall as the longest one
+		// side by side = all as tall as the longest
 		int most = 0;
 		for (NumberId.Segment segment : NumberId.Segment.values()) {
 			int rows = 0;
@@ -495,7 +494,7 @@ final class GuidePanel {
 		}
 		NumberId.Segment lastSegment = NumberId.Segment.values()[NumberId.Segment.values().length - 1];
 		for (NumberId.Segment segment : NumberId.Segment.values()) {
-			// the last one takes the px the division left
+			// last takes the leftover px
 			int width = perRow == 3 && segment == lastSegment ? inner - 2 * (segmentWidth + GAP) : segmentWidth;
 			FlowLayout panel = UIContainers.verticalFlow(Sizing.fixed(width), Sizing.content());
 			panel.surface(PANEL);
@@ -533,7 +532,7 @@ final class GuidePanel {
 			box.verticalSizing(Sizing.fixed(ROW - 1));
 			box.setMaxLength(12);
 			box.text(text);
-			// argb in 26.2, w/o alpha its invisible
+			// argb in 26.2, w/o alpha its invisible. trust me
 			box.setTextColor(num.source() == Source.SET ? 0xFFFFFF55 : 0xFFFFFFFF);
 			Field field = new Field(id, key, box, box.getValue());
 			fields.add(field);
@@ -554,7 +553,7 @@ final class GuidePanel {
 		return row;
 	}
 
-	// a line per fiesta state, the one in use white. one line when all 3 rest on the same older shafts
+	// one line if all 3 share the older shafts
 	private static List<String> stateLines(NumberId id, YourNumbers.PerState fiesta) {
 		List<String> lines = new ArrayList<>();
 		Map<Fiesta.State, YourNumbers.StateNum> states = fiesta.of(id);
@@ -579,7 +578,7 @@ final class GuidePanel {
 		return lines;
 	}
 
-	// when a scaled number turns into the players own
+	// when scaled turns into ur own
 	private static String ownOnce(NumberId id, Fiesta.State state) {
 		String with = switch (state) {
 			case NONE -> "without the Fiesta";
@@ -595,7 +594,6 @@ final class GuidePanel {
 		lines.addAll(wrap("§7", id.description()));
 		lines.add("");
 		String value = id.format(num.value());
-		// kept per fiesta state + the state is known: its lines say the source too
 		if (fiesta.of(id) != null && fiesta.now() != null) {
 			lines.addAll(stateLines(id, fiesta));
 			if (num.source() == Source.CALCULATED) lines.add("§8" + ownOnce(id, fiesta.now()));
@@ -645,7 +643,7 @@ final class GuidePanel {
 		};
 	}
 
-	// "from 4 shafts", older = saved before the fiesta was
+	// older = saved before fiesta was
 	private static String basis(Num num, boolean older) {
 		return num.basis() == 0 ? "" : "from " + num.basis() + (older ? " older " : " ") + num.basisText();
 	}
@@ -668,7 +666,7 @@ final class GuidePanel {
 		};
 	}
 
-	// 5x5, drawn so pack fonts cant lose a glyph
+	// drawn, pack fonts can lose a glyph
 	private static final String[] TRACKED_SHAPE = {".###.", "#####", "#####", "#####", ".###."};
 	private static final String[] SET_SHAPE = {"..#..", ".###.", "#####", ".###.", "..#.."};
 	private static final String[] START_SHAPE = {".###.", "#...#", "#...#", "#...#", ".###."};
@@ -705,7 +703,7 @@ final class GuidePanel {
 		screen.rebuild(true);
 	}
 
-	// every field w/ new text that parses, w/o a rebuild. bad text = dropped
+	// bad text = dropped
 	void saveTyped() {
 		for (Field field : fields) {
 			String text = field.box.getValue();
@@ -715,14 +713,14 @@ final class GuidePanel {
 		fields.clear();
 	}
 
-	// caxton: text set at 0 width can scroll its 1st letter out
+	// caxton scrolls 1st letter out at 0 width
 	void rehome() {
 		for (Field field : fields) {
 			if (!field.box.isFocused()) ScreenParts.rehome(field.box);
 		}
 	}
 
-	// polled every tick, caxton cancels onValueChange. a field u leave is saved by the rebuild, bad text = the old value back
+	// caxton cancels onValueChange, poll
 	void poll() {
 		for (Field field : fields) {
 			boolean focused = field.box.isFocused();
@@ -734,7 +732,7 @@ final class GuidePanel {
 		}
 	}
 
-	// enter in a field, true = handled
+	// true = handled
 	boolean enter() {
 		for (Field field : fields) {
 			if (field.box.isFocused()) {

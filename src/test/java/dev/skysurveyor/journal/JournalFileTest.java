@@ -59,7 +59,7 @@ class JournalFileTest {
 		assertEquals(text, Files.readString(path, StandardCharsets.UTF_8), "read never changes the file");
 	}
 
-	// these threw past the per line catch + failed the whole load: empty journal for the run
+	// threw past the per line catch, whole load failed = empty journal
 	@Test
 	void badValuesOnlyLoseTheirOwnLine(@TempDir Path dir) throws IOException {
 		Path path = dir.resolve("journal.jsonl");
@@ -122,7 +122,7 @@ class JournalFileTest {
 		assertFalse(file.failed(), "skipped lines arent a failed read");
 	}
 
-	// first run hint waits on this, a player w/ shafts must never see it
+	// first run hint waits on this, never for a player w/ shafts
 	@Test
 	void unreadableFileCountsAsFailed(@TempDir Path dir) throws IOException {
 		JournalFile missing = new JournalFile(dir.resolve("none.jsonl"), Runnable::run);

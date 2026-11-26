@@ -7,7 +7,7 @@ import java.util.Map;
 
 import dev.skysurveyor.util.Resources;
 
-// calculator.txt: gems, corpse rules, starting values
+// calculator.txt
 public final class GameData {
 	public record Gem(String code, String name, int strength, int breakingPower) {
 	}
@@ -69,7 +69,7 @@ public final class GameData {
 		return null;
 	}
 
-	// a gem block or its pane, f.e. green_stained_glass_pane. null = not a gem (or null)
+	// block or pane, null = not a gem
 	public Gem gemOfBlock(String block) {
 		if (block == null) return null;
 		String code = blocks.get(block.endsWith("_pane") ? block.substring(0, block.length() - "_pane".length()) : block);
@@ -93,7 +93,7 @@ public final class GameData {
 		return value("start." + key);
 	}
 
-	// strengths, strongest first
+	// strongest first
 	public List<Integer> strengths() {
 		return gems.stream().map(Gem::strength).distinct().sorted((a, b) -> b - a).toList();
 	}

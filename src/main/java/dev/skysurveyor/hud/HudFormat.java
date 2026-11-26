@@ -138,7 +138,7 @@ public final class HudFormat {
 	private static String time(long seconds, int format) {
 		// -0:13, not 0:-13
 		if (seconds < 0) return "-" + time(-seconds, format);
-		// whole minutes like the tab footer, clock under 10 min (consumables, Docs/consumables-design.md)
+		// whole minutes like the tab footer, clock under 10 min (consumables-design)
 		if (format == 3 && seconds >= 600) return seconds >= 3600 ? seconds / 3600 + "h " + seconds % 3600 / 60 + "m" : seconds / 60 + "m";
 		// hours for session length + time since last shaft
 		if (seconds >= 3600 && format != 2) {

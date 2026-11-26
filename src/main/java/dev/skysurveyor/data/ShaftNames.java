@@ -74,13 +74,13 @@ public final class ShaftNames {
 		return type == null ? code : type.name();
 	}
 
-	// § code for the HUD, null = none
+	// null = none
 	public Character hudColor(String code) {
 		Type type = types.get(code);
 		return type == null ? null : type.hudColor();
 	}
 
-	// by name, f.e. "Jade" or "Tungsten". null = none
+	// f.e. "Jade", "Tungsten". null = none
 	public Character hudColorByName(String name) {
 		for (Type type : types.values()) {
 			if (type.name().equalsIgnoreCase(name)) return type.hudColor();
@@ -88,7 +88,7 @@ public final class ShaftNames {
 		return null;
 	}
 
-	// gem or metal name, white w/o one. journals mined column + hud drops
+	// white w/o one
 	public char minedColor(String name) {
 		Character color = hudColorByName(name);
 		return color == null ? 'f' : color;

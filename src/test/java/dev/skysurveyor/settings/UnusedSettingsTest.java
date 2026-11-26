@@ -59,7 +59,7 @@ class UnusedSettingsTest {
 		assertEquals("Not used while the toast is off", setting("Toast time").unused(show(Show.OFF)));
 	}
 
-	// made up round prices, npc ones on a few items so ironman has something to value
+	// made up round prices, a few npc ones so ironman has something to value
 	private static final Map<String, ItemPrice> PRICES = Map.ofEntries(
 			Map.entry("FLAWLESS_JADE_GEM", new ItemPrice(2_400_000.0, 2_600_000.0, null)),
 			Map.entry("FINE_JADE_GEM", new ItemPrice(28_000.0, 30_000.0, null, 19_200.0)),
@@ -103,7 +103,7 @@ class UnusedSettingsTest {
 		return out;
 	}
 
-	// every value a dimmed setting can take gives the same coins, so dimming tells the truth
+	// dimmed setting = same coins for every value
 	@Test
 	void dimmedMoneySettingsChangeNothing() {
 		List<Object> base = values(IRONMAN);
@@ -113,7 +113,7 @@ class UnusedSettingsTest {
 		}
 	}
 
-	// and w/o ironman the same settings do change coins, so the fixture can tell
+	// w/o ironman they do change coins, so the fixture can tell
 	@Test
 	void fixtureSeesTheSettingsWithoutIronman() {
 		for (Setting setting : SettingsList.CATEGORIES.getFirst().settings()) {

@@ -6,7 +6,6 @@ import java.util.function.ToIntFunction;
 
 import dev.skysurveyor.hud.HudLayout.Box;
 
-// what the add line page + the value list show, in HudValue.listed() order
 final class ValueListing {
 	private ValueListing() {
 	}
@@ -37,7 +36,7 @@ final class ValueListing {
 		return box.lines.stream().anyMatch(line -> period.shows(line.hudValue(), line.range()));
 	}
 
-	// full words for every value or short ones for all, mixed looked messy. tick = width of the ✔ a period in the box gets
+	// all full or all short, mixed looked messy. tick = ✔ width
 	static boolean periodsFit(Box box, int room, int gap, int tick, ToIntFunction<String> width) {
 		for (HudValue value : HudValue.listed()) {
 			List<HudValue.Period> periods = value.periods();

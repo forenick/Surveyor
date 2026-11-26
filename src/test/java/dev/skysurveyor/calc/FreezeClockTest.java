@@ -13,12 +13,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-// made up shafts built from the formula, seen once a second like the scoreboard. real ones: RecordedFreezeTest
+// made up from the formula, read 1/s like the scoreboard
 class FreezeClockTest {
-	// cold resistance 131 freezes at 763.3 s, 1008 s w/ a campfire (ColdModelTest)
+	// cold res 131: 763.3 s, 1008 w/ a campfire (ColdModelTest)
 	private static final double PER_COLD = ColdModel.perCold(131);
 
-	// cold 0 shows 1 s in, each next cold on the first whole second after it builds
+	// cold 0 at 1 s, then 1st whole sec after each builds
 	private static List<ColdStep> shaft(double perCold, int upTo) {
 		List<ColdStep> steps = new ArrayList<>();
 		steps.add(new ColdStep(1_000, 0));
@@ -32,7 +32,7 @@ class FreezeClockTest {
 
 	@Test
 	void fitsThePaceOfThisShaft() {
-		// the 1 s the scoreboard lags is the error left
+		// error left = the 1 s scoreboard lag
 		assertEquals(763_333, FreezeClock.freezeAt(shaft(PER_COLD, 10), null), 8_000);
 		assertEquals(763_333, FreezeClock.freezeAt(shaft(PER_COLD, 50), null), 3_000);
 		assertEquals(763_333, FreezeClock.freezeAt(shaft(PER_COLD, 99), null), 1_500);
@@ -47,7 +47,7 @@ class FreezeClockTest {
 
 	@Test
 	void startsFromTheJournal() {
-		// right on entering, before any cold
+		// on entering, before any cold
 		assertEquals(763_333, FreezeClock.freezeAt(List.of(), PER_COLD), 1);
 		// 1 change seen a second late = 4 s at the end
 		assertEquals(763_333, FreezeClock.freezeAt(shaft(PER_COLD, 2), PER_COLD), 5_000);
@@ -55,14 +55,14 @@ class FreezeClockTest {
 
 	@Test
 	void thisShaftWinsOverTheJournal() {
-		// journal says 131, this shaft has a +10 cold resistance buff: 785.6 s
+		// journal says 131, +10 buff here: 785.6 s
 		double buffed = ColdModel.perCold(141);
 		assertEquals(785_556, FreezeClock.freezeAt(shaft(buffed, 60), PER_COLD), 4_000);
 	}
 
 	@Test
 	void mobHitsDontCountAsPace() {
-		// recording 5, 2nd jasper shaft: 2 -> 4 -> 5 within 4 s
+		// rec 5, 2nd jasper: 2 -> 4 -> 5 in 4 s
 		List<ColdStep> steps = new ArrayList<>(shaft(PER_COLD, 2));
 		long hit = steps.getLast().millis();
 		steps.add(new ColdStep(hit + 1_000, -4));
@@ -94,7 +94,7 @@ class FreezeClockTest {
 				frozen(763_333).build(),
 				// left by the exit, says nothing
 				EntryBuilder.entry().durationMillis(500_000).exit("BYE").build(),
-				// a campfire at 80 cold: 150 cold to build
+				// campfire at 80 cold: 150 to build
 				frozen(1_008_000).campfiresAt(List.of(700_000L)).campfireColds(List.of(-80)).build(),
 				// campfire at 30 cold wasted 20 of it, left out
 				frozen(900_000).campfiresAt(List.of(300_000L)).campfireColds(List.of(-30)).build(),

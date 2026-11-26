@@ -3,12 +3,11 @@ package dev.skysurveyor.calc;
 import java.util.ArrayList;
 import java.util.List;
 
-// the guide tabs mining fiesta tile, § coded. plain java
 public final class FiestaText {
 	private FiestaText() {
 	}
 
-	// flaskLeft = ms on the flask timer, null = not running
+	// flaskLeft in ms, null = not running
 	public static String tile(Fiesta.Reading reading, Long flaskLeft) {
 		if (reading.on() == null) return "§eUnknown";
 		if (!reading.on()) return "§7Off";
@@ -36,7 +35,6 @@ public final class FiestaText {
 		return lines;
 	}
 
-	// for copy debug info
 	public static String debug(Fiesta.Reading reading, Long flaskLeft, long now) {
 		if (reading.on() == null) return "unknown";
 		return (reading.on() ? "on" : "off") + " (" + reading.source().name().toLowerCase(java.util.Locale.ROOT) + ", " + ago(now - reading.at())

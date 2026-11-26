@@ -44,9 +44,8 @@ import dev.skysurveyor.money.MoneyStats;
 import static dev.skysurveyor.screen.ScreenParts.applyTooltip;
 import static dev.skysurveyor.screen.ScreenParts.label;
 
-// stats tab personal bests: the list, edit mode + drag, the builder card
 final class PbPanel {
-	// the builders picks, saved on Done. original null = new, found again by value (list can change under it)
+	// original null = new, found by value
 	private static final class Draft {
 		final Def original;
 		Stat stat;
@@ -71,9 +70,9 @@ final class PbPanel {
 	private static final Identifier OPEN_ARROW = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/open_arrow.png");
 	private static final PersonalBests.Coins PB_COINS = PersonalBests.Coins.of(entry -> MoneyStats.net(Surveyor.MONEY.value(entry)),
 			Surveyor.MONEY::value);
-	// display choice: text 8 + 2 each side, the hud editors choices are 14
+	// display choice, text 8 + 2 each side
 	private static final int SMALL_BUTTON = 12;
-	// least width, measured past it
+	// min, measured past it
 	private static final int BUILDER_KEY = 52;
 	// display choices
 	private static final int CARD_MAX = 250;
@@ -91,16 +90,16 @@ final class PbPanel {
 	private TextBoxComponent homeField;
 	private LabelComponent previewLabel;
 	private String previewName;
-	// name doesnt change it, only the builder rebuild does
+	// only builder rebuild changes it
 	private PersonalBests.Result previewResult;
 	private List<JournalEntry> entries = List.of();
 	private List<SessionSummary> sessions = List.of();
-	// builder + edit clicks rebuild the tab, same range + prices = same results
+	// same range + prices = same results
 	private final Map<Def, PersonalBests.Result> cache = new HashMap<>();
 	private List<Object> cacheKey = List.of();
 	private final List<FlowLayout> rows = new ArrayList<>();
 	private final List<FlowLayout> grips = new ArrayList<>();
-	// the list the rows were built from, drag indexes point into it
+	// drag indexes point here
 	private List<Def> shown = List.of();
 	private int drag = -1;
 	private int gap = -1;
@@ -121,12 +120,12 @@ final class PbPanel {
 		return editing;
 	}
 
-	// not under the players hands while one is open
+	// not under ur hands
 	boolean busy() {
 		return draft != null || dropdown != null || drag >= 0;
 	}
 
-	// esc on the stats tab: dropdown, then builder, then edit mode. false = nothing open
+	// false = nothing open
 	boolean stepBack() {
 		if (draft != null && dropdown != null) {
 			dropdown = null;
@@ -142,7 +141,6 @@ final class PbPanel {
 		return true;
 	}
 
-	// tab switch
 	void closeBuilder() {
 		draft = null;
 		dropdown = null;
@@ -157,14 +155,13 @@ final class PbPanel {
 		previewLabel = null;
 	}
 
-	// journal changed under it
 	void forget() {
 		cache.clear();
 		cacheKey = List.of();
 		previewResult = null;
 	}
 
-	// caxton: text set at 0 width can scroll 1st letter out, rehome next frame
+	// caxton scrolls 1st letter out at 0 width
 	void rehome() {
 		if (homeField == null) return;
 		ScreenParts.rehome(homeField);
@@ -183,11 +180,10 @@ final class PbPanel {
 		return cache.computeIfAbsent(def, d -> PersonalBests.best(d, entries, sessions, PB_COINS));
 	}
 
-	// under the totals, entries + sessions = the stats range
 	void addTo(FlowLayout totals, List<JournalEntry> entries, List<SessionSummary> sessions) {
 		this.entries = entries;
 		this.sessions = sessions;
-		// both ends, so new shafts + loaded older ones count as a change
+		// both ends, new + older loaded both count
 		List<Object> key = Arrays.asList(entries.size(), entries.isEmpty() ? null : entries.getFirst(),
 				entries.isEmpty() ? null : entries.getLast(), sessions.size(), Surveyor.MONEY.changes());
 		if (!key.equals(cacheKey)) {
@@ -216,7 +212,6 @@ final class PbPanel {
 		for (Def def : list) {
 			PersonalBests.Result result = result(def);
 			String defName = PersonalBests.name(def, names);
-			// metal record only once u have metal shafts
 			if (!editing && def.type() == Stat.SHAFT_METAL && result.value() == null && def.shaft() == null) continue;
 			if (editing) {
 				totals.child(editRow(def, defName, text(def, result, defName)));
@@ -245,7 +240,7 @@ final class PbPanel {
 		}
 	}
 
-	// null result value = "-". same text as the hud line, plus colours
+	// same text as the hud line
 	private String text(Def def, PersonalBests.Result result, String key) {
 		Stat stat = def.type();
 		if (stat == null || result.value() == null) return null;
@@ -296,7 +291,6 @@ final class PbPanel {
 		return row;
 	}
 
-	// vanilla button look, as low as the text lets it
 	private ButtonComponent smallButton(String text, String tip, Runnable action) {
 		ButtonComponent button = PackButton.button(Component.literal(text), b -> action.run());
 		button.verticalSizing(Sizing.fixed(SMALL_BUTTON));
@@ -317,7 +311,6 @@ final class PbPanel {
 		return button;
 	}
 
-	// on top of the stats tab, only while one is open
 	void buildBuilder(FlowLayout root) {
 		if (draft == null) return;
 		int width = screen.width;
@@ -342,7 +335,6 @@ final class PbPanel {
 		card.padding(Insets.of(6));
 		card.gap(3);
 		card.positioning(Positioning.relative(50, 35));
-		// clicks on the card stay on it
 		card.mouseDown().subscribe((event, doubleClick) -> {
 			if (dropdown == null) return true;
 			dropdown = null;
@@ -414,7 +406,7 @@ final class PbPanel {
 		row.gap(3);
 		row.verticalAlignment(VerticalAlignment.CENTER);
 		LabelComponent label = label("§7" + key);
-		// all keys, so every row lines up
+		// so rows line up
 		int widest = List.of("Value", "Per", "Best is", "Shaft", "Name").stream().mapToInt(font()::width).max().orElse(0);
 		label.horizontalSizing(Sizing.fixed(TableColumns.atLeast(BUILDER_KEY, widest)));
 		row.child(label);
@@ -484,7 +476,7 @@ final class PbPanel {
 		int listWidth = Math.max(dropdownAnchor.width(), DROPDOWN_MIN);
 		int top = dropdownAnchor.y() + dropdownAnchor.height();
 		int room = screen.height - JournalScreen.PADDING - top;
-		// owo cant content-size a vertical scroll, so rows + headings measured
+		// owo cant content-size a vertical scroll, idk why
 		int needed = items.children().stream().mapToInt(c -> c instanceof HoverFlow ? DROPDOWN_ITEM : DROPDOWN_HEADING).sum();
 		KeptScroll scroll = screen.scroll(Sizing.fixed(listWidth), Sizing.fixed(Math.max(40, Math.min(needed, room - 4))), items);
 		FlowLayout panel = UIContainers.verticalFlow(Sizing.content(), Sizing.content());
@@ -514,7 +506,7 @@ final class PbPanel {
 		rebuild();
 	}
 
-	// caxton cancels onValueChange, polled every tick
+	// caxton cancels onValueChange, poll
 	void updatePreview() {
 		if (previewLabel == null || draft == null) return;
 		String typed = nameField == null ? draft.name : nameField.getValue();
@@ -541,7 +533,7 @@ final class PbPanel {
 		rebuild();
 	}
 
-	// drag a grip in edit mode, like the HUD editors lines. true = grabbed one
+	// true = grabbed one
 	boolean grab(MouseButtonEvent click) {
 		if (!editing || draft != null || click.button() != 0) return false;
 		for (int i = 0; i < grips.size(); i++) {

@@ -9,10 +9,10 @@ import com.google.gson.annotations.SerializedName;
 import dev.skysurveyor.calc.Fiesta;
 import dev.skysurveyor.calc.NumberId;
 
-// "calculator" in config.json. typed = NumberId key -> the players own value (Docs/calculator-design.md). keys never rename
-// gems_per_block, other + coins_per_spawn = no cole, w/ _cole and _flask next to them since 0.27.0-alpha.4 (Fiesta.typedKey)
+// "calculator" in config.json, keys never rename
+// gems_per_block, other + coins_per_spawn = no cole, _cole + _flask since 0.27.0-alpha.4
 public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot) {
-	// wiki table, nicks pick 2026-11-25 (research/16)
+	// wiki table, nick 11-25 (research/16)
 	public static final CalculatorSettings DEFAULTS = new CalculatorSettings(Map.of(), KeyLoot.WIKI);
 
 	public enum KeyLoot {
@@ -29,7 +29,7 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot) {
 		if (keyLoot == null) keyLoot = KeyLoot.WIKI;
 	}
 
-	// null = default. by hand, a non number is skipped, the rest still load
+	// null = default, bad number skipped
 	static CalculatorSettings read(JsonElement json) {
 		if (!json.isJsonObject()) return null;
 		JsonElement typed = json.getAsJsonObject().get("typed");
@@ -37,7 +37,7 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot) {
 		if (typed != null && typed.isJsonObject()) {
 			for (Map.Entry<String, JsonElement> e : typed.getAsJsonObject().entrySet()) {
 				JsonElement value = e.getValue();
-				// same limits as typing it, 0 ticks would divide by 0. unknown keys kept
+				// 0 ticks would divide by 0. unknown keys kept
 				NumberId id = Fiesta.idOf(e.getKey());
 				if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber() && Double.isFinite(value.getAsDouble())
 						&& (id == null || id.valid(value.getAsDouble()))) {

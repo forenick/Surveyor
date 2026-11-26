@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-// topaz entry from recording 2026-11-15: id at 0.5 s, mayhem 1.5 s, corpses 2.0 s
+// topaz entry, rec 11-15: id 0.5 s, mayhem 1.5 s, corpses 2.0 s
 class EntryTitleTest {
 	private static final List<String> SCOREBOARD = List.of("§8§711/15/26 §8m88§8§u§8§8CT TOPA_1");
 	private static final String MAYHEM = "§b§lMAYHEM! §7You received a §6 Mining Fortune §7buff from your §aMineshaft Mayhem §7perk!";
@@ -81,7 +81,7 @@ class EntryTitleTest {
 		assertNotNull(title.text(4_000, 5));
 		assertNotNull(title.text(8_900, 5));
 		assertEquals(0.2f, title.text(8_900, 5).alpha(), 1e-6);
-		// a loot doesnt bring it back or keep it up
+		// a loot doesnt bring it back
 		at(8_950);
 		tracker.onTabList(now, TAB_LOOTED);
 		assertNull(title.text(9_000, 5));
@@ -111,7 +111,7 @@ class EntryTitleTest {
 		assertEquals("§f1 corpse: §bVanguard", EntryTitle.corpses(List.of(new Corpse("Vanguard", false))));
 	}
 
-	// every shaft entered in recording 2026-11-15 gets a title w/ its corpses + buff
+	// every shaft in rec 11-15 gets its corpses + buff title
 	@Test
 	void recording8EveryShaft() throws IOException {
 		Path recording = RecordingReplay.RECORDINGS.resolve("2026-11-15_16-10-29.jsonl");

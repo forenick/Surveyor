@@ -44,7 +44,7 @@ import dev.skysurveyor.util.Format;
 // dev tool, not in the jar. ./gradlew replay --args="<recording> [--raw] [--cold] [--marks]"
 public final class Replay {
 	private static final String INDENT = "          ";
-	// live + replay entry of the same shaft, enteredAt off by a ms or so
+	// live vs replay enteredAt off by a ms or so
 	private static final long SAME_SHAFT_MILLIS = 2000;
 
 	private record LiveEntry(String shaft, long entered, Long search) {
@@ -59,7 +59,7 @@ public final class Replay {
 	private final List<MiningEntry> mining = new ArrayList<>();
 	private final OutsideMining outside = new OutsideMining(TextPatterns.defaults(), tracker::inMiningArea, journal::activeSession,
 			mining::add);
-	// no election data in a recording, so drops + the tab list only
+	// no election data in recs, drops + tab list only
 	private final Fiesta fiesta = new Fiesta(TextPatterns.defaults());
 	private final MiningNow meter = new MiningNow(tracker::inMiningArea);
 	private long now;
@@ -257,7 +257,7 @@ public final class Replay {
 		}
 	}
 
-	// no slot or use key in recordings: every stack drop counts as used
+	// no slot or use key in recs, every drop = used
 	private void feedEffects(JsonObject record, String type) {
 		boolean running = onSkyblock;
 		effects.tick(now, running);

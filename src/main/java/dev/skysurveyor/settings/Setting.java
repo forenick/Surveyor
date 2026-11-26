@@ -26,7 +26,7 @@ public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.
 	// null = always used
 	Unused unusedWhen();
 
-	// null = used. page dims the card but keeps it editable
+	// null = used. dimmed, still editable
 	default String unused(Settings settings) {
 		Unused rule = unusedWhen();
 		return rule != null && rule.when().test(settings) ? rule.why() : null;
@@ -52,7 +52,7 @@ public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.
 	record Unused(Predicate<Settings> when, String why) {
 	}
 
-	// colour next to a toggle, same row. rgb
+	// rgb, same row as the toggle
 	record Swatch(String name, ToIntFunction<Settings> get, BiFunction<Settings, Integer, Settings> set) {
 	}
 
@@ -109,7 +109,7 @@ public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.
 		// null = not a number in range. comma ok for eu keyboards
 		public Double parse(String text) {
 			String t = text.strip().replace(',', '.');
-			// plain digits only, parseDouble takes 1d, 1e1, 0x1p1
+			// plain digits only, parseDouble takes 1d, 1e1, 0x1p1 lol
 			if (!t.matches("\\d+(\\.\\d*)?|\\.\\d+")) return null;
 			try {
 				double value = Double.parseDouble(t);

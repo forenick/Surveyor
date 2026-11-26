@@ -71,7 +71,7 @@ public final class LiveHud {
 	private static final Logger LOGGER = LoggerFactory.getLogger("Surveyor");
 	private static final int REFRESH_TICKS = 4;
 	private static final Identifier HYPIXEL_GEM = Identifier.parse("hypixel_skyblock:item/collections/gemstone/jasper/fine_jasper_gem");
-	// shafts today never get near this, keeps the scan short
+	// shafts today never get near this lol
 	private static final int TODAY_LOOKBACK = 2000;
 	// display choice
 	private static final long TOAST_FADE = 300;
@@ -103,7 +103,6 @@ public final class LiveHud {
 	private List<JournalEntry> sessionEntries = List.of();
 	private Double sessionCoins;
 	private Double lastShaftCoins;
-	// mining outside shafts
 	private Double outsideSession;
 	private int outsideCount = -1;
 	private MiningEntry outsideFirst;
@@ -111,15 +110,15 @@ public final class LiveHud {
 	private Shaft totalsShaft;
 	private int totalsVersion;
 	private Totals shaftTotals;
-	// type code -> shafts since, from saved shafts. redone when one is saved
+	// type code -> shafts since. redone on save
 	private Map<String, Long> savedDry = Map.of();
 	private int dryEntries = -1;
 	private JournalEntry dryFirst;
-	// avg spawn chart, redone when a shaft is saved
+	// redone when a shaft is saved
 	private List<HudData.Spawn> recentSpawns = List.of();
 	private int spawnEntries = -1;
 	private JournalEntry spawnFirst;
-	// all-time coins, drops + pbs, summed on sumsIo
+	// summed on sumsIo
 	private final HudSums sums;
 	// a drawn box read a pb at the last prepare, pbs only redone then
 	private boolean pbsDrawn;
@@ -129,7 +128,7 @@ public final class LiveHud {
 	private List<Prepared> prepared;
 	private int preparedWidth;
 	private int preparedHeight;
-	// single thread = read before first save, saves stay in order. own thread so a save never waits behind sums
+	// own single thread, saves in order + never wait behind sums
 	private final ExecutorService fileIo = thread("Surveyor HUD file");
 	private final ExecutorService sumsIo = thread("Surveyor HUD");
 	private boolean inMines;
@@ -262,7 +261,7 @@ public final class LiveHud {
 
 	public void onTick(Minecraft client) {
 		if (++tick % REFRESH_TICKS != 0) return;
-		// gem icon glyphs come w/ hypixels pack, its models say if its loaded. models null until the loading overlay is gone
+		// hypixel pack check via models, kinda hacky. null till the loading overlay is gone
 		if (client.gui.overlay() == null) {
 			ItemNames.iconsLoaded(!(client.getModelManager().getItemModel(HYPIXEL_GEM) instanceof MissingItemModel));
 		}
@@ -272,7 +271,7 @@ public final class LiveHud {
 		inMines = tracker.inMiningArea();
 		Journal.Session session = journal.activeSession(now);
 		TextPatterns patterns = TextPatterns.defaults();
-		// read once, the io thread bumps it. new prices or settings = coins again, totals stay
+		// read once, io thread bumps it
 		int changes = money.changes();
 		boolean revalue = changes != moneyChanges;
 		moneyChanges = changes;
@@ -334,7 +333,7 @@ public final class LiveHud {
 		prepared = null;
 	}
 
-	// once per type, only ones not looted. the guides key band colours them
+	// only not looted ones, once per type
 	private static String keyCorpses(Shaft shaft, long now) {
 		if (shaft == null || shaft.id() == null) return null;
 		ShaftModel.Guide guide = Surveyor.GUIDE.guide();
@@ -378,7 +377,7 @@ public final class LiveHud {
 		return at == null ? null : Math.max(0, shaft.enteredAt() + at - now);
 	}
 
-	// shaft type -> median efficiency, the line charts dashes. redone when entries change
+	// type -> median, the line charts dashes. redone when entries change
 	private Map<String, Double> usualEfficiency() {
 		if (journal.entryCount() != usualCount || journal.firstEntry() != usualFirst) {
 			Map<String, Double> map = new HashMap<>();

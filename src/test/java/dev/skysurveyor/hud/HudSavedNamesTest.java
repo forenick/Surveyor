@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// names saved in hud.json or typed in {tags}. a rename drops players lines, so add here, never change
+// saved in hud.json or typed in {tags}, a rename drops players lines. add, never change
 class HudSavedNamesTest {
 	private static final Gson GSON = new Gson();
 

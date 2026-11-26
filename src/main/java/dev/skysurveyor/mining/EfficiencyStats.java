@@ -8,18 +8,16 @@ import java.util.Map;
 
 import dev.skysurveyor.journal.JournalEntry;
 
-// the Stats tabs efficiency: median over mined shafts, per shaft type + variant. plain java
-// median not mean, a shaft w/ a break inside (research/11: 0.44 on 11-18) would drag a mean down
+// median bc 1 shaft w/ a break drags a mean (0.44 on 11-18)
 public final class EfficiencyStats {
-	// a few shafts w/ a number, by median
 	public record Group(double median, int shafts, Double ticks) {
 	}
 
-	// type = shaft code, f.e. JASP. variants by their code letter, f.e. C
+	// f.e. JASP, variants by letter
 	public record Type(String type, Group all, Map<String, Group> variants) {
 	}
 
-	// all = null when no shaft in the range has a number. types best first
+	// all null = no numbers. best first
 	public record Summary(Group all, List<Type> types) {
 		public static final Summary NONE = new Summary(null, List.of());
 	}

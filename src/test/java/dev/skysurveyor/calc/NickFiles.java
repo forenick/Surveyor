@@ -23,7 +23,7 @@ import dev.skysurveyor.money.PriceBook;
 import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.settings.MoneySettings;
 
-// nicks live files in his prism instance, read only. tests using it skip w/o them
+// nicks live prism files, read only. skips w/o them
 record NickFiles(List<JournalEntry> entries, List<MiningEntry> mining, PriceBook prices, List<SessionSummary> sessions) {
 	static final Path FOLDER = Path.of(System.getProperty("user.home"), ".local/share/PrismLauncher/instances/26.2/minecraft/skysurveyor");
 

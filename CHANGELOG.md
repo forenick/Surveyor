@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.27.0-alpha.13
+
+- No changes in game.
+
 ### 0.27.0-alpha.12
 
 - New number Back after mining: the time from leaving a shaft you mined until you mine in the tunnels again. A mined shaft now costs that too, so gains are a bit lower.

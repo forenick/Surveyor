@@ -3,38 +3,36 @@ package dev.skysurveyor.calc;
 import java.util.EnumMap;
 import java.util.Map;
 
-// every number w/ where it comes from. spawnGem = gem code u mine most in the tunnels, null = none
-// fiesta = the numbers kept per fiesta state (calc/Fiesta), numbers has the one in use
+// spawnGem = gem code u mine most in tunnels, null = none
+// fiesta = numbers per state, numbers has the one in use
 public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState fiesta) {
 	public enum Source {
-		// from ur own shafts
 		TRACKED,
-		// typed by the player
+		// typed
 		SET,
 		// calculator.txt, nothing tracked yet
 		START,
-		// follows from other numbers
 		CALCULATED
 	}
 
-	// tracked = the tracked value, also when typed over. basis = shafts, spawns or corpses it rests on
+	// tracked kept when typed over. basis = shafts, spawns or corpses
 	public record Num(double value, Source source, Double tracked, int basis, String basisText) {
 	}
 
-	// from = the state it was scaled from (calculated). pool = from shafts saved before the fiesta was (tracked)
+	// from = scaled from (calculated). pool = pre-fiesta shafts (tracked)
 	public record StateNum(Num num, Fiesta.State from, boolean pool) {
 	}
 
-	// now null = fiesta unknown, every shaft together
+	// now null = fiesta unknown, all shafts together
 	public record PerState(Fiesta.State now, Map<NumberId, Map<Fiesta.State, StateNum>> states) {
 		public static final PerState NONE = new PerState(null, Map.of());
 
-		// null = not kept per state
+		// null = not per state
 		public Map<Fiesta.State, StateNum> of(NumberId id) {
 			return states.get(id);
 		}
 
-		// in use + scaled from another state of the players own
+		// in use + scaled from another of the players states
 		boolean scaled(NumberId id) {
 			Map<Fiesta.State, StateNum> byState = states.get(id);
 			return now != null && byState != null && byState.get(now) != null && byState.get(now).from() != null;
@@ -58,7 +56,7 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 		return numbers.get(id).value();
 	}
 
-	// pace numbers are the players own, so a verdict means something (Docs/calculator-design.md)
+	// own pace, so a verdict means something (calculator-design.md)
 	public boolean ownPace() {
 		return own(NumberId.EFFICIENCY) && (own(NumberId.GEMS_PER_BLOCK) || fiesta.scaled(NumberId.GEMS_PER_BLOCK)) && own(NumberId.TICKS_4000);
 	}

@@ -48,7 +48,7 @@ import dev.skysurveyor.util.Format;
 import static dev.skysurveyor.screen.ScreenParts.label;
 import static dev.skysurveyor.screen.ScreenParts.wrapped;
 
-// mockup: docs/mockups/settings-v2.html. every change saves right away
+// mockup docs/mockups/settings-v2.html
 public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements ModScreen {
 	private static final Surface CARD = Surface.flat(0x0CFFFFFF);
 	private static final Surface CARD_HOVER = Surface.flat(0x16FFFFFF);
@@ -66,16 +66,16 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	private static final int BUTTON = 16;
 	private static final int OPTION = 11;
 	private static final int FIELD = 44;
-	// colour swatch + picker, display choices
+	// display choices
 	private static final int SWATCH = 12;
 	private static final int PICKER_WIDTH = 150;
 	private static final int PICKER_HEIGHT = 60;
-	// below this the control goes under the text
+	// below = control under text
 	private static final int MIN_TEXT = 140;
-	// below this each card sizes its own control, display choice
+	// display choice
 	private static final int NARROW = 560;
 	private static final int TIP_WIDTH = 200;
-	// typed number applies after this many quiet ticks or on click away
+	// quiet ticks before a typed number applies
 	private static final int TYPE_DELAY = 10;
 	private static final Identifier SEARCH_ICON = icon("search_icon");
 	private static final Identifier RESET_ICON = icon("reset_icon");
@@ -104,11 +104,9 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	private String binsText;
 	private LabelComponent saveNote;
 	private String saveText;
-	// shown ones, in page order
 	private final List<Card> cards = new ArrayList<>();
-	// built once per size, search only shows, hides + reorders them
+	// built once per size, search only reorders
 	private final Map<Setting, Card> built = new IdentityHashMap<>();
-	// widest control of all settings, per size
 	private int widestControl = -1;
 	private final List<TextBoxComponent> homeFields = new ArrayList<>();
 	private final Map<String, UIComponent> sectionHeads = new HashMap<>();
@@ -189,7 +187,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	private void rebuild() {
 		builtWidth = width;
 		builtHeight = height;
-		// card sizes come from the width
 		flushTyped();
 		built.clear();
 		cards.clear();
@@ -257,7 +254,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		return width <= 480 ? 78 : width <= 640 ? 96 : 116;
 	}
 
-	// main panel minus padding + scrollbar
 	private int mainInner() {
 		return width - 2 * PADDING - sideWidth() - GAP - 2 * MAIN_PADDING - SCROLLBAR - 2;
 	}
@@ -309,7 +305,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			});
 			row.padding(Insets.horizontal(4));
 			row.gap(4);
-			// fixed 8 wide so names line up, icon drawn at its own width
+			// fixed 8 wide so names line up
 			FlowLayout iconBox = UIContainers.horizontalFlow(Sizing.fixed(8), Sizing.fixed(8));
 			Identifier icon = icon(c.icon());
 			int iconWidth = iconWidth(icon);
@@ -320,7 +316,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			row.child(name);
 			if (hits > 0) row.child(label("§8" + hits));
 			rows.add(row);
-			// section jumps, no room at 480
+			// no room at 480
 			if (!on || c.sections().size() < 2 || width <= 480) continue;
 			for (Section section : c.sections()) {
 				FlowLayout sub = clickRow(12, false, () -> {
@@ -377,7 +373,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		armReset(false);
 	}
 
-	// asks twice like edit hud. new button each time, owo doesnt re-measure a changed label
+	// owo doesnt re-measure a changed label, idk why
 	private void armReset(boolean armed) {
 		resetArmed = armed;
 		boolean shown = resetCategory != null && resetCategory.hasParent();
@@ -412,7 +408,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		}
 	}
 
-	// any click off the armed button disarms it, like edit hud
 	@Override
 	public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
 		if (resetArmed && !resetCategory.isInBoundingBox(click.x(), click.y())) armReset(false);
@@ -494,7 +489,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		if (!text.equals(saveText)) saveNote.text(Component.literal(saveText = text));
 	}
 
-	// green = still fresh, gray = waits for the next shaft or journal open
+	// gray = waits for next shaft or journal open
 	private static String age(long at, long maxAge, long now) {
 		boolean fresh = at > 0 && now - at <= maxAge;
 		if (!fresh && Surveyor.MONEY.refreshing()) return "§7fetching";
@@ -513,9 +508,9 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		return box;
 	}
 
-	// built on memory now, not a stale copy. true = cards refreshed
+	// true = cards refreshed
 	private boolean apply(Function<Settings, Settings> change) {
-		// a click lands before the tick, keep a number typed right before it
+		// click lands before the tick
 		flushTyped();
 		Settings next = Surveyor.SETTINGS.change(change);
 		if (next.equals(settings)) return false;
@@ -531,7 +526,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	private void refreshCards() {
 		for (Card card : cards) card.refresh();
 		if (resetCategory == null) return;
-		// only there when something isnt default, like the per setting ones
+		// only when something isnt default
 		boolean show = !category(category).isDefault(settings);
 		if (show && !resetCategory.hasParent()) categoryHead.child(resetCategory);
 		else if (!show && resetCategory.hasParent()) {
@@ -555,7 +550,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		if (lines != null) graphics.setTooltipForNextFrame(font, lines, ScreenParts.FIT, mouseX, mouseY, true);
 	}
 
-	// widest of all settings, so controls line up. narrow screens: own width, more room for text
+	// so controls line up
 	private int controlWidth(Setting of) {
 		if (width < NARROW) return controlWidthOf(of);
 		if (widestControl < 0) {
@@ -580,7 +575,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		};
 	}
 
-	// read once, f.e. journal_icon is 7 wide
+	// read once, journal_icon is 7 wide
 	private int iconWidth(Identifier icon) {
 		return ICON_WIDTHS.computeIfAbsent(icon, id -> {
 			try (var in = minecraft.getResourceManager().open(id); NativeImage image = NativeImage.read(in)) {
@@ -609,13 +604,13 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		private int picked = -1;
 		private IconButton toggle;
 		private FlowLayout swatch;
-		// open picker, null = closed. not in extra, a refresh mid drag would rebuild it
+		// null = closed. not in extra, refresh mid drag rebuilds
 		private FlowLayout pickerBox;
 		private LabelComponent pickerHex;
 		private ColorPickerComponent picker;
 		// picker moved by us, not a drag
 		private boolean syncingPicker;
-		// dragged colour not saved yet, saved like a typed number
+		// unsaved drag colour
 		private Integer pendingColor;
 		private int colorAt;
 		private TextBoxComponent field;
@@ -781,7 +776,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 				refresh();
 			}
 			if (pending && (!focused || ticks - typedAt >= TYPE_DELAY)) flush();
-			// clicked away from bad text, put the saved value back
+			// bad text, saved value back
 			else if (wasFocused && !focused) refresh();
 			wasFocused = focused;
 		}

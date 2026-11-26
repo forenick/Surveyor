@@ -24,21 +24,19 @@ import dev.skysurveyor.settings.SettingsList;
 
 import static dev.skysurveyor.screen.ScreenParts.label;
 
-// the journals tables: header, cells, column widths, shaft sort. which columns fit is TableColumns
 final class JournalTable {
 	// display choices
 	static final int ROW_HEIGHT = 12;
 	static final int COLUMN_GAP = 6;
 	static final int SPAWN_BAR = 26;
 	private static final Color GREEN = Color.ofArgb(0xCC55FF55);
-	// session table order, null = played order. kept while the game runs
+	// null = played order, not saved
 	private static String shaftSort;
 	private static boolean shaftSortFlipped;
 
 	private final Font font;
 	private final Runnable rebuild;
 
-	// rebuild = after a sort click
 	JournalTable(Font font, Runnable rebuild) {
 		this.font = font;
 		this.rebuild = rebuild;
@@ -48,17 +46,15 @@ final class JournalTable {
 		return TableColumns.fit(columns, available, COLUMN_GAP);
 	}
 
-	// measured bc pack fonts (caxton, bold) are wider, never below the width in the list
+	// pack fonts are wider, measure
 	List<Column> measured(List<Column> columns, String key, List<String> texts) {
 		return measured(columns, key, widest(texts));
 	}
 
-	// widest = cells measured by the caller, f.e. text + bar
 	List<Column> measured(List<Column> columns, String key, int widest) {
 		return columns.stream().map(c -> c.key().equals(key) ? TableColumns.measure(c, Math.max(widest, font.width(c.title()))) : c).toList();
 	}
 
-	// spawn cells: text + the bar, which keeps its own room
 	int barCellWidth(List<String> texts) {
 		return widest(texts) + 3 + SPAWN_BAR;
 	}
@@ -67,13 +63,13 @@ final class JournalTable {
 		return texts.stream().mapToInt(font::width).max().orElse(0);
 	}
 
-	// display row -> entry index, by the sort if its column shows
+	// display row -> entry index
 	static int[] shaftOrder(List<JournalEntry> shafts, List<Double> coins, List<Column> columns) {
 		return TableColumns.shaftOrder(shafts, coins, TableColumns.shownSort(shaftSort, columns), shaftSortFlipped,
 				Surveyor.MONEY.settings().metalTierUsed().tier());
 	}
 
-	// sortable false = headers not clickable. rows scroll = the callers, so it can keep it
+	// caller owns rows scroll, so it can keep it
 	FlowLayout panel(List<Column> columns, KeptScroll rows, boolean sortable) {
 		FlowLayout table = UIContainers.verticalFlow(Sizing.expand(), Sizing.fill(100));
 		table.surface(ScreenParts.PANEL);
@@ -90,7 +86,7 @@ final class JournalTable {
 				header.child(title);
 				continue;
 			}
-			// row high + both, so the whole cell shows it
+			// both, so whole cell shows it
 			FlowLayout cell = UIContainers.horizontalFlow(Sizing.fixed(column.total()), Sizing.fixed(ROW_HEIGHT));
 			cell.verticalAlignment(VerticalAlignment.CENTER);
 			cell.child(title);
@@ -106,7 +102,7 @@ final class JournalTable {
 		return table;
 	}
 
-	// what a column counts, null = says it already
+	// null = name says it
 	private static List<Component> headerTips(Column column) {
 		List<String> lines = switch (column.title()) {
 			case "Corpses" -> List.of("Looted / in the shaft", "L Lapis, U Umber, T Tungsten, V Vanguard");
@@ -124,7 +120,6 @@ final class JournalTable {
 		return tips;
 	}
 
-	// active column: white + arrow, if the arrow fits
 	private FlowLayout sortHeader(Column column, List<Component> tips) {
 		FlowLayout cell = new HoverFlow(Sizing.fixed(column.total()), Sizing.fixed(ROW_HEIGHT), HoverFlow.ROW);
 		cell.verticalAlignment(VerticalAlignment.CENTER);
@@ -142,7 +137,7 @@ final class JournalTable {
 		}
 		LabelComponent title = cell(column, text);
 		cell.child(title);
-		// both, so the whole cell shows it
+		// both, so whole cell shows it
 		if (tips != null) {
 			cell.tooltip(tips);
 			title.tooltip(tips);
@@ -154,7 +149,7 @@ final class JournalTable {
 		return cell;
 	}
 
-	// 1st click best/biggest first, 2nd flips, 3rd back to played order
+	// 3rd click = played order
 	private void sortShafts(String key) {
 		if (!key.equals(shaftSort)) {
 			shaftSort = key;
@@ -174,7 +169,7 @@ final class JournalTable {
 		return label;
 	}
 
-	// text + a bar, slowest = full bar
+	// slowest = full bar
 	static FlowLayout barCell(Column column, Long millis, long slowest) {
 		FlowLayout cell = UIContainers.horizontalFlow(Sizing.fixed(column.total()), Sizing.content());
 		cell.verticalAlignment(VerticalAlignment.CENTER);

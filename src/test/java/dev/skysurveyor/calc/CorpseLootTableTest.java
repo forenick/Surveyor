@@ -16,7 +16,7 @@ class CorpseLootTableTest {
 	void umberAndTungstenShareTheWikiTable() {
 		assertSame(TABLE, CorpseLootTable.defaults().of("Tungsten"));
 		assertNull(CorpseLootTable.defaults().of("Lapis"));
-		// rows add up to 6,640, what the pages own chances use (research/16 section 2)
+		// what the pages own chances use (research/16 s2)
 		assertEquals(6_640, TABLE.totalWeight());
 		assertEquals(38, TABLE.rows().size());
 		assertEquals(5.5, TABLE.averageRolls());
@@ -24,7 +24,7 @@ class CorpseLootTableTest {
 
 	@Test
 	void worthIsRollsTimesTheAverageRoll() {
-		// every item 1 coin: weight x amount summed = 37,090, so 5.586 a roll
+		// 1 coin each: weight x amount = 37,090, 5.586 a roll
 		CorpseLootTable.Value value = CorpseLootTable.value(TABLE, row -> 1.0, 0.302);
 		assertEquals(37_090.0 / 6_640, value.perRoll(), 1e-9);
 		assertEquals(5.802, value.rolls(), 1e-9);

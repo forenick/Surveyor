@@ -16,7 +16,7 @@ import dev.skysurveyor.settings.MoneySettings;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-// made-up shaft, every line the chat summary can have
+// made up, every summary line
 class SummaryTextTest {
 	private static final String RULE = "§8§m                                                  ";
 

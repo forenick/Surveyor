@@ -8,7 +8,7 @@ import java.util.function.Function;
 
 import dev.skysurveyor.util.Resources;
 
-// corpse_loot.txt: what a corpse type drops on average (research/16)
+// corpse_loot.txt, avg drops (research/16)
 public final class CorpseLootTable {
 	public record Row(String id, int amount, int weight, String name) {
 	}
@@ -23,7 +23,7 @@ public final class CorpseLootTable {
 		}
 	}
 
-	// worth = average coins of a corpse, unpriced = rows w/o a price, counted as 0
+	// unpriced rows count as 0
 	public record Value(double worth, double perRoll, double rolls, List<String> unpriced) {
 	}
 
@@ -72,7 +72,7 @@ public final class CorpseLootTable {
 		return new CorpseLootTable(tables);
 	}
 
-	// "Umber", "Tungsten". null = no table
+	// null = no table
 	public Table of(String corpseType) {
 		return switch (corpseType) {
 			case "Umber", "Tungsten" -> tables.get("umber_tungsten");
@@ -80,7 +80,7 @@ public final class CorpseLootTable {
 		};
 	}
 
-	// price = coins for one of the row, null = no price. extraRoll = chance of one more roll
+	// price null = none. extraRoll = chance of 1 more roll
 	public static Value value(Table table, Function<Row, Double> price, double extraRoll) {
 		double sum = 0;
 		List<String> unpriced = new ArrayList<>();

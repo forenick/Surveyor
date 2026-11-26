@@ -184,7 +184,7 @@ public final class HudRules {
 		return colors;
 	}
 
-	// lines under the rules field, § coded: mistakes, then what colours now
+	// § coded: mistakes, then what colours now
 	public static List<String> hints(List<String> lines, String text, Values values) {
 		List<Rule> rules = parse(lines);
 		List<Node> nodes = HudBoxText.nodes(text);
@@ -232,7 +232,7 @@ public final class HudRules {
 			case SHAFT_COLD -> List.of(tag(value) + " <= " + HudColors.COLD_RED + " &c", tag(value) + " <= " + HudColors.COLD_YELLOW + " &e");
 			// last minute, display choice
 			case FREEZE_IN -> List.of(tag(value) + " < 1:00 &c");
-			// the guides close call band, its default. red under 0, yellow up to the band
+			// guides close call band default. red < 0, yellow up to the band
 			case SHAFT_GAIN, CAMPFIRE_GAIN -> List.of(tag(value) + " >= 1M &a", tag(value) + " < 0 &c", tag(value) + " < 1M &e");
 			default -> List.of();
 		};

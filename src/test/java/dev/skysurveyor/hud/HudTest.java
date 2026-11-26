@@ -240,7 +240,7 @@ class HudTest {
 	@Test
 	void movesLinesToAGap() {
 		Box box = HudLayout.defaults().boxes.get(2);
-		// 4 lines, as when this was written
+		// 4 lines, as when written
 		box.lines.subList(4, box.lines.size()).clear();
 		List<String> start = box.lines.stream().map(l -> l.value).toList();
 		box.moveLine(0, 2);
@@ -276,7 +276,7 @@ class HudTest {
 		assertEquals(HudHistory.LIMIT, steps);
 	}
 
-	// recording 6 AQUA_2: loot msg 9:53.3, widget shows up 9:53.5 w/ lapis not looted, never flips before leaving
+	// rec 6 AQUA_2: loot 9:53.3, widget 9:53.5 still not looted, never flips
 	@Test
 	void liveShaftCountsALootBeforeTheTabListFlips() throws Exception {
 		Path recording = RecordingReplay.RECORDINGS.resolve("2026-11-17_19-16-17.jsonl");
@@ -313,7 +313,7 @@ class HudTest {
 				new Corpse("Umber", false), new Corpse("Lapis", true), new Corpse("Lapis", true), new Corpse("Umber", false)), List.of())));
 	}
 
-	// nicks real session 2026-11-11
+	// nicks real session 11-11
 	@Test
 	void sessionValuesFromTheRealJournal() throws Exception {
 		List<JournalEntry> entries = realJournal();
@@ -439,7 +439,7 @@ class HudTest {
 				Totals.of(List.of(entries.getLast()), patterns), null, null, now, ShaftNames.defaults());
 	}
 
-	// made-up 20 min break after the last shaft, the live rates stop at 2 min of it
+	// made up 20 min break after the last shaft, rates stop at 2 min
 	@Test
 	void liveRatesLeaveBreaksOut() throws Exception {
 		List<JournalEntry> entries = realJournal();
@@ -696,7 +696,7 @@ class HudTest {
 		assertEquals(read.toJson(), HudLayout.fromJson(read.toJson()).toJson());
 	}
 
-	// reviewers probe threw StackOverflowError on every refresh
+	// reviewer probe threw StackOverflowError every refresh
 	@Test
 	void hostileTagsShowAsTypedAndTheBoxStillDraws() {
 		String chain = "{coins" + "+1".repeat(2000) + "}";
@@ -1057,7 +1057,7 @@ class HudTest {
 		assertEquals(12_000_000.0 / entries.size(), data.get(HudValue.COINS_PER_SHAFT, Range.SESSION));
 		assertEquals(2_000_000.0, data.get(HudValue.COINS_PER_SHAFT, Range.ALL_TIME));
 
-		// in a shaft: its live coins count in session, per hour + all-time, not per shaft
+		// in a shaft: live coins in session, /h + all-time, not per shaft
 		HudData inside = live(entries, end).money(new HudData.Money(2_000_000.0, 12_000_000.0, 40_000_000.0, 20, 3_000_000.0,
 				9_000_000.0, start, 0, 2_000_000.0));
 		assertEquals(17_000_000.0, inside.get(HudValue.COINS, Range.SESSION));
@@ -1163,7 +1163,7 @@ class HudTest {
 		assertEquals(json, HudLayout.fromJson(json).toJson());
 	}
 
-	// recording 3
+	// rec 3
 	@Test
 	void shaftTotalsMatchTheSavedEntry() throws Exception {
 		Path recording = RecordingReplay.RECORDINGS.resolve("2026-11-11_14-13-53.jsonl");
@@ -1428,7 +1428,7 @@ class HudTest {
 		assertEquals(moved.toJson(), HudLayout.fromJson(moved.toJson()).toJson());
 	}
 
-	// LiveHud only works pbs out while a drawn line reads one
+	// LiveHud only sums pbs while a drawn line reads one
 	@Test
 	void pbReadsAreNoted() {
 		Box plain = new Box();

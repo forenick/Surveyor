@@ -23,9 +23,8 @@ import static dev.skysurveyor.hud.EditorParts.section;
 import static dev.skysurveyor.hud.EditorParts.spacer;
 import static dev.skysurveyor.screen.ScreenParts.label;
 
-// + Add line: every value, a click adds it. periods under a value add that period
 final class AddLinePage {
-	// period row under a value, display choice
+	// display choice
 	private static final int PERIOD_INDENT = 8;
 	private static final int PERIOD_GAP = 7;
 

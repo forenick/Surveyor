@@ -5,7 +5,7 @@ import java.util.Locale;
 import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.util.Format;
 
-// what the calculator works with (Docs/calculator-design.md). keys saved in config.json, never rename
+// keys saved in config.json, never rename
 public enum NumberId {
 	SPAWN("spawn", "Average spawn", Segment.PLAY, Kind.SECONDS, "Mining time per shaft you spawn, like the HUD's Average spawn"),
 	NOT_MINING("not_mining", "Time per skip", Segment.PLAY, Kind.SECONDS,
@@ -138,7 +138,7 @@ public enum NumberId {
 		return Format.duration(whole * 1000);
 	}
 
-	// typed text, null = not a number this takes. "1:44", "104", "64%", "1.4M", "500k"
+	// null = not a number this takes. "1:44", "104", "64%", "1.4M", "500k"
 	public Double parse(String text) {
 		String t = text.strip().toLowerCase(Locale.ROOT).replace(",", "").replace(" ", "");
 		if (t.isEmpty()) return null;
@@ -160,7 +160,7 @@ public enum NumberId {
 		return Double.isFinite(value) && value >= 0 && inRange(value);
 	}
 
-	// keeps the model away from 0 ticks and the like
+	// keeps the model off 0 ticks and such
 	private boolean inRange(double value) {
 		return switch (kind) {
 			case PERCENT -> value <= (this == SPREAD ? 2 : 1);

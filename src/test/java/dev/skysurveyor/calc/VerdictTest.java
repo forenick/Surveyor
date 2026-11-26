@@ -23,7 +23,7 @@ class VerdictTest {
 
 	@Test
 	void lapisDecideIt() {
-		// peridot: -0.09M at 0 lapis, +0.59M at 1, +1.27M at 2. under 0 is a skip, however close (nick, 2026-11-26)
+		// peridot -0.09M at 0 lapis, +0.59M at 1, +1.27M at 2. < 0 = skip (nick 11-26)
 		assertEquals("§cSkip: -90.6k §7over leaving", Verdict.of(GUIDE, NICK, "PERI", corpses("Umber", "Tungsten")).text());
 		assertEquals("§eClose call: +591.4k §7over leaving", Verdict.of(GUIDE, NICK, "PERI", corpses("Lapis", "Umber")).text());
 		assertEquals("§aMine: +1.3M §7over leaving", Verdict.of(GUIDE, NICK, "PERI", corpses("Lapis", "Lapis", "Tungsten")).text());
@@ -33,11 +33,11 @@ class VerdictTest {
 
 	@Test
 	void campfire() {
-		// the guides own campfire cell, 2 lapis
+		// guides campfire cell, 2 lapis
 		ShaftModel.Shaft two = GUIDE.row("PERI").lapis().get(2);
 		assertEquals(two.campfire(), Verdict.campfire(GUIDE, NICK, "PERI", corpses("Lapis", "Lapis"), 0), 1e-6);
 		assertEquals(-1_981_791.4, two.campfire(), 0.5);
-		// a 2nd one adds less: 150 -> 200 cold at the same pace
+		// 2nd one adds less: 150 -> 200 cold
 		double perCold = ColdModel.exposure(755) / 100;
 		double second = ColdModel.secondsUntil(200, perCold) - ColdModel.secondsUntil(150, perCold);
 		assertEquals(second * two.extraSecond() - 2_810_000, Verdict.campfire(GUIDE, NICK, "PERI", corpses("Lapis", "Lapis"), 1), 1e-6);
@@ -51,11 +51,11 @@ class VerdictTest {
 		double start = 681_990.0 + 2_989_000 - 3_213_703.1;
 		assertEquals(start, Verdict.key(keyed, NICK, "PERI", corpses, "Tungsten", 1), 0.5);
 		assertEquals(start - 681_990.0 / 2, Verdict.key(keyed, NICK, "PERI", corpses, "Tungsten", 0.5), 0.5);
-		// 755 s freeze, 72 s setup: halfway through the mining is 413.5 s in
+		// 755 s freeze, 72 s setup: halfway = 413.5 s
 		assertEquals(1, Verdict.left(keyed, NICK, 30_000), 1e-9, "still setting up");
 		assertEquals(0.5, Verdict.left(keyed, NICK, 413_500), 1e-9);
 		assertEquals(0, Verdict.left(keyed, NICK, 900_000), 1e-9);
-		// a campfire: its minutes are mining still ahead (683 s of mining w/o one)
+		// campfire minutes still ahead (683 s mining w/o one)
 		double perCold = ColdModel.exposure(755) / 100;
 		double campfire = ColdModel.secondsUntil(150, perCold) - 755;
 		assertEquals((683 + campfire - 828) / 683, Verdict.left(keyed, NICK, 900_000, 1), 1e-9, "past the old freeze, still mining");

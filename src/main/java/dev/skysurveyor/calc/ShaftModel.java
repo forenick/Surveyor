@@ -5,17 +5,16 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
-// which shafts are worth mining (Docs/calculator-design.md, research/11 sections 3, 4, 17)
-// gain = what a shaft makes - the minutes it takes x what ur whole loop makes per minute w/ the best rule
+// calculator-design.md, research/11 s3, s4, s17
+// gain = shaft coins - its minutes x loop coins/min w/ the best rule
 public final class ShaftModel {
-	// lapis counts 0 to 4
 	public static final int MAX_LAPIS = 4;
 
 	private ShaftModel() {
 	}
 
-	// per lapis count. fine = gem fine, coins = gems + other drops. extraSecond = a second past the freeze against leaving
-	// pristine = what one more looted corpse adds to the gems, mined from the start
+	// per lapis count. coins = gems + other. extraSecond = 1 s past freeze vs leaving
+	// pristine = gems 1 more looted corpse adds, mined from start
 	public record Shaft(double seconds, double blocks, double fine, double gems, double other, double gain, double campfire,
 			double extraSecond, double pristine) {
 		public double coins() {
@@ -25,7 +24,7 @@ public final class ShaftModel {
 
 	// perFine null = no price, its row says so
 	public record Row(GameData.Gem gem, double ticks, double boostTicks, Double perFine, List<Shaft> lapis, Integer mineFrom) {
-		// first lapis count where mining it gains at least this much over leaving. null = never
+		// null = never
 		public Integer gainFrom(double atLeast) {
 			for (int k = 0; k < lapis.size(); k++) {
 				if (lapis.get(k).gain() >= atLeast) return k;
@@ -33,7 +32,7 @@ public final class ShaftModel {
 			return null;
 		}
 
-		// first lapis count where one campfire gains at least this much, it only goes up w/ lapis. null = never
+		// only goes up w/ lapis. null = never
 		public Integer campfireFrom(double atLeast) {
 			for (int k = 0; k < lapis.size(); k++) {
 				if (lapis.get(k).campfire() >= atLeast) return k;
@@ -41,27 +40,27 @@ public final class ShaftModel {
 			return null;
 		}
 
-		// coins per hour inside w/ 0 lapis
+		// 0 lapis
 		public double insidePerHour() {
 			Shaft none = lapis.getFirst();
 			return none.coins() / none.seconds() * 3600;
 		}
 	}
 
-	// leaving = coins per second of the whole loop w/ the best rule
-	// keyCosts = corpse type -> its key, missing = no price. keyBand = the close call band for a key corpse
-	// away = seconds a mined shaft takes out of the loop: inside + the way back after it
+	// leaving = coins/s of the whole loop w/ the best rule
+	// keyCosts: type -> key, missing = no price. keyBand = close call band for keys
+	// away = secs a mined shaft takes from the loop: inside + way back
 	public record Guide(double leaving, double jasperOnly, double minedShare, double freeze, double campfire, double band, List<Row> rows,
 			double[] lapisChance, double campfireCost, double keyLoot, Map<String, Double> keyCosts, double keyBand, double away) {
-		// a key corpse looted at the start: its loot + the pristine on the whole shaft - the key. null = no key price
-		// the same at every lapis count: one more corpse adds the same flawed share whatever was looted before
+		// key corpse looted at start: loot + pristine - key. null = no key price
+		// same at every lapis count, 1 more corpse adds the same flawed share
 		public Double keyGain(Row row, int lapis, String type) {
 			Double key = keyCosts.get(type);
 			if (key == null || row.perFine() == null) return null;
 			return row.lapis().get(lapis).pristine() + keyLoot - key;
 		}
 
-		// in a shaft u skip theres nothing left to mine: loot - key, no pristine. null = no key price
+		// skipped: loot - key, no pristine. null = no key price
 		public Double keyGainSkipped(String type) {
 			Double key = keyCosts.get(type);
 			return key == null ? null : keyLoot - key;
@@ -76,7 +75,7 @@ public final class ShaftModel {
 		}
 	}
 
-	// prices: gem code -> coins per fine at the players sell settings. campfire = its cost, null = no price
+	// prices: gem -> coins per fine at sell settings. campfire = cost, null = no price
 	public static Guide run(YourNumbers n, Map<String, Double> prices, Double campfireCost, GameData data) {
 		return run(n, prices, campfireCost, Map.of(), data);
 	}
@@ -86,8 +85,8 @@ public final class ShaftModel {
 		double campfireSeconds = n.get(NumberId.CAMPFIRE);
 		double setup = Math.min(n.get(NumberId.SETUP), freeze);
 		double mining = freeze - setup;
-		// the cycle below has NOT_MINING for every shaft: a skipped ones time inside + its short way back. a mined one has
-		// its own, longer way back instead
+		// cycle has NOT_MINING per shaft (skip time inside + short way back),
+		// a mined one swaps in its longer way back
 		double away = Math.max(1, freeze + n.get(NumberId.BACK_MINED) - n.get(NumberId.NOT_MINING));
 		double share = timeMining(n, data);
 		double perTier = data.value("per_tier");
@@ -104,7 +103,6 @@ public final class ShaftModel {
 			paces.add(new Pace(gem, ticks, boostTicks, share * (1 + n.get(NumberId.SPREAD)) * perfect(n, ticks, boostTicks, n.get(NumberId.LOST_TICKS))));
 		}
 
-		// what each shaft makes, lapis 0 to 4
 		List<double[]> fine = new ArrayList<>();
 		for (Pace pace : paces) {
 			double[] perLapis = new double[MAX_LAPIS + 1];
@@ -115,7 +113,7 @@ public final class ShaftModel {
 			fine.add(perLapis);
 		}
 
-		// options: a gem w/ k lapis, its coins per second inside + how often it comes
+		// a gem w/ k lapis: coins/s inside + how often
 		record Option(String code, double rate, double chance) {
 		}
 		List<Option> options = new ArrayList<>();
@@ -151,7 +149,7 @@ public final class ShaftModel {
 				double gems = perFine == null ? 0 : fine.get(i)[k] * perFine;
 				double other = otherPerSecond * freeze;
 				double gain = gems + other - away * leaving;
-				// the extra minutes are all mining, no setup in them (research/11 section 17, v6)
+				// extra minutes are all mining, no setup (research/11 s17, v6)
 				double extraRate = mining <= 0 ? 0 : gems / mining + otherPerSecond;
 				double campfire = campfireSeconds * (extraRate - leaving) - campfireCostOr;
 				double blocks = pace.blocksPerSecond() * mining;
@@ -167,14 +165,14 @@ public final class ShaftModel {
 				n.get(NumberId.KEY_LOOT), Map.copyOf(keyCosts), n.get(NumberId.KEY_CLOSE_CALL), away);
 	}
 
-	// blocks a second nonstop: boost time + the rest, each w/ the ticks lost per block on top (research/11 section 17)
+	// boost + rest, each w/ lost ticks per block (research/11 s17)
 	static double perfect(YourNumbers n, double ticks, double boostTicks, double lost) {
 		double boost = n.get(NumberId.BOOST);
 		return boost * 20 / (boostTicks + lost) + (1 - boost) * 20 / (ticks + lost);
 	}
 
-	// efficiency counts blocks against pure ticks. the share of time really mining takes the lost ticks back out
-	// measured on the gems u mine most, the strongest w/ a tracked number
+	// efficiency counts blocks vs pure ticks, this takes lost ticks back out
+	// measured on ur most mined gems, strongest w/ a tracked number
 	static double timeMining(YourNumbers n, GameData data) {
 		int reference = data.strengths().getFirst();
 		int basis = -1;
@@ -190,14 +188,14 @@ public final class ShaftModel {
 		return n.get(NumberId.EFFICIENCY) * perfect(n, ticks, boostTicks, 0) / perfect(n, ticks, boostTicks, n.get(NumberId.LOST_TICKS));
 	}
 
-	// boost ticks are for the strongest gems, the rest scale w/ strength. never more than outside boost
+	// for the strongest gems, rest scale w/ strength. capped at non-boost
 	static double boostTicks(YourNumbers n, int strength, double ticks, GameData data) {
 		int strongest = data.strengths().getFirst();
 		double scaled = Math.max(data.value("min_ticks"), Math.floor(n.get(NumberId.BOOST_TICKS) * strength / strongest + 0.5));
 		return Math.min(ticks, scaled);
 	}
 
-	// chance of 0 to 4 lapis in a shaft: 2 corpses, 50% a 3rd, the extra corpse perks one more (research/11 section 10)
+	// 2 corpses, 50% a 3rd, extra corpse perk 1 more (research/11 s10)
 	public static double[] lapisChance(YourNumbers n, GameData data) {
 		double extra = n.get(NumberId.EXTRA_CORPSE);
 		double third = data.value("third_corpse");
@@ -216,7 +214,7 @@ public final class ShaftModel {
 		return chance;
 	}
 
-	// ur spawn gem comes this often, every other type shares the rest (last block rule, research/14)
+	// spawn gem this often, others share the rest (last block rule, research/14)
 	static double typeChance(YourNumbers n, String code, GameData data) {
 		double types = data.value("shaft_types");
 		double spawnGem = n.get(NumberId.SPAWN_GEM);
@@ -224,7 +222,7 @@ public final class ShaftModel {
 		return code.equals(n.spawnGem()) ? spawnGem : (1 - spawnGem) / (types - 1);
 	}
 
-	// mine every option at or above a rate, the rate that gives the most. options = {rate, chance}
+	// mine all options at or above a rate, best rate wins. options = {rate, chance}
 	static double best(List<double[]> options, double base, double cycle, double seconds) {
 		List<double[]> sorted = new ArrayList<>(options);
 		sorted.sort(Comparator.comparingDouble((double[] o) -> -o[0]));
@@ -239,7 +237,6 @@ public final class ShaftModel {
 		return best;
 	}
 
-	// mine exactly these
 	static double rate(List<double[]> mined, double base, double cycle, double seconds) {
 		double coins = base;
 		double time = cycle;

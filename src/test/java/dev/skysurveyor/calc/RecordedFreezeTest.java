@@ -21,9 +21,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-// the freeze timer against shafts nick really froze in: what it said along the way vs when he died
+// shafts nick really froze in, timer vs when he died
 class RecordedFreezeTest {
-	// jasper w/ a mayhem speed buff. the 2nd jasper shaft was left by the exit
+	// jasper w/ mayhem speed buff, 2nd jasper left by exit
 	@Test
 	void recording5() throws IOException {
 		List<Shaft> frozen = frozen("2026-11-15_16-10-29.jsonl");
@@ -39,7 +39,7 @@ class RecordedFreezeTest {
 		check(frozen.getFirst());
 	}
 
-	// worst miss in secs from 1 min in, from 5 min in
+	// worst miss in secs, from 1 min + 5 min in
 	private static void check(Shaft shaft) {
 		List<ColdStep> steps = shaft.coldSteps();
 		double early = 0;

@@ -4,15 +4,15 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-// numbers from freeze() in Docs/research/calc-prototype/check_xlsx.py (2026-11-25), cold resistance -> secs to 100, 150, 200 cold
+// check_xlsx.py freeze() (11-25): cold res -> secs to 100, 150, 200 cold
 class ColdModelTest {
 	@Test
 	void freezeTimesMatchThePrototype() {
-		// research/10 section 2: 757 s, 999 s w/ 1 campfire, 1210 s w/ 2
+		// research/10 s2: 757 s, 999 w/ 1 campfire, 1210 w/ 2
 		check(128, 756.667, 999.0, 1210.0);
-		// research/11 section 4: 12:43, 16:48, 20:20
+		// research/11 s4: 12:43, 16:48, 20:20
 		check(131, 763.333, 1008.0, 1220.0);
-		// the workbooks example, 132 + 2 for the mayhem buff: 12.8333 min
+		// workbook example, 132 + 2 mayhem: 12.8333 min
 		check(134, 770.0, 1017.0, 1230.0);
 		check(55, 571.429, 766.667, 935.0);
 		check(0, 408.333, 557.143, 687.5);

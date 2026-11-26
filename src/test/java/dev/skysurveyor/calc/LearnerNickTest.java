@@ -15,7 +15,7 @@ import dev.skysurveyor.settings.MoneySettings;
 
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-// prints what the guide would show on nicks own journal. checks nothing, it moves w/ every shaft he plays
+// prints only, nicks journal moves w/ every shaft
 class LearnerNickTest {
 	@Test
 	void printNicksNumbers() throws IOException {

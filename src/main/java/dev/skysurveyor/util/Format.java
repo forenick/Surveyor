@@ -20,7 +20,7 @@ public final class Format {
 		return Integer.parseInt(hex.substring(1), 16);
 	}
 
-	// 75 min = "1h 15m", hud time differs on purpose
+	// hud time differs on purpose
 	public static String duration(long millis) {
 		long seconds = Math.max(0, millis) / 1000;
 		if (seconds < 60) return seconds + "s";

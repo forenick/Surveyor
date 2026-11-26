@@ -15,13 +15,12 @@ import dev.skysurveyor.journal.Breaks;
 import dev.skysurveyor.journal.Journal;
 import dev.skysurveyor.screen.ScreenParts;
 
-// the ? help card. beside the panel if it fits there, else over it. never over the toolbar
 final class EditorGuide {
-	// display choice, fits beside the panel at 960x540
+	// display choice, fits beside panel at 960x540
 	private static final int CARD_WIDTH = 330;
-	// display choice, the wider try
+	// display choice
 	private static final int CARD_WIDE = 400;
-	// before each heading, display choice
+	// display choice
 	private static final int GAP = 3;
 	// display choice
 	private static final int SCROLL_STEP = 12;
@@ -56,7 +55,7 @@ final class EditorGuide {
 	private int y;
 	private int w;
 	private int h;
-	// screen + panel the lines were made for
+	// what the lines were wrapped for
 	private int wrap;
 	private boolean beside;
 
@@ -74,7 +73,7 @@ final class EditorGuide {
 		h = 0;
 	}
 
-	// last drawn card + frame. kept while a tip hides it
+	// kept while a tip hides it
 	boolean over(double mouseX, double mouseY) {
 		return h > 0 && mouseX >= x - 4 && mouseX < x + w + 4 && mouseY >= y - 4 && mouseY < y + h + 4;
 	}
@@ -83,7 +82,7 @@ final class EditorGuide {
 		scroll = EditorFit.clampScroll(scroll - (int) Math.round(vertical * SCROLL_STEP), height, h);
 	}
 
-	// scrolls if taller than the screen. panel null = no panel open
+	// panel null = no panel open
 	void draw(GuiGraphicsExtractor graphics, UIComponent toolbar, UIComponent panel) {
 		Font font = screen.getFont();
 		int width = screen.width;
@@ -95,7 +94,6 @@ final class EditorGuide {
 		int px = panel == null ? 0 : panelRight ? panel.x() : panel.x() + panel.width();
 		int room = panel == null ? 0 : (panelRight ? px : width - px) - 8 - 2 * ScreenParts.TIP_MARGIN - 6;
 		int full = width - 2 * ScreenParts.TIP_MARGIN - 8;
-		// frame
 		int fits = bottom - top - 8;
 		int key = Objects.hash(width, screenHeight, px, panelRight);
 		if (lines == null || wrap != key) {
@@ -151,7 +149,6 @@ final class EditorGuide {
 		h = visible;
 	}
 
-	// title, then a gap + wrapped lines per heading
 	private void wrap(Font font, int width) {
 		List<FormattedCharSequence> wrapped = new ArrayList<>();
 		int total = 0;

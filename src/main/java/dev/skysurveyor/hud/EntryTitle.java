@@ -15,7 +15,7 @@ import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.ShaftEvent.ShaftEntered;
 import dev.skysurveyor.detection.ShaftEvent.ShaftLeft;
 
-// title on entering a shaft. reads the live shaft, mayhem can come before the scoreboard id. plain java
+// mayhem can come before the scoreboard id
 public final class EntryTitle {
 	// display choices, not game numbers
 	static final long FADE_IN_MILLIS = 250;
@@ -27,7 +27,7 @@ public final class EntryTitle {
 
 	private final ShaftNames names;
 	private final Predicate<String> hasFossil;
-	// mine or skip line, null = none (off, not a gem shaft, nothing tracked)
+	// null = none (off, no gem shaft, nothing tracked)
 	private final Function<Shaft, String> verdict;
 	private Shaft shaft;
 	private long shownAt;
@@ -58,11 +58,11 @@ public final class EntryTitle {
 		}
 	}
 
-	// null = nothing to show. stays seconds after the last change, then done for this shaft
+	// null = nothing to show
 	public Text text(long now, double seconds) {
 		if (shaft == null || shaft.id() == null) return null;
 		List<String> lines = lines(shaft);
-		// verdict left out, a price refresh moving its gain isnt news
+		// w/o verdict, a price refresh isnt news
 		if (!lines.equals(lastLines)) {
 			if (lastLines != null) changedAt = now;
 			lastLines = lines;
@@ -101,7 +101,7 @@ public final class EntryTitle {
 		return lines;
 	}
 
-	// counts not looted, so a loot doesnt keep it up. null = tab list not there yet
+	// unlooted, else a loot keeps it up. null = no tab list
 	static String corpses(List<Corpse> corpses) {
 		if (corpses.isEmpty()) return null;
 		Map<String, Integer> counts = new LinkedHashMap<>();

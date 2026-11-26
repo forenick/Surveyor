@@ -24,7 +24,7 @@ public final class SummaryText {
 	private SummaryText() {
 	}
 
-	// session already incl entry, null = no session line. value null = no prices yet
+	// session incl entry, null = no session line. value null = no prices yet
 	public static List<String> lines(JournalEntry entry, Journal.Session session, ShaftValue value, MoneySettings money) {
 		List<String> lines = new ArrayList<>();
 		lines.add(RULE);
@@ -74,7 +74,7 @@ public final class SummaryText {
 			double total = value.total(part);
 			if (Math.round(total) != 0) parts.add(PART_NAMES.get(part) + " " + Coins.format(total));
 		}
-		// 1 part = same as the total
+		// 1 part = same as total
 		if (parts.size() > 1) line += " §8(" + String.join(", ", parts) + ")";
 		int unpriced = value.unpriced().size();
 		if (unpriced > 0) line += " " + CoinBreakdown.unpriced(unpriced, ironman);

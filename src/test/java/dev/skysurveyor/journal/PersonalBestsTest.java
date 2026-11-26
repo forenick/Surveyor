@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 class PersonalBestsTest {
-	// made up shafts, not game data
+	// made up
 	private static final PersonalBests.Coins COINS = entry -> entry.exitPowder() * 1000.0;
 
 	private static JournalEntry shaft(long session, int minute, String id, long powder, Long spawn, List<Corpse> corpses) {

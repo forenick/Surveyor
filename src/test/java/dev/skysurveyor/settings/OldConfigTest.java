@@ -255,7 +255,7 @@ class OldConfigTest {
 		assertFalse(summary.has("style"));
 	}
 
-	// what 0.22.0-alpha.15 wrote on a first start, key order + layout. metalTier new at the end since 0.23.0, ownMetal since 0.24.0, chart types since 0.24.0-alpha.12, dev since 0.26.0-alpha.3, entryTitle since 0.26.0-alpha.23, waypoints since alpha.24
+	// 0.22.0-alpha.15 first start, key order + layout. new at the end: metalTier 0.23.0, ownMetal 0.24.0, charts 0.24.0-alpha.12, dev 0.26.0-alpha.3, entryTitle alpha.23, waypoints alpha.24
 	@Test
 	void newFileLooksTheSame(@TempDir Path tmp) throws Exception {
 		new ConfigFile(tmp).reloadIfChanged();
@@ -324,7 +324,7 @@ class OldConfigTest {
 		assertEquals(SummarySettings.DEFAULTS, config.get().summary());
 	}
 
-	// by day is read by hand, anything odd is the default + the rest still loads
+	// by day read by hand, odd = default, the rest still loads
 	@Test
 	void oddJournalNeverFailsTheLoad(@TempDir Path tmp) throws Exception {
 		Path file = tmp.resolve("config.json");

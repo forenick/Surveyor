@@ -29,7 +29,6 @@ import static dev.skysurveyor.hud.EditorParts.spacer;
 import static dev.skysurveyor.screen.ScreenParts.label;
 import static dev.skysurveyor.screen.ScreenParts.strip;
 
-// beside the advanced page, own scroll. keys on top, values below, a click types into the page's field
 final class ValueList {
 	// display choice
 	private static final int FORMAT_TEXT = 0x6A6A6A;
@@ -131,7 +130,7 @@ final class ValueList {
 		return key;
 	}
 
-	// list width minus padding + scrollbar room
+	// minus padding + scrollbar
 	private int inner() {
 		return screen.listWidth() - 8 - 3;
 	}
@@ -221,7 +220,7 @@ final class ValueList {
 		if (mineGroup != null && !text.equals(mineSource)) fillMine(text);
 	}
 
-	// tags in the text as written, a rule typed from these always matches
+	// tags as written, rules from these always match
 	private void fillMine(String text) {
 		mineSource = text;
 		mineGroup.clearChildren();
@@ -241,7 +240,7 @@ final class ValueList {
 		}
 	}
 
-	// beside the panel, same height. sizes known after layout
+	// sizes known after layout
 	void fit(UIComponent beside) {
 		int width = screen.width;
 		boolean panelRight = beside.x() > width / 2;

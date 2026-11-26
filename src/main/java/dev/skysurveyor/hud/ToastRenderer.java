@@ -10,9 +10,9 @@ import dev.skysurveyor.hud.HudLayout.Box;
 import dev.skysurveyor.journal.ToastText;
 import dev.skysurveyor.settings.SummarySettings.Style;
 
-// shaft toast for all 3 styles, layouts from Docs/mockups/toast-v1.html
+// layouts from mockups/toast-v1.html
 public final class ToastRenderer {
-	// vanilla advancement toast, 160x32, no nine slice meta so we slice it ourselves
+	// 160x32, no nine slice meta so we slice it
 	private static final Identifier VANILLA = Identifier.withDefaultNamespace("toast/advancement");
 	private static final int SPRITE_WIDTH = 160;
 	private static final int SPRITE_HEIGHT = 32;

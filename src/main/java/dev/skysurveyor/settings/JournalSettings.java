@@ -6,10 +6,9 @@ import com.google.gson.annotations.SerializedName;
 
 // "journal" in config.json, names never rename
 public record JournalSettings(boolean byDay, ChartType spawnChart, ChartType coinChart) {
-	// journal groups sessions by day, nicks pick (2026-11-12)
+	// by day, nick 11-12
 	public static final JournalSettings DEFAULTS = new JournalSettings(true, ChartType.BARS, ChartType.BARS);
 
-	// stats tab charts
 	public enum ChartType {
 		@SerializedName("bars")
 		BARS("Bars"),
@@ -40,7 +39,7 @@ public record JournalSettings(boolean byDay, ChartType spawnChart, ChartType coi
 		}
 	}
 
-	// null = default. by hand not gson, a weird value is its default, never a failed load
+	// by hand not gson, weird = default
 	static JournalSettings read(JsonElement json) {
 		if (!json.isJsonObject()) return null;
 		JsonObject journal = json.getAsJsonObject();

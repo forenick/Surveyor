@@ -4,11 +4,11 @@ package dev.skysurveyor.settings;
 public record EntryTitleSettings(Boolean show, Double seconds, Boolean verdict) {
 	public static final double MIN_SECONDS = 1;
 	public static final double MAX_SECONDS = 30;
-	// display choice, 5 s = the toasts default
-	// verdict on, nicks pick: the word + the gain, title only (Docs/calculator-design.md)
+	// display choice, toast default
+	// verdict on, nicks pick (calculator-design)
 	public static final EntryTitleSettings DEFAULTS = new EntryTitleSettings(true, 5.0, true);
 
-	// hand edited file, anything missing or weird = default
+	// missing or weird = default
 	public EntryTitleSettings repaired() {
 		double time = seconds == null || !(seconds >= MIN_SECONDS && seconds <= MAX_SECONDS) ? DEFAULTS.seconds : seconds;
 		return new EntryTitleSettings(show == null ? DEFAULTS.show : show, time, verdict == null ? DEFAULTS.verdict : verdict);

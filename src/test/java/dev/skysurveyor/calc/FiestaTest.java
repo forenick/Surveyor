@@ -23,20 +23,20 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FiestaTest {
 	private static final long HOUR = 3_600_000L;
-	// recording 5 (2026-11-15), private island
+	// rec 5 (11-15), private island
 	private static final List<String> COLE_TAB = List.of("", "§e§lElection: §cOver!", "§r §fMayor: §aMarina", "§r §fMinister: §aCole",
 			"§r §fYear: §d526", "");
-	// recording 2026-11-21_19-12-23, hub
+	// rec 2026-11-21_19-12-23, hub
 	private static final List<String> NO_COLE_TAB = List.of("", "§e§lElection: §cOver!", "§r §fMayor: §aAatrox", "§r §fMinister: §aDiaz",
 			"§r §fYear: §d527", "");
-	// dwarven mines, no election widget (every recording)
+	// mines, no election widget (every rec)
 	private static final List<String> MINES_TAB = List.of("§b§lArea: §7Dwarven Mines", "§r Server: §8mini107F", "§e§lPet:");
-	// sacks hover of recording 2 at 417 s: "+1 Glossy Gemstone (Mining Sack, Events Sack)"
+	// rec 2 sacks hover at 417 s: "+1 Glossy Gemstone (Mining Sack, Events Sack)"
 	private static final List<ItemCount> GLOSSY = List.of(new ItemCount("Glacite", 4400), new ItemCount("Glossy Gemstone", 1));
 
 	private final Fiesta fiesta = new Fiesta(TextPatterns.defaults());
 
-	// hypixels answer of 2026-11-26: mayor diaz, minister diana w/ huntress' intuition
+	// hypixel api 11-26: mayor diaz, minister diana w/ huntress' intuition
 	private static JsonObject election() throws IOException {
 		return JsonParser.parseString(Files.readString(Path.of("src/test/resources/election/2026-11-26.json"), StandardCharsets.UTF_8))
 				.getAsJsonObject();
@@ -55,7 +55,7 @@ class FiestaTest {
 		assertEquals(State.NONE, fiesta.state(2_000, true), "a flask does nothing w/o the fiesta");
 	}
 
-	// no saved answer w/ cole yet (research/11 section 14 only noted it), so the real one w/ the perk name swapped
+	// no cole answer saved yet (research/11 s14), real one w/ the perk swapped
 	@Test
 	void aMinisterWithThePerkIsOn() throws IOException {
 		JsonObject json = election();
@@ -72,7 +72,7 @@ class FiestaTest {
 		assertTrue(Fiesta.perk(json, TextPatterns.defaults()));
 	}
 
-	// the last elections candidates are in the answer too, their perks arent in office
+	// last elections candidates are in there too, not in office
 	@Test
 	void candidatesDontCount() throws IOException {
 		JsonObject json = election();
@@ -127,7 +127,7 @@ class FiestaTest {
 		fiesta.onSacks(1_500, GLOSSY);
 		fiesta.onElection(2_000, election());
 		assertEquals(Source.ELECTION, fiesta.reading(3_000).source());
-		// refreshes failing for over 2 h: back to the drop
+		// refresh failing 2 h+: back to the drop
 		assertEquals(Source.DROP, fiesta.reading(2_000 + Fiesta.ELECTION_MAX_AGE + 1).source());
 	}
 
@@ -152,7 +152,7 @@ class FiestaTest {
 		fiesta.onTick(150, true, true);
 		fiesta.onTick(200, true, false);
 		assertEquals(100, fiesta.flaskMillis());
-		// a 30 s freeze of the client isnt 30 s of flask
+		// client freeze isnt flask time
 		fiesta.onTick(30_200, true, true);
 		assertEquals(1_100, fiesta.flaskMillis());
 		fiesta.onShaftEntered();

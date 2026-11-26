@@ -32,14 +32,13 @@ import dev.skysurveyor.screen.ScreenParts;
 
 import static dev.skysurveyor.screen.ScreenParts.label;
 
-// hud editor looks: buttons, icons, rows, chips. editor + its pages + menu
 final class EditorParts {
-	// opaque, boxes behind it bled through the text
+	// opaque, boxes bled through
 	static final int PANEL_FILL = 0xFF141414;
 	static final int PANEL_OUTLINE = 0x30FFFFFF;
 	static final Surface PANEL = Surface.flat(PANEL_FILL).and(Surface.outline(PANEL_OUTLINE));
 	static final Surface DIVIDER = (graphics, c) -> graphics.fill(c.x(), c.y(), c.x() + c.width(), c.y() + 1, 0x1CFFFFFF);
-	// action buttons / choices + line rows. fits 480x270
+	// fits 480x270
 	static final int BUTTON = 16;
 	static final int CHOICE = 14;
 	static final int MENU_SWATCH = 10;
@@ -50,7 +49,7 @@ final class EditorParts {
 	static final int RANGE_TEXT = 0xAAAAAA;
 	static final String[] COLOR_NAMES = {"Black", "Dark Blue", "Dark Green", "Dark Aqua", "Dark Red",
 			"Dark Purple", "Gold", "Gray", "Dark Gray", "Blue", "Green", "Aqua", "Red", "Light Purple", "Yellow", "White"};
-	// 8 wide pixel icons, same in every font
+	// pixel icons, same in every font
 	static final String[] RESET_ICON = {
 			"..XXXX.X",
 			".X....XX",
@@ -115,7 +114,7 @@ final class EditorParts {
 		return button;
 	}
 
-	// owo draws the message too, so empty msg + narrator name
+	// owo draws the msg too, so empty + narrator name
 	static ButtonComponent drawnButton(String name, Consumer<ButtonComponent> action) {
 		ButtonComponent button = new DrawnButton(ScreenParts.strip(name), action);
 		button.horizontalSizing(Sizing.content(4));
@@ -135,7 +134,7 @@ final class EditorParts {
 		return button;
 	}
 
-	// 8 wide icon + text. text "" = icon only
+	// text "" = icon only
 	static ButtonComponent iconTextButton(Font font, Icon icon, String text, String name, Consumer<ButtonComponent> action) {
 		ButtonComponent button = drawnButton(text.isEmpty() ? name : text, action);
 		button.horizontalSizing(Sizing.fixed(text.isEmpty() ? CHOICE + 2 : 5 + 8 + 4 + font.width(text) + 5));
@@ -182,7 +181,7 @@ final class EditorParts {
 		return heading;
 	}
 
-	// own label w/ a gap, clicking it ticks the box too. text null = box only
+	// text null = box only
 	static FlowLayout check(String text, boolean on, Consumer<Boolean> set) {
 		FlowLayout row = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
 		row.gap(4);
@@ -205,7 +204,7 @@ final class EditorParts {
 		return row;
 	}
 
-	// breadcrumb link, left click only
+	// left click only
 	static FlowLayout crumb(String text, Runnable action) {
 		FlowLayout crumb = new HoverFlow(Sizing.content(), Sizing.content(), HOVER);
 		crumb.padding(Insets.horizontal(1));
@@ -250,7 +249,6 @@ final class EditorParts {
 		}
 	}
 
-	// small clickable text, hover drawn over it. keys + options in the value list
 	static final class Chip extends FlowLayout {
 		private final LabelComponent label;
 

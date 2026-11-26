@@ -8,7 +8,7 @@ import dev.skysurveyor.calc.Fiesta.State;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-// against Docs/research/calc-prototype/guide_model.py (its "== fiesta" lines, 2026-11-26)
+// vs guide_model.py "== fiesta" lines (11-26)
 class FiestaScaleTest {
 	private static final GameData DATA = GameData.defaults();
 
@@ -31,7 +31,7 @@ class FiestaScaleTest {
 		}
 	}
 
-	// nicks numbers of ShaftModelTest moved to cole + a flask, then through the model
+	// nicks ShaftModelTest numbers w/ cole + a flask
 	@Test
 	void nickScaledThroughTheModel() {
 		double[] other = {302_225.8278, 532_351.6556};
@@ -42,7 +42,7 @@ class FiestaScaleTest {
 			Map<NumberId, Double> v = ShaftModelTest.nick();
 			v.put(NumberId.GEMS_PER_BLOCK, FiestaScale.byFortune(110, State.NONE, states[i], DATA));
 			v.put(NumberId.COINS_PER_SPAWN, FiestaScale.byFortune(1_400_000, State.NONE, states[i], DATA));
-			// his other drops of a 755 s shaft + glossy on 975 peridot blocks at 1.65M
+			// other drops of a 755 s shaft + glossy on 975 peridot blocks at 1.65M
 			double scaled = (72_100 * 755 / 60.0 + 0.65 * 1500 * FiestaScale.glossyPerBlock(DATA.gem("PERI"), states[i], DATA) * 1_650_000) / (755 / 60.0);
 			assertEquals(other[i], scaled, 1e-3);
 			v.put(NumberId.OTHER, scaled);

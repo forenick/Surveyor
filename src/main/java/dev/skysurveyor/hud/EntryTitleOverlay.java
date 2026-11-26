@@ -16,7 +16,7 @@ import dev.skysurveyor.detection.Shaft;
 import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.settings.EntryTitleSettings;
 
-// draws EntryTitle where vanilla titles go, only our own text. client thread
+// client thread
 public final class EntryTitleOverlay {
 	// display choices, vanilla uses 4 + 2
 	private static final float TITLE_SCALE = 3;
@@ -32,7 +32,7 @@ public final class EntryTitleOverlay {
 
 	private String verdict(Shaft shaft) {
 		if (!settings.get().isVerdict()) return null;
-		// cached, a rebuild here stalls a frame. LiveHud.onTick rebuilds it in a shaft
+		// cached, rebuild here stalls a frame
 		Verdict verdict = Verdict.of(Surveyor.GUIDE.cachedGuide(), Surveyor.GUIDE.cachedNumbers(), shaft.id().type(), shaft.corpses());
 		return verdict == null ? null : verdict.text();
 	}
