@@ -274,8 +274,17 @@ final class GuidePanel {
 				FlowLayout box = cellBox(col, lapisWidth, !LEFT.contains(col.key()));
 				switch (col.key()) {
 					case "name" -> {
-						box.child(label("§" + colour(names, code) + row.gem().name()));
-						tip(box, gemTip(row, yours, names, worth));
+						// no mined shaft of it in the range: ticks + efficiency are worked out, not his
+						boolean measured = Surveyor.GUIDE.cachedPast().lines().stream().anyMatch(l -> code.equals(l.entry().shaftType()));
+						box.child(label("§" + colour(names, code) + row.gem().name() + (measured ? "" : " §8?")));
+						List<String> lines = gemTip(row, yours, names, worth);
+						if (!measured) {
+							lines.add("");
+							lines.add("§eNot measured");
+							lines.add("§7No mined " + row.gem().name() + " shaft in the range, so its row");
+							lines.add("§7is worked out from your other shafts");
+						}
+						tip(box, lines);
 					}
 					case "ticks" -> box.child(label("§7" + NumberId.TICKS_4000.format(row.ticks())));
 					case "inside" -> box.child(label(row.perFine() == null ? "§8-" : "§f" + Coins.format(row.insidePerHour())));

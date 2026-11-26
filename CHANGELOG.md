@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.27.0-alpha.22
+- Guide: a ? behind a gem you have no mined shaft of, its row is worked out from your other shafts
+
 ### 0.27.0-alpha.21
 - Guide: Past shafts button shows what your mined shafts made against what the list says
 
