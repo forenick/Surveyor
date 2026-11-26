@@ -12,18 +12,18 @@ public final class FiestaText {
 	public static String tile(Fiesta.Reading reading, Long flaskLeft) {
 		if (reading.on() == null) return "§eUnknown";
 		if (!reading.on()) return "§7Off";
-		return flaskLeft == null ? "§aCole" : "§aCole + flask §7" + minutes(flaskLeft);
+		return flaskLeft == null ? "§aOn" : "§aOn + flask §7" + minutes(flaskLeft);
 	}
 
 	public static List<String> tip(Fiesta.Reading reading, Long flaskLeft, long now) {
 		List<String> lines = new ArrayList<>();
 		lines.add("§fMining Fiesta " + (reading.on() == null ? "unknown" : reading.on() ? "on" : "off"));
-		lines.add("§7Cole's perk. Gems per block, Other drops and");
-		lines.add("§7Coins per spawn are kept apart for it");
+		lines.add("§7Cole's perk. Gems per block, other drops and");
+		lines.add("§7coins per spawn are tracked apart with it on");
 		if (reading.on() == null) {
 			lines.add("");
-			lines.add("§8Read with the prices when you enter a shaft,");
-			lines.add("§8or from the Election widget in the tab list");
+			lines.add("§8Checked when you enter a shaft or open the");
+			lines.add("§8journal. Or open the tab list in the Hub");
 			return lines;
 		}
 		if (reading.on() && flaskLeft != null) lines.add("§7Fiesta Flask §f" + minutes(flaskLeft) + " §7left");
@@ -31,7 +31,7 @@ public final class FiestaText {
 		lines.add("§8" + switch (reading.source()) {
 			case ELECTION -> "From Hypixel's election data, " + ago(now - reading.at());
 			case DROP -> "From a Glossy Gemstone or Refined Mineral, " + ago(now - reading.at());
-			case TAB_LIST -> (reading.on() ? "Cole is in office (tab list), " : "No Cole in the tab list, ") + ago(now - reading.at());
+			case TAB_LIST -> (reading.on() ? "Cole in the tab list, " : "No Cole in the tab list, ") + ago(now - reading.at());
 		});
 		return lines;
 	}

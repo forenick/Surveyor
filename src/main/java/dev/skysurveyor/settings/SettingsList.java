@@ -117,14 +117,14 @@ public final class SettingsList {
 							new Number("Title time", "How long the title stays after the last thing it learned.", "s",
 									EntryTitleSettings.MIN_SECONDS, EntryTitleSettings.MAX_SECONDS,
 									s -> s.entryTitle().seconds(), (s, v) -> s.withEntryTitle(s.entryTitle().withSeconds(v)), NO_TITLE),
-							new Toggle("Mine or skip", "A last line on the title once the corpses show: mine, skip or close call, "
-									+ "and what mining it makes over leaving. From the Guide tab, once you've mined a shaft.",
+							new Toggle("Mine or skip", "A last line on the title once the corpses show: Mine, Skip or Close call, "
+									+ "with what mining it makes over leaving. Shows once your mining is tracked.",
 									s -> s.entryTitle().isVerdict(), (s, v) -> s.withEntryTitle(s.entryTitle().withVerdict(v)), NO_TITLE))),
 					new Section("Shaft guide", List.of(
-							new Choice<>("Key corpse loot", "What an Umber or Tungsten corpse counts as on the Guide tab.", List.of(
+							new Choice<>("Key corpse loot", "What an Umber or Tungsten corpse's loot is worth on the Guide tab and the HUD.", List.of(
 									new Option<>(KeyLoot.WIKI, "Wiki table", "The wiki's loot table at your prices."),
 									new Option<>(KeyLoot.OWN, "Your own average", "Your own corpses, once you've looted 20. The wiki's table until then."),
-									new Option<>(KeyLoot.PRISTINE_ONLY, "Pristine only", "Only the Pristine it gives, no loot.")),
+									new Option<>(KeyLoot.PRISTINE_ONLY, "Pristine only", "No loot, only the Pristine it gives.")),
 									s -> s.calculator().keyLoot(), (s, v) -> s.withCalculator(s.calculator().withKeyLoot(v))))),
 					new Section("Waypoints", List.of(
 							new Toggle("Fossil waypoints", "A box around the fossil you can mine for Fossil Essence, seen through walls, "

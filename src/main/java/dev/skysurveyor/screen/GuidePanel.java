@@ -2,6 +2,7 @@ package dev.skysurveyor.screen;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.component.TextBoxComponent;
@@ -170,17 +171,18 @@ final class GuidePanel {
 		}
 		cell += 6;
 		List<Col> cols = new ArrayList<>();
-		cols.add(new Col("name", "Shaft", nameWidth + 4, "Every gem shaft"));
-		cols.add(new Col("ticks", "Ticks", Math.max(font.width("Ticks"), font.width("10.9")) + 6, "Ticks a block takes you"));
-		cols.add(new Col("inside", "Inside / h", font.width("Inside / h") + 6, "Coins per hour inside without Lapis: gems and other drops"));
+		cols.add(new Col("name", "Shaft", nameWidth + 4, "Hover a gem for its ticks and price"));
+		cols.add(new Col("ticks", "Ticks", Math.max(font.width("Ticks"), font.width("10.9")) + 6, "Ticks a block takes you, out of boost"));
+		cols.add(new Col("inside", "Inside / h", font.width("Inside / h") + 6, "Coins per hour inside with no Lapis looted\nGems and other drops, setup time counted"));
 		for (int k = 0; k <= ShaftModel.MAX_LAPIS; k++) {
-			cols.add(new Col("lapis" + k, GuideText.lapis(k), cell, "Mining it against leaving, with " + k + " Lapis looted first"));
+			cols.add(new Col("lapis" + k, GuideText.lapis(k), cell, "Mining it over leaving, with " + k + " Lapis looted\n§aGreen §7mine, §eyellow §7a small gain, §cred §7skip\n"
+					+ "§8Yellow from 0 up to " + Coins.format(worth.band())));
 		}
-		cols.add(new Col("from", "Mine from", font.width("Mine from") + 4 + FROM_GAP, "The first Lapis count that's green"));
-		cols.add(new Col("campfire", "Campfire", font.width("Campfire") + 4, "The first Lapis count where a campfire pays for itself"));
+		cols.add(new Col("from", "Mine from", font.width("Mine from") + 4 + FROM_GAP, "Mine it from this many Lapis looted\n§cSkip §7is never green"));
+		cols.add(new Col("campfire", "Campfire", font.width("Campfire") + 4, "Place one from this many Lapis looted\n§eYellow §7pays a little, §cNever §7doesn't pay"));
 		for (String type : List.of("Tungsten", "Umber")) {
 			cols.add(new Col(type.toLowerCase(java.util.Locale.ROOT), type + " key", Math.max(font.width(type + " key"), keyCell) + 6,
-					"Looting a " + type + " corpse first: its loot and the Pristine it gives, minus the key"));
+					"Looting it first: its loot and the Pristine\nit adds, minus the key\n§8Yellow from 0 up to " + Coins.format(worth.keyBand())));
 		}
 		int available = inner - 12;
 		for (String drop : DROP) {
@@ -201,7 +203,9 @@ final class GuidePanel {
 			LabelComponent title = label("§7" + col.title());
 			FlowLayout box = cellBox(col, lapisWidth, !LEFT.contains(col.key()));
 			box.child(title);
-			tip(box, List.of("§f" + col.title(), "§7" + col.tip()));
+			List<String> tipLines = new ArrayList<>(List.of("§f" + col.title()));
+			for (String line : col.tip().split("\n")) tipLines.add(line.startsWith("§") ? line : "§7" + line);
+			tip(box, tipLines);
 			header.child(box);
 		}
 		panel.child(header);
@@ -301,12 +305,13 @@ final class GuidePanel {
 		lines.add("");
 		lines.add("§7Gems §8" + Math.round(shaft.fine()) + " Fine §6+" + Coins.format(shaft.gems()));
 		lines.add("§7Other drops §6+" + Coins.format(shaft.other()));
-		lines.add("§7Leaving instead §c-" + Coins.format(shaft.seconds() * worth.leaving()));
+		lines.add("§7Leaving instead §c-" + Coins.format(shaft.seconds() * worth.leaving()) + " §8at " + Coins.format(worth.perHour(worth.leaving()))
+				+ " / h");
 		lines.add("");
-		lines.add("§fGain " + stateText(shaft.gain(), worth.band()) + Coins.signed(shaft.gain()));
+		lines.add("§fGain over leaving " + stateText(shaft.gain(), worth.band()) + Coins.signed(shaft.gain()));
 		if (k < ShaftModel.MAX_LAPIS) {
 			double more = row.lapis().get(k + 1).gain() - shaft.gain();
-			lines.add("§8Each Lapis adds " + Coins.signed(more) + " here");
+			lines.add("§8One more Lapis " + Coins.signed(more));
 		}
 		return lines;
 	}
@@ -315,28 +320,25 @@ final class GuidePanel {
 		List<String> lines = new ArrayList<>();
 		lines.add("§f" + type + " corpse in " + row.gem().name());
 		lines.add("§7Loot §6+" + Coins.format(worth.keyLoot()));
-		lines.add("§7Pristine on the whole shaft §6+" + Coins.format(row.lapis().getFirst().pristine()));
+		lines.add("§7Pristine it adds §6+" + Coins.format(row.lapis().getFirst().pristine()));
 		lines.add("§7Key §c-" + Coins.format(worth.keyCosts().get(type)));
 		lines.add("");
 		double gain = worth.keyGain(row, 0, type);
 		lines.add("§fGain " + stateText(gain, worth.keyBand()) + Coins.signed(gain));
-		lines.add("§8The same with any Lapis looted. Yellow under " + Coins.format(worth.keyBand()));
-		lines.add("§8Looted first. Later in the shaft the Pristine is worth less");
+		lines.add("§8Same at any Lapis count");
+		lines.add("§8Worth less the later you loot it");
 		return lines;
 	}
 
 	private static List<String> campfireTip(ShaftModel.Row row, ShaftModel.Guide worth) {
 		List<String> lines = new ArrayList<>();
-		lines.add("§fOne campfire in " + row.gem().name());
-		lines.add("§7" + NumberId.CAMPFIRE.format(worth.campfire()) + " more inside, minus the campfire");
-		lines.add("§7and what leaving makes in that time");
-		lines.add("");
+		lines.add("§fA campfire in " + row.gem().name());
+		lines.add("§7Adds §f" + NumberId.CAMPFIRE.format(worth.campfire()) + " §7of mining, costs §c" + Coins.format(worth.campfireCost()));
+		lines.add("§7Gain over leaving:");
 		for (int k = 0; k <= ShaftModel.MAX_LAPIS; k++) {
 			double gain = row.lapis().get(k).campfire();
 			lines.add("§7" + GuideText.lapis(k) + " " + stateText(gain, worth.band()) + Coins.signed(gain));
 		}
-		lines.add("§8The column shows the first count that's green,");
-		lines.add("§8or yellow when none is");
 		return lines;
 	}
 
@@ -344,12 +346,12 @@ final class GuidePanel {
 		FlowLayout panel = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		panel.surface(PANEL);
 		panel.padding(Insets.of(8));
-		panel.child(label("§7No prices yet. The list shows once the Bazaar prices are in."));
+		panel.child(label("§7Waiting for Bazaar prices"));
 		return panel;
 	}
 
 	List<String> footer() {
-		return List.of("§8Hover for details", "§8Click a number to type your own", "§8Right-click it to go back");
+		return List.of("§8Click a number to type your own", "§8Right-click it to undo");
 	}
 
 	private FlowLayout tiles(YourNumbers yours, ShaftModel.Guide worth, int inner) {
@@ -360,34 +362,34 @@ final class GuidePanel {
 		int tileWidth = (inner - (perRow - 1) * GAP) / perRow;
 		if (worth != null) {
 			String leaving = Coins.format(worth.perHour(worth.leaving())) + " / h";
-			List<String> tip = new ArrayList<>(List.of("§fLeaving is worth " + leaving, "§7What your whole loop makes: spawning, skipping",
-					"§7and mining every shaft worth it", ""));
+			List<String> tip = new ArrayList<>(List.of("§fLeaving is worth " + leaving, "§7What you make per hour if you leave, spawn",
+					"§7again and mine only the shafts worth it", "§7A cell is green when the shaft beats this", ""));
 			double cycle = yours.get(NumberId.SPAWN) + yours.get(NumberId.NOT_MINING);
 			tip.add("§7A skipped shaft takes §f" + NumberId.SPAWN.format(cycle));
 			tip.add("§7A mined one §f" + NumberId.FREEZE.format(worth.freeze()) + " §7more");
-			if (!yours.ownPace()) tip.add("§8From starting values until you've mined a shaft");
+			if (!yours.ownPace()) tip.add("§8Starting values until your mining is tracked");
 			row.child(tile(tileWidth, "Leaving is worth", "§6" + leaving, tip));
 			row.child(tile(tileWidth, "Jasper only", "§f" + Coins.format(worth.perHour(worth.jasperOnly())) + " / h",
-					List.of("§fJasper only", "§7What your loop would make mining only Jasper shafts")));
+					List.of("§fJasper only", "§7Per hour if you mine only Jasper shafts", "§7and skip the rest, at your spawn gem's mix")));
 			row.child(tile(tileWidth, "Worth mining", "§f" + Format.percent(worth.minedShare()) + " §7of shafts",
-					List.of("§fWorth mining " + Format.percent(worth.minedShare()), "§7Share of the shafts you spawn that beat leaving")));
+					List.of("§fWorth mining " + Format.percent(worth.minedShare()), "§7Share of the shafts you spawn that beat", "§7leaving, at your Lapis odds")));
 		}
 		Num freeze = yours.num(NumberId.FREEZE);
 		row.child(tile(tileWidth, "Freeze after", "§b" + NumberId.FREEZE.format(freeze.value()),
-				List.of("§fFreeze after " + NumberId.FREEZE.format(freeze.value()), "§7Time in a shaft until you freeze, without a campfire",
+				List.of("§fFreeze after " + NumberId.FREEZE.format(freeze.value()), "§7Time in a shaft until you freeze, no campfire",
 						"§8" + sourceLine(freeze))));
 		Num campfire = yours.num(NumberId.CAMPFIRE);
 		row.child(tile(tileWidth, "Campfire adds", "§b" + NumberId.CAMPFIRE.format(campfire.value()),
-				List.of("§fA campfire adds " + NumberId.CAMPFIRE.format(campfire.value()), "§7The shaft keeps getting colder, so a 2nd adds less",
-						"§8From your freeze time")));
+				List.of("§fA campfire adds " + NumberId.CAMPFIRE.format(campfire.value()), "§7A 2nd adds less, your Cold builds faster later",
+						"§8Calculated from your freeze time")));
 		String gem = yours.spawnGem();
 		ShaftNames names = ShaftNames.defaults();
 		Num share = yours.num(NumberId.SPAWN_GEM);
 		String gemText = gem == null ? "§8-" : "§" + colour(names, gem) + names.name(gem) + " §7" + NumberId.SPAWN_GEM.format(share.value());
 		row.child(tile(tileWidth, "Spawn gem", gemText, gem == null
-				? List.of("§fSpawn gem", "§7The gem you spawn shafts on", "§8None mined in this range")
-				: List.of("§fSpawn gem " + names.name(gem), "§7The gem you spawn shafts on, and how many",
-						"§7of those shafts are that gem", "§8" + sourceLine(share))));
+				? List.of("§fSpawn gem", "§7The gem you mine to spawn shafts", "§8None mined in this range")
+				: List.of("§fSpawn gem " + names.name(gem), "§7The gem you mine to spawn shafts",
+						"§7" + NumberId.SPAWN_GEM.format(share.value()) + " of your shafts are " + names.name(gem), "§8" + sourceLine(share))));
 		long now = System.currentTimeMillis();
 		Fiesta.Reading fiesta = Surveyor.FIESTA.reading(now);
 		Long flask = Surveyor.flaskRunning() ? Surveyor.EFFECTS.left().get(Consumable.FIESTA_FLASK) : null;
@@ -445,11 +447,10 @@ final class GuidePanel {
 				screen.rebuild(true);
 			});
 			reset.verticalSizing(Sizing.fixed(14));
-			tip(reset, List.of("§fReset all", "§7Every number you typed goes back to tracked"));
+			tip(reset, List.of("§fReset all", "§7Undo every number you typed"));
 			bar.child(reset);
 		}
-		tip(bar, List.of("§fYour numbers", "§7What the guide works with, from your own shafts in the range",
-				"§7Click a number to type your own"));
+		tip(bar, List.of("§fYour numbers", "§7What the list is worked out from", "§8Click one to type your own"));
 		return bar;
 	}
 
@@ -459,6 +460,17 @@ final class GuidePanel {
 		item.verticalAlignment(VerticalAlignment.CENTER);
 		item.child(icon(source));
 		item.child(label("§7" + sourceName(source)));
+		tip(item, List.of(switch (source) {
+			case TRACKED -> "§aTracked";
+			case SET -> "§eSet by you";
+			case START -> "§7Starting value";
+			case CALCULATED -> "§9Calculated";
+		}, "§7" + switch (source) {
+			case TRACKED -> "From your shafts in the range";
+			case SET -> "You typed it, right-click it to undo";
+			case START -> "Used until enough is tracked";
+			case CALCULATED -> "Worked out from your other numbers";
+		}));
 		return item;
 	}
 
@@ -538,24 +550,39 @@ final class GuidePanel {
 		return row;
 	}
 
-	// a line per fiesta state, the one in use white
+	// a line per fiesta state, the one in use white. one line when all 3 rest on the same older shafts
 	private static List<String> stateLines(NumberId id, YourNumbers.PerState fiesta) {
 		List<String> lines = new ArrayList<>();
+		Map<Fiesta.State, YourNumbers.StateNum> states = fiesta.of(id);
+		if (states.values().stream().allMatch(YourNumbers.StateNum::pool)) {
+			Num num = states.get(Fiesta.State.NONE).num();
+			lines.add("§fEvery Fiesta state §f" + id.format(num.value()) + " §8tracked " + basis(num, true));
+			lines.add("§8Older shafts don't say if the Fiesta was on");
+			return lines;
+		}
 		for (Fiesta.State state : Fiesta.State.values()) {
-			YourNumbers.StateNum stateNum = fiesta.of(id).get(state);
+			YourNumbers.StateNum stateNum = states.get(state);
 			Num num = stateNum.num();
-			boolean inUse = state == fiesta.now();
+			String colour = state == fiesta.now() ? "§f" : "§7";
 			String how = switch (num.source()) {
 				case SET -> "set by you";
-				case TRACKED -> "tracked " + basis(num) + (stateNum.pool() ? ", Fiesta not saved" : "");
+				case TRACKED -> "tracked " + basis(num, stateNum.pool());
 				case START -> "starting value";
-				case CALCULATED -> "from " + stateNum.from().displayName();
+				case CALCULATED -> "scaled from " + stateNum.from().displayName();
 			};
-			lines.add((inUse ? "§f" : "§7") + state.displayName() + " " + (inUse ? "§f" : "§7") + id.format(num.value()) + " §8" + how.strip());
+			lines.add(colour + state.displayName() + " " + colour + id.format(num.value()) + " §8" + how);
 		}
-		if (fiesta.now() == null) lines.add("§8Mining Fiesta unknown, every shaft together");
-		lines.add("");
 		return lines;
+	}
+
+	// when a scaled number turns into the players own
+	private static String ownOnce(NumberId id, Fiesta.State state) {
+		String with = switch (state) {
+			case NONE -> "without the Fiesta";
+			case COLE -> "with the Fiesta on";
+			case FLASK -> "with the Fiesta and a flask";
+		};
+		return (id == NumberId.COINS_PER_SPAWN ? "Your own after 5 spawns " : "Your own once you mine a shaft ") + with;
 	}
 
 	private List<String> rowTip(NumberId id, Num num, YourNumbers.PerState fiesta) {
@@ -563,41 +590,40 @@ final class GuidePanel {
 		lines.add("§f" + id.displayName());
 		lines.addAll(wrap("§7", id.description()));
 		lines.add("");
-		boolean perState = fiesta.of(id) != null;
-		YourNumbers.StateNum stateNum = perState && fiesta.now() != null ? fiesta.of(id).get(fiesta.now()) : null;
-		if (perState) lines.addAll(stateLines(id, fiesta));
 		String value = id.format(num.value());
+		// kept per fiesta state + the state is known: its lines say the source too
+		if (fiesta.of(id) != null && fiesta.now() != null) {
+			lines.addAll(stateLines(id, fiesta));
+			if (num.source() == Source.CALCULATED) lines.add("§8" + ownOnce(id, fiesta.now()));
+			if (num.source() == Source.SET) {
+				if (num.tracked() != null) lines.add("§aTracked §f" + id.format(num.tracked()) + " §8" + basis(num, false));
+				lines.add("§8Right-click to undo");
+			}
+			return lines;
+		}
+		if (fiesta.of(id) != null) lines.add("§8Fiesta unknown, all your shafts together");
 		switch (num.source()) {
 			case SET -> {
 				lines.add("§eSet by you §f" + value);
-				if (num.tracked() != null) lines.add("§aTracked §7" + basis(num) + " §f" + id.format(num.tracked()));
-				lines.add("");
-				lines.add("§8Click to change it, right-click to go back");
+				if (num.tracked() != null) lines.add("§aTracked §f" + id.format(num.tracked()) + " §8" + basis(num, false));
+				lines.add("§8Right-click to undo");
 			}
-			case TRACKED -> {
-				lines.add("§aTracked §7" + basis(num) + " §f" + value);
-				if (stateNum != null && stateNum.pool()) lines.add("§8From shafts saved before the Mining Fiesta was");
-				lines.add("");
-				lines.add("§8Click to type your own");
-			}
+			case TRACKED -> lines.add("§aTracked §f" + value + " §8" + basis(num, false));
 			case START -> {
 				lines.add("§7Starting value §f" + value);
 				lines.add("§8" + startHint(id));
-				if (id.typeable()) lines.add("§8Click to type your own");
 			}
 			case CALCULATED -> {
 				lines.add("§9Calculated §f" + value);
 				lines.add("§8" + switch (id) {
-					case GEMS_PER_BLOCK, OTHER, COINS_PER_SPAWN -> stateNum == null || stateNum.from() == null ? "From your other shafts"
-							: "From your " + stateNum.from().displayName() + (num.basis() == 0 ? " number" : " " + num.basisText()) + ", until you have "
-									+ (id == NumberId.COINS_PER_SPAWN ? "5 spawns" : "a mined shaft") + " like this";
 					case CAMPFIRE -> "From your freeze time";
-					case KEY_LOOT -> Surveyor.SETTINGS.get().calculator().keyLoot() == KeyLoot.PRISTINE_ONLY ? "Key corpse loot setting: Pristine only"
+					case KEY_LOOT -> Surveyor.SETTINGS.get().calculator().keyLoot() == KeyLoot.PRISTINE_ONLY ? "Pristine only (Settings, Shaft guide)"
 							: "The wiki's loot table at your prices";
-					default -> "From your speed on the gems you mined";
+					default -> "From your ticks on the gems you mined";
 				});
-				if (id == NumberId.KEY_LOOT && num.tracked() != null) lines.add("§aYour own §7" + basis(num) + " §f" + id.format(num.tracked()));
-				if (id.typeable()) lines.add("§8Click to type your own");
+				if (id == NumberId.KEY_LOOT && num.tracked() != null) {
+					lines.add("§aYour own §f" + id.format(num.tracked()) + " §8" + basis(num, false));
+				}
 			}
 		}
 		return lines;
@@ -605,21 +631,22 @@ final class GuidePanel {
 
 	private static String startHint(NumberId id) {
 		return switch (id) {
-			case LOST_TICKS -> "Tracked from a mined shaft with 50 blocks in boost";
-			case CLOSE_CALL, KEY_CLOSE_CALL -> "A display choice";
-			case PER_CORPSE -> "Tracked from 8 mined shafts";
-			default -> "Tracked once your shafts in the range have it";
+			case LOST_TICKS -> "Tracked once a shaft has 50 blocks in boost";
+			case CLOSE_CALL, KEY_CLOSE_CALL -> "Not tracked, type your own";
+			case PER_CORPSE -> "Tracked after 8 mined shafts";
+			default -> "Tracked once you have enough shafts";
 		};
 	}
 
-	private static String basis(Num num) {
-		return num.basis() == 0 ? "" : "(" + num.basis() + " " + num.basisText() + ")";
+	// "from 4 shafts", older = saved before the fiesta was
+	private static String basis(Num num, boolean older) {
+		return num.basis() == 0 ? "" : "from " + num.basis() + (older ? " older " : " ") + num.basisText();
 	}
 
 	private static String sourceLine(Num num) {
 		return switch (num.source()) {
 			case SET -> "Set by you";
-			case TRACKED -> "Tracked " + basis(num);
+			case TRACKED -> ("Tracked " + basis(num, false)).strip();
 			case START -> "Starting value, nothing tracked yet";
 			case CALCULATED -> "Calculated";
 		};

@@ -14,9 +14,10 @@ import dev.skysurveyor.detection.TextPatterns;
 public final class Fiesta {
 	// the 3 states gems per block, other drops + coins per spawn are kept apart for
 	public enum State {
-		NONE("No Cole", ""),
-		COLE("Cole", "_cole"),
-		FLASK("Cole + flask", "_flask");
+		// the perk decides, not who is in office: a minister cole can have another perk
+		NONE("No Fiesta", ""),
+		COLE("Fiesta", "_cole"),
+		FLASK("Fiesta + flask", "_flask");
 
 		private final String displayName;
 		private final String keySuffix;

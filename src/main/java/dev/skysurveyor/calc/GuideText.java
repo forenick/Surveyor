@@ -22,7 +22,7 @@ public final class GuideText {
 		for (int k = 0; k < row.lapis().size(); k++) {
 			if (row.lapis().get(k).campfire() >= 0) return "§e" + from(k);
 		}
-		return "§cNo";
+		return "§cNever";
 	}
 
 	// red under 0, yellow from 0 up to the band, green from the band (nick, 2026-11-26: a loss is never a close call)

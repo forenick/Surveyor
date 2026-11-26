@@ -184,8 +184,8 @@ class FiestaTest {
 	void tileText() {
 		assertEquals("§eUnknown", FiestaText.tile(Reading.UNKNOWN, null));
 		assertEquals("§7Off", FiestaText.tile(new Reading(false, Source.ELECTION, 0), 40 * 60_000L));
-		assertEquals("§aCole", FiestaText.tile(new Reading(true, Source.DROP, 0), null));
-		assertEquals("§aCole + flask §742m", FiestaText.tile(new Reading(true, Source.ELECTION, 0), 42 * 60_000L + 59_000));
+		assertEquals("§aOn", FiestaText.tile(new Reading(true, Source.DROP, 0), null));
+		assertEquals("§aOn + flask §742m", FiestaText.tile(new Reading(true, Source.ELECTION, 0), 42 * 60_000L + 59_000));
 		assertEquals("off (election, 4m ago)", FiestaText.debug(new Reading(false, Source.ELECTION, 0), null, 4 * 60_000L));
 		assertEquals("§8From Hypixel's election data, 2h ago", FiestaText.tip(new Reading(false, Source.ELECTION, 0), null, 2 * HOUR).getLast());
 	}

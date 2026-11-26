@@ -119,11 +119,11 @@ class ShaftModelTest {
 		assertEquals("Always", GuideText.from(0));
 		assertEquals("3l+", GuideText.from(3));
 		assertEquals("4l", GuideText.from(4));
-		assertEquals("§cNo", GuideText.campfire(guide.row("JASP"), guide.band()));
+		assertEquals("§cNever", GuideText.campfire(guide.row("JASP"), guide.band()));
 		ShaftModel.Guide freeFire = ShaftModel.run(numbers(nick(), "PERI"), PRICES, 0.0, DATA);
 		assertEquals("§a3l+", GuideText.campfire(freeFire.row("JASP"), freeFire.band()));
 		// ruby w/ a free campfire still loses at every count (-127k at 4)
-		assertEquals("§cNo", GuideText.campfire(freeFire.row("RUBY"), freeFire.band()));
+		assertEquals("§cNever", GuideText.campfire(freeFire.row("RUBY"), freeFire.band()));
 		// none over a 2M band, but above 0 from the start: yellow
 		assertEquals("§eAlways", GuideText.campfire(freeFire.row("JASP"), 2_000_000));
 		// a campfire at 2.81M never pays for him. a free one: the numbers above + 2.81M, so jasper +483k at 0 lapis and

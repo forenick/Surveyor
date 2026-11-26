@@ -4,6 +4,14 @@
 
 ## Unreleased
 
+### 0.27.0-alpha.10
+
+- Guide tab: clearer hovers. Column headers explain the colours, Mine from and Campfire, and the Tracked, Set by you, Starting value and Calculated icons have their own hover.
+- Guide tab: shorter number hovers, one line per Fiesta state. Fiesta states read No Fiesta, Fiesta and Fiesta + flask.
+- Renamed Not mining per shaft to Time per skip, Lapis, of all corpses to Lapis share, Close call inside to Close call.
+- Campfire column says Never instead of No.
+- Entry title line says what its number is: Mine: +1.3M over leaving.
+
 ### 0.27.0-alpha.9
 
 - Guide tab: fixed a + that was cut off in the table on GUI scale 3, so a gain could look like a loss.

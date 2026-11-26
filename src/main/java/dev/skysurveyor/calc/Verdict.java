@@ -74,11 +74,14 @@ public record Verdict(State state, double gain) {
 		return (int) Math.min(ShaftModel.MAX_LAPIS, corpses.stream().filter(c -> c.type().equals(CorpseType.LAPIS.label())).count());
 	}
 
+	private static final String OVER = " §7over leaving";
+
 	public String text() {
 		return switch (state) {
-			case MINE -> "§aMine: " + Coins.signed(gain);
-			case CLOSE -> "§eClose call: " + Coins.signed(gain);
-			case SKIP -> "§cSkip: " + Coins.signed(gain);
+			// a title has no hover, so it says what the number is
+			case MINE -> "§aMine: " + Coins.signed(gain) + OVER;
+			case CLOSE -> "§eClose call: " + Coins.signed(gain) + OVER;
+			case SKIP -> "§cSkip: " + Coins.signed(gain) + OVER;
 		};
 	}
 }

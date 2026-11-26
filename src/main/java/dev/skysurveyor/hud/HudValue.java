@@ -537,12 +537,12 @@ public enum HudValue {
 					+ "tab list.";
 			case SHAFT_COLD -> "Your Cold in this shaft, from the scoreboard. After leaving, the Cold you left with.";
 			case SHAFT_CAMPFIRES -> "Portable Campfires you placed in this shaft, or in the last one.";
-			case KEY_CORPSES -> "Each Umber and Tungsten corpse you haven't looted: its loot and the Pristine it gives on what's "
-					+ "left to mine, minus the key. Goes down as the shaft runs out.";
-			case CAMPFIRE_GAIN -> "What one more campfire in this shaft adds or loses: the extra minutes, minus the campfire and "
-					+ "what leaving makes in that time. A 2nd one adds less, the shaft keeps getting colder.";
-			case SHAFT_GAIN -> "What mining this shaft makes over leaving, from the Guide tab, by its gem and Lapis corpses. "
-					+ "- outside a gem shaft and until you've mined a shaft.";
+			case KEY_CORPSES -> "Each Umber and Tungsten corpse you haven't looted: what looting it makes, key paid. Worth less "
+					+ "the later you loot it.";
+			case CAMPFIRE_GAIN -> "What one more campfire makes over leaving: its extra minutes of mining, minus its cost. A 2nd "
+					+ "adds less.";
+			case SHAFT_GAIN -> "What mining this shaft makes over leaving, by its gem and Lapis corpses, like the Guide tab. "
+					+ "- outside a gem shaft and until your mining is tracked.";
 			case FREEZE_IN -> "Time until you freeze in this shaft, from how fast your Cold builds here. Starts from your earlier "
 					+ "freezes and moves when a campfire warms you. - outside a shaft.";
 			case COINS -> "Net coins from shafts: everything they gave, minus keys and campfires, at your price settings. "
