@@ -23,14 +23,18 @@ public final class Layouts {
 	public static final int MIN_SHAFTS = 1;
 	// own layout odds per gem from this many shafts of it. display choice
 	public static final int MIN_GEM_SHAFTS = 10;
-	// config.json keys, never rename: efficiency_PERI_2
+	// config.json keys, never rename: efficiency_PERI_2, efficiency_CRYS_9 (crystals per bp since alpha.19)
 	private static final Pattern KEY = Pattern.compile("^" + NumberId.EFFICIENCY.key() + "_([A-Z]{4}_\\w)$");
 
 	private Layouts() {
 	}
 
-	public static String typedKey(String layout) {
-		return NumberId.EFFICIENCY.key() + "_" + layout;
+	public static String typedKey(GameData.Layout layout) {
+		return NumberId.EFFICIENCY.key() + "_" + layout.group();
+	}
+
+	public static boolean crystalGroup(GameData.Layout layout) {
+		return !layout.group().equals(layout.id());
 	}
 
 	// null = not a layout key
@@ -44,18 +48,23 @@ public final class Layouts {
 		return Format.decimal(efficiency * 100) + "%";
 	}
 
+	// "Peridot 2", "BP9 crystal"
+	public static String groupName(ShaftNames names, GameData.Layout layout, GameData data) {
+		return crystalGroup(layout) ? "BP" + data.gem(layout.gem()).breakingPower() + " crystal" : name(names, layout);
+	}
+
 	// "Peridot 2", "Peridot crystal"
 	public static String name(ShaftNames names, GameData.Layout layout) {
 		return names.name(layout.gem()) + " " + (layout.variant().equals(ShaftNames.CRYSTAL) ? "crystal" : layout.variant());
 	}
 
 	// n = every other number, ticks + lost ticks in. mined = in range, allTime = every shaft
-	// per layout: typed, tracked from MIN_SHAFTS on it, else ur level x its factor
+	// per group (a layout, crystals per bp): typed, tracked from MIN_SHAFTS on it, else ur level
 	// a typed Efficiency is the level + beats tracked layouts
 	static Map<String, LayoutNum> learn(YourNumbers n, List<JournalEntry> mined, List<JournalEntry> allTime, Map<String, Double> typed,
 			GameData data) {
 		boolean typedLevel = n.num(NumberId.EFFICIENCY).source() == Source.SET;
-		// level = share of the time mining on an avg layout, so gems w/ other ticks compare
+		// level = share of the time mining, so gems w/ other ticks compare
 		List<Double> levels = new ArrayList<>();
 		Map<String, List<Double>> own = new HashMap<>();
 		for (JournalEntry entry : mined) {
@@ -63,8 +72,8 @@ public final class Layouts {
 			GameData.Gem gem = data.gem(entry.shaftType());
 			if (efficiency == null || !Double.isFinite(efficiency) || gem == null) continue;
 			GameData.Layout layout = data.layout(entry.shaftId());
-			levels.add(efficiency * ShaftModel.toShare(n, gem.strength(), data) / (layout == null ? 1 : layout.factor()));
-			if (layout != null) own.computeIfAbsent(layout.id(), id -> new ArrayList<>()).add(efficiency);
+			levels.add(efficiency * ShaftModel.toShare(n, gem.strength(), data));
+			if (layout != null) own.computeIfAbsent(layout.group(), id -> new ArrayList<>()).add(efficiency);
 		}
 		double level = typedLevel || levels.isEmpty() ? ShaftModel.timeMining(n, data) : Stats.median(levels);
 
@@ -81,18 +90,18 @@ public final class Layouts {
 		for (GameData.Layout layout : data.layouts()) {
 			GameData.Gem gem = data.gem(layout.gem());
 			if (gem == null) continue;
-			List<Double> mine = own.get(layout.id());
+			List<Double> mine = own.get(layout.group());
 			Double tracked = mine == null ? null : Stats.median(mine);
 			int basis = mine == null ? 0 : mine.size();
 			String unit = mine == null ? null : "shafts";
-			Double set = typed.get(typedKey(layout.id()));
+			Double set = typed.get(typedKey(layout));
 			Num num;
 			if (set != null && NumberId.EFFICIENCY.valid(set)) {
 				num = new Num(set, Source.SET, tracked, basis, unit);
 			} else if (!typedLevel && basis >= MIN_SHAFTS) {
 				num = new Num(tracked, Source.TRACKED, tracked, basis, unit);
 			} else {
-				num = new Num(level * layout.factor() / ShaftModel.toShare(n, gem.strength(), data), Source.CALCULATED, tracked, basis, unit);
+				num = new Num(level / ShaftModel.toShare(n, gem.strength(), data), Source.CALCULATED, tracked, basis, unit);
 			}
 			int ofGem = perGem.getOrDefault(layout.gem(), 0);
 			int here = seen.getOrDefault(layout.id(), 0);

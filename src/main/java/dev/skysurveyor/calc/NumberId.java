@@ -35,8 +35,6 @@ public enum NumberId {
 	FLAWED("flawed", "Flawed share", Segment.GEAR, Kind.PERCENT, "Share of your gems that drop Flawed, with no corpse looted"),
 	FREEZE("freeze", "Freeze after", Segment.SHAFTS, Kind.SECONDS, "Time in a shaft until you freeze, no campfire"),
 	CAMPFIRE("campfire", "Campfire adds", Segment.SHAFTS, Kind.SECONDS, "Time one campfire adds, from your freeze time. A 2nd adds less"),
-	PER_CORPSE("per_corpse", "Pristine per corpse", Segment.SHAFTS, Kind.DECIMAL,
-			"Pristine each corpse you loot gives you. 1 with a lvl 100 Legendary Glacite Golem"),
 	SPAWN_GEM("spawn_gem", "Shafts of your spawn gem", Segment.SHAFTS, Kind.PERCENT, "How many of your shafts are the gem you mine to spawn them"),
 	EXTRA_CORPSE("extra_corpse", "Extra corpse", Segment.SHAFTS, Kind.PERCENT, "Share of your shafts with an extra corpse"),
 	LAPIS_SHARE("lapis_share", "Lapis share", Segment.SHAFTS, Kind.PERCENT, "Share of your corpses that are Lapis"),

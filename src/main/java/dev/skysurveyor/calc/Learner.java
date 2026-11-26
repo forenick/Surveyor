@@ -39,7 +39,6 @@ public final class Learner {
 	static final int MIN_LOOTS = 20;
 	// own avg from 20 corpses of the type (nick 11-25)
 	static final int MIN_KEY_CORPSES = 20;
-	public static final int MIN_FIT_SHAFTS = 8;
 	static final int MIN_BACK = 3;
 	// display choice
 	static final int MIN_SESSION_SPAWNS = 5;
@@ -48,7 +47,6 @@ public final class Learner {
 	// longer = a break, not a cycle. display choice
 	static final long MAX_CYCLE_MILLIS = 600_000;
 	// display choice, keeps a bad fit sane
-	static final double MAX_PER_CORPSE = 3;
 	// min boost blocks for lost per block, + its cap. display choices
 	public static final int MIN_BOOST_BLOCKS = 50;
 	static final double MAX_LOST_TICKS = 10;
@@ -119,7 +117,7 @@ public final class Learner {
 		Map<NumberId, Num> out = new EnumMap<>(NumberId.class);
 		for (NumberId id : NumberId.values()) {
 			// set below
-			if (id == NumberId.CAMPFIRE || id == NumberId.FLAWED || id == NumberId.PER_CORPSE || id.kind() == NumberId.Kind.TICKS) continue;
+			if (id == NumberId.CAMPFIRE || id == NumberId.FLAWED || id.kind() == NumberId.Kind.TICKS) continue;
 			if (in.state() != null && Fiesta.perState(id)) out.put(id, states.get(id).get(in.state()).num());
 			else out.put(id, resolve(id, tracked.get(id), in.typed(), data.start(id.key())));
 		}
@@ -546,32 +544,13 @@ public final class Learner {
 		out.put(NumberId.BOOST_TICKS, resolve(NumberId.BOOST_TICKS, boostTicks, typed, data.start(NumberId.BOOST_TICKS.key())));
 	}
 
-	// flawed share = base + per corpse x looted (frozen perfection, research/10 s3). fit when it can
+	// flawed share = base + per corpse x looted (frozen perfection, research/10 s3)
 	private static void flawed(List<JournalEntry> mined, Map<String, Double> typed, GameData data, Map<NumberId, Num> out) {
-		List<double[]> points = new ArrayList<>();
-		for (JournalEntry entry : mined) {
-			points.add(new double[] {CorpseCounts.looted(CorpseCounts.of(entry)), flawedShare(entry.gems())});
-		}
-		Tracked fit = null;
-		long distinct = points.stream().mapToDouble(p -> p[0]).distinct().count();
-		if (points.size() >= MIN_FIT_SHAFTS && distinct >= 2) {
-			double mx = points.stream().mapToDouble(p -> p[0]).average().orElse(0);
-			double my = points.stream().mapToDouble(p -> p[1]).average().orElse(0);
-			double sxy = 0;
-			double sxx = 0;
-			for (double[] p : points) {
-				sxy += (p[0] - mx) * (p[1] - my);
-				sxx += (p[0] - mx) * (p[0] - mx);
-			}
-			double perCorpse = Math.max(0, Math.min(MAX_PER_CORPSE, sxy / sxx * 100));
-			fit = new Tracked(perCorpse, points.size(), "shafts");
-		}
-		Num perCorpse = resolve(NumberId.PER_CORPSE, fit, typed, data.start(NumberId.PER_CORPSE.key()));
-		out.put(NumberId.PER_CORPSE, perCorpse);
+		double perCorpse = data.value("per_corpse") / 100;
 		Tracked base = null;
-		if (!points.isEmpty()) {
-			List<Double> bases = points.stream().map(p -> p[1] - perCorpse.value() / 100 * p[0]).toList();
-			base = new Tracked(Stats.median(bases), points.size(), "shafts");
+		if (!mined.isEmpty()) {
+			List<Double> bases = mined.stream().map(e -> flawedShare(e.gems()) - perCorpse * CorpseCounts.looted(CorpseCounts.of(e))).toList();
+			base = new Tracked(Stats.median(bases), mined.size(), "shafts");
 		}
 		out.put(NumberId.FLAWED, resolve(NumberId.FLAWED, base, typed, data.start(NumberId.FLAWED.key())));
 	}

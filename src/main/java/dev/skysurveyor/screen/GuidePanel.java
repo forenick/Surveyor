@@ -76,6 +76,8 @@ final class GuidePanel {
 	private boolean needsRehome;
 	// guide version on show
 	private int shown = -1;
+	// closed till asked for, kept while the game runs. display choice (nick 11-26)
+	private static boolean layoutsOpen;
 	// key of the box to focus after the rebuild
 	private String refocus;
 
@@ -132,9 +134,9 @@ final class GuidePanel {
 		ShaftModel.Guide worth = guide();
 		column.child(tiles(yours, worth, inner));
 		column.child(worth == null ? noPrices() : table(yours, worth, inner));
-		column.child(numbersBar(yours));
+		column.child(numbersBar(yours, inner));
 		column.child(segments(yours, inner));
-		if (!yours.layouts().isEmpty()) column.child(layoutPanel(yours, inner));
+		if (layoutsOpen && !yours.layouts().isEmpty()) column.child(layoutPanel(yours, inner));
 		KeptScroll scroll = screen.scroll(Sizing.fill(100), Sizing.fill(100), column);
 		scroll.tag("guide");
 		column.padding(Insets.right(KeptScroll.GUTTER));
@@ -489,7 +491,7 @@ final class GuidePanel {
 		return tile;
 	}
 
-	private FlowLayout numbersBar(YourNumbers yours) {
+	private FlowLayout numbersBar(YourNumbers yours, int inner) {
 		FlowLayout bar = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		bar.surface(PANEL);
 		bar.padding(Insets.of(4, 4, 6, 6));
@@ -499,6 +501,17 @@ final class GuidePanel {
 		title.horizontalSizing(Sizing.expand());
 		bar.child(title);
 		for (Source source : Source.values()) bar.child(legend(source));
+		if (!yours.layouts().isEmpty()) {
+			var layouts = PackButton.button(// full name doesnt fit on scale 4
+			Component.literal((layoutsOpen ? "§e" : "§f") + (inner < 560 ? "Layouts" : "Efficiency per layout")), b -> {
+				layoutsOpen = !layoutsOpen;
+				fields.clear();
+				screen.rebuild(true);
+			});
+			layouts.verticalSizing(Sizing.fixed(14));
+			tip(layouts, List.of("§fEfficiency per layout", "§7" + (layoutsOpen ? "Hide" : "Show") + " your Efficiency in each shaft layout,", "§7under your numbers"));
+			bar.child(layouts);
+		}
 		boolean anyTyped = yours.numbers().values().stream().anyMatch(n -> n.source() == Source.SET)
 				|| yours.layouts().values().stream().anyMatch(l -> l.efficiency().source() == Source.SET);
 		if (anyTyped) {
@@ -574,12 +587,20 @@ final class GuidePanel {
 		return panel;
 	}
 
-	// filled down then across, a gems layouts stay together
+	// filled down then across, a gems layouts stay together. crystals last, 1 row per group
 	private FlowLayout layoutPanel(YourNumbers yours, int inner) {
 		ShaftNames names = ShaftNames.defaults();
 		FlowLayout panel = panel(Sizing.fill(100), "Efficiency per layout", List.of("§fEfficiency per layout",
 				"§7Your Efficiency in each shaft layout: some have", "§7their gems closer together than others", "§8Click one to type your own"));
-		List<GameData.Layout> layouts = GameData.defaults().layouts().stream().filter(l -> yours.layouts().containsKey(l.id())).toList();
+		List<GameData.Layout> layouts = new ArrayList<>();
+		List<GameData.Layout> crystals = new ArrayList<>();
+		for (GameData.Layout layout : GameData.defaults().layouts()) {
+			if (!yours.layouts().containsKey(layout.id())) continue;
+			if (!Layouts.crystalGroup(layout)) layouts.add(layout);
+			else if (crystals.stream().noneMatch(c -> c.group().equals(layout.group()))) crystals.add(layout);
+		}
+		int plain = layouts.size();
+		layouts.addAll(crystals);
 		int space = inner - 12;
 		int columns = Math.max(1, Math.min(3, (space + GAP) / (LAYOUT_MIN + GAP)));
 		int perColumn = (layouts.size() + columns - 1) / columns;
@@ -592,7 +613,8 @@ final class GuidePanel {
 		while (i < layouts.size()) {
 			String gem = layouts.get(i).gem();
 			int end = i;
-			while (end < layouts.size() && layouts.get(end).gem().equals(gem)) end++;
+			// crystals = 1 block
+			while (end < layouts.size() && (i >= plain || end < plain && layouts.get(end).gem().equals(gem))) end++;
 			// next column if this gem ends further past the even split than it starts short of it
 			if (column == null || made < columns && column.children().size() + (end - i) / 2.0 > perColumn) {
 				column = UIContainers.verticalFlow(Sizing.fixed(columnWidth), Sizing.content());
@@ -608,12 +630,12 @@ final class GuidePanel {
 
 	private FlowLayout layoutRow(GameData.Layout layout, YourNumbers yours, ShaftNames names, int width, int index) {
 		YourNumbers.LayoutNum mine = yours.layouts().get(layout.id());
-		String name = Layouts.name(names, layout);
-		return row(name, Layouts.format(mine.efficiency().value()), mine.efficiency(), NumberId.EFFICIENCY, Layouts.typedKey(layout.id()), width,
-				index, layoutTip(name, mine, layout.factor(), yours, names.name(layout.gem())));
+		String name = Layouts.groupName(names, layout, GameData.defaults());
+		return row(name, Layouts.format(mine.efficiency().value()), mine.efficiency(), NumberId.EFFICIENCY, Layouts.typedKey(layout), width, index,
+				layoutTip(name, mine, layout, yours, names));
 	}
 
-	private static List<String> layoutTip(String name, YourNumbers.LayoutNum mine, double factor, YourNumbers yours, String gem) {
+	private static List<String> layoutTip(String name, YourNumbers.LayoutNum mine, GameData.Layout layout, YourNumbers yours, ShaftNames names) {
 		Num num = mine.efficiency();
 		NumberId id = NumberId.EFFICIENCY;
 		List<String> lines = new ArrayList<>();
@@ -634,14 +656,18 @@ final class GuidePanel {
 			default -> {
 				lines.add("§9Calculated §f" + value);
 				boolean typed = yours.num(id).source() == Source.SET;
-				lines.add("§8" + (typed ? "The Efficiency you set" : "Your Efficiency over all layouts") + ", times "
-						+ String.format(Locale.ROOT, "%.3f", factor));
-				lines.add("§8for this layout's map. Simulated, not a game number");
+				lines.add("§8" + (typed ? "The Efficiency you set" : "Your Efficiency over all layouts") + ", at this gem's ticks");
 				if (typed) lines.add("§8Undo the Efficiency you set to use tracked ones");
 				else lines.add("§8Tracked once you mine a shaft here in the range");
 				if (soFar != null) lines.add(soFar);
 			}
 		}
+		if (Layouts.crystalGroup(layout)) {
+			List<String> gems = GameData.defaults().layouts().stream().filter(l -> l.group().equals(layout.group())).map(l -> names.name(l.gem())).toList();
+			lines.add("§8One map: " + String.join(", ", gems));
+			return lines;
+		}
+		String gem = names.name(layout.gem());
 		lines.add(mine.gemShafts() >= Layouts.MIN_GEM_SHAFTS ? "§8" + mine.seen() + " of your " + mine.gemShafts() + " " + gem + " shafts"
 				: "§8Counted as " + Format.percent(mine.weight()) + " of " + gem + " shafts until you have " + Layouts.MIN_GEM_SHAFTS);
 		return lines;
@@ -738,7 +764,8 @@ final class GuidePanel {
 			return lines;
 		}
 		if (fiesta.of(id) != null) lines.add("§8Fiesta unknown, all your shafts together");
-		if (id == NumberId.EFFICIENCY && num.source() != Source.START) lines.add("§8Over all your shafts. Each layout has its own below");
+		if (id == NumberId.EFFICIENCY && num.source() != Source.START) lines.add("§8Over all your shafts. Each layout has its own,");
+			if (id == NumberId.EFFICIENCY && num.source() != Source.START) lines.add("§8under Efficiency per layout");
 		switch (num.source()) {
 			case SET -> {
 				lines.add("§eSet by you §f" + value);
@@ -773,7 +800,6 @@ final class GuidePanel {
 		return switch (id) {
 			case LOST_TICKS -> "Tracked once a shaft has " + Learner.MIN_BOOST_BLOCKS + " blocks in boost";
 			case CLOSE_CALL, KEY_CLOSE_CALL -> "Not tracked, type your own";
-			case PER_CORPSE -> "Tracked after " + Learner.MIN_FIT_SHAFTS + " mined shafts";
 			default -> "Tracked once you have enough shafts";
 		};
 	}

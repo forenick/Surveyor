@@ -66,7 +66,9 @@ public class ScreenShots implements FabricClientGameTest {
 					context.waitTicks(5);
 					context.takeScreenshot("guide-fiesta-scale" + scale);
 				}
-				// efficiency per layout sits under the numbers
+				// efficiency per layout: closed, under the numbers once open
+				if (scale == 2) clickButton(context, "Efficiency per layout");
+				context.waitTicks(10);
 				hoverLabel(context, "Mine from");
 				context.getInput().scroll(-60);
 				context.waitTicks(10);

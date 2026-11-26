@@ -90,7 +90,8 @@ public final class ShaftModel {
 	}
 
 	// same for every row
-	private record Loop(double freeze, double mining, double away, double otherPerSecond, double perTier, double band, double campfireSeconds,
+	private record Loop(double freeze, double mining, double away, double otherPerSecond, double perTier, double perCorpse, double band,
+			double campfireSeconds,
 			Double campfireCost, double leaving) {
 	}
 
@@ -103,6 +104,7 @@ public final class ShaftModel {
 		// a mined one swaps in its longer way back
 		double away = Math.max(1, freeze + n.get(NumberId.BACK_MINED) - n.get(NumberId.NOT_MINING));
 		double perTier = data.value("per_tier");
+		double perCorpse = data.value("per_corpse");
 		double otherPerSecond = n.get(NumberId.OTHER) / 60;
 		double[] chance = lapisChance(n, data);
 		double band = n.get(NumberId.CLOSE_CALL);
@@ -115,7 +117,7 @@ public final class ShaftModel {
 			Double perFine = prices.get(pace.gem().code());
 			if (perFine == null) continue;
 			double type = typeChance(n, pace.gem().code(), data);
-			double[] fine = fine(n, pace, mining, perTier);
+			double[] fine = fine(n, pace, mining, perTier, perCorpse);
 			for (int k = 0; k <= MAX_LAPIS; k++) {
 				double coins = fine[k] * perFine + otherPerSecond * freeze;
 				options.add(new Option(pace.gem().code(), coins / away, type * chance[k]));
@@ -129,7 +131,7 @@ public final class ShaftModel {
 		double leaving = best(options, base, cycle, away);
 		double jasperOnly = rate(options.stream().filter(o -> o.code().equals("JASP")).toList(), base, cycle, away);
 
-		Loop loop = new Loop(freeze, mining, away, otherPerSecond, perTier, band, campfireSeconds, campfireCost, leaving);
+		Loop loop = new Loop(freeze, mining, away, otherPerSecond, perTier, perCorpse, band, campfireSeconds, campfireCost, leaving);
 		List<Row> rows = new ArrayList<>();
 		double minedShare = 0;
 		double closeShare = 0;
@@ -173,17 +175,17 @@ public final class ShaftModel {
 	}
 
 	// fine per lapis count
-	private static double[] fine(YourNumbers n, Pace pace, double mining, double perTier) {
+	private static double[] fine(YourNumbers n, Pace pace, double mining, double perTier, double perCorpse) {
 		double[] perLapis = new double[MAX_LAPIS + 1];
 		for (int k = 0; k <= MAX_LAPIS; k++) {
-			double flawed = n.get(NumberId.FLAWED) + n.get(NumberId.PER_CORPSE) / 100 * k;
+			double flawed = n.get(NumberId.FLAWED) + perCorpse / 100 * k;
 			perLapis[k] = pace.blocksPerSecond() * mining * n.get(NumberId.GEMS_PER_BLOCK) * (1 + (perTier - 1) * flawed) / (perTier * perTier);
 		}
 		return perLapis;
 	}
 
 	private static Row row(YourNumbers n, Pace pace, Double perFine, double chance, Loop loop) {
-		double[] fine = fine(n, pace, loop.mining(), loop.perTier());
+		double[] fine = fine(n, pace, loop.mining(), loop.perTier(), loop.perCorpse());
 		double fineDrops = loop.perTier() * loop.perTier();
 		List<Shaft> lapis = new ArrayList<>();
 		Integer mineFrom = null;
@@ -196,7 +198,7 @@ public final class ShaftModel {
 			Double campfire = loop.campfireCost() == null ? null : loop.campfireSeconds() * (extraRate - loop.leaving()) - loop.campfireCost();
 			double blocks = pace.blocksPerSecond() * loop.mining();
 			double pristine = perFine == null ? 0
-					: blocks * n.get(NumberId.GEMS_PER_BLOCK) * (loop.perTier() - 1) * n.get(NumberId.PER_CORPSE) / 100 / fineDrops * perFine;
+					: blocks * n.get(NumberId.GEMS_PER_BLOCK) * (loop.perTier() - 1) * loop.perCorpse() / 100 / fineDrops * perFine;
 			lapis.add(new Shaft(loop.freeze(), fine[k], gems, other, gain, campfire, extraRate - loop.leaving(), pristine));
 			if (perFine != null && gain >= loop.band() && mineFrom == null) mineFrom = k;
 		}

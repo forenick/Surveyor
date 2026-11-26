@@ -95,12 +95,16 @@ class LearnerTest {
 
 	// mined jasper: 1000 own + 100 spread at 11 ticks, 4 in boost
 	private static JournalEntry mined(long at, int looted, double flawedShare) {
+		return mined(at, looted, flawedShare, "JASP_1");
+	}
+
+	private static JournalEntry mined(long at, int looted, double flawedShare, String shaftId) {
 		// 1,100,000 base drops every shaft, a share flawed
 		long flawed = Math.round(1_100_000 * flawedShare);
 		long rough = 1_100_000 - flawed;
 		List<Corpse> corpses = new ArrayList<>();
 		for (int i = 0; i < 3; i++) corpses.add(new Corpse("Lapis", i < looted));
-		return EntryBuilder.entry().sessionId(1).enteredAt(at).shaftId("JASP_1").durationMillis(760_000).corpses(corpses)
+		return EntryBuilder.entry().sessionId(1).enteredAt(at).shaftId(shaftId).durationMillis(760_000).corpses(corpses)
 				.gems(new GemYield("Jasper", rough, flawed, 0, 0, 0))
 				.mining(new MiningStats(700_000, 60_000, 1_000, 100, "magenta_stained_glass", 11.0, 4.0, 140_000, 0, 11.0)).build();
 	}
@@ -122,19 +126,18 @@ class LearnerTest {
 		assertEquals(0.2, numbers.get(NumberId.BOOST), 1e-9);
 		assertEquals(0.1, numbers.get(NumberId.SPREAD), 1e-9);
 		assertEquals(60, numbers.get(NumberId.SETUP), 1e-9);
-		assertEquals(1.0, numbers.get(NumberId.PER_CORPSE), 1e-3);
 		assertEquals(0.15, numbers.get(NumberId.FLAWED), 1e-5);
 		// rough + 80 x flawed = drops x (1 + 79 x share), so 1,100,000 / 1,100 whatever the share
 		assertEquals(1_000, numbers.get(NumberId.GEMS_PER_BLOCK), 1e-6);
 	}
 
-	// 8 shafts on JASP_1 at 11 ticks. factors: research/17 s9, mean of both miners
+	// 8 shafts on JASP_1 at 11 ticks
 	@Test
 	void efficiencyPerLayout() {
 		List<JournalEntry> entries = new ArrayList<>();
 		for (int i = 0; i < 8; i++) entries.add(mined(i * 1_000_000L, 0, 0.15));
 		double shown = Efficiency.shown(entries.getFirst().mining());
-		YourNumbers numbers = learn(List.of(new SessionSummary(1, entries)), Map.of("efficiency_PERI_2", 0.5, "efficiency_CITR_1", 7.0));
+		YourNumbers numbers = learn(List.of(new SessionSummary(1, entries)), Map.of("efficiency_PERI_2", 0.5, "efficiency_CITR_1", 7.0, "efficiency_CRYS_7", 0.4, "efficiency_PERI_C", 0.3));
 		assertEquals(24, numbers.layouts().size());
 		// enough shafts on it: its own
 		YourNumbers.LayoutNum jasper = numbers.layouts().get("JASP_1");
@@ -145,14 +148,22 @@ class LearnerTest {
 		assertEquals(0.5, jasper.weight(), 1e-9);
 		assertEquals(8, jasper.seen());
 		assertEquals(1.0 / 3, numbers.layouts().get("PERI_1").weight(), 1e-9);
-		// never mined: his level x the layouts factor. level = shown / 1.0045 (JASP_1), same ticks
+		// never mined: his level, same ticks
 		YourNumbers.LayoutNum crystal = numbers.layouts().get("JASP_C");
 		assertEquals(Source.CALCULATED, crystal.efficiency().source());
-		assertEquals(shown / 1.0045 * 0.9925, crystal.efficiency().value(), 1e-9);
-		assertEquals(shown / 1.0045 * 0.9965, numbers.layouts().get("PERI_1").efficiency().value(), 1e-9);
+		assertEquals(shown, crystal.efficiency().value(), 1e-9);
+		assertEquals(shown, numbers.layouts().get("PERI_1").efficiency().value(), 1e-9);
+		// crystals: typed per bp group, the old key per crystal layout does nothing
+		assertEquals(shown, numbers.layouts().get("PERI_C").efficiency().value(), 1e-9);
+		assertEquals(Source.SET, numbers.layouts().get("OPAL_C").efficiency().source());
+		assertEquals(0.4, numbers.layouts().get("OPAL_C").efficiency().value());
+		assertEquals("CRYS_9", DATA.layout("PERI_C").group());
+		assertEquals("CRYS_9", DATA.layout("JASP_C").group());
+		assertEquals("CRYS_6", DATA.layout("RUBY_C").group());
+		assertEquals("PERI_2", DATA.layout("PERI_2").group());
 		// other ticks: through the share of the time mining
-		double level = shown * ShaftModel.toShare(numbers, 4000, DATA) / 1.0045;
-		assertEquals(level * 1.044 / ShaftModel.toShare(numbers, 3000, DATA), numbers.layouts().get("JADE_1").efficiency().value(), 1e-9);
+		double level = shown * ShaftModel.toShare(numbers, 4000, DATA);
+		assertEquals(level / ShaftModel.toShare(numbers, 3000, DATA), numbers.layouts().get("JADE_1").efficiency().value(), 1e-9);
 		// typed for one layout. 700% is no efficiency, skipped
 		assertEquals(Source.SET, numbers.layouts().get("PERI_2").efficiency().source());
 		assertEquals(0.5, numbers.layouts().get("PERI_2").efficiency().value());
@@ -165,16 +176,23 @@ class LearnerTest {
 		assertEquals(1, one.layouts().get("JASP_1").efficiency().basis());
 		assertEquals(Source.CALCULATED, one.layouts().get("JASP_C").efficiency().source());
 
+		// 1 crystal shaft tracks every crystal of that bp, not opals or rubys
+		YourNumbers pooled = learn(List.of(new SessionSummary(1, List.of(mined(0, 0, 0.15, "JASP_C")))), Map.of());
+		assertEquals(Source.TRACKED, pooled.layouts().get("PERI_C").efficiency().source());
+		assertEquals(1, pooled.layouts().get("ONYX_C").efficiency().basis());
+		assertEquals(Source.CALCULATED, pooled.layouts().get("OPAL_C").efficiency().source());
+		assertEquals(Source.CALCULATED, pooled.layouts().get("JASP_1").efficiency().source());
+
 		// a typed Efficiency is the level for every layout, his tracked one stays in the hover
 		YourNumbers typed = learn(List.of(new SessionSummary(1, entries)), Map.of("efficiency", 0.7, "efficiency_PERI_2", 0.5));
 		assertEquals(Source.CALCULATED, typed.layouts().get("JASP_1").efficiency().source());
-		assertEquals(0.7 * 1.0045, typed.layouts().get("JASP_1").efficiency().value(), 1e-9);
+		assertEquals(0.7, typed.layouts().get("JASP_1").efficiency().value(), 1e-9);
 		assertEquals(shown, typed.layouts().get("JASP_1").efficiency().tracked(), 1e-9);
 		assertEquals(0.5, typed.layouts().get("PERI_2").efficiency().value());
 
-		// nothing mined: the starting value x factor
+		// nothing mined: the starting value
 		YourNumbers none = learn(List.of(new SessionSummary(1, skips(1, 12, 100_000))), Map.of());
-		assertEquals(DATA.start("efficiency") * 0.991, none.layouts().get("PERI_2").efficiency().value(), 1e-9);
+		assertEquals(DATA.start("efficiency"), none.layouts().get("PERI_2").efficiency().value(), 1e-9);
 		// 12 skips: 4 PERI_1, 8 JADE_1. peridot under 10 = even
 		assertEquals(1.0 / 3, none.layouts().get("PERI_1").weight(), 1e-9);
 		assertEquals(1.0, none.layouts().get("JADE_1").weight(), 1e-9);
@@ -452,11 +470,11 @@ class LearnerTest {
 		assertEquals(1_500_000, NumberId.COINS_PER_SPAWN.parse("1,500k"), 1e-6);
 		assertEquals(10.5, NumberId.TICKS_4000.parse("10,5"), 1e-9);
 		assertEquals(0.645, NumberId.EFFICIENCY.parse("64,5%"), 1e-9);
-		assertNull(NumberId.PER_CORPSE.parse("1,5,2"));
-		assertNull(NumberId.PER_CORPSE.parse("1,5.2"));
+		assertNull(NumberId.LOST_TICKS.parse("1,5,2"));
+		assertNull(NumberId.LOST_TICKS.parse("1,5.2"));
 		// a typo cant blow the table up
 		assertNull(NumberId.COINS_PER_SPAWN.parse("1e300"));
-		assertNull(NumberId.PER_CORPSE.parse("1000"));
+		assertNull(NumberId.LOST_TICKS.parse("1000"));
 		assertEquals("12:50", NumberId.FREEZE.format(770));
 		assertEquals("1m 44s", NumberId.SPAWN.format(104));
 	}

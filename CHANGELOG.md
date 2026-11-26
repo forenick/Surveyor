@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 0.27.0-alpha.19
+- Guide: Efficiency per layout is behind a button next to Your numbers
+- Guide: one Efficiency for all BP9 crystal shafts, one for BP7 and one for BP6
+- Guide: a layout you haven't mined uses your overall Efficiency
+- Guide: Pristine per corpse is no longer a number to fill in, it is always 1
+
 ### 0.27.0-alpha.18
 
 - Fixed a crash when hovering a key corpse cell on the Guide tab while a gem has no price.

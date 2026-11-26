@@ -12,9 +12,14 @@ public final class GameData {
 	public record Gem(String code, String name, int strength, int breakingPower) {
 	}
 
-	// factor = efficiency vs ur avg layout, simulated (calculator.txt)
-	public record Layout(String id, String gem, String variant, double factor) {
+	// group: layouts on 1 map share an efficiency. crystals per breaking power (CRYS_9), rest = id
+	public record Layout(String id, String gem, String variant, String group) {
 	}
+
+	// same as ShaftNames.CRYSTAL
+	static final String CRYSTAL = "C";
+	// config.json keys hold it (efficiency_CRYS_9), never rename
+	static final String CRYSTAL_GROUP = "CRYS_";
 
 	private static GameData defaults;
 
@@ -66,9 +71,12 @@ public final class GameData {
 			} else if (key.startsWith("layout ")) {
 				String id = key.substring(7).strip();
 				int split = id.indexOf('_');
-				// mean of the 2 miners
-				double factor = java.util.Arrays.stream(value.split(",")).mapToDouble(v -> Double.parseDouble(v.strip())).average().orElse(1);
-				layouts.add(new Layout(id, id.substring(0, split), id.substring(split + 1), factor));
+				String code = id.substring(0, split);
+				String variant = id.substring(split + 1);
+				// gem lines come 1st in the file
+				Gem gem = gems.stream().filter(g -> g.code().equals(code)).findFirst().orElse(null);
+				boolean crystal = variant.equals(CRYSTAL) && gem != null;
+				layouts.add(new Layout(id, code, variant, crystal ? CRYSTAL_GROUP + gem.breakingPower() : id));
 			} else {
 				values.put(key, Double.parseDouble(value));
 			}
@@ -106,7 +114,7 @@ public final class GameData {
 		return layouts;
 	}
 
-	// null = no factor: not a gem layout or a new one
+	// null = not a gem layout or a new one
 	public Layout layout(String id) {
 		return id == null ? null : layoutsById.get(id);
 	}

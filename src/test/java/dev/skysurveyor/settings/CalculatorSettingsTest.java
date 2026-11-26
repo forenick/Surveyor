@@ -42,7 +42,9 @@ class CalculatorSettingsTest {
 				+ "\"efficiency_PERI_2\":0.66,\"efficiency_JASP_C\":1.4,\"efficiency_ONYX_C\":-0.1}}"));
 		// a percent like the one efficiency: 140% and under 0 skipped
 		assertEquals(Map.of("efficiency", 0.6, "efficiency_PERI_2", 0.66), settings.typed());
-		assertEquals("efficiency_PERI_2", Layouts.typedKey("PERI_2"));
+		assertEquals("efficiency_PERI_2", Layouts.typedKey(dev.skysurveyor.calc.GameData.defaults().layout("PERI_2")));
+		assertEquals("efficiency_CRYS_9", Layouts.typedKey(dev.skysurveyor.calc.GameData.defaults().layout("PERI_C")));
+		assertEquals("CRYS_9", Layouts.layoutOf("efficiency_CRYS_9"));
 		assertEquals("PERI_2", Layouts.layoutOf("efficiency_PERI_2"));
 		assertEquals(null, Layouts.layoutOf("efficiency"));
 		assertEquals(null, Layouts.layoutOf("efficiency_cole"));

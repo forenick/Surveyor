@@ -33,7 +33,6 @@ class ShaftModelTest {
 		v.put(NumberId.SPREAD, 0.17);
 		v.put(NumberId.GEMS_PER_BLOCK, 110.0);
 		v.put(NumberId.FLAWED, 0.15);
-		v.put(NumberId.PER_CORPSE, 1.0);
 		v.put(NumberId.LOST_TICKS, 2.0);
 		v.put(NumberId.TICKS_4000, 11.0);
 		v.put(NumberId.TICKS_3500, 10.0);
@@ -267,9 +266,7 @@ class ShaftModelTest {
 	}
 
 	@Test
-	void layoutFactorsAreTheMeanOfBothMiners() {
-		// research/17 s9: route 0.982, nearest-block 1.000
-		assertEquals(0.991, DATA.layout("PERI_2").factor(), 1e-9);
+	void gemLayouts() {
 		assertEquals("PERI", DATA.layout("PERI_2").gem());
 		assertEquals("2", DATA.layout("PERI_2").variant());
 		assertEquals(24, DATA.layouts().size());
@@ -277,8 +274,6 @@ class ShaftModelTest {
 		assertNull(DATA.layout("TUNG_1"));
 		assertNull(DATA.layout(null));
 		for (GameData.Gem gem : DATA.gems()) assertEquals(false, DATA.layoutsOf(gem.code()).isEmpty(), gem.code());
-		// spread around 1: ur avg layout is ur avg
-		assertEquals(1.0, DATA.layouts().stream().mapToDouble(GameData.Layout::factor).average().orElse(0), 0.005);
 	}
 
 	@Test
