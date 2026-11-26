@@ -101,6 +101,13 @@ class ShaftModelTest {
 		assertEquals(681_990.0 + 2_989_000 - 3_213_703.1, keyed.keyGain(keyed.row("PERI"), 2, "Tungsten"), 0.5);
 		assertEquals(681_990.0 + 2_989_000 - 3_705_229.4, keyed.keyGain(keyed.row("PERI"), 2, "Umber"), 0.5);
 		assertNull(guide.keyGain(guide.row("PERI"), 2, "Umber"), "no key price");
+		// a campfire at 2.81M never pays for him. a free one: the numbers above + 2.81M, so jasper +483k at 0 lapis and
+		// over the 1M band from 3 (+1.23M), ruby still loses at 4 (-127k)
+		assertNull(guide.row("JASP").campfireFrom(guide.band()));
+		ShaftModel.Guide free = ShaftModel.run(numbers(nick(), "PERI"), PRICES, 0.0, DATA);
+		assertEquals(3, free.row("JASP").campfireFrom(free.band()));
+		assertEquals(0, free.row("JASP").campfireFrom(0));
+		assertNull(free.row("RUBY").campfireFrom(0));
 		// green from the first lapis count at or above the close call band
 		assertEquals(1, guide.row("JASP").mineFrom());
 		assertEquals(2, guide.row("PERI").mineFrom());

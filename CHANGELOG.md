@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.27.0-alpha.6
+
+- Guide tab: the Campfire column shows from how many Lapis a campfire pays, instead of the number at 2 Lapis. Hover it for every count.
+
 ### 0.27.0-alpha.5
 
 - Ticks lost per block is tracked from your blocks in Mining Speed Boost against outside it.

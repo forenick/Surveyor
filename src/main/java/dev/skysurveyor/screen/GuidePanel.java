@@ -144,6 +144,7 @@ final class GuidePanel {
 
 	// columns that fit, the rest dropped in this order. extra room goes to the lapis cells
 	private static final List<String> DROP = List.of("ticks", "campfire", "umber", "tungsten", "inside");
+	private static final List<String> LEFT = List.of("name", "from", "campfire");
 	private static final int COL_GAP = 4;
 	private static final int YES = 0x601D7A2A;
 	private static final int CLOSE = 0x606A5D13;
@@ -164,8 +165,8 @@ final class GuidePanel {
 					"Mining it against leaving, with " + k + " Lapis looted first"));
 		}
 		cols.add(new Col("from", "Mine from", font.width("Mine from") + 4, "The first Lapis count that's green"));
-		cols.add(new Col("campfire", "Campfire", Math.max(font.width("Campfire"), font.width("-12.1M")) + 4,
-				"What one campfire adds or loses, with 2 Lapis looted"));
+		cols.add(new Col("campfire", "Campfire", Math.max(font.width("Campfire"), font.width("4 Lapis")) + 4,
+				"The first Lapis count where a campfire pays for itself"));
 		for (String type : List.of("Tungsten", "Umber")) {
 			cols.add(new Col(type.toLowerCase(java.util.Locale.ROOT), type + " key", Math.max(font.width(type + " key"), font.width("-12.1M")) + 4,
 					"Looting a " + type + " corpse first: its loot and the Pristine it gives, minus the key. With 2 Lapis looted"));
@@ -187,7 +188,7 @@ final class GuidePanel {
 		header.verticalAlignment(VerticalAlignment.CENTER);
 		for (Col col : cols) {
 			LabelComponent title = label("§7" + col.title());
-			FlowLayout box = cellBox(col, lapisWidth, !col.key().equals("name") && !col.key().equals("from"));
+			FlowLayout box = cellBox(col, lapisWidth, !LEFT.contains(col.key()));
 			box.child(title);
 			tip(box, List.of("§f" + col.title(), "§7" + col.tip()));
 			header.child(box);
@@ -202,8 +203,7 @@ final class GuidePanel {
 			if (index++ % 2 == 1) line.surface(Surface.flat(0x08FFFFFF));
 			String code = row.gem().code();
 			for (Col col : cols) {
-				boolean right = !col.key().equals("name") && !col.key().equals("from");
-				FlowLayout box = cellBox(col, lapisWidth, right);
+				FlowLayout box = cellBox(col, lapisWidth, !LEFT.contains(col.key()));
 				switch (col.key()) {
 					case "name" -> {
 						box.child(label("§" + colour(names, code) + row.gem().name()));
@@ -214,12 +214,10 @@ final class GuidePanel {
 					case "from" -> box.child(label(row.perFine() == null ? "§8no price"
 							: row.mineFrom() == null ? "§cSkip" : row.mineFrom() == 0 ? "§aAlways" : "§a" + row.mineFrom() + " Lapis"));
 					case "campfire" -> {
-						ShaftModel.Shaft two = row.lapis().get(2);
 						if (row.perFine() == null) {
 							box.child(label("§8-"));
 						} else {
-							box.surface(Surface.flat(state(two.campfire(), worth.band())));
-							box.child(label(stateText(two.campfire(), worth.band()) + Coins.signed(two.campfire())));
+							box.child(label(campfireFrom(row, worth.band())));
 							tip(box, campfireTip(row, worth));
 						}
 					}
@@ -251,6 +249,16 @@ final class GuidePanel {
 			panel.child(line);
 		}
 		return panel;
+	}
+
+	// like Mine from: the first count thats green. none green = the first close call in yellow, same colours as the cells
+	static String campfireFrom(ShaftModel.Row row, double band) {
+		Integer from = row.campfireFrom(band);
+		if (from != null) return from == 0 ? "§aAlways" : "§a" + from + " Lapis";
+		for (int k = 0; k < row.lapis().size(); k++) {
+			if (row.lapis().get(k).campfire() > -band) return k == 0 ? "§eAlways" : "§e" + k + " Lapis";
+		}
+		return "§cNo";
 	}
 
 	private static int width(List<Col> cols) {
@@ -326,6 +334,8 @@ final class GuidePanel {
 			double gain = row.lapis().get(k).campfire();
 			lines.add("§7" + k + " Lapis " + stateText(gain, worth.band()) + Coins.signed(gain));
 		}
+		lines.add("§8The column shows the first count that's green,");
+		lines.add("§8or yellow when none is");
 		return lines;
 	}
 

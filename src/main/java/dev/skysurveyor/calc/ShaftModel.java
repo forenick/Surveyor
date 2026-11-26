@@ -25,6 +25,14 @@ public final class ShaftModel {
 
 	// perFine null = no price, its row says so
 	public record Row(GameData.Gem gem, double ticks, double boostTicks, Double perFine, List<Shaft> lapis, Integer mineFrom) {
+		// first lapis count where one campfire gains at least this much, it only goes up w/ lapis. null = never
+		public Integer campfireFrom(double atLeast) {
+			for (int k = 0; k < lapis.size(); k++) {
+				if (lapis.get(k).campfire() >= atLeast) return k;
+			}
+			return null;
+		}
+
 		// coins per hour inside w/ 0 lapis
 		public double insidePerHour() {
 			Shaft none = lapis.getFirst();
