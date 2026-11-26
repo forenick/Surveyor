@@ -73,6 +73,8 @@ final class GuidePanel {
 	private final List<Field> fields = new ArrayList<>();
 	// fields not rehomed since the build
 	private boolean needsRehome;
+	// guide version on show
+	private int shown = -1;
 
 	private static final class Field {
 		final NumberId id;
@@ -103,14 +105,26 @@ final class GuidePanel {
 		return Surveyor.GUIDE.guide();
 	}
 
+	// a newer guide landed
+	boolean stale() {
+		return Surveyor.GUIDE.version() != shown;
+	}
+
 	void build(FlowLayout content, int width) {
 		fields.clear();
 		needsRehome = true;
+		shown = Surveyor.GUIDE.version();
 		YourNumbers yours = numbers();
 		FlowLayout column = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		column.gap(GAP);
 		int inner = width - 2 * JournalScreen.PADDING - KeptScroll.GUTTER - 2;
 		column.child(rangeRow(inner));
+		if (yours == null) {
+			// 1st build still running, stale() redraws
+			column.child(JournalScreen.panelWith(label("§7Working out your numbers"), Sizing.fill(100), Sizing.content()));
+			content.child(column);
+			return;
+		}
 		ShaftModel.Guide worth = guide();
 		column.child(tiles(yours, worth, inner));
 		column.child(worth == null ? noPrices() : table(yours, worth, inner));

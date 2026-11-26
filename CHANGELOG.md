@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.27.0-alpha.17
+
+- The guide updates in the background, no more short freezes when it does.
+
 ### 0.27.0-alpha.16
 
 - Guide tab: the range switch moved from the top bar to a row above the tiles. It shows every range, click one to use it, hover one to see which sessions it counts.

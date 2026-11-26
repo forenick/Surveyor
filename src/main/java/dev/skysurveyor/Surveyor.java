@@ -85,8 +85,7 @@ public class Surveyor implements ClientModInitializer {
 	public static final LiveHud HUD = new LiveHud(TRACKER, JOURNAL, MONEY, SETTINGS, EFFECTS::left);
 	// read only: election data, sacks msgs, tab list
 	public static final Fiesta FIESTA = new Fiesta(TextPatterns.defaults());
-	// client thread only
-	public static final LiveGuide GUIDE = new LiveGuide();
+	public static final LiveGuide GUIDE = new LiveGuide(task -> Minecraft.getInstance().execute(task));
 	private static final EntryTitleOverlay ENTRY_TITLE = new EntryTitleOverlay(() -> SETTINGS.get().entryTitle());
 	private static final FossilWaypointRenderer FOSSIL_WAYPOINT = new FossilWaypointRenderer(TRACKER::currentShaft,
 			() -> SETTINGS.get().waypoints());
@@ -175,6 +174,7 @@ public class Surveyor implements ClientModInitializer {
 			Guard.run("recorder stop", () -> RECORDER.stop(true));
 			Guard.run("journal close", JOURNAL::close);
 			Guard.run("hud close", HUD::close);
+			Guard.run("guide close", GUIDE::close);
 			// queues its save, before the io thread closes
 			Guard.run("effects close", EFFECTS::close);
 			Guard.run("money close", MONEY::close);

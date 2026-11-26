@@ -231,6 +231,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		snapshot();
 		apply(JournalRefresh.opened(sessions, seenActive));
 		tab = current ? Tab.SESSION : Tab.OVERVIEW;
+		// ready by the time u click Guide
+		Surveyor.GUIDE.refresh();
 	}
 
 	// mining = outside shafts
@@ -311,6 +313,11 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		}
 		if (journalChanged() && !busy()) {
 			takeChanges();
+			rebuild(true);
+			return;
+		}
+		// built off thread, lands later
+		if (tab == Tab.GUIDE && !viewing && guide.stale() && !busy()) {
 			rebuild(true);
 			return;
 		}
