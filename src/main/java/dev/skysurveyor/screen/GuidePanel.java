@@ -20,6 +20,7 @@ import net.minecraft.network.chat.Component;
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.calc.Fiesta;
 import dev.skysurveyor.calc.FiestaText;
+import dev.skysurveyor.calc.GuideText;
 import dev.skysurveyor.calc.LiveGuide;
 import dev.skysurveyor.calc.NumberId;
 import dev.skysurveyor.calc.ShaftModel;
@@ -155,21 +156,19 @@ final class GuidePanel {
 		ShaftNames names = ShaftNames.defaults();
 		int nameWidth = 0;
 		for (ShaftModel.Row row : worth.rows()) nameWidth = Math.max(nameWidth, font.width(row.gem().name()));
-		int cell = Math.max(font.width("+12.1M") + 6, font.width("4 Lapis") + 4);
+		int cell = font.width("+12.1M") + 6;
 		List<Col> cols = new ArrayList<>();
 		cols.add(new Col("name", "Shaft", nameWidth + 4, "Every gem shaft"));
 		cols.add(new Col("ticks", "Ticks", Math.max(font.width("Ticks"), font.width("10.9")) + 6, "Ticks a block takes you"));
 		cols.add(new Col("inside", "Inside / h", font.width("Inside / h") + 6, "Coins per hour inside without Lapis: gems and other drops"));
 		for (int k = 0; k <= ShaftModel.MAX_LAPIS; k++) {
-			cols.add(new Col("lapis" + k, k == 0 ? "0 Lapis" : k + " Lapis", cell,
-					"Mining it against leaving, with " + k + " Lapis looted first"));
+			cols.add(new Col("lapis" + k, GuideText.lapis(k), cell, "Mining it against leaving, with " + k + " Lapis looted first"));
 		}
 		cols.add(new Col("from", "Mine from", font.width("Mine from") + 4, "The first Lapis count that's green"));
-		cols.add(new Col("campfire", "Campfire", Math.max(font.width("Campfire"), font.width("4 Lapis")) + 4,
-				"The first Lapis count where a campfire pays for itself"));
+		cols.add(new Col("campfire", "Campfire", font.width("Campfire") + 4, "The first Lapis count where a campfire pays for itself"));
 		for (String type : List.of("Tungsten", "Umber")) {
 			cols.add(new Col(type.toLowerCase(java.util.Locale.ROOT), type + " key", Math.max(font.width(type + " key"), font.width("-12.1M")) + 4,
-					"Looting a " + type + " corpse first: its loot and the Pristine it gives, minus the key. With 2 Lapis looted"));
+					"Looting a " + type + " corpse first: its loot and the Pristine it gives, minus the key"));
 		}
 		int available = inner - 12;
 		for (String drop : DROP) {
@@ -212,12 +211,12 @@ final class GuidePanel {
 					case "ticks" -> box.child(label("§7" + NumberId.TICKS_4000.format(row.ticks())));
 					case "inside" -> box.child(label(row.perFine() == null ? "§8-" : "§f" + Coins.format(row.insidePerHour())));
 					case "from" -> box.child(label(row.perFine() == null ? "§8no price"
-							: row.mineFrom() == null ? "§cSkip" : row.mineFrom() == 0 ? "§aAlways" : "§a" + row.mineFrom() + " Lapis"));
+							: row.mineFrom() == null ? "§cSkip" : "§a" + GuideText.from(row.mineFrom())));
 					case "campfire" -> {
 						if (row.perFine() == null) {
 							box.child(label("§8-"));
 						} else {
-							box.child(label(campfireFrom(row, worth.band())));
+							box.child(label(GuideText.campfire(row, worth.band())));
 							tip(box, campfireTip(row, worth));
 						}
 					}
@@ -227,8 +226,8 @@ final class GuidePanel {
 						if (gain == null) {
 							box.child(label("§8-"));
 						} else {
-							box.surface(Surface.flat(state(gain, worth.band())));
-							box.child(label(stateText(gain, worth.band()) + Coins.signed(gain)));
+							box.surface(Surface.flat(state(gain, worth.keyBand())));
+							box.child(label(stateText(gain, worth.keyBand()) + Coins.signed(gain)));
 							tip(box, keyTip(row, worth, type));
 						}
 					}
@@ -251,16 +250,6 @@ final class GuidePanel {
 		return panel;
 	}
 
-	// like Mine from: the first count thats green. none green = the first close call in yellow, same colours as the cells
-	static String campfireFrom(ShaftModel.Row row, double band) {
-		Integer from = row.campfireFrom(band);
-		if (from != null) return from == 0 ? "§aAlways" : "§a" + from + " Lapis";
-		for (int k = 0; k < row.lapis().size(); k++) {
-			if (row.lapis().get(k).campfire() > -band) return k == 0 ? "§eAlways" : "§e" + k + " Lapis";
-		}
-		return "§cNo";
-	}
-
 	private static int width(List<Col> cols) {
 		return cols.stream().mapToInt(Col::width).sum() + COL_GAP * (cols.size() - 1);
 	}
@@ -279,7 +268,7 @@ final class GuidePanel {
 	}
 
 	private static String stateText(double gain, double band) {
-		return gain >= band ? "§a" : gain > -band ? "§e" : "§c";
+		return GuideText.colour(gain, band);
 	}
 
 	private static List<String> gemTip(ShaftModel.Row row) {
@@ -294,7 +283,7 @@ final class GuidePanel {
 	private static List<String> cellTip(ShaftModel.Row row, int k, ShaftModel.Guide worth) {
 		ShaftModel.Shaft shaft = row.lapis().get(k);
 		List<String> lines = new ArrayList<>();
-		lines.add("§f" + row.gem().name() + ", " + k + " Lapis looted first");
+		lines.add("§f" + row.gem().name() + ", " + GuideText.lapis(k));
 		lines.add("§7" + NumberId.FREEZE.format(shaft.seconds()) + " inside until you freeze");
 		lines.add("");
 		lines.add("§7Gems §8" + Math.round(shaft.fine()) + " Fine §6+" + Coins.format(shaft.gems()));
@@ -313,13 +302,12 @@ final class GuidePanel {
 		List<String> lines = new ArrayList<>();
 		lines.add("§f" + type + " corpse in " + row.gem().name());
 		lines.add("§7Loot §6+" + Coins.format(worth.keyLoot()));
-		lines.add("§7Pristine, 2 Lapis §6+" + Coins.format(row.lapis().get(2).pristine()));
+		lines.add("§7Pristine on the whole shaft §6+" + Coins.format(row.lapis().getFirst().pristine()));
 		lines.add("§7Key §c-" + Coins.format(worth.keyCosts().get(type)));
 		lines.add("");
-		for (int k = 0; k <= ShaftModel.MAX_LAPIS; k++) {
-			double gain = worth.keyGain(row, k, type);
-			lines.add("§7" + k + " Lapis " + stateText(gain, worth.band()) + Coins.signed(gain));
-		}
+		double gain = worth.keyGain(row, 0, type);
+		lines.add("§fGain " + stateText(gain, worth.keyBand()) + Coins.signed(gain));
+		lines.add("§8The same with any Lapis looted. Yellow within " + Coins.format(worth.keyBand()));
 		lines.add("§8Looted first. Later in the shaft the Pristine is worth less");
 		return lines;
 	}
@@ -332,7 +320,7 @@ final class GuidePanel {
 		lines.add("");
 		for (int k = 0; k <= ShaftModel.MAX_LAPIS; k++) {
 			double gain = row.lapis().get(k).campfire();
-			lines.add("§7" + k + " Lapis " + stateText(gain, worth.band()) + Coins.signed(gain));
+			lines.add("§7" + GuideText.lapis(k) + " " + stateText(gain, worth.band()) + Coins.signed(gain));
 		}
 		lines.add("§8The column shows the first count that's green,");
 		lines.add("§8or yellow when none is");
@@ -590,7 +578,7 @@ final class GuidePanel {
 	private static String startHint(NumberId id) {
 		return switch (id) {
 			case LOST_TICKS -> "Tracked from a mined shaft with 50 blocks in boost";
-			case CLOSE_CALL -> "A display choice";
+			case CLOSE_CALL, KEY_CLOSE_CALL -> "A display choice";
 			case PER_CORPSE -> "Tracked from 8 mined shafts";
 			default -> "Tracked once your shafts in the range have it";
 		};

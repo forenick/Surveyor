@@ -78,6 +78,8 @@ start.lapis_share = 0.5
 start.spawn_gem = 0.0588
 # display choice
 start.close_call = 1000000
+# display choice: a key is a much smaller sum than a shaft. about 10% of what a key corpse gives (research/16: 2.99M loot)
+start.key_close_call = 300000
 # replaced by the wiki table at ur prices once prices are in
 start.key_loot = 0
 # none until ur corpses show a bonus drop

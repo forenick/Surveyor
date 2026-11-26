@@ -265,6 +265,7 @@ public final class Learner {
 			case EXTRA_CORPSE -> data.start("extra_corpse");
 			case LAPIS_SHARE -> data.start("lapis_share");
 			case CLOSE_CALL -> data.start("close_call");
+			case KEY_CLOSE_CALL -> data.start("key_close_call");
 			case KEY_LOOT -> data.start("key_loot");
 			case EXTRA_ROLL -> data.start("extra_roll");
 			case BOOST_TICKS -> data.start("boost_ticks");

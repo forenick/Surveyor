@@ -45,7 +45,9 @@ public enum NumberId {
 			"Share of your corpses with a +1 bonus drop: Gifts from the Departed and corpse milestones."),
 	CLOSE_CALL("close_call", "Close call inside", Segment.SHAFTS, Kind.COINS,
 			"A gain smaller than this either way shows yellow. About what the model can be off by. The Shaft gain and Campfire "
-					+ "gain HUD colours stay at 1M, change those in Edit HUD.");
+					+ "gain HUD colours stay at 1M, change those in Edit HUD."),
+	KEY_CLOSE_CALL("key_close_call", "Close call on a key", Segment.SHAFTS, Kind.COINS,
+			"A key corpse gain smaller than this either way shows yellow. A key is a much smaller sum than a shaft, so it has its own.");
 
 	public enum Segment {
 		PLAY("How you play"),

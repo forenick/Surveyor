@@ -29,6 +29,7 @@ import org.slf4j.LoggerFactory;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.calc.FreezeClock;
+import dev.skysurveyor.calc.GuideText;
 import dev.skysurveyor.calc.ShaftModel;
 import dev.skysurveyor.calc.Verdict;
 import dev.skysurveyor.calc.YourNumbers;
@@ -333,7 +334,7 @@ public final class LiveHud {
 		prepared = null;
 	}
 
-	// once per type, only ones not looted. the guides band colours them
+	// once per type, only ones not looted. the guides key band colours them
 	private static String keyCorpses(Shaft shaft, long now) {
 		if (shaft == null || shaft.id() == null) return null;
 		ShaftModel.Guide guide = Surveyor.GUIDE.guide();
@@ -347,7 +348,7 @@ public final class LiveHud {
 			if (count == null || count.looted() >= count.total()) continue;
 			Double gain = Verdict.key(guide, numbers, shaft.id().type(), shaft.corpses(), type.label(), left);
 			if (gain == null) continue;
-			String color = gain >= guide.band() ? "§a" : gain > -guide.band() ? "§e" : "§c";
+			String color = GuideText.colour(gain, guide.keyBand());
 			parts.add(CorpseType.color(type.label()) + type.label() + " " + color + Coins.signed(gain));
 		}
 		return parts.isEmpty() ? null : String.join(" ", parts);

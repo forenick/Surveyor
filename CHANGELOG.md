@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 0.27.0-alpha.7
+
+- Guide tab: Lapis counts read 2l and 3l+.
+- Key corpses have their own close call band (300k, under Your numbers), on the Guide tab and the Key corpses HUD line.
+- Key columns no longer say "at 2 Lapis": a key gains the same whatever you looted.
+
 ### 0.27.0-alpha.6
 
 - Guide tab: the Campfire column shows from how many Lapis a campfire pays, instead of the number at 2 Lapis. Hover it for every count.

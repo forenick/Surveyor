@@ -41,10 +41,11 @@ public final class ShaftModel {
 	}
 
 	// leaving = coins per second of the whole loop w/ the best rule
-	// keyCosts = corpse type -> its key, missing = no price
+	// keyCosts = corpse type -> its key, missing = no price. keyBand = the close call band for a key corpse
 	public record Guide(double leaving, double jasperOnly, double minedShare, double freeze, double campfire, double band, List<Row> rows,
-			double[] lapisChance, double campfireCost, double keyLoot, Map<String, Double> keyCosts) {
+			double[] lapisChance, double campfireCost, double keyLoot, Map<String, Double> keyCosts, double keyBand) {
 		// a key corpse looted at the start: its loot + the pristine on the whole shaft - the key. null = no key price
+		// the same at every lapis count: one more corpse adds the same flawed share whatever was looted before
 		public Double keyGain(Row row, int lapis, String type) {
 			Double key = keyCosts.get(type);
 			if (key == null || row.perFine() == null) return null;
@@ -145,7 +146,7 @@ public final class ShaftModel {
 			rows.add(new Row(pace.gem(), pace.ticks(), pace.boostTicks(), perFine, List.copyOf(lapis), mineFrom));
 		}
 		return new Guide(leaving, jasperOnly, minedShare, freeze, campfireSeconds, band, List.copyOf(rows), chance, campfireCostOr,
-				n.get(NumberId.KEY_LOOT), Map.copyOf(keyCosts));
+				n.get(NumberId.KEY_LOOT), Map.copyOf(keyCosts), n.get(NumberId.KEY_CLOSE_CALL));
 	}
 
 	// blocks a second nonstop: boost time + the rest, each w/ the ticks lost per block on top (research/11 section 17)

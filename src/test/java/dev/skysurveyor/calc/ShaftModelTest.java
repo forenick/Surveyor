@@ -49,6 +49,7 @@ class ShaftModelTest {
 		v.put(NumberId.SPAWN, 106.0);
 		v.put(NumberId.NOT_MINING, 27.0);
 		v.put(NumberId.CLOSE_CALL, 1_000_000.0);
+		v.put(NumberId.KEY_CLOSE_CALL, 300_000.0);
 		// research/16: wiki table at his prices, 5.80 rolls
 		v.put(NumberId.KEY_LOOT, 2_989_000.0);
 		v.put(NumberId.EXTRA_ROLL, 0.302);
@@ -101,6 +102,23 @@ class ShaftModelTest {
 		assertEquals(681_990.0 + 2_989_000 - 3_213_703.1, keyed.keyGain(keyed.row("PERI"), 2, "Tungsten"), 0.5);
 		assertEquals(681_990.0 + 2_989_000 - 3_705_229.4, keyed.keyGain(keyed.row("PERI"), 2, "Umber"), 0.5);
 		assertNull(guide.keyGain(guide.row("PERI"), 2, "Umber"), "no key price");
+		// one more corpse adds the same flawed share whatever was looted before, so a key gains the same at every count
+		for (int k = 0; k <= 4; k++) assertEquals(keyed.keyGain(keyed.row("PERI"), 2, "Tungsten"), keyed.keyGain(keyed.row("PERI"), k, "Tungsten"), 1e-6);
+		// tungsten +457k is green w/ the keys own 300k band, umber -34k a close call. the shafts 1M band made both yellow
+		assertEquals(300_000, keyed.keyBand());
+		assertEquals("§a", GuideText.colour(keyed.keyGain(keyed.row("PERI"), 2, "Tungsten"), keyed.keyBand()));
+		assertEquals("§e", GuideText.colour(keyed.keyGain(keyed.row("PERI"), 2, "Umber"), keyed.keyBand()));
+		assertEquals("§e", GuideText.colour(keyed.keyGain(keyed.row("PERI"), 2, "Tungsten"), keyed.band()));
+		// labels the way players write them
+		assertEquals("2l", GuideText.lapis(2));
+		assertEquals("Always", GuideText.from(0));
+		assertEquals("3l+", GuideText.from(3));
+		assertEquals("4l", GuideText.from(4));
+		assertEquals("§cNo", GuideText.campfire(guide.row("JASP"), guide.band()));
+		ShaftModel.Guide freeFire = ShaftModel.run(numbers(nick(), "PERI"), PRICES, 0.0, DATA);
+		assertEquals("§a3l+", GuideText.campfire(freeFire.row("JASP"), freeFire.band()));
+		// ruby w/ a free campfire: -808k at 0 lapis is inside the band, never green
+		assertEquals("§eAlways", GuideText.campfire(freeFire.row("RUBY"), freeFire.band()));
 		// a campfire at 2.81M never pays for him. a free one: the numbers above + 2.81M, so jasper +483k at 0 lapis and
 		// over the 1M band from 3 (+1.23M), ruby still loses at 4 (-127k)
 		assertNull(guide.row("JASP").campfireFrom(guide.band()));
