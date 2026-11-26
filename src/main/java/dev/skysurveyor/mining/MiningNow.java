@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 
 import dev.skysurveyor.detection.ShaftEvent;
+import dev.skysurveyor.detection.ShaftEvent.PortalSpawned;
 import dev.skysurveyor.detection.ShaftEvent.ShaftEntered;
 import dev.skysurveyor.detection.ShaftEvent.ShaftLeft;
 
@@ -30,6 +31,9 @@ public final class MiningNow {
 	private final List<Double> points = new ArrayList<>();
 	private long pointsKey = -1;
 	private long lastPoint = -1;
+	// the loops main block when ur portal spawned, the world change after it clears the loop. null = none
+	private String portalBlock;
+	private String spawnBlock;
 
 	public MiningNow(BooleanSupplier inMines) {
 		this.inMines = inMines;
@@ -40,9 +44,15 @@ public final class MiningNow {
 		shaft.onEvent(event, now);
 		loop.onEvent(event, now);
 		switch (event) {
+			case PortalSpawned spawned when spawned.foundByYou() -> {
+				MiningStats stats = inShaft ? null : current(now);
+				portalBlock = stats == null ? null : stats.block();
+			}
 			case ShaftEntered entered -> {
 				inShaft = true;
 				enteredAt = entered.shaft().enteredAt();
+				spawnBlock = portalBlock;
+				portalBlock = null;
 				startLoop();
 			}
 			case ShaftLeft left -> inShaft = false;
@@ -92,6 +102,12 @@ public final class MiningNow {
 
 	public boolean boosting() {
 		return shaft.boosting() || loop.boosting();
+	}
+
+	// what u were mining when the portal of the shaft u're in (or just left) spawned. the main block, the last one
+	// before the portal was stone in 3 of 39 recorded spawns. null = no own portal
+	public String spawnBlock() {
+		return spawnBlock;
 	}
 
 	// the shaft just left, for its journal entry

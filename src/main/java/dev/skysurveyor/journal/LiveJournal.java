@@ -11,6 +11,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.ToLongFunction;
+import java.util.function.UnaryOperator;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -58,6 +59,7 @@ public final class LiveJournal {
 	private Consumer<ToastText> toasts = text -> {
 	};
 	private final List<Consumer<JournalEntry>> entryListeners = new ArrayList<>();
+	private UnaryOperator<JournalEntry> stamp = entry -> entry;
 
 	public LiveJournal(BooleanSupplier inMiningArea, LiveMoney money, LiveSettings settings) {
 		journal = new Journal(TextPatterns.defaults(), inMiningArea, this::onEntry);
@@ -71,6 +73,11 @@ public final class LiveJournal {
 
 	public void onToast(Consumer<ToastText> listener) {
 		toasts = listener;
+	}
+
+	// adds what the journal itself cant see to a finished shaft (the fiesta), before its saved
+	public void stampEntries(UnaryOperator<JournalEntry> stamp) {
+		this.stamp = stamp;
 	}
 
 	public void addEntryListener(Consumer<JournalEntry> listener) {
@@ -304,12 +311,13 @@ public final class LiveJournal {
 		money.refresh();
 	}
 
-
-
 	// called from inside journal.onEvent, a throw here would leave the journal half done
 	private void onEntry(JournalEntry finished) {
 		JournalEntry mined = Guard.get("entry mining", () -> finished.withMining(meter.shaftStats(finished.enteredAt(), finished.endedAt())), () -> finished);
-		JournalEntry entry = Guard.get("entry prices", () -> money.withPrices(mined), () -> mined.withPrices(Map.of()));
+		// same rule as the spawn timer: only ur own portal
+		JournalEntry spawned = mined.searchMillis() == null ? mined : mined.withSpawnBlock(meter.spawnBlock());
+		JournalEntry stamped = Guard.get("entry stamp", () -> stamp.apply(spawned), () -> spawned);
+		JournalEntry entry = Guard.get("entry prices", () -> money.withPrices(stamped), () -> stamped.withPrices(Map.of()));
 		saved.add(entry);
 		Guard.each("entry listener", entryListeners, entry);
 		SummarySettings.Show show = settings.get().summary().show();

@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import dev.skysurveyor.detection.Shaft;
 import dev.skysurveyor.detection.ShaftEvent.PickaxeAbility;
+import dev.skysurveyor.detection.ShaftEvent.PortalSpawned;
 import dev.skysurveyor.detection.ShaftEvent.ShaftEntered;
 import dev.skysurveyor.detection.ShaftEvent.ShaftLeft;
 import dev.skysurveyor.detection.TestShafts;
@@ -83,6 +84,32 @@ class MiningNowTest {
 		long mined = mine(end + 25_000, 100, 13, 13);
 		assertEquals(100L, now.percent(mined));
 		assertEquals(100, now.shaftStats(shaft.enteredAt(), mined).blocks());
+	}
+
+	@Test
+	void theLoopsMainBlockIsTheSpawnBlock() {
+		assertNull(now.spawnBlock());
+		long end = mine(0, 50, 8, 16);
+		// stone last, like 3 of 39 recorded spawns
+		now.onBreak(end + 100, "infested_stone", 1, true, 0);
+		now.onEvent(new PortalSpawned(true), end + 200);
+		assertNull(now.spawnBlock(), "not in the shaft yet");
+		// the warp clears the loop before the shaft shows
+		now.onWorldChange();
+		Shaft shaft = TestShafts.entered(end + 3_000);
+		now.onEvent(new ShaftEntered(shaft), end + 3_000);
+		assertEquals(GEM, now.spawnBlock());
+		now.onEvent(new ShaftLeft(shaft), end + 60_000);
+		assertEquals(GEM, now.spawnBlock(), "still there for the journal entry");
+	}
+
+	@Test
+	void someoneElsesPortalHasNoSpawnBlock() {
+		long end = mine(0, 50, 8, 16);
+		now.onEvent(new PortalSpawned(false), end + 200);
+		now.onWorldChange();
+		now.onEvent(new ShaftEntered(TestShafts.entered(end + 3_000)), end + 3_000);
+		assertNull(now.spawnBlock());
 	}
 
 	@Test

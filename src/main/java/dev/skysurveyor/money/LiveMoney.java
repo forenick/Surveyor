@@ -10,7 +10,10 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 import java.util.function.Function;
+
+import com.google.gson.JsonObject;
 
 import dev.skysurveyor.data.ItemNames;
 import dev.skysurveyor.detection.Shaft;
@@ -22,6 +25,7 @@ import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.settings.MoneySettings.OldShafts;
 import dev.skysurveyor.settings.MoneySettings.SellPrice;
+import dev.skysurveyor.util.Guard;
 
 // prices refresh on shaft entry + journal open, not on a timer, so no traffic when not shafting
 public final class LiveMoney {
@@ -38,6 +42,9 @@ public final class LiveMoney {
 	private final AtomicBoolean refreshing = new AtomicBoolean();
 	private final AtomicInteger changes = new AtomicInteger();
 	private final LiveSettings config;
+	// io thread
+	private volatile Consumer<JsonObject> election = json -> {
+	};
 	// read by 3 threads
 	private volatile PriceFeed feed;
 	// client thread only, saved entries only (live ones would pile up). cleared when changes() moves
@@ -83,10 +90,17 @@ public final class LiveMoney {
 				if (feed.stale(now)) feed.fetchStale(now);
 				if (feed.tiers() != tiers) ItemNames.use(itemNames());
 				if (!settings().equals(settings) || feed.book() != book || feed.tiers() != tiers) changes.incrementAndGet();
+				JsonObject mayor = feed.fetchElection(now);
+				if (mayor != null) Guard.run("election", () -> election.accept(mayor));
 			} finally {
 				refreshing.set(false);
 			}
 		});
+	}
+
+	// hypixels election data, fetched w/ the prices. called on the io thread
+	public void onElection(Consumer<JsonObject> listener) {
+		election = listener;
 	}
 
 	public void onEvent(ShaftEvent event) {

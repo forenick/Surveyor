@@ -18,6 +18,8 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
 
 import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.calc.Fiesta;
+import dev.skysurveyor.calc.FiestaText;
 import dev.skysurveyor.calc.LiveGuide;
 import dev.skysurveyor.calc.NumberId;
 import dev.skysurveyor.calc.ShaftModel;
@@ -25,6 +27,7 @@ import dev.skysurveyor.calc.YourNumbers;
 import dev.skysurveyor.calc.YourNumbers.Num;
 import dev.skysurveyor.calc.YourNumbers.Source;
 import dev.skysurveyor.data.ShaftNames;
+import dev.skysurveyor.effects.Consumable;
 import dev.skysurveyor.journal.StatsRange;
 import dev.skysurveyor.money.CoinBreakdown;
 import dev.skysurveyor.money.Coins;
@@ -39,7 +42,9 @@ import static dev.skysurveyor.screen.ScreenParts.label;
 final class GuidePanel {
 	// display choices from here, not game numbers
 	private static final int GAP = 5;
-	private static final int TILES = 6;
+	private static final int TILES = 7;
+	// when all 7 dont fit in a row
+	private static final int TILES_NARROW = 4;
 	private static final int TILE_MIN = 100;
 	private static final int ROW = 13;
 	private static final int BOX = 46;
@@ -336,8 +341,8 @@ final class GuidePanel {
 	private FlowLayout tiles(YourNumbers yours, ShaftModel.Guide worth, int inner) {
 		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		row.gap(GAP);
-		// narrow screens: 3 a row, so "Leaving is worth" still fits
-		int perRow = (inner - (TILES - 1) * GAP) / TILES >= TILE_MIN ? TILES : TILES / 2;
+		// narrow screens: 4 + 3, so "Leaving is worth" still fits
+		int perRow = (inner - (TILES - 1) * GAP) / TILES >= TILE_MIN ? TILES : TILES_NARROW;
 		int tileWidth = (inner - (perRow - 1) * GAP) / perRow;
 		if (worth != null) {
 			String leaving = Coins.format(worth.perHour(worth.leaving())) + " / h";
@@ -369,6 +374,10 @@ final class GuidePanel {
 				? List.of("§fSpawn gem", "§7The gem you mine most in the tunnels", "§8None mined in this range")
 				: List.of("§fSpawn gem " + names.name(gem), "§7The gem you mine most in the tunnels, and how many",
 						"§7of your shafts are that gem", "§8" + sourceLine(share))));
+		long now = System.currentTimeMillis();
+		Fiesta.Reading fiesta = Surveyor.FIESTA.reading(now);
+		Long flask = Surveyor.flaskRunning() ? Surveyor.EFFECTS.left().get(Consumable.FIESTA_FLASK) : null;
+		row.child(tile(tileWidth, "Mining Fiesta", FiestaText.tile(fiesta, flask), FiestaText.tip(fiesta, flask, now)));
 		if (perRow == TILES) return row;
 		FlowLayout rows = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		rows.gap(GAP);

@@ -160,7 +160,7 @@ public final class MiningMeter {
 				? times.computeIfAbsent(mainNormal, kind -> breakTime(kind, from)) : null;
 		return new MiningStats(Math.max(0, now - start), start - entered, blocks, spread, main,
 				normal == 0 ? null : normalTicks / normal, boosted == 0 ? null : boostTicks / boosted, boostMillis(start, now),
-				total(pauses, openPause, start, now), blockTicks);
+				total(pauses, openPause, start, now), blockTicks, boosted);
 	}
 
 	// own blocks in [from, to) against nonstop at the given break times. null = nothing to say

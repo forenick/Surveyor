@@ -33,6 +33,14 @@ tab.corpses_header     ^Frozen Corpses:$
 tab.corpse             ^ (?<type>\w+): (?<status>(?:NOT )?LOOTED)$
 # pity widget, max read from the line not hardcoded
 tab.pity_mineshafts    ^ Glacite Mineshafts: (?<now>[\d,]+)/(?<max>[\d,]+)$
+# election widget, f.e. " Minister: Cole" (recording 5). nick has it on his island + the hub, not in the mines
+tab.mayor              ^ Mayor: (?<name>.+)$
+tab.minister           ^ Minister: (?<name>.+)$
+# mining fiesta: its candidate, the perk name in hypixels election data (research/11 section 14),
+# and the drops that only come w/ it (CW Glossy_Gemstone, Refined_Mineral. sacks hover, recordings 2, 5, 6)
+fiesta.candidate       ^Cole$
+fiesta.perk            ^Mining Fiesta$
+fiesta.drop            ^(?:Glossy Gemstone|Refined Mineral)$
 
 loot.start             ^  (?<type>[A-Z]+) CORPSE LOOT!$
 loot.bonus             ^  \+1 bonus drop!$

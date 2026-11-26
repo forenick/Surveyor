@@ -27,6 +27,9 @@ import dev.skysurveyor.money.ItemPrice;
 // otherDrops has rare drops from chat since 0.25.0, also ones that never reached sacks
 // mining = blocks, break times, boost (efficiency), null = no block broken or before 0.26.0
 // fossil = fossil blocks + essence bars, null = none or before 0.26.0-alpha.22
+// fiesta = mining fiesta on when u left, null = unknown or before 0.27.0-alpha.3 (calc/Fiesta)
+// flaskMillis = time inside w/ the fiesta flask timer running, null = before 0.27.0-alpha.3
+// spawnBlock = main block of the tunnel loop when ur portal spawned, f.e. green_stained_glass. null = not ur portal or before
 public record JournalEntry(
 		int version,
 		long sessionId,
@@ -55,7 +58,10 @@ public record JournalEntry(
 		MetalYield metal,
 		List<Integer> keysSaved,
 		MiningStats mining,
-		FossilYield fossil) {
+		FossilYield fossil,
+		Boolean fiesta,
+		Long flaskMillis,
+		String spawnBlock) {
 	public static final int VERSION = 1;
 
 	public static JournalEntry of(Shaft shaft, long sessionId, Long searchMillis, TextPatterns patterns) {
@@ -71,22 +77,30 @@ public record JournalEntry(
 				GemYield.of(shaft, patterns), List.copyOf(shaft.crystals()), otherDrops(shaft, patterns), null,
 				// list.copyOf hates nulls
 				Collections.unmodifiableList(new ArrayList<>(shaft.campfireColds())), MetalYield.of(shaft),
-				shaft.keysSaved().isEmpty() ? null : List.copyOf(shaft.keysSaved()), null, FossilYield.of(shaft));
+				shaft.keysSaved().isEmpty() ? null : List.copyOf(shaft.keysSaved()), null, FossilYield.of(shaft), null, null, null);
 	}
 
 	public JournalEntry withPrices(Map<String, ItemPrice> prices) {
-		return with(prices, mining);
+		return with(prices, mining, fiesta, flaskMillis, spawnBlock);
 	}
 
 	public JournalEntry withMining(MiningStats mining) {
-		return with(prices, mining);
+		return with(prices, mining, fiesta, flaskMillis, spawnBlock);
 	}
 
-	private JournalEntry with(Map<String, ItemPrice> prices, MiningStats mining) {
+	public JournalEntry withFiesta(Boolean fiesta, Long flaskMillis) {
+		return with(prices, mining, fiesta, flaskMillis, spawnBlock);
+	}
+
+	public JournalEntry withSpawnBlock(String spawnBlock) {
+		return with(prices, mining, fiesta, flaskMillis, spawnBlock);
+	}
+
+	private JournalEntry with(Map<String, ItemPrice> prices, MiningStats mining, Boolean fiesta, Long flaskMillis, String spawnBlock) {
 		return new JournalEntry(version, sessionId, shaftId, enteredAt, durationMillis, exit, exitPowder, searchMillis,
 				corpses, extraCorpses, loots, mayhemBuffs, campfiresAt, coldAtExit, scrapFound, pristineProcs,
 				pristineItems, sacksAdded, sacksRemoved, gems, crystals, otherDrops, prices, campfireColds, metal, keysSaved, mining,
-				fossil);
+				fossil, fiesta, flaskMillis, spawnBlock);
 	}
 
 	public boolean keySaved(int loot) {

@@ -30,6 +30,7 @@ import net.minecraft.world.InteractionResult;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import dev.skysurveyor.calc.Fiesta;
 import dev.skysurveyor.calc.LiveGuide;
 import dev.skysurveyor.debug.ChatWatch;
 import dev.skysurveyor.debug.DebugOverlay;
@@ -38,7 +39,9 @@ import dev.skysurveyor.debug.LiveDebug;
 import dev.skysurveyor.debug.PatternOverrides;
 import dev.skysurveyor.detection.EventText;
 import dev.skysurveyor.detection.LiveTracker;
+import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.TextPatterns;
+import dev.skysurveyor.effects.Consumable;
 import dev.skysurveyor.effects.LiveEffects;
 import dev.skysurveyor.hud.EditHudScreen;
 import dev.skysurveyor.hud.EntryTitleOverlay;
@@ -80,6 +83,8 @@ public class Surveyor implements ClientModInitializer {
 	public static final LiveJournal JOURNAL = new LiveJournal(TRACKER::inMiningArea, MONEY, SETTINGS);
 	public static final LiveEffects EFFECTS = new LiveEffects();
 	public static final LiveHud HUD = new LiveHud(TRACKER, JOURNAL, MONEY, SETTINGS, EFFECTS::left);
+	// read only: election data, sacks msgs, tab list
+	public static final Fiesta FIESTA = new Fiesta(TextPatterns.defaults());
 	// client thread only
 	public static final LiveGuide GUIDE = new LiveGuide();
 	private static final EntryTitleOverlay ENTRY_TITLE = new EntryTitleOverlay(() -> SETTINGS.get().entryTitle());
@@ -140,6 +145,8 @@ public class Surveyor implements ClientModInitializer {
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Guard.run("hud start", () -> HUD.start(client)));
 		// before the hud, so it shows this ticks timers
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("effects tick", () -> EFFECTS.onTick(client)));
+		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("fiesta tick",
+				() -> FIESTA.onTick(System.currentTimeMillis(), TRACKER.currentShaft() != null, flaskRunning())));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("hud tick", () -> HUD.onTick(client)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("auto record", () -> AUTO_RECORD.onTick(client)));
 		SETTINGS.onChange((before, after) -> Guard.run("recorder settings", () -> RECORDER.onSettings(after)));
@@ -178,6 +185,14 @@ public class Surveyor implements ClientModInitializer {
 		TRACKER.addListener(RECORDER::onLiveEvent);
 		TRACKER.addListener(JOURNAL::onEvent);
 		TRACKER.addListener(ENTRY_TITLE::onEvent);
+		MONEY.onElection(json -> FIESTA.onElection(System.currentTimeMillis(), json));
+		TRACKER.addListener(event -> {
+			// sacks msgs in the mines only, a bazaar claim elsewhere isnt a drop
+			if (event instanceof ShaftEvent.SacksChanged sacks && inMines()) FIESTA.onSacks(System.currentTimeMillis(), sacks.added());
+			if (event instanceof ShaftEvent.ShaftEntered) FIESTA.onShaftEntered();
+		});
+		TRACKER.addTabListener(lines -> FIESTA.onTabList(System.currentTimeMillis(), lines));
+		JOURNAL.stampEntries(entry -> entry.withFiesta(FIESTA.reading(System.currentTimeMillis()).on(), FIESTA.flaskMillis()));
 		TRACKER.addChatListener(JOURNAL::onChat);
 		TRACKER.addChatListener(EFFECTS::onChat);
 		TRACKER.addListener(event -> {
@@ -306,6 +321,17 @@ public class Surveyor implements ClientModInitializer {
 	// a shaft counts as the mines too
 	private static boolean inMines() {
 		return TRACKER.inMiningArea() || TRACKER.currentShaft() != null;
+	}
+
+	// the consumable timer, client thread
+	public static boolean flaskRunning() {
+		Long left = EFFECTS.left().get(Consumable.FIESTA_FLASK);
+		return left != null && left > 0;
+	}
+
+	// null = unknown. client thread
+	public static Fiesta.State fiestaState() {
+		return FIESTA.state(System.currentTimeMillis(), flaskRunning());
 	}
 
 	public static String modVersion() {

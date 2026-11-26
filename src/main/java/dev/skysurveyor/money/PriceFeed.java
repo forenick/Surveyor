@@ -48,6 +48,9 @@ final class PriceFeed {
 			URI.create("https://api.eliteskyblock.com/resources/auctions/neu?mode=smooth"),
 			URI.create("https://hysky.de/api/auctions/lowestbins"));
 	private static final URI ITEMS = URI.create("https://api.hypixel.net/v2/resources/skyblock/items");
+	// mayor, minister + their perks. changes once a term (124 h), display choice
+	static final long ELECTION_MAX_AGE = 10 * 60_000L;
+	private static final URI ELECTION = URI.create("https://api.hypixel.net/v2/resources/skyblock/election");
 
 	private final Path pricesFile;
 	private final Path itemsFile;
@@ -63,6 +66,7 @@ final class PriceFeed {
 	private volatile Map<String, String> tiers = Map.of();
 	private long namesAt;
 	private long failedAt = Long.MIN_VALUE / 2;
+	private long electionTriedAt = Long.MIN_VALUE / 2;
 
 	PriceFeed(Path folder, String version) {
 		this.pricesFile = folder.resolve("prices.json");
@@ -179,6 +183,19 @@ final class PriceFeed {
 			} catch (IOException | RuntimeException e) {
 				failed("item names and NPC", e);
 			}
+		}
+	}
+
+	// null = asked not long ago, or it failed. apart from the prices, a failure here doesnt pause those
+	JsonObject fetchElection(long now) {
+		if (now - electionTriedAt < ELECTION_MAX_AGE) return null;
+		electionTriedAt = now;
+		try {
+			return get(ELECTION);
+		} catch (IOException | RuntimeException e) {
+			if (e instanceof Interrupted) Thread.currentThread().interrupt();
+			LOGGER.warn("Could not get the election data: {}", e.toString());
+			return null;
 		}
 	}
 

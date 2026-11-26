@@ -46,6 +46,20 @@ class MiningMeterTest {
 	}
 
 	@Test
+	void blocksInBoostAreCountedApart() {
+		MiningMeter meter = new MiningMeter();
+		long end = mine(meter, 0, 100, 13, 13);
+		meter.onEvent(new PickaxeAbility(MiningMeter.BOOST), end);
+		end = mine(meter, end, 60, 4, 6);
+		meter.onEvent(new AbilityExpired(MiningMeter.BOOST), end);
+		end = mine(meter, end, 40, 13, 13);
+		MiningStats stats = meter.stats(0, end);
+		assertEquals(200, stats.blocks());
+		assertEquals(60, stats.boostBlocks());
+		assertEquals(60 * 6 * 50L, stats.boostMillis());
+	}
+
+	@Test
 	void slowerThanTheBreakTimeIsLess() {
 		MiningMeter meter = new MiningMeter();
 		// 13 tick blocks, one every 20 ticks

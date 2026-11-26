@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.27.0-alpha.3
+
+- Guide tab: Mining Fiesta tile, on or off from Hypixel's election data.
+- New shafts save whether the Mining Fiesta and a Fiesta Flask were on, the block you spawned on and your blocks in boost.
+
 ### 0.27.0-alpha.2
 
 - Key corpse loot setting now changes the Guide tab and Keys line right away.

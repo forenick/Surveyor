@@ -15,6 +15,8 @@ import net.fabricmc.loader.api.ModContainer;
 import net.minecraft.client.Minecraft;
 
 import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.calc.FiestaText;
+import dev.skysurveyor.effects.Consumable;
 import dev.skysurveyor.recorder.ShaftRecorder;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.Settings;
@@ -36,6 +38,9 @@ public final class LiveDebug {
 		versions.put("owo-lib", version("owo"));
 		versions.put("Java", System.getProperty("java.version"));
 		versions.put("OS", System.getProperty("os.name") + " " + System.getProperty("os.version") + " " + System.getProperty("os.arch"));
+		long now = System.currentTimeMillis();
+		versions.put("Mining Fiesta", FiestaText.debug(Surveyor.FIESTA.reading(now),
+				Surveyor.flaskRunning() ? Surveyor.EFFECTS.left().get(Consumable.FIESTA_FLASK) : null, now));
 		List<String> mods = mods();
 		List<String> changed = DebugInfo.changedSettings(LiveSettings.toJson(Surveyor.SETTINGS.get()), LiveSettings.toJson(Settings.DEFAULTS));
 		List<Guard.Failure> errors = Guard.failures();
