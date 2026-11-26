@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.27.0-alpha.9
+
+- Guide tab: fixed a + that was cut off in the table on GUI scale 3, so a gain could look like a loss.
+- Guide tab: the table uses the full width and the tiles, table and number panels line up.
+
 ### 0.27.0-alpha.8
 
 - Anything under 0 is red. Yellow is from 0 up to the close call value, on the Guide tab, the entry title and the HUD lines.

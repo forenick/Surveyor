@@ -147,6 +147,7 @@ final class GuidePanel {
 	private static final List<String> DROP = List.of("ticks", "campfire", "umber", "tungsten", "inside");
 	private static final List<String> LEFT = List.of("name", "from", "campfire");
 	private static final int COL_GAP = 4;
+	private static final int FROM_GAP = 6;
 	private static final int YES = 0x601D7A2A;
 	private static final int CLOSE = 0x606A5D13;
 	private static final int NO = 0x605E1C1C;
@@ -156,7 +157,18 @@ final class GuidePanel {
 		ShaftNames names = ShaftNames.defaults();
 		int nameWidth = 0;
 		for (ShaftModel.Row row : worth.rows()) nameWidth = Math.max(nameWidth, font.width(row.gem().name()));
-		int cell = font.width("+12.1M") + 6;
+		// the widest value that shows: "+556.7k" is wider than "+12.1M" and lost half its + on scale 3
+		int cell = font.width("+12.1M");
+		int keyCell = font.width("-12.1M");
+		for (ShaftModel.Row row : worth.rows()) {
+			if (row.perFine() == null) continue;
+			for (ShaftModel.Shaft shaft : row.lapis()) cell = Math.max(cell, font.width(Coins.signed(shaft.gain())));
+			for (String type : List.of("Tungsten", "Umber")) {
+				Double gain = worth.keyGain(row, 0, type);
+				if (gain != null) keyCell = Math.max(keyCell, font.width(Coins.signed(gain)));
+			}
+		}
+		cell += 6;
 		List<Col> cols = new ArrayList<>();
 		cols.add(new Col("name", "Shaft", nameWidth + 4, "Every gem shaft"));
 		cols.add(new Col("ticks", "Ticks", Math.max(font.width("Ticks"), font.width("10.9")) + 6, "Ticks a block takes you"));
@@ -164,10 +176,10 @@ final class GuidePanel {
 		for (int k = 0; k <= ShaftModel.MAX_LAPIS; k++) {
 			cols.add(new Col("lapis" + k, GuideText.lapis(k), cell, "Mining it against leaving, with " + k + " Lapis looted first"));
 		}
-		cols.add(new Col("from", "Mine from", font.width("Mine from") + 4, "The first Lapis count that's green"));
+		cols.add(new Col("from", "Mine from", font.width("Mine from") + 4 + FROM_GAP, "The first Lapis count that's green"));
 		cols.add(new Col("campfire", "Campfire", font.width("Campfire") + 4, "The first Lapis count where a campfire pays for itself"));
 		for (String type : List.of("Tungsten", "Umber")) {
-			cols.add(new Col(type.toLowerCase(java.util.Locale.ROOT), type + " key", Math.max(font.width(type + " key"), font.width("-12.1M")) + 4,
+			cols.add(new Col(type.toLowerCase(java.util.Locale.ROOT), type + " key", Math.max(font.width(type + " key"), keyCell) + 6,
 					"Looting a " + type + " corpse first: its loot and the Pristine it gives, minus the key"));
 		}
 		int available = inner - 12;
@@ -175,8 +187,8 @@ final class GuidePanel {
 			if (width(cols) <= available) break;
 			cols.removeIf(c -> c.key().equals(drop));
 		}
-		int extra = Math.max(0, available - width(cols)) / (ShaftModel.MAX_LAPIS + 1);
-		int lapisWidth = cell + Math.min(extra, 40);
+		// spare room goes to the lapis cells, the table runs to the panels edge
+		int lapisWidth = cell + Math.max(0, available - width(cols)) / (ShaftModel.MAX_LAPIS + 1);
 
 		FlowLayout panel = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		panel.surface(PANEL);
@@ -259,7 +271,8 @@ final class GuidePanel {
 		FlowLayout box = UIContainers.horizontalFlow(Sizing.fixed(width), Sizing.fixed(ROW));
 		box.verticalAlignment(VerticalAlignment.CENTER);
 		box.horizontalAlignment(right ? io.wispforest.owo.ui.core.HorizontalAlignment.RIGHT : io.wispforest.owo.ui.core.HorizontalAlignment.LEFT);
-		box.padding(Insets.horizontal(right ? 2 : 0));
+		// else "+4.7M Always" reads as one cell
+		box.padding(col.key().equals("from") ? Insets.left(FROM_GAP) : Insets.horizontal(right ? 2 : 0));
 		return box;
 	}
 
@@ -378,7 +391,9 @@ final class GuidePanel {
 		long now = System.currentTimeMillis();
 		Fiesta.Reading fiesta = Surveyor.FIESTA.reading(now);
 		Long flask = Surveyor.flaskRunning() ? Surveyor.EFFECTS.left().get(Consumable.FIESTA_FLASK) : null;
-		row.child(tile(tileWidth, "Mining Fiesta", FiestaText.tile(fiesta, flask), FiestaText.tip(fiesta, flask, now)));
+		// the last one takes the px the division left, so the row ends where the table does
+		int lastWidth = perRow == TILES ? inner - (TILES - 1) * (tileWidth + GAP) : tileWidth;
+		row.child(tile(lastWidth, "Mining Fiesta", FiestaText.tile(fiesta, flask), FiestaText.tip(fiesta, flask, now)));
 		if (perRow == TILES) return row;
 		FlowLayout rows = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		rows.gap(GAP);
@@ -453,8 +468,20 @@ final class GuidePanel {
 				: UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		segments.gap(GAP);
 		int segmentWidth = perRow == 3 ? (inner - 2 * GAP) / 3 : inner;
+		// side by side: every segment as tall as the longest one
+		int most = 0;
 		for (NumberId.Segment segment : NumberId.Segment.values()) {
-			FlowLayout panel = UIContainers.verticalFlow(Sizing.fixed(segmentWidth), Sizing.content());
+			int rows = 0;
+			for (NumberId id : NumberId.values()) {
+				if (id.segment() == segment) rows++;
+			}
+			most = Math.max(most, rows);
+		}
+		NumberId.Segment lastSegment = NumberId.Segment.values()[NumberId.Segment.values().length - 1];
+		for (NumberId.Segment segment : NumberId.Segment.values()) {
+			// the last one takes the px the division left
+			int width = perRow == 3 && segment == lastSegment ? inner - 2 * (segmentWidth + GAP) : segmentWidth;
+			FlowLayout panel = UIContainers.verticalFlow(Sizing.fixed(width), Sizing.content());
 			panel.surface(PANEL);
 			panel.padding(Insets.of(5, 5, 6, 6));
 			panel.gap(1);
@@ -465,8 +492,9 @@ final class GuidePanel {
 			int index = 0;
 			for (NumberId id : NumberId.values()) {
 				if (id.segment() != segment) continue;
-				panel.child(numberRow(id, yours, segmentWidth - 12, index++));
+				panel.child(numberRow(id, yours, width - 12, index++));
 			}
+			for (int i = index; perRow == 3 && i < most; i++) panel.child(UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(ROW)));
 			segments.child(panel);
 		}
 		return segments;
