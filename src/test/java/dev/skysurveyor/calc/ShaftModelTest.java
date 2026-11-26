@@ -149,8 +149,8 @@ class ShaftModelTest {
 		assertEquals("4l", GuideText.from(4));
 		assertEquals("§cNever", GuideText.campfire(guide.row("JASP"), guide.band()));
 		ShaftModel.Guide freeFire = ShaftModel.run(numbers(nick(), "PERI"), PRICES, 0.0, DATA);
-		// free one pays from the start, +483k small so yellow
-		assertEquals("§eAlways", GuideText.campfire(freeFire.row("JASP"), freeFire.band()));
+		// campfire = 1st green count too (nick 11-26). free one: +483k at 0 is yellow, over 1M from 3 (+1.23M)
+		assertEquals("§a3l+", GuideText.campfire(freeFire.row("JASP"), freeFire.band()));
 		assertEquals("§aAlways", GuideText.campfire(freeFire.row("JASP"), 400_000));
 		// mine from = 1st green cell (nick 11-26). peridot +591k at 1 lapis is yellow, +1.27M at 2
 		assertEquals("§a2l+", GuideText.mineFrom(guide.row("PERI")));
@@ -164,8 +164,8 @@ class ShaftModelTest {
 		assertNull(guide.keyGainSkipped("Tungsten"), "no key price");
 		// ruby w/ a free campfire still loses (-127k at 4)
 		assertEquals("§cNever", GuideText.campfire(freeFire.row("RUBY"), freeFire.band()));
-		// none over 2M, above 0 from the start: yellow
-		assertEquals("§eAlways", GuideText.campfire(freeFire.row("JASP"), 2_000_000));
+		// none over 2M: never green
+		assertEquals("§cNever", GuideText.campfire(freeFire.row("JASP"), 2_000_000));
 		// campfire at 2.81M never pays for him. free: jasper +483k at 0 lapis,
 		// over 1M from 3 (+1.23M), ruby still -127k at 4
 		assertNull(guide.row("JASP").campfireFrom(guide.band()));

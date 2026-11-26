@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 0.27.0-alpha.15
+
+- Efficiency per layout is tracked from your first mined shaft on a layout.
+- Campfire shows the first green Lapis count, like Mine from.
+- Number hovers say "from 1 shaft" instead of "from 1 shafts".
+
 ### 0.27.0-alpha.14
 
 - Guide tab: Efficiency per layout, under Your numbers. Every shaft layout has its own Efficiency: tracked once you mined 3 shafts on it, worked out from your other shafts until then. Click one to type your own.

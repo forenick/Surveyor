@@ -17,8 +17,8 @@ import dev.skysurveyor.mining.Efficiency;
 
 // efficiency per shaft layout (calculator-design.md, research/17)
 public final class Layouts {
-	// display choice: 1 shaft is off by 2 to 2.5 pts (research/17 s1)
-	public static final int MIN_SHAFTS = 3;
+	// from the 1st shaft, like the one efficiency (nick 11-26). 1 shaft is off by 2 to 2.5 pts (research/17 s1)
+	public static final int MIN_SHAFTS = 1;
 	// own layout odds per gem from this many shafts of it. display choice
 	public static final int MIN_GEM_SHAFTS = 10;
 	// config.json keys, never rename: efficiency_PERI_2

@@ -158,12 +158,12 @@ class LearnerTest {
 		assertEquals(0.5, numbers.layouts().get("PERI_2").efficiency().value());
 		assertEquals(Source.CALCULATED, numbers.layouts().get("CITR_1").efficiency().source());
 
-		// 2 shafts arent enough yet, shown next to the calculated one
-		YourNumbers two = learn(List.of(new SessionSummary(1, entries.subList(0, 2))), Map.of());
-		assertEquals(Source.CALCULATED, two.layouts().get("JASP_1").efficiency().source());
-		assertEquals(shown, two.layouts().get("JASP_1").efficiency().value(), 1e-9);
-		assertEquals(shown, two.layouts().get("JASP_1").efficiency().tracked(), 1e-9);
-		assertEquals(2, two.layouts().get("JASP_1").efficiency().basis());
+		// tracked from the 1st shaft on it (nick 11-26)
+		YourNumbers one = learn(List.of(new SessionSummary(1, entries.subList(0, 1))), Map.of());
+		assertEquals(Source.TRACKED, one.layouts().get("JASP_1").efficiency().source());
+		assertEquals(shown, one.layouts().get("JASP_1").efficiency().value(), 1e-9);
+		assertEquals(1, one.layouts().get("JASP_1").efficiency().basis());
+		assertEquals(Source.CALCULATED, one.layouts().get("JASP_C").efficiency().source());
 
 		// a typed Efficiency is the level for every layout, his tracked one stays in the hover
 		YourNumbers typed = learn(List.of(new SessionSummary(1, entries)), Map.of("efficiency", 0.7, "efficiency_PERI_2", 0.5));

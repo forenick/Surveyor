@@ -185,7 +185,7 @@ final class GuidePanel {
 					+ " Lapis"));
 		}
 		cols.add(new Col("from", "Mine from", font.width("Mine from") + 4 + FROM_GAP, "Mine it from this many Lapis looted:\nthe first green cell\n§cSkip §7never green"));
-		cols.add(new Col("campfire", "Campfire", font.width("Campfire") + 4, "Place one from this many Lapis looted\n§eYellow §7a small gain at that count\n§cNever §7doesn't pay"));
+		cols.add(new Col("campfire", "Campfire", font.width("Campfire") + 4, "Place one from this many Lapis looted:\nthe first green count\n§cNever §7never green"));
 		for (String type : List.of("Tungsten", "Umber")) {
 			cols.add(new Col(type.toLowerCase(java.util.Locale.ROOT), type + " key", Math.max(font.width(type + " key"), keyCell) + 6,
 					"Looting it first: its loot and the Pristine\nit adds, minus the key\n§8Yellow from 0 up to " + Coins.format(worth.keyBand())));
@@ -628,7 +628,7 @@ final class GuidePanel {
 						+ String.format(java.util.Locale.ROOT, "%.3f", mine.factor()));
 				lines.add("§8for this layout's map. Simulated, not a game number");
 				if (typed) lines.add("§8Undo the Efficiency you set to use tracked ones");
-				else lines.add("§8Tracked once you mined " + Layouts.MIN_SHAFTS + " shafts here in the range");
+				else lines.add("§8Tracked once you mine a shaft here in the range");
 				if (soFar != null) lines.add(soFar);
 			}
 		}
@@ -768,7 +768,10 @@ final class GuidePanel {
 
 	// older = saved before fiesta was
 	private static String basis(Num num, boolean older) {
-		return num.basis() == 0 ? "" : "from " + num.basis() + (older ? " older " : " ") + num.basisText();
+		if (num.basis() == 0) return "";
+		// "1 shaft"
+		String unit = num.basis() == 1 && num.basisText().endsWith("s") ? num.basisText().substring(0, num.basisText().length() - 1) : num.basisText();
+		return "from " + num.basis() + (older ? " older " : " ") + unit;
 	}
 
 	private static String sourceLine(Num num) {

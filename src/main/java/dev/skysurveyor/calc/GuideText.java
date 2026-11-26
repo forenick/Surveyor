@@ -19,10 +19,10 @@ public final class GuideText {
 		return row.mineFrom() == null ? "§cSkip" : "§a" + from(row.mineFrom());
 	}
 
-	// 1st count above 0, yellow = small gain
+	// 1st green count too (nick 11-26)
 	public static String campfire(ShaftModel.Row row, double band) {
-		Integer from = row.campfireFrom(0);
-		return from == null ? "§cNever" : colour(row.lapis().get(from).campfire(), band) + from(from);
+		Integer from = row.campfireFrom(band);
+		return from == null ? "§cNever" : "§a" + from(from);
 	}
 
 	// red < 0, yellow 0 to band, green from band (nick 11-26: a loss is never close)
