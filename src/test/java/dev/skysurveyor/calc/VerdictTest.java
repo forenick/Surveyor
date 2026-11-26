@@ -65,6 +65,32 @@ class VerdictTest {
 		double campfire = ColdModel.secondsUntil(150, perCold) - 755;
 		assertEquals((683 + campfire - 828) / 683, Verdict.left(keyed, NICK, 900_000, 1), 1e-9, "past the old freeze, still mining");
 		assertEquals(Verdict.left(keyed, NICK, 413_500), Verdict.left(keyed, NICK, 413_500, 0), 1e-12);
+		// a placed campfires minutes count, so more than at the start (review 1.1)
+		double withFire = Verdict.left(keyed, NICK, 180_000, 1);
+		assertEquals(start - 681_990.0 * (1 - withFire), Verdict.key(keyed, NICK, id("PERI"), corpses, "Tungsten", withFire), 0.5);
+		assertEquals(true, withFire > 1);
+	}
+
+	// review 1.3
+	@Test
+	void noCampfirePriceIsNoCampfireGain() {
+		ShaftModel.Guide unpriced = ShaftModel.run(NICK, ShaftModelTest.PRICES, null, GameData.defaults());
+		assertNull(Verdict.campfire(unpriced, NICK, id("PERI"), corpses("Lapis", "Lapis"), 0));
+		assertNull(unpriced.row("PERI").lapis().get(2).campfire());
+		assertNull(unpriced.row("PERI").campfireFrom(-1e12));
+		assertEquals(GUIDE.row("PERI").lapis().get(2).gain(), unpriced.row("PERI").lapis().get(2).gain(), 1e-6);
+	}
+
+	// review 1.2: own ticks on any gem, the rest scale from them
+	@Test
+	void ownTicksOnAnotherGemAreEnough() {
+		EnumMap<NumberId, Num> nums = new EnumMap<>(NICK.numbers());
+		nums.put(NumberId.TICKS_4000, new Num(11, Source.CALCULATED, null, 0, null));
+		nums.put(NumberId.TICKS_3000, new Num(8, Source.TRACKED, 8.0, 5, "shafts"));
+		YourNumbers jadeOnly = new YourNumbers(nums, "JADE");
+		assertEquals(true, jadeOnly.ownPace());
+		nums.put(NumberId.TICKS_3000, new Num(8, Source.CALCULATED, null, 0, null));
+		assertEquals(false, new YourNumbers(nums, "JADE").ownPace());
 	}
 
 	@Test

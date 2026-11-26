@@ -17,6 +17,7 @@ import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.UIComponent;
 import io.wispforest.owo.ui.core.VerticalAlignment;
+import io.wispforest.owo.ui.util.FocusHandler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
@@ -75,6 +76,8 @@ final class GuidePanel {
 	private boolean needsRehome;
 	// guide version on show
 	private int shown = -1;
+	// key of the box to focus after the rebuild
+	private String refocus;
 
 	private static final class Field {
 		final NumberId id;
@@ -121,7 +124,8 @@ final class GuidePanel {
 		column.child(rangeRow(inner));
 		if (yours == null) {
 			// 1st build still running, stale() redraws
-			column.child(JournalScreen.panelWith(label("§7Working out your numbers"), Sizing.fill(100), Sizing.content()));
+			String text = Surveyor.GUIDE.failed() ? "§cCouldn't work out your numbers, the log says why" : "§7Working out your numbers";
+			column.child(JournalScreen.panelWith(label(text), Sizing.fill(100), Sizing.content()));
 			content.child(column);
 			return;
 		}
@@ -267,6 +271,8 @@ final class GuidePanel {
 					case "campfire" -> {
 						if (row.perFine() == null) {
 							box.child(label("§8-"));
+						} else if (worth.campfireCost() == null) {
+							box.child(label("§8no price"));
 						} else {
 							box.child(label(GuideText.campfire(row, worth.band())));
 							tip(box, campfireTip(row, worth));
@@ -368,12 +374,13 @@ final class GuidePanel {
 		List<String> lines = new ArrayList<>();
 		lines.add("§f" + type + " corpse in " + row.gem().name());
 		lines.add("§7Loot §6+" + Coins.format(worth.keyLoot()));
-		lines.add("§7Pristine it adds §6+" + Coins.format(row.lapis().getFirst().pristine()));
+		// no gem price = no pristine
+		Double gain = worth.keyGain(row, 0, type);
+		if (gain != null) lines.add("§7Pristine it adds §6+" + Coins.format(row.lapis().getFirst().pristine()));
 		lines.add("§7Key §c-" + Coins.format(worth.keyCosts().get(type)));
 		lines.add("");
-		double gain = worth.keyGain(row, 0, type);
 		double skipped = worth.keyGainSkipped(type);
-		lines.add("§fGain " + GuideText.colour(gain, worth.keyBand()) + Coins.signed(gain) + " §7if you mine the shaft");
+		if (gain != null) lines.add("§fGain " + GuideText.colour(gain, worth.keyBand()) + Coins.signed(gain) + " §7if you mine the shaft");
 		lines.add("§7Skipping it, no Pristine " + GuideText.colour(skipped, worth.keyBand()) + Coins.signed(skipped));
 		lines.add("§8Same at any Lapis count");
 		lines.add("§8Worth less the later you loot it");
@@ -403,8 +410,9 @@ final class GuidePanel {
 	private FlowLayout tiles(YourNumbers yours, ShaftModel.Guide worth, int inner) {
 		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		row.gap(GAP);
-		// 4 + 3 so "Leaving is worth" fits
-		int perRow = (inner - (TILES - 1) * GAP) / TILES >= TILE_MIN ? TILES : TILES_NARROW;
+		// 4 + 3 so "Leaving is worth" fits. no prices = 3 less
+		int count = worth == null ? TILES - 3 : TILES;
+		int perRow = (inner - (count - 1) * GAP) / count >= TILE_MIN ? count : Math.min(count, TILES_NARROW);
 		int tileWidth = (inner - (perRow - 1) * GAP) / perRow;
 		if (worth != null) {
 			// green only is the headline, cells stay vs the best loop (nick 11-26, research/11 s18)
@@ -446,9 +454,9 @@ final class GuidePanel {
 		Fiesta.Reading fiesta = Surveyor.FIESTA.reading(now);
 		Long flask = Surveyor.flaskRunning() ? Surveyor.EFFECTS.left().get(Consumable.FIESTA_FLASK) : null;
 		// last takes the leftover px
-		int lastWidth = perRow == TILES ? inner - (TILES - 1) * (tileWidth + GAP) : tileWidth;
+		int lastWidth = perRow == count ? inner - (count - 1) * (tileWidth + GAP) : tileWidth;
 		row.child(tile(lastWidth, "Mining Fiesta", FiestaText.tile(fiesta, flask), FiestaText.tip(fiesta, flask, now)));
-		if (perRow == TILES) return row;
+		if (perRow == count) return row;
 		FlowLayout rows = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		rows.gap(GAP);
 		List<UIComponent> tiles = List.copyOf(row.children());
@@ -578,13 +586,21 @@ final class GuidePanel {
 		int columnWidth = (space - (columns - 1) * GAP) / columns;
 		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		row.gap(GAP);
-		for (int c = 0; c < columns; c++) {
-			FlowLayout column = UIContainers.verticalFlow(Sizing.fixed(columnWidth), Sizing.content());
-			column.gap(1);
-			for (int i = c * perColumn; i < Math.min(layouts.size(), (c + 1) * perColumn); i++) {
-				column.child(layoutRow(layouts.get(i), yours, names, columnWidth, i - c * perColumn));
+		FlowLayout column = null;
+		int made = 0;
+		int i = 0;
+		while (i < layouts.size()) {
+			String gem = layouts.get(i).gem();
+			int end = i;
+			while (end < layouts.size() && layouts.get(end).gem().equals(gem)) end++;
+			// next column if this gem ends further past the even split than it starts short of it
+			if (column == null || made < columns && column.children().size() + (end - i) / 2.0 > perColumn) {
+				column = UIContainers.verticalFlow(Sizing.fixed(columnWidth), Sizing.content());
+				column.gap(1);
+				row.child(column);
+				made++;
 			}
-			row.child(column);
+			for (; i < end; i++) column.child(layoutRow(layouts.get(i), yours, names, columnWidth, column.children().size()));
 		}
 		panel.child(row);
 		return panel;
@@ -841,6 +857,8 @@ final class GuidePanel {
 		for (Field field : fields) {
 			boolean focused = field.box.isFocused();
 			if (field.wasFocused && !focused) {
+				// clicked from one box to the next: the new one gets focus back after the rebuild
+				refocus = fields.stream().filter(f -> f.box.isFocused()).map(f -> f.key).findFirst().orElse(null);
 				screen.rebuild(true);
 				return;
 			}
@@ -848,7 +866,21 @@ final class GuidePanel {
 		}
 	}
 
-	// true = handled
+	// after the build is on screen, focus needs the root
+	void refocus(FocusHandler focus) {
+		String key = refocus;
+		refocus = null;
+		if (key == null || focus == null) return;
+		for (Field field : fields) {
+			if (!field.key.equals(key)) continue;
+			// owo only sets an EditBox focused on keyboard cycle
+			focus.focus(field.box, UIComponent.FocusSource.KEYBOARD_CYCLE);
+			field.wasFocused = true;
+			return;
+		}
+	}
+
+	// enter + esc save and let go. true = handled
 	boolean enter() {
 		for (Field field : fields) {
 			if (field.box.isFocused()) {

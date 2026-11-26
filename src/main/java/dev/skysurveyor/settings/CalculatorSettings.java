@@ -1,5 +1,6 @@
 package dev.skysurveyor.settings;
 
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -27,7 +28,8 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot) {
 	}
 
 	public CalculatorSettings {
-		typed = Map.copyOf(typed);
+		// keeps the file's order, copyOf shuffles it every launch
+		typed = Collections.unmodifiableMap(new LinkedHashMap<>(typed));
 		if (keyLoot == null) keyLoot = KeyLoot.WIKI;
 	}
 
@@ -49,8 +51,16 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot) {
 				}
 			}
 		}
-		KeyLoot keyLoot = ConfigFile.GSON.fromJson(json.getAsJsonObject().get("keyLoot"), KeyLoot.class);
-		return new CalculatorSettings(values, keyLoot);
+		return new CalculatorSettings(values, keyLoot(json.getAsJsonObject().get("keyLoot")));
+	}
+
+	// a bad one throws, which would drop the typed numbers on the next save
+	private static KeyLoot keyLoot(JsonElement json) {
+		try {
+			return ConfigFile.GSON.fromJson(json, KeyLoot.class);
+		} catch (RuntimeException e) {
+			return null;
+		}
 	}
 
 	public CalculatorSettings withTyped(String key, Double value) {

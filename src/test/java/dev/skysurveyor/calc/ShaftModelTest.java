@@ -174,6 +174,11 @@ class ShaftModelTest {
 		assertEquals(0, free.row("JASP").campfireFrom(0));
 		assertNull(free.row("RUBY").campfireFrom(0));
 		// green from 1st count >= close call band
+		// 0 + 0 typed: no div by 0 (review 1.4)
+		Map<NumberId, Double> noLoop = nick();
+		noLoop.put(NumberId.SPAWN, 0.0);
+		noLoop.put(NumberId.NOT_MINING, 0.0);
+		assertEquals(true, Double.isFinite(ShaftModel.run(numbers(noLoop, "PERI"), PRICES, CAMPFIRE, DATA).leaving()));
 		assertEquals(1, guide.row("JASP").mineFrom());
 		assertEquals(2, guide.row("PERI").mineFrom());
 		assertNull(guide.row("JADE").mineFrom());

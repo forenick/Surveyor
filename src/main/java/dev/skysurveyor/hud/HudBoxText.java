@@ -567,6 +567,8 @@ public final class HudBoxText {
 
 	private static String formatted(HudValue value, Range range, int format, Object v) {
 		String text = HudFormat.format(value.kind(), format, v);
+		// gains +, like the entry title + key corpses
+		if (value.signed() && v instanceof Number n && Math.round(n.doubleValue()) > 0) text = "+" + text;
 		return v == null ? text : text + suffix(value, range);
 	}
 

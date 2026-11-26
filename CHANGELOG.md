@@ -4,6 +4,20 @@
 
 ## Unreleased
 
+### 0.27.0-alpha.18
+
+- Fixed a crash when hovering a key corpse cell on the Guide tab while a gem has no price.
+- Fixed typing on the Guide tab after Enter, an undo or clicking from one number to the next.
+- Esc in a Guide number saves it, a second Esc closes the journal. Closing the journal while typing keeps the number too.
+- The Guide tab updates right after you change Key corpse loot in Settings or the Fiesta changes.
+- "1,5" is read as 1.5, "1,500" as 1500.
+- Key corpses counts the minutes a placed campfire adds.
+- Campfire shows "no price" when a campfire has no price, and the Campfire gain line stays empty.
+- Shaft gain, Campfire gain, Key corpses and the entry title show for players who mine other gems than the BP9 ones.
+- The Guide tab says so when it couldn't work out your numbers.
+- Shaft gain and Campfire gain show a + when above 0. Their colour preset uses your Close call.
+- Small Guide tab fixes: a gem's layouts stay in one column, the tiles fill the row before prices load, very large typed numbers are refused.
+
 ### 0.27.0-alpha.17
 
 - The guide updates in the background, no more short freezes when it does.

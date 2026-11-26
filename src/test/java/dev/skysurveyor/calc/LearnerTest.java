@@ -446,6 +446,17 @@ class LearnerTest {
 		assertNull(NumberId.EFFICIENCY.parse("150"), "over 100%");
 		assertNull(NumberId.TICKS_4000.parse("0"));
 		assertNull(NumberId.SPAWN.parse("abc"));
+		// a comma w/ 3 digits after = thousands, else the decimal point (review 3.5)
+		assertEquals(1_500_000, NumberId.COINS_PER_SPAWN.parse("1,500,000"), 1e-6);
+		assertEquals(1_500_000, NumberId.COINS_PER_SPAWN.parse("1,5m"), 1e-6);
+		assertEquals(1_500_000, NumberId.COINS_PER_SPAWN.parse("1,500k"), 1e-6);
+		assertEquals(10.5, NumberId.TICKS_4000.parse("10,5"), 1e-9);
+		assertEquals(0.645, NumberId.EFFICIENCY.parse("64,5%"), 1e-9);
+		assertNull(NumberId.PER_CORPSE.parse("1,5,2"));
+		assertNull(NumberId.PER_CORPSE.parse("1,5.2"));
+		// a typo cant blow the table up
+		assertNull(NumberId.COINS_PER_SPAWN.parse("1e300"));
+		assertNull(NumberId.PER_CORPSE.parse("1000"));
 		assertEquals("12:50", NumberId.FREEZE.format(770));
 		assertEquals("1m 44s", NumberId.SPAWN.format(104));
 	}

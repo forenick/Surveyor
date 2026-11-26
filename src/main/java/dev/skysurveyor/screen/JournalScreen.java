@@ -269,7 +269,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		if (pbs.busy()) return true;
 		FocusHandler focus = root == null ? null : root.focusHandler();
 		UIComponent focused = focus == null ? null : focus.focused();
-		return focused instanceof TextBoxComponent && focused.hasParent();
+		// a box dropped by a rebuild keeps its own parent
+		return focused instanceof TextBoxComponent && focused.root() == root;
 	}
 
 	// nothing may index the old lists
@@ -316,7 +317,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			rebuild(true);
 			return;
 		}
-		// built off thread, lands later
+		// built off thread, lands later. refresh catches settings + fiesta changes
+		if (tab == Tab.GUIDE && !viewing) Surveyor.GUIDE.refresh();
 		if (tab == Tab.GUIDE && !viewing && guide.stale() && !busy()) {
 			rebuild(true);
 			return;
@@ -361,6 +363,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	private boolean stepBack() {
+		// typed number saved, 2nd esc closes
+		if (!viewing && tab == Tab.GUIDE && guide.enter()) return true;
 		// pb dropdown, builder, edit mode first
 		if (!viewing && tab == Tab.STATS && pbs.stepBack()) {
 			rebuild(true);
@@ -376,6 +380,13 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		}
 		rebuild(true);
 		return true;
+	}
+
+	// closed or settings opened mid typing
+	@Override
+	public void removed() {
+		guide.saveTyped();
+		super.removed();
 	}
 
 	@Override
@@ -462,6 +473,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		builtHeight = height;
 		sideScroll = null;
 		pbs.beforeBuild();
+		// owo keeps focus on removed boxes
+		if (root.focusHandler() != null) root.focusHandler().focus(null, null);
 		root.clearChildren();
 		shaftRows.clear();
 		shiftTips.clear();
@@ -493,6 +506,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		footerLines().forEach(line -> footer.child(label(line)));
 		root.child(footer);
 		if (!viewing && tab == Tab.STATS) pbs.buildBuilder(root);
+		if (!viewing && tab == Tab.GUIDE) guide.refocus(root.focusHandler());
 		revealSelected = false;
 	}
 

@@ -47,12 +47,12 @@ public record Verdict(State state, double gain) {
 	// coins vs leaving, null = nothing to say. placed = used already, next adds less
 	public static Double campfire(ShaftModel.Guide guide, YourNumbers numbers, ShaftId id, List<Corpse> corpses, int placed) {
 		ShaftModel.Row row = row(guide, numbers, id, corpses);
-		if (row == null || row.perFine() == null) return null;
+		if (row == null || row.perFine() == null || guide.campfireCost() == null) return null;
 		double extra = ColdModel.campfireSeconds(guide.freeze(), placed + 1) - ColdModel.campfireSeconds(guide.freeze(), placed);
 		return extra * row.lapis().get(lapis(corpses)).extraSecond() - guide.campfireCost();
 	}
 
-	// unlooted key corpse looted now. left = share of mining time ahead
+	// unlooted key corpse looted now. left = share of mining time ahead, over 1 w/ a campfire placed
 	public static Double key(ShaftModel.Guide guide, YourNumbers numbers, ShaftId id, List<Corpse> corpses, String corpseType, double left) {
 		ShaftModel.Row row = row(guide, numbers, id, corpses);
 		if (row == null) return null;
@@ -60,7 +60,7 @@ public record Verdict(State state, double gain) {
 		Double atStart = guide.keyGain(row, lapis, corpseType);
 		if (atStart == null) return null;
 		double pristine = row.lapis().get(lapis).pristine();
-		return atStart - pristine * (1 - Math.max(0, Math.min(1, left)));
+		return atStart - pristine * (1 - Math.max(0, left));
 	}
 
 	// setup left out

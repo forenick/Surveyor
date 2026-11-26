@@ -51,6 +51,8 @@ public final class LiveGuide {
 	private Built last;
 	// goes up when a build lands
 	private int version;
+	// last build threw
+	private boolean failed;
 	// worker only. LiveMoney's cache is client thread only
 	private final Map<JournalEntry, ShaftValue> values = new IdentityHashMap<>();
 	private final Map<MiningEntry, Double> outside = new IdentityHashMap<>();
@@ -97,6 +99,11 @@ public final class LiveGuide {
 		return version;
 	}
 
+	// the log has why. next input change retries
+	public boolean failed() {
+		return failed;
+	}
+
 	// breaks split sessions too
 	private record Inputs(int entries, JournalEntry firstEntry, int mining, MiningEntry firstMining, int breaks, BreakEntry firstBreak,
 			int changes, Map<String, Double> typed, KeyLoot keyLoot, StatsRange range, Fiesta.State fiesta) {
@@ -141,8 +148,8 @@ public final class LiveGuide {
 		pending = false;
 		built = snapshot.inputs();
 		builtAt = snapshot.millis();
-		if (result == null) return;
-		last = result;
+		failed = result == null;
+		if (result != null) last = result;
 		version++;
 	}
 

@@ -30,6 +30,7 @@ import org.slf4j.LoggerFactory;
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.calc.FreezeClock;
 import dev.skysurveyor.calc.GuideText;
+import dev.skysurveyor.calc.NumberId;
 import dev.skysurveyor.calc.ShaftModel;
 import dev.skysurveyor.calc.Verdict;
 import dev.skysurveyor.calc.YourNumbers;
@@ -313,9 +314,11 @@ public final class LiveHud {
 		HudSums.AllTime coins = sums.allTime();
 		// editor shows every pb in its value list
 		boolean wantPbs = pbsDrawn || client.gui.screen() instanceof EditHudScreen;
-		// one change check per refresh, only in a shaft
-		ShaftModel.Guide guide = shaft == null || shaft.id() == null ? null : Surveyor.GUIDE.guide();
+		// one change check per refresh, so the next shaft's title has a fresh guide
+		Surveyor.GUIDE.refresh();
+		ShaftModel.Guide guide = shaft == null || shaft.id() == null ? null : Surveyor.GUIDE.cachedGuide();
 		YourNumbers numbers = guide == null ? null : Surveyor.GUIDE.cachedNumbers();
+		if (Surveyor.GUIDE.cachedNumbers() != null) HudRules.closeCall(Surveyor.GUIDE.cachedNumbers().get(NumberId.CLOSE_CALL));
 		data = HudData.live(totals.withBreaks(breaks), allTime, thisShaft, journal.spawnTimerMillis(now), shaft, now, ShaftNames.defaults(),
 				metalTier)
 				.lastShaft(lastEntry, ShaftNames.defaults())

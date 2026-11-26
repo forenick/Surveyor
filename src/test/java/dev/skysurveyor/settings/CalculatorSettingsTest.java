@@ -48,4 +48,13 @@ class CalculatorSettingsTest {
 		assertEquals(null, Layouts.layoutOf("efficiency_cole"));
 		assertEquals(null, Layouts.layoutOf("setup_PERI_2"));
 	}
+
+	// review 4.2 + 4.3
+	@Test
+	void aBadKeyLootKeepsTheTypedNumbersInOrder() {
+		CalculatorSettings settings = CalculatorSettings.read(JsonParser.parseString("{\"typed\":{\"spawn\":100,\"setup\":70,"
+				+ "\"efficiency\":0.6,\"freeze\":700},\"keyLoot\":{\"x\":1}}"));
+		assertEquals(CalculatorSettings.KeyLoot.WIKI, settings.keyLoot());
+		assertEquals(java.util.List.of("spawn", "setup", "efficiency", "freeze"), java.util.List.copyOf(settings.typed().keySet()));
+	}
 }

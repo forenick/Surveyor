@@ -72,8 +72,10 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 	}
 
 	// own pace, so a verdict means something (calculator-design.md)
+	// any gems ticks, rest scale from them like on the guide tab
 	public boolean ownPace() {
-		return own(NumberId.EFFICIENCY) && (own(NumberId.GEMS_PER_BLOCK) || fiesta.scaled(NumberId.GEMS_PER_BLOCK)) && own(NumberId.TICKS_4000);
+		return own(NumberId.EFFICIENCY) && (own(NumberId.GEMS_PER_BLOCK) || fiesta.scaled(NumberId.GEMS_PER_BLOCK))
+				&& (own(NumberId.TICKS_4000) || own(NumberId.TICKS_3500) || own(NumberId.TICKS_3000) || own(NumberId.TICKS_2500));
 	}
 
 	private boolean own(NumberId id) {

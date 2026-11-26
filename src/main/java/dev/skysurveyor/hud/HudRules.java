@@ -20,6 +20,8 @@ import dev.skysurveyor.hud.HudValue.Range;
 
 // typed colour rules, one a line: {value} > number or {value} &c
 public final class HudRules {
+	// guide's close call, live hud keeps it current. 1M = its starting value
+	private static volatile double closeCall = 1_000_000;
 	private static final Pattern RULE = Pattern.compile("\\s*\\{([^{}]*)}\\s*(>=|<=|!=|==|≥|≤|≠|>|<|=)\\s*(.*?)\\s*((?:&.)*)\\s*",
 			Pattern.CASE_INSENSITIVE);
 	private static final String[] COLOR_WORDS = {"black", "dark blue", "dark green", "dark aqua", "dark red", "purple",
@@ -232,10 +234,21 @@ public final class HudRules {
 			case SHAFT_COLD -> List.of(tag(value) + " <= " + HudColors.COLD_RED + " &c", tag(value) + " <= " + HudColors.COLD_YELLOW + " &e");
 			// last minute, display choice
 			case FREEZE_IN -> List.of(tag(value) + " < 1:00 &c");
-			// guides close call band default. red < 0, yellow up to the band
-			case SHAFT_GAIN, CAMPFIRE_GAIN -> List.of(tag(value) + " >= 1M &a", tag(value) + " < 0 &c", tag(value) + " < 1M &e");
+			// red < 0, yellow up to the typed close call band
+			case SHAFT_GAIN, CAMPFIRE_GAIN -> {
+				String band = HudFormat.format(HudValue.Kind.COINS, 2, closeCall());
+				yield List.of(tag(value) + " >= " + band + " &a", tag(value) + " < 0 &c", tag(value) + " < " + band + " &e");
+			}
 			default -> List.of();
 		};
+	}
+
+	private static double closeCall() {
+		return closeCall;
+	}
+
+	public static void closeCall(double value) {
+		closeCall = value;
 	}
 
 	private static String tag(HudValue value) {

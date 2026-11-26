@@ -274,6 +274,11 @@ public enum HudValue {
 		return kind;
 	}
 
+	// shown w/ a + when above 0
+	public boolean signed() {
+		return this == SHAFT_GAIN || this == CAMPFIRE_GAIN;
+	}
+
 	public String defaultPrefix() {
 		return defaultPrefix;
 	}

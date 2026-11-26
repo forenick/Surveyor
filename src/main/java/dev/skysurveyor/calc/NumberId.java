@@ -140,8 +140,8 @@ public enum NumberId {
 
 	// null = not a number this takes. "1:44", "104", "64%", "1.4M", "500k"
 	public Double parse(String text) {
-		String t = text.strip().toLowerCase(Locale.ROOT).replace(",", "").replace(" ", "");
-		if (t.isEmpty()) return null;
+		String t = commas(text.strip().toLowerCase(Locale.ROOT).replace(" ", ""));
+		if (t == null || t.isEmpty()) return null;
 		try {
 			Double value = switch (kind) {
 				case SECONDS -> parseSeconds(t);
@@ -155,6 +155,14 @@ public enum NumberId {
 		}
 	}
 
+	// "1,500" = 1500, "1,5" = 1.5. null = can't tell
+	static String commas(String t) {
+		if (!t.contains(",")) return t;
+		if (t.matches("[^,]*\\d(,\\d{3}(?!\\d)[^,]*)+")) return t.replace(",", "");
+		if (t.indexOf(',') == t.lastIndexOf(',') && !t.contains(".")) return t.replace(',', '.');
+		return null;
+	}
+
 	// typed or hand edited in config.json
 	public boolean valid(double value) {
 		return Double.isFinite(value) && value >= 0 && inRange(value);
@@ -166,7 +174,10 @@ public enum NumberId {
 			case PERCENT -> value <= (this == SPREAD ? 2 : 1);
 			case TICKS -> value >= 1 && value <= 200;
 			case SECONDS -> this == FREEZE ? value >= 60 && value <= 7200 : value <= 7200;
-			default -> true;
+			// so a typo cant blow the table up. display choice
+			case COINS -> value <= 1e12;
+			case DECIMAL -> value <= 100;
+			case ROUGH -> value <= 1000;
 		};
 	}
 
