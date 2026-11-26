@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.27.0-alpha.21
+- Guide: Past shafts button shows what your mined shafts made against what the list says
+
 ### 0.27.0-alpha.20
 - Guide: a shaft ends when its route is done, so short layouts like Citrine count for less
 - Guide: Route blocks per layout under the Per layout button, tracked from shafts you leave with cold left

@@ -79,6 +79,21 @@ public class ScreenShots implements FabricClientGameTest {
 				context.waitTicks(5);
 				context.takeScreenshot("guide-layout-tip-scale" + scale);
 				parkCursor(context);
+				if (scale == 2) {
+					clickButton(context, "Per layout");
+					context.waitTicks(5);
+					clickButton(context, "Past shafts");
+					context.waitTicks(10);
+					hoverLabel(context, "Mine from");
+					context.getInput().scroll(-60);
+					context.waitTicks(10);
+					parkCursor(context);
+					context.waitTicks(5);
+					context.takeScreenshot("guide-past-scale" + scale);
+					clickButton(context, "Past shafts");
+					clickButton(context, "Per layout");
+					context.waitTicks(5);
+				}
 
 				context.setScreen(() -> new SettingsScreen(null));
 				context.waitTicks(10);

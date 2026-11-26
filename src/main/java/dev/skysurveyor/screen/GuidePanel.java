@@ -31,6 +31,7 @@ import dev.skysurveyor.calc.Layouts;
 import dev.skysurveyor.calc.Learner;
 import dev.skysurveyor.calc.LiveGuide;
 import dev.skysurveyor.calc.NumberId;
+import dev.skysurveyor.calc.PastShafts;
 import dev.skysurveyor.calc.ShaftModel;
 import dev.skysurveyor.calc.Verdict;
 import dev.skysurveyor.calc.YourNumbers;
@@ -78,6 +79,11 @@ final class GuidePanel {
 	private int shown = -1;
 	// closed till asked for, kept while the game runs. display choice (nick 11-26)
 	private static boolean layoutsOpen;
+	private static boolean pastOpen;
+	// newest shown. display choice
+	private static final int PAST_ROWS = 12;
+	// off by more = yellow. display choice
+	private static final double PAST_OFF = 0.10;
 	// key of the box to focus after the rebuild
 	private String refocus;
 
@@ -140,6 +146,7 @@ final class GuidePanel {
 			column.child(layoutPanel(yours, inner, false));
 			column.child(layoutPanel(yours, inner, true));
 		}
+		if (pastOpen) column.child(pastPanel(inner));
 		KeptScroll scroll = screen.scroll(Sizing.fill(100), Sizing.fill(100), column);
 		scroll.tag("guide");
 		column.padding(Insets.right(KeptScroll.GUTTER));
@@ -525,6 +532,14 @@ final class GuidePanel {
 			tip(layouts, List.of("§fPer layout", "§7" + (layoutsOpen ? "Hide" : "Show") + " your Efficiency and route length", "§7in each shaft layout, under your numbers"));
 			bar.child(layouts);
 		}
+		var past = PackButton.button(Component.literal((pastOpen ? "§e" : "§f") + "Past shafts"), b -> {
+			pastOpen = !pastOpen;
+			fields.clear();
+			screen.rebuild(true);
+		});
+		past.verticalSizing(Sizing.fixed(14));
+		tip(past, List.of("§fPast shafts", "§7" + (pastOpen ? "Hide" : "Show") + " what your mined shafts made", "§7against what this list says"));
+		bar.child(past);
 		boolean anyTyped = yours.numbers().values().stream().anyMatch(n -> n.source() == Source.SET)
 				|| yours.layouts().values().stream().anyMatch(l -> l.efficiency().source() == Source.SET || l.route().source() == Source.SET);
 		if (anyTyped) {
@@ -652,6 +667,45 @@ final class GuidePanel {
 		String name = Layouts.groupName(names, layout, GameData.defaults());
 		return row(name, Layouts.format(mine.efficiency().value()), mine.efficiency(), NumberId.EFFICIENCY, Layouts.typedKey(layout), width, index,
 				layoutTip(name, mine, layout, yours, names));
+	}
+
+	private FlowLayout pastPanel(int inner) {
+		PastShafts.Check check = Surveyor.GUIDE.cachedPast();
+		ShaftNames names = ShaftNames.defaults();
+		FlowLayout panel = panel(Sizing.fill(100), "Past shafts", List.of("§fPast shafts", "§7Your mined shafts in the range: what the list",
+				"§7says for that layout and corpse count, against", "§7what you made. Gems and other drops at today's", "§7prices, corpse loot left out",
+				"§8Your numbers come from these shafts, so they", "§8even out. How far single shafts are off is the news"));
+		if (check.lines().isEmpty()) {
+			panel.child(label("§8No mined shafts in the range yet"));
+			return panel;
+		}
+		double off = check.medianOff();
+		panel.child(label("§7Over " + check.lines().size() + (check.lines().size() == 1 ? " shaft" : " shafts") + " you made §f"
+				+ Format.percent(Math.abs(off)) + (off >= 0 ? " more" : " less") + " §7than the list says, in the middle one"));
+		int index = 0;
+		for (PastShafts.Line line : check.lines()) {
+			if (index >= PAST_ROWS) break;
+			FlowLayout row = new HoverFlow(Sizing.fill(100), Sizing.fixed(ROW), HoverFlow.ROW);
+			row.verticalAlignment(VerticalAlignment.CENTER);
+			row.gap(8);
+			row.padding(Insets.horizontal(2));
+			if (index % 2 == 1) row.surface(Surface.flat(0x08FFFFFF));
+			GameData.Layout layout = GameData.defaults().layout(line.entry().shaftId());
+			String name = layout == null ? names.name(line.entry().shaftType()) : Layouts.name(names, layout);
+			LabelComponent title = label("§" + colour(names, line.entry().shaftType()) + name + " §8" + line.looted() + " looted, "
+					+ Format.ago(System.currentTimeMillis() - line.entry().enteredAt()));
+			title.horizontalSizing(Sizing.expand());
+			row.child(title);
+			row.child(label("§7List §f" + Coins.format(line.predicted())));
+			row.child(label("§7Made §6" + Coins.format(line.made())));
+			LabelComponent diff = label((Math.abs(line.off()) > PAST_OFF ? "§e" : "§7") + (line.off() >= 0 ? "+" : "-") + Format.percent(Math.abs(line.off())));
+			diff.horizontalSizing(Sizing.fixed(30));
+			row.child(diff);
+			panel.child(row);
+			index++;
+		}
+		if (check.lines().size() > PAST_ROWS) panel.child(label("§8The newest " + PAST_ROWS + " of " + check.lines().size()));
+		return panel;
 	}
 
 	private FlowLayout routeRow(GameData.Layout layout, YourNumbers yours, ShaftNames names, int width, int index) {

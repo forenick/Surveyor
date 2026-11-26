@@ -94,6 +94,11 @@ public final class LiveGuide {
 		return last == null ? null : last.guide;
 	}
 
+	// no rebuild. mined shafts in the range vs the guide
+	public PastShafts.Check cachedPast() {
+		return last == null ? PastShafts.Check.NONE : last.past;
+	}
+
 	// screens redraw when it moves
 	public int version() {
 		return version;
@@ -114,7 +119,7 @@ public final class LiveGuide {
 			PriceRules rules, long patchStart) {
 	}
 
-	private record Built(YourNumbers numbers, ShaftModel.Guide guide) {
+	private record Built(YourNumbers numbers, ShaftModel.Guide guide, PastShafts.Check past) {
 	}
 
 	// cheap if nothing changed, the build runs on the worker
@@ -182,7 +187,9 @@ public final class LiveGuide {
 		}, in.typed(), s.patchStart(), TextPatterns.defaults(), in.fiesta(), rules == null ? null : rules.sell(GLOSSY), s.entries()),
 				GameData.defaults());
 		if (rules != null) numbers = withKeyLoot(numbers, rules, in.keyLoot());
-		return new Built(numbers, run(numbers, rules));
+		ShaftModel.Guide guide = run(numbers, rules);
+		List<JournalEntry> ranged = StatsRange.flat(in.range().sessions(sessions, s.millis()), SessionSummary::entries);
+		return new Built(numbers, guide, PastShafts.check(ranged, values::get, guide, in.fiesta(), GameData.defaults()));
 	}
 
 	// null = no prices yet. key loot already picked (withKeyLoot)

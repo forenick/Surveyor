@@ -3,6 +3,7 @@ package dev.skysurveyor.calc;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 import org.junit.jupiter.api.Test;
 
@@ -236,6 +237,30 @@ class LearnerTest {
 	}
 
 	// 760k scrap + glossy at 1M each
+	// the list vs what the shafts made: gems + other drops, corpse loot out
+	@Test
+	void pastShaftsAgainstTheGuide() {
+		List<JournalEntry> entries = new ArrayList<>();
+		for (int i = 0; i < 3; i++) entries.add(mined(i * 1_000_000L, i, 0.15 + 0.01 * i));
+		// skipped: not in
+		entries.add(EntryBuilder.entry().sessionId(1).enteredAt(9_000_000L).shaftId("PERI_1").durationMillis(30_000).build());
+		YourNumbers numbers = learn(List.of(new SessionSummary(1, entries)), Map.of());
+		ShaftModel.Guide guide = ShaftModel.run(numbers, ShaftModelTest.PRICES, null, DATA);
+		Function<JournalEntry, ShaftValue> made = e -> new ShaftValue(List.of(new Line(Part.MINED, "Jasper", 1, 10_000_000.0),
+				new Line(Part.OTHER, "Coal", 1, 500_000.0), new Line(Part.CORPSES, "Loot", 1, 9_000_000.0)), List.of());
+		PastShafts.Check check = PastShafts.check(entries, made, guide, null, DATA);
+		assertEquals(3, check.lines().size());
+		// newest first, its 2 looted corpses pick the 2l cell of its layout
+		PastShafts.Line newest = check.lines().getFirst();
+		assertEquals(2, newest.looted());
+		assertEquals(guide.row("JASP", "1").lapis().get(2).coins(), newest.predicted(), 1e-6);
+		assertEquals(10_500_000, newest.made(), 1e-6);
+		assertEquals(10_500_000 / newest.predicted() - 1, newest.off(), 1e-9);
+		assertEquals(check.lines().get(1).off(), check.medianOff(), 1e-9);
+		// no prices = nothing to hold it against
+		assertEquals(0, PastShafts.check(entries, made, null, null, DATA).lines().size());
+	}
+
 	private static ShaftValue value(JournalEntry entry) {
 		long glossy = entry.otherDrops().getOrDefault(ShaftValue.GLOSSY, 0L);
 		return new ShaftValue(List.of(new Line(Part.SCRAP, "Suspicious Scrap", 1, 760_000.0),
