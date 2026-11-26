@@ -237,19 +237,20 @@ class ShaftModelTest {
 		YourNumbers yours = numbers(v, "PERI").withLayouts(Map.of("PERI_1", layout(0.61, 0.5), "PERI_2", layout(0.66, 0.25),
 				"PERI_C", layout(0.70, 0.25), "JADE_1", layout(0.70, 1)));
 		ShaftModel.Guide guide = ShaftModel.run(yours, PRICES, CAMPFIRE, DATA);
-		assertEquals(54_803_078.5, guide.perHour(guide.leaving()), 1);
+		// best loop picks per layout since alpha.20 (peridot crystal yes, peridot 1 no)
+		assertEquals(54_928_998.8, guide.perHour(guide.leaving()), 1);
 		assertEquals(53_091_795.4, guide.perHour(guide.greenOnly()), 1);
 		assertEquals(0.147761, guide.minedShare(), 1e-6);
-		assertEquals(0.231652, guide.closeShare(), 1e-6);
-		double[][] expected = {{59687.7, 765653.9, 1471620.2, 2177586.4, 2883552.7}, {-415636.9, 261107.0, 937851.0, 1614595.0, 2291338.9},
-				{-1777145.8, -1184105.5, -591065.2, 1975.2, 595015.5}};
+		assertEquals(0.223725, guide.closeShare(), 1e-6);
+		double[][] expected = {{31355.6, 737321.8, 1443288.1, 2149254.3, 2855220.6}, {-443969.0, 232775.0, 909518.9, 1586262.9, 2263006.9},
+				{-1805477.8, -1212437.5, -619397.2, -26356.9, 566683.4}};
 		String[] gems = {"JASP", "PERI", "JADE"};
 		for (int i = 0; i < gems.length; i++) {
 			for (int k = 0; k <= 4; k++) assertEquals(expected[i][k], guide.row(gems[i]).lapis().get(k).gain(), 0.5, gems[i] + " " + k);
 		}
 		// the shaft u are in: its own layout, vs the same leaving
-		double[][] own = {{-1012959.3, -372937.8, 267083.6, 907105.0, 1547126.4}, {-159641.6, 532840.6, 1225322.7, 1917804.9, 2610287.1},
-				{523012.5, 1257463.3, 1991914.1, 2726364.9, 3460815.7}};
+		double[][] own = {{-1041291.3, -401269.9, 238751.5, 878772.9, 1518794.3}, {-187973.7, 504508.5, 1196990.7, 1889472.9, 2581955.1},
+				{494680.4, 1229131.2, 1963582.0, 2698032.8, 3432483.6}};
 		String[] variants = {"1", "2", "C"};
 		for (int i = 0; i < variants.length; i++) {
 			for (int k = 0; k <= 4; k++) assertEquals(own[i][k], guide.row("PERI", variants[i]).lapis().get(k).gain(), 0.5, variants[i] + " " + k);
@@ -260,13 +261,50 @@ class ShaftModelTest {
 		// no number for the layout = its gem
 		assertEquals(guide.row("JASP"), guide.row("JASP", "1"));
 		assertEquals(guide.row("PERI"), guide.row("PERI", null));
-		// the crystal is green from 1l (+1.26M), type 1 only from 4l (+907k at 3)
+		// the crystal is green from 1l (+1.23M), type 1 only from 4l (+879k at 3)
 		assertEquals(1, guide.row("PERI", "C").mineFrom());
 		assertEquals(4, guide.row("PERI", "1").mineFrom());
 	}
 
+	private static YourNumbers.LayoutNum layout(double efficiency, double weight, double route) {
+		return new YourNumbers.LayoutNum(new Num(efficiency, Source.TRACKED, efficiency, 3, "shafts"), new Num(route, Source.CALCULATED, null, 0, null),
+				weight, 0, 0);
+	}
+
+	// guide_model.py "routes": u leave when the route is done
+	@Test
+	void aShortRouteEndsTheShaftEarly() {
+		Map<NumberId, Double> v = nick();
+		v.put(NumberId.BACK_MINED, 82.0);
+		YourNumbers yours = numbers(v, "PERI").withLayouts(Map.of("CITR_1", layout(0.65, 0.5, 784), "CITR_2", layout(0.65, 0.5, 556),
+				"PERI_2", layout(0.66, 1, 1394), "JADE_1", layout(0.64, 1, 1100)));
+		ShaftModel.Guide guide = ShaftModel.run(yours, PRICES, CAMPFIRE, DATA);
+		assertEquals(54_900_687.2, guide.perHour(guide.leaving()), 1);
+		assertEquals(54_109_599.5, guide.perHour(guide.greenOnly()), 1);
+		assertEquals(0.193016, guide.minedShare(), 1e-6);
+		assertEquals(0.140640, guide.closeShare(), 1e-6);
+		double[][] expected = {{-952491.2, -543765.7, -135040.3, 273685.2, 682410.7}, {-181603.6, 510878.6, 1203360.8, 1895843.0, 2588325.2},
+				{-2490245.1, -2042883.9, -1595522.7, -1148161.5, -700800.3}};
+		String[] gems = {"CITR", "PERI", "JADE"};
+		for (int i = 0; i < gems.length; i++) {
+			for (int k = 0; k <= 4; k++) assertEquals(expected[i][k], guide.row(gems[i]).lapis().get(k).gain(), 0.5, gems[i] + " " + k);
+		}
+		// citrine 1: 784 blocks are done after 9:11, he took 9:45 and 8:21 (research/17 s9)
+		assertEquals(550.978, guide.row("CITR", "1").lapis().getFirst().seconds(), 0.001);
+		assertEquals(411.683, guide.row("CITR", "2").lapis().getFirst().seconds(), 0.001);
+		assertEquals(156802.1, guide.row("CITR", "1").lapis().get(2).gain(), 0.5);
+		assertEquals(-87701.5, guide.row("CITR", "2").lapis().get(3).gain(), 0.5);
+		// a route he never finishes changes nothing
+		assertEquals(755, guide.row("PERI", "2").lapis().getFirst().seconds(), 1e-9);
+		// no campfire on a route thats done b4 the freeze: only its cost
+		assertEquals(-CAMPFIRE, guide.row("CITR").lapis().get(4).campfire(), 1e-6);
+		assertEquals(-1797844.7, guide.row("PERI").lapis().get(4).campfire(), 0.5);
+	}
+
 	@Test
 	void gemLayouts() {
+		assertEquals(784, DATA.layout("CITR_1").route());
+		assertEquals(804, DATA.layout("PERI_C").route());
 		assertEquals("PERI", DATA.layout("PERI_2").gem());
 		assertEquals("2", DATA.layout("PERI_2").variant());
 		assertEquals(24, DATA.layouts().size());

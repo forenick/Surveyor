@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.27.0-alpha.20
+- Guide: a shaft ends when its route is done, so short layouts like Citrine count for less
+- Guide: Route blocks per layout under the Per layout button, tracked from shafts you leave with cold left
+- Guide: no campfire on a shaft whose route ends before you freeze
+
 ### 0.27.0-alpha.19
 - Guide: Efficiency per layout is behind a button next to Your numbers
 - Guide: one Efficiency for all BP9 crystal shafts, one for BP7 and one for BP6

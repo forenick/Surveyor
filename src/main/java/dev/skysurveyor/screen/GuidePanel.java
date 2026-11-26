@@ -82,15 +82,15 @@ final class GuidePanel {
 	private String refocus;
 
 	private static final class Field {
-		final NumberId id;
+		final java.util.function.Function<String, Double> parse;
 		// config.json key, per fiesta state for 3
 		final String key;
 		final TextBoxComponent box;
 		final String shown;
 		boolean wasFocused;
 
-		Field(NumberId id, String key, TextBoxComponent box, String shown) {
-			this.id = id;
+		Field(java.util.function.Function<String, Double> parse, String key, TextBoxComponent box, String shown) {
+			this.parse = parse;
 			this.key = key;
 			this.box = box;
 			this.shown = shown;
@@ -136,7 +136,10 @@ final class GuidePanel {
 		column.child(worth == null ? noPrices() : table(yours, worth, inner));
 		column.child(numbersBar(yours, inner));
 		column.child(segments(yours, inner));
-		if (layoutsOpen && !yours.layouts().isEmpty()) column.child(layoutPanel(yours, inner));
+		if (layoutsOpen && !yours.layouts().isEmpty()) {
+			column.child(layoutPanel(yours, inner, false));
+			column.child(layoutPanel(yours, inner, true));
+		}
 		KeptScroll scroll = screen.scroll(Sizing.fill(100), Sizing.fill(100), column);
 		scroll.tag("guide");
 		column.padding(Insets.right(KeptScroll.GUTTER));
@@ -265,7 +268,7 @@ final class GuidePanel {
 				switch (col.key()) {
 					case "name" -> {
 						box.child(label("§" + colour(names, code) + row.gem().name()));
-						tip(box, gemTip(row, yours, names));
+						tip(box, gemTip(row, yours, names, worth));
 					}
 					case "ticks" -> box.child(label("§7" + NumberId.TICKS_4000.format(row.ticks())));
 					case "inside" -> box.child(label(row.perFine() == null ? "§8-" : "§f" + Coins.format(row.insidePerHour())));
@@ -333,7 +336,15 @@ final class GuidePanel {
 		};
 	}
 
-	private static List<String> gemTip(ShaftModel.Row row, YourNumbers yours, ShaftNames names) {
+	// null = u freeze b4 the route ends
+	private static String routeEnd(ShaftModel.Guide worth, String layout) {
+		ShaftModel.Row row = worth.layouts().get(layout);
+		if (row == null) return null;
+		double inside = row.lapis().getFirst().seconds();
+		return inside < worth.freeze() - 1 ? "route done after " + NumberId.FREEZE.format(inside) : null;
+	}
+
+	private static List<String> gemTip(ShaftModel.Row row, YourNumbers yours, ShaftNames names, ShaftModel.Guide worth) {
 		List<String> lines = new ArrayList<>();
 		lines.add("§f" + row.gem().name());
 		lines.add("§7" + NumberId.TICKS_4000.format(row.ticks()) + " ticks a block, " + NumberId.TICKS_4000.format(row.boostTicks()) + " in boost");
@@ -348,6 +359,8 @@ final class GuidePanel {
 			YourNumbers.LayoutNum num = yours.layouts().get(layout.id());
 			lines.add("§7" + Layouts.name(names, layout) + " §f" + Layouts.format(num.efficiency().value()) + " §8"
 					+ sourceName(num.efficiency().source()).toLowerCase(Locale.ROOT) + ", " + Format.percent(num.weight()) + " of them");
+			String end = routeEnd(worth, layout.id());
+			if (end != null) lines.add("§8  " + end);
 		}
 		return lines;
 	}
@@ -356,12 +369,13 @@ final class GuidePanel {
 		ShaftModel.Shaft shaft = row.lapis().get(k);
 		List<String> lines = new ArrayList<>();
 		lines.add("§f" + row.gem().name() + ", " + GuideText.lapis(k));
-		lines.add("§7" + NumberId.FREEZE.format(shaft.seconds()) + " inside until you freeze");
+		lines.add("§7" + NumberId.FREEZE.format(shaft.seconds())
+				+ (shaft.seconds() < worth.freeze() - 1 ? " inside on average, a route ends before you freeze" : " inside until you freeze"));
 		lines.add("");
 		lines.add("§7Gems §8" + Math.round(shaft.fine()) + " Fine §6+" + Coins.format(shaft.gems()));
 		lines.add("§7Other drops §6+" + Coins.format(shaft.other()));
-		lines.add("§7Leaving instead §c-" + Coins.format(worth.away() * worth.leaving()));
-		lines.add("§8" + NumberId.FREEZE.format(worth.away()) + " with the way back, at " + Coins.format(worth.perHour(worth.leaving())) + " / h");
+		lines.add("§7Leaving instead §c-" + Coins.format(shaft.away() * worth.leaving()));
+		lines.add("§8" + NumberId.FREEZE.format(shaft.away()) + " with the way back, at " + Coins.format(worth.perHour(worth.leaving())) + " / h");
 		lines.add("§8That is your loop with the yellow ones mined too");
 		lines.add("");
 		lines.add("§fGain over leaving " + GuideText.colour(shaft.gain(), worth.band()) + Coins.signed(shaft.gain()));
@@ -502,18 +516,17 @@ final class GuidePanel {
 		bar.child(title);
 		for (Source source : Source.values()) bar.child(legend(source));
 		if (!yours.layouts().isEmpty()) {
-			var layouts = PackButton.button(// full name doesnt fit on scale 4
-			Component.literal((layoutsOpen ? "§e" : "§f") + (inner < 560 ? "Layouts" : "Efficiency per layout")), b -> {
+			var layouts = PackButton.button(Component.literal((layoutsOpen ? "§e" : "§f") + "Per layout"), b -> {
 				layoutsOpen = !layoutsOpen;
 				fields.clear();
 				screen.rebuild(true);
 			});
 			layouts.verticalSizing(Sizing.fixed(14));
-			tip(layouts, List.of("§fEfficiency per layout", "§7" + (layoutsOpen ? "Hide" : "Show") + " your Efficiency in each shaft layout,", "§7under your numbers"));
+			tip(layouts, List.of("§fPer layout", "§7" + (layoutsOpen ? "Hide" : "Show") + " your Efficiency and route length", "§7in each shaft layout, under your numbers"));
 			bar.child(layouts);
 		}
 		boolean anyTyped = yours.numbers().values().stream().anyMatch(n -> n.source() == Source.SET)
-				|| yours.layouts().values().stream().anyMatch(l -> l.efficiency().source() == Source.SET);
+				|| yours.layouts().values().stream().anyMatch(l -> l.efficiency().source() == Source.SET || l.route().source() == Source.SET);
 		if (anyTyped) {
 			var reset = PackButton.button(Component.literal("§fReset all"), b -> {
 				fields.clear();
@@ -588,16 +601,19 @@ final class GuidePanel {
 	}
 
 	// filled down then across, a gems layouts stay together. crystals last, 1 row per group
-	private FlowLayout layoutPanel(YourNumbers yours, int inner) {
+	private FlowLayout layoutPanel(YourNumbers yours, int inner, boolean route) {
 		ShaftNames names = ShaftNames.defaults();
-		FlowLayout panel = panel(Sizing.fill(100), "Efficiency per layout", List.of("§fEfficiency per layout",
-				"§7Your Efficiency in each shaft layout: some have", "§7their gems closer together than others", "§8Click one to type your own"));
+		FlowLayout panel = route
+				? panel(Sizing.fill(100), "Route blocks per layout", List.of("§fRoute blocks per layout", "§7Gem blocks you break yourself until a layout's",
+						"§7route is done. You leave then, even with cold left", "§80 = no route, you mine until you freeze", "§8Click one to type your own"))
+				: panel(Sizing.fill(100), "Efficiency per layout", List.of("§fEfficiency per layout", "§7Your Efficiency in each shaft layout: some have",
+						"§7their gems closer together than others", "§8Click one to type your own"));
 		List<GameData.Layout> layouts = new ArrayList<>();
 		List<GameData.Layout> crystals = new ArrayList<>();
 		for (GameData.Layout layout : GameData.defaults().layouts()) {
 			if (!yours.layouts().containsKey(layout.id())) continue;
 			if (!Layouts.crystalGroup(layout)) layouts.add(layout);
-			else if (crystals.stream().noneMatch(c -> c.group().equals(layout.group()))) crystals.add(layout);
+			else if (crystals.stream().noneMatch(c -> route || c.group().equals(layout.group()))) crystals.add(layout);
 		}
 		int plain = layouts.size();
 		layouts.addAll(crystals);
@@ -622,7 +638,10 @@ final class GuidePanel {
 				row.child(column);
 				made++;
 			}
-			for (; i < end; i++) column.child(layoutRow(layouts.get(i), yours, names, columnWidth, column.children().size()));
+			for (; i < end; i++) {
+				column.child(route ? routeRow(layouts.get(i), yours, names, columnWidth, column.children().size())
+						: layoutRow(layouts.get(i), yours, names, columnWidth, column.children().size()));
+			}
 		}
 		panel.child(row);
 		return panel;
@@ -633,6 +652,40 @@ final class GuidePanel {
 		String name = Layouts.groupName(names, layout, GameData.defaults());
 		return row(name, Layouts.format(mine.efficiency().value()), mine.efficiency(), NumberId.EFFICIENCY, Layouts.typedKey(layout), width, index,
 				layoutTip(name, mine, layout, yours, names));
+	}
+
+	private FlowLayout routeRow(GameData.Layout layout, YourNumbers yours, ShaftNames names, int width, int index) {
+		Num num = yours.layouts().get(layout.id()).route();
+		String name = Layouts.routeName(names, layout);
+		String value = Layouts.formatRoute(num.value());
+		List<String> lines = new ArrayList<>();
+		lines.add("§f" + name);
+		lines.add("§7Gem blocks you break until the route is done");
+		lines.add("");
+		String soFar = num.tracked() == null ? null
+				: "§8Your " + num.basis() + (num.basis() == 1 ? " shaft" : " shafts") + " left early here: " + Layouts.formatRoute(num.tracked());
+		switch (num.source()) {
+			case SET -> {
+				lines.add("§eSet by you §f" + value);
+				if (soFar != null) lines.add(soFar);
+				lines.add("§8Right-click to undo");
+			}
+			case TRACKED -> lines.add("§aTracked §f" + value + " §8" + basis(num, false));
+			default -> {
+				lines.add("§9Calculated §f" + value);
+				lines.add("§8From the routes players use, simulated");
+				lines.add("§8Yours after " + Layouts.MIN_ROUTE_SHAFTS + " shafts here you leave with cold left");
+				if (soFar != null) lines.add(soFar);
+			}
+		}
+		ShaftModel.Guide worth = guide();
+		ShaftModel.Row row = worth == null ? null : worth.layouts().get(layout.id());
+		if (row != null && num.value() > 0) {
+			double inside = row.lapis().getFirst().seconds();
+			lines.add(inside < worth.freeze() - 1 ? "§7Done after §f" + NumberId.FREEZE.format(inside) + "§7, you freeze at " + NumberId.FREEZE.format(worth.freeze())
+					: "§7You freeze before it is done");
+		}
+		return row(name, value, num, Layouts::parseRoute, Layouts.routeKey(layout), width, index, lines);
 	}
 
 	private static List<String> layoutTip(String name, YourNumbers.LayoutNum mine, GameData.Layout layout, YourNumbers yours, ShaftNames names) {
@@ -681,6 +734,11 @@ final class GuidePanel {
 
 	// parseAs null = not typeable, plain text
 	private FlowLayout row(String name, String text, Num num, NumberId parseAs, String key, int width, int index, List<String> tip) {
+		return row(name, text, num, parseAs == null ? null : (java.util.function.Function<String, Double>) parseAs::parse, key, width, index, tip);
+	}
+
+	private FlowLayout row(String name, String text, Num num, java.util.function.Function<String, Double> parseAs, String key, int width, int index,
+			List<String> tip) {
 		FlowLayout row = new HoverFlow(Sizing.fill(100), Sizing.fixed(ROW), HoverFlow.ROW);
 		row.verticalAlignment(VerticalAlignment.CENTER);
 		row.gap(4);
@@ -863,7 +921,7 @@ final class GuidePanel {
 	void saveTyped() {
 		for (Field field : fields) {
 			String text = field.box.getValue();
-			Double value = text.equals(field.shown) ? null : field.id.parse(text);
+			Double value = text.equals(field.shown) ? null : field.parse.apply(text);
 			if (value != null) Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withTyped(field.key, value)));
 		}
 		fields.clear();

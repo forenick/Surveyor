@@ -12,6 +12,7 @@ import dev.skysurveyor.calc.YourNumbers.LayoutNum;
 import dev.skysurveyor.calc.YourNumbers.Num;
 import dev.skysurveyor.calc.YourNumbers.Source;
 import dev.skysurveyor.data.ShaftNames;
+import dev.skysurveyor.detection.Shaft;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.mining.Efficiency;
 import dev.skysurveyor.util.Format;
@@ -26,7 +27,61 @@ public final class Layouts {
 	// config.json keys, never rename: efficiency_PERI_2, efficiency_CRYS_9 (crystals per bp since alpha.19)
 	private static final Pattern KEY = Pattern.compile("^" + NumberId.EFFICIENCY.key() + "_([A-Z]{4}_\\w)$");
 
+	// route_CITR_1, route_CRYS (every crystal: 1 map, 1 route). own blocks, 0 = no limit
+	private static final String ROUTE = "route";
+	private static final Pattern ROUTE_KEY = Pattern.compile("^" + ROUTE + "_([A-Z]{4}(_\\w)?)$");
+	// left w/ cold to spare this often on a layout = its route ended (research/17 s9)
+	public static final int MIN_ROUTE_SHAFTS = 2;
+	// warmer than this at the exit = didnt leave for the cold. display choice
+	static final int ROUTE_COLD = -90;
+	// typo guard, the longest route is 1,937
+	private static final double MAX_ROUTE = 100_000;
+
 	private Layouts() {
+	}
+
+	public static String routeGroup(GameData.Layout layout) {
+		return crystalGroup(layout) ? "CRYS" : layout.id();
+	}
+
+	public static String routeKey(GameData.Layout layout) {
+		return ROUTE + "_" + routeGroup(layout);
+	}
+
+	// "Peridot 2", "Crystal"
+	public static String routeName(ShaftNames names, GameData.Layout layout) {
+		return crystalGroup(layout) ? "Crystal" : name(names, layout);
+	}
+
+	public static boolean isRouteKey(String key) {
+		return ROUTE_KEY.matcher(key).matches();
+	}
+
+	public static boolean validRoute(double value) {
+		return Double.isFinite(value) && value >= 0 && value <= MAX_ROUTE;
+	}
+
+	// null = not a block count. "784", "1,479"
+	public static Double parseRoute(String text) {
+		String t = NumberId.commas(text.strip().replace(" ", ""));
+		if (t == null || t.isEmpty()) return null;
+		try {
+			double value = Double.parseDouble(t);
+			return validRoute(value) ? value : null;
+		} catch (NumberFormatException e) {
+			return null;
+		}
+	}
+
+	public static String formatRoute(double blocks) {
+		return blocks <= 0 ? "0" : Format.number(Math.round(blocks));
+	}
+
+	// he left himself w/ cold to spare: the route was done
+	static boolean routeDone(JournalEntry entry) {
+		Shaft.ExitReason exit = entry.exitReason();
+		return (exit == Shaft.ExitReason.BYE || exit == Shaft.ExitReason.WARP) && entry.coldAtExit() != null && entry.coldAtExit() > ROUTE_COLD
+				&& entry.mining() != null && entry.mining().blocks() > 0;
 	}
 
 	public static String typedKey(GameData.Layout layout) {
@@ -67,11 +122,13 @@ public final class Layouts {
 		// level = share of the time mining, so gems w/ other ticks compare
 		List<Double> levels = new ArrayList<>();
 		Map<String, List<Double>> own = new HashMap<>();
+		Map<String, List<Double>> routes = new HashMap<>();
 		for (JournalEntry entry : mined) {
 			Double efficiency = Efficiency.shown(entry.mining());
 			GameData.Gem gem = data.gem(entry.shaftType());
-			if (efficiency == null || !Double.isFinite(efficiency) || gem == null) continue;
 			GameData.Layout layout = data.layout(entry.shaftId());
+			if (layout != null && routeDone(entry)) routes.computeIfAbsent(routeGroup(layout), id -> new ArrayList<>()).add((double) entry.mining().blocks());
+			if (efficiency == null || !Double.isFinite(efficiency) || gem == null) continue;
 			levels.add(efficiency * ShaftModel.toShare(n, gem.strength(), data));
 			if (layout != null) own.computeIfAbsent(layout.group(), id -> new ArrayList<>()).add(efficiency);
 		}
@@ -107,8 +164,19 @@ public final class Layouts {
 			int here = seen.getOrDefault(layout.id(), 0);
 			// even till MIN_GEM_SHAFTS, variant odds unconfirmed
 			double weight = ofGem >= MIN_GEM_SHAFTS ? (double) here / ofGem : 1.0 / data.layoutsOf(layout.gem()).size();
-			out.put(layout.id(), new LayoutNum(num, weight, here, ofGem));
+			out.put(layout.id(), new LayoutNum(num, route(layout, routes.get(routeGroup(layout)), typed), weight, here, ofGem));
 		}
 		return out;
+	}
+
+	// typed, his own from MIN_ROUTE_SHAFTS left early, else the simulated count
+	private static Num route(GameData.Layout layout, List<Double> left, Map<String, Double> typed) {
+		Double tracked = left == null ? null : Stats.median(left);
+		int basis = left == null ? 0 : left.size();
+		String unit = left == null ? null : "shafts";
+		Double set = typed.get(routeKey(layout));
+		if (set != null && validRoute(set)) return new Num(set, Source.SET, tracked, basis, unit);
+		if (basis >= MIN_ROUTE_SHAFTS) return new Num(tracked, Source.TRACKED, tracked, basis, unit);
+		return new Num(layout.route(), Source.CALCULATED, tracked, basis, unit);
 	}
 }

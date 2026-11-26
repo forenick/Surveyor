@@ -17,8 +17,9 @@ public final class ShaftModel {
 
 	// per lapis count. coins = gems + other. extraSecond = 1 s past freeze vs leaving
 	// pristine = gems 1 more looted corpse adds, mined from start. campfire null = no campfire price
+	// seconds = inside, shorter if the route ends 1st. away = secs it takes from the loop, way back in
 	public record Shaft(double seconds, double fine, double gems, double other, double gain, Double campfire, double extraSecond,
-			double pristine) {
+			double pristine, double away) {
 		public double coins() {
 			return gems + other;
 		}
@@ -89,17 +90,21 @@ public final class ShaftModel {
 	private record Pace(GameData.Gem gem, double ticks, double boostTicks, double blocksPerSecond) {
 	}
 
+	// inside + mining: cut where the route ends. campfire = secs of it b4 the route ends
+	private record Time(double inside, double mining, double away, double campfire) {
+	}
+
+	// a gem on 1 of its layouts. layout null = the gem w/o layout numbers
+	private record Variant(String layout, double weight, Pace pace, Time time) {
+	}
+
 	// same for every row
-	private record Loop(double freeze, double mining, double away, double otherPerSecond, double perTier, double perCorpse, double band,
-			double campfireSeconds,
-			Double campfireCost, double leaving) {
+	private record Loop(double otherPerSecond, double perTier, double perCorpse, double band, Double campfireCost, double leaving) {
 	}
 
 	public static Guide run(YourNumbers n, Map<String, Double> prices, Double campfireCost, Map<String, Double> keyCosts, GameData data) {
 		double freeze = n.get(NumberId.FREEZE);
 		double campfireSeconds = n.get(NumberId.CAMPFIRE);
-		double setup = Math.min(n.get(NumberId.SETUP), freeze);
-		double mining = freeze - setup;
 		// cycle has NOT_MINING per shaft (skip time inside + short way back),
 		// a mined one swaps in its longer way back
 		double away = Math.max(1, freeze + n.get(NumberId.BACK_MINED) - n.get(NumberId.NOT_MINING));
@@ -109,62 +114,131 @@ public final class ShaftModel {
 		double[] chance = lapisChance(n, data);
 		double band = n.get(NumberId.CLOSE_CALL);
 
-		List<Pace> paces = new ArrayList<>();
-		for (GameData.Gem gem : data.gems()) paces.add(pace(n, gem, share(n, gem, data), data));
+		Map<GameData.Gem, List<Variant>> variants = new LinkedHashMap<>();
+		for (GameData.Gem gem : data.gems()) variants.put(gem, variants(n, gem, data));
 
 		List<Option> options = new ArrayList<>();
-		for (Pace pace : paces) {
-			Double perFine = prices.get(pace.gem().code());
-			if (perFine == null) continue;
-			double type = typeChance(n, pace.gem().code(), data);
-			double[] fine = fine(n, pace, mining, perTier, perCorpse);
-			for (int k = 0; k <= MAX_LAPIS; k++) {
-				double coins = fine[k] * perFine + otherPerSecond * freeze;
-				options.add(new Option(pace.gem().code(), coins / away, type * chance[k]));
+		variants.forEach((gem, list) -> {
+			Double perFine = prices.get(gem.code());
+			if (perFine == null) return;
+			double type = typeChance(n, gem.code(), data);
+			for (Variant variant : list) {
+				double[] fine = fine(n, variant.pace(), variant.time().mining(), perTier, perCorpse);
+				for (int k = 0; k <= MAX_LAPIS; k++) {
+					double coins = fine[k] * perFine + otherPerSecond * variant.time().inside();
+					options.add(new Option(gem.code(), coins / variant.time().away(), type * variant.weight() * chance[k], variant.time().away()));
+				}
 			}
-		}
+		});
 		double expectedLapis = 0;
 		for (int k = 0; k <= MAX_LAPIS; k++) expectedLapis += k * chance[k];
 		double base = n.get(NumberId.COINS_PER_SPAWN) + n.get(NumberId.LAPIS_LOOT) * expectedLapis;
 		// 0 + 0 typed = div by 0
 		double cycle = Math.max(1, n.get(NumberId.SPAWN) + n.get(NumberId.NOT_MINING));
-		double leaving = best(options, base, cycle, away);
-		double jasperOnly = rate(options.stream().filter(o -> o.code().equals("JASP")).toList(), base, cycle, away);
+		double leaving = best(options, base, cycle);
+		double jasperOnly = rate(options.stream().filter(o -> o.code().equals("JASP")).toList(), base, cycle);
 
-		Loop loop = new Loop(freeze, mining, away, otherPerSecond, perTier, perCorpse, band, campfireSeconds, campfireCost, leaving);
+		Loop loop = new Loop(otherPerSecond, perTier, perCorpse, band, campfireCost, leaving);
 		List<Row> rows = new ArrayList<>();
+		Map<String, Row> layouts = new LinkedHashMap<>();
 		double minedShare = 0;
 		double closeShare = 0;
 		List<Option> green = new ArrayList<>();
-		for (Pace pace : paces) {
-			Double perFine = prices.get(pace.gem().code());
-			double type = typeChance(n, pace.gem().code(), data);
-			Row row = row(n, pace, perFine, type, loop);
+		for (Map.Entry<GameData.Gem, List<Variant>> entry : variants.entrySet()) {
+			GameData.Gem gem = entry.getKey();
+			Double perFine = prices.get(gem.code());
+			double type = typeChance(n, gem.code(), data);
+			List<Row> own = new ArrayList<>();
+			for (Variant variant : entry.getValue()) {
+				Row row = row(n, variant.pace(), variant.time(), perFine, type * variant.weight(), loop);
+				own.add(row);
+				if (variant.layout() != null) layouts.put(variant.layout(), row);
+			}
+			Row row = mix(own, entry.getValue(), type, band, perFine != null);
 			rows.add(row);
 			if (perFine == null) continue;
 			for (int k = 0; k <= MAX_LAPIS; k++) {
-				Shaft shaft = row.lapis().get(k);
-				if (shaft.gain() >= band) {
+				double gain = row.lapis().get(k).gain();
+				if (gain >= band) {
 					minedShare += type * chance[k];
-					green.add(new Option(pace.gem().code(), shaft.coins() / away, type * chance[k]));
-				} else if (shaft.gain() >= 0) {
+					// the gems cell decides, each layout w/ its own time
+					for (Row layout : own) {
+						Shaft shaft = layout.lapis().get(k);
+						green.add(new Option(gem.code(), shaft.coins() / shaft.away(), layout.chance() * chance[k], shaft.away()));
+					}
+				} else if (gain >= 0) {
 					closeShare += type * chance[k];
 				}
 			}
 		}
-		double greenOnly = rate(green, base, cycle, away);
-
-		Map<String, Row> layouts = new LinkedHashMap<>();
-		for (GameData.Layout layout : data.layouts()) {
-			YourNumbers.LayoutNum num = n.layouts().get(layout.id());
-			GameData.Gem gem = data.gem(layout.gem());
-			if (num == null || gem == null) continue;
-			double share = num.efficiency().value() * toShare(n, gem.strength(), data);
-			layouts.put(layout.id(), row(n, pace(n, gem, share, data), prices.get(gem.code()), typeChance(n, gem.code(), data) * num.weight(), loop));
-		}
+		double greenOnly = rate(green, base, cycle);
 		return new Guide(leaving, greenOnly, jasperOnly, minedShare, closeShare, freeze, campfireSeconds, band, List.copyOf(rows),
 				Collections.unmodifiableMap(layouts), chance, campfireCost, n.get(NumberId.KEY_LOOT), Map.copyOf(keyCosts),
 				n.get(NumberId.KEY_CLOSE_CALL), away);
+	}
+
+	// a gems layouts by how often u get each. none = the one efficiency, no route
+	private static List<Variant> variants(YourNumbers n, GameData.Gem gem, GameData data) {
+		List<Variant> out = new ArrayList<>();
+		double total = 0;
+		for (GameData.Layout layout : data.layoutsOf(gem.code())) {
+			YourNumbers.LayoutNum num = n.layouts().get(layout.id());
+			if (num != null) total += num.weight();
+		}
+		if (total <= 0) {
+			Pace pace = pace(n, gem, timeMining(n, data), data);
+			return List.of(new Variant(null, 1, pace, time(n, pace, 0)));
+		}
+		for (GameData.Layout layout : data.layoutsOf(gem.code())) {
+			YourNumbers.LayoutNum num = n.layouts().get(layout.id());
+			if (num == null) continue;
+			Pace pace = pace(n, gem, num.efficiency().value() * toShare(n, gem.strength(), data), data);
+			out.add(new Variant(layout.id(), num.weight() / total, pace, time(n, pace, num.route().value())));
+		}
+		return out;
+	}
+
+	// route = own blocks till its done, 0 = no limit. u leave when it ends (nick 11-26, research/17 s9)
+	private static Time time(YourNumbers n, Pace pace, double route) {
+		double freeze = n.get(NumberId.FREEZE);
+		double setup = Math.min(n.get(NumberId.SETUP), freeze);
+		double mining = freeze - setup;
+		double inside = freeze;
+		double campfire = n.get(NumberId.CAMPFIRE);
+		double own = pace.blocksPerSecond() / (1 + n.get(NumberId.SPREAD));
+		if (route > 0 && own > 0) {
+			double routeSeconds = route / own;
+			campfire = Math.max(0, Math.min(campfire, routeSeconds - mining));
+			if (routeSeconds < mining) {
+				mining = routeSeconds;
+				inside = setup + mining;
+			}
+		}
+		return new Time(inside, mining, Math.max(1, inside + n.get(NumberId.BACK_MINED) - n.get(NumberId.NOT_MINING)), campfire);
+	}
+
+	// a gems row = its layouts by weight
+	private static Row mix(List<Row> rows, List<Variant> variants, double chance, double band, boolean priced) {
+		Row first = rows.getFirst();
+		List<Shaft> lapis = new ArrayList<>();
+		Integer mineFrom = null;
+		for (int k = 0; k <= MAX_LAPIS; k++) {
+			double[] sum = new double[8];
+			boolean campfire = true;
+			for (int i = 0; i < rows.size(); i++) {
+				Shaft shaft = rows.get(i).lapis().get(k);
+				double w = variants.get(i).weight();
+				double[] parts = {shaft.seconds(), shaft.fine(), shaft.gems(), shaft.other(), shaft.gain(), shaft.campfire() == null ? 0 : shaft.campfire(),
+						shaft.extraSecond(), shaft.pristine()};
+				for (int j = 0; j < parts.length; j++) sum[j] += w * parts[j];
+				if (shaft.campfire() == null) campfire = false;
+			}
+			double away = 0;
+			for (int i = 0; i < rows.size(); i++) away += variants.get(i).weight() * rows.get(i).lapis().get(k).away();
+			lapis.add(new Shaft(sum[0], sum[1], sum[2], sum[3], sum[4], campfire ? sum[5] : null, sum[6], sum[7], away));
+			if (priced && sum[4] >= band && mineFrom == null) mineFrom = k;
+		}
+		return new Row(first.gem(), first.ticks(), first.boostTicks(), first.perFine(), List.copyOf(lapis), mineFrom, chance);
 	}
 
 	// share = of the time really mining
@@ -184,38 +258,25 @@ public final class ShaftModel {
 		return perLapis;
 	}
 
-	private static Row row(YourNumbers n, Pace pace, Double perFine, double chance, Loop loop) {
-		double[] fine = fine(n, pace, loop.mining(), loop.perTier(), loop.perCorpse());
+	private static Row row(YourNumbers n, Pace pace, Time time, Double perFine, double chance, Loop loop) {
+		double[] fine = fine(n, pace, time.mining(), loop.perTier(), loop.perCorpse());
 		double fineDrops = loop.perTier() * loop.perTier();
 		List<Shaft> lapis = new ArrayList<>();
 		Integer mineFrom = null;
 		for (int k = 0; k <= MAX_LAPIS; k++) {
 			double gems = perFine == null ? 0 : fine[k] * perFine;
-			double other = loop.otherPerSecond() * loop.freeze();
-			double gain = gems + other - loop.away() * loop.leaving();
+			double other = loop.otherPerSecond() * time.inside();
+			double gain = gems + other - time.away() * loop.leaving();
 			// extra minutes are all mining, no setup (research/11 s17, v6)
-			double extraRate = loop.mining() <= 0 ? 0 : gems / loop.mining() + loop.otherPerSecond();
-			Double campfire = loop.campfireCost() == null ? null : loop.campfireSeconds() * (extraRate - loop.leaving()) - loop.campfireCost();
-			double blocks = pace.blocksPerSecond() * loop.mining();
+			double extraRate = time.mining() <= 0 ? 0 : gems / time.mining() + loop.otherPerSecond();
+			Double campfire = loop.campfireCost() == null ? null : time.campfire() * (extraRate - loop.leaving()) - loop.campfireCost();
+			double blocks = pace.blocksPerSecond() * time.mining();
 			double pristine = perFine == null ? 0
 					: blocks * n.get(NumberId.GEMS_PER_BLOCK) * (loop.perTier() - 1) * loop.perCorpse() / 100 / fineDrops * perFine;
-			lapis.add(new Shaft(loop.freeze(), fine[k], gems, other, gain, campfire, extraRate - loop.leaving(), pristine));
+			lapis.add(new Shaft(time.inside(), fine[k], gems, other, gain, campfire, extraRate - loop.leaving(), pristine, time.away()));
 			if (perFine != null && gain >= loop.band() && mineFrom == null) mineFrom = k;
 		}
 		return new Row(pace.gem(), pace.ticks(), pace.boostTicks(), perFine, List.copyOf(lapis), mineFrom, chance);
-	}
-
-	// a gems layouts by how often u get each. none = the one efficiency
-	static double share(YourNumbers n, GameData.Gem gem, GameData data) {
-		double sum = 0;
-		double weight = 0;
-		for (GameData.Layout layout : data.layoutsOf(gem.code())) {
-			YourNumbers.LayoutNum num = n.layouts().get(layout.id());
-			if (num == null) continue;
-			sum += num.weight() * num.efficiency().value();
-			weight += num.weight();
-		}
-		return weight <= 0 ? timeMining(n, data) : sum / weight * toShare(n, gem.strength(), data);
 	}
 
 	// boost + rest, each w/ lost ticks per block (research/11 s17)
@@ -285,31 +346,31 @@ public final class ShaftModel {
 		return code.equals(n.spawnGem()) ? spawnGem : (1 - spawnGem) / (types - 1);
 	}
 
-	// a gem w/ k lapis: coins/s inside + how often
-	private record Option(String code, double rate, double chance) {
+	// a gem w/ k lapis: coins/s inside + how often + secs it takes
+	private record Option(String code, double rate, double chance, double seconds) {
 	}
 
 	// mine all options at or above a rate, best rate wins
-	private static double best(List<Option> options, double base, double cycle, double seconds) {
+	private static double best(List<Option> options, double base, double cycle) {
 		List<Option> sorted = new ArrayList<>(options);
 		sorted.sort(Comparator.comparingDouble((Option o) -> -o.rate()));
 		double coins = base;
 		double time = cycle;
 		double best = base / cycle;
 		for (Option option : sorted) {
-			coins += option.rate() * option.chance() * seconds;
-			time += option.chance() * seconds;
+			coins += option.rate() * option.chance() * option.seconds();
+			time += option.chance() * option.seconds();
 			best = Math.max(best, coins / time);
 		}
 		return best;
 	}
 
-	private static double rate(List<Option> mined, double base, double cycle, double seconds) {
+	private static double rate(List<Option> mined, double base, double cycle) {
 		double coins = base;
 		double time = cycle;
 		for (Option option : mined) {
-			coins += option.rate() * option.chance() * seconds;
-			time += option.chance() * seconds;
+			coins += option.rate() * option.chance() * option.seconds();
+			time += option.chance() * option.seconds();
 		}
 		return coins / time;
 	}

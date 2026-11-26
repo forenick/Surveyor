@@ -13,7 +13,8 @@ public final class GameData {
 	}
 
 	// group: layouts on 1 map share an efficiency. crystals per breaking power (CRYS_9), rest = id
-	public record Layout(String id, String gem, String variant, String group) {
+	// route = own blocks till the route is done, simulated (calculator.txt). 0 = none
+	public record Layout(String id, String gem, String variant, String group, double route) {
 	}
 
 	// same as ShaftNames.CRYSTAL
@@ -76,7 +77,7 @@ public final class GameData {
 				// gem lines come 1st in the file
 				Gem gem = gems.stream().filter(g -> g.code().equals(code)).findFirst().orElse(null);
 				boolean crystal = variant.equals(CRYSTAL) && gem != null;
-				layouts.add(new Layout(id, code, variant, crystal ? CRYSTAL_GROUP + gem.breakingPower() : id));
+				layouts.add(new Layout(id, code, variant, crystal ? CRYSTAL_GROUP + gem.breakingPower() : id, Double.parseDouble(value)));
 			} else {
 				values.put(key, Double.parseDouble(value));
 			}

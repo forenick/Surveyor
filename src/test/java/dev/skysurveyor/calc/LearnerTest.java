@@ -109,6 +109,12 @@ class LearnerTest {
 				.mining(new MiningStats(700_000, 60_000, 1_000, 100, "magenta_stained_glass", 11.0, 4.0, 140_000, 0, 11.0)).build();
 	}
 
+	private static JournalEntry leftEarly(long at, int blocks, int cold, String exit) {
+		return EntryBuilder.entry().sessionId(1).enteredAt(at).shaftId("JASP_1").durationMillis(600_000).exit(exit).coldAtExit(cold)
+				.gems(new GemYield("Jasper", 900_000, 150_000, 0, 0, 0))
+				.mining(new MiningStats(540_000, 60_000, blocks, 100, "magenta_stained_glass", 11.0, 4.0, 108_000, 0, 11.0)).build();
+	}
+
 	@Test
 	void minedShaftsGiveThePace() {
 		List<JournalEntry> entries = new ArrayList<>();
@@ -183,7 +189,28 @@ class LearnerTest {
 		assertEquals(Source.CALCULATED, pooled.layouts().get("OPAL_C").efficiency().source());
 		assertEquals(Source.CALCULATED, pooled.layouts().get("JASP_1").efficiency().source());
 
-		// a typed Efficiency is the level for every layout, his tracked one stays in the hover
+		// route: the simulated count till 2 shafts left w/ cold to spare. these 8 ended at the cold
+		assertEquals(Source.CALCULATED, jasper.route().source());
+		assertEquals(1864, jasper.route().value());
+		List<JournalEntry> early = new ArrayList<>(entries);
+		early.add(leftEarly(9_000_000L, 700, -60, "BYE"));
+		early.add(leftEarly(10_000_000L, 900, -95, "BYE"));
+		early.add(leftEarly(11_000_000L, 950, -50, "DEATH"));
+		YourNumbers routes = learn(List.of(new SessionSummary(1, early)), Map.of("route_CITR_1", 0.0, "route_ONYX_1", -5.0));
+		assertEquals(Source.CALCULATED, routes.layouts().get("JASP_1").route().source());
+		assertEquals(700, routes.layouts().get("JASP_1").route().tracked());
+		early.add(leftEarly(12_000_000L, 800, -70, "WARP"));
+		routes = learn(List.of(new SessionSummary(1, early)), Map.of("route_CITR_1", 0.0, "route_ONYX_1", -5.0));
+		assertEquals(Source.TRACKED, routes.layouts().get("JASP_1").route().source());
+		assertEquals(750, routes.layouts().get("JASP_1").route().value());
+		// typed 0 = no limit, a bad one skipped
+		assertEquals(Source.SET, routes.layouts().get("CITR_1").route().source());
+		assertEquals(0, routes.layouts().get("CITR_1").route().value());
+		assertEquals(1261, routes.layouts().get("ONYX_1").route().value());
+		assertEquals("route_CRYS", Layouts.routeKey(DATA.layout("OPAL_C")));
+		assertEquals(true, Layouts.isRouteKey("route_CRYS"));
+		assertEquals(false, Layouts.isRouteKey("route_cole"));
+
 		YourNumbers typed = learn(List.of(new SessionSummary(1, entries)), Map.of("efficiency", 0.7, "efficiency_PERI_2", 0.5));
 		assertEquals(Source.CALCULATED, typed.layouts().get("JASP_1").efficiency().source());
 		assertEquals(0.7, typed.layouts().get("JASP_1").efficiency().value(), 1e-9);
