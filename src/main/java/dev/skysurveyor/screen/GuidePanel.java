@@ -374,9 +374,9 @@ final class GuidePanel {
 		Num share = yours.num(NumberId.SPAWN_GEM);
 		String gemText = gem == null ? "§8-" : "§" + colour(names, gem) + names.name(gem) + " §7" + NumberId.SPAWN_GEM.format(share.value());
 		row.child(tile(tileWidth, "Spawn gem", gemText, gem == null
-				? List.of("§fSpawn gem", "§7The gem you mine most in the tunnels", "§8None mined in this range")
-				: List.of("§fSpawn gem " + names.name(gem), "§7The gem you mine most in the tunnels, and how many",
-						"§7of your shafts are that gem", "§8" + sourceLine(share))));
+				? List.of("§fSpawn gem", "§7The gem you spawn shafts on", "§8None mined in this range")
+				: List.of("§fSpawn gem " + names.name(gem), "§7The gem you spawn shafts on, and how many",
+						"§7of those shafts are that gem", "§8" + sourceLine(share))));
 		long now = System.currentTimeMillis();
 		Fiesta.Reading fiesta = Surveyor.FIESTA.reading(now);
 		Long flask = Surveyor.flaskRunning() ? Surveyor.EFFECTS.left().get(Consumable.FIESTA_FLASK) : null;
@@ -579,7 +579,7 @@ final class GuidePanel {
 
 	private static String startHint(NumberId id) {
 		return switch (id) {
-			case LOST_TICKS -> "Not tracked yet";
+			case LOST_TICKS -> "Tracked from a mined shaft with 50 blocks in boost";
 			case CLOSE_CALL -> "A display choice";
 			case PER_CORPSE -> "Tracked from 8 mined shafts";
 			default -> "Tracked once your shafts in the range have it";

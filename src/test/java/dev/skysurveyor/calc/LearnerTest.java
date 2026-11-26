@@ -244,6 +244,67 @@ class LearnerTest {
 		assertEquals(1_300_000.0 / 11, learn(sessions, Map.of(), null).get(NumberId.COINS_PER_SPAWN), 1e-6);
 	}
 
+	// numbers from guide_model.py lost_ticks (2026-11-26)
+	@Test
+	void lostTicksFromBlocksInBoost() {
+		// recording 8's peridot crystal shaft as RecordedBreaksTest replays it
+		MiningStats recorded = new MiningStats(714_891, 39_675, 1054, 180, "green_stained_glass", 11.0, 4.0, 140_490, 55_500, 11.0, 373);
+		assertEquals(1.647898352174157, Learner.lostTicks(recorded), 1e-9);
+		MiningStats made = new MiningStats(700_000, 60_000, 1_000, 100, "magenta_stained_glass", 11.0, 4.0, 140_000, 0, 11.0, 400);
+		assertEquals(0.2, Learner.lostTicks(made), 1e-9);
+		assertNull(Learner.lostTicks(new MiningStats(600_000, 0, 1_000, 0, "x", 13.0, 4.0, 200_000, 0, 13.0, 200)), "boost gave nothing");
+		assertNull(Learner.lostTicks(new MiningStats(700_000, 60_000, 1_000, 100, "x", 11.0, 4.0, 140_000, 0, 11.0)), "saved before 0.27.0-alpha.3");
+		assertNull(Learner.lostTicks(new MiningStats(700_000, 60_000, 1_000, 100, "x", 11.0, 4.0, 14_000, 0, 11.0, 40)), "too few blocks in boost");
+
+		// old shafts say nothing: the starting value. then the median of the ones that do
+		List<JournalEntry> entries = new ArrayList<>();
+		for (int i = 0; i < 3; i++) entries.add(mined(i * 1_000_000L, 0, 0.15));
+		assertEquals(Source.START, learn(List.of(new SessionSummary(1, entries)), Map.of()).num(NumberId.LOST_TICKS).source());
+		for (MiningStats stats : List.of(recorded, made, made)) entries.add(EntryBuilder.from(mined(9_000_000L, 0, 0.15)).mining(stats).build());
+		YourNumbers numbers = learn(List.of(new SessionSummary(1, entries)), Map.of());
+		assertEquals(Source.TRACKED, numbers.num(NumberId.LOST_TICKS).source());
+		assertEquals(0.2, numbers.get(NumberId.LOST_TICKS), 1e-9);
+		assertEquals(3, numbers.num(NumberId.LOST_TICKS).basis());
+	}
+
+	@Test
+	void spawnGemFromTheSavedSpawnBlock() {
+		long session = 1_000_000_000L;
+		List<JournalEntry> skips = skips(session, 14, 100_000);
+		List<JournalEntry> entries = new ArrayList<>();
+		for (int i = 0; i < skips.size(); i++) {
+			// 9 portals on peridot (block or pane), 3 on jade, 1 w/ stone as its main block, 1 not timed
+			String block = i < 9 ? (i % 2 == 0 ? "green_stained_glass" : "green_stained_glass_pane") : i < 12 ? "lime_stained_glass" : i == 12 ? "stone" : null;
+			entries.add(EntryBuilder.from(skips.get(i)).spawnBlock(block).build());
+		}
+		// the tunnels say jade, the portals say peridot
+		List<MiningEntry> mining = List.of(new MiningEntry(1, session, session + 1, Map.of("Flawed Jade Gemstone", 1_000L), false, Map.of()));
+		YourNumbers numbers = learn(List.of(new SessionSummary(session, entries, mining, List.of())), Map.of());
+		assertEquals("PERI", numbers.spawnGem());
+		// skips() makes every 3rd shaft peridot: 0, 3, 6 of the 9 spawned on it
+		assertEquals(3.0 / 9, numbers.get(NumberId.SPAWN_GEM), 1e-9);
+		assertEquals(9, numbers.num(NumberId.SPAWN_GEM).basis());
+		// under 10 shafts w/ a gem spawn block: the old rule, the gem mined most outside
+		List<JournalEntry> few = new ArrayList<>(skips.subList(0, 6));
+		for (int i = 6; i < 14; i++) few.add(entries.get(i));
+		numbers = learn(List.of(new SessionSummary(session, few, mining, List.of())), Map.of());
+		assertEquals("JADE", numbers.spawnGem());
+		assertEquals(14, numbers.num(NumberId.SPAWN_GEM).basis());
+	}
+
+	@Test
+	void everyGemHasItsGlass() {
+		assertEquals("PERI", DATA.gemOfBlock("green_stained_glass").code());
+		assertEquals("SAPP", DATA.gemOfBlock("light_blue_stained_glass_pane").code());
+		assertNull(DATA.gemOfBlock("infested_stone"));
+		assertNull(DATA.gemOfBlock(null));
+		for (GameData.Gem gem : DATA.gems()) {
+			long blocks = List.of("magenta", "black", "green", "brown", "blue", "yellow", "orange", "light_blue", "purple", "lime", "white", "red")
+					.stream().filter(colour -> DATA.gemOfBlock(colour + "_stained_glass") == gem).count();
+			assertEquals(1, blocks, gem.name());
+		}
+	}
+
 	@Test
 	void typedWinsAndKeepsTheTracked() {
 		List<SessionSummary> sessions = List.of(new SessionSummary(1_000_000_000L, skips(1_000_000_000L, 6, 90_000)));

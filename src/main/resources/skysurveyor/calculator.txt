@@ -15,6 +15,21 @@ gem JADE = Jade, 3000, 7
 gem OPAL = Opal, 3000, 7
 gem RUBY = Ruby, 2500, 6
 
+# the glass each gem is in the world, its pane too. counted in worlds/Mineshaft World Saves.zip (29 layouts, 2026-11-25),
+# nicks journal agrees on the 4 he mined (mining.block against the shaft type)
+block magenta_stained_glass = JASP
+block black_stained_glass = ONYX
+block green_stained_glass = PERI
+block brown_stained_glass = CITR
+block blue_stained_glass = AQUA
+block yellow_stained_glass = TOPA
+block orange_stained_glass = AMBE
+block light_blue_stained_glass = SAPP
+block purple_stained_glass = AMET
+block lime_stained_glass = JADE
+block white_stained_glass = OPAL
+block red_stained_glass = RUBY
+
 # ticks = strength x 30 / mining speed, rounded half up, 4 at least (CW Mining_Speed, research/11 section 8)
 tick_factor = 30
 min_ticks = 4

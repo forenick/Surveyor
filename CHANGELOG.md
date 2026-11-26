@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.27.0-alpha.5
+
+- Ticks lost per block is tracked from your blocks in Mining Speed Boost against outside it.
+- Spawn gem comes from the block you spawned each shaft on, once 10 new shafts have it.
+
 ### 0.27.0-alpha.4
 
 - Gems per block, Other drops a minute and Coins per spawn are kept apart for no Cole, Cole and Cole with a Fiesta Flask. The guide, the entry title and the HUD lines use the one you're in.

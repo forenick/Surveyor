@@ -16,10 +16,13 @@ public final class GameData {
 
 	private final List<Gem> gems;
 	private final Map<String, Double> values;
+	// vanilla block id -> gem code
+	private final Map<String, String> blocks;
 
-	private GameData(List<Gem> gems, Map<String, Double> values) {
+	private GameData(List<Gem> gems, Map<String, Double> values, Map<String, String> blocks) {
 		this.gems = List.copyOf(gems);
 		this.values = Map.copyOf(values);
+		this.blocks = Map.copyOf(blocks);
 	}
 
 	public static synchronized GameData defaults() {
@@ -33,6 +36,7 @@ public final class GameData {
 	public static GameData parse(List<String> lines) {
 		List<Gem> gems = new ArrayList<>();
 		Map<String, Double> values = new HashMap<>();
+		Map<String, String> blocks = new HashMap<>();
 		for (String line : lines) {
 			int hash = line.indexOf('#');
 			String text = (hash >= 0 ? line.substring(0, hash) : line).strip();
@@ -44,11 +48,13 @@ public final class GameData {
 			if (key.startsWith("gem ")) {
 				String[] parts = value.split(",");
 				gems.add(new Gem(key.substring(4).strip(), parts[0].strip(), Integer.parseInt(parts[1].strip()), Integer.parseInt(parts[2].strip())));
+			} else if (key.startsWith("block ")) {
+				blocks.put(key.substring(6).strip(), value);
 			} else {
 				values.put(key, Double.parseDouble(value));
 			}
 		}
-		return new GameData(gems, values);
+		return new GameData(gems, values, blocks);
 	}
 
 	public List<Gem> gems() {
@@ -61,6 +67,13 @@ public final class GameData {
 			if (gem.code().equals(code)) return gem;
 		}
 		return null;
+	}
+
+	// a gem block or its pane, f.e. green_stained_glass_pane. null = not a gem (or null)
+	public Gem gemOfBlock(String block) {
+		if (block == null) return null;
+		String code = blocks.get(block.endsWith("_pane") ? block.substring(0, block.length() - "_pane".length()) : block);
+		return code == null ? null : gem(code);
 	}
 
 	public Gem gemByName(String name) {

@@ -37,6 +37,8 @@ class RecordedBreaksTest {
 		assertEquals(4.0, stats.boostTicks());
 		// gate script: 60.3%, its boost ends at the expired line too
 		assertEquals(0.60, Efficiency.of(stats), 0.01);
+		// 373 of them in boost (calc-prototype count on the same block_break lines, 2026-11-25)
+		assertEquals(373, stats.boostBlocks());
 	}
 
 	private static List<Left> replay(String name) throws IOException {

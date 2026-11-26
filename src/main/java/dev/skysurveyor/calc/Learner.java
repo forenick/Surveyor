@@ -48,6 +48,9 @@ public final class Learner {
 	static final long MAX_CYCLE_MILLIS = 600_000;
 	// most a looted corpse can add, display choice to keep a bad fit sane
 	static final double MAX_PER_CORPSE = 3;
+	// a shaft needs this many blocks in boost to say what u lose per block, and the answer stays under the max. display choices
+	static final int MIN_BOOST_BLOCKS = 50;
+	static final double MAX_LOST_TICKS = 10;
 
 	private Learner() {
 	}
@@ -79,6 +82,8 @@ public final class Learner {
 			put(tracked, NumberId.SETUP, new Tracked(median(mined, e -> e.mining().setupMillis() / 1000.0), n, "shafts"));
 			put(tracked, NumberId.BOOST, new Tracked(median(mined, e -> share(e.mining().boostMillis(), e.mining().millis())), n, "shafts"));
 			put(tracked, NumberId.SPREAD, new Tracked(median(mined, e -> share(e.mining().spread(), e.mining().blocks())), n, "shafts"));
+			List<Double> lost = mined.stream().map(e -> lostTicks(e.mining())).filter(d -> d != null).toList();
+			if (!lost.isEmpty()) put(tracked, NumberId.LOST_TICKS, new Tracked(FreezeClock.median(lost), lost.size(), "shafts"));
 			put(tracked, NumberId.GEMS_PER_BLOCK, roughPerBlock(mined));
 			put(tracked, NumberId.OTHER, otherPerMinute(mined, in.values()));
 		}
@@ -89,8 +94,11 @@ public final class Learner {
 		if (prior != null) {
 			put(tracked, NumberId.FREEZE, new Tracked(ColdModel.secondsUntil(ColdModel.FREEZE_COLD, prior.perCold()), prior.freezes(), "freezes"));
 		}
-		String spawnGem = spawnGem(StatsRange.flat(in.sessions(), SessionSummary::mining), in.patterns(), data);
-		if (spawnGem != null && entries.size() >= MIN_SHAFTS) {
+		SpawnGem spawned = spawnGem(entries, data);
+		String spawnGem = spawned != null ? spawned.code() : spawnGem(StatsRange.flat(in.sessions(), SessionSummary::mining), in.patterns(), data);
+		if (spawned != null) {
+			put(tracked, NumberId.SPAWN_GEM, spawned.share());
+		} else if (spawnGem != null && entries.size() >= MIN_SHAFTS) {
 			long of = entries.stream().filter(e -> spawnGem.equals(e.shaftType())).count();
 			put(tracked, NumberId.SPAWN_GEM, new Tracked((double) of / entries.size(), entries.size(), "shafts"));
 		}
@@ -440,6 +448,48 @@ public final class Learner {
 			}
 		}
 		return loots >= MIN_LOOTS ? new Tracked((double) bonus / loots, loots, "corpses") : null;
+	}
+
+	// lost ticks = (ticks - R x ticks in boost) / (R - 1), R = blocks a second in boost against outside it, from the 1st gem
+	// block (research/11 section 17). null = this shaft cant say. one shaft is noisy: 0.7 to 6.0 over 10 recorded ones, median 1.8
+	static Double lostTicks(MiningStats mining) {
+		Integer boosted = mining.boostBlocks();
+		Double ticks = mining.shownTicks();
+		Double boostTicks = mining.boostTicks();
+		if (boosted == null || boosted < MIN_BOOST_BLOCKS || ticks == null || boostTicks == null) return null;
+		long outside = mining.millis() - mining.boostMillis();
+		int normal = mining.blocks() - boosted;
+		if (mining.boostMillis() <= 0 || outside <= 0 || normal <= 0) return null;
+		double ratio = ((double) boosted / mining.boostMillis()) / ((double) normal / outside);
+		// boost gave nothing, not a shaft to learn from
+		if (ratio <= 1) return null;
+		return Math.max(0, Math.min(MAX_LOST_TICKS, (ticks - ratio * boostTicks) / (ratio - 1)));
+	}
+
+	private record SpawnGem(String code, Tracked share) {
+	}
+
+	// the gem most of ur portals spawned on, and how many of those shafts were that gem. null = under MIN_SHAFTS w/ a gem
+	// spawn block saved (0.27.0-alpha.3 on), then the mining.jsonl rule below
+	private static SpawnGem spawnGem(List<JournalEntry> entries, GameData data) {
+		Map<String, int[]> byGem = new HashMap<>();
+		int total = 0;
+		for (JournalEntry entry : entries) {
+			GameData.Gem gem = data.gemOfBlock(entry.spawnBlock());
+			if (gem == null) continue;
+			total++;
+			int[] counts = byGem.computeIfAbsent(gem.code(), code -> new int[2]);
+			counts[0]++;
+			if (gem.code().equals(entry.shaftType())) counts[1]++;
+		}
+		if (total < MIN_SHAFTS) return null;
+		String best = null;
+		for (GameData.Gem gem : data.gems()) {
+			int[] counts = byGem.get(gem.code());
+			if (counts != null && (best == null || counts[0] > byGem.get(best)[0])) best = gem.code();
+		}
+		int[] counts = byGem.get(best);
+		return new SpawnGem(best, new Tracked((double) counts[1] / counts[0], counts[0], "shafts"));
 	}
 
 	// the gem u mine most outside shafts, by fine. null = none
