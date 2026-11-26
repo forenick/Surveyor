@@ -222,7 +222,7 @@ class ShaftModelTest {
 	}
 
 	private static YourNumbers.LayoutNum layout(double efficiency, double weight) {
-		return new YourNumbers.LayoutNum(new Num(efficiency, Source.TRACKED, efficiency, 3, "shafts"), weight, 0, 0, 1);
+		return new YourNumbers.LayoutNum(new Num(efficiency, Source.TRACKED, efficiency, 3, "shafts"), weight, 0, 0);
 	}
 
 	// guide_model.py "nick w/ layouts": peridot on 3 layouts, jade on its 1, rest on the one efficiency

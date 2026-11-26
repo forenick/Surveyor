@@ -9,7 +9,6 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.ToDoubleFunction;
-import java.util.regex.Matcher;
 
 import dev.skysurveyor.calc.Fiesta.State;
 import dev.skysurveyor.calc.YourNumbers.Num;
@@ -29,17 +28,18 @@ import dev.skysurveyor.mining.Efficiency;
 import dev.skysurveyor.mining.MiningStats;
 import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.money.ShaftValue.Part;
+import dev.skysurveyor.util.Stats;
 
 // typed on top (calculator-design.md)
 public final class Learner {
 	// display choices, min before tracked
-	static final int MIN_SPAWNS = 5;
+	public static final int MIN_SPAWNS = 5;
 	static final int MIN_SHAFTS = 10;
 	static final int MIN_CORPSES = 5;
 	static final int MIN_LOOTS = 20;
 	// own avg from 20 corpses of the type (nick 11-25)
 	static final int MIN_KEY_CORPSES = 20;
-	static final int MIN_FIT_SHAFTS = 8;
+	public static final int MIN_FIT_SHAFTS = 8;
 	static final int MIN_BACK = 3;
 	// display choice
 	static final int MIN_SESSION_SPAWNS = 5;
@@ -50,7 +50,7 @@ public final class Learner {
 	// display choice, keeps a bad fit sane
 	static final double MAX_PER_CORPSE = 3;
 	// min boost blocks for lost per block, + its cap. display choices
-	static final int MIN_BOOST_BLOCKS = 50;
+	public static final int MIN_BOOST_BLOCKS = 50;
 	static final double MAX_LOST_TICKS = 10;
 
 	private Learner() {
@@ -93,12 +93,13 @@ public final class Learner {
 			put(tracked, NumberId.BOOST, new Tracked(median(mined, e -> share(e.mining().boostMillis(), e.mining().millis())), n, "shafts"));
 			put(tracked, NumberId.SPREAD, new Tracked(median(mined, e -> share(e.mining().spread(), e.mining().blocks())), n, "shafts"));
 			List<Double> lost = mined.stream().map(e -> lostTicks(e.mining())).filter(d -> d != null).toList();
-			if (!lost.isEmpty()) put(tracked, NumberId.LOST_TICKS, new Tracked(FreezeClock.median(lost), lost.size(), "shafts"));
+			if (!lost.isEmpty()) put(tracked, NumberId.LOST_TICKS, new Tracked(Stats.median(lost), lost.size(), "shafts"));
 			put(tracked, NumberId.GEMS_PER_BLOCK, roughPerBlock(mined));
 			put(tracked, NumberId.OTHER, otherPerMinute(mined, in.values()));
 		}
-		put(tracked, NumberId.LAPIS_LOOT, lapisLoot(entries, in.values()));
-		put(tracked, NumberId.KEY_LOOT, keyLoot(entries, in.values()));
+		put(tracked, NumberId.LAPIS_LOOT, corpseLoot(entries, in.values(), type -> type.equals(CorpseType.LAPIS.label()), MIN_CORPSES));
+		// rare drops need lots of corpses
+		put(tracked, NumberId.KEY_LOOT, corpseLoot(entries, in.values(), Learner::isKeyCorpse, MIN_KEY_CORPSES));
 		put(tracked, NumberId.EXTRA_ROLL, extraRoll(allTime));
 		FreezeClock.Prior prior = FreezeClock.prior(entries, Integer.MAX_VALUE);
 		if (prior != null) {
@@ -117,16 +118,14 @@ public final class Learner {
 		Map<NumberId, Map<State, StateNum>> states = perState(in, mined, data);
 		Map<NumberId, Num> out = new EnumMap<>(NumberId.class);
 		for (NumberId id : NumberId.values()) {
-			if (id == NumberId.CAMPFIRE || id == NumberId.FLAWED || isTicks(id) || id == NumberId.BOOST_TICKS) continue;
+			// set below
+			if (id == NumberId.CAMPFIRE || id == NumberId.FLAWED || id == NumberId.PER_CORPSE || id.kind() == NumberId.Kind.TICKS) continue;
 			if (in.state() != null && Fiesta.perState(id)) out.put(id, states.get(id).get(in.state()).num());
-			else out.put(id, resolve(id, tracked.get(id), in.typed(), start(id, data)));
+			else out.put(id, resolve(id, tracked.get(id), in.typed(), data.start(id.key())));
 		}
 		ticks(mined, in.patchStart(), in.typed(), data, out);
 		flawed(mined, in.typed(), data, out);
-		double freeze = out.get(NumberId.FREEZE).value();
-		double perCold = ColdModel.exposure(freeze) / ColdModel.FREEZE_COLD;
-		double campfire = ColdModel.secondsUntil(ColdModel.FREEZE_COLD + ColdModel.CAMPFIRE_COLD, perCold) - freeze;
-		out.put(NumberId.CAMPFIRE, new Num(campfire, Source.CALCULATED, null, 0, null));
+		out.put(NumberId.CAMPFIRE, new Num(ColdModel.campfireSeconds(out.get(NumberId.FREEZE).value(), 1), Source.CALCULATED, null, 0, null));
 		YourNumbers numbers = new YourNumbers(out, spawnGem, new PerState(in.state(), states));
 		return numbers.withLayouts(Layouts.learn(numbers, mined, allTime, in.typed(), data));
 	}
@@ -152,16 +151,16 @@ public final class Learner {
 		}
 		Map<NumberId, Map<State, StateNum>> out = new EnumMap<>(NumberId.class);
 		out.put(NumberId.GEMS_PER_BLOCK, resolveStates(NumberId.GEMS_PER_BLOCK, gems, finite(roughPerBlock(pool)), in.typed(),
-				state -> data.start("gems_per_block") * FiestaScale.fortune(state, data),
+				state -> data.start(NumberId.GEMS_PER_BLOCK.key()) * FiestaScale.fortune(state, data),
 				(from, to, value, typed) -> FiestaScale.byFortune(value, from, to, data)));
 		out.put(NumberId.OTHER, resolveStates(NumberId.OTHER, other, finite(otherPerMinute(pool, in.values())), in.typed(),
-				state -> data.start("other"), (from, to, value, typed) -> {
+				state -> data.start(NumberId.OTHER.key()), (from, to, value, typed) -> {
 					// typed has no glossy part to take out
 					Tracked scaled = typed ? null : finite(otherScaled(shafts.get(from), in.values(), to, in.glossy(), data));
 					return scaled == null ? value : scaled.value();
 				}));
 		out.put(NumberId.COINS_PER_SPAWN, resolveStates(NumberId.COINS_PER_SPAWN, coins, coinsPerSpawn(in, entry -> entry.fiesta() == null),
-				in.typed(), state -> data.start("coins_per_spawn") * FiestaScale.fortune(state, data),
+				in.typed(), state -> data.start(NumberId.COINS_PER_SPAWN.key()) * FiestaScale.fortune(state, data),
 				(from, to, value, typed) -> FiestaScale.byFortune(value, from, to, data)));
 		return out;
 	}
@@ -184,12 +183,11 @@ public final class Learner {
 			Tracked mine = own.get(state);
 			Double set = typed(typed, id, state);
 			if (set != null) {
-				out.put(state, new StateNum(new Num(set, Source.SET, mine == null ? null : mine.value(), mine == null ? 0 : mine.basis(),
-						mine == null ? null : mine.unit()), null, false));
+				out.put(state, new StateNum(num(set, Source.SET, mine), null, false));
 				continue;
 			}
 			if (mine != null) {
-				out.put(state, new StateNum(new Num(mine.value(), Source.TRACKED, mine.value(), mine.basis(), mine.unit()), null, false));
+				out.put(state, new StateNum(num(mine.value(), Source.TRACKED, mine), null, false));
 				continue;
 			}
 			State donor = null;
@@ -211,7 +209,7 @@ public final class Learner {
 				out.put(state, new StateNum(new Num(scale.to(donor, state, value, donorTyped), Source.CALCULATED, null,
 						donorTyped ? 0 : from.basis(), donorTyped ? null : from.unit()), donor, false));
 			} else if (pool != null) {
-				out.put(state, new StateNum(new Num(pool.value(), Source.TRACKED, pool.value(), pool.basis(), pool.unit()), null, true));
+				out.put(state, new StateNum(num(pool.value(), Source.TRACKED, pool), null, true));
 			} else {
 				out.put(state, new StateNum(new Num(start.applyAsDouble(state), Source.START, null, 0, null), null, false));
 			}
@@ -232,6 +230,11 @@ public final class Learner {
 		if (finite(value) != null) tracked.put(state, value);
 	}
 
+	// tracked = what the shafts say, kept next to a typed value
+	private static Num num(double value, Source source, Tracked tracked) {
+		return tracked == null ? new Num(value, source, null, 0, null) : new Num(value, source, tracked.value(), tracked.basis(), tracked.unit());
+	}
+
 	// whole shaft of mining (Efficiency.RECORD_MILLIS), own gem as main block w/ its own ticks
 	// before 0.26.0-alpha.17 ~11% blocks missed, spread counted every kind, stone in ticks
 	// (efficiency-design.md)
@@ -242,51 +245,20 @@ public final class Learner {
 		return mining.blockTicks() != null && gem != null && gem.code().equals(entry.shaftType());
 	}
 
-	private static boolean isTicks(NumberId id) {
-		return id == NumberId.TICKS_4000 || id == NumberId.TICKS_3500 || id == NumberId.TICKS_3000 || id == NumberId.TICKS_2500;
+	private static void put(Map<NumberId, Tracked> tracked, NumberId id, Tracked value) {
+		if (finite(value) != null) tracked.put(id, value);
 	}
 
-	private static void put(Map<NumberId, Tracked> tracked, NumberId id, Tracked value) {
-		if (value != null && Double.isFinite(value.value())) tracked.put(id, value);
+	// typed, else tracked, else the fallback
+	private static Num resolve(NumberId id, Tracked tracked, Map<String, Double> typed, double fallback, Source fallbackSource) {
+		Double set = typed.get(id.key());
+		if (set != null && Double.isFinite(set)) return num(set, Source.SET, tracked);
+		if (tracked != null) return num(tracked.value(), Source.TRACKED, tracked);
+		return new Num(fallback, fallbackSource, null, 0, null);
 	}
 
 	private static Num resolve(NumberId id, Tracked tracked, Map<String, Double> typed, double start) {
-		Double set = typed.get(id.key());
-		Double trackedValue = tracked == null ? null : tracked.value();
-		int basis = tracked == null ? 0 : tracked.basis();
-		String unit = tracked == null ? null : tracked.unit();
-		if (set != null && Double.isFinite(set)) return new Num(set, Source.SET, trackedValue, basis, unit);
-		if (tracked != null) return new Num(tracked.value(), Source.TRACKED, trackedValue, basis, unit);
-		return new Num(start, Source.START, null, 0, null);
-	}
-
-	private static double start(NumberId id, GameData data) {
-		return switch (id) {
-			case SPAWN -> data.start("spawn");
-			case NOT_MINING -> data.start("not_mining");
-			case BACK_MINED -> data.start("back_mined");
-			case COINS_PER_SPAWN -> data.start("coins_per_spawn");
-			case EFFICIENCY -> data.start("efficiency");
-			case SETUP -> data.start("setup");
-			case BOOST -> data.start("boost");
-			case LAPIS_LOOT -> data.start("lapis_loot");
-			case OTHER -> data.start("other");
-			case LOST_TICKS -> data.start("lost_ticks");
-			case SPREAD -> data.start("spread");
-			case GEMS_PER_BLOCK -> data.start("gems_per_block");
-			case FLAWED -> data.start("flawed");
-			case PER_CORPSE -> data.start("per_corpse");
-			case FREEZE -> data.start("freeze");
-			case SPAWN_GEM -> data.start("spawn_gem");
-			case EXTRA_CORPSE -> data.start("extra_corpse");
-			case LAPIS_SHARE -> data.start("lapis_share");
-			case CLOSE_CALL -> data.start("close_call");
-			case KEY_CLOSE_CALL -> data.start("key_close_call");
-			case KEY_LOOT -> data.start("key_loot");
-			case EXTRA_ROLL -> data.start("extra_roll");
-			case BOOST_TICKS -> data.start("boost_ticks");
-			default -> throw new IllegalArgumentException("No starting value for " + id);
-		};
+		return resolve(id, tracked, typed, start, Source.START);
 	}
 
 	// median per session, then over sessions. all spawns if no session has enough
@@ -301,12 +273,12 @@ public final class Learner {
 			}
 			all.addAll(spawns);
 			if (spawns.size() >= MIN_SESSION_SPAWNS) {
-				perSession.add(FreezeClock.median(spawns));
+				perSession.add(Stats.median(spawns));
 				counted += spawns.size();
 			}
 		}
-		if (!perSession.isEmpty()) return new Tracked(FreezeClock.median(perSession), counted, "spawns");
-		return all.size() >= MIN_SPAWNS ? new Tracked(FreezeClock.median(all), all.size(), "spawns") : null;
+		if (!perSession.isEmpty()) return new Tracked(Stats.median(perSession), counted, "spawns");
+		return all.size() >= MIN_SPAWNS ? new Tracked(Stats.median(all), all.size(), "spawns") : null;
 	}
 
 	// after a skip, minus the spawn time
@@ -323,7 +295,7 @@ public final class Learner {
 				if (cycle <= MAX_CYCLE_MILLIS && rest >= 0) found.add(rest / 1000.0);
 			}
 		}
-		return found.size() >= MIN_SPAWNS ? new Tracked(FreezeClock.median(found), found.size(), "spawns") : null;
+		return found.size() >= MIN_SPAWNS ? new Tracked(Stats.median(found), found.size(), "spawns") : null;
 	}
 
 	// mined shaft exit to next entry, minus spawn. walk back from respawn is way longer
@@ -340,7 +312,7 @@ public final class Learner {
 				if (rest >= 0 && rest <= MAX_CYCLE_MILLIS) found.add(rest / 1000.0);
 			}
 		}
-		return found.size() >= MIN_BACK ? new Tracked(FreezeClock.median(found), found.size(), "shafts") : null;
+		return found.size() >= MIN_BACK ? new Tracked(Stats.median(found), found.size(), "shafts") : null;
 	}
 
 	// sessions w/ outside coins saved (0.24.0-alpha.11 on)
@@ -396,7 +368,7 @@ public final class Learner {
 			int blocks = entry.mining().blocks() + entry.mining().spread();
 			found.add(entry.gems().fineEquivalent() * perTier * perTier / (blocks * (1 + (perTier - 1) * p)));
 		}
-		return new Tracked(FreezeClock.median(found), mined.size(), "shafts");
+		return new Tracked(Stats.median(found), mined.size(), "shafts");
 	}
 
 	static double flawedShare(GemYield gems) {
@@ -414,7 +386,7 @@ public final class Learner {
 			double coins = value.total(Part.OTHER) + value.total(Part.GLOSSY) + value.total(Part.SCRAP) + value.total(Part.FOSSIL);
 			found.add(coins / (entry.durationMillis() / 60_000.0));
 		}
-		return found.isEmpty() ? null : new Tracked(FreezeClock.median(found), found.size(), "shafts");
+		return found.isEmpty() ? null : new Tracked(Stats.median(found), found.size(), "shafts");
 	}
 
 	// as if mined in another state: their glossy out, game-rate glossy in
@@ -431,44 +403,28 @@ public final class Learner {
 			}
 			found.add(coins / (entry.durationMillis() / 60_000.0));
 		}
-		return found.isEmpty() ? null : new Tracked(FreezeClock.median(found), found.size(), "shafts");
+		return found.isEmpty() ? null : new Tracked(Stats.median(found), found.size(), "shafts");
 	}
 
-	private static Tracked lapisLoot(List<JournalEntry> entries, Function<JournalEntry, ShaftValue> values) {
+	// avg loot of the corpse types that pass, pristine not in
+	private static Tracked corpseLoot(List<JournalEntry> entries, Function<JournalEntry, ShaftValue> values, Predicate<String> type, int min) {
 		double sum = 0;
 		int count = 0;
 		for (JournalEntry entry : entries) {
-			if (entry.loots().stream().noneMatch(l -> l.type().equals(CorpseType.LAPIS.label()))) continue;
+			if (entry.loots().stream().noneMatch(l -> type.test(l.type()))) continue;
 			ShaftValue value = values.apply(entry);
 			if (value == null) continue;
 			for (ShaftValue.CorpseValue corpse : value.corpses()) {
-				if (!corpse.type().equals(CorpseType.LAPIS.label())) continue;
+				if (!type.test(corpse.type())) continue;
 				sum += corpse.loot();
 				count++;
 			}
 		}
-		return count >= MIN_CORPSES ? new Tracked(sum / count, count, "corpses") : null;
-	}
-
-	// umber + tungsten share a loot table (research/16). rare drops need lots of corpses
-	private static Tracked keyLoot(List<JournalEntry> entries, Function<JournalEntry, ShaftValue> values) {
-		double sum = 0;
-		int count = 0;
-		for (JournalEntry entry : entries) {
-			if (entry.loots().stream().noneMatch(l -> isKeyCorpse(l.type()))) continue;
-			ShaftValue value = values.apply(entry);
-			if (value == null) continue;
-			for (ShaftValue.CorpseValue corpse : value.corpses()) {
-				if (!isKeyCorpse(corpse.type())) continue;
-				sum += corpse.loot();
-				count++;
-			}
-		}
-		return count >= MIN_KEY_CORPSES ? new Tracked(sum / count, count, "corpses") : null;
+		return count >= min ? new Tracked(sum / count, count, "corpses") : null;
 	}
 
 	static boolean isKeyCorpse(String type) {
-		return type.equals(CorpseType.UMBER.label()) || type.equals(CorpseType.TUNGSTEN.label());
+		return CorpseType.KEY_LOOT.contains(CorpseType.of(type));
 	}
 
 	// "+1 bonus drop!" under a loot, any type
@@ -529,12 +485,7 @@ public final class Learner {
 	// most mined outside shafts, by fine. null = none
 	static String spawnGem(List<MiningEntry> mining, TextPatterns patterns, GameData data) {
 		Map<String, Double> fine = new HashMap<>();
-		for (MiningEntry entry : mining) {
-			entry.items().forEach((item, count) -> {
-				Matcher m = patterns.match("gem.item", item);
-				if (m != null) fine.merge(m.group("gem"), GemYield.toFine(m.group("quality"), count), Double::sum);
-			});
-		}
+		for (MiningEntry entry : mining) GemYield.fineByGem(entry.items(), patterns).forEach((gem, count) -> fine.merge(gem, count, Double::sum));
 		return fine.entrySet().stream().max(Map.Entry.comparingByValue())
 				.map(e -> data.gemByName(e.getKey())).map(GameData.Gem::code).orElse(null);
 	}
@@ -584,21 +535,15 @@ public final class Learner {
 				speeds.add(strength * factor / set);
 			}
 		}
-		double speed = speeds.isEmpty() ? data.start("speed") : FreezeClock.median(speeds);
+		double speed = speeds.isEmpty() ? data.start("speed") : Stats.median(speeds);
 		for (int strength : data.strengths()) {
 			NumberId id = YourNumbers.ticksOf(strength);
 			List<Double> found = byStrength.get(strength);
-			Double trackedValue = found == null ? null : FreezeClock.median(found);
-			int basis = found == null ? 0 : found.size();
-			String unit = found == null ? null : "shafts";
-			Double set = typedTicks.get(strength);
-			Source fallback = speeds.isEmpty() ? Source.START : Source.CALCULATED;
-			if (set != null) out.put(id, new Num(set, Source.SET, trackedValue, basis, unit));
-			else if (trackedValue != null) out.put(id, new Num(trackedValue, Source.TRACKED, trackedValue, basis, unit));
-			else out.put(id, new Num(data.ticks(strength, speed), fallback, null, 0, null));
+			Tracked mine = found == null ? null : new Tracked(Stats.median(found), found.size(), "shafts");
+			out.put(id, resolve(id, mine, typed, data.ticks(strength, speed), speeds.isEmpty() ? Source.START : Source.CALCULATED));
 		}
-		Tracked boostTicks = boost.isEmpty() ? null : new Tracked(FreezeClock.median(boost), boost.size(), "shafts");
-		out.put(NumberId.BOOST_TICKS, resolve(NumberId.BOOST_TICKS, boostTicks, typed, data.start("boost_ticks")));
+		Tracked boostTicks = boost.isEmpty() ? null : new Tracked(Stats.median(boost), boost.size(), "shafts");
+		out.put(NumberId.BOOST_TICKS, resolve(NumberId.BOOST_TICKS, boostTicks, typed, data.start(NumberId.BOOST_TICKS.key())));
 	}
 
 	// flawed share = base + per corpse x looted (frozen perfection, research/10 s3). fit when it can
@@ -621,14 +566,14 @@ public final class Learner {
 			double perCorpse = Math.max(0, Math.min(MAX_PER_CORPSE, sxy / sxx * 100));
 			fit = new Tracked(perCorpse, points.size(), "shafts");
 		}
-		Num perCorpse = resolve(NumberId.PER_CORPSE, fit, typed, data.start("per_corpse"));
+		Num perCorpse = resolve(NumberId.PER_CORPSE, fit, typed, data.start(NumberId.PER_CORPSE.key()));
 		out.put(NumberId.PER_CORPSE, perCorpse);
 		Tracked base = null;
 		if (!points.isEmpty()) {
 			List<Double> bases = points.stream().map(p -> p[1] - perCorpse.value() / 100 * p[0]).toList();
-			base = new Tracked(FreezeClock.median(bases), points.size(), "shafts");
+			base = new Tracked(Stats.median(bases), points.size(), "shafts");
 		}
-		out.put(NumberId.FLAWED, resolve(NumberId.FLAWED, base, typed, data.start("flawed")));
+		out.put(NumberId.FLAWED, resolve(NumberId.FLAWED, base, typed, data.start(NumberId.FLAWED.key())));
 	}
 
 	private static double share(double part, double of) {
@@ -641,6 +586,6 @@ public final class Learner {
 			Double v = value.apply(entry);
 			if (v != null && Double.isFinite(v)) found.add(v);
 		}
-		return found.isEmpty() ? Double.NaN : FreezeClock.median(found);
+		return found.isEmpty() ? Double.NaN : Stats.median(found);
 	}
 }

@@ -24,12 +24,17 @@ public final class GameData {
 	private final Map<String, String> blocks;
 	// file order
 	private final List<Layout> layouts;
+	private final Map<String, Layout> layoutsById = new HashMap<>();
+	// strongest first
+	private final List<Integer> strengths;
 
 	private GameData(List<Gem> gems, Map<String, Double> values, Map<String, String> blocks, List<Layout> layouts) {
 		this.gems = List.copyOf(gems);
 		this.values = Map.copyOf(values);
 		this.blocks = Map.copyOf(blocks);
 		this.layouts = List.copyOf(layouts);
+		for (Layout layout : layouts) layoutsById.put(layout.id(), layout);
+		this.strengths = gems.stream().map(Gem::strength).distinct().sorted((a, b) -> b - a).toList();
 	}
 
 	public static synchronized GameData defaults() {
@@ -103,10 +108,7 @@ public final class GameData {
 
 	// null = no factor: not a gem layout or a new one
 	public Layout layout(String id) {
-		for (Layout layout : layouts) {
-			if (layout.id().equals(id)) return layout;
-		}
-		return null;
+		return id == null ? null : layoutsById.get(id);
 	}
 
 	public List<Layout> layoutsOf(String gem) {
@@ -123,13 +125,8 @@ public final class GameData {
 		return value("start." + key);
 	}
 
-	// strongest first
 	public List<Integer> strengths() {
-		return gems.stream().map(Gem::strength).distinct().sorted((a, b) -> b - a).toList();
-	}
-
-	public List<Gem> gemsOf(int strength) {
-		return gems.stream().filter(g -> g.strength() == strength).toList();
+		return strengths;
 	}
 
 	public int ticks(int strength, double speed) {

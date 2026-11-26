@@ -9,6 +9,7 @@ import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.data.Patches;
 import dev.skysurveyor.detection.TextPatterns;
+import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
@@ -16,6 +17,7 @@ import dev.skysurveyor.journal.LiveJournal;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.StatsRange;
 import dev.skysurveyor.money.PriceRules;
+import dev.skysurveyor.settings.CalculatorSettings;
 import dev.skysurveyor.settings.CalculatorSettings.KeyLoot;
 
 // redone on journal, price or typed changes. client thread
@@ -27,16 +29,8 @@ public final class LiveGuide {
 	// item id, rec 2026-11-22_14-07-41 (held item)
 	private static final String GLOSSY = "GLOSSY_GEMSTONE";
 
-	private int entries = -1;
-	private JournalEntry firstEntry;
-	private int mining = -1;
-	private MiningEntry firstMining;
-	private int changes = -1;
-	private Map<String, Double> typed;
-	private KeyLoot keyLoot;
-	private StatsRange builtRange;
-	private Fiesta.State fiesta;
-	private boolean built;
+	// what the last build came from, null = not built
+	private Inputs built;
 	private long builtAt;
 	private YourNumbers numbers;
 	private ShaftModel.Guide guide;
@@ -69,33 +63,25 @@ public final class LiveGuide {
 		return guide;
 	}
 
+	// breaks split sessions too
+	private record Inputs(int entries, JournalEntry firstEntry, int mining, MiningEntry firstMining, int breaks, BreakEntry firstBreak,
+			int changes, Map<String, Double> typed, KeyLoot keyLoot, StatsRange range, Fiesta.State fiesta) {
+	}
+
 	private void update() {
 		LiveJournal journal = Surveyor.JOURNAL;
-		Map<String, Double> nowTyped = Surveyor.SETTINGS.get().calculator().typed();
-		KeyLoot nowKeyLoot = Surveyor.SETTINGS.get().calculator().keyLoot();
-		int nowChanges = Surveyor.MONEY.changes();
-		long now = System.currentTimeMillis();
-		Fiesta.State nowFiesta = Surveyor.fiestaState();
+		CalculatorSettings settings = Surveyor.SETTINGS.get().calculator();
+		Inputs now = new Inputs(journal.entryCount(), journal.firstEntry(), journal.miningCount(), journal.firstMining(), journal.breakCount(),
+				journal.firstBreak(), Surveyor.MONEY.changes(), settings.typed(), settings.keyLoot(), range, Surveyor.fiestaState());
+		long millis = System.currentTimeMillis();
 		// 7 days drops old sessions w/o a journal change
-		boolean aged = range == StatsRange.LAST_7_DAYS && now - builtAt >= AGE_MILLIS;
-		if (!aged && journal.entryCount() == entries && journal.firstEntry() == firstEntry && journal.miningCount() == mining
-				&& journal.firstMining() == firstMining && nowChanges == changes && nowTyped.equals(typed) && nowKeyLoot == keyLoot
-				&& builtRange == range && built && nowFiesta == fiesta) {
-			return;
-		}
-		fiesta = nowFiesta;
-		built = true;
-		entries = journal.entryCount();
-		firstEntry = journal.firstEntry();
-		mining = journal.miningCount();
-		firstMining = journal.firstMining();
-		changes = nowChanges;
-		typed = nowTyped;
-		keyLoot = nowKeyLoot;
-		builtRange = range;
-		builtAt = now;
-		List<SessionSummary> sessions = JournalStats.sessions(journal.entries(), journal.mining(0), journal.breaks());
-		numbers = learn(range.sessions(sessions, now), nowTyped, journal.entries());
+		boolean aged = range == StatsRange.LAST_7_DAYS && millis - builtAt >= AGE_MILLIS;
+		if (!aged && now.equals(built)) return;
+		built = now;
+		builtAt = millis;
+		List<JournalEntry> entries = journal.entries();
+		List<SessionSummary> sessions = JournalStats.sessions(entries, journal.mining(0), journal.breaks());
+		numbers = learn(range.sessions(sessions, millis), now.typed(), entries);
 		PriceRules rules = Surveyor.MONEY.rules();
 		if (rules != null) numbers = withKeyLoot(numbers, rules);
 		guide = run(numbers);
@@ -120,7 +106,7 @@ public final class LiveGuide {
 		}
 		if (prices.isEmpty()) return null;
 		Map<String, Double> keys = new HashMap<>();
-		for (CorpseType type : List.of(CorpseType.UMBER, CorpseType.TUNGSTEN)) {
+		for (CorpseType type : CorpseType.KEY_LOOT) {
 			Double key = rules.key(CorpseType.key(type.label()));
 			if (key != null) keys.put(type.label(), key);
 		}

@@ -97,6 +97,11 @@ public final class LiveEffects {
 		return timers.all();
 	}
 
+	// null = not running
+	public Long left(Consumable consumable) {
+		return timers.left(consumable);
+	}
+
 	// right-click, PASS always
 	public void onUse() {
 		lastUse = System.currentTimeMillis();

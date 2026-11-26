@@ -43,7 +43,7 @@ class LearnerNickTest {
 						id.format(n.num().value()), n.num().source(), n.from() == null ? "" : "from " + n.from().displayName(), n.pool() ? "pool" : ""));
 			}
 			numbers.layouts().forEach((id, layout) -> System.out.printf("  %-8s %7s  %-10s x%.4f weight %4.0f%% (%d of %d)  own %s from %d%n", id,
-					NumberId.EFFICIENCY.format(layout.efficiency().value()), layout.efficiency().source(), layout.factor(), layout.weight() * 100,
+					NumberId.EFFICIENCY.format(layout.efficiency().value()), layout.efficiency().source(), GameData.defaults().layout(id).factor(), layout.weight() * 100,
 					layout.seen(), layout.gemShafts(), layout.efficiency().tracked() == null ? "-" : NumberId.EFFICIENCY.format(layout.efficiency().tracked()),
 					layout.efficiency().basis()));
 		}

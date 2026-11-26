@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 
 import dev.skysurveyor.journal.JournalEntry;
+import dev.skysurveyor.util.Stats;
 
 // median bc 1 shaft w/ a break drags a mean (0.44 on 11-18)
 public final class EfficiencyStats {
@@ -47,12 +48,7 @@ public final class EfficiencyStats {
 	private static Group group(List<JournalEntry> entries) {
 		List<Double> efficiencies = entries.stream().map(e -> Efficiency.shown(e.mining())).toList();
 		List<Double> ticks = entries.stream().map(e -> e.mining().shownTicks()).filter(t -> t != null).toList();
-		return new Group(median(efficiencies), entries.size(), ticks.isEmpty() ? null : median(ticks));
+		return new Group(Stats.median(efficiencies), entries.size(), ticks.isEmpty() ? null : Stats.median(ticks));
 	}
 
-	static double median(List<Double> values) {
-		List<Double> sorted = values.stream().sorted().toList();
-		int n = sorted.size();
-		return n % 2 == 1 ? sorted.get(n / 2) : (sorted.get(n / 2 - 1) + sorted.get(n / 2)) / 2;
-	}
 }

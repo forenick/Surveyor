@@ -494,10 +494,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		boolean fresh = at > 0 && now - at <= maxAge;
 		if (!fresh && Surveyor.MONEY.refreshing()) return "§7fetching";
 		if (at <= 0) return "§8never";
-		long minutes = Math.max(0, now - at) / 60_000;
-		String ago = minutes < 1 ? "just now" : minutes < 60 ? minutes + "m ago" : minutes < 24 * 60 ? minutes / 60 + "h ago"
-				: minutes / (24 * 60) + "d ago";
-		return (fresh ? "§a" : "§7") + ago;
+		return (fresh ? "§a" : "§7") + Format.ago(now - at);
 	}
 
 	private static FlowLayout card() {

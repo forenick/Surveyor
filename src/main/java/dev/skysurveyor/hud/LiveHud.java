@@ -313,6 +313,9 @@ public final class LiveHud {
 		HudSums.AllTime coins = sums.allTime();
 		// editor shows every pb in its value list
 		boolean wantPbs = pbsDrawn || client.gui.screen() instanceof EditHudScreen;
+		// one change check per refresh, only in a shaft
+		ShaftModel.Guide guide = shaft == null || shaft.id() == null ? null : Surveyor.GUIDE.guide();
+		YourNumbers numbers = guide == null ? null : Surveyor.GUIDE.cachedNumbers();
 		data = HudData.live(totals.withBreaks(breaks), allTime, thisShaft, journal.spawnTimerMillis(now), shaft, now, ShaftNames.defaults(),
 				metalTier)
 				.lastShaft(lastEntry, ShaftNames.defaults())
@@ -322,9 +325,9 @@ public final class LiveHud {
 				.pity(pity)
 				.efficiency(journal.efficiency(now))
 				.freezeIn(freezeIn(shaft, now))
-				.shaftGain(shaftGain(shaft))
-				.campfireGain(campfireGain(shaft))
-				.keyCorpses(keyCorpses(shaft, now))
+				.shaftGain(shaftGain(shaft, guide, numbers))
+				.campfireGain(campfireGain(shaft, guide, numbers))
+				.keyCorpses(keyCorpses(shaft, now, guide, numbers))
 				.efficiencyTrack(journal.efficiencyTrack(now), shaft == null || shaft.id() == null ? null : usualEfficiency().get(shaft.id().type()))
 				.recentSpawns(recentSpawns())
 				.consumables(consumables.get())
@@ -334,15 +337,12 @@ public final class LiveHud {
 	}
 
 	// only not looted ones, once per type
-	private static String keyCorpses(Shaft shaft, long now) {
-		if (shaft == null || shaft.id() == null) return null;
-		ShaftModel.Guide guide = Surveyor.GUIDE.guide();
-		YourNumbers numbers = Surveyor.GUIDE.numbers();
-		if (guide == null) return null;
+	private static String keyCorpses(Shaft shaft, long now, ShaftModel.Guide guide, YourNumbers numbers) {
+		if (shaft == null || shaft.id() == null || guide == null) return null;
 		double left = Verdict.left(guide, numbers, now - shaft.enteredAt(), shaft.campfiresPlaced().size());
 		List<String> parts = new ArrayList<>();
 		Map<String, CorpseCount> counts = CorpseCounts.of(shaft);
-		for (CorpseType type : List.of(CorpseType.TUNGSTEN, CorpseType.UMBER)) {
+		for (CorpseType type : CorpseType.KEY_LOOT) {
 			CorpseCount count = counts.get(type.label());
 			if (count == null || count.looted() >= count.total()) continue;
 			Double gain = Verdict.key(guide, numbers, shaft.id(), shaft.corpses(), type.label(), left);
@@ -353,15 +353,14 @@ public final class LiveHud {
 		return parts.isEmpty() ? null : String.join(" ", parts);
 	}
 
-	private static Double campfireGain(Shaft shaft) {
-		if (shaft == null || shaft.id() == null) return null;
-		return Verdict.campfire(Surveyor.GUIDE.guide(), Surveyor.GUIDE.numbers(), shaft.id(), shaft.corpses(),
-				shaft.campfiresPlaced().size());
+	private static Double campfireGain(Shaft shaft, ShaftModel.Guide guide, YourNumbers numbers) {
+		if (shaft == null) return null;
+		return Verdict.campfire(guide, numbers, shaft.id(), shaft.corpses(), shaft.campfiresPlaced().size());
 	}
 
-	private static Double shaftGain(Shaft shaft) {
-		if (shaft == null || shaft.id() == null) return null;
-		Verdict verdict = Verdict.of(Surveyor.GUIDE.guide(), Surveyor.GUIDE.numbers(), shaft.id(), shaft.corpses());
+	private static Double shaftGain(Shaft shaft, ShaftModel.Guide guide, YourNumbers numbers) {
+		if (shaft == null) return null;
+		Verdict verdict = Verdict.of(guide, numbers, shaft.id(), shaft.corpses());
 		return verdict == null ? null : verdict.gain();
 	}
 

@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.27.0-alpha.16
+
+- Guide tab: the range switch moved from the top bar to a row above the tiles. It shows every range, click one to use it, hover one to see which sessions it counts.
+
 ### 0.27.0-alpha.15
 
 - Efficiency per layout is tracked from your first mined shaft on a layout.

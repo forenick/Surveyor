@@ -10,39 +10,51 @@ import dev.skysurveyor.money.Coins;
 // calculator-design.md slice 4
 public record Verdict(State state, double gain) {
 	public enum State {
-		MINE,
-		CLOSE,
-		SKIP
+		MINE("§a"),
+		CLOSE("§e"),
+		SKIP("§c");
+
+		private final String colour;
+
+		State(String colour) {
+			this.colour = colour;
+		}
+
+		// red < 0, yellow 0 to band, green from band (nick 11-26: a loss is never close)
+		public static State of(double gain, double band) {
+			return gain >= band ? MINE : gain >= 0 ? CLOSE : SKIP;
+		}
+
+		public String colour() {
+			return colour;
+		}
 	}
 
-	// null = no gem shaft, no price or pace not tracked. lapis = every lapis corpse, looted first
-	// id = the shaft u are in, its layouts own efficiency
-	public static Verdict of(ShaftModel.Guide guide, YourNumbers numbers, ShaftId id, List<Corpse> corpses) {
+	// the row of the shaft u are in, its layouts own efficiency. null = no gem shaft or pace not tracked
+	private static ShaftModel.Row row(ShaftModel.Guide guide, YourNumbers numbers, ShaftId id, List<Corpse> corpses) {
 		if (guide == null || numbers == null || !numbers.ownPace() || id == null || id.type() == null || corpses.isEmpty()) return null;
-		ShaftModel.Row row = guide.row(id.type(), id.variant());
+		return guide.row(id.type(), id.variant());
+	}
+
+	// null = nothing to say or no price. lapis = every lapis corpse, looted first
+	public static Verdict of(ShaftModel.Guide guide, YourNumbers numbers, ShaftId id, List<Corpse> corpses) {
+		ShaftModel.Row row = row(guide, numbers, id, corpses);
 		if (row == null || row.perFine() == null) return null;
 		double gain = row.lapis().get(lapis(corpses)).gain();
-		// same rule as GuideText.colour
-		State state = gain >= guide.band() ? State.MINE : gain >= 0 ? State.CLOSE : State.SKIP;
-		return new Verdict(state, gain);
+		return new Verdict(State.of(gain, guide.band()), gain);
 	}
 
 	// coins vs leaving, null = nothing to say. placed = used already, next adds less
 	public static Double campfire(ShaftModel.Guide guide, YourNumbers numbers, ShaftId id, List<Corpse> corpses, int placed) {
-		if (guide == null || numbers == null || !numbers.ownPace() || id == null || id.type() == null || corpses.isEmpty()) return null;
-		ShaftModel.Row row = guide.row(id.type(), id.variant());
+		ShaftModel.Row row = row(guide, numbers, id, corpses);
 		if (row == null || row.perFine() == null) return null;
-		ShaftModel.Shaft shaft = row.lapis().get(lapis(corpses));
-		double perCold = ColdModel.exposure(guide.freeze()) / ColdModel.FREEZE_COLD;
-		int cold = ColdModel.FREEZE_COLD + ColdModel.CAMPFIRE_COLD * placed;
-		double extra = ColdModel.secondsUntil(cold + ColdModel.CAMPFIRE_COLD, perCold) - ColdModel.secondsUntil(cold, perCold);
-		return extra * shaft.extraSecond() - guide.campfireCost();
+		double extra = ColdModel.campfireSeconds(guide.freeze(), placed + 1) - ColdModel.campfireSeconds(guide.freeze(), placed);
+		return extra * row.lapis().get(lapis(corpses)).extraSecond() - guide.campfireCost();
 	}
 
 	// unlooted key corpse looted now. left = share of mining time ahead
 	public static Double key(ShaftModel.Guide guide, YourNumbers numbers, ShaftId id, List<Corpse> corpses, String corpseType, double left) {
-		if (guide == null || numbers == null || !numbers.ownPace() || id == null || id.type() == null || corpses.isEmpty()) return null;
-		ShaftModel.Row row = guide.row(id.type(), id.variant());
+		ShaftModel.Row row = row(guide, numbers, id, corpses);
 		if (row == null) return null;
 		int lapis = lapis(corpses);
 		Double atStart = guide.keyGain(row, lapis, corpseType);
@@ -62,14 +74,7 @@ public record Verdict(State state, double gain) {
 		double mining = guide.freeze() - setup;
 		if (mining <= 0) return 0;
 		double done = Math.max(0, insideMillis / 1000.0 - setup);
-		return Math.max(0, (mining + campfireSeconds(guide, placed) - done) / mining);
-	}
-
-	// each adds less than the one before
-	private static double campfireSeconds(ShaftModel.Guide guide, int placed) {
-		if (placed <= 0) return 0;
-		double perCold = ColdModel.exposure(guide.freeze()) / ColdModel.FREEZE_COLD;
-		return ColdModel.secondsUntil(ColdModel.FREEZE_COLD + ColdModel.CAMPFIRE_COLD * placed, perCold) - guide.freeze();
+		return Math.max(0, (mining + ColdModel.campfireSeconds(guide.freeze(), placed) - done) / mining);
 	}
 
 	private static int lapis(List<Corpse> corpses) {

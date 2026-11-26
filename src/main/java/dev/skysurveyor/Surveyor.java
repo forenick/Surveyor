@@ -325,7 +325,7 @@ public class Surveyor implements ClientModInitializer {
 
 	// client thread
 	public static boolean flaskRunning() {
-		Long left = EFFECTS.left().get(Consumable.FIESTA_FLASK);
+		Long left = EFFECTS.left(Consumable.FIESTA_FLASK);
 		return left != null && left > 0;
 	}
 

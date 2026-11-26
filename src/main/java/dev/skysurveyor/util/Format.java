@@ -36,6 +36,12 @@ public final class Format {
 		return String.format(Locale.ROOT, "%.1f", value);
 	}
 
+	// "just now", "5m ago", "3h ago", "2d ago"
+	public static String ago(long millis) {
+		long minutes = Math.max(0, millis) / 60_000;
+		return minutes < 1 ? "just now" : minutes < 60 ? minutes + "m ago" : minutes < 24 * 60 ? minutes / 60 + "h ago" : minutes / (24 * 60) + "d ago";
+	}
+
 	// 0.69 = "69%"
 	public static String percent(double fraction) {
 		return Math.round(fraction * 100) + "%";

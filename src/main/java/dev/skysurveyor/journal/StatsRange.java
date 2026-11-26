@@ -35,6 +35,17 @@ public enum StatsRange {
 		return patch == null ? displayName : displayName + " " + patch.name();
 	}
 
+	// hover text
+	public String description() {
+		Patch patch = this == SINCE_PATCH ? Patches.defaults().newest() : null;
+		return switch (this) {
+			case ALL_TIME -> "Every session you have";
+			case LAST_7_DAYS -> "Sessions started in the last 7 days";
+			case LAST_5_SESSIONS -> "Your " + RECENT_SESSIONS + " newest sessions";
+			case SINCE_PATCH -> patch == null ? "Every session you have" : "Sessions since SkyBlock " + patch.name();
+		};
+	}
+
 	public StatsRange next(int step) {
 		StatsRange[] all = values();
 		return all[Math.floorMod(ordinal() + step, all.length)];

@@ -25,8 +25,7 @@ public final class GuideText {
 		return from == null ? "§cNever" : "§a" + from(from);
 	}
 
-	// red < 0, yellow 0 to band, green from band (nick 11-26: a loss is never close)
 	public static String colour(double gain, double band) {
-		return gain >= band ? "§a" : gain >= 0 ? "§e" : "§c";
+		return Verdict.State.of(gain, band).colour();
 	}
 }

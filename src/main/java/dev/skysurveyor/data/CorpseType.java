@@ -10,6 +10,8 @@ public enum CorpseType {
 	VANGUARD("Vanguard", "§b", 0xFF55FFFF, "Skeleton Key");
 
 	public static final List<String> ORDER = List.of(LAPIS.label, UMBER.label, TUNGSTEN.label, VANGUARD.label);
+	// share a loot table + the calculators key columns (research/16)
+	public static final List<CorpseType> KEY_LOOT = List.of(TUNGSTEN, UMBER);
 
 	private final String label;
 	private final String color;

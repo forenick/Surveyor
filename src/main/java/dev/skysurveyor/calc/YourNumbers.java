@@ -22,7 +22,7 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 
 	// efficiency on the layouts own gem ticks, like the hud shows in it
 	// weight = share of that gems shafts. seen of gemShafts, every shaft u have
-	public record LayoutNum(Num efficiency, double weight, int seen, int gemShafts, double factor) {
+	public record LayoutNum(Num efficiency, double weight, int seen, int gemShafts) {
 	}
 
 	// from = scaled from (calculated). pool = pre-fiesta shafts (tracked)

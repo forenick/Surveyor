@@ -17,8 +17,8 @@ public final class ShaftModel {
 
 	// per lapis count. coins = gems + other. extraSecond = 1 s past freeze vs leaving
 	// pristine = gems 1 more looted corpse adds, mined from start
-	public record Shaft(double seconds, double blocks, double fine, double gems, double other, double gain, double campfire,
-			double extraSecond, double pristine) {
+	public record Shaft(double seconds, double fine, double gems, double other, double gain, double campfire, double extraSecond,
+			double pristine) {
 		public double coins() {
 			return gems + other;
 		}
@@ -110,9 +110,6 @@ public final class ShaftModel {
 		List<Pace> paces = new ArrayList<>();
 		for (GameData.Gem gem : data.gems()) paces.add(pace(n, gem, share(n, gem, data), data));
 
-		// a gem w/ k lapis: coins/s inside + how often
-		record Option(String code, double rate, double chance) {
-		}
 		List<Option> options = new ArrayList<>();
 		for (Pace pace : paces) {
 			Double perFine = prices.get(pace.gem().code());
@@ -128,15 +125,14 @@ public final class ShaftModel {
 		for (int k = 0; k <= MAX_LAPIS; k++) expectedLapis += k * chance[k];
 		double base = n.get(NumberId.COINS_PER_SPAWN) + n.get(NumberId.LAPIS_LOOT) * expectedLapis;
 		double cycle = n.get(NumberId.SPAWN) + n.get(NumberId.NOT_MINING);
-		double leaving = best(options.stream().map(o -> new double[] {o.rate(), o.chance()}).toList(), base, cycle, away);
-		List<double[]> jasper = options.stream().filter(o -> o.code().equals("JASP")).map(o -> new double[] {o.rate(), o.chance()}).toList();
-		double jasperOnly = rate(jasper, base, cycle, away);
+		double leaving = best(options, base, cycle, away);
+		double jasperOnly = rate(options.stream().filter(o -> o.code().equals("JASP")).toList(), base, cycle, away);
 
 		Loop loop = new Loop(freeze, mining, away, otherPerSecond, perTier, band, campfireSeconds, campfireCostOr, leaving);
 		List<Row> rows = new ArrayList<>();
 		double minedShare = 0;
 		double closeShare = 0;
-		List<double[]> green = new ArrayList<>();
+		List<Option> green = new ArrayList<>();
 		for (Pace pace : paces) {
 			Double perFine = prices.get(pace.gem().code());
 			double type = typeChance(n, pace.gem().code(), data);
@@ -147,7 +143,7 @@ public final class ShaftModel {
 				Shaft shaft = row.lapis().get(k);
 				if (shaft.gain() >= band) {
 					minedShare += type * chance[k];
-					green.add(new double[] {shaft.coins() / away, type * chance[k]});
+					green.add(new Option(pace.gem().code(), shaft.coins() / away, type * chance[k]));
 				} else if (shaft.gain() >= 0) {
 					closeShare += type * chance[k];
 				}
@@ -200,7 +196,7 @@ public final class ShaftModel {
 			double blocks = pace.blocksPerSecond() * loop.mining();
 			double pristine = perFine == null ? 0
 					: blocks * n.get(NumberId.GEMS_PER_BLOCK) * (loop.perTier() - 1) * n.get(NumberId.PER_CORPSE) / 100 / fineDrops * perFine;
-			lapis.add(new Shaft(loop.freeze(), blocks, fine[k], gems, other, gain, campfire, extraRate - loop.leaving(), pristine));
+			lapis.add(new Shaft(loop.freeze(), fine[k], gems, other, gain, campfire, extraRate - loop.leaving(), pristine));
 			if (perFine != null && gain >= loop.band() && mineFrom == null) mineFrom = k;
 		}
 		return new Row(pace.gem(), pace.ticks(), pace.boostTicks(), perFine, List.copyOf(lapis), mineFrom, chance);
@@ -286,27 +282,31 @@ public final class ShaftModel {
 		return code.equals(n.spawnGem()) ? spawnGem : (1 - spawnGem) / (types - 1);
 	}
 
-	// mine all options at or above a rate, best rate wins. options = {rate, chance}
-	static double best(List<double[]> options, double base, double cycle, double seconds) {
-		List<double[]> sorted = new ArrayList<>(options);
-		sorted.sort(Comparator.comparingDouble((double[] o) -> -o[0]));
+	// a gem w/ k lapis: coins/s inside + how often
+	private record Option(String code, double rate, double chance) {
+	}
+
+	// mine all options at or above a rate, best rate wins
+	private static double best(List<Option> options, double base, double cycle, double seconds) {
+		List<Option> sorted = new ArrayList<>(options);
+		sorted.sort(Comparator.comparingDouble((Option o) -> -o.rate()));
 		double coins = base;
 		double time = cycle;
 		double best = base / cycle;
-		for (double[] option : sorted) {
-			coins += option[0] * option[1] * seconds;
-			time += option[1] * seconds;
+		for (Option option : sorted) {
+			coins += option.rate() * option.chance() * seconds;
+			time += option.chance() * seconds;
 			best = Math.max(best, coins / time);
 		}
 		return best;
 	}
 
-	static double rate(List<double[]> mined, double base, double cycle, double seconds) {
+	private static double rate(List<Option> mined, double base, double cycle, double seconds) {
 		double coins = base;
 		double time = cycle;
-		for (double[] option : mined) {
-			coins += option[0] * option[1] * seconds;
-			time += option[1] * seconds;
+		for (Option option : mined) {
+			coins += option.rate() * option.chance() * seconds;
+			time += option.chance() * seconds;
 		}
 		return coins / time;
 	}

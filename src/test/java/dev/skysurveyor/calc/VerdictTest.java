@@ -69,8 +69,8 @@ class VerdictTest {
 
 	@Test
 	void theLayoutYouAreInDecides() {
-		YourNumbers.LayoutNum slow = new YourNumbers.LayoutNum(new Num(0.55, Source.SET, null, 0, null), 0.5, 0, 0, 1);
-		YourNumbers.LayoutNum fast = new YourNumbers.LayoutNum(new Num(0.75, Source.SET, null, 0, null), 0.5, 0, 0, 1);
+		YourNumbers.LayoutNum slow = new YourNumbers.LayoutNum(new Num(0.55, Source.SET, null, 0, null), 0.5, 0, 0);
+		YourNumbers.LayoutNum fast = new YourNumbers.LayoutNum(new Num(0.75, Source.SET, null, 0, null), 0.5, 0, 0);
 		YourNumbers yours = NICK.withLayouts(java.util.Map.of("PERI_1", slow, "PERI_2", fast));
 		ShaftModel.Guide guide = ShaftModel.run(yours, ShaftModelTest.PRICES, 2_810_000.0, GameData.defaults());
 		List<Corpse> corpses = corpses("Lapis", "Tungsten");

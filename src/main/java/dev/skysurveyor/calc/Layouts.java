@@ -14,6 +14,8 @@ import dev.skysurveyor.calc.YourNumbers.Source;
 import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.mining.Efficiency;
+import dev.skysurveyor.util.Format;
+import dev.skysurveyor.util.Stats;
 
 // efficiency per shaft layout (calculator-design.md, research/17)
 public final class Layouts {
@@ -39,7 +41,7 @@ public final class Layouts {
 
 	// 1 decimal, layouts are 1 to 5 pts apart
 	public static String format(double efficiency) {
-		return String.format(java.util.Locale.ROOT, "%.1f%%", efficiency * 100);
+		return Format.decimal(efficiency * 100) + "%";
 	}
 
 	// "Peridot 2", "Peridot crystal"
@@ -64,7 +66,7 @@ public final class Layouts {
 			levels.add(efficiency * ShaftModel.toShare(n, gem.strength(), data) / (layout == null ? 1 : layout.factor()));
 			if (layout != null) own.computeIfAbsent(layout.id(), id -> new ArrayList<>()).add(efficiency);
 		}
-		double level = typedLevel || levels.isEmpty() ? ShaftModel.timeMining(n, data) : FreezeClock.median(levels);
+		double level = typedLevel || levels.isEmpty() ? ShaftModel.timeMining(n, data) : Stats.median(levels);
 
 		Map<String, Integer> seen = new HashMap<>();
 		Map<String, Integer> perGem = new HashMap<>();
@@ -80,7 +82,7 @@ public final class Layouts {
 			GameData.Gem gem = data.gem(layout.gem());
 			if (gem == null) continue;
 			List<Double> mine = own.get(layout.id());
-			Double tracked = mine == null ? null : FreezeClock.median(mine);
+			Double tracked = mine == null ? null : Stats.median(mine);
 			int basis = mine == null ? 0 : mine.size();
 			String unit = mine == null ? null : "shafts";
 			Double set = typed.get(typedKey(layout.id()));
@@ -96,7 +98,7 @@ public final class Layouts {
 			int here = seen.getOrDefault(layout.id(), 0);
 			// even till MIN_GEM_SHAFTS, variant odds unconfirmed
 			double weight = ofGem >= MIN_GEM_SHAFTS ? (double) here / ofGem : 1.0 / data.layoutsOf(layout.gem()).size();
-			out.put(layout.id(), new LayoutNum(num, weight, here, ofGem, layout.factor()));
+			out.put(layout.id(), new LayoutNum(num, weight, here, ofGem));
 		}
 		return out;
 	}

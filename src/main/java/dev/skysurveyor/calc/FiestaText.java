@@ -2,6 +2,9 @@ package dev.skysurveyor.calc;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+
+import dev.skysurveyor.util.Format;
 
 public final class FiestaText {
 	private FiestaText() {
@@ -28,26 +31,21 @@ public final class FiestaText {
 		if (reading.on() && flaskLeft != null) lines.add("§7Fiesta Flask §f" + minutes(flaskLeft) + " §7left");
 		lines.add("");
 		lines.add("§8" + switch (reading.source()) {
-			case ELECTION -> "From Hypixel's election data, " + ago(now - reading.at());
-			case DROP -> "From a Glossy Gemstone or Refined Mineral, " + ago(now - reading.at());
-			case TAB_LIST -> (reading.on() ? "Cole in the tab list, " : "No Cole in the tab list, ") + ago(now - reading.at());
+			case ELECTION -> "From Hypixel's election data, " + Format.ago(now - reading.at());
+			case DROP -> "From a Glossy Gemstone or Refined Mineral, " + Format.ago(now - reading.at());
+			case TAB_LIST -> (reading.on() ? "Cole in the tab list, " : "No Cole in the tab list, ") + Format.ago(now - reading.at());
 		});
 		return lines;
 	}
 
 	public static String debug(Fiesta.Reading reading, Long flaskLeft, long now) {
 		if (reading.on() == null) return "unknown";
-		return (reading.on() ? "on" : "off") + " (" + reading.source().name().toLowerCase(java.util.Locale.ROOT) + ", " + ago(now - reading.at())
+		return (reading.on() ? "on" : "off") + " (" + reading.source().name().toLowerCase(Locale.ROOT) + ", " + Format.ago(now - reading.at())
 				+ ")" + (flaskLeft == null ? "" : ", flask " + minutes(flaskLeft));
 	}
 
 	private static String minutes(long millis) {
 		long minutes = Math.max(0, millis) / 60_000;
 		return minutes < 1 ? "<1m" : minutes + "m";
-	}
-
-	private static String ago(long millis) {
-		long minutes = Math.max(0, millis) / 60_000;
-		return minutes < 1 ? "just now" : minutes < 60 ? minutes + "m ago" : minutes / 60 + "h ago";
 	}
 }

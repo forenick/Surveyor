@@ -191,8 +191,6 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private final ShaftNames shaftNames = ShaftNames.defaults();
 	private final PbPanel pbs = new PbPanel(this);
 	private final GuidePanel guide = new GuidePanel(this);
-	// top bar sets it, built before content
-	private boolean guideRangeShown;
 	private final JournalTable tables = new JournalTable(font, () -> rebuild(true));
 	private Tab tab;
 	// older session open, tab stays
@@ -479,7 +477,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 					else noSession(content);
 				}
 				case STATS -> buildStatsTab(content);
-				case GUIDE -> guide.build(content, width, !guideRangeShown);
+				case GUIDE -> guide.build(content, width);
 			}
 		}
 		root.child(content);
@@ -564,13 +562,6 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			nav.child(button(">", sessionIndex > 0, () -> showSession(sessionIndex - 1)));
 		} else if (tab == Tab.SESSION && current) {
 			nav.child(label("§f" + sessionRange(sessions.getFirst(), navRoom(items))));
-		} else if (tab == Tab.GUIDE && (guideRangeShown = guideRangeInBar(items))) {
-			nav.child(button("<", true, () -> guideRange(-1)));
-			LabelComponent range = label("§f" + guide.range().displayName());
-			applyTooltip(range, List.of(Component.literal("§fRange §e" + guide.range().displayName()),
-					Component.literal("§7Which sessions your numbers come from")));
-			nav.child(range);
-			nav.child(button(">", true, () -> guideRange(1)));
 		}
 		bar.child(nav);
 		bar.child(settings);
@@ -640,16 +631,6 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		button.active(active);
 		button.horizontalSizing(Sizing.fixed(ARROW_WIDTH));
 		return button;
-	}
-
-	// too narrow = guide shows it above tiles
-	private boolean guideRangeInBar(List<UIComponent> items) {
-		return navRoom(items) >= font.width(guide.range().displayName());
-	}
-
-	void guideRange(int step) {
-		guide.step(step);
-		rebuild();
 	}
 
 	private void showSession(int index) {
@@ -1664,8 +1645,9 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			for (ShiftTip tip : shiftTips) withTips(tip.row(), shift ? tip.shifted() : tip.normal());
 		}
 		pbs.rehome();
-		if (tab == Tab.GUIDE && !viewing) guide.rehome();
 		super.extractRenderState(graphics, mouseX, mouseY, delta);
+		// after layout, its once per build
+		if (tab == Tab.GUIDE && !viewing) guide.rehome();
 		pbs.drawDrag(graphics);
 	}
 
@@ -1891,7 +1873,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		return scroll;
 	}
 
-	private static FlowLayout panelWith(UIComponent child, Sizing width, Sizing height) {
+	static FlowLayout panelWith(UIComponent child, Sizing width, Sizing height) {
 		FlowLayout panel = UIContainers.verticalFlow(width, height);
 		panel.surface(PANEL);
 		panel.padding(Insets.of(8));

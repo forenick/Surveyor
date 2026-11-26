@@ -48,6 +48,9 @@ public class ScreenShots implements FabricClientGameTest {
 				hoverCell(context, "Peridot", 5);
 				context.waitTicks(5);
 				context.takeScreenshot("guide-cell-scale" + scale);
+				hoverLabel(context, "All-time");
+				context.waitTicks(5);
+				context.takeScreenshot("guide-range-scale" + scale);
 				hoverLabel(context, "Leaving is worth");
 				context.waitTicks(5);
 				context.takeScreenshot("guide-leaving-scale" + scale);

@@ -6,6 +6,7 @@ import java.util.List;
 import dev.skysurveyor.detection.Shaft.ColdStep;
 import dev.skysurveyor.detection.Shaft.ExitReason;
 import dev.skysurveyor.journal.JournalEntry;
+import dev.skysurveyor.util.Stats;
 
 // fit to the real cold pace, so buffs + potions count w/o reading stats
 public final class FreezeClock {
@@ -57,7 +58,7 @@ public final class FreezeClock {
 		double sum = 0;
 		int count = 0;
 		if (!gaps.isEmpty()) {
-			double median = median(gaps);
+			double median = Stats.median(gaps);
 			for (double gap : gaps) {
 				if (gap < TOO_FAST * median || gap > TOO_SLOW * median) continue;
 				sum += gap;
@@ -88,7 +89,7 @@ public final class FreezeClock {
 			double cold = ColdModel.FREEZE_COLD + ColdModel.CAMPFIRE_COLD * campfires;
 			found.add(ColdModel.exposure(entry.durationMillis() / 1000.0) / cold);
 		}
-		return found.isEmpty() ? null : new Prior(median(found), found.size());
+		return found.isEmpty() ? null : new Prior(Stats.median(found), found.size());
 	}
 
 	// null = used too early or w/o a cold line
@@ -106,9 +107,4 @@ public final class FreezeClock {
 		return Math.abs(step.cold());
 	}
 
-	static double median(List<Double> values) {
-		List<Double> sorted = values.stream().sorted().toList();
-		int n = sorted.size();
-		return n % 2 == 1 ? sorted.get(n / 2) : (sorted.get(n / 2 - 1) + sorted.get(n / 2)) / 2;
-	}
 }
