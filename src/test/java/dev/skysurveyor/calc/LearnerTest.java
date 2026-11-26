@@ -6,7 +6,9 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
+import dev.skysurveyor.calc.Fiesta.State;
 import dev.skysurveyor.calc.YourNumbers.Source;
+import dev.skysurveyor.calc.YourNumbers.StateNum;
 import dev.skysurveyor.detection.Corpse;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.EntryBuilder;
@@ -15,6 +17,9 @@ import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.mining.MiningStats;
+import dev.skysurveyor.money.ShaftValue;
+import dev.skysurveyor.money.ShaftValue.Line;
+import dev.skysurveyor.money.ShaftValue.Part;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -120,6 +125,123 @@ class LearnerTest {
 		assertEquals(0.15, numbers.get(NumberId.FLAWED), 1e-5);
 		// rough + 80 x flawed = drops x (1 + 79 x share), so 1,100,000 drops / 1,100 blocks whatever the share
 		assertEquals(1_000, numbers.get(NumberId.GEMS_PER_BLOCK), 1e-6);
+	}
+
+	private static YourNumbers learn(List<SessionSummary> sessions, Map<String, Double> typed, State state) {
+		return Learner.learn(new Learner.Input(sessions, LearnerTest::value, e -> 100_000.0, typed, 0, TextPatterns.defaults(), state, 1_000_000.0),
+				DATA);
+	}
+
+	// 760k of scrap, + its glossy at 1M each
+	private static ShaftValue value(JournalEntry entry) {
+		long glossy = entry.otherDrops().getOrDefault(ShaftValue.GLOSSY, 0L);
+		return new ShaftValue(List.of(new Line(Part.SCRAP, "Suspicious Scrap", 1, 760_000.0),
+				new Line(Part.GLOSSY, ShaftValue.GLOSSY, glossy, glossy * 1_000_000.0)), List.of());
+	}
+
+	// a mined jasper shaft like mined(), w/ its fiesta saved. drops = base drops over its 1,100 blocks
+	private static JournalEntry fiesta(long at, long drops, Boolean on, Long flask, long glossy) {
+		return EntryBuilder.from(mined(at, 0, 0)).gems(new GemYield("Jasper", drops, 0, 0, 0, 0)).fiesta(on, flask)
+				.otherDrops(glossy == 0 ? Map.of() : Map.of(ShaftValue.GLOSSY, glossy)).build();
+	}
+
+	private static final long SHAFT = 760_000;
+
+	@Test
+	void eachFiestaStateFromItsOwnShafts() {
+		List<JournalEntry> entries = List.of(fiesta(0, 1_100_000, false, 0L, 0), fiesta(1_000_000, 1_100_000, false, 0L, 0),
+				fiesta(2_000_000, 1_650_000, true, SHAFT, 4));
+		YourNumbers numbers = learn(List.of(new SessionSummary(1, entries)), Map.of(), State.FLASK);
+		assertEquals(1_500, numbers.get(NumberId.GEMS_PER_BLOCK), 1e-6);
+		assertEquals(Source.TRACKED, numbers.num(NumberId.GEMS_PER_BLOCK).source());
+		assertEquals(1, numbers.num(NumberId.GEMS_PER_BLOCK).basis());
+		Map<State, StateNum> gems = numbers.fiesta().of(NumberId.GEMS_PER_BLOCK);
+		assertEquals(1_000, gems.get(State.NONE).num().value(), 1e-6);
+		assertEquals(2, gems.get(State.NONE).num().basis());
+		// no cole shaft: from the state w/ the most shafts, x 1.25
+		assertEquals(1_250, gems.get(State.COLE).num().value(), 1e-6);
+		assertEquals(Source.CALCULATED, gems.get(State.COLE).num().source());
+		assertEquals(State.NONE, gems.get(State.COLE).from());
+		// other drops a minute: scrap 760k + 4 glossy at 1M over 12:40
+		assertEquals((760_000 + 4_000_000) / (760 / 60.0), numbers.get(NumberId.OTHER), 1e-6);
+		Map<State, StateNum> other = numbers.fiesta().of(NumberId.OTHER);
+		assertEquals(760_000 / (760 / 60.0), other.get(State.NONE).num().value(), 1e-6);
+		// cole from the no cole shafts: their scrap + 1,100 jasper blocks x 9 / 5000 x 1M
+		assertEquals((760_000 + 1_100 * 0.0018 * 1_000_000) / (760 / 60.0), other.get(State.COLE).num().value(), 1e-6);
+		// the same numbers w/ cole in office: the calculated one is in use and still counts as ur own pace
+		YourNumbers cole = learn(List.of(new SessionSummary(1, entries)), Map.of(), State.COLE);
+		assertEquals(1_250, cole.get(NumberId.GEMS_PER_BLOCK), 1e-6);
+		assertEquals(true, cole.ownPace());
+	}
+
+	@Test
+	void shaftsFromBeforeTheFiestaWasSavedAreAPool() {
+		List<JournalEntry> old = List.of(fiesta(0, 1_100_000, null, null, 0), fiesta(1_000_000, 1_100_000, null, null, 0));
+		YourNumbers numbers = learn(List.of(new SessionSummary(1, old)), Map.of(), State.COLE);
+		StateNum gems = numbers.fiesta().of(NumberId.GEMS_PER_BLOCK).get(State.COLE);
+		assertEquals(1_000, gems.num().value(), 1e-6, "as it is, nobody knows what state they were");
+		assertEquals(Source.TRACKED, gems.num().source());
+		assertEquals(true, gems.pool());
+		// a known shaft beats the pool, also from another state
+		List<JournalEntry> both = new ArrayList<>(old);
+		both.add(fiesta(2_000_000, 1_210_000, false, 0L, 0));
+		numbers = learn(List.of(new SessionSummary(1, both)), Map.of(), State.COLE);
+		assertEquals(1_100 * 1.25, numbers.get(NumberId.GEMS_PER_BLOCK), 1e-6);
+		assertEquals(Source.CALCULATED, numbers.num(NumberId.GEMS_PER_BLOCK).source());
+		// fiesta unknown now: every shaft together, like before
+		numbers = learn(List.of(new SessionSummary(1, both)), Map.of(), null);
+		assertEquals(1_000, numbers.get(NumberId.GEMS_PER_BLOCK), 1e-6);
+		assertEquals(3, numbers.num(NumberId.GEMS_PER_BLOCK).basis());
+	}
+
+	@Test
+	void aShaftWithHalfAFlaskCountsForNeitherState() {
+		List<JournalEntry> entries = List.of(fiesta(0, 1_500_000, true, SHAFT / 2, 3));
+		YourNumbers numbers = learn(List.of(new SessionSummary(1, entries)), Map.of(), State.COLE);
+		assertEquals(Source.START, numbers.num(NumberId.GEMS_PER_BLOCK).source());
+		assertEquals(96 * 1.25, numbers.get(NumberId.GEMS_PER_BLOCK), 1e-9);
+		assertEquals(false, numbers.ownPace());
+	}
+
+	@Test
+	void typedNumbersBelongToTheirState() {
+		Map<String, Double> typed = Map.of("gems_per_block", 900.0, "other_cole", 300_000.0);
+		YourNumbers none = learn(List.of(), typed, State.NONE);
+		assertEquals(Source.SET, none.num(NumberId.GEMS_PER_BLOCK).source());
+		assertEquals(900, none.get(NumberId.GEMS_PER_BLOCK));
+		// other typed for cole only: no cole takes it as it is, a typed value has no glossy to take out
+		assertEquals(300_000, none.get(NumberId.OTHER));
+		assertEquals(Source.CALCULATED, none.num(NumberId.OTHER).source());
+		YourNumbers cole = learn(List.of(), typed, State.COLE);
+		assertEquals(900 * 1.25, cole.get(NumberId.GEMS_PER_BLOCK), 1e-9);
+		assertEquals(Source.CALCULATED, cole.num(NumberId.GEMS_PER_BLOCK).source());
+		assertEquals(Source.SET, cole.num(NumberId.OTHER).source());
+		// fiesta unknown: the plain key
+		assertEquals(900, learn(List.of(), typed, null).get(NumberId.GEMS_PER_BLOCK));
+	}
+
+	@Test
+	void coinsPerSpawnPerState() {
+		long a = 1_000_000_000L;
+		long b = 2_000_000_000L;
+		List<JournalEntry> none = skips(a, 6, 100_000).stream().map(e -> EntryBuilder.from(e).fiesta(false, 0L).build()).toList();
+		List<JournalEntry> cole = skips(b, 5, 100_000).stream().map(e -> EntryBuilder.from(e).fiesta(true, 0L).build()).toList();
+		List<MiningEntry> noneMining = new ArrayList<>();
+		for (int i = 0; i < 3; i++) noneMining.add(new MiningEntry(1, a, a + 1 + i, Map.of("Rough Jade Gemstone", 1L), false, Map.of()));
+		List<MiningEntry> coleMining = new ArrayList<>();
+		for (int i = 0; i < 10; i++) coleMining.add(new MiningEntry(1, b, b + 1 + i, Map.of("Rough Jade Gemstone", 1L), false, Map.of()));
+		List<SessionSummary> sessions = List.of(new SessionSummary(b, cole, coleMining, List.of()), new SessionSummary(a, none, noneMining, List.of()));
+		YourNumbers numbers = learn(sessions, Map.of(), State.COLE);
+		// 10 msgs at 100k over 5 spawns
+		assertEquals(200_000, numbers.get(NumberId.COINS_PER_SPAWN), 1e-6);
+		assertEquals(5, numbers.num(NumberId.COINS_PER_SPAWN).basis());
+		Map<State, StateNum> coins = numbers.fiesta().of(NumberId.COINS_PER_SPAWN);
+		assertEquals(50_000, coins.get(State.NONE).num().value(), 1e-6);
+		// no flask spawns: from no cole (6 spawns against 5), x 1.5
+		assertEquals(75_000, coins.get(State.FLASK).num().value(), 1e-6);
+		assertEquals(State.NONE, coins.get(State.FLASK).from());
+		// unknown: all 13 msgs over all 11 spawns
+		assertEquals(1_300_000.0 / 11, learn(sessions, Map.of(), null).get(NumberId.COINS_PER_SPAWN), 1e-6);
 	}
 
 	@Test

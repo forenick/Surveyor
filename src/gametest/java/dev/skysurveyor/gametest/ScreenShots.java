@@ -48,6 +48,15 @@ public class ScreenShots implements FabricClientGameTest {
 				hoverCell(context, "Peridot", 5);
 				context.waitTicks(5);
 				context.takeScreenshot("guide-cell-scale" + scale);
+				// the numbers sit below the fold on scale 3 + 4
+				if (scale == 2) {
+					hoverLabel(context, "Gems per block");
+					context.waitTicks(5);
+					context.takeScreenshot("guide-number-scale" + scale);
+					hoverLabel(context, "Mining Fiesta");
+					context.waitTicks(5);
+					context.takeScreenshot("guide-fiesta-scale" + scale);
+				}
 				parkCursor(context);
 
 				context.setScreen(() -> new SettingsScreen(null));

@@ -24,7 +24,8 @@ class LearnerNickTest {
 		for (StatsRange range : List.of(StatsRange.LAST_5_SESSIONS, StatsRange.SINCE_PATCH, StatsRange.ALL_TIME)) {
 			YourNumbers numbers = Learner.learn(new Learner.Input(range.sessions(files.sessions(), System.currentTimeMillis()),
 					e -> files.value(e, MoneySettings.DEFAULTS), e -> files.outside(e, MoneySettings.DEFAULTS), Map.of(),
-					Patches.defaults().newest().startMillis(), TextPatterns.defaults()), GameData.defaults());
+					Patches.defaults().newest().startMillis(), TextPatterns.defaults(), Fiesta.State.NONE, files.prices().get("GLOSSY_GEMSTONE") == null
+							? null : files.prices().get("GLOSSY_GEMSTONE").buyOrder()), GameData.defaults());
 			System.out.println("== " + range.displayName() + ", spawn gem " + numbers.spawnGem());
 			PriceRules rules = new PriceRules(files.prices()::get, MoneySettings.DEFAULTS, ItemIds.bundled(Map.of()), TextPatterns.defaults());
 			CorpseLootTable.Value wiki = CorpseLootTable.value(CorpseLootTable.defaults().of("Umber"), row -> {
@@ -37,6 +38,9 @@ class LearnerNickTest {
 				YourNumbers.Num num = numbers.num(id);
 				System.out.printf("  %-30s %10s  %-10s %s%n", id.displayName(), id.format(num.value()), num.source(),
 						num.basis() == 0 ? "" : num.basis() + " " + num.basisText());
+				if (numbers.fiesta().of(id) == null) continue;
+				numbers.fiesta().of(id).forEach((state, n) -> System.out.printf("      %-26s %10s  %-10s %s%s%n", state.displayName(),
+						id.format(n.num().value()), n.num().source(), n.from() == null ? "" : "from " + n.from().displayName(), n.pool() ? "pool" : ""));
 			}
 		}
 	}

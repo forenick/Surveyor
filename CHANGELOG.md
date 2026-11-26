@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 0.27.0-alpha.4
+
+- Gems per block, Other drops a minute and Coins per spawn are kept apart for no Cole, Cole and Cole with a Fiesta Flask. The guide, the entry title and the HUD lines use the one you're in.
+- A Fiesta state without shafts yet is worked out from another one, until you mine a shaft in it.
+- Hover those three numbers on the Guide tab to see each state. A number you type belongs to the state you're in.
+
 ### 0.27.0-alpha.3
 
 - Guide tab: Mining Fiesta tile, on or off from Hypixel's election data.

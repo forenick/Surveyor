@@ -62,12 +62,15 @@ final class GuidePanel {
 
 	private static final class Field {
 		final NumberId id;
+		// config.json key, per fiesta state for 3 of them
+		final String key;
 		final TextBoxComponent box;
 		final String shown;
 		boolean wasFocused;
 
-		Field(NumberId id, TextBoxComponent box, String shown) {
+		Field(NumberId id, String key, TextBoxComponent box, String shown) {
 			this.id = id;
+			this.key = key;
 			this.box = box;
 			this.shown = shown;
 		}
@@ -464,14 +467,16 @@ final class GuidePanel {
 			int index = 0;
 			for (NumberId id : NumberId.values()) {
 				if (id.segment() != segment) continue;
-				panel.child(numberRow(id, yours.num(id), segmentWidth - 12, index++));
+				panel.child(numberRow(id, yours, segmentWidth - 12, index++));
 			}
 			segments.child(panel);
 		}
 		return segments;
 	}
 
-	private FlowLayout numberRow(NumberId id, Num num, int width, int index) {
+	private FlowLayout numberRow(NumberId id, YourNumbers yours, int width, int index) {
+		Num num = yours.num(id);
+		String key = Fiesta.typedKey(id, yours.fiesta().now());
 		FlowLayout row = new HoverFlow(Sizing.fill(100), Sizing.fixed(ROW), HoverFlow.ROW);
 		row.verticalAlignment(VerticalAlignment.CENTER);
 		row.gap(4);
@@ -488,12 +493,12 @@ final class GuidePanel {
 			box.text(text);
 			// argb in 26.2, w/o alpha its invisible
 			box.setTextColor(num.source() == Source.SET ? 0xFFFFFF55 : 0xFFFFFFFF);
-			Field field = new Field(id, box, box.getValue());
+			Field field = new Field(id, key, box, box.getValue());
 			fields.add(field);
 			row.child(box);
 			row.mouseDown().subscribe((event, doubleClick) -> {
 				if (event.button() != 1 || num.source() != Source.SET) return false;
-				reset(id);
+				reset(key);
 				return true;
 			});
 		} else {
@@ -503,15 +508,38 @@ final class GuidePanel {
 			row.child(value);
 		}
 		row.child(icon(num.source()));
-		tip(row, rowTip(id, num));
+		tip(row, rowTip(id, num, yours.fiesta()));
 		return row;
 	}
 
-	private List<String> rowTip(NumberId id, Num num) {
+	// a line per fiesta state, the one in use white
+	private static List<String> stateLines(NumberId id, YourNumbers.PerState fiesta) {
+		List<String> lines = new ArrayList<>();
+		for (Fiesta.State state : Fiesta.State.values()) {
+			YourNumbers.StateNum stateNum = fiesta.of(id).get(state);
+			Num num = stateNum.num();
+			boolean inUse = state == fiesta.now();
+			String how = switch (num.source()) {
+				case SET -> "set by you";
+				case TRACKED -> "tracked " + basis(num) + (stateNum.pool() ? ", Fiesta not saved" : "");
+				case START -> "starting value";
+				case CALCULATED -> "from " + stateNum.from().displayName();
+			};
+			lines.add((inUse ? "§f" : "§7") + state.displayName() + " " + (inUse ? "§f" : "§7") + id.format(num.value()) + " §8" + how.strip());
+		}
+		if (fiesta.now() == null) lines.add("§8Mining Fiesta unknown, every shaft together");
+		lines.add("");
+		return lines;
+	}
+
+	private List<String> rowTip(NumberId id, Num num, YourNumbers.PerState fiesta) {
 		List<String> lines = new ArrayList<>();
 		lines.add("§f" + id.displayName());
 		lines.addAll(wrap("§7", id.description()));
 		lines.add("");
+		boolean perState = fiesta.of(id) != null;
+		YourNumbers.StateNum stateNum = perState && fiesta.now() != null ? fiesta.of(id).get(fiesta.now()) : null;
+		if (perState) lines.addAll(stateLines(id, fiesta));
 		String value = id.format(num.value());
 		switch (num.source()) {
 			case SET -> {
@@ -522,6 +550,7 @@ final class GuidePanel {
 			}
 			case TRACKED -> {
 				lines.add("§aTracked §7" + basis(num) + " §f" + value);
+				if (stateNum != null && stateNum.pool()) lines.add("§8From shafts saved before the Mining Fiesta was");
 				lines.add("");
 				lines.add("§8Click to type your own");
 			}
@@ -533,6 +562,9 @@ final class GuidePanel {
 			case CALCULATED -> {
 				lines.add("§9Calculated §f" + value);
 				lines.add("§8" + switch (id) {
+					case GEMS_PER_BLOCK, OTHER, COINS_PER_SPAWN -> stateNum == null || stateNum.from() == null ? "From your other shafts"
+							: "From your " + stateNum.from().displayName() + (num.basis() == 0 ? " number" : " " + num.basisText()) + ", until you have "
+									+ (id == NumberId.COINS_PER_SPAWN ? "5 spawns" : "a mined shaft") + " like this";
 					case CAMPFIRE -> "From your freeze time";
 					case KEY_LOOT -> Surveyor.SETTINGS.get().calculator().keyLoot() == KeyLoot.PRISTINE_ONLY ? "Key corpse loot setting: Pristine only"
 							: "The wiki's loot table at your prices";
@@ -606,10 +638,10 @@ final class GuidePanel {
 		return icon;
 	}
 
-	private void reset(NumberId id) {
+	private void reset(String key) {
 		// else saveTyped puts unsaved text back
 		fields.clear();
-		Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withTyped(id.key(), null)));
+		Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withTyped(key, null)));
 		screen.rebuild(true);
 	}
 
@@ -618,7 +650,7 @@ final class GuidePanel {
 		for (Field field : fields) {
 			String text = field.box.getValue();
 			Double value = text.equals(field.shown) ? null : field.id.parse(text);
-			if (value != null) Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withTyped(field.id.key(), value)));
+			if (value != null) Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withTyped(field.key, value)));
 		}
 		fields.clear();
 	}

@@ -1,15 +1,21 @@
 package dev.skysurveyor.calc;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.function.Predicate;
+import java.util.function.ToDoubleFunction;
 import java.util.regex.Matcher;
 
+import dev.skysurveyor.calc.Fiesta.State;
 import dev.skysurveyor.calc.YourNumbers.Num;
+import dev.skysurveyor.calc.YourNumbers.PerState;
 import dev.skysurveyor.calc.YourNumbers.Source;
+import dev.skysurveyor.calc.YourNumbers.StateNum;
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.CorpseCounts;
@@ -47,8 +53,13 @@ public final class Learner {
 	}
 
 	// sessions = the range, newest first. values + outside = coins at the players price settings
+	// state = the fiesta state right now, null = unknown. glossy = what a glossy gemstone sells for, null = no price
 	public record Input(List<SessionSummary> sessions, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside,
-			Map<String, Double> typed, long patchStart, TextPatterns patterns) {
+			Map<String, Double> typed, long patchStart, TextPatterns patterns, State state, Double glossy) {
+		public Input(List<SessionSummary> sessions, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside,
+				Map<String, Double> typed, long patchStart, TextPatterns patterns) {
+			this(sessions, values, outside, typed, patchStart, patterns, null, null);
+		}
 	}
 
 	private record Tracked(double value, int basis, String unit) {
@@ -60,6 +71,7 @@ public final class Learner {
 		Map<NumberId, Tracked> tracked = new EnumMap<>(NumberId.class);
 		put(tracked, NumberId.SPAWN, spawn(in.sessions()));
 		put(tracked, NumberId.NOT_MINING, notMining(in.sessions()));
+		// fiesta unknown: every shaft together. else the 3 below come from perState
 		put(tracked, NumberId.COINS_PER_SPAWN, coinsPerSpawn(in));
 		if (!mined.isEmpty()) {
 			int n = mined.size();
@@ -84,10 +96,12 @@ public final class Learner {
 		}
 		corpseRules(entries, tracked);
 
+		Map<NumberId, Map<State, StateNum>> states = perState(in, mined, data);
 		Map<NumberId, Num> out = new EnumMap<>(NumberId.class);
 		for (NumberId id : NumberId.values()) {
 			if (id == NumberId.CAMPFIRE || id == NumberId.FLAWED || isTicks(id) || id == NumberId.BOOST_TICKS) continue;
-			out.put(id, resolve(id, tracked.get(id), in.typed(), start(id, data)));
+			if (in.state() != null && Fiesta.perState(id)) out.put(id, states.get(id).get(in.state()).num());
+			else out.put(id, resolve(id, tracked.get(id), in.typed(), start(id, data)));
 		}
 		ticks(mined, in.patchStart(), in.typed(), data, out);
 		flawed(mined, in.typed(), data, out);
@@ -95,7 +109,108 @@ public final class Learner {
 		double perCold = ColdModel.exposure(freeze) / ColdModel.FREEZE_COLD;
 		double campfire = ColdModel.secondsUntil(ColdModel.FREEZE_COLD + ColdModel.CAMPFIRE_COLD, perCold) - freeze;
 		out.put(NumberId.CAMPFIRE, new Num(campfire, Source.CALCULATED, null, 0, null));
-		return new YourNumbers(out, spawnGem);
+		return new YourNumbers(out, spawnGem, new PerState(in.state(), states));
+	}
+
+	// gems per block, other drops + coins per spawn for each fiesta state (Docs/calculator-design.md, "Next slice")
+	// a shaft saved before the fiesta was (null) goes in the pool, one w/ the flask on for part of it nowhere
+	private static Map<NumberId, Map<State, StateNum>> perState(Input in, List<JournalEntry> mined, GameData data) {
+		Map<State, List<JournalEntry>> shafts = new EnumMap<>(State.class);
+		for (State state : State.values()) shafts.put(state, new ArrayList<>());
+		List<JournalEntry> pool = new ArrayList<>();
+		for (JournalEntry entry : mined) {
+			State state = stateOf(entry);
+			if (entry.fiesta() == null) pool.add(entry);
+			else if (state != null) shafts.get(state).add(entry);
+		}
+		Map<State, Tracked> gems = new EnumMap<>(State.class);
+		Map<State, Tracked> other = new EnumMap<>(State.class);
+		Map<State, Tracked> coins = new EnumMap<>(State.class);
+		for (State state : State.values()) {
+			put(gems, state, roughPerBlock(shafts.get(state)));
+			put(other, state, otherPerMinute(shafts.get(state), in.values()));
+			put(coins, state, coinsPerSpawn(in, entry -> entry.fiesta() != null && stateOf(entry) == state));
+		}
+		Map<NumberId, Map<State, StateNum>> out = new EnumMap<>(NumberId.class);
+		out.put(NumberId.GEMS_PER_BLOCK, resolveStates(NumberId.GEMS_PER_BLOCK, gems, finite(roughPerBlock(pool)), in.typed(),
+				state -> data.start("gems_per_block") * FiestaScale.fortune(state, data),
+				(from, to, value, typed) -> FiestaScale.byFortune(value, from, to, data)));
+		out.put(NumberId.OTHER, resolveStates(NumberId.OTHER, other, finite(otherPerMinute(pool, in.values())), in.typed(),
+				state -> data.start("other"), (from, to, value, typed) -> {
+					// a typed value has no glossy part to take out
+					Tracked scaled = typed ? null : finite(otherScaled(shafts.get(from), in.values(), to, in.glossy(), data));
+					return scaled == null ? value : scaled.value();
+				}));
+		out.put(NumberId.COINS_PER_SPAWN, resolveStates(NumberId.COINS_PER_SPAWN, coins, coinsPerSpawn(in, entry -> entry.fiesta() == null),
+				in.typed(), state -> data.start("coins_per_spawn") * FiestaScale.fortune(state, data),
+				(from, to, value, typed) -> FiestaScale.byFortune(value, from, to, data)));
+		return out;
+	}
+
+	static State stateOf(JournalEntry entry) {
+		return Fiesta.of(entry.fiesta(), entry.flaskMillis(), entry.durationMillis());
+	}
+
+	private interface Scale {
+		// typed = the donors value was typed, not tracked
+		double to(State from, State to, double value, boolean typed);
+	}
+
+	// per state, first that has a value: typed there, tracked there, scaled from another state (a typed one first, else
+	// the one w/ the most shafts), the pool as it is, the starting value
+	private static Map<State, StateNum> resolveStates(NumberId id, Map<State, Tracked> own, Tracked pool, Map<String, Double> typed,
+			ToDoubleFunction<State> start, Scale scale) {
+		Map<State, StateNum> out = new EnumMap<>(State.class);
+		for (State state : State.values()) {
+			Tracked mine = own.get(state);
+			Double set = typed(typed, id, state);
+			if (set != null) {
+				out.put(state, new StateNum(new Num(set, Source.SET, mine == null ? null : mine.value(), mine == null ? 0 : mine.basis(),
+						mine == null ? null : mine.unit()), null, false));
+				continue;
+			}
+			if (mine != null) {
+				out.put(state, new StateNum(new Num(mine.value(), Source.TRACKED, mine.value(), mine.basis(), mine.unit()), null, false));
+				continue;
+			}
+			State donor = null;
+			boolean donorTyped = false;
+			for (State other : State.values()) {
+				if (other != state && donor == null && typed(typed, id, other) != null) {
+					donor = other;
+					donorTyped = true;
+				}
+			}
+			if (donor == null) {
+				for (State other : State.values()) {
+					if (other != state && own.get(other) != null && (donor == null || own.get(other).basis() > own.get(donor).basis())) donor = other;
+				}
+			}
+			if (donor != null) {
+				Tracked from = own.get(donor);
+				double value = donorTyped ? typed(typed, id, donor) : from.value();
+				out.put(state, new StateNum(new Num(scale.to(donor, state, value, donorTyped), Source.CALCULATED, null,
+						donorTyped ? 0 : from.basis(), donorTyped ? null : from.unit()), donor, false));
+			} else if (pool != null) {
+				out.put(state, new StateNum(new Num(pool.value(), Source.TRACKED, pool.value(), pool.basis(), pool.unit()), null, true));
+			} else {
+				out.put(state, new StateNum(new Num(start.applyAsDouble(state), Source.START, null, 0, null), null, false));
+			}
+		}
+		return out;
+	}
+
+	private static Double typed(Map<String, Double> typed, NumberId id, State state) {
+		Double value = typed.get(Fiesta.typedKey(id, state));
+		return value != null && Double.isFinite(value) ? value : null;
+	}
+
+	private static Tracked finite(Tracked value) {
+		return value != null && Double.isFinite(value.value()) ? value : null;
+	}
+
+	private static void put(Map<State, Tracked> tracked, State state, Tracked value) {
+		if (finite(value) != null) tracked.put(state, value);
 	}
 
 	// a shaft u really mined: a whole shaft of mining w/ a number (Efficiency.RECORD_MILLIS)
@@ -203,8 +318,35 @@ public final class Learner {
 		return spawns >= MIN_SPAWNS ? new Tracked(coins / spawns, spawns, "spawns") : null;
 	}
 
+	// spawns that ended in a shaft that counts, w/ the coins mined on the way to it (after the sessions last shaft: that one)
+	private static Tracked coinsPerSpawn(Input in, Predicate<JournalEntry> counts) {
+		double coins = 0;
+		int spawns = 0;
+		for (SessionSummary session : in.sessions()) {
+			if (session.mining().isEmpty() || session.entries().isEmpty()) continue;
+			List<JournalEntry> shafts = session.entries().stream().sorted(Comparator.comparingLong(JournalEntry::enteredAt)).toList();
+			for (MiningEntry entry : session.mining()) {
+				JournalEntry ended = shafts.getLast();
+				for (JournalEntry shaft : shafts) {
+					if (shaft.enteredAt() >= entry.at()) {
+						ended = shaft;
+						break;
+					}
+				}
+				if (!counts.test(ended)) continue;
+				Double value = in.outside().apply(entry);
+				if (value != null) coins += value;
+			}
+			for (JournalEntry entry : shafts) {
+				if (entry.searchMillis() != null && counts.test(entry)) spawns++;
+			}
+		}
+		return spawns >= MIN_SPAWNS ? new Tracked(coins / spawns, spawns, "spawns") : null;
+	}
+
 	// rough before pristine = fine x 6400 / (blocks x (1 + 79 x flawed share)). own + spread blocks, both give drops
 	private static Tracked roughPerBlock(List<JournalEntry> mined) {
+		if (mined.isEmpty()) return null;
 		double perTier = GemYield.RECIPE;
 		List<Double> found = new ArrayList<>();
 		for (JournalEntry entry : mined) {
@@ -228,6 +370,23 @@ public final class Learner {
 			ShaftValue value = values.apply(entry);
 			if (value == null) continue;
 			double coins = value.total(Part.OTHER) + value.total(Part.GLOSSY) + value.total(Part.SCRAP) + value.total(Part.FOSSIL);
+			found.add(coins / (entry.durationMillis() / 60_000.0));
+		}
+		return found.isEmpty() ? null : new Tracked(FreezeClock.median(found), found.size(), "shafts");
+	}
+
+	// other drops of shafts mined in one state, as they would be in another: their glossy out, glossy at the game rate in
+	private static Tracked otherScaled(List<JournalEntry> donor, Function<JournalEntry, ShaftValue> values, State to, Double glossy,
+			GameData data) {
+		List<Double> found = new ArrayList<>();
+		for (JournalEntry entry : donor) {
+			ShaftValue value = values.apply(entry);
+			if (value == null) continue;
+			double coins = value.total(Part.OTHER) + value.total(Part.SCRAP) + value.total(Part.FOSSIL);
+			GameData.Gem gem = data.gem(entry.shaftType());
+			if (gem != null && glossy != null) {
+				coins += (entry.mining().blocks() + entry.mining().spread()) * FiestaScale.glossyPerBlock(gem, to, data) * glossy;
+			}
 			found.add(coins / (entry.durationMillis() / 60_000.0));
 		}
 		return found.isEmpty() ? null : new Tracked(FreezeClock.median(found), found.size(), "shafts");

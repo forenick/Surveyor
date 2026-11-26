@@ -162,6 +162,18 @@ public final class Fiesta {
 		return id == NumberId.GEMS_PER_BLOCK || id == NumberId.OTHER || id == NumberId.COINS_PER_SPAWN;
 	}
 
+	// the number a typed key belongs to, null = not one of ours
+	public static NumberId idOf(String key) {
+		NumberId id = NumberId.byKey(key);
+		if (id != null) return id;
+		for (State state : State.values()) {
+			if (state.keySuffix.isEmpty() || !key.endsWith(state.keySuffix)) continue;
+			NumberId base = NumberId.byKey(key.substring(0, key.length() - state.keySuffix.length()));
+			if (base != null && perState(base)) return base;
+		}
+		return null;
+	}
+
 	// config.json key of a typed number. the plain key = no cole, also while the fiesta is unknown
 	public static String typedKey(NumberId id, State state) {
 		return state == null || !perState(id) ? id.key() : id.key() + state.keySuffix;

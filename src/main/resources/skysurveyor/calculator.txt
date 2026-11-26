@@ -1,18 +1,19 @@
 # shaft calculator game data (Docs/calculator-design.md). format: key = value  # source
-# gem lines: gem CODE = Name, block strength
+# gem lines: gem CODE = Name, block strength, breaking power
 # block strength since 0.27.3 (hypixel.net/threads/6169127/, research/11 section 8)
-gem JASP = Jasper, 4000
-gem ONYX = Onyx, 4000
-gem PERI = Peridot, 4000
-gem CITR = Citrine, 4000
-gem AQUA = Aquamarine, 4000
-gem TOPA = Topaz, 3500
-gem AMBE = Amber, 3000
-gem SAPP = Sapphire, 3000
-gem AMET = Amethyst, 3000
-gem JADE = Jade, 3000
-gem OPAL = Opal, 3000
-gem RUBY = Ruby, 2500
+# breaking power from the glossy chances per gem, 0.18 / 0.16 / 0.14 / 0.12% (CW Glossy_Gemstone, research/11 section 14)
+gem JASP = Jasper, 4000, 9
+gem ONYX = Onyx, 4000, 9
+gem PERI = Peridot, 4000, 9
+gem CITR = Citrine, 4000, 9
+gem AQUA = Aquamarine, 4000, 9
+gem TOPA = Topaz, 3500, 8
+gem AMBE = Amber, 3000, 7
+gem SAPP = Sapphire, 3000, 7
+gem AMET = Amethyst, 3000, 7
+gem JADE = Jade, 3000, 7
+gem OPAL = Opal, 3000, 7
+gem RUBY = Ruby, 2500, 6
 
 # ticks = strength x 30 / mining speed, rounded half up, 4 at least (CW Mining_Speed, research/11 section 8)
 tick_factor = 30
@@ -24,6 +25,13 @@ corpses_base = 2
 third_corpse = 0.5
 # each tier is 80 of the one below (research/05)
 per_tier = 80
+# mining fiesta: coles perk x1.25 mining fortune, a fiesta flask 0.25 more (CW Mining_Fiesta, Fiesta_Flask, research/11
+# sections 12 to 14). gemstone fortune not multiplied, unconfirmed
+fiesta_fortune = 1.25
+flask_fortune = 1.5
+# glossy gemstone per gem block = breaking power / 5000, doubled w/ a flask (CW Glossy_Gemstone). only w/ the fiesta on
+glossy_per_power = 0.0002
+flask_glossy = 2
 
 # starting values, not game numbers: used until ur own shafts give one
 start.spawn = 100

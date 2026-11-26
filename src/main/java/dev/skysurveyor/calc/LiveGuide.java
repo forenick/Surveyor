@@ -24,6 +24,8 @@ public final class LiveGuide {
 	private static StatsRange range = StatsRange.LAST_5_SESSIONS;
 	// display choice
 	private static final long AGE_MILLIS = 3_600_000;
+	// item id, recording 2026-11-22_14-07-41 (held item)
+	private static final String GLOSSY = "GLOSSY_GEMSTONE";
 
 	private int entries = -1;
 	private JournalEntry firstEntry;
@@ -33,6 +35,8 @@ public final class LiveGuide {
 	private Map<String, Double> typed;
 	private KeyLoot keyLoot;
 	private StatsRange builtRange;
+	private Fiesta.State fiesta;
+	private boolean built;
 	private long builtAt;
 	private YourNumbers numbers;
 	private ShaftModel.Guide guide;
@@ -71,13 +75,16 @@ public final class LiveGuide {
 		KeyLoot nowKeyLoot = Surveyor.SETTINGS.get().calculator().keyLoot();
 		int nowChanges = Surveyor.MONEY.changes();
 		long now = System.currentTimeMillis();
+		Fiesta.State nowFiesta = Surveyor.fiestaState();
 		// last 7 days drops old sessions w/o a journal change
 		boolean aged = range == StatsRange.LAST_7_DAYS && now - builtAt >= AGE_MILLIS;
 		if (!aged && journal.entryCount() == entries && journal.firstEntry() == firstEntry && journal.miningCount() == mining
 				&& journal.firstMining() == firstMining && nowChanges == changes && nowTyped.equals(typed) && nowKeyLoot == keyLoot
-				&& builtRange == range) {
+				&& builtRange == range && built && nowFiesta == fiesta) {
 			return;
 		}
+		fiesta = nowFiesta;
+		built = true;
 		entries = journal.entryCount();
 		firstEntry = journal.firstEntry();
 		mining = journal.miningCount();
@@ -96,8 +103,10 @@ public final class LiveGuide {
 
 	public static YourNumbers learn(List<SessionSummary> inRange, Map<String, Double> typed) {
 		Patches.Patch patch = Patches.defaults().newest();
+		PriceRules rules = Surveyor.MONEY.rules();
 		return Learner.learn(new Learner.Input(inRange, Surveyor.MONEY::value, Surveyor.MONEY::value, typed,
-				patch == null ? 0 : patch.startMillis(), TextPatterns.defaults()), GameData.defaults());
+				patch == null ? 0 : patch.startMillis(), TextPatterns.defaults(), Surveyor.fiestaState(),
+				rules == null ? null : rules.sell(GLOSSY)), GameData.defaults());
 	}
 
 	// null = no prices yet. numbers w/ the key loot already picked (withKeyLoot)
@@ -127,7 +136,7 @@ public final class LiveGuide {
 		double value = choice == KeyLoot.PRISTINE_ONLY ? 0 : wiki(rules, numbers.get(NumberId.EXTRA_ROLL));
 		Map<NumberId, YourNumbers.Num> map = new EnumMap<>(numbers.numbers());
 		map.put(NumberId.KEY_LOOT, new YourNumbers.Num(value, YourNumbers.Source.CALCULATED, own.tracked(), own.basis(), own.basisText()));
-		return new YourNumbers(map, numbers.spawnGem());
+		return new YourNumbers(map, numbers.spawnGem(), numbers.fiesta());
 	}
 
 	// gems + crystals by the gem tier + crystal settings, like corpse loot in a shaft. the rest by id

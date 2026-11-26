@@ -9,7 +9,7 @@ import dev.skysurveyor.util.Resources;
 
 // calculator.txt: gems, corpse rules, starting values
 public final class GameData {
-	public record Gem(String code, String name, int strength) {
+	public record Gem(String code, String name, int strength, int breakingPower) {
 	}
 
 	private static GameData defaults;
@@ -43,7 +43,7 @@ public final class GameData {
 			String value = text.substring(eq + 1).strip();
 			if (key.startsWith("gem ")) {
 				String[] parts = value.split(",");
-				gems.add(new Gem(key.substring(4).strip(), parts[0].strip(), Integer.parseInt(parts[1].strip())));
+				gems.add(new Gem(key.substring(4).strip(), parts[0].strip(), Integer.parseInt(parts[1].strip()), Integer.parseInt(parts[2].strip())));
 			} else {
 				values.put(key, Double.parseDouble(value));
 			}
