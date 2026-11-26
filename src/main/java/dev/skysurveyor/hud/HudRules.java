@@ -232,8 +232,8 @@ public final class HudRules {
 			case SHAFT_COLD -> List.of(tag(value) + " <= " + HudColors.COLD_RED + " &c", tag(value) + " <= " + HudColors.COLD_YELLOW + " &e");
 			// last minute, display choice
 			case FREEZE_IN -> List.of(tag(value) + " < 1:00 &c");
-			// the guides close call band, its default
-			case SHAFT_GAIN, CAMPFIRE_GAIN -> List.of(tag(value) + " >= 1M &a", tag(value) + " <= -1M &c", tag(value) + " < 1M &e");
+			// the guides close call band, its default. red under 0, yellow up to the band
+			case SHAFT_GAIN, CAMPFIRE_GAIN -> List.of(tag(value) + " >= 1M &a", tag(value) + " < 0 &c", tag(value) + " < 1M &e");
 			default -> List.of();
 		};
 	}

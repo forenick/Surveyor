@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.27.0-alpha.8
+
+- Anything under 0 is red. Yellow is from 0 up to the close call value, on the Guide tab, the entry title and the HUD lines.
+
 ### 0.27.0-alpha.7
 
 - Guide tab: Lapis counts read 2l and 3l+.

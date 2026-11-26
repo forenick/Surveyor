@@ -264,7 +264,7 @@ final class GuidePanel {
 	}
 
 	private static int state(double gain, double band) {
-		return gain >= band ? YES : gain > -band ? CLOSE : NO;
+		return gain >= band ? YES : gain >= 0 ? CLOSE : NO;
 	}
 
 	private static String stateText(double gain, double band) {
@@ -307,7 +307,7 @@ final class GuidePanel {
 		lines.add("");
 		double gain = worth.keyGain(row, 0, type);
 		lines.add("§fGain " + stateText(gain, worth.keyBand()) + Coins.signed(gain));
-		lines.add("§8The same with any Lapis looted. Yellow within " + Coins.format(worth.keyBand()));
+		lines.add("§8The same with any Lapis looted. Yellow under " + Coins.format(worth.keyBand()));
 		lines.add("§8Looted first. Later in the shaft the Pristine is worth less");
 		return lines;
 	}

@@ -23,8 +23,8 @@ class VerdictTest {
 
 	@Test
 	void lapisDecideIt() {
-		// peridot: -0.09M at 0 lapis, +0.59M at 1, +1.27M at 2
-		assertEquals("§eClose call: -90.6k", Verdict.of(GUIDE, NICK, "PERI", corpses("Umber", "Tungsten")).text());
+		// peridot: -0.09M at 0 lapis, +0.59M at 1, +1.27M at 2. under 0 is a skip, however close (nick, 2026-11-26)
+		assertEquals("§cSkip: -90.6k", Verdict.of(GUIDE, NICK, "PERI", corpses("Umber", "Tungsten")).text());
 		assertEquals("§eClose call: +591.4k", Verdict.of(GUIDE, NICK, "PERI", corpses("Lapis", "Umber")).text());
 		assertEquals("§aMine: +1.3M", Verdict.of(GUIDE, NICK, "PERI", corpses("Lapis", "Lapis", "Tungsten")).text());
 		// ruby 4 lapis is still -1.4M

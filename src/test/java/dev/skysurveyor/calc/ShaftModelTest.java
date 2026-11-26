@@ -104,11 +104,16 @@ class ShaftModelTest {
 		assertNull(guide.keyGain(guide.row("PERI"), 2, "Umber"), "no key price");
 		// one more corpse adds the same flawed share whatever was looted before, so a key gains the same at every count
 		for (int k = 0; k <= 4; k++) assertEquals(keyed.keyGain(keyed.row("PERI"), 2, "Tungsten"), keyed.keyGain(keyed.row("PERI"), k, "Tungsten"), 1e-6);
-		// tungsten +457k is green w/ the keys own 300k band, umber -34k a close call. the shafts 1M band made both yellow
+		// tungsten +457k is green w/ the keys own 300k band (yellow w/ the shafts 1M), umber -34k is a loss: red
 		assertEquals(300_000, keyed.keyBand());
 		assertEquals("§a", GuideText.colour(keyed.keyGain(keyed.row("PERI"), 2, "Tungsten"), keyed.keyBand()));
-		assertEquals("§e", GuideText.colour(keyed.keyGain(keyed.row("PERI"), 2, "Umber"), keyed.keyBand()));
+		assertEquals("§c", GuideText.colour(keyed.keyGain(keyed.row("PERI"), 2, "Umber"), keyed.keyBand()));
 		assertEquals("§e", GuideText.colour(keyed.keyGain(keyed.row("PERI"), 2, "Tungsten"), keyed.band()));
+		// red under 0, yellow from 0 up to the band, green from the band
+		assertEquals("§c", GuideText.colour(-1, 1_000_000));
+		assertEquals("§e", GuideText.colour(0, 1_000_000));
+		assertEquals("§e", GuideText.colour(999_999, 1_000_000));
+		assertEquals("§a", GuideText.colour(1_000_000, 1_000_000));
 		// labels the way players write them
 		assertEquals("2l", GuideText.lapis(2));
 		assertEquals("Always", GuideText.from(0));
@@ -117,8 +122,10 @@ class ShaftModelTest {
 		assertEquals("§cNo", GuideText.campfire(guide.row("JASP"), guide.band()));
 		ShaftModel.Guide freeFire = ShaftModel.run(numbers(nick(), "PERI"), PRICES, 0.0, DATA);
 		assertEquals("§a3l+", GuideText.campfire(freeFire.row("JASP"), freeFire.band()));
-		// ruby w/ a free campfire: -808k at 0 lapis is inside the band, never green
-		assertEquals("§eAlways", GuideText.campfire(freeFire.row("RUBY"), freeFire.band()));
+		// ruby w/ a free campfire still loses at every count (-127k at 4)
+		assertEquals("§cNo", GuideText.campfire(freeFire.row("RUBY"), freeFire.band()));
+		// none over a 2M band, but above 0 from the start: yellow
+		assertEquals("§eAlways", GuideText.campfire(freeFire.row("JASP"), 2_000_000));
 		// a campfire at 2.81M never pays for him. a free one: the numbers above + 2.81M, so jasper +483k at 0 lapis and
 		// over the 1M band from 3 (+1.23M), ruby still loses at 4 (-127k)
 		assertNull(guide.row("JASP").campfireFrom(guide.band()));

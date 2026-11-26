@@ -20,7 +20,8 @@ public record Verdict(State state, double gain) {
 		ShaftModel.Row row = guide.row(type);
 		if (row == null || row.perFine() == null) return null;
 		double gain = row.lapis().get(lapis(corpses)).gain();
-		State state = gain >= guide.band() ? State.MINE : gain > -guide.band() ? State.CLOSE : State.SKIP;
+		// same rule as the guide tab (GuideText.colour)
+		State state = gain >= guide.band() ? State.MINE : gain >= 0 ? State.CLOSE : State.SKIP;
 		return new Verdict(state, gain);
 	}
 
