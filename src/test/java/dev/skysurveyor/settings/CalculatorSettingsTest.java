@@ -51,6 +51,16 @@ class CalculatorSettingsTest {
 		assertEquals(null, Layouts.layoutOf("setup_PERI_2"));
 	}
 
+	// alpha.14 to 18 typed crystals per gem, since alpha.19 per bp
+	@Test
+	void oldCrystalKeysMoveToTheirGroup() {
+		assertEquals(Map.of("efficiency_CRYS_9", 0.9), CalculatorSettings.read(JsonParser.parseString("{\"typed\":{\"efficiency_PERI_C\":0.9}}")).typed());
+		assertEquals(Map.of("efficiency_CRYS_9", 0.7),
+				CalculatorSettings.read(JsonParser.parseString("{\"typed\":{\"efficiency_PERI_C\":0.9,\"efficiency_CRYS_9\":0.7}}")).typed());
+		assertEquals(Map.of("efficiency_CRYS_9", 0.7),
+				CalculatorSettings.read(JsonParser.parseString("{\"typed\":{\"efficiency_CRYS_9\":0.7,\"efficiency_PERI_C\":0.9}}")).typed());
+	}
+
 	// review 4.2 + 4.3
 	@Test
 	void aBadKeyLootKeepsTheTypedNumbersInOrder() {

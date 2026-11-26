@@ -49,7 +49,10 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot) {
 				boolean route = Layouts.isRouteKey(e.getKey());
 				if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber() && Double.isFinite(value.getAsDouble())
 						&& (route ? Layouts.validRoute(value.getAsDouble()) : id == null || id.valid(value.getAsDouble()))) {
-					values.put(e.getKey(), value.getAsDouble());
+					// crystals per bp since alpha.19, a typed new key wins
+					String moved = Layouts.movedCrystalKey(e.getKey());
+					if (moved != null) values.putIfAbsent(moved, value.getAsDouble());
+					else values.put(e.getKey(), value.getAsDouble());
 				}
 			}
 		}

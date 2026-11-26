@@ -5,11 +5,13 @@ import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.stream.Collectors;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.data.CorpseType;
@@ -99,6 +101,11 @@ public final class LiveGuide {
 		return last == null ? PastShafts.Check.NONE : last.past;
 	}
 
+	// no rebuild. gems w/ a mined shaft in the range, any fiesta or price
+	public Set<String> cachedMeasured() {
+		return last == null ? Set.of() : last.measured;
+	}
+
 	// screens redraw when it moves
 	public int version() {
 		return version;
@@ -119,7 +126,7 @@ public final class LiveGuide {
 			PriceRules rules, long patchStart) {
 	}
 
-	private record Built(YourNumbers numbers, ShaftModel.Guide guide, PastShafts.Check past) {
+	private record Built(YourNumbers numbers, ShaftModel.Guide guide, PastShafts.Check past, Set<String> measured) {
 	}
 
 	// cheap if nothing changed, the build runs on the worker
@@ -189,7 +196,9 @@ public final class LiveGuide {
 		if (rules != null) numbers = withKeyLoot(numbers, rules, in.keyLoot());
 		ShaftModel.Guide guide = run(numbers, rules);
 		List<JournalEntry> ranged = StatsRange.flat(in.range().sessions(sessions, s.millis()), SessionSummary::entries);
-		return new Built(numbers, guide, PastShafts.check(ranged, values::get, guide, in.fiesta(), GameData.defaults()));
+		Set<String> measured = ranged.stream().filter(e -> Learner.mined(e, GameData.defaults())).map(JournalEntry::shaftType)
+				.collect(Collectors.toUnmodifiableSet());
+		return new Built(numbers, guide, PastShafts.check(ranged, values::get, guide, in.fiesta(), GameData.defaults()), measured);
 	}
 
 	// null = no prices yet. key loot already picked (withKeyLoot)

@@ -342,7 +342,7 @@ public final class LiveHud {
 	// only not looted ones, once per type
 	private static String keyCorpses(Shaft shaft, long now, ShaftModel.Guide guide, YourNumbers numbers) {
 		if (shaft == null || shaft.id() == null || guide == null) return null;
-		double left = Verdict.left(guide, numbers, now - shaft.enteredAt(), shaft.campfiresPlaced().size());
+		double left = Verdict.left(guide, numbers, shaft.id(), now - shaft.enteredAt(), shaft.campfiresPlaced().size());
 		List<String> parts = new ArrayList<>();
 		Map<String, CorpseCount> counts = CorpseCounts.of(shaft);
 		for (CorpseType type : CorpseType.KEY_LOOT) {

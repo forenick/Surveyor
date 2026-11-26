@@ -48,8 +48,11 @@ public record Verdict(State state, double gain) {
 	public static Double campfire(ShaftModel.Guide guide, YourNumbers numbers, ShaftId id, List<Corpse> corpses, int placed) {
 		ShaftModel.Row row = row(guide, numbers, id, corpses);
 		if (row == null || row.perFine() == null || guide.campfireCost() == null) return null;
-		double extra = ColdModel.campfireSeconds(guide.freeze(), placed + 1) - ColdModel.campfireSeconds(guide.freeze(), placed);
-		return extra * row.lapis().get(lapis(corpses)).extraSecond() - guide.campfireCost();
+		ShaftModel.Shaft shaft = row.lapis().get(lapis(corpses));
+		// only the part b4 the route is done counts
+		double after = Math.max(0, shaft.route() - mining(guide, numbers));
+		double extra = Math.min(ColdModel.campfireSeconds(guide.freeze(), placed + 1), after) - Math.min(ColdModel.campfireSeconds(guide.freeze(), placed), after);
+		return extra * shaft.extraSecond() - guide.campfireCost();
 	}
 
 	// unlooted key corpse looted now. left = share of mining time ahead, over 1 w/ a campfire placed
@@ -68,13 +71,36 @@ public record Verdict(State state, double gain) {
 		return left(guide, numbers, insideMillis, 0);
 	}
 
-	// placed campfires' minutes are mining too. vs no-campfire shaft, so can pass 1
+	// no route
 	public static double left(ShaftModel.Guide guide, YourNumbers numbers, long insideMillis, int placed) {
-		double setup = Math.min(numbers.get(NumberId.SETUP), guide.freeze());
-		double mining = guide.freeze() - setup;
+		return left(guide, numbers, insideMillis, placed, Double.POSITIVE_INFINITY);
+	}
+
+	// the shaft u are in, mining stops when its route is done
+	public static double left(ShaftModel.Guide guide, YourNumbers numbers, ShaftId id, long insideMillis, int placed) {
+		ShaftModel.Row row = guide == null || id == null || id.type() == null ? null : guide.row(id.type(), id.variant());
+		return left(guide, numbers, insideMillis, placed, row == null ? Double.POSITIVE_INFINITY : row.lapis().getFirst().route());
+	}
+
+	// placed campfires' minutes are mining too. vs no-campfire shaft, so can pass 1
+	private static double left(ShaftModel.Guide guide, YourNumbers numbers, long insideMillis, int placed, double route) {
+		double setup = setup(guide, numbers);
+		double freezeMining = mining(guide, numbers);
+		// pristine is worked out over this
+		double mining = Math.min(freezeMining, route);
 		if (mining <= 0) return 0;
 		double done = Math.max(0, insideMillis / 1000.0 - setup);
-		return Math.max(0, (mining + ColdModel.campfireSeconds(guide.freeze(), placed) - done) / mining);
+		double until = Math.min(freezeMining + ColdModel.campfireSeconds(guide.freeze(), placed), route);
+		return Math.max(0, (until - done) / mining);
+	}
+
+	private static double setup(ShaftModel.Guide guide, YourNumbers numbers) {
+		return Math.min(numbers.get(NumberId.SETUP), guide.freeze());
+	}
+
+	// till u freeze, no campfire
+	private static double mining(ShaftModel.Guide guide, YourNumbers numbers) {
+		return guide.freeze() - setup(guide, numbers);
 	}
 
 	private static int lapis(List<Corpse> corpses) {

@@ -18,8 +18,9 @@ public final class ShaftModel {
 	// per lapis count. coins = gems + other. extraSecond = 1 s past freeze vs leaving
 	// pristine = gems 1 more looted corpse adds, mined from start. campfire null = no campfire price
 	// seconds = inside, shorter if the route ends 1st. away = secs it takes from the loop, way back in
+	// route = mining secs till the route is done, infinity = no route
 	public record Shaft(double seconds, double fine, double gems, double other, double gain, Double campfire, double extraSecond,
-			double pristine, double away) {
+			double pristine, double away, double route) {
 		public double coins() {
 			return gems + other;
 		}
@@ -48,7 +49,7 @@ public final class ShaftModel {
 	// greenOnly = loop w/ only cells >= band mined, the headline (nick 11-26, research/11 s18)
 	// minedShare = green cells, closeShare = yellow ones
 	// keyCosts: type -> key, missing = no price. keyBand = close call band for keys
-	// away = secs a mined shaft takes from the loop: inside + way back. campfireCost null = no price
+	// away = avg secs a green shaft takes from the loop: inside + way back. campfireCost null = no price
 	// layouts: id -> row on that layouts own efficiency, rows = the gems mix of them
 	public record Guide(double leaving, double greenOnly, double jasperOnly, double minedShare, double closeShare, double freeze,
 			double campfire, double band, List<Row> rows, Map<String, Row> layouts, double[] lapisChance, Double campfireCost, double keyLoot,
@@ -91,7 +92,8 @@ public final class ShaftModel {
 	}
 
 	// inside + mining: cut where the route ends. campfire = secs of it b4 the route ends
-	private record Time(double inside, double mining, double away, double campfire) {
+	// route = mining secs till its done, infinity = none
+	private record Time(double inside, double mining, double away, double campfire, double route) {
 	}
 
 	// a gem on 1 of its layouts. layout null = the gem w/o layout numbers
@@ -105,9 +107,6 @@ public final class ShaftModel {
 	public static Guide run(YourNumbers n, Map<String, Double> prices, Double campfireCost, Map<String, Double> keyCosts, GameData data) {
 		double freeze = n.get(NumberId.FREEZE);
 		double campfireSeconds = n.get(NumberId.CAMPFIRE);
-		// cycle has NOT_MINING per shaft (skip time inside + short way back),
-		// a mined one swaps in its longer way back
-		double away = Math.max(1, freeze + n.get(NumberId.BACK_MINED) - n.get(NumberId.NOT_MINING));
 		double perTier = data.value("per_tier");
 		double perCorpse = data.value("per_corpse");
 		double otherPerSecond = n.get(NumberId.OTHER) / 60;
@@ -172,6 +171,11 @@ public final class ShaftModel {
 			}
 		}
 		double greenOnly = rate(green, base, cycle);
+		// cycle has NOT_MINING per shaft (skip time inside + short way back),
+		// a mined one swaps in its longer way back
+		double away = Math.max(1, freeze + n.get(NumberId.BACK_MINED) - n.get(NumberId.NOT_MINING));
+		double chances = green.stream().mapToDouble(Option::chance).sum();
+		if (chances > 0) away = green.stream().mapToDouble(o -> o.chance() * o.seconds()).sum() / chances;
 		return new Guide(leaving, greenOnly, jasperOnly, minedShare, closeShare, freeze, campfireSeconds, band, List.copyOf(rows),
 				Collections.unmodifiableMap(layouts), chance, campfireCost, n.get(NumberId.KEY_LOOT), Map.copyOf(keyCosts),
 				n.get(NumberId.KEY_CLOSE_CALL), away);
@@ -206,15 +210,16 @@ public final class ShaftModel {
 		double inside = freeze;
 		double campfire = n.get(NumberId.CAMPFIRE);
 		double own = pace.blocksPerSecond() / (1 + n.get(NumberId.SPREAD));
+		double routeSeconds = Double.POSITIVE_INFINITY;
 		if (route > 0 && own > 0) {
-			double routeSeconds = route / own;
+			routeSeconds = route / own;
 			campfire = Math.max(0, Math.min(campfire, routeSeconds - mining));
 			if (routeSeconds < mining) {
 				mining = routeSeconds;
 				inside = setup + mining;
 			}
 		}
-		return new Time(inside, mining, Math.max(1, inside + n.get(NumberId.BACK_MINED) - n.get(NumberId.NOT_MINING)), campfire);
+		return new Time(inside, mining, Math.max(1, inside + n.get(NumberId.BACK_MINED) - n.get(NumberId.NOT_MINING)), campfire, routeSeconds);
 	}
 
 	// a gems row = its layouts by weight
@@ -234,8 +239,14 @@ public final class ShaftModel {
 				if (shaft.campfire() == null) campfire = false;
 			}
 			double away = 0;
-			for (int i = 0; i < rows.size(); i++) away += variants.get(i).weight() * rows.get(i).lapis().get(k).away();
-			lapis.add(new Shaft(sum[0], sum[1], sum[2], sum[3], sum[4], campfire ? sum[5] : null, sum[6], sum[7], away));
+			double route = 0;
+			for (int i = 0; i < rows.size(); i++) {
+				double w = variants.get(i).weight();
+				away += w * rows.get(i).lapis().get(k).away();
+				// 0 x infinity = NaN
+				if (w > 0) route += w * rows.get(i).lapis().get(k).route();
+			}
+			lapis.add(new Shaft(sum[0], sum[1], sum[2], sum[3], sum[4], campfire ? sum[5] : null, sum[6], sum[7], away, route));
 			if (priced && sum[4] >= band && mineFrom == null) mineFrom = k;
 		}
 		return new Row(first.gem(), first.ticks(), first.boostTicks(), first.perFine(), List.copyOf(lapis), mineFrom, chance);
@@ -273,7 +284,7 @@ public final class ShaftModel {
 			double blocks = pace.blocksPerSecond() * time.mining();
 			double pristine = perFine == null ? 0
 					: blocks * n.get(NumberId.GEMS_PER_BLOCK) * (loop.perTier() - 1) * loop.perCorpse() / 100 / fineDrops * perFine;
-			lapis.add(new Shaft(time.inside(), fine[k], gems, other, gain, campfire, extraRate - loop.leaving(), pristine, time.away()));
+			lapis.add(new Shaft(time.inside(), fine[k], gems, other, gain, campfire, extraRate - loop.leaving(), pristine, time.away(), time.route()));
 			if (perFine != null && gain >= loop.band() && mineFrom == null) mineFrom = k;
 		}
 		return new Row(pace.gem(), pace.ticks(), pace.boostTicks(), perFine, List.copyOf(lapis), mineFrom, chance);

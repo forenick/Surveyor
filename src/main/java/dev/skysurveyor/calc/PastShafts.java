@@ -38,6 +38,8 @@ public final class PastShafts {
 			// saved b4 fiesta was tracked = in
 			Fiesta.State mine = Learner.stateOf(entry);
 			if (!Learner.mined(entry, data) || state != null && mine != null && mine != state) continue;
+			// the row has no campfire, its minutes would look like a win
+			if (entry.campfiresAt() != null && !entry.campfiresAt().isEmpty()) continue;
 			ShaftModel.Row row = guide.row(entry.shaftType(), entry.variant());
 			ShaftValue value = values.apply(entry);
 			if (row == null || row.perFine() == null || value == null) continue;

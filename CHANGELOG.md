@@ -4,6 +4,14 @@
 
 ## Unreleased
 
+### 0.27.0-alpha.23
+- Fixed a typed number getting lost when you click Per layout or Past shafts
+- HUD Campfire gain and key corpse lines stop at the end of a layout's route
+- Past shafts leaves out shafts with a campfire
+- Fixed the ? behind a gem you mined during another Fiesta state
+- A crystal Efficiency typed in an earlier alpha counts again
+- Small Guide tooltip fixes
+
 ### 0.27.0-alpha.22
 - Guide: a ? behind a gem you have no mined shaft of, its row is worked out from your other shafts
 

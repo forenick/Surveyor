@@ -275,7 +275,7 @@ final class GuidePanel {
 				switch (col.key()) {
 					case "name" -> {
 						// no mined shaft of it in the range: ticks + efficiency are worked out, not his
-						boolean measured = Surveyor.GUIDE.cachedPast().lines().stream().anyMatch(l -> code.equals(l.entry().shaftType()));
+						boolean measured = Surveyor.GUIDE.cachedMeasured().contains(code);
 						box.child(label("§" + colour(names, code) + row.gem().name() + (measured ? "" : " §8?")));
 						List<String> lines = gemTip(row, yours, names, worth);
 						if (!measured) {
@@ -456,7 +456,7 @@ final class GuidePanel {
 			tip.add("");
 			double cycle = yours.get(NumberId.SPAWN) + yours.get(NumberId.NOT_MINING);
 			tip.add("§7A skipped shaft takes §f" + NumberId.SPAWN.format(cycle));
-			tip.add("§7A mined one §f" + NumberId.FREEZE.format(worth.away()) + " §7more, way back counted");
+			tip.add("§7A green one §f" + NumberId.FREEZE.format(worth.away()) + " §7more on average, way back counted");
 			if (!yours.ownPace()) tip.add("§8Starting values until your mining is tracked");
 			row.child(tile(tileWidth, "Leaving is worth", "§6" + leaving, tip));
 			row.child(tile(tileWidth, "Jasper only", "§f" + Coins.format(worth.perHour(worth.jasperOnly())) + " / h",
@@ -534,7 +534,6 @@ final class GuidePanel {
 		if (!yours.layouts().isEmpty()) {
 			var layouts = PackButton.button(Component.literal((layoutsOpen ? "§e" : "§f") + "Per layout"), b -> {
 				layoutsOpen = !layoutsOpen;
-				fields.clear();
 				screen.rebuild(true);
 			});
 			layouts.verticalSizing(Sizing.fixed(14));
@@ -543,7 +542,6 @@ final class GuidePanel {
 		}
 		var past = PackButton.button(Component.literal((pastOpen ? "§e" : "§f") + "Past shafts"), b -> {
 			pastOpen = !pastOpen;
-			fields.clear();
 			screen.rebuild(true);
 		});
 		past.verticalSizing(Sizing.fixed(14));
@@ -682,7 +680,7 @@ final class GuidePanel {
 		PastShafts.Check check = Surveyor.GUIDE.cachedPast();
 		ShaftNames names = ShaftNames.defaults();
 		FlowLayout panel = panel(Sizing.fill(100), "Past shafts", List.of("§fPast shafts", "§7Your mined shafts in the range: what the list",
-				"§7says for that layout and corpse count, against", "§7what you made. Gems and other drops at today's", "§7prices, corpse loot left out",
+				"§7says for that layout and corpse count, against", "§7what you made. Gems and other drops at today's", "§7prices, corpse loot left out", "§7Shafts with a campfire are left out too",
 				"§8Your numbers come from these shafts, so they", "§8even out. How far single shafts are off is the news"));
 		if (check.lines().isEmpty()) {
 			panel.child(label("§8No mined shafts in the range yet"));
@@ -743,7 +741,8 @@ final class GuidePanel {
 		}
 		ShaftModel.Guide worth = guide();
 		ShaftModel.Row row = worth == null ? null : worth.layouts().get(layout.id());
-		if (row != null && num.value() > 0) {
+		// crystals: 1 route, each gem at its own pace
+		if (row != null && num.value() > 0 && !Layouts.crystalGroup(layout)) {
 			double inside = row.lapis().getFirst().seconds();
 			lines.add(inside < worth.freeze() - 1 ? "§7Done after §f" + NumberId.FREEZE.format(inside) + "§7, you freeze at " + NumberId.FREEZE.format(worth.freeze())
 					: "§7You freeze before it is done");
@@ -885,8 +884,10 @@ final class GuidePanel {
 			return lines;
 		}
 		if (fiesta.of(id) != null) lines.add("§8Fiesta unknown, all your shafts together");
-		if (id == NumberId.EFFICIENCY && num.source() != Source.START) lines.add("§8Over all your shafts. Each layout has its own,");
-			if (id == NumberId.EFFICIENCY && num.source() != Source.START) lines.add("§8under Efficiency per layout");
+		if (id == NumberId.EFFICIENCY && num.source() != Source.START) {
+			lines.add("§8Over all your shafts. Each layout has its own,");
+			lines.add("§8under Efficiency per layout");
+		}
 		switch (num.source()) {
 			case SET -> {
 				lines.add("§eSet by you §f" + value);

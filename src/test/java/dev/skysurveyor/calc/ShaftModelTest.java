@@ -83,7 +83,7 @@ class ShaftModelTest {
 		Map<NumberId, Double> v = nick();
 		v.put(NumberId.BACK_MINED, 82.0);
 		ShaftModel.Guide guide = ShaftModel.run(numbers(v, "PERI"), PRICES, CAMPFIRE, DATA);
-		assertEquals(755 + 82 - 27, guide.away());
+		assertEquals(755 + 82 - 27, guide.away(), 1e-9);
 		assertEquals(54_933_685.8, guide.perHour(guide.leaving()), 1);
 		assertEquals(49_175_333.8, guide.perHour(guide.jasperOnly()), 1);
 		// green only = the headline + the share since alpha.14, yellow apart

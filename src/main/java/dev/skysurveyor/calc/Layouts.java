@@ -88,6 +88,13 @@ public final class Layouts {
 		return NumberId.EFFICIENCY.key() + "_" + layout.group();
 	}
 
+	// efficiency_JASP_C (alpha.14 to 18) -> efficiency_CRYS_9. null = not an old crystal key
+	public static String movedCrystalKey(String key) {
+		String id = layoutOf(key);
+		GameData.Layout layout = id == null ? null : GameData.defaults().layout(id);
+		return layout == null || !crystalGroup(layout) ? null : typedKey(layout);
+	}
+
 	public static boolean crystalGroup(GameData.Layout layout) {
 		return !layout.group().equals(layout.id());
 	}
