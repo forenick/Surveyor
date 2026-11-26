@@ -136,7 +136,7 @@ public final class LiveGuide {
 		double value = choice == KeyLoot.PRISTINE_ONLY ? 0 : wiki(rules, numbers.get(NumberId.EXTRA_ROLL));
 		Map<NumberId, YourNumbers.Num> map = new EnumMap<>(numbers.numbers());
 		map.put(NumberId.KEY_LOOT, new YourNumbers.Num(value, YourNumbers.Source.CALCULATED, own.tracked(), own.basis(), own.basisText()));
-		return new YourNumbers(map, numbers.spawnGem(), numbers.fiesta());
+		return new YourNumbers(map, numbers.spawnGem(), numbers.fiesta(), numbers.layouts());
 	}
 
 	// gems + crystals by tier + crystal settings, rest by id

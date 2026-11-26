@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 
 import dev.skysurveyor.OldSaves;
 import dev.skysurveyor.calc.Fiesta;
+import dev.skysurveyor.calc.Layouts;
 import dev.skysurveyor.calc.NumberId;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -33,5 +34,18 @@ class CalculatorSettingsTest {
 		assertEquals("gems_per_block", Fiesta.typedKey(NumberId.GEMS_PER_BLOCK, Fiesta.State.NONE));
 		assertEquals(NumberId.OTHER, Fiesta.idOf("other_flask"));
 		assertEquals(null, Fiesta.idOf("efficiency_cole"));
+	}
+
+	@Test
+	void efficiencyPerLayout() {
+		CalculatorSettings settings = CalculatorSettings.read(JsonParser.parseString("{\"typed\":{\"efficiency\":0.6,"
+				+ "\"efficiency_PERI_2\":0.66,\"efficiency_JASP_C\":1.4,\"efficiency_ONYX_C\":-0.1}}"));
+		// a percent like the one efficiency: 140% and under 0 skipped
+		assertEquals(Map.of("efficiency", 0.6, "efficiency_PERI_2", 0.66), settings.typed());
+		assertEquals("efficiency_PERI_2", Layouts.typedKey("PERI_2"));
+		assertEquals("PERI_2", Layouts.layoutOf("efficiency_PERI_2"));
+		assertEquals(null, Layouts.layoutOf("efficiency"));
+		assertEquals(null, Layouts.layoutOf("efficiency_cole"));
+		assertEquals(null, Layouts.layoutOf("setup_PERI_2"));
 	}
 }

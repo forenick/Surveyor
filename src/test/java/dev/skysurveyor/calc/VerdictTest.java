@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import dev.skysurveyor.calc.YourNumbers.Num;
 import dev.skysurveyor.calc.YourNumbers.Source;
 import dev.skysurveyor.detection.Corpse;
+import dev.skysurveyor.detection.ShaftId;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -17,6 +18,10 @@ class VerdictTest {
 	private static final YourNumbers NICK = ShaftModelTest.numbers(ShaftModelTest.nick(), "PERI");
 	private static final ShaftModel.Guide GUIDE = ShaftModel.run(NICK, ShaftModelTest.PRICES, 2_810_000.0, GameData.defaults());
 
+	private static ShaftId id(String type) {
+		return new ShaftId(type + "_1", type, "1");
+	}
+
 	private static List<Corpse> corpses(String... types) {
 		return java.util.Arrays.stream(types).map(t -> new Corpse(t, false)).toList();
 	}
@@ -24,23 +29,23 @@ class VerdictTest {
 	@Test
 	void lapisDecideIt() {
 		// peridot -0.09M at 0 lapis, +0.59M at 1, +1.27M at 2. < 0 = skip (nick 11-26)
-		assertEquals("§cSkip: -90.6k §7over leaving", Verdict.of(GUIDE, NICK, "PERI", corpses("Umber", "Tungsten")).text());
-		assertEquals("§eClose call: +591.4k §7over leaving", Verdict.of(GUIDE, NICK, "PERI", corpses("Lapis", "Umber")).text());
-		assertEquals("§aMine: +1.3M §7over leaving", Verdict.of(GUIDE, NICK, "PERI", corpses("Lapis", "Lapis", "Tungsten")).text());
+		assertEquals("§cSkip: -90.6k §7over leaving", Verdict.of(GUIDE, NICK, id("PERI"), corpses("Umber", "Tungsten")).text());
+		assertEquals("§eClose call: +591.4k §7over leaving", Verdict.of(GUIDE, NICK, id("PERI"), corpses("Lapis", "Umber")).text());
+		assertEquals("§aMine: +1.3M §7over leaving", Verdict.of(GUIDE, NICK, id("PERI"), corpses("Lapis", "Lapis", "Tungsten")).text());
 		// ruby 4 lapis is still -1.4M
-		assertEquals("§cSkip: -1.4M §7over leaving", Verdict.of(GUIDE, NICK, "RUBY", corpses("Lapis", "Lapis", "Lapis", "Lapis")).text());
+		assertEquals("§cSkip: -1.4M §7over leaving", Verdict.of(GUIDE, NICK, id("RUBY"), corpses("Lapis", "Lapis", "Lapis", "Lapis")).text());
 	}
 
 	@Test
 	void campfire() {
 		// guides campfire cell, 2 lapis
 		ShaftModel.Shaft two = GUIDE.row("PERI").lapis().get(2);
-		assertEquals(two.campfire(), Verdict.campfire(GUIDE, NICK, "PERI", corpses("Lapis", "Lapis"), 0), 1e-6);
+		assertEquals(two.campfire(), Verdict.campfire(GUIDE, NICK, id("PERI"), corpses("Lapis", "Lapis"), 0), 1e-6);
 		assertEquals(-1_981_791.4, two.campfire(), 0.5);
 		// 2nd one adds less: 150 -> 200 cold
 		double perCold = ColdModel.exposure(755) / 100;
 		double second = ColdModel.secondsUntil(200, perCold) - ColdModel.secondsUntil(150, perCold);
-		assertEquals(second * two.extraSecond() - 2_810_000, Verdict.campfire(GUIDE, NICK, "PERI", corpses("Lapis", "Lapis"), 1), 1e-6);
+		assertEquals(second * two.extraSecond() - 2_810_000, Verdict.campfire(GUIDE, NICK, id("PERI"), corpses("Lapis", "Lapis"), 1), 1e-6);
 	}
 
 	@Test
@@ -49,8 +54,8 @@ class VerdictTest {
 				GameData.defaults());
 		List<Corpse> corpses = corpses("Lapis", "Lapis", "Tungsten");
 		double start = 681_990.0 + 2_989_000 - 3_213_703.1;
-		assertEquals(start, Verdict.key(keyed, NICK, "PERI", corpses, "Tungsten", 1), 0.5);
-		assertEquals(start - 681_990.0 / 2, Verdict.key(keyed, NICK, "PERI", corpses, "Tungsten", 0.5), 0.5);
+		assertEquals(start, Verdict.key(keyed, NICK, id("PERI"), corpses, "Tungsten", 1), 0.5);
+		assertEquals(start - 681_990.0 / 2, Verdict.key(keyed, NICK, id("PERI"), corpses, "Tungsten", 0.5), 0.5);
 		// 755 s freeze, 72 s setup: halfway = 413.5 s
 		assertEquals(1, Verdict.left(keyed, NICK, 30_000), 1e-9, "still setting up");
 		assertEquals(0.5, Verdict.left(keyed, NICK, 413_500), 1e-9);
@@ -63,12 +68,31 @@ class VerdictTest {
 	}
 
 	@Test
+	void theLayoutYouAreInDecides() {
+		YourNumbers.LayoutNum slow = new YourNumbers.LayoutNum(new Num(0.55, Source.SET, null, 0, null), 0.5, 0, 0, 1);
+		YourNumbers.LayoutNum fast = new YourNumbers.LayoutNum(new Num(0.75, Source.SET, null, 0, null), 0.5, 0, 0, 1);
+		YourNumbers yours = NICK.withLayouts(java.util.Map.of("PERI_1", slow, "PERI_2", fast));
+		ShaftModel.Guide guide = ShaftModel.run(yours, ShaftModelTest.PRICES, 2_810_000.0, GameData.defaults());
+		List<Corpse> corpses = corpses("Lapis", "Tungsten");
+		double one = Verdict.of(guide, yours, new ShaftId("PERI_1", "PERI", "1"), corpses).gain();
+		double two = Verdict.of(guide, yours, new ShaftId("PERI_2", "PERI", "2"), corpses).gain();
+		assertEquals(guide.row("PERI", "1").lapis().get(1).gain(), one, 1e-6);
+		assertEquals(guide.row("PERI", "2").lapis().get(1).gain(), two, 1e-6);
+		// gems scale w/ efficiency, other drops dont
+		assertEquals(0.75 / 0.55, guide.row("PERI", "2").lapis().get(1).gems() / guide.row("PERI", "1").lapis().get(1).gems(), 1e-9);
+		// the crystal has no number here: the gems mix
+		assertEquals(guide.row("PERI").lapis().get(1).gain(), Verdict.of(guide, yours, new ShaftId("PERI_C", "PERI", "C"), corpses).gain(), 1e-6);
+		assertEquals((one + two) / 2, guide.row("PERI").lapis().get(1).gain(), 1e-6);
+	}
+
+	@Test
 	void nothingToSay() {
-		assertNull(Verdict.of(GUIDE, NICK, "TUNG", corpses("Lapis")), "not a gem shaft");
-		assertNull(Verdict.of(GUIDE, NICK, "PERI", List.of()), "corpses not known yet");
-		assertNull(Verdict.of(null, NICK, "PERI", corpses("Lapis")), "no prices");
+		assertNull(Verdict.of(GUIDE, NICK, id("TUNG"), corpses("Lapis")), "not a gem shaft");
+		assertNull(Verdict.of(GUIDE, NICK, id("PERI"), List.of()), "corpses not known yet");
+		assertNull(Verdict.of(null, NICK, id("PERI"), corpses("Lapis")), "no prices");
+		assertNull(Verdict.of(GUIDE, NICK, null, corpses("Lapis")), "shaft id not read yet");
 		EnumMap<NumberId, Num> nums = new EnumMap<>(NICK.numbers());
 		nums.put(NumberId.EFFICIENCY, new Num(0.65, Source.START, null, 0, null));
-		assertNull(Verdict.of(GUIDE, new YourNumbers(nums, "PERI"), "PERI", corpses("Lapis")), "pace not tracked yet");
+		assertNull(Verdict.of(GUIDE, new YourNumbers(nums, "PERI"), id("PERI"), corpses("Lapis")), "pace not tracked yet");
 	}
 }

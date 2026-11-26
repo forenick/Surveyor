@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-// vs guide_model.py (11-25), same model in python
+// vs guide_model.py (11-25, green loop + layouts 11-26), same model in python
 class ShaftModelTest {
 	private static final GameData DATA = GameData.defaults();
 	// guide_model.py PRICES
@@ -87,7 +87,10 @@ class ShaftModelTest {
 		assertEquals(755 + 82 - 27, guide.away());
 		assertEquals(54_933_685.8, guide.perHour(guide.leaving()), 1);
 		assertEquals(49_175_333.8, guide.perHour(guide.jasperOnly()), 1);
-		assertEquals(0.370505, guide.minedShare(), 1e-6);
+		// green only = the headline + the share since alpha.14, yellow apart
+		assertEquals(54_337_715.2, guide.perHour(guide.greenOnly()), 1);
+		assertEquals(0.221597, guide.minedShare(), 1e-6);
+		assertEquals(0.148908, guide.closeShare(), 1e-6);
 		gains(guide, "JASP", new double[] {30301.0, 736267.3, 1442233.5, 2148199.8, 2854166.0},
 				new double[] {-2143959.5, -1894080.5, -1644201.6, -1394322.6, -1144443.6});
 		gains(guide, "PERI", new double[] {-359691.8, 322298.2, 1004288.3, 1686278.3, 2368268.3},
@@ -101,7 +104,12 @@ class ShaftModelTest {
 		ShaftModel.Guide guide = ShaftModel.run(numbers(nick(), "PERI"), PRICES, CAMPFIRE, DATA);
 		assertEquals(57_652_526.8, guide.perHour(guide.leaving()), 1);
 		assertEquals(49_975_012.9, guide.perHour(guide.jasperOnly()), 1);
-		assertEquals(0.379413, guide.minedShare(), 1e-6);
+		assertEquals(56_787_363.3, guide.perHour(guide.greenOnly()), 1);
+		assertEquals(0.238774, guide.minedShare(), 1e-6);
+		assertEquals(0.140640, guide.closeShare(), 1e-6);
+		// peridot = his spawn gem, 19%. others share the rest
+		assertEquals(0.19, guide.row("PERI").chance(), 1e-9);
+		assertEquals(0.81 / 16, guide.row("JASP").chance(), 1e-9);
 		assertEquals(241.75, guide.campfire(), 1e-4);
 		assertArrayEquals(new double[] {0.096136, 0.339285, 0.38861, 0.156581, 0.019388}, guide.lapisChance(), 1e-6);
 		gains(guide, "JASP", new double[] {299364.3, 1005330.5, 1711296.8, 2417263.0, 3123229.3},
@@ -144,11 +152,13 @@ class ShaftModelTest {
 		// free one pays from the start, +483k small so yellow
 		assertEquals("§eAlways", GuideText.campfire(freeFire.row("JASP"), freeFire.band()));
 		assertEquals("§aAlways", GuideText.campfire(freeFire.row("JASP"), 400_000));
-		// mine from = 1st count beating leaving. peridot +591k at 1 lapis
-		assertEquals("§e1l+", GuideText.mineFrom(guide.row("PERI"), guide.band()));
-		assertEquals("§eAlways", GuideText.mineFrom(guide.row("JASP"), guide.band()));
-		assertEquals("§aAlways", GuideText.mineFrom(guide.row("JASP"), 250_000));
-		assertEquals("§cSkip", GuideText.mineFrom(guide.row("JADE"), guide.band()));
+		// mine from = 1st green cell (nick 11-26). peridot +591k at 1 lapis is yellow, +1.27M at 2
+		assertEquals("§a2l+", GuideText.mineFrom(guide.row("PERI")));
+		assertEquals("§a1l+", GuideText.mineFrom(guide.row("JASP")));
+		assertEquals("§cSkip", GuideText.mineFrom(guide.row("JADE")));
+		Map<NumberId, Double> lowBand = nick();
+		lowBand.put(NumberId.CLOSE_CALL, 250_000.0);
+		assertEquals("§aAlways", GuideText.mineFrom(ShaftModel.run(numbers(lowBand, "PERI"), PRICES, CAMPFIRE, DATA).row("JASP")));
 		// key corpse in a skipped shaft: loot - key, no pristine
 		assertEquals(2_989_000 - 3_213_703.1, keyed.keyGainSkipped("Tungsten"), 0.5);
 		assertNull(guide.keyGainSkipped("Tungsten"), "no key price");
@@ -174,7 +184,9 @@ class ShaftModelTest {
 		ShaftModel.Guide guide = ShaftModel.run(numbers(nick(), null), PRICES, CAMPFIRE, DATA);
 		assertEquals(56_673_054.8, guide.perHour(guide.leaving()), 1);
 		assertEquals(50_488_091.6, guide.perHour(guide.jasperOnly()), 1);
-		assertEquals(0.317101, guide.minedShare(), 1e-6);
+		assertEquals(55_641_870.0, guide.perHour(guide.greenOnly()), 1);
+		assertEquals(0.187151, guide.minedShare(), 1e-6);
+		assertEquals(0.129950, guide.closeShare(), 1e-6);
 		gains(guide, "TOPA", new double[] {-1255914.3, -658193.1, -60471.9, 537249.2, 1134970.4},
 				new double[] {-2883966.7, -2672401.4, -2460836.1, -2249270.9, -2037705.6});
 	}
@@ -198,12 +210,70 @@ class ShaftModelTest {
 		ShaftModel.Guide guide = ShaftModel.run(numbers(v, null), PRICES, CAMPFIRE, DATA);
 		assertEquals(23_244_823.4, guide.perHour(guide.leaving()), 1);
 		assertEquals(16_605_748.9, guide.perHour(guide.jasperOnly()), 1);
-		assertEquals(0.653033, guide.minedShare(), 1e-6);
+		// big gap: most of his cells are yellow
+		assertEquals(19_727_050.6, guide.perHour(guide.greenOnly()), 1);
+		assertEquals(0.156710, guide.minedShare(), 1e-6);
+		assertEquals(0.496324, guide.closeShare(), 1e-6);
 		assertEquals(200.0, guide.campfire(), 1e-4);
 		gains(guide, "JADE", new double[] {-39296.6, 152138.0, 343572.6, 535007.1, 726441.7},
 				new double[] {-2681560.6, -2609047.5, -2536534.5, -2464021.4, -2391508.3});
 		gains(guide, "RUBY", new double[] {-260135.5, -82277.8, 95579.9, 273437.6, 451295.2},
 				new double[] {-2765211.8, -2697841.4, -2630471.1, -2563100.7, -2495730.4});
+	}
+
+	private static YourNumbers.LayoutNum layout(double efficiency, double weight) {
+		return new YourNumbers.LayoutNum(new Num(efficiency, Source.TRACKED, efficiency, 3, "shafts"), weight, 0, 0, 1);
+	}
+
+	// guide_model.py "nick w/ layouts": peridot on 3 layouts, jade on its 1, rest on the one efficiency
+	@Test
+	void aGemTakesItsLayoutsByHowOftenTheyCome() {
+		Map<NumberId, Double> v = nick();
+		v.put(NumberId.BACK_MINED, 82.0);
+		YourNumbers yours = numbers(v, "PERI").withLayouts(Map.of("PERI_1", layout(0.61, 0.5), "PERI_2", layout(0.66, 0.25),
+				"PERI_C", layout(0.70, 0.25), "JADE_1", layout(0.70, 1)));
+		ShaftModel.Guide guide = ShaftModel.run(yours, PRICES, CAMPFIRE, DATA);
+		assertEquals(54_803_078.5, guide.perHour(guide.leaving()), 1);
+		assertEquals(53_091_795.4, guide.perHour(guide.greenOnly()), 1);
+		assertEquals(0.147761, guide.minedShare(), 1e-6);
+		assertEquals(0.231652, guide.closeShare(), 1e-6);
+		double[][] expected = {{59687.7, 765653.9, 1471620.2, 2177586.4, 2883552.7}, {-415636.9, 261107.0, 937851.0, 1614595.0, 2291338.9},
+				{-1777145.8, -1184105.5, -591065.2, 1975.2, 595015.5}};
+		String[] gems = {"JASP", "PERI", "JADE"};
+		for (int i = 0; i < gems.length; i++) {
+			for (int k = 0; k <= 4; k++) assertEquals(expected[i][k], guide.row(gems[i]).lapis().get(k).gain(), 0.5, gems[i] + " " + k);
+		}
+		// the shaft u are in: its own layout, vs the same leaving
+		double[][] own = {{-1012959.3, -372937.8, 267083.6, 907105.0, 1547126.4}, {-159641.6, 532840.6, 1225322.7, 1917804.9, 2610287.1},
+				{523012.5, 1257463.3, 1991914.1, 2726364.9, 3460815.7}};
+		String[] variants = {"1", "2", "C"};
+		for (int i = 0; i < variants.length; i++) {
+			for (int k = 0; k <= 4; k++) assertEquals(own[i][k], guide.row("PERI", variants[i]).lapis().get(k).gain(), 0.5, variants[i] + " " + k);
+		}
+		// 1 layout = the gems row. 70% at 8 ticks, not at jaspers 11
+		assertEquals(guide.row("JADE").lapis().get(3).gain(), guide.row("JADE", "1").lapis().get(3).gain(), 1e-6);
+		assertEquals(0.19 * 0.25, guide.row("PERI", "C").chance(), 1e-9);
+		// no number for the layout = its gem
+		assertEquals(guide.row("JASP"), guide.row("JASP", "1"));
+		assertEquals(guide.row("PERI"), guide.row("PERI", null));
+		// the crystal is green from 1l (+1.26M), type 1 only from 4l (+907k at 3)
+		assertEquals(1, guide.row("PERI", "C").mineFrom());
+		assertEquals(4, guide.row("PERI", "1").mineFrom());
+	}
+
+	@Test
+	void layoutFactorsAreTheMeanOfBothMiners() {
+		// research/17 s9: route 0.982, nearest-block 1.000
+		assertEquals(0.991, DATA.layout("PERI_2").factor(), 1e-9);
+		assertEquals("PERI", DATA.layout("PERI_2").gem());
+		assertEquals("2", DATA.layout("PERI_2").variant());
+		assertEquals(24, DATA.layouts().size());
+		assertEquals(3, DATA.layoutsOf("PERI").size());
+		assertNull(DATA.layout("TUNG_1"));
+		assertNull(DATA.layout(null));
+		for (GameData.Gem gem : DATA.gems()) assertEquals(false, DATA.layoutsOf(gem.code()).isEmpty(), gem.code());
+		// spread around 1: ur avg layout is ur avg
+		assertEquals(1.0, DATA.layouts().stream().mapToDouble(GameData.Layout::factor).average().orElse(0), 0.005);
 	}
 
 	@Test

@@ -5,7 +5,8 @@ import java.util.Map;
 
 // spawnGem = gem code u mine most in tunnels, null = none
 // fiesta = numbers per state, numbers has the one in use
-public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState fiesta) {
+// layouts: id -> its efficiency, empty = one efficiency for all
+public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState fiesta, Map<String, LayoutNum> layouts) {
 	public enum Source {
 		TRACKED,
 		// typed
@@ -17,6 +18,11 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 
 	// tracked kept when typed over. basis = shafts, spawns or corpses
 	public record Num(double value, Source source, Double tracked, int basis, String basisText) {
+	}
+
+	// efficiency on the layouts own gem ticks, like the hud shows in it
+	// weight = share of that gems shafts. seen of gemShafts, every shaft u have
+	public record LayoutNum(Num efficiency, double weight, int seen, int gemShafts, double factor) {
 	}
 
 	// from = scaled from (calculated). pool = pre-fiesta shafts (tracked)
@@ -42,10 +48,19 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 	public YourNumbers {
 		numbers = Map.copyOf(new EnumMap<>(numbers));
 		if (fiesta == null) fiesta = PerState.NONE;
+		layouts = layouts == null ? Map.of() : java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(layouts));
 	}
 
 	public YourNumbers(Map<NumberId, Num> numbers, String spawnGem) {
-		this(numbers, spawnGem, PerState.NONE);
+		this(numbers, spawnGem, PerState.NONE, Map.of());
+	}
+
+	public YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState fiesta) {
+		this(numbers, spawnGem, fiesta, Map.of());
+	}
+
+	public YourNumbers withLayouts(Map<String, LayoutNum> value) {
+		return new YourNumbers(numbers, spawnGem, fiesta, value);
 	}
 
 	public Num num(NumberId id) {

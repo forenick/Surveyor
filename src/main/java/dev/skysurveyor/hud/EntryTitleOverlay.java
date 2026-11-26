@@ -33,7 +33,7 @@ public final class EntryTitleOverlay {
 	private String verdict(Shaft shaft) {
 		if (!settings.get().isVerdict()) return null;
 		// cached, rebuild here stalls a frame
-		Verdict verdict = Verdict.of(Surveyor.GUIDE.cachedGuide(), Surveyor.GUIDE.cachedNumbers(), shaft.id().type(), shaft.corpses());
+		Verdict verdict = Verdict.of(Surveyor.GUIDE.cachedGuide(), Surveyor.GUIDE.cachedNumbers(), shaft.id(), shaft.corpses());
 		return verdict == null ? null : verdict.text();
 	}
 

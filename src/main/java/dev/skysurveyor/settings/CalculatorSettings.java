@@ -7,10 +7,12 @@ import com.google.gson.JsonElement;
 import com.google.gson.annotations.SerializedName;
 
 import dev.skysurveyor.calc.Fiesta;
+import dev.skysurveyor.calc.Layouts;
 import dev.skysurveyor.calc.NumberId;
 
 // "calculator" in config.json, keys never rename
 // gems_per_block, other + coins_per_spawn = no cole, _cole + _flask since 0.27.0-alpha.4
+// efficiency = every layout, efficiency_<LAYOUT> = that one
 public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot) {
 	// wiki table, nick 11-25 (research/16)
 	public static final CalculatorSettings DEFAULTS = new CalculatorSettings(Map.of(), KeyLoot.WIKI);
@@ -39,6 +41,8 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot) {
 				JsonElement value = e.getValue();
 				// 0 ticks would divide by 0. unknown keys kept
 				NumberId id = Fiesta.idOf(e.getKey());
+				// efficiency_PERI_2, per layout since 0.27.0-alpha.14
+				if (id == null && Layouts.layoutOf(e.getKey()) != null) id = NumberId.EFFICIENCY;
 				if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber() && Double.isFinite(value.getAsDouble())
 						&& (id == null || id.valid(value.getAsDouble()))) {
 					values.put(e.getKey(), value.getAsDouble());

@@ -4,6 +4,7 @@ import java.util.List;
 
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.detection.Corpse;
+import dev.skysurveyor.detection.ShaftId;
 import dev.skysurveyor.money.Coins;
 
 // calculator-design.md slice 4
@@ -15,9 +16,10 @@ public record Verdict(State state, double gain) {
 	}
 
 	// null = no gem shaft, no price or pace not tracked. lapis = every lapis corpse, looted first
-	public static Verdict of(ShaftModel.Guide guide, YourNumbers numbers, String type, List<Corpse> corpses) {
-		if (guide == null || numbers == null || !numbers.ownPace() || type == null || corpses.isEmpty()) return null;
-		ShaftModel.Row row = guide.row(type);
+	// id = the shaft u are in, its layouts own efficiency
+	public static Verdict of(ShaftModel.Guide guide, YourNumbers numbers, ShaftId id, List<Corpse> corpses) {
+		if (guide == null || numbers == null || !numbers.ownPace() || id == null || id.type() == null || corpses.isEmpty()) return null;
+		ShaftModel.Row row = guide.row(id.type(), id.variant());
 		if (row == null || row.perFine() == null) return null;
 		double gain = row.lapis().get(lapis(corpses)).gain();
 		// same rule as GuideText.colour
@@ -26,9 +28,9 @@ public record Verdict(State state, double gain) {
 	}
 
 	// coins vs leaving, null = nothing to say. placed = used already, next adds less
-	public static Double campfire(ShaftModel.Guide guide, YourNumbers numbers, String type, List<Corpse> corpses, int placed) {
-		if (guide == null || numbers == null || !numbers.ownPace() || type == null || corpses.isEmpty()) return null;
-		ShaftModel.Row row = guide.row(type);
+	public static Double campfire(ShaftModel.Guide guide, YourNumbers numbers, ShaftId id, List<Corpse> corpses, int placed) {
+		if (guide == null || numbers == null || !numbers.ownPace() || id == null || id.type() == null || corpses.isEmpty()) return null;
+		ShaftModel.Row row = guide.row(id.type(), id.variant());
 		if (row == null || row.perFine() == null) return null;
 		ShaftModel.Shaft shaft = row.lapis().get(lapis(corpses));
 		double perCold = ColdModel.exposure(guide.freeze()) / ColdModel.FREEZE_COLD;
@@ -38,9 +40,9 @@ public record Verdict(State state, double gain) {
 	}
 
 	// unlooted key corpse looted now. left = share of mining time ahead
-	public static Double key(ShaftModel.Guide guide, YourNumbers numbers, String type, List<Corpse> corpses, String corpseType, double left) {
-		if (guide == null || numbers == null || !numbers.ownPace() || type == null || corpses.isEmpty()) return null;
-		ShaftModel.Row row = guide.row(type);
+	public static Double key(ShaftModel.Guide guide, YourNumbers numbers, ShaftId id, List<Corpse> corpses, String corpseType, double left) {
+		if (guide == null || numbers == null || !numbers.ownPace() || id == null || id.type() == null || corpses.isEmpty()) return null;
+		ShaftModel.Row row = guide.row(id.type(), id.variant());
 		if (row == null) return null;
 		int lapis = lapis(corpses);
 		Double atStart = guide.keyGain(row, lapis, corpseType);

@@ -345,7 +345,7 @@ public final class LiveHud {
 		for (CorpseType type : List.of(CorpseType.TUNGSTEN, CorpseType.UMBER)) {
 			CorpseCount count = counts.get(type.label());
 			if (count == null || count.looted() >= count.total()) continue;
-			Double gain = Verdict.key(guide, numbers, shaft.id().type(), shaft.corpses(), type.label(), left);
+			Double gain = Verdict.key(guide, numbers, shaft.id(), shaft.corpses(), type.label(), left);
 			if (gain == null) continue;
 			String color = GuideText.colour(gain, guide.keyBand());
 			parts.add(CorpseType.color(type.label()) + type.label() + " " + color + Coins.signed(gain));
@@ -355,13 +355,13 @@ public final class LiveHud {
 
 	private static Double campfireGain(Shaft shaft) {
 		if (shaft == null || shaft.id() == null) return null;
-		return Verdict.campfire(Surveyor.GUIDE.guide(), Surveyor.GUIDE.numbers(), shaft.id().type(), shaft.corpses(),
+		return Verdict.campfire(Surveyor.GUIDE.guide(), Surveyor.GUIDE.numbers(), shaft.id(), shaft.corpses(),
 				shaft.campfiresPlaced().size());
 	}
 
 	private static Double shaftGain(Shaft shaft) {
 		if (shaft == null || shaft.id() == null) return null;
-		Verdict verdict = Verdict.of(Surveyor.GUIDE.guide(), Surveyor.GUIDE.numbers(), shaft.id().type(), shaft.corpses());
+		Verdict verdict = Verdict.of(Surveyor.GUIDE.guide(), Surveyor.GUIDE.numbers(), shaft.id(), shaft.corpses());
 		return verdict == null ? null : verdict.gain();
 	}
 

@@ -4,6 +4,14 @@
 
 ## Unreleased
 
+### 0.27.0-alpha.14
+
+- Guide tab: Efficiency per layout, under Your numbers. Every shaft layout has its own Efficiency: tracked once you mined 3 shafts on it, worked out from your other shafts until then. Click one to type your own.
+- The guide's rows, the entry title and the Shaft gain, Campfire gain and Key corpses HUD lines use the Efficiency of the layout.
+- Leaving is worth and Worth mining count only the green shafts. Their hovers show the number with the yellow ones too.
+- Mine from shows the first green Lapis count.
+- Hover a gem or a Lapis column header to see how often you get it.
+
 ### 0.27.0-alpha.13
 
 - No changes in game.

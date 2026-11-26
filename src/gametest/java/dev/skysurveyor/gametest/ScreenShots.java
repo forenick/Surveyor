@@ -48,6 +48,12 @@ public class ScreenShots implements FabricClientGameTest {
 				hoverCell(context, "Peridot", 5);
 				context.waitTicks(5);
 				context.takeScreenshot("guide-cell-scale" + scale);
+				hoverLabel(context, "Leaving is worth");
+				context.waitTicks(5);
+				context.takeScreenshot("guide-leaving-scale" + scale);
+				hoverLabel(context, "Peridot");
+				context.waitTicks(5);
+				context.takeScreenshot("guide-gem-scale" + scale);
 				// below the fold on 3 + 4
 				if (scale == 2) {
 					hoverLabel(context, "Gems per block");
@@ -57,6 +63,16 @@ public class ScreenShots implements FabricClientGameTest {
 					context.waitTicks(5);
 					context.takeScreenshot("guide-fiesta-scale" + scale);
 				}
+				// efficiency per layout sits under the numbers
+				hoverLabel(context, "Mine from");
+				context.getInput().scroll(-60);
+				context.waitTicks(10);
+				parkCursor(context);
+				context.waitTicks(5);
+				context.takeScreenshot("guide-layouts-scale" + scale);
+				hoverLabel(context, "Peridot 2");
+				context.waitTicks(5);
+				context.takeScreenshot("guide-layout-tip-scale" + scale);
 				parkCursor(context);
 
 				context.setScreen(() -> new SettingsScreen(null));

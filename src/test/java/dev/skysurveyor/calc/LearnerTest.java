@@ -16,6 +16,7 @@ import dev.skysurveyor.journal.GemYield;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.MiningEntry;
+import dev.skysurveyor.mining.Efficiency;
 import dev.skysurveyor.mining.MiningStats;
 import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.money.ShaftValue.Line;
@@ -125,6 +126,63 @@ class LearnerTest {
 		assertEquals(0.15, numbers.get(NumberId.FLAWED), 1e-5);
 		// rough + 80 x flawed = drops x (1 + 79 x share), so 1,100,000 / 1,100 whatever the share
 		assertEquals(1_000, numbers.get(NumberId.GEMS_PER_BLOCK), 1e-6);
+	}
+
+	// 8 shafts on JASP_1 at 11 ticks. factors: research/17 s9, mean of both miners
+	@Test
+	void efficiencyPerLayout() {
+		List<JournalEntry> entries = new ArrayList<>();
+		for (int i = 0; i < 8; i++) entries.add(mined(i * 1_000_000L, 0, 0.15));
+		double shown = Efficiency.shown(entries.getFirst().mining());
+		YourNumbers numbers = learn(List.of(new SessionSummary(1, entries)), Map.of("efficiency_PERI_2", 0.5, "efficiency_CITR_1", 7.0));
+		assertEquals(24, numbers.layouts().size());
+		// enough shafts on it: its own
+		YourNumbers.LayoutNum jasper = numbers.layouts().get("JASP_1");
+		assertEquals(Source.TRACKED, jasper.efficiency().source());
+		assertEquals(shown, jasper.efficiency().value(), 1e-9);
+		assertEquals(8, jasper.efficiency().basis());
+		// under 10 jasper shafts: both layouts count the same
+		assertEquals(0.5, jasper.weight(), 1e-9);
+		assertEquals(8, jasper.seen());
+		assertEquals(1.0 / 3, numbers.layouts().get("PERI_1").weight(), 1e-9);
+		// never mined: his level x the layouts factor. level = shown / 1.0045 (JASP_1), same ticks
+		YourNumbers.LayoutNum crystal = numbers.layouts().get("JASP_C");
+		assertEquals(Source.CALCULATED, crystal.efficiency().source());
+		assertEquals(shown / 1.0045 * 0.9925, crystal.efficiency().value(), 1e-9);
+		assertEquals(shown / 1.0045 * 0.9965, numbers.layouts().get("PERI_1").efficiency().value(), 1e-9);
+		// other ticks: through the share of the time mining
+		double level = shown * ShaftModel.toShare(numbers, 4000, DATA) / 1.0045;
+		assertEquals(level * 1.044 / ShaftModel.toShare(numbers, 3000, DATA), numbers.layouts().get("JADE_1").efficiency().value(), 1e-9);
+		// typed for one layout. 700% is no efficiency, skipped
+		assertEquals(Source.SET, numbers.layouts().get("PERI_2").efficiency().source());
+		assertEquals(0.5, numbers.layouts().get("PERI_2").efficiency().value());
+		assertEquals(Source.CALCULATED, numbers.layouts().get("CITR_1").efficiency().source());
+
+		// 2 shafts arent enough yet, shown next to the calculated one
+		YourNumbers two = learn(List.of(new SessionSummary(1, entries.subList(0, 2))), Map.of());
+		assertEquals(Source.CALCULATED, two.layouts().get("JASP_1").efficiency().source());
+		assertEquals(shown, two.layouts().get("JASP_1").efficiency().value(), 1e-9);
+		assertEquals(shown, two.layouts().get("JASP_1").efficiency().tracked(), 1e-9);
+		assertEquals(2, two.layouts().get("JASP_1").efficiency().basis());
+
+		// a typed Efficiency is the level for every layout, his tracked one stays in the hover
+		YourNumbers typed = learn(List.of(new SessionSummary(1, entries)), Map.of("efficiency", 0.7, "efficiency_PERI_2", 0.5));
+		assertEquals(Source.CALCULATED, typed.layouts().get("JASP_1").efficiency().source());
+		assertEquals(0.7 * 1.0045, typed.layouts().get("JASP_1").efficiency().value(), 1e-9);
+		assertEquals(shown, typed.layouts().get("JASP_1").efficiency().tracked(), 1e-9);
+		assertEquals(0.5, typed.layouts().get("PERI_2").efficiency().value());
+
+		// nothing mined: the starting value x factor
+		YourNumbers none = learn(List.of(new SessionSummary(1, skips(1, 12, 100_000))), Map.of());
+		assertEquals(DATA.start("efficiency") * 0.991, none.layouts().get("PERI_2").efficiency().value(), 1e-9);
+		// 12 skips: 4 PERI_1, 8 JADE_1. peridot under 10 = even
+		assertEquals(1.0 / 3, none.layouts().get("PERI_1").weight(), 1e-9);
+		assertEquals(1.0, none.layouts().get("JADE_1").weight(), 1e-9);
+		YourNumbers many = learn(List.of(new SessionSummary(1, skips(1, 30, 100_000))), Map.of());
+		// 30 skips: 10 PERI_1, all his peridot shafts
+		assertEquals(1.0, many.layouts().get("PERI_1").weight(), 1e-9);
+		assertEquals(0.0, many.layouts().get("PERI_C").weight(), 1e-9);
+		assertEquals(10, many.layouts().get("PERI_C").gemShafts());
 	}
 
 	private static YourNumbers learn(List<SessionSummary> sessions, Map<String, Double> typed, State state) {

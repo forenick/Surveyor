@@ -127,7 +127,8 @@ public final class Learner {
 		double perCold = ColdModel.exposure(freeze) / ColdModel.FREEZE_COLD;
 		double campfire = ColdModel.secondsUntil(ColdModel.FREEZE_COLD + ColdModel.CAMPFIRE_COLD, perCold) - freeze;
 		out.put(NumberId.CAMPFIRE, new Num(campfire, Source.CALCULATED, null, 0, null));
-		return new YourNumbers(out, spawnGem, new PerState(in.state(), states));
+		YourNumbers numbers = new YourNumbers(out, spawnGem, new PerState(in.state(), states));
+		return numbers.withLayouts(Layouts.learn(numbers, mined, allTime, in.typed(), data));
 	}
 
 	// per fiesta state (calculator-design.md "Next slice")

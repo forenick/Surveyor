@@ -21,7 +21,9 @@ import net.minecraft.network.chat.Component;
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.calc.Fiesta;
 import dev.skysurveyor.calc.FiestaText;
+import dev.skysurveyor.calc.GameData;
 import dev.skysurveyor.calc.GuideText;
+import dev.skysurveyor.calc.Layouts;
 import dev.skysurveyor.calc.LiveGuide;
 import dev.skysurveyor.calc.NumberId;
 import dev.skysurveyor.calc.ShaftModel;
@@ -113,6 +115,7 @@ final class GuidePanel {
 		column.child(worth == null ? noPrices() : table(yours, worth, inner));
 		column.child(numbersBar(yours));
 		column.child(segments(yours, inner));
+		if (!yours.layouts().isEmpty()) column.child(layoutPanel(yours, inner));
 		KeptScroll scroll = screen.scroll(Sizing.fill(100), Sizing.fill(100), column);
 		scroll.tag("guide");
 		column.padding(Insets.right(KeptScroll.GUTTER));
@@ -178,9 +181,10 @@ final class GuidePanel {
 		cols.add(new Col("inside", "Inside / h", font.width("Inside / h") + 6, "Coins per hour inside with no Lapis looted\nGems and other drops, setup time counted"));
 		for (int k = 0; k <= ShaftModel.MAX_LAPIS; k++) {
 			cols.add(new Col("lapis" + k, GuideText.lapis(k), cell, "Mining it over leaving, with " + k + " Lapis looted\n§aGreen §7mine, §eyellow §7a small gain, §cred §7skip\n"
-					+ "§8Yellow from 0 up to " + Coins.format(worth.band())));
+					+ "§8Yellow from 0 up to " + Coins.format(worth.band()) + "\n§8" + Format.percent(worth.lapisChance()[k]) + " of shafts have " + k
+					+ " Lapis"));
 		}
-		cols.add(new Col("from", "Mine from", font.width("Mine from") + 4 + FROM_GAP, "Mine it from this many Lapis looted\n§eYellow §7a small gain at that count\n§cSkip §7never beats leaving"));
+		cols.add(new Col("from", "Mine from", font.width("Mine from") + 4 + FROM_GAP, "Mine it from this many Lapis looted:\nthe first green cell\n§cSkip §7never green"));
 		cols.add(new Col("campfire", "Campfire", font.width("Campfire") + 4, "Place one from this many Lapis looted\n§eYellow §7a small gain at that count\n§cNever §7doesn't pay"));
 		for (String type : List.of("Tungsten", "Umber")) {
 			cols.add(new Col(type.toLowerCase(java.util.Locale.ROOT), type + " key", Math.max(font.width(type + " key"), keyCell) + 6,
@@ -223,11 +227,11 @@ final class GuidePanel {
 				switch (col.key()) {
 					case "name" -> {
 						box.child(label("§" + colour(names, code) + row.gem().name()));
-						tip(box, gemTip(row));
+						tip(box, gemTip(row, yours, names));
 					}
 					case "ticks" -> box.child(label("§7" + NumberId.TICKS_4000.format(row.ticks())));
 					case "inside" -> box.child(label(row.perFine() == null ? "§8-" : "§f" + Coins.format(row.insidePerHour())));
-					case "from" -> box.child(label(row.perFine() == null ? "§8no price" : GuideText.mineFrom(row, worth.band())));
+					case "from" -> box.child(label(row.perFine() == null ? "§8no price" : GuideText.mineFrom(row)));
 					case "campfire" -> {
 						if (row.perFine() == null) {
 							box.child(label("§8-"));
@@ -239,7 +243,7 @@ final class GuidePanel {
 					case "tungsten", "umber" -> {
 						String type = col.key().equals("umber") ? "Umber" : "Tungsten";
 						// never mined = nothing for pristine
-						Double gain = row.gainFrom(0) == null ? worth.keyGainSkipped(type) : worth.keyGain(row, 0, type);
+						Double gain = row.mineFrom() == null ? worth.keyGainSkipped(type) : worth.keyGain(row, 0, type);
 						if (gain == null) {
 							box.child(label("§8-"));
 						} else {
@@ -289,12 +293,22 @@ final class GuidePanel {
 		return GuideText.colour(gain, band);
 	}
 
-	private static List<String> gemTip(ShaftModel.Row row) {
+	private static List<String> gemTip(ShaftModel.Row row, YourNumbers yours, ShaftNames names) {
 		List<String> lines = new ArrayList<>();
 		lines.add("§f" + row.gem().name());
 		lines.add("§7" + NumberId.TICKS_4000.format(row.ticks()) + " ticks a block, " + NumberId.TICKS_4000.format(row.boostTicks()) + " in boost");
 		if (row.perFine() == null) lines.add("§8No price for its gems yet");
 		else lines.add("§7Fine at §6" + Coins.format(row.perFine()) + " §7(" + CoinBreakdown.sellName(Surveyor.MONEY.settings()) + ")");
+		lines.add("§7" + Format.percent(row.chance()) + " of the shafts you spawn");
+		List<GameData.Layout> layouts = GameData.defaults().layoutsOf(row.gem().code()).stream().filter(l -> yours.layouts().containsKey(l.id())).toList();
+		if (layouts.isEmpty()) return lines;
+		lines.add("");
+		lines.add("§7Efficiency per layout");
+		for (GameData.Layout layout : layouts) {
+			YourNumbers.LayoutNum num = yours.layouts().get(layout.id());
+			lines.add("§7" + Layouts.name(names, layout) + " §f" + Layouts.format(num.efficiency().value()) + " §8"
+					+ sourceName(num.efficiency().source()).toLowerCase(java.util.Locale.ROOT) + ", " + Format.percent(num.weight()) + " of them");
+		}
 		return lines;
 	}
 
@@ -308,6 +322,7 @@ final class GuidePanel {
 		lines.add("§7Other drops §6+" + Coins.format(shaft.other()));
 		lines.add("§7Leaving instead §c-" + Coins.format(worth.away() * worth.leaving()));
 		lines.add("§8" + NumberId.FREEZE.format(worth.away()) + " with the way back, at " + Coins.format(worth.perHour(worth.leaving())) + " / h");
+		lines.add("§8That is your loop with the yellow ones mined too");
 		lines.add("");
 		lines.add("§fGain over leaving " + stateText(shaft.gain(), worth.band()) + Coins.signed(shaft.gain()));
 		if (k < ShaftModel.MAX_LAPIS) {
@@ -364,9 +379,13 @@ final class GuidePanel {
 		int perRow = (inner - (TILES - 1) * GAP) / TILES >= TILE_MIN ? TILES : TILES_NARROW;
 		int tileWidth = (inner - (perRow - 1) * GAP) / perRow;
 		if (worth != null) {
-			String leaving = Coins.format(worth.perHour(worth.leaving())) + " / h";
+			// green only is the headline, cells stay vs the best loop (nick 11-26, research/11 s18)
+			String leaving = Coins.format(worth.perHour(worth.greenOnly())) + " / h";
 			List<String> tip = new ArrayList<>(List.of("§fLeaving is worth " + leaving, "§7What you make per hour if you leave, spawn",
-					"§7again and mine only the shafts worth it", "§7A cell is green when the shaft beats this", ""));
+					"§7again and mine only the green shafts", ""));
+			tip.add("§7Yellow ones too §f" + Coins.format(worth.perHour(worth.leaving())) + " / h");
+			tip.add("§8A cell's gain is against that one");
+			tip.add("");
 			double cycle = yours.get(NumberId.SPAWN) + yours.get(NumberId.NOT_MINING);
 			tip.add("§7A skipped shaft takes §f" + NumberId.SPAWN.format(cycle));
 			tip.add("§7A mined one §f" + NumberId.FREEZE.format(worth.away()) + " §7more, way back counted");
@@ -375,7 +394,9 @@ final class GuidePanel {
 			row.child(tile(tileWidth, "Jasper only", "§f" + Coins.format(worth.perHour(worth.jasperOnly())) + " / h",
 					List.of("§fJasper only", "§7Per hour if you mine only Jasper shafts", "§7and skip the rest, at your spawn gem's mix")));
 			row.child(tile(tileWidth, "Worth mining", "§f" + Format.percent(worth.minedShare()) + " §7of shafts",
-					List.of("§fWorth mining " + Format.percent(worth.minedShare()), "§7Share of the shafts you spawn that beat", "§7leaving, at your Lapis odds")));
+					List.of("§fWorth mining " + Format.percent(worth.minedShare()), "§7Share of the shafts you spawn that are green:",
+							"§7each cell by how often you spawn that gem", "§7and get that many Lapis",
+							"§8Yellow ones too " + Format.percent(worth.minedShare() + worth.closeShare()))));
 		}
 		Num freeze = yours.num(NumberId.FREEZE);
 		row.child(tile(tileWidth, "Freeze after", "§b" + NumberId.FREEZE.format(freeze.value()),
@@ -442,7 +463,8 @@ final class GuidePanel {
 		title.horizontalSizing(Sizing.expand());
 		bar.child(title);
 		for (Source source : Source.values()) bar.child(legend(source));
-		boolean anyTyped = yours.numbers().values().stream().anyMatch(n -> n.source() == Source.SET);
+		boolean anyTyped = yours.numbers().values().stream().anyMatch(n -> n.source() == Source.SET)
+				|| yours.layouts().values().stream().anyMatch(l -> l.efficiency().source() == Source.SET);
 		if (anyTyped) {
 			var reset = PackButton.button(Component.literal("§fReset all"), b -> {
 				fields.clear();
@@ -513,6 +535,106 @@ final class GuidePanel {
 			segments.child(panel);
 		}
 		return segments;
+	}
+
+	// name + box + icon
+	private static final int LAYOUT_MIN = 170;
+
+	// filled down then across, a gems layouts stay together
+	private FlowLayout layoutPanel(YourNumbers yours, int inner) {
+		ShaftNames names = ShaftNames.defaults();
+		FlowLayout panel = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
+		panel.surface(PANEL);
+		panel.padding(Insets.of(5, 5, 6, 6));
+		panel.gap(1);
+		LabelComponent heading = label("§7Efficiency per layout");
+		heading.margins(Insets.bottom(2));
+		tip(heading, List.of("§fEfficiency per layout", "§7Your Efficiency in each shaft layout: some have", "§7their gems closer together than others",
+				"§8Click one to type your own"));
+		panel.child(heading);
+		panel.child(JournalScreen.divider());
+		List<GameData.Layout> layouts = GameData.defaults().layouts().stream().filter(l -> yours.layouts().containsKey(l.id())).toList();
+		int space = inner - 12;
+		int columns = Math.max(1, Math.min(3, (space + GAP) / (LAYOUT_MIN + GAP)));
+		int perColumn = (layouts.size() + columns - 1) / columns;
+		int columnWidth = (space - (columns - 1) * GAP) / columns;
+		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
+		row.gap(GAP);
+		for (int c = 0; c < columns; c++) {
+			FlowLayout column = UIContainers.verticalFlow(Sizing.fixed(columnWidth), Sizing.content());
+			column.gap(1);
+			for (int i = c * perColumn; i < Math.min(layouts.size(), (c + 1) * perColumn); i++) {
+				column.child(layoutRow(layouts.get(i), yours, names, columnWidth, i - c * perColumn));
+			}
+			row.child(column);
+		}
+		panel.child(row);
+		return panel;
+	}
+
+	private FlowLayout layoutRow(GameData.Layout layout, YourNumbers yours, ShaftNames names, int width, int index) {
+		YourNumbers.LayoutNum mine = yours.layouts().get(layout.id());
+		Num num = mine.efficiency();
+		String key = Layouts.typedKey(layout.id());
+		FlowLayout row = new HoverFlow(Sizing.fill(100), Sizing.fixed(ROW), HoverFlow.ROW);
+		row.verticalAlignment(VerticalAlignment.CENTER);
+		row.gap(4);
+		row.padding(Insets.horizontal(2));
+		if (index % 2 == 1) row.surface(Surface.flat(0x08FFFFFF));
+		String name = Layouts.name(names, layout);
+		LabelComponent title = label(clip(name, width - BOX - ICON - 14));
+		title.horizontalSizing(Sizing.expand());
+		row.child(title);
+		TextBoxComponent box = UIComponents.textBox(Sizing.fixed(BOX));
+		box.verticalSizing(Sizing.fixed(ROW - 1));
+		box.setMaxLength(12);
+		box.text(Layouts.format(num.value()));
+		// argb in 26.2
+		box.setTextColor(num.source() == Source.SET ? 0xFFFFFF55 : 0xFFFFFFFF);
+		fields.add(new Field(NumberId.EFFICIENCY, key, box, box.getValue()));
+		row.child(box);
+		row.mouseDown().subscribe((event, doubleClick) -> {
+			if (event.button() != 1 || num.source() != Source.SET) return false;
+			reset(key);
+			return true;
+		});
+		row.child(icon(num.source()));
+		tip(row, layoutTip(name, mine, yours, names.name(layout.gem())));
+		return row;
+	}
+
+	private static List<String> layoutTip(String name, YourNumbers.LayoutNum mine, YourNumbers yours, String gem) {
+		Num num = mine.efficiency();
+		NumberId id = NumberId.EFFICIENCY;
+		List<String> lines = new ArrayList<>();
+		lines.add("§f" + name);
+		lines.add("§7Your Efficiency in this layout, as the HUD");
+		lines.add("§7shows it in a shaft");
+		lines.add("");
+		String value = Layouts.format(num.value());
+		String soFar = num.tracked() == null ? null
+				: "§8Your " + num.basis() + (num.basis() == 1 ? " shaft" : " shafts") + " here: " + Layouts.format(num.tracked());
+		switch (num.source()) {
+			case SET -> {
+				lines.add("§eSet by you §f" + value);
+				if (soFar != null) lines.add(soFar);
+				lines.add("§8Right-click to undo");
+			}
+			case TRACKED -> lines.add("§aTracked §f" + value + " §8" + basis(num, false));
+			default -> {
+				lines.add("§9Calculated §f" + value);
+				boolean typed = yours.num(id).source() == Source.SET;
+				lines.add("§8" + (typed ? "The Efficiency you set" : "Your Efficiency over all layouts") + ", times "
+						+ String.format(java.util.Locale.ROOT, "%.3f", mine.factor()));
+				lines.add("§8for this layout's map. Simulated, not a game number");
+				if (typed) lines.add("§8Undo the Efficiency you set to use tracked ones");
+				else lines.add("§8Tracked once you mined " + Layouts.MIN_SHAFTS + " shafts here in the range");
+				if (soFar != null) lines.add(soFar);
+			}
+		}
+		lines.add(mine.gemShafts() >= Layouts.MIN_GEM_SHAFTS ? "§8" + mine.seen() + " of your " + mine.gemShafts() + " " + gem + " shafts"
+				: "§8Counted as " + Format.percent(mine.weight()) + " of " + gem + " shafts until you have " + Layouts.MIN_GEM_SHAFTS);
+		return lines;
 	}
 
 	private FlowLayout numberRow(NumberId id, YourNumbers yours, int width, int index) {
@@ -604,6 +726,7 @@ final class GuidePanel {
 			return lines;
 		}
 		if (fiesta.of(id) != null) lines.add("§8Fiesta unknown, all your shafts together");
+		if (id == NumberId.EFFICIENCY && num.source() != Source.START) lines.add("§8Over all your shafts. Each layout has its own below");
 		switch (num.source()) {
 			case SET -> {
 				lines.add("§eSet by you §f" + value);

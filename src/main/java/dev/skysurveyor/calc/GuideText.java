@@ -14,14 +14,12 @@ public final class GuideText {
 		return count == 0 ? "Always" : count >= ShaftModel.MAX_LAPIS ? lapis(count) : lapis(count) + "+";
 	}
 
-	// first count that beats leaving, like the "worth mining" share
-	// yellow = small gain
-	public static String mineFrom(ShaftModel.Row row, double band) {
-		Integer from = row.gainFrom(0);
-		return from == null ? "§cSkip" : colour(row.lapis().get(from).gain(), band) + from(from);
+	// 1st green count, like the headline + the share (nick 11-26, same as his sheet)
+	public static String mineFrom(ShaftModel.Row row) {
+		return row.mineFrom() == null ? "§cSkip" : "§a" + from(row.mineFrom());
 	}
 
-	// same for one campfire
+	// 1st count above 0, yellow = small gain
 	public static String campfire(ShaftModel.Row row, double band) {
 		Integer from = row.campfireFrom(0);
 		return from == null ? "§cNever" : colour(row.lapis().get(from).campfire(), band) + from(from);
