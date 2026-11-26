@@ -48,6 +48,8 @@ class ShaftModelTest {
 		v.put(NumberId.LAPIS_LOOT, 174_400.0);
 		v.put(NumberId.SPAWN, 106.0);
 		v.put(NumberId.NOT_MINING, 27.0);
+		// the same as after a skip = the model from before the way back was counted, guide_model.py w/o "back"
+		v.put(NumberId.BACK_MINED, 27.0);
 		v.put(NumberId.CLOSE_CALL, 1_000_000.0);
 		v.put(NumberId.KEY_CLOSE_CALL, 300_000.0);
 		// research/16: wiki table at his prices, 5.80 rolls
@@ -74,6 +76,24 @@ class ShaftModelTest {
 			assertEquals(gain[k], row.lapis().get(k).gain(), 0.5, code + " " + k + " lapis");
 			assertEquals(campfire[k], row.lapis().get(k).campfire(), 0.5, code + " campfire " + k + " lapis");
 		}
+	}
+
+	// guide_model.py "nick, 82 s back" (2026-11-26): a mined shaft takes its time inside + 82 s, not + the 27 s of a skip
+	@Test
+	void theWayBackAfterAMinedShaftCounts() {
+		Map<NumberId, Double> v = nick();
+		v.put(NumberId.BACK_MINED, 82.0);
+		ShaftModel.Guide guide = ShaftModel.run(numbers(v, "PERI"), PRICES, CAMPFIRE, DATA);
+		assertEquals(755 + 82 - 27, guide.away());
+		assertEquals(54_933_685.8, guide.perHour(guide.leaving()), 1);
+		assertEquals(49_175_333.8, guide.perHour(guide.jasperOnly()), 1);
+		assertEquals(0.370505, guide.minedShare(), 1e-6);
+		gains(guide, "JASP", new double[] {30301.0, 736267.3, 1442233.5, 2148199.8, 2854166.0},
+				new double[] {-2143959.5, -1894080.5, -1644201.6, -1394322.6, -1144443.6});
+		gains(guide, "PERI", new double[] {-359691.8, 322298.2, 1004288.3, 1686278.3, 2368268.3},
+				new double[] {-2281998.7, -2040606.2, -1799213.7, -1557821.1, -1316428.6});
+		gains(guide, "JADE", new double[] {-2680323.4, -2141002.6, -1601681.7, -1062360.9, -523040.0},
+				new double[] {-3103393.6, -2912499.2, -2721604.9, -2530710.6, -2339816.3});
 	}
 
 	@Test

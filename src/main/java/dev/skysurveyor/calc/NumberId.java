@@ -10,6 +10,8 @@ public enum NumberId {
 	SPAWN("spawn", "Average spawn", Segment.PLAY, Kind.SECONDS, "Mining time per shaft you spawn, like the HUD's Average spawn"),
 	NOT_MINING("not_mining", "Time per skip", Segment.PLAY, Kind.SECONDS,
 			"What a skipped shaft costs on top of the spawn: going in, looking around and back to your spot"),
+	BACK_MINED("back_mined", "Back after mining", Segment.PLAY, Kind.SECONDS,
+			"Time from leaving a shaft you mined until you mine in the tunnels again"),
 	COINS_PER_SPAWN("coins_per_spawn", "Coins per spawn", Segment.PLAY, Kind.COINS, "Coins you mine in the tunnels while spawning a shaft"),
 	EFFICIENCY("efficiency", "Efficiency", Segment.PLAY, Kind.PERCENT,
 			"Blocks you break against nonstop mining, from your first gem block. The HUD's Efficiency"),

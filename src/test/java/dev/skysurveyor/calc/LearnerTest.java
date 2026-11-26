@@ -346,6 +346,26 @@ class LearnerTest {
 	}
 
 	@Test
+	void theWayBackAfterAMinedShaft() {
+		long session = 1_000_000_000L;
+		List<JournalEntry> entries = new ArrayList<>();
+		long at = session;
+		// mined 760 s, then 80 s until mining again + a 100 s spawn. the 4th gap is a 20 min break
+		long[] back = {80_000, 60_000, 100_000, 1_200_000};
+		for (int i = 0; i <= back.length; i++) {
+			entries.add(EntryBuilder.from(mined(at, 0, 0.15)).sessionId(session).searchMillis(100_000L).build());
+			if (i < back.length) at += 760_000 + back[i] + 100_000;
+		}
+		YourNumbers numbers = learn(List.of(new SessionSummary(session, entries)), Map.of());
+		assertEquals(80, numbers.get(NumberId.BACK_MINED), 1e-9);
+		assertEquals(3, numbers.num(NumberId.BACK_MINED).basis());
+		// skips only: nothing to learn it from
+		numbers = learn(List.of(new SessionSummary(session, skips(session, 8, 100_000))), Map.of());
+		assertEquals(Source.START, numbers.num(NumberId.BACK_MINED).source());
+		assertEquals(70, numbers.get(NumberId.BACK_MINED));
+	}
+
+	@Test
 	void typedWinsAndKeepsTheTracked() {
 		List<SessionSummary> sessions = List.of(new SessionSummary(1_000_000_000L, skips(1_000_000_000L, 6, 90_000)));
 		YourNumbers numbers = learn(sessions, Map.of("spawn", 75.0, "ticks_3000", 6.0));

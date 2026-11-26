@@ -51,6 +51,8 @@ flask_glossy = 2
 # starting values, not game numbers: used until ur own shafts give one
 start.spawn = 100
 start.not_mining = 30
+# from leaving a mined shaft until u mine in the tunnels again. nicks median is 82 s over 8 shafts, 60 to 80 w/o 2 breaks
+start.back_mined = 70
 start.coins_per_spawn = 500000
 start.efficiency = 0.65
 start.setup = 80

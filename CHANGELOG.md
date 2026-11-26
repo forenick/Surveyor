@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.27.0-alpha.12
+
+- New number Back after mining: the time from leaving a shaft you mined until you mine in the tunnels again. A mined shaft now costs that too, so gains are a bit lower.
+
 ### 0.27.0-alpha.11
 
 - Shafts saved before 0.26.0-alpha.17 no longer feed Efficiency, Gemstone Spread, ticks and Gems per block: their block counts were off.

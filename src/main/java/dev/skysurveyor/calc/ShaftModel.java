@@ -50,8 +50,9 @@ public final class ShaftModel {
 
 	// leaving = coins per second of the whole loop w/ the best rule
 	// keyCosts = corpse type -> its key, missing = no price. keyBand = the close call band for a key corpse
+	// away = seconds a mined shaft takes out of the loop: inside + the way back after it
 	public record Guide(double leaving, double jasperOnly, double minedShare, double freeze, double campfire, double band, List<Row> rows,
-			double[] lapisChance, double campfireCost, double keyLoot, Map<String, Double> keyCosts, double keyBand) {
+			double[] lapisChance, double campfireCost, double keyLoot, Map<String, Double> keyCosts, double keyBand, double away) {
 		// a key corpse looted at the start: its loot + the pristine on the whole shaft - the key. null = no key price
 		// the same at every lapis count: one more corpse adds the same flawed share whatever was looted before
 		public Double keyGain(Row row, int lapis, String type) {
@@ -85,6 +86,9 @@ public final class ShaftModel {
 		double campfireSeconds = n.get(NumberId.CAMPFIRE);
 		double setup = Math.min(n.get(NumberId.SETUP), freeze);
 		double mining = freeze - setup;
+		// the cycle below has NOT_MINING for every shaft: a skipped ones time inside + its short way back. a mined one has
+		// its own, longer way back instead
+		double away = Math.max(1, freeze + n.get(NumberId.BACK_MINED) - n.get(NumberId.NOT_MINING));
 		double share = timeMining(n, data);
 		double perTier = data.value("per_tier");
 		double fineDrops = perTier * perTier;
@@ -122,16 +126,16 @@ public final class ShaftModel {
 			double type = typeChance(n, pace.gem().code(), data);
 			for (int k = 0; k <= MAX_LAPIS; k++) {
 				double coins = fine.get(i)[k] * perFine + otherPerSecond * freeze;
-				options.add(new Option(pace.gem().code(), coins / freeze, type * chance[k]));
+				options.add(new Option(pace.gem().code(), coins / away, type * chance[k]));
 			}
 		}
 		double expectedLapis = 0;
 		for (int k = 0; k <= MAX_LAPIS; k++) expectedLapis += k * chance[k];
 		double base = n.get(NumberId.COINS_PER_SPAWN) + n.get(NumberId.LAPIS_LOOT) * expectedLapis;
 		double cycle = n.get(NumberId.SPAWN) + n.get(NumberId.NOT_MINING);
-		double leaving = best(options.stream().map(o -> new double[] {o.rate(), o.chance()}).toList(), base, cycle, freeze);
+		double leaving = best(options.stream().map(o -> new double[] {o.rate(), o.chance()}).toList(), base, cycle, away);
 		List<double[]> jasper = options.stream().filter(o -> o.code().equals("JASP")).map(o -> new double[] {o.rate(), o.chance()}).toList();
-		double jasperOnly = rate(jasper, base, cycle, freeze);
+		double jasperOnly = rate(jasper, base, cycle, away);
 
 		double band = n.get(NumberId.CLOSE_CALL);
 		double campfireCostOr = campfireCost == null ? 0 : campfireCost;
@@ -146,7 +150,7 @@ public final class ShaftModel {
 			for (int k = 0; k <= MAX_LAPIS; k++) {
 				double gems = perFine == null ? 0 : fine.get(i)[k] * perFine;
 				double other = otherPerSecond * freeze;
-				double gain = gems + other - freeze * leaving;
+				double gain = gems + other - away * leaving;
 				// the extra minutes are all mining, no setup in them (research/11 section 17, v6)
 				double extraRate = mining <= 0 ? 0 : gems / mining + otherPerSecond;
 				double campfire = campfireSeconds * (extraRate - leaving) - campfireCostOr;
@@ -160,7 +164,7 @@ public final class ShaftModel {
 			rows.add(new Row(pace.gem(), pace.ticks(), pace.boostTicks(), perFine, List.copyOf(lapis), mineFrom));
 		}
 		return new Guide(leaving, jasperOnly, minedShare, freeze, campfireSeconds, band, List.copyOf(rows), chance, campfireCostOr,
-				n.get(NumberId.KEY_LOOT), Map.copyOf(keyCosts), n.get(NumberId.KEY_CLOSE_CALL));
+				n.get(NumberId.KEY_LOOT), Map.copyOf(keyCosts), n.get(NumberId.KEY_CLOSE_CALL), away);
 	}
 
 	// blocks a second nonstop: boost time + the rest, each w/ the ticks lost per block on top (research/11 section 17)

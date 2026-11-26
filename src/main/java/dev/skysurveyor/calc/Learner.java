@@ -40,6 +40,7 @@ public final class Learner {
 	// nick, 2026-11-25: own average from 20 corpses of the type
 	static final int MIN_KEY_CORPSES = 20;
 	static final int MIN_FIT_SHAFTS = 8;
+	static final int MIN_BACK = 3;
 	// a session w/ fewer spawns is left out of the average spawn, display choice
 	static final int MIN_SESSION_SPAWNS = 5;
 	// under 2 min inside = skipped, the journals mined rule (research/10 section 1)
@@ -82,6 +83,7 @@ public final class Learner {
 		Map<NumberId, Tracked> tracked = new EnumMap<>(NumberId.class);
 		put(tracked, NumberId.SPAWN, spawn(in.sessions()));
 		put(tracked, NumberId.NOT_MINING, notMining(in.sessions()));
+		put(tracked, NumberId.BACK_MINED, backMined(in.sessions()));
 		// fiesta unknown: every shaft together. else the 3 below come from perState
 		put(tracked, NumberId.COINS_PER_SPAWN, coinsPerSpawn(in));
 		if (!mined.isEmpty()) {
@@ -261,6 +263,7 @@ public final class Learner {
 		return switch (id) {
 			case SPAWN -> data.start("spawn");
 			case NOT_MINING -> data.start("not_mining");
+			case BACK_MINED -> data.start("back_mined");
 			case COINS_PER_SPAWN -> data.start("coins_per_spawn");
 			case EFFICIENCY -> data.start("efficiency");
 			case SETUP -> data.start("setup");
@@ -320,6 +323,23 @@ public final class Learner {
 			}
 		}
 		return found.size() >= MIN_SPAWNS ? new Tracked(FreezeClock.median(found), found.size(), "spawns") : null;
+	}
+
+	// after a shaft u mined: its exit to the next entry, minus that spawn. the walk back from where u respawn is much
+	// longer than after a skip (nick: 82 s against 8 s), a break in between is left out by the cycle cap
+	private static Tracked backMined(List<SessionSummary> sessions) {
+		List<Double> found = new ArrayList<>();
+		for (SessionSummary session : sessions) {
+			List<JournalEntry> entries = session.entries();
+			for (int i = 1; i < entries.size(); i++) {
+				JournalEntry before = entries.get(i - 1);
+				JournalEntry entry = entries.get(i);
+				if (before.durationMillis() < Efficiency.RECORD_MILLIS || entry.searchMillis() == null) continue;
+				long rest = entry.enteredAt() - before.endedAt() - entry.searchMillis();
+				if (rest >= 0 && rest <= MAX_CYCLE_MILLIS) found.add(rest / 1000.0);
+			}
+		}
+		return found.size() >= MIN_BACK ? new Tracked(FreezeClock.median(found), found.size(), "shafts") : null;
 	}
 
 	// sessions w/ coins outside saved (0.24.0-alpha.11 on), all their spawns

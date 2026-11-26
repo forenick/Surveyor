@@ -307,8 +307,8 @@ final class GuidePanel {
 		lines.add("");
 		lines.add("§7Gems §8" + Math.round(shaft.fine()) + " Fine §6+" + Coins.format(shaft.gems()));
 		lines.add("§7Other drops §6+" + Coins.format(shaft.other()));
-		lines.add("§7Leaving instead §c-" + Coins.format(shaft.seconds() * worth.leaving()) + " §8at " + Coins.format(worth.perHour(worth.leaving()))
-				+ " / h");
+		lines.add("§7Leaving instead §c-" + Coins.format(worth.away() * worth.leaving()));
+		lines.add("§8" + NumberId.FREEZE.format(worth.away()) + " with the way back, at " + Coins.format(worth.perHour(worth.leaving())) + " / h");
 		lines.add("");
 		lines.add("§fGain over leaving " + stateText(shaft.gain(), worth.band()) + Coins.signed(shaft.gain()));
 		if (k < ShaftModel.MAX_LAPIS) {
@@ -370,7 +370,7 @@ final class GuidePanel {
 					"§7again and mine only the shafts worth it", "§7A cell is green when the shaft beats this", ""));
 			double cycle = yours.get(NumberId.SPAWN) + yours.get(NumberId.NOT_MINING);
 			tip.add("§7A skipped shaft takes §f" + NumberId.SPAWN.format(cycle));
-			tip.add("§7A mined one §f" + NumberId.FREEZE.format(worth.freeze()) + " §7more");
+			tip.add("§7A mined one §f" + NumberId.FREEZE.format(worth.away()) + " §7more, way back counted");
 			if (!yours.ownPace()) tip.add("§8Starting values until your mining is tracked");
 			row.child(tile(tileWidth, "Leaving is worth", "§6" + leaving, tip));
 			row.child(tile(tileWidth, "Jasper only", "§f" + Coins.format(worth.perHour(worth.jasperOnly())) + " / h",
