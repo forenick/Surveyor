@@ -873,6 +873,12 @@ final class GuidePanel {
 				lines.add("§aTracked §f" + value + " §8" + basis(num, false));
 				lines.add("§8The newest " + Layouts.LAST_SHAFTS + " you left early here, whatever the range");
 			}
+			case START -> {
+				lines.add("§7Starting value §f" + value);
+				lines.add("§8No limit, you mine until you freeze");
+				lines.add("§8Yours after " + Layouts.MIN_ROUTE_SHAFTS + " shafts here you leave with cold left");
+				if (soFar != null) lines.add(soFar);
+			}
 			default -> {
 				lines.add("§9Calculated §f" + value);
 				lines.add("§8From the routes players use, simulated");

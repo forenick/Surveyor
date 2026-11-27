@@ -210,6 +210,17 @@ class LearnerTest {
 		assertEquals(Source.SET, routes.layouts().get("CITR_1").route().source());
 		assertEquals(0, routes.layouts().get("CITR_1").route().value());
 		assertEquals(1261, routes.layouts().get("ONYX_1").route().value());
+		// crystals: no limit till 2 crystal shafts left early, then every crystal has it
+		assertEquals(Source.START, routes.layouts().get("PERI_C").route().source());
+		assertEquals(0, routes.layouts().get("PERI_C").route().value());
+		List<JournalEntry> crystals = List.of(EntryBuilder.from(leftEarly(0, 1_018, -78, "BYE")).shaftId("JASP_C").build(),
+				EntryBuilder.from(leftEarly(1_000_000L, 1_107, -89, "BYE")).shaftId("JASP_C").build());
+		YourNumbers ownRoute = learn(List.of(new SessionSummary(1, crystals.subList(0, 1))), Map.of());
+		assertEquals(Source.START, ownRoute.layouts().get("JASP_C").route().source());
+		assertEquals(1_018, ownRoute.layouts().get("JASP_C").route().tracked());
+		ownRoute = learn(List.of(new SessionSummary(1, crystals)), Map.of());
+		assertEquals(Source.TRACKED, ownRoute.layouts().get("OPAL_C").route().source());
+		assertEquals(1_062.5, ownRoute.layouts().get("OPAL_C").route().value());
 		assertEquals("route_CRYS", Layouts.routeKey(DATA.layout("OPAL_C")));
 		assertEquals(true, Layouts.isRouteKey("route_CRYS"));
 		assertEquals(false, Layouts.isRouteKey("route_cole"));

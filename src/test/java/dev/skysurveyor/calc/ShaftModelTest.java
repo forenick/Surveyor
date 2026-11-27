@@ -304,7 +304,8 @@ class ShaftModelTest {
 	@Test
 	void gemLayouts() {
 		assertEquals(784, DATA.layout("CITR_1").route());
-		assertEquals(804, DATA.layout("PERI_C").route());
+		// crystals: no simulated count, no limit till his own
+		assertEquals(0, DATA.layout("PERI_C").route());
 		assertEquals("PERI", DATA.layout("PERI_2").gem());
 		assertEquals("2", DATA.layout("PERI_2").variant());
 		assertEquals(24, DATA.layouts().size());

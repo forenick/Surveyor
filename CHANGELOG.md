@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.27.0-alpha.26
+- Guide: a crystal shaft lasts until you freeze, until your own route there is tracked
+
 ### 0.27.0-alpha.25
 - Guide: mining numbers come from your newest 5 mined shafts, so new gear shows after about 3. Newest 10 or the range in Settings, Journal, Shaft guide
 - Guide: a layout keeps its Efficiency and Route blocks from its last 5 shafts, whatever the range

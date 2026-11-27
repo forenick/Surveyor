@@ -189,7 +189,7 @@ public final class Layouts {
 		return oldestFirst.subList(Math.max(0, oldestFirst.size() - LAST_SHAFTS), oldestFirst.size());
 	}
 
-	// typed, his own from MIN_ROUTE_SHAFTS left early, else the simulated count
+	// typed, his own from MIN_ROUTE_SHAFTS left early, else the simulated count or no limit
 	private static Num route(GameData.Layout layout, List<Double> left, Map<String, Double> typed) {
 		Double tracked = left == null ? null : Stats.median(left);
 		int basis = left == null ? 0 : left.size();
@@ -197,6 +197,7 @@ public final class Layouts {
 		Double set = typed.get(routeKey(layout));
 		if (set != null && validRoute(set)) return new Num(set, Source.SET, tracked, basis, unit);
 		if (basis >= MIN_ROUTE_SHAFTS) return new Num(tracked, Source.TRACKED, tracked, basis, unit);
-		return new Num(layout.route(), Source.CALCULATED, tracked, basis, unit);
+		// 0 in calculator.txt = no simulated count to trust (crystals), no limit till his own
+		return new Num(layout.route(), layout.route() > 0 ? Source.CALCULATED : Source.START, tracked, basis, unit);
 	}
 }

@@ -33,31 +33,33 @@ block red_stained_glass = RUBY
 # gem layouts, each tracks its own efficiency. crystals = 1 map (jasper + ruby minus 182 blocks, research/17),
 # so they group per breaking power. no map factors since alpha.19: simulated on nicks recs, unconfirmed (research/17 s9)
 # value = own gem blocks till the route players use is done (research/17 s9, 11-26). simulated miner on those routes,
-# NOT a game number. citrine 1 checked: 784, nick broke 780 + 770. crystal 804 is short for nicks own route (1,018 + 1,054)
+# NOT a game number. citrine 1 checked: 784, nick broke 780 + 770
+# crystals 0 = no limit till ur own is tracked: the simulated 804 was 21 to 27% short of nicks route (1,018 to 1,107),
+# his crystal rows came out a quarter low (nick 11-27)
 layout JASP_1 = 1864
-layout JASP_C = 804
+layout JASP_C = 0
 layout ONYX_1 = 1261
 layout ONYX_2 = 1069
-layout ONYX_C = 804
+layout ONYX_C = 0
 layout PERI_1 = 1479
 layout PERI_2 = 1394
-layout PERI_C = 804
+layout PERI_C = 0
 layout CITR_1 = 784
 layout CITR_2 = 556
-layout CITR_C = 804
+layout CITR_C = 0
 layout AQUA_1 = 1657
 layout AQUA_2 = 1107
-layout AQUA_C = 804
+layout AQUA_C = 0
 layout TOPA_1 = 1937
 layout AMBE_1 = 1072
 layout SAPP_1 = 1256
 layout AMET_1 = 1186
 layout JADE_1 = 1628
 layout OPAL_1 = 1579
-layout OPAL_C = 804
+layout OPAL_C = 0
 layout RUBY_1 = 1848
 layout RUBY_2 = 1559
-layout RUBY_C = 804
+layout RUBY_C = 0
 
 # ticks = strength x 30 / mining speed, rounded half up, min 4 (CW Mining_Speed, research/11 s8)
 tick_factor = 30
