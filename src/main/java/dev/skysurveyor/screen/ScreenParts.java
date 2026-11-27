@@ -8,6 +8,7 @@ import java.util.function.Predicate;
 import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
+import io.wispforest.owo.ui.core.CursorStyle;
 import io.wispforest.owo.ui.core.ParentUIComponent;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
@@ -17,6 +18,8 @@ import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner;
 import net.minecraft.network.chat.Component;
 import org.joml.Vector2i;
+
+import dev.skysurveyor.util.Guard;
 
 public final class ScreenParts {
 	public static final Surface PANEL = Surface.flat(0xE8141414).and(Surface.outline(0x30FFFFFF));
@@ -104,6 +107,20 @@ public final class ScreenParts {
 		row.tooltip(tooltip);
 		row.children().forEach(child -> child.tooltip(tooltip));
 		return row;
+	}
+
+	static void tip(UIComponent component, List<String> lines) {
+		applyTooltip(component, lines.stream().map(line -> (Component) Component.literal(line)).toList());
+	}
+
+	// left click, hand cursor
+	static void clickable(UIComponent component, String what, Runnable click) {
+		component.cursorStyle(CursorStyle.HAND);
+		component.mouseDown().subscribe((event, doubleClick) -> {
+			if (event.button() != 0) return false;
+			Guard.run(what, click);
+			return true;
+		});
 	}
 
 	static void applyTooltip(UIComponent component, List<Component> tooltip) {

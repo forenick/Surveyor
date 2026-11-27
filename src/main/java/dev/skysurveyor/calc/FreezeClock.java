@@ -80,9 +80,11 @@ public final class FreezeClock {
 		return count < MIN_STEPS ? null : new Fit(sum / count, count, gaps.size(), mean, null);
 	}
 
-	// ms since entry the pace + last step give, same as freezeAt
-	public static long freezeAt(ColdStep last, double perCold) {
-		return at(last.millis(), level(last), perCold);
+	// calculators freeze (typed or tracked), so it matches the verdicts. journal deaths till it has one
+	public static Double guidePrior(YourNumbers numbers, Double journal) {
+		YourNumbers.Num freeze = numbers == null ? null : numbers.num(NumberId.FREEZE);
+		if (freeze == null || freeze.source() == YourNumbers.Source.START) return journal;
+		return ColdModel.perColdAt(freeze.value());
 	}
 
 	// null = none

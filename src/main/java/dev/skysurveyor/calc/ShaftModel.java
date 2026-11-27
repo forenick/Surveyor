@@ -7,6 +7,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import dev.skysurveyor.journal.GemYield;
+
 // calculator-design.md, research/11 s3, s4, s17
 // gain = shaft coins - its minutes x loop coins/min w/ the best rule
 public final class ShaftModel {
@@ -112,7 +114,7 @@ public final class ShaftModel {
 	public static Guide run(YourNumbers n, Map<String, Double> prices, Double campfireCost, Map<String, Double> keyCosts, GameData data) {
 		double freeze = n.get(NumberId.FREEZE);
 		double campfireSeconds = n.get(NumberId.CAMPFIRE);
-		double perTier = data.value("per_tier");
+		double perTier = GemYield.RECIPE;
 		double perCorpse = data.value("per_corpse");
 		double otherPerSecond = n.get(NumberId.OTHER) / 60;
 		double[] chance = lapisChance(n, data);

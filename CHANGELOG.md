@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.3
+
+- No changes in game.
+
 ### 0.28.0-alpha.2
 
 - Math screen: In a shaft shows the sums behind Freeze in, the entry title, Campfire gain and key corpses, Your numbers how each number is tracked.

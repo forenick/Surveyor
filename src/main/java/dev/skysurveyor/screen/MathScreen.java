@@ -11,7 +11,6 @@ import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.UIContainers;
-import io.wispforest.owo.ui.core.CursorStyle;
 import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.OwoUIAdapter;
@@ -23,15 +22,13 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 import dev.skysurveyor.Surveyor;
-import dev.skysurveyor.calc.ColdModel;
-import dev.skysurveyor.calc.FreezeClock;
 import dev.skysurveyor.calc.GameData;
 import dev.skysurveyor.calc.GuideText;
 import dev.skysurveyor.calc.LiveGuide;
 import dev.skysurveyor.calc.MathSheet;
 import dev.skysurveyor.calc.MathSheet.Part;
-import dev.skysurveyor.calc.NumberId;
 import dev.skysurveyor.calc.ShaftModel;
+import dev.skysurveyor.calc.Verdict;
 import dev.skysurveyor.calc.YourNumbers;
 import dev.skysurveyor.calc.YourNumbers.Source;
 import dev.skysurveyor.data.CorpseType;
@@ -45,8 +42,9 @@ import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.util.Guard;
 
 import static dev.skysurveyor.screen.ScreenParts.PANEL;
-import static dev.skysurveyor.screen.ScreenParts.applyTooltip;
+import static dev.skysurveyor.screen.ScreenParts.clickable;
 import static dev.skysurveyor.screen.ScreenParts.label;
+import static dev.skysurveyor.screen.ScreenParts.tip;
 
 // every sum behind a calculator cell (calculator-design.md "Math screen", mockups/calculator-math-v2.html)
 public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModScreen {
@@ -147,7 +145,7 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 			MathSheet.Moment moment = inGem && id.type().equals(pick.code()) ? moment(shaft) : null;
 			live = moment != null;
 			MathSheet.Scope scope = new MathSheet.Scope(LiveGuide.range().displayName(), Surveyor.SETTINGS.get().calculator().minedShafts().count());
-			sheet = MathSheet.build(guide, numbers, GameData.defaults(), ShaftNames.defaults(), pick, prices(), moment, prior(numbers), scope);
+			sheet = MathSheet.build(guide, numbers, GameData.defaults(), ShaftNames.defaults(), pick, prices(), moment, Surveyor.GUIDE.cachedColdPace(), scope);
 			if (sheet != null) pick = sheet.pick();
 		}
 		root.child(bar(guide));
@@ -191,8 +189,7 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 		for (int i = 0; i < layouts.size(); i++) {
 			if (layouts.get(i).variant().equals(shaft.id().variant())) layout = i;
 		}
-		long lapis = shaft.corpses().stream().filter(c -> c.type().equals(CorpseType.LAPIS.label())).count();
-		return new MathSheet.Pick(type, layout, (int) Math.min(ShaftModel.MAX_LAPIS, lapis));
+		return new MathSheet.Pick(type, layout, Verdict.lapis(shaft.corpses()));
 	}
 
 	private static MathSheet.Moment moment(Shaft shaft) {
@@ -206,17 +203,9 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 				shaft.campfiresPlaced().size(), keys);
 	}
 
-	// same as the hud's freeze in: the calculator's freeze, journal deaths till it has one
-	private static Double prior(YourNumbers numbers) {
-		YourNumbers.Num freeze = numbers.num(NumberId.FREEZE);
-		if (freeze != null && freeze.source() != Source.START) return ColdModel.exposure(freeze.value()) / ColdModel.FREEZE_COLD;
-		return FreezeClock.prior(Surveyor.JOURNAL.entries());
-	}
-
 	private static MathSheet.Prices prices() {
 		MoneySettings settings = Surveyor.MONEY.settings();
-		boolean fine = settings.isIronman() || settings.gemTier() == MoneySettings.GemTier.FINE;
-		return new MathSheet.Prices(fine ? "Fine" : "Flawless", CoinBreakdown.sellName(settings));
+		return new MathSheet.Prices(settings.gemTierUsed() == MoneySettings.GemTier.FINE ? "Fine" : "Flawless", CoinBreakdown.sellName(settings));
 	}
 
 	// ---- top bar ----
@@ -240,7 +229,7 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 			bar.child(small("◀", b -> Guard.run("math gem", () -> stepGem(guide, -1))));
 			FlowLayout gem = UIContainers.horizontalFlow(Sizing.fixed(Math.max(GEM_NAME, font.width(gemName(guide)) + 4)), Sizing.content());
 			gem.horizontalAlignment(HorizontalAlignment.CENTER);
-			gem.child(label(ShaftNames.defaults().colorCode(sheet.gem()) + gemName(guide)));
+			gem.child(label(ShaftNames.defaults().colorCode(sheet.pick().code()) + gemName(guide)));
 			bar.child(gem);
 			bar.child(small("▶", b -> Guard.run("math gem", () -> stepGem(guide, 1))));
 			if (sheet.layouts().size() > 1) {
@@ -296,8 +285,8 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 	}
 
 	private String gemName(ShaftModel.Guide guide) {
-		ShaftModel.Row row = guide.row(sheet.gem());
-		return row == null ? sheet.gem() : row.gem().name();
+		ShaftModel.Row row = guide.row(sheet.pick().code());
+		return row == null ? sheet.pick().code() : row.gem().name();
 	}
 
 	private void stepGem(ShaftModel.Guide guide, int step) {
@@ -312,7 +301,6 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 
 	private void repick(MathSheet.Pick next) {
 		pick = next;
-		copied = null;
 		rebuild();
 	}
 
@@ -446,7 +434,7 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 		if (!sum.formula().isEmpty() && n.tip().isEmpty()) tip.add("§7" + sum.formula());
 		if (tip.size() > 1) tip(name, tip);
 		if (n.layout() >= 0) {
-			clickable(name, () -> repick(new MathSheet.Pick(pick.code(), n.layout(), pick.lapis())));
+			clickable(name, "math click", () -> repick(new MathSheet.Pick(pick.code(), n.layout(), pick.lapis())));
 		}
 		row.child(name);
 		if (formulaWidth > 0) {
@@ -534,16 +522,15 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 			FlowLayout bit = UIContainers.horizontalFlow(Sizing.content(), Sizing.fixed(LINE));
 			bit.verticalAlignment(VerticalAlignment.CENTER);
 			bit.child(label(colour + text));
-			Source source = source(part.mark());
-			if (source != null) {
-				UIComponent icon = GuidePanel.icon(source);
+			if (part.mark() != null && part.mark().source != null) {
+				UIComponent icon = GuidePanel.icon(part.mark().source);
 				icon.margins(Insets.of(0, 0, 2, 1));
 				bit.child(icon);
 			}
 			if (part.jump() != null) {
 				String target = part.jump();
 				tip(bit, List.of("§f" + title(target), "§6Click to jump there"));
-				clickable(bit, () -> jump(target));
+				clickable(bit, "math click", () -> jump(target));
 			} else if (!part.tip().isEmpty()) {
 				tip(bit, part.tip());
 			}
@@ -554,26 +541,6 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 	private String title(String id) {
 		MathSheet.Section section = sheet.section(id);
 		return section == null ? id : section.title();
-	}
-
-	private static Source source(MathSheet.Mark mark) {
-		if (mark == null) return null;
-		return switch (mark) {
-			case TRACKED -> Source.TRACKED;
-			case SET -> Source.SET;
-			case START -> Source.START;
-			case CALCULATED -> Source.CALCULATED;
-			case GAME -> null;
-		};
-	}
-
-	private static void clickable(FlowLayout component, Runnable click) {
-		component.cursorStyle(CursorStyle.HAND);
-		component.mouseDown().subscribe((event, doubleClick) -> {
-			if (event.button() != 0) return false;
-			Guard.run("math click", click);
-			return true;
-		});
 	}
 
 	private static FlowLayout cell(int width, boolean right) {
@@ -594,20 +561,18 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 		footer.gap(10);
 		footer.verticalAlignment(VerticalAlignment.CENTER);
 		int used = 0;
-		Source[] sources = {Source.TRACKED, Source.SET, Source.START, Source.CALCULATED};
-		String[] names = {"Tracked", "Set by you", "Starting value", "Calculated"};
-		for (int i = 0; i < sources.length; i++) {
+		for (Source source : Source.values()) {
 			FlowLayout key = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
 			key.verticalAlignment(VerticalAlignment.CENTER);
-			key.child(label("§7" + names[i]));
-			UIComponent icon = GuidePanel.icon(sources[i]);
+			key.child(label("§7" + source.label()));
+			UIComponent icon = GuidePanel.icon(source);
 			icon.margins(Insets.left(2));
 			key.child(icon);
 			footer.child(key);
-			used += font.width(names[i]) + 7 + 10;
+			used += font.width(source.label()) + 7 + 10;
 		}
-		footer.child(label("§bGame data"));
-		used += font.width("Game data") + 10;
+		footer.child(label(MathSheet.Mark.GAME.line()));
+		used += font.width(ScreenParts.strip(MathSheet.Mark.GAME.line())) + 10;
 		footer.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
 		int room = width - 2 * PADDING - used;
 		for (String hint : List.of("Hover a number for where it comes from", "Click an orange one to jump")) {
@@ -619,7 +584,4 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 		return footer;
 	}
 
-	private static void tip(UIComponent component, List<String> lines) {
-		applyTooltip(component, lines.stream().map(line -> (Component) Component.literal(line)).toList());
-	}
 }

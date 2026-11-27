@@ -105,6 +105,11 @@ public final class LiveGuide {
 		return last == null ? Set.of() : last.measured;
 	}
 
+	// no rebuild. cold pace for the freeze clock, null = none or not built
+	public Double cachedColdPace() {
+		return last == null ? null : FreezeClock.guidePrior(last.numbers, last.journalCold);
+	}
+
 	// no rebuild. DONE = nothing missing or not built
 	public GuideProgress cachedProgress() {
 		return last == null ? GuideProgress.DONE : last.progress;
@@ -130,7 +135,9 @@ public final class LiveGuide {
 			PriceRules rules, long patchStart) {
 	}
 
-	private record Built(YourNumbers numbers, ShaftModel.Guide guide, PastShafts.Check past, Set<String> measured, GuideProgress progress) {
+	// journalCold = FreezeClock.prior of every entry, null = no deaths
+	private record Built(YourNumbers numbers, ShaftModel.Guide guide, PastShafts.Check past, Set<String> measured, GuideProgress progress,
+			Double journalCold) {
 	}
 
 	// cheap if nothing changed, the build runs on the worker
@@ -207,7 +214,7 @@ public final class LiveGuide {
 				.collect(Collectors.toUnmodifiableSet());
 		// not all in values yet, the learner only prices the range
 		return new Built(numbers, guide, PastShafts.check(s.entries(), entry -> values.computeIfAbsent(entry, money::compute), guide, in.fiesta(),
-				GameData.defaults()), measured, progress);
+				GameData.defaults()), measured, progress, FreezeClock.prior(s.entries()));
 	}
 
 	// null = no prices yet. key loot already picked (withKeyLoot)

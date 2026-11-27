@@ -11,7 +11,6 @@ import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.component.UIComponents;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.UIContainers;
-import io.wispforest.owo.ui.core.CursorStyle;
 import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
@@ -49,11 +48,11 @@ import dev.skysurveyor.money.CoinBreakdown;
 import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.settings.CalculatorSettings.KeyLoot;
 import dev.skysurveyor.util.Format;
-import dev.skysurveyor.util.Guard;
 
 import static dev.skysurveyor.screen.ScreenParts.PANEL;
-import static dev.skysurveyor.screen.ScreenParts.applyTooltip;
+import static dev.skysurveyor.screen.ScreenParts.clickable;
 import static dev.skysurveyor.screen.ScreenParts.label;
+import static dev.skysurveyor.screen.ScreenParts.tip;
 
 // Docs/calculator-design.md, mockups/calculator-v3.html
 final class GuidePanel {
@@ -270,14 +269,13 @@ final class GuidePanel {
 					box.child(helpText("§7" + line.text(), columnWidth));
 					continue;
 				}
-				Look look = LOOKS.get(line.icon());
 				FlowLayout iconLine = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 				iconLine.gap(4);
 				UIComponent icon = icon(line.icon());
 				// level w/ the 1st text line
 				icon.margins(Insets.top(2));
 				iconLine.child(icon);
-				iconLine.child(helpText(look.colour() + look.name() + "§7: " + line.text(), columnWidth - ICON - 4));
+				iconLine.child(helpText(line.icon().line() + "§7: " + line.text(), columnWidth - ICON - 4));
 				box.child(iconLine);
 			}
 			flows.get(i % columns).child(box);
@@ -388,7 +386,7 @@ final class GuidePanel {
 					case "name" -> {
 						// no mined shaft of it: ticks + efficiency are worked out, not his
 						boolean measured = Surveyor.GUIDE.cachedMeasured().contains(code);
-						box.child(label("§" + colour(names, code) + row.gem().name() + (measured ? "" : " §8?")));
+						box.child(label(names.colorCode(code) + row.gem().name() + (measured ? "" : " §8?")));
 						List<String> lines = gemTip(row, yours, names, worth);
 						if (!measured) {
 							lines.add("");
@@ -430,12 +428,7 @@ final class GuidePanel {
 							box.surface(Surface.flat(state(shaft.gain(), worth.band())));
 							box.child(label(GuideText.colour(shaft.gain(), worth.band()) + Coins.signed(shaft.gain())));
 							tip(box, cellTip(row, k, worth));
-							box.cursorStyle(CursorStyle.HAND);
-							box.mouseDown().subscribe((event, doubleClick) -> {
-								if (event.button() != 0) return false;
-								Guard.run("math open", () -> openMath(new MathSheet.Pick(code, 0, k)));
-								return true;
-							});
+							clickable(box, "math open", () -> openMath(new MathSheet.Pick(code, 0, k)));
 						}
 					}
 				}
@@ -557,7 +550,7 @@ final class GuidePanel {
 		for (GameData.Layout layout : layouts) {
 			YourNumbers.LayoutNum num = yours.layouts().get(layout.id());
 			lines.add("§7" + Layouts.name(names, layout) + " §f" + Layouts.format(num.efficiency().value()) + " §8"
-					+ sourceName(num.efficiency().source()).toLowerCase(Locale.ROOT) + ", " + Format.percent(num.weight()) + " of them");
+					+ num.efficiency().source().label().toLowerCase(Locale.ROOT) + ", " + Format.percent(num.weight()) + " of them");
 			String end = routeEnd(worth, layout.id());
 			if (end != null) lines.add("§8  " + end);
 		}
@@ -676,11 +669,6 @@ final class GuidePanel {
 		return rows;
 	}
 
-	private static String colour(ShaftNames names, String code) {
-		Character color = names.hudColor(code);
-		return color == null ? "f" : String.valueOf(color);
-	}
-
 	private FlowLayout tile(int width, String name, String value, List<String> tip) {
 		FlowLayout tile = UIContainers.verticalFlow(Sizing.fixed(width), Sizing.content());
 		tile.surface(PANEL);
@@ -730,7 +718,7 @@ final class GuidePanel {
 			// closed: only sources in use
 			if (!numbersOpen && count == 0) continue;
 			String words = count == 1 && source == Source.START ? "starting value" : COUNT_WORDS.get(source);
-			String text = numbersOpen ? LOOKS.get(source).name() : count + " " + words;
+			String text = numbersOpen ? source.label() : count + " " + words;
 			legend.child(legend(source, text, numbersOpen ? null : count));
 			legendWidth += ICON + 3 + font.width(text) + 10;
 		}
@@ -799,7 +787,7 @@ final class GuidePanel {
 		item.child(icon(source));
 		// yellow like a typed box
 		item.child(label((source == Source.SET && count != null ? "§e" : "§7") + text));
-		List<String> tip = new ArrayList<>(List.of(look.colour() + look.name(), "§7" + look.hint()));
+		List<String> tip = new ArrayList<>(List.of(source.line(), "§7" + look.hint()));
 		if (count != null) tip.add("§8" + count + " of your " + NumberId.values().length + " numbers");
 		tip(item, tip);
 		return item;
@@ -930,7 +918,7 @@ final class GuidePanel {
 			row.padding(Insets.horizontal(2));
 			if (index % 2 == 1) row.surface(Surface.flat(0x08FFFFFF));
 			String name = line.entry().shaftId() == null ? "Mineshaft" : names.shaftName(line.entry().shaftId());
-			LabelComponent title = label("§" + colour(names, line.entry().shaftType()) + name + " §8" + line.looted() + " looted, "
+			LabelComponent title = label(names.colorCode(line.entry().shaftType()) + name + " §8" + line.looted() + " looted, "
 					+ Format.ago(System.currentTimeMillis() - line.entry().enteredAt()));
 			title.horizontalSizing(Sizing.expand());
 			row.child(title);
@@ -1038,10 +1026,10 @@ final class GuidePanel {
 		if (id == NumberId.SPAWN_GEM) {
 			ShaftNames names = ShaftNames.defaults();
 			String gem = yours.spawnGem();
-			if (gem != null) name += ", §" + colour(names, gem) + names.name(gem);
+			if (gem != null) name += ", " + names.colorCode(gem) + names.name(gem);
 			// after the description
 			tip.add(tip.indexOf(""), gem == null ? "§8No spawn gem mined in this range"
-					: "§7" + id.format(num.value()) + " of your shafts are §" + colour(names, gem) + names.name(gem));
+					: "§7" + id.format(num.value()) + " of your shafts are " + names.colorCode(gem) + names.name(gem));
 		}
 		return row(name, id.format(num.value()), num, id.typeable() ? id : null, Fiesta.typedKey(id, yours.fiesta().now()), width, index, tip);
 	}
@@ -1184,35 +1172,20 @@ final class GuidePanel {
 	// older = saved before fiesta was
 	private static String basis(Num num, boolean older) {
 		if (num.basis() == 0) return "";
-		// "1 shaft"
-		String unit = num.basis() == 1 && num.basisText().endsWith("s") ? num.basisText().substring(0, num.basisText().length() - 1) : num.basisText();
-		return "from " + num.basis() + (older ? " older " : " ") + unit;
-	}
-
-	private static String sourceLine(Num num) {
-		return switch (num.source()) {
-			case SET -> "Set by you";
-			case TRACKED -> ("Tracked " + basis(num, false)).strip();
-			case START -> "Starting value, nothing tracked yet";
-			case CALCULATED -> "Calculated";
-		};
-	}
-
-	private static String sourceName(Source source) {
-		return LOOKS.get(source).name();
+		return "from " + num.basis() + (older ? " older " : " ") + num.unit();
 	}
 
 	// drawn, pack fonts can lose a glyph
-	private record Look(String name, String colour, String hint, String[] shape, int rgb) {
+	private record Look(String hint, String[] shape, int rgb) {
 	}
 
 	private static final Map<Source, Look> LOOKS = new EnumMap<>(Map.of(
-			Source.TRACKED, new Look("Tracked", "§a", "From your own shafts", new String[] {".###.", "#####", "#####", "#####", ".###."}, 0xFF55FF55),
-			Source.SET, new Look("Set by you", "§e", "You typed it, right-click it to undo", new String[] {"..#..", ".###.", "#####", ".###.", "..#.."},
+			Source.TRACKED, new Look("From your own shafts", new String[] {".###.", "#####", "#####", "#####", ".###."}, 0xFF55FF55),
+			Source.SET, new Look("You typed it, right-click it to undo", new String[] {"..#..", ".###.", "#####", ".###.", "..#.."},
 					0xFFFFFF55),
-			Source.START, new Look("Starting value", "§7", "Used until enough is tracked", new String[] {".###.", "#...#", "#...#", "#...#", ".###."},
+			Source.START, new Look("Used until enough is tracked", new String[] {".###.", "#...#", "#...#", "#...#", ".###."},
 					0xFFAAAAAA),
-			Source.CALCULATED, new Look("Calculated", "§9", "Worked out from your other numbers",
+			Source.CALCULATED, new Look("Worked out from your other numbers",
 					new String[] {"#####", ".....", "#####", ".....", "#####"}, 0xFF5599FF)));
 
 	static UIComponent icon(Source source) {
@@ -1220,9 +1193,18 @@ final class GuidePanel {
 		int rgb = LOOKS.get(source).rgb();
 		FlowLayout icon = UIContainers.horizontalFlow(Sizing.fixed(ICON), Sizing.fixed(ICON));
 		icon.surface((graphics, c) -> {
+			// a fill per run of #, not per pixel
 			for (int y = 0; y < shape.length; y++) {
-				for (int x = 0; x < shape[y].length(); x++) {
-					if (shape[y].charAt(x) == '#') graphics.fill(c.x() + x, c.y() + y, c.x() + x + 1, c.y() + y + 1, rgb);
+				int x = 0;
+				while (x < shape[y].length()) {
+					if (shape[y].charAt(x) != '#') {
+						x++;
+						continue;
+					}
+					int end = x;
+					while (end < shape[y].length() && shape[y].charAt(end) == '#') end++;
+					graphics.fill(c.x() + x, c.y() + y, c.x() + end, c.y() + y + 1, rgb);
+					x = end;
 				}
 			}
 		});
@@ -1294,9 +1276,6 @@ final class GuidePanel {
 		return false;
 	}
 
-	private static void tip(UIComponent component, List<String> lines) {
-		applyTooltip(component, lines.stream().map(line -> (Component) Component.literal(line)).toList());
-	}
 
 	private static String clip(String text, int max) {
 		return ScreenParts.clip(font(), text, Math.max(10, max));

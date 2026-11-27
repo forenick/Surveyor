@@ -9,16 +9,42 @@ import java.util.Map;
 // speed = mining speed the ticks w/o own shafts came from, null = not known (math screen)
 public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState fiesta, Map<String, LayoutNum> layouts, Num speed) {
 	public enum Source {
-		TRACKED,
+		TRACKED("Tracked", "§a"),
 		// typed
-		SET,
+		SET("Set by you", "§e"),
 		// calculator.txt, nothing tracked yet
-		START,
-		CALCULATED
+		START("Starting value", "§7"),
+		CALCULATED("Calculated", "§9");
+
+		private final String label;
+		private final String colour;
+
+		Source(String label, String colour) {
+			this.label = label;
+			this.colour = colour;
+		}
+
+		public String label() {
+			return label;
+		}
+
+		public String colour() {
+			return colour;
+		}
+
+		// "§aTracked"
+		public String line() {
+			return colour + label;
+		}
 	}
 
 	// tracked kept when typed over. basis = shafts, spawns or corpses
 	public record Num(double value, Source source, Double tracked, int basis, String basisText) {
+		// "1 shaft"
+		public String unit() {
+			String unit = basisText == null ? "" : basisText;
+			return basis == 1 && unit.endsWith("s") ? unit.substring(0, unit.length() - 1) : unit;
+		}
 	}
 
 	// efficiency on the layouts own gem ticks, like the hud shows in it
@@ -62,10 +88,6 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 
 	public YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState fiesta) {
 		this(numbers, spawnGem, fiesta, Map.of(), null);
-	}
-
-	public YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState fiesta, Map<String, LayoutNum> layouts) {
-		this(numbers, spawnGem, fiesta, layouts, null);
 	}
 
 	public YourNumbers withLayouts(Map<String, LayoutNum> value) {

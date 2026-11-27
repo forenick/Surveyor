@@ -13,13 +13,12 @@ import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.UIComponent;
 import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.client.gui.Font;
-import net.minecraft.network.chat.Component;
 
 import dev.skysurveyor.journal.StatsRange;
 
 import static dev.skysurveyor.screen.ScreenParts.PANEL;
-import static dev.skysurveyor.screen.ScreenParts.applyTooltip;
 import static dev.skysurveyor.screen.ScreenParts.label;
+import static dev.skysurveyor.screen.ScreenParts.tip;
 
 // the range chips of stats + calculator, one look (review 11-27)
 final class RangeBar {
@@ -109,7 +108,4 @@ final class RangeBar {
 		return chip;
 	}
 
-	private static void tip(UIComponent component, List<String> lines) {
-		applyTooltip(component, lines.stream().map(line -> (Component) Component.literal(line)).toList());
-	}
 }

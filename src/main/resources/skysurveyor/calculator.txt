@@ -69,8 +69,6 @@ shaft_types = 17
 # always 2 corpses, 50% for a 3rd, perks add one, max 4 (CW Frozen_Corpses, research/11 s10)
 corpses_base = 2
 third_corpse = 0.5
-# each tier is 80 of the one below (research/05)
-per_tier = 80
 # coles perk x1.25 mining fortune, flask 0.25 more (CW Mining_Fiesta, Fiesta_Flask, research/11 s12-14)
 # gemstone fortune not multiplied, unconfirmed
 fiesta_fortune = 1.25
