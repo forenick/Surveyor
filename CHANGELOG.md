@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.27.0-alpha.29
+- The Session tab is gone: the journal opens on your current session, Overview has the rest
+
 ### 0.27.0-alpha.28
 - The Guide tab is now Calculator (WIP), in Settings and Edit HUD too
 

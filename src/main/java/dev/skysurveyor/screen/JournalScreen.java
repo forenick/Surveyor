@@ -98,7 +98,7 @@ import static dev.skysurveyor.screen.ScreenParts.wrapped;
 
 // mc font only so pack fonts work
 public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements ModScreen {
-	private enum Tab { OVERVIEW, SESSION, STATS, GUIDE }
+	private enum Tab { OVERVIEW, STATS, GUIDE }
 
 	// stats null = no shafts
 	private record StatsData(List<SessionSummary> sessions, List<JournalEntry> entries, List<MiningEntry> mining, AllTime stats,
@@ -160,7 +160,6 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private static final int STRIP_WIDTH = 12;
 	private static final int SIDE_PADDING = 3;
 	private static final Identifier OVERVIEW_ICON = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/overview_icon.png");
-	private static final Identifier SESSION_ICON = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/session_icon.png");
 	private static final Identifier STATS_ICON = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/stats_icon.png");
 	private static final Identifier GUIDE_ICON = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/guide_icon.png");
 	static final Identifier SETTINGS_ICON = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/settings_icon.png");
@@ -195,6 +194,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private Tab tab;
 	// older session open, tab stays
 	private boolean viewing;
+	// clicked somewhere, the live session stops opening itself
+	private boolean touched;
 	// started = no shaft yet
 	private boolean current;
 	private boolean started;
@@ -230,7 +231,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		super(Component.literal("Shaft Journal"));
 		snapshot();
 		apply(JournalRefresh.opened(sessions, seenActive));
-		tab = current ? Tab.SESSION : Tab.OVERVIEW;
+		tab = Tab.OVERVIEW;
 		// ready by the time u click Guide
 		Surveyor.GUIDE.refresh();
 	}
@@ -277,10 +278,9 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private void takeChanges() {
 		List<SessionSummary> before = sessions;
 		JournalRefresh.View view = new JournalRefresh.View(sessionIndex, selected, viewing, current, started);
-		boolean sessionTab = !viewing && tab == Tab.SESSION;
 		JournalEntry shown = selectedEntry();
 		snapshot();
-		apply(JournalRefresh.after(before, sessions, view, seenActive, sessionTab));
+		apply(JournalRefresh.after(before, sessions, view, seenActive, !touched));
 		if (!Objects.equals(selectedEntry(), shown)) revealSelected = true;
 		pbs.forget();
 		statsCache.clear();
@@ -370,7 +370,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			rebuild(true);
 			return true;
 		}
-		if (stripOpen && width < SIDE_MIN_WIDTH && (viewing || tab == Tab.SESSION && current)) {
+		if (stripOpen && width < SIDE_MIN_WIDTH && viewing) {
 			stripOpen = false;
 		} else if (viewing) {
 			back();
@@ -483,18 +483,17 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		root.child(topBar());
 		FlowLayout content = UIContainers.verticalFlow(Sizing.fill(100), Sizing.expand());
 		content.gap(GAP);
-		if (entries.isEmpty() && !viewing && tab == Tab.SESSION && started) {
-			noSession(content);
+		if (entries.isEmpty() && !viewing && tab == Tab.OVERVIEW && started) {
+			sessionStarted(content);
 		} else if (entries.isEmpty() && tab != Tab.GUIDE) {
 			content.child(panelWith(label("§7No shafts yet. Each shaft shows up here after you leave it."),
 					Sizing.fill(100), Sizing.content()));
 		} else {
 			if (viewing) buildSessionTab(content);
 			else switch (tab) {
-				case OVERVIEW -> buildOverviewTab(content);
-				case SESSION -> {
-					if (current) buildSessionTab(content);
-					else noSession(content);
+				case OVERVIEW -> {
+					if (started) sessionStarted(content);
+					buildOverviewTab(content);
 				}
 				case STATS -> buildStatsTab(content);
 				case GUIDE -> guide.build(content, width);
@@ -514,14 +513,11 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		if (!viewing && tab == Tab.GUIDE) return guide.footer();
 		if (entries.isEmpty()) return List.of();
 		List<String> lines = new ArrayList<>();
-		boolean table = viewing || tab == Tab.SESSION && current || tab == Tab.OVERVIEW;
+		boolean table = viewing || tab == Tab.OVERVIEW;
 		if (viewing) {
 			lines.add("§8Click a shaft for details");
 			lines.add("§8< > other sessions");
 		} else switch (tab) {
-			case SESSION -> {
-				if (current) lines.add("§8Click a shaft for details");
-			}
 			case OVERVIEW -> lines.add("§8Click a session to open it");
 			case STATS -> {
 				if (statsShafts == 0) return List.of();
@@ -547,8 +543,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		LabelComponent title = label("§fShaft §bJournal");
 		title.horizontalSizing(Sizing.fixed(font.width("Shaft Journal")));
 		title.margins(Insets.of(0, 0, 2, 8));
-		List<ButtonComponent> tabs = List.of(tabButton("Overview", Tab.OVERVIEW), tabButton("Session", Tab.SESSION),
-				tabButton("Stats", Tab.STATS), tabButton("Calculator §7(WIP)", Tab.GUIDE));
+		List<ButtonComponent> tabs = List.of(tabButton("Overview", Tab.OVERVIEW), tabButton("Stats", Tab.STATS), tabButton("Calculator §7(WIP)", Tab.GUIDE));
 		IconButton editHud = new IconButton(Component.literal("Edit HUD"), MOVE_ICON, 8, 8,
 				b -> minecraft.gui.setScreen(new EditHudScreen(this, Surveyor.HUD)));
 		IconButton settings = new IconButton(Component.literal("§fSettings"), SETTINGS_ICON, 8, 8,
@@ -581,8 +576,6 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			nav.child(button("<", sessionIndex < sessions.size() - 1, () -> showSession(sessionIndex + 1)));
 			nav.child(label("§f" + sessionRange(shown, navRoom(items))));
 			nav.child(button(">", sessionIndex > 0, () -> showSession(sessionIndex - 1)));
-		} else if (tab == Tab.SESSION && current) {
-			nav.child(label("§f" + sessionRange(sessions.getFirst(), navRoom(items))));
 		}
 		bar.child(nav);
 		bar.child(settings);
@@ -596,11 +589,10 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		return all;
 	}
 
-	// session tab goes to overview
 	private void back() {
 		viewing = false;
 		stripOpen = false;
-		if (tab == Tab.SESSION) tab = Tab.OVERVIEW;
+		touched = true;
 		rebuild();
 	}
 
@@ -612,38 +604,29 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		Component text = Component.literal((tab == target ? "§e" : "§f") + name);
 		Identifier icon = switch (target) {
 			case OVERVIEW -> OVERVIEW_ICON;
-			case SESSION -> SESSION_ICON;
 			case STATS -> STATS_ICON;
 			case GUIDE -> GUIDE_ICON;
 		};
 		return new IconButton(text, icon, 9, 8, b -> {
 			viewing = false;
 			stripOpen = false;
+			touched = true;
 			pbs.closeBuilder();
 			tab = target;
-			if (target == Tab.SESSION) {
-				sessionIndex = 0;
-				selectLastShaft();
-			}
 			rebuild();
 		});
 	}
 
-	private void noSession(FlowLayout content) {
+	// going, no shaft yet
+	private void sessionStarted(FlowLayout content) {
 		FlowLayout panel = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		panel.gap(4);
-		if (started) {
-			panel.child(wrapped("§7Your session has started."));
-			panel.child(wrapped("§8Each shaft shows up here after you leave it."));
-			Journal.Session active = Surveyor.JOURNAL.activeSession(System.currentTimeMillis());
-			List<MiningEntry> outside = active == null ? List.of() : mining.stream().filter(m -> m.sessionId() == active.id()).toList();
-			Double coins = MoneyStats.outside(outside, Surveyor.MONEY::value);
-			if (coins != null && Math.round(coins) != 0) panel.child(wrapped("§7Mined outside shafts so far " + CoinBreakdown.coins(coins)));
-		} else {
-			panel.child(wrapped("§7No session going right now."));
-			panel.child(wrapped("§8A session starts when you mine in the Dwarven Mines and ends after "
-					+ Journal.SESSION_GAP_MILLIS / 60_000 + " minutes without mining or shafting. Older sessions are in the Overview."));
-		}
+		panel.child(wrapped("§7Your session has started."));
+		panel.child(wrapped("§8It shows up here after you leave your first shaft."));
+		Journal.Session active = Surveyor.JOURNAL.activeSession(System.currentTimeMillis());
+		List<MiningEntry> outside = active == null ? List.of() : mining.stream().filter(m -> m.sessionId() == active.id()).toList();
+		Double coins = MoneyStats.outside(outside, Surveyor.MONEY::value);
+		if (coins != null && Math.round(coins) != 0) panel.child(wrapped("§7Mined outside shafts so far " + CoinBreakdown.coins(coins)));
 		content.child(panelWith(panel, Sizing.fill(100), Sizing.content()));
 	}
 
@@ -655,6 +638,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	private void showSession(int index) {
+		touched = true;
 		sessionIndex = index;
 		selectLastShaft();
 		viewing = true;
@@ -669,6 +653,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 				sessionIndex = i;
 				selected = index;
 				viewing = true;
+				touched = true;
 				revealSelected = true;
 				rebuild();
 				return;
@@ -893,7 +878,6 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		back.horizontalSizing(Sizing.fill(100));
 		panel.child(back);
 
-		boolean inSessionTab = !viewing && tab == Tab.SESSION;
 		int shaftsWidth = sideShaftsWidth();
 		FlowLayout rows = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		int selectedY = 0;
@@ -922,9 +906,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			row.child(label(coinTexts.get(i)));
 			int index = i;
 			row.mouseDown().subscribe((event, doubleClick) -> {
-				if (inSessionTab && index == 0) return true;
 				keptSideOffset = sideScroll == null ? null : sideScroll.offset();
-				if (inSessionTab) tab = Tab.OVERVIEW;
 				showSession(index);
 				return true;
 			});
@@ -1824,7 +1806,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	// stripes by position on screen, selection by entry
 	private Surface rowSurface(int position, int index, boolean hovered) {
-		if ((viewing || tab == Tab.SESSION) && index == selected) return ROW_SELECTED;
+		if (viewing && index == selected) return ROW_SELECTED;
 		if (hovered) return ROW_HOVER;
 		return position % 2 == 1 ? ROW_EVEN : Surface.BLANK;
 	}
