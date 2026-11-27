@@ -199,7 +199,8 @@ public final class SettingsList {
 									"To paste into a GitHub issue. No names, chat or coordinates.", "Copy"))),
 					new Section("Recording", List.of(
 							new Choice<>("Auto-record", "Records what the game shows you to a file in skysurveyor/recordings. "
-									+ "A recording shows what went wrong.", List.of(
+									+ "A recording shows what went wrong. Turning it on adds a key to Controls that marks a moment "
+									+ "in the recording, from the next start.", List.of(
 											new Option<>(AutoRecord.OFF, "Off", "Only /sv record start records."),
 											new Option<>(AutoRecord.MINING_AREAS, "Mining areas",
 													"Starts when you mine in the Dwarven Mines or a shaft, stops when your session ends.")),

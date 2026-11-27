@@ -201,7 +201,8 @@ public final class PersonalBests {
 		if (stat == null) return "?";
 		String shaft = def.shaftOrDefault() == null ? null : names.name(def.shaftOrDefault());
 		return switch (stat.per()) {
-			case STREAK -> shaft + " dry";
+			// same word as the hud line (review 11-27)
+			case STREAK -> shaft + " drystreak";
 			case SHAFT -> stat.displayName() + " / " + (shaft == null ? "" : shaft + " ") + "shaft";
 			case SESSION -> {
 				String base = stat.displayName();
@@ -209,6 +210,12 @@ public final class PersonalBests {
 				yield stat.isRate() ? base : base + " / session";
 			}
 		};
+	}
+
+	// "Jasper dry" till 0.27.0-alpha.39, hud lines saved "PB Jasper dry: ". null = name never changed
+	public static String oldName(Def def, ShaftNames names) {
+		if (def.name() != null && !def.name().isBlank() || def.type() != Stat.DRYSTREAK) return null;
+		return names.name(def.shaftOrDefault()) + " dry";
 	}
 
 	public static Result best(Def def, List<JournalEntry> entries, List<SessionSummary> sessions, Coins coins) {

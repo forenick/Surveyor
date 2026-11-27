@@ -74,7 +74,7 @@ class HudPeriodsTest {
 		assertEquals("Lapis corpses: ", looted.defaultPrefix(Range.SESSION));
 		assertEquals("Jasper drystreak: ", HudValue.DRYSTREAK.defaultPrefix(null));
 		assertEquals("Jade drystreak: ", HudValue.DRYSTREAK.defaultPrefix(null, "jade"));
-		assertEquals("PB Jasper dry: ", HudValue.PERSONAL_BEST.defaultPrefix(null, "drystreak_jasp"), "pb names unchanged");
+		assertEquals("PB Jasper drystreak: ", HudValue.PERSONAL_BEST.defaultPrefix(null, "drystreak_jasp"), "the pbs own name");
 		assertEquals(TABLE.size() + NO_RANGE.size() + 3, HudValue.values().length, "every value checked");
 		assertEquals("Shaft powder", HudValue.SESSION_POWDER.displayName());
 		assertEquals("Coins per shaft", HudValue.COINS_PER_SHAFT.displayName());
@@ -119,6 +119,10 @@ class HudPeriodsTest {
 			dry.setTarget("ruby");
 			assertEquals("Ruby drystreak: ", dry.prefix, label);
 		}
+		// pb names said "dry" till 0.27.0-alpha.39, hud.json keeps the label as text
+		assertTrue(HudValue.PERSONAL_BEST.isDefaultPrefix("PB Jasper dry: "));
+		assertTrue(HudValue.PERSONAL_BEST.isDefaultPrefix("PB Jasper drystreak: "));
+		assertFalse(HudValue.PERSONAL_BEST.isDefaultPrefix("PB Ruby dry: "), "no such pb");
 		Line typed = new Line(HudValue.COINS, "Money: ", true, 0);
 		typed.setRange(Range.PER_HOUR);
 		assertEquals("Money: ", typed.prefix, "typed stays");

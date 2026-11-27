@@ -219,7 +219,7 @@ class HudExprTest {
 		assertEquals("pb has no :shaft_powdr. Did you mean :shaft_powder?", error("pb:shaft_powdr"), "typo, not a pb key");
 		assertEquals("pb:drystreak_jasp", HudExpr.plain(HudExpr.parseOrThrow("pb:drystreak_jasp")));
 		assertEquals("Coins / shaft", HudValue.PERSONAL_BEST.targetName("shaft_coins"));
-		assertEquals("PB Jasper dry: ", HudValue.PERSONAL_BEST.defaultPrefix(null, "drystreak_jasp"));
+		assertEquals("PB Jasper drystreak: ", HudValue.PERSONAL_BEST.defaultPrefix(null, "drystreak_jasp"));
 		assertEquals("9 (longest 18)", HudData.pbText(new dev.skysurveyor.journal.PersonalBests.Def("drystreak", "JASP", null, null),
 				new dev.skysurveyor.journal.PersonalBests.Result(18.0, null, null, 9L), 0));
 		assertEquals("1m 31s avg", HudData.pbText(new dev.skysurveyor.journal.PersonalBests.Def("session_spawn", null, null, null),

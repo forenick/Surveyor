@@ -72,7 +72,7 @@ class SummaryTextTest {
 
 	@Test
 	void exitNames() {
-		assertEquals("Took the exit", SummaryText.exitName(ExitReason.BYE));
+		assertEquals("Left by the exit", SummaryText.exitName(ExitReason.BYE));
 		assertEquals("Unknown", SummaryText.exitName(ExitReason.UNKNOWN));
 	}
 }

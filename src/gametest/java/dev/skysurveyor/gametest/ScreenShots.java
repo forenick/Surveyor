@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -24,6 +25,8 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.options.controls.KeyBindsList;
+import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
 import org.lwjgl.glfw.GLFW;
 
 import dev.skysurveyor.Surveyor;
@@ -37,6 +40,7 @@ import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.ToastText;
+import dev.skysurveyor.recorder.MarkKey;
 import dev.skysurveyor.screen.HoverFlow;
 import dev.skysurveyor.screen.JournalScreen;
 import dev.skysurveyor.screen.SettingsScreen;
@@ -68,6 +72,8 @@ public class ScreenShots implements FabricClientGameTest {
 			parkCursor(context);
 			if (Boolean.getBoolean("skysurveyor.fresh")) {
 				freshShots(context);
+				// new install: auto-record off + unbound, so no mark key
+				controlsShot(context, "controls-scale2");
 				context.setScreen(() -> null);
 				logSkipped();
 				return;
@@ -91,6 +97,15 @@ public class ScreenShots implements FabricClientGameTest {
 				clickButton(context, "Stats");
 				context.waitTicks(10);
 				context.takeScreenshot("stats-scale" + scale);
+				// the longest pb names, below the fold at scale 4. no hover, its tip covers the rows
+				if (has(context, label("Vanguard drystreak"))) {
+					reveal(context, label("Vanguard drystreak"), "last pb row");
+					parkCursor(context);
+					context.waitTicks(5);
+					context.takeScreenshot("stats-pb-list-scale" + scale);
+				} else {
+					skip("stats-pb-list-scale" + scale);
+				}
 				// pb list in edit mode + the builder
 				click(context, button("Edit"), "Edit");
 				context.waitTicks(10);
@@ -248,9 +263,32 @@ public class ScreenShots implements FabricClientGameTest {
 			settingsExtras(context);
 			editorExtras(context);
 			overlays(context);
+			// seeded config records, so the mark key is listed
+			controlsShot(context, "controls-scale2");
 			context.setScreen(() -> null);
 			logSkipped();
 		}
+	}
+
+	// vanilla controls at its end, where mod keys sit. the mark key is only there for recorders or once bound
+	private static void controlsShot(ClientGameTestContext context, String name) {
+		setScale(context, 2);
+		context.setScreen(() -> new KeyBindsScreen(null, Minecraft.getInstance().options));
+		context.waitTicks(10);
+		boolean mark = context.computeOnClient(mc -> {
+			try {
+				Field field = KeyBindsScreen.class.getDeclaredField("keyBindsList");
+				field.setAccessible(true);
+				KeyBindsList keys = (KeyBindsList) field.get(mc.gui.screen());
+				keys.setScrollAmount(keys.maxScrollAmount());
+			} catch (ReflectiveOperationException e) {
+				throw new AssertionError(e);
+			}
+			return Arrays.stream(mc.options.keyMappings).anyMatch(key -> key.getName().equals(MarkKey.NAME));
+		});
+		context.waitTicks(5);
+		context.takeScreenshot(name);
+		System.out.println("[shots] mark key in controls: " + mark);
 	}
 
 	// -Pfresh, no journal: empty screens + the starting values line on top
@@ -347,6 +385,9 @@ public class ScreenShots implements FabricClientGameTest {
 		}
 		hover(context, button("Settings"), "Settings button");
 		shot(context, "topbar-hover-scale2");
+		// the one tab that says what its for
+		hover(context, button("Calculator (WIP)"), "Calculator tab");
+		shot(context, "topbar-calculator-tip-scale2");
 		parkCursor(context);
 	}
 

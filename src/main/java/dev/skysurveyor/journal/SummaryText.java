@@ -115,7 +115,7 @@ public final class SummaryText {
 
 	public static String exitName(ExitReason exit) {
 		return switch (exit) {
-			case BYE -> "Took the exit";
+			case BYE -> "Left by the exit";
 			case WARP -> "Warped out";
 			case DEATH -> "Froze";
 			default -> "Unknown";

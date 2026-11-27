@@ -51,6 +51,7 @@ import dev.skysurveyor.journal.LiveJournal;
 import dev.skysurveyor.mining.BlockWatch;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.recorder.AutoRecorder;
+import dev.skysurveyor.recorder.MarkKey;
 import dev.skysurveyor.recorder.ShaftRecorder;
 import dev.skysurveyor.screen.EventLogScreen;
 import dev.skysurveyor.screen.JournalScreen;
@@ -105,9 +106,8 @@ public class Surveyor implements ClientModInitializer {
 	private static final KeyMapping JOURNAL_KEY = new KeyMapping("key.shaftjournal.journal", InputConstants.Type.KEYSYM,
 			InputConstants.UNKNOWN.getValue(), KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main")));
 
-	// unbound, only opens our own screen
-	private static final KeyMapping MARK_KEY = new KeyMapping("key.skysurveyor.mark", InputConstants.Type.KEYSYM,
-			InputConstants.UNKNOWN.getValue(), JOURNAL_KEY.getCategory());
+	// unbound, only opens our own screen. null = not in controls (MarkKey)
+	private static KeyMapping markKey;
 
 	// next tick, after chat closes
 	private boolean openJournal;
@@ -128,7 +128,7 @@ public class Surveyor implements ClientModInitializer {
 			if (BLOCKS.holding()) JOURNAL.onStillMining();
 		}));
 		KeyMappingHelper.registerKeyMapping(JOURNAL_KEY);
-		KeyMappingHelper.registerKeyMapping(MARK_KEY);
+		registerMarkKey();
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("open journal", () -> openJournalIfAsked(client)));
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Guard.run("settings + prices start", () -> {
 			Path folder = DataFolder.in(client.gameDirectory.toPath());
@@ -279,6 +279,14 @@ public class Surveyor implements ClientModInitializer {
 		return 1;
 	}
 
+	// only now, fabric throws once Options exists. after the folder move, it reads config.json
+	private static void registerMarkKey() {
+		Path gameDir = FabricLoader.getInstance().getGameDir();
+		if (!MarkKey.inControls(gameDir, DataFolder.in(gameDir))) return;
+		markKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(MarkKey.NAME, InputConstants.Type.KEYSYM,
+				InputConstants.UNKNOWN.getValue(), JOURNAL_KEY.getCategory()));
+	}
+
 	private static void moveOldDataFolder() {
 		Path gameDir = FabricLoader.getInstance().getGameDir();
 		try {
@@ -291,8 +299,8 @@ public class Surveyor implements ClientModInitializer {
 
 	private void openJournalIfAsked(Minecraft client) {
 		while (JOURNAL_KEY.consumeClick()) openJournal = true;
-		if (MARK_KEY.consumeClick()) {
-			while (MARK_KEY.consumeClick()) {
+		if (markKey != null && markKey.consumeClick()) {
+			while (markKey.consumeClick()) {
 				// one screen per press burst
 			}
 			if (client.gui.screen() == null) client.gui.setScreen(new QuickMarkScreen(System.currentTimeMillis()));

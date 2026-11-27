@@ -314,7 +314,12 @@ public enum HudValue {
 				case SHAFT_TYPE -> prefix.equals(name + " dry: ");
 				case CORPSE_TYPE -> prefix.equals(name + " looted: ") || prefix.equals("All-time " + name + " looted: ")
 						|| prefix.equals(name + " looted this shaft: ");
-				case PERSONAL_BEST, NONE -> false;
+				case PERSONAL_BEST -> {
+					PersonalBests.Def def = personalBest(target);
+					String was = def == null ? null : PersonalBests.oldName(def, ShaftNames.defaults());
+					yield was != null && prefix.equals("PB " + was + ": ");
+				}
+				case NONE -> false;
 			};
 			if (had) return true;
 		}

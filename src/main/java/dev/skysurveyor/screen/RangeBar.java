@@ -82,7 +82,8 @@ final class RangeBar {
 	}
 
 	private static FlowLayout row() {
-		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
+		// + the outline of an extra's box, so both tabs' bars are as tall
+		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(CHIP_HEIGHT + 2));
 		row.gap(GAP);
 		row.verticalAlignment(VerticalAlignment.CENTER);
 		return row;

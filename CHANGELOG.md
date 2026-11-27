@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.27.0-alpha.40
+- Personal bests: "Jasper drystreak" instead of "Jasper dry", like the HUD line
+- Shaft details: Exit says "Left by the exit"
+- The Calculator tab button has a hover that says what the tab is for
+- Controls only lists the key that marks a recording if you turned Auto-record on or bound it before
 ### 0.27.0-alpha.39
 - Stats: the range is picked with the same chips as on the Calculator, in a bar across the tab
 - Stats and Calculator remember their range after a restart

@@ -603,7 +603,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			case STATS -> STATS_ICON;
 			case GUIDE -> GUIDE_ICON;
 		};
-		return new IconButton(text, icon, 9, 8, b -> {
+		IconButton button = new IconButton(text, icon, 9, 8, b -> {
 			viewing = false;
 			stripOpen = false;
 			touched = true;
@@ -611,6 +611,9 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			tab = target;
 			rebuild();
 		});
+		// the other 2 say it themselves
+		if (target == Tab.GUIDE) button.tooltip(List.of(Component.literal("§fWhat mining a shaft makes over leaving it")));
+		return button;
 	}
 
 	// new install, says what fills this tab
