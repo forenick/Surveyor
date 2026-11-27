@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.27.0-alpha.32
+- The first chat line also says /sv hud moves the boxes
+- Chat summary: (froze) is red and (warped out) grey, like on the toast
+- Controls: the journal key is called Open the Shaft Journal
+
 ### 0.27.0-alpha.31
 - Settings: shorter descriptions, the footer says Changes save by themselves, Back is now Done
 - Settings search also finds a category or section by its name

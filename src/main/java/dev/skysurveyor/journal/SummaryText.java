@@ -91,7 +91,9 @@ public final class SummaryText {
 
 	private static String exit(ExitReason exit) {
 		return switch (exit) {
-			case DEATH, WARP -> " §8(" + exitName(exit).toLowerCase(Locale.ROOT) + ")";
+			// same colours as the toast
+			case DEATH -> " §c(" + exitName(exit).toLowerCase(Locale.ROOT) + ")";
+			case WARP -> " §7(" + exitName(exit).toLowerCase(Locale.ROOT) + ")";
 			default -> "";
 		};
 	}
