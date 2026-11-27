@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.27.0-alpha.24
+- Guide: How it works button explains the list, the colours and where your numbers come from
+- Guide: Per layout and Past shafts sit next to Your numbers, Reset all stands apart with an icon and asks twice
+
 ### 0.27.0-alpha.23
 - Fixed a typed number getting lost when you click Per layout or Past shafts
 - HUD Campfire gain and key corpse lines stop at the end of a layout's route

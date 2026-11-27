@@ -31,6 +31,8 @@ public class ScreenShots implements FabricClientGameTest {
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			world.getConnection().waitForChunksRender();
 			parkCursor(context);
+			// typed numbers, else no Reset all
+			context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withTyped("spawn", 92.0).withTyped("setup", 30.0))));
 			for (int scale : SCALES) {
 				setScale(context, scale);
 				Surveyor.MONEY.refresh();
@@ -66,32 +68,36 @@ public class ScreenShots implements FabricClientGameTest {
 					context.waitTicks(5);
 					context.takeScreenshot("guide-fiesta-scale" + scale);
 				}
-				// efficiency per layout: closed, under the numbers once open
-				if (scale == 2) clickButton(context, "Per layout");
+				// the explanation, closed by default
+				clickLabel(context, "How it works");
 				context.waitTicks(10);
-				hoverLabel(context, "Mine from");
-				context.getInput().scroll(-60);
-				context.waitTicks(10);
-				parkCursor(context);
+				context.takeScreenshot("guide-help-scale" + scale);
+				clickLabel(context, "How it works");
 				context.waitTicks(5);
+				// your numbers bar: view chips left, reset all right
+				scrollTo(context, "Your numbers");
+				context.takeScreenshot("guide-numbers-scale" + scale);
+				// asks twice
+				clickButton(context, "Reset all");
+				context.waitTicks(5);
+				context.takeScreenshot("guide-reset-scale" + scale);
+				// efficiency per layout: closed, under the numbers once open. opening lets go of the reset
+				clickLabel(context, "Per layout");
+				context.waitTicks(10);
+				scrollDown(context);
 				context.takeScreenshot("guide-layouts-scale" + scale);
 				hoverLabel(context, "Peridot 2");
 				context.waitTicks(5);
 				context.takeScreenshot("guide-layout-tip-scale" + scale);
 				parkCursor(context);
+				clickLabel(context, "Per layout");
+				context.waitTicks(5);
 				if (scale == 2) {
-					clickButton(context, "Per layout");
-					context.waitTicks(5);
-					clickButton(context, "Past shafts");
+					clickLabel(context, "Past shafts");
 					context.waitTicks(10);
-					hoverLabel(context, "Mine from");
-					context.getInput().scroll(-60);
-					context.waitTicks(10);
-					parkCursor(context);
-					context.waitTicks(5);
+					scrollDown(context);
 					context.takeScreenshot("guide-past-scale" + scale);
-					clickButton(context, "Past shafts");
-					clickButton(context, "Per layout");
+					clickLabel(context, "Past shafts");
 					context.waitTicks(5);
 				}
 
@@ -125,6 +131,42 @@ public class ScreenShots implements FabricClientGameTest {
 		context.getInput().setCursorPos(at[0], at[1]);
 		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
 		parkCursor(context);
+	}
+
+	// chips are flows w/ a label
+	private static void clickLabel(ClientGameTestContext context, String text) {
+		hoverLabel(context, text);
+		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		parkCursor(context);
+	}
+
+	// down till the label sits in the upper half
+	private static void scrollTo(ClientGameTestContext context, String text) {
+		hoverLabel(context, "Mine from");
+		context.getInput().scroll(60);
+		context.waitTicks(5);
+		for (int i = 0; i < 80; i++) {
+			boolean there = context.computeOnClient(mc -> {
+				LabelComponent label = findLabel(root(mc), text);
+				if (label == null) throw new AssertionError("No label " + text + " on " + mc.gui.screen());
+				return label.y() < mc.getWindow().getGuiScaledHeight() / 2;
+			});
+			if (there) break;
+			context.getInput().scroll(-1);
+			context.waitTicks(2);
+		}
+		context.waitTicks(8);
+		parkCursor(context);
+		context.waitTicks(5);
+	}
+
+	// guide to its bottom
+	private static void scrollDown(ClientGameTestContext context) {
+		hoverLabel(context, "Mine from");
+		context.getInput().scroll(-60);
+		context.waitTicks(10);
+		parkCursor(context);
+		context.waitTicks(5);
 	}
 
 	private static void hoverLabel(ClientGameTestContext context, String text) {

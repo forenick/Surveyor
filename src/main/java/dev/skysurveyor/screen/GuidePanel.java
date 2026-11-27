@@ -21,11 +21,13 @@ import io.wispforest.owo.ui.util.FocusHandler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.calc.Fiesta;
 import dev.skysurveyor.calc.FiestaText;
 import dev.skysurveyor.calc.GameData;
+import dev.skysurveyor.calc.GuideHelp;
 import dev.skysurveyor.calc.GuideText;
 import dev.skysurveyor.calc.Layouts;
 import dev.skysurveyor.calc.Learner;
@@ -70,6 +72,12 @@ final class GuidePanel {
 	private static final int RANGE_HEIGHT = 12;
 	private static final int RANGE_ON = 0x24FFFF55;
 	private static final int RANGE_EDGE = 0x80FFFF55;
+	// box around on / off chips, so they dont read as range options
+	private static final int TOGGLE_EDGE = 0x40FFFFFF;
+	private static final int HELP_MIN = 200;
+	private static final int HELP_GAP = 12;
+	// same icon as settings' reset all
+	private static final Identifier RESET_ALL_ICON = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/reset_red_icon.png");
 
 	private final JournalScreen screen;
 	private final List<Field> fields = new ArrayList<>();
@@ -80,6 +88,10 @@ final class GuidePanel {
 	// closed till asked for, kept while the game runs. display choice (nick 11-26)
 	private static boolean layoutsOpen;
 	private static boolean pastOpen;
+	private static boolean helpOpen;
+	// reset all asks twice, like settings. any other rebuild lets go
+	private boolean resetArmed;
+	private boolean keepArmed;
 	// newest shown. display choice
 	private static final int PAST_ROWS = 12;
 	// off by more = yellow. display choice
@@ -125,11 +137,14 @@ final class GuidePanel {
 		fields.clear();
 		needsRehome = true;
 		shown = Surveyor.GUIDE.version();
+		if (!keepArmed) resetArmed = false;
+		keepArmed = false;
 		YourNumbers yours = numbers();
 		FlowLayout column = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		column.gap(GAP);
 		int inner = width - 2 * JournalScreen.PADDING - KeptScroll.GUTTER - 2;
 		column.child(rangeRow(inner));
+		if (helpOpen) column.child(helpPanel(inner));
 		if (yours == null) {
 			// 1st build still running, stale() redraws
 			String text = Surveyor.GUIDE.failed() ? "§cCouldn't work out your numbers, the log says why" : "§7Working out your numbers";
@@ -161,10 +176,11 @@ final class GuidePanel {
 		row.gap(RANGE_GAP);
 		row.verticalAlignment(VerticalAlignment.CENTER);
 		Font font = font();
-		int options = 0;
-		for (StatsRange range : StatsRange.values()) options += font.width(range.displayName()) + 2 * RANGE_PAD + RANGE_GAP;
+		// chips + the spacer, each w/ its gap, + the help box
+		int options = RANGE_GAP + chipWidth(font, GuideHelp.BUTTON) + 2;
+		for (StatsRange range : StatsRange.values()) options += chipWidth(font, range.displayName()) + RANGE_GAP;
 		// word drops on narrow screens
-		if (font.width(RANGE_WORD) + options <= inner - 12) {
+		if (font.width(RANGE_WORD) + 2 + RANGE_GAP + options <= inner - 12) {
 			LabelComponent word = label("§7" + RANGE_WORD);
 			word.margins(Insets.right(2));
 			tip(word, List.of("§f" + RANGE_WORD, "§7Which sessions your tracked numbers come from", "§7Recent sessions follow how you play now,",
@@ -174,21 +190,106 @@ final class GuidePanel {
 		StatsRange now = LiveGuide.range();
 		for (StatsRange range : StatsRange.values()) {
 			boolean on = range == now;
-			FlowLayout option = new HoverFlow(Sizing.content(), Sizing.fixed(RANGE_HEIGHT), HoverFlow.ROW);
-			option.verticalAlignment(VerticalAlignment.CENTER);
-			option.padding(Insets.horizontal(RANGE_PAD));
-			if (on) option.surface(Surface.flat(RANGE_ON).and(Surface.outline(RANGE_EDGE)));
-			option.child(label((on ? "§e" : "§7") + range.displayName()));
-			tip(option, List.of("§f" + range.displayName(), "§7" + range.description(), on ? "§8In use" : "§8Click to use it"));
-			option.mouseDown().subscribe((event, doubleClick) -> {
-				if (event.button() != 0 || on) return false;
+			row.child(chip(range.displayName(), on, List.of("§f" + range.displayName(), "§7" + range.description(), on ? "§8In use" : "§8Click to use it"), () -> {
+				if (on) return;
 				LiveGuide.range(range);
 				screen.rebuild(true);
-				return true;
-			});
-			row.child(option);
+			}));
 		}
+		row.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
+		row.child(toggles(List.of(chip(GuideHelp.BUTTON, helpOpen,
+				List.of("§f" + GuideHelp.BUTTON, "§7" + (helpOpen ? "Hide" : "Show") + " what this page tells you and", "§7where its numbers come from"), () -> {
+					helpOpen = !helpOpen;
+					screen.rebuild(true);
+				}))));
 		return row;
+	}
+
+	private static int chipWidth(Font font, String text) {
+		return font.width(text) + 2 * RANGE_PAD;
+	}
+
+	// flat, yellow = picked or open
+	private static FlowLayout chip(String text, boolean on, List<String> tip, Runnable click) {
+		FlowLayout chip = new HoverFlow(Sizing.content(), Sizing.fixed(RANGE_HEIGHT), HoverFlow.ROW);
+		chip.verticalAlignment(VerticalAlignment.CENTER);
+		chip.padding(Insets.horizontal(RANGE_PAD));
+		if (on) chip.surface(Surface.flat(RANGE_ON).and(Surface.outline(RANGE_EDGE)));
+		chip.child(label((on ? "§e" : "§7") + text));
+		tip(chip, tip);
+		chip.mouseDown().subscribe((event, doubleClick) -> {
+			if (event.button() != 0) return false;
+			click.run();
+			return true;
+		});
+		return chip;
+	}
+
+	// on / off chips in one box = one group
+	private static FlowLayout toggles(List<FlowLayout> chips) {
+		FlowLayout group = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
+		group.surface(Surface.outline(TOGGLE_EDGE));
+		group.padding(Insets.of(1));
+		for (FlowLayout chip : chips) {
+			// line between, else 2 chips read as one
+			if (!group.children().isEmpty()) {
+				FlowLayout line = UIContainers.horizontalFlow(Sizing.fixed(1), Sizing.fixed(RANGE_HEIGHT));
+				line.surface(Surface.flat(TOGGLE_EDGE));
+				group.child(line);
+			}
+			group.child(chip);
+		}
+		return group;
+	}
+
+	// GuideHelp's blocks, read across. columns by width
+	private FlowLayout helpPanel(int inner) {
+		FlowLayout panel = panel(Sizing.fill(100), GuideHelp.TITLE, null);
+		int space = inner - 12;
+		int columns = Math.max(1, Math.min(3, (space + HELP_GAP) / (HELP_MIN + HELP_GAP)));
+		int columnWidth = (space - (columns - 1) * HELP_GAP) / columns;
+		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
+		row.gap(HELP_GAP);
+		row.margins(Insets.top(3));
+		List<FlowLayout> flows = new ArrayList<>();
+		for (int i = 0; i < columns; i++) {
+			FlowLayout flow = UIContainers.verticalFlow(Sizing.fixed(columnWidth), Sizing.content());
+			flow.gap(8);
+			flows.add(flow);
+			row.child(flow);
+		}
+		List<GuideHelp.Block> blocks = GuideHelp.blocks();
+		for (int i = 0; i < blocks.size(); i++) {
+			GuideHelp.Block block = blocks.get(i);
+			FlowLayout box = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
+			box.gap(3);
+			box.child(label("§f" + block.title()));
+			for (GuideHelp.Line line : block.lines()) {
+				if (line.icon() == null) {
+					box.child(helpText("§7" + line.text(), columnWidth));
+					continue;
+				}
+				Look look = LOOKS.get(line.icon());
+				FlowLayout iconLine = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
+				iconLine.gap(4);
+				UIComponent icon = icon(line.icon());
+				// level w/ the 1st text line
+				icon.margins(Insets.top(2));
+				iconLine.child(icon);
+				iconLine.child(helpText(look.colour() + look.name() + "§7: " + line.text(), columnWidth - ICON - 4));
+				box.child(iconLine);
+			}
+			flows.get(i % columns).child(box);
+		}
+		panel.child(row);
+		return panel;
+	}
+
+	// fixed width = owo wraps it
+	private static LabelComponent helpText(String text, int width) {
+		LabelComponent label = label(text);
+		label.horizontalSizing(Sizing.fixed(width));
+		return label;
 	}
 
 	private record Col(String key, String title, int width, String tip) {
@@ -521,46 +622,80 @@ final class GuidePanel {
 		return tile;
 	}
 
+	// title + what it can show on the left, reset alone on the right (nick 11-27)
 	private FlowLayout numbersBar(YourNumbers yours, int inner) {
-		FlowLayout bar = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
-		bar.surface(PANEL);
-		bar.padding(Insets.of(4, 4, 6, 6));
-		bar.gap(10);
-		bar.verticalAlignment(VerticalAlignment.CENTER);
+		Font font = font();
 		LabelComponent title = label("§fYour numbers");
-		title.horizontalSizing(Sizing.expand());
-		bar.child(title);
-		for (Source source : Source.values()) bar.child(legend(source));
+		tip(title, List.of("§fYour numbers", "§7What the list is worked out from", "§8Click one to type your own"));
+		List<FlowLayout> views = new ArrayList<>();
+		int viewsWidth = 2;
 		if (!yours.layouts().isEmpty()) {
-			var layouts = PackButton.button(Component.literal((layoutsOpen ? "§e" : "§f") + "Per layout"), b -> {
-				layoutsOpen = !layoutsOpen;
-				screen.rebuild(true);
-			});
-			layouts.verticalSizing(Sizing.fixed(14));
-			tip(layouts, List.of("§fPer layout", "§7" + (layoutsOpen ? "Hide" : "Show") + " your Efficiency and route length", "§7in each shaft layout, under your numbers"));
-			bar.child(layouts);
+			views.add(chip("Per layout", layoutsOpen,
+					List.of("§fPer layout", "§7" + (layoutsOpen ? "Hide" : "Show") + " your Efficiency and route length", "§7in each shaft layout, under your numbers"), () -> {
+						layoutsOpen = !layoutsOpen;
+						screen.rebuild(true);
+					}));
+			viewsWidth += chipWidth(font, "Per layout") + 1;
 		}
-		var past = PackButton.button(Component.literal((pastOpen ? "§e" : "§f") + "Past shafts"), b -> {
-			pastOpen = !pastOpen;
-			screen.rebuild(true);
-		});
-		past.verticalSizing(Sizing.fixed(14));
-		tip(past, List.of("§fPast shafts", "§7" + (pastOpen ? "Hide" : "Show") + " what your mined shafts made", "§7against what this list says"));
-		bar.child(past);
+		views.add(chip("Past shafts", pastOpen,
+				List.of("§fPast shafts", "§7" + (pastOpen ? "Hide" : "Show") + " what your mined shafts made", "§7against what this list says, under your numbers"), () -> {
+					pastOpen = !pastOpen;
+					screen.rebuild(true);
+				}));
+		viewsWidth += chipWidth(font, "Past shafts");
+		FlowLayout legend = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
+		legend.gap(10);
+		legend.verticalAlignment(VerticalAlignment.CENTER);
+		int legendWidth = 0;
+		for (Source source : Source.values()) {
+			legend.child(legend(source));
+			legendWidth += ICON + 3 + font.width(LOOKS.get(source).name()) + 10;
+		}
 		boolean anyTyped = yours.numbers().values().stream().anyMatch(n -> n.source() == Source.SET)
 				|| yours.layouts().values().stream().anyMatch(l -> l.efficiency().source() == Source.SET || l.route().source() == Source.SET);
-		if (anyTyped) {
-			var reset = PackButton.button(Component.literal("§fReset all"), b -> {
-				fields.clear();
-				Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withoutTyped()));
-				screen.rebuild(true);
-			});
-			reset.verticalSizing(Sizing.fixed(14));
-			tip(reset, List.of("§fReset all", "§7Undo every number you typed"));
-			bar.child(reset);
+		IconButton reset = anyTyped ? resetAll() : null;
+		int resetWidth = reset == null ? 0 : reset.horizontalSizing().get().value + 14;
+
+		FlowLayout top = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
+		top.gap(10);
+		top.verticalAlignment(VerticalAlignment.CENTER);
+		top.child(title);
+		top.child(toggles(views));
+		top.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
+		// legend gets its own line when it doesnt fit
+		boolean oneRow = font.width("Your numbers") + viewsWidth + legendWidth + resetWidth + 30 <= inner - 12;
+		if (oneRow) top.child(legend);
+		if (reset != null) {
+			// apart from the rest
+			reset.margins(Insets.left(oneRow ? 14 : 0));
+			top.child(reset);
 		}
-		tip(bar, List.of("§fYour numbers", "§7What the list is worked out from", "§8Click one to type your own"));
+		FlowLayout bar = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
+		bar.surface(PANEL);
+		bar.padding(Insets.of(4, 4, 6, 6));
+		bar.gap(4);
+		bar.child(top);
+		if (!oneRow) bar.child(legend);
 		return bar;
+	}
+
+	// 1st click arms, 2nd wipes every typed number
+	private IconButton resetAll() {
+		IconButton reset = new IconButton(Component.literal(resetArmed ? "§cReally reset all?" : "§cReset all"), RESET_ALL_ICON, 8, 8, b -> {
+			if (!resetArmed) {
+				resetArmed = true;
+				keepArmed = true;
+				screen.rebuild(true);
+				return;
+			}
+			fields.clear();
+			Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withoutTyped()));
+			screen.rebuild(true);
+		});
+		reset.verticalSizing(Sizing.fixed(14));
+		tip(reset, resetArmed ? List.of("§fReally reset all?", "§7Click again to undo every number you typed.", "§7This can't be undone")
+				: List.of("§fReset all", "§7Undo every number you typed", "§8Right-click one number to undo only that"));
+		return reset;
 	}
 
 	private static FlowLayout legend(Source source) {
