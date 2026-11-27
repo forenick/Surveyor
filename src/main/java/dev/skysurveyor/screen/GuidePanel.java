@@ -435,7 +435,7 @@ final class GuidePanel {
 		String keyBand = Coins.format(worth.keyBand());
 		swatches.child(swatch(YES, "§aMine", List.of("§aMine", "§7Makes " + band + " or more over leaving", "§8Key columns from " + keyBand)));
 		swatches.child(swatch(CLOSE, "§eYour call", List.of("§eYour call", "§7Makes 0 up to " + band + " over leaving", "§8Key columns up to " + keyBand,
-				"§8Set by Close call and Close call on keys")));
+				"§8Change it under Your numbers")));
 		swatches.child(swatch(NO, "§cSkip", List.of("§cSkip", "§7Makes less than leaving")));
 		int swatchesWidth = 20 + 3 * (SWATCH + 3) + font.width("Mine") + font.width("Your call") + font.width("Skip");
 		LabelComponent words = label("§7" + CELL_WORDS);

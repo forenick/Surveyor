@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.27.0-alpha.41
+- The entry title is the shaft's name only, like "Aquamarine 2"
+- Close call is now Your call, on the entry title and the Calculator
+- Edit HUD: click a box again to pick the one under it, the box you picked shows on top
+
 ### 0.27.0-alpha.40
 - Personal bests: "Jasper drystreak" instead of "Jasper dry", like the HUD line
 - Shaft details: Exit says "Left by the exit"

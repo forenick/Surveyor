@@ -113,4 +113,25 @@ class EditorLayersTest {
 		assertNull(EditorLayers.freeSpot(340, 36, 480, 270, List.of(wall)));
 		assertNotNull(EditorLayers.cheapestSpot(340, 36, 480, 270, List.of(wall)));
 	}
+
+	// 2nd click on the same spot goes down, then back to the top
+	@Test
+	void secondClickPicksTheBoxUnder() {
+		List<String> backToFront = List.of("a", "b", "c", "d");
+		java.util.function.Predicate<String> at = s -> !s.equals("c");
+		assertEquals("b", EditorLayers.below(backToFront, at, "d"));
+		assertEquals("a", EditorLayers.below(backToFront, at, "b"));
+		assertEquals("d", EditorLayers.below(backToFront, at, "a"));
+		assertNull(EditorLayers.below(List.of("a", "b"), s -> s.equals("b"), "b"));
+		assertNull(EditorLayers.below(backToFront, at, "x"));
+	}
+
+	@Test
+	void pickedBoxDrawsOnTop() {
+		List<Box> boxes = HudLayout.defaults().boxes;
+		Box spawn = boxes.stream().filter(b -> b.id.equals("spawn")).findFirst().orElseThrow();
+		List<Box> order = EditorLayers.order(boxes, b -> b.visible(false, true), spawn);
+		assertEquals(spawn, order.getLast());
+		assertEquals(EditorLayers.order(boxes, b -> b.visible(false, true)), EditorLayers.order(boxes, b -> b.visible(false, true), null));
+	}
 }

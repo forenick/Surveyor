@@ -195,6 +195,10 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private int toolbarSpot = -1;
 	private Box selected;
 	private Box dragging;
+	// picked box clicked again, for a click through
+	private Box cycleFrom;
+	private double pressX;
+	private double pressY;
 	private double grabX;
 	private double grabY;
 	private List<HudSnap.Guide> guides = List.of();
@@ -317,7 +321,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		drawn.clear();
 		Map<Box, HudRenderer.Bounds> placed = placeAll();
 		String hiddenLine = EditorLayers.hiddenLine(hud.layout().boxes, hud.inMines(), hud.inShaft());
-		order = EditorLayers.order(hud.layout().boxes, hud::visible);
+		order = EditorLayers.order(hud.layout().boxes, hud::visible, selected);
 		// all hidden = the hint line says it once. tags before hints, they matter more
 		List<HudRenderer.Bounds> tags = hiddenLine == null ? tagSpots(order, placed) : List.of();
 		List<String> hintLines = new ArrayList<>();
@@ -613,6 +617,10 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			}
 			hit = toast;
 		}
+		// same box again, no drag = the one under it on release (nick 11-27)
+		cycleFrom = hit != null && hit == selected ? hit : null;
+		pressX = click.x();
+		pressY = click.y();
 		if (hit != selected) scrollLeft = 0;
 		selected = hit;
 		if (hit != null) {
@@ -803,6 +811,19 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		if (dragging == null) return super.mouseReleased(release);
 		dragging = null;
 		guides = List.of();
+		Box from = cycleFrom;
+		cycleFrom = null;
+		if (from != null && Math.abs(release.x() - pressX) <= 1 && Math.abs(release.y() - pressY) <= 1) {
+			// drawn order w/o the pick on top, else 3 stacked boxes only swap 2
+			Box under = EditorLayers.below(EditorLayers.order(hud.layout().boxes, hud::visible), box -> {
+				HudRenderer.Bounds bounds = drawn.get(box);
+				return bounds != null && bounds.contains(pressX, pressY);
+			}, from);
+			if (under != null) {
+				selected = under;
+				scrollLeft = 0;
+			}
+		}
 		rebuildPanel();
 		return true;
 	}

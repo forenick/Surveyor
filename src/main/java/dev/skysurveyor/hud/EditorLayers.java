@@ -24,6 +24,13 @@ final class EditorLayers {
 		return order;
 	}
 
+	// picked box on top, so u see what u edit
+	static List<Box> order(List<Box> boxes, Predicate<Box> shownHere, Box picked) {
+		List<Box> order = order(boxes, shownHere);
+		if (picked != null && order.remove(picked)) order.add(picked);
+		return order;
+	}
+
 	// front one wins, same as drawn
 	static <T> T hit(List<T> backToFront, Predicate<T> contains) {
 		T hit = null;
@@ -31,6 +38,17 @@ final class EditorLayers {
 			if (contains.test(t)) hit = t;
 		}
 		return hit;
+	}
+
+	// 2nd click on the picked box: next one under it there, wraps. null = nothing else there
+	static <T> T below(List<T> backToFront, Predicate<T> contains, T picked) {
+		int at = backToFront.indexOf(picked);
+		if (at < 0) return null;
+		for (int i = 1; i < backToFront.size(); i++) {
+			T t = backToFront.get(Math.floorMod(at - i, backToFront.size()));
+			if (contains.test(t)) return t;
+		}
+		return null;
 	}
 
 	// null = some box shows here, no line

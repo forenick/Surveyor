@@ -42,10 +42,10 @@ public enum NumberId {
 			"What an Umber or Tungsten corpse's loot is worth on average, Pristine not counted. Change it in Settings, Journal"),
 	EXTRA_ROLL("extra_roll", "Extra loot roll", Segment.SHAFTS, Kind.PERCENT,
 			"Share of your corpses with a +1 bonus drop: Gifts from the Departed and corpse milestones"),
-	CLOSE_CALL("close_call", "Close call", Segment.SHAFTS, Kind.COINS,
+	CLOSE_CALL("close_call", "Your call", Segment.SHAFTS, Kind.COINS,
 			"A gain from 0 up to this shows yellow: worth a little, mine it or skip it. The HUD's Shaft gain and Campfire gain "
 					+ "colours are set in Edit HUD"),
-	KEY_CLOSE_CALL("key_close_call", "Close call on keys", Segment.SHAFTS, Kind.COINS, "A key corpse gain from 0 up to this shows yellow");
+	KEY_CLOSE_CALL("key_close_call", "Your call on keys", Segment.SHAFTS, Kind.COINS, "A key corpse gain from 0 up to this shows yellow");
 
 	public enum Segment {
 		PLAY("How you play"),

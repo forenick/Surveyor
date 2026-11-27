@@ -30,7 +30,7 @@ class VerdictTest {
 	void lapisDecideIt() {
 		// peridot -0.09M at 0 lapis, +0.59M at 1, +1.27M at 2. < 0 = skip (nick 11-26)
 		assertEquals("§cSkip: -90.6k §7over leaving", Verdict.of(GUIDE, NICK, id("PERI"), corpses("Umber", "Tungsten")).text());
-		assertEquals("§eClose call: +591.4k §7over leaving", Verdict.of(GUIDE, NICK, id("PERI"), corpses("Lapis", "Umber")).text());
+		assertEquals("§eYour call: +591.4k §7over leaving", Verdict.of(GUIDE, NICK, id("PERI"), corpses("Lapis", "Umber")).text());
 		assertEquals("§aMine: +1.3M §7over leaving", Verdict.of(GUIDE, NICK, id("PERI"), corpses("Lapis", "Lapis", "Tungsten")).text());
 		// ruby 4 lapis is still -1.4M
 		assertEquals("§cSkip: -1.4M §7over leaving", Verdict.of(GUIDE, NICK, id("RUBY"), corpses("Lapis", "Lapis", "Lapis", "Lapis")).text());

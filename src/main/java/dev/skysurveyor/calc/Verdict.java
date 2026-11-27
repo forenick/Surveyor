@@ -113,7 +113,8 @@ public record Verdict(State state, double gain) {
 		return switch (state) {
 			// titles have no hover, so say what it is
 			case MINE -> "§aMine: " + Coins.signed(gain) + OVER;
-			case CLOSE -> "§eClose call: " + Coins.signed(gain) + OVER;
+			// same word as the legend (nick 11-27)
+			case CLOSE -> "§eYour call: " + Coins.signed(gain) + OVER;
 			case SKIP -> "§cSkip: " + Coins.signed(gain) + OVER;
 		};
 	}

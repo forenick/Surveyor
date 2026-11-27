@@ -142,9 +142,9 @@ public final class SettingsList {
 							new Number("Title time", "How long the title stays after its last new line.", "Counted from the last line it added.",
 									"s", EntryTitleSettings.MIN_SECONDS, EntryTitleSettings.MAX_SECONDS,
 									s -> s.entryTitle().seconds(), (s, v) -> s.withEntryTitle(s.entryTitle().withSeconds(v)), NO_TITLE),
-							new Toggle("Mine or skip", "Adds Mine, Skip or Close call to the title, with what mining the shaft makes over leaving. "
+							new Toggle("Mine or skip", "Adds Mine, Skip or Your call to the title, with what mining the shaft makes over leaving. "
 									+ "From the Calculator tab, once your mining is tracked.",
-									"A last line: Mine, Skip or Close call, with the gain over leaving.", "No Mine or skip line.",
+									"A last line: Mine, Skip or Your call, with the gain over leaving.", "No Mine or skip line.",
 									s -> s.entryTitle().isVerdict(), (s, v) -> s.withEntryTitle(s.entryTitle().withVerdict(v)), NO_TITLE),
 							new Toggle("Fossil waypoints", "A box around the fossil you can mine for Fossil Essence, seen through walls, "
 									+ "with how far it is. Only in shafts whose fossil Surveyor knows, gone once you mined most of it.",

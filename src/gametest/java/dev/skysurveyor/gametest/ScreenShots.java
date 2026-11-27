@@ -337,6 +337,10 @@ public class ScreenShots implements FabricClientGameTest {
 		clickBox(context, "spawn");
 		context.waitTicks(10);
 		context.takeScreenshot("hud-click-shaft-scale2");
+		// same spot again = the box under it
+		clickBox(context, "spawn");
+		context.waitTicks(10);
+		context.takeScreenshot("hud-click-through-scale2");
 		place(context, null, null);
 		context.setScreen(() -> new SettingsScreen(null));
 		context.waitTicks(10);

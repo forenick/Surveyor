@@ -27,7 +27,8 @@ final class EditorGuide {
 	// short on purpose, advanced syntax lives on the Advanced page
 	private static final String TEXT = "§eHow the HUD editor works\n"
 			+ "§fBoxes §7Drag a box to move it. It snaps to edges and other boxes, Ctrl places it freely. Drop it right under or "
-			+ "next to another box and it sticks to it. Scroll on a box to resize it, arrow keys nudge it.\n"
+			+ "next to another box and it sticks to it. Scroll on a box to resize it, arrow keys nudge it. Click a box again to "
+			+ "pick the one under it.\n"
 			+ "§fLines §7Click a box, then + Add line. Hover a value to see what it counts. Click a line to change its label, "
 			+ "period, format and colours. Drag its grip to move it, untick it to hide it.\n"
 			+ "§fPeriods §7This shaft is the shaft you're in, or the last one. Session ends after "

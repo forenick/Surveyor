@@ -58,7 +58,7 @@ public final class GuideHelp {
 						minedShafts > 0 ? "New gear shows after about " + (minedShafts / 2 + 1) + " mined shafts."
 								: "New gear shows once your newer mined shafts outnumber the older ones in the range."),
 				block("In a shaft",
-						"The entry title says Mine, Close call or Skip for the shaft you entered, with its own Lapis count.",
+						"The entry title says Mine, Your call or Skip for the shaft you entered, with its own Lapis count.",
 						"The HUD values Shaft gain, Campfire gain, Key corpses and Freeze in show it live. Add them in Edit HUD."));
 	}
 

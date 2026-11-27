@@ -84,7 +84,8 @@ public final class EntryTitle {
 	}
 
 	String title(Shaft shaft) {
-		return names.coloredName(shaft.id().type(), shaft.id().variant()) + " Mineshaft";
+		// no "Mineshaft" (nick 11-27)
+		return names.coloredName(shaft.id().type(), shaft.id().variant());
 	}
 
 	List<String> lines(Shaft shaft) {
@@ -102,7 +103,7 @@ public final class EntryTitle {
 		lines.add(corpses(List.of(new Corpse("Lapis", false), new Corpse("Lapis", false), new Corpse("Umber", false))));
 		lines.add("§dFossil");
 		if (verdict) lines.add("§aMine: +1.2M §7over leaving");
-		return new Text(ShaftNames.defaults().coloredName("JASP_1") + " Mineshaft", lines, 1);
+		return new Text(ShaftNames.defaults().coloredName("JASP_1"), lines, 1);
 	}
 
 	// unlooted, else a loot keeps it up. null = no tab list

@@ -43,7 +43,7 @@ class EntryTitleTest {
 		at(500);
 		tracker.onScoreboard(now, SCOREBOARD);
 		EntryTitle.Text first = title.text(now, 5);
-		assertEquals("§eTopaz 1 Mineshaft", first.title());
+		assertEquals("§eTopaz 1", first.title());
 		// topaz has a fossil
 		assertEquals(List.of("§dFossil"), first.lines());
 		at(1_509);
@@ -104,7 +104,7 @@ class EntryTitleTest {
 	void variantsAndCounts() {
 		tracker.onWorldChange(0);
 		tracker.onScoreboard(0, List.of("§711/21/26 §8m113BD PERI_C"));
-		assertEquals("§2Peridot crystal Mineshaft", title.text(0, 5).title());
+		assertEquals("§2Peridot crystal", title.text(0, 5).title());
 		assertEquals(List.of(), title.text(0, 5).lines(), "no fossil in crystal shafts");
 		assertEquals("§f4 corpses: §93 Lapis§7, §7Tungsten", EntryTitle.corpses(List.of(new Corpse("Lapis", false),
 				new Corpse("Lapis", false), new Corpse("Tungsten", false), new Corpse("Lapis", true))));
@@ -131,7 +131,7 @@ class EntryTitleTest {
 		assertEquals(25, seen.size());
 		assertEquals(List.of("§f3 corpses: §9Lapis§7, §6Umber§7, §7Tungsten", "§dFossil", "§7Mayhem: §fMining Fortune"),
 				seen.get(2).lines());
-		assertEquals("§eTopaz 1 Mineshaft", seen.get(2).title());
+		assertEquals("§eTopaz 1", seen.get(2).title());
 		assertEquals(List.of("§f1 corpse: §bVanguard", "§7Mayhem: §fMining Fortune"), seen.get(3).lines());
 	}
 }
