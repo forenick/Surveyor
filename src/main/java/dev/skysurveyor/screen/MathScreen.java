@@ -23,14 +23,23 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.calc.ColdModel;
+import dev.skysurveyor.calc.FreezeClock;
 import dev.skysurveyor.calc.GameData;
 import dev.skysurveyor.calc.GuideText;
+import dev.skysurveyor.calc.LiveGuide;
 import dev.skysurveyor.calc.MathSheet;
 import dev.skysurveyor.calc.MathSheet.Part;
+import dev.skysurveyor.calc.NumberId;
 import dev.skysurveyor.calc.ShaftModel;
 import dev.skysurveyor.calc.YourNumbers;
 import dev.skysurveyor.calc.YourNumbers.Source;
+import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.data.ShaftNames;
+import dev.skysurveyor.detection.Shaft;
+import dev.skysurveyor.detection.ShaftId;
+import dev.skysurveyor.journal.CorpseCounts;
+import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.money.CoinBreakdown;
 import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.util.Guard;
@@ -57,6 +66,7 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 	private static final int FORMULA_FROM = 560;
 	private static final int RULE = 0x1CFFFFFF;
 	private static final int CHIP_EDGE = 0x30FFFFFF;
+	private static final int LIVE_TICKS = 40;
 	private static final int PICKED = 0x14FFFFFF;
 
 	private final Screen parent;
@@ -69,6 +79,9 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 	private FlowLayout column;
 	private LabelComponent copied;
 	private MathSheet.Sheet sheet;
+	// in a shaft of the picked gem
+	private boolean live;
+	private int ticks;
 	private final Map<String, UIComponent> sections = new HashMap<>();
 
 	public MathScreen(Screen parent, MathSheet.Pick pick) {
@@ -98,7 +111,8 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 		super.tick();
 		Guard.run("math screen tick", () -> {
 			Surveyor.GUIDE.refresh();
-			if (root != null && Surveyor.GUIDE.version() != shown) rebuild();
+			// in a shaft the freeze clock + mining left move
+			if (root != null && (Surveyor.GUIDE.version() != shown || live && ++ticks % LIVE_TICKS == 0)) rebuild();
 		});
 	}
 
@@ -126,8 +140,14 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 		YourNumbers numbers = Surveyor.GUIDE.cachedNumbers();
 		sheet = null;
 		if (guide != null && numbers != null) {
-			if (pick == null) pick = MathSheet.first(guide);
-			sheet = MathSheet.build(guide, numbers, GameData.defaults(), ShaftNames.defaults(), pick, prices());
+			Shaft shaft = Surveyor.TRACKER.currentShaft();
+			ShaftId id = shaft == null ? null : shaft.id();
+			boolean inGem = id != null && id.type() != null && guide.row(id.type()) != null;
+			if (pick == null) pick = inGem ? livePick(guide, shaft) : MathSheet.first(guide);
+			MathSheet.Moment moment = inGem && id.type().equals(pick.code()) ? moment(shaft) : null;
+			live = moment != null;
+			MathSheet.Scope scope = new MathSheet.Scope(LiveGuide.range().displayName(), Surveyor.SETTINGS.get().calculator().minedShafts().count());
+			sheet = MathSheet.build(guide, numbers, GameData.defaults(), ShaftNames.defaults(), pick, prices(), moment, prior(numbers), scope);
 			if (sheet != null) pick = sheet.pick();
 		}
 		root.child(bar(guide));
@@ -161,6 +181,36 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 		body.child(scroll);
 		root.child(body);
 		root.child(footer());
+	}
+
+	// opened from the chip in a shaft: that shaft
+	private static MathSheet.Pick livePick(ShaftModel.Guide guide, Shaft shaft) {
+		String type = shaft.id().type();
+		List<GameData.Layout> layouts = MathSheet.layouts(guide, GameData.defaults(), type);
+		int layout = 0;
+		for (int i = 0; i < layouts.size(); i++) {
+			if (layouts.get(i).variant().equals(shaft.id().variant())) layout = i;
+		}
+		long lapis = shaft.corpses().stream().filter(c -> c.type().equals(CorpseType.LAPIS.label())).count();
+		return new MathSheet.Pick(type, layout, (int) Math.min(ShaftModel.MAX_LAPIS, lapis));
+	}
+
+	private static MathSheet.Moment moment(Shaft shaft) {
+		List<String> keys = new ArrayList<>();
+		Map<String, JournalStats.CorpseCount> counts = CorpseCounts.of(shaft);
+		for (CorpseType type : CorpseType.KEY_LOOT) {
+			JournalStats.CorpseCount count = counts.get(type.label());
+			if (count != null && count.looted() < count.total()) keys.add(type.label());
+		}
+		return new MathSheet.Moment(shaft.id(), List.copyOf(shaft.corpses()), System.currentTimeMillis() - shaft.enteredAt(), List.copyOf(shaft.coldSteps()),
+				shaft.campfiresPlaced().size(), keys);
+	}
+
+	// same as the hud's freeze in: the calculator's freeze, journal deaths till it has one
+	private static Double prior(YourNumbers numbers) {
+		YourNumbers.Num freeze = numbers.num(NumberId.FREEZE);
+		if (freeze != null && freeze.source() != Source.START) return ColdModel.exposure(freeze.value()) / ColdModel.FREEZE_COLD;
+		return FreezeClock.prior(Surveyor.JOURNAL.entries());
 	}
 
 	private static MathSheet.Prices prices() {
@@ -374,6 +424,11 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 				case MathSheet.Sum sum -> box.child(sumRow(sum, nameWidth, formula, numbers, resultWidth));
 				case MathSheet.Say say -> box.child(sayRow(say.parts(), inner));
 				case MathSheet.Walk walk -> box.child(walkTable(walk));
+				case MathSheet.Sub sub -> {
+					LabelComponent label = label("§e" + sub.text());
+					label.margins(Insets.of(4, 1, 0, 0));
+					box.child(label);
+				}
 			}
 		}
 		return box;
@@ -418,7 +473,14 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 		return row;
 	}
 
-	private FlowLayout sayRow(List<Part> parts, int inner) {
+	private UIComponent sayRow(List<Part> parts, int inner) {
+		// plain text wraps, else it runs off at scale 4
+		if (parts.size() == 1 && parts.getFirst().mark() == null && parts.getFirst().jump() == null) {
+			LabelComponent label = label(colourOr(parts.getFirst().text(), "§7"));
+			label.horizontalSizing(Sizing.fixed(inner));
+			label.margins(Insets.vertical(2));
+			return label;
+		}
 		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(LINE));
 		row.verticalAlignment(VerticalAlignment.CENTER);
 		parts(row, parts, "§7");

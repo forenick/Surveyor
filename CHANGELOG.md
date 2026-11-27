@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.2
+
+- Math screen: In a shaft shows the sums behind Freeze in, the entry title, Campfire gain and key corpses, Your numbers how each number is tracked.
+
 ### 0.28.0-alpha.1
 
 - Math screen on the Calculator tab: every sum behind a cell, from the Math chip or a click on a cell. Copy puts it on the clipboard for Discord.

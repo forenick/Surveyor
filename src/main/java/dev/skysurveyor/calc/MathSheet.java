@@ -1,6 +1,7 @@
 package dev.skysurveyor.calc;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -9,7 +10,11 @@ import java.util.function.ToDoubleFunction;
 
 import dev.skysurveyor.calc.YourNumbers.Num;
 import dev.skysurveyor.calc.YourNumbers.Source;
+import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.data.ShaftNames;
+import dev.skysurveyor.detection.Corpse;
+import dev.skysurveyor.detection.Shaft.ColdStep;
+import dev.skysurveyor.detection.ShaftId;
 import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.util.Format;
 
@@ -41,7 +46,7 @@ public final class MathSheet {
 		}
 	}
 
-	public sealed interface Line permits Sum, Say, Walk {
+	public sealed interface Line permits Sum, Say, Walk, Sub {
 	}
 
 	// name = formula = numbers = result. inputs + check = the sum again from its numbers, check null = none
@@ -59,6 +64,10 @@ public final class MathSheet {
 	public record Walk(List<WalkRow> rows) implements Line {
 	}
 
+	// a heading inside a section
+	public record Sub(String text) implements Line {
+	}
+
 	public record Section(String id, int number, String title, String what, Part result, List<Line> lines) {
 	}
 
@@ -68,6 +77,14 @@ public final class MathSheet {
 
 	// tier "Flawless" or "Fine", sell f.e. "insta-sell"
 	public record Prices(String tier, String sell) {
+	}
+
+	// the shaft u are in. keys = key corpse types not looted yet
+	public record Moment(ShaftId id, List<Corpse> corpses, long insideMillis, List<ColdStep> steps, int placed, List<String> keys) {
+	}
+
+	// range = its name, mined = newest mined shafts setting, 0 = the range
+	public record Scope(String range, int minedShafts) {
 	}
 
 	// layouts = names of the gem's layouts, 1 = no chips. fiesta = state in use, null = unknown
@@ -85,6 +102,7 @@ public final class MathSheet {
 				for (Line line : s.lines()) {
 					switch (line) {
 						case Say say -> t.append("   ").append(strip(join(say.parts()))).append('\n');
+						case Sub sub -> t.append("  ").append(sub.text()).append('\n');
 						case Walk walk -> {
 							for (WalkRow row : walk.rows()) {
 								if (row.number() < 0) {
@@ -124,18 +142,30 @@ public final class MathSheet {
 	private final GameData data;
 	private final ShaftNames names;
 	private final Prices prices;
+	private final Moment moment;
+	private final Double prior;
+	private final Scope scope;
 
-	private MathSheet(ShaftModel.Guide g, YourNumbers n, GameData data, ShaftNames names, Prices prices) {
+	private MathSheet(ShaftModel.Guide g, YourNumbers n, GameData data, ShaftNames names, Prices prices, Moment moment, Double prior, Scope scope) {
 		this.g = g;
 		this.n = n;
 		this.data = data;
 		this.names = names;
 		this.prices = prices;
+		this.moment = moment;
+		this.prior = prior;
+		this.scope = scope == null ? new Scope("the range", 0) : scope;
 	}
 
 	// null = gem not in the guide
 	public static Sheet build(ShaftModel.Guide guide, YourNumbers numbers, GameData data, ShaftNames names, Pick pick, Prices prices) {
-		return new MathSheet(guide, numbers, data, names, prices).sheet(pick);
+		return build(guide, numbers, data, names, pick, prices, null, null, null);
+	}
+
+	// moment null = an example moment. prior = journal cold pace for the freeze clock, null = from Freeze after
+	public static Sheet build(ShaftModel.Guide guide, YourNumbers numbers, GameData data, ShaftNames names, Pick pick, Prices prices, Moment moment,
+			Double prior, Scope scope) {
+		return new MathSheet(guide, numbers, data, names, prices, moment, prior, scope).sheet(pick);
 	}
 
 	// the gem's layouts the guide worked out, file order
@@ -188,6 +218,8 @@ public final class MathSheet {
 		sections.add(odds(c));
 		sections.add(campfire(c));
 		sections.add(key(c));
+		sections.add(live(c));
+		sections.add(yours(c));
 		return new Sheet(pick, gem.code(), heading, layoutNames, fiesta, List.copyOf(sections));
 	}
 
@@ -703,6 +735,261 @@ public final class MathSheet {
 		}
 		lines.add(new Say(List.of(Part.of("§7Green from "), num(NumberId.KEY_CLOSE_CALL, coins(g.keyBand())), Part.of("§7."))));
 		return new Section("key", 9, "Key corpse", c.name() + ", looted at the start", Part.of(""), lines);
+	}
+
+	// ---- 10 ----
+	private Section live(Ctx c) {
+		List<Line> lines = new ArrayList<>();
+		boolean real = moment != null;
+		double freeze = n.get(NumberId.FREEZE);
+		double usual = prior != null ? prior : ColdModel.exposure(freeze) / ColdModel.FREEZE_COLD;
+		Moment m = real ? moment : example(c, usual);
+		ShaftModel.Row row = g.row(m.id().type(), m.id().variant());
+		int lapis = lapisOf(m.corpses());
+		String name = shaftName(m.id());
+		double inside = m.insideMillis() / 1000.0;
+		int cold = m.steps().isEmpty() ? 0 : Math.abs(m.steps().getLast().cold());
+		String campfires = m.placed() == 0 ? "no campfire" : m.placed() == 1 ? "1 campfire placed" : m.placed() + " campfires placed";
+		if (real) {
+			lines.add(new Say(List.of(Part.of("§7Your shaft now: " + name + ", " + clock(inside) + " inside, cold " + cold + ", " + GuideText.lapis(lapis)
+					+ ", " + campfires + "."))));
+		} else {
+			lines.add(new Say(List.of(Part.of("§7Example: " + clock(inside) + " inside, cold " + cold + " at your usual pace, " + campfires + ", "
+					+ GuideText.lapis(lapis) + ". In a " + c.row().gem().name() + " shaft it shows yours."))));
+		}
+		// freeze in
+		lines.add(new Sub("Freeze in"));
+		Long at = FreezeClock.freezeAt(m.steps(), prior != null || !real ? usual : null);
+		FreezeClock.Fit fit = FreezeClock.fit(m.steps(), prior != null || !real ? usual : null);
+		Part result = Part.of("");
+		if (at == null || fit == null) {
+			lines.add(new Say(List.of(Part.of("§7Too few cold changes yet to tell, or Surveyor started mid shaft."))));
+		} else {
+			double pace = fit.perCold();
+			if (fit.kept() > 0 && fit.prior() != null) {
+				double w = FreezeClock.PRIOR_WEIGHT;
+				lines.add(new Sum(Part.of("Pace"), "(last steps of +1 cold × their average + " + plainNumber(w) + " × your usual pace) ÷ (steps + "
+						+ plainNumber(w) + ")",
+						List.of(Part.of("(" + fit.kept() + " × " + two(fit.mean()) + "s + " + plainNumber(w) + " × "), usualPart(usual),
+								Part.of(") ÷ " + plainNumber(fit.kept() + w))),
+						Part.of(two(pace) + "s a cold"), false, pace, new double[] {fit.kept(), fit.mean(), fit.prior(), w},
+						x -> (x[0] * x[1] + x[3] * x[2]) / (x[0] + x[3])));
+			} else if (fit.kept() > 0) {
+				lines.add(new Sum(Part.of("Pace"), "average of the last steps of +1 cold", List.of(Part.of(fit.kept() + " steps")),
+						Part.of(two(pace) + "s a cold"), false, pace, new double[] {fit.mean()}, x -> x[0]));
+			} else {
+				lines.add(new Sum(Part.of("Pace"), "your usual pace, no steps yet", List.of(usualPart(usual)), Part.of(two(pace) + "s a cold"), false, pace,
+						new double[] {fit.prior()}, x -> x[0]));
+			}
+			lines.add(new Say(List.of(Part.of("§7The last " + FreezeClock.WINDOW + " steps count, steps under " + plainNumber(FreezeClock.TOO_FAST)
+					+ " or over " + plainNumber(FreezeClock.TOO_SLOW) + " times the middle one left out (mob hits, campfires): " + fit.kept() + " of "
+					+ fit.gaps() + " kept."))));
+			ColdStep last = m.steps().isEmpty() ? new ColdStep(0, 0) : m.steps().getLast();
+			int level = Math.abs(last.cold());
+			double atSeconds = at / 1000.0;
+			lines.add(new Sum(Part.of("Freeze at"), "last cold change + the cold left at the pace",
+					List.of(Part.of(clock(last.millis() / 1000.0) + ", " + Math.max(0, ColdModel.FREEZE_COLD - level) + " cold left × " + two(pace) + "s")),
+					Part.of(clock(atSeconds)), false, atSeconds, new double[] {last.millis() / 1000.0, level, pace},
+					x -> x[1] >= ColdModel.FREEZE_COLD ? x[0] : ColdModel.seconds(ColdModel.exposure(x[0]) + (ColdModel.FREEZE_COLD - x[1]) * x[2])));
+			double in = Math.max(0, atSeconds - inside);
+			lines.add(new Sum(Part.of("Freeze in"), "Freeze at − now", List.of(Part.of(clock(atSeconds) + " − " + clock(inside))), Part.of(dur(in)), true,
+					in, new double[] {atSeconds, inside}, x -> Math.max(0, x[0] - x[1])));
+			result = Part.of(dur(in));
+		}
+		// entry title
+		lines.add(new Sub("Entry title and Shaft gain"));
+		Verdict verdict = Verdict.of(g, n, m.id(), m.corpses());
+		if (verdict == null) {
+			lines.add(new Say(List.of(Part.of(n.ownPace() ? "§7No price for its gems yet."
+					: "§7Shows once your own pace is tracked: Efficiency, Gems per block and ticks from a mined shaft."))));
+		} else {
+			double gain = row.lapis().get(lapis).gain();
+			boolean same = row == c.lr() && lapis == c.k();
+			String text = colour(verdict.gain(), g.band()) + Coins.signed(verdict.gain());
+			lines.add(new Sum(Part.of("Shaft gain"), "the cell for this layout and its Lapis count",
+					List.of(Part.of(name + ", " + GuideText.lapis(lapis) + ": "), Part.of(verdict.text())),
+					same ? jump(Coins.signed(verdict.gain()), "gain") : Part.of(text), false, verdict.gain(), new double[] {gain}, x -> x[0]));
+		}
+		// campfires
+		lines.add(new Sub("Campfire gain"));
+		double setup = Math.min(n.get(NumberId.SETUP), freeze);
+		double freezeMining = freeze - setup;
+		boolean said = false;
+		for (int placed = m.placed(); placed <= m.placed() + 1; placed++) {
+			Double gain = Verdict.campfire(g, n, m.id(), m.corpses(), placed);
+			if (gain == null) {
+				if (!said) lines.add(new Say(List.of(Part.of("§7Needs your own pace and a campfire price."))));
+				said = true;
+				continue;
+			}
+			ShaftModel.Shaft shaft = row.lapis().get(lapis);
+			double after = Math.max(0, shaft.route() - freezeMining);
+			double extra = Math.min(ColdModel.campfireSeconds(freeze, placed + 1), after) - Math.min(ColdModel.campfireSeconds(freeze, placed), after);
+			double cost = g.campfireCost();
+			lines.add(new Sum(Part.of(ordinal(placed + 1) + " campfire"),
+					placed == m.placed() ? "Adds × (Extra rate − Leaving is worth) − Costs" : "same, it adds less",
+					List.of(Part.of(dur(extra) + " × " + hour(shaft.extraSecond()) + " − " + coins(cost))), Part.of(colour(gain, g.band()) + Coins.signed(gain)),
+					false, gain, new double[] {extra, shaft.extraSecond(), cost}, x -> x[0] * x[1] - x[2]));
+		}
+		// keys
+		lines.add(new Sub("Key corpse, looted now"));
+		double left = Verdict.left(g, n, m.id(), m.insideMillis(), m.placed());
+		double route = row.lapis().getFirst().route();
+		double mining = Math.min(freezeMining, route);
+		double done = Math.max(0, inside - setup);
+		double until = Math.min(freezeMining + ColdModel.campfireSeconds(freeze, m.placed()), route);
+		lines.add(new Sum(Part.of("Mining left"), "(Mining time, campfires in − mined so far) ÷ Mining time",
+				List.of(Part.of("(" + dur(until) + " − " + dur(done) + ") ÷ " + dur(mining))), Part.of(Format.percent(left)), false, left,
+				new double[] {until, done, mining}, x -> x[2] <= 0 ? 0 : Math.max(0, (x[0] - x[1]) / x[2])));
+		boolean any = false;
+		for (String type : m.keys()) {
+			Double gain = Verdict.key(g, n, m.id(), m.corpses(), type, left);
+			Double key = g.keyCosts().get(type);
+			if (gain == null || key == null) continue;
+			any = true;
+			double pristine = row.lapis().get(lapis).pristine();
+			double loot = g.keyLoot();
+			lines.add(new Sum(Part.of(type + " key"), "Loot + Pristine × Mining left − Key",
+					List.of(Part.of(coins(loot) + " + " + coins(pristine) + " × " + Format.percent(left) + " − " + coins(key))),
+					Part.of(colour(gain, g.keyBand()) + Coins.signed(gain)), false, gain, new double[] {loot, pristine, left, key},
+					x -> x[0] + x[1] * Math.max(0, x[2]) - x[3]));
+		}
+		if (!any) lines.add(new Say(List.of(Part.of(real && m.keys().isEmpty() ? "§7No key corpse left to loot." : "§7No key price or pace yet."))));
+		return new Section("live", 10, "In a shaft", real ? "your shaft now" : "an example moment", result, lines);
+	}
+
+	// 6:00 inside (half the freeze if shorter), cold at ur usual pace, no campfire, the cell's lapis
+	private Moment example(Ctx c, double pace) {
+		GameData.Gem gem = c.row().gem();
+		ShaftId id = c.layout() == null ? new ShaftId(gem.code(), gem.code(), null) : new ShaftId(c.layout().id(), gem.code(), c.layout().variant());
+		List<Corpse> corpses = new ArrayList<>();
+		for (int i = 0; i < c.k(); i++) corpses.add(new Corpse(CorpseType.LAPIS.label(), true));
+		for (int i = c.k(); i < 2; i++) corpses.add(new Corpse(CorpseType.UMBER.label(), false));
+		double inside = Math.min(EXAMPLE_SECONDS, n.get(NumberId.FREEZE) / 2);
+		List<ColdStep> steps = new ArrayList<>();
+		steps.add(new ColdStep(0, 0));
+		for (int level = 1; level < ColdModel.FREEZE_COLD; level++) {
+			double at = ColdModel.seconds(level * pace);
+			if (at > inside) break;
+			steps.add(new ColdStep(Math.round(at * 1000), -level));
+		}
+		List<String> keys = new ArrayList<>(g.keyCosts().keySet());
+		Collections.sort(keys);
+		return new Moment(id, corpses, Math.round(inside * 1000), steps, 0, keys);
+	}
+
+	// display choice, like the mockup
+	private static final double EXAMPLE_SECONDS = 360;
+
+	private Part usualPart(double usual) {
+		Num freeze = n.num(NumberId.FREEZE);
+		boolean fromFreeze = prior == null || freeze.source() != Source.START;
+		return new Part(two(usual) + "s", Mark.CALCULATED, List.of("§fYour usual cold pace", MARK_LINE[3],
+				"§7" + (fromFreeze ? "From Freeze after, " + clock(n.get(NumberId.FREEZE)) : "From your last freezes in the journal")), null, -1);
+	}
+
+	private static int lapisOf(List<Corpse> corpses) {
+		return (int) Math.min(ShaftModel.MAX_LAPIS, corpses.stream().filter(c -> c.type().equals(CorpseType.LAPIS.label())).count());
+	}
+
+	// "Peridot 2", a gem w/ 1 layout just its name
+	private String shaftName(ShaftId id) {
+		GameData.Layout layout = data.layout(id.id());
+		boolean multi = layout != null && layouts(g, data, id.type()).size() > 1;
+		return multi ? Layouts.name(names, layout) : data.gem(id.type()).name();
+	}
+
+	private static String ordinal(int n) {
+		return switch (n) {
+			case 1 -> "1st";
+			case 2 -> "2nd";
+			case 3 -> "3rd";
+			default -> n + "th";
+		};
+	}
+
+	// ---- 11 ----
+	private Section yours(Ctx c) {
+		List<Line> lines = new ArrayList<>();
+		lines.add(new Say(List.of(Part.of("§7Set by you if typed, else Tracked once there is enough, else Calculated or the Starting value."))));
+		String range = scope.range();
+		String mined = scope.minedShafts() > 0 ? "newest " + scope.minedShafts() + " mined" : range;
+		String freezes = scope.minedShafts() > 0 ? "your newest" : range;
+		String every = "every shaft";
+		String state = n.fiesta().now() == null ? "" : ", per Fiesta state";
+		lines.add(new Sub("How you play"));
+		yourLine(lines, NumberId.SPAWN, "middle per session with " + Learner.MIN_SESSION_SPAWNS + " spawns, then middle of the sessions", range);
+		yourLine(lines, NumberId.NOT_MINING, "entry to next entry after a skip, minus the spawn, from " + Learner.MIN_SPAWNS, range);
+		yourLine(lines, NumberId.BACK_MINED, "exit of a mined shaft to next entry, minus the spawn, from " + Learner.MIN_BACK, range);
+		lines.add(new Say(List.of(Part.of("§7Both leave out gaps with a saved break and gaps over " + Learner.MAX_CYCLE_MILLIS / 60_000
+				+ " minutes. A skip is under " + Learner.SKIPPED_MILLIS / 60_000 + " minutes inside."))));
+		yourLine(lines, NumberId.COINS_PER_SPAWN, "coins mined outside shafts ÷ spawns, from " + Learner.MIN_SPAWNS + state, range);
+		yourLine(lines, NumberId.EFFICIENCY, "blocks against nonstop mining, from the 1st gem block, middle", mined);
+		yourLine(lines, NumberId.SETUP, "entry to the 1st gem block, middle", mined);
+		yourLine(lines, NumberId.BOOST, "time in Mining Speed Boost ÷ mining time, middle", mined);
+		yourLine(lines, NumberId.LAPIS_LOOT, "average loot per Lapis corpse, Pristine out, from " + Learner.MIN_CORPSES, range);
+		yourLine(lines, NumberId.OTHER, "Glossy, Scrap, Fossil Essence and the rest ÷ minutes inside, middle" + state, mined);
+		lines.add(new Sub("Your gear"));
+		for (int strength : data.strengths()) {
+			yourLine(lines, YourNumbers.ticksOf(strength), "middle per gem since the newest patch, else from your mining speed", mined);
+		}
+		if (n.speed() != null) {
+			Num speed = n.speed();
+			lines.add(new Sum(Part.of("Mining speed"), "Strength × 30 ÷ Ticks of your shafts since the newest patch, middle", List.of(Part.of(mined)),
+					numPart(speed, Format.number(Math.round(speed.value())), "Mining speed", ""), false, speed.value(), null, null));
+		}
+		yourLine(lines, NumberId.BOOST_TICKS, "middle on Jasper and BP9 gems since the newest patch", mined);
+		yourLine(lines, NumberId.LOST_TICKS, "(Ticks − R × Ticks in boost) ÷ (R − 1), R = blocks a second in boost ÷ out, middle, needs "
+				+ Learner.MIN_BOOST_BLOCKS + " blocks in boost", mined);
+		yourLine(lines, NumberId.SPREAD, "spread blocks ÷ own blocks, middle", mined);
+		yourLine(lines, NumberId.GEMS_PER_BLOCK, "Fine × 6400 ÷ (blocks × (1 + 79 × Flawed share)), middle" + state, mined);
+		yourLine(lines, NumberId.FLAWED, "Flawed ÷ (Rough + Flawed) − 1% per looted corpse, middle", mined);
+		lines.add(new Sub("Your shafts"));
+		yourLine(lines, NumberId.FREEZE, "cold pace of your deaths to the cold, " + ColdModel.CAMPFIRE_COLD + " more cold per full campfire, middle", freezes);
+		yourLine(lines, NumberId.CAMPFIRE, ColdModel.CAMPFIRE_COLD + " more cold at your Freeze after pace", "Freeze after");
+		yourLine(lines, NumberId.SPAWN_GEM, "your spawn gem's share of the shafts its portals gave, from " + Learner.MIN_SHAFTS, range);
+		yourLine(lines, NumberId.EXTRA_CORPSE, "shafts with an extra corpse, from " + Learner.MIN_SHAFTS, every);
+		yourLine(lines, NumberId.LAPIS_SHARE, "Lapis ÷ corpses, Vanguard out, from " + Learner.MIN_SHAFTS + " shafts", every);
+		yourLine(lines, NumberId.EXTRA_ROLL, "corpses with a bonus drop, from " + Learner.MIN_LOOTS, every);
+		yourLine(lines, NumberId.KEY_LOOT, "wiki loot table at your prices, or your average from " + Learner.MIN_KEY_CORPSES, "Settings, Journal");
+		yourLine(lines, NumberId.CLOSE_CALL, "a gain from 0 up to this shows yellow", "");
+		yourLine(lines, NumberId.KEY_CLOSE_CALL, "the same for key corpses", "");
+		if (c.layout() != null) {
+			YourNumbers.LayoutNum ln = n.layouts().get(c.layout().id());
+			lines.add(new Sub("Layout " + strip(c.name())));
+			String group = Layouts.groupName(names, c.layout(), data);
+			lines.add(new Sum(Part.of("Efficiency"), "middle of your last " + Layouts.LAST_SHAFTS + " mined shafts on " + group + ", from "
+					+ Layouts.MIN_SHAFTS + ", else your level", List.of(Part.of(rests(ln.efficiency(), "every mined shaft"))),
+					numPart(ln.efficiency(), Layouts.format(ln.efficiency().value()), group + " efficiency", ""), false, ln.efficiency().value(), null, null));
+			Num route = ln.route();
+			lines.add(new Sum(Part.of("Route"), "middle of the last " + Layouts.LAST_SHAFTS + " you left with cold to spare (warmer than "
+					+ Layouts.ROUTE_COLD + "), from " + Layouts.MIN_ROUTE_SHAFTS + ", else simulated",
+					List.of(Part.of(rests(route, "every mined shaft"))), numPart(route, route.value() > 0 ? Layouts.formatRoute(route.value()) : "no limit",
+							Layouts.routeName(names, c.layout()) + " route", routeHint(route)),
+					false, route.value(), null, null));
+			boolean tracked = ln.gemShafts() >= Layouts.MIN_GEM_SHAFTS;
+			String gem = c.row().gem().name();
+			lines.add(new Sum(Part.of("Odds"), "share of the " + gem + " shafts, from " + Layouts.MIN_GEM_SHAFTS + ", even until then",
+					List.of(Part.of(ln.seen() + " of " + ln.gemShafts() + " " + gem + " shafts")),
+					new Part(Format.percent(c.weight()), tracked ? Mark.TRACKED : Mark.CALCULATED,
+							List.of("§f" + strip(c.name()) + " odds", MARK_LINE[tracked ? 0 : 3]), null, -1),
+					false, c.weight(), null, null));
+		}
+		return new Section("yours", 11, "Your numbers", "", Part.of(""), lines);
+	}
+
+	private void yourLine(List<Line> lines, NumberId id, String how, String from) {
+		Num num = n.num(id);
+		if (num == null) return;
+		lines.add(new Sum(Part.of(id.displayName()), how, from.isEmpty() && num.basis() == 0 ? List.of() : List.of(Part.of(rests(num, from))),
+				num(id, id.format(num.value())), false, num.value(), null, null));
+	}
+
+	// "38 spawns, Last 5 sessions"
+	private static String rests(Num num, String from) {
+		if (num.basis() <= 0) return from;
+		String what = num.basis() + " " + unit(num);
+		return from.isEmpty() ? what : what + ", " + from;
 	}
 
 	// ---- parts ----

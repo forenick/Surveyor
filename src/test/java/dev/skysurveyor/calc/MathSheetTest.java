@@ -1,5 +1,6 @@
 package dev.skysurveyor.calc;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -12,6 +13,9 @@ import dev.skysurveyor.calc.YourNumbers.LayoutNum;
 import dev.skysurveyor.calc.YourNumbers.Num;
 import dev.skysurveyor.calc.YourNumbers.Source;
 import dev.skysurveyor.data.ShaftNames;
+import dev.skysurveyor.detection.Corpse;
+import dev.skysurveyor.detection.Shaft.ColdStep;
+import dev.skysurveyor.detection.ShaftId;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -83,7 +87,7 @@ class MathSheetTest {
 						for (MathSheet.Line line : section.lines()) {
 							if (!(line instanceof Sum sum) || sum.check() == null) continue;
 							double again = sum.check().applyAsDouble(sum.inputs());
-							assertEquals(sum.value(), again, 1e-6 * Math.max(1, Math.abs(sum.value())), what + " " + section.title() + " " + sum.name().text());
+							assertEquals(sum.value(), again, Math.max(1e-3, 1e-6 * Math.abs(sum.value())), what + " " + section.title() + " " + sum.name().text());
 						}
 					}
 					String plain = sheet.plain();
@@ -125,6 +129,65 @@ class MathSheetTest {
 		double best = g.walk().stream().mapToDouble(ShaftModel.Step::loop).max().orElseThrow();
 		assertEquals(g.leaving(), Math.max(best, 0), 1e-9);
 		for (int i = 1; i < g.walk().size(); i++) assertTrue(g.walk().get(i - 1).rate() >= g.walk().get(i).rate());
+	}
+
+	// example moment: cold at the usual pace, so it freezes at freeze after
+	@Test
+	void exampleMomentFreezesOnTime() {
+		YourNumbers n = seeded();
+		ShaftModel.Guide g = guide(n);
+		double freeze = n.get(NumberId.FREEZE);
+		MathSheet.Sheet sheet = MathSheet.build(g, n, DATA, NAMES, new MathSheet.Pick("PERI", 1, 2), PRICES, null, null, null);
+		assertEquals(freeze, last(sheet, "live", "Freeze at").value(), 1.5);
+		ShaftId id = new ShaftId("PERI_2", "PERI", "2");
+		List<Corpse> corpses = List.of(new Corpse("Lapis", true), new Corpse("Lapis", true));
+		assertEquals(Verdict.of(g, n, id, corpses).gain(), last(sheet, "live", "Shaft gain").value(), 1e-9);
+		assertEquals(Verdict.campfire(g, n, id, corpses, 0), last(sheet, "live", "1st campfire").value(), 1e-9);
+		assertEquals(Verdict.campfire(g, n, id, corpses, 1), last(sheet, "live", "2nd campfire").value(), 1e-9);
+		double left = Verdict.left(g, n, id, 360_000, 0);
+		assertEquals(left, last(sheet, "live", "Mining left").value(), 1e-12);
+		assertEquals(Verdict.key(g, n, id, corpses, "Tungsten", left), last(sheet, "live", "Tungsten key").value(), 1e-9);
+	}
+
+	// a real shaft: uneven steps, a mob hit, a campfire placed
+	@Test
+	void liveMomentIsTheHuds() {
+		YourNumbers n = seeded();
+		ShaftModel.Guide g = guide(n);
+		double prior = ColdModel.exposure(n.get(NumberId.FREEZE)) / ColdModel.FREEZE_COLD;
+		List<ColdStep> steps = new ArrayList<>();
+		steps.add(new ColdStep(2_000, 0));
+		long at = 2_000;
+		for (int cold = 1; cold <= 30; cold++) {
+			at += cold == 12 ? 1_000 : 9_000 + (cold % 3) * 1_500;
+			steps.add(new ColdStep(at, -(cold == 12 ? cold + 2 : cold > 12 ? cold + 2 : cold)));
+		}
+		ShaftId id = new ShaftId("CITR_2", "CITR", "2");
+		List<Corpse> corpses = List.of(new Corpse("Lapis", true), new Corpse("Tungsten", false), new Corpse("Umber", true));
+		long inside = at + 4_000;
+		MathSheet.Moment moment = new MathSheet.Moment(id, corpses, inside, steps, 1, List.of("Tungsten"));
+		MathSheet.Sheet sheet = MathSheet.build(g, n, DATA, NAMES, new MathSheet.Pick("CITR", 1, 1), PRICES, moment, prior,
+				new MathSheet.Scope("Last 5 sessions", 5));
+		Long freezeAt = FreezeClock.freezeAt(steps, prior);
+		assertEquals(freezeAt / 1000.0, last(sheet, "live", "Freeze at").value(), 1e-9);
+		assertEquals(Math.max(0, freezeAt - inside) / 1000.0, last(sheet, "live", "Freeze in").value(), 1e-9);
+		assertEquals(Verdict.campfire(g, n, id, corpses, 1), last(sheet, "live", "2nd campfire").value(), 1e-9);
+		assertEquals(Verdict.campfire(g, n, id, corpses, 2), last(sheet, "live", "3rd campfire").value(), 1e-9);
+		double left = Verdict.left(g, n, id, inside, 1);
+		assertEquals(left, last(sheet, "live", "Mining left").value(), 1e-12);
+		assertEquals(Verdict.key(g, n, id, corpses, "Tungsten", left), last(sheet, "live", "Tungsten key").value(), 1e-9);
+		assertTrue(sheet.section("live").lines().stream().noneMatch(l -> l instanceof Sum sum && sum.name().text().equals("Umber key")));
+		for (MathSheet.Line line : sheet.section("live").lines()) {
+			if (line instanceof Sum sum && sum.check() != null) // freeze clock rounds to ms
+			assertEquals(sum.value(), sum.check().applyAsDouble(sum.inputs()), 1e-3, sum.name().text());
+		}
+		// your numbers: every number once, its own value
+		for (NumberId num : NumberId.values()) {
+			Sum line = sheet.section("yours").lines().stream().filter(l -> l instanceof Sum sum && sum.name().text().equals(num.displayName()))
+					.map(l -> (Sum) l).findFirst().orElseThrow();
+			assertEquals(n.get(num), line.value(), 0, num.name());
+		}
+		assertTrue(sheet.plain().contains("Layout Citrine 2"));
 	}
 
 	private static Sum last(MathSheet.Sheet sheet, String section, String name) {

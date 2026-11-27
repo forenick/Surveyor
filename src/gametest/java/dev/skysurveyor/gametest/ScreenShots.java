@@ -303,6 +303,10 @@ public class ScreenShots implements FabricClientGameTest {
 			shot(context, "math-coins-scale" + scale);
 			clickLabel(context, "Key corpse");
 			shot(context, "math-key-scale" + scale);
+			clickLabel(context, "In a shaft");
+			shot(context, "math-live-scale" + scale);
+			clickLabel(context, "Your numbers");
+			shot(context, "math-yours-scale" + scale);
 			clickButton(context, "Copy");
 			shot(context, "math-copied-scale" + scale);
 			String copied = context.computeOnClient(mc -> mc.keyboardHandler.getClipboard());
@@ -316,6 +320,12 @@ public class ScreenShots implements FabricClientGameTest {
 		} else {
 			scrollIn(context, label("Shaft gain"), -12);
 			shot(context, "math-scrolled-scale" + scale);
+			reveal(context, label("In a shaft"), "In a shaft");
+			scrollIn(context, label("In a shaft"), -6);
+			shot(context, "math-live-scale" + scale);
+			reveal(context, label("Your gear"), "Your gear");
+			scrollIn(context, label("Your gear"), -6);
+			shot(context, "math-yours-scale" + scale);
 		}
 		clickButton(context, "Close");
 		context.waitTicks(10);

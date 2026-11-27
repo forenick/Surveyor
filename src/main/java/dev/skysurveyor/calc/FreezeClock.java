@@ -46,6 +46,16 @@ public final class FreezeClock {
 
 	// null = too few changes
 	static Double perCold(List<ColdStep> steps, Double prior) {
+		Fit fit = fit(steps, prior);
+		return fit == null ? null : fit.perCold();
+	}
+
+	// the pace + what went in, for the math screen. kept of gaps, mean = of the kept ones, prior null = none
+	public record Fit(double perCold, int kept, int gaps, double mean, Double prior) {
+	}
+
+	// null = too few changes
+	public static Fit fit(List<ColdStep> steps, Double prior) {
 		List<Double> gaps = new ArrayList<>();
 		// 1st value = when the scoreboard showed up
 		for (int i = Math.max(2, steps.size() - WINDOW); i < steps.size(); i++) {
@@ -65,8 +75,14 @@ public final class FreezeClock {
 				count++;
 			}
 		}
-		if (prior != null) return (sum + PRIOR_WEIGHT * prior) / (count + PRIOR_WEIGHT);
-		return count < MIN_STEPS ? null : sum / count;
+		double mean = count == 0 ? 0 : sum / count;
+		if (prior != null) return new Fit((sum + PRIOR_WEIGHT * prior) / (count + PRIOR_WEIGHT), count, gaps.size(), mean, prior);
+		return count < MIN_STEPS ? null : new Fit(sum / count, count, gaps.size(), mean, null);
+	}
+
+	// ms since entry the pace + last step give, same as freezeAt
+	public static long freezeAt(ColdStep last, double perCold) {
+		return at(last.millis(), level(last), perCold);
 	}
 
 	// null = none
