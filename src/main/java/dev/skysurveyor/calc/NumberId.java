@@ -39,7 +39,7 @@ public enum NumberId {
 	EXTRA_CORPSE("extra_corpse", "Extra corpse", Segment.SHAFTS, Kind.PERCENT, "Share of your shafts with an extra corpse"),
 	LAPIS_SHARE("lapis_share", "Lapis share", Segment.SHAFTS, Kind.PERCENT, "Share of your corpses that are Lapis"),
 	KEY_LOOT("key_loot", "Key corpse loot", Segment.SHAFTS, Kind.COINS,
-			"What an Umber or Tungsten corpse's loot is worth on average, Pristine not counted. Change it in Settings, Shaft guide"),
+			"What an Umber or Tungsten corpse's loot is worth on average, Pristine not counted. Change it in Settings, Calculator"),
 	EXTRA_ROLL("extra_roll", "Extra loot roll", Segment.SHAFTS, Kind.PERCENT,
 			"Share of your corpses with a +1 bonus drop: Gifts from the Departed and corpse milestones"),
 	CLOSE_CALL("close_call", "Close call", Segment.SHAFTS, Kind.COINS,

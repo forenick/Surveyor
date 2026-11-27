@@ -51,7 +51,7 @@ public class ScreenShots implements FabricClientGameTest {
 				context.waitTicks(10);
 				context.takeScreenshot("stats-scale" + scale);
 
-				clickButton(context, "Guide");
+				clickButton(context, "Calculator (WIP)");
 				context.waitTicks(10);
 				context.takeScreenshot("guide-scale" + scale);
 				hoverCell(context, "Peridot", 5);
@@ -138,7 +138,7 @@ public class ScreenShots implements FabricClientGameTest {
 			Surveyor.MONEY.refresh();
 			context.setScreen(JournalScreen::new);
 			context.waitTicks(20);
-			clickButton(context, "Guide");
+			clickButton(context, "Calculator (WIP)");
 			context.waitTicks(20);
 			context.takeScreenshot("guide-fresh-scale" + scale);
 			hoverLabel(context, STARTING);

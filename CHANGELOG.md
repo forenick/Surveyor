@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.27.0-alpha.28
+- The Guide tab is now Calculator (WIP), in Settings and Edit HUD too
+
 ### 0.27.0-alpha.27
 - Guide: a line on top says what is still missing while the list runs on starting values
 

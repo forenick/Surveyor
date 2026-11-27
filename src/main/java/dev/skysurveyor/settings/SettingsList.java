@@ -121,17 +121,17 @@ public final class SettingsList {
 							new Toggle("Mine or skip", "A last line on the title once the corpses show: Mine, Skip or Close call, "
 									+ "with what mining it makes over leaving. Shows once your mining is tracked.",
 									s -> s.entryTitle().isVerdict(), (s, v) -> s.withEntryTitle(s.entryTitle().withVerdict(v)), NO_TITLE))),
-					new Section("Shaft guide", List.of(
-							new Choice<>("Key corpse loot", "What an Umber or Tungsten corpse's loot is worth on the Guide tab and the HUD.", List.of(
+					new Section("Calculator (WIP)", List.of(
+							new Choice<>("Key corpse loot", "What an Umber or Tungsten corpse's loot is worth on the Calculator tab and the HUD.", List.of(
 									new Option<>(KeyLoot.WIKI, "Wiki table", "The wiki's loot table at your prices."),
 									new Option<>(KeyLoot.OWN, "Your own average", "Your own corpses, once you've looted 20. The wiki's table until then."),
 									new Option<>(KeyLoot.PRISTINE_ONLY, "Pristine only", "No loot, only the Pristine it gives.")),
 									s -> s.calculator().keyLoot(), (s, v) -> s.withCalculator(s.calculator().withKeyLoot(v))),
 							new Choice<>("Mining numbers from", "Which mined shafts your Efficiency, ticks, Gems per block and the other "
-									+ "mining numbers on the Guide tab come from. Spawn numbers always follow the range picked there.", List.of(
+									+ "mining numbers on the Calculator tab come from. Spawn numbers always follow the range picked there.", List.of(
 									new Option<>(MinedShafts.NEWEST_5, "Newest 5 mined shafts", "Whatever the session. New gear shows after about 3 mined shafts."),
 									new Option<>(MinedShafts.NEWEST_10, "Newest 10 mined shafts", "Steadier. New gear shows after about 6 mined shafts."),
-									new Option<>(MinedShafts.RANGE, "The range", "The sessions picked on the Guide tab, like your spawn numbers.")),
+									new Option<>(MinedShafts.RANGE, "The range", "The sessions picked on the Calculator tab, like your spawn numbers.")),
 									s -> s.calculator().minedShafts(), (s, v) -> s.withCalculator(s.calculator().withMinedShafts(v))))),
 					new Section("Waypoints", List.of(
 							new Toggle("Fossil waypoints", "A box around the fossil you can mine for Fossil Essence, seen through walls, "

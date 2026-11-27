@@ -192,7 +192,7 @@ final class GuidePanel {
 			int mined = minedShafts();
 			tip(word, List.of("§f" + RANGE_WORD, "§7Which sessions your spawn numbers come from", "§7Recent sessions follow how you play now,",
 					"§7more sessions give steadier numbers", mined > 0 ? "§8Mining numbers use your newest " + mined + " mined shafts" : "§8Mining numbers use it too",
-					"§8Change that in Settings, Shaft guide", "§8Corpse odds always use every shaft"));
+					"§8Change that in Settings, Calculator", "§8Corpse odds always use every shaft"));
 			row.child(word);
 		}
 		StatsRange now = LiveGuide.range();
@@ -1075,7 +1075,7 @@ final class GuidePanel {
 				lines.add("§9Calculated §f" + value);
 				lines.add("§8" + switch (id) {
 					case CAMPFIRE -> "From your freeze time";
-					case KEY_LOOT -> Surveyor.SETTINGS.get().calculator().keyLoot() == KeyLoot.PRISTINE_ONLY ? "Pristine only (Settings, Shaft guide)"
+					case KEY_LOOT -> Surveyor.SETTINGS.get().calculator().keyLoot() == KeyLoot.PRISTINE_ONLY ? "Pristine only (Settings, Calculator)"
 							: "The wiki's loot table at your prices";
 					default -> "From your ticks on the gems you mined";
 				});

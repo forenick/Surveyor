@@ -548,7 +548,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		title.horizontalSizing(Sizing.fixed(font.width("Shaft Journal")));
 		title.margins(Insets.of(0, 0, 2, 8));
 		List<ButtonComponent> tabs = List.of(tabButton("Overview", Tab.OVERVIEW), tabButton("Session", Tab.SESSION),
-				tabButton("Stats", Tab.STATS), tabButton("Guide", Tab.GUIDE));
+				tabButton("Stats", Tab.STATS), tabButton("Calculator §7(WIP)", Tab.GUIDE));
 		IconButton editHud = new IconButton(Component.literal("Edit HUD"), MOVE_ICON, 8, 8,
 				b -> minecraft.gui.setScreen(new EditHudScreen(this, Surveyor.HUD)));
 		IconButton settings = new IconButton(Component.literal("§fSettings"), SETTINGS_ICON, 8, 8,

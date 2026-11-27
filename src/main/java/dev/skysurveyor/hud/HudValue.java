@@ -76,7 +76,7 @@ public enum HudValue {
 		SESSION("Shafts and loot"),
 		SHAFT("Current shaft"),
 		// this shaft only, nothing after it
-		GUIDE("Shaft guide"),
+		GUIDE("Calculator (WIP)"),
 		MONEY("Coins"),
 		CONSUMABLES("Consumables"),
 		OTHER("Other"),
@@ -545,7 +545,7 @@ public enum HudValue {
 					+ "the later you loot it.";
 			case CAMPFIRE_GAIN -> "What one more campfire makes over leaving: its extra minutes of mining, minus its cost. A 2nd "
 					+ "adds less.";
-			case SHAFT_GAIN -> "What mining this shaft makes over leaving, by its gem and Lapis corpses, like the Guide tab. "
+			case SHAFT_GAIN -> "What mining this shaft makes over leaving, by its gem and Lapis corpses, like the Calculator tab. "
 					+ "- outside a gem shaft and until your mining is tracked.";
 			case FREEZE_IN -> "Time until you freeze in this shaft, from how fast your Cold builds here. Starts from your earlier "
 					+ "freezes and moves when a campfire warms you. - outside a shaft.";

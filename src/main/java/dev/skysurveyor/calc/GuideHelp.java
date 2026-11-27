@@ -8,7 +8,7 @@ import dev.skysurveyor.mining.Efficiency;
 // the guide tab explained, behind How it works (nick 11-27). his text to edit
 public final class GuideHelp {
 	public static final String BUTTON = "How it works";
-	public static final String TITLE = "How the Guide works";
+	public static final String TITLE = "How the Calculator works";
 
 	private GuideHelp() {
 	}
