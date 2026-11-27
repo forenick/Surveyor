@@ -104,10 +104,15 @@ public class ScreenShots implements FabricClientGameTest {
 
 				clickButton(context, "Calculator (WIP)");
 				context.waitTicks(10);
+				// your numbers folded
 				context.takeScreenshot("guide-scale" + scale);
-				hoverCell(context, "Peridot", 5);
+				// name, then 0 to 4 lapis: 2 lapis
+				hoverCell(context, "Peridot", 3);
 				context.waitTicks(5);
 				context.takeScreenshot("guide-cell-scale" + scale);
+				hoverLabel(context, "Your call");
+				context.waitTicks(5);
+				context.takeScreenshot("guide-legend-scale" + scale);
 				hoverLabel(context, "All-time");
 				context.waitTicks(5);
 				context.takeScreenshot("guide-range-scale" + scale);
@@ -117,29 +122,45 @@ public class ScreenShots implements FabricClientGameTest {
 				hoverLabel(context, "Peridot");
 				context.waitTicks(5);
 				context.takeScreenshot("guide-gem-scale" + scale);
-				// below the fold on 3 + 4
 				if (scale == 2) {
-					hoverLabel(context, "Gems per block");
-					context.waitTicks(5);
-					context.takeScreenshot("guide-number-scale" + scale);
 					hoverLabel(context, "Mining Fiesta");
 					context.waitTicks(5);
 					context.takeScreenshot("guide-fiesta-scale" + scale);
 				}
 				// the explanation, closed by default
-				clickLabel(context, "How it works");
+				clickLabel(context, "? How it works");
 				context.waitTicks(10);
 				context.takeScreenshot("guide-help-scale" + scale);
-				clickLabel(context, "How it works");
+				clickLabel(context, "? How it works");
 				context.waitTicks(5);
-				// your numbers bar: view chips left, reset all right
+				// numbers open: show, view chips, legend, reset all
+				// below the fold on 3 + 4
+				if (scale > 2) scrollTo(context, "Your numbers");
+				clickLabel(context, "Show");
+				context.waitTicks(10);
+				context.takeScreenshot("guide-open-scale" + scale);
 				scrollTo(context, "Your numbers");
 				context.takeScreenshot("guide-numbers-scale" + scale);
+				// below the fold on 3 + 4
+				if (scale == 2) {
+					hoverLabel(context, "Gems per block");
+					context.waitTicks(5);
+					context.takeScreenshot("guide-number-scale" + scale);
+					hoverLabel(context, "Shafts of your spawn gem, Peridot");
+					context.waitTicks(5);
+					context.takeScreenshot("guide-spawn-gem-scale" + scale);
+					hoverLabel(context, "Campfire adds");
+					context.waitTicks(5);
+					context.takeScreenshot("guide-campfire-adds-scale" + scale);
+					parkCursor(context);
+				}
 				// asks twice
 				clickButton(context, "Reset all");
 				context.waitTicks(5);
 				context.takeScreenshot("guide-reset-scale" + scale);
-				// efficiency per layout: closed, under the numbers once open. opening lets go of the reset
+				// per layout + past shafts open on their own, numbers closed
+				clickLabel(context, "Hide");
+				context.waitTicks(10);
 				clickLabel(context, "Per layout");
 				context.waitTicks(10);
 				scrollDown(context);
@@ -236,6 +257,13 @@ public class ScreenShots implements FabricClientGameTest {
 			context.waitTicks(5);
 			context.takeScreenshot("guide-fresh-tip-scale" + scale);
 			parkCursor(context);
+			if (scale == 2) {
+				clickLabel(context, "Show");
+				context.waitTicks(10);
+				context.takeScreenshot("guide-fresh-open-scale" + scale);
+				clickLabel(context, "Hide");
+				context.waitTicks(5);
+			}
 		}
 		setScale(context, 2);
 		context.setScreen(() -> new SettingsScreen(null));

@@ -4,14 +4,14 @@ public final class GuideText {
 	private GuideText() {
 	}
 
-	// how players write it: 2l (nick 11-26)
+	// plain words, "1l" read as "11" (review 11-27)
 	public static String lapis(int count) {
-		return count + "l";
+		return count + " Lapis";
 	}
 
-	// "Always", 3l+, 4l bc 4 is max
+	// "Always" or "3 Lapis", the column says from
 	public static String from(int count) {
-		return count == 0 ? "Always" : count >= ShaftModel.MAX_LAPIS ? lapis(count) : lapis(count) + "+";
+		return count == 0 ? "Always" : lapis(count);
 	}
 
 	// 1st green count, like the headline + the share (nick 11-26, same as his sheet)

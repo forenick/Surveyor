@@ -141,19 +141,19 @@ class ShaftModelTest {
 		assertEquals("§e", GuideText.colour(0, 1_000_000));
 		assertEquals("§e", GuideText.colour(999_999, 1_000_000));
 		assertEquals("§a", GuideText.colour(1_000_000, 1_000_000));
-		// how players write them
-		assertEquals("2l", GuideText.lapis(2));
+		// plain words
+		assertEquals("2 Lapis", GuideText.lapis(2));
 		assertEquals("Always", GuideText.from(0));
-		assertEquals("3l+", GuideText.from(3));
-		assertEquals("4l", GuideText.from(4));
+		assertEquals("3 Lapis", GuideText.from(3));
+		assertEquals("4 Lapis", GuideText.from(4));
 		assertEquals("§7Never", GuideText.campfire(guide.row("JASP"), guide.band()));
 		ShaftModel.Guide freeFire = ShaftModel.run(numbers(nick(), "PERI"), PRICES, 0.0, DATA);
 		// campfire = 1st green count too (nick 11-26). free one: +483k at 0 is yellow, over 1M from 3 (+1.23M)
-		assertEquals("§a3l+", GuideText.campfire(freeFire.row("JASP"), freeFire.band()));
+		assertEquals("§a3 Lapis", GuideText.campfire(freeFire.row("JASP"), freeFire.band()));
 		assertEquals("§aAlways", GuideText.campfire(freeFire.row("JASP"), 400_000));
 		// mine from = 1st green cell (nick 11-26). peridot +591k at 1 lapis is yellow, +1.27M at 2
-		assertEquals("§a2l+", GuideText.mineFrom(guide.row("PERI")));
-		assertEquals("§a1l+", GuideText.mineFrom(guide.row("JASP")));
+		assertEquals("§a2 Lapis", GuideText.mineFrom(guide.row("PERI")));
+		assertEquals("§a1 Lapis", GuideText.mineFrom(guide.row("JASP")));
 		assertEquals("§cSkip", GuideText.mineFrom(guide.row("JADE")));
 		Map<NumberId, Double> lowBand = nick();
 		lowBand.put(NumberId.CLOSE_CALL, 250_000.0);

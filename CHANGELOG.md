@@ -4,6 +4,13 @@
 
 ## Unreleased
 
+### 0.27.0-alpha.35
+- Calculator: a line above the table says what a cell is and what green, yellow and red mean
+- Calculator: Lapis columns under "Lapis corpses", Mine from and Campfire say "1 Lapis" instead of "1l+"
+- Calculator: 4 tiles, Freeze after, Campfire adds and Spawn gem are in Your numbers
+- Calculator: Ticks and Inside / h moved into the gem's hover
+- Calculator: Your numbers folds to one bar that counts them, Show opens them
+- Calculator: "? How it works" and its text match the new page
 ### 0.27.0-alpha.34
 - New Settings page: Coins, In a shaft, Journal, HUD and Bug reports
 - Each setting says in one line what your pick does

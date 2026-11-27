@@ -22,20 +22,20 @@ public final class GuideHelp {
 
 	// minedShafts = newest mined shafts behind the mining numbers, 0 = the range
 	public static List<Block> blocks(int minedShafts) {
-		String lapis = GuideText.lapis(0) + " to " + GuideText.lapis(ShaftModel.MAX_LAPIS);
 		// counts from the learner so the text cant drift
 		long minutes = Efficiency.RECORD_MILLIS / 60_000;
 		return List.of(
 				block("The list",
-						"A row is a shaft type. A column is how many Lapis corpses it has, " + lapis + ".",
+						"A row is a shaft type. The columns under Lapis corpses are how many it has, 0 to " + ShaftModel.MAX_LAPIS + ".",
 						"A cell is what mining that shaft makes over leaving it and spawning the next one. The time it takes is counted.",
-						"§aGreen§7: mine it. §eYellow§7: a small gain, your call. §cRed§7: skip it.",
-						"Mine from is the first green count. Campfire and the key columns read the same way."),
+						"§aGreen§7: mine it. §eYellow§7: a small gain, your call. §cRed§7: skip it. The line above the list says the same.",
+						"Mine from is the first green count. Campfire and the key columns read the same way.",
+						"Hover a cell for how it adds up, a gem for its ticks, price and coins per hour inside."),
 				block("Leaving is worth",
 						"What you make per hour when you leave every shaft that isn't green and spawn the next one.",
 						"Every cell is measured against it. Red doesn't mean a shaft pays badly, only that spawning pays you more."),
 				new Block("Your numbers", List.of(
-						new Line(null, "The list is worked out from the numbers under it."),
+						new Line(null, "The list is worked out from your numbers. Show in the Your numbers bar opens them, the bar counts them by where they come from."),
 						new Line(Source.TRACKED, "from your own shafts"),
 						new Line(Source.SET, "typed by you, used until you undo it"),
 						new Line(Source.START, "a general number, used until yours is tracked"),
@@ -51,7 +51,7 @@ public final class GuideHelp {
 						"A line on top of the list says what is still missing.",
 						"Every shaft after that makes them steadier."),
 				block("When a number looks wrong",
-						"Hover it for what it is and how many shafts it comes from.",
+						"Open Your numbers and hover it for what it is and how many shafts it comes from.",
 						"Click it and type your own. Right-click it to undo.",
 						"Past shafts compares what your mined shafts made with what the list said.",
 						// a median flips once the new ones are the bigger half
