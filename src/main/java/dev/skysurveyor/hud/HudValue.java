@@ -184,10 +184,10 @@ public enum HudValue {
 		static final List<String> SHAFTS = shafts();
 		static final List<String> CORPSES = CorpseType.ORDER.stream().map(HudValue::targetTag).toList();
 		// Add line order, docs/hud-rethink.md
-		static final List<HudValue> LISTED = List.of(SPAWN_TIMER, AVERAGE_SPAWN, SINCE_LAST_SHAFT, DRYSTREAK, PITY, SESSION_SHAFTS,
+		static final List<HudValue> LISTED = List.of(SPAWN_TIMER, AVERAGE_SPAWN, EFFICIENCY, SINCE_LAST_SHAFT, DRYSTREAK, PITY, SESSION_SHAFTS,
 				SHAFTS_PER_HOUR, SHAFTS_TODAY, SESSION_POWDER, SESSION_CORPSE_FINE, MINED_METAL, FOSSIL_ESSENCE, CORPSES_LOOTED, SHAFT_TYPE,
 				SHAFT_TIME, SHAFT_CORPSES, SHAFT_COLD, SHAFT_CAMPFIRES, FREEZE_IN, SHAFT_GAIN, CAMPFIRE_GAIN, KEY_CORPSES, COINS, COINS_PER_SHAFT, OUTSIDE_COINS, DROPS, PRISTINE_POTATO, FILET_O_FORTUNE,
-				COLD_RESISTANCE, FIESTA_FLASK, EFFICIENCY, SESSION_TIME,
+				COLD_RESISTANCE, FIESTA_FLASK, SESSION_TIME,
 				PERSONAL_BEST, FPS, PING, TPS, CLOCK, MOD_VERSION, MINECRAFT_VERSION);
 
 		private static List<String> shafts() {
@@ -264,6 +264,12 @@ public enum HudValue {
 
 	public String displayName() {
 		return displayName;
+	}
+
+	// where Add line + the value list put it. group() keeps its meaning (followsShaft)
+	public Group listGroup() {
+		// in both default boxes, a player looks next to the spawn timer
+		return this == EFFICIENCY ? Group.SPAWN : group;
 	}
 
 	public Group group() {

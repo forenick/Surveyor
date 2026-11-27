@@ -278,6 +278,21 @@ final class EditorParts {
 		return option == Align.CENTER ? "Centre" : Character.toUpperCase(lower.charAt(0)) + lower.substring(1);
 	}
 
+	// name, then what it adds in grey, wrapped
+	static FlowLayout menuEntry(String text, String note, int width, Runnable action) {
+		HoverFlow entry = new HoverFlow(Sizing.fixed(width), Sizing.content(), HOVER, FlowLayout.Algorithm.VERTICAL);
+		entry.padding(Insets.of(2, 2, 3, 3));
+		entry.child(label(text));
+		LabelComponent grey = label("§7" + note);
+		grey.horizontalSizing(Sizing.fixed(width - 6));
+		entry.child(grey);
+		entry.mouseDown().subscribe((click, doubled) -> {
+			action.run();
+			return true;
+		});
+		return entry;
+	}
+
 	static final class HoverRow extends HoverFlow {
 		HoverRow() {
 			super(Sizing.fill(100), Sizing.content(), HOVER);

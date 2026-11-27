@@ -137,6 +137,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private static final int LIST_MAX = 190;
 	// period tag from here, display choice
 	private static final int TAG_MIN_PANEL = 240;
+	private static final int PRESET_WIDTH = 210;
 
 	private final Screen parent;
 	private final LiveHud hud;
@@ -871,10 +872,10 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private void presetMenu(ButtonComponent anchor) {
 		menu.open(anchor, m -> {
 			m.child(menuTitle("Add a ready-made box"));
+			// fits 480 wide, display choice
+			int w = Math.min(PRESET_WIDTH, width - 2 * PADDING - 4);
 			for (HudLayout.Preset preset : HudLayout.presets()) {
-				FlowLayout entry = menuEntry("§f" + preset.name(), () -> addPreset(preset));
-				m.tip(entry, preset.description());
-				m.child(entry);
+				m.child(menuEntry("§f" + preset.name(), preset.description(), w, () -> addPreset(preset)));
 			}
 		});
 		rebuiltByClick = true;

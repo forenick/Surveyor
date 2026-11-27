@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.27.0-alpha.38
+- Edit HUD: + Preset shows what each preset adds under its name
+- Edit HUD: Efficiency is under Spawn in Add line and the value list
+- Edit HUD: the help says how hidden boxes look now
 ### 0.27.0-alpha.37
 - Edit HUD: Show in, the box title and the Drops line's Amount and Spent are switches like in Settings
 - Edit HUD: a shown line has a green tick instead of an X
