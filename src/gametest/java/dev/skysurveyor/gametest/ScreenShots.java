@@ -138,6 +138,7 @@ public class ScreenShots implements FabricClientGameTest {
 				hoverLabel(context, "Peridot");
 				context.waitTicks(5);
 				context.takeScreenshot("guide-gem-scale" + scale);
+				mathShots(context, scale);
 				if (scale == 2) {
 					hoverLabel(context, "Mining Fiesta");
 					context.waitTicks(5);
@@ -271,6 +272,55 @@ public class ScreenShots implements FabricClientGameTest {
 	}
 
 	// vanilla controls at its end, where mod keys sit. the mark key is only there for recorders or once bound
+	// calculator math: the chip opens the first row, a cell opens on that cell
+	private static void mathShots(ClientGameTestContext context, int scale) {
+		clickLabel(context, "Math");
+		context.waitTicks(10);
+		context.takeScreenshot("math-scale" + scale);
+		clickButton(context, "Close");
+		context.waitTicks(10);
+		hoverCell(context, "Peridot", 3);
+		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		parkCursor(context);
+		context.waitTicks(10);
+		context.takeScreenshot("math-cell-scale" + scale);
+		if (scale == 2) {
+			// a number's hover: time away's 2nd number (back after mining)
+			double[] at = context.computeOnClient(mc -> {
+				LabelComponent name = findLabel(root(mc), "Time away");
+				if (name == null) throw new AssertionError("No Time away on " + mc.gui.screen());
+				UIComponent numbers = ((ParentUIComponent) name.parent().parent()).children().get(2);
+				return center(mc, ((ParentUIComponent) numbers).children().get(2));
+			});
+			context.getInput().setCursorPos(at[0], at[1]);
+			shot(context, "math-number-scale" + scale);
+			hoverLabel(context, "Time away");
+			shot(context, "math-name-scale" + scale);
+			parkCursor(context);
+			clickLabel(context, "Leaving is worth");
+			shot(context, "math-leaving-scale" + scale);
+			clickLabel(context, "Coins");
+			shot(context, "math-coins-scale" + scale);
+			clickLabel(context, "Key corpse");
+			shot(context, "math-key-scale" + scale);
+			clickButton(context, "Copy");
+			shot(context, "math-copied-scale" + scale);
+			String copied = context.computeOnClient(mc -> mc.keyboardHandler.getClipboard());
+			try {
+				java.nio.file.Path out = java.nio.file.Path.of("screenshots", "math-copy.txt");
+				java.nio.file.Files.createDirectories(out.getParent());
+				java.nio.file.Files.writeString(out, copied);
+			} catch (java.io.IOException e) {
+				throw new AssertionError("Couldnt save the copied math", e);
+			}
+		} else {
+			scrollIn(context, label("Shaft gain"), -12);
+			shot(context, "math-scrolled-scale" + scale);
+		}
+		clickButton(context, "Close");
+		context.waitTicks(10);
+	}
+
 	private static void controlsShot(ClientGameTestContext context, String name) {
 		setScale(context, 2);
 		context.setScreen(() -> new KeyBindsScreen(null, Minecraft.getInstance().options));

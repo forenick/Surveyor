@@ -6,7 +6,8 @@ import java.util.Map;
 // spawnGem = gem code u mine most in tunnels, null = none
 // fiesta = numbers per state, numbers has the one in use
 // layouts: id -> its efficiency, empty = one efficiency for all
-public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState fiesta, Map<String, LayoutNum> layouts) {
+// speed = mining speed the ticks w/o own shafts came from, null = not known (math screen)
+public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState fiesta, Map<String, LayoutNum> layouts, Num speed) {
 	public enum Source {
 		TRACKED,
 		// typed
@@ -56,15 +57,23 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 	}
 
 	public YourNumbers(Map<NumberId, Num> numbers, String spawnGem) {
-		this(numbers, spawnGem, PerState.NONE, Map.of());
+		this(numbers, spawnGem, PerState.NONE, Map.of(), null);
 	}
 
 	public YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState fiesta) {
-		this(numbers, spawnGem, fiesta, Map.of());
+		this(numbers, spawnGem, fiesta, Map.of(), null);
+	}
+
+	public YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState fiesta, Map<String, LayoutNum> layouts) {
+		this(numbers, spawnGem, fiesta, layouts, null);
 	}
 
 	public YourNumbers withLayouts(Map<String, LayoutNum> value) {
-		return new YourNumbers(numbers, spawnGem, fiesta, value);
+		return new YourNumbers(numbers, spawnGem, fiesta, value, speed);
+	}
+
+	public YourNumbers withSpeed(Num value) {
+		return new YourNumbers(numbers, spawnGem, fiesta, layouts, value);
 	}
 
 	public Num num(NumberId id) {

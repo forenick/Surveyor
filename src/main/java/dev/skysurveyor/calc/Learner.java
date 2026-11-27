@@ -143,10 +143,10 @@ public final class Learner {
 			if (in.state() != null && Fiesta.perState(id)) out.put(id, states.get(id).get(in.state()).num());
 			else out.put(id, resolve(id, tracked.get(id), in.typed(), data.start(id.key())));
 		}
-		ticks(mined, in.patchStart(), in.typed(), data, out);
+		Num speed = ticks(mined, in.patchStart(), in.typed(), data, out);
 		flawed(mined, in.typed(), data, out);
 		out.put(NumberId.CAMPFIRE, new Num(ColdModel.campfireSeconds(out.get(NumberId.FREEZE).value(), 1), Source.CALCULATED, null, 0, null));
-		YourNumbers numbers = new YourNumbers(out, spawnGem, new PerState(in.state(), states));
+		YourNumbers numbers = new YourNumbers(out, spawnGem, new PerState(in.state(), states)).withSpeed(speed);
 		return numbers.withLayouts(Layouts.learn(numbers, mined, everMined, allTime, in.typed(), data));
 	}
 
@@ -559,7 +559,8 @@ public final class Learner {
 	}
 
 	// measured since the newest patch (it changed strengths), rest from ur speed
-	private static void ticks(List<JournalEntry> mined, long patchStart, Map<String, Double> typed, GameData data, Map<NumberId, Num> out) {
+	// mining speed back, calculated or the starting value
+	private static Num ticks(List<JournalEntry> mined, long patchStart, Map<String, Double> typed, GameData data, Map<NumberId, Num> out) {
 		Map<Integer, List<Double>> byStrength = new HashMap<>();
 		List<Double> boost = new ArrayList<>();
 		List<Double> speeds = new ArrayList<>();
@@ -591,6 +592,7 @@ public final class Learner {
 		}
 		Tracked boostTicks = boost.isEmpty() ? null : new Tracked(Stats.median(boost), boost.size(), "shafts");
 		out.put(NumberId.BOOST_TICKS, resolve(NumberId.BOOST_TICKS, boostTicks, typed, data.start(NumberId.BOOST_TICKS.key())));
+		return new Num(speed, speeds.isEmpty() ? Source.START : Source.CALCULATED, null, speeds.size(), speeds.isEmpty() ? null : "shafts");
 	}
 
 	// flawed share = base + per corpse x looted (frozen perfection, research/10 s3)

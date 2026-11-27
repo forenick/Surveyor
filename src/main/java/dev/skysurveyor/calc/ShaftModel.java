@@ -53,7 +53,7 @@ public final class ShaftModel {
 	// layouts: id -> row on that layouts own efficiency, rows = the gems mix of them
 	public record Guide(double leaving, double greenOnly, double jasperOnly, double minedShare, double closeShare, double freeze,
 			double campfire, double band, List<Row> rows, Map<String, Row> layouts, double[] lapisChance, Double campfireCost, double keyLoot,
-			Map<String, Double> keyCosts, double keyBand, double away) {
+			Map<String, Double> keyCosts, double keyBand, double away, List<Step> walk) {
 		// key corpse looted at start: loot + pristine - key. null = no key price
 		// same at every lapis count, 1 more corpse adds the same flawed share
 		public Double keyGain(Row row, int lapis, String type) {
@@ -81,6 +81,11 @@ public final class ShaftModel {
 			Row layout = variant == null ? null : layouts.get(code + "_" + variant);
 			return layout != null ? layout : row(code);
 		}
+	}
+
+	// the best rule walk, best rate 1st. layout null = gem w/o layout numbers
+	// loop = coins/s of the loop w/ this + all above mined
+	public record Step(String code, String layout, int lapis, double rate, double chance, double seconds, double loop) {
 	}
 
 	// prices: gem -> coins per fine at sell settings. campfire = cost, null = no price
@@ -125,7 +130,8 @@ public final class ShaftModel {
 				double[] fine = fine(n, variant.pace(), variant.time().mining(), perTier, perCorpse);
 				for (int k = 0; k <= MAX_LAPIS; k++) {
 					double coins = fine[k] * perFine + otherPerSecond * variant.time().inside();
-					options.add(new Option(gem.code(), coins / variant.time().away(), type * variant.weight() * chance[k], variant.time().away()));
+					options.add(new Option(gem.code(), variant.layout(), k, coins / variant.time().away(), type * variant.weight() * chance[k],
+							variant.time().away()));
 				}
 			}
 		});
@@ -134,7 +140,9 @@ public final class ShaftModel {
 		double base = n.get(NumberId.COINS_PER_SPAWN) + n.get(NumberId.LAPIS_LOOT) * expectedLapis;
 		// 0 + 0 typed = div by 0
 		double cycle = Math.max(1, n.get(NumberId.SPAWN) + n.get(NumberId.NOT_MINING));
-		double leaving = best(options, base, cycle);
+		List<Step> walk = walk(options, base, cycle);
+		double leaving = base / cycle;
+		for (Step step : walk) leaving = Math.max(leaving, step.loop());
 		double jasperOnly = rate(options.stream().filter(o -> o.code().equals("JASP")).toList(), base, cycle);
 
 		Loop loop = new Loop(otherPerSecond, perTier, perCorpse, band, campfireCost, leaving);
@@ -163,7 +171,7 @@ public final class ShaftModel {
 					// the gems cell decides, each layout w/ its own time
 					for (Row layout : own) {
 						Shaft shaft = layout.lapis().get(k);
-						green.add(new Option(gem.code(), shaft.coins() / shaft.away(), layout.chance() * chance[k], shaft.away()));
+						green.add(new Option(gem.code(), null, k, shaft.coins() / shaft.away(), layout.chance() * chance[k], shaft.away()));
 					}
 				} else if (gain >= 0) {
 					closeShare += type * chance[k];
@@ -178,7 +186,7 @@ public final class ShaftModel {
 		if (chances > 0) away = green.stream().mapToDouble(o -> o.chance() * o.seconds()).sum() / chances;
 		return new Guide(leaving, greenOnly, jasperOnly, minedShare, closeShare, freeze, campfireSeconds, band, List.copyOf(rows),
 				Collections.unmodifiableMap(layouts), chance, campfireCost, n.get(NumberId.KEY_LOOT), Map.copyOf(keyCosts),
-				n.get(NumberId.KEY_CLOSE_CALL), away);
+				n.get(NumberId.KEY_CLOSE_CALL), away, List.copyOf(walk));
 	}
 
 	// a gems layouts by how often u get each. none = the one efficiency, no route
@@ -358,22 +366,22 @@ public final class ShaftModel {
 	}
 
 	// a gem w/ k lapis: coins/s inside + how often + secs it takes
-	private record Option(String code, double rate, double chance, double seconds) {
+	private record Option(String code, String layout, int lapis, double rate, double chance, double seconds) {
 	}
 
-	// mine all options at or above a rate, best rate wins
-	private static double best(List<Option> options, double base, double cycle) {
+	// mine all options at or above a rate, the best loop wins
+	private static List<Step> walk(List<Option> options, double base, double cycle) {
 		List<Option> sorted = new ArrayList<>(options);
 		sorted.sort(Comparator.comparingDouble((Option o) -> -o.rate()));
 		double coins = base;
 		double time = cycle;
-		double best = base / cycle;
+		List<Step> walk = new ArrayList<>();
 		for (Option option : sorted) {
 			coins += option.rate() * option.chance() * option.seconds();
 			time += option.chance() * option.seconds();
-			best = Math.max(best, coins / time);
+			walk.add(new Step(option.code(), option.layout(), option.lapis(), option.rate(), option.chance(), option.seconds(), coins / time));
 		}
-		return best;
+		return walk;
 	}
 
 	private static double rate(List<Option> mined, double base, double cycle) {

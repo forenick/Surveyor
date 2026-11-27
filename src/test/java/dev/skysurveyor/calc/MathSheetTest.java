@@ -1,0 +1,138 @@
+package dev.skysurveyor.calc;
+
+import java.util.EnumMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.junit.jupiter.api.Test;
+
+import dev.skysurveyor.calc.MathSheet.Sum;
+import dev.skysurveyor.calc.YourNumbers.LayoutNum;
+import dev.skysurveyor.calc.YourNumbers.Num;
+import dev.skysurveyor.calc.YourNumbers.Source;
+import dev.skysurveyor.data.ShaftNames;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+// the sheet reads the guide: its results are the list's, each sum adds up from its own numbers
+class MathSheetTest {
+	private static final GameData DATA = GameData.defaults();
+	private static final ShaftNames NAMES = ShaftNames.defaults();
+	private static final MathSheet.Prices PRICES = new MathSheet.Prices("Flawless", "insta-sell");
+	private static final Map<String, Double> KEYS = Map.of("Tungsten", 3_213_703.0, "Umber", 3_705_229.0);
+
+	// nick's numbers + made up layouts: peridot 3 ways (1 calculated), topaz 1, crystals w/o a route
+	static YourNumbers seeded() {
+		YourNumbers base = ShaftModelTest.numbers(ShaftModelTest.nick(), "PERI");
+		Map<String, LayoutNum> layouts = new LinkedHashMap<>();
+		layouts.put("PERI_1", new LayoutNum(eff(0.64, Source.TRACKED), route(1479, Source.CALCULATED), 31, 31, 76));
+		layouts.put("PERI_2", new LayoutNum(eff(0.61, Source.SET), route(1300, Source.TRACKED), 24, 24, 76));
+		layouts.put("PERI_C", new LayoutNum(eff(0.58, Source.CALCULATED), route(0, Source.START), 21, 21, 76));
+		layouts.put("CITR_1", new LayoutNum(eff(0.66, Source.CALCULATED), route(784, Source.CALCULATED), 1, 1, 3));
+		layouts.put("CITR_2", new LayoutNum(eff(0.66, Source.CALCULATED), route(556, Source.CALCULATED), 1, 1, 3));
+		layouts.put("CITR_C", new LayoutNum(eff(0.66, Source.CALCULATED), route(0, Source.START), 1, 1, 3));
+		layouts.put("TOPA_1", new LayoutNum(eff(0.6, Source.CALCULATED), route(1937, Source.CALCULATED), 6, 6, 6));
+		return base.withLayouts(layouts).withSpeed(new Num(10_900, Source.CALCULATED, null, 7, "shafts"));
+	}
+
+	private static Num eff(double value, Source source) {
+		return new Num(value, source, source == Source.SET ? 0.63 : null, 3, "shafts");
+	}
+
+	private static Num route(double value, Source source) {
+		return new Num(value, source, null, source == Source.TRACKED ? 2 : 0, "shafts");
+	}
+
+	private static ShaftModel.Guide guide(YourNumbers n) {
+		return ShaftModel.run(n, ShaftModelTest.PRICES, 3_250_000.0, KEYS, DATA);
+	}
+
+	@Test
+	void resultsAreTheGuides() {
+		YourNumbers n = seeded();
+		ShaftModel.Guide g = guide(n);
+		int sheets = 0;
+		for (ShaftModel.Row row : g.rows()) {
+			List<GameData.Layout> layouts = MathSheet.layouts(g, DATA, row.gem().code());
+			for (int li = 0; li < Math.max(1, layouts.size()); li++) {
+				for (int k = 0; k <= ShaftModel.MAX_LAPIS; k++) {
+					MathSheet.Sheet sheet = MathSheet.build(g, n, DATA, NAMES, new MathSheet.Pick(row.gem().code(), li, k), PRICES);
+					assertNotNull(sheet);
+					String what = sheet.plain().lines().findFirst().orElse("");
+					ShaftModel.Row lr = layouts.isEmpty() ? row : g.layouts().get(layouts.get(li).id());
+					ShaftModel.Shaft shaft = lr.lapis().get(k);
+					// 1 shaft gain = the cell
+					Sum gain = last(sheet, "gain", layouts.size() > 1 ? "Row" : "Shaft gain");
+					assertEquals(row.lapis().get(k).gain(), gain.value(), 1e-6, what);
+					// 6 leaving
+					assertEquals(g.leaving(), last(sheet, "leave", "Leaving is worth").value(), 1e-9, what);
+					// 5 coins
+					assertEquals(shaft.coins(), last(sheet, "coins", "Coins").value(), 1e-6, what);
+					// 8 campfire
+					assertEquals(shaft.campfire(), last(sheet, "campfire", "Campfire gain").value(), 1e-6, what);
+					// 9 keys
+					for (String type : KEYS.keySet()) {
+						assertEquals(g.keyGain(lr, k, type), last(sheet, "key", type + " key").value(), 1e-6, what);
+					}
+					// every line adds up from its own numbers
+					for (MathSheet.Section section : sheet.sections()) {
+						for (MathSheet.Line line : section.lines()) {
+							if (!(line instanceof Sum sum) || sum.check() == null) continue;
+							double again = sum.check().applyAsDouble(sum.inputs());
+							assertEquals(sum.value(), again, 1e-6 * Math.max(1, Math.abs(sum.value())), what + " " + section.title() + " " + sum.name().text());
+						}
+					}
+					String plain = sheet.plain();
+					assertFalse(plain.contains("§"), what);
+					assertFalse(plain.contains(" · "), what);
+					sheets++;
+				}
+			}
+		}
+		assertEquals(5 * (12 + 2 + 2), sheets);
+	}
+
+	// cole on, gems per block scaled from no fiesta
+	@Test
+	void fiestaScaledGemsPerBlock() {
+		YourNumbers plain = seeded();
+		double donor = plain.get(NumberId.GEMS_PER_BLOCK);
+		double cole = donor * DATA.value("fiesta_fortune");
+		Map<NumberId, Num> nums = new EnumMap<>(plain.numbers());
+		nums.put(NumberId.GEMS_PER_BLOCK, new Num(cole, Source.CALCULATED, null, 7, "shafts"));
+		Map<Fiesta.State, YourNumbers.StateNum> states = new EnumMap<>(Fiesta.State.class);
+		states.put(Fiesta.State.NONE, new YourNumbers.StateNum(new Num(donor, Source.TRACKED, donor, 7, "shafts"), null, false));
+		states.put(Fiesta.State.COLE, new YourNumbers.StateNum(nums.get(NumberId.GEMS_PER_BLOCK), Fiesta.State.NONE, false));
+		YourNumbers n = new YourNumbers(nums, plain.spawnGem(), new YourNumbers.PerState(Fiesta.State.COLE, Map.of(NumberId.GEMS_PER_BLOCK, states)),
+				plain.layouts(), plain.speed());
+		ShaftModel.Guide g = guide(n);
+		MathSheet.Sheet sheet = MathSheet.build(g, n, DATA, NAMES, new MathSheet.Pick("JASP", 0, 2), PRICES);
+		Sum gpb = last(sheet, "coins", "Gems per block");
+		assertEquals(cole, gpb.value(), 1e-9);
+		assertEquals(cole, gpb.check().applyAsDouble(gpb.inputs()), 1e-9);
+		assertTrue(sheet.plain().startsWith("Surveyor calculator: Jasper"));
+		assertTrue(sheet.plain().contains(", Cole"));
+	}
+
+	// the walk the sheet shows is the one the guide took
+	@Test
+	void walkPeaksAtLeaving() {
+		ShaftModel.Guide g = guide(seeded());
+		double best = g.walk().stream().mapToDouble(ShaftModel.Step::loop).max().orElseThrow();
+		assertEquals(g.leaving(), Math.max(best, 0), 1e-9);
+		for (int i = 1; i < g.walk().size(); i++) assertTrue(g.walk().get(i - 1).rate() >= g.walk().get(i).rate());
+	}
+
+	private static Sum last(MathSheet.Sheet sheet, String section, String name) {
+		Sum found = null;
+		for (MathSheet.Line line : sheet.section(section).lines()) {
+			if (line instanceof Sum sum && MathSheet.strip(sum.name().text()).equals(name)) found = sum;
+		}
+		assertNotNull(found, section + " has no " + name);
+		return found;
+	}
+}

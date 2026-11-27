@@ -11,6 +11,7 @@ import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.component.UIComponents;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.UIContainers;
+import io.wispforest.owo.ui.core.CursorStyle;
 import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
@@ -33,6 +34,7 @@ import dev.skysurveyor.calc.GuideText;
 import dev.skysurveyor.calc.Layouts;
 import dev.skysurveyor.calc.Learner;
 import dev.skysurveyor.calc.LiveGuide;
+import dev.skysurveyor.calc.MathSheet;
 import dev.skysurveyor.calc.NumberId;
 import dev.skysurveyor.calc.PastShafts;
 import dev.skysurveyor.calc.ShaftModel;
@@ -47,6 +49,7 @@ import dev.skysurveyor.money.CoinBreakdown;
 import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.settings.CalculatorSettings.KeyLoot;
 import dev.skysurveyor.util.Format;
+import dev.skysurveyor.util.Guard;
 
 import static dev.skysurveyor.screen.ScreenParts.PANEL;
 import static dev.skysurveyor.screen.ScreenParts.applyTooltip;
@@ -71,6 +74,7 @@ final class GuidePanel {
 	private static final int HELP_MIN = 200;
 	private static final int HELP_GAP = 12;
 	private static final String HELP_CHIP = "? " + GuideHelp.BUTTON;
+	private static final String MATH_CHIP = "Math";
 	// same icon as settings' reset all
 	private static final Identifier RESET_ALL_ICON = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/reset_red_icon.png");
 
@@ -182,10 +186,21 @@ final class GuidePanel {
 					helpOpen = !helpOpen;
 					screen.rebuild(true);
 				})));
+		FlowLayout math = toggles(List.of(chip(MATH_CHIP, false,
+				List.of("§f" + MATH_CHIP, "§7Every sum behind the list, for one cell", "§8Click a cell to open it on that cell"), () -> openMath(null))));
+		FlowLayout extra = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
+		extra.gap(RangeBar.GAP);
+		extra.child(math);
+		extra.child(help);
 		return RangeBar.build(font, inner, LiveGuide.range(), wordTip, range -> {
 			LiveGuide.range(range);
 			screen.rebuild(true);
-		}, help, chipWidth(font, HELP_CHIP) + 2);
+		}, extra, chipWidth(font, MATH_CHIP) + 2 + RangeBar.GAP + chipWidth(font, HELP_CHIP) + 2);
+	}
+
+	// null = the first row
+	private void openMath(MathSheet.Pick pick) {
+		Minecraft.getInstance().gui.setScreen(new MathScreen(screen, pick));
 	}
 
 	// gone once nothing is missing
@@ -415,6 +430,12 @@ final class GuidePanel {
 							box.surface(Surface.flat(state(shaft.gain(), worth.band())));
 							box.child(label(GuideText.colour(shaft.gain(), worth.band()) + Coins.signed(shaft.gain())));
 							tip(box, cellTip(row, k, worth));
+							box.cursorStyle(CursorStyle.HAND);
+							box.mouseDown().subscribe((event, doubleClick) -> {
+								if (event.button() != 0) return false;
+								Guard.run("math open", () -> openMath(new MathSheet.Pick(code, 0, k)));
+								return true;
+							});
 						}
 					}
 				}
@@ -561,6 +582,8 @@ final class GuidePanel {
 			double more = row.lapis().get(k + 1).gain() - shaft.gain();
 			lines.add("§8One more Lapis " + Coins.signed(more));
 		}
+		lines.add("");
+		lines.add("§eClick for the math");
 		return lines;
 	}
 
@@ -600,7 +623,7 @@ final class GuidePanel {
 	List<String> footer() {
 		// per layout has boxes too
 		return numbersOpen || layoutsOpen ? List.of("§7Click a number to type your own", "§7Right-click it to undo")
-				: List.of("§7Hover a cell for how it adds up", "§7Hover a gem for its ticks and price");
+				: List.of("§7Hover a cell for how it adds up", "§7Click it for the math", "§7Hover a gem for its ticks and price");
 	}
 
 	private FlowLayout tiles(YourNumbers yours, ShaftModel.Guide worth, int inner) {

@@ -2,6 +2,12 @@
 
 [SemVer](https://semver.org). Betas are `X.Y.Z-beta.N` (GitHub pre-releases).
 
+## Unreleased
+
+### 0.28.0-alpha.1
+
+- Math screen on the Calculator tab: every sum behind a cell, from the Math chip or a click on a cell. Copy puts it on the clipboard for Discord.
+
 ## 0.27.0 (2026-11-27)
 
 - Calculator (WIP) tab in the journal: which gem shafts are worth mining, by Lapis corpses looted, against what leaving makes you. Green to mine, red to skip, yellow for your call. Hover a cell for the sum.
