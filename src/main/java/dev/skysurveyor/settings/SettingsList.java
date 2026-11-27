@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import dev.skysurveyor.settings.CalculatorSettings.KeyLoot;
+import dev.skysurveyor.settings.CalculatorSettings.MinedShafts;
 import dev.skysurveyor.settings.DevSettings.AutoRecord;
 import dev.skysurveyor.settings.DevSettings.KeepRecordings;
 import dev.skysurveyor.settings.MoneySettings.Crystals;
@@ -125,7 +126,13 @@ public final class SettingsList {
 									new Option<>(KeyLoot.WIKI, "Wiki table", "The wiki's loot table at your prices."),
 									new Option<>(KeyLoot.OWN, "Your own average", "Your own corpses, once you've looted 20. The wiki's table until then."),
 									new Option<>(KeyLoot.PRISTINE_ONLY, "Pristine only", "No loot, only the Pristine it gives.")),
-									s -> s.calculator().keyLoot(), (s, v) -> s.withCalculator(s.calculator().withKeyLoot(v))))),
+									s -> s.calculator().keyLoot(), (s, v) -> s.withCalculator(s.calculator().withKeyLoot(v))),
+							new Choice<>("Mining numbers from", "Which mined shafts your Efficiency, ticks, Gems per block and the other "
+									+ "mining numbers on the Guide tab come from. Spawn numbers always follow the range picked there.", List.of(
+									new Option<>(MinedShafts.NEWEST_5, "Newest 5 mined shafts", "Whatever the session. New gear shows after about 3 mined shafts."),
+									new Option<>(MinedShafts.NEWEST_10, "Newest 10 mined shafts", "Steadier. New gear shows after about 6 mined shafts."),
+									new Option<>(MinedShafts.RANGE, "The range", "The sessions picked on the Guide tab, like your spawn numbers.")),
+									s -> s.calculator().minedShafts(), (s, v) -> s.withCalculator(s.calculator().withMinedShafts(v))))),
 					new Section("Waypoints", List.of(
 							new Toggle("Fossil waypoints", "A box around the fossil you can mine for Fossil Essence, seen through walls, "
 									+ "with how far it is. Only in shafts whose fossil Surveyor knows, gone once you mined most of it.",

@@ -12,6 +12,7 @@ import dev.skysurveyor.calc.YourNumbers.Source;
 import dev.skysurveyor.calc.YourNumbers.StateNum;
 import dev.skysurveyor.detection.Corpse;
 import dev.skysurveyor.detection.TextPatterns;
+import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.EntryBuilder;
 import dev.skysurveyor.journal.GemYield;
 import dev.skysurveyor.journal.JournalEntry;
@@ -150,7 +151,8 @@ class LearnerTest {
 		YourNumbers.LayoutNum jasper = numbers.layouts().get("JASP_1");
 		assertEquals(Source.TRACKED, jasper.efficiency().source());
 		assertEquals(shown, jasper.efficiency().value(), 1e-9);
-		assertEquals(8, jasper.efficiency().basis());
+		// its newest 5
+		assertEquals(Layouts.LAST_SHAFTS, jasper.efficiency().basis());
 		// under 10 jasper shafts: both layouts count the same
 		assertEquals(0.5, jasper.weight(), 1e-9);
 		assertEquals(8, jasper.seen());
@@ -473,6 +475,61 @@ class LearnerTest {
 		assertEquals(12, numbers.num(NumberId.SPAWN).basis());
 	}
 
+	// 6 old shafts at 15% flawed, 3 new ones at 20%, then a session w/ skips only
+	@Test
+	void miningNumbersFromTheNewestMinedShafts() {
+		List<JournalEntry> old = new ArrayList<>();
+		for (int i = 0; i < 6; i++) old.add(mined(i * 1_000_000L, 0, 0.15));
+		for (int i = 6; i < 9; i++) old.add(mined(i * 1_000_000L, 0, 0.20));
+		long later = 100_000_000L;
+		List<JournalEntry> skips = skips(later, 8, 100_000);
+		List<JournalEntry> all = new ArrayList<>(old);
+		all.addAll(skips);
+		List<SessionSummary> range = List.of(new SessionSummary(later, skips));
+		// the range has no mined shaft: nothing tracked
+		YourNumbers ranged = Learner.learn(new Learner.Input(range, e -> null, e -> 100_000.0, Map.of(), 0, TextPatterns.defaults(), null, null, all, 0), DATA);
+		assertEquals(Source.START, ranged.num(NumberId.FLAWED).source());
+		assertEquals(Source.START, ranged.num(NumberId.EFFICIENCY).source());
+		// newest 5 whatever the session: 2 old + 3 new, the middle one is new
+		YourNumbers newest = Learner.learn(new Learner.Input(range, e -> null, e -> 100_000.0, Map.of(), 0, TextPatterns.defaults(), null, null, all, 5), DATA);
+		assertEquals(Source.TRACKED, newest.num(NumberId.FLAWED).source());
+		assertEquals(0.20, newest.get(NumberId.FLAWED), 1e-5);
+		assertEquals(5, newest.num(NumberId.FLAWED).basis());
+		assertEquals(5, newest.num(NumberId.EFFICIENCY).basis());
+		assertEquals(11, newest.get(NumberId.TICKS_4000));
+		// 10: 6 old + 3 new, the middle is old
+		YourNumbers ten = Learner.learn(new Learner.Input(range, e -> null, e -> 100_000.0, Map.of(), 0, TextPatterns.defaults(), null, null, all, 10), DATA);
+		assertEquals(0.15, ten.get(NumberId.FLAWED), 1e-5);
+		assertEquals(9, ten.num(NumberId.FLAWED).basis());
+		// spawn numbers stay on the range
+		assertEquals(8, newest.num(NumberId.SPAWN).basis());
+		// the layout keeps its shafts under every rule, they sit outside the range
+		assertEquals(Source.TRACKED, ranged.layouts().get("JASP_1").efficiency().source());
+		assertEquals(Layouts.LAST_SHAFTS, ranged.layouts().get("JASP_1").efficiency().basis());
+		assertEquals(Source.CALCULATED, ranged.layouts().get("PERI_1").efficiency().source());
+	}
+
+	// a layouts own numbers: its newest 5 shafts, the 6th back is out
+	@Test
+	void aLayoutKeepsItsNewestShafts() {
+		List<JournalEntry> entries = new ArrayList<>();
+		// 1st one mined 1,200 blocks, the 5 after it 1,000
+		entries.add(EntryBuilder.from(mined(0, 0, 0.15))
+				.mining(new MiningStats(700_000, 60_000, 1_200, 100, "magenta_stained_glass", 11.0, 4.0, 140_000, 0, 11.0)).build());
+		for (int i = 1; i <= 5; i++) entries.add(mined(i * 1_000_000L, 0, 0.15));
+		YourNumbers numbers = learn(List.of(new SessionSummary(1, entries)), Map.of());
+		YourNumbers.LayoutNum jasper = numbers.layouts().get("JASP_1");
+		assertEquals(5, jasper.efficiency().basis());
+		assertEquals(Efficiency.shown(entries.getLast().mining()), jasper.efficiency().value(), 1e-9);
+		// routes too: 6 left early, the oldest w/ 2,000 blocks
+		List<JournalEntry> early = new ArrayList<>();
+		early.add(leftEarly(0, 2_000, -60, "BYE"));
+		for (int i = 1; i <= 5; i++) early.add(leftEarly(i * 1_000_000L, 700 + i, -60, "BYE"));
+		YourNumbers routes = learn(List.of(new SessionSummary(1, early)), Map.of());
+		assertEquals(5, routes.layouts().get("JASP_1").route().basis());
+		assertEquals(703, routes.layouts().get("JASP_1").route().value());
+	}
+
 	@Test
 	void theWayBackAfterAMinedShaft() {
 		long session = 1_000_000_000L;
@@ -487,6 +544,15 @@ class LearnerTest {
 		YourNumbers numbers = learn(List.of(new SessionSummary(session, entries)), Map.of());
 		assertEquals(80, numbers.get(NumberId.BACK_MINED), 1e-9);
 		assertEquals(3, numbers.num(NumberId.BACK_MINED).basis());
+		// a saved break in the 3rd gap (100 s back): that gap says nothing. 2 left = under 3, the starting value
+		long gapStart = entries.get(2).endedAt();
+		List<BreakEntry> breaks = List.of(new BreakEntry(BreakEntry.VERSION, session, gapStart, gapStart + 90_000));
+		numbers = learn(List.of(new SessionSummary(session, entries, List.of(), breaks)), Map.of());
+		assertEquals(Source.START, numbers.num(NumberId.BACK_MINED).source());
+		// one outside every gap changes nothing
+		breaks = List.of(new BreakEntry(BreakEntry.VERSION, session, session - 500_000, session - 100_000));
+		numbers = learn(List.of(new SessionSummary(session, entries, List.of(), breaks)), Map.of());
+		assertEquals(80, numbers.get(NumberId.BACK_MINED), 1e-9);
 		// skips only, nothing to learn from
 		numbers = learn(List.of(new SessionSummary(session, skips(session, 8, 100_000))), Map.of());
 		assertEquals(Source.START, numbers.num(NumberId.BACK_MINED).source());

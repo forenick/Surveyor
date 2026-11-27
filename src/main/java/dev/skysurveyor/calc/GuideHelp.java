@@ -20,7 +20,8 @@ public final class GuideHelp {
 	public record Block(String title, List<Line> lines) {
 	}
 
-	public static List<Block> blocks() {
+	// minedShafts = newest mined shafts behind the mining numbers, 0 = the range
+	public static List<Block> blocks(int minedShafts) {
 		String lapis = GuideText.lapis(0) + " to " + GuideText.lapis(ShaftModel.MAX_LAPIS);
 		// counts from the learner so the text cant drift
 		long minutes = Efficiency.RECORD_MILLIS / 60_000;
@@ -35,10 +36,13 @@ public final class GuideHelp {
 						"Every cell is measured against it. Red doesn't mean a shaft pays badly, only that spawning pays you more."),
 				new Block("Your numbers", List.of(
 						new Line(null, "The list is worked out from the numbers under it."),
-						new Line(Source.TRACKED, "from your own shafts, in the range picked at the top"),
+						new Line(Source.TRACKED, "from your own shafts"),
 						new Line(Source.SET, "typed by you, used until you undo it"),
 						new Line(Source.START, "a general number, used until yours is tracked"),
-						new Line(Source.CALCULATED, "follows from your other numbers"))),
+						new Line(Source.CALCULATED, "follows from your other numbers"),
+						new Line(null, minedShafts > 0
+								? "Spawn numbers use the range at the top, mining numbers your newest " + minedShafts + " mined shafts."
+								: "Spawn and mining numbers use the range at the top."))),
 				block("How long it takes",
 						"Spawn numbers are yours after " + Learner.MIN_SPAWNS + " spawns.",
 						"Mining numbers after the first shaft you mine for " + minutes + " minutes.",
@@ -49,7 +53,9 @@ public final class GuideHelp {
 						"Hover it for what it is and how many shafts it comes from.",
 						"Click it and type your own. Right-click it to undo.",
 						"Past shafts compares what your mined shafts made with what the list said.",
-						"After new gear the tracked numbers lag until your newer shafts outnumber the older ones in the range."),
+						// a median flips once the new ones are the bigger half
+						minedShafts > 0 ? "New gear shows after about " + (minedShafts / 2 + 1) + " mined shafts."
+								: "New gear shows once your newer mined shafts outnumber the older ones in the range."),
 				block("In a shaft",
 						"The entry title says Mine, Close call or Skip for the shaft you entered, with its own Lapis count.",
 						"The HUD values Shaft gain, Campfire gain, Key corpses and Freeze in show it live. Add them in Edit HUD."));

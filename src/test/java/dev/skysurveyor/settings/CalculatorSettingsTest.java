@@ -23,6 +23,33 @@ class CalculatorSettingsTest {
 		assertEquals(CalculatorSettings.KeyLoot.WIKI, settings.keyLoot());
 	}
 
+	// nicks config.json as 0.27.0-alpha.22 wrote it, before minedShafts
+	@Test
+	void aFileFromBeforeMinedShaftsGetsTheDefault() {
+		JsonObject config = JsonParser.parseString(OldSaves.read(OldSaves.ROOT.resolve("0.27.0-alpha.22/config.json"))).getAsJsonObject();
+		CalculatorSettings settings = CalculatorSettings.read(config.get("calculator"));
+		assertEquals(CalculatorSettings.MinedShafts.NEWEST_5, settings.minedShafts());
+		assertEquals(92.0, settings.typed().get("spawn"));
+		assertEquals(20.0, settings.typed().get("back_mined"));
+		// the old crystal key moved to its bp group
+		assertEquals(0.66, settings.typed().get("efficiency_CRYS_9"));
+		assertEquals(7, settings.typed().size());
+	}
+
+	@Test
+	void minedShaftsSavesAndLoads() {
+		CalculatorSettings ten = CalculatorSettings.DEFAULTS.withTyped("spawn", 92.0).withMinedShafts(CalculatorSettings.MinedShafts.NEWEST_10);
+		JsonObject json = ConfigFile.GSON.toJsonTree(ten).getAsJsonObject();
+		assertEquals("newest_10", json.get("minedShafts").getAsString());
+		assertEquals(ten, CalculatorSettings.read(json));
+		assertEquals(0, CalculatorSettings.MinedShafts.RANGE.count());
+		assertEquals("range", ConfigFile.GSON.toJsonTree(ten.withMinedShafts(CalculatorSettings.MinedShafts.RANGE)).getAsJsonObject().get("minedShafts").getAsString());
+		// typed numbers survive a reset of the choice + a bad value
+		assertEquals(CalculatorSettings.MinedShafts.NEWEST_5,
+				CalculatorSettings.read(JsonParser.parseString("{\"typed\":{\"spawn\":92},\"minedShafts\":\"newest_500\"}")).minedShafts());
+		assertEquals(Map.of("spawn", 92.0), CalculatorSettings.read(JsonParser.parseString("{\"typed\":{\"spawn\":92},\"minedShafts\":{\"x\":1}}")).typed());
+	}
+
 	@Test
 	void keysPerFiestaState() {
 		CalculatorSettings settings = CalculatorSettings.read(JsonParser.parseString("{\"typed\":{\"gems_per_block\":110,"

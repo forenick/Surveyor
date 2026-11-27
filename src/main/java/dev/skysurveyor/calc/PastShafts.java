@@ -28,13 +28,19 @@ public final class PastShafts {
 		public static final Check NONE = new Check(List.of(), null);
 	}
 
-	// sessions newest first, lines too. state null = fiesta unknown, every shaft
-	// the numbers come from these same shafts, so the median sits near 0. the spread is the news
+	// shown + in the median. display choice
+	public static final int NEWEST = 12;
+
+	// every shaft, any order. lines = the newest NEWEST mined ones, newest first. state null = fiesta unknown, every shaft
+	// the numbers come from the newest of these, so the median sits near 0. the spread is the news
 	static Check check(List<JournalEntry> entries, Function<JournalEntry, ShaftValue> values, ShaftModel.Guide guide, Fiesta.State state,
 			GameData data) {
 		if (guide == null) return Check.NONE;
+		List<JournalEntry> newestFirst = new ArrayList<>(entries);
+		newestFirst.sort((a, b) -> Long.compare(b.enteredAt(), a.enteredAt()));
 		List<Line> lines = new ArrayList<>();
-		for (JournalEntry entry : entries) {
+		for (JournalEntry entry : newestFirst) {
+			if (lines.size() >= NEWEST) break;
 			// saved b4 fiesta was tracked = in
 			Fiesta.State mine = Learner.stateOf(entry);
 			if (!Learner.mined(entry, data) || state != null && mine != null && mine != state) continue;
@@ -48,7 +54,6 @@ public final class PastShafts {
 					+ value.total(Part.FOSSIL);
 			lines.add(new Line(entry, looted, row.lapis().get(Math.min(looted, ShaftModel.MAX_LAPIS)).coins(), made));
 		}
-		lines.sort((a, b) -> Long.compare(b.entry().enteredAt(), a.entry().enteredAt()));
 		return new Check(List.copyOf(lines), lines.isEmpty() ? null : Stats.median(lines.stream().map(Line::off).toList()));
 	}
 }

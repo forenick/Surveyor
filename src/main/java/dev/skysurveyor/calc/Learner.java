@@ -17,6 +17,7 @@ import dev.skysurveyor.calc.YourNumbers.Source;
 import dev.skysurveyor.calc.YourNumbers.StateNum;
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.detection.TextPatterns;
+import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.CorpseCounts;
 import dev.skysurveyor.journal.GemYield;
 import dev.skysurveyor.journal.JournalEntry;
@@ -55,29 +56,49 @@ public final class Learner {
 	}
 
 	// sessions newest first. values + outside at the players price settings
-	// allTime = every shaft, for corpse odds. null = the range
+	// allTime = every shaft, for corpse odds + layouts. null = the range
 	// state null = unknown. glossy = glossy price, null = none
+	// minedShafts = mining numbers from this many newest mined shafts of allTime, 0 = the ones in the range
 	public record Input(List<SessionSummary> sessions, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside,
-			Map<String, Double> typed, long patchStart, TextPatterns patterns, State state, Double glossy, List<JournalEntry> allTime) {
+			Map<String, Double> typed, long patchStart, TextPatterns patterns, State state, Double glossy, List<JournalEntry> allTime,
+			int minedShafts) {
 		public Input(List<SessionSummary> sessions, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside,
 				Map<String, Double> typed, long patchStart, TextPatterns patterns) {
-			this(sessions, values, outside, typed, patchStart, patterns, null, null, null);
+			this(sessions, values, outside, typed, patchStart, patterns, null, null, null, 0);
 		}
 
 		public Input(List<SessionSummary> sessions, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside,
 				Map<String, Double> typed, long patchStart, TextPatterns patterns, State state, Double glossy) {
-			this(sessions, values, outside, typed, patchStart, patterns, state, glossy, null);
+			this(sessions, values, outside, typed, patchStart, patterns, state, glossy, null, 0);
+		}
+
+		public Input(List<SessionSummary> sessions, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside,
+				Map<String, Double> typed, long patchStart, TextPatterns patterns, State state, Double glossy, List<JournalEntry> allTime) {
+			this(sessions, values, outside, typed, patchStart, patterns, state, glossy, allTime, 0);
 		}
 	}
 
 	private record Tracked(double value, int basis, String unit) {
 	}
 
+	// from mined shafts (or freezes), so they follow Input.minedShafts, not the range
+	public static boolean fromMinedShafts(NumberId id) {
+		return switch (id) {
+			case EFFICIENCY, SETUP, BOOST, SPREAD, LOST_TICKS, GEMS_PER_BLOCK, OTHER, FLAWED, FREEZE, BOOST_TICKS, TICKS_4000, TICKS_3500, TICKS_3000,
+					TICKS_2500 -> true;
+			default -> false;
+		};
+	}
+
 	public static YourNumbers learn(Input in, GameData data) {
 		List<JournalEntry> entries = StatsRange.flat(in.sessions(), SessionSummary::entries);
-		List<JournalEntry> mined = entries.stream().filter(entry -> mined(entry, data)).toList();
 		// perks rarely change + 20 shafts are off by 10 pts, so every shaft
 		List<JournalEntry> allTime = in.allTime() == null ? entries : in.allTime();
+		List<JournalEntry> everMined = allTime.stream().filter(entry -> mined(entry, data)).sorted(Comparator.comparingLong(JournalEntry::enteredAt))
+				.toList();
+		// newest few whatever the session: 5 short sessions dont empty it + new gear shows after 3 (nick 11-27)
+		List<JournalEntry> mined = in.minedShafts() > 0 ? everMined.subList(Math.max(0, everMined.size() - in.minedShafts()), everMined.size())
+				: entries.stream().filter(entry -> mined(entry, data)).toList();
 		Map<NumberId, Tracked> tracked = new EnumMap<>(NumberId.class);
 		put(tracked, NumberId.SPAWN, spawn(in.sessions()));
 		put(tracked, NumberId.NOT_MINING, notMining(in.sessions()));
@@ -99,7 +120,8 @@ public final class Learner {
 		// rare drops need lots of corpses
 		put(tracked, NumberId.KEY_LOOT, corpseLoot(entries, in.values(), Learner::isKeyCorpse, MIN_KEY_CORPSES));
 		put(tracked, NumberId.EXTRA_ROLL, extraRoll(allTime));
-		FreezeClock.Prior prior = FreezeClock.prior(entries, Integer.MAX_VALUE);
+		// cold resistance is gear too
+		FreezeClock.Prior prior = in.minedShafts() > 0 ? FreezeClock.prior(allTime, in.minedShafts()) : FreezeClock.prior(entries, Integer.MAX_VALUE);
 		if (prior != null) {
 			put(tracked, NumberId.FREEZE, new Tracked(ColdModel.secondsUntil(ColdModel.FREEZE_COLD, prior.perCold()), prior.freezes(), "freezes"));
 		}
@@ -125,7 +147,7 @@ public final class Learner {
 		flawed(mined, in.typed(), data, out);
 		out.put(NumberId.CAMPFIRE, new Num(ColdModel.campfireSeconds(out.get(NumberId.FREEZE).value(), 1), Source.CALCULATED, null, 0, null));
 		YourNumbers numbers = new YourNumbers(out, spawnGem, new PerState(in.state(), states));
-		return numbers.withLayouts(Layouts.learn(numbers, mined, allTime, in.typed(), data));
+		return numbers.withLayouts(Layouts.learn(numbers, mined, everMined, allTime, in.typed(), data));
 	}
 
 	// per fiesta state (calculator-design.md "Next slice")
@@ -279,6 +301,14 @@ public final class Learner {
 		return all.size() >= MIN_SPAWNS ? new Tracked(Stats.median(all), all.size(), "spawns") : null;
 	}
 
+	// a saved break covers last mining or exit till the next block, so a gap w/ one says nothing
+	private static boolean paused(SessionSummary session, long from, long to) {
+		for (BreakEntry pause : session.breaks()) {
+			if (pause.from() < to && pause.to() > from) return true;
+		}
+		return false;
+	}
+
 	// after a skip, minus the spawn time
 	private static Tracked notMining(List<SessionSummary> sessions) {
 		List<Double> found = new ArrayList<>();
@@ -288,6 +318,7 @@ public final class Learner {
 				JournalEntry before = entries.get(i - 1);
 				JournalEntry entry = entries.get(i);
 				if (before.durationMillis() >= SKIPPED_MILLIS || entry.searchMillis() == null) continue;
+				if (paused(session, before.endedAt(), entry.enteredAt())) continue;
 				long cycle = entry.enteredAt() - before.enteredAt();
 				long rest = cycle - entry.searchMillis();
 				if (cycle <= MAX_CYCLE_MILLIS && rest >= 0) found.add(rest / 1000.0);
@@ -296,8 +327,8 @@ public final class Learner {
 		return found.size() >= MIN_SPAWNS ? new Tracked(Stats.median(found), found.size(), "spawns") : null;
 	}
 
-	// mined shaft exit to next entry, minus spawn. walk back from respawn is way longer
-	// (nick: 82 s vs 8 s), breaks cut by the cycle cap
+	// mined shaft exit to next entry, minus spawn. walk back from respawn is way longer than after a skip
+	// gaps w/ a saved break out (8 of nicks 18, one made it 8m 51s), unsaved ones cut by the cycle cap
 	private static Tracked backMined(List<SessionSummary> sessions) {
 		List<Double> found = new ArrayList<>();
 		for (SessionSummary session : sessions) {
@@ -306,6 +337,7 @@ public final class Learner {
 				JournalEntry before = entries.get(i - 1);
 				JournalEntry entry = entries.get(i);
 				if (before.durationMillis() < Efficiency.RECORD_MILLIS || entry.searchMillis() == null) continue;
+				if (paused(session, before.endedAt(), entry.enteredAt())) continue;
 				long rest = entry.enteredAt() - before.endedAt() - entry.searchMillis();
 				if (rest >= 0 && rest <= MAX_CYCLE_MILLIS) found.add(rest / 1000.0);
 			}

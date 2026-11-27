@@ -14,9 +14,10 @@ import dev.skysurveyor.calc.NumberId;
 // "calculator" in config.json, keys never rename
 // gems_per_block, other + coins_per_spawn = no cole, _cole + _flask since 0.27.0-alpha.4
 // efficiency = every layout, efficiency_<LAYOUT> = that one. route_<LAYOUT> = own blocks on its route, 0 = no limit
-public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot) {
-	// wiki table, nick 11-25 (research/16)
-	public static final CalculatorSettings DEFAULTS = new CalculatorSettings(Map.of(), KeyLoot.WIKI);
+// minedShafts since 0.27.0-alpha.25, missing = newest 5
+public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, MinedShafts minedShafts) {
+	// wiki table, nick 11-25 (research/16). newest 5, nick 11-27
+	public static final CalculatorSettings DEFAULTS = new CalculatorSettings(Map.of(), KeyLoot.WIKI, MinedShafts.NEWEST_5);
 
 	public enum KeyLoot {
 		@SerializedName("wiki")
@@ -27,10 +28,33 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot) {
 		PRISTINE_ONLY
 	}
 
+	// mined shafts behind the mining numbers. display choices
+	public enum MinedShafts {
+		@SerializedName("newest_5")
+		NEWEST_5(5),
+		@SerializedName("newest_10")
+		NEWEST_10(10),
+		// what the guide's range holds
+		@SerializedName("range")
+		RANGE(0);
+
+		private final int count;
+
+		MinedShafts(int count) {
+			this.count = count;
+		}
+
+		// 0 = the range
+		public int count() {
+			return count;
+		}
+	}
+
 	public CalculatorSettings {
 		// keeps the file's order, copyOf shuffles it every launch
 		typed = Collections.unmodifiableMap(new LinkedHashMap<>(typed));
 		if (keyLoot == null) keyLoot = KeyLoot.WIKI;
+		if (minedShafts == null) minedShafts = MinedShafts.NEWEST_5;
 	}
 
 	// null = default, bad number skipped
@@ -56,13 +80,14 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot) {
 				}
 			}
 		}
-		return new CalculatorSettings(values, keyLoot(json.getAsJsonObject().get("keyLoot")));
+		return new CalculatorSettings(values, pick(json.getAsJsonObject().get("keyLoot"), KeyLoot.class),
+				pick(json.getAsJsonObject().get("minedShafts"), MinedShafts.class));
 	}
 
 	// a bad one throws, which would drop the typed numbers on the next save
-	private static KeyLoot keyLoot(JsonElement json) {
+	private static <T> T pick(JsonElement json, Class<T> type) {
 		try {
-			return ConfigFile.GSON.fromJson(json, KeyLoot.class);
+			return ConfigFile.GSON.fromJson(json, type);
 		} catch (RuntimeException e) {
 			return null;
 		}
@@ -72,14 +97,18 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot) {
 		Map<String, Double> map = new LinkedHashMap<>(typed);
 		if (value == null) map.remove(key);
 		else map.put(key, value);
-		return new CalculatorSettings(map, keyLoot);
+		return new CalculatorSettings(map, keyLoot, minedShafts);
 	}
 
 	public CalculatorSettings withoutTyped() {
-		return new CalculatorSettings(Map.of(), keyLoot);
+		return new CalculatorSettings(Map.of(), keyLoot, minedShafts);
 	}
 
 	public CalculatorSettings withKeyLoot(KeyLoot value) {
-		return new CalculatorSettings(typed, value);
+		return new CalculatorSettings(typed, value, minedShafts);
+	}
+
+	public CalculatorSettings withMinedShafts(MinedShafts value) {
+		return new CalculatorSettings(typed, keyLoot, value);
 	}
 }

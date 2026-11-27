@@ -52,6 +52,8 @@ class GuideBacktestNickTest {
 			MoneySettings.OwnMetal.INSTA_BUY);
 	private static final GameData DATA = GameData.defaults();
 
+	// the apps default
+	private int minedShafts = 5;
 	private NickFiles files;
 	private List<BreakEntry> breaks;
 	private PriceRules rules;
@@ -92,11 +94,17 @@ class GuideBacktestNickTest {
 
 	// the guide as it stood at a moment: only shafts entered before it
 	private YourNumbers numbers(long at, Window window, Map<String, Double> typed, List<JournalEntry> entries, Function<MiningEntry, Double> outside) {
+		return numbers(at, window, typed, entries, outside, minedShafts);
+	}
+
+	// mined = newest mined shafts behind the mining numbers, 0 = the range (the rule till alpha.24)
+	private YourNumbers numbers(long at, Window window, Map<String, Double> typed, List<JournalEntry> entries, Function<MiningEntry, Double> outside,
+			int mined) {
 		List<JournalEntry> before = entries.stream().filter(e -> e.enteredAt() < at).toList();
 		List<MiningEntry> mining = files.mining().stream().filter(e -> e.at() < at).toList();
 		List<SessionSummary> sessions = JournalStats.sessions(before, mining, breaks);
 		YourNumbers numbers = Learner.learn(new Learner.Input(window.of(sessions, at), this::value, outside, typed,
-				Patches.defaults().newest().startMillis(), TextPatterns.defaults(), Fiesta.State.NONE, rules.sell("GLOSSY_GEMSTONE"), before), DATA);
+				Patches.defaults().newest().startMillis(), TextPatterns.defaults(), Fiesta.State.NONE, rules.sell("GLOSSY_GEMSTONE"), before, mined), DATA);
 		return LiveGuide.withKeyLoot(numbers, rules, KeyLoot.WIKI);
 	}
 
@@ -130,10 +138,11 @@ class GuideBacktestNickTest {
 					entry.shaftId(), looted, entry.exit(), entry.coldAtExit(), fine, made / 1e6));
 			double[] row = new double[6];
 			int i = 0;
-			for (Window window : List.of(RANGE, ALL)) {
+			// the app, the app w/ his typed numbers, the rule till alpha.24
+			for (int rule : new int[] {minedShafts, 0}) {
 				for (Map<String, Double> set : List.of(Map.<String, Double>of(), typed)) {
-					if (window == ALL && !set.isEmpty()) continue;
-					YourNumbers n = numbers(entry.enteredAt(), window, set, files.entries(), this::outside);
+					if (rule == 0 && !set.isEmpty()) continue;
+					YourNumbers n = numbers(entry.enteredAt(), RANGE, set, files.entries(), this::outside, rule);
 					ShaftModel.Guide guide = LiveGuide.run(n, rules);
 					ShaftModel.Shaft cell = guide.row(entry.shaftType(), entry.variant()).lapis().get(looted);
 					row[i++] = cell.fine() / fine;
@@ -157,8 +166,8 @@ class GuideBacktestNickTest {
 					entry.mining().shownTicks(), layout.route().value(), layout.route().source(), entry.mining().blocks(), n.get(NumberId.SPREAD) * 100,
 					100.0 * entry.mining().spread() / entry.mining().blocks(), cell.other() / 1e6, (made - value(entry).total(Part.MINED)) / 1e6);
 		}
-		String[] names = {"last 5 sessions, fine", "last 5 sessions, coins", "last 5 sessions + typed, fine", "last 5 sessions + typed, coins", "all time, fine",
-				"all time, coins"};
+		String[] names = {"newest 5 mined shafts, fine", "newest 5 mined shafts, coins", "newest 5 + typed, fine", "newest 5 + typed, coins",
+				"all from the range (till alpha.24), fine", "all from the range (till alpha.24), coins"};
 		// 1st shaft has no tracked numbers behind it
 		for (int from : new int[] {0, 1}) {
 			System.out.println(from == 0 ? "-- all " + errors.size() + " shafts" : "-- w/o the 1st (starting values)");
@@ -215,7 +224,8 @@ class GuideBacktestNickTest {
 		double levelAbs = 0;
 		int n = 0;
 		for (JournalEntry entry : mined) {
-			YourNumbers numbers = numbers(entry.enteredAt(), RANGE, Map.of(), files.entries(), this::outside);
+			// the rule till alpha.24
+			YourNumbers numbers = numbers(entry.enteredAt(), RANGE, Map.of(), files.entries(), this::outside, 0);
 			YourNumbers.Num used = numbers.layouts().get(entry.shaftId()).efficiency();
 			String group = DATA.layout(entry.shaftId()).group();
 			List<Double> own = new ArrayList<>();
@@ -287,7 +297,6 @@ class GuideBacktestNickTest {
 			YourNumbers real = numbers(at, RANGE, Map.of(), truth, trueOutside);
 			ShaftModel.Guide guide = LiveGuide.run(shown, rules);
 			ShaftModel.Guide right = LiveGuide.run(real, rules);
-			List<Double> last5 = series.subList(Math.max(0, series.size() - 5), series.size());
 			long newer = lagging.stream().filter(e -> e.enteredAt() >= jump && e.enteredAt() < at && Learner.mined(e, DATA)).count();
 			StringBuilder cells = new StringBuilder();
 			for (String code : List.of("JASP", "PERI", "AMBE", "SAPP")) {
@@ -295,9 +304,9 @@ class GuideBacktestNickTest {
 				ShaftModel.Row b = right.row(code);
 				cells.append(String.format(" %s 1L %+.2fM (%+.2fM) from %s (%s)", code, a.lapis().get(1).gain() / 1e6, b.lapis().get(1).gain() / 1e6, a.mineFrom(), b.mineFrom()));
 			}
-			String line = String.format("gems per block %.1f %s(%d) right %.1f, last 5 mined shafts %.1f | coins per spawn %.2fM right %.2fM | leaving %.1fM right %.1fM / h |%s",
+			String line = String.format("gems per block %.1f %s(%d) right %.1f, till alpha.24 %.1f | coins per spawn %.2fM right %.2fM | leaving %.1fM right %.1fM / h |%s",
 					shown.get(NumberId.GEMS_PER_BLOCK), shown.num(NumberId.GEMS_PER_BLOCK).source(), shown.num(NumberId.GEMS_PER_BLOCK).basis(),
-					real.get(NumberId.GEMS_PER_BLOCK), Stats.median(last5), shown.get(NumberId.COINS_PER_SPAWN) / 1e6, real.get(NumberId.COINS_PER_SPAWN) / 1e6,
+					real.get(NumberId.GEMS_PER_BLOCK), numbers(at, RANGE, Map.of(), lagging, lagOutside, 0).get(NumberId.GEMS_PER_BLOCK), shown.get(NumberId.COINS_PER_SPAWN) / 1e6, real.get(NumberId.COINS_PER_SPAWN) / 1e6,
 					guide.perHour(guide.greenOnly()) / 1e6, right.perHour(right.greenOnly()) / 1e6, cells);
 			if (line.equals(lastLine)) continue;
 			lastLine = line;

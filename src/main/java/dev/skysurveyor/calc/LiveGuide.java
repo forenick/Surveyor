@@ -96,12 +96,12 @@ public final class LiveGuide {
 		return last == null ? null : last.guide;
 	}
 
-	// no rebuild. mined shafts in the range vs the guide
+	// no rebuild. newest mined shafts vs the guide
 	public PastShafts.Check cachedPast() {
 		return last == null ? PastShafts.Check.NONE : last.past;
 	}
 
-	// no rebuild. gems w/ a mined shaft in the range, any fiesta or price
+	// no rebuild. gems w/ a mined shaft, any fiesta or price
 	public Set<String> cachedMeasured() {
 		return last == null ? Set.of() : last.measured;
 	}
@@ -118,7 +118,7 @@ public final class LiveGuide {
 
 	// breaks split sessions too
 	private record Inputs(int entries, JournalEntry firstEntry, int mining, MiningEntry firstMining, int breaks, BreakEntry firstBreak,
-			int changes, Map<String, Double> typed, KeyLoot keyLoot, StatsRange range, Fiesta.State fiesta) {
+			int changes, Map<String, Double> typed, KeyLoot keyLoot, StatsRange range, Fiesta.State fiesta, int minedShafts) {
 	}
 
 	// all read on the client thread, worker only reads this
@@ -136,7 +136,8 @@ public final class LiveGuide {
 		LiveJournal journal = Surveyor.JOURNAL;
 		CalculatorSettings settings = Surveyor.SETTINGS.get().calculator();
 		Inputs now = new Inputs(journal.entryCount(), journal.firstEntry(), journal.miningCount(), journal.firstMining(), journal.breakCount(),
-				journal.firstBreak(), Surveyor.MONEY.changes(), settings.typed(), settings.keyLoot(), range, Surveyor.fiestaState());
+				journal.firstBreak(), Surveyor.MONEY.changes(), settings.typed(), settings.keyLoot(), range, Surveyor.fiestaState(),
+				settings.minedShafts().count());
 		long millis = System.currentTimeMillis();
 		// 7 days drops old sessions w/o a journal change
 		boolean aged = range == StatsRange.LAST_7_DAYS && millis - builtAt >= AGE_MILLIS;
@@ -191,14 +192,16 @@ public final class LiveGuide {
 			Double value = money.compute(entry);
 			outside.put(entry, value);
 			return value;
-		}, in.typed(), s.patchStart(), TextPatterns.defaults(), in.fiesta(), rules == null ? null : rules.sell(GLOSSY), s.entries()),
-				GameData.defaults());
+		}, in.typed(), s.patchStart(), TextPatterns.defaults(), in.fiesta(), rules == null ? null : rules.sell(GLOSSY), s.entries(),
+				in.minedShafts()), GameData.defaults());
 		if (rules != null) numbers = withKeyLoot(numbers, rules, in.keyLoot());
 		ShaftModel.Guide guide = run(numbers, rules);
-		List<JournalEntry> ranged = StatsRange.flat(in.range().sessions(sessions, s.millis()), SessionSummary::entries);
-		Set<String> measured = ranged.stream().filter(e -> Learner.mined(e, GameData.defaults())).map(JournalEntry::shaftType)
+		// every shaft: layouts keep their own numbers whatever the range
+		Set<String> measured = s.entries().stream().filter(e -> Learner.mined(e, GameData.defaults())).map(JournalEntry::shaftType)
 				.collect(Collectors.toUnmodifiableSet());
-		return new Built(numbers, guide, PastShafts.check(ranged, values::get, guide, in.fiesta(), GameData.defaults()), measured);
+		// not all in values yet, the learner only prices the range
+		return new Built(numbers, guide, PastShafts.check(s.entries(), entry -> values.computeIfAbsent(entry, money::compute), guide, in.fiesta(),
+				GameData.defaults()), measured);
 	}
 
 	// null = no prices yet. key loot already picked (withKeyLoot)

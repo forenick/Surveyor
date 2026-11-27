@@ -15,7 +15,7 @@ import dev.skysurveyor.settings.MoneySettings;
 
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-// prints only, nicks journal moves w/ every shaft
+// prints only, nicks journal moves w/ every shaft. the apps default: newest 5 mined shafts
 class LearnerNickTest {
 	@Test
 	void printNicksNumbers() throws IOException {
@@ -25,7 +25,7 @@ class LearnerNickTest {
 			YourNumbers numbers = Learner.learn(new Learner.Input(range.sessions(files.sessions(), System.currentTimeMillis()),
 					e -> files.value(e, MoneySettings.DEFAULTS), e -> files.outside(e, MoneySettings.DEFAULTS), Map.of(),
 					Patches.defaults().newest().startMillis(), TextPatterns.defaults(), Fiesta.State.NONE, files.prices().get("GLOSSY_GEMSTONE") == null
-							? null : files.prices().get("GLOSSY_GEMSTONE").buyOrder()), GameData.defaults());
+							? null : files.prices().get("GLOSSY_GEMSTONE").buyOrder(), files.entries(), 5), GameData.defaults());
 			System.out.println("== " + range.displayName() + ", spawn gem " + numbers.spawnGem());
 			PriceRules rules = new PriceRules(files.prices()::get, MoneySettings.DEFAULTS, ItemIds.bundled(Map.of()), TextPatterns.defaults());
 			CorpseLootTable.Value wiki = CorpseLootTable.value(CorpseLootTable.defaults().of("Umber"), row -> {

@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 0.27.0-alpha.25
+- Guide: mining numbers come from your newest 5 mined shafts, so new gear shows after about 3. Newest 10 or the range in Settings, Journal, Shaft guide
+- Guide: a layout keeps its Efficiency and Route blocks from its last 5 shafts, whatever the range
+- Guide: Back after mining and Time per skip no longer count a break
+- Guide: Past shafts shows your newest 12 mined shafts
+
 ### 0.27.0-alpha.24
 - Guide: How it works button explains the list, the colours and where your numbers come from
 - Guide: Per layout and Past shafts sit next to Your numbers, Reset all stands apart with an icon and asks twice

@@ -22,6 +22,9 @@ import dev.skysurveyor.util.Stats;
 public final class Layouts {
 	// from the 1st shaft, like the one efficiency (nick 11-26). 1 shaft is off by 2 to 2.5 pts (research/17 s1)
 	public static final int MIN_SHAFTS = 1;
+	// a layouts own numbers: its newest few shafts whatever the range. u get 1 or 2 a week on a layout,
+	// 2 sessions w/o a mined shaft took 2 to 3 layouts out (nick 11-27). display choice
+	public static final int LAST_SHAFTS = 5;
 	// own layout odds per gem from this many shafts of it. display choice
 	public static final int MIN_GEM_SHAFTS = 10;
 	// config.json keys, never rename: efficiency_PERI_2, efficiency_CRYS_9 (crystals per bp since alpha.19)
@@ -120,26 +123,32 @@ public final class Layouts {
 		return names.name(layout.gem()) + " " + (layout.variant().equals(ShaftNames.CRYSTAL) ? "crystal" : layout.variant());
 	}
 
-	// n = every other number, ticks + lost ticks in. mined = in range, allTime = every shaft
+	// n = every other number, ticks + lost ticks in. mined = the shafts behind the mining numbers,
+	// everMined = every mined shaft oldest first, allTime = every shaft
 	// per group (a layout, crystals per bp): typed, tracked from MIN_SHAFTS on it, else ur level
 	// a typed Efficiency is the level + beats tracked layouts
-	static Map<String, LayoutNum> learn(YourNumbers n, List<JournalEntry> mined, List<JournalEntry> allTime, Map<String, Double> typed,
-			GameData data) {
+	static Map<String, LayoutNum> learn(YourNumbers n, List<JournalEntry> mined, List<JournalEntry> everMined, List<JournalEntry> allTime,
+			Map<String, Double> typed, GameData data) {
 		boolean typedLevel = n.num(NumberId.EFFICIENCY).source() == Source.SET;
 		// level = share of the time mining, so gems w/ other ticks compare
 		List<Double> levels = new ArrayList<>();
-		Map<String, List<Double>> own = new HashMap<>();
-		Map<String, List<Double>> routes = new HashMap<>();
 		for (JournalEntry entry : mined) {
 			Double efficiency = Efficiency.shown(entry.mining());
 			GameData.Gem gem = data.gem(entry.shaftType());
-			GameData.Layout layout = data.layout(entry.shaftId());
-			if (layout != null && routeDone(entry)) routes.computeIfAbsent(routeGroup(layout), id -> new ArrayList<>()).add((double) entry.mining().blocks());
-			if (efficiency == null || !Double.isFinite(efficiency) || gem == null) continue;
-			levels.add(efficiency * ShaftModel.toShare(n, gem.strength(), data));
-			if (layout != null) own.computeIfAbsent(layout.group(), id -> new ArrayList<>()).add(efficiency);
+			if (efficiency != null && Double.isFinite(efficiency) && gem != null) levels.add(efficiency * ShaftModel.toShare(n, gem.strength(), data));
 		}
 		double level = typedLevel || levels.isEmpty() ? ShaftModel.timeMining(n, data) : Stats.median(levels);
+		Map<String, List<Double>> own = new HashMap<>();
+		Map<String, List<Double>> routes = new HashMap<>();
+		for (JournalEntry entry : everMined) {
+			Double efficiency = Efficiency.shown(entry.mining());
+			GameData.Layout layout = data.layout(entry.shaftId());
+			if (layout == null) continue;
+			if (routeDone(entry)) routes.computeIfAbsent(routeGroup(layout), id -> new ArrayList<>()).add((double) entry.mining().blocks());
+			if (efficiency != null && Double.isFinite(efficiency)) own.computeIfAbsent(layout.group(), id -> new ArrayList<>()).add(efficiency);
+		}
+		own.replaceAll((group, list) -> last(list));
+		routes.replaceAll((group, list) -> last(list));
 
 		Map<String, Integer> seen = new HashMap<>();
 		Map<String, Integer> perGem = new HashMap<>();
@@ -174,6 +183,10 @@ public final class Layouts {
 			out.put(layout.id(), new LayoutNum(num, route(layout, routes.get(routeGroup(layout)), typed), weight, here, ofGem));
 		}
 		return out;
+	}
+
+	private static List<Double> last(List<Double> oldestFirst) {
+		return oldestFirst.subList(Math.max(0, oldestFirst.size() - LAST_SHAFTS), oldestFirst.size());
 	}
 
 	// typed, his own from MIN_ROUTE_SHAFTS left early, else the simulated count

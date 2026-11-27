@@ -104,6 +104,17 @@ public class ScreenShots implements FabricClientGameTest {
 				context.setScreen(() -> new SettingsScreen(null));
 				context.waitTicks(10);
 				context.takeScreenshot("settings-scale" + scale);
+				// shaft guide choices sit at the end of journal
+				if (scale == 2) {
+					clickLabel(context, "Journal");
+					context.waitTicks(10);
+					hoverLabel(context, "Group by day");
+					context.getInput().scroll(-60);
+					context.waitTicks(10);
+					parkCursor(context);
+					context.waitTicks(5);
+					context.takeScreenshot("settings-guide-scale" + scale);
+				}
 
 				context.setScreen(() -> new EditHudScreen(null, Surveyor.HUD));
 				context.waitTicks(10);

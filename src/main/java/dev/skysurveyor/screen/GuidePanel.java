@@ -92,8 +92,6 @@ final class GuidePanel {
 	// reset all asks twice, like settings. any other rebuild lets go
 	private boolean resetArmed;
 	private boolean keepArmed;
-	// newest shown. display choice
-	private static final int PAST_ROWS = 12;
 	// off by more = yellow. display choice
 	private static final double PAST_OFF = 0.10;
 	// key of the box to focus after the rebuild
@@ -121,6 +119,11 @@ final class GuidePanel {
 
 	YourNumbers numbers() {
 		return Surveyor.GUIDE.numbers();
+	}
+
+	// 0 = the range
+	private static int minedShafts() {
+		return Surveyor.SETTINGS.get().calculator().minedShafts().count();
 	}
 
 	// null = no prices yet
@@ -183,8 +186,10 @@ final class GuidePanel {
 		if (font.width(RANGE_WORD) + 2 + RANGE_GAP + options <= inner - 12) {
 			LabelComponent word = label("§7" + RANGE_WORD);
 			word.margins(Insets.right(2));
-			tip(word, List.of("§f" + RANGE_WORD, "§7Which sessions your tracked numbers come from", "§7Recent sessions follow how you play now,",
-					"§7more sessions give steadier numbers", "§8Corpse odds always use every shaft"));
+			int mined = minedShafts();
+			tip(word, List.of("§f" + RANGE_WORD, "§7Which sessions your spawn numbers come from", "§7Recent sessions follow how you play now,",
+					"§7more sessions give steadier numbers", mined > 0 ? "§8Mining numbers use your newest " + mined + " mined shafts" : "§8Mining numbers use it too",
+					"§8Change that in Settings, Shaft guide", "§8Corpse odds always use every shaft"));
 			row.child(word);
 		}
 		StatsRange now = LiveGuide.range();
@@ -258,7 +263,7 @@ final class GuidePanel {
 			flows.add(flow);
 			row.child(flow);
 		}
-		List<GuideHelp.Block> blocks = GuideHelp.blocks();
+		List<GuideHelp.Block> blocks = GuideHelp.blocks(minedShafts());
 		for (int i = 0; i < blocks.size(); i++) {
 			GuideHelp.Block block = blocks.get(i);
 			FlowLayout box = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
@@ -375,14 +380,14 @@ final class GuidePanel {
 				FlowLayout box = cellBox(col, lapisWidth, !LEFT.contains(col.key()));
 				switch (col.key()) {
 					case "name" -> {
-						// no mined shaft of it in the range: ticks + efficiency are worked out, not his
+						// no mined shaft of it: ticks + efficiency are worked out, not his
 						boolean measured = Surveyor.GUIDE.cachedMeasured().contains(code);
 						box.child(label("§" + colour(names, code) + row.gem().name() + (measured ? "" : " §8?")));
 						List<String> lines = gemTip(row, yours, names, worth);
 						if (!measured) {
 							lines.add("");
 							lines.add("§eNot measured");
-							lines.add("§7No mined " + row.gem().name() + " shaft in the range, so its row");
+							lines.add("§7No mined " + row.gem().name() + " shaft yet, so its row");
 							lines.add("§7is worked out from your other shafts");
 						}
 						tip(box, lines);
@@ -814,11 +819,11 @@ final class GuidePanel {
 	private FlowLayout pastPanel(int inner) {
 		PastShafts.Check check = Surveyor.GUIDE.cachedPast();
 		ShaftNames names = ShaftNames.defaults();
-		FlowLayout panel = panel(Sizing.fill(100), "Past shafts", List.of("§fPast shafts", "§7Your mined shafts in the range: what the list",
+		FlowLayout panel = panel(Sizing.fill(100), "Past shafts", List.of("§fPast shafts", "§7Your newest " + PastShafts.NEWEST + " mined shafts: what the list",
 				"§7says for that layout and corpse count, against", "§7what you made. Gems and other drops at today's", "§7prices, corpse loot left out", "§7Shafts with a campfire are left out too",
-				"§8Your numbers come from these shafts, so they", "§8even out. How far single shafts are off is the news"));
+				"§8Your numbers come from the newest of these, so they", "§8even out. How far single shafts are off is the news"));
 		if (check.lines().isEmpty()) {
-			panel.child(label("§8No mined shafts in the range yet"));
+			panel.child(label("§8No mined shafts yet"));
 			return panel;
 		}
 		double off = check.medianOff();
@@ -826,7 +831,6 @@ final class GuidePanel {
 				+ Format.percent(Math.abs(off)) + (off >= 0 ? " more" : " less") + " §7than the list says, in the middle one"));
 		int index = 0;
 		for (PastShafts.Line line : check.lines()) {
-			if (index >= PAST_ROWS) break;
 			FlowLayout row = new HoverFlow(Sizing.fill(100), Sizing.fixed(ROW), HoverFlow.ROW);
 			row.verticalAlignment(VerticalAlignment.CENTER);
 			row.gap(8);
@@ -846,7 +850,6 @@ final class GuidePanel {
 			panel.child(row);
 			index++;
 		}
-		if (check.lines().size() > PAST_ROWS) panel.child(label("§8The newest " + PAST_ROWS + " of " + check.lines().size()));
 		return panel;
 	}
 
@@ -866,7 +869,10 @@ final class GuidePanel {
 				if (soFar != null) lines.add(soFar);
 				lines.add("§8Right-click to undo");
 			}
-			case TRACKED -> lines.add("§aTracked §f" + value + " §8" + basis(num, false));
+			case TRACKED -> {
+				lines.add("§aTracked §f" + value + " §8" + basis(num, false));
+				lines.add("§8The newest " + Layouts.LAST_SHAFTS + " you left early here, whatever the range");
+			}
 			default -> {
 				lines.add("§9Calculated §f" + value);
 				lines.add("§8From the routes players use, simulated");
@@ -902,13 +908,16 @@ final class GuidePanel {
 				if (soFar != null) lines.add(soFar);
 				lines.add("§8Right-click to undo");
 			}
-			case TRACKED -> lines.add("§aTracked §f" + value + " §8" + basis(num, false));
+			case TRACKED -> {
+				lines.add("§aTracked §f" + value + " §8" + basis(num, false));
+				lines.add("§8Your newest " + Layouts.LAST_SHAFTS + " shafts here, whatever the range");
+			}
 			default -> {
 				lines.add("§9Calculated §f" + value);
 				boolean typed = yours.num(id).source() == Source.SET;
 				lines.add("§8" + (typed ? "The Efficiency you set" : "Your Efficiency over all layouts") + ", at this gem's ticks");
 				if (typed) lines.add("§8Undo the Efficiency you set to use tracked ones");
-				else lines.add("§8Tracked once you mine a shaft here in the range");
+				else lines.add("§8Tracked once you mine a shaft here");
 				if (soFar != null) lines.add(soFar);
 			}
 		}
@@ -1020,8 +1029,8 @@ final class GuidePanel {
 		}
 		if (fiesta.of(id) != null) lines.add("§8Fiesta unknown, all your shafts together");
 		if (id == NumberId.EFFICIENCY && num.source() != Source.START) {
-			lines.add("§8Over all your shafts. Each layout has its own,");
-			lines.add("§8under Efficiency per layout");
+			lines.add("§8Over every layout. Each layout has its own,");
+			lines.add("§8under Per layout");
 		}
 		switch (num.source()) {
 			case SET -> {
@@ -1032,6 +1041,7 @@ final class GuidePanel {
 			case TRACKED -> {
 				lines.add("§aTracked §f" + value + " §8" + basis(num, false));
 				if (ALL_TIME.contains(id)) lines.add("§8From every shaft you have, whatever the range");
+				if (Learner.fromMinedShafts(id) && minedShafts() > 0) lines.add("§8Your newest mined shafts, whatever the range");
 			}
 			case START -> {
 				lines.add("§7Starting value §f" + value);
@@ -1087,7 +1097,7 @@ final class GuidePanel {
 	}
 
 	private static final Map<Source, Look> LOOKS = new EnumMap<>(Map.of(
-			Source.TRACKED, new Look("Tracked", "§a", "From your shafts in the range", new String[] {".###.", "#####", "#####", "#####", ".###."}, 0xFF55FF55),
+			Source.TRACKED, new Look("Tracked", "§a", "From your own shafts", new String[] {".###.", "#####", "#####", "#####", ".###."}, 0xFF55FF55),
 			Source.SET, new Look("Set by you", "§e", "You typed it, right-click it to undo", new String[] {"..#..", ".###.", "#####", ".###.", "..#.."},
 					0xFFFFFF55),
 			Source.START, new Look("Starting value", "§7", "Used until enough is tracked", new String[] {".###.", "#...#", "#...#", "#...#", ".###."},
