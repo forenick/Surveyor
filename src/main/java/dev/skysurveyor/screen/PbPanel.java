@@ -222,7 +222,8 @@ final class PbPanel {
 			Runnable open = result.entry() != null ? () -> screen.openShaft(result.entry())
 					: result.session() != null ? () -> screen.openSession(result.session()) : null;
 			String target = result.entry() != null ? names.coloredName(result.entry().shaftId()) : result.session() != null ? sessionName(result.session()) : null;
-			totals.child(record(defName, text(def, result, defName), open, target));
+			String longest = shortStreak(def, result, defName) ? "§7Longest §f" + Math.round(result.value()) : null;
+			totals.child(record(defName, text(def, result, defName), open, target, longest));
 		}
 		if (editing) {
 			FlowLayout buttons = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
@@ -256,6 +257,8 @@ final class PbPanel {
 		// scale 4: tier word would wrap the label to 3 lines
 		int room = screen.statsLeftRoom() - 20;
 		if (stat == Stat.SHAFT_METAL && font().width(key + " " + text) > room) text = result.entry().metal().amount(tier);
+		// scale 4 too, longest goes in the hover
+		if (shortStreak(def, result, key)) text = String.valueOf(result.current());
 		String color = switch (stat) {
 			case SHAFT_COINS, SESSION_COINS, SESSION_COIN_RATE -> Math.round(result.value()) < 0 ? "§c" : "§6";
 			case SHAFT_POWDER, SESSION_POWDER, SHAFT_COLD -> "§b";
@@ -264,6 +267,12 @@ final class PbPanel {
 			default -> "§f";
 		};
 		return color + text.replace(" avg", " §7avg").replace(" (longest", " §7(longest");
+	}
+
+	private boolean shortStreak(Def def, PersonalBests.Result result, String key) {
+		if (def.type() == null || def.type().per() != Per.STREAK || result.value() == null || result.current() == null) return false;
+		String text = HudData.pbText(def, result, Surveyor.MONEY.settings().metalTierUsed().tier());
+		return font().width(key + " " + text) > screen.statsLeftRoom() - 20;
 	}
 
 	private FlowLayout editRow(Def def, String key, String value) {
@@ -593,7 +602,8 @@ final class PbPanel {
 		graphics.fill(from.x(), y - 1, from.x() + from.width(), y + 1, 0xFFFFFF55);
 	}
 
-	private static FlowLayout record(String key, String value, Runnable open, String target) {
+	// extra null = none
+	private static FlowLayout record(String key, String value, Runnable open, String target, String extra) {
 		FlowLayout row = open == null ? UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content())
 				: new HoverFlow(Sizing.fill(100), Sizing.content(), HoverFlow.ROW);
 		row.gap(4);
@@ -608,11 +618,16 @@ final class PbPanel {
 			arrow.margins(Insets.top(-1));
 			arrow.child(UIComponents.texture(OPEN_ARROW, 0, 0, 3, 5, 3, 5).blend(true));
 			row.child(arrow);
-			applyTooltip(row, List.of(Component.literal("§f" + key), Component.literal("§8Click to open " + (target == null ? "the shaft" : target))));
+			List<Component> tip = new ArrayList<>(List.of(Component.literal("§f" + key)));
+			if (extra != null) tip.add(Component.literal(extra));
+			tip.add(Component.literal("§8Click to open " + (target == null ? "the shaft" : target)));
+			applyTooltip(row, tip);
 			row.mouseDown().subscribe((event, doubleClick) -> {
 				open.run();
 				return true;
 			});
+		} else if (extra != null) {
+			applyTooltip(row, List.of(Component.literal("§f" + key), Component.literal(extra)));
 		}
 		return row;
 	}

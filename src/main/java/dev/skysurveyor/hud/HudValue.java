@@ -68,9 +68,11 @@ public enum HudValue {
 	TPS("tps", "TPS", Group.GAME, Kind.DECIMAL, "TPS: "),
 	CLOCK("clock", "Clock", Group.GAME, Kind.TEXT, "Clock: "),
 	MOD_VERSION("mod_version", "Surveyor version", Group.GAME, Kind.TEXT, "Surveyor "),
-	MINECRAFT_VERSION("minecraft_version", "Minecraft version", Group.GAME, Kind.TEXT, "Minecraft ");
+	MINECRAFT_VERSION("minecraft_version", "Minecraft version", Group.GAME, Kind.TEXT, "Minecraft "),
+	// type + layout, f.e. Jade 1
+	SHAFT_NAME("shaft_name", "Shaft name", Group.SHAFT, Kind.TEXT, "Shaft: ");
 
-	// picker headings, display only. SHAFT = followsShaft, keep its 5
+	// picker headings, display only. SHAFT = followsShaft
 	public enum Group {
 		SPAWN("Spawn"),
 		SESSION("Shafts and loot"),
@@ -185,7 +187,7 @@ public enum HudValue {
 		static final List<String> CORPSES = CorpseType.ORDER.stream().map(HudValue::targetTag).toList();
 		// Add line order, docs/hud-rethink.md
 		static final List<HudValue> LISTED = List.of(SPAWN_TIMER, AVERAGE_SPAWN, EFFICIENCY, SINCE_LAST_SHAFT, DRYSTREAK, PITY, SESSION_SHAFTS,
-				SHAFTS_PER_HOUR, SHAFTS_TODAY, SESSION_POWDER, SESSION_CORPSE_FINE, MINED_METAL, FOSSIL_ESSENCE, CORPSES_LOOTED, SHAFT_TYPE,
+				SHAFTS_PER_HOUR, SHAFTS_TODAY, SESSION_POWDER, SESSION_CORPSE_FINE, MINED_METAL, FOSSIL_ESSENCE, CORPSES_LOOTED, SHAFT_NAME, SHAFT_TYPE,
 				SHAFT_TIME, SHAFT_CORPSES, SHAFT_COLD, SHAFT_CAMPFIRES, FREEZE_IN, SHAFT_GAIN, CAMPFIRE_GAIN, KEY_CORPSES, COINS, COINS_PER_SHAFT, OUTSIDE_COINS, DROPS, PRISTINE_POTATO, FILET_O_FORTUNE,
 				COLD_RESISTANCE, FIESTA_FLASK, SESSION_TIME,
 				PERSONAL_BEST, FPS, PING, TPS, CLOCK, MOD_VERSION, MINECRAFT_VERSION);
@@ -546,7 +548,8 @@ public enum HudValue {
 					+ "your first gem block, in the tunnels since you left the last shaft. Starts over after 2 min without mining. "
 					+ "Gemstone Spread doesn't count.";
 			case PERSONAL_BEST -> "One of your personal bests from the Stats tab, over all your shafts.";
-			case SHAFT_TYPE -> "The shaft you're in, or the last one, like Jade, in its own colour.";
+			case SHAFT_TYPE -> "The type of the shaft you're in, or the last one, like Jade, in its own colour.";
+			case SHAFT_NAME -> "The shaft you're in, or the last one, with its layout, like Jade 1, in its own colour.";
 			case SHAFT_TIME -> "How long you've been in this shaft, or how long you were in the last one.";
 			case SHAFT_CORPSES -> "Corpses looted out of all corpses in this shaft (or the last one), each type in its own colour. From the "
 					+ "tab list.";

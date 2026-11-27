@@ -484,7 +484,8 @@ public final class HudLayout {
 	}
 
 	private static Box shaftBox() {
-		Box shaft = box("shaft", "{shaft_type} Shaft", true, false, Background.FRAME, Align.LEFT, Anchor.START, 0, Anchor.START, 54);
+		// layout too, nicks pick (2026-11-27). saved titles stay
+		Box shaft = box("shaft", "{shaft_name}", true, false, Background.FRAME, Align.LEFT, Anchor.START, 0, Anchor.START, 54);
 		shaft.titleColor = SHAFT_COLOR;
 		shaft.lines.add(new Line(HudValue.SHAFT_TIME, null, true, 0));
 		shaft.lines.add(new Line(HudValue.SHAFT_CORPSES, null, true, 0));

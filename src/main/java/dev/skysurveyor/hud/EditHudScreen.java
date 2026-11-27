@@ -1389,7 +1389,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 		panel.child(heading("Box"));
 		TextBoxComponent title = textField(box.title, 64, text -> box.title = text);
-		tip(title, "Box title. {shaft_type} shows the shaft's type.");
+		tip(title, "Box title. {shaft_name} shows the shaft, like Jade 1, {shaft_type} only its type.");
 		Switch showTitle = new Switch(box.showTitle, false, on -> box.showTitle = on);
 		tip(showTitle, "Show the title");
 		FlowLayout titleRow = row("Title", showTitle, title);

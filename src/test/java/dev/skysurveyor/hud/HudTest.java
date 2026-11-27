@@ -99,13 +99,17 @@ class HudTest {
 				HudBoxText.lines(boxes.get(0), example, false));
 		assertEquals(List.of("§7Spawn: §f§l1:42", "§7Avg: §f§l1:25", "§7Efficiency: §f§l69%"), HudBoxText.lines(boxes.get(1), example, false),
 				"no colour rules on the defaults");
-		assertEquals(List.of("§a§l§a§lJade§a§l Shaft", "§7Time inside: §f2:14", "§7Corpses: §f2/4 §9Lapis§f, §6Umber§f",
+		assertEquals(List.of("§a§l§a§lJade 1§a§l", "§7Time inside: §f2:14", "§7Corpses: §f2/4 §9Lapis§f, §6Umber§f",
 				"§7Campfires: §61", "§7Freeze in: §b5:08", "§7Shaft gain: §f+1.5M", "§7Coins: §62.4M", "§7Efficiency: §f69%"), HudBoxText.lines(boxes.get(2), example, false), "title in the shafts colour");
 		assertEquals(List.of("§e§lSession profit", "§7Total: §614.8M", "§7Per hour: §646.8M", "§7Per shaft: §62.5M",
 				"§7Time: §f19:02", "§9Fine Jasper Gemstone §8x931", "§fGlossy Gemstone §8x13", "§9Fine Jade Gemstone §8x378",
 				"§fRefined Mineral §8x35", "§9Fine Amber Gemstone §8x83", "§77 more", "§fTungsten Key §8x3"), HudBoxText.lines(boxes.get(3), example, false), "/h once, drops last (nick, 2026-11-16)");
 		HudData noShaft = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults());
-		assertEquals("§e§lShaft", HudBoxText.lines(boxes.get(2), noShaft, false).getFirst(), "yellow w/o a shaft");
+		assertEquals("§7Time inside: §f-", HudBoxText.lines(boxes.get(2), noShaft, false).getFirst(), "no title w/o a shaft");
+		Box old = boxes.get(2);
+		old.title = "{shaft_type} Shaft";
+		assertEquals("§a§l§a§lJade§a§l Shaft", HudBoxText.lines(old, example, false).getFirst(), "old saved title still works");
+		assertEquals("§e§lShaft", HudBoxText.lines(old, noShaft, false).getFirst(), "yellow w/o a shaft");
 	}
 
 	@Test
@@ -1307,6 +1311,10 @@ class HudTest {
 		assertNull(names.hudColor("NOPE"));
 	}
 
+	private static List<HudValue> followsShaftValues() {
+		return java.util.Arrays.stream(HudValue.values()).filter(v -> v.followsShaft(null)).toList();
+	}
+
 	@Test
 	void shaftValuesShowTheLastShaftOutside() throws Exception {
 		List<JournalEntry> entries = realJournal();
@@ -1316,6 +1324,9 @@ class HudTest {
 		assertEquals((long) last.campfiresAt().size(), data.get(HudValue.SHAFT_CAMPFIRES, null));
 		assertEquals(last.searchMillis(), data.get(HudValue.AVERAGE_SPAWN, Range.SHAFT));
 		assertNotNull(data.get(HudValue.AVERAGE_SPAWN, Range.ALL_TIME));
+		String name = ShaftNames.defaults().shaftName(last.shaftType(), last.variant());
+		assertTrue(String.valueOf(data.get(HudValue.SHAFT_NAME, null)).contains(name), "name w/ layout: " + name);
+		assertTrue(followsShaftValues().contains(HudValue.SHAFT_NAME));
 
 		Box box = new Box();
 		Line time = new Line(HudValue.SHAFT_TIME);

@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 0.27.0-alpha.42
+- New Calculator tab icon
+- Shaft name HUD value, like "Jade 1"
+- The default shaft box and the Current shaft preset show the shaft's name as their title
+- A drystreak personal best too long for its row shows the current count, the longest is in its hover
+
 ### 0.27.0-alpha.41
 - The entry title is the shaft's name only, like "Aquamarine 2"
 - Close call is now Your call, on the entry title and the Calculator

@@ -75,8 +75,10 @@ public final class HudData {
 		return shaftColor;
 	}
 
-	private HudData shaftType(ShaftNames names, String type) {
+	// variant null = type only
+	private HudData shaftType(ShaftNames names, String type, String variant) {
 		shaftColor = names.hudColor(type);
+		put(HudValue.SHAFT_NAME, paint(shaftColor, variant == null ? names.name(type) : names.shaftName(type, variant)));
 		return put(HudValue.SHAFT_TYPE, paint(shaftColor, names.name(type)));
 	}
 
@@ -287,7 +289,7 @@ public final class HudData {
 		data.inShaft = shaft != null;
 		if (shaft != null) {
 			if (shaft.id() != null) {
-				data.shaftType(names, shaft.id().type());
+				data.shaftType(names, shaft.id().type(), shaft.id().variant());
 			}
 			data.put(HudValue.SHAFT_TIME, Math.max(0, now - shaft.enteredAt()));
 			data.put(HudValue.SHAFT_CORPSES, corpses(CorpseCounts.of(shaft)));
@@ -340,7 +342,7 @@ public final class HudData {
 	public HudData lastShaft(JournalEntry last, ShaftNames names) {
 		if (inShaft || last == null) return this;
 		String type = last.shaftType();
-		if (type != null) shaftType(names, type);
+		if (type != null) shaftType(names, type, last.variant());
 		put(HudValue.SHAFT_TIME, last.durationMillis());
 		put(HudValue.SHAFT_CORPSES, corpses(CorpseCounts.of(last)));
 		if (last.coldAtExit() != null) cold(last.coldAtExit());
@@ -552,7 +554,7 @@ public final class HudData {
 				.pb("shaft_coins", "+10.0M")
 				.pb("session_coin_rate", "+33.4M")
 				.pb("drystreak_jasp", "9 (longest 18)")
-				.shaftType(ShaftNames.defaults(), "JADE")
+				.shaftType(ShaftNames.defaults(), "JADE", "1")
 				.put(HudValue.SHAFT_TIME, 134_000L)
 				.put(HudValue.SHAFT_CORPSES, "2/4 " + paint('9', "Lapis") + ", " + paint('6', "Umber"))
 				.cold(-12)

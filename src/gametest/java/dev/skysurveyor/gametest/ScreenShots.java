@@ -342,6 +342,23 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(10);
 		context.takeScreenshot("hud-click-through-scale2");
 		place(context, null, null);
+		// default shaft box title + shaft name in add line
+		context.setScreen(() -> new EditHudScreen(null, Surveyor.HUD));
+		context.waitTicks(10);
+		place(context, false, true);
+		clickBox(context, "shaft");
+		context.waitTicks(10);
+		context.takeScreenshot("hud-shaft-box-scale2");
+		clickButton(context, "+ Add line");
+		context.waitTicks(10);
+		reveal(context, label("Shaft name"), "Shaft name");
+		hoverLabel(context, "Shaft name");
+		context.waitTicks(5);
+		context.takeScreenshot("hud-add-line-shaft-name-scale2");
+		parkCursor(context);
+		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+		context.waitTicks(10);
+		place(context, null, null);
 		context.setScreen(() -> new SettingsScreen(null));
 		context.waitTicks(10);
 		context.takeScreenshot("settings-scale2");
