@@ -262,6 +262,9 @@ public class ScreenShots implements FabricClientGameTest {
 		} else {
 			skip("overview-header-tip (no Lapis column)");
 		}
+		// every column has one since alpha.30
+		maybeHover(context, label("Avg spawn"), "overview-spawn-tip-scale2");
+		maybeHover(context, label("Coins / h"), "overview-coinrate-tip-scale2");
 		hover(context, label(biggest), "session row");
 		shot(context, "overview-row-hover-scale2");
 		// length cell has the breaks tip
@@ -298,6 +301,7 @@ public class ScreenShots implements FabricClientGameTest {
 		shot(context, "session-header-tip-scale2");
 		hover(context, label("Mined"), "Mined header");
 		shot(context, "session-mined-header-tip-scale2");
+		maybeHover(context, label("Shaft"), "session-shaft-header-tip-scale2");
 		hover(context, label("Coins"), "Coins tile");
 		shot(context, "session-coins-tip-scale2");
 		context.getInput().holdShift();
@@ -404,6 +408,14 @@ public class ScreenShots implements FabricClientGameTest {
 		shot(context, "stats-pb-edit-hover-scale2");
 		hover(context, label("×"), "pb remove");
 		shot(context, "stats-pb-remove-tip-scale2");
+		// asks twice, the next click lets go of it
+		if (has(context, button("Reset"))) {
+			click(context, button("Reset"), "pb reset");
+			context.waitTicks(10);
+			maybeHover(context, button("Really reset?"), "stats-pb-reset-armed-scale2");
+		} else {
+			skip("stats-pb-reset-armed (default pb list)");
+		}
 		click(context, label("Gems / shaft"), "pb edit row");
 		context.waitTicks(10);
 		context.takeScreenshot("stats-pb-builder-edit-scale2");
