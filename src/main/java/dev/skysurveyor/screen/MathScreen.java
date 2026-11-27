@@ -76,6 +76,8 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 	private KeptScroll scroll;
 	private FlowLayout column;
 	private LabelComponent copied;
+	// till another cell is picked, rebuilds keep it
+	private boolean copyShown;
 	private MathSheet.Sheet sheet;
 	// in a shaft of the picked gem
 	private boolean live;
@@ -109,8 +111,9 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 		super.tick();
 		Guard.run("math screen tick", () -> {
 			Surveyor.GUIDE.refresh();
-			// in a shaft the freeze clock + mining left move
-			if (root != null && (Surveyor.GUIDE.version() != shown || live && ++ticks % LIVE_TICKS == 0)) rebuild();
+			// in a shaft the freeze clock + mining left move, entering or leaving one redraws
+			boolean inPick = pick != null && pick.code().equals(shaftGem(Surveyor.TRACKER.currentShaft(), Surveyor.GUIDE.cachedGuide()));
+			if (root != null && (Surveyor.GUIDE.version() != shown || inPick != live || live && ++ticks % LIVE_TICKS == 0)) rebuild();
 		});
 	}
 
@@ -139,10 +142,9 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 		sheet = null;
 		if (guide != null && numbers != null) {
 			Shaft shaft = Surveyor.TRACKER.currentShaft();
-			ShaftId id = shaft == null ? null : shaft.id();
-			boolean inGem = id != null && id.type() != null && guide.row(id.type()) != null;
-			if (pick == null) pick = inGem ? livePick(guide, shaft) : MathSheet.first(guide);
-			MathSheet.Moment moment = inGem && id.type().equals(pick.code()) ? moment(shaft) : null;
+			String gem = shaftGem(shaft, guide);
+			if (pick == null) pick = gem != null ? livePick(guide, shaft) : MathSheet.first(guide);
+			MathSheet.Moment moment = pick.code().equals(gem) ? moment(shaft) : null;
 			live = moment != null;
 			MathSheet.Scope scope = new MathSheet.Scope(LiveGuide.range().displayName(), Surveyor.SETTINGS.get().calculator().minedShafts().count());
 			sheet = MathSheet.build(guide, numbers, GameData.defaults(), ShaftNames.defaults(), pick, prices(), moment, Surveyor.GUIDE.cachedColdPace(), scope);
@@ -179,6 +181,12 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 		body.child(scroll);
 		root.child(body);
 		root.child(footer());
+	}
+
+	// gem of the shaft u are in, null = none or not in the guide
+	private static String shaftGem(Shaft shaft, ShaftModel.Guide guide) {
+		ShaftId id = shaft == null ? null : shaft.id();
+		return id == null || id.type() == null || guide == null || guide.row(id.type()) == null ? null : id.type();
 	}
 
 	// opened from the chip in a shaft: that shaft
@@ -250,11 +258,12 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 			}
 		}
 		bar.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.content()));
-		copied = label("");
+		copied = label(copyShown ? "§aCopied" : "");
 		bar.child(copied);
 		if (sheet != null) {
 			bar.child(button("Copy", b -> Guard.run("math copy", () -> {
 				minecraft.keyboardHandler.setClipboard(sheet.plain());
+				copyShown = true;
 				copied.text(Component.literal("§aCopied"));
 			})));
 		}
@@ -301,6 +310,7 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 
 	private void repick(MathSheet.Pick next) {
 		pick = next;
+		copyShown = false;
 		rebuild();
 	}
 

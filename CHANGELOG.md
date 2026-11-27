@@ -4,9 +4,16 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.4
+
+- Math screen: In a shaft starts updating when you enter a shaft with it open.
+- Math screen: Copied stays until you pick another cell.
+- Calculator number boxes no longer take things like 5d or 1e3.
+- Past shafts leaves out shafts from before Mining Fiesta tracking once your Fiesta state has its own numbers.
+
 ### 0.28.0-alpha.3
 
-- No changes in game.
+- Hand cursor on the math screen's section list.
 
 ### 0.28.0-alpha.2
 

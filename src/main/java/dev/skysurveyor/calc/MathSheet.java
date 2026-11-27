@@ -382,9 +382,12 @@ public final class MathSheet {
 		double freeze = n.get(NumberId.FREEZE);
 		double perCold = ColdModel.perColdAt(freeze);
 		double resistance = ColdModel.coldResistance(perCold);
-		lines.add(Sum.info(Part.of("Seconds a cold"), "5s × (1 + Cold Resistance ÷ 100) ÷ (1 + 25% × steps of 2m 30s inside)",
-				List.of(game("5s", "Cold pace", "Recording 1, checked on 9 freezes"), Part.of(", "),
-						game("25%", "Cold speeds up", "Every 150 s inside, recording 1")),
+		String base = plainNumber(ColdModel.BASE_SECONDS) + "s";
+		String faster = Format.percent(ColdModel.STEP_FASTER);
+		lines.add(Sum.info(Part.of("Seconds a cold"),
+				base + " × (1 + Cold Resistance ÷ 100) ÷ (1 + " + faster + " × steps of " + dur(ColdModel.STEP_SECONDS) + " inside)",
+				List.of(game(base, "Cold pace", "Recording 1, checked on 9 freezes"), Part.of(", "),
+						game(faster, "Cold speeds up", "Every " + plainNumber(ColdModel.STEP_SECONDS) + " s inside, recording 1")),
 				Part.of(""), 0));
 		lines.add(Sum.info(Part.of("Freeze at"), "", List.of(game(ColdModel.FREEZE_COLD + " cold", "Freeze", "The scoreboard shows 99, then you die")),
 				Part.of(""), 0));
@@ -415,13 +418,14 @@ public final class MathSheet {
 		if (!ownTicks && n.speed() != null) {
 			Num speed = n.speed();
 			boolean start = speed.source() == Source.START;
-			lines.add(Sum.info(Part.of("Mining speed"), start ? "a starting guess" : "Strength × 30 ÷ Ticks, middle of your shafts", List.of(),
+			lines.add(Sum.info(Part.of("Mining speed"), start ? "a starting guess" : "Strength × " + plainNumber(factor) + " ÷ Ticks, middle of your shafts",
+					List.of(),
 					new Part(Format.number(Math.round(speed.value())), Mark.of(speed.source()),
 							List.of("§fMining speed", Mark.of(speed.source()).line(),
 									"§7" + (start ? "Used until you mine a gem since the newest patch" : "From your ticks since the newest patch")),
 							null, -1), speed.value()));
-			lines.add(Sum.of(Part.of(ticksName), "Strength × 30 ÷ Mining speed, rounded, " + (int) minTicks + " at least",
-					List.of(Part.of(gem.strength() + " × "), game(Format.number((long) factor), "Tick factor", "Ticks = strength × 30 ÷ speed, 0.27.3 patch notes"),
+			lines.add(Sum.of(Part.of(ticksName), "Strength × " + plainNumber(factor) + " ÷ Mining speed, rounded, " + (int) minTicks + " at least",
+					List.of(Part.of(gem.strength() + " × "), game(Format.number((long) factor), "Tick factor", "Ticks = strength × " + plainNumber(factor) + " ÷ speed, 0.27.3 patch notes"),
 							Part.of(" ÷ " + Format.number(Math.round(speed.value())))),
 					new Part(ticks(ticks), Mark.of(ticksNum.source()), List.of("§f" + ticksName, Mark.of(ticksNum.source()).line(),
 							"§7Until you mine one since the newest patch"), null, -1), ticks, x -> data.ticks((int) x[0], x[1]), gem.strength(), speed.value()));
@@ -894,6 +898,8 @@ public final class MathSheet {
 		String mined = scope.minedShafts() > 0 ? "newest " + scope.minedShafts() + " mined" : range;
 		String freezes = scope.minedShafts() > 0 ? "your newest" : range;
 		String every = "every shaft";
+		String factor = plainNumber(data.value("tick_factor"));
+		int tier = GemYield.RECIPE;
 		String state = n.fiesta().now() == null ? "" : ", per Fiesta state";
 		lines.add(new Sub("How you play"));
 		yourLine(lines, NumberId.SPAWN, "middle per session with " + Learner.MIN_SESSION_SPAWNS + " spawns, then middle of the sessions", range);
@@ -913,15 +919,15 @@ public final class MathSheet {
 		}
 		if (n.speed() != null) {
 			Num speed = n.speed();
-			lines.add(Sum.info(Part.of("Mining speed"), "Strength × 30 ÷ Ticks of your shafts since the newest patch, middle", List.of(Part.of(mined)),
+			lines.add(Sum.info(Part.of("Mining speed"), "Strength × " + factor + " ÷ Ticks of your shafts since the newest patch, middle", List.of(Part.of(mined)),
 					numPart(speed, Format.number(Math.round(speed.value())), "Mining speed", ""), speed.value()));
 		}
 		yourLine(lines, NumberId.BOOST_TICKS, "middle on Jasper and BP9 gems since the newest patch", mined);
 		yourLine(lines, NumberId.LOST_TICKS, "(Ticks − R × Ticks in boost) ÷ (R − 1), R = blocks a second in boost ÷ out, middle, needs "
 				+ Learner.MIN_BOOST_BLOCKS + " blocks in boost", mined);
 		yourLine(lines, NumberId.SPREAD, "spread blocks ÷ own blocks, middle", mined);
-		yourLine(lines, NumberId.GEMS_PER_BLOCK, "Fine × 6400 ÷ (blocks × (1 + 79 × Flawed share)), middle" + state, mined);
-		yourLine(lines, NumberId.FLAWED, "Flawed ÷ (Rough + Flawed) − 1% per looted corpse, middle", mined);
+		yourLine(lines, NumberId.GEMS_PER_BLOCK, "Fine × " + tier * tier + " ÷ (blocks × (1 + " + (tier - 1) + " × Flawed share)), middle" + state, mined);
+		yourLine(lines, NumberId.FLAWED, "Flawed ÷ (Rough + Flawed) − " + plainNumber(data.value("per_corpse")) + "% per looted corpse, middle", mined);
 		lines.add(new Sub("Your shafts"));
 		yourLine(lines, NumberId.FREEZE, "cold pace of your deaths to the cold, " + ColdModel.CAMPFIRE_COLD + " more cold per full campfire, middle", freezes);
 		yourLine(lines, NumberId.CAMPFIRE, ColdModel.CAMPFIRE_COLD + " more cold at your Freeze after pace", "Freeze after");

@@ -143,14 +143,20 @@ public enum NumberId {
 		try {
 			Double value = switch (kind) {
 				case SECONDS -> parseSeconds(t);
-				case PERCENT -> Double.parseDouble(t.endsWith("%") ? t.substring(0, t.length() - 1) : t) / 100;
+				case PERCENT -> plain(t.endsWith("%") ? t.substring(0, t.length() - 1) : t) / 100;
 				case COINS -> parseCoins(t);
-				case TICKS, DECIMAL, ROUGH -> Double.parseDouble(t.startsWith("x") ? t.substring(1) : t);
+				case TICKS, DECIMAL, ROUGH -> plain(t.startsWith("x") ? t.substring(1) : t);
 			};
 			return value == null || !valid(value) ? null : value;
 		} catch (NumberFormatException e) {
 			return null;
 		}
+	}
+
+	// parseDouble takes 1d, 1e1, 0x1p1, so digits only
+	private static double plain(String t) {
+		if (!t.matches("\\d+(\\.\\d*)?|\\.\\d+")) throw new NumberFormatException(t);
+		return Double.parseDouble(t);
 	}
 
 	// "1,500" = 1500, "1,5" = 1.5. null = can't tell
@@ -183,21 +189,21 @@ public enum NumberId {
 		if (t.contains(":")) {
 			String[] parts = t.split(":");
 			if (parts.length != 2) return null;
-			return Double.parseDouble(parts[0]) * 60 + Double.parseDouble(parts[1]);
+			return plain(parts[0]) * 60 + plain(parts[1]);
 		}
 		if (t.contains("m") || t.endsWith("s")) {
 			double total = 0;
 			String rest = t;
 			int m = rest.indexOf('m');
 			if (m >= 0) {
-				total += Double.parseDouble(rest.substring(0, m)) * 60;
+				total += plain(rest.substring(0, m)) * 60;
 				rest = rest.substring(m + 1);
 			}
 			if (rest.endsWith("s")) rest = rest.substring(0, rest.length() - 1);
-			if (!rest.isEmpty()) total += Double.parseDouble(rest);
+			if (!rest.isEmpty()) total += plain(rest);
 			return total;
 		}
-		return Double.parseDouble(t);
+		return plain(t);
 	}
 
 	private static Double parseCoins(String t) {
@@ -206,6 +212,6 @@ public enum NumberId {
 		else if (t.endsWith("m")) factor = 1e6;
 		else if (t.endsWith("k")) factor = 1e3;
 		String number = factor == 1 ? t : t.substring(0, t.length() - 1);
-		return Double.parseDouble(number) * factor;
+		return plain(number) * factor;
 	}
 }

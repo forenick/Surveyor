@@ -213,7 +213,7 @@ public final class LiveGuide {
 		Set<String> measured = s.entries().stream().filter(e -> Learner.mined(e, GameData.defaults())).map(JournalEntry::shaftType)
 				.collect(Collectors.toUnmodifiableSet());
 		// not all in values yet, the learner only prices the range
-		return new Built(numbers, guide, PastShafts.check(s.entries(), entry -> values.computeIfAbsent(entry, money::compute), guide, in.fiesta(),
+		return new Built(numbers, guide, PastShafts.check(s.entries(), entry -> values.computeIfAbsent(entry, money::compute), guide, numbers,
 				GameData.defaults()), measured, progress, FreezeClock.prior(s.entries()));
 	}
 

@@ -261,7 +261,7 @@ class LearnerTest {
 		ShaftModel.Guide guide = ShaftModel.run(numbers, ShaftModelTest.PRICES, null, DATA);
 		Function<JournalEntry, ShaftValue> made = e -> new ShaftValue(List.of(new Line(Part.MINED, "Jasper", 1, 10_000_000.0),
 				new Line(Part.OTHER, "Coal", 1, 500_000.0), new Line(Part.CORPSES, "Loot", 1, 9_000_000.0)), List.of());
-		PastShafts.Check check = PastShafts.check(entries, made, guide, null, DATA);
+		PastShafts.Check check = PastShafts.check(entries, made, guide, numbers, DATA);
 		assertEquals(3, check.lines().size());
 		// newest first, its 2 looted corpses pick the 2l cell of its layout
 		PastShafts.Line newest = check.lines().getFirst();
@@ -271,7 +271,15 @@ class LearnerTest {
 		assertEquals(10_500_000 / newest.predicted() - 1, newest.off(), 1e-9);
 		assertEquals(check.lines().get(1).off(), check.medianOff(), 1e-9);
 		// no prices = nothing to hold it against
-		assertEquals(0, PastShafts.check(entries, made, null, null, DATA).lines().size());
+		assertEquals(0, PastShafts.check(entries, made, null, numbers, DATA).lines().size());
+		// these are pre-fiesta: in only while cole's gems per block come from them
+		YourNumbers.Num gpb = numbers.num(NumberId.GEMS_PER_BLOCK);
+		for (boolean pool : new boolean[] {true, false}) {
+			YourNumbers cole = new YourNumbers(numbers.numbers(), numbers.spawnGem(),
+					new YourNumbers.PerState(State.COLE, Map.of(NumberId.GEMS_PER_BLOCK, Map.of(State.COLE, new StateNum(gpb, null, pool)))),
+					numbers.layouts(), numbers.speed());
+			assertEquals(pool ? 3 : 0, PastShafts.check(entries, made, guide, cole, DATA).lines().size(), "pool " + pool);
+		}
 	}
 
 	private static ShaftValue value(JournalEntry entry) {
@@ -605,6 +613,11 @@ class LearnerTest {
 		// a typo cant blow the table up
 		assertNull(NumberId.COINS_PER_SPAWN.parse("1e300"));
 		assertNull(NumberId.LOST_TICKS.parse("1000"));
+		// java float syntax isnt a number here
+		assertNull(NumberId.TICKS_4000.parse("5d"));
+		assertNull(NumberId.SPAWN.parse("2e1"));
+		assertNull(NumberId.SPAWN.parse("1:0x1p3"));
+		assertNull(NumberId.COINS_PER_SPAWN.parse("5fk"));
 		assertEquals("12:50", NumberId.FREEZE.format(770));
 		assertEquals("1m 44s", NumberId.SPAWN.format(104));
 	}
