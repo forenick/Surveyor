@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.27.0-alpha.27
+- Guide: a line on top says what is still missing while the list runs on starting values
+
 ### 0.27.0-alpha.26
 - Guide: a crystal shaft lasts until you freeze, until your own route there is tracked
 

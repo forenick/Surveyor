@@ -28,6 +28,7 @@ import dev.skysurveyor.calc.Fiesta;
 import dev.skysurveyor.calc.FiestaText;
 import dev.skysurveyor.calc.GameData;
 import dev.skysurveyor.calc.GuideHelp;
+import dev.skysurveyor.calc.GuideProgress;
 import dev.skysurveyor.calc.GuideText;
 import dev.skysurveyor.calc.Layouts;
 import dev.skysurveyor.calc.Learner;
@@ -147,6 +148,8 @@ final class GuidePanel {
 		column.gap(GAP);
 		int inner = width - 2 * JournalScreen.PADDING - KeptScroll.GUTTER - 2;
 		column.child(rangeRow(inner));
+		GuideProgress progress = Surveyor.GUIDE.cachedProgress();
+		if (progress.shows()) column.child(progressRow(progress, inner));
 		if (helpOpen) column.child(helpPanel(inner));
 		if (yours == null) {
 			// 1st build still running, stale() redraws
@@ -207,6 +210,21 @@ final class GuidePanel {
 					helpOpen = !helpOpen;
 					screen.rebuild(true);
 				}))));
+		return row;
+	}
+
+	// gone once nothing is missing
+	private static FlowLayout progressRow(GuideProgress progress, int inner) {
+		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
+		row.surface(PANEL);
+		row.padding(Insets.of(4, 4, 6, 6));
+		row.gap(4);
+		UIComponent icon = icon(Source.START);
+		// level w/ the 1st text line
+		icon.margins(Insets.top(2));
+		row.child(icon);
+		row.child(helpText(progress.line(), inner - 12 - ICON - 4));
+		tip(row, progress.hover());
 		return row;
 	}
 

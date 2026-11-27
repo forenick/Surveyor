@@ -520,6 +520,20 @@ public final class Learner {
 				.map(e -> data.gemByName(e.getKey())).map(GameData.Gem::code).orElse(null);
 	}
 
+	static boolean corpseShaft(JournalEntry entry) {
+		String type = entry.shaftType();
+		return type != null && !type.equals("FAIR") && !type.equals("LITT");
+	}
+
+	// what spawn() counts
+	static int spawns(List<SessionSummary> sessions) {
+		int count = 0;
+		for (SessionSummary session : sessions) {
+			for (JournalEntry entry : session.entries()) if (entry.searchMillis() != null) count++;
+		}
+		return count;
+	}
+
 	// vanguard always 1 corpse, littlefoot never extra (research/11 s10)
 	private static void corpseRules(List<JournalEntry> entries, Map<NumberId, Tracked> tracked) {
 		int shafts = 0;
@@ -527,8 +541,7 @@ public final class Learner {
 		int lapis = 0;
 		int corpses = 0;
 		for (JournalEntry entry : entries) {
-			String type = entry.shaftType();
-			if (type == null || type.equals("FAIR") || type.equals("LITT")) continue;
+			if (!corpseShaft(entry)) continue;
 			shafts++;
 			if (entry.extraCorpses() > 0) extra++;
 			for (Map.Entry<String, CorpseCount> count : CorpseCounts.of(entry).entrySet()) {

@@ -88,16 +88,23 @@ def gameTestData = gameTestRun.map { it.dir('skysurveyor') }
 tasks.register('cleanGameTestRun', Delete) {
 	delete gameTestRun.map { it.dir('screenshots') }, gameTestRun.map { it.dir('saves') }, gameTestData
 }
+// -Pfresh: no journal, shoots the guide like a new install
+def freshShots = project.hasProperty('fresh')
 // real journal + hud from old-saves, else empty screens
 tasks.register('seedGameTestData', Copy) {
-	from('src/test/resources/old-saves/0.26.0-alpha.20') { exclude 'expected-*', 'hud.json' }
-	from('src/test/resources/old-saves/0.26.0-alpha.25') { include 'hud.json' }
+	if (!freshShots) {
+		from('src/test/resources/old-saves/0.26.0-alpha.20') { exclude 'expected-*', 'hud.json' }
+		from('src/test/resources/old-saves/0.26.0-alpha.25') { include 'hud.json' }
+	}
 	// nicks bazaar prices 11-24, gems + campfire only, for the guide tab
 	from('src/gametest/resources/seed') { include 'prices.json' }
 	into gameTestData
 	dependsOn 'cleanGameTestRun'
 }
-tasks.named('runClientGameTest') { dependsOn 'seedGameTestData' }
+tasks.named('runClientGameTest') {
+	dependsOn 'seedGameTestData'
+	if (freshShots) jvmArgs '-Dskysurveyor.fresh=true'
+}
 
 // build fails until spotlessApply
 spotless {

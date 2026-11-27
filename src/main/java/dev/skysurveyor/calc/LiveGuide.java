@@ -106,6 +106,11 @@ public final class LiveGuide {
 		return last == null ? Set.of() : last.measured;
 	}
 
+	// no rebuild. DONE = nothing missing or not built
+	public GuideProgress cachedProgress() {
+		return last == null ? GuideProgress.DONE : last.progress;
+	}
+
 	// screens redraw when it moves
 	public int version() {
 		return version;
@@ -126,7 +131,7 @@ public final class LiveGuide {
 			PriceRules rules, long patchStart) {
 	}
 
-	private record Built(YourNumbers numbers, ShaftModel.Guide guide, PastShafts.Check past, Set<String> measured) {
+	private record Built(YourNumbers numbers, ShaftModel.Guide guide, PastShafts.Check past, Set<String> measured, GuideProgress progress) {
 	}
 
 	// cheap if nothing changed, the build runs on the worker
@@ -182,7 +187,7 @@ public final class LiveGuide {
 		List<SessionSummary> sessions = JournalStats.sessions(s.entries(), s.mining(), s.breaks());
 		PriceRules rules = s.rules();
 		// containsKey bc null is kept too
-		YourNumbers numbers = Learner.learn(new Learner.Input(in.range().sessions(sessions, s.millis()), entry -> {
+		Learner.Input input = new Learner.Input(in.range().sessions(sessions, s.millis()), entry -> {
 			if (values.containsKey(entry)) return values.get(entry);
 			ShaftValue value = money.compute(entry);
 			values.put(entry, value);
@@ -193,7 +198,9 @@ public final class LiveGuide {
 			outside.put(entry, value);
 			return value;
 		}, in.typed(), s.patchStart(), TextPatterns.defaults(), in.fiesta(), rules == null ? null : rules.sell(GLOSSY), s.entries(),
-				in.minedShafts()), GameData.defaults());
+				in.minedShafts());
+		YourNumbers numbers = Learner.learn(input, GameData.defaults());
+		GuideProgress progress = GuideProgress.of(input, numbers, GameData.defaults());
 		if (rules != null) numbers = withKeyLoot(numbers, rules, in.keyLoot());
 		ShaftModel.Guide guide = run(numbers, rules);
 		// every shaft: layouts keep their own numbers whatever the range
@@ -201,7 +208,7 @@ public final class LiveGuide {
 				.collect(Collectors.toUnmodifiableSet());
 		// not all in values yet, the learner only prices the range
 		return new Built(numbers, guide, PastShafts.check(s.entries(), entry -> values.computeIfAbsent(entry, money::compute), guide, in.fiesta(),
-				GameData.defaults()), measured);
+				GameData.defaults()), measured, progress);
 	}
 
 	// null = no prices yet. key loot already picked (withKeyLoot)

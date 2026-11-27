@@ -48,6 +48,7 @@ public final class GuideHelp {
 						"Mining numbers after the first shaft you mine for " + minutes + " minutes.",
 						"Corpse odds after " + Learner.MIN_SHAFTS + " shafts.",
 						"Until your mining is tracked the list runs on starting values and the entry title shows no verdict.",
+						"A line on top of the list says what is still missing.",
 						"Every shaft after that makes them steadier."),
 				block("When a number looks wrong",
 						"Hover it for what it is and how many shafts it comes from.",

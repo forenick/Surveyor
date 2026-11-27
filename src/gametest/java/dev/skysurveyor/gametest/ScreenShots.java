@@ -23,6 +23,8 @@ import dev.skysurveyor.screen.SettingsScreen;
 public class ScreenShots implements FabricClientGameTest {
 	// 1080p at scale 2, 3, 4 (nick's rule)
 	private static final int[] SCALES = {2, 3, 4};
+	// … = starts w/
+	private static final String STARTING = "Starting values until…";
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -31,6 +33,11 @@ public class ScreenShots implements FabricClientGameTest {
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			world.getConnection().waitForChunksRender();
 			parkCursor(context);
+			if (Boolean.getBoolean("skysurveyor.fresh")) {
+				freshGuide(context);
+				context.setScreen(() -> null);
+				return;
+			}
 			// typed numbers, else no Reset all
 			context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withTyped("spawn", 92.0).withTyped("setup", 30.0))));
 			for (int scale : SCALES) {
@@ -124,6 +131,23 @@ public class ScreenShots implements FabricClientGameTest {
 		}
 	}
 
+	// -Pfresh, no journal: the starting values line on top
+	private static void freshGuide(ClientGameTestContext context) {
+		for (int scale : SCALES) {
+			setScale(context, scale);
+			Surveyor.MONEY.refresh();
+			context.setScreen(JournalScreen::new);
+			context.waitTicks(20);
+			clickButton(context, "Guide");
+			context.waitTicks(20);
+			context.takeScreenshot("guide-fresh-scale" + scale);
+			hoverLabel(context, STARTING);
+			context.waitTicks(5);
+			context.takeScreenshot("guide-fresh-tip-scale" + scale);
+			parkCursor(context);
+		}
+	}
+
 	private static void setScale(ClientGameTestContext context, int scale) {
 		context.runOnClient(mc -> {
 			mc.options.guiScale().set(scale);
@@ -204,7 +228,10 @@ public class ScreenShots implements FabricClientGameTest {
 	}
 
 	private static LabelComponent findLabel(UIComponent component, String text) {
-		if (component instanceof LabelComponent label && text.equals(ChatFormatting.stripFormatting(label.text().getString()))) return label;
+		if (component instanceof LabelComponent label) {
+			String shown = ChatFormatting.stripFormatting(label.text().getString());
+			if (text.equals(shown) || text.endsWith("…") && shown.startsWith(text.substring(0, text.length() - 1))) return label;
+		}
 		if (component instanceof ParentUIComponent parent) {
 			for (UIComponent child : parent.children()) {
 				LabelComponent found = findLabel(child, text);
