@@ -4,6 +4,15 @@
 
 ## Unreleased
 
+### 0.27.0-alpha.30
+- Every journal column has a hover that says what it counts
+- A new install's Overview and Stats say what will show up there
+- Reset under your personal bests is red and asks twice
+- Journal and Calculator hints are easier to read
+- Calculator: the range bar says Range, a Campfire answer of Never is grey
+- Calculator: Past shafts says how far your middle shaft was off
+- Small hover fixes on the Stats and Calculator tabs
+
 ### 0.27.0-alpha.29
 - The Session tab is gone: the journal opens on your current session, Overview has the rest
 

@@ -486,8 +486,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		if (entries.isEmpty() && !viewing && tab == Tab.OVERVIEW && started) {
 			sessionStarted(content);
 		} else if (entries.isEmpty() && tab != Tab.GUIDE) {
-			content.child(panelWith(label("§7No shafts yet. Each shaft shows up here after you leave it."),
-					Sizing.fill(100), Sizing.content()));
+			content.child(panelWith(noShafts(), Sizing.fill(100), Sizing.content()));
 		} else {
 			if (viewing) buildSessionTab(content);
 			else switch (tab) {
@@ -515,19 +514,19 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		List<String> lines = new ArrayList<>();
 		boolean table = viewing || tab == Tab.OVERVIEW;
 		if (viewing) {
-			lines.add("§8Click a shaft for details");
-			lines.add("§8< > other sessions");
+			lines.add("§7Click a shaft for details");
+			lines.add("§7< > other sessions");
 		} else switch (tab) {
-			case OVERVIEW -> lines.add("§8Click a session to open it");
+			case OVERVIEW -> lines.add("§7Click a session to open it");
 			case STATS -> {
 				if (statsShafts == 0) return List.of();
-				lines.add("§8Counted from your own " + statsShafts + " shafts");
-				lines.add("§8Hover a row for details");
-				lines.add(pbs.editing() ? "§8Drag the grips to reorder" : "§8Click a PB to open it");
+				lines.add("§7Counted from your own " + statsShafts + " shafts");
+				lines.add("§7Hover a row for details");
+				lines.add(pbs.editing() ? "§7Drag the grips to reorder" : "§7Click a PB to open it");
 			}
 		}
 		// dropped if it doesnt fit
-		String hint = "§8Hover a column for what it counts";
+		String hint = "§7Hover a column for what it counts";
 		int used = lines.stream().mapToInt(line -> font.width(line) + FOOTER_GAP).sum() + font.width(hint);
 		if (table && used <= width - 2 * PADDING) lines.add(hint);
 		return lines;
@@ -615,6 +614,20 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			tab = target;
 			rebuild();
 		});
+	}
+
+	// new install, says what fills this tab
+	private FlowLayout noShafts() {
+		FlowLayout panel = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
+		panel.gap(4);
+		panel.child(wrapped("§fNo shafts yet"));
+		if (tab == Tab.STATS) {
+			panel.child(wrapped("§7Totals, spawn times, corpse odds and personal bests fill in from your first shaft."));
+		} else {
+			panel.child(wrapped("§7Surveyor tracks every Glacite Mineshaft you enter. Each one shows up here when you leave it."));
+			panel.child(wrapped("§7Your HUD boxes show in the Dwarven Mines. Edit HUD moves them."));
+		}
+		return panel;
 	}
 
 	// going, no shaft yet
@@ -1560,7 +1573,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		name.horizontalSizing(Sizing.expand());
 		row.child(name);
 		row.child(cycler(statsRange.ordinal(), count, fit != RangeFit.Fit.NO_DOTS, step -> statsRange = statsRange.next(step)));
-		String title = fit == RangeFit.Fit.FULL ? "§fTime range" : "§fRange §e" + statsRange.displayName();
+		String title = fit == RangeFit.Fit.FULL ? "§fRange" : "§fRange §e" + statsRange.displayName();
 		List<Component> tooltip = List.of(Component.literal(title),
 				Component.literal("§7Which sessions the whole Stats tab counts"),
 				Component.literal("§8Click the arrows to cycle"));

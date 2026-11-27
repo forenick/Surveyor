@@ -22,7 +22,8 @@ public final class GuideText {
 	// 1st green count too (nick 11-26)
 	public static String campfire(ShaftModel.Row row, double band) {
 		Integer from = row.campfireFrom(band);
-		return from == null ? "§cNever" : "§a" + from(from);
+		// grey, an answer not bad news
+		return from == null ? "§7Never" : "§a" + from(from);
 	}
 
 	public static String colour(double gain, double band) {

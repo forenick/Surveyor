@@ -18,6 +18,7 @@ import net.minecraft.network.chat.Component;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.journal.JournalEntry;
+import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.mining.Efficiency;
 import dev.skysurveyor.screen.TableColumns.Column;
 import dev.skysurveyor.settings.SettingsList;
@@ -76,7 +77,7 @@ final class JournalTable {
 		table.padding(Insets.of(5));
 		FlowLayout header = tableRow();
 		for (Column column : columns) {
-			List<Component> tips = headerTips(column);
+			List<Component> tips = headerTips(column, sortable);
 			if (sortable) {
 				header.child(sortHeader(column, tips));
 				continue;
@@ -102,21 +103,39 @@ final class JournalTable {
 		return table;
 	}
 
-	// null = name says it
-	private static List<Component> headerTips(Column column) {
-		List<String> lines = switch (column.title()) {
-			case "Corpses" -> List.of("Looted / in the shaft", "L Lapis, U Umber, T Tungsten, V Vanguard");
-			case "Lapis" -> List.of("Lapis corpses looted");
-			case "Mined" -> List.of("Gems in Fine, metal as " + SettingsList.label(Surveyor.MONEY.settings().metalTierUsed()));
-			case "Spawn" -> List.of("Mining time until the shaft spawned");
-			case "Eff." -> List.of("Blocks you broke against nonstop mining", "From your first gem block, no Gemstone Spread",
+	// every column, the footer says hover one
+	private static List<Component> headerTips(Column column, boolean shafts) {
+		String underRate = "- under " + JournalStats.MIN_RATE_MILLIS / 60_000 + " minutes";
+		List<String> lines = switch (column.key()) {
+			case "date", "start" -> List.of("When the session started");
+			case "length" -> List.of("From its start to your last shaft or mining", "Breaks included");
+			case "shafts" -> List.of("Shafts you finished");
+			case "spawn" -> shafts ? List.of("Mining time until the shaft spawned", "Bar: against the slowest in this session")
+					: List.of("Mining time per shaft you spawned", "Only mining in the Dwarven Mines counts", "Bar: against the slowest listed");
+			case "rate" -> List.of("Shafts per hour, breaks left out", underRate);
+			case "powder" -> List.of("Glacite Powder from shafts", "Corpse loot plus the bonus for leaving");
+			case "lapis" -> List.of("Lapis corpses looted");
+			case "coins" -> shafts ? List.of("Net coins from this shaft", "Keys and campfires taken off")
+					: List.of("Net coins from shafts and from mining outside them", "Keys and campfires taken off");
+			case "coinRate" -> List.of("Coins per hour, breaks left out", underRate);
+			case "number" -> List.of("The order you entered them in");
+			// ids from the scoreboard (rec 1)
+			case "shaft" -> List.of("The id the scoreboard shows", "Type, then 1 or 2 for its layout, C for crystal",
+					"FAIR is Vanguard, LITT is Littlefoot's Den");
+			case "time" -> List.of("When you entered");
+			case "inside" -> List.of("Time from entering to leaving");
+			case "corpses" -> List.of("Looted / in the shaft", "L Lapis, U Umber, T Tungsten, V Vanguard");
+			case "mined" -> List.of("Gems in Fine, metal as " + SettingsList.label(Surveyor.MONEY.settings().metalTierUsed()));
+			case "eff" -> List.of("Blocks you broke against nonstop mining", "From your first gem block, no Gemstone Spread",
 					"Under " + Efficiency.MIN_BLOCKS + " blocks shows -");
+			case "campfire" -> List.of("Campfires you placed, with your Cold at each");
 			default -> null;
 		};
 		if (lines == null) return null;
 		List<Component> tips = new ArrayList<>();
 		tips.add(Component.literal("§f" + column.title()));
 		lines.forEach(line -> tips.add(Component.literal("§7" + line)));
+		if (shafts) tips.add(Component.literal("§8Click to sort"));
 		return tips;
 	}
 

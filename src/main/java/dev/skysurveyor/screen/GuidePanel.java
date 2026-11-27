@@ -67,7 +67,8 @@ final class GuidePanel {
 	// narrower = segments stack
 	private static final int SEGMENT_MIN = 230;
 	private static final int TIP_WIDTH = 220;
-	private static final String RANGE_WORD = "Your numbers from";
+	// same word as stats
+	private static final String RANGE_WORD = "Range";
 	private static final int RANGE_GAP = 3;
 	private static final int RANGE_PAD = 4;
 	private static final int RANGE_HEIGHT = 12;
@@ -192,7 +193,7 @@ final class GuidePanel {
 			int mined = minedShafts();
 			tip(word, List.of("§f" + RANGE_WORD, "§7Which sessions your spawn numbers come from", "§7Recent sessions follow how you play now,",
 					"§7more sessions give steadier numbers", mined > 0 ? "§8Mining numbers use your newest " + mined + " mined shafts" : "§8Mining numbers use it too",
-					"§8Change that in Settings, Calculator", "§8Corpse odds always use every shaft"));
+					"§8Change that in Settings, Journal", "§8Corpse odds always use every shaft"));
 			row.child(word);
 		}
 		StatsRange now = LiveGuide.range();
@@ -356,7 +357,7 @@ final class GuidePanel {
 					+ " Lapis"));
 		}
 		cols.add(new Col("from", "Mine from", font.width("Mine from") + 4 + FROM_GAP, "Mine it from this many Lapis looted:\nthe first green cell\n§cSkip §7never green"));
-		cols.add(new Col("campfire", "Campfire", font.width("Campfire") + 4, "Place one from this many Lapis looted:\nthe first green count\n§cNever §7never green"));
+		cols.add(new Col("campfire", "Campfire", font.width("Campfire") + 4, "Place one from this many Lapis looted:\nthe first green count\n§fNever §7never green"));
 		for (CorpseType key : CorpseType.KEY_LOOT) {
 			String type = key.label();
 			cols.add(new Col(type.toLowerCase(Locale.ROOT), type + " key", Math.max(font.width(type + " key"), keyCell) + 6,
@@ -560,7 +561,7 @@ final class GuidePanel {
 	}
 
 	List<String> footer() {
-		return List.of("§8Click a number to type your own", "§8Right-click it to undo");
+		return List.of("§7Click a number to type your own", "§7Right-click it to undo");
 	}
 
 	private FlowLayout tiles(YourNumbers yours, ShaftModel.Guide worth, int inner) {
@@ -839,14 +840,16 @@ final class GuidePanel {
 		ShaftNames names = ShaftNames.defaults();
 		FlowLayout panel = panel(Sizing.fill(100), "Past shafts", List.of("§fPast shafts", "§7Your newest " + PastShafts.NEWEST + " mined shafts: what the list",
 				"§7says for that layout and corpse count, against", "§7what you made. Gems and other drops at today's", "§7prices, corpse loot left out", "§7Shafts with a campfire are left out too",
-				"§8Your numbers come from the newest of these, so they", "§8even out. How far single shafts are off is the news"));
+				"§8Your numbers come from the newest of these, so on", "§8average they match. Look at how far single shafts are off"));
 		if (check.lines().isEmpty()) {
 			panel.child(label("§8No mined shafts yet"));
 			return panel;
 		}
 		double off = check.medianOff();
-		panel.child(label("§7Over " + check.lines().size() + (check.lines().size() == 1 ? " shaft" : " shafts") + " you made §f"
-				+ Format.percent(Math.abs(off)) + (off >= 0 ? " more" : " less") + " §7than the list says, in the middle one"));
+		int count = check.lines().size();
+		// median, said plainly
+		panel.child(label((count == 1 ? "§7Your shaft made §f" : "§7Your middle shaft made §f") + Format.percent(Math.abs(off))
+				+ (off >= 0 ? " more" : " less") + " §7than the list said" + (count == 1 ? "" : " §8(" + count + " shafts)")));
 		int index = 0;
 		for (PastShafts.Line line : check.lines()) {
 			FlowLayout row = new HoverFlow(Sizing.fill(100), Sizing.fixed(ROW), HoverFlow.ROW);
@@ -1075,7 +1078,7 @@ final class GuidePanel {
 				lines.add("§9Calculated §f" + value);
 				lines.add("§8" + switch (id) {
 					case CAMPFIRE -> "From your freeze time";
-					case KEY_LOOT -> Surveyor.SETTINGS.get().calculator().keyLoot() == KeyLoot.PRISTINE_ONLY ? "Pristine only (Settings, Calculator)"
+					case KEY_LOOT -> Surveyor.SETTINGS.get().calculator().keyLoot() == KeyLoot.PRISTINE_ONLY ? "Pristine only (Settings, Journal)"
 							: "The wiki's loot table at your prices";
 					default -> "From your ticks on the gems you mined";
 				});

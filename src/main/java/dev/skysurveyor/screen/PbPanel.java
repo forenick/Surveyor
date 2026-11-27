@@ -82,6 +82,8 @@ final class PbPanel {
 
 	private final JournalScreen screen;
 	private boolean editing;
+	// reset asks twice, one build long
+	private boolean resetArmed;
 	private Draft draft;
 	// "value" or "shaft", null = none open
 	private String dropdown;
@@ -230,11 +232,16 @@ final class PbPanel {
 				draft = new Draft(null, new Def(Stat.SHAFT_COINS.id(), null, null, null));
 				rebuild();
 			}));
+			boolean armed = resetArmed;
+			resetArmed = false;
 			if (!list.equals(PersonalBests.DEFAULTS)) {
-				buttons.child(smallButton("§fReset", "Back to the default list", () -> {
-					save(PersonalBests.DEFAULTS);
-					rebuild();
-				}));
+				// no undo here, so twice like the other resets
+				buttons.child(smallButton(armed ? "§cReally reset?" : "§cReset",
+						armed ? "Click again to bring back the default list. This can't be undone" : "Back to the default list", () -> {
+							if (armed) save(PersonalBests.DEFAULTS);
+							else resetArmed = true;
+							rebuild();
+						}));
 			}
 			totals.child(buttons);
 		}
@@ -266,7 +273,7 @@ final class PbPanel {
 		FlowLayout grip = UIContainers.horizontalFlow(Sizing.fixed(7), Sizing.fixed(9));
 		grip.surface(ScreenParts.GRIP);
 		grip.cursorStyle(CursorStyle.MOVE);
-		grip.tooltip(Component.literal("§7Drag to move"));
+		grip.tooltip(Component.literal("§fDrag to move"));
 		row.child(grip);
 		grips.add(grip);
 		FlowLayout name = new HoverFlow(Sizing.expand(), Sizing.content(), HoverFlow.ROW);
@@ -275,7 +282,7 @@ final class PbPanel {
 		keyLabel.horizontalSizing(Sizing.expand());
 		name.child(keyLabel);
 		name.child(label(value == null ? "§8-" : value));
-		applyTooltip(name, List.of(Component.literal("§7Click to change it")));
+		applyTooltip(name, List.of(Component.literal("§f" + key), Component.literal("§8Click to change it")));
 		name.mouseDown().subscribe((event, doubleClick) -> {
 			draft = new Draft(def, def);
 			rebuild();
@@ -295,7 +302,7 @@ final class PbPanel {
 		ButtonComponent button = PackButton.button(Component.literal(text), b -> action.run());
 		button.verticalSizing(Sizing.fixed(SMALL_BUTTON));
 		button.horizontalSizing(Sizing.fixed(font().width(text) + 8));
-		applyTooltip(button, List.of(Component.literal("§7" + tip)));
+		applyTooltip(button, List.of(Component.literal("§f" + tip)));
 		return button;
 	}
 
@@ -303,7 +310,7 @@ final class PbPanel {
 		FlowLayout button = new HoverFlow(Sizing.content(), Sizing.content(), HoverFlow.SMALL);
 		button.padding(Insets.of(1, 1, 2, 2));
 		button.child(label(text));
-		applyTooltip(button, List.of(Component.literal("§7" + tip)));
+		applyTooltip(button, List.of(Component.literal("§f" + tip)));
 		button.mouseDown().subscribe((event, doubleClick) -> {
 			action.run();
 			return true;
@@ -601,7 +608,7 @@ final class PbPanel {
 			arrow.margins(Insets.top(-1));
 			arrow.child(UIComponents.texture(OPEN_ARROW, 0, 0, 3, 5, 3, 5).blend(true));
 			row.child(arrow);
-			applyTooltip(row, List.of(Component.literal("§7Open " + (target == null ? "shaft" : target))));
+			applyTooltip(row, List.of(Component.literal("§f" + key), Component.literal("§8Click to open " + (target == null ? "the shaft" : target))));
 			row.mouseDown().subscribe((event, doubleClick) -> {
 				open.run();
 				return true;
