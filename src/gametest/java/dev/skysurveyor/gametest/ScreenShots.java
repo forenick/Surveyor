@@ -443,13 +443,15 @@ public class ScreenShots implements FabricClientGameTest {
 		hover(context, label("Gems / shaft"), "Gems PB");
 		shot(context, "stats-pb-hover-scale2");
 
-		// range: tip, then one step on and back
-		hover(context, label("Range …"), "range header");
+		// range chips: the word's tip, a chip's tip, then one pick and back
+		hover(context, label("Range"), "range word");
 		shot(context, "stats-range-tip-scale2");
-		click(context, child(child(up(label("Range …"), 1), 1), -1), "next range arrow");
+		hover(context, label("Since patch 0.27.3"), "since patch chip");
+		shot(context, "stats-range-chip-tip-scale2");
+		click(context, label("Last 7 days"), "Last 7 days chip");
 		context.waitTicks(10);
 		context.takeScreenshot("stats-range-next-scale2");
-		click(context, child(child(up(label("Range …"), 1), 1), -2), "prev range arrow");
+		click(context, label("All-time"), "All-time chip");
 		context.waitTicks(10);
 
 		hover(context, tallestBar(), "chart bar");

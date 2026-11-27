@@ -10,14 +10,17 @@ import com.google.gson.annotations.SerializedName;
 import dev.skysurveyor.calc.Fiesta;
 import dev.skysurveyor.calc.Layouts;
 import dev.skysurveyor.calc.NumberId;
+import dev.skysurveyor.journal.StatsRange;
 
 // "calculator" in config.json, keys never rename
 // gems_per_block, other + coins_per_spawn = no cole, _cole + _flask since 0.27.0-alpha.4
 // efficiency = every layout, efficiency_<LAYOUT> = that one. route_<LAYOUT> = own blocks on its route, 0 = no limit
 // minedShafts since 0.27.0-alpha.25, missing = newest 5
-public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, MinedShafts minedShafts) {
-	// wiki table, nick 11-25 (research/16). newest 5, nick 11-27
-	public static final CalculatorSettings DEFAULTS = new CalculatorSettings(Map.of(), KeyLoot.WIKI, MinedShafts.NEWEST_5);
+// range since 0.27.0-alpha.39, missing or odd = last 5 sessions
+public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, MinedShafts minedShafts, StatsRange range) {
+	// wiki table, nick 11-25 (research/16). newest 5, nick 11-27. ur play changes, so recent sessions
+	public static final CalculatorSettings DEFAULTS = new CalculatorSettings(Map.of(), KeyLoot.WIKI, MinedShafts.NEWEST_5,
+			StatsRange.LAST_5_SESSIONS);
 
 	public enum KeyLoot {
 		@SerializedName("wiki")
@@ -55,6 +58,7 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 		typed = Collections.unmodifiableMap(new LinkedHashMap<>(typed));
 		if (keyLoot == null) keyLoot = KeyLoot.WIKI;
 		if (minedShafts == null) minedShafts = MinedShafts.NEWEST_5;
+		if (range == null) range = StatsRange.LAST_5_SESSIONS;
 	}
 
 	// null = default, bad number skipped
@@ -81,7 +85,8 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 			}
 		}
 		return new CalculatorSettings(values, pick(json.getAsJsonObject().get("keyLoot"), KeyLoot.class),
-				pick(json.getAsJsonObject().get("minedShafts"), MinedShafts.class));
+				pick(json.getAsJsonObject().get("minedShafts"), MinedShafts.class),
+				JournalSettings.range(json.getAsJsonObject().get("range"), DEFAULTS.range));
 	}
 
 	// a bad one throws, which would drop the typed numbers on the next save
@@ -97,18 +102,22 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 		Map<String, Double> map = new LinkedHashMap<>(typed);
 		if (value == null) map.remove(key);
 		else map.put(key, value);
-		return new CalculatorSettings(map, keyLoot, minedShafts);
+		return new CalculatorSettings(map, keyLoot, minedShafts, range);
 	}
 
 	public CalculatorSettings withoutTyped() {
-		return new CalculatorSettings(Map.of(), keyLoot, minedShafts);
+		return new CalculatorSettings(Map.of(), keyLoot, minedShafts, range);
 	}
 
 	public CalculatorSettings withKeyLoot(KeyLoot value) {
-		return new CalculatorSettings(typed, value, minedShafts);
+		return new CalculatorSettings(typed, value, minedShafts, range);
 	}
 
 	public CalculatorSettings withMinedShafts(MinedShafts value) {
-		return new CalculatorSettings(typed, keyLoot, value);
+		return new CalculatorSettings(typed, keyLoot, value, range);
+	}
+
+	public CalculatorSettings withRange(StatsRange value) {
+		return new CalculatorSettings(typed, keyLoot, minedShafts, value);
 	}
 }

@@ -33,8 +33,6 @@ import dev.skysurveyor.util.Guard;
 
 // redone on journal, price or typed changes. built on its own thread, rest client thread
 public final class LiveGuide {
-	// not saved. ur play changes, so recent sessions
-	private static StatsRange range = StatsRange.LAST_5_SESSIONS;
 	// display choice
 	private static final long AGE_MILLIS = 3_600_000;
 	// item id, rec 2026-11-22_14-07-41 (held item)
@@ -67,12 +65,13 @@ public final class LiveGuide {
 		this.client = client;
 	}
 
+	// config.json since 0.27.0-alpha.39
 	public static StatsRange range() {
-		return range;
+		return Surveyor.SETTINGS.get().calculator().range();
 	}
 
 	public static void range(StatsRange value) {
-		range = value;
+		Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withRange(value)));
 	}
 
 	// last built, starts a rebuild if stale. null = not built yet
@@ -141,11 +140,11 @@ public final class LiveGuide {
 		LiveJournal journal = Surveyor.JOURNAL;
 		CalculatorSettings settings = Surveyor.SETTINGS.get().calculator();
 		Inputs now = new Inputs(journal.entryCount(), journal.firstEntry(), journal.miningCount(), journal.firstMining(), journal.breakCount(),
-				journal.firstBreak(), Surveyor.MONEY.changes(), settings.typed(), settings.keyLoot(), range, Surveyor.fiestaState(),
+				journal.firstBreak(), Surveyor.MONEY.changes(), settings.typed(), settings.keyLoot(), settings.range(), Surveyor.fiestaState(),
 				settings.minedShafts().count());
 		long millis = System.currentTimeMillis();
 		// 7 days drops old sessions w/o a journal change
-		boolean aged = range == StatsRange.LAST_7_DAYS && millis - builtAt >= AGE_MILLIS;
+		boolean aged = settings.range() == StatsRange.LAST_7_DAYS && millis - builtAt >= AGE_MILLIS;
 		if (!aged && now.equals(built)) return;
 		Patches.Patch patch = Patches.defaults().newest();
 		Snapshot snapshot = new Snapshot(now, millis, journal.entries(), journal.mining(0), journal.breaks(), Surveyor.MONEY.rules(),

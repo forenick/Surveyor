@@ -43,7 +43,6 @@ import dev.skysurveyor.calc.YourNumbers.Source;
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.effects.Consumable;
-import dev.skysurveyor.journal.StatsRange;
 import dev.skysurveyor.money.CoinBreakdown;
 import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.settings.CalculatorSettings.KeyLoot;
@@ -67,13 +66,6 @@ final class GuidePanel {
 	// narrower = segments stack
 	private static final int SEGMENT_MIN = 230;
 	private static final int TIP_WIDTH = 220;
-	// same word as stats
-	private static final String RANGE_WORD = "Range";
-	private static final int RANGE_GAP = 3;
-	private static final int RANGE_PAD = 4;
-	private static final int RANGE_HEIGHT = 12;
-	private static final int RANGE_ON = 0x24FFFF55;
-	private static final int RANGE_EDGE = 0x80FFFF55;
 	// box around on / off chips, so they dont read as range options
 	private static final int TOGGLE_EDGE = 0x40FFFFFF;
 	private static final int HELP_MIN = 200;
@@ -180,41 +172,20 @@ final class GuidePanel {
 
 	// every range on show, so u see what u can pick. same range as entry title + hud
 	private FlowLayout rangeRow(int inner) {
-		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
-		row.surface(PANEL);
-		row.padding(Insets.of(2, 2, 6, 6));
-		row.gap(RANGE_GAP);
-		row.verticalAlignment(VerticalAlignment.CENTER);
 		Font font = font();
-		// chips + the spacer, each w/ its gap, + the help box
-		int options = RANGE_GAP + chipWidth(font, HELP_CHIP) + 2;
-		for (StatsRange range : StatsRange.values()) options += chipWidth(font, range.displayName()) + RANGE_GAP;
-		// word drops on narrow screens
-		if (font.width(RANGE_WORD) + 2 + RANGE_GAP + options <= inner - 12) {
-			LabelComponent word = label("§7" + RANGE_WORD);
-			word.margins(Insets.right(2));
-			int mined = minedShafts();
-			tip(word, List.of("§f" + RANGE_WORD, "§7Which sessions your spawn numbers come from", "§7Recent sessions follow how you play now,",
-					"§7more sessions give steadier numbers", mined > 0 ? "§8Mining numbers use your newest " + mined + " mined shafts" : "§8Mining numbers use it too",
-					"§8Change that in Settings, Journal", "§8Corpse odds always use every shaft"));
-			row.child(word);
-		}
-		StatsRange now = LiveGuide.range();
-		for (StatsRange range : StatsRange.values()) {
-			boolean on = range == now;
-			row.child(chip(range.displayName(), on, List.of("§f" + range.displayName(), "§7" + range.description(), on ? "§8In use" : "§8Click to use it"), () -> {
-				if (on) return;
-				LiveGuide.range(range);
-				screen.rebuild(true);
-			}));
-		}
-		row.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
-		row.child(toggles(List.of(chip(HELP_CHIP, helpOpen,
+		int mined = minedShafts();
+		List<String> wordTip = List.of("§f" + RangeBar.WORD, "§7Which sessions your spawn numbers come from", "§7Recent sessions follow how you play now,",
+				"§7more sessions give steadier numbers", mined > 0 ? "§8Mining numbers use your newest " + mined + " mined shafts" : "§8Mining numbers use it too",
+				"§8Change that in Settings, Journal", "§8Corpse odds always use every shaft");
+		FlowLayout help = toggles(List.of(chip(HELP_CHIP, helpOpen,
 				List.of("§f" + GuideHelp.BUTTON, "§7" + (helpOpen ? "Hide" : "Show") + " what this page tells you and", "§7where its numbers come from"), () -> {
 					helpOpen = !helpOpen;
 					screen.rebuild(true);
-				}))));
-		return row;
+				})));
+		return RangeBar.build(font, inner, LiveGuide.range(), wordTip, range -> {
+			LiveGuide.range(range);
+			screen.rebuild(true);
+		}, help, chipWidth(font, HELP_CHIP) + 2);
 	}
 
 	// gone once nothing is missing
@@ -233,23 +204,11 @@ final class GuidePanel {
 	}
 
 	private static int chipWidth(Font font, String text) {
-		return font.width(text) + 2 * RANGE_PAD;
+		return RangeBar.chipWidth(font, text);
 	}
 
-	// flat, yellow = picked or open
 	private static FlowLayout chip(String text, boolean on, List<String> tip, Runnable click) {
-		FlowLayout chip = new HoverFlow(Sizing.content(), Sizing.fixed(RANGE_HEIGHT), HoverFlow.ROW);
-		chip.verticalAlignment(VerticalAlignment.CENTER);
-		chip.padding(Insets.horizontal(RANGE_PAD));
-		if (on) chip.surface(Surface.flat(RANGE_ON).and(Surface.outline(RANGE_EDGE)));
-		chip.child(label((on ? "§e" : "§7") + text));
-		tip(chip, tip);
-		chip.mouseDown().subscribe((event, doubleClick) -> {
-			if (event.button() != 0) return false;
-			click.run();
-			return true;
-		});
-		return chip;
+		return RangeBar.chip(text, on, tip, click);
 	}
 
 	// on / off chips in one box = one group
@@ -260,7 +219,7 @@ final class GuidePanel {
 		for (FlowLayout chip : chips) {
 			// line between, else 2 chips read as one
 			if (!group.children().isEmpty()) {
-				FlowLayout line = UIContainers.horizontalFlow(Sizing.fixed(1), Sizing.fixed(RANGE_HEIGHT));
+				FlowLayout line = UIContainers.horizontalFlow(Sizing.fixed(1), Sizing.fixed(RangeBar.CHIP_HEIGHT));
 				line.surface(Surface.flat(TOGGLE_EDGE));
 				group.child(line);
 			}

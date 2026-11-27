@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.27.0-alpha.39
+- Stats: the range is picked with the same chips as on the Calculator, in a bar across the tab
+- Stats and Calculator remember their range after a restart
+- The range "Since 0.27.3" is called "Since patch 0.27.3"
+- Stats: the average spawn time is white, the chart's yellow line stays
 ### 0.27.0-alpha.38
 - Edit HUD: + Preset shows what each preset adds under its name
 - Edit HUD: Efficiency is under Spawn in Add line and the value list

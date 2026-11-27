@@ -149,7 +149,6 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private static final int DOTS_MARGIN = 3;
 	private static final int ARROW_TEX = 3;
 	private static final int ARROW_PAD = 3;
-	private static final int ARROWS_WIDTH = 2 * (ARROW_TEX + 2 * ARROW_PAD);
 	// display choice
 	private static final int DAY_GAP = 8;
 	// display choice
@@ -213,8 +212,6 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private final List<FlowLayout> shaftRows = new ArrayList<>();
 	private final List<KeptScroll> scrolls = new ArrayList<>();
 	private final List<ShiftTip> shiftTips = new ArrayList<>();
-	// not saved
-	private static StatsRange statsRange = StatsRange.ALL_TIME;
 	// new snapshot drops these
 	private final Map<StatsRange, StatsData> statsCache = new EnumMap<>(StatsRange.class);
 	private final Map<StatsRange, MoneyData> moneyCache = new EnumMap<>(StatsRange.class);
@@ -1332,6 +1329,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	// last 7 days can lose a session while open
 	private StatsData statsData() {
+		StatsRange statsRange = statsRange();
 		List<SessionSummary> rangeSessions = statsRange.sessions(sessions, System.currentTimeMillis());
 		StatsData cached = statsCache.get(statsRange);
 		if (cached != null && sameItems(cached.sessions(), rangeSessions)) return cached;
@@ -1349,6 +1347,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	private MoneyData moneyData(StatsData data) {
 		int changes = Surveyor.MONEY.changes();
+		StatsRange statsRange = statsRange();
 		MoneyData cached = moneyCache.get(statsRange);
 		if (cached != null && cached.of() == data && cached.changes() == changes) return cached;
 		MoneyStats money = MoneyStats.of(data.entries(), Surveyor.MONEY::value, data.mining(), Surveyor.MONEY::lines,
@@ -1368,15 +1367,15 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	private void buildStatsTab(FlowLayout content) {
-		boolean all = statsRange == StatsRange.ALL_TIME;
+		boolean all = statsRange() == StatsRange.ALL_TIME;
 		StatsData data = statsData();
 		List<SessionSummary> rangeSessions = data.sessions();
 		List<JournalEntry> rangeEntries = data.entries();
 		statsShafts = rangeEntries.size();
-		FlowLayout columns = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fill(100));
+		content.child(rangeBar());
+		FlowLayout columns = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.expand());
 		columns.gap(GAP);
 		FlowLayout totals = column();
-		totals.child(rangeHeader());
 		if (rangeEntries.isEmpty()) {
 			totals.child(wrapped("§8No shafts in this range"));
 			columns.child(scrollColumn(Sizing.fill(STATS_LEFT), totals));
@@ -1415,8 +1414,9 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		FlowLayout spawn = column();
 		spawn.child(header("Spawn time"));
 		if (all) {
+			// white, yellow = ur pick or ur number (ui-system-v1)
 			spawn.child(keyValue("All-time avg", stats.averageSearchMillis() == null ? "§8-"
-					: "§e" + Format.duration(stats.averageSearchMillis())));
+					: "§f" + Format.duration(stats.averageSearchMillis())));
 			Long recent = data.recentSpawn();
 			if (recent != null && stats.averageSearchMillis() != null && sessions.size() > RECENT_SESSIONS) {
 				spawn.child(keyValue("Last " + RECENT_SESSIONS + " sessions",
@@ -1426,7 +1426,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			Long average = stats.averageSearchMillis();
 			Long allTime = data.allTimeSpawn();
 			spawn.child(keyValue("Avg", average == null ? "§8-"
-					: "§e" + Format.duration(average) + (allTime == null ? "" : change(average, allTime))));
+					: "§f" + Format.duration(average) + (allTime == null ? "" : change(average, allTime))));
 			spawn.child(keyValue("All-time avg", allTime == null ? "§8-" : "§f" + Format.duration(allTime)));
 		}
 		String legend = all ? "all-time avg" : "avg";
@@ -1562,49 +1562,33 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		}
 	}
 
-	private FlowLayout rangeHeader() {
-		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
-		row.verticalAlignment(VerticalAlignment.CENTER);
-		row.surface(Surface.flat(0x14FFFFFF));
-		row.padding(Insets.of(2, 2, 4, 1));
-		row.margins(Insets.bottom(4));
-		int count = StatsRange.values().length;
-		int widest = 0;
-		for (StatsRange range : StatsRange.values()) widest = Math.max(widest, font.width(range.displayName()));
-		// row padding 4 + 1
-		int room = statsLeftRoom() - 5;
-		RangeFit.Fit fit = RangeFit.fit(room, font.width("Range "), widest, dotsWidth(count), ARROWS_WIDTH);
-		LabelComponent name = label((fit == RangeFit.Fit.FULL ? "§7Range §e" : "§e") + statsRange.displayName());
-		name.horizontalSizing(Sizing.expand());
-		row.child(name);
-		row.child(cycler(statsRange.ordinal(), count, fit != RangeFit.Fit.NO_DOTS, step -> statsRange = statsRange.next(step)));
-		String title = fit == RangeFit.Fit.FULL ? "§fRange" : "§fRange §e" + statsRange.displayName();
-		List<Component> tooltip = List.of(Component.literal(title),
-				Component.literal("§7Which sessions the whole Stats tab counts"),
-				Component.literal("§8Click the arrows to cycle"));
-		applyTooltip(row, tooltip);
-		return row;
+	// spans the tab like the calculator's, the left column is too narrow for 4 chips
+	private FlowLayout rangeBar() {
+		return RangeBar.build(font, width - 2 * PADDING, statsRange(), List.of("§f" + RangeBar.WORD, "§7Which sessions the whole Stats tab counts"),
+				range -> {
+					changeJournal(j -> j.withStatsRange(range));
+					rebuild(true);
+				}, null, 0);
+	}
+
+	// config.json since 0.27.0-alpha.39
+	private static StatsRange statsRange() {
+		return journalSettings().statsRange();
 	}
 
 	private FlowLayout cycler(int index, int count, IntConsumer step) {
-		return cycler(index, count, true, step);
-	}
-
-	private FlowLayout cycler(int index, int count, boolean withDots, IntConsumer step) {
 		FlowLayout cycler = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
 		cycler.verticalAlignment(VerticalAlignment.CENTER);
-		if (withDots) {
-			FlowLayout dots = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
-			dots.gap(DOT_GAP);
-			dots.margins(Insets.right(DOTS_MARGIN));
-			for (int i = 0; i < count; i++) {
-				BoxComponent dot = UIComponents.box(Sizing.fixed(DOT), Sizing.fixed(DOT));
-				dot.fill(true);
-				dot.color(Color.ofArgb(i == index ? 0xFFFFFF55 : 0xFF555555));
-				dots.child(dot);
-			}
-			cycler.child(dots);
+		FlowLayout dots = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
+		dots.gap(DOT_GAP);
+		dots.margins(Insets.right(DOTS_MARGIN));
+		for (int i = 0; i < count; i++) {
+			BoxComponent dot = UIComponents.box(Sizing.fixed(DOT), Sizing.fixed(DOT));
+			dot.fill(true);
+			dot.color(Color.ofArgb(i == index ? 0xFFFFFF55 : 0xFF555555));
+			dots.child(dot);
 		}
+		cycler.child(dots);
 		cycler.child(cyclerArrow(PREV_ARROW_LIGHT, () -> step.accept(-1)));
 		cycler.child(cyclerArrow(OPEN_ARROW_LIGHT, () -> step.accept(1)));
 		return cycler;
@@ -2008,10 +1992,6 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	private int statsRightRoom() {
 		return statsFill(STATS_RIGHT) - 2 * COLUMN_PADDING;
-	}
-
-	private static int dotsWidth(int count) {
-		return count * DOT + (count - 1) * DOT_GAP + DOTS_MARGIN;
 	}
 
 	// fixed sizing only
