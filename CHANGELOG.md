@@ -4,6 +4,14 @@
 
 ## Unreleased
 
+### 0.27.0-alpha.34
+- New Settings page: Coins, In a shaft, Journal, HUD and Bug reports
+- Each setting says in one line what your pick does
+- Choices are one row of buttons, on and off is a switch
+- A help pane on wide screens with every choice, the default and a preview of the toast, chat summary, entry title and waypoint
+- Settings that depend on another sit under it and hide while it's off
+- Changed settings get a yellow edge and a count per category
+- The HUD entry opens Edit HUD
 ### 0.27.0-alpha.33
 - Shafts are named like Jasper 1, Jasper 2 or Jasper crystal in the gem's colour: journal, toast, chat summary, entry title and Stats
 - The shaft's details still show the scoreboard id under its name

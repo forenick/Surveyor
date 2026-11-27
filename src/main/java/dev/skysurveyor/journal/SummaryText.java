@@ -59,6 +59,18 @@ public final class SummaryText {
 		return lines;
 	}
 
+	// settings preview, same made up shaft as ToastText.example
+	public static List<String> example() {
+		ShaftNames names = ShaftNames.defaults();
+		return List.of(RULE,
+				" " + names.colorCodeOf("JASP_1") + "§l" + names.shaftName("JASP_1") + "  §7inside §f4m 12s",
+				" §7Spawned in §f1m 30s",
+				" §7Corpses §9Lapis 2/2§7, §fUmber 1/1",
+				" §7Coins §6+1.2M §8(gems 1.0M, corpses 420k, keys -220k)",
+				" §7Session §f5 shafts§7, avg spawn §f1m 30s",
+				RULE);
+	}
+
 	// chat + toast
 	static String session(Journal.Session session) {
 		String line = "§f" + session.shafts() + (session.shafts() == 1 ? " shaft" : " shafts");

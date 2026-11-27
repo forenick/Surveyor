@@ -14,6 +14,7 @@ import dev.skysurveyor.settings.MoneySettings.MetalTier;
 import dev.skysurveyor.settings.MoneySettings.OldShafts;
 import dev.skysurveyor.settings.MoneySettings.OwnMetal;
 import dev.skysurveyor.settings.MoneySettings.SellPrice;
+import dev.skysurveyor.settings.Setting.Action;
 import dev.skysurveyor.settings.Setting.Choice;
 import dev.skysurveyor.settings.Setting.Number;
 import dev.skysurveyor.settings.Setting.Option;
@@ -28,8 +29,12 @@ public final class SettingsList {
 	public record Section(String name, List<Setting> settings) {
 	}
 
-	// icon = textures/gui/<icon>.png
-	public record Category(String id, String name, String icon, String description, List<Section> sections) {
+	// icon = textures/gui/<icon>.png. apart = under the line at the bottom
+	public record Category(String id, String name, String icon, String description, List<Section> sections, boolean apart) {
+		public Category(String id, String name, String icon, String description, List<Section> sections) {
+			this(id, name, icon, description, sections, false);
+		}
+
 		public List<Setting> settings() {
 			return sections.stream().flatMap(s -> s.settings().stream()).toList();
 		}
@@ -44,11 +49,20 @@ public final class SettingsList {
 				List<Setting> hits = whole ? section.settings() : section.settings().stream().filter(s -> s.matches(query)).toList();
 				if (!hits.isEmpty()) kept.add(new Section(section.name(), hits));
 			}
-			return new Category(id, name, icon, description, kept);
+			return new Category(id, name, icon, description, kept, apart);
 		}
 
 		public boolean isDefault(Settings settings) {
 			return settings().stream().allMatch(s -> s.isDefault(settings));
+		}
+
+		public int changed(Settings settings) {
+			return (int) settings().stream().filter(s -> !s.isDefault(settings)).count();
+		}
+
+		// what a category page lists: folded ones left out
+		public List<Setting> shown(Settings settings) {
+			return settings().stream().filter(s -> !s.folded(settings)).toList();
 		}
 
 		public Settings reset(Settings settings) {
@@ -57,20 +71,28 @@ public final class SettingsList {
 		}
 	}
 
+	// ids, not names. names changed in 0.27.0
 	public static final String MONEY = "money";
+	public static final String SHAFT = "shaft";
 	public static final String JOURNAL = "journal";
+	public static final String HUD = "hud";
 	public static final String DEV = "dev";
+	public static final String EDIT_HUD = "edit_hud";
+	public static final String COPY_DEBUG = "copy_debug";
 
 	// PriceRules: ironman skips these. old shafts still picks saved vs todays npc
 	private static final Unused IRONMAN = new Unused(s -> s.money().isIronman(), "Not used while Ironman is on");
-	private static final Unused NO_TOAST = new Unused(s -> !s.summary().show().toast(), "Not used while the toast is off");
-	private static final Unused NO_TITLE = new Unused(s -> !s.entryTitle().isShow(), "Not used while the entry title is off");
+	private static final Unused NO_TOAST = new Unused(s -> !s.summary().show().toast(), "Not used while the toast is off", true);
+	private static final Unused NO_TITLE = new Unused(s -> !s.entryTitle().isShow(), "Not used while the entry title is off", true);
+	// fold only: old auto recordings still get deleted w/ it off
+	private static final Unused NO_AUTO = new Unused(s -> s.dev().autoRecord() == AutoRecord.OFF, null, true);
 
 	public static final List<Category> CATEGORIES = List.of(
-			new Category(MONEY, "Money", "money_icon", "How your drops are counted as coins, in the journal and on the HUD.", List.of(
+			new Category(MONEY, "Coins", "money_icon", "How your drops are counted as coins, in the journal and on the HUD.", List.of(
 					new Section("Profile", List.of(
-							new Toggle("Ironman", "For Ironman profiles. Everything counts at NPC sell prices, gems as Fine, metal as Tungsten or "
-									+ "Umber. Keys and campfires cost nothing. Items with no NPC price show no coins.",
+							new Toggle("Ironman", "For Ironman profiles. Gems count as Fine, metal as Tungsten or Umber. Items with no NPC "
+									+ "price show no coins. Keys and campfires cost nothing. The Selling, Gems and Metal settings are not used.",
+									"Everything counts at NPC sell prices.", "Bazaar and lowest BIN prices.",
 									s -> s.money().isIronman(), (s, v) -> s.withMoney(s.money().withIronman(v))))),
 					new Section("Selling", List.of(
 							new Choice<>("Sell price", "The Bazaar price your drops count at.", List.of(
@@ -78,14 +100,15 @@ public final class SettingsList {
 									new Option<>(SellPrice.SELL_OFFER, "Sell offer", "The lowest sell offer. More coins, but you wait for a buyer."),
 									new Option<>(SellPrice.BEST, "Insta-sell or NPC", "Whichever pays more. BP9 gems often sell better to an NPC.")),
 									s -> s.money().sellPrice(), (s, v) -> s.withMoney(s.money().withSellPrice(v)), IRONMAN),
-							new Number("Bazaar tax", "Taken off everything sold on the Bazaar. Not off lowest BIN or NPC prices.", "%", 0, 100,
+							new Number("Bazaar tax", "Taken off everything sold on the Bazaar. Not off lowest BIN or NPC prices.",
+									"Taken off everything sold on the Bazaar.", "%", 0, 100,
 									s -> s.money().bazaarTax(), (s, v) -> s.withMoney(s.money().withBazaarTax(v)), IRONMAN))),
 					new Section("Gems", List.of(
 							new Choice<>("Gem tier", "Rough, Flawed and Fine gems all count as this tier. Crafting up is free.", List.of(
 									new Option<>(GemTier.FLAWLESS, "Flawless", "Every 80 Fine count as 1 Flawless."),
 									new Option<>(GemTier.FINE, "Fine", "Gems count at the Fine price.")),
 									s -> s.money().gemTier(), (s, v) -> s.withMoney(s.money().withGemTier(v)), IRONMAN),
-							new Choice<>("Gemstone Crystals", "Crystals from crystal shafts. They can't be sold.", List.of(
+							new Choice<>("Gemstone Crystals", "Crystals from crystal shafts. They can't be sold, so pick what one counts for.", List.of(
 									new Option<>(Crystals.PERFECT_MINUS_FLAWLESS, "Perfect minus 5 Flawless",
 											"The Perfect gem's price minus 5 Flawless of that gem."),
 									new Option<>(Crystals.ZERO, "Zero", "Crystals add no coins.")),
@@ -94,10 +117,10 @@ public final class SettingsList {
 							new Choice<>("Metal tier", "Tungsten mined in Tungsten shafts and Umber in Umber shafts count as this tier. "
 									+ "Metal from corpses keeps its own price.", List.of(
 											new Option<>(MetalTier.ENCHANTED, "Enchanted", "Every 160 count as 1 Enchanted. Crafting is free."),
-											new Option<>(MetalTier.RAW, "Tungsten or Umber", "The price of the metal you mined."),
+											new Option<>(MetalTier.RAW, "Tungsten or Umber", "The price of the metal as you mined it."),
 											new Option<>(MetalTier.REFINED, "Refined", "Every 160 Enchanted count as 1 Refined, an hour in the Forge.")),
 									s -> s.money().metalTier(), (s, v) -> s.withMoney(s.money().withMetalTier(v)), IRONMAN),
-							new Choice<>("Keys and campfires", "What a Tungsten Key, Umber Key or Portable Campfire costs.", List.of(
+							new Choice<>("Keys and campfires", "What a Tungsten Key, Umber Key or Portable Campfire costs you.", List.of(
 									new Option<>(OwnMetal.INSTA_BUY, "Insta-buy", "Bought on the Bazaar."),
 									new Option<>(OwnMetal.CRAFT, "Craft from your metal",
 											"A key is 192 Enchanted Tungsten or Umber at your sell price plus a Bejeweled Handle. "
@@ -110,42 +133,28 @@ public final class SettingsList {
 											new Option<>(OldShafts.THAT_DAY, "That day's", "The prices saved when each shaft ended."),
 											new Option<>(OldShafts.TODAY, "Today's", "Every shaft at the latest prices.")),
 									s -> s.money().oldShafts(), (s, v) -> s.withMoney(s.money().withOldShafts(v))))))),
-			new Category(JOURNAL, "Journal", "journal_icon", "The journal screen, what you see in a shaft and the summary "
-					+ "after each one.", List.of(
-					new Section("Overview", List.of(
-							new Toggle("Group by day", "Sessions sit under a row per day with that day's totals.",
-									s -> s.journal().byDay(), (s, v) -> s.withJournal(s.journal().withByDay(v))))),
-					new Section("Entry title", List.of(
+			new Category(SHAFT, "In a shaft", "shaft_icon", "What Surveyor shows when you enter and leave a shaft.", List.of(
+					new Section("Entering", List.of(
 							new Toggle("Entry title", "A title when you enter a shaft: its type, corpses, fossil and Mayhem buff, "
 									+ "each as soon as the game shows it.",
+									"The shaft's type, corpses, fossil and Mayhem buff when you enter.", "No title when you enter a shaft.",
 									s -> s.entryTitle().isShow(), (s, v) -> s.withEntryTitle(s.entryTitle().withShow(v))),
-							new Number("Title time", "How long the title stays after its last new line.", "s",
-									EntryTitleSettings.MIN_SECONDS, EntryTitleSettings.MAX_SECONDS,
+							new Number("Title time", "How long the title stays after its last new line.", "Counted from the last line it added.",
+									"s", EntryTitleSettings.MIN_SECONDS, EntryTitleSettings.MAX_SECONDS,
 									s -> s.entryTitle().seconds(), (s, v) -> s.withEntryTitle(s.entryTitle().withSeconds(v)), NO_TITLE),
 							new Toggle("Mine or skip", "Adds Mine, Skip or Close call to the title, with what mining the shaft makes over leaving. "
 									+ "From the Calculator tab, once your mining is tracked.",
-									s -> s.entryTitle().isVerdict(), (s, v) -> s.withEntryTitle(s.entryTitle().withVerdict(v)), NO_TITLE))),
-					new Section("Calculator (WIP)", List.of(
-							new Choice<>("Key corpse loot", "What an Umber or Tungsten corpse's loot is worth on the Calculator tab and the HUD.", List.of(
-									new Option<>(KeyLoot.WIKI, "Wiki table", "The wiki's loot table at your prices."),
-									new Option<>(KeyLoot.OWN, "Your own average", "Your own corpses, once you've looted 20. The wiki's table until then."),
-									new Option<>(KeyLoot.PRISTINE_ONLY, "Pristine only", "No loot, only the Pristine it gives.")),
-									s -> s.calculator().keyLoot(), (s, v) -> s.withCalculator(s.calculator().withKeyLoot(v))),
-							new Choice<>("Mining numbers from", "Which mined shafts your Efficiency, ticks, Gems per block and the other "
-									+ "mining numbers on the Calculator tab come from. Spawn numbers always follow the range picked there.", List.of(
-									new Option<>(MinedShafts.NEWEST_5, "Newest 5 mined shafts", "Whatever the session. New gear shows after about 3 mined shafts."),
-									new Option<>(MinedShafts.NEWEST_10, "Newest 10 mined shafts", "Steadier. New gear shows after about 6 mined shafts."),
-									new Option<>(MinedShafts.RANGE, "The range", "The sessions picked on the Calculator tab, like your spawn numbers.")),
-									s -> s.calculator().minedShafts(), (s, v) -> s.withCalculator(s.calculator().withMinedShafts(v))))),
-					new Section("Waypoints", List.of(
+									"A last line: Mine, Skip or Close call, with the gain over leaving.", "No Mine or skip line.",
+									s -> s.entryTitle().isVerdict(), (s, v) -> s.withEntryTitle(s.entryTitle().withVerdict(v)), NO_TITLE),
 							new Toggle("Fossil waypoints", "A box around the fossil you can mine for Fossil Essence, seen through walls, "
 									+ "with how far it is. Only in shafts whose fossil Surveyor knows, gone once you mined most of it.",
+									"A box around the fossil, seen through walls, with its distance.", "No fossil waypoints.",
 									s -> s.waypoints().isFossil(), (s, v) -> s.withWaypoints(s.waypoints().withFossil(v)), null,
 									new Setting.Swatch("Waypoint colour", s -> s.waypoints().colorRgb(),
 											(s, v) -> s.withWaypoints(s.waypoints().withColor(v)))))),
-					new Section("Shaft summary", List.of(
-							new Choice<>("Show summary", "What you see when you leave a shaft.", List.of(
-									new Option<>(Show.TOAST, "Toast", "A short card that pops up for a few seconds."),
+					new Section("Leaving", List.of(
+							new Choice<>("Shaft summary", "What you see when you leave a shaft. The journal saves the shaft either way.", List.of(
+									new Option<>(Show.TOAST, "Toast", "A short card for a few seconds."),
 									new Option<>(Show.CHAT, "Chat", "The full summary in chat."),
 									new Option<>(Show.BOTH, "Both", "The card and the chat summary."),
 									new Option<>(Show.OFF, "Off", "Nothing. The journal still saves the shaft.")),
@@ -159,13 +168,38 @@ public final class SettingsList {
 									new Option<>(Position.TOP_RIGHT, "Top right", "Where Minecraft's toasts go. Slides in."),
 									new Option<>(Position.MOVABLE, "Movable", "Anywhere you like. Drag it in Edit HUD.")),
 									s -> s.summary().position(), (s, v) -> s.withSummary(s.summary().withPosition(v)), NO_TOAST),
-							new Number("Toast time", "How long the card stays. Minecraft's Notification Time setting stretches it.", "s",
-									SummarySettings.MIN_SECONDS, SummarySettings.MAX_SECONDS,
+							new Number("Toast time", "How long the card stays. Minecraft's Notification Time setting stretches it.",
+									"How long the card stays.", "s", SummarySettings.MIN_SECONDS, SummarySettings.MAX_SECONDS,
 									s -> s.summary().seconds(), (s, v) -> s.withSummary(s.summary().withSeconds(v)), NO_TOAST))))),
-			new Category(DEV, "Developer", "dev_icon", "For testing and bug reports.", List.of(
+			new Category(JOURNAL, "Journal", "journal_icon", "The journal screen and the Calculator tab.", List.of(
+					new Section("Overview", List.of(
+							new Toggle("Group by day", "Sessions sit under a row per day with that day's totals.",
+									"Sessions sit under a row per day with that day's totals.", "One row per session.",
+									s -> s.journal().byDay(), (s, v) -> s.withJournal(s.journal().withByDay(v))))),
+					new Section("Calculator (WIP)", List.of(
+							new Choice<>("Key corpse loot", "What an Umber or Tungsten corpse's loot is worth on the Calculator tab and the HUD.", List.of(
+									new Option<>(KeyLoot.WIKI, "Wiki table", "The wiki's loot table at your prices."),
+									new Option<>(KeyLoot.OWN, "Your own average", "Your own corpses once you've looted 20. The wiki's table until then."),
+									new Option<>(KeyLoot.PRISTINE_ONLY, "Pristine only", "No loot, only the Pristine it gives.")),
+									s -> s.calculator().keyLoot(), (s, v) -> s.withCalculator(s.calculator().withKeyLoot(v))),
+							new Choice<>("Mining numbers from", "Which mined shafts your Efficiency, ticks, Gems per block and the other "
+									+ "mining numbers come from. Spawn numbers always follow the range picked on the Calculator tab.", List.of(
+									new Option<>(MinedShafts.NEWEST_5, "Newest 5", "Your newest 5 mined shafts. New gear shows after about 3."),
+									new Option<>(MinedShafts.NEWEST_10, "Newest 10", "Steadier. New gear shows after about 6."),
+									new Option<>(MinedShafts.RANGE, "The range", "The sessions picked on the Calculator tab, like your spawn numbers.")),
+									s -> s.calculator().minedShafts(), (s, v) -> s.withCalculator(s.calculator().withMinedShafts(v))))))),
+			new Category(HUD, "HUD", "move_icon", "The boxes on your screen while you play.", List.of(
+					new Section("Boxes", List.of(
+							new Action(EDIT_HUD, "Edit HUD", "The HUD has its own editor. The movable toast is placed there too. /sv hud opens it.",
+									"Move boxes, pick their lines and colours, add presets.", "Open the editor"))))),
+			new Category(DEV, "Bug reports", "dev_icon", "For reporting a bug and for testing. You can leave these alone.", List.of(
+					new Section("Report a bug", List.of(
+							new Action(COPY_DEBUG, "Copy debug info", "Copies versions, your mods, changed settings, errors and data file sizes, "
+									+ "to paste into a GitHub issue. No names, chat or coordinates.",
+									"To paste into a GitHub issue. No names, chat or coordinates.", "Copy"))),
 					new Section("Recording", List.of(
-							new Choice<>("Auto-record", "Records what the game shows you to a file in skysurveyor/recordings, "
-									+ "for bug reports and testing.", List.of(
+							new Choice<>("Auto-record", "Records what the game shows you to a file in skysurveyor/recordings. "
+									+ "A recording shows what went wrong.", List.of(
 											new Option<>(AutoRecord.OFF, "Off", "Only /sv record start records."),
 											new Option<>(AutoRecord.MINING_AREAS, "Mining areas",
 													"Starts when you mine in the Dwarven Mines or a shaft, stops when your session ends.")),
@@ -176,18 +210,35 @@ public final class SettingsList {
 											new Option<>(KeepRecordings.DAYS_30, "30 days", "About 1 MB per hour played."),
 											new Option<>(KeepRecordings.DAYS_90, "90 days", "About 1 MB per hour played."),
 											new Option<>(KeepRecordings.FOREVER, "Forever", "Never deleted.")),
-									s -> s.dev().keepRecordings(), (s, v) -> s.withDev(s.dev().withKeepRecordings(v))),
+									s -> s.dev().keepRecordings(), (s, v) -> s.withDev(s.dev().withKeepRecordings(v)), NO_AUTO),
 							new Toggle("Record screens", "Recordings also note what menus like Sell Sacks show. Your own inventory isn't recorded.",
+									"Menus like Sell Sacks are recorded too. Never your inventory.", "Menus aren't recorded.",
 									s -> s.dev().isRecordScreens(), (s, v) -> s.withDev(s.dev().withRecordScreens(v))),
 							new Toggle("Anonymize recordings", "Player names in new recordings become Player1, Player2 and so on, "
 									+ "yours becomes You. Names that are also SkyBlock words stay.",
+									"Names become Player1, Player2. Yours becomes You.", "Recordings keep player names.",
 									s -> s.dev().isAnonymize(), (s, v) -> s.withDev(s.dev().withAnonymize(v))))),
 					new Section("Debug", List.of(
 							new Toggle("Debug overlay", "A box in the top left with what Surveyor sees right now: area, shaft, session, "
 									+ "spawn timer, last event, errors, prices, ping and recording. /sv debug log lists the last events.",
-									s -> s.dev().isDebugOverlay(), (s, v) -> s.withDev(s.dev().withDebugOverlay(v))))))));
+									"A box in the top left with what Surveyor sees right now.", "No debug box.",
+									s -> s.dev().isDebugOverlay(), (s, v) -> s.withDev(s.dev().withDebugOverlay(v)))))), true));
 
 	private SettingsList() {
+	}
+
+	public enum Preview {
+		TOAST, TITLE, WAYPOINT
+	}
+
+	// by name, test checks they exist. null = none
+	public static Preview preview(Setting setting) {
+		return switch (setting.name()) {
+			case "Shaft summary", "Toast style", "Toast position", "Toast time" -> Preview.TOAST;
+			case "Entry title", "Title time", "Mine or skip" -> Preview.TITLE;
+			case "Fossil waypoints" -> Preview.WAYPOINT;
+			default -> null;
+		};
 	}
 
 	public static String label(Object value) {

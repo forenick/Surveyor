@@ -130,6 +130,7 @@ class UnusedSettingsTest {
 			case Choice<?> choice -> choices(choice, base);
 			case Setting.Number number -> List.of(number.set().apply(base, number.min()), number.set().apply(base, 50.0));
 			case Setting.Toggle toggle -> List.of(toggle.set().apply(base, false), toggle.set().apply(base, true));
+			case Setting.Action action -> List.of(base);
 		};
 	}
 

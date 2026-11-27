@@ -989,7 +989,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		LabelComponent what = label("§7Shows for a few seconds when you leave a shaft. Drag it to move it, scroll on it to resize it.");
 		what.horizontalSizing(Sizing.fixed(inner()));
 		panel.child(what);
-		LabelComponent where = label("§7Style, time and Top right or Movable are in Settings, Journal.");
+		LabelComponent where = label("§7Style, time and Top right or Movable are in Settings, In a shaft.");
 		where.horizontalSizing(Sizing.fixed(inner()));
 		where.margins(Insets.top(4));
 		panel.child(where);

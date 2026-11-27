@@ -39,6 +39,7 @@ import dev.skysurveyor.journal.ToastText;
 import dev.skysurveyor.screen.HoverFlow;
 import dev.skysurveyor.screen.JournalScreen;
 import dev.skysurveyor.screen.SettingsScreen;
+import dev.skysurveyor.screen.Switch;
 import dev.skysurveyor.settings.SummarySettings;
 
 public class ScreenShots implements FabricClientGameTest {
@@ -161,21 +162,21 @@ public class ScreenShots implements FabricClientGameTest {
 				context.setScreen(() -> new SettingsScreen(null));
 				context.waitTicks(10);
 				context.takeScreenshot("settings-scale" + scale);
-				clickLabel(context, "Journal");
-				context.waitTicks(10);
-				context.takeScreenshot("settings-journal-scale" + scale);
-				// shaft guide choices sit at the end of journal
-				if (scale == 2) {
-					hoverLabel(context, "Group by day");
-					context.getInput().scroll(-60);
+				for (String[] cat : new String[][]{{"In a shaft", "shaft"}, {"Journal", "journal"}, {"HUD", "hud"}, {"Bug reports", "dev"}}) {
+					clickLabel(context, cat[0]);
 					context.waitTicks(10);
-					parkCursor(context);
-					context.waitTicks(5);
-					context.takeScreenshot("settings-guide-scale" + scale);
+					context.takeScreenshot("settings-" + cat[1] + "-scale" + scale);
 				}
-				clickLabel(context, "Developer");
+				// scale 2 = help pane, 3 and 4 = the row's hover
+				clickLabel(context, "In a shaft");
 				context.waitTicks(10);
-				context.takeScreenshot("settings-dev-scale" + scale);
+				hoverLabel(context, "Shaft summary");
+				shot(context, "settings-row-hover-scale" + scale);
+				if (scale > 2) {
+					hover(context, button("Toast"), "Toast option");
+					shot(context, "settings-option-tip-scale" + scale);
+				}
+				parkCursor(context);
 
 				context.setScreen(() -> new EditHudScreen(null, Surveyor.HUD));
 				context.waitTicks(10);
@@ -240,6 +241,9 @@ public class ScreenShots implements FabricClientGameTest {
 		context.setScreen(() -> new SettingsScreen(null));
 		context.waitTicks(10);
 		context.takeScreenshot("settings-scale2");
+		clickLabel(context, "In a shaft");
+		context.waitTicks(10);
+		context.takeScreenshot("settings-shaft-scale2");
 		context.setScreen(() -> new EditHudScreen(null, Surveyor.HUD));
 		context.waitTicks(10);
 		context.takeScreenshot("hud-editor-scale2");
@@ -450,42 +454,54 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(10);
 		scrollIn(context, label("Ironman"), -60);
 		context.takeScreenshot("settings-money-bottom-scale2");
-		hover(context, label("Insta-sell"), "Insta-sell option");
-		shot(context, "settings-option-tip-scale2");
-		hover(context, button("Off"), "Ironman toggle");
+		hover(context, label("Sell price"), "Sell price row");
+		shot(context, "settings-help-choice-scale2");
+		hover(context, first(Switch.class), "Ironman switch");
 		shot(context, "settings-toggle-tip-scale2");
-		// on for comparison, then back off
-		click(context, button("Off"), "Ironman toggle");
+		// on: selling, gems and metal dim
+		click(context, first(Switch.class), "Ironman switch");
 		context.waitTicks(10);
 		context.takeScreenshot("settings-ironman-on-scale2");
 		hover(context, sibling(label("Ironman"), 1), "reset icon");
 		shot(context, "settings-reset-tip-scale2");
-		click(context, button("On"), "Ironman toggle");
+		parkCursor(context);
+		context.waitTicks(5);
+		click(context, button("Reset all"), "Reset all");
+		context.waitTicks(5);
+		context.takeScreenshot("settings-reset-armed-scale2");
+		click(context, button("Really reset all?"), "Really reset all");
 		context.waitTicks(10);
-		if (has(context, button("Reset all"))) {
-			click(context, button("Reset all"), "Reset all");
-			context.waitTicks(5);
-			context.takeScreenshot("settings-reset-armed-scale2");
-			// any other click lets go
-			clickLabel(context, "Money");
-			context.waitTicks(5);
-		} else {
-			skip("settings-reset-armed (money all default)");
-		}
-		hover(context, label("Developer"), "Developer entry");
+		context.takeScreenshot("settings-reset-done-scale2");
+		hover(context, label("Bug reports"), "Bug reports entry");
 		shot(context, "settings-side-hover-scale2");
 		parkCursor(context);
 
-		clickLabel(context, "Journal");
+		clickLabel(context, "In a shaft");
 		context.waitTicks(10);
-		for (String section : List.of("Entry title", "Calculator (WIP)", "Waypoints", "Shaft summary")) {
-			clickLabel(context, section);
-			context.waitTicks(20);
-			context.takeScreenshot("settings-journal-" + section.toLowerCase(Locale.ROOT).replaceAll("[^a-z]+", "-").replaceAll("-$", "") + "-scale2");
+		for (String[] row : new String[][]{{"Entry title", "title"}, {"Fossil waypoints", "waypoint"}, {"Toast style", "toast"}}) {
+			hover(context, label(row[0]), row[0]);
+			shot(context, "settings-preview-" + row[1] + "-scale2");
 		}
-		clickLabel(context, "Waypoints");
-		context.waitTicks(20);
-		Finder swatch = child(child(up(label("Fossil waypoints"), 3), 1), 1);
+		// changed: yellow edges, count in the side, toast + chat preview
+		click(context, button("Both"), "Both");
+		click(context, button("Frame"), "Frame");
+		context.waitTicks(5);
+		hover(context, label("Shaft summary"), "Shaft summary");
+		shot(context, "settings-changed-both-scale2");
+		hover(context, label("Toast style"), "Toast style");
+		shot(context, "settings-changed-frame-scale2");
+		// chat only folds the toast settings away
+		click(context, button("Chat"), "Chat");
+		context.waitTicks(10);
+		hover(context, label("Shaft summary"), "Shaft summary");
+		shot(context, "settings-folded-toast-scale2");
+		click(context, first(Switch.class), "Entry title switch");
+		context.waitTicks(10);
+		hover(context, label("Entry title"), "Entry title");
+		shot(context, "settings-folded-title-scale2");
+		parkCursor(context);
+
+		Finder swatch = child(child(up(label("Fossil waypoints"), 3), 2), 0);
 		hover(context, swatch, "waypoint swatch");
 		shot(context, "settings-swatch-tip-scale2");
 		click(context, swatch, "waypoint swatch");
@@ -494,7 +510,12 @@ public class ScreenShots implements FabricClientGameTest {
 		click(context, swatch, "waypoint swatch");
 		context.waitTicks(5);
 
+		// search finds folded ones too
 		click(context, first(TextBoxComponent.class), "search");
+		context.getInput().typeChars("toast");
+		context.waitTicks(10);
+		context.takeScreenshot("settings-search-folded-scale2");
+		backspace(context, 5);
 		context.getInput().typeChars("price");
 		context.waitTicks(10);
 		context.takeScreenshot("settings-search-scale2");
@@ -504,11 +525,28 @@ public class ScreenShots implements FabricClientGameTest {
 		context.takeScreenshot("settings-search-none-scale2");
 		backspace(context, 3);
 		context.waitTicks(5);
-
-		clickLabel(context, "Developer");
+		parkCursor(context);
+		context.waitTicks(5);
+		click(context, button("Reset all"), "Reset all");
+		click(context, button("Really reset all?"), "Really reset all");
 		context.waitTicks(10);
-		scrollIn(context, label("Auto-record"), -60);
-		context.takeScreenshot("settings-dev-bottom-scale2");
+
+		clickLabel(context, "Bug reports");
+		context.waitTicks(10);
+		click(context, button("Mining areas"), "Mining areas");
+		context.waitTicks(10);
+		context.takeScreenshot("settings-dev-auto-scale2");
+		click(context, button("Off"), "Auto-record off");
+		context.waitTicks(10);
+
+		clickLabel(context, "HUD");
+		context.waitTicks(10);
+		click(context, button("Open the editor"), "Open the editor");
+		context.waitTicks(10);
+		context.takeScreenshot("settings-hud-editor-scale2");
+		click(context, button("Done"), "Edit HUD done");
+		context.waitTicks(10);
+		context.takeScreenshot("settings-hud-back-scale2");
 	}
 
 	private static void editorExtras(ClientGameTestContext context) {

@@ -96,6 +96,15 @@ public final class EntryTitle {
 		return lines;
 	}
 
+	// settings preview, made up shaft
+	public static Text example(boolean verdict) {
+		List<String> lines = new ArrayList<>();
+		lines.add(corpses(List.of(new Corpse("Lapis", false), new Corpse("Lapis", false), new Corpse("Umber", false))));
+		lines.add("§dFossil");
+		if (verdict) lines.add("§aMine: +1.2M §7over leaving");
+		return new Text(ShaftNames.defaults().coloredName("JASP_1") + " Mineshaft", lines, 1);
+	}
+
 	// unlooted, else a loot keeps it up. null = no tab list
 	static String corpses(List<Corpse> corpses) {
 		if (corpses.isEmpty()) return null;

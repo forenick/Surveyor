@@ -52,18 +52,26 @@ public final class EntryTitleOverlay {
 	}
 
 	static void draw(GuiGraphicsExtractor graphics, Font font, EntryTitle.Text text) {
+		draw(graphics, font, text, graphics.guiWidth() / 2f, graphics.guiHeight() / 2f, graphics.guiWidth() - 2 * SIDE_GAP, 1);
+	}
+
+	// size 1 = in game, settings preview draws it smaller
+	public static void draw(GuiGraphicsExtractor graphics, Font font, EntryTitle.Text text, float centerX, float centerY, float room,
+			float size) {
 		int color = ARGB.white(text.alpha());
-		float room = graphics.guiWidth() - 2 * SIDE_GAP;
-		float centerX = graphics.guiWidth() / 2f;
-		float centerY = graphics.guiHeight() / 2f;
-		float scale = fit(font.width(text.title()), room, TITLE_SCALE);
+		float scale = fit(font.width(text.title()), room, TITLE_SCALE * size);
 		drawLine(graphics, font, text.title(), centerX, centerY - (font.lineHeight + 1) * scale, scale, color);
-		float y = centerY + 5;
+		float y = centerY + 5 * size;
 		for (String line : text.lines()) {
-			float lineScale = fit(font.width(line), room, LINE_SCALE);
+			float lineScale = fit(font.width(line), room, LINE_SCALE * size);
 			drawLine(graphics, font, line, centerX, y, lineScale, color);
 			y += (font.lineHeight + 2) * lineScale;
 		}
+	}
+
+	// preview box height, title top to last line
+	public static float height(Font font, EntryTitle.Text text, float size) {
+		return (font.lineHeight + 1) * TITLE_SCALE * size + 5 * size + text.lines().size() * (font.lineHeight + 2) * LINE_SCALE * size;
 	}
 
 	private static float fit(int width, float room, float most) {
