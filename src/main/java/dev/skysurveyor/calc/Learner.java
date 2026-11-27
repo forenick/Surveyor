@@ -351,7 +351,10 @@ public final class Learner {
 		int spawns = 0;
 		for (SessionSummary session : in.sessions()) {
 			if (session.mining().isEmpty()) continue;
+			long last = session.entries().stream().mapToLong(JournalEntry::enteredAt).max().orElse(Long.MIN_VALUE);
 			for (MiningEntry entry : session.mining()) {
+				// after the last shaft = a spawn that never came
+				if (entry.at() > last) continue;
 				Double value = in.outside().apply(entry);
 				if (value != null) coins += value;
 			}
@@ -362,7 +365,7 @@ public final class Learner {
 		return spawns >= MIN_SPAWNS ? new Tracked(coins / spawns, spawns, "spawns") : null;
 	}
 
-	// spawns ending in a counted shaft + coins mined on the way (after the last shaft: that one)
+	// spawns ending in a counted shaft + coins mined on the way, none after the last shaft
 	private static Tracked coinsPerSpawn(Input in, Predicate<JournalEntry> counts) {
 		double coins = 0;
 		int spawns = 0;
@@ -370,14 +373,14 @@ public final class Learner {
 			if (session.mining().isEmpty() || session.entries().isEmpty()) continue;
 			List<JournalEntry> shafts = session.entries().stream().sorted(Comparator.comparingLong(JournalEntry::enteredAt)).toList();
 			for (MiningEntry entry : session.mining()) {
-				JournalEntry ended = shafts.getLast();
+				JournalEntry ended = null;
 				for (JournalEntry shaft : shafts) {
 					if (shaft.enteredAt() >= entry.at()) {
 						ended = shaft;
 						break;
 					}
 				}
-				if (!counts.test(ended)) continue;
+				if (ended == null || !counts.test(ended)) continue;
 				Double value = in.outside().apply(entry);
 				if (value != null) coins += value;
 			}
@@ -477,7 +480,8 @@ public final class Learner {
 		Double ticks = mining.shownTicks();
 		Double boostTicks = mining.boostTicks();
 		if (boosted == null || boosted < MIN_BOOST_BLOCKS || ticks == null || boostTicks == null) return null;
-		long outside = mining.millis() - mining.boostMillis();
+		// pauses are no blocks, not slow ones
+		long outside = mining.millis() - mining.boostMillis() - mining.pausedMillis();
 		int normal = mining.blocks() - boosted;
 		if (mining.boostMillis() <= 0 || outside <= 0 || normal <= 0) return null;
 		double ratio = ((double) boosted / mining.boostMillis()) / ((double) normal / outside);

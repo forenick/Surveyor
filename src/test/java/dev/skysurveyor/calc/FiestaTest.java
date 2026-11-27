@@ -26,6 +26,9 @@ class FiestaTest {
 	// rec 5 (11-15), private island
 	private static final List<String> COLE_TAB = List.of("", "§e§lElection: §cOver!", "§r §fMayor: §aMarina", "§r §fMinister: §aCole",
 			"§r §fYear: §d526", "");
+	// rec 5 line w/ cole as mayor, made up
+	private static final List<String> MAYOR_COLE_TAB = List.of("", "§e§lElection: §cOver!", "§r §fMayor: §aCole", "§r §fMinister: §aMarina",
+			"§r §fYear: §d526", "");
 	// rec 2026-11-21_19-12-23, hub
 	private static final List<String> NO_COLE_TAB = List.of("", "§e§lElection: §cOver!", "§r §fMayor: §aAatrox", "§r §fMinister: §aDiaz",
 			"§r §fYear: §d527", "");
@@ -97,15 +100,24 @@ class FiestaTest {
 
 	@Test
 	void tabListKnowsWhoIsInOffice() {
-		fiesta.onTabList(1_000, COLE_TAB);
+		fiesta.onTabList(1_000, MAYOR_COLE_TAB);
 		assertEquals(new Reading(true, Source.TAB_LIST, 1_000), fiesta.reading(2_000));
 		fiesta.onTabList(3_000, NO_COLE_TAB);
 		assertEquals(new Reading(false, Source.TAB_LIST, 3_000), fiesta.reading(4_000));
 	}
 
 	@Test
-	void aTabListWithoutTheWidgetChangesNothing() {
+	void ministerColeSaysNothing() {
 		fiesta.onTabList(1_000, COLE_TAB);
+		assertNull(fiesta.reading(2_000).on());
+		fiesta.onTabList(3_000, NO_COLE_TAB);
+		fiesta.onTabList(4_000, COLE_TAB);
+		assertNull(fiesta.reading(5_000).on(), "an older off isnt kept either");
+	}
+
+	@Test
+	void aTabListWithoutTheWidgetChangesNothing() {
+		fiesta.onTabList(1_000, MAYOR_COLE_TAB);
 		fiesta.onTabList(2_000, MINES_TAB);
 		assertEquals(new Reading(true, Source.TAB_LIST, 1_000), fiesta.reading(3_000));
 		assertNull(fiesta.reading(1_000 + Fiesta.OTHER_MAX_AGE + 1).on());

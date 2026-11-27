@@ -390,7 +390,8 @@ class LearnerTest {
 	void lostTicksFromBlocksInBoost() {
 		// rec 8 peridot crystal shaft, as RecordedBreaksTest replays it
 		MiningStats recorded = new MiningStats(714_891, 39_675, 1054, 180, "green_stained_glass", 11.0, 4.0, 140_490, 55_500, 11.0, 373);
-		assertEquals(1.647898352174157, Learner.lostTicks(recorded), 1e-9);
+		// 55.5 s paused, out of the time outside boost
+		assertEquals(2.8424660727399367, Learner.lostTicks(recorded), 1e-9);
 		MiningStats made = new MiningStats(700_000, 60_000, 1_000, 100, "magenta_stained_glass", 11.0, 4.0, 140_000, 0, 11.0, 400);
 		assertEquals(0.2, Learner.lostTicks(made), 1e-9);
 		assertNull(Learner.lostTicks(new MiningStats(600_000, 0, 1_000, 0, "x", 13.0, 4.0, 200_000, 0, 13.0, 200)), "boost gave nothing");

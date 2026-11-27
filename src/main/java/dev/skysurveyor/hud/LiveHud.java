@@ -28,6 +28,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.calc.ColdModel;
 import dev.skysurveyor.calc.FreezeClock;
 import dev.skysurveyor.calc.GuideText;
 import dev.skysurveyor.calc.NumberId;
@@ -390,6 +391,14 @@ public final class LiveHud {
 		return verdict == null ? null : verdict.gain();
 	}
 
+	// calculators freeze (typed or tracked) per cold, so it matches the verdicts. journal deaths till its built
+	private static Double guideFreeze(Double journal) {
+		YourNumbers numbers = Surveyor.GUIDE.cachedNumbers();
+		YourNumbers.Num freeze = numbers == null ? null : numbers.num(NumberId.FREEZE);
+		if (freeze == null || freeze.source() == YourNumbers.Source.START) return journal;
+		return ColdModel.exposure(freeze.value()) / ColdModel.FREEZE_COLD;
+	}
+
 	// null = not in a shaft, or too few cold changes to tell
 	private Long freezeIn(Shaft shaft, long now) {
 		if (shaft == null) return null;
@@ -398,7 +407,7 @@ public final class LiveHud {
 			priorCount = journal.entryCount();
 			priorFirst = journal.firstEntry();
 		}
-		Long at = FreezeClock.freezeAt(shaft.coldSteps(), freezePrior);
+		Long at = FreezeClock.freezeAt(shaft.coldSteps(), guideFreeze(freezePrior));
 		return at == null ? null : Math.max(0, shaft.enteredAt() + at - now);
 	}
 

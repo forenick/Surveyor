@@ -4,6 +4,14 @@
 
 ## Unreleased
 
+### 0.27.0-alpha.43
+- Cole as minister no longer counts as the Mining Fiesta from the tab list
+- Coins per spawn leaves out mining after your last shaft
+- Ticks lost per block leaves out pauses
+- Freeze in starts from the Calculator's Freeze after, typed or tracked
+- Past shafts leaves out shafts where a Fiesta Flask ran for part of the time
+- Small Calculator tab fixes
+
 ### 0.27.0-alpha.42
 - New Calculator tab icon
 - Shaft name HUD value, like "Jade 1"

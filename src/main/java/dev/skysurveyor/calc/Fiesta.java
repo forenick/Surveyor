@@ -101,20 +101,25 @@ public final class Fiesta {
 		}
 	}
 
-	// election widget, not every island. no cole = off, cole = on, perk not named
+	// election widget, not every island. no cole = off, mayor cole = on, perk not named
 	public synchronized void onTabList(long now, List<String> lines) {
 		boolean seen = false;
-		boolean cole = false;
+		boolean mayor = false;
+		boolean minister = false;
 		for (String line : lines) {
 			String text = TextPatterns.clean(line);
 			Matcher m = patterns.match("tab.mayor", text);
+			boolean isMayor = m != null;
 			if (m == null) m = patterns.match("tab.minister", text);
 			if (m == null) continue;
 			seen = true;
-			if (patterns.matches("fiesta.candidate", m.group("name"))) cole = true;
+			if (!patterns.matches("fiesta.candidate", m.group("name"))) continue;
+			if (isMayor) mayor = true;
+			else minister = true;
 		}
 		if (!seen) return;
-		tab = cole;
+		// minister cole can have another perk, says nothing
+		tab = mayor ? Boolean.TRUE : minister ? null : Boolean.FALSE;
 		tabAt = now;
 	}
 

@@ -41,9 +41,10 @@ public final class PastShafts {
 		List<Line> lines = new ArrayList<>();
 		for (JournalEntry entry : newestFirst) {
 			if (lines.size() >= NEWEST) break;
-			// saved b4 fiesta was tracked = in
+			// saved b4 fiesta was tracked = in, part flask fits no state (like Learner.perState)
 			Fiesta.State mine = Learner.stateOf(entry);
-			if (!Learner.mined(entry, data) || state != null && mine != null && mine != state) continue;
+			boolean otherState = state != null && (mine != null ? mine != state : entry.fiesta() != null);
+			if (!Learner.mined(entry, data) || otherState) continue;
 			// the row has no campfire, its minutes would look like a win
 			if (entry.campfiresAt() != null && !entry.campfiresAt().isEmpty()) continue;
 			ShaftModel.Row row = guide.row(entry.shaftType(), entry.variant());

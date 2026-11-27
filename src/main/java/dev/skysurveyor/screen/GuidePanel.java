@@ -327,7 +327,7 @@ final class GuidePanel {
 		cols.add(new Col("from", "Mine from", Math.max(font.width("Mine from"), answer) + 4 + FROM_GAP,
 				"Mine it from this many Lapis looted:\nthe first green cell\n§cSkip §7never green"));
 		cols.add(new Col("campfire", "Campfire", Math.max(font.width("Campfire"), answer) + 4,
-				"Place one from this many Lapis looted:\nthe first green count\n§fNever §7never green"));
+				"Place one from this many Lapis looted:\nthe first green count\n§7Never never green"));
 		for (CorpseType key : CorpseType.KEY_LOOT) {
 			String type = key.label();
 			cols.add(new Col(type.toLowerCase(Locale.ROOT), type + " key", Math.max(font.width(type + " key"), keyCell) + 6,
