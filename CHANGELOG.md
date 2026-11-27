@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 0.27.0-alpha.36
+- Edit HUD: boxes that show where you stand sit on top, so the Spawn box no longer hides under the shaft box
+- Edit HUD: when no box shows where you stand, one line says where they show instead of a tag per box
+- Edit HUD: "hidden here" tags no longer land on each other or on a box
+- Edit HUD: the box name at the top follows the title as you type
+- Edit HUD: the hints keep off your boxes and the hotbar, small screens get one short hint
 ### 0.27.0-alpha.35
 - Calculator: a line above the table says what a cell is and what green, yellow and red mean
 - Calculator: Lapis columns under "Lapis corpses", Mine from and Campfire say "1 Lapis" instead of "1l+"

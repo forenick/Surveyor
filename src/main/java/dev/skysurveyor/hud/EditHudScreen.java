@@ -6,6 +6,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -97,6 +98,8 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private static final int OUTLINE = 0x70FFFFFF;
 	// light, preview stays readable
 	private static final int HIDDEN_SHADE = 0x60000000;
+	// under a box drawn over another, display choice
+	private static final int COVER = 0xE0141414;
 	private static final int GUIDE = 0xFFFF55FF;
 	private static final int DROP_LINE = 0xFFFFFF55;
 	private static final int DRAGGED_LINE = 0x30FFFFFF;
@@ -113,14 +116,15 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			{Anchor.START, Anchor.END}, {Anchor.END, Anchor.END}, {Anchor.MIDDLE, Anchor.END}, {Anchor.MIDDLE, Anchor.MIDDLE}};
 
 	private static final String HIDDEN_NOTE = "hidden";
+	private static final String TAG = "hidden here";
 	// display choice
 	private static final int LINK = 6;
 	// fits 480 wide (1080p auto scale)
 	private static final String[] HINTS = {"§7Drag a box to move it, hold Ctrl to place it freely, click it to edit",
 			"§7Scroll on the selected box to resize it, arrow keys nudge it",
 			"§7Changes save by themselves. Click ? in the toolbar for help"};
-	// from the bottom
-	private static final int HINT_UP = 64;
+	private static final String FEW_HINT = "§7Click ? in the toolbar for help";
+	private static final int HINT_LINE = 11;
 	// panel colour but see-through
 	private static final int HINT_FILL = 0xC0000000 | (PANEL_FILL & 0xFFFFFF);
 	// display choice
@@ -132,6 +136,8 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private final Screen parent;
 	private final LiveHud hud;
 	private final Map<Box, HudRenderer.Bounds> drawn = new IdentityHashMap<>();
+	// last frame's, back to front
+	private List<Box> order = List.of();
 	// dropped on any edit or new data
 	private final Map<Box, HudRenderer.Measured> measured = new IdentityHashMap<>();
 	private HudData measuredData;
@@ -209,6 +215,10 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		// unclipped, so clip only runs on change
 		String previewRaw;
 		AdvancedPage advanced;
+		// box page crumb, follows the title field
+		LabelComponent crumbName;
+		String crumbTitle;
+		int crumbRoom;
 	}
 
 	public EditHudScreen(Screen parent, LiveHud hud) {
@@ -294,15 +304,25 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		undoButton.active(history.canUndo());
 		redoButton.active(history.canRedo());
 		drawn.clear();
-		// before boxes, so it never covers one
-		if (selected == null) drawHintBackdrop(graphics);
 		Map<Box, HudRenderer.Bounds> placed = placeAll();
-		for (Box box : hud.layout().boxes) {
+		String hiddenLine = EditorLayers.hiddenLine(hud.layout().boxes, hud.inMines(), hud.inShaft());
+		order = EditorLayers.order(hud.layout().boxes, hud::visible);
+		// all hidden = the hint line says it once. tags before hints, they matter more
+		List<HudRenderer.Bounds> tags = hiddenLine == null ? tagSpots(order, placed) : List.of();
+		List<String> hintLines = new ArrayList<>();
+		HudRenderer.Bounds hintBlock = selected == null && !help.isOpen() ? hintSpot(hintLines, hiddenLine, placed, tags) : null;
+		// before boxes, so it never covers one
+		if (hintBlock != null) drawHintBackdrop(graphics, hintBlock);
+		for (Box box : order) {
 			HudRenderer.Measured size = measured(box);
 			HudRenderer.Bounds bounds = placed.get(box);
+			// covers the box under it, else both texts mix
+			for (HudRenderer.Bounds under : drawn.values()) cover(graphics, bounds, under);
 			drawn.put(box, bounds);
 			HudRenderer.draw(graphics, font, box, size, bounds);
-			if (!hud.visible(box)) drawHidden(graphics, bounds);
+			if (!hud.visible(box)) {
+				graphics.fill(bounds.x(), bounds.y(), bounds.x() + bounds.width(), bounds.y() + bounds.height(), HIDDEN_SHADE);
+			}
 			graphics.outline(bounds.x() - 1, bounds.y() - 1, bounds.width() + 2, bounds.height() + 2,
 					box == selected ? OUTLINE_SELECTED : OUTLINE);
 		}
@@ -317,14 +337,17 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 					toast == selected ? OUTLINE_SELECTED : OUTLINE);
 		}
 		for (Box box : hud.layout().boxes) drawLink(graphics, box);
+		drawHiddenTags(graphics, tags);
 		for (HudSnap.Guide guide : guides) {
 			graphics.fill(guide.x(), guide.y(), guide.x() + guide.width(), guide.y() + guide.height(), GUIDE);
 			if (guide.label() != null) graphics.text(font, guide.label(), guide.labelX(), guide.labelY(), GUIDE, true);
 		}
 		// help says the same, longer
-		if (selected == null && !help.isOpen()) {
-			for (int i = 0; i < HINTS.length; i++) {
-				graphics.text(font, HINTS[i], (width - font.width(HINTS[i])) / 2, height - HINT_UP + i * 11, 0xFFFFFFFF, true);
+		if (hintBlock != null) {
+			int middle = hintBlock.x() + hintBlock.width() / 2;
+			for (int i = 0; i < hintLines.size(); i++) {
+				String hint = hintLines.get(i);
+				graphics.text(font, hint, middle - font.width(hint) / 2, hintBlock.y() + 3 + i * HINT_LINE, 0xFFFFFFFF, true);
 			}
 		}
 		placeToolbar();
@@ -372,15 +395,74 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		}
 	}
 
-	private void drawHintBackdrop(GuiGraphicsExtractor graphics) {
+	// clear of boxes, toolbar + hotbar. crowded = one short hint, the help has the rest
+	private HudRenderer.Bounds hintSpot(List<String> lines, String hiddenLine, Map<Box, HudRenderer.Bounds> placed,
+			List<HudRenderer.Bounds> tags) {
+		List<HudRenderer.Bounds> blocked = blocked(placed);
+		blocked.add(EditorLayers.hotbar(width, height));
+		blocked.addAll(tags);
+		List<String> all = new ArrayList<>();
+		if (hiddenLine != null) all.add("§e" + hiddenLine);
+		List<String> few = new ArrayList<>(all);
+		all.addAll(List.of(HINTS));
+		few.add(FEW_HINT);
+		HudRenderer.Bounds spot = EditorLayers.freeSpot(blockWidth(all), blockHeight(all), width, height, blocked);
+		if (spot == null) {
+			spot = EditorLayers.freeSpot(blockWidth(few), blockHeight(few), width, height, blocked);
+			if (spot != null) all = few;
+		}
+		if (spot == null) spot = EditorLayers.cheapestSpot(blockWidth(all), blockHeight(all), width, height, blocked);
+		lines.addAll(all);
+		return spot;
+	}
+
+	private int blockWidth(List<String> lines) {
 		int widest = 0;
-		for (String hint : HINTS) widest = Math.max(widest, font.width(hint));
-		int x = (width - widest) / 2 - 4;
-		int y = height - HINT_UP - 3;
-		// 3 lines 11 apart, text + shadow 9 tall
-		int h = 2 * 11 + 9 + 5;
-		graphics.fill(x, y, x + widest + 8, y + h, HINT_FILL);
-		graphics.outline(x, y, widest + 8, h, PANEL_OUTLINE);
+		for (String hint : lines) widest = Math.max(widest, font.width(hint));
+		return widest + 8;
+	}
+
+	// lines 11 apart, text + shadow 9 tall
+	private static int blockHeight(List<String> lines) {
+		return (lines.size() - 1) * HINT_LINE + 9 + 5;
+	}
+
+	private static void cover(GuiGraphicsExtractor graphics, HudRenderer.Bounds top, HudRenderer.Bounds under) {
+		int x0 = Math.max(top.x(), under.x() - 1);
+		int y0 = Math.max(top.y(), under.y() - 1);
+		int x1 = Math.min(top.x() + top.width(), under.x() + under.width() + 1);
+		int y1 = Math.min(top.y() + top.height(), under.y() + under.height() + 1);
+		if (x0 < x1 && y0 < y1) graphics.fill(x0, y0, x1, y1, COVER);
+	}
+
+	private void drawHintBackdrop(GuiGraphicsExtractor graphics, HudRenderer.Bounds b) {
+		graphics.fill(b.x(), b.y(), b.x() + b.width(), b.y() + b.height(), HINT_FILL);
+		graphics.outline(b.x(), b.y(), b.width(), b.height(), PANEL_OUTLINE);
+	}
+
+	// boxes, toast + toolbar
+	private List<HudRenderer.Bounds> blocked(Map<Box, HudRenderer.Bounds> placed) {
+		List<HudRenderer.Bounds> blocked = new ArrayList<>(placed.values());
+		Box toast = toastBox();
+		if (toast != null) blocked.add(ToastRenderer.bounds(font, ToastText.example(), toastStyle(), toast, width, height));
+		if (toolbar.width() > 0) blocked.add(new HudRenderer.Bounds(toolbar.x(), toolbar.y(), toolbar.width(), toolbar.height()));
+		return blocked;
+	}
+
+	// no free spot = shade only
+	private List<HudRenderer.Bounds> tagSpots(List<Box> order, Map<Box, HudRenderer.Bounds> placed) {
+		List<HudRenderer.Bounds> hidden = order.stream().filter(box -> !hud.visible(box)).map(placed::get).toList();
+		if (hidden.isEmpty()) return List.of();
+		List<HudRenderer.Bounds> tags = EditorLayers.tags(hidden, blocked(placed), font.width(TAG) + 4, font.lineHeight + 1, width, height);
+		return tags.stream().filter(Objects::nonNull).toList();
+	}
+
+	// badge, not a dark cover, so edits stay readable
+	private void drawHiddenTags(GuiGraphicsExtractor graphics, List<HudRenderer.Bounds> tags) {
+		for (HudRenderer.Bounds tag : tags) {
+			graphics.fill(tag.x(), tag.y(), tag.x() + tag.width(), tag.y() + tag.height(), 0xC0000000);
+			graphics.text(font, "§7" + TAG, tag.x() + 2, tag.y() + 1, 0xFFFFFFFF, false);
+		}
 	}
 
 	private int[] widths(String[] texts) {
@@ -450,17 +532,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		graphics.fill(link.x(), link.y(), link.x() + link.width(), link.y() + link.height(), GUIDE);
 	}
 
-	// badge, not a dark cover, so edits stay readable
-	private void drawHidden(GuiGraphicsExtractor graphics, HudRenderer.Bounds bounds) {
-		graphics.fill(bounds.x(), bounds.y(), bounds.x() + bounds.width(), bounds.y() + bounds.height(), HIDDEN_SHADE);
-		String badge = "hidden here";
-		int w = font.width(badge) + 4;
-		int x = Math.max(0, Math.min(width - w, bounds.x() + bounds.width() - w));
-		int y = bounds.y() >= font.lineHeight + 3 ? bounds.y() - font.lineHeight - 3 : bounds.y() + bounds.height() + 2;
-		graphics.fill(x, y, x + w, y + font.lineHeight + 1, 0xC0000000);
-		graphics.text(font, "§7" + badge, x + 2, y + 1, 0xFFFFFFFF, false);
-	}
-
 	private void drawLineDrag(GuiGraphicsExtractor graphics) {
 		List<FlowLayout> lineRows = page.lineRows;
 		if (lineDrag >= lineRows.size()) return;
@@ -516,12 +587,11 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		if (overPanel(click.x(), click.y())) return !left || super.mouseClicked(click, doubled);
 		if (!left) return false;
 		root.focusHandler().focus(null, null);
-		Box hit = null;
-		// last drawn = on top
-		for (Box box : hud.layout().boxes) {
+		// drawn on top = picked
+		Box hit = EditorLayers.hit(order, box -> {
 			HudRenderer.Bounds bounds = drawn.get(box);
-			if (bounds != null && bounds.contains(click.x(), click.y())) hit = box;
-		}
+			return bounds != null && bounds.contains(click.x(), click.y());
+		});
 		Box toast = toastBox();
 		HudRenderer.Bounds toastBounds = toast == null ? null : drawn.get(toast);
 		if (toastBounds != null && toastBounds.contains(click.x(), click.y())) {
@@ -1731,6 +1801,10 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			}
 		}
 		if (page.advanced != null) page.advanced.refresh(root.focusHandler().focused());
+		if (page.crumbName != null && !Objects.equals(page.box.title, page.crumbTitle)) {
+			page.crumbTitle = page.box.title;
+			page.crumbName.text(Component.literal(clip("§f" + crumbName(page.box), page.crumbRoom)));
+		}
 	}
 
 	// sizes known after layout
@@ -1842,8 +1916,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		row.verticalAlignment(VerticalAlignment.CENTER);
 		row.margins(Insets.bottom(2));
 		String gap = "§8 › ";
-		String name = strip(HudBoxText.tags(box.title, hud.data(), true)).strip();
-		if (name.isEmpty()) name = "Box";
+		String name = crumbName(box);
 		// crumb padding 2px each
 		int room = inner() - font.width("HUD") - font.width(gap) - 4;
 		FlowLayout home = crumb("HUD", () -> {
@@ -1854,7 +1927,11 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		row.child(home);
 		row.child(label(gap));
 		if (here == null) {
-			row.child(label(clip("§f" + name, room)));
+			LabelComponent shown = label(clip("§f" + name, room));
+			page.crumbName = shown;
+			page.crumbTitle = box.title;
+			page.crumbRoom = room;
+			row.child(shown);
 			return row;
 		}
 		room -= font.width(gap) + 2;
@@ -1865,6 +1942,11 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		row.child(label(gap));
 		row.child(label(last));
 		return row;
+	}
+
+	private String crumbName(Box box) {
+		String name = strip(HudBoxText.tags(box.title, hud.data(), true)).strip();
+		return name.isEmpty() ? "Box" : name;
 	}
 
 	private FlowLayout row(String name, UIComponent... children) {

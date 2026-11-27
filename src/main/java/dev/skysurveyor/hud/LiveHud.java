@@ -134,6 +134,7 @@ public final class LiveHud {
 	private final ExecutorService sumsIo = thread("Surveyor HUD");
 	private boolean inMines;
 	private boolean inShaft;
+	private volatile boolean[] testPlace;
 	private HudFile file;
 	private int tick;
 	private final TickRate tickRate = new TickRate();
@@ -242,6 +243,23 @@ public final class LiveHud {
 		return box.visible(inMines, inShaft);
 	}
 
+	public boolean inMines() {
+		return inMines;
+	}
+
+	public boolean inShaft() {
+		return inShaft;
+	}
+
+	// screenshot test only, null = where u really are
+	public void testPlace(Boolean mines, Boolean shaft) {
+		testPlace = mines == null ? null : new boolean[] {mines, shaft};
+		if (testPlace != null) {
+			inMines = mines;
+			inShaft = shaft;
+		}
+	}
+
 	// mixins, client thread
 	public void onServerPing(int id) {
 		tickRate.onPing(id, System.currentTimeMillis());
@@ -270,6 +288,11 @@ public final class LiveHud {
 		Shaft shaft = tracker.currentShaft();
 		inShaft = shaft != null;
 		inMines = tracker.inMiningArea();
+		boolean[] place = testPlace;
+		if (place != null) {
+			inMines = place[0];
+			inShaft = place[1];
+		}
 		Journal.Session session = journal.activeSession(now);
 		TextPatterns patterns = TextPatterns.defaults();
 		// read once, io thread bumps it

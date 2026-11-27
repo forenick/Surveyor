@@ -31,6 +31,7 @@ import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.hud.EditHudScreen;
 import dev.skysurveyor.hud.HudLayout;
 import dev.skysurveyor.hud.HudRenderer;
+import dev.skysurveyor.hud.HudValue;
 import dev.skysurveyor.hud.ShaftToast;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats;
@@ -202,6 +203,7 @@ public class ScreenShots implements FabricClientGameTest {
 				context.setScreen(() -> new EditHudScreen(null, Surveyor.HUD));
 				context.waitTicks(10);
 				context.takeScreenshot("hud-editor-scale" + scale);
+				placeShots(context, "hud-editor", scale);
 				clickButton(context, "?");
 				context.waitTicks(5);
 				context.takeScreenshot("hud-help-scale" + scale);
@@ -226,6 +228,18 @@ public class ScreenShots implements FabricClientGameTest {
 				clickBox(context, "spawn");
 				context.waitTicks(10);
 				context.takeScreenshot("hud-edit-box-scale" + scale);
+				// format buttons say 1:42, not m:ss
+				click(context, sibling(up(label("Lines (…"), 1), 1), "first line");
+				context.waitTicks(10);
+				context.takeScreenshot("hud-line-page-scale" + scale);
+				context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+				context.waitTicks(10);
+				// periods are chips
+				clickButton(context, "+ Add line");
+				context.waitTicks(10);
+				context.takeScreenshot("hud-add-line-scale" + scale);
+				context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+				context.waitTicks(10);
 			}
 			setScale(context, 2);
 			overviewExtras(context, biggest);
@@ -265,7 +279,27 @@ public class ScreenShots implements FabricClientGameTest {
 				context.waitTicks(5);
 			}
 		}
+		for (int scale : SCALES) {
+			setScale(context, scale);
+			context.setScreen(() -> new EditHudScreen(null, Surveyor.HUD));
+			context.waitTicks(10);
+			context.takeScreenshot("hud-editor-scale" + scale);
+			placeShots(context, "hud-editor", scale);
+		}
 		setScale(context, 2);
+		// spawn + shaft box share a spot, a click picks the one on top
+		context.setScreen(() -> new EditHudScreen(null, Surveyor.HUD));
+		context.waitTicks(10);
+		clickBox(context, "spawn");
+		context.waitTicks(10);
+		context.takeScreenshot("hud-click-elsewhere-scale2");
+		place(context, false, true);
+		clickLabel(context, "HUD");
+		context.waitTicks(5);
+		clickBox(context, "spawn");
+		context.waitTicks(10);
+		context.takeScreenshot("hud-click-shaft-scale2");
+		place(context, null, null);
 		context.setScreen(() -> new SettingsScreen(null));
 		context.waitTicks(10);
 		context.takeScreenshot("settings-scale2");
@@ -274,7 +308,6 @@ public class ScreenShots implements FabricClientGameTest {
 		context.takeScreenshot("settings-shaft-scale2");
 		context.setScreen(() -> new EditHudScreen(null, Surveyor.HUD));
 		context.waitTicks(10);
-		context.takeScreenshot("hud-editor-scale2");
 		clickButton(context, "+ Preset");
 		context.waitTicks(5);
 		context.takeScreenshot("hud-preset-scale2");
@@ -697,6 +730,29 @@ public class ScreenShots implements FabricClientGameTest {
 		hover(context, sibling(button("+ New box"), -1), "redo");
 		shot(context, "hud-redo-tip-scale2");
 
+		// drops line: Amount + Spent switches
+		String[] drops = context.computeOnClient(mc -> {
+			for (HudLayout.Box box : Surveyor.HUD.layout().boxes) {
+				for (int i = 0; i < box.lines.size(); i++) {
+					if (box.lines.get(i).hudValue() == HudValue.DROPS) return new String[]{box.id, String.valueOf(i)};
+				}
+			}
+			return null;
+		});
+		if (drops != null) {
+			clickLabel(context, "HUD");
+			context.waitTicks(5);
+			clickBox(context, drops[0]);
+			context.waitTicks(10);
+			click(context, sibling(up(label("Lines (…"), 1), 1 + Integer.parseInt(drops[1])), "drops line");
+			context.waitTicks(10);
+			context.takeScreenshot("hud-drops-page-scale2");
+			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+			context.waitTicks(10);
+		} else {
+			skip("hud-drops-page (no drops line)");
+		}
+
 		// movable toast shows in the editor
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withSummary(s.summary().withPosition(SummarySettings.Position.MOVABLE))));
 		clickLabel(context, "HUD");
@@ -986,6 +1042,21 @@ public class ScreenShots implements FabricClientGameTest {
 			allOf(r, HoverFlow.Box.class, bars);
 			return bars.stream().max(Comparator.comparingInt(UIComponent::height)).orElse(null);
 		};
+	}
+
+	// null = where the test world is (elsewhere)
+	private static void place(ClientGameTestContext context, Boolean mines, Boolean shaft) {
+		context.runOnClient(mc -> Surveyor.HUD.testPlace(mines, shaft));
+		context.waitTicks(5);
+	}
+
+	// the editor in the mines and in a shaft
+	private static void placeShots(ClientGameTestContext context, String name, int scale) {
+		place(context, true, false);
+		context.takeScreenshot(name + "-mines-scale" + scale);
+		place(context, false, true);
+		context.takeScreenshot(name + "-shaft-scale" + scale);
+		place(context, null, null);
 	}
 
 	// boxes are drawn, not owo parts
