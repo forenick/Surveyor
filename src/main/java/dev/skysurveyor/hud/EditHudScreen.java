@@ -14,7 +14,6 @@ import io.wispforest.owo.ui.base.BaseOwoScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.DiscreteSliderComponent;
 import io.wispforest.owo.ui.component.LabelComponent;
-import io.wispforest.owo.ui.component.SmallCheckboxComponent;
 import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.component.UIComponents;
 import io.wispforest.owo.ui.container.FlowLayout;
@@ -37,12 +36,14 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Util;
 import org.lwjgl.glfw.GLFW;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.hud.EditorParts.HoverRow;
+import dev.skysurveyor.hud.EditorParts.TickBox;
 import dev.skysurveyor.hud.HudLayout.Align;
 import dev.skysurveyor.hud.HudLayout.Anchor;
 import dev.skysurveyor.hud.HudLayout.Background;
@@ -53,6 +54,7 @@ import dev.skysurveyor.journal.ToastText;
 import dev.skysurveyor.screen.ModScreen;
 import dev.skysurveyor.screen.PackButton;
 import dev.skysurveyor.screen.ScreenParts;
+import dev.skysurveyor.screen.Switch;
 import dev.skysurveyor.settings.SummarySettings;
 
 import static dev.skysurveyor.hud.EditorParts.BUTTON;
@@ -66,7 +68,6 @@ import static dev.skysurveyor.hud.EditorParts.PENCIL_ICON;
 import static dev.skysurveyor.hud.EditorParts.REMOVE;
 import static dev.skysurveyor.hud.EditorParts.RESET_ICON;
 import static dev.skysurveyor.hud.EditorParts.button;
-import static dev.skysurveyor.hud.EditorParts.check;
 import static dev.skysurveyor.hud.EditorParts.crumb;
 import static dev.skysurveyor.hud.EditorParts.drawIcon;
 import static dev.skysurveyor.hud.EditorParts.drawnButton;
@@ -77,6 +78,8 @@ import static dev.skysurveyor.hud.EditorParts.menuTitle;
 import static dev.skysurveyor.hud.EditorParts.name;
 import static dev.skysurveyor.hud.EditorParts.pixels;
 import static dev.skysurveyor.hud.EditorParts.spacer;
+import static dev.skysurveyor.hud.EditorParts.texture;
+import static dev.skysurveyor.hud.EditorParts.toggle;
 import static dev.skysurveyor.hud.EditorParts.undoButton;
 import static dev.skysurveyor.screen.ScreenParts.label;
 import static dev.skysurveyor.screen.ScreenParts.strip;
@@ -92,7 +95,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private static final int ROW_LABEL_MIN = 62;
 	private static final int KEY_MIN = 38;
 	// caxton fonts are wider
-	private static final String[] ROW_NAMES = {"Size", "Background", "Align", "Show in", "Labels", "Values"};
+	private static final String[] ROW_NAMES = {"Title", "Size", "Background", "Align", "Show in", "Labels", "Values"};
 	private static final String[] KEY_NAMES = {"Mode", "Shaft", "Corpse", "PB", "Period", "Format", "Colour", "Show", "Rows",
 			"Amount", "Spent", "Outside"};
 	private static final int OUTLINE = 0x70FFFFFF;
@@ -116,6 +119,8 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			{Anchor.START, Anchor.END}, {Anchor.END, Anchor.END}, {Anchor.MIDDLE, Anchor.END}, {Anchor.MIDDLE, Anchor.MIDDLE}};
 
 	private static final String HIDDEN_NOTE = "hidden";
+	private static final Identifier MOVE_ICON = EditorParts.icon("move_icon");
+	private static final Identifier RESET_ALL_ICON = EditorParts.icon("reset_red_icon");
 	private static final String TAG = "hidden here";
 	// display choice
 	private static final int LINK = 6;
@@ -145,7 +150,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private Box defaultToast;
 	private FlowLayout root;
 	private FlowLayout toolbar;
-	private LabelComponent toolbarTitle;
+	private FlowLayout toolbarTitle;
 	private final EditorMenu menu = new EditorMenu(this);
 	private final AddLinePage addLinePage = new AddLinePage(this);
 	private Page page = new Page();
@@ -253,8 +258,13 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		toolbar.padding(Insets.of(3));
 		toolbar.gap(4);
 		toolbar.verticalAlignment(VerticalAlignment.CENTER);
-		toolbarTitle = label("§fEdit §bHUD");
+		toolbarTitle = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
+		toolbarTitle.gap(3);
+		toolbarTitle.verticalAlignment(VerticalAlignment.CENTER);
 		toolbarTitle.margins(Insets.of(0, 0, 2, 6));
+		// same icon as the journal's Edit HUD button
+		toolbarTitle.child(UIComponents.texture(MOVE_ICON, 0, 0, 8, 8, 8, 8));
+		toolbarTitle.child(label("§fEdit §bHUD"));
 		toolbar.child(toolbarTitle);
 		undoButton = undoButton(false, b -> undo(false));
 		tip(toolbarTips, undoButton, "Undo (Ctrl+Z)");
@@ -816,8 +826,8 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			toolbarTips.remove(resetButton);
 			toolbar.removeChild(resetButton);
 		}
-		// red like the other resets
-		resetButton = button(armed ? "§cReally reset all?" : "§cReset all", b -> {
+		// red + icon like the other resets
+		resetButton = iconTextButton(font, texture(RESET_ALL_ICON), armed ? "§cReally reset all?" : "§cReset all", null, b -> {
 			if (!resetArmed) {
 				armReset(true);
 				return;
@@ -1358,13 +1368,10 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		panel.child(heading("Box"));
 		TextBoxComponent title = textField(box.title, 64, text -> box.title = text);
 		tip(title, "Box title. {shaft_type} shows the shaft's type.");
-		FlowLayout titleRow = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
-		titleRow.gap(3);
-		titleRow.verticalAlignment(VerticalAlignment.CENTER);
-		FlowLayout showTitle = check(null, box.showTitle, checked -> box.showTitle = checked);
+		Switch showTitle = new Switch(box.showTitle, false, on -> box.showTitle = on);
 		tip(showTitle, "Show the title");
-		titleRow.child(showTitle);
-		titleRow.child(title);
+		FlowLayout titleRow = row("Title", showTitle, title);
+		titleRow.gap(3);
 		titleColor(box, titleRow);
 		panel.child(titleRow);
 
@@ -1398,8 +1405,8 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 				"Anywhere else: the Hub, other islands, other servers"));
 		FlowLayout shows = row("Show in", places);
 		shows.verticalAlignment(VerticalAlignment.TOP);
-		// label level w/ the 1st checkbox
-		shows.children().getFirst().margins(Insets.top(4));
+		// label level w/ the 1st switch
+		shows.children().getFirst().margins(Insets.top(2));
 		shows.margins(Insets.top(1));
 		panel.child(shows);
 
@@ -1481,13 +1488,11 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		grip.cursorStyle(CursorStyle.MOVE);
 		tip(grip, "Drag to move this line");
 		row.child(grip);
-		SmallCheckboxComponent shown = UIComponents.smallCheckbox(null);
-		shown.checked(line.shown);
-		shown.onChanged().subscribe(checked -> {
+		TickBox shown = new TickBox(line.shown, checked -> {
 			line.shown = checked;
 			rebuildPanel();
 		});
-		tip(shown, "Show this line");
+		tip(shown, line.shown ? "Shown. Click to hide this line" : "Hidden. Click to show this line");
 		row.child(shown);
 		String text = HudBoxText.line(box, line, hud.data(), true);
 		if (!line.shown) text = "§8" + strip(text);
@@ -1689,7 +1694,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			Grid options = new Grid(formats.size(), keyWidth);
 			for (int i = 0; i < formats.size(); i++) {
 				int format = i;
-				tip(options.add(choice(formats.get(i), line.format == i, () -> line.format = format)),
+				tip(options.add(choice(HudFormat.button(value.kind(), i), line.format == i, () -> line.format = format)),
 						"Shows as " + HudFormat.example(value.kind(), i, HudBoxText.suffix(value, line.range(), line.prefix)));
 			}
 			panel.child(keyRow("Format", options));
@@ -1726,11 +1731,9 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	// null = shown, never writes false
 	private FlowLayout showHide(String name, String tip, Boolean hidden, Consumer<Boolean> set) {
-		boolean hide = Boolean.TRUE.equals(hidden);
-		Grid options = new Grid(2, keyWidth);
-		tip(options.add(choice("Show", !hide, () -> set.accept(null))), tip);
-		tip(options.add(choice("Hide", hide, () -> set.accept(true))), tip);
-		return keyRow(name, options);
+		Switch shown = new Switch(!Boolean.TRUE.equals(hidden), true, on -> set.accept(on ? null : true));
+		tip(shown, tip);
+		return keyRow(name, shown);
 	}
 
 	// "Show as" doesnt fit the key column
@@ -1970,8 +1973,8 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	private FlowLayout place(String name, boolean on, Consumer<Boolean> set, String tooltip) {
-		FlowLayout check = check(name, on, set);
-		tip(check, tooltip);
-		return check;
+		FlowLayout toggle = toggle(name, on, set);
+		tip(toggle, tooltip);
+		return toggle;
 	}
 }

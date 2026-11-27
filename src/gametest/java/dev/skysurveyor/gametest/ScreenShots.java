@@ -1166,11 +1166,21 @@ public class ScreenShots implements FabricClientGameTest {
 		}
 	}
 
-	private static ButtonComponent find(UIComponent component, String text) {
-		if (component instanceof ButtonComponent button
-				&& text.equals(ChatFormatting.stripFormatting(button.getMessage().getString()))) {
-			return button;
+	// drawn buttons have no message, their name is the narration's
+	private static String buttonText(ButtonComponent button) {
+		String message = ChatFormatting.stripFormatting(button.getMessage().getString());
+		if (!message.isEmpty()) return message;
+		try {
+			Field name = button.getClass().getDeclaredField("name");
+			name.setAccessible(true);
+			return ChatFormatting.stripFormatting((String) name.get(button));
+		} catch (ReflectiveOperationException | ClassCastException e) {
+			return message;
 		}
+	}
+
+	private static ButtonComponent find(UIComponent component, String text) {
+		if (component instanceof ButtonComponent button && text.equals(buttonText(button))) return button;
 		if (component instanceof ParentUIComponent parent) {
 			for (UIComponent child : parent.children()) {
 				ButtonComponent found = find(child, text);

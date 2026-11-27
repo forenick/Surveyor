@@ -4,6 +4,13 @@
 
 ## Unreleased
 
+### 0.27.0-alpha.37
+- Edit HUD: Show in, the box title and the Drops line's Amount and Spent are switches like in Settings
+- Edit HUD: a shown line has a green tick instead of an X
+- Edit HUD: Format buttons show an example like 1:42 or 1m 42s instead of the pattern
+- Edit HUD: Add line's periods look like buttons
+- Edit HUD: the box's title row is called Title
+- Edit HUD: the move icon on the toolbar, the red reset icon on Reset all, a magnifier on the value search
 ### 0.27.0-alpha.36
 - Edit HUD: boxes that show where you stand sit on top, so the Spawn box no longer hides under the shaft box
 - Edit HUD: when no box shows where you stand, one line says where they show instead of a tag per box

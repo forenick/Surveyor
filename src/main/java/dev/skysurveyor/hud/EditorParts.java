@@ -4,10 +4,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 
+import io.wispforest.owo.ui.base.BaseUIComponent;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.LabelComponent;
-import io.wispforest.owo.ui.component.SmallCheckboxComponent;
-import io.wispforest.owo.ui.component.UIComponents;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.Color;
@@ -17,8 +16,10 @@ import io.wispforest.owo.ui.core.OwoUIGraphics;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.VerticalAlignment;
+import io.wispforest.owo.ui.util.UISounds;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -29,6 +30,7 @@ import dev.skysurveyor.hud.HudLayout.Align;
 import dev.skysurveyor.screen.HoverFlow;
 import dev.skysurveyor.screen.PackButton;
 import dev.skysurveyor.screen.ScreenParts;
+import dev.skysurveyor.screen.Switch;
 
 import static dev.skysurveyor.screen.ScreenParts.label;
 
@@ -77,6 +79,7 @@ final class EditorParts {
 			".......X",
 			"....XXX."};
 	private static final Identifier REMOVE_ICON = Identifier.withDefaultNamespace("player_list/remove_player");
+	private static final Identifier CHECK_ICON = icon("check_icon");
 
 	interface Icon {
 		void draw(GuiGraphicsExtractor graphics, int x, int y, int height);
@@ -181,27 +184,62 @@ final class EditorParts {
 		return heading;
 	}
 
-	// text null = box only
-	static FlowLayout check(String text, boolean on, Consumer<Boolean> set) {
+	// switch + its name, the name clicks too
+	static FlowLayout toggle(String text, boolean on, Consumer<Boolean> set) {
 		FlowLayout row = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
 		row.gap(4);
 		row.verticalAlignment(VerticalAlignment.CENTER);
 		row.margins(Insets.vertical(1));
-		SmallCheckboxComponent box = UIComponents.smallCheckbox(null);
-		box.checked(on);
-		box.onChanged().subscribe(set::accept);
-		row.child(box);
-		if (text != null) {
-			LabelComponent name = label(text);
-			name.cursorStyle(CursorStyle.HAND);
-			name.mouseDown().subscribe((click, doubled) -> {
-				if (click.button() != 0) return false;
-				box.checked(!box.checked());
-				return true;
-			});
-			row.child(name);
-		}
+		Switch toggle = new Switch(on, false, set::accept);
+		row.child(toggle);
+		LabelComponent name = label(text);
+		name.cursorStyle(CursorStyle.HAND);
+		name.mouseDown().subscribe((click, doubled) -> {
+			if (click.button() != 0) return false;
+			toggle.toggle();
+			return true;
+		});
+		row.child(name);
 		return row;
+	}
+
+	static Icon texture(Identifier texture) {
+		return (graphics, x, y, h) -> graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y + (h - 8) / 2, 0, 0, 8, 8, 8, 8);
+	}
+
+	static Identifier icon(String name) {
+		return Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/" + name + ".png");
+	}
+
+	// small box for the dense line list, green tick = on, never an X
+	static final class TickBox extends BaseUIComponent {
+		static final int SIZE = 10;
+		private final Consumer<Boolean> changed;
+		private boolean on;
+
+		TickBox(boolean on, Consumer<Boolean> changed) {
+			this.on = on;
+			this.changed = changed;
+			cursorStyle(CursorStyle.HAND);
+			sizing(Sizing.fixed(SIZE), Sizing.fixed(SIZE));
+		}
+
+		@Override
+		public boolean onMouseDown(MouseButtonEvent click, boolean doubled) {
+			if (click.button() != 0) return super.onMouseDown(click, doubled);
+			on = !on;
+			UISounds.playButtonSound();
+			changed.accept(on);
+			super.onMouseDown(click, doubled);
+			return true;
+		}
+
+		@Override
+		public void draw(OwoUIGraphics graphics, int mouseX, int mouseY, float partialTicks, float delta) {
+			graphics.fill(x, y, x + SIZE, y + SIZE, hovered ? 0xFFFFFFFF : 0xFF8B8B8B);
+			graphics.fill(x + 1, y + 1, x + SIZE - 1, y + SIZE - 1, 0xFF000000);
+			if (on) graphics.blit(RenderPipelines.GUI_TEXTURED, CHECK_ICON, x + 1, y + 1, 0, 0, 8, 8, 8, 8);
+		}
 	}
 
 	// left click only
@@ -250,7 +288,11 @@ final class EditorParts {
 	}
 
 	static final class Chip extends FlowLayout {
+		// faint edge like the calculator's chips, display choice
+		static final int PAD = 3;
+		private static final int EDGE = 0x30FFFFFF;
 		private final LabelComponent label;
+		private boolean outlined;
 
 		Chip(String text, int color, Runnable action) {
 			super(Sizing.content(), Sizing.content(), Algorithm.HORIZONTAL);
@@ -269,9 +311,17 @@ final class EditorParts {
 			label.color(Color.ofRgb(color));
 		}
 
+		// reads as a button
+		Chip outlined() {
+			outlined = true;
+			padding(Insets.of(2, 1, PAD, PAD));
+			return this;
+		}
+
 		@Override
 		public void draw(OwoUIGraphics graphics, int mouseX, int mouseY, float partialTicks, float delta) {
 			super.draw(graphics, mouseX, mouseY, partialTicks, delta);
+			if (outlined) graphics.drawRectOutline(x, y, width, height, EDGE);
 			if (isInBoundingBox(mouseX, mouseY)) graphics.fill(x, y, x + width, y + height, HOVER);
 		}
 	}

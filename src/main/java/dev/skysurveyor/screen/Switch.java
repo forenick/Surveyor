@@ -64,12 +64,17 @@ public final class Switch extends BaseUIComponent {
 		return TRACK_HEIGHT;
 	}
 
-	@Override
-	public boolean onMouseDown(MouseButtonEvent click, boolean doubled) {
-		if (click.button() != 0) return super.onMouseDown(click, doubled);
+	// a click, also from its name beside it
+	public void toggle() {
 		on = !on;
 		UISounds.playButtonSound();
 		changed.accept(on);
+	}
+
+	@Override
+	public boolean onMouseDown(MouseButtonEvent click, boolean doubled) {
+		if (click.button() != 0) return super.onMouseDown(click, doubled);
+		toggle();
 		super.onMouseDown(click, doubled);
 		return true;
 	}
