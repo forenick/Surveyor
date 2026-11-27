@@ -2,261 +2,39 @@
 
 [SemVer](https://semver.org). Betas are `X.Y.Z-beta.N` (GitHub pre-releases).
 
-## Unreleased
+## 0.27.0 (2026-11-27)
 
-### 0.27.0-alpha.43
-- Cole as minister no longer counts as the Mining Fiesta from the tab list
-- Coins per spawn leaves out mining after your last shaft
-- Ticks lost per block leaves out pauses
-- Freeze in starts from the Calculator's Freeze after, typed or tracked
-- Past shafts leaves out shafts where a Fiesta Flask ran for part of the time
-- Small Calculator tab fixes
-
-### 0.27.0-alpha.42
-- New Calculator tab icon
-- Shaft name HUD value, like "Jade 1"
-- The default shaft box and the Current shaft preset show the shaft's name as their title
-- A drystreak personal best too long for its row shows the current count, the longest is in its hover
-
-### 0.27.0-alpha.41
-- The entry title is the shaft's name only, like "Aquamarine 2"
-- Close call is now Your call, on the entry title and the Calculator
-- Edit HUD: click a box again to pick the one under it, the box you picked shows on top
-
-### 0.27.0-alpha.40
-- Personal bests: "Jasper drystreak" instead of "Jasper dry", like the HUD line
-- Shaft details: Exit says "Left by the exit"
-- The Calculator tab button has a hover that says what the tab is for
-- Controls only lists the key that marks a recording if you turned Auto-record on or bound it before
-### 0.27.0-alpha.39
-- Stats: the range is picked with the same chips as on the Calculator, in a bar across the tab
-- Stats and Calculator remember their range after a restart
-- The range "Since 0.27.3" is called "Since patch 0.27.3"
-- Stats: the average spawn time is white, the chart's yellow line stays
-### 0.27.0-alpha.38
-- Edit HUD: + Preset shows what each preset adds under its name
-- Edit HUD: Efficiency is under Spawn in Add line and the value list
-- Edit HUD: the help says how hidden boxes look now
-### 0.27.0-alpha.37
-- Edit HUD: Show in, the box title and the Drops line's Amount and Spent are switches like in Settings
-- Edit HUD: a shown line has a green tick instead of an X
-- Edit HUD: Format buttons show an example like 1:42 or 1m 42s instead of the pattern
-- Edit HUD: Add line's periods look like buttons
-- Edit HUD: the box's title row is called Title
-- Edit HUD: the move icon on the toolbar, the red reset icon on Reset all, a magnifier on the value search
-### 0.27.0-alpha.36
-- Edit HUD: boxes that show where you stand sit on top, so the Spawn box no longer hides under the shaft box
-- Edit HUD: when no box shows where you stand, one line says where they show instead of a tag per box
-- Edit HUD: "hidden here" tags no longer land on each other or on a box
-- Edit HUD: the box name at the top follows the title as you type
-- Edit HUD: the hints keep off your boxes and the hotbar, small screens get one short hint
-### 0.27.0-alpha.35
-- Calculator: a line above the table says what a cell is and what green, yellow and red mean
-- Calculator: Lapis columns under "Lapis corpses", Mine from and Campfire say "1 Lapis" instead of "1l+"
-- Calculator: 4 tiles, Freeze after, Campfire adds and Spawn gem are in Your numbers
-- Calculator: Ticks and Inside / h moved into the gem's hover
-- Calculator: Your numbers folds to one bar that counts them, Show opens them
-- Calculator: "? How it works" and its text match the new page
-### 0.27.0-alpha.34
-- New Settings page: Coins, In a shaft, Journal, HUD and Bug reports
-- Each setting says in one line what your pick does
-- Choices are one row of buttons, on and off is a switch
-- A help pane on wide screens with every choice, the default and a preview of the toast, chat summary, entry title and waypoint
-- Settings that depend on another sit under it and hide while it's off
-- Changed settings get a yellow edge and a count per category
-- The HUD entry opens Edit HUD
-### 0.27.0-alpha.33
-- Shafts are named like Jasper 1, Jasper 2 or Jasper crystal in the gem's colour: journal, toast, chat summary, entry title and Stats
-- The shaft's details still show the scoreboard id under its name
-
-### 0.27.0-alpha.32
-- The first chat line also says /sv hud moves the boxes
-- Chat summary: (froze) is red and (warped out) grey, like on the toast
-- Controls: the journal key is called Open the Shaft Journal
-
-### 0.27.0-alpha.31
-- Settings: shorter descriptions, the footer says Changes save by themselves, Back is now Done
-- Settings search also finds a category or section by its name
-- Settings hovers start with the setting's name
-- Edit HUD: shorter help, the hint lines hide while it's open
-- Edit HUD: Reset all is red
-
-### 0.27.0-alpha.30
-- Every journal column has a hover that says what it counts
-- A new install's Overview and Stats say what will show up there
-- Reset under your personal bests is red and asks twice
-- Journal and Calculator hints are easier to read
-- Calculator: the range bar says Range, a Campfire answer of Never is grey
-- Calculator: Past shafts says how far your middle shaft was off
-- Small hover fixes on the Stats and Calculator tabs
-
-### 0.27.0-alpha.29
-- The Session tab is gone: the journal opens on your current session, Overview has the rest
-
-### 0.27.0-alpha.28
-- The Guide tab is now Calculator (WIP), in Settings and Edit HUD too
-
-### 0.27.0-alpha.27
-- Guide: a line on top says what is still missing while the list runs on starting values
-
-### 0.27.0-alpha.26
-- Guide: a crystal shaft lasts until you freeze, until your own route there is tracked
-
-### 0.27.0-alpha.25
-- Guide: mining numbers come from your newest 5 mined shafts, so new gear shows after about 3. Newest 10 or the range in Settings, Journal, Shaft guide
-- Guide: a layout keeps its Efficiency and Route blocks from its last 5 shafts, whatever the range
-- Guide: Back after mining and Time per skip no longer count a break
-- Guide: Past shafts shows your newest 12 mined shafts
-
-### 0.27.0-alpha.24
-- Guide: How it works button explains the list, the colours and where your numbers come from
-- Guide: Per layout and Past shafts sit next to Your numbers, Reset all stands apart with an icon and asks twice
-
-### 0.27.0-alpha.23
-- Fixed a typed number getting lost when you click Per layout or Past shafts
-- HUD Campfire gain and key corpse lines stop at the end of a layout's route
-- Past shafts leaves out shafts with a campfire
-- Fixed the ? behind a gem you mined during another Fiesta state
-- A crystal Efficiency typed in an earlier alpha counts again
-- Small Guide tooltip fixes
-
-### 0.27.0-alpha.22
-- Guide: a ? behind a gem you have no mined shaft of, its row is worked out from your other shafts
-
-### 0.27.0-alpha.21
-- Guide: Past shafts button shows what your mined shafts made against what the list says
-
-### 0.27.0-alpha.20
-- Guide: a shaft ends when its route is done, so short layouts like Citrine count for less
-- Guide: Route blocks per layout under the Per layout button, tracked from shafts you leave with cold left
-- Guide: no campfire on a shaft whose route ends before you freeze
-
-### 0.27.0-alpha.19
-- Guide: Efficiency per layout is behind a button next to Your numbers
-- Guide: one Efficiency for all BP9 crystal shafts, one for BP7 and one for BP6
-- Guide: a layout you haven't mined uses your overall Efficiency
-- Guide: Pristine per corpse is no longer a number to fill in, it is always 1
-
-### 0.27.0-alpha.18
-
-- Fixed a crash when hovering a key corpse cell on the Guide tab while a gem has no price.
-- Fixed typing on the Guide tab after Enter, an undo or clicking from one number to the next.
-- Esc in a Guide number saves it, a second Esc closes the journal. Closing the journal while typing keeps the number too.
-- The Guide tab updates right after you change Key corpse loot in Settings or the Fiesta changes.
-- "1,5" is read as 1.5, "1,500" as 1500.
-- Key corpses counts the minutes a placed campfire adds.
-- Campfire shows "no price" when a campfire has no price, and the Campfire gain line stays empty.
-- Shaft gain, Campfire gain, Key corpses and the entry title show for players who mine other gems than the BP9 ones.
-- The Guide tab says so when it couldn't work out your numbers.
-- Shaft gain and Campfire gain show a + when above 0. Their colour preset uses your Close call.
-- Small Guide tab fixes: a gem's layouts stay in one column, the tiles fill the row before prices load, very large typed numbers are refused.
-
-### 0.27.0-alpha.17
-
-- The guide updates in the background, no more short freezes when it does.
-
-### 0.27.0-alpha.16
-
-- Guide tab: the range switch moved from the top bar to a row above the tiles. It shows every range, click one to use it, hover one to see which sessions it counts.
-
-### 0.27.0-alpha.15
-
-- Efficiency per layout is tracked from your first mined shaft on a layout.
-- Campfire shows the first green Lapis count, like Mine from.
-- Number hovers say "from 1 shaft" instead of "from 1 shafts".
-
-### 0.27.0-alpha.14
-
-- Guide tab: Efficiency per layout, under Your numbers. Every shaft layout has its own Efficiency: tracked once you mined 3 shafts on it, worked out from your other shafts until then. Click one to type your own.
-- The guide's rows, the entry title and the Shaft gain, Campfire gain and Key corpses HUD lines use the Efficiency of the layout.
-- Leaving is worth and Worth mining count only the green shafts. Their hovers show the number with the yellow ones too.
-- Mine from shows the first green Lapis count.
-- Hover a gem or a Lapis column header to see how often you get it.
-
-### 0.27.0-alpha.13
-
-- No changes in game.
-
-### 0.27.0-alpha.12
-
-- New number Back after mining: the time from leaving a shaft you mined until you mine in the tunnels again. A mined shaft now costs that too, so gains are a bit lower.
-
-### 0.27.0-alpha.11
-
-- Shafts saved before 0.26.0-alpha.17 no longer feed Efficiency, Gemstone Spread, ticks and Gems per block: their block counts were off.
-- Mine from and Campfire show the first Lapis count that beats leaving at all, yellow when that is a small gain. This matches Worth mining.
-- Extra corpse, Lapis share and Extra loot roll use every shaft you have, not only the range.
-- Key columns: a row you never mine shows the key without its Pristine. The hover shows both.
-
-### 0.27.0-alpha.10
-
-- Guide tab: clearer hovers. Column headers explain the colours, Mine from and Campfire, and the Tracked, Set by you, Starting value and Calculated icons have their own hover.
-- Guide tab: shorter number hovers, one line per Fiesta state. Fiesta states read No Fiesta, Fiesta and Fiesta + flask.
-- Renamed Not mining per shaft to Time per skip, Lapis, of all corpses to Lapis share, Close call inside to Close call.
-- Campfire column says Never instead of No.
-- Entry title line says what its number is: Mine: +1.3M over leaving.
-
-### 0.27.0-alpha.9
-
-- Guide tab: fixed a + that was cut off in the table on GUI scale 3, so a gain could look like a loss.
-- Guide tab: the table uses the full width and the tiles, table and number panels line up.
-
-### 0.27.0-alpha.8
-
-- Anything under 0 is red. Yellow is from 0 up to the close call value, on the Guide tab, the entry title and the HUD lines.
-
-### 0.27.0-alpha.7
-
-- Guide tab: Lapis counts read 2l and 3l+.
-- Key corpses have their own close call band (300k, under Your numbers), on the Guide tab and the Key corpses HUD line.
-- Key columns no longer say "at 2 Lapis": a key gains the same whatever you looted.
-
-### 0.27.0-alpha.6
-
-- Guide tab: the Campfire column shows from how many Lapis a campfire pays, instead of the number at 2 Lapis. Hover it for every count.
-
-### 0.27.0-alpha.5
-
-- Ticks lost per block is tracked from your blocks in Mining Speed Boost against outside it.
-- Spawn gem comes from the block you spawned each shaft on, once 10 new shafts have it.
-
-### 0.27.0-alpha.4
-
-- Gems per block, Other drops a minute and Coins per spawn are kept apart for no Cole, Cole and Cole with a Fiesta Flask. The guide, the entry title and the HUD lines use the one you're in.
-- A Fiesta state without shafts yet is worked out from another one, until you mine a shaft in it.
-- Hover those three numbers on the Guide tab to see each state. A number you type belongs to the state you're in.
-
-### 0.27.0-alpha.3
-
-- Guide tab: Mining Fiesta tile, on or off from Hypixel's election data.
-- New shafts save whether the Mining Fiesta and a Fiesta Flask were on, the block you spawned on and your blocks in boost.
-
-### 0.27.0-alpha.2
-
-- Key corpse loot setting now changes the Guide tab and Keys line right away.
-- Keys line counts the time your campfires add.
-- No Bazaar tax line with Insta-sell or NPC.
-- Last 7 days on the Guide tab drops old sessions without waiting for a new shaft.
-- A number typed on the Guide tab is kept when you click elsewhere before pressing Enter.
-- The entry title no longer stays up longer when prices refresh.
-- Small Guide tab fixes.
-
-### 0.27.0-alpha.1
-
-- Freeze in HUD line: time left until you freeze in the shaft you're in.
-- Guide tab in the journal: your freeze time, campfire time and spawn gem, and every number the shaft guide works with, tracked from your own shafts.
-- Click a number on the Guide tab to type your own, right-click it to go back to the tracked one.
-- The journal title steps aside on narrow screens so Settings and Edit HUD still fit.
-- Guide tab: which gem shafts are worth mining, by Lapis corpses looted, against what leaving makes you. Green to mine, red to skip, yellow for a close call. Hover a cell for the sum.
-- Guide tab: what leaving is worth per hour, Jasper only, the share of shafts worth mining and what a campfire adds or loses per gem.
+- Calculator (WIP) tab in the journal: which gem shafts are worth mining, by Lapis corpses looted, against what leaving makes you. Green to mine, red to skip, yellow for your call. Hover a cell for the sum.
+- Calculator: Mine from and Campfire columns show from how many Lapis a shaft or a campfire pays, the Tungsten key and Umber key columns whether a key corpse pays for its key.
+- Calculator: tiles for what leaving is worth per hour, the share of shafts worth mining, Jasper only and the Mining Fiesta.
+- Calculator: Your numbers, every number the list works with, tracked from your own shafts. Click one to type your own, right-click it to go back to the tracked one.
+- Calculator: mining numbers come from your newest 5 mined shafts, so new gear shows after about 3. Newest 10 or the range in Settings.
+- Calculator: Efficiency and route length per layout under Per layout, Past shafts shows what your mined shafts made against what the list says.
+- Calculator: How it works explains the list, the colours and where your numbers come from.
 - Sell price setting: Insta-sell or NPC, whichever pays more.
-- Entry title: mine, skip or close call once the corpses show, with what mining it makes over leaving. Its own setting under Entry title.
-- Shaft gain HUD line: what mining the shaft you're in makes over leaving.
-- Default Shaft box shows Freeze in and Shaft gain.
-- Campfire gain HUD line: what one more campfire in the shaft you're in adds or loses.
-- Guide tab: Tungsten key and Umber key columns, whether looting that corpse pays for its key.
-- Key corpses HUD line: each Umber and Tungsten corpse you haven't looted, against its key.
 - Key corpse loot setting: the wiki's loot table, your own average or Pristine only.
+- Shafts are named like Jasper 1, Jasper 2 or Jasper crystal in the gem's colour: journal, toast, chat summary, entry title and Stats.
+- Entry title: the shaft's name, then mine, skip or your call once the corpses show, with what mining makes over leaving.
+- Freeze in, Shaft gain, Campfire gain, Key corpses and Shaft name HUD lines.
+- Default Shaft box shows Freeze in and Shaft gain, with the shaft's name as its title.
+- The Session tab is gone: the journal opens on your current session, Overview has the rest.
+- Every journal column has a hover that says what it counts.
+- A new install's Overview and Stats say what will show up there.
+- Stats: the range is picked with chips in a bar across the tab, and is remembered after a restart.
+- Stats: the range "Since 0.27.3" is called "Since patch 0.27.3", the average spawn time is white.
+- Personal bests: "Jasper drystreak" instead of "Jasper dry", a drystreak too long for its row shows the current count with the longest in its hover.
+- Reset under your personal bests is red and asks twice.
+- Shaft details: Exit says "Left by the exit".
+- New Settings page: Coins, In a shaft, Journal, HUD and Bug reports, each setting with a line on what your pick does.
+- Settings: a help pane on wide screens with every choice, the default and a preview of the toast, chat summary, entry title and waypoint.
+- Settings: choices are a row of buttons, on and off is a switch, changed settings get a yellow edge, search also finds categories and sections.
+- Edit HUD: switches like in Settings, a green tick on shown lines, format examples like 1:42, what each preset adds under + Preset.
+- Edit HUD: boxes that show where you stand sit on top, click a box again to pick the one under it.
+- Edit HUD: shorter help, hints keep off your boxes and the hotbar, Reset all is red.
+- Chat summary: (froze) is red and (warped out) grey, like on the toast.
+- The first chat line also says /sv hud moves the boxes.
+- Controls: the journal key is called Open the Shaft Journal, the mark key only shows once you turned Auto-record on or bound it.
+- The journal title steps aside on narrow screens so Settings and Edit HUD still fit.
 
 ## 0.26.0 (2026-11-25)
 
