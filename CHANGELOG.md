@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.27.0-alpha.33
+- Shafts are named like Jasper 1, Jasper 2 or Jasper crystal in the gem's colour: journal, toast, chat summary, entry title and Stats
+- The shaft's details still show the scoreboard id under its name
+
 ### 0.27.0-alpha.32
 - The first chat line also says /sv hud moves the boxes
 - Chat summary: (froze) is red and (warped out) grey, like on the toast

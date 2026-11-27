@@ -857,8 +857,7 @@ final class GuidePanel {
 			row.gap(8);
 			row.padding(Insets.horizontal(2));
 			if (index % 2 == 1) row.surface(Surface.flat(0x08FFFFFF));
-			GameData.Layout layout = GameData.defaults().layout(line.entry().shaftId());
-			String name = layout == null ? names.name(line.entry().shaftType()) : Layouts.name(names, layout);
+			String name = line.entry().shaftId() == null ? "Mineshaft" : names.shaftName(line.entry().shaftId());
 			LabelComponent title = label("§" + colour(names, line.entry().shaftType()) + name + " §8" + line.looted() + " looted, "
 					+ Format.ago(System.currentTimeMillis() - line.entry().enteredAt()));
 			title.horizontalSizing(Sizing.expand());

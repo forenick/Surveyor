@@ -980,8 +980,13 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		JournalEntry entry = shafts.get(selected);
 		ShaftValue value = Surveyor.MONEY.value(entry);
 
-		String id = entry.shaftId() == null ? "Unknown shaft" : entry.shaftId();
-		detail.child(wrapped("§b" + id + (ShaftNames.CRYSTAL.equals(entry.variant()) ? " §7(crystal)" : "")));
+		if (entry.shaftId() == null) {
+			detail.child(wrapped("§fUnknown shaft"));
+		} else {
+			detail.child(wrapped(shaftNames.coloredName(entry.shaftId())));
+			// scoreboard id, so u can match it
+			detail.child(wrapped("§8" + entry.shaftId()));
+		}
 		detail.child(spacer(4));
 		detail.child(keyValue("Entered", "§f" + time(entry.enteredAt())));
 		detail.child(keyValue("Exit", "§f" + SummaryText.exitName(entry.exitReason())));
@@ -1468,7 +1473,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			List<Component> tooltip = new ArrayList<>();
 			tooltip.add(Component.literal("§f" + name + " shafts §7" + total));
 			type.getValue().forEach((variant, count) -> {
-				if (!variant.equals(ShaftNames.LITTLEFOOT)) tooltip.add(Component.literal("§7" + capitalized(ShaftNames.variantName(variant)) + " §f" + count));
+				if (!variant.equals(ShaftNames.LITTLEFOOT)) tooltip.add(Component.literal(shaftNames.coloredName(type.getKey(), variant) + " §f" + count));
 			});
 			row.tooltip(tooltip);
 			odds.child(row);
@@ -1505,7 +1510,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 					+ (all.shafts() == 1 ? " shaft" : " shafts")));
 			if (all.ticks() != null) tooltip.add(Component.literal("§7" + MiningText.ticks(all.ticks()) + " ticks a block"));
 			if (type.variants().size() > 1) {
-				type.variants().forEach((variant, group) -> tooltip.add(Component.literal("§7" + capitalized(ShaftNames.variantName(variant))
+				type.variants().forEach((variant, group) -> tooltip.add(Component.literal(shaftNames.coloredName(type.type(), variant)
 						+ " §f" + Format.percent(group.median()) + " §8" + group.shafts())));
 			}
 			row.tooltip(tooltip);
@@ -1553,7 +1558,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			FlowLayout row = barRow(name, share == null ? 0 : share, CoinBreakdown.coins(type.getValue().each()),
 					0xFF000000 | shaftNames.rgb(type.getKey()), sizes);
 			column.child(withTips(row, TooltipLines.of(CoinBreakdown.shaftType(name, type.getValue(), share,
-					v -> capitalized(ShaftNames.variantName(v))))));
+					v -> shaftNames.coloredName(type.getKey(), v)))));
 		}
 	}
 
@@ -1845,7 +1850,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	private static String shaftCell(JournalEntry entry) {
-		return "§b" + (entry.shaftId() == null ? "?" : entry.shaftId());
+		return entry.shaftId() == null ? "§7?" : ShaftNames.defaults().coloredName(entry.shaftId());
 	}
 
 	static String spawnCell(Long millis) {
@@ -1947,10 +1952,6 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			parts.add(color + count.looted() + "/" + count.total() + " " + e.getKey().charAt(0));
 		}
 		return parts.isEmpty() ? "§8-" : String.join(" ", parts);
-	}
-
-	private static String capitalized(String text) {
-		return text.isEmpty() ? text : Character.toUpperCase(text.charAt(0)) + text.substring(1);
 	}
 
 	private static String spawn(Long millis) {

@@ -34,7 +34,7 @@ class SummaryTextTest {
 				new Line(Part.CORPSES, "Yellow Goblin Egg", 2, 300_000.0), new Line(Part.KEYS, "Umber Key", 1, -121_000.0),
 				new Line(Part.CRYSTALS, "Jasper Crystal", 1, null)), List.of());
 		assertEquals(List.of(RULE,
-				" §b§lJASP_1  §7inside §f4m 12s §7(warped out)",
+				" §d§lJasper 1  §7inside §f4m 12s §7(warped out)",
 				" §7Spawned in §f1m 30s",
 				" §7Corpses §9Lapis 2/2§7, §fUmber 0/1",
 				// 160 flawed + 2 fine

@@ -294,7 +294,7 @@ public final class CoinBreakdown {
 		if (type.variants().size() > 1) {
 			gap(lines);
 			lines.add("§fPer variant §8(avg)");
-			type.variants().forEach((variant, avg) -> lines.add("§7" + variantNames.apply(variant) + " " + coins(avg.each())
+			type.variants().forEach((variant, avg) -> lines.add(variantNames.apply(variant) + " " + coins(avg.each())
 					+ " §8(" + avg.shafts() + (avg.shafts() == 1 ? " shaft)" : " shafts)")));
 		}
 		return lines;

@@ -27,6 +27,7 @@ import net.minecraft.client.Minecraft;
 import org.lwjgl.glfw.GLFW;
 
 import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.hud.EditHudScreen;
 import dev.skysurveyor.hud.HudLayout;
 import dev.skysurveyor.hud.HudRenderer;
@@ -290,7 +291,8 @@ public class ScreenShots implements FabricClientGameTest {
 		click(context, label(biggest), "session " + biggest);
 		context.waitTicks(10);
 		SessionSummary session = biggestSession(context);
-		String other = session.entries().size() > 2 ? session.entries().get(2).shaftId() : null;
+		// the row shows the name, not the id
+		String other = session.entries().size() > 2 ? ShaftNames.defaults().shaftName(session.entries().get(2).shaftId()) : null;
 		if (other != null && has(context, label(other))) {
 			hover(context, label(other), "shaft row");
 			shot(context, "session-row-hover-scale2");
@@ -369,6 +371,10 @@ public class ScreenShots implements FabricClientGameTest {
 		maybeHover(context, nthLabel("Jade", 0), "stats-type-tip-scale2");
 		maybeHover(context, nthLabel("Jade", 1), "stats-type-coins-tip-scale2");
 		maybeHover(context, nthLabel("Jade", 2), "stats-type-efficiency-tip-scale2");
+		// a type w/ more than 1 layout
+		maybeHover(context, nthLabel("Peridot", 0), "stats-type-layouts-tip-scale2");
+		maybeHover(context, nthLabel("Peridot", 1), "stats-type-layouts-coins-tip-scale2");
+		maybeHover(context, nthLabel("Peridot", 2), "stats-type-layouts-efficiency-tip-scale2");
 		hover(context, label("Gems / shaft"), "Gems PB");
 		shot(context, "stats-pb-hover-scale2");
 

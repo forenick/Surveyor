@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
+import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.journal.CorpseCounts;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats;
@@ -118,7 +119,8 @@ final class TableColumns {
 
 	private static Comparable<?> sortKey(String key, int index, JournalEntry entry, Double coins, int metalTier) {
 		return switch (key) {
-			case "shaft" -> entry.shaftId();
+			// a-z by what the column shows
+			case "shaft" -> ShaftNames.defaults().shaftName(entry.shaftId());
 			case "spawn" -> entry.searchMillis();
 			case "inside" -> entry.durationMillis();
 			case "corpses" -> {

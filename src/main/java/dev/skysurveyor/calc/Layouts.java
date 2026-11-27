@@ -120,7 +120,7 @@ public final class Layouts {
 
 	// "Peridot 2", "Peridot crystal"
 	public static String name(ShaftNames names, GameData.Layout layout) {
-		return names.name(layout.gem()) + " " + (layout.variant().equals(ShaftNames.CRYSTAL) ? "crystal" : layout.variant());
+		return names.shaftName(layout.gem(), layout.variant());
 	}
 
 	// n = every other number, ticks + lost ticks in. mined = the shafts behind the mining numbers,

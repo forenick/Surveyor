@@ -340,7 +340,7 @@ class JournalTest {
 		assertEquals(5759 + 4791, aqua.corpsePowder());
 
 		String text = String.join("\n", SummaryText.lines(aqua, null, null, MoneySettings.DEFAULTS));
-		assertTrue(text.contains("§b§lAQUA_C  §7inside §f14s"), text);
+		assertTrue(text.contains("§3§lAquamarine crystal  §7inside §f14s"), text);
 		assertTrue(text.contains("§9Lapis 2/2§7, §fTungsten 0/1"), text);
 		assertTrue(text.contains("§7Powder §f+12,060 §8(corpses 10,550, exit 1,510)"), text);
 		assertTrue(text.contains("§7Coins §8no prices yet"), text);

@@ -221,7 +221,7 @@ final class PbPanel {
 			}
 			Runnable open = result.entry() != null ? () -> screen.openShaft(result.entry())
 					: result.session() != null ? () -> screen.openSession(result.session()) : null;
-			String target = result.entry() != null ? result.entry().shaftId() : result.session() != null ? sessionName(result.session()) : null;
+			String target = result.entry() != null ? names.coloredName(result.entry().shaftId()) : result.session() != null ? sessionName(result.session()) : null;
 			totals.child(record(defName, text(def, result, defName), open, target));
 		}
 		if (editing) {

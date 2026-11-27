@@ -99,8 +99,10 @@ public final class ToastRenderer {
 	static String title(ToastText text, Style style) {
 		String title = text.title();
 		if (style == Style.VANILLA) return title;
-		// hud box titles are bold
-		if (title.startsWith("§e")) title = "§e§l" + title.substring(2);
+		// hud box titles are bold. gem colour first, a colour resets bold
+		if (title.length() >= 2 && title.charAt(0) == '§' && "0123456789abcdef".indexOf(title.charAt(1)) >= 0) {
+			title = title.substring(0, 2) + "§l" + title.substring(2);
+		}
 		int gap = title.indexOf("  ");
 		return gap < 0 ? title : title.substring(0, gap) + "§r" + title.substring(gap);
 	}

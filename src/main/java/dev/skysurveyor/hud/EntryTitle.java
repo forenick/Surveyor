@@ -84,12 +84,7 @@ public final class EntryTitle {
 	}
 
 	String title(Shaft shaft) {
-		String type = shaft.id().type();
-		Character color = names.hudColor(type);
-		String variant = shaft.id().variant();
-		// _1 + littlefoot say nothing
-		String suffix = variant.equals("2") || variant.equals(ShaftNames.CRYSTAL) ? " §7(" + ShaftNames.variantName(variant) + ")" : "";
-		return (color == null ? "§f" : "§" + color) + names.name(type) + " Mineshaft" + suffix;
+		return names.coloredName(shaft.id().type(), shaft.id().variant()) + " Mineshaft";
 	}
 
 	List<String> lines(Shaft shaft) {

@@ -119,9 +119,7 @@ final class JournalTable {
 					: List.of("Net coins from shafts and from mining outside them", "Keys and campfires taken off");
 			case "coinRate" -> List.of("Coins per hour, breaks left out", underRate);
 			case "number" -> List.of("The order you entered them in");
-			// ids from the scoreboard (rec 1)
-			case "shaft" -> List.of("The id the scoreboard shows", "Type, then 1 or 2 for its layout, C for crystal",
-					"FAIR is Vanguard, LITT is Littlefoot's Den");
+			case "shaft" -> List.of("Type, then its layout: 1, 2 or crystal", "The details show the scoreboard's id");
 			case "time" -> List.of("When you entered");
 			case "inside" -> List.of("Time from entering to leaving");
 			case "corpses" -> List.of("Looted / in the shaft", "L Lapis, U Umber, T Tungsten, V Vanguard");

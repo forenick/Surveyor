@@ -130,6 +130,16 @@ class TableColumnsTest {
 		assertArrayEquals(new int[] {0, 3, 2, 1}, order("spawn", true));
 	}
 
+	// FAIR_1 is Vanguard, so after Jade
+	@Test
+	void shaftByShownName() {
+		List<JournalEntry> shafts = List.of(entry().shaftId("JASP_C").build(), entry().shaftId("FAIR_1").build(), entry().shaftId(null).build(),
+				entry().shaftId("JADE_1").build(), entry().shaftId("JASP_1").build());
+		List<Double> coins = Arrays.asList(null, null, null, null, null);
+		assertArrayEquals(new int[] {3, 4, 0, 1, 2}, TableColumns.shaftOrder(shafts, coins, "shaft", false, 1));
+		assertArrayEquals(new int[] {1, 0, 4, 3, 2}, TableColumns.shaftOrder(shafts, coins, "shaft", true, 1));
+	}
+
 	@Test
 	void coinsBiggestFirst() {
 		assertArrayEquals(new int[] {2, 0, 3, 1}, order("coins", false));

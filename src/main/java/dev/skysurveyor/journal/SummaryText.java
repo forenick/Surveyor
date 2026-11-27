@@ -7,6 +7,7 @@ import java.util.Map;
 
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.data.ItemNames;
+import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.detection.Shaft.ExitReason;
 import dev.skysurveyor.money.CoinBreakdown;
 import dev.skysurveyor.money.Coins;
@@ -28,7 +29,9 @@ public final class SummaryText {
 	public static List<String> lines(JournalEntry entry, Journal.Session session, ShaftValue value, MoneySettings money) {
 		List<String> lines = new ArrayList<>();
 		lines.add(RULE);
-		lines.add(" §b§l" + (entry.shaftId() == null ? "Mineshaft" : entry.shaftId())
+		ShaftNames names = ShaftNames.defaults();
+		// colour before §l, a colour resets bold
+		lines.add(" " + (entry.shaftId() == null ? "§b§lMineshaft" : names.colorCodeOf(entry.shaftId()) + "§l" + names.shaftName(entry.shaftId()))
 				+ "  §7inside §f" + Format.duration(entry.durationMillis()) + exit(entry.exitReason()));
 		lines.add(" §7Spawned in " + (entry.searchMillis() == null ? "§8not timed" : "§f" + Format.duration(entry.searchMillis())));
 
