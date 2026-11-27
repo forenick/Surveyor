@@ -214,7 +214,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		saveText = null;
 		updateSaveNote();
 		footer.child(saveNote);
-		footer.child(label("§8Changes apply right away"));
 		root.child(footer);
 		fillBody();
 	}
@@ -242,9 +241,10 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		search.setHint(Component.literal("Search settings").setStyle(EditBox.SEARCH_HINT_STYLE));
 		homeFields.add(search);
 		bar.child(search);
-		ButtonComponent back = PackButton.button(Component.literal("Back"), b -> onClose());
+		// done = closes, like edit hud
+		ButtonComponent back = PackButton.button(Component.literal("Done"), b -> onClose());
 		// same as owo's content(6)
-		back.horizontalSizing(Sizing.fixed(font.width("Back") + 20));
+		back.horizontalSizing(Sizing.fixed(font.width("Done") + 20));
 		back.margins(Insets.left(2));
 		bar.child(back);
 		return bar;
@@ -485,7 +485,9 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	}
 
 	private void updateSaveNote() {
-		String text = Surveyor.SETTINGS.saveError() == null ? "§8Saved in config.json" : "§cCould not save config.json, see the log";
+		// same words as edit hud
+		String text = Surveyor.SETTINGS.saveError() == null ? "§7Changes save by themselves"
+				: "§cCouldn't save your settings (config.json). The log says why";
 		if (!text.equals(saveText)) saveNote.text(Component.literal(saveText = text));
 	}
 
@@ -671,7 +673,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 					// box cuts past max length, compare w/ what it holds
 					lastText = field.getValue();
 					homeFields.add(field);
-					tip(tips, field, "§8Default: " + number.defaultText());
+					tip(tips, field, "§f" + setting.name() + "\n§8Default: " + number.defaultText());
 					control.child(field);
 					LabelComponent unit = label("§f" + number.unit());
 					unit.margins(Insets.left(1));
@@ -681,7 +683,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 					toggle = new IconButton(Component.literal("§fOff"), CROSS_ICON, 8, 8, b -> apply(s -> t.set().apply(s, !t.get().test(s))));
 					toggle.horizontalSizing(Sizing.fixed(toggleWidth()));
 					toggle.verticalSizing(Sizing.fixed(BUTTON));
-					tip(tips, toggle, "§8Default: " + t.defaultText());
+					tip(tips, toggle, "§f" + setting.name() + "\n§8Default: " + t.defaultText());
 					control.child(toggle);
 					if (t.swatch() != null) {
 						swatch = UIContainers.horizontalFlow(Sizing.fixed(SWATCH), Sizing.fixed(SWATCH));
@@ -716,7 +718,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 					apply(s -> choice.set().apply(s, option.value()));
 					return true;
 				});
-				tip(tips, row, "§e" + option.label() + "\n§7" + option.tip() + (choice.isDefault(option) ? "\n§8Default" : ""));
+				tip(tips, row, "§f" + option.label() + "\n§7" + option.tip() + (choice.isDefault(option) ? "\n§8Default" : ""));
 				options.add(row);
 				list.child(row);
 			}

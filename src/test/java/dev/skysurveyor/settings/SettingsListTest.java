@@ -119,6 +119,13 @@ class SettingsListTest {
 		assertEquals(money().settings().size(), money().matching("  ").settings().size());
 	}
 
+	// "money" or "selling" finds the whole part
+	@Test
+	void searchFindsCategoryAndSectionNames() {
+		assertEquals(money().settings().size(), money().matching("Money").settings().size());
+		assertEquals(List.of("Sell price", "Bazaar tax"), names(money().matching("selling")));
+	}
+
 	private static List<String> names(Category category) {
 		return category.settings().stream().map(Setting::name).toList();
 	}

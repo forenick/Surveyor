@@ -321,7 +321,8 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			graphics.fill(guide.x(), guide.y(), guide.x() + guide.width(), guide.y() + guide.height(), GUIDE);
 			if (guide.label() != null) graphics.text(font, guide.label(), guide.labelX(), guide.labelY(), GUIDE, true);
 		}
-		if (selected == null) {
+		// help says the same, longer
+		if (selected == null && !help.isOpen()) {
 			for (int i = 0; i < HINTS.length; i++) {
 				graphics.text(font, HINTS[i], (width - font.width(HINTS[i])) / 2, height - HINT_UP + i * 11, 0xFFFFFFFF, true);
 			}
@@ -745,7 +746,8 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			toolbarTips.remove(resetButton);
 			toolbar.removeChild(resetButton);
 		}
-		resetButton = button(armed ? "§cReally reset all?" : "Reset all", b -> {
+		// red like the other resets
+		resetButton = button(armed ? "§cReally reset all?" : "§cReset all", b -> {
 			if (!resetArmed) {
 				armReset(true);
 				return;

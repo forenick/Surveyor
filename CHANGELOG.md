@@ -4,6 +4,13 @@
 
 ## Unreleased
 
+### 0.27.0-alpha.31
+- Settings: shorter descriptions, the footer says Changes save by themselves, Back is now Done
+- Settings search also finds a category or section by its name
+- Settings hovers start with the setting's name
+- Edit HUD: shorter help, the hint lines hide while it's open
+- Edit HUD: Reset all is red
+
 ### 0.27.0-alpha.30
 - Every journal column has a hover that says what it counts
 - A new install's Overview and Stats say what will show up there

@@ -524,18 +524,18 @@ public enum HudValue {
 					+ "the fossil blocks you broke times the average shown.";
 			case SPAWN_TIMER -> "Mining time since your last shaft. Block hits and pickaxe abilities in the Dwarven Mines "
 					+ "count, gaps over 40 s count as 40 s.";
-			case DRYSTREAK -> "Shafts since your last shaft of one type, f.e. Jasper. Any variant counts. 0 while you're in one.";
+			case DRYSTREAK -> "Shafts since your last shaft of one type, like Jasper. Any variant counts. 0 while you're in one.";
 			case PITY -> "The game's shaft pity from the tab list: a shaft is guaranteed when it reaches the second number. "
 					+ "Needs the Pity widget in your tab list, else it shows -.";
 			case SINCE_LAST_SHAFT -> "Time since you left your last shaft. - while you're in one.";
-			case CORPSES_LOOTED -> "Corpses you looted of one type, f.e. Lapis.";
+			case CORPSES_LOOTED -> "Corpses you looted of one type, like Lapis.";
 			case SESSION_TIME -> "How long this session has been going.";
 			case SHAFTS_TODAY -> "Shafts you finished today.";
 			case EFFICIENCY -> "Blocks you broke against the blocks nonstop mining at your speed would break. In a shaft from "
 					+ "your first gem block, in the tunnels since you left the last shaft. Starts over after 2 min without mining. "
 					+ "Gemstone Spread doesn't count.";
 			case PERSONAL_BEST -> "One of your personal bests from the Stats tab, over all your shafts.";
-			case SHAFT_TYPE -> "The shaft you're in, or the last one, f.e. Jade, in its own colour.";
+			case SHAFT_TYPE -> "The shaft you're in, or the last one, like Jade, in its own colour.";
 			case SHAFT_TIME -> "How long you've been in this shaft, or how long you were in the last one.";
 			case SHAFT_CORPSES -> "Corpses looted out of all corpses in this shaft (or the last one), each type in its own colour. From the "
 					+ "tab list.";

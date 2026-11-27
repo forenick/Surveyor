@@ -2,6 +2,7 @@ package dev.skysurveyor.settings;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import dev.skysurveyor.settings.CalculatorSettings.KeyLoot;
 import dev.skysurveyor.settings.CalculatorSettings.MinedShafts;
@@ -33,10 +34,14 @@ public final class SettingsList {
 			return sections.stream().flatMap(s -> s.settings().stream()).toList();
 		}
 
+		// a category or section name finds all of it
 		public Category matching(String query) {
+			String q = query.strip().toLowerCase(Locale.ROOT);
+			boolean all = !q.isEmpty() && name.toLowerCase(Locale.ROOT).contains(q);
 			List<Section> kept = new ArrayList<>();
 			for (Section section : sections) {
-				List<Setting> hits = section.settings().stream().filter(s -> s.matches(query)).toList();
+				boolean whole = all || !q.isEmpty() && section.name().toLowerCase(Locale.ROOT).contains(q);
+				List<Setting> hits = whole ? section.settings() : section.settings().stream().filter(s -> s.matches(query)).toList();
 				if (!hits.isEmpty()) kept.add(new Section(section.name(), hits));
 			}
 			return new Category(id, name, icon, description, kept);
@@ -62,15 +67,15 @@ public final class SettingsList {
 	private static final Unused NO_TITLE = new Unused(s -> !s.entryTitle().isShow(), "Not used while the entry title is off");
 
 	public static final List<Category> CATEGORIES = List.of(
-			new Category(MONEY, "Money", "money_icon", "How a shaft turns into coins, everywhere the journal and HUD show coins.", List.of(
+			new Category(MONEY, "Money", "money_icon", "How your drops are counted as coins, in the journal and on the HUD.", List.of(
 					new Section("Profile", List.of(
-							new Toggle("Ironman", "NPC sell prices only, gems as Fine, metal as Tungsten or Umber. Items with no NPC price "
-									+ "show without coins, keys and campfires cost nothing. Selling, Gems and Metal settings don't apply.",
+							new Toggle("Ironman", "For Ironman profiles. Everything counts at NPC sell prices, gems as Fine, metal as Tungsten or "
+									+ "Umber. Keys and campfires cost nothing. Items with no NPC price show no coins.",
 									s -> s.money().isIronman(), (s, v) -> s.withMoney(s.money().withIronman(v))))),
 					new Section("Selling", List.of(
-							new Choice<>("Sell price", "Price used for everything sold on the Bazaar.", List.of(
-									new Option<>(SellPrice.INSTA_SELL, "Insta-sell", "The highest buy order, what you get right away."),
-									new Option<>(SellPrice.SELL_OFFER, "Sell offer", "The lowest sell offer, more coins but you wait for a buyer."),
+							new Choice<>("Sell price", "The Bazaar price your drops count at.", List.of(
+									new Option<>(SellPrice.INSTA_SELL, "Insta-sell", "What you get right away: the highest buy order."),
+									new Option<>(SellPrice.SELL_OFFER, "Sell offer", "The lowest sell offer. More coins, but you wait for a buyer."),
 									new Option<>(SellPrice.BEST, "Insta-sell or NPC", "Whichever pays more. BP9 gems often sell better to an NPC.")),
 									s -> s.money().sellPrice(), (s, v) -> s.withMoney(s.money().withSellPrice(v)), IRONMAN),
 							new Number("Bazaar tax", "Taken off everything sold on the Bazaar. Not off lowest BIN or NPC prices.", "%", 0, 100,
@@ -82,7 +87,7 @@ public final class SettingsList {
 									s -> s.money().gemTier(), (s, v) -> s.withMoney(s.money().withGemTier(v)), IRONMAN),
 							new Choice<>("Gemstone Crystals", "Crystals from crystal shafts. They can't be sold.", List.of(
 									new Option<>(Crystals.PERFECT_MINUS_FLAWLESS, "Perfect minus 5 Flawless",
-											"A Perfect gem minus 5 Flawless of that gem."),
+											"The Perfect gem's price minus 5 Flawless of that gem."),
 									new Option<>(Crystals.ZERO, "Zero", "Crystals add no coins.")),
 									s -> s.money().crystals(), (s, v) -> s.withMoney(s.money().withCrystals(v)), IRONMAN))),
 					new Section("Metal", List.of(
@@ -97,12 +102,11 @@ public final class SettingsList {
 									new Option<>(OwnMetal.CRAFT, "Craft from your metal",
 											"A key is 192 Enchanted Tungsten or Umber at your sell price plus a Bejeweled Handle. "
 													+ "A campfire is 160 Enchanted Umber plus 16 Match-Sticks."),
-									new Option<>(OwnMetal.DONT_COUNT, "Don't count", "Keys and campfires cost nothing. "
-											+ "A shaft shows how many you used.")),
+									new Option<>(OwnMetal.DONT_COUNT, "Don't count", "They cost nothing. A shaft still shows how many you used.")),
 									s -> s.money().ownMetal(), (s, v) -> s.withMoney(s.money().withOwnMetal(v)), IRONMAN))),
 					new Section("Old shafts", List.of(
 							new Choice<>("Prices for old shafts",
-									"Each shaft saves its prices when it ends. Shafts from before Surveyor saved prices always use today's.", List.of(
+									"Each shaft saves its prices when it ends.", List.of(
 											new Option<>(OldShafts.THAT_DAY, "That day's", "The prices saved when each shaft ended."),
 											new Option<>(OldShafts.TODAY, "Today's", "Every shaft at the latest prices.")),
 									s -> s.money().oldShafts(), (s, v) -> s.withMoney(s.money().withOldShafts(v))))))),
@@ -112,14 +116,14 @@ public final class SettingsList {
 							new Toggle("Group by day", "Sessions sit under a row per day with that day's totals.",
 									s -> s.journal().byDay(), (s, v) -> s.withJournal(s.journal().withByDay(v))))),
 					new Section("Entry title", List.of(
-							new Toggle("Entry title", "A title when you enter a shaft: its type, then its corpses, "
-									+ "whether it has a fossil and your Mayhem buff once the game shows them.",
+							new Toggle("Entry title", "A title when you enter a shaft: its type, corpses, fossil and Mayhem buff, "
+									+ "each as soon as the game shows it.",
 									s -> s.entryTitle().isShow(), (s, v) -> s.withEntryTitle(s.entryTitle().withShow(v))),
-							new Number("Title time", "How long the title stays after the last thing it learned.", "s",
+							new Number("Title time", "How long the title stays after its last new line.", "s",
 									EntryTitleSettings.MIN_SECONDS, EntryTitleSettings.MAX_SECONDS,
 									s -> s.entryTitle().seconds(), (s, v) -> s.withEntryTitle(s.entryTitle().withSeconds(v)), NO_TITLE),
-							new Toggle("Mine or skip", "A last line on the title once the corpses show: Mine, Skip or Close call, "
-									+ "with what mining it makes over leaving. Shows once your mining is tracked.",
+							new Toggle("Mine or skip", "Adds Mine, Skip or Close call to the title, with what mining the shaft makes over leaving. "
+									+ "From the Calculator tab, once your mining is tracked.",
 									s -> s.entryTitle().isVerdict(), (s, v) -> s.withEntryTitle(s.entryTitle().withVerdict(v)), NO_TITLE))),
 					new Section("Calculator (WIP)", List.of(
 							new Choice<>("Key corpse loot", "What an Umber or Tungsten corpse's loot is worth on the Calculator tab and the HUD.", List.of(
@@ -144,7 +148,7 @@ public final class SettingsList {
 									new Option<>(Show.TOAST, "Toast", "A short card that pops up for a few seconds."),
 									new Option<>(Show.CHAT, "Chat", "The full summary in chat."),
 									new Option<>(Show.BOTH, "Both", "The card and the chat summary."),
-									new Option<>(Show.OFF, "Off", "Nothing, the journal still saves the shaft.")),
+									new Option<>(Show.OFF, "Off", "Nothing. The journal still saves the shaft.")),
 									s -> s.summary().show(), (s, v) -> s.withSummary(s.summary().withShow(v))),
 							new Choice<>("Toast style", "How the card looks.", List.of(
 									new Option<>(Style.VANILLA, "Vanilla", "Like Minecraft's own toasts."),
@@ -152,8 +156,8 @@ public final class SettingsList {
 									new Option<>(Style.DARK, "Dark", "A dark see-through box.")),
 									s -> s.summary().style(), (s, v) -> s.withSummary(s.summary().withStyle(v)), NO_TOAST),
 							new Choice<>("Toast position", "Where the card shows up.", List.of(
-									new Option<>(Position.TOP_RIGHT, "Top right", "Where Minecraft's toasts go, slides in."),
-									new Option<>(Position.MOVABLE, "Movable", "Anywhere you like, drag it in Edit HUD.")),
+									new Option<>(Position.TOP_RIGHT, "Top right", "Where Minecraft's toasts go. Slides in."),
+									new Option<>(Position.MOVABLE, "Movable", "Anywhere you like. Drag it in Edit HUD.")),
 									s -> s.summary().position(), (s, v) -> s.withSummary(s.summary().withPosition(v)), NO_TOAST),
 							new Number("Toast time", "How long the card stays. Minecraft's Notification Time setting stretches it.", "s",
 									SummarySettings.MIN_SECONDS, SummarySettings.MAX_SECONDS,
