@@ -1,0 +1,80 @@
+package dev.skysurveyor.badges;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.contents.ObjectContents;
+import net.minecraft.network.chat.contents.objects.AtlasSprite;
+import org.junit.jupiter.api.Test;
+
+import dev.skysurveyor.util.TextUtil;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertSame;
+
+// rec 11-08 line rebuilt as hypixel sends it, a piece per style
+class LiveBadgesTest {
+	private final LiveBadges badges = new LiveBadges();
+
+	private static MutableComponent prinsesLine(String name) {
+		Style card = Style.EMPTY.withHoverEvent(new HoverEvent.ShowText(Component.literal("SkyBlock Level"))).withClickEvent(new ClickEvent.RunCommand("/socialoptions " + name));
+		return Component.empty()
+				.append(Component.literal("[").withStyle(ChatFormatting.DARK_GRAY))
+				.append(Component.literal("338").withStyle(ChatFormatting.LIGHT_PURPLE))
+				.append(Component.literal("] ").withStyle(ChatFormatting.DARK_GRAY))
+				.append(Component.literal("α ").withStyle(ChatFormatting.GRAY))
+				.append(Component.literal("[MVP").setStyle(card.withColor(ChatFormatting.AQUA)))
+				.append(Component.literal("+").setStyle(card.withColor(ChatFormatting.GREEN)))
+				.append(Component.literal("] " + name).setStyle(card.withColor(ChatFormatting.AQUA)))
+				.append(Component.literal(": fiesta flask").withStyle(ChatFormatting.WHITE));
+	}
+
+	@Test
+	void badgeGoesAfterTheNameAndStylesStay() {
+		Component line = prinsesLine("Prinses");
+		Component out = badges.decorate(line);
+		// empty fallback, plain text only gains the space
+		assertEquals("[338] α [MVP+] Prinses : fiesta flask", out.getString());
+		assertEquals(TextUtil.toLegacy(line).replace("Prinses§f:", "Prinses§r §f\uFFFC§f:"), TextUtil.toLegacy(out));
+		assertEquals(TextUtil.hoverTexts(line).getFirst(), TextUtil.hoverTexts(out).getFirst());
+		List<Component> flat = new ArrayList<>(out.getSiblings());
+		Component badge = flat.stream().filter(c -> c.getContents() instanceof ObjectContents).findFirst().orElseThrow();
+		AtlasSprite sprite = assertInstanceOf(AtlasSprite.class, ((ObjectContents) badge.getContents()).contents());
+		assertEquals("minecraft:items", sprite.atlas().toString());
+		assertEquals("minecraft:item/spyglass", sprite.sprite().toString());
+		assertEquals(0xFFFFFF, badge.getStyle().getColor().getValue());
+		HoverEvent.ShowText hover = assertInstanceOf(HoverEvent.ShowText.class, badge.getStyle().getHoverEvent());
+		assertEquals("§cSurveyor Developer\n§7Makes the Surveyor mod.\n\n§8Badge from Surveyor\n\n§c§lSPECIAL BADGE", hover.value().getString());
+		// players click event stays on the name, not on the badge
+		assertEquals(null, badge.getStyle().getClickEvent());
+	}
+
+	@Test
+	void legacyStringLineKeepsItsColourAfterTheBadge() {
+		Component out = badges.decorate(Component.literal("§8[§d338§8] §7α §b[MVP§a+§b] Prinses§f: fiesta flask"));
+		List<String> pieces = new ArrayList<>();
+		out.visit((style, text) -> {
+			pieces.add(text);
+			return Optional.empty();
+		}, Style.EMPTY);
+		assertEquals(List.of("§8[§d338§8] §7α §b[MVP§a+§b] Prinses", " ", "￼", "§b§f: fiesta flask"), pieces);
+	}
+
+	@Test
+	void othersAndGameTextComeBackUntouched() {
+		Component other = prinsesLine("TunnelRat42");
+		assertSame(other, badges.decorate(other));
+		Component game = Component.literal("WOW! You found a Glacite Mineshaft portal!");
+		assertSame(game, badges.decorate(game));
+		Component translated = Component.translatable("chat.type.text", "Prinses", "hi");
+		assertSame(translated, badges.decorate(translated));
+	}
+}

@@ -1,0 +1,166 @@
+package dev.skysurveyor.badges;
+
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.data.AtlasIds;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.contents.PlainTextContents;
+import net.minecraft.network.chat.contents.objects.AtlasSprite;
+import net.minecraft.resources.Identifier;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import dev.skysurveyor.detection.TextPatterns;
+import dev.skysurveyor.util.Guard;
+import dev.skysurveyor.util.Resources;
+import dev.skysurveyor.util.SafeWrite;
+
+// chat badges, docs/badges-design.md. only ever reads a public file, sends nothing about u
+public final class LiveBadges {
+	private static final Logger LOGGER = LoggerFactory.getLogger("Surveyor");
+	// repo root badges.json, the jar has the same file built in
+	static final URI SOURCE = URI.create("https://raw.githubusercontent.com/forenick/Surveyor/main/badges.json");
+	private static final String BUILT_IN = "/skysurveyor/badges.json";
+	private static final String CACHE = "badges.json";
+	// display choice, the list is tiny
+	private static final int MAX_CHARS = 256 * 1024;
+	// own colour, else the rank colour tints the sprite
+	private static final Style BADGE = Style.EMPTY.withColor(ChatFormatting.WHITE).withBold(false).withItalic(false)
+			.withUnderlined(false).withStrikethrough(false).withObfuscated(false);
+
+	// defaults() = shared map, pattern overrides reach it too
+	private final ChatNames names = new ChatNames(TextPatterns.defaults());
+	private volatile BadgeList list = builtIn();
+
+	public BadgeList list() {
+		return list;
+	}
+
+	// own thread, a slow github never holds up prices or config saves
+	public void start(Path folder, String version) {
+		Thread thread = new Thread(() -> Guard.run("badges load", () -> load(folder, version)), "Surveyor badges");
+		thread.setDaemon(true);
+		thread.start();
+	}
+
+	private void load(Path folder, String version) {
+		Path cache = folder.resolve(CACHE);
+		String cached = null;
+		try {
+			if (Files.exists(cache)) {
+				cached = Files.readString(cache, StandardCharsets.UTF_8);
+				BadgeList fromCache = BadgeList.parse(cached);
+				if (fromCache.updated().compareTo(list.updated()) >= 0) list = fromCache;
+			}
+		} catch (IOException | RuntimeException e) {
+			LOGGER.warn("Ignoring broken {}: {}", cache, e.toString());
+		}
+		String fetched;
+		try {
+			fetched = fetch(version);
+			list = BadgeList.parse(fetched);
+		} catch (IOException | RuntimeException e) {
+			// not on main until a release, quiet
+			LOGGER.info("Badge list not fetched ({}), using {}", e.toString(), cached != null ? "the cache" : "the built-in one");
+			return;
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			return;
+		}
+		if (fetched.equals(cached)) return;
+		try {
+			SafeWrite.write(cache, fetched);
+		} catch (IOException e) {
+			LOGGER.warn("Could not save {}: {}", cache, e.toString());
+		}
+	}
+
+	private static String fetch(String version) throws IOException, InterruptedException {
+		try (HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10))
+				.followRedirects(HttpClient.Redirect.NORMAL).build()) {
+			HttpRequest request = HttpRequest.newBuilder(SOURCE).timeout(Duration.ofSeconds(20))
+					.header("User-Agent", "Surveyor/" + version).GET().build();
+			HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+			if (response.statusCode() != 200) throw new IOException("HTTP " + response.statusCode());
+			if (response.body().length() > MAX_CHARS) throw new IOException("too big");
+			return response.body();
+		}
+	}
+
+	private static BadgeList builtIn() {
+		try {
+			List<String> lines = Resources.lines(BUILT_IN);
+			return lines == null ? BadgeList.EMPTY : BadgeList.parse(String.join("\n", lines));
+		} catch (RuntimeException e) {
+			LOGGER.warn("Broken built-in badge list: {}", e.toString());
+			return BadgeList.EMPTY;
+		}
+	}
+
+	// same component back when theres no badge. client thread
+	public Component decorate(Component message) {
+		BadgeList badges = list;
+		if (badges.isEmpty() || !plainText(message)) return message;
+		List<Style> styles = new ArrayList<>();
+		List<String> pieces = new ArrayList<>();
+		message.visit((style, text) -> {
+			styles.add(style);
+			pieces.add(text);
+			return Optional.empty();
+		}, Style.EMPTY);
+		ChatNames.Spot spot = names.find(pieces);
+		if (spot == null) return message;
+		BadgeList.Holder holder = badges.byName(spot.name());
+		if (holder == null) return message;
+		// flat copy, every piece keeps its full style (hover, click, colour)
+		MutableComponent out = Component.empty();
+		for (int i = 0; i < pieces.size(); i++) {
+			String text = pieces.get(i);
+			if (i != spot.piece()) {
+				out.append(Component.literal(text).setStyle(styles.get(i)));
+				continue;
+			}
+			out.append(Component.literal(text.substring(0, spot.at())).setStyle(styles.get(i)));
+			for (Role role : holder.roles()) out.append(Component.literal(" ")).append(badge(role, holder.note()));
+			String rest = text.substring(spot.at());
+			if (!rest.isEmpty()) out.append(Component.literal(spot.carry() + rest).setStyle(styles.get(i)));
+		}
+		return out;
+	}
+
+	// another mods icon or a translation = leave the line alone
+	private static boolean plainText(Component component) {
+		if (!(component.getContents() instanceof PlainTextContents)) return false;
+		for (Component sibling : component.getSiblings()) {
+			if (!plainText(sibling)) return false;
+		}
+		return true;
+	}
+
+	public static MutableComponent badge(Role role, String note) {
+		MutableComponent card = Component.empty();
+		List<String> lines = role.card(note);
+		for (int i = 0; i < lines.size(); i++) {
+			if (i > 0) card.append(Component.literal("\n"));
+			card.append(Component.literal(lines.get(i)));
+		}
+		// empty fallback, copied chat + other mods' parsers see no extra word
+		return Component.object(new AtlasSprite(AtlasIds.ITEMS, Identifier.parse(role.sprite)), Component.empty())
+				.setStyle(BADGE.withHoverEvent(new HoverEvent.ShowText(card)));
+	}
+}

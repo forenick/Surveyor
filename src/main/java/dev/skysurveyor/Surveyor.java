@@ -16,6 +16,7 @@ import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
@@ -30,6 +31,7 @@ import net.minecraft.world.InteractionResult;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import dev.skysurveyor.badges.LiveBadges;
 import dev.skysurveyor.calc.Fiesta;
 import dev.skysurveyor.calc.LiveGuide;
 import dev.skysurveyor.debug.ChatWatch;
@@ -87,6 +89,7 @@ public class Surveyor implements ClientModInitializer {
 	public static final LiveHud HUD = new LiveHud(TRACKER, JOURNAL, MONEY, SETTINGS, EFFECTS::left);
 	// read only: election data, sacks msgs, tab list
 	public static final Fiesta FIESTA = new Fiesta(TextPatterns.defaults());
+	public static final LiveBadges BADGES = new LiveBadges();
 	public static final LiveGuide GUIDE = new LiveGuide(task -> Minecraft.getInstance().execute(task));
 	private static final EntryTitleOverlay ENTRY_TITLE = new EntryTitleOverlay(() -> SETTINGS.get().entryTitle());
 	private static final FossilWaypointRenderer FOSSIL_WAYPOINT = new FossilWaypointRenderer(TRACKER::currentShaft,
@@ -141,6 +144,11 @@ public class Surveyor implements ClientModInitializer {
 			MONEY.run(() -> pendingChat = PatternOverrides.load(folder));
 			EFFECTS.start(folder, MONEY::run);
 		}));
+		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Guard.run("badges start",
+				() -> BADGES.start(DataFolder.in(client.gameDirectory.toPath()), Objects.requireNonNullElse(modVersion(), "dev"))));
+		// after the packet mixin, so detection + recorder never see a badge. a throw = line as it came
+		ClientReceiveMessageEvents.MODIFY_GAME.register((message, overlay) -> overlay ? message
+				: Guard.get("badges chat", () -> BADGES.decorate(message), () -> message));
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Guard.run("journal start", () -> JOURNAL.start(client)));
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Guard.run("hud start", () -> HUD.start(client)));
 		// before the hud, so it shows this ticks timers

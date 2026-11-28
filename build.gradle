@@ -39,6 +39,8 @@ processResources {
 	filesMatching("fabric.mod.json") {
 		expand "version": version
 	}
+	// one file: the repo root copy is also what the mod fetches from main
+	from('badges.json') { into 'skysurveyor' }
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -90,6 +92,8 @@ tasks.register('cleanGameTestRun', Delete) {
 }
 // -Pfresh: no journal, shoots the guide like a new install
 def freshShots = project.hasProperty('fresh')
+// -Pbadges: only the chat badge shots
+def badgeShots = project.hasProperty('badges')
 // real journal + hud from old-saves, else empty screens
 tasks.register('seedGameTestData', Copy) {
 	if (!freshShots) {
@@ -104,6 +108,7 @@ tasks.register('seedGameTestData', Copy) {
 tasks.named('runClientGameTest') {
 	dependsOn 'seedGameTestData'
 	if (freshShots) jvmArgs '-Dskysurveyor.fresh=true'
+	if (badgeShots) jvmArgs '-Dskysurveyor.badges=true'
 }
 
 // build fails until spotlessApply

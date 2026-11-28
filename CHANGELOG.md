@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.8
+
+- Badges after the names of Surveyor's developer and contributors in chat.
+
 ### 0.28.0-alpha.7
 
 - Session time and per hour numbers pause while you stand on the Base Camp spawn (setting, on by default).

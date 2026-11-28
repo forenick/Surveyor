@@ -25,8 +25,14 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.MouseHandler;
+import net.minecraft.client.gui.components.ChatComponent;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.options.controls.KeyBindsList;
 import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.chat.Style;
 import org.lwjgl.glfw.GLFW;
 
 import dev.skysurveyor.Surveyor;
@@ -70,6 +76,11 @@ public class ScreenShots implements FabricClientGameTest {
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			world.getConnection().waitForChunksRender();
 			parkCursor(context);
+			if (Boolean.getBoolean("skysurveyor.badges")) {
+				badgeShots(context);
+				logSkipped();
+				return;
+			}
 			if (Boolean.getBoolean("skysurveyor.fresh")) {
 				freshShots(context);
 				// new install: auto-record off + unbound, so no mark key
@@ -264,6 +275,7 @@ public class ScreenShots implements FabricClientGameTest {
 			settingsExtras(context);
 			editorExtras(context);
 			overlays(context);
+			badgeShots(context);
 			// seeded config records, so the mark key is listed
 			controlsShot(context, "controls-scale2");
 			context.setScreen(() -> null);
@@ -916,6 +928,80 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(20);
 		context.takeScreenshot("world-debug-overlay-scale2");
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withDev(s.dev().withDebugOverlay(false))));
+	}
+
+	// chat w/ badges at scale 2, 3, 4. prinses line from rec 11-08, the rest made up
+	private static void badgeShots(ClientGameTestContext context) {
+		for (int scale : SCALES) {
+			setScale(context, scale);
+			context.setScreen(() -> null);
+			context.runOnClient(mc -> {
+				ChatComponent chat = mc.gui.hud.getChat();
+				chat.clearMessages(false);
+				chat.addClientSystemMessage(Component.literal("§8[§e91§8] §7IceCrawler_§7: anyone got an umber key"));
+				chat.addClientSystemMessage(Surveyor.BADGES.decorate(Component.literal("§2Guild > §b[MVP§a+§b] Prinses §3[Officer]§f: 7 lapis in a jade shaft lol")));
+				chat.addClientSystemMessage(Component.literal("§8[§3266§8] §a[VIP] TunnelRat42§f: gg"));
+				chat.addClientSystemMessage(Surveyor.BADGES.decorate(Component.literal("§dFrom §b[MVP§a+§b] Prinses§7: the cold timer works now")));
+				chat.addClientSystemMessage(Surveyor.BADGES.decorate(Component.literal("§9Party §8> §b[MVP§a+§b] Prinses§f: warping in 5")));
+				chat.addClientSystemMessage(Surveyor.BADGES.decorate(prinsesAllChat()));
+			});
+			context.waitTicks(5);
+			context.takeScreenshot("badges-chat-scale" + scale);
+			context.setScreen(() -> new ChatScreen("", false));
+			context.waitTicks(5);
+			// bottom line's badge, gui units measured off the first shot (line centre 44 up)
+			context.runOnClient(mc -> {
+				double x = 4 + mc.font.width("[338] α [MVP+] Prinses ") + 4;
+				double y = mc.getWindow().getGuiScaledHeight() - 44;
+				int guiScale = mc.getWindow().getGuiScale();
+				setMouse(mc, x * guiScale, y * guiScale);
+			});
+			context.waitTicks(2);
+			context.runOnClient(mc -> setMouse(mc, mouse(mc, "xpos"), mouse(mc, "ypos")));
+			shot(context, "badges-hover-scale" + scale);
+			parkCursor(context);
+			context.setScreen(() -> null);
+		}
+		context.runOnClient(mc -> mc.gui.hud.getChat().clearMessages(false));
+		setScale(context, 2);
+	}
+
+	// chat hover reads MouseHandler, not glfw alone
+	private static void setMouse(Minecraft mc, double x, double y) {
+		GLFW.glfwSetCursorPos(mc.getWindow().handle(), x, y);
+		try {
+			for (String name : new String[]{"xpos", "ypos"}) {
+				Field field = MouseHandler.class.getDeclaredField(name);
+				field.setAccessible(true);
+				field.setDouble(mc.mouseHandler, name.equals("xpos") ? x : y);
+			}
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
+		}
+	}
+
+	private static double mouse(Minecraft mc, String name) {
+		try {
+			Field field = MouseHandler.class.getDeclaredField(name);
+			field.setAccessible(true);
+			return field.getDouble(mc.mouseHandler);
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
+		}
+	}
+
+	// as hypixel sends it, a piece per style
+	private static Component prinsesAllChat() {
+		Style card = Style.EMPTY.withHoverEvent(new HoverEvent.ShowText(Component.literal("§b[MVP§a+§b] Prinses§f\n\n§7SkyBlock Level: §8[§d338§8]")));
+		return Component.empty()
+				.append(Component.literal("[").withStyle(ChatFormatting.DARK_GRAY))
+				.append(Component.literal("338").withStyle(ChatFormatting.LIGHT_PURPLE))
+				.append(Component.literal("] ").withStyle(ChatFormatting.DARK_GRAY))
+				.append(Component.literal("α ").withStyle(ChatFormatting.GRAY))
+				.append(Component.literal("[MVP").setStyle(card.withColor(ChatFormatting.AQUA)))
+				.append(Component.literal("+").setStyle(card.withColor(ChatFormatting.GREEN)))
+				.append(Component.literal("] Prinses").setStyle(card.withColor(ChatFormatting.AQUA)))
+				.append(Component.literal(": fiesta flask").withStyle(ChatFormatting.WHITE));
 	}
 
 	private static SessionSummary biggestSession(ClientGameTestContext context) {
