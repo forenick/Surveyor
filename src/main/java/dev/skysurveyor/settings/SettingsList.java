@@ -88,7 +88,7 @@ public final class SettingsList {
 	private static final Unused NO_AUTO = new Unused(s -> s.dev().autoRecord() == AutoRecord.OFF, null, true);
 
 	public static final List<Category> CATEGORIES = List.of(
-			new Category(MONEY, "Coins", "money_icon", "How your drops are counted as coins, in the journal and on the HUD.", List.of(
+			new Category(MONEY, "Coins", "gold_nugget", "How your drops are counted as coins, in the journal and on the HUD.", List.of(
 					new Section("Profile", List.of(
 							new Toggle("Ironman", "For Ironman profiles. Gems count as Fine, metal as Tungsten or Umber. Items with no NPC "
 									+ "price show no coins. Keys and campfires cost nothing. The Selling, Gems and Metal settings are not used.",
@@ -133,7 +133,7 @@ public final class SettingsList {
 											new Option<>(OldShafts.THAT_DAY, "That day's", "The prices saved when each shaft ended."),
 											new Option<>(OldShafts.TODAY, "Today's", "Every shaft at the latest prices.")),
 									s -> s.money().oldShafts(), (s, v) -> s.withMoney(s.money().withOldShafts(v))))))),
-			new Category(SHAFT, "In a shaft", "shaft_icon", "What Surveyor shows when you enter and leave a shaft.", List.of(
+			new Category(SHAFT, "In a shaft", "minecart", "What Surveyor shows when you enter and leave a shaft.", List.of(
 					new Section("Entering", List.of(
 							new Toggle("Entry title", "A title when you enter a shaft: its type, corpses, fossil and Mayhem buff, "
 									+ "each as soon as the game shows it.",
@@ -171,7 +171,7 @@ public final class SettingsList {
 							new Number("Toast time", "How long the card stays. Minecraft's Notification Time setting stretches it.",
 									"How long the card stays.", "s", SummarySettings.MIN_SECONDS, SummarySettings.MAX_SECONDS,
 									s -> s.summary().seconds(), (s, v) -> s.withSummary(s.summary().withSeconds(v)), NO_TOAST))))),
-			new Category(JOURNAL, "Journal", "journal_icon", "The journal screen and the Calculator tab.", List.of(
+			new Category(JOURNAL, "Journal", "writable_book", "The journal screen and the Calculator tab.", List.of(
 					new Section("Overview", List.of(
 							new Toggle("Group by day", "Sessions sit under a row per day with that day's totals.",
 									"Sessions sit under a row per day with that day's totals.", "One row per session.",
@@ -188,11 +188,11 @@ public final class SettingsList {
 									new Option<>(MinedShafts.NEWEST_10, "Newest 10", "Steadier. New gear shows after about 6."),
 									new Option<>(MinedShafts.RANGE, "The range", "The sessions picked on the Calculator tab, like your spawn numbers.")),
 									s -> s.calculator().minedShafts(), (s, v) -> s.withCalculator(s.calculator().withMinedShafts(v))))))),
-			new Category(HUD, "HUD", "move_icon", "The boxes on your screen while you play.", List.of(
+			new Category(HUD, "HUD", "item_frame", "The boxes on your screen while you play.", List.of(
 					new Section("Boxes", List.of(
 							new Action(EDIT_HUD, "Edit HUD", "The HUD has its own editor. The movable toast is placed there too. /sv hud opens it.",
 									"Move boxes, pick their lines and colours, add presets.", "Open the editor"))))),
-			new Category(DEV, "Bug reports", "dev_icon", "For reporting a bug and for testing. You can leave these alone.", List.of(
+			new Category(DEV, "Bug reports", "spider_eye", "For reporting a bug and for testing. You can leave these alone.", List.of(
 					new Section("Report a bug", List.of(
 							new Action(COPY_DEBUG, "Copy debug info", "Copies versions, your mods, changed settings, errors and data file sizes, "
 									+ "to paste into a GitHub issue. No names, chat or coordinates.",

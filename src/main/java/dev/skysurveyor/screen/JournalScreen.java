@@ -158,11 +158,6 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private static final int SIDE_MIN_WIDTH = 560;
 	private static final int STRIP_WIDTH = 12;
 	private static final int SIDE_PADDING = 3;
-	private static final Identifier OVERVIEW_ICON = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/overview_icon.png");
-	private static final Identifier STATS_ICON = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/stats_icon.png");
-	private static final Identifier GUIDE_ICON = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/guide_icon.png");
-	static final Identifier SETTINGS_ICON = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/settings_icon.png");
-	private static final Identifier MOVE_ICON = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/move_icon.png");
 	// dark ones got lost on the panel
 	private static final Identifier PREV_ARROW_LIGHT = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/prev_arrow_light.png");
 	private static final Identifier OPEN_ARROW_LIGHT = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/open_arrow_light.png");
@@ -539,10 +534,10 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		LabelComponent title = label("§fShaft §bJournal");
 		title.horizontalSizing(Sizing.fixed(font.width("Shaft Journal")));
 		title.margins(Insets.of(0, 0, 2, 8));
-		List<ButtonComponent> tabs = List.of(tabButton("Overview", Tab.OVERVIEW), tabButton("Stats", Tab.STATS), tabButton("Calculator §7(WIP)", Tab.GUIDE));
-		IconButton editHud = new IconButton(Component.literal("Edit HUD"), MOVE_ICON, 8, 8,
+		List<ButtonComponent> tabs = tabs(true);
+		IconButton editHud = IconButton.item(Component.literal("Edit HUD"), ItemSprite.ITEM_FRAME,
 				b -> minecraft.gui.setScreen(new EditHudScreen(this, Surveyor.HUD)));
-		IconButton settings = new IconButton(Component.literal("§fSettings"), SETTINGS_ICON, 8, 8,
+		IconButton settings = IconButton.item(Component.literal("§fSettings"), ItemSprite.REPEATER,
 				b -> minecraft.gui.setScreen(new SettingsScreen(this)));
 		settings.margins(Insets.left(6));
 		List<UIComponent> items = new ArrayList<>(tabs);
@@ -554,6 +549,13 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			// 480 wide: no title so date fits
 			showTitle = navRoom(withTitle(items, title)) >= date;
 			if (showTitle) items = withTitle(items, title);
+			else if (navRoom(items) < date) {
+				// 16 wide icons at 480: date needs the (WIP) room
+				tabs = tabs(false);
+				items = new ArrayList<>(tabs);
+				items.add(settings);
+				items.add(editHud);
+			}
 		} else if (navRoom(withTitle(items, title)) + 2 * ARROW_WIDTH + 2 * BAR_GAP >= 0) {
 			items = withTitle(items, title);
 		} else {
@@ -579,6 +581,10 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		return bar;
 	}
 
+	private List<ButtonComponent> tabs(boolean wip) {
+		return List.of(tabButton("Overview", Tab.OVERVIEW), tabButton("Stats", Tab.STATS), tabButton(wip ? "Calculator §7(WIP)" : "Calculator", Tab.GUIDE));
+	}
+
 	private static List<UIComponent> withTitle(List<UIComponent> items, UIComponent title) {
 		List<UIComponent> all = new ArrayList<>(items);
 		all.addFirst(title);
@@ -599,11 +605,11 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private ButtonComponent tabButton(String name, Tab target) {
 		Component text = Component.literal((tab == target ? "§e" : "§f") + name);
 		Identifier icon = switch (target) {
-			case OVERVIEW -> OVERVIEW_ICON;
-			case STATS -> STATS_ICON;
-			case GUIDE -> GUIDE_ICON;
+			case OVERVIEW -> ItemSprite.CLOCK;
+			case STATS -> ItemSprite.XP_BOTTLE;
+			case GUIDE -> ItemSprite.COMPARATOR;
 		};
-		IconButton button = new IconButton(text, icon, 9, 8, b -> {
+		IconButton button = IconButton.item(text, icon, b -> {
 			viewing = false;
 			stripOpen = false;
 			touched = true;

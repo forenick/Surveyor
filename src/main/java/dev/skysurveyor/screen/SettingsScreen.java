@@ -1,13 +1,11 @@
 package dev.skysurveyor.screen;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 
-import com.mojang.blaze3d.platform.NativeImage;
 import io.wispforest.owo.ui.base.BaseOwoScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.ColorPickerComponent;
@@ -92,7 +90,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	private static final Identifier SEARCH_ICON = icon("search_icon");
 	private static final Identifier RESET_ICON = icon("reset_icon");
 	private static final Identifier RESET_ALL_ICON = icon("reset_red_icon");
-	private static final Map<Identifier, Integer> ICON_WIDTHS = new HashMap<>();
 
 	private final Screen parent;
 	private Settings settings = Surveyor.SETTINGS.get();
@@ -261,7 +258,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		title.gap(3);
 		title.verticalAlignment(VerticalAlignment.CENTER);
 		title.margins(Insets.left(2));
-		title.child(UIComponents.texture(JournalScreen.SETTINGS_ICON, 0, 0, 8, 8, 8, 8));
+		title.child(ItemSprite.component(ItemSprite.REPEATER));
 		title.child(label(width <= STACK_WIDTH ? "§fSettings" : "§fSurveyor §7Settings"));
 		bar.child(title);
 		bar.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.content()));
@@ -285,7 +282,8 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 
 	// fits "Bug reports 1" in the vanilla font
 	private int sideWidth() {
-		return width <= 640 ? 104 : 116;
+		// +8 for the 16 wide item icons
+		return width <= 640 ? 112 : 124;
 	}
 
 	private boolean pane() {
@@ -363,7 +361,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			int hits = searching() ? c.matching(query).settings().size() : 0;
 			int changed = c.changed(settings);
 			boolean on = !searching() && c.id().equals(category);
-			FlowLayout row = clickRow(16, on, () -> {
+			FlowLayout row = clickRow(18, on, () -> {
 				category = c.id();
 				query = "";
 				search.setValue("");
@@ -373,16 +371,11 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			});
 			row.padding(Insets.horizontal(4));
 			row.gap(4);
-			// fixed 8 wide so names line up
-			FlowLayout iconBox = UIContainers.horizontalFlow(Sizing.fixed(8), Sizing.fixed(8));
-			Identifier icon = icon(c.icon());
-			int iconWidth = iconWidth(icon);
-			iconBox.child(UIComponents.texture(icon, 0, 0, iconWidth, 8, iconWidth, 8));
-			row.child(iconBox);
+			row.child(ItemSprite.component(ItemSprite.item(c.icon())));
 			boolean dim = searching() ? hits == 0 : c.apart() && !on;
 			String number = searching() ? hits > 0 ? "§7" + hits : "" : changed > 0 ? "§e" + changed : "";
 			// one line, clipped if the count leaves no room
-			int room = sideWidth() - 2 * SIDE_PADDING - 8 - 8 - 4 - 4 - (number.isEmpty() ? 0 : 4 + font.width(number));
+			int room = sideWidth() - 2 * SIDE_PADDING - 8 - ItemSprite.SIZE - 4 - 4 - (number.isEmpty() ? 0 : 4 + font.width(number));
 			row.child(label((on ? "§e" : dim ? "§8" : "§f") + ScreenParts.clip(font, c.name(), room)));
 			row.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
 			if (!number.isEmpty()) {
@@ -684,17 +677,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			lines = ScreenParts.pick(all, mouseX, mouseY, UIComponent::hasParent);
 		}
 		if (lines != null) graphics.setTooltipForNextFrame(font, lines, ScreenParts.FIT, mouseX, mouseY, true);
-	}
-
-	// read once, journal_icon is 7 wide
-	private int iconWidth(Identifier icon) {
-		return ICON_WIDTHS.computeIfAbsent(icon, id -> {
-			try (var in = minecraft.getResourceManager().open(id); NativeImage image = NativeImage.read(in)) {
-				return Math.min(8, image.getWidth());
-			} catch (Exception e) {
-				return 8;
-			}
-		});
 	}
 
 	private int controlWidth(Setting setting) {

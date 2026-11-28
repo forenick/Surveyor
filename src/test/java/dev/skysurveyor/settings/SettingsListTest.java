@@ -34,11 +34,11 @@ class SettingsListTest {
 		}
 	}
 
-	// new category w/o its png = page crashes on open
+	// typo = missing texture purple
 	@Test
 	void everyCategoryHasAnIcon() {
 		for (Category c : SettingsList.CATEGORIES) {
-			assertNotNull(SettingsListTest.class.getResource("/assets/skysurveyor/textures/gui/" + c.icon() + ".png"), c.name());
+			assertNotNull(SettingsListTest.class.getResource("/assets/minecraft/textures/item/" + c.icon() + ".png"), c.name());
 		}
 	}
 

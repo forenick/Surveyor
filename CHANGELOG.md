@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.5
+
+- Tabs, buttons and settings categories use Minecraft item icons.
+
 ### 0.28.0-alpha.4
 
 - Math screen: In a shaft starts updating when you enter a shaft with it open.

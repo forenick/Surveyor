@@ -51,6 +51,7 @@ import dev.skysurveyor.hud.HudLayout.Box;
 import dev.skysurveyor.hud.HudLayout.Line;
 import dev.skysurveyor.hud.HudLayout.ShowAs;
 import dev.skysurveyor.journal.ToastText;
+import dev.skysurveyor.screen.ItemSprite;
 import dev.skysurveyor.screen.ModScreen;
 import dev.skysurveyor.screen.PackButton;
 import dev.skysurveyor.screen.ScreenParts;
@@ -119,7 +120,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			{Anchor.START, Anchor.END}, {Anchor.END, Anchor.END}, {Anchor.MIDDLE, Anchor.END}, {Anchor.MIDDLE, Anchor.MIDDLE}};
 
 	private static final String HIDDEN_NOTE = "hidden";
-	private static final Identifier MOVE_ICON = EditorParts.icon("move_icon");
 	private static final Identifier RESET_ALL_ICON = EditorParts.icon("reset_red_icon");
 	private static final String TAG = "hidden here";
 	// display choice
@@ -268,7 +268,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		toolbarTitle.verticalAlignment(VerticalAlignment.CENTER);
 		toolbarTitle.margins(Insets.of(0, 0, 2, 6));
 		// same icon as the journal's Edit HUD button
-		toolbarTitle.child(UIComponents.texture(MOVE_ICON, 0, 0, 8, 8, 8, 8));
+		toolbarTitle.child(ItemSprite.component(ItemSprite.ITEM_FRAME));
 		toolbarTitle.child(label("§fEdit §bHUD"));
 		toolbar.child(toolbarTitle);
 		undoButton = undoButton(false, b -> undo(false));
