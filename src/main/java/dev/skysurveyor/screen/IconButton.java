@@ -20,13 +20,13 @@ final class IconButton extends PackButton {
 	private Identifier icon;
 	private final int iconWidth;
 	private final int iconHeight;
-	private final boolean item;
+	private final ItemSprite item;
 
 	IconButton(Component message, Identifier icon, int iconWidth, int iconHeight, Consumer<ButtonComponent> onPress) {
-		this(message, icon, iconWidth, iconHeight, false, onPress);
+		this(message, icon, iconWidth, iconHeight, null, onPress);
 	}
 
-	private IconButton(Component message, Identifier icon, int iconWidth, int iconHeight, boolean item, Consumer<ButtonComponent> onPress) {
+	private IconButton(Component message, Identifier icon, int iconWidth, int iconHeight, ItemSprite item, Consumer<ButtonComponent> onPress) {
 		super(message, onPress);
 		this.icon = icon;
 		this.iconWidth = iconWidth;
@@ -35,8 +35,8 @@ final class IconButton extends PackButton {
 		horizontalSizing(Sizing.fixed(Minecraft.getInstance().font.width(message) + iconWidth + gap() + 12));
 	}
 
-	static IconButton item(Component message, Identifier sprite, Consumer<ButtonComponent> onPress) {
-		return new IconButton(message, sprite, ItemSprite.SIZE, ItemSprite.SIZE, true, onPress);
+	static IconButton item(Component message, ItemSprite sprite, Consumer<ButtonComponent> onPress) {
+		return new IconButton(message, null, ItemSprite.SIZE, ItemSprite.SIZE, sprite, onPress);
 	}
 
 	void icon(Identifier value) {
@@ -55,7 +55,7 @@ final class IconButton extends PackButton {
 		int color = active ? 0xFFFFFFFF : 0xFFA0A0A0;
 		int x = getX() + (width - iconWidth - gap() - font.width(getMessage())) / 2;
 		int y = getY() + (height - 8) / 2;
-		if (item) ItemSprite.draw(graphics, icon, x, getY() + (height - iconHeight) / 2, iconWidth);
+		if (item != null) item.draw(graphics, x, getY() + (height - iconHeight) / 2, iconWidth);
 		else graphics.blit(RenderPipelines.GUI_TEXTURED, icon, x, y, 0, 0, iconWidth, iconHeight, iconWidth, iconHeight);
 		graphics.text(font, getMessage(), x + iconWidth + GAP, y, color, textShadow);
 		// cast via Object, mixin accessor

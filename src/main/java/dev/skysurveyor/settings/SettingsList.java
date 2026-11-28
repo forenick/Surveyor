@@ -29,7 +29,7 @@ public final class SettingsList {
 	public record Section(String name, List<Setting> settings) {
 	}
 
-	// icon = textures/gui/<icon>.png. apart = under the line at the bottom
+	// icon = item sprite name. apart = under the line at the bottom
 	public record Category(String id, String name, String icon, String description, List<Section> sections, boolean apart) {
 		public Category(String id, String name, String icon, String description, List<Section> sections) {
 			this(id, name, icon, description, sections, false);
@@ -188,7 +188,7 @@ public final class SettingsList {
 									new Option<>(MinedShafts.NEWEST_10, "Newest 10", "Steadier. New gear shows after about 6."),
 									new Option<>(MinedShafts.RANGE, "The range", "The sessions picked on the Calculator tab, like your spawn numbers.")),
 									s -> s.calculator().minedShafts(), (s, v) -> s.withCalculator(s.calculator().withMinedShafts(v))))))),
-			new Category(HUD, "HUD", "item_frame", "The boxes on your screen while you play.", List.of(
+			new Category(HUD, "HUD", "armor_stand", "The boxes on your screen while you play.", List.of(
 					new Section("Boxes", List.of(
 							new Action(EDIT_HUD, "Edit HUD", "The HUD has its own editor. The movable toast is placed there too. /sv hud opens it.",
 									"Move boxes, pick their lines and colours, add presets.", "Open the editor"))))),

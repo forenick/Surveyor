@@ -268,7 +268,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		toolbarTitle.verticalAlignment(VerticalAlignment.CENTER);
 		toolbarTitle.margins(Insets.of(0, 0, 2, 6));
 		// same icon as the journal's Edit HUD button
-		toolbarTitle.child(ItemSprite.component(ItemSprite.ITEM_FRAME));
+		toolbarTitle.child(ItemSprite.ARMOR_STAND.component());
 		toolbarTitle.child(label("§fEdit §bHUD"));
 		toolbar.child(toolbarTitle);
 		undoButton = undoButton(false, b -> undo(false));

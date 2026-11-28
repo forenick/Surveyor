@@ -535,9 +535,9 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		title.horizontalSizing(Sizing.fixed(font.width("Shaft Journal")));
 		title.margins(Insets.of(0, 0, 2, 8));
 		List<ButtonComponent> tabs = tabs(true);
-		IconButton editHud = IconButton.item(Component.literal("Edit HUD"), ItemSprite.ITEM_FRAME,
+		IconButton editHud = IconButton.item(Component.literal("Edit HUD"), ItemSprite.ARMOR_STAND,
 				b -> minecraft.gui.setScreen(new EditHudScreen(this, Surveyor.HUD)));
-		IconButton settings = IconButton.item(Component.literal("§fSettings"), ItemSprite.REPEATER,
+		IconButton settings = IconButton.item(Component.literal("§fSettings"), ItemSprite.COMMAND_BLOCK,
 				b -> minecraft.gui.setScreen(new SettingsScreen(this)));
 		settings.margins(Insets.left(6));
 		List<UIComponent> items = new ArrayList<>(tabs);
@@ -604,10 +604,10 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	private ButtonComponent tabButton(String name, Tab target) {
 		Component text = Component.literal((tab == target ? "§e" : "§f") + name);
-		Identifier icon = switch (target) {
-			case OVERVIEW -> ItemSprite.CLOCK;
-			case STATS -> ItemSprite.XP_BOTTLE;
-			case GUIDE -> ItemSprite.COMPARATOR;
+		ItemSprite icon = switch (target) {
+			case OVERVIEW -> ItemSprite.COMPASS;
+			case STATS -> ItemSprite.GOLDEN_PICKAXE;
+			case GUIDE -> ItemSprite.EMERALD;
 		};
 		IconButton button = IconButton.item(text, icon, b -> {
 			viewing = false;

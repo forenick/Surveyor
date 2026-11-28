@@ -258,7 +258,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		title.gap(3);
 		title.verticalAlignment(VerticalAlignment.CENTER);
 		title.margins(Insets.left(2));
-		title.child(ItemSprite.component(ItemSprite.REPEATER));
+		title.child(ItemSprite.COMMAND_BLOCK.component());
 		title.child(label(width <= STACK_WIDTH ? "§fSettings" : "§fSurveyor §7Settings"));
 		bar.child(title);
 		bar.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.content()));
@@ -371,7 +371,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			});
 			row.padding(Insets.horizontal(4));
 			row.gap(4);
-			row.child(ItemSprite.component(ItemSprite.item(c.icon())));
+			row.child(ItemSprite.item(c.icon()).component());
 			boolean dim = searching() ? hits == 0 : c.apart() && !on;
 			String number = searching() ? hits > 0 ? "§7" + hits : "" : changed > 0 ? "§e" + changed : "";
 			// one line, clipped if the count leaves no room

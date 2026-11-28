@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.6
+
+- New icons for Overview, Stats, Calculator, Settings and Edit HUD.
+
 ### 0.28.0-alpha.5
 
 - Tabs, buttons and settings categories use Minecraft item icons.
