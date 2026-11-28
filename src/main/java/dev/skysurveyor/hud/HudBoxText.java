@@ -33,6 +33,7 @@ public final class HudBoxText {
 	// label already says /h. \b for w/helmet
 	private static final Pattern SAYS_RATE = Pattern.compile("(?i)(/\\s*h(r|our)?\\b|per hour|hourly)");
 	private static final String PER_HOUR = "/h";
+	static final String PAUSED = " §7(paused)";
 	// items per source, display choice
 	private static final int SUB_ITEMS = 2;
 
@@ -222,7 +223,7 @@ public final class HudBoxText {
 		if (line.advancedMode()) {
 			HudExpr.Values values = values(data, example);
 			Map<String, String> colors = HudRules.colors(HudRules.parse(line.advancedRules()), values);
-			return free(box, line, line.advancedText(box), colors, data, example);
+			return free(box, line, line.advancedText(box), colors, data, example) + paused(line, data, example);
 		}
 		String label = "§" + (line.labelColor != null ? line.labelColor : box.labelColor) + (box.labelBold ? "§l" : "");
 		String color = line.valueColor != null ? line.valueColor : box.valueColor;
@@ -231,7 +232,14 @@ public final class HudBoxText {
 		String prefix = range == Range.SHAFT && !data.inShaft() ? lastShaft(line.prefix) : line.prefix;
 		String text = line.dash() && !data.inShaft() && hudValue.followsShaft(range) ? HudFormat.MISSING
 				: oncePerHour(line.prefix, text(hudValue, range, line.target(), line.format, data, example));
-		return label + prefix + "§" + color + styles + paint(text, color, styles);
+		return label + prefix + "§" + color + styles + paint(text, color, styles) + paused(line, data, example);
+	}
+
+	// "" = not paused or not a line that stops
+	static String paused(Line line, HudData data, boolean example) {
+		if (example || !data.paused()) return "";
+		HudValue value = line.hudValue();
+		return value == HudValue.SESSION_TIME || rate(value, line.range()) ? PAUSED : "";
 	}
 
 	static HudExpr.Values values(HudData data, boolean example) {

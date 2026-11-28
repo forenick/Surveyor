@@ -164,6 +164,20 @@ class HudPeriodsTest {
 		return HudBoxText.line(box, line, HudData.EXAMPLE, true);
 	}
 
+	@Test
+	void pausedLinesSaySo() {
+		Box box = new Box();
+		HudData paused = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults()).paused(true);
+		Line rate = new Line(HudValue.COINS, "Coins/h: ", true, 0);
+		rate.range = Range.PER_HOUR;
+		assertTrue(strip(HudBoxText.line(box, rate, paused, false)).endsWith("(paused)"));
+		assertTrue(strip(HudBoxText.line(box, new Line(HudValue.SESSION_TIME, "Time: ", true, 0), paused, false)).endsWith("(paused)"));
+		assertTrue(strip(HudBoxText.line(box, new Line(HudValue.SHAFTS_PER_HOUR, null, true, 0), paused, false)).endsWith("(paused)"));
+		assertFalse(strip(HudBoxText.line(box, new Line(HudValue.SESSION_SHAFTS, "Shafts: ", true, 0), paused, false)).contains("paused"));
+		assertFalse(strip(HudBoxText.line(box, rate, OUTSIDE, false)).contains("paused"));
+		assertFalse(strip(HudBoxText.line(box, rate, paused, true)).contains("paused"), "editor examples");
+	}
+
 	private static String strip(String text) {
 		return text.replaceAll("§.", "");
 	}

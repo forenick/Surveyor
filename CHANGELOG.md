@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.7
+
+- Session time and per hour numbers pause while you stand on the Base Camp spawn (setting, on by default).
+- /sv pause pauses your session anywhere.
+- Paused lines on the HUD say (paused).
+
 ### 0.28.0-alpha.6
 
 - New icons for Overview, Stats, Calculator, Settings and Edit HUD.

@@ -1903,7 +1903,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private static <T extends UIComponent> T breakTooltip(T component, long breakMillis) {
 		if (breakMillis <= 0) return component;
 		component.tooltip(List.of(Component.literal("§7Breaks left out: §f" + Format.duration(breakMillis)),
-				Component.literal("§8After " + Breaks.BREAK_MILLIS / 60_000 + " minutes without mining, time stops counting per hour")));
+				Component.literal("§8After " + Breaks.BREAK_MILLIS / 60_000 + " minutes without mining, or while paused, time stops counting per hour")));
 		return component;
 	}
 

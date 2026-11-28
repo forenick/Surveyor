@@ -37,6 +37,7 @@ public final class LiveJournal {
 	private final Stash stash;
 	private final PriceCheck priceCheck = new PriceCheck();
 	private final Breaks breaks;
+	private final Pauses pauses;
 	private final MiningNow meter;
 	private final FirstRunHint firstRun = new FirstRunHint();
 	private final LiveMoney money;
@@ -66,6 +67,7 @@ public final class LiveJournal {
 		outside = new OutsideMining(TextPatterns.defaults(), inMiningArea, journal::activeSession, this::onMining);
 		stash = new Stash(TextPatterns.defaults(), inMiningArea, journal::activeSession, savedStash::add);
 		breaks = new Breaks(inMiningArea, journal::activeSession, savedBreaks::add);
+		pauses = new Pauses(journal::activeSession, savedBreaks::add);
 		meter = new MiningNow(inMiningArea);
 		this.money = money;
 		this.settings = settings;
@@ -149,6 +151,26 @@ public final class LiveJournal {
 		Guard.run("breaks block hit", () -> breaks.onBlockHit(now));
 		Guard.run("mining meter block hit", () -> meter.onHit(now));
 		logTimerStart(wasRunning);
+	}
+
+	// atSpawn = setting on, in the mines, near the spot. client thread
+	public void onPauseTick(boolean atSpawn) {
+		long now = System.currentTimeMillis();
+		pauses.tick(now, atSpawn);
+		if (pauses.paused()) journal.keepAlive(now);
+	}
+
+	// true = paused now. client thread
+	public boolean togglePause() {
+		long now = System.currentTimeMillis();
+		boolean paused = pauses.toggle(now);
+		if (pauses.paused()) journal.keepAlive(now);
+		return paused;
+	}
+
+	// client thread
+	public boolean paused() {
+		return pauses.paused() && journal.activeSession(System.currentTimeMillis()) != null;
 	}
 
 	// local chat only, nothing sent. client thread
@@ -274,6 +296,8 @@ public final class LiveJournal {
 		List<BreakEntry> list = new ArrayList<>(trailing(paused, BreakEntry::sessionId, session));
 		BreakEntry current = breaks.current(now);
 		if (current != null && current.sessionId() == session.id()) list.add(current);
+		BreakEntry pause = pauses.current(now);
+		if (pause != null && pause.sessionId() == session.id()) list.add(pause);
 		return list;
 	}
 

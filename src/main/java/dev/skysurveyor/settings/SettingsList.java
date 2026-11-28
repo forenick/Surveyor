@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import dev.skysurveyor.journal.Pauses;
 import dev.skysurveyor.settings.CalculatorSettings.KeyLoot;
 import dev.skysurveyor.settings.CalculatorSettings.MinedShafts;
 import dev.skysurveyor.settings.DevSettings.AutoRecord;
@@ -176,6 +177,12 @@ public final class SettingsList {
 							new Toggle("Group by day", "Sessions sit under a row per day with that day's totals.",
 									"Sessions sit under a row per day with that day's totals.", "One row per session.",
 									s -> s.journal().byDay(), (s, v) -> s.withJournal(s.journal().withByDay(v))))),
+					new Section("Session", List.of(
+							new Toggle("Pause at Base Camp spawn", "Session time and per hour numbers stop while you stand on the "
+									+ "Base Camp spawn for " + Pauses.SPAWN_DELAY_MILLIS / 1000 + " seconds, and the session stays open. "
+									+ "/sv pause pauses anywhere.",
+									"Paused after " + Pauses.SPAWN_DELAY_MILLIS / 1000 + " s on the Base Camp spawn.", "Only /sv pause pauses.",
+									s -> s.journal().pauseAtSpawn(), (s, v) -> s.withJournal(s.journal().withPauseAtSpawn(v))))),
 					new Section("Calculator (WIP)", List.of(
 							new Choice<>("Key corpse loot", "What an Umber or Tungsten corpse's loot is worth on the Calculator tab and the HUD.", List.of(
 									new Option<>(KeyLoot.WIKI, "Wiki table", "The wiki's loot table at your prices."),

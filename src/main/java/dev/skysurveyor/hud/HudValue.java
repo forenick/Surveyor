@@ -101,7 +101,7 @@ public enum HudValue {
 		SHAFT("This shaft", "The shaft you're in. Outside a shaft, the last one"),
 		SESSION("Session", "This session. It ends after " + Journal.SESSION_GAP_MILLIS / 60_000
 				+ " min without mining in the Dwarven Mines or shafting"),
-		PER_HOUR("Per hour", "This session's amount per hour, breaks over " + Breaks.BREAK_MILLIS / 60_000 + " min left out"),
+		PER_HOUR("Per hour", "This session's amount per hour, breaks over " + Breaks.BREAK_MILLIS / 60_000 + " min and paused time left out"),
 		ALL_TIME("All-time", "Everything in your journal");
 
 		private final String displayName;
@@ -542,7 +542,7 @@ public enum HudValue {
 					+ "Needs the Pity widget in your tab list, else it shows -.";
 			case SINCE_LAST_SHAFT -> "Time since you left your last shaft. - while you're in one.";
 			case CORPSES_LOOTED -> "Corpses you looted of one type, like Lapis.";
-			case SESSION_TIME -> "How long this session has been going.";
+			case SESSION_TIME -> "How long this session has been going, paused time left out.";
 			case SHAFTS_TODAY -> "Shafts you finished today.";
 			case EFFICIENCY -> "Blocks you broke against the blocks nonstop mining at your speed would break. In a shaft from "
 					+ "your first gem block, in the tunnels since you left the last shaft. Starts over after 2 min without mining. "

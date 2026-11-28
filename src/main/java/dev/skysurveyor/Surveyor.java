@@ -48,6 +48,7 @@ import dev.skysurveyor.hud.EntryTitleOverlay;
 import dev.skysurveyor.hud.FossilWaypointRenderer;
 import dev.skysurveyor.hud.LiveHud;
 import dev.skysurveyor.journal.LiveJournal;
+import dev.skysurveyor.journal.Pauses;
 import dev.skysurveyor.mining.BlockWatch;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.recorder.AutoRecorder;
@@ -151,6 +152,7 @@ public class Surveyor implements ClientModInitializer {
 		SETTINGS.onChange((before, after) -> Guard.run("recorder settings", () -> RECORDER.onSettings(after)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("first run hint",
 				() -> JOURNAL.onTick(inMines())));
+		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("pause tick", () -> JOURNAL.onPauseTick(atSpawn(client))));
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath(MOD_ID, "hud"),
 				(graphics, delta) -> Guard.run("hud render", () -> HUD.render(graphics, delta)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("debug overlay tick", () -> DEBUG_OVERLAY.onTick(client)));
@@ -259,6 +261,7 @@ public class Surveyor implements ClientModInitializer {
 						.then(ClientCommands.literal("reload").executes(this::reloadPatterns)))
 				.then(ClientCommands.literal("session")
 						.then(ClientCommands.literal("new").executes(this::newSession)))
+				.then(ClientCommands.literal("pause").executes(this::togglePause))
 				.then(ClientCommands.literal("mark")
 						.then(ClientCommands.argument("note", StringArgumentType.greedyString())
 								.executes(this::mark)));
@@ -326,6 +329,13 @@ public class Surveyor implements ClientModInitializer {
 		client.gui.setScreen(settings ? new SettingsScreen(journal) : journal);
 	}
 
+	// base camp spawn, not in a shaft
+	private static boolean atSpawn(Minecraft client) {
+		if (client.player == null || !SETTINGS.get().journal().pauseAtSpawn()) return false;
+		if (!TRACKER.inMiningArea() || TRACKER.currentShaft() != null) return false;
+		return Pauses.nearSpawn(client.player.getX(), client.player.getY(), client.player.getZ());
+	}
+
 	// a shaft counts as the mines too
 	private static boolean inMines() {
 		return TRACKER.inMiningArea() || TRACKER.currentShaft() != null;
@@ -389,6 +399,13 @@ public class Surveyor implements ClientModInitializer {
 	private int newSession(CommandContext<FabricClientCommandSource> context) {
 		JOURNAL.newSession();
 		context.getSource().sendFeedback(Component.literal("§a[Surveyor] Started a new session."));
+		return 1;
+	}
+
+	private int togglePause(CommandContext<FabricClientCommandSource> context) {
+		boolean paused = JOURNAL.togglePause();
+		context.getSource().sendFeedback(Component.literal(paused ? "§e[Surveyor] Session paused. /sv pause again to go on."
+				: "§a[Surveyor] Session goes on."));
 		return 1;
 	}
 

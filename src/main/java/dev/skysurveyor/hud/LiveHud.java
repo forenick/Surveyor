@@ -347,7 +347,8 @@ public final class LiveHud {
 				.lastShaft(lastEntry, ShaftNames.defaults())
 				.money(new HudData.Money(shaftCoins, sessionCoins, coins.coins(), coins.shafts(), outsideSession, coins.outside(),
 						session == null ? null : session.id(), breakMillis, shaft != null ? shaftCoins : null))
-				.extra(extra(session, shaft, now, changes, wantPbs, metalTier))
+				.extra(extra(session, shaft, now, changes, wantPbs, metalTier, breaks))
+				.paused(journal.paused())
 				.pity(pity)
 				.efficiency(journal.efficiency(now))
 				.freezeIn(freezeIn(shaft, now))
@@ -507,7 +508,8 @@ public final class LiveHud {
 		return recentSpawns;
 	}
 
-	private HudData.Extra extra(Journal.Session session, Shaft shaft, long now, int changes, boolean wantPbs, int metalTier) {
+	private HudData.Extra extra(Journal.Session session, Shaft shaft, long now, int changes, boolean wantPbs, int metalTier,
+			List<BreakEntry> breaks) {
 		ShaftNames names = ShaftNames.defaults();
 		JournalEntry first = journal.firstEntry();
 		if (journal.entryCount() != dryEntries || first != dryFirst) {
@@ -518,7 +520,8 @@ public final class LiveHud {
 		String inType = shaft == null || shaft.id() == null ? null : shaft.id().type();
 		Map<String, Long> dry = new HashMap<>();
 		savedDry.forEach((type, count) -> dry.put(HudValue.targetTag(names.name(type)), PersonalBests.liveDry(count, type, shaft != null, inType)));
-		Long sessionMillis = session == null ? null : Math.max(0, now - session.id());
+		// paused time left out, breaks not
+		Long sessionMillis = session == null ? null : Math.max(0, now - session.id() - Breaks.paused(breaks, session.id(), now));
 		Long since = shaft != null || lastEntry == null ? null : Math.max(0, now - lastEntry.endedAt());
 		LocalDate today = LocalDate.now();
 		if (!today.equals(todayDate) || todayEntries != journal.entryCount()) {

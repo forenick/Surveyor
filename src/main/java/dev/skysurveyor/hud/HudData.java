@@ -49,6 +49,8 @@ public final class HudData {
 
 	private long now;
 	private boolean inShaft;
+	// session time + rates on hold
+	private boolean paused;
 	// null = none
 	private Character shaftColor;
 	private SessionTotals session = SessionTotals.NONE;
@@ -69,6 +71,15 @@ public final class HudData {
 
 	public boolean inShaft() {
 		return inShaft;
+	}
+
+	public boolean paused() {
+		return paused;
+	}
+
+	public HudData paused(boolean value) {
+		paused = value;
+		return this;
 	}
 
 	public Character shaftColor() {

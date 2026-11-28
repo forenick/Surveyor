@@ -258,7 +258,7 @@ class OldConfigTest {
 		assertFalse(summary.has("style"));
 	}
 
-	// 0.22.0-alpha.15 first start, key order + layout. new at the end: metalTier 0.23.0, ownMetal 0.24.0, charts 0.24.0-alpha.12, dev 0.26.0-alpha.3, entryTitle alpha.23, waypoints alpha.24, statsRange 0.27.0-alpha.39
+	// 0.22.0-alpha.15 first start, key order + layout. new at the end: metalTier 0.23.0, ownMetal 0.24.0, charts 0.24.0-alpha.12, dev 0.26.0-alpha.3, entryTitle alpha.23, waypoints alpha.24, statsRange 0.27.0-alpha.39, pauseAtSpawn 0.28.0-alpha.7
 	@Test
 	void newFileLooksTheSame(@TempDir Path tmp) throws Exception {
 		new ConfigFile(tmp).reloadIfChanged();
@@ -278,7 +278,8 @@ class OldConfigTest {
 				    "byDay": true,
 				    "spawnChart": "bars",
 				    "coinChart": "bars",
-				    "statsRange": "all_time"
+				    "statsRange": "all_time",
+				    "pauseAtSpawn": true
 				  },
 				  "summary": {
 				    "show": "toast",
@@ -305,7 +306,7 @@ class OldConfigTest {
 				}""", Files.readString(tmp.resolve("config.json")));
 	}
 
-	// ranges since 0.27.0-alpha.39: every older file has neither key
+	// ranges since 0.27.0-alpha.39: older files have neither key
 	@TestFactory
 	Stream<DynamicTest> oldFilesOpenOnTheOldRanges() {
 		return OldSaves.withFile("config.json").stream().map(dir -> DynamicTest.dynamicTest(dir.getFileName().toString(), () -> {
@@ -328,6 +329,9 @@ class OldConfigTest {
 			assertEquals("since_patch", saved.getAsJsonObject("calculator").get("range").getAsString());
 			// the calculator section is rewritten whole, a moved crystal key (alpha.19) is the one thing that changes
 			JsonObject kept = old.deepCopy();
+			// files since alpha.39 can have them, they change on purpose here
+			if (kept.has("journal") && kept.getAsJsonObject("journal").has("statsRange")) kept.getAsJsonObject("journal").addProperty("statsRange", "last_7_days");
+			if (kept.has("calculator") && kept.getAsJsonObject("calculator").has("range")) kept.getAsJsonObject("calculator").addProperty("range", "since_patch");
 			if (kept.has("calculator") && kept.getAsJsonObject("calculator").has("typed")) {
 				JsonObject typed = kept.getAsJsonObject("calculator").getAsJsonObject("typed");
 				for (String key : List.copyOf(typed.keySet())) {
@@ -405,6 +409,25 @@ class OldConfigTest {
 		assertEquals(1, journal.get("later").getAsInt());
 		assertFalse(journal.get("byDay").getAsBoolean());
 		assertEquals(List.of("byDay", "later", "coinChart", "statsRange"), List.copyOf(journal.keySet()));
+	}
+
+	// pauseAtSpawn since 0.28.0-alpha.7: missing = on, only written once off
+	@Test
+	void pauseAtSpawnIsOnTillTurnedOff(@TempDir Path tmp) throws Exception {
+		Path file = tmp.resolve("config.json");
+		Files.writeString(file, "{\"journal\": {\"byDay\": false}}");
+		ConfigFile config = new ConfigFile(tmp);
+		config.reloadIfChanged();
+		JournalSettings before = config.get().journal();
+		assertTrue(before.pauseAtSpawn());
+		config.save(ConfigSection.JOURNAL, before, before.withCoinChart(JournalSettings.ChartType.LINE));
+		assertFalse(Files.readString(file).contains("pauseAtSpawn"), "not written while on");
+		JournalSettings now = config.get().journal();
+		config.save(ConfigSection.JOURNAL, now, now.withPauseAtSpawn(false));
+		ConfigFile reloaded = new ConfigFile(tmp);
+		reloaded.reloadIfChanged();
+		assertFalse(reloaded.get().journal().pauseAtSpawn());
+		assertFalse(reloaded.get().journal().byDay());
 	}
 
 	// a section gson cant read keeps its last values, the others still load
