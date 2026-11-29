@@ -51,6 +51,7 @@ public final class HudData {
 	private boolean inShaft;
 	// session time + rates on hold
 	private boolean paused;
+	private boolean effectsNote;
 	// null = none
 	private Character shaftColor;
 	private SessionTotals session = SessionTotals.NONE;
@@ -79,6 +80,16 @@ public final class HudData {
 
 	public HudData paused(boolean value) {
 		paused = value;
+		return this;
+	}
+
+	// effects widget missing from tab
+	public boolean effectsNote() {
+		return effectsNote;
+	}
+
+	public HudData effectsNote(boolean value) {
+		effectsNote = value;
 		return this;
 	}
 

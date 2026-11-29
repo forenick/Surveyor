@@ -102,6 +102,11 @@ public final class LiveEffects {
 		return timers.left(consumable);
 	}
 
+	// effects widget missing from tab
+	public boolean tabNote() {
+		return timers.tabNote();
+	}
+
 	// right-click, PASS always
 	public void onUse() {
 		lastUse = System.currentTimeMillis();
@@ -129,6 +134,8 @@ public final class LiveEffects {
 		if (tick % 10 == 0 && client.level != null) {
 			Component footer = ((PlayerTabOverlayAccessor) client.gui.hud.getTabList()).skysurveyor$getFooter();
 			if (footer != null) timers.onFooter(now, text.footer(TextUtil.toLegacy(footer)));
+			List<String> tab = GameText.tabListLines(client);
+			timers.onTab(now, onSkyblock, text.hasWidgets(tab), text.widget(tab));
 			screen(client);
 		}
 		if (loaded && (timers.version() != savedVersion || !timers.isEmpty() && onSkyblock && now - savedAt >= SAVE_EVERY_MILLIS)) {

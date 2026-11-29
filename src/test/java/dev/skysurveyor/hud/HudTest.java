@@ -1403,6 +1403,13 @@ class HudTest {
 		HudData potato = HudData.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults(), MetalYield.ENCHANTED)
 				.consumables(Map.of(Consumable.PRISTINE_POTATO, 61_000L));
 		assertEquals(List.of("§7Pristine Potato: §51:01"), HudBoxText.lines(box, potato, false));
+		assertEquals(HudBoxText.EFFECTS_NOTE, HudBoxText.lines(box, none.effectsNote(true), false), "note even w/o timers");
+		assertEquals(List.of("§7Pristine Potato: §51:01", HudBoxText.EFFECTS_NOTE.get(0), HudBoxText.EFFECTS_NOTE.get(1)),
+				HudBoxText.lines(box, potato.effectsNote(true), false));
+		assertFalse(HudBoxText.lines(HudLayout.presets().get(5).box().get(), none, false).contains(HudBoxText.EFFECTS_NOTE.get(0)),
+				"only boxes w/ a timer");
+		assertEquals(List.of(), HudBoxText.lines(box, none.effectsNote(true), true).stream().filter(HudBoxText.EFFECTS_NOTE::contains).toList(),
+				"not in the editor");
 	}
 
 	private static String json(Box box) {

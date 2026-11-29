@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -86,6 +87,7 @@ public final class LiveHud {
 	private final LiveMoney money;
 	private final LiveSettings settings;
 	private final Supplier<Map<Consumable, Long>> consumables;
+	private final BooleanSupplier effectsNote;
 	private HudLayout layout = HudLayout.firstStart();
 	// movable shaft toast, client thread only
 	private ToastText toast;
@@ -158,8 +160,9 @@ public final class LiveHud {
 	}
 
 	public LiveHud(LiveTracker tracker, LiveJournal journal, LiveMoney money, LiveSettings settings,
-			Supplier<Map<Consumable, Long>> consumables) {
+			Supplier<Map<Consumable, Long>> consumables, BooleanSupplier effectsNote) {
 		this.consumables = consumables;
+		this.effectsNote = effectsNote;
 		this.tracker = tracker;
 		this.journal = journal;
 		this.money = money;
@@ -358,6 +361,7 @@ public final class LiveHud {
 				.efficiencyTrack(journal.efficiencyTrack(now), shaft == null || shaft.id() == null ? null : usualEfficiency().get(shaft.id().type()))
 				.recentSpawns(recentSpawns())
 				.consumables(consumables.get())
+				.effectsNote(effectsNote.getAsBoolean())
 				.game(game(client, now));
 		drops(client, session, shaft, live, changes, miningCount);
 		prepared = null;

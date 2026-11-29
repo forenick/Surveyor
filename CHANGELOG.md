@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.17
+
+- Consumable timers follow the Effects widget in the tab list.
+- Consumables box says when the Effects widget is missing from the tab list.
+
 ### 0.28.0-alpha.16
 
 - Badges in chat and menus no longer change the text other mods read.

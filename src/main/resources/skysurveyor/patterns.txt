@@ -139,6 +139,12 @@ effect.line                 ^(?<effect>.+?) (?<level>[IVX]+) (?<time>(?:\d+[dhms
 effect.footer_start         ^Active Effects$
 # "You have 6 non-god effects." w/ a god potion, w/o one unconfirmed
 effect.footer_count         ^You have (?<count>\d+) (?:non-god |active )?effects?[.!]
+# tab effects widget, not there by default, added in /tab (rec 11-29). count = all incl god pot ones
+# " Chilled Pristine Potato I: 18m", " Cookie Buff: 4d". minutes rounded down
+effect.widget_start         ^Active Effects: \((?<count>\d+)\)$
+effect.widget_line          ^ (?<effect>.+?)(?: (?<level>[IVX]+))?: (?<time>(?:\d+[dhms] ?)+)$
+# column header, so the tab has skyblock widgets at all
+effect.tab_info             ^\s+Info$
 # /effects screen, unconfirmed, never opened in a rec
 # narrow on purpose, debug chat watch skips anything a pattern matches
 effect.screen               ^(?:Active |Potion )?Effects\b

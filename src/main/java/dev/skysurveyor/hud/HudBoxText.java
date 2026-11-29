@@ -37,6 +37,9 @@ public final class HudBoxText {
 	// items per source, display choice
 	private static final int SUB_ITEMS = 2;
 
+	// timers read the tab widget (nick 11-29)
+	static final List<String> EFFECTS_NOTE = List.of("§cEffects widget not in tab", "§7Turn it on in /tab, 5+ effects");
+
 	private HudBoxText() {
 	}
 
@@ -67,7 +70,17 @@ public final class HudBoxText {
 			HudRow row = row(box, line, data, example);
 			if (row != null) rows.add(row);
 		}
+		if (!example && data.effectsNote() && hasTimer(box)) {
+			for (String note : EFFECTS_NOTE) rows.add(HudRow.text(note));
+		}
 		return rows;
+	}
+
+	private static boolean hasTimer(Box box) {
+		for (Line line : box.lines) {
+			if (line.shown && line.hudValue() != null && line.hudValue().consumable() != null) return true;
+		}
+		return false;
 	}
 
 	// no data = the text line, so - still shows
