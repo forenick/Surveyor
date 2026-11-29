@@ -66,6 +66,34 @@ class PausesTest {
 	}
 
 	@Test
+	void otherKindTakingOverGetsItsOwnEntry() {
+		journal.newSession(0);
+		pauses.tick(MINUTE, true);
+		pauses.tick(MINUTE + 10 * SECOND, true);
+		pauses.toggle(2 * MINUTE);
+		// spawn still wins, no split
+		assertTrue(saved.isEmpty());
+		pauses.tick(3 * MINUTE, false);
+		assertEquals(List.of(new BreakEntry(1, 0, MINUTE, 3 * MINUTE, Pauses.SPAWN)), saved);
+		assertTrue(pauses.paused(), "manual still on");
+		pauses.toggle(4 * MINUTE);
+		assertEquals(new BreakEntry(1, 0, 3 * MINUTE, 4 * MINUTE, Pauses.MANUAL), saved.getLast());
+		assertFalse(pauses.paused());
+	}
+
+	@Test
+	void stopSavesTheOpenPauseAndTurnsManualOff() {
+		journal.newSession(0);
+		pauses.toggle(MINUTE);
+		pauses.stop(11 * MINUTE);
+		assertEquals(List.of(new BreakEntry(1, 0, MINUTE, 11 * MINUTE, Pauses.MANUAL)), saved);
+		assertFalse(pauses.paused());
+		assertFalse(pauses.manual());
+		pauses.stop(12 * MINUTE);
+		assertEquals(1, saved.size(), "nothing open, nothing saved");
+	}
+
+	@Test
 	void noSessionNothingSaved() {
 		pauses.toggle(MINUTE);
 		assertNull(pauses.current(2 * MINUTE));

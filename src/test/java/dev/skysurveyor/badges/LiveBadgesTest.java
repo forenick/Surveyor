@@ -135,15 +135,33 @@ class LiveBadgesTest {
 	}
 
 	@Test
-	void loreLinesInPlace() {
+	void loreLinesCopied() {
 		Component seller = Component.literal("§7Seller: §b[MVP§a+§b] Prinses");
 		Component other = Component.literal("§7Seller: §a[VIP] TunnelRat42");
 		Component name = Component.literal("§6Divan's Drill");
-		List<Component> lines = new ArrayList<>(List.of(name, seller, other));
-		badges.decorateLore(lines);
+		List<Component> in = List.of(name, seller, other);
+		List<Component> lines = badges.decorateLore(in);
+		assertSame(seller, in.get(1), "game's list untouched");
 		assertSame(name, lines.get(0));
 		assertEquals("§7Seller: §b[MVP§a+§b] Prinses [ ]", lines.get(1).getString());
 		assertSame(other, lines.get(2));
+		List<Component> none = List.of(name, other);
+		assertSame(none, badges.decorateLore(none));
+	}
+
+	@Test
+	void sameLineTwiceIsTheSameObject() {
+		Placement[] place = {Placement.AFTER};
+		LiveBadges memo = new LiveBadges(() -> place[0]);
+		Component tab = Component.literal("§8[§d338§8] §bPrinses §7α");
+		Component first = memo.decorateTab(tab);
+		assertSame(first, memo.decorateTab(Component.literal("§8[§d338§8] §bPrinses §7α")));
+		Component npc = Component.literal("Goblin ");
+		assertSame(npc, memo.decorateTab(npc));
+		Component npcAgain = Component.literal("Goblin ");
+		assertSame(npcAgain, memo.decorateTab(npcAgain), "callers own object when unchanged");
+		place[0] = Placement.FRONT;
+		assertEquals("[ ] §8[§d338§8] §bPrinses §7α", memo.decorateTab(tab).getString());
 	}
 
 	@Test
@@ -164,9 +182,8 @@ class LiveBadgesTest {
 				front.decorate(Component.literal("§2Guild > §b[MVP§a+§b] Prinses §3[Officer]§f: hi")).getString());
 		assertEquals("[ ] §8[§d338§8] §bPrinses §7α", front.decorateTab(Component.literal("§8[§d338§8] §bPrinses §7α")).getString());
 		// menus: in front of rank + name, not the whole line
-		List<Component> lines = new ArrayList<>(List.of(Component.literal("§7Seller: §b[MVP§a+§b] Prinses"),
+		List<Component> lines = front.decorateLore(List.of(Component.literal("§7Seller: §b[MVP§a+§b] Prinses"),
 				Component.literal("§r §bPrinses§f: §eArcher§b (§e37§b)")));
-		front.decorateLore(lines);
 		assertEquals("§7Seller: [ ] §7§b[MVP§a+§b] Prinses", lines.get(0).getString());
 		assertEquals("§r [ ] §bPrinses§f: §eArcher§b (§e37§b)", lines.get(1).getString());
 		UUID prinses = UUID.fromString("a50427ae-48e9-4dfa-b44e-f2814d58eda0");
@@ -181,8 +198,7 @@ class LiveBadgesTest {
 		// players click event stays on the name
 		assertEquals(TextUtil.hoverTexts(prinsesLine("Prinses")).getFirst(), TextUtil.hoverTexts(out).getFirst());
 		assertEquals("§8[§d338§8] [ ] §8§bPrinses §7α", beforeName.decorateTab(Component.literal("§8[§d338§8] §bPrinses §7α")).getString());
-		List<Component> lines = new ArrayList<>(List.of(Component.literal("§7Seller: §b[MVP§a+§b] Prinses")));
-		beforeName.decorateLore(lines);
+		List<Component> lines = beforeName.decorateLore(List.of(Component.literal("§7Seller: §b[MVP§a+§b] Prinses")));
 		assertEquals("§7Seller: §b[MVP§a+§b] [ ] §bPrinses", lines.get(0).getString());
 		UUID prinses = UUID.fromString("a50427ae-48e9-4dfa-b44e-f2814d58eda0");
 		Component tag = Component.empty().withStyle(ChatFormatting.AQUA).append(Component.literal("[MVP§a+§b] ")).append(Component.literal("Prinses"));

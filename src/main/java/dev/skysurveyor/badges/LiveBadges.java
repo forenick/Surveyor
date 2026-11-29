@@ -10,7 +10,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -45,6 +47,8 @@ public final class LiveBadges {
 	private static final String CACHE = "badges.json";
 	// display choice, the list is tiny
 	private static final int MAX_CHARS = 256 * 1024;
+	// display choice, tab list + a tooltip + nametags fit
+	private static final int MEMO_SIZE = 512;
 	// own colour, else the rank colour tints the sprite
 	private static final Style BADGE = Style.EMPTY.withColor(ChatFormatting.WHITE).withBold(false).withItalic(false)
 			.withUnderlined(false).withStrikethrough(false).withObfuscated(false);
@@ -60,6 +64,18 @@ public final class LiveBadges {
 	private volatile BadgeList list = builtIn();
 	private final KnownNames known = new KnownNames();
 	private final Supplier<Placement> placement;
+	// same line in = same line out, tab + tooltips + nametags ask every frame. client thread
+	private final Map<Memo, Component> memo = new LinkedHashMap<>(64, 0.75f, true) {
+		@Override
+		protected boolean removeEldestEntry(Map.Entry<Memo, Component> eldest) {
+			return size() > MEMO_SIZE;
+		}
+	};
+	// memo value for "line unchanged"
+	private static final Component NO_BADGE = Component.empty();
+	private BadgeList memoList;
+	private Placement memoPlacement;
+	private int memoKnown = -1;
 
 	public LiveBadges() {
 		this(() -> BadgeSettings.DEFAULTS.placement());
@@ -144,17 +160,49 @@ public final class LiveBadges {
 		return decorate(name, tab);
 	}
 
-	// tooltip lines, in place. recorder + effects read DataComponents.LORE, never these
-	public void decorateLore(List<Component> lines) {
-		if (list.isEmpty()) return;
+	// menu tooltip lines, same list back when theres no badge, else a copy
+	public List<Component> decorateLore(List<Component> lines) {
+		if (list.isEmpty()) return lines;
+		List<Component> copy = null;
 		for (int i = 0; i < lines.size(); i++) {
 			Component line = lines.get(i);
 			Component out = decorate(line, lore);
-			if (out != line) lines.set(i, out);
+			if (out == line) continue;
+			if (copy == null) copy = new ArrayList<>(lines);
+			copy.set(i, out);
 		}
+		return copy == null ? lines : copy;
+	}
+
+	private record Memo(NameFinder names, Component in, UUID uuid, String name) {
+	}
+
+	private Component memo(Memo key, Supplier<Component> work) {
+		BadgeList badges = list;
+		Placement now = placement.get();
+		int seen = known.version();
+		if (badges != memoList || now != memoPlacement || seen != memoKnown) {
+			memo.clear();
+			memoList = badges;
+			memoPlacement = now;
+			memoKnown = seen;
+		}
+		Component out = memo.get(key);
+		if (out == null) {
+			out = work.get();
+			memo.put(key, out == key.in() ? NO_BADGE : out);
+			return out;
+		}
+		// the callers own object back, they check w/ ==
+		return out == NO_BADGE ? key.in() : out;
 	}
 
 	private Component decorate(Component message, NameFinder names) {
+		if (list.isEmpty() || message == null) return message;
+		return memo(new Memo(names, message, null, null), () -> find(message, names));
+	}
+
+	private Component find(Component message, NameFinder names) {
 		BadgeList badges = list;
 		if (badges.isEmpty() || !plainText(message)) return message;
 		Pieces pieces = pieces(message);
@@ -169,7 +217,12 @@ public final class LiveBadges {
 		BadgeList.Holder holder = list.byUuid(uuid);
 		if (holder == null) return tag;
 		known.learn(uuid, name);
-		if (tag == null || !plainText(tag)) return tag;
+		if (tag == null) return null;
+		return memo(new Memo(null, tag, uuid, name), () -> nametag(tag, holder, name));
+	}
+
+	private Component nametag(Component tag, BadgeList.Holder holder, String name) {
+		if (!plainText(tag)) return tag;
 		Pieces pieces = pieces(tag);
 		if (pieces.texts().isEmpty()) return tag;
 		NameFinder.Spot front = new NameFinder.Spot(name, 0, 0, "", true);
@@ -248,7 +301,7 @@ public final class LiveBadges {
 	}
 
 	public static MutableComponent badge(Role role, String note) {
-		// empty fallback, copied chat + other mods' parsers see no extra word
+		// empty fallback, only ever on drawn copies so the brackets reach no parser
 		return Component.object(new AtlasSprite(AtlasIds.ITEMS, Identifier.parse(role.sprite)), Component.empty())
 				.setStyle(BADGE.withHoverEvent(card(role, note)));
 	}

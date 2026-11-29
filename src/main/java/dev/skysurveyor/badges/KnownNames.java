@@ -4,19 +4,28 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 
 // holders' current names, seen on player entities. chat + tab follow a rename this way
 public final class KnownNames {
 	private final Map<UUID, String> byUuid = new ConcurrentHashMap<>();
 	// lowercase
 	private final Map<String, UUID> byName = new ConcurrentHashMap<>();
+	// bumps on a change, badge memo clears on it
+	private final AtomicInteger version = new AtomicInteger();
 
 	// only call for holders, the map never grows past the list
 	public void learn(UUID uuid, String name) {
-		if (uuid == null || name == null || !name.matches("[A-Za-z0-9_]{1,16}")) return;
+		// every frame per holder, skip the regex when nothing changed
+		if (uuid == null || name == null || name.equals(byUuid.get(uuid)) || !name.matches("[A-Za-z0-9_]{1,16}")) return;
 		String old = byUuid.put(uuid, name);
 		if (old != null && !old.equalsIgnoreCase(name)) byName.remove(old.toLowerCase(Locale.ROOT), uuid);
 		byName.put(name.toLowerCase(Locale.ROOT), uuid);
+		version.incrementAndGet();
+	}
+
+	public int version() {
+		return version.get();
 	}
 
 	// null = no badge

@@ -15,13 +15,10 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
-import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.loader.api.FabricLoader;
@@ -148,13 +145,7 @@ public class Surveyor implements ClientModInitializer {
 		}));
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Guard.run("badges start",
 				() -> BADGES.start(DataFolder.in(client.gameDirectory.toPath()), Objects.requireNonNullElse(modVersion(), "dev"))));
-		// after the packet mixin, so detection + recorder never see a badge. a throw = line as it came
-		ClientReceiveMessageEvents.MODIFY_GAME.register((message, overlay) -> overlay ? message
-				: Guard.get("badges chat", () -> BADGES.decorate(message), () -> message));
-		// own late phase, other mods' tooltip listeners read the lines first
-		Identifier badgePhase = Identifier.fromNamespaceAndPath(MOD_ID, "badges");
-		ItemTooltipCallback.EVENT.addPhaseOrdering(Event.DEFAULT_PHASE, badgePhase);
-		ItemTooltipCallback.EVENT.register(badgePhase, (stack, context, flag, lines) -> Guard.run("badges lore", () -> BADGES.decorateLore(lines)));
+		// chat + menu badges only where drawn, ChatComponentMixin + AbstractContainerScreenMixin
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Guard.run("journal start", () -> JOURNAL.start(client)));
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Guard.run("hud start", () -> HUD.start(client)));
 		// before the hud, so it shows this ticks timers
@@ -417,7 +408,11 @@ public class Surveyor implements ClientModInitializer {
 	}
 
 	private int togglePause(CommandContext<FabricClientCommandSource> context) {
-		boolean paused = JOURNAL.togglePause();
+		Boolean paused = JOURNAL.togglePause();
+		if (paused == null) {
+			context.getSource().sendError(Component.literal("[Surveyor] No session running, nothing to pause."));
+			return 0;
+		}
 		context.getSource().sendFeedback(Component.literal(paused ? "§e[Surveyor] Session paused. /sv pause again to go on."
 				: "§a[Surveyor] Session goes on."));
 		return 1;

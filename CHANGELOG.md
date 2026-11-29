@@ -4,6 +4,13 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.16
+
+- Badges in chat and menus no longer change the text other mods read.
+- Paused time is kept when you quit while paused.
+- /sv pause only works during a session, and a new session starts unpaused.
+- Small badge speed and pause fixes.
+
 ### 0.28.0-alpha.15
 
 - Badge placement setting, at the front by default.

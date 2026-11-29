@@ -68,18 +68,34 @@ public final class Pauses {
 		return now > from ? new BreakEntry(BreakEntry.VERSION, current.id(), from, now, kind) : null;
 	}
 
+	// open pause saved + manual off, f.e. quit or a new session
+	public void stop(long now) {
+		manual = false;
+		if (pausedSince >= 0) end(now);
+	}
+
 	private void update(long now) {
 		boolean spawn = atSpawnSince >= 0 && now - atSpawnSince >= SPAWN_DELAY_MILLIS;
 		boolean paused = manual || spawn;
+		String want = spawn ? SPAWN : MANUAL;
 		if (paused && pausedSince < 0) {
 			// from landing, the wait only hides the flicker after a shaft
 			pausedSince = spawn ? atSpawnSince : now;
-			kind = spawn ? SPAWN : MANUAL;
+			kind = want;
+		} else if (paused && !want.equals(kind)) {
+			// other kind took over, own entry from here
+			end(now);
+			pausedSince = now;
+			kind = want;
 		} else if (!paused && pausedSince >= 0) {
-			BreakEntry ended = current(now);
-			if (ended != null) listener.accept(ended);
-			pausedSince = -1;
-			kind = null;
+			end(now);
 		}
+	}
+
+	private void end(long now) {
+		BreakEntry ended = current(now);
+		if (ended != null) listener.accept(ended);
+		pausedSince = -1;
+		kind = null;
 	}
 }

@@ -156,13 +156,16 @@ public final class LiveJournal {
 	// atSpawn = setting on, in the mines, near the spot. client thread
 	public void onPauseTick(boolean atSpawn) {
 		long now = System.currentTimeMillis();
+		// no session left, a manual pause never carries into the next
+		if (pauses.manual() && journal.activeSession(now) == null) pauses.stop(now);
 		pauses.tick(now, atSpawn);
 		if (pauses.paused()) journal.keepAlive(now);
 	}
 
-	// true = paused now. client thread
-	public boolean togglePause() {
+	// true = paused now, null = no session to pause. client thread
+	public Boolean togglePause() {
 		long now = System.currentTimeMillis();
+		if (!pauses.manual() && journal.activeSession(now) == null) return null;
 		boolean paused = pauses.toggle(now);
 		if (pauses.paused()) journal.keepAlive(now);
 		return paused;
@@ -315,10 +318,15 @@ public final class LiveJournal {
 	}
 
 	public void newSession() {
-		journal.newSession(System.currentTimeMillis());
+		long now = System.currentTimeMillis();
+		// old sessions pause saved, new one starts unpaused
+		pauses.stop(now);
+		journal.newSession(now);
 	}
 
 	public void close() {
+		// open pause, else its time counts again after a restart
+		Guard.run("pause close", () -> pauses.stop(System.currentTimeMillis()));
 		io.shutdown();
 		try {
 			if (!io.awaitTermination(5, TimeUnit.SECONDS)) LOGGER.warn("Journal writes did not finish in time");
