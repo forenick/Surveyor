@@ -5,20 +5,31 @@ import java.util.regex.Matcher;
 
 import dev.skysurveyor.detection.TextPatterns;
 
-// where a player chat line's sender name ends. works on the text pieces of a component,
+// where a players name ends in a chat or tab line. works on the text pieces of a component,
 // each piece may still hold § codes (hypixel sends both)
-public final class ChatNames {
+public final class NameFinder {
 	// piece = which text piece, at = char in it, carry = § codes to put before the rest
 	public record Spot(String name, int piece, int at, String carry) {
 	}
 
 	private final TextPatterns patterns;
+	// badge.chat or badge.tab
+	private final String key;
 
-	public ChatNames(TextPatterns patterns) {
+	public NameFinder(TextPatterns patterns, String key) {
 		this.patterns = patterns;
+		this.key = key;
 	}
 
-	// null = not a player chat line
+	public static NameFinder chat(TextPatterns patterns) {
+		return new NameFinder(patterns, "badge.chat");
+	}
+
+	public static NameFinder tab(TextPatterns patterns) {
+		return new NameFinder(patterns, "badge.tab");
+	}
+
+	// null = no player name here
 	public Spot find(List<String> pieces) {
 		int size = 0;
 		for (String text : pieces) size += text.length();
@@ -39,7 +50,7 @@ public final class ChatNames {
 				plain.append(text.charAt(i));
 			}
 		}
-		Matcher matcher = patterns.match("badge.chat", plain.toString());
+		Matcher matcher = patterns.match(key, plain.toString());
 		if (matcher == null) return null;
 		int last = matcher.end("name") - 1;
 		int piece = pieceOf[last];

@@ -10,17 +10,17 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 // all chat lines from rec 11-08 (legacy + its text pieces), party/guild/private made up, never recorded
-class ChatNamesTest {
-	private final ChatNames names = new ChatNames(TextPatterns.defaults());
+class NameFinderTest {
+	private final NameFinder names = NameFinder.chat(TextPatterns.defaults());
 
-	private ChatNames.Spot one(String legacy) {
+	private NameFinder.Spot one(String legacy) {
 		return names.find(List.of(legacy));
 	}
 
 	@Test
 	void allChatAsOneLegacyString() {
 		String line = "§8[§d338§8] §7α §b[MVP§a+§b] Prinses§f: fiesta flask";
-		ChatNames.Spot spot = one(line);
+		NameFinder.Spot spot = one(line);
 		assertEquals("Prinses", spot.name());
 		assertEquals(0, spot.piece());
 		assertEquals(line.indexOf("§f:"), spot.at());
@@ -31,7 +31,7 @@ class ChatNamesTest {
 	void allChatAsPieces() {
 		// how the component splits, one piece per style
 		List<String> pieces = List.of("[", "338", "] ", "α ", "[MVP", "+", "] Prinses", ": fiesta flask");
-		ChatNames.Spot spot = names.find(pieces);
+		NameFinder.Spot spot = names.find(pieces);
 		assertEquals("Prinses", spot.name());
 		assertEquals(6, spot.piece());
 		assertEquals("] Prinses".length(), spot.at());
@@ -59,7 +59,7 @@ class ChatNamesTest {
 	void ironmanSymbolStaysAfterTheBadge() {
 		// ♲ after the name like the is-holding lines (rec 11-15), chat w/ it unconfirmed
 		String line = "§8[§f55§8] §6[MVP§5++§6] Scathas§f §7♲§7: hi";
-		ChatNames.Spot spot = one(line);
+		NameFinder.Spot spot = one(line);
 		assertEquals("Scathas", spot.name());
 		assertEquals(line.indexOf("§f §7♲"), spot.at());
 	}
@@ -72,7 +72,7 @@ class ChatNamesTest {
 		assertEquals("Prinses", one("§dTo §b[MVP§a+§b] Prinses§7: hi").name());
 		assertEquals("Someone", one("§dFrom §7Someone§7: hi").name());
 		String guild = "§2Guild > §b[MVP§a+§b] Prinses §3[Officer]§f: hi";
-		ChatNames.Spot spot = one(guild);
+		NameFinder.Spot spot = one(guild);
 		assertEquals("Prinses", spot.name());
 		assertEquals(guild.indexOf(" §3[Officer]"), spot.at());
 	}
@@ -90,16 +90,16 @@ class ChatNamesTest {
 
 	@Test
 	void carryKeepsTheLastColourAndItsFormats() {
-		assertEquals("§b§l", ChatNames.carry("§8x §b§lname"));
-		assertEquals("", ChatNames.carry("§b§lx§r name"));
-		assertEquals("§a", ChatNames.carry("§l§ax"));
-		assertEquals("", ChatNames.carry("plain"));
+		assertEquals("§b§l", NameFinder.carry("§8x §b§lname"));
+		assertEquals("", NameFinder.carry("§b§lx§r name"));
+		assertEquals("§a", NameFinder.carry("§l§ax"));
+		assertEquals("", NameFinder.carry("plain"));
 	}
 
 	@Test
 	void codesDontRunAcrossPieces() {
 		// lone § at a piece end eats nothing in game
-		ChatNames.Spot spot = names.find(List.of("[20] Someone§", "b: hi"));
+		NameFinder.Spot spot = names.find(List.of("[20] Someone§", "b: hi"));
 		assertNull(spot);
 	}
 }

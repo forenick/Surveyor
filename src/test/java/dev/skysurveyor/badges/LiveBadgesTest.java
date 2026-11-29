@@ -77,4 +77,23 @@ class LiveBadgesTest {
 		Component translated = Component.translatable("chat.type.text", "Prinses", "hi");
 		assertSame(translated, badges.decorate(translated));
 	}
+
+	@Test
+	void tabNameGetsTheBadgeBeforeHypixelsSymbol() {
+		// team formatted entry: prefix, name, suffix (rec 11-08)
+		Component line = Component.empty().withStyle(ChatFormatting.AQUA)
+				.append(Component.literal("§8[§d338§8] §b"))
+				.append(Component.literal("Prinses"))
+				.append(Component.literal(" §7α"));
+		Component out = badges.decorateTab(line);
+		assertEquals("§8[§d338§8] §bPrinses  §7α", out.getString());
+		assertEquals(TextUtil.toLegacy(line).replace("Prinses", "Prinses§r §f\uFFFC"), TextUtil.toLegacy(out));
+		Component plain = Component.literal("§8[§d338§8] §bPrinses §6§l⸕");
+		// carry keeps the name colour on the rest
+		assertEquals("§8[§d338§8] §bPrinses §b §6§l⸕", badges.decorateTab(plain).getString());
+		// chat finder never runs on tab lines + other way round
+		assertSame(plain, badges.decorate(plain));
+		Component other = Component.literal("§8[§5393§8] §bTunnelRat42 §b§lᛝ§7♲");
+		assertSame(other, badges.decorateTab(other));
+	}
 }

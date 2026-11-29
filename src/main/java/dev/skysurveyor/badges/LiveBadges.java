@@ -30,7 +30,7 @@ import dev.skysurveyor.util.Guard;
 import dev.skysurveyor.util.Resources;
 import dev.skysurveyor.util.SafeWrite;
 
-// chat badges, docs/badges-design.md. only ever reads a public file, sends nothing about u
+// chat + tab list badges, docs/badges-design.md. only ever reads a public file, sends nothing about u
 public final class LiveBadges {
 	private static final Logger LOGGER = LoggerFactory.getLogger("Surveyor");
 	// repo root badges.json, the jar has the same file built in
@@ -44,7 +44,8 @@ public final class LiveBadges {
 			.withUnderlined(false).withStrikethrough(false).withObfuscated(false);
 
 	// defaults() = shared map, pattern overrides reach it too
-	private final ChatNames names = new ChatNames(TextPatterns.defaults());
+	private final NameFinder chat = NameFinder.chat(TextPatterns.defaults());
+	private final NameFinder tab = NameFinder.tab(TextPatterns.defaults());
 	private volatile BadgeList list = builtIn();
 
 	public BadgeList list() {
@@ -114,6 +115,15 @@ public final class LiveBadges {
 
 	// same component back when theres no badge. client thread
 	public Component decorate(Component message) {
+		return decorate(message, chat);
+	}
+
+	// every frame while tab is held, ~80 lines. only the drawn name, detection reads its own copy
+	public Component decorateTab(Component name) {
+		return decorate(name, tab);
+	}
+
+	private Component decorate(Component message, NameFinder names) {
 		BadgeList badges = list;
 		if (badges.isEmpty() || !plainText(message)) return message;
 		List<Style> styles = new ArrayList<>();
@@ -123,7 +133,7 @@ public final class LiveBadges {
 			pieces.add(text);
 			return Optional.empty();
 		}, Style.EMPTY);
-		ChatNames.Spot spot = names.find(pieces);
+		NameFinder.Spot spot = names.find(pieces);
 		if (spot == null) return message;
 		BadgeList.Holder holder = badges.byName(spot.name());
 		if (holder == null) return message;

@@ -92,7 +92,7 @@ tasks.register('cleanGameTestRun', Delete) {
 }
 // -Pfresh: no journal, shoots the guide like a new install
 def freshShots = project.hasProperty('fresh')
-// -Pbadges: only the chat badge shots
+// -Pbadges: only the badge shots
 def badgeShots = project.hasProperty('badges')
 // real journal + hud from old-saves, else empty screens
 tasks.register('seedGameTestData', Copy) {

@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.9
+
+- Badges in the tab list.
+
 ### 0.28.0-alpha.8
 
 - Badges after the names of Surveyor's developer and contributors in chat.

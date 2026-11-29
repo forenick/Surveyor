@@ -10,7 +10,10 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
+import com.mojang.authlib.GameProfile;
 import io.wispforest.owo.ui.base.BaseOwoScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.ItemComponent;
@@ -30,6 +33,8 @@ import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.options.controls.KeyBindsList;
 import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.Style;
@@ -963,7 +968,50 @@ public class ScreenShots implements FabricClientGameTest {
 			context.setScreen(() -> null);
 		}
 		context.runOnClient(mc -> mc.gui.hud.getChat().clearMessages(false));
+		tabShots(context);
 		setScale(context, 2);
+	}
+
+	// tab list w/ fake hypixel entries, formats from recs 11-08 to 11-29, names besides prinses made up
+	private static void tabShots(ClientGameTestContext context) {
+		List<String> lines = List.of("§r         §a§lPlayers §f(5)", "§8[§d338§8] §bPrinses §7α", "§8[§5393§8] §bTunnelRat42 §b§lᛝ§7♲",
+				"§8[§6403§8] §bIceCrawler_", "§8[§2180§8] §aGreenGem §7§l⚝§7♲", "§8[§715§8] §7lapislad", "§r               §3§lInfo",
+				"§b§lArea: §7Dwarven Mines", "§r Server: §8mini18BU");
+		List<PlayerInfo> fakes = new ArrayList<>();
+		context.runOnClient(mc -> {
+			for (int i = 0; i < lines.size(); i++) {
+				PlayerInfo info = new PlayerInfo(new GameProfile(UUID.nameUUIDFromBytes(("tab" + i).getBytes()), "!tab" + i), false);
+				info.setTabListDisplayName(Component.literal(lines.get(i)));
+				info.setTabListOrder(100 - i);
+				fakes.add(info);
+				tabEntries(mc, "playerInfoMap", Map.class).put(info.getProfile().id(), info);
+				tabEntries(mc, "listedPlayers", Set.class).add(info);
+			}
+			mc.options.keyPlayerList.setDown(true);
+		});
+		for (int scale : SCALES) {
+			setScale(context, scale);
+			context.waitTicks(5);
+			context.takeScreenshot("badges-tab-scale" + scale);
+		}
+		context.runOnClient(mc -> {
+			mc.options.keyPlayerList.setDown(false);
+			for (PlayerInfo info : fakes) {
+				tabEntries(mc, "playerInfoMap", Map.class).remove(info.getProfile().id());
+				tabEntries(mc, "listedPlayers", Set.class).remove(info);
+			}
+		});
+	}
+
+	@SuppressWarnings("unchecked")
+	private static <T> T tabEntries(Minecraft mc, String name, Class<T> type) {
+		try {
+			Field field = ClientPacketListener.class.getDeclaredField(name);
+			field.setAccessible(true);
+			return (T) field.get(mc.getConnection());
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
+		}
 	}
 
 	// chat hover reads MouseHandler, not glfw alone
