@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.18
+
+- Mod icon has rounded corners, so sites that round icons don't cut off the frame.
+
 ### 0.28.0-alpha.17
 
 - Consumable timers follow the Effects widget in the tab list.
