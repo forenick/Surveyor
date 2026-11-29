@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.19
+
+- Smoother, even corners on the mod icon.
+
 ### 0.28.0-alpha.18
 
 - Mod icon has rounded corners, so sites that round icons don't cut off the frame.
