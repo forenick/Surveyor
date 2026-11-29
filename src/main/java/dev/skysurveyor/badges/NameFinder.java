@@ -5,7 +5,7 @@ import java.util.regex.Matcher;
 
 import dev.skysurveyor.detection.TextPatterns;
 
-// where a players name ends in a chat or tab line. works on the text pieces of a component,
+// where a players name ends in a chat, tab or lore line. works on the text pieces of a component,
 // each piece may still hold § codes (hypixel sends both)
 public final class NameFinder {
 	// piece = which text piece, at = char in it, carry = § codes to put before the rest
@@ -13,7 +13,7 @@ public final class NameFinder {
 	}
 
 	private final TextPatterns patterns;
-	// badge.chat or badge.tab
+	// badge.chat, badge.tab or badge.lore
 	private final String key;
 
 	public NameFinder(TextPatterns patterns, String key) {
@@ -27,6 +27,10 @@ public final class NameFinder {
 
 	public static NameFinder tab(TextPatterns patterns) {
 		return new NameFinder(patterns, "badge.tab");
+	}
+
+	public static NameFinder lore(TextPatterns patterns) {
+		return new NameFinder(patterns, "badge.lore");
 	}
 
 	// null = no player name here

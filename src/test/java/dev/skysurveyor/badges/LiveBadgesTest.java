@@ -116,4 +116,16 @@ class LiveBadgesTest {
 		assertEquals("??? ", badges.decorateNametag(Component.literal("???"), prinses, "Koningin").getString());
 		assertNull(badges.decorateNametag(null, prinses, "Koningin"));
 	}
+
+	@Test
+	void loreLinesInPlace() {
+		Component seller = Component.literal("§7Seller: §b[MVP§a+§b] Prinses");
+		Component other = Component.literal("§7Seller: §a[VIP] TunnelRat42");
+		Component name = Component.literal("§6Divan's Drill");
+		List<Component> lines = new ArrayList<>(List.of(name, seller, other));
+		badges.decorateLore(lines);
+		assertSame(name, lines.get(0));
+		assertEquals("§7Seller: §b[MVP§a+§b] Prinses ", lines.get(1).getString());
+		assertSame(other, lines.get(2));
+	}
 }

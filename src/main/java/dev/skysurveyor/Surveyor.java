@@ -15,11 +15,13 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.loader.api.FabricLoader;
@@ -149,6 +151,10 @@ public class Surveyor implements ClientModInitializer {
 		// after the packet mixin, so detection + recorder never see a badge. a throw = line as it came
 		ClientReceiveMessageEvents.MODIFY_GAME.register((message, overlay) -> overlay ? message
 				: Guard.get("badges chat", () -> BADGES.decorate(message), () -> message));
+		// own late phase, other mods' tooltip listeners read the lines first
+		Identifier badgePhase = Identifier.fromNamespaceAndPath(MOD_ID, "badges");
+		ItemTooltipCallback.EVENT.addPhaseOrdering(Event.DEFAULT_PHASE, badgePhase);
+		ItemTooltipCallback.EVENT.register(badgePhase, (stack, context, flag, lines) -> Guard.run("badges lore", () -> BADGES.decorateLore(lines)));
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Guard.run("journal start", () -> JOURNAL.start(client)));
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Guard.run("hud start", () -> HUD.start(client)));
 		// before the hud, so it shows this ticks timers

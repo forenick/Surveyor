@@ -102,6 +102,11 @@ badge.chat             ^(?:From|To) (?:\[[A-Z]+\+*\] )?(?<name>\w{1,16}):\s
 # tab list, level then name then hypixels symbols (recs 11-08 to 11-29: "[338] Prinses ⸕", "[393] Name ᛝ♲").
 # no level = npc or a fresh entry ("Goblin ", "Ice Walker"), never badged
 badge.tab              ^\[\d+\] (?<name>\w{1,16})(?= |$)
+# menu lore (recs 11-08 to 11-29): auction seller w/ or w/o rank, bazaar order lines, trade menu.
+# lore says "by" a lot ("Find items for sale by players"), so bazaar only w/ its own leads. party finder never recorded
+badge.lore             ^Seller: (?:\[[A-Z]+\+*\] )?(?<name>\w{1,16})$
+badge.lore             ^ (?:(?:for|at|worth) .+ )?by (?:\[[A-Z]+\+*\] )?(?<name>\w{1,16})$
+badge.lore             ^Trading with (?:\[[A-Z]+\+*\] )?(?<name>\w{1,16})\.$
 # anonymize "[MVP+] Name" anywhere, also players not in this lobby. vip/mvp from recs, rest staff ranks
 recorder.ranked        \[(?:VIP|MVP|YOUTUBE|ADMIN|GM|MOD|HELPER|OWNER)\+*] (?<name>[A-Za-z0-9_]{3,16})(?![A-Za-z0-9_])
 

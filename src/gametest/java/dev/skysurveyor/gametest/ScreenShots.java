@@ -32,15 +32,21 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.options.controls.KeyBindsList;
 import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.RemotePlayer;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.Scoreboard;
 import net.minecraft.world.scores.TeamColor;
@@ -976,7 +982,50 @@ public class ScreenShots implements FabricClientGameTest {
 		context.runOnClient(mc -> mc.gui.hud.getChat().clearMessages(false));
 		tabShots(context);
 		nametagShots(context);
+		loreShots(context);
 		setScale(context, 2);
+	}
+
+	// auction item tooltip, lore of a rec 11-21 auction w/ prinses as seller
+	private static void loreShots(ClientGameTestContext context) {
+		context.runOnClient(mc -> {
+			ItemStack stack = new ItemStack(Items.ROTTEN_FLESH);
+			stack.set(DataComponents.CUSTOM_NAME, Component.literal("§6Digested Mosquito"));
+			List<Component> lore = new ArrayList<>();
+			for (String line : List.of("§eRight-click to view recipes!", "", "§6§lLEGENDARY", "§8§m-----------------",
+					"§7Seller: §b[MVP§a+§b] Prinses", "§7Buy it now: §623,999,900 coins", "", "§7Ends in: §e3d", "", "§eClick to inspect!")) {
+				lore.add(Component.literal(line));
+			}
+			stack.set(DataComponents.LORE, new ItemLore(lore));
+			mc.player.getInventory().setItem(0, stack);
+		});
+		for (int scale : SCALES) {
+			setScale(context, scale);
+			context.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
+			context.waitTicks(5);
+			// hotbar slot 0 centre, gui units
+			context.runOnClient(mc -> {
+				AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) mc.gui.screen();
+				int guiScale = mc.getWindow().getGuiScale();
+				setMouse(mc, (containerPos(screen, "leftPos") + 16) * guiScale, (containerPos(screen, "topPos") + 150) * guiScale);
+			});
+			context.waitTicks(2);
+			context.runOnClient(mc -> setMouse(mc, mouse(mc, "xpos"), mouse(mc, "ypos")));
+			shot(context, "badges-lore-scale" + scale);
+			parkCursor(context);
+			context.setScreen(() -> null);
+		}
+		context.runOnClient(mc -> mc.player.getInventory().setItem(0, ItemStack.EMPTY));
+	}
+
+	private static int containerPos(AbstractContainerScreen<?> screen, String name) {
+		try {
+			Field field = AbstractContainerScreen.class.getDeclaredField(name);
+			field.setAccessible(true);
+			return field.getInt(screen);
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
+		}
 	}
 
 	// fake players in front of the camera, prinses w/ her real uuid. nametags dont follow gui scale, one shot.

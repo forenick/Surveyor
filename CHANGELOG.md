@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.11
+
+- Badges in Auction House, Bazaar order and trade menus.
+
 ### 0.28.0-alpha.10
 
 - Badges on nametags above players' heads.

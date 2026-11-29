@@ -31,7 +31,7 @@ import dev.skysurveyor.util.Guard;
 import dev.skysurveyor.util.Resources;
 import dev.skysurveyor.util.SafeWrite;
 
-// chat, tab list + nametag badges, docs/badges-design.md. only ever reads a public file, sends nothing about u
+// chat, tab list, nametag + menu badges, docs/badges-design.md. only ever reads a public file, sends nothing about u
 public final class LiveBadges {
 	private static final Logger LOGGER = LoggerFactory.getLogger("Surveyor");
 	// repo root badges.json, the jar has the same file built in
@@ -47,6 +47,7 @@ public final class LiveBadges {
 	// defaults() = shared map, pattern overrides reach it too
 	private final NameFinder chat = NameFinder.chat(TextPatterns.defaults());
 	private final NameFinder tab = NameFinder.tab(TextPatterns.defaults());
+	private final NameFinder lore = NameFinder.lore(TextPatterns.defaults());
 	private volatile BadgeList list = builtIn();
 	private final KnownNames known = new KnownNames();
 
@@ -123,6 +124,16 @@ public final class LiveBadges {
 	// every frame while tab is held, ~80 lines. only the drawn name, detection reads its own copy
 	public Component decorateTab(Component name) {
 		return decorate(name, tab);
+	}
+
+	// tooltip lines, in place. recorder + effects read DataComponents.LORE, never these
+	public void decorateLore(List<Component> lines) {
+		if (list.isEmpty()) return;
+		for (int i = 0; i < lines.size(); i++) {
+			Component line = lines.get(i);
+			Component out = decorate(line, lore);
+			if (out != line) lines.set(i, out);
+		}
 	}
 
 	private Component decorate(Component message, NameFinder names) {
