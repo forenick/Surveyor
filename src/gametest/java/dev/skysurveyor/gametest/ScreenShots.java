@@ -30,6 +30,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -242,8 +243,11 @@ public class ScreenShots implements FabricClientGameTest {
 				hoverLabel(context, "Shaft summary");
 				shot(context, "settings-row-hover-scale" + scale);
 				if (scale > 2) {
-					hover(context, button("Toast"), "Toast option");
+					openDrop(context, "Shaft summary");
+					hover(context, inList("Toast"), "Toast option");
 					shot(context, "settings-option-tip-scale" + scale);
+					context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+					context.waitTicks(5);
 				}
 				parkCursor(context);
 
@@ -673,6 +677,12 @@ public class ScreenShots implements FabricClientGameTest {
 		context.takeScreenshot("settings-money-bottom-scale2");
 		hover(context, label("Sell price"), "Sell price row");
 		shot(context, "settings-help-choice-scale2");
+		openDrop(context, "Sell price");
+		hover(context, inList("Sell offer"), "Sell offer option");
+		shot(context, "settings-dropdown-scale2");
+		// outside click only closes
+		click(context, label("Ironman"), "outside the list");
+		context.waitTicks(5);
 		hover(context, first(Switch.class), "Ironman switch");
 		shot(context, "settings-toggle-tip-scale2");
 		// on: selling, gems and metal dim
@@ -683,10 +693,12 @@ public class ScreenShots implements FabricClientGameTest {
 		shot(context, "settings-reset-tip-scale2");
 		parkCursor(context);
 		context.waitTicks(5);
+		hover(context, button("Reset all"), "Reset all");
+		shot(context, "settings-reset-all-tip-scale2");
 		click(context, button("Reset all"), "Reset all");
 		context.waitTicks(5);
-		context.takeScreenshot("settings-reset-armed-scale2");
-		click(context, button("Really reset all?"), "Really reset all");
+		context.takeScreenshot("settings-reset-confirm-scale2");
+		clickVanilla(context, "Reset all");
 		context.waitTicks(10);
 		context.takeScreenshot("settings-reset-done-scale2");
 		hover(context, label("Bug reports"), "Bug reports entry");
@@ -699,16 +711,16 @@ public class ScreenShots implements FabricClientGameTest {
 			hover(context, label(row[0]), row[0]);
 			shot(context, "settings-preview-" + row[1] + "-scale2");
 		}
-		// changed: yellow edges, count in the side, toast + chat preview
-		click(context, button("Both"), "Both");
-		click(context, button("Frame"), "Frame");
+		// changed: reset icons, toast + chat preview
+		pick(context, "Shaft summary", "Both");
+		pick(context, "Toast style", "Frame");
 		context.waitTicks(5);
 		hover(context, label("Shaft summary"), "Shaft summary");
 		shot(context, "settings-changed-both-scale2");
 		hover(context, label("Toast style"), "Toast style");
 		shot(context, "settings-changed-frame-scale2");
 		// chat only folds the toast settings away
-		click(context, button("Chat"), "Chat");
+		pick(context, "Shaft summary", "Chat");
 		context.waitTicks(10);
 		hover(context, label("Shaft summary"), "Shaft summary");
 		shot(context, "settings-folded-toast-scale2");
@@ -745,15 +757,16 @@ public class ScreenShots implements FabricClientGameTest {
 		parkCursor(context);
 		context.waitTicks(5);
 		click(context, button("Reset all"), "Reset all");
-		click(context, button("Really reset all?"), "Really reset all");
+		context.waitTicks(5);
+		clickVanilla(context, "Reset all");
 		context.waitTicks(10);
 
 		clickLabel(context, "Bug reports");
 		context.waitTicks(10);
-		click(context, button("Mining areas"), "Mining areas");
+		pick(context, "Auto-record", "Mining areas");
 		context.waitTicks(10);
 		context.takeScreenshot("settings-dev-auto-scale2");
-		click(context, button("Off"), "Auto-record off");
+		pick(context, "Auto-record", "Off");
 		context.waitTicks(10);
 
 		clickLabel(context, "HUD");
@@ -1225,6 +1238,41 @@ public class ScreenShots implements FabricClientGameTest {
 			if (button == null) throw new AssertionError("No button " + text + " on " + mc.gui.screen());
 			int scale = mc.getWindow().getGuiScale();
 			return new double[]{(button.x() + button.width() / 2.0) * scale, (button.y() + button.height() / 2.0) * scale};
+		});
+		context.getInput().setCursorPos(at[0], at[1]);
+		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		parkCursor(context);
+	}
+
+	// settings dropdown: row name -> its button
+	private static void openDrop(ClientGameTestContext context, String row) {
+		click(context, child(child(up(label(row), 3), -1), 0), row + " dropdown");
+		context.waitTicks(5);
+	}
+
+	private static Finder inList(String text) {
+		return r -> {
+			UIComponent list = lastRootChild().find(r);
+			return list == null ? null : findLabel(list, text);
+		};
+	}
+
+	private static void pick(ClientGameTestContext context, String row, String option) {
+		openDrop(context, row);
+		click(context, inList(option), option);
+		context.waitTicks(5);
+	}
+
+	// plain minecraft screens, f.e. the confirm
+	private static void clickVanilla(ClientGameTestContext context, String text) {
+		double[] at = context.computeOnClient(mc -> {
+			for (var child : mc.gui.screen().children()) {
+				if (child instanceof AbstractWidget w && text.equals(w.getMessage().getString())) {
+					int scale = mc.getWindow().getGuiScale();
+					return new double[]{(w.getX() + w.getWidth() / 2.0) * scale, (w.getY() + w.getHeight() / 2.0) * scale};
+				}
+			}
+			throw new AssertionError("No vanilla button " + text + " on " + mc.gui.screen());
 		});
 		context.getInput().setCursorPos(at[0], at[1]);
 		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);

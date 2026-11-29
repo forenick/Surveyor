@@ -4,6 +4,13 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.21
+
+- Settings: choices are dropdowns now.
+- Settings: one Reset all button at the top that asks first, instead of one per category.
+- Settings: no more yellow count next to categories or yellow bar on changed settings.
+- Settings: buttons get more room.
+
 ### 0.28.0-alpha.20
 
 - New default HUD layout: shaft box top right with campfire gain and key corpses, pity bar above the spawn box, consumables bottom right. Reset all in Edit HUD to get it.

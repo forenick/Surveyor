@@ -254,6 +254,16 @@ public final class SettingsList {
 		TOAST, TITLE, WAYPOINT
 	}
 
+	// listed ones only, pbs stay
+	public static Settings resetAll(Settings settings) {
+		for (Category category : CATEGORIES) settings = category.reset(settings);
+		return settings;
+	}
+
+	public static boolean allDefault(Settings settings) {
+		return CATEGORIES.stream().allMatch(c -> c.isDefault(settings));
+	}
+
 	// by name, test checks they exist. null = none
 	public static Preview preview(Setting setting) {
 		return switch (setting.name()) {

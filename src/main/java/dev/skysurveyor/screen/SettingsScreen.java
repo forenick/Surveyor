@@ -19,13 +19,16 @@ import io.wispforest.owo.ui.core.CursorStyle;
 import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.OwoUIAdapter;
+import io.wispforest.owo.ui.core.Positioning;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.UIComponent;
 import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -54,7 +57,6 @@ import static dev.skysurveyor.screen.ScreenParts.wrapped;
 public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements ModScreen {
 	private static final int ROW_FILL = 0x0CFFFFFF;
 	private static final int ROW_HOVER = 0x18FFFFFF;
-	private static final int CHANGED_EDGE = 0xFFFFFF55;
 	private static final Surface SIDE_HOVER = Surface.flat(0x18FFFFFF);
 	private static final Surface SIDE_SELECTED = Surface.flat(0x26FFFFFF);
 	private static final int PADDING = 8;
@@ -73,8 +75,10 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	private static final int ROW_RIGHT = 5;
 	private static final int ROW_GAP = 6;
 	private static final int INDENT = 10;
-	private static final int EDGE = 2;
-	private static final int CHOICE_PAD = 10;
+	// roomy, caxton fonts run wider
+	private static final int DROP_PAD = 18;
+	private static final int DROP_ITEM = 12;
+	private static final String ARROW = " §7▾";
 	private static final int SWATCH = 12;
 	private static final int PICKER_WIDTH = 150;
 	private static final int PICKER_HEIGHT = 60;
@@ -104,9 +108,11 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	private FlowLayout help;
 	private KeptScroll helpScroll;
 	private TextBoxComponent search;
-	private FlowLayout resetHolder;
-	private ButtonComponent resetAll;
-	private boolean resetArmed;
+	private IconButton resetAll;
+	// open dropdown, null = none
+	private Row openRow;
+	private FlowLayout openList;
+	private final Map<UIComponent, List<FormattedCharSequence>> listTips = new IdentityHashMap<>();
 	private LabelComponent bazaarAge;
 	private LabelComponent binsAge;
 	private String bazaarText;
@@ -120,8 +126,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	private List<Setting> shown = List.of();
 	private final List<TextBoxComponent> homeFields = new ArrayList<>();
 	private final Map<UIComponent, List<FormattedCharSequence>> tips = new IdentityHashMap<>();
-	// side count tips, rebuilt w/ the side
-	private final Map<UIComponent, List<FormattedCharSequence>> sideTips = new IdentityHashMap<>();
 	private String sideKey;
 	// row under the mouse, row the pane shows
 	private Row hovered;
@@ -210,6 +214,8 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		hot = null;
 		hovered = null;
 		sideKey = null;
+		openRow = null;
+		openList = null;
 		root.clearChildren();
 		root.child(topBar());
 		body = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.expand());
@@ -262,6 +268,12 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		title.child(label(width <= STACK_WIDTH ? "§fSettings" : "§fSurveyor §7Settings"));
 		bar.child(title);
 		bar.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.content()));
+		resetAll = new IconButton(Component.literal("Reset all"), RESET_ALL_ICON, 8, 8, b -> confirmResetAll());
+		resetAll.verticalSizing(Sizing.fixed(BUTTON));
+		resetAll.margins(Insets.right(6));
+		tip(resetAll, "§fReset every setting to its default. Asks first.");
+		updateResetAll();
+		bar.child(resetAll);
 		bar.child(UIComponents.texture(SEARCH_ICON, 0, 0, 8, 8, 8, 8));
 		String typed = search == null ? "" : search.getValue();
 		search = UIComponents.textBox(Sizing.fixed(width <= 480 ? 100 : width <= 640 ? 130 : 160));
@@ -312,10 +324,8 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	// added in one go, owo relayouts per child
 	private void fillBody() {
 		flushTyped();
+		closeDropdown();
 		rows.clear();
-		resetHolder = null;
-		resetAll = null;
-		resetArmed = false;
 		bazaarAge = null;
 		binsAge = null;
 		bazaarText = null;
@@ -341,11 +351,10 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	private void fillSide() {
 		StringBuilder key = new StringBuilder(category).append('|').append(query);
 		for (Category c : SettingsList.CATEGORIES) {
-			key.append('|').append(searching() ? c.matching(query).settings().size() : c.changed(settings));
+			if (searching()) key.append('|').append(c.matching(query).settings().size());
 		}
 		if (key.toString().equals(sideKey)) return;
 		sideKey = key.toString();
-		sideTips.clear();
 		side.clearChildren();
 		List<UIComponent> entries = new ArrayList<>();
 		boolean lined = false;
@@ -359,7 +368,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 				entries.add(line);
 			}
 			int hits = searching() ? c.matching(query).settings().size() : 0;
-			int changed = c.changed(settings);
 			boolean on = !searching() && c.id().equals(category);
 			FlowLayout row = clickRow(18, on, () -> {
 				category = c.id();
@@ -373,16 +381,13 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			row.gap(4);
 			row.child(ItemSprite.item(c.icon()).component());
 			boolean dim = searching() ? hits == 0 : c.apart() && !on;
-			String number = searching() ? hits > 0 ? "§7" + hits : "" : changed > 0 ? "§e" + changed : "";
+			// search hits only, a changed count read like a notification
+			String number = searching() && hits > 0 ? "§7" + hits : "";
 			// one line, clipped if the count leaves no room
 			int room = sideWidth() - 2 * SIDE_PADDING - 8 - ItemSprite.SIZE - 4 - 4 - (number.isEmpty() ? 0 : 4 + font.width(number));
 			row.child(label((on ? "§e" : dim ? "§8" : "§f") + ScreenParts.clip(font, c.name(), room)));
 			row.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
-			if (!number.isEmpty()) {
-				LabelComponent count = label(number);
-				if (!searching()) sideTips.put(count, font.split(Component.literal("§f" + changed + " changed from the default"), TIP_WIDTH));
-				row.child(count);
-			}
+			if (!number.isEmpty()) row.child(label(number));
 			entries.add(row);
 		}
 		side.children(entries);
@@ -434,11 +439,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			}
 		}
 		if (c.id().equals(SettingsList.MONEY)) prices(list);
-		if (!pane()) {
-			resetHolder = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
-			resetHolder.margins(Insets.top(8));
-			list.add(resetHolder);
-		}
 	}
 
 	private void addRow(List<UIComponent> list, Setting setting, boolean indented) {
@@ -478,18 +478,15 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		list.add(box);
 	}
 
-	// pane: the hot setting, else the category w/ its reset all
+	// pane: the hot setting, else the category
 	private void fillHelp() {
-		if (help != null) {
-			resetHolder = null;
-			help.clearChildren();
-			List<UIComponent> parts = new ArrayList<>();
-			if (hot != null) settingHelp(parts, hot);
-			else categoryHelp(parts);
-			help.children(parts);
-			helpScroll.offset(0);
-		}
-		fillReset();
+		if (help == null) return;
+		help.clearChildren();
+		List<UIComponent> parts = new ArrayList<>();
+		if (hot != null) settingHelp(parts, hot);
+		else categoryHelp(parts);
+		help.children(parts);
+		helpScroll.offset(0);
 	}
 
 	private void categoryHelp(List<UIComponent> parts) {
@@ -497,14 +494,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		parts.add(helpLine(searching() ? "§fSearch" : "§f" + c.name()));
 		parts.add(helpLine(searching() ? "§7Results from every category. Click a category to leave the search." : "§7" + c.description()));
 		parts.add(helpLine("§8Hover a setting to see what it does and what each choice means."));
-		if (searching()) return;
-		int changed = c.changed(settings);
-		if (changed == 0) return;
-		LabelComponent count = helpLine("§8" + changed + " changed here");
-		count.margins(Insets.top(6));
-		parts.add(count);
-		resetHolder = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
-		parts.add(resetHolder);
 	}
 
 	private void settingHelp(List<UIComponent> parts, Setting setting) {
@@ -539,56 +528,77 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		return line;
 	}
 
-	// owo doesnt re-measure a changed label, idk why
-	private void fillReset() {
-		if (resetHolder == null) return;
-		resetHolder.clearChildren();
-		tips.remove(resetAll);
-		resetAll = null;
-		Category c = category(category);
-		if (searching() || c.isDefault(settings)) {
-			resetArmed = false;
-			return;
-		}
-		boolean armed = resetArmed;
-		resetAll = new IconButton(Component.literal(armed ? "§cReally reset all?" : "§cReset all"), RESET_ALL_ICON, 8, 8, b -> {
-			if (!resetArmed) {
-				resetArmed = true;
-				fillReset();
-				return;
-			}
-			resetArmed = false;
-			apply(c::reset);
-		});
-		resetAll.verticalSizing(Sizing.fixed(BUTTON));
-		tip(resetAll, armed ? "§fClick again to reset every " + c.name() + " setting to its default. This can't be undone."
-				: "§fReset every " + c.name() + " setting to its default");
-		resetHolder.child(resetAll);
+	private void updateResetAll() {
+		boolean any = !SettingsList.allDefault(settings);
+		resetAll.active(any);
+		resetAll.icon(any ? RESET_ALL_ICON : RESET_ICON);
+		String text = (any ? "§c" : "§8") + "Reset all";
+		if (!text.equals(resetAll.getMessage().getString())) resetAll.setMessage(Component.literal(text));
 	}
 
-	private void dropFocusIn(UIComponent removed) {
-		for (UIComponent f = root.focusHandler().focused(); f != null; f = f.parent()) {
-			if (f == removed) {
-				root.focusHandler().focus(null, null);
-				return;
-			}
+	private void confirmResetAll() {
+		flushTyped();
+		minecraft.gui.setScreen(new ConfirmScreen(yes -> {
+			if (yes) Surveyor.SETTINGS.change(SettingsList::resetAll);
+			// tick picks up the change
+			minecraft.gui.setScreen(this);
+		}, Component.literal("Reset all settings?"),
+				Component.literal("Every Surveyor setting goes back to its default. Your journal, HUD and personal bests stay."),
+				Component.literal("Reset all"), Component.literal("Cancel")));
+	}
+
+	private void openDropdown(Row row, ButtonComponent anchor) {
+		boolean same = openRow == row;
+		closeDropdown();
+		if (same) return;
+		openRow = row;
+		openList = row.dropdownList(anchor);
+		root.child(openList);
+	}
+
+	private void closeDropdown() {
+		if (openList != null) root.removeChild(openList);
+		openRow = null;
+		openList = null;
+		listTips.clear();
+	}
+
+	private boolean overList(double x, double y) {
+		return openList != null && openList.isInBoundingBox(x, y);
+	}
+
+	// click outside = only closes, so a stray click changes nothing
+	@Override
+	public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
+		// its own button too, so that click closes it
+		if (openList != null && !overList(click.x(), click.y())) {
+			closeDropdown();
+			return true;
 		}
+		return super.mouseClicked(click, doubled);
 	}
 
 	@Override
-	public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
-		if (resetArmed && (resetAll == null || !resetAll.isInBoundingBox(click.x(), click.y()))) {
-			resetArmed = false;
-			if (resetAll != null) dropFocusIn(resetAll);
-			fillReset();
+	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+		if (openList != null && !overList(mouseX, mouseY)) closeDropdown();
+		return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+	}
+
+	@Override
+	public boolean keyPressed(KeyEvent key) {
+		if (key.isEscape() && openList != null) {
+			closeDropdown();
+			return true;
 		}
-		return super.mouseClicked(click, doubled);
+		return super.keyPressed(key);
 	}
 
 	// row under the mouse lights up and fills the pane. pane keeps it while the mouse is right of the side
 	private void trackHover(int mouseX, int mouseY) {
 		Row over = null;
-		if (mainScroll.isInBoundingBox(mouseX, mouseY)) {
+		// open list keeps its row, rows under it dont light up
+		if (overList(mouseX, mouseY)) over = openRow;
+		else if (mainScroll.isInBoundingBox(mouseX, mouseY)) {
 			for (Row row : rows) {
 				if (row.box.hasParent() && row.box.isInBoundingBox(mouseX, mouseY)) {
 					over = row;
@@ -646,6 +656,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 
 	// a fold opened or closed = new list, else refresh in place
 	private void changed() {
+		updateResetAll();
 		if (!searching() && !category(category).shown(settings).equals(shown)) {
 			fillBody();
 			return;
@@ -670,7 +681,8 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	// removed parts keep their old bounds, so hasParent
 	private void drawTip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
 		List<FormattedCharSequence> lines = null;
-		if (side.isInBoundingBox(mouseX, mouseY)) lines = ScreenParts.pick(sideTips, mouseX, mouseY, UIComponent::hasParent);
+		if (overList(mouseX, mouseY)) lines = ScreenParts.pick(listTips, mouseX, mouseY, UIComponent::hasParent);
+		else if (resetAll.isInBoundingBox(mouseX, mouseY)) lines = tips.get(resetAll);
 		else if (mainScroll.isInBoundingBox(mouseX, mouseY) || helpScroll != null && helpScroll.isInBoundingBox(mouseX, mouseY)) {
 			Map<UIComponent, List<FormattedCharSequence>> all = new IdentityHashMap<>(tips);
 			for (Row row : rows) all.putAll(row.tips);
@@ -681,15 +693,23 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 
 	private int controlWidth(Setting setting) {
 		return switch (setting) {
-			case Choice<?> choice -> {
-				int sum = 0;
-				for (Option<?> option : choice.options()) sum += font.width(option.label()) + CHOICE_PAD;
-				yield sum + choice.options().size() - 1;
-			}
-			case Setting.Number number -> FIELD + 3 + font.width(number.unit());
+			case Choice<?> choice -> dropWidth(choice);
+			case Setting.Number number -> fieldWidth(number) + 3 + font.width(number.unit());
 			case Setting.Toggle toggle -> Switch.width(font, true) + (toggle.swatch() == null ? 0 : SWATCH + 4);
 			case Action action -> font.width(action.button()) + 20;
 		};
+	}
+
+	private int fieldWidth(Setting.Number number) {
+		int widest = Math.max(font.width(Setting.Number.format(number.max())), font.width(number.defaultText()));
+		return Math.max(FIELD, widest + 16);
+	}
+
+	// widest pick, so it doesnt jump
+	private int dropWidth(Choice<?> choice) {
+		int widest = 0;
+		for (Option<?> option : choice.options()) widest = Math.max(widest, font.width(option.label() + ARROW));
+		return widest + DROP_PAD;
 	}
 
 	private void runAction(Action action, Row row) {
@@ -717,8 +737,8 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		private String noteText;
 		private final FlowLayout extra;
 		private final IconButton reset;
-		private boolean changed;
-		private final List<ButtonComponent> options = new ArrayList<>();
+		// null = not a choice
+		private ButtonComponent dropButton;
 		private Switch toggle;
 		private FlowLayout swatch;
 		// null = closed. not in extra, refresh mid drag rebuilds
@@ -752,7 +772,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			box.surface((graphics, c) -> {
 				int left = c.x() + indent;
 				graphics.fill(left, c.y(), c.x() + c.width(), c.y() + c.height(), hovered == this || hot == setting ? ROW_HOVER : ROW_FILL);
-				if (changed) graphics.fill(left, c.y(), left + EDGE, c.y() + c.height(), CHANGED_EDGE);
 			});
 
 			text = UIContainers.verticalFlow(Sizing.fixed(textWidth), Sizing.content());
@@ -772,11 +791,9 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 				text.child(pickerBox);
 			}
 			box.child(text);
-			// only a row of choices wraps, ltr flow tops the rest
 			FlowLayout control = beside ? UIContainers.horizontalFlow(Sizing.fixed(controlWidth), Sizing.content())
-					: setting instanceof Choice ? UIContainers.ltrTextFlow(Sizing.fixed(textWidth), Sizing.content())
-							: UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
-			control.gap(beside || !(setting instanceof Choice) ? 2 : 1);
+					: UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
+			control.gap(2);
 			control.verticalAlignment(VerticalAlignment.CENTER);
 			if (beside) {
 				control.horizontalAlignment(HorizontalAlignment.RIGHT);
@@ -816,9 +833,15 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 
 		private void control(FlowLayout control) {
 			switch (setting) {
-				case Choice<?> choice -> choices(control, choice);
+				case Choice<?> choice -> {
+					dropButton = PackButton.button(Component.literal(""), b -> openDropdown(this, b));
+					dropButton.horizontalSizing(Sizing.fixed(dropWidth(choice)));
+					dropButton.verticalSizing(Sizing.fixed(BUTTON));
+					control.child(dropButton);
+				}
 				case Setting.Number number -> {
-					field = UIComponents.textBox(Sizing.fixed(FIELD));
+					// room for the biggest value
+					field = UIComponents.textBox(Sizing.fixed(fieldWidth(number)));
 					field.verticalSizing(Sizing.fixed(BUTTON));
 					field.setMaxLength(24);
 					field.text(Setting.Number.format(number.get().applyAsDouble(settings)));
@@ -855,16 +878,41 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			}
 		}
 
-		private <T> void choices(FlowLayout control, Choice<T> choice) {
+		// under its button, above if no room. right edges line up
+		FlowLayout dropdownList(ButtonComponent anchor) {
+			Choice<?> choice = (Choice<?>) setting;
+			FlowLayout items = UIContainers.verticalFlow(Sizing.content(), Sizing.content());
+			int listWidth = anchor.width();
+			for (Option<?> option : choice.options()) listWidth = Math.max(listWidth, font.width(option.label()) + 12);
+			fillList(items, choice, listWidth);
+			FlowLayout panel = UIContainers.verticalFlow(Sizing.content(), Sizing.content());
+			panel.surface(JournalScreen.OVERLAY);
+			panel.padding(Insets.of(2));
+			panel.child(items);
+			int listHeight = choice.options().size() * DROP_ITEM + 4;
+			int top = anchor.y() + anchor.height();
+			if (top + listHeight > height - PADDING && anchor.y() - listHeight >= PADDING) top = anchor.y() - listHeight;
+			int left = Math.max(PADDING, anchor.x() + anchor.width() - listWidth - 4);
+			panel.positioning(Positioning.absolute(left - PADDING, top - PADDING));
+			return panel;
+		}
+
+		private <T> void fillList(FlowLayout items, Choice<T> choice, int listWidth) {
+			T value = choice.get().apply(settings);
 			for (Option<T> option : choice.options()) {
-				ButtonComponent button = PackButton.button(Component.literal("§f" + option.label()), b -> {
-					if (!option.value().equals(choice.get().apply(settings))) apply(s -> choice.set().apply(s, option.value()));
+				boolean picked = option.value().equals(value);
+				FlowLayout item = new HoverFlow(Sizing.fixed(listWidth), Sizing.fixed(DROP_ITEM), HoverFlow.SMALL);
+				item.padding(Insets.horizontal(5));
+				item.verticalAlignment(VerticalAlignment.CENTER);
+				item.child(label((picked ? "§e" : "§f") + option.label()));
+				item.mouseDown().subscribe((event, doubleClick) -> {
+					closeDropdown();
+					if (!picked) apply(s -> choice.set().apply(s, option.value()));
+					return true;
 				});
-				button.horizontalSizing(Sizing.fixed(font.width(option.label()) + CHOICE_PAD));
-				button.verticalSizing(Sizing.fixed(BUTTON));
-				if (!pane()) tips.put(button, split("§f" + option.label() + "\n§7" + option.tip() + (choice.isDefault(option) ? "\n§8Default" : "")));
-				options.add(button);
-				control.child(button);
+				// pane lists them all already
+				if (!pane()) listTips.put(item, split("§f" + option.label() + "\n§7" + option.tip() + (choice.isDefault(option) ? "\n§8Default" : "")));
+				items.child(item);
 			}
 		}
 
@@ -939,7 +987,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 
 		void refresh() {
 			String unused = setting.unused(settings);
-			changed = !setting.isDefault(settings);
+			boolean changed = !setting.isDefault(settings);
 			nameRow.clearChildren();
 			nameRow.child(label((unused == null ? "§f" : "§8") + setting.name()));
 			if (changed) nameRow.child(reset);
@@ -989,14 +1037,9 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 
 		private <T> void refreshChoice(Choice<T> choice) {
 			T value = choice.get().apply(settings);
-			for (int i = 0; i < options.size(); i++) {
-				Option<T> option = choice.options().get(i);
-				boolean picked = option.value().equals(value);
-				ButtonComponent button = options.get(i);
-				String message = (picked ? "§e" : "§f") + option.label();
-				if (!message.equals(button.getMessage().getString())) button.setMessage(Component.literal(message));
-				button.cursorStyle(picked ? CursorStyle.POINTER : CursorStyle.HAND);
-			}
+			String label = choice.options().stream().filter(o -> o.value().equals(value)).map(Option::label).findFirst().orElse(String.valueOf(value));
+			String message = "§f" + label + ARROW;
+			if (!message.equals(dropButton.getMessage().getString())) dropButton.setMessage(Component.literal(message));
 		}
 	}
 }
