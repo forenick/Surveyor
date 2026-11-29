@@ -44,6 +44,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemLore;
@@ -988,12 +989,23 @@ public class ScreenShots implements FabricClientGameTest {
 
 	// auction item tooltip, lore of a rec 11-21 auction w/ prinses as seller
 	private static void loreShots(ClientGameTestContext context) {
+		loreShots(context, "badges-lore", Items.ROTTEN_FLESH, "§6Digested Mosquito",
+				List.of("§eRight-click to view recipes!", "", "§6§lLEGENDARY", "§8§m-----------------", "§7Seller: §b[MVP§a+§b] Prinses",
+						"§7Buy it now: §623,999,900 coins", "", "§7Ends in: §e3d", "", "§eClick to inspect!"));
+		// party finder, rec 11-29 party lore, other names made up. devonians rewrite on the 2nd member
+		loreShots(context, "badges-pf", Items.PLAYER_HEAD, "§bPrinses's Party",
+				List.of("§7Dungeon: §bMaster Mode The Catacombs", "§7Floor: §bFloor I", "§7Note: §f41", "§7Dungeon Level Required: §b40", "",
+						"§7Members: ", "§r §bPrinses§f: §eArcher§b (§e37§b)",
+						"§r§8[§aT§8] §6Mole_22 §8[§e38 §7| §642§8] §8[§32.64K §7| §b4.6§8] §8[§a2:36§8]", "§8 Empty", "§8 Empty", "§8 Empty", "",
+						"§eClick to join!"));
+	}
+
+	private static void loreShots(ClientGameTestContext context, String prefix, Item item, String name, List<String> lines) {
 		context.runOnClient(mc -> {
-			ItemStack stack = new ItemStack(Items.ROTTEN_FLESH);
-			stack.set(DataComponents.CUSTOM_NAME, Component.literal("§6Digested Mosquito"));
+			ItemStack stack = new ItemStack(item);
+			stack.set(DataComponents.CUSTOM_NAME, Component.literal(name));
 			List<Component> lore = new ArrayList<>();
-			for (String line : List.of("§eRight-click to view recipes!", "", "§6§lLEGENDARY", "§8§m-----------------",
-					"§7Seller: §b[MVP§a+§b] Prinses", "§7Buy it now: §623,999,900 coins", "", "§7Ends in: §e3d", "", "§eClick to inspect!")) {
+			for (String line : lines) {
 				lore.add(Component.literal(line));
 			}
 			stack.set(DataComponents.LORE, new ItemLore(lore));
@@ -1011,7 +1023,7 @@ public class ScreenShots implements FabricClientGameTest {
 			});
 			context.waitTicks(2);
 			context.runOnClient(mc -> setMouse(mc, mouse(mc, "xpos"), mouse(mc, "ypos")));
-			shot(context, "badges-lore-scale" + scale);
+			shot(context, prefix + "-scale" + scale);
 			parkCursor(context);
 			context.setScreen(() -> null);
 		}

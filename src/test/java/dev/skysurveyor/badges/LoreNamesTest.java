@@ -48,6 +48,33 @@ class LoreNamesTest {
 	}
 
 	@Test
+	void partyFinderMembers() {
+		String line = "§r §bPrinses§f: §eArcher§b (§e37§b)";
+		NameFinder.Spot spot = one(line);
+		assertEquals("Prinses", spot.name());
+		assertEquals(line.indexOf("§f:"), spot.at());
+		assertEquals("Mole_22", one("§r §6Mole_22§f: §eTank§b (§e38§b)").name());
+		assertEquals("Steel_Frost", one("§r §7Steel_Frost§f: §eBerserk§b (§e42§b)").name());
+	}
+
+	@Test
+	void partyFinderMembersDevonian() {
+		String line = "§r§8[§cA§8] §bPrinses §8[§e37 §7| §640§8] §8[§35.29K §7| §b7.0§8] §8[§a1:41§8]";
+		NameFinder.Spot spot = one(line);
+		assertEquals("Prinses", spot.name());
+		assertEquals(line.indexOf(" §8[§e37"), spot.at());
+		assertEquals("Mole_22", one("§r§8[§aT§8] §6Mole_22 §8[§e38 §7| §60§8] §8[§30.0 §7| §b0.0§8] §8[§cNO PB§8]").name());
+	}
+
+	@Test
+	void partyFinderOtherLinesNeverMatch() {
+		for (String line : List.of("§7Members: ", "§8 Empty", "§7Note: §fs+ know gyros", "§7Dungeon Level Required: §b40",
+				"§r§eMissing: §7Berserk§7, §7Mage", "§7Floor: §bFloor VI", "§aClass Level: §f0-50", "§6Prinses's Party")) {
+			assertNull(one(line), line);
+		}
+	}
+
+	@Test
 	void otherLoreWithByNeverMatches() {
 		for (String line : List.of("§7Find items for sale by players", "§8Upgrade your Pickaxe Abilities by", "§7Find products by name!",
 				"§7item by §a50%§7.", "§7Seller: §7Refreshing...", "§7Increases §c Strength §7by §a30§7.",

@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.12
+
+- Badges in the Party Finder.
+
 ### 0.28.0-alpha.11
 
 - Badges in Auction House, Bazaar order and trade menus.
