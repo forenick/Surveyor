@@ -95,13 +95,14 @@ class HudTest {
 	void defaultBoxesMatchTheMockup() {
 		HudData example = HudData.EXAMPLE;
 		List<Box> boxes = HudLayout.defaults().boxes;
-		assertEquals(List.of("§e§lSession", "§7Shafts: §f6", "§7Shafts/h: §f19.4", "§7Shaft powder: §b43,436"),
+		assertEquals(List.of("§e§lSession", "§7Shafts: §f6", "§7Shafts/h: §f19.4"),
 				HudBoxText.lines(boxes.get(0), example, false));
 		assertEquals(List.of("§7Spawn: §f§l1:42", "§7Avg: §f§l1:25", "§7Efficiency: §f§l69%"), HudBoxText.lines(boxes.get(1), example, false),
 				"no colour rules on the defaults");
-		assertEquals(List.of("§a§l§a§lJade 1§a§l", "§7Time inside: §f2:14", "§7Corpses: §f2/4 §9Lapis§f, §6Umber§f",
-				"§7Campfires: §61", "§7Freeze in: §b5:08", "§7Shaft gain: §f+1.5M", "§7Coins: §62.4M", "§7Efficiency: §f69%"), HudBoxText.lines(boxes.get(2), example, false), "title in the shafts colour");
-		assertEquals(List.of("§e§lSession profit", "§7Total: §614.8M", "§7Per hour: §646.8M", "§7Per shaft: §62.5M",
+		assertEquals(List.of("§a§l§a§lJade 1§a§l", "§7Time inside: §f2:14", "§7Freeze in: §b5:08",
+				"§7Shaft gain: §f§a+1.5M§f", "§7Campfire: §f§c-2.0M§f", "§7Keys: §f§7Tungsten §a+400.0k", "§7", "§7Coins: §62.4M",
+				"§7Efficiency: §f69%"), HudBoxText.lines(boxes.get(2), example, false), "title in the shafts colour");
+		assertEquals(List.of("§e§lSession profit", "§7Total: §614.8M", "§7Per hour: §646.8M",
 				"§7Time: §f19:02", "§9Fine Jasper Gemstone §8x931", "§fGlossy Gemstone §8x13", "§9Fine Jade Gemstone §8x378",
 				"§fRefined Mineral §8x35", "§9Fine Amber Gemstone §8x83", "§77 more", "§fTungsten Key §8x3"), HudBoxText.lines(boxes.get(3), example, false), "/h once, drops last (nick, 2026-11-16)");
 		HudData noShaft = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults());
@@ -113,9 +114,40 @@ class HudTest {
 	}
 
 	@Test
+	void pityNoteInsteadOfADash() {
+		Box pity = HudLayout.defaults().boxes.get(4);
+		assertEquals("pity", pity.id);
+		HudData none = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults());
+		assertEquals(List.of("§7Pity: §b-"), HudBoxText.lines(pity, none, false), "no note till the tab list says so");
+		assertEquals(HudBoxText.PITY_NOTE, HudBoxText.lines(pity, none.pityNote(true), false));
+		assertEquals(List.of("§7Pity: §b1,498/2,000"), HudBoxText.lines(pity, HudData.EXAMPLE, true), "editor shows the example");
+		assertFalse(HudBoxText.lines(HudLayout.defaults().boxes.get(1), none.pityNote(true), false).contains(HudBoxText.PITY_NOTE.get(0)),
+				"only boxes w/ pity");
+		assertTrue(HudLayout.defaults().boxes.get(5).visible(true, true), "consumables in the defaults too");
+	}
+
+	@Test
+	void pityNoteWaitsAndOnlyInTheMines() {
+		PityNote note = new PityNote();
+		note.onTab(0, true, false);
+		assertFalse(note.on());
+		note.onTab(PityNote.NOTE_AFTER_MILLIS, true, false);
+		assertTrue(note.on());
+		note.onTab(PityNote.NOTE_AFTER_MILLIS + 500, true, true);
+		assertFalse(note.on(), "widget back");
+		note.onTab(20_000, false, false);
+		note.onTab(40_000, false, false);
+		assertFalse(note.on(), "no widget in shafts or elsewhere");
+		note.onTab(50_000, true, false);
+		note.onTab(60_000, true, false);
+		note.reset();
+		assertFalse(note.on(), "warp clears it");
+	}
+
+	@Test
 	void freezeInLine() {
 		Box box = HudLayout.defaults().boxes.get(2);
-		Line freeze = box.lines.get(3);
+		Line freeze = box.lines.get(1);
 		assertEquals(HudValue.FREEZE_IN, freeze.hudValue());
 		HudData none = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults());
 		assertEquals("§7Freeze in: §b-", HudBoxText.line(box, freeze, none, false), "- outside a shaft + before the cold says enough");
@@ -145,7 +177,7 @@ class HudTest {
 		assertEquals("Shaft", HudBoxText.tags("{shaft_type} Shaft", empty, false).strip(), "a missing tag is left out");
 		Box session = HudLayout.defaults().boxes.get(0);
 		assertEquals("§7Shafts: §f0", HudBoxText.lines(session, empty, false).get(1), "the HUD shows the real zero");
-		assertEquals(List.of("§e§lSession", "§7Shafts: §f6", "§7Shafts/h: §f19.4", "§7Shaft powder: §b43,436"),
+		assertEquals(List.of("§e§lSession", "§7Shafts: §f6", "§7Shafts/h: §f19.4"),
 				HudBoxText.lines(session, empty, true), "the editor previews a whole example session, not 0 shafts at 19.4/h");
 	}
 
@@ -153,7 +185,7 @@ class HudTest {
 	void layoutSurvivesTheFile() {
 		HudLayout layout = HudLayout.defaults();
 		layout.boxes.get(0).labelColor = "b";
-		layout.boxes.get(0).lines.get(2).shown = true;
+		layout.boxes.get(0).lines.get(1).shown = false;
 		HudLayout read = HudLayout.fromJson(layout.toJson());
 		assertEquals(layout.toJson(), read.toJson());
 	}
@@ -515,6 +547,8 @@ class HudTest {
 			// typed labels w/ & and { stay as typed
 			box.lines.getLast().prefix = "R&D &&{spawn_timer} {x: ";
 			for (Line line : box.lines) {
+				// typed already, f.e. the shaft gain rules
+				if (line.advancedMode()) continue;
 				String basic = HudBoxText.line(box, line, HudData.EXAMPLE, false);
 				line.text = HudBoxText.basicText(box, line);
 				line.advanced = true;
@@ -834,7 +868,9 @@ class HudTest {
 
 	@Test
 	void showAsIsKeptAndOnlyWrittenWhenSet() {
-		String old = HudLayout.defaults().toJson();
+		HudLayout plain = HudLayout.defaults();
+		plain.boxes.forEach(b -> b.lines.forEach(l -> l.showAs = null));
+		String old = plain.toJson();
 		assertFalse(old.contains("showAs"), "null isn't written");
 		HudLayout layout = HudLayout.fromJson(old);
 		Line pity = new Line(HudValue.PITY);
@@ -1366,7 +1402,7 @@ class HudTest {
 		assertFalse(json(HudLayout.defaults().boxes.get(0)).contains("titleColor") || json.contains("dashOutside"), "unset = left out of the file");
 		assertEquals(List.of("shaft"), HudLayout.defaults().boxes.stream().map(b -> b.titleColor).filter(c -> c != null).toList());
 		assertEquals("shaft", HudLayout.fromJson(json).boxes.get(2).titleColor, "kept on load");
-		assertFalse(json.contains("colorRules"), "no typed rules till someone types them");
+		assertFalse(json(HudLayout.defaults().boxes.get(0)).contains("colorRules"), "no typed rules till someone types them");
 		assertFalse(new Line(HudValue.SHAFT_COLD).readyRule, "new lines start w/o colour rules");
 		assertFalse(new Line(HudValue.SHAFT_COLD).advancedMode());
 	}
@@ -1374,11 +1410,13 @@ class HudTest {
 	@Test
 	void presetsAddTheirLines() {
 		List<HudLayout.Preset> presets = HudLayout.presets();
-		assertEquals(List.of("Spawn", "Session", "Current shaft", "All-time", "Session profit", "Performance", "Consumables"),
+		assertEquals(List.of("Spawn", "Session", "Current shaft", "All-time", "Session profit", "Performance", "Consumables", "Pity"),
 				presets.stream().map(HudLayout.Preset::name).toList());
 		HudLayout defaults = HudLayout.defaults();
 		assertEquals(defaults.boxes.get(1).id, presets.get(0).box().get().id);
-		assertEquals(json(defaults.boxes.get(1)), json(presets.get(0).box().get()), "same as the default box");
+		// default ones are stuck to the money box, presets drop in free
+		assertEquals(HudBoxText.lines(defaults.boxes.get(1), HudData.EXAMPLE, true), HudBoxText.lines(presets.get(0).box().get(), HudData.EXAMPLE, true),
+				"same lines as the default box");
 		Box allTime = presets.get(3).box().get();
 		assertEquals(List.of("§e§lAll-time", "§7Shafts: §f412", "§7Shaft powder: §b1,204,310", "§7Corpse Fine: §9412.8"),
 				HudBoxText.lines(allTime, HudData.EXAMPLE, true));

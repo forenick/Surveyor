@@ -39,6 +39,8 @@ public final class HudBoxText {
 
 	// timers read the tab widget (nick 11-29)
 	static final List<String> EFFECTS_NOTE = List.of("§cEffects widget not in tab", "§7Turn it on in /tab, 5+ effects");
+	// pity line reads the tab widget (nick 11-29)
+	static final List<String> PITY_NOTE = List.of("§cPity widget not in tab", "§7Turn it on in /tab");
 
 	private HudBoxText() {
 	}
@@ -61,8 +63,11 @@ public final class HudBoxText {
 			String title = tags(box.title, data, example, color, style).strip();
 			if (!title.isEmpty()) rows.add(HudRow.text("§" + color + style + title));
 		}
+		boolean pityNote = !example && data.pityNote() && hasPity(box);
 		for (Line line : box.lines) {
 			if (!line.shown) continue;
+			// note says it instead of Pity: -
+			if (pityNote && !line.advancedMode() && line.hudValue() == HudValue.PITY) continue;
 			if (line.hudValue() != null && line.hudValue().multiRow()) {
 				rows.addAll(dropRows(line, data, example, !rows.isEmpty()));
 				continue;
@@ -73,7 +78,17 @@ public final class HudBoxText {
 		if (!example && data.effectsNote() && hasTimer(box)) {
 			for (String note : EFFECTS_NOTE) rows.add(HudRow.text(note));
 		}
+		if (pityNote) {
+			for (String note : PITY_NOTE) rows.add(HudRow.text(note));
+		}
 		return rows;
+	}
+
+	private static boolean hasPity(Box box) {
+		for (Line line : box.lines) {
+			if (line.shown && line.hudValue() == HudValue.PITY) return true;
+		}
+		return false;
 	}
 
 	private static boolean hasTimer(Box box) {

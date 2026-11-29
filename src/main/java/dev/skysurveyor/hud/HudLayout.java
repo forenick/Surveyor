@@ -406,14 +406,42 @@ public final class HudLayout {
 	// parts the caps cut on load, never saved
 	transient int cutParts;
 
-	// left column, right side is hypixels scoreboard (nick, 2026-11-18)
+	// nicks mockup (2026-11-29): left column stuck to the money box, shaft top right, consumables bottom right
 	public static HudLayout defaults() {
 		HudLayout layout = new HudLayout();
-		layout.boxes.add(sessionBox());
-		layout.boxes.add(spawnBox());
+		Box session = sessionBox();
+		Box spawn = spawnBox();
+		Box money = moneyBox();
+		Box pity = pityBox();
+		stick(session, money, HudPlace.Side.BELOW, 76);
+		stick(spawn, money, HudPlace.Side.ABOVE, -84);
+		stick(pity, spawn, HudPlace.Side.ABOVE, -133);
+		layout.boxes.add(session);
+		layout.boxes.add(spawn);
 		layout.boxes.add(shaftBox());
-		layout.boxes.add(moneyBox());
+		layout.boxes.add(money);
+		layout.boxes.add(pity);
+		layout.boxes.add(defaultConsumables());
 		return layout;
+	}
+
+	// money box sits mid left. offsetY = rough spot if unstuck
+	private static void stick(Box box, Box parent, HudPlace.Side side, int offsetY) {
+		box.anchorX = Anchor.START;
+		box.offsetX = 0;
+		box.anchorY = Anchor.MIDDLE;
+		box.offsetY = offsetY;
+		box.stickTo = parent.id;
+		box.stickSide = side;
+		box.freeAnchor = Anchor.START;
+		box.freeOffset = 0;
+	}
+
+	private static Box defaultConsumables() {
+		Box box = consumablesBox();
+		box.anchorX = Anchor.END;
+		box.anchorY = Anchor.END;
+		return box;
 	}
 
 	public static HudLayout firstStart() {
@@ -453,49 +481,85 @@ public final class HudLayout {
 	public static List<Preset> presets() {
 		return List.of(
 				new Preset("Spawn", "Spawn timer, average spawn and efficiency", HudLayout::spawnBox),
-				new Preset("Session", "Shafts, shafts per hour and powder", HudLayout::sessionBox),
-				new Preset("Current shaft", "Time inside, corpses, campfires, freeze timer, shaft gain, coins and efficiency", HudLayout::shaftBox),
+				new Preset("Session", "Shafts and shafts per hour", HudLayout::sessionBox),
+				new Preset("Current shaft", "Time inside, freeze timer, shaft gain, campfire gain, key corpses, coins and efficiency",
+						HudLayout::shaftBox),
 				new Preset("All-time", "Shafts, powder and corpse Fine, all-time", HudLayout::allTimeBox),
-				new Preset("Session profit", "Coins this session, per hour, per shaft, session length and drops", HudLayout::moneyBox),
+				new Preset("Session profit", "Coins this session, per hour, session length and drops", HudLayout::moneyBox),
 				new Preset("Performance", "FPS, ping and TPS", HudLayout::performanceBox),
 				new Preset("Consumables", "Time left on the Pristine Potato, Filet O' Fortune, Cold Resistance potion and Fiesta Flask. "
-						+ "A line only shows while its effect is on", HudLayout::consumablesBox));
+						+ "A line only shows while its effect is on", HudLayout::consumablesBox),
+				new Preset("Pity", "Shaft pity from the tab list, with a bar", HudLayout::pityBox));
 	}
 
 	private static Box sessionBox() {
 		Box session = box("session", "Session", true, true, Background.DARK, Align.LEFT, Anchor.START, 0, Anchor.START, 0);
 		session.lines.add(new Line(HudValue.SESSION_SHAFTS, null, true, 0));
 		session.lines.add(new Line(HudValue.SHAFTS_PER_HOUR, null, true, 0));
-		session.lines.add(new Line(HudValue.AVERAGE_SPAWN, null, false, 1));
-		session.lines.add(new Line(HudValue.SESSION_POWDER, null, true, 0));
 		return session;
 	}
 
 	private static Box spawnBox() {
-		// shaft box spot, never both at once. room for the start hint
-		Box spawn = box("spawn", "Spawn", false, true, Background.NONE, Align.LEFT, Anchor.START, 0, Anchor.START, 54);
+		Box spawn = box("spawn", "Spawn", false, true, Background.DARK, Align.LEFT, Anchor.START, 0, Anchor.START, 54);
 		spawn.showInShaft = false;
 		spawn.valueBold = true;
 		spawn.lines.add(new Line(HudValue.SPAWN_TIMER, null, true, 0));
 		spawn.lines.add(new Line(HudValue.AVERAGE_SPAWN, "Avg: ", true, 0));
 		// this tunnel loop here, this shaft in the shaft box (nick, 2026-11-21)
-		spawn.lines.add(new Line(HudValue.EFFICIENCY, null, true, 0));
+		spawn.lines.add(graphLine(HudValue.EFFICIENCY));
 		return spawn;
+	}
+
+	private static Box pityBox() {
+		Box pity = box("pity", "Pity", false, true, Background.DARK, Align.LEFT, Anchor.START, 0, Anchor.START, 0);
+		pity.showInShaft = false;
+		Line line = graphLine(HudValue.PITY);
+		line.valueColor = "b";
+		pity.lines.add(line);
+		return pity;
 	}
 
 	private static Box shaftBox() {
 		// layout too, nicks pick (2026-11-27). saved titles stay
-		Box shaft = box("shaft", "{shaft_name}", true, false, Background.FRAME, Align.LEFT, Anchor.START, 0, Anchor.START, 54);
+		Box shaft = box("shaft", "{shaft_name}", true, false, Background.FRAME, Align.LEFT, Anchor.END, 0, Anchor.START, 0);
 		shaft.titleColor = SHAFT_COLOR;
+		shaft.scale = 1.1f;
 		shaft.lines.add(new Line(HudValue.SHAFT_TIME, null, true, 0));
-		shaft.lines.add(new Line(HudValue.SHAFT_CORPSES, null, true, 0));
-		shaft.lines.add(new Line(HudValue.SHAFT_CAMPFIRES, null, true, 0));
 		shaft.lines.add(new Line(HudValue.FREEZE_IN, null, true, 0));
-		shaft.lines.add(new Line(HudValue.SHAFT_GAIN, null, true, 0));
+		// green = worth it, yellow = close (nick's mockup, 2026-11-29)
+		shaft.lines.add(ruledLine(HudValue.SHAFT_GAIN, "Shaft gain: "));
+		shaft.lines.add(ruledLine(HudValue.CAMPFIRE_GAIN, "Campfire: "));
+		Line keys = ruledLine(HudValue.KEY_CORPSES, "Keys: ");
+		keys.colorRules = new ArrayList<>();
+		shaft.lines.add(keys);
+		shaft.lines.add(blankLine());
 		// title says the shaft already. no cold, the scoreboard has it (nick, 2026-11-15)
 		shaft.lines.add(rangeLine(HudValue.COINS, "Coins: ", Range.SHAFT));
-		shaft.lines.add(new Line(HudValue.EFFICIENCY, null, true, 0));
+		shaft.lines.add(graphLine(HudValue.EFFICIENCY));
 		return shaft;
+	}
+
+	private static Line graphLine(HudValue value) {
+		Line line = new Line(value, null, true, 0);
+		line.showAs = "both";
+		return line;
+	}
+
+	private static Line ruledLine(HudValue value, String prefix) {
+		Line line = new Line(value, prefix, true, 0);
+		line.advanced = true;
+		line.text = prefix + "&v{" + value.tag() + "}";
+		line.colorRules = new ArrayList<>(List.of("{" + value.tag() + "} >= 500000 &a", "{" + value.tag() + "} < 0 &c",
+				"{" + value.tag() + "} < 500000 &e"));
+		return line;
+	}
+
+	// empty custom text = a gap row, no spacer value exists
+	private static Line blankLine() {
+		Line line = new Line(HudValue.FPS, "", true, 0);
+		line.advanced = true;
+		line.text = "";
+		return line;
 	}
 
 	private static Box allTimeBox() {
@@ -513,7 +577,6 @@ public final class HudLayout {
 		// this shaft lives in the shaft box (nick, 2026-11-15)
 		box.lines.add(rangeLine(HudValue.COINS, "Total: ", Range.SESSION));
 		box.lines.add(rangeLine(HudValue.COINS, "Per hour: ", Range.PER_HOUR));
-		box.lines.add(rangeLine(HudValue.COINS_PER_SHAFT, "Per shaft: ", Range.SESSION));
 		box.lines.add(new Line(HudValue.SESSION_TIME, "Time: ", true, 0));
 		// nick, 2026-11-16
 		box.lines.add(rangeLine(HudValue.DROPS, "", Range.SESSION));

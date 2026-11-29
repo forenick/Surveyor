@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.20
+
+- New default HUD layout: shaft box top right with campfire gain and key corpses, pity bar above the spawn box, consumables bottom right. Reset all in Edit HUD to get it.
+- Pity box says when the Pity widget is missing from the tab list.
+- Pity preset in Edit HUD.
+
 ### 0.28.0-alpha.19
 
 - Smoother, even corners on the mod icon.
