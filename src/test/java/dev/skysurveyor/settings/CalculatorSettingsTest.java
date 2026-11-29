@@ -12,6 +12,8 @@ import dev.skysurveyor.calc.Layouts;
 import dev.skysurveyor.calc.NumberId;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 class CalculatorSettingsTest {
 	// nicks config.json as 0.27.0-alpha.2 wrote it, before numbers were kept per fiesta state
@@ -34,6 +36,19 @@ class CalculatorSettingsTest {
 		// the old crystal key moved to its bp group
 		assertEquals(0.66, settings.typed().get("efficiency_CRYS_9"));
 		assertEquals(7, settings.typed().size());
+	}
+
+	// alpha.14 file has none, null = tracked + not written
+	@Test
+	void spawnGemSavesAndLoads() {
+		JsonObject config = JsonParser.parseString(OldSaves.read(OldSaves.ROOT.resolve("0.28.0-alpha.14/config.json"))).getAsJsonObject();
+		assertNull(CalculatorSettings.read(config.get("calculator")).spawnGem());
+		assertFalse(ConfigFile.GSON.toJsonTree(CalculatorSettings.DEFAULTS).getAsJsonObject().has("spawnGem"));
+		CalculatorSettings jade = CalculatorSettings.DEFAULTS.withSpawnGem("JADE");
+		JsonObject json = ConfigFile.GSON.toJsonTree(jade).getAsJsonObject();
+		assertEquals("JADE", json.get("spawnGem").getAsString());
+		assertEquals(jade, CalculatorSettings.read(json));
+		assertNull(jade.withTyped("spawn", 90.0).withoutTyped().spawnGem(), "reset all drops the pick");
 	}
 
 	@Test

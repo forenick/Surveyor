@@ -59,9 +59,16 @@ public final class Learner {
 	// allTime = every shaft, for corpse odds + layouts. null = the range
 	// state null = unknown. glossy = glossy price, null = none
 	// minedShafts = mining numbers from this many newest mined shafts of allTime, 0 = the ones in the range
+	// spawnGem = gem code u picked, null = tracked
 	public record Input(List<SessionSummary> sessions, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside,
 			Map<String, Double> typed, long patchStart, TextPatterns patterns, State state, Double glossy, List<JournalEntry> allTime,
-			int minedShafts) {
+			int minedShafts, String spawnGem) {
+		public Input(List<SessionSummary> sessions, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside,
+				Map<String, Double> typed, long patchStart, TextPatterns patterns, State state, Double glossy, List<JournalEntry> allTime,
+				int minedShafts) {
+			this(sessions, values, outside, typed, patchStart, patterns, state, glossy, allTime, minedShafts, null);
+		}
+
 		public Input(List<SessionSummary> sessions, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside,
 				Map<String, Double> typed, long patchStart, TextPatterns patterns) {
 			this(sessions, values, outside, typed, patchStart, patterns, null, null, null, 0);
@@ -125,12 +132,15 @@ public final class Learner {
 		if (prior != null) {
 			put(tracked, NumberId.FREEZE, new Tracked(ColdModel.secondsUntil(ColdModel.FREEZE_COLD, prior.perCold()), prior.freezes(), "freezes"));
 		}
-		SpawnGem spawned = spawnGem(entries, data);
-		String spawnGem = spawned != null ? spawned.code() : spawnGem(StatsRange.flat(in.sessions(), SessionSummary::mining), in.patterns(), data);
+		String picked = in.spawnGem() != null && data.gems().stream().anyMatch(g -> g.code().equals(in.spawnGem())) ? in.spawnGem() : null;
+		SpawnGem spawned = spawnGem(entries, data, picked);
+		// old shafts: the gem u mine most, its share goes to a picked gem too (rule is the same for every gem)
+		String guess = spawned != null ? null : spawnGem(StatsRange.flat(in.sessions(), SessionSummary::mining), in.patterns(), data);
+		String spawnGem = spawned != null ? spawned.code() : picked != null ? picked : guess;
 		if (spawned != null) {
 			put(tracked, NumberId.SPAWN_GEM, spawned.share());
-		} else if (spawnGem != null && entries.size() >= MIN_SHAFTS) {
-			long of = entries.stream().filter(e -> spawnGem.equals(e.shaftType())).count();
+		} else if (guess != null && entries.size() >= MIN_SHAFTS) {
+			long of = entries.stream().filter(e -> guess.equals(e.shaftType())).count();
 			put(tracked, NumberId.SPAWN_GEM, new Tracked((double) of / entries.size(), entries.size(), "shafts"));
 		}
 		corpseRules(allTime, tracked);
@@ -495,7 +505,8 @@ public final class Learner {
 
 	// gem most portals spawned on + how many. null = under MIN_SHAFTS w/ a gem
 	// spawn block saved since 0.27.0-alpha.3, else the mining.jsonl rule below
-	private static SpawnGem spawnGem(List<JournalEntry> entries, GameData data) {
+	// picked w/ few spawns on it: every gem's spawns, the rule favours the last block whatever gem (research/14)
+	private static SpawnGem spawnGem(List<JournalEntry> entries, GameData data, String picked) {
 		Map<String, int[]> byGem = new HashMap<>();
 		int total = 0;
 		for (JournalEntry entry : entries) {
@@ -507,6 +518,12 @@ public final class Learner {
 			if (gem.code().equals(entry.shaftType())) counts[1]++;
 		}
 		if (total < MIN_SHAFTS) return null;
+		if (picked != null) {
+			int[] own = byGem.get(picked);
+			if (own != null && own[0] >= MIN_SHAFTS) return new SpawnGem(picked, new Tracked((double) own[1] / own[0], own[0], "shafts"));
+			int same = byGem.values().stream().mapToInt(c -> c[1]).sum();
+			return new SpawnGem(picked, new Tracked((double) same / total, total, "shafts on any spawn gem"));
+		}
 		String best = null;
 		for (GameData.Gem gem : data.gems()) {
 			int[] counts = byGem.get(gem.code());

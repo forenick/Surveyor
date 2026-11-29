@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.component.UIComponents;
@@ -13,6 +14,7 @@ import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
+import io.wispforest.owo.ui.core.Positioning;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.UIComponent;
@@ -63,6 +65,7 @@ final class GuidePanel {
 	private static final int TILES_NARROW = 2;
 	private static final int TILE_MIN = 100;
 	private static final int ROW = 13;
+	private static final int GEM_ITEM = 12;
 	private static final int BOX = 46;
 	private static final int ICON = 5;
 	// narrower = segments stack
@@ -96,6 +99,12 @@ final class GuidePanel {
 	private static final double PAST_OFF = 0.10;
 	// key of the box to focus after the rebuild
 	private String refocus;
+	// spawn gem list open, button spot from the build before
+	private boolean gemOpen;
+	private int gemX;
+	private int gemY;
+	private int gemWidth;
+	private int gemHeight;
 
 	private static final class Field {
 		final java.util.function.Function<String, Double> parse;
@@ -1026,12 +1035,98 @@ final class GuidePanel {
 		if (id == NumberId.SPAWN_GEM) {
 			ShaftNames names = ShaftNames.defaults();
 			String gem = yours.spawnGem();
-			if (gem != null) name += ", " + names.colorCode(gem) + names.name(gem);
+			boolean picked = Surveyor.SETTINGS.get().calculator().spawnGem() != null;
 			// after the description
-			tip.add(tip.indexOf(""), gem == null ? "§8No spawn gem mined in this range"
+			int at = tip.indexOf("");
+			tip.add(at++, gem == null ? "§8No spawn gem mined in this range"
 					: "§7" + id.format(num.value()) + " of your shafts are " + names.colorCode(gem) + names.name(gem));
+			tip.add(at, picked ? "§eSpawn gem picked by you, pick Tracked to undo" : "§8Click the gem to pick your own");
+			ButtonComponent button = gemButton(gem, picked);
+			FlowLayout row = row(name, id.format(num.value()), num, id.typeable() ? id : null, Fiesta.typedKey(id, yours.fiesta().now()),
+					width - button.horizontalSizing().get().value - 4, index, tip);
+			row.child(1, button);
+			return row;
 		}
 		return row(name, id.format(num.value()), num, id.typeable() ? id : null, Fiesta.typedKey(id, yours.fiesta().now()), width, index, tip);
+	}
+
+	// widest gem so it doesnt jump
+	private ButtonComponent gemButton(String gem, boolean picked) {
+		ShaftNames names = ShaftNames.defaults();
+		Font font = Minecraft.getInstance().font;
+		int widest = font.width("Tracked ▾");
+		for (GameData.Gem g : GameData.defaults().gems()) widest = Math.max(widest, font.width(names.name(g.code()) + " ▾"));
+		String text = gem == null ? "§fTracked" : (picked ? "§e" : names.colorCode(gem)) + names.name(gem);
+		ButtonComponent button = PackButton.button(Component.literal(text + " §7▾"), b -> {
+			gemOpen = !gemOpen;
+			gemX = b.x();
+			gemY = b.y();
+			gemWidth = b.width();
+			gemHeight = b.height();
+			screen.rebuild(true);
+		});
+		button.horizontalSizing(Sizing.fixed(widest + 10));
+		button.verticalSizing(Sizing.fixed(ROW - 1));
+		return button;
+	}
+
+	// list over everything, a click outside closes it
+	void buildOverlay(FlowLayout root) {
+		if (!gemOpen) return;
+		FlowLayout catcher = UIContainers.horizontalFlow(Sizing.fixed(screen.width), Sizing.fixed(screen.height));
+		catcher.positioning(Positioning.absolute(-JournalScreen.PADDING, -JournalScreen.PADDING));
+		catcher.mouseDown().subscribe((event, doubleClick) -> {
+			closeGems();
+			return true;
+		});
+		root.child(catcher);
+		ShaftNames names = ShaftNames.defaults();
+		Font font = Minecraft.getInstance().font;
+		String picked = Surveyor.SETTINGS.get().calculator().spawnGem();
+		List<String[]> items = new ArrayList<>();
+		items.add(new String[]{null, (picked == null ? "§e" : "§f") + "Tracked §8(default)"});
+		for (GameData.Gem g : GameData.defaults().gems()) {
+			items.add(new String[]{g.code(), (g.code().equals(picked) ? "§e" : names.colorCode(g.code())) + names.name(g.code())});
+		}
+		int listWidth = gemWidth;
+		for (String[] item : items) listWidth = Math.max(listWidth, font.width(item[1]) + 12);
+		FlowLayout list = UIContainers.verticalFlow(Sizing.content(), Sizing.content());
+		for (String[] item : items) {
+			FlowLayout entry = new HoverFlow(Sizing.fixed(listWidth), Sizing.fixed(GEM_ITEM), HoverFlow.SMALL);
+			entry.padding(Insets.horizontal(5));
+			entry.verticalAlignment(VerticalAlignment.CENTER);
+			entry.child(label(item[1]));
+			String code = item[0];
+			entry.mouseDown().subscribe((event, doubleClick) -> {
+				gemOpen = false;
+				if (!java.util.Objects.equals(code, picked)) Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withSpawnGem(code)));
+				screen.rebuild(true);
+				return true;
+			});
+			list.child(entry);
+		}
+		FlowLayout panel = UIContainers.verticalFlow(Sizing.content(), Sizing.content());
+		panel.surface(JournalScreen.OVERLAY);
+		panel.padding(Insets.of(2));
+		panel.child(list);
+		int listHeight = items.size() * GEM_ITEM + 4;
+		int top = gemY + gemHeight;
+		if (top + listHeight > screen.height - JournalScreen.PADDING) top = Math.max(JournalScreen.PADDING, gemY - listHeight);
+		int left = Math.max(JournalScreen.PADDING, gemX + gemWidth - listWidth - 4);
+		panel.positioning(Positioning.absolute(left - JournalScreen.PADDING, top - JournalScreen.PADDING));
+		root.child(panel);
+	}
+
+	boolean gemsOpen() {
+		return gemOpen;
+	}
+
+	// false = wasnt open
+	boolean closeGems() {
+		if (!gemOpen) return false;
+		gemOpen = false;
+		screen.rebuild(true);
+		return true;
 	}
 
 	// parseAs null = not typeable, plain text

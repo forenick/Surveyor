@@ -137,6 +137,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private static final int BAR_PADDING = 4;
 	private static final int BAR_GAP = 4;
 	private static final int ARROW_WIDTH = 16;
+	private static final int LOGO = 16;
+	private static final String TITLE = "Surveyor /sv";
 	// min widths, measured past
 	private static final int BAR_NAME = 62;
 	private static final int BAR_VALUE = 26;
@@ -259,7 +261,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	// not under ur hands, catches up after
 	private boolean busy() {
-		if (pbs.busy()) return true;
+		if (pbs.busy() || tab == Tab.GUIDE && !viewing && guide.gemsOpen()) return true;
 		FocusHandler focus = root == null ? null : root.focusHandler();
 		UIComponent focused = focus == null ? null : focus.focused();
 		// a box dropped by a rebuild keeps its own parent
@@ -356,7 +358,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	private boolean stepBack() {
 		// typed number saved, 2nd esc closes
-		if (!viewing && tab == Tab.GUIDE && guide.enter()) return true;
+		if (!viewing && tab == Tab.GUIDE && (guide.closeGems() || guide.enter())) return true;
 		// pb dropdown, builder, edit mode first
 		if (!viewing && tab == Tab.STATS && pbs.stepBack()) {
 			rebuild(true);
@@ -391,7 +393,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		this.root = root;
 		root.surface(Surface.VANILLA_TRANSLUCENT);
 		root.padding(Insets.of(PADDING));
-		root.gap(GAP);
+		// no gap: owo counts overlays in it, the page jumped. margins instead
 		rebuild();
 	}
 
@@ -475,6 +477,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		root.child(topBar());
 		FlowLayout content = UIContainers.verticalFlow(Sizing.fill(100), Sizing.expand());
 		content.gap(GAP);
+		content.margins(Insets.vertical(GAP));
 		if (entries.isEmpty() && !viewing && tab == Tab.OVERVIEW && started) {
 			sessionStarted(content);
 		} else if (entries.isEmpty() && tab != Tab.GUIDE) {
@@ -497,6 +500,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		root.child(footer);
 		if (!viewing && tab == Tab.STATS) pbs.buildBuilder(root);
 		if (!viewing && tab == Tab.GUIDE) guide.refocus(root.focusHandler());
+		if (!viewing && tab == Tab.GUIDE) guide.buildOverlay(root);
 		revealSelected = false;
 	}
 
@@ -531,9 +535,12 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		bar.gap(BAR_GAP);
 		bar.verticalAlignment(VerticalAlignment.CENTER);
 		// fixed widths so navRoom() can add them up
-		LabelComponent title = label("§fShaft §bJournal");
-		title.horizontalSizing(Sizing.fixed(font.width("Shaft Journal")));
+		FlowLayout title = UIContainers.horizontalFlow(Sizing.fixed(LOGO + 3 + font.width(TITLE)), Sizing.content());
+		title.gap(3);
+		title.verticalAlignment(VerticalAlignment.CENTER);
 		title.margins(Insets.of(0, 0, 2, 8));
+		title.child(logo());
+		title.child(label("§f" + TITLE.replace("/sv", "§7/sv")));
 		List<ButtonComponent> tabs = tabs(true);
 		IconButton editHud = IconButton.item(Component.literal("Edit HUD"), ItemSprite.ARMOR_STAND,
 				b -> minecraft.gui.setScreen(new EditHudScreen(this, Surveyor.HUD)));
@@ -583,6 +590,14 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	private List<ButtonComponent> tabs(boolean wip) {
 		return List.of(tabButton("Overview", Tab.OVERVIEW), tabButton("Stats", Tab.STATS), tabButton(wip ? "Calculator §7(WIP)" : "Calculator", Tab.GUIDE));
+	}
+
+	// png per scale, 512 shrunk by nearest looked awful
+	private UIComponent logo() {
+		int scale = minecraft.getWindow().getGuiScale();
+		int px = scale <= 2 ? 32 : scale == 3 ? 48 : 64;
+		Identifier logo = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/logo_" + px + ".png");
+		return UIComponents.texture(logo, 0, 0, LOGO, LOGO, LOGO, LOGO);
 	}
 
 	private static List<UIComponent> withTitle(List<UIComponent> items, UIComponent title) {

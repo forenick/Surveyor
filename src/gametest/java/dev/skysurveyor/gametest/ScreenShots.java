@@ -195,9 +195,23 @@ public class ScreenShots implements FabricClientGameTest {
 					hoverLabel(context, "Gems per block");
 					context.waitTicks(5);
 					context.takeScreenshot("guide-number-scale" + scale);
-					hoverLabel(context, "Shafts of your spawn gem, Peridot");
+					hoverLabel(context, "Shafts of your spawn gem");
 					context.waitTicks(5);
 					context.takeScreenshot("guide-spawn-gem-scale" + scale);
+					// pick jade, then back to tracked
+					clickButton(context, "Peridot ▾");
+					context.waitTicks(5);
+					hover(context, inList("Jade"), "Jade");
+					shot(context, "guide-gem-list-scale" + scale);
+					click(context, inList("Jade"), "Jade");
+					context.waitTicks(20);
+					hoverLabel(context, "Shafts of your spawn gem");
+					context.waitTicks(5);
+					context.takeScreenshot("guide-gem-picked-scale" + scale);
+					clickButton(context, "Jade ▾");
+					context.waitTicks(5);
+					click(context, inList("Tracked"), "Tracked");
+					context.waitTicks(20);
 					hoverLabel(context, "Campfire adds");
 					context.waitTicks(5);
 					context.takeScreenshot("guide-campfire-adds-scale" + scale);
@@ -1253,7 +1267,9 @@ public class ScreenShots implements FabricClientGameTest {
 	private static Finder inList(String text) {
 		return r -> {
 			UIComponent list = lastRootChild().find(r);
-			return list == null ? null : findLabel(list, text);
+			if (list == null) return null;
+			LabelComponent plain = findLabel(list, text);
+			return plain != null ? plain : findLabel(list, text + " (default)");
 		};
 	}
 

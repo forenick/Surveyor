@@ -443,6 +443,30 @@ class LearnerTest {
 		numbers = learn(List.of(new SessionSummary(session, few, mining, List.of())), Map.of());
 		assertEquals("JADE", numbers.spawnGem());
 		assertEquals(14, numbers.num(NumberId.SPAWN_GEM).basis());
+		double jadeShare = numbers.get(NumberId.SPAWN_GEM);
+		// picked peri w/ old shafts only: jade's share carries over
+		numbers = Learner.learn(new Learner.Input(List.of(new SessionSummary(session, few, mining, List.of())), e -> null, e -> 100_000.0, Map.of(),
+				0, TextPatterns.defaults(), null, null, null, 0, "PERI"), DATA);
+		assertEquals("PERI", numbers.spawnGem());
+		assertEquals(jadeShare, numbers.get(NumberId.SPAWN_GEM), 1e-9);
+
+		// picked jade: 3 spawns on it, so every gem's 12 spawns, 3 peri + 2 jade matched
+		SessionSummary all = new SessionSummary(session, entries, mining, List.of());
+		numbers = Learner.learn(new Learner.Input(List.of(all), e -> null, e -> 100_000.0, Map.of(), 0, TextPatterns.defaults(), null, null,
+				null, 0, "JADE"), DATA);
+		assertEquals("JADE", numbers.spawnGem());
+		assertEquals(5.0 / 12, numbers.get(NumberId.SPAWN_GEM), 1e-9);
+		assertEquals(12, numbers.num(NumberId.SPAWN_GEM).basis());
+		// picked peridot w/ 9 spawns, still under 10
+		numbers = Learner.learn(new Learner.Input(List.of(all), e -> null, e -> 100_000.0, Map.of(), 0, TextPatterns.defaults(), null, null,
+				null, 0, "PERI"), DATA);
+		assertEquals("PERI", numbers.spawnGem());
+		assertEquals(5.0 / 12, numbers.get(NumberId.SPAWN_GEM), 1e-9);
+		// unknown code = tracked
+		numbers = Learner.learn(new Learner.Input(List.of(all), e -> null, e -> 100_000.0, Map.of(), 0, TextPatterns.defaults(), null, null,
+				null, 0, "NOPE"), DATA);
+		assertEquals("PERI", numbers.spawnGem());
+		assertEquals(3.0 / 9, numbers.get(NumberId.SPAWN_GEM), 1e-9);
 	}
 
 	@Test

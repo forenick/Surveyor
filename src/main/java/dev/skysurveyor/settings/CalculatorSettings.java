@@ -17,10 +17,11 @@ import dev.skysurveyor.journal.StatsRange;
 // efficiency = every layout, efficiency_<LAYOUT> = that one. route_<LAYOUT> = own blocks on its route, 0 = no limit
 // minedShafts since 0.27.0-alpha.25, missing = newest 5
 // range since 0.27.0-alpha.39, missing or odd = last 5 sessions
-public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, MinedShafts minedShafts, StatsRange range) {
+// spawnGem since 0.28.0-alpha.22, gem code u picked, missing = tracked
+public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, MinedShafts minedShafts, StatsRange range, String spawnGem) {
 	// wiki table, nick 11-25 (research/16). newest 5, nick 11-27. ur play changes, so recent sessions
 	public static final CalculatorSettings DEFAULTS = new CalculatorSettings(Map.of(), KeyLoot.WIKI, MinedShafts.NEWEST_5,
-			StatsRange.LAST_5_SESSIONS);
+			StatsRange.LAST_5_SESSIONS, null);
 
 	public enum KeyLoot {
 		@SerializedName("wiki")
@@ -84,9 +85,12 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 				}
 			}
 		}
+		JsonElement gem = json.getAsJsonObject().get("spawnGem");
+		// unknown codes kept, learner skips them
+		String spawnGem = gem != null && gem.isJsonPrimitive() && gem.getAsJsonPrimitive().isString() ? gem.getAsString() : null;
 		return new CalculatorSettings(values, pick(json.getAsJsonObject().get("keyLoot"), KeyLoot.class),
 				pick(json.getAsJsonObject().get("minedShafts"), MinedShafts.class),
-				JournalSettings.range(json.getAsJsonObject().get("range"), DEFAULTS.range));
+				JournalSettings.range(json.getAsJsonObject().get("range"), DEFAULTS.range), spawnGem);
 	}
 
 	// a bad one throws, which would drop the typed numbers on the next save
@@ -102,22 +106,28 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 		Map<String, Double> map = new LinkedHashMap<>(typed);
 		if (value == null) map.remove(key);
 		else map.put(key, value);
-		return new CalculatorSettings(map, keyLoot, minedShafts, range);
+		return new CalculatorSettings(map, keyLoot, minedShafts, range, spawnGem);
 	}
 
 	public CalculatorSettings withoutTyped() {
-		return new CalculatorSettings(Map.of(), keyLoot, minedShafts, range);
+		// the gem pick is set by you too
+		return new CalculatorSettings(Map.of(), keyLoot, minedShafts, range, null);
 	}
 
 	public CalculatorSettings withKeyLoot(KeyLoot value) {
-		return new CalculatorSettings(typed, value, minedShafts, range);
+		return new CalculatorSettings(typed, value, minedShafts, range, spawnGem);
 	}
 
 	public CalculatorSettings withMinedShafts(MinedShafts value) {
-		return new CalculatorSettings(typed, keyLoot, value, range);
+		return new CalculatorSettings(typed, keyLoot, value, range, spawnGem);
+	}
+
+	// null = tracked
+	public CalculatorSettings withSpawnGem(String value) {
+		return new CalculatorSettings(typed, keyLoot, minedShafts, range, value);
 	}
 
 	public CalculatorSettings withRange(StatsRange value) {
-		return new CalculatorSettings(typed, keyLoot, minedShafts, value);
+		return new CalculatorSettings(typed, keyLoot, minedShafts, value, spawnGem);
 	}
 }

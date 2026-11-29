@@ -4,6 +4,14 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.22
+
+- Settings: the page no longer shifts when a dropdown opens.
+- Settings: dropdowns show which choice is the default.
+- Settings: number boxes no longer lose their left edge.
+- Journal: Surveyor logo and /sv in the top left.
+- Calculator: pick your spawn gem from a dropdown on Shafts of your spawn gem.
+
 ### 0.28.0-alpha.21
 
 - Settings: choices are dropdowns now.

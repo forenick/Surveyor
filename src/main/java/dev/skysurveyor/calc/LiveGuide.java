@@ -127,7 +127,7 @@ public final class LiveGuide {
 
 	// breaks split sessions too
 	private record Inputs(int entries, JournalEntry firstEntry, int mining, MiningEntry firstMining, int breaks, BreakEntry firstBreak,
-			int changes, Map<String, Double> typed, KeyLoot keyLoot, StatsRange range, Fiesta.State fiesta, int minedShafts) {
+			int changes, Map<String, Double> typed, KeyLoot keyLoot, StatsRange range, Fiesta.State fiesta, int minedShafts, String spawnGem) {
 	}
 
 	// all read on the client thread, worker only reads this
@@ -148,7 +148,7 @@ public final class LiveGuide {
 		CalculatorSettings settings = Surveyor.SETTINGS.get().calculator();
 		Inputs now = new Inputs(journal.entryCount(), journal.firstEntry(), journal.miningCount(), journal.firstMining(), journal.breakCount(),
 				journal.firstBreak(), Surveyor.MONEY.changes(), settings.typed(), settings.keyLoot(), settings.range(), Surveyor.fiestaState(),
-				settings.minedShafts().count());
+				settings.minedShafts().count(), settings.spawnGem());
 		long millis = System.currentTimeMillis();
 		// 7 days drops old sessions w/o a journal change
 		boolean aged = settings.range() == StatsRange.LAST_7_DAYS && millis - builtAt >= AGE_MILLIS;
@@ -204,7 +204,7 @@ public final class LiveGuide {
 			outside.put(entry, value);
 			return value;
 		}, in.typed(), s.patchStart(), TextPatterns.defaults(), in.fiesta(), rules == null ? null : rules.sell(GLOSSY), s.entries(),
-				in.minedShafts());
+				in.minedShafts(), in.spawnGem());
 		YourNumbers numbers = Learner.learn(input, GameData.defaults());
 		GuideProgress progress = GuideProgress.of(input, numbers, GameData.defaults());
 		if (rules != null) numbers = withKeyLoot(numbers, rules, in.keyLoot());

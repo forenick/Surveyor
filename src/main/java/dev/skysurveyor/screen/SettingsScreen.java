@@ -79,6 +79,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	private static final int DROP_PAD = 18;
 	private static final int DROP_ITEM = 12;
 	private static final String ARROW = " §7▾";
+	private static final String DEFAULT_TAG = " §8(default)";
 	private static final int SWATCH = 12;
 	private static final int PICKER_WIDTH = 150;
 	private static final int PICKER_HEIGHT = 60;
@@ -165,7 +166,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		this.root = root;
 		root.surface(Surface.VANILLA_TRANSLUCENT);
 		root.padding(Insets.of(PADDING));
-		root.gap(GAP);
+		// no gap: owo counts the dropdown in it, the page jumped. margins instead
 		rebuild();
 	}
 
@@ -220,6 +221,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		root.child(topBar());
 		body = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.expand());
 		body.gap(GAP);
+		body.margins(Insets.vertical(GAP));
 		side = UIContainers.verticalFlow(Sizing.fixed(sideWidth()), Sizing.fill(100));
 		side.surface(ScreenParts.PANEL);
 		side.padding(Insets.of(SIDE_PADDING));
@@ -760,7 +762,8 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			this.setting = setting;
 			// text sized for the indented spot, search just has room to spare
 			int content = mainInner() - ROW_LEFT - ROW_RIGHT - (setting.isChild() ? INDENT : 0);
-			int controlWidth = controlWidth(setting);
+			// +2 slack, labels measure a px wider than font.width
+			int controlWidth = controlWidth(setting) + 2;
 			boolean beside = builtWidth > STACK_WIDTH && content - controlWidth - ROW_GAP >= MIN_TEXT;
 			int textWidth = beside ? content - controlWidth - ROW_GAP : content;
 
@@ -791,8 +794,8 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 				text.child(pickerBox);
 			}
 			box.child(text);
-			FlowLayout control = beside ? UIContainers.horizontalFlow(Sizing.fixed(controlWidth), Sizing.content())
-					: UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
+			// content sized: owo clips to a fixed parent, labels ran 1 px over and cut the box's left edge
+			FlowLayout control = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
 			control.gap(2);
 			control.verticalAlignment(VerticalAlignment.CENTER);
 			if (beside) {
@@ -883,7 +886,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			Choice<?> choice = (Choice<?>) setting;
 			FlowLayout items = UIContainers.verticalFlow(Sizing.content(), Sizing.content());
 			int listWidth = anchor.width();
-			for (Option<?> option : choice.options()) listWidth = Math.max(listWidth, font.width(option.label()) + 12);
+			for (Option<?> option : choice.options()) listWidth = Math.max(listWidth, font.width(option.label() + DEFAULT_TAG) + 12);
 			fillList(items, choice, listWidth);
 			FlowLayout panel = UIContainers.verticalFlow(Sizing.content(), Sizing.content());
 			panel.surface(JournalScreen.OVERLAY);
@@ -904,14 +907,14 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 				FlowLayout item = new HoverFlow(Sizing.fixed(listWidth), Sizing.fixed(DROP_ITEM), HoverFlow.SMALL);
 				item.padding(Insets.horizontal(5));
 				item.verticalAlignment(VerticalAlignment.CENTER);
-				item.child(label((picked ? "§e" : "§f") + option.label()));
+				item.child(label((picked ? "§e" : "§f") + option.label() + (choice.isDefault(option) ? DEFAULT_TAG : "")));
 				item.mouseDown().subscribe((event, doubleClick) -> {
 					closeDropdown();
 					if (!picked) apply(s -> choice.set().apply(s, option.value()));
 					return true;
 				});
 				// pane lists them all already
-				if (!pane()) listTips.put(item, split("§f" + option.label() + "\n§7" + option.tip() + (choice.isDefault(option) ? "\n§8Default" : "")));
+				if (!pane()) listTips.put(item, split("§f" + option.label() + "\n§7" + option.tip()));
 				items.child(item);
 			}
 		}
