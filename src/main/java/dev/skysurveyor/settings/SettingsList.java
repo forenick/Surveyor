@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Locale;
 
 import dev.skysurveyor.journal.Pauses;
+import dev.skysurveyor.settings.BadgeSettings.Placement;
 import dev.skysurveyor.settings.CalculatorSettings.KeyLoot;
 import dev.skysurveyor.settings.CalculatorSettings.MinedShafts;
 import dev.skysurveyor.settings.DevSettings.AutoRecord;
@@ -77,6 +78,7 @@ public final class SettingsList {
 	public static final String SHAFT = "shaft";
 	public static final String JOURNAL = "journal";
 	public static final String HUD = "hud";
+	public static final String BADGES = "badges";
 	public static final String DEV = "dev";
 	public static final String EDIT_HUD = "edit_hud";
 	public static final String COPY_DEBUG = "copy_debug";
@@ -199,6 +201,19 @@ public final class SettingsList {
 					new Section("Boxes", List.of(
 							new Action(EDIT_HUD, "Edit HUD", "The HUD has its own editor. The movable toast is placed there too. /sv hud opens it.",
 									"Move boxes, pick their lines and colours, add presets.", "Open the editor"))))),
+			new Category(BADGES, "Badges", "spyglass", "Icons next to the names of Surveyor's developer, contributors and respected "
+					+ "miners. Only players with Surveyor see them.", List.of(
+							new Section("Badges", List.of(
+									new Choice<>("Badge place", "Where the badge goes in chat, the tab list, nametags and menus. Badges are always on.",
+											List.of(
+													new Option<>(Placement.FRONT, "At the front",
+															"In front of the whole chat line and tab list entry, in front of the rank and name in menus "
+																	+ "and on nametags."),
+													new Option<>(Placement.BEFORE_NAME, "Before the name", "Between the rank and the name."),
+													new Option<>(Placement.AFTER, "After everything",
+															"After the name and Hypixel's symbols: before the colon in chat, at the end of the "
+																	+ "tab list entry and nametag.")),
+											s -> s.badges().placement(), (s, v) -> s.withBadges(s.badges().withPlacement(v))))))),
 			new Category(DEV, "Bug reports", "spider_eye", "For reporting a bug and for testing. You can leave these alone.", List.of(
 					new Section("Report a bug", List.of(
 							new Action(COPY_DEBUG, "Copy debug info", "Copies versions, your mods, changed settings, errors and data file sizes, "

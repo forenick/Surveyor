@@ -91,7 +91,7 @@ public class Surveyor implements ClientModInitializer {
 	public static final LiveHud HUD = new LiveHud(TRACKER, JOURNAL, MONEY, SETTINGS, EFFECTS::left);
 	// read only: election data, sacks msgs, tab list
 	public static final Fiesta FIESTA = new Fiesta(TextPatterns.defaults());
-	public static final LiveBadges BADGES = new LiveBadges();
+	public static final LiveBadges BADGES = new LiveBadges(() -> SETTINGS.get().badges().placement());
 	public static final LiveGuide GUIDE = new LiveGuide(task -> Minecraft.getInstance().execute(task));
 	private static final EntryTitleOverlay ENTRY_TITLE = new EntryTitleOverlay(() -> SETTINGS.get().entryTitle());
 	private static final FossilWaypointRenderer FOSSIL_WAYPOINT = new FossilWaypointRenderer(TRACKER::currentShaft,

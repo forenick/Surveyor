@@ -11,8 +11,10 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.data.AtlasIds;
@@ -28,6 +30,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import dev.skysurveyor.detection.TextPatterns;
+import dev.skysurveyor.settings.BadgeSettings;
+import dev.skysurveyor.settings.BadgeSettings.Placement;
 import dev.skysurveyor.util.Guard;
 import dev.skysurveyor.util.Resources;
 import dev.skysurveyor.util.SafeWrite;
@@ -55,6 +59,15 @@ public final class LiveBadges {
 	private final NameFinder lore = NameFinder.lore(TextPatterns.defaults());
 	private volatile BadgeList list = builtIn();
 	private final KnownNames known = new KnownNames();
+	private final Supplier<Placement> placement;
+
+	public LiveBadges() {
+		this(() -> BadgeSettings.DEFAULTS.placement());
+	}
+
+	public LiveBadges(Supplier<Placement> placement) {
+		this.placement = placement;
+	}
 
 	public BadgeList list() {
 		return list;
@@ -145,7 +158,7 @@ public final class LiveBadges {
 		BadgeList badges = list;
 		if (badges.isEmpty() || !plainText(message)) return message;
 		Pieces pieces = pieces(message);
-		NameFinder.Spot spot = names.find(pieces.texts());
+		NameFinder.Spot spot = names.find(pieces.texts(), placement.get());
 		if (spot == null) return message;
 		BadgeList.Holder holder = known.holder(badges, spot.name());
 		return holder == null ? message : rebuild(pieces, spot, holder);
@@ -159,9 +172,16 @@ public final class LiveBadges {
 		if (tag == null || !plainText(tag)) return tag;
 		Pieces pieces = pieces(tag);
 		if (pieces.texts().isEmpty()) return tag;
-		// after everything, like the tab list
-		int last = pieces.texts().size() - 1;
-		return rebuild(pieces, new NameFinder.Spot(name, last, pieces.texts().get(last).length(), ""), holder);
+		NameFinder.Spot front = new NameFinder.Spot(name, 0, 0, "", true);
+		NameFinder.Spot spot = switch (placement.get()) {
+			case FRONT -> front;
+			case BEFORE_NAME -> Objects.requireNonNullElse(NameFinder.beforeWord(pieces.texts(), name), front);
+			case AFTER -> {
+				int last = pieces.texts().size() - 1;
+				yield new NameFinder.Spot(name, last, pieces.texts().get(last).length(), "", false);
+			}
+		};
+		return rebuild(pieces, spot, holder);
 	}
 
 	private record Pieces(List<String> texts, List<Style> styles) {
@@ -189,7 +209,8 @@ public final class LiveBadges {
 				continue;
 			}
 			out.append(Component.literal(text.substring(0, spot.at())).setStyle(style));
-			out.append(Component.literal(" ")).append(badges(holder));
+			if (spot.lead()) out.append(badges(holder)).append(Component.literal(" "));
+			else out.append(Component.literal(" ")).append(badges(holder));
 			String rest = text.substring(spot.at());
 			if (!rest.isEmpty()) out.append(Component.literal(spot.carry() + rest).setStyle(style));
 		}

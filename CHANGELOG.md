@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.15
+
+- Badge placement setting, at the front by default.
+
 ### 0.28.0-alpha.14
 
 - Badges sit in their own brackets after everything Hypixel shows about a player.

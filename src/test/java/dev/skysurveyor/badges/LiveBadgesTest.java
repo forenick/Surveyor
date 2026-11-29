@@ -16,6 +16,7 @@ import net.minecraft.network.chat.contents.PlainTextContents;
 import net.minecraft.network.chat.contents.objects.AtlasSprite;
 import org.junit.jupiter.api.Test;
 
+import dev.skysurveyor.settings.BadgeSettings.Placement;
 import dev.skysurveyor.util.TextUtil;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -25,7 +26,9 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 
 // rec 11-08 line rebuilt as hypixel sends it, a piece per style
 class LiveBadgesTest {
-	private final LiveBadges badges = new LiveBadges();
+	private final LiveBadges badges = new LiveBadges(() -> Placement.AFTER);
+	private final LiveBadges front = new LiveBadges();
+	private final LiveBadges beforeName = new LiveBadges(() -> Placement.BEFORE_NAME);
 
 	private static MutableComponent prinsesLine(String name) {
 		Style card = Style.EMPTY.withHoverEvent(new HoverEvent.ShowText(Component.literal("SkyBlock Level"))).withClickEvent(new ClickEvent.RunCommand("/socialoptions " + name));
@@ -149,5 +152,42 @@ class LiveBadgesTest {
 		Component out = LiveBadges.badges(gus);
 		assertEquals("[  ]", out.getString());
 		assertEquals(2, parts(out).stream().filter(c -> c.getContents() instanceof ObjectContents).count());
+	}
+
+	@Test
+	void frontByDefault() {
+		assertEquals("[ ] [338] α [MVP+] Prinses: fiesta flask", front.decorate(prinsesLine("Prinses")).getString());
+		assertEquals("[ ] §8[§d338§8] §7α §b[MVP§a+§b] Prinses§f: fiesta flask",
+				front.decorate(Component.literal("§8[§d338§8] §7α §b[MVP§a+§b] Prinses§f: fiesta flask")).getString());
+		// in front of the channel too (mockup v4 D)
+		assertEquals("[ ] §2Guild > §b[MVP§a+§b] Prinses §3[Officer]§f: hi",
+				front.decorate(Component.literal("§2Guild > §b[MVP§a+§b] Prinses §3[Officer]§f: hi")).getString());
+		assertEquals("[ ] §8[§d338§8] §bPrinses §7α", front.decorateTab(Component.literal("§8[§d338§8] §bPrinses §7α")).getString());
+		// menus: in front of rank + name, not the whole line
+		List<Component> lines = new ArrayList<>(List.of(Component.literal("§7Seller: §b[MVP§a+§b] Prinses"),
+				Component.literal("§r §bPrinses§f: §eArcher§b (§e37§b)")));
+		front.decorateLore(lines);
+		assertEquals("§7Seller: [ ] §7§b[MVP§a+§b] Prinses", lines.get(0).getString());
+		assertEquals("§r [ ] §bPrinses§f: §eArcher§b (§e37§b)", lines.get(1).getString());
+		UUID prinses = UUID.fromString("a50427ae-48e9-4dfa-b44e-f2814d58eda0");
+		Component tag = Component.empty().withStyle(ChatFormatting.AQUA).append(Component.literal("[MVP§a+§b] ")).append(Component.literal("Prinses"));
+		assertEquals("[ ] [MVP§a+§b] Prinses", front.decorateNametag(tag, prinses, "Prinses").getString());
+	}
+
+	@Test
+	void beforeTheName() {
+		Component out = beforeName.decorate(prinsesLine("Prinses"));
+		assertEquals("[338] α [MVP+] [ ] Prinses: fiesta flask", out.getString());
+		// players click event stays on the name
+		assertEquals(TextUtil.hoverTexts(prinsesLine("Prinses")).getFirst(), TextUtil.hoverTexts(out).getFirst());
+		assertEquals("§8[§d338§8] [ ] §8§bPrinses §7α", beforeName.decorateTab(Component.literal("§8[§d338§8] §bPrinses §7α")).getString());
+		List<Component> lines = new ArrayList<>(List.of(Component.literal("§7Seller: §b[MVP§a+§b] Prinses")));
+		beforeName.decorateLore(lines);
+		assertEquals("§7Seller: §b[MVP§a+§b] [ ] §bPrinses", lines.get(0).getString());
+		UUID prinses = UUID.fromString("a50427ae-48e9-4dfa-b44e-f2814d58eda0");
+		Component tag = Component.empty().withStyle(ChatFormatting.AQUA).append(Component.literal("[MVP§a+§b] ")).append(Component.literal("Prinses"));
+		assertEquals("[MVP§a+§b] [ ] Prinses", beforeName.decorateNametag(tag, prinses, "Prinses").getString());
+		// name not in the tag = front
+		assertEquals("[ ] ???", beforeName.decorateNametag(Component.literal("???"), prinses, "Prinses").getString());
 	}
 }

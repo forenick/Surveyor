@@ -4,12 +4,14 @@ import java.util.List;
 import java.util.regex.Matcher;
 
 import dev.skysurveyor.detection.TextPatterns;
+import dev.skysurveyor.settings.BadgeSettings.Placement;
 
 // where a players badge goes in a chat, tab or lore line. works on the text pieces of a component,
 // each piece may still hold § codes (hypixel sends both)
 public final class NameFinder {
-	// piece = which text piece, at = char in it, carry = § codes to put before the rest
-	public record Spot(String name, int piece, int at, String carry) {
+	// piece = which text piece, at = char in it, carry = § codes to put before the rest.
+	// lead = badge + space go in front of the rest, else space + badge after what came before
+	public record Spot(String name, int piece, int at, String carry, boolean lead) {
 	}
 
 	private final TextPatterns patterns;
@@ -33,22 +35,64 @@ public final class NameFinder {
 		return new NameFinder(patterns, "badge.lore");
 	}
 
-	// null = no player name here
 	public Spot find(List<String> pieces) {
+		return find(pieces, Placement.AFTER);
+	}
+
+	// null = no player name here. (?<front>) + (?<at>) mark the spots, else line start + right after the name
+	public Spot find(List<String> pieces, Placement placement) {
 		Plain plain = plain(pieces);
 		Matcher matcher = patterns.match(key, plain.text());
 		if (matcher == null) return null;
-		// (?<at>) = badge spot, else right after the name
-		int end = matcher.namedGroups().containsKey("at") ? matcher.end("at") : matcher.end("name");
-		return plain.spot(pieces, matcher.group("name"), end);
+		String name = matcher.group("name");
+		return switch (placement) {
+			case FRONT -> plain.before(pieces, name, matcher.namedGroups().containsKey("front") ? matcher.end("front") : 0);
+			case BEFORE_NAME -> plain.before(pieces, name, matcher.start("name"));
+			case AFTER -> plain.after(pieces, name, matcher.namedGroups().containsKey("at") ? matcher.end("at") : matcher.end("name"));
+		};
+	}
+
+	// nametags: in front of the entitys own name as a whole word, null = not in the text
+	public static Spot beforeWord(List<String> pieces, String name) {
+		if (name == null || name.isEmpty()) return null;
+		Plain plain = plain(pieces);
+		String text = plain.text();
+		for (int at = 0; (at = indexOfIgnoreCase(text, name, at)) >= 0; at++) {
+			int end = at + name.length();
+			if (at > 0 && wordChar(text.charAt(at - 1))) continue;
+			if (end < text.length() && wordChar(text.charAt(end))) continue;
+			return plain.before(pieces, text.substring(at, end), at);
+		}
+		return null;
+	}
+
+	private static int indexOfIgnoreCase(String text, String part, int from) {
+		for (int i = from; i + part.length() <= text.length(); i++) {
+			if (text.regionMatches(true, i, part, 0, part.length())) return i;
+		}
+		return -1;
+	}
+
+	private static boolean wordChar(char c) {
+		return c == '_' || c < 128 && Character.isLetterOrDigit(c);
 	}
 
 	// plain char -> its piece + char in it
 	private record Plain(String text, int[] pieceOf, int[] charOf) {
-		Spot spot(List<String> pieces, String name, int end) {
+		Spot after(List<String> pieces, String name, int end) {
 			int piece = pieceOf[end - 1];
 			int at = charOf[end - 1] + 1;
-			return new Spot(name, piece, at, carry(pieces.get(piece).substring(0, at)));
+			return new Spot(name, piece, at, carry(pieces.get(piece).substring(0, at)), false);
+		}
+
+		// codes right before the char go behind the badge w/ it
+		Spot before(List<String> pieces, String name, int start) {
+			if (start >= text.length()) return after(pieces, name, start);
+			int piece = pieceOf[start];
+			String raw = pieces.get(piece);
+			int at = charOf[start];
+			while (at >= 2 && raw.charAt(at - 2) == '§') at -= 2;
+			return new Spot(name, piece, at, carry(raw.substring(0, at)), true);
 		}
 	}
 

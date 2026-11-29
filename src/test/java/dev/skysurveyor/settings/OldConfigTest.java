@@ -302,6 +302,9 @@ class OldConfigTest {
 				  "waypoints": {
 				    "fossil": true,
 				    "color": "#FF55FF"
+				  },
+				  "badges": {
+				    "placement": "front"
 				  }
 				}""", Files.readString(tmp.resolve("config.json")));
 	}

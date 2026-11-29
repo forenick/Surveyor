@@ -69,6 +69,8 @@ import dev.skysurveyor.screen.HoverFlow;
 import dev.skysurveyor.screen.JournalScreen;
 import dev.skysurveyor.screen.SettingsScreen;
 import dev.skysurveyor.screen.Switch;
+import dev.skysurveyor.settings.BadgeSettings;
+import dev.skysurveyor.settings.BadgeSettings.Placement;
 import dev.skysurveyor.settings.SummarySettings;
 
 public class ScreenShots implements FabricClientGameTest {
@@ -948,9 +950,37 @@ public class ScreenShots implements FabricClientGameTest {
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withDev(s.dev().withDebugOverlay(false))));
 	}
 
-	// chat w/ badges at scale 2, 3, 4. prinses line from rec 11-08, the rest made up
+	// every place per badge placement: front (default) at 2, 3, 4, the others at 2
 	private static void badgeShots(ClientGameTestContext context) {
 		for (int scale : SCALES) {
+			setScale(context, scale);
+			context.setScreen(() -> new SettingsScreen(null));
+			context.waitTicks(10);
+			clickLabel(context, "Badges");
+			context.waitTicks(10);
+			context.takeScreenshot("badges-settings-scale" + scale);
+		}
+		context.setScreen(() -> null);
+		for (Placement placement : Placement.values()) {
+			context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withBadges(s.badges().withPlacement(placement))));
+			String name = switch (placement) {
+				case FRONT -> "";
+				case BEFORE_NAME -> "-before";
+				case AFTER -> "-after";
+			};
+			int[] scales = placement == Placement.FRONT ? SCALES : new int[] {2};
+			chatShots(context, name, scales);
+			tabShots(context, name, scales);
+			nametagShots(context, name);
+			loreShots(context, name, scales);
+		}
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withBadges(BadgeSettings.DEFAULTS)));
+		setScale(context, 2);
+	}
+
+	// chat w/ badges. prinses line from rec 11-08, the rest made up
+	private static void chatShots(ClientGameTestContext context, String name, int[] scales) {
+		for (int scale : scales) {
 			setScale(context, scale);
 			context.setScreen(() -> null);
 			context.runOnClient(mc -> {
@@ -964,12 +994,13 @@ public class ScreenShots implements FabricClientGameTest {
 				chat.addClientSystemMessage(Surveyor.BADGES.decorate(prinsesAllChat()));
 			});
 			context.waitTicks(5);
-			context.takeScreenshot("badges-chat-scale" + scale);
+			context.takeScreenshot("badges-chat" + name + "-scale" + scale);
+			if (!name.isEmpty()) continue;
 			context.setScreen(() -> new ChatScreen("", false));
 			context.waitTicks(5);
-			// bottom line's badge, gui units measured off the first shot (line centre 44 up)
+			// bottom line's badge at the front, gui units measured off the first shot (line centre 44 up)
 			context.runOnClient(mc -> {
-				double x = 4 + mc.font.width("[338] α [MVP+] Prinses ") + 4;
+				double x = 4 + mc.font.width("[") + 4;
 				double y = mc.getWindow().getGuiScaledHeight() - 44;
 				int guiScale = mc.getWindow().getGuiScale();
 				setMouse(mc, x * guiScale, y * guiScale);
@@ -981,26 +1012,22 @@ public class ScreenShots implements FabricClientGameTest {
 			context.setScreen(() -> null);
 		}
 		context.runOnClient(mc -> mc.gui.hud.getChat().clearMessages(false));
-		tabShots(context);
-		nametagShots(context);
-		loreShots(context);
-		setScale(context, 2);
 	}
 
 	// auction item tooltip, lore of a rec 11-21 auction w/ prinses as seller
-	private static void loreShots(ClientGameTestContext context) {
-		loreShots(context, "badges-lore", Items.ROTTEN_FLESH, "§6Digested Mosquito",
+	private static void loreShots(ClientGameTestContext context, String name, int[] scales) {
+		loreShots(context, "badges-lore" + name, scales, Items.ROTTEN_FLESH, "§6Digested Mosquito",
 				List.of("§eRight-click to view recipes!", "", "§6§lLEGENDARY", "§8§m-----------------", "§7Seller: §b[MVP§a+§b] Prinses",
 						"§7Buy it now: §623,999,900 coins", "", "§7Ends in: §e3d", "", "§eClick to inspect!"));
 		// party finder, rec 11-29 party lore, other names made up. devonians rewrite on the 2nd member
-		loreShots(context, "badges-pf", Items.PLAYER_HEAD, "§bPrinses's Party",
+		loreShots(context, "badges-pf" + name, scales, Items.PLAYER_HEAD, "§bPrinses's Party",
 				List.of("§7Dungeon: §bMaster Mode The Catacombs", "§7Floor: §bFloor I", "§7Note: §f41", "§7Dungeon Level Required: §b40", "",
 						"§7Members: ", "§r §bPrinses§f: §eArcher§b (§e37§b)",
 						"§r§8[§aT§8] §6Mole_22 §8[§e38 §7| §642§8] §8[§32.64K §7| §b4.6§8] §8[§a2:36§8]", "§8 Empty", "§8 Empty", "§8 Empty", "",
 						"§eClick to join!"));
 	}
 
-	private static void loreShots(ClientGameTestContext context, String prefix, Item item, String name, List<String> lines) {
+	private static void loreShots(ClientGameTestContext context, String prefix, int[] scales, Item item, String name, List<String> lines) {
 		context.runOnClient(mc -> {
 			ItemStack stack = new ItemStack(item);
 			stack.set(DataComponents.CUSTOM_NAME, Component.literal(name));
@@ -1011,7 +1038,7 @@ public class ScreenShots implements FabricClientGameTest {
 			stack.set(DataComponents.LORE, new ItemLore(lore));
 			mc.player.getInventory().setItem(0, stack);
 		});
-		for (int scale : SCALES) {
+		for (int scale : scales) {
 			setScale(context, scale);
 			context.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
 			context.waitTicks(5);
@@ -1042,7 +1069,7 @@ public class ScreenShots implements FabricClientGameTest {
 
 	// fake players in front of the camera, prinses w/ her real uuid. nametags dont follow gui scale, one shot.
 	// rank prefix made up, hypixels nametag format unconfirmed
-	private static void nametagShots(ClientGameTestContext context) {
+	private static void nametagShots(ClientGameTestContext context, String name) {
 		List<RemotePlayer> fakes = new ArrayList<>();
 		context.runOnClient(mc -> {
 			mc.player.setYRot(0);
@@ -1068,14 +1095,18 @@ public class ScreenShots implements FabricClientGameTest {
 			}
 		});
 		context.waitTicks(10);
-		context.takeScreenshot("badges-nametag");
+		context.takeScreenshot("badges-nametag" + name);
 		context.runOnClient(mc -> {
 			for (RemotePlayer fake : fakes) mc.level.removeEntity(fake.getId(), Entity.RemovalReason.DISCARDED);
+			// runs once per placement, teams can't be added twice
+			Scoreboard board = mc.level.getScoreboard();
+			board.removePlayerTeam(board.getPlayerTeam("sv_mvp"));
+			board.removePlayerTeam(board.getPlayerTeam("sv_vip"));
 		});
 	}
 
 	// tab list w/ fake hypixel entries, formats from recs 11-08 to 11-29, names besides prinses made up
-	private static void tabShots(ClientGameTestContext context) {
+	private static void tabShots(ClientGameTestContext context, String name, int[] scales) {
 		List<String> lines = List.of("§r         §a§lPlayers §f(5)", "§8[§d338§8] §bPrinses §7α", "§8[§5393§8] §bTunnelRat42 §b§lᛝ§7♲",
 				"§8[§6403§8] §bIceCrawler_", "§8[§2180§8] §aGreenGem §7§l⚝§7♲", "§8[§715§8] §7lapislad", "§r               §3§lInfo",
 				"§b§lArea: §7Dwarven Mines", "§r Server: §8mini18BU");
@@ -1091,10 +1122,10 @@ public class ScreenShots implements FabricClientGameTest {
 			}
 			mc.options.keyPlayerList.setDown(true);
 		});
-		for (int scale : SCALES) {
+		for (int scale : scales) {
 			setScale(context, scale);
 			context.waitTicks(5);
-			context.takeScreenshot("badges-tab-scale" + scale);
+			context.takeScreenshot("badges-tab" + name + "-scale" + scale);
 		}
 		context.runOnClient(mc -> {
 			mc.options.keyPlayerList.setDown(false);
