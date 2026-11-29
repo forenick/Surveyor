@@ -24,11 +24,15 @@ public final class BadgeList {
 	private final List<Holder> holders;
 	// lowercase name
 	private final Map<String, Holder> byName = new HashMap<>();
+	private final Map<UUID, Holder> byUuid = new HashMap<>();
 
 	private BadgeList(String updated, List<Holder> holders) {
 		this.updated = updated;
 		this.holders = List.copyOf(holders);
-		for (Holder holder : this.holders) byName.putIfAbsent(holder.name().toLowerCase(Locale.ROOT), holder);
+		for (Holder holder : this.holders) {
+			byName.putIfAbsent(holder.name().toLowerCase(Locale.ROOT), holder);
+			byUuid.putIfAbsent(holder.uuid(), holder);
+		}
 	}
 
 	// throws on a file thats not a list at all, bad entries are skipped
@@ -83,5 +87,10 @@ public final class BadgeList {
 	// null = no badge
 	public Holder byName(String name) {
 		return name == null ? null : byName.get(name.toLowerCase(Locale.ROOT));
+	}
+
+	// null = no badge
+	public Holder byUuid(UUID uuid) {
+		return uuid == null ? null : byUuid.get(uuid);
 	}
 }

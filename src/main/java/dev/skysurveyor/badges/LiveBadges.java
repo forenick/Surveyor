@@ -12,6 +12,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.data.AtlasIds;
@@ -30,7 +31,7 @@ import dev.skysurveyor.util.Guard;
 import dev.skysurveyor.util.Resources;
 import dev.skysurveyor.util.SafeWrite;
 
-// chat + tab list badges, docs/badges-design.md. only ever reads a public file, sends nothing about u
+// chat, tab list + nametag badges, docs/badges-design.md. only ever reads a public file, sends nothing about u
 public final class LiveBadges {
 	private static final Logger LOGGER = LoggerFactory.getLogger("Surveyor");
 	// repo root badges.json, the jar has the same file built in
@@ -47,6 +48,7 @@ public final class LiveBadges {
 	private final NameFinder chat = NameFinder.chat(TextPatterns.defaults());
 	private final NameFinder tab = NameFinder.tab(TextPatterns.defaults());
 	private volatile BadgeList list = builtIn();
+	private final KnownNames known = new KnownNames();
 
 	public BadgeList list() {
 		return list;
@@ -126,29 +128,58 @@ public final class LiveBadges {
 	private Component decorate(Component message, NameFinder names) {
 		BadgeList badges = list;
 		if (badges.isEmpty() || !plainText(message)) return message;
+		Pieces pieces = pieces(message);
+		NameFinder.Spot spot = names.find(pieces.texts());
+		if (spot == null) return message;
+		BadgeList.Holder holder = known.holder(badges, spot.name());
+		return holder == null ? message : rebuild(pieces, spot, holder);
+	}
+
+	// above the head, matched by the entitys real uuid. learns its current name for chat + tab
+	public Component decorateNametag(Component tag, UUID uuid, String name) {
+		BadgeList.Holder holder = list.byUuid(uuid);
+		if (holder == null) return tag;
+		known.learn(uuid, name);
+		if (tag == null || !plainText(tag)) return tag;
+		Pieces pieces = pieces(tag);
+		if (pieces.texts().isEmpty()) return tag;
+		NameFinder.Spot spot = NameFinder.word(pieces.texts(), name);
+		if (spot == null) {
+			// name not in the tag, badge at the end
+			int last = pieces.texts().size() - 1;
+			spot = new NameFinder.Spot(name, last, pieces.texts().get(last).length(), "");
+		}
+		return rebuild(pieces, spot, holder);
+	}
+
+	private record Pieces(List<String> texts, List<Style> styles) {
+	}
+
+	private static Pieces pieces(Component component) {
 		List<Style> styles = new ArrayList<>();
-		List<String> pieces = new ArrayList<>();
-		message.visit((style, text) -> {
+		List<String> texts = new ArrayList<>();
+		component.visit((style, text) -> {
 			styles.add(style);
-			pieces.add(text);
+			texts.add(text);
 			return Optional.empty();
 		}, Style.EMPTY);
-		NameFinder.Spot spot = names.find(pieces);
-		if (spot == null) return message;
-		BadgeList.Holder holder = badges.byName(spot.name());
-		if (holder == null) return message;
-		// flat copy, every piece keeps its full style (hover, click, colour)
+		return new Pieces(texts, styles);
+	}
+
+	// flat copy, every piece keeps its full style (hover, click, colour)
+	private static Component rebuild(Pieces pieces, NameFinder.Spot spot, BadgeList.Holder holder) {
 		MutableComponent out = Component.empty();
-		for (int i = 0; i < pieces.size(); i++) {
-			String text = pieces.get(i);
+		for (int i = 0; i < pieces.texts().size(); i++) {
+			String text = pieces.texts().get(i);
+			Style style = pieces.styles().get(i);
 			if (i != spot.piece()) {
-				out.append(Component.literal(text).setStyle(styles.get(i)));
+				out.append(Component.literal(text).setStyle(style));
 				continue;
 			}
-			out.append(Component.literal(text.substring(0, spot.at())).setStyle(styles.get(i)));
+			out.append(Component.literal(text.substring(0, spot.at())).setStyle(style));
 			for (Role role : holder.roles()) out.append(Component.literal(" ")).append(badge(role, holder.note()));
 			String rest = text.substring(spot.at());
-			if (!rest.isEmpty()) out.append(Component.literal(spot.carry() + rest).setStyle(styles.get(i)));
+			if (!rest.isEmpty()) out.append(Component.literal(spot.carry() + rest).setStyle(style));
 		}
 		return out;
 	}

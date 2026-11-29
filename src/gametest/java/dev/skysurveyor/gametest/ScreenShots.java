@@ -10,6 +10,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -35,9 +36,14 @@ import net.minecraft.client.gui.screens.options.controls.KeyBindsList;
 import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.Style;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.scores.PlayerTeam;
+import net.minecraft.world.scores.Scoreboard;
+import net.minecraft.world.scores.TeamColor;
 import org.lwjgl.glfw.GLFW;
 
 import dev.skysurveyor.Surveyor;
@@ -969,7 +975,42 @@ public class ScreenShots implements FabricClientGameTest {
 		}
 		context.runOnClient(mc -> mc.gui.hud.getChat().clearMessages(false));
 		tabShots(context);
+		nametagShots(context);
 		setScale(context, 2);
+	}
+
+	// fake players in front of the camera, prinses w/ her real uuid. nametags dont follow gui scale, one shot.
+	// rank prefix made up, hypixels nametag format unconfirmed
+	private static void nametagShots(ClientGameTestContext context) {
+		List<RemotePlayer> fakes = new ArrayList<>();
+		context.runOnClient(mc -> {
+			mc.player.setYRot(0);
+			mc.player.setXRot(0);
+			Scoreboard board = mc.level.getScoreboard();
+			PlayerTeam mvp = board.addPlayerTeam("sv_mvp");
+			mvp.setPlayerPrefix(Component.literal("§b[MVP§a+§b] "));
+			mvp.setColor(Optional.of(TeamColor.AQUA));
+			PlayerTeam vip = board.addPlayerTeam("sv_vip");
+			vip.setPlayerPrefix(Component.literal("§a[VIP] "));
+			vip.setColor(Optional.of(TeamColor.GREEN));
+			Object[][] players = {{"a50427ae-48e9-4dfa-b44e-f2814d58eda0", "Prinses", mvp, -0.9, 2.6}, {UUID.nameUUIDFromBytes("rat".getBytes()).toString(), "TunnelRat42", vip, 1.2, 4.0}};
+			for (Object[] p : players) {
+				RemotePlayer fake = new RemotePlayer(mc.level, new GameProfile(UUID.fromString((String) p[0]), (String) p[1]));
+				// test only id, far from the worlds own
+				fake.setId(900_000 + fakes.size());
+				fake.snapTo(mc.player.getX() + (double) p[3], mc.player.getY(), mc.player.getZ() + (double) p[4], 180, 0);
+				fake.setYHeadRot(180);
+				fake.setYBodyRot(180);
+				board.addPlayerToTeam((String) p[1], (PlayerTeam) p[2]);
+				mc.level.addEntity(fake);
+				fakes.add(fake);
+			}
+		});
+		context.waitTicks(10);
+		context.takeScreenshot("badges-nametag");
+		context.runOnClient(mc -> {
+			for (RemotePlayer fake : fakes) mc.level.removeEntity(fake.getId(), Entity.RemovalReason.DISCARDED);
+		});
 	}
 
 	// tab list w/ fake hypixel entries, formats from recs 11-08 to 11-29, names besides prinses made up

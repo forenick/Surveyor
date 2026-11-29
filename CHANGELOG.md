@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.10
+
+- Badges on nametags above players' heads.
+
 ### 0.28.0-alpha.9
 
 - Badges in the tab list.

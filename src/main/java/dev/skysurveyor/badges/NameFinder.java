@@ -31,10 +31,51 @@ public final class NameFinder {
 
 	// null = no player name here
 	public Spot find(List<String> pieces) {
+		Plain plain = plain(pieces);
+		Matcher matcher = patterns.match(key, plain.text());
+		if (matcher == null) return null;
+		return plain.spot(pieces, matcher.group("name"), matcher.end("name"));
+	}
+
+	// nametags: the entitys own name as a whole word, null = not in the text
+	public static Spot word(List<String> pieces, String name) {
+		if (name == null || name.isEmpty()) return null;
+		Plain plain = plain(pieces);
+		String text = plain.text();
+		for (int at = 0; (at = indexOfIgnoreCase(text, name, at)) >= 0; at++) {
+			int end = at + name.length();
+			if (at > 0 && wordChar(text.charAt(at - 1))) continue;
+			if (end < text.length() && wordChar(text.charAt(end))) continue;
+			return plain.spot(pieces, text.substring(at, end), end);
+		}
+		return null;
+	}
+
+	private static int indexOfIgnoreCase(String text, String part, int from) {
+		for (int i = from; i + part.length() <= text.length(); i++) {
+			if (text.regionMatches(true, i, part, 0, part.length())) return i;
+		}
+		return -1;
+	}
+
+	private static boolean wordChar(char c) {
+		return c == '_' || c < 128 && Character.isLetterOrDigit(c);
+	}
+
+	// plain char -> its piece + char in it
+	private record Plain(String text, int[] pieceOf, int[] charOf) {
+		Spot spot(List<String> pieces, String name, int end) {
+			int piece = pieceOf[end - 1];
+			int at = charOf[end - 1] + 1;
+			return new Spot(name, piece, at, carry(pieces.get(piece).substring(0, at)));
+		}
+	}
+
+	// codes end at a piece, like in game
+	private static Plain plain(List<String> pieces) {
 		int size = 0;
 		for (String text : pieces) size += text.length();
 		StringBuilder plain = new StringBuilder(size);
-		// plain char -> its piece + char in it. codes end at a piece, like in game
 		int[] pieceOf = new int[size];
 		int[] charOf = new int[size];
 		for (int piece = 0; piece < pieces.size(); piece++) {
@@ -50,12 +91,7 @@ public final class NameFinder {
 				plain.append(text.charAt(i));
 			}
 		}
-		Matcher matcher = patterns.match(key, plain.toString());
-		if (matcher == null) return null;
-		int last = matcher.end("name") - 1;
-		int piece = pieceOf[last];
-		int at = charOf[last] + 1;
-		return new Spot(matcher.group("name"), piece, at, carry(pieces.get(piece).substring(0, at)));
+		return new Plain(plain.toString(), pieceOf, charOf);
 	}
 
 	// 0 = no § code here. raw text, so vanillas rule: § eats the next char, no §# hex

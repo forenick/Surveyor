@@ -3,6 +3,7 @@
 	"package": "dev.skysurveyor.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
+		"AvatarRendererMixin",
 		"BossHealthOverlayAccessor",
 		"ClientCommonPacketListenerMixin",
 		"ClientPacketListenerMixin",

@@ -3,6 +3,7 @@ package dev.skysurveyor.badges;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.ClickEvent;
@@ -18,6 +19,7 @@ import dev.skysurveyor.util.TextUtil;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 // rec 11-08 line rebuilt as hypixel sends it, a piece per style
@@ -95,5 +97,23 @@ class LiveBadgesTest {
 		assertSame(plain, badges.decorate(plain));
 		Component other = Component.literal("§8[§5393§8] §bTunnelRat42 §b§lᛝ§7♲");
 		assertSame(other, badges.decorateTab(other));
+	}
+
+	@Test
+	void nametagByUuidAndLearnsTheName() {
+		UUID prinses = UUID.fromString("a50427ae-48e9-4dfa-b44e-f2814d58eda0");
+		// team prefix + name, like Player.getDisplayName builds it
+		Component tag = Component.empty().withStyle(ChatFormatting.AQUA).append(Component.literal("[MVP§a+§b] ")).append(Component.literal("Koningin"));
+		Component out = badges.decorateNametag(tag, prinses, "Koningin");
+		assertEquals("[MVP§a+§b] Koningin ", out.getString());
+		// learned: chat follows the new name, the old one is dropped
+		assertEquals("[338] α [MVP+] Koningin : fiesta flask", badges.decorate(prinsesLine("Koningin")).getString());
+		Component old = prinsesLine("Prinses");
+		assertSame(old, badges.decorate(old));
+		// other uuid, same text = no badge
+		assertSame(tag, badges.decorateNametag(tag, UUID.randomUUID(), "Koningin"));
+		// name not in the tag = badge at the end
+		assertEquals("??? ", badges.decorateNametag(Component.literal("???"), prinses, "Koningin").getString());
+		assertNull(badges.decorateNametag(null, prinses, "Koningin"));
 	}
 }
