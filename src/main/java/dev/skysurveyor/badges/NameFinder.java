@@ -5,7 +5,7 @@ import java.util.regex.Matcher;
 
 import dev.skysurveyor.detection.TextPatterns;
 
-// where a players name ends in a chat, tab or lore line. works on the text pieces of a component,
+// where a players badge goes in a chat, tab or lore line. works on the text pieces of a component,
 // each piece may still hold § codes (hypixel sends both)
 public final class NameFinder {
 	// piece = which text piece, at = char in it, carry = § codes to put before the rest
@@ -38,32 +38,9 @@ public final class NameFinder {
 		Plain plain = plain(pieces);
 		Matcher matcher = patterns.match(key, plain.text());
 		if (matcher == null) return null;
-		return plain.spot(pieces, matcher.group("name"), matcher.end("name"));
-	}
-
-	// nametags: the entitys own name as a whole word, null = not in the text
-	public static Spot word(List<String> pieces, String name) {
-		if (name == null || name.isEmpty()) return null;
-		Plain plain = plain(pieces);
-		String text = plain.text();
-		for (int at = 0; (at = indexOfIgnoreCase(text, name, at)) >= 0; at++) {
-			int end = at + name.length();
-			if (at > 0 && wordChar(text.charAt(at - 1))) continue;
-			if (end < text.length() && wordChar(text.charAt(end))) continue;
-			return plain.spot(pieces, text.substring(at, end), end);
-		}
-		return null;
-	}
-
-	private static int indexOfIgnoreCase(String text, String part, int from) {
-		for (int i = from; i + part.length() <= text.length(); i++) {
-			if (text.regionMatches(true, i, part, 0, part.length())) return i;
-		}
-		return -1;
-	}
-
-	private static boolean wordChar(char c) {
-		return c == '_' || c < 128 && Character.isLetterOrDigit(c);
+		// (?<at>) = badge spot, else right after the name
+		int end = matcher.namedGroups().containsKey("at") ? matcher.end("at") : matcher.end("name");
+		return plain.spot(pieces, matcher.group("name"), end);
 	}
 
 	// plain char -> its piece + char in it

@@ -22,8 +22,11 @@ class TabNamesTest {
 		String line = "§8[§d338§8] §bPrinses §7α";
 		NameFinder.Spot spot = one(line);
 		assertEquals("Prinses", spot.name());
-		assertEquals(line.indexOf(" §7α"), spot.at());
-		assertEquals("§b", spot.carry());
+		// after everything, emblem + ironman included
+		assertEquals(line.length(), spot.at());
+		assertEquals("§7", spot.carry());
+		String spaced = "§8[§3263§8] §bMole22 ";
+		assertEquals(spaced.length() - 1, one(spaced).at());
 		assertEquals("Prinses", one("§8[§d341§8] §bPrinses §6§l⸕").name());
 		assertEquals("TunnelRat42", one("§8[§5393§8] §bTunnelRat42 §b§lᛝ§7♲").name());
 		assertEquals("Ice_Crawler", one("§8[§4599§8] §bIce_Crawler §b🐸").name());
@@ -38,7 +41,7 @@ class TabNamesTest {
 		String line = "§b§8[§d338§8] §b§bPrinses§b §7α";
 		NameFinder.Spot spot = one(line);
 		assertEquals("Prinses", spot.name());
-		assertEquals(line.indexOf("§b §7α"), spot.at());
+		assertEquals(line.length(), spot.at());
 		assertEquals("Mole22", one("§b§8[§3263§8] §b§bMole22").name());
 		assertEquals("Frost", one("§7§8[§e91§8] §7§7Frost§7 §7❂").name());
 	}
@@ -48,8 +51,9 @@ class TabNamesTest {
 		// prefix, name, suffix as the team formats it
 		NameFinder.Spot spot = names.find(List.of("[", "338", "] ", "Prinses", " ", "α"));
 		assertEquals("Prinses", spot.name());
-		assertEquals(3, spot.piece());
-		assertEquals("Prinses".length(), spot.at());
+		assertEquals(5, spot.piece());
+		assertEquals(1, spot.at());
+		assertEquals(3, names.find(List.of("[", "338", "] ", "Prinses")).piece());
 	}
 
 	@Test

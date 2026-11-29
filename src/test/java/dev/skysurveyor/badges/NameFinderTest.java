@@ -56,12 +56,12 @@ class NameFinderTest {
 	}
 
 	@Test
-	void ironmanSymbolStaysAfterTheBadge() {
+	void badgeGoesAfterTheIronmanSymbol() {
 		// ♲ after the name like the is-holding lines (rec 11-15), chat w/ it unconfirmed
 		String line = "§8[§f55§8] §6[MVP§5++§6] Scathas§f §7♲§7: hi";
 		NameFinder.Spot spot = one(line);
 		assertEquals("Scathas", spot.name());
-		assertEquals(line.indexOf("§f §7♲"), spot.at());
+		assertEquals(line.indexOf("§7: hi"), spot.at());
 	}
 
 	@Test

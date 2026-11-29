@@ -17,6 +17,7 @@ import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.data.AtlasIds;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FontDescription;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
@@ -43,6 +44,10 @@ public final class LiveBadges {
 	// own colour, else the rank colour tints the sprite
 	private static final Style BADGE = Style.EMPTY.withColor(ChatFormatting.WHITE).withBold(false).withItalic(false)
 			.withUnderlined(false).withStrikethrough(false).withObfuscated(false);
+	// grey like hypixels level box
+	private static final Style BRACKET = BADGE.withColor(ChatFormatting.DARK_GRAY);
+	// own font, a 1 unit space. sprites have no gap after them, so ] would touch
+	static final Style GAP = BADGE.withFont(new FontDescription.Resource(Identifier.fromNamespaceAndPath("skysurveyor", "gap")));
 
 	// defaults() = shared map, pattern overrides reach it too
 	private final NameFinder chat = NameFinder.chat(TextPatterns.defaults());
@@ -154,13 +159,9 @@ public final class LiveBadges {
 		if (tag == null || !plainText(tag)) return tag;
 		Pieces pieces = pieces(tag);
 		if (pieces.texts().isEmpty()) return tag;
-		NameFinder.Spot spot = NameFinder.word(pieces.texts(), name);
-		if (spot == null) {
-			// name not in the tag, badge at the end
-			int last = pieces.texts().size() - 1;
-			spot = new NameFinder.Spot(name, last, pieces.texts().get(last).length(), "");
-		}
-		return rebuild(pieces, spot, holder);
+		// after everything, like the tab list
+		int last = pieces.texts().size() - 1;
+		return rebuild(pieces, new NameFinder.Spot(name, last, pieces.texts().get(last).length(), ""), holder);
 	}
 
 	private record Pieces(List<String> texts, List<Style> styles) {
@@ -188,7 +189,7 @@ public final class LiveBadges {
 				continue;
 			}
 			out.append(Component.literal(text.substring(0, spot.at())).setStyle(style));
-			for (Role role : holder.roles()) out.append(Component.literal(" ")).append(badge(role, holder.note()));
+			out.append(Component.literal(" ")).append(badges(holder));
 			String rest = text.substring(spot.at());
 			if (!rest.isEmpty()) out.append(Component.literal(spot.carry() + rest).setStyle(style));
 		}
@@ -204,15 +205,30 @@ public final class LiveBadges {
 		return true;
 	}
 
-	public static MutableComponent badge(Role role, String note) {
+	// " [icon icon]", one pair of brackets for every role
+	static MutableComponent badges(BadgeList.Holder holder) {
+		HoverEvent hover = card(holder.roles().getFirst(), holder.note());
+		MutableComponent out = Component.literal("[").setStyle(BRACKET.withHoverEvent(hover));
+		for (Role role : holder.roles()) {
+			out.append(badge(role, holder.note()));
+			out.append(Component.literal(" ").setStyle(GAP));
+		}
+		return out.append(Component.literal("]").setStyle(BRACKET.withHoverEvent(hover)));
+	}
+
+	private static HoverEvent card(Role role, String note) {
 		MutableComponent card = Component.empty();
 		List<String> lines = role.card(note);
 		for (int i = 0; i < lines.size(); i++) {
 			if (i > 0) card.append(Component.literal("\n"));
 			card.append(Component.literal(lines.get(i)));
 		}
+		return new HoverEvent.ShowText(card);
+	}
+
+	public static MutableComponent badge(Role role, String note) {
 		// empty fallback, copied chat + other mods' parsers see no extra word
 		return Component.object(new AtlasSprite(AtlasIds.ITEMS, Identifier.parse(role.sprite)), Component.empty())
-				.setStyle(BADGE.withHoverEvent(new HoverEvent.ShowText(card)));
+				.setStyle(BADGE.withHoverEvent(card(role, note)));
 	}
 }

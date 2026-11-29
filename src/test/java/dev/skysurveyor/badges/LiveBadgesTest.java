@@ -12,6 +12,7 @@ import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.contents.ObjectContents;
+import net.minecraft.network.chat.contents.PlainTextContents;
 import net.minecraft.network.chat.contents.objects.AtlasSprite;
 import org.junit.jupiter.api.Test;
 
@@ -39,16 +40,30 @@ class LiveBadgesTest {
 				.append(Component.literal(": fiesta flask").withStyle(ChatFormatting.WHITE));
 	}
 
+	private static List<Component> parts(Component component) {
+		List<Component> out = new ArrayList<>(List.of(component));
+		for (Component sibling : component.getSiblings()) out.addAll(parts(sibling));
+		return out;
+	}
+
 	@Test
-	void badgeGoesAfterTheNameAndStylesStay() {
+	void badgeInGreyBracketsAfterTheNameAndStylesStay() {
 		Component line = prinsesLine("Prinses");
 		Component out = badges.decorate(line);
-		// empty fallback, plain text only gains the space
-		assertEquals("[338] α [MVP+] Prinses : fiesta flask", out.getString());
-		assertEquals(TextUtil.toLegacy(line).replace("Prinses§f:", "Prinses§r §f\uFFFC§f:"), TextUtil.toLegacy(out));
+		// empty fallback, plain text only gains " [ ]"
+		assertEquals("[338] α [MVP+] Prinses [ ]: fiesta flask", out.getString());
+		assertEquals(TextUtil.toLegacy(line).replace("Prinses§f:", "Prinses§r §8[§f\uFFFC§f §8]§f:"), TextUtil.toLegacy(out));
 		assertEquals(TextUtil.hoverTexts(line).getFirst(), TextUtil.hoverTexts(out).getFirst());
-		List<Component> flat = new ArrayList<>(out.getSiblings());
+		List<Component> flat = parts(out);
 		Component badge = flat.stream().filter(c -> c.getContents() instanceof ObjectContents).findFirst().orElseThrow();
+		// "[" holds the icons as siblings
+		Component open = flat.get(flat.indexOf(badge) - 1);
+		assertEquals("[", ((PlainTextContents) open.getContents()).text());
+		// dark grey
+		assertEquals(0x555555, open.getStyle().getColor().getValue());
+		assertEquals(badge.getStyle().getHoverEvent(), open.getStyle().getHoverEvent());
+		Component gap = flat.get(flat.indexOf(badge) + 1);
+		assertEquals("skysurveyor:gap", gap.getStyle().getFont().toString().replaceAll(".*\\[id=(.*)\\]", "$1"));
 		AtlasSprite sprite = assertInstanceOf(AtlasSprite.class, ((ObjectContents) badge.getContents()).contents());
 		assertEquals("minecraft:items", sprite.atlas().toString());
 		assertEquals("minecraft:item/spyglass", sprite.sprite().toString());
@@ -67,7 +82,7 @@ class LiveBadgesTest {
 			pieces.add(text);
 			return Optional.empty();
 		}, Style.EMPTY);
-		assertEquals(List.of("§8[§d338§8] §7α §b[MVP§a+§b] Prinses", " ", "￼", "§b§f: fiesta flask"), pieces);
+		assertEquals(List.of("§8[§d338§8] §7α §b[MVP§a+§b] Prinses", " ", "[", "￼", " ", "]", "§b§f: fiesta flask"), pieces);
 	}
 
 	@Test
@@ -81,18 +96,17 @@ class LiveBadgesTest {
 	}
 
 	@Test
-	void tabNameGetsTheBadgeBeforeHypixelsSymbol() {
+	void tabNameGetsTheBadgeAfterHypixelsSymbol() {
 		// team formatted entry: prefix, name, suffix (rec 11-08)
 		Component line = Component.empty().withStyle(ChatFormatting.AQUA)
 				.append(Component.literal("§8[§d338§8] §b"))
 				.append(Component.literal("Prinses"))
 				.append(Component.literal(" §7α"));
 		Component out = badges.decorateTab(line);
-		assertEquals("§8[§d338§8] §bPrinses  §7α", out.getString());
-		assertEquals(TextUtil.toLegacy(line).replace("Prinses", "Prinses§r §f\uFFFC"), TextUtil.toLegacy(out));
+		assertEquals("§8[§d338§8] §bPrinses §7α [ ]", out.getString());
+		assertEquals(TextUtil.toLegacy(line) + "§r §8[§f\uFFFC§f §8]", TextUtil.toLegacy(out));
 		Component plain = Component.literal("§8[§d338§8] §bPrinses §6§l⸕");
-		// carry keeps the name colour on the rest
-		assertEquals("§8[§d338§8] §bPrinses §b §6§l⸕", badges.decorateTab(plain).getString());
+		assertEquals("§8[§d338§8] §bPrinses §6§l⸕ [ ]", badges.decorateTab(plain).getString());
 		// chat finder never runs on tab lines + other way round
 		assertSame(plain, badges.decorate(plain));
 		Component other = Component.literal("§8[§5393§8] §bTunnelRat42 §b§lᛝ§7♲");
@@ -105,15 +119,15 @@ class LiveBadgesTest {
 		// team prefix + name, like Player.getDisplayName builds it
 		Component tag = Component.empty().withStyle(ChatFormatting.AQUA).append(Component.literal("[MVP§a+§b] ")).append(Component.literal("Koningin"));
 		Component out = badges.decorateNametag(tag, prinses, "Koningin");
-		assertEquals("[MVP§a+§b] Koningin ", out.getString());
+		assertEquals("[MVP§a+§b] Koningin [ ]", out.getString());
 		// learned: chat follows the new name, the old one is dropped
-		assertEquals("[338] α [MVP+] Koningin : fiesta flask", badges.decorate(prinsesLine("Koningin")).getString());
+		assertEquals("[338] α [MVP+] Koningin [ ]: fiesta flask", badges.decorate(prinsesLine("Koningin")).getString());
 		Component old = prinsesLine("Prinses");
 		assertSame(old, badges.decorate(old));
 		// other uuid, same text = no badge
 		assertSame(tag, badges.decorateNametag(tag, UUID.randomUUID(), "Koningin"));
-		// name not in the tag = badge at the end
-		assertEquals("??? ", badges.decorateNametag(Component.literal("???"), prinses, "Koningin").getString());
+		// always at the end, name in the tag or not
+		assertEquals("??? [ ]", badges.decorateNametag(Component.literal("???"), prinses, "Koningin").getString());
 		assertNull(badges.decorateNametag(null, prinses, "Koningin"));
 	}
 
@@ -125,7 +139,15 @@ class LiveBadgesTest {
 		List<Component> lines = new ArrayList<>(List.of(name, seller, other));
 		badges.decorateLore(lines);
 		assertSame(name, lines.get(0));
-		assertEquals("§7Seller: §b[MVP§a+§b] Prinses ", lines.get(1).getString());
+		assertEquals("§7Seller: §b[MVP§a+§b] Prinses [ ]", lines.get(1).getString());
 		assertSame(other, lines.get(2));
+	}
+
+	@Test
+	void twoRolesShareOneBracketPair() {
+		BadgeList.Holder gus = new BadgeList.Holder(UUID.randomUUID(), "Glacite_Gus", List.of(Role.CONTRIBUTOR, Role.RESPECTED_MINER), null);
+		Component out = LiveBadges.badges(gus);
+		assertEquals("[  ]", out.getString());
+		assertEquals(2, parts(out).stream().filter(c -> c.getContents() instanceof ObjectContents).count());
 	}
 }

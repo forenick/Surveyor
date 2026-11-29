@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.14
+
+- Badges sit in their own brackets after everything Hypixel shows about a player.
+
 ### 0.28.0-alpha.13
 
 - New mod icon: a spyglass in a gold slot.

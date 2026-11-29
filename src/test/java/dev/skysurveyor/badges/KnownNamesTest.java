@@ -1,11 +1,9 @@
 package dev.skysurveyor.badges;
 
-import java.util.List;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
@@ -41,23 +39,5 @@ class KnownNamesTest {
 		assertNull(known.holder(list, null));
 		assertNull(known.holder(list, "TunnelRat42"));
 		assertNull(known.holder(BadgeList.EMPTY, "Prinses"));
-	}
-
-	@Test
-	void wordFinderOnNametags() {
-		// team prefix + name + suffix, hypixels nametag format unconfirmed (made up from chat ranks)
-		NameFinder.Spot spot = NameFinder.word(List.of("§b[MVP§a+§b] ", "Prinses", " §7♲"), "Prinses");
-		assertEquals(1, spot.piece());
-		assertEquals("Prinses".length(), spot.at());
-		spot = NameFinder.word(List.of("§b[MVP§a+§b] Prinses"), "prinses");
-		assertEquals("Prinses", spot.name());
-		assertEquals("§b[MVP§a+§b] Prinses".length(), spot.at());
-		// whole word only
-		assertNull(NameFinder.word(List.of("Prinses2"), "Prinses"));
-		assertNull(NameFinder.word(List.of("xPrinses"), "Prinses"));
-		assertEquals(0, NameFinder.word(List.of("Prinses_ Prinses"), "Prinses").piece());
-		assertEquals("Prinses_ Prinses".length(), NameFinder.word(List.of("Prinses_ Prinses"), "Prinses").at());
-		assertNull(NameFinder.word(List.of("Someone"), "Prinses"));
-		assertNull(NameFinder.word(List.of("Prinses"), ""));
 	}
 }
