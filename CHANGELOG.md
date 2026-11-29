@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.13
+
+- New mod icon: a spyglass in a gold slot.
+
 ### 0.28.0-alpha.12
 
 - Badges in the Party Finder.
