@@ -553,13 +553,16 @@ public final class MathSheet {
 		double loot = n.get(NumberId.LAPIS_LOOT);
 		double spawn = n.get(NumberId.SPAWN);
 		double skip = n.get(NumberId.NOT_MINING);
-		double base = cps + loot * expected;
+		double notVanguard = 1 - ShaftModel.vanguardChance(n, data);
+		double base = cps + loot * expected * notVanguard;
 		double cycle = Math.max(1, spawn + skip);
-		lines.add(Sum.of(Part.of("Skip all"), "(Coins per spawn + Lapis loot × Lapis a shaft) ÷ (Average spawn + Time per skip)",
+		lines.add(Sum.of(Part.of("Skip all"), "(Coins per spawn + Lapis loot × Lapis a shaft × Not Vanguard) ÷ (Average spawn + Time per skip)",
 				List.of(Part.of("("), num(NumberId.COINS_PER_SPAWN, coins(cps)), Part.of(" + "), num(NumberId.LAPIS_LOOT, coins(loot)), Part.of(" × "),
-						jump(two(expected), "odds"), Part.of(") ÷ ("), num(NumberId.SPAWN, dur(spawn)), Part.of(" + "), num(NumberId.NOT_MINING, dur(skip)),
-						Part.of(")")),
-				Part.of(hour(base / cycle)), base / cycle, x -> (x[0] + x[1] * x[2]) / Math.max(1, x[3] + x[4]), cps, loot, expected, spawn, skip));
+						jump(two(expected), "odds"), Part.of(" × " + pct(notVanguard, 1)), Part.of(") ÷ ("), num(NumberId.SPAWN, dur(spawn)), Part.of(" + "),
+						num(NumberId.NOT_MINING, dur(skip)), Part.of(")")),
+				Part.of(hour(base / cycle)), base / cycle, x -> (x[0] + x[1] * x[2] * x[3]) / Math.max(1, x[4] + x[5]), cps, loot, expected, notVanguard, spawn,
+				skip));
+		lines.add(new Say(List.of(Part.of("§7Vanguard shafts have no Lapis corpses."))));
 		ShaftModel.Shaft s = c.shaft();
 		double rate = s.coins() / s.away();
 		lines.add(Sum.of(Part.of("A cell's rate"), "Coins ÷ Time away",

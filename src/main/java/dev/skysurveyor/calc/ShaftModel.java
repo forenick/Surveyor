@@ -139,7 +139,7 @@ public final class ShaftModel {
 		});
 		double expectedLapis = 0;
 		for (int k = 0; k <= MAX_LAPIS; k++) expectedLapis += k * chance[k];
-		double base = n.get(NumberId.COINS_PER_SPAWN) + n.get(NumberId.LAPIS_LOOT) * expectedLapis;
+		double base = n.get(NumberId.COINS_PER_SPAWN) + n.get(NumberId.LAPIS_LOOT) * expectedLapis * (1 - vanguardChance(n, data));
 		// 0 + 0 typed = div by 0
 		double cycle = Math.max(1, n.get(NumberId.SPAWN) + n.get(NumberId.NOT_MINING));
 		List<Step> walk = walk(options, base, cycle);
@@ -361,10 +361,19 @@ public final class ShaftModel {
 
 	// spawn gem this often, others share the rest (last block rule, research/14)
 	static double typeChance(YourNumbers n, String code, GameData data) {
+		return n.spawnGem() != null && code.equals(n.spawnGem()) ? n.get(NumberId.SPAWN_GEM) : otherTypeChance(n, data);
+	}
+
+	// no lapis in a vanguard shaft (sheet v8). vanguard seeker not read, measured only
+	public static double vanguardChance(YourNumbers n, GameData data) {
+		return otherTypeChance(n, data);
+	}
+
+	// any type that isnt ur spawn gem
+	private static double otherTypeChance(YourNumbers n, GameData data) {
 		double types = data.value("shaft_types");
-		double spawnGem = n.get(NumberId.SPAWN_GEM);
 		if (n.spawnGem() == null) return 1 / types;
-		return code.equals(n.spawnGem()) ? spawnGem : (1 - spawnGem) / (types - 1);
+		return (1 - n.get(NumberId.SPAWN_GEM)) / (types - 1);
 	}
 
 	// a gem w/ k lapis: coins/s inside + how often + secs it takes

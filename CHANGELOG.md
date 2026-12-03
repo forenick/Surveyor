@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.28
+
+- Calculator: Your call band starts at 500k.
+- Calculator: Leaving is worth leaves out Lapis in Vanguard shafts, which have none.
+
 ### 0.28.0-alpha.27
 
 - Journal logo is a plain spyglass.

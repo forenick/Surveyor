@@ -110,8 +110,8 @@ start.extra_corpse = 0.25
 start.lapis_share = 0.5
 # even odds, 1 in 17
 start.spawn_gem = 0.0588
-# display choice
-start.close_call = 1000000
+# display choice, the public sheet's (v8, 12-03)
+start.close_call = 500000
 # display choice, a key is a smaller sum than a shaft. ~10% of a key corpse (research/16: 2.99M loot)
 start.key_close_call = 300000
 # replaced by the wiki table at ur prices once prices are in

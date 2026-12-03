@@ -35,8 +35,8 @@ class FiestaScaleTest {
 	@Test
 	void nickScaledThroughTheModel() {
 		double[] other = {302_225.8278, 532_351.6556};
-		double[] leaving = {80_559_838.9, 103_856_563.7};
-		double[][] jasper = {{1261722.4, 2144180.2, 3026638.0, 3909095.8, 4791553.6}, {2142412.0, 3201361.3, 4260310.7, 5319260.1, 6378209.5}};
+		double[] leaving = {80_451_345.6, 103_761_286.5};
+		double[][] jasper = {{1284475.8, 2166933.6, 3049391.5, 3931849.3, 4814307.1}, {2162393.7, 3221343.1, 4280292.5, 5339241.8, 6398191.2}};
 		State[] states = {State.COLE, State.FLASK};
 		for (int i = 0; i < states.length; i++) {
 			Map<NumberId, Double> v = ShaftModelTest.nick();
