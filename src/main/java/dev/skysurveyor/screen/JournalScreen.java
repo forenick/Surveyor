@@ -592,12 +592,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		return List.of(tabButton("Overview", Tab.OVERVIEW), tabButton("Stats", Tab.STATS), tabButton(wip ? "Calculator §7(WIP)" : "Calculator", Tab.GUIDE));
 	}
 
-	// png per scale, 512 shrunk by nearest looked awful
 	private UIComponent logo() {
-		int scale = minecraft.getWindow().getGuiScale();
-		int px = scale <= 2 ? 32 : scale == 3 ? 48 : 64;
-		Identifier logo = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/logo_" + px + ".png");
-		return UIComponents.texture(logo, 0, 0, LOGO, LOGO, LOGO, LOGO);
+		return ItemSprite.SPYGLASS.component();
 	}
 
 	private static List<UIComponent> withTitle(List<UIComponent> items, UIComponent title) {

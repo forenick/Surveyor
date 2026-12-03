@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.27
+
+- Journal logo is a plain spyglass.
+
 ### 0.28.0-alpha.26
 
 - Small dropdown fixes.
