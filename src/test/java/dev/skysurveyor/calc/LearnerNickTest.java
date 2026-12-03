@@ -31,6 +31,12 @@ class LearnerNickTest {
 			FreezeClock.Prior cold = Learner.freezePrior(input);
 			System.out.println("  freeze after from: " + (cold == null ? "nothing" : cold.mix()));
 			YourNumbers.Num level = numbers.level();
+			YourNumbers.Speed speed = numbers.speed();
+			System.out.printf("  mining speed %.0f %s, range %.0f to %.0f%n", speed.num().value(), speed.num().source(), speed.low(), speed.high());
+			for (int strength : GameData.defaults().strengths()) {
+				YourNumbers.Open open = numbers.open(YourNumbers.ticksOf(strength));
+				if (open != null) System.out.printf("  open: %s %s%n", YourNumbers.ticksOf(strength).displayName(), open.text());
+			}
 			System.out.printf("  level vs the routes: %s%n", level == null ? "none" : String.format("%.3f %s from %d", level.value(), level.source(), level.basis()));
 			PriceRules rules = new PriceRules(files.prices()::get, MoneySettings.DEFAULTS, ItemIds.bundled(Map.of()), TextPatterns.defaults());
 			CorpseLootTable.Value wiki = CorpseLootTable.value(CorpseLootTable.defaults().of("Umber"), row -> {

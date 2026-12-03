@@ -229,6 +229,10 @@ public class ScreenShots implements FabricClientGameTest {
 					hoverLabel(context, "Freeze after");
 					context.waitTicks(5);
 					context.takeScreenshot("guide-freeze-after-scale" + scale);
+					// ticks ur ticks leave open: ? + both counts
+					hoverLabel(context, "Ticks on Topaz");
+					context.waitTicks(5);
+					context.takeScreenshot("guide-open-ticks-scale" + scale);
 					parkCursor(context);
 				}
 				// fold one to its title, then back

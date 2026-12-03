@@ -7,7 +7,7 @@ import java.util.Map;
 // fiesta = numbers per state, numbers has the one in use
 // layouts: id -> its efficiency, empty = one efficiency for all
 // speed = mining speed the ticks w/o own shafts came from, null = not known (math screen)
-public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState fiesta, Map<String, LayoutNum> layouts, Num speed) {
+public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState fiesta, Map<String, LayoutNum> layouts, Speed speed) {
 	public enum Source {
 		TRACKED("Tracked", "§a"),
 		// typed
@@ -71,6 +71,37 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 		}
 	}
 
+	// num = the middle. low..high = what ur ticks allow (low not in it), high infinite = no top (4 ticks)
+	// open = calculated ticks that differ at the 2 ends (your-numbers-design.md 4.4)
+	public record Speed(Num num, double low, double high, Map<NumberId, Open> open) {
+		public Speed {
+			open = Map.copyOf(open);
+		}
+
+		// starting value, no range
+		public Speed(Num num) {
+			this(num, num.value(), num.value(), Map.of());
+		}
+	}
+
+	// fast = count at the top of ur speed, slow = at the bottom
+	public record Open(int fast, int slow) {
+		// "9 or 10"
+		public String text() {
+			return slow - fast == 1 ? fast + " or " + slow : fast + " to " + slow;
+		}
+
+		// "Mine one Topaz shaft to know"
+		public static String gems(NumberId id) {
+			return switch (id) {
+				case TICKS_4000 -> "Jasper or BP9";
+				case TICKS_3000 -> "BP7";
+				case TICKS_3500 -> "Topaz";
+				default -> "Ruby";
+			};
+		}
+	}
+
 	// from = scaled from (calculated). pool = pre-fiesta shafts (tracked)
 	public record StateNum(Num num, Fiesta.State from, boolean pool) {
 	}
@@ -109,12 +140,17 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 		return new YourNumbers(numbers, spawnGem, fiesta, value, speed);
 	}
 
-	public YourNumbers withSpeed(Num value) {
+	public YourNumbers withSpeed(Speed value) {
 		return new YourNumbers(numbers, spawnGem, fiesta, layouts, value);
 	}
 
 	public Num num(NumberId id) {
 		return numbers.get(id);
+	}
+
+	// null = settled, typed or tracked
+	public Open open(NumberId id) {
+		return speed == null || num(id).source() != Source.CALCULATED ? null : speed.open().get(id);
 	}
 
 	// ur efficiency vs the routes, same for every layout. null = no layout w/ a card

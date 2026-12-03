@@ -413,19 +413,31 @@ public final class MathSheet {
 		double boostTicks = c.lr().boostTicks();
 		String ticksName = "Ticks on " + gem.name();
 		if (!ownTicks && n.speed() != null) {
-			Num speed = n.speed();
+			Num speed = n.speed().num();
 			boolean start = speed.source() == Source.START;
-			lines.add(Sum.info(Part.of("Mining speed"), start ? "a starting guess" : "Strength × " + plainNumber(factor) + " ÷ Ticks, middle of your shafts",
-					List.of(),
-					new Part(Format.number(Math.round(speed.value())), Mark.of(speed.source()),
-							List.of("§fMining speed", Mark.of(speed.source()).line(),
-									"§7" + (start ? "Used until you mine a gem since the newest patch" : "From your ticks since the newest patch")),
-							null, -1), speed.value()));
+			if (start) {
+				lines.add(Sum.info(Part.of("Mining speed"), "a starting guess", List.of(),
+						new Part(Format.number(Math.round(speed.value())), Mark.of(speed.source()),
+								List.of("§fMining speed", Mark.of(speed.source()).line(), "§7Used until you mine a gem since the newest patch"), null, -1),
+						speed.value()));
+			} else {
+				lines.add(speedLine(List.of(Part.of(speedRange(n.speed())))));
+			}
+			YourNumbers.Open open = n.open(ticksId);
+			List<String> tip = new ArrayList<>(List.of("§f" + ticksName, Mark.of(ticksNum.source()).line()));
+			if (open != null) tip.add("§7" + open.text() + ", your speed is " + speedRange(n.speed()));
+			tip.add("§7Until you mine one since the newest patch");
 			lines.add(Sum.of(Part.of(ticksName), "Strength × " + plainNumber(factor) + " ÷ Mining speed, rounded, " + (int) minTicks + " at least",
 					List.of(Part.of(gem.strength() + " × "), game(Format.number((long) factor), "Tick factor", "Ticks = strength × " + plainNumber(factor) + " ÷ speed, 0.27.3 patch notes"),
 							Part.of(" ÷ " + Format.number(Math.round(speed.value())))),
-					new Part(ticks(ticks), Mark.of(ticksNum.source()), List.of("§f" + ticksName, Mark.of(ticksNum.source()).line(),
-							"§7Until you mine one since the newest patch"), null, -1), ticks, x -> data.ticks((int) x[0], x[1]), gem.strength(), speed.value()));
+					new Part(ticks(ticks) + (open == null ? "" : " ?"), Mark.of(ticksNum.source()), List.copyOf(tip), null, -1), ticks,
+					x -> data.ticks((int) x[0], x[1]), gem.strength(), speed.value()));
+			if (open != null) {
+				YourNumbers.Speed range = n.speed();
+				String top = Double.isInfinite(range.high()) ? " the faster you are, " : " at " + Format.number(Math.round(range.high())) + ", ";
+				lines.add(new Say(List.of(Part.of("§7" + open.text() + ": " + open.fast() + top + open.slow() + " at " + Format.number(Math.round(range.low()))
+						+ ". Mine one " + YourNumbers.Open.gems(ticksId) + " shaft to know."))));
+			}
 		}
 		if (gem.strength() != strongest) {
 			lines.add(Sum.of(Part.of("Ticks in boost"), "Ticks in boost × Strength ÷ " + strongest + ", rounded, " + (int) minTicks + " at least",
@@ -905,12 +917,21 @@ public final class MathSheet {
 		yourLine(lines, NumberId.OTHER, "Glossy, Scrap, Fossil Essence and the rest ÷ minutes inside, middle" + state, mined);
 		lines.add(new Sub("Your gear"));
 		for (int strength : data.strengths()) {
-			yourLine(lines, YourNumbers.ticksOf(strength), "middle per gem since the newest patch, else from your mining speed", mined);
+			NumberId id = YourNumbers.ticksOf(strength);
+			YourNumbers.Open open = n.open(id);
+			String how = "middle of your newest " + Layouts.LAST_SHAFTS + " per gem since the newest patch, else from your mining speed";
+			if (open == null) yourLine(lines, id, how, mined);
+			else lines.add(Sum.info(Part.of(id.displayName()), how, List.of(Part.of(open.text() + " in your speed range")),
+					num(id, id.format(n.get(id)) + " ?"), n.get(id)));
 		}
 		if (n.speed() != null) {
-			Num speed = n.speed();
-			lines.add(Sum.info(Part.of("Mining speed"), "Strength × " + factor + " ÷ Ticks of your shafts since the newest patch, middle", List.of(Part.of(mined)),
-					numPart(speed, Format.number(Math.round(speed.value())), "Mining speed", ""), speed.value()));
+			Num speed = n.speed().num();
+			if (speed.source() == Source.START) {
+				lines.add(Sum.info(Part.of("Mining speed"), "a starting guess", List.of(), numPart(speed, Format.number(Math.round(speed.value())), "Mining speed", ""),
+						speed.value()));
+			} else {
+				lines.add(speedLine(List.of(Part.of(speedRange(n.speed()) + ", " + mined))));
+			}
 		}
 		yourLine(lines, NumberId.BOOST_TICKS, "middle on Jasper and BP9 gems since the newest patch", mined);
 		yourLine(lines, NumberId.SPREAD, "spread blocks ÷ own blocks, middle", mined);
@@ -982,6 +1003,26 @@ public final class MathSheet {
 		if (num.basis() <= 0) return from;
 		String what = num.basis() + " " + num.unit();
 		return from.isEmpty() ? what : what + ", " + from;
+	}
+
+	// middle of the speeds all ur ticks allow, no top = what min ticks says (your-numbers-design.md 4.4)
+	private Sum speedLine(List<Part> numbers) {
+		YourNumbers.Speed range = n.speed();
+		Num speed = range.num();
+		String factor = plainNumber(data.value("tick_factor"));
+		double min = data.value("min_ticks");
+		String text = Format.number(Math.round(speed.value()));
+		List<String> tip = new ArrayList<>(List.of("§fMining speed", Mark.of(speed.source()).line(), "§7Between " + speedRange(range)));
+		tip.add("§7From your ticks since the newest patch");
+		return Sum.of(Part.of("Mining speed"), "middle of the speeds all your ticks allow, T on strength S: S × " + factor + " ÷ (T + 0.5) to S × " + factor
+				+ " ÷ (T − 0.5), no top at " + (int) min, numbers, new Part(text, Mark.of(speed.source()), List.copyOf(tip), null, -1),
+				speed.value(), x -> Double.isInfinite(x[1]) ? x[0] * (x[2] + 0.5) / x[2] : (x[0] + x[1]) / 2, range.low(), range.high(), min);
+	}
+
+	// "10,588 to 11,429"
+	private static String speedRange(YourNumbers.Speed range) {
+		String low = Format.number(Math.round(range.low()));
+		return Double.isInfinite(range.high()) ? "over " + low : low + " to " + Format.number(Math.round(range.high()));
 	}
 
 	// ---- parts ----

@@ -4,16 +4,20 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.ToDoubleFunction;
 
 import dev.skysurveyor.calc.Fiesta.State;
 import dev.skysurveyor.calc.YourNumbers.Num;
+import dev.skysurveyor.calc.YourNumbers.Open;
 import dev.skysurveyor.calc.YourNumbers.PerState;
 import dev.skysurveyor.calc.YourNumbers.Source;
+import dev.skysurveyor.calc.YourNumbers.Speed;
 import dev.skysurveyor.calc.YourNumbers.StateNum;
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.detection.TextPatterns;
@@ -157,7 +161,7 @@ public final class Learner {
 			if (in.state() != null && Fiesta.perState(id)) out.put(id, states.get(id).get(in.state()).num());
 			else out.put(id, resolve(id, tracked.get(id), in.typed(), data.start(id.key())));
 		}
-		Num speed = ticks(mined, in.patchStart(), in.typed(), data, out);
+		Speed speed = ticks(mined, everMined, in.patchStart(), in.typed(), data, out);
 		flawed(mined, in.typed(), data, out);
 		out.put(NumberId.CAMPFIRE, new Num(ColdModel.campfireSeconds(out.get(NumberId.FREEZE).value(), 1), Source.CALCULATED, null, 0, null));
 		YourNumbers numbers = new YourNumbers(out, spawnGem, new PerState(in.state(), states)).withSpeed(speed);
@@ -563,40 +567,119 @@ public final class Learner {
 	}
 
 	// measured since the newest patch (it changed strengths), rest from ur speed
-	// mining speed back, calculated or the starting value
-	private static Num ticks(List<JournalEntry> mined, long patchStart, Map<String, Double> typed, GameData data, Map<NumberId, Num> out) {
-		Map<Integer, List<Double>> byStrength = new HashMap<>();
-		List<Double> boost = new ArrayList<>();
-		List<Double> speeds = new ArrayList<>();
-		double factor = data.value("tick_factor");
+	// a strength keeps its newest LAST_SHAFTS whatever the window, like a layout (your-numbers-design.md 4.4)
+	// mining speed back w/ the range ur ticks allow
+	private static Speed ticks(List<JournalEntry> mined, List<JournalEntry> everMined, long patchStart, Map<String, Double> typed, GameData data,
+			Map<NumberId, Num> out) {
 		int strongest = data.strengths().getFirst();
+		List<Double> boost = new ArrayList<>();
+		Set<Integer> inWindow = new HashSet<>();
+		JournalEntry newest = null;
 		for (JournalEntry entry : mined) {
 			if (entry.enteredAt() < patchStart) continue;
 			GameData.Gem gem = data.gem(entry.shaftType());
-			Double ticks = entry.mining().shownTicks();
-			if (gem == null || ticks == null) continue;
-			byStrength.computeIfAbsent(gem.strength(), s -> new ArrayList<>()).add(ticks);
-			speeds.add(gem.strength() * factor / ticks);
+			if (gem == null || entry.mining().shownTicks() == null) continue;
+			inWindow.add(gem.strength());
+			if (newest == null || entry.enteredAt() > newest.enteredAt()) newest = entry;
 			if (gem.strength() == strongest && entry.mining().boostTicks() != null) boost.add(entry.mining().boostTicks());
 		}
-		Map<Integer, Double> typedTicks = new HashMap<>();
-		for (int strength : data.strengths()) {
-			Double set = typed.get(YourNumbers.ticksOf(strength).key());
-			if (set != null) {
-				typedTicks.put(strength, set);
-				speeds.add(strength * factor / set);
+		Map<Integer, List<Double>> byStrength = new HashMap<>();
+		if (newest != null) {
+			for (int i = everMined.size() - 1; i >= 0; i--) {
+				JournalEntry entry = everMined.get(i);
+				if (entry.enteredAt() < patchStart) break;
+				GameData.Gem gem = data.gem(entry.shaftType());
+				Double shown = entry.mining().shownTicks();
+				if (gem == null || shown == null) continue;
+				List<Double> found = byStrength.computeIfAbsent(gem.strength(), s -> new ArrayList<>());
+				if (found.size() < Layouts.LAST_SHAFTS) found.add(shown);
 			}
 		}
-		double speed = speeds.isEmpty() ? data.start("speed") : Stats.median(speeds);
+		// the window's own strengths, else its newest shaft
+		List<Range> window = new ArrayList<>();
+		for (int strength : inWindow) {
+			List<Double> found = byStrength.get(strength);
+			if (found != null) window.add(Range.of(strength, Stats.median(found), data));
+		}
+		Range now = Range.overlap(window);
+		if (now == null && newest != null) now = Range.of(data.gem(newest.shaftType()).strength(), newest.mining().shownTicks(), data);
+		// older shafts out of reach of the window = old gear
+		for (java.util.Iterator<Map.Entry<Integer, List<Double>>> it = byStrength.entrySet().iterator(); it.hasNext();) {
+			Map.Entry<Integer, List<Double>> found = it.next();
+			if (!inWindow.contains(found.getKey()) && !Range.of(found.getKey(), Stats.median(found.getValue()), data).touches(now)) it.remove();
+		}
+		List<Range> own = new ArrayList<>();
+		int basis = 0;
+		for (int strength : data.strengths()) {
+			Double set = typed.get(YourNumbers.ticksOf(strength).key());
+			List<Double> found = byStrength.get(strength);
+			if (set != null && Double.isFinite(set)) {
+				own.add(Range.of(strength, set, data));
+				basis++;
+			} else if (found != null) {
+				own.add(Range.of(strength, Stats.median(found), data));
+				basis += found.size();
+			}
+		}
+		Range range = Range.overlap(own);
+		// new gear or a speed buff between shafts
+		if (range == null && newest != null) {
+			range = Range.of(data.gem(newest.shaftType()).strength(), newest.mining().shownTicks(), data);
+			basis = 1;
+		}
+		if (range == null && !own.isEmpty()) range = own.getFirst();
+		Map<NumberId, Open> open = new EnumMap<>(NumberId.class);
+		double speed = range == null ? data.start("speed") : range.middle(data);
 		for (int strength : data.strengths()) {
 			NumberId id = YourNumbers.ticksOf(strength);
 			List<Double> found = byStrength.get(strength);
 			Tracked mine = found == null ? null : new Tracked(Stats.median(found), found.size(), "shafts");
-			out.put(id, resolve(id, mine, typed, data.ticks(strength, speed), speeds.isEmpty() ? Source.START : Source.CALCULATED));
+			Num num = resolve(id, mine, typed, data.ticks(strength, speed), range == null ? Source.START : Source.CALCULATED);
+			out.put(id, num);
+			if (range == null || num.source() != Source.CALCULATED) continue;
+			int fast = data.ticks(strength, range.high());
+			// low itself isnt in it
+			int slow = data.ticks(strength, range.low() * (1 + 1e-9));
+			if (fast != slow) open.put(id, new Open(fast, slow));
 		}
 		Tracked boostTicks = boost.isEmpty() ? null : new Tracked(Stats.median(boost), boost.size(), "shafts");
 		out.put(NumberId.BOOST_TICKS, resolve(NumberId.BOOST_TICKS, boostTicks, typed, data.start(NumberId.BOOST_TICKS.key())));
-		return new Num(speed, speeds.isEmpty() ? Source.START : Source.CALCULATED, null, speeds.size(), speeds.isEmpty() ? null : "shafts");
+		if (range == null) return new Speed(new Num(speed, Source.START, null, 0, null));
+		return new Speed(new Num(speed, Source.CALCULATED, null, basis, "shafts"), range.low(), range.high(), open);
+	}
+
+	// speeds over low, up to high. high infinite = min ticks, no top
+	record Range(double low, double high) {
+		// t not whole (a middle): both counts next to it
+		static Range of(int strength, double ticks, GameData data) {
+			double factor = strength * data.value("tick_factor");
+			double min = data.value("min_ticks");
+			double fewest = Math.max(min, Math.floor(ticks));
+			double most = Math.max(min, Math.ceil(ticks));
+			return new Range(factor / (most + 0.5), fewest <= min ? Double.POSITIVE_INFINITY : factor / (fewest - 0.5));
+		}
+
+		// null = none or they dont overlap
+		static Range overlap(List<Range> ranges) {
+			if (ranges.isEmpty()) return null;
+			double low = 0;
+			double high = Double.POSITIVE_INFINITY;
+			for (Range range : ranges) {
+				low = Math.max(low, range.low());
+				high = Math.min(high, range.high());
+			}
+			return low < high ? new Range(low, high) : null;
+		}
+
+		boolean touches(Range other) {
+			return other != null && low <= other.high() && other.low() <= high;
+		}
+
+		// no top: the speed min ticks says, like b4
+		double middle(GameData data) {
+			double min = data.value("min_ticks");
+			return Double.isInfinite(high) ? low * (min + 0.5) / min : (low + high) / 2;
+		}
 	}
 
 	// flawed share = base + per corpse x looted (frozen perfection, research/10 s3)

@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.40
+
+- Calculator: ticks on gems you haven't mined no longer change with the mix of your newest shafts, and show a ? when your ticks allow two counts.
+
 ### 0.28.0-alpha.39
 
 - Calculator: layouts you haven't mined 5 times follow your own efficiency, not only the public route's.

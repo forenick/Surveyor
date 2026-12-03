@@ -655,6 +655,121 @@ class LearnerTest {
 		assertEquals(70, numbers.get(NumberId.BACK_MINED));
 	}
 
+	// a mined shaft w/ its own block + ticks
+	private static JournalEntry ticksShaft(long at, String shaftId, String block, double ticks) {
+		return EntryBuilder.from(mined(at, 0, 0.15, shaftId))
+				.mining(new MiningStats(700_000, 60_000, 1_000, 100, block, ticks, 4.0, 140_000, 0, ticks)).build();
+	}
+
+	private static JournalEntry jasper(long at) {
+		return ticksShaft(at, "JASP_1", "magenta_stained_glass", 11);
+	}
+
+	private static JournalEntry jade(long at, double ticks) {
+		return ticksShaft(at, "JADE_1", "lime_stained_glass", ticks);
+	}
+
+	// the apps default: newest 5 mined
+	private static YourNumbers newest(List<JournalEntry> entries, Map<String, Double> typed) {
+		return Learner.learn(new Learner.Input(List.of(new SessionSummary(1, entries)), e -> null, e -> 100_000.0, typed, 0, TextPatterns.defaults(), null,
+				null, entries, 5), DATA);
+	}
+
+	// 11 on jasper = 10,435 to 11,429 (your-numbers-design.md 4.4)
+	@Test
+	void jasperAloneLeavesTopazAndBp7Open() {
+		List<JournalEntry> entries = new ArrayList<>();
+		for (int i = 0; i < 5; i++) entries.add(jasper(i * 1_000_000L));
+		YourNumbers numbers = newest(entries, Map.of());
+		assertEquals(120_000 / 11.5, numbers.speed().low(), 1e-6);
+		assertEquals(120_000 / 10.5, numbers.speed().high(), 1e-6);
+		assertEquals(new YourNumbers.Open(9, 10), numbers.open(NumberId.TICKS_3500));
+		assertEquals(10, numbers.get(NumberId.TICKS_3500));
+		assertEquals(new YourNumbers.Open(8, 9), numbers.open(NumberId.TICKS_3000));
+		assertEquals(8, numbers.get(NumberId.TICKS_3000));
+		assertNull(numbers.open(NumberId.TICKS_2500));
+		assertEquals(7, numbers.get(NumberId.TICKS_2500));
+		assertNull(numbers.open(NumberId.TICKS_4000), "tracked");
+	}
+
+	// nick 12-03: 10,588 to 11,429, the old middle of 5 flipped topaz between 9 and 10
+	@Test
+	void jasperAndBp7KeepTopazSteady() {
+		List<JournalEntry> bp9 = List.of(jasper(0), jasper(1_000_000L), jasper(2_000_000L), jade(3_000_000L, 8), jade(4_000_000L, 8));
+		List<JournalEntry> bp7 = List.of(jasper(0), jasper(1_000_000L), jade(2_000_000L, 8), jade(3_000_000L, 8), jade(4_000_000L, 8));
+		for (List<JournalEntry> entries : List.of(bp9, bp7)) {
+			YourNumbers numbers = newest(entries, Map.of());
+			assertEquals(90_000 / 8.5, numbers.speed().low(), 1e-6);
+			assertEquals(120_000 / 10.5, numbers.speed().high(), 1e-6);
+			assertEquals(Source.TRACKED, numbers.num(NumberId.TICKS_3000).source());
+			assertEquals(new YourNumbers.Open(9, 10), numbers.open(NumberId.TICKS_3500));
+			assertEquals(10, numbers.get(NumberId.TICKS_3500));
+			assertEquals(7, numbers.get(NumberId.TICKS_2500));
+			assertNull(numbers.open(NumberId.TICKS_2500));
+		}
+	}
+
+	// 6 on bp7 = 13,846 to 16,364, no overlap w/ jasper 11: new gear, the newest shaft says
+	@Test
+	void rangesThatDontOverlapTakeTheNewestShaft() {
+		YourNumbers numbers = newest(List.of(jasper(0), jasper(1_000_000L), jade(2_000_000L, 6)), Map.of());
+		assertEquals(90_000 / 6.5, numbers.speed().low(), 1e-6);
+		assertEquals(90_000 / 5.5, numbers.speed().high(), 1e-6);
+		// 105,000 / 15,105 = 6.95
+		assertEquals(7, numbers.get(NumberId.TICKS_3500));
+		assertEquals(new YourNumbers.Open(6, 8), numbers.open(NumberId.TICKS_3500));
+		assertEquals(11, numbers.get(NumberId.TICKS_4000), "own ticks stay");
+	}
+
+	// a bp7 shaft older than the newest 5 counts while it fits them
+	@Test
+	void anOlderStrengthStaysWhileItFits() {
+		List<JournalEntry> entries = new ArrayList<>();
+		entries.add(jade(0, 8));
+		for (int i = 1; i <= 5; i++) entries.add(jasper(i * 1_000_000L));
+		YourNumbers numbers = newest(entries, Map.of());
+		assertEquals(Source.TRACKED, numbers.num(NumberId.TICKS_3000).source());
+		assertEquals(1, numbers.num(NumberId.TICKS_3000).basis());
+		assertEquals(90_000 / 8.5, numbers.speed().low(), 1e-6);
+		// old gear: 6 on bp7 doesnt touch 11 on jasper
+		entries.set(0, jade(0, 6));
+		numbers = newest(entries, Map.of());
+		assertEquals(Source.CALCULATED, numbers.num(NumberId.TICKS_3000).source());
+		assertEquals(new YourNumbers.Open(8, 9), numbers.open(NumberId.TICKS_3000));
+		assertEquals(120_000 / 11.5, numbers.speed().low(), 1e-6);
+	}
+
+	@Test
+	void aTypedCountNarrowsTheRange() {
+		List<JournalEntry> entries = new ArrayList<>();
+		for (int i = 0; i < 5; i++) entries.add(jasper(i * 1_000_000L));
+		YourNumbers numbers = newest(entries, Map.of("ticks_3000", 8.0));
+		assertEquals(Source.SET, numbers.num(NumberId.TICKS_3000).source());
+		assertEquals(90_000 / 8.5, numbers.speed().low(), 1e-6);
+		assertEquals(120_000 / 10.5, numbers.speed().high(), 1e-6);
+		assertEquals(new YourNumbers.Open(9, 10), numbers.open(NumberId.TICKS_3500));
+		assertNull(numbers.open(NumberId.TICKS_3000), "typed");
+	}
+
+	// a middle like 10.5 covers 10 and 11: 120,000 / 11.5 to 120,000 / 9.5
+	@Test
+	void aMiddleBetweenCountsCoversBoth() {
+		YourNumbers numbers = newest(List.of(ticksShaft(0, "JASP_1", "magenta_stained_glass", 10.5)), Map.of());
+		assertEquals(120_000 / 11.5, numbers.speed().low(), 1e-6);
+		assertEquals(120_000 / 9.5, numbers.speed().high(), 1e-6);
+	}
+
+	// 4 is the floor: no top, the speed 4 says
+	@Test
+	void fourTicksHasNoTop() {
+		YourNumbers numbers = newest(List.of(ticksShaft(0, "RUBY_1", "red_stained_glass", 4)), Map.of());
+		assertEquals(75_000 / 4.5, numbers.speed().low(), 1e-6);
+		assertEquals(Double.POSITIVE_INFINITY, numbers.speed().high());
+		assertEquals(75_000 / 4.0, numbers.speed().num().value(), 1e-6);
+		// jasper 7.2 at the bottom, 4 at the top
+		assertEquals(new YourNumbers.Open(4, 7), numbers.open(NumberId.TICKS_4000));
+	}
+
 	@Test
 	void typedWinsAndKeepsTheTracked() {
 		List<SessionSummary> sessions = List.of(new SessionSummary(1_000_000_000L, skips(1_000_000_000L, 6, 90_000)));

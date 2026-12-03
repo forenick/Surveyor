@@ -17,6 +17,7 @@ import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
+import io.wispforest.owo.ui.core.OwoUIGraphics;
 import io.wispforest.owo.ui.core.Positioning;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
@@ -862,7 +863,7 @@ final class GuidePanel {
 	private FlowLayout layoutRow(GameData.Layout layout, YourNumbers yours, ShaftNames names, int width, int index) {
 		YourNumbers.LayoutNum mine = yours.layouts().get(layout.id());
 		String name = Layouts.groupName(names, layout, GameData.defaults());
-		return row(name, Layouts.format(mine.efficiency().value()), mine.efficiency(), NumberId.EFFICIENCY, Layouts.typedKey(layout), width, index,
+		return row(name, Layouts.format(mine.efficiency().value()), mine.efficiency(), NumberId.EFFICIENCY, Layouts.typedKey(layout), false, width, index,
 				layoutTip(name, mine, layout, yours, names));
 	}
 
@@ -946,7 +947,7 @@ final class GuidePanel {
 			lines.add(inside < worth.freeze() - 1 ? "§7Done after §f" + NumberId.FREEZE.format(inside) + "§7, you freeze at " + NumberId.FREEZE.format(worth.freeze())
 					: "§7You freeze before it is done");
 		}
-		return row(name, value, num, Layouts::parseRoute, "a block count, like 784", Layouts.routeKey(layout), width, index, lines);
+		return row(name, value, num, Layouts::parseRoute, "a block count, like 784", Layouts.routeKey(layout), false, width, index, lines);
 	}
 
 	// step costs: nobody knows theirs, the level does that job. shown while typed so u can undo (nick 12-03)
@@ -1031,13 +1032,14 @@ final class GuidePanel {
 			tip.add(at, picked ? "§eSpawn gem picked by you, pick Tracked to undo" : "§8Click the gem to pick your own");
 			ButtonComponent button = gemButton(gem, picked);
 			UIComponent swatch = swatch(gem);
-			FlowLayout row = row(name, id.format(num.value()), num, id.typeable() ? id : null, Fiesta.typedKey(id, yours.fiesta().now()),
+			FlowLayout row = row(name, id.format(num.value()), num, id.typeable() ? id : null, Fiesta.typedKey(id, yours.fiesta().now()), false,
 					width - button.horizontalSizing().get().value - SWATCH - 8, index, tip);
 			row.child(1, swatch);
 			row.child(2, button);
 			return row;
 		}
-		return row(name, id.format(num.value()), num, id.typeable() ? id : null, Fiesta.typedKey(id, yours.fiesta().now()), width, index, tip);
+		return row(name, id.format(num.value()), num, id.typeable() ? id : null, Fiesta.typedKey(id, yours.fiesta().now()), yours.open(id) != null, width,
+				index, tip);
 	}
 
 	// widest gem so it doesnt jump
@@ -1111,14 +1113,14 @@ final class GuidePanel {
 		return true;
 	}
 
-	// parseAs null = not typeable, plain text
-	private FlowLayout row(String name, String text, Num num, NumberId parseAs, String key, int width, int index, List<String> tip) {
+	// parseAs null = not typeable, plain text. doubt = grey ? after the number
+	private FlowLayout row(String name, String text, Num num, NumberId parseAs, String key, boolean doubt, int width, int index, List<String> tip) {
 		return row(name, text, num, parseAs == null ? null : (java.util.function.Function<String, Double>) parseAs::parse,
-				parseAs == null ? null : parseAs.hint(), key, width, index, tip);
+				parseAs == null ? null : parseAs.hint(), key, doubt, width, index, tip);
 	}
 
-	private FlowLayout row(String name, String text, Num num, java.util.function.Function<String, Double> parseAs, String hint, String key, int width,
-			int index, List<String> tip) {
+	private FlowLayout row(String name, String text, Num num, java.util.function.Function<String, Double> parseAs, String hint, String key, boolean doubt,
+			int width, int index, List<String> tip) {
 		FlowLayout row = new HoverFlow(Sizing.fill(100), Sizing.fixed(ROW), HoverFlow.ROW);
 		row.verticalAlignment(VerticalAlignment.CENTER);
 		row.gap(4);
@@ -1137,7 +1139,7 @@ final class GuidePanel {
 			// argb in 26.2, w/o alpha its invisible. trust me
 			field.setTextColor(bad != null ? 0xFFFF5555 : num.source() == Source.SET ? 0xFFFFFF55 : 0xFFFFFFFF);
 			fields.add(new Field(parseAs, key, field, field.getValue()));
-			row.child(field);
+			row.child(doubt && bad == null ? doubt(field, text) : field);
 			row.mouseDown().subscribe((event, doubleClick) -> {
 				if (event.button() != 1 || num.source() != Source.SET && bad == null) return false;
 				// unread text goes first, a 2nd right-click undoes the number
@@ -1165,6 +1167,21 @@ final class GuidePanel {
 			ScreenParts.applyTooltip(mark, List.of(Component.literal("§fClick to undo")));
 		}
 		return row;
+	}
+
+	// like the not measured ? on a gem, gone while u type (your-numbers-design.md 4.4)
+	private static UIComponent doubt(TextBoxComponent field, String text) {
+		FlowLayout wrap = new FlowLayout(Sizing.content(), Sizing.content(), FlowLayout.Algorithm.HORIZONTAL) {
+			@Override
+			public void draw(OwoUIGraphics graphics, int mouseX, int mouseY, float partialTicks, float delta) {
+				super.draw(graphics, mouseX, mouseY, partialTicks, delta);
+				if (field.isFocused() || !field.getValue().equals(text)) return;
+				// edit box text starts 4 px in
+				graphics.text(font(), "?", field.x() + 4 + font().width(text) + 3, field.y() + (field.height() - 8) / 2, 0xFF555555, true);
+			}
+		};
+		wrap.child(field);
+		return wrap;
 	}
 
 	private static int box() {
@@ -1269,6 +1286,16 @@ final class GuidePanel {
 			}
 			case CALCULATED -> {
 				lines.add("§9Calculated §f" + value);
+				YourNumbers.Open open = yours.open(id);
+				if (open != null) {
+					YourNumbers.Speed speed = yours.speed();
+					String low = Format.number(Math.round(speed.low()));
+					lines.add("§7" + open.text());
+					lines.add("§8Your speed is " + (Double.isInfinite(speed.high()) ? "over " + low : "between " + low + " and "
+							+ Format.number(Math.round(speed.high()))));
+					lines.add("§8Mine one " + YourNumbers.Open.gems(id) + " shaft to know");
+					break;
+				}
 				lines.add("§8" + switch (id) {
 					case CAMPFIRE -> "From your freeze time";
 					case KEY_LOOT -> Surveyor.SETTINGS.get().calculator().keyLoot() == KeyLoot.PRISTINE_ONLY ? "Pristine only (Settings, Journal)"
