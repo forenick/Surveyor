@@ -496,7 +496,13 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		root.child(content);
 		FlowLayout footer = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		footer.gap(FOOTER_GAP);
-		footerLines().forEach(line -> footer.child(label(line)));
+		List<String> footerLines = footerLines();
+		// on the world it ran over the hotbar items (review 12-03)
+		if (!footerLines.isEmpty()) {
+			footer.surface(PANEL);
+			footer.padding(Insets.of(2, 2, BAR_PADDING, BAR_PADDING));
+		}
+		footerLines.forEach(line -> footer.child(label(line)));
 		root.child(footer);
 		if (!viewing && tab == Tab.STATS) pbs.buildBuilder(root);
 		if (!viewing && tab == Tab.GUIDE) guide.refocus(root.focusHandler());

@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.33
+
+- Journal: footer hints on a panel, no longer over the hotbar.
+
 ### 0.28.0-alpha.32
 
 - Calculator: Math is a button.
