@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.48
+- Calculator: a small mark after Your numbers that follow the range, the same mark as next to Range.
+
 ### 0.28.0-alpha.47
 - Calculator: Shafts of your spawn gem, Extra corpse chance and Back after mining count from your first shaft, mixed with the starting value until there are enough.
 - Calculator: Shafts of your spawn gem starts at 32% once your spawn gem is known.

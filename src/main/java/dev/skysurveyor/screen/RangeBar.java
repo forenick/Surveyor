@@ -30,6 +30,7 @@ final class RangeBar {
 	static final int PADDING = 6;
 	private static final int CHIP_PAD = 4;
 	private static final int WORD_MARGIN = 2;
+	private static final int MARK_GAP = 3;
 	private static final int ON = 0x24FFFF55;
 	private static final int EDGE = 0x80FFFF55;
 
@@ -39,11 +40,18 @@ final class RangeBar {
 	// width = the bar's own. extra = sits right of the chips, null = none
 	static FlowLayout build(Font font, int width, StatsRange picked, List<String> wordTip, Consumer<StatsRange> pick, UIComponent extra,
 			int extraWidth) {
+		return build(font, width, picked, wordTip, null, pick, extra, extraWidth);
+	}
+
+	// wordMark = fixed width, after the word. null = none
+	static FlowLayout build(Font font, int width, StatsRange picked, List<String> wordTip, UIComponent wordMark, Consumer<StatsRange> pick,
+			UIComponent extra, int extraWidth) {
+		int markWidth = wordMark == null ? 0 : MARK_GAP + wordMark.horizontalSizing().get().value;
 		StatsRange[] ranges = StatsRange.values();
 		List<Integer> widths = new ArrayList<>();
 		for (StatsRange range : ranges) widths.add(chipWidth(font, range.displayName()));
 		// spacer sits between 2 gaps
-		RangeFit.Fit fit = RangeFit.fit(width - 2 * PADDING, font.width(WORD) + WORD_MARGIN + GAP, widths, GAP,
+		RangeFit.Fit fit = RangeFit.fit(width - 2 * PADDING, font.width(WORD) + markWidth + WORD_MARGIN + GAP, widths, GAP,
 				extra == null ? 0 : extraWidth + 2 * GAP);
 		FlowLayout bar = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		bar.surface(PANEL);
@@ -55,9 +63,14 @@ final class RangeBar {
 			row = row();
 			if (next == 0 && fit.word()) {
 				LabelComponent word = label("§7" + WORD);
-				word.margins(Insets.right(WORD_MARGIN));
-				tip(word, wordTip);
-				row.child(word);
+				FlowLayout head = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
+				head.gap(MARK_GAP);
+				head.verticalAlignment(VerticalAlignment.CENTER);
+				head.margins(Insets.right(WORD_MARGIN));
+				head.child(word);
+				if (wordMark != null) head.child(wordMark);
+				tip(head, wordTip);
+				row.child(head);
 			}
 			for (int i = 0; i < count; i++) {
 				StatsRange range = ranges[next++];

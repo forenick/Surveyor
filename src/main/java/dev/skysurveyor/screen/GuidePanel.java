@@ -196,7 +196,7 @@ final class GuidePanel {
 	private FlowLayout rangeRow(int inner, YourNumbers yours) {
 		Font font = font();
 		int mined = minedShafts();
-		List<String> wordTip = List.of("§f" + RangeBar.WORD, "§7Which sessions your spawn numbers come from", "§7Recent sessions follow how you play now,",
+		List<String> wordTip = List.of("§f" + RangeBar.WORD, "§7Which sessions your spawn numbers come from,", "§7the rows with this mark", "§7Recent sessions follow how you play now,",
 				"§7more sessions give steadier numbers", mined > 0 ? "§8Mining numbers use your newest " + mined + " mined shafts" : "§8Mining numbers use it too",
 				"§8Change that in Settings, Journal", "§8Corpse odds always use every shaft");
 		FlowLayout help = toggles(List.of(chip(HELP_CHIP, helpOpen,
@@ -222,7 +222,7 @@ final class GuidePanel {
 		}
 		extra.child(math);
 		extra.child(help);
-		return RangeBar.build(font, inner, LiveGuide.range(), wordTip, range -> {
+		return RangeBar.build(font, inner, LiveGuide.range(), wordTip, rangeMark(), range -> {
 			LiveGuide.range(range);
 			screen.rebuild(true);
 		}, extra, extraWidth);
@@ -332,8 +332,6 @@ final class GuidePanel {
 	// dropped in this order
 	private static final List<String> DROP = List.of("campfire", "umber", "tungsten");
 	private static final List<String> LEFT = List.of("name", "from", "campfire");
-	// corpse odds, Learner takes these over each shaft
-	private static final List<NumberId> ALL_TIME = List.of(NumberId.EXTRA_CORPSE, NumberId.LAPIS_SHARE, NumberId.EXTRA_ROLL, NumberId.LAPIS_LOOT);
 	private static final int COL_GAP = 4;
 	private static final int FROM_GAP = 6;
 	private static final int YES = 0x601D7A2A;
@@ -1052,7 +1050,7 @@ final class GuidePanel {
 			lines.add(inside < worth.freeze() - 1 ? "§7Done after §f" + NumberId.FREEZE.format(inside) + "§7, you freeze at " + NumberId.FREEZE.format(worth.freeze())
 					: "§7You freeze before it is done");
 		}
-		return row(name, value, num, Layouts::parseRoute, "a block count, like 784", Layouts.routeKey(layout), false, width, index, lines);
+		return row(name, value, num, Layouts::parseRoute, "a block count, like 784", Layouts.routeKey(layout), false, false, width, index, lines);
 	}
 
 	// step costs: nobody knows theirs, the level does that job. shown while typed so u can undo (nick 12-03)
@@ -1127,6 +1125,8 @@ final class GuidePanel {
 	private FlowLayout numberRow(NumberId id, YourNumbers yours, int width, int index) {
 		Num num = yours.num(id);
 		List<String> tip = rowTip(id, num, yours);
+		boolean ranged = Learner.followsRange(id, num.source(), minedShafts());
+		if (ranged) tip.add("§8Follows the range at the top");
 		String name = id.displayName();
 		// the spawn gem tile named it, now this does (review 11-27)
 		if (id == NumberId.SPAWN_GEM) {
@@ -1140,14 +1140,14 @@ final class GuidePanel {
 			tip.add(at, picked ? "§eSpawn gem picked by you, pick Tracked to undo" : "§8Click the gem to pick your own");
 			ButtonComponent button = gemButton(gem, picked);
 			UIComponent swatch = swatch(gem);
-			FlowLayout row = row(name, id.format(num.value()), num, id.typeable() ? id : null, Fiesta.typedKey(id, yours.fiesta().now()), false,
+			FlowLayout row = row(name, id.format(num.value()), num, id.typeable() ? id : null, Fiesta.typedKey(id, yours.fiesta().now()), false, ranged,
 					width - button.horizontalSizing().get().value - SWATCH - 8, index, tip);
 			row.child(1, swatch);
 			row.child(2, button);
 			return row;
 		}
-		return row(name, id.format(num.value()), num, id.typeable() ? id : null, Fiesta.typedKey(id, yours.fiesta().now()), yours.open(id) != null, width,
-				index, tip);
+		return row(name, id.format(num.value()), num, id.typeable() ? id : null, Fiesta.typedKey(id, yours.fiesta().now()), yours.open(id) != null,
+				ranged, width, index, tip);
 	}
 
 	// widest gem so it doesnt jump
@@ -1223,21 +1223,37 @@ final class GuidePanel {
 
 	// parseAs null = not typeable, plain text. doubt = grey ? after the number
 	private FlowLayout row(String name, String text, Num num, NumberId parseAs, String key, boolean doubt, int width, int index, List<String> tip) {
-		return row(name, text, num, parseAs == null ? null : (java.util.function.Function<String, Double>) parseAs::parse,
-				parseAs == null ? null : parseAs.hint(), key, doubt, width, index, tip);
+		return row(name, text, num, parseAs, key, doubt, false, width, index, tip);
 	}
 
+	private FlowLayout row(String name, String text, Num num, NumberId parseAs, String key, boolean doubt, boolean ranged, int width, int index,
+			List<String> tip) {
+		return row(name, text, num, parseAs == null ? null : (java.util.function.Function<String, Double>) parseAs::parse,
+				parseAs == null ? null : parseAs.hint(), key, doubt, ranged, width, index, tip);
+	}
+
+	// ranged = the range mark after the name
 	private FlowLayout row(String name, String text, Num num, java.util.function.Function<String, Double> parseAs, String hint, String key, boolean doubt,
-			int width, int index, List<String> tip) {
+			boolean ranged, int width, int index, List<String> tip) {
 		FlowLayout row = new HoverFlow(Sizing.fill(100), Sizing.fixed(ROW), HoverFlow.ROW);
 		row.verticalAlignment(VerticalAlignment.CENTER);
 		row.gap(4);
 		row.padding(Insets.horizontal(2));
 		if (index % 2 == 1) row.surface(Surface.flat(0x08FFFFFF));
 		int box = box();
-		LabelComponent title = label(clip(name, width - box - ICON_SLOT - 14));
-		title.horizontalSizing(Sizing.expand());
-		row.child(title);
+		LabelComponent title = label(clip(name, width - box - ICON_SLOT - 14 - (ranged ? ICON + RANGE_GAP : 0)));
+		if (ranged) {
+			// name + mark in one child, the spawn gem row adds at index 1
+			FlowLayout head = UIContainers.horizontalFlow(Sizing.expand(), Sizing.content());
+			head.gap(RANGE_GAP);
+			head.verticalAlignment(VerticalAlignment.CENTER);
+			head.child(title);
+			head.child(rangeMark());
+			row.child(head);
+		} else {
+			title.horizontalSizing(Sizing.expand());
+			row.child(title);
+		}
 		String bad = parseAs == null ? null : unread.get(key);
 		// plain text, a box only for the one being typed or one it couldnt read (review 1.1, nick 12-03)
 		boolean asBox = parseAs != null && (key.equals(editingKey) || bad != null);
@@ -1402,7 +1418,7 @@ final class GuidePanel {
 					lines.add("§8Yours " + id.format(num.tracked()) + " " + basis(num, false) + ",");
 					lines.add("§8the starting value " + id.format(mix.start()) + " fills the rest until " + mix.full());
 				}
-				if (ALL_TIME.contains(id)) lines.add("§8From every shaft you have, whatever the range");
+				if (Learner.fromEveryShaft(id)) lines.add("§8From every shaft you have, whatever the range");
 				FreezeClock.Prior cold = id == NumberId.FREEZE ? Surveyor.GUIDE.cachedFreeze() : null;
 				if (cold != null) {
 					lines.add("§8" + (minedShafts() > 0 ? "Your newest" : "Your") + " shafts that got cold enough:");
@@ -1455,6 +1471,14 @@ final class GuidePanel {
 	private static String basis(Num num, boolean older) {
 		if (num.basis() == 0) return "";
 		return "from " + num.basis() + (older ? " older " : " ") + num.unit();
+	}
+
+	// a span, grey like the range word. display choice
+	private static final String[] RANGE_MARK = {".....", "#...#", "#####", "#...#", "....."};
+	private static final int RANGE_GAP = 3;
+
+	static UIComponent rangeMark() {
+		return icon(RANGE_MARK, 0xFFAAAAAA);
 	}
 
 	// drawn, pack fonts can lose a glyph

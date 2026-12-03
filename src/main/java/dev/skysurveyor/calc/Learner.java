@@ -135,6 +135,27 @@ public final class Learner {
 		};
 	}
 
+	// corpse odds + lapis loot, over allTime
+	public static boolean fromEveryShaft(NumberId id) {
+		return switch (id) {
+			case EXTRA_CORPSE, LAPIS_SHARE, EXTRA_ROLL, LAPIS_LOOT -> true;
+			default -> false;
+		};
+	}
+
+	// the value moves when the range does (review 3.8). typed follows nothing
+	public static boolean followsRange(NumberId id, Source source, int minedShafts) {
+		if (source == Source.SET) return false;
+		return switch (id) {
+			// wiki or pristine only unless u pick your own
+			case KEY_LOOT -> source == Source.TRACKED;
+			case CAMPFIRE -> followsRange(NumberId.FREEZE, Source.TRACKED, minedShafts);
+			// never tracked
+			case CLOSE_CALL, KEY_CLOSE_CALL, STEP_CLOSE, STEP_MOVES -> false;
+			default -> !fromEveryShaft(id) && !(minedShafts > 0 && fromMinedShafts(id));
+		};
+	}
+
 	public static YourNumbers learn(Input in, GameData data) {
 		List<JournalEntry> entries = StatsRange.flat(in.sessions(), SessionSummary::entries);
 		// perks rarely change + 20 shafts are off by 10 pts, so every shaft
