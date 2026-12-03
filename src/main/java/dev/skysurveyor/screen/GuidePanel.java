@@ -476,7 +476,7 @@ final class GuidePanel {
 		String keyBand = Coins.format(worth.keyBand());
 		swatches.child(swatch(YES, "§aMine", List.of("§aMine", "§7Makes " + band + " or more over leaving", "§8Key columns from " + keyBand)));
 		swatches.child(swatch(CLOSE, "§eYour call", List.of("§eYour call", "§7Makes 0 up to " + band + " over leaving", "§8Key columns up to " + keyBand,
-				"§8Change it under Your shafts")));
+				"§8Change it in Settings, Journal")));
 		swatches.child(swatch(NO, "§cSkip", List.of("§cSkip", "§7Makes less than leaving")));
 		int swatchesWidth = 20 + 3 * (SWATCH + 3) + font.width("Mine") + font.width("Your call") + font.width("Skip");
 		LabelComponent words = label("§7" + CELL_WORDS);
@@ -951,8 +951,11 @@ final class GuidePanel {
 	}
 
 	// step costs: nobody knows theirs, the level does that job. shown while typed so u can undo (nick 12-03)
+	// lapis share: a game rate. campfire adds: in freeze after's hover. yellow up to: settings (nick 12-03)
 	private static boolean onPage(NumberId id, YourNumbers yours) {
-		return (id != NumberId.STEP_CLOSE && id != NumberId.STEP_MOVES) || yours.num(id).source() == Source.SET;
+		if (id.inSettings() || id == NumberId.CAMPFIRE) return false;
+		boolean hidden = id == NumberId.STEP_CLOSE || id == NumberId.STEP_MOVES || id == NumberId.LAPIS_SHARE;
+		return !hidden || yours.num(id).source() == Source.SET;
 	}
 
 	// "The route's: 70.9% × your 98%", level not his = just the route
@@ -1240,8 +1243,11 @@ final class GuidePanel {
 		List<String> lines = new ArrayList<>();
 		lines.add("§f" + id.displayName());
 		lines.addAll(wrap("§7", id.description()));
-		// was the campfire tile's
-		if (id == NumberId.CAMPFIRE) lines.add("§7Your Cold builds faster later on");
+		// campfire adds was its own row till 0.28.0-alpha.41
+		if (id == NumberId.FREEZE) {
+			lines.add("§7A campfire adds §f" + NumberId.CAMPFIRE.format(yours.num(NumberId.CAMPFIRE).value()) + "§7, a 2nd less:");
+			lines.add("§7your Cold builds faster later on");
+		}
 		lines.add("");
 		String value = id.format(num.value());
 		if (fiesta.of(id) != null && fiesta.now() != null) {

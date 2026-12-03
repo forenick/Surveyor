@@ -110,8 +110,23 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 	}
 
 	public CalculatorSettings withoutTyped() {
-		// the gem pick is set by you too
-		return new CalculatorSettings(Map.of(), keyLoot, minedShafts, range, null);
+		// the gem pick is set by you too. yellow up to lives in settings, its own reset
+		Map<String, Double> kept = new LinkedHashMap<>();
+		for (NumberId id : NumberId.values()) {
+			if (id.inSettings() && typed.containsKey(id.key())) kept.put(id.key(), typed.get(id.key()));
+		}
+		return new CalculatorSettings(kept, keyLoot, minedShafts, range, null);
+	}
+
+	// the start value when not typed
+	public double typedOr(NumberId id, double start) {
+		Double value = typed.get(id.key());
+		return value == null || !id.valid(value) ? start : value;
+	}
+
+	// start = gone from the file, so a better start still reaches u
+	public CalculatorSettings withSetting(NumberId id, double value, double start) {
+		return withTyped(id.key(), value == start ? null : value);
 	}
 
 	public CalculatorSettings withKeyLoot(KeyLoot value) {

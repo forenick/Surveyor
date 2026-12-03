@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import dev.skysurveyor.calc.GameData;
+import dev.skysurveyor.calc.NumberId;
 import dev.skysurveyor.journal.Pauses;
 import dev.skysurveyor.settings.BadgeSettings.Placement;
 import dev.skysurveyor.settings.CalculatorSettings.KeyLoot;
@@ -80,6 +82,19 @@ public final class SettingsList {
 	public static final String COPY_DEBUG = "copy_debug";
 
 	// PriceRules: ironman skips these. old shafts still picks saved vs todays npc
+	// was "Your call" on the calculator page (review 12-03). typed map key stays
+	private static Number yellowUpTo(NumberId id, String name, String description, String line) {
+		return new Number(name, description, line, " coins", 0, YELLOW_MAX, s -> s.calculator().typedOr(id, start(id)),
+				(s, v) -> s.withCalculator(s.calculator().withSetting(id, v, start(id))));
+	}
+
+	private static double start(NumberId id) {
+		return GameData.defaults().start(id.key());
+	}
+
+	// so a typo cant blow the table up. display choice
+	private static final double YELLOW_MAX = 1e9;
+
 	private static final Unused IRONMAN = new Unused(s -> s.money().isIronman(), "Not used while Ironman is on");
 	private static final Unused NO_TOAST = new Unused(s -> !s.summary().show().toast(), "Not used while the toast is off", true);
 	private static final Unused NO_TITLE = new Unused(s -> !s.entryTitle().isShow(), "Not used while the entry title is off", true);
@@ -192,7 +207,12 @@ public final class SettingsList {
 									new Option<>(MinedShafts.NEWEST_5, "Newest 5", "Your newest 5 mined shafts. New gear shows after about 3."),
 									new Option<>(MinedShafts.NEWEST_10, "Newest 10", "Steadier. New gear shows after about 6."),
 									new Option<>(MinedShafts.RANGE, "The range", "The sessions picked on the Calculator tab, like your spawn numbers.")),
-									s -> s.calculator().minedShafts(), (s, v) -> s.withCalculator(s.calculator().withMinedShafts(v))))))),
+									s -> s.calculator().minedShafts(), (s, v) -> s.withCalculator(s.calculator().withMinedShafts(v))),
+							yellowUpTo(NumberId.CLOSE_CALL, "Yellow up to", "A shaft that makes 0 up to this over leaving shows yellow on the "
+									+ "Calculator tab and the entry title: worth a little, mine it or skip it. More shows green.",
+									"Yellow from 0 to this, green above."),
+							yellowUpTo(NumberId.KEY_CLOSE_CALL, "Yellow up to, on keys", "The same for the key corpse columns: a key "
+									+ "corpse that makes 0 up to this shows yellow.", "Yellow from 0 to this, green above."))))),
 			new Category(HUD, "HUD", "armor_stand", "The boxes on your screen while you play.", List.of(
 					new Section("Boxes", List.of(
 							new Action(EDIT_HUD, "Edit HUD", "The HUD has its own editor. The movable toast is placed there too. /sv hud opens it.",

@@ -32,23 +32,28 @@ public enum NumberId {
 			"Ticks an Amber, Sapphire, Amethyst, Jade or Opal block takes you, out of Mining Speed Boost"),
 	TICKS_2500("ticks_2500", "Ticks on Ruby", Segment.GEAR, Kind.TICKS, "Ticks a Ruby block takes you, out of Mining Speed Boost"),
 	BOOST_TICKS("boost_ticks", "Ticks in boost", Segment.GEAR, Kind.TICKS, "Ticks a Jasper or BP9 gem block takes you in Mining Speed Boost"),
-	SPREAD("spread", "Gemstone Spread", Segment.GEAR, Kind.PERCENT, "Extra blocks Gemstone Spread breaks, as a share of your own"),
+	// renamed 12-03, not the stat of that name
+	SPREAD("spread", "Spread blocks", Segment.GEAR, Kind.PERCENT,
+			"Extra blocks Gemstone Spread breaks for you, as a share of your own. Not the stat: it depends on the veins too"),
 	GEMS_PER_BLOCK("gems_per_block", "Gems per block", Segment.GEAR, Kind.ROUGH,
 			"Rough gems a block drops for you, before Pristine. Goes up with Mining Fortune and the Mining Fiesta"),
-	FLAWED("flawed", "Flawed share", Segment.GEAR, Kind.PERCENT, "Share of your gems that drop Flawed, with no corpse looted"),
+	// share of gems that drop flawed = pristine (review 12-03)
+	FLAWED("flawed", "Pristine", Segment.GEAR, Kind.PERCENT,
+			"Your Pristine in a shaft before any corpse is looted: the share of your gems that drop Flawed. Each looted corpse adds 1"),
 	FREEZE("freeze", "Freeze after", Segment.SHAFTS, Kind.SECONDS, "Time in a shaft until you freeze, no campfire"),
 	CAMPFIRE("campfire", "Campfire adds", Segment.SHAFTS, Kind.SECONDS, "Time one campfire adds, from your freeze time. A 2nd adds less"),
 	SPAWN_GEM("spawn_gem", "Shafts of your spawn gem", Segment.SHAFTS, Kind.PERCENT, "How many of your shafts are the gem you mine to spawn them"),
-	EXTRA_CORPSE("extra_corpse", "Extra corpse", Segment.SHAFTS, Kind.PERCENT, "Share of your shafts with an extra corpse"),
+	EXTRA_CORPSE("extra_corpse", "Extra corpse chance", Segment.SHAFTS, Kind.PERCENT, "Share of your shafts with an extra corpse"),
 	LAPIS_SHARE("lapis_share", "Lapis share", Segment.SHAFTS, Kind.PERCENT, "Share of your corpses that are Lapis"),
 	KEY_LOOT("key_loot", "Key corpse loot", Segment.SHAFTS, Kind.COINS,
 			"What an Umber or Tungsten corpse's loot is worth on average, Pristine not counted. Change it in Settings, Journal"),
 	EXTRA_ROLL("extra_roll", "Extra loot roll", Segment.SHAFTS, Kind.PERCENT,
 			"Share of your corpses with a +1 bonus drop: Gifts from the Departed and corpse milestones"),
-	CLOSE_CALL("close_call", "Your call", Segment.SHAFTS, Kind.COINS,
+	// in settings since 0.28.0-alpha.41, the key stays
+	CLOSE_CALL("close_call", "Yellow up to", Segment.SHAFTS, Kind.COINS,
 			"A gain from 0 up to this shows yellow: worth a little, mine it or skip it. The HUD's Shaft gain and Campfire gain "
 					+ "colours are set in Edit HUD"),
-	KEY_CLOSE_CALL("key_close_call", "Your call on keys", Segment.SHAFTS, Kind.COINS, "A key corpse gain from 0 up to this shows yellow");
+	KEY_CLOSE_CALL("key_close_call", "Yellow up to, on keys", Segment.SHAFTS, Kind.COINS, "A key corpse gain from 0 up to this shows yellow");
 
 	public enum Segment {
 		PLAY("How you play"),
@@ -108,6 +113,11 @@ public enum NumberId {
 
 	public String description() {
 		return description;
+	}
+
+	// settings, journal, not on the calculator page
+	public boolean inSettings() {
+		return this == CLOSE_CALL || this == KEY_CLOSE_CALL;
 	}
 
 	// campfire follows the freeze time

@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.41
+
+- Calculator: Gemstone Spread is now Spread blocks, Flawed share is now Pristine, Extra corpse is now Extra corpse chance.
+- Calculator: Your call and Your call on keys moved to Settings, Journal, as Yellow up to and Yellow up to, on keys.
+- Calculator: Lapis share and Campfire adds left Your numbers. What a campfire adds is in Freeze after's hover.
+
 ### 0.28.0-alpha.40
 
 - Calculator: ticks on gems you haven't mined no longer change with the mix of your newest shafts, and show a ? when your ticks allow two counts.

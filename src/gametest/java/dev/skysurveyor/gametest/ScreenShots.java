@@ -192,6 +192,7 @@ public class ScreenShots implements FabricClientGameTest {
 					context.takeScreenshot("guide-undo-mark-scale" + scale);
 					// text the box cant read stays, red
 					click(context, sibling(label("Setup"), 1), "setup box");
+					context.getInput().pressKey(GLFW.GLFW_KEY_END);
 					backspace(context, 12);
 					context.getInput().typeChars("1.5 mil");
 					context.getInput().pressKey(GLFW.GLFW_KEY_ENTER);
@@ -200,6 +201,8 @@ public class ScreenShots implements FabricClientGameTest {
 					context.waitTicks(5);
 					context.takeScreenshot("guide-unread-scale" + scale);
 					click(context, sibling(label("Setup"), 1), "setup box");
+					// click puts the cursor mid text
+					context.getInput().pressKey(GLFW.GLFW_KEY_END);
 					backspace(context, 12);
 					context.getInput().pressKey(GLFW.GLFW_KEY_ENTER);
 					context.waitTicks(10);
@@ -223,7 +226,7 @@ public class ScreenShots implements FabricClientGameTest {
 					context.waitTicks(5);
 					click(context, inList("Tracked"), "Tracked");
 					context.waitTicks(20);
-					hoverLabel(context, "Campfire adds");
+					hoverLabel(context, "Freeze after");
 					context.waitTicks(5);
 					context.takeScreenshot("guide-campfire-adds-scale" + scale);
 					hoverLabel(context, "Freeze after");

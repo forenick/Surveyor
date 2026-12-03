@@ -471,7 +471,7 @@ public final class MathSheet {
 					Part.of(two(c.own()) + " / s"), c.own(), x -> x[0] * x[1], c.efficiency(), c.perfect0()));
 		}
 		double spread = n.get(NumberId.SPREAD);
-		lines.add(Sum.of(Part.of("With spread"), "Own blocks × (1 + Gemstone Spread)",
+		lines.add(Sum.of(Part.of("With spread"), "Own blocks × (1 + Spread blocks)",
 				List.of(Part.of(two(c.own()) + " × (1 + "), num(NumberId.SPREAD, Format.percent(spread)), Part.of(")")), Part.of(two(c.bps()) + " / s"), c.bps(), x -> x[0] * (1 + x[1]), c.own(), spread));
 		lines.add(Sum.total(Part.of("Blocks"), "per second × Mining time", List.of(Part.of(two(c.bps()) + " × " + dur(c.mining()))),
 				Part.of(whole(c.blocks())), c.blocks(), x -> x[0] * x[1], c.bps(), c.mining()));
@@ -506,13 +506,13 @@ public final class MathSheet {
 					List.of(numPart(donorNum, whole(donor), "Gems per block, " + from.displayName(), ""), Part.of(" × " + plainNumber(ratio))), gpbPart, c.gpb(), x -> x[0] * x[1], donor, ratio));
 		}
 		double perCorpse = data.value("per_corpse");
-		lines.add(Sum.of(Part.of("Flawed share"), "Flawed share + " + plainNumber(perCorpse) + "% per looted corpse",
+		lines.add(Sum.of(Part.of("Pristine"), "Pristine + " + plainNumber(perCorpse) + "% per looted corpse",
 				List.of(num(NumberId.FLAWED, Format.percent(n.get(NumberId.FLAWED))), Part.of(" + "),
 						game(plainNumber(perCorpse) + "%", "Per corpse", "Frozen Perfection, measured, research 10"), Part.of(" × " + c.k())),
 				Part.of(Format.percent(c.flawed())), c.flawed(), x -> x[0] + x[1] / 100 * x[2], n.get(NumberId.FLAWED), perCorpse, c.k()));
 		double perTier = GemYield.RECIPE;
 		long fineDrops = Math.round(perTier * perTier);
-		lines.add(Sum.of(Part.of("Fine"), "Blocks × Gems per block × (1 + " + Math.round(perTier - 1) + " × Flawed share) ÷ " + fineDrops,
+		lines.add(Sum.of(Part.of("Fine"), "Blocks × Gems per block × (1 + " + Math.round(perTier - 1) + " × Pristine) ÷ " + fineDrops,
 				List.of(Part.of(whole(c.blocks()) + " × "), gpbPart, Part.of(" × " + two(1 + (perTier - 1) * c.flawed()) + " ÷ "),
 						game(String.valueOf(fineDrops), Math.round(perTier) + " a tier",
 								Math.round(perTier) + " Rough = 1 Flawed, " + Math.round(perTier) + " Flawed = 1 Fine")),
@@ -620,7 +620,7 @@ public final class MathSheet {
 		double third = data.value("third_corpse");
 		int base = (int) data.value("corpses_base");
 		double[] corpses = {(1 - third) * (1 - extra), third * (1 - extra) + (1 - third) * extra, third * extra};
-		lines.add(Sum.of(Part.of("Corpses"), base + ", a 3rd half the time, Extra corpse adds 1",
+		lines.add(Sum.of(Part.of("Corpses"), base + ", a 3rd half the time, Extra corpse chance adds 1",
 				List.of(game(String.valueOf(base), "Corpses", "Research 11"), Part.of(", "), game(Format.percent(third), "Third corpse", "Wiki, fits your journal"),
 						Part.of(", "), num(NumberId.EXTRA_CORPSE, Format.percent(extra))),
 				Part.of(base + ": " + Format.percent(corpses[0]) + "  " + (base + 1) + ": " + Format.percent(corpses[1]) + "  " + (base + 2) + ": "
@@ -935,7 +935,7 @@ public final class MathSheet {
 		}
 		yourLine(lines, NumberId.BOOST_TICKS, "middle on Jasper and BP9 gems since the newest patch", mined);
 		yourLine(lines, NumberId.SPREAD, "spread blocks ÷ own blocks, middle", mined);
-		yourLine(lines, NumberId.GEMS_PER_BLOCK, "Fine × " + tier * tier + " ÷ (blocks × (1 + " + (tier - 1) + " × Flawed share)), middle" + state, mined);
+		yourLine(lines, NumberId.GEMS_PER_BLOCK, "Fine × " + tier * tier + " ÷ (blocks × (1 + " + (tier - 1) + " × Pristine)), middle" + state, mined);
 		yourLine(lines, NumberId.FLAWED, "Flawed ÷ (Rough + Flawed) − " + plainNumber(data.value("per_corpse")) + "% per looted corpse, middle", mined);
 		lines.add(new Sub("Your shafts"));
 		yourLine(lines, NumberId.FREEZE, "cold pace of the shafts you froze in or left at " + FreezeClock.MIN_EXIT_COLD + " cold or more, " + ColdModel.CAMPFIRE_COLD
