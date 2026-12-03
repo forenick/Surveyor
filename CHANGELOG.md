@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.44
+
+- Calculator: Your numbers shows plain values, click one to type your own.
+
 ### 0.28.0-alpha.43
 
 - Calculator: tiles look like the session view's and are only as wide as their text.

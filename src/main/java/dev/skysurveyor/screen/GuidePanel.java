@@ -99,6 +99,8 @@ final class GuidePanel {
 	private boolean keepArmed;
 	// off by more = yellow. display choice
 	private static final double PAST_OFF = 0.10;
+	// the value shown as a box rn, null = all plain
+	private String editingKey;
 	// text a box couldnt read, kept so u see why. key -> text
 	private final Map<String, String> unread = new HashMap<>();
 	// key of the box to focus after the rebuild
@@ -1235,7 +1237,21 @@ final class GuidePanel {
 		title.horizontalSizing(Sizing.expand());
 		row.child(title);
 		String bad = parseAs == null ? null : unread.get(key);
-		if (parseAs != null) {
+		// plain text, a box only for the one being typed or one it couldnt read (review 1.1, nick 12-03)
+		boolean asBox = parseAs != null && (key.equals(editingKey) || bad != null);
+		if (parseAs != null && !asBox) {
+			LabelComponent value = label((num.source() == Source.SET ? "§e" : "§f") + text + (doubt ? " §8?" : ""));
+			// edit box text starts 4 px in, so it doesnt jump on click
+			value.margins(Insets.left(4));
+			value.horizontalSizing(Sizing.fixed(box - 4));
+			ScreenParts.clickable(value, "guide edit", () -> edit(key));
+			row.child(value);
+			row.mouseDown().subscribe((event, doubleClick) -> {
+				if (event.button() != 1 || num.source() != Source.SET) return false;
+				reset(key);
+				return true;
+			});
+		} else if (parseAs != null) {
 			TextBoxComponent field = UIComponents.textBox(Sizing.fixed(box));
 			field.verticalSizing(Sizing.fixed(ROW - 1));
 			field.setMaxLength(12);
@@ -1469,6 +1485,13 @@ final class GuidePanel {
 		return icon;
 	}
 
+	// that one value becomes a box, focused after the rebuild
+	private void edit(String key) {
+		editingKey = key;
+		refocus = key;
+		screen.rebuild(true);
+	}
+
 	private void dropUnread(String key) {
 		fields.clear();
 		unread.remove(key);
@@ -1519,6 +1542,8 @@ final class GuidePanel {
 			if (field.wasFocused && !focused) {
 				// clicked from one box to the next: the new one gets focus back after the rebuild
 				refocus = fields.stream().filter(f -> f.box.isFocused()).map(f -> f.key).findFirst().orElse(null);
+				// clicked away = back to plain text
+				editingKey = refocus;
 				screen.rebuild(true);
 				return;
 			}
@@ -1544,6 +1569,7 @@ final class GuidePanel {
 	boolean enter() {
 		for (Field field : fields) {
 			if (field.box.isFocused()) {
+				editingKey = null;
 				screen.rebuild(true);
 				return true;
 			}
