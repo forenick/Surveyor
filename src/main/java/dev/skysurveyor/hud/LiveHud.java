@@ -146,10 +146,6 @@ public final class LiveHud {
 	private TabListParser.Pity pity;
 	private final MissingNote pityNote = new MissingNote();
 	private Map<String, Double> usual = Map.of();
-	// exposure per cold from the journals cold shafts, redone when entries change
-	private Double freezePrior;
-	private int priorCount = -1;
-	private JournalEntry priorFirst;
 	private int usualCount = -1;
 	private JournalEntry usualFirst;
 	private final PingTimer pingTimer = new PingTimer();
@@ -403,12 +399,8 @@ public final class LiveHud {
 	// null = not in a shaft, or too few cold changes to tell
 	private Long freezeIn(Shaft shaft, long now) {
 		if (shaft == null) return null;
-		if (journal.entryCount() != priorCount || journal.firstEntry() != priorFirst) {
-			freezePrior = FreezeClock.prior(journal.entries());
-			priorCount = journal.entryCount();
-			priorFirst = journal.firstEntry();
-		}
-		Long at = FreezeClock.freezeAt(shaft.coldSteps(), FreezeClock.guidePrior(Surveyor.GUIDE.cachedNumbers(), freezePrior));
+		// the guide's prior, so hud + math screen agree
+		Long at = FreezeClock.freezeAt(shaft.coldSteps(), Surveyor.GUIDE.cachedColdPace());
 		return at == null ? null : Math.max(0, shaft.enteredAt() + at - now);
 	}
 

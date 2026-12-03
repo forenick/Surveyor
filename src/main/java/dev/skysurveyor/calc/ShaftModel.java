@@ -138,9 +138,7 @@ public final class ShaftModel {
 				}
 			}
 		});
-		double expectedLapis = 0;
-		for (int k = 0; k <= MAX_LAPIS; k++) expectedLapis += k * chance[k];
-		double base = n.get(NumberId.COINS_PER_SPAWN) + n.get(NumberId.LAPIS_LOOT) * expectedLapis * (1 - vanguardChance(n, data));
+		double base = n.get(NumberId.COINS_PER_SPAWN) + n.get(NumberId.LAPIS_LOOT) * expectedLapis(chance) * (1 - vanguardChance(n, data));
 		// 0 + 0 typed = div by 0
 		double cycle = Math.max(1, n.get(NumberId.SPAWN) + n.get(NumberId.NOT_MINING));
 		List<Step> walk = walk(options, base, cycle);
@@ -330,6 +328,13 @@ public final class ShaftModel {
 			}
 		}
 		return chance;
+	}
+
+	// lapis corpses a shaft, on average
+	public static double expectedLapis(double[] chance) {
+		double expected = 0;
+		for (int k = 0; k < chance.length; k++) expected += k * chance[k];
+		return expected;
 	}
 
 	// spawn gem this often, others share the rest (last block rule, research/14)

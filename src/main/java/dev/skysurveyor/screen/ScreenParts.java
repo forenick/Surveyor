@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
+import java.util.regex.Pattern;
 
 import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.component.TextBoxComponent;
@@ -144,8 +145,10 @@ public final class ScreenParts {
 	}
 
 	// a colour code resets bold, so bold after every one
+	private static final Pattern COLOUR = Pattern.compile("(§[0-9a-fr])");
+
 	static String bold(String value) {
-		return "§l" + value.replaceAll("(§[0-9a-fr])", "$1§l");
+		return "§l" + COLOUR.matcher(value).replaceAll("$1§l");
 	}
 
 	// what a tile needs, bold included

@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.DoubleFunction;
 import java.util.function.ToDoubleFunction;
 
 import dev.skysurveyor.calc.YourNumbers.Num;
@@ -39,7 +40,12 @@ public final class MathSheet {
 		}
 
 		static Mark of(Source source) {
-			return values()[source.ordinal()];
+			return switch (source) {
+				case TRACKED -> TRACKED;
+				case SET -> SET;
+				case START -> START;
+				case CALCULATED -> CALCULATED;
+			};
 		}
 
 		public String line() {
@@ -347,11 +353,11 @@ public final class MathSheet {
 			String routeName = Layouts.routeName(names, c.layout()) + " route";
 			if (route.value() > 0) {
 				lines.add(Sum.of(Part.of("Route done"), "Route ÷ own blocks per second",
-						List.of(numPart(route, Format.number(Math.round(route.value())), routeName, routeHint(route)), Part.of(" ÷ "),
+						List.of(numPart(route, Format.number(Math.round(route.value())), Layouts::formatRoute, routeName, routeHint(route)), Part.of(" ÷ "),
 								jump(two(c.own()), "blocks")),
 						Part.of((routeHit ? "§e" : "") + dur(s.route())), s.route(), x -> x[0] / x[1], route.value(), c.own()));
 			} else {
-				lines.add(Sum.info(Part.of("Route"), "", List.of(numPart(route, "no limit", routeName,
+				lines.add(Sum.info(Part.of("Route"), "", List.of(numPart(route, "no limit", Layouts::formatRoute, routeName,
 						"No limit until " + Layouts.MIN_ROUTE_SHAFTS + " shafts end with cold to spare")), Part.of(""), 0));
 			}
 		}
@@ -463,7 +469,7 @@ public final class MathSheet {
 				default -> "";
 			};
 			lines.add(Sum.of(Part.of("Own blocks"), effName + " × nonstop",
-					List.of(numPart(eff, Layouts.format(eff.value()), effName, hint), Part.of(" × " + two(c.perfect0()))),
+					List.of(numPart(eff, Layouts.format(eff.value()), Layouts::format, effName, hint), Part.of(" × " + two(c.perfect0()))),
 					Part.of(two(c.own()) + " / s"), c.own(), x -> x[0] * x[1], eff.value(), c.perfect0()));
 		} else {
 			lines.add(Sum.of(Part.of("Own blocks"), "Efficiency × nonstop",
@@ -503,7 +509,7 @@ public final class MathSheet {
 			double donor = donorNum.value();
 			double ratio = FiestaScale.fortune(fiesta, data) / FiestaScale.fortune(from, data);
 			lines.add(Sum.of(Part.of("Gems per block"), from.displayName() + " × fortune",
-					List.of(numPart(donorNum, whole(donor), "Gems per block, " + from.displayName(), ""), Part.of(" × " + plainNumber(ratio))), gpbPart, c.gpb(), x -> x[0] * x[1], donor, ratio));
+					List.of(numPart(donorNum, whole(donor), MathSheet::whole, "Gems per block, " + from.displayName(), ""), Part.of(" × " + plainNumber(ratio))), gpbPart, c.gpb(), x -> x[0] * x[1], donor, ratio));
 		}
 		double perCorpse = data.value("per_corpse");
 		lines.add(Sum.of(Part.of("Pristine"), "Pristine + " + plainNumber(perCorpse) + "% per looted corpse",
@@ -540,21 +546,17 @@ public final class MathSheet {
 	// ---- 6 ----
 	private Section leaving(Ctx c) {
 		List<Line> lines = new ArrayList<>();
-		double[] chance = g.lapisChance();
-		double expected = 0;
-		for (int k = 0; k <= ShaftModel.MAX_LAPIS; k++) expected += k * chance[k];
+		double expected = ShaftModel.expectedLapis(g.lapisChance());
 		double cps = n.get(NumberId.COINS_PER_SPAWN);
 		double loot = n.get(NumberId.LAPIS_LOOT);
 		double spawn = n.get(NumberId.SPAWN);
 		double skip = n.get(NumberId.NOT_MINING);
 		double notVanguard = 1 - ShaftModel.vanguardChance(n, data);
-		double base = cps + loot * expected * notVanguard;
-		double cycle = Math.max(1, spawn + skip);
 		lines.add(Sum.of(Part.of("Skip all"), "(Coins per spawn + Lapis loot × Lapis a shaft × Not Vanguard) ÷ (Average spawn + Time per skip)",
 				List.of(Part.of("("), num(NumberId.COINS_PER_SPAWN, coins(cps)), Part.of(" + "), num(NumberId.LAPIS_LOOT, coins(loot)), Part.of(" × "),
 						jump(two(expected), "odds"), Part.of(" × " + pct(notVanguard, 1)), Part.of(") ÷ ("), num(NumberId.SPAWN, dur(spawn)), Part.of(" + "),
 						num(NumberId.NOT_MINING, dur(skip)), Part.of(")")),
-				Part.of(hour(base / cycle)), base / cycle, x -> (x[0] + x[1] * x[2] * x[3]) / Math.max(1, x[4] + x[5]), cps, loot, expected, notVanguard, spawn,
+				Part.of(hour(g.skipAll())), g.skipAll(), x -> (x[0] + x[1] * x[2] * x[3]) / Math.max(1, x[4] + x[5]), cps, loot, expected, notVanguard, spawn,
 				skip));
 		lines.add(new Say(List.of(Part.of("§7Vanguard shafts have no Lapis corpses."))));
 		ShaftModel.Shaft s = c.shaft();
@@ -564,7 +566,7 @@ public final class MathSheet {
 		lines.add(Sum.info(Part.of("Loop"), "add cells best rate first, while the loop goes up", List.of(), Part.of(""), 0));
 		List<ShaftModel.Step> walk = g.walk();
 		int peak = -1;
-		double best = base / cycle;
+		double best = g.skipAll();
 		for (int i = 0; i < walk.size(); i++) {
 			if (walk.get(i).loop() > best) {
 				best = walk.get(i).loop();
@@ -606,9 +608,7 @@ public final class MathSheet {
 	}
 
 	private WalkRow walkRow(ShaftModel.Step step, int i, int peak) {
-		GameData.Layout layout = data.layout(step.layout());
-		boolean multi = layout != null && layouts(g, data, step.code()).size() > 1;
-		String name = multi ? Layouts.name(names, layout) : data.gem(step.code()).name();
+		String name = shaftName(step.layout(), step.code());
 		return new WalkRow(i + 1, names.colorCode(step.code()) + name + "§f, " + GuideText.lapis(step.lapis()), hour(step.rate()),
 				pct(step.chance(), 2), hour(step.loop()), i > peak);
 	}
@@ -627,12 +627,11 @@ public final class MathSheet {
 						+ Format.percent(corpses[2])), corpses[0], x -> (1 - x[0]) * (1 - x[1]), third, extra));
 		double[] chance = g.lapisChance();
 		StringBuilder spread = new StringBuilder();
-		double expected = 0;
 		for (int k = 0; k < chance.length; k++) {
 			if (k > 0) spread.append("  ");
 			spread.append(k).append(": ").append(pct(chance[k], 1));
-			expected += k * chance[k];
 		}
+		double expected = ShaftModel.expectedLapis(chance);
 		lines.add(Sum.info(Part.of("Lapis"), "each corpse at Lapis share", List.of(num(NumberId.LAPIS_SHARE, Format.percent(n.get(NumberId.LAPIS_SHARE)))),
 				Part.of(spread.toString()), 0));
 		lines.add(Sum.of(Part.of("Lapis a shaft"), "average", List.of(), Part.of(two(expected)), expected, x -> {
@@ -886,9 +885,13 @@ public final class MathSheet {
 
 	// "Peridot 2", a gem w/ 1 layout just its name
 	private String shaftName(ShaftId id) {
-		GameData.Layout layout = data.layout(id.id());
-		boolean multi = layout != null && layouts(g, data, id.type()).size() > 1;
-		return multi ? Layouts.name(names, layout) : data.gem(id.type()).name();
+		return shaftName(id.id(), id.type());
+	}
+
+	private String shaftName(String layoutId, String code) {
+		GameData.Layout layout = data.layout(layoutId);
+		boolean multi = layout != null && layouts(g, data, code).size() > 1;
+		return multi ? Layouts.name(names, layout) : data.gem(code).name();
 	}
 
 	private static String ordinal(int n) {
@@ -937,7 +940,7 @@ public final class MathSheet {
 		if (n.speed() != null) {
 			Num speed = n.speed().num();
 			if (speed.source() == Source.START) {
-				lines.add(Sum.info(Part.of("Mining speed"), "a starting guess", List.of(), numPart(speed, Format.number(Math.round(speed.value())), "Mining speed", ""),
+				lines.add(Sum.info(Part.of("Mining speed"), "a starting guess", List.of(), numPart(speed, Format.number(Math.round(speed.value())), MathSheet::whole, "Mining speed", ""),
 						speed.value()));
 			} else {
 				lines.add(speedLine(List.of(Part.of(speedRange(n.speed()) + ", " + mined))));
@@ -978,7 +981,7 @@ public final class MathSheet {
 						default -> "1 until you mine a shaft";
 					};
 					lines.add(Sum.info(Part.of("Your level"), how, level.basis() > 0 ? List.of(Part.of(rests(level, mined))) : List.of(),
-							numPart(level, pct(level.value(), 1), "Your level", "How your efficiency compares with the routes'"), level.value()));
+							numPart(level, pct(level.value(), 1), x -> pct(x, 1), "Your level", "How your efficiency compares with the routes'"), level.value()));
 					lines.add(Sum.of(Part.of("Route for you"), "Route's efficiency × Your level, 100% at most",
 							List.of(Part.of(Layouts.format(ln.preset()) + " × " + pct(level.value(), 1))), Part.of(Layouts.format(ln.scaled())), ln.scaled(),
 							x -> Math.min(1, x[0] * x[1]), ln.preset(), level.value()));
@@ -987,11 +990,11 @@ public final class MathSheet {
 			lines.add(Sum.info(Part.of("Efficiency"), "middle of your last " + Layouts.LAST_SHAFTS + " mined shafts on " + group + ", from "
 					+ Layouts.MIN_SHAFTS + (ln.preset() != null ? ", mixed with the route for you until " + Layouts.LAST_SHAFTS + ", else the route for you" : ", else your Efficiency"),
 					List.of(Part.of(rests(ln.efficiency(), "every mined shaft"))),
-					numPart(ln.efficiency(), Layouts.format(ln.efficiency().value()), group + " efficiency", ""), ln.efficiency().value()));
+					numPart(ln.efficiency(), Layouts.format(ln.efficiency().value()), Layouts::format, group + " efficiency", ""), ln.efficiency().value()));
 			Num route = ln.route();
 			lines.add(Sum.info(Part.of("Route"), "middle of the last " + Layouts.LAST_SHAFTS + " you left with cold to spare (warmer than "
 					+ Layouts.ROUTE_COLD + "), from " + Layouts.MIN_ROUTE_SHAFTS + ", else simulated",
-					List.of(Part.of(rests(route, "every mined shaft"))), numPart(route, route.value() > 0 ? Layouts.formatRoute(route.value()) : "no limit",
+					List.of(Part.of(rests(route, "every mined shaft"))), numPart(route, route.value() > 0 ? Layouts.formatRoute(route.value()) : "no limit", Layouts::formatRoute,
 							Layouts.routeName(names, c.layout()) + " route", routeHint(route)), route.value()));
 			String gem = c.row().gem().name();
 			lines.add(Sum.info(Part.of("Odds"), "share of the " + gem + " shafts, from " + Layouts.MIN_GEM_SHAFTS + ", even until then",
@@ -1006,12 +1009,7 @@ public final class MathSheet {
 		Num num = n.num(id);
 		if (num == null) return;
 		YourNumbers.Mix mix = n.mix(id);
-		int full = switch (id) {
-			case SPAWN_GEM -> Learner.FULL_SPAWN_GEM;
-			case EXTRA_CORPSE -> Learner.FULL_EXTRA_CORPSE;
-			case LAPIS_SHARE -> Learner.FULL_LAPIS;
-			default -> Learner.FULL_BACK;
-		};
+		int full = Learner.full(id);
 		String rule = how + ", " + start + " fills the rest until " + full;
 		if (mix == null || num.source() != Source.TRACKED || num.tracked() == null) {
 			yourLine(lines, id, rule, from);
@@ -1061,35 +1059,25 @@ public final class MathSheet {
 
 	// ---- parts ----
 	private Part num(NumberId id, String text) {
-		return numPart(n.num(id), text, id.displayName(), "");
+		return numPart(n.num(id), text, id::format, id.displayName(), "");
 	}
 
-	private Part numPart(Num num, String text, String name, String hint) {
+	// format = how the tracked value shows when typed over
+	private Part numPart(Num num, String text, DoubleFunction<String> format, String name, String hint) {
 		Mark mark = Mark.of(num.source());
 		List<String> tip = new ArrayList<>();
 		tip.add("§f" + name);
 		tip.add(sourceLine(num));
-		if (num.source() == Source.SET && num.tracked() != null) tip.add("§7Tracked: " + strip(trackedText(num, text)));
+		if (num.source() == Source.SET && num.tracked() != null) tip.add("§7Tracked: " + strip(format.apply(num.tracked())));
 		if (!hint.isEmpty()) tip.add("§7" + hint);
 		return new Part(text, mark, List.copyOf(tip), null, -1);
 	}
 
-	// the tracked value in the same look as the typed one
-	private static String trackedText(Num num, String typedText) {
-		double t = num.tracked();
-		if (typedText.endsWith("%")) return Format.percent(t);
-		if (typedText.contains("m ") || typedText.endsWith("s")) return dur(t);
-		if (typedText.contains(":")) return clock(t);
-		if (typedText.matches(".*[kMB]$")) return coins(t);
-		return Math.abs(t - Math.round(t)) < 0.05 ? Long.toString(Math.round(t)) : Format.decimal(t);
-	}
-
 	private static String sourceLine(Num num) {
-		return switch (num.source()) {
-			case TRACKED -> ("§aTracked " + (num.basis() == 0 ? "" : "from " + num.basis() + " " + num.unit())).strip();
-			case SET -> "§eSet by you";
-			case START -> "§7Starting value, nothing tracked yet";
-			case CALCULATED -> "§9Calculated";
+		return num.source().line() + switch (num.source()) {
+			case TRACKED -> num.basis() == 0 ? "" : " from " + num.basis() + " " + num.unit();
+			case START -> ", nothing tracked yet";
+			default -> "";
 		};
 	}
 

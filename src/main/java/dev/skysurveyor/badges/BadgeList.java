@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -15,6 +16,8 @@ import com.google.gson.JsonParser;
 // badges.json: who has which role. roles + icons live in Role
 public final class BadgeList {
 	public static final BadgeList EMPTY = new BadgeList("", List.of());
+	// a minecraft name
+	static final Pattern NAME = Pattern.compile("[A-Za-z0-9_]{1,16}");
 
 	public record Holder(UUID uuid, String name, List<Role> roles, String note) {
 	}
@@ -54,7 +57,7 @@ public final class BadgeList {
 			JsonObject player = element.getAsJsonObject();
 			UUID uuid = UUID.fromString(player.get("uuid").getAsString());
 			String name = player.get("name").getAsString();
-			if (!name.matches("[A-Za-z0-9_]{1,16}")) return null;
+			if (!NAME.matcher(name).matches()) return null;
 			List<Role> roles = new ArrayList<>();
 			JsonArray ids = player.getAsJsonArray("roles");
 			if (ids != null) {

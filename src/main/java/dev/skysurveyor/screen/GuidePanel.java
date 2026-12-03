@@ -111,6 +111,9 @@ final class GuidePanel {
 	private FlowLayout pastPanel;
 	// spawn gem list open, button spot from the build before
 	private boolean gemOpen;
+	// the page root + what the open list added to it, so open/close skip a rebuild
+	private FlowLayout overlayRoot;
+	private final List<UIComponent> overlay = new ArrayList<>();
 	private Dropdown.Anchor gemAnchor;
 
 	private static final class Field {
@@ -563,14 +566,12 @@ final class GuidePanel {
 	private FlowLayout lapisHeading(List<Col> cols, int lapisWidth) {
 		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(ROW));
 		row.gap(COL_GAP);
-		boolean pastLine = false;
-		for (Col col : cols) {
+		for (int i = 0; i < cols.size(); i++) {
+			Col col = cols.get(i);
 			if (!col.key().startsWith("lapis")) {
 				// right of the lapis group: how the list did on ur past shafts (review 3.7)
-				if (!pastLine && !col.key().equals("name")) {
-					pastLine = true;
-					int room = cols.subList(cols.indexOf(col), cols.size()).stream().mapToInt(Col::width).sum()
-							+ (cols.size() - cols.indexOf(col) - 1) * COL_GAP;
+				if (!col.key().equals("name")) {
+					int room = cols.subList(i, cols.size()).stream().mapToInt(Col::width).sum() + (cols.size() - i - 1) * COL_GAP;
 					row.child(pastLine(room));
 					break;
 				}
@@ -1016,26 +1017,26 @@ final class GuidePanel {
 		lines.add("§7Gem blocks you break until the route is done");
 		lines.add("");
 		String soFar = num.tracked() == null ? null
-				: "§8Your " + num.basis() + (num.basis() == 1 ? " shaft" : " shafts") + " left early here: " + Layouts.formatRoute(num.tracked());
+				: "§8Your " + num.basis() + " " + num.unit() + " left early here: " + Layouts.formatRoute(num.tracked());
 		switch (num.source()) {
 			case SET -> {
-				lines.add("§eSet by you §f" + value);
+				lines.add(sourced(Source.SET, value));
 				if (soFar != null) lines.add(soFar);
 				lines.add("§8Click the yellow mark to undo");
 			}
 			case TRACKED -> {
-				lines.add("§aTracked §f" + value + " §8" + basis(num, false));
+				lines.add(sourced(Source.TRACKED, value + " §8" + basis(num, false)));
 				lines.add("§8The newest " + Layouts.LAST_SHAFTS + " you left early here, whatever the range");
 			}
 			case START -> {
-				lines.add("§7Starting value §f" + value);
+				lines.add(sourced(Source.START, value));
 				lines.add("§8No limit, you mine until you freeze");
 				lines.add("§8Yours after " + Layouts.MIN_ROUTE_SHAFTS + " shafts here you leave with cold left,");
 				lines.add("§8each with " + Format.percent(Layouts.ROUTE_FLOOR) + " of this route or more");
 				if (soFar != null) lines.add(soFar);
 			}
 			default -> {
-				lines.add("§9Calculated §f" + value);
+				lines.add(sourced(Source.CALCULATED, value));
 				lines.add("§8From the routes players use, simulated");
 				lines.add("§8Yours after " + Layouts.MIN_ROUTE_SHAFTS + " shafts here you leave with cold left,");
 				lines.add("§8each with " + Format.percent(Layouts.ROUTE_FLOOR) + " of this route or more");
@@ -1078,15 +1079,15 @@ final class GuidePanel {
 		lines.add("");
 		String value = Layouts.format(num.value());
 		String soFar = num.tracked() == null ? null
-				: "§8Your " + num.basis() + (num.basis() == 1 ? " shaft" : " shafts") + " here: " + Layouts.format(num.tracked());
+				: "§8Your " + num.basis() + " " + num.unit() + " here: " + Layouts.format(num.tracked());
 		switch (num.source()) {
 			case SET -> {
-				lines.add("§eSet by you §f" + value);
+				lines.add(sourced(Source.SET, value));
 				if (soFar != null) lines.add(soFar);
 				lines.add("§8Click the yellow mark to undo");
 			}
 			case TRACKED -> {
-				lines.add("§aTracked §f" + value + " §8" + basis(num, false));
+				lines.add(sourced(Source.TRACKED, value + " §8" + basis(num, false)));
 				if (mine.preset() != null && num.basis() < Layouts.LAST_SHAFTS) {
 					lines.add("§8Your shafts here: " + Layouts.format(num.tracked()) + ", the route's for you: " + Layouts.format(mine.scaled()));
 					lines.add("§8Each shaft counts 1 of " + Layouts.LAST_SHAFTS + ", the route's fills the rest");
@@ -1096,7 +1097,7 @@ final class GuidePanel {
 				}
 			}
 			default -> {
-				lines.add("§9Calculated §f" + value);
+				lines.add(sourced(Source.CALCULATED, value));
 				boolean typed = yours.num(id).source() == Source.SET;
 				if (mine.preset() != null) {
 					lines.add(routeLine(mine));
@@ -1159,9 +1160,10 @@ final class GuidePanel {
 		// gem colour on grey reads badly, its on the swatch
 		String text = gem == null ? "§fTracked" : (picked ? "§e" : "§f") + names.name(gem);
 		ButtonComponent button = PackButton.button(Component.literal(text + " §7▾"), b -> {
-			gemOpen = !gemOpen;
+			if (closeGems()) return;
+			gemOpen = true;
 			gemAnchor = Dropdown.Anchor.of(b);
-			screen.rebuild(true);
+			addOverlay();
 		});
 		button.horizontalSizing(Sizing.fixed(widest + 10));
 		button.verticalSizing(Sizing.fixed(ROW - 1));
@@ -1180,14 +1182,20 @@ final class GuidePanel {
 
 	// list over everything, a click outside closes it
 	void buildOverlay(FlowLayout root) {
-		if (!gemOpen) return;
+		overlayRoot = root;
+		overlay.clear();
+		if (gemOpen) addOverlay();
+	}
+
+	private void addOverlay() {
+		if (overlayRoot == null) return;
 		FlowLayout catcher = UIContainers.horizontalFlow(Sizing.fixed(screen.width), Sizing.fixed(screen.height));
 		catcher.positioning(Positioning.absolute(-JournalScreen.PADDING, -JournalScreen.PADDING));
 		catcher.mouseDown().subscribe((event, doubleClick) -> {
 			closeGems();
 			return true;
 		});
-		root.child(catcher);
+		overlay.add(catcher);
 		ShaftNames names = ShaftNames.defaults();
 		Font font = Minecraft.getInstance().font;
 		String picked = Surveyor.SETTINGS.get().calculator().spawnGem();
@@ -1206,7 +1214,8 @@ final class GuidePanel {
 				screen.rebuild(true);
 			}));
 		}
-		root.child(Dropdown.under(list, items.size(), listWidth, gemAnchor, screen.height, JournalScreen.PADDING));
+		overlay.add(Dropdown.under(list, items.size(), listWidth, gemAnchor, screen.height, JournalScreen.PADDING));
+		overlay.forEach(overlayRoot::child);
 	}
 
 	boolean gemsOpen() {
@@ -1217,7 +1226,8 @@ final class GuidePanel {
 	boolean closeGems() {
 		if (!gemOpen) return false;
 		gemOpen = false;
-		screen.rebuild(true);
+		if (overlayRoot != null) overlay.forEach(overlayRoot::removeChild);
+		overlay.clear();
 		return true;
 	}
 
@@ -1389,7 +1399,7 @@ final class GuidePanel {
 			lines.addAll(stateLines(id, fiesta));
 			if (num.source() == Source.CALCULATED) lines.add("§8" + ownOnce(id, fiesta.now()));
 			if (num.source() == Source.SET) {
-				if (num.tracked() != null) lines.add("§aTracked §f" + id.format(num.tracked()) + " §8" + basis(num, false));
+				if (num.tracked() != null) lines.add(sourced(Source.TRACKED, id.format(num.tracked()) + " §8" + basis(num, false)));
 				lines.add("§8Click the yellow mark to undo");
 			}
 			return lines;
@@ -1407,13 +1417,13 @@ final class GuidePanel {
 		YourNumbers.Mix mix = yours.mix(id);
 		switch (num.source()) {
 			case SET -> {
-				lines.add("§eSet by you §f" + value);
+				lines.add(sourced(Source.SET, value));
 				// mixed: what undo gives
-				if (num.tracked() != null) lines.add("§aTracked §f" + id.format(mix != null ? mix.value() : num.tracked()) + " §8" + basis(num, false));
+				if (num.tracked() != null) lines.add(sourced(Source.TRACKED, id.format(mix != null ? mix.value() : num.tracked()) + " §8" + basis(num, false)));
 				lines.add("§8Click the yellow mark to undo");
 			}
 			case TRACKED -> {
-				lines.add("§aTracked §f" + value + " §8" + basis(num, false));
+				lines.add(sourced(Source.TRACKED, value + " §8" + basis(num, false)));
 				if (mix != null && num.tracked() != null) {
 					lines.add("§8Yours " + id.format(num.tracked()) + " " + basis(num, false) + ",");
 					lines.add("§8the starting value " + id.format(mix.start()) + " fills the rest until " + mix.full());
@@ -1428,13 +1438,13 @@ final class GuidePanel {
 				}
 			}
 			case START -> {
-				lines.add("§7Starting value §f" + value);
+				lines.add(sourced(Source.START, value));
 				// a known spawn gem starts at the last block rule (your-numbers-design.md 4.5)
 				lines.add("§8" + (id == NumberId.SPAWN_GEM && yours.spawnGem() != null ? "The last block you mine makes its gem's shaft this likely"
 						: startHint(id)));
 			}
 			case CALCULATED -> {
-				lines.add("§9Calculated §f" + value);
+				lines.add(sourced(Source.CALCULATED, value));
 				YourNumbers.Open open = yours.open(id);
 				if (open != null) {
 					YourNumbers.Speed speed = yours.speed();
@@ -1467,6 +1477,11 @@ final class GuidePanel {
 		};
 	}
 
+	// "§eSet by you §f1:44"
+	private static String sourced(Source source, String value) {
+		return source.line() + " §f" + value;
+	}
+
 	// older = saved before fiesta was
 	private static String basis(Num num, boolean older) {
 		if (num.basis() == 0) return "";
@@ -1482,17 +1497,14 @@ final class GuidePanel {
 	}
 
 	// drawn, pack fonts can lose a glyph
-	private record Look(String hint, String[] shape, int rgb) {
+	private record Look(String[] shape, int rgb) {
 	}
 
 	private static final Map<Source, Look> LOOKS = new EnumMap<>(Map.of(
-			Source.TRACKED, new Look("From your own shafts", new String[] {".###.", "#####", "#####", "#####", ".###."}, 0xFF55FF55),
-			Source.SET, new Look("You typed it, click it to undo", new String[] {"..#..", ".###.", "#####", ".###.", "..#.."},
-					0xFFFFFF55),
-			Source.START, new Look("Used until enough is tracked", new String[] {".###.", "#...#", "#...#", "#...#", ".###."},
-					0xFFAAAAAA),
-			Source.CALCULATED, new Look("Worked out from your other numbers",
-					new String[] {"#####", ".....", "#####", ".....", "#####"}, 0xFF5599FF)));
+			Source.TRACKED, new Look(new String[] {".###.", "#####", "#####", "#####", ".###."}, 0xFF55FF55),
+			Source.SET, new Look(new String[] {"..#..", ".###.", "#####", ".###.", "..#.."}, 0xFFFFFF55),
+			Source.START, new Look(new String[] {".###.", "#...#", "#...#", "#...#", ".###."}, 0xFFAAAAAA),
+			Source.CALCULATED, new Look(new String[] {"#####", ".....", "#####", ".....", "#####"}, 0xFF5599FF)));
 
 	static UIComponent icon(Source source) {
 		return icon(LOOKS.get(source).shape(), LOOKS.get(source).rgb());

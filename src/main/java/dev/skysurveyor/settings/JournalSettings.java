@@ -33,10 +33,6 @@ public record JournalSettings(boolean byDay, ChartType spawnChart, ChartType coi
 			return displayName;
 		}
 
-		public ChartType next(int step) {
-			return values()[Math.floorMod(ordinal() + step, values().length)];
-		}
-
 		static ChartType read(JsonObject json, String key, ChartType fallback) {
 			if (!json.has(key) || !json.get(key).isJsonPrimitive()) return fallback;
 			String saved = json.get(key).getAsString();

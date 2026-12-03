@@ -177,8 +177,7 @@ public final class Layouts {
 
 	// n shafts of LAST_SHAFTS are urs, the rest the preset (nick 12-03)
 	static double blend(double tracked, int basis, double preset) {
-		int own = Math.min(basis, LAST_SHAFTS);
-		return (own * tracked + (LAST_SHAFTS - own) * preset) / LAST_SHAFTS;
+		return Learner.mix(tracked, basis, LAST_SHAFTS, preset);
 	}
 
 	// n = every other number, ticks in. mined = the shafts behind the mining numbers,

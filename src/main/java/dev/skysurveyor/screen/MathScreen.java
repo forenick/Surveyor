@@ -85,6 +85,10 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 	private boolean live;
 	private int ticks;
 	private final Map<String, UIComponent> sections = new HashMap<>();
+	private final Map<String, IndexItem> indexItems = new HashMap<>();
+
+	private record IndexItem(FlowLayout row, LabelComponent title, String text) {
+	}
 
 	public MathScreen(Screen parent, MathSheet.Pick pick) {
 		super(Component.literal("Surveyor Calculator math"));
@@ -138,6 +142,7 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 		shown = Surveyor.GUIDE.version();
 		root.clearChildren();
 		sections.clear();
+		indexItems.clear();
 		scroll = null;
 		ShaftModel.Guide guide = Surveyor.GUIDE.cachedGuide();
 		YourNumbers numbers = Surveyor.GUIDE.cachedNumbers();
@@ -363,7 +368,9 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 			item.gap(4);
 			if (on) item.surface(Surface.flat(PICKED));
 			item.child(label("§8" + section.number()));
-			item.child(label((on ? "§e" : "§f") + section.title()));
+			LabelComponent title = label((on ? "§e" : "§f") + section.title());
+			item.child(title);
+			indexItems.put(section.id(), new IndexItem(item, title, section.title()));
 			item.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
 			item.child(label(colourOr(section.result().text(), "§f")));
 			item.mouseDown().subscribe((event, doubleClick) -> {
@@ -376,14 +383,20 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 		return list;
 	}
 
+	// restyles the list in place, the sheet stays
 	private void jump(String id) {
+		pickIndex(current, false);
 		current = id;
-		Double offset = scroll == null ? null : scroll.offset();
+		pickIndex(id, true);
 		UIComponent target = sections.get(id);
-		int top = target == null || column == null ? 0 : target.y() - column.y();
-		fill();
-		if (scroll != null) scroll.offset(offset == null ? 0 : offset);
-		if (scroll != null) scroll.scrollToChild(top);
+		if (target != null && column != null && scroll != null) scroll.scrollToChild(target.y() - column.y());
+	}
+
+	private void pickIndex(String id, boolean on) {
+		IndexItem item = indexItems.get(id);
+		if (item == null) return;
+		item.row().surface(on ? Surface.flat(PICKED) : Surface.BLANK);
+		item.title().text(Component.literal((on ? "§e" : "§f") + item.text()));
 	}
 
 	private static UIComponent rule() {

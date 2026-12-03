@@ -17,7 +17,7 @@ public final class KnownNames {
 	// only call for holders, the map never grows past the list
 	public void learn(UUID uuid, String name) {
 		// every frame per holder, skip the regex when nothing changed
-		if (uuid == null || name == null || name.equals(byUuid.get(uuid)) || !name.matches("[A-Za-z0-9_]{1,16}")) return;
+		if (uuid == null || name == null || name.equals(byUuid.get(uuid)) || !BadgeList.NAME.matcher(name).matches()) return;
 		String old = byUuid.put(uuid, name);
 		if (old != null && !old.equalsIgnoreCase(name)) byName.remove(old.toLowerCase(Locale.ROOT), uuid);
 		byName.put(name.toLowerCase(Locale.ROOT), uuid);

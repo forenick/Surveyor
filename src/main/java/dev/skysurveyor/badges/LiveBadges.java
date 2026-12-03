@@ -151,8 +151,9 @@ public final class LiveBadges {
 	}
 
 	// same component back when theres no badge. client thread
+	// no memo, a chat line is split once and would only push tab + lore out
 	public Component decorate(Component message) {
-		return decorate(message, chat);
+		return message == null ? null : find(message, chat);
 	}
 
 	// every frame while tab is held, ~80 lines. only the drawn name, detection reads its own copy

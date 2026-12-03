@@ -165,6 +165,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private static final DateTimeFormatter DAY_YEAR = DateTimeFormatter.ofPattern("MMM d yyyy", Locale.ENGLISH);
 
 	private List<JournalEntry> entries;
+	// avg spawn over entries, set w/ them
+	private Long allTimeSpawn;
 	private List<MiningEntry> mining;
 	private List<BreakEntry> breaks;
 	private List<SessionSummary> sessions;
@@ -235,6 +237,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		seenFirstBreak = journal.firstBreak();
 		seenActive = activeId();
 		entries = journal.entries();
+		allTimeSpawn = JournalStats.averageSearch(entries);
 		mining = journal.mining(0);
 		breaks = journal.breaks();
 		sessions = JournalStats.sessions(entries, mining, breaks);
@@ -752,7 +755,6 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		int sideWidth = side ? sideListWidth(sideCoins) : STRIP_WIDTH;
 		main.child(side ? sideList(sideWidth, sideCoins) : strip());
 
-		Long allTimeSpawn = JournalStats.averageSearch(entries);
 		long slowest = session.entries().stream().filter(e -> e.searchMillis() != null)
 				.mapToLong(JournalEntry::searchMillis).max().orElse(1);
 		int detailWidth = Math.clamp(width * (side ? 25 : 30) / 100, 140, 230);
@@ -1232,7 +1234,6 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	private void buildOverviewTab(FlowLayout content) {
-		Long allTimeSpawn = JournalStats.averageSearch(entries);
 		long slowest = sessions.stream().map(SessionSummary::averageSearchMillis).filter(a -> a != null)
 				.mapToLong(Long::longValue).max().orElse(1);
 		List<Double> sessionCoins = sessions.stream().map(JournalScreen::sessionCoins).toList();
@@ -1559,7 +1560,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		tip.add(Component.literal("§fShafts with a corpse"));
 		for (String type : stats.corpsesSeen().keySet()) {
 			int with = stats.shaftsWithCorpse().getOrDefault(type, 0);
-			tip.add(Component.literal(CorpseType.color(type) + type + " §f" + Math.round(100.0 * with / stats.shafts()) + "% §8" + with + " of "
+			tip.add(Component.literal(CorpseType.color(type) + type + " §f" + Format.percent(with, stats.shafts()) + " §8" + with + " of "
 					+ stats.shafts() + ", " + String.format(Locale.ROOT, "%.2f", stats.corpsesSeen().get(type) / (double) stats.shafts())
 					+ " a shaft"));
 		}
@@ -1609,11 +1610,10 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	// bar = share of what came in, costs red
-	// false = nothing shown
-	private boolean coinSources(FlowLayout column, MoneyStats money) {
-		if (money.total() == null) return false;
+	private void coinSources(FlowLayout column, MoneyStats money) {
+		if (money.total() == null) return;
 		List<CoinBreakdown.Source> sources = CoinBreakdown.sources(money, tooltipHeight());
-		if (sources.isEmpty()) return false;
+		if (sources.isEmpty()) return;
 		LabelComponent heading = wrapped("§7Where your coins came from");
 		heading.margins(Insets.bottom(3));
 		column.child(heading);
@@ -1630,7 +1630,6 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			FlowLayout row = barRow(name, fraction, values.get(i), cost ? 0xFFFF5555 : 0xFFFFAA00, sizes);
 			column.child(withTips(row, TooltipLines.of(source.tooltip())));
 		}
-		return true;
 	}
 
 	private FlowLayout coinsTotal(MoneyStats money, AllTime stats, boolean beforeOutside, double tax) {

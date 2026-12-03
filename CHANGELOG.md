@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.50
+- Small speed-ups in the journal, Calculator and math screen.
+
 ### 0.28.0-alpha.49
 - Contributor badge for movlder.
 

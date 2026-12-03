@@ -45,10 +45,10 @@ public final class Learner {
 	// own avg from 20 corpses of the type (nick 11-25)
 	static final int MIN_KEY_CORPSES = 20;
 	// display choices, own count mixed w/ the starting value till these (your-numbers-design.md 4.5)
-	public static final int FULL_SPAWN_GEM = 20;
-	public static final int FULL_EXTRA_CORPSE = 30;
-	public static final int FULL_LAPIS = 200;
-	public static final int FULL_BACK = 10;
+	private static final int FULL_SPAWN_GEM = 20;
+	private static final int FULL_EXTRA_CORPSE = 30;
+	private static final int FULL_LAPIS = 200;
+	private static final int FULL_BACK = 10;
 	// display choice
 	static final int MIN_SESSION_SPAWNS = 5;
 	// under 2 min = skipped, journals rule (research/10 s1)
@@ -101,9 +101,21 @@ public final class Learner {
 		return n >= full ? own : (n * own + (full - n) * start) / full;
 	}
 
+	// own count needed before the start drops out, 0 = not mixed
+	public static int full(NumberId id) {
+		return switch (id) {
+			case SPAWN_GEM -> FULL_SPAWN_GEM;
+			case EXTRA_CORPSE -> FULL_EXTRA_CORPSE;
+			case LAPIS_SHARE -> FULL_LAPIS;
+			case BACK_MINED -> FULL_BACK;
+			default -> 0;
+		};
+	}
+
 	// null = no count yet
-	private static Tracked mixed(NumberId id, double own, int n, int full, double start, String unit, Map<NumberId, YourNumbers.Mix> mixes) {
+	private static Tracked mixed(NumberId id, double own, int n, double start, String unit, Map<NumberId, YourNumbers.Mix> mixes) {
 		if (n <= 0) return null;
+		int full = full(id);
 		double value = mix(own, n, full, start);
 		if (n < full) mixes.put(id, new YourNumbers.Mix(value, start, full));
 		return new Tracked(value, n, unit, own);
@@ -199,7 +211,7 @@ public final class Learner {
 		int[] own = spawnGem == null ? null : portals.byGem().get(spawnGem);
 		if (own != null) {
 			// only its own portals, the rule is the start (nick 12-03)
-			put(tracked, NumberId.SPAWN_GEM, mixed(NumberId.SPAWN_GEM, (double) own[1] / own[0], own[0], FULL_SPAWN_GEM, spawnRule(data), "portals", mixes));
+			put(tracked, NumberId.SPAWN_GEM, mixed(NumberId.SPAWN_GEM, (double) own[1] / own[0], own[0], spawnRule(data), "portals", mixes));
 		} else if (guess != null && entries.size() >= MIN_SHAFTS && (picked == null || picked.equals(guess))) {
 			// old shafts w/o a spawn block: the gem u mine most, its share of every shaft. no lending to another picked gem
 			long of = entries.stream().filter(e -> guess.equals(e.shaftType())).count();
@@ -417,7 +429,7 @@ public final class Learner {
 			}
 		}
 		// 3 gaps said 24 to 98 s for nick, so the middle is mixed
-		return found.isEmpty() ? null : mixed(NumberId.BACK_MINED, Stats.median(found), found.size(), FULL_BACK, start, "shafts", mixes);
+		return found.isEmpty() ? null : mixed(NumberId.BACK_MINED, Stats.median(found), found.size(), start, "shafts", mixes);
 	}
 
 	// sessions w/ outside coins saved (0.24.0-alpha.11 on)
@@ -614,9 +626,9 @@ public final class Learner {
 				if (count.getKey().equals(CorpseType.LAPIS.label())) lapis += count.getValue().total();
 			}
 		}
-		if (shafts > 0) put(tracked, NumberId.EXTRA_CORPSE, mixed(NumberId.EXTRA_CORPSE, (double) extra / shafts, shafts, FULL_EXTRA_CORPSE,
+		if (shafts > 0) put(tracked, NumberId.EXTRA_CORPSE, mixed(NumberId.EXTRA_CORPSE, (double) extra / shafts, shafts,
 				data.start(NumberId.EXTRA_CORPSE.key()), "shafts", mixes));
-		if (corpses > 0) put(tracked, NumberId.LAPIS_SHARE, mixed(NumberId.LAPIS_SHARE, (double) lapis / corpses, corpses, FULL_LAPIS,
+		if (corpses > 0) put(tracked, NumberId.LAPIS_SHARE, mixed(NumberId.LAPIS_SHARE, (double) lapis / corpses, corpses,
 				data.start(NumberId.LAPIS_SHARE.key()), "corpses", mixes));
 	}
 
@@ -649,19 +661,20 @@ public final class Learner {
 				if (found.size() < Layouts.LAST_SHAFTS) found.add(shown);
 			}
 		}
+		Map<Integer, Double> medians = new HashMap<>();
+		byStrength.forEach((strength, found) -> medians.put(strength, Stats.median(found)));
+		Range latest = newest == null ? null : Range.of(data.gem(newest.shaftType()).strength(), newest.mining().shownTicks(), data);
 		// the window's own strengths, else its newest shaft
 		List<Range> window = new ArrayList<>();
 		for (int strength : inWindow) {
-			List<Double> found = byStrength.get(strength);
-			if (found != null) window.add(Range.of(strength, Stats.median(found), data));
+			Double median = medians.get(strength);
+			if (median != null) window.add(Range.of(strength, median, data));
 		}
 		Range now = Range.overlap(window);
-		if (now == null && newest != null) now = Range.of(data.gem(newest.shaftType()).strength(), newest.mining().shownTicks(), data);
+		if (now == null) now = latest;
+		Range near = now;
 		// older shafts out of reach of the window = old gear
-		for (java.util.Iterator<Map.Entry<Integer, List<Double>>> it = byStrength.entrySet().iterator(); it.hasNext();) {
-			Map.Entry<Integer, List<Double>> found = it.next();
-			if (!inWindow.contains(found.getKey()) && !Range.of(found.getKey(), Stats.median(found.getValue()), data).touches(now)) it.remove();
-		}
+		byStrength.keySet().removeIf(strength -> !inWindow.contains(strength) && !Range.of(strength, medians.get(strength), data).touches(near));
 		List<Range> own = new ArrayList<>();
 		int basis = 0;
 		for (int strength : data.strengths()) {
@@ -671,14 +684,14 @@ public final class Learner {
 				own.add(Range.of(strength, set, data));
 				basis++;
 			} else if (found != null) {
-				own.add(Range.of(strength, Stats.median(found), data));
+				own.add(Range.of(strength, medians.get(strength), data));
 				basis += found.size();
 			}
 		}
 		Range range = Range.overlap(own);
 		// new gear or a speed buff between shafts
-		if (range == null && newest != null) {
-			range = Range.of(data.gem(newest.shaftType()).strength(), newest.mining().shownTicks(), data);
+		if (range == null && latest != null) {
+			range = latest;
 			basis = 1;
 		}
 		if (range == null && !own.isEmpty()) range = own.getFirst();
@@ -687,7 +700,7 @@ public final class Learner {
 		for (int strength : data.strengths()) {
 			NumberId id = YourNumbers.ticksOf(strength);
 			List<Double> found = byStrength.get(strength);
-			Tracked mine = found == null ? null : new Tracked(Stats.median(found), found.size(), "shafts");
+			Tracked mine = found == null ? null : new Tracked(medians.get(strength), found.size(), "shafts");
 			Num num = resolve(id, mine, typed, data.ticks(strength, speed), range == null ? Source.START : Source.CALCULATED);
 			out.put(id, num);
 			if (range == null || num.source() != Source.CALCULATED) continue;
