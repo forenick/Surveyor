@@ -446,11 +446,14 @@ public final class MathSheet {
 		lines.add(Sum.of(Part.of("With lost ticks"), "each block + Ticks lost per block", List.of(Part.of("+ "), num(NumberId.LOST_TICKS, one(lost))),
 				Part.of(two(c.perfectLost()) + " / s"), c.perfectLost(), x -> x[0] * 20 / (x[1] + x[3]) + (1 - x[0]) * 20 / (x[2] + x[3]), boost, boostTicks, ticks, lost));
 		if (c.layout() != null) {
-			Num eff = n.layouts().get(c.layout().id()).efficiency();
+			YourNumbers.LayoutNum ln = n.layouts().get(c.layout().id());
+			Num eff = ln.efficiency();
+			boolean route = ln.preset() != null;
 			String effName = Layouts.groupName(names, c.layout(), data) + " efficiency";
 			String hint = switch (eff.source()) {
-				case TRACKED -> "Your shafts on this layout, mixed with the route's until you have " + Layouts.LAST_SHAFTS;
-				case CALCULATED -> "Simulated on the route, at your ticks and Step costs";
+				case TRACKED -> route ? "Your shafts on this layout, mixed with the route's until you have " + Layouts.LAST_SHAFTS
+						: "Middle of your last " + Layouts.LAST_SHAFTS + " mined shafts on this layout";
+				case CALCULATED -> route ? "Simulated on the route, at your ticks and Step costs" : "Your level on other layouts, for this gem's ticks";
 				default -> "";
 			};
 			lines.add(Sum.of(Part.of("Time mining"), Layouts.groupName(names, c.layout(), data) + " efficiency × nonstop ÷ with lost ticks",

@@ -68,6 +68,7 @@ import dev.skysurveyor.screen.ModScreen;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.SummarySettings;
 import dev.skysurveyor.util.DataFolder;
+import dev.skysurveyor.util.MissingNote;
 
 public final class LiveHud {
 	private static final Logger LOGGER = LoggerFactory.getLogger("Surveyor");
@@ -143,7 +144,7 @@ public final class LiveHud {
 	private final TabListParser tabList = new TabListParser(TextPatterns.defaults());
 	// client thread. null = no widget, or a new world till the next tab list
 	private TabListParser.Pity pity;
-	private final PityNote pityNote = new PityNote();
+	private final MissingNote pityNote = new MissingNote();
 	private Map<String, Double> usual = Map.of();
 	// exposure per cold from the journals freezes, redone when entries change
 	private Double freezePrior;
@@ -184,7 +185,8 @@ public final class LiveHud {
 
 	public void onTabList(List<String> lines) {
 		pity = tabList.pity(lines);
-		pityNote.onTab(System.currentTimeMillis(), tabList.inMiningArea(lines), pity != null);
+		// widget only in the mines, not in shafts
+		pityNote.update(System.currentTimeMillis(), !lines.isEmpty() && tracker.inMiningArea() && pity == null);
 	}
 
 	// old island's number never lingers after a warp

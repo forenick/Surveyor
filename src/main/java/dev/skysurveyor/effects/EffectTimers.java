@@ -9,6 +9,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
 
+import dev.skysurveyor.util.MissingNote;
+
 // only counts on skyblock (effects pause offline, nick 11-22). client thread
 public final class EffectTimers {
 	// footer lags the eat ~2.5s, old time would undo a reset (rec 2026-11-08). display choice
@@ -22,8 +24,6 @@ public final class EffectTimers {
 	static final long SAVE_CHANGE_MILLIS = 2_000;
 	// suspend or a hang shouldnt eat the timers
 	static final long MAX_STEP_MILLIS = 10_000;
-	// tab w/o our timers this long = note. display choice
-	static final long NOTE_AFTER_MILLIS = 5_000;
 
 	private final EffectText text;
 	private final Map<Consumable, Long> left = new EnumMap<>(Consumable.class);
@@ -32,8 +32,7 @@ public final class EffectTimers {
 	private Held held;
 	private Integer footerCount;
 	private Integer widgetCount;
-	private Long noteSince;
-	private boolean tabNote;
+	private final MissingNote tabNote = new MissingNote();
 	private Long lastTick;
 	private int version;
 
@@ -103,9 +102,7 @@ public final class EffectTimers {
 
 	public void onFooter(long now, EffectText.Footer footer) {
 		if (footer == null) return;
-		footer.shown().forEach((consumable, time) -> {
-			if (!fresh(consumable, now)) correct(consumable, time);
-		});
+		correctAll(footer.shown(), now);
 		Integer count = footer.count();
 		if (count != null && footerCount != null && count < footerCount) ended(footerCount - count, footer.shown().keySet());
 		if (count != null) footerCount = count;
@@ -114,21 +111,18 @@ public final class EffectTimers {
 	// every 10 ticks. widget null = not in tab
 	public void onTab(long now, boolean skyblock, boolean tabHasWidgets, EffectText.Widget widget) {
 		if (widget != null) {
-			widget.shown().forEach((consumable, time) -> {
-				if (!fresh(consumable, now)) correct(consumable, time);
-			});
+			correctAll(widget.shown(), now);
 			if (widgetCount != null && widget.count() < widgetCount) ended(widgetCount - widget.count(), widget.shown().keySet());
 		}
 		// widget is per area, a new one starts its own count
 		widgetCount = widget == null ? null : widget.count();
 		boolean missing = skyblock && tabHasWidgets && (widget == null || leftOut(now, widget));
-		noteSince = !missing ? null : noteSince == null ? now : noteSince;
-		tabNote = noteSince != null && now - noteSince >= NOTE_AFTER_MILLIS;
+		tabNote.update(now, missing);
 	}
 
 	// true = tell them to turn on the tab widget
 	public boolean tabNote() {
-		return tabNote;
+		return tabNote.on();
 	}
 
 	// a running one the widget skips = effect amount too low
@@ -137,6 +131,12 @@ public final class EffectTimers {
 			if (e.getValue() > 2 * ENDING_MILLIS && !fresh(e.getKey(), now) && !widget.shown().containsKey(e.getKey())) return true;
 		}
 		return false;
+	}
+
+	private void correctAll(Map<Consumable, EffectTime> shown, long now) {
+		shown.forEach((consumable, time) -> {
+			if (!fresh(consumable, now)) correct(consumable, time);
+		});
 	}
 
 	// tab lags the eat

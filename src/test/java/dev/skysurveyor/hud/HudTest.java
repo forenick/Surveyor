@@ -36,6 +36,7 @@ import dev.skysurveyor.journal.JournalFile;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.MetalYield;
+import dev.skysurveyor.util.MissingNote;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -127,19 +128,19 @@ class HudTest {
 	}
 
 	@Test
-	void pityNoteWaitsAndOnlyInTheMines() {
-		PityNote note = new PityNote();
-		note.onTab(0, true, false);
+	void pityNoteWaits() {
+		MissingNote note = new MissingNote();
+		note.update(0, true);
 		assertFalse(note.on());
-		note.onTab(PityNote.NOTE_AFTER_MILLIS, true, false);
+		note.update(MissingNote.AFTER_MILLIS, true);
 		assertTrue(note.on());
-		note.onTab(PityNote.NOTE_AFTER_MILLIS + 500, true, true);
+		note.update(MissingNote.AFTER_MILLIS + 500, false);
 		assertFalse(note.on(), "widget back");
-		note.onTab(20_000, false, false);
-		note.onTab(40_000, false, false);
-		assertFalse(note.on(), "no widget in shafts or elsewhere");
-		note.onTab(50_000, true, false);
-		note.onTab(60_000, true, false);
+		note.update(20_000, false);
+		note.update(40_000, false);
+		assertFalse(note.on());
+		note.update(50_000, true);
+		note.update(60_000, true);
 		note.reset();
 		assertFalse(note.on(), "warp clears it");
 	}

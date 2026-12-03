@@ -116,6 +116,11 @@ public final class LiveEffects {
 		timers.onChat(System.currentTimeMillis(), legacy);
 	}
 
+	// LiveTracker's lines, every 10 ticks
+	public void onTabList(List<String> tab) {
+		timers.onTab(System.currentTimeMillis(), onSkyblock, text.hasWidgets(tab), text.widget(tab));
+	}
+
 	public void onTick(Minecraft client) {
 		long now = System.currentTimeMillis();
 		tick++;
@@ -134,8 +139,6 @@ public final class LiveEffects {
 		if (tick % 10 == 0 && client.level != null) {
 			Component footer = ((PlayerTabOverlayAccessor) client.gui.hud.getTabList()).skysurveyor$getFooter();
 			if (footer != null) timers.onFooter(now, text.footer(TextUtil.toLegacy(footer)));
-			List<String> tab = GameText.tabListLines(client);
-			timers.onTab(now, onSkyblock, text.hasWidgets(tab), text.widget(tab));
 			screen(client);
 		}
 		if (loaded && (timers.version() != savedVersion || !timers.isEmpty() && onSkyblock && now - savedAt >= SAVE_EVERY_MILLIS)) {

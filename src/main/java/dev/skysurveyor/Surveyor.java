@@ -225,6 +225,7 @@ public class Surveyor implements ClientModInitializer {
 		TRACKER.onWorldChange(JOURNAL::onWorldChange);
 		TRACKER.onWorldChange(BLOCKS::reset);
 		TRACKER.addTabListener(HUD::onTabList);
+		TRACKER.addTabListener(EFFECTS::onTabList);
 		TRACKER.onWorldChange(HUD::onWorldChange);
 		// own hits only, PASS = never changes the hit
 		AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) -> {

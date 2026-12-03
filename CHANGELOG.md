@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.24
+
+- No changes in game.
+
 ### 0.28.0-alpha.23
 
 - Calculator: layouts you haven't mined start from the eff% sheet's numbers for the public routes, at your own ticks and boost.

@@ -237,11 +237,4 @@ class SettingsListTest {
 		assertEquals(List.of("Keep auto recordings"), names(category(SettingsList.DEV).matching("keep auto")));
 		assertEquals(List.of("Edit HUD"), names(category(SettingsList.HUD).matching("editor")));
 	}
-
-	@Test
-	void changedCounts() {
-		Settings two = Settings.DEFAULTS.withSummary(SummarySettings.DEFAULTS.withShow(SummarySettings.Show.BOTH).withStyle(SummarySettings.Style.FRAME));
-		assertEquals(2, category(SettingsList.SHAFT).changed(two));
-		assertEquals(0, money().changed(two));
-	}
 }

@@ -16,9 +16,6 @@ public final class GameData {
 	// route = own blocks till the route is done, simulated (calculator.txt). 0 = none
 	// card null = no simulated route to get a default from
 	public record Layout(String id, String gem, String variant, String group, double route, Card card) {
-		public Layout(String id, String gem, String variant, String group, double route) {
-			this(id, gem, variant, group, route, null);
-		}
 	}
 
 	// lost ticks per own block on the route: close steps, close in boost, moves (research/20 step 3)

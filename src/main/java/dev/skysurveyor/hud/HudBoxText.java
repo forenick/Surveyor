@@ -3,6 +3,7 @@ package dev.skysurveyor.hud;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -63,7 +64,7 @@ public final class HudBoxText {
 			String title = tags(box.title, data, example, color, style).strip();
 			if (!title.isEmpty()) rows.add(HudRow.text("§" + color + style + title));
 		}
-		boolean pityNote = !example && data.pityNote() && hasPity(box);
+		boolean pityNote = !example && data.pityNote() && shows(box, v -> v == HudValue.PITY);
 		for (Line line : box.lines) {
 			if (!line.shown) continue;
 			// note says it instead of Pity: -
@@ -75,7 +76,7 @@ public final class HudBoxText {
 			HudRow row = row(box, line, data, example);
 			if (row != null) rows.add(row);
 		}
-		if (!example && data.effectsNote() && hasTimer(box)) {
+		if (!example && data.effectsNote() && shows(box, v -> v.consumable() != null)) {
 			for (String note : EFFECTS_NOTE) rows.add(HudRow.text(note));
 		}
 		if (pityNote) {
@@ -84,18 +85,8 @@ public final class HudBoxText {
 		return rows;
 	}
 
-	private static boolean hasPity(Box box) {
-		for (Line line : box.lines) {
-			if (line.shown && line.hudValue() == HudValue.PITY) return true;
-		}
-		return false;
-	}
-
-	private static boolean hasTimer(Box box) {
-		for (Line line : box.lines) {
-			if (line.shown && line.hudValue() != null && line.hudValue().consumable() != null) return true;
-		}
-		return false;
+	private static boolean shows(Box box, Predicate<HudValue> value) {
+		return box.lines.stream().anyMatch(line -> line.shown && line.hudValue() != null && value.test(line.hudValue()));
 	}
 
 	// no data = the text line, so - still shows

@@ -58,10 +58,6 @@ public final class SettingsList {
 			return settings().stream().allMatch(s -> s.isDefault(settings));
 		}
 
-		public int changed(Settings settings) {
-			return (int) settings().stream().filter(s -> !s.isDefault(settings)).count();
-		}
-
 		// what a category page lists: folded ones left out
 		public List<Setting> shown(Settings settings) {
 			return settings().stream().filter(s -> !s.folded(settings)).toList();
