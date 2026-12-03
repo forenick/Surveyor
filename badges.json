@@ -1,10 +1,15 @@
 {
-  "updated": "2026-11-28",
+  "updated": "2026-12-03",
   "players": [
     {
       "uuid": "a50427ae-48e9-4dfa-b44e-f2814d58eda0",
       "name": "Prinses",
       "roles": ["developer"]
+    },
+    {
+      "uuid": "05ecdb5b-c080-4f7d-98d8-1fe4b6b47ac1",
+      "name": "movlder",
+      "roles": ["contributor"]
     }
   ]
 }

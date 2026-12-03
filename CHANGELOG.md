@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.49
+- Contributor badge for movlder.
+
 ### 0.28.0-alpha.48
 - Calculator: a small mark after Your numbers that follow the range, the same mark as next to Range.
 
