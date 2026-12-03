@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.46
+- Enchanted books from corpses (Ice Cold I) now have a Bazaar price.
+
 ### 0.28.0-alpha.45
 
 - Calculator: Lapis corpse loot comes from every shaft, not only the range.
