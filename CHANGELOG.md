@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.36
+
+- Journal: spawn bars are green when faster than your all-time average, grey when slower.
+- Session view: the session list folds to its strip at GUI scale 3 too, so Spawn and Inside stay.
+- Session view: Powder drops out before Entered and Inside on narrow screens.
+
 ### 0.28.0-alpha.35
 
 - Stats: Shafts says how many you mined, and Time shafting splits into spawning and inside mined shafts.

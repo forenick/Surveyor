@@ -153,8 +153,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	// display choice
 	private static final int LINE_GAP = 8;
 	private static final int FOOTER_GAP = 16;
-	// display choice
-	private static final int SIDE_MIN_WIDTH = 560;
+	// display choice. scale 3 at 1080p (640) folds too, Spawn + Inside stay (nick 12-03)
+	private static final int SIDE_MIN_WIDTH = 700;
 	private static final int STRIP_WIDTH = 12;
 	private static final int SIDE_PADDING = 3;
 	private static final int RECENT_SESSIONS = 5;
@@ -752,6 +752,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		int sideWidth = side ? sideListWidth(sideCoins) : STRIP_WIDTH;
 		main.child(side ? sideList(sideWidth, sideCoins) : strip());
 
+		Long allTimeSpawn = JournalStats.averageSearch(entries);
 		long slowest = session.entries().stream().filter(e -> e.searchMillis() != null)
 				.mapToLong(JournalEntry::searchMillis).max().orElse(1);
 		int detailWidth = Math.clamp(width * (side ? 25 : 30) / 100, 140, 230);
@@ -793,7 +794,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 					case "number" -> cell(column, "§8" + (i + 1));
 					case "shaft" -> cell(column, shaftCell(entry));
 					case "time" -> cell(column, "§7" + clock(entry.enteredAt()));
-					case "spawn" -> barCell(column, entry.searchMillis(), slowest);
+					case "spawn" -> barCell(column, entry.searchMillis(), slowest, allTimeSpawn);
 					case "inside" -> cell(column, "§f" + Format.duration(entry.durationMillis()));
 					case "corpses" -> cell(column, corpses(entry));
 					case "powder" -> cell(column, "§f" + Format.number(JournalStats.powder(entry)));
@@ -1231,6 +1232,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	private void buildOverviewTab(FlowLayout content) {
+		Long allTimeSpawn = JournalStats.averageSearch(entries);
 		long slowest = sessions.stream().map(SessionSummary::averageSearchMillis).filter(a -> a != null)
 				.mapToLong(Long::longValue).max().orElse(1);
 		List<Double> sessionCoins = sessions.stream().map(JournalScreen::sessionCoins).toList();
@@ -1293,7 +1295,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 						case "start" -> cell(column, "§7" + clock(session.start()));
 						case "length" -> breakTooltip(cell(column, "§f" + Format.duration(session.lengthMillis())), session.breakMillis());
 						case "shafts" -> cell(column, "§f" + session.shafts());
-						case "spawn" -> barCell(column, session.averageSearchMillis(), slowest);
+						case "spawn" -> barCell(column, session.averageSearchMillis(), slowest, allTimeSpawn);
 						case "rate" -> cell(column, shaftRate(session.shaftsPerHour()));
 						case "powder" -> cell(column, "§b" + Format.number(session.powder()));
 						case "coins" -> cell(column, coinText(sessionCoins.get(i)));
