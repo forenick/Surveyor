@@ -131,7 +131,8 @@ public final class Learner {
 			put(tracked, NumberId.GEMS_PER_BLOCK, roughPerBlock(mined));
 			put(tracked, NumberId.OTHER, otherPerMinute(mined, in.values()));
 		}
-		put(tracked, NumberId.LAPIS_LOOT, corpseLoot(entries, in.values(), type -> type.equals(CorpseType.LAPIS.label()), MIN_CORPSES));
+		// loot doesnt follow how u play, the range only shrank the sample (review 12-03, nick)
+		put(tracked, NumberId.LAPIS_LOOT, corpseLoot(allTime, in.values(), type -> type.equals(CorpseType.LAPIS.label()), MIN_CORPSES));
 		// rare drops need lots of corpses
 		put(tracked, NumberId.KEY_LOOT, corpseLoot(entries, in.values(), Learner::isKeyCorpse, MIN_KEY_CORPSES));
 		put(tracked, NumberId.EXTRA_ROLL, extraRoll(allTime));

@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.45
+
+- Calculator: Lapis corpse loot comes from every shaft, not only the range.
+- Calculator: your own route length needs 3 shafts left with cold to spare, and a shaft under 70% of the route doesn't count.
+
 ### 0.28.0-alpha.44
 
 - Calculator: Your numbers shows plain values, click one to type your own.

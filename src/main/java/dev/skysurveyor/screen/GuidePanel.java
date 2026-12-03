@@ -333,7 +333,7 @@ final class GuidePanel {
 	private static final List<String> DROP = List.of("campfire", "umber", "tungsten");
 	private static final List<String> LEFT = List.of("name", "from", "campfire");
 	// corpse odds, Learner takes these over each shaft
-	private static final List<NumberId> ALL_TIME = List.of(NumberId.EXTRA_CORPSE, NumberId.LAPIS_SHARE, NumberId.EXTRA_ROLL);
+	private static final List<NumberId> ALL_TIME = List.of(NumberId.EXTRA_CORPSE, NumberId.LAPIS_SHARE, NumberId.EXTRA_ROLL, NumberId.LAPIS_LOOT);
 	private static final int COL_GAP = 4;
 	private static final int FROM_GAP = 6;
 	private static final int YES = 0x601D7A2A;
@@ -1032,13 +1032,15 @@ final class GuidePanel {
 			case START -> {
 				lines.add("§7Starting value §f" + value);
 				lines.add("§8No limit, you mine until you freeze");
-				lines.add("§8Yours after " + Layouts.MIN_ROUTE_SHAFTS + " shafts here you leave with cold left");
+				lines.add("§8Yours after " + Layouts.MIN_ROUTE_SHAFTS + " shafts here you leave with cold left,");
+				lines.add("§8each with " + Format.percent(Layouts.ROUTE_FLOOR) + " of this route or more");
 				if (soFar != null) lines.add(soFar);
 			}
 			default -> {
 				lines.add("§9Calculated §f" + value);
 				lines.add("§8From the routes players use, simulated");
-				lines.add("§8Yours after " + Layouts.MIN_ROUTE_SHAFTS + " shafts here you leave with cold left");
+				lines.add("§8Yours after " + Layouts.MIN_ROUTE_SHAFTS + " shafts here you leave with cold left,");
+				lines.add("§8each with " + Format.percent(Layouts.ROUTE_FLOOR) + " of this route or more");
 				if (soFar != null) lines.add(soFar);
 			}
 		}

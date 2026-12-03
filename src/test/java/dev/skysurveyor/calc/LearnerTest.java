@@ -244,35 +244,42 @@ class LearnerTest {
 		assertEquals(Source.CALCULATED, pooled.layouts().get("OPAL_C").efficiency().source());
 		assertEquals(Source.CALCULATED, pooled.layouts().get("JASP_1").efficiency().source());
 
-		// route: the simulated count till 2 shafts left w/ cold to spare. these 8 ended at the cold
+		// route: the simulated count till 3 shafts left w/ cold to spare (2 till alpha.45). these 8 ended at the cold
 		assertEquals(Source.CALCULATED, jasper.route().source());
 		assertEquals(1645, jasper.route().value());
 		List<JournalEntry> early = new ArrayList<>(entries);
-		early.add(leftEarly(9_000_000L, 700, -60, "BYE"));
-		early.add(leftEarly(10_000_000L, 900, -95, "BYE"));
-		early.add(leftEarly(11_000_000L, 950, -50, "DEATH"));
+		early.add(leftEarly(9_000_000L, 1_200, -60, "BYE"));
+		early.add(leftEarly(10_000_000L, 1_400, -95, "BYE"));
+		early.add(leftEarly(11_000_000L, 1_450, -50, "DEATH"));
 		YourNumbers routes = learn(List.of(new SessionSummary(1, early)), Map.of("route_CITR_1", 0.0, "route_ONYX_1", -5.0));
 		assertEquals(Source.CALCULATED, routes.layouts().get("JASP_1").route().source());
-		assertEquals(700, routes.layouts().get("JASP_1").route().tracked());
-		early.add(leftEarly(12_000_000L, 800, -70, "WARP"));
+		assertEquals(1_200, routes.layouts().get("JASP_1").route().tracked());
+		early.add(leftEarly(12_000_000L, 1_300, -70, "WARP"));
+		// under 70% of jaspers 1,645 = cut short, not the route done
+		early.add(leftEarly(13_000_000L, 900, -60, "BYE"));
+		routes = learn(List.of(new SessionSummary(1, early)), Map.of("route_CITR_1", 0.0, "route_ONYX_1", -5.0));
+		assertEquals(Source.CALCULATED, routes.layouts().get("JASP_1").route().source());
+		assertEquals(2, routes.layouts().get("JASP_1").route().basis());
+		early.add(leftEarly(14_000_000L, 1_350, -60, "BYE"));
 		routes = learn(List.of(new SessionSummary(1, early)), Map.of("route_CITR_1", 0.0, "route_ONYX_1", -5.0));
 		assertEquals(Source.TRACKED, routes.layouts().get("JASP_1").route().source());
-		assertEquals(750, routes.layouts().get("JASP_1").route().value());
+		assertEquals(1_300, routes.layouts().get("JASP_1").route().value());
 		// typed 0 = no limit, a bad one skipped
 		assertEquals(Source.SET, routes.layouts().get("CITR_1").route().source());
 		assertEquals(0, routes.layouts().get("CITR_1").route().value());
 		assertEquals(1404, routes.layouts().get("ONYX_1").route().value());
-		// crystals: 1 public route till 2 crystal shafts left early, then every crystal has his
+		// crystals: 1 public route till 3 crystal shafts left early, then every crystal has his
 		assertEquals(Source.CALCULATED, routes.layouts().get("PERI_C").route().source());
 		assertEquals(1250, routes.layouts().get("PERI_C").route().value());
 		List<JournalEntry> crystals = List.of(EntryBuilder.from(leftEarly(0, 1_018, -78, "BYE")).shaftId("JASP_C").build(),
-				EntryBuilder.from(leftEarly(1_000_000L, 1_107, -89, "BYE")).shaftId("JASP_C").build());
+				EntryBuilder.from(leftEarly(1_000_000L, 1_107, -89, "BYE")).shaftId("JASP_C").build(),
+				EntryBuilder.from(leftEarly(2_000_000L, 1_200, -80, "BYE")).shaftId("JASP_C").build());
 		YourNumbers ownRoute = learn(List.of(new SessionSummary(1, crystals.subList(0, 1))), Map.of());
 		assertEquals(Source.CALCULATED, ownRoute.layouts().get("JASP_C").route().source());
 		assertEquals(1_018, ownRoute.layouts().get("JASP_C").route().tracked());
 		ownRoute = learn(List.of(new SessionSummary(1, crystals)), Map.of());
 		assertEquals(Source.TRACKED, ownRoute.layouts().get("OPAL_C").route().source());
-		assertEquals(1_062.5, ownRoute.layouts().get("OPAL_C").route().value());
+		assertEquals(1_107, ownRoute.layouts().get("OPAL_C").route().value());
 		assertEquals("route_CRYS", Layouts.routeKey(DATA.layout("OPAL_C")));
 		assertEquals(true, Layouts.isRouteKey("route_CRYS"));
 		assertEquals(false, Layouts.isRouteKey("route_cole"));
@@ -620,10 +627,10 @@ class LearnerTest {
 		// routes too: 6 left early, the oldest w/ 2,000 blocks
 		List<JournalEntry> early = new ArrayList<>();
 		early.add(leftEarly(0, 2_000, -60, "BYE"));
-		for (int i = 1; i <= 5; i++) early.add(leftEarly(i * 1_000_000L, 700 + i, -60, "BYE"));
+		for (int i = 1; i <= 5; i++) early.add(leftEarly(i * 1_000_000L, 1_200 + i, -60, "BYE"));
 		YourNumbers routes = learn(List.of(new SessionSummary(1, early)), Map.of());
 		assertEquals(5, routes.layouts().get("JASP_1").route().basis());
-		assertEquals(703, routes.layouts().get("JASP_1").route().value());
+		assertEquals(1_203, routes.layouts().get("JASP_1").route().value());
 	}
 
 	@Test

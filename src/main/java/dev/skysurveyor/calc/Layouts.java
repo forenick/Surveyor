@@ -34,7 +34,10 @@ public final class Layouts {
 	private static final String ROUTE = "route";
 	private static final Pattern ROUTE_KEY = Pattern.compile("^" + ROUTE + "_([A-Z]{4}(_\\w)?)$");
 	// left w/ cold to spare this often on a layout = its route ended (research/17 s9)
-	public static final int MIN_ROUTE_SHAFTS = 2;
+	// 3 since 0.28.0-alpha.45: 2 early leaves (bored) cut a route for good (review 12-03, nick)
+	public static final int MIN_ROUTE_SHAFTS = 3;
+	// a shaft left under this share of the routes count was cut short, not the route done. display choice (nick 12-03)
+	public static final double ROUTE_FLOOR = 0.7;
 	// warmer than this at the exit = didnt leave for the cold. display choice
 	static final int ROUTE_COLD = -90;
 	// typo guard, the longest route is 1,937
@@ -192,7 +195,9 @@ public final class Layouts {
 			Double efficiency = Efficiency.shown(entry.mining());
 			GameData.Layout layout = data.layout(entry.shaftId());
 			if (layout == null) continue;
-			if (routeDone(entry)) routes.computeIfAbsent(routeGroup(layout), id -> new ArrayList<>()).add((double) entry.mining().blocks());
+			if (routeDone(entry) && !(layout.route() > 0 && entry.mining().blocks() < ROUTE_FLOOR * layout.route())) {
+				routes.computeIfAbsent(routeGroup(layout), id -> new ArrayList<>()).add((double) entry.mining().blocks());
+			}
 			if (efficiency != null && Double.isFinite(efficiency)) own.computeIfAbsent(layout.group(), id -> new ArrayList<>()).add(efficiency);
 		}
 		own.replaceAll((group, list) -> last(list));
