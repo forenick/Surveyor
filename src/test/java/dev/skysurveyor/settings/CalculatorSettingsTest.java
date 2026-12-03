@@ -51,6 +51,17 @@ class CalculatorSettingsTest {
 		assertNull(jade.withTyped("spawn", 90.0).withoutTyped().spawnGem(), "reset all drops the pick");
 	}
 
+	// ticks lost per block left in 0.28.0-alpha.34, a typed one stays in the file unread
+	@Test
+	void aTypedLostTicksSurvivesUnread() {
+		CalculatorSettings settings = CalculatorSettings.read(JsonParser.parseString("{\"typed\":{\"spawn\":92,\"lost_ticks\":2.5}}"));
+		assertNull(Fiesta.idOf("lost_ticks"));
+		assertEquals(Map.of("spawn", 92.0, "lost_ticks", 2.5), settings.typed());
+		JsonObject json = ConfigFile.GSON.toJsonTree(settings.withTyped("spawn", 90.0)).getAsJsonObject();
+		assertEquals(2.5, json.getAsJsonObject("typed").get("lost_ticks").getAsDouble());
+		assertEquals(Map.of("spawn", 90.0, "lost_ticks", 2.5), CalculatorSettings.read(json).typed());
+	}
+
 	@Test
 	void minedShaftsSavesAndLoads() {
 		CalculatorSettings ten = CalculatorSettings.DEFAULTS.withTyped("spawn", 92.0).withMinedShafts(CalculatorSettings.MinedShafts.NEWEST_10);

@@ -401,31 +401,21 @@ class LearnerTest {
 		assertEquals(1_300_000.0 / 11, learn(sessions, Map.of(), null).get(NumberId.COINS_PER_SPAWN), 1e-6);
 	}
 
-	// guide_model.py lost_ticks (11-26)
+	// ticks lost per block left in 0.28.0-alpha.34, one typed b4 changes nothing
 	@Test
-	void lostTicksFromBlocksInBoost() {
+	void aTypedLostTicksIsIgnored() {
 		// rec 8 peridot crystal shaft, as RecordedBreaksTest replays it
 		MiningStats recorded = new MiningStats(714_891, 39_675, 1054, 180, "green_stained_glass", 11.0, 4.0, 140_490, 55_500, 11.0, 373);
-		// 55.5 s paused, out of the time outside boost
-		assertEquals(2.8424660727399367, Learner.lostTicks(recorded), 1e-9);
 		MiningStats made = new MiningStats(700_000, 60_000, 1_000, 100, "magenta_stained_glass", 11.0, 4.0, 140_000, 0, 11.0, 400);
-		assertEquals(0.2, Learner.lostTicks(made), 1e-9);
-		assertNull(Learner.lostTicks(new MiningStats(600_000, 0, 1_000, 0, "x", 13.0, 4.0, 200_000, 0, 13.0, 200)), "boost gave nothing");
-		assertNull(Learner.lostTicks(new MiningStats(700_000, 60_000, 1_000, 100, "x", 11.0, 4.0, 140_000, 0, 11.0)), "saved before 0.27.0-alpha.3");
-		assertNull(Learner.lostTicks(new MiningStats(700_000, 60_000, 1_000, 100, "x", 11.0, 4.0, 14_000, 0, 11.0, 40)), "too few blocks in boost");
-
-		// old shafts: starting value, then median of the rest
 		List<JournalEntry> entries = new ArrayList<>();
-		for (int i = 0; i < 3; i++) entries.add(mined(i * 1_000_000L, 0, 0.15));
-		assertEquals(Source.START, learn(List.of(new SessionSummary(1, entries)), Map.of()).num(NumberId.LOST_TICKS).source());
 		for (MiningStats stats : List.of(recorded, made, made)) {
 			// shaft must match its main blocks gem
 			entries.add(EntryBuilder.from(mined(9_000_000L, 0, 0.15)).shaftId(stats == recorded ? "PERI_C" : "JASP_1").mining(stats).build());
 		}
-		YourNumbers numbers = learn(List.of(new SessionSummary(1, entries)), Map.of());
-		assertEquals(Source.TRACKED, numbers.num(NumberId.LOST_TICKS).source());
-		assertEquals(0.2, numbers.get(NumberId.LOST_TICKS), 1e-9);
-		assertEquals(3, numbers.num(NumberId.LOST_TICKS).basis());
+		YourNumbers plain = learn(List.of(new SessionSummary(1, entries)), Map.of());
+		YourNumbers typed = learn(List.of(new SessionSummary(1, entries)), Map.of("lost_ticks", 2.5));
+		for (NumberId id : NumberId.values()) assertEquals(plain.num(id), typed.num(id), id.key());
+		assertEquals(plain.layouts(), typed.layouts());
 	}
 
 	@Test
@@ -640,11 +630,11 @@ class LearnerTest {
 		assertEquals(1_500_000, NumberId.COINS_PER_SPAWN.parse("1,500k"), 1e-6);
 		assertEquals(10.5, NumberId.TICKS_4000.parse("10,5"), 1e-9);
 		assertEquals(0.645, NumberId.EFFICIENCY.parse("64,5%"), 1e-9);
-		assertNull(NumberId.LOST_TICKS.parse("1,5,2"));
-		assertNull(NumberId.LOST_TICKS.parse("1,5.2"));
+		assertNull(NumberId.TICKS_4000.parse("1,5,2"));
+		assertNull(NumberId.TICKS_4000.parse("1,5.2"));
 		// a typo cant blow the table up
 		assertNull(NumberId.COINS_PER_SPAWN.parse("1e300"));
-		assertNull(NumberId.LOST_TICKS.parse("1000"));
+		assertNull(NumberId.TICKS_4000.parse("1000"));
 		// java float syntax isnt a number here
 		assertNull(NumberId.TICKS_4000.parse("5d"));
 		assertNull(NumberId.SPAWN.parse("2e1"));

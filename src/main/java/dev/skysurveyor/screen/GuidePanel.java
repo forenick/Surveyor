@@ -1258,7 +1258,6 @@ final class GuidePanel {
 
 	private static String startHint(NumberId id) {
 		return switch (id) {
-			case LOST_TICKS -> "Tracked once a shaft has " + Learner.MIN_BOOST_BLOCKS + " blocks in boost";
 			case CLOSE_CALL, KEY_CLOSE_CALL -> "Not tracked, type your own";
 			default -> "Tracked once you have enough shafts";
 		};

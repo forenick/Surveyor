@@ -153,22 +153,14 @@ public final class Layouts {
 		return (own * tracked + (LAST_SHAFTS - own) * preset) / LAST_SHAFTS;
 	}
 
-	// n = every other number, ticks + lost ticks in. mined = the shafts behind the mining numbers,
+	// n = every other number, ticks in. mined = the shafts behind the mining numbers,
 	// everMined = every mined shaft oldest first, allTime = every shaft
 	// per group (a layout, crystals per bp): typed, tracked from MIN_SHAFTS on it mixed w/ the preset
-	// till LAST_SHAFTS, else the preset, else ur level
+	// till LAST_SHAFTS, else the preset, else ur Efficiency
 	// a typed Efficiency scales the presets (its the mean) + beats tracked layouts
 	static Map<String, LayoutNum> learn(YourNumbers n, List<JournalEntry> mined, List<JournalEntry> everMined, List<JournalEntry> allTime,
 			Map<String, Double> typed, GameData data) {
 		boolean typedLevel = n.num(NumberId.EFFICIENCY).source() == Source.SET;
-		// level = share of the time mining, so gems w/ other ticks compare
-		List<Double> levels = new ArrayList<>();
-		for (JournalEntry entry : mined) {
-			Double efficiency = Efficiency.shown(entry.mining());
-			GameData.Gem gem = data.gem(entry.shaftType());
-			if (efficiency != null && Double.isFinite(efficiency) && gem != null) levels.add(efficiency * ShaftModel.toShare(n, gem.strength(), data));
-		}
-		double level = typedLevel || levels.isEmpty() ? ShaftModel.timeMining(n, data) : Stats.median(levels);
 		Map<String, List<Double>> own = new HashMap<>();
 		Map<String, List<Double>> routes = new HashMap<>();
 		for (JournalEntry entry : everMined) {
@@ -211,7 +203,7 @@ public final class Layouts {
 			} else if (preset != null) {
 				num = new Num(preset, Source.CALCULATED, tracked, basis, unit);
 			} else {
-				num = new Num(level / ShaftModel.toShare(n, gem.strength(), data), Source.CALCULATED, tracked, basis, unit);
+				num = new Num(n.get(NumberId.EFFICIENCY), Source.CALCULATED, tracked, basis, unit);
 			}
 			int ofGem = perGem.getOrDefault(layout.gem(), 0);
 			int here = seen.getOrDefault(layout.id(), 0);

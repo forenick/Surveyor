@@ -203,8 +203,8 @@ public final class MathSheet {
 
 	// what the sheet works out for 1 layout
 	private record Ctx(ShaftModel.Row row, ShaftModel.Row lr, GameData.Layout layout, String name, int k, ShaftModel.Shaft shaft,
-			List<GameData.Layout> layouts, double weight, double setup, double fullMining, double mining, double share, double perfect0,
-			double perfectLost, double own, double bps, double blocks, double gpb, double flawed, double campfire) {
+			List<GameData.Layout> layouts, double weight, double setup, double fullMining, double mining, double efficiency, double perfect0,
+			double own, double bps, double blocks, double gpb, double flawed, double campfire) {
 	}
 
 	private Sheet sheet(Pick pick) {
@@ -254,22 +254,19 @@ public final class MathSheet {
 	}
 
 	private Ctx ctx(ShaftModel.Row row, ShaftModel.Row lr, GameData.Layout layout, String name, int k, List<GameData.Layout> layouts) {
-		GameData.Gem gem = row.gem();
 		ShaftModel.Shaft shaft = lr.lapis().get(k);
 		double freeze = n.get(NumberId.FREEZE);
 		double setup = Math.min(n.get(NumberId.SETUP), freeze);
 		double fullMining = freeze - setup;
 		double mining = Math.min(fullMining, shaft.route());
-		double perfect0 = ShaftModel.perfect(n, lr.ticks(), lr.boostTicks(), 0);
-		double perfectLost = ShaftModel.perfect(n, lr.ticks(), lr.boostTicks(), n.get(NumberId.LOST_TICKS));
-		double share = layout == null ? ShaftModel.timeMining(n, data)
-				: n.layouts().get(layout.id()).efficiency().value() * ShaftModel.toShare(n, gem.strength(), data);
-		double own = share * perfectLost;
+		double perfect0 = ShaftModel.perfect(n, lr.ticks(), lr.boostTicks());
+		double efficiency = layout == null ? n.get(NumberId.EFFICIENCY) : n.layouts().get(layout.id()).efficiency().value();
+		double own = efficiency * perfect0;
 		double bps = own * (1 + n.get(NumberId.SPREAD));
 		double flawed = n.get(NumberId.FLAWED) + data.value("per_corpse") / 100 * k;
 		double campfire = n.get(NumberId.CAMPFIRE);
 		if (Double.isFinite(shaft.route())) campfire = Math.max(0, Math.min(campfire, shaft.route() - fullMining));
-		return new Ctx(row, lr, layout, name, k, shaft, layouts, weight(layout, layouts), setup, fullMining, mining, share, perfect0, perfectLost, own,
+		return new Ctx(row, lr, layout, name, k, shaft, layouts, weight(layout, layouts), setup, fullMining, mining, efficiency, perfect0, own,
 				bps, bps * mining, n.get(NumberId.GEMS_PER_BLOCK), flawed, campfire);
 	}
 
@@ -442,9 +439,6 @@ public final class MathSheet {
 				List.of(num(NumberId.BOOST, Format.percent(boost)), Part.of(" × 20 ÷ "), boostTicksPart, Part.of(" + " + Format.percent(1 - boost) + " × 20 ÷ "),
 						ticksPart),
 				Part.of(two(c.perfect0()) + " / s"), c.perfect0(), x -> x[0] * 20 / x[1] + (1 - x[0]) * 20 / x[2], boost, boostTicks, ticks));
-		double lost = n.get(NumberId.LOST_TICKS);
-		lines.add(Sum.of(Part.of("With lost ticks"), "each block + Ticks lost per block", List.of(Part.of("+ "), num(NumberId.LOST_TICKS, one(lost))),
-				Part.of(two(c.perfectLost()) + " / s"), c.perfectLost(), x -> x[0] * 20 / (x[1] + x[3]) + (1 - x[0]) * 20 / (x[2] + x[3]), boost, boostTicks, ticks, lost));
 		if (c.layout() != null) {
 			YourNumbers.LayoutNum ln = n.layouts().get(c.layout().id());
 			Num eff = ln.efficiency();
@@ -453,35 +447,23 @@ public final class MathSheet {
 			String hint = switch (eff.source()) {
 				case TRACKED -> route ? "Your shafts on this layout, mixed with the route's until you have " + Layouts.LAST_SHAFTS
 						: "Middle of your last " + Layouts.LAST_SHAFTS + " mined shafts on this layout";
-				case CALCULATED -> route ? "Simulated on the route, at your ticks and Step costs" : "Your level on other layouts, for this gem's ticks";
+				case CALCULATED -> route ? "Simulated on the route, at your ticks and Step costs" : "Your Efficiency, no route for this layout";
 				default -> "";
 			};
-			lines.add(Sum.of(Part.of("Time mining"), Layouts.groupName(names, c.layout(), data) + " efficiency × nonstop ÷ with lost ticks",
-					List.of(numPart(eff, Layouts.format(eff.value()), effName, hint), Part.of(" × " + two(c.perfect0()) + " ÷ " + two(c.perfectLost()))),
-					Part.of(pct(c.share(), 1)), c.share(), x -> x[0] * x[1] / x[2], eff.value(), c.perfect0(), c.perfectLost()));
+			lines.add(Sum.of(Part.of("Own blocks"), effName + " × nonstop",
+					List.of(numPart(eff, Layouts.format(eff.value()), effName, hint), Part.of(" × " + two(c.perfect0()))),
+					Part.of(two(c.own()) + " / s"), c.own(), x -> x[0] * x[1], eff.value(), c.perfect0()));
 		} else {
-			int ref = ShaftModel.reference(n, data);
-			double refTicks = n.get(YourNumbers.ticksOf(ref));
-			double refBoost = ShaftModel.boostTicks(n, ref, refTicks, data);
-			double p0 = ShaftModel.perfect(n, refTicks, refBoost, 0);
-			double pl = ShaftModel.perfect(n, refTicks, refBoost, lost);
-			lines.add(Sum.of(Part.of("Time mining"), "Efficiency × nonstop ÷ with lost ticks, on " + strengthName(ref),
-					List.of(num(NumberId.EFFICIENCY, Format.percent(n.get(NumberId.EFFICIENCY))), Part.of(" × " + two(p0) + " ÷ " + two(pl))),
-					Part.of(pct(c.share(), 1)), c.share(), x -> x[0] * x[1] / x[2], n.get(NumberId.EFFICIENCY), p0, pl));
+			lines.add(Sum.of(Part.of("Own blocks"), "Efficiency × nonstop",
+					List.of(num(NumberId.EFFICIENCY, Format.percent(c.efficiency())), Part.of(" × " + two(c.perfect0()))),
+					Part.of(two(c.own()) + " / s"), c.own(), x -> x[0] * x[1], c.efficiency(), c.perfect0()));
 		}
-		lines.add(Sum.of(Part.of("Own blocks"), "Time mining × with lost ticks", List.of(Part.of(pct(c.share(), 1) + " × " + two(c.perfectLost()))),
-				Part.of(two(c.own()) + " / s"), c.own(), x -> x[0] * x[1], c.share(), c.perfectLost()));
 		double spread = n.get(NumberId.SPREAD);
 		lines.add(Sum.of(Part.of("With spread"), "Own blocks × (1 + Gemstone Spread)",
 				List.of(Part.of(two(c.own()) + " × (1 + "), num(NumberId.SPREAD, Format.percent(spread)), Part.of(")")), Part.of(two(c.bps()) + " / s"), c.bps(), x -> x[0] * (1 + x[1]), c.own(), spread));
 		lines.add(Sum.total(Part.of("Blocks"), "per second × Mining time", List.of(Part.of(two(c.bps()) + " × " + dur(c.mining()))),
 				Part.of(whole(c.blocks())), c.blocks(), x -> x[0] * x[1], c.bps(), c.mining()));
 		return new Section("blocks", 0, "Blocks", c.name(), Part.of(whole(c.blocks())), lines);
-	}
-
-	// "Jasper and BP9 gems", from the ticks name
-	private static String strengthName(int strength) {
-		return YourNumbers.ticksOf(strength).displayName().replace("Ticks on ", "");
 	}
 
 	// ---- 5 ----
@@ -931,8 +913,6 @@ public final class MathSheet {
 					numPart(speed, Format.number(Math.round(speed.value())), "Mining speed", ""), speed.value()));
 		}
 		yourLine(lines, NumberId.BOOST_TICKS, "middle on Jasper and BP9 gems since the newest patch", mined);
-		yourLine(lines, NumberId.LOST_TICKS, "(Ticks − R × Ticks in boost) ÷ (R − 1), R = blocks a second in boost ÷ out, middle, needs "
-				+ Learner.MIN_BOOST_BLOCKS + " blocks in boost", mined);
 		yourLine(lines, NumberId.SPREAD, "spread blocks ÷ own blocks, middle", mined);
 		yourLine(lines, NumberId.GEMS_PER_BLOCK, "Fine × " + tier * tier + " ÷ (blocks × (1 + " + (tier - 1) + " × Flawed share)), middle" + state, mined);
 		yourLine(lines, NumberId.FLAWED, "Flawed ÷ (Rough + Flawed) − " + plainNumber(data.value("per_corpse")) + "% per looted corpse, middle", mined);

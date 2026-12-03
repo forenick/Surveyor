@@ -47,10 +47,6 @@ public final class Learner {
 	static final long SKIPPED_MILLIS = 120_000;
 	// longer = a break, not a cycle. display choice
 	static final long MAX_CYCLE_MILLIS = 600_000;
-	// display choice, keeps a bad fit sane
-	// min boost blocks for lost per block, + its cap. display choices
-	public static final int MIN_BOOST_BLOCKS = 50;
-	static final double MAX_LOST_TICKS = 10;
 
 	private Learner() {
 	}
@@ -91,7 +87,7 @@ public final class Learner {
 	// from mined shafts (or freezes), so they follow Input.minedShafts, not the range
 	public static boolean fromMinedShafts(NumberId id) {
 		return switch (id) {
-			case EFFICIENCY, SETUP, BOOST, SPREAD, LOST_TICKS, GEMS_PER_BLOCK, OTHER, FLAWED, FREEZE, BOOST_TICKS, TICKS_4000, TICKS_3500, TICKS_3000,
+			case EFFICIENCY, SETUP, BOOST, SPREAD, GEMS_PER_BLOCK, OTHER, FLAWED, FREEZE, BOOST_TICKS, TICKS_4000, TICKS_3500, TICKS_3000,
 					TICKS_2500 -> true;
 			default -> false;
 		};
@@ -118,8 +114,6 @@ public final class Learner {
 			put(tracked, NumberId.SETUP, new Tracked(median(mined, e -> e.mining().setupMillis() / 1000.0), n, "shafts"));
 			put(tracked, NumberId.BOOST, new Tracked(median(mined, e -> share(e.mining().boostMillis(), e.mining().millis())), n, "shafts"));
 			put(tracked, NumberId.SPREAD, new Tracked(median(mined, e -> share(e.mining().spread(), e.mining().blocks())), n, "shafts"));
-			List<Double> lost = mined.stream().map(e -> lostTicks(e.mining())).filter(d -> d != null).toList();
-			if (!lost.isEmpty()) put(tracked, NumberId.LOST_TICKS, new Tracked(Stats.median(lost), lost.size(), "shafts"));
 			put(tracked, NumberId.GEMS_PER_BLOCK, roughPerBlock(mined));
 			put(tracked, NumberId.OTHER, otherPerMinute(mined, in.values()));
 		}
@@ -481,23 +475,6 @@ public final class Learner {
 			}
 		}
 		return loots >= MIN_LOOTS ? new Tracked((double) bonus / loots, loots, "corpses") : null;
-	}
-
-	// lost ticks = (ticks - R x boost ticks) / (R - 1), R = blocks/s boost vs not, from the 1st gem
-	// block (research/11 s17). null = cant say. noisy lol: 0.7 to 6.0 over 10 shafts, median 1.8
-	static Double lostTicks(MiningStats mining) {
-		Integer boosted = mining.boostBlocks();
-		Double ticks = mining.shownTicks();
-		Double boostTicks = mining.boostTicks();
-		if (boosted == null || boosted < MIN_BOOST_BLOCKS || ticks == null || boostTicks == null) return null;
-		// pauses are no blocks, not slow ones
-		long outside = mining.millis() - mining.boostMillis() - mining.pausedMillis();
-		int normal = mining.blocks() - boosted;
-		if (mining.boostMillis() <= 0 || outside <= 0 || normal <= 0) return null;
-		double ratio = ((double) boosted / mining.boostMillis()) / ((double) normal / outside);
-		// boost gave nothing
-		if (ratio <= 1) return null;
-		return Math.max(0, Math.min(MAX_LOST_TICKS, (ticks - ratio * boostTicks) / (ratio - 1)));
 	}
 
 	private record SpawnGem(String code, Tracked share) {

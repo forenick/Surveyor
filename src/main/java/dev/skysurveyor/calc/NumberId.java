@@ -32,8 +32,6 @@ public enum NumberId {
 			"Ticks an Amber, Sapphire, Amethyst, Jade or Opal block takes you, out of Mining Speed Boost"),
 	TICKS_2500("ticks_2500", "Ticks on Ruby", Segment.GEAR, Kind.TICKS, "Ticks a Ruby block takes you, out of Mining Speed Boost"),
 	BOOST_TICKS("boost_ticks", "Ticks in boost", Segment.GEAR, Kind.TICKS, "Ticks a Jasper or BP9 gem block takes you in Mining Speed Boost"),
-	LOST_TICKS("lost_ticks", "Ticks lost per block", Segment.GEAR, Kind.DECIMAL,
-			"Ticks between one block breaking and the next starting: aiming, moving, ping. Tracked from your blocks in and out of Mining Speed Boost"),
 	SPREAD("spread", "Gemstone Spread", Segment.GEAR, Kind.PERCENT, "Extra blocks Gemstone Spread breaks, as a share of your own"),
 	GEMS_PER_BLOCK("gems_per_block", "Gems per block", Segment.GEAR, Kind.ROUGH,
 			"Rough gems a block drops for you, before Pristine. Goes up with Mining Fortune and the Mining Fiesta"),
@@ -73,7 +71,6 @@ public enum NumberId {
 		PERCENT,
 		COINS,
 		TICKS,
-		DECIMAL,
 		ROUGH,
 		// x a measured number, 0.875
 		FACTOR
@@ -131,7 +128,6 @@ public enum NumberId {
 			case PERCENT -> Format.percent(value);
 			case COINS -> Coins.format(value);
 			case TICKS -> Math.abs(value - Math.round(value)) < 0.05 ? Long.toString(Math.round(value)) : Format.decimal(value);
-			case DECIMAL -> Format.decimal(value);
 			case ROUGH -> Long.toString(Math.round(value));
 			case FACTOR -> factor(value);
 		};
@@ -157,7 +153,6 @@ public enum NumberId {
 			case PERCENT -> this == SPREAD ? "16% or 16, up to 200%" : "64% or 64, up to 100%";
 			case COINS -> "1.4M, 500k or 1500";
 			case TICKS -> "a tick count from 1 to 200";
-			case DECIMAL -> "a number up to 100, like 2.5";
 			case ROUGH -> "a whole number up to 1000, like 109";
 			case FACTOR -> "a factor from 0.05 to 10, like 0.875";
 		};
@@ -172,7 +167,7 @@ public enum NumberId {
 				case SECONDS -> parseSeconds(t);
 				case PERCENT -> plain(t.endsWith("%") ? t.substring(0, t.length() - 1) : t) / 100;
 				case COINS -> parseCoins(t);
-				case TICKS, DECIMAL, ROUGH, FACTOR -> plain(t.startsWith("x") ? t.substring(1) : t);
+				case TICKS, ROUGH, FACTOR -> plain(t.startsWith("x") ? t.substring(1) : t);
 			};
 			return value == null || !valid(value) ? null : value;
 		} catch (NumberFormatException e) {
@@ -207,7 +202,6 @@ public enum NumberId {
 			case SECONDS -> this == FREEZE ? value >= 60 && value <= 7200 : value <= 7200;
 			// so a typo cant blow the table up. display choice
 			case COINS -> value <= 1e12;
-			case DECIMAL -> value <= 100;
 			case ROUGH -> value <= 1000;
 			// display choice
 			case FACTOR -> value >= 0.05 && value <= 10;

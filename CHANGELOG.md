@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.34
+
+- Calculator: Ticks lost per block is gone, it changed nothing in the list.
+
 ### 0.28.0-alpha.33
 
 - Journal: footer hints on a panel, no longer over the hotbar.

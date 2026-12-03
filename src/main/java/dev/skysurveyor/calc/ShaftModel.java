@@ -200,13 +200,13 @@ public final class ShaftModel {
 			if (num != null) total += num.weight();
 		}
 		if (total <= 0) {
-			Pace pace = pace(n, gem, timeMining(n, data), data);
+			Pace pace = pace(n, gem, n.get(NumberId.EFFICIENCY), data);
 			return List.of(new Variant(null, 1, pace, time(n, pace, 0)));
 		}
 		for (GameData.Layout layout : data.layoutsOf(gem.code())) {
 			YourNumbers.LayoutNum num = n.layouts().get(layout.id());
 			if (num == null) continue;
-			Pace pace = pace(n, gem, num.efficiency().value() * toShare(n, gem.strength(), data), data);
+			Pace pace = pace(n, gem, num.efficiency().value(), data);
 			out.add(new Variant(layout.id(), num.weight() / total, pace, time(n, pace, num.route().value())));
 		}
 		return out;
@@ -262,11 +262,11 @@ public final class ShaftModel {
 		return new Row(first.gem(), first.ticks(), first.boostTicks(), first.perFine(), List.copyOf(lapis), mineFrom, chance);
 	}
 
-	// share = of the time really mining
+	// share = efficiency, of nonstop blocks
 	private static Pace pace(YourNumbers n, GameData.Gem gem, double share, GameData data) {
 		double ticks = n.get(YourNumbers.ticksOf(gem.strength()));
 		double boostTicks = boostTicks(n, gem.strength(), ticks, data);
-		return new Pace(gem, ticks, boostTicks, share * (1 + n.get(NumberId.SPREAD)) * perfect(n, ticks, boostTicks, n.get(NumberId.LOST_TICKS)));
+		return new Pace(gem, ticks, boostTicks, share * (1 + n.get(NumberId.SPREAD)) * perfect(n, ticks, boostTicks));
 	}
 
 	// fine per lapis count
@@ -300,37 +300,10 @@ public final class ShaftModel {
 		return new Row(pace.gem(), pace.ticks(), pace.boostTicks(), perFine, List.copyOf(lapis), mineFrom, chance);
 	}
 
-	// boost + rest, each w/ lost ticks per block (research/11 s17)
-	static double perfect(YourNumbers n, double ticks, double boostTicks, double lost) {
+	// nonstop blocks a second, boost + rest. lost ticks cancel out (your-numbers-design 4.1)
+	static double perfect(YourNumbers n, double ticks, double boostTicks) {
 		double boost = n.get(NumberId.BOOST);
-		return boost * 20 / (boostTicks + lost) + (1 - boost) * 20 / (ticks + lost);
-	}
-
-	// efficiency counts blocks vs pure ticks, this takes lost ticks back out
-	// the one efficiency: measured on ur most mined gems
-	static double timeMining(YourNumbers n, GameData data) {
-		return n.get(NumberId.EFFICIENCY) * toShare(n, reference(n, data), data);
-	}
-
-	// strongest w/ a tracked number
-	static int reference(YourNumbers n, GameData data) {
-		int reference = data.strengths().getFirst();
-		int basis = -1;
-		for (int strength : data.strengths()) {
-			YourNumbers.Num ticks = n.num(YourNumbers.ticksOf(strength));
-			if (ticks.basis() > basis) {
-				basis = ticks.basis();
-				reference = strength;
-			}
-		}
-		return reference;
-	}
-
-	// efficiency on a gem x this = share of the time mining
-	static double toShare(YourNumbers n, int strength, GameData data) {
-		double ticks = n.get(YourNumbers.ticksOf(strength));
-		double boostTicks = boostTicks(n, strength, ticks, data);
-		return perfect(n, ticks, boostTicks, 0) / perfect(n, ticks, boostTicks, n.get(NumberId.LOST_TICKS));
+		return boost * 20 / boostTicks + (1 - boost) * 20 / ticks;
 	}
 
 	// for the strongest gems, rest scale w/ strength. capped at non-boost
