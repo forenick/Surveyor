@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.31
+
+- Stats: Where your coins came from, a bar per source with its items in the hover.
+- Stats: Coins / h under Coins.
+
 ### 0.28.0-alpha.30
 
 - Calculator: a number the box can't read stays in red, and its hover says what the box takes.

@@ -608,6 +608,9 @@ public class ScreenShots implements FabricClientGameTest {
 		context.getInput().releaseShift();
 		hover(context, label("Time shafting"), "Time shafting");
 		shot(context, "stats-time-tip-scale2");
+		maybeHover(context, label("Coins / h"), "stats-per-hour-tip-scale2");
+		maybeHover(context, label("Mined gems"), "stats-source-tip-scale2");
+		maybeHover(context, label("Keys"), "stats-source-cost-tip-scale2");
 		maybeHover(context, label("Campfires"), "stats-campfires-hover-scale2");
 		maybeHover(context, label("Efficiency"), "stats-efficiency-tip-scale2");
 		hover(context, label("Lapis"), "Lapis corpses");

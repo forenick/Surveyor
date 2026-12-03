@@ -1409,6 +1409,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		MoneyStats money = moneyData.money();
 
 		totals.child(coinsTotal(money, stats, beforeOutside(rangeSessions), moneyData.tax()));
+		if (money.total() != null) totals.child(perHourRow(money, stats));
 		totals.child(keyValue("Powder", "§b" + Format.number(stats.powder())));
 		FlowLayout shafts = keyValue("Shafts", "§f" + stats.shafts());
 		shafts.margins(Insets.top(LINE_GAP));
@@ -1476,7 +1477,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		columns.child(scrollColumn(Sizing.expand(), spawn));
 
 		FlowLayout odds = column();
-		odds.child(header("Shaft types seen"));
+		if (coinSources(odds, money)) odds.child(section("Shaft types seen"));
+		else odds.child(header("Shaft types seen"));
 		int typed = stats.typedShafts();
 		// so bars line up
 		List<String> rightNames = new ArrayList<>();
@@ -1536,6 +1538,39 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			row.tooltip(tooltip);
 			column.child(row);
 		}
+	}
+
+	private FlowLayout perHourRow(MoneyStats money, AllTime stats) {
+		Double perHour = JournalStats.perHour(money.total(), stats.timeMillis());
+		FlowLayout row = keyValue("Coins / h", perHour == null ? "§8-" : coinText(perHour));
+		applyTooltip(row, List.of(Component.literal("§fCoins / h"), Component.literal("§7Coins over " + Format.duration(stats.timeMillis())
+				+ " shafting"), Component.literal("§8Breaks past their first 2 min left out")));
+		return row;
+	}
+
+	// bar = share of what came in, costs red
+	// false = nothing shown
+	private boolean coinSources(FlowLayout column, MoneyStats money) {
+		if (money.total() == null) return false;
+		List<CoinBreakdown.Source> sources = CoinBreakdown.sources(money, tooltipHeight());
+		if (sources.isEmpty()) return false;
+		LabelComponent heading = wrapped("§7Where your coins came from");
+		heading.margins(Insets.bottom(3));
+		column.child(heading);
+		List<String> values = sources.stream().map(s -> s.coins() == null ? CoinBreakdown.noPrice(money.ironman()) : CoinBreakdown.coins(s.coins()))
+				.toList();
+		BarSizes sizes = barSizes(sources.stream().map(CoinBreakdown.Source::name).toList(), values, statsRightRoom());
+		double income = money.income();
+		for (int i = 0; i < sources.size(); i++) {
+			CoinBreakdown.Source source = sources.get(i);
+			boolean cost = source.coins() != null && source.coins() < 0;
+			double fraction = source.share() != null ? source.share() : cost && income > 0 ? Math.min(1, -source.coins() / income) : 0;
+			// rows are 1 line, long names wrapped off it at scale 4
+			String name = ScreenParts.clip(font, source.name(), Math.max(10, sizes.room() - sizes.value() - 2 * BAR_ROW_GAP));
+			FlowLayout row = barRow(name, fraction, values.get(i), cost ? 0xFFFF5555 : 0xFFFFAA00, sizes);
+			column.child(withTips(row, TooltipLines.of(source.tooltip())));
+		}
+		return true;
 	}
 
 	private FlowLayout coinsTotal(MoneyStats money, AllTime stats, boolean beforeOutside, double tax) {

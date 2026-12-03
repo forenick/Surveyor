@@ -217,6 +217,45 @@ public final class CoinBreakdown {
 		return lines;
 	}
 
+	// one per source for the stats bars, coins null = no price
+	public record Source(String name, Double coins, Double share, List<String> tooltip) {
+	}
+
+	public static List<Source> sources(MoneyStats money, int maxHeight) {
+		List<Source> sources = new ArrayList<>();
+		double income = money.income();
+		for (Part part : shownParts(money)) {
+			Double total = money.parts().get(part);
+			List<Row> rows = part == Part.CORPSES ? corpseRows(money) : itemRows(part, money.items().get(part));
+			sources.add(source(part.displayName(), total, income, rows, money.ironman(), maxHeight, null));
+		}
+		if (!money.outsideItems().isEmpty()) {
+			sources.add(source("Outside shafts", money.outside(), income, outsideRows(money), money.ironman(), maxHeight,
+					"§8Mined in the Dwarven Mines, not in a shaft"));
+		}
+		return sources;
+	}
+
+	private static Source source(String name, Double total, double income, List<Row> rows, boolean ironman, int maxHeight, String note) {
+		Double share = total != null && total > 0 && income > 0 ? total / income : null;
+		List<String> tooltip = fit(MOST_ITEMS * 2, maxHeight, items -> {
+			List<String> lines = new ArrayList<>();
+			lines.add("§f" + name + " " + coinsOrNoPrice(total, ironman) + (share == null ? "" : " §8" + share(share)));
+			gap(lines);
+			addRows(lines, rows, items, "", true, ironman);
+			if (total != null && total < 0) {
+				gap(lines);
+				lines.add("§8A cost, not in the shares");
+			}
+			if (note != null) {
+				gap(lines);
+				lines.add(note);
+			}
+			return lines;
+		});
+		return new Source(name, total, share, tooltip);
+	}
+
 	public static List<String> basic(MoneyStats money, Double perHour, long timeMillis) {
 		List<String> lines = new ArrayList<>();
 		lines.add("§fWhere your coins came from");
