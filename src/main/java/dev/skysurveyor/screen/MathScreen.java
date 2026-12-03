@@ -267,7 +267,7 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 				copied.text(Component.literal("§aCopied"));
 			})));
 		}
-		bar.child(button("Close", b -> onClose()));
+		bar.child(button("Done", b -> onClose()));
 		return bar;
 	}
 
@@ -319,9 +319,8 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 	}
 
 	private static FlowLayout chip(String text, boolean on, List<String> tip, Runnable click) {
-		FlowLayout chip = RangeBar.chip(text, on, tip, () -> Guard.run("math chip", click));
-		if (!on) chip.surface(Surface.outline(CHIP_EDGE));
-		return chip;
+		// same look as the range bar (review 12-03)
+		return RangeBar.chip(text, on, tip, () -> Guard.run("math chip", click));
 	}
 
 	private ButtonComponent button(String text, Consumer<ButtonComponent> onPress) {

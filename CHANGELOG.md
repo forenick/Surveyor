@@ -4,6 +4,15 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.32
+
+- Calculator: Math is a button.
+- Math screen: Done instead of Close, chips look like the range bar's.
+- Event log and quick mark: Done instead of Close.
+- Journal: back buttons say ‹ All sessions and ‹ Stats.
+- Settings: options Ironman turns off are greyed and can't be changed.
+- Dropdown lists only react to a left click.
+
 ### 0.28.0-alpha.31
 
 - Stats: Where your coins came from, a bar per source with its items in the hover.

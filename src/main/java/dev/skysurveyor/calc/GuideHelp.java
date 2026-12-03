@@ -52,7 +52,7 @@ public final class GuideHelp {
 						"Every shaft after that makes them steadier."),
 				block("When a number looks wrong",
 						"Hover it under the list for what it is and how many shafts it comes from.",
-						"Click it and type your own. Right-click it to undo.",
+						"Click it and type your own. Click its yellow mark to undo.",
 						"Past shafts compares what your mined shafts made with what the list said.",
 						// a median flips once the new ones are the bigger half
 						minedShafts > 0 ? "New gear shows after about " + (minedShafts / 2 + 1) + " mined shafts."

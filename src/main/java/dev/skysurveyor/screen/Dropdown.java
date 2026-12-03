@@ -40,6 +40,8 @@ final class Dropdown {
 		item.verticalAlignment(VerticalAlignment.CENTER);
 		item.child(ScreenParts.label(text));
 		item.mouseDown().subscribe((event, doubleClick) -> {
+			// left only, like chips and rows
+			if (event.button() != 0) return false;
 			action.run();
 			return true;
 		});

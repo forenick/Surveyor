@@ -332,10 +332,10 @@ public class ScreenShots implements FabricClientGameTest {
 	// vanilla controls at its end, where mod keys sit. the mark key is only there for recorders or once bound
 	// calculator math: the chip opens the first row, a cell opens on that cell
 	private static void mathShots(ClientGameTestContext context, int scale) {
-		clickLabel(context, "Math");
+		clickButton(context, "Math");
 		context.waitTicks(10);
 		context.takeScreenshot("math-scale" + scale);
-		clickButton(context, "Close");
+		clickButton(context, "Done");
 		context.waitTicks(10);
 		hoverCell(context, "Peridot", 3);
 		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
@@ -385,7 +385,7 @@ public class ScreenShots implements FabricClientGameTest {
 			scrollIn(context, label("Your gear"), -6);
 			shot(context, "math-yours-scale" + scale);
 		}
-		clickButton(context, "Close");
+		clickButton(context, "Done");
 		context.waitTicks(10);
 	}
 
@@ -575,7 +575,7 @@ public class ScreenShots implements FabricClientGameTest {
 		// Entered is also a column header
 		scrollIn(context, label("Spawned in"), -60);
 		context.takeScreenshot("session-detail-scrolled-scale2");
-		hover(context, button("< All sessions"), "back button");
+		hover(context, button("‹ All sessions"), "back button");
 		shot(context, "session-back-hover-scale2");
 		parkCursor(context);
 
@@ -655,7 +655,7 @@ public class ScreenShots implements FabricClientGameTest {
 		click(context, label("Gems / shaft"), "Gems PB");
 		context.waitTicks(10);
 		context.takeScreenshot("stats-pb-open-scale2");
-		clickButton(context, "< Stats");
+		clickButton(context, "‹ Stats");
 		context.waitTicks(10);
 
 		click(context, button("Edit"), "Edit");

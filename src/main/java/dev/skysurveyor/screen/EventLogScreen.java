@@ -71,7 +71,7 @@ public final class EventLogScreen extends BaseOwoScreen<FlowLayout> implements M
 			minecraft.keyboardHandler.setClipboard(text(lines));
 			copied.text(Component.literal("§aCopied"));
 		}));
-		bar.child(button("Close", b -> onClose()));
+		bar.child(button("Done", b -> onClose()));
 		root.child(bar);
 
 		int textWidth = width - 2 * PADDING - 2 * 6 - 4;

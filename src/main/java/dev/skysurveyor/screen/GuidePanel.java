@@ -198,12 +198,15 @@ final class GuidePanel {
 					helpOpen = !helpOpen;
 					screen.rebuild(true);
 				})));
-		FlowLayout math = toggles(List.of(chip(MATH_CHIP, false,
-				List.of("§f" + MATH_CHIP, "§7Every sum behind the list, for one cell", "§8Click a cell to open it on that cell"), () -> openMath(null))));
+		// opens a screen, so a button not a chip (ui-system-v1)
+		ButtonComponent math = PackButton.button(Component.literal(MATH_CHIP), b -> openMath(null));
+		math.horizontalSizing(Sizing.fixed(font.width(MATH_CHIP) + 12));
+		math.verticalSizing(Sizing.fixed(14));
+		ScreenParts.applyTooltip(math, List.of(Component.literal("§fEvery sum behind the list")));
 		FlowLayout extra = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
 		extra.gap(RangeBar.GAP);
 		extra.verticalAlignment(VerticalAlignment.CENTER);
-		int extraWidth = chipWidth(font, MATH_CHIP) + 2 + RangeBar.GAP + chipWidth(font, HELP_CHIP) + 2;
+		int extraWidth = font.width(MATH_CHIP) + 12 + RangeBar.GAP + chipWidth(font, HELP_CHIP) + 2;
 		if (yours != null && anyTyped(yours)) {
 			IconButton reset = resetAll();
 			// apart from the chips
@@ -723,7 +726,7 @@ final class GuidePanel {
 		});
 		reset.verticalSizing(Sizing.fixed(14));
 		tip(reset, resetArmed ? List.of("§fReally reset all?", "§7Click again to undo every number you typed.", "§7This can't be undone")
-				: List.of("§fReset all", "§7Undo every number you typed", "§8Right-click one number to undo only that"));
+				: List.of("§fReset all", "§7Undo every number you typed", "§8Click a number's yellow mark to undo only that"));
 		return reset;
 	}
 

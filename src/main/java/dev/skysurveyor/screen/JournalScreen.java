@@ -610,7 +610,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	private String backText() {
-		return tab == Tab.STATS ? "< Stats" : "< All sessions";
+		return tab == Tab.STATS ? "‹ Stats" : "‹ All sessions";
 	}
 
 	private ButtonComponent tabButton(String name, Tab target) {

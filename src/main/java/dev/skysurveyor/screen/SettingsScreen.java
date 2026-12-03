@@ -986,9 +986,15 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			// .text() relayouts, only on a real change
 			if (!text.equals(lineText)) line.text(Component.literal(lineText = text));
 			extra.clearChildren();
+			// not used = looks and acts off
+			boolean active = unused == null;
 			switch (setting) {
-				case Choice<?> choice -> refreshChoice(choice);
+				case Choice<?> choice -> {
+					refreshChoice(choice);
+					dropButton.active(active);
+				}
 				case Setting.Number number -> {
+					field.setEditable(active);
 					double value = number.get().applyAsDouble(settings);
 					Double typed = number.parse(field.getValue());
 					// reset or hand edit, never while typing
@@ -1007,6 +1013,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 				}
 				case Setting.Toggle t -> {
 					toggle.on(t.get().test(settings));
+					toggle.active(active);
 					if (swatch != null && pendingColor == null) {
 						int rgb = t.swatch().get().applyAsInt(settings);
 						paintSwatch(rgb);
