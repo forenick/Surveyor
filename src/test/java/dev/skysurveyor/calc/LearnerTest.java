@@ -154,6 +154,33 @@ class LearnerTest {
 	}
 
 	// 8 shafts on JASP_1 at 11 ticks
+	// same routes, half the blocks: every layout he hasnt mined follows him (your-numbers-design.md 4.2)
+	@Test
+	void aSlowPlayerScalesEveryRoute() {
+		List<JournalEntry> quick = new ArrayList<>();
+		List<JournalEntry> slow = new ArrayList<>();
+		for (int i = 0; i < 3; i++) {
+			quick.add(mined(i * 1_000_000L, 0, 0.15));
+			slow.add(EntryBuilder.from(mined(i * 1_000_000L, 0, 0.15))
+					.mining(new MiningStats(700_000, 60_000, 500, 50, "magenta_stained_glass", 11.0, 4.0, 140_000, 0, 11.0)).build());
+		}
+		// 1 peridot shaft at 3/4 of his jasper ones: level = the middle of the 4
+		slow.add(EntryBuilder.from(mined(9_000_000L, 0, 0.15, "PERI_1"))
+				.mining(new MiningStats(700_000, 60_000, 375, 40, "green_stained_glass", 11.0, 4.0, 140_000, 0, 11.0)).build());
+		YourNumbers a = learn(List.of(new SessionSummary(1, quick)), Map.of());
+		YourNumbers b = learn(List.of(new SessionSummary(1, slow)), Map.of());
+		double route = Layouts.preset(a, DATA.layout("TOPA_1"), DATA);
+		assertEquals(route, Layouts.preset(b, DATA.layout("TOPA_1"), DATA), 1e-9, "same ticks + boost = same route");
+		assertEquals(a.level().value() / 2, b.level().value(), 1e-9);
+		assertEquals(4, b.level().basis());
+		assertEquals(a.layouts().get("TOPA_1").efficiency().value() / 2, b.layouts().get("TOPA_1").efficiency().value(), 1e-9);
+		// his 1 peridot shaft: 1 of 5 his, 4 of 5 the route for him
+		double own = Efficiency.shown(slow.getLast().mining());
+		double forHim = b.level().value() * Layouts.preset(b, DATA.layout("PERI_1"), DATA);
+		assertEquals((own + 4 * forHim) / 5, b.layouts().get("PERI_1").efficiency().value(), 1e-9);
+		assertEquals(forHim, b.layouts().get("PERI_1").scaled(), 1e-9);
+	}
+
 	@Test
 	void efficiencyPerLayout() {
 		List<JournalEntry> entries = new ArrayList<>();
@@ -171,22 +198,28 @@ class LearnerTest {
 		assertEquals(0.5, jasper.weight(), 1e-9);
 		assertEquals(8, jasper.seen());
 		assertEquals(1.0 / 3, numbers.layouts().get("PERI_1").weight(), 1e-9);
-		// never mined: the routes simulated efficiency at his ticks (research/20)
+		// never mined: the routes simulated efficiency at his ticks (research/20) x his level (nick 12-03)
+		// level = his shafts vs their layouts route, here all on jasper 1
+		double level = shown / Layouts.preset(numbers, DATA.layout("JASP_1"), DATA);
+		assertEquals(Source.TRACKED, numbers.level().source());
+		assertEquals(level, numbers.level().value(), 1e-9);
+		assertEquals(8, numbers.level().basis());
 		YourNumbers.LayoutNum crystal = numbers.layouts().get("JASP_C");
 		assertEquals(Source.CALCULATED, crystal.efficiency().source());
 		double crystalPreset = Layouts.preset(numbers, DATA.layout("JASP_C"), DATA);
-		assertEquals(crystalPreset, crystal.efficiency().value(), 1e-9);
+		assertEquals(level * crystalPreset, crystal.efficiency().value(), 1e-9);
 		assertEquals(crystalPreset, crystal.preset(), 1e-9);
-		assertEquals(Layouts.preset(numbers, DATA.layout("PERI_1"), DATA), numbers.layouts().get("PERI_1").efficiency().value(), 1e-9);
+		assertEquals(level * crystalPreset, crystal.scaled(), 1e-9);
+		assertEquals(level * Layouts.preset(numbers, DATA.layout("PERI_1"), DATA), numbers.layouts().get("PERI_1").efficiency().value(), 1e-9);
 		// crystals: typed per bp group, the old key per crystal layout does nothing
-		assertEquals(crystalPreset, numbers.layouts().get("PERI_C").efficiency().value(), 1e-9);
+		assertEquals(level * crystalPreset, numbers.layouts().get("PERI_C").efficiency().value(), 1e-9);
 		assertEquals(Source.SET, numbers.layouts().get("OPAL_C").efficiency().source());
 		assertEquals(0.4, numbers.layouts().get("OPAL_C").efficiency().value());
 		assertEquals("CRYS_9", DATA.layout("PERI_C").group());
 		assertEquals("CRYS_9", DATA.layout("JASP_C").group());
 		assertEquals("CRYS_6", DATA.layout("RUBY_C").group());
 		assertEquals("PERI_2", DATA.layout("PERI_2").group());
-		assertEquals(Layouts.preset(numbers, DATA.layout("JADE_1"), DATA), numbers.layouts().get("JADE_1").efficiency().value(), 1e-9);
+		assertEquals(level * Layouts.preset(numbers, DATA.layout("JADE_1"), DATA), numbers.layouts().get("JADE_1").efficiency().value(), 1e-9);
 		// typed for one layout. 700% is no efficiency, skipped
 		assertEquals(Source.SET, numbers.layouts().get("PERI_2").efficiency().source());
 		assertEquals(0.5, numbers.layouts().get("PERI_2").efficiency().value());
@@ -195,8 +228,11 @@ class LearnerTest {
 		// tracked from the 1st shaft on it (nick 11-26), 1 of 5 mixed w/ the route's (nick 12-03)
 		YourNumbers one = learn(List.of(new SessionSummary(1, entries.subList(0, 1))), Map.of());
 		assertEquals(Source.TRACKED, one.layouts().get("JASP_1").efficiency().source());
+		// his only shaft is the level too, so the route for him = that shaft
 		double jasperPreset = Layouts.preset(one, DATA.layout("JASP_1"), DATA);
-		assertEquals((shown + 4 * jasperPreset) / 5, one.layouts().get("JASP_1").efficiency().value(), 1e-9);
+		assertEquals(shown / jasperPreset, one.level().value(), 1e-9);
+		assertEquals(shown, one.layouts().get("JASP_1").efficiency().value(), 1e-9);
+		assertEquals(shown / jasperPreset * Layouts.preset(one, DATA.layout("TOPA_1"), DATA), one.layouts().get("TOPA_1").efficiency().value(), 1e-9);
 		assertEquals(shown, one.layouts().get("JASP_1").efficiency().tracked(), 1e-9);
 		assertEquals(1, one.layouts().get("JASP_1").efficiency().basis());
 		assertEquals(Source.CALCULATED, one.layouts().get("JASP_C").efficiency().source());
@@ -249,10 +285,14 @@ class LearnerTest {
 		assertEquals(0.7 * Layouts.preset(typed, DATA.layout("TOPA_1"), DATA) / mean, typed.layouts().get("TOPA_1").efficiency().value(), 1e-9);
 		assertEquals(shown, typed.layouts().get("JASP_1").efficiency().tracked(), 1e-9);
 		assertEquals(0.5, typed.layouts().get("PERI_2").efficiency().value());
+		assertEquals(Source.SET, typed.level().source());
+		assertEquals(0.7 / mean, typed.level().value(), 1e-9);
 
 		// nothing mined: the route's at the starting ticks + boost
 		YourNumbers none = learn(List.of(new SessionSummary(1, skips(1, 12, 100_000))), Map.of());
 		assertEquals(Layouts.preset(none, DATA.layout("PERI_2"), DATA), none.layouts().get("PERI_2").efficiency().value(), 1e-9);
+		assertEquals(Source.START, none.level().source());
+		assertEquals(1, none.level().value());
 		assertEquals(Source.START, none.num(NumberId.STEP_CLOSE).source());
 		assertEquals(0.875, none.get(NumberId.STEP_CLOSE));
 		assertEquals(0.985, none.get(NumberId.STEP_MOVES));

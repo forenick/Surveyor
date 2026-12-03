@@ -51,9 +51,19 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 	// weight = share of that gems shafts. seen of gemShafts, every shaft u have
 	// route = own blocks till the route is done, 0 = no limit
 	// preset = the routes simulated efficiency at ur ticks, null = no card
-	public record LayoutNum(Num efficiency, Num route, double weight, int seen, int gemShafts, Double preset) {
+	// level = ur efficiency vs the routes, the preset is scaled by it. null = no card
+	public record LayoutNum(Num efficiency, Num route, double weight, int seen, int gemShafts, Double preset, Num level) {
+		public LayoutNum(Num efficiency, Num route, double weight, int seen, int gemShafts, Double preset) {
+			this(efficiency, route, weight, seen, gemShafts, preset, null);
+		}
+
 		public LayoutNum(Num efficiency, Num route, double weight, int seen, int gemShafts) {
 			this(efficiency, route, weight, seen, gemShafts, null);
+		}
+
+		// the route as it counts for u, null = no card
+		public Double scaled() {
+			return Layouts.scaled(preset, level);
 		}
 
 		public LayoutNum(Num efficiency, double weight, int seen, int gemShafts) {
@@ -105,6 +115,14 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 
 	public Num num(NumberId id) {
 		return numbers.get(id);
+	}
+
+	// ur efficiency vs the routes, same for every layout. null = no layout w/ a card
+	public Num level() {
+		for (LayoutNum layout : layouts.values()) {
+			if (layout.level() != null) return layout.level();
+		}
+		return null;
 	}
 
 	public double get(NumberId id) {

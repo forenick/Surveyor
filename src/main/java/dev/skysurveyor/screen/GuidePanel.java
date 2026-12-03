@@ -742,7 +742,7 @@ final class GuidePanel {
 		for (NumberId.Segment segment : NumberId.Segment.values()) {
 			int rows = 0;
 			for (NumberId id : NumberId.values()) {
-				if (id.segment() == segment) rows++;
+				if (id.segment() == segment && onPage(id, yours)) rows++;
 			}
 			most = Math.max(most, rows);
 		}
@@ -757,7 +757,7 @@ final class GuidePanel {
 			}
 			int index = 0;
 			for (NumberId id : NumberId.values()) {
-				if (id.segment() != segment) continue;
+				if (id.segment() != segment || !onPage(id, yours)) continue;
 				panel.child(numberRow(id, yours, width - 12, index++));
 			}
 			for (int i = index; perRow == 3 && i < most; i++) panel.child(UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(ROW)));
@@ -949,6 +949,18 @@ final class GuidePanel {
 		return row(name, value, num, Layouts::parseRoute, "a block count, like 784", Layouts.routeKey(layout), width, index, lines);
 	}
 
+	// step costs: nobody knows theirs, the level does that job. shown while typed so u can undo (nick 12-03)
+	private static boolean onPage(NumberId id, YourNumbers yours) {
+		return (id != NumberId.STEP_CLOSE && id != NumberId.STEP_MOVES) || yours.num(id).source() == Source.SET;
+	}
+
+	// "The route's: 70.9% × your 98%", level not his = just the route
+	private static String routeLine(YourNumbers.LayoutNum mine) {
+		Num level = mine.level();
+		String route = "§8The route players use: " + Layouts.format(mine.preset());
+		return level == null || level.source() != Source.TRACKED ? route + " at your ticks" : route + " × your " + Format.percent(level.value());
+	}
+
 	private static List<String> layoutTip(String name, YourNumbers.LayoutNum mine, GameData.Layout layout, YourNumbers yours, ShaftNames names) {
 		Num num = mine.efficiency();
 		NumberId id = NumberId.EFFICIENCY;
@@ -969,8 +981,9 @@ final class GuidePanel {
 			case TRACKED -> {
 				lines.add("§aTracked §f" + value + " §8" + basis(num, false));
 				if (mine.preset() != null && num.basis() < Layouts.LAST_SHAFTS) {
-					lines.add("§8Your shafts here: " + Layouts.format(num.tracked()) + ", the route's: " + Layouts.format(mine.preset()));
+					lines.add("§8Your shafts here: " + Layouts.format(num.tracked()) + ", the route's for you: " + Layouts.format(mine.scaled()));
 					lines.add("§8Each shaft counts 1 of " + Layouts.LAST_SHAFTS + ", the route's fills the rest");
+					lines.add(routeLine(mine));
 				} else {
 					lines.add("§8Your newest " + Layouts.LAST_SHAFTS + " shafts here, whatever the range");
 				}
@@ -979,9 +992,10 @@ final class GuidePanel {
 				lines.add("§9Calculated §f" + value);
 				boolean typed = yours.num(id).source() == Source.SET;
 				if (mine.preset() != null) {
-					lines.add("§8Simulated on the route players use, at your ticks");
-					lines.add("§8and Step costs");
+					lines.add(routeLine(mine));
 					if (typed) lines.add("§8Scaled to the Efficiency you set");
+					else if (mine.level() != null && mine.level().source() == Source.TRACKED) lines.add("§8Your " + Format.percent(mine.level().value())
+							+ ": how your mined shafts compare with their routes");
 				} else {
 					lines.add("§8" + (typed ? "The Efficiency you set" : "Your Efficiency over all layouts") + ", at this gem's ticks");
 				}
@@ -1003,7 +1017,7 @@ final class GuidePanel {
 
 	private FlowLayout numberRow(NumberId id, YourNumbers yours, int width, int index) {
 		Num num = yours.num(id);
-		List<String> tip = rowTip(id, num, yours.fiesta());
+		List<String> tip = rowTip(id, num, yours);
 		String name = id.displayName();
 		// the spawn gem tile named it, now this does (review 11-27)
 		if (id == NumberId.SPAWN_GEM) {
@@ -1204,7 +1218,8 @@ final class GuidePanel {
 		return (id == NumberId.COINS_PER_SPAWN ? "Your own after " + Learner.MIN_SPAWNS + " spawns " : "Your own once you mine a shaft ") + with;
 	}
 
-	private List<String> rowTip(NumberId id, Num num, YourNumbers.PerState fiesta) {
+	private List<String> rowTip(NumberId id, Num num, YourNumbers yours) {
+		YourNumbers.PerState fiesta = yours.fiesta();
 		List<String> lines = new ArrayList<>();
 		lines.add("§f" + id.displayName());
 		lines.addAll(wrap("§7", id.description()));
@@ -1225,6 +1240,11 @@ final class GuidePanel {
 		if (id == NumberId.EFFICIENCY && num.source() != Source.START) {
 			lines.add("§8Over every layout. Each layout has its own,");
 			lines.add("§8under Efficiency per layout");
+			Num level = yours.level();
+			if (level != null && level.source() == Source.TRACKED) {
+				lines.add("§8One you mined under " + Layouts.LAST_SHAFTS + " times leans on its route,");
+				lines.add("§8scaled to you: " + Format.percent(level.value()) + " of the route's");
+			}
 		}
 		switch (num.source()) {
 			case SET -> {

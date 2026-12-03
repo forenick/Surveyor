@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.39
+
+- Calculator: layouts you haven't mined 5 times follow your own efficiency, not only the public route's.
+- Calculator: the two Step cost rows show only when you typed one.
+
 ### 0.28.0-alpha.38
 
 - Calculator: Freeze after is also tracked from shafts you left alive at 50 Cold or more, not only from freezing.

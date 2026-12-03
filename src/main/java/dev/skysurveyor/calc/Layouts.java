@@ -147,6 +147,31 @@ public final class Layouts {
 		return perRoute.isEmpty() ? null : perRoute.values().stream().mapToDouble(Double::doubleValue).average().orElseThrow();
 	}
 
+	// ur efficiency vs the routes: typed Efficiency / the mean route, else the middle of
+	// shaft / its layouts route over the mined shafts, else 1. null = no cards
+	// routes alone are 1 players step costs, same for every1 (nick 12-03, your-numbers-design.md 4.2)
+	static Num level(YourNumbers n, List<JournalEntry> mined, Double mean, GameData data) {
+		if (mean == null || mean <= 0) return null;
+		if (n.num(NumberId.EFFICIENCY).source() == Source.SET) return new Num(n.get(NumberId.EFFICIENCY) / mean, Source.SET, null, 0, null);
+		List<Double> found = new ArrayList<>();
+		for (JournalEntry entry : mined) {
+			Double efficiency = Efficiency.shown(entry.mining());
+			GameData.Layout layout = data.layout(entry.shaftId());
+			Double preset = layout == null ? null : preset(n, layout, data);
+			if (efficiency != null && Double.isFinite(efficiency) && preset != null && preset > 0) found.add(efficiency / preset);
+		}
+		if (found.isEmpty()) return new Num(1, Source.START, null, 0, null);
+		double level = Stats.median(found);
+		return new Num(level, Source.TRACKED, level, found.size(), "shafts");
+	}
+
+	// the route as it counts for u. null = no card, level null = as is
+	static Double scaled(Double preset, Num level) {
+		if (preset == null) return null;
+		// 100% = nonstop
+		return level == null ? preset : Math.min(1, preset * level.value());
+	}
+
 	// n shafts of LAST_SHAFTS are urs, the rest the preset (nick 12-03)
 	static double blend(double tracked, int basis, double preset) {
 		int own = Math.min(basis, LAST_SHAFTS);
@@ -156,8 +181,8 @@ public final class Layouts {
 	// n = every other number, ticks in. mined = the shafts behind the mining numbers,
 	// everMined = every mined shaft oldest first, allTime = every shaft
 	// per group (a layout, crystals per bp): typed, tracked from MIN_SHAFTS on it mixed w/ the preset
-	// till LAST_SHAFTS, else the preset, else ur Efficiency
-	// a typed Efficiency scales the presets (its the mean) + beats tracked layouts
+	// till LAST_SHAFTS, else the preset, else ur Efficiency. the preset = the route x ur level
+	// a typed Efficiency is the level (its the mean route) + beats tracked layouts
 	static Map<String, LayoutNum> learn(YourNumbers n, List<JournalEntry> mined, List<JournalEntry> everMined, List<JournalEntry> allTime,
 			Map<String, Double> typed, GameData data) {
 		boolean typedLevel = n.num(NumberId.EFFICIENCY).source() == Source.SET;
@@ -182,7 +207,7 @@ public final class Layouts {
 			perGem.merge(layout.gem(), 1, Integer::sum);
 		}
 
-		Double mean = presetMean(n, data);
+		Num level = level(n, mined, presetMean(n, data), data);
 		Map<String, LayoutNum> out = new LinkedHashMap<>();
 		for (GameData.Layout layout : data.layouts()) {
 			GameData.Gem gem = data.gem(layout.gem());
@@ -193,15 +218,14 @@ public final class Layouts {
 			String unit = mine == null ? null : "shafts";
 			Double set = typed.get(typedKey(layout));
 			Double preset = preset(n, layout, data);
+			Double route = scaled(preset, level);
 			Num num;
 			if (set != null && NumberId.EFFICIENCY.valid(set)) {
 				num = new Num(set, Source.SET, tracked, basis, unit);
 			} else if (!typedLevel && basis >= MIN_SHAFTS) {
-				num = new Num(preset == null ? tracked : blend(tracked, basis, preset), Source.TRACKED, tracked, basis, unit);
-			} else if (preset != null && typedLevel && mean != null && mean > 0) {
-				num = new Num(n.get(NumberId.EFFICIENCY) * preset / mean, Source.CALCULATED, tracked, basis, unit);
-			} else if (preset != null) {
-				num = new Num(preset, Source.CALCULATED, tracked, basis, unit);
+				num = new Num(route == null ? tracked : blend(tracked, basis, route), Source.TRACKED, tracked, basis, unit);
+			} else if (route != null) {
+				num = new Num(route, Source.CALCULATED, tracked, basis, unit);
 			} else {
 				num = new Num(n.get(NumberId.EFFICIENCY), Source.CALCULATED, tracked, basis, unit);
 			}
@@ -209,7 +233,7 @@ public final class Layouts {
 			int here = seen.getOrDefault(layout.id(), 0);
 			// even till MIN_GEM_SHAFTS, variant odds unconfirmed
 			double weight = ofGem >= MIN_GEM_SHAFTS ? (double) here / ofGem : 1.0 / data.layoutsOf(layout.gem()).size();
-			out.put(layout.id(), new LayoutNum(num, route(layout, routes.get(routeGroup(layout)), typed), weight, here, ofGem, preset));
+			out.put(layout.id(), new LayoutNum(num, route(layout, routes.get(routeGroup(layout)), typed), weight, here, ofGem, preset, preset == null ? null : level));
 		}
 		return out;
 	}

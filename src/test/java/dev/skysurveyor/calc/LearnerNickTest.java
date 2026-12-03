@@ -30,6 +30,8 @@ class LearnerNickTest {
 			System.out.println("== " + range.displayName() + ", spawn gem " + numbers.spawnGem());
 			FreezeClock.Prior cold = Learner.freezePrior(input);
 			System.out.println("  freeze after from: " + (cold == null ? "nothing" : cold.mix()));
+			YourNumbers.Num level = numbers.level();
+			System.out.printf("  level vs the routes: %s%n", level == null ? "none" : String.format("%.3f %s from %d", level.value(), level.source(), level.basis()));
 			PriceRules rules = new PriceRules(files.prices()::get, MoneySettings.DEFAULTS, ItemIds.bundled(Map.of()), TextPatterns.defaults());
 			CorpseLootTable.Value wiki = CorpseLootTable.value(CorpseLootTable.defaults().of("Umber"), row -> {
 				Double each = rules.each(row.name());
@@ -45,10 +47,10 @@ class LearnerNickTest {
 				numbers.fiesta().of(id).forEach((state, n) -> System.out.printf("      %-26s %10s  %-10s %s%s%n", state.displayName(),
 						id.format(n.num().value()), n.num().source(), n.from() == null ? "" : "from " + n.from().displayName(), n.pool() ? "pool" : ""));
 			}
-			numbers.layouts().forEach((id, layout) -> System.out.printf("  %-8s %7s  %-10s %s weight %4.0f%% (%d of %d)  own %s from %d%n", id,
+			numbers.layouts().forEach((id, layout) -> System.out.printf("  %-8s %7s  %-10s %s weight %4.0f%% (%d of %d)  own %s from %d  route %s%n", id,
 					NumberId.EFFICIENCY.format(layout.efficiency().value()), layout.efficiency().source(), GameData.defaults().layout(id).group(), layout.weight() * 100,
 					layout.seen(), layout.gemShafts(), layout.efficiency().tracked() == null ? "-" : NumberId.EFFICIENCY.format(layout.efficiency().tracked()),
-					layout.efficiency().basis()));
+					layout.efficiency().basis(), layout.preset() == null ? "-" : Layouts.format(layout.preset())));
 		}
 	}
 }
