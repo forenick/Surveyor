@@ -19,7 +19,6 @@ import io.wispforest.owo.ui.core.CursorStyle;
 import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.OwoUIAdapter;
-import io.wispforest.owo.ui.core.Positioning;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.UIComponent;
@@ -77,7 +76,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	private static final int INDENT = 10;
 	// roomy, caxton fonts run wider
 	private static final int DROP_PAD = 18;
-	private static final int DROP_ITEM = 12;
 	private static final String ARROW = " §7▾";
 	private static final String DEFAULT_TAG = " §8(default)";
 	private static final int SWATCH = 12;
@@ -885,33 +883,19 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		FlowLayout dropdownList(ButtonComponent anchor) {
 			Choice<?> choice = (Choice<?>) setting;
 			FlowLayout items = UIContainers.verticalFlow(Sizing.content(), Sizing.content());
-			int listWidth = anchor.width();
-			for (Option<?> option : choice.options()) listWidth = Math.max(listWidth, font.width(option.label() + DEFAULT_TAG) + 12);
+			int listWidth = Dropdown.width(anchor.width(), font, choice.options().stream().map(o -> o.label() + DEFAULT_TAG).toList());
 			fillList(items, choice, listWidth);
-			FlowLayout panel = UIContainers.verticalFlow(Sizing.content(), Sizing.content());
-			panel.surface(JournalScreen.OVERLAY);
-			panel.padding(Insets.of(2));
-			panel.child(items);
-			int listHeight = choice.options().size() * DROP_ITEM + 4;
-			int top = anchor.y() + anchor.height();
-			if (top + listHeight > height - PADDING && anchor.y() - listHeight >= PADDING) top = anchor.y() - listHeight;
-			int left = Math.max(PADDING, anchor.x() + anchor.width() - listWidth - 4);
-			panel.positioning(Positioning.absolute(left - PADDING, top - PADDING));
-			return panel;
+			return Dropdown.under(items, choice.options().size(), listWidth, Dropdown.Anchor.of(anchor), height, PADDING);
 		}
 
 		private <T> void fillList(FlowLayout items, Choice<T> choice, int listWidth) {
 			T value = choice.get().apply(settings);
 			for (Option<T> option : choice.options()) {
 				boolean picked = option.value().equals(value);
-				FlowLayout item = new HoverFlow(Sizing.fixed(listWidth), Sizing.fixed(DROP_ITEM), HoverFlow.SMALL);
-				item.padding(Insets.horizontal(5));
-				item.verticalAlignment(VerticalAlignment.CENTER);
-				item.child(label((picked ? "§e" : "§f") + option.label() + (choice.isDefault(option) ? DEFAULT_TAG : "")));
-				item.mouseDown().subscribe((event, doubleClick) -> {
+				String text = (picked ? "§e" : "§f") + option.label() + (choice.isDefault(option) ? DEFAULT_TAG : "");
+				FlowLayout item = Dropdown.item(Sizing.fixed(listWidth), Dropdown.ITEM, text, () -> {
 					closeDropdown();
 					if (!picked) apply(s -> choice.set().apply(s, option.value()));
-					return true;
 				});
 				// pane lists them all already
 				if (!pane()) listTips.put(item, split("§f" + option.label() + "\n§7" + option.tip()));

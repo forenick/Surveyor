@@ -65,7 +65,6 @@ final class GuidePanel {
 	private static final int TILES_NARROW = 2;
 	private static final int TILE_MIN = 100;
 	private static final int ROW = 13;
-	private static final int GEM_ITEM = 12;
 	private static final int BOX = 46;
 	private static final int ICON = 5;
 	// narrower = segments stack
@@ -101,10 +100,7 @@ final class GuidePanel {
 	private String refocus;
 	// spawn gem list open, button spot from the build before
 	private boolean gemOpen;
-	private int gemX;
-	private int gemY;
-	private int gemWidth;
-	private int gemHeight;
+	private Dropdown.Anchor gemAnchor;
 
 	private static final class Field {
 		final java.util.function.Function<String, Double> parse;
@@ -1070,10 +1066,7 @@ final class GuidePanel {
 		String text = gem == null ? "§fTracked" : (picked ? "§e" : names.colorCode(gem)) + names.name(gem);
 		ButtonComponent button = PackButton.button(Component.literal(text + " §7▾"), b -> {
 			gemOpen = !gemOpen;
-			gemX = b.x();
-			gemY = b.y();
-			gemWidth = b.width();
-			gemHeight = b.height();
+			gemAnchor = Dropdown.Anchor.of(b);
 			screen.rebuild(true);
 		});
 		button.horizontalSizing(Sizing.fixed(widest + 10));
@@ -1099,33 +1092,17 @@ final class GuidePanel {
 		for (GameData.Gem g : GameData.defaults().gems()) {
 			items.add(new String[]{g.code(), (g.code().equals(picked) ? "§e" : names.colorCode(g.code())) + names.name(g.code())});
 		}
-		int listWidth = gemWidth;
-		for (String[] item : items) listWidth = Math.max(listWidth, font.width(item[1]) + 12);
+		int listWidth = Dropdown.width(gemAnchor.width(), font, items.stream().map(item -> item[1]).toList());
 		FlowLayout list = UIContainers.verticalFlow(Sizing.content(), Sizing.content());
 		for (String[] item : items) {
-			FlowLayout entry = new HoverFlow(Sizing.fixed(listWidth), Sizing.fixed(GEM_ITEM), HoverFlow.SMALL);
-			entry.padding(Insets.horizontal(5));
-			entry.verticalAlignment(VerticalAlignment.CENTER);
-			entry.child(label(item[1]));
 			String code = item[0];
-			entry.mouseDown().subscribe((event, doubleClick) -> {
+			list.child(Dropdown.item(Sizing.fixed(listWidth), Dropdown.ITEM, item[1], () -> {
 				gemOpen = false;
 				if (!java.util.Objects.equals(code, picked)) Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withSpawnGem(code)));
 				screen.rebuild(true);
-				return true;
-			});
-			list.child(entry);
+			}));
 		}
-		FlowLayout panel = UIContainers.verticalFlow(Sizing.content(), Sizing.content());
-		panel.surface(JournalScreen.OVERLAY);
-		panel.padding(Insets.of(2));
-		panel.child(list);
-		int listHeight = items.size() * GEM_ITEM + 4;
-		int top = gemY + gemHeight;
-		if (top + listHeight > screen.height - JournalScreen.PADDING) top = Math.max(JournalScreen.PADDING, gemY - listHeight);
-		int left = Math.max(JournalScreen.PADDING, gemX + gemWidth - listWidth - 4);
-		panel.positioning(Positioning.absolute(left - JournalScreen.PADDING, top - JournalScreen.PADDING));
-		root.child(panel);
+		root.child(Dropdown.under(list, items.size(), listWidth, gemAnchor, screen.height, JournalScreen.PADDING));
 	}
 
 	boolean gemsOpen() {

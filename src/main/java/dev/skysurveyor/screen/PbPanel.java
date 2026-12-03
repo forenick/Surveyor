@@ -495,24 +495,13 @@ final class PbPanel {
 		// owo cant content-size a vertical scroll, idk why
 		int needed = items.children().stream().mapToInt(c -> c instanceof HoverFlow ? DROPDOWN_ITEM : DROPDOWN_HEADING).sum();
 		KeptScroll scroll = screen.scroll(Sizing.fixed(listWidth), Sizing.fixed(Math.max(40, Math.min(needed, room - 4))), items);
-		FlowLayout panel = UIContainers.verticalFlow(Sizing.content(), Sizing.content());
-		panel.surface(JournalScreen.OVERLAY);
-		panel.padding(Insets.of(2));
-		panel.child(scroll);
+		FlowLayout panel = Dropdown.panel(scroll);
 		panel.positioning(Positioning.absolute(dropdownAnchor.x() - JournalScreen.PADDING, top - JournalScreen.PADDING));
 		return panel;
 	}
 
 	private FlowLayout dropdownItem(String text, boolean on, Runnable action) {
-		FlowLayout item = new HoverFlow(Sizing.fill(100), Sizing.fixed(DROPDOWN_ITEM), HoverFlow.SMALL);
-		item.padding(Insets.horizontal(4));
-		item.verticalAlignment(VerticalAlignment.CENTER);
-		item.child(label((on ? "§e" : "§f") + text));
-		item.mouseDown().subscribe((event, doubleClick) -> {
-			action.run();
-			return true;
-		});
-		return item;
+		return Dropdown.item(Sizing.fill(100), DROPDOWN_ITEM, (on ? "§e" : "§f") + text, action);
 	}
 
 	private void setShaft(String code) {

@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.25
+
+- No changes in game.
+
 ### 0.28.0-alpha.24
 
 - No changes in game.
