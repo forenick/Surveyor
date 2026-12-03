@@ -4,6 +4,14 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.30
+
+- Calculator: a number the box can't read stays in red, and its hover says what the box takes.
+- Calculator: click the yellow mark to undo a number you typed.
+- Calculator: number boxes grow with wider fonts.
+- Calculator: spawn gem button in white, the gem's colour on a square before it.
+- Calculator: Average spawn hover says it's the middle of your spawn times, not the HUD's average.
+
 ### 0.28.0-alpha.29
 
 - Calculator: Your numbers, Efficiency per layout, Route blocks per layout and Past shafts are always there. Click a title to fold it.

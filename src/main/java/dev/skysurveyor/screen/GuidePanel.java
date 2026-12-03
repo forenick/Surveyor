@@ -2,6 +2,7 @@ package dev.skysurveyor.screen;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -67,8 +68,13 @@ final class GuidePanel {
 	private static final int TILES_NARROW = 2;
 	private static final int TILE_MIN = 100;
 	private static final int ROW = 13;
-	private static final int BOX = 46;
+	private static final int BOX_MIN = 46;
 	private static final int ICON = 5;
+	// click room round the yellow mark
+	private static final int ICON_SLOT = ICON + 4;
+	// widest values a box shows, bold packs run wider
+	private static final String[] BOX_SAMPLES = {"888.8k", "8m 88s", "88:88", "88.8%"};
+	private static final int MISS_MIN = 30;
 	// narrower = segments stack
 	private static final int SEGMENT_MIN = 230;
 	private static final int TIP_WIDTH = 220;
@@ -96,6 +102,8 @@ final class GuidePanel {
 	private boolean keepArmed;
 	// off by more = yellow. display choice
 	private static final double PAST_OFF = 0.10;
+	// text a box couldnt read, kept so u see why. key -> text
+	private final Map<String, String> unread = new HashMap<>();
 	// key of the box to focus after the rebuild
 	private String refocus;
 	// spawn gem list open, button spot from the build before
@@ -885,7 +893,7 @@ final class GuidePanel {
 			row.child(label("§7List §f" + Coins.format(line.predicted())));
 			row.child(label("§7Made §6" + Coins.format(line.made())));
 			LabelComponent diff = label((Math.abs(line.off()) > PAST_OFF ? "§e" : "§7") + (line.off() >= 0 ? "+" : "-") + Format.percent(Math.abs(line.off())));
-			diff.horizontalSizing(Sizing.fixed(30));
+			diff.horizontalSizing(Sizing.fixed(Math.max(MISS_MIN, font().width("-88%") + 4)));
 			row.child(diff);
 			panel.child(row);
 			index++;
@@ -907,7 +915,7 @@ final class GuidePanel {
 			case SET -> {
 				lines.add("§eSet by you §f" + value);
 				if (soFar != null) lines.add(soFar);
-				lines.add("§8Right-click to undo");
+				lines.add("§8Click the yellow mark to undo");
 			}
 			case TRACKED -> {
 				lines.add("§aTracked §f" + value + " §8" + basis(num, false));
@@ -934,7 +942,7 @@ final class GuidePanel {
 			lines.add(inside < worth.freeze() - 1 ? "§7Done after §f" + NumberId.FREEZE.format(inside) + "§7, you freeze at " + NumberId.FREEZE.format(worth.freeze())
 					: "§7You freeze before it is done");
 		}
-		return row(name, value, num, Layouts::parseRoute, Layouts.routeKey(layout), width, index, lines);
+		return row(name, value, num, Layouts::parseRoute, "a block count, like 784", Layouts.routeKey(layout), width, index, lines);
 	}
 
 	private static List<String> layoutTip(String name, YourNumbers.LayoutNum mine, GameData.Layout layout, YourNumbers yours, ShaftNames names) {
@@ -952,7 +960,7 @@ final class GuidePanel {
 			case SET -> {
 				lines.add("§eSet by you §f" + value);
 				if (soFar != null) lines.add(soFar);
-				lines.add("§8Right-click to undo");
+				lines.add("§8Click the yellow mark to undo");
 			}
 			case TRACKED -> {
 				lines.add("§aTracked §f" + value + " §8" + basis(num, false));
@@ -1004,9 +1012,11 @@ final class GuidePanel {
 					: "§7" + id.format(num.value()) + " of your shafts are " + names.colorCode(gem) + names.name(gem));
 			tip.add(at, picked ? "§eSpawn gem picked by you, pick Tracked to undo" : "§8Click the gem to pick your own");
 			ButtonComponent button = gemButton(gem, picked);
+			UIComponent swatch = swatch(gem);
 			FlowLayout row = row(name, id.format(num.value()), num, id.typeable() ? id : null, Fiesta.typedKey(id, yours.fiesta().now()),
-					width - button.horizontalSizing().get().value - 4, index, tip);
-			row.child(1, button);
+					width - button.horizontalSizing().get().value - SWATCH - 8, index, tip);
+			row.child(1, swatch);
+			row.child(2, button);
 			return row;
 		}
 		return row(name, id.format(num.value()), num, id.typeable() ? id : null, Fiesta.typedKey(id, yours.fiesta().now()), width, index, tip);
@@ -1018,7 +1028,8 @@ final class GuidePanel {
 		Font font = Minecraft.getInstance().font;
 		int widest = font.width("Tracked ▾");
 		for (GameData.Gem g : GameData.defaults().gems()) widest = Math.max(widest, font.width(names.name(g.code()) + " ▾"));
-		String text = gem == null ? "§fTracked" : (picked ? "§e" : names.colorCode(gem)) + names.name(gem);
+		// gem colour on grey reads badly, its on the swatch
+		String text = gem == null ? "§fTracked" : (picked ? "§e" : "§f") + names.name(gem);
 		ButtonComponent button = PackButton.button(Component.literal(text + " §7▾"), b -> {
 			gemOpen = !gemOpen;
 			gemAnchor = Dropdown.Anchor.of(b);
@@ -1027,6 +1038,16 @@ final class GuidePanel {
 		button.horizontalSizing(Sizing.fixed(widest + 10));
 		button.verticalSizing(Sizing.fixed(ROW - 1));
 		return button;
+	}
+
+	// gem colour before the button, empty for tracked w/o a gem
+	private static UIComponent swatch(String gem) {
+		FlowLayout swatch = UIContainers.horizontalFlow(Sizing.fixed(SWATCH), Sizing.fixed(SWATCH));
+		if (gem != null) {
+			int rgb = ShaftNames.defaults().rgb(gem);
+			swatch.surface(Surface.flat(0xFF000000 | rgb).and(Surface.outline(0xFF000000)));
+		}
+		return swatch;
 	}
 
 	// list over everything, a click outside closes it
@@ -1074,41 +1095,74 @@ final class GuidePanel {
 
 	// parseAs null = not typeable, plain text
 	private FlowLayout row(String name, String text, Num num, NumberId parseAs, String key, int width, int index, List<String> tip) {
-		return row(name, text, num, parseAs == null ? null : (java.util.function.Function<String, Double>) parseAs::parse, key, width, index, tip);
+		return row(name, text, num, parseAs == null ? null : (java.util.function.Function<String, Double>) parseAs::parse,
+				parseAs == null ? null : parseAs.hint(), key, width, index, tip);
 	}
 
-	private FlowLayout row(String name, String text, Num num, java.util.function.Function<String, Double> parseAs, String key, int width, int index,
-			List<String> tip) {
+	private FlowLayout row(String name, String text, Num num, java.util.function.Function<String, Double> parseAs, String hint, String key, int width,
+			int index, List<String> tip) {
 		FlowLayout row = new HoverFlow(Sizing.fill(100), Sizing.fixed(ROW), HoverFlow.ROW);
 		row.verticalAlignment(VerticalAlignment.CENTER);
 		row.gap(4);
 		row.padding(Insets.horizontal(2));
 		if (index % 2 == 1) row.surface(Surface.flat(0x08FFFFFF));
-		LabelComponent title = label(clip(name, width - BOX - ICON - 14));
+		int box = box();
+		LabelComponent title = label(clip(name, width - box - ICON_SLOT - 14));
 		title.horizontalSizing(Sizing.expand());
 		row.child(title);
+		String bad = parseAs == null ? null : unread.get(key);
 		if (parseAs != null) {
-			TextBoxComponent box = UIComponents.textBox(Sizing.fixed(BOX));
-			box.verticalSizing(Sizing.fixed(ROW - 1));
-			box.setMaxLength(12);
-			box.text(text);
+			TextBoxComponent field = UIComponents.textBox(Sizing.fixed(box));
+			field.verticalSizing(Sizing.fixed(ROW - 1));
+			field.setMaxLength(12);
+			field.text(bad != null ? bad : text);
 			// argb in 26.2, w/o alpha its invisible. trust me
-			box.setTextColor(num.source() == Source.SET ? 0xFFFFFF55 : 0xFFFFFFFF);
-			fields.add(new Field(parseAs, key, box, box.getValue()));
-			row.child(box);
+			field.setTextColor(bad != null ? 0xFFFF5555 : num.source() == Source.SET ? 0xFFFFFF55 : 0xFFFFFFFF);
+			fields.add(new Field(parseAs, key, field, field.getValue()));
+			row.child(field);
 			row.mouseDown().subscribe((event, doubleClick) -> {
-				if (event.button() != 1 || num.source() != Source.SET) return false;
-				reset(key);
+				if (event.button() != 1 || num.source() != Source.SET && bad == null) return false;
+				// unread text goes first, a 2nd right-click undoes the number
+				if (bad != null) dropUnread(key);
+				else reset(key);
 				return true;
 			});
 		} else {
 			LabelComponent value = label("§7" + text);
-			value.horizontalSizing(Sizing.fixed(BOX));
+			value.horizontalSizing(Sizing.fixed(box));
 			row.child(value);
 		}
-		row.child(icon(num.source()));
+		UIComponent mark = iconSlot(num.source());
+		row.child(mark);
+		if (bad != null) {
+			tip = new ArrayList<>(tip);
+			tip.add(0, "§cCan't read \"" + bad + "\"");
+			tip.add(1, "§7Takes " + hint);
+			tip.add(2, "§8Empty it or right-click to put the number back");
+			tip.add(3, "");
+		}
 		tip(row, tip);
+		if (parseAs != null && num.source() == Source.SET) {
+			ScreenParts.clickable(mark, "guide undo", () -> reset(key));
+			ScreenParts.applyTooltip(mark, List.of(Component.literal("§fClick to undo")));
+		}
 		return row;
+	}
+
+	private static int box() {
+		int widest = 0;
+		for (String sample : BOX_SAMPLES) widest = Math.max(widest, font().width(sample));
+		// edit box keeps 4 px each side
+		return Math.max(BOX_MIN, widest + 10);
+	}
+
+	// wider than the mark so its easy to click
+	private static UIComponent iconSlot(Source source) {
+		FlowLayout slot = UIContainers.horizontalFlow(Sizing.fixed(ICON_SLOT), Sizing.fixed(ROW));
+		slot.horizontalAlignment(HorizontalAlignment.CENTER);
+		slot.verticalAlignment(VerticalAlignment.CENTER);
+		slot.child(icon(source));
+		return slot;
 	}
 
 	// one line if all 3 share the older shafts
@@ -1159,7 +1213,7 @@ final class GuidePanel {
 			if (num.source() == Source.CALCULATED) lines.add("§8" + ownOnce(id, fiesta.now()));
 			if (num.source() == Source.SET) {
 				if (num.tracked() != null) lines.add("§aTracked §f" + id.format(num.tracked()) + " §8" + basis(num, false));
-				lines.add("§8Right-click to undo");
+				lines.add("§8Click the yellow mark to undo");
 			}
 			return lines;
 		}
@@ -1172,7 +1226,7 @@ final class GuidePanel {
 			case SET -> {
 				lines.add("§eSet by you §f" + value);
 				if (num.tracked() != null) lines.add("§aTracked §f" + id.format(num.tracked()) + " §8" + basis(num, false));
-				lines.add("§8Right-click to undo");
+				lines.add("§8Click the yellow mark to undo");
 			}
 			case TRACKED -> {
 				lines.add("§aTracked §f" + value + " §8" + basis(num, false));
@@ -1219,7 +1273,7 @@ final class GuidePanel {
 
 	private static final Map<Source, Look> LOOKS = new EnumMap<>(Map.of(
 			Source.TRACKED, new Look("From your own shafts", new String[] {".###.", "#####", "#####", "#####", ".###."}, 0xFF55FF55),
-			Source.SET, new Look("You typed it, right-click it to undo", new String[] {"..#..", ".###.", "#####", ".###.", "..#.."},
+			Source.SET, new Look("You typed it, click it to undo", new String[] {"..#..", ".###.", "#####", ".###.", "..#.."},
 					0xFFFFFF55),
 			Source.START, new Look("Used until enough is tracked", new String[] {".###.", "#...#", "#...#", "#...#", ".###."},
 					0xFFAAAAAA),
@@ -1249,19 +1303,36 @@ final class GuidePanel {
 		return icon;
 	}
 
+	private void dropUnread(String key) {
+		fields.clear();
+		unread.remove(key);
+		screen.rebuild(true);
+	}
+
 	private void reset(String key) {
 		// else saveTyped puts unsaved text back
 		fields.clear();
+		unread.remove(key);
 		Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withTyped(key, null)));
 		screen.rebuild(true);
 	}
 
-	// bad text = dropped
+	// bad text stays in the box in red, empty puts the number back
 	void saveTyped() {
 		for (Field field : fields) {
 			String text = field.box.getValue();
-			Double value = text.equals(field.shown) ? null : field.parse.apply(text);
-			if (value != null) Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withTyped(field.key, value)));
+			if (text.equals(field.shown)) continue;
+			if (text.isBlank()) {
+				unread.remove(field.key);
+				continue;
+			}
+			Double value = field.parse.apply(text);
+			if (value == null) {
+				unread.put(field.key, text);
+				continue;
+			}
+			unread.remove(field.key);
+			Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withTyped(field.key, value)));
 		}
 		fields.clear();
 	}

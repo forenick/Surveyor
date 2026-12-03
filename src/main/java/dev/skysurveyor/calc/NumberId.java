@@ -7,7 +7,7 @@ import dev.skysurveyor.util.Format;
 
 // keys saved in config.json, never rename
 public enum NumberId {
-	SPAWN("spawn", "Average spawn", Segment.PLAY, Kind.SECONDS, "Mining time per shaft you spawn, like the HUD's Average spawn"),
+	SPAWN("spawn", "Average spawn", Segment.PLAY, Kind.SECONDS, "Mining time per shaft you spawn. The middle of your spawn times, so a slow session doesn't steer it. The HUD shows the average"),
 	NOT_MINING("not_mining", "Time per skip", Segment.PLAY, Kind.SECONDS,
 			"What a skipped shaft costs on top of the spawn: going in, looking around and back to your spot"),
 	BACK_MINED("back_mined", "Back after mining", Segment.PLAY, Kind.SECONDS,
@@ -148,6 +148,19 @@ public enum NumberId {
 		long whole = Math.round(value);
 		if (this == FREEZE || this == CAMPFIRE) return whole / 60 + ":" + String.format(Locale.ROOT, "%02d", whole % 60);
 		return Format.duration(whole * 1000);
+	}
+
+	// what parse takes, for the hover on a box it couldnt read
+	public String hint() {
+		return switch (kind) {
+			case SECONDS -> this == FREEZE ? "12:40 or 12m 40s, 1 to 120 minutes" : "1:44, 104 or 1m 44s";
+			case PERCENT -> this == SPREAD ? "16% or 16, up to 200%" : "64% or 64, up to 100%";
+			case COINS -> "1.4M, 500k or 1500";
+			case TICKS -> "a tick count from 1 to 200";
+			case DECIMAL -> "a number up to 100, like 2.5";
+			case ROUGH -> "a whole number up to 1000, like 109";
+			case FACTOR -> "a factor from 0.05 to 10, like 0.875";
+		};
 	}
 
 	// null = not a number this takes. "1:44", "104", "64%", "1.4M", "500k"

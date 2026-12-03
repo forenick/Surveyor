@@ -186,6 +186,23 @@ public class ScreenShots implements FabricClientGameTest {
 				context.takeScreenshot("guide-numbers-scale" + scale);
 				// below the fold on 3 + 4
 				if (scale == 2) {
+					// typed spawn: its yellow mark undoes
+					hover(context, sibling(label("Average spawn"), 2), "spawn mark");
+					context.waitTicks(5);
+					context.takeScreenshot("guide-undo-mark-scale" + scale);
+					// text the box cant read stays, red
+					click(context, sibling(label("Setup"), 1), "setup box");
+					backspace(context, 12);
+					context.getInput().typeChars("1.5 mil");
+					context.getInput().pressKey(GLFW.GLFW_KEY_ENTER);
+					context.waitTicks(10);
+					hoverLabel(context, "Setup");
+					context.waitTicks(5);
+					context.takeScreenshot("guide-unread-scale" + scale);
+					click(context, sibling(label("Setup"), 1), "setup box");
+					backspace(context, 12);
+					context.getInput().pressKey(GLFW.GLFW_KEY_ENTER);
+					context.waitTicks(10);
 					hoverLabel(context, "Gems per block");
 					context.waitTicks(5);
 					context.takeScreenshot("guide-number-scale" + scale);
