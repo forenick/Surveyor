@@ -15,6 +15,11 @@ public enum NumberId {
 	COINS_PER_SPAWN("coins_per_spawn", "Coins per spawn", Segment.PLAY, Kind.COINS, "Coins you mine in the tunnels while spawning a shaft"),
 	EFFICIENCY("efficiency", "Efficiency", Segment.PLAY, Kind.PERCENT,
 			"Blocks you break against nonstop mining, from your first gem block. The HUD's Efficiency"),
+	STEP_CLOSE("step_close", "Step cost, close blocks", Segment.PLAY, Kind.FACTOR,
+			"Time from one gem block to the next one close by, against one player's measured time. Lower is faster. Sets the "
+					+ "efficiency of layouts you haven't mined enough yet"),
+	STEP_MOVES("step_moves", "Step cost, moves", Segment.PLAY, Kind.FACTOR,
+			"The same for moves, a step of over 6 blocks. Lower is faster"),
 	SETUP("setup", "Setup", Segment.PLAY, Kind.SECONDS, "Time in a shaft before your first gem block: corpses, mobs, getting ready"),
 	BOOST("boost", "Boost time", Segment.PLAY, Kind.PERCENT, "Share of your mining time in Mining Speed Boost"),
 	LAPIS_LOOT("lapis_loot", "Lapis corpse loot", Segment.PLAY, Kind.COINS, "What a Lapis corpse's loot sells for, Pristine not counted"),
@@ -69,7 +74,9 @@ public enum NumberId {
 		COINS,
 		TICKS,
 		DECIMAL,
-		ROUGH
+		ROUGH,
+		// x a measured number, 0.875
+		FACTOR
 	}
 
 	private final String key;
@@ -126,7 +133,14 @@ public enum NumberId {
 			case TICKS -> Math.abs(value - Math.round(value)) < 0.05 ? Long.toString(Math.round(value)) : Format.decimal(value);
 			case DECIMAL -> Format.decimal(value);
 			case ROUGH -> Long.toString(Math.round(value));
+			case FACTOR -> factor(value);
 		};
+	}
+
+	// 0.875, 0.98, 1
+	private static String factor(double value) {
+		String text = String.format(Locale.ROOT, "%.3f", value);
+		return text.replaceAll("0+$", "").replaceAll("\\.$", "");
 	}
 
 	// 104 -> "1m 44s", 12:50 for the freeze
@@ -145,7 +159,7 @@ public enum NumberId {
 				case SECONDS -> parseSeconds(t);
 				case PERCENT -> plain(t.endsWith("%") ? t.substring(0, t.length() - 1) : t) / 100;
 				case COINS -> parseCoins(t);
-				case TICKS, DECIMAL, ROUGH -> plain(t.startsWith("x") ? t.substring(1) : t);
+				case TICKS, DECIMAL, ROUGH, FACTOR -> plain(t.startsWith("x") ? t.substring(1) : t);
 			};
 			return value == null || !valid(value) ? null : value;
 		} catch (NumberFormatException e) {
@@ -182,6 +196,8 @@ public enum NumberId {
 			case COINS -> value <= 1e12;
 			case DECIMAL -> value <= 100;
 			case ROUGH -> value <= 1000;
+			// display choice
+			case FACTOR -> value >= 0.05 && value <= 10;
 		};
 	}
 

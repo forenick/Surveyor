@@ -157,31 +157,33 @@ class LearnerTest {
 		assertEquals(0.5, jasper.weight(), 1e-9);
 		assertEquals(8, jasper.seen());
 		assertEquals(1.0 / 3, numbers.layouts().get("PERI_1").weight(), 1e-9);
-		// never mined: his level, same ticks
+		// never mined: the routes simulated efficiency at his ticks (research/20)
 		YourNumbers.LayoutNum crystal = numbers.layouts().get("JASP_C");
 		assertEquals(Source.CALCULATED, crystal.efficiency().source());
-		assertEquals(shown, crystal.efficiency().value(), 1e-9);
-		assertEquals(shown, numbers.layouts().get("PERI_1").efficiency().value(), 1e-9);
+		double crystalPreset = Layouts.preset(numbers, DATA.layout("JASP_C"), DATA);
+		assertEquals(crystalPreset, crystal.efficiency().value(), 1e-9);
+		assertEquals(crystalPreset, crystal.preset(), 1e-9);
+		assertEquals(Layouts.preset(numbers, DATA.layout("PERI_1"), DATA), numbers.layouts().get("PERI_1").efficiency().value(), 1e-9);
 		// crystals: typed per bp group, the old key per crystal layout does nothing
-		assertEquals(shown, numbers.layouts().get("PERI_C").efficiency().value(), 1e-9);
+		assertEquals(crystalPreset, numbers.layouts().get("PERI_C").efficiency().value(), 1e-9);
 		assertEquals(Source.SET, numbers.layouts().get("OPAL_C").efficiency().source());
 		assertEquals(0.4, numbers.layouts().get("OPAL_C").efficiency().value());
 		assertEquals("CRYS_9", DATA.layout("PERI_C").group());
 		assertEquals("CRYS_9", DATA.layout("JASP_C").group());
 		assertEquals("CRYS_6", DATA.layout("RUBY_C").group());
 		assertEquals("PERI_2", DATA.layout("PERI_2").group());
-		// other ticks: through the share of the time mining
-		double level = shown * ShaftModel.toShare(numbers, 4000, DATA);
-		assertEquals(level / ShaftModel.toShare(numbers, 3000, DATA), numbers.layouts().get("JADE_1").efficiency().value(), 1e-9);
+		assertEquals(Layouts.preset(numbers, DATA.layout("JADE_1"), DATA), numbers.layouts().get("JADE_1").efficiency().value(), 1e-9);
 		// typed for one layout. 700% is no efficiency, skipped
 		assertEquals(Source.SET, numbers.layouts().get("PERI_2").efficiency().source());
 		assertEquals(0.5, numbers.layouts().get("PERI_2").efficiency().value());
 		assertEquals(Source.CALCULATED, numbers.layouts().get("CITR_1").efficiency().source());
 
-		// tracked from the 1st shaft on it (nick 11-26)
+		// tracked from the 1st shaft on it (nick 11-26), 1 of 5 mixed w/ the route's (nick 12-03)
 		YourNumbers one = learn(List.of(new SessionSummary(1, entries.subList(0, 1))), Map.of());
 		assertEquals(Source.TRACKED, one.layouts().get("JASP_1").efficiency().source());
-		assertEquals(shown, one.layouts().get("JASP_1").efficiency().value(), 1e-9);
+		double jasperPreset = Layouts.preset(one, DATA.layout("JASP_1"), DATA);
+		assertEquals((shown + 4 * jasperPreset) / 5, one.layouts().get("JASP_1").efficiency().value(), 1e-9);
+		assertEquals(shown, one.layouts().get("JASP_1").efficiency().tracked(), 1e-9);
 		assertEquals(1, one.layouts().get("JASP_1").efficiency().basis());
 		assertEquals(Source.CALCULATED, one.layouts().get("JASP_C").efficiency().source());
 
@@ -194,7 +196,7 @@ class LearnerTest {
 
 		// route: the simulated count till 2 shafts left w/ cold to spare. these 8 ended at the cold
 		assertEquals(Source.CALCULATED, jasper.route().source());
-		assertEquals(1864, jasper.route().value());
+		assertEquals(1645, jasper.route().value());
 		List<JournalEntry> early = new ArrayList<>(entries);
 		early.add(leftEarly(9_000_000L, 700, -60, "BYE"));
 		early.add(leftEarly(10_000_000L, 900, -95, "BYE"));
@@ -209,14 +211,14 @@ class LearnerTest {
 		// typed 0 = no limit, a bad one skipped
 		assertEquals(Source.SET, routes.layouts().get("CITR_1").route().source());
 		assertEquals(0, routes.layouts().get("CITR_1").route().value());
-		assertEquals(1261, routes.layouts().get("ONYX_1").route().value());
-		// crystals: no limit till 2 crystal shafts left early, then every crystal has it
-		assertEquals(Source.START, routes.layouts().get("PERI_C").route().source());
-		assertEquals(0, routes.layouts().get("PERI_C").route().value());
+		assertEquals(1404, routes.layouts().get("ONYX_1").route().value());
+		// crystals: 1 public route till 2 crystal shafts left early, then every crystal has his
+		assertEquals(Source.CALCULATED, routes.layouts().get("PERI_C").route().source());
+		assertEquals(1250, routes.layouts().get("PERI_C").route().value());
 		List<JournalEntry> crystals = List.of(EntryBuilder.from(leftEarly(0, 1_018, -78, "BYE")).shaftId("JASP_C").build(),
 				EntryBuilder.from(leftEarly(1_000_000L, 1_107, -89, "BYE")).shaftId("JASP_C").build());
 		YourNumbers ownRoute = learn(List.of(new SessionSummary(1, crystals.subList(0, 1))), Map.of());
-		assertEquals(Source.START, ownRoute.layouts().get("JASP_C").route().source());
+		assertEquals(Source.CALCULATED, ownRoute.layouts().get("JASP_C").route().source());
 		assertEquals(1_018, ownRoute.layouts().get("JASP_C").route().tracked());
 		ownRoute = learn(List.of(new SessionSummary(1, crystals)), Map.of());
 		assertEquals(Source.TRACKED, ownRoute.layouts().get("OPAL_C").route().source());
@@ -225,15 +227,21 @@ class LearnerTest {
 		assertEquals(true, Layouts.isRouteKey("route_CRYS"));
 		assertEquals(false, Layouts.isRouteKey("route_cole"));
 
+		// a typed Efficiency is the mean of the presets, each layout keeps its place
 		YourNumbers typed = learn(List.of(new SessionSummary(1, entries)), Map.of("efficiency", 0.7, "efficiency_PERI_2", 0.5));
 		assertEquals(Source.CALCULATED, typed.layouts().get("JASP_1").efficiency().source());
-		assertEquals(0.7, typed.layouts().get("JASP_1").efficiency().value(), 1e-9);
+		double mean = Layouts.presetMean(typed, DATA);
+		assertEquals(0.7 * Layouts.preset(typed, DATA.layout("JASP_1"), DATA) / mean, typed.layouts().get("JASP_1").efficiency().value(), 1e-9);
+		assertEquals(0.7 * Layouts.preset(typed, DATA.layout("TOPA_1"), DATA) / mean, typed.layouts().get("TOPA_1").efficiency().value(), 1e-9);
 		assertEquals(shown, typed.layouts().get("JASP_1").efficiency().tracked(), 1e-9);
 		assertEquals(0.5, typed.layouts().get("PERI_2").efficiency().value());
 
-		// nothing mined: the starting value
+		// nothing mined: the route's at the starting ticks + boost
 		YourNumbers none = learn(List.of(new SessionSummary(1, skips(1, 12, 100_000))), Map.of());
-		assertEquals(DATA.start("efficiency"), none.layouts().get("PERI_2").efficiency().value(), 1e-9);
+		assertEquals(Layouts.preset(none, DATA.layout("PERI_2"), DATA), none.layouts().get("PERI_2").efficiency().value(), 1e-9);
+		assertEquals(Source.START, none.num(NumberId.STEP_CLOSE).source());
+		assertEquals(0.875, none.get(NumberId.STEP_CLOSE));
+		assertEquals(0.985, none.get(NumberId.STEP_MOVES));
 		// 12 skips: 4 PERI_1, 8 JADE_1. peridot under 10 = even
 		assertEquals(1.0 / 3, none.layouts().get("PERI_1").weight(), 1e-9);
 		assertEquals(1.0, none.layouts().get("JADE_1").weight(), 1e-9);

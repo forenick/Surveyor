@@ -54,6 +54,9 @@ class ShaftModelTest {
 		// research/16: wiki table at his prices, 5.80 rolls
 		v.put(NumberId.KEY_LOOT, 2_989_000.0);
 		v.put(NumberId.EXTRA_ROLL, 0.302);
+		// not in guide_model.py, layout presets only
+		v.put(NumberId.STEP_CLOSE, 0.875);
+		v.put(NumberId.STEP_MOVES, 0.985);
 		return v;
 	}
 
@@ -303,9 +306,11 @@ class ShaftModelTest {
 
 	@Test
 	void gemLayouts() {
-		assertEquals(784, DATA.layout("CITR_1").route());
-		// crystals: no simulated count, no limit till his own
-		assertEquals(0, DATA.layout("PERI_C").route());
+		// koenigs public routes (research/20 sheet)
+		assertEquals(1346, DATA.layout("CITR_1").route());
+		assertEquals(1250, DATA.layout("PERI_C").route());
+		assertEquals(1.079, DATA.layout("TOPA_1").card().moves());
+		for (GameData.Layout layout : DATA.layouts()) assertEquals(true, layout.card() != null, layout.id());
 		assertEquals("PERI", DATA.layout("PERI_2").gem());
 		assertEquals("2", DATA.layout("PERI_2").variant());
 		assertEquals(24, DATA.layouts().size());

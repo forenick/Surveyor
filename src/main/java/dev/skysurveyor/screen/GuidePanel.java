@@ -1005,12 +1005,23 @@ final class GuidePanel {
 			}
 			case TRACKED -> {
 				lines.add("§aTracked §f" + value + " §8" + basis(num, false));
-				lines.add("§8Your newest " + Layouts.LAST_SHAFTS + " shafts here, whatever the range");
+				if (mine.preset() != null && num.basis() < Layouts.LAST_SHAFTS) {
+					lines.add("§8Your shafts here: " + Layouts.format(num.tracked()) + ", the route's: " + Layouts.format(mine.preset()));
+					lines.add("§8Each shaft counts 1 of " + Layouts.LAST_SHAFTS + ", the route's fills the rest");
+				} else {
+					lines.add("§8Your newest " + Layouts.LAST_SHAFTS + " shafts here, whatever the range");
+				}
 			}
 			default -> {
 				lines.add("§9Calculated §f" + value);
 				boolean typed = yours.num(id).source() == Source.SET;
-				lines.add("§8" + (typed ? "The Efficiency you set" : "Your Efficiency over all layouts") + ", at this gem's ticks");
+				if (mine.preset() != null) {
+					lines.add("§8Simulated on the route players use, at your ticks");
+					lines.add("§8and Step costs");
+					if (typed) lines.add("§8Scaled to the Efficiency you set");
+				} else {
+					lines.add("§8" + (typed ? "The Efficiency you set" : "Your Efficiency over all layouts") + ", at this gem's ticks");
+				}
 				if (typed) lines.add("§8Undo the Efficiency you set to use tracked ones");
 				else lines.add("§8Tracked once you mine a shaft here");
 				if (soFar != null) lines.add(soFar);

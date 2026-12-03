@@ -449,8 +449,8 @@ public final class MathSheet {
 			Num eff = n.layouts().get(c.layout().id()).efficiency();
 			String effName = Layouts.groupName(names, c.layout(), data) + " efficiency";
 			String hint = switch (eff.source()) {
-				case TRACKED -> "Middle of your last " + Layouts.LAST_SHAFTS + " mined shafts on this layout";
-				case CALCULATED -> "Your level on other layouts, for this gem's ticks";
+				case TRACKED -> "Your shafts on this layout, mixed with the route's until you have " + Layouts.LAST_SHAFTS;
+				case CALCULATED -> "Simulated on the route, at your ticks and Step costs";
 				default -> "";
 			};
 			lines.add(Sum.of(Part.of("Time mining"), Layouts.groupName(names, c.layout(), data) + " efficiency × nonstop ÷ with lost ticks",
@@ -909,6 +909,8 @@ public final class MathSheet {
 				+ " minutes. A skip is under " + Learner.SKIPPED_MILLIS / 60_000 + " minutes inside."))));
 		yourLine(lines, NumberId.COINS_PER_SPAWN, "coins mined outside shafts ÷ spawns, from " + Learner.MIN_SPAWNS + state, range);
 		yourLine(lines, NumberId.EFFICIENCY, "blocks against nonstop mining, from the 1st gem block, middle", mined);
+		yourLine(lines, NumberId.STEP_CLOSE, "× one player's measured time per close step, for the route's efficiency", "");
+		yourLine(lines, NumberId.STEP_MOVES, "× one player's measured time per move", "");
 		yourLine(lines, NumberId.SETUP, "entry to the 1st gem block, middle", mined);
 		yourLine(lines, NumberId.BOOST, "time in Mining Speed Boost ÷ mining time, middle", mined);
 		yourLine(lines, NumberId.LAPIS_LOOT, "average loot per Lapis corpse, Pristine out, from " + Learner.MIN_CORPSES, range);
@@ -942,8 +944,18 @@ public final class MathSheet {
 			YourNumbers.LayoutNum ln = n.layouts().get(c.layout().id());
 			lines.add(new Sub("Layout " + strip(c.name())));
 			String group = Layouts.groupName(names, c.layout(), data);
+			if (ln.preset() != null) {
+				lines.add(Sum.info(Part.of("Route's efficiency"),
+						"(boost ÷ (Ticks in boost + close in boost + moves) + rest ÷ (Ticks + close + moves)) ÷ nonstop, close and moves = "
+								+ "lost ticks per block on the simulated route × your Step costs",
+						List.of(Part.of("close " + two(c.layout().card().close()) + " × " + NumberId.STEP_CLOSE.format(n.get(NumberId.STEP_CLOSE)) + ", in boost "
+								+ two(c.layout().card().closeBoost()) + ", moves " + two(c.layout().card().moves()) + " × "
+								+ NumberId.STEP_MOVES.format(n.get(NumberId.STEP_MOVES)))),
+						Part.of(Layouts.format(ln.preset())), ln.preset()));
+			}
 			lines.add(Sum.info(Part.of("Efficiency"), "middle of your last " + Layouts.LAST_SHAFTS + " mined shafts on " + group + ", from "
-					+ Layouts.MIN_SHAFTS + ", else your level", List.of(Part.of(rests(ln.efficiency(), "every mined shaft"))),
+					+ Layouts.MIN_SHAFTS + (ln.preset() != null ? ", mixed with the route's until " + Layouts.LAST_SHAFTS + ", else the route's" : ", else your level"),
+					List.of(Part.of(rests(ln.efficiency(), "every mined shaft"))),
 					numPart(ln.efficiency(), Layouts.format(ln.efficiency().value()), group + " efficiency", ""), ln.efficiency().value()));
 			Num route = ln.route();
 			lines.add(Sum.info(Part.of("Route"), "middle of the last " + Layouts.LAST_SHAFTS + " you left with cold to spare (warmer than "

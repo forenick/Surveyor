@@ -50,7 +50,12 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 	// efficiency on the layouts own gem ticks, like the hud shows in it
 	// weight = share of that gems shafts. seen of gemShafts, every shaft u have
 	// route = own blocks till the route is done, 0 = no limit
-	public record LayoutNum(Num efficiency, Num route, double weight, int seen, int gemShafts) {
+	// preset = the routes simulated efficiency at ur ticks, null = no card
+	public record LayoutNum(Num efficiency, Num route, double weight, int seen, int gemShafts, Double preset) {
+		public LayoutNum(Num efficiency, Num route, double weight, int seen, int gemShafts) {
+			this(efficiency, route, weight, seen, gemShafts, null);
+		}
+
 		public LayoutNum(Num efficiency, double weight, int seen, int gemShafts) {
 			this(efficiency, new Num(0, Source.CALCULATED, null, 0, null), weight, seen, gemShafts);
 		}

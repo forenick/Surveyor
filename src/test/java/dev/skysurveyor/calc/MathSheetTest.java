@@ -37,7 +37,7 @@ class MathSheetTest {
 		layouts.put("PERI_2", new LayoutNum(eff(0.61, Source.SET), route(1300, Source.TRACKED), 24, 24, 76));
 		layouts.put("PERI_C", new LayoutNum(eff(0.58, Source.CALCULATED), route(0, Source.START), 21, 21, 76));
 		layouts.put("CITR_1", new LayoutNum(eff(0.66, Source.CALCULATED), route(784, Source.CALCULATED), 1, 1, 3));
-		layouts.put("CITR_2", new LayoutNum(eff(0.66, Source.CALCULATED), route(556, Source.CALCULATED), 1, 1, 3));
+		layouts.put("CITR_2", new LayoutNum(eff(0.66, Source.CALCULATED), route(1038, Source.CALCULATED), 1, 1, 3, 0.66));
 		layouts.put("CITR_C", new LayoutNum(eff(0.66, Source.CALCULATED), route(0, Source.START), 1, 1, 3));
 		layouts.put("TOPA_1", new LayoutNum(eff(0.6, Source.CALCULATED), route(1937, Source.CALCULATED), 6, 6, 6));
 		return base.withLayouts(layouts).withSpeed(new Num(10_900, Source.CALCULATED, null, 7, "shafts"));
@@ -188,6 +188,7 @@ class MathSheetTest {
 			assertEquals(n.get(num), line.value(), 0, num.name());
 		}
 		assertTrue(sheet.plain().contains("Layout Citrine 2"));
+		assertTrue(sheet.plain().contains("Route's efficiency"));
 	}
 
 	private static Sum last(MathSheet.Sheet sheet, String section, String name) {

@@ -4,6 +4,14 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.23
+
+- Calculator: layouts you haven't mined start from the eff% sheet's numbers for the public routes, at your own ticks and boost.
+- Calculator: your shafts on a layout mix in with that number until you have 5 there.
+- Calculator: Step cost numbers under Your numbers to tune those starting numbers.
+- Calculator: route lengths follow the public routes, crystals included.
+- Calculator: an Efficiency you set now keeps each layout's place above or below it.
+
 ### 0.28.0-alpha.22
 
 - Settings: the page no longer shifts when a dropdown opens.
