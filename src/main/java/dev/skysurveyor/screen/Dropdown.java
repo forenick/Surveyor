@@ -21,6 +21,10 @@ final class Dropdown {
 		static Anchor of(UIComponent c) {
 			return new Anchor(c.x(), c.y(), c.width(), c.height());
 		}
+
+		boolean contains(double px, double py) {
+			return px >= x && px < x + width && py >= y && py < y + height;
+		}
 	}
 
 	// widest label + item padding

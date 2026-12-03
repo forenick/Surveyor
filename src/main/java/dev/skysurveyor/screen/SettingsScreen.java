@@ -111,6 +111,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	// open dropdown, null = none
 	private Row openRow;
 	private FlowLayout openList;
+	private Dropdown.Anchor openAnchor;
 	private final Map<UIComponent, List<FormattedCharSequence>> listTips = new IdentityHashMap<>();
 	private LabelComponent bazaarAge;
 	private LabelComponent binsAge;
@@ -552,6 +553,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		closeDropdown();
 		if (same) return;
 		openRow = row;
+		openAnchor = Dropdown.Anchor.of(anchor);
 		openList = row.dropdownList(anchor);
 		root.child(openList);
 	}
@@ -560,6 +562,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		if (openList != null) root.removeChild(openList);
 		openRow = null;
 		openList = null;
+		openAnchor = null;
 		listTips.clear();
 	}
 
@@ -571,7 +574,8 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	@Override
 	public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
 		// its own button too, so that click closes it
-		if (openList != null && !overList(click.x(), click.y())) {
+		// a tall list can sit over its button, that click still closes
+		if (openList != null && (!overList(click.x(), click.y()) || openAnchor.contains(click.x(), click.y()))) {
 			closeDropdown();
 			return true;
 		}

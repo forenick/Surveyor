@@ -52,6 +52,8 @@ public final class LiveEffects {
 	private long lastUse = Long.MIN_VALUE / 2;
 	private int tick;
 	private boolean onSkyblock;
+	// tracker ticks first, handled after our scoreboard check
+	private List<String> pendingTab;
 	private ItemStack lastStack;
 	private int lastCount;
 	private int lastSlot = -1;
@@ -118,7 +120,7 @@ public final class LiveEffects {
 
 	// LiveTracker's lines, every 10 ticks
 	public void onTabList(List<String> tab) {
-		timers.onTab(System.currentTimeMillis(), onSkyblock, text.hasWidgets(tab), text.widget(tab));
+		pendingTab = tab;
 	}
 
 	public void onTick(Minecraft client) {
@@ -140,6 +142,11 @@ public final class LiveEffects {
 			Component footer = ((PlayerTabOverlayAccessor) client.gui.hud.getTabList()).skysurveyor$getFooter();
 			if (footer != null) timers.onFooter(now, text.footer(TextUtil.toLegacy(footer)));
 			screen(client);
+		}
+		if (pendingTab != null) {
+			List<String> tab = pendingTab;
+			pendingTab = null;
+			if (client.level != null) timers.onTab(now, onSkyblock, text.hasWidgets(tab), text.widget(tab));
 		}
 		if (loaded && (timers.version() != savedVersion || !timers.isEmpty() && onSkyblock && now - savedAt >= SAVE_EVERY_MILLIS)) {
 			save(now);

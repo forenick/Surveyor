@@ -146,6 +146,16 @@ class HudTest {
 	}
 
 	@Test
+	void pityMissingOnlyInTheMines() {
+		List<String> tab = List.of("Area: Dwarven Mines");
+		TabListParser.Pity pity = new TabListParser.Pity(1_500, 2_000);
+		assertTrue(TabListParser.pityMissing(tab, true, null));
+		assertFalse(TabListParser.pityMissing(tab, true, pity), "widget there");
+		assertFalse(TabListParser.pityMissing(tab, false, null), "no widget in shafts or elsewhere");
+		assertFalse(TabListParser.pityMissing(List.of(), true, null), "tab still loading");
+	}
+
+	@Test
 	void freezeInLine() {
 		Box box = HudLayout.defaults().boxes.get(2);
 		Line freeze = box.lines.get(1);

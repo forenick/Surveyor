@@ -4,9 +4,13 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.26
+
+- Small dropdown fixes.
+
 ### 0.28.0-alpha.25
 
-- No changes in game.
+- Dropdown lists all look and open the same way.
 
 ### 0.28.0-alpha.24
 

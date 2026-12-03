@@ -185,8 +185,7 @@ public final class LiveHud {
 
 	public void onTabList(List<String> lines) {
 		pity = tabList.pity(lines);
-		// widget only in the mines, not in shafts
-		pityNote.update(System.currentTimeMillis(), !lines.isEmpty() && tracker.inMiningArea() && pity == null);
+		pityNote.update(System.currentTimeMillis(), TabListParser.pityMissing(lines, tracker.inMiningArea(), pity));
 	}
 
 	// old island's number never lingers after a warp
