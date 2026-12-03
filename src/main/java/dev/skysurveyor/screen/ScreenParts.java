@@ -8,7 +8,9 @@ import java.util.function.Predicate;
 import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
+import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.CursorStyle;
+import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.ParentUIComponent;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
@@ -128,5 +130,26 @@ public final class ScreenParts {
 		if (component instanceof ParentUIComponent parent) {
 			for (UIComponent child : parent.children()) applyTooltip(child, tooltip);
 		}
+	}
+
+	// one tile look for the session view + the calculator (review 1.5)
+	static FlowLayout tile(Sizing width, String key, String value) {
+		FlowLayout tile = UIContainers.verticalFlow(width, Sizing.content());
+		tile.surface(PANEL);
+		tile.padding(Insets.of(5));
+		tile.gap(3);
+		tile.child(label("§7" + key));
+		tile.child(label(bold(value)));
+		return tile;
+	}
+
+	// a colour code resets bold, so bold after every one
+	static String bold(String value) {
+		return "§l" + value.replaceAll("(§[0-9a-fr])", "$1§l");
+	}
+
+	// what a tile needs, bold included
+	static int tileWidth(Font font, String key, String value) {
+		return Math.max(font.width("§7" + key), font.width(bold(value))) + 10;
 	}
 }

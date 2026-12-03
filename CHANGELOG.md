@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.43
+
+- Calculator: tiles look like the session view's and are only as wide as their text.
+- Calculator: a gem you haven't mined has the grey Starting value ring instead of a "?".
+
 ### 0.28.0-alpha.42
 
 - Calculator: folded panels stay folded after a restart.

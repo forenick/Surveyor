@@ -63,7 +63,6 @@ import static dev.skysurveyor.screen.ScreenParts.tip;
 final class GuidePanel {
 	// display choices, not game numbers
 	private static final int GAP = 5;
-	private static final int TILES = 4;
 	// all 4 dont fit
 	private static final int TILES_NARROW = 2;
 	private static final int TILE_MIN = 100;
@@ -420,7 +419,13 @@ final class GuidePanel {
 					case "name" -> {
 						// no mined shaft of it: ticks + efficiency are worked out, not his
 						boolean measured = Surveyor.GUIDE.cachedMeasured().contains(code);
-						box.child(label(names.colorCode(code) + row.gem().name() + (measured ? "" : " §8?")));
+						box.child(label(names.colorCode(code) + row.gem().name()));
+						// the starting value ring, "?" is only help (review 2.9)
+						if (!measured) {
+							UIComponent ring = icon(Source.START);
+							ring.margins(Insets.left(3));
+							box.child(ring);
+						}
 						List<String> lines = gemTip(row, yours, names, worth);
 						if (!measured) {
 							lines.add("");
@@ -733,13 +738,12 @@ final class GuidePanel {
 		return List.of("§7Hover a cell for how it adds up", "§7Click it for the math", "§7Click a number to type your own");
 	}
 
+	private record Tile(String name, String value, List<String> tip) {
+	}
+
 	private FlowLayout tiles(YourNumbers yours, ShaftModel.Guide worth, int inner) {
-		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
-		row.gap(GAP);
+		List<Tile> tiles = new ArrayList<>();
 		// freeze, campfire + spawn gem are in your numbers (review 11-27). no prices = fiesta only
-		int count = worth == null ? 1 : TILES;
-		int perRow = (inner - (count - 1) * GAP) / count >= TILE_MIN ? count : Math.min(count, TILES_NARROW);
-		int tileWidth = (inner - (perRow - 1) * GAP) / perRow;
 		if (worth != null) {
 			// green only is the headline, cells stay vs the best loop (nick 11-26, research/11 s18)
 			String leaving = Coins.format(worth.perHour(worth.greenOnly())) + " / h";
@@ -752,47 +756,53 @@ final class GuidePanel {
 			tip.add("§7A skipped shaft takes §f" + NumberId.SPAWN.format(cycle));
 			tip.add("§7A green one §f" + NumberId.FREEZE.format(worth.away()) + " §7more on average, way back counted");
 			if (!yours.ownPace()) tip.add("§8Starting values until your mining is tracked");
-			row.child(tile(tileWidth, "Leaving is worth", "§6" + leaving, tip));
-			row.child(tile(tileWidth, "Worth mining", "§f" + Format.percent(worth.minedShare()) + " §7of shafts",
+			tiles.add(new Tile("Leaving is worth", "§6" + leaving, tip));
+			tiles.add(new Tile("Worth mining", "§f" + Format.percent(worth.minedShare()) + " §7of shafts",
 					List.of("§fWorth mining " + Format.percent(worth.minedShare()), "§7Share of the shafts you spawn that are green:",
 							"§7each cell by how often you spawn that gem", "§7and get that many Lapis",
 							"§8Yellow ones too " + Format.percent(worth.minedShare() + worth.closeShare()))));
 			double adds = worth.perHour(worth.greenOnly() - worth.skipAll());
 			String addsText = (adds >= 0 ? "+" : "-") + Coins.format(Math.abs(adds)) + " / h";
-			row.child(tile(tileWidth, "Mining adds", (adds > 0 ? "§a" : "§7") + addsText,
+			tiles.add(new Tile("Mining adds", (adds > 0 ? "§a" : "§7") + addsText,
 					List.of("§fMining adds " + addsText, "§7What mining the green shafts adds per hour", "§7over skipping every shaft", "",
 							"§7Skip all §f" + Coins.format(worth.perHour(worth.skipAll())) + " / h", "§7Green ones mined §f" + Coins.format(worth.perHour(worth.greenOnly())) + " / h")));
 		}
 		long now = System.currentTimeMillis();
 		Fiesta.Reading fiesta = Surveyor.FIESTA.reading(now);
 		Long flask = Surveyor.flaskRunning() ? Surveyor.EFFECTS.left().get(Consumable.FIESTA_FLASK) : null;
-		// last takes the leftover px
-		int lastWidth = perRow == count ? inner - (count - 1) * (tileWidth + GAP) : tileWidth;
-		row.child(tile(lastWidth, "Mining Fiesta", FiestaText.tile(fiesta, flask), FiestaText.tip(fiesta, flask, now)));
-		if (perRow == count) return row;
+		tiles.add(new Tile("Mining Fiesta", FiestaText.tile(fiesta, flask), FiestaText.tip(fiesta, flask, now)));
+
+		// as wide as their text when all fit on one line (review 1.5)
+		int natural = (tiles.size() - 1) * GAP;
+		for (Tile t : tiles) natural += ScreenParts.tileWidth(font(), t.name(), t.value());
+		if (natural <= inner) {
+			FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
+			row.gap(GAP);
+			for (Tile t : tiles) row.child(tile(0, t.name(), t.value(), t.tip()));
+			return row;
+		}
+		int count = tiles.size();
+		int perRow = (inner - (count - 1) * GAP) / count >= TILE_MIN ? count : Math.min(count, TILES_NARROW);
+		int tileWidth = (inner - (perRow - 1) * GAP) / perRow;
 		FlowLayout rows = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		rows.gap(GAP);
-		List<UIComponent> tiles = List.copyOf(row.children());
 		FlowLayout current = null;
-		for (int i = 0; i < tiles.size(); i++) {
+		for (int i = 0; i < count; i++) {
 			if (i % perRow == 0) {
 				current = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 				current.gap(GAP);
 				rows.child(current);
 			}
-			row.removeChild(tiles.get(i));
-			current.child(tiles.get(i));
+			Tile t = tiles.get(i);
+			current.child(tile(tileWidth, t.name(), t.value(), t.tip()));
 		}
 		return rows;
 	}
 
+	// 0 = as wide as its text
 	private FlowLayout tile(int width, String name, String value, List<String> tip) {
-		FlowLayout tile = UIContainers.verticalFlow(Sizing.fixed(width), Sizing.content());
-		tile.surface(PANEL);
-		tile.padding(Insets.of(4, 4, 5, 5));
-		tile.gap(2);
-		tile.child(label("§7" + clip(name, width - 10)));
-		tile.child(label(clip(value, width - 10)));
+		FlowLayout tile = width == 0 ? ScreenParts.tile(Sizing.content(), name, value)
+				: ScreenParts.tile(Sizing.fixed(width), clip(name, width - 10), clip(value, width - 10));
 		tip(tile, tip);
 		return tile;
 	}

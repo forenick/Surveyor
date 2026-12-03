@@ -1949,19 +1949,9 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	private static FlowLayout tile(int width, String key, String value) {
-		FlowLayout tile = UIContainers.verticalFlow(Sizing.fixed(width), Sizing.content());
-		tile.surface(PANEL);
-		tile.padding(Insets.of(5));
-		tile.gap(3);
-		tile.child(label("§7" + key));
-		tile.child(label(bold(value)));
-		return tile;
+		return ScreenParts.tile(Sizing.fixed(width), key, value);
 	}
 
-	// color code resets bold, so bold goes after it
-	private static String bold(String value) {
-		return value.startsWith("§") && value.length() >= 2 ? value.substring(0, 2) + "§l" + value.substring(2) : "§l" + value;
-	}
 
 	private static FlowLayout column() {
 		FlowLayout column = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
