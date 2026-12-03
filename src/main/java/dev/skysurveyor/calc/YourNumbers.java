@@ -7,7 +7,9 @@ import java.util.Map;
 // fiesta = numbers per state, numbers has the one in use
 // layouts: id -> its efficiency, empty = one efficiency for all
 // speed = mining speed the ticks w/o own shafts came from, null = not known (math screen)
-public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState fiesta, Map<String, LayoutNum> layouts, Speed speed) {
+// mixes = numbers still part starting value (your-numbers-design.md 4.5), none once full
+public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState fiesta, Map<String, LayoutNum> layouts, Speed speed,
+		Map<NumberId, Mix> mixes) {
 	public enum Source {
 		TRACKED("Tracked", "§a"),
 		// typed
@@ -103,6 +105,10 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 	}
 
 	// from = scaled from (calculated). pool = pre-fiesta shafts (tracked)
+	// own count n of full, start fills the rest. value = the mix, also when typed over
+	public record Mix(double value, double start, int full) {
+	}
+
 	public record StateNum(Num num, Fiesta.State from, boolean pool) {
 	}
 
@@ -126,6 +132,11 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 		numbers = Map.copyOf(new EnumMap<>(numbers));
 		if (fiesta == null) fiesta = PerState.NONE;
 		layouts = layouts == null ? Map.of() : java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(layouts));
+		mixes = mixes == null ? Map.of() : Map.copyOf(mixes);
+	}
+
+	public YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState fiesta, Map<String, LayoutNum> layouts, Speed speed) {
+		this(numbers, spawnGem, fiesta, layouts, speed, Map.of());
 	}
 
 	public YourNumbers(Map<NumberId, Num> numbers, String spawnGem) {
@@ -137,11 +148,20 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 	}
 
 	public YourNumbers withLayouts(Map<String, LayoutNum> value) {
-		return new YourNumbers(numbers, spawnGem, fiesta, value, speed);
+		return new YourNumbers(numbers, spawnGem, fiesta, value, speed, mixes);
 	}
 
 	public YourNumbers withSpeed(Speed value) {
-		return new YourNumbers(numbers, spawnGem, fiesta, layouts, value);
+		return new YourNumbers(numbers, spawnGem, fiesta, layouts, value, mixes);
+	}
+
+	public YourNumbers withMixes(Map<NumberId, Mix> value) {
+		return new YourNumbers(numbers, spawnGem, fiesta, layouts, speed, value);
+	}
+
+	// null = not mixed (any more)
+	public Mix mix(NumberId id) {
+		return mixes.get(id);
 	}
 
 	public Num num(NumberId id) {

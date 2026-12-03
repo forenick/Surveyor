@@ -1388,14 +1388,20 @@ final class GuidePanel {
 				lines.add("§8scaled to you: " + Format.percent(level.value()) + " of the route's");
 			}
 		}
+		YourNumbers.Mix mix = yours.mix(id);
 		switch (num.source()) {
 			case SET -> {
 				lines.add("§eSet by you §f" + value);
-				if (num.tracked() != null) lines.add("§aTracked §f" + id.format(num.tracked()) + " §8" + basis(num, false));
+				// mixed: what undo gives
+				if (num.tracked() != null) lines.add("§aTracked §f" + id.format(mix != null ? mix.value() : num.tracked()) + " §8" + basis(num, false));
 				lines.add("§8Click the yellow mark to undo");
 			}
 			case TRACKED -> {
 				lines.add("§aTracked §f" + value + " §8" + basis(num, false));
+				if (mix != null && num.tracked() != null) {
+					lines.add("§8Yours " + id.format(num.tracked()) + " " + basis(num, false) + ",");
+					lines.add("§8the starting value " + id.format(mix.start()) + " fills the rest until " + mix.full());
+				}
 				if (ALL_TIME.contains(id)) lines.add("§8From every shaft you have, whatever the range");
 				FreezeClock.Prior cold = id == NumberId.FREEZE ? Surveyor.GUIDE.cachedFreeze() : null;
 				if (cold != null) {
@@ -1407,7 +1413,9 @@ final class GuidePanel {
 			}
 			case START -> {
 				lines.add("§7Starting value §f" + value);
-				lines.add("§8" + startHint(id));
+				// a known spawn gem starts at the last block rule (your-numbers-design.md 4.5)
+				lines.add("§8" + (id == NumberId.SPAWN_GEM && yours.spawnGem() != null ? "The last block you mine makes its gem's shaft this likely"
+						: startHint(id)));
 			}
 			case CALCULATED -> {
 				lines.add("§9Calculated §f" + value);

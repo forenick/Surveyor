@@ -66,6 +66,10 @@ tick_factor = 30
 min_ticks = 4
 # 17 shaft types, weight 100 each (CW Glacite_Mineshafts). littlefoot's weight unconfirmed
 shaft_types = 17
+type_weight = 100
+# +650 for the type of the last block mined (CW Glacite_Mineshafts, research/12 line 46)
+# unconfirmed, fits his 12 of 39 peridot portals + 8 of 27 hand mined (research/14 line 111)
+last_block_weight = 650
 # always 2 corpses, 50% for a 3rd, perks add one, max 4 (CW Frozen_Corpses, research/11 s10)
 corpses_base = 2
 third_corpse = 0.5
@@ -80,8 +84,8 @@ flask_glossy = 2
 # starting values, not game numbers: used till ur own shafts give one
 start.spawn = 100
 start.not_mining = 30
-# leaving a mined shaft till mining in the tunnels again. nicks median 82 s over 8, 60 to 80 w/o 2 breaks
-start.back_mined = 70
+# leaving a mined shaft till mining in the tunnels again. was 70, 40 is safer (nick 12-03), his own middle 46 to 56 s
+start.back_mined = 40
 start.coins_per_spawn = 500000
 start.efficiency = 0.65
 # x nicks measured step costs, the eff% sheets defaults (nick 12-01). 1 = his costs as measured
@@ -106,7 +110,7 @@ start.freeze = 760
 start.extra_corpse = 0.25
 # 50 / 25 / 25 (CW Frozen_Corpses)
 start.lapis_share = 0.5
-# even odds, 1 in 17
+# even odds, 1 in 17. only while no spawn gem is known, else the last block rule (32%)
 start.spawn_gem = 0.0588
 # display choice, the public sheet's (v8, 12-03)
 start.close_call = 500000

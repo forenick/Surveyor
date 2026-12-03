@@ -45,6 +45,14 @@ class LearnerNickTest {
 			}, numbers.get(NumberId.EXTRA_ROLL));
 			System.out.printf("  wiki key corpse loot %.0f (%.0f a roll, %.2f rolls), no price: %s%n", wiki.worth(), wiki.perRoll(), wiki.rolls(),
 					wiki.unpriced());
+			// young numbers (your-numbers-design.md 4.5): before = his own count, he's past the old minimums
+			for (NumberId id : List.of(NumberId.SPAWN_GEM, NumberId.EXTRA_CORPSE, NumberId.LAPIS_SHARE, NumberId.BACK_MINED)) {
+				YourNumbers.Num num = numbers.num(id);
+				YourNumbers.Mix mix = numbers.mix(id);
+				System.out.printf("  young %-24s before %8s  now %8s  %s%n", id.displayName(), num.tracked() == null ? "start" : id.format(num.tracked()),
+						id.format(num.value()), (num.basis() + " " + (num.basisText() == null ? "" : num.basisText()) + (mix == null ? ", full" : " of " + mix.full()
+								+ ", start " + id.format(mix.start()))).strip());
+			}
 			for (NumberId id : NumberId.values()) {
 				YourNumbers.Num num = numbers.num(id);
 				System.out.printf("  %-30s %10s  %-10s %s%n", id.displayName(), id.format(num.value()), num.source(),

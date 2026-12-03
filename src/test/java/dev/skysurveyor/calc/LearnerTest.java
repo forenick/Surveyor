@@ -11,6 +11,7 @@ import dev.skysurveyor.calc.Fiesta.State;
 import dev.skysurveyor.calc.YourNumbers.Source;
 import dev.skysurveyor.calc.YourNumbers.StateNum;
 import dev.skysurveyor.detection.Corpse;
+import dev.skysurveyor.detection.CorpseLoot;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.EntryBuilder;
@@ -493,39 +494,158 @@ class LearnerTest {
 		List<MiningEntry> mining = List.of(new MiningEntry(1, session, session + 1, Map.of("Flawed Jade Gemstone", 1_000L), false, Map.of()));
 		YourNumbers numbers = learn(List.of(new SessionSummary(session, entries, mining, List.of())), Map.of());
 		assertEquals("PERI", numbers.spawnGem());
-		// skips() makes every 3rd peridot: 0, 3, 6 of 9
-		assertEquals(3.0 / 9, numbers.get(NumberId.SPAWN_GEM), 1e-9);
+		double rule = Learner.spawnRule(DATA);
+		// skips() makes every 3rd peridot: 0, 3, 6 of 9, the rule fills 11 of 20
+		assertEquals((3 + 11 * rule) / 20, numbers.get(NumberId.SPAWN_GEM), 1e-9);
+		assertEquals(3.0 / 9, numbers.num(NumberId.SPAWN_GEM).tracked(), 1e-9);
 		assertEquals(9, numbers.num(NumberId.SPAWN_GEM).basis());
-		// under 10 w/ a spawn block: old rule, gem mined most outside
+		// under 10 portals: gem mined most outside, its own 3 portals (9 peri, 10 + 11 jade)
 		List<JournalEntry> few = new ArrayList<>(skips.subList(0, 6));
 		for (int i = 6; i < 14; i++) few.add(entries.get(i));
 		numbers = learn(List.of(new SessionSummary(session, few, mining, List.of())), Map.of());
 		assertEquals("JADE", numbers.spawnGem());
-		assertEquals(14, numbers.num(NumberId.SPAWN_GEM).basis());
-		double jadeShare = numbers.get(NumberId.SPAWN_GEM);
-		// picked peri w/ old shafts only: jade's share carries over
+		assertEquals(3, numbers.num(NumberId.SPAWN_GEM).basis());
+		assertEquals((2 + 17 * rule) / 20, numbers.get(NumberId.SPAWN_GEM), 1e-9);
+		// picked peri: its own 3 (6 peri, 7 + 8 jade), nothing from jade
 		numbers = Learner.learn(new Learner.Input(List.of(new SessionSummary(session, few, mining, List.of())), e -> null, e -> 100_000.0, Map.of(),
 				0, TextPatterns.defaults(), null, null, null, 0, "PERI"), DATA);
 		assertEquals("PERI", numbers.spawnGem());
-		assertEquals(jadeShare, numbers.get(NumberId.SPAWN_GEM), 1e-9);
+		assertEquals((1 + 17 * rule) / 20, numbers.get(NumberId.SPAWN_GEM), 1e-9);
 
-		// picked jade: 3 spawns on it, so every gem's 12 spawns, 3 peri + 2 jade matched
+		// picked jade: its own 3, 2 matched. no lending from peridot (nick 12-03)
 		SessionSummary all = new SessionSummary(session, entries, mining, List.of());
 		numbers = Learner.learn(new Learner.Input(List.of(all), e -> null, e -> 100_000.0, Map.of(), 0, TextPatterns.defaults(), null, null,
 				null, 0, "JADE"), DATA);
 		assertEquals("JADE", numbers.spawnGem());
-		assertEquals(5.0 / 12, numbers.get(NumberId.SPAWN_GEM), 1e-9);
-		assertEquals(12, numbers.num(NumberId.SPAWN_GEM).basis());
-		// picked peridot w/ 9 spawns, still under 10
+		assertEquals((2 + 17 * rule) / 20, numbers.get(NumberId.SPAWN_GEM), 1e-9);
+		assertEquals(3, numbers.num(NumberId.SPAWN_GEM).basis());
+		// picked peridot = the tracked one
 		numbers = Learner.learn(new Learner.Input(List.of(all), e -> null, e -> 100_000.0, Map.of(), 0, TextPatterns.defaults(), null, null,
 				null, 0, "PERI"), DATA);
 		assertEquals("PERI", numbers.spawnGem());
-		assertEquals(5.0 / 12, numbers.get(NumberId.SPAWN_GEM), 1e-9);
+		assertEquals((3 + 11 * rule) / 20, numbers.get(NumberId.SPAWN_GEM), 1e-9);
 		// unknown code = tracked
 		numbers = Learner.learn(new Learner.Input(List.of(all), e -> null, e -> 100_000.0, Map.of(), 0, TextPatterns.defaults(), null, null,
 				null, 0, "NOPE"), DATA);
 		assertEquals("PERI", numbers.spawnGem());
-		assertEquals(3.0 / 9, numbers.get(NumberId.SPAWN_GEM), 1e-9);
+		assertEquals((3 + 11 * rule) / 20, numbers.get(NumberId.SPAWN_GEM), 1e-9);
+	}
+
+	// young numbers (your-numbers-design.md 4.5): n of full own, the starting value the rest
+	private static Learner.Input picked(List<JournalEntry> entries, Map<String, Double> typed, String gem) {
+		List<SessionSummary> sessions = entries.isEmpty() ? List.of() : List.of(new SessionSummary(1_000_000_000L, entries));
+		return new Learner.Input(sessions, e -> null, e -> 100_000.0, typed, 0, TextPatterns.defaults(), null, null, null, 0, gem);
+	}
+
+	// n skips, each a peridot portal on peridot, 1 lapis corpse + an extra corpse
+	private static List<JournalEntry> young(int n) {
+		List<JournalEntry> out = new ArrayList<>();
+		for (int i = 0; i < n; i++) {
+			out.add(EntryBuilder.entry().sessionId(1_000_000_000L).enteredAt(1_000_000_000L + i * 120_000L).durationMillis(10_000).searchMillis(100_000L)
+					.shaftId("PERI_1").spawnBlock("green_stained_glass").corpses(List.of(new Corpse("Lapis", false))).extraCorpses(1).build());
+		}
+		return out;
+	}
+
+	@Test
+	void theRuleIs750Of2350() {
+		assertEquals(750.0 / 2350, Learner.spawnRule(DATA), 1e-12);
+		assertEquals(0.75 * 0.5 + 0.25 * 0.25, Learner.mix(0.5, 3, 4, 0.25), 1e-12);
+		assertEquals(0.9, Learner.mix(0.9, 60, 50, 0.3), 1e-12);
+	}
+
+	@Test
+	void youngNumbersMixWithTheStartingValue() {
+		double rule = Learner.spawnRule(DATA);
+		// own is 100% on all three: value = n / full + (full - n) / full x start
+		int[] counts = {0, 1, 10, 15, 20, 30, 50, 100, 200};
+		for (int n : counts) {
+			YourNumbers numbers = Learner.learn(picked(young(n), Map.of(), "PERI"), DATA);
+			Source expect = n == 0 ? Source.START : Source.TRACKED;
+			assertEquals(expect, numbers.num(NumberId.EXTRA_CORPSE).source(), "extra " + n);
+			assertEquals(n >= 30 ? 1 : (n + (30 - n) * 0.25) / 30, numbers.get(NumberId.EXTRA_CORPSE), 1e-9, "extra " + n);
+			assertEquals(expect, numbers.num(NumberId.LAPIS_SHARE).source(), "lapis " + n);
+			assertEquals(n >= 200 ? 1 : (n + (200 - n) * 0.5) / 200, numbers.get(NumberId.LAPIS_SHARE), 1e-9, "lapis " + n);
+			assertEquals(expect, numbers.num(NumberId.SPAWN_GEM).source(), "spawn gem " + n);
+			assertEquals(n >= 20 ? 1 : (n + (20 - n) * rule) / 20, numbers.get(NumberId.SPAWN_GEM), 1e-9, "spawn gem " + n);
+			assertEquals(n > 0 && n < 30, numbers.mix(NumberId.EXTRA_CORPSE) != null, "extra mix " + n);
+			assertEquals(n > 0 && n < 200, numbers.mix(NumberId.LAPIS_SHARE) != null, "lapis mix " + n);
+			assertEquals(n > 0 && n < 20, numbers.mix(NumberId.SPAWN_GEM) != null, "spawn gem mix " + n);
+		}
+		// 1 count: own value + count kept for the hover
+		YourNumbers one = Learner.learn(picked(young(1), Map.of(), "PERI"), DATA);
+		assertEquals(1.0, one.num(NumberId.EXTRA_CORPSE).tracked(), 1e-9);
+		assertEquals(1, one.num(NumberId.EXTRA_CORPSE).basis());
+		assertEquals(0.25, one.mix(NumberId.EXTRA_CORPSE).start(), 1e-9);
+		assertEquals(30, one.mix(NumberId.EXTRA_CORPSE).full());
+		assertEquals(rule, one.mix(NumberId.SPAWN_GEM).start(), 1e-9);
+		assertEquals("portals", one.num(NumberId.SPAWN_GEM).basisText());
+		// no portal yet, gem picked: the rule as the starting value
+		YourNumbers none = Learner.learn(picked(List.of(), Map.of(), "PERI"), DATA);
+		assertEquals(Source.START, none.num(NumberId.SPAWN_GEM).source());
+		assertEquals(rule, none.get(NumberId.SPAWN_GEM), 1e-9);
+		// no gem known: even odds as b4
+		YourNumbers unknown = learn(List.of(), Map.of());
+		assertNull(unknown.spawnGem());
+		assertEquals(DATA.start("spawn_gem"), unknown.get(NumberId.SPAWN_GEM), 1e-9);
+	}
+
+	@Test
+	void aPickedGemDoesntBorrowOtherPortals() {
+		// 12 peridot portals, all on peridot, jade picked
+		YourNumbers numbers = Learner.learn(picked(young(12), Map.of(), "JADE"), DATA);
+		assertEquals("JADE", numbers.spawnGem());
+		assertEquals(Source.START, numbers.num(NumberId.SPAWN_GEM).source());
+		assertEquals(Learner.spawnRule(DATA), numbers.get(NumberId.SPAWN_GEM), 1e-9);
+	}
+
+	@Test
+	void theWayBackMixesWith40Seconds() {
+		long session = 1_000_000_000L;
+		for (int n : new int[] {0, 1, 5, 10, 12}) {
+			List<JournalEntry> entries = new ArrayList<>();
+			long at = session;
+			// every gap 100 s back + 100 s spawn
+			for (int i = 0; i <= n; i++) {
+				entries.add(EntryBuilder.from(mined(at, 0, 0.15)).sessionId(session).searchMillis(100_000L).build());
+				at += 760_000 + 100_000 + 100_000;
+			}
+			YourNumbers numbers = learn(List.of(new SessionSummary(session, entries)), Map.of());
+			assertEquals(40.0, DATA.start("back_mined"));
+			assertEquals(n == 0 ? Source.START : Source.TRACKED, numbers.num(NumberId.BACK_MINED).source(), "gaps " + n);
+			assertEquals(n >= 10 ? 100 : (n * 100 + (10 - n) * 40) / 10.0, numbers.get(NumberId.BACK_MINED), 1e-9, "gaps " + n);
+		}
+	}
+
+	@Test
+	void extraLootRollStaysOwnFrom20() {
+		List<JournalEntry> entries = new ArrayList<>();
+		for (int i = 0; i < 20; i++) {
+			CorpseLoot loot = new CorpseLoot("Lapis", i < 5, List.of(), 0);
+			entries.add(EntryBuilder.from(young(1).getFirst()).enteredAt(1_000_000_000L + i * 120_000L).corpses(List.of(new Corpse("Lapis", true)))
+					.loots(List.of(loot)).build());
+		}
+		YourNumbers few = learn(List.of(new SessionSummary(1_000_000_000L, entries.subList(0, 19))), Map.of());
+		assertEquals(Source.START, few.num(NumberId.EXTRA_ROLL).source());
+		assertNull(few.mix(NumberId.EXTRA_ROLL));
+		YourNumbers twenty = learn(List.of(new SessionSummary(1_000_000_000L, entries)), Map.of());
+		assertEquals(Source.TRACKED, twenty.num(NumberId.EXTRA_ROLL).source());
+		assertEquals(0.25, twenty.get(NumberId.EXTRA_ROLL), 1e-9);
+	}
+
+	@Test
+	void aTypedYoungNumberStillWins() {
+		Map<String, Double> typed = Map.of(NumberId.EXTRA_CORPSE.key(), 0.1, NumberId.SPAWN_GEM.key(), 0.2, NumberId.LAPIS_SHARE.key(), 0.4,
+				NumberId.BACK_MINED.key(), 30.0);
+		YourNumbers numbers = Learner.learn(picked(young(15), typed, "PERI"), DATA);
+		assertEquals(Source.SET, numbers.num(NumberId.EXTRA_CORPSE).source());
+		assertEquals(0.1, numbers.get(NumberId.EXTRA_CORPSE), 1e-9);
+		assertEquals(0.2, numbers.get(NumberId.SPAWN_GEM), 1e-9);
+		assertEquals(0.4, numbers.get(NumberId.LAPIS_SHARE), 1e-9);
+		assertEquals(30.0, numbers.get(NumberId.BACK_MINED), 1e-9);
+		// what undo gives stays next to it
+		assertEquals(1.0, numbers.num(NumberId.EXTRA_CORPSE).tracked(), 1e-9);
+		assertEquals((15 + 15 * 0.25) / 30, numbers.mix(NumberId.EXTRA_CORPSE).value(), 1e-9);
 	}
 
 	@Test
@@ -571,9 +691,13 @@ class LearnerTest {
 		all.addAll(inRange);
 		YourNumbers numbers = Learner.learn(new Learner.Input(List.of(new SessionSummary(recent, inRange)), e -> null, e -> 100_000.0, Map.of(), 0,
 				TextPatterns.defaults(), null, null, all), DATA);
+		// 32 shafts, past 30: own count
 		assertEquals(3.0 / 32, numbers.get(NumberId.EXTRA_CORPSE), 1e-9);
 		assertEquals(32, numbers.num(NumberId.EXTRA_CORPSE).basis());
-		assertEquals(52.0 / 64, numbers.get(NumberId.LAPIS_SHARE), 1e-9);
+		assertNull(numbers.mix(NumberId.EXTRA_CORPSE));
+		// 64 corpses of 200: (52 + 136 x 50%) / 200
+		assertEquals(0.6, numbers.get(NumberId.LAPIS_SHARE), 1e-9);
+		assertEquals(52.0 / 64, numbers.num(NumberId.LAPIS_SHARE).tracked(), 1e-9);
 		// range decides the rest
 		assertEquals(12, numbers.num(NumberId.SPAWN).basis());
 	}
@@ -645,21 +769,23 @@ class LearnerTest {
 			if (i < back.length) at += 760_000 + back[i] + 100_000;
 		}
 		YourNumbers numbers = learn(List.of(new SessionSummary(session, entries)), Map.of());
-		assertEquals(80, numbers.get(NumberId.BACK_MINED), 1e-9);
+		// middle 80 of 3 gaps, 40 s fills 7 of 10
+		assertEquals((3 * 80 + 7 * 40) / 10.0, numbers.get(NumberId.BACK_MINED), 1e-9);
+		assertEquals(80, numbers.num(NumberId.BACK_MINED).tracked(), 1e-9);
 		assertEquals(3, numbers.num(NumberId.BACK_MINED).basis());
-		// a saved break in the 3rd gap (100 s back): that gap says nothing. 2 left = under 3, the starting value
+		// a saved break in the 3rd gap (100 s back): that gap says nothing. 2 left, middle 70
 		long gapStart = entries.get(2).endedAt();
 		List<BreakEntry> breaks = List.of(new BreakEntry(BreakEntry.VERSION, session, gapStart, gapStart + 90_000));
 		numbers = learn(List.of(new SessionSummary(session, entries, List.of(), breaks)), Map.of());
-		assertEquals(Source.START, numbers.num(NumberId.BACK_MINED).source());
+		assertEquals((2 * 70 + 8 * 40) / 10.0, numbers.get(NumberId.BACK_MINED), 1e-9);
 		// one outside every gap changes nothing
 		breaks = List.of(new BreakEntry(BreakEntry.VERSION, session, session - 500_000, session - 100_000));
 		numbers = learn(List.of(new SessionSummary(session, entries, List.of(), breaks)), Map.of());
-		assertEquals(80, numbers.get(NumberId.BACK_MINED), 1e-9);
+		assertEquals(80, numbers.num(NumberId.BACK_MINED).tracked(), 1e-9);
 		// skips only, nothing to learn from
 		numbers = learn(List.of(new SessionSummary(session, skips(session, 8, 100_000))), Map.of());
 		assertEquals(Source.START, numbers.num(NumberId.BACK_MINED).source());
-		assertEquals(70, numbers.get(NumberId.BACK_MINED));
+		assertEquals(40, numbers.get(NumberId.BACK_MINED));
 	}
 
 	// a mined shaft w/ its own block + ticks

@@ -222,6 +222,10 @@ public class ScreenShots implements FabricClientGameTest {
 					hoverLabel(context, "Shafts of your spawn gem");
 					context.waitTicks(5);
 					context.takeScreenshot("guide-spawn-gem-scale" + scale);
+					// mixed w/ the starting value till 10 gaps (your-numbers-design.md 4.5)
+					hoverLabel(context, "Back after mining");
+					context.waitTicks(5);
+					context.takeScreenshot("guide-back-mined-scale" + scale);
 					// pick jade, then back to tracked
 					clickButton(context, "Peridot ▾");
 					context.waitTicks(5);
@@ -447,12 +451,20 @@ public class ScreenShots implements FabricClientGameTest {
 			context.waitTicks(5);
 			context.takeScreenshot("guide-fresh-tip-scale" + scale);
 			parkCursor(context);
+			// show/hide chip went in 0.28.0-alpha.29. a picked gem w/o portals starts at the last block rule
 			if (scale == 2) {
-				clickLabel(context, "Show");
-				context.waitTicks(10);
-				context.takeScreenshot("guide-fresh-open-scale" + scale);
-				clickLabel(context, "Hide");
+				clickButton(context, "Tracked ▾");
 				context.waitTicks(5);
+				click(context, inList("Peridot"), "Peridot");
+				context.waitTicks(20);
+				hoverLabel(context, "Shafts of your spawn gem");
+				context.waitTicks(5);
+				context.takeScreenshot("guide-fresh-gem-scale" + scale);
+				clickButton(context, "Peridot ▾");
+				context.waitTicks(5);
+				click(context, inList("Tracked"), "Tracked");
+				context.waitTicks(20);
+				parkCursor(context);
 			}
 		}
 		for (int scale : SCALES) {

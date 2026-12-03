@@ -647,6 +647,16 @@ public final class MathSheet {
 		if (spawnGem == null) {
 			lines.add(Sum.of(Part.of("Shaft type"), "1 ÷ shaft types", List.of(Part.of("1 ÷ "), game(Format.number(Math.round(types)), "Shaft types",
 					"CW Glacite_Mineshafts")), Part.of(pct(type, 2)), type, x -> 1 / x[0], types));
+		} else if (spawnGem.equals(gem.code()) && n.num(NumberId.SPAWN_GEM).source() == Source.START) {
+			// where the 32% comes from
+			double weight = data.value("type_weight");
+			double last = data.value("last_block_weight");
+			lines.add(Sum.of(Part.of("Shaft type"), "your spawn gem, last block rule: (weight + last block) ÷ (types × weight + last block)",
+					List.of(Part.of("("), game(plainNumber(weight), "Weight per type", "CW Glacite_Mineshafts"), Part.of(" + "),
+							game(plainNumber(last), "Last block weight", "CW Glacite_Mineshafts, unconfirmed"), Part.of(") ÷ ("),
+							game(Format.number(Math.round(types)), "Shaft types", "CW Glacite_Mineshafts"), Part.of(" × " + plainNumber(weight) + " + "
+									+ plainNumber(last) + ")")),
+					Part.of(pct(type, 2)), type, x -> (x[0] + x[1]) / (x[2] * x[0] + x[1]), weight, last, types));
 		} else if (spawnGem.equals(gem.code())) {
 			lines.add(Sum.of(Part.of("Shaft type"), "your spawn gem", List.of(num(NumberId.SPAWN_GEM, Format.percent(n.get(NumberId.SPAWN_GEM)))),
 					Part.of(pct(type, 2)), type, x -> x[0], n.get(NumberId.SPAWN_GEM)));
@@ -904,7 +914,7 @@ public final class MathSheet {
 		lines.add(new Sub("How you play"));
 		yourLine(lines, NumberId.SPAWN, "middle per session with " + Learner.MIN_SESSION_SPAWNS + " spawns, then middle of the sessions", range);
 		yourLine(lines, NumberId.NOT_MINING, "entry to next entry after a skip, minus the spawn, from " + Learner.MIN_SPAWNS, range);
-		yourLine(lines, NumberId.BACK_MINED, "exit of a mined shaft to next entry, minus the spawn, from " + Learner.MIN_BACK, range);
+		mixLine(lines, NumberId.BACK_MINED, "exit of a mined shaft to next entry, minus the spawn, middle", range, "the starting value");
 		lines.add(new Say(List.of(Part.of("§7Both leave out gaps with a saved break and gaps over " + Learner.MAX_CYCLE_MILLIS / 60_000
 				+ " minutes. A skip is under " + Learner.SKIPPED_MILLIS / 60_000 + " minutes inside."))));
 		yourLine(lines, NumberId.COINS_PER_SPAWN, "coins mined outside shafts ÷ spawns, from " + Learner.MIN_SPAWNS + state, range);
@@ -941,9 +951,9 @@ public final class MathSheet {
 		yourLine(lines, NumberId.FREEZE, "cold pace of the shafts you froze in or left at " + FreezeClock.MIN_EXIT_COLD + " cold or more, " + ColdModel.CAMPFIRE_COLD
 				+ " more cold per full campfire, middle", freezes);
 		yourLine(lines, NumberId.CAMPFIRE, ColdModel.CAMPFIRE_COLD + " more cold at your Freeze after pace", "Freeze after");
-		yourLine(lines, NumberId.SPAWN_GEM, "your spawn gem's share of the shafts its portals gave, from " + Learner.MIN_SHAFTS, range);
-		yourLine(lines, NumberId.EXTRA_CORPSE, "shafts with an extra corpse, from " + Learner.MIN_SHAFTS, every);
-		yourLine(lines, NumberId.LAPIS_SHARE, "Lapis ÷ corpses, Vanguard out, from " + Learner.MIN_SHAFTS + " shafts", every);
+		mixLine(lines, NumberId.SPAWN_GEM, "your spawn gem's share of the shafts its portals gave", range, "the last block rule");
+		mixLine(lines, NumberId.EXTRA_CORPSE, "shafts with an extra corpse", every, "the starting value");
+		mixLine(lines, NumberId.LAPIS_SHARE, "Lapis ÷ corpses, Vanguard out", every, "the starting value");
 		yourLine(lines, NumberId.EXTRA_ROLL, "corpses with a bonus drop, from " + Learner.MIN_LOOTS, every);
 		yourLine(lines, NumberId.KEY_LOOT, "wiki loot table at your prices, or your average from " + Learner.MIN_KEY_CORPSES, "Settings, Journal");
 		yourLine(lines, NumberId.CLOSE_CALL, "a gain from 0 up to this shows yellow", "");
@@ -989,6 +999,30 @@ public final class MathSheet {
 					c.weight()));
 		}
 		return new Section("yours", 0, "Your numbers", "", Part.of(""), lines);
+	}
+
+	// n of full yours, the start fills the rest (your-numbers-design.md 4.5)
+	private void mixLine(List<Line> lines, NumberId id, String how, String from, String start) {
+		Num num = n.num(id);
+		if (num == null) return;
+		YourNumbers.Mix mix = n.mix(id);
+		int full = switch (id) {
+			case SPAWN_GEM -> Learner.FULL_SPAWN_GEM;
+			case EXTRA_CORPSE -> Learner.FULL_EXTRA_CORPSE;
+			case LAPIS_SHARE -> Learner.FULL_LAPIS;
+			default -> Learner.FULL_BACK;
+		};
+		String rule = how + ", " + start + " fills the rest until " + full;
+		if (mix == null || num.source() != Source.TRACKED || num.tracked() == null) {
+			yourLine(lines, id, rule, from);
+			return;
+		}
+		int count = num.basis();
+		double own = num.tracked();
+		String shown = "(" + count + " × " + id.format(own) + " + " + (full - count) + " × " + id.format(mix.start()) + ") ÷ " + full;
+		lines.add(Sum.of(Part.of(id.displayName()), how + ", (n × yours + (" + full + " − n) × " + start + ") ÷ " + full,
+				List.of(Part.of(from.isEmpty() ? shown : shown + ", " + from)), num(id, id.format(num.value())), num.value(),
+				x -> (x[0] * x[1] + (x[3] - x[0]) * x[2]) / x[3], count, own, mix.start(), full));
 	}
 
 	private void yourLine(List<Line> lines, NumberId id, String how, String from) {
