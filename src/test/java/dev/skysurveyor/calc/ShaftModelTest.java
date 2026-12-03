@@ -88,7 +88,7 @@ class ShaftModelTest {
 		ShaftModel.Guide guide = ShaftModel.run(numbers(v, "PERI"), PRICES, CAMPFIRE, DATA);
 		assertEquals(755 + 82 - 27, guide.away(), 1e-9);
 		assertEquals(54_811_585.2, guide.perHour(guide.leaving()), 1);
-		assertEquals(48_871_420.1, guide.perHour(guide.jasperOnly()), 1);
+		assertEquals(45_351_257.9, guide.perHour(guide.skipAll()), 1);
 		// green only = the headline + the share since alpha.14, yellow apart
 		assertEquals(54_168_486.7, guide.perHour(guide.greenOnly()), 1);
 		assertEquals(0.221597, guide.minedShare(), 1e-6);
@@ -105,7 +105,7 @@ class ShaftModelTest {
 	void nicksNumbers() {
 		ShaftModel.Guide guide = ShaftModel.run(numbers(nick(), "PERI"), PRICES, CAMPFIRE, DATA);
 		assertEquals(57_526_452.2, guide.perHour(guide.leaving()), 1);
-		assertEquals(49_666_157.1, guide.perHour(guide.jasperOnly()), 1);
+		assertEquals(45_351_257.9, guide.perHour(guide.skipAll()), 1);
 		assertEquals(56_618_556.2, guide.perHour(guide.greenOnly()), 1);
 		assertEquals(0.238774, guide.minedShare(), 1e-6);
 		assertEquals(0.140640, guide.closeShare(), 1e-6);
@@ -190,7 +190,7 @@ class ShaftModelTest {
 	void noSpawnGemIsEvenOdds() {
 		ShaftModel.Guide guide = ShaftModel.run(numbers(nick(), null), PRICES, CAMPFIRE, DATA);
 		assertEquals(56_508_056.9, guide.perHour(guide.leaving()), 1);
-		assertEquals(50_141_738.8, guide.perHour(guide.jasperOnly()), 1);
+		assertEquals(45_286_865.6, guide.perHour(guide.skipAll()), 1);
 		assertEquals(55_417_855.2, guide.perHour(guide.greenOnly()), 1);
 		assertEquals(0.187151, guide.minedShare(), 1e-6);
 		assertEquals(0.129950, guide.closeShare(), 1e-6);
@@ -216,7 +216,7 @@ class ShaftModelTest {
 		v.put(NumberId.LAPIS_SHARE, 0.5);
 		ShaftModel.Guide guide = ShaftModel.run(numbers(v, null), PRICES, CAMPFIRE, DATA);
 		assertEquals(23_153_951.3, guide.perHour(guide.leaving()), 1);
-		assertEquals(16_354_722.4, guide.perHour(guide.jasperOnly()), 1);
+		assertEquals(13_488_016.9, guide.perHour(guide.skipAll()), 1);
 		// big gap: most of his cells are yellow
 		assertEquals(19_532_505.9, guide.perHour(guide.greenOnly()), 1);
 		assertEquals(0.156710, guide.minedShare(), 1e-6);

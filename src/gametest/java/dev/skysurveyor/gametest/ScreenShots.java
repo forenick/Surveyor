@@ -152,7 +152,6 @@ public class ScreenShots implements FabricClientGameTest {
 
 				clickButton(context, "Calculator (WIP)");
 				context.waitTicks(10);
-				// your numbers folded
 				context.takeScreenshot("guide-scale" + scale);
 				// name, then 0 to 4 lapis: 2 lapis
 				hoverCell(context, "Peridot", 3);
@@ -182,13 +181,8 @@ public class ScreenShots implements FabricClientGameTest {
 				context.takeScreenshot("guide-help-scale" + scale);
 				clickLabel(context, "? How it works");
 				context.waitTicks(5);
-				// numbers open: show, view chips, legend, reset all
-				// below the fold on 3 + 4
-				if (scale > 2) scrollTo(context, "Your numbers");
-				clickLabel(context, "Show");
-				context.waitTicks(10);
-				context.takeScreenshot("guide-open-scale" + scale);
-				scrollTo(context, "Your numbers");
+				// numbers always there, under the list
+				scrollTo(context, "▼ How you play");
 				context.takeScreenshot("guide-numbers-scale" + scale);
 				// below the fold on 3 + 4
 				if (scale == 2) {
@@ -217,31 +211,28 @@ public class ScreenShots implements FabricClientGameTest {
 					context.takeScreenshot("guide-campfire-adds-scale" + scale);
 					parkCursor(context);
 				}
-				// asks twice
-				clickButton(context, "Reset all");
-				context.waitTicks(5);
-				context.takeScreenshot("guide-reset-scale" + scale);
-				// per layout + past shafts open on their own, numbers closed
-				clickLabel(context, "Hide");
+				// fold one to its title, then back
+				scrollTo(context, "▼ How you play");
+				clickLabel(context, "▼ How you play");
 				context.waitTicks(10);
-				clickLabel(context, "Per layout");
+				context.takeScreenshot("guide-folded-scale" + scale);
+				clickLabel(context, "▶ How you play");
 				context.waitTicks(10);
-				scrollDown(context);
+				scrollTo(context, "▼ Efficiency per layout");
 				context.takeScreenshot("guide-layouts-scale" + scale);
 				hoverLabel(context, "Peridot 2");
 				context.waitTicks(5);
 				context.takeScreenshot("guide-layout-tip-scale" + scale);
 				parkCursor(context);
-				clickLabel(context, "Per layout");
-				context.waitTicks(5);
 				if (scale == 2) {
-					clickLabel(context, "Past shafts");
-					context.waitTicks(10);
-					scrollDown(context);
+					scrollTo(context, "▼ Past shafts");
 					context.takeScreenshot("guide-past-scale" + scale);
-					clickLabel(context, "Past shafts");
-					context.waitTicks(5);
 				}
+				// reset all sits up top now, asks twice. hover sth on screen to scroll
+				toTop(context);
+				clickButton(context, "Reset all");
+				context.waitTicks(5);
+				context.takeScreenshot("guide-reset-scale" + scale);
 
 				context.setScreen(() -> new SettingsScreen(null));
 				context.waitTicks(10);
@@ -1302,10 +1293,17 @@ public class ScreenShots implements FabricClientGameTest {
 		parkCursor(context);
 	}
 
+	// mid window is always over the page, a label can be scrolled off
+	private static void toTop(ClientGameTestContext context) {
+		double[] mid = context.computeOnClient(mc -> new double[]{mc.getWindow().getWidth() / 2.0, mc.getWindow().getHeight() / 2.0});
+		context.getInput().setCursorPos(mid[0], mid[1]);
+		for (int i = 0; i < 4; i++) context.getInput().scroll(60);
+		context.waitTicks(5);
+	}
+
 	// down till the label sits in the upper half
 	private static void scrollTo(ClientGameTestContext context, String text) {
-		hoverLabel(context, "Mine from");
-		context.getInput().scroll(60);
+		toTop(context);
 		context.waitTicks(5);
 		for (int i = 0; i < 80; i++) {
 			boolean there = context.computeOnClient(mc -> {
@@ -1322,14 +1320,6 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(5);
 	}
 
-	// guide to its bottom
-	private static void scrollDown(ClientGameTestContext context) {
-		hoverLabel(context, "Mine from");
-		context.getInput().scroll(-60);
-		context.waitTicks(10);
-		parkCursor(context);
-		context.waitTicks(5);
-	}
 
 	private static void hoverLabel(ClientGameTestContext context, String text) {
 		double[] at = context.computeOnClient(mc -> {

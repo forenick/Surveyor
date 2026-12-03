@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.29
+
+- Calculator: Your numbers, Efficiency per layout, Route blocks per layout and Past shafts are always there. Click a title to fold it.
+- Calculator: Reset all sits next to Math at the top.
+- Calculator: Mining adds tile, what mining the green shafts adds per hour over skipping every shaft. Replaces Jasper only.
+
 ### 0.28.0-alpha.28
 
 - Calculator: Your call band starts at 500k.

@@ -49,11 +49,12 @@ public final class ShaftModel {
 
 	// leaving = coins/s of the whole loop w/ the best rule (all >= 0 mined), gains are vs this
 	// greenOnly = loop w/ only cells >= band mined, the headline (nick 11-26, research/11 s18)
+	// skipAll = every shaft skipped, just spawning
 	// minedShare = green cells, closeShare = yellow ones
 	// keyCosts: type -> key, missing = no price. keyBand = close call band for keys
 	// away = avg secs a green shaft takes from the loop: inside + way back. campfireCost null = no price
 	// layouts: id -> row on that layouts own efficiency, rows = the gems mix of them
-	public record Guide(double leaving, double greenOnly, double jasperOnly, double minedShare, double closeShare, double freeze,
+	public record Guide(double leaving, double greenOnly, double skipAll, double minedShare, double closeShare, double freeze,
 			double campfire, double band, List<Row> rows, Map<String, Row> layouts, double[] lapisChance, Double campfireCost, double keyLoot,
 			Map<String, Double> keyCosts, double keyBand, double away, List<Step> walk) {
 		// key corpse looted at start: loot + pristine - key. null = no key price
@@ -145,7 +146,6 @@ public final class ShaftModel {
 		List<Step> walk = walk(options, base, cycle);
 		double leaving = base / cycle;
 		for (Step step : walk) leaving = Math.max(leaving, step.loop());
-		double jasperOnly = rate(options.stream().filter(o -> o.code().equals("JASP")).toList(), base, cycle);
 
 		Loop loop = new Loop(otherPerSecond, perTier, perCorpse, band, campfireCost, leaving);
 		List<Row> rows = new ArrayList<>();
@@ -186,7 +186,7 @@ public final class ShaftModel {
 		double away = Math.max(1, freeze + n.get(NumberId.BACK_MINED) - n.get(NumberId.NOT_MINING));
 		double chances = green.stream().mapToDouble(Option::chance).sum();
 		if (chances > 0) away = green.stream().mapToDouble(o -> o.chance() * o.seconds()).sum() / chances;
-		return new Guide(leaving, greenOnly, jasperOnly, minedShare, closeShare, freeze, campfireSeconds, band, List.copyOf(rows),
+		return new Guide(leaving, greenOnly, base / cycle, minedShare, closeShare, freeze, campfireSeconds, band, List.copyOf(rows),
 				Collections.unmodifiableMap(layouts), chance, campfireCost, n.get(NumberId.KEY_LOOT), Map.copyOf(keyCosts),
 				n.get(NumberId.KEY_CLOSE_CALL), away, List.copyOf(walk));
 	}
