@@ -52,6 +52,31 @@ class CalculatorSettingsTest {
 	}
 
 	// ticks lost per block left in 0.28.0-alpha.34, a typed one stays in the file unread
+	// nicks config.json as 0.28.0-alpha.39 wrote it, before folds were saved
+	@Test
+	void foldsSaveAndOldFilesOpenEverything() {
+		JsonObject config = JsonParser.parseString(OldSaves.read(OldSaves.ROOT.resolve("0.28.0-alpha.39/config.json"))).getAsJsonObject();
+		CalculatorSettings old = CalculatorSettings.read(config.get("calculator"));
+		assertNull(old.folded());
+		assertFalse(old.isFolded("How you play"));
+		assertFalse(ConfigFile.GSON.toJsonTree(old).getAsJsonObject().has("folded"), "nothing folded = no key");
+		CalculatorSettings folded = old.withFolded("Route blocks per layout", true);
+		JsonObject json = ConfigFile.GSON.toJsonTree(folded).getAsJsonObject();
+		assertEquals("Route blocks per layout", json.getAsJsonArray("folded").get(0).getAsString());
+		assertEquals(folded, CalculatorSettings.read(json));
+		assertEquals(folded.folded(), folded.withTyped("spawn", 90.0).withoutTyped().folded(), "reset all keeps folds");
+		assertFalse(ConfigFile.GSON.toJsonTree(folded.withFolded("Route blocks per layout", false)).getAsJsonObject().has("folded"));
+	}
+
+	// yellow up to lives in settings since 0.28.0-alpha.41, the calculator's reset all leaves it
+	@Test
+	void resetAllKeepsYellowUpTo() {
+		CalculatorSettings typed = CalculatorSettings.DEFAULTS.withTyped("close_call", 800_000.0).withTyped("spawn", 90.0);
+		assertEquals(Map.of("close_call", 800_000.0), typed.withoutTyped().typed());
+		assertEquals(500_000.0, CalculatorSettings.DEFAULTS.typedOr(NumberId.CLOSE_CALL, 500_000));
+		assertEquals(Map.of(), typed.withSetting(NumberId.CLOSE_CALL, 500_000, 500_000).withoutTyped().typed(), "start = key gone");
+	}
+
 	@Test
 	void aTypedLostTicksSurvivesUnread() {
 		CalculatorSettings settings = CalculatorSettings.read(JsonParser.parseString("{\"typed\":{\"spawn\":92,\"lost_ticks\":2.5}}"));

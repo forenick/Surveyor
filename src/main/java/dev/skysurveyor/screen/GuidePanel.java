@@ -3,11 +3,9 @@ package dev.skysurveyor.screen;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.LabelComponent;
@@ -97,8 +95,6 @@ final class GuidePanel {
 	private int shown = -1;
 	// closed till asked for, kept while the game runs. display choice (nick 11-26)
 	private static boolean helpOpen;
-	// panel headings folded to their title, kept while the game runs (nick 12-03)
-	private static final Set<String> folded = new HashSet<>();
 	// reset all asks twice, like settings. any other rebuild lets go
 	private boolean resetArmed;
 	private boolean keepArmed;
@@ -108,6 +104,10 @@ final class GuidePanel {
 	private final Map<String, String> unread = new HashMap<>();
 	// key of the box to focus after the rebuild
 	private String refocus;
+	// for the past line's click. from the last build
+	private KeptScroll scroll;
+	private FlowLayout column;
+	private FlowLayout pastPanel;
 	// spawn gem list open, button spot from the build before
 	private boolean gemOpen;
 	private Dropdown.Anchor gemAnchor;
@@ -180,8 +180,11 @@ final class GuidePanel {
 			column.child(layoutPanel(yours, inner, false));
 			column.child(layoutPanel(yours, inner, true));
 		}
-		column.child(pastPanel(inner));
+		pastPanel = pastPanel(inner);
+		column.child(pastPanel);
 		KeptScroll scroll = screen.scroll(Sizing.fill(100), Sizing.fill(100), column);
+		this.scroll = scroll;
+		this.column = column;
 		scroll.tag("guide");
 		column.padding(Insets.right(KeptScroll.GUTTER));
 		content.child(scroll);
@@ -366,8 +369,12 @@ final class GuidePanel {
 		int answer = Math.max(font.width(GuideText.lapis(ShaftModel.MAX_LAPIS)), font.width("no price"));
 		cols.add(new Col("from", "Mine from", Math.max(font.width("Mine from"), answer) + 4 + FROM_GAP,
 				"Mine it from this many Lapis looted:\nthe first green cell\n§cSkip §7never green"));
-		cols.add(new Col("campfire", "Campfire", Math.max(font.width("Campfire"), answer) + 4,
-				"Place one from this many Lapis looted:\nthe first green count\n§7Never never green"));
+		// one answer for every row = one line under the table (review 3.6)
+		String sameCampfire = sameCampfire(worth);
+		if (sameCampfire == null) {
+			cols.add(new Col("campfire", "Campfire", Math.max(font.width("Campfire"), answer) + 4,
+					"Place one from this many Lapis looted:\nthe first green count\n§7Never never green"));
+		}
 		for (CorpseType key : CorpseType.KEY_LOOT) {
 			String type = key.label();
 			cols.add(new Col(type.toLowerCase(Locale.ROOT), type + " key", Math.max(font.width(type + " key"), keyCell) + 6,
@@ -463,7 +470,51 @@ final class GuidePanel {
 			}
 			panel.child(line);
 		}
+		if (sameCampfire != null) panel.child(campfireLine(sameCampfire, worth));
 		return panel;
+	}
+
+	// null = rows differ, no price or nothing priced
+	private static String sameCampfire(ShaftModel.Guide worth) {
+		if (worth.campfireCost() == null) return null;
+		String same = null;
+		for (ShaftModel.Row row : worth.rows()) {
+			if (row.perFine() == null) continue;
+			String text = GuideText.campfire(row, worth.band());
+			if (same != null && !same.equals(text)) return null;
+			same = text;
+		}
+		return same;
+	}
+
+	private static UIComponent campfireLine(String same, ShaftModel.Guide worth) {
+		String plain = ScreenParts.strip(same);
+		String text = plain.equals("Never") ? "§7A campfire never pays at your numbers"
+				: "§7A campfire pays in every shaft from §a" + plain + (plain.equals("Always") ? "" : " looted");
+		LabelComponent line = label(text);
+		line.margins(Insets.of(3, 0, 2, 0));
+		List<String> tip = new ArrayList<>();
+		tip.add("§fCampfire");
+		tip.add("§7Adds §f" + NumberId.CAMPFIRE.format(worth.campfire()) + " §7of mining, costs §c" + Coins.format(worth.campfireCost()));
+		ShaftModel.Row bestRow = null;
+		int bestK = 0;
+		for (ShaftModel.Row row : worth.rows()) {
+			if (row.perFine() == null) continue;
+			for (int k = 0; k <= ShaftModel.MAX_LAPIS; k++) {
+				if (bestRow == null || row.lapis().get(k).campfire() > bestRow.lapis().get(bestK).campfire()) {
+					bestRow = row;
+					bestK = k;
+				}
+			}
+		}
+		if (bestRow != null) {
+			double gain = bestRow.lapis().get(bestK).campfire();
+			tip.add("§7Best gain over leaving: " + bestRow.gem().name() + " at " + GuideText.lapis(bestK) + " "
+					+ GuideText.colour(gain, worth.band()) + Coins.signed(gain));
+		}
+		tip.add("§8The Campfire column comes back when shafts differ");
+		tip(line, tip);
+		return line;
 	}
 
 	// what a cell is + the colours, always on (review 11-27)
@@ -504,11 +555,20 @@ final class GuidePanel {
 	}
 
 	// "Lapis corpses" over its 5 columns
-	private static FlowLayout lapisHeading(List<Col> cols, int lapisWidth) {
+	private FlowLayout lapisHeading(List<Col> cols, int lapisWidth) {
 		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(ROW));
 		row.gap(COL_GAP);
+		boolean pastLine = false;
 		for (Col col : cols) {
 			if (!col.key().startsWith("lapis")) {
+				// right of the lapis group: how the list did on ur past shafts (review 3.7)
+				if (!pastLine && !col.key().equals("name")) {
+					pastLine = true;
+					int room = cols.subList(cols.indexOf(col), cols.size()).stream().mapToInt(Col::width).sum()
+							+ (cols.size() - cols.indexOf(col) - 1) * COL_GAP;
+					row.child(pastLine(room));
+					break;
+				}
 				row.child(UIContainers.horizontalFlow(Sizing.fixed(col.width()), Sizing.fixed(ROW)));
 				continue;
 			}
@@ -526,6 +586,35 @@ final class GuidePanel {
 			row.child(group);
 		}
 		return row;
+	}
+
+	// "Your last 12 shafts: 13% under the list", a click goes to past shafts
+	private UIComponent pastLine(int room) {
+		FlowLayout box = UIContainers.horizontalFlow(Sizing.fixed(room), Sizing.fixed(ROW));
+		box.horizontalAlignment(HorizontalAlignment.RIGHT);
+		box.verticalAlignment(VerticalAlignment.BOTTOM);
+		PastShafts.Check check = Surveyor.GUIDE.cachedPast();
+		if (check.lines().isEmpty() || check.medianOff() == null) return box;
+		double off = check.medianOff();
+		int count = check.lines().size();
+		String miss = "§f" + Format.percent(Math.abs(off)) + (off >= 0 ? " §7over" : " §7under");
+		String text = "§7Your last " + (count == 1 ? "shaft: " : count + " shafts: ") + miss + " the list ›";
+		// narrow screens
+		if (font().width(text) > room) text = "§7Last " + count + ": " + miss + " ›";
+		LabelComponent label = label(clip(text, room));
+		box.child(label);
+		tip(label, List.of("§fPast shafts", (count == 1 ? "§7Your mined shaft made " : "§7The middle of your newest " + count + " mined shafts made ")
+				+ Format.percent(Math.abs(off)) + (off >= 0 ? " more" : " less"), "§7than the list said", "§8Click for Past shafts"));
+		clickable(label, "guide past", this::toPast);
+		return box;
+	}
+
+	// open it if folded, scroll its title to the top
+	private void toPast() {
+		if (scroll == null || pastPanel == null || column == null) return;
+		scroll.scrollToChild(pastPanel.y() - column.y());
+		if (!open("Past shafts")) Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withFolded("Past shafts", false)));
+		screen.rebuild(true);
 	}
 
 	private static int width(List<Col> cols) {
@@ -784,8 +873,9 @@ final class GuidePanel {
 		return panel;
 	}
 
+	// saved in config.json since 0.28.0-alpha.42 (review 2.8)
 	private static boolean open(String heading) {
-		return !folded.contains(heading);
+		return !Surveyor.SETTINGS.get().calculator().isFolded(heading);
 	}
 
 	// click the heading to fold it to just that
@@ -803,7 +893,8 @@ final class GuidePanel {
 		tip(head, lines);
 		head.mouseDown().subscribe((event, doubleClick) -> {
 			if (event.button() != 0) return false;
-			if (!folded.remove(heading)) folded.add(heading);
+			boolean fold = open;
+			Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withFolded(heading, fold)));
 			screen.rebuild(true);
 			return true;
 		});

@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.42
+
+- Calculator: folded panels stay folded after a restart.
+- Calculator: while every shaft gives the same campfire answer, one line under the table replaces the Campfire column.
+- Calculator: how the list did on your last shafts sits above the table, a click goes to Past shafts.
+
 ### 0.28.0-alpha.41
 
 - Calculator: Gemstone Spread is now Spread blocks, Flawed share is now Pristine, Extra corpse is now Extra corpse chance.

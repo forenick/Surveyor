@@ -153,6 +153,16 @@ public class ScreenShots implements FabricClientGameTest {
 				clickButton(context, "Calculator (WIP)");
 				context.waitTicks(10);
 				context.takeScreenshot("guide-scale" + scale);
+				if (scale == 2) {
+					maybeHover(context, label("A campfire never pays at your numbers"), "guide-campfire-line-scale2");
+					maybeHover(context, label("Your last…"), "guide-past-line-scale2");
+					if (has(context, label("Your last…"))) {
+						click(context, label("Your last…"), "past line");
+						context.waitTicks(10);
+						context.takeScreenshot("guide-past-jump-scale2");
+						toTop(context);
+					}
+				}
 				// name, then 0 to 4 lapis: 2 lapis
 				hoverCell(context, "Peridot", 3);
 				context.waitTicks(5);

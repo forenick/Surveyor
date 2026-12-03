@@ -1,7 +1,9 @@
 package dev.skysurveyor.settings;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import com.google.gson.JsonElement;
@@ -18,10 +20,12 @@ import dev.skysurveyor.journal.StatsRange;
 // minedShafts since 0.27.0-alpha.25, missing = newest 5
 // range since 0.27.0-alpha.39, missing or odd = last 5 sessions
 // spawnGem since 0.28.0-alpha.22, gem code u picked, missing = tracked
-public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, MinedShafts minedShafts, StatsRange range, String spawnGem) {
+// folded since 0.28.0-alpha.42, panel titles folded on the calculator tab. missing or null = all open
+public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, MinedShafts minedShafts, StatsRange range, String spawnGem,
+		List<String> folded) {
 	// wiki table, nick 11-25 (research/16). newest 5, nick 11-27. ur play changes, so recent sessions
 	public static final CalculatorSettings DEFAULTS = new CalculatorSettings(Map.of(), KeyLoot.WIKI, MinedShafts.NEWEST_5,
-			StatsRange.LAST_5_SESSIONS, null);
+			StatsRange.LAST_5_SESSIONS, null, null);
 
 	public enum KeyLoot {
 		@SerializedName("wiki")
@@ -60,6 +64,8 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 		if (keyLoot == null) keyLoot = KeyLoot.WIKI;
 		if (minedShafts == null) minedShafts = MinedShafts.NEWEST_5;
 		if (range == null) range = StatsRange.LAST_5_SESSIONS;
+		// null not [], so gson leaves it out of the file
+		folded = folded == null || folded.isEmpty() ? null : List.copyOf(folded);
 	}
 
 	// null = default, bad number skipped
@@ -90,7 +96,17 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 		String spawnGem = gem != null && gem.isJsonPrimitive() && gem.getAsJsonPrimitive().isString() ? gem.getAsString() : null;
 		return new CalculatorSettings(values, pick(json.getAsJsonObject().get("keyLoot"), KeyLoot.class),
 				pick(json.getAsJsonObject().get("minedShafts"), MinedShafts.class),
-				JournalSettings.range(json.getAsJsonObject().get("range"), DEFAULTS.range), spawnGem);
+				JournalSettings.range(json.getAsJsonObject().get("range"), DEFAULTS.range), spawnGem, folded(json.getAsJsonObject().get("folded")));
+	}
+
+	// strings only, anything else skipped
+	private static List<String> folded(JsonElement json) {
+		if (json == null || !json.isJsonArray()) return null;
+		List<String> titles = new ArrayList<>();
+		for (JsonElement e : json.getAsJsonArray()) {
+			if (e.isJsonPrimitive() && e.getAsJsonPrimitive().isString()) titles.add(e.getAsString());
+		}
+		return titles;
 	}
 
 	// a bad one throws, which would drop the typed numbers on the next save
@@ -106,7 +122,7 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 		Map<String, Double> map = new LinkedHashMap<>(typed);
 		if (value == null) map.remove(key);
 		else map.put(key, value);
-		return new CalculatorSettings(map, keyLoot, minedShafts, range, spawnGem);
+		return new CalculatorSettings(map, keyLoot, minedShafts, range, spawnGem, folded);
 	}
 
 	public CalculatorSettings withoutTyped() {
@@ -115,7 +131,7 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 		for (NumberId id : NumberId.values()) {
 			if (id.inSettings() && typed.containsKey(id.key())) kept.put(id.key(), typed.get(id.key()));
 		}
-		return new CalculatorSettings(kept, keyLoot, minedShafts, range, null);
+		return new CalculatorSettings(kept, keyLoot, minedShafts, range, null, folded);
 	}
 
 	// the start value when not typed
@@ -129,20 +145,31 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 		return withTyped(id.key(), value == start ? null : value);
 	}
 
+	public boolean isFolded(String title) {
+		return folded != null && folded.contains(title);
+	}
+
+	public CalculatorSettings withFolded(String title, boolean fold) {
+		List<String> titles = folded == null ? new ArrayList<>() : new ArrayList<>(folded);
+		titles.remove(title);
+		if (fold) titles.add(title);
+		return new CalculatorSettings(typed, keyLoot, minedShafts, range, spawnGem, titles);
+	}
+
 	public CalculatorSettings withKeyLoot(KeyLoot value) {
-		return new CalculatorSettings(typed, value, minedShafts, range, spawnGem);
+		return new CalculatorSettings(typed, value, minedShafts, range, spawnGem, folded);
 	}
 
 	public CalculatorSettings withMinedShafts(MinedShafts value) {
-		return new CalculatorSettings(typed, keyLoot, value, range, spawnGem);
+		return new CalculatorSettings(typed, keyLoot, value, range, spawnGem, folded);
 	}
 
 	// null = tracked
 	public CalculatorSettings withSpawnGem(String value) {
-		return new CalculatorSettings(typed, keyLoot, minedShafts, range, value);
+		return new CalculatorSettings(typed, keyLoot, minedShafts, range, value, folded);
 	}
 
 	public CalculatorSettings withRange(StatsRange value) {
-		return new CalculatorSettings(typed, keyLoot, minedShafts, value, spawnGem);
+		return new CalculatorSettings(typed, keyLoot, minedShafts, value, spawnGem, folded);
 	}
 }
