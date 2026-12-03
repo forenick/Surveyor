@@ -12,7 +12,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import java.util.function.IntConsumer;
 import java.util.function.UnaryOperator;
 import java.util.stream.IntStream;
 
@@ -42,7 +41,6 @@ import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.data.CorpseType;
@@ -106,7 +104,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	// sessionCoins in oldestFirst order
-	private record MoneyData(StatsData of, int changes, MoneyStats money, double tax, List<Double> sessionCoins) {
+	private record MoneyData(StatsData of, int changes, MoneyStats money, double tax, List<Double> sessionCoins, MoneyStats mined) {
 	}
 
 	private record ShiftTip(FlowLayout row, List<ClientTooltipComponent> normal, List<ClientTooltipComponent> shifted) {
@@ -134,6 +132,10 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	// in %, middle gets the rest
 	private static final int STATS_LEFT = 32;
 	private static final int STATS_RIGHT = 27;
+	// narrower = 2 columns, the middle under them
+	private static final int STATS_NARROW = 560;
+	// room for the page scrollbar when narrow
+	private static final int NARROW_BAR = KeptScroll.GUTTER;
 	private static final int BAR_PADDING = 4;
 	private static final int BAR_GAP = 4;
 	private static final int ARROW_WIDTH = 16;
@@ -146,11 +148,6 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	// display choice
 	private static final int BAR_MIN = 24;
 	private static final int INDENT = 6;
-	private static final int DOT = 3;
-	private static final int DOT_GAP = 2;
-	private static final int DOTS_MARGIN = 3;
-	private static final int ARROW_TEX = 3;
-	private static final int ARROW_PAD = 3;
 	// display choice
 	private static final int DAY_GAP = 8;
 	// display choice
@@ -160,9 +157,6 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private static final int SIDE_MIN_WIDTH = 560;
 	private static final int STRIP_WIDTH = 12;
 	private static final int SIDE_PADDING = 3;
-	// dark ones got lost on the panel
-	private static final Identifier PREV_ARROW_LIGHT = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/prev_arrow_light.png");
-	private static final Identifier OPEN_ARROW_LIGHT = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/open_arrow_light.png");
 	private static final int RECENT_SESSIONS = 5;
 	private static final ZoneId ZONE = ZoneId.systemDefault();
 	private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT);
@@ -1379,7 +1373,9 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		MoneyStats money = MoneyStats.of(data.entries(), Surveyor.MONEY::value, data.mining(), Surveyor.MONEY::lines,
 				Surveyor.MONEY.settings().isIronman());
 		List<Double> coins = data.stats().oldestFirst().stream().map(JournalScreen::sessionCoins).toList();
-		MoneyData fresh = new MoneyData(data, changes, money, tax(data.entries(), data.mining(), money), coins);
+		MoneyStats mined = MoneyStats.of(data.entries().stream().filter(JournalStats::minedShaft).toList(), Surveyor.MONEY::value,
+				Surveyor.MONEY.settings().isIronman());
+		MoneyData fresh = new MoneyData(data, changes, money, tax(data.entries(), data.mining(), money), coins, mined);
 		moneyCache.put(statsRange, fresh);
 		return fresh;
 	}
@@ -1399,15 +1395,10 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		List<JournalEntry> rangeEntries = data.entries();
 		statsShafts = rangeEntries.size();
 		content.child(rangeBar());
-		FlowLayout columns = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.expand());
-		columns.gap(GAP);
 		FlowLayout totals = column();
 		if (rangeEntries.isEmpty()) {
 			totals.child(wrapped("§8No shafts in this range"));
-			columns.child(scrollColumn(Sizing.fill(STATS_LEFT), totals));
-			columns.child(scrollColumn(Sizing.expand(), column()));
-			columns.child(scrollColumn(Sizing.fill(STATS_RIGHT), column()));
-			content.child(columns);
+			content.child(statsColumns(totals, column(), column()));
 			return;
 		}
 		AllTime stats = data.stats();
@@ -1417,12 +1408,23 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		totals.child(coinsTotal(money, stats, beforeOutside(rangeSessions), moneyData.tax()));
 		if (money.total() != null) totals.child(perHourRow(money, stats));
 		totals.child(keyValue("Powder", "§b" + Format.number(stats.powder())));
-		FlowLayout shafts = keyValue("Shafts", "§f" + stats.shafts());
+		List<JournalEntry> mined = rangeEntries.stream().filter(JournalStats::minedShaft).toList();
+		FlowLayout shafts = keyValue("Shafts", "§f" + stats.shafts() + "§7, " + mined.size() + " mined");
+		applyTooltip(shafts, List.of(Component.literal("§fShafts §7" + stats.shafts()),
+				Component.literal("§7Mined: gems or metal mined, " + Efficiency.RECORD_MILLIS / 60_000 + " minutes or more inside"),
+				Component.literal("§8The rest you left soon after entering")));
 		shafts.margins(Insets.top(LINE_GAP));
 		totals.child(shafts);
 		totals.child(keyValue("Sessions", "§f" + stats.sessions()));
 		long breakMillis = rangeSessions.stream().mapToLong(SessionSummary::breakMillis).sum();
 		totals.child(breakTooltip(keyValue("Time shafting", "§f" + Format.duration(stats.timeMillis())), breakMillis));
+		long spawning = rangeEntries.stream().filter(e -> e.searchMillis() != null).mapToLong(JournalEntry::searchMillis).sum();
+		long inMined = mined.stream().mapToLong(JournalEntry::durationMillis).sum();
+		FlowLayout split = keyValue("", "§8" + Format.duration(spawning) + " spawning, " + Format.duration(inMined) + " in mined shafts");
+		applyTooltip(split, List.of(Component.literal("§fWhere the time went"), Component.literal("§7Spawning §f" + Format.duration(spawning)),
+				Component.literal("§7Inside mined shafts §f" + Format.duration(inMined)),
+				Component.literal("§8The rest: skipped shafts and the way back")));
+		totals.child(split);
 		JournalStats.Campfires campfires = data.campfires();
 		if (campfires.placed() > 0) {
 			Double cold = campfires.averageCold();
@@ -1431,12 +1433,13 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		}
 		EfficiencyStats.Summary efficiency = EfficiencyStats.of(rangeEntries);
 		if (efficiency.all() != null) totals.child(efficiencyRow(efficiency.all()));
-		totals.child(section("Corpses looted"));
+		FlowLayout corpsesHeading = section("Corpses looted");
+		applyTooltip(corpsesHeading, corpseShareTip(stats));
+		totals.child(corpsesHeading);
 		for (String type : stats.corpsesSeen().keySet()) {
 			totals.child(corpseRow(type, stats.looted().getOrDefault(type, 0), money, stats.drops().get(type)));
 		}
 		pbs.addTo(totals, rangeEntries, rangeSessions);
-		columns.child(scrollColumn(Sizing.fill(STATS_LEFT), totals));
 
 		FlowLayout spawn = column();
 		spawn.child(header("Spawn time"));
@@ -1457,42 +1460,29 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			spawn.child(keyValue("All-time avg", allTime == null ? "§8-" : "§f" + Format.duration(allTime)));
 		}
 		String legend = all ? "all-time avg" : "avg";
-		spawn.child(chartSection("Avg spawn per session", journalSettings().spawnChart(),
-				step -> changeJournal(j -> j.withSpawnChart(j.spawnChart().next(step)))));
+		spawn.child(chartSection("Avg spawn per session", journalSettings().spawnChart(), legend,
+				type -> changeJournal(j -> j.withSpawnChart(type))));
 		spawn.child(spawnChart(stats.oldestFirst(), stats.averageSearchMillis(), legend));
-		spawn.child(section("Shafts with a corpse"));
-		List<String> corpseTypes = List.copyOf(stats.corpsesSeen().keySet());
-		List<String> corpseShares = corpseTypes.stream()
-				.map(type -> "§f" + Math.round(100.0 * stats.shaftsWithCorpse().getOrDefault(type, 0) / stats.shafts()) + "%").toList();
-		BarSizes corpseSizes = barSizes(corpseTypes, corpseShares, statsMiddleRoom());
-		for (int i = 0; i < corpseTypes.size(); i++) {
-			String type = corpseTypes.get(i);
-			int with = stats.shaftsWithCorpse().getOrDefault(type, 0);
-			FlowLayout row = barRow(CorpseType.color(type) + type, with / (double) stats.shafts(), corpseShares.get(i), CorpseType.argb(type),
-					corpseSizes);
-			row.tooltip(List.of(Component.literal("§f" + type + " corpses"),
-					Component.literal("§7In " + with + " of " + stats.shafts() + " shafts"),
-					Component.literal("§7" + String.format(Locale.ROOT, "%.2f", stats.corpsesSeen().get(type) / (double) stats.shafts())
-							+ " per shaft on average")));
-			spawn.child(row);
-		}
-		spawn.child(chartSection("Coins / h per session", journalSettings().coinChart(),
-				step -> changeJournal(j -> j.withCoinChart(j.coinChart().next(step)))));
+		spawn.child(chartSection("Coins / h per session", journalSettings().coinChart(), legend,
+				type -> changeJournal(j -> j.withCoinChart(type))));
 		Double averageRate = money.total() == null ? null : JournalStats.perHour(money.total(), stats.timeMillis());
 		spawn.child(coinChart(stats.oldestFirst(), moneyData.sessionCoins(), averageRate, money.total() != null, legend, stats.timeMillis()));
-		columns.child(scrollColumn(Sizing.expand(), spawn));
 
 		FlowLayout odds = column();
-		if (coinSources(odds, money)) odds.child(section("Shaft types seen"));
-		else odds.child(header("Shaft types seen"));
+		coinSources(odds, money);
 		int typed = stats.typedShafts();
 		// so bars line up
 		List<String> rightNames = new ArrayList<>();
 		stats.types().keySet().forEach(code -> rightNames.add(shaftNames.name(code)));
-		money.types().keySet().forEach(code -> rightNames.add(shaftNames.name(code)));
+		moneyData.mined().types().keySet().forEach(code -> rightNames.add(shaftNames.name(code)));
+		efficiency.types().forEach(t -> rightNames.add(shaftNames.name(t.type())));
 		List<String> typeShares = stats.types().values().stream()
 				.map(variants -> "§f" + Math.round(100.0 * variants.values().stream().mapToInt(Integer::intValue).sum() / typed) + "%").toList();
 		BarSizes typeSizes = barSizes(rightNames, typeShares, statsRightRoom());
+		typeEfficiency(odds, efficiency, typeSizes.name());
+		typeCoins(odds, moneyData.mined(), typeSizes.name());
+		// near even, the game rolls them. last (review 12-03)
+		heading(odds, "Shaft types seen");
 		for (Map.Entry<String, Map<String, Integer>> type : stats.types().entrySet()) {
 			String name = shaftNames.name(type.getKey());
 			int total = type.getValue().values().stream().mapToInt(Integer::intValue).sum();
@@ -1506,10 +1496,72 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			row.tooltip(tooltip);
 			odds.child(row);
 		}
-		typeCoins(odds, money, typeSizes.name());
-		typeEfficiency(odds, efficiency, typeSizes.name());
-		columns.child(scrollColumn(Sizing.fill(STATS_RIGHT), odds));
-		content.child(columns);
+		content.child(statsColumns(totals, spawn, odds));
+	}
+
+	// 3 side by side, or 2 w/ the middle under them when narrow (scale 4)
+	private UIComponent statsColumns(FlowLayout left, FlowLayout middle, FlowLayout right) {
+		if (!statsNarrow()) {
+			FlowLayout columns = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.expand());
+			columns.gap(GAP);
+			columns.child(scrollColumn(Sizing.fill(STATS_LEFT), left));
+			columns.child(scrollColumn(Sizing.expand(), middle));
+			columns.child(scrollColumn(Sizing.fill(STATS_RIGHT), right));
+			return columns;
+		}
+		FlowLayout page = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
+		page.gap(GAP);
+		page.padding(Insets.right(NARROW_BAR));
+		FlowLayout top = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
+		top.gap(GAP);
+		top.child(statsPanel(Sizing.fixed(narrowLeft()), left));
+		top.child(statsPanel(Sizing.fixed(narrowRight()), right));
+		page.child(top);
+		page.child(statsPanel(Sizing.fill(100), middle));
+		return scroll(Sizing.fill(100), Sizing.expand(), page);
+	}
+
+	private static FlowLayout statsPanel(Sizing width, FlowLayout column) {
+		FlowLayout panel = UIContainers.verticalFlow(width, Sizing.content());
+		panel.surface(PANEL);
+		panel.padding(Insets.of(COLUMN_PADDING));
+		panel.child(column);
+		return panel;
+	}
+
+	// display choice, scale 4 at 1080p is 480
+	private boolean statsNarrow() {
+		return width < STATS_NARROW;
+	}
+
+	private int narrowInner() {
+		return width - 2 * PADDING - NARROW_BAR;
+	}
+
+	private int narrowLeft() {
+		return (narrowInner() - GAP) / 2;
+	}
+
+	private int narrowRight() {
+		return narrowInner() - GAP - narrowLeft();
+	}
+
+	// header first, a divided section after sth
+	private static void heading(FlowLayout column, String title) {
+		column.child(column.children().isEmpty() ? header(title) : section(title));
+	}
+
+	// were bars on the page, game rates (review 12-03)
+	private static List<Component> corpseShareTip(AllTime stats) {
+		List<Component> tip = new ArrayList<>();
+		tip.add(Component.literal("§fShafts with a corpse"));
+		for (String type : stats.corpsesSeen().keySet()) {
+			int with = stats.shaftsWithCorpse().getOrDefault(type, 0);
+			tip.add(Component.literal(CorpseType.color(type) + type + " §f" + Math.round(100.0 * with / stats.shafts()) + "% §8" + with + " of "
+					+ stats.shafts() + ", " + String.format(Locale.ROOT, "%.2f", stats.corpsesSeen().get(type) / (double) stats.shafts())
+					+ " a shaft"));
+		}
+		return tip;
 	}
 
 	private FlowLayout efficiencyRow(EfficiencyStats.Group all) {
@@ -1525,7 +1577,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	private void typeEfficiency(FlowLayout column, EfficiencyStats.Summary efficiency, int nameWidth) {
 		if (efficiency.types().isEmpty()) return;
-		column.child(section("Efficiency per shaft type"));
+		heading(column, "Efficiency per shaft type");
 		int valueWidth = efficiency.types().stream().mapToInt(t -> font.width(Format.percent(t.all().median()))).max().orElse(0);
 		BarSizes sizes = new BarSizes(nameWidth, valueWidth, statsRightRoom());
 		for (EfficiencyStats.Type type : efficiency.types()) {
@@ -1609,18 +1661,23 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		List<Map.Entry<String, MoneyStats.TypeCoins>> types = money.types().entrySet().stream()
 				.sorted(Comparator.comparingDouble((Map.Entry<String, MoneyStats.TypeCoins> e) -> -e.getValue().each())).toList();
 		if (types.isEmpty()) return;
-		column.child(section("Avg coins per shaft"));
+		heading(column, "Avg coins per mined shaft");
 		double made = types.stream().mapToDouble(e -> Math.max(0, e.getValue().coins())).sum();
-		int valueWidth = types.stream().mapToInt(e -> font.width(CoinBreakdown.coins(e.getValue().each()))).max().orElse(0);
+		int valueWidth = types.stream().mapToInt(e -> font.width(typeCoinsText(e.getValue()))).max().orElse(0);
 		BarSizes sizes = new BarSizes(nameWidth, valueWidth, statsRightRoom());
 		for (Map.Entry<String, MoneyStats.TypeCoins> type : types) {
 			String name = shaftNames.name(type.getKey());
 			Double share = made > 0 ? Math.max(0, type.getValue().coins()) / made : null;
-			FlowLayout row = barRow(name, share == null ? 0 : share, CoinBreakdown.coins(type.getValue().each()),
+			FlowLayout row = barRow(name, share == null ? 0 : share, typeCoinsText(type.getValue()),
 					0xFF000000 | shaftNames.rgb(type.getKey()), sizes);
 			column.child(withTips(row, TooltipLines.of(CoinBreakdown.shaftType(name, type.getValue(), share,
 					v -> shaftNames.coloredName(type.getKey(), v)))));
 		}
+	}
+
+	// avg w/ how many it's over
+	private static String typeCoinsText(MoneyStats.TypeCoins type) {
+		return CoinBreakdown.coins(type.each()) + " §8(" + type.shafts() + ")";
 	}
 
 	// spans the tab like the calculator's, the left column is too narrow for 4 chips
@@ -1637,49 +1694,28 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		return journalSettings().statsRange();
 	}
 
-	private FlowLayout cycler(int index, int count, IntConsumer step) {
-		FlowLayout cycler = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
-		cycler.verticalAlignment(VerticalAlignment.CENTER);
-		FlowLayout dots = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
-		dots.gap(DOT_GAP);
-		dots.margins(Insets.right(DOTS_MARGIN));
-		for (int i = 0; i < count; i++) {
-			BoxComponent dot = UIComponents.box(Sizing.fixed(DOT), Sizing.fixed(DOT));
-			dot.fill(true);
-			dot.color(Color.ofArgb(i == index ? 0xFFFFFF55 : 0xFF555555));
-			dots.child(dot);
-		}
-		cycler.child(dots);
-		cycler.child(cyclerArrow(PREV_ARROW_LIGHT, () -> step.accept(-1)));
-		cycler.child(cyclerArrow(OPEN_ARROW_LIGHT, () -> step.accept(1)));
-		return cycler;
-	}
-
-	// padding = bigger click area
-	private UIComponent cyclerArrow(Identifier texture, Runnable action) {
-		FlowLayout arrow = new HoverFlow(Sizing.content(), Sizing.content(), HoverFlow.SMALL);
-		arrow.padding(Insets.of(2, 2, ARROW_PAD, ARROW_PAD));
-		arrow.child(UIComponents.texture(texture, 0, 0, ARROW_TEX, 5, ARROW_TEX, 5).blend(true));
-		arrow.mouseDown().subscribe((event, doubleClick) -> {
-			action.run();
-			rebuild(true);
-			return true;
-		});
-		return arrow;
-	}
-
-	private FlowLayout chartSection(String title, ChartType type, IntConsumer step) {
+	// bars or line as chips, the avg line explained in the title hover
+	private FlowLayout chartSection(String title, ChartType type, String legend, java.util.function.Consumer<ChartType> pick) {
 		FlowLayout section = section(title);
 		LabelComponent label = (LabelComponent) section.children().getLast();
 		section.removeChild(label);
 		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		row.verticalAlignment(VerticalAlignment.CENTER);
 		label.horizontalSizing(Sizing.expand());
+		label.tooltip(List.of(Component.literal("§f" + title), Component.literal("§fWhite line§7: " + legend),
+				Component.literal("§8Click a session to open it")));
 		row.child(label);
-		FlowLayout cycler = cycler(type.ordinal(), ChartType.values().length, step);
-		applyTooltip(cycler, List.of(Component.literal("§fChart §e" + type.displayName()),
-				Component.literal("§7Switches between bars and a line"), Component.literal("§8Click the arrows to cycle")));
-		row.child(cycler);
+		FlowLayout chips = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
+		chips.gap(2);
+		for (ChartType option : ChartType.values()) {
+			chips.child(RangeBar.chip(option.displayName(), option == type, List.of("§fShow sessions as " + option.displayName().toLowerCase(Locale.ROOT)),
+					() -> {
+						if (option == type) return;
+						pick.accept(option);
+						rebuild(true);
+					}));
+		}
+		row.child(chips);
 		section.child(row);
 		return section;
 	}
@@ -1779,8 +1815,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 					Component.literal("§8Click to open"))));
 		}
 		return barChart(bars, new BarChart.Look(journalSettings().spawnChart(), 0xFF55FF55, ChartAxis.SPAWN_STEPS,
-				seconds -> ChartAxis.seconds(Math.round(seconds)), average == null ? null : average / 1000.0, 0xB0FFFF55,
-				"§eYellow line§7: " + legend, ChartTips.spawn(oldestFirst), "§8No timed spawns yet"));
+				seconds -> ChartAxis.seconds(Math.round(seconds)), average == null ? null : average / 1000.0, 0xB0FFFFFF,
+				"§fWhite line§7: " + legend, ChartTips.spawn(oldestFirst), "§8No timed spawns yet"));
 	}
 
 	// coinsEach in same order
@@ -1813,8 +1849,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	private FlowLayout barChart(List<BarChart.Bar> bars, BarChart.Look look) {
-		int room = width - 2 * PADDING - 2 * GAP - width * STATS_LEFT / 100 - width * STATS_RIGHT / 100 - 2 * COLUMN_PADDING;
-		return BarChart.of(font, bars, look, room, height, this::openSession);
+		return BarChart.of(font, bars, look, statsMiddleRoom(), height, this::openSession);
 	}
 
 	// room = column inner width
@@ -2039,6 +2074,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	int statsLeftRoom() {
+		if (statsNarrow()) return narrowLeft() - 2 * COLUMN_PADDING;
 		return (width - 2 * PADDING) * STATS_LEFT / 100 - 2 * COLUMN_PADDING;
 	}
 
@@ -2048,10 +2084,12 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	private int statsMiddleRoom() {
+		if (statsNarrow()) return narrowInner() - 2 * COLUMN_PADDING;
 		return width - 2 * PADDING - statsFill(STATS_LEFT) - statsFill(STATS_RIGHT) - 2 * GAP - 2 * COLUMN_PADDING;
 	}
 
 	private int statsRightRoom() {
+		if (statsNarrow()) return narrowRight() - 2 * COLUMN_PADDING;
 		return statsFill(STATS_RIGHT) - 2 * COLUMN_PADDING;
 	}
 

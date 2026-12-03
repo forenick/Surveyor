@@ -615,14 +615,16 @@ public class ScreenShots implements FabricClientGameTest {
 		maybeHover(context, label("Efficiency"), "stats-efficiency-tip-scale2");
 		hover(context, label("Lapis"), "Lapis corpses");
 		shot(context, "stats-corpse-tip-scale2");
-		maybeHover(context, nthLabel("Lapis", 1), "stats-corpse-share-tip-scale2");
-		maybeHover(context, nthLabel("Jade", 0), "stats-type-tip-scale2");
+		maybeHover(context, label("Corpses looted"), "stats-corpse-share-tip-scale2");
+		maybeHover(context, sibling(up(label("Time shafting"), 1), 1), "stats-time-split-tip-scale2");
+		// right column: efficiency, coins per mined shaft, types seen
+		maybeHover(context, nthLabel("Jade", 0), "stats-type-efficiency-tip-scale2");
 		maybeHover(context, nthLabel("Jade", 1), "stats-type-coins-tip-scale2");
-		maybeHover(context, nthLabel("Jade", 2), "stats-type-efficiency-tip-scale2");
+		maybeHover(context, nthLabel("Jade", 2), "stats-type-tip-scale2");
 		// a type w/ more than 1 layout
-		maybeHover(context, nthLabel("Peridot", 0), "stats-type-layouts-tip-scale2");
+		maybeHover(context, nthLabel("Peridot", 0), "stats-type-layouts-efficiency-tip-scale2");
 		maybeHover(context, nthLabel("Peridot", 1), "stats-type-layouts-coins-tip-scale2");
-		maybeHover(context, nthLabel("Peridot", 2), "stats-type-layouts-efficiency-tip-scale2");
+		maybeHover(context, nthLabel("Peridot", 2), "stats-type-layouts-tip-scale2");
 		hover(context, label("Gems / shaft"), "Gems PB");
 		shot(context, "stats-pb-hover-scale2");
 
@@ -639,16 +641,17 @@ public class ScreenShots implements FabricClientGameTest {
 
 		hover(context, tallestBar(), "chart bar");
 		shot(context, "stats-chart-bar-scale2");
-		maybeHover(context, label("Yellow line: …"), "stats-chart-legend-scale2");
-		hover(context, child(up(label("Avg spawn per session"), 1), 1), "chart cycler");
+		hover(context, label("Avg spawn per session"), "chart title");
+		shot(context, "stats-chart-legend-scale2");
+		hover(context, child(child(up(label("Avg spawn per session"), 1), 1), 1), "line chip");
 		shot(context, "stats-chart-cycler-tip-scale2");
 		// spawn chart as a line, then back to bars
-		click(context, child(child(up(label("Avg spawn per session"), 1), 1), -1), "next chart arrow");
+		click(context, child(child(up(label("Avg spawn per session"), 1), 1), 1), "line chip");
 		context.waitTicks(10);
 		context.takeScreenshot("stats-chart-line-scale2");
 		hover(context, tallestBar(), "line chart point");
 		shot(context, "stats-chart-line-hover-scale2");
-		click(context, child(child(up(label("Avg spawn per session"), 1), 1), -2), "prev chart arrow");
+		click(context, child(child(up(label("Avg spawn per session"), 1), 1), 0), "bars chip");
 		context.waitTicks(10);
 
 		// pb opens its shaft

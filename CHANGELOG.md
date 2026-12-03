@@ -4,6 +4,15 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.35
+
+- Stats: Shafts says how many you mined, and Time shafting splits into spawning and inside mined shafts.
+- Stats: Avg coins per mined shaft, with how many shafts each is over.
+- Stats: Efficiency per shaft type sits under Where your coins came from, Shaft types seen goes last.
+- Stats: Shafts with a corpse moved into the Corpses looted hover.
+- Stats: charts switch with Bars and Line chips, both average lines are white, the legend is in the chart title's hover.
+- Stats: at GUI scale 4 two columns, the charts under them.
+
 ### 0.28.0-alpha.34
 
 - Calculator: Ticks lost per block is gone, it changed nothing in the list.

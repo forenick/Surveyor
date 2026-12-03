@@ -15,6 +15,7 @@ import java.util.function.ToLongFunction;
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.detection.CorpseLoot;
 import dev.skysurveyor.detection.ItemCount;
+import dev.skysurveyor.mining.Efficiency;
 
 public final class JournalStats {
 	// display choice, not a game number
@@ -272,6 +273,11 @@ public final class JournalStats {
 
 	public static Long recentAverage(List<SessionSummary> newestFirst, int count) {
 		return averageSearch(newestFirst.stream().limit(count).flatMap(s -> s.entries().stream()).toList());
+	}
+
+	// gems or metal and a whole shaft of it, like the calculator (Efficiency.RECORD_MILLIS)
+	public static boolean minedShaft(JournalEntry entry) {
+		return (entry.gems() != null || entry.metal() != null) && entry.durationMillis() >= Efficiency.RECORD_MILLIS;
 	}
 
 	public static Long averageSearch(List<JournalEntry> entries) {
