@@ -725,8 +725,10 @@ public class ScreenShots implements FabricClientGameTest {
 		shot(context, "settings-reset-all-tip-scale2");
 		click(context, button("Reset all"), "Reset all");
 		context.waitTicks(5);
-		context.takeScreenshot("settings-reset-confirm-scale2");
-		clickVanilla(context, "Reset all");
+		// asks twice in place now
+		hover(context, button("Really reset all?"), "armed reset all");
+		shot(context, "settings-reset-confirm-scale2");
+		click(context, button("Really reset all?"), "Really reset all");
 		context.waitTicks(10);
 		context.takeScreenshot("settings-reset-done-scale2");
 		hover(context, label("Bug reports"), "Bug reports entry");
@@ -786,7 +788,7 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(5);
 		click(context, button("Reset all"), "Reset all");
 		context.waitTicks(5);
-		clickVanilla(context, "Reset all");
+		click(context, button("Really reset all?"), "Really reset all");
 		context.waitTicks(10);
 
 		clickLabel(context, "Bug reports");

@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.37
+
+- Settings: Reset all asks twice on the button, no confirm screen.
+- Math screen: the Calculator's icon before its title, a mark for Game data in the legend.
+
 ### 0.28.0-alpha.36
 
 - Journal: spawn bars are green when faster than your all-time average, grey when slower.

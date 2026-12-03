@@ -25,7 +25,6 @@ import io.wispforest.owo.ui.core.UIComponent;
 import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -108,6 +107,8 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	private KeptScroll helpScroll;
 	private TextBoxComponent search;
 	private IconButton resetAll;
+	// asks twice in place like the calculator + edit hud (review 12-03). any other click lets go
+	private boolean resetArmed;
 	// open dropdown, null = none
 	private Row openRow;
 	private FlowLayout openList;
@@ -269,10 +270,9 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		title.child(label(width <= STACK_WIDTH ? "§fSettings" : "§fSurveyor §7Settings"));
 		bar.child(title);
 		bar.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.content()));
-		resetAll = new IconButton(Component.literal("Reset all"), RESET_ALL_ICON, 8, 8, b -> confirmResetAll());
+		resetAll = new IconButton(Component.literal("Reset all"), RESET_ALL_ICON, 8, 8, b -> pressResetAll());
 		resetAll.verticalSizing(Sizing.fixed(BUTTON));
 		resetAll.margins(Insets.right(6));
-		tip(resetAll, "§fReset every setting to its default. Asks first.");
 		updateResetAll();
 		bar.child(resetAll);
 		bar.child(UIComponents.texture(SEARCH_ICON, 0, 0, 8, 8, 8, 8));
@@ -531,21 +531,26 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 
 	private void updateResetAll() {
 		boolean any = !SettingsList.allDefault(settings);
+		if (!any) resetArmed = false;
 		resetAll.active(any);
 		resetAll.icon(any ? RESET_ALL_ICON : RESET_ICON);
-		String text = (any ? "§c" : "§8") + "Reset all";
-		if (!text.equals(resetAll.getMessage().getString())) resetAll.setMessage(Component.literal(text));
+		String text = !any ? "§8Reset all" : resetArmed ? "§cReally reset all?" : "§cReset all";
+		if (!text.equals(resetAll.getMessage().getString())) resetAll.text(Component.literal(text));
+		tip(resetAll, resetArmed ? "§fReally reset all?\n§7Click again: every Surveyor setting goes back to its default.\n§7Your journal, HUD and personal bests stay. This can't be undone"
+				: "§fReset every setting to its default. Asks first.");
 	}
 
-	private void confirmResetAll() {
+	private void pressResetAll() {
 		flushTyped();
-		minecraft.gui.setScreen(new ConfirmScreen(yes -> {
-			if (yes) Surveyor.SETTINGS.change(SettingsList::resetAll);
-			// tick picks up the change
-			minecraft.gui.setScreen(this);
-		}, Component.literal("Reset all settings?"),
-				Component.literal("Every Surveyor setting goes back to its default. Your journal, HUD and personal bests stay."),
-				Component.literal("Reset all"), Component.literal("Cancel")));
+		if (!resetArmed) {
+			resetArmed = true;
+			updateResetAll();
+			return;
+		}
+		resetArmed = false;
+		Surveyor.SETTINGS.change(SettingsList::resetAll);
+		// tick picks up the change
+		updateResetAll();
 	}
 
 	private void openDropdown(Row row, ButtonComponent anchor) {
@@ -573,6 +578,10 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	// click outside = only closes, so a stray click changes nothing
 	@Override
 	public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
+		if (resetArmed && !resetAll.isInBoundingBox(click.x(), click.y())) {
+			resetArmed = false;
+			updateResetAll();
+		}
 		// its own button too, so that click closes it
 		// a tall list can sit over its button, that click still closes
 		if (openList != null && (!overList(click.x(), click.y()) || openAnchor.contains(click.x(), click.y()))) {

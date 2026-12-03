@@ -39,6 +39,12 @@ final class IconButton extends PackButton {
 		return new IconButton(message, null, ItemSprite.SIZE, ItemSprite.SIZE, sprite, onPress);
 	}
 
+	// new text, the button grows or shrinks w/ it
+	void text(Component message) {
+		setMessage(message);
+		horizontalSizing(Sizing.fixed(Minecraft.getInstance().font.width(message) + iconWidth + gap() + 12));
+	}
+
 	void icon(Identifier value) {
 		icon = value;
 	}

@@ -1283,8 +1283,10 @@ final class GuidePanel {
 					new String[] {"#####", ".....", "#####", ".....", "#####"}, 0xFF5599FF)));
 
 	static UIComponent icon(Source source) {
-		String[] shape = LOOKS.get(source).shape();
-		int rgb = LOOKS.get(source).rgb();
+		return icon(LOOKS.get(source).shape(), LOOKS.get(source).rgb());
+	}
+
+	static UIComponent icon(String[] shape, int rgb) {
 		FlowLayout icon = UIContainers.horizontalFlow(Sizing.fixed(ICON), Sizing.fixed(ICON));
 		icon.surface((graphics, c) -> {
 			// a fill per run of #, not per pixel

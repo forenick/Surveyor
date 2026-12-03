@@ -64,6 +64,8 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 	private static final int FORMULA_FROM = 560;
 	private static final int RULE = 0x1CFFFFFF;
 	private static final int CHIP_EDGE = 0x30FFFFFF;
+	// the legend's other 4 have one, game data had none (review 12-03)
+	private static final String[] GAME_MARK = {"#####", "#...#", "#.#.#", "#...#", "#####"};
 	private static final int LIVE_TICKS = 40;
 	private static final int PICKED = 0x14FFFFFF;
 
@@ -227,10 +229,16 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 		// narrow: shorter title, then none, so Close stays on screen
 		int room = width - 2 * PADDING - 8 - controlsWidth(guide, words);
 		String full = "§fSurveyor §bCalculator math";
-		String text = font.width(full) + 8 + 4 <= room ? full : font.width("§bMath") + 8 + 4 <= room ? "§bMath" : null;
+		// calculator tab's emerald before it, like settings' command block
+		int icon = ItemSprite.SIZE + 3;
+		String text = font.width(full) + icon + 8 + 4 <= room ? full : font.width("§bMath") + icon + 8 + 4 <= room ? "§bMath" : null;
 		if (text != null) {
-			LabelComponent title = label(text);
+			FlowLayout title = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
+			title.gap(3);
+			title.verticalAlignment(VerticalAlignment.CENTER);
 			title.margins(Insets.of(0, 0, 2, 6));
+			title.child(ItemSprite.EMERALD.component());
+			title.child(label(text));
 			bar.child(title);
 		}
 		if (sheet != null && guide != null) {
@@ -580,8 +588,14 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 			footer.child(key);
 			used += font.width(source.label()) + 7 + 10;
 		}
-		footer.child(label(MathSheet.Mark.GAME.line()));
-		used += font.width(ScreenParts.strip(MathSheet.Mark.GAME.line())) + 10;
+		FlowLayout game = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
+		game.verticalAlignment(VerticalAlignment.CENTER);
+		game.child(label(MathSheet.Mark.GAME.line()));
+		UIComponent gameIcon = GuidePanel.icon(GAME_MARK, 0xFF55FFFF);
+		gameIcon.margins(Insets.left(2));
+		game.child(gameIcon);
+		footer.child(game);
+		used += font.width(ScreenParts.strip(MathSheet.Mark.GAME.line())) + 7 + 10;
 		footer.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
 		int room = width - 2 * PADDING - used;
 		for (String hint : List.of("Hover a number for where it comes from", "Click an orange one to jump")) {
