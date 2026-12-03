@@ -23,6 +23,8 @@ public final class FreezeClock {
 	static final long START_MILLIS = 40_000;
 	// display choice
 	static final int PRIOR_FREEZES = 10;
+	// left alive under this = too early to tell (30 cold: 12 s off, 55: 7 s). display choice
+	public static final int MIN_EXIT_COLD = 50;
 
 	private FreezeClock() {
 	}
@@ -93,21 +95,47 @@ public final class FreezeClock {
 		return prior == null ? null : prior.perCold();
 	}
 
-	public record Prior(double perCold, int freezes) {
+	// froze = died of cold, left = alive at MIN_EXIT_COLD or colder
+	public record Prior(double perCold, int froze, int left) {
+		public int shafts() {
+			return froze + left;
+		}
+
+		// "3 you froze in, 2 you left at 50❄ or more"
+		public String mix() {
+			String frozen = froze + " you froze in";
+			String alive = left + " you left at " + MIN_EXIT_COLD + "❄ or more";
+			return left == 0 ? frozen : froze == 0 ? alive : frozen + ", " + alive;
+		}
 	}
 
-	// campfire under 50 cold wastes some, those shafts say nothing
+	// newest first. campfire under 50 cold wastes some, those shafts say nothing
 	public static Prior prior(List<JournalEntry> entries, int max) {
 		List<Double> found = new ArrayList<>();
+		int froze = 0;
 		for (int i = entries.size() - 1; i >= 0 && found.size() < max; i--) {
 			JournalEntry entry = entries.get(i);
-			if (entry.exitReason() != ExitReason.DEATH) continue;
 			Integer campfires = fullCampfires(entry);
 			if (campfires == null) continue;
-			double cold = ColdModel.FREEZE_COLD + ColdModel.CAMPFIRE_COLD * campfires;
+			Double cold = built(entry, campfires);
+			if (cold == null) continue;
+			if (entry.exitReason() == ExitReason.DEATH) froze++;
 			found.add(ColdModel.exposure(entry.durationMillis() / 1000.0) / cold);
 		}
-		return found.isEmpty() ? null : new Prior(Stats.median(found), found.size());
+		return found.isEmpty() ? null : new Prior(Stats.median(found), froze, found.size() - froze);
+	}
+
+	// cold built by the exit, null = says nothing
+	// left alive counts too, nick 12-03 (your-numbers-design.md 4.3): cut at 8 + 10 min his 20 recorded
+	// deaths miss by 7 + 4 s
+	private static Double built(JournalEntry entry, int campfires) {
+		double warmed = ColdModel.CAMPFIRE_COLD * campfires;
+		ExitReason exit = entry.exitReason();
+		if (exit == ExitReason.DEATH) return ColdModel.FREEZE_COLD + warmed;
+		if ((exit != ExitReason.BYE && exit != ExitReason.WARP) || entry.coldAtExit() == null) return null;
+		// as the scoreboard showed it, +0.5 fit his deaths worse
+		double cold = Math.abs(entry.coldAtExit()) + warmed;
+		return cold < MIN_EXIT_COLD ? null : cold;
 	}
 
 	// null = used too early or w/o a cold line

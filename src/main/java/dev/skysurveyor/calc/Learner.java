@@ -84,7 +84,17 @@ public final class Learner {
 	private record Tracked(double value, int basis, String unit) {
 	}
 
-	// from mined shafts (or freezes), so they follow Input.minedShafts, not the range
+	// the shafts behind Freeze after, for its hover. null = none cold enough
+	public static FreezeClock.Prior freezePrior(Input in) {
+		List<JournalEntry> entries = StatsRange.flat(in.sessions(), SessionSummary::entries);
+		return freezePrior(in, entries, in.allTime() == null ? entries : in.allTime());
+	}
+
+	private static FreezeClock.Prior freezePrior(Input in, List<JournalEntry> entries, List<JournalEntry> allTime) {
+		return in.minedShafts() > 0 ? FreezeClock.prior(allTime, in.minedShafts()) : FreezeClock.prior(entries, Integer.MAX_VALUE);
+	}
+
+	// from mined shafts (or cold ones), so they follow Input.minedShafts, not the range
 	public static boolean fromMinedShafts(NumberId id) {
 		return switch (id) {
 			case EFFICIENCY, SETUP, BOOST, SPREAD, GEMS_PER_BLOCK, OTHER, FLAWED, FREEZE, BOOST_TICKS, TICKS_4000, TICKS_3500, TICKS_3000,
@@ -122,9 +132,9 @@ public final class Learner {
 		put(tracked, NumberId.KEY_LOOT, corpseLoot(entries, in.values(), Learner::isKeyCorpse, MIN_KEY_CORPSES));
 		put(tracked, NumberId.EXTRA_ROLL, extraRoll(allTime));
 		// cold resistance is gear too
-		FreezeClock.Prior prior = in.minedShafts() > 0 ? FreezeClock.prior(allTime, in.minedShafts()) : FreezeClock.prior(entries, Integer.MAX_VALUE);
+		FreezeClock.Prior prior = freezePrior(in, entries, allTime);
 		if (prior != null) {
-			put(tracked, NumberId.FREEZE, new Tracked(ColdModel.secondsUntil(ColdModel.FREEZE_COLD, prior.perCold()), prior.freezes(), "freezes"));
+			put(tracked, NumberId.FREEZE, new Tracked(ColdModel.secondsUntil(ColdModel.FREEZE_COLD, prior.perCold()), prior.shafts(), "shafts"));
 		}
 		String picked = in.spawnGem() != null && data.gems().stream().anyMatch(g -> g.code().equals(in.spawnGem())) ? in.spawnGem() : null;
 		SpawnGem spawned = spawnGem(entries, data, picked);

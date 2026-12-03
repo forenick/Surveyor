@@ -226,6 +226,9 @@ public class ScreenShots implements FabricClientGameTest {
 					hoverLabel(context, "Campfire adds");
 					context.waitTicks(5);
 					context.takeScreenshot("guide-campfire-adds-scale" + scale);
+					hoverLabel(context, "Freeze after");
+					context.waitTicks(5);
+					context.takeScreenshot("guide-freeze-after-scale" + scale);
 					parkCursor(context);
 				}
 				// fold one to its title, then back

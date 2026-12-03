@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.38
+
+- Calculator: Freeze after is also tracked from shafts you left alive at 50 Cold or more, not only from freezing.
+
 ### 0.28.0-alpha.37
 
 - Settings: Reset all asks twice on the button, no confirm screen.

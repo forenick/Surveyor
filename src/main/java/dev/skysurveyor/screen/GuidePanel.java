@@ -31,6 +31,7 @@ import net.minecraft.resources.Identifier;
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.calc.Fiesta;
 import dev.skysurveyor.calc.FiestaText;
+import dev.skysurveyor.calc.FreezeClock;
 import dev.skysurveyor.calc.GameData;
 import dev.skysurveyor.calc.GuideHelp;
 import dev.skysurveyor.calc.GuideProgress;
@@ -1234,7 +1235,13 @@ final class GuidePanel {
 			case TRACKED -> {
 				lines.add("§aTracked §f" + value + " §8" + basis(num, false));
 				if (ALL_TIME.contains(id)) lines.add("§8From every shaft you have, whatever the range");
-				if (Learner.fromMinedShafts(id) && minedShafts() > 0) lines.add("§8Your newest mined shafts, whatever the range");
+				FreezeClock.Prior cold = id == NumberId.FREEZE ? Surveyor.GUIDE.cachedFreeze() : null;
+				if (cold != null) {
+					lines.add("§8" + (minedShafts() > 0 ? "Your newest" : "Your") + " shafts that got cold enough:");
+					lines.add("§8" + cold.mix());
+				} else if (Learner.fromMinedShafts(id) && minedShafts() > 0) {
+					lines.add("§8Your newest mined shafts, whatever the range");
+				}
 			}
 			case START -> {
 				lines.add("§7Starting value §f" + value);
@@ -1259,6 +1266,7 @@ final class GuidePanel {
 	private static String startHint(NumberId id) {
 		return switch (id) {
 			case CLOSE_CALL, KEY_CLOSE_CALL -> "Not tracked, type your own";
+			case FREEZE -> "Tracked once you freeze or leave a shaft at " + FreezeClock.MIN_EXIT_COLD + "❄ or more";
 			default -> "Tracked once you have enough shafts";
 		};
 	}

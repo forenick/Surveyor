@@ -859,7 +859,7 @@ public final class MathSheet {
 		Num freeze = n.num(NumberId.FREEZE);
 		boolean fromFreeze = prior == null || freeze.source() != Source.START;
 		return new Part(two(usual) + "s", Mark.CALCULATED, List.of("§fYour usual cold pace", Mark.CALCULATED.line(),
-				"§7" + (fromFreeze ? "From Freeze after, " + clock(n.get(NumberId.FREEZE)) : "From your last freezes in the journal")), null, -1);
+				"§7" + (fromFreeze ? "From Freeze after, " + clock(n.get(NumberId.FREEZE)) : "From your last cold shafts in the journal")), null, -1);
 	}
 
 	// "Peridot 2", a gem w/ 1 layout just its name
@@ -917,7 +917,8 @@ public final class MathSheet {
 		yourLine(lines, NumberId.GEMS_PER_BLOCK, "Fine × " + tier * tier + " ÷ (blocks × (1 + " + (tier - 1) + " × Flawed share)), middle" + state, mined);
 		yourLine(lines, NumberId.FLAWED, "Flawed ÷ (Rough + Flawed) − " + plainNumber(data.value("per_corpse")) + "% per looted corpse, middle", mined);
 		lines.add(new Sub("Your shafts"));
-		yourLine(lines, NumberId.FREEZE, "cold pace of your deaths to the cold, " + ColdModel.CAMPFIRE_COLD + " more cold per full campfire, middle", freezes);
+		yourLine(lines, NumberId.FREEZE, "cold pace of the shafts you froze in or left at " + FreezeClock.MIN_EXIT_COLD + " cold or more, " + ColdModel.CAMPFIRE_COLD
+				+ " more cold per full campfire, middle", freezes);
 		yourLine(lines, NumberId.CAMPFIRE, ColdModel.CAMPFIRE_COLD + " more cold at your Freeze after pace", "Freeze after");
 		yourLine(lines, NumberId.SPAWN_GEM, "your spawn gem's share of the shafts its portals gave, from " + Learner.MIN_SHAFTS, range);
 		yourLine(lines, NumberId.EXTRA_CORPSE, "shafts with an extra corpse, from " + Learner.MIN_SHAFTS, every);

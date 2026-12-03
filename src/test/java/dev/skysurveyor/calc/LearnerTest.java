@@ -65,6 +65,20 @@ class LearnerTest {
 		assertEquals(ColdModel.secondsUntil(150, perCold) - 760, numbers.get(NumberId.CAMPFIRE), 1e-9);
 	}
 
+	// no death needed: nicks 12-02 16:31 sapphire, left at -79 after 637.4 s
+	@Test
+	void freezeAfterFromAShaftLeftCold() {
+		JournalEntry left = EntryBuilder.entry().sessionId(1).enteredAt(1_000_000L).shaftId("SAPP_1").durationMillis(637_394).coldAtExit(-79).build();
+		YourNumbers.Num freeze = learn(List.of(new SessionSummary(1, List.of(left))), Map.of()).num(NumberId.FREEZE);
+		assertEquals(Source.TRACKED, freeze.source());
+		assertEquals(756.2, freeze.value(), 0.1);
+		assertEquals(1, freeze.basis());
+		assertEquals("shaft", freeze.unit());
+		// left at -29 (his 11-27 00:48 peridot): still the starting value
+		JournalEntry warm = EntryBuilder.entry().sessionId(1).enteredAt(1_000_000L).shaftId("PERI_1").durationMillis(286_911).coldAtExit(-29).build();
+		assertEquals(Source.START, learn(List.of(new SessionSummary(1, List.of(warm))), Map.of()).num(NumberId.FREEZE).source());
+	}
+
 	@Test
 	void spawnIsTheMedianOfSessionMedians() {
 		List<SessionSummary> sessions = List.of(new SessionSummary(2_000_000_000L, skips(2_000_000_000L, 6, 90_000)),

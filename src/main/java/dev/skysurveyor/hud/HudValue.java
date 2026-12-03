@@ -562,7 +562,7 @@ public enum HudValue {
 			case SHAFT_GAIN -> "What mining this shaft makes over leaving, by its gem and Lapis corpses, like the Calculator tab. "
 					+ "- outside a gem shaft and until your mining is tracked.";
 			case FREEZE_IN -> "Time until you freeze in this shaft, from how fast your Cold builds here. Starts from your earlier "
-					+ "freezes and moves when a campfire warms you. - outside a shaft.";
+					+ "shafts and moves when a campfire warms you. - outside a shaft.";
 			case COINS -> "Net coins from shafts: everything they gave, minus keys and campfires, at your price settings. "
 					+ "Session, per hour and all-time also count what you mine outside shafts. Coins this shaft are "
 					+ "live while you're inside.";

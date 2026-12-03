@@ -146,7 +146,7 @@ public final class LiveHud {
 	private TabListParser.Pity pity;
 	private final MissingNote pityNote = new MissingNote();
 	private Map<String, Double> usual = Map.of();
-	// exposure per cold from the journals freezes, redone when entries change
+	// exposure per cold from the journals cold shafts, redone when entries change
 	private Double freezePrior;
 	private int priorCount = -1;
 	private JournalEntry priorFirst;
