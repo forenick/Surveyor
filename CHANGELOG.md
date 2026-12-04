@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.67
+- Reports have a Gear section: the tool you last mined with, armor, pet and the tab list's Stats lines, with a switch to leave it out
+
 ### 0.28.0-alpha.66
 - Calculator: Leaving is worth, Worth mining, Mining adds, Mining Fiesta, the campfire line, your last shafts and the colour legend are now one box beside the list
 - HUD box titles are no longer bold by default, the Bold button still makes them bold

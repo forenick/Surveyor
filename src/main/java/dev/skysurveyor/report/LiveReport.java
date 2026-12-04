@@ -39,6 +39,7 @@ import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.Settings;
 import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.Format;
+import dev.skysurveyor.util.GameText;
 import dev.skysurveyor.util.Guard;
 
 // the report screen reads through here. clipboard only on a click, nothing is sent anywhere
@@ -141,6 +142,7 @@ public final class LiveReport {
 		sections.add(new Section("Calculator, as shown", scrub(scrub,
 				CalcView.lines(Surveyor.GUIDE.cachedNumbers(), Surveyor.GUIDE.cachedGuide(), settings.calculator()))));
 		sections.add(new Section("HUD, as shown", scrub(scrub, hud(client))));
+		sections.add(ReportOptions.maybe(options.gear(), "Gear", options.gear() ? scrub(scrub, gear(client, zone)) : List.of()));
 		List<String> changed = DebugInfo.changedSettings(LiveSettings.toJson(settings), LiveSettings.toJson(Settings.DEFAULTS));
 		sections.add(new Section("Settings not at default", changed.isEmpty() ? List.of("none") : scrub(scrub, changed)));
 		sections.add(new Section("Settings changed lately", scrub(scrub, settingsChanged())));
@@ -155,6 +157,10 @@ public final class LiveReport {
 		if (!overrides.isEmpty()) parts.add(new Part("patterns", scrub.line(String.join("\n", overrides))));
 		return new Gathered(id, options, head, sections, parts, older, scrub, session == null ? null : session.start(),
 				session == null ? null : session.end());
+	}
+
+	private static List<String> gear(Minecraft client, ZoneId zone) {
+		return Gear.lines(Surveyor.GEAR.tool(client.player), LiveGear.armor(client.player), GameText.tabListLines(client), TextPatterns.defaults(), zone);
 	}
 
 	// io thread

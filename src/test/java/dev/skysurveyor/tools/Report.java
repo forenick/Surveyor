@@ -86,7 +86,7 @@ public final class Report {
 			}
 		}
 
-		for (String title : List.of("Settings not at default", "Errors", "Game", "Versions")) {
+		for (String title : List.of("Gear", "Settings not at default", "Errors", "Game", "Versions")) {
 			ReportText.Section section = report.section(title);
 			if (section == null) continue;
 			System.out.println();

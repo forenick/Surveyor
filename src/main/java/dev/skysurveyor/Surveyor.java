@@ -60,6 +60,7 @@ import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.recorder.AutoRecorder;
 import dev.skysurveyor.recorder.MarkKey;
 import dev.skysurveyor.recorder.ShaftRecorder;
+import dev.skysurveyor.report.LiveGear;
 import dev.skysurveyor.screen.EventLogScreen;
 import dev.skysurveyor.screen.JournalScreen;
 import dev.skysurveyor.screen.ModScreen;
@@ -102,6 +103,7 @@ public class Surveyor implements ClientModInitializer {
 			() -> SETTINGS.get().waypoints());
 	public static final EventLog EVENT_LOG = new EventLog();
 	public static final LiveChecks CHECKS = new LiveChecks();
+	public static final LiveGear GEAR = new LiveGear();
 	private static final ChatWatch CHAT_WATCH = ChatWatch.defaults(TextPatterns.defaults());
 	private static final DebugOverlay DEBUG_OVERLAY = new DebugOverlay(EVENT_LOG);
 	private static final AutoRecorder AUTO_RECORD = new AutoRecorder(RECORDER, SETTINGS, JOURNAL::activeSession,
@@ -272,6 +274,7 @@ public class Surveyor implements ClientModInitializer {
 				Guard.run("block hit", JOURNAL::onBlockHit);
 				Guard.run("recorder block hit", () -> RECORDER.onBlockHit(pos));
 				Guard.run("block watch hit", () -> BLOCKS.onAttack(level, pos));
+				Guard.run("gear hit", () -> GEAR.onBlockHit(player.getItemInHand(hand)));
 			}
 			return InteractionResult.PASS;
 		});

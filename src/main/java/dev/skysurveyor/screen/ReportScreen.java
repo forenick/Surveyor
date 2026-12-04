@@ -220,6 +220,7 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		left.child(heading("In the report", true));
 		left.child(switchRow("Other mods", "Ids and versions", options.mods(), on -> change(options.withMods(on))));
 		left.child(switchRow("PC", "OS, Java, GPU, packs", options.pc(), on -> change(options.withPc(on))));
+		left.child(switchRow("Gear", "Tool, armor, pet, stats lines", options.gear(), on -> change(options.withGear(on))));
 		left.child(switchRow("Recording", "Zip only, shows your scoreboard", options.recording(), on -> change(options.withRecording(on))));
 		LabelComponent note = ScreenParts.wrapped("§8Names are masked. Nothing is sent, you paste it yourself.");
 		note.margins(Insets.top(6));
@@ -387,7 +388,7 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 	private void change(ReportOptions next) {
 		if (next.equals(options)) return;
 		boolean leftChanged = next.about() != options.about() || !Objects.equals(next.session(), options.session()) || next.mods() != options.mods()
-				|| next.pc() != options.pc() || next.recording() != options.recording();
+				|| next.pc() != options.pc() || next.gear() != options.gear() || next.recording() != options.recording();
 		options = next;
 		boolean meterBack = copiedNarrow();
 		copied = false;

@@ -38,6 +38,8 @@ tab.pity_mineshafts    ^ Glacite Mineshafts: (?<now>[\d,]+)/(?<max>[\d,]+)$
 # election widget, f.e. " Minister: Cole" (rec 5). nick has it on his island + hub, not in the mines
 tab.mayor              ^ Mayor: (?<name>.+)$
 tab.minister           ^ Minister: (?<name>.+)$
+# widgets copied as is into a report's Gear, f.e. "Pet:" + " [Lvl 92] Tarantula" (rec 12-04)
+tab.gear_widget        ^(?<name>Pet|Stats):$
 # mining fiesta: its candidate, the perk name in hypixels election data (research/11 s14),
 # and the drops only it gives (CW Glossy_Gemstone, Refined_Mineral. sacks hover, recs 2, 5, 6)
 fiesta.candidate       ^Cole$
