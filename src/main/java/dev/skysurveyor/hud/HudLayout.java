@@ -362,7 +362,7 @@ public final class HudLayout {
 		Visibility visibility;
 		// null = yellow, nulls stay out of the file. or SHAFT_COLOR
 		public String titleColor;
-		// null = bold
+		// null = not bold (bold till 0.28.0-alpha.58)
 		public Boolean titleBold;
 		// "(/sv hud)" under the box till the editor opens, new players only. null = none
 		public Boolean hint;
@@ -383,7 +383,7 @@ public final class HudLayout {
 		}
 
 		public boolean titleBoldOrDefault() {
-			return titleBold == null || titleBold;
+			return titleBold != null && titleBold;
 		}
 
 		// shaft wins over mines
@@ -502,7 +502,6 @@ public final class HudLayout {
 	private static Box spawnBox() {
 		Box spawn = box("spawn", "Spawn", false, true, Background.DARK, Align.LEFT, Anchor.START, 0, Anchor.START, 54);
 		spawn.showInShaft = false;
-		spawn.valueBold = true;
 		spawn.lines.add(new Line(HudValue.SPAWN_TIMER, null, true, 0));
 		spawn.lines.add(new Line(HudValue.AVERAGE_SPAWN, "Avg: ", true, 0));
 		// this tunnel loop here, this shaft in the shaft box (nick, 2026-11-21)

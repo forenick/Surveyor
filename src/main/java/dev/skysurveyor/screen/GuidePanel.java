@@ -178,8 +178,12 @@ final class GuidePanel {
 			return;
 		}
 		ShaftModel.Guide worth = guide();
-		column.child(tiles(yours, worth, inner));
-		column.child(worth == null ? noPrices() : table(yours, worth, inner));
+		if (worth == null) {
+			column.child(tiles(tileList(yours, null), inner));
+			column.child(noPrices());
+		} else {
+			column.child(listAndBox(yours, worth, inner));
+		}
 		column.child(segments(yours, inner));
 		if (!yours.layouts().isEmpty()) {
 			column.child(layoutPanel(yours, inner, false));
@@ -344,9 +348,93 @@ final class GuidePanel {
 	private static final int SWATCH = 7;
 	private static final String CELL_WORDS = "What mining a shaft makes over leaving it and spawning the next one";
 
-	private FlowLayout table(YourNumbers yours, ShaftModel.Guide worth, int inner) {
+	// the list w/ one box beside it: tiles, campfire, past shafts, legend (mockup calculator-header-v1)
+	// no room for both = tiles on top like before
+	private FlowLayout listAndBox(YourNumbers yours, ShaftModel.Guide worth, int inner) {
+		List<Tile> tiles = tileList(yours, worth);
+		String same = sameCampfire(worth);
+		List<Tile> rows = new ArrayList<>(tiles);
+		if (same != null) rows.add(new Tile("Campfire", campfireValue(same), campfireLineTip(worth)));
+		Tile past = pastTile();
+		if (past != null) rows.add(past);
+		int boxWidth = boxWidth(rows, worth);
+		int tableInner = inner - boxWidth - GAP;
+		FlowLayout wrap;
+		if (width(columns(worth, same).cols()) > tableInner - 12) {
+			wrap = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
+			wrap.gap(GAP);
+			wrap.child(tiles(tiles, inner));
+			wrap.child(table(yours, worth, inner, false));
+			return wrap;
+		}
+		wrap = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
+		wrap.gap(GAP);
+		wrap.child(table(yours, worth, tableInner, true));
+		wrap.child(sideBox(tiles, rows, past, worth, boxWidth, tableHeight(worth.rows().size())));
+		return wrap;
+	}
+
+	// same sum as table(beside): padding, title, lapis heading, header, divider, rows, 1 px gaps
+	private static int tableHeight(int rows) {
+		return 10 + 3 * ROW + 1 + rows * ROW + (3 + rows);
+	}
+
+	private int boxWidth(List<Tile> rows, ShaftModel.Guide worth) {
 		Font font = font();
-		ShaftNames names = ShaftNames.defaults();
+		int most = Math.max(font.width("At your numbers"), swatchesWidth(font) + 8);
+		for (Tile t : rows) most = Math.max(most, font.width("§7" + t.name()) + 12 + font.width(t.value()));
+		return most + 12;
+	}
+
+	private FlowLayout sideBox(List<Tile> tiles, List<Tile> rows, Tile past, ShaftModel.Guide worth, int width, int height) {
+		FlowLayout box = panel(Sizing.fixed(width), "At your numbers", null);
+		box.verticalSizing(Sizing.fixed(height));
+		for (int i = 0; i < rows.size(); i++) {
+			Tile t = rows.get(i);
+			// money | fiesta + campfire | past shafts
+			boolean group = i == tiles.size() - 1 || t == past;
+			if (i > 0 && group) box.child(sideDivider());
+			box.child(sideRow(t, t == past ? this::toPast : null));
+		}
+		box.child(UIContainers.verticalFlow(Sizing.fill(100), Sizing.expand()));
+		box.child(sideDivider());
+		FlowLayout legend = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(ROW));
+		legend.verticalAlignment(VerticalAlignment.CENTER);
+		List<FlowLayout> swatches = swatches(worth);
+		for (int i = 0; i < swatches.size(); i++) {
+			// expand is % of what's left, 2 gaps = 50 each
+			if (i > 0) legend.child(UIContainers.horizontalFlow(Sizing.expand(50), Sizing.fixed(1)));
+			legend.child(swatches.get(i));
+		}
+		box.child(legend);
+		return box;
+	}
+
+	private static UIComponent sideDivider() {
+		UIComponent line = JournalScreen.divider();
+		line.margins(Insets.vertical(2));
+		return line;
+	}
+
+	// click null = only a hover
+	private static FlowLayout sideRow(Tile t, Runnable click) {
+		FlowLayout row = click == null ? UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(ROW))
+				: new HoverFlow(Sizing.fill(100), Sizing.fixed(ROW), HoverFlow.ROW);
+		row.verticalAlignment(VerticalAlignment.CENTER);
+		row.child(label("§7" + t.name()));
+		row.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
+		row.child(label(t.value()));
+		tip(row, t.tip());
+		if (click != null) clickable(row, "guide past", click);
+		return row;
+	}
+
+	private record Cols(List<Col> cols, int cell) {
+	}
+
+	// every column before any drop out. same null = campfire column
+	private static Cols columns(ShaftModel.Guide worth, String sameCampfire) {
+		Font font = font();
 		int nameWidth = 0;
 		for (ShaftModel.Row row : worth.rows()) nameWidth = Math.max(nameWidth, font.width(row.gem().name()));
 		// "+556.7k" beats "+12.1M", lost its + on scale 3 lol
@@ -373,7 +461,6 @@ final class GuidePanel {
 		cols.add(new Col("from", "Mine from", Math.max(font.width("Mine from"), answer) + 4 + FROM_GAP,
 				"Mine it from this many Lapis looted:\nthe first green cell\n§cSkip §7never green"));
 		// one answer for every row = one line under the table (review 3.6)
-		String sameCampfire = sameCampfire(worth);
 		if (sameCampfire == null) {
 			cols.add(new Col("campfire", "Campfire", Math.max(font.width("Campfire"), answer) + 4,
 					"Place one from this many Lapis looted:\nthe first green count\n§7Never never green"));
@@ -383,6 +470,16 @@ final class GuidePanel {
 			cols.add(new Col(type.toLowerCase(Locale.ROOT), type + " key", Math.max(font.width(type + " key"), keyCell) + 6,
 					"Looting it first: its loot and the Pristine\nit adds, minus the key\n§8Yellow from 0 up to " + Coins.format(worth.keyBand())));
 		}
+		return new Cols(cols, cell);
+	}
+
+	// beside = the box has the legend, past line + campfire line
+	private FlowLayout table(YourNumbers yours, ShaftModel.Guide worth, int inner, boolean beside) {
+		ShaftNames names = ShaftNames.defaults();
+		String sameCampfire = sameCampfire(worth);
+		Cols all = columns(worth, sameCampfire);
+		List<Col> cols = all.cols();
+		int cell = all.cell();
 		int available = inner - 12;
 		for (String drop : DROP) {
 			if (width(cols) <= available) break;
@@ -390,12 +487,20 @@ final class GuidePanel {
 		}
 		int lapisWidth = cell + Math.max(0, available - width(cols)) / (ShaftModel.MAX_LAPIS + 1);
 
-		FlowLayout panel = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
+		FlowLayout panel = UIContainers.verticalFlow(beside ? Sizing.expand() : Sizing.fill(100), Sizing.content());
 		panel.surface(PANEL);
 		panel.padding(Insets.of(5, 5, 6, 6));
 		panel.gap(1);
-		panel.child(cellLegend(worth, available));
-		panel.child(lapisHeading(cols, lapisWidth));
+		if (beside) {
+			// fixed, tableHeight() counts on it
+			FlowLayout title = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(ROW));
+			title.padding(Insets.of(0, 4, 2, 2));
+			title.child(label(clip("§7" + CELL_WORDS, available - 4)));
+			panel.child(title);
+		} else {
+			panel.child(cellLegend(worth, available));
+		}
+		panel.child(lapisHeading(cols, lapisWidth, !beside));
 		FlowLayout header = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(ROW));
 		header.gap(COL_GAP);
 		header.verticalAlignment(VerticalAlignment.CENTER);
@@ -479,7 +584,7 @@ final class GuidePanel {
 			}
 			panel.child(line);
 		}
-		if (sameCampfire != null) panel.child(campfireLine(sameCampfire, worth));
+		if (sameCampfire != null && !beside) panel.child(campfireLine(sameCampfire, worth));
 		return panel;
 	}
 
@@ -502,6 +607,17 @@ final class GuidePanel {
 				: "§7A campfire pays in every shaft from §a" + plain + (plain.equals("Always") ? "" : " looted");
 		LabelComponent line = label(text);
 		line.margins(Insets.of(3, 0, 2, 0));
+		tip(line, campfireLineTip(worth));
+		return line;
+	}
+
+	// box value: "Never pays", "Always", "From 2 Lapis"
+	private static String campfireValue(String same) {
+		String plain = ScreenParts.strip(same);
+		return plain.equals("Never") ? "§7Never pays" : plain.equals("Always") ? "§aAlways" : "§aFrom " + plain;
+	}
+
+	private static List<String> campfireLineTip(ShaftModel.Guide worth) {
 		List<String> tip = new ArrayList<>();
 		tip.add("§fCampfire");
 		tip.add("§7Adds §f" + NumberId.CAMPFIRE.format(worth.campfire()) + " §7of mining, costs §c" + Coins.format(worth.campfireCost()));
@@ -522,8 +638,7 @@ final class GuidePanel {
 					+ GuideText.colour(gain, worth.band()) + Coins.signed(gain));
 		}
 		tip.add("§8The Campfire column comes back when shafts differ");
-		tip(line, tip);
-		return line;
+		return tip;
 	}
 
 	// what a cell is + the colours, always on (review 11-27)
@@ -532,15 +647,9 @@ final class GuidePanel {
 		FlowLayout swatches = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
 		swatches.gap(10);
 		swatches.verticalAlignment(VerticalAlignment.CENTER);
-		String band = Coins.format(worth.band());
-		String keyBand = Coins.format(worth.keyBand());
-		swatches.child(swatch(YES, "§aMine", List.of("§aMine", "§7Makes " + band + " or more over leaving", "§8Key columns from " + keyBand)));
-		swatches.child(swatch(CLOSE, "§eYour call", List.of("§eYour call", "§7Makes 0 up to " + band + " over leaving", "§8Key columns up to " + keyBand,
-				"§8Change it in Settings, Journal")));
-		swatches.child(swatch(NO, "§cSkip", List.of("§cSkip", "§7Makes less than leaving")));
-		int swatchesWidth = 20 + 3 * (SWATCH + 3) + font.width("Mine") + font.width("Your call") + font.width("Skip");
+		for (FlowLayout s : swatches(worth)) swatches.child(s);
 		LabelComponent words = label("§7" + CELL_WORDS);
-		boolean oneRow = font.width(CELL_WORDS) + 12 + swatchesWidth <= available;
+		boolean oneRow = font.width(CELL_WORDS) + 12 + swatchesWidth(font) <= available;
 		FlowLayout legend = oneRow ? UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content()) : UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		legend.gap(oneRow ? 12 : 3);
 		legend.verticalAlignment(VerticalAlignment.CENTER);
@@ -549,6 +658,19 @@ final class GuidePanel {
 		if (oneRow) legend.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
 		legend.child(swatches);
 		return legend;
+	}
+
+	private static List<FlowLayout> swatches(ShaftModel.Guide worth) {
+		String band = Coins.format(worth.band());
+		String keyBand = Coins.format(worth.keyBand());
+		return List.of(swatch(YES, "§aMine", List.of("§aMine", "§7Makes " + band + " or more over leaving", "§8Key columns from " + keyBand)),
+				swatch(CLOSE, "§eYour call", List.of("§eYour call", "§7Makes 0 up to " + band + " over leaving", "§8Key columns up to " + keyBand,
+						"§8Change it in Settings, Journal")),
+				swatch(NO, "§cSkip", List.of("§cSkip", "§7Makes less than leaving")));
+	}
+
+	private static int swatchesWidth(Font font) {
+		return 20 + 3 * (SWATCH + 3) + font.width("Mine") + font.width("Your call") + font.width("Skip");
 	}
 
 	private static FlowLayout swatch(int colour, String text, List<String> tip) {
@@ -564,7 +686,7 @@ final class GuidePanel {
 	}
 
 	// "Lapis corpses" over its 5 columns
-	private FlowLayout lapisHeading(List<Col> cols, int lapisWidth) {
+	private FlowLayout lapisHeading(List<Col> cols, int lapisWidth, boolean withPast) {
 		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(ROW));
 		row.gap(COL_GAP);
 		for (int i = 0; i < cols.size(); i++) {
@@ -572,6 +694,7 @@ final class GuidePanel {
 			if (!col.key().startsWith("lapis")) {
 				// right of the lapis group: how the list did on ur past shafts (review 3.7)
 				if (!col.key().equals("name")) {
+					if (!withPast) break;
 					int room = cols.subList(i, cols.size()).stream().mapToInt(Col::width).sum() + (cols.size() - i - 1) * COL_GAP;
 					row.child(pastLine(room));
 					break;
@@ -610,10 +733,21 @@ final class GuidePanel {
 		if (font().width(text) > room) text = "§7Last " + count + ": " + miss + " ›";
 		LabelComponent label = label(clip(text, room));
 		box.child(label);
-		tip(label, List.of("§fPast shafts", (count == 1 ? "§7Your mined shaft made " : "§7The middle of your newest " + count + " mined shafts made ")
-				+ Format.percent(Math.abs(off)) + (off >= 0 ? " more" : " less"), "§7than the list said", "§8Click for Past shafts"));
+		tip(label, pastTile().tip());
 		clickable(label, "guide past", this::toPast);
 		return box;
+	}
+
+	// same as pastLine for the box, null = nothing to say
+	private static Tile pastTile() {
+		PastShafts.Check check = Surveyor.GUIDE.cachedPast();
+		if (check.lines().isEmpty() || check.medianOff() == null) return null;
+		double off = check.medianOff();
+		int count = check.lines().size();
+		return new Tile(count == 1 ? "Your last shaft" : "Your last " + count + " shafts",
+				"§f" + Format.percent(Math.abs(off)) + (off >= 0 ? " §7over ›" : " §7under ›"),
+				List.of("§fPast shafts", (count == 1 ? "§7Your mined shaft made " : "§7The middle of your newest " + count + " mined shafts made ")
+						+ Format.percent(Math.abs(off)) + (off >= 0 ? " more" : " less"), "§7than the list said", "§8Click for Past shafts"));
 	}
 
 	// open it if folded, scroll its title to the top
@@ -743,7 +877,7 @@ final class GuidePanel {
 	private record Tile(String name, String value, List<String> tip) {
 	}
 
-	private FlowLayout tiles(YourNumbers yours, ShaftModel.Guide worth, int inner) {
+	private static List<Tile> tileList(YourNumbers yours, ShaftModel.Guide worth) {
 		List<Tile> tiles = new ArrayList<>();
 		// freeze, campfire + spawn gem are in your numbers (review 11-27). no prices = fiesta only
 		if (worth != null) {
@@ -773,7 +907,10 @@ final class GuidePanel {
 		Fiesta.Reading fiesta = Surveyor.FIESTA.reading(now);
 		Long flask = Surveyor.flaskRunning() ? Surveyor.EFFECTS.left().get(Consumable.FIESTA_FLASK) : null;
 		tiles.add(new Tile("Mining Fiesta", FiestaText.tile(fiesta, flask), FiestaText.tip(fiesta, flask, now)));
+		return tiles;
+	}
 
+	private FlowLayout tiles(List<Tile> tiles, int inner) {
 		// as wide as their text when all fit on one line (review 1.5)
 		int natural = (tiles.size() - 1) * GAP;
 		for (Tile t : tiles) natural += ScreenParts.tileWidth(font(), t.name(), t.value());
