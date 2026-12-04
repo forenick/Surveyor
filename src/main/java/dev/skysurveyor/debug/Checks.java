@@ -62,6 +62,12 @@ public final class Checks {
 		return checks;
 	}
 
+	// only when the game crashed last time
+	public static Check lastGame(CrashPickup.Crash crash) {
+		return check("crash", Status.WARN, "Last game", crash.line(), "Make a report, its zip gets the crash report.",
+				"Minecraft writes a crash report when the game crashes. Surveyor picks up the newest one from since the last start.");
+	}
+
 	// bad 1st, then warn, wait, ok. same order within
 	public static List<Check> sorted(List<Check> checks) {
 		List<Check> out = new ArrayList<>();

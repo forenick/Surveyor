@@ -22,6 +22,7 @@ import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.calc.FiestaText;
 import dev.skysurveyor.calc.GuideRun;
 import dev.skysurveyor.debug.Checks;
+import dev.skysurveyor.debug.CrashPickup;
 import dev.skysurveyor.debug.DebugInfo;
 import dev.skysurveyor.debug.EventLog;
 import dev.skysurveyor.debug.LiveDebug;
@@ -151,6 +152,8 @@ public final class LiveReport {
 		sections.add(new Section("Settings not at default", changed.isEmpty() ? List.of("none") : scrub(scrub, changed)));
 		sections.add(new Section("Settings changed lately", scrub(scrub, settingsChanged())));
 		sections.add(new Section("Errors", scrub(scrub, errors())));
+		CrashPickup.Crash crash = Surveyor.lastCrash;
+		if (crash != null) sections.add(new Section("Crash last time", scrub(scrub, crash.lines())));
 		sections.add(new Section("Last events", scrub(scrub, lastEvents())));
 		sections.add(new Section("Game", scrub(scrub, game(client, now))));
 		sections.add(new Section("Versions", versions()));
@@ -213,7 +216,8 @@ public final class LiveReport {
 	// io thread. the zip w/ the files whole, returns it
 	public static Path zip(Built built, Path gameDir) throws IOException {
 		String name = "report-" + FILE.format(ZonedDateTime.now()) + "-" + built.gathered().id();
-		return ReportZip.write(DataFolder.in(gameDir), gameDir, name, built.text(), built.view(), built.gathered().scrub(), built.recordings().in());
+		return ReportZip.write(DataFolder.in(gameDir), gameDir, name, built.text(), built.view(), built.gathered().scrub(), built.recordings().in(),
+				Surveyor.lastCrash == null ? null : Surveyor.lastCrash.file());
 	}
 
 	public static Path folder(Path gameDir) {

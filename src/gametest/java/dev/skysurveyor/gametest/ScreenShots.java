@@ -1,6 +1,7 @@
 package dev.skysurveyor.gametest;
 
 import java.lang.reflect.Field;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -56,6 +57,7 @@ import org.lwjgl.glfw.GLFW;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.data.ShaftNames;
+import dev.skysurveyor.debug.CrashPickup;
 import dev.skysurveyor.hud.EditHudScreen;
 import dev.skysurveyor.hud.HudLayout;
 import dev.skysurveyor.hud.HudRenderer;
@@ -73,6 +75,7 @@ import dev.skysurveyor.screen.Switch;
 import dev.skysurveyor.settings.BadgeSettings;
 import dev.skysurveyor.settings.BadgeSettings.Placement;
 import dev.skysurveyor.settings.SummarySettings;
+import dev.skysurveyor.util.Guard;
 
 public class ScreenShots implements FabricClientGameTest {
 	// 1080p at scale 2, 3, 4 (nick's rule)
@@ -352,6 +355,7 @@ public class ScreenShots implements FabricClientGameTest {
 			overlays(context);
 			badgeShots(context);
 			reportText(context);
+			crashShots(context);
 			// seeded config records, so the mark key is listed
 			controlsShot(context, "controls-scale2");
 			context.setScreen(() -> null);
@@ -376,6 +380,28 @@ public class ScreenShots implements FabricClientGameTest {
 			}
 		}
 		skip("checks: no fine row");
+	}
+
+	// last, they leave an error + a crash behind. the crash report is made up
+	private static void crashShots(ClientGameTestContext context) {
+		setScale(context, 2);
+		context.setScreen(() -> null);
+		context.runOnClient(mc -> Guard.run("shots test", () -> {
+			throw new IllegalStateException("test");
+		}));
+		context.waitTicks(10);
+		shot(context, "error-notice-chat");
+		Path file = Path.of("crash-reports", "crash-2026-12-04_10.00.00-client.txt");
+		context.runOnClient(mc -> Surveyor.lastCrash = new CrashPickup.Crash(file, true, "Ticking screen",
+				List.of("java.lang.IllegalStateException: boom", "at net.minecraft.client.Minecraft.tick(Minecraft.java:3)")));
+		context.setScreen(() -> new SettingsScreen(null));
+		context.waitTicks(10);
+		clickLabel(context, "Bug reports");
+		context.waitTicks(10);
+		parkCursor(context);
+		shot(context, "settings-crash-scale2");
+		context.runOnClient(mc -> Surveyor.lastCrash = null);
+		context.setScreen(() -> null);
 	}
 
 	// the report screen as a player gets there, the copied text saved for ./gradlew report

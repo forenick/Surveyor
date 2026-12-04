@@ -71,7 +71,10 @@ public final class LiveChecks {
 				Surveyor.JOURNAL.skippedLines().values().stream().mapToInt(Integer::intValue).sum(), Surveyor.SETTINGS.saveError(),
 				Guard.errorCount(), errors.size(), Surveyor.SETTINGS.get().dev().autoRecord() == DevSettings.AutoRecord.MINING_AREAS,
 				progress.shows() ? TextPatterns.strip(progress.line()) : null, Surveyor.GUIDE.cachedNumbers() != null);
-		return Checks.run(in);
+		List<Checks.Check> checks = new java.util.ArrayList<>(Checks.run(in));
+		CrashPickup.Crash crash = Surveyor.lastCrash;
+		if (crash != null) checks.addFirst(Checks.lastGame(crash));
+		return checks;
 	}
 
 	// items w/o a price in the newest session, as the journal values them

@@ -151,7 +151,7 @@ public final class Report {
 			ReportReference.lines(calc.shown(), calc.setup()).forEach(System.out::println);
 		}
 
-		for (String title : List.of("Gear", "Settings not at default", "Errors", "Game", "Versions")) {
+		for (String title : List.of("Gear", "Settings not at default", "Errors", "Crash last time", "Game", "Versions")) {
 			ReportText.Section section = report.section(title);
 			if (section == null) continue;
 			System.out.println();

@@ -69,10 +69,14 @@ class ReportZipTest {
 		Files.writeString(game.resolve("logs").resolve("latest.log"), LOG);
 		NameMask mask = NameMask.defaults();
 		mask.update("Steve_42", List.of());
-		Path zip = ReportZip.write(data, game, "report-2026-12-04_11-00-00-AB12", "the text", "{\"session\":{}}", new Scrub(mask), List.of());
+		Path crash = game.resolve("crash-reports").resolve("crash-2026-12-04_10.00.00-client.txt");
+		Files.createDirectories(crash.getParent());
+		Files.writeString(crash, "Description: Ticking\n\tat dev.skysurveyor.X(/home/steve/mods/a.jar)\n");
+		Path zip = ReportZip.write(data, game, "report-2026-12-04_11-00-00-AB12", "the text", "{\"session\":{}}", new Scrub(mask), List.of(), crash);
 		Map<String, String> files = read(zip);
-		assertEquals(List.of("report.txt", "view.json", "journal.jsonl", "hud.json", "hud.json.2026-12-01_10-00-00.old", "prices.json", "log.txt"),
-				List.copyOf(files.keySet()));
+		assertEquals(List.of("report.txt", "view.json", "journal.jsonl", "hud.json", "hud.json.2026-12-01_10-00-00.old", "prices.json", "log.txt",
+				"crash.txt"), List.copyOf(files.keySet()));
+		assertEquals("Description: Ticking\n\tat dev.skysurveyor.X(/home/<name>/mods/a.jar)\n", files.get("crash.txt"));
 		assertEquals("the text", files.get("report.txt"));
 		assertEquals("{\"shaftId\":\"JADE_1\",\"note\":\"You\"}\n{\"shaftId\":\"TOPA_1\"}\n", files.get("journal.jsonl"));
 		for (String content : files.values()) {

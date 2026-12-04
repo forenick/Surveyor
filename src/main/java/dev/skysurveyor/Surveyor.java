@@ -1,6 +1,7 @@
 package dev.skysurveyor;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
@@ -36,8 +37,10 @@ import dev.skysurveyor.badges.LiveBadges;
 import dev.skysurveyor.calc.Fiesta;
 import dev.skysurveyor.calc.LiveGuide;
 import dev.skysurveyor.debug.ChatWatch;
+import dev.skysurveyor.debug.CrashPickup;
 import dev.skysurveyor.debug.DebugInfo;
 import dev.skysurveyor.debug.DebugOverlay;
+import dev.skysurveyor.debug.ErrorNotice;
 import dev.skysurveyor.debug.EventFile;
 import dev.skysurveyor.debug.EventLog;
 import dev.skysurveyor.debug.LiveChecks;
@@ -104,6 +107,9 @@ public class Surveyor implements ClientModInitializer {
 	public static final EventLog EVENT_LOG = new EventLog();
 	public static final LiveChecks CHECKS = new LiveChecks();
 	public static final LiveGear GEAR = new LiveGear();
+	public static final ErrorNotice ERROR_NOTICE = new ErrorNotice();
+	// set on the io thread at start, null = no crash last time
+	public static volatile CrashPickup.Crash lastCrash;
 	private static final ChatWatch CHAT_WATCH = ChatWatch.defaults(TextPatterns.defaults());
 	private static final DebugOverlay DEBUG_OVERLAY = new DebugOverlay(EVENT_LOG);
 	private static final AutoRecorder AUTO_RECORD = new AutoRecorder(RECORDER, SETTINGS, JOURNAL::activeSession,
@@ -163,6 +169,13 @@ public class Surveyor implements ClientModInitializer {
 			// queued behind the config load
 			MONEY.run(() -> AUTO_RECORD.deleteOld(folder.resolve("recordings")));
 			MONEY.run(() -> pendingChat = PatternOverrides.load(folder));
+			MONEY.run(() -> Guard.run("crash pickup", () -> {
+				try {
+					lastCrash = CrashPickup.check(folder, client.gameDirectory.toPath(), started);
+				} catch (IOException e) {
+					throw new UncheckedIOException(e);
+				}
+			}));
 			EFFECTS.start(folder, MONEY::run);
 		}));
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Guard.run("badges start",
@@ -247,6 +260,12 @@ public class Surveyor implements ClientModInitializer {
 			EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.UNMATCHED, unmatched);
 			if (RECORDER.isRecording()) RECORDER.onUnmatched(unmatched);
 		});
+		Guard.addListener(ERROR_NOTICE::onFailure);
+		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("error notice", () -> {
+			if (client.player == null) return;
+			String text = ERROR_NOTICE.take();
+			if (text != null) client.gui.hud.getChat().addClientSystemMessage(Component.literal(text));
+		}));
 		// class only, the message can hold the game text it choked on, and this goes to disk now
 		Guard.addListener(failure -> EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.ERROR,
 				failure.what() + ": " + DebugInfo.errorClass(failure.error()) + " at " + failure.frame()));

@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.70
+- A chat line when something goes wrong in Surveyor, once per game start
+- Settings, Bug reports says when the game crashed last time, and the next report includes the crash report
+
 ### 0.28.0-alpha.69
 - Range picks on the Calculator and Stats tabs, chart, Math screen and report picks, and How it works are buttons now, the picked one in yellow
 
