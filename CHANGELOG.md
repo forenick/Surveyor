@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.71
+- Contributor badge for Loomi64
+
 ### 0.28.0-alpha.70
 - A chat line when something goes wrong in Surveyor, once per game start
 - Settings, Bug reports says when the game crashed last time, and the next report includes the crash report
