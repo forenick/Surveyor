@@ -2,6 +2,8 @@
 
 [SemVer](https://semver.org). Betas are `X.Y.Z-beta.N` (GitHub pre-releases).
 
+## Unreleased
+
 ## 0.28.1 (2026-12-04)
 - Fixed materials from your stash, picked up or sent to your sacks, counting as shaft drops or mining outside shafts.
 - Fixed stash items compacted after a transfer lowering Coins outside shafts.
