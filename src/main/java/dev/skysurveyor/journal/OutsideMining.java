@@ -73,10 +73,8 @@ public final class OutsideMining {
 			case Supercraft craft -> {
 				if (!clock.inShaft()) add(crafted, craft.result());
 			}
-			// in a shaft the shaft takes it off
-			case StashPickup pickup -> {
-				if (!clock.inShaft()) stash.picked(pickup.count(), now);
-			}
+			// in a shaft too, its msg can come after leaving
+			case StashPickup pickup -> stash.picked(pickup.count(), now);
 			case SacksChanged sacks -> onSacks(sacks, now);
 			default -> {
 			}
@@ -105,7 +103,7 @@ public final class OutsideMining {
 
 	private void onSacks(SacksChanged sacks, long now) {
 		// every msg, so an old pickup never takes from a later one
-		Map<String, Long> stashed = stash.onSacks(sacks, now);
+		Map<String, Long> stashed = stash.onSacks(sacks, crafted, now, item -> false);
 		if (!clock.inScope()) return;
 		Map<String, Long> compacted = Compaction.of(sacks, crafted);
 		Map<String, Long> items = new LinkedHashMap<>();
@@ -113,14 +111,14 @@ public final class OutsideMining {
 			long count = item.count() - crafted.getOrDefault(item.item(), 0L);
 			if (count > 0) items.merge(item.item(), count, Long::sum);
 		}
-		for (Map.Entry<String, Long> e : stashed.entrySet()) items.computeIfPresent(e.getKey(), (k, had) -> had > e.getValue() ? had - e.getValue() : null);
 		crafted.clear();
 		pristineSinceSacks.clear();
 		if (items.isEmpty() || !clock.minedSince(windowStart(sacks, now))) return;
 		// tail ratio from gross mix, like GemYield
 		Compaction.beforeCompacting(items, compacted).forEach(this::remember);
-		items = compaction.net(items, compacted);
-		if (!items.isEmpty()) emit(now, items, false);
+		Map<String, Long> net = compaction.net(items, compacted);
+		for (Map.Entry<String, Long> e : stashed.entrySet()) net.computeIfPresent(e.getKey(), (k, had) -> had > e.getValue() ? had - e.getValue() : null);
+		if (!net.isEmpty()) emit(now, net, false);
 	}
 
 	static long windowStart(SacksChanged sacks, long now) {

@@ -62,6 +62,27 @@ class OutsideMiningTest {
 		assertEquals(Map.of("Rough Jade Gemstone", 4_000L, "Flawed Peridot Gemstone", 100L), mining.getLast().items());
 	}
 
+	// picked up in the shaft, msg came after leaving
+	@Test
+	void stashPickupInAShaftMsgOutside() {
+		hit(0);
+		sacks(3_000, 3, item("Rough Jade Gemstone", 500));
+		ShaftTracker tracker = new ShaftTracker(TextPatterns.defaults(), event -> {
+			journal.onEvent(event, now);
+			outside.onEvent(event, now);
+		});
+		now = 5_000;
+		tracker.onWorldChange(now);
+		tracker.onScoreboard(now, List.of("§8§711/15/26 §8m10§8§u§8§88A TUNG_1", "§b §7 §bGlacite M§b§p§b§bineshafts"));
+		now = 20_000;
+		tracker.onChat(now, "§eYou picked up §a1,000 §eitems from your material stash!", List.of());
+		now = 25_000;
+		tracker.onWorldChange(now);
+		hit(30_000);
+		sacks(40_000, 30, item("Rough Jade Gemstone", 4_000), item("Fine Peridot Gemstone", 1_000));
+		assertEquals(Map.of("Rough Jade Gemstone", 4_000L), mining.getLast().items());
+	}
+
 	@Test
 	void pickaxeAbilityCountsAsMining() {
 		hit(0);

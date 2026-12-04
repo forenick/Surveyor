@@ -4,8 +4,11 @@
 
 ## Unreleased
 
+### 0.28.1-alpha.2
+- Small stash pickup fixes.
+
 ### 0.28.1-alpha.1
-- Fixed the same item showing twice in the HUD drops list, f.e. mined Enchanted Umber and Enchanted Umber from corpses.
+- Fixed the same item showing twice in the HUD drops list.
 - Fixed materials picked up from your stash counting as shaft drops or mining outside shafts.
 
 ## 0.28.0 (2026-12-04)

@@ -4,9 +4,12 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Matcher;
 
 import dev.skysurveyor.data.CorpseType;
+import dev.skysurveyor.data.Ladder;
 import dev.skysurveyor.detection.ShaftEvent.CampfirePlaced;
 import dev.skysurveyor.detection.ShaftEvent.CampfireUsed;
 import dev.skysurveyor.detection.ShaftEvent.CaveIn;
@@ -76,7 +79,7 @@ public final class Shaft {
 	// corpse loot, rare drops, supercrafts + stash wait for a sacks msg
 	private final Map<String, Long> notMinedPending = new LinkedHashMap<>();
 	private final Map<String, Long> notMinedInSacks = new LinkedHashMap<>();
-	private final StashPickups stash = new StashPickups();
+	private final StashPickups stash;
 	// display choice, unconfirmed. loot + msg same click i think
 	static final long KEY_SAVED_WINDOW = 3_000;
 	// bar only shows the last ones essence: essence = blocks x avg bar after a break
@@ -88,7 +91,27 @@ public final class Shaft {
 	private int version;
 
 	Shaft(long enteredAt) {
+		this(enteredAt, new StashPickups());
+	}
+
+	Shaft(long enteredAt, StashPickups stash) {
 		this.enteredAt = enteredAt;
+		this.stash = stash;
+	}
+
+	// pickup right before a world change, msg after it
+	StashPickups stashCarry() {
+		return stash.carry();
+	}
+
+	// own gem or metal, taken off last. ROOT bc turkish locale
+	private boolean minedHere(String item) {
+		String type = id == null ? null : id.type();
+		if (type == null) return false;
+		Matcher m = TextPatterns.defaults().match("gem.item", item);
+		if (m != null) return m.group("gem").toUpperCase(Locale.ROOT).startsWith(type);
+		Ladder metal = Ladder.metalOf(type);
+		return metal != null && metal.tier(item, null) != null;
 	}
 
 	void apply(ShaftEvent event, long now) {
@@ -148,7 +171,7 @@ public final class Shaft {
 				add(pristineSinceSacks, pristine.gems());
 			}
 			case SacksChanged sacks -> {
-				stash.onSacks(sacks, now).forEach((item, count) -> notMinedPending.merge(item, count, Long::sum));
+				stash.onSacks(sacks, craftedSinceSacks, now, this::minedHere).forEach((item, count) -> notMinedPending.merge(item, count, Long::sum));
 				sacks.added().forEach(item -> add(sacksAdded, item));
 				sacks.removed().forEach(item -> add(sacksRemoved, item));
 				Compaction.of(sacks, craftedSinceSacks).forEach((item, count) -> sacksCompacted.merge(item, count, Long::sum));

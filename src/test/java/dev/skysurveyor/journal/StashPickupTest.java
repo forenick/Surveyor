@@ -41,6 +41,11 @@ class StashPickupTest {
 		tracker.onChat(now, "§6[Sacks] §a+1§e items§e.§8 (Last " + window + "s.)", List.of("§aAdded items:\n" + String.join("\n", lines)));
 	}
 
+	private void sacksWithRemoved(long now, int window, String added, String removed) {
+		tracker.onChat(now, "§6[Sacks] §a+1§e items§e, §c-1§e items§e.§8 (Last " + window + "s.)",
+				List.of("§aAdded items:\n" + added, "§cRemoved items:\n" + removed.replace("§a  +", "§c  -")));
+	}
+
 	private static String line(long count, String item) {
 		return "§a  +" + String.format("%,d", count) + " §e " + item + "§8 (Gemstones Sack)§a";
 	}
@@ -88,5 +93,64 @@ class StashPickupTest {
 		sacks(70_000, 30, line(500, "Fine Peridot Gemstone"));
 		tracker.onWorldChange(90_000);
 		assertEquals(Map.of("Fine Peridot Gemstone", 500L), entry().otherDrops(), "rest went to the inventory");
+	}
+
+	// first msg: nothing seen yet, own gem goes last
+	@Test
+	void firstMsgInAShaft() {
+		enter("JADE_1");
+		pickup(20_000, 1_000);
+		sacks(40_000, 30, line(4_000, "Rough Jade Gemstone"), line(1_000, "Fine Peridot Gemstone"));
+		tracker.onWorldChange(70_000);
+		assertEquals(Map.of(), entry().otherDrops());
+		assertEquals(4_000 / 6_400.0, entry().gems().reportedFine(), 1e-9);
+	}
+
+	// sacks had room for 200, the rest went to the inventory
+	@Test
+	void partialPickupLeavesSeenItems() {
+		enter("JADE_1");
+		sacks(10_000, 8, line(3_000, "Rough Jade Gemstone"));
+		pickup(20_000, 1_000);
+		sacks(40_000, 30, line(200, "Fine Peridot Gemstone"), line(5_000, "Rough Jade Gemstone"));
+		tracker.onWorldChange(70_000);
+		assertEquals(Map.of(), entry().otherDrops());
+		assertEquals(8_000 / 6_400.0, entry().gems().reportedFine(), 1e-9);
+	}
+
+	// 6,400 flawed compacted into 80 fine, only the fine comes off
+	@Test
+	void compactedPickup() {
+		enter("JADE_1");
+		sacks(10_000, 8, line(3_000, "Rough Jade Gemstone"));
+		pickup(20_000, 6_400);
+		sacksWithRemoved(40_000, 30, line(6_400, "Flawed Jade Gemstone") + "\n" + line(80, "Fine Jade Gemstone") + "\n"
+				+ line(4_000, "Rough Jade Gemstone"), line(6_400, "Flawed Jade Gemstone"));
+		tracker.onWorldChange(70_000);
+		assertEquals(7_000 / 6_400.0, entry().gems().reportedFine(), 1e-9);
+	}
+
+	// msg came right before the chat line, already counted, next msg stays
+	@Test
+	void msgBeforeTheChatLine() {
+		enter("JADE_1");
+		sacks(10_000, 8, line(3_000, "Rough Jade Gemstone"));
+		sacks(40_000, 30, line(1_000, "Fine Peridot Gemstone"), line(4_000, "Rough Jade Gemstone"));
+		pickup(40_050, 1_000);
+		sacks(70_000, 30, line(300, "Flawed Peridot Gemstone"), line(4_000, "Rough Jade Gemstone"));
+		tracker.onWorldChange(80_000);
+		assertEquals(Map.of("Fine Peridot Gemstone", 1_000L, "Flawed Peridot Gemstone", 300L), entry().otherDrops());
+	}
+
+	// picked up in the tunnels, msg came in the shaft
+	@Test
+	void pickupBeforeEntering() {
+		tracker.onWorldChange(0);
+		pickup(5_000, 1_000);
+		tracker.onWorldChange(10_000);
+		tracker.onScoreboard(11_000, List.of("§e§lSKYBLOCK", "§711/17/26 §8m19AB AQUA_C"));
+		sacks(30_000, 30, line(1_000, "Fine Peridot Gemstone"));
+		tracker.onWorldChange(70_000);
+		assertEquals(Map.of(), entry().otherDrops());
 	}
 }

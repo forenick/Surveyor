@@ -51,7 +51,7 @@ public final class ShaftTracker {
 			shaft.leave(now);
 			listener.accept(new ShaftLeft(shaft));
 		}
-		shaft = new Shaft(now);
+		shaft = new Shaft(now, shaft == null ? new StashPickups() : shaft.stashCarry());
 		chat.reset();
 		cold = null;
 		corpses = List.of();
