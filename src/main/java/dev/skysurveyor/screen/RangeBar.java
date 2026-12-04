@@ -7,12 +7,15 @@ import java.util.function.Consumer;
 import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.UIContainers;
+import io.wispforest.owo.ui.core.CursorStyle;
+import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
+import io.wispforest.owo.ui.core.OwoUIGraphics;
 import io.wispforest.owo.ui.core.Sizing;
-import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.UIComponent;
 import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.renderer.RenderPipelines;
 
 import dev.skysurveyor.journal.StatsRange;
 
@@ -25,14 +28,13 @@ final class RangeBar {
 	// display choices, not game numbers
 	static final String WORD = "Range";
 	static final int GAP = 3;
-	static final int CHIP_HEIGHT = 12;
+	// = the math button beside them
+	static final int CHIP_HEIGHT = 14;
 	// left + right of the bar
 	static final int PADDING = 6;
-	private static final int CHIP_PAD = 4;
+	private static final int CHIP_PAD = 6;
 	private static final int WORD_MARGIN = 2;
 	private static final int MARK_GAP = 3;
-	private static final int ON = 0x24FFFF55;
-	private static final int EDGE = 0x80FFFF55;
 
 	private RangeBar() {
 	}
@@ -94,8 +96,7 @@ final class RangeBar {
 	}
 
 	private static FlowLayout row() {
-		// + the outline of an extra's box, so both tabs' bars are as tall
-		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(CHIP_HEIGHT + 2));
+		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(CHIP_HEIGHT));
 		row.gap(GAP);
 		row.verticalAlignment(VerticalAlignment.CENTER);
 		return row;
@@ -105,13 +106,13 @@ final class RangeBar {
 		return font.width(text) + 2 * CHIP_PAD;
 	}
 
-	// flat, yellow = picked or open
+	// vanilla button, yellow text = picked or open, like the tabs
 	static FlowLayout chip(String text, boolean on, List<String> tip, Runnable click) {
-		FlowLayout chip = new HoverFlow(Sizing.content(), Sizing.fixed(CHIP_HEIGHT), HoverFlow.ROW);
+		FlowLayout chip = new Chip();
 		chip.verticalAlignment(VerticalAlignment.CENTER);
+		chip.horizontalAlignment(HorizontalAlignment.CENTER);
 		chip.padding(Insets.horizontal(CHIP_PAD));
-		if (on) chip.surface(Surface.flat(ON).and(Surface.outline(EDGE)));
-		chip.child(label((on ? "§e" : "§7") + text));
+		chip.child(label((on ? "§e" : "§f") + text));
 		tip(chip, tip);
 		chip.mouseDown().subscribe((event, doubleClick) -> {
 			if (event.button() != 0) return false;
@@ -121,4 +122,18 @@ final class RangeBar {
 		return chip;
 	}
 
+	// a flow, not a ButtonComponent, so callers keep the label + tooltip
+	private static final class Chip extends FlowLayout {
+		Chip() {
+			super(Sizing.content(), Sizing.fixed(CHIP_HEIGHT), Algorithm.HORIZONTAL);
+			cursorStyle(CursorStyle.HAND);
+		}
+
+		@Override
+		public void draw(OwoUIGraphics graphics, int mouseX, int mouseY, float partialTicks, float delta) {
+			// pack sprites, same as PackButton
+			graphics.blitSprite(RenderPipelines.GUI_TEXTURED, PackButton.SPRITES.get(true, isInBoundingBox(mouseX, mouseY)), x, y, width, height);
+			super.draw(graphics, mouseX, mouseY, partialTicks, delta);
+		}
+	}
 }

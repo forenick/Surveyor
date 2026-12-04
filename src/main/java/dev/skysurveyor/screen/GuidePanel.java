@@ -203,11 +203,11 @@ final class GuidePanel {
 		List<String> wordTip = List.of("§f" + RangeBar.WORD, "§7Which sessions your spawn numbers come from,", "§7the rows with this mark", "§7Recent sessions follow how you play now,",
 				"§7more sessions give steadier numbers", mined > 0 ? "§8Mining numbers use your newest " + mined + " mined shafts" : "§8Mining numbers use it too",
 				"§8Change that in Settings, Journal", "§8Corpse odds always use every shaft");
-		FlowLayout help = toggles(List.of(chip(HELP_CHIP, helpOpen,
+		FlowLayout help = chip(HELP_CHIP, helpOpen,
 				List.of("§f" + GuideHelp.BUTTON, "§7" + (helpOpen ? "Hide" : "Show") + " what this page tells you and", "§7where its numbers come from"), () -> {
 					helpOpen = !helpOpen;
 					screen.rebuild(true);
-				})));
+				});
 		// opens a screen, so a button not a chip (ui-system-v1)
 		ButtonComponent math = PackButton.button(Component.literal(MATH_CHIP), b -> openMath(null));
 		math.horizontalSizing(Sizing.fixed(font.width(MATH_CHIP) + 12));
@@ -216,7 +216,7 @@ final class GuidePanel {
 		FlowLayout extra = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
 		extra.gap(RangeBar.GAP);
 		extra.verticalAlignment(VerticalAlignment.CENTER);
-		int extraWidth = font.width(MATH_CHIP) + 12 + RangeBar.GAP + chipWidth(font, HELP_CHIP) + 2;
+		int extraWidth = font.width(MATH_CHIP) + 12 + RangeBar.GAP + chipWidth(font, HELP_CHIP);
 		if (yours != null && anyTyped(yours)) {
 			IconButton reset = resetAll();
 			// apart from the chips
@@ -258,23 +258,6 @@ final class GuidePanel {
 
 	private static FlowLayout chip(String text, boolean on, List<String> tip, Runnable click) {
 		return RangeBar.chip(text, on, tip, click);
-	}
-
-	// on / off chips in one box = one group
-	private static FlowLayout toggles(List<FlowLayout> chips) {
-		FlowLayout group = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
-		group.surface(Surface.outline(TOGGLE_EDGE));
-		group.padding(Insets.of(1));
-		for (FlowLayout chip : chips) {
-			// line between, else 2 chips read as one
-			if (!group.children().isEmpty()) {
-				FlowLayout line = UIContainers.horizontalFlow(Sizing.fixed(1), Sizing.fixed(RangeBar.CHIP_HEIGHT));
-				line.surface(Surface.flat(TOGGLE_EDGE));
-				group.child(line);
-			}
-			group.child(chip);
-		}
-		return group;
 	}
 
 	// GuideHelp's blocks, read across. columns by width

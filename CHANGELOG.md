@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.69
+- Range picks on the Calculator and Stats tabs, chart, Math screen and report picks, and How it works are buttons now, the picked one in yellow
+
 ### 0.28.0-alpha.68
 - Reports hold what the Calculator worked from and more of your past sessions
 
