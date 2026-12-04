@@ -2,6 +2,7 @@ package dev.skysurveyor.screen;
 
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -33,6 +34,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 
 import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.debug.Checks;
 import dev.skysurveyor.hud.EditHudScreen;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.money.PriceBook;
@@ -125,6 +127,11 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	// row under the mouse, row the pane shows
 	private Row hovered;
 	private Setting hot;
+	// bug reports page: the checks block. hotCheck = pane shows it
+	private final Map<UIComponent, Checks.Check> checkRows = new LinkedHashMap<>();
+	private Checks.Check hotCheck;
+	private boolean checksOpen;
+	private String checksKey = "";
 	private int builtWidth;
 	private int builtHeight;
 	private int ticks;
@@ -189,6 +196,10 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			changed();
 		}
 		if (++ticks % 10 == 0) updatePrices();
+		// display choice, checks move slowly
+		if (ticks % 40 == 0 && !searching() && category.equals(SettingsList.DEV) && !key(Checks.sorted(Surveyor.CHECKS.run())).equals(checksKey)) {
+			fillBody();
+		}
 		updateSaveNote();
 	}
 
@@ -344,7 +355,8 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 
 	// counts or hits change it, else kept
 	private void fillSide() {
-		StringBuilder key = new StringBuilder(category).append('|').append(query);
+		Checks.Status worst = Checks.worst(Surveyor.CHECKS.run());
+		StringBuilder key = new StringBuilder(category).append('|').append(query).append('|').append(worst);
 		for (Category c : SettingsList.CATEGORIES) {
 			if (searching()) key.append('|').append(c.matching(query).settings().size());
 		}
@@ -383,6 +395,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			row.child(label((on ? "§e" : dim ? "§8" : "§f") + ScreenParts.clip(font, c.name(), room)));
 			row.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
 			if (!number.isEmpty()) row.child(label(number));
+			if (!searching() && worst != null && c.id().equals(SettingsList.DEV)) row.child(dot(worst));
 			entries.add(row);
 		}
 		side.children(entries);
@@ -426,6 +439,10 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			list.add(intro);
 		}
 		boolean first = true;
+		if (c.id().equals(SettingsList.DEV)) {
+			checks(list);
+			first = false;
+		}
 		for (Section section : c.sections()) {
 			list.add(sectionHead(section.name(), first));
 			first = false;
@@ -434,6 +451,137 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			}
 		}
 		if (c.id().equals(SettingsList.MONEY)) prices(list);
+	}
+
+	// what's off 1st w/ what to do, the fine ones fold into one line (mockups/reports-v1.html)
+	private void checks(List<UIComponent> list) {
+		checkRows.clear();
+		List<Checks.Check> all = Checks.sorted(Surveyor.CHECKS.run());
+		checksKey = key(all);
+		long open = all.stream().filter(ch -> ch.status() == Checks.Status.BAD || ch.status() == Checks.Status.WARN).count();
+		list.add(sectionHead("Checks" + (open > 0 ? "  §7" + open + " to look at" : ""), true));
+		// cant tell yet folds w/ the fine ones, only real problems take room
+		List<Checks.Check> folded = new ArrayList<>();
+		for (Checks.Check check : all) {
+			if (check.status() == Checks.Status.OK || check.status() == Checks.Status.WAIT) folded.add(check);
+			else list.add(checkRow(check, false));
+		}
+		if (folded.isEmpty()) return;
+		if (checksOpen) {
+			for (Checks.Check check : folded) list.add(checkRow(check, true));
+			list.add(foldRow("§7Show less", false));
+		} else {
+			long fine = folded.stream().filter(ch -> ch.status() == Checks.Status.OK).count();
+			long waiting = folded.size() - fine;
+			String count = (fine > 0 ? fine + " fine" : "") + (fine > 0 && waiting > 0 ? ", " : "") + (waiting > 0 ? waiting + " can't tell yet" : "");
+			String names = String.join(", ", folded.stream().map(Checks.Check::name).toList());
+			list.add(foldRow("§f" + count + (narrow() ? "" : "  §7" + names), true));
+		}
+	}
+
+	// owo tooltips dont wrap. colour code at the start carries to each piece
+	private List<String> wrap(List<String> lines) {
+		List<String> out = new ArrayList<>();
+		for (String line : lines) {
+			String colour = line.startsWith("§") && line.length() > 1 ? line.substring(0, 2) : "";
+			StringBuilder now = new StringBuilder();
+			for (String word : line.split(" ")) {
+				String tried = now.isEmpty() ? word : now + " " + word;
+				if (!now.isEmpty() && font.width(tried) > TIP_WIDTH) {
+					out.add(now.toString());
+					now = new StringBuilder(colour + word);
+				} else {
+					now = new StringBuilder(tried);
+				}
+			}
+			out.add(now.toString());
+		}
+		return out;
+	}
+
+	private static String key(List<Checks.Check> checks) {
+		StringBuilder key = new StringBuilder();
+		for (Checks.Check check : checks) key.append(check.status()).append(check.line()).append('|');
+		return key.toString();
+	}
+
+	private boolean narrow() {
+		return width <= 480;
+	}
+
+	private FlowLayout checkRow(Checks.Check check, boolean thin) {
+		FlowLayout row = UIContainers.horizontalFlow(Sizing.fixed(mainInner()), Sizing.content());
+		row.surface(Surface.flat(ROW_FILL));
+		row.padding(Insets.of(ROW_TOP, ROW_TOP, ROW_LEFT, ROW_RIGHT));
+		row.gap(6);
+		row.margins(Insets.top(2));
+		row.verticalAlignment(thin ? VerticalAlignment.CENTER : VerticalAlignment.TOP);
+		FlowLayout dot = dot(check.status());
+		// on the name line
+		if (!thin) dot.margins(Insets.top(2));
+		row.child(dot);
+		int textWidth = mainInner() - ROW_LEFT - ROW_RIGHT - 4 - 6;
+		FlowLayout text = UIContainers.verticalFlow(Sizing.fixed(textWidth), Sizing.content());
+		if (thin) {
+			text.child(label(ScreenParts.clip(font, "§f" + check.name() + "  §7" + check.line(), textWidth)));
+		} else {
+			text.child(label("§f" + check.name()));
+			LabelComponent line = label("§7" + check.line());
+			line.horizontalSizing(Sizing.fixed(textWidth));
+			text.child(line);
+			if (check.fix() != null) {
+				LabelComponent fix = label("§f" + check.fix());
+				fix.horizontalSizing(Sizing.fixed(textWidth));
+				text.child(fix);
+			}
+		}
+		row.child(text);
+		List<String> tip = new ArrayList<>(List.of("§f" + check.name(), "§7Now: " + check.line()));
+		if (check.help() != null) tip.add("§7" + check.help());
+		if (check.fix() != null) tip.add("§f" + check.fix());
+		// pane shows it at scale 2
+		if (!pane()) ScreenParts.tip(row, wrap(tip));
+		checkRows.put(row, check);
+		return row;
+	}
+
+	private FlowLayout foldRow(String text, boolean open) {
+		FlowLayout row = clickRow(16, false, () -> {
+			checksOpen = open;
+			fillBody();
+		});
+		row.horizontalSizing(Sizing.fixed(mainInner()));
+		row.padding(Insets.horizontal(ROW_LEFT));
+		row.margins(Insets.top(2));
+		row.gap(6);
+		if (open) row.child(dot(Checks.Status.OK));
+		row.child(label(ScreenParts.clip(font, text, mainInner() - ROW_LEFT - ROW_RIGHT - 12)));
+		return row;
+	}
+
+	private static FlowLayout dot(Checks.Status status) {
+		FlowLayout dot = UIContainers.horizontalFlow(Sizing.fixed(4), Sizing.fixed(4));
+		dot.surface(Surface.flat(switch (status) {
+			case BAD -> 0xFFFF5555;
+			case WARN -> 0xFFFFAA00;
+			case WAIT -> 0xFF777777;
+			case OK -> 0xFF55FF55;
+		}));
+		return dot;
+	}
+
+	private void checkHelp(List<UIComponent> parts, Checks.Check check) {
+		parts.add(helpLine("§f" + check.name()));
+		if (check.help() != null) parts.add(helpLine("§7" + check.help()));
+		if (check.fix() != null) {
+			LabelComponent head = helpLine("§fWhat to do");
+			head.margins(Insets.top(3));
+			parts.add(head);
+			parts.add(helpLine("§7" + check.fix()));
+		}
+		LabelComponent now = helpLine("§8Now: " + check.line());
+		now.margins(Insets.top(2));
+		parts.add(now);
 	}
 
 	private void addRow(List<UIComponent> list, Setting setting, boolean indented) {
@@ -479,6 +627,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		help.clearChildren();
 		List<UIComponent> parts = new ArrayList<>();
 		if (hot != null) settingHelp(parts, hot);
+		else if (hotCheck != null) checkHelp(parts, hotCheck);
 		else categoryHelp(parts);
 		help.children(parts);
 		helpScroll.offset(0);
@@ -584,6 +733,19 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		}
 		hovered = over;
 		if (help == null) return;
+		Checks.Check check = null;
+		if (over == null && mainScroll.isInBoundingBox(mouseX, mouseY)) {
+			for (Map.Entry<UIComponent, Checks.Check> row : checkRows.entrySet()) {
+				if (row.getKey().hasParent() && row.getKey().isInBoundingBox(mouseX, mouseY)) check = row.getValue();
+			}
+		}
+		if (check != null && check != hotCheck) {
+			hotCheck = check;
+			hot = null;
+			fillHelp();
+			return;
+		}
+		if (check == null && over != null) hotCheck = null;
 		Setting want = hot;
 		if (over != null) want = over.setting;
 		else if (!(mouseX >= mainScroll.x() && mouseY >= body.y() && mouseY < body.y() + body.height())) want = null;

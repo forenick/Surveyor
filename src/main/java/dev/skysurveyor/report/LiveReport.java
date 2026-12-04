@@ -19,6 +19,7 @@ import net.minecraft.client.multiplayer.PlayerInfo;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.calc.FiestaText;
+import dev.skysurveyor.debug.Checks;
 import dev.skysurveyor.debug.DebugInfo;
 import dev.skysurveyor.debug.EventLog;
 import dev.skysurveyor.debug.LiveDebug;
@@ -109,6 +110,7 @@ public final class LiveReport {
 		String note = ReportOptions.cleanNote(options.note());
 		head.add("Note: " + (note.isEmpty() ? "none" : scrub.line(note)));
 		List<Section> sections = new ArrayList<>();
+		sections.add(new Section("Checks", scrub(scrub, Checks.lines(Surveyor.CHECKS.run()))));
 		List<Part> parts = new ArrayList<>();
 		Settings settings = Surveyor.SETTINGS.get();
 		parts.add(new Part("config", scrub.json(ReportParts.GSON.toJson(LiveSettings.toJson(settings)))));

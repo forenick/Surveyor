@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.63
+- Checks in Settings, Bug reports: what keeps the mod from working on your side and what to do about it
+- Reports start with the same checks
+- Names in recordings inside a report's zip stay the same as in the recording
+
 ### 0.28.0-alpha.62
 - No changes in game.
 

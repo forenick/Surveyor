@@ -15,6 +15,8 @@ shaft.id               ^(?<type>[A-Z]{4})_(?<variant>\w)$
 tab.mineshaft_area     ^Area: Mineshaft$
 # glacite tunnels count too
 tab.mining_area        ^Area: Dwarven Mines$
+# any area, the Checks only ask if the line is there
+tab.area               ^Area: (?<area>.+)$
 
 exit.bye               ^BYE! You got a \+(?<powder>[\d,]+) Glacite Powder bonus for leaving a Mineshaft before you died!$
 exit.warp              ^Warping\.\.\.$

@@ -74,6 +74,17 @@ class ReportRecordingsTest {
 		assertFalse(text.contains("Steve_42"));
 	}
 
+	// rec 12-03 21:18 in report UNSU: Player23 came out as Player117
+	@Test
+	void maskedNamesStayAsTheyAre() {
+		NameMask mask = NameMask.defaults();
+		mask.update("Steve_42", List.of("Alex_99"));
+		Scrub scrub = new Scrub(mask);
+		String line = "{\"type\":\"tablist\",\"lines\":[\"§8[§2199§8] §bPlayer23 §f\",\"§8[§d341§8] §bYou §f\",\"§8[§d12§8] §bAlex_99 §f\"]}";
+		assertEquals("{\"type\":\"tablist\",\"lines\":[\"§8[§2199§8] §bPlayer23 §f\",\"§8[§d341§8] §bYou §f\",\"§8[§d12§8] §bPlayer1 §f\"]}",
+				scrub.json(line));
+	}
+
 	@Test
 	void autoRecordingsPastTheCapGoOldestFirst(@TempDir Path folder) throws IOException {
 		for (String name : List.of("2026-12-01_10-00-00", "2026-12-02_10-00-00", "2026-12-03_10-00-00")) {

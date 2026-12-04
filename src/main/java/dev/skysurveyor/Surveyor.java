@@ -40,6 +40,7 @@ import dev.skysurveyor.debug.DebugInfo;
 import dev.skysurveyor.debug.DebugOverlay;
 import dev.skysurveyor.debug.EventFile;
 import dev.skysurveyor.debug.EventLog;
+import dev.skysurveyor.debug.LiveChecks;
 import dev.skysurveyor.debug.PatternOverrides;
 import dev.skysurveyor.detection.EventText;
 import dev.skysurveyor.detection.LiveTracker;
@@ -100,6 +101,7 @@ public class Surveyor implements ClientModInitializer {
 	private static final FossilWaypointRenderer FOSSIL_WAYPOINT = new FossilWaypointRenderer(TRACKER::currentShaft,
 			() -> SETTINGS.get().waypoints());
 	public static final EventLog EVENT_LOG = new EventLog();
+	public static final LiveChecks CHECKS = new LiveChecks();
 	private static final ChatWatch CHAT_WATCH = ChatWatch.defaults(TextPatterns.defaults());
 	private static final DebugOverlay DEBUG_OVERLAY = new DebugOverlay(EVENT_LOG);
 	private static final AutoRecorder AUTO_RECORD = new AutoRecorder(RECORDER, SETTINGS, JOURNAL::activeSession,
@@ -109,6 +111,7 @@ public class Surveyor implements ClientModInitializer {
 		Guard.run("recorder block break", () -> RECORDER.onBlockBreak(pos, block, ticks, clean, JOURNAL.boosting(), gone));
 		Guard.run("tracker block break", () -> TRACKER.onBlockBreak(block, gone));
 		Guard.run("journal block break", () -> JOURNAL.onBlockBreak(block, ticks, clean, gone));
+		Guard.run("checks block break", CHECKS::onBlockBreak);
 	});
 
 	// unbound, opens our own screen only. old key name, options.txt saves by name
@@ -254,6 +257,9 @@ public class Surveyor implements ClientModInitializer {
 			}
 		}));
 		TRACKER.addListener(MONEY::onEvent);
+		TRACKER.addListener(event -> Guard.run("checks event", () -> CHECKS.onEvent(event)));
+		TRACKER.addTabListener(lines -> Guard.run("checks tab", () -> CHECKS.onTabList(lines)));
+		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("checks tick", CHECKS::onTick));
 		TRACKER.onWorldChange(JOURNAL::onWorldChange);
 		TRACKER.onWorldChange(() -> EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.WORLD, "world change"));
 		TRACKER.onWorldChange(BLOCKS::reset);

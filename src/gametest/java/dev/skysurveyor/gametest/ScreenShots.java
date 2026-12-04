@@ -354,6 +354,25 @@ public class ScreenShots implements FabricClientGameTest {
 		}
 	}
 
+	// bug reports page: a check's help in the pane, then the fine ones opened
+	private static void checkShots(ClientGameTestContext context) {
+		hoverLabel(context, "Prices");
+		shot(context, "settings-checks-help-scale2");
+		// "4 fine, 4 can't tell yet  Calculator, ..."
+		for (int n = 1; n <= 12; n++) {
+			String fine = n + " fine…";
+			if (context.computeOnClient(mc -> findLabel(root(mc), fine) != null)) {
+				clickLabel(context, fine);
+				context.waitTicks(10);
+				shot(context, "settings-checks-open-scale2");
+				clickLabel(context, "Show less");
+				context.waitTicks(10);
+				return;
+			}
+		}
+		skip("checks: no fine row");
+	}
+
 	// the report screen as a player gets there, the copied text saved for ./gradlew report
 	private static void reportText(ClientGameTestContext context) {
 		context.runOnClient(mc -> mc.keyboardHandler.setClipboard(""));
@@ -363,6 +382,9 @@ public class ScreenShots implements FabricClientGameTest {
 			context.waitTicks(10);
 			clickLabel(context, "Bug reports");
 			context.waitTicks(10);
+			if (scale == 2) checkShots(context);
+			// checks on top push it down
+			reveal(context, button("Make a report"), "Make a report");
 			clickButton(context, "Make a report");
 			// built on the io thread
 			context.waitTicks(40);

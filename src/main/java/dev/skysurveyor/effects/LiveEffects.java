@@ -123,6 +123,11 @@ public final class LiveEffects {
 		pendingTab = tab;
 	}
 
+	// scoreboard said SKYBLOCK at the last look
+	public boolean onSkyblock() {
+		return onSkyblock;
+	}
+
 	public void onTick(Minecraft client) {
 		long now = System.currentTimeMillis();
 		tick++;

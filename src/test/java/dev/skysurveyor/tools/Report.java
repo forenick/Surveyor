@@ -52,6 +52,13 @@ public final class Report {
 		if (!report.dropped().isEmpty()) System.out.println("Left out for size: " + String.join(", ", report.dropped()));
 		System.out.println("Sections: " + String.join(", ", report.sections().stream().map(s -> s.title().endsWith(")") ? s.title() : s.title() + " (" + s.lines().size() + ")").toList()));
 
+		ReportText.Section checks = report.section("Checks");
+		if (checks != null) {
+			System.out.println();
+			System.out.println("== Checks ==");
+			checks.lines().forEach(System.out::println);
+		}
+
 		System.out.println();
 		System.out.println("== Again w/ our code ==");
 		ReportAgain.Result again = ReportAgain.of(report);
