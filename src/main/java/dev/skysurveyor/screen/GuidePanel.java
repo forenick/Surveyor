@@ -619,7 +619,7 @@ final class GuidePanel {
 	private void toPast() {
 		if (scroll == null || pastPanel == null || column == null) return;
 		scroll.scrollToChild(pastPanel.y() - column.y());
-		if (!open("Past shafts")) Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withFolded("Past shafts", false)));
+		if (!open("past")) Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withFolded("past", false)));
 		screen.rebuild(true);
 	}
 
@@ -852,8 +852,8 @@ final class GuidePanel {
 		for (NumberId.Segment segment : NumberId.Segment.values()) {
 			// last takes the leftover px
 			int width = perRow == 3 && segment == lastSegment ? inner - 2 * (segmentWidth + GAP) : segmentWidth;
-			FlowLayout panel = foldPanel(Sizing.fixed(width), segment.displayName(), null);
-			if (!open(segment.displayName())) {
+			FlowLayout panel = foldPanel(Sizing.fixed(width), segment.foldId(), segment.displayName(), null);
+			if (!open(segment.foldId())) {
 				segments.child(panel);
 				continue;
 			}
@@ -885,14 +885,14 @@ final class GuidePanel {
 		return panel;
 	}
 
-	// saved in config.json since 0.28.0-alpha.42 (review 2.8)
-	private static boolean open(String heading) {
-		return !Surveyor.SETTINGS.get().calculator().isFolded(heading);
+	// saved in config.json since 0.28.0-alpha.42 (review 2.8), by id since alpha.51
+	private static boolean open(String id) {
+		return !Surveyor.SETTINGS.get().calculator().isFolded(id);
 	}
 
 	// click the heading to fold it to just that
-	private FlowLayout foldPanel(Sizing width, String heading, List<String> tip) {
-		boolean open = open(heading);
+	private FlowLayout foldPanel(Sizing width, String id, String heading, List<String> tip) {
+		boolean open = open(id);
 		FlowLayout panel = UIContainers.verticalFlow(width, Sizing.content());
 		panel.surface(PANEL);
 		panel.padding(Insets.of(5, 5, 6, 6));
@@ -906,7 +906,7 @@ final class GuidePanel {
 		head.mouseDown().subscribe((event, doubleClick) -> {
 			if (event.button() != 0) return false;
 			boolean fold = open;
-			Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withFolded(heading, fold)));
+			Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withFolded(id, fold)));
 			screen.rebuild(true);
 			return true;
 		});
@@ -919,11 +919,11 @@ final class GuidePanel {
 	private FlowLayout layoutPanel(YourNumbers yours, int inner, boolean route) {
 		ShaftNames names = ShaftNames.defaults();
 		FlowLayout panel = route
-				? foldPanel(Sizing.fill(100), "Route blocks per layout", List.of("§fRoute blocks per layout", "§7Gem blocks you break yourself until a layout's",
+				? foldPanel(Sizing.fill(100), "routes", "Route blocks per layout", List.of("§fRoute blocks per layout", "§7Gem blocks you break yourself until a layout's",
 						"§7route is done. You leave then, even with cold left", "§80 = no route, you mine until you freeze", "§8Click one to type your own"))
-				: foldPanel(Sizing.fill(100), "Efficiency per layout", List.of("§fEfficiency per layout", "§7Your Efficiency in each shaft layout: some have",
+				: foldPanel(Sizing.fill(100), "layouts", "Efficiency per layout", List.of("§fEfficiency per layout", "§7Your Efficiency in each shaft layout: some have",
 						"§7their gems closer together than others", "§8Click one to type your own"));
-		if (!open(route ? "Route blocks per layout" : "Efficiency per layout")) return panel;
+		if (!open(route ? "routes" : "layouts")) return panel;
 		List<GameData.Layout> layouts = new ArrayList<>();
 		List<GameData.Layout> crystals = new ArrayList<>();
 		for (GameData.Layout layout : GameData.defaults().layouts()) {
@@ -973,10 +973,10 @@ final class GuidePanel {
 	private FlowLayout pastPanel(int inner) {
 		PastShafts.Check check = Surveyor.GUIDE.cachedPast();
 		ShaftNames names = ShaftNames.defaults();
-		FlowLayout panel = foldPanel(Sizing.fill(100), "Past shafts", List.of("§fPast shafts", "§7Your newest " + PastShafts.NEWEST + " mined shafts: what the list",
+		FlowLayout panel = foldPanel(Sizing.fill(100), "past", "Past shafts", List.of("§fPast shafts", "§7Your newest " + PastShafts.NEWEST + " mined shafts: what the list",
 				"§7says for that layout and corpse count, against", "§7what you made. Gems and other drops at today's", "§7prices, corpse loot left out", "§7Shafts with a campfire are left out too",
 				"§8Your numbers come from the newest of these, so on", "§8average they match. Look at how far single shafts are off"));
-		if (!open("Past shafts")) return panel;
+		if (!open("past")) return panel;
 		if (check.lines().isEmpty()) {
 			panel.child(label("§8No mined shafts yet"));
 			return panel;

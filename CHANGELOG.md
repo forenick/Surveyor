@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.52
+- No changes in game.
+
 ### 0.28.0-alpha.51
 - Fixed Back after mining and Time per skip leaving out trips with a stop on the Base Camp spawn.
 - Fixed Reset all staying on the Calculator tab after changing Yellow up to.

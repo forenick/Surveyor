@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.stream.Stream;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.junit.jupiter.api.DynamicTest;
@@ -341,6 +342,12 @@ class OldConfigTest {
 					if (Layouts.movedCrystalKey(key) != null) typed.remove(key);
 				}
 			}
+			// folded titles (alpha.42 to alpha.50) come back as ids
+			if (kept.has("calculator") && kept.getAsJsonObject("calculator").has("folded")) {
+				JsonArray ids = new JsonArray();
+				kept.getAsJsonObject("calculator").getAsJsonArray("folded").forEach(e -> ids.add(FOLDED_IDS.getOrDefault(e.getAsString(), e.getAsString())));
+				kept.getAsJsonObject("calculator").add("folded", ids);
+			}
 			OldSaves.assertKept(kept, saved, "config", Map.of());
 
 			ConfigFile reloaded = new ConfigFile(tmp);
@@ -351,8 +358,43 @@ class OldConfigTest {
 			assertEquals(calculator.typed(), reloaded.get().calculator().typed(), "typed numbers stay");
 			assertEquals(calculator.keyLoot(), reloaded.get().calculator().keyLoot());
 			assertEquals(calculator.minedShafts(), reloaded.get().calculator().minedShafts());
+			assertEquals(calculator.folded(), reloaded.get().calculator().folded(), "folds stay");
 			assertEquals(config.get().money(), reloaded.get().money());
 		}));
+	}
+
+	private static final Map<String, String> FOLDED_IDS = Map.of("How you play", "play", "Your gear", "gear", "Your shafts", "shafts",
+			"Efficiency per layout", "layouts", "Route blocks per layout", "routes", "Past shafts", "past");
+
+	// nicks config.json + 4 panels folded by the 0.28.0-alpha.50 code, titles back then
+	@Test
+	void foldedTitlesComeBackAsIds() throws Exception {
+		Path tmp = Files.createTempDirectory("old-config-folded");
+		Path file = tmp.resolve("config.json");
+		Files.copy(OldSaves.ROOT.resolve("0.28.0-alpha.50/config.json"), file);
+		String before = Files.readString(file);
+		ConfigFile config = new ConfigFile(tmp);
+		config.reloadIfChanged();
+		assertEquals(before, Files.readString(file), "loading never rewrites it");
+		CalculatorSettings calculator = config.get().calculator();
+		assertEquals(List.of("play", "shafts", "routes", "past"), calculator.folded());
+		assertTrue(calculator.isFolded("routes"));
+		assertFalse(calculator.isFolded("gear"));
+		assertFalse(calculator.isFolded("layouts"));
+		assertEquals(Map.of("setup", 35.0, "back_mined", 20.0), calculator.typed());
+
+		// open past shafts, like a click
+		config.save(ConfigSection.CALCULATOR, calculator, calculator.withFolded("past", false));
+		JsonObject saved = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+		assertEquals("[\"play\",\"shafts\",\"routes\"]", saved.getAsJsonObject("calculator").get("folded").toString());
+		JsonObject kept = JsonParser.parseString(before).getAsJsonObject();
+		kept.getAsJsonObject("calculator").remove("folded");
+		OldSaves.assertKept(kept, saved, "config", Map.of());
+		ConfigFile reloaded = new ConfigFile(tmp);
+		reloaded.reloadIfChanged();
+		assertEquals(List.of("play", "shafts", "routes"), reloaded.get().calculator().folded());
+		assertEquals(calculator.typed(), reloaded.get().calculator().typed());
+		assertEquals(config.get().money(), reloaded.get().money());
 	}
 
 	@Test

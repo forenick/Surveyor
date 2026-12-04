@@ -20,7 +20,8 @@ import dev.skysurveyor.journal.StatsRange;
 // minedShafts since 0.27.0-alpha.25, missing = newest 5
 // range since 0.27.0-alpha.39, missing or odd = last 5 sessions
 // spawnGem since 0.28.0-alpha.22, gem code u picked, missing = tracked
-// folded since 0.28.0-alpha.42, panel titles folded on the calculator tab. missing or null = all open
+// folded since 0.28.0-alpha.42, panels folded on the calculator tab. missing or null = all open
+// titles till alpha.50, ids since alpha.51, never rename: play gear shafts layouts routes past
 public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, MinedShafts minedShafts, StatsRange range, String spawnGem,
 		List<String> folded) {
 	// wiki table, nick 11-25 (research/16). newest 5, nick 11-27. ur play changes, so recent sessions
@@ -99,14 +100,20 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 				JournalSettings.range(json.getAsJsonObject().get("range"), DEFAULTS.range), spawnGem, folded(json.getAsJsonObject().get("folded")));
 	}
 
-	// strings only, anything else skipped
+	// what alpha.42 to alpha.50 saved
+	private static final Map<String, String> FOLDED_TITLES = Map.of("How you play", "play", "Your gear", "gear", "Your shafts", "shafts",
+			"Efficiency per layout", "layouts", "Route blocks per layout", "routes", "Past shafts", "past");
+
+	// strings only, anything else skipped. unknown ones kept
 	private static List<String> folded(JsonElement json) {
 		if (json == null || !json.isJsonArray()) return null;
-		List<String> titles = new ArrayList<>();
+		List<String> ids = new ArrayList<>();
 		for (JsonElement e : json.getAsJsonArray()) {
-			if (e.isJsonPrimitive() && e.getAsJsonPrimitive().isString()) titles.add(e.getAsString());
+			if (!e.isJsonPrimitive() || !e.getAsJsonPrimitive().isString()) continue;
+			String id = FOLDED_TITLES.getOrDefault(e.getAsString(), e.getAsString());
+			if (!ids.contains(id)) ids.add(id);
 		}
-		return titles;
+		return ids;
 	}
 
 	// a bad one throws, which would drop the typed numbers on the next save
@@ -145,15 +152,15 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 		return withTyped(id.key(), value == start ? null : value);
 	}
 
-	public boolean isFolded(String title) {
-		return folded != null && folded.contains(title);
+	public boolean isFolded(String id) {
+		return folded != null && folded.contains(id);
 	}
 
-	public CalculatorSettings withFolded(String title, boolean fold) {
-		List<String> titles = folded == null ? new ArrayList<>() : new ArrayList<>(folded);
-		titles.remove(title);
-		if (fold) titles.add(title);
-		return new CalculatorSettings(typed, keyLoot, minedShafts, range, spawnGem, titles);
+	public CalculatorSettings withFolded(String id, boolean fold) {
+		List<String> ids = folded == null ? new ArrayList<>() : new ArrayList<>(folded);
+		ids.remove(id);
+		if (fold) ids.add(id);
+		return new CalculatorSettings(typed, keyLoot, minedShafts, range, spawnGem, ids);
 	}
 
 	public CalculatorSettings withKeyLoot(KeyLoot value) {

@@ -56,14 +56,21 @@ public enum NumberId {
 	KEY_CLOSE_CALL("key_close_call", "Yellow up to, on keys", Segment.SHAFTS, Kind.COINS, "A key corpse gain from 0 up to this shows yellow");
 
 	public enum Segment {
-		PLAY("How you play"),
-		GEAR("Your gear"),
-		SHAFTS("Your shafts");
+		// fold id saved in config.json, never rename
+		PLAY("play", "How you play"),
+		GEAR("gear", "Your gear"),
+		SHAFTS("shafts", "Your shafts");
 
+		private final String foldId;
 		private final String displayName;
 
-		Segment(String displayName) {
+		Segment(String foldId, String displayName) {
+			this.foldId = foldId;
 			this.displayName = displayName;
+		}
+
+		public String foldId() {
+			return foldId;
 		}
 
 		public String displayName() {

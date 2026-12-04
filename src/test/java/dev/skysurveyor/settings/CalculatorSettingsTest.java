@@ -1,5 +1,6 @@
 package dev.skysurveyor.settings;
 
+import java.util.List;
 import java.util.Map;
 
 import com.google.gson.JsonObject;
@@ -14,6 +15,7 @@ import dev.skysurveyor.calc.NumberId;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CalculatorSettingsTest {
 	// nicks config.json as 0.27.0-alpha.2 wrote it, before numbers were kept per fiesta state
@@ -58,14 +60,27 @@ class CalculatorSettingsTest {
 		JsonObject config = JsonParser.parseString(OldSaves.read(OldSaves.ROOT.resolve("0.28.0-alpha.39/config.json"))).getAsJsonObject();
 		CalculatorSettings old = CalculatorSettings.read(config.get("calculator"));
 		assertNull(old.folded());
-		assertFalse(old.isFolded("How you play"));
+		assertFalse(old.isFolded("play"));
 		assertFalse(ConfigFile.GSON.toJsonTree(old).getAsJsonObject().has("folded"), "nothing folded = no key");
-		CalculatorSettings folded = old.withFolded("Route blocks per layout", true);
+		CalculatorSettings folded = old.withFolded("routes", true);
 		JsonObject json = ConfigFile.GSON.toJsonTree(folded).getAsJsonObject();
-		assertEquals("Route blocks per layout", json.getAsJsonArray("folded").get(0).getAsString());
+		assertEquals("routes", json.getAsJsonArray("folded").get(0).getAsString());
 		assertEquals(folded, CalculatorSettings.read(json));
 		assertEquals(folded.folded(), folded.withTyped("spawn", 90.0).withoutTyped().folded(), "reset all keeps folds");
-		assertFalse(ConfigFile.GSON.toJsonTree(folded.withFolded("Route blocks per layout", false)).getAsJsonObject().has("folded"));
+		assertFalse(ConfigFile.GSON.toJsonTree(folded.withFolded("routes", false)).getAsJsonObject().has("folded"));
+	}
+
+	// titles till 0.28.0-alpha.50, ids since alpha.51. unknown kept, odd skipped, a title + its id = once
+	@Test
+	void foldedTitlesComeBackAsIds() {
+		JsonObject json = JsonParser.parseString("{\"folded\": [\"How you play\", \"Your gear\", \"Your shafts\", \"Efficiency per layout\","
+				+ " \"Route blocks per layout\", \"Past shafts\", \"Later panel\", 3, null, [], \"past\", \"gear\"]}").getAsJsonObject();
+		CalculatorSettings read = CalculatorSettings.read(json);
+		assertEquals(List.of("play", "gear", "shafts", "layouts", "routes", "past", "Later panel"), read.folded());
+		for (NumberId.Segment segment : NumberId.Segment.values()) assertTrue(read.isFolded(segment.foldId()), segment.name());
+		assertFalse(read.isFolded("Past shafts"));
+		JsonObject saved = ConfigFile.GSON.toJsonTree(read.withFolded("past", false)).getAsJsonObject();
+		assertEquals("[\"play\",\"gear\",\"shafts\",\"layouts\",\"routes\",\"Later panel\"]", saved.get("folded").toString());
 	}
 
 	// yellow up to lives in settings since 0.28.0-alpha.41, the calculator's reset all leaves it
