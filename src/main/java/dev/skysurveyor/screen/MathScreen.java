@@ -75,6 +75,11 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 	private FlowLayout root;
 	private KeptScroll scroll;
 	private FlowLayout column;
+	// null = no section list (narrow)
+	private FlowLayout indexList;
+	// what the sections were built w/, for a live swap
+	private int inner;
+	private boolean formula;
 	private LabelComponent copied;
 	// till another cell is picked, rebuilds keep it
 	private boolean copyShown;
@@ -117,7 +122,9 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 			Surveyor.GUIDE.refresh();
 			// in a shaft the freeze clock + mining left move, entering or leaving one redraws
 			boolean inPick = pick != null && pick.code().equals(shaftGem(Surveyor.TRACKER.currentShaft(), Surveyor.GUIDE.cachedGuide()));
-			if (root != null && (Surveyor.GUIDE.version() != shown || inPick != live || live && ++ticks % LIVE_TICKS == 0)) rebuild();
+			if (root == null) return;
+			if (Surveyor.GUIDE.version() != shown || inPick != live) rebuild();
+			else if (live && ++ticks % LIVE_TICKS == 0) refreshLive(moment(Surveyor.TRACKER.currentShaft()));
 		});
 	}
 
@@ -142,6 +149,7 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 		sections.clear();
 		indexItems.clear();
 		scroll = null;
+		indexList = null;
 		ShaftModel.Guide guide = Surveyor.GUIDE.cachedGuide();
 		YourNumbers numbers = Surveyor.GUIDE.cachedNumbers();
 		sheet = null;
@@ -151,8 +159,7 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 			if (pick == null) pick = gem != null ? livePick(guide, shaft) : MathSheet.first(guide);
 			MathSheet.Moment moment = pick.code().equals(gem) ? moment(shaft) : null;
 			live = moment != null;
-			MathSheet.Scope scope = new MathSheet.Scope(LiveGuide.range().displayName(), Surveyor.SETTINGS.get().calculator().minedShafts().count());
-			sheet = MathSheet.build(guide, numbers, GameData.defaults(), ShaftNames.defaults(), pick, prices(), moment, Surveyor.GUIDE.cachedColdPace(), scope);
+			sheet = MathSheet.build(guide, numbers, GameData.defaults(), ShaftNames.defaults(), pick, prices(), moment, Surveyor.GUIDE.cachedColdPace(), scope());
 			if (sheet != null) pick = sheet.pick();
 		}
 		root.child(bar(guide));
@@ -169,11 +176,14 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 		FlowLayout body = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.expand());
 		body.gap(4);
 		boolean index = width >= INDEX_FROM;
-		if (index) body.child(index());
+		if (index) {
+			indexList = index();
+			body.child(indexList);
+		}
 		column = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		column.gap(9);
-		int inner = width - 2 * PADDING - (index ? indexWidth() + 4 : 0) - 2 * 6 - KeptScroll.GUTTER - 2;
-		boolean formula = width >= FORMULA_FROM;
+		inner = width - 2 * PADDING - (index ? indexWidth(sheet) + 4 : 0) - 2 * 6 - KeptScroll.GUTTER - 2;
+		formula = width >= FORMULA_FROM;
 		for (MathSheet.Section section : sheet.sections()) {
 			UIComponent box = section(section, inner, formula);
 			sections.put(section.id(), box);
@@ -186,6 +196,37 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 		body.child(scroll);
 		root.child(body);
 		root.child(footer());
+	}
+
+	// in a shaft only section 10 moves: swap it + its list entry in place, the rest stays
+	private void refreshLive(MathSheet.Moment moment) {
+		ShaftModel.Guide guide = Surveyor.GUIDE.cachedGuide();
+		YourNumbers numbers = Surveyor.GUIDE.cachedNumbers();
+		MathSheet.Sheet next = sheet == null || guide == null || numbers == null ? null
+				: MathSheet.withLive(sheet, guide, numbers, GameData.defaults(), ShaftNames.defaults(), prices(), moment, Surveyor.GUIDE.cachedColdPace(), scope());
+		MathSheet.Section section = next == null ? null : next.section("live");
+		UIComponent old = sections.get("live");
+		IndexItem item = indexItems.get("live");
+		// a wider result widens the list, all moves then
+		if (section == null || old == null || indexList != null && (item == null || indexWidth(next) != indexWidth(sheet))) {
+			rebuild();
+			return;
+		}
+		sheet = next;
+		UIComponent box = section(section, inner, formula);
+		swap(column, old, box);
+		sections.put(section.id(), box);
+		if (item != null) swap(indexList, item.row(), indexItem(section));
+	}
+
+	private static void swap(FlowLayout parent, UIComponent old, UIComponent now) {
+		int at = parent.children().indexOf(old);
+		parent.removeChild(old);
+		parent.child(at, now);
+	}
+
+	private static MathSheet.Scope scope() {
+		return new MathSheet.Scope(LiveGuide.range().displayName(), Surveyor.SETTINGS.get().calculator().minedShafts().count());
 	}
 
 	// gem of the shaft u are in, null = none or not in the guide
@@ -296,9 +337,9 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 	}
 
 	// widest item, title + result
-	private int indexWidth() {
+	private int indexWidth(MathSheet.Sheet of) {
 		int widest = 0;
-		for (MathSheet.Section section : sheet.sections()) {
+		for (MathSheet.Section section : of.sections()) {
 			widest = Math.max(widest, font.width(section.number() + " " + section.title()) + font.width(section.result().text()) + 4 + 3 * 4 + 2 * 3);
 		}
 		return Math.clamp(widest + 8, INDEX_MIN, INDEX_MAX);
@@ -350,7 +391,7 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 
 	// ---- section list ----
 	private FlowLayout index() {
-		FlowLayout list = UIContainers.verticalFlow(Sizing.fixed(indexWidth()), Sizing.fill(100));
+		FlowLayout list = UIContainers.verticalFlow(Sizing.fixed(indexWidth(sheet)), Sizing.fill(100));
 		list.surface(PANEL);
 		list.padding(Insets.of(4));
 		list.gap(1);
@@ -358,27 +399,29 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 		heading.margins(Insets.of(0, 3, 3, 3));
 		list.child(heading);
 		list.child(rule());
-		for (MathSheet.Section section : sheet.sections()) {
-			boolean on = section.id().equals(current);
-			FlowLayout item = new HoverFlow(Sizing.fill(100), Sizing.fixed(13), HoverFlow.ROW);
-			item.verticalAlignment(VerticalAlignment.CENTER);
-			item.padding(Insets.horizontal(3));
-			item.gap(4);
-			if (on) item.surface(Surface.flat(PICKED));
-			item.child(label("§8" + section.number()));
-			LabelComponent title = label((on ? "§e" : "§f") + section.title());
-			item.child(title);
-			indexItems.put(section.id(), new IndexItem(item, title, section.title()));
-			item.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
-			item.child(label(colourOr(section.result().text(), "§f")));
-			item.mouseDown().subscribe((event, doubleClick) -> {
-				if (event.button() != 0) return false;
-				Guard.run("math jump", () -> jump(section.id()));
-				return true;
-			});
-			list.child(item);
-		}
+		for (MathSheet.Section section : sheet.sections()) list.child(indexItem(section));
 		return list;
+	}
+
+	private FlowLayout indexItem(MathSheet.Section section) {
+		boolean on = section.id().equals(current);
+		FlowLayout item = new HoverFlow(Sizing.fill(100), Sizing.fixed(13), HoverFlow.ROW);
+		item.verticalAlignment(VerticalAlignment.CENTER);
+		item.padding(Insets.horizontal(3));
+		item.gap(4);
+		if (on) item.surface(Surface.flat(PICKED));
+		item.child(label("§8" + section.number()));
+		LabelComponent title = label((on ? "§e" : "§f") + section.title());
+		item.child(title);
+		indexItems.put(section.id(), new IndexItem(item, title, section.title()));
+		item.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
+		item.child(label(colourOr(section.result().text(), "§f")));
+		item.mouseDown().subscribe((event, doubleClick) -> {
+			if (event.button() != 0) return false;
+			Guard.run("math jump", () -> jump(section.id()));
+			return true;
+		});
+		return item;
 	}
 
 	// restyles the list in place, the sheet stays

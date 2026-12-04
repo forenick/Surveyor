@@ -19,6 +19,7 @@ import dev.skysurveyor.detection.ShaftId;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -183,6 +184,15 @@ class MathSheetTest {
 			if (line instanceof Sum sum && sum.check() != null) // freeze clock rounds to ms
 			assertEquals(sum.value(), sum.check().applyAsDouble(sum.inputs()), 1e-3, sum.name().text());
 		}
+		// only in a shaft again for a later moment = a full build at it
+		MathSheet.Scope scope = new MathSheet.Scope("Last 5 sessions", 5);
+		MathSheet.Moment later = new MathSheet.Moment(id, corpses, inside + 7_000, steps, 2, List.of("Tungsten"));
+		MathSheet.Sheet full = MathSheet.build(g, n, DATA, NAMES, new MathSheet.Pick("CITR", 1, 1), PRICES, later, prior, scope);
+		MathSheet.Sheet swapped = MathSheet.withLive(sheet, g, n, DATA, NAMES, PRICES, later, prior, scope);
+		assertNotEquals(sheet.plain(), full.plain());
+		assertEquals(full.plain(), swapped.plain());
+		assertEquals(full.sections().stream().map(x -> x.id() + x.number() + x.result().text()).toList(),
+				swapped.sections().stream().map(x -> x.id() + x.number() + x.result().text()).toList());
 		// your numbers: every number once, its own value
 		for (NumberId num : NumberId.values()) {
 			Sum line = sheet.section("yours").lines().stream().filter(l -> l instanceof Sum sum && sum.name().text().equals(num.displayName()))

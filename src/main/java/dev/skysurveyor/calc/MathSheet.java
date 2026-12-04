@@ -165,6 +165,13 @@ public final class MathSheet {
 		return new MathSheet(guide, numbers, data, names, prices, moment, prior, scope).sheet(pick);
 	}
 
+	// only "In a shaft" made again for a newer moment, the rest of onto kept. same inputs as onto's build
+	// null = onto has none (no price)
+	public static Sheet withLive(Sheet onto, ShaftModel.Guide guide, YourNumbers numbers, GameData data, ShaftNames names, Prices prices, Moment moment,
+			Double prior, Scope scope) {
+		return new MathSheet(guide, numbers, data, names, prices, moment, prior, scope).withLive(onto);
+	}
+
 	// the gem's layouts the guide worked out, file order
 	public static List<GameData.Layout> layouts(ShaftModel.Guide guide, GameData data, String code) {
 		return data.layoutsOf(code).stream().filter(l -> guide.layouts().containsKey(l.id())).toList();
@@ -184,7 +191,12 @@ public final class MathSheet {
 			double own, double bps, double blocks, double gpb, double flawed, double campfire) {
 	}
 
-	private Sheet sheet(Pick pick) {
+	// c null = no price for the gem yet
+	private record Setup(Pick pick, ShaftModel.Row row, String heading, List<String> layoutNames, Fiesta.State fiesta, Ctx c) {
+	}
+
+	// null = gem not in the guide
+	private Setup setup(Pick pick) {
 		ShaftModel.Row row = g.row(pick.code());
 		if (row == null) return null;
 		GameData.Gem gem = row.gem();
@@ -199,12 +211,24 @@ public final class MathSheet {
 		String colour = names.colorCode(gem.code());
 		String heading = colour + name + "§f, " + GuideText.lapis(k);
 		Fiesta.State fiesta = n.fiesta().now();
-		if (row.perFine() == null) {
-			Section none = new Section("gain", 1, "Shaft gain", gem.name(), Part.of("§8no price"),
-					List.of(new Say(List.of(Part.of("§7No Bazaar price for " + gem.name() + " gems yet")))));
+		Ctx c = row.perFine() == null ? null : ctx(row, lr, layout, name, k, layouts);
+		return new Setup(pick, row, heading, layoutNames, fiesta, c);
+	}
+
+	private Sheet sheet(Pick asked) {
+		Setup setup = setup(asked);
+		if (setup == null) return null;
+		Pick pick = setup.pick();
+		String heading = setup.heading();
+		List<String> layoutNames = setup.layoutNames();
+		Fiesta.State fiesta = setup.fiesta();
+		Ctx c = setup.c();
+		if (c == null) {
+			String gem = setup.row().gem().name();
+			Section none = new Section("gain", 1, "Shaft gain", gem, Part.of("§8no price"),
+					List.of(new Say(List.of(Part.of("§7No Bazaar price for " + gem + " gems yet")))));
 			return new Sheet(pick, heading, layoutNames, fiesta, List.of(none));
 		}
-		Ctx c = ctx(row, lr, layout, name, k, layouts);
 		List<Section> sections = new ArrayList<>();
 		sections.add(gain(c));
 		sections.add(time(c));
@@ -223,6 +247,20 @@ public final class MathSheet {
 			sections.set(i, new Section(s.id(), i + 1, s.title(), s.what(), s.result(), s.lines()));
 		}
 		return new Sheet(pick, heading, layoutNames, fiesta, List.copyOf(sections));
+	}
+
+	private Sheet withLive(Sheet onto) {
+		Setup setup = setup(onto.pick());
+		if (setup == null || setup.c() == null) return null;
+		List<Section> sections = new ArrayList<>(onto.sections());
+		for (int i = 0; i < sections.size(); i++) {
+			Section old = sections.get(i);
+			if (!old.id().equals("live")) continue;
+			Section s = live(setup.c());
+			sections.set(i, new Section(s.id(), old.number(), s.title(), s.what(), s.result(), s.lines()));
+			return new Sheet(onto.pick(), onto.heading(), onto.layouts(), onto.fiesta(), List.copyOf(sections));
+		}
+		return null;
 	}
 
 	// "1", "crystal"
