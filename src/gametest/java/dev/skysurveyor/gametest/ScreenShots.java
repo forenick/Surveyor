@@ -923,10 +923,10 @@ public class ScreenShots implements FabricClientGameTest {
 
 		clickLabel(context, "Bug reports");
 		context.waitTicks(10);
-		pick(context, "Auto-record", "Mining areas");
+		pick(context, "Auto-log", "Mining areas");
 		context.waitTicks(10);
 		context.takeScreenshot("settings-dev-auto-scale2");
-		pick(context, "Auto-record", "Off");
+		pick(context, "Auto-log", "Off");
 		context.waitTicks(10);
 
 		clickLabel(context, "HUD");

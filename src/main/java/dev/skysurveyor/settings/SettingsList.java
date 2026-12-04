@@ -237,32 +237,32 @@ public final class SettingsList {
 									+ "it's copied, then paste it in a Discord DM to @forenick or your GitHub issue. Names are masked, "
 									+ "nothing is sent.",
 									"You see everything before it's copied. Names are masked, nothing is sent.", "Make a report"))),
-					new Section("Recording", List.of(
-							new Choice<>("Auto-record", "Records what the game shows you to a file in skysurveyor/recordings, for bug "
-									+ "reports. A recording shows what went wrong. Names are masked and it stays on your PC unless you "
-									+ "send it. While it's on, Controls has a key that marks a moment in the recording, from the next "
+					new Section("Game log", List.of(
+							new Choice<>("Auto-log", "Logs what the game shows you to a file in skysurveyor/logs, for bug "
+									+ "reports. A game log shows what went wrong. Names are masked and it stays on your PC unless you "
+									+ "send it. While it's on, Controls has a key that marks a moment in the game log, from the next "
 									+ "start.", List.of(
-											new Option<>(AutoRecord.OFF, "Off", "Only /sv record start records."),
+											new Option<>(AutoRecord.OFF, "Off", "Only /sv log start logs."),
 											new Option<>(AutoRecord.MINING_AREAS, "Mining areas",
 													"Starts when you mine in the Dwarven Mines or a shaft, stops when your session ends.")),
 									s -> s.dev().autoRecord(), (s, v) -> s.withDev(s.dev().withAutoRecord(v))),
-							new Choice<>("Keep auto recordings", "Older auto recordings are deleted when the game starts, and the "
-									+ "oldest go once they pass 50 MB together. Recordings you started yourself always stay.", List.of(
+							new Choice<>("Keep game logs", "Older game logs are deleted when the game starts, and the "
+									+ "oldest go once they pass 50 MB together. Game logs you started yourself always stay.", List.of(
 											new Option<>(KeepRecordings.DAYS_7, "7 days", "About 1.5 MB per hour played, 50 MB at most."),
 											new Option<>(KeepRecordings.DAYS_30, "30 days", "About 1.5 MB per hour played, 50 MB at most."),
 											new Option<>(KeepRecordings.DAYS_90, "90 days", "About 1.5 MB per hour played, 50 MB at most."),
 											new Option<>(KeepRecordings.FOREVER, "Forever", "Never deleted, no size limit.")),
 									s -> s.dev().keepRecordings(), (s, v) -> s.withDev(s.dev().withKeepRecordings(v)), NO_AUTO),
-							new Toggle("Record screens", "Recordings also note what menus like Sell Sacks show. Your own inventory isn't recorded.",
-									"Menus like Sell Sacks are recorded too. Never your inventory.", "Menus aren't recorded.",
+							new Toggle("Log screens", "Game logs also note what menus like Sell Sacks show. Your own inventory isn't logged.",
+									"Menus like Sell Sacks are logged too. Never your inventory.", "Menus aren't logged.",
 									s -> s.dev().isRecordScreens(), (s, v) -> s.withDev(s.dev().withRecordScreens(v))),
-							new Toggle("Anonymize recordings", "Player names in new recordings become Player1, Player2 and so on, "
+							new Toggle("Anonymize game logs", "Player names in new game logs become Player1, Player2 and so on, "
 									+ "yours becomes You. Names that are also SkyBlock words stay.",
-									"Names become Player1, Player2. Yours becomes You.", "Recordings keep player names.",
+									"Names become Player1, Player2. Yours becomes You.", "Game logs keep player names.",
 									s -> s.dev().isAnonymize(), (s, v) -> s.withDev(s.dev().withAnonymize(v))))),
 					new Section("Debug", List.of(
 							new Toggle("Debug overlay", "A box in the top left with what Surveyor sees right now: area, shaft, session, "
-									+ "spawn timer, last event, errors, prices, ping and recording. /sv debug log lists the last events.",
+									+ "spawn timer, last event, errors, prices, ping and game log. /sv debug log lists the last events.",
 									"A box in the top left with what Surveyor sees right now.", "No debug box.",
 									s -> s.dev().isDebugOverlay(), (s, v) -> s.withDev(s.dev().withDebugOverlay(v)))))), true));
 

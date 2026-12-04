@@ -205,10 +205,10 @@ class SettingsListTest {
 					shown(SettingsList.SHAFT, noToast), show.name());
 		}
 		Settings off = Settings.DEFAULTS.withDev(Settings.DEFAULTS.dev().withAutoRecord(DevSettings.AutoRecord.OFF));
-		assertFalse(shown(SettingsList.DEV, off).contains("Keep auto recordings"));
-		assertTrue(shown(SettingsList.DEV, Settings.DEFAULTS).contains("Keep auto recordings"));
+		assertFalse(shown(SettingsList.DEV, off).contains("Keep game logs"));
+		assertTrue(shown(SettingsList.DEV, Settings.DEFAULTS).contains("Keep game logs"));
 		// fold only, its old files still get deleted, so no dim
-		assertNull(named("Keep auto recordings").unused(off));
+		assertNull(named("Keep game logs").unused(off));
 		// coins never fold, ironman only dims
 		Settings ironman = Settings.DEFAULTS.withMoney(MoneySettings.DEFAULTS.withIronman(true));
 		assertEquals(money().settings().size(), money().shown(ironman).size());
@@ -234,7 +234,7 @@ class SettingsListTest {
 		Settings off = Settings.DEFAULTS.withSummary(SummarySettings.DEFAULTS.withShow(SummarySettings.Show.OFF));
 		assertFalse(category(SettingsList.SHAFT).shown(off).contains(named("Toast style")));
 		assertEquals(List.of("Shaft summary", "Toast style", "Toast position", "Toast time"), names(category(SettingsList.SHAFT).matching("toast")));
-		assertEquals(List.of("Keep auto recordings"), names(category(SettingsList.DEV).matching("keep auto")));
+		assertEquals(List.of("Keep game logs"), names(category(SettingsList.DEV).matching("keep game")));
 		assertEquals(List.of("Edit HUD"), names(category(SettingsList.HUD).matching("editor")));
 	}
 }

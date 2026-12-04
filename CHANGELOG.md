@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.28.1-alpha.3
+- Recordings are now called game logs: Auto-log setting, /sv log start and stop (/sv record still works), saved in skysurveyor/logs.
+
 ### 0.28.1-alpha.2
 - Small stash pickup fixes.
 

@@ -11,8 +11,27 @@ public final class DataFolder {
 	public static final String NAME = "skysurveyor";
 	// newest first: shaftjournal 0.4.0 to 0.20.x, shafttools before that
 	static final List<String> OLD_NAMES = List.of("shaftjournal", "shafttools");
+	// game logs, "recordings" till 0.28.0
+	public static final String LOGS = "logs";
+	static final String OLD_LOGS = "recordings";
 
 	private DataFolder() {
+	}
+
+	// old one if the move failed, logs never split
+	public static Path logs(Path dataFolder) {
+		Path logs = dataFolder.resolve(LOGS);
+		Path old = dataFolder.resolve(OLD_LOGS);
+		return !Files.exists(logs) && Files.isDirectory(old) ? old : logs;
+	}
+
+	// same rule as migrate, never over a logs folder
+	public static boolean migrateLogs(Path dataFolder) throws IOException {
+		Path logs = dataFolder.resolve(LOGS);
+		Path old = dataFolder.resolve(OLD_LOGS);
+		if (!Files.isDirectory(old) || Files.exists(logs)) return false;
+		Files.move(old, logs);
+		return true;
 	}
 
 	// old one if the move failed, data never splits
