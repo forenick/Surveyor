@@ -90,4 +90,8 @@ public sealed interface ShaftEvent {
 	// "RARE DROP!" chat line, 0.27.3+
 	record RareDrop(ItemCount item) implements ShaftEvent {
 	}
+
+	// material stash, count only, no names
+	record StashPickup(long count) implements ShaftEvent {
+	}
 }

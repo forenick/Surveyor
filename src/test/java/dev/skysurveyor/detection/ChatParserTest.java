@@ -20,6 +20,7 @@ import dev.skysurveyor.detection.ShaftEvent.Pristine;
 import dev.skysurveyor.detection.ShaftEvent.RareDrop;
 import dev.skysurveyor.detection.ShaftEvent.SacksChanged;
 import dev.skysurveyor.detection.ShaftEvent.ScrapFound;
+import dev.skysurveyor.detection.ShaftEvent.StashPickup;
 import dev.skysurveyor.detection.ShaftEvent.Supercraft;
 import dev.skysurveyor.detection.ShaftEvent.Warping;
 
@@ -87,6 +88,13 @@ class ChatParserTest {
 		assertEquals(new Supercraft(new ItemCount("Flawed Jasper Gemstone", 1944)),
 				parse("§eYou Supercrafted §a Flawed Jasper Gemstone §8x1,944§e!"));
 		assertNull(parse("§eMaxed the Supercraft to §b2,432x crafts§e!"));
+	}
+
+	// rec 11-21 20:02 at 14:02
+	@Test
+	void stashPickup() {
+		assertEquals(new StashPickup(393), parse("§eYou picked up §a393 §eitems from your material stash!"));
+		assertNull(parse("§eYou picked up §aall §eitems from your item stash!"), "item stash goes to the inventory");
 	}
 
 	// rec 6 at 0:55.9 (gem, icon) + 12:54.0 (no icon)

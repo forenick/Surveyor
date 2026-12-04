@@ -18,6 +18,7 @@ import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.ShaftEvent.PickaxeAbility;
 import dev.skysurveyor.detection.ShaftEvent.Pristine;
 import dev.skysurveyor.detection.ShaftEvent.SacksChanged;
+import dev.skysurveyor.detection.ShaftEvent.StashPickup;
 import dev.skysurveyor.detection.ShaftEvent.Supercraft;
 import dev.skysurveyor.detection.ShaftTracker;
 import dev.skysurveyor.detection.TextPatterns;
@@ -48,6 +49,17 @@ class OutsideMiningTest {
 		assertEquals(Map.of("Glacite", 5196L, "Flawed Jade Gemstone", 810L, "Rough Jade Gemstone", 5370L), entry.items());
 		assertEquals(journal.activeSession(now).id(), entry.sessionId());
 		assertEquals(23_300, entry.at());
+	}
+
+	// counts made up, new items go first
+	@Test
+	void stashPickupIsntMined() {
+		hit(0);
+		sacks(10_000, 10, item("Rough Jade Gemstone", 3_000));
+		hit(20_000);
+		event(25_000, new StashPickup(1_200));
+		sacks(40_000, 30, item("Rough Jade Gemstone", 4_000), item("Fine Peridot Gemstone", 1_000), item("Flawed Peridot Gemstone", 300));
+		assertEquals(Map.of("Rough Jade Gemstone", 4_000L, "Flawed Peridot Gemstone", 100L), mining.getLast().items());
 	}
 
 	@Test

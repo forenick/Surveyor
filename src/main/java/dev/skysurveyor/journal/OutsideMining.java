@@ -18,7 +18,9 @@ import dev.skysurveyor.detection.ShaftEvent.Pristine;
 import dev.skysurveyor.detection.ShaftEvent.SacksChanged;
 import dev.skysurveyor.detection.ShaftEvent.ShaftEntered;
 import dev.skysurveyor.detection.ShaftEvent.ShaftLeft;
+import dev.skysurveyor.detection.ShaftEvent.StashPickup;
 import dev.skysurveyor.detection.ShaftEvent.Supercraft;
+import dev.skysurveyor.detection.StashPickups;
 import dev.skysurveyor.detection.TextPatterns;
 
 // mines sacks gains outside shafts (research/09)
@@ -38,6 +40,7 @@ public final class OutsideMining {
 	private final Compaction compaction = new Compaction();
 	// per gem rough + flawed, for the tails rough
 	private final Map<String, long[]> reported = new HashMap<>();
+	private final StashPickups stash = new StashPickups();
 
 	public OutsideMining(TextPatterns patterns, BooleanSupplier inMiningArea, LongFunction<Journal.Session> session,
 			Consumer<MiningEntry> listener) {
@@ -70,6 +73,10 @@ public final class OutsideMining {
 			case Supercraft craft -> {
 				if (!clock.inShaft()) add(crafted, craft.result());
 			}
+			// in a shaft the shaft takes it off
+			case StashPickup pickup -> {
+				if (!clock.inShaft()) stash.picked(pickup.count(), now);
+			}
 			case SacksChanged sacks -> onSacks(sacks, now);
 			default -> {
 			}
@@ -97,6 +104,8 @@ public final class OutsideMining {
 	}
 
 	private void onSacks(SacksChanged sacks, long now) {
+		// every msg, so an old pickup never takes from a later one
+		Map<String, Long> stashed = stash.onSacks(sacks, now);
 		if (!clock.inScope()) return;
 		Map<String, Long> compacted = Compaction.of(sacks, crafted);
 		Map<String, Long> items = new LinkedHashMap<>();
@@ -104,6 +113,7 @@ public final class OutsideMining {
 			long count = item.count() - crafted.getOrDefault(item.item(), 0L);
 			if (count > 0) items.merge(item.item(), count, Long::sum);
 		}
+		for (Map.Entry<String, Long> e : stashed.entrySet()) items.computeIfPresent(e.getKey(), (k, had) -> had > e.getValue() ? had - e.getValue() : null);
 		crafted.clear();
 		pristineSinceSacks.clear();
 		if (items.isEmpty() || !clock.minedSince(windowStart(sacks, now))) return;

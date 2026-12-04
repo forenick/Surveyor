@@ -23,6 +23,7 @@ import dev.skysurveyor.detection.ShaftEvent.Pristine;
 import dev.skysurveyor.detection.ShaftEvent.RareDrop;
 import dev.skysurveyor.detection.ShaftEvent.SacksChanged;
 import dev.skysurveyor.detection.ShaftEvent.ScrapFound;
+import dev.skysurveyor.detection.ShaftEvent.StashPickup;
 import dev.skysurveyor.detection.ShaftEvent.Supercraft;
 import dev.skysurveyor.detection.ShaftEvent.WarpFailed;
 import dev.skysurveyor.detection.ShaftEvent.Warping;
@@ -72,9 +73,10 @@ public final class Shaft {
 	private final Map<String, Long> pristineSinceSacks = new LinkedHashMap<>();
 	// counted from chat, like corpse loot
 	private final Map<String, Long> rareDrops = new LinkedHashMap<>();
-	// corpse loot, rare drops + supercrafts wait for a sacks msg
+	// corpse loot, rare drops, supercrafts + stash wait for a sacks msg
 	private final Map<String, Long> notMinedPending = new LinkedHashMap<>();
 	private final Map<String, Long> notMinedInSacks = new LinkedHashMap<>();
+	private final StashPickups stash = new StashPickups();
 	// display choice, unconfirmed. loot + msg same click i think
 	static final long KEY_SAVED_WINDOW = 3_000;
 	// bar only shows the last ones essence: essence = blocks x avg bar after a break
@@ -129,6 +131,7 @@ public final class Shaft {
 				add(rareDrops, drop.item());
 				add(notMinedPending, drop.item());
 			}
+			case StashPickup pickup -> stash.picked(pickup.count(), now);
 			case CampfirePlaced placed -> campfiresPlaced.add(now);
 			case CampfireUsed used -> campfireColds.add(cold);
 			case ScrapFound scrap -> scrapFound++;
@@ -145,6 +148,7 @@ public final class Shaft {
 				add(pristineSinceSacks, pristine.gems());
 			}
 			case SacksChanged sacks -> {
+				stash.onSacks(sacks, now).forEach((item, count) -> notMinedPending.merge(item, count, Long::sum));
 				sacks.added().forEach(item -> add(sacksAdded, item));
 				sacks.removed().forEach(item -> add(sacksRemoved, item));
 				Compaction.of(sacks, craftedSinceSacks).forEach((item, count) -> sacksCompacted.merge(item, count, Long::sum));
