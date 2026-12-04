@@ -1,0 +1,122 @@
+package dev.skysurveyor.report;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.stream.Stream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
+
+// skysurveyor/reports/report-<time>-<id>.zip, the files whole. io thread
+public final class ReportZip {
+	public static final String FOLDER = "reports";
+	// display choices
+	static final int KEEP = 20;
+	static final int LOG_TAIL = 256 * 1024;
+	private static final List<String> JSON_LINES = List.of("journal.jsonl", "mining.jsonl", "breaks.jsonl", "stash.jsonl");
+	private static final List<String> JSON = List.of("config.json", "hud.json", "effects.json");
+
+	private ReportZip() {
+	}
+
+	// data = skysurveyor/, name w/o .zip. returns the zip
+	public static Path write(Path data, Path gameDir, String name, String text, String view, Scrub scrub) throws IOException {
+		Path folder = data.resolve(FOLDER);
+		Files.createDirectories(folder);
+		Path zip = folder.resolve(name + ".zip");
+		Path temp = folder.resolve(name + ".zip.tmp");
+		try (ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(temp))) {
+			put(out, "report.txt", text);
+			if (view != null) put(out, "view.json", view);
+			for (String file : JSON_LINES) {
+				String content = read(data.resolve(file));
+				if (content != null) put(out, file, scrub.jsonLines(content));
+			}
+			for (String file : JSON) {
+				String content = read(data.resolve(file));
+				if (content != null) put(out, file, scrub.json(content));
+			}
+			Path backup = newestBackup(data);
+			if (backup != null) put(out, backup.getFileName().toString(), scrub.json(read(backup)));
+			String patterns = read(data.resolve("patterns.txt"));
+			if (patterns != null) put(out, "patterns.txt", scrub.line(patterns));
+			// bazaar + bins, no names in it
+			Path prices = data.resolve("prices.json");
+			if (Files.isRegularFile(prices)) {
+				out.putNextEntry(new ZipEntry("prices.json"));
+				Files.copy(prices, out);
+				out.closeEntry();
+			}
+			String log = tail(gameDir.resolve("logs").resolve("latest.log"));
+			if (log != null) put(out, "log.txt", String.join("\n", ReportLog.filter(log).stream().map(scrub::line).toList()) + "\n");
+		} catch (IOException | RuntimeException e) {
+			Files.deleteIfExists(temp);
+			throw e;
+		}
+		Files.move(temp, zip, StandardCopyOption.REPLACE_EXISTING);
+		prune(folder, zip);
+		return zip;
+	}
+
+	private static void put(ZipOutputStream out, String name, String content) throws IOException {
+		if (content == null) return;
+		out.putNextEntry(new ZipEntry(name));
+		out.write(content.getBytes(StandardCharsets.UTF_8));
+		out.closeEntry();
+	}
+
+	// hud.json.<time>.old / .bad etc, null = none
+	static Path newestBackup(Path data) throws IOException {
+		if (!Files.isDirectory(data)) return null;
+		try (Stream<Path> files = Files.list(data)) {
+			return files.filter(Files::isRegularFile).filter(p -> {
+				String name = p.getFileName().toString();
+				return name.endsWith(".old") || name.endsWith(".bad");
+			}).max(Comparator.comparingLong(ReportZip::modified)).orElse(null);
+		}
+	}
+
+	private static long modified(Path file) {
+		try {
+			return Files.getLastModifiedTime(file).toMillis();
+		} catch (IOException e) {
+			return 0;
+		}
+	}
+
+	// newest KEEP stay, names sort by time
+	static void prune(Path folder, Path keep) throws IOException {
+		List<Path> zips = new ArrayList<>();
+		try (Stream<Path> files = Files.list(folder)) {
+			files.filter(p -> p.getFileName().toString().startsWith("report-") && p.getFileName().toString().endsWith(".zip")).forEach(zips::add);
+		}
+		zips.sort(Comparator.comparing((Path p) -> p.getFileName().toString()).reversed());
+		for (int i = KEEP; i < zips.size(); i++) {
+			if (!zips.get(i).equals(keep)) Files.deleteIfExists(zips.get(i));
+		}
+	}
+
+	// null = no file
+	static String read(Path file) throws IOException {
+		return Files.isRegularFile(file) ? new String(Files.readAllBytes(file), StandardCharsets.UTF_8) : null;
+	}
+
+	// last LOG_TAIL bytes, a cut 1st line dropped
+	static String tail(Path file) throws IOException {
+		if (!Files.isRegularFile(file)) return null;
+		long size = Files.size(file);
+		try (InputStream in = Files.newInputStream(file)) {
+			in.skipNBytes(Math.max(0, size - LOG_TAIL));
+			String text = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+			if (size <= LOG_TAIL) return text;
+			int newline = text.indexOf('\n');
+			return newline < 0 ? "" : text.substring(newline + 1);
+		}
+	}
+}

@@ -354,26 +354,47 @@ public class ScreenShots implements FabricClientGameTest {
 		}
 	}
 
-	// Make a report as a player clicks it, the text saved for ./gradlew report
+	// the report screen as a player gets there, the copied text saved for ./gradlew report
 	private static void reportText(ClientGameTestContext context) {
 		context.runOnClient(mc -> mc.keyboardHandler.setClipboard(""));
-		context.setScreen(() -> new SettingsScreen(null));
-		context.waitTicks(10);
-		clickLabel(context, "Bug reports");
-		context.waitTicks(10);
-		clickButton(context, "Copy");
-		// io thread, then the clipboard back on the client thread
-		for (int i = 0; i < 100 && context.computeOnClient(mc -> mc.keyboardHandler.getClipboard()).isEmpty(); i++) context.waitTicks(2);
-		parkCursor(context);
-		shot(context, "settings-dev-copied-scale2");
-		String copied = context.computeOnClient(mc -> mc.keyboardHandler.getClipboard());
-		try {
-			java.nio.file.Path out = java.nio.file.Path.of("screenshots", "report.txt");
-			java.nio.file.Files.createDirectories(out.getParent());
-			java.nio.file.Files.writeString(out, copied);
-		} catch (java.io.IOException e) {
-			throw new AssertionError("Couldnt save the report", e);
+		for (int scale : SCALES) {
+			setScale(context, scale);
+			context.setScreen(() -> new SettingsScreen(null));
+			context.waitTicks(10);
+			clickLabel(context, "Bug reports");
+			context.waitTicks(10);
+			clickButton(context, "Make a report");
+			// built on the io thread
+			context.waitTicks(40);
+			parkCursor(context);
+			shot(context, "report-scale" + scale);
+			if (scale == 2) {
+				clickLabel(context, "Wrong number");
+				click(context, first(TextBoxComponent.class), "report note");
+				context.getInput().typeChars("coins / h looks low");
+				clickLabel(context, "PC");
+				context.waitTicks(40);
+				parkCursor(context);
+				shot(context, "report-picked-scale2");
+			}
+			clickButton(context, "Copy report");
+			for (int i = 0; i < 100 && context.computeOnClient(mc -> mc.keyboardHandler.getClipboard()).isEmpty(); i++) context.waitTicks(2);
+			context.waitTicks(20);
+			parkCursor(context);
+			shot(context, "report-copied-scale" + scale);
+			if (scale == 2) {
+				String copied = context.computeOnClient(mc -> mc.keyboardHandler.getClipboard());
+				try {
+					java.nio.file.Path out = java.nio.file.Path.of("screenshots", "report.txt");
+					java.nio.file.Files.createDirectories(out.getParent());
+					java.nio.file.Files.writeString(out, copied);
+				} catch (java.io.IOException e) {
+					throw new AssertionError("Couldnt save the report", e);
+				}
+			}
+			context.runOnClient(mc -> mc.keyboardHandler.setClipboard(""));
 		}
+		setScale(context, 2);
 		context.setScreen(() -> null);
 	}
 

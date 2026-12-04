@@ -54,10 +54,10 @@ import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.recorder.AutoRecorder;
 import dev.skysurveyor.recorder.MarkKey;
 import dev.skysurveyor.recorder.ShaftRecorder;
-import dev.skysurveyor.report.LiveReport;
 import dev.skysurveyor.screen.EventLogScreen;
 import dev.skysurveyor.screen.JournalScreen;
 import dev.skysurveyor.screen.QuickMarkScreen;
+import dev.skysurveyor.screen.ReportScreen;
 import dev.skysurveyor.screen.SettingsScreen;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.util.DataFolder;
@@ -116,6 +116,7 @@ public class Surveyor implements ClientModInitializer {
 	private boolean openJournal;
 	private boolean openSettings;
 	private boolean openHud;
+	private boolean openReport;
 	private boolean openLog;
 	// shown once a world is loaded
 	private volatile String pendingChat;
@@ -259,13 +260,13 @@ public class Surveyor implements ClientModInitializer {
 								.then(ClientCommands.literal("extra").executes(context -> startRecording(context, true))))
 						.then(ClientCommands.literal("stop").executes(this::stopRecording)))
 				.then(ClientCommands.literal("debug")
-						.then(ClientCommands.literal("info").executes(this::copyReport))
+						.then(ClientCommands.literal("info").executes(this::openReport))
 						.then(ClientCommands.literal("log").executes(context -> {
 							openLog = true;
 							return 1;
 						}))
 						.then(ClientCommands.literal("reload").executes(this::reloadPatterns)))
-				.then(ClientCommands.literal("report").executes(this::copyReport))
+				.then(ClientCommands.literal("report").executes(this::openReport))
 				.then(ClientCommands.literal("session")
 						.then(ClientCommands.literal("new").executes(this::newSession)))
 				.then(ClientCommands.literal("pause").executes(this::togglePause))
@@ -318,6 +319,12 @@ public class Surveyor implements ClientModInitializer {
 		if (openLog) {
 			openLog = false;
 			client.gui.setScreen(new EventLogScreen(EVENT_LOG));
+			return;
+		}
+		if (openReport) {
+			openReport = false;
+			// no parent, done goes back to the game
+			client.gui.setScreen(new ReportScreen(null));
 			return;
 		}
 		if (openHud) {
@@ -381,9 +388,8 @@ public class Surveyor implements ClientModInitializer {
 		return 1;
 	}
 
-	private int copyReport(CommandContext<FabricClientCommandSource> context) {
-		LiveReport.copy(context.getSource().getClient(), text -> context.getSource().sendFeedback(Component.literal(
-				text.substring(0, 2) + "[Surveyor] " + text.substring(2))));
+	private int openReport(CommandContext<FabricClientCommandSource> context) {
+		openReport = true;
 		return 1;
 	}
 

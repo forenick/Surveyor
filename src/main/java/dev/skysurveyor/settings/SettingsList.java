@@ -232,10 +232,11 @@ public final class SettingsList {
 											s -> s.badges().placement(), (s, v) -> s.withBadges(s.badges().withPlacement(v))))))),
 			new Category(DEV, "Bug reports", "spider_eye", "For reporting a bug and for testing. You can leave these alone.", List.of(
 					new Section("Report a bug", List.of(
-							new Action(MAKE_REPORT, "Make a report", "Copies what we need to find a bug or explain a number: this "
-									+ "session's shafts and coins, the calculator, the HUD, your settings, errors and mods. Paste it in a "
-									+ "Discord DM to @forenick or your GitHub issue. Names are masked, nothing is sent.",
-									"Copies what we need to find a bug. Names are masked, nothing is sent.", "Copy"))),
+							new Action(MAKE_REPORT, "Make a report", "Shows what we need to find a bug or explain a number: a session's "
+									+ "shafts and coins, the calculator, the HUD, your settings, errors and mods. You see all of it before "
+									+ "it's copied, then paste it in a Discord DM to @forenick or your GitHub issue. Names are masked, "
+									+ "nothing is sent.",
+									"You see everything before it's copied. Names are masked, nothing is sent.", "Make a report"))),
 					new Section("Recording", List.of(
 							new Choice<>("Auto-record", "Records what the game shows you to a file in skysurveyor/recordings. "
 									+ "A recording shows what went wrong. Turning it on adds a key to Controls that marks a moment "

@@ -10,7 +10,6 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Consumer;
 
 import com.mojang.blaze3d.systems.DeviceInfo;
 import com.mojang.blaze3d.systems.GpuDevice;
@@ -40,7 +39,7 @@ import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.Format;
 import dev.skysurveyor.util.Guard;
 
-// clipboard only on a click or the command. nothing is sent anywhere
+// the report screen reads through here. clipboard only on a click, nothing is sent anywhere
 public final class LiveReport {
 	public static final String COPIED = "Copied. Paste it in a Discord DM to @forenick or your GitHub issue.";
 	private static final DateTimeFormatter MADE = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm '(UTC'xxx')'");
@@ -49,37 +48,58 @@ public final class LiveReport {
 	private static final String ID_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 	private static final SecureRandom RANDOM = new SecureRandom();
 
+	private static final DateTimeFormatter FILE = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss");
+
 	private LiveReport() {
 	}
 
-	// game state on the client thread, files on the io thread, clipboard back on the client thread
-	public static void copy(Minecraft client, Consumer<String> done) {
-		Gathered gathered = gather(client);
-		Path folder = DataFolder.in(client.gameDirectory.toPath());
-		Surveyor.MONEY.run(() -> {
-			String text = Guard.get("build report", () -> finish(gathered, folder), () -> null);
-			client.execute(() -> Guard.run("copy report", () -> {
-				if (text == null) {
-					done.accept("§cCould not make the report, the log says why.");
-					return;
-				}
-				client.keyboardHandler.setClipboard(text);
-				done.accept("§a" + COPIED);
-			}));
-		});
+	public static String newId() {
+		StringBuilder id = new StringBuilder();
+		for (int i = 0; i < 4; i++) id.append(ID_CHARS.charAt(RANDOM.nextInt(ID_CHARS.length())));
+		return id.toString();
+	}
+
+	// for the session picker, newest 1st
+	public record SessionPick(long id, long start, int shafts, boolean running) {
+	}
+
+	public static List<SessionPick> sessions(int max) {
+		Journal.Session active = Surveyor.JOURNAL.activeSession(System.currentTimeMillis());
+		List<SessionSummary> sessions = JournalStats.sessions(Surveyor.JOURNAL.entries());
+		List<SessionPick> picks = new ArrayList<>();
+		for (SessionSummary session : sessions.subList(0, Math.min(max, sessions.size()))) {
+			picks.add(new SessionPick(session.id(), session.start(), session.shafts(), active != null && active.id() == session.id()));
+		}
+		return picks;
 	}
 
 	// everything read from the game + the mods live state, client thread
-	private record Gathered(String id, List<String> head, List<Section> sections, List<Part> parts, List<JournalEntry> older, Scrub scrub) {
+	public record Gathered(String id, ReportOptions options, List<String> head, List<Section> sections, List<Part> parts, List<JournalEntry> older,
+			Scrub scrub) {
 	}
 
-	private static Gathered gather(Minecraft client) {
+	// the text + what fit into it. io thread made it
+	public record Built(Gathered gathered, ReportText.Report report, String text) {
+		public int bytes() {
+			return ReportText.bytes(text);
+		}
+
+		// null = no session
+		public String view() {
+			return report.parts().stream().filter(p -> p.name().equals("view")).map(Part::json).findFirst().orElse(null);
+		}
+	}
+
+	public static Gathered gather(Minecraft client, String id, ReportOptions options) {
 		Scrub scrub = new Scrub(names(client));
 		long now = System.currentTimeMillis();
 		ZoneId zone = ZoneId.systemDefault();
 		List<String> head = new ArrayList<>();
 		head.add("Made: " + MADE.format(ZonedDateTime.now(zone)) + ", Surveyor " + LiveDebug.version(Surveyor.MOD_ID) + ", Minecraft "
 				+ LiveDebug.version("minecraft"));
+		head.add("About: " + (options.about() == null ? "not picked" : options.about().displayName()));
+		String note = ReportOptions.cleanNote(options.note());
+		head.add("Note: " + (note.isEmpty() ? "none" : scrub.line(note)));
 		List<Section> sections = new ArrayList<>();
 		List<Part> parts = new ArrayList<>();
 		Settings settings = Surveyor.SETTINGS.get();
@@ -90,14 +110,14 @@ public final class LiveReport {
 		List<BreakEntry> breaks = Surveyor.JOURNAL.breaks();
 		List<SessionSummary> sessions = JournalStats.sessions(entries, mining, breaks);
 		Journal.Session active = Surveyor.JOURNAL.activeSession(now);
-		SessionSummary session = ReportParts.pick(sessions, active == null ? null : active.id());
+		SessionSummary session = ReportParts.pick(sessions, options.session() != null ? options.session() : active == null ? null : active.id());
 		List<JournalEntry> older = List.of();
 		if (session == null) {
 			head.add("Session: none");
 		} else {
 			boolean running = active != null && active.id() == session.id();
 			head.add("Session: " + STARTED.format(java.time.Instant.ofEpochMilli(session.start()).atZone(zone)) + ", " + session.shafts()
-					+ " shafts" + (running ? ", running" : ", the newest"));
+					+ " shafts" + (running ? ", running" : options.session() != null ? ", picked" : ", the newest"));
 			SessionView.Shown shown = SessionView.of(session, Surveyor.MONEY::value, Surveyor.MONEY::value, zone);
 			sections.add(new Section("Session, as shown", scrub(scrub, shown.session())));
 			sections.add(new Section("Shafts, as shown", scrub(scrub, shown.shafts())));
@@ -115,34 +135,39 @@ public final class LiveReport {
 		sections.add(new Section("Errors", scrub(scrub, errors())));
 		sections.add(new Section("Game", scrub(scrub, game(client, now))));
 		sections.add(new Section("Versions", versions()));
-		sections.add(new Section("PC", scrub(scrub, pc(client))));
+		sections.add(ReportOptions.maybe(options.pc(), "PC", scrub(scrub, pc(client))));
 		List<String> mods = LiveDebug.mods();
-		sections.add(new Section("Other mods (" + mods.size() + ")", mods));
+		sections.add(ReportOptions.maybe(options.mods(), "Other mods (" + mods.size() + ")", mods));
 		List<String> overrides = TextPatterns.overrides();
 		if (!overrides.isEmpty()) parts.add(new Part("patterns", scrub.line(String.join("\n", overrides))));
-		return new Gathered(id(), head, sections, parts, older, scrub);
+		return new Gathered(id, options, head, sections, parts, older, scrub);
 	}
 
 	// io thread
-	private static String finish(Gathered gathered, Path folder) {
+	public static Built build(Gathered gathered, Path folder) {
 		List<Section> sections = new ArrayList<>(gathered.sections());
 		List<String> files = new ArrayList<>(LiveDebug.files(folder));
 		Surveyor.JOURNAL.skippedLines().forEach((file, skipped) -> {
 			if (skipped > 0) files.add(file + ": " + skipped + " lines couldn't be read");
 		});
+		// after Game, before Versions
 		sections.add(sections.size() - 3, new Section("Files", files.isEmpty() ? List.of("none") : files));
 		List<Part> parts = new ArrayList<>(gathered.parts());
 		String hud = read(folder.resolve("hud.json"));
 		if (hud != null) parts.add(new Part("hud", gathered.scrub().json(hud)));
 		ReportText.Report report = new ReportText.Report(gathered.id(), gathered.head(), sections, parts, List.of());
-		report = ReportParts.withOlder(report, gathered.older(), gathered.scrub());
-		return ReportText.text(ReportText.fit(report, ReportText.MAX_BYTES));
+		report = ReportText.fit(ReportParts.withOlder(report, gathered.older(), gathered.scrub()), ReportText.MAX_BYTES);
+		return new Built(gathered, report, ReportText.text(report));
 	}
 
-	private static String id() {
-		StringBuilder id = new StringBuilder();
-		for (int i = 0; i < 4; i++) id.append(ID_CHARS.charAt(RANDOM.nextInt(ID_CHARS.length())));
-		return id.toString();
+	// io thread. the zip w/ the files whole, returns it
+	public static Path zip(Built built, Path gameDir) throws IOException {
+		String name = "report-" + FILE.format(ZonedDateTime.now()) + "-" + built.gathered().id();
+		return ReportZip.write(DataFolder.in(gameDir), gameDir, name, built.text(), built.view(), built.gathered().scrub());
+	}
+
+	public static Path folder(Path gameDir) {
+		return DataFolder.in(gameDir).resolve(ReportZip.FOLDER);
 	}
 
 	private static NameMask names(Minecraft client) {

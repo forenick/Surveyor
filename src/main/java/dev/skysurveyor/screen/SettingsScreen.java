@@ -36,7 +36,6 @@ import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.hud.EditHudScreen;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.money.PriceBook;
-import dev.skysurveyor.report.LiveReport;
 import dev.skysurveyor.settings.Setting;
 import dev.skysurveyor.settings.Setting.Action;
 import dev.skysurveyor.settings.Setting.Choice;
@@ -731,7 +730,10 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 				flushTyped();
 				minecraft.gui.setScreen(new EditHudScreen(this, Surveyor.HUD));
 			}
-			case SettingsList.MAKE_REPORT -> LiveReport.copy(minecraft, row::note);
+			case SettingsList.MAKE_REPORT -> {
+				flushTyped();
+				minecraft.gui.setScreen(new ReportScreen(this));
+			}
 			default -> {
 			}
 		}
