@@ -6,6 +6,7 @@ import java.util.Locale;
 
 import dev.skysurveyor.calc.GameData;
 import dev.skysurveyor.calc.NumberId;
+import dev.skysurveyor.journal.Breaks;
 import dev.skysurveyor.journal.Pauses;
 import dev.skysurveyor.settings.BadgeSettings.Placement;
 import dev.skysurveyor.settings.CalculatorSettings.KeyLoot;
@@ -75,10 +76,8 @@ public final class SettingsList {
 	public static final String MONEY = "money";
 	public static final String SHAFT = "shaft";
 	public static final String JOURNAL = "journal";
-	public static final String HUD = "hud";
 	public static final String BADGES = "badges";
 	public static final String DEV = "dev";
-	public static final String EDIT_HUD = "edit_hud";
 	public static final String MAKE_REPORT = "make_report";
 
 	// PriceRules: ironman skips these. old shafts still picks saved vs todays npc
@@ -193,7 +192,8 @@ public final class SettingsList {
 					new Section("Session", List.of(
 							new Toggle("Pause at Base Camp spawn", "Session time and per hour numbers stop while you stand on the "
 									+ "Base Camp spawn for " + Pauses.SPAWN_DELAY_MILLIS / 1000 + " seconds, and the session stays open. "
-									+ "/sv pause pauses anywhere.",
+									+ "/sv pause pauses anywhere. Per hour numbers also skip breaks: after " + Breaks.BREAK_MILLIS / 60_000
+									+ " minutes without mining outside a shaft, they stop until you mine again.",
 									"Paused after " + Pauses.SPAWN_DELAY_MILLIS / 1000 + " s on the Base Camp spawn.", "Only /sv pause pauses.",
 									s -> s.journal().pauseAtSpawn(), (s, v) -> s.withJournal(s.journal().withPauseAtSpawn(v))))),
 					new Section("Calculator (WIP)", List.of(
@@ -213,10 +213,6 @@ public final class SettingsList {
 									"Yellow from 0 to this, green above."),
 							yellowUpTo(NumberId.KEY_CLOSE_CALL, "Yellow up to, on keys", "The same for the key corpse columns: a key "
 									+ "corpse that makes 0 up to this shows yellow.", "Yellow from 0 to this, green above."))))),
-			new Category(HUD, "HUD", "armor_stand", "The boxes on your screen while you play.", List.of(
-					new Section("Boxes", List.of(
-							new Action(EDIT_HUD, "Edit HUD", "The HUD has its own editor. The movable toast is placed there too. /sv hud opens it.",
-									"Move boxes, pick their lines and colours, add presets.", "Open the editor"))))),
 			new Category(BADGES, "Badges", "spyglass", "Icons next to the names of Surveyor's developer, contributors and respected "
 					+ "miners. Only players with Surveyor see them.", List.of(
 							new Section("Badges", List.of(

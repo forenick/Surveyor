@@ -152,8 +152,8 @@ class SettingsListTest {
 	// ids are what code keys on, names can change
 	@Test
 	void categoryIdsAndOrder() {
-		assertEquals(List.of("money", "shaft", "journal", "hud", "badges", "dev"), SettingsList.CATEGORIES.stream().map(Category::id).toList());
-		assertEquals(List.of("Coins", "In a shaft", "Journal", "HUD", "Badges", "Bug reports"),
+		assertEquals(List.of("money", "shaft", "journal", "badges", "dev"), SettingsList.CATEGORIES.stream().map(Category::id).toList());
+		assertEquals(List.of("Coins", "In a shaft", "Journal", "Badges", "Bug reports"),
 				SettingsList.CATEGORIES.stream().map(Category::name).toList());
 		// only bug reports sits under the line
 		assertEquals(List.of("dev"), SettingsList.CATEGORIES.stream().filter(Category::apart).map(Category::id).toList());
@@ -235,6 +235,5 @@ class SettingsListTest {
 		assertFalse(category(SettingsList.SHAFT).shown(off).contains(named("Toast style")));
 		assertEquals(List.of("Shaft summary", "Toast style", "Toast position", "Toast time"), names(category(SettingsList.SHAFT).matching("toast")));
 		assertEquals(List.of("Keep game logs"), names(category(SettingsList.DEV).matching("keep game")));
-		assertEquals(List.of("Edit HUD"), names(category(SettingsList.HUD).matching("editor")));
 	}
 }

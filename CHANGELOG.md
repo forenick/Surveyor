@@ -4,6 +4,15 @@
 
 ## Unreleased
 
+### 0.28.1-alpha.5
+- Calculator: the spawn gem picker shows the gem in its colour and only lists gems you can spawn shafts with.
+- Settings: a setting's choices sit indented under its explanation.
+- Edit HUD is a button at the top of Settings, next to search, instead of its own category.
+- Settings preview for Mine or skip highlights the line it adds.
+- Fixed the HUD editor's help only showing after the mouse left the ? button.
+- HUD editor: search in Add a line, and adding a line keeps you in the list so you can add more.
+- HUD: per hour lines show (break) while you're on a break.
+
 ### 0.28.1-alpha.4
 - Fixed stash items sent to your sacks counting as shaft drops or mining outside shafts.
 - Shaft drops only count Sacks messages from while you were mining. Corpse loot and rare drops count as before.
