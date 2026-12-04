@@ -1,9 +1,11 @@
 package dev.skysurveyor.money;
 
 import java.nio.file.Path;
+import java.util.AbstractMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
@@ -23,7 +25,6 @@ import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.MoneySettings;
-import dev.skysurveyor.settings.MoneySettings.OldShafts;
 import dev.skysurveyor.settings.MoneySettings.SellPrice;
 import dev.skysurveyor.util.Guard;
 
@@ -244,8 +245,7 @@ public final class LiveMoney {
 	}
 
 	private List<ShaftValue.Line> computeLines(MiningEntry entry, MoneySettings settings) {
-		ShaftValue.Prices prices = prices(entry.prices(), settings);
-		return prices == null ? null : MiningValue.lines(entry, prices, settings, ids(), TextPatterns.defaults());
+		return valuation(settings).lines(entry);
 	}
 
 	// todays prices
@@ -266,24 +266,41 @@ public final class LiveMoney {
 	}
 
 	private ShaftValue compute(JournalEntry entry, MoneySettings settings) {
-		ShaftValue.Prices prices = prices(entry.prices(), settings);
-		return prices == null ? null : ShaftValue.of(entry, prices, settings, ids(), TextPatterns.defaults());
+		return valuation(settings).value(entry);
 	}
 
-	// null = no prices yet
-	private ShaftValue.Prices prices(Map<String, ItemPrice> saved, MoneySettings settings) {
+	private Valuation valuation(MoneySettings settings) {
 		PriceBook book = book();
-		boolean useSaved = usesSavedPrices(saved, settings);
-		if (book.isEmpty() && !useSaved) return null;
-		return useSaved ? ShaftValue.layered(saved, book::get) : book::get;
+		return new Valuation(book.isEmpty() ? null : book::get, settings, ids());
+	}
+
+	// report: todays prices + fetched names the coins asked for, any thread
+	public Valuation recording(Map<String, ItemPrice> prices, Map<String, String> names) {
+		PriceBook book = book();
+		Map<String, String> fetched = feed == null ? Map.of() : feed.names();
+		ItemIds ids = ItemIds.bundled(new AbstractMap<>() {
+			@Override
+			public String get(Object name) {
+				String id = fetched.get(name);
+				if (id != null) names.put((String) name, id);
+				return id;
+			}
+
+			@Override
+			public Set<Map.Entry<String, String>> entrySet() {
+				return fetched.entrySet();
+			}
+		});
+		ShaftValue.Prices today = id -> {
+			ItemPrice price = book.get(id);
+			if (price != null) prices.put(id, price);
+			return price;
+		};
+		return new Valuation(book.isEmpty() ? null : today, settings(), ids);
 	}
 
 	public boolean usesSavedPrices(JournalEntry entry) {
-		return usesSavedPrices(entry.prices(), settings());
-	}
-
-	private static boolean usesSavedPrices(Map<String, ItemPrice> saved, MoneySettings settings) {
-		return settings.oldShafts() == OldShafts.THAT_DAY && saved != null && !saved.isEmpty();
+		return Valuation.usesSaved(entry.prices(), settings());
 	}
 
 	// not shutdownNow, queued config saves must run

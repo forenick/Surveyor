@@ -94,6 +94,22 @@ final class ConfigFile {
 		return json;
 	}
 
+	// report reader: a broken section keeps its defaults
+	static Settings parse(JsonObject json) {
+		Settings settings = Settings.DEFAULTS;
+		for (ConfigSection<?> section : ConfigSection.ALL) settings = parse(section, json, settings);
+		return settings;
+	}
+
+	private static <T> Settings parse(ConfigSection<T> section, JsonObject json, Settings settings) {
+		try {
+			T loaded = json.has(section.key()) ? section.read().apply(json.get(section.key())) : null;
+			return loaded == null ? settings : section.in(settings, loaded);
+		} catch (RuntimeException e) {
+			return settings;
+		}
+	}
+
 	void reloadIfChanged() {
 		try {
 			// deleted = start over

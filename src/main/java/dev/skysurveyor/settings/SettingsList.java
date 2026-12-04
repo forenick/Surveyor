@@ -79,7 +79,7 @@ public final class SettingsList {
 	public static final String BADGES = "badges";
 	public static final String DEV = "dev";
 	public static final String EDIT_HUD = "edit_hud";
-	public static final String COPY_DEBUG = "copy_debug";
+	public static final String MAKE_REPORT = "make_report";
 
 	// PriceRules: ironman skips these. old shafts still picks saved vs todays npc
 	// was "Your call" on the calculator page (review 12-03). typed map key stays
@@ -232,9 +232,10 @@ public final class SettingsList {
 											s -> s.badges().placement(), (s, v) -> s.withBadges(s.badges().withPlacement(v))))))),
 			new Category(DEV, "Bug reports", "spider_eye", "For reporting a bug and for testing. You can leave these alone.", List.of(
 					new Section("Report a bug", List.of(
-							new Action(COPY_DEBUG, "Copy debug info", "Copies versions, your mods, changed settings, errors and data file sizes, "
-									+ "to paste into a GitHub issue. No names, chat or coordinates.",
-									"To paste into a GitHub issue. No names, chat or coordinates.", "Copy"))),
+							new Action(MAKE_REPORT, "Make a report", "Copies what we need to find a bug or explain a number: this "
+									+ "session's shafts and coins, the calculator, the HUD, your settings, errors and mods. Paste it in a "
+									+ "Discord DM to @forenick or your GitHub issue. Names are masked, nothing is sent.",
+									"Copies what we need to find a bug. Names are masked, nothing is sent.", "Copy"))),
 					new Section("Recording", List.of(
 							new Choice<>("Auto-record", "Records what the game shows you to a file in skysurveyor/recordings. "
 									+ "A recording shows what went wrong. Turning it on adds a key to Controls that marks a moment "

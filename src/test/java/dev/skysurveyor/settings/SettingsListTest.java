@@ -157,7 +157,7 @@ class SettingsListTest {
 				SettingsList.CATEGORIES.stream().map(Category::name).toList());
 		// only bug reports sits under the line
 		assertEquals(List.of("dev"), SettingsList.CATEGORIES.stream().filter(Category::apart).map(Category::id).toList());
-		assertEquals("Copy debug info", category(SettingsList.DEV).settings().getFirst().name());
+		assertEquals("Make a report", category(SettingsList.DEV).settings().getFirst().name());
 	}
 
 	@Test

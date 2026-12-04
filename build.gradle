@@ -63,6 +63,14 @@ jar {
 
 // dev tool, in test so not in the jar
 // ./gradlew replay --args="<recording> [--raw] [--cold] [--marks]", none = newest in ../Recordings
+tasks.register('report', JavaExec) {
+	group = 'dev'
+	description = 'Reads a pasted Surveyor report and works its numbers out again'
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'dev.skysurveyor.tools.Report'
+	workingDir = projectDir
+}
+
 tasks.register('replay', JavaExec) {
 	group = 'dev'
 	description = 'Prints a recording as a timeline and checks it against what the game saw live'

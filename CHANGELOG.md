@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.56
+- Make a report in Settings, Bug reports (or /sv report): copies a report to paste in a Discord DM to @forenick or your GitHub issue
+- Copy debug info is replaced by Make a report
+
 ### 0.28.0-alpha.55
 - No changes in game.
 

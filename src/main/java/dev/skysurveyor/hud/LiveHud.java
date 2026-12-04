@@ -588,6 +588,24 @@ public final class LiveHud {
 		if (!modScreen) drawToast(graphics, client, width, height);
 	}
 
+	// report: boxes as last drawn, client thread. empty = none drawn yet
+	public List<String> shownText() {
+		List<String> lines = new ArrayList<>();
+		if (prepared == null) return lines;
+		for (Prepared box : prepared) {
+			HudRenderer.Bounds at = box.bounds();
+			String name = box.box().title == null || box.box().title.isBlank() ? box.box().id : TextPatterns.strip(box.box().title);
+			lines.add("Box " + name + " at " + at.x() + ", " + at.y() + ", " + at.width() + "x" + at.height());
+			for (HudRow row : box.measured().rows()) {
+				String text = row.text() == null ? "" : TextPatterns.strip(row.text());
+				String right = row.right() == null ? "" : TextPatterns.strip(row.right());
+				if (row.graph() != null && text.isEmpty() && right.isEmpty()) text = "(graph)";
+				lines.add("  " + text + (right.isEmpty() ? "" : "  " + right));
+			}
+		}
+		return lines;
+	}
+
 	private void drawToast(GuiGraphicsExtractor graphics, Minecraft client, int width, int height) {
 		if (toast == null) return;
 		SummarySettings summary = settings.get().summary();

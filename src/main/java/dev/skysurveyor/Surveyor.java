@@ -36,7 +36,6 @@ import dev.skysurveyor.calc.LiveGuide;
 import dev.skysurveyor.debug.ChatWatch;
 import dev.skysurveyor.debug.DebugOverlay;
 import dev.skysurveyor.debug.EventLog;
-import dev.skysurveyor.debug.LiveDebug;
 import dev.skysurveyor.debug.PatternOverrides;
 import dev.skysurveyor.detection.EventText;
 import dev.skysurveyor.detection.LiveTracker;
@@ -55,6 +54,7 @@ import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.recorder.AutoRecorder;
 import dev.skysurveyor.recorder.MarkKey;
 import dev.skysurveyor.recorder.ShaftRecorder;
+import dev.skysurveyor.report.LiveReport;
 import dev.skysurveyor.screen.EventLogScreen;
 import dev.skysurveyor.screen.JournalScreen;
 import dev.skysurveyor.screen.QuickMarkScreen;
@@ -259,12 +259,13 @@ public class Surveyor implements ClientModInitializer {
 								.then(ClientCommands.literal("extra").executes(context -> startRecording(context, true))))
 						.then(ClientCommands.literal("stop").executes(this::stopRecording)))
 				.then(ClientCommands.literal("debug")
-						.then(ClientCommands.literal("info").executes(this::copyDebugInfo))
+						.then(ClientCommands.literal("info").executes(this::copyReport))
 						.then(ClientCommands.literal("log").executes(context -> {
 							openLog = true;
 							return 1;
 						}))
 						.then(ClientCommands.literal("reload").executes(this::reloadPatterns)))
+				.then(ClientCommands.literal("report").executes(this::copyReport))
 				.then(ClientCommands.literal("session")
 						.then(ClientCommands.literal("new").executes(this::newSession)))
 				.then(ClientCommands.literal("pause").executes(this::togglePause))
@@ -380,9 +381,9 @@ public class Surveyor implements ClientModInitializer {
 		return 1;
 	}
 
-	private int copyDebugInfo(CommandContext<FabricClientCommandSource> context) {
-		LiveDebug.copyDebugInfo(context.getSource().getClient(),
-				() -> context.getSource().sendFeedback(Component.literal("§a[Surveyor] Debug info copied, paste it into your GitHub issue.")));
+	private int copyReport(CommandContext<FabricClientCommandSource> context) {
+		LiveReport.copy(context.getSource().getClient(), text -> context.getSource().sendFeedback(Component.literal(
+				text.substring(0, 2) + "[Surveyor] " + text.substring(2))));
 		return 1;
 	}
 

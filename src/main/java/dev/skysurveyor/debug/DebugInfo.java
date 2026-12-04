@@ -9,36 +9,14 @@ import java.util.Objects;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
-import dev.skysurveyor.util.Guard;
 
-// for a github issue. never a player name, uuid, chat or coords
-public record DebugInfo(Map<String, String> versions, List<String> mods, List<String> changedSettings, List<Guard.Failure> errors,
-		List<String> files, Map<String, Integer> skippedLines, String recording) {
-	// display choice, a stack per kind would bury the rest
-	static final int MAX_ERRORS = 10;
-
-	public String text() {
-		StringBuilder text = new StringBuilder("Surveyor debug info\n");
-		versions.forEach((name, version) -> text.append(name).append(": ").append(version).append('\n'));
-		text.append("\nSettings not at default:").append(changedSettings.isEmpty() ? " none\n" : "\n");
-		changedSettings.forEach(line -> text.append("  ").append(line).append('\n'));
-		text.append("\nErrors since start:").append(errors.isEmpty() ? " none\n" : "\n");
-		errors.stream().limit(MAX_ERRORS).forEach(e -> text.append("  ").append(e.what()).append(" (").append(e.count()).append("x): ")
-				.append(errorClass(e.error())).append("\n    at ").append(e.frame()).append('\n'));
-		if (errors.size() > MAX_ERRORS) text.append("  and ").append(errors.size() - MAX_ERRORS).append(" more kinds\n");
-		text.append("\nData files:").append(files.isEmpty() ? " none\n" : "\n");
-		files.forEach(line -> text.append("  ").append(line).append('\n'));
-		skippedLines.forEach((file, skipped) -> {
-			if (skipped > 0) text.append("  ").append(file).append(": ").append(skipped).append(" lines couldn't be read\n");
-		});
-		text.append("\nRecording: ").append(recording).append('\n');
-		text.append("\nOther mods (").append(mods.size()).append("):\n");
-		mods.forEach(line -> text.append("  ").append(line).append('\n'));
-		return text.toString();
+// bits the report uses
+public final class DebugInfo {
+	private DebugInfo() {
 	}
 
 	// class only, a message can hold the game text it choked on
-	static String errorClass(String error) {
+	public static String errorClass(String error) {
 		int colon = error.indexOf(':');
 		return colon < 0 ? error : error.substring(0, colon);
 	}
