@@ -69,7 +69,7 @@ class ReportZipTest {
 		Files.writeString(game.resolve("logs").resolve("latest.log"), LOG);
 		NameMask mask = NameMask.defaults();
 		mask.update("Steve_42", List.of());
-		Path zip = ReportZip.write(data, game, "report-2026-12-04_11-00-00-AB12", "the text", "{\"session\":{}}", new Scrub(mask));
+		Path zip = ReportZip.write(data, game, "report-2026-12-04_11-00-00-AB12", "the text", "{\"session\":{}}", new Scrub(mask), List.of());
 		Map<String, String> files = read(zip);
 		assertEquals(List.of("report.txt", "view.json", "journal.jsonl", "hud.json", "hud.json.2026-12-01_10-00-00.old", "prices.json", "log.txt"),
 				List.copyOf(files.keySet()));

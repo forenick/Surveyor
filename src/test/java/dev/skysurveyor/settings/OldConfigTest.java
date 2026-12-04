@@ -259,7 +259,7 @@ class OldConfigTest {
 		assertFalse(summary.has("style"));
 	}
 
-	// 0.22.0-alpha.15 first start, key order + layout. new at the end: metalTier 0.23.0, ownMetal 0.24.0, charts 0.24.0-alpha.12, dev 0.26.0-alpha.3, entryTitle alpha.23, waypoints alpha.24, statsRange 0.27.0-alpha.39, pauseAtSpawn 0.28.0-alpha.7
+	// a new install's file. auto-record on + 7 days since 0.28.0 (reports). 0.22.0-alpha.15 first start, key order + layout. new at the end: metalTier 0.23.0, ownMetal 0.24.0, charts 0.24.0-alpha.12, dev 0.26.0-alpha.3, entryTitle alpha.23, waypoints alpha.24, statsRange 0.27.0-alpha.39, pauseAtSpawn 0.28.0-alpha.7
 	@Test
 	void newFileLooksTheSame(@TempDir Path tmp) throws Exception {
 		new ConfigFile(tmp).reloadIfChanged();
@@ -289,8 +289,8 @@ class OldConfigTest {
 				    "seconds": 5.0
 				  },
 				  "dev": {
-				    "autoRecord": "off",
-				    "keepRecordings": "30_days",
+				    "autoRecord": "mining_areas",
+				    "keepRecordings": "7_days",
 				    "recordScreens": true,
 				    "anonymize": true,
 				    "debugOverlay": false

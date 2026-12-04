@@ -9,7 +9,7 @@ import java.util.Map;
 
 import dev.skysurveyor.report.ReportAgain;
 import dev.skysurveyor.report.ReportText;
-import dev.skysurveyor.settings.MoneySettings;
+import dev.skysurveyor.settings.LiveSettings;
 
 // dev tool, not in the jar. ./gradlew report --args="<message.txt or any file w/ the pasted report>"
 public final class Report {
@@ -60,10 +60,11 @@ public final class Report {
 		} else if (again.session() == null) {
 			again.diff().forEach(line -> System.out.println("  " + line));
 		} else {
-			MoneySettings money = again.settings().money();
-			System.out.println("Session " + again.session().id() + ", " + again.session().shafts() + " shafts. Sell " + money.sellPrice()
-					+ ", gem tier " + money.gemTier() + ", tax " + money.bazaarTax() + "%, old shafts " + money.oldShafts()
-					+ (money.isIronman() ? ", Ironman" : ""));
+			// config.json's own names, not the enums
+			com.google.gson.JsonObject money = LiveSettings.toJson(again.settings()).getAsJsonObject("money");
+			System.out.println("Session " + again.session().id() + ", " + again.session().shafts() + " shafts. Sell " + money.get("sellPrice")
+					+ ", gem tier " + money.get("gemTier") + ", tax " + money.get("bazaarTax") + "%, old shafts " + money.get("oldShafts")
+					+ (again.settings().money().isIronman() ? ", Ironman" : ""));
 			if (again.diff().isEmpty()) {
 				System.out.println("  same as shown: the screens show what the data says. A wrong number is in the data (detection) or the model");
 			} else {

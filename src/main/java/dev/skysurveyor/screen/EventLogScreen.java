@@ -29,6 +29,7 @@ import static dev.skysurveyor.screen.ScreenParts.label;
 // copies on click only
 public final class EventLogScreen extends BaseOwoScreen<FlowLayout> implements ModScreen {
 	private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm:ss");
+	private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("MM-dd");
 	private static final int PADDING = 8;
 	private static final int BUTTON = 16;
 
@@ -79,7 +80,7 @@ public final class EventLogScreen extends BaseOwoScreen<FlowLayout> implements M
 		list.gap(1);
 		List<UIComponent> rows = new ArrayList<>();
 		for (int i = lines.size() - 1; i >= 0; i--) rows.add(label(ScreenParts.clip(font, line(lines.get(i)), textWidth)));
-		if (rows.isEmpty()) rows.add(label("§8Nothing yet. Shaft events, chat Surveyor doesn't know and errors show up here."));
+		if (rows.isEmpty()) rows.add(label("§8Nothing yet. Shaft events, chat Surveyor doesn't know, errors, settings changes and marks show up here."));
 		list.children(rows);
 		KeptScroll scroll = new KeptScroll(Sizing.fill(100), Sizing.expand(), list);
 		scroll.surface(ScreenParts.PANEL);
@@ -99,6 +100,10 @@ public final class EventLogScreen extends BaseOwoScreen<FlowLayout> implements M
 			case EVENT -> "§f";
 			case UNMATCHED -> "§e";
 			case ERROR -> "§c";
+			case START -> "§a";
+			case MARK -> "§b";
+			case SETTING -> "§d";
+			default -> "§7";
 		};
 		return "§8" + clock(line.at()) + " " + color + line.text();
 	}
@@ -112,7 +117,10 @@ public final class EventLogScreen extends BaseOwoScreen<FlowLayout> implements M
 		return text.toString();
 	}
 
+	// kept over restarts now, so older days get their date
 	private static String clock(long at) {
-		return LocalTime.ofInstant(Instant.ofEpochMilli(at), ZoneId.systemDefault()).format(CLOCK);
+		java.time.LocalDateTime time = java.time.LocalDateTime.ofInstant(Instant.ofEpochMilli(at), ZoneId.systemDefault());
+		String clock = LocalTime.from(time).format(CLOCK);
+		return time.toLocalDate().equals(java.time.LocalDate.now()) ? clock : DAY.format(time) + " " + clock;
 	}
 }

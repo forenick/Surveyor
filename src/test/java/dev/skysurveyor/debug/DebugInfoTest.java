@@ -17,10 +17,19 @@ class DebugInfoTest {
 	@Test
 	void changedSettingsFromConfigShape() {
 		Settings changed = Settings.DEFAULTS.withMoney(Settings.DEFAULTS.money().withGemTier(MoneySettings.GemTier.FINE))
-				.withDev(DevSettings.DEFAULTS.withAutoRecord(DevSettings.AutoRecord.MINING_AREAS));
-		assertEquals(List.of("money.gemTier: \"fine\"", "dev.autoRecord: \"mining_areas\""),
+				.withDev(DevSettings.DEFAULTS.withAutoRecord(DevSettings.AutoRecord.OFF));
+		assertEquals(List.of("money.gemTier: \"fine\"", "dev.autoRecord: \"off\""),
 				DebugInfo.changedSettings(LiveSettings.toJson(changed), LiveSettings.toJson(Settings.DEFAULTS)));
 		assertEquals(List.of(), DebugInfo.changedSettings(LiveSettings.toJson(Settings.DEFAULTS), LiveSettings.toJson(Settings.DEFAULTS)));
+	}
+
+	@Test
+	void changesSayBeforeAndAfter() {
+		Settings before = Settings.DEFAULTS;
+		Settings after = before.withMoney(before.money().withGemTier(MoneySettings.GemTier.FINE));
+		assertEquals(List.of("money.gemTier: \"flawless\" -> \"fine\""),
+				DebugInfo.changes(LiveSettings.toJson(before), LiveSettings.toJson(after)));
+		assertEquals(List.of(), DebugInfo.changes(LiveSettings.toJson(before), LiveSettings.toJson(before)));
 	}
 
 	@Test

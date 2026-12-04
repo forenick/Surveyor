@@ -19,14 +19,16 @@ public final class ReportZip {
 	// display choices
 	static final int KEEP = 20;
 	static final int LOG_TAIL = 256 * 1024;
-	private static final List<String> JSON_LINES = List.of("journal.jsonl", "mining.jsonl", "breaks.jsonl", "stash.jsonl");
+	private static final List<String> JSON_LINES = List.of("journal.jsonl", "mining.jsonl", "breaks.jsonl", "stash.jsonl", "events.jsonl",
+			"events.old.jsonl");
 	private static final List<String> JSON = List.of("config.json", "hud.json", "effects.json");
 
 	private ReportZip() {
 	}
 
 	// data = skysurveyor/, name w/o .zip. returns the zip
-	public static Path write(Path data, Path gameDir, String name, String text, String view, Scrub scrub) throws IOException {
+	public static Path write(Path data, Path gameDir, String name, String text, String view, Scrub scrub,
+			List<ReportRecordings.Recording> recordings) throws IOException {
 		Path folder = data.resolve(FOLDER);
 		Files.createDirectories(folder);
 		Path zip = folder.resolve(name + ".zip");
@@ -55,6 +57,11 @@ public final class ReportZip {
 			}
 			String log = tail(gameDir.resolve("logs").resolve("latest.log"));
 			if (log != null) put(out, "log.txt", String.join("\n", ReportLog.filter(log).stream().map(scrub::line).toList()) + "\n");
+			for (ReportRecordings.Recording recording : recordings) {
+				out.putNextEntry(new ZipEntry("recordings/" + recording.name()));
+				ReportRecordings.copy(recording, out, scrub);
+				out.closeEntry();
+			}
 		} catch (IOException | RuntimeException e) {
 			Files.deleteIfExists(temp);
 			throw e;

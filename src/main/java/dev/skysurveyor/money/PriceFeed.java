@@ -20,6 +20,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.function.Consumer;
 import java.util.zip.GZIPInputStream;
 
 import com.google.gson.JsonElement;
@@ -131,12 +132,18 @@ final class PriceFeed {
 		return now - book.bazaarAt() > BAZAAR_MAX_AGE || now - book.binsAt() > BINS_MAX_AGE || now - namesAt > NAMES_MAX_AGE;
 	}
 
+	// "Bazaar fetched, 1234 items", "Bazaar prices failed: IOException"
+	private volatile Consumer<String> status = text -> {
+	};
+
 	void fetchStale(long now) {
 		boolean changed = false;
 		if (now - book.bazaarAt() > BAZAAR_MAX_AGE) {
 			try {
-				book = book.withBazaar(nonEmpty(PriceBook.parseBazaar(get(BAZAAR)), "Bazaar"), System.currentTimeMillis());
+				Map<String, ItemPrice> bazaar = nonEmpty(PriceBook.parseBazaar(get(BAZAAR)), "Bazaar");
+				book = book.withBazaar(bazaar, System.currentTimeMillis());
 				changed = true;
+				status.accept("Bazaar fetched, " + bazaar.size() + " items");
 			} catch (IOException | RuntimeException e) {
 				failed("Bazaar", e);
 			}
@@ -145,8 +152,10 @@ final class PriceFeed {
 			Exception last = null;
 			for (URI uri : BINS) {
 				try {
-					book = book.withBins(nonEmpty(PriceBook.parseBins(get(uri)), uri.getHost()), System.currentTimeMillis());
+					Map<String, Double> bins = nonEmpty(PriceBook.parseBins(get(uri)), uri.getHost());
+					book = book.withBins(bins, System.currentTimeMillis());
 					changed = true;
+					status.accept("lowest BINs fetched from " + uri.getHost() + ", " + bins.size() + " items");
 					last = null;
 					break;
 				} catch (IOException | RuntimeException e) {
@@ -180,6 +189,7 @@ final class PriceFeed {
 				tiers.forEach(tierMap::addProperty);
 				json.add("tiers", tierMap);
 				writeJson(itemsFile, json);
+				status.accept("item names fetched, " + names.size() + " items");
 			} catch (IOException | RuntimeException e) {
 				failed("item names and NPC", e);
 			}
@@ -209,6 +219,12 @@ final class PriceFeed {
 		failedAt = System.currentTimeMillis();
 		if (e instanceof Interrupted) Thread.currentThread().interrupt();
 		LOGGER.warn("Could not get {} prices: {}", what, e.toString());
+		status.accept(what + " prices failed: " + e.getClass().getSimpleName());
+	}
+
+	// io thread calls it, event log
+	void onStatus(Consumer<String> value) {
+		status = value;
 	}
 
 	private JsonObject get(URI uri) throws IOException {

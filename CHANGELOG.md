@@ -4,6 +4,13 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.60
+- Auto-record is on for new players, keeps a week and 50 MB of recordings at most
+- Reports list your marks, recent settings changes, the latest events and errors with their details
+- A report's zip also holds the recordings of that session (Recording switch)
+- The event log keeps the last days, not just this game start
+- Small report fixes
+
 ### 0.28.0-alpha.58
 - No changes in game.
 

@@ -23,7 +23,7 @@ public final class Guard {
 	private static final Guard SHARED = new Guard((what, count, error) -> {
 		if (count == 1) LOGGER.error("Error in {}, carrying on", what, error);
 		else LOGGER.error("Error in {} again ({} times), carrying on", what, count, error);
-		Failure failure = new Failure(what, count, error.toString(), ownFrame(error.getStackTrace()));
+		Failure failure = new Failure(what, count, error.toString(), ownFrame(error.getStackTrace()), stack(error));
 		for (Consumer<Failure> listener : LISTENERS) {
 			try {
 				listener.accept(failure);
@@ -34,9 +34,15 @@ public final class Guard {
 		}
 	});
 
-	// logged ones only, any thread
-	public record Failure(String what, long count, String error, String frame) {
+	// logged ones only, any thread. stack = 1st one of the kind, STACK frames + causes
+	public record Failure(String what, long count, String error, String frame, List<String> stack) {
+		public Failure(String what, long count, String error, String frame) {
+			this(what, count, error, frame, List.of());
+		}
 	}
+
+	// display choice, the report shows them
+	static final int STACK = 30;
 
 	interface Report {
 		void failed(String what, long count, RuntimeException error);
@@ -56,7 +62,7 @@ public final class Guard {
 
 	List<Failure> all() {
 		List<Failure> all = new ArrayList<>();
-		firsts.forEach((key, first) -> all.add(new Failure(first.what(), counts.get(key).get(), first.error(), first.frame())));
+		firsts.forEach((key, first) -> all.add(new Failure(first.what(), counts.get(key).get(), first.error(), first.frame(), first.stack())));
 		all.sort(Comparator.comparing(Failure::what));
 		return all;
 	}
@@ -120,8 +126,23 @@ public final class Guard {
 	private void failed(String what, RuntimeException error) {
 		String key = what + "|" + error.getClass().getName() + "|" + ownFrame(error.getStackTrace());
 		long count = counts.computeIfAbsent(key, k -> new AtomicLong()).incrementAndGet();
-		if (count == 1) firsts.put(key, new Failure(what, 1, error.toString(), ownFrame(error.getStackTrace())));
+		if (count == 1) firsts.put(key, new Failure(what, 1, error.toString(), ownFrame(error.getStackTrace()), stack(error)));
 		if (count == 1 || count % LOG_EVERY == 0) report.failed(what, count, error);
+	}
+
+	// "at x.y(Z.java:1)" lines, then "Caused by: ..." w/ its frames
+	static List<String> stack(Throwable error) {
+		List<String> lines = new ArrayList<>();
+		Throwable at = error;
+		for (int depth = 0; at != null && depth < 3 && lines.size() < STACK; depth++) {
+			if (depth > 0) lines.add("Caused by: " + at.getClass().getName());
+			for (StackTraceElement frame : at.getStackTrace()) {
+				if (lines.size() >= STACK) break;
+				lines.add("at " + frame);
+			}
+			at = at.getCause() == at ? null : at.getCause();
+		}
+		return List.copyOf(lines);
 	}
 
 	private static String ownFrame(StackTraceElement[] stack) {

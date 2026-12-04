@@ -23,6 +23,7 @@ import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.mining.MiningMeter;
 import dev.skysurveyor.mining.MiningNow;
 import dev.skysurveyor.money.LiveMoney;
+import dev.skysurveyor.settings.DevSettings;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.SummarySettings;
 import dev.skysurveyor.util.DataFolder;
@@ -181,6 +182,9 @@ public final class LiveJournal {
 	public void onTick(boolean inMines) {
 		if (firstRun.check(inMines, saved.complete, entries.size())) {
 			Minecraft.getInstance().gui.hud.getChat().addClientSystemMessage(Component.literal(FirstRunHint.TEXT));
+			if (settings.get().dev().autoRecord() == DevSettings.AutoRecord.MINING_AREAS) {
+				Minecraft.getInstance().gui.hud.getChat().addClientSystemMessage(Component.literal(FirstRunHint.RECORDING));
+			}
 		}
 	}
 

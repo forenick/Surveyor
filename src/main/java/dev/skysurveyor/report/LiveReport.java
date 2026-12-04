@@ -20,6 +20,7 @@ import net.minecraft.client.multiplayer.PlayerInfo;
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.calc.FiestaText;
 import dev.skysurveyor.debug.DebugInfo;
+import dev.skysurveyor.debug.EventLog;
 import dev.skysurveyor.debug.LiveDebug;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.effects.Consumable;
@@ -49,6 +50,12 @@ public final class LiveReport {
 	private static final SecureRandom RANDOM = new SecureRandom();
 
 	private static final DateTimeFormatter FILE = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss");
+	private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("MM-dd HH:mm:ss");
+	// display choices
+	private static final int EARLIER_ERRORS = 10;
+	private static final int LAST_MARKS = 20;
+	private static final int LAST_SETTINGS = 20;
+	private static final int LAST_EVENTS = 40;
 
 	private LiveReport() {
 	}
@@ -74,12 +81,13 @@ public final class LiveReport {
 	}
 
 	// everything read from the game + the mods live state, client thread
+	// from + to = the picked session, null = none
 	public record Gathered(String id, ReportOptions options, List<String> head, List<Section> sections, List<Part> parts, List<JournalEntry> older,
-			Scrub scrub) {
+			Scrub scrub, Long from, Long to) {
 	}
 
 	// the text + what fit into it. io thread made it
-	public record Built(Gathered gathered, ReportText.Report report, String text) {
+	public record Built(Gathered gathered, ReportText.Report report, String text, ReportRecordings.Pick recordings) {
 		public int bytes() {
 			return ReportText.bytes(text);
 		}
@@ -127,12 +135,15 @@ public final class LiveReport {
 			long start = session.start();
 			older = entries.stream().filter(e -> e.sessionId() != session.id() && e.enteredAt() < start).toList();
 		}
+		sections.add(new Section("Marks", scrub(scrub, marks(session))));
 		sections.add(new Section("Calculator, as shown", scrub(scrub,
 				CalcView.lines(Surveyor.GUIDE.cachedNumbers(), Surveyor.GUIDE.cachedGuide(), settings.calculator()))));
 		sections.add(new Section("HUD, as shown", scrub(scrub, hud(client))));
 		List<String> changed = DebugInfo.changedSettings(LiveSettings.toJson(settings), LiveSettings.toJson(Settings.DEFAULTS));
 		sections.add(new Section("Settings not at default", changed.isEmpty() ? List.of("none") : scrub(scrub, changed)));
+		sections.add(new Section("Settings changed lately", scrub(scrub, settingsChanged())));
 		sections.add(new Section("Errors", scrub(scrub, errors())));
+		sections.add(new Section("Last events", scrub(scrub, lastEvents())));
 		sections.add(new Section("Game", scrub(scrub, game(client, now))));
 		sections.add(new Section("Versions", versions()));
 		sections.add(ReportOptions.maybe(options.pc(), "PC", scrub(scrub, pc(client))));
@@ -140,7 +151,8 @@ public final class LiveReport {
 		sections.add(ReportOptions.maybe(options.mods(), "Other mods (" + mods.size() + ")", mods));
 		List<String> overrides = TextPatterns.overrides();
 		if (!overrides.isEmpty()) parts.add(new Part("patterns", scrub.line(String.join("\n", overrides))));
-		return new Gathered(id, options, head, sections, parts, older, scrub);
+		return new Gathered(id, options, head, sections, parts, older, scrub, session == null ? null : session.start(),
+				session == null ? null : session.end());
 	}
 
 	// io thread
@@ -150,20 +162,30 @@ public final class LiveReport {
 		Surveyor.JOURNAL.skippedLines().forEach((file, skipped) -> {
 			if (skipped > 0) files.add(file + ": " + skipped + " lines couldn't be read");
 		});
+		ReportRecordings.Pick recordings = ReportRecordings.Pick.NONE;
+		if (gathered.options().recording() && gathered.from() != null) {
+			try {
+				recordings = ReportRecordings.pick(folder.resolve("recordings"), gathered.from(), gathered.to(), ZoneId.systemDefault());
+			} catch (IOException e) {
+				recordings = ReportRecordings.Pick.NONE;
+			}
+		}
 		// after Game, before Versions
-		sections.add(sections.size() - 3, new Section("Files", files.isEmpty() ? List.of("none") : files));
+		int versions = sections.indexOf(sections.stream().filter(sec -> sec.title().equals("Versions")).findFirst().orElseThrow());
+		sections.add(versions, new Section("Files", files.isEmpty() ? List.of("none") : files));
+		sections.add(versions + 1, ReportOptions.maybe(gathered.options().recording(), "Recordings", recordings.lines()));
 		List<Part> parts = new ArrayList<>(gathered.parts());
 		String hud = read(folder.resolve("hud.json"));
 		if (hud != null) parts.add(new Part("hud", gathered.scrub().json(hud)));
 		ReportText.Report report = new ReportText.Report(gathered.id(), gathered.head(), sections, parts, List.of());
 		report = ReportText.fit(ReportParts.withOlder(report, gathered.older(), gathered.scrub()), ReportText.MAX_BYTES);
-		return new Built(gathered, report, ReportText.text(report));
+		return new Built(gathered, report, ReportText.text(report), recordings);
 	}
 
 	// io thread. the zip w/ the files whole, returns it
 	public static Path zip(Built built, Path gameDir) throws IOException {
 		String name = "report-" + FILE.format(ZonedDateTime.now()) + "-" + built.gathered().id();
-		return ReportZip.write(DataFolder.in(gameDir), gameDir, name, built.text(), built.view(), built.gathered().scrub());
+		return ReportZip.write(DataFolder.in(gameDir), gameDir, name, built.text(), built.view(), built.gathered().scrub(), built.recordings().in());
 	}
 
 	public static Path folder(Path gameDir) {
@@ -190,16 +212,69 @@ public final class LiveReport {
 		return lines;
 	}
 
+	// this start w/ stacks, then earlier starts from the event log
 	private static List<String> errors() {
 		List<Guard.Failure> failures = Guard.failures();
-		if (failures.isEmpty()) return List.of("none since start");
 		List<String> lines = new ArrayList<>();
+		if (failures.isEmpty()) lines.add("none since start");
 		for (Guard.Failure failure : failures) {
 			// class only, a message can hold the game text it choked on
 			lines.add(failure.what() + " (" + failure.count() + "x): " + DebugInfo.errorClass(failure.error()));
-			lines.add("    at " + failure.frame());
+			if (failure.stack().isEmpty()) lines.add("    at " + failure.frame());
+			for (String frame : failure.stack()) lines.add("    " + frame);
+		}
+		long started = Surveyor.EVENT_LOG.startedAt();
+		List<EventLog.Line> earlier = Surveyor.EVENT_LOG.lines(EventLog.Kind.ERROR).stream().filter(l -> l.at() < started).toList();
+		if (!earlier.isEmpty()) {
+			lines.add("Earlier starts:");
+			for (EventLog.Line line : earlier.subList(Math.max(0, earlier.size() - EARLIER_ERRORS), earlier.size())) {
+				lines.add("  " + when(line.at()) + "  " + DebugInfo.errorLine(line.text()));
+			}
 		}
 		return lines;
+	}
+
+	// marks made in the session, else the newest few
+	private static List<String> marks(SessionSummary session) {
+		List<EventLog.Line> marks = Surveyor.EVENT_LOG.lines(EventLog.Kind.MARK);
+		if (session != null) {
+			long from = session.start() - 60_000L;
+			long to = session.end() + ReportRecordings.AFTER;
+			marks = marks.stream().filter(m -> m.at() >= from && m.at() <= to).toList();
+		}
+		if (marks.isEmpty()) return List.of("none");
+		List<String> lines = new ArrayList<>();
+		for (EventLog.Line mark : marks.subList(Math.max(0, marks.size() - LAST_MARKS), marks.size())) {
+			lines.add(when(mark.at()) + "  " + mark.text());
+		}
+		return lines;
+	}
+
+	private static List<String> settingsChanged() {
+		List<EventLog.Line> changes = Surveyor.EVENT_LOG.lines(EventLog.Kind.SETTING);
+		if (changes.isEmpty()) return List.of("none lately");
+		List<String> lines = new ArrayList<>();
+		for (EventLog.Line change : changes.subList(Math.max(0, changes.size() - LAST_SETTINGS), changes.size())) {
+			lines.add(when(change.at()) + "  " + change.text());
+		}
+		return lines;
+	}
+
+	// newest last, w/o the kinds that have their own section
+	private static List<String> lastEvents() {
+		List<EventLog.Line> events = Surveyor.EVENT_LOG.lines().stream()
+				.filter(l -> l.kind() != EventLog.Kind.MARK && l.kind() != EventLog.Kind.SETTING).toList();
+		if (events.isEmpty()) return List.of("none");
+		List<String> lines = new ArrayList<>();
+		for (EventLog.Line line : events.subList(Math.max(0, events.size() - LAST_EVENTS), events.size())) {
+			String text = line.kind() == EventLog.Kind.ERROR ? DebugInfo.errorLine(line.text()) : line.text();
+			lines.add(when(line.at()) + "  " + line.kind().key() + "  " + text);
+		}
+		return lines;
+	}
+
+	private static String when(long at) {
+		return WHEN.format(java.time.Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()));
 	}
 
 	private static List<String> game(Minecraft client, long now) {
@@ -245,7 +320,7 @@ public final class LiveReport {
 		}, () -> "unknown"));
 		// mods each add a pack, only the players own ones
 		List<String> packs = client.getResourcePackRepository().getSelectedIds().stream().filter(id -> id.startsWith("file/") || id.startsWith("server"))
-				.toList();
+				.map(TextPatterns::strip).map(String::strip).toList();
 		lines.add("Resource packs: " + (packs.isEmpty() ? "none" : String.join(", ", packs)));
 		return lines;
 	}

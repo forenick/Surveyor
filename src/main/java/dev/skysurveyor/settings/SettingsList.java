@@ -238,19 +238,20 @@ public final class SettingsList {
 									+ "nothing is sent.",
 									"You see everything before it's copied. Names are masked, nothing is sent.", "Make a report"))),
 					new Section("Recording", List.of(
-							new Choice<>("Auto-record", "Records what the game shows you to a file in skysurveyor/recordings. "
-									+ "A recording shows what went wrong. Turning it on adds a key to Controls that marks a moment "
-									+ "in the recording, from the next start.", List.of(
+							new Choice<>("Auto-record", "Records what the game shows you to a file in skysurveyor/recordings, for bug "
+									+ "reports. A recording shows what went wrong. Names are masked and it stays on your PC unless you "
+									+ "send it. While it's on, Controls has a key that marks a moment in the recording, from the next "
+									+ "start.", List.of(
 											new Option<>(AutoRecord.OFF, "Off", "Only /sv record start records."),
 											new Option<>(AutoRecord.MINING_AREAS, "Mining areas",
 													"Starts when you mine in the Dwarven Mines or a shaft, stops when your session ends.")),
 									s -> s.dev().autoRecord(), (s, v) -> s.withDev(s.dev().withAutoRecord(v))),
-							new Choice<>("Keep auto recordings", "Older auto recordings are deleted when the game starts. "
-									+ "Recordings you started yourself always stay.", List.of(
-											new Option<>(KeepRecordings.DAYS_7, "7 days", "About 1 MB per hour played."),
-											new Option<>(KeepRecordings.DAYS_30, "30 days", "About 1 MB per hour played."),
-											new Option<>(KeepRecordings.DAYS_90, "90 days", "About 1 MB per hour played."),
-											new Option<>(KeepRecordings.FOREVER, "Forever", "Never deleted.")),
+							new Choice<>("Keep auto recordings", "Older auto recordings are deleted when the game starts, and the "
+									+ "oldest go once they pass 50 MB together. Recordings you started yourself always stay.", List.of(
+											new Option<>(KeepRecordings.DAYS_7, "7 days", "About 1.5 MB per hour played, 50 MB at most."),
+											new Option<>(KeepRecordings.DAYS_30, "30 days", "About 1.5 MB per hour played, 50 MB at most."),
+											new Option<>(KeepRecordings.DAYS_90, "90 days", "About 1.5 MB per hour played, 50 MB at most."),
+											new Option<>(KeepRecordings.FOREVER, "Forever", "Never deleted, no size limit.")),
 									s -> s.dev().keepRecordings(), (s, v) -> s.withDev(s.dev().withKeepRecordings(v)), NO_AUTO),
 							new Toggle("Record screens", "Recordings also note what menus like Sell Sacks show. Your own inventory isn't recorded.",
 									"Menus like Sell Sacks are recorded too. Never your inventory.", "Menus aren't recorded.",

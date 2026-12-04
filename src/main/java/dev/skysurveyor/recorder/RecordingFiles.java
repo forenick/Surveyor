@@ -81,6 +81,29 @@ public final class RecordingFiles {
 		}
 	}
 
+	// oldest auto recordings past maxBytes together, manual ones never count or go
+	public static List<Path> overCap(Path folder, long maxBytes) throws IOException {
+		if (maxBytes < 0 || !Files.isDirectory(folder)) return List.of();
+		List<Path> auto = new ArrayList<>();
+		try (Stream<Path> files = Files.list(folder)) {
+			for (Path file : files.filter(RecordingFiles::isRecording).toList()) {
+				JsonObject start = firstLine(file);
+				if (start != null && start.has("auto") && start.get("auto").isJsonPrimitive() && start.get("auto").getAsBoolean()) auto.add(file);
+			}
+		}
+		// names are start times, oldest 1st
+		auto.sort(java.util.Comparator.comparing(p -> p.getFileName().toString()));
+		long total = 0;
+		for (Path file : auto) total += Files.size(file);
+		List<Path> over = new ArrayList<>();
+		for (Path file : auto) {
+			if (total <= maxBytes) break;
+			total -= Files.size(file);
+			over.add(file);
+		}
+		return over;
+	}
+
 	// by file time, manual ones never
 	public static List<Path> expired(Path folder, int days, long now) throws IOException {
 		if (days < 0 || !Files.isDirectory(folder)) return List.of();

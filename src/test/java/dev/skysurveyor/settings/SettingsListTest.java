@@ -204,11 +204,11 @@ class SettingsListTest {
 			assertEquals(List.of("Entry title", "Title time", "Mine or skip", "Fossil waypoints", "Shaft summary"),
 					shown(SettingsList.SHAFT, noToast), show.name());
 		}
-		Settings auto = Settings.DEFAULTS.withDev(Settings.DEFAULTS.dev().withAutoRecord(DevSettings.AutoRecord.MINING_AREAS));
-		assertFalse(shown(SettingsList.DEV, Settings.DEFAULTS).contains("Keep auto recordings"));
-		assertTrue(shown(SettingsList.DEV, auto).contains("Keep auto recordings"));
+		Settings off = Settings.DEFAULTS.withDev(Settings.DEFAULTS.dev().withAutoRecord(DevSettings.AutoRecord.OFF));
+		assertFalse(shown(SettingsList.DEV, off).contains("Keep auto recordings"));
+		assertTrue(shown(SettingsList.DEV, Settings.DEFAULTS).contains("Keep auto recordings"));
 		// fold only, its old files still get deleted, so no dim
-		assertNull(named("Keep auto recordings").unused(Settings.DEFAULTS));
+		assertNull(named("Keep auto recordings").unused(off));
 		// coins never fold, ironman only dims
 		Settings ironman = Settings.DEFAULTS.withMoney(MoneySettings.DEFAULTS.withIronman(true));
 		assertEquals(money().settings().size(), money().shown(ironman).size());

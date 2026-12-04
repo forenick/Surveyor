@@ -6,8 +6,8 @@ import dev.skysurveyor.report.ReportText.Section;
 
 // what the player picked on the report screen. not saved
 // about null = not picked, session null = running one else the newest
-public record ReportOptions(About about, String note, Long session, boolean mods, boolean pc) {
-	public static final ReportOptions DEFAULTS = new ReportOptions(null, "", null, true, true);
+public record ReportOptions(About about, String note, Long session, boolean mods, boolean pc, boolean recording) {
+	public static final ReportOptions DEFAULTS = new ReportOptions(null, "", null, true, true, true);
 	public static final String LEFT_OUT = "left out by the player";
 	// display choice
 	public static final int NOTE_MAX = 120;
@@ -32,23 +32,27 @@ public record ReportOptions(About about, String note, Long session, boolean mods
 	}
 
 	public ReportOptions withAbout(About value) {
-		return new ReportOptions(value, note, session, mods, pc);
+		return new ReportOptions(value, note, session, mods, pc, recording);
 	}
 
 	public ReportOptions withNote(String value) {
-		return new ReportOptions(about, value, session, mods, pc);
+		return new ReportOptions(about, value, session, mods, pc, recording);
 	}
 
 	public ReportOptions withSession(Long value) {
-		return new ReportOptions(about, note, value, mods, pc);
+		return new ReportOptions(about, note, value, mods, pc, recording);
 	}
 
 	public ReportOptions withMods(boolean value) {
-		return new ReportOptions(about, note, session, value, pc);
+		return new ReportOptions(about, note, session, value, pc, recording);
 	}
 
 	public ReportOptions withPc(boolean value) {
-		return new ReportOptions(about, note, session, mods, value);
+		return new ReportOptions(about, note, session, mods, value, recording);
+	}
+
+	public ReportOptions withRecording(boolean value) {
+		return new ReportOptions(about, note, session, mods, pc, value);
 	}
 
 	// a switched off section keeps its heading, so we see it was left out and not empty

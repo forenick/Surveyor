@@ -46,6 +46,8 @@ public final class LiveMoney {
 	// io thread
 	private volatile Consumer<JsonObject> election = json -> {
 	};
+	private volatile Consumer<String> priceStatus = text -> {
+	};
 	// read by 3 threads, careful
 	private volatile PriceFeed feed;
 	// client thread only, saved entries only. cleared when changes() moves
@@ -71,6 +73,7 @@ public final class LiveMoney {
 	// after config.start, its file loads on this io thread
 	public void start(Path folder, String version) {
 		feed = new PriceFeed(folder, version);
+		feed.onStatus(text -> priceStatus.accept(text));
 		run(() -> {
 			config.reloadIfChanged();
 			feed.loadCache();
@@ -100,6 +103,11 @@ public final class LiveMoney {
 	}
 
 	// fetched w/ prices, called on the io thread
+	// io thread
+	public void onPriceStatus(Consumer<String> listener) {
+		priceStatus = listener;
+	}
+
 	public void onElection(Consumer<JsonObject> listener) {
 		election = listener;
 	}
