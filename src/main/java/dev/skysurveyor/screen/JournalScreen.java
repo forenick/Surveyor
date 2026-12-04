@@ -211,6 +211,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	// display row -> entry index
 	private int[] shaftOrder = new int[0];
 	private int statsShafts;
+	private Columns statsColumns;
 	private boolean shiftShown;
 	private int moneyChanges = Surveyor.MONEY.changes();
 	private boolean stripOpen;
@@ -1392,6 +1393,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	private void buildStatsTab(FlowLayout content) {
+		statsColumns = Columns.of(width);
 		boolean all = statsRange() == StatsRange.ALL_TIME;
 		StatsData data = statsData();
 		List<SessionSummary> rangeSessions = data.sessions();
@@ -1504,12 +1506,13 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	// 3 side by side, or 2 w/ the middle under them when narrow (scale 4)
 	private UIComponent statsColumns(FlowLayout left, FlowLayout middle, FlowLayout right) {
-		if (!statsNarrow()) {
+		Columns widths = columns();
+		if (!widths.narrow()) {
 			FlowLayout columns = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.expand());
 			columns.gap(GAP);
-			columns.child(scrollColumn(Sizing.fill(STATS_LEFT), left));
-			columns.child(scrollColumn(Sizing.expand(), middle));
-			columns.child(scrollColumn(Sizing.fill(STATS_RIGHT), right));
+			columns.child(scrollColumn(Sizing.fixed(widths.left()), left));
+			columns.child(scrollColumn(Sizing.fixed(widths.middle()), middle));
+			columns.child(scrollColumn(Sizing.fixed(widths.right()), right));
 			return columns;
 		}
 		FlowLayout page = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
@@ -1517,10 +1520,10 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		page.padding(Insets.right(NARROW_BAR));
 		FlowLayout top = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		top.gap(GAP);
-		top.child(statsPanel(Sizing.fixed(narrowLeft()), left));
-		top.child(statsPanel(Sizing.fixed(narrowRight()), right));
+		top.child(statsPanel(Sizing.fixed(widths.left()), left));
+		top.child(statsPanel(Sizing.fixed(widths.right()), right));
 		page.child(top);
-		page.child(statsPanel(Sizing.fill(100), middle));
+		page.child(statsPanel(Sizing.fixed(widths.middle()), middle));
 		return scroll(Sizing.fill(100), Sizing.expand(), page);
 	}
 
@@ -1532,21 +1535,27 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		return panel;
 	}
 
-	// display choice, scale 4 at 1080p is 480
-	private boolean statsNarrow() {
-		return width < STATS_NARROW;
+	// outer widths of the 3 stats panels. narrow = middle under the other 2, full width
+	record Columns(int left, int middle, int right, boolean narrow) {
+		static Columns of(int width) {
+			// display choice, scale 4 at 1080p is 480
+			if (width < STATS_NARROW) {
+				int inner = width - 2 * PADDING - NARROW_BAR;
+				int left = (inner - GAP) / 2;
+				return new Columns(left, inner, inner - GAP - left, true);
+			}
+			int inner = width - 2 * PADDING;
+			// same rounding as owos fill, so rooms match what it laid out before
+			int left = Math.round(STATS_LEFT / 100f * inner);
+			int right = Math.round(STATS_RIGHT / 100f * inner);
+			return new Columns(left, inner - left - right - 2 * GAP, right, false);
+		}
 	}
 
-	private int narrowInner() {
-		return width - 2 * PADDING - NARROW_BAR;
-	}
-
-	private int narrowLeft() {
-		return (narrowInner() - GAP) / 2;
-	}
-
-	private int narrowRight() {
-		return narrowInner() - GAP - narrowLeft();
+	// set per stats build, PbPanel can ask before
+	private Columns columns() {
+		if (statsColumns == null) statsColumns = Columns.of(width);
+		return statsColumns;
 	}
 
 	// header first, a divided section after sth
@@ -2065,23 +2074,15 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	int statsLeftRoom() {
-		if (statsNarrow()) return narrowLeft() - 2 * COLUMN_PADDING;
-		return (width - 2 * PADDING) * STATS_LEFT / 100 - 2 * COLUMN_PADDING;
-	}
-
-	// same rounding as owos fill
-	private int statsFill(int percent) {
-		return Math.round(percent / 100f * (width - 2 * PADDING));
+		return columns().left() - 2 * COLUMN_PADDING;
 	}
 
 	private int statsMiddleRoom() {
-		if (statsNarrow()) return narrowInner() - 2 * COLUMN_PADDING;
-		return width - 2 * PADDING - statsFill(STATS_LEFT) - statsFill(STATS_RIGHT) - 2 * GAP - 2 * COLUMN_PADDING;
+		return columns().middle() - 2 * COLUMN_PADDING;
 	}
 
 	private int statsRightRoom() {
-		if (statsNarrow()) return narrowRight() - 2 * COLUMN_PADDING;
-		return statsFill(STATS_RIGHT) - 2 * COLUMN_PADDING;
+		return columns().right() - 2 * COLUMN_PADDING;
 	}
 
 	// fixed sizing only

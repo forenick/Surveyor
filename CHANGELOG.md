@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.58
+- No changes in game.
+
 ### 0.28.0-alpha.57
 - Make a report opens a report screen: pick what it's about, add a line, pick the session, leave out your mods or PC, see the whole report before copying it
 - A report is also saved as a zip with your journal, HUD and settings files in skysurveyor/reports, Open folder shows it
