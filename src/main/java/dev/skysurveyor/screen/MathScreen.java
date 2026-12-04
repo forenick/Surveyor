@@ -25,12 +25,12 @@ import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.calc.GameData;
 import dev.skysurveyor.calc.GuideText;
 import dev.skysurveyor.calc.LiveGuide;
+import dev.skysurveyor.calc.Mark;
 import dev.skysurveyor.calc.MathSheet;
 import dev.skysurveyor.calc.MathSheet.Part;
 import dev.skysurveyor.calc.ShaftModel;
 import dev.skysurveyor.calc.Verdict;
 import dev.skysurveyor.calc.YourNumbers;
-import dev.skysurveyor.calc.YourNumbers.Source;
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.detection.Shaft;
@@ -64,8 +64,6 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 	private static final int FORMULA_FROM = 560;
 	private static final int RULE = 0x1CFFFFFF;
 	private static final int CHIP_EDGE = 0x30FFFFFF;
-	// the legend's other 4 have one, game data had none (review 12-03)
-	private static final String[] GAME_MARK = {"#####", "#...#", "#.#.#", "#...#", "#####"};
 	private static final int LIVE_TICKS = 40;
 	private static final int PICKED = 0x14FFFFFF;
 
@@ -539,21 +537,20 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 
 	private int partsWidth(List<Part> parts) {
 		int w = 0;
-		for (Part part : parts) w += font.width(part.text()) + (part.mark() != null && part.mark() != MathSheet.Mark.GAME ? 8 : 0);
+		for (Part part : parts) w += font.width(part.text()) + (part.mark() != null && part.mark().inSums() ? 8 : 0);
 		return w;
 	}
 
 	// a label per part, so each has its own hover + click
 	private void parts(FlowLayout into, List<Part> parts, String plain) {
 		for (Part part : parts) {
-			String colour = part.jump() != null ? "§6" : part.mark() == MathSheet.Mark.SET ? "§e" : part.mark() == MathSheet.Mark.GAME ? "§b"
-					: part.mark() != null ? "§f" : plain;
+			String colour = part.jump() != null ? "§6" : part.mark() != null ? part.mark().numberColour() : plain;
 			String text = part.jump() != null ? ScreenParts.strip(part.text()) : part.text();
 			FlowLayout bit = UIContainers.horizontalFlow(Sizing.content(), Sizing.fixed(LINE));
 			bit.verticalAlignment(VerticalAlignment.CENTER);
 			bit.child(label(colour + text));
-			if (part.mark() != null && part.mark().source != null) {
-				UIComponent icon = GuidePanel.icon(part.mark().source);
+			if (part.mark() != null && part.mark().inSums()) {
+				UIComponent icon = GuidePanel.icon(part.mark());
 				icon.margins(Insets.of(0, 0, 2, 1));
 				bit.child(icon);
 			}
@@ -591,24 +588,16 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 		footer.gap(10);
 		footer.verticalAlignment(VerticalAlignment.CENTER);
 		int used = 0;
-		for (Source source : Source.values()) {
+		for (Mark mark : Mark.values()) {
 			FlowLayout key = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
 			key.verticalAlignment(VerticalAlignment.CENTER);
-			key.child(label("§7" + source.label()));
-			UIComponent icon = GuidePanel.icon(source);
+			key.child(label(mark.legend()));
+			UIComponent icon = GuidePanel.icon(mark);
 			icon.margins(Insets.left(2));
 			key.child(icon);
 			footer.child(key);
-			used += font.width(source.label()) + 7 + 10;
+			used += font.width(mark.label()) + 7 + 10;
 		}
-		FlowLayout game = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
-		game.verticalAlignment(VerticalAlignment.CENTER);
-		game.child(label(MathSheet.Mark.GAME.line()));
-		UIComponent gameIcon = GuidePanel.icon(GAME_MARK, 0xFF55FFFF);
-		gameIcon.margins(Insets.left(2));
-		game.child(gameIcon);
-		footer.child(game);
-		used += font.width(ScreenParts.strip(MathSheet.Mark.GAME.line())) + 7 + 10;
 		footer.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
 		int room = width - 2 * PADDING - used;
 		for (String hint : List.of("Hover a number for where it comes from", "Click an orange one to jump")) {

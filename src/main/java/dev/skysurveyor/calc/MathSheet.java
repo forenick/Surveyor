@@ -24,35 +24,6 @@ import dev.skysurveyor.util.Format;
 // the math screen's lines (calculator-design.md "Math screen", mockups/calculator-math-v2.html)
 // reads the guide, every result is the list's own number
 public final class MathSheet {
-	public enum Mark {
-		TRACKED(Source.TRACKED),
-		SET(Source.SET),
-		START(Source.START),
-		CALCULATED(Source.CALCULATED),
-		// calculator.txt + bazaar
-		GAME(null);
-
-		// null = game data
-		public final Source source;
-
-		Mark(Source source) {
-			this.source = source;
-		}
-
-		static Mark of(Source source) {
-			return switch (source) {
-				case TRACKED -> TRACKED;
-				case SET -> SET;
-				case START -> START;
-				case CALCULATED -> CALCULATED;
-			};
-		}
-
-		public String line() {
-			return source == null ? "§bGame data" : source.line();
-		}
-	}
-
 	// text w/ § colours. mark null = none. jump = section id, layout = layout index to pick, -1 = none
 	public record Part(String text, Mark mark, List<String> tip, String jump, int layout) {
 		static Part of(String text) {
@@ -423,20 +394,20 @@ public final class MathSheet {
 			boolean start = speed.source() == Source.START;
 			if (start) {
 				lines.add(Sum.info(Part.of("Mining speed"), "a starting guess", List.of(),
-						new Part(Format.number(Math.round(speed.value())), Mark.of(speed.source()),
-								List.of("§fMining speed", Mark.of(speed.source()).line(), "§7Used until you mine a gem since the newest patch"), null, -1),
+						new Part(Format.number(Math.round(speed.value())), speed.source().mark(),
+								List.of("§fMining speed", speed.source().mark().line(), "§7Used until you mine a gem since the newest patch"), null, -1),
 						speed.value()));
 			} else {
 				lines.add(speedLine(List.of(Part.of(speedRange(n.speed())))));
 			}
 			YourNumbers.Open open = n.open(ticksId);
-			List<String> tip = new ArrayList<>(List.of("§f" + ticksName, Mark.of(ticksNum.source()).line()));
+			List<String> tip = new ArrayList<>(List.of("§f" + ticksName, ticksNum.source().mark().line()));
 			if (open != null) tip.add("§7" + open.text() + ", your speed is " + speedRange(n.speed()));
 			tip.add("§7Until you mine one since the newest patch");
 			lines.add(Sum.of(Part.of(ticksName), "Strength × " + plainNumber(factor) + " ÷ Mining speed, rounded, " + (int) minTicks + " at least",
 					List.of(Part.of(gem.strength() + " × "), game(Format.number((long) factor), "Tick factor", "Ticks = strength × " + plainNumber(factor) + " ÷ speed, 0.27.3 patch notes"),
 							Part.of(" ÷ " + Format.number(Math.round(speed.value())))),
-					new Part(ticks(ticks) + (open == null ? "" : " ?"), Mark.of(ticksNum.source()), List.copyOf(tip), null, -1), ticks,
+					new Part(ticks(ticks) + (open == null ? "" : " ?"), ticksNum.source().mark(), List.copyOf(tip), null, -1), ticks,
 					x -> data.ticks((int) x[0], x[1]), gem.strength(), speed.value()));
 			if (open != null) {
 				YourNumbers.Speed range = n.speed();
@@ -1044,10 +1015,10 @@ public final class MathSheet {
 		String factor = plainNumber(data.value("tick_factor"));
 		double min = data.value("min_ticks");
 		String text = Format.number(Math.round(speed.value()));
-		List<String> tip = new ArrayList<>(List.of("§fMining speed", Mark.of(speed.source()).line(), "§7Between " + speedRange(range)));
+		List<String> tip = new ArrayList<>(List.of("§fMining speed", speed.source().mark().line(), "§7Between " + speedRange(range)));
 		tip.add("§7From your ticks since the newest patch");
 		return Sum.of(Part.of("Mining speed"), "middle of the speeds all your ticks allow, T on strength S: S × " + factor + " ÷ (T + 0.5) to S × " + factor
-				+ " ÷ (T − 0.5), no top at " + (int) min, numbers, new Part(text, Mark.of(speed.source()), List.copyOf(tip), null, -1),
+				+ " ÷ (T − 0.5), no top at " + (int) min, numbers, new Part(text, speed.source().mark(), List.copyOf(tip), null, -1),
 				speed.value(), x -> Double.isInfinite(x[1]) ? x[0] * (x[2] + 0.5) / x[2] : (x[0] + x[1]) / 2, range.low(), range.high(), min);
 	}
 
@@ -1064,7 +1035,7 @@ public final class MathSheet {
 
 	// format = how the tracked value shows when typed over
 	private Part numPart(Num num, String text, DoubleFunction<String> format, String name, String hint) {
-		Mark mark = Mark.of(num.source());
+		Mark mark = num.source().mark();
 		List<String> tip = new ArrayList<>();
 		tip.add("§f" + name);
 		tip.add(sourceLine(num));
@@ -1074,7 +1045,7 @@ public final class MathSheet {
 	}
 
 	private static String sourceLine(Num num) {
-		return num.source().line() + switch (num.source()) {
+		return num.source().mark().line() + switch (num.source()) {
 			case TRACKED -> num.basis() == 0 ? "" : " from " + num.basis() + " " + num.unit();
 			case START -> ", nothing tracked yet";
 			default -> "";

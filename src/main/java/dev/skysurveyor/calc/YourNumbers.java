@@ -10,32 +10,21 @@ import java.util.Map;
 // level = ur efficiency vs the routes, the presets are scaled by it. null = no layout w/ a card
 public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState fiesta, Map<String, LayoutNum> layouts, Speed speed, Num level) {
 	public enum Source {
-		TRACKED("Tracked", "§a"),
+		TRACKED(Mark.TRACKED),
 		// typed
-		SET("Set by you", "§e"),
+		SET(Mark.SET),
 		// calculator.txt, nothing tracked yet
-		START("Starting value", "§7"),
-		CALCULATED("Calculated", "§9");
+		START(Mark.START),
+		CALCULATED(Mark.CALCULATED);
 
-		private final String label;
-		private final String colour;
+		private final Mark mark;
 
-		Source(String label, String colour) {
-			this.label = label;
-			this.colour = colour;
+		Source(Mark mark) {
+			this.mark = mark;
 		}
 
-		public String label() {
-			return label;
-		}
-
-		public String colour() {
-			return colour;
-		}
-
-		// "§aTracked"
-		public String line() {
-			return colour + label;
+		public Mark mark() {
+			return mark;
 		}
 	}
 

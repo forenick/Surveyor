@@ -1,7 +1,6 @@
 package dev.skysurveyor.screen;
 
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -38,6 +37,7 @@ import dev.skysurveyor.calc.GuideText;
 import dev.skysurveyor.calc.Layouts;
 import dev.skysurveyor.calc.Learner;
 import dev.skysurveyor.calc.LiveGuide;
+import dev.skysurveyor.calc.Mark;
 import dev.skysurveyor.calc.MathSheet;
 import dev.skysurveyor.calc.NumberId;
 import dev.skysurveyor.calc.PastShafts;
@@ -71,6 +71,7 @@ final class GuidePanel {
 	private static final int ICON = 5;
 	// click room round the yellow mark
 	private static final int ICON_SLOT = ICON + 4;
+	private static final String UNDO = "§8Click the " + Mark.SET.colourName() + " mark to undo";
 	// widest values a box shows, bold packs run wider
 	private static final String[] BOX_SAMPLES = {"888.8k", "8m 88s", "88:88", "88.8%"};
 	private static final int MISS_MIN = 30;
@@ -309,7 +310,7 @@ final class GuidePanel {
 				// level w/ the 1st text line
 				icon.margins(Insets.top(2));
 				iconLine.child(icon);
-				iconLine.child(helpText(line.icon().line() + "§7: " + line.text(), columnWidth - ICON - 4));
+				iconLine.child(helpText(line.icon().mark().line() + "§7: " + line.text(), columnWidth - ICON - 4));
 				box.child(iconLine);
 			}
 			flows.get(i % columns).child(box);
@@ -672,7 +673,7 @@ final class GuidePanel {
 		for (GameData.Layout layout : layouts) {
 			YourNumbers.LayoutNum num = yours.layouts().get(layout.id());
 			lines.add("§7" + Layouts.name(names, layout) + " §f" + Layouts.format(num.efficiency().value()) + " §8"
-					+ num.efficiency().source().label().toLowerCase(Locale.ROOT) + ", " + Format.percent(num.weight()) + " of them");
+					+ num.efficiency().source().mark().label().toLowerCase(Locale.ROOT) + ", " + Format.percent(num.weight()) + " of them");
 			String end = routeEnd(worth, layout.id());
 			if (end != null) lines.add("§8  " + end);
 		}
@@ -829,7 +830,7 @@ final class GuidePanel {
 		});
 		reset.verticalSizing(Sizing.fixed(14));
 		tip(reset, resetArmed ? List.of("§fReally reset all?", "§7Click again to undo every number you typed.", "§7This can't be undone")
-				: List.of("§fReset all", "§7Undo every number you typed", "§8Click a number's yellow mark to undo only that"));
+				: List.of("§fReset all", "§7Undo every number you typed", "§8Click a number's " + Mark.SET.colourName() + " mark to undo only that"));
 		return reset;
 	}
 
@@ -1023,7 +1024,7 @@ final class GuidePanel {
 			case SET -> {
 				lines.add(sourced(Source.SET, value));
 				if (soFar != null) lines.add(soFar);
-				lines.add("§8Click the yellow mark to undo");
+				lines.add(UNDO);
 			}
 			case TRACKED -> {
 				lines.add(sourced(Source.TRACKED, value + " §8" + basis(num, false)));
@@ -1081,7 +1082,7 @@ final class GuidePanel {
 			case SET -> {
 				lines.add(sourced(Source.SET, value));
 				if (soFar != null) lines.add(soFar);
-				lines.add("§8Click the yellow mark to undo");
+				lines.add(UNDO);
 			}
 			case TRACKED -> {
 				lines.add(sourced(Source.TRACKED, value + " §8" + basis(num, false)));
@@ -1397,7 +1398,7 @@ final class GuidePanel {
 			if (num.source() == Source.CALCULATED) lines.add("§8" + ownOnce(id, fiesta.now()));
 			if (num.source() == Source.SET) {
 				if (num.tracked() != null) lines.add(sourced(Source.TRACKED, id.format(num.tracked()) + " §8" + basis(num, false)));
-				lines.add("§8Click the yellow mark to undo");
+				lines.add(UNDO);
 			}
 			return lines;
 		}
@@ -1417,7 +1418,7 @@ final class GuidePanel {
 				lines.add(sourced(Source.SET, value));
 				// mixed: what undo gives
 				if (num.tracked() != null) lines.add(sourced(Source.TRACKED, id.format(mix != null ? mix.value(num) : num.tracked()) + " §8" + basis(num, false)));
-				lines.add("§8Click the yellow mark to undo");
+				lines.add(UNDO);
 			}
 			case TRACKED -> {
 				lines.add(sourced(Source.TRACKED, value + " §8" + basis(num, false)));
@@ -1476,7 +1477,7 @@ final class GuidePanel {
 
 	// "§eSet by you §f1:44"
 	private static String sourced(Source source, String value) {
-		return source.line() + " §f" + value;
+		return source.mark().line() + " §f" + value;
 	}
 
 	// older = saved before fiesta was
@@ -1486,7 +1487,7 @@ final class GuidePanel {
 	}
 
 	// a span, grey like the range word. display choice
-	private static final String[] RANGE_MARK = {".....", "#...#", "#####", "#...#", "....."};
+	private static final int[] RANGE_MARK = Mark.rects(".....", "#...#", "#####", "#...#", ".....");
 	private static final int RANGE_GAP = 3;
 
 	static UIComponent rangeMark() {
@@ -1494,36 +1495,19 @@ final class GuidePanel {
 	}
 
 	// drawn, pack fonts can lose a glyph
-	private record Look(String[] shape, int rgb) {
-	}
-
-	private static final Map<Source, Look> LOOKS = new EnumMap<>(Map.of(
-			Source.TRACKED, new Look(new String[] {".###.", "#####", "#####", "#####", ".###."}, 0xFF55FF55),
-			Source.SET, new Look(new String[] {"..#..", ".###.", "#####", ".###.", "..#.."}, 0xFFFFFF55),
-			Source.START, new Look(new String[] {".###.", "#...#", "#...#", "#...#", ".###."}, 0xFFAAAAAA),
-			Source.CALCULATED, new Look(new String[] {"#####", ".....", "#####", ".....", "#####"}, 0xFF5599FF)));
-
 	static UIComponent icon(Source source) {
-		return icon(LOOKS.get(source).shape(), LOOKS.get(source).rgb());
+		return icon(source.mark());
 	}
 
-	static UIComponent icon(String[] shape, int rgb) {
+	static UIComponent icon(Mark mark) {
+		return icon(mark.rects(), mark.argb());
+	}
+
+	// rects = x0, y, x1 per run, from Mark.rects
+	private static UIComponent icon(int[] rects, int argb) {
 		FlowLayout icon = UIContainers.horizontalFlow(Sizing.fixed(ICON), Sizing.fixed(ICON));
 		icon.surface((graphics, c) -> {
-			// a fill per run of #, not per pixel
-			for (int y = 0; y < shape.length; y++) {
-				int x = 0;
-				while (x < shape[y].length()) {
-					if (shape[y].charAt(x) != '#') {
-						x++;
-						continue;
-					}
-					int end = x;
-					while (end < shape[y].length() && shape[y].charAt(end) == '#') end++;
-					graphics.fill(c.x() + x, c.y() + y, c.x() + end, c.y() + y + 1, rgb);
-					x = end;
-				}
-			}
+			for (int i = 0; i < rects.length; i += 3) graphics.fill(c.x() + rects[i], c.y() + rects[i + 1], c.x() + rects[i + 2], c.y() + rects[i + 1] + 1, argb);
 		});
 		return icon;
 	}

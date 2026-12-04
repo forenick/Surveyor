@@ -58,7 +58,7 @@ public record GuideProgress(int spawns, boolean spawnsIn, int mined, boolean min
 
 	private static String state(boolean in, boolean tracked, String count) {
 		if (!in) return "§f" + count;
-		return tracked ? YourNumbers.Source.TRACKED.line() : YourNumbers.Source.SET.line();
+		return tracked ? Mark.TRACKED.line() : Mark.SET.line();
 	}
 
 	private String spawnCount() {
