@@ -67,6 +67,8 @@ final class PriceFeed {
 	private volatile Map<String, String> tiers = Map.of();
 	private long namesAt;
 	private long failedAt = Long.MIN_VALUE / 2;
+	// failures of the newest fetch, null = none
+	private volatile String lastFailure;
 	private long electionTriedAt = Long.MIN_VALUE / 2;
 
 	PriceFeed(Path folder, String version) {
@@ -138,6 +140,7 @@ final class PriceFeed {
 
 	void fetchStale(long now) {
 		boolean changed = false;
+		lastFailure = null;
 		if (now - book.bazaarAt() > BAZAAR_MAX_AGE) {
 			try {
 				Map<String, ItemPrice> bazaar = nonEmpty(PriceBook.parseBazaar(get(BAZAAR)), "Bazaar");
@@ -219,7 +222,13 @@ final class PriceFeed {
 		failedAt = System.currentTimeMillis();
 		if (e instanceof Interrupted) Thread.currentThread().interrupt();
 		LOGGER.warn("Could not get {} prices: {}", what, e.toString());
-		status.accept(what + " prices failed: " + e.getClass().getSimpleName());
+		String text = what + " prices failed: " + e.getClass().getSimpleName();
+		lastFailure = lastFailure == null ? text : lastFailure + ", " + text;
+		status.accept(text);
+	}
+
+	String lastFailure() {
+		return lastFailure;
 	}
 
 	// io thread calls it, event log

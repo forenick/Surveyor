@@ -14,6 +14,7 @@ import com.google.gson.JsonParser;
 
 import dev.skysurveyor.debug.EventLog.Kind;
 import dev.skysurveyor.debug.EventLog.Line;
+import dev.skysurveyor.journal.JsonLinesFile;
 
 // skysurveyor/events.jsonl + one older file. not player data, a version may drop it. io thread only
 public final class EventFile {
@@ -42,9 +43,13 @@ public final class EventFile {
 
 	public void append(Line line) {
 		try {
-			Files.createDirectories(folder);
 			Path file = folder.resolve(FILE);
-			if (written < 0) written = count(file);
+			String start = "";
+			if (written < 0) {
+				Files.createDirectories(folder);
+				written = count(file);
+				if (JsonLinesFile.endsMidLine(file)) start = "\n";
+			}
 			if (written >= MAX_LINES) {
 				Files.move(file, folder.resolve(OLD), StandardCopyOption.REPLACE_EXISTING);
 				written = 0;
@@ -53,7 +58,7 @@ public final class EventFile {
 			json.addProperty("at", line.at());
 			json.addProperty("kind", line.kind().key());
 			json.addProperty("text", line.text());
-			Files.writeString(file, json + "\n", StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+			Files.writeString(file, start + json + "\n", StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
 			written++;
 		} catch (IOException | RuntimeException e) {
 			// no guard, its listener would write here again

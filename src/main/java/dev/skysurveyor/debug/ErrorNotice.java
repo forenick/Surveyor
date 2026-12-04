@@ -21,7 +21,7 @@ public final class ErrorNotice {
 		return what == null ? null : text(what);
 	}
 
-	public static String text(String what) {
+	private static String text(String what) {
 		return "§b[Surveyor] §7Something went wrong (" + what + "). Your journal is safe. §f/sv report §7makes a report you can send.";
 	}
 }

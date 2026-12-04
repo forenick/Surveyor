@@ -39,7 +39,7 @@ public final class ReportReference {
 			double start = starts.get(id);
 			Double off = start == 0 ? null : value / start - 1;
 			int basis = num.has("basis") ? num.get("basis").getAsInt() : 0;
-			String from = source.equals(YourNumbers.Source.SET.name()) ? "Set by you" : "Tracked" + (basis > 0 ? ", " + basis + " " + num.get("unit").getAsString() : "");
+			String from = YourNumbers.Source.valueOf(source).mark().label() + (basis > 0 && source.equals(YourNumbers.Source.TRACKED.name()) ? ", " + basis + " " + num.get("unit").getAsString() : "");
 			rows.add(new Row(id, value, start, off, from));
 		}
 		rows.sort(Comparator.comparingDouble((Row r) -> r.off() == null ? -1 : Math.abs(Math.log1p(r.off()))).reversed());

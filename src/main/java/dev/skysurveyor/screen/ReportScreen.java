@@ -2,14 +2,9 @@ package dev.skysurveyor.screen;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.function.Consumer;
 
 import io.wispforest.owo.ui.base.BaseOwoScreen;
@@ -31,6 +26,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
 
 import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.debug.Checks;
 import dev.skysurveyor.report.LiveReport;
 import dev.skysurveyor.report.ReportOptions;
 import dev.skysurveyor.report.ReportOptions.About;
@@ -50,8 +46,6 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 	private static final int SESSIONS = 5;
 	private static final int NOTE_WAIT = 10;
 	private static final int METER = 60;
-	private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
-	private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("MMM d, HH:mm", java.util.Locale.ENGLISH);
 
 	private final Screen parent;
 	private final String id = LiveReport.newId();
@@ -250,12 +244,7 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 	}
 
 	private static String when(long start) {
-		LocalDate day = Instant.ofEpochMilli(start).atZone(ZoneId.systemDefault()).toLocalDate();
-		LocalDate today = LocalDate.now();
-		String time = TIME.format(Instant.ofEpochMilli(start).atZone(ZoneId.systemDefault()));
-		if (day.equals(today)) return "Today " + time;
-		if (day.equals(today.minusDays(1))) return "Yesterday " + time;
-		return DAY.format(Instant.ofEpochMilli(start).atZone(ZoneId.systemDefault()));
+		return JournalScreen.day(start) + " " + JournalScreen.clock(start);
 	}
 
 	private FlowLayout switchRow(String name, String what, boolean on, Consumer<Boolean> changed) {
@@ -307,14 +296,18 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		data.margins(Insets.top(6));
 		preview.child(data);
 		for (ReportText.Part part : report.parts()) {
-			preview.child(line("§8data " + part.name() + "  " + kb(ReportText.encode(part.json()).length()) + " packed"));
+			preview.child(line("§8data " + part.name() + "  " + kb(part.encoded().length()) + " packed"));
 		}
 		if (!report.dropped().isEmpty()) preview.child(line("§8left out, too big: " + String.join(", ", report.dropped())));
 		updateBottom();
 	}
 
+	// check lines start w/ their mark
 	private static String lineColour(String line) {
-		return line.startsWith("!! ") ? "§c" : line.startsWith("!  ") ? "§6" : "§7";
+		for (Checks.Status status : Checks.Status.values()) {
+			if (line.startsWith(status.mark() + " ")) return status.text();
+		}
+		return "§7";
 	}
 
 	private static LabelComponent line(String text) {
@@ -367,7 +360,7 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 
 	private void updateBottom() {
 		if (size == null) return;
-		boolean ready = built != null && builtVersion == version;
+		boolean ready = ready();
 		int bytes = built == null ? 0 : built.bytes();
 		meterShare = (double) bytes / ReportText.MAX_BYTES;
 		size.text(Component.literal("§7" + (built == null ? "-" : Format.decimal(bytes / 1024.0)) + " of " + ReportText.MAX_BYTES / 1024 + " KB"));
@@ -384,11 +377,14 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		copy.setMessage(Component.literal(copied ? "Copy again" : "Copy report"));
 	}
 
+	private boolean ready() {
+		return built != null && builtVersion == version;
+	}
+
 	// ---- building ----
 	private void change(ReportOptions next) {
 		if (next.equals(options)) return;
-		boolean leftChanged = next.about() != options.about() || !Objects.equals(next.session(), options.session()) || next.mods() != options.mods()
-				|| next.pc() != options.pc() || next.gear() != options.gear() || next.recording() != options.recording();
+		boolean leftChanged = !next.withNote(options.note()).equals(options);
 		options = next;
 		boolean meterBack = copiedNarrow();
 		copied = false;
@@ -422,7 +418,7 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 	}
 
 	private void copyReport() {
-		if (built == null || builtVersion != version) return;
+		if (!ready()) return;
 		minecraft.keyboardHandler.setClipboard(built.text());
 		copied = true;
 		fill();
@@ -435,7 +431,7 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 
 	// zip once per version, then: client thread
 	private void saveZip(Runnable then) {
-		if (built == null || builtVersion != version) return;
+		if (!ready()) return;
 		if (zip != null && zipVersion == version) {
 			if (then != null) then.run();
 			return;
@@ -470,11 +466,8 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		});
 	}
 
-	private ButtonComponent button(String text, Consumer<ButtonComponent> onPress) {
-		ButtonComponent button = PackButton.button(Component.literal(text), onPress);
-		button.horizontalSizing(Sizing.fixed(font.width(text) + 20));
-		button.verticalSizing(Sizing.fixed(BUTTON));
-		return button;
+	private static ButtonComponent button(String text, Consumer<ButtonComponent> onPress) {
+		return PackButton.sized(text, 20, onPress);
 	}
 
 	private static UIComponent rule() {

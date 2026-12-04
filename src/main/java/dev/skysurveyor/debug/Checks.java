@@ -19,15 +19,32 @@ public final class Checks {
 
 	public enum Status {
 		// bad = something on ur side keeps the mod from working, warn = numbers less right, wait = cant tell yet
-		BAD, WARN, WAIT, OK;
+		BAD("!!", "§c", 0xFFFF5555),
+		WARN("! ", "§6", 0xFFFFAA00),
+		WAIT("--", "§7", 0xFF777777),
+		OK("ok", "§7", 0xFF55FF55);
+
+		private final String mark;
+		private final String text;
+		private final int dot;
+
+		Status(String mark, String text, int dot) {
+			this.mark = mark;
+			this.text = text;
+			this.dot = dot;
+		}
 
 		public String mark() {
-			return switch (this) {
-				case BAD -> "!!";
-				case WARN -> "! ";
-				case WAIT -> "--";
-				case OK -> "ok";
-			};
+			return mark;
+		}
+
+		// colour of its line in the report preview
+		public String text() {
+			return text;
+		}
+
+		public int dot() {
+			return dot;
 		}
 	}
 
@@ -46,25 +63,25 @@ public final class Checks {
 		List<Check> checks = new ArrayList<>();
 		checks.add(prices(in));
 		checks.add(calculator(in));
-		checks.add(in.skyblockSeen()
-				? check("skyblock", Status.OK, "SkyBlock seen", "The scoreboard says SKYBLOCK", null)
-				: check("skyblock", Status.WAIT, "SkyBlock seen", "Not on SkyBlock since the game started", "Join SkyBlock, then look again."));
+		Of skyblock = new Of("skyblock", "SkyBlock seen", null);
+		checks.add(in.skyblockSeen() ? skyblock.is(Status.OK, "The scoreboard says SKYBLOCK", null)
+				: skyblock.is(Status.WAIT, "Not on SkyBlock since the game started", "Join SkyBlock, then look again."));
 		checks.add(corpses(in));
 		checks.add(area(in));
 		checks.add(sacks(in));
 		checks.add(gameText(in));
 		checks.add(files(in));
 		checks.add(errors(in));
-		checks.add(in.autoRecord()
-				? check("recording", Status.OK, "Recording", "Auto-record is on", null)
-				: check("recording", Status.WARN, "Recording", "Auto-record is off",
+		Of recording = new Of("recording", "Recording", null);
+		checks.add(in.autoRecord() ? recording.is(Status.OK, "Auto-record is on", null)
+				: recording.is(Status.WARN, "Auto-record is off",
 						"A report about something that wasn't noticed needs a recording. Turn Auto-record on below."));
 		return checks;
 	}
 
 	// only when the game crashed last time
 	public static Check lastGame(CrashPickup.Crash crash) {
-		return check("crash", Status.WARN, "Last game", crash.line(), "Make a report, its zip gets the crash report.",
+		return new Check("crash", Status.WARN, "Last game", crash.line(), "Make a report, its zip gets the crash report.",
 				"Minecraft writes a crash report when the game crashes. Surveyor picks up the newest one from since the last start.");
 	}
 
@@ -104,20 +121,20 @@ public final class Checks {
 	private static Check prices(Input in) {
 		String help = "Coins are priced from the Bazaar and lowest BINs. When a fetch fails, the mod keeps the last prices it got, so coins "
 				+ "can be off until it works again.";
+		Of c = new Of("prices", "Prices", help);
 		if (in.bazaarAge() < 0) {
-			if (in.sinceStart() < PRICES_WAIT) return check("prices", Status.WAIT, "Prices", "Fetching", null, help);
-			return check("prices", Status.BAD, "Prices", "No Bazaar prices yet" + failure(in), "Coins show once a fetch works. It tries again by itself.",
-					help);
+			if (in.sinceStart() < PRICES_WAIT) return c.is(Status.WAIT, "Fetching", null);
+			return c.is(Status.BAD, "No Bazaar prices yet" + failure(in), "Coins show once a fetch works. It tries again by itself.");
 		}
 		if (in.bazaarAge() > PRICES_OLD) {
-			return check("prices", Status.BAD, "Prices", "Bazaar not fetched for " + Format.duration(in.bazaarAge()) + failure(in),
-					"Coins use the last prices it got. It tries again by itself.", help);
+			return c.is(Status.BAD, "Bazaar not fetched for " + Format.duration(in.bazaarAge()) + failure(in),
+					"Coins use the last prices it got. It tries again by itself.");
 		}
 		if (in.unpriced() > 0) {
-			return check("prices", Status.WARN, "Prices", in.unpriced() + (in.unpriced() == 1 ? " item" : " items") + " in your newest session have no price",
-					"They count as 0 coins. A report says which.", help);
+			return c.is(Status.WARN, in.unpriced() + (in.unpriced() == 1 ? " item" : " items") + " in your newest session have no price",
+					"They count as 0 coins. A report says which.");
 		}
-		return check("prices", Status.OK, "Prices", "Bazaar " + Format.duration(in.bazaarAge()) + " old", null, help);
+		return c.is(Status.OK, "Bazaar " + Format.duration(in.bazaarAge()) + " old", null);
 	}
 
 	private static String failure(Input in) {
@@ -127,61 +144,66 @@ public final class Checks {
 	private static Check calculator(Input in) {
 		String help = "The Calculator tracks your own numbers as you mine. Until it has enough, it uses starting values, shown with their own "
 				+ "mark on the Calculator tab.";
-		if (!in.calculatorBuilt()) return check("calculator", Status.WAIT, "Calculator", "Not worked out yet", null, help);
+		Of c = new Of("calculator", "Calculator", help);
+		if (!in.calculatorBuilt()) return c.is(Status.WAIT, "Not worked out yet", null);
 		if (in.calculatorMissing() != null) {
-			return check("calculator", Status.WARN, "Calculator", in.calculatorMissing(), "The list is a rough guess until those are yours.", help);
+			return c.is(Status.WARN, in.calculatorMissing(), "The list is a rough guess until those are yours.");
 		}
-		return check("calculator", Status.OK, "Calculator", "Runs on your own numbers", null, help);
+		return c.is(Status.OK, "Runs on your own numbers", null);
 	}
 
 	private static Check corpses(Input in) {
 		String help = "Corpses are read from the Frozen Corpses lines in the tab list. Without them the mod sees no corpses, so corpse loot "
 				+ "and keys aren't counted.";
-		if (in.shaftsEntered() == 0) return check("corpses", Status.WAIT, "Corpse list in the tab list", "No shaft since the game started", null, help);
+		Of c = new Of("corpses", "Corpse list in the tab list", help);
+		if (in.shaftsEntered() == 0) return c.is(Status.WAIT, "No shaft since the game started", null);
 		if (in.shaftsWithCorpses() == 0) {
-			return check("corpses", Status.BAD, "Corpse list in the tab list",
+			return c.is(Status.BAD,
 					"No Frozen Corpses lines in " + in.shaftsEntered() + (in.shaftsEntered() == 1 ? " shaft" : " shafts"),
-					"Make sure Hypixel's tab list shows the Frozen Corpses lines in a shaft.", help);
+					"Make sure Hypixel's tab list shows the Frozen Corpses lines in a shaft.");
 		}
-		return check("corpses", Status.OK, "Corpse list in the tab list", "Seen in " + in.shaftsWithCorpses() + " of " + in.shaftsEntered() + " shafts",
-				null, help);
+		return c.is(Status.OK, "Seen in " + in.shaftsWithCorpses() + " of " + in.shaftsEntered() + " shafts",
+				null);
 	}
 
 	private static Check area(Input in) {
 		String help = "The Area line in the tab list tells the mod you're in the Dwarven Mines or a shaft.";
-		if (!in.skyblockSeen()) return check("area", Status.WAIT, "Area in the tab list", "Not on SkyBlock yet", null, help);
+		Of c = new Of("area", "Area in the tab list", help);
+		if (!in.skyblockSeen()) return c.is(Status.WAIT, "Not on SkyBlock yet", null);
 		if (!in.areaSeen()) {
-			return check("area", Status.BAD, "Area in the tab list", "No Area line in the tab list",
-					"Make sure Hypixel's tab list shows the Area line.", help);
+			return c.is(Status.BAD, "No Area line in the tab list",
+					"Make sure Hypixel's tab list shows the Area line.");
 		}
-		return check("area", Status.OK, "Area in the tab list", "Seen", null, help);
+		return c.is(Status.OK, "Seen", null);
 	}
 
 	private static Check sacks(Input in) {
 		String help = "What you mine comes from the Sacks messages in chat. Without them, gems and coins stay empty.";
+		Of c = new Of("sacks", "Sacks messages", help);
 		if (in.blocksBroken() < BLOCKS_FOR_SACKS || in.sinceFirstBlock() < SACKS_WAIT) {
-			return check("sacks", in.sacksMessages() > 0 ? Status.OK : Status.WAIT, "Sacks messages",
-					in.sacksMessages() > 0 ? in.sacksMessages() + " since the game started" : "Not enough mined yet to tell", null, help);
+			return c.is(in.sacksMessages() > 0 ? Status.OK : Status.WAIT,
+					in.sacksMessages() > 0 ? in.sacksMessages() + " since the game started" : "Not enough mined yet to tell", null);
 		}
 		if (in.sacksMessages() == 0) {
-			return check("sacks", Status.BAD, "Sacks messages", "None after " + in.blocksBroken() + " blocks",
-					"Turn the Sacks messages in chat back on in SkyBlock's settings.", help);
+			return c.is(Status.BAD, "None after " + in.blocksBroken() + " blocks",
+					"Turn the Sacks messages in chat back on in SkyBlock's settings.");
 		}
-		return check("sacks", Status.OK, "Sacks messages", in.sacksMessages() + " since the game started", null, help);
+		return c.is(Status.OK, in.sacksMessages() + " since the game started", null);
 	}
 
 	private static Check gameText(Input in) {
 		String help = "Chat lines with words like corpse or shaft that no pattern matched. Many of them means the game text changed or isn't in "
 				+ "English.";
+		Of c = new Of("text", "Game text", help);
 		if (in.unmatched() >= UNMATCHED_WARN) {
-			return check("text", Status.WARN, "Game text", in.unmatched() + " lines not understood" + overrides(in),
-					"Surveyor reads SkyBlock in English. A report shows which lines.", help);
+			return c.is(Status.WARN, in.unmatched() + " lines not understood" + overrides(in),
+					"Surveyor reads SkyBlock in English. A report shows which lines.");
 		}
 		if (in.overrides() > 0) {
-			return check("text", Status.WARN, "Game text", in.overrides() + " pattern overrides in use",
-					"From skysurveyor/patterns.txt. Delete it once Surveyor has the fix.", help);
+			return c.is(Status.WARN, in.overrides() + " pattern overrides in use",
+					"From skysurveyor/patterns.txt. Delete it once Surveyor has the fix.");
 		}
-		return check("text", Status.OK, "Game text", in.unmatched() + " lines not understood, no overrides", null, help);
+		return c.is(Status.OK, in.unmatched() + " lines not understood, no overrides", null);
 	}
 
 	private static String overrides(Input in) {
@@ -190,31 +212,32 @@ public final class Checks {
 
 	private static Check files(Input in) {
 		String help = "Journal, HUD and settings files. A file that couldn't be read is backed up, never overwritten.";
+		Of c = new Of("files", "Data files", help);
 		if (in.saveError() != null) {
-			return check("files", Status.BAD, "Data files", "Settings couldn't be saved: " + in.saveError(),
-					"Check skysurveyor/config.json, a hand edit may have broken it.", help);
+			return c.is(Status.BAD, "Settings couldn't be saved: " + in.saveError(),
+					"Check skysurveyor/config.json, a hand edit may have broken it.");
 		}
 		if (in.skippedLines() > 0) {
-			return check("files", Status.WARN, "Data files", in.skippedLines() + (in.skippedLines() == 1 ? " line" : " lines") + " couldn't be read",
-					"They stay in the file. A report helps find out why.", help);
+			return c.is(Status.WARN, in.skippedLines() + (in.skippedLines() == 1 ? " line" : " lines") + " couldn't be read",
+					"They stay in the file. A report helps find out why.");
 		}
-		return check("files", Status.OK, "Data files", "All read", null, help);
+		return c.is(Status.OK, "All read", null);
 	}
 
 	private static Check errors(Input in) {
 		String help = "Errors the mod caught and carried on from. Your journal is safe, but something didn't work.";
+		Of c = new Of("errors", "Errors", help);
 		if (in.errors() > 0) {
-			return check("errors", Status.WARN, "Errors", in.errors() + (in.errors() == 1 ? " error" : " errors") + " of " + in.errorKinds()
-					+ (in.errorKinds() == 1 ? " kind" : " kinds") + " this game", "Make a report and send it.", help);
+			return c.is(Status.WARN, in.errors() + (in.errors() == 1 ? " error" : " errors") + " of " + in.errorKinds()
+					+ (in.errorKinds() == 1 ? " kind" : " kinds") + " this game", "Make a report and send it.");
 		}
-		return check("errors", Status.OK, "Errors", "None this game", null, help);
+		return c.is(Status.OK, "None this game", null);
 	}
 
-	private static Check check(String id, Status status, String name, String line, String fix) {
-		return check(id, status, name, line, fix, null);
-	}
-
-	private static Check check(String id, Status status, String name, String line, String fix, String help) {
-		return new Check(id, status, name, line, fix, help);
+	// one check's fixed parts
+	private record Of(String id, String name, String help) {
+		Check is(Status status, String line, String fix) {
+			return new Check(id, status, name, line, fix, help);
+		}
 	}
 }

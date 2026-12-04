@@ -13,6 +13,8 @@ import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
+import dev.skysurveyor.util.DataFolder;
+
 // skysurveyor/reports/report-<time>-<id>.zip, the files whole. io thread
 public final class ReportZip {
 	public static final String FOLDER = "reports";
@@ -82,21 +84,7 @@ public final class ReportZip {
 
 	// hud.json.<time>.old / .bad etc, null = none
 	static Path newestBackup(Path data) throws IOException {
-		if (!Files.isDirectory(data)) return null;
-		try (Stream<Path> files = Files.list(data)) {
-			return files.filter(Files::isRegularFile).filter(p -> {
-				String name = p.getFileName().toString();
-				return name.endsWith(".old") || name.endsWith(".bad");
-			}).max(Comparator.comparingLong(ReportZip::modified)).orElse(null);
-		}
-	}
-
-	private static long modified(Path file) {
-		try {
-			return Files.getLastModifiedTime(file).toMillis();
-		} catch (IOException e) {
-			return 0;
-		}
+		return DataFolder.newest(data, (p, at) -> p.getFileName().toString().endsWith(".old") || p.getFileName().toString().endsWith(".bad"));
 	}
 
 	// newest KEEP stay, names sort by time

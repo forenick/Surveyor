@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Map;
 
 import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.reflect.TypeToken;
@@ -30,7 +29,7 @@ import dev.skysurveyor.settings.Settings;
 
 // the reader's side: a reports data parts worked out w/ our code, against what the player saw
 public final class ReportAgain {
-	private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
+	private static final Gson GSON = ReportParts.GSON;
 	private static final Type PRICES = new TypeToken<Map<String, ItemPrice>>() {
 	}.getType();
 	private static final Type NAMES = new TypeToken<Map<String, String>>() {
@@ -54,11 +53,7 @@ public final class ReportAgain {
 		List<JournalEntry> entries = lines(report.parts().get("session"), JournalEntry.class);
 		List<MiningEntry> mining = lines(report.parts().getOrDefault("mining", ""), MiningEntry.class);
 		List<BreakEntry> breaks = lines(report.parts().getOrDefault("breaks", ""), BreakEntry.class);
-		JsonObject prices = JsonParser.parseString(report.parts().get("prices")).getAsJsonObject();
-		Map<String, ItemPrice> today = GSON.fromJson(prices.get("prices"), PRICES);
-		Map<String, String> names = GSON.fromJson(prices.get("names"), NAMES);
-		boolean empty = prices.has("empty") && prices.get("empty").getAsBoolean();
-		Valuation valuation = new Valuation(empty ? null : today::get, settings.money(), ItemIds.bundled(names));
+		Valuation valuation = new Saved(JsonParser.parseString(report.parts().get("prices")).getAsJsonObject(), settings).valuation();
 		List<SessionSummary> sessions = JournalStats.sessions(entries, mining, breaks);
 		JsonObject shown = JsonParser.parseString(report.parts().get("view")).getAsJsonObject();
 		long id = shown.getAsJsonObject("session").get("id").getAsLong();
@@ -115,16 +110,30 @@ public final class ReportAgain {
 		if (entries.size() < shafts) missing.add(from + " has " + entries.size() + " of " + shafts + " shafts, the zip has them all");
 		if (!missing.isEmpty()) return new Calc(List.of(), missing, shown, null, setup, from);
 		Settings settings = LiveSettings.fromJson(JsonParser.parseString(report.parts().get("config")).getAsJsonObject());
-		Map<String, ItemPrice> today = GSON.fromJson(calc.get("prices"), PRICES);
-		ItemIds ids = ItemIds.bundled(GSON.fromJson(calc.get("names"), NAMES));
-		boolean empty = calc.get("empty").getAsBoolean();
-		Valuation valuation = new Valuation(empty ? null : today::get, settings.money(), ids);
-		PriceRules rules = empty ? null : new PriceRules(today::get, settings.money(), ids, TextPatterns.defaults());
-		GuideRun.Result run = GuideRun.run(entries, mining, breaks, setup, valuation::value, valuation::value, rules);
+		Saved saved = new Saved(calc, settings);
+		Valuation valuation = saved.valuation();
+		GuideRun.Result run = GuideRun.run(entries, mining, breaks, setup, valuation::value, valuation::value, saved.rules());
 		JsonObject again = CalcView.data(run.numbers(), run.guide());
 		List<String> diff = shown == null ? List.of("not shown: the calculator wasn't worked out yet when the report was made")
 				: SessionView.diff(shown, again, 1e-9);
 		return new Calc(diff, List.of(), shown, again, setup, from);
+	}
+
+	// the prices + names a part saved (ReportParts.prices / calc)
+	private record Saved(Map<String, ItemPrice> today, ItemIds ids, boolean empty, Settings settings) {
+		Saved(JsonObject part, Settings settings) {
+			this(GSON.fromJson(part.get("prices"), PRICES), ItemIds.bundled(GSON.fromJson(part.get("names"), NAMES)),
+					part.has("empty") && part.get("empty").getAsBoolean(), settings);
+		}
+
+		Valuation valuation() {
+			return new Valuation(empty ? null : today::get, settings.money(), ids);
+		}
+
+		// null = no prices yet
+		PriceRules rules() {
+			return empty ? null : new PriceRules(today::get, settings.money(), ids, TextPatterns.defaults());
+		}
 	}
 
 	// sorted by time like the files. others = the sessions besides the picked one

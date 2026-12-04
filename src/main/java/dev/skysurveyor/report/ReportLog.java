@@ -30,13 +30,9 @@ public final class ReportLog {
 			current.add(line);
 		}
 		List<String> out = new ArrayList<>();
-		int kept = 0;
 		List<List<String>> chosen = new ArrayList<>();
-		for (int i = records.size() - 1; i >= 0 && kept < MAX_RECORDS; i--) {
-			if (keeps(records.get(i))) {
-				chosen.addFirst(records.get(i));
-				kept++;
-			}
+		for (int i = records.size() - 1; i >= 0 && chosen.size() < MAX_RECORDS; i--) {
+			if (keeps(records.get(i))) chosen.addFirst(records.get(i));
 		}
 		for (List<String> record : chosen) {
 			for (int i = 0; i < record.size() && i <= MAX_STACK; i++) {

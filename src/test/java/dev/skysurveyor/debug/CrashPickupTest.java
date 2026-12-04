@@ -68,8 +68,8 @@ class CrashPickupTest {
 	void errorNoticeOncePerStart() {
 		ErrorNotice notice = new ErrorNotice();
 		assertNull(notice.take());
-		notice.onFailure(new Guard.Failure("hud render", 1, "java.lang.NullPointerException", "x"));
-		notice.onFailure(new Guard.Failure("journal tick", 1, "java.lang.IllegalStateException", "y"));
+		notice.onFailure(new Guard.Failure("hud render", 1, "java.lang.NullPointerException", "x", java.util.List.of()));
+		notice.onFailure(new Guard.Failure("journal tick", 1, "java.lang.IllegalStateException", "y", java.util.List.of()));
 		assertEquals("§b[Surveyor] §7Something went wrong (hud render). Your journal is safe. §f/sv report §7makes a report you can send.", notice.take());
 		assertNull(notice.take());
 	}

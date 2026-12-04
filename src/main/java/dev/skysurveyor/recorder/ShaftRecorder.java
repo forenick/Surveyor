@@ -2,7 +2,6 @@ package dev.skysurveyor.recorder;
 
 import java.nio.file.Path;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -62,7 +61,6 @@ import dev.skysurveyor.util.TextUtil;
 public final class ShaftRecorder {
 	static final Logger LOGGER = LoggerFactory.getLogger("Surveyor Recorder");
 
-	private static final DateTimeFormatter FILE_NAME = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss");
 	public static final String EXTENSION = ".jsonl.gz";
 	private static final double ENTITY_SCAN_RADIUS = 48;
 	// keeps player chat out of recordings
@@ -113,7 +111,7 @@ public final class ShaftRecorder {
 	// file opens on the recorder thread, failure shows up in onTick
 	public Path start(Minecraft client, Long session, boolean extra) {
 		stop();
-		String name = LocalDateTime.now().format(FILE_NAME);
+		String name = LocalDateTime.now().format(RecordingFiles.NAME_TIME);
 		// 2 starts in 1 sec, so the name in chat is real. writer still skips taken names
 		sameName = name.equals(lastName) ? sameName + 1 : 1;
 		lastName = name;

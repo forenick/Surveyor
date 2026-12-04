@@ -11,7 +11,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -19,8 +18,8 @@ import java.util.List;
 import java.util.stream.Stream;
 import java.util.zip.GZIPOutputStream;
 
+import dev.skysurveyor.debug.DebugInfo;
 import dev.skysurveyor.recorder.RecordingFiles;
-import dev.skysurveyor.util.Format;
 
 // the recordings that overlap a session, for the zip. io thread
 public final class ReportRecordings {
@@ -28,7 +27,6 @@ public final class ReportRecordings {
 	public static final long BUDGET = 8L * 1024 * 1024;
 	// session gap, a recording runs on till the session ends
 	static final long AFTER = 15 * 60_000L;
-	private static final DateTimeFormatter NAME = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss");
 
 	private ReportRecordings() {
 	}
@@ -46,7 +44,7 @@ public final class ReportRecordings {
 
 		public List<String> lines() {
 			List<String> lines = new ArrayList<>();
-			for (Recording r : in) lines.add("in the zip: " + r.name() + " (" + Format.decimal(r.bytes() / (1024.0 * 1024)) + " MB)");
+			for (Recording r : in) lines.add("in the zip: " + r.name() + " (" + DebugInfo.size(r.bytes()) + ")");
 			for (Recording r : out) lines.add("left out, zip over " + BUDGET / (1024 * 1024) + " MB: " + r.name());
 			if (lines.isEmpty()) lines.add("none for this session");
 			return lines;
@@ -89,7 +87,7 @@ public final class ReportRecordings {
 	static Long start(String name, ZoneId zone) {
 		if (name.length() < 19) return null;
 		try {
-			return LocalDateTime.parse(name.substring(0, 19), NAME).atZone(zone).toInstant().toEpochMilli();
+			return LocalDateTime.parse(name.substring(0, 19), RecordingFiles.NAME_TIME).atZone(zone).toInstant().toEpochMilli();
 		} catch (DateTimeParseException e) {
 			return null;
 		}

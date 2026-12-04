@@ -18,7 +18,6 @@ import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.MiningEntry;
-import dev.skysurveyor.journal.StatsRange;
 import dev.skysurveyor.money.ItemPrice;
 import dev.skysurveyor.money.PriceRules;
 import dev.skysurveyor.money.ShaftValue;
@@ -37,7 +36,7 @@ public final class ReportParts {
 	}
 
 	// the prices + names the coins asked for. bazaarAt etc only for the reader to print
-	public record Prices(Function<Map<String, ItemPrice>, Function<Map<String, String>, Valuation>> recording, long bazaarAt, long binsAt,
+	public record Prices(BiFunction<Map<String, ItemPrice>, Map<String, String>, Valuation> recording, long bazaarAt, long binsAt,
 			boolean empty) {
 	}
 
@@ -62,7 +61,7 @@ public final class ReportParts {
 	static String prices(SessionSummary session, Prices source) {
 		Map<String, ItemPrice> prices = new LinkedHashMap<>();
 		Map<String, String> names = new HashMap<>();
-		Valuation valuation = source.recording().apply(prices).apply(names);
+		Valuation valuation = source.recording().apply(prices, names);
 		for (JournalEntry entry : session.entries()) valuation.value(entry);
 		for (MiningEntry entry : session.mining()) valuation.value(entry);
 		JsonObject json = new JsonObject();
@@ -85,12 +84,15 @@ public final class ReportParts {
 	public static Report withOthers(Report report, List<SessionSummary> others, Scrub scrub) {
 		if (others.isEmpty() || ReportText.bytes(ReportText.text(report)) >= ReportText.MAX_BYTES) return report;
 		List<SessionSummary> newest = others.subList(0, Math.min(others.size(), MAX_SESSIONS));
+		// scrubbed once, the search below joins them up to 8 times
+		List<String[]> scrubbed = newest.stream()
+				.map(session -> new String[] {lines(scrub, session.entries()), lines(scrub, session.mining()), lines(scrub, session.breaks())}).toList();
 		int low = 0;
 		int high = newest.size();
 		Report best = report;
 		while (low < high) {
 			int count = (low + high + 1) / 2;
-			Report tried = withSessions(report, newest.subList(0, count), scrub);
+			Report tried = withSessions(report, scrubbed.subList(0, count));
 			if (ReportText.bytes(ReportText.text(tried)) <= ReportText.MAX_BYTES) {
 				low = count;
 				best = tried;
@@ -102,12 +104,15 @@ public final class ReportParts {
 	}
 
 	// oldest 1st, like the files
-	private static Report withSessions(Report report, List<SessionSummary> newestFirst, Scrub scrub) {
-		Report out = plus(report, new Part("others", lines(scrub, StatsRange.flat(newestFirst, SessionSummary::entries))));
-		List<MiningEntry> mining = StatsRange.flat(newestFirst, SessionSummary::mining);
-		if (!mining.isEmpty()) out = plus(out, new Part("others-mining", lines(scrub, mining)));
-		List<BreakEntry> breaks = StatsRange.flat(newestFirst, SessionSummary::breaks);
-		if (!breaks.isEmpty()) out = plus(out, new Part("others-breaks", lines(scrub, breaks)));
+	private static Report withSessions(Report report, List<String[]> newestFirst) {
+		Report out = report;
+		String[] names = {"others", "others-mining", "others-breaks"};
+		for (int i = 0; i < names.length; i++) {
+			StringBuilder joined = new StringBuilder();
+			for (String[] session : newestFirst.reversed()) joined.append(session[i]);
+			// entries always, the rest only when there are any
+			if (i == 0 || !joined.isEmpty()) out = plus(out, new Part(names[i], joined.toString()));
+		}
 		return out;
 	}
 

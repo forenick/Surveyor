@@ -26,6 +26,8 @@ public final class LiveChecks {
 	private int blocks;
 	private long firstBlock = -1;
 	private int sacks;
+	private long unpricedKey = -1;
+	private int unpricedCount;
 
 	public void onEvent(ShaftEvent event) {
 		if (event instanceof ShaftEvent.ShaftEntered) {
@@ -39,8 +41,10 @@ public final class LiveChecks {
 		}
 	}
 
+	// tab poll, every 10 ticks
 	public void onTabList(List<String> lines) {
-		if (areaSeen) return;
+		if (!skyblockSeen && Surveyor.EFFECTS.onSkyblock()) skyblockSeen = true;
+		if (areaSeen || !skyblockSeen) return;
 		for (String line : lines) {
 			if (TextPatterns.defaults().matches("tab.area", TextPatterns.clean(line))) {
 				areaSeen = true;
@@ -54,20 +58,14 @@ public final class LiveChecks {
 		blocks++;
 	}
 
-	public void onTick() {
-		if (!skyblockSeen && Surveyor.EFFECTS.onSkyblock()) skyblockSeen = true;
-	}
-
 	public List<Checks.Check> run() {
 		long now = System.currentTimeMillis();
 		PriceBook book = Surveyor.MONEY.book();
-		EventLog.Line price = Surveyor.EVENT_LOG.last(EventLog.Kind.PRICES);
-		String failure = price != null && price.at() >= started && price.text().contains("failed") ? price.text() : null;
 		List<Guard.Failure> errors = Guard.failures();
 		GuideProgress progress = Surveyor.GUIDE.cachedProgress();
 		Checks.Input in = new Checks.Input(now - started, skyblockSeen, areaSeen, shaftsEntered, shaftsWithCorpses, blocks,
 				firstBlock < 0 ? 0 : now - firstBlock, sacks, Surveyor.EVENT_LOG.unmatched(), TextPatterns.overrides().size(),
-				book.bazaarAt() <= 0 ? -1 : now - book.bazaarAt(), book.binsAt() <= 0 ? -1 : now - book.binsAt(), failure, unpriced(),
+				book.bazaarAt() <= 0 ? -1 : now - book.bazaarAt(), book.binsAt() <= 0 ? -1 : now - book.binsAt(), Surveyor.MONEY.lastPriceFailure(), unpriced(),
 				Surveyor.JOURNAL.skippedLines().values().stream().mapToInt(Integer::intValue).sum(), Surveyor.SETTINGS.saveError(),
 				Guard.errorCount(), errors.size(), Surveyor.SETTINGS.get().dev().autoRecord() == DevSettings.AutoRecord.MINING_AREAS,
 				progress.shows() ? TextPatterns.strip(progress.line()) : null, Surveyor.GUIDE.cachedNumbers() != null);
@@ -78,7 +76,17 @@ public final class LiveChecks {
 	}
 
 	// items w/o a price in the newest session, as the journal values them
-	private static int unpriced() {
+	// same journal + prices = same count, settings pages ask often
+	private int unpriced() {
+		long key = (long) Surveyor.JOURNAL.entryCount() << 32 | Surveyor.MONEY.changes();
+		if (key != unpricedKey) {
+			unpricedKey = key;
+			unpricedCount = countUnpriced();
+		}
+		return unpricedCount;
+	}
+
+	private static int countUnpriced() {
 		SessionSummary newest = ReportParts.pick(JournalStats.sessions(Surveyor.JOURNAL.entries()), null);
 		if (newest == null) return 0;
 		int count = 0;

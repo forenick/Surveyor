@@ -31,7 +31,6 @@ public final class EventLogScreen extends BaseOwoScreen<FlowLayout> implements M
 	private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm:ss");
 	private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("MM-dd");
 	private static final int PADDING = 8;
-	private static final int BUTTON = 16;
 
 	private final EventLog log;
 	private LabelComponent copied;
@@ -88,11 +87,8 @@ public final class EventLogScreen extends BaseOwoScreen<FlowLayout> implements M
 		root.child(scroll);
 	}
 
-	private ButtonComponent button(String text, Consumer<ButtonComponent> onPress) {
-		ButtonComponent button = PackButton.button(Component.literal(text), onPress);
-		button.horizontalSizing(Sizing.fixed(font.width(text) + 20));
-		button.verticalSizing(Sizing.fixed(BUTTON));
-		return button;
+	private static ButtonComponent button(String text, Consumer<ButtonComponent> onPress) {
+		return PackButton.sized(text, 20, onPress);
 	}
 
 	private static String line(EventLog.Line line) {

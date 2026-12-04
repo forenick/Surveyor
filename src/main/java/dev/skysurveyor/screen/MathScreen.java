@@ -50,7 +50,6 @@ import static dev.skysurveyor.screen.ScreenParts.tip;
 public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModScreen {
 	// display choices, not game numbers
 	private static final int PADDING = 8;
-	private static final int BUTTON = 16;
 	private static final int SMALL = 14;
 	private static final int INDEX_MIN = 132;
 	private static final int INDEX_MAX = 180;
@@ -375,11 +374,8 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 		return RangeBar.chip(text, on, tip, () -> Guard.run("math chip", click));
 	}
 
-	private ButtonComponent button(String text, Consumer<ButtonComponent> onPress) {
-		ButtonComponent button = PackButton.button(Component.literal(text), onPress);
-		button.horizontalSizing(Sizing.fixed(font.width(text) + 20));
-		button.verticalSizing(Sizing.fixed(BUTTON));
-		return button;
+	private static ButtonComponent button(String text, Consumer<ButtonComponent> onPress) {
+		return PackButton.sized(text, 20, onPress);
 	}
 
 	private ButtonComponent small(String text, Consumer<ButtonComponent> onPress) {

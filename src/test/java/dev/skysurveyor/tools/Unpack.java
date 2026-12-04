@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -15,14 +16,13 @@ import java.util.regex.Pattern;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
-import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 
 import dev.skysurveyor.money.ItemPrice;
+import dev.skysurveyor.money.PriceBook;
 import dev.skysurveyor.report.ReportText;
 
 // --unpack <dir>: their data folder from a report, for replay and the screenshot test
@@ -84,24 +84,16 @@ public final class Unpack {
 			if (json.has("bazaarAt")) bazaarAt = json.get("bazaarAt").getAsLong();
 			if (json.has("binsAt")) binsAt = json.get("binsAt").getAsLong();
 		}
-		JsonObject bazaar = new JsonObject();
-		JsonObject bins = new JsonObject();
+		Map<String, ItemPrice> bazaar = new HashMap<>();
+		Map<String, Double> bins = new HashMap<>();
 		JsonObject npc = new JsonObject();
 		found.forEach((id, price) -> {
-			if (price.buyOrder() != null || price.sellOffer() != null) {
-				JsonArray pair = new JsonArray();
-				pair.add(price.buyOrder() == null ? JsonNull.INSTANCE : new JsonPrimitive(price.buyOrder()));
-				pair.add(price.sellOffer() == null ? JsonNull.INSTANCE : new JsonPrimitive(price.sellOffer()));
-				bazaar.add(id, pair);
-			}
-			if (price.lowestBin() != null) bins.addProperty(id, price.lowestBin());
+			if (price.buyOrder() != null || price.sellOffer() != null) bazaar.put(id, new ItemPrice(price.buyOrder(), price.sellOffer(), null));
+			if (price.lowestBin() != null) bins.put(id, price.lowestBin());
 			if (price.npcSell() != null) npc.addProperty(id, price.npcSell());
 		});
-		JsonObject book = new JsonObject();
-		book.addProperty("bazaarAt", bazaarAt);
-		book.addProperty("binsAt", binsAt);
-		book.add("bazaar", bazaar);
-		book.add("bins", bins);
+		// prices.json the way the game writes it
+		JsonObject book = PriceBook.EMPTY.withBazaar(bazaar, bazaarAt).withBins(bins, binsAt).toJson();
 		JsonObject items = new JsonObject();
 		// fresh, so the game doesnt refetch names over them
 		items.addProperty("at", System.currentTimeMillis());

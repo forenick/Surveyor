@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.72
+- Report screen shows session dates like the journal
+- Prices check notices a failed lowest BIN fetch
+- Bug reports page and report screen work faster
+
 ### 0.28.0-alpha.71
 - Contributor badge for Loomi64
 

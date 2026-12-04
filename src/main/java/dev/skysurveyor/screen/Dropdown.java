@@ -108,10 +108,6 @@ final class Dropdown {
 			return true;
 		}
 
-		boolean escape() {
-			return close();
-		}
-
 		// closes, the scroll still goes on
 		void scroll(double x, double y) {
 			if (key != null && !over(x, y)) close();

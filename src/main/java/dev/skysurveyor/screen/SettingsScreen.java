@@ -131,7 +131,9 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	private final Map<UIComponent, Checks.Check> checkRows = new LinkedHashMap<>();
 	private Checks.Check hotCheck;
 	private boolean checksOpen;
-	private String checksKey = "";
+	private List<Checks.Check> shownChecks = List.of();
+	private List<Checks.Check> checks;
+	private int checksAt;
 	private int builtWidth;
 	private int builtHeight;
 	private int ticks;
@@ -197,7 +199,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		}
 		if (++ticks % 10 == 0) updatePrices();
 		// display choice, checks move slowly
-		if (ticks % 40 == 0 && !searching() && category.equals(SettingsList.DEV) && !key(Checks.sorted(Surveyor.CHECKS.run())).equals(checksKey)) {
+		if (ticks % 40 == 0 && !searching() && category.equals(SettingsList.DEV) && !checksNow().equals(shownChecks)) {
 			fillBody();
 		}
 		updateSaveNote();
@@ -355,7 +357,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 
 	// counts or hits change it, else kept
 	private void fillSide() {
-		Checks.Status worst = Checks.worst(Surveyor.CHECKS.run());
+		Checks.Status worst = Checks.worst(checksNow());
 		StringBuilder key = new StringBuilder(category).append('|').append(query).append('|').append(worst);
 		for (Category c : SettingsList.CATEGORIES) {
 			if (searching()) key.append('|').append(c.matching(query).settings().size());
@@ -456,8 +458,8 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	// what's off 1st w/ what to do, the fine ones fold into one line (mockups/reports-v1.html)
 	private void checks(List<UIComponent> list) {
 		checkRows.clear();
-		List<Checks.Check> all = Checks.sorted(Surveyor.CHECKS.run());
-		checksKey = key(all);
+		List<Checks.Check> all = checksNow();
+		shownChecks = all;
 		long open = all.stream().filter(ch -> ch.status() == Checks.Status.BAD || ch.status() == Checks.Status.WARN).count();
 		list.add(sectionHead("Checks" + (open > 0 ? "  §7" + open + " to look at" : ""), true));
 		// cant tell yet folds w/ the fine ones, only real problems take room
@@ -484,25 +486,18 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		List<String> out = new ArrayList<>();
 		for (String line : lines) {
 			String colour = line.startsWith("§") && line.length() > 1 ? line.substring(0, 2) : "";
-			StringBuilder now = new StringBuilder();
-			for (String word : line.split(" ")) {
-				String tried = now.isEmpty() ? word : now + " " + word;
-				if (!now.isEmpty() && font.width(tried) > TIP_WIDTH) {
-					out.add(now.toString());
-					now = new StringBuilder(colour + word);
-				} else {
-					now = new StringBuilder(tried);
-				}
-			}
-			out.add(now.toString());
+			out.addAll(ScreenParts.wrap(font, TIP_WIDTH, colour, line.substring(colour.length())));
 		}
 		return out;
 	}
 
-	private static String key(List<Checks.Check> checks) {
-		StringBuilder key = new StringBuilder();
-		for (Checks.Check check : checks) key.append(check.status()).append(check.line()).append('|');
-		return key.toString();
+	// one run per tick, the sidebar, page + tick all ask
+	private List<Checks.Check> checksNow() {
+		if (checks == null || checksAt != ticks) {
+			checks = Checks.sorted(Surveyor.CHECKS.run());
+			checksAt = ticks;
+		}
+		return checks;
 	}
 
 	private boolean narrow() {
@@ -561,12 +556,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 
 	private static FlowLayout dot(Checks.Status status) {
 		FlowLayout dot = UIContainers.horizontalFlow(Sizing.fixed(4), Sizing.fixed(4));
-		dot.surface(Surface.flat(switch (status) {
-			case BAD -> 0xFFFF5555;
-			case WARN -> 0xFFFFAA00;
-			case WAIT -> 0xFF777777;
-			case OK -> 0xFF55FF55;
-		}));
+		dot.surface(Surface.flat(status.dot()));
 		return dot;
 	}
 
@@ -714,7 +704,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 
 	@Override
 	public boolean keyPressed(KeyEvent key) {
-		if (key.isEscape() && dropdown.escape()) return true;
+		if (key.isEscape() && dropdown.close()) return true;
 		return super.keyPressed(key);
 	}
 
@@ -794,6 +784,8 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 
 	// a fold opened or closed = new list, else refresh in place
 	private void changed() {
+		// f.e. auto-record is a check
+		checks = null;
 		updateResetAll();
 		if (!searching() && !category(category).shown(settings).equals(shown)) {
 			fillBody();

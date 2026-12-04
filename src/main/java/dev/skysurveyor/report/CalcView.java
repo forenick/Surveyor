@@ -32,14 +32,14 @@ public final class CalcView {
 		for (Map.Entry<NumberId, YourNumbers.Num> entry : numbers.numbers().entrySet().stream().sorted(Map.Entry.comparingByKey()).toList()) {
 			NumberId id = entry.getKey();
 			YourNumbers.Num num = entry.getValue();
-			StringBuilder line = new StringBuilder(id.displayName()).append(": ").append(id.format(num.value())).append(" (").append(source(num.source()));
+			StringBuilder line = new StringBuilder(id.displayName()).append(": ").append(id.format(num.value())).append(" (").append(num.source().mark().label());
 			if (num.source() != YourNumbers.Source.TRACKED && num.tracked() != null) line.append(", tracked ").append(id.format(num.tracked()));
 			if (num.basis() > 0) line.append(", ").append(num.basis()).append(' ').append(num.unit());
 			lines.add(line.append(')').toString());
 		}
-		if (numbers.level() != null) lines.add("Level against the routes: " + String.format(java.util.Locale.ROOT, "%.3f", numbers.level().value()) + " (" + source(numbers.level().source()) + ")");
+		if (numbers.level() != null) lines.add("Level against the routes: " + String.format(java.util.Locale.ROOT, "%.3f", numbers.level().value()) + " (" + numbers.level().source().mark().label() + ")");
 		numbers.layouts().forEach((layout, n) -> lines.add("Layout " + layout + ": efficiency " + NumberId.EFFICIENCY.format(n.efficiency().value())
-				+ " (" + source(n.efficiency().source()) + ", " + n.seen() + " seen)"));
+				+ " (" + n.efficiency().source().mark().label() + ", " + n.seen() + " seen)"));
 		if (guide == null) {
 			lines.add("No list yet (no prices?)");
 			return lines;
@@ -103,14 +103,5 @@ public final class CalcView {
 	// gson cant write NaN, left out = none
 	private static void put(JsonObject json, String key, double value) {
 		if (Double.isFinite(value)) json.addProperty(key, value);
-	}
-
-	private static String source(YourNumbers.Source source) {
-		return switch (source) {
-			case TRACKED -> "Tracked";
-			case SET -> "Set by you";
-			case START -> "Starting value";
-			case CALCULATED -> "Calculated";
-		};
 	}
 }

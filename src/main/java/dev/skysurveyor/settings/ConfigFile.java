@@ -103,11 +103,16 @@ final class ConfigFile {
 
 	private static <T> Settings parse(ConfigSection<T> section, JsonObject json, Settings settings) {
 		try {
-			T loaded = json.has(section.key()) ? section.read().apply(json.get(section.key())) : null;
+			T loaded = read(section, json);
 			return loaded == null ? settings : section.in(settings, loaded);
 		} catch (RuntimeException e) {
 			return settings;
 		}
+	}
+
+	// null = not in the file. throws on a broken section
+	private static <T> T read(ConfigSection<T> section, JsonObject json) {
+		return json.has(section.key()) ? section.read().apply(json.get(section.key())) : null;
 	}
 
 	void reloadIfChanged() {
@@ -133,7 +138,7 @@ final class ConfigFile {
 
 	private <T> void load(ConfigSection<T> section, JsonObject json) {
 		try {
-			T loaded = json.has(section.key()) ? section.read().apply(json.get(section.key())) : null;
+			T loaded = read(section, json);
 			set(section, loaded == null ? section.of(Settings.DEFAULTS) : loaded);
 		} catch (RuntimeException e) {
 			LOGGER.warn("Could not read \"{}\" in {}: {}", section.key(), file, e.toString());

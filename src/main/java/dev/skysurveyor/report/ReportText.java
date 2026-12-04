@@ -28,8 +28,11 @@ public final class ReportText {
 	public record Section(String title, List<String> lines) {
 	}
 
-	// json = the raw text, gzip + base64 only in the paste
-	public record Part(String name, String json) {
+	// json = the raw text, gzip + base64 only in the paste. encoded once, fit + the preview reuse it
+	public record Part(String name, String json, String encoded) {
+		public Part(String name, String json) {
+			this(name, json, encode(json));
+		}
 	}
 
 	// head = "Key: value" lines under the title. dropped = parts left out for size
@@ -45,7 +48,7 @@ public final class ReportText {
 			for (String line : section.lines()) out.append(line).append('\n');
 		}
 		out.append('\n').append("== ").append(DATA_TITLE).append(" ==\n");
-		for (Part part : report.parts()) out.append("data ").append(part.name()).append(' ').append(encode(part.json())).append('\n');
+		for (Part part : report.parts()) out.append("data ").append(part.name()).append(' ').append(part.encoded()).append('\n');
 		if (!report.dropped().isEmpty()) out.append("left out, too big: ").append(String.join(", ", report.dropped())).append('\n');
 		out.append("end ").append(report.id()).append(' ').append(report.parts().size()).append(" parts\n");
 		return out.append(FENCE).toString();

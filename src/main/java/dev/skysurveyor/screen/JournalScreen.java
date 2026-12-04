@@ -358,7 +358,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	private boolean stepBack() {
-		if (dropdown.escape()) return true;
+		if (dropdown.close()) return true;
 		// typed number saved, 2nd esc closes
 		if (!viewing && tab == Tab.GUIDE && guide.enter()) return true;
 		// pb builder, edit mode first

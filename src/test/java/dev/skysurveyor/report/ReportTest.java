@@ -297,9 +297,8 @@ class ReportTest {
 	}
 
 	// LiveMoney.recording w/o the game
-	private static java.util.function.Function<Map<String, ItemPrice>, java.util.function.Function<Map<String, String>, Valuation>> recording(
-			Settings settings) {
-		return prices -> names -> recording(settings, prices, names);
+	private static java.util.function.BiFunction<Map<String, ItemPrice>, Map<String, String>, Valuation> recording(Settings settings) {
+		return (prices, names) -> recording(settings, prices, names);
 	}
 
 	private static Valuation recording(Settings settings, Map<String, ItemPrice> prices, Map<String, String> names) {

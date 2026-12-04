@@ -5,9 +5,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
-import java.util.stream.Stream;
+
+import dev.skysurveyor.util.DataFolder;
 
 // did the game crash last time? reads the newest crash report written since the last start (reports-design 9)
 // a stamp file w/ the start time, not a marker deleted on stop: a crash may still run the stop hooks
@@ -70,20 +70,8 @@ public final class CrashPickup {
 
 	// newest crash-*.txt written after the last start
 	static Path newest(Path folder, long since, long now) throws IOException {
-		if (!Files.isDirectory(folder)) return null;
-		try (Stream<Path> files = Files.list(folder)) {
-			return files.filter(f -> f.getFileName().toString().startsWith("crash-") && f.getFileName().toString().endsWith(".txt"))
-					.filter(f -> modified(f) > since && modified(f) <= now)
-					.max(Comparator.comparingLong(CrashPickup::modified)).orElse(null);
-		}
-	}
-
-	private static long modified(Path file) {
-		try {
-			return Files.getLastModifiedTime(file).toMillis();
-		} catch (IOException e) {
-			return 0;
-		}
+		return DataFolder.newest(folder, (f, at) -> f.getFileName().toString().startsWith("crash-") && f.getFileName().toString().endsWith(".txt")
+				&& at > since && at <= now);
 	}
 
 	private static Long read(Path stamp) {

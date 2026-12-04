@@ -5,6 +5,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Supplier;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -129,12 +130,8 @@ public class Surveyor implements ClientModInitializer {
 	// unbound, only opens our own screen. null = not in controls (MarkKey)
 	private static KeyMapping markKey;
 
-	// next tick, after chat closes
-	private boolean openJournal;
-	private boolean openSettings;
-	private boolean openHud;
-	private boolean openReport;
-	private boolean openLog;
+	// next tick, after chat closes. null = none
+	private Supplier<Screen> openNext;
 	// shown once a world is loaded
 	private volatile String pendingChat;
 	// event log, client thread
@@ -191,6 +188,7 @@ public class Surveyor implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("auto record", () -> AUTO_RECORD.onTick(client)));
 		SETTINGS.onChange((before, after) -> Guard.run("recorder settings", () -> RECORDER.onSettings(after)));
 		SETTINGS.onChange((before, after) -> Guard.run("settings log", () -> {
+			if (before.equals(after)) return;
 			long now = System.currentTimeMillis();
 			for (String change : DebugInfo.changes(LiveSettings.toJson(before), LiveSettings.toJson(after))) {
 				EVENT_LOG.add(now, EventLog.Kind.SETTING, change);
@@ -280,7 +278,6 @@ public class Surveyor implements ClientModInitializer {
 		TRACKER.addListener(MONEY::onEvent);
 		TRACKER.addListener(event -> Guard.run("checks event", () -> CHECKS.onEvent(event)));
 		TRACKER.addPollListener(poll -> Guard.run("checks tab", () -> CHECKS.onTabList(poll.tab())));
-		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("checks tick", CHECKS::onTick));
 		TRACKER.onWorldChange(JOURNAL::onWorldChange);
 		TRACKER.onWorldChange(() -> EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.WORLD, "world change"));
 		TRACKER.onWorldChange(BLOCKS::reset);
@@ -321,10 +318,7 @@ public class Surveyor implements ClientModInitializer {
 						.then(ClientCommands.literal("stop").executes(this::stopRecording)))
 				.then(ClientCommands.literal("debug")
 						.then(ClientCommands.literal("info").executes(this::openReport))
-						.then(ClientCommands.literal("log").executes(context -> {
-							openLog = true;
-							return 1;
-						}))
+						.then(ClientCommands.literal("log").executes(context -> open(() -> new EventLogScreen(EVENT_LOG))))
 						.then(ClientCommands.literal("reload").executes(this::reloadPatterns)))
 				.then(ClientCommands.literal("report").executes(this::openReport))
 				.then(ClientCommands.literal("session")
@@ -335,19 +329,28 @@ public class Surveyor implements ClientModInitializer {
 								.executes(this::mark)));
 	}
 
-	private int openJournal(CommandContext<FabricClientCommandSource> context) {
-		openJournal = true;
+	private int open(Supplier<Screen> screen) {
+		openNext = screen;
 		return 1;
+	}
+
+	private int openJournal(CommandContext<FabricClientCommandSource> context) {
+		return open(Surveyor::journal);
 	}
 
 	private int openSettings(CommandContext<FabricClientCommandSource> context) {
-		openSettings = true;
-		return 1;
+		// back from settings lands in the journal
+		return open(() -> new SettingsScreen(journal()));
 	}
 
+	// no parent, done goes back to the game
 	private int openHud(CommandContext<FabricClientCommandSource> context) {
-		openHud = true;
-		return 1;
+		return open(() -> new EditHudScreen(null, HUD));
+	}
+
+	private static JournalScreen journal() {
+		MONEY.refresh();
+		return new JournalScreen();
 	}
 
 	// only now, fabric throws once Options exists. after the folder move, it reads config.json
@@ -380,38 +383,17 @@ public class Surveyor implements ClientModInitializer {
 	}
 
 	private void openJournalIfAsked(Minecraft client) {
-		while (JOURNAL_KEY.consumeClick()) openJournal = true;
+		while (JOURNAL_KEY.consumeClick()) openNext = Surveyor::journal;
 		if (markKey != null && markKey.consumeClick()) {
 			while (markKey.consumeClick()) {
 				// one screen per press burst
 			}
 			if (client.gui.screen() == null) client.gui.setScreen(new QuickMarkScreen(System.currentTimeMillis()));
 		}
-		if (openLog) {
-			openLog = false;
-			client.gui.setScreen(new EventLogScreen(EVENT_LOG));
-			return;
-		}
-		if (openReport) {
-			openReport = false;
-			// no parent, done goes back to the game
-			client.gui.setScreen(new ReportScreen(null));
-			return;
-		}
-		if (openHud) {
-			openHud = false;
-			// no parent, done goes back to the game
-			client.gui.setScreen(new EditHudScreen(null, HUD));
-			return;
-		}
-		if (!openJournal && !openSettings) return;
-		boolean settings = openSettings;
-		openJournal = false;
-		openSettings = false;
-		MONEY.refresh();
-		JournalScreen journal = new JournalScreen();
-		// back from settings lands in the journal
-		client.gui.setScreen(settings ? new SettingsScreen(journal) : journal);
+		if (openNext == null) return;
+		Supplier<Screen> next = openNext;
+		openNext = null;
+		client.gui.setScreen(next.get());
 	}
 
 	// base camp spawn, not in a shaft
@@ -459,9 +441,9 @@ public class Surveyor implements ClientModInitializer {
 		return 1;
 	}
 
+	// no parent, done goes back to the game
 	private int openReport(CommandContext<FabricClientCommandSource> context) {
-		openReport = true;
-		return 1;
+		return open(() -> new ReportScreen(null));
 	}
 
 	private int reloadPatterns(CommandContext<FabricClientCommandSource> context) {

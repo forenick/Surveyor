@@ -155,4 +155,21 @@ public final class ScreenParts {
 	static int tileWidth(Font font, String key, String value) {
 		return Math.max(font.width("§7" + key), font.width(bold(value))) + 10;
 	}
+
+	// word wrap at width, colour in front of each line
+	static List<String> wrap(Font font, int width, String colour, String text) {
+		List<String> lines = new ArrayList<>();
+		StringBuilder line = new StringBuilder();
+		for (String word : text.split(" ")) {
+			String next = line.isEmpty() ? word : line + " " + word;
+			if (!line.isEmpty() && font.width(next) > width) {
+				lines.add(colour + line);
+				line = new StringBuilder(word);
+			} else {
+				line = new StringBuilder(next);
+			}
+		}
+		if (!line.isEmpty()) lines.add(colour + line);
+		return lines;
+	}
 }

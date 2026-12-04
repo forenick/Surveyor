@@ -110,8 +110,6 @@ final class GuidePanel {
 	private KeptScroll scroll;
 	private FlowLayout column;
 	private FlowLayout pastPanel;
-	// spawn gem list open, button spot from the build before
-	// the page root + what the open list added to it, so open/close skip a rebuild
 
 	private static final class Field {
 		final java.util.function.Function<String, Double> parse;
@@ -336,7 +334,7 @@ final class GuidePanel {
 		if (same != null) rows.add(new Tile("Campfire", campfireValue(same), campfireLineTip(worth)));
 		Tile past = pastTile();
 		if (past != null) rows.add(past);
-		int boxWidth = boxWidth(rows, worth);
+		int boxWidth = boxWidth(rows);
 		int tableInner = inner - boxWidth - GAP;
 		FlowLayout wrap;
 		if (width(columns(worth, same).cols()) > tableInner - 12) {
@@ -358,7 +356,7 @@ final class GuidePanel {
 		return 10 + 3 * ROW + 1 + rows * ROW + (3 + rows);
 	}
 
-	private int boxWidth(List<Tile> rows, ShaftModel.Guide worth) {
+	private int boxWidth(List<Tile> rows) {
 		Font font = font();
 		int most = Math.max(font.width("At your numbers"), swatchesWidth(font) + 8);
 		for (Tile t : rows) most = Math.max(most, font.width("§7" + t.name()) + 12 + font.width(t.value()));
@@ -702,8 +700,9 @@ final class GuidePanel {
 		FlowLayout box = UIContainers.horizontalFlow(Sizing.fixed(room), Sizing.fixed(ROW));
 		box.horizontalAlignment(HorizontalAlignment.RIGHT);
 		box.verticalAlignment(VerticalAlignment.BOTTOM);
+		Tile past = pastTile();
+		if (past == null) return box;
 		PastShafts.Check check = Surveyor.GUIDE.cachedPast();
-		if (check.lines().isEmpty() || check.medianOff() == null) return box;
 		double off = check.medianOff();
 		int count = check.lines().size();
 		String miss = "§f" + Format.percent(Math.abs(off)) + (off >= 0 ? " §7over" : " §7under");
@@ -712,7 +711,7 @@ final class GuidePanel {
 		if (font().width(text) > room) text = "§7Last " + count + ": " + miss + " ›";
 		LabelComponent label = label(clip(text, room));
 		box.child(label);
-		tip(label, pastTile().tip());
+		tip(label, past.tip());
 		clickable(label, "guide past", this::toPast);
 		return box;
 	}
@@ -1550,8 +1549,8 @@ final class GuidePanel {
 	}
 
 	private static String startHint(NumberId id) {
+		if (id.sample() == NumberId.Sample.TYPED_ONLY) return "Not tracked, type your own";
 		return switch (id) {
-			case CLOSE_CALL, KEY_CLOSE_CALL -> "Not tracked, type your own";
 			case FREEZE -> "Tracked once you freeze or leave a shaft at " + FreezeClock.MIN_EXIT_COLD + "❄ or more";
 			default -> "Tracked once you have enough shafts";
 		};
@@ -1697,18 +1696,6 @@ final class GuidePanel {
 
 	// tooltips dont wrap
 	static List<String> wrap(String color, String text) {
-		List<String> lines = new ArrayList<>();
-		StringBuilder line = new StringBuilder();
-		for (String word : text.split(" ")) {
-			String next = line.isEmpty() ? word : line + " " + word;
-			if (!line.isEmpty() && font().width(next) > TIP_WIDTH) {
-				lines.add(color + line);
-				line = new StringBuilder(word);
-			} else {
-				line = new StringBuilder(next);
-			}
-		}
-		if (!line.isEmpty()) lines.add(color + line);
-		return lines;
+		return ScreenParts.wrap(font(), TIP_WIDTH, color, text);
 	}
 }

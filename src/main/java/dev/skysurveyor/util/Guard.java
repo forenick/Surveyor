@@ -20,10 +20,9 @@ public final class Guard {
 	static final int LOG_EVERY = 1000;
 	private static final Logger LOGGER = LoggerFactory.getLogger("Surveyor");
 	private static final List<Consumer<Failure>> LISTENERS = new CopyOnWriteArrayList<>();
-	private static final Guard SHARED = new Guard((what, count, error) -> {
-		if (count == 1) LOGGER.error("Error in {}, carrying on", what, error);
-		else LOGGER.error("Error in {} again ({} times), carrying on", what, count, error);
-		Failure failure = new Failure(what, count, error.toString(), ownFrame(error.getStackTrace()), stack(error));
+	private static final Guard SHARED = new Guard((failure, error) -> {
+		if (failure.count() == 1) LOGGER.error("Error in {}, carrying on", failure.what(), error);
+		else LOGGER.error("Error in {} again ({} times), carrying on", failure.what(), failure.count(), error);
 		for (Consumer<Failure> listener : LISTENERS) {
 			try {
 				listener.accept(failure);
@@ -36,16 +35,13 @@ public final class Guard {
 
 	// logged ones only, any thread. stack = 1st one of the kind, STACK frames + causes
 	public record Failure(String what, long count, String error, String frame, List<String> stack) {
-		public Failure(String what, long count, String error, String frame) {
-			this(what, count, error, frame, List.of());
-		}
 	}
 
 	// display choice, the report shows them
 	static final int STACK = 30;
 
 	interface Report {
-		void failed(String what, long count, RuntimeException error);
+		void failed(Failure failure, RuntimeException error);
 	}
 
 	private final Report report;
@@ -126,8 +122,15 @@ public final class Guard {
 	private void failed(String what, RuntimeException error) {
 		String key = what + "|" + error.getClass().getName() + "|" + ownFrame(error.getStackTrace());
 		long count = counts.computeIfAbsent(key, k -> new AtomicLong()).incrementAndGet();
-		if (count == 1) firsts.put(key, new Failure(what, 1, error.toString(), ownFrame(error.getStackTrace()), stack(error)));
-		if (count == 1 || count % LOG_EVERY == 0) report.failed(what, count, error);
+		if (count == 1) {
+			Failure first = new Failure(what, 1, error.toString(), ownFrame(error.getStackTrace()), stack(error));
+			firsts.put(key, first);
+			report.failed(first, error);
+		} else if (count % LOG_EVERY == 0) {
+			// stack of the 1st one, walked once
+			Failure first = firsts.get(key);
+			report.failed(new Failure(what, count, error.toString(), ownFrame(error.getStackTrace()), first == null ? List.of() : first.stack()), error);
+		}
 	}
 
 	// "at x.y(Z.java:1)" lines, then "Caused by: ..." w/ its frames

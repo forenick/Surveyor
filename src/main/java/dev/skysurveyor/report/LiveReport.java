@@ -1,8 +1,6 @@
 package dev.skysurveyor.report;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.SecureRandom;
 import java.time.ZoneId;
@@ -10,6 +8,7 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.systems.DeviceInfo;
@@ -36,6 +35,7 @@ import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.money.PriceBook;
 import dev.skysurveyor.recorder.NameMask;
+import dev.skysurveyor.recorder.RecordingFiles;
 import dev.skysurveyor.report.ReportText.Part;
 import dev.skysurveyor.report.ReportText.Section;
 import dev.skysurveyor.settings.LiveSettings;
@@ -54,7 +54,6 @@ public final class LiveReport {
 	private static final String ID_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 	private static final SecureRandom RANDOM = new SecureRandom();
 
-	private static final DateTimeFormatter FILE = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss");
 	private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("MM-dd HH:mm:ss");
 	// display choices
 	private static final int EARLIER_ERRORS = 10;
@@ -117,9 +116,9 @@ public final class LiveReport {
 				+ LiveDebug.version("minecraft"));
 		head.add("About: " + (options.about() == null ? "not picked" : options.about().displayName()));
 		String note = ReportOptions.cleanNote(options.note());
-		head.add("Note: " + (note.isEmpty() ? "none" : scrub.line(note)));
+		head.add("Note: " + (note.isEmpty() ? "none" : note));
 		List<Section> sections = new ArrayList<>();
-		sections.add(new Section("Checks", scrub(scrub, Checks.lines(Surveyor.CHECKS.run()))));
+		sections.add(new Section("Checks", Checks.lines(Surveyor.CHECKS.run())));
 		List<Part> parts = new ArrayList<>();
 		Settings settings = Surveyor.SETTINGS.get();
 		parts.add(new Part("config", scrub.json(ReportParts.GSON.toJson(LiveSettings.toJson(settings)))));
@@ -137,27 +136,27 @@ public final class LiveReport {
 			head.add("Session: " + STARTED.format(java.time.Instant.ofEpochMilli(session.start()).atZone(zone)) + ", " + session.shafts()
 					+ " shafts" + (running ? ", running" : options.session() != null ? ", picked" : ", the newest"));
 			SessionView.Shown shown = SessionView.of(session, Surveyor.MONEY::value, Surveyor.MONEY::value, zone);
-			sections.add(new Section("Session, as shown", scrub(scrub, shown.session())));
-			sections.add(new Section("Shafts, as shown", scrub(scrub, shown.shafts())));
+			sections.add(new Section("Session, as shown", shown.session()));
+			sections.add(new Section("Shafts, as shown", shown.shafts()));
 			PriceBook book = Surveyor.MONEY.book();
-			parts.addAll(ReportParts.session(session, shown, new ReportParts.Prices(prices -> names -> Surveyor.MONEY.recording(prices, names),
+			parts.addAll(ReportParts.session(session, shown, new ReportParts.Prices(Surveyor.MONEY::recording,
 					book.bazaarAt(), book.binsAt(), book.isEmpty()), scrub));
 		}
-		sections.add(new Section("Marks", scrub(scrub, marks(session))));
-		sections.add(new Section("Calculator, as shown", scrub(scrub,
-				CalcView.lines(Surveyor.GUIDE.cachedNumbers(), Surveyor.GUIDE.cachedGuide(), settings.calculator()))));
-		sections.add(new Section("HUD, as shown", scrub(scrub, hud(client))));
-		sections.add(ReportOptions.maybe(options.gear(), "Gear", options.gear() ? scrub(scrub, gear(client, zone)) : List.of()));
+		sections.add(new Section("Marks", marks(session)));
+		sections.add(new Section("Calculator, as shown",
+				CalcView.lines(Surveyor.GUIDE.cachedNumbers(), Surveyor.GUIDE.cachedGuide(), settings.calculator())));
+		sections.add(new Section("HUD, as shown", hud(client)));
+		sections.add(ReportOptions.maybe(options.gear(), "Gear", options.gear() ? gear(client, zone) : List.of()));
 		List<String> changed = DebugInfo.changedSettings(LiveSettings.toJson(settings), LiveSettings.toJson(Settings.DEFAULTS));
-		sections.add(new Section("Settings not at default", changed.isEmpty() ? List.of("none") : scrub(scrub, changed)));
-		sections.add(new Section("Settings changed lately", scrub(scrub, settingsChanged())));
-		sections.add(new Section("Errors", scrub(scrub, errors())));
+		sections.add(new Section("Settings not at default", changed.isEmpty() ? List.of("none") : changed));
+		sections.add(new Section("Settings changed lately", tail(Surveyor.EVENT_LOG.lines(EventLog.Kind.SETTING), LAST_SETTINGS, EventLog.Line::text, "none lately")));
+		sections.add(new Section("Errors", errors()));
 		CrashPickup.Crash crash = Surveyor.lastCrash;
-		if (crash != null) sections.add(new Section("Crash last time", scrub(scrub, crash.lines())));
-		sections.add(new Section("Last events", scrub(scrub, lastEvents())));
-		sections.add(new Section("Game", scrub(scrub, game(client, now))));
+		if (crash != null) sections.add(new Section("Crash last time", crash.lines()));
+		sections.add(new Section("Last events", lastEvents()));
+		sections.add(new Section("Game", game(client, now)));
 		sections.add(new Section("Versions", versions()));
-		sections.add(ReportOptions.maybe(options.pc(), "PC", scrub(scrub, pc(client))));
+		sections.add(ReportOptions.maybe(options.pc(), "PC", pc(client)));
 		List<String> mods = LiveDebug.mods();
 		sections.add(ReportOptions.maybe(options.mods(), "Other mods (" + mods.size() + ")", mods));
 		List<String> overrides = TextPatterns.overrides();
@@ -165,7 +164,8 @@ public final class LiveReport {
 		List<SessionSummary> others = sessions.stream().filter(s -> session == null || s.id() != session.id()).toList();
 		Calc calc = new Calc(Surveyor.GUIDE.cachedSetup(), CalcView.data(Surveyor.GUIDE.cachedNumbers(), Surveyor.GUIDE.cachedGuide()), entries, mining,
 				breaks);
-		return new Gathered(id, options, head, sections, parts, others, scrub, session == null ? null : session.start(),
+		// every line goes through the scrub here, not per section
+		return new Gathered(id, options, scrub(scrub, head), sections.stream().map(sec -> scrub(scrub, sec)).toList(), parts, others, scrub, session == null ? null : session.start(),
 				session == null ? null : session.end(), calc);
 	}
 
@@ -190,8 +190,8 @@ public final class LiveReport {
 		}
 		// after Game, before Versions
 		int versions = sections.indexOf(sections.stream().filter(sec -> sec.title().equals("Versions")).findFirst().orElseThrow());
-		sections.add(versions, new Section("Files", files.isEmpty() ? List.of("none") : files));
-		sections.add(versions + 1, ReportOptions.maybe(gathered.options().recording(), "Recordings", recordings.lines()));
+		sections.add(versions, scrub(gathered.scrub(), new Section("Files", files.isEmpty() ? List.of("none") : files)));
+		sections.add(versions + 1, scrub(gathered.scrub(), ReportOptions.maybe(gathered.options().recording(), "Recordings", recordings.lines())));
 		List<Part> parts = new ArrayList<>(gathered.parts());
 		Calc in = gathered.calc();
 		Part calc = ReportParts.calc(in.setup(), in.shown(), in.entries(), in.mining(), in.breaks(),
@@ -215,7 +215,7 @@ public final class LiveReport {
 
 	// io thread. the zip w/ the files whole, returns it
 	public static Path zip(Built built, Path gameDir) throws IOException {
-		String name = "report-" + FILE.format(ZonedDateTime.now()) + "-" + built.gathered().id();
+		String name = "report-" + RecordingFiles.NAME_TIME.format(ZonedDateTime.now()) + "-" + built.gathered().id();
 		return ReportZip.write(DataFolder.in(gameDir), gameDir, name, built.text(), built.view(), built.gathered().scrub(), built.recordings().in(),
 				Surveyor.lastCrash == null ? null : Surveyor.lastCrash.file());
 	}
@@ -236,6 +236,16 @@ public final class LiveReport {
 
 	private static List<String> scrub(Scrub scrub, List<String> lines) {
 		return lines.stream().map(scrub::line).toList();
+	}
+
+	private static Section scrub(Scrub scrub, Section section) {
+		return new Section(section.title(), scrub(scrub, section.lines()));
+	}
+
+	// newest n, "when  text"
+	private static List<String> tail(List<EventLog.Line> lines, int n, Function<EventLog.Line, String> text, String none) {
+		if (lines.isEmpty()) return List.of(none);
+		return lines.subList(Math.max(0, lines.size() - n), lines.size()).stream().map(l -> when(l.at()) + "  " + text.apply(l)).toList();
 	}
 
 	private static List<String> hud(Minecraft client) {
@@ -259,9 +269,7 @@ public final class LiveReport {
 		List<EventLog.Line> earlier = Surveyor.EVENT_LOG.lines(EventLog.Kind.ERROR).stream().filter(l -> l.at() < started).toList();
 		if (!earlier.isEmpty()) {
 			lines.add("Earlier starts:");
-			for (EventLog.Line line : earlier.subList(Math.max(0, earlier.size() - EARLIER_ERRORS), earlier.size())) {
-				lines.add("  " + when(line.at()) + "  " + DebugInfo.errorLine(line.text()));
-			}
+			tail(earlier, EARLIER_ERRORS, l -> DebugInfo.errorLine(l.text()), "").forEach(line -> lines.add("  " + line));
 		}
 		return lines;
 	}
@@ -274,35 +282,14 @@ public final class LiveReport {
 			long to = session.end() + ReportRecordings.AFTER;
 			marks = marks.stream().filter(m -> m.at() >= from && m.at() <= to).toList();
 		}
-		if (marks.isEmpty()) return List.of("none");
-		List<String> lines = new ArrayList<>();
-		for (EventLog.Line mark : marks.subList(Math.max(0, marks.size() - LAST_MARKS), marks.size())) {
-			lines.add(when(mark.at()) + "  " + mark.text());
-		}
-		return lines;
-	}
-
-	private static List<String> settingsChanged() {
-		List<EventLog.Line> changes = Surveyor.EVENT_LOG.lines(EventLog.Kind.SETTING);
-		if (changes.isEmpty()) return List.of("none lately");
-		List<String> lines = new ArrayList<>();
-		for (EventLog.Line change : changes.subList(Math.max(0, changes.size() - LAST_SETTINGS), changes.size())) {
-			lines.add(when(change.at()) + "  " + change.text());
-		}
-		return lines;
+		return tail(marks, LAST_MARKS, EventLog.Line::text, "none");
 	}
 
 	// newest last, w/o the kinds that have their own section
 	private static List<String> lastEvents() {
 		List<EventLog.Line> events = Surveyor.EVENT_LOG.lines().stream()
 				.filter(l -> l.kind() != EventLog.Kind.MARK && l.kind() != EventLog.Kind.SETTING).toList();
-		if (events.isEmpty()) return List.of("none");
-		List<String> lines = new ArrayList<>();
-		for (EventLog.Line line : events.subList(Math.max(0, events.size() - LAST_EVENTS), events.size())) {
-			String text = line.kind() == EventLog.Kind.ERROR ? DebugInfo.errorLine(line.text()) : line.text();
-			lines.add(when(line.at()) + "  " + line.kind().key() + "  " + text);
-		}
-		return lines;
+		return tail(events, LAST_EVENTS, l -> l.kind().key() + "  " + (l.kind() == EventLog.Kind.ERROR ? DebugInfo.errorLine(l.text()) : l.text()), "none");
 	}
 
 	private static String when(long at) {
@@ -360,8 +347,8 @@ public final class LiveReport {
 	// null = no file or unreadable
 	private static String read(Path file) {
 		try {
-			return Files.isRegularFile(file) ? Files.readString(file, StandardCharsets.UTF_8) : null;
-		} catch (IOException | RuntimeException e) {
+			return ReportZip.read(file);
+		} catch (IOException e) {
 			return null;
 		}
 	}

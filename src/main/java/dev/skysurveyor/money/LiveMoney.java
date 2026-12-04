@@ -102,12 +102,18 @@ public final class LiveMoney {
 		});
 	}
 
-	// fetched w/ prices, called on the io thread
 	// io thread
 	public void onPriceStatus(Consumer<String> listener) {
 		priceStatus = listener;
 	}
 
+	// "Bazaar prices failed: IOException", newest fetch only. null = none
+	public String lastPriceFailure() {
+		PriceFeed now = feed;
+		return now == null ? null : now.lastFailure();
+	}
+
+	// fetched w/ prices, called on the io thread
 	public void onElection(Consumer<JsonObject> listener) {
 		election = listener;
 	}

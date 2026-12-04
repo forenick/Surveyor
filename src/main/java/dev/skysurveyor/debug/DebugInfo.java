@@ -1,10 +1,12 @@
 package dev.skysurveyor.debug;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.function.BiFunction;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -33,39 +35,30 @@ public final class DebugInfo {
 
 	// "money.gemTier: fine", config.jsons own shape
 	public static List<String> changedSettings(JsonObject now, JsonObject defaults) {
-		List<String> changed = new ArrayList<>();
-		for (Map.Entry<String, JsonElement> section : now.entrySet()) {
-			JsonElement old = defaults.get(section.getKey());
-			if (section.getValue().isJsonObject() && old != null && old.isJsonObject()) {
-				for (Map.Entry<String, JsonElement> value : section.getValue().getAsJsonObject().entrySet()) {
-					if (!Objects.equals(old.getAsJsonObject().get(value.getKey()), value.getValue())) {
-						changed.add(section.getKey() + "." + value.getKey() + ": " + value.getValue());
-					}
-				}
-			} else if (!Objects.equals(old, section.getValue())) {
-				// f.e. pb list, the whole thing
-				changed.add(section.getKey() + ": changed");
-			}
-		}
-		return changed;
+		return diff(defaults, now, (old, value) -> String.valueOf(value));
 	}
 
-	// "money.gemTier: "fine" -> "flawless"", for the event log. whole sections just say changed
+	// "money.gemTier: "fine" -> "flawless"", for the event log
 	public static List<String> changes(JsonObject before, JsonObject after) {
+		return diff(before, after, (a, b) -> a + " -> " + b);
+	}
+
+	// whole non-object sections (f.e. pb list) just say changed
+	private static List<String> diff(JsonObject before, JsonObject after, BiFunction<JsonElement, JsonElement, String> shown) {
 		List<String> changed = new ArrayList<>();
-		java.util.Set<String> sections = new java.util.LinkedHashSet<>(before.keySet());
-		sections.addAll(after.keySet());
+		Set<String> sections = new LinkedHashSet<>(after.keySet());
+		sections.addAll(before.keySet());
 		for (String section : sections) {
 			JsonElement old = before.get(section);
 			JsonElement now = after.get(section);
 			if (Objects.equals(old, now)) continue;
 			if (old != null && now != null && old.isJsonObject() && now.isJsonObject()) {
-				java.util.Set<String> keys = new java.util.LinkedHashSet<>(old.getAsJsonObject().keySet());
-				keys.addAll(now.getAsJsonObject().keySet());
+				Set<String> keys = new LinkedHashSet<>(now.getAsJsonObject().keySet());
+				keys.addAll(old.getAsJsonObject().keySet());
 				for (String key : keys) {
 					JsonElement a = old.getAsJsonObject().get(key);
 					JsonElement b = now.getAsJsonObject().get(key);
-					if (!Objects.equals(a, b)) changed.add(section + "." + key + ": " + a + " -> " + b);
+					if (!Objects.equals(a, b)) changed.add(section + "." + key + ": " + shown.apply(a, b));
 				}
 			} else {
 				changed.add(section + ": changed");

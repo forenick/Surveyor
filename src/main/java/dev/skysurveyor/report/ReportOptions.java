@@ -2,6 +2,7 @@ package dev.skysurveyor.report;
 
 import java.util.List;
 
+import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.report.ReportText.Section;
 
 // what the player picked on the report screen. not saved
@@ -66,7 +67,7 @@ public record ReportOptions(About about, String note, Long session, boolean mods
 
 	// one line, no § codes, not too long
 	public static String cleanNote(String note) {
-		String clean = note == null ? "" : note.replaceAll("§.?", "").replaceAll("\\p{Cntrl}", " ").strip();
+		String clean = note == null ? "" : TextPatterns.strip(note).replaceAll("\\p{Cntrl}", " ").strip();
 		return clean.length() > NOTE_MAX ? clean.substring(0, NOTE_MAX) : clean;
 	}
 }
