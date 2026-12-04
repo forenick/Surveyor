@@ -111,7 +111,10 @@ public final class LiveBadges {
 		String fetched;
 		try {
 			fetched = fetch(version);
-			list = BadgeList.parse(fetched);
+			BadgeList fromMain = BadgeList.parse(fetched);
+			// older than the jar's (an alpha b4 its release), keep the jar's
+			if (fromMain.updated().compareTo(list.updated()) < 0) return;
+			list = fromMain;
 		} catch (IOException | RuntimeException e) {
 			// not on main until a release, quiet
 			LOGGER.info("Badge list not fetched ({}), using {}", e.toString(), cached != null ? "the cache" : "the built-in one");

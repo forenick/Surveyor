@@ -166,9 +166,10 @@ public final class LiveJournal {
 	public Boolean togglePause() {
 		long now = System.currentTimeMillis();
 		if (!pauses.manual() && journal.activeSession(now) == null) return null;
-		boolean paused = pauses.toggle(now);
+		pauses.toggle(now);
+		// spawn pause holds w/ manual off
 		if (pauses.paused()) journal.keepAlive(now);
-		return paused;
+		return pauses.paused();
 	}
 
 	// client thread

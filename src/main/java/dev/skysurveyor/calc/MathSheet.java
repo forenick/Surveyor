@@ -926,7 +926,7 @@ public final class MathSheet {
 		yourLine(lines, NumberId.STEP_MOVES, "× one player's measured time per move", "");
 		yourLine(lines, NumberId.SETUP, "entry to the 1st gem block, middle", mined);
 		yourLine(lines, NumberId.BOOST, "time in Mining Speed Boost ÷ mining time, middle", mined);
-		yourLine(lines, NumberId.LAPIS_LOOT, "average loot per Lapis corpse, Pristine out, from " + Learner.MIN_CORPSES, range);
+		yourLine(lines, NumberId.LAPIS_LOOT, "average loot per Lapis corpse, Pristine out, from " + Learner.MIN_CORPSES, every);
 		yourLine(lines, NumberId.OTHER, "Glossy, Scrap, Fossil Essence and the rest ÷ minutes inside, middle" + state, mined);
 		lines.add(new Sub("Your gear"));
 		for (int strength : data.strengths()) {

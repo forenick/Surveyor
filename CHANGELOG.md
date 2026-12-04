@@ -4,6 +4,14 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.51
+- Fixed Back after mining and Time per skip leaving out trips with a stop on the Base Camp spawn.
+- Fixed Reset all staying on the Calculator tab after changing Yellow up to.
+- Fixed idle time before a pause not counting as a break after a restart.
+- Fixed a consumable timer sometimes ending early when two run out together.
+- Fixed /sv pause saying the session goes on while still paused on the spawn.
+- Small Calculator math screen and badge fixes.
+
 ### 0.28.0-alpha.50
 - Small speed-ups in the journal, Calculator and math screen.
 

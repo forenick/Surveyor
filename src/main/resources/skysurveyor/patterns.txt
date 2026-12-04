@@ -51,6 +51,8 @@ loot.end               ^▬+$
 loot.key_saved         ^LUCKY! Your Resourceful perk saved your key from being consumed!$
 # corpse powder, not a real item
 loot.powder            ^Glacite Powder$
+# corpse loot book, bz id ENCHANTMENT_ICE_COLD_1 ("Enchanted Book (Ice Cold I)")
+loot.book              ^Enchanted Book \((?<enchant>.+) (?<level>[IVX]+)\)$
 
 scoreboard.cold        ^Cold: (?<cold>-?\d+)❄$
 campfire.placed        ^You placed a Portable Campfire!$

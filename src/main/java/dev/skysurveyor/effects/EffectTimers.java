@@ -104,7 +104,8 @@ public final class EffectTimers {
 		if (footer == null) return;
 		correctAll(footer.shown(), now);
 		Integer count = footer.count();
-		if (count != null && footerCount != null && count < footerCount) ended(footerCount - count, footer.shown().keySet());
+		// widget counts the same end, once is enough
+		if (count != null && footerCount != null && count < footerCount && widgetCount == null) ended(footerCount - count, footer.shown().keySet());
 		if (count != null) footerCount = count;
 	}
 

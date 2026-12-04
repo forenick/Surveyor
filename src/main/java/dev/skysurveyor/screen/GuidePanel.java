@@ -809,7 +809,8 @@ final class GuidePanel {
 	}
 
 	private static boolean anyTyped(YourNumbers yours) {
-		return yours.numbers().values().stream().anyMatch(n -> n.source() == Source.SET)
+		// yellow up to lives in settings, reset all keeps it
+		return yours.numbers().entrySet().stream().anyMatch(e -> !e.getKey().inSettings() && e.getValue().source() == Source.SET)
 				|| yours.layouts().values().stream().anyMatch(l -> l.efficiency().source() == Source.SET || l.route().source() == Source.SET);
 	}
 
