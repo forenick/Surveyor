@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.66
+- Calculator: Leaving is worth, Worth mining, Mining adds, Mining Fiesta, the campfire line, your last shafts and the colour legend are now one box beside the list
+- HUD box titles are no longer bold by default, the Bold button still makes them bold
+- The Spawn box's values and the shaft summary toast's title are no longer bold
+
 ### 0.28.0-alpha.65
 - The Stats tab's mined count uses the Calculator's rule (no metal shafts, needs an efficiency record)
 

@@ -1452,7 +1452,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		row.child(color);
 		boolean bold = box.titleBoldOrDefault();
 		ButtonComponent boldButton = button((bold ? "§e" : "§f") + "§lB", b -> {
-			box.titleBold = bold ? false : null;
+			box.titleBold = bold ? null : true;
 			rebuildPanel();
 		});
 		boldButton.verticalSizing(Sizing.fixed(CHOICE));
