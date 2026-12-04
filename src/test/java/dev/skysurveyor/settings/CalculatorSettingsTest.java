@@ -70,7 +70,7 @@ class CalculatorSettingsTest {
 		assertFalse(ConfigFile.GSON.toJsonTree(folded.withFolded("routes", false)).getAsJsonObject().has("folded"));
 	}
 
-	// titles till 0.28.0-alpha.50, ids since alpha.51. unknown kept, odd skipped, a title + its id = once
+	// titles till 0.28.0-alpha.51, ids since alpha.52. unknown kept, odd skipped, a title + its id = once
 	@Test
 	void foldedTitlesComeBackAsIds() {
 		JsonObject json = JsonParser.parseString("{\"folded\": [\"How you play\", \"Your gear\", \"Your shafts\", \"Efficiency per layout\","

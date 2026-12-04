@@ -7,53 +7,53 @@ import dev.skysurveyor.util.Format;
 
 // keys saved in config.json, never rename
 public enum NumberId {
-	SPAWN("spawn", "Average spawn", Segment.PLAY, Kind.SECONDS, "Mining time per shaft you spawn. The middle of your spawn times, so a slow session doesn't steer it. The HUD shows the average"),
-	NOT_MINING("not_mining", "Time per skip", Segment.PLAY, Kind.SECONDS,
+	SPAWN("spawn", "Average spawn", Segment.PLAY, Kind.SECONDS, Sample.RANGE, Place.PAGE, "Mining time per shaft you spawn. The middle of your spawn times, so a slow session doesn't steer it. The HUD shows the average"),
+	NOT_MINING("not_mining", "Time per skip", Segment.PLAY, Kind.SECONDS, Sample.RANGE, Place.PAGE,
 			"What a skipped shaft costs on top of the spawn: going in, looking around and back to your spot"),
-	BACK_MINED("back_mined", "Back after mining", Segment.PLAY, Kind.SECONDS,
+	BACK_MINED("back_mined", "Back after mining", Segment.PLAY, Kind.SECONDS, Sample.RANGE, Place.PAGE,
 			"Time from leaving a shaft you mined until you mine in the tunnels again"),
-	COINS_PER_SPAWN("coins_per_spawn", "Coins per spawn", Segment.PLAY, Kind.COINS, "Coins you mine in the tunnels while spawning a shaft"),
-	EFFICIENCY("efficiency", "Efficiency", Segment.PLAY, Kind.PERCENT,
+	COINS_PER_SPAWN("coins_per_spawn", "Coins per spawn", Segment.PLAY, Kind.COINS, Sample.RANGE, Place.PAGE, "Coins you mine in the tunnels while spawning a shaft"),
+	EFFICIENCY("efficiency", "Efficiency", Segment.PLAY, Kind.PERCENT, Sample.MINED, Place.PAGE,
 			"Blocks you break against nonstop mining, from your first gem block. The HUD's Efficiency"),
-	STEP_CLOSE("step_close", "Step cost, close blocks", Segment.PLAY, Kind.FACTOR,
+	STEP_CLOSE("step_close", "Step cost, close blocks", Segment.PLAY, Kind.FACTOR, Sample.TYPED_ONLY, Place.PAGE_WHEN_SET,
 			"Time from one gem block to the next one close by, against one player's measured time. Lower is faster. Sets the "
 					+ "efficiency of layouts you haven't mined enough yet"),
-	STEP_MOVES("step_moves", "Step cost, moves", Segment.PLAY, Kind.FACTOR,
+	STEP_MOVES("step_moves", "Step cost, moves", Segment.PLAY, Kind.FACTOR, Sample.TYPED_ONLY, Place.PAGE_WHEN_SET,
 			"The same for moves, a step of over 6 blocks. Lower is faster"),
-	SETUP("setup", "Setup", Segment.PLAY, Kind.SECONDS, "Time in a shaft before your first gem block: corpses, mobs, getting ready"),
-	BOOST("boost", "Boost time", Segment.PLAY, Kind.PERCENT, "Share of your mining time in Mining Speed Boost"),
-	LAPIS_LOOT("lapis_loot", "Lapis corpse loot", Segment.PLAY, Kind.COINS, "What a Lapis corpse's loot sells for, Pristine not counted"),
-	OTHER("other", "Other drops a minute", Segment.PLAY, Kind.COINS,
+	SETUP("setup", "Setup", Segment.PLAY, Kind.SECONDS, Sample.MINED, Place.PAGE, "Time in a shaft before your first gem block: corpses, mobs, getting ready"),
+	BOOST("boost", "Boost time", Segment.PLAY, Kind.PERCENT, Sample.MINED, Place.PAGE, "Share of your mining time in Mining Speed Boost"),
+	LAPIS_LOOT("lapis_loot", "Lapis corpse loot", Segment.PLAY, Kind.COINS, Sample.EVERY_SHAFT, Place.PAGE, "What a Lapis corpse's loot sells for, Pristine not counted"),
+	OTHER("other", "Other drops a minute", Segment.PLAY, Kind.COINS, Sample.MINED, Place.PAGE,
 			"Coins a minute in a shaft from everything but gems: Glossy Gemstones, Suspicious Scrap, Fossil Essence, mob drops, ores"),
-	TICKS_4000("ticks_4000", "Ticks on Jasper and BP9 gems", Segment.GEAR, Kind.TICKS,
+	TICKS_4000("ticks_4000", "Ticks on Jasper and BP9 gems", Segment.GEAR, Kind.TICKS, Sample.MINED, Place.PAGE,
 			"Ticks a Jasper, Onyx, Peridot, Citrine or Aquamarine block takes you, out of Mining Speed Boost"),
-	TICKS_3500("ticks_3500", "Ticks on Topaz", Segment.GEAR, Kind.TICKS, "Ticks a Topaz block takes you, out of Mining Speed Boost"),
-	TICKS_3000("ticks_3000", "Ticks on BP7 gems", Segment.GEAR, Kind.TICKS,
+	TICKS_3500("ticks_3500", "Ticks on Topaz", Segment.GEAR, Kind.TICKS, Sample.MINED, Place.PAGE, "Ticks a Topaz block takes you, out of Mining Speed Boost"),
+	TICKS_3000("ticks_3000", "Ticks on BP7 gems", Segment.GEAR, Kind.TICKS, Sample.MINED, Place.PAGE,
 			"Ticks an Amber, Sapphire, Amethyst, Jade or Opal block takes you, out of Mining Speed Boost"),
-	TICKS_2500("ticks_2500", "Ticks on Ruby", Segment.GEAR, Kind.TICKS, "Ticks a Ruby block takes you, out of Mining Speed Boost"),
-	BOOST_TICKS("boost_ticks", "Ticks in boost", Segment.GEAR, Kind.TICKS, "Ticks a Jasper or BP9 gem block takes you in Mining Speed Boost"),
+	TICKS_2500("ticks_2500", "Ticks on Ruby", Segment.GEAR, Kind.TICKS, Sample.MINED, Place.PAGE, "Ticks a Ruby block takes you, out of Mining Speed Boost"),
+	BOOST_TICKS("boost_ticks", "Ticks in boost", Segment.GEAR, Kind.TICKS, Sample.MINED, Place.PAGE, "Ticks a Jasper or BP9 gem block takes you in Mining Speed Boost"),
 	// renamed 12-03, not the stat of that name
-	SPREAD("spread", "Spread blocks", Segment.GEAR, Kind.PERCENT,
+	SPREAD("spread", "Spread blocks", Segment.GEAR, Kind.PERCENT, Sample.MINED, Place.PAGE,
 			"Extra blocks Gemstone Spread breaks for you, as a share of your own. Not the stat: it depends on the veins too"),
-	GEMS_PER_BLOCK("gems_per_block", "Gems per block", Segment.GEAR, Kind.ROUGH,
+	GEMS_PER_BLOCK("gems_per_block", "Gems per block", Segment.GEAR, Kind.ROUGH, Sample.MINED, Place.PAGE,
 			"Rough gems a block drops for you, before Pristine. Goes up with Mining Fortune and the Mining Fiesta"),
 	// share of gems that drop flawed = pristine (review 12-03)
-	FLAWED("flawed", "Pristine", Segment.GEAR, Kind.PERCENT,
+	FLAWED("flawed", "Pristine", Segment.GEAR, Kind.PERCENT, Sample.MINED, Place.PAGE,
 			"Your Pristine in a shaft before any corpse is looted: the share of your gems that drop Flawed. Each looted corpse adds 1"),
-	FREEZE("freeze", "Freeze after", Segment.SHAFTS, Kind.SECONDS, "Time in a shaft until you freeze, no campfire"),
-	CAMPFIRE("campfire", "Campfire adds", Segment.SHAFTS, Kind.SECONDS, "Time one campfire adds, from your freeze time. A 2nd adds less"),
-	SPAWN_GEM("spawn_gem", "Shafts of your spawn gem", Segment.SHAFTS, Kind.PERCENT, "How many of your shafts are the gem you mine to spawn them"),
-	EXTRA_CORPSE("extra_corpse", "Extra corpse chance", Segment.SHAFTS, Kind.PERCENT, "Share of your shafts with an extra corpse"),
-	LAPIS_SHARE("lapis_share", "Lapis share", Segment.SHAFTS, Kind.PERCENT, "Share of your corpses that are Lapis"),
-	KEY_LOOT("key_loot", "Key corpse loot", Segment.SHAFTS, Kind.COINS,
+	FREEZE("freeze", "Freeze after", Segment.SHAFTS, Kind.SECONDS, Sample.MINED, Place.PAGE, "Time in a shaft until you freeze, no campfire"),
+	CAMPFIRE("campfire", "Campfire adds", Segment.SHAFTS, Kind.SECONDS, Sample.MINED, Place.HOVER, "Time one campfire adds, from your freeze time. A 2nd adds less"),
+	SPAWN_GEM("spawn_gem", "Shafts of your spawn gem", Segment.SHAFTS, Kind.PERCENT, Sample.RANGE, Place.PAGE, "How many of your shafts are the gem you mine to spawn them"),
+	EXTRA_CORPSE("extra_corpse", "Extra corpse chance", Segment.SHAFTS, Kind.PERCENT, Sample.EVERY_SHAFT, Place.PAGE, "Share of your shafts with an extra corpse"),
+	LAPIS_SHARE("lapis_share", "Lapis share", Segment.SHAFTS, Kind.PERCENT, Sample.EVERY_SHAFT, Place.PAGE_WHEN_SET, "Share of your corpses that are Lapis"),
+	KEY_LOOT("key_loot", "Key corpse loot", Segment.SHAFTS, Kind.COINS, Sample.RANGE, Place.PAGE,
 			"What an Umber or Tungsten corpse's loot is worth on average, Pristine not counted. Change it in Settings, Journal"),
-	EXTRA_ROLL("extra_roll", "Extra loot roll", Segment.SHAFTS, Kind.PERCENT,
+	EXTRA_ROLL("extra_roll", "Extra loot roll", Segment.SHAFTS, Kind.PERCENT, Sample.EVERY_SHAFT, Place.PAGE,
 			"Share of your corpses with a +1 bonus drop: Gifts from the Departed and corpse milestones"),
 	// in settings since 0.28.0-alpha.41, the key stays
-	CLOSE_CALL("close_call", "Yellow up to", Segment.SHAFTS, Kind.COINS,
+	CLOSE_CALL("close_call", "Yellow up to", Segment.SHAFTS, Kind.COINS, Sample.TYPED_ONLY, Place.SETTINGS,
 			"A gain from 0 up to this shows yellow: worth a little, mine it or skip it. The HUD's Shaft gain and Campfire gain "
 					+ "colours are set in Edit HUD"),
-	KEY_CLOSE_CALL("key_close_call", "Yellow up to, on keys", Segment.SHAFTS, Kind.COINS, "A key corpse gain from 0 up to this shows yellow");
+	KEY_CLOSE_CALL("key_close_call", "Yellow up to, on keys", Segment.SHAFTS, Kind.COINS, Sample.TYPED_ONLY, Place.SETTINGS, "A key corpse gain from 0 up to this shows yellow");
 
 	public enum Segment {
 		// fold id saved in config.json, never rename
@@ -88,17 +88,44 @@ public enum NumberId {
 		FACTOR
 	}
 
+	// where the tracked value comes from
+	public enum Sample {
+		// the range at the top
+		RANGE,
+		// newest mined shafts (Input.minedShafts), else the range. campfire = freeze's
+		MINED,
+		// all time, whatever the range
+		EVERY_SHAFT,
+		// never tracked
+		TYPED_ONLY
+	}
+
+	// where it shows
+	public enum Place {
+		PAGE,
+		// step costs, lapis share: only while typed so u can undo (nick 12-03)
+		PAGE_WHEN_SET,
+		// campfire, in freeze after's hover
+		HOVER,
+		// yellow up to, settings journal
+		SETTINGS
+	}
+
 	private final String key;
 	private final String displayName;
 	private final Segment segment;
 	private final Kind kind;
+	private final Sample sample;
+	private final Place place;
 	private final String description;
 
-	NumberId(String key, String displayName, Segment segment, Kind kind, String description) {
+	NumberId(String key, String displayName, Segment segment, Kind kind, Sample sample, Place place, String description) {
 		this.key = key;
 		this.displayName = displayName;
 		this.segment = segment;
 		this.kind = kind;
+		this.sample = sample;
+		this.place = place;
 		this.description = description;
 	}
 
@@ -122,9 +149,17 @@ public enum NumberId {
 		return description;
 	}
 
-	// settings, journal, not on the calculator page
-	public boolean inSettings() {
-		return this == CLOSE_CALL || this == KEY_CLOSE_CALL;
+	public Sample sample() {
+		return sample;
+	}
+
+	public Place place() {
+		return place;
+	}
+
+	// a row on the calculator page
+	public boolean onPage(boolean typed) {
+		return place == Place.PAGE || place == Place.PAGE_WHEN_SET && typed;
 	}
 
 	// campfire follows the freeze time

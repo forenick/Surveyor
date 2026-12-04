@@ -342,7 +342,7 @@ class OldConfigTest {
 					if (Layouts.movedCrystalKey(key) != null) typed.remove(key);
 				}
 			}
-			// folded titles (alpha.42 to alpha.50) come back as ids
+			// folded titles (alpha.42 to alpha.51) come back as ids
 			if (kept.has("calculator") && kept.getAsJsonObject("calculator").has("folded")) {
 				JsonArray ids = new JsonArray();
 				kept.getAsJsonObject("calculator").getAsJsonArray("folded").forEach(e -> ids.add(FOLDED_IDS.getOrDefault(e.getAsString(), e.getAsString())));

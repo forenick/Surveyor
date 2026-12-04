@@ -810,7 +810,7 @@ final class GuidePanel {
 
 	private static boolean anyTyped(YourNumbers yours) {
 		// yellow up to lives in settings, reset all keeps it
-		return yours.numbers().entrySet().stream().anyMatch(e -> !e.getKey().inSettings() && e.getValue().source() == Source.SET)
+		return yours.numbers().entrySet().stream().anyMatch(e -> e.getKey().place() != NumberId.Place.SETTINGS && e.getValue().source() == Source.SET)
 				|| yours.layouts().values().stream().anyMatch(l -> l.efficiency().source() == Source.SET || l.route().source() == Source.SET);
 	}
 
@@ -1055,12 +1055,8 @@ final class GuidePanel {
 		return row(name, value, num, Layouts::parseRoute, "a block count, like 784", Layouts.routeKey(layout), false, false, width, index, lines);
 	}
 
-	// step costs: nobody knows theirs, the level does that job. shown while typed so u can undo (nick 12-03)
-	// lapis share: a game rate. campfire adds: in freeze after's hover. yellow up to: settings (nick 12-03)
 	private static boolean onPage(NumberId id, YourNumbers yours) {
-		if (id.inSettings() || id == NumberId.CAMPFIRE) return false;
-		boolean hidden = id == NumberId.STEP_CLOSE || id == NumberId.STEP_MOVES || id == NumberId.LAPIS_SHARE;
-		return !hidden || yours.num(id).source() == Source.SET;
+		return id.onPage(yours.num(id).source() == Source.SET);
 	}
 
 	// "The route's: 70.9% × your 98%", level not his = just the route
@@ -1429,12 +1425,12 @@ final class GuidePanel {
 					lines.add("§8Yours " + id.format(num.tracked()) + " " + basis(num, false) + ",");
 					lines.add("§8the starting value " + id.format(mix.start()) + " fills the rest until " + mix.full());
 				}
-				if (Learner.fromEveryShaft(id)) lines.add("§8From every shaft you have, whatever the range");
+				if (id.sample() == NumberId.Sample.EVERY_SHAFT) lines.add("§8From every shaft you have, whatever the range");
 				FreezeClock.Prior cold = id == NumberId.FREEZE ? Surveyor.GUIDE.cachedFreeze() : null;
 				if (cold != null) {
 					lines.add("§8" + (minedShafts() > 0 ? "Your newest" : "Your") + " shafts that got cold enough:");
 					lines.add("§8" + cold.mix());
-				} else if (Learner.fromMinedShafts(id) && minedShafts() > 0) {
+				} else if (id.sample() == NumberId.Sample.MINED && minedShafts() > 0) {
 					lines.add("§8Your newest mined shafts, whatever the range");
 				}
 			}

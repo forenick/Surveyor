@@ -21,7 +21,7 @@ import dev.skysurveyor.journal.StatsRange;
 // range since 0.27.0-alpha.39, missing or odd = last 5 sessions
 // spawnGem since 0.28.0-alpha.22, gem code u picked, missing = tracked
 // folded since 0.28.0-alpha.42, panels folded on the calculator tab. missing or null = all open
-// titles till alpha.50, ids since alpha.51, never rename: play gear shafts layouts routes past
+// titles till alpha.51, ids since alpha.52, never rename: play gear shafts layouts routes past
 public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, MinedShafts minedShafts, StatsRange range, String spawnGem,
 		List<String> folded) {
 	// wiki table, nick 11-25 (research/16). newest 5, nick 11-27. ur play changes, so recent sessions
@@ -100,7 +100,7 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 				JournalSettings.range(json.getAsJsonObject().get("range"), DEFAULTS.range), spawnGem, folded(json.getAsJsonObject().get("folded")));
 	}
 
-	// what alpha.42 to alpha.50 saved
+	// what alpha.42 to alpha.51 saved
 	private static final Map<String, String> FOLDED_TITLES = Map.of("How you play", "play", "Your gear", "gear", "Your shafts", "shafts",
 			"Efficiency per layout", "layouts", "Route blocks per layout", "routes", "Past shafts", "past");
 
@@ -136,7 +136,7 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 		// the gem pick is set by you too. yellow up to lives in settings, its own reset
 		Map<String, Double> kept = new LinkedHashMap<>();
 		for (NumberId id : NumberId.values()) {
-			if (id.inSettings() && typed.containsKey(id.key())) kept.put(id.key(), typed.get(id.key()));
+			if (id.place() == NumberId.Place.SETTINGS && typed.containsKey(id.key())) kept.put(id.key(), typed.get(id.key()));
 		}
 		return new CalculatorSettings(kept, keyLoot, minedShafts, range, null, folded);
 	}
