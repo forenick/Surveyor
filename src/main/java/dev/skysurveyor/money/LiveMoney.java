@@ -285,8 +285,26 @@ public final class LiveMoney {
 	// report: todays prices + fetched names the coins asked for, any thread
 	public Valuation recording(Map<String, ItemPrice> prices, Map<String, String> names) {
 		PriceBook book = book();
+		return new Valuation(book.isEmpty() ? null : recorded(book, prices), settings(), recordedIds(names));
+	}
+
+	// report: same for the calculator. null = no prices yet
+	public PriceRules recordingRules(Map<String, ItemPrice> prices, Map<String, String> names) {
+		PriceBook book = book();
+		return book.isEmpty() ? null : new PriceRules(recorded(book, prices), settings(), recordedIds(names), TextPatterns.defaults());
+	}
+
+	private static ShaftValue.Prices recorded(PriceBook book, Map<String, ItemPrice> prices) {
+		return id -> {
+			ItemPrice price = book.get(id);
+			if (price != null) prices.put(id, price);
+			return price;
+		};
+	}
+
+	private ItemIds recordedIds(Map<String, String> names) {
 		Map<String, String> fetched = feed == null ? Map.of() : feed.names();
-		ItemIds ids = ItemIds.bundled(new AbstractMap<>() {
+		return ItemIds.bundled(new AbstractMap<>() {
 			@Override
 			public String get(Object name) {
 				String id = fetched.get(name);
@@ -299,12 +317,6 @@ public final class LiveMoney {
 				return fetched.entrySet();
 			}
 		});
-		ShaftValue.Prices today = id -> {
-			ItemPrice price = book.get(id);
-			if (price != null) prices.put(id, price);
-			return price;
-		};
-		return new Valuation(book.isEmpty() ? null : today, settings(), ids);
 	}
 
 	public boolean usesSavedPrices(JournalEntry entry) {

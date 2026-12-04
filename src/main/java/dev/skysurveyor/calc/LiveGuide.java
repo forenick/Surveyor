@@ -15,11 +15,8 @@ import java.util.stream.Collectors;
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.data.Patches;
-import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.JournalEntry;
-import dev.skysurveyor.journal.JournalStats;
-import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.LiveJournal;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.StatsRange;
@@ -34,8 +31,6 @@ import dev.skysurveyor.util.Guard;
 public final class LiveGuide {
 	// display choice
 	private static final long AGE_MILLIS = 3_600_000;
-	// item id, rec 2026-11-22_14-07-41 (held item)
-	private static final String GLOSSY = "GLOSSY_GEMSTONE";
 
 	private final ExecutorService worker = Executors.newSingleThreadExecutor(task -> {
 		Thread thread = new Thread(task, "Surveyor guide");
@@ -109,6 +104,11 @@ public final class LiveGuide {
 		return last == null ? null : FreezeClock.guidePrior(last.numbers, last.journalCold);
 	}
 
+	// no rebuild. what the last build read, for a report. null = not built
+	public GuideRun.Setup cachedSetup() {
+		return last == null ? null : last.setup;
+	}
+
 	// no rebuild. DONE = nothing missing or not built
 	public GuideProgress cachedProgress() {
 		return last == null ? GuideProgress.DONE : last.progress;
@@ -131,12 +131,12 @@ public final class LiveGuide {
 
 	// all read on the client thread, worker only reads this
 	private record Snapshot(Inputs inputs, long millis, List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks,
-			PriceRules rules, long patchStart) {
+			PriceRules rules, GuideRun.Setup setup) {
 	}
 
 	// journalCold = FreezeClock.prior of every entry, null = no cold shafts
 	private record Built(YourNumbers numbers, ShaftModel.Guide guide, PastShafts.Check past, Set<String> measured, GuideProgress progress,
-			Double journalCold) {
+			Double journalCold, GuideRun.Setup setup) {
 	}
 
 	// cheap if nothing changed, the build runs on the worker
@@ -153,8 +153,9 @@ public final class LiveGuide {
 		boolean aged = settings.range() == StatsRange.LAST_7_DAYS && millis - builtAt >= AGE_MILLIS;
 		if (!aged && now.equals(built)) return;
 		Patches.Patch patch = Patches.defaults().newest();
-		Snapshot snapshot = new Snapshot(now, millis, journal.entries(), journal.mining(0), journal.breaks(), Surveyor.MONEY.rules(),
+		GuideRun.Setup setup = new GuideRun.Setup(now.typed(), now.keyLoot(), now.range(), now.minedShafts(), now.spawnGem(), now.fiesta(), millis,
 				patch == null ? 0 : patch.startMillis());
+		Snapshot snapshot = new Snapshot(now, millis, journal.entries(), journal.mining(0), journal.breaks(), Surveyor.MONEY.rules(), setup);
 		LiveMoney money = Surveyor.MONEY;
 		pending = true;
 		try {
@@ -189,10 +190,9 @@ public final class LiveGuide {
 			valuedFirst = first;
 			valuedFirstMining = firstMining;
 		}
-		List<SessionSummary> sessions = JournalStats.sessions(s.entries(), s.mining(), s.breaks());
 		PriceRules rules = s.rules();
 		// containsKey bc null is kept too
-		Learner.Input input = new Learner.Input(in.range().sessions(sessions, s.millis()), entry -> {
+		GuideRun.Result run = GuideRun.run(s.entries(), s.mining(), s.breaks(), s.setup(), entry -> {
 			if (values.containsKey(entry)) return values.get(entry);
 			ShaftValue value = money.compute(entry);
 			values.put(entry, value);
@@ -202,18 +202,16 @@ public final class LiveGuide {
 			Double value = money.compute(entry);
 			outside.put(entry, value);
 			return value;
-		}, in.typed(), s.patchStart(), TextPatterns.defaults(), in.fiesta(), rules == null ? null : rules.sell(GLOSSY), s.entries(),
-				in.minedShafts(), in.spawnGem());
-		YourNumbers numbers = Learner.learn(input, GameData.defaults());
-		GuideProgress progress = GuideProgress.of(input, numbers, GameData.defaults());
-		if (rules != null) numbers = withKeyLoot(numbers, rules, in.keyLoot());
-		ShaftModel.Guide guide = run(numbers, rules);
+		}, rules);
+		YourNumbers numbers = run.numbers();
+		GuideProgress progress = GuideProgress.of(run.input(), run.learned(), GameData.defaults());
+		ShaftModel.Guide guide = run.guide();
 		// every shaft: layouts keep their own numbers whatever the range
 		Set<String> measured = s.entries().stream().filter(e -> Learner.mined(e, GameData.defaults())).map(JournalEntry::shaftType)
 				.collect(Collectors.toUnmodifiableSet());
 		// not all in values yet, the learner only prices the range
 		return new Built(numbers, guide, PastShafts.check(s.entries(), entry -> values.computeIfAbsent(entry, money::compute), guide, numbers,
-				GameData.defaults()), measured, progress, FreezeClock.prior(s.entries()));
+				GameData.defaults()), measured, progress, FreezeClock.prior(s.entries()), s.setup());
 	}
 
 	// null = no prices yet. key loot already picked (withKeyLoot)

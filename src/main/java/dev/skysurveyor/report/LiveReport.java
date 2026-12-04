@@ -11,6 +11,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.google.gson.JsonObject;
 import com.mojang.blaze3d.systems.DeviceInfo;
 import com.mojang.blaze3d.systems.GpuDevice;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -19,6 +20,7 @@ import net.minecraft.client.multiplayer.PlayerInfo;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.calc.FiestaText;
+import dev.skysurveyor.calc.GuideRun;
 import dev.skysurveyor.debug.Checks;
 import dev.skysurveyor.debug.DebugInfo;
 import dev.skysurveyor.debug.EventLog;
@@ -84,8 +86,13 @@ public final class LiveReport {
 
 	// everything read from the game + the mods live state, client thread
 	// from + to = the picked session, null = none
-	public record Gathered(String id, ReportOptions options, List<String> head, List<Section> sections, List<Part> parts, List<JournalEntry> older,
-			Scrub scrub, Long from, Long to) {
+	// others = the sessions besides the picked one, newest 1st. setup null = calculator not built
+	public record Gathered(String id, ReportOptions options, List<String> head, List<Section> sections, List<Part> parts, List<SessionSummary> others,
+			Scrub scrub, Long from, Long to, Calc calc) {
+	}
+
+	// what the calculator read + showed
+	public record Calc(GuideRun.Setup setup, JsonObject shown, List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks) {
 	}
 
 	// the text + what fit into it. io thread made it
@@ -122,7 +129,6 @@ public final class LiveReport {
 		List<SessionSummary> sessions = JournalStats.sessions(entries, mining, breaks);
 		Journal.Session active = Surveyor.JOURNAL.activeSession(now);
 		SessionSummary session = ReportParts.pick(sessions, options.session() != null ? options.session() : active == null ? null : active.id());
-		List<JournalEntry> older = List.of();
 		if (session == null) {
 			head.add("Session: none");
 		} else {
@@ -135,8 +141,6 @@ public final class LiveReport {
 			PriceBook book = Surveyor.MONEY.book();
 			parts.addAll(ReportParts.session(session, shown, new ReportParts.Prices(prices -> names -> Surveyor.MONEY.recording(prices, names),
 					book.bazaarAt(), book.binsAt(), book.isEmpty()), scrub));
-			long start = session.start();
-			older = entries.stream().filter(e -> e.sessionId() != session.id() && e.enteredAt() < start).toList();
 		}
 		sections.add(new Section("Marks", scrub(scrub, marks(session))));
 		sections.add(new Section("Calculator, as shown", scrub(scrub,
@@ -155,8 +159,11 @@ public final class LiveReport {
 		sections.add(ReportOptions.maybe(options.mods(), "Other mods (" + mods.size() + ")", mods));
 		List<String> overrides = TextPatterns.overrides();
 		if (!overrides.isEmpty()) parts.add(new Part("patterns", scrub.line(String.join("\n", overrides))));
-		return new Gathered(id, options, head, sections, parts, older, scrub, session == null ? null : session.start(),
-				session == null ? null : session.end());
+		List<SessionSummary> others = sessions.stream().filter(s -> session == null || s.id() != session.id()).toList();
+		Calc calc = new Calc(Surveyor.GUIDE.cachedSetup(), CalcView.data(Surveyor.GUIDE.cachedNumbers(), Surveyor.GUIDE.cachedGuide()), entries, mining,
+				breaks);
+		return new Gathered(id, options, head, sections, parts, others, scrub, session == null ? null : session.start(),
+				session == null ? null : session.end(), calc);
 	}
 
 	private static List<String> gear(Minecraft client, ZoneId zone) {
@@ -183,11 +190,24 @@ public final class LiveReport {
 		sections.add(versions, new Section("Files", files.isEmpty() ? List.of("none") : files));
 		sections.add(versions + 1, ReportOptions.maybe(gathered.options().recording(), "Recordings", recordings.lines()));
 		List<Part> parts = new ArrayList<>(gathered.parts());
+		Calc in = gathered.calc();
+		Part calc = ReportParts.calc(in.setup(), in.shown(), in.entries(), in.mining(), in.breaks(),
+				new ReportParts.CalcSource(Surveyor.MONEY::recording, Surveyor.MONEY::recordingRules, Surveyor.MONEY.book().isEmpty()), gathered.scrub());
+		// after prices, dropped before them when too big
+		if (calc != null) parts.add(Math.min(parts.size(), indexAfter(parts, "prices")), calc);
 		String hud = read(folder.resolve("hud.json"));
 		if (hud != null) parts.add(new Part("hud", gathered.scrub().json(hud)));
 		ReportText.Report report = new ReportText.Report(gathered.id(), gathered.head(), sections, parts, List.of());
-		report = ReportText.fit(ReportParts.withOlder(report, gathered.older(), gathered.scrub()), ReportText.MAX_BYTES);
+		report = ReportText.fit(ReportParts.withOthers(report, gathered.others(), gathered.scrub()), ReportText.MAX_BYTES);
 		return new Built(gathered, report, ReportText.text(report), recordings);
+	}
+
+	// 1 past the named part, else past config
+	private static int indexAfter(List<Part> parts, String name) {
+		for (int i = 0; i < parts.size(); i++) {
+			if (parts.get(i).name().equals(name)) return i + 1;
+		}
+		return parts.isEmpty() ? 0 : 1;
 	}
 
 	// io thread. the zip w/ the files whole, returns it

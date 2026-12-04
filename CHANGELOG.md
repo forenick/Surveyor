@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.68
+- Reports hold what the Calculator worked from and more of your past sessions
+
 ### 0.28.0-alpha.67
 - Reports have a Gear section: the tool you last mined with, armor, pet and the tab list's Stats lines, with a switch to leave it out
 

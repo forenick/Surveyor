@@ -5,16 +5,22 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 
+import dev.skysurveyor.calc.GuideRun;
+import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.MiningEntry;
+import dev.skysurveyor.journal.StatsRange;
 import dev.skysurveyor.money.ItemPrice;
+import dev.skysurveyor.money.PriceRules;
 import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.money.Valuation;
 import dev.skysurveyor.report.ReportText.Part;
@@ -24,8 +30,8 @@ import dev.skysurveyor.report.ReportText.Report;
 public final class ReportParts {
 	// same as journal.jsonl
 	static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
-	// display choice, older shafts only while room is left
-	private static final int MAX_OLDER = 300;
+	// display choice, other sessions only while room is left
+	private static final int MAX_SESSIONS = 200;
 
 	private ReportParts() {
 	}
@@ -75,16 +81,16 @@ public final class ReportParts {
 		return SessionView.of(session, values, outside, java.time.ZoneId.systemDefault());
 	}
 
-	// newest shafts before the session, as many as fit
-	public static Report withOlder(Report report, List<JournalEntry> older, Scrub scrub) {
-		if (older.isEmpty() || ReportText.bytes(ReportText.text(report)) >= ReportText.MAX_BYTES) return report;
-		List<JournalEntry> newest = older.subList(Math.max(0, older.size() - MAX_OLDER), older.size());
+	// whole sessions besides the picked one, newest 1st, as many as fit. the calculator reads every shaft
+	public static Report withOthers(Report report, List<SessionSummary> others, Scrub scrub) {
+		if (others.isEmpty() || ReportText.bytes(ReportText.text(report)) >= ReportText.MAX_BYTES) return report;
+		List<SessionSummary> newest = others.subList(0, Math.min(others.size(), MAX_SESSIONS));
 		int low = 0;
 		int high = newest.size();
 		Report best = report;
 		while (low < high) {
 			int count = (low + high + 1) / 2;
-			Report tried = plus(report, new Part("older", lines(scrub, newest.subList(newest.size() - count, newest.size()))));
+			Report tried = withSessions(report, newest.subList(0, count), scrub);
 			if (ReportText.bytes(ReportText.text(tried)) <= ReportText.MAX_BYTES) {
 				low = count;
 				best = tried;
@@ -93,6 +99,42 @@ public final class ReportParts {
 			}
 		}
 		return best;
+	}
+
+	// oldest 1st, like the files
+	private static Report withSessions(Report report, List<SessionSummary> newestFirst, Scrub scrub) {
+		Report out = plus(report, new Part("others", lines(scrub, StatsRange.flat(newestFirst, SessionSummary::entries))));
+		List<MiningEntry> mining = StatsRange.flat(newestFirst, SessionSummary::mining);
+		if (!mining.isEmpty()) out = plus(out, new Part("others-mining", lines(scrub, mining)));
+		List<BreakEntry> breaks = StatsRange.flat(newestFirst, SessionSummary::breaks);
+		if (!breaks.isEmpty()) out = plus(out, new Part("others-breaks", lines(scrub, breaks)));
+		return out;
+	}
+
+	// what the calculator read: setup, how many lines each file had, the prices + names it asked for, what it showed
+	public record CalcSource(BiFunction<Map<String, ItemPrice>, Map<String, String>, Valuation> valuation,
+			BiFunction<Map<String, ItemPrice>, Map<String, String>, PriceRules> rules, boolean empty) {
+	}
+
+	// null = calculator not built
+	public static Part calc(GuideRun.Setup setup, JsonObject shown, List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks,
+			CalcSource source, Scrub scrub) {
+		if (setup == null) return null;
+		Map<String, ItemPrice> prices = new TreeMap<>();
+		Map<String, String> names = new TreeMap<>();
+		Valuation valuation = source.valuation().apply(prices, names);
+		// run again only to see which prices it asks for
+		GuideRun.run(entries, mining, breaks, setup, valuation::value, valuation::value, source.rules().apply(prices, names));
+		JsonObject json = new JsonObject();
+		json.add("setup", GSON.toJsonTree(setup));
+		json.addProperty("shafts", entries.size());
+		json.addProperty("mining", mining.size());
+		json.addProperty("breaks", breaks.size());
+		json.addProperty("empty", source.empty());
+		json.add("prices", GSON.toJsonTree(prices));
+		json.add("names", GSON.toJsonTree(names));
+		if (shown != null) json.add("shown", shown);
+		return new Part("calc", scrub.json(GSON.toJson(json)));
 	}
 
 	private static Report plus(Report report, Part part) {

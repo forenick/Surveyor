@@ -122,12 +122,17 @@ public final class SessionView {
 
 	// "session.coins: shown 31.2M, again 39.6M". only what differs
 	public static List<String> diff(JsonObject shown, JsonObject again) {
+		return diff(shown, again, 1);
+	}
+
+	// floor = smallest gap that counts: 1 for coins + millis, less for the calculator's shares
+	public static List<String> diff(JsonObject shown, JsonObject again, double floor) {
 		List<String> out = new ArrayList<>();
-		diff("", shown, again, out);
+		diff("", shown, again, floor, out);
 		return out;
 	}
 
-	private static void diff(String path, JsonElement shown, JsonElement again, List<String> out) {
+	private static void diff(String path, JsonElement shown, JsonElement again, double floor, List<String> out) {
 		if (shown == null || shown.isJsonNull() || again == null || again.isJsonNull()) {
 			boolean shownNone = shown == null || shown.isJsonNull();
 			boolean againNone = again == null || again.isJsonNull();
@@ -136,7 +141,7 @@ public final class SessionView {
 		}
 		if (shown.isJsonObject() && again.isJsonObject()) {
 			for (String key : shown.getAsJsonObject().keySet()) {
-				diff(path.isEmpty() ? key : path + "." + key, shown.getAsJsonObject().get(key), again.getAsJsonObject().get(key), out);
+				diff(path.isEmpty() ? key : path + "." + key, shown.getAsJsonObject().get(key), again.getAsJsonObject().get(key), floor, out);
 			}
 			for (String key : again.getAsJsonObject().keySet()) {
 				// gson leaves nulls out of the json
@@ -148,13 +153,13 @@ public final class SessionView {
 			JsonArray a = shown.getAsJsonArray();
 			JsonArray b = again.getAsJsonArray();
 			if (a.size() != b.size()) out.add(path + ": shown " + a.size() + ", again " + b.size());
-			for (int i = 0; i < Math.min(a.size(), b.size()); i++) diff(path + "[" + i + "]", a.get(i), b.get(i), out);
+			for (int i = 0; i < Math.min(a.size(), b.size()); i++) diff(path + "[" + i + "]", a.get(i), b.get(i), floor, out);
 			return;
 		}
 		if (shown.isJsonPrimitive() && again.isJsonPrimitive() && shown.getAsJsonPrimitive().isNumber() && again.getAsJsonPrimitive().isNumber()) {
 			double x = shown.getAsDouble();
 			double y = again.getAsDouble();
-			if (Math.abs(x - y) > Math.max(1, SAME * Math.max(Math.abs(x), Math.abs(y)))) out.add(path + ": shown " + text(shown) + ", again " + text(again));
+			if (Math.abs(x - y) > Math.max(floor, SAME * Math.max(Math.abs(x), Math.abs(y)))) out.add(path + ": shown " + text(shown) + ", again " + text(again));
 			return;
 		}
 		if (!shown.equals(again)) out.add(path + ": shown " + text(shown) + ", again " + text(again));
@@ -165,7 +170,10 @@ public final class SessionView {
 		if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber()) {
 			double number = value.getAsDouble();
 			if (Math.abs(number) >= 10_000) return Coins.format(number);
-			return number == Math.rint(number) ? Long.toString((long) number) : Format.decimal(number);
+			if (number == Math.rint(number)) return Long.toString((long) number);
+			// shares + ticks, 4 digits
+			return Math.abs(number) < 10 ? new java.math.BigDecimal(number).round(new java.math.MathContext(4)).stripTrailingZeros().toPlainString()
+					: Format.decimal(number);
 		}
 		return value.toString();
 	}

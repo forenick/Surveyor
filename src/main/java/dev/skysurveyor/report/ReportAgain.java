@@ -3,6 +3,7 @@ package dev.skysurveyor.report;
 import java.lang.reflect.Type;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
@@ -12,6 +13,8 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.reflect.TypeToken;
 
+import dev.skysurveyor.calc.GuideRun;
+import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats;
@@ -19,6 +22,7 @@ import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.money.ItemIds;
 import dev.skysurveyor.money.ItemPrice;
+import dev.skysurveyor.money.PriceRules;
 import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.money.Valuation;
 import dev.skysurveyor.settings.LiveSettings;
@@ -68,6 +72,71 @@ public final class ReportAgain {
 			for (ShaftValue.Line line : value.unpriced()) unpriced.add(entry.shaftId() + " " + line.item() + " x" + Math.round(line.count()));
 		}
 		return new Result(settings, session, again, SessionView.diff(shown, again.view()), unpriced, missing);
+	}
+
+	// files = journal.jsonl etc from a zip, else empty: the text's own parts
+	public record Files(String journal, String mining, String breaks) {
+		public static final Files NONE = new Files(null, null, null);
+	}
+
+	// diff empty = same as shown. missing = why it couldnt run, numbers null then
+	public record Calc(List<String> diff, List<String> missing, JsonObject shown, JsonObject again, GuideRun.Setup setup, String from) {
+	}
+
+	public static Calc calc(ReportText.Parsed report, Files files) {
+		String part = report.parts().get("calc");
+		if (part == null) return new Calc(List.of(), List.of("no calc part (made before 0.28.0-alpha.68, calculator not worked out, or dropped for size)"),
+				null, null, null, null);
+		if (!report.parts().containsKey("config")) return new Calc(List.of(), List.of("no config part"), null, null, null, null);
+		JsonObject calc = JsonParser.parseString(part).getAsJsonObject();
+		JsonObject shown = calc.has("shown") ? calc.getAsJsonObject("shown") : null;
+		GuideRun.Setup setup = GSON.fromJson(calc.get("setup"), GuideRun.Setup.class);
+		int shafts = calc.get("shafts").getAsInt();
+		int miningCount = calc.get("mining").getAsInt();
+		int breakCount = calc.get("breaks").getAsInt();
+		List<JournalEntry> entries;
+		List<MiningEntry> mining;
+		List<BreakEntry> breaks;
+		String from;
+		if (files.journal() != null) {
+			// the zip was written later, the files may have grown since
+			entries = first(lines(files.journal(), JournalEntry.class), shafts);
+			mining = first(lines(files.mining() == null ? "" : files.mining(), MiningEntry.class), miningCount);
+			breaks = first(lines(files.breaks() == null ? "" : files.breaks(), BreakEntry.class), breakCount);
+			from = "the zip's files";
+		} else {
+			entries = joined(report, "others", "session", JournalEntry.class, Comparator.comparingLong(JournalEntry::enteredAt));
+			mining = joined(report, "others-mining", "mining", MiningEntry.class, Comparator.comparingLong(MiningEntry::at));
+			breaks = joined(report, "others-breaks", "breaks", BreakEntry.class, Comparator.comparingLong(BreakEntry::from));
+			from = "the text";
+		}
+		List<String> missing = new ArrayList<>();
+		// mining + breaks of sessions w/o a shaft never reach the calculator, so shafts only
+		if (entries.size() < shafts) missing.add(from + " has " + entries.size() + " of " + shafts + " shafts, the zip has them all");
+		if (!missing.isEmpty()) return new Calc(List.of(), missing, shown, null, setup, from);
+		Settings settings = LiveSettings.fromJson(JsonParser.parseString(report.parts().get("config")).getAsJsonObject());
+		Map<String, ItemPrice> today = GSON.fromJson(calc.get("prices"), PRICES);
+		ItemIds ids = ItemIds.bundled(GSON.fromJson(calc.get("names"), NAMES));
+		boolean empty = calc.get("empty").getAsBoolean();
+		Valuation valuation = new Valuation(empty ? null : today::get, settings.money(), ids);
+		PriceRules rules = empty ? null : new PriceRules(today::get, settings.money(), ids, TextPatterns.defaults());
+		GuideRun.Result run = GuideRun.run(entries, mining, breaks, setup, valuation::value, valuation::value, rules);
+		JsonObject again = CalcView.data(run.numbers(), run.guide());
+		List<String> diff = shown == null ? List.of("not shown: the calculator wasn't worked out yet when the report was made")
+				: SessionView.diff(shown, again, 1e-9);
+		return new Calc(diff, List.of(), shown, again, setup, from);
+	}
+
+	// sorted by time like the files. others = the sessions besides the picked one
+	private static <T> List<T> joined(ReportText.Parsed report, String others, String own, Class<T> type, Comparator<T> byTime) {
+		List<T> out = new ArrayList<>(lines(report.parts().getOrDefault(others, ""), type));
+		out.addAll(lines(report.parts().getOrDefault(own, ""), type));
+		out.sort(byTime);
+		return out;
+	}
+
+	private static <T> List<T> first(List<T> list, int count) {
+		return list.size() <= count ? list : list.subList(0, count);
 	}
 
 	static <T> List<T> lines(String text, Class<T> type) {

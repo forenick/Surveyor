@@ -4,6 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+
 import dev.skysurveyor.calc.NumberId;
 import dev.skysurveyor.calc.ShaftModel;
 import dev.skysurveyor.calc.YourNumbers;
@@ -52,6 +55,54 @@ public final class CalcView {
 					+ String.join(", ", gains) + (row.perFine() == null ? ", no price" : ""));
 		}
 		return lines;
+	}
+
+	// the same as data, for the reader's diff (SessionView.diff). null = not built
+	public static JsonObject data(YourNumbers numbers, ShaftModel.Guide guide) {
+		if (numbers == null) return null;
+		JsonObject json = new JsonObject();
+		if (numbers.spawnGem() != null) json.addProperty("spawnGem", numbers.spawnGem());
+		JsonObject nums = new JsonObject();
+		numbers.numbers().entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(entry -> {
+			YourNumbers.Num num = entry.getValue();
+			JsonObject one = new JsonObject();
+			put(one, "value", num.value());
+			one.addProperty("source", num.source().name());
+			if (num.tracked() != null) put(one, "tracked", num.tracked());
+			if (num.basis() > 0) {
+				one.addProperty("basis", num.basis());
+				one.addProperty("unit", num.unit());
+			}
+			nums.add(entry.getKey().name(), one);
+		});
+		json.add("numbers", nums);
+		if (numbers.level() != null) put(json, "level", numbers.level().value());
+		JsonObject layouts = new JsonObject();
+		numbers.layouts().forEach((layout, n) -> put(layouts, layout, n.efficiency().value()));
+		json.add("layouts", layouts);
+		if (guide == null) return json;
+		put(json, "leaving", guide.perHour(guide.leaving()));
+		put(json, "greenOnly", guide.perHour(guide.greenOnly()));
+		put(json, "skipAll", guide.perHour(guide.skipAll()));
+		put(json, "freeze", guide.freeze());
+		put(json, "campfire", guide.campfire());
+		JsonObject rows = new JsonObject();
+		for (ShaftModel.Row row : guide.rows()) {
+			JsonObject one = new JsonObject();
+			if (row.mineFrom() != null) one.addProperty("mineFrom", row.mineFrom());
+			JsonArray gains = new JsonArray();
+			// gson cant write NaN
+			row.lapis().forEach(shaft -> gains.add(Double.isFinite(shaft.gain()) ? shaft.gain() : null));
+			one.add("gains", gains);
+			rows.add(row.gem().name(), one);
+		}
+		json.add("rows", rows);
+		return json;
+	}
+
+	// gson cant write NaN, left out = none
+	private static void put(JsonObject json, String key, double value) {
+		if (Double.isFinite(value)) json.addProperty(key, value);
 	}
 
 	private static String source(YourNumbers.Source source) {

@@ -12,18 +12,24 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
 
+import dev.skysurveyor.calc.Fiesta;
+import dev.skysurveyor.calc.GuideRun;
+import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.MiningEntry;
+import dev.skysurveyor.journal.StatsRange;
 import dev.skysurveyor.money.ItemIds;
 import dev.skysurveyor.money.ItemPrice;
+import dev.skysurveyor.money.PriceRules;
 import dev.skysurveyor.money.Valuation;
 import dev.skysurveyor.recorder.NameMask;
 import dev.skysurveyor.report.ReportText.Part;
 import dev.skysurveyor.report.ReportText.Report;
 import dev.skysurveyor.report.ReportText.Section;
+import dev.skysurveyor.settings.CalculatorSettings.KeyLoot;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.Settings;
 
@@ -36,12 +42,17 @@ class ReportTest {
 	// nicks real files, written by 0.28.0-alpha.4
 	private static final Path SAVES = Path.of("src/test/resources/old-saves/0.28.0-alpha.4");
 	// made up, today's prices for whatever a shaft didnt save
-	private static final Map<String, ItemPrice> TODAY = Map.of("FINE_JADE_GEM", new ItemPrice(26_000.0, 28_000.0, null, 2_400.0),
-			"FLAWLESS_JADE_GEM", new ItemPrice(2_100_000.0, 2_400_000.0, null),
-			"GLOSSY_GEMSTONE", new ItemPrice(50_000.0, 55_000.0, null),
-			"SUSPICIOUS_SCRAP", new ItemPrice(140_000.0, 146_000.0, null),
-			"TUNGSTEN_KEY", new ItemPrice(2_600_000.0, 2_800_000.0, null),
-			"UMBER_KEY", new ItemPrice(2_900_000.0, 3_000_000.0, null));
+	private static final Map<String, ItemPrice> TODAY = Map.ofEntries(Map.entry("FINE_JADE_GEM", new ItemPrice(26_000.0, 28_000.0, null, 2_400.0)),
+			Map.entry("FLAWLESS_JADE_GEM", new ItemPrice(2_100_000.0, 2_400_000.0, null)),
+			Map.entry("GLOSSY_GEMSTONE", new ItemPrice(50_000.0, 55_000.0, null)),
+			Map.entry("SUSPICIOUS_SCRAP", new ItemPrice(140_000.0, 146_000.0, null)),
+			Map.entry("TUNGSTEN_KEY", new ItemPrice(2_600_000.0, 2_800_000.0, null)),
+			Map.entry("UMBER_KEY", new ItemPrice(2_900_000.0, 3_000_000.0, null)),
+			Map.entry("FINE_PERIDOT_GEM", new ItemPrice(41_000.0, 43_000.0, null)),
+			Map.entry("FINE_ONYX_GEM", new ItemPrice(38_000.0, 40_000.0, null)),
+			Map.entry("FINE_TOPAZ_GEM", new ItemPrice(30_000.0, 31_000.0, null)),
+			Map.entry("FINE_AMBER_GEM", new ItemPrice(30_000.0, 32_000.0, null)),
+			Map.entry("FINE_RUBY_GEM", new ItemPrice(25_000.0, 27_000.0, null)));
 	private static final Map<String, String> FETCHED = Map.of("Glossy Gemstone", "GLOSSY_GEMSTONE");
 
 	@Test
@@ -133,15 +144,120 @@ class ReportTest {
 	}
 
 	@Test
-	void olderShaftsOnlyWhileTheyFit() throws IOException {
-		List<JournalEntry> entries = read("journal.jsonl", JournalEntry.class);
+	void otherSessionsOnlyWhileTheyFit() throws IOException {
+		List<SessionSummary> sessions = JournalStats.sessions(read("journal.jsonl", JournalEntry.class), read("mining.jsonl", MiningEntry.class),
+				read("breaks.jsonl", BreakEntry.class));
 		Report report = new Report("AB12", List.of(), List.of(), List.of(new Part("config", "{}")), List.of());
-		Report withOlder = ReportParts.withOlder(report, entries, new Scrub(NameMask.defaults()));
-		assertTrue(ReportText.bytes(ReportText.text(withOlder)) <= ReportText.MAX_BYTES);
-		String older = ReportText.parse(ReportText.text(withOlder)).parts().get("older");
-		int count = (int) older.lines().count();
-		assertTrue(count > 20 && count < entries.size(), "newest " + count + " of " + entries.size());
-		assertTrue(older.endsWith(ReportParts.GSON.toJson(entries.getLast()) + "\n"), "the newest are kept");
+		Report withOthers = ReportParts.withOthers(report, sessions, new Scrub(NameMask.defaults()));
+		assertTrue(ReportText.bytes(ReportText.text(withOthers)) <= ReportText.MAX_BYTES);
+		ReportText.Parsed parsed = ReportText.parse(ReportText.text(withOthers));
+		List<JournalEntry> others = ReportAgain.lines(parsed.parts().get("others"), JournalEntry.class);
+		long kept = others.stream().map(JournalEntry::sessionId).distinct().count();
+		assertTrue(kept > 3 && kept < sessions.size(), "newest " + kept + " of " + sessions.size() + " sessions");
+		// whole sessions, the newest
+		assertEquals(sessions.getFirst().entries().size() + sessions.get(1).entries().size(),
+				others.stream().filter(e -> e.sessionId() == sessions.getFirst().id() || e.sessionId() == sessions.get(1).id()).count());
+		assertTrue(parsed.parts().containsKey("others-mining") && parsed.parts().containsKey("others-breaks"));
+	}
+
+	// the calculator, worked out again from the calc part + every shaft: same as shown
+	@Test
+	void calcAgainMatchesWhatWasShown() throws IOException {
+		Settings settings = LiveSettings.fromJson(JsonParser.parseString(Files.readString(SAVES.resolve("config.json"))).getAsJsonObject());
+		List<JournalEntry> entries = read("journal.jsonl", JournalEntry.class);
+		List<MiningEntry> mining = read("mining.jsonl", MiningEntry.class);
+		List<BreakEntry> breaks = read("breaks.jsonl", BreakEntry.class);
+		List<SessionSummary> sessions = JournalStats.sessions(entries, mining, breaks);
+		long now = entries.getLast().enteredAt() + 3_600_000;
+		for (GuideRun.Setup setup : List.of(new GuideRun.Setup(Map.of(), KeyLoot.WIKI, StatsRange.LAST_5_SESSIONS, 5, null, null, now, 0),
+				new GuideRun.Setup(Map.of("spawn", 92.0), KeyLoot.OWN, StatsRange.ALL_TIME, 0, "JADE", Fiesta.State.COLE, now, 0))) {
+			Valuation live = new Valuation(TODAY::get, settings.money(), ItemIds.bundled(FETCHED));
+			PriceRules rules = new PriceRules(TODAY::get, settings.money(), ItemIds.bundled(FETCHED), TextPatterns.defaults());
+			GuideRun.Result shown = GuideRun.run(entries, mining, breaks, setup, live::value, live::value, rules);
+			Scrub scrub = new Scrub(NameMask.defaults());
+			Part calc = ReportParts.calc(setup, CalcView.data(shown.numbers(), shown.guide()), entries, mining, breaks,
+					new ReportParts.CalcSource((p, n) -> recording(settings, p, n), (p, n) -> recordingRules(settings, p, n), false), scrub);
+			List<Part> parts = new ArrayList<>();
+			parts.add(new Part("config", ReportParts.GSON.toJson(LiveSettings.toJson(settings))));
+			SessionSummary picked = sessions.get(2);
+			parts.add(new Part("session", ReportParts.lines(scrub, picked.entries())));
+			parts.add(new Part("mining", ReportParts.lines(scrub, picked.mining())));
+			parts.add(new Part("breaks", ReportParts.lines(scrub, picked.breaks())));
+			parts.add(calc);
+			List<SessionSummary> others = sessions.stream().filter(x -> x.id() != picked.id()).toList();
+			parts.add(new Part("others", ReportParts.lines(scrub, StatsRange.flat(others, SessionSummary::entries))));
+			parts.add(new Part("others-mining", ReportParts.lines(scrub, StatsRange.flat(others, SessionSummary::mining))));
+			parts.add(new Part("others-breaks", ReportParts.lines(scrub, StatsRange.flat(others, SessionSummary::breaks))));
+			ReportText.Parsed parsed = ReportText.parse(ReportText.text(new Report("AB12", List.of(), List.of(), parts, List.of())));
+
+			ReportAgain.Calc again = ReportAgain.calc(parsed, ReportAgain.Files.NONE);
+			assertEquals(List.of(), again.missing());
+			assertEquals(List.of(), again.diff(), setup.toString());
+			assertTrue(again.again().getAsJsonObject("rows").size() > 3, "the guide has rows");
+			// from a zip: files written later have more lines, cut to the counts
+			String journal = Files.readString(SAVES.resolve("journal.jsonl")) + ReportParts.GSON.toJson(entries.getLast()) + "\n";
+			ReportAgain.Calc zip = ReportAgain.calc(parsed, new ReportAgain.Files(journal, Files.readString(SAVES.resolve("mining.jsonl")),
+					Files.readString(SAVES.resolve("breaks.jsonl"))));
+			assertEquals(List.of(), zip.diff());
+			assertEquals("the zip's files", zip.from());
+		}
+	}
+
+	@Test
+	void calcAgainSaysWhatsMissingOrDiffers() throws IOException {
+		Settings settings = Settings.DEFAULTS;
+		List<JournalEntry> entries = read("journal.jsonl", JournalEntry.class);
+		List<MiningEntry> mining = read("mining.jsonl", MiningEntry.class);
+		List<BreakEntry> breaks = read("breaks.jsonl", BreakEntry.class);
+		GuideRun.Setup setup = new GuideRun.Setup(Map.of(), KeyLoot.WIKI, StatsRange.LAST_5_SESSIONS, 5, null, null,
+				entries.getLast().enteredAt() + 3_600_000, 0);
+		Valuation live = new Valuation(TODAY::get, settings.money(), ItemIds.bundled(FETCHED));
+		PriceRules rules = new PriceRules(TODAY::get, settings.money(), ItemIds.bundled(FETCHED), TextPatterns.defaults());
+		GuideRun.Result run = GuideRun.run(entries, mining, breaks, setup, live::value, live::value, rules);
+		JsonObject shown = CalcView.data(run.numbers(), run.guide());
+		shown.getAsJsonObject("numbers").getAsJsonObject("EFFICIENCY").addProperty("value", 0.9);
+		Scrub scrub = new Scrub(NameMask.defaults());
+		Part calc = ReportParts.calc(setup, shown, entries, mining, breaks,
+				new ReportParts.CalcSource((p, n) -> recording(settings, p, n), (p, n) -> recordingRules(settings, p, n), false), scrub);
+		List<Part> parts = List.of(new Part("config", ReportParts.GSON.toJson(LiveSettings.toJson(settings))), calc,
+				new Part("session", ReportParts.lines(scrub, entries.subList(0, 10))));
+		ReportText.Parsed parsed = ReportText.parse(ReportText.text(new Report("AB12", List.of(), List.of(), parts, List.of())));
+		assertEquals(List.of("the text has 10 of " + entries.size() + " shafts, the zip has them all"), ReportAgain.calc(parsed, ReportAgain.Files.NONE).missing());
+		ReportAgain.Calc zip = ReportAgain.calc(parsed, new ReportAgain.Files(Files.readString(SAVES.resolve("journal.jsonl")),
+				Files.readString(SAVES.resolve("mining.jsonl")), Files.readString(SAVES.resolve("breaks.jsonl"))));
+		assertTrue(zip.diff().stream().anyMatch(line -> line.startsWith("numbers.EFFICIENCY.value: shown 0.9")), zip.missing() + " " + zip.diff() + " " + zip.shown().getAsJsonObject("numbers").get("EFFICIENCY"));
+		// before this version: no calc part
+		ReportText.Parsed old = ReportText.parse(ReportText.text(new Report("AB12", List.of(), List.of(), List.of(parts.getFirst()), List.of())));
+		assertTrue(ReportAgain.calc(old, ReportAgain.Files.NONE).missing().getFirst().startsWith("no calc part"));
+	}
+
+	@Test
+	void referenceFurthestOffFirst() {
+		JsonObject shown = new JsonObject();
+		JsonObject numbers = new JsonObject();
+		numbers.add("TICKS_4000", num(30, "TRACKED", 5));
+		numbers.add("EFFICIENCY", num(0.64, "TRACKED", 5));
+		numbers.add("SPAWN", num(150, "SET", 0));
+		numbers.add("SETUP", num(80, "START", 0));
+		shown.add("numbers", numbers);
+		GuideRun.Setup setup = new GuideRun.Setup(Map.of(), KeyLoot.WIKI, StatsRange.LAST_5_SESSIONS, 5, null, null, 0, 0);
+		List<String> lines = ReportReference.lines(shown, setup);
+		assertEquals(3, lines.size(), lines.toString());
+		assertTrue(lines.get(0).startsWith("Ticks on Jasper and BP9 gems") && lines.get(0).endsWith("Tracked, 5 shafts  far off, see Gear"), lines.get(0));
+		assertTrue(lines.get(1).startsWith("Average spawn") && lines.get(1).contains("+50%") && lines.get(1).endsWith("Set by you  far off, spawn method"),
+				lines.get(1));
+		assertTrue(lines.get(2).startsWith("Efficiency") && !lines.get(2).contains("far off"), lines.get(2));
+	}
+
+	private static JsonObject num(double value, String source, int basis) {
+		JsonObject num = new JsonObject();
+		num.addProperty("value", value);
+		num.addProperty("source", source);
+		if (basis > 0) {
+			num.addProperty("basis", basis);
+			num.addProperty("unit", "shafts");
+		}
+		return num;
 	}
 
 	@Test
@@ -204,6 +320,12 @@ class ReportTest {
 				return FETCHED.entrySet();
 			}
 		}));
+	}
+
+	// LiveMoney.recordingRules w/o the game
+	private static PriceRules recordingRules(Settings settings, Map<String, ItemPrice> prices, Map<String, String> names) {
+		Valuation valuation = recording(settings, prices, names);
+		return new PriceRules(valuation.today(), settings.money(), valuation.ids(), TextPatterns.defaults());
 	}
 
 	private static <T> List<T> read(String file, Class<T> type) throws IOException {

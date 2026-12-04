@@ -102,6 +102,11 @@ public class ScreenShots implements FabricClientGameTest {
 				logSkipped();
 				return;
 			}
+			if (System.getProperty("skysurveyor.report") != null) {
+				reportShots(context);
+				logSkipped();
+				return;
+			}
 			if (Boolean.getBoolean("skysurveyor.fresh")) {
 				freshShots(context);
 				// new install: auto-record off + unbound, so no mark key
@@ -1325,6 +1330,40 @@ public class ScreenShots implements FabricClientGameTest {
 				.append(Component.literal("+").setStyle(card.withColor(ChatFormatting.GREEN)))
 				.append(Component.literal("] Prinses").setStyle(card.withColor(ChatFormatting.AQUA)))
 				.append(Component.literal(": fiesta flask").withStyle(ChatFormatting.WHITE));
+	}
+
+	// -Preport: a players data from ./gradlew report --unpack, at their window + gui scale
+	private void reportShots(ClientGameTestContext context) {
+		String[] size = System.getProperty("skysurveyor.report").split("x");
+		context.getInput().resizeWindow(Integer.parseInt(size[0]), Integer.parseInt(size[1]));
+		setScale(context, Integer.getInteger("skysurveyor.report.scale", 2));
+		Surveyor.MONEY.refresh();
+		context.setScreen(JournalScreen::new);
+		context.waitTicks(20);
+		context.takeScreenshot("their-journal");
+		Long id = Long.getLong("skysurveyor.report.session");
+		SessionSummary picked = id == null ? null : context.computeOnClient(mc -> JournalStats.sessions(Surveyor.JOURNAL.entries(),
+				Surveyor.JOURNAL.mining(0), Surveyor.JOURNAL.breaks()).stream().filter(s -> s.id() == id).findFirst().orElse(null));
+		if (picked != null && has(context, label(clock(picked.start())))) {
+			click(context, label(clock(picked.start())), "their session");
+			context.waitTicks(10);
+			context.takeScreenshot("their-session");
+		} else {
+			skip("their-session (not in the list)");
+		}
+		clickButton(context, "Stats");
+		context.waitTicks(10);
+		context.takeScreenshot("their-stats");
+		clickButton(context, "Calculator (WIP)");
+		// built on its own thread
+		context.waitTicks(40);
+		context.takeScreenshot("their-guide");
+		scrollTo(context, "▼ How you play");
+		context.takeScreenshot("their-numbers");
+		context.setScreen(() -> new EditHudScreen(null, Surveyor.HUD));
+		context.waitTicks(10);
+		context.takeScreenshot("their-hud-editor");
+		context.setScreen(() -> null);
 	}
 
 	private static SessionSummary biggestSession(ClientGameTestContext context) {
