@@ -20,6 +20,7 @@ import net.minecraft.client.multiplayer.PlayerInfo;
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.calc.FiestaText;
 import dev.skysurveyor.calc.GuideRun;
+import dev.skysurveyor.calc.LiveGuide;
 import dev.skysurveyor.debug.Checks;
 import dev.skysurveyor.debug.CrashPickup;
 import dev.skysurveyor.debug.DebugInfo;
@@ -162,11 +163,18 @@ public final class LiveReport {
 		List<String> overrides = TextPatterns.overrides();
 		if (!overrides.isEmpty()) parts.add(new Part("patterns", scrub.line(String.join("\n", overrides))));
 		List<SessionSummary> others = sessions.stream().filter(s -> session == null || s.id() != session.id()).toList();
-		Calc calc = new Calc(Surveyor.GUIDE.cachedSetup(), CalcView.data(Surveyor.GUIDE.cachedNumbers(), Surveyor.GUIDE.cachedGuide()), entries, mining,
-				breaks);
+		// the lines the shown build read, a newer shaft may not be in it yet
+		LiveGuide.Read read = Surveyor.GUIDE.cachedRead();
+		Calc calc = new Calc(Surveyor.GUIDE.cachedSetup(), CalcView.data(Surveyor.GUIDE.cachedNumbers(), Surveyor.GUIDE.cachedGuide()),
+				read == null ? entries : first(entries, read.entries()), read == null ? mining : first(mining, read.mining()),
+				read == null ? breaks : first(breaks, read.breaks()));
 		// every line goes through the scrub here, not per section
 		return new Gathered(id, options, scrub(scrub, head), sections.stream().map(sec -> scrub(scrub, sec)).toList(), parts, others, scrub, session == null ? null : session.start(),
 				session == null ? null : session.end(), calc);
+	}
+
+	private static <T> List<T> first(List<T> list, int count) {
+		return list.size() <= count ? list : list.subList(0, count);
 	}
 
 	private static List<String> gear(Minecraft client, ZoneId zone) {

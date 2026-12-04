@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.74
+- Settings help pane no longer keeps a check's help after leaving Bug reports
+- Copying a report right after typing the note keeps the note
+- Open folder on the report screen works while the report is being worked out
+- Small report and checks fixes
+
 ### 0.28.0-alpha.73
 - Badges on island members in the tab list
 - Badges in the friends list

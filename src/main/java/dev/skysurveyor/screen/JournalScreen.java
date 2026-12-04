@@ -215,6 +215,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private int[] shaftOrder = new int[0];
 	private int statsShafts;
 	private Columns statsColumns;
+	// window width statsColumns was worked out for
+	private int statsColumnsWidth = -1;
 	private boolean shiftShown;
 	private int moneyChanges = Surveyor.MONEY.changes();
 	private boolean stripOpen;
@@ -1399,6 +1401,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	private void buildStatsTab(FlowLayout content) {
 		statsColumns = Columns.of(width);
+		statsColumnsWidth = width;
 		boolean all = statsRange() == StatsRange.ALL_TIME;
 		StatsData data = statsData();
 		List<SessionSummary> rangeSessions = data.sessions();
@@ -1559,7 +1562,10 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	// set per stats build, PbPanel can ask before
 	private Columns columns() {
-		if (statsColumns == null) statsColumns = Columns.of(width);
+		if (statsColumns == null || statsColumnsWidth != width) {
+			statsColumns = Columns.of(width);
+			statsColumnsWidth = width;
+		}
 		return statsColumns;
 	}
 

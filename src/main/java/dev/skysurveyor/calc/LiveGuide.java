@@ -109,6 +109,11 @@ public final class LiveGuide {
 		return last == null ? null : last.setup;
 	}
 
+	// no rebuild. null = not built
+	public Read cachedRead() {
+		return last == null ? null : last.read;
+	}
+
 	// no rebuild. DONE = nothing missing or not built
 	public GuideProgress cachedProgress() {
 		return last == null ? GuideProgress.DONE : last.progress;
@@ -136,7 +141,11 @@ public final class LiveGuide {
 
 	// journalCold = FreezeClock.prior of every entry, null = no cold shafts
 	private record Built(YourNumbers numbers, ShaftModel.Guide guide, PastShafts.Check past, Set<String> measured, GuideProgress progress,
-			Double journalCold, GuideRun.Setup setup) {
+			Double journalCold, GuideRun.Setup setup, Read read) {
+	}
+
+	// how many journal lines a build read, oldest 1st. a report pairs its setup w/ these, not the journal now
+	public record Read(int entries, int mining, int breaks) {
 	}
 
 	// cheap if nothing changed, the build runs on the worker
@@ -211,7 +220,8 @@ public final class LiveGuide {
 				.collect(Collectors.toUnmodifiableSet());
 		// not all in values yet, the learner only prices the range
 		return new Built(numbers, guide, PastShafts.check(s.entries(), entry -> values.computeIfAbsent(entry, money::compute), guide, numbers,
-				GameData.defaults()), measured, progress, FreezeClock.prior(s.entries()), s.setup());
+				GameData.defaults()), measured, progress, FreezeClock.prior(s.entries()), s.setup(),
+				new Read(s.entries().size(), s.mining().size(), s.breaks().size()));
 	}
 
 	// null = no prices yet. key loot already picked (withKeyLoot)

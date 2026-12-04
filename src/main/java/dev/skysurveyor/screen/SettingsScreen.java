@@ -188,6 +188,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		if (!typed.equals(query)) {
 			query = typed;
 			hot = null;
+			hotCheck = null;
 			fillBody();
 		}
 		for (Row row : List.copyOf(rows)) row.poll();
@@ -221,6 +222,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		built.clear();
 		rows.clear();
 		hot = null;
+		hotCheck = null;
 		hovered = null;
 		sideKey = null;
 		dropdown.close();
@@ -383,6 +385,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 				query = "";
 				search.setValue("");
 				hot = null;
+				hotCheck = null;
 				fillBody();
 				mainScroll.offset(0);
 			});

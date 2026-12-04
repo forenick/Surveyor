@@ -69,6 +69,8 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 	private boolean copied;
 	private String typedNote = "";
 	private int noteChangedAt = -1;
+	// copy clicked w/ a note still waiting, copies once that build lands
+	private boolean copyWhenBuilt;
 	private int ticks;
 	private double meterShare;
 
@@ -413,12 +415,20 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 					fillPreview();
 					if (offset != null) previewScroll.offset(offset);
 				}
+				if (copyWhenBuilt) copyReport();
 			}));
 		});
 	}
 
 	private void copyReport() {
-		if (!ready()) return;
+		// typed just now, the debounce hasnt sent it yet
+		if (noteBox != null && !noteBox.getValue().equals(options.note())) {
+			typedNote = noteBox.getValue();
+			noteChangedAt = -1;
+			change(options.withNote(typedNote));
+		}
+		copyWhenBuilt = !ready();
+		if (copyWhenBuilt) return;
 		minecraft.keyboardHandler.setClipboard(built.text());
 		copied = true;
 		fill();
@@ -426,7 +436,18 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 	}
 
 	private void openFolder() {
-		saveZip(() -> Util.getPlatform().openPath(LiveReport.folder(minecraft.gameDirectory.toPath())));
+		Path folder = LiveReport.folder(minecraft.gameDirectory.toPath());
+		if (ready()) {
+			saveZip(() -> Util.getPlatform().openPath(folder));
+			return;
+		}
+		// still working it out, the zip comes w/ the next copy
+		try {
+			Files.createDirectories(folder);
+		} catch (java.io.IOException e) {
+			// file manager says so
+		}
+		Util.getPlatform().openPath(folder);
 	}
 
 	// zip once per version, then: client thread

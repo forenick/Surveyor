@@ -27,12 +27,15 @@ public final class LiveChecks {
 	private long firstBlock = -1;
 	private int sacks;
 	private long unpricedKey = -1;
+	private JournalEntry unpricedFirst;
 	private int unpricedCount;
 
 	public void onEvent(ShaftEvent event) {
-		if (event instanceof ShaftEvent.ShaftEntered) {
+		if (event instanceof ShaftEvent.ShaftEntered entered) {
 			shaftsEntered++;
-			corpsesThisShaft = false;
+			// tab can show them a poll before the scoreboard names the shaft
+			corpsesThisShaft = !entered.shaft().corpses().isEmpty();
+			if (corpsesThisShaft) shaftsWithCorpses++;
 		} else if (event instanceof ShaftEvent.CorpsesChanged && shaftsEntered > 0 && !corpsesThisShaft) {
 			corpsesThisShaft = true;
 			shaftsWithCorpses++;
@@ -79,8 +82,11 @@ public final class LiveChecks {
 	// same journal + prices = same count, settings pages ask often
 	private int unpriced() {
 		long key = (long) Surveyor.JOURNAL.entryCount() << 32 | Surveyor.MONEY.changes();
-		if (key != unpricedKey) {
+		// entries only get added, a reload swaps the 1st one
+		JournalEntry first = Surveyor.JOURNAL.firstEntry();
+		if (key != unpricedKey || first != unpricedFirst) {
 			unpricedKey = key;
+			unpricedFirst = first;
 			unpricedCount = countUnpriced();
 		}
 		return unpricedCount;
