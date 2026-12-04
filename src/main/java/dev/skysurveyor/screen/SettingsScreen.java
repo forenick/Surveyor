@@ -74,8 +74,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	private static final int INDENT = 10;
 	// roomy, caxton fonts run wider
 	private static final int DROP_PAD = 18;
-	private static final String ARROW = " §7▾";
-	private static final String DEFAULT_TAG = " §8(default)";
 	private static final int SWATCH = 12;
 	private static final int PICKER_WIDTH = 150;
 	private static final int PICKER_HEIGHT = 60;
@@ -108,10 +106,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	private IconButton resetAll;
 	// asks twice in place like the calculator + edit hud (review 12-03). any other click lets go
 	private boolean resetArmed;
-	// open dropdown, null = none
-	private Row openRow;
-	private FlowLayout openList;
-	private Dropdown.Anchor openAnchor;
+	private final Dropdown.Open dropdown = new Dropdown.Open();
 	private final Map<UIComponent, List<FormattedCharSequence>> listTips = new IdentityHashMap<>();
 	private LabelComponent bazaarAge;
 	private LabelComponent binsAge;
@@ -163,6 +158,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	@Override
 	protected void build(FlowLayout root) {
 		this.root = root;
+		dropdown.attach(root, width, height);
 		root.surface(Surface.VANILLA_TRANSLUCENT);
 		root.padding(Insets.of(PADDING));
 		// no gap: owo counts the dropdown in it, the page jumped. margins instead
@@ -214,8 +210,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		hot = null;
 		hovered = null;
 		sideKey = null;
-		openRow = null;
-		openList = null;
+		dropdown.close();
 		root.clearChildren();
 		root.child(topBar());
 		body = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.expand());
@@ -324,7 +319,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	// added in one go, owo relayouts per child
 	private void fillBody() {
 		flushTyped();
-		closeDropdown();
+		dropdown.close();
 		rows.clear();
 		bazaarAge = null;
 		binsAge = null;
@@ -552,56 +547,25 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		updateResetAll();
 	}
 
-	private void openDropdown(Row row, ButtonComponent anchor) {
-		boolean same = openRow == row;
-		closeDropdown();
-		if (same) return;
-		openRow = row;
-		openAnchor = Dropdown.Anchor.of(anchor);
-		openList = row.dropdownList(anchor);
-		root.child(openList);
-	}
-
-	private void closeDropdown() {
-		if (openList != null) root.removeChild(openList);
-		openRow = null;
-		openList = null;
-		openAnchor = null;
-		listTips.clear();
-	}
-
-	private boolean overList(double x, double y) {
-		return openList != null && openList.isInBoundingBox(x, y);
-	}
-
-	// click outside = only closes, so a stray click changes nothing
 	@Override
 	public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
 		if (resetArmed && !resetAll.isInBoundingBox(click.x(), click.y())) {
 			resetArmed = false;
 			updateResetAll();
 		}
-		// its own button too, so that click closes it
-		// a tall list can sit over its button, that click still closes
-		if (openList != null && (!overList(click.x(), click.y()) || openAnchor.contains(click.x(), click.y()))) {
-			closeDropdown();
-			return true;
-		}
+		if (dropdown.click(click.x(), click.y())) return true;
 		return super.mouseClicked(click, doubled);
 	}
 
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-		if (openList != null && !overList(mouseX, mouseY)) closeDropdown();
+		dropdown.scroll(mouseX, mouseY);
 		return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
 	}
 
 	@Override
 	public boolean keyPressed(KeyEvent key) {
-		if (key.isEscape() && openList != null) {
-			closeDropdown();
-			return true;
-		}
+		if (key.isEscape() && dropdown.escape()) return true;
 		return super.keyPressed(key);
 	}
 
@@ -609,7 +573,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	private void trackHover(int mouseX, int mouseY) {
 		Row over = null;
 		// open list keeps its row, rows under it dont light up
-		if (overList(mouseX, mouseY)) over = openRow;
+		if (dropdown.over(mouseX, mouseY)) over = (Row) dropdown.key();
 		else if (mainScroll.isInBoundingBox(mouseX, mouseY)) {
 			for (Row row : rows) {
 				if (row.box.hasParent() && row.box.isInBoundingBox(mouseX, mouseY)) {
@@ -693,7 +657,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	// removed parts keep their old bounds, so hasParent
 	private void drawTip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
 		List<FormattedCharSequence> lines = null;
-		if (overList(mouseX, mouseY)) lines = ScreenParts.pick(listTips, mouseX, mouseY, UIComponent::hasParent);
+		if (dropdown.over(mouseX, mouseY)) lines = ScreenParts.pick(listTips, mouseX, mouseY, UIComponent::hasParent);
 		else if (resetAll.isInBoundingBox(mouseX, mouseY)) lines = tips.get(resetAll);
 		else if (mainScroll.isInBoundingBox(mouseX, mouseY) || helpScroll != null && helpScroll.isInBoundingBox(mouseX, mouseY)) {
 			Map<UIComponent, List<FormattedCharSequence>> all = new IdentityHashMap<>(tips);
@@ -719,9 +683,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 
 	// widest pick, so it doesnt jump
 	private int dropWidth(Choice<?> choice) {
-		int widest = 0;
-		for (Option<?> option : choice.options()) widest = Math.max(widest, font.width(option.label() + ARROW));
-		return widest + DROP_PAD;
+		return Dropdown.buttonWidth(font, choice.options().stream().map(Option::label).toList(), DROP_PAD);
 	}
 
 	private void runAction(Action action, Row row) {
@@ -850,7 +812,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		private void control(FlowLayout control) {
 			switch (setting) {
 				case Choice<?> choice -> {
-					dropButton = PackButton.button(Component.literal(""), b -> openDropdown(this, b));
+					dropButton = PackButton.button(Component.literal(""), b -> dropdown.toggle(this, b, () -> dropdownList(b)));
 					dropButton.horizontalSizing(Sizing.fixed(dropWidth(choice)));
 					dropButton.verticalSizing(Sizing.fixed(BUTTON));
 					control.child(dropButton);
@@ -898,7 +860,8 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		FlowLayout dropdownList(ButtonComponent anchor) {
 			Choice<?> choice = (Choice<?>) setting;
 			FlowLayout items = UIContainers.verticalFlow(Sizing.content(), Sizing.content());
-			int listWidth = Dropdown.width(anchor.width(), font, choice.options().stream().map(o -> o.label() + DEFAULT_TAG).toList());
+			listTips.clear();
+			int listWidth = Dropdown.width(anchor.width(), font, choice.options().stream().map(o -> o.label() + Dropdown.DEFAULT_TAG).toList());
 			fillList(items, choice, listWidth);
 			return Dropdown.under(items, choice.options().size(), listWidth, Dropdown.Anchor.of(anchor), height, PADDING);
 		}
@@ -907,9 +870,9 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			T value = choice.get().apply(settings);
 			for (Option<T> option : choice.options()) {
 				boolean picked = option.value().equals(value);
-				String text = (picked ? "§e" : "§f") + option.label() + (choice.isDefault(option) ? DEFAULT_TAG : "");
+				String text = Dropdown.itemText(option.label(), picked, choice.isDefault(option));
 				FlowLayout item = Dropdown.item(Sizing.fixed(listWidth), Dropdown.ITEM, text, () -> {
-					closeDropdown();
+					dropdown.close();
 					if (!picked) apply(s -> choice.set().apply(s, option.value()));
 				});
 				// pane lists them all already
@@ -1047,7 +1010,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		private <T> void refreshChoice(Choice<T> choice) {
 			T value = choice.get().apply(settings);
 			String label = choice.options().stream().filter(o -> o.value().equals(value)).map(Option::label).findFirst().orElse(String.valueOf(value));
-			String message = "§f" + label + ARROW;
+			String message = "§f" + label + Dropdown.ARROW;
 			if (!message.equals(dropButton.getMessage().getString())) dropButton.setMessage(Component.literal(message));
 		}
 	}

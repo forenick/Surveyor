@@ -180,6 +180,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private Long seenActive;
 	private final ItemIcons icons = new ItemIcons();
 	private final ShaftNames shaftNames = ShaftNames.defaults();
+	// guide gems + pb builder lists, one open at a time
+	final Dropdown.Open dropdown = new Dropdown.Open();
 	private final PbPanel pbs = new PbPanel(this);
 	private final GuidePanel guide = new GuidePanel(this);
 	private final JournalTable tables = new JournalTable(font, () -> rebuild(true));
@@ -259,7 +261,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	// not under ur hands, catches up after
 	private boolean busy() {
-		if (pbs.busy() || tab == Tab.GUIDE && !viewing && guide.gemsOpen()) return true;
+		if (pbs.busy() || dropdown.isOpen()) return true;
 		FocusHandler focus = root == null ? null : root.focusHandler();
 		UIComponent focused = focus == null ? null : focus.focused();
 		// a box dropped by a rebuild keeps its own parent
@@ -355,9 +357,10 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	private boolean stepBack() {
+		if (dropdown.escape()) return true;
 		// typed number saved, 2nd esc closes
-		if (!viewing && tab == Tab.GUIDE && (guide.closeGems() || guide.enter())) return true;
-		// pb dropdown, builder, edit mode first
+		if (!viewing && tab == Tab.GUIDE && guide.enter()) return true;
+		// pb builder, edit mode first
 		if (!viewing && tab == Tab.STATS && pbs.stepBack()) {
 			rebuild(true);
 			return true;
@@ -504,7 +507,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		root.child(footer);
 		if (!viewing && tab == Tab.STATS) pbs.buildBuilder(root);
 		if (!viewing && tab == Tab.GUIDE) guide.refocus(root.focusHandler());
-		if (!viewing && tab == Tab.GUIDE) guide.buildOverlay(root);
+		dropdown.attach(root, width, height);
 		revealSelected = false;
 	}
 
@@ -629,6 +632,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			stripOpen = false;
 			touched = true;
 			pbs.closeBuilder();
+			dropdown.close();
 			tab = target;
 			rebuild();
 		});
@@ -1797,8 +1801,15 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
+		if (dropdown.click(click.x(), click.y())) return true;
 		if (pbs.grab(click)) return true;
 		return super.mouseClicked(click, doubled);
+	}
+
+	@Override
+	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+		dropdown.scroll(mouseX, mouseY);
+		return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
 	}
 
 	@Override

@@ -15,7 +15,6 @@ import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.OwoUIGraphics;
-import io.wispforest.owo.ui.core.Positioning;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.UIComponent;
@@ -71,6 +70,7 @@ final class GuidePanel {
 	private static final int ICON = 5;
 	// click room round the yellow mark
 	private static final int ICON_SLOT = ICON + 4;
+	private static final String GEMS = "gems";
 	private static final String UNDO = "§8Click the " + Mark.SET.colourName() + " mark to undo";
 	// widest values a box shows, bold packs run wider
 	private static final String[] BOX_SAMPLES = {"888.8k", "8m 88s", "88:88", "88.8%"};
@@ -111,11 +111,7 @@ final class GuidePanel {
 	private FlowLayout column;
 	private FlowLayout pastPanel;
 	// spawn gem list open, button spot from the build before
-	private boolean gemOpen;
 	// the page root + what the open list added to it, so open/close skip a rebuild
-	private FlowLayout overlayRoot;
-	private final List<UIComponent> overlay = new ArrayList<>();
-	private Dropdown.Anchor gemAnchor;
 
 	private static final class Field {
 		final java.util.function.Function<String, Double> parse;
@@ -1153,17 +1149,12 @@ final class GuidePanel {
 	private ButtonComponent gemButton(String gem, boolean picked) {
 		ShaftNames names = ShaftNames.defaults();
 		Font font = Minecraft.getInstance().font;
-		int widest = font.width("Tracked ▾");
-		for (GameData.Gem g : GameData.defaults().gems()) widest = Math.max(widest, font.width(names.name(g.code()) + " ▾"));
+		List<String> labels = new ArrayList<>(List.of("Tracked"));
+		for (GameData.Gem g : GameData.defaults().gems()) labels.add(names.name(g.code()));
 		// gem colour on grey reads badly, its on the swatch
 		String text = gem == null ? "§fTracked" : (picked ? "§e" : "§f") + names.name(gem);
-		ButtonComponent button = PackButton.button(Component.literal(text + " §7▾"), b -> {
-			if (closeGems()) return;
-			gemOpen = true;
-			gemAnchor = Dropdown.Anchor.of(b);
-			addOverlay();
-		});
-		button.horizontalSizing(Sizing.fixed(widest + 10));
+		ButtonComponent button = PackButton.button(Component.literal(text + Dropdown.ARROW), b -> screen.dropdown.toggle(GEMS, b, () -> gemList(b)));
+		button.horizontalSizing(Sizing.fixed(Dropdown.buttonWidth(font, labels, 10)));
 		button.verticalSizing(Sizing.fixed(ROW - 1));
 		return button;
 	}
@@ -1178,55 +1169,26 @@ final class GuidePanel {
 		return swatch;
 	}
 
-	// list over everything, a click outside closes it
-	void buildOverlay(FlowLayout root) {
-		overlayRoot = root;
-		overlay.clear();
-		if (gemOpen) addOverlay();
-	}
-
-	private void addOverlay() {
-		if (overlayRoot == null) return;
-		FlowLayout catcher = UIContainers.horizontalFlow(Sizing.fixed(screen.width), Sizing.fixed(screen.height));
-		catcher.positioning(Positioning.absolute(-JournalScreen.PADDING, -JournalScreen.PADDING));
-		catcher.mouseDown().subscribe((event, doubleClick) -> {
-			closeGems();
-			return true;
-		});
-		overlay.add(catcher);
+	private UIComponent gemList(UIComponent button) {
 		ShaftNames names = ShaftNames.defaults();
 		Font font = Minecraft.getInstance().font;
 		String picked = Surveyor.SETTINGS.get().calculator().spawnGem();
 		List<String[]> items = new ArrayList<>();
-		items.add(new String[]{null, (picked == null ? "§e" : "§f") + "Tracked §8(default)"});
+		items.add(new String[]{null, Dropdown.itemText("Tracked", picked == null, true)});
 		for (GameData.Gem g : GameData.defaults().gems()) {
-			items.add(new String[]{g.code(), (g.code().equals(picked) ? "§e" : names.colorCode(g.code())) + names.name(g.code())});
+			items.add(new String[]{g.code(), Dropdown.itemText(names.name(g.code()), g.code().equals(picked), false, names.colorCode(g.code()))});
 		}
-		int listWidth = Dropdown.width(gemAnchor.width(), font, items.stream().map(item -> item[1]).toList());
+		int listWidth = Dropdown.width(button.width(), font, items.stream().map(item -> item[1]).toList());
 		FlowLayout list = UIContainers.verticalFlow(Sizing.content(), Sizing.content());
 		for (String[] item : items) {
 			String code = item[0];
 			list.child(Dropdown.item(Sizing.fixed(listWidth), Dropdown.ITEM, item[1], () -> {
-				gemOpen = false;
+				screen.dropdown.close();
 				if (!java.util.Objects.equals(code, picked)) Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withSpawnGem(code)));
 				screen.rebuild(true);
 			}));
 		}
-		overlay.add(Dropdown.under(list, items.size(), listWidth, gemAnchor, screen.height, JournalScreen.PADDING));
-		overlay.forEach(overlayRoot::child);
-	}
-
-	boolean gemsOpen() {
-		return gemOpen;
-	}
-
-	// false = wasnt open
-	boolean closeGems() {
-		if (!gemOpen) return false;
-		gemOpen = false;
-		if (overlayRoot != null) overlay.forEach(overlayRoot::removeChild);
-		overlay.clear();
-		return true;
+		return Dropdown.under(list, items.size(), listWidth, Dropdown.Anchor.of(button), screen.height, JournalScreen.PADDING);
 	}
 
 	// parseAs null = not typeable, plain text. doubt = grey ? after the number

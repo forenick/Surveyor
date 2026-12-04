@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.61
+- Dropdowns all close the same way, the PB builder's opens upward when there's no room below
+
 ### 0.28.0-alpha.60
 - Auto-record is on for new players, keeps a week and 50 MB of recordings at most
 - Reports list your marks, recent settings changes, the latest events and errors with their details
