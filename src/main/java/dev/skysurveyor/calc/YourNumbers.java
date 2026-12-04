@@ -7,9 +7,8 @@ import java.util.Map;
 // fiesta = numbers per state, numbers has the one in use
 // layouts: id -> its efficiency, empty = one efficiency for all
 // speed = mining speed the ticks w/o own shafts came from, null = not known (math screen)
-// mixes = numbers still part starting value (your-numbers-design.md 4.5), none once full
-public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState fiesta, Map<String, LayoutNum> layouts, Speed speed,
-		Map<NumberId, Mix> mixes) {
+// level = ur efficiency vs the routes, the presets are scaled by it. null = no layout w/ a card
+public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState fiesta, Map<String, LayoutNum> layouts, Speed speed, Num level) {
 	public enum Source {
 		TRACKED("Tracked", "§a"),
 		// typed
@@ -41,31 +40,55 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 	}
 
 	// tracked kept when typed over. basis = shafts, spawns or corpses
-	public record Num(double value, Source source, Double tracked, int basis, String basisText) {
+	// detail = how it was worked out, null = nothing more to say
+	public record Num(double value, Source source, Double tracked, int basis, String basisText, Detail detail) {
+		public Num(double value, Source source, Double tracked, int basis, String basisText) {
+			this(value, source, tracked, basis, basisText, null);
+		}
+
+		public Num withDetail(Detail value) {
+			return new Num(this.value, source, tracked, basis, basisText, value);
+		}
+
 		// "1 shaft"
 		public String unit() {
 			String unit = basisText == null ? "" : basisText;
 			return basis == 1 && unit.endsWith("s") ? unit.substring(0, unit.length() - 1) : unit;
 		}
+
+		// null = not mixed (any more)
+		public Mixed mixed() {
+			return detail instanceof Mixed m ? m : null;
+		}
+
+		// null = no shafts cold enough, or not freeze after
+		public FreezeClock.Prior cold() {
+			return detail instanceof Cold c ? c.prior() : null;
+		}
+	}
+
+	public sealed interface Detail permits Mixed, Open, Cold {
+	}
+
+	// own count (basis) of full, start fills the rest (your-numbers-design.md 4.5). kept when typed over
+	public record Mixed(double start, int full) implements Detail {
+		// the mix, also when typed over = what undo gives
+		public double value(Num num) {
+			return Learner.mix(num.tracked(), num.basis(), full, start);
+		}
+	}
+
+	// the shafts behind freeze after
+	public record Cold(FreezeClock.Prior prior) implements Detail {
 	}
 
 	// efficiency on the layouts own gem ticks, like the hud shows in it
 	// weight = share of that gems shafts. seen of gemShafts, every shaft u have
 	// route = own blocks till the route is done, 0 = no limit
 	// preset = the routes simulated efficiency at ur ticks, null = no card
-	// level = ur efficiency vs the routes, the preset is scaled by it. null = no card
-	public record LayoutNum(Num efficiency, Num route, double weight, int seen, int gemShafts, Double preset, Num level) {
-		public LayoutNum(Num efficiency, Num route, double weight, int seen, int gemShafts, Double preset) {
-			this(efficiency, route, weight, seen, gemShafts, preset, null);
-		}
-
+	public record LayoutNum(Num efficiency, Num route, double weight, int seen, int gemShafts, Double preset) {
 		public LayoutNum(Num efficiency, Num route, double weight, int seen, int gemShafts) {
 			this(efficiency, route, weight, seen, gemShafts, null);
-		}
-
-		// the route as it counts for u, null = no card
-		public Double scaled() {
-			return Layouts.scaled(preset, level);
 		}
 
 		public LayoutNum(Num efficiency, double weight, int seen, int gemShafts) {
@@ -74,20 +97,16 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 	}
 
 	// num = the middle. low..high = what ur ticks allow (low not in it), high infinite = no top (4 ticks)
-	// open = calculated ticks that differ at the 2 ends (your-numbers-design.md 4.4)
-	public record Speed(Num num, double low, double high, Map<NumberId, Open> open) {
-		public Speed {
-			open = Map.copyOf(open);
-		}
-
+	public record Speed(Num num, double low, double high) {
 		// starting value, no range
 		public Speed(Num num) {
-			this(num, num.value(), num.value(), Map.of());
+			this(num, num.value(), num.value());
 		}
 	}
 
+	// calculated ticks that differ at the 2 ends of ur speed (your-numbers-design.md 4.4)
 	// fast = count at the top of ur speed, slow = at the bottom
-	public record Open(int fast, int slow) {
+	public record Open(int fast, int slow) implements Detail {
 		// "9 or 10"
 		public String text() {
 			return slow - fast == 1 ? fast + " or " + slow : fast + " to " + slow;
@@ -105,10 +124,6 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 	}
 
 	// from = scaled from (calculated). pool = pre-fiesta shafts (tracked)
-	// own count n of full, start fills the rest. value = the mix, also when typed over
-	public record Mix(double value, double start, int full) {
-	}
-
 	public record StateNum(Num num, Fiesta.State from, boolean pool) {
 	}
 
@@ -132,11 +147,10 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 		numbers = Map.copyOf(new EnumMap<>(numbers));
 		if (fiesta == null) fiesta = PerState.NONE;
 		layouts = layouts == null ? Map.of() : java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(layouts));
-		mixes = mixes == null ? Map.of() : Map.copyOf(mixes);
 	}
 
 	public YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState fiesta, Map<String, LayoutNum> layouts, Speed speed) {
-		this(numbers, spawnGem, fiesta, layouts, speed, Map.of());
+		this(numbers, spawnGem, fiesta, layouts, speed, null);
 	}
 
 	public YourNumbers(Map<NumberId, Num> numbers, String spawnGem) {
@@ -147,21 +161,22 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 		this(numbers, spawnGem, fiesta, Map.of(), null);
 	}
 
+	public YourNumbers withLayouts(Map<String, LayoutNum> value, Num level) {
+		return new YourNumbers(numbers, spawnGem, fiesta, value, speed, level);
+	}
+
 	public YourNumbers withLayouts(Map<String, LayoutNum> value) {
-		return new YourNumbers(numbers, spawnGem, fiesta, value, speed, mixes);
+		return withLayouts(value, level);
 	}
 
 	public YourNumbers withSpeed(Speed value) {
-		return new YourNumbers(numbers, spawnGem, fiesta, layouts, value, mixes);
+		return new YourNumbers(numbers, spawnGem, fiesta, layouts, value, level);
 	}
 
-	public YourNumbers withMixes(Map<NumberId, Mix> value) {
-		return new YourNumbers(numbers, spawnGem, fiesta, layouts, speed, value);
-	}
-
-	// null = not mixed (any more)
-	public Mix mix(NumberId id) {
-		return mixes.get(id);
+	public YourNumbers withNum(NumberId id, Num num) {
+		Map<NumberId, Num> map = new EnumMap<>(numbers);
+		map.put(id, num);
+		return new YourNumbers(map, spawnGem, fiesta, layouts, speed, level);
 	}
 
 	public Num num(NumberId id) {
@@ -170,15 +185,18 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 
 	// null = settled, typed or tracked
 	public Open open(NumberId id) {
-		return speed == null || num(id).source() != Source.CALCULATED ? null : speed.open().get(id);
+		Num num = num(id);
+		return speed == null || num.source() != Source.CALCULATED || !(num.detail() instanceof Open open) ? null : open;
 	}
 
-	// ur efficiency vs the routes, same for every layout. null = no layout w/ a card
-	public Num level() {
-		for (LayoutNum layout : layouts.values()) {
-			if (layout.level() != null) return layout.level();
-		}
-		return null;
+	// the level for this layout, null = no card
+	public Num level(LayoutNum layout) {
+		return layout.preset() == null ? null : level;
+	}
+
+	// the route as it counts for u, null = no card
+	public Double scaled(LayoutNum layout) {
+		return Layouts.scaled(layout.preset(), level(layout));
 	}
 
 	public double get(NumberId id) {

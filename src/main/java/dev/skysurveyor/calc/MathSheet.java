@@ -973,7 +973,7 @@ public final class MathSheet {
 								+ two(c.layout().card().closeBoost()) + ", moves " + two(c.layout().card().moves()) + " × "
 								+ NumberId.STEP_MOVES.format(n.get(NumberId.STEP_MOVES)))),
 						Part.of(Layouts.format(ln.preset())), ln.preset()));
-				Num level = ln.level();
+				Num level = n.level(ln);
 				if (level != null) {
 					String how = switch (level.source()) {
 						case SET -> "the Efficiency you set ÷ the mean route";
@@ -983,7 +983,7 @@ public final class MathSheet {
 					lines.add(Sum.info(Part.of("Your level"), how, level.basis() > 0 ? List.of(Part.of(rests(level, mined))) : List.of(),
 							numPart(level, pct(level.value(), 1), x -> pct(x, 1), "Your level", "How your efficiency compares with the routes'"), level.value()));
 					lines.add(Sum.of(Part.of("Route for you"), "Route's efficiency × Your level, 100% at most",
-							List.of(Part.of(Layouts.format(ln.preset()) + " × " + pct(level.value(), 1))), Part.of(Layouts.format(ln.scaled())), ln.scaled(),
+							List.of(Part.of(Layouts.format(ln.preset()) + " × " + pct(level.value(), 1))), Part.of(Layouts.format(n.scaled(ln))), n.scaled(ln),
 							x -> Math.min(1, x[0] * x[1]), ln.preset(), level.value()));
 				}
 			}
@@ -1008,7 +1008,7 @@ public final class MathSheet {
 	private void mixLine(List<Line> lines, NumberId id, String how, String from, String start) {
 		Num num = n.num(id);
 		if (num == null) return;
-		YourNumbers.Mix mix = n.mix(id);
+		YourNumbers.Mixed mix = num.mixed();
 		int full = Learner.full(id);
 		String rule = how + ", " + start + " fills the rest until " + full;
 		if (mix == null || num.source() != Source.TRACKED || num.tracked() == null) {

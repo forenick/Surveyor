@@ -179,7 +179,7 @@ class LearnerTest {
 		double own = Efficiency.shown(slow.getLast().mining());
 		double forHim = b.level().value() * Layouts.preset(b, DATA.layout("PERI_1"), DATA);
 		assertEquals((own + 4 * forHim) / 5, b.layouts().get("PERI_1").efficiency().value(), 1e-9);
-		assertEquals(forHim, b.layouts().get("PERI_1").scaled(), 1e-9);
+		assertEquals(forHim, b.scaled(b.layouts().get("PERI_1")), 1e-9);
 	}
 
 	@Test
@@ -210,7 +210,7 @@ class LearnerTest {
 		double crystalPreset = Layouts.preset(numbers, DATA.layout("JASP_C"), DATA);
 		assertEquals(level * crystalPreset, crystal.efficiency().value(), 1e-9);
 		assertEquals(crystalPreset, crystal.preset(), 1e-9);
-		assertEquals(level * crystalPreset, crystal.scaled(), 1e-9);
+		assertEquals(level * crystalPreset, numbers.scaled(crystal), 1e-9);
 		assertEquals(level * Layouts.preset(numbers, DATA.layout("PERI_1"), DATA), numbers.layouts().get("PERI_1").efficiency().value(), 1e-9);
 		// crystals: typed per bp group, the old key per crystal layout does nothing
 		assertEquals(level * crystalPreset, numbers.layouts().get("PERI_C").efficiency().value(), 1e-9);
@@ -568,17 +568,17 @@ class LearnerTest {
 			assertEquals(n >= 200 ? 1 : (n + (200 - n) * 0.5) / 200, numbers.get(NumberId.LAPIS_SHARE), 1e-9, "lapis " + n);
 			assertEquals(expect, numbers.num(NumberId.SPAWN_GEM).source(), "spawn gem " + n);
 			assertEquals(n >= 20 ? 1 : (n + (20 - n) * rule) / 20, numbers.get(NumberId.SPAWN_GEM), 1e-9, "spawn gem " + n);
-			assertEquals(n > 0 && n < 30, numbers.mix(NumberId.EXTRA_CORPSE) != null, "extra mix " + n);
-			assertEquals(n > 0 && n < 200, numbers.mix(NumberId.LAPIS_SHARE) != null, "lapis mix " + n);
-			assertEquals(n > 0 && n < 20, numbers.mix(NumberId.SPAWN_GEM) != null, "spawn gem mix " + n);
+			assertEquals(n > 0 && n < 30, numbers.num(NumberId.EXTRA_CORPSE).mixed() != null, "extra mix " + n);
+			assertEquals(n > 0 && n < 200, numbers.num(NumberId.LAPIS_SHARE).mixed() != null, "lapis mix " + n);
+			assertEquals(n > 0 && n < 20, numbers.num(NumberId.SPAWN_GEM).mixed() != null, "spawn gem mix " + n);
 		}
 		// 1 count: own value + count kept for the hover
 		YourNumbers one = Learner.learn(picked(young(1), Map.of(), "PERI"), DATA);
 		assertEquals(1.0, one.num(NumberId.EXTRA_CORPSE).tracked(), 1e-9);
 		assertEquals(1, one.num(NumberId.EXTRA_CORPSE).basis());
-		assertEquals(0.25, one.mix(NumberId.EXTRA_CORPSE).start(), 1e-9);
-		assertEquals(30, one.mix(NumberId.EXTRA_CORPSE).full());
-		assertEquals(rule, one.mix(NumberId.SPAWN_GEM).start(), 1e-9);
+		assertEquals(0.25, one.num(NumberId.EXTRA_CORPSE).mixed().start(), 1e-9);
+		assertEquals(30, one.num(NumberId.EXTRA_CORPSE).mixed().full());
+		assertEquals(rule, one.num(NumberId.SPAWN_GEM).mixed().start(), 1e-9);
 		assertEquals("portals", one.num(NumberId.SPAWN_GEM).basisText());
 		// no portal yet, gem picked: the rule as the starting value
 		YourNumbers none = Learner.learn(picked(List.of(), Map.of(), "PERI"), DATA);
@@ -627,7 +627,7 @@ class LearnerTest {
 		}
 		YourNumbers few = learn(List.of(new SessionSummary(1_000_000_000L, entries.subList(0, 19))), Map.of());
 		assertEquals(Source.START, few.num(NumberId.EXTRA_ROLL).source());
-		assertNull(few.mix(NumberId.EXTRA_ROLL));
+		assertNull(few.num(NumberId.EXTRA_ROLL).mixed());
 		YourNumbers twenty = learn(List.of(new SessionSummary(1_000_000_000L, entries)), Map.of());
 		assertEquals(Source.TRACKED, twenty.num(NumberId.EXTRA_ROLL).source());
 		assertEquals(0.25, twenty.get(NumberId.EXTRA_ROLL), 1e-9);
@@ -645,7 +645,7 @@ class LearnerTest {
 		assertEquals(30.0, numbers.get(NumberId.BACK_MINED), 1e-9);
 		// what undo gives stays next to it
 		assertEquals(1.0, numbers.num(NumberId.EXTRA_CORPSE).tracked(), 1e-9);
-		assertEquals((15 + 15 * 0.25) / 30, numbers.mix(NumberId.EXTRA_CORPSE).value(), 1e-9);
+		assertEquals((15 + 15 * 0.25) / 30, numbers.num(NumberId.EXTRA_CORPSE).mixed().value(numbers.num(NumberId.EXTRA_CORPSE)), 1e-9);
 	}
 
 	@Test
@@ -694,7 +694,7 @@ class LearnerTest {
 		// 32 shafts, past 30: own count
 		assertEquals(3.0 / 32, numbers.get(NumberId.EXTRA_CORPSE), 1e-9);
 		assertEquals(32, numbers.num(NumberId.EXTRA_CORPSE).basis());
-		assertNull(numbers.mix(NumberId.EXTRA_CORPSE));
+		assertNull(numbers.num(NumberId.EXTRA_CORPSE).mixed());
 		// 64 corpses of 200: (52 + 136 x 50%) / 200
 		assertEquals(0.6, numbers.get(NumberId.LAPIS_SHARE), 1e-9);
 		assertEquals(52.0 / 64, numbers.num(NumberId.LAPIS_SHARE).tracked(), 1e-9);

@@ -28,7 +28,7 @@ class LearnerNickTest {
 							? null : files.prices().get("GLOSSY_GEMSTONE").buyOrder(), files.entries(), 5);
 			YourNumbers numbers = Learner.learn(input, GameData.defaults());
 			System.out.println("== " + range.displayName() + ", spawn gem " + numbers.spawnGem());
-			FreezeClock.Prior cold = Learner.freezePrior(input);
+			FreezeClock.Prior cold = numbers.num(NumberId.FREEZE).cold();
 			System.out.println("  freeze after from: " + (cold == null ? "nothing" : cold.mix()));
 			YourNumbers.Num level = numbers.level();
 			YourNumbers.Speed speed = numbers.speed();
@@ -48,7 +48,7 @@ class LearnerNickTest {
 			// young numbers (your-numbers-design.md 4.5): before = his own count, he's past the old minimums
 			for (NumberId id : List.of(NumberId.SPAWN_GEM, NumberId.EXTRA_CORPSE, NumberId.LAPIS_SHARE, NumberId.BACK_MINED)) {
 				YourNumbers.Num num = numbers.num(id);
-				YourNumbers.Mix mix = numbers.mix(id);
+				YourNumbers.Mixed mix = num.mixed();
 				System.out.printf("  young %-24s before %8s  now %8s  %s%n", id.displayName(), num.tracked() == null ? "start" : id.format(num.tracked()),
 						id.format(num.value()), (num.basis() + " " + (num.basisText() == null ? "" : num.basisText()) + (mix == null ? ", full" : " of " + mix.full()
 								+ ", start " + id.format(mix.start()))).strip());

@@ -1060,8 +1060,8 @@ final class GuidePanel {
 	}
 
 	// "The route's: 70.9% × your 98%", level not his = just the route
-	private static String routeLine(YourNumbers.LayoutNum mine) {
-		Num level = mine.level();
+	private static String routeLine(YourNumbers.LayoutNum mine, YourNumbers yours) {
+		Num level = yours.level(mine);
 		String route = "§8The route players use: " + Layouts.format(mine.preset());
 		return level == null || level.source() != Source.TRACKED ? route + " at your ticks" : route + " × your " + Format.percent(level.value());
 	}
@@ -1086,9 +1086,9 @@ final class GuidePanel {
 			case TRACKED -> {
 				lines.add(sourced(Source.TRACKED, value + " §8" + basis(num, false)));
 				if (mine.preset() != null && num.basis() < Layouts.LAST_SHAFTS) {
-					lines.add("§8Your shafts here: " + Layouts.format(num.tracked()) + ", the route's for you: " + Layouts.format(mine.scaled()));
+					lines.add("§8Your shafts here: " + Layouts.format(num.tracked()) + ", the route's for you: " + Layouts.format(yours.scaled(mine)));
 					lines.add("§8Each shaft counts 1 of " + Layouts.LAST_SHAFTS + ", the route's fills the rest");
-					lines.add(routeLine(mine));
+					lines.add(routeLine(mine, yours));
 				} else {
 					lines.add("§8Your newest " + Layouts.LAST_SHAFTS + " shafts here, whatever the range");
 				}
@@ -1097,9 +1097,9 @@ final class GuidePanel {
 				lines.add(sourced(Source.CALCULATED, value));
 				boolean typed = yours.num(id).source() == Source.SET;
 				if (mine.preset() != null) {
-					lines.add(routeLine(mine));
+					lines.add(routeLine(mine, yours));
 					if (typed) lines.add("§8Scaled to the Efficiency you set");
-					else if (mine.level() != null && mine.level().source() == Source.TRACKED) lines.add("§8Your " + Format.percent(mine.level().value())
+					else if (yours.level(mine) != null && yours.level(mine).source() == Source.TRACKED) lines.add("§8Your " + Format.percent(yours.level(mine).value())
 							+ ": how your mined shafts compare with their routes");
 				} else {
 					lines.add("§8" + (typed ? "The Efficiency you set" : "Your Efficiency over all layouts") + ", at this gem's ticks");
@@ -1411,12 +1411,12 @@ final class GuidePanel {
 				lines.add("§8scaled to you: " + Format.percent(level.value()) + " of the route's");
 			}
 		}
-		YourNumbers.Mix mix = yours.mix(id);
+		YourNumbers.Mixed mix = num.mixed();
 		switch (num.source()) {
 			case SET -> {
 				lines.add(sourced(Source.SET, value));
 				// mixed: what undo gives
-				if (num.tracked() != null) lines.add(sourced(Source.TRACKED, id.format(mix != null ? mix.value() : num.tracked()) + " §8" + basis(num, false)));
+				if (num.tracked() != null) lines.add(sourced(Source.TRACKED, id.format(mix != null ? mix.value(num) : num.tracked()) + " §8" + basis(num, false)));
 				lines.add("§8Click the yellow mark to undo");
 			}
 			case TRACKED -> {
@@ -1426,7 +1426,7 @@ final class GuidePanel {
 					lines.add("§8the starting value " + id.format(mix.start()) + " fills the rest until " + mix.full());
 				}
 				if (id.sample() == NumberId.Sample.EVERY_SHAFT) lines.add("§8From every shaft you have, whatever the range");
-				FreezeClock.Prior cold = id == NumberId.FREEZE ? Surveyor.GUIDE.cachedFreeze() : null;
+				FreezeClock.Prior cold = num.cold();
 				if (cold != null) {
 					lines.add("§8" + (minedShafts() > 0 ? "Your newest" : "Your") + " shafts that got cold enough:");
 					lines.add("§8" + cold.mix());

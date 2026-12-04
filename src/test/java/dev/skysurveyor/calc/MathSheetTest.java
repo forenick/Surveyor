@@ -42,7 +42,7 @@ class MathSheetTest {
 		layouts.put("TOPA_1", new LayoutNum(eff(0.6, Source.CALCULATED), route(1937, Source.CALCULATED), 6, 6, 6));
 		// 11 on jasper + 8 on bp7: 10,588 to 11,429, topaz 9 or 10
 		return base.withLayouts(layouts).withSpeed(new YourNumbers.Speed(new Num((90_000 / 8.5 + 120_000 / 10.5) / 2, Source.CALCULATED, null, 7, "shafts"),
-				90_000 / 8.5, 120_000 / 10.5, Map.of(NumberId.TICKS_3500, new YourNumbers.Open(9, 10))));
+				90_000 / 8.5, 120_000 / 10.5)).withNum(NumberId.TICKS_3500, base.num(NumberId.TICKS_3500).withDetail(new YourNumbers.Open(9, 10)));
 	}
 
 	private static Num eff(double value, Source source) {

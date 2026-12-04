@@ -13,6 +13,8 @@ import java.util.function.Predicate;
 import java.util.function.ToDoubleFunction;
 
 import dev.skysurveyor.calc.Fiesta.State;
+import dev.skysurveyor.calc.YourNumbers.Cold;
+import dev.skysurveyor.calc.YourNumbers.Mixed;
 import dev.skysurveyor.calc.YourNumbers.Num;
 import dev.skysurveyor.calc.YourNumbers.Open;
 import dev.skysurveyor.calc.YourNumbers.PerState;
@@ -113,11 +115,11 @@ public final class Learner {
 	}
 
 	// null = no count yet
-	private static Tracked mixed(NumberId id, double own, int n, double start, String unit, Map<NumberId, YourNumbers.Mix> mixes) {
+	private static Tracked mixed(NumberId id, double own, int n, double start, String unit, Map<NumberId, Mixed> mixes) {
 		if (n <= 0) return null;
 		int full = full(id);
 		double value = mix(own, n, full, start);
-		if (n < full) mixes.put(id, new YourNumbers.Mix(value, start, full));
+		if (n < full) mixes.put(id, new Mixed(start, full));
 		return new Tracked(value, n, unit, own);
 	}
 
@@ -128,12 +130,7 @@ public final class Learner {
 		return (weight + last) / (data.value("shaft_types") * weight + last);
 	}
 
-	// the shafts behind Freeze after, for its hover. null = none cold enough
-	public static FreezeClock.Prior freezePrior(Input in) {
-		List<JournalEntry> entries = StatsRange.flat(in.sessions(), SessionSummary::entries);
-		return freezePrior(in, entries, in.allTime() == null ? entries : in.allTime());
-	}
-
+	// the shafts behind Freeze after, on its num. null = none cold enough
 	private static FreezeClock.Prior freezePrior(Input in, List<JournalEntry> entries, List<JournalEntry> allTime) {
 		return in.minedShafts() > 0 ? FreezeClock.prior(allTime, in.minedShafts()) : FreezeClock.prior(entries, Integer.MAX_VALUE);
 	}
@@ -172,7 +169,7 @@ public final class Learner {
 		List<JournalEntry> mined = in.minedShafts() > 0 ? everMined.subList(Math.max(0, everMined.size() - in.minedShafts()), everMined.size())
 				: entries.stream().filter(entry -> mined(entry, data)).toList();
 		Map<NumberId, Tracked> tracked = new EnumMap<>(NumberId.class);
-		Map<NumberId, YourNumbers.Mix> mixes = new EnumMap<>(NumberId.class);
+		Map<NumberId, Mixed> mixes = new EnumMap<>(NumberId.class);
 		put(tracked, NumberId.SPAWN, spawn(in.sessions()));
 		put(tracked, NumberId.NOT_MINING, notMining(in.sessions()));
 		put(tracked, NumberId.BACK_MINED, backMined(in.sessions(), data.start(NumberId.BACK_MINED.key()), mixes));
@@ -227,8 +224,10 @@ public final class Learner {
 		Speed speed = ticks(mined, everMined, in.patchStart(), in.typed(), data, out);
 		flawed(mined, in.typed(), data, out);
 		out.put(NumberId.CAMPFIRE, new Num(ColdModel.campfireSeconds(out.get(NumberId.FREEZE).value(), 1), Source.CALCULATED, null, 0, null));
-		YourNumbers numbers = new YourNumbers(out, spawnGem, new PerState(in.state(), states)).withSpeed(speed).withMixes(mixes);
-		return numbers.withLayouts(Layouts.learn(numbers, mined, everMined, allTime, in.typed(), data));
+		mixes.forEach((id, mix) -> out.put(id, out.get(id).withDetail(mix)));
+		if (prior != null) out.put(NumberId.FREEZE, out.get(NumberId.FREEZE).withDetail(new Cold(prior)));
+		YourNumbers numbers = new YourNumbers(out, spawnGem, new PerState(in.state(), states)).withSpeed(speed);
+		return Layouts.learn(numbers, mined, everMined, allTime, in.typed(), data);
 	}
 
 	// per fiesta state (calculator-design.md "Next slice")
@@ -411,7 +410,7 @@ public final class Learner {
 
 	// mined shaft exit to next entry, minus spawn. walk back from respawn is way longer than after a skip
 	// gaps w/ a saved break out (8 of nicks 18, one made it 8m 51s), unsaved ones cut by the cycle cap
-	private static Tracked backMined(List<SessionSummary> sessions, double start, Map<NumberId, YourNumbers.Mix> mixes) {
+	private static Tracked backMined(List<SessionSummary> sessions, double start, Map<NumberId, Mixed> mixes) {
 		List<Double> found = new ArrayList<>();
 		for (SessionSummary session : sessions) {
 			List<JournalEntry> entries = session.entries();
@@ -607,7 +606,7 @@ public final class Learner {
 	}
 
 	// vanguard always 1 corpse, littlefoot never extra (research/11 s10)
-	private static void corpseRules(List<JournalEntry> entries, Map<NumberId, Tracked> tracked, GameData data, Map<NumberId, YourNumbers.Mix> mixes) {
+	private static void corpseRules(List<JournalEntry> entries, Map<NumberId, Tracked> tracked, GameData data, Map<NumberId, Mixed> mixes) {
 		int shafts = 0;
 		int extra = 0;
 		int lapis = 0;
@@ -691,7 +690,6 @@ public final class Learner {
 			basis = 1;
 		}
 		if (range == null && !own.isEmpty()) range = own.getFirst();
-		Map<NumberId, Open> open = new EnumMap<>(NumberId.class);
 		double speed = range == null ? data.start("speed") : range.middle(data);
 		for (int strength : data.strengths()) {
 			NumberId id = YourNumbers.ticksOf(strength);
@@ -703,12 +701,12 @@ public final class Learner {
 			int fast = data.ticks(strength, range.high());
 			// low itself isnt in it
 			int slow = data.ticks(strength, range.low() * (1 + 1e-9));
-			if (fast != slow) open.put(id, new Open(fast, slow));
+			if (fast != slow) out.put(id, num.withDetail(new Open(fast, slow)));
 		}
 		Tracked boostTicks = boost.isEmpty() ? null : new Tracked(Stats.median(boost), boost.size(), "shafts");
 		out.put(NumberId.BOOST_TICKS, resolve(NumberId.BOOST_TICKS, boostTicks, typed, data.start(NumberId.BOOST_TICKS.key())));
 		if (range == null) return new Speed(new Num(speed, Source.START, null, 0, null));
-		return new Speed(new Num(speed, Source.CALCULATED, null, basis, "shafts"), range.low(), range.high(), open);
+		return new Speed(new Num(speed, Source.CALCULATED, null, basis, "shafts"), range.low(), range.high());
 	}
 
 	// speeds over low, up to high. high infinite = min ticks, no top
