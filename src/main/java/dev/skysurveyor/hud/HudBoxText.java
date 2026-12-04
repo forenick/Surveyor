@@ -38,11 +38,6 @@ public final class HudBoxText {
 	// items per source, display choice
 	private static final int SUB_ITEMS = 2;
 
-	// timers read the tab widget (nick 11-29)
-	static final List<String> EFFECTS_NOTE = List.of("§cEffects widget not in tab", "§7Turn it on in /tab, 5+ effects");
-	// pity line reads the tab widget (nick 11-29)
-	static final List<String> PITY_NOTE = List.of("§cPity widget not in tab", "§7Turn it on in /tab");
-
 	private HudBoxText() {
 	}
 
@@ -64,11 +59,12 @@ public final class HudBoxText {
 			String title = tags(box.title, data, example, color, style).strip();
 			if (!title.isEmpty()) rows.add(HudRow.text("§" + color + style + title));
 		}
-		boolean pityNote = !example && data.pityNote() && shows(box, v -> v == HudValue.PITY);
+		List<WidgetNote> notes = new ArrayList<>();
+		for (WidgetNote note : WidgetNote.values()) {
+			if (!example && data.notes().contains(note) && shows(box, note::covers)) notes.add(note);
+		}
 		for (Line line : box.lines) {
-			if (!line.shown) continue;
-			// note says it instead of Pity: -
-			if (pityNote && !line.advancedMode() && line.hudValue() == HudValue.PITY) continue;
+			if (!line.shown || hiddenBy(notes, line)) continue;
 			if (line.hudValue() != null && line.hudValue().multiRow()) {
 				rows.addAll(dropRows(line, data, example, !rows.isEmpty()));
 				continue;
@@ -76,13 +72,16 @@ public final class HudBoxText {
 			HudRow row = row(box, line, data, example);
 			if (row != null) rows.add(row);
 		}
-		if (!example && data.effectsNote() && shows(box, v -> v.consumable() != null)) {
-			for (String note : EFFECTS_NOTE) rows.add(HudRow.text(note));
-		}
-		if (pityNote) {
-			for (String note : PITY_NOTE) rows.add(HudRow.text(note));
+		for (WidgetNote note : notes) {
+			for (String text : note.text()) rows.add(HudRow.text(text));
 		}
 		return rows;
+	}
+
+	private static boolean hiddenBy(List<WidgetNote> notes, Line line) {
+		HudValue value = line.hudValue();
+		if (value == null || line.advancedMode()) return false;
+		return notes.stream().anyMatch(note -> note.hidesLine() && note.covers(value));
 	}
 
 	private static boolean shows(Box box, Predicate<HudValue> value) {
@@ -237,6 +236,8 @@ public final class HudBoxText {
 		HudValue hudValue = line.hudValue();
 		if (hudValue == null) return null;
 		if (hudValue.multiRow()) return "§7" + dropsName(line);
+		// same as the old blank fps line
+		if (hudValue == HudValue.GAP) return "§" + box.labelColor + (box.labelBold ? "§l" : "");
 		// off = no line, a box w/ none takes no room (nick, 2026-11-22)
 		if (hudValue.consumable() != null && !example && data.get(hudValue, null) == null) return null;
 		if (line.advancedMode()) {

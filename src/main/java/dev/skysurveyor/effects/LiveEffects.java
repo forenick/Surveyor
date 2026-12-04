@@ -105,8 +105,8 @@ public final class LiveEffects {
 	}
 
 	// effects widget missing from tab
-	public boolean tabNote() {
-		return timers.tabNote();
+	public boolean tabMissing() {
+		return timers.tabMissing();
 	}
 
 	// right-click, PASS always

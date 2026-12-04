@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.64
+- Shaft gain and Campfire colours in the default shaft box follow Yellow up to
+- The empty row in the default shaft box shows as a gap in Edit HUD
+
 ### 0.28.0-alpha.63
 - Checks in Settings, Bug reports: what keeps the mod from working on your side and what to do about it
 - Reports start with the same checks

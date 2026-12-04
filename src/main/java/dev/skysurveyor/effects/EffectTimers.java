@@ -9,8 +9,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
 
-import dev.skysurveyor.util.MissingNote;
-
 // only counts on skyblock (effects pause offline, nick 11-22). client thread
 public final class EffectTimers {
 	// footer lags the eat ~2.5s, old time would undo a reset (rec 2026-11-08). display choice
@@ -32,7 +30,8 @@ public final class EffectTimers {
 	private Held held;
 	private Integer footerCount;
 	private Integer widgetCount;
-	private final MissingNote tabNote = new MissingNote();
+	// hud's note waits, see WidgetNote
+	private boolean tabMissing;
 	private Long lastTick;
 	private int version;
 
@@ -117,13 +116,12 @@ public final class EffectTimers {
 		}
 		// widget is per area, a new one starts its own count
 		widgetCount = widget == null ? null : widget.count();
-		boolean missing = skyblock && tabHasWidgets && (widget == null || leftOut(now, widget));
-		tabNote.update(now, missing);
+		tabMissing = skyblock && tabHasWidgets && (widget == null || leftOut(now, widget));
 	}
 
-	// true = tell them to turn on the tab widget
-	public boolean tabNote() {
-		return tabNote.on();
+	// true = widget off or skips a timer, right now
+	public boolean tabMissing() {
+		return tabMissing;
 	}
 
 	// a running one the widget skips = effect amount too low

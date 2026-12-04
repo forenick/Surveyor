@@ -46,7 +46,7 @@ class HudPeriodsTest {
 			Map.entry(HudValue.SINCE_LAST_SHAFT, "Since last shaft: "), Map.entry(HudValue.SESSION_TIME, "Session: "),
 			Map.entry(HudValue.SHAFT_TYPE, "Shaft: "), Map.entry(HudValue.SHAFT_NAME, "Shaft: "), Map.entry(HudValue.SHAFT_TIME, "Time inside: "),
 			Map.entry(HudValue.SHAFT_CORPSES, "Corpses: "), Map.entry(HudValue.SHAFT_COLD, "Cold: "),
-			Map.entry(HudValue.SHAFT_CAMPFIRES, "Campfires: "), Map.entry(HudValue.FREEZE_IN, "Freeze in: "), Map.entry(HudValue.SHAFT_GAIN, "Shaft gain: "), Map.entry(HudValue.CAMPFIRE_GAIN, "Campfire: "), Map.entry(HudValue.KEY_CORPSES, "Keys: "), Map.entry(HudValue.FPS, "FPS: "), Map.entry(HudValue.PING, "Ping: "), Map.entry(HudValue.EFFICIENCY, "Efficiency: "),
+			Map.entry(HudValue.SHAFT_CAMPFIRES, "Campfires: "), Map.entry(HudValue.FREEZE_IN, "Freeze in: "), Map.entry(HudValue.SHAFT_GAIN, "Shaft gain: "), Map.entry(HudValue.CAMPFIRE_GAIN, "Campfire: "), Map.entry(HudValue.KEY_CORPSES, "Keys: "), Map.entry(HudValue.CLOSE_CALL, "Yellow up to: "), Map.entry(HudValue.GAP, ""), Map.entry(HudValue.FPS, "FPS: "), Map.entry(HudValue.PING, "Ping: "), Map.entry(HudValue.EFFICIENCY, "Efficiency: "),
 			Map.entry(HudValue.TPS, "TPS: "), Map.entry(HudValue.CLOCK, "Clock: "), Map.entry(HudValue.MOD_VERSION, "Surveyor "),
 			Map.entry(HudValue.MINECRAFT_VERSION, "Minecraft "), Map.entry(HudValue.PRISTINE_POTATO, "Pristine Potato: "),
 			Map.entry(HudValue.FILET_O_FORTUNE, "Filet O' Fortune: "), Map.entry(HudValue.COLD_RESISTANCE, "Cold Resistance: "),
@@ -248,7 +248,8 @@ class HudPeriodsTest {
 				assertEquals(value == HudValue.SESSION_SHAFTS, value.inAddLine(), value + " folds into Shafts");
 				continue;
 			}
-			assertTrue(value.inAddLine());
+			// rules + the default layout only
+			assertEquals(value != HudValue.CLOSE_CALL && value != HudValue.GAP, value.inAddLine(), value.toString());
 			if (value.ranges().size() < 2) {
 				assertTrue(periods.isEmpty(), value + " has no periods");
 				continue;

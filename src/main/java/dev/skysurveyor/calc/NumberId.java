@@ -52,7 +52,7 @@ public enum NumberId {
 	// in settings since 0.28.0-alpha.41, the key stays
 	CLOSE_CALL("close_call", "Yellow up to", Segment.SHAFTS, Kind.COINS, Sample.TYPED_ONLY, Place.SETTINGS,
 			"A gain from 0 up to this shows yellow: worth a little, mine it or skip it. The HUD's Shaft gain and Campfire gain "
-					+ "colours are set in Edit HUD"),
+					+ "use it through {close_call} in their colour rules"),
 	KEY_CLOSE_CALL("key_close_call", "Yellow up to, on keys", Segment.SHAFTS, Kind.COINS, Sample.TYPED_ONLY, Place.SETTINGS, "A key corpse gain from 0 up to this shows yellow");
 
 	public enum Segment {

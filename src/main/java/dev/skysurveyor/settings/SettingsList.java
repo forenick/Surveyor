@@ -209,7 +209,7 @@ public final class SettingsList {
 									new Option<>(MinedShafts.RANGE, "The range", "The sessions picked on the Calculator tab, like your spawn numbers.")),
 									s -> s.calculator().minedShafts(), (s, v) -> s.withCalculator(s.calculator().withMinedShafts(v))),
 							yellowUpTo(NumberId.CLOSE_CALL, "Yellow up to", "A shaft that makes 0 up to this over leaving shows yellow on the "
-									+ "Calculator tab and the entry title: worth a little, mine it or skip it. More shows green.",
+									+ "Calculator tab, the entry title and the HUD: worth a little, mine it or skip it. More shows green.",
 									"Yellow from 0 to this, green above."),
 							yellowUpTo(NumberId.KEY_CLOSE_CALL, "Yellow up to, on keys", "The same for the key corpse columns: a key "
 									+ "corpse that makes 0 up to this shows yellow.", "Yellow from 0 to this, green above."))))),

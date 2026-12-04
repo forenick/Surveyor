@@ -532,7 +532,7 @@ public final class HudLayout {
 		Line keys = ruledLine(HudValue.KEY_CORPSES, "Keys: ");
 		keys.colorRules = new ArrayList<>();
 		shaft.lines.add(keys);
-		shaft.lines.add(blankLine());
+		shaft.lines.add(new Line(HudValue.GAP));
 		// title says the shaft already. no cold, the scoreboard has it (nick, 2026-11-15)
 		shaft.lines.add(rangeLine(HudValue.COINS, "Coins: ", Range.SHAFT));
 		shaft.lines.add(graphLine(HudValue.EFFICIENCY));
@@ -549,18 +549,10 @@ public final class HudLayout {
 		Line line = new Line(value, prefix, true, 0);
 		line.advanced = true;
 		line.text = prefix + "&v{" + value.tag() + "}";
-		line.colorRules = new ArrayList<>(List.of("{" + value.tag() + "} >= 500000 &a", "{" + value.tag() + "} < 0 &c",
-				"{" + value.tag() + "} < 500000 &e"));
+		line.colorRules = new ArrayList<>(HudRules.gainRules(value));
 		return line;
 	}
 
-	// empty custom text = a gap row, no spacer value exists
-	private static Line blankLine() {
-		Line line = new Line(HudValue.FPS, "", true, 0);
-		line.advanced = true;
-		line.text = "";
-		return line;
-	}
 
 	private static Box allTimeBox() {
 		Box box = box("all_time", "All-time", true, true, Background.DARK, Align.LEFT, Anchor.START, 0, Anchor.MIDDLE, 0);

@@ -92,7 +92,7 @@ public class Surveyor implements ClientModInitializer {
 	public static final LiveMoney MONEY = new LiveMoney(SETTINGS);
 	public static final LiveJournal JOURNAL = new LiveJournal(TRACKER::inMiningArea, MONEY, SETTINGS);
 	public static final LiveEffects EFFECTS = new LiveEffects();
-	public static final LiveHud HUD = new LiveHud(TRACKER, JOURNAL, MONEY, SETTINGS, EFFECTS::left, EFFECTS::tabNote);
+	public static final LiveHud HUD = new LiveHud(TRACKER, JOURNAL, MONEY, SETTINGS, EFFECTS::left, EFFECTS::tabMissing);
 	// read only: election data, sacks msgs, tab list
 	public static final Fiesta FIESTA = new Fiesta(TextPatterns.defaults());
 	public static final LiveBadges BADGES = new LiveBadges(() -> SETTINGS.get().badges().placement());

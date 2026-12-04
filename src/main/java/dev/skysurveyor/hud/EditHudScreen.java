@@ -120,6 +120,8 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			{Anchor.START, Anchor.END}, {Anchor.END, Anchor.END}, {Anchor.MIDDLE, Anchor.END}, {Anchor.MIDDLE, Anchor.MIDDLE}};
 
 	private static final String HIDDEN_NOTE = "hidden";
+	// display choice
+	private static final String GAP_NAME = "(gap)";
 	private static final Identifier RESET_ALL_ICON = EditorParts.icon("reset_red_icon");
 	private static final String TAG = "hidden here";
 	// display choice
@@ -1516,7 +1518,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		});
 		tip(shown, line.shown ? "Shown. Click to hide this line" : "Hidden. Click to show this line");
 		row.child(shown);
-		String text = HudBoxText.line(box, line, hud.data(), true);
+		String text = line.hudValue() == HudValue.GAP ? "§8" + GAP_NAME : HudBoxText.line(box, line, hud.data(), true);
 		if (!line.shown) text = "§8" + strip(text);
 		HudValue.Period period = line.advancedMode() ? null : line.period();
 		boolean ownColor = !line.advancedMode() && (line.labelColor != null || line.valueColor != null);
@@ -1616,6 +1618,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			buildDrops(panel, line);
 			return;
 		}
+		if (value == HudValue.GAP) return;
 
 		boolean advanced = line.advancedMode();
 		Grid modes = new Grid(2, keyWidth);

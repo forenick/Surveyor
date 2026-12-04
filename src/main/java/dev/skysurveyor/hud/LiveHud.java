@@ -6,10 +6,13 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
 import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -88,7 +91,7 @@ public final class LiveHud {
 	private final LiveMoney money;
 	private final LiveSettings settings;
 	private final Supplier<Map<Consumable, Long>> consumables;
-	private final BooleanSupplier effectsNote;
+	private final BooleanSupplier effectsMissing;
 	private HudLayout layout = HudLayout.firstStart();
 	// movable shaft toast, client thread only
 	private ToastText toast;
@@ -144,7 +147,10 @@ public final class LiveHud {
 	private final TabListParser tabList = new TabListParser(TextPatterns.defaults());
 	// client thread. null = no widget, or a new world till the next tab list
 	private TabListParser.Pity pity;
-	private final MissingNote pityNote = new MissingNote();
+	// one per tab widget, client thread
+	private final Map<WidgetNote, MissingNote> notes = new EnumMap<>(WidgetNote.class);
+	// guide's, kept while its numbers rebuild. null = none yet
+	private Double closeCall;
 	private Map<String, Double> usual = Map.of();
 	private int usualCount = -1;
 	private JournalEntry usualFirst;
@@ -158,9 +164,10 @@ public final class LiveHud {
 	}
 
 	public LiveHud(LiveTracker tracker, LiveJournal journal, LiveMoney money, LiveSettings settings,
-			Supplier<Map<Consumable, Long>> consumables, BooleanSupplier effectsNote) {
+			Supplier<Map<Consumable, Long>> consumables, BooleanSupplier effectsMissing) {
 		this.consumables = consumables;
-		this.effectsNote = effectsNote;
+		this.effectsMissing = effectsMissing;
+		for (WidgetNote note : WidgetNote.values()) notes.put(note, new MissingNote());
 		this.tracker = tracker;
 		this.journal = journal;
 		this.money = money;
@@ -181,13 +188,13 @@ public final class LiveHud {
 
 	public void onTabList(List<String> lines) {
 		pity = tabList.pity(lines);
-		pityNote.update(System.currentTimeMillis(), TabListParser.pityMissing(lines, tracker.inMiningArea(), pity));
+		notes.get(WidgetNote.PITY).update(System.currentTimeMillis(), TabListParser.pityMissing(lines, tracker.inMiningArea(), pity));
 	}
 
 	// old island's number never lingers after a warp
 	public void onWorldChange() {
 		pity = null;
-		pityNote.reset();
+		notes.get(WidgetNote.PITY).reset();
 	}
 
 	public void start(Minecraft client) {
@@ -344,7 +351,8 @@ public final class LiveHud {
 		Surveyor.GUIDE.refresh();
 		ShaftModel.Guide guide = shaft == null || shaft.id() == null ? null : Surveyor.GUIDE.cachedGuide();
 		YourNumbers numbers = guide == null ? null : Surveyor.GUIDE.cachedNumbers();
-		if (Surveyor.GUIDE.cachedNumbers() != null) HudRules.closeCall(Surveyor.GUIDE.cachedNumbers().get(NumberId.CLOSE_CALL));
+		if (Surveyor.GUIDE.cachedNumbers() != null) closeCall = Surveyor.GUIDE.cachedNumbers().get(NumberId.CLOSE_CALL);
+		notes.get(WidgetNote.EFFECTS).update(now, effectsMissing.getAsBoolean());
 		data = HudData.live(totals.withBreaks(breaks), allTime, thisShaft, journal.spawnTimerMillis(now), shaft, now, ShaftNames.defaults(),
 				metalTier)
 				.lastShaft(lastEntry, ShaftNames.defaults())
@@ -361,11 +369,19 @@ public final class LiveHud {
 				.efficiencyTrack(journal.efficiencyTrack(now), shaft == null || shaft.id() == null ? null : usualEfficiency().get(shaft.id().type()))
 				.recentSpawns(recentSpawns())
 				.consumables(consumables.get())
-				.effectsNote(effectsNote.getAsBoolean())
-				.pityNote(pityNote.on())
+				.notes(notesOn())
+				.closeCall(closeCall)
 				.game(game(client, now));
 		drops(client, session, shaft, live, changes, miningCount);
 		prepared = null;
+	}
+
+	private Set<WidgetNote> notesOn() {
+		Set<WidgetNote> on = EnumSet.noneOf(WidgetNote.class);
+		notes.forEach((note, missing) -> {
+			if (missing.on()) on.add(note);
+		});
+		return on;
 	}
 
 	// only not looted ones, once per type

@@ -167,31 +167,26 @@ class EffectTimersTest {
 		timers.onTab(0, true, true, widget);
 		assertEquals(18 * 60_000 + 30_000, timers.left(Consumable.PRISTINE_POTATO));
 		assertEquals(23 * 60_000 + 30_000, timers.left(Consumable.COLD_RESISTANCE));
-		assertFalse(timers.tabNote());
+		assertFalse(timers.tabMissing());
 	}
 
 	@Test
-	void tabNoteWithoutTheWidget() {
+	void tabMissingWithoutTheWidget() {
 		timers.onTab(0, true, true, null);
-		assertFalse(timers.tabNote(), "not right away");
-		timers.onTab(5000, true, true, null);
-		assertTrue(timers.tabNote());
+		assertTrue(timers.tabMissing(), "the hud's note waits, not this");
 		timers.onTab(5500, false, true, null);
-		assertFalse(timers.tabNote(), "off skyblock");
+		assertFalse(timers.tabMissing(), "off skyblock");
 		timers.onTab(6000, true, false, null);
-		timers.onTab(20_000, true, false, null);
-		assertFalse(timers.tabNote(), "tab not loaded");
+		assertFalse(timers.tabMissing(), "tab not loaded");
 		timers.onTab(21_000, true, true, text.widget(TAB));
-		timers.onTab(30_000, true, true, text.widget(TAB));
-		assertFalse(timers.tabNote());
+		assertFalse(timers.tabMissing());
 	}
 
 	@Test
-	void tabNoteWhenTheWidgetSkipsATimer() {
+	void tabMissingWhenTheWidgetSkipsATimer() {
 		timers.restore(Map.of("fiesta_flask", 20 * 60_000L));
 		timers.onTab(0, true, true, text.widget(TAB));
-		timers.onTab(5000, true, true, text.widget(TAB));
-		assertTrue(timers.tabNote(), "flask left out, effect amount too low");
+		assertTrue(timers.tabMissing(), "flask left out, effect amount too low");
 	}
 
 	@Test
@@ -200,8 +195,9 @@ class EffectTimersTest {
 		timers.onHeld(500, 3, POTATO, 5, () -> POTATO_LORE, true);
 		List<String> noPotato = TAB.stream().filter(l -> !l.contains("Potato")).toList();
 		timers.onTab(1000, true, true, text.widget(noPotato));
+		assertFalse(timers.tabMissing(), "fresh");
 		timers.onTab(5400, true, true, text.widget(noPotato));
-		assertFalse(timers.tabNote());
+		assertFalse(timers.tabMissing(), "still fresh");
 		assertEquals(HOUR, timers.left(Consumable.PRISTINE_POTATO));
 	}
 

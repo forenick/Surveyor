@@ -120,9 +120,9 @@ class HudTest {
 		assertEquals("pity", pity.id);
 		HudData none = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults());
 		assertEquals(List.of("§7Pity: §b-"), HudBoxText.lines(pity, none, false), "no note till the tab list says so");
-		assertEquals(HudBoxText.PITY_NOTE, HudBoxText.lines(pity, none.pityNote(true), false));
+		assertEquals(WidgetNote.PITY.text(), HudBoxText.lines(pity, none.notes(Set.of(WidgetNote.PITY)), false));
 		assertEquals(List.of("§7Pity: §b1,498/2,000"), HudBoxText.lines(pity, HudData.EXAMPLE, true), "editor shows the example");
-		assertFalse(HudBoxText.lines(HudLayout.defaults().boxes.get(1), none.pityNote(true), false).contains(HudBoxText.PITY_NOTE.get(0)),
+		assertFalse(HudBoxText.lines(HudLayout.defaults().boxes.get(1), none.notes(Set.of(WidgetNote.PITY)), false).contains(WidgetNote.PITY.text().get(0)),
 				"only boxes w/ pity");
 		assertTrue(HudLayout.defaults().boxes.get(5).visible(true, true), "consumables in the defaults too");
 	}
@@ -165,6 +165,44 @@ class HudTest {
 		assertEquals("§7Freeze in: §b5:08", HudBoxText.line(box, freeze, none.freezeIn(308_000L), false));
 		assertEquals("§7Freeze in: §b0:49", HudBoxText.line(box, freeze, none.freezeIn(49_000L), false), "easy lines have no rules");
 		assertEquals(List.of("{freeze_in} < 1:00 &c"), HudRules.preset(HudValue.FREEZE_IN), "offered on the Advanced page");
+	}
+
+	@Test
+	void gainColoursFollowTheCloseCall() {
+		Box box = HudLayout.defaults().boxes.get(2);
+		Line gain = box.lines.get(2);
+		assertEquals(HudValue.SHAFT_GAIN, gain.hudValue());
+		assertEquals(List.of("{shaft_gain} >= {close_call} &a", "{shaft_gain} < 0 &c", "{shaft_gain} < {close_call} &e"), gain.colorRules);
+		assertEquals(gain.colorRules, HudRules.preset(HudValue.SHAFT_GAIN), "same as turning Advanced on");
+		assertTrue(HudRules.parse(gain.colorRules).stream().allMatch(r -> r.error() == null));
+		assertEquals("§7Shaft gain: §f§e+700.0k§f", HudBoxText.line(box, gain, gain(700_000.0, 1_000_000.0), false));
+		assertEquals("§7Shaft gain: §f§a+700.0k§f", HudBoxText.line(box, gain, gain(700_000.0, 500_000.0), false));
+		assertEquals("§7Shaft gain: §f§c-10.0k§f", HudBoxText.line(box, gain, gain(-10_000.0, null), false), "red w/o a close call yet");
+		assertEquals("§7Shaft gain: §f+700.0k", HudBoxText.line(box, gain, gain(700_000.0, null), false), "no green or yellow w/o one");
+		// saved before {close_call}
+		gain.colorRules = List.of("{shaft_gain} >= 500000 &a", "{shaft_gain} < 0 &c", "{shaft_gain} < 500000 &e");
+		assertEquals("§7Shaft gain: §f§a+700.0k§f", HudBoxText.line(box, gain, gain(700_000.0, 1_000_000.0), false), "typed numbers stay");
+	}
+
+	private static HudData gain(Double gain, Double closeCall) {
+		return HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults()).shaftGain(gain).closeCall(closeCall);
+	}
+
+	@Test
+	void gapRow() {
+		Box box = HudLayout.defaults().boxes.get(2);
+		Line gap = box.lines.get(5);
+		assertEquals(HudValue.GAP, gap.hudValue());
+		assertFalse(gap.advancedMode());
+		assertEquals("§7", HudBoxText.rows(box, HudData.EXAMPLE, true).get(6).text(), "an empty row");
+		assertEquals("§7", HudBoxText.line(box, gap, HudData.EXAMPLE, false), "same as the old blank row");
+		assertNull(HudValue.byTag("gap"), "no {gap}");
+		assertFalse(HudValue.GAP.inAddLine());
+		// older layouts: an fps line w/ empty text
+		Line old = new Line(HudValue.FPS);
+		old.advanced = true;
+		old.text = "";
+		assertEquals("§7", HudBoxText.row(box, old, HudData.EXAMPLE, false).text(), "old blank row still a gap");
 	}
 
 	@Test
@@ -1452,12 +1490,14 @@ class HudTest {
 		HudData potato = HudData.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults(), MetalYield.ENCHANTED)
 				.consumables(Map.of(Consumable.PRISTINE_POTATO, 61_000L));
 		assertEquals(List.of("§7Pristine Potato: §51:01"), HudBoxText.lines(box, potato, false));
-		assertEquals(HudBoxText.EFFECTS_NOTE, HudBoxText.lines(box, none.effectsNote(true), false), "note even w/o timers");
-		assertEquals(List.of("§7Pristine Potato: §51:01", HudBoxText.EFFECTS_NOTE.get(0), HudBoxText.EFFECTS_NOTE.get(1)),
-				HudBoxText.lines(box, potato.effectsNote(true), false));
-		assertFalse(HudBoxText.lines(HudLayout.presets().get(5).box().get(), none, false).contains(HudBoxText.EFFECTS_NOTE.get(0)),
+		List<String> note = WidgetNote.EFFECTS.text();
+		Set<WidgetNote> effects = Set.of(WidgetNote.EFFECTS);
+		assertEquals(note, HudBoxText.lines(box, none.notes(effects), false), "note even w/o timers");
+		assertEquals(List.of("§7Pristine Potato: §51:01", note.get(0), note.get(1)), HudBoxText.lines(box, potato.notes(effects), false),
+				"effects keep their lines");
+		assertFalse(HudBoxText.lines(HudLayout.presets().get(5).box().get(), none.notes(effects), false).contains(note.get(0)),
 				"only boxes w/ a timer");
-		assertEquals(List.of(), HudBoxText.lines(box, none.effectsNote(true), true).stream().filter(HudBoxText.EFFECTS_NOTE::contains).toList(),
+		assertEquals(List.of(), HudBoxText.lines(box, none.notes(effects), true).stream().filter(note::contains).toList(),
 				"not in the editor");
 	}
 

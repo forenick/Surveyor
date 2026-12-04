@@ -70,7 +70,11 @@ public enum HudValue {
 	MOD_VERSION("mod_version", "Surveyor version", Group.GAME, Kind.TEXT, "Surveyor "),
 	MINECRAFT_VERSION("minecraft_version", "Minecraft version", Group.GAME, Kind.TEXT, "Minecraft "),
 	// type + layout, f.e. Jade 1
-	SHAFT_NAME("shaft_name", "Shaft name", Group.SHAFT, Kind.TEXT, "Shaft: ");
+	SHAFT_NAME("shaft_name", "Shaft name", Group.SHAFT, Kind.TEXT, "Shaft: "),
+	// calculators yellow up to, for colour rules. no add line
+	CLOSE_CALL("close_call", "Yellow up to", Group.GUIDE, Kind.COINS, "Yellow up to: "),
+	// empty row. older layouts use a blank fps line
+	GAP("gap", "Gap", Group.OTHER, Kind.TEXT, "");
 
 	// picker headings, display only. SHAFT = followsShaft
 	public enum Group {
@@ -188,9 +192,9 @@ public enum HudValue {
 		// Add line order, docs/hud-rethink.md
 		static final List<HudValue> LISTED = List.of(SPAWN_TIMER, AVERAGE_SPAWN, EFFICIENCY, SINCE_LAST_SHAFT, DRYSTREAK, PITY, SESSION_SHAFTS,
 				SHAFTS_PER_HOUR, SHAFTS_TODAY, SESSION_POWDER, SESSION_CORPSE_FINE, MINED_METAL, FOSSIL_ESSENCE, CORPSES_LOOTED, SHAFT_NAME, SHAFT_TYPE,
-				SHAFT_TIME, SHAFT_CORPSES, SHAFT_COLD, SHAFT_CAMPFIRES, FREEZE_IN, SHAFT_GAIN, CAMPFIRE_GAIN, KEY_CORPSES, COINS, COINS_PER_SHAFT, OUTSIDE_COINS, DROPS, PRISTINE_POTATO, FILET_O_FORTUNE,
+				SHAFT_TIME, SHAFT_CORPSES, SHAFT_COLD, SHAFT_CAMPFIRES, FREEZE_IN, SHAFT_GAIN, CAMPFIRE_GAIN, KEY_CORPSES, CLOSE_CALL, COINS, COINS_PER_SHAFT, OUTSIDE_COINS, DROPS, PRISTINE_POTATO, FILET_O_FORTUNE,
 				COLD_RESISTANCE, FIESTA_FLASK, SESSION_TIME,
-				PERSONAL_BEST, FPS, PING, TPS, CLOCK, MOD_VERSION, MINECRAFT_VERSION);
+				PERSONAL_BEST, FPS, PING, TPS, CLOCK, MOD_VERSION, MINECRAFT_VERSION, GAP);
 
 		private static List<String> shafts() {
 			ShaftNames names = ShaftNames.defaults();
@@ -578,6 +582,8 @@ public enum HudValue {
 			case CLOCK -> "Your computer's time.";
 			case MOD_VERSION -> "The Surveyor version you're running.";
 			case MINECRAFT_VERSION -> "The Minecraft version you're running.";
+			case CLOSE_CALL -> "The Calculator's Yellow up to, from Settings. For colour rules, like {shaft_gain} < {close_call} &e.";
+			case GAP -> "An empty row.";
 		};
 	}
 
@@ -591,7 +597,7 @@ public enum HudValue {
 	}
 
 	public boolean inAddLine() {
-		return family() == this;
+		return family() == this && this != CLOSE_CALL && this != GAP;
 	}
 
 	// in Range order, today after session. none = no periods
@@ -667,7 +673,7 @@ public enum HudValue {
 
 	// drops draws rows, {drops} stays as typed
 	public boolean isTag() {
-		return !multiRow();
+		return !multiRow() && this != GAP;
 	}
 
 	// draws its own rows, no label or tag
