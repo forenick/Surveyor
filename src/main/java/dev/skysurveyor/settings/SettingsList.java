@@ -192,7 +192,7 @@ public final class SettingsList {
 					new Section("Session", List.of(
 							new Toggle("Pause at Base Camp spawn", "Session time and per hour numbers stop while you stand on the "
 									+ "Base Camp spawn for " + Pauses.SPAWN_DELAY_MILLIS / 1000 + " seconds, and the session stays open. "
-									+ "/sv pause pauses anywhere. Per hour numbers also skip breaks: after " + Breaks.BREAK_MILLIS / 60_000
+									+ "/sv pause pauses anywhere. Per hour numbers skip breaks either way: after " + Breaks.BREAK_MILLIS / 60_000
 									+ " minutes without mining outside a shaft, they stop until you mine again.",
 									"Paused after " + Pauses.SPAWN_DELAY_MILLIS / 1000 + " s on the Base Camp spawn.", "Only /sv pause pauses.",
 									s -> s.journal().pauseAtSpawn(), (s, v) -> s.withJournal(s.journal().withPauseAtSpawn(v))))),
@@ -242,7 +242,7 @@ public final class SettingsList {
 											new Option<>(AutoRecord.MINING_AREAS, "Mining areas",
 													"Starts when you mine in the Dwarven Mines or a shaft, stops when your session ends.")),
 									s -> s.dev().autoRecord(), (s, v) -> s.withDev(s.dev().withAutoRecord(v))),
-							new Choice<>("Keep game logs", "Older game logs are deleted when the game starts, and the "
+							new Choice<>("Keep game logs", "Auto-logs older than this are deleted when the game starts, and the "
 									+ "oldest go once they pass 50 MB together. Game logs you started yourself always stay.", List.of(
 											new Option<>(KeepRecordings.DAYS_7, "7 days", "About 1.5 MB per hour played, 50 MB at most."),
 											new Option<>(KeepRecordings.DAYS_30, "30 days", "About 1.5 MB per hour played, 50 MB at most."),

@@ -4,6 +4,13 @@
 
 ## Unreleased
 
+### 0.28.1-alpha.6
+- Fixed stash items compacted after a transfer lowering Coins outside shafts.
+- Game logs from an older Surveyor after the move to skysurveyor/logs join the others.
+- Settings search finds Edit HUD.
+- A spawn gem picked before 0.28.1 still shows in the spawn gem list.
+- Small settings text fixes.
+
 ### 0.28.1-alpha.5
 - Calculator: the spawn gem picker shows the gem in its colour and only lists gems you can spawn shafts with.
 - Settings: a setting's choices sit indented under its explanation.

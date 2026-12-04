@@ -121,6 +121,20 @@ class DataFolderTest {
 		assertEquals(folder.resolve("logs"), DataFolder.logs(folder));
 	}
 
+	// older jar after the move, then this one again
+	@Test
+	void movesNewRecordingsIntoLogs(@TempDir Path folder) throws IOException {
+		Files.createDirectories(folder.resolve("logs"));
+		Files.writeString(folder.resolve("logs/a.jsonl"), "a");
+		Files.createDirectories(folder.resolve("recordings"));
+		Files.writeString(folder.resolve("recordings/b.jsonl"), "b");
+
+		assertTrue(DataFolder.migrateLogs(folder));
+		assertEquals("a", Files.readString(folder.resolve("logs/a.jsonl")));
+		assertEquals("b", Files.readString(folder.resolve("logs/b.jsonl")));
+		assertFalse(Files.exists(folder.resolve("recordings")));
+	}
+
 	@Test
 	void noLogsYet(@TempDir Path folder) throws IOException {
 		assertFalse(DataFolder.migrateLogs(folder));

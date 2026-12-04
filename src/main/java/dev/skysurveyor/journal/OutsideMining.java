@@ -113,7 +113,10 @@ public final class OutsideMining {
 		pristineSinceSacks.clear();
 		// transfer in the window = stash items, even while mining (research/22)
 		long from = windowStart(sacks, now);
-		if (items.isEmpty() || transferAt >= 0 && transferAt >= from || !clock.minedSince(from)) return;
+		boolean transfer = transferAt >= 0 && transferAt >= from;
+		// stash left in the sacks, compacting it later isnt short (like Shaft)
+		if (transfer) compaction.free(Compaction.own(sacks, compacted));
+		if (items.isEmpty() || transfer || !clock.minedSince(from)) return;
 		// tail ratio from gross mix, like GemYield
 		Compaction.beforeCompacting(items, compacted).forEach(this::remember);
 		Map<String, Long> net = compaction.net(items, compacted);

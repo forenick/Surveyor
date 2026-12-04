@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
 
@@ -433,6 +434,11 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 
 	private void fillSearch(List<UIComponent> list) {
 		boolean any = false;
+		// edit hud is the button up top now, not a setting
+		if ("edit hud /sv hud".contains(query.strip().toLowerCase(Locale.ROOT))) {
+			list.add(wrapped("§7Edit HUD is the button next to search. /sv hud opens it too."));
+			any = true;
+		}
 		for (Category c : SettingsList.CATEGORIES) {
 			Category hits = c.matching(query);
 			if (hits.sections().isEmpty()) continue;

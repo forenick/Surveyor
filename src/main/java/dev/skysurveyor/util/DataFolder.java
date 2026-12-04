@@ -25,13 +25,30 @@ public final class DataFolder {
 		return !Files.exists(logs) && Files.isDirectory(old) ? old : logs;
 	}
 
-	// same rule as migrate, never over a logs folder
+	// never over a file in logs
 	public static boolean migrateLogs(Path dataFolder) throws IOException {
 		Path logs = dataFolder.resolve(LOGS);
 		Path old = dataFolder.resolve(OLD_LOGS);
-		if (!Files.isDirectory(old) || Files.exists(logs)) return false;
-		Files.move(old, logs);
-		return true;
+		if (!Files.isDirectory(old)) return false;
+		if (!Files.exists(logs)) {
+			Files.move(old, logs);
+			return true;
+		}
+		if (!Files.isDirectory(logs)) return false;
+		// an older jar wrote here again after the move
+		boolean moved = false;
+		try (Stream<Path> files = Files.list(old)) {
+			for (Path file : files.toList()) {
+				Path to = logs.resolve(file.getFileName());
+				if (Files.exists(to)) continue;
+				Files.move(file, to);
+				moved = true;
+			}
+		}
+		try (Stream<Path> left = Files.list(old)) {
+			if (left.findAny().isEmpty()) Files.delete(old);
+		}
+		return moved;
 	}
 
 	// old one if the move failed, data never splits

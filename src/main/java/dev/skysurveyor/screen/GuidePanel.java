@@ -1282,7 +1282,10 @@ final class GuidePanel {
 		String picked = Surveyor.SETTINGS.get().calculator().spawnGem();
 		List<String[]> items = new ArrayList<>();
 		items.add(new String[]{null, Dropdown.itemText("Tracked", picked == null, true)});
-		for (GameData.Gem g : GameData.defaults().spawnGems()) {
+		List<GameData.Gem> spawn = GameData.defaults().spawnGems();
+		for (GameData.Gem g : GameData.defaults().gems()) {
+			// old pick from before the list was cut, stays till changed
+			if (!spawn.contains(g) && !g.code().equals(picked)) continue;
 			items.add(new String[]{g.code(), Dropdown.itemText(names.name(g.code()), g.code().equals(picked), false, names.colorCode(g.code()))});
 		}
 		int listWidth = Dropdown.width(button.width(), font, items.stream().map(item -> item[1]).toList());
