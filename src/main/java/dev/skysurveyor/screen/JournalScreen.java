@@ -43,6 +43,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.calc.Learner;
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.data.ItemNames;
 import dev.skysurveyor.data.ShaftNames;
@@ -1381,7 +1382,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		MoneyStats money = MoneyStats.of(data.entries(), Surveyor.MONEY::value, data.mining(), Surveyor.MONEY::lines,
 				Surveyor.MONEY.settings().isIronman());
 		List<Double> coins = data.stats().oldestFirst().stream().map(JournalScreen::sessionCoins).toList();
-		MoneyStats mined = MoneyStats.of(data.entries().stream().filter(JournalStats::minedShaft).toList(), Surveyor.MONEY::value,
+		MoneyStats mined = MoneyStats.of(data.entries().stream().filter(Learner::mined).toList(), Surveyor.MONEY::value,
 				Surveyor.MONEY.settings().isIronman());
 		MoneyData fresh = new MoneyData(data, changes, money, tax(data.entries(), data.mining(), money), coins, mined);
 		moneyCache.put(statsRange, fresh);
@@ -1417,11 +1418,11 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		totals.child(coinsTotal(money, stats, beforeOutside(rangeSessions), moneyData.tax()));
 		if (money.total() != null) totals.child(perHourRow(money, stats));
 		totals.child(keyValue("Powder", "§b" + Format.number(stats.powder())));
-		List<JournalEntry> mined = rangeEntries.stream().filter(JournalStats::minedShaft).toList();
+		List<JournalEntry> mined = rangeEntries.stream().filter(Learner::mined).toList();
 		FlowLayout shafts = keyValue("Shafts", "§f" + stats.shafts() + "§7, " + mined.size() + " mined");
 		applyTooltip(shafts, List.of(Component.literal("§fShafts §7" + stats.shafts()),
-				Component.literal("§7Mined: gems or metal mined, " + Efficiency.RECORD_MILLIS / 60_000 + " minutes or more inside"),
-				Component.literal("§8The rest you left soon after entering")));
+				Component.literal("§7Mined: your gem mined " + Efficiency.RECORD_MILLIS / 60_000 + " minutes or more, like the Calculator"),
+				Component.literal("§8Not mined: left soon after entering, metal shafts and shafts from before mining was tracked")));
 		shafts.margins(Insets.top(LINE_GAP));
 		totals.child(shafts);
 		totals.child(keyValue("Sessions", "§f" + stats.sessions()));

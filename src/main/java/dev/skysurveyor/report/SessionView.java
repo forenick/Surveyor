@@ -12,10 +12,10 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
+import dev.skysurveyor.calc.Learner;
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.journal.CorpseCounts;
 import dev.skysurveyor.journal.JournalEntry;
-import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.CorpseCount;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.MiningEntry;
@@ -46,7 +46,7 @@ public final class SessionView {
 		Double outsideCoins = MoneyStats.outside(session.mining(), outside);
 		Double coins = MoneyStats.plus(shaftCoins, outsideCoins);
 		Double perHour = coins == null ? null : session.perHour(coins, session.end());
-		long mined = session.entries().stream().filter(JournalStats::minedShaft).count();
+		long mined = session.entries().stream().filter(Learner::mined).count();
 		sums.addProperty("id", session.id());
 		sums.addProperty("shafts", session.shafts());
 		sums.addProperty("mined", mined);
@@ -93,7 +93,7 @@ public final class SessionView {
 	private static String row(JournalEntry entry, ShaftValue value, Double net, ZoneId zone) {
 		StringBuilder out = new StringBuilder(CLOCK.format(Instant.ofEpochMilli(entry.enteredAt()).atZone(zone)));
 		out.append("  ").append(entry.shaftId() == null ? "?" : entry.shaftId());
-		out.append("  ").append(JournalStats.minedShaft(entry) ? "mined " : "skipped ").append(Format.duration(entry.durationMillis()));
+		out.append("  ").append(Learner.mined(entry) ? "mined " : "skipped ").append(Format.duration(entry.durationMillis()));
 		if (entry.searchMillis() != null) out.append("  spawn ").append(Format.duration(entry.searchMillis()));
 		Double efficiency = Efficiency.shown(entry.mining());
 		if (efficiency != null) out.append("  eff ").append(Format.percent(efficiency));

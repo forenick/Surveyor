@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.28.0-alpha.65
+- The Stats tab's mined count uses the Calculator's rule (no metal shafts, needs an efficiency record)
+
 ### 0.28.0-alpha.64
 - Shaft gain and Campfire colours in the default shaft box follow Yellow up to
 - The empty row in the default shaft box shows as a gap in Edit HUD

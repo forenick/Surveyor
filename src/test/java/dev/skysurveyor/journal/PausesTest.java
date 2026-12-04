@@ -94,6 +94,42 @@ class PausesTest {
 	}
 
 	@Test
+	void newSessionEndsThePause() {
+		journal.newSession(0);
+		pauses.toggle(MINUTE);
+		journal.newSession(5 * MINUTE);
+		pauses.tick(5 * MINUTE, false);
+		assertEquals(List.of(new BreakEntry(1, 0, MINUTE, 5 * MINUTE, Pauses.MANUAL)), saved, "saved in the old one");
+		assertFalse(pauses.paused());
+		assertFalse(pauses.manual(), "never carries over");
+		assertNull(pauses.current(6 * MINUTE));
+	}
+
+	@Test
+	void sessionRunningOutDropsThePause() {
+		journal.newSession(0);
+		pauses.toggle(MINUTE);
+		assertTrue(pauses.paused(2 * MINUTE));
+		// no keepAlive, so the session runs out
+		assertFalse(pauses.paused(20 * MINUTE));
+		assertFalse(pauses.manual());
+		assertTrue(saved.isEmpty(), "no session to put it in");
+		assertNull(pauses.toggle(21 * MINUTE), "nothing to pause");
+	}
+
+	@Test
+	void spawnPauseStartsOverInANewSession() {
+		journal.newSession(0);
+		pauses.tick(MINUTE, true);
+		pauses.tick(MINUTE + 10 * SECOND, true);
+		journal.newSession(2 * MINUTE);
+		pauses.tick(2 * MINUTE, true);
+		assertEquals(List.of(new BreakEntry(1, 0, MINUTE, 2 * MINUTE, Pauses.SPAWN)), saved);
+		assertTrue(pauses.paused(), "still at spawn");
+		assertEquals(new BreakEntry(1, 2 * MINUTE, 2 * MINUTE, 3 * MINUTE, Pauses.SPAWN), pauses.current(3 * MINUTE));
+	}
+
+	@Test
 	void noSessionNothingSaved() {
 		pauses.toggle(MINUTE);
 		assertNull(pauses.current(2 * MINUTE));

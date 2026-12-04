@@ -26,7 +26,9 @@ import dev.skysurveyor.money.ShaftValue.Line;
 import dev.skysurveyor.money.ShaftValue.Part;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 // made up, worked out by hand
 class LearnerTest {
@@ -130,6 +132,21 @@ class LearnerTest {
 		return EntryBuilder.entry().sessionId(1).enteredAt(at).shaftId("JASP_1").durationMillis(600_000).exit(exit).coldAtExit(cold)
 				.gems(new GemYield("Jasper", 900_000, 150_000, 0, 0, 0))
 				.mining(new MiningStats(540_000, 60_000, blocks, 100, "magenta_stained_glass", 11.0, 4.0, 108_000, 0, 11.0)).build();
+	}
+
+	// stats + reports count mined like this too
+	@Test
+	void minedNeedsItsOwnGemAndAnEfficiencyRecord() {
+		JournalEntry jasper = mined(0, 0, 0.15);
+		assertTrue(Learner.mined(jasper));
+		assertFalse(Learner.mined(EntryBuilder.from(jasper).mining(null).build()), "before mining was tracked");
+		assertFalse(Learner.mined(EntryBuilder.from(jasper).shaftId("UMBE_1").gems(null).build()), "metal shaft");
+		assertFalse(Learner.mined(EntryBuilder.from(jasper)
+				.mining(new MiningStats(200_000, 60_000, 300, 30, "magenta_stained_glass", 11.0, 4.0, 40_000, 0, 11.0)).build()),
+				"under 5 min of mining");
+		assertFalse(Learner.mined(EntryBuilder.from(jasper)
+				.mining(new MiningStats(700_000, 60_000, 1_000, 100, "green_stained_glass", 11.0, 4.0, 140_000, 0, 11.0)).build()),
+				"mined another gem");
 	}
 
 	@Test

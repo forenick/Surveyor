@@ -232,7 +232,7 @@ public class Surveyor implements ClientModInitializer {
 			if (event instanceof ShaftEvent.SacksChanged sacks && inMines()) FIESTA.onSacks(System.currentTimeMillis(), sacks.added());
 			if (event instanceof ShaftEvent.ShaftEntered) FIESTA.onShaftEntered();
 		});
-		TRACKER.addTabListener(lines -> FIESTA.onTabList(System.currentTimeMillis(), lines));
+		TRACKER.addPollListener(poll -> FIESTA.onTabList(poll.at(), poll.tab()));
 		JOURNAL.stampEntries(entry -> entry.withFiesta(FIESTA.reading(System.currentTimeMillis()).on(), FIESTA.flaskMillis()));
 		TRACKER.addChatListener(JOURNAL::onChat);
 		TRACKER.addChatListener(EFFECTS::onChat);
@@ -258,13 +258,13 @@ public class Surveyor implements ClientModInitializer {
 		}));
 		TRACKER.addListener(MONEY::onEvent);
 		TRACKER.addListener(event -> Guard.run("checks event", () -> CHECKS.onEvent(event)));
-		TRACKER.addTabListener(lines -> Guard.run("checks tab", () -> CHECKS.onTabList(lines)));
+		TRACKER.addPollListener(poll -> Guard.run("checks tab", () -> CHECKS.onTabList(poll.tab())));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("checks tick", CHECKS::onTick));
 		TRACKER.onWorldChange(JOURNAL::onWorldChange);
 		TRACKER.onWorldChange(() -> EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.WORLD, "world change"));
 		TRACKER.onWorldChange(BLOCKS::reset);
-		TRACKER.addTabListener(HUD::onTabList);
-		TRACKER.addTabListener(EFFECTS::onTabList);
+		TRACKER.addPollListener(poll -> HUD.onTabList(poll.tab()));
+		TRACKER.addPollListener(EFFECTS::onPoll);
 		TRACKER.onWorldChange(HUD::onWorldChange);
 		// own hits only, PASS = never changes the hit
 		AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) -> {

@@ -27,9 +27,9 @@ import net.minecraft.world.item.component.ItemLore;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import dev.skysurveyor.detection.LiveTracker;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.mixin.PlayerTabOverlayAccessor;
-import dev.skysurveyor.util.GameText;
 import dev.skysurveyor.util.Guard;
 import dev.skysurveyor.util.SafeWrite;
 import dev.skysurveyor.util.TextUtil;
@@ -52,8 +52,6 @@ public final class LiveEffects {
 	private long lastUse = Long.MIN_VALUE / 2;
 	private int tick;
 	private boolean onSkyblock;
-	// tracker ticks first, handled after our scoreboard check
-	private List<String> pendingTab;
 	private ItemStack lastStack;
 	private int lastCount;
 	private int lastSlot = -1;
@@ -118,9 +116,11 @@ public final class LiveEffects {
 		timers.onChat(System.currentTimeMillis(), legacy);
 	}
 
-	// LiveTracker's lines, every 10 ticks
-	public void onTabList(List<String> tab) {
-		pendingTab = tab;
+	// LiveTracker's look, every 10 ticks
+	public void onPoll(LiveTracker.Poll poll) {
+		List<String> board = poll.scoreboard();
+		onSkyblock = !board.isEmpty() && text.skyblock(board.getFirst());
+		timers.onTab(poll.at(), onSkyblock, text.hasWidgets(poll.tab()), text.widget(poll.tab()));
 	}
 
 	// scoreboard said SKYBLOCK at the last look
@@ -132,10 +132,6 @@ public final class LiveEffects {
 		long now = System.currentTimeMillis();
 		tick++;
 		if (client.level == null) onSkyblock = false;
-		else if (tick % 10 == 0) {
-			List<String> board = GameText.scoreboardLines(client.level.getScoreboard());
-			onSkyblock = !board.isEmpty() && text.skyblock(board.getFirst());
-		}
 		timers.tick(now, onSkyblock);
 		LocalPlayer player = client.player;
 		if (player != null) {
@@ -147,11 +143,6 @@ public final class LiveEffects {
 			Component footer = ((PlayerTabOverlayAccessor) client.gui.hud.getTabList()).skysurveyor$getFooter();
 			if (footer != null) timers.onFooter(now, text.footer(TextUtil.toLegacy(footer)));
 			screen(client);
-		}
-		if (pendingTab != null) {
-			List<String> tab = pendingTab;
-			pendingTab = null;
-			if (client.level != null) timers.onTab(now, onSkyblock, text.hasWidgets(tab), text.widget(tab));
 		}
 		if (loaded && (timers.version() != savedVersion || !timers.isEmpty() && onSkyblock && now - savedAt >= SAVE_EVERY_MILLIS)) {
 			save(now);

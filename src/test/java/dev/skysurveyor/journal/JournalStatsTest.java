@@ -16,9 +16,7 @@ import dev.skysurveyor.detection.ItemCount;
 import dev.skysurveyor.detection.TextPatterns;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 // nicks real journal 11-11 (rec 4, saved by 0.2.0)
 class JournalStatsTest {
@@ -155,15 +153,6 @@ class JournalStatsTest {
 	private static JournalEntry entry(long session, long entered, String id, Long search, long exitPowder, List<Corpse> corpses) {
 		return EntryBuilder.entry().sessionId(session).shaftId(id).enteredAt(entered).durationMillis(20_000).exitPowder(exitPowder)
 				.searchMillis(search).corpses(corpses).crystals(null).otherDrops(null).build();
-	}
-
-	// stats' mined count, same 5 min as the calculator
-	@Test
-	void minedShaftNeedsGemsAndFiveMinutes() {
-		GemYield jade = new GemYield("Jade", 0, 800, 0, 0, 0);
-		assertTrue(JournalStats.minedShaft(EntryBuilder.entry().durationMillis(600_000).gems(jade).build()));
-		assertFalse(JournalStats.minedShaft(EntryBuilder.entry().durationMillis(15_000).gems(jade).build()), "one stray block");
-		assertFalse(JournalStats.minedShaft(EntryBuilder.entry().durationMillis(600_000).build()), "nothing mined");
 	}
 
 	@Test

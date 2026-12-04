@@ -269,6 +269,16 @@ public final class Learner {
 		return Fiesta.of(entry.fiesta(), entry.flaskMillis(), entry.durationMillis());
 	}
 
+	// shafts behind a per state number now (perState): the states own, pre-fiesta ones if it took the pool
+	// fiesta unknown = every shaft
+	static boolean behindState(JournalEntry entry, YourNumbers numbers, NumberId id) {
+		State now = numbers.fiesta().now();
+		if (now == null) return true;
+		if (entry.fiesta() != null) return stateOf(entry) == now;
+		Map<State, YourNumbers.StateNum> byState = numbers.fiesta().of(id);
+		return byState != null && byState.get(now) != null && byState.get(now).pool();
+	}
+
 	private interface Scale {
 		// typed = donor value typed, not tracked
 		double to(State from, State to, double value, boolean typed);
@@ -335,9 +345,13 @@ public final class Learner {
 		return tracked == null ? new Num(value, source, null, 0, null) : new Num(value, source, tracked.own(), tracked.basis(), tracked.unit());
 	}
 
-	// whole shaft of mining (Efficiency.RECORD_MILLIS), own gem as main block w/ its own ticks
+	// whole shaft of mining (Efficiency.RECORD_MILLIS), own gem as main block w/ its own ticks. stats + reports too
 	// before 0.26.0-alpha.17 ~11% blocks missed, spread counted every kind, stone in ticks
 	// (efficiency-design.md)
+	public static boolean mined(JournalEntry entry) {
+		return mined(entry, GameData.defaults());
+	}
+
 	static boolean mined(JournalEntry entry, GameData data) {
 		MiningStats mining = entry.mining();
 		if (entry.gems() == null || Efficiency.record(mining) == null || mining.blocks() + mining.spread() <= 0) return false;

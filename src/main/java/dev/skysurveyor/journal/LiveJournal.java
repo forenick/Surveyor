@@ -157,8 +157,6 @@ public final class LiveJournal {
 	// atSpawn = setting on, in the mines, near the spot. client thread
 	public void onPauseTick(boolean atSpawn) {
 		long now = System.currentTimeMillis();
-		// no session left, a manual pause never carries into the next
-		if (pauses.manual() && journal.activeSession(now) == null) pauses.stop(now);
 		pauses.tick(now, atSpawn);
 		if (pauses.paused()) journal.keepAlive(now);
 	}
@@ -166,8 +164,7 @@ public final class LiveJournal {
 	// true = paused now, null = no session to pause. client thread
 	public Boolean togglePause() {
 		long now = System.currentTimeMillis();
-		if (!pauses.manual() && journal.activeSession(now) == null) return null;
-		pauses.toggle(now);
+		if (pauses.toggle(now) == null) return null;
 		// spawn pause holds w/ manual off
 		if (pauses.paused()) journal.keepAlive(now);
 		return pauses.paused();
@@ -175,7 +172,7 @@ public final class LiveJournal {
 
 	// client thread
 	public boolean paused() {
-		return pauses.paused() && journal.activeSession(System.currentTimeMillis()) != null;
+		return pauses.paused(System.currentTimeMillis());
 	}
 
 	// local chat only, nothing sent. client thread
@@ -323,10 +320,8 @@ public final class LiveJournal {
 	}
 
 	public void newSession() {
-		long now = System.currentTimeMillis();
-		// old sessions pause saved, new one starts unpaused
-		pauses.stop(now);
-		journal.newSession(now);
+		// pauses saves the old ones pause itself
+		journal.newSession(System.currentTimeMillis());
 	}
 
 	public void close() {
