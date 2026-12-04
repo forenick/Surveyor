@@ -91,7 +91,7 @@ public sealed interface ShaftEvent {
 	record RareDrop(ItemCount item) implements ShaftEvent {
 	}
 
-	// material stash, count only, no names
-	record StashPickup(long count) implements ShaftEvent {
+	// stash -> sacks, no count or names (research/22)
+	record StashTransfer() implements ShaftEvent {
 	}
 }

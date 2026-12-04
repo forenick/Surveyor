@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.28.1-alpha.4
+- Fixed stash items sent to your sacks counting as shaft drops or mining outside shafts.
+- Shaft drops only count Sacks messages from while you were mining. Corpse loot and rare drops count as before.
+
 ### 0.28.1-alpha.3
 - Recordings are now called game logs: Auto-log setting, /sv log start and stop (/sv record still works), saved in skysurveyor/logs.
 

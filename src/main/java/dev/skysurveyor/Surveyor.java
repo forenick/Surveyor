@@ -287,6 +287,7 @@ public class Surveyor implements ClientModInitializer {
 		// own hits only, PASS = never changes the hit
 		AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) -> {
 			if (level.isClientSide()) {
+				Guard.run("tracker block hit", TRACKER::onBlockHit);
 				Guard.run("block hit", JOURNAL::onBlockHit);
 				Guard.run("recorder block hit", () -> RECORDER.onBlockHit(pos));
 				Guard.run("block watch hit", () -> BLOCKS.onAttack(level, pos));

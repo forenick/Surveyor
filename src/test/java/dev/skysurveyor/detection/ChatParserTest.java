@@ -20,7 +20,7 @@ import dev.skysurveyor.detection.ShaftEvent.Pristine;
 import dev.skysurveyor.detection.ShaftEvent.RareDrop;
 import dev.skysurveyor.detection.ShaftEvent.SacksChanged;
 import dev.skysurveyor.detection.ShaftEvent.ScrapFound;
-import dev.skysurveyor.detection.ShaftEvent.StashPickup;
+import dev.skysurveyor.detection.ShaftEvent.StashTransfer;
 import dev.skysurveyor.detection.ShaftEvent.Supercraft;
 import dev.skysurveyor.detection.ShaftEvent.Warping;
 
@@ -90,11 +90,13 @@ class ChatParserTest {
 		assertNull(parse("§eMaxed the Supercraft to §b2,432x crafts§e!"));
 	}
 
-	// rec 11-21 20:02 at 14:02
+	// report S7LF 12-04, clean text only (colours unknown)
+	// pickups from rec 11-21 20:02 at 14:02: both went to the inventory, no sacks msg
 	@Test
-	void stashPickup() {
-		assertEquals(new StashPickup(393), parse("§eYou picked up §a393 §eitems from your material stash!"));
-		assertNull(parse("§eYou picked up §aall §eitems from your item stash!"), "item stash goes to the inventory");
+	void stashTransfer() {
+		assertEquals(new StashTransfer(), parse("You have successfully transferred your items from this stash to your sacks!"));
+		assertNull(parse("§eYou picked up §a393 §eitems from your material stash!"));
+		assertNull(parse("§eYou picked up §aall §eitems from your item stash!"));
 	}
 
 	// rec 6 at 0:55.9 (gem, icon) + 12:54.0 (no icon)
