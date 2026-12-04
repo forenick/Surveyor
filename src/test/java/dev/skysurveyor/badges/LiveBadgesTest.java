@@ -206,4 +206,40 @@ class LiveBadgesTest {
 		// name not in the tag = front
 		assertEquals("[ ] ???", beforeName.decorateNametag(Component.literal("???"), prinses, "Prinses").getString());
 	}
+
+	// rec 12-04 on a co-op island as a guest, other names made up
+	@Test
+	void islandMembersOnlyUnderTheIslandHeader() {
+		Component header = Component.literal("§r           §b§lIsland");
+		assertSame(header, badges.decorateTab(header));
+		assertEquals("§aPrinses [ ]", badges.decorateTab(Component.literal("§aPrinses")).getString());
+		Component offline = Component.literal("§bMole22 §7(Offline 12d§7)");
+		assertSame(offline, badges.decorateTab(offline));
+		assertEquals("§bPrinses §7(Offline 35d+§7) [ ]", badges.decorateTab(Component.literal("§bPrinses §7(Offline 35d+§7)")).getString());
+		badges.decorateTab(Component.literal(""));
+		// real players raw entry, section ended at the blank row
+		Component raw = Component.literal("§0Prinses");
+		assertSame(raw, badges.decorateTab(raw));
+		Component fresh = Component.literal("§rPrinses");
+		assertSame(fresh, badges.decorateTab(fresh));
+		front.decorateTab(header);
+		assertEquals("[ ] §aPrinses", front.decorateTab(Component.literal("§aPrinses")).getString());
+	}
+
+	// rec 12-04 /fl as one message, other names made up
+	@Test
+	void friendsListLineByLine() {
+		String list = "§9§m-----------------------------------------------------§9\n§9                           §6Friends (Page 1 of 4) §e§l>>§9\n"
+				+ "§9§bMole22 §eis currently Busy§9\n§9§aPrinses §eis in SkyBlock - Garden§9\n§9§bTunnelRat42 §cis currently offline§9\n"
+				+ "§9§aprinses §cis currently offline§9\n§9§m-----------------------------------------------------";
+		Component out = badges.decorate(Component.literal(list));
+		// each bit after a badge starts w/ the codes it had
+		assertEquals(list.replace("§aPrinses ", "§aPrinses [ ]§a ").replace("§aprinses ", "§aprinses [ ]§a "), out.getString());
+		assertEquals(2, parts(out).stream().filter(c -> c.getContents() instanceof ObjectContents).count());
+		assertEquals(list.replace("§9§aPrinses", "[ ] §9§9§aPrinses").replace("§9§aprinses", "[ ] §9§9§aprinses"),
+				front.decorate(Component.literal(list)).getString());
+		// no header = no list
+		Component loose = Component.literal("§aPrinses §eis in SkyBlock - Garden");
+		assertSame(loose, badges.decorate(loose));
+	}
 }

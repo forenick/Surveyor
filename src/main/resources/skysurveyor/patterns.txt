@@ -110,6 +110,14 @@ badge.chat             ^(?:From|To) (?:\[[A-Z]+\+*\] )?(?<name>\w{1,16}):\s
 # tab list, level then name then hypixels symbols (recs 11-08 to 11-29: "[338] Prinses ⸕", "[393] Name ᛝ♲"), badge at the end.
 # no level = npc or a fresh entry ("Goblin ", "Ice Walker"), never badged
 badge.tab              ^\[\d+\] (?<name>\w{1,16})(?: .*?)??(?<at>)\s*$
+# island members (rec 12-04: "Loomi64", "Christi (Offline 12d)") have no level, so only right under the Island header.
+# a bare name elsewhere is a real players raw entry ("§0Name"), never badged
+badge.island           ^\s*Island$
+badge.member           ^(?<name>\w{1,16})(?: \(Offline [^)]*\))?(?<at>)\s*$
+# friends list, one message w/ a line per friend, only under its header (rec 12-04: "Loomi64 is in SkyBlock - Garden",
+# "Name is currently offline"). no rank tag in the rec, page 2+ arrows unconfirmed
+badge.friends          ^-+\n\s*(?:<< ?)?Friends \(Page \d+ of \d+\)
+badge.friend           ^(?:\[[A-Z]+\+*\] )?(?<name>\w{1,16})(?<at>) is (?:in |currently )
 # menu lore (recs 11-08 to 11-29): auction seller w/ or w/o rank, bazaar order lines, trade menu.
 # lore front = in front of rank + name, not the whole line. lore says "by" a lot ("Find items for sale by players"), so bazaar only w/ its own leads
 badge.lore             ^Seller: (?<front>)(?:\[[A-Z]+\+*\] )?(?<name>\w{1,16})$

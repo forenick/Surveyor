@@ -61,6 +61,11 @@ public final class LiveBadges {
 	private final NameFinder chat = NameFinder.chat(TextPatterns.defaults());
 	private final NameFinder tab = NameFinder.tab(TextPatterns.defaults());
 	private final NameFinder lore = NameFinder.lore(TextPatterns.defaults());
+	private final NameFinder friends = NameFinder.friends(TextPatterns.defaults());
+	private final NameFinder island = NameFinder.island(TextPatterns.defaults());
+	private final NameFinder members = NameFinder.member(TextPatterns.defaults());
+	// last tab row was the Island header or a member. client thread, tab asks row by row once a frame
+	private boolean inIsland;
 	private volatile BadgeList list = builtIn();
 	private final KnownNames known = new KnownNames();
 	private final Supplier<Placement> placement;
@@ -161,7 +166,11 @@ public final class LiveBadges {
 
 	// every frame while tab is held, ~80 lines. only the drawn name, detection reads its own copy
 	public Component decorateTab(Component name) {
-		return decorate(name, tab);
+		if (list.isEmpty() || name == null) return name;
+		boolean after = inIsland;
+		List<String> texts = pieces(name).texts();
+		inIsland = island.matches(texts) || after && members.matches(texts);
+		return decorate(name, after && inIsland ? members : tab);
 	}
 
 	// menu tooltip lines, same list back when theres no badge, else a copy
@@ -211,9 +220,20 @@ public final class LiveBadges {
 		if (badges.isEmpty() || !plainText(message)) return message;
 		Pieces pieces = pieces(message);
 		NameFinder.Spot spot = names.find(pieces.texts(), placement.get());
-		if (spot == null) return message;
-		BadgeList.Holder holder = known.holder(badges, spot.name());
-		return holder == null ? message : rebuild(pieces, spot, holder);
+		if (spot != null) {
+			BadgeList.Holder holder = known.holder(badges, spot.name());
+			return holder == null ? message : rebuild(pieces, List.of(new Badged(spot, holder)));
+		}
+		if (names != chat) return message;
+		List<Badged> found = new ArrayList<>();
+		for (NameFinder.Spot line : friends.findLines(pieces.texts(), placement.get(), "badge.friends")) {
+			BadgeList.Holder holder = known.holder(badges, line.name());
+			if (holder != null) found.add(new Badged(line, holder));
+		}
+		return found.isEmpty() ? message : rebuild(pieces, found);
+	}
+
+	private record Badged(NameFinder.Spot spot, BadgeList.Holder holder) {
 	}
 
 	// above the head, matched by the entitys real uuid. learns its current name for chat + tab
@@ -238,7 +258,7 @@ public final class LiveBadges {
 				yield new NameFinder.Spot(name, last, pieces.texts().get(last).length(), "", false);
 			}
 		};
-		return rebuild(pieces, spot, holder);
+		return rebuild(pieces, List.of(new Badged(spot, holder)));
 	}
 
 	private record Pieces(List<String> texts, List<Style> styles) {
@@ -255,21 +275,29 @@ public final class LiveBadges {
 		return new Pieces(texts, styles);
 	}
 
-	// flat copy, every piece keeps its full style (hover, click, colour)
-	private static Component rebuild(Pieces pieces, NameFinder.Spot spot, BadgeList.Holder holder) {
+	// flat copy, every piece keeps its full style (hover, click, colour). badges in text order
+	private static Component rebuild(Pieces pieces, List<Badged> badged) {
 		MutableComponent out = Component.empty();
+		int next = 0;
 		for (int i = 0; i < pieces.texts().size(); i++) {
 			String text = pieces.texts().get(i);
 			Style style = pieces.styles().get(i);
-			if (i != spot.piece()) {
-				out.append(Component.literal(text).setStyle(style));
-				continue;
+			// carry = codes b4 this spot, so each later bit starts w/ the codes it had
+			String carry = "";
+			int from = 0;
+			boolean placed = false;
+			for (; next < badged.size() && badged.get(next).spot().piece() == i; next++) {
+				NameFinder.Spot spot = badged.get(next).spot();
+				String part = text.substring(from, spot.at());
+				if (!placed || !part.isEmpty()) out.append(Component.literal(carry + part).setStyle(style));
+				placed = true;
+				if (spot.lead()) out.append(badges(badged.get(next).holder())).append(Component.literal(" "));
+				else out.append(Component.literal(" ")).append(badges(badged.get(next).holder()));
+				carry = spot.carry();
+				from = spot.at();
 			}
-			out.append(Component.literal(text.substring(0, spot.at())).setStyle(style));
-			if (spot.lead()) out.append(badges(holder)).append(Component.literal(" "));
-			else out.append(Component.literal(" ")).append(badges(holder));
-			String rest = text.substring(spot.at());
-			if (!rest.isEmpty()) out.append(Component.literal(spot.carry() + rest).setStyle(style));
+			String rest = text.substring(from);
+			if (!placed || !rest.isEmpty()) out.append(Component.literal(carry + rest).setStyle(style));
 		}
 		return out;
 	}

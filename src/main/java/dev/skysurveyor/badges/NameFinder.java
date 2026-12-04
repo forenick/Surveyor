@@ -1,5 +1,6 @@
 package dev.skysurveyor.badges;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 
@@ -15,7 +16,7 @@ public final class NameFinder {
 	}
 
 	private final TextPatterns patterns;
-	// badge.chat, badge.tab or badge.lore
+	// badge.chat, badge.tab, badge.lore, badge.friend, badge.island or badge.member
 	private final String key;
 
 	public NameFinder(TextPatterns patterns, String key) {
@@ -35,6 +36,24 @@ public final class NameFinder {
 		return new NameFinder(patterns, "badge.lore");
 	}
 
+	// /fl lines, a line each under its header
+	public static NameFinder friends(TextPatterns patterns) {
+		return new NameFinder(patterns, "badge.friend");
+	}
+
+	// tab islands header, members follow w/o a level
+	public static NameFinder island(TextPatterns patterns) {
+		return new NameFinder(patterns, "badge.island");
+	}
+
+	public static NameFinder member(TextPatterns patterns) {
+		return new NameFinder(patterns, "badge.member");
+	}
+
+	public boolean matches(List<String> pieces) {
+		return patterns.matches(key, plain(pieces).text());
+	}
+
 	public Spot find(List<String> pieces) {
 		return find(pieces, Placement.AFTER);
 	}
@@ -43,12 +62,32 @@ public final class NameFinder {
 	public Spot find(List<String> pieces, Placement placement) {
 		Plain plain = plain(pieces);
 		Matcher matcher = patterns.match(key, plain.text());
-		if (matcher == null) return null;
+		return matcher == null ? null : spot(plain, pieces, matcher, 0, placement);
+	}
+
+	// every line of a list message, only when the whole text matches header. empty = not that list
+	public List<Spot> findLines(List<String> pieces, Placement placement, String header) {
+		Plain plain = plain(pieces);
+		String text = plain.text();
+		if (!patterns.matches(header, text)) return List.of();
+		List<Spot> spots = new ArrayList<>();
+		for (int start = 0; start < text.length();) {
+			int end = text.indexOf('\n', start);
+			if (end < 0) end = text.length();
+			Matcher matcher = patterns.match(key, text.substring(start, end));
+			if (matcher != null) spots.add(spot(plain, pieces, matcher, start, placement));
+			start = end + 1;
+		}
+		return spots;
+	}
+
+	// offset = where the matched line starts in the plain text
+	private static Spot spot(Plain plain, List<String> pieces, Matcher matcher, int offset, Placement placement) {
 		String name = matcher.group("name");
 		return switch (placement) {
-			case FRONT -> plain.before(pieces, name, matcher.namedGroups().containsKey("front") ? matcher.end("front") : 0);
-			case BEFORE_NAME -> plain.before(pieces, name, matcher.start("name"));
-			case AFTER -> plain.after(pieces, name, matcher.namedGroups().containsKey("at") ? matcher.end("at") : matcher.end("name"));
+			case FRONT -> plain.before(pieces, name, offset + (matcher.namedGroups().containsKey("front") ? matcher.end("front") : 0));
+			case BEFORE_NAME -> plain.before(pieces, name, offset + matcher.start("name"));
+			case AFTER -> plain.after(pieces, name, offset + (matcher.namedGroups().containsKey("at") ? matcher.end("at") : matcher.end("name")));
 		};
 	}
 
