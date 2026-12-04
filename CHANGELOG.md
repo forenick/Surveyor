@@ -2,346 +2,109 @@
 
 [SemVer](https://semver.org). Betas are `X.Y.Z-beta.N` (GitHub pre-releases).
 
-## Unreleased
+## 0.28.0 (2026-12-04)
 
-### 0.28.0-alpha.74
-- Settings help pane no longer keeps a check's help after leaving Bug reports
-- Copying a report right after typing the note keeps the note
-- Open folder on the report screen works while the report is being worked out
-- Small report and checks fixes
+### Features
+- Math screen on the Calculator tab: every sum behind a cell, from Math or a click on a cell. Copy puts it on the clipboard for Discord.
+- Math screen: In a shaft shows the sums behind Freeze in, the entry title, Campfire gain and key corpses, Your numbers how each number is tracked.
+- Make a report in Settings, Bug reports (or /sv report): pick what it's about, add a line, pick the session, see the whole report and copy it for a Discord DM to forenick or a GitHub issue.
+- A report is also saved as a zip with your journal, HUD and settings files and that session's recordings, Open folder shows it.
+- Reports hold checks, your marks, recent settings changes, the latest events and errors, what the Calculator worked from and more of your past sessions.
+- Reports have a Gear section: the tool you last mined with, armor, pet and the tab list's Stats lines, with a switch to leave it out.
+- Checks in Settings, Bug reports: what keeps the mod from working on your side and what to do about it.
+- Settings, Bug reports says when the game crashed last time, and the next report includes the crash report.
+- A chat line when something goes wrong in Surveyor, once per game start.
+- Badges after the names of Surveyor's developer and contributors in chat, the tab list, the friends list, nametags, the Party Finder and Auction House, Bazaar and trade menus.
+- Badge placement setting, at the front by default.
+- Contributor badges for movlder and Loomi64.
+- Session time and per hour numbers pause while you stand on the Base Camp spawn (setting, on by default).
+- /sv pause pauses your session anywhere, paused lines on the HUD say (paused).
+- Stats: Where your coins came from, a bar per source with its items in the hover.
+- Stats: Coins / h under Coins.
+- Stats: Avg coins per mined shaft, with how many shafts each is over.
+- Stats: Shafts says how many you mined, and Time shafting splits into spawning and inside mined shafts.
+- Calculator: Mining adds, what mining the green shafts adds per hour over skipping every shaft. Replaces Jasper only.
+- Calculator: layouts you haven't mined start from the eff% sheet's numbers for the public routes, at your own ticks and boost.
+- Calculator: route lengths follow the public routes, crystals included.
+- Calculator: Step cost numbers to tune the starting layout numbers.
+- Calculator: pick your spawn gem from a dropdown on Shafts of your spawn gem.
+- Calculator: click the yellow mark to undo a number you typed.
+- New default HUD layout: shaft box top right with campfire gain and key corpses, pity bar above the spawn box, consumables bottom right. Reset all in Edit HUD to get it.
+- Pity preset in Edit HUD.
+- Consumable timers follow the Effects widget in the tab list.
+- Consumables and Pity boxes say when their widget is missing from the tab list.
+- New mod icon: a spyglass in a gold slot.
+- Tabs, buttons and settings categories use Minecraft item icons.
+- Enchanted books from corpses (Ice Cold I) have a Bazaar price.
 
-### 0.28.0-alpha.73
-- Badges on island members in the tab list
-- Badges in the friends list
+### Changes
+- Calculator: Leaving is worth, Worth mining, Mining adds, Mining Fiesta, the campfire line, your last shafts and the colour legend are one box beside the list.
+- Calculator: Your numbers, Efficiency per layout, Route blocks per layout and Past shafts are always there. Click a title to fold it, folded panels stay folded after a restart.
+- Calculator: Math and Reset all are buttons at the top.
+- Calculator: Your numbers shows plain values, click one to type your own.
+- Calculator: tiles look like the session view's and are only as wide as their text.
+- Calculator: a gem you haven't mined has the grey Starting value ring instead of a "?".
+- Calculator: Gemstone Spread is now Spread blocks, Flawed share is now Pristine, Extra corpse is now Extra corpse chance.
+- Calculator: Your call and Your call on keys moved to Settings, Journal, as Yellow up to and Yellow up to, on keys.
+- Calculator: Lapis share, Campfire adds and Ticks lost per block left Your numbers. What a campfire adds is in Freeze after's hover.
+- Calculator: while every shaft gives the same campfire answer, one line under the table replaces the Campfire column.
+- Calculator: Shafts of your spawn gem, Extra corpse chance and Back after mining count from your first shaft, mixed with the starting value until there are enough.
+- Calculator: Shafts of your spawn gem starts at 32% once your spawn gem is known, Back after mining at 40 s.
+- Calculator: Freeze after is also tracked from shafts you left alive at 50 Cold or more, not only from freezing.
+- Calculator: ticks on gems you haven't mined no longer change with the mix of your newest shafts, and show a ? when your ticks allow two counts.
+- Calculator: layouts you haven't mined 5 times mix your own efficiency with the public route's.
+- Calculator: an Efficiency you set keeps each layout's place above or below it.
+- Calculator: Lapis corpse loot comes from every shaft, not only the range.
+- Calculator: your own route length needs 3 shafts left with cold to spare, and a shaft under 70% of the route doesn't count.
+- Calculator: Leaving is worth leaves out Lapis in Vanguard shafts, which have none.
+- Calculator: a small mark after Your numbers that follow the range.
+- Calculator: number boxes grow with wider fonts, a number they can't read stays red with a hover that says what they take.
+- Calculator: spawn gem button in white, the gem's colour on a square before it.
+- Calculator: Average spawn hover says it's the middle of your spawn times, not the HUD's average.
+- Calculator: Past shafts leaves out shafts from before Mining Fiesta tracking once your Fiesta state has its own numbers.
+- Math screen: Done instead of Close, the Calculator's icon before its title, a mark for Game data in the legend.
+- Range picks on the Calculator and Stats tabs, charts, Math screen and report picks, and How it works are buttons, the picked one in yellow.
+- Stats: Efficiency per shaft type sits under Where your coins came from, Shaft types seen goes last.
+- Stats: Shafts with a corpse moved into the Corpses looted hover.
+- Stats: both average lines are white, the legend is in the chart title's hover.
+- Stats: two columns at GUI scale 4, the charts under them.
+- Stats: the mined count uses the Calculator's rule (no metal shafts, needs an efficiency record).
+- Journal: spawn bars are green when faster than your all-time average, grey when slower.
+- Journal: Surveyor logo and /sv in the top left.
+- Journal: back buttons say ‹ All sessions and ‹ Stats.
+- Journal: footer hints on a panel, no longer over the hotbar.
+- Session view: the session list folds to its strip at GUI scale 3 too, Powder drops out before Entered and Inside on narrow screens.
+- Settings: choices are dropdowns that show the default.
+- Settings: one Reset all button at the top that asks twice, instead of one per category.
+- Settings: no more yellow count next to categories or yellow bar on changed settings.
+- Settings: options Ironman turns off are greyed and can't be changed.
+- Copy debug info is replaced by Make a report.
+- Auto-record is on for new players, keeps a week and 50 MB of recordings at most.
+- The event log keeps the last days, not just this game start.
+- Dropdowns all look, open and close the same way, and only react to a left click.
+- Event log and quick mark: Done instead of Close.
+- HUD box titles are no longer bold by default, the Bold button still makes them bold.
+- The Spawn box's values and the shaft summary toast's title are no longer bold.
+- Shaft gain and Campfire colours in the default shaft box follow Yellow up to.
+- The empty row in the default shaft box shows as a gap in Edit HUD.
+- /sv pause only works during a session, and a new session starts unpaused.
+- Badges in chat and menus no longer change the text other mods read.
+- Prices check notices a failed lowest BIN fetch.
+- Faster journal, Calculator, math screen, Bug reports page and report screen.
 
-### 0.28.0-alpha.72
-- Report screen shows session dates like the journal
-- Prices check notices a failed lowest BIN fetch
-- Bug reports page and report screen work faster
-
-### 0.28.0-alpha.71
-- Contributor badge for Loomi64
-
-### 0.28.0-alpha.70
-- A chat line when something goes wrong in Surveyor, once per game start
-- Settings, Bug reports says when the game crashed last time, and the next report includes the crash report
-
-### 0.28.0-alpha.69
-- Range picks on the Calculator and Stats tabs, chart, Math screen and report picks, and How it works are buttons now, the picked one in yellow
-
-### 0.28.0-alpha.68
-- Reports hold what the Calculator worked from and more of your past sessions
-
-### 0.28.0-alpha.67
-- Reports have a Gear section: the tool you last mined with, armor, pet and the tab list's Stats lines, with a switch to leave it out
-
-### 0.28.0-alpha.66
-- Calculator: Leaving is worth, Worth mining, Mining adds, Mining Fiesta, the campfire line, your last shafts and the colour legend are now one box beside the list
-- HUD box titles are no longer bold by default, the Bold button still makes them bold
-- The Spawn box's values and the shaft summary toast's title are no longer bold
-
-### 0.28.0-alpha.65
-- The Stats tab's mined count uses the Calculator's rule (no metal shafts, needs an efficiency record)
-
-### 0.28.0-alpha.64
-- Shaft gain and Campfire colours in the default shaft box follow Yellow up to
-- The empty row in the default shaft box shows as a gap in Edit HUD
-
-### 0.28.0-alpha.63
-- Checks in Settings, Bug reports: what keeps the mod from working on your side and what to do about it
-- Reports start with the same checks
-- Names in recordings inside a report's zip stay the same as in the recording
-
-### 0.28.0-alpha.62
-- No changes in game.
-
-### 0.28.0-alpha.61
-- Dropdowns all close the same way, the PB builder's opens upward when there's no room below
-
-### 0.28.0-alpha.60
-- Auto-record is on for new players, keeps a week and 50 MB of recordings at most
-- Reports list your marks, recent settings changes, the latest events and errors with their details
-- A report's zip also holds the recordings of that session (Recording switch)
-- The event log keeps the last days, not just this game start
-- Small report fixes
-
-### 0.28.0-alpha.58
-- No changes in game.
-
-### 0.28.0-alpha.57
-- Make a report opens a report screen: pick what it's about, add a line, pick the session, leave out your mods or PC, see the whole report before copying it
-- A report is also saved as a zip with your journal, HUD and settings files in skysurveyor/reports, Open folder shows it
-
-### 0.28.0-alpha.56
-- Make a report in Settings, Bug reports (or /sv report): copies a report to paste in a Discord DM to @forenick or your GitHub issue
-- Copy debug info is replaced by Make a report
-
-### 0.28.0-alpha.55
-- No changes in game.
-
-### 0.28.0-alpha.54
-- No changes in game.
-
-### 0.28.0-alpha.53
-- No changes in game.
-
-### 0.28.0-alpha.52
-- No changes in game.
-
-### 0.28.0-alpha.51
+### Fixes
 - Fixed Back after mining and Time per skip leaving out trips with a stop on the Base Camp spawn.
 - Fixed Reset all staying on the Calculator tab after changing Yellow up to.
 - Fixed idle time before a pause not counting as a break after a restart.
-- Fixed a consumable timer sometimes ending early when two run out together.
+- Fixed paused time being lost when you quit while paused.
 - Fixed /sv pause saying the session goes on while still paused on the spawn.
-- Small Calculator math screen and badge fixes.
-
-### 0.28.0-alpha.50
-- Small speed-ups in the journal, Calculator and math screen.
-
-### 0.28.0-alpha.49
-- Contributor badge for movlder.
-
-### 0.28.0-alpha.48
-- Calculator: a small mark after Your numbers that follow the range, the same mark as next to Range.
-
-### 0.28.0-alpha.47
-- Calculator: Shafts of your spawn gem, Extra corpse chance and Back after mining count from your first shaft, mixed with the starting value until there are enough.
-- Calculator: Shafts of your spawn gem starts at 32% once your spawn gem is known.
-- Calculator: Back after mining starts at 40 s.
-
-### 0.28.0-alpha.46
-- Enchanted books from corpses (Ice Cold I) now have a Bazaar price.
-
-### 0.28.0-alpha.45
-
-- Calculator: Lapis corpse loot comes from every shaft, not only the range.
-- Calculator: your own route length needs 3 shafts left with cold to spare, and a shaft under 70% of the route doesn't count.
-
-### 0.28.0-alpha.44
-
-- Calculator: Your numbers shows plain values, click one to type your own.
-
-### 0.28.0-alpha.43
-
-- Calculator: tiles look like the session view's and are only as wide as their text.
-- Calculator: a gem you haven't mined has the grey Starting value ring instead of a "?".
-
-### 0.28.0-alpha.42
-
-- Calculator: folded panels stay folded after a restart.
-- Calculator: while every shaft gives the same campfire answer, one line under the table replaces the Campfire column.
-- Calculator: how the list did on your last shafts sits above the table, a click goes to Past shafts.
-
-### 0.28.0-alpha.41
-
-- Calculator: Gemstone Spread is now Spread blocks, Flawed share is now Pristine, Extra corpse is now Extra corpse chance.
-- Calculator: Your call and Your call on keys moved to Settings, Journal, as Yellow up to and Yellow up to, on keys.
-- Calculator: Lapis share and Campfire adds left Your numbers. What a campfire adds is in Freeze after's hover.
-
-### 0.28.0-alpha.40
-
-- Calculator: ticks on gems you haven't mined no longer change with the mix of your newest shafts, and show a ? when your ticks allow two counts.
-
-### 0.28.0-alpha.39
-
-- Calculator: layouts you haven't mined 5 times follow your own efficiency, not only the public route's.
-- Calculator: the two Step cost rows show only when you typed one.
-
-### 0.28.0-alpha.38
-
-- Calculator: Freeze after is also tracked from shafts you left alive at 50 Cold or more, not only from freezing.
-
-### 0.28.0-alpha.37
-
-- Settings: Reset all asks twice on the button, no confirm screen.
-- Math screen: the Calculator's icon before its title, a mark for Game data in the legend.
-
-### 0.28.0-alpha.36
-
-- Journal: spawn bars are green when faster than your all-time average, grey when slower.
-- Session view: the session list folds to its strip at GUI scale 3 too, so Spawn and Inside stay.
-- Session view: Powder drops out before Entered and Inside on narrow screens.
-
-### 0.28.0-alpha.35
-
-- Stats: Shafts says how many you mined, and Time shafting splits into spawning and inside mined shafts.
-- Stats: Avg coins per mined shaft, with how many shafts each is over.
-- Stats: Efficiency per shaft type sits under Where your coins came from, Shaft types seen goes last.
-- Stats: Shafts with a corpse moved into the Corpses looted hover.
-- Stats: charts switch with Bars and Line chips, both average lines are white, the legend is in the chart title's hover.
-- Stats: at GUI scale 4 two columns, the charts under them.
-
-### 0.28.0-alpha.34
-
-- Calculator: Ticks lost per block is gone, it changed nothing in the list.
-
-### 0.28.0-alpha.33
-
-- Journal: footer hints on a panel, no longer over the hotbar.
-
-### 0.28.0-alpha.32
-
-- Calculator: Math is a button.
-- Math screen: Done instead of Close, chips look like the range bar's.
-- Event log and quick mark: Done instead of Close.
-- Journal: back buttons say ‹ All sessions and ‹ Stats.
-- Settings: options Ironman turns off are greyed and can't be changed.
-- Dropdown lists only react to a left click.
-
-### 0.28.0-alpha.31
-
-- Stats: Where your coins came from, a bar per source with its items in the hover.
-- Stats: Coins / h under Coins.
-
-### 0.28.0-alpha.30
-
-- Calculator: a number the box can't read stays in red, and its hover says what the box takes.
-- Calculator: click the yellow mark to undo a number you typed.
-- Calculator: number boxes grow with wider fonts.
-- Calculator: spawn gem button in white, the gem's colour on a square before it.
-- Calculator: Average spawn hover says it's the middle of your spawn times, not the HUD's average.
-
-### 0.28.0-alpha.29
-
-- Calculator: Your numbers, Efficiency per layout, Route blocks per layout and Past shafts are always there. Click a title to fold it.
-- Calculator: Reset all sits next to Math at the top.
-- Calculator: Mining adds tile, what mining the green shafts adds per hour over skipping every shaft. Replaces Jasper only.
-
-### 0.28.0-alpha.28
-
-- Calculator: Your call band starts at 500k.
-- Calculator: Leaving is worth leaves out Lapis in Vanguard shafts, which have none.
-
-### 0.28.0-alpha.27
-
-- Journal logo is a plain spyglass.
-
-### 0.28.0-alpha.26
-
-- Small dropdown fixes.
-
-### 0.28.0-alpha.25
-
-- Dropdown lists all look and open the same way.
-
-### 0.28.0-alpha.24
-
-- No changes in game.
-
-### 0.28.0-alpha.23
-
-- Calculator: layouts you haven't mined start from the eff% sheet's numbers for the public routes, at your own ticks and boost.
-- Calculator: your shafts on a layout mix in with that number until you have 5 there.
-- Calculator: Step cost numbers under Your numbers to tune those starting numbers.
-- Calculator: route lengths follow the public routes, crystals included.
-- Calculator: an Efficiency you set now keeps each layout's place above or below it.
-
-### 0.28.0-alpha.22
-
-- Settings: the page no longer shifts when a dropdown opens.
-- Settings: dropdowns show which choice is the default.
-- Settings: number boxes no longer lose their left edge.
-- Journal: Surveyor logo and /sv in the top left.
-- Calculator: pick your spawn gem from a dropdown on Shafts of your spawn gem.
-
-### 0.28.0-alpha.21
-
-- Settings: choices are dropdowns now.
-- Settings: one Reset all button at the top that asks first, instead of one per category.
-- Settings: no more yellow count next to categories or yellow bar on changed settings.
-- Settings: buttons get more room.
-
-### 0.28.0-alpha.20
-
-- New default HUD layout: shaft box top right with campfire gain and key corpses, pity bar above the spawn box, consumables bottom right. Reset all in Edit HUD to get it.
-- Pity box says when the Pity widget is missing from the tab list.
-- Pity preset in Edit HUD.
-
-### 0.28.0-alpha.19
-
-- Smoother, even corners on the mod icon.
-
-### 0.28.0-alpha.18
-
-- Mod icon has rounded corners, so sites that round icons don't cut off the frame.
-
-### 0.28.0-alpha.17
-
-- Consumable timers follow the Effects widget in the tab list.
-- Consumables box says when the Effects widget is missing from the tab list.
-
-### 0.28.0-alpha.16
-
-- Badges in chat and menus no longer change the text other mods read.
-- Paused time is kept when you quit while paused.
-- /sv pause only works during a session, and a new session starts unpaused.
-- Small badge speed and pause fixes.
-
-### 0.28.0-alpha.15
-
-- Badge placement setting, at the front by default.
-
-### 0.28.0-alpha.14
-
-- Badges sit in their own brackets after everything Hypixel shows about a player.
-
-### 0.28.0-alpha.13
-
-- New mod icon: a spyglass in a gold slot.
-
-### 0.28.0-alpha.12
-
-- Badges in the Party Finder.
-
-### 0.28.0-alpha.11
-
-- Badges in Auction House, Bazaar order and trade menus.
-
-### 0.28.0-alpha.10
-
-- Badges on nametags above players' heads.
-
-### 0.28.0-alpha.9
-
-- Badges in the tab list.
-
-### 0.28.0-alpha.8
-
-- Badges after the names of Surveyor's developer and contributors in chat.
-
-### 0.28.0-alpha.7
-
-- Session time and per hour numbers pause while you stand on the Base Camp spawn (setting, on by default).
-- /sv pause pauses your session anywhere.
-- Paused lines on the HUD say (paused).
-
-### 0.28.0-alpha.6
-
-- New icons for Overview, Stats, Calculator, Settings and Edit HUD.
-
-### 0.28.0-alpha.5
-
-- Tabs, buttons and settings categories use Minecraft item icons.
-
-### 0.28.0-alpha.4
-
-- Math screen: In a shaft starts updating when you enter a shaft with it open.
-- Math screen: Copied stays until you pick another cell.
+- Fixed a consumable timer sometimes ending early when two run out together.
+- Fixed the Settings help pane keeping a check's help after leaving Bug reports.
+- Fixed a report losing its note when copied right after typing it.
+- Fixed Open folder on the report screen while the report is being worked out.
+- Fixed the Settings page shifting when a dropdown opens and number boxes losing their left edge.
 - Calculator number boxes no longer take things like 5d or 1e3.
-- Past shafts leaves out shafts from before Mining Fiesta tracking once your Fiesta state has its own numbers.
-
-### 0.28.0-alpha.3
-
-- Hand cursor on the math screen's section list.
-
-### 0.28.0-alpha.2
-
-- Math screen: In a shaft shows the sums behind Freeze in, the entry title, Campfire gain and key corpses, Your numbers how each number is tracked.
-
-### 0.28.0-alpha.1
-
-- Math screen on the Calculator tab: every sum behind a cell, from the Math chip or a click on a cell. Copy puts it on the clipboard for Discord.
+- Small Calculator, math screen, badge, dropdown, pause and report fixes.
 
 ## 0.27.0 (2026-11-27)
 
