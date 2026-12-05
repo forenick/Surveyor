@@ -75,6 +75,7 @@ public final class SettingsList {
 	// ids, not names. names changed in 0.27.0
 	public static final String MONEY = "money";
 	public static final String SHAFT = "shaft";
+	public static final String MINING = "mining";
 	public static final String JOURNAL = "journal";
 	public static final String BADGES = "badges";
 	public static final String DEV = "dev";
@@ -184,6 +185,12 @@ public final class SettingsList {
 							new Number("Toast time", "How long the card stays. Minecraft's Notification Time setting stretches it.",
 									"How long the card stays.", "s", SummarySettings.MIN_SECONDS, SummarySettings.MAX_SECONDS,
 									s -> s.summary().seconds(), (s, v) -> s.withSummary(s.summary().withSeconds(v)), NO_TOAST))))),
+			new Category(MINING, "Mining", "diamond_pickaxe", "Pickaxe ability timer on the HUD (add the Pickaxe ability line).", List.of(
+					new Section("Pickaxe ability", List.of(
+							new Toggle("Ready sound", "A sound when your pickaxe ability is ready and you're mining, once per cooldown. "
+									+ "If you weren't mining when it got ready, it plays when you start.",
+									"A sound when it's ready and you're mining.", "No sound, the HUD line still says Ready.",
+									s -> s.mining().isReadySound(), (s, v) -> s.withMining(s.mining().withReadySound(v))))))),
 			new Category(JOURNAL, "Journal", "writable_book", "The journal screen and the Calculator tab.", List.of(
 					new Section("Overview", List.of(
 							new Toggle("Group by day", "Sessions sit under a row per day with that day's totals.",

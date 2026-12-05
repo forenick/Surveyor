@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.28.2-alpha.2
+- Pickaxe ability line for the HUD: cooldown, Mining Speed Boost's active time, and how long it's been ready while you mine.
+- Sound when your pickaxe ability is ready and you're mining (Settings, Mining).
+- HUD note when the Pickaxe Ability widget is off in /tab.
+
 ### 0.28.2-alpha.1
 - Fixed icons touching the edge of their buttons.
 

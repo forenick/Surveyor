@@ -286,7 +286,7 @@ public class ScreenShots implements FabricClientGameTest {
 				context.setScreen(() -> new SettingsScreen(null));
 				context.waitTicks(10);
 				context.takeScreenshot("settings-scale" + scale);
-				for (String[] cat : new String[][]{{"In a shaft", "shaft"}, {"Journal", "journal"}, {"Badges", "badges"}, {"Bug reports", "dev"}}) {
+				for (String[] cat : new String[][]{{"In a shaft", "shaft"}, {"Mining", "mining"}, {"Journal", "journal"}, {"Badges", "badges"}, {"Bug reports", "dev"}}) {
 					clickLabel(context, cat[0]);
 					context.waitTicks(10);
 					context.takeScreenshot("settings-" + cat[1] + "-scale" + scale);
@@ -610,6 +610,15 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(5);
 		context.takeScreenshot("hud-add-line-shaft-name-scale2");
 		parkCursor(context);
+		// pickaxe ability line, 0.28.2-alpha.2
+		reveal(context, label("Pickaxe ability"), "Pickaxe ability");
+		hoverLabel(context, "Pickaxe ability");
+		context.waitTicks(5);
+		context.takeScreenshot("hud-add-line-ability-scale2");
+		clickLabel(context, "Pickaxe ability");
+		context.waitTicks(10);
+		parkCursor(context);
+		context.takeScreenshot("hud-ability-line-scale2");
 		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
 		context.waitTicks(10);
 		place(context, null, null);

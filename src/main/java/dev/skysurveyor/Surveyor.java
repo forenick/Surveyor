@@ -34,6 +34,7 @@ import net.minecraft.world.InteractionResult;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import dev.skysurveyor.ability.LiveAbility;
 import dev.skysurveyor.badges.LiveBadges;
 import dev.skysurveyor.calc.Fiesta;
 import dev.skysurveyor.calc.LiveGuide;
@@ -97,7 +98,9 @@ public class Surveyor implements ClientModInitializer {
 	public static final LiveMoney MONEY = new LiveMoney(SETTINGS);
 	public static final LiveJournal JOURNAL = new LiveJournal(TRACKER::inMiningArea, MONEY, SETTINGS);
 	public static final LiveEffects EFFECTS = new LiveEffects();
-	public static final LiveHud HUD = new LiveHud(TRACKER, JOURNAL, MONEY, SETTINGS, EFFECTS::left, EFFECTS::tabMissing);
+	public static final LiveAbility ABILITY = new LiveAbility(TRACKER, () -> SETTINGS.get().mining().isReadySound(), RECORDER::onAbilityWidget);
+	public static final LiveHud HUD = new LiveHud(TRACKER, JOURNAL, MONEY, SETTINGS, EFFECTS::left, EFFECTS::tabMissing, ABILITY::view,
+			ABILITY::widgetMissing);
 	// read only: election data, sacks msgs, tab list
 	public static final Fiesta FIESTA = new Fiesta(TextPatterns.defaults());
 	public static final LiveBadges BADGES = new LiveBadges(() -> SETTINGS.get().badges().placement());
@@ -184,6 +187,7 @@ public class Surveyor implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("effects tick", () -> EFFECTS.onTick(client)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("fiesta tick",
 				() -> FIESTA.onTick(System.currentTimeMillis(), TRACKER.currentShaft() != null, flaskRunning())));
+		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("ability tick", () -> ABILITY.onTick(client)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("hud tick", () -> HUD.onTick(client)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("auto record", () -> AUTO_RECORD.onTick(client)));
 		SETTINGS.onChange((before, after) -> Guard.run("recorder settings", () -> RECORDER.onSettings(after)));
@@ -249,6 +253,7 @@ public class Surveyor implements ClientModInitializer {
 		JOURNAL.stampEntries(entry -> entry.withFiesta(FIESTA.reading(System.currentTimeMillis()).on(), FIESTA.flaskMillis()));
 		TRACKER.addChatListener(JOURNAL::onChat);
 		TRACKER.addChatListener(EFFECTS::onChat);
+		TRACKER.addChatListener(ABILITY::onChat);
 		TRACKER.addListener(event -> {
 			if (EventLog.keeps(event)) EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.EVENT, EventText.of(event));
 		});
@@ -289,6 +294,7 @@ public class Surveyor implements ClientModInitializer {
 			if (level.isClientSide()) {
 				Guard.run("tracker block hit", TRACKER::onBlockHit);
 				Guard.run("block hit", JOURNAL::onBlockHit);
+				Guard.run("ability hit", ABILITY::onBlockHit);
 				Guard.run("recorder block hit", () -> RECORDER.onBlockHit(pos));
 				Guard.run("block watch hit", () -> BLOCKS.onAttack(level, pos));
 				Guard.run("gear hit", () -> GEAR.onBlockHit(player.getItemInHand(hand)));

@@ -12,6 +12,7 @@ import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -32,6 +33,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.ability.AbilityTimer;
 import dev.skysurveyor.calc.FreezeClock;
 import dev.skysurveyor.calc.GuideText;
 import dev.skysurveyor.calc.NumberId;
@@ -92,6 +94,10 @@ public final class LiveHud {
 	private final LiveSettings settings;
 	private final Supplier<Map<Consumable, Long>> consumables;
 	private final BooleanSupplier effectsMissing;
+	private final Supplier<AbilityTimer.View> ability;
+	private final BooleanSupplier abilityMissing;
+	// last ability text drawn, a new second redraws right away
+	private String abilityShown;
 	private HudLayout layout = HudLayout.firstStart();
 	// movable shaft toast, client thread only
 	private ToastText toast;
@@ -164,9 +170,12 @@ public final class LiveHud {
 	}
 
 	public LiveHud(LiveTracker tracker, LiveJournal journal, LiveMoney money, LiveSettings settings,
-			Supplier<Map<Consumable, Long>> consumables, BooleanSupplier effectsMissing) {
+			Supplier<Map<Consumable, Long>> consumables, BooleanSupplier effectsMissing, Supplier<AbilityTimer.View> ability,
+			BooleanSupplier abilityMissing) {
 		this.consumables = consumables;
 		this.effectsMissing = effectsMissing;
+		this.ability = ability;
+		this.abilityMissing = abilityMissing;
 		for (WidgetNote note : WidgetNote.values()) notes.put(note, new MissingNote());
 		this.tracker = tracker;
 		this.journal = journal;
@@ -289,7 +298,11 @@ public final class LiveHud {
 	}
 
 	public void onTick(Minecraft client) {
-		if (++tick % REFRESH_TICKS != 0) return;
+		AbilityTimer.View abilityView = ability.get();
+		String abilityText = HudData.abilityText(abilityView);
+		boolean abilityMoved = !Objects.equals(abilityText, abilityShown);
+		if (++tick % REFRESH_TICKS != 0 && !abilityMoved) return;
+		abilityShown = abilityText;
 		// hypixel pack check via models, kinda hacky. null till the loading overlay is gone
 		if (client.gui.overlay() == null) {
 			ItemNames.iconsLoaded(!(client.getModelManager().getItemModel(HYPIXEL_GEM) instanceof MissingItemModel));
@@ -353,6 +366,7 @@ public final class LiveHud {
 		YourNumbers numbers = guide == null ? null : Surveyor.GUIDE.cachedNumbers();
 		if (Surveyor.GUIDE.cachedNumbers() != null) closeCall = Surveyor.GUIDE.cachedNumbers().get(NumberId.CLOSE_CALL);
 		notes.get(WidgetNote.EFFECTS).update(now, effectsMissing.getAsBoolean());
+		notes.get(WidgetNote.ABILITY).update(now, abilityMissing.getAsBoolean());
 		data = HudData.live(totals.withBreaks(breaks), allTime, thisShaft, journal.spawnTimerMillis(now), shaft, now, ShaftNames.defaults(),
 				metalTier)
 				.lastShaft(lastEntry, ShaftNames.defaults())
@@ -370,6 +384,7 @@ public final class LiveHud {
 				.efficiencyTrack(journal.efficiencyTrack(now), shaft == null || shaft.id() == null ? null : usualEfficiency().get(shaft.id().type()))
 				.recentSpawns(recentSpawns())
 				.consumables(consumables.get())
+				.ability(abilityView)
 				.notes(notesOn())
 				.closeCall(closeCall)
 				.game(game(client, now));

@@ -152,8 +152,8 @@ class SettingsListTest {
 	// ids are what code keys on, names can change
 	@Test
 	void categoryIdsAndOrder() {
-		assertEquals(List.of("money", "shaft", "journal", "badges", "dev"), SettingsList.CATEGORIES.stream().map(Category::id).toList());
-		assertEquals(List.of("Coins", "In a shaft", "Journal", "Badges", "Bug reports"),
+		assertEquals(List.of("money", "shaft", "mining", "journal", "badges", "dev"), SettingsList.CATEGORIES.stream().map(Category::id).toList());
+		assertEquals(List.of("Coins", "In a shaft", "Mining", "Journal", "Badges", "Bug reports"),
 				SettingsList.CATEGORIES.stream().map(Category::name).toList());
 		// only bug reports sits under the line
 		assertEquals(List.of("dev"), SettingsList.CATEGORIES.stream().filter(Category::apart).map(Category::id).toList());

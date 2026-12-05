@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import dev.skysurveyor.ability.AbilityTimer;
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.data.ItemNames;
 import dev.skysurveyor.data.ShaftNames;
@@ -451,6 +452,28 @@ public final class HudData {
 		return this;
 	}
 
+	// null = nothing known, no line
+	public HudData ability(AbilityTimer.View view) {
+		String text = abilityText(view);
+		return text == null ? this : put(HudValue.PICKAXE_ABILITY, text);
+	}
+
+	// counts down rounded up, like most timers. colours display choice
+	static String abilityText(AbilityTimer.View view) {
+		if (view == null) return null;
+		Long ms = view.millis();
+		String state = switch (view.phase()) {
+			case ACTIVE -> paint('e', ms == null ? "active" : "active " + up(ms) + "s");
+			case COOLDOWN -> ms == null ? "..." : up(ms) + "s";
+			case READY -> ms == null ? paint('a', "Ready") : paint('c', "Ready " + ms / 1000 + "s");
+		};
+		return view.ability() + ": " + state;
+	}
+
+	private static long up(long ms) {
+		return (ms + 999) / 1000;
+	}
+
 	// null = no pity widget
 	public HudData pity(TabListParser.Pity pity) {
 		if (pity == null) return this;
@@ -543,6 +566,7 @@ public final class HudData {
 		example.inShaft = true;
 		return example
 				.put(HudValue.SESSION_SHAFTS, 6L)
+				.put(HudValue.PICKAXE_ABILITY, "Mining Speed Boost: 23s")
 				.put(HudValue.SESSION_SHAFTS, Range.ALL_TIME, 412L)
 				.put(HudValue.SHAFTS_PER_HOUR, 19.4)
 				.put(HudValue.AVERAGE_SPAWN, 85_000L)

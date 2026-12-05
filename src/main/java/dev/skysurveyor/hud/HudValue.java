@@ -74,7 +74,9 @@ public enum HudValue {
 	// calculators yellow up to, for colour rules. no add line
 	CLOSE_CALL("close_call", "Yellow up to", Group.GUIDE, Kind.COINS, "Yellow up to: "),
 	// empty row. older layouts use a blank fps line
-	GAP("gap", "Gap", Group.OTHER, Kind.TEXT, "");
+	GAP("gap", "Gap", Group.OTHER, Kind.TEXT, ""),
+	// name + cooldown, f.e. Pickobulus: 23s. docs/pickaxe-cooldown-design.md
+	PICKAXE_ABILITY("pickaxe_ability", "Pickaxe ability", Group.OTHER, Kind.TEXT, "");
 
 	// picker headings, display only. SHAFT = followsShaft
 	public enum Group {
@@ -190,7 +192,7 @@ public enum HudValue {
 		static final List<String> SHAFTS = shafts();
 		static final List<String> CORPSES = CorpseType.ORDER.stream().map(HudValue::targetTag).toList();
 		// Add line order, docs/hud-rethink.md
-		static final List<HudValue> LISTED = List.of(SPAWN_TIMER, AVERAGE_SPAWN, EFFICIENCY, SINCE_LAST_SHAFT, DRYSTREAK, PITY, SESSION_SHAFTS,
+		static final List<HudValue> LISTED = List.of(SPAWN_TIMER, AVERAGE_SPAWN, EFFICIENCY, PICKAXE_ABILITY, SINCE_LAST_SHAFT, DRYSTREAK, PITY, SESSION_SHAFTS,
 				SHAFTS_PER_HOUR, SHAFTS_TODAY, SESSION_POWDER, SESSION_CORPSE_FINE, MINED_METAL, FOSSIL_ESSENCE, CORPSES_LOOTED, SHAFT_NAME, SHAFT_TYPE,
 				SHAFT_TIME, SHAFT_CORPSES, SHAFT_COLD, SHAFT_CAMPFIRES, FREEZE_IN, SHAFT_GAIN, CAMPFIRE_GAIN, KEY_CORPSES, CLOSE_CALL, COINS, COINS_PER_SHAFT, OUTSIDE_COINS, DROPS, PRISTINE_POTATO, FILET_O_FORTUNE,
 				COLD_RESISTANCE, FIESTA_FLASK, SESSION_TIME,
@@ -426,6 +428,11 @@ public enum HudValue {
 		};
 	}
 
+	// no line while its off, a box w/ none takes no room (nick, 2026-11-22)
+	public boolean hidesWhenOff() {
+		return consumable() != null || this == PICKAXE_ABILITY;
+	}
+
 	// shows the last shaft outside one, or - if the line asks
 	public boolean followsShaft(Range range) {
 		return group == Group.SHAFT || range == Range.SHAFT;
@@ -584,6 +591,8 @@ public enum HudValue {
 			case MINECRAFT_VERSION -> "The Minecraft version you're running.";
 			case CLOSE_CALL -> "The Calculator's Yellow up to, from Settings. For colour rules, like {shaft_gain} < {close_call} &e.";
 			case GAP -> "An empty row.";
+			case PICKAXE_ABILITY -> "Your pickaxe ability's cooldown, from the tab list's Pickaxe Ability widget and chat. "
+					+ "Mining Speed Boost shows how long it's active first. Ready counts up in red while you mine with it ready.";
 		};
 	}
 

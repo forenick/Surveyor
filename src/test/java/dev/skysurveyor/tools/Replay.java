@@ -16,6 +16,8 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
+import dev.skysurveyor.ability.AbilityText;
+import dev.skysurveyor.ability.AbilityTimer;
 import dev.skysurveyor.calc.Fiesta;
 import dev.skysurveyor.calc.FiestaText;
 import dev.skysurveyor.detection.EventText;
@@ -74,6 +76,12 @@ public final class Replay {
 	private boolean onSkyblock;
 	private Map<Consumable, Long> effectsBefore = Map.of();
 	private long effectsAt;
+	private final AbilityText abilityText = new AbilityText(TextPatterns.defaults());
+	private final AbilityTimer ability = new AbilityTimer();
+	// ability_widget lines since 0.28.2-alpha.2, older recs only have the 0.5 s tab list
+	private boolean abilityLines;
+	private long abilityShown = -1;
+	private long abilityReady = -1;
 
 	private Replay(boolean raw, boolean cold) {
 		this.raw = raw;
@@ -130,6 +138,7 @@ public final class Replay {
 		long length = records.isEmpty() ? 0 : RecordingReplay.time(records.getLast());
 		System.out.println(file.getFileName() + ", " + Format.duration(length));
 		List<LiveEntry> liveEntries = new ArrayList<>();
+		abilityLines = records.stream().anyMatch(record -> RecordingReplay.type(record).equals("ability_widget"));
 		for (JsonObject record : records) {
 			now = RecordingReplay.time(record);
 			String type = RecordingReplay.type(record);
@@ -154,6 +163,7 @@ public final class Replay {
 				journal.onBlockHit(t);
 				outside.onBlockHit(t);
 				meter.onHit(t);
+				if (tracker.inMiningArea() || tracker.current() != null) ability.onHit(t);
 			});
 			for (ShaftEvent event : recordEvents) {
 				meter.onEvent(event, now);
@@ -176,6 +186,7 @@ public final class Replay {
 			for (JournalEntry entry : entries.subList(entryCount, entries.size())) printEntry(entry);
 			printOther(record, type);
 			feedEffects(record, type);
+			feedAbility(record, type);
 		}
 		flushPristine();
 		printMiningTotals();
@@ -297,6 +308,48 @@ public final class Replay {
 		}
 		effectsBefore = after;
 		effectsAt = now;
+	}
+
+	private void feedAbility(JsonObject record, String type) {
+		long before = ability.readyAt();
+		switch (type) {
+			case "chat" -> {
+				switch (abilityText.chat(record.get("legacy").getAsString())) {
+					case AbilityText.Used used -> ability.onUse(now, used.ability(), tracker.current() != null);
+					case AbilityText.Expired expired -> ability.onExpired(now, expired.ability());
+					case AbilityText.Available available -> {
+						if (before < 0 && abilityReady >= 0) line("ability available in chat, " + seconds(now - abilityReady) + " after the timer");
+						ability.onAvailable(now, available.ability());
+					}
+					case AbilityText.OnCooldown cooldown -> {
+						line("ability: game says " + cooldown.seconds() + "s left (rounded up), timer " + (before >= 0 ? seconds(before - now) : ability.running() ? "not known yet" : "ready"));
+						ability.onCooldown(now, cooldown.seconds());
+					}
+					case null -> {
+					}
+				}
+			}
+			case "ability_widget" -> ability.onWidget(now, abilityText.widget(record.get("line").getAsString()));
+			case "tablist" -> {
+				if (!abilityLines) ability.onWidget(now, abilityText.widget(strings(record.getAsJsonArray("lines"))));
+			}
+			default -> {
+			}
+		}
+		ability.tick(now);
+		long after = ability.readyAt();
+		if (before >= 0 && after < 0) {
+			abilityReady = Math.min(before, now);
+			line(before <= now ? "ability ready (timer, at " + time(before) + ")" : "ability ready, the game ended it " + seconds(before - now) + " early");
+		} else if (after >= 0 && Math.abs(after - abilityShown) > 250) {
+			line("ability ready in " + seconds(after - now));
+		}
+		abilityShown = after;
+		if (ability.alert(now)) line("ability alert: ready while mining");
+	}
+
+	private static String seconds(long millis) {
+		return String.format(Locale.ROOT, "%.1f s", millis / 1000.0);
 	}
 
 	private static List<String> strings(JsonArray array) {

@@ -306,6 +306,9 @@ class OldConfigTest {
 				  },
 				  "badges": {
 				    "placement": "front"
+				  },
+				  "mining": {
+				    "readySound": true
 				  }
 				}""", Files.readString(tmp.resolve("config.json")));
 	}

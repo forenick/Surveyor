@@ -1,0 +1,105 @@
+package dev.skysurveyor.ability;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.sounds.SoundEvents;
+
+import dev.skysurveyor.ability.AbilityText.Available;
+import dev.skysurveyor.ability.AbilityText.Expired;
+import dev.skysurveyor.ability.AbilityText.OnCooldown;
+import dev.skysurveyor.ability.AbilityText.Used;
+import dev.skysurveyor.detection.LiveTracker;
+import dev.skysurveyor.detection.TextPatterns;
+import dev.skysurveyor.util.GameText;
+
+// client thread. reads chat + the tab widget, plays a sound on this client only
+public final class LiveAbility {
+	// display choices
+	private static final float PITCH = 1.5f;
+	private static final float VOLUME = 0.8f;
+
+	private final AbilityText text = new AbilityText(TextPatterns.defaults());
+	private final AbilityTimer timer = new AbilityTimer();
+	private final LiveTracker tracker;
+	private final BooleanSupplier sound;
+	private final Consumer<String> recorder;
+	// widget line's tab entry, found every 10 ticks, read every tick
+	private PlayerInfo widget;
+	private String lastLine;
+	private boolean missing;
+	private int tick;
+
+	public LiveAbility(LiveTracker tracker, BooleanSupplier sound, Consumer<String> recorder) {
+		this.tracker = tracker;
+		this.sound = sound;
+		this.recorder = recorder;
+	}
+
+	public void onTick(Minecraft client) {
+		long now = System.currentTimeMillis();
+		if (client.level == null) {
+			widget = null;
+		} else {
+			if (++tick % 10 == 0) find(client);
+			read(client, now);
+		}
+		timer.tick(now);
+		if (timer.alert(now) && sound.getAsBoolean()) {
+			client.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING.value(), PITCH, VOLUME));
+		}
+	}
+
+	public void onChat(String legacy) {
+		AbilityText.Chat chat = text.chat(legacy);
+		if (chat == null) return;
+		long now = System.currentTimeMillis();
+		switch (chat) {
+			case Used used -> timer.onUse(now, used.ability(), tracker.currentShaft() != null);
+			case Expired expired -> timer.onExpired(now, expired.ability());
+			case Available available -> timer.onAvailable(now, available.ability());
+			case OnCooldown cooldown -> timer.onCooldown(now, cooldown.seconds());
+		}
+	}
+
+	// own hits only, mines + shafts
+	public void onBlockHit() {
+		if (tracker.inMiningArea() || tracker.currentShaft() != null) timer.onHit(System.currentTimeMillis());
+	}
+
+	public AbilityTimer.View view() {
+		return timer.view(System.currentTimeMillis());
+	}
+
+	// in the mines w/ a tab list but no widget
+	public boolean widgetMissing() {
+		return missing;
+	}
+
+	private void find(Minecraft client) {
+		List<PlayerInfo> entries = GameText.tabListEntries(client);
+		for (int i = 0; i + 1 < entries.size(); i++) {
+			if (text.isHeader(GameText.tabListLine(client, entries.get(i)))) {
+				widget = entries.get(i + 1);
+				missing = false;
+				return;
+			}
+		}
+		widget = null;
+		missing = !entries.isEmpty() && tracker.inMiningArea();
+	}
+
+	private void read(Minecraft client, long now) {
+		String line = widget == null ? null : GameText.tabListLine(client, widget);
+		if (!Objects.equals(line, lastLine)) {
+			lastLine = line;
+			if (line != null) recorder.accept(line);
+		}
+		timer.onWidget(now, line == null ? null : text.widget(line));
+	}
+}
