@@ -283,7 +283,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		bar.child(title);
 		bar.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.content()));
 		resetAll = new IconButton(Component.literal("Reset all"), RESET_ALL_ICON, 8, 8, b -> pressResetAll());
-		resetAll.verticalSizing(Sizing.fixed(BUTTON));
+		resetAll.height(BUTTON);
 		resetAll.margins(Insets.right(6));
 		updateResetAll();
 		bar.child(resetAll);
@@ -292,7 +292,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			flushTyped();
 			minecraft.gui.setScreen(new EditHudScreen(this, Surveyor.HUD));
 		});
-		editHud.verticalSizing(Sizing.fixed(BUTTON));
+		editHud.height(BUTTON);
 		editHud.margins(Insets.right(6));
 		bar.child(editHud);
 		bar.child(UIComponents.texture(SEARCH_ICON, 0, 0, 8, 8, 8, 8));

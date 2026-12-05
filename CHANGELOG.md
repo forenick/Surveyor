@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.28.2-alpha.1
+- Fixed icons touching the edge of their buttons.
+
 ## 0.28.1 (2026-12-04)
 
 ### Features
