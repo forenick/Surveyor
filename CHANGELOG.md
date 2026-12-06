@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.28.3-alpha.5
+- The entry title says when Mine or skip is still waiting for your first mined shaft.
+
 ### 0.28.3-alpha.4
 - Fixed quickly skipped shafts under a Fiesta Flask not counting for the Calculator's Fiesta + flask numbers.
 
