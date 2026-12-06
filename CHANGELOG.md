@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.28.3-alpha.10
+- Fixed badges missing in chat with Better Hypixel Chat.
+
 ### 0.28.3-alpha.9
 - Fixed badges missing in chat and the tab list on lines where another mod added an icon.
 
