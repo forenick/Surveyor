@@ -17,6 +17,7 @@ import dev.skysurveyor.hud.FossilWaypoint;
 import dev.skysurveyor.hud.ToastRenderer;
 import dev.skysurveyor.journal.SummaryText;
 import dev.skysurveyor.journal.ToastText;
+import dev.skysurveyor.mining.LivePityStall;
 import dev.skysurveyor.settings.EntryTitleSettings;
 import dev.skysurveyor.settings.Setting;
 import dev.skysurveyor.settings.Settings;
@@ -63,6 +64,7 @@ final class SettingsPreviews {
 			case TOAST -> toast(out, settings.summary(), font, width);
 			case TITLE -> title(out, settings.entryTitle(), font, width, focus);
 			case WAYPOINT -> waypoint(out, settings.waypoints().isFossil(), settings.waypoints().colorRgb(), font);
+			case PITY -> pity(out, settings.mining().isPityAlert(), font, width);
 		}
 		return out;
 	}
@@ -122,6 +124,19 @@ final class SettingsPreviews {
 		EntryTitle.Text example = EntryTitle.example(shown.isVerdict());
 		// mine or skip = its line only (player review 12-04)
 		EntryTitle.Text text = verdict && shown.isVerdict() ? dimmedBut(example, example.lines().size() - 1) : example;
+		drawTitle(out, text, font, width);
+	}
+
+	private static void pity(List<UIComponent> out, boolean on, Font font, int width) {
+		if (!on) {
+			caption(out, "No alert.", width);
+			return;
+		}
+		caption(out, "On screen for " + Setting.Number.format(LivePityStall.SHOW_MILLIS / 1000.0) + "s, with a sound", width);
+		drawTitle(out, LivePityStall.TEXT, font, width);
+	}
+
+	private static void drawTitle(List<UIComponent> out, EntryTitle.Text text, Font font, int width) {
 		int pad = 6;
 		int height = Math.round(EntryTitleOverlay.height(font, text, TITLE_SIZE)) + 2 * pad;
 		float top = (font.lineHeight + 1) * 3 * TITLE_SIZE;

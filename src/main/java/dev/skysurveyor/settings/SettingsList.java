@@ -279,7 +279,7 @@ public final class SettingsList {
 	}
 
 	public enum Preview {
-		TOAST, TITLE, WAYPOINT
+		TOAST, TITLE, WAYPOINT, PITY
 	}
 
 	// listed ones only, pbs stay
@@ -298,6 +298,7 @@ public final class SettingsList {
 			case "Shaft summary", "Toast style", "Toast position", "Toast time" -> Preview.TOAST;
 			case "Entry title", "Title time", "Mine or skip" -> Preview.TITLE;
 			case "Fossil waypoints" -> Preview.WAYPOINT;
+			case "Pity stuck alert" -> Preview.PITY;
 			default -> null;
 		};
 	}

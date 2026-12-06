@@ -102,6 +102,8 @@ tasks.register('cleanGameTestRun', Delete) {
 def freshShots = project.hasProperty('fresh')
 // -Pbadges: only the badge shots
 def badgeShots = project.hasProperty('badges')
+// -Ppity: only the pity alert shots
+def pityShots = project.hasProperty('pity')
 // -Preport=<dir from ./gradlew report --unpack>: their data at their window size + gui scale
 // gradleProperty bc findProperty finds the report task
 def reportDir = providers.gradleProperty('report').orNull
@@ -124,6 +126,7 @@ tasks.named('runClientGameTest') {
 	dependsOn 'seedGameTestData'
 	if (freshShots) jvmArgs '-Dskysurveyor.fresh=true'
 	if (badgeShots) jvmArgs '-Dskysurveyor.badges=true'
+	if (pityShots) jvmArgs '-Dskysurveyor.pity=true'
 	if (reportDir) {
 		jvmArgs "-Dskysurveyor.report=${reportShots.getProperty('width', '1920')}x${reportShots.getProperty('height', '1080')}"
 		jvmArgs "-Dskysurveyor.report.scale=${reportShots.getProperty('scale', '2')}"

@@ -105,6 +105,11 @@ public class ScreenShots implements FabricClientGameTest {
 				logSkipped();
 				return;
 			}
+			if (Boolean.getBoolean("skysurveyor.pity")) {
+				pityShots(context);
+				logSkipped();
+				return;
+			}
 			if (System.getProperty("skysurveyor.report") != null) {
 				reportShots(context);
 				logSkipped();
@@ -841,6 +846,24 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(5);
 		click(context, button("Done"), "Done");
 		context.waitTicks(10);
+	}
+
+	// alert in game + its settings help
+	private static void pityShots(ClientGameTestContext context) {
+		for (int scale : SCALES) {
+			setScale(context, scale);
+			context.setScreen(() -> null);
+			context.runOnClient(mc -> Surveyor.PITY_STALL.show(System.currentTimeMillis()));
+			context.waitTicks(10);
+			context.takeScreenshot("pity-alert-scale" + scale);
+		}
+		setScale(context, 2);
+		context.setScreen(() -> new SettingsScreen(null));
+		context.waitTicks(10);
+		clickLabel(context, "Mining");
+		context.waitTicks(10);
+		hoverLabel(context, "Pity stuck alert");
+		shot(context, "settings-pity-scale2");
 	}
 
 	private static void settingsExtras(ClientGameTestContext context) {

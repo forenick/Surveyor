@@ -20,7 +20,7 @@ import dev.skysurveyor.hud.LiveHud;
 // client thread. title + sound on this client only, sends nothing
 public final class LivePityStall {
 	// display choices
-	private static final long SHOW_MILLIS = 5_000;
+	public static final long SHOW_MILLIS = 5_000;
 	private static final long FADE_MILLIS = 500;
 	private static final float PITCH = 0.7f;
 	private static final float VOLUME = 0.8f;
@@ -61,8 +61,13 @@ public final class LivePityStall {
 	public void onTick(Minecraft client) {
 		long now = System.currentTimeMillis();
 		if (!stall.alert(now) || !on.getAsBoolean()) return;
-		shownAt = now;
+		show(now);
 		client.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BASS.value(), PITCH, VOLUME));
+	}
+
+	// also the screenshot test
+	public void show(long now) {
+		shownAt = now;
 	}
 
 	public void render(GuiGraphicsExtractor graphics) {
