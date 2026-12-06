@@ -228,7 +228,7 @@ class LiveBadgesTest {
 		assertEquals("[ ] §aPrinses", front.decorateTab(Component.literal("§aPrinses")).getString());
 	}
 
-	// emblem as a sprite w/ its glyph as fallback, how hypixel sends it is a guess (latest.log 12-06 only has the text)
+	// a sprite another mod put in the line, made up. hypixels emblem is plain text (U+E102, event emblem)
 	@Test
 	void emblemThatIsntText() {
 		Component emblem = Component.object(new AtlasSprite(AtlasIds.ITEMS, Identifier.parse("minecraft:item/red_banner")), Component.literal("\uE102"))

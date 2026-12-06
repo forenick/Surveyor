@@ -282,7 +282,7 @@ public final class LiveBadges {
 		return out;
 	}
 
-	// like Component.visit, but keeps parts that aren't text (hypixels emblem sprite, 12-06)
+	// like Component.visit, but keeps parts that aren't text (another mods icon or head)
 	private static void walk(Component component, Style parent, Pieces out) {
 		Style style = component.getStyle().applyTo(parent);
 		ComponentContents contents = component.getContents();
