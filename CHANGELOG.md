@@ -4,6 +4,13 @@
 
 ## Unreleased
 
+### 0.28.3-alpha.6
+- Fixed shafts where the Fiesta Flask ran out near the end counting for the Calculator's Fiesta + flask numbers.
+- Fixed gems mined right before entering a shaft not counting when you didn't mine in the shaft yet.
+- Fixed mob drops compacted later lowering Coins outside shafts.
+- Fixed the Pickaxe ability line showing other "is now available" messages.
+- Fixed the Edit HUD note showing on one or two letter searches in Settings.
+
 ### 0.28.3-alpha.5
 - The entry title says when Mine or skip is still waiting for your first mined shaft.
 

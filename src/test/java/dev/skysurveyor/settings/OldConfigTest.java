@@ -479,6 +479,25 @@ class OldConfigTest {
 		assertFalse(reloaded.get().journal().byDay());
 	}
 
+	// mining as 0.28.2-alpha.2 to 0.28.3-alpha.1 wrote it, no pityAlert yet. no real file has it (only changed keys)
+	@Test
+	void miningWithoutPityAlert(@TempDir Path tmp) throws Exception {
+		Path file = tmp.resolve("config.json");
+		String before = "{\n  \"mining\": {\n    \"readySound\": false\n  }\n}";
+		Files.writeString(file, before);
+		ConfigFile config = new ConfigFile(tmp);
+		config.reloadIfChanged();
+		assertEquals(before, Files.readString(file), "loading never rewrites it");
+		MiningSettings mining = config.get().mining();
+		assertFalse(mining.isReadySound());
+		assertTrue(mining.isPityAlert());
+		config.save(ConfigSection.MINING, mining, mining.withPityAlert(false));
+		ConfigFile reloaded = new ConfigFile(tmp);
+		reloaded.reloadIfChanged();
+		assertFalse(reloaded.get().mining().isReadySound(), "ready sound kept");
+		assertFalse(reloaded.get().mining().isPityAlert());
+	}
+
 	// a section gson cant read keeps its last values, the others still load
 	@Test
 	void brokenMoneyStillLoadsJournalAndSummary(@TempDir Path tmp) throws Exception {

@@ -435,7 +435,9 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	private void fillSearch(List<UIComponent> list) {
 		boolean any = false;
 		// edit hud is the button up top now, not a setting
-		if ("edit hud /sv hud".contains(query.strip().toLowerCase(Locale.ROOT))) {
+		// 3+ letters, else "s" or "e" shows it too
+		String typed = query.strip().toLowerCase(Locale.ROOT);
+		if (typed.length() >= 3 && "edit hud /sv hud".contains(typed)) {
 			list.add(wrapped("§7Edit HUD is the button next to search. /sv hud opens it too."));
 			any = true;
 		}

@@ -89,7 +89,8 @@ public final class AbilityTimer {
 
 	// also the shaft reset
 	public void onAvailable(long now, String available) {
-		if (ability != null && !ability.equals(available)) return;
+		// pattern matches any "X is now available!", only a name the widget or a use gave
+		if (ability == null || !ability.equals(available)) return;
 		if (running && usedAt >= 0 && now - usedAt < LATE_CHAT_MILLIS) return;
 		ability = available;
 		endNow(now);

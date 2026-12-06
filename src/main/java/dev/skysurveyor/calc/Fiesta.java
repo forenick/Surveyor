@@ -49,7 +49,7 @@ public final class Fiesta {
 	// flask share: over = flask, under = cole, else neither. display choices
 	static final double FLASK_MOST = 0.9;
 	static final double FLASK_LITTLE = 0.1;
-	// world change to scoreboard id, not in flaskMillis b4 0.28.3-alpha.4
+	// world change to scoreboard id, never in flaskMillis (alpha.4 + .5 jars saved it in too, nick only)
 	// 1.4 to 2.2 s (11 shafts, report 9B46 + nicks journal)
 	static final long ENTRY_LAG = 2_500;
 	// a lag spike isnt flask time
@@ -149,9 +149,9 @@ public final class Fiesta {
 		lastTick = now;
 	}
 
-	// lag = since the world change, the shaft counts from there
-	public synchronized void onShaftEntered(long lagMillis, boolean flask) {
-		flaskMillis = flask ? Math.max(0, lagMillis) : 0;
+	// from the scoreboard id, the lag stays out of saved entries (of() adds it, old + new alike)
+	public synchronized void onShaftEntered() {
+		flaskMillis = 0;
 	}
 
 	// since shaft entry

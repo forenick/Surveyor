@@ -75,6 +75,13 @@ class AbilityTimerTest {
 		assertEquals(195_400, timer.readyAt());
 	}
 
+	// made up name, no widget + no use yet
+	@Test
+	void otherAvailableLinesArentTheAbility() {
+		timer.onAvailable(1_000, "Some Other Thing");
+		assertNull(timer.view(1_000));
+	}
+
 	@Test
 	void shaftResetEndsItEarly() {
 		boost(0);

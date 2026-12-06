@@ -159,7 +159,7 @@ class FiestaTest {
 		fiesta.onTick(0, false, true);
 		fiesta.onTick(50, false, true);
 		assertEquals(0, fiesta.flaskMillis());
-		fiesta.onShaftEntered(0, true);
+		fiesta.onShaftEntered();
 		fiesta.onTick(100, true, true);
 		fiesta.onTick(150, true, true);
 		fiesta.onTick(200, true, false);
@@ -167,17 +167,15 @@ class FiestaTest {
 		// client freeze isnt flask time
 		fiesta.onTick(30_200, true, true);
 		assertEquals(1_100, fiesta.flaskMillis());
-		fiesta.onShaftEntered(1_500, false);
+		fiesta.onShaftEntered();
 		assertEquals(0, fiesta.flaskMillis());
 	}
 
+	// lag is added once, in of(): a flask that ran out at 65% of a skip isnt FLASK
 	@Test
-	void flaskTimeStartsAtTheWorldChange() {
-		fiesta.onTick(0, false, true);
-		// scoreboard id came 1.5 s in
-		fiesta.onShaftEntered(1_500, true);
-		fiesta.onTick(50, true, true);
-		assertEquals(1_550, fiesta.flaskMillis());
+	void entryLagCountsOnce() {
+		assertNull(Fiesta.of(true, 6_500L - 2_000, 10_000));
+		assertEquals(State.FLASK, Fiesta.of(true, 9_000L - 2_000, 10_000));
 	}
 
 	@Test
