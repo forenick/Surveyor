@@ -90,6 +90,12 @@ class NameFinderTest {
 	}
 
 	@Test
+	void privateUseEmblem() {
+		// latest.log 12-06: emblem is a pack glyph now, U+E102
+		assertEquals("Prinses", one("§8[§d342§8] §c\uE102 §6[MVP§5++§6] Prinses§f: now you see?").name());
+	}
+
+	@Test
 	void notPlayerChat() {
 		assertNull(one("§aFriend > §aLoomi64 §ejoined."));
 		assertNull(one("§2Guild > §aSomeone §ejoined."));

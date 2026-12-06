@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import net.minecraft.ChatFormatting;
+import net.minecraft.data.AtlasIds;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
@@ -14,6 +15,7 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.contents.ObjectContents;
 import net.minecraft.network.chat.contents.PlainTextContents;
 import net.minecraft.network.chat.contents.objects.AtlasSprite;
+import net.minecraft.resources.Identifier;
 import org.junit.jupiter.api.Test;
 
 import dev.skysurveyor.settings.BadgeSettings.Placement;
@@ -224,6 +226,21 @@ class LiveBadgesTest {
 		assertSame(fresh, badges.decorateTab(fresh));
 		front.decorateTab(header);
 		assertEquals("[ ] §aPrinses", front.decorateTab(Component.literal("§aPrinses")).getString());
+	}
+
+	// emblem as a sprite w/ its glyph as fallback, how hypixel sends it is a guess (latest.log 12-06 only has the text)
+	@Test
+	void emblemThatIsntText() {
+		Component emblem = Component.object(new AtlasSprite(AtlasIds.ITEMS, Identifier.parse("minecraft:item/red_banner")), Component.literal("\uE102"))
+				.withStyle(ChatFormatting.RED);
+		Component line = Component.empty().append(Component.literal("§8[§d342§8] ")).append(emblem)
+				.append(Component.literal(" §6[MVP§5++§6] Prinses§f: now you see?"));
+		Component out = badges.decorate(line);
+		assertEquals(2, parts(out).stream().filter(c -> c.getContents() instanceof ObjectContents).count());
+		assertSame(emblem.getContents(), parts(out).stream().filter(c -> c.getContents() instanceof ObjectContents).findFirst().orElseThrow().getContents());
+		assertEquals("[342] \uFFFC [MVP++] Prinses [\uFFFC ]: now you see?", TextUtil.toLegacy(out).replaceAll("§.", ""));
+		// front: badge before the level, emblem stays
+		assertEquals(2, parts(front.decorate(line)).stream().filter(c -> c.getContents() instanceof ObjectContents).count());
 	}
 
 	// rec 12-06 visiting: the owner loaded w/ a level, the other members bare after it, me under Guests

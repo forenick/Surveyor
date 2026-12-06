@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.28.3-alpha.9
+- Fixed badges missing in chat and the tab list on lines with an icon in them, like the new SkyBlock emblems.
+
 ### 0.28.3-alpha.8
 - Badges show in chat for guests on a private island.
 - Badges show for every island member in the tab list, also after one with a level.
