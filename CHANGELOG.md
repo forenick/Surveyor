@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.28.3-alpha.1
+- No changes in game.
+
 ### 0.28.2-alpha.2
 - Pickaxe ability line for the HUD: cooldown, Mining Speed Boost's active time, and how long it's been ready while you mine.
 - Sound when your pickaxe ability is ready and you're mining (Settings, Mining).
