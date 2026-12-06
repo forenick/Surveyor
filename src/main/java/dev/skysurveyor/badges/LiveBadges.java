@@ -169,8 +169,10 @@ public final class LiveBadges {
 		if (list.isEmpty() || name == null) return name;
 		boolean after = inIsland;
 		List<String> texts = pieces(name).texts();
-		inIsland = island.matches(texts) || after && members.matches(texts);
-		return decorate(name, after && inIsland ? members : tab);
+		boolean member = after && members.matches(texts);
+		// a loaded member has a level, the bare ones after it still count (rec 12-06 visiting)
+		inIsland = island.matches(texts) || member || after && tab.matches(texts);
+		return decorate(name, member ? members : tab);
 	}
 
 	// menu tooltip lines, same list back when theres no badge, else a copy

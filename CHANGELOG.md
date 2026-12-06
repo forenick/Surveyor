@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.28.3-alpha.8
+- Badges show in chat for guests on a private island.
+- Badges show for every island member in the tab list, also after one with a level.
+
 ### 0.28.3-alpha.7
 - Fixed Yellow up to reading 750,000 as 750 coins, and it takes 500k and 1.4M again.
 - Reset all no longer changes Auto-log and Keep game logs.

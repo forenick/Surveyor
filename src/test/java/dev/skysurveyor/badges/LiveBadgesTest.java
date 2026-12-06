@@ -226,6 +226,20 @@ class LiveBadgesTest {
 		assertEquals("[ ] §aPrinses", front.decorateTab(Component.literal("§aPrinses")).getString());
 	}
 
+	// rec 12-06 visiting: the owner loaded w/ a level, the other members bare after it, me under Guests
+	@Test
+	void membersAfterALevelledOneAndGuests() {
+		badges.decorateTab(Component.literal("§r           §b§lIsland"));
+		assertEquals("§8[§5394§8] §bMole22 §f", badges.decorateTab(Component.literal("§8[§5394§8] §bMole22 §f")).getString());
+		assertEquals("§bPrinses [ ]", badges.decorateTab(Component.literal("§bPrinses")).getString());
+		badges.decorateTab(Component.literal(""));
+		badges.decorateTab(Component.literal("§r          §5§lGuests §f(1)"));
+		assertEquals("§8[§d342§8] §6Prinses §a[✌] [ ]", badges.decorateTab(Component.literal("§8[§d342§8] §6Prinses §a[✌]")).getString());
+		// raw entry after the blank row stays bare
+		Component raw = Component.literal("§0Prinses");
+		assertSame(raw, badges.decorateTab(raw));
+	}
+
 	// rec 12-04 /fl as one message, other names made up
 	@Test
 	void friendsListLineByLine() {
