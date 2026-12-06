@@ -17,8 +17,9 @@ public final class AbilityTimer {
 	static final long STALE_MILLIS = UPDATE_MILLIS + 500;
 	// a hit this recent = mining. display choice
 	public static final long MINING_MILLIS = 5_000;
-	// last cycles msg can come after the next use, up to 1.2 s (recs 11-21 to 12-03)
-	static final long LATE_CHAT_MILLIS = 1_500;
+	// last cycles msg can come after the next use, up to 1.2 s (recs 11-21 to 12-03), 1.6 s after ready (design doc).
+	// display choice, no cooldown is near this short. a shaft reset comes after a world change
+	static final long LATE_CHAT_MILLIS = 10_000;
 	// no expired msg came, stop saying active. display choice
 	static final long ACTIVE_MAX_MILLIS = 60_000;
 
@@ -58,6 +59,8 @@ public final class AbilityTimer {
 	private long lastHit = Long.MIN_VALUE / 2;
 	private long miningSince = -1;
 	private boolean alerted;
+	// world change since the last use: an available msg then is the shaft reset, not a late one
+	private boolean warpedSinceUse;
 
 	public void onUse(long now, String used, boolean inShaft) {
 		ability = used;
@@ -69,6 +72,7 @@ public final class AbilityTimer {
 		window = false;
 		learnable = true;
 		alerted = false;
+		warpedSinceUse = false;
 		Long length = lengths.get(key(used, inShaft));
 		readyAt = length == null ? -1 : now + length;
 		Long active = activeLengths.get(used);
@@ -91,14 +95,21 @@ public final class AbilityTimer {
 	public void onAvailable(long now, String available) {
 		// pattern matches any "X is now available!", only a name the widget or a use gave
 		if (ability == null || !ability.equals(available)) return;
-		if (running && usedAt >= 0 && now - usedAt < LATE_CHAT_MILLIS) return;
+		if (running && usedAt >= 0 && !warpedSinceUse && now - usedAt < LATE_CHAT_MILLIS) return;
 		ability = available;
+		endActive();
 		endNow(now);
+	}
+
+	// no expired msg comes after a warp (MiningMeter, 3/3 recs)
+	public void onWorldChange() {
+		warpedSinceUse = true;
+		endActive();
 	}
 
 	// rounded up: N-1 to N s left
 	public void onCooldown(long now, int seconds) {
-		startIfIdle();
+		startIfIdle(now);
 		narrow(now + (seconds - 1) * SECOND, now + seconds * SECOND);
 	}
 
@@ -120,7 +131,7 @@ public final class AbilityTimer {
 			endNow(now);
 			return;
 		}
-		startIfIdle();
+		startIfIdle(now);
 		long from = now + widget.seconds() * SECOND;
 		// 1st look, it may have shown this for a whole update already
 		boolean changedNow = before != null && before.ability() != null;
@@ -172,14 +183,21 @@ public final class AbilityTimer {
 		return running ? readyAt : -1;
 	}
 
-	private void startIfIdle() {
+	private void startIfIdle(long now) {
 		if (running) return;
+		// a cycle w/o a use we saw, its ready gets a sound too. not a stale reading right after ready
+		if (readySince < 0 || now - readySince > STALE_MILLIS) alerted = false;
 		running = true;
 		seenCooldown = true;
 		usedAt = -1;
 		learnable = false;
 		window = false;
 		readyAt = -1;
+	}
+
+	private void endActive() {
+		activeUntil = -1;
+		activeOpen = false;
 	}
 
 	private void endNow(long now) {

@@ -172,6 +172,12 @@ class FiestaTest {
 	}
 
 	// lag is added once, in of(): a flask that ran out at 65% of a skip isnt FLASK
+	// ran out 1 s after the scoreboard id in a 13.8 s skip: ~25%, not cole
+	@Test
+	void entryLagCountsForColeToo() {
+		assertNull(Fiesta.of(true, 1_000L, 13_800));
+	}
+
 	@Test
 	void entryLagCountsOnce() {
 		assertNull(Fiesta.of(true, 6_500L - 2_000, 10_000));
@@ -184,7 +190,9 @@ class FiestaTest {
 		assertNull(Fiesta.of(null, null, shaft), "before 0.27.0-alpha.3");
 		assertEquals(State.NONE, Fiesta.of(false, shaft, shaft));
 		assertEquals(State.COLE, Fiesta.of(true, 0L, shaft));
-		assertEquals(State.COLE, Fiesta.of(true, shaft / 10, shaft));
+		// w/ the entry lag on top, like the flask test
+		assertEquals(State.COLE, Fiesta.of(true, shaft / 10 - Fiesta.ENTRY_LAG, shaft));
+		assertNull(Fiesta.of(true, shaft / 10, shaft));
 		assertEquals(State.FLASK, Fiesta.of(true, shaft, shaft));
 		assertEquals(State.FLASK, Fiesta.of(true, shaft * 9 / 10, shaft));
 		assertNull(Fiesta.of(true, shaft / 2, shaft), "the flask ran out halfway");

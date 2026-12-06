@@ -164,8 +164,9 @@ public final class Fiesta {
 		if (fiesta == null) return null;
 		if (!fiesta) return State.NONE;
 		long flask = flaskMillis == null ? 0 : flaskMillis;
-		// w/o the lag a 6 s skip was 78% + counted nowhere
-		if (flask > 0 && flask + ENTRY_LAG >= FLASK_MOST * durationMillis) return State.FLASK;
+		// w/o the lag a 6 s skip was 78% + counted nowhere. both tests, ran at entry = ran in the lag too
+		if (flask > 0) flask += ENTRY_LAG;
+		if (flask > 0 && flask >= FLASK_MOST * durationMillis) return State.FLASK;
 		return durationMillis <= 0 || flask <= FLASK_LITTLE * durationMillis ? State.COLE : null;
 	}
 

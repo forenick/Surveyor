@@ -84,7 +84,7 @@ public final class SettingsList {
 	// PriceRules: ironman skips these. old shafts still picks saved vs todays npc
 	// was "Your call" on the calculator page (review 12-03). typed map key stays
 	private static Number yellowUpTo(NumberId id, String name, String description, String line) {
-		return new Number(name, description, line, " coins", 0, YELLOW_MAX, s -> s.calculator().typedOr(id, start(id)),
+		return new Number(name, description, line, Number.COINS, 0, YELLOW_MAX, s -> s.calculator().typedOr(id, start(id)),
 				(s, v) -> s.withCalculator(s.calculator().withSetting(id, v, start(id))));
 	}
 
@@ -282,14 +282,20 @@ public final class SettingsList {
 		TOAST, TITLE, WAYPOINT, PITY
 	}
 
-	// listed ones only, pbs stay
+	// listed ones only, pbs stay. game logs too, else the next start deletes the ones u kept
 	public static Settings resetAll(Settings settings) {
+		DevSettings dev = settings.dev();
 		for (Category category : CATEGORIES) settings = category.reset(settings);
-		return settings;
+		return withLogs(settings, dev.autoRecord(), dev.keepRecordings());
 	}
 
 	public static boolean allDefault(Settings settings) {
-		return CATEGORIES.stream().allMatch(c -> c.isDefault(settings));
+		Settings logs = withLogs(settings, DevSettings.DEFAULTS.autoRecord(), DevSettings.DEFAULTS.keepRecordings());
+		return CATEGORIES.stream().allMatch(c -> c.isDefault(logs));
+	}
+
+	private static Settings withLogs(Settings settings, AutoRecord auto, KeepRecordings keep) {
+		return settings.withDev(settings.dev().withAutoRecord(auto).withKeepRecordings(keep));
 	}
 
 	// by name, test checks they exist. null = none

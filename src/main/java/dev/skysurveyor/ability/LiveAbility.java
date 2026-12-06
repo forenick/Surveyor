@@ -67,6 +67,10 @@ public final class LiveAbility {
 		}
 	}
 
+	public void onWorldChange() {
+		timer.onWorldChange();
+	}
+
 	// own hits only, mines + shafts
 	public void onBlockHit() {
 		if (tracker.inMiningArea() || tracker.currentShaft() != null) timer.onHit(System.currentTimeMillis());

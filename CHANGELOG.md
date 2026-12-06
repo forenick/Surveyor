@@ -4,6 +4,20 @@
 
 ## Unreleased
 
+### 0.28.3-alpha.7
+- Fixed Yellow up to reading 750,000 as 750 coins, and it takes 500k and 1.4M again.
+- Reset all no longer changes Auto-log and Keep game logs.
+- Old game logs are kept when config.json can't be read.
+- Fixed Calculator boxes losing what you typed after Math or Settings, or after undoing another number.
+- Fixed Math screen keeping its old layout after a window resize.
+- Fixed dropdowns closing by themselves on the Bug reports page.
+- Fixed Stats columns scrolling to the top after picking a value in the personal best builder.
+- /sv pause on the Base Camp spawn says when your pause is off but the spawn still pauses the session.
+- Fixed the Pickaxe ability line saying active after entering a shaft, and the ready sound playing right after a use.
+- Fixed shafts where the Fiesta Flask ran out just after entering counting as Cole shafts.
+- Reports: the crash report goes in the zip only with Other mods and PC on, other players' names in it and in Last events are masked, and user names with spaces are hidden.
+- Fixed a report saying prices weren't fetched when they were fetched right after it opened.
+
 ### 0.28.3-alpha.6
 - Fixed shafts where the Fiesta Flask ran out near the end counting for the Calculator's Fiesta + flask numbers.
 - Fixed gems mined right before entering a shaft not counting when you didn't mine in the shaft yet.

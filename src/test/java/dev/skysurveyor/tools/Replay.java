@@ -176,6 +176,7 @@ public final class Replay {
 				journal.onWorldChange(now);
 				outside.onWorldChange(now);
 				meter.onWorldChange();
+				ability.onWorldChange();
 			}
 			for (MiningEntry entry : mining.subList(miningCount, mining.size())) printMining(entry);
 			if (!wasSearching && journal.searchRunning()) line("spawn timer started");

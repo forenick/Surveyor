@@ -202,8 +202,9 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			changed();
 		}
 		if (++ticks % 10 == 0) updatePrices();
-		// display choice, checks move slowly
-		if (ticks % 40 == 0 && !searching() && category.equals(SettingsList.DEV) && !checksNow().equals(shownChecks)) {
+		// display choice, checks move slowly. status only, the prices line ticks every second. never under an open list
+		if (ticks % 40 == 0 && !searching() && category.equals(SettingsList.DEV) && dropdown.key() == null
+				&& !statuses(checksNow()).equals(statuses(shownChecks))) {
 			fillBody();
 		}
 		updateSaveNote();
@@ -512,6 +513,10 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		return out;
 	}
 
+	private static List<String> statuses(List<Checks.Check> checks) {
+		return checks.stream().map(c -> c.id() + " " + c.status()).toList();
+	}
+
 	// one run per tick, the sidebar, page + tick all ask
 	private List<Checks.Check> checksNow() {
 		if (checks == null || checksAt != ticks) {
@@ -700,7 +705,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		resetAll.icon(any ? RESET_ALL_ICON : RESET_ICON);
 		String text = !any ? "§8Reset all" : resetArmed ? "§cReally reset all?" : "§cReset all";
 		if (!text.equals(resetAll.getMessage().getString())) resetAll.text(Component.literal(text));
-		tip(resetAll, resetArmed ? "§fReally reset all?\n§7Click again: every Surveyor setting goes back to its default.\n§7Your journal, HUD and personal bests stay. This can't be undone"
+		tip(resetAll, resetArmed ? "§fReally reset all?\n§7Click again: every Surveyor setting goes back to its default.\n§7Your journal, HUD, personal bests and game logs stay. This can't be undone"
 				: "§fReset every setting to its default. Asks first.");
 	}
 
