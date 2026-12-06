@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.28.3-alpha.2
+- Alert when your shaft pity stops going up while you mine in the Glacite Tunnels (Settings, Mining).
+
 ### 0.28.3-alpha.1
 - No changes in game.
 

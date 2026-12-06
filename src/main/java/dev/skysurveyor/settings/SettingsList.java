@@ -185,12 +185,18 @@ public final class SettingsList {
 							new Number("Toast time", "How long the card stays. Minecraft's Notification Time setting stretches it.",
 									"How long the card stays.", "s", SummarySettings.MIN_SECONDS, SummarySettings.MAX_SECONDS,
 									s -> s.summary().seconds(), (s, v) -> s.withSummary(s.summary().withSeconds(v)), NO_TOAST))))),
-			new Category(MINING, "Mining", "diamond_pickaxe", "Pickaxe ability timer on the HUD (add the Pickaxe ability line).", List.of(
+			new Category(MINING, "Mining", "diamond_pickaxe", "Pickaxe ability timer on the HUD (add the Pickaxe ability line) and the pity stuck alert.", List.of(
 					new Section("Pickaxe ability", List.of(
 							new Toggle("Ready sound", "A sound when your pickaxe ability is ready and you're mining, once per cooldown. "
 									+ "If you weren't mining when it got ready, it plays when you start.",
 									"A sound when it's ready and you're mining.", "No sound, the HUD line still says Ready.",
-									s -> s.mining().isReadySound(), (s, v) -> s.withMining(s.mining().withReadySound(v))))))),
+									s -> s.mining().isReadySound(), (s, v) -> s.withMining(s.mining().withReadySound(v)))
+					)),
+					new Section("Shaft pity", List.of(
+							new Toggle("Pity stuck alert", "A title and a sound when you keep mining gemstones or Glacite in the Glacite Tunnels "
+									+ "but your shaft pity doesn't go up. Switching lobbies fixes it. Needs the Pity widget in /tab.",
+									"A title when pity stops going up.", "No alert.",
+									s -> s.mining().isPityAlert(), (s, v) -> s.withMining(s.mining().withPityAlert(v))))))),
 			new Category(JOURNAL, "Journal", "writable_book", "The journal screen and the Calculator tab.", List.of(
 					new Section("Overview", List.of(
 							new Toggle("Group by day", "Sessions sit under a row per day with that day's totals.",

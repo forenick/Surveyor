@@ -308,7 +308,8 @@ class OldConfigTest {
 				    "placement": "front"
 				  },
 				  "mining": {
-				    "readySound": true
+				    "readySound": true,
+				    "pityAlert": true
 				  }
 				}""", Files.readString(tmp.resolve("config.json")));
 	}
