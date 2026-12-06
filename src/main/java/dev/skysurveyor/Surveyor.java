@@ -253,7 +253,9 @@ public class Surveyor implements ClientModInitializer {
 		TRACKER.addListener(event -> {
 			// mines only, a bazaar claim elsewhere isnt a drop
 			if (event instanceof ShaftEvent.SacksChanged sacks && inMines()) FIESTA.onSacks(System.currentTimeMillis(), sacks.added());
-			if (event instanceof ShaftEvent.ShaftEntered) FIESTA.onShaftEntered();
+			if (event instanceof ShaftEvent.ShaftEntered entered) {
+				FIESTA.onShaftEntered(System.currentTimeMillis() - entered.shaft().enteredAt(), flaskRunning());
+			}
 		});
 		TRACKER.addPollListener(poll -> FIESTA.onTabList(poll.at(), poll.tab()));
 		JOURNAL.stampEntries(entry -> entry.withFiesta(FIESTA.reading(System.currentTimeMillis()).on(), FIESTA.flaskMillis()));

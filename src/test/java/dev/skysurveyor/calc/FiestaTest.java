@@ -159,7 +159,7 @@ class FiestaTest {
 		fiesta.onTick(0, false, true);
 		fiesta.onTick(50, false, true);
 		assertEquals(0, fiesta.flaskMillis());
-		fiesta.onShaftEntered();
+		fiesta.onShaftEntered(0, true);
 		fiesta.onTick(100, true, true);
 		fiesta.onTick(150, true, true);
 		fiesta.onTick(200, true, false);
@@ -167,8 +167,17 @@ class FiestaTest {
 		// client freeze isnt flask time
 		fiesta.onTick(30_200, true, true);
 		assertEquals(1_100, fiesta.flaskMillis());
-		fiesta.onShaftEntered();
+		fiesta.onShaftEntered(1_500, false);
 		assertEquals(0, fiesta.flaskMillis());
+	}
+
+	@Test
+	void flaskTimeStartsAtTheWorldChange() {
+		fiesta.onTick(0, false, true);
+		// scoreboard id came 1.5 s in
+		fiesta.onShaftEntered(1_500, true);
+		fiesta.onTick(50, true, true);
+		assertEquals(1_550, fiesta.flaskMillis());
 	}
 
 	@Test
@@ -181,6 +190,17 @@ class FiestaTest {
 		assertEquals(State.FLASK, Fiesta.of(true, shaft, shaft));
 		assertEquals(State.FLASK, Fiesta.of(true, shaft * 9 / 10, shaft));
 		assertNull(Fiesta.of(true, shaft / 2, shaft), "the flask ran out halfway");
+	}
+
+	// report 9B46, saved w/o the entry lag: duration, flaskMillis
+	@Test
+	void shortSkipsUnderAFlaskAreFlask() {
+		assertEquals(State.FLASK, Fiesta.of(true, 11_645L, 13_813));
+		assertEquals(State.FLASK, Fiesta.of(true, 5_404L, 6_891));
+		assertEquals(State.FLASK, Fiesta.of(true, 4_197L, 5_657));
+		assertEquals(State.FLASK, Fiesta.of(true, 31_742L, 33_328));
+		assertEquals(State.COLE, Fiesta.of(true, 0L, 8_188));
+		assertNull(Fiesta.of(true, 3_000L, 13_813), "drunk late in a skip");
 	}
 
 	@Test
