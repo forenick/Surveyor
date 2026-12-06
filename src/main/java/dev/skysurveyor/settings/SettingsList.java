@@ -80,6 +80,7 @@ public final class SettingsList {
 	public static final String BADGES = "badges";
 	public static final String DEV = "dev";
 	public static final String MAKE_REPORT = "make_report";
+	public static final String OPEN_LOGS = "open_logs";
 
 	// PriceRules: ironman skips these. old shafts still picks saved vs todays npc
 	// was "Your call" on the calculator page (review 12-03). typed map key stays
@@ -247,6 +248,9 @@ public final class SettingsList {
 									+ "nothing is sent.",
 									"You see everything before it's copied. Names are masked, nothing is sent.", "Make a report"))),
 					new Section("Game log", List.of(
+							new Action(OPEN_LOGS, "Game logs folder", "Opens skysurveyor/logs in your file manager. Send the newest "
+									+ "game log to @forenick on Discord or add it to your GitHub issue.",
+									"Opens skysurveyor/logs, where your game logs are.", "Open folder"),
 							new Choice<>("Auto-log", "Logs what the game shows you to a file in skysurveyor/logs, for bug "
 									+ "reports. A game log shows what went wrong. Names are masked and it stays on your PC unless you "
 									+ "send it. While it's on, Controls has a key that marks a moment in the game log, from the next "

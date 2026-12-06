@@ -1,5 +1,8 @@
 package dev.skysurveyor.screen;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
@@ -33,6 +36,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Util;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.debug.Checks;
@@ -48,6 +52,7 @@ import dev.skysurveyor.settings.SettingsList;
 import dev.skysurveyor.settings.SettingsList.Category;
 import dev.skysurveyor.settings.SettingsList.Preview;
 import dev.skysurveyor.settings.SettingsList.Section;
+import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.Format;
 
 import static dev.skysurveyor.screen.ScreenParts.label;
@@ -881,6 +886,15 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			case SettingsList.MAKE_REPORT -> {
 				flushTyped();
 				minecraft.gui.setScreen(new ReportScreen(this));
+			}
+			case SettingsList.OPEN_LOGS -> {
+				Path logs = DataFolder.logs(minecraft.gameDirectory.toPath().resolve(DataFolder.NAME));
+				try {
+					Files.createDirectories(logs);
+				} catch (IOException e) {
+					// file manager says so
+				}
+				Util.getPlatform().openPath(logs);
 			}
 			default -> {
 			}

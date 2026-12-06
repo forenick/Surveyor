@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.28.3-alpha.11
+- Open folder button for game logs on the Bug reports page.
+
 ### 0.28.3-alpha.10
 - Fixed badges missing in chat with Better Hypixel Chat.
 
