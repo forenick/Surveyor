@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.28.4-alpha.7
+- No changes in game.
+
 ### 0.28.4-alpha.6
 - The no deployable title also counts mining Tungsten and Umber.
 

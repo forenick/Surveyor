@@ -57,9 +57,9 @@ import dev.skysurveyor.journal.Breaks;
 import dev.skysurveyor.journal.CorpseCounts;
 import dev.skysurveyor.journal.Journal;
 import dev.skysurveyor.journal.JournalEntry;
+import dev.skysurveyor.journal.JournalRun;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.CorpseCount;
-import dev.skysurveyor.journal.LiveJournal;
 import dev.skysurveyor.journal.MetalYield;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.PersonalBests;
@@ -91,7 +91,7 @@ public final class LiveHud {
 	private static final String MOD_VERSION = Surveyor.modVersion();
 
 	private final LiveTracker tracker;
-	private final LiveJournal journal;
+	private final JournalRun journal;
 	private final LiveMoney money;
 	private final LiveSettings settings;
 	private final Supplier<Map<Consumable, Long>> consumables;
@@ -172,7 +172,7 @@ public final class LiveHud {
 	private record Prepared(Box box, HudRenderer.Measured measured, HudRenderer.Bounds bounds) {
 	}
 
-	public LiveHud(LiveTracker tracker, LiveJournal journal, LiveMoney money, LiveSettings settings,
+	public LiveHud(LiveTracker tracker, JournalRun journal, LiveMoney money, LiveSettings settings,
 			Supplier<Map<Consumable, Long>> consumables, BooleanSupplier effectsMissing, Supplier<AbilityTimer.View> ability,
 			BooleanSupplier abilityMissing, Supplier<DeployableTimers.Shown> deployable) {
 		this.consumables = consumables;
@@ -379,7 +379,7 @@ public final class LiveHud {
 						session == null ? null : session.id(), breakMillis, shaft != null ? shaftCoins : null, excluded.count(sessionEntries),
 						excluded.insideMillis(sessionEntries)))
 				.extra(extra(session, shaft, now, changes, wantPbs, metalTier, breaks))
-				.paused(journal.paused())
+				.paused(journal.paused(now))
 				.onBreak(journal.onBreak(now))
 				.pity(pity)
 				.efficiency(journal.efficiency(now))

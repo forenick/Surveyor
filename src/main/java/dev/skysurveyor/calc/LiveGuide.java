@@ -17,7 +17,7 @@ import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.data.Patches;
 import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.JournalEntry;
-import dev.skysurveyor.journal.LiveJournal;
+import dev.skysurveyor.journal.JournalRun;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.StatsRange;
 import dev.skysurveyor.money.LiveMoney;
@@ -152,7 +152,7 @@ public final class LiveGuide {
 	public void refresh() {
 		// lands first, then the next call checks again
 		if (pending) return;
-		LiveJournal journal = Surveyor.JOURNAL;
+		JournalRun journal = Surveyor.JOURNAL;
 		CalculatorSettings settings = Surveyor.SETTINGS.get().calculator();
 		Inputs now = new Inputs(journal.entryCount(), journal.firstEntry(), journal.miningCount(), journal.firstMining(), journal.breakCount(),
 				journal.firstBreak(), Surveyor.MONEY.priceChanges(), settings.typed(), settings.keyLoot(), settings.range(), Surveyor.fiestaState(),

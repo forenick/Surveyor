@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Supplier;
 
@@ -62,6 +63,7 @@ import dev.skysurveyor.hud.EntryTitleOverlay;
 import dev.skysurveyor.hud.FossilWaypointRenderer;
 import dev.skysurveyor.hud.LiveHud;
 import dev.skysurveyor.journal.Journal;
+import dev.skysurveyor.journal.JournalRun;
 import dev.skysurveyor.journal.LiveJournal;
 import dev.skysurveyor.journal.Pauses;
 import dev.skysurveyor.mining.BlockWatch;
@@ -101,7 +103,9 @@ public class Surveyor implements ClientModInitializer {
 	public static final LiveTracker TRACKER = new LiveTracker();
 	public static final LiveSettings SETTINGS = new LiveSettings();
 	public static final LiveMoney MONEY = new LiveMoney(SETTINGS);
-	public static final LiveJournal JOURNAL = new LiveJournal(TRACKER::inMiningArea, MONEY, SETTINGS);
+	// hooks only, readers ask JOURNAL
+	private static final LiveJournal LIVE_JOURNAL = new LiveJournal(TRACKER::inMiningArea, MONEY, SETTINGS);
+	public static final JournalRun JOURNAL = LIVE_JOURNAL.run();
 	public static final LiveEffects EFFECTS = new LiveEffects();
 	public static final LiveAbility ABILITY = new LiveAbility(TRACKER, () -> SETTINGS.get().mining().isReadySound(), RECORDER::onAbilityWidget);
 	public static final LiveHud HUD = new LiveHud(TRACKER, JOURNAL, MONEY, SETTINGS, EFFECTS::left, EFFECTS::tabMissing, ABILITY::view,
@@ -135,7 +139,7 @@ public class Surveyor implements ClientModInitializer {
 	private static final BlockWatch BLOCKS = new BlockWatch((pos, block, ticks, clean, gone) -> {
 		Guard.run("recorder block break", () -> RECORDER.onBlockBreak(pos, block, ticks, clean, JOURNAL.boosting(), gone));
 		Guard.run("tracker block break", () -> TRACKER.onBlockBreak(block, gone));
-		Guard.run("journal block break", () -> JOURNAL.onBlockBreak(block, ticks, clean, gone));
+		Guard.run("journal block break", () -> LIVE_JOURNAL.onBlockBreak(block, ticks, clean, gone));
 		Guard.run("checks block break", CHECKS::onBlockBreak);
 		Guard.run("pity stall break", () -> PITY_STALL.onBreak(block));
 	});
@@ -163,7 +167,7 @@ public class Surveyor implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("tracker tick", () -> TRACKER.onTick(client)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("block watch tick", () -> {
 			BLOCKS.onTick(client);
-			if (BLOCKS.holding()) JOURNAL.onStillMining();
+			if (BLOCKS.holding()) LIVE_JOURNAL.onStillMining();
 		}));
 		KeyMappingHelper.registerKeyMapping(JOURNAL_KEY);
 		registerMarkKey();
@@ -195,7 +199,7 @@ public class Surveyor implements ClientModInitializer {
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Guard.run("badges start",
 				() -> BADGES.start(DataFolder.in(client.gameDirectory.toPath()), Objects.requireNonNullElse(modVersion(), "dev"))));
 		// chat + menu badges only where drawn, ChatComponentMixin + AbstractContainerScreenMixin
-		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Guard.run("journal start", () -> JOURNAL.start(client)));
+		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Guard.run("journal start", () -> LIVE_JOURNAL.start(client)));
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Guard.run("hud start", () -> HUD.start(client)));
 		// before the hud, so it shows this ticks timers
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("effects tick", () -> EFFECTS.onTick(client)));
@@ -224,8 +228,8 @@ public class Surveyor implements ClientModInitializer {
 			EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.SCREEN, "opened " + screen.getTitle().getString());
 		}));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("first run hint",
-				() -> JOURNAL.onTick(inMines())));
-		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("pause tick", () -> JOURNAL.onPauseTick(atSpawn(client))));
+				() -> LIVE_JOURNAL.onTick(inMines())));
+		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("pause tick", () -> LIVE_JOURNAL.onPauseTick(atSpawn(client))));
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath(MOD_ID, "hud"),
 				(graphics, delta) -> Guard.run("hud render", () -> HUD.render(graphics, delta)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("debug overlay tick", () -> DEBUG_OVERLAY.onTick(client)));
@@ -249,18 +253,18 @@ public class Surveyor implements ClientModInitializer {
 			Guard.run("quit", TRACKER::onQuit);
 			// after onQuit so the last shaft is recorded. waits, recorder thread dies w/ the game
 			Guard.run("recorder stop", () -> RECORDER.stop(true));
-			Guard.run("journal close", JOURNAL::close);
+			Guard.run("journal close", LIVE_JOURNAL::close);
 			Guard.run("hud close", HUD::close);
 			Guard.run("guide close", GUIDE::close);
 			// queues its save, before the io thread closes
 			Guard.run("effects close", EFFECTS::close);
 			Guard.run("money close", MONEY::close);
 		});
-		JOURNAL.onToast(HUD::showToast);
-		JOURNAL.addEntryListener(RECORDER::onLiveEntry);
+		LIVE_JOURNAL.onToast(HUD::showToast);
+		LIVE_JOURNAL.addEntryListener(RECORDER::onLiveEntry);
 		// 1st, so live lines come before the journals
 		TRACKER.addListener(RECORDER::onLiveEvent);
-		TRACKER.addListener(JOURNAL::onEvent);
+		TRACKER.addListener(LIVE_JOURNAL::onEvent);
 		TRACKER.addListener(ENTRY_TITLE::onEvent);
 		MONEY.onElection(json -> FIESTA.onElection(System.currentTimeMillis(), json));
 		TRACKER.addListener(event -> {
@@ -270,7 +274,7 @@ public class Surveyor implements ClientModInitializer {
 		});
 		TRACKER.addPollListener(poll -> FIESTA.onTabList(poll.at(), poll.tab()));
 		JOURNAL.stampEntries(entry -> entry.withFiesta(FIESTA.reading(System.currentTimeMillis()).on(), FIESTA.flaskMillis()));
-		TRACKER.addChatListener(JOURNAL::onChat);
+		TRACKER.addChatListener(LIVE_JOURNAL::onChat);
 		TRACKER.addChatListener(EFFECTS::onChat);
 		TRACKER.addChatListener(ABILITY::onChat);
 		TRACKER.addChatListener(legacy -> Guard.run("deployables chat", () -> DEPLOYABLES.onChat(legacy)));
@@ -303,7 +307,7 @@ public class Surveyor implements ClientModInitializer {
 		TRACKER.addListener(MONEY::onEvent);
 		TRACKER.addListener(event -> Guard.run("checks event", () -> CHECKS.onEvent(event)));
 		TRACKER.addPollListener(poll -> Guard.run("checks tab", () -> CHECKS.onTabList(poll.tab())));
-		TRACKER.onWorldChange(JOURNAL::onWorldChange);
+		TRACKER.onWorldChange(LIVE_JOURNAL::onWorldChange);
 		TRACKER.onWorldChange(() -> EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.WORLD, "world change"));
 		TRACKER.onWorldChange(BLOCKS::reset);
 		TRACKER.addPollListener(poll -> HUD.onTabList(poll.tab()));
@@ -320,7 +324,7 @@ public class Surveyor implements ClientModInitializer {
 		AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) -> {
 			if (level.isClientSide()) {
 				Guard.run("tracker block hit", TRACKER::onBlockHit);
-				Guard.run("block hit", JOURNAL::onBlockHit);
+				Guard.run("block hit", LIVE_JOURNAL::onBlockHit);
 				Guard.run("ability hit", ABILITY::onBlockHit);
 				Guard.run("deployables hit",
 						() -> DEPLOYABLES.onBlockHit(BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock()).getPath()));
@@ -468,6 +472,11 @@ public class Surveyor implements ClientModInitializer {
 		return FIESTA.state(System.currentTimeMillis(), flaskRunning());
 	}
 
+	// file side, for bug reports
+	public static Map<String, Integer> journalSkippedLines() {
+		return LIVE_JOURNAL.skippedLines();
+	}
+
 	public static String modVersion() {
 		return FabricLoader.getInstance().getModContainer(MOD_ID)
 				.map(mod -> mod.getMetadata().getVersion().getFriendlyString()).orElse(null);
@@ -512,20 +521,20 @@ public class Surveyor implements ClientModInitializer {
 	}
 
 	private int newSession(CommandContext<FabricClientCommandSource> context) {
-		JOURNAL.newSession();
+		LIVE_JOURNAL.newSession();
 		context.getSource().sendFeedback(Component.literal("§a[Surveyor] Started a new session."));
 		return 1;
 	}
 
 	private int togglePause(CommandContext<FabricClientCommandSource> context) {
-		Boolean manual = JOURNAL.togglePause();
+		Boolean manual = LIVE_JOURNAL.togglePause();
 		if (manual == null) {
 			context.getSource().sendError(Component.literal("[Surveyor] No session running, nothing to pause."));
 			return 0;
 		}
 		String text;
 		if (manual) text = "§e[Surveyor] Session paused. /sv pause again to go on.";
-		else if (JOURNAL.paused()) text = "§e[Surveyor] Your pause is off. Still paused while you stand on the Base Camp spawn.";
+		else if (JOURNAL.paused(System.currentTimeMillis())) text = "§e[Surveyor] Your pause is off. Still paused while you stand on the Base Camp spawn.";
 		else text = "§a[Surveyor] Session goes on.";
 		context.getSource().sendFeedback(Component.literal(text));
 		return 1;

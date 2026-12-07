@@ -1,0 +1,281 @@
+package dev.skysurveyor.journal;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.function.BooleanSupplier;
+import java.util.function.ToLongFunction;
+import java.util.function.UnaryOperator;
+
+import dev.skysurveyor.detection.ShaftEvent;
+import dev.skysurveyor.detection.TextPatterns;
+import dev.skysurveyor.mining.MiningMeter;
+import dev.skysurveyor.mining.MiningNow;
+import dev.skysurveyor.util.Guard;
+
+// design in Docs/journal-run-design.md. never reads a clock. client thread
+public final class JournalRun {
+	public interface Output {
+		void onShaft(JournalEntry entry);
+
+		void onMining(MiningEntry entry);
+
+		void onStash(StashEntry entry);
+
+		void onBreak(BreakEntry entry);
+
+		void onPauseEnded(boolean shaft, boolean stillPaused);
+	}
+
+	public interface Pricer {
+		JournalEntry withPrices(JournalEntry entry);
+
+		MiningEntry withPrices(MiningEntry entry);
+	}
+
+	// filled by LiveJournal until slice 4, read here
+	public record Lists(List<JournalEntry> entries, List<MiningEntry> mining, List<StashEntry> stashed, List<BreakEntry> paused) {
+	}
+
+	private final Journal journal;
+	private final OutsideMining outside;
+	private final Stash stash;
+	private final Breaks breaks;
+	private final Pauses pauses;
+	private final MiningNow meter;
+	private final Pricer pricer;
+	private final Output output;
+	private final Lists lists;
+	private UnaryOperator<JournalEntry> stamp = entry -> entry;
+
+	public JournalRun(BooleanSupplier inMiningArea, Pricer pricer, Output output, Lists lists) {
+		journal = new Journal(TextPatterns.defaults(), inMiningArea, this::onEntry);
+		outside = new OutsideMining(TextPatterns.defaults(), inMiningArea, journal::activeSession, this::onMining);
+		stash = new Stash(TextPatterns.defaults(), inMiningArea, journal::activeSession, output::onStash);
+		breaks = new Breaks(inMiningArea, journal::activeSession, output::onBreak);
+		pauses = new Pauses(inMiningArea, journal::activeSession, output::onBreak);
+		meter = new MiningNow(inMiningArea);
+		this.pricer = pricer;
+		this.output = output;
+		this.lists = lists;
+	}
+
+	// fiesta etc, before its saved
+	public void stampEntries(UnaryOperator<JournalEntry> stamp) {
+		this.stamp = stamp;
+	}
+
+	// each part guarded
+	public void onEvent(ShaftEvent event, long now) {
+		// before the journal, shaft left reads it
+		Guard.run("mining meter", () -> meter.onEvent(event, now));
+		Guard.run("journal", () -> journal.onEvent(event, now));
+		Guard.run("outside mining", () -> outside.onEvent(event, now));
+		Guard.run("stash", () -> stash.onEvent(event, now));
+		Guard.run("breaks", () -> breaks.onEvent(event, now));
+		Guard.run("pause", () -> pauseEnded(pauses.onEvent(event, now), event instanceof ShaftEvent.ShaftEntered));
+	}
+
+	public void onChat(String legacy, long now) {
+		stash.onChat(now, legacy);
+	}
+
+	// after the trackers block hit
+	public void onBlockHit(long now) {
+		Guard.run("journal block hit", () -> journal.onBlockHit(now));
+		Guard.run("outside mining block hit", () -> outside.onBlockHit(now));
+		Guard.run("stash block hit", () -> stash.onBlockHit(now));
+		Guard.run("breaks block hit", () -> breaks.onBlockHit(now));
+		Guard.run("pause block hit", () -> pauseEnded(pauses.onBlockHit(now), false));
+		Guard.run("mining meter block hit", () -> meter.onHit(now));
+	}
+
+	public void onBlockBreak(String block, int ticks, boolean clean, List<String> gone, long now) {
+		meter.onBreak(now, block, ticks, clean, MiningMeter.spread(block, gone));
+	}
+
+	// every tick, so a slow block isnt a pause
+	public void onStillMining(long now) {
+		meter.onHit(now);
+	}
+
+	// after the trackers world change
+	public void onWorldChange(long now) {
+		journal.onWorldChange(now);
+		outside.onWorldChange(now);
+		meter.onWorldChange();
+	}
+
+	// atSpawn = setting on, in the mines, near the spot
+	public void onPauseTick(boolean atSpawn, long now) {
+		pauses.tick(now, atSpawn);
+		if (pauses.paused()) journal.keepAlive(now);
+	}
+
+	// true = manual pause on now, null = no session to pause. paused() says if the spawn still holds it
+	public Boolean togglePause(long now) {
+		Boolean manual = pauses.toggle(now);
+		if (manual == null) return null;
+		// spawn pause holds w/ manual off
+		if (pauses.paused()) journal.keepAlive(now);
+		return manual;
+	}
+
+	public void newSession(long now) {
+		// pauses saves the old ones pause itself
+		journal.newSession(now);
+	}
+
+	public void close(long now) {
+		// open pause, else its time counts again after a restart
+		Guard.run("pause close", () -> pauses.stop(now));
+	}
+
+	// after each file loads, until slice 4
+	void resumeShafts() {
+		Resume.shafts(journal, breaks, lists.entries(), lists.mining(), lists.paused());
+	}
+
+	void resumeActivity() {
+		Resume.activity(journal, breaks, lists.entries(), lists.mining(), lists.paused());
+	}
+
+	private void pauseEnded(boolean ended, boolean shaft) {
+		if (ended) output.onPauseEnded(shaft, pauses.paused());
+	}
+
+	private void onMining(MiningEntry found) {
+		output.onMining(Guard.get("mining prices", () -> pricer.withPrices(found), () -> found.withPrices(Map.of())));
+	}
+
+	// inside journal.onEvent, a throw leaves it half done
+	private void onEntry(JournalEntry finished) {
+		JournalEntry mined = Guard.get("entry mining", () -> finished.withMining(meter.shaftStats(finished.enteredAt(), finished.endedAt())), () -> finished);
+		// only ur own portal, like the spawn timer
+		JournalEntry spawned = mined.searchMillis() == null ? mined : mined.withSpawnBlock(meter.spawnBlock());
+		JournalEntry stamped = Guard.get("entry stamp", () -> stamp.apply(spawned), () -> spawned);
+		JournalEntry entry = Guard.get("entry prices", () -> pricer.withPrices(stamped), () -> stamped.withPrices(Map.of()));
+		output.onShaft(entry);
+	}
+
+	public boolean searchRunning() {
+		return journal.searchRunning();
+	}
+
+	// newest session, alive or not
+	public Journal.Session session() {
+		return journal.session();
+	}
+
+	// new object on every change
+	public Journal.Session activeSession(long now) {
+		return journal.activeSession(now);
+	}
+
+	public long lastActivity() {
+		return journal.lastActivity();
+	}
+
+	public Long spawnTimerMillis(long now) {
+		return journal.spawnTimerMillis(now);
+	}
+
+	public boolean paused(long now) {
+		return pauses.paused(now);
+	}
+
+	public boolean onBreak(long now) {
+		return breaks.current(now) != null;
+	}
+
+	public boolean boosting() {
+		return meter.boosting();
+	}
+
+	// null = -
+	public Long efficiency(long now) {
+		return meter.percent(now);
+	}
+
+	// oldest 1st
+	public List<Double> efficiencyTrack(long now) {
+		return meter.track(now);
+	}
+
+	// only goes up
+	public int entryCount() {
+		return lists.entries().size();
+	}
+
+	public List<JournalEntry> entries() {
+		return List.copyOf(lists.entries());
+	}
+
+	public List<JournalEntry> entries(int from) {
+		return List.copyOf(lists.entries().subList(from, lists.entries().size()));
+	}
+
+	// changes on file load
+	public JournalEntry firstEntry() {
+		return lists.entries().isEmpty() ? null : lists.entries().getFirst();
+	}
+
+	public List<JournalEntry> sessionEntries(Journal.Session session) {
+		return trailing(lists.entries(), JournalEntry::sessionId, session);
+	}
+
+	// saved in order, so its entries are last
+	private static <T> List<T> trailing(List<T> list, ToLongFunction<T> sessionId, Journal.Session session) {
+		if (session == null) return List.of();
+		int first = list.size();
+		while (first > 0 && sessionId.applyAsLong(list.get(first - 1)) == session.id()) first--;
+		return List.copyOf(list.subList(first, list.size()));
+	}
+
+	// only goes up
+	public int miningCount() {
+		return lists.mining().size();
+	}
+
+	public List<MiningEntry> mining(int from) {
+		return List.copyOf(lists.mining().subList(from, lists.mining().size()));
+	}
+
+	// changes on file load
+	public MiningEntry firstMining() {
+		return lists.mining().isEmpty() ? null : lists.mining().getFirst();
+	}
+
+	public List<MiningEntry> sessionMining(Journal.Session session) {
+		return trailing(lists.mining(), MiningEntry::sessionId, session);
+	}
+
+	public long stashed(long sessionId) {
+		return Stash.grew(lists.stashed(), sessionId);
+	}
+
+	// only goes up
+	public int breakCount() {
+		return lists.paused().size();
+	}
+
+	public List<BreakEntry> breaks() {
+		return List.copyOf(lists.paused());
+	}
+
+	// changes on file load
+	public BreakEntry firstBreak() {
+		return lists.paused().isEmpty() ? null : lists.paused().getFirst();
+	}
+
+	// incl the one going on now
+	public List<BreakEntry> sessionBreaks(Journal.Session session, long now) {
+		if (session == null) return List.of();
+		List<BreakEntry> list = new ArrayList<>(trailing(lists.paused(), BreakEntry::sessionId, session));
+		BreakEntry current = breaks.current(now);
+		if (current != null && current.sessionId() == session.id()) list.add(current);
+		BreakEntry pause = pauses.current(now);
+		if (pause != null && pause.sessionId() == session.id()) list.add(pause);
+		return list;
+	}
+}

@@ -188,7 +188,7 @@ public final class LiveReport {
 	public static Built build(Gathered gathered, Path folder) {
 		List<Section> sections = new ArrayList<>(gathered.sections());
 		List<String> files = new ArrayList<>(LiveDebug.files(folder));
-		Surveyor.JOURNAL.skippedLines().forEach((file, skipped) -> {
+		Surveyor.journalSkippedLines().forEach((file, skipped) -> {
 			if (skipped > 0) files.add(file + ": " + skipped + " lines couldn't be read");
 		});
 		ReportRecordings.Pick recordings = ReportRecordings.Pick.NONE;

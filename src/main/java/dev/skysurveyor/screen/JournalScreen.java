@@ -59,11 +59,11 @@ import dev.skysurveyor.journal.CorpseCounts;
 import dev.skysurveyor.journal.GemYield;
 import dev.skysurveyor.journal.Journal;
 import dev.skysurveyor.journal.JournalEntry;
+import dev.skysurveyor.journal.JournalRun;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.AllTime;
 import dev.skysurveyor.journal.JournalStats.CorpseCount;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
-import dev.skysurveyor.journal.LiveJournal;
 import dev.skysurveyor.journal.LootSummary;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.OutsideMining;
@@ -241,7 +241,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	// mining = outside shafts
 	private void snapshot() {
-		LiveJournal journal = Surveyor.JOURNAL;
+		JournalRun journal = Surveyor.JOURNAL;
 		seenEntries = journal.entryCount();
 		seenFirstEntry = journal.firstEntry();
 		seenMining = journal.miningCount();
@@ -263,7 +263,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	// runs every tick, keep cheap
 	private boolean journalChanged() {
-		LiveJournal journal = Surveyor.JOURNAL;
+		JournalRun journal = Surveyor.JOURNAL;
 		return journal.entryCount() != seenEntries || journal.firstEntry() != seenFirstEntry || journal.miningCount() != seenMining
 				|| journal.firstMining() != seenFirstMining || journal.breakCount() != seenBreaks || journal.firstBreak() != seenFirstBreak
 				|| !Objects.equals(activeId(), seenActive);
