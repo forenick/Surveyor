@@ -12,6 +12,8 @@ import com.google.gson.JsonParseException;
 import org.junit.jupiter.api.Test;
 
 import dev.skysurveyor.data.ShaftNames;
+import dev.skysurveyor.deployable.DeployableTimers;
+import dev.skysurveyor.deployable.Deployables;
 import dev.skysurveyor.detection.Corpse;
 import dev.skysurveyor.detection.RecordingReplay;
 import dev.skysurveyor.detection.Shaft;
@@ -1480,8 +1482,18 @@ class HudTest {
 		Box consumables = presets.get(6).box().get();
 		assertTrue(consumables.visible(true, false) && consumables.visible(false, true), "mines + shafts");
 		assertFalse(consumables.visible(false, false), "not elsewhere");
-		assertEquals(List.of("§7Pristine Potato: §542m", "§7Filet O' Fortune: §942m", "§7Cold Resistance: §b30m", "§7Fiesta Flask: §f11m"),
-				HudBoxText.lines(consumables, HudData.EXAMPLE, true));
+		assertEquals(List.of("§7Pristine Potato: §542m", "§7Filet O' Fortune: §942m", "§7Cold Resistance: §b30m", "§7Fiesta Flask: §f11m",
+				"§7§f§6Will-o'-wisp§f: 4:12"), HudBoxText.lines(consumables, HudData.EXAMPLE, true));
+	}
+
+	@Test
+	void deployableLineHidesWhileNoneOut() {
+		Box box = HudLayout.presets().get(6).box().get();
+		HudData none = HudData.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults(), MetalYield.ENCHANTED);
+		assertEquals(List.of(), HudBoxText.lines(box, none.deployable(null), false));
+		HudData lantern = HudData.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults(), MetalYield.ENCHANTED)
+				.deployable(new DeployableTimers.Shown(Deployables.defaults().byName("Glacite Lantern"), 59_001L, false));
+		assertEquals(List.of("§7§f§5Glacite Lantern§f: 1:00"), HudBoxText.lines(box, lantern, false), "rounded up like the stand");
 	}
 
 	@Test

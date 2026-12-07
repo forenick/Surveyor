@@ -47,6 +47,7 @@ import dev.skysurveyor.debug.EventFile;
 import dev.skysurveyor.debug.EventLog;
 import dev.skysurveyor.debug.LiveChecks;
 import dev.skysurveyor.debug.PatternOverrides;
+import dev.skysurveyor.deployable.LiveDeployables;
 import dev.skysurveyor.detection.EventText;
 import dev.skysurveyor.detection.LiveTracker;
 import dev.skysurveyor.detection.ShaftEvent;
@@ -103,7 +104,7 @@ public class Surveyor implements ClientModInitializer {
 	public static final LiveEffects EFFECTS = new LiveEffects();
 	public static final LiveAbility ABILITY = new LiveAbility(TRACKER, () -> SETTINGS.get().mining().isReadySound(), RECORDER::onAbilityWidget);
 	public static final LiveHud HUD = new LiveHud(TRACKER, JOURNAL, MONEY, SETTINGS, EFFECTS::left, EFFECTS::tabMissing, ABILITY::view,
-			ABILITY::widgetMissing);
+			ABILITY::widgetMissing, () -> Surveyor.DEPLOYABLES.view());
 	// read only: election data, sacks msgs, tab list
 	public static final Fiesta FIESTA = new Fiesta(TextPatterns.defaults());
 	public static final LiveBadges BADGES = new LiveBadges(() -> SETTINGS.get().badges().placement());
@@ -112,6 +113,9 @@ public class Surveyor implements ClientModInitializer {
 	private static final AlertTitle ALERT_TITLE = new AlertTitle();
 	public static final LivePityStall PITY_STALL = new LivePityStall(TRACKER, () -> SETTINGS.get().mining().isPityAlert(), ALERT_TITLE);
 	public static final LiveRanOut RAN_OUT = new LiveRanOut(EFFECTS, Surveyor::inMines, () -> SETTINGS.get().mining().isEffectAlert(),
+			ALERT_TITLE);
+	// name stands the client has, nothing drawn in the world
+	public static final LiveDeployables DEPLOYABLES = new LiveDeployables(TRACKER, () -> SETTINGS.get().mining().isDeployableAlert(),
 			ALERT_TITLE);
 	private static final EntryTitleOverlay ENTRY_TITLE = new EntryTitleOverlay(() -> SETTINGS.get().entryTitle());
 	private static final FossilWaypointRenderer FOSSIL_WAYPOINT = new FossilWaypointRenderer(TRACKER::currentShaft,
@@ -195,6 +199,7 @@ public class Surveyor implements ClientModInitializer {
 		// before the hud, so it shows this ticks timers
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("effects tick", () -> EFFECTS.onTick(client)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("ran out tick", () -> RAN_OUT.onTick(client)));
+		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("deployables tick", () -> DEPLOYABLES.onTick(client)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("fiesta tick",
 				() -> FIESTA.onTick(System.currentTimeMillis(), TRACKER.currentShaft() != null, flaskRunning())));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("ability tick", () -> ABILITY.onTick(client)));
@@ -267,6 +272,7 @@ public class Surveyor implements ClientModInitializer {
 		TRACKER.addChatListener(JOURNAL::onChat);
 		TRACKER.addChatListener(EFFECTS::onChat);
 		TRACKER.addChatListener(ABILITY::onChat);
+		TRACKER.addChatListener(legacy -> Guard.run("deployables chat", () -> DEPLOYABLES.onChat(legacy)));
 		TRACKER.addListener(event -> {
 			if (EventLog.keeps(event)) EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.EVENT, EventText.of(event));
 		});
@@ -305,6 +311,8 @@ public class Surveyor implements ClientModInitializer {
 		TRACKER.addListener(event -> Guard.run("pity stall event", () -> PITY_STALL.onEvent(event)));
 		TRACKER.onWorldChange(PITY_STALL::onWorldChange);
 		TRACKER.onWorldChange(RAN_OUT::onWorldChange);
+		TRACKER.onWorldChange(() -> Guard.run("deployables world", DEPLOYABLES::onWorldChange));
+		TRACKER.addPollListener(poll -> Guard.run("deployables scoreboard", () -> DEPLOYABLES.onPoll(poll)));
 		TRACKER.onWorldChange(ABILITY::onWorldChange);
 		TRACKER.onWorldChange(HUD::onWorldChange);
 		// own hits only, PASS = never changes the hit
@@ -313,6 +321,7 @@ public class Surveyor implements ClientModInitializer {
 				Guard.run("tracker block hit", TRACKER::onBlockHit);
 				Guard.run("block hit", JOURNAL::onBlockHit);
 				Guard.run("ability hit", ABILITY::onBlockHit);
+				Guard.run("deployables hit", DEPLOYABLES::onBlockHit);
 				Guard.run("recorder block hit", () -> RECORDER.onBlockHit(pos));
 				Guard.run("block watch hit", () -> BLOCKS.onAttack(level, pos));
 				Guard.run("gear hit", () -> GEAR.onBlockHit(player.getItemInHand(hand)));

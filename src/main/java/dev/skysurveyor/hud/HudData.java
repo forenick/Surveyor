@@ -7,6 +7,7 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -14,6 +15,8 @@ import dev.skysurveyor.ability.AbilityTimer;
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.data.ItemNames;
 import dev.skysurveyor.data.ShaftNames;
+import dev.skysurveyor.deployable.DeployableTimers;
+import dev.skysurveyor.deployable.Deployables;
 import dev.skysurveyor.detection.CorpseLoot;
 import dev.skysurveyor.detection.Shaft;
 import dev.skysurveyor.detection.TabListParser;
@@ -452,6 +455,19 @@ public final class HudData {
 		return this;
 	}
 
+	// null = none out, no line
+	public HudData deployable(DeployableTimers.Shown shown) {
+		String text = deployableText(shown);
+		return text == null ? this : put(HudValue.DEPLOYABLE, text);
+	}
+
+	// name in the stands colour, display choice
+	static String deployableText(DeployableTimers.Shown shown) {
+		if (shown == null) return null;
+		long seconds = Math.max(0, up(shown.millis()));
+		return paint(shown.kind().color(), shown.kind().name()) + ": " + seconds / 60 + ":" + String.format(Locale.ROOT, "%02d", seconds % 60);
+	}
+
 	// null = nothing known, no line
 	public HudData ability(AbilityTimer.View view) {
 		String text = abilityText(view);
@@ -649,6 +665,7 @@ public final class HudData {
 								source("Corpse loot", 0.2, gem("Citrine", 6, 0.2)), source("Suspicious Scrap", 0.14, item("Suspicious Scrap", 1, 0.14)))))
 				.consumables(Map.of(Consumable.PRISTINE_POTATO, 2_532_000L, Consumable.FILET_O_FORTUNE, 2_528_000L,
 						Consumable.COLD_RESISTANCE, 1_814_000L, Consumable.FIESTA_FLASK, 712_000L))
+				.deployable(new DeployableTimers.Shown(Deployables.defaults().byName("Will-o'-wisp"), 252_000L, true))
 				.put(HudValue.FPS, 144L)
 				.put(HudValue.PING, 42L)
 				.put(HudValue.TPS, 19.9);

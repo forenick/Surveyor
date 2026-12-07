@@ -188,7 +188,7 @@ public final class SettingsList {
 							new Number("Toast time", "How long the card stays. Minecraft's Notification Time setting stretches it.",
 									"How long the card stays.", "s", SummarySettings.MIN_SECONDS, SummarySettings.MAX_SECONDS,
 									s -> s.summary().seconds(), (s, v) -> s.withSummary(s.summary().withSeconds(v)), NO_TOAST))))),
-			new Category(MINING, "Mining", "diamond_pickaxe", "Pickaxe ability timer on the HUD (add the Pickaxe ability line), the pity stuck alert and the effect ran out alert.", List.of(
+			new Category(MINING, "Mining", "diamond_pickaxe", "Pickaxe ability timer on the HUD (add the Pickaxe ability line), the pity stuck alert and the effect and deployable alerts.", List.of(
 					new Section("Pickaxe ability", List.of(
 							new Toggle("Ready sound", "A sound when your pickaxe ability is ready and you're mining, once per cooldown. "
 									+ "If you weren't mining when it got ready, it plays when you start.",
@@ -205,7 +205,12 @@ public final class SettingsList {
 									+ "or Fiesta Flask runs out, from the Consumables timers. Only in the Dwarven Mines, Glacite Tunnels and "
 									+ "shafts: one that ran out somewhere else shows when you get there.",
 									"A title when one runs out.", "No alert.",
-									s -> s.mining().isEffectAlert(), (s, v) -> s.withMining(s.mining().withEffectAlert(v))))))),
+									s -> s.mining().isEffectAlert(), (s, v) -> s.withMining(s.mining().withEffectAlert(v))),
+							new Toggle("Deployable alert", "In a shaft, when you carry a Will-o'-wisp or lantern: a title and a sound when the "
+									+ "one you have out runs out while you mine, and a title once per shaft after 3s of mining with none out. "
+									+ "Add the Deployable line to the HUD for its time left.",
+									"Titles when your deployable runs out or isn't out.", "No alert.",
+									s -> s.mining().isDeployableAlert(), (s, v) -> s.withMining(s.mining().withDeployableAlert(v))))))),
 			new Category(JOURNAL, "Journal", "writable_book", "The journal screen and the Calculator tab.", List.of(
 					new Section("Overview", List.of(
 							new Toggle("Group by day", "Sessions sit under a row per day with that day's totals.",
@@ -291,7 +296,7 @@ public final class SettingsList {
 	}
 
 	public enum Preview {
-		TOAST, TITLE, WAYPOINT, PITY, EFFECT
+		TOAST, TITLE, WAYPOINT, PITY, EFFECT, DEPLOYABLE
 	}
 
 	// listed ones only, pbs stay. game logs too, else the next start deletes the ones u kept
@@ -318,6 +323,7 @@ public final class SettingsList {
 			case "Fossil waypoints" -> Preview.WAYPOINT;
 			case "Pity stuck alert" -> Preview.PITY;
 			case "Effect ran out alert" -> Preview.EFFECT;
+			case "Deployable alert" -> Preview.DEPLOYABLE;
 			default -> null;
 		};
 	}

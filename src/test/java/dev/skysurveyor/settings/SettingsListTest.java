@@ -165,7 +165,7 @@ class SettingsListTest {
 		Set<String> all = new HashSet<>();
 		for (Category c : SettingsList.CATEGORIES) c.settings().forEach(s -> all.add(s.name()));
 		for (String name : List.of("Shaft summary", "Toast style", "Toast position", "Toast time", "Entry title", "Title time",
-				"Mine or skip", "Fossil waypoints", "Pity stuck alert", "Effect ran out alert")) {
+				"Mine or skip", "Fossil waypoints", "Pity stuck alert", "Effect ran out alert", "Deployable alert")) {
 			assertTrue(all.contains(name), name);
 			assertNotNull(SettingsList.preview(named(name)), name);
 		}

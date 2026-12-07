@@ -76,7 +76,9 @@ public enum HudValue {
 	// empty row. older layouts use a blank fps line
 	GAP("gap", "Gap", Group.OTHER, Kind.TEXT, ""),
 	// name + cooldown, f.e. Pickobulus: 23s. docs/pickaxe-cooldown-design.md
-	PICKAXE_ABILITY("pickaxe_ability", "Pickaxe ability", Group.OTHER, Kind.TEXT, "");
+	PICKAXE_ABILITY("pickaxe_ability", "Pickaxe ability", Group.OTHER, Kind.TEXT, ""),
+	// name + time left, f.e. Will-o'-wisp: 4:12. 0.28.4 design slice 3
+	DEPLOYABLE("deployable", "Deployable", Group.CONSUMABLES, Kind.TEXT, "");
 
 	// picker headings, display only. SHAFT = followsShaft
 	public enum Group {
@@ -195,7 +197,7 @@ public enum HudValue {
 		static final List<HudValue> LISTED = List.of(SPAWN_TIMER, AVERAGE_SPAWN, EFFICIENCY, PICKAXE_ABILITY, SINCE_LAST_SHAFT, DRYSTREAK, PITY, SESSION_SHAFTS,
 				SHAFTS_PER_HOUR, SHAFTS_TODAY, SESSION_POWDER, SESSION_CORPSE_FINE, MINED_METAL, FOSSIL_ESSENCE, CORPSES_LOOTED, SHAFT_NAME, SHAFT_TYPE,
 				SHAFT_TIME, SHAFT_CORPSES, SHAFT_COLD, SHAFT_CAMPFIRES, FREEZE_IN, SHAFT_GAIN, CAMPFIRE_GAIN, KEY_CORPSES, CLOSE_CALL, COINS, COINS_PER_SHAFT, OUTSIDE_COINS, DROPS, PRISTINE_POTATO, FILET_O_FORTUNE,
-				COLD_RESISTANCE, FIESTA_FLASK, SESSION_TIME,
+				COLD_RESISTANCE, FIESTA_FLASK, DEPLOYABLE, SESSION_TIME,
 				PERSONAL_BEST, FPS, PING, TPS, CLOCK, MOD_VERSION, MINECRAFT_VERSION, GAP);
 
 		private static List<String> shafts() {
@@ -430,7 +432,7 @@ public enum HudValue {
 
 	// no line while its off, a box w/ none takes no room (nick, 2026-11-22)
 	public boolean hidesWhenOff() {
-		return consumable() != null || this == PICKAXE_ABILITY;
+		return consumable() != null || this == PICKAXE_ABILITY || this == DEPLOYABLE;
 	}
 
 	// shows the last shaft outside one, or - if the line asks
@@ -593,6 +595,8 @@ public enum HudValue {
 			case GAP -> "An empty row.";
 			case PICKAXE_ABILITY -> "Your pickaxe ability's cooldown, from the tab list's Pickaxe Ability widget and chat. "
 					+ "Mining Speed Boost shows how long it's active first. Ready counts up in red while you mine with it ready.";
+			case DEPLOYABLE -> "Time left on your Will-o'-wisp or lantern, read from its countdown. In a shaft anyone's Will-o'-wisp "
+					+ "or Glacite Lantern counts, the other lanterns within 30 blocks. Hidden while none is out.";
 		};
 	}
 

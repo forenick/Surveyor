@@ -43,6 +43,7 @@ import dev.skysurveyor.calc.YourNumbers;
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.data.ItemNames;
 import dev.skysurveyor.data.ShaftNames;
+import dev.skysurveyor.deployable.DeployableTimers;
 import dev.skysurveyor.detection.LiveTracker;
 import dev.skysurveyor.detection.Shaft;
 import dev.skysurveyor.detection.TabListParser;
@@ -96,6 +97,7 @@ public final class LiveHud {
 	private final BooleanSupplier effectsMissing;
 	private final Supplier<AbilityTimer.View> ability;
 	private final BooleanSupplier abilityMissing;
+	private final Supplier<DeployableTimers.Shown> deployable;
 	// last ability text drawn, a new second redraws right away
 	private String abilityShown;
 	private HudLayout layout = HudLayout.firstStart();
@@ -171,8 +173,9 @@ public final class LiveHud {
 
 	public LiveHud(LiveTracker tracker, LiveJournal journal, LiveMoney money, LiveSettings settings,
 			Supplier<Map<Consumable, Long>> consumables, BooleanSupplier effectsMissing, Supplier<AbilityTimer.View> ability,
-			BooleanSupplier abilityMissing) {
+			BooleanSupplier abilityMissing, Supplier<DeployableTimers.Shown> deployable) {
 		this.consumables = consumables;
+		this.deployable = deployable;
 		this.effectsMissing = effectsMissing;
 		this.ability = ability;
 		this.abilityMissing = abilityMissing;
@@ -385,6 +388,7 @@ public final class LiveHud {
 				.recentSpawns(recentSpawns())
 				.consumables(consumables.get())
 				.ability(abilityView)
+				.deployable(deployable.get())
 				.notes(notesOn())
 				.closeCall(closeCall)
 				.game(game(client, now));

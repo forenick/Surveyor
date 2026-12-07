@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 0.28.4-alpha.3
+- Deployable HUD line: time left on your Will-o'-wisp or lantern. Add it to a box with Add line, new Consumables boxes have it.
+- Title and sound when your Will-o'-wisp or lantern runs out while you mine in a shaft.
+- Title when you mine a shaft for 3s with no Will-o'-wisp or lantern out, once per shaft.
+- Deployable alert setting under Mining.
+
 ### 0.28.4-alpha.2
 - Title and sound when a Pristine Potato, Filet O' Fortune, Cold Resistance potion or Fiesta Flask runs out, in the Dwarven Mines, Glacite Tunnels and shafts.
 - Effect ran out alert setting under Mining.

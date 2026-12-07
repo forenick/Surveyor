@@ -58,6 +58,7 @@ import org.lwjgl.glfw.GLFW;
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.debug.CrashPickup;
+import dev.skysurveyor.deployable.DeployableAlert;
 import dev.skysurveyor.effects.Consumable;
 import dev.skysurveyor.hud.EditHudScreen;
 import dev.skysurveyor.hud.HudLayout;
@@ -863,6 +864,12 @@ public class ScreenShots implements FabricClientGameTest {
 			context.runOnClient(mc -> Surveyor.RAN_OUT.show(List.of(Consumable.PRISTINE_POTATO, Consumable.FILET_O_FORTUNE)));
 			context.waitTicks(10);
 			context.takeScreenshot("effect-alert-two-scale" + scale);
+			context.runOnClient(mc -> Surveyor.DEPLOYABLES.show(new DeployableAlert.Alert(DeployableAlert.Type.RAN_OUT, "Will-o'-wisp")));
+			context.waitTicks(10);
+			context.takeScreenshot("deployable-ran-out-scale" + scale);
+			context.runOnClient(mc -> Surveyor.DEPLOYABLES.show(new DeployableAlert.Alert(DeployableAlert.Type.NONE, "Will-o'-wisp")));
+			context.waitTicks(10);
+			context.takeScreenshot("deployable-none-scale" + scale);
 		}
 		setScale(context, 2);
 		context.setScreen(() -> new SettingsScreen(null));
@@ -873,6 +880,20 @@ public class ScreenShots implements FabricClientGameTest {
 		shot(context, "settings-pity-scale2");
 		hoverLabel(context, "Effect ran out alert");
 		shot(context, "settings-effect-alert-scale2");
+		hoverLabel(context, "Deployable alert");
+		shot(context, "settings-deployable-alert-scale2");
+		// consumables preset box, editor shows the example deployable line
+		String before = context.computeOnClient(mc -> Surveyor.HUD.layout().toJson());
+		context.runOnClient(mc -> {
+			HudLayout layout = HudLayout.fromJson(before);
+			layout.boxes.add(HudLayout.presets().stream().filter(p -> p.name().equals("Consumables")).findFirst().orElseThrow().box().get());
+			Surveyor.HUD.setLayout(layout);
+		});
+		context.setScreen(() -> new EditHudScreen(null, Surveyor.HUD));
+		context.waitTicks(10);
+		context.takeScreenshot("hud-deployable-line-scale2");
+		context.setScreen(() -> null);
+		context.runOnClient(mc -> Surveyor.HUD.setLayout(HudLayout.fromJson(before)));
 	}
 
 	private static void settingsExtras(ClientGameTestContext context) {

@@ -86,6 +86,7 @@ public final class Replay {
 	private boolean abilityLines;
 	private long abilityShown = -1;
 	private long abilityReady = -1;
+	private DeployableReplay deployables;
 
 	private Replay(boolean raw, boolean cold) {
 		this.raw = raw;
@@ -143,6 +144,7 @@ public final class Replay {
 		System.out.println(file.getFileName() + ", " + Format.duration(length));
 		List<LiveEntry> liveEntries = new ArrayList<>();
 		abilityLines = records.stream().anyMatch(record -> RecordingReplay.type(record).equals("ability_widget"));
+		deployables = new DeployableReplay(records, this::line);
 		for (JsonObject record : records) {
 			now = RecordingReplay.time(record);
 			String type = RecordingReplay.type(record);
@@ -168,6 +170,7 @@ public final class Replay {
 				outside.onBlockHit(t);
 				meter.onHit(t);
 				if (tracker.inMiningArea() || tracker.current() != null) ability.onHit(t);
+				deployables.onHit(t, tracker.inMiningArea());
 			});
 			for (ShaftEvent event : recordEvents) {
 				meter.onEvent(event, now);
@@ -193,6 +196,7 @@ public final class Replay {
 			printOther(record, type);
 			feedEffects(record, type);
 			feedAbility(record, type);
+			deployables.feed(record, type, now, tracker.current() != null);
 		}
 		flushPristine();
 		printMiningTotals();
