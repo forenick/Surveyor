@@ -1,0 +1,217 @@
+package dev.skysurveyor.journal;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import org.junit.jupiter.api.Test;
+
+import dev.skysurveyor.detection.RecordingReplay.Feed;
+import dev.skysurveyor.detection.TextPatterns;
+import dev.skysurveyor.util.Guard;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class JournalRunTest {
+	// lines from nicks 12-07 log
+	private static final String MINES = "§b§lArea: §7Dwarven Mines";
+	private static final String MINESHAFT = "§b§lArea: §7Mineshaft";
+	private static final String FOUND = "§5§lWOW! §aYou found a §bGlacite Mineshaft §aportal!";
+	private static final String SCOREBOARD = "§8§712/07/26 §8m20§8§v§8§8DN JASP_1";
+	private static final String ONYX = "black_stained_glass";
+	private static final String JASPER = "magenta_stained_glass";
+	private static final long LEFT = 90_000;
+
+	private final List<JsonObject> lines = new ArrayList<>();
+	private final List<String> outputs = new ArrayList<>();
+
+	// onyx in the tunnels, portal, 10 jasper in JASP_1 (1 took a pane + stone w/ it), out
+	private List<JsonObject> shaft() {
+		line(0, "world_change");
+		tab(500, MINES);
+		for (int i = 0; i < 5; i++) mine(1_000 + i * 1_000, ONYX);
+		chat(6_500, FOUND);
+		line(25_000, "world_change");
+		JsonObject board = line(25_500, "scoreboard");
+		board.add("lines", array("§e§lSKYBLOCK", SCOREBOARD));
+		tab(25_500, MINESHAFT);
+		for (int i = 0; i < 10; i++) mine(30_000 + i * 1_000, JASPER, i == 4 ? List.of(JASPER + "_pane", "stone") : List.of());
+		line(LEFT, "world_change");
+		return lines;
+	}
+
+	@Test
+	void finishedEntryGetsItsSteps() {
+		long errors = Guard.errorCount();
+		Feed feed = new Feed(TextPatterns.defaults()).all(shaft());
+		assertEquals(errors, Guard.errorCount());
+		assertEquals(1, feed.entries().size());
+		JournalEntry entry = feed.entries().getFirst();
+		assertEquals("JASP_1", entry.shaftId());
+		assertNotNull(entry.searchMillis());
+		// last main block b4 the portal
+		assertEquals(ONYX, entry.spawnBlock());
+		assertNotNull(entry.mining());
+		assertEquals(JASPER, entry.mining().block());
+		assertEquals(10, entry.mining().blocks());
+		// spread from gone, stone isnt jasper
+		assertEquals(1, entry.mining().spread());
+		// no pricer = unpriced
+		assertNull(entry.prices());
+	}
+
+	// a world change ends the shaft in the tracker, the meter needs it still there
+	@Test
+	void worldChangeAfterTheTracker() {
+		List<JsonObject> all = shaft();
+		Feed feed = new Feed(TextPatterns.defaults()).all(all.subList(0, all.size() - 1));
+		feed.run().onWorldChange(LEFT);
+		feed.tracker().onWorldChange(LEFT);
+		assertNull(feed.entries().getFirst().mining());
+	}
+
+	@Test
+	void stampAndPricesGoOnBeforeTheOutput() {
+		Feed feed = new Feed(TextPatterns.defaults(), pricer(entry -> {
+		}), event -> {
+		}, null);
+		feed.run().stampEntries(entry -> entry.withFiesta(true, 1_000L));
+		feed.all(shaft());
+		JournalEntry entry = feed.entries().getFirst();
+		assertEquals(true, entry.fiesta());
+		assertEquals(1_000L, entry.flaskMillis());
+		assertEquals(Map.of(), entry.prices());
+	}
+
+	// each step guarded alone, entry still saved
+	@Test
+	void aThrowingStepKeepsTheEntry() {
+		Feed feed = new Feed(TextPatterns.defaults(), pricer(entry -> {
+			throw new IllegalStateException("no prices");
+		}), event -> {
+		}, null);
+		feed.run().stampEntries(entry -> {
+			throw new IllegalStateException("no fiesta");
+		});
+		long errors = Guard.errorCount();
+		feed.all(shaft());
+		assertEquals(errors + 2, Guard.errorCount());
+		JournalEntry entry = feed.entries().getFirst();
+		assertNull(entry.fiesta());
+		assertEquals(Map.of(), entry.prices());
+		assertEquals(10, entry.mining().blocks());
+	}
+
+	// manual pause ends on mining (0.28.4-alpha.1)
+	@Test
+	void pauseEndsOnTheNextHit() {
+		Feed feed = new Feed(TextPatterns.defaults(), event -> {
+		}, output());
+		line(0, "world_change");
+		tab(500, MINES);
+		mine(1_000, ONYX);
+		feed.all(lines);
+		assertEquals(true, feed.run().togglePause(2_000));
+		assertTrue(feed.run().paused(3_000));
+		feed.accept(hit(5_000));
+		assertEquals(List.of("pause ended, shaft false, still false"), outputs);
+		assertEquals(1, feed.breaks().size());
+		assertTrue(feed.breaks().getFirst().paused());
+	}
+
+	private JournalRun.Pricer pricer(Consumer<Object> before) {
+		return new JournalRun.Pricer() {
+			@Override
+			public JournalEntry withPrices(JournalEntry entry) {
+				before.accept(entry);
+				return entry.withPrices(Map.of());
+			}
+
+			@Override
+			public MiningEntry withPrices(MiningEntry entry) {
+				before.accept(entry);
+				return entry.withPrices(Map.of());
+			}
+		};
+	}
+
+	private JournalRun.Output output() {
+		return new JournalRun.Output() {
+			@Override
+			public void onShaft(JournalEntry entry) {
+				outputs.add("shaft " + entry.shaftId());
+			}
+
+			@Override
+			public void onMining(MiningEntry entry) {
+				outputs.add("mining");
+			}
+
+			@Override
+			public void onStash(StashEntry entry) {
+				outputs.add("stash");
+			}
+
+			@Override
+			public void onBreak(BreakEntry entry) {
+			}
+
+			@Override
+			public void onPauseEnded(boolean shaft, boolean stillPaused) {
+				outputs.add("pause ended, shaft " + shaft + ", still " + stillPaused);
+			}
+		};
+	}
+
+	private void mine(long t, String block) {
+		mine(t, block, List.of());
+	}
+
+	// like the real lines: hit, then the break 11 ticks later
+	private void mine(long t, String block, List<String> gone) {
+		lines.add(hit(t));
+		JsonObject broke = line(t + 550, "block_break");
+		broke.addProperty("block", block);
+		broke.addProperty("ticks", 11);
+		broke.addProperty("clean", false);
+		broke.addProperty("boost", false);
+		if (!gone.isEmpty()) broke.add("gone", array(gone.toArray(String[]::new)));
+	}
+
+	private static JsonObject hit(long t) {
+		JsonObject hit = new JsonObject();
+		hit.addProperty("t", t);
+		hit.addProperty("type", "block_hit");
+		return hit;
+	}
+
+	private void tab(long t, String area) {
+		line(t, "tablist").add("lines", array(area));
+	}
+
+	private void chat(long t, String legacy) {
+		JsonObject chat = line(t, "chat");
+		chat.addProperty("legacy", legacy);
+		chat.add("hover", new JsonArray());
+	}
+
+	private JsonObject line(long t, String type) {
+		JsonObject line = new JsonObject();
+		line.addProperty("t", t);
+		line.addProperty("type", type);
+		lines.add(line);
+		return line;
+	}
+
+	private static JsonArray array(String... strings) {
+		JsonArray array = new JsonArray();
+		for (String s : strings) array.add(s);
+		return array;
+	}
+}

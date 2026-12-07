@@ -48,10 +48,10 @@ public final class JournalRun {
 	private final Lists lists;
 	private UnaryOperator<JournalEntry> stamp = entry -> entry;
 
-	public JournalRun(BooleanSupplier inMiningArea, Pricer pricer, Output output, Lists lists) {
-		journal = new Journal(TextPatterns.defaults(), inMiningArea, this::onEntry);
-		outside = new OutsideMining(TextPatterns.defaults(), inMiningArea, journal::activeSession, this::onMining);
-		stash = new Stash(TextPatterns.defaults(), inMiningArea, journal::activeSession, output::onStash);
+	public JournalRun(TextPatterns patterns, BooleanSupplier inMiningArea, Pricer pricer, Output output, Lists lists) {
+		journal = new Journal(patterns, inMiningArea, this::onEntry);
+		outside = new OutsideMining(patterns, inMiningArea, journal::activeSession, this::onMining);
+		stash = new Stash(patterns, inMiningArea, journal::activeSession, output::onStash);
 		breaks = new Breaks(inMiningArea, journal::activeSession, output::onBreak);
 		pauses = new Pauses(inMiningArea, journal::activeSession, output::onBreak);
 		meter = new MiningNow(inMiningArea);

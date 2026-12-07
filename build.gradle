@@ -55,6 +55,13 @@ java {
 
 test {
 	useJUnitPlatform()
+	// nicks game logs for LiveCheckTest, set in ~/.gradle/gradle.properties, skipped w/o it
+	def gameLogs = providers.gradleProperty('surveyorGameLogs').orNull
+	if (gameLogs) {
+		systemProperty 'skysurveyor.gameLogs', gameLogs
+		// a new log runs the tests again
+		inputs.dir(gameLogs).withPropertyName('gameLogs').withPathSensitivity(PathSensitivity.RELATIVE)
+	}
 }
 
 jar {

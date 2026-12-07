@@ -17,6 +17,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import dev.skysurveyor.detection.ShaftEvent;
+import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.settings.DevSettings;
 import dev.skysurveyor.settings.LiveSettings;
@@ -90,7 +91,7 @@ public final class LiveJournal {
 				Minecraft.getInstance().gui.hud.getChat().addClientSystemMessage(Component.literal(Pauses.endedText(shaft, stillPaused)));
 			}
 		};
-		run = new JournalRun(inMiningArea, pricer, output, new JournalRun.Lists(saved.list, savedMining.list, savedStash.list, savedBreaks.list));
+		run = new JournalRun(TextPatterns.defaults(), inMiningArea, pricer, output, new JournalRun.Lists(saved.list, savedMining.list, savedStash.list, savedBreaks.list));
 	}
 
 	// readers ask this, not the adapter
