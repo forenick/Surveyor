@@ -135,12 +135,14 @@ public final class SettingsList {
 											new Option<>(MetalTier.RAW, "Tungsten or Umber", "The price of the metal as you mined it."),
 											new Option<>(MetalTier.REFINED, "Refined", "Every 160 Enchanted count as 1 Refined, an hour in the Forge.")),
 									s -> s.money().metalTier(), (s, v) -> s.withMoney(s.money().withMetalTier(v)), IRONMAN),
-							new Choice<>("Keys and campfires", "What a Tungsten Key, Umber Key or Portable Campfire costs you.", List.of(
+							new Choice<>("Keys and campfires", "What a Tungsten Key, Umber Key, Skeleton Key or Portable Campfire costs you.", List.of(
 									new Option<>(OwnMetal.INSTA_BUY, "Insta-buy", "Bought on the Bazaar."),
 									new Option<>(OwnMetal.CRAFT, "Craft from your metal",
-											"A key is 192 Enchanted Tungsten or Umber at your sell price plus a Bejeweled Handle. "
+											"A Tungsten or Umber Key is 192 Enchanted Tungsten or Umber at your sell price plus a Bejeweled Handle. "
+													+ "A Skeleton Key is bought on the Bazaar. "
 													+ "A campfire is 160 Enchanted Umber plus 16 Match-Sticks."),
-									new Option<>(OwnMetal.DONT_COUNT, "Don't count", "They cost nothing. A shaft still shows how many you used.")),
+									new Option<>(OwnMetal.DONT_COUNT, "Don't count",
+											"All three keys and campfires cost nothing. A shaft still shows how many you used.")),
 									s -> s.money().ownMetal(), (s, v) -> s.withMoney(s.money().withOwnMetal(v)), IRONMAN))),
 					new Section("Old shafts", List.of(
 							new Choice<>("Prices for old shafts",

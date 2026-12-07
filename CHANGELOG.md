@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.28.4-alpha.1
+- Keys and campfires set to Don't count now covers the Skeleton Key too.
+- A pause ends by itself when you start mining or enter a shaft.
+
 ### 0.28.3-alpha.11
 - Open folder button for game logs on the Bug reports page.
 

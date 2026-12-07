@@ -68,7 +68,7 @@ public final class LiveJournal {
 		outside = new OutsideMining(TextPatterns.defaults(), inMiningArea, journal::activeSession, this::onMining);
 		stash = new Stash(TextPatterns.defaults(), inMiningArea, journal::activeSession, savedStash::add);
 		breaks = new Breaks(inMiningArea, journal::activeSession, savedBreaks::add);
-		pauses = new Pauses(journal::activeSession, savedBreaks::add);
+		pauses = new Pauses(inMiningArea, journal::activeSession, savedBreaks::add);
 		meter = new MiningNow(inMiningArea);
 		this.money = money;
 		this.settings = settings;
@@ -131,6 +131,7 @@ public final class LiveJournal {
 		Guard.run("outside mining", () -> outside.onEvent(event, now));
 		Guard.run("stash", () -> stash.onEvent(event, now));
 		Guard.run("breaks", () -> breaks.onEvent(event, now));
+		Guard.run("pause", () -> pauseEnded(pauses.onEvent(event, now), event instanceof ShaftEvent.ShaftEntered));
 		// prices age in a long shaft too
 		Guard.run("price check", () -> {
 			if (priceCheck.onEvent(event, now)) money.refresh();
@@ -150,6 +151,7 @@ public final class LiveJournal {
 		Guard.run("stash block hit", () -> stash.onBlockHit(now));
 		Guard.run("price check block hit", () -> priceCheck.onBlockHit(now));
 		Guard.run("breaks block hit", () -> breaks.onBlockHit(now));
+		Guard.run("pause block hit", () -> pauseEnded(pauses.onBlockHit(now), false));
 		Guard.run("mining meter block hit", () -> meter.onHit(now));
 		logTimerStart(wasRunning);
 	}
@@ -169,6 +171,12 @@ public final class LiveJournal {
 		// spawn pause holds w/ manual off
 		if (pauses.paused()) journal.keepAlive(now);
 		return manual;
+	}
+
+	// local chat only, nothing sent
+	private void pauseEnded(boolean ended, boolean shaft) {
+		if (!ended) return;
+		Minecraft.getInstance().gui.hud.getChat().addClientSystemMessage(Component.literal(Pauses.endedText(shaft, pauses.paused())));
 	}
 
 	// client thread
