@@ -79,9 +79,9 @@ public final class LiveDeployables {
 		alert.onWorldChange();
 	}
 
-	// own hits only
-	public void onBlockHit() {
-		if (tracker.inMiningArea() || tracker.currentShaft() != null) alert.onHit(System.currentTimeMillis());
+	// own hits only, block = id w/o namespace
+	public void onBlockHit(String block) {
+		if (tracker.inMiningArea() || tracker.currentShaft() != null) alert.onHit(System.currentTimeMillis(), MinedBlocks.defaults().counts(block));
 	}
 
 	// null = none out for u

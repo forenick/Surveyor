@@ -1,6 +1,7 @@
 package dev.skysurveyor.tools;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -19,6 +20,7 @@ import dev.skysurveyor.deployable.DeployableTimers.RanOut;
 import dev.skysurveyor.deployable.DeployableTimers.SetAgain;
 import dev.skysurveyor.deployable.DeployableTimers.Started;
 import dev.skysurveyor.deployable.Deployables;
+import dev.skysurveyor.deployable.MinedBlocks;
 import dev.skysurveyor.detection.RecordingReplay;
 import dev.skysurveyor.detection.TextPatterns;
 
@@ -28,11 +30,18 @@ final class DeployableReplay {
 	private record Spot(long t, int world, double x, double y, double z) {
 	}
 
+	private record Break(long t, String block) {
+	}
+
+	// hit lines have no block, the break at that spot after it does. display choice
+	private static final long BREAK_AFTER_HIT_MILLIS = 30_000;
+
 	private final DeployableText text = new DeployableText(TextPatterns.defaults(), Deployables.defaults());
 	private final DeployableTimers timers = new DeployableTimers(text);
 	private final DeployableAlert alert = new DeployableAlert();
 	private final Map<Integer, DeployableTimers.Seen> visible = new LinkedHashMap<>();
 	private final List<Spot> spots = new ArrayList<>();
+	private final Map<String, List<Break>> breaks = new HashMap<>();
 	private final Consumer<String> out;
 	// held once in this rec = carried, recs dont log the inventory
 	private Deployables.Kind carried;
@@ -46,6 +55,10 @@ final class DeployableReplay {
 		for (JsonObject record : records) {
 			String type = RecordingReplay.type(record);
 			if (type.equals("world_change")) w++;
+			if (type.equals("block_break")) {
+				breaks.computeIfAbsent(spot(record), k -> new ArrayList<>()).add(new Break(RecordingReplay.time(record),
+						record.get("block").getAsString()));
+			}
 			if (type.equals("position")) {
 				spots.add(new Spot(RecordingReplay.time(record), w, record.get("x").getAsDouble(), record.get("y").getAsDouble(),
 						record.get("z").getAsDouble()));
@@ -57,8 +70,20 @@ final class DeployableReplay {
 		}
 	}
 
-	void onHit(long now, boolean inMines) {
-		if (inMines || inShaft) alert.onHit(now);
+	void onHit(JsonObject record, long now, boolean inMines) {
+		if (inMines || inShaft) alert.onHit(now, MinedBlocks.defaults().counts(hitBlock(record, now)));
+	}
+
+	// null = no break there soon after
+	private String hitBlock(JsonObject record, long now) {
+		for (Break b : breaks.getOrDefault(spot(record), List.of())) {
+			if (b.t() >= now && b.t() - now <= BREAK_AFTER_HIT_MILLIS) return b.block();
+		}
+		return null;
+	}
+
+	private static String spot(JsonObject record) {
+		return record.get("x").getAsInt() + "," + record.get("y").getAsInt() + "," + record.get("z").getAsInt();
 	}
 
 	// after the tracker saw the record. inShaft = now, the last record's for a world change

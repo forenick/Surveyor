@@ -22,20 +22,25 @@ public final class DeployableAlert {
 	}
 
 	private long lastHit = -1;
-	private long miningSince = -1;
+	// gem (+ metal) hits only, for "none" (nick 12-07)
+	private long gemHit = -1;
+	private long gemSince = -1;
 	// a title this shaft, no "none" after it
 	private boolean told;
 	private boolean wasInShaft;
 
-	// own hits, mines + shafts
-	public void onHit(long now) {
-		if (lastHit < 0 || now - lastHit > AbilityTimer.MINING_MILLIS) miningSince = now;
+	// own hits, mines + shafts. gem = deployable_blocks.txt says it counts
+	public void onHit(long now, boolean gem) {
 		lastHit = now;
+		if (!gem) return;
+		if (gemHit < 0 || now - gemHit > AbilityTimer.MINING_MILLIS) gemSince = now;
+		gemHit = now;
 	}
 
 	public void onWorldChange() {
 		lastHit = -1;
-		miningSince = -1;
+		gemHit = -1;
+		gemSince = -1;
 		told = false;
 		wasInShaft = false;
 	}
@@ -53,8 +58,9 @@ public final class DeployableAlert {
 			told = true;
 			return new Alert(Type.RAN_OUT, ranOut.name());
 		}
-		// hits spanning 3 s, one hit isnt mining for 3 s
-		if (shown != null || told || !mining || lastHit - miningSince < NONE_AFTER_MILLIS) return null;
+		// gem hits spanning 3 s, stone + wool on the way to the corpses dont count (12-06 log)
+		boolean gems = gemHit >= 0 && now - gemHit <= AbilityTimer.MINING_MILLIS && gemHit - gemSince >= NONE_AFTER_MILLIS;
+		if (shown != null || told || !gems) return null;
 		told = true;
 		return new Alert(Type.NONE, carried.name());
 	}

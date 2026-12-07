@@ -20,11 +20,15 @@ class DeployableAlertTest {
 
 	private final DeployableAlert alert = new DeployableAlert();
 
-	// hits every 250 ms from..to, a tick after each
+	// gem hits every 250 ms from..to, a tick after each
 	private Alert mine(long from, long to, boolean inShaft, boolean on, Kind carried, Shown shown) {
+		return mine(from, to, inShaft, on, carried, shown, "green_stained_glass");
+	}
+
+	private Alert mine(long from, long to, boolean inShaft, boolean on, Kind carried, Shown shown, String block) {
 		Alert first = null;
 		for (long t = from; t <= to; t += 250) {
-			alert.onHit(t);
+			alert.onHit(t, MinedBlocks.defaults().counts(block));
 			Alert a = alert.tick(t, inShaft, on, carried, shown, null);
 			if (a != null && first == null) first = a;
 		}
@@ -72,8 +76,45 @@ class DeployableAlertTest {
 	// 12-06 JASP_1: one hit 3.4 s in, next 14 s later
 	@Test
 	void oneHitIsntThreeSeconds() {
-		alert.onHit(3_400);
+		alert.onHit(3_400, true);
 		for (long t = 3_400; t <= 8_000; t += 50) assertNull(alert.tick(t, true, true, WISP, null, null));
+	}
+
+	// nick 12-07: stone + wool on the way to the corpses isnt mining for this title
+	@Test
+	void stoneThenGemsTitleThreeSecondsAfterTheFirstGem() {
+		assertNull(mine(0, 20_000, true, true, WISP, null, "stone"));
+		assertNull(mine(20_250, 23_000, true, true, WISP, null, "light_gray_wool"), "wool neither");
+		assertNull(mine(23_250, 26_000, true, true, WISP, null, "stone"));
+		assertNull(mine(26_250, 29_000, true, true, WISP, null));
+		assertEquals(Type.NONE, mine(29_250, 29_250, true, true, WISP, null).type(), "3 s after the 1st gem hit at 26.25");
+	}
+
+	@Test
+	void gemPaneCounts() {
+		assertEquals(Type.NONE, mine(0, 3_000, true, true, WISP, null, "black_stained_glass_pane").type());
+	}
+
+	@Test
+	void stoneOnlyNever() {
+		assertNull(mine(0, 120_000, true, true, WISP, null, "stone"));
+		assertNull(mine(120_250, 240_000, true, true, WISP, null, "packed_ice"), "glacite neither");
+	}
+
+	// metal ids unconfirmed, out of the file (no break of them in his logs)
+	@Test
+	void unconfirmedMetalsDontCountYet() {
+		for (String block : java.util.List.of("clay", "infested_cobblestone", "terracotta", "brown_terracotta", "smooth_red_sandstone")) {
+			assertFalse(MinedBlocks.defaults().counts(block), block);
+		}
+		assertFalse(MinedBlocks.defaults().counts(null));
+		assertTrue(MinedBlocks.defaults().counts("lime_stained_glass"));
+	}
+
+	@Test
+	void ranOutStillAnyMining() {
+		assertNull(mine(0, 2_000, true, true, WISP, OUT, "stone"));
+		assertEquals(Type.RAN_OUT, alert.tick(2_100, true, true, WISP, null, WISP).type());
 	}
 
 	@Test

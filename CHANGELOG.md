@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.28.4-alpha.5
+- The no deployable title in a shaft waits for 3s of mining gemstones, not stone on the way to the corpses.
+
 ### 0.28.4-alpha.4
 - Right-click a shaft in the journal to leave it out of your coins, right-click again to count it. Also a button in the shaft's details.
 - Excluded shafts stay in the list greyed out, with their own coins.

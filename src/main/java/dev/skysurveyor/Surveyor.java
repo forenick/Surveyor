@@ -28,6 +28,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionResult;
@@ -321,7 +322,8 @@ public class Surveyor implements ClientModInitializer {
 				Guard.run("tracker block hit", TRACKER::onBlockHit);
 				Guard.run("block hit", JOURNAL::onBlockHit);
 				Guard.run("ability hit", ABILITY::onBlockHit);
-				Guard.run("deployables hit", DEPLOYABLES::onBlockHit);
+				Guard.run("deployables hit",
+						() -> DEPLOYABLES.onBlockHit(BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock()).getPath()));
 				Guard.run("recorder block hit", () -> RECORDER.onBlockHit(pos));
 				Guard.run("block watch hit", () -> BLOCKS.onAttack(level, pos));
 				Guard.run("gear hit", () -> GEAR.onBlockHit(player.getItemInHand(hand)));

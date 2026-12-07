@@ -170,7 +170,7 @@ public final class Replay {
 				outside.onBlockHit(t);
 				meter.onHit(t);
 				if (tracker.inMiningArea() || tracker.current() != null) ability.onHit(t);
-				deployables.onHit(t, tracker.inMiningArea());
+				deployables.onHit(record, t, tracker.inMiningArea());
 			});
 			for (ShaftEvent event : recordEvents) {
 				meter.onEvent(event, now);
