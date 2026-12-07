@@ -207,7 +207,7 @@ public final class SettingsList {
 									"A title when one runs out.", "No alert.",
 									s -> s.mining().isEffectAlert(), (s, v) -> s.withMining(s.mining().withEffectAlert(v))),
 							new Toggle("Deployable alert", "In a shaft, when you carry a Will-o'-wisp or lantern: a title and a sound when the "
-									+ "one you have out runs out while you mine, and a title once per shaft after 3s of mining gemstones with none out. "
+									+ "one you have out runs out while you mine, and a title once per shaft after 3s of mining gemstones, Tungsten or Umber with none out. "
 									+ "Add the Deployable line to the HUD for its time left.",
 									"Titles when your deployable runs out or isn't out.", "No alert.",
 									s -> s.mining().isDeployableAlert(), (s, v) -> s.withMining(s.mining().withDeployableAlert(v))))))),

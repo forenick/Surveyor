@@ -101,14 +101,20 @@ class DeployableAlertTest {
 		assertNull(mine(120_250, 240_000, true, true, WISP, null, "packed_ice"), "glacite neither");
 	}
 
-	// metal ids unconfirmed, out of the file (no break of them in his logs)
+	// metal ids from nick 12-07, no break of them in his logs
 	@Test
-	void unconfirmedMetalsDontCountYet() {
+	void tungstenAndUmberCount() {
 		for (String block : java.util.List.of("clay", "infested_cobblestone", "terracotta", "brown_terracotta", "smooth_red_sandstone")) {
-			assertFalse(MinedBlocks.defaults().counts(block), block);
+			assertTrue(MinedBlocks.defaults().counts(block), block);
 		}
+		assertFalse(MinedBlocks.defaults().counts("red_terracotta"), "only those two terracottas");
 		assertFalse(MinedBlocks.defaults().counts(null));
 		assertTrue(MinedBlocks.defaults().counts("lime_stained_glass"));
+	}
+
+	@Test
+	void metalMiningGivesTheTitle() {
+		assertEquals(Type.NONE, mine(0, 3_000, true, true, WISP, null, "clay").type());
 	}
 
 	@Test

@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.28.4-alpha.6
+- The no deployable title also counts mining Tungsten and Umber.
+
 ### 0.28.4-alpha.5
 - The no deployable title in a shaft waits for 3s of mining gemstones, not stone on the way to the corpses.
 
