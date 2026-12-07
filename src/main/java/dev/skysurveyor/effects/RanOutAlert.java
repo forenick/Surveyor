@@ -27,12 +27,14 @@ public final class RanOutAlert {
 		waiting.addAll(ended);
 	}
 
-	// every tick. inMines = dwarven mines, tunnels or a shaft. null = nothing new
-	public Alert tick(long now, boolean inMines, boolean on) {
+	// every tick. inMines = dwarven mines, tunnels or a shaft. running = timers going now. null = nothing new
+	public Alert tick(long now, boolean inMines, boolean on, Set<Consumable> running) {
 		if (!on) {
 			waiting.clear();
 			return null;
 		}
+		// eaten again before u got back, didnt run out after all
+		waiting.removeAll(running);
 		if (!inMines || waiting.isEmpty()) return null;
 		// potato + filet end seconds apart, one title
 		boolean showing = shownAt != Long.MIN_VALUE && now - shownAt < showMillis;

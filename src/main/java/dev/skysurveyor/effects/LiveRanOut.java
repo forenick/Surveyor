@@ -26,7 +26,7 @@ public final class LiveRanOut {
 	public void onTick(Minecraft client) {
 		long now = System.currentTimeMillis();
 		alert.onRanOut(effects.takeRanOut());
-		RanOutAlert.Alert shown = alert.tick(now, inMines.getAsBoolean(), on.getAsBoolean());
+		RanOutAlert.Alert shown = alert.tick(now, inMines.getAsBoolean(), on.getAsBoolean(), effects.left().keySet());
 		if (shown == null) return;
 		title.show(RanOutAlert.text(shown.ended()), now);
 		if (shown.sound()) title.sound(client);

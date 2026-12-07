@@ -315,7 +315,7 @@ public final class Replay {
 		effectsBefore = after;
 		effectsAt = now;
 		ranOut.onRanOut(effects.takeRanOut());
-		RanOutAlert.Alert alert = ranOut.tick(now, tracker.inMiningArea() || tracker.current() != null, true);
+		RanOutAlert.Alert alert = ranOut.tick(now, tracker.inMiningArea() || tracker.current() != null, true, after.keySet());
 		if (alert != null) {
 			List<String> lines = new ArrayList<>(RanOutAlert.text(alert.ended()).lines());
 			lines.addFirst(RanOutAlert.text(alert.ended()).title());
