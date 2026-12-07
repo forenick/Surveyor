@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.28.4-alpha.2
+- Title and sound when a Pristine Potato, Filet O' Fortune, Cold Resistance potion or Fiesta Flask runs out, in the Dwarven Mines, Glacite Tunnels and shafts.
+- Effect ran out alert setting under Mining.
+
 ### 0.28.4-alpha.1
 - Keys and campfires set to Don't count now covers the Skeleton Key too.
 - A pause ends by itself when you start mining or enter a shaft.

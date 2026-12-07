@@ -53,6 +53,8 @@ import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.effects.Consumable;
 import dev.skysurveyor.effects.LiveEffects;
+import dev.skysurveyor.effects.LiveRanOut;
+import dev.skysurveyor.hud.AlertTitle;
 import dev.skysurveyor.hud.EditHudScreen;
 import dev.skysurveyor.hud.EntryTitleOverlay;
 import dev.skysurveyor.hud.FossilWaypointRenderer;
@@ -106,7 +108,11 @@ public class Surveyor implements ClientModInitializer {
 	public static final Fiesta FIESTA = new Fiesta(TextPatterns.defaults());
 	public static final LiveBadges BADGES = new LiveBadges(() -> SETTINGS.get().badges().placement());
 	public static final LiveGuide GUIDE = new LiveGuide(task -> Minecraft.getInstance().execute(task));
-	public static final LivePityStall PITY_STALL = new LivePityStall(TRACKER, () -> SETTINGS.get().mining().isPityAlert());
+	// pity + ran out titles, one at a time
+	private static final AlertTitle ALERT_TITLE = new AlertTitle();
+	public static final LivePityStall PITY_STALL = new LivePityStall(TRACKER, () -> SETTINGS.get().mining().isPityAlert(), ALERT_TITLE);
+	public static final LiveRanOut RAN_OUT = new LiveRanOut(EFFECTS, Surveyor::inMines, () -> SETTINGS.get().mining().isEffectAlert(),
+			ALERT_TITLE);
 	private static final EntryTitleOverlay ENTRY_TITLE = new EntryTitleOverlay(() -> SETTINGS.get().entryTitle());
 	private static final FossilWaypointRenderer FOSSIL_WAYPOINT = new FossilWaypointRenderer(TRACKER::currentShaft,
 			() -> SETTINGS.get().waypoints());
@@ -188,6 +194,7 @@ public class Surveyor implements ClientModInitializer {
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Guard.run("hud start", () -> HUD.start(client)));
 		// before the hud, so it shows this ticks timers
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("effects tick", () -> EFFECTS.onTick(client)));
+		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("ran out tick", () -> RAN_OUT.onTick(client)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("fiesta tick",
 				() -> FIESTA.onTick(System.currentTimeMillis(), TRACKER.currentShaft() != null, flaskRunning())));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("ability tick", () -> ABILITY.onTick(client)));
@@ -227,7 +234,7 @@ public class Surveyor implements ClientModInitializer {
 		HudElementRegistry.attachElementAfter(VanillaHudElements.TITLE_AND_SUBTITLE, Identifier.fromNamespaceAndPath(MOD_ID, "entry_title"),
 				(graphics, delta) -> Guard.run("entry title render", () -> ENTRY_TITLE.render(graphics, delta)));
 		HudElementRegistry.attachElementAfter(VanillaHudElements.TITLE_AND_SUBTITLE, Identifier.fromNamespaceAndPath(MOD_ID, "pity_stall"),
-				(graphics, delta) -> Guard.run("pity stall render", () -> PITY_STALL.render(graphics)));
+				(graphics, delta) -> Guard.run("alert title render", () -> ALERT_TITLE.render(graphics)));
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath(MOD_ID, "debug"),
 				(graphics, delta) -> Guard.run("debug overlay render", () -> DEBUG_OVERLAY.render(graphics, delta)));
 		// one failing doesnt skip journal close
@@ -297,6 +304,7 @@ public class Surveyor implements ClientModInitializer {
 		TRACKER.addPollListener(poll -> Guard.run("pity stall tab", () -> PITY_STALL.onPoll(poll)));
 		TRACKER.addListener(event -> Guard.run("pity stall event", () -> PITY_STALL.onEvent(event)));
 		TRACKER.onWorldChange(PITY_STALL::onWorldChange);
+		TRACKER.onWorldChange(RAN_OUT::onWorldChange);
 		TRACKER.onWorldChange(ABILITY::onWorldChange);
 		TRACKER.onWorldChange(HUD::onWorldChange);
 		// own hits only, PASS = never changes the hit

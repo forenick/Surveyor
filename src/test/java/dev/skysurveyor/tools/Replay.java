@@ -33,6 +33,8 @@ import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.effects.Consumable;
 import dev.skysurveyor.effects.EffectText;
 import dev.skysurveyor.effects.EffectTimers;
+import dev.skysurveyor.effects.RanOutAlert;
+import dev.skysurveyor.hud.AlertTitle;
 import dev.skysurveyor.journal.Journal;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.MiningEntry;
@@ -75,6 +77,8 @@ public final class Replay {
 	private final EffectTimers effects = new EffectTimers(effectText);
 	private boolean onSkyblock;
 	private Map<Consumable, Long> effectsBefore = Map.of();
+	// switch on, show time as in game
+	private final RanOutAlert ranOut = new RanOutAlert(AlertTitle.SHOW_MILLIS);
 	private long effectsAt;
 	private final AbilityText abilityText = new AbilityText(TextPatterns.defaults());
 	private final AbilityTimer ability = new AbilityTimer();
@@ -177,6 +181,7 @@ public final class Replay {
 				outside.onWorldChange(now);
 				meter.onWorldChange();
 				ability.onWorldChange();
+				ranOut.onWorldChange();
 			}
 			for (MiningEntry entry : mining.subList(miningCount, mining.size())) printMining(entry);
 			if (!wasSearching && journal.searchRunning()) line("spawn timer started");
@@ -309,6 +314,13 @@ public final class Replay {
 		}
 		effectsBefore = after;
 		effectsAt = now;
+		ranOut.onRanOut(effects.takeRanOut());
+		RanOutAlert.Alert alert = ranOut.tick(now, tracker.inMiningArea() || tracker.current() != null, true);
+		if (alert != null) {
+			List<String> lines = new ArrayList<>(RanOutAlert.text(alert.ended()).lines());
+			lines.addFirst(RanOutAlert.text(alert.ended()).title());
+			line("ran out alert: " + String.join(", ", lines).replaceAll("§.", "") + (alert.sound() ? "" : " (added to the title)"));
+		}
 	}
 
 	private void feedAbility(JsonObject record, String type) {

@@ -58,6 +58,7 @@ import org.lwjgl.glfw.GLFW;
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.debug.CrashPickup;
+import dev.skysurveyor.effects.Consumable;
 import dev.skysurveyor.hud.EditHudScreen;
 import dev.skysurveyor.hud.HudLayout;
 import dev.skysurveyor.hud.HudRenderer;
@@ -856,6 +857,12 @@ public class ScreenShots implements FabricClientGameTest {
 			context.runOnClient(mc -> Surveyor.PITY_STALL.show(System.currentTimeMillis()));
 			context.waitTicks(10);
 			context.takeScreenshot("pity-alert-scale" + scale);
+			context.runOnClient(mc -> Surveyor.RAN_OUT.show(List.of(Consumable.PRISTINE_POTATO)));
+			context.waitTicks(10);
+			context.takeScreenshot("effect-alert-scale" + scale);
+			context.runOnClient(mc -> Surveyor.RAN_OUT.show(List.of(Consumable.PRISTINE_POTATO, Consumable.FILET_O_FORTUNE)));
+			context.waitTicks(10);
+			context.takeScreenshot("effect-alert-two-scale" + scale);
 		}
 		setScale(context, 2);
 		context.setScreen(() -> new SettingsScreen(null));
@@ -864,6 +871,8 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(10);
 		hoverLabel(context, "Pity stuck alert");
 		shot(context, "settings-pity-scale2");
+		hoverLabel(context, "Effect ran out alert");
+		shot(context, "settings-effect-alert-scale2");
 	}
 
 	private static void settingsExtras(ClientGameTestContext context) {

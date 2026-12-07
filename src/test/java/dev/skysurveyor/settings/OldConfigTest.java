@@ -259,7 +259,7 @@ class OldConfigTest {
 		assertFalse(summary.has("style"));
 	}
 
-	// a new install's file. auto-record on + 7 days since 0.28.0 (reports). 0.22.0-alpha.15 first start, key order + layout. new at the end: metalTier 0.23.0, ownMetal 0.24.0, charts 0.24.0-alpha.12, dev 0.26.0-alpha.3, entryTitle alpha.23, waypoints alpha.24, statsRange 0.27.0-alpha.39, pauseAtSpawn 0.28.0-alpha.7
+	// a new install's file. auto-record on + 7 days since 0.28.0 (reports). 0.22.0-alpha.15 first start, key order + layout. new at the end: metalTier 0.23.0, ownMetal 0.24.0, charts 0.24.0-alpha.12, dev 0.26.0-alpha.3, entryTitle alpha.23, waypoints alpha.24, statsRange 0.27.0-alpha.39, pauseAtSpawn 0.28.0-alpha.7, effectAlert 0.28.4-alpha.2
 	@Test
 	void newFileLooksTheSame(@TempDir Path tmp) throws Exception {
 		new ConfigFile(tmp).reloadIfChanged();
@@ -309,7 +309,8 @@ class OldConfigTest {
 				  },
 				  "mining": {
 				    "readySound": true,
-				    "pityAlert": true
+				    "pityAlert": true,
+				    "effectAlert": true
 				  }
 				}""", Files.readString(tmp.resolve("config.json")));
 	}
@@ -499,6 +500,25 @@ class OldConfigTest {
 	}
 
 	// a section gson cant read keeps its last values, the others still load
+	// mining as 0.28.3-alpha.2 to 0.28.4-alpha.1 wrote it, no effectAlert yet
+	@Test
+	void miningWithoutEffectAlert(@TempDir Path tmp) throws Exception {
+		Path file = tmp.resolve("config.json");
+		String before = "{\n  \"mining\": {\n    \"pityAlert\": false\n  }\n}";
+		Files.writeString(file, before);
+		ConfigFile config = new ConfigFile(tmp);
+		config.reloadIfChanged();
+		assertEquals(before, Files.readString(file), "loading never rewrites it");
+		MiningSettings mining = config.get().mining();
+		assertFalse(mining.isPityAlert());
+		assertTrue(mining.isEffectAlert());
+		config.save(ConfigSection.MINING, mining, mining.withEffectAlert(false));
+		ConfigFile reloaded = new ConfigFile(tmp);
+		reloaded.reloadIfChanged();
+		assertFalse(reloaded.get().mining().isPityAlert(), "pity kept");
+		assertFalse(reloaded.get().mining().isEffectAlert());
+	}
+
 	@Test
 	void brokenMoneyStillLoadsJournalAndSummary(@TempDir Path tmp) throws Exception {
 		Files.writeString(tmp.resolve("config.json"),

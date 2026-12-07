@@ -188,7 +188,7 @@ public final class SettingsList {
 							new Number("Toast time", "How long the card stays. Minecraft's Notification Time setting stretches it.",
 									"How long the card stays.", "s", SummarySettings.MIN_SECONDS, SummarySettings.MAX_SECONDS,
 									s -> s.summary().seconds(), (s, v) -> s.withSummary(s.summary().withSeconds(v)), NO_TOAST))))),
-			new Category(MINING, "Mining", "diamond_pickaxe", "Pickaxe ability timer on the HUD (add the Pickaxe ability line) and the pity stuck alert.", List.of(
+			new Category(MINING, "Mining", "diamond_pickaxe", "Pickaxe ability timer on the HUD (add the Pickaxe ability line), the pity stuck alert and the effect ran out alert.", List.of(
 					new Section("Pickaxe ability", List.of(
 							new Toggle("Ready sound", "A sound when your pickaxe ability is ready and you're mining, once per cooldown. "
 									+ "If you weren't mining when it got ready, it plays when you start.",
@@ -199,7 +199,13 @@ public final class SettingsList {
 							new Toggle("Pity stuck alert", "A title and a sound when you keep mining gemstones or Glacite in the Glacite Tunnels "
 									+ "but your shaft pity doesn't go up. Switching lobbies fixes it. Needs the Pity widget in /tab.",
 									"A title when pity stops going up.", "No alert.",
-									s -> s.mining().isPityAlert(), (s, v) -> s.withMining(s.mining().withPityAlert(v))))))),
+									s -> s.mining().isPityAlert(), (s, v) -> s.withMining(s.mining().withPityAlert(v))))),
+					new Section("Consumables", List.of(
+							new Toggle("Effect ran out alert", "A title and a sound when the Pristine Potato, Filet O' Fortune, Cold Resistance "
+									+ "or Fiesta Flask runs out, from the Consumables timers. Only in the Dwarven Mines, Glacite Tunnels and "
+									+ "shafts: one that ran out somewhere else shows when you get there.",
+									"A title when one runs out.", "No alert.",
+									s -> s.mining().isEffectAlert(), (s, v) -> s.withMining(s.mining().withEffectAlert(v))))))),
 			new Category(JOURNAL, "Journal", "writable_book", "The journal screen and the Calculator tab.", List.of(
 					new Section("Overview", List.of(
 							new Toggle("Group by day", "Sessions sit under a row per day with that day's totals.",
@@ -285,7 +291,7 @@ public final class SettingsList {
 	}
 
 	public enum Preview {
-		TOAST, TITLE, WAYPOINT, PITY
+		TOAST, TITLE, WAYPOINT, PITY, EFFECT
 	}
 
 	// listed ones only, pbs stay. game logs too, else the next start deletes the ones u kept
@@ -311,6 +317,7 @@ public final class SettingsList {
 			case "Entry title", "Title time", "Mine or skip" -> Preview.TITLE;
 			case "Fossil waypoints" -> Preview.WAYPOINT;
 			case "Pity stuck alert" -> Preview.PITY;
+			case "Effect ran out alert" -> Preview.EFFECT;
 			default -> null;
 		};
 	}

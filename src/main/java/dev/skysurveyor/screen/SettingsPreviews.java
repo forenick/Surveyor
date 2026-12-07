@@ -11,6 +11,9 @@ import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.UIComponent;
 import net.minecraft.client.gui.Font;
 
+import dev.skysurveyor.effects.Consumable;
+import dev.skysurveyor.effects.RanOutAlert;
+import dev.skysurveyor.hud.AlertTitle;
 import dev.skysurveyor.hud.EntryTitle;
 import dev.skysurveyor.hud.EntryTitleOverlay;
 import dev.skysurveyor.hud.FossilWaypoint;
@@ -64,7 +67,8 @@ final class SettingsPreviews {
 			case TOAST -> toast(out, settings.summary(), font, width);
 			case TITLE -> title(out, settings.entryTitle(), font, width, focus);
 			case WAYPOINT -> waypoint(out, settings.waypoints().isFossil(), settings.waypoints().colorRgb(), font);
-			case PITY -> pity(out, settings.mining().isPityAlert(), font, width);
+			case PITY -> alert(out, settings.mining().isPityAlert(), LivePityStall.TEXT, font, width);
+			case EFFECT -> alert(out, settings.mining().isEffectAlert(), RanOutAlert.text(List.of(Consumable.PRISTINE_POTATO, Consumable.FILET_O_FORTUNE)), font, width);
 		}
 		return out;
 	}
@@ -127,13 +131,13 @@ final class SettingsPreviews {
 		drawTitle(out, text, font, width);
 	}
 
-	private static void pity(List<UIComponent> out, boolean on, Font font, int width) {
+	private static void alert(List<UIComponent> out, boolean on, EntryTitle.Text text, Font font, int width) {
 		if (!on) {
 			caption(out, "No alert.", width);
 			return;
 		}
-		caption(out, "On screen for " + Setting.Number.format(LivePityStall.SHOW_MILLIS / 1000.0) + "s, with a sound", width);
-		drawTitle(out, LivePityStall.TEXT, font, width);
+		caption(out, "On screen for " + Setting.Number.format(AlertTitle.SHOW_MILLIS / 1000.0) + "s, with a sound", width);
+		drawTitle(out, text, font, width);
 	}
 
 	private static void drawTitle(List<UIComponent> out, EntryTitle.Text text, Font font, int width) {

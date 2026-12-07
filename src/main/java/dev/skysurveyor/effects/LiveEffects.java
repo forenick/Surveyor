@@ -102,6 +102,11 @@ public final class LiveEffects {
 		return timers.left(consumable);
 	}
 
+	// for the ran out alert
+	public List<Consumable> takeRanOut() {
+		return timers.takeRanOut();
+	}
+
 	// effects widget missing from tab
 	public boolean tabMissing() {
 		return timers.tabMissing();
