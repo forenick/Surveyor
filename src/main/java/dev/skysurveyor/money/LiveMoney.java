@@ -42,6 +42,8 @@ public final class LiveMoney {
 	});
 	private final AtomicBoolean refreshing = new AtomicBoolean();
 	private final AtomicInteger changes = new AtomicInteger();
+	// toggles redraw too but keep the value caches
+	private final AtomicInteger excludedChanges = new AtomicInteger();
 	private final LiveSettings config;
 	// io thread
 	private volatile Consumer<JsonObject> election = json -> {
@@ -61,6 +63,10 @@ public final class LiveMoney {
 	private int liveVersion;
 	private int liveAt = -1;
 	private ShaftValue liveValue;
+	// set on the client thread, read anywhere
+	private volatile Excluded excluded = Excluded.NONE;
+	// null = not loaded yet, or a broken file still there
+	private volatile Path excludedFile;
 
 	public LiveMoney(LiveSettings config) {
 		this.config = config;
@@ -80,6 +86,47 @@ public final class LiveMoney {
 			ItemNames.use(itemNames());
 			changes.incrementAndGet();
 		});
+		Path file = folder.resolve(Excluded.FILE);
+		run(() -> {
+			Excluded read = ExcludedFile.read(file);
+			if (read == null) return;
+			excluded = read;
+			excludedFile = file;
+			excludedChanges.incrementAndGet();
+		});
+	}
+
+	public Excluded excluded() {
+		return excluded;
+	}
+
+	// false till excluded.json loaded
+	public boolean canExclude(JournalEntry entry) {
+		return excludedFile != null && Excluded.canExclude(entry);
+	}
+
+	// client thread. saved in order on the io thread
+	public void toggleExcluded(JournalEntry entry) {
+		Path file = excludedFile;
+		if (file == null || !Excluded.canExclude(entry)) return;
+		Excluded now = excluded.toggle(entry);
+		excluded = now;
+		excludedChanges.incrementAndGet();
+		run(() -> ExcludedFile.write(file, now));
+	}
+
+	// money sums: null for an excluded shaft. its own coins stay value()
+	public ShaftValue counted(JournalEntry entry) {
+		return excluded.has(entry) ? null : value(entry);
+	}
+
+	public ShaftValue countedUntaxed(JournalEntry entry) {
+		return excluded.has(entry) ? null : untaxed(entry);
+	}
+
+	// uncached, any thread
+	public ShaftValue computeCounted(JournalEntry entry) {
+		return excluded.has(entry) ? null : compute(entry);
 	}
 
 	public void refresh() {
@@ -122,8 +169,13 @@ public final class LiveMoney {
 		if (event instanceof ShaftEvent.ShaftEntered) refresh();
 	}
 
-	// goes up on price or setting change, screens redraw on it
+	// goes up on price, setting or excluded change, screens redraw on it
 	public int changes() {
+		return changes.get() + excludedChanges.get();
+	}
+
+	// prices + settings only, for what keeps excluded shafts (calculator)
+	public int priceChanges() {
 		return changes.get();
 	}
 

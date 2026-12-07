@@ -155,7 +155,7 @@ public final class LiveGuide {
 		LiveJournal journal = Surveyor.JOURNAL;
 		CalculatorSettings settings = Surveyor.SETTINGS.get().calculator();
 		Inputs now = new Inputs(journal.entryCount(), journal.firstEntry(), journal.miningCount(), journal.firstMining(), journal.breakCount(),
-				journal.firstBreak(), Surveyor.MONEY.changes(), settings.typed(), settings.keyLoot(), settings.range(), Surveyor.fiestaState(),
+				journal.firstBreak(), Surveyor.MONEY.priceChanges(), settings.typed(), settings.keyLoot(), settings.range(), Surveyor.fiestaState(),
 				settings.minedShafts().count(), settings.spawnGem());
 		long millis = System.currentTimeMillis();
 		// 7 days drops old sessions w/o a journal change

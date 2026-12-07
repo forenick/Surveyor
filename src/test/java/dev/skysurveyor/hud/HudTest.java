@@ -549,6 +549,23 @@ class HudTest {
 		assertEquals(9_000_000.0, (double) noShafts.get(HudValue.COINS, Range.PER_HOUR), 1e-6);
 	}
 
+	// excluded shaft: its time off Coins / h + Coins per shaft, Shafts / h keeps it
+	@Test
+	void excludedShaftTimeOffCoinRate() throws Exception {
+		List<JournalEntry> entries = realJournal();
+		long end = entries.getLast().enteredAt() + entries.getLast().durationMillis();
+		long start = entries.getFirst().sessionId();
+		long inside = entries.getFirst().durationMillis();
+		TextPatterns patterns = TextPatterns.defaults();
+		HudData data = HudFixtures.live(SessionTotals.of(entries, patterns), Totals.of(entries, patterns), null, null, null, end, ShaftNames.defaults())
+				.money(new HudData.Money(null, 12_000_000.0, null, 0, 3_000_000.0, null, start, 0, null, 1, inside));
+		long rate = end - start;
+		assertEquals(15_000_000.0 * 3_600_000 / (rate - inside), (double) data.get(HudValue.COINS, Range.PER_HOUR), 1e-6);
+		assertEquals(3_000_000.0 * 3_600_000 / (rate - inside), (double) data.get(HudValue.OUTSIDE_COINS, Range.PER_HOUR), 1e-6);
+		assertEquals(entries.size() * 3_600_000.0 / rate, (double) data.get(HudValue.SHAFTS_PER_HOUR, null), 1e-9);
+		assertEquals(12_000_000.0 / (entries.size() - 1), (double) data.get(HudValue.COINS_PER_SHAFT, Range.SESSION), 1e-6);
+	}
+
 	@Test
 	void freeText() {
 		Box box = HudLayout.defaults().boxes.get(1);

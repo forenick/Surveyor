@@ -68,8 +68,6 @@ final class PbPanel {
 	}
 
 	private static final Identifier OPEN_ARROW = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/open_arrow.png");
-	private static final PersonalBests.Coins PB_COINS = PersonalBests.Coins.of(entry -> MoneyStats.net(Surveyor.MONEY.value(entry)),
-			Surveyor.MONEY::value);
 	// display choice, text 8 + 2 each side
 	private static final int SMALL_BUTTON = 12;
 	// min, measured past it
@@ -173,7 +171,9 @@ final class PbPanel {
 	}
 
 	private PersonalBests.Result result(Def def) {
-		return cache.computeIfAbsent(def, d -> PersonalBests.best(d, entries, sessions, PB_COINS));
+		PersonalBests.Coins coins = PersonalBests.Coins.of(entry -> MoneyStats.net(Surveyor.MONEY.value(entry)), Surveyor.MONEY::value,
+				Surveyor.MONEY.excluded());
+		return cache.computeIfAbsent(def, d -> PersonalBests.best(d, entries, sessions, coins));
 	}
 
 	void addTo(FlowLayout totals, List<JournalEntry> entries, List<SessionSummary> sessions) {

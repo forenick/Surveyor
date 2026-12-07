@@ -67,6 +67,7 @@ import dev.skysurveyor.journal.ToastText;
 import dev.skysurveyor.mining.EfficiencyStats;
 import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.money.DropList;
+import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.money.MoneyStats;
 import dev.skysurveyor.money.ShaftValue;
@@ -186,7 +187,7 @@ public final class LiveHud {
 		this.settings = settings;
 		sums = new HudSums(new HudSums.Journal(journal::entryCount, journal::firstEntry, journal::entries, journal::miningCount,
 				journal::firstMining, journal::mining, journal::breakCount, journal::breaks),
-				new HudSums.Money(money::value, money::lines, money::compute, money::computeLines), sumsIo,
+				new HudSums.Money(money::value, money::lines, money::compute, money::computeLines, money::excluded), sumsIo,
 				task -> Minecraft.getInstance().execute(task));
 	}
 
@@ -331,7 +332,8 @@ public final class LiveHud {
 			sessionEntries = journal.sessionEntries(session);
 			totals = SessionTotals.of(sessionEntries, patterns);
 		}
-		if (newSession || revalue) sessionCoins = MoneyStats.coins(sessionEntries, money::value);
+		if (newSession || revalue) sessionCoins = MoneyStats.coins(sessionEntries, money::counted);
+		Excluded excluded = money.excluded();
 		JournalEntry last = lastEntry;
 		if (journal.entryCount() != totalsEntries) {
 			// only new ones, all again if the file loaded in front of them
@@ -373,8 +375,9 @@ public final class LiveHud {
 		data = HudData.live(totals.withBreaks(breaks), allTime, thisShaft, journal.spawnTimerMillis(now), shaft, now, ShaftNames.defaults(),
 				metalTier)
 				.lastShaft(lastEntry, ShaftNames.defaults())
-				.money(new HudData.Money(shaftCoins, sessionCoins, coins.coins(), coins.shafts(), outsideSession, coins.outside(),
-						session == null ? null : session.id(), breakMillis, shaft != null ? shaftCoins : null))
+				.money(new HudData.Money(shaftCoins, sessionCoins, coins.coins(), coins.counted(), outsideSession, coins.outside(),
+						session == null ? null : session.id(), breakMillis, shaft != null ? shaftCoins : null, excluded.count(sessionEntries),
+						excluded.insideMillis(sessionEntries)))
 				.extra(extra(session, shaft, now, changes, wantPbs, metalTier, breaks))
 				.paused(journal.paused())
 				.onBreak(journal.onBreak(now))
@@ -483,7 +486,7 @@ public final class LiveHud {
 		if (wantSession) {
 			data.drops(HudValue.Range.SESSION, sessionDrops.get(() -> {
 				DropList.Lines in = new DropList.Lines();
-				for (JournalEntry entry : sessionEntries) in.shaft(money.value(entry));
+				for (JournalEntry entry : money.excluded().counted(sessionEntries)) in.shaft(money.value(entry));
 				if (shaft != null) in.shaft(live);
 				for (MiningEntry entry : journal.sessionMining(session)) in.outside(money.lines(entry));
 				return list(in);

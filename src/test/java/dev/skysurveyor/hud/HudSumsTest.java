@@ -20,6 +20,7 @@ import dev.skysurveyor.journal.MetalYield;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.PersonalBests;
 import dev.skysurveyor.money.DropList;
+import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.ItemIds;
 import dev.skysurveyor.money.MiningValue;
 import dev.skysurveyor.money.MoneyStats;
@@ -28,6 +29,7 @@ import dev.skysurveyor.settings.MoneySettings;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -62,6 +64,7 @@ class HudSumsTest {
 	// counts uncached values, the slow part
 	private static final class FakeMoney {
 		MoneySettings settings = MoneySettings.DEFAULTS;
+		Excluded excluded = Excluded.NONE;
 		int computed;
 		int computedLines;
 
@@ -72,7 +75,7 @@ class HudSumsTest {
 			}, m -> {
 				computedLines++;
 				return linesOf(m, settings);
-			});
+			}, () -> excluded);
 		}
 	}
 
@@ -178,6 +181,44 @@ class HudSumsTest {
 		journal.outside.addAll(mining);
 		sums.update(1);
 		assertEquals(MoneyStats.coins(entries, e -> valueOf(e, MoneySettings.DEFAULTS)), sums.allTime().coins());
+	}
+
+	// excluded: out of all-time coins + drops (still adding up) + money pbs, back again = as before
+	@Test
+	void excludedShaftLeavesTheMoney() {
+		FakeMoney money = new FakeMoney();
+		HudSums sums = new HudSums(full().sums(), money.sums(), Runnable::run, Runnable::run);
+		sums.update(1);
+		sums.updatePbs(PersonalBests.DEFAULTS, 1, true);
+		HudSums.AllTime before = sums.allTime();
+		Map<String, String> pbsBefore = sums.pbTexts(PersonalBests.DEFAULTS, null, MetalYield.ENCHANTED);
+		Function<JournalEntry, Double> net = e -> MoneyStats.net(valueOf(e, MoneySettings.DEFAULTS));
+		JournalEntry best = entries.stream().filter(e -> net.apply(e) != null).max(java.util.Comparator.comparingDouble(net::apply)).orElseThrow();
+
+		money.excluded = Excluded.NONE.toggle(best);
+		sums.update(2);
+		sums.updatePbs(PersonalBests.DEFAULTS, 2, true);
+		HudSums.AllTime after = sums.allTime();
+		assertEquals(before.coins() - net.apply(best), after.coins(), 1e-3);
+		assertEquals(before.outside(), after.outside());
+		assertEquals(before.shafts(), after.shafts());
+		assertEquals(before.counted() - 1, after.counted());
+		DropList drops = after.shaftLines().plus(after.outsideLines()).list(false, PATTERNS);
+		assertEquals(after.coins() + after.outside(), drops.total(), 1e-3, "drops add up to coins");
+		Map<String, String> pbsAfter = sums.pbTexts(PersonalBests.DEFAULTS, null, MetalYield.ENCHANTED);
+		assertNotEquals(pbsBefore.get("shaft_coins"), pbsAfter.get("shaft_coins"), "best shaft left out");
+		for (String key : List.of("session_rate", "session_shafts", "shaft_powder", "shaft_gems", "shaft_efficiency")) {
+			assertEquals(pbsBefore.get(key), pbsAfter.get(key), key);
+		}
+
+		money.excluded = money.excluded.toggle(best);
+		sums.update(3);
+		sums.updatePbs(PersonalBests.DEFAULTS, 3, true);
+		assertEquals(before.coins(), sums.allTime().coins());
+		assertEquals(before.counted(), sums.allTime().counted());
+		assertEquals(before.shaftLines().plus(before.outsideLines()).list(false, PATTERNS),
+				sums.allTime().shaftLines().plus(sums.allTime().outsideLines()).list(false, PATTERNS));
+		assertEquals(pbsBefore, sums.pbTexts(PersonalBests.DEFAULTS, null, MetalYield.ENCHANTED));
 	}
 
 	@Test

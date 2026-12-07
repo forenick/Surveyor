@@ -18,6 +18,7 @@ import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.MiningEntry;
+import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.ItemPrice;
 import dev.skysurveyor.money.PriceRules;
 import dev.skysurveyor.money.ShaftValue;
@@ -42,7 +43,13 @@ public final class ReportParts {
 
 	// view + journal lines of 1 session + its prices
 	public static List<Part> session(SessionSummary session, SessionView.Shown shown, Prices prices, Scrub scrub) {
+		return session(session, shown, prices, Excluded.NONE, scrub);
+	}
+
+	// + excluded.json whole when any, its tiny
+	public static List<Part> session(SessionSummary session, SessionView.Shown shown, Prices prices, Excluded excluded, Scrub scrub) {
 		List<Part> parts = new ArrayList<>();
+		if (!excluded.isEmpty()) parts.add(new Part("excluded", excluded.toJson()));
 		parts.add(new Part("view", scrub.json(GSON.toJson(shown.view()))));
 		parts.add(new Part("session", lines(scrub, session.entries())));
 		if (!session.mining().isEmpty()) parts.add(new Part("mining", lines(scrub, session.mining())));
@@ -77,7 +84,12 @@ public final class ReportParts {
 	// view for a valuation, mods MONEY::value or the reader's own
 	public static SessionView.Shown shown(SessionSummary session, Function<JournalEntry, ShaftValue> values,
 			Function<MiningEntry, Double> outside) {
-		return SessionView.of(session, values, outside, java.time.ZoneId.systemDefault());
+		return shown(session, values, outside, Excluded.NONE);
+	}
+
+	public static SessionView.Shown shown(SessionSummary session, Function<JournalEntry, ShaftValue> values,
+			Function<MiningEntry, Double> outside, Excluded excluded) {
+		return SessionView.of(session, values, outside, excluded, java.time.ZoneId.systemDefault());
 	}
 
 	// whole sessions besides the picked one, newest 1st, as many as fit. the calculator reads every shaft

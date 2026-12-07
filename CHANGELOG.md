@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.28.4-alpha.4
+- Right-click a shaft in the journal to leave it out of your coins, right-click again to count it. Also a button in the shaft's details.
+- Excluded shafts stay in the list greyed out, with their own coins.
+- Coins, Coins / h, Stats, HUD money lines, Drops and coin personal bests leave excluded shafts and their time out.
+
 ### 0.28.4-alpha.3
 - Deployable HUD line: time left on your Will-o'-wisp or lantern. Add it to a box with Add line, new Consumables boxes have it.
 - Title and sound when your Will-o'-wisp or lantern runs out while you mine in a shaft.

@@ -8,6 +8,7 @@ import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.mining.Efficiency;
+import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.MoneyStats;
 
 public final class PersonalBests {
@@ -154,16 +155,31 @@ public final class PersonalBests {
 			return null;
 		}
 
+		// coins / h, excluded shafts time off
+		default Double perHour(SessionSummary session, double coins) {
+			return session.perHour(coins, session.end());
+		}
+
 		static Coins of(Coins shaft, Function<MiningEntry, Double> outside) {
+			return of(shaft, outside, Excluded.NONE);
+		}
+
+		// excluded shafts arent in the money pbs
+		static Coins of(Coins shaft, Function<MiningEntry, Double> outside, Excluded excluded) {
 			return new Coins() {
 				@Override
 				public Double shaft(JournalEntry entry) {
-					return shaft.shaft(entry);
+					return excluded.has(entry) ? null : shaft.shaft(entry);
 				}
 
 				@Override
 				public Double outside(List<MiningEntry> mining) {
 					return MoneyStats.outside(mining, outside);
+				}
+
+				@Override
+				public Double perHour(SessionSummary session, double coins) {
+					return excluded.perHour(session, coins);
 				}
 			};
 		}
@@ -283,7 +299,7 @@ public final class PersonalBests {
 			case SESSION_COINS -> sessionCoins(session, counted, shaft, coins);
 			case SESSION_COIN_RATE -> {
 				Double total = sessionCoins(session, counted, shaft, coins);
-				yield rateOk && total != null ? session.perHour(total, session.end()) : null;
+				yield rateOk && total != null ? coins.perHour(session, total) : null;
 			}
 			case SESSION_POWDER -> (double) counted.stream().mapToLong(JournalStats::powder).sum();
 			case SESSION_SPAWN -> {

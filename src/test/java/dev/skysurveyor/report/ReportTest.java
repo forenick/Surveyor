@@ -21,6 +21,7 @@ import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.StatsRange;
+import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.ItemIds;
 import dev.skysurveyor.money.ItemPrice;
 import dev.skysurveyor.money.PriceRules;
@@ -122,6 +123,36 @@ class ReportTest {
 			if (shown.view().getAsJsonObject("session").has("coins")) priced++;
 		}
 		assertTrue(priced > 30, "most sessions have coins, " + priced);
+	}
+
+	// an excluded shaft rides along in the text, the reader gets the same numbers
+	@Test
+	void againWithAnExcludedShaft() throws IOException {
+		Settings settings = Settings.DEFAULTS;
+		List<SessionSummary> sessions = JournalStats.sessions(read("journal.jsonl", JournalEntry.class), read("mining.jsonl", MiningEntry.class),
+				read("breaks.jsonl", BreakEntry.class));
+		Valuation live = new Valuation(TODAY::get, settings.money(), ItemIds.bundled(FETCHED));
+		SessionSummary session = sessions.stream().filter(s -> s.shafts() >= 3 && s.entries().stream().anyMatch(e -> live.value(e) != null))
+				.findFirst().orElseThrow();
+		JournalEntry out = session.entries().stream().filter(e -> live.value(e) != null && Math.abs(live.value(e).net()) > 1).findFirst().orElseThrow();
+		Excluded excluded = Excluded.NONE.toggle(out);
+		SessionView.Shown shown = ReportParts.shown(session, live::value, live::value, excluded);
+		List<Part> parts = new ArrayList<>();
+		parts.add(new Part("config", ReportParts.GSON.toJson(LiveSettings.toJson(settings))));
+		parts.addAll(ReportParts.session(session, shown, new ReportParts.Prices(recording(settings), 1, 1, false), excluded,
+				new Scrub(NameMask.defaults())));
+		ReportText.Parsed parsed = ReportText.parse(ReportText.text(new Report("AB12", List.of(), List.of(), parts, List.of())));
+		assertTrue(parsed.parts().containsKey("excluded"));
+		ReportAgain.Result again = ReportAgain.of(parsed);
+		assertEquals(List.of(), again.missing());
+		assertEquals(List.of(), again.diff());
+		assertEquals(1, again.again().view().getAsJsonObject("session").get("excluded").getAsInt());
+
+		// the part dropped: the reader sees the difference
+		Map<String, String> without = new java.util.LinkedHashMap<>(parsed.parts());
+		without.remove("excluded");
+		ReportAgain.Result missed = ReportAgain.of(new ReportText.Parsed(parsed.id(), parsed.schema(), parsed.head(), parsed.sections(), without, parsed.broken(), parsed.dropped(), parsed.whole()));
+		assertTrue(missed.diff().stream().anyMatch(d -> d.startsWith("session.coins:")), missed.diff().toString());
 	}
 
 	@Test

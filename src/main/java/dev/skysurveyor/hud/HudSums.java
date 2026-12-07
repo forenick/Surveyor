@@ -22,6 +22,7 @@ import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.PersonalBests;
 import dev.skysurveyor.money.DropList;
+import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.MiningValue;
 import dev.skysurveyor.money.MoneyStats;
 import dev.skysurveyor.money.ShaftValue;
@@ -36,18 +37,26 @@ public final class HudSums {
 	}
 
 	// value + lines on the client thread, cached. compute + computeLines uncached, any thread
+	// shaft own values, excluded ones are taken out here
 	public record Money(Function<JournalEntry, ShaftValue> value, Function<MiningEntry, List<ShaftValue.Line>> lines,
-			Function<JournalEntry, ShaftValue> compute, Function<MiningEntry, List<ShaftValue.Line>> computeLines) {
+			Function<JournalEntry, ShaftValue> compute, Function<MiningEntry, List<ShaftValue.Line>> computeLines,
+			Supplier<Excluded> excluded) {
 	}
 
-	// coins null = no prices. lines null = not summed yet
+	// coins null = no prices. lines null = not summed yet. excluded = shafts out of the money
 	public record AllTime(Double coins, int shafts, Double outside, int mining, DropList.Lines shaftLines,
-			DropList.Lines outsideLines) {
-		public static final AllTime NONE = new AllTime(null, 0, null, 0, null, null);
+			DropList.Lines outsideLines, int excluded) {
+		public static final AllTime NONE = new AllTime(null, 0, null, 0, null, null, 0);
 
 		AllTime plus(AllTime added) {
 			return new AllTime(MoneyStats.plus(coins, added.coins), shafts + added.shafts, MoneyStats.plus(outside, added.outside),
-					mining + added.mining, plusLines(shaftLines, added.shaftLines), plusLines(outsideLines, added.outsideLines));
+					mining + added.mining, plusLines(shaftLines, added.shaftLines), plusLines(outsideLines, added.outsideLines),
+					excluded + added.excluded);
+		}
+
+		// in the money
+		public int counted() {
+			return shafts - excluded;
 		}
 
 		// null = not worked out yet
@@ -110,7 +119,8 @@ public final class HudSums {
 			pending = false;
 			// marked done on error too, else it retries every refresh
 			allTime = error == null ? result
-					: new AllTime(allTime.coins, shafts.size(), allTime.outside, mining.size(), allTime.shaftLines, allTime.outsideLines);
+					: new AllTime(allTime.coins, shafts.size(), allTime.outside, mining.size(), allTime.shaftLines, allTime.outsideLines,
+							allTime.excluded);
 			at = changes;
 			firstShaft = shafts.isEmpty() ? null : shafts.getFirst();
 			firstMining = mining.isEmpty() ? null : mining.getFirst();
@@ -127,7 +137,7 @@ public final class HudSums {
 		if (allTime.shafts >= shafts && allTime.mining >= mining) return;
 		List<JournalEntry> newShafts = allTime.shafts < shafts ? journal.from().apply(allTime.shafts) : List.of();
 		List<MiningEntry> newMining = allTime.mining < mining ? journal.miningFrom().apply(allTime.mining) : List.of();
-		allTime = allTime.plus(sum(newShafts, newMining, money.value(), money.lines(), null, null));
+		allTime = allTime.plus(sum(newShafts, newMining, money.value(), money.lines(), money.excluded().get(), null, null));
 	}
 
 	// io thread
@@ -135,16 +145,20 @@ public final class HudSums {
 		nets.clear();
 		outsideNets.clear();
 		valuedAt = changes;
-		return sum(shafts, mining, money.compute(), money.computeLines(), nets, outsideNets);
+		return sum(shafts, mining, money.compute(), money.computeLines(), money.excluded().get(), nets, outsideNets);
 	}
 
 	// keeps each value in nets + outside when given
 	private static AllTime sum(List<JournalEntry> shafts, List<MiningEntry> mining, Function<JournalEntry, ShaftValue> value,
-			Function<MiningEntry, List<ShaftValue.Line>> lines, Map<JournalEntry, Double> nets,
+			Function<MiningEntry, List<ShaftValue.Line>> lines, Excluded excluded, Map<JournalEntry, Double> nets,
 			Map<MiningEntry, Double> outside) {
 		Double coins = null;
 		DropList.Lines shaftLines = new DropList.Lines();
 		for (JournalEntry entry : shafts) {
+			if (excluded.has(entry)) {
+				if (nets != null) nets.put(entry, null);
+				continue;
+			}
 			ShaftValue v = value.apply(entry);
 			Double net = MoneyStats.net(v);
 			if (nets != null) nets.put(entry, net);
@@ -160,7 +174,7 @@ public final class HudSums {
 			outsideCoins = MoneyStats.plus(outsideCoins, total);
 			outsideLines.outside(l);
 		}
-		return new AllTime(coins, shafts.size(), outsideCoins, mining.size(), shaftLines.summed(), outsideLines.summed());
+		return new AllTime(coins, shafts.size(), outsideCoins, mining.size(), shaftLines.summed(), outsideLines.summed(), excluded.count(shafts));
 	}
 
 	private static Double total(List<ShaftValue.Line> lines) {
@@ -209,7 +223,8 @@ public final class HudSums {
 			valuedAt = changes;
 		}
 		List<JournalStats.SessionSummary> sessions = JournalStats.sessions(all, mining, breaks);
-		PersonalBests.Coins coins = PersonalBests.Coins.of(this::net, this::outsideNet);
+		Excluded excluded = money.excluded().get();
+		PersonalBests.Coins coins = PersonalBests.Coins.of(this::net, this::outsideNet, excluded);
 		Map<String, PersonalBests.Result> results = new HashMap<>();
 		for (PersonalBests.Def def : list) results.put(PersonalBests.key(def), PersonalBests.best(def, all, sessions, coins));
 		return results;

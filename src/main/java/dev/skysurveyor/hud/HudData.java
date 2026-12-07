@@ -342,8 +342,13 @@ public final class HudData {
 	// outside = mined outside shafts. sessionStart null = none
 	// breakMillis = break time not counted per hour
 	// inside = unsaved shaft, in session + all-time, not per shaft
+	// allTimeShafts + sessionExcluded: shafts in / out of the money. excludedMillis = their time inside
 	public record Money(Double shaft, Double session, Double allTime, long allTimeShafts, Double outsideSession,
-			Double outsideAllTime, Long sessionStart, long breakMillis, Double inside) {
+			Double outsideAllTime, Long sessionStart, long breakMillis, Double inside, int sessionExcluded, long excludedMillis) {
+		public Money(Double shaft, Double session, Double allTime, long allTimeShafts, Double outsideSession, Double outsideAllTime,
+				Long sessionStart, long breakMillis, Double inside) {
+			this(shaft, session, allTime, allTimeShafts, outsideSession, outsideAllTime, sessionStart, breakMillis, inside, 0, 0);
+		}
 	}
 
 	public HudData money(Money money) {
@@ -356,8 +361,9 @@ public final class HudData {
 		real(HudValue.OUTSIDE_COINS, Range.ALL_TIME, money.outsideAllTime());
 		real(HudValue.COINS, Range.PER_HOUR, perHour(sessionCoins, money));
 		real(HudValue.OUTSIDE_COINS, Range.PER_HOUR, perHour(money.outsideSession(), money));
-		if (money.session() != null && session.shafts() > 0) {
-			put(HudValue.COINS_PER_SHAFT, Range.SESSION, money.session() / session.shafts());
+		long counted = session.shafts() - money.sessionExcluded();
+		if (money.session() != null && counted > 0) {
+			put(HudValue.COINS_PER_SHAFT, Range.SESSION, money.session() / counted);
 		}
 		if (money.allTime() != null && money.allTimeShafts() > 0) {
 			put(HudValue.COINS_PER_SHAFT, Range.ALL_TIME, money.allTime() / money.allTimeShafts());
@@ -365,9 +371,10 @@ public final class HudData {
 		return this;
 	}
 
+	// money rates, excluded shafts time off
 	private Double perHour(Double amount, Money money) {
 		if (amount == null) return null;
-		if (session.summary() != null) return session.summary().perHour(amount, now);
+		if (session.summary() != null) return JournalStats.perHour(amount, Math.max(0, session.summary().rateMillis(now) - money.excludedMillis()));
 		Long start = money.sessionStart();
 		return start == null ? null : JournalStats.perHour(amount, now - start - money.breakMillis());
 	}
