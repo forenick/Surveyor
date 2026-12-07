@@ -1,6 +1,7 @@
 package dev.skysurveyor.journal;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -24,6 +25,11 @@ class JournalRunTest {
 	private static final String MINESHAFT = "§b§lArea: §7Mineshaft";
 	private static final String FOUND = "§5§lWOW! §aYou found a §bGlacite Mineshaft §aportal!";
 	private static final String SCOREBOARD = "§8§712/07/26 §8m20§8§v§8§8DN JASP_1";
+	private static final String PRIVATE_ISLAND = "§b§lArea: §7Private Island";
+	// rec 11-21 at 6:57, cut to 2 items
+	private static final String SACKS = "§6[Sacks] §a+4,401§e items§e.§8 (Last 30s.)";
+	private static final String GLOSSY = "§aAdded items:\n§a  +4,400 §eGlacite§8 (Mining Sack)§a\n"
+			+ "§a  +1 §eGlossy Gemstone§8 (Mining Sack, Events Sack)§a\n\n§8This message can be disabled in the settings.";
 	private static final String ONYX = "black_stained_glass";
 	private static final String JASPER = "magenta_stained_glass";
 	private static final long LEFT = 90_000;
@@ -43,6 +49,8 @@ class JournalRunTest {
 		tab(25_500, MINESHAFT);
 		for (int i = 0; i < 10; i++) mine(30_000 + i * 1_000, JASPER, i == 4 ? List.of(JASPER + "_pane", "stone") : List.of());
 		line(LEFT, "world_change");
+		// extra lines a test added go in by time
+		lines.sort(Comparator.comparingLong(line -> line.get("t").getAsLong()));
 		return lines;
 	}
 
@@ -77,16 +85,12 @@ class JournalRunTest {
 	}
 
 	@Test
-	void stampAndPricesGoOnBeforeTheOutput() {
+	void pricesGoOnBeforeTheOutput() {
 		Feed feed = new Feed(TextPatterns.defaults(), pricer(entry -> {
 		}), event -> {
 		}, null);
-		feed.run().stampEntries(entry -> entry.withFiesta(true, 1_000L));
 		feed.all(shaft());
-		JournalEntry entry = feed.entries().getFirst();
-		assertEquals(true, entry.fiesta());
-		assertEquals(1_000L, entry.flaskMillis());
-		assertEquals(Map.of(), entry.prices());
+		assertEquals(Map.of(), feed.entries().getFirst().prices());
 	}
 
 	// each step guarded alone, entry still saved
@@ -96,16 +100,39 @@ class JournalRunTest {
 			throw new IllegalStateException("no prices");
 		}), event -> {
 		}, null);
-		feed.run().stampEntries(entry -> {
-			throw new IllegalStateException("no fiesta");
-		});
 		long errors = Guard.errorCount();
 		feed.all(shaft());
-		assertEquals(errors + 2, Guard.errorCount());
+		assertEquals(errors + 1, Guard.errorCount());
 		JournalEntry entry = feed.entries().getFirst();
-		assertNull(entry.fiesta());
 		assertEquals(Map.of(), entry.prices());
 		assertEquals(10, entry.mining().blocks());
+	}
+
+	@Test
+	void fiestaFromADropInTheMines() {
+		sacks(3_000);
+		Feed feed = new Feed(TextPatterns.defaults()).all(shaft());
+		JournalEntry entry = feed.entries().getFirst();
+		assertEquals(true, entry.fiesta());
+		// no flask
+		assertEquals(0L, entry.flaskMillis());
+	}
+
+	// a bazaar claim on ur island isnt a drop
+	@Test
+	void dropsOutsideTheMinesDontCount() {
+		tab(100, PRIVATE_ISLAND);
+		sacks(200);
+		Feed feed = new Feed(TextPatterns.defaults()).all(shaft());
+		assertNull(feed.entries().getFirst().fiesta());
+	}
+
+	// flask time from shaft entry on, a tick per line in a replay
+	@Test
+	void flaskTimeCountsInTheShaft() {
+		Feed feed = new Feed(TextPatterns.defaults()).flask(() -> true).all(shaft());
+		long flask = feed.entries().getFirst().flaskMillis();
+		assertTrue(flask > 0 && flask <= LEFT - 25_500, "flask " + flask);
 	}
 
 	// manual pause ends on mining (0.28.4-alpha.1)
@@ -189,6 +216,12 @@ class JournalRunTest {
 		hit.addProperty("t", t);
 		hit.addProperty("type", "block_hit");
 		return hit;
+	}
+
+	private void sacks(long t) {
+		JsonObject chat = line(t, "chat");
+		chat.addProperty("legacy", SACKS);
+		chat.add("hover", array(GLOSSY));
 	}
 
 	private void tab(long t, String area) {

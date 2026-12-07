@@ -319,7 +319,7 @@ public final class LiveReport {
 		PriceBook book = Surveyor.MONEY.book();
 		lines.add("Prices: Bazaar " + age(book.bazaarAt(), now) + ", lowest BINs " + age(book.binsAt(), now)
 				+ (Surveyor.MONEY.refreshing() ? ", fetching now" : ""));
-		lines.add("Mining Fiesta: " + FiestaText.debug(Surveyor.FIESTA.reading(now),
+		lines.add("Mining Fiesta: " + FiestaText.debug(Surveyor.JOURNAL.fiesta(now),
 				Surveyor.flaskRunning() ? Surveyor.EFFECTS.left().get(Consumable.FIESTA_FLASK) : null, now));
 		lines.add("Language: " + client.options.languageCode);
 		lines.add("Pattern overrides: " + TextPatterns.overrides().size());

@@ -17,7 +17,6 @@ import com.google.gson.JsonObject;
 
 import dev.skysurveyor.ability.AbilityText;
 import dev.skysurveyor.ability.AbilityTimer;
-import dev.skysurveyor.calc.Fiesta;
 import dev.skysurveyor.calc.FiestaText;
 import dev.skysurveyor.detection.EventText;
 import dev.skysurveyor.detection.RecordingReplay;
@@ -57,8 +56,6 @@ public final class Replay {
 	private Feed feed;
 	private ShaftTracker tracker;
 	private JournalRun run;
-	// no election data in recs, drops + tab list only. moves into the run in slice 3
-	private final Fiesta fiesta = new Fiesta(TextPatterns.defaults());
 	private long now;
 	private long shaftEnteredAt = -1;
 	// runs of pristine procs, one line each
@@ -138,6 +135,11 @@ public final class Replay {
 		abilityLines = records.stream().anyMatch(record -> RecordingReplay.type(record).equals("ability_widget"));
 		deployables = new DeployableReplay(records, this::line);
 		feed = new Feed(RecordingReplay.patterns(records), this::onEvent, new Printer());
+		// every drop = used, so flaskMillis isnt in the live check
+		feed.flask(() -> {
+			Long left = effects.all().get(Consumable.FIESTA_FLASK);
+			return left != null && left > 0;
+		});
 		tracker = feed.tracker();
 		run = feed.run();
 		long errors = Guard.errorCount();
@@ -146,11 +148,6 @@ public final class Replay {
 			String type = RecordingReplay.type(record);
 			boolean wasSearching = run.searchRunning();
 			recordEvents.clear();
-			if (type.equals("tablist")) {
-				List<String> lines = new ArrayList<>();
-				record.getAsJsonArray("lines").forEach(line -> lines.add(line.getAsString()));
-				fiesta.onTabList(now, lines);
-			}
 			feed.accept(record);
 			// after the run, like the hooks in Surveyor
 			if (type.equals("block_hit")) {
@@ -182,7 +179,6 @@ public final class Replay {
 	// before the run, like the recorder live
 	private void onEvent(ShaftEvent event) {
 		recordEvents.add(event);
-		if (event instanceof ShaftEvent.SacksChanged sacks) fiesta.onSacks(now, sacks.added());
 		print(event);
 	}
 
@@ -248,7 +244,7 @@ public final class Replay {
 			if (!clean.isEmpty() && !clean.startsWith("Coins")) System.out.println(INDENT + "| " + clean);
 		}
 		String spawn = entry.spawnBlock();
-		System.out.println(INDENT + "| Mining Fiesta " + FiestaText.debug(fiesta.reading(now), null, now) + (spawn == null ? "" : ", spawned on " + spawn));
+		System.out.println(INDENT + "| Mining Fiesta " + FiestaText.debug(run.fiesta(now), null, now) + (spawn == null ? "" : ", spawned on " + spawn));
 	}
 
 	private void printMining(MiningEntry entry) {

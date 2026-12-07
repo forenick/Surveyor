@@ -52,7 +52,6 @@ import dev.skysurveyor.debug.PatternOverrides;
 import dev.skysurveyor.deployable.LiveDeployables;
 import dev.skysurveyor.detection.EventText;
 import dev.skysurveyor.detection.LiveTracker;
-import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.effects.Consumable;
 import dev.skysurveyor.effects.LiveEffects;
@@ -104,14 +103,12 @@ public class Surveyor implements ClientModInitializer {
 	public static final LiveSettings SETTINGS = new LiveSettings();
 	public static final LiveMoney MONEY = new LiveMoney(SETTINGS);
 	// hooks only, readers ask JOURNAL
-	private static final LiveJournal LIVE_JOURNAL = new LiveJournal(TRACKER::inMiningArea, MONEY, SETTINGS);
+	private static final LiveJournal LIVE_JOURNAL = new LiveJournal(TRACKER::inMiningArea, () -> TRACKER.currentShaft() != null, MONEY, SETTINGS);
 	public static final JournalRun JOURNAL = LIVE_JOURNAL.run();
 	public static final LiveEffects EFFECTS = new LiveEffects();
 	public static final LiveAbility ABILITY = new LiveAbility(TRACKER, () -> SETTINGS.get().mining().isReadySound(), RECORDER::onAbilityWidget);
 	public static final LiveHud HUD = new LiveHud(TRACKER, JOURNAL, MONEY, SETTINGS, EFFECTS::left, EFFECTS::tabMissing, ABILITY::view,
 			ABILITY::widgetMissing, () -> Surveyor.DEPLOYABLES.view());
-	// read only: election data, sacks msgs, tab list
-	public static final Fiesta FIESTA = new Fiesta(TextPatterns.defaults());
 	public static final LiveBadges BADGES = new LiveBadges(() -> SETTINGS.get().badges().placement());
 	public static final LiveGuide GUIDE = new LiveGuide(task -> Minecraft.getInstance().execute(task));
 	// pity + ran out titles, one at a time
@@ -205,8 +202,6 @@ public class Surveyor implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("effects tick", () -> EFFECTS.onTick(client)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("ran out tick", () -> RAN_OUT.onTick(client)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("deployables tick", () -> DEPLOYABLES.onTick(client)));
-		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("fiesta tick",
-				() -> FIESTA.onTick(System.currentTimeMillis(), TRACKER.currentShaft() != null, flaskRunning())));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("ability tick", () -> ABILITY.onTick(client)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("pity stall tick", () -> PITY_STALL.onTick(client)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("hud tick", () -> HUD.onTick(client)));
@@ -229,7 +224,8 @@ public class Surveyor implements ClientModInitializer {
 		}));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("first run hint",
 				() -> LIVE_JOURNAL.onTick(inMines())));
-		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("pause tick", () -> LIVE_JOURNAL.onPauseTick(atSpawn(client))));
+		// after effects, flask reads them
+		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("journal tick", () -> LIVE_JOURNAL.tick(atSpawn(client), flaskRunning())));
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath(MOD_ID, "hud"),
 				(graphics, delta) -> Guard.run("hud render", () -> HUD.render(graphics, delta)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("debug overlay tick", () -> DEBUG_OVERLAY.onTick(client)));
@@ -266,14 +262,8 @@ public class Surveyor implements ClientModInitializer {
 		TRACKER.addListener(RECORDER::onLiveEvent);
 		TRACKER.addListener(LIVE_JOURNAL::onEvent);
 		TRACKER.addListener(ENTRY_TITLE::onEvent);
-		MONEY.onElection(json -> FIESTA.onElection(System.currentTimeMillis(), json));
-		TRACKER.addListener(event -> {
-			// mines only, a bazaar claim elsewhere isnt a drop
-			if (event instanceof ShaftEvent.SacksChanged sacks && inMines()) FIESTA.onSacks(System.currentTimeMillis(), sacks.added());
-			if (event instanceof ShaftEvent.ShaftEntered) FIESTA.onShaftEntered();
-		});
-		TRACKER.addPollListener(poll -> FIESTA.onTabList(poll.at(), poll.tab()));
-		JOURNAL.stampEntries(entry -> entry.withFiesta(FIESTA.reading(System.currentTimeMillis()).on(), FIESTA.flaskMillis()));
+		MONEY.onElection(LIVE_JOURNAL::onElection);
+		TRACKER.addPollListener(poll -> LIVE_JOURNAL.onTabList(poll.tab()));
 		TRACKER.addChatListener(LIVE_JOURNAL::onChat);
 		TRACKER.addChatListener(EFFECTS::onChat);
 		TRACKER.addChatListener(ABILITY::onChat);
@@ -469,7 +459,7 @@ public class Surveyor implements ClientModInitializer {
 
 	// null = unknown. client thread
 	public static Fiesta.State fiestaState() {
-		return FIESTA.state(System.currentTimeMillis(), flaskRunning());
+		return JOURNAL.fiestaState(System.currentTimeMillis(), flaskRunning());
 	}
 
 	// file side, for bug reports

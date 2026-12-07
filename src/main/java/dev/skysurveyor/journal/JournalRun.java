@@ -5,8 +5,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
 import java.util.function.ToLongFunction;
-import java.util.function.UnaryOperator;
 
+import com.google.gson.JsonObject;
+
+import dev.skysurveyor.calc.Fiesta;
 import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.mining.MiningMeter;
@@ -43,30 +45,34 @@ public final class JournalRun {
 	private final Breaks breaks;
 	private final Pauses pauses;
 	private final MiningNow meter;
+	// sacks msgs, tab list, election data
+	private final Fiesta fiesta;
+	private final BooleanSupplier inMiningArea;
+	private final BooleanSupplier inShaft;
 	private final Pricer pricer;
 	private final Output output;
 	private final Lists lists;
-	private UnaryOperator<JournalEntry> stamp = entry -> entry;
+	// the shaft lefts time, for the stamp
+	private long eventAt;
 
-	public JournalRun(TextPatterns patterns, BooleanSupplier inMiningArea, Pricer pricer, Output output, Lists lists) {
+	public JournalRun(TextPatterns patterns, BooleanSupplier inMiningArea, BooleanSupplier inShaft, Pricer pricer, Output output, Lists lists) {
 		journal = new Journal(patterns, inMiningArea, this::onEntry);
 		outside = new OutsideMining(patterns, inMiningArea, journal::activeSession, this::onMining);
 		stash = new Stash(patterns, inMiningArea, journal::activeSession, output::onStash);
 		breaks = new Breaks(inMiningArea, journal::activeSession, output::onBreak);
 		pauses = new Pauses(inMiningArea, journal::activeSession, output::onBreak);
 		meter = new MiningNow(inMiningArea);
+		fiesta = new Fiesta(patterns);
+		this.inMiningArea = inMiningArea;
+		this.inShaft = inShaft;
 		this.pricer = pricer;
 		this.output = output;
 		this.lists = lists;
 	}
 
-	// fiesta etc, before its saved
-	public void stampEntries(UnaryOperator<JournalEntry> stamp) {
-		this.stamp = stamp;
-	}
-
 	// each part guarded
 	public void onEvent(ShaftEvent event, long now) {
+		eventAt = now;
 		// before the journal, shaft left reads it
 		Guard.run("mining meter", () -> meter.onEvent(event, now));
 		Guard.run("journal", () -> journal.onEvent(event, now));
@@ -74,6 +80,24 @@ public final class JournalRun {
 		Guard.run("stash", () -> stash.onEvent(event, now));
 		Guard.run("breaks", () -> breaks.onEvent(event, now));
 		Guard.run("pause", () -> pauseEnded(pauses.onEvent(event, now), event instanceof ShaftEvent.ShaftEntered));
+		// after the journal, like the old listener
+		Guard.run("fiesta", () -> {
+			// mines only, a bazaar claim elsewhere isnt a drop
+			if (event instanceof ShaftEvent.SacksChanged sacks && (inMiningArea.getAsBoolean() || inShaft.getAsBoolean())) {
+				fiesta.onSacks(now, sacks.added());
+			}
+			if (event instanceof ShaftEvent.ShaftEntered) fiesta.onShaftEntered();
+		});
+	}
+
+	// after the trackers poll
+	public void onTabList(List<String> lines, long now) {
+		fiesta.onTabList(now, lines);
+	}
+
+	// any thread, fiesta syncs
+	public void onElection(JsonObject json, long now) {
+		fiesta.onElection(now, json);
 	}
 
 	public void onChat(String legacy, long now) {
@@ -106,10 +130,13 @@ public final class JournalRun {
 		meter.onWorldChange();
 	}
 
-	// atSpawn = setting on, in the mines, near the spot
-	public void onPauseTick(boolean atSpawn, long now) {
-		pauses.tick(now, atSpawn);
-		if (pauses.paused()) journal.keepAlive(now);
+	// atSpawn = setting on, in the mines, near the spot. flask = its timer running
+	public void onTick(boolean atSpawn, boolean flask, long now) {
+		Guard.run("pause tick", () -> {
+			pauses.tick(now, atSpawn);
+			if (pauses.paused()) journal.keepAlive(now);
+		});
+		Guard.run("fiesta tick", () -> fiesta.onTick(now, inShaft.getAsBoolean(), flask));
 	}
 
 	// true = manual pause on now, null = no session to pause. paused() says if the spawn still holds it
@@ -153,7 +180,7 @@ public final class JournalRun {
 		JournalEntry mined = Guard.get("entry mining", () -> finished.withMining(meter.shaftStats(finished.enteredAt(), finished.endedAt())), () -> finished);
 		// only ur own portal, like the spawn timer
 		JournalEntry spawned = mined.searchMillis() == null ? mined : mined.withSpawnBlock(meter.spawnBlock());
-		JournalEntry stamped = Guard.get("entry stamp", () -> stamp.apply(spawned), () -> spawned);
+		JournalEntry stamped = Guard.get("entry stamp", () -> spawned.withFiesta(fiesta.reading(eventAt).on(), fiesta.flaskMillis()), () -> spawned);
 		JournalEntry entry = Guard.get("entry prices", () -> pricer.withPrices(stamped), () -> stamped.withPrices(Map.of()));
 		output.onShaft(entry);
 	}
@@ -186,6 +213,15 @@ public final class JournalRun {
 
 	public boolean onBreak(long now) {
 		return breaks.current(now) != null;
+	}
+
+	public Fiesta.Reading fiesta(long now) {
+		return fiesta.reading(now);
+	}
+
+	// null = unknown
+	public Fiesta.State fiestaState(long now, boolean flask) {
+		return fiesta.state(now, flask);
 	}
 
 	public boolean boosting() {

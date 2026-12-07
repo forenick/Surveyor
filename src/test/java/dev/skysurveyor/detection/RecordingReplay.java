@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.LongConsumer;
 
@@ -85,6 +86,8 @@ public final class RecordingReplay {
 		private final List<StashEntry> stashed = new ArrayList<>();
 		private final List<BreakEntry> breaks = new ArrayList<>();
 		private long now;
+		// no slot or use key in logs, so a guess
+		private BooleanSupplier flask = () -> false;
 
 		public Feed(TextPatterns patterns) {
 			this(patterns, event -> {
@@ -103,7 +106,7 @@ public final class RecordingReplay {
 				run().onEvent(event, now);
 			});
 			JournalRun.Output then = output != null ? output : NO_OUTPUT;
-			run = new JournalRun(patterns, tracker::inMiningArea, pricer, new JournalRun.Output() {
+			run = new JournalRun(patterns, tracker::inMiningArea, () -> tracker.current() != null, pricer, new JournalRun.Output() {
 				@Override
 				public void onShaft(JournalEntry entry) {
 					entries.add(entry);
@@ -140,12 +143,17 @@ public final class RecordingReplay {
 			return new Feed(patterns(records));
 		}
 
+		public Feed flask(BooleanSupplier flask) {
+			this.flask = flask;
+			return this;
+		}
+
 		public Feed all(List<JsonObject> records) {
 			for (JsonObject record : records) accept(record);
 			return this;
 		}
 
-		// no tick: no at spawn, no still mining in game logs
+		// a tick per line, no at spawn + no still mining in game logs
 		public void accept(JsonObject record) {
 			now = time(record);
 			switch (type(record)) {
@@ -170,9 +178,15 @@ public final class RecordingReplay {
 					});
 					run.onWorldChange(now);
 				}
+				case "tablist" -> {
+					feed(record, tracker, t -> {
+					});
+					run.onTabList(strings(record.getAsJsonArray("lines")), now);
+				}
 				default -> feed(record, tracker, t -> {
 				});
 			}
+			run.onTick(false, flask.getAsBoolean(), now);
 		}
 
 		public ShaftTracker tracker() {

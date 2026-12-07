@@ -11,6 +11,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
+import com.google.gson.JsonObject;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import org.slf4j.Logger;
@@ -48,7 +49,7 @@ public final class LiveJournal {
 	};
 	private final List<Consumer<JournalEntry>> entryListeners = new ArrayList<>();
 
-	public LiveJournal(BooleanSupplier inMiningArea, LiveMoney money, LiveSettings settings) {
+	public LiveJournal(BooleanSupplier inMiningArea, BooleanSupplier inShaft, LiveMoney money, LiveSettings settings) {
 		this.money = money;
 		this.settings = settings;
 		JournalRun.Pricer pricer = new JournalRun.Pricer() {
@@ -91,7 +92,7 @@ public final class LiveJournal {
 				Minecraft.getInstance().gui.hud.getChat().addClientSystemMessage(Component.literal(Pauses.endedText(shaft, stillPaused)));
 			}
 		};
-		run = new JournalRun(TextPatterns.defaults(), inMiningArea, pricer, output, new JournalRun.Lists(saved.list, savedMining.list, savedStash.list, savedBreaks.list));
+		run = new JournalRun(TextPatterns.defaults(), inMiningArea, inShaft, pricer, output, new JournalRun.Lists(saved.list, savedMining.list, savedStash.list, savedBreaks.list));
 	}
 
 	// readers ask this, not the adapter
@@ -166,8 +167,17 @@ public final class LiveJournal {
 	}
 
 	// client thread
-	public void onPauseTick(boolean atSpawn) {
-		run.onPauseTick(atSpawn, System.currentTimeMillis());
+	public void tick(boolean atSpawn, boolean flask) {
+		run.onTick(atSpawn, flask, System.currentTimeMillis());
+	}
+
+	public void onTabList(List<String> lines) {
+		run.onTabList(lines, System.currentTimeMillis());
+	}
+
+	// moneys io thread
+	public void onElection(JsonObject json) {
+		run.onElection(json, System.currentTimeMillis());
 	}
 
 	// client thread
