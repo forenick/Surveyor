@@ -135,7 +135,7 @@ public final class RecordingReplay {
 				public void onPauseEnded(boolean shaft, boolean stillPaused) {
 					then.onPauseEnded(shaft, stillPaused);
 				}
-			}, new JournalRun.Lists(entries, mining, stashed, breaks));
+			});
 		}
 
 		// w/ the recs own overrides

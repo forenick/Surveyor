@@ -135,6 +135,29 @@ class JournalRunTest {
 		assertTrue(flask > 0 && flask <= LEFT - 25_500, "flask " + flask);
 	}
 
+	// a file can load after the 1st shaft of a session
+	@Test
+	void loadedLinesGoInFront() {
+		// marked so the two differ
+		JournalEntry old = new Feed(TextPatterns.defaults()).all(shaft()).entries().getFirst().withSpawnBlock("old");
+		JournalRun run = new Feed(TextPatterns.defaults()).all(lines).run();
+		JournalEntry live = run.entries().getFirst();
+		run.loadedShafts(List.of(old));
+		assertEquals(List.of(old, live), run.entries());
+		assertEquals(old, run.firstEntry());
+		assertEquals(2, run.entryCount());
+	}
+
+	// restart mid session goes on from the last line
+	@Test
+	void loadingResumesTheSession() {
+		JournalEntry old = new Feed(TextPatterns.defaults()).all(shaft()).entries().getFirst();
+		JournalRun run = new Feed(TextPatterns.defaults()).run();
+		run.loadedShafts(List.of(old));
+		assertEquals(old.sessionId(), run.activeSession(old.endedAt() + 60_000).id());
+		assertEquals(List.of(old), run.sessionEntries(run.activeSession(old.endedAt() + 60_000)));
+	}
+
 	// manual pause ends on mining (0.28.4-alpha.1)
 	@Test
 	void pauseEndsOnTheNextHit() {

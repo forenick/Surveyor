@@ -72,18 +72,18 @@ public final class LiveJournal {
 			// fetches only whats stale
 			@Override
 			public void onMining(MiningEntry entry) {
-				savedMining.add(entry);
+				savedMining.append(entry);
 				money.refresh();
 			}
 
 			@Override
 			public void onStash(StashEntry entry) {
-				savedStash.add(entry);
+				savedStash.append(entry);
 			}
 
 			@Override
 			public void onBreak(BreakEntry entry) {
-				savedBreaks.add(entry);
+				savedBreaks.append(entry);
 			}
 
 			// local chat only, nothing sent
@@ -92,7 +92,7 @@ public final class LiveJournal {
 				Minecraft.getInstance().gui.hud.getChat().addClientSystemMessage(Component.literal(Pauses.endedText(shaft, stillPaused)));
 			}
 		};
-		run = new JournalRun(TextPatterns.defaults(), inMiningArea, inShaft, pricer, output, new JournalRun.Lists(saved.list, savedMining.list, savedStash.list, savedBreaks.list));
+		run = new JournalRun(TextPatterns.defaults(), inMiningArea, inShaft, pricer, output);
 	}
 
 	// readers ask this, not the adapter
@@ -110,35 +110,31 @@ public final class LiveJournal {
 
 	public void start(Minecraft client) {
 		Path folder = DataFolder.in(client.gameDirectory.toPath());
-		saved.load(client, new JournalFile(folder.resolve("journal.jsonl"), io), run::resumeShafts);
+		saved.load(client, new JournalFile(folder.resolve("journal.jsonl"), io), run::loadedShafts);
 		savedMining.load(client, new JsonLinesFile<>(folder.resolve("mining.jsonl"), MiningEntry.class, entry -> entry.items() != null, io),
-				run::resumeActivity);
-		savedStash.load(client, new JsonLinesFile<>(folder.resolve("stash.jsonl"), StashEntry.class, entry -> entry.grew() > 0, io), () -> {
-		});
+				run::loadedMining);
+		savedStash.load(client, new JsonLinesFile<>(folder.resolve("stash.jsonl"), StashEntry.class, entry -> entry.grew() > 0, io),
+				run::loadedStash);
 		savedBreaks.load(client, new JsonLinesFile<>(folder.resolve("breaks.jsonl"), BreakEntry.class, entry -> entry.to() > entry.from(), io),
-				run::resumeActivity);
+				run::loadedBreaks);
 	}
 
 	private static final class Saved<T> {
-		// client thread only, loaded entries go in front
-		final List<T> list = new ArrayList<>();
 		// client thread
 		boolean complete;
 		private JsonLinesFile<T> file;
 
-		void load(Minecraft client, JsonLinesFile<T> file, Runnable after) {
+		void load(Minecraft client, JsonLinesFile<T> file, Consumer<List<T>> handIn) {
 			this.file = file;
 			file.load().thenAccept(loaded -> client.execute(() -> {
-				list.addAll(0, loaded);
 				complete = !file.failed();
 				LOGGER.info("Loaded {} entries from {}", loaded.size(), file.path());
-				// entries stay loaded if resume throws
-				Guard.run("resume " + file.path().getFileName(), after);
+				Guard.run("load " + file.path().getFileName(), () -> handIn.accept(loaded));
 			}));
 		}
 
-		void add(T entry) {
-			list.add(entry);
+		// file null b4 start
+		void append(T entry) {
 			if (file != null) file.append(entry);
 		}
 	}
@@ -187,7 +183,7 @@ public final class LiveJournal {
 
 	// local chat only, nothing sent. client thread
 	public void onTick(boolean inMines) {
-		if (firstRun.check(inMines, saved.complete, saved.list.size())) {
+		if (firstRun.check(inMines, saved.complete, run.entryCount())) {
 			Minecraft.getInstance().gui.hud.getChat().addClientSystemMessage(Component.literal(FirstRunHint.TEXT));
 			if (settings.get().dev().autoRecord() == DevSettings.AutoRecord.MINING_AREAS) {
 				Minecraft.getInstance().gui.hud.getChat().addClientSystemMessage(Component.literal(FirstRunHint.RECORDING));
@@ -235,7 +231,7 @@ public final class LiveJournal {
 	}
 
 	private void onEntry(JournalEntry entry) {
-		saved.add(entry);
+		saved.append(entry);
 		Guard.each("entry listener", entryListeners, entry);
 		SummarySettings.Show show = settings.get().summary().show();
 		if (show.chat()) {
