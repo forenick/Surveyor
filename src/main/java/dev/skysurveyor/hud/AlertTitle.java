@@ -22,6 +22,11 @@ public final class AlertTitle {
 		shownAt = now;
 	}
 
+	// false = another alert took over, or its time is up
+	public boolean showing(EntryTitle.Text text, long now) {
+		return this.text == text && shownAt != Long.MIN_VALUE && now - shownAt < SHOW_MILLIS;
+	}
+
 	public void sound(Minecraft client) {
 		client.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BASS.value(), PITCH, VOLUME));
 	}

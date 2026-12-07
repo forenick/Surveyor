@@ -82,7 +82,7 @@ public final class SessionView {
 		lines.add("Coins: " + coins(coins) + " (shafts " + coins(shaftCoins) + ", outside " + coins(outsideCoins) + ")");
 		lines.add("Coins / h: " + coins(perHour) + ", shafts / h: " + (session.shaftsPerHour() == null ? "-" : Format.decimal(session.shaftsPerHour())));
 		if (out > 0) {
-			lines.add("Excluded from the money: " + out + (out == 1 ? " shaft, " : " shafts, ") + Format.duration(excluded.insideMillis(session.entries())) + " inside taken off Coins / h");
+			lines.add("Excluded from the money: " + out + (out == 1 ? " shaft, " : " shafts, ") + Format.duration(excluded.offMillis(session, session.end())) + " inside taken off Coins / h");
 		}
 		lines.add("Average spawn: " + (session.averageSearchMillis() == null ? "-" : Format.duration(session.averageSearchMillis()))
 				+ ", powder " + Format.number(session.powder()) + ", Lapis looted " + session.looted(CorpseType.LAPIS.label()));

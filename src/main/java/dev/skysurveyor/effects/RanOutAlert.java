@@ -48,6 +48,11 @@ public final class RanOutAlert {
 
 	// lobby swap hides the title
 	public void onWorldChange() {
+		onHidden();
+	}
+
+	// another alert took the title, next one starts fresh w/ a sound
+	public void onHidden() {
 		shownAt = Long.MIN_VALUE;
 		shown = List.of();
 	}

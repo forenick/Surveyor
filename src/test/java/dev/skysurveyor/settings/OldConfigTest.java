@@ -519,7 +519,6 @@ class OldConfigTest {
 		assertFalse(reloaded.get().mining().isDeployableAlert());
 	}
 
-	// a section gson cant read keeps its last values, the others still load
 	// mining as 0.28.3-alpha.2 to 0.28.4-alpha.1 wrote it, no effectAlert yet
 	@Test
 	void miningWithoutEffectAlert(@TempDir Path tmp) throws Exception {
@@ -539,6 +538,7 @@ class OldConfigTest {
 		assertFalse(reloaded.get().mining().isEffectAlert());
 	}
 
+	// a section gson cant read keeps its last values, the others still load
 	@Test
 	void brokenMoneyStillLoadsJournalAndSummary(@TempDir Path tmp) throws Exception {
 		Files.writeString(tmp.resolve("config.json"),

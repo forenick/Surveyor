@@ -372,12 +372,13 @@ public final class LiveHud {
 		if (Surveyor.GUIDE.cachedNumbers() != null) closeCall = Surveyor.GUIDE.cachedNumbers().get(NumberId.CLOSE_CALL);
 		notes.get(WidgetNote.EFFECTS).update(now, effectsMissing.getAsBoolean());
 		notes.get(WidgetNote.ABILITY).update(now, abilityMissing.getAsBoolean());
-		data = HudData.live(totals.withBreaks(breaks), allTime, thisShaft, journal.spawnTimerMillis(now), shaft, now, ShaftNames.defaults(),
+		SessionTotals withBreaks = totals.withBreaks(breaks);
+		data = HudData.live(withBreaks, allTime, thisShaft, journal.spawnTimerMillis(now), shaft, now, ShaftNames.defaults(),
 				metalTier)
 				.lastShaft(lastEntry, ShaftNames.defaults())
 				.money(new HudData.Money(shaftCoins, sessionCoins, coins.coins(), coins.counted(), outsideSession, coins.outside(),
 						session == null ? null : session.id(), breakMillis, shaft != null ? shaftCoins : null, excluded.count(sessionEntries),
-						excluded.insideMillis(sessionEntries)))
+						withBreaks.summary() == null ? 0 : excluded.offMillis(withBreaks.summary(), now)))
 				.extra(extra(session, shaft, now, changes, wantPbs, metalTier, breaks))
 				.paused(journal.paused(now))
 				.onBreak(journal.onBreak(now))

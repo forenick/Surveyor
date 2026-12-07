@@ -221,7 +221,15 @@ public final class DeployableTimers {
 
 	// scoreboard look, null = none or a shaft
 	public void onServer(String server) {
-		if (server != null) this.server = server;
+		if (server == null) return;
+		boolean first = this.server == null;
+		this.server = server;
+		// stands can load b4 the scoreboard, pick them up now
+		Set<Integer> mine = first ? left.get(server) : null;
+		if (mine == null) return;
+		for (Stand stand : stands.values()) {
+			if (stand.ended == null && mine.contains(stand.id)) stand.own = true;
+		}
 	}
 
 	// wasInShaft = before the change. own ones stay on a tunnel server, picked up if u come back

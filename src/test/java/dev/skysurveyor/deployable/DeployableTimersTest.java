@@ -231,6 +231,21 @@ class DeployableTimersTest {
 		assertEquals(300_000, shown.millis());
 	}
 
+	// same as above, but the stand loads b4 the scoreboard says the server
+	@Test
+	void pickedUpWhenTheServerComesLate() {
+		timers.onServer("m221R");
+		scan(1_117_000, 0, 0, 0, new Seen(546524, WISP_300, 1, 0, 0));
+		tick(1_117_000, false);
+		timers.onWorldChange(1_241_389, false);
+		timers.onWorldChange(1_280_422, true);
+		scan(1_401_001, 400, 0, 0, new Seen(546524, wisp(21), 0, 0, 0));
+		tick(1_401_001, false);
+		assertNull(timers.shown(1_401_001, false), "not known as own yet");
+		timers.onServer("m221R");
+		assertEquals(21_000, timers.shown(1_401_001, false).millis());
+	}
+
 	@Test
 	void noPickUpOnAnotherServer() {
 		timers.onServer("m221R");

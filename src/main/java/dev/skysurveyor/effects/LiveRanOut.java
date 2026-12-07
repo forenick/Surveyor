@@ -6,6 +6,7 @@ import java.util.function.BooleanSupplier;
 import net.minecraft.client.Minecraft;
 
 import dev.skysurveyor.hud.AlertTitle;
+import dev.skysurveyor.hud.EntryTitle;
 
 // client thread. title + sound on this client only, sends nothing
 public final class LiveRanOut {
@@ -14,6 +15,8 @@ public final class LiveRanOut {
 	private final BooleanSupplier inMines;
 	private final BooleanSupplier on;
 	private final AlertTitle title;
+	// ours on screen, null = none
+	private EntryTitle.Text last;
 
 	public LiveRanOut(LiveEffects effects, BooleanSupplier inMines, BooleanSupplier on, AlertTitle title) {
 		this.effects = effects;
@@ -26,9 +29,14 @@ public final class LiveRanOut {
 	public void onTick(Minecraft client) {
 		long now = System.currentTimeMillis();
 		alert.onRanOut(effects.takeRanOut());
+		if (last != null && !title.showing(last, now)) {
+			alert.onHidden();
+			last = null;
+		}
 		RanOutAlert.Alert shown = alert.tick(now, inMines.getAsBoolean(), on.getAsBoolean(), effects.left().keySet());
 		if (shown == null) return;
-		title.show(RanOutAlert.text(shown.ended()), now);
+		last = RanOutAlert.text(shown.ended());
+		title.show(last, now);
 		if (shown.sound()) title.sound(client);
 	}
 

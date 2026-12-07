@@ -120,6 +120,20 @@ class ExcludedTest {
 		assertFalse(before.has("excluded"));
 	}
 
+	// a /sv pause inside an excluded shaft comes off once (review 12-07)
+	@Test
+	void pauseInsideCountsOnce() {
+		SessionSummary plain = session();
+		JournalEntry out = priced(plain);
+		long pause = out.durationMillis() / 2;
+		List<BreakEntry> breaks = new ArrayList<>(plain.breaks());
+		breaks.add(new BreakEntry(BreakEntry.VERSION, out.sessionId(), out.enteredAt() + 1, out.enteredAt() + 1 + pause, "manual"));
+		SessionSummary session = plain.withBreaks(breaks);
+		Excluded excluded = Excluded.NONE.toggle(out);
+		assertEquals(plain.rateMillis() - pause, session.rateMillis());
+		assertEquals(plain.rateMillis() - out.durationMillis(), excluded.moneyMillis(session));
+	}
+
 	@Test
 	void neverBelowZero() {
 		SessionSummary session = session();
