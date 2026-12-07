@@ -29,45 +29,14 @@
 - Keys and campfires set to Don't count now covers the Skeleton Key too.
 - A pause ends by itself when you start mining or enter a shaft.
 
-### 0.28.3-alpha.11
-- Open folder button for game logs on the Bug reports page.
-
-### 0.28.3-alpha.10
-- Fixed badges missing in chat with Better Hypixel Chat.
-
-### 0.28.3-alpha.9
-- Fixed badges missing in chat and the tab list on lines where another mod added an icon.
-
-### 0.28.3-alpha.8
-- Badges show in chat for guests on a private island.
-- Badges show for every island member in the tab list, also after one with a level.
-
 ### 0.28.3-alpha.7
-- Fixed Yellow up to reading 750,000 as 750 coins, and it takes 500k and 1.4M again.
-- Reset all no longer changes Auto-log and Keep game logs.
-- Old game logs are kept when config.json can't be read.
-- Fixed Calculator boxes losing what you typed after Math or Settings, or after undoing another number.
-- Fixed Math screen keeping its old layout after a window resize.
-- Fixed dropdowns closing by themselves on the Bug reports page.
-- Fixed Stats columns scrolling to the top after picking a value in the personal best builder.
-- /sv pause on the Base Camp spawn says when your pause is off but the spawn still pauses the session.
 - Fixed the Pickaxe ability line saying active after entering a shaft, and the ready sound playing right after a use.
-- Fixed shafts where the Fiesta Flask ran out just after entering counting as Cole shafts.
-- Reports: the crash report goes in the zip only with Other mods and PC on, other players' names in it and in Last events are masked, and user names with spaces are hidden.
-- Fixed a report saying prices weren't fetched when they were fetched right after it opened.
 
 ### 0.28.3-alpha.6
-- Fixed shafts where the Fiesta Flask ran out near the end counting for the Calculator's Fiesta + flask numbers.
-- Fixed gems mined right before entering a shaft not counting when you didn't mine in the shaft yet.
-- Fixed mob drops compacted later lowering Coins outside shafts.
 - Fixed the Pickaxe ability line showing other "is now available" messages.
-- Fixed the Edit HUD note showing on one or two letter searches in Settings.
 
 ### 0.28.3-alpha.5
 - The entry title says when Mine or skip is still waiting for your first mined shaft.
-
-### 0.28.3-alpha.4
-- Fixed quickly skipped shafts under a Fiesta Flask not counting for the Calculator's Fiesta + flask numbers.
 
 ### 0.28.3-alpha.3
 - Preview of the pity stuck alert in Settings.
@@ -75,16 +44,10 @@
 ### 0.28.3-alpha.2
 - Alert when your shaft pity stops going up while you mine in the Glacite Tunnels (Settings, Mining).
 
-### 0.28.3-alpha.1
-- No changes in game.
-
 ### 0.28.2-alpha.2
 - Pickaxe ability line for the HUD: cooldown, Mining Speed Boost's active time, and how long it's been ready while you mine.
 - Sound when your pickaxe ability is ready and you're mining (Settings, Mining).
 - HUD note when the Pickaxe Ability widget is off in /tab.
-
-### 0.28.2-alpha.1
-- Fixed icons touching the edge of their buttons.
 
 ## 0.28.3 (2026-12-06)
 
