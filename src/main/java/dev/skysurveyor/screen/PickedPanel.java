@@ -19,7 +19,7 @@ import static dev.skysurveyor.screen.ScreenParts.label;
 
 // picked sessions or shafts against the rest, right of the table
 final class PickedPanel {
-	// better = picked beats the other column, green (display choice)
+	// values carry their colour. better = picked beats the other column, green (display choice)
 	record Row(String name, String picked, String other, boolean better, String tip) {
 	}
 
@@ -79,7 +79,9 @@ final class PickedPanel {
 		for (Row r : data.rows()) {
 			FlowLayout line = row(Sizing.fill(100));
 			line.child(fixed("§7" + r.name(), nameWidth, false));
-			line.child(fixed(ScreenParts.clip(font, (r.better() ? "§a" : "§f") + r.picked(), valueWidth), valueWidth, true));
+			// own colour, green when better
+			String picked = r.better() ? "§a" + ScreenParts.strip(r.picked()) : "§f" + r.picked();
+			line.child(fixed(ScreenParts.clip(font, picked, valueWidth), valueWidth, true));
 			line.child(fixed(ScreenParts.clip(font, "§f" + r.other(), valueWidth), valueWidth, true));
 			if (r.tip() != null) line.tooltip(Component.literal(r.tip()));
 			body.child(line);

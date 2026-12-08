@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.29.0-alpha.10
+- Picked panel values in their own colours, explainer text moved to tooltips.
+
 ### 0.29.0-alpha.9
 - The picked panel scrolls with many sessions picked, its buttons stay at the top.
 

@@ -1634,7 +1634,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	// shaft loops summed, worth from SessionMoney.between so they add up to the session
-	private record Loops(int shafts, double mined, Long spawn, long powder, int lapis, Worth worth) {
+	// mined colour = its gem's when theres one, else white
+	private record Loops(int shafts, double mined, String minedColor, Long spawn, long powder, int lapis, Worth worth) {
 	}
 
 	private static Loops loops(SessionSummary session, List<Loop> list, SessionMoney money) {
@@ -1643,7 +1644,9 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		for (Loop loop : list) worth = worth.plus(money.between(session, loop.from(), loop.to()));
 		// fine gems like the mined column, metal left out
 		double mined = shafts.stream().filter(e -> e.gems() != null).mapToDouble(e -> e.gems().fineEquivalent()).sum();
-		return new Loops(shafts.size(), mined, JournalStats.averageSearch(shafts),
+		List<String> gems = shafts.stream().filter(e -> e.gems() != null && e.gems().fineEquivalent() > 0).map(e -> e.gems().gem()).distinct().toList();
+		String color = gems.size() == 1 ? minedColor(gems.getFirst()) : "§f";
+		return new Loops(shafts.size(), mined, color, JournalStats.averageSearch(shafts),
 				shafts.stream().mapToLong(JournalStats::powder).sum(), shafts.stream().mapToInt(e -> CorpseCounts.looted(e, CorpseType.LAPIS.label())).sum(),
 				worth);
 	}
@@ -1660,24 +1663,24 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		Loops r = loops(session, rest, money);
 		List<PickedPanel.Row> rows = List.of(
 				new PickedPanel.Row("Shafts", Format.number(p.shafts()), Format.number(r.shafts()), false, null),
-				new PickedPanel.Row("Mined", Format.decimal(p.mined()), Format.decimal(r.mined()), false, "§7Gems mined in Fine, every gem added up"),
+				new PickedPanel.Row("Mined", p.minedColor() + Format.decimal(p.mined()), r.minedColor() + Format.decimal(r.mined()), false, "§7Gems mined in Fine, every gem added up"),
 				new PickedPanel.Row("Time", Format.duration(p.worth().rateMillis()), Format.duration(r.worth().rateMillis()), false,
-						"§7Breaks and pauses left out"),
-				new PickedPanel.Row("Coins", plain(coinText(p.worth().coins())), plain(coinText(r.worth().coins())), false, null),
-				new PickedPanel.Row("Coins / h", plain(coinText(p.worth().perHour())), plain(coinText(r.worth().perHour())),
+						"§7From the exit of the shaft before to its own exit, breaks and pauses left out"),
+				new PickedPanel.Row("Coins", coinText(p.worth().coins()), coinText(r.worth().coins()), false, null),
+				new PickedPanel.Row("Coins / h", coinText(p.worth().perHour()), coinText(r.worth().perHour()),
 						better(p.worth().perHour(), r.worth().perHour()), null),
-				new PickedPanel.Row("Coins / shaft", plain(coinText(p.worth().perShaft())), plain(coinText(r.worth().perShaft())),
+				new PickedPanel.Row("Coins / shaft", coinText(p.worth().perShaft()), coinText(r.worth().perShaft()),
 						better(p.worth().perShaft(), r.worth().perShaft()), null),
-				new PickedPanel.Row("Avg spawn", plain(spawnCell(p.spawn())), plain(spawnCell(r.spawn())),
+				new PickedPanel.Row("Avg spawn", spawnCell(p.spawn()), spawnCell(r.spawn()),
 						p.spawn() != null && r.spawn() != null && p.spawn() < r.spawn(), null),
-				new PickedPanel.Row("Powder", Format.number(p.powder()), Format.number(r.powder()), false, null),
-				new PickedPanel.Row("Lapis looted", Format.number(p.lapis()), Format.number(r.lapis()), false, null));
+				new PickedPanel.Row("Powder", "§b" + Format.number(p.powder()), "§b" + Format.number(r.powder()), false, null),
+				new PickedPanel.Row("Lapis looted", "§9" + Format.number(p.lapis()), "§9" + Format.number(r.lapis()), false, null));
 		List<JournalEntry> entries = session.entries();
 		int first = entries.indexOf(pick.getFirst().shaft()) + 1;
 		int last = entries.indexOf(pick.getLast().shaft()) + 1;
 		String subtitle = "#" + first + " to #" + last + ", " + clock(pick.getFirst().shaft().enteredAt()) + " to " + clock(pick.getLast().shaft().endedAt());
 		return new PickedPanel.Data(pick.size() + " shafts", subtitle, "The rest", rows, null, List.of(),
-				"Time is the whole loop: from the exit of the shaft before to each shaft's own exit.", excludeButtons(pick), null);
+				null, excludeButtons(pick), null);
 	}
 
 	// all picked out = count them, else exclude the rest
@@ -1729,31 +1732,31 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		List<PickedPanel.Row> rows = List.of(
 				new PickedPanel.Row("Time", Format.duration(p.millis()), Format.duration(a.millis()), false, null),
 				new PickedPanel.Row("Shafts", Format.number(p.shafts()), Format.number(a.shafts()), false, null),
-				new PickedPanel.Row("Shafts / h", plain(shaftRate(p.shaftsPerHour())), plain(shaftRate(a.shaftsPerHour())),
+				new PickedPanel.Row("Shafts / h", shaftRate(p.shaftsPerHour()), shaftRate(a.shaftsPerHour()),
 						better(p.shaftsPerHour(), a.shaftsPerHour()), null),
-				new PickedPanel.Row("Avg spawn", plain(spawnCell(p.spawn())), plain(spawnCell(a.spawn())),
+				new PickedPanel.Row("Avg spawn", spawnCell(p.spawn()), spawnCell(a.spawn()),
 						p.spawn() != null && a.spawn() != null && p.spawn() < a.spawn(), null),
-				new PickedPanel.Row("Coins", plain(coinText(p.worth().coins())), plain(coinText(a.worth().coins())), false, null),
-				new PickedPanel.Row("Coins / h", plain(coinText(p.worth().perHour())), plain(coinText(a.worth().perHour())),
+				new PickedPanel.Row("Coins", coinText(p.worth().coins()), coinText(a.worth().coins()), false, null),
+				new PickedPanel.Row("Coins / h", coinText(p.worth().perHour()), coinText(a.worth().perHour()),
 						better(p.worth().perHour(), a.worth().perHour()), null),
-				new PickedPanel.Row("Coins / shaft", plain(coinText(p.worth().perShaft())), plain(coinText(a.worth().perShaft())),
+				new PickedPanel.Row("Coins / shaft", coinText(p.worth().perShaft()), coinText(a.worth().perShaft()),
 						better(p.worth().perShaft(), a.worth().perShaft()), null),
-				new PickedPanel.Row("Powder", Format.number(p.powder()), Format.number(a.powder()), false, null),
-				new PickedPanel.Row("Lapis looted", Format.number(p.lapis()), Format.number(a.lapis()), false, null));
+				new PickedPanel.Row("Powder", "§b" + Format.number(p.powder()), "§b" + Format.number(a.powder()), false, null),
+				new PickedPanel.Row("Lapis looted", "§9" + Format.number(p.lapis()), "§9" + Format.number(a.lapis()), false, null));
 		double top = pick.stream().map(s -> worths.get(sessions.indexOf(s)).perHour()).filter(Objects::nonNull).mapToDouble(Double::doubleValue).max()
 				.orElse(0);
 		List<PickedPanel.Bar> bars = new ArrayList<>();
 		for (SessionSummary s : pick.reversed()) {
 			Double perHour = worths.get(sessions.indexOf(s)).perHour();
 			int index = sessions.indexOf(s);
-			bars.add(new PickedPanel.Bar(day(s.start()) + " " + clock(s.start()), plain(coinText(perHour)),
+			bars.add(new PickedPanel.Bar(day(s.start()) + " " + clock(s.start()), coinText(perHour),
 					perHour == null || top <= 0 ? 0 : perHour / top, () -> showSession(index)));
 		}
 		String first = day(pick.getLast().start());
 		String last = day(pick.getFirst().start());
 		return new PickedPanel.Data(pick.size() == 1 ? "1 session" : pick.size() + " sessions", first.equals(last) ? first : first + " to " + last,
 				"All time", rows, "Coins / h per session", bars, null,
-				buttons(pick), "Archived sessions leave the list, Stats, personal bests and the HUD. Nothing is deleted.");
+				buttons(pick), null);
 	}
 
 	private List<PickedPanel.Button> buttons(List<SessionSummary> pick) {
@@ -1807,10 +1810,6 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	private static boolean better(Double picked, Double other) {
 		return picked != null && other != null && picked > other;
-	}
-
-	private static String plain(String text) {
-		return ScreenParts.strip(text);
 	}
 
 	// half at 480 wide (display choice)
