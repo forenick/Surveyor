@@ -599,7 +599,6 @@ final class PbPanel {
 			row.child(arrow);
 			List<Component> tip = new ArrayList<>(List.of(Component.literal("§f" + key)));
 			if (extra != null) tip.add(Component.literal(extra));
-
 			applyTooltip(row, tip);
 			row.mouseDown().subscribe((event, doubleClick) -> {
 				open.run();

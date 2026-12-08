@@ -74,6 +74,7 @@ import dev.skysurveyor.screen.ModScreen;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.SummarySettings;
 import dev.skysurveyor.util.DataFolder;
+import dev.skysurveyor.util.Guard;
 import dev.skysurveyor.util.MissingNote;
 
 public final class LiveHud {
@@ -630,7 +631,8 @@ public final class LiveHud {
 		for (Prepared box : prepared) {
 			if (box.measured().looked()) looked.add(HudRenderer.drawn(box.box(), box.measured(), box.bounds()));
 		}
-		if (!looked.isEmpty()) look.paint(graphics, looked, null, true);
+		// own guard, a broken look leaves plain boxes
+		if (!looked.isEmpty()) Guard.run("hud look", () -> look.paint(graphics, looked, null, true));
 		for (Prepared box : prepared) HudRenderer.draw(graphics, client.font, box.box(), box.measured(), box.bounds());
 		if (!modScreen) drawToast(graphics, client, width, height);
 	}

@@ -104,7 +104,6 @@ final class PickedPanel {
 				trackBox.child(fill);
 				line.child(trackBox);
 				line.child(fixed(b.value(), values, true));
-				line.tooltip(Component.literal("§7Click to open it"));
 				ScreenParts.clickable(line, "picked bar", b.open());
 				body.child(line);
 			}

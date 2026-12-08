@@ -821,7 +821,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		panel.gap(4);
 		panel.child(wrapped("§fNo shafts yet"));
 		if (tab == Tab.STATS) {
-						panel.child(wrapped("§7Fills in from your first shaft."));
+			panel.child(wrapped("§7Fills in from your first shaft."));
 		} else {
 			panel.child(wrapped("§7Each shaft shows up here when you leave it."));
 		}
@@ -832,7 +832,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private void sessionStarted(FlowLayout content) {
 		FlowLayout panel = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		panel.gap(4);
-				panel.child(wrapped("§7Session started. It shows up here after your first shaft."));
+		panel.child(wrapped("§7Session started. It shows up here after your first shaft."));
 		long now = System.currentTimeMillis();
 		Journal.Session active = Surveyor.JOURNAL.activeSession(now);
 		List<MiningEntry> outside = active == null ? List.of() : mining.stream().filter(m -> m.sessionId() == active.id()).toList();
@@ -1572,7 +1572,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 				? List.of(Component.literal("§fHow coins are counted"),
 						Component.literal("§7Ironman: NPC sell prices"),
 						Component.literal("§7Gems as Fine, metal as Tungsten or Umber"),
-												Component.literal("§7Keys and campfires cost nothing"))
+						Component.literal("§7Keys and campfires cost nothing"))
 				: List.of(Component.literal("§fHow coins are counted"),
 						Component.literal("§7Gems as " + CoinBreakdown.gemTierName(settings)),
 						Component.literal("§7Metal as " + SettingsList.label(settings.metalTier())),
@@ -1581,7 +1581,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 						Component.literal("§7Keys and campfires " + switch (settings.ownMetal()) {
 							case CRAFT -> "crafted from your metal";
 							case DONT_COUNT -> "not counted";
-														default -> "at insta-buy";
+							default -> "at insta-buy";
 						}));
 		withTips(heading, ScreenParts.tips(how));
 		entry.savedKeys().forEach((key, count) -> detail.child(wrapped("§7" + count + " " + key + (count == 1 ? "" : "s") + " saved by Resourceful")));
@@ -2656,7 +2656,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			tip.add(Component.literal("§7Coins / h " + CoinBreakdown.coins(rate)));
 			tip.add(Component.literal("§7Coins " + coinText(coins) + " §7in " + Format.duration(worth.moneyMillis())));
 			if (session.breakMillis() > 0) tip.add(Component.literal("§8Breaks left out: " + Format.duration(session.breakMillis())));
-						tip.add(Component.literal("§7Shafts §f" + session.shafts()));
+			tip.add(Component.literal("§7Shafts §f" + session.shafts()));
 			bars.add(new BarChart.Bar(session, rate, Math.round(rate) < 0 ? BAR_RED : BAR_GOLD, tip));
 		}
 		String empty = priced ? "§8Needs a session of " + JournalStats.MIN_RATE_MILLIS / 60_000 + "+ minutes" : "§8No prices yet";
@@ -2775,7 +2775,6 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private static String minedGems(JournalEntry entry) {
 		return Format.decimal(entry.gems().fineEquivalent()) + " Fine " + entry.gems().gem();
 	}
-
 
 	private static FlowLayout column() {
 		FlowLayout column = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());

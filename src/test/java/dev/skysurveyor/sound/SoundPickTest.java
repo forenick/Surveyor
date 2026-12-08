@@ -9,6 +9,7 @@ import org.junit.jupiter.api.io.TempDir;
 import dev.skysurveyor.recorder.NameMask;
 import dev.skysurveyor.report.Scrub;
 import dev.skysurveyor.settings.Setting;
+import dev.skysurveyor.settings.Settings;
 import dev.skysurveyor.settings.SettingsList;
 import dev.skysurveyor.settings.SoundSettings;
 
@@ -101,5 +102,14 @@ class SoundPickTest {
 		assertTrue(out.contains("\"file:(custom)\""), out);
 		assertFalse(out.contains("nicks"), out);
 		assertTrue(out.contains("\"bell\""), out);
+	}
+
+	// review 12-08: reset all left them, and stayed grey w/ only a sound changed
+	@Test
+	void resetAllTakesTheSoundsToo() {
+		Settings own = Settings.DEFAULTS.withSounds(SoundSettings.DEFAULTS.withVolume(AlertSound.READY, 40));
+		assertFalse(SettingsList.allDefault(own));
+		assertEquals(SoundSettings.DEFAULTS, SettingsList.resetAll(own).sounds());
+		assertTrue(SettingsList.allDefault(SettingsList.resetAll(own)));
 	}
 }

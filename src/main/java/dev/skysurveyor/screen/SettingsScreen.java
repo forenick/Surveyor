@@ -1315,11 +1315,12 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			soundScroll = null;
 			filesInfo = false;
 			dropdown.toggle(this, speaker, this::soundPopup);
-			if (!dropdown.isOpen(this) || soundFiles != null) return;
+			if (!dropdown.isOpen(this)) return;
 			Minecraft client = Minecraft.getInstance();
 			Path folder = LiveSounds.folder(client);
-			// read off the render thread, list comes in when its there
+			// read off the render thread on every open, files dropped in since show up
 			CompletableFuture.supplyAsync(() -> SoundFiles.list(folder), Util.nonCriticalIoPool()).thenAcceptAsync(files -> {
+				if (files.equals(soundFiles)) return;
 				soundFiles = files;
 				if (dropdown.isOpen(this)) dropdown.refresh();
 			}, client);
@@ -1573,8 +1574,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 						speaker.icon(silent ? SPEAKER_OFF_ICON : SPEAKER_ICON);
 						speaker.active(active && t.get().test(settings));
 						String name = pick == null ? alertSound.fallback().label() : SoundPick.label(pick);
-						tips.put(speaker, split("§fSound: " + name + (silent ? "" : ", " + settings.sounds().volume(alertSound) + "%")
-								+ "\n§7Click to pick a sound and its volume"));
+						tips.put(speaker, split("§fSound: " + name + (silent ? "" : ", " + settings.sounds().volume(alertSound) + "%")));
 						if (!t.get().test(settings) && dropdown.isOpen(this)) dropdown.close();
 					}
 					if (swatch != null && pendingColor == null) {

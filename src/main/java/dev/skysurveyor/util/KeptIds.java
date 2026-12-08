@@ -74,6 +74,8 @@ public final class KeptIds {
 		if (!parsed.isJsonObject()) throw new JsonParseException("not an object");
 		JsonObject json = parsed.getAsJsonObject().deepCopy();
 		JsonElement list = json.remove(key);
+		// no list there = broken, moved aside instead of saved over
+		if (list != null && !list.isJsonArray()) throw new JsonParseException(key + " is not a list");
 		Set<Long> ids = new LinkedHashSet<>();
 		if (list != null && list.isJsonArray()) {
 			for (JsonElement item : list.getAsJsonArray()) {

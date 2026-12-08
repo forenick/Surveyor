@@ -63,6 +63,15 @@ class ArchivedTest {
 		}
 	}
 
+	// review 12-08: was read as none + saved over
+	@Test
+	void noListUnderTheKeyIsBroken(@TempDir Path dir) throws IOException {
+		Path file = dir.resolve(Archived.FILE);
+		Files.writeString(file, "{\"sessions\":\"123\"}");
+		assertSame(Archived.NONE, read(file));
+		assertFalse(Files.exists(file));
+	}
+
 	private static Archived read(Path file) {
 		return SmallFile.read(file, Archived::fromJson, Archived.NONE, "archived sessions");
 	}

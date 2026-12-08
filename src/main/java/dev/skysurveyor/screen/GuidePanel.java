@@ -1017,7 +1017,6 @@ final class GuidePanel {
 		head.child(label("§7" + (open ? "▼ " : "▶ ") + heading));
 		if (open) head.margins(Insets.bottom(2));
 		List<String> lines = new ArrayList<>(tip == null ? List.of("§f" + heading) : tip);
-
 		tip(head, lines);
 		head.mouseDown().subscribe((event, doubleClick) -> {
 			if (event.button() != 0) return false;

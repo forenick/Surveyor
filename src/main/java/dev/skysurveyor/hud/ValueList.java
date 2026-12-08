@@ -69,7 +69,7 @@ final class ValueList {
 		panel.mouseDown().subscribe((click, doubled) -> true);
 		FlowLayout head = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		head.child(label("§fValues"));
-				panel.child(head);
+		panel.child(head);
 
 		FlowLayout keys = UIContainers.ltrTextFlow(Sizing.fill(100), Sizing.content());
 		keys.gap(1);

@@ -57,6 +57,7 @@ import dev.skysurveyor.screen.PackButton;
 import dev.skysurveyor.screen.ScreenParts;
 import dev.skysurveyor.screen.Switch;
 import dev.skysurveyor.settings.SummarySettings;
+import dev.skysurveyor.util.Guard;
 
 import static dev.skysurveyor.hud.EditorParts.BUTTON;
 import static dev.skysurveyor.hud.EditorParts.CHOICE;
@@ -341,7 +342,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			drawn.put(box, bounds);
 			if (size.looked()) {
 				for (HudLook.Drawn d : looked) {
-					if (d.box() == box) HudRenderer.look().paint(graphics, looked, d, false);
+					if (d.box() == box) Guard.run("hud look", () -> HudRenderer.look().paint(graphics, looked, d, false));
 				}
 			}
 			HudRenderer.draw(graphics, font, box, size, bounds);
@@ -430,7 +431,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		blocked.addAll(tags);
 		List<String> all = new ArrayList<>();
 		if (hiddenLine != null) all.add("§e" + hiddenLine);
-				all.add(FEW_HINT);
+		all.add(FEW_HINT);
 		HudRenderer.Bounds spot = EditorLayers.freeSpot(blockWidth(all), blockHeight(all), width, height, blocked);
 		if (spot == null) spot = EditorLayers.cheapestSpot(blockWidth(all), blockHeight(all), width, height, blocked);
 		lines.addAll(all);
@@ -1099,7 +1100,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	private void buildToastPage(FlowLayout panel) {
 		panel.child(label("§fShaft toast"));
-				LabelComponent where = label("§7Style and time are in Settings, In a shaft.");
+		LabelComponent where = label("§7Style and time are in Settings, In a shaft.");
 		where.horizontalSizing(Sizing.fixed(inner()));
 		panel.child(where);
 	}

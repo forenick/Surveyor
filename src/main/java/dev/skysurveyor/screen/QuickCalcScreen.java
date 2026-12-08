@@ -386,11 +386,9 @@ public final class QuickCalcScreen extends BaseOwoScreen<FlowLayout> implements 
 					focusInput = true;
 					return true;
 				});
-				tip(row, "§7Click to bring it back");
 				answerPart.child(row);
 			}
 		}
-
 	}
 
 	// folded list keeps its parents, so up to root

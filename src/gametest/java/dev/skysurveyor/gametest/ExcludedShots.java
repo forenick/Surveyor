@@ -67,6 +67,8 @@ public class ExcludedShots implements FabricClientGameTest {
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			world.getConnection().waitForChunksRender();
 			parkCursor(context);
+			// rows found by start time, w/o by day it drops at scale 4. settings shots reset it off
+			context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withJournal(s.journal().withByDay(true))));
 			for (int i = 0; i < 200 && !context.computeOnClient(mc -> Surveyor.MONEY.canExclude(Surveyor.JOURNAL.entries().getLast())); i++) {
 				context.waitTicks(5);
 			}

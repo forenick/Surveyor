@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 0.29.0-alpha.22
+- Fixed Reset all leaving alert sounds and volumes as they were.
+- Fixed new sound files only showing after reopening Settings.
+- Fixed an error in the Christmas look hiding every HUD box.
+- Small tooltip text fixes.
+
 ### 0.29.0-alpha.21
 - Christmas look for HUD boxes: Snowfall (deep snow, icicles, a little tree) or Garland (pine garland, a bow and presents), with a snowy village along the bottom.
 - A snowman on your boxes. He hops, jumps between boxes, waves and throws snowballs.

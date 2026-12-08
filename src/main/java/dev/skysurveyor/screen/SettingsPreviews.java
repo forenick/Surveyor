@@ -30,6 +30,7 @@ import dev.skysurveyor.settings.Settings;
 import dev.skysurveyor.settings.SettingsList.Preview;
 import dev.skysurveyor.settings.SummarySettings;
 import dev.skysurveyor.settings.TitleSettings;
+import dev.skysurveyor.util.Guard;
 
 
 // help pane, drawn w/ the real renderers and made up numbers
@@ -210,7 +211,7 @@ final class SettingsPreviews {
 		out.add(new Drawn(Math.min(width, widest + 16), height, (graphics, x, top) -> {
 			int[][] at = new int[2][];
 			for (int i = 0; i < 2; i++) at[i] = new int[] { x + rects[i][0], top + rects[i][1], rects[i][2], rects[i][3] };
-			if (on) Surveyor.LOOKS.preview(graphics, looks, at);
+			if (on) Guard.run("looks preview", () -> Surveyor.LOOKS.preview(graphics, looks, at));
 			for (int i = 0; i < 2; i++) {
 				if (!on) graphics.fill(at[i][0], at[i][1], at[i][0] + at[i][2], at[i][1] + at[i][3], 0x80000000);
 				for (int r = 0; r < LOOK_ROWS[i].length; r++) {

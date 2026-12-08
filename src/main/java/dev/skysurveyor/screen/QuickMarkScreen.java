@@ -75,7 +75,6 @@ public final class QuickMarkScreen extends BaseOwoScreen<FlowLayout> implements 
 		buttons.child(button("Wrong number", b -> mark("wrong number")));
 		buttons.child(button("Note", b -> mark("note")));
 		panel.child(buttons);
-
 		root.child(panel);
 	}
 
