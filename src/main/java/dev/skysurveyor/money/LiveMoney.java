@@ -152,20 +152,6 @@ public final class LiveMoney {
 		run(() -> ExcludedFile.write(file, now));
 	}
 
-	// money sums: null for an excluded shaft. its own coins stay value()
-	public ShaftValue counted(JournalEntry entry) {
-		return excluded.has(entry) ? null : value(entry);
-	}
-
-	public ShaftValue countedUntaxed(JournalEntry entry) {
-		return excluded.has(entry) ? null : untaxed(entry);
-	}
-
-	// uncached, any thread
-	public ShaftValue computeCounted(JournalEntry entry) {
-		return excluded.has(entry) ? null : compute(entry);
-	}
-
 	public void refresh() {
 		if (feed == null || !refreshing.compareAndSet(false, true)) return;
 		run(() -> {
@@ -276,23 +262,24 @@ public final class LiveMoney {
 	}
 
 	// null = no prices yet. saved entries only, cached
+	// = valuer().value, gametest ScreenShots still calls it
 	public ShaftValue value(JournalEntry entry) {
 		return cached(values, entry, e -> compute(e, settings()));
 	}
 
 	// cached
-	public ShaftValue untaxed(JournalEntry entry) {
+	private ShaftValue untaxed(JournalEntry entry) {
 		MoneySettings untaxed = untaxedSettings();
 		return untaxed == null ? value(entry) : cached(untaxedValues, entry, e -> compute(e, untaxed));
 	}
 
-	public List<ShaftValue.Line> untaxedLines(MiningEntry entry) {
+	private List<ShaftValue.Line> untaxedLines(MiningEntry entry) {
 		MoneySettings untaxed = untaxedSettings();
 		return untaxed == null ? lines(entry) : cached(untaxedMining, entry, e -> computeLines(e, untaxed));
 	}
 
 	// false = no tax line
-	public boolean taxed() {
+	private boolean taxed() {
 		return untaxedSettings() != null;
 	}
 
@@ -321,27 +308,8 @@ public final class LiveMoney {
 	}
 
 	// null = no prices yet. saved entries only, cached
-	public Double value(MiningEntry entry) {
-		return total(lines(entry));
-	}
-
-	// null = no prices yet. saved entries only, cached
-	public List<ShaftValue.Line> lines(MiningEntry entry) {
+	private List<ShaftValue.Line> lines(MiningEntry entry) {
 		return cached(miningValues, entry, e -> computeLines(e, settings()));
-	}
-
-	// uncached, any thread
-	public Double compute(MiningEntry entry) {
-		return total(computeLines(entry, settings()));
-	}
-
-	// uncached, any thread
-	public List<ShaftValue.Line> computeLines(MiningEntry entry) {
-		return computeLines(entry, settings());
-	}
-
-	private static Double total(List<ShaftValue.Line> lines) {
-		return lines == null ? null : MiningValue.total(lines);
 	}
 
 	private List<ShaftValue.Line> computeLines(MiningEntry entry, MoneySettings settings) {
@@ -360,8 +328,7 @@ public final class LiveMoney {
 		return liveValue;
 	}
 
-	// uncached, any thread
-	public ShaftValue compute(JournalEntry entry) {
+	private ShaftValue compute(JournalEntry entry) {
 		return compute(entry, settings());
 	}
 

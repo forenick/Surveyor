@@ -97,7 +97,7 @@ public final class LiveChecks {
 		if (newest == null) return 0;
 		int count = 0;
 		for (JournalEntry entry : newest.entries()) {
-			ShaftValue value = Surveyor.MONEY.value(entry);
+			ShaftValue value = Surveyor.MONEY.valuer().value(entry);
 			if (value != null) count += value.unpriced().size();
 		}
 		return count;

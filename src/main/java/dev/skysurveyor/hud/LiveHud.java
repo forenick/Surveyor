@@ -185,7 +185,7 @@ public final class LiveHud {
 		this.settings = settings;
 		sums = new HudSums(new HudSums.Journal(journal::entryCount, journal::firstEntry, journal::entries, journal::miningCount,
 				journal::firstMining, journal::mining, journal::breakCount, journal::breaks),
-				new HudSums.Money(money::value, money::lines, money::compute, money::computeLines, money::excluded), sumsIo,
+				new HudSums.Money(money::valuer, money::freshValuer, money::excluded), sumsIo,
 				task -> Minecraft.getInstance().execute(task));
 	}
 
@@ -344,7 +344,7 @@ public final class LiveHud {
 				lastShaft = Totals.of(List.of(lastEntry), patterns);
 			}
 		}
-		if (lastEntry != last || revalue) lastShaftCoins = lastEntry == null ? null : MoneyStats.net(money.value(lastEntry));
+		if (lastEntry != last || revalue) lastShaftCoins = lastEntry == null ? null : money.valuer().net(lastEntry);
 		sums.update(changes);
 		int miningCount = journal.miningCount();
 		if (newSession || miningCount != outsideCount || journal.firstMining() != outsideFirst) {
@@ -487,7 +487,7 @@ public final class LiveHud {
 			data.drops(HudValue.Range.SHAFT, shaftDrops.get(() -> {
 				DropList.Lines in = new DropList.Lines();
 				if (shaft != null) in.shaft(live);
-				else if (lastEntry != null) in.shaft(money.value(lastEntry));
+				else if (lastEntry != null) in.shaft(money.valuer().value(lastEntry));
 				return list(in);
 			}, shaft, live, lastEntry, changes));
 		}

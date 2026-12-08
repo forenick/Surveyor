@@ -87,8 +87,8 @@ class HudLiveMoneyTest {
 			JournalEntry inside, Excluded excluded, List<JournalEntry> all, List<MiningEntry> allMining) {
 		HudSums sums = new HudSums(new HudSums.Journal(all::size, () -> all.isEmpty() ? null : all.getFirst(), from -> all.subList(from, all.size()),
 				allMining::size, () -> allMining.isEmpty() ? null : allMining.getFirst(), from -> allMining.subList(from, allMining.size()), () -> 0,
-				List::of), new HudSums.Money(HudLiveMoneyTest::value, HudLiveMoneyTest::lines, HudLiveMoneyTest::value, HudLiveMoneyTest::lines,
-						() -> excluded), Runnable::run, Runnable::run);
+				List::of), new HudSums.Money(() -> Valuer.of(HudLiveMoneyTest::value, HudLiveMoneyTest::lines),
+						() -> Valuer.of(HudLiveMoneyTest::value, HudLiveMoneyTest::lines), () -> excluded), Runnable::run, Runnable::run);
 		sums.update(1);
 		HudSums.AllTime coins = sums.allTime();
 		ShaftValue live = inside == null ? null : value(inside);

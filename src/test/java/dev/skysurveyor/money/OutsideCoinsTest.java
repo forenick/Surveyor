@@ -91,27 +91,24 @@ class OutsideCoinsTest {
 		return entry;
 	}
 
+	// its coins in SessionMoneyTest.plainSessionAsBefore
 	@Test
-	void recordedHourCountsOutsideCoins() {
+	void recordedHourKeepsItsOwnMining() {
 		List<JournalEntry> entries = List.of(shaft(START + 60_000, 60_000, 30_000_000), shaft(LAST_EXIT - 600_000, 600_000, 25_580_000));
 		List<MiningEntry> mining = List.of(outside(START, START + 30_000, 24_090_000), outside(START, LAST_EXIT - 600_000, 1_690_000),
 				outside(9, 10, 5_000_000));
 		SessionSummary session = JournalStats.sessions(entries, mining, List.of()).getFirst();
 		assertEquals(2, session.mining().size(), "other sessions mining left out");
 		assertEquals(LAST_EXIT, session.end());
-		assertEquals(55_580_000, MoneyStats.coins(session.entries(), shafts::get), 1e-6);
-		assertEquals(81_360_000, MoneyStats.session(session, shafts::get, outside::get), 1e-6);
-		// 81.4M and 71.6M / h in the design doc
-		assertEquals(71_560_225, MoneyStats.perHour(session, shafts::get, outside::get), 1);
 	}
 
+	// its coins / h in SessionMoneyTest.miningAfterTheLastShaftCounts
 	@Test
 	void sessionEndsAtItsLastActivity() {
 		List<JournalEntry> entries = List.of(shaft(START + 60_000, 60_000, 30_000_000), shaft(LAST_EXIT - 600_000, 600_000, 25_580_000));
 		List<MiningEntry> mining = List.of(outside(START, START + 30_000, 24_090_000), outside(START, LAST_EXIT + 600_000, 2_000_000));
 		SessionSummary session = JournalStats.sessions(entries, mining, List.of()).getFirst();
 		assertEquals(LAST_EXIT + 600_000, session.end(), "tunnels after the last shaft count w/ their time");
-		assertEquals(81_670_000 * 3_600_000.0 / (LAST_EXIT + 600_000 - START), MoneyStats.perHour(session, shafts::get, outside::get), 1e-3);
 		assertEquals(LAST_EXIT + 600_000 - START, JournalStats.allTime(entries, mining, List.of()).timeMillis());
 		assertEquals(LAST_EXIT - START, JournalStats.allTime(entries).timeMillis(), "w/o mining like before");
 	}

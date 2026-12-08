@@ -71,13 +71,13 @@ class HudSumsTest {
 		int computedLines;
 
 		HudSums.Money sums() {
-			return new HudSums.Money(e -> valueOf(e, settings), m -> linesOf(m, settings), e -> {
+			return new HudSums.Money(() -> Valuer.of(e -> valueOf(e, settings), m -> linesOf(m, settings)), () -> Valuer.of(e -> {
 				computed++;
 				return valueOf(e, settings);
 			}, m -> {
 				computedLines++;
 				return linesOf(m, settings);
-			}, () -> excluded);
+			}), () -> excluded);
 		}
 	}
 
@@ -87,6 +87,13 @@ class HudSumsTest {
 
 	private static List<ShaftValue.Line> linesOf(MiningEntry entry, MoneySettings settings) {
 		return MiningValue.lines(entry, ShaftValue.layered(entry.prices(), id -> null), settings, IDS, PATTERNS);
+	}
+
+	// null = none has a value, in list order like the old sums
+	private static <T> Double sum(List<T> list, Function<T, Double> values) {
+		Double total = null;
+		for (T item : list) total = MoneyStats.plus(total, values.apply(item));
+		return total;
 	}
 
 	private static Double outsideTotal(MiningEntry entry, MoneySettings settings) {
@@ -112,8 +119,8 @@ class HudSumsTest {
 
 			Function<JournalEntry, ShaftValue> value = e -> valueOf(e, settings);
 			assertNotNull(all.worth().shafts());
-			assertEquals(MoneyStats.coins(entries, value), all.worth().shafts());
-			assertEquals(MoneyStats.outside(mining, m -> outsideTotal(m, settings)), all.worth().outside());
+			assertEquals(sum(entries, e -> MoneyStats.net(value.apply(e))), all.worth().shafts());
+			assertEquals(sum(mining, m -> outsideTotal(m, settings)), all.worth().outside());
 			assertEquals(entries.size(), all.shafts());
 
 			DropList.Lines shafts = new DropList.Lines();
@@ -182,7 +189,7 @@ class HudSumsTest {
 		journal.shafts.addAll(entries);
 		journal.outside.addAll(mining);
 		sums.update(1);
-		assertEquals(MoneyStats.coins(entries, e -> valueOf(e, MoneySettings.DEFAULTS)), sums.allTime().worth().shafts());
+		assertEquals(sum(entries, e -> MoneyStats.net(valueOf(e, MoneySettings.DEFAULTS))), sums.allTime().worth().shafts());
 	}
 
 	// excluded: out of all-time coins + drops (still adding up) + money pbs, back again = as before

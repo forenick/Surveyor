@@ -71,10 +71,10 @@ public class ExcludedShots implements FabricClientGameTest {
 			}
 			SessionSummary session = biggestSession(context);
 			// most coins, so the change shows
-			JournalEntry entry = context.computeOnClient(mc -> session.entries().stream().filter(e -> Surveyor.MONEY.value(e) != null)
-					.max(Comparator.comparingDouble(e -> Surveyor.MONEY.value(e).net())).orElseThrow());
+			JournalEntry entry = context.computeOnClient(mc -> session.entries().stream().filter(e -> Surveyor.MONEY.valuer().value(e) != null)
+					.max(Comparator.comparingDouble(e -> Surveyor.MONEY.valuer().value(e).net())).orElseThrow());
 			// its coin cell finds the row, the time column drops on narrow screens
-			String at = context.computeOnClient(mc -> ChatFormatting.stripFormatting(CoinBreakdown.coins(Surveyor.MONEY.value(entry).net())));
+			String at = context.computeOnClient(mc -> ChatFormatting.stripFormatting(CoinBreakdown.coins(Surveyor.MONEY.valuer().value(entry).net())));
 			System.out.println("[excluded] shaft " + entry.shaftId() + " entered " + clock(entry.enteredAt()) + ", own coins " + at);
 			HudLayout layout = context.computeOnClient(mc -> Surveyor.HUD.layout());
 

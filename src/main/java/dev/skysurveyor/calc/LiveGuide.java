@@ -203,12 +203,12 @@ public final class LiveGuide {
 		// containsKey bc null is kept too
 		GuideRun.Result run = GuideRun.run(s.entries(), s.mining(), s.breaks(), s.setup(), entry -> {
 			if (values.containsKey(entry)) return values.get(entry);
-			ShaftValue value = money.compute(entry);
+			ShaftValue value = money.freshValuer().value(entry);
 			values.put(entry, value);
 			return value;
 		}, entry -> {
 			if (outside.containsKey(entry)) return outside.get(entry);
-			Double value = money.compute(entry);
+			Double value = money.freshValuer().total(entry);
 			outside.put(entry, value);
 			return value;
 		}, rules);
@@ -219,7 +219,7 @@ public final class LiveGuide {
 		Set<String> measured = s.entries().stream().filter(e -> Learner.mined(e, GameData.defaults())).map(JournalEntry::shaftType)
 				.collect(Collectors.toUnmodifiableSet());
 		// not all in values yet, the learner only prices the range
-		return new Built(numbers, guide, PastShafts.check(s.entries(), entry -> values.computeIfAbsent(entry, money::compute), guide, numbers,
+		return new Built(numbers, guide, PastShafts.check(s.entries(), entry -> values.computeIfAbsent(entry, e -> money.freshValuer().value(e)), guide, numbers,
 				GameData.defaults()), measured, progress, FreezeClock.prior(s.entries()), s.setup(),
 				new Read(s.entries().size(), s.mining().size(), s.breaks().size()));
 	}

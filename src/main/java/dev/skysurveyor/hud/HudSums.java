@@ -8,7 +8,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.function.BiConsumer;
-import java.util.function.Function;
 import java.util.function.IntFunction;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
@@ -39,11 +38,9 @@ public final class HudSums {
 			IntSupplier breakCount, Supplier<List<BreakEntry>> breaks) {
 	}
 
-	// value + lines on the client thread, cached. compute + computeLines uncached, any thread
+	// valuer cached, client thread only. fresh uncached, any thread
 	// shaft own values, excluded ones are taken out here
-	public record Money(Function<JournalEntry, ShaftValue> value, Function<MiningEntry, List<ShaftValue.Line>> lines,
-			Function<JournalEntry, ShaftValue> compute, Function<MiningEntry, List<ShaftValue.Line>> computeLines,
-			Supplier<Excluded> excluded) {
+	public record Money(Supplier<Valuer> valuer, Supplier<Valuer> fresh, Supplier<Excluded> excluded) {
 	}
 
 	// worth = SessionMoney.allTime, coins null = no prices or not summed yet. lines null = not summed yet
@@ -137,7 +134,7 @@ public final class HudSums {
 		if (allTime.shafts >= shafts && allTime.mining >= mining) return;
 		List<JournalEntry> newShafts = allTime.shafts < shafts ? journal.from().apply(allTime.shafts) : List.of();
 		List<MiningEntry> newMining = allTime.mining < mining ? journal.miningFrom().apply(allTime.mining) : List.of();
-		allTime = allTime.plus(sum(newShafts, newMining, money.value(), money.lines(), money.excluded().get(), new IdentityHashMap<>(),
+		allTime = allTime.plus(sum(newShafts, newMining, money.valuer().get(), money.excluded().get(), new IdentityHashMap<>(),
 				new IdentityHashMap<>()));
 	}
 
@@ -146,23 +143,22 @@ public final class HudSums {
 		nets.clear();
 		outsideNets.clear();
 		valuedAt = changes;
-		return sum(shafts, mining, money.compute(), money.computeLines(), money.excluded().get(), nets, outsideNets);
+		return sum(shafts, mining, money.fresh().get(), money.excluded().get(), nets, outsideNets);
 	}
 
 	// each entry valued once, its net kept in nets + outside, the worth sums those
-	private static AllTime sum(List<JournalEntry> shafts, List<MiningEntry> mining, Function<JournalEntry, ShaftValue> value,
-			Function<MiningEntry, List<ShaftValue.Line>> lines, Excluded excluded, Map<JournalEntry, Double> nets,
-			Map<MiningEntry, Double> outside) {
+	private static AllTime sum(List<JournalEntry> shafts, List<MiningEntry> mining, Valuer valuer, Excluded excluded,
+			Map<JournalEntry, Double> nets, Map<MiningEntry, Double> outside) {
 		SessionMoney money = new SessionMoney(Valuer.ofNets(nets::get, outside::get), excluded);
 		DropList.Lines shaftLines = new DropList.Lines();
 		for (JournalEntry entry : money.inMoney(shafts)) {
-			ShaftValue v = value.apply(entry);
+			ShaftValue v = valuer.value(entry);
 			nets.put(entry, MoneyStats.net(v));
 			shaftLines.shaft(v);
 		}
 		DropList.Lines outsideLines = new DropList.Lines();
 		for (MiningEntry entry : money.allTimeMining(mining)) {
-			List<ShaftValue.Line> l = lines.apply(entry);
+			List<ShaftValue.Line> l = valuer.lines(entry);
 			outside.put(entry, total(l));
 			outsideLines.outside(l);
 		}
@@ -235,12 +231,12 @@ public final class HudSums {
 
 	// io thread, null = no prices
 	private Double net(JournalEntry entry) {
-		if (!nets.containsKey(entry)) nets.put(entry, MoneyStats.net(money.compute().apply(entry)));
+		if (!nets.containsKey(entry)) nets.put(entry, money.fresh().get().net(entry));
 		return nets.get(entry);
 	}
 
 	private Double outsideNet(MiningEntry entry) {
-		if (!outsideNets.containsKey(entry)) outsideNets.put(entry, total(money.computeLines().apply(entry)));
+		if (!outsideNets.containsKey(entry)) outsideNets.put(entry, money.fresh().get().total(entry));
 		return outsideNets.get(entry);
 	}
 

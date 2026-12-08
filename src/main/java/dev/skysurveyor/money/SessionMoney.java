@@ -53,7 +53,8 @@ public final class SessionMoney {
 
 	// shafts in the money, f.e. whose lines a drops line shows
 	public List<JournalEntry> inMoney(List<JournalEntry> entries) {
-		return excluded.counted(entries);
+		if (excluded.isEmpty()) return entries;
+		return entries.stream().filter(entry -> !excluded.has(entry)).toList();
 	}
 
 	// hud all time, the one rule slice 5 swaps for what stats shows + the running session:
@@ -124,7 +125,7 @@ public final class SessionMoney {
 	}
 
 	// excluded time inside not already a break or pause, else a pause in one counts twice
-	static long offMillis(Excluded excluded, long start, List<JournalEntry> entries, List<BreakEntry> breaks, long until) {
+	private static long offMillis(Excluded excluded, long start, List<JournalEntry> entries, List<BreakEntry> breaks, long until) {
 		if (excluded.isEmpty()) return 0;
 		List<BreakEntry> all = new ArrayList<>(breaks);
 		for (JournalEntry entry : entries) {

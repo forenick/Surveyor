@@ -237,13 +237,13 @@ public final class LiveJournal {
 		if (show.chat()) {
 			Guard.run("chat summary", () -> {
 				var chat = Minecraft.getInstance().gui.hud.getChat();
-				for (String line : SummaryText.lines(entry, run.session(), money.value(entry), money.settings())) {
+				for (String line : SummaryText.lines(entry, run.session(), money.valuer().value(entry), money.settings())) {
 					chat.addClientSystemMessage(Component.literal(line));
 				}
 			});
 		}
 		if (show.toast()) {
-			Guard.run("toast", () -> toasts.accept(ToastText.of(entry, run.session(), money.value(entry), money.settings().isIronman())));
+			Guard.run("toast", () -> toasts.accept(ToastText.of(entry, run.session(), money.valuer().value(entry), money.settings().isIronman())));
 		}
 	}
 }

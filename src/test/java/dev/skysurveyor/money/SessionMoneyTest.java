@@ -1,13 +1,24 @@
 package dev.skysurveyor.money;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import dev.skysurveyor.OldSaves;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.EntryBuilder;
@@ -15,8 +26,10 @@ import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.MiningEntry;
+import dev.skysurveyor.journal.PersonalBests;
 import dev.skysurveyor.money.ShaftValue.Line;
 import dev.skysurveyor.money.ShaftValue.Part;
+import dev.skysurveyor.report.SessionView;
 import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.settings.MoneySettings.Crystals;
 import dev.skysurveyor.settings.MoneySettings.GemTier;
@@ -25,7 +38,11 @@ import dev.skysurveyor.settings.MoneySettings.OldShafts;
 import dev.skysurveyor.settings.MoneySettings.SellPrice;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SessionMoneyTest {
 	private static final TextPatterns PATTERNS = TextPatterns.defaults();
@@ -108,13 +125,9 @@ class SessionMoneyTest {
 		assertEquals(RATE - 600_000, worth.moneyMillis());
 		assertEquals(600_000, worth.excludedMillis());
 		assertEquals(55_780_000 * 3_600_000.0 / (RATE - 600_000), worth.perHour(), 1e-3);
-		// old paths
-		assertEquals(excluded.moneyMillis(session), worth.moneyMillis());
-		assertEquals(excluded.perHour(session, worth.coins()), worth.perHour(), 1e-6);
-		assertEquals(MoneyStats.session(session, excluded.counted(shafts::get), outside::get), worth.coins(), 1e-6);
 	}
 
-	// review 12-07, ExcludedTest.pauseInsideCountsOnce
+	// review 12-07
 	@Test
 	void pauseInsideAnExcludedShaftCountsOnce() {
 		Excluded out = Excluded.of(Set.of(LAST_EXIT - 600_000));
@@ -173,6 +186,28 @@ class SessionMoneyTest {
 		assertEquals(1_500_000, worth.coins(), 1e-6);
 		assertNull(worth.perHour());
 		assertNull(worth.outsidePerHour());
+	}
+
+	// MoneyStatsTest: 5M over 9 min, start to the last shafts end
+	@Test
+	void rateRunsToTheLastShaftsEnd() {
+		List<JournalEntry> entries = new ArrayList<>();
+		for (int i = 0; i < 5; i++) entries.add(shaft(0, "JASP_1", i * 120_000L, 60_000, 1_000_000.0));
+		Worth worth = new SessionMoney(nets, Excluded.NONE).of(JournalStats.sessions(entries).getFirst());
+		assertEquals(540_000, worth.moneyMillis());
+		assertEquals(5_000_000 * 60 / 9.0, worth.perHour(), 1e-6);
+	}
+
+	// OutsideCoinsTest.sessionEndsAtItsLastActivity: tunnels after the last shaft count w/ their time
+	@Test
+	void miningAfterTheLastShaftCounts() {
+		JournalEntry first = shaft(START, "JASP_1", START + 60_000, 60_000, 30_000_000.0);
+		JournalEntry last = shaft(START, "JADE_1", LAST_EXIT - 600_000, 600_000, 25_580_000.0);
+		List<MiningEntry> mining = List.of(outside(START, START + 30_000, 24_090_000), outside(START, LAST_EXIT + 600_000, 2_000_000));
+		Worth worth = new SessionMoney(nets, Excluded.NONE).of(JournalStats.sessions(List.of(first, last), mining, List.of()).getFirst());
+		assertEquals(LAST_EXIT + 600_000 - START, worth.moneyMillis());
+		assertEquals(81_670_000, worth.coins(), 1e-6);
+		assertEquals(81_670_000 * 3_600_000.0 / (LAST_EXIT + 600_000 - START), worth.perHour(), 1e-3);
 	}
 
 	// OutsideCoinsTest.taxLineAddsUpToBeforeTax: 11 fine jade 990k, 2 glossy 100k, 100 glacite 800
@@ -235,7 +270,7 @@ class SessionMoneyTest {
 		assertEquals(a.rateMillis() + b.rateMillis(), range.rateMillis());
 		assertEquals(2, range.counted());
 		assertEquals(1, range.excluded());
-		assertEquals(excluded.moneyMillis(List.of(first, second)), range.moneyMillis());
+		assertEquals(RATE - 600_000 + second.rateMillis(), range.moneyMillis());
 		assertEquals(Worth.NONE, money.of(List.of()));
 	}
 
@@ -284,7 +319,7 @@ class SessionMoneyTest {
 		assertEquals(600_000, worth.rateMillis());
 		assertEquals(54_090_000 * 6.0, worth.perHour(), 1e-3);
 		SessionSummary saved = new SessionSummary(START, List.of(first), mining, List.of());
-		assertEquals(Excluded.NONE.moneyMillis(saved, now), worth.moneyMillis());
+		assertEquals(saved.rateMillis(now), worth.moneyMillis());
 
 		// a pause going on now
 		Worth paused = money.live(START, List.of(first), mining, List.of(pause(START + 300_000, now)), now, null);
@@ -295,7 +330,7 @@ class SessionMoneyTest {
 		Worth less = new SessionMoney(nets, out).live(START, List.of(first), mining, List.of(), now, null);
 		assertEquals(24_090_000, less.coins(), 1e-6);
 		assertEquals(540_000, less.moneyMillis());
-		assertEquals(out.moneyMillis(saved, now), less.moneyMillis());
+		assertEquals(saved.rateMillis(now) - first.durationMillis(), less.moneyMillis());
 	}
 
 	@Test
@@ -336,5 +371,169 @@ class SessionMoneyTest {
 		assertEquals(0, worth.rateMillis());
 		assertEquals(List.of(jasper), money.inMoney(session.entries()));
 		assertEquals(mining, money.allTimeMining(mining));
+	}
+
+	// real journal, saved prices only (0.28.0-alpha.4), from ExcludedTest
+	private static final ItemIds REAL_IDS = ItemIds.bundled(Map.of());
+	private static final Valuer REAL = Valuer.of(SessionMoneyTest::real, SessionMoneyTest::realLines);
+	private static final Gson GSON = new Gson();
+	private static List<JournalEntry> entries;
+	private static List<SessionSummary> sessions;
+
+	@BeforeAll
+	static void read() throws IOException {
+		Path dir = OldSaves.ROOT.resolve("0.28.0-alpha.4");
+		entries = jsonLines(dir.resolve("journal.jsonl"), JournalEntry.class);
+		sessions = JournalStats.sessions(entries, jsonLines(dir.resolve("mining.jsonl"), MiningEntry.class),
+				jsonLines(dir.resolve("breaks.jsonl"), BreakEntry.class));
+	}
+
+	private static <T> List<T> jsonLines(Path file, Class<T> type) throws IOException {
+		return Files.readAllLines(file, StandardCharsets.UTF_8).stream().filter(l -> !l.isBlank()).map(l -> GSON.fromJson(l, type)).toList();
+	}
+
+	private static ShaftValue real(JournalEntry entry) {
+		return ShaftValue.of(entry, ShaftValue.layered(entry.prices(), id -> null), MoneySettings.DEFAULTS, REAL_IDS, PATTERNS);
+	}
+
+	private static List<Line> realLines(MiningEntry entry) {
+		return MiningValue.lines(entry, ShaftValue.layered(entry.prices(), id -> null), MoneySettings.DEFAULTS, REAL_IDS, PATTERNS);
+	}
+
+	private static Double realNet(JournalEntry entry) {
+		return MoneyStats.net(real(entry));
+	}
+
+	// longest session w/ 3+ priced shafts
+	private static SessionSummary realSession() {
+		return sessions.stream().filter(s -> s.entries().stream().filter(e -> realNet(e) != null).count() >= 3)
+				.max(Comparator.comparingLong(SessionSummary::rateMillis)).orElseThrow();
+	}
+
+	private static JournalEntry priced(SessionSummary session) {
+		return session.entries().stream().filter(e -> realNet(e) != null && Math.abs(realNet(e)) > 1).findFirst().orElseThrow();
+	}
+
+	@Test
+	void realSessionLosesExactlyItsNet() {
+		SessionSummary session = realSession();
+		JournalEntry out = priced(session);
+		SessionMoney plain = new SessionMoney(REAL, Excluded.NONE);
+		SessionMoney less = new SessionMoney(REAL, Excluded.NONE.toggle(out));
+		assertEquals(plain.of(session).coins() - realNet(out), less.of(session).coins(), 1e-6);
+
+		MoneyStats all = plain.breakdown(entries, List.of());
+		MoneyStats fewer = less.breakdown(entries, List.of());
+		assertEquals(all.coins() - realNet(out), fewer.coins(), 1e-6);
+		assertEquals(all.valued() - 1, fewer.valued());
+		// own coins stay
+		assertNull(less.shaft(out));
+		assertEquals(realNet(out), REAL.net(out));
+	}
+
+	@Test
+	void realCoinRateUsesTheShorterTime() {
+		SessionSummary session = realSession();
+		JournalEntry out = priced(session);
+		Excluded excluded = Excluded.NONE.toggle(out);
+		Worth worth = new SessionMoney(REAL, excluded).of(session);
+		assertEquals(session.rateMillis() - out.durationMillis(), worth.moneyMillis());
+		assertEquals(session.rateMillis(), new SessionMoney(REAL, Excluded.NONE).of(session).moneyMillis());
+		assertEquals(worth.coins() * 3_600_000 / (session.rateMillis() - out.durationMillis()), worth.perHour(), 1e-6);
+
+		JsonObject before = SessionView.of(session, REAL, ZoneId.of("UTC")).view().getAsJsonObject("session");
+		JsonObject after = SessionView.of(session, REAL, excluded, ZoneId.of("UTC")).view().getAsJsonObject("session");
+		// time, shafts, corpses etc keep the shaft
+		for (String key : List.of("shafts", "mined", "lengthMillis", "breakMillis", "rateMillis", "powder", "lapisLooted", "avgSpawnMillis",
+				"shaftsPerHour", "outsideCoins")) {
+			assertEquals(before.get(key), after.get(key), key);
+		}
+		assertEquals(before.get("coins").getAsDouble() - realNet(out), after.get("coins").getAsDouble(), 1e-3);
+		assertEquals(after.get("coins").getAsDouble() * 3_600_000 / worth.moneyMillis(), after.get("coinsPerHour").getAsDouble(), 1e-3);
+		assertEquals(1, after.get("excluded").getAsInt());
+		assertFalse(before.has("excluded"));
+	}
+
+	@Test
+	void realEveryShaftOutNeverBelowZero() {
+		SessionSummary session = realSession();
+		Excluded all = Excluded.of(Set.copyOf(session.entries().stream().map(JournalEntry::enteredAt).toList()));
+		Worth worth = new SessionMoney(REAL, all).of(session);
+		assertTrue(worth.moneyMillis() >= 0);
+		// all out = no coins, not 0
+		assertNull(worth.shafts());
+	}
+
+	@Test
+	void realCoinPbsSkipIt() {
+		SessionMoney plain = new SessionMoney(REAL, Excluded.NONE);
+		PersonalBests.Def coins = new PersonalBests.Def("shaft_coins", null, null, null);
+		PersonalBests.Def corpses = new PersonalBests.Def("shaft_corpses", null, null, null);
+		PersonalBests.Def rate = new PersonalBests.Def("session_coin_rate", null, null, null);
+		PersonalBests.Result best = PersonalBests.best(coins, entries, sessions, plain);
+		assertNotNull(best.entry());
+		Excluded excluded = Excluded.NONE.toggle(best.entry());
+		SessionMoney less = new SessionMoney(REAL, excluded);
+		PersonalBests.Result next = PersonalBests.best(coins, entries, sessions, less);
+		assertTrue(next.value() < best.value());
+		double second = entries.stream().filter(e -> e != best.entry() && realNet(e) != null).mapToDouble(SessionMoneyTest::realNet).max()
+				.orElseThrow();
+		assertEquals(second, next.value(), 1e-6);
+		assertEquals(PersonalBests.best(corpses, entries, sessions, plain), PersonalBests.best(corpses, entries, sessions, less));
+
+		// session coin rate: w/o its coins, over the shorter time
+		SessionSummary session = sessions.stream().filter(s -> s.entries().contains(best.entry())).findFirst().orElseThrow();
+		Double shaftCoins = null;
+		for (JournalEntry entry : session.entries()) if (entry != best.entry()) shaftCoins = MoneyStats.plus(shaftCoins, realNet(entry));
+		Double outsideCoins = null;
+		for (MiningEntry entry : session.mining()) outsideCoins = MoneyStats.plus(outsideCoins, REAL.total(entry));
+		Double total = MoneyStats.plus(shaftCoins, outsideCoins);
+		Double expected = session.shafts() < JournalStats.MIN_SHAFTS_FOR_RATE_RECORD ? null
+				: JournalStats.perHour(total, session.rateMillis() - best.entry().durationMillis());
+		Double got = PersonalBests.best(rate, entries, List.of(session), less).value();
+		assertEquals(expected, got);
+	}
+
+	@Test
+	void realToggleBackRestoresEverything() {
+		SessionSummary session = realSession();
+		JournalEntry out = priced(session);
+		Excluded back = Excluded.NONE.toggle(out).toggle(out);
+		Worth worth = new SessionMoney(REAL, back).of(session);
+		assertEquals(new SessionMoney(REAL, Excluded.NONE).of(session), worth);
+		assertEquals(session.rateMillis(), worth.moneyMillis());
+		assertEquals(SessionView.of(session, REAL, ZoneId.of("UTC")).view(), SessionView.of(session, REAL, back, ZoneId.of("UTC")).view());
+	}
+
+	// nothing excluded: every old save's numbers as before
+	@Test
+	void oldSavesUnchangedWithNoneExcluded() throws IOException {
+		SessionMoney none = new SessionMoney(REAL, Excluded.NONE);
+		int checked = 0;
+		for (Path dir : OldSaves.withFile("journal.jsonl")) {
+			List<JournalEntry> old;
+			try {
+				old = jsonLines(dir.resolve("journal.jsonl"), JournalEntry.class);
+			} catch (RuntimeException e) {
+				// oldest formats need JournalFile's upgrades, not this test's
+				continue;
+			}
+			List<MiningEntry> mining = Files.exists(dir.resolve("mining.jsonl")) ? jsonLines(dir.resolve("mining.jsonl"), MiningEntry.class)
+					: List.of();
+			List<BreakEntry> breaks = Files.exists(dir.resolve("breaks.jsonl")) ? jsonLines(dir.resolve("breaks.jsonl"), BreakEntry.class)
+					: List.of();
+			assertSame(old, none.inMoney(old));
+			List<SessionSummary> oldSessions = JournalStats.sessions(old, mining, breaks);
+			long rates = 0;
+			for (SessionSummary session : oldSessions) {
+				assertEquals(session.rateMillis(), none.of(session).moneyMillis());
+				assertEquals(SessionView.of(session, REAL, ZoneId.of("UTC")).view(),
+						SessionView.of(session, REAL, Excluded.NONE, ZoneId.of("UTC")).view(), dir + " " + session.id());
+				rates += session.rateMillis();
+			}
+			assertEquals(rates, none.of(oldSessions).moneyMillis());
+			checked++;
+		}
+		assertTrue(checked > 5, "old saves checked " + checked);
 	}
 }
