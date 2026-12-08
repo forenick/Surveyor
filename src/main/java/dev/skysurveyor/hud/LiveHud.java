@@ -34,7 +34,6 @@ import org.slf4j.LoggerFactory;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.ability.AbilityTimer;
-import dev.skysurveyor.calc.FreezeClock;
 import dev.skysurveyor.calc.GuideText;
 import dev.skysurveyor.calc.NumberId;
 import dev.skysurveyor.calc.ShaftModel;
@@ -379,7 +378,7 @@ public final class LiveHud {
 				.onBreak(journal.onBreak(now))
 				.pity(pity)
 				.efficiency(journal.efficiency(now))
-				.freezeIn(freezeIn(shaft, now))
+				.freezeIn(Surveyor.GUIDE.freezeIn(shaft, now))
 				.shaftGain(shaftGain(shaft, guide, numbers))
 				.campfireGain(campfireGain(shaft, guide, numbers))
 				.keyCorpses(keyCorpses(shaft, now, guide, numbers))
@@ -429,14 +428,6 @@ public final class LiveHud {
 		if (shaft == null) return null;
 		Verdict verdict = Verdict.of(guide, numbers, shaft.id(), shaft.corpses());
 		return verdict == null ? null : verdict.gain();
-	}
-
-	// null = not in a shaft, or too few cold changes to tell
-	private Long freezeIn(Shaft shaft, long now) {
-		if (shaft == null) return null;
-		// the guide's prior, so hud + math screen agree
-		Long at = FreezeClock.freezeAt(shaft.coldSteps(), Surveyor.GUIDE.cachedColdPace());
-		return at == null ? null : Math.max(0, shaft.enteredAt() + at - now);
 	}
 
 	// type -> median, the line charts dashes. redone when entries change

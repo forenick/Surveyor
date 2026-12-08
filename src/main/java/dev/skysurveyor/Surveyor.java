@@ -106,13 +106,16 @@ public class Surveyor implements ClientModInitializer {
 	private static final LiveJournal LIVE_JOURNAL = new LiveJournal(TRACKER::inMiningArea, () -> TRACKER.currentShaft() != null, MONEY, SETTINGS);
 	public static final JournalRun JOURNAL = LIVE_JOURNAL.run();
 	public static final LiveEffects EFFECTS = new LiveEffects();
-	public static final LiveAbility ABILITY = new LiveAbility(TRACKER, () -> SETTINGS.get().mining().isReadySound(), RECORDER::onAbilityWidget);
+	// before ABILITY, static order
+	private static final AlertTitle ALERT_TITLE = new AlertTitle();
+	public static final LiveAbility ABILITY = new LiveAbility(TRACKER, () -> SETTINGS.get().mining().isReadySound(),
+			() -> Surveyor.GUIDE.freezeIn(TRACKER.currentShaft(), System.currentTimeMillis()), () -> SETTINGS.get().mining().isHoldBoostAlert(), ALERT_TITLE,
+			RECORDER::onAbilityWidget);
 	public static final LiveHud HUD = new LiveHud(TRACKER, JOURNAL, MONEY, SETTINGS, EFFECTS::left, EFFECTS::tabMissing, ABILITY::view,
 			ABILITY::widgetMissing, () -> Surveyor.DEPLOYABLES.view());
 	public static final LiveBadges BADGES = new LiveBadges(() -> SETTINGS.get().badges().placement());
 	public static final LiveGuide GUIDE = new LiveGuide(task -> Minecraft.getInstance().execute(task));
 	// pity + ran out titles, one at a time
-	private static final AlertTitle ALERT_TITLE = new AlertTitle();
 	public static final LivePityStall PITY_STALL = new LivePityStall(TRACKER, () -> SETTINGS.get().mining().isPityAlert(), ALERT_TITLE);
 	public static final LiveRanOut RAN_OUT = new LiveRanOut(EFFECTS, Surveyor::inMines, () -> SETTINGS.get().mining().isEffectAlert(),
 			ALERT_TITLE);

@@ -11,6 +11,7 @@ import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.UIComponent;
 import net.minecraft.client.gui.Font;
 
+import dev.skysurveyor.ability.BoostHold;
 import dev.skysurveyor.deployable.DeployableAlert;
 import dev.skysurveyor.effects.Consumable;
 import dev.skysurveyor.effects.RanOutAlert;
@@ -71,6 +72,7 @@ final class SettingsPreviews {
 			case PITY -> alert(out, settings.mining().isPityAlert(), LivePityStall.TEXT, font, width);
 			case EFFECT -> alert(out, settings.mining().isEffectAlert(), RanOutAlert.text(List.of(Consumable.PRISTINE_POTATO, Consumable.FILET_O_FORTUNE)), font, width);
 			case DEPLOYABLE -> deployable(out, settings.mining().isDeployableAlert(), font, width);
+			case HOLD -> alert(out, settings.mining().isHoldBoostAlert(), BoostHold.text(null), font, width);
 		}
 		return out;
 	}

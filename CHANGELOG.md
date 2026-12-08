@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.29.0-alpha.2
+- Hold your boost: once a boost used now wouldn't be back before you freeze, a ready one reads Hold for spawn on the HUD and a title shows.
+
 ### 0.29.0-alpha.1
 - `/sv session pause` pauses your session (`/sv pause` still works).
 - HUD Corpses line per type, like the journal: `1/2 L 1/1 T`.

@@ -188,12 +188,18 @@ public final class SettingsList {
 							new Number("Toast time", "How long the card stays. Minecraft's Notification Time setting stretches it.",
 									"How long the card stays.", "s", SummarySettings.MIN_SECONDS, SummarySettings.MAX_SECONDS,
 									s -> s.summary().seconds(), (s, v) -> s.withSummary(s.summary().withSeconds(v)), NO_TOAST))))),
-			new Category(MINING, "Mining", "diamond_pickaxe", "Pickaxe ability timer on the HUD (add the Pickaxe ability line), the pity stuck alert and the effect and deployable alerts.", List.of(
+			new Category(MINING, "Mining", "diamond_pickaxe", "Pickaxe ability timer on the HUD (add the Pickaxe ability line), the boost hold, the pity stuck alert and the effect and deployable alerts.", List.of(
 					new Section("Pickaxe ability", List.of(
 							new Toggle("Ready sound", "A sound when your pickaxe ability is ready and you're mining, once per cooldown. "
 									+ "If you weren't mining when it got ready, it plays when you start.",
 									"A sound when it's ready and you're mining.", "No sound, the HUD line still says Ready.",
-									s -> s.mining().isReadySound(), (s, v) -> s.withMining(s.mining().withReadySound(v)))
+									s -> s.mining().isReadySound(), (s, v) -> s.withMining(s.mining().withReadySound(v))),
+							new Toggle("Hold your boost", "In a shaft: once a boost used now wouldn't be back before you freeze, a ready one "
+									+ "reads Hold for spawn on the HUD and a title shows once. The cooldown carries over when you leave, so a "
+									+ "late boost is missing when your next spawn starts. Needs Freeze in (a few Cold changes) and one full "
+									+ "cooldown seen in a shaft. No ready sound while it holds.",
+									"A title once a boost used now won't be back before you freeze.", "No title, the HUD says Ready.",
+									s -> s.mining().isHoldBoostAlert(), (s, v) -> s.withMining(s.mining().withHoldBoostAlert(v)))
 					)),
 					new Section("Shaft pity", List.of(
 							new Toggle("Pity stuck alert", "A title and a sound when you keep mining gemstones or Glacite in the Glacite Tunnels "
@@ -296,7 +302,7 @@ public final class SettingsList {
 	}
 
 	public enum Preview {
-		TOAST, TITLE, WAYPOINT, PITY, EFFECT, DEPLOYABLE
+		TOAST, TITLE, WAYPOINT, PITY, EFFECT, DEPLOYABLE, HOLD
 	}
 
 	// listed ones only, pbs stay. game logs too, else the next start deletes the ones u kept
@@ -322,6 +328,7 @@ public final class SettingsList {
 			case "Entry title", "Title time", "Mine or skip" -> Preview.TITLE;
 			case "Fossil waypoints" -> Preview.WAYPOINT;
 			case "Pity stuck alert" -> Preview.PITY;
+			case "Hold your boost" -> Preview.HOLD;
 			case "Effect ran out alert" -> Preview.EFFECT;
 			case "Deployable alert" -> Preview.DEPLOYABLE;
 			default -> null;

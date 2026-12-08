@@ -15,6 +15,7 @@ import java.util.stream.Collectors;
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.data.Patches;
+import dev.skysurveyor.detection.Shaft;
 import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalRun;
@@ -102,6 +103,14 @@ public final class LiveGuide {
 	// no rebuild. cold pace for the freeze clock, null = none or not built
 	public Double cachedColdPace() {
 		return last == null ? null : FreezeClock.guidePrior(last.numbers, last.journalCold);
+	}
+
+	// null = not in a shaft, or too few cold changes to tell. hud + boost hold
+	public Long freezeIn(Shaft shaft, long now) {
+		if (shaft == null) return null;
+		// the guide's prior, so hud + math screen agree
+		Long at = FreezeClock.freezeAt(shaft.coldSteps(), cachedColdPace());
+		return at == null ? null : Math.max(0, shaft.enteredAt() + at - now);
 	}
 
 	// no rebuild. what the last build read, for a report. null = not built

@@ -478,6 +478,7 @@ public final class HudData {
 			case ACTIVE -> paint('e', ms == null ? "active" : "active " + up(ms) + "s");
 			case COOLDOWN -> ms == null ? "..." : up(ms) + "s";
 			case READY -> ms == null ? paint('a', "Ready") : paint('c', "Ready " + ms / 1000 + "s");
+			case HOLD -> paint('6', "Hold for spawn");
 		};
 		return view.ability() + ": " + state;
 	}

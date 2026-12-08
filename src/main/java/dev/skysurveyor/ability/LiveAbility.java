@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
@@ -16,6 +17,7 @@ import dev.skysurveyor.ability.AbilityText.OnCooldown;
 import dev.skysurveyor.ability.AbilityText.Used;
 import dev.skysurveyor.detection.LiveTracker;
 import dev.skysurveyor.detection.TextPatterns;
+import dev.skysurveyor.hud.AlertTitle;
 import dev.skysurveyor.util.GameText;
 
 // client thread. reads chat + the tab widget, plays a sound on this client only
@@ -26,18 +28,28 @@ public final class LiveAbility {
 
 	private final AbilityText text = new AbilityText(TextPatterns.defaults());
 	private final AbilityTimer timer = new AbilityTimer();
+	private final BoostHold hold = new BoostHold();
 	private final LiveTracker tracker;
 	private final BooleanSupplier sound;
+	private final Supplier<Long> freezeIn;
+	private final BooleanSupplier holdOn;
+	private final AlertTitle title;
 	private final Consumer<String> recorder;
+	// hud reads it on its own thread
+	private volatile boolean holding;
 	// widget line's tab entry, found every 10 ticks, read every tick
 	private PlayerInfo widget;
 	private String lastLine;
 	private boolean missing;
 	private int tick;
 
-	public LiveAbility(LiveTracker tracker, BooleanSupplier sound, Consumer<String> recorder) {
+	public LiveAbility(LiveTracker tracker, BooleanSupplier sound, Supplier<Long> freezeIn, BooleanSupplier holdOn, AlertTitle title,
+			Consumer<String> recorder) {
 		this.tracker = tracker;
 		this.sound = sound;
+		this.freezeIn = freezeIn;
+		this.holdOn = holdOn;
+		this.title = title;
 		this.recorder = recorder;
 	}
 
@@ -50,7 +62,14 @@ public final class LiveAbility {
 			read(client, now);
 		}
 		timer.tick(now);
-		if (timer.alert(now) && sound.getAsBoolean()) {
+		BoostHold.Step step = hold.tick(now, freezeIn.get(), timer, holdOn.getAsBoolean());
+		holding = step.holding();
+		if (step.title()) {
+			AbilityTimer.View view = timer.view(now);
+			title.show(BoostHold.text(view == null ? null : view.ability()), now);
+			title.sound(client);
+		}
+		if (step.readySound() && sound.getAsBoolean()) {
 			client.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING.value(), PITCH, VOLUME));
 		}
 	}
@@ -77,7 +96,14 @@ public final class LiveAbility {
 	}
 
 	public AbilityTimer.View view() {
-		return timer.view(System.currentTimeMillis());
+		AbilityTimer.View view = timer.view(System.currentTimeMillis());
+		if (holding && view != null && view.phase() == AbilityTimer.Phase.READY) return new AbilityTimer.View(view.ability(), AbilityTimer.Phase.HOLD, null);
+		return view;
+	}
+
+	// screenshot test
+	public void showHold() {
+		title.show(BoostHold.text(null), System.currentTimeMillis());
 	}
 
 	// in the mines w/ a tab list but no widget
