@@ -116,6 +116,9 @@ def pityShots = project.hasProperty('pity')
 def reportDir = providers.gradleProperty('report').orNull
 def reportShots = new Properties()
 if (reportDir) file("$reportDir/shots.properties").withInputStream { reportShots.load(it) }
+// -Pshots=settings,hud and -Pscales=2: only those (groups in ScreenShots.GROUPS)
+def onlyShots = providers.gradleProperty('shots').orNull
+def onlyScales = providers.gradleProperty('scales').orNull
 // real journal + hud from old-saves, else empty screens
 tasks.register('seedGameTestData', Copy) {
 	if (reportDir) {
@@ -134,10 +137,20 @@ tasks.named('runClientGameTest') {
 	if (freshShots) jvmArgs '-Dskysurveyor.fresh=true'
 	if (badgeShots) jvmArgs '-Dskysurveyor.badges=true'
 	if (pityShots) jvmArgs '-Dskysurveyor.pity=true'
+	if (onlyShots) jvmArgs "-Dskysurveyor.shots=${onlyShots}"
+	if (onlyScales) jvmArgs "-Dskysurveyor.scales=${onlyScales}"
 	if (reportDir) {
 		jvmArgs "-Dskysurveyor.report=${reportShots.getProperty('width', '1920')}x${reportShots.getProperty('height', '1080')}"
 		jvmArgs "-Dskysurveyor.report.scale=${reportShots.getProperty('scale', '2')}"
 		if (reportShots.getProperty('session')) jvmArgs "-Dskysurveyor.report.session=${reportShots.getProperty('session')}"
+	}
+}
+
+// hidden client clicked thru nicks speakers
+['runClient', 'runClientGameTest'].each { name ->
+	tasks.named(name) {
+		// wave w/o a file = openal opens no device, game runs w/o sound (log: Failed to open OpenAL device)
+		environment 'ALSOFT_DRIVERS', 'wave'
 	}
 }
 
