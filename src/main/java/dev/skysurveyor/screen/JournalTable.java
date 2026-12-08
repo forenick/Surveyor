@@ -135,7 +135,7 @@ final class JournalTable {
 		List<Component> tips = new ArrayList<>();
 		tips.add(Component.literal("§f" + column.title()));
 		lines.forEach(line -> tips.add(Component.literal("§7" + line)));
-		if (shafts) tips.add(Component.literal("§8Click to sort"));
+
 		return tips;
 	}
 

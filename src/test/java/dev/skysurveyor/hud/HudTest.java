@@ -15,6 +15,7 @@ import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.deployable.DeployableTimers;
 import dev.skysurveyor.deployable.Deployables;
 import dev.skysurveyor.detection.Corpse;
+import dev.skysurveyor.detection.CorpseLoot;
 import dev.skysurveyor.detection.RecordingReplay;
 import dev.skysurveyor.detection.Shaft;
 import dev.skysurveyor.detection.ShaftEvent;
@@ -391,18 +392,23 @@ class HudTest {
 		assertEquals(2, seen.size());
 		assertEquals(List.of(), tab.get(0), "no widget yet at the loot msg");
 		assertEquals(1L, seen.get(0).get(HudValue.CORPSES_LOOTED, Range.SHAFT, "lapis"));
-		assertEquals("1/1 " + HudData.paint('9', "Lapis"), seen.get(0).get(HudValue.SHAFT_CORPSES, HudValue.SHAFT_CORPSES.defaultRange()));
+		assertEquals(HudData.paint('9', "1/1 L"), seen.get(0).get(HudValue.SHAFT_CORPSES, HudValue.SHAFT_CORPSES.defaultRange()));
 		assertEquals(new Corpse("Lapis", false), tab.get(1).getFirst());
 		assertEquals(1L, seen.get(1).get(HudValue.CORPSES_LOOTED, Range.SHAFT, "lapis"));
-		assertEquals("1/4 " + HudData.paint('9', "Lapis") + ", " + HudData.paint('6', "Umber") + ", " + HudData.paint('7', "Tungsten"),
+		assertEquals(HudData.paint('9', "1/1 L") + " " + HudData.paint('8', "0/1 U") + " " + HudData.paint('8', "0/2 T"),
 				seen.get(1).get(HudValue.SHAFT_CORPSES, HudValue.SHAFT_CORPSES.defaultRange()));
 	}
 
 	@Test
 	void corpseSummary() {
 		assertNull(HudData.corpses(CorpseCounts.of(List.of(), List.of())));
-		assertEquals("2/4 " + HudData.paint('9', "Lapis") + ", " + HudData.paint('6', "Umber"), HudData.corpses(CorpseCounts.of(List.of(
+		assertEquals(HudData.paint('9', "2/2 L") + " " + HudData.paint('8', "0/2 U"), HudData.corpses(CorpseCounts.of(List.of(
 				new Corpse("Umber", false), new Corpse("Lapis", true), new Corpse("Lapis", true), new Corpse("Umber", false)), List.of())));
+		// chat loot before the tab list flips, all four types
+		assertEquals(HudData.paint('9', "1/1 L") + " " + HudData.paint('6', "1/1 U") + " " + HudData.paint('7', "1/2 T") + " "
+				+ HudData.paint('8', "0/1 V"), HudData.corpses(CorpseCounts.of(List.of(new Corpse("Vanguard", false), new Corpse("Tungsten", true),
+						new Corpse("Tungsten", false), new Corpse("Lapis", false)), List.of(new CorpseLoot("Lapis", false, List.of(), 0),
+								new CorpseLoot("Umber", false, List.of(), 0)))));
 	}
 
 	// nicks real session 11-11

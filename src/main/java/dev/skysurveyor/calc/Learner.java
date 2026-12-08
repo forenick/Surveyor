@@ -398,7 +398,7 @@ public final class Learner {
 	// a saved break covers last mining or exit till the next block, so a gap w/ one says nothing
 	private static boolean paused(SessionSummary session, long from, long to) {
 		for (BreakEntry pause : session.breaks()) {
-			// a spawn or /sv pause covers only part of it
+			// a spawn or /sv session pause covers only part of it
 			if (!pause.paused() && pause.from() < to && pause.to() > from) return true;
 		}
 		return false;

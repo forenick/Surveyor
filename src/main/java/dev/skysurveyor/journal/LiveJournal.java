@@ -48,6 +48,9 @@ public final class LiveJournal {
 	private Consumer<ToastText> toasts = text -> {
 	};
 	private final List<Consumer<JournalEntry>> entryListeners = new ArrayList<>();
+	// null b4 start. false = file unreadable + not moved, never save over it
+	private Path archivedFile;
+	private volatile boolean canSaveArchived = true;
 
 	public LiveJournal(BooleanSupplier inMiningArea, BooleanSupplier inShaft, LiveMoney money, LiveSettings settings) {
 		this.money = money;
@@ -86,6 +89,11 @@ public final class LiveJournal {
 				savedBreaks.append(entry);
 			}
 
+			@Override
+			public void onArchived(Archived archived) {
+				saveArchived(archived);
+			}
+
 			// local chat only, nothing sent
 			@Override
 			public void onPauseEnded(boolean shaft, boolean stillPaused) {
@@ -93,6 +101,20 @@ public final class LiveJournal {
 			}
 		};
 		run = new JournalRun(TextPatterns.defaults(), inMiningArea, inShaft, pricer, output);
+	}
+
+	// client thread. the screen archives + restores here
+	public void archive(Archived now) {
+		run.archive(now);
+		saveArchived(now);
+	}
+
+	private void saveArchived(Archived now) {
+		Path file = archivedFile;
+		if (file == null) return;
+		io.execute(() -> {
+			if (canSaveArchived) ArchivedFile.write(file, now);
+		});
 	}
 
 	// readers ask this, not the adapter
@@ -110,6 +132,14 @@ public final class LiveJournal {
 
 	public void start(Minecraft client) {
 		Path folder = DataFolder.in(client.gameDirectory.toPath());
+		archivedFile = folder.resolve(Archived.FILE);
+		// same io thread, so its handed in b4 the lists
+		io.execute(() -> {
+			Archived read = ArchivedFile.read(archivedFile);
+			canSaveArchived = read != null;
+			Archived loaded = read == null ? Archived.NONE : read;
+			if (!loaded.isEmpty()) client.execute(() -> Guard.run("load archived", () -> run.archive(loaded)));
+		});
 		saved.load(client, new JournalFile(folder.resolve("journal.jsonl"), io), run::loadedShafts);
 		savedMining.load(client, new JsonLinesFile<>(folder.resolve("mining.jsonl"), MiningEntry.class, entry -> entry.items() != null, io),
 				run::loadedMining);

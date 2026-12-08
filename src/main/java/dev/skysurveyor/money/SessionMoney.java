@@ -40,6 +40,27 @@ public final class SessionMoney {
 		return span(session.start(), typed, session.entries(), List.of(), session.breaks(), session.end(), null);
 	}
 
+	// part of a saved session, after from up to to (the 1st part from its start)
+	// shafts that left in it, mining saved in it, breaks clipped to it. parts cut at any times add up to of(session)
+	public Worth between(SessionSummary session, long from, long to) {
+		long start = session.start();
+		long until = session.end();
+		List<JournalEntry> shafts = session.entries().stream().filter(entry -> in(entry.endedAt(), start, from, to)).toList();
+		List<MiningEntry> mining = session.mining().stream().filter(entry -> in(entry.at(), start, from, to)).toList();
+		long a = Math.max(from, start);
+		long b = Math.min(to, until);
+		if (b <= a) return coins(shafts, mining, null, 0, 0);
+		List<long[]> breaks = Breaks.spans(session.breaks(), start, until);
+		long rate = b - a - Breaks.within(breaks, a, b);
+		long off = excluded.isEmpty() ? 0 : Breaks.within(Breaks.spans(withExcluded(session.entries(), session.breaks()), start, until), a, b)
+				- Breaks.within(breaks, a, b);
+		return coins(shafts, mining, null, rate, Math.max(0, rate - off));
+	}
+
+	private static boolean in(long at, long start, long from, long to) {
+		return at <= to && (at > from || from <= start);
+	}
+
 	// day, range, all time
 	public Worth of(List<SessionSummary> sessions) {
 		Worth total = Worth.NONE;
@@ -151,11 +172,19 @@ public final class SessionMoney {
 	// excluded time inside not already a break or pause, else a pause in one counts twice
 	private static long offMillis(Excluded excluded, long start, List<JournalEntry> entries, List<BreakEntry> breaks, long until) {
 		if (excluded.isEmpty()) return 0;
+		return Breaks.counted(withExcluded(excluded, entries, breaks), start, until) - Breaks.counted(breaks, start, until);
+	}
+
+	private List<BreakEntry> withExcluded(List<JournalEntry> entries, List<BreakEntry> breaks) {
+		return withExcluded(excluded, entries, breaks);
+	}
+
+	private static List<BreakEntry> withExcluded(Excluded excluded, List<JournalEntry> entries, List<BreakEntry> breaks) {
 		List<BreakEntry> all = new ArrayList<>(breaks);
 		for (JournalEntry entry : entries) {
 			// as a pause = counts whole
 			if (excluded.has(entry)) all.add(new BreakEntry(BreakEntry.VERSION, entry.sessionId(), entry.enteredAt(), entry.endedAt(), "excluded"));
 		}
-		return Breaks.counted(all, start, until) - Breaks.counted(breaks, start, until);
+		return all;
 	}
 }

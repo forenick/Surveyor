@@ -127,9 +127,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	// display choice
 	private static final int LINK = 6;
 	// fits 480 wide (1080p auto scale)
-	private static final String[] HINTS = {"§7Drag a box to move it, hold Ctrl to place it freely, click it to edit",
-			"§7Scroll on the selected box to resize it, arrow keys nudge it",
-			"§7Changes save by themselves. Click ? in the toolbar for help"};
+
 	private static final String FEW_HINT = "§7Click ? in the toolbar for help";
 	private static final int HINT_LINE = 11;
 	// panel colour but see-through
@@ -420,14 +418,8 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		blocked.addAll(tags);
 		List<String> all = new ArrayList<>();
 		if (hiddenLine != null) all.add("§e" + hiddenLine);
-		List<String> few = new ArrayList<>(all);
-		all.addAll(List.of(HINTS));
-		few.add(FEW_HINT);
+				all.add(FEW_HINT);
 		HudRenderer.Bounds spot = EditorLayers.freeSpot(blockWidth(all), blockHeight(all), width, height, blocked);
-		if (spot == null) {
-			spot = EditorLayers.freeSpot(blockWidth(few), blockHeight(few), width, height, blocked);
-			if (spot != null) all = few;
-		}
 		if (spot == null) spot = EditorLayers.cheapestSpot(blockWidth(all), blockHeight(all), width, height, blocked);
 		lines.addAll(all);
 		return spot;
@@ -1095,12 +1087,8 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	private void buildToastPage(FlowLayout panel) {
 		panel.child(label("§fShaft toast"));
-		LabelComponent what = label("§7Shows for a few seconds when you leave a shaft. Drag it to move it, scroll on it to resize it.");
-		what.horizontalSizing(Sizing.fixed(inner()));
-		panel.child(what);
-		LabelComponent where = label("§7Style, time and Top right or Movable are in Settings, In a shaft.");
+				LabelComponent where = label("§7Style and time are in Settings, In a shaft.");
 		where.horizontalSizing(Sizing.fixed(inner()));
-		where.margins(Insets.top(4));
 		panel.child(where);
 	}
 
@@ -1653,11 +1641,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		HudValue value = line.hudValue();
 		// label row is the tight one
 		boxWord = boxWord();
-		if (line.text != null || line.colorRules != null) {
-			LabelComponent kept = label("§8Your Advanced text and rules are kept. Reset there starts again from this.");
-			kept.maxWidth(inner());
-			panel.child(kept);
-		}
+
 		panel.child(heading("Label"));
 		FlowLayout labelRow = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		labelRow.gap(3);
@@ -1683,12 +1667,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		tip(labelColor, line.labelColor == null ? sameAsBoxTip(box.labelColor) : "Label colour. \"Box\" follows the box's label colour.");
 		labelRow.child(labelColor);
 		panel.child(labelRow);
-		if (line.range() == HudValue.Range.SHAFT) {
-			LabelComponent note = label("§8\"This shaft\" in the label says \"Last shaft\" while you're outside a shaft.");
-			note.maxWidth(inner());
-			note.margins(Insets.top(1));
-			panel.child(note);
-		}
+
 
 		panel.child(heading("Value"));
 		List<String> targets = value.targets();
@@ -1715,7 +1694,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 				default -> "PB";
 			}, options));
 			if (kind == HudValue.Target.PERSONAL_BEST && !value.hasTarget(line.target())) {
-				LabelComponent gone = label("§8This personal best isn't on your Stats tab any more, so it shows -.");
+				LabelComponent gone = label("§8Not on your Stats tab any more.");
 				gone.maxWidth(inner());
 				panel.child(gone);
 			}

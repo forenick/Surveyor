@@ -4,11 +4,10 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.sounds.SoundEvents;
 
 import dev.skysurveyor.ability.AbilityText.Available;
 import dev.skysurveyor.ability.AbilityText.Expired;
@@ -16,28 +15,41 @@ import dev.skysurveyor.ability.AbilityText.OnCooldown;
 import dev.skysurveyor.ability.AbilityText.Used;
 import dev.skysurveyor.detection.LiveTracker;
 import dev.skysurveyor.detection.TextPatterns;
+import dev.skysurveyor.hud.AlertText;
+import dev.skysurveyor.hud.AlertTitle;
+import dev.skysurveyor.hud.EntryTitle;
+import dev.skysurveyor.settings.TitleSettings;
+import dev.skysurveyor.sound.AlertSound;
 import dev.skysurveyor.util.GameText;
 
 // client thread. reads chat + the tab widget, plays a sound on this client only
 public final class LiveAbility {
-	// display choices
-	private static final float PITCH = 1.5f;
-	private static final float VOLUME = 0.8f;
-
 	private final AbilityText text = new AbilityText(TextPatterns.defaults());
 	private final AbilityTimer timer = new AbilityTimer();
+	private final BoostHold hold = new BoostHold();
 	private final LiveTracker tracker;
 	private final BooleanSupplier sound;
+	private final BooleanSupplier readyTitle;
+	private final Supplier<Long> freezeIn;
+	private final BooleanSupplier holdOn;
+	private final AlertTitle title;
 	private final Consumer<String> recorder;
+	// hud reads it on its own thread
+	private volatile boolean holding;
 	// widget line's tab entry, found every 10 ticks, read every tick
 	private PlayerInfo widget;
 	private String lastLine;
 	private boolean missing;
 	private int tick;
 
-	public LiveAbility(LiveTracker tracker, BooleanSupplier sound, Consumer<String> recorder) {
+	public LiveAbility(LiveTracker tracker, BooleanSupplier sound, BooleanSupplier readyTitle, Supplier<Long> freezeIn, BooleanSupplier holdOn, AlertTitle title,
+			Consumer<String> recorder) {
 		this.tracker = tracker;
 		this.sound = sound;
+		this.readyTitle = readyTitle;
+		this.freezeIn = freezeIn;
+		this.holdOn = holdOn;
+		this.title = title;
 		this.recorder = recorder;
 	}
 
@@ -50,8 +62,20 @@ public final class LiveAbility {
 			read(client, now);
 		}
 		timer.tick(now);
-		if (timer.alert(now) && sound.getAsBoolean()) {
-			client.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING.value(), PITCH, VOLUME));
+		BoostHold.Step step = hold.tick(now, freezeIn.get(), timer, holdOn.getAsBoolean());
+		holding = step.holding();
+		if (step.title()) {
+			AbilityTimer.View view = timer.view(now);
+			title.show(BoostHold.text(view == null ? null : view.ability(), title.titles()), now);
+			title.sound(client, AlertSound.HOLD);
+		}
+		// same moment as the sound, its own switch
+		if (step.readySound() && readyTitle.getAsBoolean()) {
+			AbilityTimer.View view = timer.view(now);
+			title.show(readyText(view == null ? null : view.ability(), title.titles()), now);
+		}
+		if (step.readySound() && sound.getAsBoolean()) {
+			title.sound(client, AlertSound.READY);
 		}
 	}
 
@@ -77,7 +101,23 @@ public final class LiveAbility {
 	}
 
 	public AbilityTimer.View view() {
-		return timer.view(System.currentTimeMillis());
+		AbilityTimer.View view = timer.view(System.currentTimeMillis());
+		if (holding && view != null && view.phase() == AbilityTimer.Phase.READY) return new AbilityTimer.View(view.ability(), AbilityTimer.Phase.HOLD, null);
+		return view;
+	}
+
+	public static EntryTitle.Text readyText(String ability, TitleSettings titles) {
+		return titles.text(AlertText.READY, ability == null ? "Pickaxe ability" : ability);
+	}
+
+	// screenshot test
+	public void showReady() {
+		title.show(readyText("Mining Speed Boost", title.titles()), System.currentTimeMillis());
+	}
+
+	// screenshot test
+	public void showHold() {
+		title.show(BoostHold.text(null, title.titles()), System.currentTimeMillis());
 	}
 
 	// in the mines w/ a tab list but no widget

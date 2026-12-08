@@ -4,6 +4,58 @@
 
 ## Unreleased
 
+### 0.29.0-alpha.16
+- Everything from 0.28.4-alpha.17 and alpha.18.
+
+### 0.29.0-alpha.15
+- Buttons on the quick calculator.
+
+### 0.29.0-alpha.14
+- Shorter setting texts, details behind an info icon.
+- Fewer hint lines across the screens.
+
+### 0.29.0-alpha.13
+- The speaker button opens the sound list as a dropdown, a click outside closes it.
+
+### 0.29.0-alpha.12
+- Edit what each alert title says in the settings panel on the right, with colour codes.
+
+### 0.29.0-alpha.11
+- Ready title: a title when your pickaxe ability is ready, next to the ready sound.
+
+### 0.29.0-alpha.10
+- Picked panel values in their own colours, explainer text moved to tooltips.
+
+### 0.29.0-alpha.9
+- The picked panel scrolls with many sessions picked, its buttons stay at the top.
+
+### 0.29.0-alpha.8
+- Sessions and shafts are picked with the right mouse button: right-drag to add them up, right-click to clear, Ctrl+A for all. Left-click opens as before.
+- Ctrl+right-drag from a picked row takes rows away.
+- Dragging past the top or bottom of the table scrolls it.
+
+### 0.29.0-alpha.7
+- Drag over shafts in a session to add them up against the rest of the session, each shaft with the time since the one before. Exclude or count them all at once.
+
+### 0.29.0-alpha.6
+- Archive sessions from the picked sessions panel or a session's own screen: they leave the list, Stats, personal bests and the HUD, with Undo right after and Show archived to bring them back. Nothing is deleted.
+
+### 0.29.0-alpha.5
+- Drag over sessions on the Overview to add them up: a panel against all time, Coins / h per session and Stats for just those sessions. Ctrl-click and Shift-click work too, a day row picks its day.
+
+### 0.29.0-alpha.4
+- Quick calculator: `/sv calc` or a hotkey, sums with your HUD values like `shaft_powder / shafts`, Bazaar prices with `"Fine Jade Gemstone" * 64`.
+
+### 0.29.0-alpha.3
+- Pick a sound and volume for each alert with the speaker button in Mining settings, or use your own .ogg files from the sounds folder.
+
+### 0.29.0-alpha.2
+- Hold your boost: once a boost used now wouldn't be back before you freeze, a ready one reads Hold for spawn on the HUD and a title shows.
+
+### 0.29.0-alpha.1
+- `/sv session pause` pauses your session (`/sv pause` still works).
+- HUD Corpses line per type, like the journal: `1/2 L 1/1 T`.
+
 ### 0.28.4-alpha.18
 - Group by day is off by default.
 

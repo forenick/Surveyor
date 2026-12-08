@@ -1,20 +1,32 @@
 package dev.skysurveyor.hud;
 
+import java.util.function.Supplier;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.sounds.SoundEvents;
+
+import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.settings.TitleSettings;
+import dev.skysurveyor.sound.AlertSound;
 
 // client thread. pity + effect alerts, newest wins. this client only, sends nothing
 public final class AlertTitle {
 	// display choices
 	public static final long SHOW_MILLIS = 5_000;
 	private static final long FADE_MILLIS = 500;
-	private static final float PITCH = 0.7f;
-	private static final float VOLUME = 0.8f;
 
+	private final Supplier<TitleSettings> titles;
 	private EntryTitle.Text text;
 	private long shownAt = Long.MIN_VALUE;
+
+	public AlertTitle(Supplier<TitleSettings> titles) {
+		this.titles = titles;
+	}
+
+	// the players own texts
+	public TitleSettings titles() {
+		return titles.get();
+	}
 
 	// also the screenshot test
 	public void show(EntryTitle.Text text, long now) {
@@ -27,8 +39,9 @@ public final class AlertTitle {
 		return this.text == text && shownAt != Long.MIN_VALUE && now - shownAt < SHOW_MILLIS;
 	}
 
-	public void sound(Minecraft client) {
-		client.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BASS.value(), PITCH, VOLUME));
+	// the alert's own pick (settings, speaker button)
+	public void sound(Minecraft client, AlertSound alert) {
+		Surveyor.SOUNDS.play(client, alert);
 	}
 
 	public void clear() {
