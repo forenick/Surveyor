@@ -1654,8 +1654,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		return slot;
 	}
 
-	// sessions = indexes into sessions
-	private record Day(long start, List<Integer> sessions, SessionTotals totals, Worth worth) {
+	// sessions = indexes into sessions, counted = the ones in the totals
+	private record Day(long start, List<Integer> sessions, List<Integer> counted, SessionTotals totals, Worth worth) {
 		Double coins() {
 			return worth.coins();
 		}
@@ -1673,7 +1673,11 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			if (i < sessions.size() && date(sessions.get(i).start()).equals(date(sessions.get(first).start()))) continue;
 			List<Integer> indexes = new ArrayList<>();
 			for (int j = first; j < i; j++) indexes.add(j);
-			days.add(new Day(sessions.get(first).start(), indexes, SessionTotals.of(sessions.subList(first, i)), sum(worths.subList(first, i))));
+			// archived ones shown stay out, an all archived day keeps its own
+			List<Integer> counted = indexes.stream().filter(j -> !archived(sessions.get(j))).toList();
+			if (counted.isEmpty()) counted = indexes;
+			days.add(new Day(sessions.get(first).start(), indexes, counted, SessionTotals.of(counted.stream().map(sessions::get).toList()),
+					sum(counted.stream().map(worths::get).toList())));
 			first = i;
 		}
 		return days;
@@ -2045,7 +2049,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	private static String daySessions(Day day) {
-		int count = day.sessions().size();
+		int count = day.counted().size();
 		return "§7" + count + (count == 1 ? " session" : " sessions");
 	}
 

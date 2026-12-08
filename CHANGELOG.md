@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.29.0-alpha.20
+- Day totals on the Overview leave out archived sessions while they're shown.
+
 ### 0.29.0-alpha.19
 - Fixed a resumed archived session showing its first new shaft twice.
 
