@@ -36,7 +36,7 @@ public final class LiveRanOut {
 		}
 		RanOutAlert.Alert shown = alert.tick(now, inMines.getAsBoolean(), on.getAsBoolean(), effects.left().keySet());
 		if (shown == null) return;
-		last = RanOutAlert.text(shown.ended());
+		last = RanOutAlert.text(shown.ended(), title.titles());
 		title.show(last, now);
 		if (shown.sound()) title.sound(client, AlertSound.EFFECT);
 	}
@@ -47,6 +47,6 @@ public final class LiveRanOut {
 
 	// screenshot test
 	public void show(List<Consumable> ended) {
-		title.show(RanOutAlert.text(ended), System.currentTimeMillis());
+		title.show(RanOutAlert.text(ended, title.titles()), System.currentTimeMillis());
 	}
 }

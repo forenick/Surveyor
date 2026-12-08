@@ -1,9 +1,10 @@
 package dev.skysurveyor.ability;
 
-import java.util.List;
 
+import dev.skysurveyor.hud.AlertText;
 import dev.skysurveyor.hud.EntryTitle;
 import dev.skysurveyor.mining.MiningMeter;
+import dev.skysurveyor.settings.TitleSettings;
 
 // hold = a boost used now is still on cooldown at the freeze. cooldown carries over the exit, no ready msg after it
 // (9 of 17 late boosts cost the next spawns start, boost_carry.py). design in docs/suggestions-0.29-design.md
@@ -31,7 +32,11 @@ public final class BoostHold {
 	}
 
 	public static EntryTitle.Text text(String ability) {
+		return text(ability, TitleSettings.DEFAULTS);
+	}
+
+	public static EntryTitle.Text text(String ability, TitleSettings titles) {
 		String name = ability == null || MiningMeter.BOOST.equals(ability) ? "boost" : ability;
-		return new EntryTitle.Text("§6Hold your " + name, List.of("§7It won't be back before you freeze"), 1);
+		return titles.text(AlertText.HOLD, name);
 	}
 }

@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 
@@ -44,6 +45,7 @@ import net.minecraft.util.Util;
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.debug.Checks;
 import dev.skysurveyor.debug.EventLog;
+import dev.skysurveyor.hud.AlertText;
 import dev.skysurveyor.hud.EditHudScreen;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.money.PriceBook;
@@ -56,6 +58,7 @@ import dev.skysurveyor.settings.SettingsList;
 import dev.skysurveyor.settings.SettingsList.Category;
 import dev.skysurveyor.settings.SettingsList.Preview;
 import dev.skysurveyor.settings.SettingsList.Section;
+import dev.skysurveyor.settings.TitleSettings;
 import dev.skysurveyor.sound.AlertSound;
 import dev.skysurveyor.sound.BuiltInSound;
 import dev.skysurveyor.sound.LiveSounds;
@@ -137,6 +140,12 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	private LabelComponent saveNote;
 	private String saveText;
 	private final List<Row> rows = new ArrayList<>();
+	// title text boxes in the pane, gone w/ it
+	private final List<TitleField> titleFields = new ArrayList<>();
+	// null = no preview shown
+	private FlowLayout previewBox;
+	// what the pane shows, so a refresh keeps its scroll
+	private Object helpFor;
 	// built once per size, a category or search only re-adds them
 	private final Map<Setting, Row> built = new IdentityHashMap<>();
 	// what the page lists now, folding changes it
@@ -212,6 +221,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			fillBody();
 		}
 		for (Row row : List.copyOf(rows)) row.poll();
+		pollTitles();
 		// hand edit picked up on the io thread
 		Settings now = Surveyor.SETTINGS.get();
 		if (!now.equals(settings)) {
@@ -657,13 +667,26 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	// pane: the hot setting, else the category
 	private void fillHelp() {
 		if (help == null) return;
+		saveTitles();
 		help.clearChildren();
+		titleFields.clear();
+		previewBox = null;
 		List<UIComponent> parts = new ArrayList<>();
 		if (hot != null) settingHelp(parts, hot);
 		else if (hotCheck != null) checkHelp(parts, hotCheck);
 		else categoryHelp(parts);
 		help.children(parts);
-		helpScroll.offset(0);
+		Object now = hot != null ? hot : hotCheck != null ? hotCheck : category;
+		if (!Objects.equals(now, helpFor)) helpScroll.offset(0);
+		helpFor = now;
+	}
+
+	// typed text shows here, the boxes stay
+	private void fillPreview() {
+		if (previewBox == null || hot == null) return;
+		Preview preview = SettingsList.preview(hot);
+		previewBox.clearChildren();
+		if (preview != null) previewBox.children(SettingsPreviews.of(preview, settings, font, helpInner(), hot.name()));
 	}
 
 	private void categoryHelp(List<UIComponent> parts) {
@@ -685,7 +708,111 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			parts.add(def);
 		}
 		Preview preview = SettingsList.preview(setting);
-		if (preview != null) parts.addAll(SettingsPreviews.of(preview, settings, font, helpInner(), setting.name()));
+		if (preview != null) {
+			previewBox = UIContainers.verticalFlow(Sizing.content(), Sizing.content());
+			previewBox.gap(3);
+			previewBox.children(SettingsPreviews.of(preview, settings, font, helpInner(), setting.name()));
+			parts.add(previewBox);
+		}
+		List<AlertText> texts = AlertText.of(setting.name());
+		if (!texts.isEmpty()) titleEditor(parts, texts);
+	}
+
+	// own title text, the preview above follows
+	private void titleEditor(List<UIComponent> parts, List<AlertText> texts) {
+		LabelComponent head = helpLine("§fTitle text");
+		head.margins(Insets.top(8));
+		parts.add(head);
+		for (AlertText text : texts) {
+			String what = texts.size() == 1 ? "" : text == AlertText.DEPLOYABLE_OUT ? "Ran out: " : "None out: ";
+			parts.add(helpLine("§7" + what + "title"));
+			parts.add(titleBox(text, false));
+			parts.add(helpLine("§7" + what + "line under it, empty for none"));
+			parts.add(titleBox(text, true));
+		}
+		String name = texts.getFirst().placeholder();
+		parts.add(helpLine("§8& and a code for colours: &c red, &a green, &6 gold, &7 grey, &l bold."
+				+ (name == null ? "" : " " + name + " is its name.")));
+		if (texts.stream().anyMatch(t -> !settings.titles().isDefault(t))) {
+			LabelComponent reset = helpLine("§eReset text");
+			reset.cursorStyle(CursorStyle.HAND);
+			reset.mouseDown().subscribe((event, doubleClick) -> {
+				for (TitleField field : titleFields) field.pending = false;
+				apply(s -> {
+					TitleSettings titles = s.titles();
+					for (AlertText text : texts) titles = titles.reset(text);
+					return s.withTitles(titles);
+				});
+				fillHelp();
+				return true;
+			});
+			parts.add(reset);
+		}
+	}
+
+	private TextBoxComponent titleBox(AlertText text, boolean line) {
+		TextBoxComponent box = UIComponents.textBox(Sizing.fixed(helpInner()));
+		box.verticalSizing(Sizing.fixed(BUTTON));
+		box.setMaxLength(TitleSettings.MAX_LENGTH);
+		box.text(line ? settings.titles().line(text) : settings.titles().title(text));
+		homeFields.add(box);
+		titleFields.add(new TitleField(text, line, box));
+		return box;
+	}
+
+	private boolean titleTyping() {
+		for (TitleField field : titleFields) {
+			if (field.box.isFocused()) return true;
+		}
+		return false;
+	}
+
+	// polled bc caxton cancels onValueChange
+	private void pollTitles() {
+		for (TitleField field : List.copyOf(titleFields)) {
+			String value = field.box.getValue();
+			if (!value.equals(field.last)) {
+				field.last = value;
+				field.pending = true;
+				field.typedAt = ticks;
+			}
+			if (field.pending && (!field.box.isFocused() || ticks - field.typedAt >= TYPE_DELAY)) {
+				field.pending = false;
+				apply(s -> s.withTitles(s.titles().with(field.text, field.line, value)));
+				// a rebuild drops the rest, they saved first
+				return;
+			}
+		}
+	}
+
+	// before the pane goes, no rebuild
+	private void saveTitles() {
+		TitleSettings titles = settings.titles();
+		for (TitleField field : titleFields) {
+			if (!field.pending) continue;
+			field.pending = false;
+			titles = titles.with(field.text, field.line, field.box.getValue());
+		}
+		if (titles.equals(settings.titles())) return;
+		TitleSettings next = titles;
+		settings = Surveyor.SETTINGS.change(s -> s.withTitles(next));
+		updateResetAll();
+	}
+
+	private static final class TitleField {
+		private final AlertText text;
+		private final boolean line;
+		private final TextBoxComponent box;
+		private String last;
+		private boolean pending;
+		private int typedAt;
+
+		TitleField(AlertText text, boolean line, TextBoxComponent box) {
+			this.text = text;
+			this.line = line;
+			this.box = box;
+			last = box.getValue();
+		}
 	}
 
 	// indented under a line, apart from the setting's own text (player review 12-04)
@@ -775,7 +902,8 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			}
 		}
 		hovered = over;
-		if (help == null) return;
+		// typing a title keeps its pane
+		if (help == null || titleTyping()) return;
 		Checks.Check check = null;
 		if (over == null && mainScroll.isInBoundingBox(mouseX, mouseY)) {
 			for (Map.Entry<UIComponent, Checks.Check> row : checkRows.entrySet()) {
@@ -846,11 +974,14 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		}
 		refreshRows();
 		fillSide();
-		fillHelp();
+		// typing: the boxes stay, only the preview follows
+		if (titleTyping()) fillPreview();
+		else fillHelp();
 	}
 
 	private void flushTyped() {
 		for (Row row : List.copyOf(rows)) row.flush();
+		saveTitles();
 	}
 
 	private void refreshRows() {

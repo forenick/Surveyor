@@ -313,12 +313,12 @@ public final class SettingsList {
 	public static Settings resetAll(Settings settings) {
 		DevSettings dev = settings.dev();
 		for (Category category : CATEGORIES) settings = category.reset(settings);
-		return withLogs(settings, dev.autoRecord(), dev.keepRecordings());
+		return withLogs(settings.withTitles(TitleSettings.DEFAULTS), dev.autoRecord(), dev.keepRecordings());
 	}
 
 	public static boolean allDefault(Settings settings) {
 		Settings logs = withLogs(settings, DevSettings.DEFAULTS.autoRecord(), DevSettings.DEFAULTS.keepRecordings());
-		return CATEGORIES.stream().allMatch(c -> c.isDefault(logs));
+		return logs.titles().equals(TitleSettings.DEFAULTS) && CATEGORIES.stream().allMatch(c -> c.isDefault(logs));
 	}
 
 	private static Settings withLogs(Settings settings, AutoRecord auto, KeepRecordings keep) {

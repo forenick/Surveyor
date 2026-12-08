@@ -1,6 +1,5 @@
 package dev.skysurveyor.mining;
 
-import java.util.List;
 import java.util.function.BooleanSupplier;
 
 import net.minecraft.client.Minecraft;
@@ -10,15 +9,12 @@ import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.ShaftEvent.PortalSpawned;
 import dev.skysurveyor.detection.TabListParser;
 import dev.skysurveyor.detection.TextPatterns;
+import dev.skysurveyor.hud.AlertText;
 import dev.skysurveyor.hud.AlertTitle;
-import dev.skysurveyor.hud.EntryTitle;
 import dev.skysurveyor.sound.AlertSound;
 
 // client thread. title + sound on this client only, sends nothing
 public final class LivePityStall {
-	// display choice
-	public static final EntryTitle.Text TEXT = new EntryTitle.Text("§cPity not going up", List.of("§7Switch lobbies to fix it"), 1);
-
 	private final PityStall stall = new PityStall();
 	private final TabListParser tabList = new TabListParser(TextPatterns.defaults());
 	private final LiveTracker tracker;
@@ -61,6 +57,6 @@ public final class LivePityStall {
 
 	// also the screenshot test
 	public void show(long now) {
-		title.show(TEXT, now);
+		title.show(title.titles().text(AlertText.PITY, null), now);
 	}
 }

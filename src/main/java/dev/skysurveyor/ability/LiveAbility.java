@@ -18,6 +18,7 @@ import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.hud.AlertText;
 import dev.skysurveyor.hud.AlertTitle;
 import dev.skysurveyor.hud.EntryTitle;
+import dev.skysurveyor.settings.TitleSettings;
 import dev.skysurveyor.sound.AlertSound;
 import dev.skysurveyor.util.GameText;
 
@@ -65,13 +66,13 @@ public final class LiveAbility {
 		holding = step.holding();
 		if (step.title()) {
 			AbilityTimer.View view = timer.view(now);
-			title.show(BoostHold.text(view == null ? null : view.ability()), now);
+			title.show(BoostHold.text(view == null ? null : view.ability(), title.titles()), now);
 			title.sound(client, AlertSound.HOLD);
 		}
 		// same moment as the sound, its own switch
 		if (step.readySound() && readyTitle.getAsBoolean()) {
 			AbilityTimer.View view = timer.view(now);
-			title.show(readyText(view == null ? null : view.ability()), now);
+			title.show(readyText(view == null ? null : view.ability(), title.titles()), now);
 		}
 		if (step.readySound() && sound.getAsBoolean()) {
 			title.sound(client, AlertSound.READY);
@@ -105,18 +106,18 @@ public final class LiveAbility {
 		return view;
 	}
 
-	public static EntryTitle.Text readyText(String ability) {
-		return AlertText.READY.text(ability == null ? "Pickaxe ability" : ability);
+	public static EntryTitle.Text readyText(String ability, TitleSettings titles) {
+		return titles.text(AlertText.READY, ability == null ? "Pickaxe ability" : ability);
 	}
 
 	// screenshot test
 	public void showReady() {
-		title.show(readyText("Mining Speed Boost"), System.currentTimeMillis());
+		title.show(readyText("Mining Speed Boost", title.titles()), System.currentTimeMillis());
 	}
 
 	// screenshot test
 	public void showHold() {
-		title.show(BoostHold.text(null), System.currentTimeMillis());
+		title.show(BoostHold.text(null, title.titles()), System.currentTimeMillis());
 	}
 
 	// in the mines w/ a tab list but no widget

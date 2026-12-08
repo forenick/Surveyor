@@ -62,7 +62,7 @@ public final class LiveDeployables {
 		}
 		DeployableAlert.Alert shown = alert.tick(now, inShaft, on.getAsBoolean(), carried, timers.shown(now, inShaft), ranOut);
 		if (shown == null) return;
-		title.show(DeployableAlert.text(shown), now);
+		title.show(DeployableAlert.text(shown, title.titles()), now);
 		if (shown.sound()) title.sound(client, AlertSound.DEPLOYABLE);
 	}
 
@@ -92,7 +92,7 @@ public final class LiveDeployables {
 
 	// screenshot test
 	public void show(DeployableAlert.Alert shown) {
-		title.show(DeployableAlert.text(shown), System.currentTimeMillis());
+		title.show(DeployableAlert.text(shown, title.titles()), System.currentTimeMillis());
 	}
 
 	// every entity the client has, a shaft wisp counts at any distance

@@ -1,10 +1,11 @@
 package dev.skysurveyor.deployable;
 
-import java.util.List;
 
 import dev.skysurveyor.ability.AbilityTimer;
 import dev.skysurveyor.deployable.Deployables.Kind;
+import dev.skysurveyor.hud.AlertText;
 import dev.skysurveyor.hud.EntryTitle;
+import dev.skysurveyor.settings.TitleSettings;
 
 // shaft only, u carry one (0.28.4 design). memory only
 public final class DeployableAlert {
@@ -67,9 +68,10 @@ public final class DeployableAlert {
 
 	// display choices
 	public static EntryTitle.Text text(Alert alert) {
-		return switch (alert.type()) {
-			case RAN_OUT -> new EntryTitle.Text("§c" + alert.name() + " ran out", List.of(), 1);
-			case NONE -> new EntryTitle.Text("§cNo " + alert.name(), List.of("§7None active in this shaft"), 1);
-		};
+		return text(alert, TitleSettings.DEFAULTS);
+	}
+
+	public static EntryTitle.Text text(Alert alert, TitleSettings titles) {
+		return titles.text(alert.type() == Type.RAN_OUT ? AlertText.DEPLOYABLE_OUT : AlertText.DEPLOYABLE_NONE, alert.name());
 	}
 }

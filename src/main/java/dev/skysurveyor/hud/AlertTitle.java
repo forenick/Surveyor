@@ -1,9 +1,12 @@
 package dev.skysurveyor.hud;
 
+import java.util.function.Supplier;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.settings.TitleSettings;
 import dev.skysurveyor.sound.AlertSound;
 
 // client thread. pity + effect alerts, newest wins. this client only, sends nothing
@@ -12,8 +15,18 @@ public final class AlertTitle {
 	public static final long SHOW_MILLIS = 5_000;
 	private static final long FADE_MILLIS = 500;
 
+	private final Supplier<TitleSettings> titles;
 	private EntryTitle.Text text;
 	private long shownAt = Long.MIN_VALUE;
+
+	public AlertTitle(Supplier<TitleSettings> titles) {
+		this.titles = titles;
+	}
+
+	// the players own texts
+	public TitleSettings titles() {
+		return titles.get();
+	}
 
 	// also the screenshot test
 	public void show(EntryTitle.Text text, long now) {

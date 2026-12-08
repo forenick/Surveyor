@@ -5,7 +5,9 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
+import dev.skysurveyor.hud.AlertText;
 import dev.skysurveyor.hud.EntryTitle;
+import dev.skysurveyor.settings.TitleSettings;
 
 // game says nothing when an effect ends, so our timer does (0.28.4 design). memory only, a restart drops it
 public final class RanOutAlert {
@@ -58,6 +60,12 @@ public final class RanOutAlert {
 	}
 
 	// display choices: one = its name in the title, more = a line each
+	// several w/ own text: names joined in {effect}
+	public static EntryTitle.Text text(List<Consumable> ended, TitleSettings titles) {
+		if (ended.size() > 1 && titles.isDefault(AlertText.EFFECT)) return text(ended);
+		return titles.text(AlertText.EFFECT, String.join(", ", ended.stream().map(Consumable::label).toList()));
+	}
+
 	public static EntryTitle.Text text(List<Consumable> ended) {
 		if (ended.size() == 1) return new EntryTitle.Text("§c" + ended.getFirst().label() + " ran out", List.of(), 1);
 		List<String> lines = new ArrayList<>();

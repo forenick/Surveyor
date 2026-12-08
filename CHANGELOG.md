@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.29.0-alpha.12
+- Edit what each alert title says in the settings panel on the right, with colour codes.
+
 ### 0.29.0-alpha.11
 - Ready title: a title when your pickaxe ability is ready, next to the ready sound.
 
