@@ -72,6 +72,7 @@ import dev.skysurveyor.journal.ToastText;
 import dev.skysurveyor.recorder.MarkKey;
 import dev.skysurveyor.screen.HoverFlow;
 import dev.skysurveyor.screen.JournalScreen;
+import dev.skysurveyor.screen.QuickCalcScreen;
 import dev.skysurveyor.screen.SettingsScreen;
 import dev.skysurveyor.screen.Switch;
 import dev.skysurveyor.settings.BadgeSettings;
@@ -109,6 +110,11 @@ public class ScreenShots implements FabricClientGameTest {
 			}
 			if (Boolean.getBoolean("skysurveyor.pity")) {
 				pityShots(context);
+				logSkipped();
+				return;
+			}
+			if (Boolean.getBoolean("skysurveyor.calc")) {
+				calcShots(context);
 				logSkipped();
 				return;
 			}
@@ -851,6 +857,33 @@ public class ScreenShots implements FabricClientGameTest {
 	}
 
 	// alert in game + its settings help
+	// seed prices have fine jade
+	private static void calcShots(ClientGameTestContext context) {
+		for (int scale : SCALES) {
+			setScale(context, scale);
+			Surveyor.MONEY.refresh();
+			context.setScreen(QuickCalcScreen::new);
+			context.waitTicks(10);
+			context.takeScreenshot("calc-empty-scale" + scale);
+			context.getInput().typeChars("\"Fine Jade Gemstone\" * 64");
+			context.waitTicks(5);
+			context.getInput().pressKey(GLFW.GLFW_KEY_ENTER);
+			context.waitTicks(5);
+			context.takeScreenshot("calc-price-scale" + scale);
+			context.setScreen(QuickCalcScreen::new);
+			context.waitTicks(10);
+			context.getInput().typeChars("shaft_type * 2");
+			context.waitTicks(5);
+			context.takeScreenshot("calc-text-scale" + scale);
+			context.setScreen(QuickCalcScreen::new);
+			context.waitTicks(10);
+			context.getInput().typeChars("\"jade\" + 1");
+			context.waitTicks(5);
+			context.takeScreenshot("calc-two-items-scale" + scale);
+		}
+		context.setScreen(() -> null);
+	}
+
 	private static void pityShots(ClientGameTestContext context) {
 		for (int scale : SCALES) {
 			setScale(context, scale);

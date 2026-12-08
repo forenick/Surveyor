@@ -75,6 +75,7 @@ import dev.skysurveyor.report.LiveGear;
 import dev.skysurveyor.screen.EventLogScreen;
 import dev.skysurveyor.screen.JournalScreen;
 import dev.skysurveyor.screen.ModScreen;
+import dev.skysurveyor.screen.QuickCalcScreen;
 import dev.skysurveyor.screen.QuickMarkScreen;
 import dev.skysurveyor.screen.ReportScreen;
 import dev.skysurveyor.screen.SettingsScreen;
@@ -153,6 +154,9 @@ public class Surveyor implements ClientModInitializer {
 
 	// unbound, only opens our own screen. null = not in controls (MarkKey)
 	private static KeyMapping markKey;
+	// unbound, our own screen only
+	private static final KeyMapping CALC_KEY = new KeyMapping("key.skysurveyor.calculator", InputConstants.Type.KEYSYM,
+			InputConstants.UNKNOWN.getValue(), JOURNAL_KEY.getCategory());
 
 	// next tick, after chat closes. null = none
 	private Supplier<Screen> openNext;
@@ -173,6 +177,7 @@ public class Surveyor implements ClientModInitializer {
 			if (BLOCKS.holding()) LIVE_JOURNAL.onStillMining();
 		}));
 		KeyMappingHelper.registerKeyMapping(JOURNAL_KEY);
+		KeyMappingHelper.registerKeyMapping(CALC_KEY);
 		registerMarkKey();
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("open journal", () -> openJournalIfAsked(client)));
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Guard.run("settings + prices start", () -> {
@@ -356,6 +361,7 @@ public class Surveyor implements ClientModInitializer {
 						.then(ClientCommands.literal("log").executes(context -> open(() -> new EventLogScreen(EVENT_LOG))))
 						.then(ClientCommands.literal("reload").executes(this::reloadPatterns)))
 				.then(ClientCommands.literal("report").executes(this::openReport))
+				.then(ClientCommands.literal("calc").executes(context -> open(QuickCalcScreen::new)))
 				.then(ClientCommands.literal("session")
 						.then(ClientCommands.literal("new").executes(this::newSession))
 						.then(ClientCommands.literal("pause").executes(this::togglePause)))
@@ -435,6 +441,12 @@ public class Surveyor implements ClientModInitializer {
 
 	private void openJournalIfAsked(Minecraft client) {
 		while (JOURNAL_KEY.consumeClick()) openNext = Surveyor::journal;
+		if (CALC_KEY.consumeClick()) {
+			while (CALC_KEY.consumeClick()) {
+				// one screen per press burst
+			}
+			if (client.gui.screen() == null) client.gui.setScreen(new QuickCalcScreen());
+		}
 		if (markKey != null && markKey.consumeClick()) {
 			while (markKey.consumeClick()) {
 				// one screen per press burst

@@ -2,6 +2,7 @@ package dev.skysurveyor.money;
 
 import java.nio.file.Path;
 import java.util.AbstractMap;
+import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -18,6 +19,7 @@ import java.util.function.Function;
 import com.google.gson.JsonObject;
 
 import dev.skysurveyor.data.ItemNames;
+import dev.skysurveyor.data.SkyblockItems;
 import dev.skysurveyor.detection.Shaft;
 import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.TextPatterns;
@@ -218,6 +220,13 @@ public final class LiveMoney {
 	public PriceRules rules() {
 		PriceBook book = book();
 		return book.isEmpty() ? null : new PriceRules(book::get, settings(), ids(), TextPatterns.defaults());
+	}
+
+	// every name we know, bundled wins
+	public Map<String, String> allItemIds() {
+		Map<String, String> out = new HashMap<>(feed == null ? Map.of() : feed.names());
+		out.putAll(SkyblockItems.defaults().ids());
+		return out;
 	}
 
 	public ItemIds ids() {

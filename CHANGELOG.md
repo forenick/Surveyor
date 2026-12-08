@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.29.0-alpha.4
+- Quick calculator: `/sv calc` or a hotkey, sums with your HUD values like `shaft_powder / shafts`, Bazaar prices with `"Fine Jade Gemstone" * 64`.
+
 ### 0.29.0-alpha.3
 - Pick a sound and volume for each alert with the speaker button in Mining settings, or use your own .ogg files from the sounds folder.
 

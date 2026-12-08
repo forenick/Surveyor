@@ -58,7 +58,7 @@ public class ExcludedShots implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		String only = System.getProperty("skysurveyor.shots", "");
-		if (Boolean.getBoolean("skysurveyor.fresh") || Boolean.getBoolean("skysurveyor.badges") || Boolean.getBoolean("skysurveyor.pity")
+		if (Boolean.getBoolean("skysurveyor.fresh") || Boolean.getBoolean("skysurveyor.badges") || Boolean.getBoolean("skysurveyor.pity") || Boolean.getBoolean("skysurveyor.calc")
 				|| System.getProperty("skysurveyor.report") != null || !only.isBlank() && !Arrays.asList(only.split(",")).contains("journal")) {
 			return;
 		}

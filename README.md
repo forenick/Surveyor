@@ -158,9 +158,10 @@ Coming from the older private mod ShaftJournal? Remove the old jar. Your data an
 | `/sv hud` | HUD editor |
 | `/sv session new` | starts a new session |
 | `/sv session pause` | pauses your session |
+| `/sv calc` | quick calculator, for sums with your HUD values |
 | `/sv report` | makes a bug report |
 
-The journal can also get a hotkey in Controls, under Surveyor.
+The journal and the quick calculator can also get a hotkey in Controls, under Surveyor.
 
 ## More info
 
