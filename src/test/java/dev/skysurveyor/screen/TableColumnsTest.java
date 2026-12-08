@@ -118,6 +118,23 @@ class TableColumnsTest {
 		assertEquals(DEFAULTS, keys(TableColumns.picked(TableColumns.SHAFTS, List.of("from_later"), DEFAULTS)));
 	}
 
+	// overview: mined + coins / shaft are added ones, so they go first
+	@Test
+	void overviewDropsItsAddedColumnsFirst() {
+		List<String> ids = new ArrayList<>(JournalLayout.SESSIONS);
+		ids.add("mined");
+		ids.add("perShaft");
+		List<Column> picked = TableColumns.picked(TableColumns.SESSIONS, ids, JournalLayout.SESSIONS).stream()
+				.map(c -> c.width() == 0 ? c.withWidth(40) : c).toList();
+		int need = TableColumns.needed(picked, 6);
+		TableColumns.Fit all = TableColumns.fitAll(picked, JournalLayout.SESSIONS, need, 6);
+		assertEquals(List.of(), all.dropped());
+		// what the panel takes off the table while its open
+		TableColumns.Fit narrow = TableColumns.fitAll(picked, JournalLayout.SESSIONS, need - 60, 6);
+		assertEquals(Set.of("perShaft", "mined"), Set.copyOf(narrow.dropped()));
+		assertEquals(JournalLayout.SESSIONS, TableColumns.keys(narrow.columns()));
+	}
+
 	@Test
 	void defaultsAreInTheCatalogue() {
 		assertEquals(JournalLayout.SHAFTS, keys(TableColumns.picked(TableColumns.SHAFTS, JournalLayout.SHAFTS, List.of())));
@@ -198,7 +215,9 @@ class TableColumnsTest {
 	@Test
 	void overviewDropsLapisStartLengthRateFirst() {
 		// widths made up
-		List<Column> even = TableColumns.SESSIONS.stream().map(c -> c.withWidth(10)).toList();
+		// the default ten, the catalogue has added ones too
+		List<Column> even = TableColumns.picked(TableColumns.SESSIONS, JournalLayout.SESSIONS, JournalLayout.SESSIONS).stream()
+				.map(c -> c.withWidth(10)).toList();
 		List<String> dropped = new ArrayList<>(keys(even));
 		dropped.removeAll(keys(TableColumns.fit(even, JournalLayout.SESSIONS, needed(even) - 4 * (10 + GAP), GAP)));
 		assertEquals(Set.of("lapis", "start", "length", "rate"), Set.copyOf(dropped));

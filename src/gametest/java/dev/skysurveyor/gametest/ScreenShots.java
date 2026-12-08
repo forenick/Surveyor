@@ -138,6 +138,7 @@ public class ScreenShots implements FabricClientGameTest {
 
 				// session w/ the most shafts
 				if (biggest == null) biggest = clock(biggestSession(context).start());
+				overviewShots(context, scale, biggest);
 				click(context, label(biggest), "session " + biggest);
 				context.waitTicks(10);
 				// opens on the session card
@@ -805,6 +806,47 @@ public class ScreenShots implements FabricClientGameTest {
 		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
 		context.waitTicks(10);
 		shown(context, button("< Session"), "shaft details after esc");
+	}
+
+	// edit mode on the overview. ends on the default layout, panel closed
+	private static void overviewShots(ClientGameTestContext context, int scale, String session) {
+		hover(context, label("Shafts"), "Shafts header");
+		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+		parkCursor(context);
+		context.waitTicks(10);
+		shown(context, label("Edit layout"), "layout panel on the overview");
+		context.takeScreenshot("layout-overview-scale" + scale);
+		for (String add : List.of("Mined", "Coins / shaft")) {
+			click(context, lastLabel(add), add + " row");
+			context.waitTicks(5);
+		}
+		click(context, lastLabel("Lapis"), "Lapis row");
+		context.waitTicks(5);
+		List<String> picked = context.computeOnClient(mc -> Surveyor.SETTINGS.get().journalLayout().sessionList());
+		if (!picked.equals(List.of("date", "start", "length", "shafts", "spawn", "rate", "powder", "coins", "coinRate", "mined", "perShaft"))) {
+			throw new AssertionError("Overview layout after 3 clicks: " + picked);
+		}
+		// a click on a session samples it, no session opens
+		click(context, label(session), "session " + session + " in edit mode");
+		context.waitTicks(5);
+		shown(context, label("Edit layout"), "still the overview after a row click");
+		context.takeScreenshot("layout-overview-changed-scale" + scale);
+		click(context, button("Done"), "Done");
+		context.waitTicks(10);
+		context.takeScreenshot("journal-layout-changed-scale" + scale);
+
+		hover(context, label("Shafts"), "Shafts header");
+		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+		parkCursor(context);
+		context.waitTicks(10);
+		click(context, button("Reset"), "Reset");
+		context.waitTicks(10);
+		if (!context.computeOnClient(mc -> Surveyor.SETTINGS.get().journalLayout()).equals(JournalLayout.DEFAULTS)) {
+			throw new AssertionError("Reset left a layout");
+		}
+		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+		context.waitTicks(10);
+		if (has(context, label("Edit layout"))) throw new AssertionError("Esc left the layout panel open");
 	}
 
 	// the session cards numbers. starts + ends on a picked shaft, default layout

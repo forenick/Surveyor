@@ -168,7 +168,9 @@ final class JournalTable {
 			case "time" -> List.of("When you entered");
 			case "inside" -> List.of("Time from entering to leaving");
 			case "corpses" -> List.of("Looted / in the shaft", "L Lapis, U Umber, T Tungsten, V Vanguard");
-			case "mined" -> List.of("Gems in Fine, metal as " + SettingsList.label(Surveyor.MONEY.settings().metalTierUsed()));
+			case "mined" -> shafts ? List.of("Gems in Fine, metal as " + SettingsList.label(Surveyor.MONEY.settings().metalTierUsed()))
+					: List.of("Shafts you mined", "A whole shaft of mining on its own gem");
+			case "perShaft" -> List.of("Coins per shaft, from shafts only");
 			case "eff" -> List.of("Blocks you broke against nonstop mining", "From your first gem block, no Gemstone Spread",
 					"Under " + Efficiency.MIN_BLOCKS + " blocks shows -");
 			case "campfire" -> List.of("Campfires you placed, with your Cold at each");

@@ -202,6 +202,10 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private Tab tab;
 	// older session open, tab stays
 	private boolean viewing;
+	// edit mode is the overviews, not a sessions
+	private boolean editSessions;
+	// -1 = newest
+	private int sampleSession = -1;
 	// clicked somewhere, the live session stops opening itself
 	private boolean touched;
 	// started = no shaft yet
@@ -464,6 +468,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	private void editLayout(LayoutPanel.Which part) {
 		layout.open(part);
+		editSessions = part == LayoutPanel.Which.SESSIONS;
+		sampleSession = -1;
 		rebuild(true);
 	}
 
@@ -512,7 +518,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		layout.beforeBuild();
 		builtLayout = journalLayout();
 		// only next to its table
-		if (!viewing) layout.close();
+		boolean atTable = viewing ? !editSessions : tab == Tab.OVERVIEW && editSessions && !entries.isEmpty();
+		if (!atTable) layout.close();
 		// owo keeps focus on removed boxes
 		if (root.focusHandler() != null) root.focusHandler().focus(null, null);
 		root.clearChildren();
@@ -581,7 +588,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 				lines.add(pbs.editing() ? "§7Drag the grips to reorder" : "§7Click a PB to open it");
 			}
 		}
-		if (viewing) addIfFits(lines, "§7Right-click a column for the layout");
+		if (table) addIfFits(lines, "§7Right-click a column for the layout");
 		if (table) addIfFits(lines, "§7Hover a column for what it counts");
 		return lines;
 	}
@@ -1504,7 +1511,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	// millis = wall clock, rateMillis = w/o breaks
-	private record Day(long start, List<Integer> sessions, long millis, long rateMillis, int shafts, long powder, Worth worth) {
+	private record Day(long start, List<Integer> sessions, long millis, long rateMillis, int shafts, long powder, Worth worth, int mined) {
 		Double coins() {
 			return worth.coins();
 		}
@@ -1522,14 +1529,14 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			Day last = days.isEmpty() ? null : days.getLast();
 			if (last == null || !date(last.start()).equals(date(session.start()))) {
 				days.add(new Day(session.start(), List.of(i), session.lengthMillis(), session.rateMillis(), session.shafts(), session.powder(),
-						worths.get(i)));
+						worths.get(i), session.minedShafts()));
 				continue;
 			}
 			List<Integer> indexes = new ArrayList<>(last.sessions());
 			indexes.add(i);
 			days.set(days.size() - 1, new Day(last.start(), indexes, last.millis() + session.lengthMillis(),
 					last.rateMillis() + session.rateMillis(), last.shafts() + session.shafts(), last.powder() + session.powder(),
-					last.worth().plus(worths.get(i))));
+					last.worth().plus(worths.get(i)), last.mined() + session.minedShafts()));
 		}
 		return days;
 	}
@@ -1550,8 +1557,11 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 				rateTexts.add(dayRate(day));
 			}
 		}
-		List<Column> measured = tables.measured(TableColumns.SESSIONS.stream().filter(c -> !byDay || !c.key().equals("start")).toList(),
-				"coins", coinTexts);
+		boolean editing = layout.editing();
+		List<Column> picked = TableColumns.picked(TableColumns.SESSIONS, journalLayout().sessionList(), JournalLayout.SESSIONS);
+		// by day: the time sits under the date
+		List<Column> drawn = picked.stream().filter(c -> !byDay || !c.key().equals("start")).toList();
+		List<Column> measured = tables.measured(drawn.isEmpty() ? picked : drawn, "coins", coinTexts);
 		measured = tables.measured(measured, "coinRate", rateTexts);
 		measured = tables.measured(measured, "rate", sessions.stream().map(s -> shaftRate(s.shaftsPerHour())).toList());
 		// day rows count too
@@ -1578,7 +1588,22 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 				Math.max(tables.widest(sessionCounts), tables.barCellWidth(sessions.stream().map(s -> spawnCell(s.averageSearchMillis())).toList())));
 		measured = tables.measured(measured, "powder", powders);
 		measured = tables.measured(measured, "lapis", sessions.stream().map(s -> "§9" + s.looted(CorpseType.LAPIS.label())).toList());
-		List<Column> columns = JournalTable.fit(measured, JournalLayout.SESSIONS, width - 2 * PADDING - TABLE_CHROME).columns();
+		List<String> minedCounts = new ArrayList<>(sessions.stream().map(s -> "§f" + s.minedShafts()).toList());
+		List<String> perShafts = new ArrayList<>(worths.stream().map(w -> rateText(w.perShaft())).toList());
+		if (byDay) {
+			for (Day day : days) {
+				minedCounts.add("§f" + day.mined());
+				perShafts.add(rateText(day.worth().perShaft()));
+			}
+		}
+		measured = tables.measured(measured, "mined", minedCounts);
+		measured = tables.measured(measured, "perShaft", perShafts);
+		// full width = whats true, next to the panel = whats drawn now
+		int room = width - 2 * PADDING - TABLE_CHROME;
+		int panelWidth = Math.clamp(width * (width >= SIDE_MIN_WIDTH ? 25 : 30) / 100, 140, 230);
+		TableColumns.Fit full = JournalTable.fit(measured, JournalLayout.SESSIONS, room);
+		TableColumns.Fit fit = editing ? JournalTable.fit(measured, JournalLayout.SESSIONS, room - GAP - panelWidth) : full;
+		List<Column> columns = fit.columns();
 		FlowLayout rows = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		for (Day day : days) {
 			if (byDay) {
@@ -1592,26 +1617,72 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 				for (Column column : columns) {
 					row.child(switch (column.key()) {
 						case "date" -> byDay ? indented(column, "§7" + clock(session.start())) : cell(column, "§f" + day(session.start()));
-						case "start" -> cell(column, "§7" + clock(session.start()));
 						case "length" -> breakTooltip(cell(column, "§f" + Format.duration(session.lengthMillis())), session.breakMillis());
-						case "shafts" -> cell(column, "§f" + session.shafts());
 						case "spawn" -> barCell(column, session.averageSearchMillis(), slowest, allTimeSpawn);
-						case "rate" -> cell(column, shaftRate(session.shaftsPerHour()));
-						case "powder" -> cell(column, "§b" + Format.number(session.powder()));
-						case "coins" -> cell(column, coinText(sessionCoins.get(i)));
-						case "coinRate" -> cell(column, rateText(coinRates.get(i)));
-						default -> cell(column, "§9" + session.looted(CorpseType.LAPIS.label()));
+						default -> cell(column, sessionText(column.key(), session, worths.get(i)));
 					});
 				}
 				int index = i;
 				row.mouseDown().subscribe((event, doubleClick) -> {
+					// the list samples it, no session opens
+					if (layout.editing()) {
+						if (event.button() == 0) {
+							sampleSession = index;
+							rebuild(true);
+						}
+						return true;
+					}
 					showSession(index);
 					return true;
 				});
 				rows.child(row);
 			}
 		}
-		content.child(table(columns, rows, false, null, false));
+		FlowLayout table = table(columns, rows, false, editing ? null : () -> editLayout(LayoutPanel.Which.SESSIONS), JournalTable.hasPlusRoom(fit));
+		if (!editing) {
+			content.child(table);
+			return;
+		}
+		layout.table(LayoutPanel.Which.SESSIONS, tables.titles(), null);
+		FlowLayout main = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.expand());
+		main.gap(GAP);
+		main.child(table);
+		main.child(layout.build(panelWidth, "The Overview's table", List.of(sessionPart(worths, full, fit))));
+		content.child(main);
+	}
+
+	private static String sessionText(String key, SessionSummary session, Worth worth) {
+		return switch (key) {
+			case "date" -> "§f" + day(session.start());
+			case "start" -> "§7" + clock(session.start());
+			case "length" -> "§f" + Format.duration(session.lengthMillis());
+			case "shafts" -> "§f" + session.shafts();
+			case "spawn" -> spawn(session.averageSearchMillis());
+			case "rate" -> shaftRate(session.shaftsPerHour());
+			case "powder" -> "§b" + Format.number(session.powder());
+			case "lapis" -> "§9" + session.looted(CorpseType.LAPIS.label());
+			case "coins" -> coinText(worth.coins());
+			case "coinRate" -> rateText(worth.perHour());
+			case "mined" -> "§f" + session.minedShafts();
+			case "perShaft" -> rateText(worth.perShaft());
+			default -> "";
+		};
+	}
+
+	// samples: the session clicked in edit mode, else the newest
+	private LayoutPanel.Part sessionPart(List<Worth> worths, TableColumns.Fit full, TableColumns.Fit drawn) {
+		int sample = sampleSession >= 0 && sampleSession < sessions.size() ? sampleSession : 0;
+		Map<String, String> labels = new LinkedHashMap<>();
+		Map<String, String> samples = new HashMap<>();
+		Map<String, String> notes = new HashMap<>();
+		for (Column column : TableColumns.SESSIONS) {
+			labels.put(column.key(), column.title());
+			samples.put(column.key(), sessionText(column.key(), sessions.get(sample), worths.get(sample)));
+		}
+		drawn.dropped().forEach(key -> notes.put(key, "§8back after Done"));
+		full.dropped().forEach(key -> notes.put(key, "§cno room"));
+		if (byDay) notes.put("start", "§8not with By day");
+		return new LayoutPanel.Part(LayoutPanel.Which.SESSIONS, labels, samples, notes, full);
 	}
 
 	private FlowLayout dayRow(List<Column> columns, Day day) {
@@ -1626,6 +1697,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 				case "powder" -> cell(column, "§b" + Format.number(day.powder()));
 				case "coins" -> cell(column, coinText(day.coins()));
 				case "coinRate" -> cell(column, dayRate(day));
+				case "mined" -> cell(column, "§f" + day.mined());
+				case "perShaft" -> cell(column, rateText(day.worth().perShaft()));
 				default -> cell(column, "");
 			});
 		}
@@ -2236,7 +2309,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	// stripes by position on screen, selection by entry
 	private Surface rowSurface(int position, int index, boolean hovered) {
-		if (viewing && index == selected) return ROW_SELECTED;
+		if (viewing ? index == selected : layout.editing() && index == sampleSession) return ROW_SELECTED;
 		if (hovered) return ROW_HOVER;
 		return position % 2 == 1 ? ROW_EVEN : Surface.BLANK;
 	}

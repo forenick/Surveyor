@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.28.5-panel.5
+- Right-click a column title on the Overview to pick and order its columns.
+- Overview columns you can add: Mined, Coins / shaft.
+
 ### 0.28.5-panel.4
 - Right-click the Session card to pick and order its numbers.
 - Numbers you can add: Shafts mined, Fastest spawn, Time inside, Lapis looted, Pristine procs, Coins / shaft.

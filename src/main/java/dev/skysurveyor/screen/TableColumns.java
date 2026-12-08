@@ -54,7 +54,9 @@ final class TableColumns {
 			new Column("length", "Length", 44, true, 4), new Column("shafts", "Shafts", 36, true, 0),
 			new Column("spawn", "Avg spawn", 78, false, 0), new Column("rate", "Shafts / h", 0, true, 3),
 			new Column("powder", "Powder", 58, true, 0), new Column("lapis", "Lapis", 36, true, 6),
-			new Column("coins", "Coins", 0, true, 0), new Column("coinRate", "Coins / h", 0, true, 2));
+			new Column("coins", "Coins", 0, true, 0), new Column("coinRate", "Coins / h", 0, true, 2),
+			// added ones
+			new Column("mined", "Mined", 0, true, 0), new Column("perShaft", "Coins / shaft", 0, true, 0));
 
 	// display choice, the buffs in nicks journal (12-08). others show in full
 	private static final Map<String, String> MAYHEM = Map.of("Mining Fortune", "Fortune", "Suspicious Scrap chance", "Scrap",
