@@ -8,6 +8,7 @@ import dev.skysurveyor.deployable.DeployableAlert.Alert;
 import dev.skysurveyor.deployable.DeployableAlert.Type;
 import dev.skysurveyor.deployable.DeployableTimers.Shown;
 import dev.skysurveyor.deployable.Deployables.Kind;
+import dev.skysurveyor.settings.TitleSettings;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -131,8 +132,8 @@ class DeployableAlertTest {
 
 	@Test
 	void texts() {
-		assertEquals("§cWill-o'-wisp ran out", DeployableAlert.text(new Alert(Type.RAN_OUT, "Will-o'-wisp")).title());
-		assertEquals(List.of(), DeployableAlert.text(new Alert(Type.RAN_OUT, "Will-o'-wisp")).lines());
-		assertEquals("§cNo Glacite Lantern", DeployableAlert.text(new Alert(Type.NONE, "Glacite Lantern")).title());
+		assertEquals("§cWill-o'-wisp ran out", DeployableAlert.text(new Alert(Type.RAN_OUT, "Will-o'-wisp"), TitleSettings.DEFAULTS).title());
+		assertEquals(List.of(), DeployableAlert.text(new Alert(Type.RAN_OUT, "Will-o'-wisp"), TitleSettings.DEFAULTS).lines());
+		assertEquals("§cNo Glacite Lantern", DeployableAlert.text(new Alert(Type.NONE, "Glacite Lantern"), TitleSettings.DEFAULTS).title());
 	}
 }

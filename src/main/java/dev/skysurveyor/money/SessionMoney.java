@@ -10,6 +10,7 @@ import dev.skysurveyor.journal.Breaks;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.MiningEntry;
+import dev.skysurveyor.journal.ShaftLoops.Loop;
 
 // what a session, day, range or all time is worth (Docs/session-money-design.md)
 // the journal screen, hud, report + pbs ask here. own values in, excluded shafts taken out here only
@@ -43,22 +44,42 @@ public final class SessionMoney {
 	// part of a saved session, after from up to to (the 1st part from its start)
 	// shafts that left in it, mining saved in it, breaks clipped to it. parts cut at any times add up to of(session)
 	public Worth between(SessionSummary session, long from, long to) {
-		long start = session.start();
-		long until = session.end();
-		List<JournalEntry> shafts = session.entries().stream().filter(entry -> in(entry.endedAt(), start, from, to)).toList();
-		List<MiningEntry> mining = session.mining().stream().filter(entry -> in(entry.at(), start, from, to)).toList();
-		long a = Math.max(from, start);
-		long b = Math.min(to, until);
-		if (b <= a) return coins(shafts, mining, null, 0, 0);
-		List<long[]> breaks = Breaks.spans(session.breaks(), start, until);
-		long rate = b - a - Breaks.within(breaks, a, b);
-		long off = excluded.isEmpty() ? 0 : Breaks.within(Breaks.spans(withExcluded(session.entries(), session.breaks()), start, until), a, b)
-				- Breaks.within(breaks, a, b);
-		return coins(shafts, mining, null, rate, Math.max(0, rate - off));
+		return between(session, List.of(new Loop(null, from, to))).getFirst();
 	}
 
-	private static boolean in(long at, long start, long from, long to) {
-		return at <= to && (at > from || from <= start);
+	// between per loop, in their order. spans built once, one pass over the lines
+	public List<Worth> between(SessionSummary session, List<Loop> loops) {
+		long start = session.start();
+		long until = session.end();
+		List<List<JournalEntry>> shafts = new ArrayList<>();
+		List<List<MiningEntry>> mining = new ArrayList<>();
+		for (int i = 0; i < loops.size(); i++) {
+			shafts.add(new ArrayList<>());
+			mining.add(new ArrayList<>());
+		}
+		for (JournalEntry entry : session.entries()) {
+			for (int i = 0; i < loops.size(); i++) if (in(entry.endedAt(), start, loops.get(i))) shafts.get(i).add(entry);
+		}
+		for (MiningEntry entry : session.mining()) {
+			for (int i = 0; i < loops.size(); i++) if (in(entry.at(), start, loops.get(i))) mining.get(i).add(entry);
+		}
+		Spans spans = spans(session.entries(), session.breaks(), start, until);
+		List<Worth> worths = new ArrayList<>(loops.size());
+		for (int i = 0; i < loops.size(); i++) {
+			long a = Math.max(loops.get(i).from(), start);
+			long b = Math.min(loops.get(i).to(), until);
+			if (b <= a) {
+				worths.add(coins(shafts.get(i), mining.get(i), null, 0, 0));
+				continue;
+			}
+			long rate = spans.rate(a, b);
+			worths.add(coins(shafts.get(i), mining.get(i), null, rate, Math.max(0, rate - spans.off(a, b))));
+		}
+		return worths;
+	}
+
+	private static boolean in(long at, long start, Loop loop) {
+		return at <= loop.to() && (at > loop.from() || loop.from() <= start);
 	}
 
 	// day, range, all time
@@ -142,9 +163,9 @@ public final class SessionMoney {
 	private Worth span(long start, List<JournalEntry> shafts, List<JournalEntry> all, List<MiningEntry> mining, List<BreakEntry> breaks,
 			long now, Double inside) {
 		long until = Math.max(end(start, all, mining), now);
-		long rate = until - start - Breaks.counted(breaks, start, until);
-		long money = Math.max(0, rate - offMillis(excluded, start, all, breaks, until));
-		return coins(shafts, mining, inside, rate, money);
+		Spans spans = spans(all, breaks, start, until);
+		long rate = spans.rate(start, until);
+		return coins(shafts, mining, inside, rate, Math.max(0, rate - spans.off(start, until)));
 	}
 
 	private Worth coins(List<JournalEntry> shafts, List<MiningEntry> mining, Double inside, long rate, long money) {
@@ -174,17 +195,23 @@ public final class SessionMoney {
 		return mining.isEmpty() ? end : Math.max(end, mining.getLast().at());
 	}
 
-	// excluded time inside not already a break or pause, else a pause in one counts twice
-	private static long offMillis(Excluded excluded, long start, List<JournalEntry> entries, List<BreakEntry> breaks, long until) {
-		if (excluded.isEmpty()) return 0;
-		return Breaks.counted(withExcluded(excluded, entries, breaks), start, until) - Breaks.counted(breaks, start, until);
+	// breaks + pauses, w/ excluded shafts as pauses too (null = none excluded)
+	private record Spans(List<long[]> breaks, List<long[]> withExcluded) {
+		long rate(long a, long b) {
+			return b - a - Breaks.within(breaks, a, b);
+		}
+
+		// excluded time not already a break or pause, else a pause in one counts twice
+		long off(long a, long b) {
+			return withExcluded == null ? 0 : Breaks.within(withExcluded, a, b) - Breaks.within(breaks, a, b);
+		}
+	}
+
+	private Spans spans(List<JournalEntry> entries, List<BreakEntry> breaks, long start, long until) {
+		return new Spans(Breaks.spans(breaks, start, until), excluded.isEmpty() ? null : Breaks.spans(withExcluded(entries, breaks), start, until));
 	}
 
 	private List<BreakEntry> withExcluded(List<JournalEntry> entries, List<BreakEntry> breaks) {
-		return withExcluded(excluded, entries, breaks);
-	}
-
-	private static List<BreakEntry> withExcluded(Excluded excluded, List<JournalEntry> entries, List<BreakEntry> breaks) {
 		List<BreakEntry> all = new ArrayList<>(breaks);
 		for (JournalEntry entry : entries) {
 			// as a pause = counts whole

@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import dev.skysurveyor.ability.AbilityText.Widget;
 import dev.skysurveyor.ability.BoostHold.Step;
+import dev.skysurveyor.settings.TitleSettings;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -72,10 +73,10 @@ class BoostHoldTest {
 
 	@Test
 	void titleNamesTheAbility() {
-		assertEquals("§6Hold your boost", BoostHold.text(BOOST).title());
-		assertEquals("§6Hold your Pickobulus", BoostHold.text("Pickobulus").title());
-		assertTrue(BoostHold.text(null).lines().getFirst().contains("before you freeze"));
-		assertFalse(BoostHold.text(BOOST).lines().isEmpty());
+		assertEquals("§6Hold your boost", BoostHold.text(BOOST, TitleSettings.DEFAULTS).title());
+		assertEquals("§6Hold your Pickobulus", BoostHold.text("Pickobulus", TitleSettings.DEFAULTS).title());
+		assertTrue(BoostHold.text(null, TitleSettings.DEFAULTS).lines().getFirst().contains("before you freeze"));
+		assertFalse(BoostHold.text(BOOST, TitleSettings.DEFAULTS).lines().isEmpty());
 	}
 
 	private void cycle(long at) {

@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.29.0-alpha.19
+- Fixed a resumed archived session showing its first new shaft twice.
+
 ### 0.29.0-alpha.18
 - Session numbers sit in the right panel instead of the boxes on top. Click a shaft again or press Esc to see the session.
 - Right-click a column title in a session or on the Overview to pick and order its columns, or drag the titles.

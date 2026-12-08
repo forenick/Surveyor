@@ -27,7 +27,7 @@ public final class AbilityTimer {
 		ACTIVE,
 		COOLDOWN,
 		READY,
-		// ready but a boost now isnt back before the freeze, LiveAbility sets it
+		// ready but a boost now isnt back before the freeze, view(now, holding)
 		HOLD
 	}
 
@@ -174,6 +174,13 @@ public final class AbilityTimer {
 		if (!seenCooldown || !mining(now)) return new View(ability, Phase.READY, null);
 		long since = Math.max(readySince < 0 ? now : Math.min(readySince, now), miningSince);
 		return new View(ability, Phase.READY, now - since);
+	}
+
+	// holding = BoostHold's, ready turns into hold
+	public View view(long now, boolean holding) {
+		View view = view(now);
+		if (holding && view != null && view.phase() == Phase.READY) return new View(view.ability(), Phase.HOLD, null);
+		return view;
 	}
 
 	public boolean running() {

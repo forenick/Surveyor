@@ -71,7 +71,9 @@ public final class Replay {
 	private boolean onSkyblock;
 	private Map<Consumable, Long> effectsBefore = Map.of();
 	// switch on, show time as in game
-	private final RanOutAlert ranOut = new RanOutAlert(AlertTitle.SHOW_MILLIS);
+	private final RanOutAlert ranOut = new RanOutAlert();
+	// its title's time, no other alert titles here
+	private long ranOutAt = Long.MIN_VALUE;
 	private long effectsAt;
 	private final AbilityText abilityText = new AbilityText(TextPatterns.defaults());
 	private final AbilityTimer ability = new AbilityTimer();
@@ -160,7 +162,8 @@ public final class Replay {
 			}
 			if (type.equals("world_change")) {
 				ability.onWorldChange();
-				ranOut.onWorldChange();
+				// lobby swap hides the title
+				ranOutAt = Long.MIN_VALUE;
 			}
 			if (!wasSearching && run.searchRunning()) line("spawn timer started");
 			if (wasSearching && !run.searchRunning()) {
@@ -329,8 +332,10 @@ public final class Replay {
 		effectsBefore = after;
 		effectsAt = now;
 		ranOut.onRanOut(effects.takeRanOut());
-		RanOutAlert.Alert alert = ranOut.tick(now, tracker.inMiningArea() || tracker.current() != null, true, after.keySet());
+		boolean showing = ranOutAt != Long.MIN_VALUE && now - ranOutAt < AlertTitle.SHOW_MILLIS;
+		RanOutAlert.Alert alert = ranOut.tick(tracker.inMiningArea() || tracker.current() != null, true, after.keySet(), showing);
 		if (alert != null) {
+			ranOutAt = now;
 			List<String> lines = new ArrayList<>(RanOutAlert.text(alert.ended()).lines());
 			lines.addFirst(RanOutAlert.text(alert.ended()).title());
 			line("ran out alert: " + String.join(", ", lines).replaceAll("§.", "") + (alert.sound() ? "" : " (added to the title)"));
@@ -378,7 +383,7 @@ public final class Replay {
 		Long left = at == null ? null : Math.max(0, shaft.enteredAt() + at - now);
 		BoostHold.Step step = hold.tick(now, left, ability, true);
 		if (step.title()) line("hold boost: freeze in " + seconds(left) + ", cooldown " + seconds(ability.shaftLength(ability.view(now).ability())));
-		if (step.readySound()) line("ability alert: ready while mining");
+		if (step.readyNow()) line("ability alert: ready while mining");
 	}
 
 	private static String seconds(long millis) {

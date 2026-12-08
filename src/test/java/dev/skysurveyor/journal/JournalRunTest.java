@@ -179,6 +179,30 @@ class JournalRunTest {
 		assertEquals(old.sessionId(), run.activeSession(old.endedAt() + 60_000).id());
 	}
 
+	// the unarchive rebuild had the new line already, it was added twice
+	@Test
+	void resumedArchivedSessionShowsNewLinesOnce() {
+		JournalEntry old = new Feed(TextPatterns.defaults()).all(shaft()).entries().getFirst();
+		List<JsonObject> later = new ArrayList<>();
+		for (JsonObject line : lines) {
+			JsonObject copy = line.deepCopy();
+			copy.addProperty("t", line.get("t").getAsLong() + LEFT + 10_000);
+			later.add(copy);
+		}
+		Feed feed = new Feed(TextPatterns.defaults());
+		JournalRun run = feed.run();
+		run.archive(Archived.NONE.with(List.of(old.sessionId())));
+		run.loadedShafts(List.of(old));
+		feed.all(later);
+		JournalEntry live = feed.entries().getFirst();
+		assertEquals(old.sessionId(), live.sessionId());
+		assertTrue(run.archived().isEmpty());
+		assertEquals(List.of(old, live), run.entries());
+		assertEquals(2, run.entryCount());
+		assertEquals(run.allMining(), run.mining(0));
+		assertEquals(run.allBreaks(), run.breaks());
+	}
+
 	private static JournalEntry inSession(JournalEntry entry, long sessionId) {
 		com.google.gson.Gson gson = new com.google.gson.Gson();
 		JsonObject json = gson.toJsonTree(entry).getAsJsonObject();

@@ -1,6 +1,5 @@
 package dev.skysurveyor.ability;
 
-
 import dev.skysurveyor.hud.AlertText;
 import dev.skysurveyor.hud.EntryTitle;
 import dev.skysurveyor.mining.MiningMeter;
@@ -10,8 +9,9 @@ import dev.skysurveyor.settings.TitleSettings;
 // (9 of 17 late boosts cost the next spawns start, boost_carry.py). design in docs/suggestions-0.29-design.md
 // client thread, or replay
 public final class BoostHold {
-	// holding: ready but hold it, hud says so. title once per hold. readySound: the timers own, never during a hold
-	public record Step(boolean holding, boolean title, boolean readySound) {
+	// holding: ready but hold it, hud says so. title once per hold. readyNow: the timers own ready alert (sound + title),
+	// never during a hold
+	public record Step(boolean holding, boolean title, boolean readyNow) {
 	}
 
 	private boolean titled;
@@ -27,12 +27,8 @@ public final class BoostHold {
 		boolean title = hold && ready && !titled;
 		if (title) titled = true;
 		// held back, so it plays if the hold ends w/ it still ready
-		boolean readySound = !hold && timer.alert(now);
-		return new Step(hold && ready, title, readySound);
-	}
-
-	public static EntryTitle.Text text(String ability) {
-		return text(ability, TitleSettings.DEFAULTS);
+		boolean readyNow = !hold && timer.alert(now);
+		return new Step(hold && ready, title, readyNow);
 	}
 
 	public static EntryTitle.Text text(String ability, TitleSettings titles) {

@@ -53,7 +53,7 @@ final class LayoutEdit {
 		return saved;
 	}
 
-	// rows above the mouse by their middle = where it lands
+	// rows above the mouse by their middle = where it lands. titles on x work the same
 	static int gap(double mouseY, List<int[]> topAndHeight) {
 		int gap = 0;
 		for (int[] row : topAndHeight) {

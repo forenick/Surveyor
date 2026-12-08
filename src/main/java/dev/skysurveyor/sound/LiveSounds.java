@@ -61,17 +61,10 @@ public final class LiveSounds {
 		if (pick instanceof SoundPick.Silent || v <= 0) return;
 		SoundInstance sound = switch (pick) {
 			case SoundPick.BuiltIn b -> builtIn(b.sound(), v);
-			case SoundPick.OwnFile f -> {
-				Path file = SoundFiles.resolve(folder(client), f.name());
-				if (file == null) {
-					fail(f.name(), "missing, a folder, a link or over 5 MB");
-					yield builtIn(alert.fallback(), v);
-				}
-				yield new FileSound(file, v, why -> client.execute(() -> {
-					fail(f.name(), why);
-					start(client, builtIn(alert.fallback(), v));
-				}));
-			}
+			case SoundPick.OwnFile f -> new FileSound(folder(client), f.name(), v, why -> client.execute(() -> {
+				fail(f.name(), why);
+				start(client, builtIn(alert.fallback(), v));
+			}));
 			case SoundPick.Silent s -> null;
 		};
 		start(client, sound);
@@ -119,12 +112,14 @@ public final class LiveSounds {
 
 	// ui sound like forUI: no position, no falloff
 	private static final class FileSound extends AbstractSoundInstance implements FabricSoundInstance {
-		private final Path file;
+		private final Path folder;
+		private final String name;
 		private final Consumer<String> failed;
 
-		FileSound(Path file, float volume, Consumer<String> failed) {
+		FileSound(Path folder, String name, float volume, Consumer<String> failed) {
 			super(FILE_SOUND, SoundSource.UI, SoundInstance.createUnseededRandom());
-			this.file = file;
+			this.folder = folder;
+			this.name = name;
 			this.failed = failed;
 			this.volume = volume;
 			this.pitch = 1;
@@ -134,7 +129,13 @@ public final class LiveSounds {
 
 		@Override
 		public CompletableFuture<AudioStream> getAudioStream(SoundBufferLibrary library, Identifier id, boolean repeatInstantly) {
+			// file checks here, off the client thread
 			return CompletableFuture.supplyAsync(() -> {
+				Path file = SoundFiles.resolve(folder, name);
+				if (file == null) {
+					failed.accept("missing, a folder, a link or over 5 MB");
+					throw new CompletionException(new IOException(name + " not playable"));
+				}
 				InputStream in = null;
 				try {
 					in = new BufferedInputStream(Files.newInputStream(file));

@@ -26,7 +26,7 @@ class TableColumnsTest {
 			.toList();
 
 	private static List<Column> fit(List<Column> columns, int available) {
-		return TableColumns.fit(columns, DEFAULTS, available, GAP);
+		return TableColumns.fitAll(columns, DEFAULTS, available, GAP).columns();
 	}
 
 	private static List<Column> even(String... keys) {
@@ -219,9 +219,9 @@ class TableColumnsTest {
 		List<Column> even = TableColumns.picked(TableColumns.SESSIONS, JournalLayout.SESSIONS, JournalLayout.SESSIONS).stream()
 				.map(c -> c.withWidth(10)).toList();
 		List<String> dropped = new ArrayList<>(keys(even));
-		dropped.removeAll(keys(TableColumns.fit(even, JournalLayout.SESSIONS, needed(even) - 4 * (10 + GAP), GAP)));
+		dropped.removeAll(keys(TableColumns.fitAll(even, JournalLayout.SESSIONS, needed(even) - 4 * (10 + GAP), GAP).columns()));
 		assertEquals(Set.of("lapis", "start", "length", "rate"), Set.copyOf(dropped));
-		assertEquals(List.of("date", "shafts", "spawn", "powder", "coins"), keys(TableColumns.fit(even, JournalLayout.SESSIONS, 0, GAP)));
+		assertEquals(List.of("date", "shafts", "spawn", "powder", "coins"), keys(TableColumns.fitAll(even, JournalLayout.SESSIONS, 0, GAP).columns()));
 	}
 
 	// made up shafts: spawn 30s, none, 10s, 30s. coins 5, null, 9, 5

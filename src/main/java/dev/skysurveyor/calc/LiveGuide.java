@@ -24,6 +24,7 @@ import dev.skysurveyor.journal.StatsRange;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.money.PriceRules;
 import dev.skysurveyor.money.ShaftValue;
+import dev.skysurveyor.money.Valuer;
 import dev.skysurveyor.settings.CalculatorSettings;
 import dev.skysurveyor.settings.CalculatorSettings.KeyLoot;
 import dev.skysurveyor.util.Guard;
@@ -209,15 +210,16 @@ public final class LiveGuide {
 			valuedFirstMining = firstMining;
 		}
 		PriceRules rules = s.rules();
+		Valuer fresh = money.freshValuer();
 		// containsKey bc null is kept too
 		GuideRun.Result run = GuideRun.run(s.entries(), s.mining(), s.breaks(), s.setup(), entry -> {
 			if (values.containsKey(entry)) return values.get(entry);
-			ShaftValue value = money.freshValuer().value(entry);
+			ShaftValue value = fresh.value(entry);
 			values.put(entry, value);
 			return value;
 		}, entry -> {
 			if (outside.containsKey(entry)) return outside.get(entry);
-			Double value = money.freshValuer().total(entry);
+			Double value = fresh.total(entry);
 			outside.put(entry, value);
 			return value;
 		}, rules);
@@ -228,7 +230,7 @@ public final class LiveGuide {
 		Set<String> measured = s.entries().stream().filter(e -> Learner.mined(e, GameData.defaults())).map(JournalEntry::shaftType)
 				.collect(Collectors.toUnmodifiableSet());
 		// not all in values yet, the learner only prices the range
-		return new Built(numbers, guide, PastShafts.check(s.entries(), entry -> values.computeIfAbsent(entry, e -> money.freshValuer().value(e)), guide, numbers,
+		return new Built(numbers, guide, PastShafts.check(s.entries(), entry -> values.computeIfAbsent(entry, fresh::value), guide, numbers,
 				GameData.defaults()), measured, progress, FreezeClock.prior(s.entries()), s.setup(),
 				new Read(s.entries().size(), s.mining().size(), s.breaks().size()));
 	}

@@ -56,6 +56,17 @@ class AbilityTimerTest {
 		assertEquals(Phase.READY, timer.view(97_400).phase());
 	}
 
+	// BoostHold's holding only turns ready into hold
+	@Test
+	void holdingTurnsReadyIntoHold() {
+		boost(0);
+		assertEquals(Phase.COOLDOWN, timer.view(50_000, true).phase());
+		timer.tick(97_400);
+		assertEquals(Phase.READY, timer.view(97_400, false).phase());
+		assertEquals(new View(BOOST, Phase.HOLD, null), timer.view(97_400, true));
+		assertNull(new AbilityTimer().view(0, true));
+	}
+
 	@Test
 	void lateChatDoesntMoveIt() {
 		boost(0);

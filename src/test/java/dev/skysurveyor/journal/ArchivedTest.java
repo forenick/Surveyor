@@ -11,6 +11,8 @@ import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import dev.skysurveyor.util.SmallFile;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -30,14 +32,14 @@ class ArchivedTest {
 	@Test
 	void fileRoundTripsAndKeepsUnknownKeys(@TempDir Path dir) throws IOException {
 		Path file = dir.resolve(Archived.FILE);
-		assertSame(Archived.NONE, ArchivedFile.read(file));
-		ArchivedFile.write(file, Archived.NONE.with(List.of(1L, 2L)));
-		assertEquals(Set.of(1L, 2L), ArchivedFile.read(file).sessions());
+		assertSame(Archived.NONE, read(file));
+		write(file, Archived.NONE.with(List.of(1L, 2L)));
+		assertEquals(Set.of(1L, 2L), read(file).sessions());
 
 		Files.writeString(file, "{\"sessions\":[5,\"x\",null,{\"a\":1}],\"note\":{\"by\":\"later\"},\"version\":2}");
-		Archived newer = ArchivedFile.read(file);
+		Archived newer = read(file);
 		assertEquals(Set.of(5L), newer.sessions());
-		ArchivedFile.write(file, newer.with(List.of(7L)));
+		write(file, newer.with(List.of(7L)));
 		JsonObject saved = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
 		assertEquals("later", saved.getAsJsonObject("note").get("by").getAsString());
 		assertEquals(2, saved.get("version").getAsInt());
@@ -45,13 +47,27 @@ class ArchivedTest {
 	}
 
 	@Test
+	void savedTextStaysTheSame() {
+		assertEquals("{\"sessions\":[3,1],\"v\":1}", Archived.fromJson("{\"v\":1,\"sessions\":[3,1]}").toJson());
+		assertEquals("{\"sessions\":[]}", Archived.NONE.toJson());
+	}
+
+	@Test
 	void brokenFileIsMovedAsideNeverSavedOver(@TempDir Path dir) throws IOException {
 		Path file = dir.resolve(Archived.FILE);
 		Files.writeString(file, "[1, 2");
-		assertSame(Archived.NONE, ArchivedFile.read(file));
+		assertSame(Archived.NONE, read(file));
 		assertFalse(Files.exists(file));
 		try (var listed = Files.list(dir)) {
 			assertTrue(listed.anyMatch(p -> p.getFileName().toString().endsWith(".bad")));
 		}
+	}
+
+	private static Archived read(Path file) {
+		return SmallFile.read(file, Archived::fromJson, Archived.NONE, "archived sessions");
+	}
+
+	private static void write(Path file, Archived ids) {
+		SmallFile.write(file, ids.toJson());
 	}
 }

@@ -16,6 +16,8 @@ public final class AlertTitle {
 	private static final long FADE_MILLIS = 500;
 
 	private final Supplier<TitleSettings> titles;
+	// whose title it is
+	private AlertText alert;
 	private EntryTitle.Text text;
 	private long shownAt = Long.MIN_VALUE;
 
@@ -29,14 +31,15 @@ public final class AlertTitle {
 	}
 
 	// also the screenshot test
-	public void show(EntryTitle.Text text, long now) {
+	public void show(AlertText alert, EntryTitle.Text text, long now) {
+		this.alert = alert;
 		this.text = text;
 		shownAt = now;
 	}
 
 	// false = another alert took over, or its time is up
-	public boolean showing(EntryTitle.Text text, long now) {
-		return this.text == text && shownAt != Long.MIN_VALUE && now - shownAt < SHOW_MILLIS;
+	public boolean showing(AlertText alert, long now) {
+		return this.alert == alert && shownAt != Long.MIN_VALUE && now - shownAt < SHOW_MILLIS;
 	}
 
 	// the alert's own pick (settings, speaker button)
@@ -44,6 +47,7 @@ public final class AlertTitle {
 		Surveyor.SOUNDS.play(client, alert);
 	}
 
+	// lobby swap hides it
 	public void clear() {
 		shownAt = Long.MIN_VALUE;
 	}

@@ -87,6 +87,14 @@ public final class SettingsList {
 	public static final String MAKE_REPORT = "make_report";
 	public static final String OPEN_LOGS = "open_logs";
 
+	// alert rows, AlertSound + AlertText find their row by these
+	public static final String READY_SOUND = "Ready sound";
+	public static final String READY_TITLE = "Ready title";
+	public static final String HOLD_BOOST = "Hold your boost";
+	public static final String PITY_ALERT = "Pity stuck alert";
+	public static final String EFFECT_ALERT = "Effect ran out alert";
+	public static final String DEPLOYABLE_ALERT = "Deployable alert";
+
 	// PriceRules: ironman skips these. old shafts still picks saved vs todays npc
 	// was "Your call" on the calculator page (review 12-03). typed map key stays
 	private static Number yellowUpTo(NumberId id, String name, String description, String line) {
@@ -187,25 +195,25 @@ public final class SettingsList {
 									s -> s.summary().seconds(), (s, v) -> s.withSummary(s.summary().withSeconds(v)), NO_TOAST))))),
 			new Category(MINING, "Mining", "diamond_pickaxe", "Pickaxe ability, pity and mining alerts.", List.of(
 					new Section("Pickaxe ability", List.of(
-							new Toggle("Ready sound", "A sound when your ability is ready and you're mining.",
+							new Toggle(READY_SOUND, "A sound when your ability is ready and you're mining.",
 									"A sound when it's ready and you're mining.", "No sound.",
 									s -> s.mining().isReadySound(), (s, v) -> s.withMining(s.mining().withReadySound(v))),
-							new Toggle("Ready title", "A title when your ability is ready and you're mining.",
+							new Toggle(READY_TITLE, "A title when your ability is ready and you're mining.",
 									"A title when it's ready and you're mining.", "No title.",
 									s -> s.mining().isReadyTitle(), (s, v) -> s.withMining(s.mining().withReadyTitle(v))),
-							new Toggle("Hold your boost", "A title when a boost used now won't be back before you freeze.",
+							new Toggle(HOLD_BOOST, "A title when a boost used now won't be back before you freeze.",
 									"A title when a boost now won't be back in time.", "No title.",
 									s -> s.mining().isHoldBoostAlert(), (s, v) -> s.withMining(s.mining().withHoldBoostAlert(v)))
 					)),
 					new Section("Shaft pity", List.of(
-							new Toggle("Pity stuck alert", "A title when you mine but your shaft pity doesn't go up.",
+							new Toggle(PITY_ALERT, "A title when you mine but your shaft pity doesn't go up.",
 									"A title when pity stops going up.", "No alert.",
 									s -> s.mining().isPityAlert(), (s, v) -> s.withMining(s.mining().withPityAlert(v))))),
 					new Section("Consumables", List.of(
-							new Toggle("Effect ran out alert", "A title when a consumable runs out.",
+							new Toggle(EFFECT_ALERT, "A title when a consumable runs out.",
 									"A title when one runs out.", "No alert.",
 									s -> s.mining().isEffectAlert(), (s, v) -> s.withMining(s.mining().withEffectAlert(v))),
-							new Toggle("Deployable alert", "A title when your deployable runs out or isn't out.",
+							new Toggle(DEPLOYABLE_ALERT, "A title when your deployable runs out or isn't out.",
 									"Titles when it runs out or isn't out.", "No alert.",
 									s -> s.mining().isDeployableAlert(), (s, v) -> s.withMining(s.mining().withDeployableAlert(v))))))),
 			new Category(JOURNAL, "Journal", "writable_book", "The journal screen and the Calculator tab.", List.of(
@@ -305,15 +313,15 @@ public final class SettingsList {
 			case "Mine or skip" -> "What mining the shaft makes over leaving, from the Calculator tab. Shows once your mining is tracked.";
 			case "Fossil waypoints" -> "Only in shafts whose fossil Surveyor knows. Gone once you mined most of it.";
 			case "Toast time" -> "Minecraft's Notification Time setting stretches it.";
-			case "Ready sound" -> "Once per cooldown. If you weren't mining when it got ready, it plays when you start.";
-			case "Ready title" -> "Not while Hold your boost holds it.";
-			case "Hold your boost" -> "The HUD reads Hold for spawn and no ready sound plays. The cooldown carries over when you "
+			case READY_SOUND -> "Once per cooldown. If you weren't mining when it got ready, it plays when you start.";
+			case READY_TITLE -> "Not while " + HOLD_BOOST + " holds it.";
+			case HOLD_BOOST -> "The HUD reads Hold for spawn and no ready sound plays. The cooldown carries over when you "
 					+ "leave, so a late boost is missing at your next spawn. Needs Freeze in and one full cooldown seen in a shaft.";
-			case "Pity stuck alert" -> "Gemstones or Glacite in the Glacite Tunnels. Switching lobbies fixes it. Needs the Pity widget "
+			case PITY_ALERT -> "Gemstones or Glacite in the Glacite Tunnels. Switching lobbies fixes it. Needs the Pity widget "
 					+ "in /tab.";
-			case "Effect ran out alert" -> "Pristine Potato, Filet O' Fortune, Cold Resistance and Fiesta Flask. Only in the Dwarven "
+			case EFFECT_ALERT -> "Pristine Potato, Filet O' Fortune, Cold Resistance and Fiesta Flask. Only in the Dwarven "
 					+ "Mines, Glacite Tunnels and shafts.";
-			case "Deployable alert" -> "In a shaft with a Will-o'-wisp or lantern on you. The none out title comes once per shaft, "
+			case DEPLOYABLE_ALERT -> "In a shaft with a Will-o'-wisp or lantern on you. The none out title comes once per shaft, "
 					+ "after 3s of mining.";
 			case "Pause at Base Camp spawn" -> "After " + Pauses.SPAWN_DELAY_MILLIS / 1000 + " s there. /sv session pause pauses "
 					+ "anywhere. Per hour numbers also skip breaks of " + Breaks.BREAK_MILLIS / 60_000 + "+ minutes without mining.";
@@ -338,11 +346,11 @@ public final class SettingsList {
 			case "Shaft summary", "Toast style", "Toast position", "Toast time" -> Preview.TOAST;
 			case "Entry title", "Title time", "Mine or skip" -> Preview.TITLE;
 			case "Fossil waypoints" -> Preview.WAYPOINT;
-			case "Ready title" -> Preview.READY;
-			case "Pity stuck alert" -> Preview.PITY;
-			case "Hold your boost" -> Preview.HOLD;
-			case "Effect ran out alert" -> Preview.EFFECT;
-			case "Deployable alert" -> Preview.DEPLOYABLE;
+			case READY_TITLE -> Preview.READY;
+			case PITY_ALERT -> Preview.PITY;
+			case HOLD_BOOST -> Preview.HOLD;
+			case EFFECT_ALERT -> Preview.EFFECT;
+			case DEPLOYABLE_ALERT -> Preview.DEPLOYABLE;
 			default -> null;
 		};
 	}

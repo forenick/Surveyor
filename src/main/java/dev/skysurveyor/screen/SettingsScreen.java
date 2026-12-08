@@ -730,10 +730,10 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		if (codesOpen) parts.add(helpLine("§7& and a code for colours: &c red, &a green, &6 gold, &7 grey, &l bold."
 				+ (name == null ? "" : " " + name + " is its name.") + " An empty line under it shows none."));
 		for (AlertText text : texts) {
-			String what = texts.size() == 1 ? "" : text == AlertText.DEPLOYABLE_OUT ? "Ran out " : "None out ";
-			parts.add(helpLine("§7" + (what.isEmpty() ? "Title" : what + "title")));
+			String what = text.part();
+			parts.add(helpLine("§7" + (what.isEmpty() ? "Title" : what + " title")));
 			parts.add(titleBox(text, false));
-			parts.add(helpLine("§7" + (what.isEmpty() ? "Line under it" : what + "line")));
+			parts.add(helpLine("§7" + (what.isEmpty() ? "Line under it" : what + " line")));
 			parts.add(titleBox(text, true));
 		}
 		if (texts.stream().anyMatch(t -> !settings.titles().isDefault(t))) {
@@ -1347,12 +1347,8 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			head.child(label("§f" + setting.name()));
 			head.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
 			LabelComponent x = label("§7x");
-			x.cursorStyle(CursorStyle.HAND);
 			x.margins(Insets.horizontal(3));
-			x.mouseDown().subscribe((event, doubleClick) -> {
-				dropdown.close();
-				return true;
-			});
+			ScreenParts.clickable(x, "close sound panel", dropdown::close);
 			head.child(x);
 
 			// panel = 4 padding + head 12 + gap 2

@@ -22,7 +22,9 @@ import dev.skysurveyor.deployable.DeployableTimers.Started;
 import dev.skysurveyor.deployable.Deployables;
 import dev.skysurveyor.deployable.MinedBlocks;
 import dev.skysurveyor.detection.RecordingReplay;
+import dev.skysurveyor.detection.ScoreboardParser;
 import dev.skysurveyor.detection.TextPatterns;
+import dev.skysurveyor.settings.TitleSettings;
 
 // deployable timers over a rec. the recorder logs stands in a 48 block box once a second and the spot every 5 s,
 // live sees every stand the client has 4x a second, so own + set again lines can differ a bit
@@ -38,6 +40,7 @@ final class DeployableReplay {
 
 	private final DeployableText text = new DeployableText(TextPatterns.defaults(), Deployables.defaults());
 	private final DeployableTimers timers = new DeployableTimers(text);
+	private final ScoreboardParser scoreboard = new ScoreboardParser(TextPatterns.defaults());
 	private final DeployableAlert alert = new DeployableAlert();
 	private final Map<Integer, DeployableTimers.Seen> visible = new LinkedHashMap<>();
 	private final List<Spot> spots = new ArrayList<>();
@@ -100,7 +103,7 @@ final class DeployableReplay {
 				if (text.chat(legacy) != null) out.accept("deployable chat: " + TextPatterns.clean(legacy));
 				timers.onChat(now, legacy);
 			}
-			case "scoreboard" -> timers.onServer(text.server(strings(record.getAsJsonArray("lines"))));
+			case "scoreboard" -> timers.onServer(scoreboard.server(strings(record.getAsJsonArray("lines"))));
 			case "armor_stand" -> {
 				JsonObject stand = record.getAsJsonObject("stand");
 				int id = stand.get("id").getAsInt();
@@ -126,7 +129,7 @@ final class DeployableReplay {
 		}
 		DeployableAlert.Alert shown = alert.tick(now, inShaft, true, carried, timers.shown(now, inShaft), ranOut);
 		if (shown != null) {
-			out.accept("deployable alert: " + TextPatterns.clean(DeployableAlert.text(shown).title()) + (shown.sound() ? ", sound" : ""));
+			out.accept("deployable alert: " + TextPatterns.clean(DeployableAlert.text(shown, TitleSettings.DEFAULTS).title()) + (shown.sound() ? ", sound" : ""));
 		}
 	}
 

@@ -45,7 +45,6 @@ public final class LivePityStall {
 
 	public void onWorldChange() {
 		stall.onWorldChange();
-		title.clear();
 	}
 
 	public void onTick(Minecraft client) {
@@ -57,6 +56,6 @@ public final class LivePityStall {
 
 	// also the screenshot test
 	public void show(long now) {
-		title.show(title.titles().text(AlertText.PITY, null), now);
+		title.show(AlertText.PITY, title.titles().text(AlertText.PITY, null), now);
 	}
 }

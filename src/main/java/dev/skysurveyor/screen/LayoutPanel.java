@@ -2,9 +2,12 @@ package dev.skysurveyor.screen;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 import io.wispforest.owo.ui.component.BoxComponent;
 import io.wispforest.owo.ui.component.ButtonComponent;
@@ -65,6 +68,18 @@ final class LayoutPanel {
 
 	// labels in catalogue order. notes: id -> a few words after the name. fit null = no room bar
 	record Part(Which which, Map<String, String> labels, Map<String, String> samples, Map<String, String> notes, TableColumns.Fit fit) {
+		// one label + sample per catalogue item
+		static <T> Part of(Which which, List<T> catalogue, Function<T, String> id, Function<T, String> label, Function<T, String> sample,
+				Map<String, String> notes, TableColumns.Fit fit) {
+			Map<String, String> labels = new LinkedHashMap<>();
+			Map<String, String> samples = new HashMap<>();
+			for (T item : catalogue) {
+				labels.put(id.apply(item), label.apply(item));
+				samples.put(id.apply(item), sample.apply(item));
+			}
+			return new Part(which, labels, samples, notes, fit);
+		}
+
 		List<String> catalogue() {
 			return List.copyOf(labels.keySet());
 		}
@@ -181,14 +196,7 @@ final class LayoutPanel {
 		LabelComponent title = label("§eEdit layout");
 		title.horizontalSizing(Sizing.expand());
 		top.child(title);
-		FlowLayout x = new HoverFlow(Sizing.content(), Sizing.content(), HoverFlow.SMALL);
-		x.padding(Insets.of(1, 1, 2, 2));
-		x.child(label("§f×"));
-		x.mouseDown().subscribe((event, doubleClick) -> {
-			done();
-			return true;
-		});
-		top.child(x);
+		top.child(ScreenParts.closeX("§f×", Insets.of(1, 1, 2, 2), "layout done", this::done));
 		panel.child(top);
 		LabelComponent aboutLabel = wrapped("§7" + about);
 		aboutLabel.margins(Insets.of(2, 4, 0, 0));
@@ -338,10 +346,7 @@ final class LayoutPanel {
 		if (pressedTitle != null) {
 			FlowLayout row = pressedTitle.view();
 			hide = mouseY < row.y() - OFF_TABLE || mouseY > row.y() + row.height() + OFF_TABLE;
-			gap = 0;
-			for (JournalTable.Title title : titles) {
-				if (mouseX >= title.view().x() + title.view().width() / 2.0) gap++;
-			}
+			gap = LayoutEdit.gap(mouseX, titles.stream().map(title -> new int[]{title.view().x(), title.view().width()}).toList());
 			return;
 		}
 		UIComponent header = notShown.get(pressed.which());
@@ -349,11 +354,12 @@ final class LayoutPanel {
 			gap = -1;
 			return;
 		}
-		List<int[]> shown = new ArrayList<>();
-		for (Row row : rows) {
-			if (row.which() == pressed.which() && row.shown()) shown.add(new int[]{row.view().y(), row.view().height()});
-		}
-		gap = LayoutEdit.gap(mouseY, shown);
+		gap = LayoutEdit.gap(mouseY, shownRows(pressed.which()).stream().map(row -> new int[]{row.view().y(), row.view().height()}).toList());
+	}
+
+	// as drawn
+	private List<Row> shownRows(Which which) {
+		return rows.stream().filter(row -> row.which() == which && row.shown()).toList();
 	}
 
 	// no move = a click
@@ -438,7 +444,7 @@ final class LayoutPanel {
 			UIComponent header = notShown.get(pressed.which());
 			y = header.y() + header.height();
 		} else {
-			List<Row> shown = rows.stream().filter(r -> r.which() == pressed.which() && r.shown()).toList();
+			List<Row> shown = shownRows(pressed.which());
 			if (shown.isEmpty()) return;
 			y = gap < shown.size() ? shown.get(gap).view().y() : shown.getLast().view().y() + shown.getLast().view().height();
 		}

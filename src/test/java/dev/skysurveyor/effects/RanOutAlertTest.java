@@ -15,51 +15,51 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RanOutAlertTest {
-	private static final long SHOW = 5_000;
 	private static final Consumable POTATO = Consumable.PRISTINE_POTATO;
 	private static final Consumable FILET = Consumable.FILET_O_FORTUNE;
 
 	private static final Set<Consumable> NONE = Set.of();
 
-	private final RanOutAlert alert = new RanOutAlert(SHOW);
+	private final RanOutAlert alert = new RanOutAlert();
 
 	@Test
 	void inTheMinesRightAway() {
-		assertNull(alert.tick(0, true, true, NONE));
+		assertNull(alert.tick(true, true, NONE, false));
 		alert.onRanOut(List.of(POTATO));
-		RanOutAlert.Alert shown = alert.tick(50, true, true, NONE);
+		RanOutAlert.Alert shown = alert.tick(true, true, NONE, false);
 		assertEquals(List.of(POTATO), shown.ended());
 		assertTrue(shown.sound());
-		assertNull(alert.tick(100, true, true, NONE), "once");
+		assertNull(alert.tick(true, true, NONE, true), "once");
 	}
 
 	@Test
 	void elsewhereWaitsForTheMinesOnce() {
 		alert.onRanOut(List.of(POTATO));
-		assertNull(alert.tick(0, false, true, NONE));
-		assertNull(alert.tick(60_000, false, true, NONE));
-		RanOutAlert.Alert shown = alert.tick(120_000, true, true, NONE);
+		assertNull(alert.tick(false, true, NONE, false));
+		assertNull(alert.tick(false, true, NONE, false));
+		RanOutAlert.Alert shown = alert.tick(true, true, NONE, false);
 		assertEquals(List.of(POTATO), shown.ended());
-		assertNull(alert.tick(130_000, false, true, NONE));
-		assertNull(alert.tick(140_000, true, true, NONE), "not again on the next arrival");
+		assertNull(alert.tick(false, true, NONE, false));
+		assertNull(alert.tick(true, true, NONE, false), "not again on the next arrival");
 	}
 
 	@Test
 	void twoCloseTogetherIsOneTitle() {
 		alert.onRanOut(List.of(POTATO));
-		assertTrue(alert.tick(0, true, true, NONE).sound());
+		assertTrue(alert.tick(true, true, NONE, false).sound());
 		alert.onRanOut(List.of(FILET));
-		RanOutAlert.Alert both = alert.tick(3_000, true, true, NONE);
+		RanOutAlert.Alert both = alert.tick(true, true, NONE, true);
 		assertEquals(List.of(POTATO, FILET), both.ended());
 		assertFalse(both.sound(), "added to the one on screen");
 	}
 
+	// time up, another alert took it or a lobby swap
 	@Test
 	void afterTheTitleIsGoneANewOne() {
 		alert.onRanOut(List.of(POTATO));
-		alert.tick(0, true, true, NONE);
+		alert.tick(true, true, NONE, false);
 		alert.onRanOut(List.of(FILET));
-		RanOutAlert.Alert next = alert.tick(SHOW, true, true, NONE);
+		RanOutAlert.Alert next = alert.tick(true, true, NONE, false);
 		assertEquals(List.of(FILET), next.ended());
 		assertTrue(next.sound());
 	}
@@ -67,25 +67,25 @@ class RanOutAlertTest {
 	@Test
 	void bothElsewhereShowTogether() {
 		alert.onRanOut(List.of(POTATO));
-		alert.tick(0, false, true, NONE);
+		alert.tick(false, true, NONE, false);
 		alert.onRanOut(List.of(FILET));
-		assertEquals(List.of(POTATO, FILET), alert.tick(10_000, true, true, NONE).ended());
+		assertEquals(List.of(POTATO, FILET), alert.tick(true, true, NONE, false).ended());
 	}
 
 	@Test
 	void eatenAgainBeforeArrivingIsNone() {
 		alert.onRanOut(List.of(POTATO));
-		assertNull(alert.tick(0, false, true, NONE));
-		assertNull(alert.tick(10_000, false, true, Set.of(POTATO)), "new one eaten in the hub");
-		assertNull(alert.tick(60_000, true, true, Set.of(POTATO)));
-		assertNull(alert.tick(70_000, true, true, NONE), "not kept for later either");
+		assertNull(alert.tick(false, true, NONE, false));
+		assertNull(alert.tick(false, true, Set.of(POTATO), false), "new one eaten in the hub");
+		assertNull(alert.tick(true, true, Set.of(POTATO), false));
+		assertNull(alert.tick(true, true, NONE, false), "not kept for later either");
 	}
 
 	@Test
 	void twoWaitingOneRunsAgain() {
 		alert.onRanOut(List.of(POTATO, FILET));
-		assertNull(alert.tick(0, false, true, NONE));
-		RanOutAlert.Alert shown = alert.tick(60_000, true, true, Set.of(FILET));
+		assertNull(alert.tick(false, true, NONE, false));
+		RanOutAlert.Alert shown = alert.tick(true, true, Set.of(FILET), false);
 		assertEquals(List.of(POTATO), shown.ended());
 		assertTrue(shown.sound());
 	}
@@ -93,22 +93,11 @@ class RanOutAlertTest {
 	@Test
 	void switchOffIsNone() {
 		alert.onRanOut(List.of(POTATO));
-		assertNull(alert.tick(0, true, false, NONE));
-		assertNull(alert.tick(100, true, true, NONE), "dropped, not saved for later");
+		assertNull(alert.tick(true, false, NONE, false));
+		assertNull(alert.tick(true, true, NONE, false), "dropped, not saved for later");
 		alert.onRanOut(List.of(FILET));
-		assertNull(alert.tick(200, false, false, NONE));
-		assertNull(alert.tick(300, true, true, NONE));
-	}
-
-	@Test
-	void worldChangeHidesTheTitle() {
-		alert.onRanOut(List.of(POTATO));
-		alert.tick(0, true, true, NONE);
-		alert.onWorldChange();
-		alert.onRanOut(List.of(FILET));
-		RanOutAlert.Alert next = alert.tick(1_000, true, true, NONE);
-		assertEquals(List.of(FILET), next.ended());
-		assertTrue(next.sound());
+		assertNull(alert.tick(false, false, NONE, false));
+		assertNull(alert.tick(true, true, NONE, false));
 	}
 
 	@Test
@@ -124,6 +113,6 @@ class RanOutAlertTest {
 		EffectTimers timers = new EffectTimers(new EffectText(TextPatterns.defaults()));
 		timers.restore(Map.of("pristine_potato", 60_000L));
 		alert.onRanOut(timers.takeRanOut());
-		assertNull(alert.tick(0, true, true, NONE));
+		assertNull(alert.tick(true, true, NONE, false));
 	}
 }

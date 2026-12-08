@@ -7,7 +7,6 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -461,7 +460,7 @@ public final class HudData {
 	static String deployableText(DeployableTimers.Shown shown) {
 		if (shown == null) return null;
 		long seconds = Math.max(0, up(shown.millis()));
-		return paint(shown.kind().color(), shown.kind().name()) + ": " + seconds / 60 + ":" + String.format(Locale.ROOT, "%02d", seconds % 60);
+		return paint(shown.kind().color(), shown.kind().name()) + ": " + HudFormat.format(HudValue.Kind.TIME, 0, seconds * 1000);
 	}
 
 	// null = nothing known, no line

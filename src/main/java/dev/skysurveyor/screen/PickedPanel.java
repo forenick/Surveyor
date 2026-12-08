@@ -30,8 +30,7 @@ final class PickedPanel {
 	record Button(String text, String tip, Runnable press) {
 	}
 
-	record Data(String title, String subtitle, String otherHeader, List<Row> rows, String barsTitle, List<Bar> bars, String note,
-			List<Button> buttons, String under) {
+	record Data(String title, String subtitle, String otherHeader, List<Row> rows, String barsTitle, List<Bar> bars, List<Button> buttons) {
 	}
 
 	// display choices
@@ -57,14 +56,8 @@ final class PickedPanel {
 		head.verticalAlignment(VerticalAlignment.CENTER);
 		head.child(label("§f" + data.title()));
 		head.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
-		FlowLayout x = new HoverFlow(Sizing.content(), Sizing.content(), HoverFlow.SMALL);
-		x.padding(Insets.horizontal(2));
-		x.child(label("§7x"));
+		FlowLayout x = ScreenParts.closeX("§7x", Insets.horizontal(2), "clear pick", close);
 		x.tooltip(Component.literal("§7Clear the pick (Esc)"));
-		x.mouseDown().subscribe((click, doubled) -> {
-			close.run();
-			return true;
-		});
 		head.child(x);
 		body.child(head);
 		if (data.subtitle() != null) body.child(label("§8" + ScreenParts.clip(font, data.subtitle(), inner)));
@@ -86,13 +79,11 @@ final class PickedPanel {
 			if (r.tip() != null) line.tooltip(Component.literal(r.tip()));
 			body.child(line);
 		}
-		if (data.note() != null) body.child(ScreenParts.wrapped("§8" + data.note()));
 
 		// above the bars, so many picks cant push them off
 		for (Button b : data.buttons()) {
 			body.child(wrap(PackButton.sized(b.text(), 8, pressed -> b.press().run()), b.tip()));
 		}
-		if (data.under() != null) body.child(ScreenParts.wrapped("§8" + data.under()));
 
 		if (!data.bars().isEmpty()) {
 			LabelComponent title = label("§7" + data.barsTitle());
@@ -114,10 +105,7 @@ final class PickedPanel {
 				line.child(trackBox);
 				line.child(fixed(b.value(), values, true));
 				line.tooltip(Component.literal("§7Click to open it"));
-				line.mouseDown().subscribe((click, doubled) -> {
-					b.open().run();
-					return true;
-				});
+				ScreenParts.clickable(line, "picked bar", b.open());
 				body.child(line);
 			}
 		}

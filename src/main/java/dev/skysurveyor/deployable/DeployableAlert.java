@@ -1,6 +1,5 @@
 package dev.skysurveyor.deployable;
 
-
 import dev.skysurveyor.ability.AbilityTimer;
 import dev.skysurveyor.deployable.Deployables.Kind;
 import dev.skysurveyor.hud.AlertText;
@@ -19,6 +18,10 @@ public final class DeployableAlert {
 	public record Alert(Type type, String name) {
 		public boolean sound() {
 			return type == Type.RAN_OUT;
+		}
+
+		public AlertText title() {
+			return type == Type.RAN_OUT ? AlertText.DEPLOYABLE_OUT : AlertText.DEPLOYABLE_NONE;
 		}
 	}
 
@@ -66,12 +69,7 @@ public final class DeployableAlert {
 		return new Alert(Type.NONE, carried.name());
 	}
 
-	// display choices
-	public static EntryTitle.Text text(Alert alert) {
-		return text(alert, TitleSettings.DEFAULTS);
-	}
-
 	public static EntryTitle.Text text(Alert alert, TitleSettings titles) {
-		return titles.text(alert.type() == Type.RAN_OUT ? AlertText.DEPLOYABLE_OUT : AlertText.DEPLOYABLE_NONE, alert.name());
+		return titles.text(alert.title(), alert.name());
 	}
 }

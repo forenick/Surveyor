@@ -163,22 +163,28 @@ public final class HudSums {
 		SessionMoney money = new SessionMoney(Valuer.ofNets(nets::get, outside::get), excluded);
 		Set<Long> withShaft = new HashSet<>(before);
 		withShaft.addAll(SessionMoney.withShaft(shafts));
-		List<MiningEntry> counted = SessionMoney.allTimeMining(mining, withShaft);
 		DropList.Lines shaftLines = new DropList.Lines();
 		for (JournalEntry entry : money.inMoney(shafts)) {
 			ShaftValue v = valuer.value(entry);
 			nets.put(entry, MoneyStats.net(v));
 			shaftLines.shaft(v);
 		}
+		// SessionMoney.allTimeMining split in one go, the rest waits
+		List<MiningEntry> counted = new ArrayList<>();
+		List<MiningEntry> waiting = new ArrayList<>();
 		DropList.Lines outsideLines = new DropList.Lines();
-		for (MiningEntry entry : counted) {
+		for (MiningEntry entry : mining) {
+			if (!withShaft.contains(entry.sessionId())) {
+				waiting.add(entry);
+				continue;
+			}
+			counted.add(entry);
 			List<ShaftValue.Line> l = valuer.lines(entry);
 			outside.put(entry, total(l));
 			outsideLines.outside(l);
 		}
-		List<MiningEntry> waiting = counted.size() == mining.size() ? List.of() : mining.stream().filter(entry -> !withShaft.contains(entry.sessionId())).toList();
-		return new AllTime(money.allTime(shafts, mining, withShaft), shafts.size(), count, Set.copyOf(withShaft), waiting, shaftLines.summed(),
-				outsideLines.summed());
+		return new AllTime(money.allTime(shafts, counted, withShaft), shafts.size(), count, Set.copyOf(withShaft), List.copyOf(waiting),
+				shaftLines.summed(), outsideLines.summed());
 	}
 
 	// session drops: shafts in the money, the one ur in, mined outside
@@ -248,20 +254,21 @@ public final class HudSums {
 		List<JournalStats.SessionSummary> sessions = JournalStats.sessions(all, mining, breaks);
 		Excluded excluded = money.excluded().get();
 		// nets kept between runs, a pb only needs those
-		SessionMoney worth = new SessionMoney(Valuer.ofNets(this::net, this::outsideNet), excluded);
+		Valuer fresh = money.fresh().get();
+		SessionMoney worth = new SessionMoney(Valuer.ofNets(entry -> net(fresh, entry), entry -> outsideNet(fresh, entry)), excluded);
 		Map<String, PersonalBests.Result> results = new HashMap<>();
 		for (PersonalBests.Def def : list) results.put(PersonalBests.key(def), PersonalBests.best(def, all, sessions, worth));
 		return results;
 	}
 
 	// io thread, null = no prices
-	private Double net(JournalEntry entry) {
-		if (!nets.containsKey(entry)) nets.put(entry, money.fresh().get().net(entry));
+	private Double net(Valuer fresh, JournalEntry entry) {
+		if (!nets.containsKey(entry)) nets.put(entry, fresh.net(entry));
 		return nets.get(entry);
 	}
 
-	private Double outsideNet(MiningEntry entry) {
-		if (!outsideNets.containsKey(entry)) outsideNets.put(entry, money.fresh().get().total(entry));
+	private Double outsideNet(Valuer fresh, MiningEntry entry) {
+		if (!outsideNets.containsKey(entry)) outsideNets.put(entry, fresh.total(entry));
 		return outsideNets.get(entry);
 	}
 

@@ -19,6 +19,7 @@ import dev.skysurveyor.deployable.DeployableTimers.Change;
 import dev.skysurveyor.deployable.DeployableTimers.RanOut;
 import dev.skysurveyor.deployable.Deployables.Kind;
 import dev.skysurveyor.detection.LiveTracker;
+import dev.skysurveyor.detection.ScoreboardParser;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.hud.AlertTitle;
 import dev.skysurveyor.sound.AlertSound;
@@ -33,6 +34,7 @@ public final class LiveDeployables {
 	private final DeployableText text = new DeployableText(TextPatterns.defaults(), Deployables.defaults());
 	private final DeployableTimers timers = new DeployableTimers(text);
 	private final DeployableAlert alert = new DeployableAlert();
+	private final ScoreboardParser scoreboard = new ScoreboardParser(TextPatterns.defaults());
 	private final LiveTracker tracker;
 	private final BooleanSupplier on;
 	private final AlertTitle title;
@@ -62,7 +64,7 @@ public final class LiveDeployables {
 		}
 		DeployableAlert.Alert shown = alert.tick(now, inShaft, on.getAsBoolean(), carried, timers.shown(now, inShaft), ranOut);
 		if (shown == null) return;
-		title.show(DeployableAlert.text(shown, title.titles()), now);
+		title.show(shown.title(), DeployableAlert.text(shown, title.titles()), now);
 		if (shown.sound()) title.sound(client, AlertSound.DEPLOYABLE);
 	}
 
@@ -71,7 +73,7 @@ public final class LiveDeployables {
 	}
 
 	public void onPoll(LiveTracker.Poll poll) {
-		timers.onServer(text.server(poll.scoreboard()));
+		timers.onServer(scoreboard.server(poll.scoreboard()));
 	}
 
 	// inShaft is still the last ticks
@@ -92,7 +94,7 @@ public final class LiveDeployables {
 
 	// screenshot test
 	public void show(DeployableAlert.Alert shown) {
-		title.show(DeployableAlert.text(shown, title.titles()), System.currentTimeMillis());
+		title.show(shown.title(), DeployableAlert.text(shown, title.titles()), System.currentTimeMillis());
 	}
 
 	// every entity the client has, a shaft wisp counts at any distance
@@ -101,7 +103,7 @@ public final class LiveDeployables {
 		for (Entity entity : level.entitiesForRendering()) {
 			if (!(entity instanceof ArmorStand stand) || !stand.hasCustomName()) continue;
 			Component name = stand.getCustomName();
-			if (name == null) continue;
+			if (name == null || !text.maybeStand(name.getString())) continue;
 			seen.add(new DeployableTimers.Seen(stand.getId(), TextUtil.toLegacy(name), stand.getX(), stand.getY(), stand.getZ()));
 		}
 		timers.onScan(now, seen, player.getX(), player.getY(), player.getZ());

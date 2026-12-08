@@ -2,6 +2,7 @@ package dev.skysurveyor.money;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -112,6 +113,14 @@ class ShaftLoopsTest {
 					Loop tail = ShaftLoops.tail(session);
 					sum = sum.plus(money.between(session, tail.from(), tail.to()));
 					same(money.of(session), sum, dir.getFileName() + " session " + session.id());
+					// many at once = one at a time, every 2nd loop like a pick
+					List<Loop> picked = new ArrayList<>();
+					List<Worth> each = new ArrayList<>();
+					List<Loop> loops = ShaftLoops.of(session);
+					for (int i = 0; i < loops.size(); i += 2) picked.add(loops.get(i));
+					picked.add(tail);
+					for (Loop loop : picked) each.add(money.between(session, loop.from(), loop.to()));
+					assertEquals(each, money.between(session, picked), dir.getFileName() + " session " + session.id());
 				}
 			}
 		}));

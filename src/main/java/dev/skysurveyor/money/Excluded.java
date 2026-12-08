@@ -1,42 +1,30 @@
 package dev.skysurveyor.money;
 
-import java.util.Collections;
-import java.util.LinkedHashSet;
 import java.util.Set;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParseException;
-import com.google.gson.JsonParser;
-
 import dev.skysurveyor.journal.JournalEntry;
+import dev.skysurveyor.util.KeptIds;
 
 // shafts left out of the money (excluded.json), immutable so any thread reads it
 // key = enteredAt: set once on entry, never rewritten, 2 shafts cant share a ms
 // money sums leave them out in SessionMoney only, a shafts own coins (row, detail, toast) dont
 public final class Excluded {
 	public static final String FILE = "excluded.json";
-	public static final Excluded NONE = new Excluded(Set.of(), new JsonObject());
-	private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
+	private static final String KEY = "shafts";
+	public static final Excluded NONE = new Excluded(KeptIds.none(KEY));
 
-	private final Set<Long> shafts;
-	// unknown keys, kept on save
-	private final JsonObject rest;
+	private final KeptIds shafts;
 
-	private Excluded(Set<Long> shafts, JsonObject rest) {
+	private Excluded(KeptIds shafts) {
 		this.shafts = shafts;
-		this.rest = rest;
 	}
 
 	public static Excluded of(Set<Long> enteredAt) {
-		return new Excluded(Collections.unmodifiableSet(new LinkedHashSet<>(enteredAt)), new JsonObject());
+		return new Excluded(KeptIds.none(KEY).with(enteredAt));
 	}
 
 	public boolean has(JournalEntry entry) {
-		return shafts.contains(entry.enteredAt());
+		return shafts.has(entry.enteredAt());
 	}
 
 	public boolean isEmpty() {
@@ -44,7 +32,7 @@ public final class Excluded {
 	}
 
 	public Set<Long> shafts() {
-		return shafts;
+		return shafts.ids();
 	}
 
 	// exit null = still inside, outside mining isnt a JournalEntry at all
@@ -55,33 +43,16 @@ public final class Excluded {
 	// same if it cant be excluded
 	public Excluded toggle(JournalEntry entry) {
 		if (!canExclude(entry)) return this;
-		Set<Long> now = new LinkedHashSet<>(shafts);
-		if (!now.remove(entry.enteredAt())) now.add(entry.enteredAt());
-		return new Excluded(Collections.unmodifiableSet(now), rest);
+		return new Excluded(shafts.toggle(entry.enteredAt()));
 	}
 
-	// throws on a broken file. odd items in the list skipped
+	// throws on a broken file
 	public static Excluded fromJson(String text) {
-		JsonElement parsed = JsonParser.parseString(text);
-		if (parsed == null || parsed.isJsonNull()) return NONE;
-		if (!parsed.isJsonObject()) throw new JsonParseException("not an object");
-		JsonObject json = parsed.getAsJsonObject().deepCopy();
-		JsonElement list = json.remove("shafts");
-		Set<Long> shafts = new LinkedHashSet<>();
-		if (list != null && list.isJsonArray()) {
-			for (JsonElement item : list.getAsJsonArray()) {
-				if (item.isJsonPrimitive() && item.getAsJsonPrimitive().isNumber()) shafts.add(item.getAsLong());
-			}
-		}
-		return new Excluded(Collections.unmodifiableSet(shafts), json);
+		KeptIds read = KeptIds.fromJson(KEY, text);
+		return read == null ? NONE : new Excluded(read);
 	}
 
 	public String toJson() {
-		JsonObject json = new JsonObject();
-		JsonArray list = new JsonArray();
-		for (long at : shafts) list.add(at);
-		json.add("shafts", list);
-		for (String key : rest.keySet()) json.add(key, rest.get(key).deepCopy());
-		return GSON.toJson(json);
+		return shafts.toJson();
 	}
 }

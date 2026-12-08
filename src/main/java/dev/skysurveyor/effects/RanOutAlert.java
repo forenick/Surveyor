@@ -16,21 +16,16 @@ public final class RanOutAlert {
 	public record Alert(List<Consumable> ended, boolean sound) {
 	}
 
-	private final long showMillis;
 	private final Set<Consumable> waiting = new LinkedHashSet<>();
 	private List<Consumable> shown = List.of();
-	private long shownAt = Long.MIN_VALUE;
-
-	public RanOutAlert(long showMillis) {
-		this.showMillis = showMillis;
-	}
 
 	public void onRanOut(List<Consumable> ended) {
 		waiting.addAll(ended);
 	}
 
-	// every tick. inMines = dwarven mines, tunnels or a shaft. running = timers going now. null = nothing new
-	public Alert tick(long now, boolean inMines, boolean on, Set<Consumable> running) {
+	// every tick. inMines = dwarven mines, tunnels or a shaft. running = timers going now. showing = our title still up
+	// (AlertTitle's, another alert or a lobby swap hides it). null = nothing new
+	public Alert tick(boolean inMines, boolean on, Set<Consumable> running, boolean showing) {
 		if (!on) {
 			waiting.clear();
 			return null;
@@ -39,24 +34,11 @@ public final class RanOutAlert {
 		waiting.removeAll(running);
 		if (!inMines || waiting.isEmpty()) return null;
 		// potato + filet end seconds apart, one title
-		boolean showing = shownAt != Long.MIN_VALUE && now - shownAt < showMillis;
 		Set<Consumable> all = new LinkedHashSet<>(showing ? shown : List.of());
 		all.addAll(waiting);
 		waiting.clear();
 		shown = new ArrayList<>(all);
-		shownAt = now;
 		return new Alert(List.copyOf(shown), !showing);
-	}
-
-	// lobby swap hides the title
-	public void onWorldChange() {
-		onHidden();
-	}
-
-	// another alert took the title, next one starts fresh w/ a sound
-	public void onHidden() {
-		shownAt = Long.MIN_VALUE;
-		shown = List.of();
 	}
 
 	// display choices: one = its name in the title, more = a line each
@@ -67,7 +49,7 @@ public final class RanOutAlert {
 	}
 
 	public static EntryTitle.Text text(List<Consumable> ended) {
-		if (ended.size() == 1) return new EntryTitle.Text("§c" + ended.getFirst().label() + " ran out", List.of(), 1);
+		if (ended.size() == 1) return TitleSettings.DEFAULTS.text(AlertText.EFFECT, ended.getFirst().label());
 		List<String> lines = new ArrayList<>();
 		for (Consumable c : ended) lines.add("§7" + c.label());
 		return new EntryTitle.Text("§cEffects ran out", lines, 1);

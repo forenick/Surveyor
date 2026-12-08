@@ -39,6 +39,8 @@ public final class LiveAbility {
 	// widget line's tab entry, found every 10 ticks, read every tick
 	private PlayerInfo widget;
 	private String lastLine;
+	// lastLine parsed, the line sits still for seconds
+	private AbilityText.Widget lastWidget;
 	private boolean missing;
 	private int tick;
 
@@ -66,15 +68,15 @@ public final class LiveAbility {
 		holding = step.holding();
 		if (step.title()) {
 			AbilityTimer.View view = timer.view(now);
-			title.show(BoostHold.text(view == null ? null : view.ability(), title.titles()), now);
+			title.show(AlertText.HOLD, BoostHold.text(view == null ? null : view.ability(), title.titles()), now);
 			title.sound(client, AlertSound.HOLD);
 		}
 		// same moment as the sound, its own switch
-		if (step.readySound() && readyTitle.getAsBoolean()) {
+		if (step.readyNow() && readyTitle.getAsBoolean()) {
 			AbilityTimer.View view = timer.view(now);
-			title.show(readyText(view == null ? null : view.ability(), title.titles()), now);
+			title.show(AlertText.READY, readyText(view == null ? null : view.ability(), title.titles()), now);
 		}
-		if (step.readySound() && sound.getAsBoolean()) {
+		if (step.readyNow() && sound.getAsBoolean()) {
 			title.sound(client, AlertSound.READY);
 		}
 	}
@@ -101,9 +103,7 @@ public final class LiveAbility {
 	}
 
 	public AbilityTimer.View view() {
-		AbilityTimer.View view = timer.view(System.currentTimeMillis());
-		if (holding && view != null && view.phase() == AbilityTimer.Phase.READY) return new AbilityTimer.View(view.ability(), AbilityTimer.Phase.HOLD, null);
-		return view;
+		return timer.view(System.currentTimeMillis(), holding);
 	}
 
 	public static EntryTitle.Text readyText(String ability, TitleSettings titles) {
@@ -112,12 +112,12 @@ public final class LiveAbility {
 
 	// screenshot test
 	public void showReady() {
-		title.show(readyText("Mining Speed Boost", title.titles()), System.currentTimeMillis());
+		title.show(AlertText.READY, readyText("Mining Speed Boost", title.titles()), System.currentTimeMillis());
 	}
 
 	// screenshot test
 	public void showHold() {
-		title.show(BoostHold.text(null, title.titles()), System.currentTimeMillis());
+		title.show(AlertText.HOLD, BoostHold.text(null, title.titles()), System.currentTimeMillis());
 	}
 
 	// in the mines w/ a tab list but no widget
@@ -142,8 +142,9 @@ public final class LiveAbility {
 		String line = widget == null ? null : GameText.tabListLine(client, widget);
 		if (!Objects.equals(line, lastLine)) {
 			lastLine = line;
+			lastWidget = line == null ? null : text.widget(line);
 			if (line != null) recorder.accept(line);
 		}
-		timer.onWidget(now, line == null ? null : text.widget(line));
+		timer.onWidget(now, lastWidget);
 	}
 }

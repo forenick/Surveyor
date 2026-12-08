@@ -215,9 +215,13 @@ public final class JournalRun {
 		for (BreakEntry e : paused) if (!archived.has(e.sessionId())) shownBreaks.add(e);
 	}
 
-	// new lines in an archived session (resumed): it comes back
-	private void unarchive(long sessionId) {
-		if (!archived.has(sessionId)) return;
+	// new lines in an archived session (resumed): it comes back, the rebuild shows the line
+	private <T> void add(List<T> raw, List<T> shownList, long sessionId, T item) {
+		raw.add(item);
+		if (!archived.has(sessionId)) {
+			shownList.add(item);
+			return;
+		}
 		archive(archived.without(List.of(sessionId)));
 		output.onArchived(archived);
 	}
@@ -228,9 +232,7 @@ public final class JournalRun {
 
 	private void onMining(MiningEntry found) {
 		MiningEntry entry = Guard.get("mining prices", () -> pricer.withPrices(found), () -> found.withPrices(Map.of()));
-		mining.add(entry);
-		unarchive(entry.sessionId());
-		if (!archived.has(entry.sessionId())) shownMining.add(entry);
+		add(mining, shownMining, entry.sessionId(), entry);
 		output.onMining(entry);
 	}
 
@@ -240,9 +242,7 @@ public final class JournalRun {
 	}
 
 	private void onBreak(BreakEntry entry) {
-		paused.add(entry);
-		unarchive(entry.sessionId());
-		if (!archived.has(entry.sessionId())) shownBreaks.add(entry);
+		add(paused, shownBreaks, entry.sessionId(), entry);
 		output.onBreak(entry);
 	}
 
@@ -253,9 +253,7 @@ public final class JournalRun {
 		JournalEntry spawned = mined.searchMillis() == null ? mined : mined.withSpawnBlock(meter.spawnBlock());
 		JournalEntry stamped = Guard.get("entry stamp", () -> spawned.withFiesta(fiesta.reading(eventAt).on(), fiesta.flaskMillis()), () -> spawned);
 		JournalEntry entry = Guard.get("entry prices", () -> pricer.withPrices(stamped), () -> stamped.withPrices(Map.of()));
-		entries.add(entry);
-		unarchive(entry.sessionId());
-		if (!archived.has(entry.sessionId())) shown.add(entry);
+		add(entries, shown, entry.sessionId(), entry);
 		output.onShaft(entry);
 	}
 

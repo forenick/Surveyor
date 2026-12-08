@@ -29,7 +29,6 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionResult;
@@ -322,7 +321,8 @@ public class Surveyor implements ClientModInitializer {
 		TRACKER.addPollListener(poll -> Guard.run("pity stall tab", () -> PITY_STALL.onPoll(poll)));
 		TRACKER.addListener(event -> Guard.run("pity stall event", () -> PITY_STALL.onEvent(event)));
 		TRACKER.onWorldChange(PITY_STALL::onWorldChange);
-		TRACKER.onWorldChange(RAN_OUT::onWorldChange);
+		// lobby swap hides any alert title
+		TRACKER.onWorldChange(ALERT_TITLE::clear);
 		TRACKER.onWorldChange(() -> Guard.run("deployables world", DEPLOYABLES::onWorldChange));
 		TRACKER.addPollListener(poll -> Guard.run("deployables scoreboard", () -> DEPLOYABLES.onPoll(poll)));
 		TRACKER.onWorldChange(ABILITY::onWorldChange);
@@ -334,7 +334,7 @@ public class Surveyor implements ClientModInitializer {
 				Guard.run("block hit", LIVE_JOURNAL::onBlockHit);
 				Guard.run("ability hit", ABILITY::onBlockHit);
 				Guard.run("deployables hit",
-						() -> DEPLOYABLES.onBlockHit(BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock()).getPath()));
+						() -> DEPLOYABLES.onBlockHit(BlockWatch.id(level.getBlockState(pos).getBlock())));
 				Guard.run("recorder block hit", () -> RECORDER.onBlockHit(pos));
 				Guard.run("block watch hit", () -> BLOCKS.onAttack(level, pos));
 				Guard.run("gear hit", () -> GEAR.onBlockHit(player.getItemInHand(hand)));

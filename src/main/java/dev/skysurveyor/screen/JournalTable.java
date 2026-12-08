@@ -101,10 +101,7 @@ final class JournalTable {
 			List<Component> tips = headerTips(column, sortable);
 			FlowLayout cell = sortable ? sortHeader(column) : plainHeader(column);
 			// both, so whole cell shows it
-			if (tips != null) {
-				cell.tooltip(tips);
-				cell.children().forEach(child -> child.tooltip(tips));
-			}
+			if (tips != null) ScreenParts.applyTooltip(cell, tips);
 			cell.mouseDown().subscribe((event, doubleClick) -> {
 				if (event.button() == 1 && edit != null) edit.run();
 				else if (event.button() == 0 && sortable) sortShafts(column.key());
@@ -128,15 +125,9 @@ final class JournalTable {
 		plus.margins(Insets.left(3 - COLUMN_GAP));
 		plus.verticalAlignment(VerticalAlignment.CENTER);
 		plus.horizontalAlignment(HorizontalAlignment.CENTER);
-		LabelComponent sign = label("§7+");
-		plus.child(sign);
-		List<Component> tip = List.of(Component.literal("§fChange columns"));
-		plus.tooltip(tip);
-		sign.tooltip(tip);
-		plus.mouseDown().subscribe((event, doubleClick) -> {
-			edit.run();
-			return true;
-		});
+		plus.child(label("§7+"));
+		ScreenParts.applyTooltip(plus, List.of(Component.literal("§fChange columns")));
+		ScreenParts.clickable(plus, "change columns", edit);
 		return plus;
 	}
 

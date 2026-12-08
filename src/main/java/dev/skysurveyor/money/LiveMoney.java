@@ -28,6 +28,7 @@ import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.util.Guard;
+import dev.skysurveyor.util.SmallFile;
 
 // refresh on shaft entry + journal open, no timer, no traffic when idle
 public final class LiveMoney {
@@ -112,7 +113,7 @@ public final class LiveMoney {
 		});
 		Path file = folder.resolve(Excluded.FILE);
 		run(() -> {
-			Excluded read = ExcludedFile.read(file);
+			Excluded read = SmallFile.read(file, Excluded::fromJson, Excluded.NONE, "excluded shafts");
 			if (read == null) return;
 			excluded = read;
 			excludedFile = file;
@@ -146,12 +147,7 @@ public final class LiveMoney {
 
 	// client thread. saved in order on the io thread
 	public void toggleExcluded(JournalEntry entry) {
-		Path file = excludedFile;
-		if (file == null || !Excluded.canExclude(entry)) return;
-		Excluded now = excluded.toggle(entry);
-		excluded = now;
-		excludedChanges.incrementAndGet();
-		run(() -> ExcludedFile.write(file, now));
+		if (Excluded.canExclude(entry)) setExcluded(List.of(entry), !excluded.has(entry));
 	}
 
 	// picked shafts all in or all out, one save
@@ -166,7 +162,7 @@ public final class LiveMoney {
 		Excluded saved = now;
 		excluded = saved;
 		excludedChanges.incrementAndGet();
-		run(() -> ExcludedFile.write(file, saved));
+		run(() -> SmallFile.write(file, saved.toJson()));
 	}
 
 	public void refresh() {

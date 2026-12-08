@@ -25,6 +25,7 @@ import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.SummarySettings;
 import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.Guard;
+import dev.skysurveyor.util.SmallFile;
 
 // live adapter of the journal run: clock, files, chat, toast. local chat or toast only, nothing sent
 public final class LiveJournal {
@@ -113,7 +114,7 @@ public final class LiveJournal {
 		Path file = archivedFile;
 		if (file == null) return;
 		io.execute(() -> {
-			if (canSaveArchived) ArchivedFile.write(file, now);
+			if (canSaveArchived) SmallFile.write(file, now.toJson());
 		});
 	}
 
@@ -135,7 +136,7 @@ public final class LiveJournal {
 		archivedFile = folder.resolve(Archived.FILE);
 		// same io thread, so its handed in b4 the lists
 		io.execute(() -> {
-			Archived read = ArchivedFile.read(archivedFile);
+			Archived read = SmallFile.read(archivedFile, Archived::fromJson, Archived.NONE, "archived sessions");
 			canSaveArchived = read != null;
 			Archived loaded = read == null ? Archived.NONE : read;
 			if (!loaded.isEmpty()) client.execute(() -> Guard.run("load archived", () -> run.archive(loaded)));

@@ -1,12 +1,14 @@
 package dev.skysurveyor.sound;
 
+import dev.skysurveyor.settings.SettingsList;
+
 // ids permanent (config.json keys). defaults = the sounds before 0.29
 public enum AlertSound {
-	READY("ready", "Ready sound", BuiltInSound.PLING),
-	HOLD("hold", "Hold your boost", BuiltInSound.BASS),
-	PITY("pity", "Pity stuck alert", BuiltInSound.BASS),
-	EFFECT("effect", "Effect ran out alert", BuiltInSound.BASS),
-	DEPLOYABLE("deployable", "Deployable alert", BuiltInSound.BASS);
+	READY("ready", SettingsList.READY_SOUND, BuiltInSound.PLING),
+	HOLD("hold", SettingsList.HOLD_BOOST, BuiltInSound.BASS),
+	PITY("pity", SettingsList.PITY_ALERT, BuiltInSound.BASS),
+	EFFECT("effect", SettingsList.EFFECT_ALERT, BuiltInSound.BASS),
+	DEPLOYABLE("deployable", SettingsList.DEPLOYABLE_ALERT, BuiltInSound.BASS);
 
 	// 0.8 before 0.29
 	public static final int DEFAULT_VOLUME = 80;

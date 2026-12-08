@@ -79,25 +79,14 @@ final class TableColumns {
 
 	// the layouts columns in its order. ids we dont know skipped, none left = defaults
 	static List<Column> picked(List<Column> catalogue, List<String> ids, List<String> defaults) {
-		List<Column> picked = pick(catalogue, ids);
-		return picked.isEmpty() ? pick(catalogue, defaults) : picked;
-	}
-
-	private static List<Column> pick(List<Column> catalogue, List<String> ids) {
-		List<Column> picked = new ArrayList<>();
-		for (String id : ids) {
-			catalogue.stream().filter(c -> c.key().equals(id)).findFirst().filter(c -> !picked.contains(c)).ifPresent(picked::add);
-		}
-		return picked;
+		List<String> keys = keys(catalogue);
+		// defaults come back unchecked
+		return LayoutEdit.shown(ids, keys, defaults).stream().filter(keys::contains).distinct().map(id -> catalogue.get(keys.indexOf(id))).toList();
 	}
 
 	// eff always did, added ones too. all "-" = no room taken
 	static boolean leavesWhenEmpty(String key, List<String> defaults) {
 		return key.equals("eff") || !defaults.contains(key);
-	}
-
-	static List<Column> fit(List<Column> columns, List<String> defaults, int available, int gap) {
-		return fitAll(columns, defaults, available, gap).columns();
 	}
 
 	// added ones go first, rightmost first. then nicks drop order

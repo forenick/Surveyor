@@ -29,6 +29,16 @@ public final class DeployableText {
 		this.deployables = deployables;
 	}
 
+	// cheap look at a plain name before toLegacy + stand(), never false for a stand. § in it = cant tell
+	public boolean maybeStand(String plain) {
+		if (plain.indexOf('§') >= 0) return true;
+		if (!plain.stripTrailing().endsWith("s")) return false;
+		for (Kind kind : deployables.kinds()) {
+			if (plain.contains(kind.name())) return true;
+		}
+		return false;
+	}
+
 	// null = not one of the five
 	public Stand stand(String legacyName) {
 		Matcher m = patterns.match("deployable.stand", TextPatterns.clean(legacyName));
@@ -62,15 +72,6 @@ public final class DeployableText {
 		if (lore.isEmpty() || !patterns.matches("deployable.item", TextPatterns.clean(lore.getFirst()))) return null;
 		Kind kind = deployables.byName(TextPatterns.clean(legacyName).strip());
 		return kind == null ? Deployables.UNKNOWN : kind;
-	}
-
-	// null = no server line, or a shafts
-	public String server(List<String> scoreboard) {
-		for (String line : scoreboard) {
-			Matcher m = patterns.match("scoreboard.server", TextPatterns.clean(line));
-			if (m != null) return m.group("server");
-		}
-		return null;
 	}
 
 	public Deployables deployables() {

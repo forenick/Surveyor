@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import dev.skysurveyor.deployable.DeployableText.Despawned;
 import dev.skysurveyor.deployable.DeployableText.Removed;
+import dev.skysurveyor.detection.ScoreboardParser;
 import dev.skysurveyor.detection.TextPatterns;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -53,6 +54,16 @@ class DeployableTextTest {
 		assertNull(text.stand("§cWill-o'-wisp §e300"));
 	}
 
+	// plain names, the scan skips these before toLegacy
+	@Test
+	void quickLookSkipsOtherNames() {
+		assertFalse(text.maybeStand("Overflux 60s"));
+		assertFalse(text.maybeStand("Will-o'-wisp 300"));
+		assertFalse(text.maybeStand("[Lvl 100] Glacite Golem"));
+		assertTrue(text.maybeStand("Will-o'-wisp 300s "));
+		assertTrue(text.maybeStand("§6Will-o'-wisp"), "cant tell w/ codes in it");
+	}
+
 	@Test
 	void chatLines() {
 		assertEquals(new Removed(deployables.byName("Will-o'-wisp")), text.chat("§eYour previous §6Will-o'-wisp §ewas removed!"));
@@ -78,10 +89,11 @@ class DeployableTextTest {
 	// scoreboard line 2, 12-06
 	@Test
 	void server() {
-		assertEquals("m25G", text.server(List.of("§e§lSKYBLOCK", "§8§712/06/26 §8m25G")));
-		assertEquals("m91BM", text.server(List.of("§e§lSKYBLOCK", "§8§712/06/26 §8m91§8§u§8§8BM")));
-		assertNull(text.server(List.of("§e§lSKYBLOCK", "§8§712/06/26 §8m91§8§u§8§8BM ONYX_1")), "shaft");
-		assertNull(text.server(List.of()));
+		ScoreboardParser scoreboard = new ScoreboardParser(TextPatterns.defaults());
+		assertEquals("m25G", scoreboard.server(List.of("§e§lSKYBLOCK", "§8§712/06/26 §8m25G")));
+		assertEquals("m91BM", scoreboard.server(List.of("§e§lSKYBLOCK", "§8§712/06/26 §8m91§8§u§8§8BM")));
+		assertNull(scoreboard.server(List.of("§e§lSKYBLOCK", "§8§712/06/26 §8m91§8§u§8§8BM ONYX_1")), "shaft");
+		assertNull(scoreboard.server(List.of()));
 	}
 
 	@Test
@@ -98,5 +110,6 @@ class DeployableTextTest {
 		DeployableText.Stand stand = text.stand(legacy);
 		assertEquals(name, stand.kind().name(), legacy);
 		assertEquals(seconds, stand.seconds(), legacy);
+		assertTrue(text.maybeStand(TextPatterns.strip(legacy)), legacy);
 	}
 }

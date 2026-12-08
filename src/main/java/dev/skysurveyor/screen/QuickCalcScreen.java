@@ -16,7 +16,6 @@ import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.ScrollContainer;
 import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.Color;
-import io.wispforest.owo.ui.core.CursorStyle;
 import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.OwoUIAdapter;
@@ -76,6 +75,13 @@ public final class QuickCalcScreen extends BaseOwoScreen<FlowLayout> implements 
 
 	private QuickCalc calc;
 	private PriceBook calcBook;
+	// what the answer was worked out from
+	private QuickCalc answerCalc;
+	private HudData answerData;
+	private String answerTyped;
+	// bumps on keep(), the kept list shows
+	private int keptCount;
+	private int shownKept;
 	private String shownFor;
 	private String shownSearch;
 	private Answer answer;
@@ -114,7 +120,7 @@ public final class QuickCalcScreen extends BaseOwoScreen<FlowLayout> implements 
 		FlowLayout panel = panel(calcWidth, height);
 		FlowLayout head = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		head.verticalAlignment(VerticalAlignment.CENTER);
-				head.gap(4);
+		head.gap(4);
 		head.child(label("§fQuick calculator"));
 		LabelComponent keys = ScreenParts.wrapped("§7Enter keeps a sum, Up brings one back. Click a value to type it.");
 		Info.Icon[] info = new Info.Icon[1];
@@ -174,10 +180,7 @@ public final class QuickCalcScreen extends BaseOwoScreen<FlowLayout> implements 
 		body.clearChildren();
 		if (narrow && showList) body.child(listPart);
 		else {
-			ScrollContainer<FlowLayout> scroll = UIContainers.verticalScroll(Sizing.fill(100), Sizing.expand(), answerPart);
-			scroll.scrollbar(ScrollContainer.Scrollbar.flat(Color.ofArgb(0x80FFFFFF)));
-			scroll.scrollbarThiccness(2);
-			body.child(scroll);
+			body.child(scroll(answerPart));
 			body.child(pad);
 		}
 	}
@@ -245,9 +248,7 @@ public final class QuickCalcScreen extends BaseOwoScreen<FlowLayout> implements 
 	private FlowLayout buildList() {
 		FlowLayout part = UIContainers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
 		part.gap(3);
-		FlowLayout head = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
-		head.child(label("§fValues"));
-				part.child(head);
+		part.child(label("§fValues"));
 		search = UIComponents.textBox(Sizing.fill(100));
 		search.verticalSizing(Sizing.fixed(14));
 		search.setMaxLength(32);
@@ -255,11 +256,15 @@ public final class QuickCalcScreen extends BaseOwoScreen<FlowLayout> implements 
 		part.child(search);
 		listContent = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		listContent.padding(Insets.right(3));
-		ScrollContainer<FlowLayout> scroll = UIContainers.verticalScroll(Sizing.fill(100), Sizing.expand(), listContent);
+		part.child(scroll(listContent));
+		return part;
+	}
+
+	private static ScrollContainer<FlowLayout> scroll(FlowLayout content) {
+		ScrollContainer<FlowLayout> scroll = UIContainers.verticalScroll(Sizing.fill(100), Sizing.expand(), content);
 		scroll.scrollbar(ScrollContainer.Scrollbar.flat(Color.ofArgb(0x80FFFFFF)));
 		scroll.scrollbarThiccness(2);
-		part.child(scroll);
-		return part;
+		return scroll;
 	}
 
 	private void fillList(String query) {
@@ -267,7 +272,6 @@ public final class QuickCalcScreen extends BaseOwoScreen<FlowLayout> implements 
 		listContent.clearChildren();
 		nowLabels.keySet().forEach(tips::remove);
 		nowLabels.clear();
-		int inner = listInner;
 		HudData data = Surveyor.HUD.data();
 		for (QuickValues.Group group : QuickValues.list(query)) {
 			LabelComponent heading = label("§7" + group.name());
@@ -278,15 +282,11 @@ public final class QuickCalcScreen extends BaseOwoScreen<FlowLayout> implements 
 						: new HoverFlow(Sizing.fill(100), Sizing.content(), HoverFlow.ROW);
 				row.gap(2);
 				row.padding(Insets.vertical(1));
-				String now = r.text() ? "" : ScreenParts.clip(font, "§8" + QuickValues.now(r.value(), data), inner / 3);
-				row.child(label(ScreenParts.clip(font, (r.text() ? "§8" : "§f") + r.tag(), inner - font.width(now) - 4)));
-				row.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
-				LabelComponent nowLabel = label(now);
-				row.child(nowLabel);
-				if (!r.text()) nowLabels.put(nowLabel, r.value());
-				tip(row, "§f" + r.value().displayName() + "\n§7" + r.value().description()
-						+ (r.text() ? "\n§8Text, not a number" : "\n§eClick to type " + r.tag()));
+				String now = r.text() ? "" : "§8" + QuickValues.now(r.value(), data);
+				LabelComponent nowLabel = QuickValues.row(row, font, (r.text() ? "§8" : "§f") + r.tag(), now, listInner);
+				tip(row, QuickValues.tip(r.value(), r.tag(), r.text()));
 				if (!r.text()) {
+					nowLabels.put(nowLabel, r.value());
 					row.mouseDown().subscribe((click, doubled) -> {
 						type(r.tag());
 						return true;
@@ -321,17 +321,26 @@ public final class QuickCalcScreen extends BaseOwoScreen<FlowLayout> implements 
 		HudData data = Surveyor.HUD.data();
 		// caxton cancels onValueChange, poll
 		String typed = input.getValue();
-		answer = calc.run(typed, QuickValues.values(data));
-		String key = typed + "\n" + answer + "\n" + HISTORY;
-		if (!key.equals(shownFor)) {
-			shownFor = key;
-			fillAnswer();
+		// hud data is a new object per hud refresh
+		boolean again = answer == null || calc != answerCalc || data != answerData || !typed.equals(answerTyped);
+		if (again) {
+			answer = calc.run(typed, QuickValues.values(data));
+			answerCalc = calc;
+			answerData = data;
+			answerTyped = typed;
+		}
+		if (again || shownFor == null || keptCount != shownKept) {
+			shownKept = keptCount;
+			String key = typed + "\n" + answer + "\n" + HISTORY;
+			if (!key.equals(shownFor)) {
+				shownFor = key;
+				fillAnswer();
+			}
 		}
 		String query = search.getValue();
 		if (!query.equals(shownSearch)) fillList(query);
 		else if (ticks % NOW_TICKS == 0) {
-			int inner = listInner;
-			nowLabels.forEach((label, value) -> label.text(Component.literal(ScreenParts.clip(font, "§8" + QuickValues.now(value, data), inner / 3))));
+			nowLabels.forEach((label, value) -> label.text(Component.literal(QuickValues.clipNow(font, "§8" + QuickValues.now(value, data), listInner))));
 		}
 	}
 
@@ -343,13 +352,11 @@ public final class QuickCalcScreen extends BaseOwoScreen<FlowLayout> implements 
 			answerPart.child(ScreenParts.wrapped("§7Type a sum, like §fcoins:per_hour * 2"));
 		} else {
 			LabelComponent big = label("§l§" + color(answer) + "= " + answer.text());
-			big.cursorStyle(CursorStyle.HAND);
-			big.mouseDown().subscribe((click, doubled) -> {
-				if (!answer.ok() || answer.text().equals("-")) return false;
+			ScreenParts.clickable(big, "copy answer", () -> {
+				if (!answer.ok() || answer.text().equals("-")) return;
 				minecraft.keyboardHandler.setClipboard(answer.exact() != null ? answer.exact() : answer.text());
 				copied = COPIED_TICKS;
 				shownFor = null;
-				return true;
 			});
 			tip(big, (answer.exact() != null ? "§f" + answer.exact() + " coins\n" : "") + "§7Click to copy");
 			answerPart.child(big);
@@ -430,6 +437,7 @@ public final class QuickCalcScreen extends BaseOwoScreen<FlowLayout> implements 
 		HISTORY.remove(typed);
 		HISTORY.addFirst(typed);
 		while (HISTORY.size() > KEPT) HISTORY.removeLast();
+		keptCount++;
 		walk = -1;
 	}
 
