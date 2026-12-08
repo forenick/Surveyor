@@ -462,8 +462,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		return Surveyor.SETTINGS.get().journalLayout();
 	}
 
-	private void editLayout() {
-		layout.open();
+	private void editLayout(LayoutPanel.Which part) {
+		layout.open(part);
 		rebuild(true);
 	}
 
@@ -842,13 +842,13 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			note.margins(Insets.of(4, 0, 2, 0));
 			rows.child(note);
 		}
-		main.child(table(columns, rows, true, editing ? null : this::editLayout, JournalTable.hasPlusRoom(fit)));
+		main.child(table(columns, rows, true, editing ? null : () -> editLayout(LayoutPanel.Which.SHAFTS), JournalTable.hasPlusRoom(fit)));
 		if (editing) layout.table(LayoutPanel.Which.SHAFTS, tables.titles(), tables::sortShafts);
 		if (revealSelected) revealSelected();
 
 		if (editing) {
 			// same width as the details, the table keeps its room
-			main.child(layout.build(detailWidth, "Shaft table, the same for every session", List.of(shaftPart(session, fit, shaftCoins))));
+			main.child(layout.build(detailWidth, "The same for every session", List.of(cardPart(session), shaftPart(session, fit, shaftCoins))));
 		} else {
 			detail = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 			detail.gap(2);
@@ -927,6 +927,19 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		}
 		fit.dropped().forEach(key -> notes.put(key, "§cno room"));
 		return new LayoutPanel.Part(LayoutPanel.Which.SHAFTS, labels, samples, notes, fit);
+	}
+
+	// the list is the cards preview: same values
+	private LayoutPanel.Part cardPart(SessionSummary session) {
+		Card card = card(session);
+		Map<String, String> labels = new LinkedHashMap<>();
+		Map<String, String> samples = new HashMap<>();
+		for (CardNumber number : CardNumber.ALL) {
+			labels.put(number.id(), number.label());
+			String value = cardValue(number.id(), card);
+			samples.put(number.id(), value == null ? TableColumns.NONE : value);
+		}
+		return new LayoutPanel.Part(LayoutPanel.Which.CARD, labels, samples, Map.of(), null);
 	}
 
 	// not sorted or clickable
@@ -1226,62 +1239,97 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		return button;
 	}
 
-	// same sums the six boxes had (journal-layout-v2, A)
+	private record Card(SessionSummary session, Worth worth, EfficiencyStats.Group efficiency) {
+	}
+
+	private static Card card(SessionSummary session) {
+		return new Card(session, Surveyor.MONEY.sessionMoney().of(session), EfficiencyStats.of(session.entries()).all());
+	}
+
+	// null = nothing to show, the row is left out
+	private static String cardValue(String id, Card card) {
+		SessionSummary session = card.session();
+		return switch (id) {
+			case "length" -> "§f" + Format.duration(session.lengthMillis());
+			case "shafts" -> "§f" + session.shafts();
+			case "mined" -> "§f" + session.minedShafts();
+			case "rate" -> shaftRate(session.shaftsPerHour());
+			case "spawn" -> spawn(session.averageSearchMillis());
+			case "fastest" -> spawn(session.fastestSearchMillis());
+			case "inside" -> "§f" + Format.duration(session.insideMillis());
+			case "corpses" -> corpses(CorpseCounts.of(session.entries()));
+			case "lapis" -> "§9" + session.looted(CorpseType.LAPIS.label());
+			case "powder" -> "§b" + Format.number(session.powder());
+			case "pristine" -> "§d" + Format.number(session.pristineProcs());
+			case "eff" -> card.efficiency() == null ? null : "§f" + Format.percent(card.efficiency().median());
+			case "coins" -> coinText(card.worth().coins());
+			case "coinRate" -> coinText(card.worth().perHour());
+			case "perShaft" -> coinText(card.worth().perShaft());
+			default -> null;
+		};
+	}
+
+	// numbers + order from the layout, a line where the group changes
 	private void sessionCard(SessionSummary session) {
-		SessionMoney money = Surveyor.MONEY.sessionMoney();
-		Worth worth = money.of(session);
-		MoneyStats sessionMoney = money.breakdown(session);
+		Card card = card(session);
 		detail.child(wrapped("§eSession"));
 		detail.child(wrapped("§7" + day(session.start()) + " " + clock(session.start()) + " to " + clock(session.end())));
 		detail.child(spacer(4));
-		detail.child(breakTooltip(cardRow("Length", "§f" + Format.duration(session.lengthMillis())), session.breakMillis()));
-		detail.child(cardRow("Shafts", "§f" + session.shafts()));
-		detail.child(breakTooltip(cardRow("Shafts / h", shaftRate(session.shaftsPerHour())), session.breakMillis()));
-		detail.child(cardRow("Avg spawn", spawn(session.averageSearchMillis())));
-
-		detail.child(gap());
-		detail.child(cardRow("Corpses", corpses(CorpseCounts.of(session.entries()))));
-		detail.child(cardRow("Powder", "§b" + Format.number(session.powder())));
-		EfficiencyStats.Group efficiency = EfficiencyStats.of(session.entries()).all();
-		if (efficiency != null) {
-			FlowLayout row = cardRow("Efficiency", "§f" + Format.percent(efficiency.median()));
-			applyTooltip(row, efficiencyTip("Middle of your mined shafts in this session", efficiency));
-			detail.child(row);
+		int group = 0;
+		boolean coins = false;
+		for (CardNumber number : CardNumber.picked(journalLayout().cardList(), JournalLayout.CARD)) {
+			String value = cardValue(number.id(), card);
+			if (value == null) continue;
+			if (group != 0 && group != number.group()) detail.child(gap());
+			group = number.group();
+			coins |= group == CardNumber.COINS;
+			cardNumber(number, value, card);
 		}
-
-		detail.child(gap());
-		Double coins = worth.coins();
-		FlowLayout coinsRow = cardRow("Coins", coinText(coins));
-		if (coins != null) {
-			Double perHour = worth.perHour();
-			double tax = money.tax(session.entries(), session.mining(), sessionMoney);
-			MoneySettings settings = Surveyor.MONEY.settings();
-			long breakMillis = session.breakMillis();
-			List<String> full = new ArrayList<>(CoinBreakdown.session(sessionMoney, perHour, breakMillis, tax, settings, tooltipHeight()));
-			List<String> brief = new ArrayList<>(CoinBreakdown.sessionShort(sessionMoney, perHour, breakMillis, tax, settings));
-			int out = worth.excluded();
-			if (out > 0) {
-				String note = "§8" + out + (out == 1 ? " excluded shaft" : " excluded shafts") + " left out, with " + (out == 1 ? "its" : "their") + " time";
-				full.add(note);
-				brief.add(note);
-			}
-			shiftTooltip(coinsRow, full, brief);
-		}
-		detail.child(coinsRow);
-		if (coins != null) {
-			FlowLayout shafts = cardRow("Shafts", coinText(worth.shafts()));
-			shafts.margins(Insets.left(INDENT));
-			detail.child(shafts);
-			if (worth.outside() != null && Math.round(worth.outside()) != 0) {
-				FlowLayout outside = cardRow("Outside shafts", coinText(worth.outside()));
-				outside.margins(Insets.left(INDENT));
-				detail.child(outside);
-			}
-		}
-		detail.child(cardRow("Coins / h", coinText(worth.perHour())));
+		if (!coins) return;
 		LabelComponent prices = wrapped("§8" + sessionPrices(session));
 		prices.margins(Insets.top(4));
 		detail.child(prices);
+	}
+
+	// the row w/ what comes with it: hovers, coins' two lines
+	private void cardNumber(CardNumber number, String value, Card card) {
+		SessionSummary session = card.session();
+		Worth worth = card.worth();
+		FlowLayout row = cardRow(number.label(), value);
+		detail.child(row);
+		switch (number.id()) {
+			case "length", "rate" -> breakTooltip(row, session.breakMillis());
+			case "eff" -> applyTooltip(row, efficiencyTip("Middle of your mined shafts in this session", card.efficiency()));
+			case "perShaft" -> applyTooltip(row, List.of(Component.literal("§7Coins from shafts only")));
+			case "coins" -> {
+				if (worth.coins() == null) return;
+				SessionMoney money = Surveyor.MONEY.sessionMoney();
+				MoneyStats sessionMoney = money.breakdown(session);
+				Double perHour = worth.perHour();
+				double tax = money.tax(session.entries(), session.mining(), sessionMoney);
+				MoneySettings settings = Surveyor.MONEY.settings();
+				long breakMillis = session.breakMillis();
+				List<String> full = new ArrayList<>(CoinBreakdown.session(sessionMoney, perHour, breakMillis, tax, settings, tooltipHeight()));
+				List<String> brief = new ArrayList<>(CoinBreakdown.sessionShort(sessionMoney, perHour, breakMillis, tax, settings));
+				int out = worth.excluded();
+				if (out > 0) {
+					String note = "§8" + out + (out == 1 ? " excluded shaft" : " excluded shafts") + " left out, with " + (out == 1 ? "its" : "their") + " time";
+					full.add(note);
+					brief.add(note);
+				}
+				shiftTooltip(row, full, brief);
+				FlowLayout shafts = cardRow("Shafts", coinText(worth.shafts()));
+				shafts.margins(Insets.left(INDENT));
+				detail.child(shafts);
+				if (worth.outside() != null && Math.round(worth.outside()) != 0) {
+					FlowLayout outside = cardRow("Outside shafts", coinText(worth.outside()));
+					outside.margins(Insets.left(INDENT));
+					detail.child(outside);
+				}
+			}
+			default -> {
+			}
+		}
 	}
 
 	// each shaft keeps the prices of its end
@@ -2051,6 +2099,11 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
 		if (dropdown.click(click.x(), click.y())) return true;
 		if (layout.grab(click)) return true;
+		// right-click on the session card = its layout
+		if (click.button() == 1 && viewing && detail != null && selected < 0 && detail.isInBoundingBox(click.x(), click.y())) {
+			editLayout(LayoutPanel.Which.CARD);
+			return true;
+		}
 		if (pbs.grab(click)) return true;
 		return super.mouseClicked(click, doubled);
 	}

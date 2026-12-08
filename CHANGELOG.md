@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.28.5-panel.4
+- Right-click the Session card to pick and order its numbers.
+- Numbers you can add: Shafts mined, Fastest spawn, Time inside, Lapis looted, Pristine procs, Coins / shaft.
+
 ### 0.28.5-panel.3
 - In the layout, drag a column title to move it, off the table to hide it.
 

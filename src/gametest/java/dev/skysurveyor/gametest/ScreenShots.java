@@ -147,6 +147,7 @@ public class ScreenShots implements FabricClientGameTest {
 				parkCursor(context);
 				context.takeScreenshot("session-shaft-scale" + scale);
 				layoutShots(context, scale);
+				cardShots(context, scale);
 
 				clickButton(context, "Stats");
 				context.waitTicks(10);
@@ -804,6 +805,68 @@ public class ScreenShots implements FabricClientGameTest {
 		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
 		context.waitTicks(10);
 		shown(context, button("< Session"), "shaft details after esc");
+	}
+
+	// the session cards numbers. starts + ends on a picked shaft, default layout
+	private static void cardShots(ClientGameTestContext context, int scale) {
+		click(context, button("< Session"), "back to the session card");
+		context.waitTicks(5);
+		hover(context, label("Avg spawn"), "Avg spawn on the card");
+		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+		parkCursor(context);
+		context.waitTicks(10);
+		shown(context, label("Session card"), "card part after a right-click on the card");
+		context.takeScreenshot("layout-card-scale" + scale);
+
+		for (String flip : List.of("Coins / shaft", "Fastest spawn", "Shafts / h")) {
+			click(context, label(flip), flip + " row");
+			context.waitTicks(5);
+		}
+		hover(context, label("Coins / h"), "Coins / h row");
+		context.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.waitTicks(2);
+		reveal(context, label("Length"), "Length row");
+		double[] to = context.computeOnClient(mc -> {
+			UIComponent target = need(mc, label("Length"), "Length row");
+			int guiScale = mc.getWindow().getGuiScale();
+			return new double[]{(target.x() + 20) * guiScale, (target.y() + 2) * guiScale};
+		});
+		context.getInput().setCursorPos(to[0], to[1]);
+		context.waitTicks(5);
+		context.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		parkCursor(context);
+		context.waitTicks(5);
+		List<String> card = context.computeOnClient(mc -> Surveyor.SETTINGS.get().journalLayout().cardList());
+		if (!card.equals(List.of("coinRate", "length", "shafts", "spawn", "corpses", "powder", "eff", "coins", "perShaft", "fastest"))) {
+			throw new AssertionError("Card after 3 clicks and a drag: " + card);
+		}
+		context.takeScreenshot("layout-card-changed-scale" + scale);
+		click(context, button("Done"), "Done");
+		context.waitTicks(10);
+		shown(context, label("Fastest spawn"), "new number on the card");
+		context.takeScreenshot("session-card-changed-scale" + scale);
+		if (scale == 2) {
+			hover(context, label("Coins / shaft"), "Coins / shaft on the card");
+			shot(context, "session-card-per-shaft-tip-scale2");
+		}
+
+		// a column title opens it on Columns
+		hover(context, label("Shaft"), "Shaft header");
+		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+		parkCursor(context);
+		context.waitTicks(10);
+		context.takeScreenshot("layout-both-scale" + scale);
+		click(context, button("Reset"), "Reset");
+		context.waitTicks(10);
+		if (!context.computeOnClient(mc -> Surveyor.SETTINGS.get().journalLayout()).equals(JournalLayout.DEFAULTS)) {
+			throw new AssertionError("Reset left a layout");
+		}
+		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+		context.waitTicks(10);
+		shown(context, label("Avg spawn"), "session card after esc");
+		// as it was before these shots
+		click(context, label(lastShaftName(context)), "last shaft row");
+		context.waitTicks(5);
 	}
 
 	private static void sessionExtras(ClientGameTestContext context, String biggest) {

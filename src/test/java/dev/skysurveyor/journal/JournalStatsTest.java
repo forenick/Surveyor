@@ -42,6 +42,30 @@ class JournalStatsTest {
 		assertEquals(19.4, session.shaftsPerHour(), 0.05);
 	}
 
+	// card numbers since 0.28.5-panel.4
+	@Test
+	void cardSumsOfTheRealSession() throws Exception {
+		JournalStats.SessionSummary session = JournalStats.sessions(realJournal()).getFirst();
+		// PERI_1 spawned in 8.889 s
+		assertEquals(8_889L, session.fastestSearchMillis());
+		// 6,709+6,519+16,695+25,831+7,377+12,550
+		assertEquals(75_681, session.insideMillis());
+		assertEquals(0, session.pristineProcs());
+		// 0.2.0 saved no mining
+		assertEquals(0, session.minedShafts());
+	}
+
+	@Test
+	void cardSumsSkipWhatWasntTimed() {
+		JournalEntry timed = EntryBuilder.entry().searchMillis(40_000L).durationMillis(5_000).pristineProcs(3).build();
+		JournalEntry untimed = EntryBuilder.entry().searchMillis(null).durationMillis(7_000).pristineProcs(4).build();
+		JournalStats.SessionSummary session = JournalStats.sessions(List.of(timed, untimed)).getFirst();
+		assertEquals(40_000L, session.fastestSearchMillis());
+		assertEquals(12_000, session.insideMillis());
+		assertEquals(7, session.pristineProcs());
+		assertNull(JournalStats.sessions(List.of(untimed)).getFirst().fastestSearchMillis());
+	}
+
 	@Test
 	void dropChancesFromTheRealSession() throws Exception {
 		JournalStats.Drops lapis = JournalStats.allTime(realJournal()).drops().get("Lapis");

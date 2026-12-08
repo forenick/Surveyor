@@ -35,7 +35,7 @@ import static dev.skysurveyor.screen.ScreenParts.wrapped;
 final class LayoutPanel {
 	// one saved list each
 	enum Which {
-		SHAFTS("Columns", JournalLayout.SHAFTS), SESSIONS("Columns", JournalLayout.SESSIONS);
+		CARD("Session card", JournalLayout.CARD), SHAFTS("Columns", JournalLayout.SHAFTS), SESSIONS("Columns", JournalLayout.SESSIONS);
 
 		final String title;
 		final List<String> defaults;
@@ -47,6 +47,7 @@ final class LayoutPanel {
 
 		List<String> saved(JournalLayout layout) {
 			return switch (this) {
+				case CARD -> layout.cardList();
 				case SHAFTS -> layout.shaftList();
 				case SESSIONS -> layout.sessionList();
 			};
@@ -55,6 +56,7 @@ final class LayoutPanel {
 		// null = default
 		JournalLayout with(JournalLayout layout, List<String> list) {
 			return switch (this) {
+				case CARD -> layout.withCard(list);
 				case SHAFTS -> layout.withShafts(list);
 				case SESSIONS -> layout.withSessions(list);
 			};
@@ -90,6 +92,9 @@ final class LayoutPanel {
 	private final List<Row> rows = new ArrayList<>();
 	private final Map<Which, UIComponent> notShown = new EnumMap<>(Which.class);
 	private final Map<Which, Part> parts = new EnumMap<>(Which.class);
+	private final Map<Which, UIComponent> partTitles = new EnumMap<>(Which.class);
+	// part to scroll to once its laid out
+	private Which focus;
 	private KeptScroll scroll;
 	// mouse down on a row, not let go yet
 	private Row pressed;
@@ -125,8 +130,9 @@ final class LayoutPanel {
 		return editing;
 	}
 
-	void open() {
+	void open(Which part) {
 		editing = true;
+		focus = part;
 	}
 
 	// false = wasnt open
@@ -159,6 +165,7 @@ final class LayoutPanel {
 		rows.clear();
 		notShown.clear();
 		parts.clear();
+		partTitles.clear();
 		scroll = null;
 		titles = List.of();
 		tableOf = null;
@@ -217,6 +224,7 @@ final class LayoutPanel {
 	private void part(FlowLayout content, Part part, int inner) {
 		LabelComponent title = label("§f" + part.which().title);
 		title.margins(Insets.of(content.children().isEmpty() ? 0 : 6, 2, 0, 0));
+		partTitles.put(part.which(), title);
 		content.child(title);
 		if (part.fit() != null) roomBar(content, part.fit());
 		List<String> shown = part.shown();
@@ -411,6 +419,11 @@ final class LayoutPanel {
 	}
 
 	void draw(GuiGraphicsExtractor graphics) {
+		if (focus != null && scroll != null) {
+			UIComponent title = partTitles.get(focus);
+			if (title != null) scroll.scrollToChild(title.y() - scroll.child().y());
+			focus = null;
+		}
 		if (pressedTitle != null && moved) {
 			drawTitle(graphics);
 			return;
