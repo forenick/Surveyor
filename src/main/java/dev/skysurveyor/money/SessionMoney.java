@@ -51,6 +51,22 @@ public final class SessionMoney {
 		return span(start, saved, saved, mining, breaks, now, inside);
 	}
 
+	// shafts in the money, f.e. whose lines a drops line shows
+	public List<JournalEntry> inMoney(List<JournalEntry> entries) {
+		return excluded.counted(entries);
+	}
+
+	// hud all time, the one rule slice 5 swaps for what stats shows + the running session:
+	// every shaft in the money + every mining entry, also from sessions w/o a shaft. no times
+	public Worth allTime(List<JournalEntry> shafts, List<MiningEntry> mining) {
+		return coins(shafts, allTimeMining(mining), null, 0, 0);
+	}
+
+	// its mining, the drops line takes the same
+	public List<MiningEntry> allTimeMining(List<MiningEntry> mining) {
+		return mining;
+	}
+
 	// by part, item, corpse + shaft type. lists in the callers order
 	public MoneyStats breakdown(List<JournalEntry> entries, List<MiningEntry> mining) {
 		return MoneyStats.of(entries, this::counted, mining, valuer::lines, valuer.ironman());
@@ -74,6 +90,13 @@ public final class SessionMoney {
 	// shafts = the ones summed, all = every shaft of the span (time)
 	private Worth span(long start, List<JournalEntry> shafts, List<JournalEntry> all, List<MiningEntry> mining, List<BreakEntry> breaks,
 			long now, Double inside) {
+		long until = Math.max(end(start, all, mining), now);
+		long rate = until - start - Breaks.counted(breaks, start, until);
+		long money = Math.max(0, rate - offMillis(excluded, start, all, breaks, until));
+		return coins(shafts, mining, inside, rate, money);
+	}
+
+	private Worth coins(List<JournalEntry> shafts, List<MiningEntry> mining, Double inside, long rate, long money) {
 		Double coins = null;
 		int counted = 0;
 		int valued = 0;
@@ -91,9 +114,6 @@ public final class SessionMoney {
 		}
 		Double outside = null;
 		for (MiningEntry entry : mining) outside = MoneyStats.plus(outside, valuer.total(entry));
-		long until = Math.max(end(start, all, mining), now);
-		long rate = until - start - Breaks.counted(breaks, start, until);
-		long money = Math.max(0, rate - offMillis(excluded, start, all, breaks, until));
 		return new Worth(coins, outside, inside, counted, valued, out, rate, money);
 	}
 

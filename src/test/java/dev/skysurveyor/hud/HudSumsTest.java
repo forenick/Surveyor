@@ -111,9 +111,9 @@ class HudSumsTest {
 			HudSums.AllTime all = sums.allTime();
 
 			Function<JournalEntry, ShaftValue> value = e -> valueOf(e, settings);
-			assertNotNull(all.coins());
-			assertEquals(MoneyStats.coins(entries, value), all.coins());
-			assertEquals(MoneyStats.outside(mining, m -> outsideTotal(m, settings)), all.outside());
+			assertNotNull(all.worth().shafts());
+			assertEquals(MoneyStats.coins(entries, value), all.worth().shafts());
+			assertEquals(MoneyStats.outside(mining, m -> outsideTotal(m, settings)), all.worth().outside());
 			assertEquals(entries.size(), all.shafts());
 
 			DropList.Lines shafts = new DropList.Lines();
@@ -163,8 +163,8 @@ class HudSumsTest {
 		whole.update(1);
 		assertEquals(whole.allTime().shafts(), sums.allTime().shafts());
 		assertEquals(whole.allTime().mining(), sums.allTime().mining());
-		assertEquals(whole.allTime().coins(), sums.allTime().coins(), 1e-3);
-		assertEquals(whole.allTime().outside(), sums.allTime().outside(), 1e-3);
+		assertEquals(whole.allTime().worth().shafts(), sums.allTime().worth().shafts(), 1e-3);
+		assertEquals(whole.allTime().worth().outside(), sums.allTime().worth().outside(), 1e-3);
 		DropList all = whole.allTime().shaftLines().plus(whole.allTime().outsideLines()).list(false, PATTERNS);
 		DropList added = sums.allTime().shaftLines().plus(sums.allTime().outsideLines()).list(false, PATTERNS);
 		assertEquals(all.total(), added.total(), 1e-3);
@@ -182,7 +182,7 @@ class HudSumsTest {
 		journal.shafts.addAll(entries);
 		journal.outside.addAll(mining);
 		sums.update(1);
-		assertEquals(MoneyStats.coins(entries, e -> valueOf(e, MoneySettings.DEFAULTS)), sums.allTime().coins());
+		assertEquals(MoneyStats.coins(entries, e -> valueOf(e, MoneySettings.DEFAULTS)), sums.allTime().worth().shafts());
 	}
 
 	// excluded: out of all-time coins + drops (still adding up) + money pbs, back again = as before
@@ -201,12 +201,12 @@ class HudSumsTest {
 		sums.update(2);
 		sums.updatePbs(PersonalBests.DEFAULTS, 2, true);
 		HudSums.AllTime after = sums.allTime();
-		assertEquals(before.coins() - net.apply(best), after.coins(), 1e-3);
-		assertEquals(before.outside(), after.outside());
+		assertEquals(before.worth().shafts() - net.apply(best), after.worth().shafts(), 1e-3);
+		assertEquals(before.worth().outside(), after.worth().outside());
 		assertEquals(before.shafts(), after.shafts());
 		assertEquals(before.counted() - 1, after.counted());
 		DropList drops = after.shaftLines().plus(after.outsideLines()).list(false, PATTERNS);
-		assertEquals(after.coins() + after.outside(), drops.total(), 1e-3, "drops add up to coins");
+		assertEquals(after.worth().shafts() + after.worth().outside(), drops.total(), 1e-3, "drops add up to coins");
 		Map<String, String> pbsAfter = sums.pbTexts(PersonalBests.DEFAULTS, null, MetalYield.ENCHANTED);
 		assertNotEquals(pbsBefore.get("shaft_coins"), pbsAfter.get("shaft_coins"), "best shaft left out");
 		for (String key : List.of("session_rate", "session_shafts", "shaft_powder", "shaft_gems", "shaft_efficiency")) {
@@ -216,7 +216,7 @@ class HudSumsTest {
 		money.excluded = money.excluded.toggle(best);
 		sums.update(3);
 		sums.updatePbs(PersonalBests.DEFAULTS, 3, true);
-		assertEquals(before.coins(), sums.allTime().coins());
+		assertEquals(before.worth().shafts(), sums.allTime().worth().shafts());
 		assertEquals(before.counted(), sums.allTime().counted());
 		assertEquals(before.shaftLines().plus(before.outsideLines()).list(false, PATTERNS),
 				sums.allTime().shaftLines().plus(sums.allTime().outsideLines()).list(false, PATTERNS));
@@ -285,12 +285,12 @@ class HudSumsTest {
 		sums.updatePbs(PersonalBests.DEFAULTS, 1, true);
 		sums.updatePbs(PersonalBests.DEFAULTS, 1, true);
 		assertEquals(2, io.size(), "one sum + one pb job");
-		assertNull(sums.allTime().coins());
+		assertNull(sums.allTime().worth().shafts());
 		io.forEach(Runnable::run);
-		assertNull(sums.allTime().coins(), "not handed over yet");
+		assertNull(sums.allTime().worth().shafts(), "not handed over yet");
 		assertTrue(sums.pbTexts(PersonalBests.DEFAULTS, null, MetalYield.ENCHANTED).isEmpty());
 		client.forEach(Runnable::run);
-		assertNotNull(sums.allTime().coins());
+		assertNotNull(sums.allTime().worth().shafts());
 		assertFalse(sums.pbTexts(PersonalBests.DEFAULTS, null, MetalYield.ENCHANTED).isEmpty());
 		assertEquals(entries.size(), money.computed);
 	}
@@ -308,6 +308,6 @@ class HudSumsTest {
 		open[0] = true;
 		sums.update(1);
 		sums.updatePbs(PersonalBests.DEFAULTS, 1, true);
-		assertNotNull(sums.allTime().coins());
+		assertNotNull(sums.allTime().worth().shafts());
 	}
 }

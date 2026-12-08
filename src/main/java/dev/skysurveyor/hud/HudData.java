@@ -33,10 +33,12 @@ import dev.skysurveyor.journal.JournalStats.CorpseCount;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.LootSummary;
 import dev.skysurveyor.journal.MetalYield;
+import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.PersonalBests;
 import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.money.DropList;
-import dev.skysurveyor.money.MoneyStats;
+import dev.skysurveyor.money.SessionMoney;
+import dev.skysurveyor.money.Worth;
 import dev.skysurveyor.util.Format;
 
 public final class HudData {
@@ -338,46 +340,36 @@ public final class HudData {
 		return data;
 	}
 
-	// net coins, null = no prices yet. session + allTime = shafts only
-	// outside = mined outside shafts. sessionStart null = none
-	// breakMillis = break time not counted per hour
-	// inside = unsaved shaft, in session + all-time, not per shaft
-	// allTimeShafts + sessionExcluded: shafts in / out of the money. excludedMillis = their time inside, minus breaks
-	public record Money(Double shaft, Double session, Double allTime, long allTimeShafts, Double outsideSession,
-			Double outsideAllTime, Long sessionStart, long breakMillis, Double inside, int sessionExcluded, long excludedMillis) {
-		public Money(Double shaft, Double session, Double allTime, long allTimeShafts, Double outsideSession, Double outsideAllTime,
-				Long sessionStart, long breakMillis, Double inside) {
-			this(shaft, session, allTime, allTimeShafts, outsideSession, outsideAllTime, sessionStart, breakMillis, inside, 0, 0);
+	// shaft = own coins of the shaft ur in, else the last one. null = no prices yet
+	// session + allTime = SessionMoney worths, both w/ the shaft ur in
+	public record Money(Double shaft, Worth session, Worth allTime) {
+		// running session up to now. start null = none yet, inside = own coins of the shaft ur in, null = not in one
+		// allTime = saved entries only (HudSums)
+		public static Money live(SessionMoney money, Long start, List<JournalEntry> saved, List<MiningEntry> mining, List<BreakEntry> breaks,
+				long now, Double inside, Double shaft, Worth allTime) {
+			Worth session = money.live(start == null ? now : start, saved, mining, breaks, now, inside);
+			return new Money(shaft, session, allTime.plus(new Worth(null, null, inside, 0, 0, 0, 0, 0)));
 		}
 	}
 
 	public HudData money(Money money) {
-		Double sessionCoins = MoneyStats.plus(MoneyStats.plus(money.session(), money.outsideSession()), money.inside());
-		Double allTimeCoins = MoneyStats.plus(MoneyStats.plus(money.allTime(), money.outsideAllTime()), money.inside());
+		Worth session = money.session();
+		Worth allTime = money.allTime();
 		put(HudValue.COINS, Range.SHAFT, money.shaft());
-		real(HudValue.COINS, Range.SESSION, sessionCoins);
-		real(HudValue.COINS, Range.ALL_TIME, allTimeCoins);
-		real(HudValue.OUTSIDE_COINS, Range.SESSION, money.outsideSession());
-		real(HudValue.OUTSIDE_COINS, Range.ALL_TIME, money.outsideAllTime());
-		real(HudValue.COINS, Range.PER_HOUR, perHour(sessionCoins, money, money.excludedMillis()));
-		// nothing outside is excluded, so its time stays
-		real(HudValue.OUTSIDE_COINS, Range.PER_HOUR, perHour(money.outsideSession(), money, 0));
-		long counted = session.shafts() - money.sessionExcluded();
-		if (money.session() != null && counted > 0) {
-			put(HudValue.COINS_PER_SHAFT, Range.SESSION, money.session() / counted);
+		real(HudValue.COINS, Range.SESSION, session.coins());
+		real(HudValue.COINS, Range.ALL_TIME, allTime.coins());
+		real(HudValue.OUTSIDE_COINS, Range.SESSION, session.outside());
+		real(HudValue.OUTSIDE_COINS, Range.ALL_TIME, allTime.outside());
+		real(HudValue.COINS, Range.PER_HOUR, session.perHour());
+		real(HudValue.OUTSIDE_COINS, Range.PER_HOUR, session.outsidePerHour());
+		// shafts only, over shafts in the money. slice 5 unifies it
+		if (session.shafts() != null && session.counted() > 0) {
+			put(HudValue.COINS_PER_SHAFT, Range.SESSION, session.shafts() / session.counted());
 		}
-		if (money.allTime() != null && money.allTimeShafts() > 0) {
-			put(HudValue.COINS_PER_SHAFT, Range.ALL_TIME, money.allTime() / money.allTimeShafts());
+		if (allTime.shafts() != null && allTime.counted() > 0) {
+			put(HudValue.COINS_PER_SHAFT, Range.ALL_TIME, allTime.shafts() / allTime.counted());
 		}
 		return this;
-	}
-
-	// money rates, off = excluded shafts time
-	private Double perHour(Double amount, Money money, long off) {
-		if (amount == null) return null;
-		if (session.summary() != null) return JournalStats.perHour(amount, Math.max(0, session.summary().rateMillis(now) - off));
-		Long start = money.sessionStart();
-		return start == null ? null : JournalStats.perHour(amount, now - start - money.breakMillis());
 	}
 
 	// coins w/o shafts arent an example

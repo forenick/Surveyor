@@ -67,7 +67,6 @@ import dev.skysurveyor.journal.ToastText;
 import dev.skysurveyor.mining.EfficiencyStats;
 import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.money.DropList;
-import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.money.MoneyStats;
 import dev.skysurveyor.money.ShaftValue;
@@ -117,9 +116,8 @@ public final class LiveHud {
 	private JournalEntry lastEntry;
 	private int moneyChanges = -1;
 	private List<JournalEntry> sessionEntries = List.of();
-	private Double sessionCoins;
 	private Double lastShaftCoins;
-	private Double outsideSession;
+	private List<MiningEntry> sessionMining = List.of();
 	private int outsideCount = -1;
 	private MiningEntry outsideFirst;
 	// the shaft ur in, redone when it changes
@@ -332,8 +330,6 @@ public final class LiveHud {
 			sessionEntries = journal.sessionEntries(session);
 			totals = SessionTotals.of(sessionEntries, patterns);
 		}
-		if (newSession || revalue) sessionCoins = MoneyStats.coins(sessionEntries, money::counted);
-		Excluded excluded = money.excluded();
 		JournalEntry last = lastEntry;
 		if (journal.entryCount() != totalsEntries) {
 			// only new ones, all again if the file loaded in front of them
@@ -351,8 +347,8 @@ public final class LiveHud {
 		if (lastEntry != last || revalue) lastShaftCoins = lastEntry == null ? null : MoneyStats.net(money.value(lastEntry));
 		sums.update(changes);
 		int miningCount = journal.miningCount();
-		if (newSession || revalue || miningCount != outsideCount || journal.firstMining() != outsideFirst) {
-			outsideSession = MoneyStats.outside(journal.sessionMining(session), money::value);
+		if (newSession || miningCount != outsideCount || journal.firstMining() != outsideFirst) {
+			sessionMining = journal.sessionMining(session);
 			outsideCount = miningCount;
 			outsideFirst = journal.firstMining();
 		}
@@ -361,7 +357,6 @@ public final class LiveHud {
 		Double shaftCoins = shaft != null ? MoneyStats.net(live) : lastShaftCoins;
 		int metalTier = money.settings().metalTierUsed().tier();
 		List<BreakEntry> breaks = journal.sessionBreaks(session, now);
-		long breakMillis = session == null ? 0 : Breaks.counted(breaks, session.id(), now);
 		HudSums.AllTime coins = sums.allTime();
 		// editor shows every pb in its value list
 		boolean wantPbs = pbsDrawn || client.gui.screen() instanceof EditHudScreen;
@@ -376,9 +371,8 @@ public final class LiveHud {
 		data = HudData.live(withBreaks, allTime, thisShaft, journal.spawnTimerMillis(now), shaft, now, ShaftNames.defaults(),
 				metalTier)
 				.lastShaft(lastEntry, ShaftNames.defaults())
-				.money(new HudData.Money(shaftCoins, sessionCoins, coins.coins(), coins.counted(), outsideSession, coins.outside(),
-						session == null ? null : session.id(), breakMillis, shaft != null ? shaftCoins : null, excluded.count(sessionEntries),
-						withBreaks.summary() == null ? 0 : excluded.offMillis(withBreaks.summary(), now)))
+				.money(HudData.Money.live(money.sessionMoney(), session == null ? null : session.id(), sessionEntries, sessionMining, breaks, now,
+						shaft != null ? shaftCoins : null, shaftCoins, coins.worth()))
 				.extra(extra(session, shaft, now, changes, wantPbs, metalTier, breaks))
 				.paused(journal.paused(now))
 				.onBreak(journal.onBreak(now))
@@ -486,11 +480,7 @@ public final class LiveHud {
 		}
 		if (wantSession) {
 			data.drops(HudValue.Range.SESSION, sessionDrops.get(() -> {
-				DropList.Lines in = new DropList.Lines();
-				for (JournalEntry entry : money.excluded().counted(sessionEntries)) in.shaft(money.value(entry));
-				if (shaft != null) in.shaft(live);
-				for (MiningEntry entry : journal.sessionMining(session)) in.outside(money.lines(entry));
-				return list(in);
+				return list(HudSums.sessionLines(money.sessionMoney(), money.valuer(), sessionEntries, shaft != null ? live : null, sessionMining));
 			}, sessionEntries, session, shaft, live, changes, miningCount, journal.firstMining()));
 		}
 		if (wantShaft) {

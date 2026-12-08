@@ -320,4 +320,21 @@ class SessionMoneyTest {
 		assertEquals(1, worth.counted());
 		assertEquals(59_090_000 * 6.0, worth.perHour(), 1e-3);
 	}
+
+	// hud all time till slice 5: mining of a session w/o a shaft counts too, no times
+	@Test
+	void hudAllTimeCountsEveryMiningEntry() {
+		SessionSummary session = hour(List.of());
+		MiningEntry noShaft = outside(START + 10 * 3_600_000L, START + 10 * 3_600_000L + 60_000, 2_000_000);
+		List<MiningEntry> mining = List.of(session.mining().get(0), session.mining().get(1), noShaft);
+		SessionMoney money = new SessionMoney(nets, Excluded.of(Set.of(jade.enteredAt())));
+		Worth worth = money.allTime(session.entries(), mining);
+		assertEquals(30_000_000, worth.shafts(), 1e-6);
+		assertEquals(27_780_000, worth.outside(), 1e-6);
+		assertEquals(1, worth.counted());
+		assertEquals(1, worth.excluded());
+		assertEquals(0, worth.rateMillis());
+		assertEquals(List.of(jasper), money.inMoney(session.entries()));
+		assertEquals(mining, money.allTimeMining(mining));
+	}
 }

@@ -12,7 +12,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
@@ -69,7 +68,6 @@ class OldMoneyTest {
 	private static void money(StringBuilder out, List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks, Excluded excluded) {
 		Valuer valuer = cached(TAXED);
 		SessionMoney money = new SessionMoney(valuer, excluded);
-		Function<JournalEntry, ShaftValue> value = TAXED::value;
 		List<SessionSummary> sessions = new ArrayList<>(JournalStats.sessions(entries, mining, breaks));
 		sessions.sort((a, b) -> Long.compare(a.start(), b.start()));
 
@@ -115,12 +113,10 @@ class OldMoneyTest {
 		MoneyStats mined = money.breakdown(entries.stream().filter(Learner::mined).toList(), List.of());
 		out.append(String.format(Locale.ROOT, "mined shaftCoins=%s valued=%d%n", n(mined.coins()), mined.valued()));
 
-		// hud all-time: every mining entry, also w/o a shaft in its session. slice 3 moves it
-		Double hudShafts = MoneyStats.coins(entries, excluded.counted(value));
-		Double hudOutside = MoneyStats.outside(mining, TAXED::value);
-		long hudCounted = entries.size() - excluded.count(entries);
-		out.append(String.format(Locale.ROOT, "hud allTime shaftCoins=%s outside=%s coins=%s shafts=%d perShaft=%s%n", n(hudShafts), n(hudOutside),
-				n(MoneyStats.plus(hudShafts, hudOutside)), hudCounted, n(hudShafts != null && hudCounted > 0 ? hudShafts / hudCounted : null)));
+		// hud all-time, the hud's own rule till slice 5
+		Worth hud = money.allTime(entries, mining);
+		out.append(String.format(Locale.ROOT, "hud allTime shaftCoins=%s outside=%s coins=%s shafts=%d perShaft=%s%n", n(hud.shafts()), n(hud.outside()),
+				n(hud.coins()), hud.counted(), n(hud.shafts() != null && hud.counted() > 0 ? hud.shafts() / hud.counted() : null)));
 
 		List<SessionSummary> newestFirst = JournalStats.sessions(entries, mining, breaks);
 		for (PersonalBests.Def def : PBS) {
