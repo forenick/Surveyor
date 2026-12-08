@@ -9,11 +9,15 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 import io.wispforest.owo.ui.base.BaseOwoScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.ColorPickerComponent;
+import io.wispforest.owo.ui.component.DiscreteSliderComponent;
 import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.component.UIComponents;
@@ -24,10 +28,12 @@ import io.wispforest.owo.ui.core.CursorStyle;
 import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.OwoUIAdapter;
+import io.wispforest.owo.ui.core.Positioning;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.UIComponent;
 import io.wispforest.owo.ui.core.VerticalAlignment;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -40,6 +46,8 @@ import net.minecraft.util.Util;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.debug.Checks;
+import dev.skysurveyor.debug.EventLog;
+import dev.skysurveyor.hud.AlertText;
 import dev.skysurveyor.hud.EditHudScreen;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.money.PriceBook;
@@ -52,6 +60,12 @@ import dev.skysurveyor.settings.SettingsList;
 import dev.skysurveyor.settings.SettingsList.Category;
 import dev.skysurveyor.settings.SettingsList.Preview;
 import dev.skysurveyor.settings.SettingsList.Section;
+import dev.skysurveyor.settings.TitleSettings;
+import dev.skysurveyor.sound.AlertSound;
+import dev.skysurveyor.sound.BuiltInSound;
+import dev.skysurveyor.sound.LiveSounds;
+import dev.skysurveyor.sound.SoundFiles;
+import dev.skysurveyor.sound.SoundPick;
 import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.Format;
 
@@ -85,6 +99,9 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	private static final int SWATCH = 12;
 	private static final int PICKER_WIDTH = 150;
 	private static final int PICKER_HEIGHT = 60;
+	// display choices, the mockup's popup
+	private static final int SOUND_INNER = 172;
+	private static final Surface SOUND_POPUP = Surface.flat(0xFA0C0C0C).and(Surface.outline(0xFF8A8A8A));
 	// text narrower = control under it
 	private static final int MIN_TEXT = 140;
 	// at or below = every control under its text, like the mockup at scale 4
@@ -97,6 +114,8 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	private static final Identifier SEARCH_ICON = icon("search_icon");
 	private static final Identifier RESET_ICON = icon("reset_icon");
 	private static final Identifier RESET_ALL_ICON = icon("reset_red_icon");
+	private static final Identifier SPEAKER_ICON = icon("speaker_icon");
+	private static final Identifier SPEAKER_OFF_ICON = icon("speaker_off_icon");
 
 	private final Screen parent;
 	private Settings settings = Surveyor.SETTINGS.get();
@@ -117,6 +136,9 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	// asks twice in place like the calculator + edit hud (review 12-03). any other click lets go
 	private boolean resetArmed;
 	private final Dropdown.Open dropdown = new Dropdown.Open();
+	// the i's in the help pane, closed again for the next setting
+	private boolean infoOpen;
+	private boolean codesOpen;
 	private final Map<UIComponent, List<FormattedCharSequence>> listTips = new IdentityHashMap<>();
 	private LabelComponent bazaarAge;
 	private LabelComponent binsAge;
@@ -125,6 +147,12 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	private LabelComponent saveNote;
 	private String saveText;
 	private final List<Row> rows = new ArrayList<>();
+	// title text boxes in the pane, gone w/ it
+	private final List<TitleField> titleFields = new ArrayList<>();
+	// null = no preview shown
+	private FlowLayout previewBox;
+	// what the pane shows, so a refresh keeps its scroll
+	private Object helpFor;
 	// built once per size, a category or search only re-adds them
 	private final Map<Setting, Row> built = new IdentityHashMap<>();
 	// what the page lists now, folding changes it
@@ -200,6 +228,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			fillBody();
 		}
 		for (Row row : List.copyOf(rows)) row.poll();
+		pollTitles();
 		// hand edit picked up on the io thread
 		Settings now = Surveyor.SETTINGS.get();
 		if (!now.equals(settings)) {
@@ -269,7 +298,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		saveText = null;
 		updateSaveNote();
 		footer.child(saveNote);
-		if (!pane()) footer.child(label("§7Hover a setting for details"));
 		root.child(footer);
 		fillBody();
 	}
@@ -636,44 +664,158 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		ages.child(bazaarAge);
 		ages.child(binsAge);
 		box.child(ages);
-		LabelComponent note = label("§7Fetched when you enter a shaft or open the journal.");
-		note.horizontalSizing(Sizing.fixed(mainInner() - ROW_LEFT - ROW_RIGHT));
-		box.child(note);
 		list.add(box);
 	}
 
 	// pane: the hot setting, else the category
 	private void fillHelp() {
 		if (help == null) return;
+		saveTitles();
 		help.clearChildren();
+		titleFields.clear();
+		previewBox = null;
+		Object now = hot != null ? hot : hotCheck != null ? hotCheck : category;
+		if (!Objects.equals(now, helpFor)) {
+			infoOpen = false;
+			codesOpen = false;
+		}
 		List<UIComponent> parts = new ArrayList<>();
 		if (hot != null) settingHelp(parts, hot);
 		else if (hotCheck != null) checkHelp(parts, hotCheck);
 		else categoryHelp(parts);
 		help.children(parts);
-		helpScroll.offset(0);
+		if (!Objects.equals(now, helpFor)) helpScroll.offset(0);
+		helpFor = now;
+	}
+
+	// typed text shows here, the boxes stay
+	private void fillPreview() {
+		if (previewBox == null || hot == null) return;
+		Preview preview = SettingsList.preview(hot);
+		previewBox.clearChildren();
+		if (preview != null) previewBox.children(SettingsPreviews.of(preview, settings, font, helpInner(), hot.name()));
 	}
 
 	private void categoryHelp(List<UIComponent> parts) {
 		Category c = category(category);
 		parts.add(helpLine(searching() ? "§fSearch" : "§f" + c.name()));
-		parts.add(helpLine(searching() ? "§7Results from every category. Click a category to leave the search." : "§7" + c.description()));
-		parts.add(helpLine("§8Hover a setting to see what it does and what each choice means."));
+		if (!searching()) parts.add(helpLine("§7" + c.description()));
 	}
 
 	private void settingHelp(List<UIComponent> parts, Setting setting) {
-		parts.add(helpLine("§f" + setting.name()));
+		String info = SettingsList.info(setting);
+		parts.add(headWithInfo("§f" + setting.name(), info != null));
 		parts.add(helpLine("§7" + setting.description()));
+		if (info != null && infoOpen) parts.add(helpLine("§7" + info));
 		if (setting instanceof Choice<?> choice) options(parts, choice);
 		String unused = setting.unused(settings);
 		if (unused != null) parts.add(helpLine("§8" + unused + "."));
-		if (!(setting instanceof Action)) {
-			LabelComponent def = helpLine("§8Default: " + setting.defaultText());
-			def.margins(Insets.top(2));
-			parts.add(def);
-		}
 		Preview preview = SettingsList.preview(setting);
-		if (preview != null) parts.addAll(SettingsPreviews.of(preview, settings, font, helpInner(), setting.name()));
+		if (preview != null) {
+			previewBox = UIContainers.verticalFlow(Sizing.content(), Sizing.content());
+			previewBox.gap(3);
+			previewBox.children(SettingsPreviews.of(preview, settings, font, helpInner(), setting.name()));
+			parts.add(previewBox);
+		}
+		List<AlertText> texts = AlertText.of(setting.name());
+		if (!texts.isEmpty()) titleEditor(parts, texts);
+	}
+
+	// own title text, the preview above follows
+	private void titleEditor(List<UIComponent> parts, List<AlertText> texts) {
+		FlowLayout head = headWithInfo("§fTitle text", true, codesOpen, open -> codesOpen = open);
+		head.margins(Insets.top(8));
+		parts.add(head);
+		String name = texts.getFirst().placeholder();
+		if (codesOpen) parts.add(helpLine("§7& and a code for colours: &c red, &a green, &6 gold, &7 grey, &l bold."
+				+ (name == null ? "" : " " + name + " is its name.") + " An empty line under it shows none."));
+		for (AlertText text : texts) {
+			String what = texts.size() == 1 ? "" : text == AlertText.DEPLOYABLE_OUT ? "Ran out " : "None out ";
+			parts.add(helpLine("§7" + (what.isEmpty() ? "Title" : what + "title")));
+			parts.add(titleBox(text, false));
+			parts.add(helpLine("§7" + (what.isEmpty() ? "Line under it" : what + "line")));
+			parts.add(titleBox(text, true));
+		}
+		if (texts.stream().anyMatch(t -> !settings.titles().isDefault(t))) {
+			LabelComponent reset = helpLine("§eReset text");
+			reset.cursorStyle(CursorStyle.HAND);
+			reset.mouseDown().subscribe((event, doubleClick) -> {
+				for (TitleField field : titleFields) field.pending = false;
+				apply(s -> {
+					TitleSettings titles = s.titles();
+					for (AlertText text : texts) titles = titles.reset(text);
+					return s.withTitles(titles);
+				});
+				fillHelp();
+				return true;
+			});
+			parts.add(reset);
+		}
+	}
+
+	private TextBoxComponent titleBox(AlertText text, boolean line) {
+		TextBoxComponent box = UIComponents.textBox(Sizing.fixed(helpInner()));
+		box.verticalSizing(Sizing.fixed(BUTTON));
+		box.setMaxLength(TitleSettings.MAX_LENGTH);
+		box.text(line ? settings.titles().line(text) : settings.titles().title(text));
+		homeFields.add(box);
+		titleFields.add(new TitleField(text, line, box));
+		return box;
+	}
+
+	private boolean titleTyping() {
+		for (TitleField field : titleFields) {
+			if (field.box.isFocused()) return true;
+		}
+		return false;
+	}
+
+	// polled bc caxton cancels onValueChange
+	private void pollTitles() {
+		for (TitleField field : List.copyOf(titleFields)) {
+			String value = field.box.getValue();
+			if (!value.equals(field.last)) {
+				field.last = value;
+				field.pending = true;
+				field.typedAt = ticks;
+			}
+			if (field.pending && (!field.box.isFocused() || ticks - field.typedAt >= TYPE_DELAY)) {
+				field.pending = false;
+				apply(s -> s.withTitles(s.titles().with(field.text, field.line, value)));
+				// a rebuild drops the rest, they saved first
+				return;
+			}
+		}
+	}
+
+	// before the pane goes, no rebuild
+	private void saveTitles() {
+		TitleSettings titles = settings.titles();
+		for (TitleField field : titleFields) {
+			if (!field.pending) continue;
+			field.pending = false;
+			titles = titles.with(field.text, field.line, field.box.getValue());
+		}
+		if (titles.equals(settings.titles())) return;
+		TitleSettings next = titles;
+		settings = Surveyor.SETTINGS.change(s -> s.withTitles(next));
+		updateResetAll();
+	}
+
+	private static final class TitleField {
+		private final AlertText text;
+		private final boolean line;
+		private final TextBoxComponent box;
+		private String last;
+		private boolean pending;
+		private int typedAt;
+
+		TitleField(AlertText text, boolean line, TextBoxComponent box) {
+			this.text = text;
+			this.line = line;
+			this.box = box;
+			last = box.getValue();
+		}
 	}
 
 	// indented under a line, apart from the setting's own text (player review 12-04)
@@ -695,6 +837,25 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 
 	private LabelComponent helpLine(String text) {
 		return helpLine(text, 0);
+	}
+
+	private FlowLayout headWithInfo(String text, boolean info) {
+		return headWithInfo(text, info, infoOpen, open -> infoOpen = open);
+	}
+
+	// name + i, a click refills the pane w/ the details
+	private FlowLayout headWithInfo(String text, boolean info, boolean open, Consumer<Boolean> toggled) {
+		FlowLayout head = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
+		head.gap(4);
+		head.verticalAlignment(VerticalAlignment.CENTER);
+		LabelComponent name = label(text);
+		name.horizontalSizing(Sizing.fixed(Math.min(font.width(text) + 2, helpInner() - Info.SIZE - 4)));
+		head.child(name);
+		if (info) head.child(Info.icon(open, () -> {
+			toggled.accept(!open);
+			fillHelp();
+		}).holder);
+		return head;
 	}
 
 	private LabelComponent helpLine(String text, int indent) {
@@ -763,7 +924,8 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			}
 		}
 		hovered = over;
-		if (help == null) return;
+		// typing a title keeps its pane
+		if (help == null || titleTyping()) return;
 		Checks.Check check = null;
 		if (over == null && mainScroll.isInBoundingBox(mouseX, mouseY)) {
 			for (Map.Entry<UIComponent, Checks.Check> row : checkRows.entrySet()) {
@@ -799,8 +961,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 
 	private void updateSaveNote() {
 		// same words as edit hud
-		String text = Surveyor.SETTINGS.saveError() == null ? "§7Changes save by themselves"
-				: "§cCouldn't save your settings (config.json). The log says why";
+		String text = Surveyor.SETTINGS.saveError() == null ? "" : "§cCouldn't save your settings (config.json). The log says why";
 		if (!text.equals(saveText)) saveNote.text(Component.literal(saveText = text));
 	}
 
@@ -834,11 +995,14 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		}
 		refreshRows();
 		fillSide();
-		fillHelp();
+		// typing: the boxes stay, only the preview follows
+		if (titleTyping()) fillPreview();
+		else fillHelp();
 	}
 
 	private void flushTyped() {
 		for (Row row : List.copyOf(rows)) row.flush();
+		saveTitles();
 	}
 
 	private void refreshRows() {
@@ -866,7 +1030,8 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		return switch (setting) {
 			case Choice<?> choice -> dropWidth(choice);
 			case Setting.Number number -> fieldWidth(number) + 3 + font.width(number.unit());
-			case Setting.Toggle toggle -> Switch.width(font, true) + (toggle.swatch() == null ? 0 : SWATCH + 4);
+			case Setting.Toggle toggle -> Switch.width(font, true) + (toggle.swatch() == null ? 0 : SWATCH + 4)
+					+ (AlertSound.ofSetting(toggle.name()) == null ? 0 : BUTTON + 2);
 			case Action action -> font.width(action.button()) + 20;
 		};
 	}
@@ -901,6 +1066,13 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		}
 	}
 
+	// screenshot test
+	public void openSounds(String setting) {
+		for (Row row : rows) {
+			if (row.setting.name().equals(setting) && row.alertSound != null) row.toggleSounds();
+		}
+	}
+
 	private final class Row {
 		private final Setting setting;
 		private final FlowLayout box;
@@ -918,6 +1090,14 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		private ButtonComponent dropButton;
 		private Switch toggle;
 		private FlowLayout swatch;
+		// null = no sound on this row
+		private final AlertSound alertSound;
+		private IconButton speaker;
+		// kept over a refresh of the popup, null = fresh
+		private KeptScroll soundScroll;
+		private boolean filesInfo;
+		// null = not read yet
+		private List<String> soundFiles;
 		// null = closed. not in extra, refresh mid drag rebuilds
 		private FlowLayout pickerBox;
 		private LabelComponent pickerHex;
@@ -935,6 +1115,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 
 		Row(Setting setting) {
 			this.setting = setting;
+			alertSound = AlertSound.ofSetting(setting.name());
 			// text sized for the indented spot, search just has room to spare
 			int content = mainInner() - ROW_LEFT - ROW_RIGHT - (setting.isChild() ? INDENT : 0);
 			// +2 slack, labels measure a px wider than font.width
@@ -1044,6 +1225,12 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 						});
 						control.child(swatch);
 					}
+					if (alertSound != null) {
+						speaker = new IconButton(Component.empty(), SPEAKER_ICON, 8, 8, b -> toggleSounds());
+						speaker.horizontalSizing(Sizing.fixed(BUTTON));
+						speaker.verticalSizing(Sizing.fixed(BUTTON));
+						control.child(speaker);
+					}
 					toggle = new Switch(t.get().test(settings), true, on -> apply(s -> t.set().apply(s, on)));
 					tips.put(toggle, split("§f" + setting.name() + "\n§8Default: " + (t.get().test(Settings.DEFAULTS) ? "On" : "Off")));
 					control.child(toggle);
@@ -1080,6 +1267,153 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 				if (!pane()) listTips.put(item, split("§f" + option.label() + "\n§7" + option.tip()));
 				items.child(item);
 			}
+		}
+
+		private void toggleSounds() {
+			soundScroll = null;
+			filesInfo = false;
+			dropdown.toggle(this, speaker, this::soundPopup);
+			if (!dropdown.isOpen(this) || soundFiles != null) return;
+			Minecraft client = Minecraft.getInstance();
+			Path folder = LiveSounds.folder(client);
+			// read off the render thread, list comes in when its there
+			CompletableFuture.supplyAsync(() -> SoundFiles.list(folder), Util.nonCriticalIoPool()).thenAcceptAsync(files -> {
+				soundFiles = files;
+				if (dropdown.isOpen(this)) dropdown.refresh();
+			}, client);
+		}
+
+		// under the speaker like the choice lists, scrolls when the screen is short
+		private UIComponent soundPopup() {
+			listTips.clear();
+			String picked = settings.sounds().pick(alertSound);
+			String fallback = alertSound.fallback().id();
+			FlowLayout body = UIContainers.verticalFlow(Sizing.fixed(SOUND_INNER), Sizing.content());
+			int needed = 0;
+			// two columns, one ran past the screen at scale 2
+			List<String[]> sounds = new ArrayList<>();
+			sounds.add(new String[]{"None", SoundPick.NONE});
+			for (BuiltInSound sound : BuiltInSound.values()) sounds.add(new String[]{sound.label(), sound.id()});
+			int perColumn = (sounds.size() + 1) / 2;
+			FlowLayout columns = UIContainers.horizontalFlow(Sizing.fixed(SOUND_INNER), Sizing.content());
+			for (int c = 0; c < 2; c++) {
+				FlowLayout column = UIContainers.verticalFlow(Sizing.fixed(SOUND_INNER / 2), Sizing.content());
+				for (String[] sound : sounds.subList(c * perColumn, Math.min(sounds.size(), (c + 1) * perColumn))) {
+					column.child(soundItem(sound[0], sound[1], picked, fallback, SOUND_INNER / 2));
+				}
+				columns.child(column);
+			}
+			body.child(columns);
+			needed += perColumn * Dropdown.ITEM;
+			FlowLayout line = UIContainers.horizontalFlow(Sizing.fixed(SOUND_INNER), Sizing.fixed(1));
+			line.surface(Surface.flat(0x50FFFFFF));
+			line.margins(Insets.vertical(3));
+			body.child(line);
+			needed += 7;
+			FlowLayout files = UIContainers.horizontalFlow(Sizing.content(), Sizing.fixed(10));
+			files.gap(4);
+			files.verticalAlignment(VerticalAlignment.CENTER);
+			files.child(label("§7Your files" + (soundFiles == null ? " §8..." : soundFiles.isEmpty() ? " §8none" : "")));
+			files.child(Info.icon(filesInfo, () -> {
+				filesInfo = !filesInfo;
+				dropdown.refresh();
+			}).holder);
+			body.child(files);
+			needed += 10;
+			if (filesInfo) needed += popupText(body, "§7Your own .ogg files go in the sounds folder. Alerts also follow Minecraft's UI volume.", 1);
+			for (String name : soundFiles == null ? List.<String>of() : soundFiles) body.child(soundItem(name, SoundPick.FILE + name, picked, fallback, SOUND_INNER));
+			needed += (soundFiles == null ? 0 : soundFiles.size()) * Dropdown.ITEM;
+			ButtonComponent open = PackButton.button(Component.literal("Open sounds folder"), b -> openSoundsFolder());
+			open.horizontalSizing(Sizing.fixed(SOUND_INNER));
+			open.verticalSizing(Sizing.fixed(BUTTON));
+			open.margins(Insets.top(4));
+			body.child(open);
+			DiscreteSliderComponent volume = UIComponents.discreteSlider(Sizing.fixed(SOUND_INNER), 0, 100);
+			volume.verticalSizing(Sizing.fixed(BUTTON));
+			volume.setFromDiscreteValue(settings.sounds().volume(alertSound));
+			volume.message(text -> Component.literal("Volume: " + text + "%"));
+			// saved + heard once the drag ends, not every step
+			volume.slideEnd().subscribe(() -> {
+				int v = (int) Math.round(volume.discreteValue());
+				apply(s -> s.withSounds(s.sounds().withVolume(alertSound, v)));
+				Surveyor.SOUNDS.play(Minecraft.getInstance(), alertSound);
+			});
+			volume.margins(Insets.top(2));
+			body.child(volume);
+			needed += BUTTON * 2 + 6;
+
+			FlowLayout head = UIContainers.horizontalFlow(Sizing.fixed(SOUND_INNER), Sizing.fixed(12));
+			head.verticalAlignment(VerticalAlignment.CENTER);
+			head.child(label("§f" + setting.name()));
+			head.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
+			LabelComponent x = label("§7x");
+			x.cursorStyle(CursorStyle.HAND);
+			x.margins(Insets.horizontal(3));
+			x.mouseDown().subscribe((event, doubleClick) -> {
+				dropdown.close();
+				return true;
+			});
+			head.child(x);
+
+			// panel = 4 padding + head 12 + gap 2
+			int extra = 8 + 14;
+			Dropdown.Anchor anchor = Dropdown.Anchor.of(speaker);
+			int below = height - PADDING - (anchor.y() + anchor.height() + 2);
+			int above = anchor.y() - 2 - PADDING;
+			// below, else above, else the roomier side scrolled
+			boolean up = needed + extra > below && (needed + extra <= above || above > below);
+			int bodyHeight = Math.max(40, Math.min(needed, (up ? above : below) - extra));
+			UIComponent shown = body;
+			int panelWidth = SOUND_INNER + 8;
+			if (bodyHeight < needed) {
+				double keep = soundScroll == null ? 0 : soundScroll.offset();
+				soundScroll = new KeptScroll(Sizing.fixed(SOUND_INNER + KeptScroll.GUTTER), Sizing.fixed(bodyHeight), body);
+				soundScroll.offset(keep);
+				shown = soundScroll;
+				panelWidth += KeptScroll.GUTTER;
+			} else soundScroll = null;
+			FlowLayout panel = UIContainers.verticalFlow(Sizing.content(), Sizing.content());
+			panel.surface(SOUND_POPUP);
+			panel.padding(Insets.of(4));
+			panel.gap(2);
+			panel.child(head);
+			panel.child(shown);
+			int shownHeight = Math.min(needed, bodyHeight) + extra;
+			int top = up ? anchor.y() - 2 - shownHeight : anchor.y() + anchor.height() + 2;
+			int left = Math.max(PADDING, anchor.x() + anchor.width() - panelWidth);
+			panel.positioning(Positioning.absolute(left - PADDING, top - PADDING));
+			return panel;
+		}
+
+		// wraps in the popup, returns its height
+		private int popupText(FlowLayout body, String text, int top) {
+			LabelComponent label = label(text);
+			label.horizontalSizing(Sizing.fixed(SOUND_INNER));
+			label.margins(Insets.of(top, 1, 0, 0));
+			body.child(label);
+			return font.split(Component.literal(text), SOUND_INNER).size() * font.lineHeight + top + 1;
+		}
+
+		// click picks + plays it, so picking is trying
+		private FlowLayout soundItem(String label, String id, String picked, String fallback, int width) {
+			String text = Dropdown.itemText(label, id.equals(picked), id.equals(fallback));
+			return Dropdown.item(Sizing.fixed(width), Dropdown.ITEM, text, () -> {
+				apply(s -> s.withSounds(s.sounds().with(alertSound, id)));
+				Surveyor.SOUNDS.play(Minecraft.getInstance(), alertSound);
+				dropdown.refresh();
+			});
+		}
+
+		private void openSoundsFolder() {
+			Path folder = LiveSounds.folder(Minecraft.getInstance());
+			Util.nonCriticalIoPool().execute(() -> {
+				try {
+					Files.createDirectories(folder);
+					Util.getPlatform().openPath(folder);
+				} catch (IOException e) {
+					Surveyor.EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.ERROR, "Could not open the sounds folder: " + e.getMessage());
+				}
+			});
 		}
 
 		private void togglePicker(Setting.Swatch of) {
@@ -1189,6 +1523,16 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 				case Setting.Toggle t -> {
 					toggle.on(t.get().test(settings));
 					toggle.active(active);
+					if (speaker != null) {
+						SoundPick pick = SoundPick.parse(settings.sounds().pick(alertSound));
+						boolean silent = pick instanceof SoundPick.Silent || settings.sounds().volume(alertSound) == 0;
+						speaker.icon(silent ? SPEAKER_OFF_ICON : SPEAKER_ICON);
+						speaker.active(active && t.get().test(settings));
+						String name = pick == null ? alertSound.fallback().label() : SoundPick.label(pick);
+						tips.put(speaker, split("§fSound: " + name + (silent ? "" : ", " + settings.sounds().volume(alertSound) + "%")
+								+ "\n§7Click to pick a sound and its volume"));
+						if (!t.get().test(settings) && dropdown.isOpen(this)) dropdown.close();
+					}
 					if (swatch != null && pendingColor == null) {
 						int rgb = t.swatch().get().applyAsInt(settings);
 						paintSwatch(rgb);

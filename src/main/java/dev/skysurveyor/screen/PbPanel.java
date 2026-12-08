@@ -282,7 +282,7 @@ final class PbPanel {
 		keyLabel.horizontalSizing(Sizing.expand());
 		name.child(keyLabel);
 		name.child(label(value == null ? "§8-" : value));
-		applyTooltip(name, List.of(Component.literal("§f" + key), Component.literal("§8Click to change it")));
+		applyTooltip(name, List.of(Component.literal("§f" + key)));
 		name.mouseDown().subscribe((event, doubleClick) -> {
 			draft = new Draft(def, def);
 			rebuild();
@@ -599,7 +599,7 @@ final class PbPanel {
 			row.child(arrow);
 			List<Component> tip = new ArrayList<>(List.of(Component.literal("§f" + key)));
 			if (extra != null) tip.add(Component.literal(extra));
-			tip.add(Component.literal("§8Click to open " + (target == null ? "the shaft" : target)));
+
 			applyTooltip(row, tip);
 			row.mouseDown().subscribe((event, doubleClick) -> {
 				open.run();

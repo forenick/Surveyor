@@ -8,7 +8,7 @@ import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.ShaftEvent.ShaftEntered;
 
 // paused time leaves session time + per hour rates, session stays open (nick, 2026-11-28)
-// spawn = on the base camp spawn a while, manual = /sv pause
+// spawn = on the base camp spawn a while, manual = /sv session pause
 // manual ends on mining or a shaft, profits kept counting while paused (0.28.4-design)
 public final class Pauses {
 	public static final String SPAWN = "spawn";

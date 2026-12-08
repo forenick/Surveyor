@@ -564,8 +564,8 @@ public enum HudValue {
 			case SHAFT_TYPE -> "The type of the shaft you're in, or the last one, like Jade, in its own colour.";
 			case SHAFT_NAME -> "The shaft you're in, or the last one, with its layout, like Jade 1, in its own colour.";
 			case SHAFT_TIME -> "How long you've been in this shaft, or how long you were in the last one.";
-			case SHAFT_CORPSES -> "Corpses looted out of all corpses in this shaft (or the last one), each type in its own colour. From the "
-					+ "tab list.";
+			case SHAFT_CORPSES -> "Corpses looted out of all corpses in this shaft (or the last one), per type: L Lapis, U Umber, T Tungsten, "
+					+ "V Vanguard. A type turns its own colour once one is looted. From the tab list.";
 			case SHAFT_COLD -> "Your Cold in this shaft, from the scoreboard. After leaving, the Cold you left with.";
 			case SHAFT_CAMPFIRES -> "Portable Campfires you placed in this shaft, or in the last one.";
 			case KEY_CORPSES -> "Each Umber and Tungsten corpse you haven't looted: what looting it makes, key paid. Worth less "

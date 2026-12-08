@@ -34,7 +34,6 @@ import org.slf4j.LoggerFactory;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.ability.AbilityTimer;
-import dev.skysurveyor.calc.FreezeClock;
 import dev.skysurveyor.calc.GuideText;
 import dev.skysurveyor.calc.NumberId;
 import dev.skysurveyor.calc.ShaftModel;
@@ -116,6 +115,7 @@ public final class LiveHud {
 	private Totals lastShaft;
 	private JournalEntry lastEntry;
 	private int moneyChanges = -1;
+	private int seenViews;
 	private List<JournalEntry> sessionEntries = List.of();
 	private Double lastShaftCoins;
 	private List<MiningEntry> sessionMining = List.of();
@@ -323,6 +323,22 @@ public final class LiveHud {
 		TextPatterns patterns = TextPatterns.defaults();
 		// read once, io thread bumps it
 		int changes = money.changes();
+		// archived sessions moved: all again, counts can go down. both only go up, so the sum does too
+		int views = journal.views();
+		if (views != seenViews) {
+			seenViews = views;
+			totalsSession = null;
+			totalsEntries = -1;
+			totalsFirst = null;
+			lastEntry = null;
+			lastShaft = null;
+			outsideCount = -1;
+			dryEntries = -1;
+			spawnEntries = -1;
+			todayEntries = -1;
+			usualCount = -1;
+		}
+		changes += views;
 		boolean revalue = changes != moneyChanges;
 		moneyChanges = changes;
 		boolean newSession = session != totalsSession;
@@ -335,7 +351,7 @@ public final class LiveHud {
 		if (journal.entryCount() != totalsEntries) {
 			// only new ones, all again if the file loaded in front of them
 			JournalEntry first = journal.firstEntry();
-			boolean again = first != totalsFirst;
+			boolean again = first != totalsFirst || totalsEntries < 0;
 			List<JournalEntry> added = journal.entries(again ? 0 : totalsEntries);
 			allTime = (again ? Totals.NONE : allTime).plus(Totals.of(added, patterns));
 			totalsFirst = first;
@@ -379,7 +395,7 @@ public final class LiveHud {
 				.onBreak(journal.onBreak(now))
 				.pity(pity)
 				.efficiency(journal.efficiency(now))
-				.freezeIn(freezeIn(shaft, now))
+				.freezeIn(Surveyor.GUIDE.freezeIn(shaft, now))
 				.shaftGain(shaftGain(shaft, guide, numbers))
 				.campfireGain(campfireGain(shaft, guide, numbers))
 				.keyCorpses(keyCorpses(shaft, now, guide, numbers))
@@ -429,14 +445,6 @@ public final class LiveHud {
 		if (shaft == null) return null;
 		Verdict verdict = Verdict.of(guide, numbers, shaft.id(), shaft.corpses());
 		return verdict == null ? null : verdict.gain();
-	}
-
-	// null = not in a shaft, or too few cold changes to tell
-	private Long freezeIn(Shaft shaft, long now) {
-		if (shaft == null) return null;
-		// the guide's prior, so hud + math screen agree
-		Long at = FreezeClock.freezeAt(shaft.coldSteps(), Surveyor.GUIDE.cachedColdPace());
-		return at == null ? null : Math.max(0, shaft.enteredAt() + at - now);
 	}
 
 	// type -> median, the line charts dashes. redone when entries change

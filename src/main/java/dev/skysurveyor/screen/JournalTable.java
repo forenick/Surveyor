@@ -91,14 +91,14 @@ final class JournalTable {
 	}
 
 	// caller owns rows scroll, so it can keep it. edit null = no way in from here (its open)
-	FlowLayout panel(List<Column> columns, KeptScroll rows, boolean sortable, Runnable edit, boolean plus, boolean editing) {
+	FlowLayout panel(List<Column> columns, KeptScroll rows, boolean sortable, Runnable edit, boolean plus) {
 		FlowLayout table = UIContainers.verticalFlow(Sizing.expand(), Sizing.fill(100));
 		table.surface(ScreenParts.PANEL);
 		table.padding(Insets.of(5));
 		FlowLayout header = tableRow();
 		titles.clear();
 		for (Column column : columns) {
-			List<Component> tips = headerTips(column, sortable, edit != null, editing);
+			List<Component> tips = headerTips(column, sortable);
 			FlowLayout cell = sortable ? sortHeader(column) : plainHeader(column);
 			// both, so whole cell shows it
 			if (tips != null) {
@@ -148,7 +148,7 @@ final class JournalTable {
 	}
 
 	// every column, the footer says hover one
-	private static List<Component> headerTips(Column column, boolean shafts, boolean edit, boolean editing) {
+	private static List<Component> headerTips(Column column, boolean shafts) {
 		String underRate = "- under " + JournalStats.MIN_RATE_MILLIS / 60_000 + " minutes";
 		List<String> lines = switch (column.key()) {
 			case "date", "start" -> List.of("When the session started");
@@ -187,9 +187,6 @@ final class JournalTable {
 		List<Component> tips = new ArrayList<>();
 		tips.add(Component.literal("§f" + column.title()));
 		lines.forEach(line -> tips.add(Component.literal("§7" + line)));
-		if (shafts) tips.add(Component.literal("§8Click to sort"));
-		if (edit) tips.add(Component.literal("§8Right-click for the layout"));
-		if (editing) tips.add(Component.literal("§8Drag to move, off the table to hide"));
 		return tips;
 	}
 

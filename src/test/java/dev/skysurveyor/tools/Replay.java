@@ -17,13 +17,16 @@ import com.google.gson.JsonObject;
 
 import dev.skysurveyor.ability.AbilityText;
 import dev.skysurveyor.ability.AbilityTimer;
+import dev.skysurveyor.ability.BoostHold;
 import dev.skysurveyor.calc.FiestaText;
+import dev.skysurveyor.calc.FreezeClock;
 import dev.skysurveyor.detection.EventText;
 import dev.skysurveyor.detection.RecordingReplay;
 import dev.skysurveyor.detection.RecordingReplay.EntryRow;
 import dev.skysurveyor.detection.RecordingReplay.Feed;
 import dev.skysurveyor.detection.RecordingReplay.LiveCheck;
 import dev.skysurveyor.detection.RecordingReplay.Timed;
+import dev.skysurveyor.detection.Shaft;
 import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.ShaftEvent.ColdChanged;
 import dev.skysurveyor.detection.ShaftEvent.Pristine;
@@ -72,6 +75,7 @@ public final class Replay {
 	private long effectsAt;
 	private final AbilityText abilityText = new AbilityText(TextPatterns.defaults());
 	private final AbilityTimer ability = new AbilityTimer();
+	private final BoostHold hold = new BoostHold();
 	// ability_widget lines since 0.28.2-alpha.2, older recs only have the 0.5 s tab list
 	private boolean abilityLines;
 	private long abilityShown = -1;
@@ -368,7 +372,13 @@ public final class Replay {
 			line("ability ready in " + seconds(after - now));
 		}
 		abilityShown = after;
-		if (ability.alert(now)) line("ability alert: ready while mining");
+		Shaft shaft = tracker.current();
+		// no guide in a replay, so the freeze needs a few cold changes first
+		Long at = shaft == null ? null : FreezeClock.freezeAt(shaft.coldSteps(), null);
+		Long left = at == null ? null : Math.max(0, shaft.enteredAt() + at - now);
+		BoostHold.Step step = hold.tick(now, left, ability, true);
+		if (step.title()) line("hold boost: freeze in " + seconds(left) + ", cooldown " + seconds(ability.shaftLength(ability.view(now).ability())));
+		if (step.readySound()) line("ability alert: ready while mining");
 	}
 
 	private static String seconds(long millis) {

@@ -15,6 +15,7 @@ import java.util.stream.Collectors;
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.data.Patches;
+import dev.skysurveyor.detection.Shaft;
 import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalRun;
@@ -104,6 +105,14 @@ public final class LiveGuide {
 		return last == null ? null : FreezeClock.guidePrior(last.numbers, last.journalCold);
 	}
 
+	// null = not in a shaft, or too few cold changes to tell. hud + boost hold
+	public Long freezeIn(Shaft shaft, long now) {
+		if (shaft == null) return null;
+		// the guide's prior, so hud + math screen agree
+		Long at = FreezeClock.freezeAt(shaft.coldSteps(), cachedColdPace());
+		return at == null ? null : Math.max(0, shaft.enteredAt() + at - now);
+	}
+
 	// no rebuild. what the last build read, for a report. null = not built
 	public GuideRun.Setup cachedSetup() {
 		return last == null ? null : last.setup;
@@ -131,7 +140,7 @@ public final class LiveGuide {
 
 	// breaks split sessions too
 	private record Inputs(int entries, JournalEntry firstEntry, int mining, MiningEntry firstMining, int breaks, BreakEntry firstBreak,
-			int changes, Map<String, Double> typed, KeyLoot keyLoot, StatsRange range, Fiesta.State fiesta, int minedShafts, String spawnGem) {
+			int changes, int views, Map<String, Double> typed, KeyLoot keyLoot, StatsRange range, Fiesta.State fiesta, int minedShafts, String spawnGem) {
 	}
 
 	// all read on the client thread, worker only reads this
@@ -155,7 +164,7 @@ public final class LiveGuide {
 		JournalRun journal = Surveyor.JOURNAL;
 		CalculatorSettings settings = Surveyor.SETTINGS.get().calculator();
 		Inputs now = new Inputs(journal.entryCount(), journal.firstEntry(), journal.miningCount(), journal.firstMining(), journal.breakCount(),
-				journal.firstBreak(), Surveyor.MONEY.priceChanges(), settings.typed(), settings.keyLoot(), settings.range(), Surveyor.fiestaState(),
+				journal.firstBreak(), Surveyor.MONEY.priceChanges(), journal.views(), settings.typed(), settings.keyLoot(), settings.range(), Surveyor.fiestaState(),
 				settings.minedShafts().count(), settings.spawnGem());
 		long millis = System.currentTimeMillis();
 		// 7 days drops old sessions w/o a journal change

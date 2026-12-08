@@ -26,7 +26,9 @@ public final class AbilityTimer {
 	public enum Phase {
 		ACTIVE,
 		COOLDOWN,
-		READY
+		READY,
+		// ready but a boost now isnt back before the freeze, LiveAbility sets it
+		HOLD
 	}
 
 	// millis: ACTIVE left, COOLDOWN left, READY sat unused while mining. null = not known / not mining
@@ -176,6 +178,11 @@ public final class AbilityTimer {
 
 	public boolean running() {
 		return running;
+	}
+
+	// last full cooldown in a shaft this game, null = none yet. never a typed number, so sky mall + mayhem count
+	public Long shaftLength(String ability) {
+		return ability == null ? null : lengths.get(key(ability, true));
 	}
 
 	// -1 = not known

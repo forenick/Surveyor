@@ -273,7 +273,7 @@ class OldConfigTest {
 		assertFalse(summary.has("style"));
 	}
 
-	// a new install's file. auto-record on + 7 days since 0.28.0 (reports). 0.22.0-alpha.15 first start, key order + layout. new at the end: metalTier 0.23.0, ownMetal 0.24.0, charts 0.24.0-alpha.12, dev 0.26.0-alpha.3, entryTitle alpha.23, waypoints alpha.24, statsRange 0.27.0-alpha.39, pauseAtSpawn 0.28.0-alpha.7, effectAlert 0.28.4-alpha.2, deployableAlert alpha.3
+	// a new install's file. auto-record on + 7 days since 0.28.0 (reports). 0.22.0-alpha.15 first start, key order + layout. new at the end: metalTier 0.23.0, ownMetal 0.24.0, charts 0.24.0-alpha.12, dev 0.26.0-alpha.3, entryTitle alpha.23, waypoints alpha.24, statsRange 0.27.0-alpha.39, pauseAtSpawn 0.28.0-alpha.7, effectAlert 0.28.4-alpha.2, deployableAlert alpha.3, holdBoostAlert 0.29.0-alpha.2, sounds alpha.3, readyTitle alpha.11
 	@Test
 	void newFileLooksTheSame(@TempDir Path tmp) throws Exception {
 		new ConfigFile(tmp).reloadIfChanged();
@@ -290,7 +290,7 @@ class OldConfigTest {
 				    "ownMetal": "insta_buy"
 				  },
 				  "journal": {
-				    "byDay": true,
+				    "byDay": false,
 				    "spawnChart": "bars",
 				    "coinChart": "bars",
 				    "statsRange": "all_time",
@@ -325,7 +325,21 @@ class OldConfigTest {
 				    "readySound": true,
 				    "pityAlert": true,
 				    "effectAlert": true,
-				    "deployableAlert": true
+				    "deployableAlert": true,
+				    "holdBoostAlert": true,
+				    "readyTitle": true
+				  },
+				  "sounds": {
+				    "ready": "pling",
+				    "readyVolume": 80,
+				    "hold": "bass",
+				    "holdVolume": 80,
+				    "pity": "bass",
+				    "pityVolume": 80,
+				    "effect": "bass",
+				    "effectVolume": 80,
+				    "deployable": "bass",
+				    "deployableVolume": 80
 				  }
 				}""", Files.readString(tmp.resolve("config.json")));
 	}
@@ -584,10 +598,10 @@ class OldConfigTest {
 		for (String journal : new String[] {"5", "[]", "null", "{}", "{\"byDay\": null}", "{\"byDay\": []}", "{\"byDay\": {}}"}) {
 			Files.writeString(file, "{\"journal\": " + journal + ", \"summary\": {\"show\": \"chat\"}}");
 			Files.setLastModifiedTime(file, FileTime.fromMillis(time += 1_000));
-			config.set(ConfigSection.JOURNAL, JournalSettings.DEFAULTS.withByDay(false));
+			config.set(ConfigSection.JOURNAL, JournalSettings.DEFAULTS.withByDay(true));
 			config.set(ConfigSection.SUMMARY, SummarySettings.DEFAULTS);
 			config.reloadIfChanged();
-			assertTrue(byDay(config), journal);
+			assertFalse(byDay(config), journal);
 			assertEquals(SummarySettings.Show.CHAT, config.get().summary().show(), journal);
 		}
 		for (String off : new String[] {"1", "\"yes\"", "false"}) {

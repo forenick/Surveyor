@@ -61,6 +61,7 @@ import dev.skysurveyor.hud.EditHudScreen;
 import dev.skysurveyor.hud.EntryTitleOverlay;
 import dev.skysurveyor.hud.FossilWaypointRenderer;
 import dev.skysurveyor.hud.LiveHud;
+import dev.skysurveyor.journal.Archived;
 import dev.skysurveyor.journal.Journal;
 import dev.skysurveyor.journal.JournalRun;
 import dev.skysurveyor.journal.LiveJournal;
@@ -75,10 +76,12 @@ import dev.skysurveyor.report.LiveGear;
 import dev.skysurveyor.screen.EventLogScreen;
 import dev.skysurveyor.screen.JournalScreen;
 import dev.skysurveyor.screen.ModScreen;
+import dev.skysurveyor.screen.QuickCalcScreen;
 import dev.skysurveyor.screen.QuickMarkScreen;
 import dev.skysurveyor.screen.ReportScreen;
 import dev.skysurveyor.screen.SettingsScreen;
 import dev.skysurveyor.settings.LiveSettings;
+import dev.skysurveyor.sound.LiveSounds;
 import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.Guard;
 
@@ -105,14 +108,24 @@ public class Surveyor implements ClientModInitializer {
 	// hooks only, readers ask JOURNAL
 	private static final LiveJournal LIVE_JOURNAL = new LiveJournal(TRACKER::inMiningArea, () -> TRACKER.currentShaft() != null, MONEY, SETTINGS);
 	public static final JournalRun JOURNAL = LIVE_JOURNAL.run();
+
+	// screen only, saves archived.json
+	public static void archive(Archived now) {
+		LIVE_JOURNAL.archive(now);
+	}
 	public static final LiveEffects EFFECTS = new LiveEffects();
-	public static final LiveAbility ABILITY = new LiveAbility(TRACKER, () -> SETTINGS.get().mining().isReadySound(), RECORDER::onAbilityWidget);
+	public static final LiveSounds SOUNDS = new LiveSounds(() -> SETTINGS.get().sounds(),
+			(file, why) -> Surveyor.EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.ERROR, "Alert sound " + file + " didn't play: " + why));
+	// before ABILITY, static order
+	private static final AlertTitle ALERT_TITLE = new AlertTitle(() -> SETTINGS.get().titles());
+	public static final LiveAbility ABILITY = new LiveAbility(TRACKER, () -> SETTINGS.get().mining().isReadySound(), () -> SETTINGS.get().mining().isReadyTitle(),
+			() -> Surveyor.GUIDE.freezeIn(TRACKER.currentShaft(), System.currentTimeMillis()), () -> SETTINGS.get().mining().isHoldBoostAlert(), ALERT_TITLE,
+			RECORDER::onAbilityWidget);
 	public static final LiveHud HUD = new LiveHud(TRACKER, JOURNAL, MONEY, SETTINGS, EFFECTS::left, EFFECTS::tabMissing, ABILITY::view,
 			ABILITY::widgetMissing, () -> Surveyor.DEPLOYABLES.view());
 	public static final LiveBadges BADGES = new LiveBadges(() -> SETTINGS.get().badges().placement());
 	public static final LiveGuide GUIDE = new LiveGuide(task -> Minecraft.getInstance().execute(task));
 	// pity + ran out titles, one at a time
-	private static final AlertTitle ALERT_TITLE = new AlertTitle();
 	public static final LivePityStall PITY_STALL = new LivePityStall(TRACKER, () -> SETTINGS.get().mining().isPityAlert(), ALERT_TITLE);
 	public static final LiveRanOut RAN_OUT = new LiveRanOut(EFFECTS, Surveyor::inMines, () -> SETTINGS.get().mining().isEffectAlert(),
 			ALERT_TITLE);
@@ -147,6 +160,9 @@ public class Surveyor implements ClientModInitializer {
 
 	// unbound, only opens our own screen. null = not in controls (MarkKey)
 	private static KeyMapping markKey;
+	// unbound, our own screen only
+	private static final KeyMapping CALC_KEY = new KeyMapping("key.skysurveyor.calculator", InputConstants.Type.KEYSYM,
+			InputConstants.UNKNOWN.getValue(), JOURNAL_KEY.getCategory());
 
 	// next tick, after chat closes. null = none
 	private Supplier<Screen> openNext;
@@ -167,6 +183,7 @@ public class Surveyor implements ClientModInitializer {
 			if (BLOCKS.holding()) LIVE_JOURNAL.onStillMining();
 		}));
 		KeyMappingHelper.registerKeyMapping(JOURNAL_KEY);
+		KeyMappingHelper.registerKeyMapping(CALC_KEY);
 		registerMarkKey();
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("open journal", () -> openJournalIfAsked(client)));
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Guard.run("settings + prices start", () -> {
@@ -350,8 +367,11 @@ public class Surveyor implements ClientModInitializer {
 						.then(ClientCommands.literal("log").executes(context -> open(() -> new EventLogScreen(EVENT_LOG))))
 						.then(ClientCommands.literal("reload").executes(this::reloadPatterns)))
 				.then(ClientCommands.literal("report").executes(this::openReport))
+				.then(ClientCommands.literal("calc").executes(context -> open(QuickCalcScreen::new)))
 				.then(ClientCommands.literal("session")
-						.then(ClientCommands.literal("new").executes(this::newSession)))
+						.then(ClientCommands.literal("new").executes(this::newSession))
+						.then(ClientCommands.literal("pause").executes(this::togglePause)))
+				// old name, still works
 				.then(ClientCommands.literal("pause").executes(this::togglePause))
 				.then(ClientCommands.literal("mark")
 						.then(ClientCommands.argument("note", StringArgumentType.greedyString())
@@ -427,6 +447,12 @@ public class Surveyor implements ClientModInitializer {
 
 	private void openJournalIfAsked(Minecraft client) {
 		while (JOURNAL_KEY.consumeClick()) openNext = Surveyor::journal;
+		if (CALC_KEY.consumeClick()) {
+			while (CALC_KEY.consumeClick()) {
+				// one screen per press burst
+			}
+			if (client.gui.screen() == null) client.gui.setScreen(new QuickCalcScreen());
+		}
 		if (markKey != null && markKey.consumeClick()) {
 			while (markKey.consumeClick()) {
 				// one screen per press burst
@@ -523,7 +549,7 @@ public class Surveyor implements ClientModInitializer {
 			return 0;
 		}
 		String text;
-		if (manual) text = "§e[Surveyor] Session paused. /sv pause again to go on.";
+		if (manual) text = "§e[Surveyor] Session paused. /sv session pause again to go on.";
 		else if (JOURNAL.paused(System.currentTimeMillis())) text = "§e[Surveyor] Your pause is off. Still paused while you stand on the Base Camp spawn.";
 		else text = "§a[Surveyor] Session goes on.";
 		context.getSource().sendFeedback(Component.literal(text));

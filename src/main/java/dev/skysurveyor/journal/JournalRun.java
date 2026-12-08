@@ -27,6 +27,10 @@ public final class JournalRun {
 		void onBreak(BreakEntry entry);
 
 		void onPauseEnded(boolean shaft, boolean stillPaused);
+
+		// playing in an archived session brings it back, save the file
+		default void onArchived(Archived archived) {
+		}
 	}
 
 	public interface Pricer {
@@ -54,6 +58,13 @@ public final class JournalRun {
 	private final List<BreakEntry> paused = new ArrayList<>();
 	// the shaft lefts time, for the stamp
 	private long eventAt;
+	// readers only see these, archived sessions left out. raw lists for resume + allX
+	private Archived archived = Archived.NONE;
+	private final List<JournalEntry> shown = new ArrayList<>();
+	private final List<MiningEntry> shownMining = new ArrayList<>();
+	private final List<BreakEntry> shownBreaks = new ArrayList<>();
+	// up on every archive change, counts can go down then
+	private int views;
 
 	public JournalRun(TextPatterns patterns, BooleanSupplier inMiningArea, BooleanSupplier inShaft, Pricer pricer, Output output) {
 		journal = new Journal(patterns, inMiningArea, this::onEntry);
@@ -160,11 +171,13 @@ public final class JournalRun {
 	// files load in any order, entries stay loaded if resume throws
 	public void loadedShafts(List<JournalEntry> loaded) {
 		entries.addAll(0, loaded);
+		show();
 		Guard.run("resume journal", () -> Resume.shafts(journal, breaks, entries, mining, paused));
 	}
 
 	public void loadedMining(List<MiningEntry> loaded) {
 		mining.addAll(0, loaded);
+		show();
 		Guard.run("resume mining", () -> Resume.activity(journal, breaks, entries, mining, paused));
 	}
 
@@ -174,7 +187,39 @@ public final class JournalRun {
 
 	public void loadedBreaks(List<BreakEntry> loaded) {
 		paused.addAll(0, loaded);
+		show();
 		Guard.run("resume breaks", () -> Resume.activity(journal, breaks, entries, mining, paused));
+	}
+
+	// read b4 the lists, or set by the screen
+	public void archive(Archived now) {
+		archived = now;
+		views++;
+		show();
+	}
+
+	public Archived archived() {
+		return archived;
+	}
+
+	public int views() {
+		return views;
+	}
+
+	private void show() {
+		shown.clear();
+		shownMining.clear();
+		shownBreaks.clear();
+		for (JournalEntry e : entries) if (!archived.has(e.sessionId())) shown.add(e);
+		for (MiningEntry e : mining) if (!archived.has(e.sessionId())) shownMining.add(e);
+		for (BreakEntry e : paused) if (!archived.has(e.sessionId())) shownBreaks.add(e);
+	}
+
+	// new lines in an archived session (resumed): it comes back
+	private void unarchive(long sessionId) {
+		if (!archived.has(sessionId)) return;
+		archive(archived.without(List.of(sessionId)));
+		output.onArchived(archived);
 	}
 
 	private void pauseEnded(boolean ended, boolean shaft) {
@@ -184,6 +229,8 @@ public final class JournalRun {
 	private void onMining(MiningEntry found) {
 		MiningEntry entry = Guard.get("mining prices", () -> pricer.withPrices(found), () -> found.withPrices(Map.of()));
 		mining.add(entry);
+		unarchive(entry.sessionId());
+		if (!archived.has(entry.sessionId())) shownMining.add(entry);
 		output.onMining(entry);
 	}
 
@@ -194,6 +241,8 @@ public final class JournalRun {
 
 	private void onBreak(BreakEntry entry) {
 		paused.add(entry);
+		unarchive(entry.sessionId());
+		if (!archived.has(entry.sessionId())) shownBreaks.add(entry);
 		output.onBreak(entry);
 	}
 
@@ -205,6 +254,8 @@ public final class JournalRun {
 		JournalEntry stamped = Guard.get("entry stamp", () -> spawned.withFiesta(fiesta.reading(eventAt).on(), fiesta.flaskMillis()), () -> spawned);
 		JournalEntry entry = Guard.get("entry prices", () -> pricer.withPrices(stamped), () -> stamped.withPrices(Map.of()));
 		entries.add(entry);
+		unarchive(entry.sessionId());
+		if (!archived.has(entry.sessionId())) shown.add(entry);
 		output.onShaft(entry);
 	}
 
@@ -261,26 +312,39 @@ public final class JournalRun {
 		return meter.track(now);
 	}
 
-	// only goes up
+	// up w/ new shafts, down only when views() moves
 	public int entryCount() {
-		return entries.size();
+		return shown.size();
 	}
 
 	public List<JournalEntry> entries() {
-		return List.copyOf(entries);
+		return List.copyOf(shown);
 	}
 
 	public List<JournalEntry> entries(int from) {
-		return List.copyOf(entries.subList(from, entries.size()));
+		return List.copyOf(shown.subList(from, shown.size()));
 	}
 
 	// changes on file load
 	public JournalEntry firstEntry() {
-		return entries.isEmpty() ? null : entries.getFirst();
+		return shown.isEmpty() ? null : shown.getFirst();
 	}
 
 	public List<JournalEntry> sessionEntries(Journal.Session session) {
-		return trailing(entries, JournalEntry::sessionId, session);
+		return trailing(shown, JournalEntry::sessionId, session);
+	}
+
+	// archived ones too, for show archived
+	public List<JournalEntry> allEntries() {
+		return List.copyOf(entries);
+	}
+
+	public List<MiningEntry> allMining() {
+		return List.copyOf(mining);
+	}
+
+	public List<BreakEntry> allBreaks() {
+		return List.copyOf(paused);
 	}
 
 	// saved in order, so its entries are last
@@ -291,46 +355,46 @@ public final class JournalRun {
 		return List.copyOf(list.subList(first, list.size()));
 	}
 
-	// only goes up
+	// up w/ new mining, down only when views() moves
 	public int miningCount() {
-		return mining.size();
+		return shownMining.size();
 	}
 
 	public List<MiningEntry> mining(int from) {
-		return List.copyOf(mining.subList(from, mining.size()));
+		return List.copyOf(shownMining.subList(from, shownMining.size()));
 	}
 
 	// changes on file load
 	public MiningEntry firstMining() {
-		return mining.isEmpty() ? null : mining.getFirst();
+		return shownMining.isEmpty() ? null : shownMining.getFirst();
 	}
 
 	public List<MiningEntry> sessionMining(Journal.Session session) {
-		return trailing(mining, MiningEntry::sessionId, session);
+		return trailing(shownMining, MiningEntry::sessionId, session);
 	}
 
 	public long stashed(long sessionId) {
 		return Stash.grew(stashed, sessionId);
 	}
 
-	// only goes up
+	// up w/ new breaks, down only when views() moves
 	public int breakCount() {
-		return paused.size();
+		return shownBreaks.size();
 	}
 
 	public List<BreakEntry> breaks() {
-		return List.copyOf(paused);
+		return List.copyOf(shownBreaks);
 	}
 
 	// changes on file load
 	public BreakEntry firstBreak() {
-		return paused.isEmpty() ? null : paused.getFirst();
+		return shownBreaks.isEmpty() ? null : shownBreaks.getFirst();
 	}
 
 	// incl the one going on now
 	public List<BreakEntry> sessionBreaks(Journal.Session session, long now) {
 		if (session == null) return List.of();
-		List<BreakEntry> list = new ArrayList<>(trailing(paused, BreakEntry::sessionId, session));
+		List<BreakEntry> list = new ArrayList<>(trailing(shownBreaks, BreakEntry::sessionId, session));
 		BreakEntry current = breaks.current(now);
 		if (current != null && current.sessionId() == session.id()) list.add(current);
 		BreakEntry pause = pauses.current(now);

@@ -148,6 +148,45 @@ class JournalRunTest {
 		assertEquals(2, run.entryCount());
 	}
 
+	// 0.29 slice 6: readers see visible lists, the raw ones never change
+	@Test
+	void archivedSessionsLeaveTheListsAndComeBack() {
+		JournalRun run = new Feed(TextPatterns.defaults()).all(shaft()).run();
+		JournalEntry live = run.entries().getFirst();
+		JournalEntry old = inSession(live, live.sessionId() - 86_400_000L);
+		run.loadedShafts(List.of(old));
+		List<JournalEntry> before = run.entries();
+		int views = run.views();
+		run.archive(Archived.NONE.with(List.of(old.sessionId())));
+		assertEquals(List.of(live), run.entries());
+		assertEquals(1, run.entryCount());
+		assertEquals(live, run.firstEntry());
+		assertEquals(List.of(old, live), run.allEntries());
+		assertTrue(run.views() > views);
+		run.archive(Archived.NONE);
+		assertEquals(before, run.entries());
+		assertEquals(List.of(old, live), run.allEntries());
+	}
+
+	// resume looks at every line
+	@Test
+	void resumeSeesAnArchivedNewestSession() {
+		JournalEntry old = new Feed(TextPatterns.defaults()).all(shaft()).entries().getFirst();
+		JournalRun run = new Feed(TextPatterns.defaults()).run();
+		run.archive(Archived.NONE.with(List.of(old.sessionId())));
+		run.loadedShafts(List.of(old));
+		assertTrue(run.entries().isEmpty());
+		assertEquals(old.sessionId(), run.activeSession(old.endedAt() + 60_000).id());
+	}
+
+	private static JournalEntry inSession(JournalEntry entry, long sessionId) {
+		com.google.gson.Gson gson = new com.google.gson.Gson();
+		JsonObject json = gson.toJsonTree(entry).getAsJsonObject();
+		json.addProperty("sessionId", sessionId);
+		json.addProperty("enteredAt", entry.enteredAt() - 86_400_000L);
+		return gson.fromJson(json, JournalEntry.class);
+	}
+
 	// restart mid session goes on from the last line
 	@Test
 	void loadingResumesTheSession() {
