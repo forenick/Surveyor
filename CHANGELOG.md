@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.28.4-alpha.17
+- Session Coins hover no longer shows Per shaft.
+
 ### 0.28.4-alpha.16
 - HUD all-time Coins, Outside coins and Drops now match the Stats tab.
 - Coins / h record needs 5 shafts that aren't excluded.

@@ -138,7 +138,7 @@ class OutsideCoinsTest {
 		assertTrue(tile.contains("§fOutside shafts §6+1.2M"), tile.toString());
 		assertTrue(tile.contains("  §7§5Flawless Jade Gemstone §8x0.1 §6+1.1M"), tile.toString());
 		assertTrue(tile.contains("§7Earned §6+31.2M"), tile.toString());
-		assertTrue(tile.contains("§7Per shaft §6+30.0M §8(shafts only)"), tile.toString());
+		assertFalse(tile.stream().anyMatch(l -> l.contains("Per shaft")), tile.toString());
 		assertTrue(tile.contains("§7Per hour §6+40.0M"), tile.toString());
 		List<String> shift = CoinBreakdown.sessionShort(money, 40_000_000.0, 0, null, NO_TAX);
 		assertTrue(shift.contains("§fOutside shafts §6+1.2M"), shift.toString());
@@ -147,7 +147,7 @@ class OutsideCoinsTest {
 
 		List<String> shaftOnly = CoinBreakdown.session(MoneyStats.of(entries, shafts::get, false), null, 0, null, NO_TAX, 1000);
 		assertEquals(List.of("§fCoins this session", "", "§fShafts §6+30.0M", "  §7Mined gems §6+30.0M", "", "§7Earned §6+30.0M", "",
-				"§7Per hour §8after 5 minutes", "§7Per shaft §6+30.0M", "", "§7Gems as Flawless, insta-sell", "", CoinBreakdown.SHIFT_HINT),
+				"§7Per hour §8after 5 minutes", "", "§7Gems as Flawless, insta-sell", "", CoinBreakdown.SHIFT_HINT),
 				shaftOnly);
 	}
 
