@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.28.4-alpha.18
+- Group by day is off by default.
+
 ### 0.28.4-alpha.17
 - Session Coins hover no longer shows Per shaft.
 

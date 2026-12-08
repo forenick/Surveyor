@@ -276,7 +276,7 @@ class OldConfigTest {
 				    "ownMetal": "insta_buy"
 				  },
 				  "journal": {
-				    "byDay": true,
+				    "byDay": false,
 				    "spawnChart": "bars",
 				    "coinChart": "bars",
 				    "statsRange": "all_time",
@@ -570,10 +570,10 @@ class OldConfigTest {
 		for (String journal : new String[] {"5", "[]", "null", "{}", "{\"byDay\": null}", "{\"byDay\": []}", "{\"byDay\": {}}"}) {
 			Files.writeString(file, "{\"journal\": " + journal + ", \"summary\": {\"show\": \"chat\"}}");
 			Files.setLastModifiedTime(file, FileTime.fromMillis(time += 1_000));
-			config.set(ConfigSection.JOURNAL, JournalSettings.DEFAULTS.withByDay(false));
+			config.set(ConfigSection.JOURNAL, JournalSettings.DEFAULTS.withByDay(true));
 			config.set(ConfigSection.SUMMARY, SummarySettings.DEFAULTS);
 			config.reloadIfChanged();
-			assertTrue(byDay(config), journal);
+			assertFalse(byDay(config), journal);
 			assertEquals(SummarySettings.Show.CHAT, config.get().summary().show(), journal);
 		}
 		for (String off : new String[] {"1", "\"yes\"", "false"}) {

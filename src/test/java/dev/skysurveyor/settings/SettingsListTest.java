@@ -136,7 +136,7 @@ class SettingsListTest {
 	void defaultTexts() {
 		assertEquals("Insta-sell", named("Sell price").defaultText());
 		assertEquals("Flawless", named("Gem tier").defaultText());
-		assertEquals("On", named("Group by day").defaultText());
+		assertEquals("Off", named("Group by day").defaultText());
 	}
 
 	@Test
