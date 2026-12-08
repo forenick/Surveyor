@@ -147,6 +147,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	// dropped on any edit or new data
 	private final Map<Box, HudRenderer.Measured> measured = new IdentityHashMap<>();
 	private HudData measuredData;
+	private int measuredLook;
 	// one instance till moved, drawn is by identity
 	private Box defaultToast;
 	private FlowLayout root;
@@ -328,12 +329,21 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		HudRenderer.Bounds hintBlock = selected == null && !help.isOpen() ? hintSpot(hintLines, hiddenLine, placed, tags) : null;
 		// before boxes, so it never covers one
 		if (hintBlock != null) drawHintBackdrop(graphics, hintBlock);
+		List<HudLook.Drawn> looked = new ArrayList<>();
+		for (Box box : order) {
+			if (measured(box).looked()) looked.add(HudRenderer.drawn(box, measured(box), placed.get(box)));
+		}
 		for (Box box : order) {
 			HudRenderer.Measured size = measured(box);
 			HudRenderer.Bounds bounds = placed.get(box);
 			// covers the box under it, else both texts mix
 			for (HudRenderer.Bounds under : drawn.values()) cover(graphics, bounds, under);
 			drawn.put(box, bounds);
+			if (size.looked()) {
+				for (HudLook.Drawn d : looked) {
+					if (d.box() == box) HudRenderer.look().paint(graphics, looked, d, false);
+				}
+			}
 			HudRenderer.draw(graphics, font, box, size, bounds);
 			if (!hud.visible(box)) {
 				graphics.fill(bounds.x(), bounds.y(), bounds.x() + bounds.width(), bounds.y() + bounds.height(), HIDDEN_SHADE);
@@ -386,9 +396,11 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	// same data + no edit = same rows
 	private HudRenderer.Measured measured(Box box) {
 		HudData data = hud.data();
-		if (data != measuredData) {
+		int lookNow = HudRenderer.look().version();
+		if (data != measuredData || lookNow != measuredLook) {
 			measured.clear();
 			measuredData = data;
+			measuredLook = lookNow;
 		}
 		return measured.computeIfAbsent(box, b -> HudRenderer.measure(font, b, rows(b)));
 	}

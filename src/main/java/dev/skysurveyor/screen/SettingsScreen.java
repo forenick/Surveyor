@@ -97,6 +97,9 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	// roomy, caxton fonts run wider
 	private static final int DROP_PAD = 18;
 	private static final int SWATCH = 12;
+	// display choices
+	private static final int LIST_SWATCH = 7;
+	private static final int SLIDER = 90;
 	private static final int PICKER_WIDTH = 150;
 	private static final int PICKER_HEIGHT = 60;
 	// display choices, the mockup's popup
@@ -1028,7 +1031,8 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 
 	private int controlWidth(Setting setting) {
 		return switch (setting) {
-			case Choice<?> choice -> dropWidth(choice);
+			case Choice<?> choice -> dropWidth(choice) + (colours(choice) ? SWATCH + 2 : 0);
+			case Setting.Number number when number.slider() -> SLIDER;
 			case Setting.Number number -> fieldWidth(number) + 3 + font.width(number.unit());
 			case Setting.Toggle toggle -> Switch.width(font, true) + (toggle.swatch() == null ? 0 : SWATCH + 4)
 					+ (AlertSound.ofSetting(toggle.name()) == null ? 0 : BUTTON + 2);
@@ -1039,6 +1043,10 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	private int fieldWidth(Setting.Number number) {
 		int widest = Math.max(font.width(Setting.Number.format(number.max())), font.width(number.defaultText()));
 		return Math.max(FIELD, widest + 16);
+	}
+
+	private static boolean colours(Choice<?> choice) {
+		return choice.options().stream().anyMatch(o -> o.rgb() != null);
 	}
 
 	// widest pick, so it doesnt jump
@@ -1088,6 +1096,9 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		private final IconButton reset;
 		// null = not a choice
 		private ButtonComponent dropButton;
+		// null = no colours in the choice
+		private FlowLayout choiceSwatch;
+		private DiscreteSliderComponent slider;
 		private Switch toggle;
 		private FlowLayout swatch;
 		// null = no sound on this row
@@ -1197,7 +1208,31 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 					dropButton = PackButton.button(Component.literal(""), b -> dropdown.toggle(this, b, () -> dropdownList(b)));
 					dropButton.horizontalSizing(Sizing.fixed(dropWidth(choice)));
 					dropButton.verticalSizing(Sizing.fixed(BUTTON));
+					if (colours(choice)) {
+						choiceSwatch = UIContainers.horizontalFlow(Sizing.fixed(SWATCH), Sizing.fixed(SWATCH));
+						choiceSwatch.cursorStyle(CursorStyle.HAND);
+						choiceSwatch.margins(Insets.right(2));
+						choiceSwatch.mouseDown().subscribe((event, doubleClick) -> {
+							dropdown.toggle(this, dropButton, () -> dropdownList(dropButton));
+							return true;
+						});
+						control.child(choiceSwatch);
+					}
 					control.child(dropButton);
+				}
+				case Setting.Number number when number.slider() -> {
+					slider = UIComponents.discreteSlider(Sizing.fixed(SLIDER), number.min(), number.max());
+					slider.verticalSizing(Sizing.fixed(BUTTON));
+					slider.snap(true);
+					slider.setFromDiscreteValue(number.get().applyAsDouble(settings));
+					slider.message(text -> Component.literal(text + number.unit()));
+					// saved once the drag ends, not every step
+					slider.slideEnd().subscribe(() -> {
+						double v = Math.round(slider.discreteValue() / number.step()) * number.step();
+						apply(s -> number.set().apply(s, v));
+					});
+					tips.put(slider, split("§f" + setting.name() + "\n§8Default: " + number.defaultText()));
+					control.child(slider);
 				}
 				case Setting.Number number -> {
 					// room for the biggest value
@@ -1249,7 +1284,8 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			Choice<?> choice = (Choice<?>) setting;
 			FlowLayout items = UIContainers.verticalFlow(Sizing.content(), Sizing.content());
 			listTips.clear();
-			int listWidth = Dropdown.width(anchor.width(), font, choice.options().stream().map(o -> o.label() + Dropdown.DEFAULT_TAG).toList());
+			int listWidth = Dropdown.width(anchor.width(), font, choice.options().stream().map(o -> o.label() + Dropdown.DEFAULT_TAG).toList())
+					+ (colours(choice) ? LIST_SWATCH + 4 : 0);
 			fillList(items, choice, listWidth);
 			return Dropdown.under(items, choice.options().size(), listWidth, Dropdown.Anchor.of(anchor), height, PADDING);
 		}
@@ -1263,6 +1299,12 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 					dropdown.close();
 					if (!picked) apply(s -> choice.set().apply(s, option.value()));
 				});
+				if (option.rgb() != null) {
+					FlowLayout square = UIContainers.horizontalFlow(Sizing.fixed(LIST_SWATCH), Sizing.fixed(LIST_SWATCH));
+					square.surface(Surface.flat(0xFF000000 | option.rgb()).and(Surface.outline(0xFF000000)));
+					square.margins(Insets.right(4));
+					item.child(0, square);
+				}
 				// pane lists them all already
 				if (!pane()) listTips.put(item, split("§f" + option.label() + "\n§7" + option.tip()));
 				items.child(item);
@@ -1463,7 +1505,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		// polled bc caxton cancels onValueChange
 		void poll() {
 			if (pendingColor != null && ticks - colorAt >= TYPE_DELAY) flushColor();
-			if (!(setting instanceof Setting.Number)) return;
+			if (!(setting instanceof Setting.Number) || field == null) return;
 			boolean focused = field.isFocused();
 			if (!field.getValue().equals(lastText)) {
 				lastText = field.getValue();
@@ -1479,7 +1521,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 
 		void flush() {
 			flushColor();
-			if (!pending || !(setting instanceof Setting.Number number)) return;
+			if (!pending || field == null || !(setting instanceof Setting.Number number)) return;
 			pending = false;
 			Double value = number.parse(field.getValue());
 			if (value == null || !apply(s -> number.set().apply(s, value))) refresh();
@@ -1501,6 +1543,12 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 				case Choice<?> choice -> {
 					refreshChoice(choice);
 					dropButton.active(active);
+				}
+				case Setting.Number number when number.slider() -> {
+					slider.active(active);
+					double value = number.get().applyAsDouble(settings);
+					// reset or hand edit
+					if (Math.abs(slider.discreteValue() - value) > 1e-9) slider.setFromDiscreteValue(value);
 				}
 				case Setting.Number number -> {
 					field.setEditable(active);
@@ -1557,6 +1605,10 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			String label = choice.options().stream().filter(o -> o.value().equals(value)).map(Option::label).findFirst().orElse(String.valueOf(value));
 			String message = "§f" + label + Dropdown.ARROW;
 			if (!message.equals(dropButton.getMessage().getString())) dropButton.setMessage(Component.literal(message));
+			if (choiceSwatch != null) {
+				Integer rgb = choice.options().stream().filter(o -> o.value().equals(value)).map(Option::rgb).findFirst().orElse(null);
+				choiceSwatch.surface(rgb == null ? Surface.BLANK : Surface.flat(0xFF000000 | rgb).and(Surface.outline(0xFF000000)));
+			}
 		}
 	}
 }

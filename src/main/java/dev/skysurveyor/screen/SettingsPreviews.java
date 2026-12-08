@@ -10,6 +10,7 @@ import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.UIComponent;
 import net.minecraft.client.gui.Font;
 
+import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.ability.BoostHold;
 import dev.skysurveyor.ability.LiveAbility;
 import dev.skysurveyor.deployable.DeployableAlert;
@@ -22,7 +23,9 @@ import dev.skysurveyor.hud.FossilWaypoint;
 import dev.skysurveyor.hud.ToastRenderer;
 import dev.skysurveyor.journal.SummaryText;
 import dev.skysurveyor.journal.ToastText;
+import dev.skysurveyor.looks.XmasPaint;
 import dev.skysurveyor.settings.EntryTitleSettings;
+import dev.skysurveyor.settings.LooksSettings;
 import dev.skysurveyor.settings.Settings;
 import dev.skysurveyor.settings.SettingsList.Preview;
 import dev.skysurveyor.settings.SummarySettings;
@@ -71,6 +74,7 @@ final class SettingsPreviews {
 					RanOutAlert.text(List.of(Consumable.PRISTINE_POTATO), settings.titles()), font, width);
 			case DEPLOYABLE -> deployable(out, settings.mining().isDeployableAlert(), settings.titles(), font, width);
 			case HOLD -> alert(out, settings.mining().isHoldBoostAlert(), BoostHold.text(null, settings.titles()), font, width);
+			case LOOKS -> looks(out, settings.looks(), font, width);
 			case READY -> alert(out, settings.mining().isReadyTitle(),
 					LiveAbility.readyText("Mining Speed Boost", settings.titles()), font, width);
 		}
@@ -177,6 +181,42 @@ final class SettingsPreviews {
 			graphics.fill(bx, by + boxH - 1, bx + boxW, by + boxH, color);
 			graphics.fill(bx, by, bx + 1, by + boxH, color);
 			graphics.fill(bx + boxW - 1, by, bx + boxW, by + boxH, color);
+		}));
+	}
+
+	// two made up boxes, profit stuck under session like nick's layout
+	private static final String[][] LOOK_ROWS = { { "§eSession", "§fShafts: §f8", "§fShafts/h: §f9.6" },
+			{ "§eSession profit", "§fTotal: §639.2M", "§fPer hour: §646.9M" } };
+
+	private static void looks(List<UIComponent> out, LooksSettings looks, Font font, int width) {
+		boolean on = looks.look() != LooksSettings.Look.OFF && looks.isHud();
+		int[][] rects = new int[2][];
+		int[][] rooms = new int[2][];
+		int y = on ? 26 : 4;
+		int widest = 0;
+		for (int i = 0; i < 2; i++) {
+			int[] room = on ? XmasPaint.room(looks.style(), i == 1) : new int[4];
+			int tw = 0;
+			for (String row : LOOK_ROWS[i]) tw = Math.max(tw, font.width(row));
+			int w = tw + 6 + room[0] + room[2];
+			int h = LOOK_ROWS[i].length * 10 - 1 + 6 + room[1] + room[3];
+			rects[i] = new int[] { 8, y, w, h };
+			rooms[i] = room;
+			y += h + 4;
+			widest = Math.max(widest, w);
+		}
+		int height = y + 6;
+		space(out);
+		out.add(new Drawn(Math.min(width, widest + 16), height, (graphics, x, top) -> {
+			int[][] at = new int[2][];
+			for (int i = 0; i < 2; i++) at[i] = new int[] { x + rects[i][0], top + rects[i][1], rects[i][2], rects[i][3] };
+			if (on) Surveyor.LOOKS.preview(graphics, looks, at);
+			for (int i = 0; i < 2; i++) {
+				if (!on) graphics.fill(at[i][0], at[i][1], at[i][0] + at[i][2], at[i][1] + at[i][3], 0x80000000);
+				for (int r = 0; r < LOOK_ROWS[i].length; r++) {
+					graphics.text(font, LOOK_ROWS[i][r], at[i][0] + rooms[i][0] + 3, at[i][1] + rooms[i][1] + 3 + r * 10, 0xFFFFFFFF, true);
+				}
+			}
 		}));
 	}
 }

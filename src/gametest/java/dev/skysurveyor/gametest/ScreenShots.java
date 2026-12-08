@@ -3,12 +3,14 @@ package dev.skysurveyor.gametest;
 import java.lang.reflect.Field;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -71,6 +73,7 @@ import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.ToastText;
+import dev.skysurveyor.looks.LiveLooks;
 import dev.skysurveyor.recorder.MarkKey;
 import dev.skysurveyor.screen.HoverFlow;
 import dev.skysurveyor.screen.JournalScreen;
@@ -80,6 +83,7 @@ import dev.skysurveyor.screen.Switch;
 import dev.skysurveyor.settings.BadgeSettings;
 import dev.skysurveyor.settings.BadgeSettings.Placement;
 import dev.skysurveyor.settings.JournalLayout;
+import dev.skysurveyor.settings.LooksSettings;
 import dev.skysurveyor.settings.SummarySettings;
 import dev.skysurveyor.util.Format;
 import dev.skysurveyor.util.Guard;
@@ -87,7 +91,8 @@ import dev.skysurveyor.util.Guard;
 public class ScreenShots implements FabricClientGameTest {
 	// 1080p at scale 2, 3, 4 (nick's rule)
 	// -Pshots=settings,hud: only those groups, unset = all
-	private static final List<String> GROUPS = List.of("journal", "stats", "guide", "settings", "hud", "overlays", "badges", "report", "controls");
+	private static final List<String> GROUPS = List.of("journal", "stats", "guide", "settings", "hud", "overlays", "badges", "report", "controls",
+			"looks");
 	private static final Set<String> SHOTS = groups();
 	// -Pscales=2: only those gui scales
 	private static final int[] SCALES = scales();
@@ -96,6 +101,8 @@ public class ScreenShots implements FabricClientGameTest {
 	// same as the journal's
 	private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT);
 	private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH);
+	private static final LocalDate CHRISTMAS = LocalDate.of(2026, 12, 24);
+	private static final LocalDate NOT_DECEMBER = LocalDate.of(2026, 11, 20);
 	// data dependent shots that found nothing, logged at the end
 	private static final List<String> SKIPPED = new ArrayList<>();
 
@@ -106,6 +113,8 @@ public class ScreenShots implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
+		// not december, so the other shots stay as they were. looks shots set the 24th
+		LiveLooks.today = () -> NOT_DECEMBER;
 		context.getInput().resizeWindow(1920, 1080);
 		// item icons need a world
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
@@ -174,6 +183,7 @@ public class ScreenShots implements FabricClientGameTest {
 				if (wants("guide")) guideShots(context, scale);
 				if (wants("settings")) settingsShots(context, scale);
 				if (wants("hud")) hudShots(context, scale);
+				if (wants("looks")) looksShots(context, world, scale);
 			}
 			// extras are scale 2 only
 			if (Arrays.stream(SCALES).anyMatch(scale -> scale == 2)) {
@@ -405,6 +415,64 @@ public class ScreenShots implements FabricClientGameTest {
 			context.waitTicks(5);
 		}
 		parkCursor(context);
+	}
+
+	// christmas look on the hud boxes + sidebar, both styles, then off
+	private static void looksShots(ClientGameTestContext context, TestSingleplayerContext world, int scale) {
+		LiveLooks.today = () -> CHRISTMAS;
+		sidebar(world);
+		Map<String, Boolean> elsewhere = new HashMap<>();
+		context.runOnClient(mc -> {
+			HudLayout layout = Surveyor.HUD.layout();
+			layout.boxes.forEach(box -> {
+				elsewhere.put(box.id, box.showElsewhere);
+				box.showElsewhere = true;
+			});
+			Surveyor.HUD.setLayout(layout);
+		});
+		context.setScreen(() -> null);
+		for (LooksSettings.Style style : LooksSettings.Style.values()) {
+			context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withLooks(s.looks().withStyle(style))));
+			context.waitTicks(20);
+			context.takeScreenshot("looks-" + style.name().toLowerCase(Locale.ROOT) + "-scale" + scale);
+		}
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withLooks(s.looks().withLook(LooksSettings.Look.OFF))));
+		context.waitTicks(20);
+		context.takeScreenshot("looks-off-scale" + scale);
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withLooks(LooksSettings.DEFAULTS)));
+		context.setScreen(() -> new EditHudScreen(null, Surveyor.HUD));
+		context.waitTicks(10);
+		context.takeScreenshot("looks-editor-scale" + scale);
+		context.setScreen(() -> new SettingsScreen(null));
+		context.waitTicks(10);
+		clickLabel(context, "Looks");
+		context.waitTicks(10);
+		context.takeScreenshot("looks-settings-scale" + scale);
+		hoverLabel(context, "Snowman moves");
+		shot(context, "looks-help-scale" + scale);
+		parkCursor(context);
+		openDrop(context, "Colour");
+		shot(context, "looks-colour-drop-scale" + scale);
+		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+		context.waitTicks(5);
+		context.setScreen(() -> null);
+		context.runOnClient(mc -> {
+			HudLayout layout = Surveyor.HUD.layout();
+			layout.boxes.forEach(box -> box.showElsewhere = elsewhere.getOrDefault(box.id, box.showElsewhere));
+			Surveyor.HUD.setLayout(layout);
+		});
+		world.getServer().runCommand("scoreboard objectives setdisplay sidebar");
+		LiveLooks.today = () -> NOT_DECEMBER;
+	}
+
+	// a sidebar like skyblock's, lines from rec 2026-11-21 shortened
+	private static void sidebar(TestSingleplayerContext world) {
+		world.getServer().runCommand("scoreboard objectives add sv dummy \"SKYBLOCK\"");
+		world.getServer().runCommand("scoreboard objectives setdisplay sidebar sv");
+		String[] lines = { "Glacite_Mineshafts", "Purse:_58,213,004", "Bits:_1,204", "Cold:_-12", "Corpses:_2", "www.hypixel.net" };
+		for (int i = 0; i < lines.length; i++) {
+			world.getServer().runCommand("scoreboard players set " + lines[i] + " sv " + (lines.length - i));
+		}
 	}
 
 	private static void hudShots(ClientGameTestContext context, int scale) {

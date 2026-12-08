@@ -143,6 +143,7 @@ public final class LiveHud {
 	private List<Prepared> prepared;
 	private int preparedWidth;
 	private int preparedHeight;
+	private int preparedLook;
 	// own single thread, saves in order + never wait behind sums
 	private final ExecutorService fileIo = thread("Surveyor HUD file");
 	private final ExecutorService sumsIo = thread("Surveyor HUD");
@@ -618,11 +619,18 @@ public final class LiveHud {
 		if (client.gui.hud.isHidden() || client.gui.screen() instanceof EditHudScreen) return;
 		int width = graphics.guiWidth();
 		int height = graphics.guiHeight();
-		if (prepared == null || width != preparedWidth || height != preparedHeight) {
+		HudLook look = HudRenderer.look();
+		if (prepared == null || width != preparedWidth || height != preparedHeight || look.version() != preparedLook) {
+			preparedLook = look.version();
 			prepared = prepare(client, width, height);
 			preparedWidth = width;
 			preparedHeight = height;
 		}
+		List<HudLook.Drawn> looked = new ArrayList<>();
+		for (Prepared box : prepared) {
+			if (box.measured().looked()) looked.add(HudRenderer.drawn(box.box(), box.measured(), box.bounds()));
+		}
+		if (!looked.isEmpty()) look.paint(graphics, looked, null, true);
 		for (Prepared box : prepared) HudRenderer.draw(graphics, client.font, box.box(), box.measured(), box.bounds());
 		if (!modScreen) drawToast(graphics, client, width, height);
 	}

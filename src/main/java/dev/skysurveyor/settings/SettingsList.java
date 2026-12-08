@@ -13,6 +13,9 @@ import dev.skysurveyor.settings.CalculatorSettings.KeyLoot;
 import dev.skysurveyor.settings.CalculatorSettings.MinedShafts;
 import dev.skysurveyor.settings.DevSettings.AutoRecord;
 import dev.skysurveyor.settings.DevSettings.KeepRecordings;
+import dev.skysurveyor.settings.LooksSettings.Accent;
+import dev.skysurveyor.settings.LooksSettings.Look;
+import dev.skysurveyor.settings.LooksSettings.Snow;
 import dev.skysurveyor.settings.MoneySettings.Crystals;
 import dev.skysurveyor.settings.MoneySettings.GemTier;
 import dev.skysurveyor.settings.MoneySettings.MetalTier;
@@ -83,6 +86,7 @@ public final class SettingsList {
 	public static final String MINING = "mining";
 	public static final String JOURNAL = "journal";
 	public static final String BADGES = "badges";
+	public static final String LOOKS = "looks";
 	public static final String DEV = "dev";
 	public static final String MAKE_REPORT = "make_report";
 	public static final String OPEN_LOGS = "open_logs";
@@ -105,6 +109,8 @@ public final class SettingsList {
 	private static final Unused NO_TOAST = new Unused(s -> !s.summary().show().toast(), "Not used while the toast is off", true);
 	private static final Unused NO_TITLE = new Unused(s -> !s.entryTitle().isShow(), "Not used while the entry title is off", true);
 	// fold only: old auto recordings still get deleted w/ it off
+	// fold only, the rows mean nothing w/ it off
+	private static final Unused NO_LOOK = new Unused(s -> s.looks().look() == Look.OFF, null, true);
 	private static final Unused NO_AUTO = new Unused(s -> s.dev().autoRecord() == AutoRecord.OFF, null, true);
 
 	public static final List<Category> CATEGORIES = List.of(
@@ -241,6 +247,38 @@ public final class SettingsList {
 													new Option<>(Placement.AFTER, "After everything",
 															"After the name and Hypixel's symbols.")),
 											s -> s.badges().placement(), (s, v) -> s.withBadges(s.badges().withPlacement(v))))))),
+			new Category(LOOKS, "Looks", "snowball", "A Christmas look for your HUD boxes and the scoreboard.", List.of(
+					new Section("Christmas", List.of(
+							new Choice<>("Christmas look", "Snow, a snowman and decorations on your HUD boxes.", List.of(
+											new Option<>(Look.AUTO, "Auto", "In December."),
+											new Option<>(Look.ON, "On", "All year."),
+											new Option<>(Look.OFF, "Off", "Your own backgrounds.")),
+									s -> s.looks().look(), (s, v) -> s.withLooks(s.looks().withLook(v))),
+							new Choice<>("Style", "Which decorations.", List.of(
+											new Option<>(LooksSettings.Style.SNOWFALL, "Snowfall", "Deep snow, icicles and a little tree."),
+											new Option<>(LooksSettings.Style.GARLAND, "Garland", "Pine garland, a bow and presents.")),
+									s -> s.looks().style(), (s, v) -> s.withLooks(s.looks().withStyle(v)), NO_LOOK),
+							new Choice<>("Colour", "Scarf, bow and ties.", List.of(
+											accent(Accent.RED, "Red"), accent(Accent.GOLD, "Gold"), accent(Accent.AQUA, "Aqua"),
+											accent(Accent.GREEN, "Green"), accent(Accent.PINK, "Pink"), accent(Accent.WHITE, "White")),
+									s -> s.looks().accent(), (s, v) -> s.withLooks(s.looks().withAccent(v)), NO_LOOK),
+							new Choice<>("Falling snow", "Snow falling onto the boxes.", List.of(
+											new Option<>(Snow.LIGHT, "Light", "A few flakes."),
+											new Option<>(Snow.HEAVY, "Heavy", "About twice as many."),
+											new Option<>(Snow.OFF, "Off", "No falling snow.")),
+									s -> s.looks().snow(), (s, v) -> s.withLooks(s.looks().withSnow(v)), NO_LOOK),
+							new Toggle("Snowman moves", "He hops, jumps between boxes and throws snowballs.",
+									"He hops, jumps between boxes and throws snowballs.", "He stands still on your biggest box.",
+									s -> s.looks().isMoves(), (s, v) -> s.withLooks(s.looks().withMoves(v)), NO_LOOK),
+							new Number("Opacity", "How much of the game shows through.", "Of the box backgrounds.", "%",
+									LooksSettings.MIN_OPACITY, LooksSettings.MAX_OPACITY, s -> s.looks().opacity(),
+									(s, v) -> s.withLooks(s.looks().withOpacity((int) Math.round(v))), NO_LOOK, 5),
+							new Toggle("HUD boxes", "Boxes with a Dark or Frame background.", "Boxes with a Dark or Frame background.",
+									"Your HUD boxes keep their own background.", s -> s.looks().isHud(),
+									(s, v) -> s.withLooks(s.looks().withHud(v)), NO_LOOK),
+							new Toggle("Scoreboard", "The sidebar on the right.", "The sidebar on the right.",
+									"The sidebar keeps its black boxes.", s -> s.looks().isBoard(),
+									(s, v) -> s.withLooks(s.looks().withBoard(v)), NO_LOOK))))),
 			new Category(DEV, "Bug reports", "spider_eye", "For bug reports and testing.", List.of(
 					new Section("Report a bug", List.of(
 							new Action(MAKE_REPORT, "Make a report", "Copies what we need to find a bug.",
@@ -273,8 +311,12 @@ public final class SettingsList {
 	private SettingsList() {
 	}
 
+	private static Option<Accent> accent(Accent accent, String name) {
+		return new Option<>(accent, name, name + " scarf, bow and ties.", accent.rgb);
+	}
+
 	public enum Preview {
-		TOAST, TITLE, WAYPOINT, PITY, EFFECT, DEPLOYABLE, HOLD, READY
+		TOAST, TITLE, WAYPOINT, PITY, EFFECT, DEPLOYABLE, HOLD, READY, LOOKS
 	}
 
 	// listed ones only, pbs stay. game logs too, else the next start deletes the ones u kept
@@ -328,6 +370,7 @@ public final class SettingsList {
 			case "Keep game logs" -> "Checked when the game starts. Game logs you started yourself always stay.";
 			case "Log screens" -> "Never your own inventory.";
 			case "Debug overlay" -> "/sv debug log lists the last events.";
+			case "Christmas look" -> "Auto goes by your computer's date.";
 			default -> null;
 		};
 	}
@@ -343,6 +386,7 @@ public final class SettingsList {
 			case "Hold your boost" -> Preview.HOLD;
 			case "Effect ran out alert" -> Preview.EFFECT;
 			case "Deployable alert" -> Preview.DEPLOYABLE;
+			case "Christmas look", "Style", "Colour", "Falling snow", "Snowman moves", "Opacity", "HUD boxes", "Scoreboard" -> Preview.LOOKS;
 			default -> null;
 		};
 	}
