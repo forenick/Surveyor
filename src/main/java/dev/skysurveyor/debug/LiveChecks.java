@@ -81,7 +81,8 @@ public final class LiveChecks {
 	// items w/o a price in the newest session, as the journal values them
 	// same journal + prices = same count, settings pages ask often
 	private int unpriced() {
-		long key = (long) Surveyor.JOURNAL.entryCount() << 32 | Surveyor.MONEY.changes();
+		// views + changes only go up, so their sum does too
+		long key = (long) Surveyor.JOURNAL.entryCount() << 32 | (Surveyor.MONEY.changes() + Surveyor.JOURNAL.views());
 		// entries only get added, a reload swaps the 1st one
 		JournalEntry first = Surveyor.JOURNAL.firstEntry();
 		if (key != unpricedKey || first != unpricedFirst) {

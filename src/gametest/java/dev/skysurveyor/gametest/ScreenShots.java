@@ -879,6 +879,23 @@ public class ScreenShots implements FabricClientGameTest {
 				clickButton(context, "Stats for these");
 				context.waitTicks(10);
 				context.takeScreenshot("picked-stats-scale2");
+				// archive, undo bar, show archived, restore (slice 6)
+				clickButton(context, "Overview");
+				context.waitTicks(10);
+				drag(context, label(newest.getFirst()), label(newest.getLast()));
+				context.waitTicks(10);
+				clickButton(context, "Archive 3");
+				context.waitTicks(10);
+				context.takeScreenshot("archived-undo-scale2");
+				click(context, label("Show archived (3)"), "show archived");
+				context.waitTicks(10);
+				context.takeScreenshot("archived-shown-scale2");
+				drag(context, label(newest.getFirst()), label(newest.getLast()));
+				context.waitTicks(10);
+				context.takeScreenshot("archived-picked-scale2");
+				clickButton(context, "Restore 3");
+				context.waitTicks(10);
+				context.takeScreenshot("restored-scale2");
 			}
 		}
 		context.setScreen(() -> null);

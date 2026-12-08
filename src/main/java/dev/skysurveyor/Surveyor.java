@@ -61,6 +61,7 @@ import dev.skysurveyor.hud.EditHudScreen;
 import dev.skysurveyor.hud.EntryTitleOverlay;
 import dev.skysurveyor.hud.FossilWaypointRenderer;
 import dev.skysurveyor.hud.LiveHud;
+import dev.skysurveyor.journal.Archived;
 import dev.skysurveyor.journal.Journal;
 import dev.skysurveyor.journal.JournalRun;
 import dev.skysurveyor.journal.LiveJournal;
@@ -107,6 +108,11 @@ public class Surveyor implements ClientModInitializer {
 	// hooks only, readers ask JOURNAL
 	private static final LiveJournal LIVE_JOURNAL = new LiveJournal(TRACKER::inMiningArea, () -> TRACKER.currentShaft() != null, MONEY, SETTINGS);
 	public static final JournalRun JOURNAL = LIVE_JOURNAL.run();
+
+	// screen only, saves archived.json
+	public static void archive(Archived now) {
+		LIVE_JOURNAL.archive(now);
+	}
 	public static final LiveEffects EFFECTS = new LiveEffects();
 	public static final LiveSounds SOUNDS = new LiveSounds(() -> SETTINGS.get().sounds(),
 			(file, why) -> Surveyor.EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.ERROR, "Alert sound " + file + " didn't play: " + why));

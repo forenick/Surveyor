@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.29.0-alpha.6
+- Archive sessions from the picked sessions panel or a session's own screen: they leave the list, Stats, personal bests and the HUD, with Undo right after and Show archived to bring them back. Nothing is deleted.
+
 ### 0.29.0-alpha.5
 - Drag over sessions on the Overview to add them up: a panel against all time, Coins / h per session and Stats for just those sessions. Ctrl-click and Shift-click work too, a day row picks its day.
 

@@ -53,6 +53,7 @@ import dev.skysurveyor.detection.CorpseLoot;
 import dev.skysurveyor.detection.ItemCount;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.hud.EditHudScreen;
+import dev.skysurveyor.journal.Archived;
 import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.Breaks;
 import dev.skysurveyor.journal.CorpseCounts;
@@ -186,6 +187,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private MiningEntry seenFirstMining;
 	private int seenBreaks;
 	private BreakEntry seenFirstBreak;
+	private int seenViews;
 	private Long seenActive;
 	private final ItemIcons icons = new ItemIcons();
 	private final ShaftNames shaftNames = ShaftNames.defaults();
@@ -228,6 +230,10 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private final Map<Long, FlowLayout> pickRows = new LinkedHashMap<>();
 	private List<Long> pickOrder = List.of();
 	private Long pressed;
+	// archived ones on the overview, greyed
+	private boolean showArchived;
+	// last archive, for Undo. null = none
+	private List<Long> undo;
 	// display row -> entry index
 	private int[] shaftOrder = new int[0];
 	private int statsShafts;
@@ -258,11 +264,14 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		seenFirstMining = journal.firstMining();
 		seenBreaks = journal.breakCount();
 		seenFirstBreak = journal.firstBreak();
+		seenViews = journal.views();
 		seenActive = activeId();
-		entries = journal.entries();
-		allTimeSpawn = JournalStats.averageSearch(entries);
-		mining = journal.mining(0);
-		breaks = journal.breaks();
+		// show archived: every line, stats still leave them out (visible())
+		boolean all = showArchived && !journal.archived().isEmpty();
+		entries = all ? journal.allEntries() : journal.entries();
+		allTimeSpawn = JournalStats.averageSearch(journal.entries());
+		mining = all ? journal.allMining() : journal.mining(0);
+		breaks = all ? journal.allBreaks() : journal.breaks();
 		sessions = JournalStats.sessions(entries, mining, breaks);
 	}
 
@@ -275,7 +284,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private boolean journalChanged() {
 		JournalRun journal = Surveyor.JOURNAL;
 		return journal.entryCount() != seenEntries || journal.firstEntry() != seenFirstEntry || journal.miningCount() != seenMining
-				|| journal.firstMining() != seenFirstMining || journal.breakCount() != seenBreaks || journal.firstBreak() != seenFirstBreak
+				|| journal.firstMining() != seenFirstMining || journal.breakCount() != seenBreaks || journal.firstBreak() != seenFirstBreak || journal.views() != seenViews
 				|| !Objects.equals(activeId(), seenActive);
 	}
 
@@ -492,6 +501,11 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	private void buildScreen() {
+		// stats, pbs + the calculator never see archived ones
+		if (showArchived && !viewing && tab != Tab.OVERVIEW) {
+			showArchived = false;
+			takeChanges();
+		}
 		builtWidth = width;
 		builtHeight = height;
 		sideScroll = null;
@@ -532,11 +546,41 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			footer.padding(Insets.of(2, 2, BAR_PADDING, BAR_PADDING));
 		}
 		footerLines.forEach(line -> footer.child(label(line)));
+		archiveFooter(footer);
 		root.child(footer);
 		if (!viewing && tab == Tab.STATS) pbs.buildBuilder(root);
 		if (!viewing && tab == Tab.GUIDE) guide.refocus(root.focusHandler());
 		dropdown.attach(root, width, height);
 		revealSelected = false;
+	}
+
+	// undo till the next click, show archived at the right
+	private void archiveFooter(FlowLayout footer) {
+		if (viewing || tab != Tab.OVERVIEW) return;
+		if (undo != null) {
+			footer.child(label("§7Archived " + undo.size() + (undo.size() == 1 ? " session" : " sessions")));
+			List<Long> ids = undo;
+			footer.child(footerLink("Undo", () -> archive(Surveyor.JOURNAL.archived().without(ids), null)));
+		}
+		int count = Surveyor.JOURNAL.archived().sessions().size();
+		if (count == 0) return;
+		footer.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
+		footer.child(footerLink((showArchived ? "Hide archived (" : "Show archived (") + count + ")", () -> {
+			showArchived = !showArchived;
+			picked.clear();
+			takeChanges();
+			rebuild(true);
+		}));
+	}
+
+	private static FlowLayout footerLink(String text, Runnable click) {
+		FlowLayout link = new HoverFlow(Sizing.content(), Sizing.content(), HoverFlow.SMALL);
+		link.child(label("§e" + text));
+		link.mouseDown().subscribe((event, doubleClick) -> {
+			click.run();
+			return true;
+		});
+		return link;
 	}
 
 	private List<String> footerLines() {
@@ -1003,6 +1047,16 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		scroll.offset(offset);
 		sideScroll = scroll;
 		panel.child(scroll);
+		SessionSummary open = sessions.get(sessionIndex);
+		if (!archived(open) && !Objects.equals(activeId(), open.id())) {
+			ButtonComponent archive = PackButton.button(Component.literal("Archive session"), b -> {
+				back();
+				archive(Surveyor.JOURNAL.archived().with(List.of(open.id())), List.of(open.id()));
+			});
+			archive.horizontalSizing(Sizing.fill(100));
+			archive.tooltip(Component.literal("§7Leaves the list, Stats, personal bests and the HUD. Nothing is deleted"));
+			panel.child(archive);
+		}
 		return panel;
 	}
 
@@ -1382,6 +1436,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 				FlowLayout dayRow = dayRow(columns, day);
 				if (!rows.children().isEmpty()) dayRow.margins(Insets.top(DAY_GAP));
 				List<Long> ids = day.sessions().stream().map(i -> sessions.get(i).id()).toList();
+				if (day.sessions().stream().allMatch(i -> archived(sessions.get(i)))) grey(dayRow);
 				dayRow.cursorStyle(CursorStyle.HAND);
 				dayRow.mouseDown().subscribe((event, doubleClick) -> {
 					if (event.button() != 0) return false;
@@ -1409,6 +1464,10 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 					});
 				}
 				long id = session.id();
+				if (archived(session)) {
+					grey(row);
+					row.tooltip(Component.literal("§7Archived. Pick it and Restore on the panel"));
+				}
 				pickRows.put(id, row);
 				order.add(id);
 				row.mouseDown().subscribe((event, doubleClick) -> {
@@ -1480,7 +1539,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		SessionMoney money = Surveyor.MONEY.sessionMoney();
 		List<SessionSummary> pick = pickedSessions();
 		Totals p = totals(pick, money);
-		Totals a = totals(sessions, money);
+		Totals a = totals(visible(), money);
 		List<PickedPanel.Row> rows = List.of(
 				new PickedPanel.Row("Time", Format.duration(p.millis()), Format.duration(a.millis()), false, null),
 				new PickedPanel.Row("Shafts", Format.number(p.shafts()), Format.number(a.shafts()), false, null),
@@ -1508,11 +1567,56 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		String last = day(pick.getFirst().start());
 		return new PickedPanel.Data(pick.size() == 1 ? "1 session" : pick.size() + " sessions", first.equals(last) ? first : first + " to " + last,
 				"All time", rows, "Coins / h per session", bars, null,
-				List.of(new PickedPanel.Button("Stats for these", "Open the Stats tab on just these sessions", () -> {
-					pickedStats = true;
-					tab = Tab.STATS;
-					rebuild(true);
-				})), null);
+				buttons(pick), "Archived sessions leave the list, Stats, personal bests and the HUD. Nothing is deleted.");
+	}
+
+	private List<PickedPanel.Button> buttons(List<SessionSummary> pick) {
+		List<PickedPanel.Button> out = new ArrayList<>();
+		out.add(new PickedPanel.Button("Stats for these", "Open the Stats tab on just these sessions", () -> {
+			pickedStats = true;
+			tab = Tab.STATS;
+			rebuild(true);
+		}));
+		PickedPanel.Button archive = archiveButton(pick);
+		if (archive != null) out.add(archive);
+		return out;
+	}
+
+	private static boolean archived(SessionSummary session) {
+		return Surveyor.JOURNAL.archived().has(session.id());
+	}
+
+	// sessions w/o the archived ones shown
+	private List<SessionSummary> visible() {
+		return showArchived ? sessions.stream().filter(s -> !archived(s)).toList() : sessions;
+	}
+
+	// running session cant be archived. all picked archived = restore
+	private PickedPanel.Button archiveButton(List<SessionSummary> pick) {
+		Long active = activeId();
+		List<Long> visibleIds = pick.stream().filter(s -> !archived(s) && !Objects.equals(active, s.id())).map(SessionSummary::id).toList();
+		List<Long> archivedIds = pick.stream().filter(JournalScreen::archived).map(SessionSummary::id).toList();
+		if (!visibleIds.isEmpty()) {
+			return new PickedPanel.Button("Archive " + visibleIds.size(), "Leaves the list, Stats, personal bests and the HUD. Undo right after", () -> {
+				archive(Surveyor.JOURNAL.archived().with(visibleIds), visibleIds);
+			});
+		}
+		if (!archivedIds.isEmpty()) {
+			return new PickedPanel.Button("Restore " + archivedIds.size(), "Back in the list, Stats, personal bests and the HUD", () -> {
+				archive(Surveyor.JOURNAL.archived().without(archivedIds), null);
+			});
+		}
+		return null;
+	}
+
+	private void archive(Archived now, List<Long> archivedIds) {
+		Surveyor.archive(now);
+		undo = archivedIds;
+		picked.clear();
+		pickedStats = false;
+		if (Surveyor.JOURNAL.archived().isEmpty()) showArchived = false;
+		takeChanges();
+		rebuild(true);
 	}
 
 	private static boolean better(Double picked, Double other) {
@@ -1566,11 +1670,12 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	// last 7 days can lose a session while open
 	private StatsData statsData() {
 		Object key = statsKey();
-		List<SessionSummary> rangeSessions = pickedOn() ? pickedSessions() : statsRange().sessions(sessions, System.currentTimeMillis());
+		List<SessionSummary> rangeSessions = pickedOn() ? pickedSessions().stream().filter(s -> !archived(s)).toList()
+				: statsRange().sessions(visible(), System.currentTimeMillis());
 		StatsData cached = statsCache.get(key);
 		if (cached != null && sameItems(cached.sessions(), rangeSessions)) return cached;
 		boolean all = !pickedOn() && statsRange() == StatsRange.ALL_TIME;
-		List<JournalEntry> rangeEntries = all ? entries : StatsRange.flat(rangeSessions, SessionSummary::entries);
+		List<JournalEntry> rangeEntries = all && !showArchived ? entries : StatsRange.flat(rangeSessions, SessionSummary::entries);
 		List<MiningEntry> rangeMining = StatsRange.flat(rangeSessions, SessionSummary::mining);
 		StatsData data = rangeEntries.isEmpty() ? new StatsData(rangeSessions, rangeEntries, rangeMining, null, null, null, null)
 				: new StatsData(rangeSessions, rangeEntries, rangeMining,
@@ -2023,6 +2128,17 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
+		List<Long> hadUndo = undo;
+		boolean handled = mouseClickedInner(click, doubled);
+		// undo lasts till the next click
+		if (hadUndo != null && undo == hadUndo) {
+			undo = null;
+			rebuild(true);
+		}
+		return handled;
+	}
+
+	private boolean mouseClickedInner(MouseButtonEvent click, boolean doubled) {
 		if (dropdown.click(click.x(), click.y())) return true;
 		if (pbs.grab(click)) return true;
 		return super.mouseClicked(click, doubled);
