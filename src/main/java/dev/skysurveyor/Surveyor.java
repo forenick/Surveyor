@@ -351,7 +351,9 @@ public class Surveyor implements ClientModInitializer {
 						.then(ClientCommands.literal("reload").executes(this::reloadPatterns)))
 				.then(ClientCommands.literal("report").executes(this::openReport))
 				.then(ClientCommands.literal("session")
-						.then(ClientCommands.literal("new").executes(this::newSession)))
+						.then(ClientCommands.literal("new").executes(this::newSession))
+						.then(ClientCommands.literal("pause").executes(this::togglePause)))
+				// old name, still works
 				.then(ClientCommands.literal("pause").executes(this::togglePause))
 				.then(ClientCommands.literal("mark")
 						.then(ClientCommands.argument("note", StringArgumentType.greedyString())
@@ -523,7 +525,7 @@ public class Surveyor implements ClientModInitializer {
 			return 0;
 		}
 		String text;
-		if (manual) text = "§e[Surveyor] Session paused. /sv pause again to go on.";
+		if (manual) text = "§e[Surveyor] Session paused. /sv session pause again to go on.";
 		else if (JOURNAL.paused(System.currentTimeMillis())) text = "§e[Surveyor] Your pause is off. Still paused while you stand on the Base Camp spawn.";
 		else text = "§a[Surveyor] Session goes on.";
 		context.getSource().sendFeedback(Component.literal(text));

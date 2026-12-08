@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.29.0-alpha.1
+- `/sv session pause` pauses your session (`/sv pause` still works).
+- HUD Corpses line per type, like the journal: `1/2 L 1/1 T`.
+
 ### 0.28.4-alpha.16
 - HUD all-time Coins, Outside coins and Drops now match the Stats tab.
 - Coins / h record needs 5 shafts that aren't excluded.

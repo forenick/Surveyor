@@ -76,7 +76,7 @@ Saves every shaft automatically:
 - sessions grouped by day: length, shafts, avg spawn, shafts/h, powder, Lapis, coins and coins/h
 - every shaft in a session, with its loot and coin breakdown
 - sessions start and end automatically (15 min without mining ends one)
-- session time pauses while you stand on the Base Camp spawn, `/sv pause` pauses it anywhere
+- session time pauses while you stand on the Base Camp spawn, `/sv session pause` pauses it anywhere
 - `/sv session new` starts a new session
 
 </td>
@@ -157,7 +157,7 @@ Coming from the older private mod ShaftJournal? Remove the old jar. Your data an
 | `/sv settings` | settings |
 | `/sv hud` | HUD editor |
 | `/sv session new` | starts a new session |
-| `/sv pause` | pauses your session |
+| `/sv session pause` | pauses your session |
 | `/sv report` | makes a bug report |
 
 The journal can also get a hotkey in Controls, under Surveyor.

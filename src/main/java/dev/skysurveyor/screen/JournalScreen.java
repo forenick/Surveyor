@@ -62,7 +62,6 @@ import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalRun;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.AllTime;
-import dev.skysurveyor.journal.JournalStats.CorpseCount;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.LootSummary;
 import dev.skysurveyor.journal.MiningEntry;
@@ -2105,11 +2104,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	private static String corpses(JournalEntry entry) {
 		List<String> parts = new ArrayList<>();
-		for (Map.Entry<String, CorpseCount> e : CorpseCounts.of(entry).entrySet()) {
-			CorpseCount count = e.getValue();
-			String color = count.looted() > 0 ? CorpseType.color(e.getKey()) : "§8";
-			parts.add(color + count.looted() + "/" + count.total() + " " + e.getKey().charAt(0));
-		}
+		for (CorpseCounts.Part part : CorpseCounts.parts(CorpseCounts.of(entry))) parts.add("§" + part.color() + part.text());
 		return parts.isEmpty() ? "§8-" : String.join(" ", parts);
 	}
 

@@ -569,8 +569,8 @@ public final class HudData {
 	static String corpses(Map<String, CorpseCount> counts) {
 		if (counts.isEmpty()) return null;
 		List<String> painted = new ArrayList<>();
-		for (String type : counts.keySet()) painted.add(paint(CorpseType.of(type) == null ? null : CorpseType.color(type).charAt(1), type));
-		return CorpseCounts.looted(counts) + "/" + CorpseCounts.total(counts) + " " + String.join(", ", painted);
+		for (CorpseCounts.Part part : CorpseCounts.parts(counts)) painted.add(paint(part.color(), part.text()));
+		return String.join(" ", painted);
 	}
 
 	private static HudData example() {
@@ -634,7 +634,7 @@ public final class HudData {
 				.pb("drystreak_jasp", "9 (longest 18)")
 				.shaftType(ShaftNames.defaults(), "JADE", "1")
 				.put(HudValue.SHAFT_TIME, 134_000L)
-				.put(HudValue.SHAFT_CORPSES, "2/4 " + paint('9', "Lapis") + ", " + paint('6', "Umber"))
+				.put(HudValue.SHAFT_CORPSES, paint('9', "2/2 L") + " " + paint('8', "0/2 U"))
 				.cold(-12)
 				.put(HudValue.SHAFT_CAMPFIRES, 1L)
 				.put(HudValue.COINS, Range.SHAFT, 2_431_000.0)

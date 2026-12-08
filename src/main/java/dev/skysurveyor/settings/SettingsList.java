@@ -219,9 +219,9 @@ public final class SettingsList {
 					new Section("Session", List.of(
 							new Toggle("Pause at Base Camp spawn", "Session time and per hour numbers stop while you stand on the "
 									+ "Base Camp spawn for " + Pauses.SPAWN_DELAY_MILLIS / 1000 + " seconds, and the session stays open. "
-									+ "/sv pause pauses anywhere. Per hour numbers skip breaks either way: after " + Breaks.BREAK_MILLIS / 60_000
+									+ "/sv session pause pauses anywhere. Per hour numbers skip breaks either way: after " + Breaks.BREAK_MILLIS / 60_000
 									+ " minutes without mining outside a shaft, they stop until you mine again.",
-									"Paused after " + Pauses.SPAWN_DELAY_MILLIS / 1000 + " s on the Base Camp spawn.", "Only /sv pause pauses.",
+									"Paused after " + Pauses.SPAWN_DELAY_MILLIS / 1000 + " s on the Base Camp spawn.", "Only /sv session pause pauses.",
 									s -> s.journal().pauseAtSpawn(), (s, v) -> s.withJournal(s.journal().withPauseAtSpawn(v))))),
 					new Section("Calculator (WIP)", List.of(
 							new Choice<>("Key corpse loot", "What an Umber or Tungsten corpse's loot is worth on the Calculator tab and the HUD.", List.of(
