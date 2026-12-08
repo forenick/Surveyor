@@ -98,6 +98,18 @@ class OldMoneyTest {
 					worth.moneyMillis(), n(worth.perHour())));
 		});
 
+		// picked sessions panel (0.29 slice 5): any two add up to their own worths
+		for (int i = 0; i < sessions.size(); i++) {
+			Worth a = money.of(sessions.get(i));
+			for (int j = i + 1; j < sessions.size(); j++) {
+				Worth b = money.of(sessions.get(j));
+				Worth pair = money.of(List.of(sessions.get(i), sessions.get(j)));
+				Double sum = a.coins() == null ? b.coins() : b.coins() == null ? a.coins() : a.coins() + b.coins();
+				same(sum, pair.coins(), "pair coins " + i + " " + j);
+				assertEquals(a.moneyMillis() + b.moneyMillis(), pair.moneyMillis(), "pair time " + i + " " + j);
+			}
+		}
+
 		List<MiningEntry> inSessions = new ArrayList<>();
 		for (SessionSummary session : sessions) inSessions.addAll(session.mining());
 		MoneyStats range = money.breakdown(entries, inSessions);

@@ -113,6 +113,11 @@ public class ScreenShots implements FabricClientGameTest {
 				logSkipped();
 				return;
 			}
+			if (Boolean.getBoolean("skysurveyor.picked")) {
+				pickedShots(context);
+				logSkipped();
+				return;
+			}
 			if (Boolean.getBoolean("skysurveyor.calc")) {
 				calcShots(context);
 				logSkipped();
@@ -857,6 +862,42 @@ public class ScreenShots implements FabricClientGameTest {
 	}
 
 	// alert in game + its settings help
+	// drag over the 3 newest sessions
+	private static void pickedShots(ClientGameTestContext context) {
+		List<String> newest = context.computeOnClient(mc -> JournalStats.sessions(Surveyor.JOURNAL.entries(), Surveyor.JOURNAL.mining(0),
+				Surveyor.JOURNAL.breaks()).stream().sorted(Comparator.comparingLong(SessionSummary::start).reversed()).limit(3)
+				.map(s -> clock(s.start())).toList());
+		for (int scale : SCALES) {
+			setScale(context, scale);
+			Surveyor.MONEY.refresh();
+			context.setScreen(JournalScreen::new);
+			context.waitTicks(20);
+			drag(context, label(newest.getFirst()), label(newest.getLast()));
+			context.waitTicks(10);
+			context.takeScreenshot("picked-scale" + scale);
+			if (scale == 2) {
+				clickButton(context, "Stats for these");
+				context.waitTicks(10);
+				context.takeScreenshot("picked-stats-scale2");
+			}
+		}
+		context.setScreen(() -> null);
+	}
+
+	private static void drag(ClientGameTestContext context, Finder from, Finder to) {
+		double[] a = context.computeOnClient(mc -> center(mc, need(mc, from, "drag start")));
+		double[] b = context.computeOnClient(mc -> center(mc, need(mc, to, "drag end")));
+		context.getInput().setCursorPos(a[0], a[1]);
+		context.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.waitTicks(2);
+		context.getInput().setCursorPos((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+		context.waitTicks(2);
+		context.getInput().setCursorPos(b[0], b[1]);
+		context.waitTicks(2);
+		context.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		parkCursor(context);
+	}
+
 	// seed prices have fine jade
 	private static void calcShots(ClientGameTestContext context) {
 		for (int scale : SCALES) {
