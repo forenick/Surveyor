@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.29.0-alpha.14
+- Shorter setting texts, details behind an info icon.
+- Fewer hint lines across the screens.
+
 ### 0.29.0-alpha.13
 - The speaker button opens the sound list as a dropdown, a click outside closes it.
 

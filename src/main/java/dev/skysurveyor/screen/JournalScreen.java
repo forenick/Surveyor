@@ -759,10 +759,9 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		panel.gap(4);
 		panel.child(wrapped("§fNo shafts yet"));
 		if (tab == Tab.STATS) {
-			panel.child(wrapped("§7Totals, spawn times, corpse odds and personal bests fill in from your first shaft."));
+						panel.child(wrapped("§7Fills in from your first shaft."));
 		} else {
-			panel.child(wrapped("§7Surveyor tracks every Glacite Mineshaft you enter. Each one shows up here when you leave it."));
-			panel.child(wrapped("§7Your HUD boxes show in the Dwarven Mines. Edit HUD moves them."));
+			panel.child(wrapped("§7Each shaft shows up here when you leave it."));
 		}
 		return panel;
 	}
@@ -771,8 +770,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private void sessionStarted(FlowLayout content) {
 		FlowLayout panel = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		panel.gap(4);
-		panel.child(wrapped("§7Your session has started."));
-		panel.child(wrapped("§8It shows up here after you leave your first shaft."));
+				panel.child(wrapped("§7Session started. It shows up here after your first shaft."));
 		long now = System.currentTimeMillis();
 		Journal.Session active = Surveyor.JOURNAL.activeSession(now);
 		List<MiningEntry> outside = active == null ? List.of() : mining.stream().filter(m -> m.sessionId() == active.id()).toList();
@@ -1304,7 +1302,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		detail.child(heading);
 		if (Surveyor.MONEY.excluded().has(entry)) detail.child(wrapped("§8Not in the money totals"));
 		if (value == null) {
-			detail.child(wrapped("§8No prices yet. They load when you enter a shaft or open the journal."));
+			detail.child(wrapped("§8No prices yet."));
 			return;
 		}
 		if (value.lines().isEmpty()) {
@@ -1337,8 +1335,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 				? List.of(Component.literal("§fHow coins are counted"),
 						Component.literal("§7Ironman: NPC sell prices"),
 						Component.literal("§7Gems as Fine, metal as Tungsten or Umber"),
-						Component.literal("§7Keys and campfires cost nothing"),
-						Component.literal("§8Change it in Settings"))
+												Component.literal("§7Keys and campfires cost nothing"))
 				: List.of(Component.literal("§fHow coins are counted"),
 						Component.literal("§7Gems as " + CoinBreakdown.gemTierName(settings)),
 						Component.literal("§7Metal as " + SettingsList.label(settings.metalTier())),
@@ -1347,9 +1344,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 						Component.literal("§7Keys and campfires " + switch (settings.ownMetal()) {
 							case CRAFT -> "crafted from your metal";
 							case DONT_COUNT -> "not counted";
-							default -> "at insta-buy";
-						}),
-						Component.literal("§8Change it in Settings"));
+														default -> "at insta-buy";
+						}));
 		withTips(heading, ScreenParts.tips(how));
 		entry.savedKeys().forEach((key, count) -> detail.child(wrapped("§7" + count + " " + key + (count == 1 ? "" : "s") + " saved by Resourceful")));
 		int unpriced = value.unpriced().size();
@@ -2195,7 +2191,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private FlowLayout rangeBar() {
 		String pickedText = "Picked (" + picked.size() + ")";
 		UIComponent pickedChip = picked.isEmpty() ? null : RangeBar.chip(pickedText, pickedOn(), List.of("§f" + pickedText,
-				"§7The sessions you picked on the Overview", pickedOn() ? "§8In use" : "§8Click to use it"), () -> {
+				"§7The sessions you picked on the Overview"), () -> {
 					pickedStats = true;
 					rebuild(true);
 				});
@@ -2233,8 +2229,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		row.verticalAlignment(VerticalAlignment.CENTER);
 		label.horizontalSizing(Sizing.expand());
-		label.tooltip(List.of(Component.literal("§f" + title), Component.literal("§fWhite line§7: " + legend),
-				Component.literal("§8Click a session to open it")));
+		label.tooltip(List.of(Component.literal("§f" + title), Component.literal("§fWhite line§7: " + legend)));
 		row.child(label);
 		FlowLayout chips = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
 		chips.gap(2);
@@ -2379,8 +2374,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			if (session.averageSearchMillis() == null) continue;
 			bars.add(new BarChart.Bar(session, session.averageSearchMillis() / 1000.0, BAR_GREEN, List.of(
 					Component.literal("§f" + day(session.start()) + " " + clock(session.start())),
-					Component.literal("§7Avg spawn " + spawn(session.averageSearchMillis()) + " §7over " + session.timedSpawns() + " shafts"),
-					Component.literal("§8Click to open"))));
+					Component.literal("§7Avg spawn " + spawn(session.averageSearchMillis()) + " §7over " + session.timedSpawns() + " shafts"))));
 		}
 		return barChart(bars, new BarChart.Look(journalSettings().spawnChart(), 0xFF55FF55, ChartAxis.SPAWN_STEPS,
 				seconds -> ChartAxis.seconds(Math.round(seconds)), average == null ? null : average / 1000.0, 0xB0FFFFFF,
@@ -2404,8 +2398,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			tip.add(Component.literal("§7Coins / h " + CoinBreakdown.coins(rate)));
 			tip.add(Component.literal("§7Coins " + coinText(coins) + " §7in " + Format.duration(worth.moneyMillis())));
 			if (session.breakMillis() > 0) tip.add(Component.literal("§8Breaks left out: " + Format.duration(session.breakMillis())));
-			tip.add(Component.literal("§7Shafts §f" + session.shafts()));
-			tip.add(Component.literal("§8Click to open"));
+						tip.add(Component.literal("§7Shafts §f" + session.shafts()));
 			bars.add(new BarChart.Bar(session, rate, Math.round(rate) < 0 ? BAR_RED : BAR_GOLD, tip));
 		}
 		String empty = priced ? "§8Needs a session of " + JournalStats.MIN_RATE_MILLIS / 60_000 + "+ minutes" : "§8No prices yet";

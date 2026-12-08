@@ -11,6 +11,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 import io.wispforest.owo.ui.base.BaseOwoScreen;
@@ -135,6 +136,9 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	// asks twice in place like the calculator + edit hud (review 12-03). any other click lets go
 	private boolean resetArmed;
 	private final Dropdown.Open dropdown = new Dropdown.Open();
+	// the i's in the help pane, closed again for the next setting
+	private boolean infoOpen;
+	private boolean codesOpen;
 	private final Map<UIComponent, List<FormattedCharSequence>> listTips = new IdentityHashMap<>();
 	private LabelComponent bazaarAge;
 	private LabelComponent binsAge;
@@ -294,7 +298,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		saveText = null;
 		updateSaveNote();
 		footer.child(saveNote);
-		if (!pane()) footer.child(label("§7Hover a setting for details"));
 		root.child(footer);
 		fillBody();
 	}
@@ -661,9 +664,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		ages.child(bazaarAge);
 		ages.child(binsAge);
 		box.child(ages);
-		LabelComponent note = label("§7Fetched when you enter a shaft or open the journal.");
-		note.horizontalSizing(Sizing.fixed(mainInner() - ROW_LEFT - ROW_RIGHT));
-		box.child(note);
 		list.add(box);
 	}
 
@@ -674,12 +674,16 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		help.clearChildren();
 		titleFields.clear();
 		previewBox = null;
+		Object now = hot != null ? hot : hotCheck != null ? hotCheck : category;
+		if (!Objects.equals(now, helpFor)) {
+			infoOpen = false;
+			codesOpen = false;
+		}
 		List<UIComponent> parts = new ArrayList<>();
 		if (hot != null) settingHelp(parts, hot);
 		else if (hotCheck != null) checkHelp(parts, hotCheck);
 		else categoryHelp(parts);
 		help.children(parts);
-		Object now = hot != null ? hot : hotCheck != null ? hotCheck : category;
 		if (!Objects.equals(now, helpFor)) helpScroll.offset(0);
 		helpFor = now;
 	}
@@ -695,21 +699,17 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	private void categoryHelp(List<UIComponent> parts) {
 		Category c = category(category);
 		parts.add(helpLine(searching() ? "§fSearch" : "§f" + c.name()));
-		parts.add(helpLine(searching() ? "§7Results from every category. Click a category to leave the search." : "§7" + c.description()));
-		parts.add(helpLine("§8Hover a setting to see what it does and what each choice means."));
+		if (!searching()) parts.add(helpLine("§7" + c.description()));
 	}
 
 	private void settingHelp(List<UIComponent> parts, Setting setting) {
-		parts.add(helpLine("§f" + setting.name()));
+		String info = SettingsList.info(setting);
+		parts.add(headWithInfo("§f" + setting.name(), info != null));
 		parts.add(helpLine("§7" + setting.description()));
+		if (info != null && infoOpen) parts.add(helpLine("§7" + info));
 		if (setting instanceof Choice<?> choice) options(parts, choice);
 		String unused = setting.unused(settings);
 		if (unused != null) parts.add(helpLine("§8" + unused + "."));
-		if (!(setting instanceof Action)) {
-			LabelComponent def = helpLine("§8Default: " + setting.defaultText());
-			def.margins(Insets.top(2));
-			parts.add(def);
-		}
 		Preview preview = SettingsList.preview(setting);
 		if (preview != null) {
 			previewBox = UIContainers.verticalFlow(Sizing.content(), Sizing.content());
@@ -723,19 +723,19 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 
 	// own title text, the preview above follows
 	private void titleEditor(List<UIComponent> parts, List<AlertText> texts) {
-		LabelComponent head = helpLine("§fTitle text");
+		FlowLayout head = headWithInfo("§fTitle text", true, codesOpen, open -> codesOpen = open);
 		head.margins(Insets.top(8));
 		parts.add(head);
+		String name = texts.getFirst().placeholder();
+		if (codesOpen) parts.add(helpLine("§7& and a code for colours: &c red, &a green, &6 gold, &7 grey, &l bold."
+				+ (name == null ? "" : " " + name + " is its name.") + " An empty line under it shows none."));
 		for (AlertText text : texts) {
-			String what = texts.size() == 1 ? "" : text == AlertText.DEPLOYABLE_OUT ? "Ran out: " : "None out: ";
-			parts.add(helpLine("§7" + what + "title"));
+			String what = texts.size() == 1 ? "" : text == AlertText.DEPLOYABLE_OUT ? "Ran out " : "None out ";
+			parts.add(helpLine("§7" + (what.isEmpty() ? "Title" : what + "title")));
 			parts.add(titleBox(text, false));
-			parts.add(helpLine("§7" + what + "line under it, empty for none"));
+			parts.add(helpLine("§7" + (what.isEmpty() ? "Line under it" : what + "line")));
 			parts.add(titleBox(text, true));
 		}
-		String name = texts.getFirst().placeholder();
-		parts.add(helpLine("§8& and a code for colours: &c red, &a green, &6 gold, &7 grey, &l bold."
-				+ (name == null ? "" : " " + name + " is its name.")));
 		if (texts.stream().anyMatch(t -> !settings.titles().isDefault(t))) {
 			LabelComponent reset = helpLine("§eReset text");
 			reset.cursorStyle(CursorStyle.HAND);
@@ -837,6 +837,25 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 
 	private LabelComponent helpLine(String text) {
 		return helpLine(text, 0);
+	}
+
+	private FlowLayout headWithInfo(String text, boolean info) {
+		return headWithInfo(text, info, infoOpen, open -> infoOpen = open);
+	}
+
+	// name + i, a click refills the pane w/ the details
+	private FlowLayout headWithInfo(String text, boolean info, boolean open, Consumer<Boolean> toggled) {
+		FlowLayout head = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
+		head.gap(4);
+		head.verticalAlignment(VerticalAlignment.CENTER);
+		LabelComponent name = label(text);
+		name.horizontalSizing(Sizing.fixed(Math.min(font.width(text) + 2, helpInner() - Info.SIZE - 4)));
+		head.child(name);
+		if (info) head.child(Info.icon(open, () -> {
+			toggled.accept(!open);
+			fillHelp();
+		}).holder);
+		return head;
 	}
 
 	private LabelComponent helpLine(String text, int indent) {
@@ -942,8 +961,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 
 	private void updateSaveNote() {
 		// same words as edit hud
-		String text = Surveyor.SETTINGS.saveError() == null ? "§7Changes save by themselves"
-				: "§cCouldn't save your settings (config.json). The log says why";
+		String text = Surveyor.SETTINGS.saveError() == null ? "" : "§cCouldn't save your settings (config.json). The log says why";
 		if (!text.equals(saveText)) saveNote.text(Component.literal(saveText = text));
 	}
 
@@ -1077,6 +1095,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		private IconButton speaker;
 		// kept over a refresh of the popup, null = fresh
 		private KeptScroll soundScroll;
+		private boolean filesInfo;
 		// null = not read yet
 		private List<String> soundFiles;
 		// null = closed. not in extra, refresh mid drag rebuilds
@@ -1252,6 +1271,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 
 		private void toggleSounds() {
 			soundScroll = null;
+			filesInfo = false;
 			dropdown.toggle(this, speaker, this::soundPopup);
 			if (!dropdown.isOpen(this) || soundFiles != null) return;
 			Minecraft client = Minecraft.getInstance();
@@ -1269,7 +1289,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			String picked = settings.sounds().pick(alertSound);
 			String fallback = alertSound.fallback().id();
 			FlowLayout body = UIContainers.verticalFlow(Sizing.fixed(SOUND_INNER), Sizing.content());
-			int needed = popupText(body, "§8Click a sound to hear it", 0);
+			int needed = 0;
 			// two columns, one ran past the screen at scale 2
 			List<String[]> sounds = new ArrayList<>();
 			sounds.add(new String[]{"None", SoundPick.NONE});
@@ -1290,9 +1310,17 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			line.margins(Insets.vertical(3));
 			body.child(line);
 			needed += 7;
-			needed += popupText(body, "§7Your files", 0);
-			if (soundFiles == null) needed += popupText(body, "§8...", 0);
-			else if (soundFiles.isEmpty()) needed += popupText(body, "§8None yet, put .ogg files in the sounds folder", 0);
+			FlowLayout files = UIContainers.horizontalFlow(Sizing.content(), Sizing.fixed(10));
+			files.gap(4);
+			files.verticalAlignment(VerticalAlignment.CENTER);
+			files.child(label("§7Your files" + (soundFiles == null ? " §8..." : soundFiles.isEmpty() ? " §8none" : "")));
+			files.child(Info.icon(filesInfo, () -> {
+				filesInfo = !filesInfo;
+				dropdown.refresh();
+			}).holder);
+			body.child(files);
+			needed += 10;
+			if (filesInfo) needed += popupText(body, "§7Your own .ogg files go in the sounds folder. Alerts also follow Minecraft's UI volume.", 1);
 			for (String name : soundFiles == null ? List.<String>of() : soundFiles) body.child(soundItem(name, SoundPick.FILE + name, picked, fallback, SOUND_INNER));
 			needed += (soundFiles == null ? 0 : soundFiles.size()) * Dropdown.ITEM;
 			ButtonComponent open = PackButton.button(Component.literal("Open sounds folder"), b -> openSoundsFolder());
@@ -1313,7 +1341,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			volume.margins(Insets.top(2));
 			body.child(volume);
 			needed += BUTTON * 2 + 6;
-			needed += popupText(body, "§8Alerts also follow Minecraft's UI volume.", 3);
 
 			FlowLayout head = UIContainers.horizontalFlow(Sizing.fixed(SOUND_INNER), Sizing.fixed(12));
 			head.verticalAlignment(VerticalAlignment.CENTER);

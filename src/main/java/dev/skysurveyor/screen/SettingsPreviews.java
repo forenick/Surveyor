@@ -4,8 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import io.wispforest.owo.ui.base.BaseUIComponent;
-import io.wispforest.owo.ui.component.LabelComponent;
-import io.wispforest.owo.ui.core.Insets;
+import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.OwoUIGraphics;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.UIComponent;
@@ -17,7 +16,6 @@ import dev.skysurveyor.deployable.DeployableAlert;
 import dev.skysurveyor.effects.Consumable;
 import dev.skysurveyor.effects.RanOutAlert;
 import dev.skysurveyor.hud.AlertText;
-import dev.skysurveyor.hud.AlertTitle;
 import dev.skysurveyor.hud.EntryTitle;
 import dev.skysurveyor.hud.EntryTitleOverlay;
 import dev.skysurveyor.hud.FossilWaypoint;
@@ -25,16 +23,11 @@ import dev.skysurveyor.hud.ToastRenderer;
 import dev.skysurveyor.journal.SummaryText;
 import dev.skysurveyor.journal.ToastText;
 import dev.skysurveyor.settings.EntryTitleSettings;
-import dev.skysurveyor.settings.Setting;
 import dev.skysurveyor.settings.Settings;
 import dev.skysurveyor.settings.SettingsList.Preview;
 import dev.skysurveyor.settings.SummarySettings;
-import dev.skysurveyor.settings.SummarySettings.Position;
 import dev.skysurveyor.settings.TitleSettings;
-import dev.skysurveyor.sound.AlertSound;
-import dev.skysurveyor.sound.SoundPick;
 
-import static dev.skysurveyor.screen.ScreenParts.label;
 
 // help pane, drawn w/ the real renderers and made up numbers
 final class SettingsPreviews {
@@ -73,29 +66,25 @@ final class SettingsPreviews {
 			case TOAST -> toast(out, settings.summary(), font, width);
 			case TITLE -> title(out, settings.entryTitle(), font, width, focus);
 			case WAYPOINT -> waypoint(out, settings.waypoints().isFossil(), settings.waypoints().colorRgb(), font);
-			case PITY -> alert(out, settings.mining().isPityAlert(), sound(settings, AlertSound.PITY), settings.titles().text(AlertText.PITY, null), font, width);
-			case EFFECT -> alert(out, settings.mining().isEffectAlert(), sound(settings, AlertSound.EFFECT),
+			case PITY -> alert(out, settings.mining().isPityAlert(), settings.titles().text(AlertText.PITY, null), font, width);
+			case EFFECT -> alert(out, settings.mining().isEffectAlert(),
 					RanOutAlert.text(List.of(Consumable.PRISTINE_POTATO), settings.titles()), font, width);
-			case DEPLOYABLE -> deployable(out, settings.mining().isDeployableAlert(), sound(settings, AlertSound.DEPLOYABLE), settings.titles(), font, width);
-			case HOLD -> alert(out, settings.mining().isHoldBoostAlert(), sound(settings, AlertSound.HOLD), BoostHold.text(null, settings.titles()), font, width);
-			// the ready sound row plays its sound
-			case READY -> alert(out, settings.mining().isReadyTitle(), settings.mining().isReadySound() ? "with the ready sound" : "no sound",
+			case DEPLOYABLE -> deployable(out, settings.mining().isDeployableAlert(), settings.titles(), font, width);
+			case HOLD -> alert(out, settings.mining().isHoldBoostAlert(), BoostHold.text(null, settings.titles()), font, width);
+			case READY -> alert(out, settings.mining().isReadyTitle(),
 					LiveAbility.readyText("Mining Speed Boost", settings.titles()), font, width);
 		}
 		return out;
 	}
 
-	private static void caption(List<UIComponent> out, String text, int width) {
-		LabelComponent caption = label("§8" + text);
-		caption.horizontalSizing(Sizing.fixed(width));
-		caption.margins(Insets.top(out.isEmpty() ? 6 : 8));
-		out.add(caption);
+	// room above the next one, no caption (Nick 12-08)
+	private static void space(List<UIComponent> out) {
+		out.add(UIContainers.verticalFlow(Sizing.fixed(1), Sizing.fixed(out.isEmpty() ? 4 : 2)));
 	}
 
 	private static void toast(List<UIComponent> out, SummarySettings summary, Font font, int width) {
 		if (summary.show().toast()) {
-			caption(out, "The card, " + (summary.position() == Position.MOVABLE ? "where you put it" : "top right") + ", for "
-					+ Setting.Number.format(summary.seconds()) + "s", width);
+			space(out);
 			ToastText text = ToastText.example();
 			ToastRenderer.Size size = ToastRenderer.size(font, text, summary.style());
 			float scale = Math.min(1, width / (float) size.width());
@@ -108,7 +97,7 @@ final class SettingsPreviews {
 			}));
 		}
 		if (summary.show().chat()) {
-			caption(out, "In chat", width);
+			space(out);
 			List<String> lines = SummaryText.example();
 			int widest = 0;
 			for (String line : lines) widest = Math.max(widest, font.width(line));
@@ -125,47 +114,27 @@ final class SettingsPreviews {
 				graphics.pose().popMatrix();
 			}));
 		}
-		if (!summary.show().toast() && !summary.show().chat()) caption(out, "Nothing shows. The journal still saves the shaft.", width);
 	}
 
 	private static void title(List<UIComponent> out, EntryTitleSettings shown, Font font, int width, String focus) {
-		if (!shown.isShow()) {
-			caption(out, "No title.", width);
-			return;
-		}
-		boolean time = "Title time".equals(focus);
+		if (!shown.isShow()) return;
 		boolean verdict = "Mine or skip".equals(focus);
-		caption(out, (time ? "§f" : "") + "On screen for " + Setting.Number.format(shown.seconds()) + "s", width);
-		if (verdict && !shown.isVerdict()) caption(out, "No Mine or skip line.", width);
+		space(out);
 		EntryTitle.Text example = EntryTitle.example(shown.isVerdict());
 		// mine or skip = its line only (player review 12-04)
 		EntryTitle.Text text = verdict && shown.isVerdict() ? dimmedBut(example, example.lines().size() - 1) : example;
 		drawTitle(out, text, font, width);
 	}
 
-	// "Bass at 80%", "no sound"
-	private static String sound(Settings settings, AlertSound alert) {
-		SoundPick pick = SoundPick.parse(settings.sounds().pick(alert));
-		int volume = settings.sounds().volume(alert);
-		if (pick instanceof SoundPick.Silent || volume == 0) return "no sound";
-		return (pick == null ? alert.fallback().label() : SoundPick.label(pick)) + " at " + volume + "%";
-	}
-
-	private static void alert(List<UIComponent> out, boolean on, String sound, EntryTitle.Text text, Font font, int width) {
-		if (!on) {
-			caption(out, "No alert.", width);
-			return;
-		}
-		caption(out, "On screen for " + Setting.Number.format(AlertTitle.SHOW_MILLIS / 1000.0) + "s, " + sound, width);
+	private static void alert(List<UIComponent> out, boolean on, EntryTitle.Text text, Font font, int width) {
+		if (!on) return;
+		space(out);
 		drawTitle(out, text, font, width);
 	}
 
-	private static void deployable(List<UIComponent> out, boolean on, String sound, TitleSettings titles, Font font, int width) {
-		if (!on) {
-			caption(out, "No alert.", width);
-			return;
-		}
-		caption(out, "On screen for " + Setting.Number.format(AlertTitle.SHOW_MILLIS / 1000.0) + "s, ran out with " + sound, width);
+	private static void deployable(List<UIComponent> out, boolean on, TitleSettings titles, Font font, int width) {
+		if (!on) return;
+		space(out);
 		drawTitle(out, DeployableAlert.text(new DeployableAlert.Alert(DeployableAlert.Type.RAN_OUT, "Will-o'-wisp"), titles), font, width);
 		drawTitle(out, DeployableAlert.text(new DeployableAlert.Alert(DeployableAlert.Type.NONE, "Will-o'-wisp"), titles), font, width);
 	}
@@ -192,7 +161,7 @@ final class SettingsPreviews {
 
 	private static void waypoint(List<UIComponent> out, boolean on, int rgb, Font font) {
 		if (!on) return;
-		caption(out, "In the shaft", 200);
+		space(out);
 		String label = FossilWaypoint.label(23);
 		int boxW = 40;
 		int boxH = 24;

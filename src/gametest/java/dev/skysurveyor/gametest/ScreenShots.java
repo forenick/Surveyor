@@ -1080,7 +1080,16 @@ public class ScreenShots implements FabricClientGameTest {
 		hoverLabel(context, "Pity stuck alert");
 		shot(context, "settings-pity-scale2");
 		// own title text (alpha.12): type, the pane stays, the preview + the alert follow
-		click(context, sibling(label("Title text"), 2), "pity title box");
+		// the i's (alpha.14): details + colour codes only on a click
+		// no park in between, the cursor would hover another row
+		hover(context, sibling(nthLabel("Pity stuck alert", 1), 1), "pity info icon");
+		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.waitTicks(5);
+		hover(context, sibling(label("Title text"), 1), "codes info icon");
+		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.waitTicks(5);
+		shot(context, "settings-info-open-scale2");
+		click(context, sibling(label("Title"), 1), "pity title box");
 		context.getInput().pressKey(GLFW.GLFW_KEY_END);
 		backspace(context, 25);
 		context.getInput().typeChars("&dPity stuck, &lswap lobby");

@@ -107,13 +107,21 @@ public final class QuickCalcScreen extends BaseOwoScreen<FlowLayout> implements 
 		FlowLayout panel = panel(calcWidth, height);
 		FlowLayout head = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		head.verticalAlignment(VerticalAlignment.CENTER);
+				head.gap(4);
 		head.child(label("§fQuick calculator"));
+		LabelComponent keys = ScreenParts.wrapped("§7Enter keeps a sum, Up brings one back. Click a value to type it.");
+		Info.Icon[] info = new Info.Icon[1];
+		info[0] = Info.icon(false, () -> {
+			boolean open = keys.hasParent();
+			if (open) panel.removeChild(keys);
+			else panel.child(panel.children().indexOf(head) + 1, keys);
+			info[0].open(!open);
+		});
+		head.child(info[0].holder);
 		head.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
 		if (narrow) {
 			valuesButton = PackButton.sized("Values", 14, b -> toggleList());
 			head.child(valuesButton);
-		} else {
-			head.child(label("§8Esc closes"));
 		}
 		panel.child(head);
 
@@ -170,9 +178,7 @@ public final class QuickCalcScreen extends BaseOwoScreen<FlowLayout> implements 
 		part.gap(3);
 		FlowLayout head = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		head.child(label("§fValues"));
-		head.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
-		head.child(label("§8click to type"));
-		part.child(head);
+				part.child(head);
 		search = UIComponents.textBox(Sizing.fill(100));
 		search.verticalSizing(Sizing.fixed(14));
 		search.setMaxLength(32);
@@ -265,7 +271,7 @@ public final class QuickCalcScreen extends BaseOwoScreen<FlowLayout> implements 
 		tips.keySet().removeIf(c -> !c.hasParent());
 		int inner = answerPart.width() > 0 ? answerPart.width() : CALC_WIDTH - 12;
 		if (answer.text().isEmpty()) {
-			answerPart.child(ScreenParts.wrapped("§7Type a sum. Anything that works in { } on a HUD line works here, like §fcoins:per_hour * 2§7 or §f\"Fine Jade Gemstone\" * 64§7."));
+			answerPart.child(ScreenParts.wrapped("§7Type a sum, like §fcoins:per_hour * 2"));
 		} else {
 			LabelComponent big = label("§l§" + color(answer) + "= " + answer.text());
 			big.cursorStyle(CursorStyle.HAND);
@@ -308,9 +314,7 @@ public final class QuickCalcScreen extends BaseOwoScreen<FlowLayout> implements 
 				answerPart.child(row);
 			}
 		}
-		LabelComponent hint = label("§8Enter keeps a sum, Up brings one back");
-		hint.margins(Insets.top(4));
-		answerPart.child(hint);
+
 	}
 
 	// folded list keeps its parents, so up to root
