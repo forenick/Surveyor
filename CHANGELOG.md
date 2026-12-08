@@ -2,175 +2,53 @@
 
 [SemVer](https://semver.org). Betas are `X.Y.Z-beta.N` (GitHub pre-releases).
 
-## Unreleased
+## 0.29.0 (2026-12-08)
 
-### 0.29.0-alpha.22
-- Fixed Reset all leaving alert sounds and volumes as they were.
-- Fixed new sound files only showing after reopening Settings.
-- Fixed an error in the Christmas look hiding every HUD box.
-- Small tooltip text fixes.
-
-### 0.29.0-alpha.21
+### Features
 - Christmas look for HUD boxes: Snowfall (deep snow, icicles, a little tree) or Garland (pine garland, a bow and presents), with a snowy village along the bottom.
 - A snowman on your boxes. He hops, jumps between boxes, waves and throws snowballs.
 - Falling snow, Light or Heavy.
 - The Christmas look on the scoreboard sidebar too.
 - Looks settings page: Christmas look (Auto in December, On, Off), Style, Colour, Falling snow, Snowman moves, Opacity, HUD boxes, Scoreboard.
-
-### 0.29.0-alpha.20
-- Day totals on the Overview leave out archived sessions while they're shown.
-
-### 0.29.0-alpha.19
-- Fixed a resumed archived session showing its first new shaft twice.
-
-### 0.29.0-alpha.18
-- Session numbers sit in the right panel instead of the boxes on top. Click a shaft again or press Esc to see the session.
+- Right-drag over sessions on the Overview to add them up: a panel against all time, Coins / h per session and Stats for just those sessions. Ctrl-click and Shift-click work too, a day row picks its day, right-click clears, Ctrl+A picks all.
+- Right-drag over shafts in a session to add them up against the rest of the session, each shaft with the time since the one before. Exclude or count them all at once.
+- Archive sessions from the picked sessions panel or a session's own screen: they leave the list, day totals, Stats, personal bests and the HUD, with Undo right after and Show archived to bring them back. Nothing is deleted.
+- Right-click a shaft in the journal to leave it out of your coins, right-click again to count it. Also a button in the shaft's details.
+- Excluded shafts stay in the list greyed out, with their own coins.
+- Coins, Coins / h, Stats, HUD money lines, Drops and coin personal bests leave excluded shafts and their time out.
+- Quick calculator: `/sv calc` or a hotkey, sums with your HUD values like `shaft_powder / shafts`, Bazaar prices with `"Fine Jade Gemstone" * 64`, with buttons.
+- Pickaxe ability line for the HUD: cooldown, Mining Speed Boost's active time, and how long it's been ready while you mine.
+- Sound and title when your pickaxe ability is ready and you're mining (Settings, Mining).
+- Hold your boost: once a boost used now wouldn't be back before you freeze, a ready one reads Hold for spawn on the HUD and a title shows.
+- Alert when your shaft pity stops going up while you mine in the Glacite Tunnels, with a preview in Settings.
+- Deployable HUD line: time left on your Will-o'-wisp or lantern. Add it to a box with Add line, new Consumables boxes have it.
+- Title and sound when your Will-o'-wisp or lantern runs out while you mine in a shaft.
+- Title when you mine gemstones, Tungsten or Umber in a shaft for 3s with no Will-o'-wisp or lantern out, once per shaft.
+- Title and sound when a Pristine Potato, Filet O' Fortune, Cold Resistance potion or Fiesta Flask runs out, in the Dwarven Mines, Glacite Tunnels and shafts.
+- Pick a sound and volume for each alert from the speaker button in Mining settings, or use your own .ogg files from the sounds folder.
+- Edit what each alert title says in the settings panel on the right, with colour codes.
 - Right-click a column title in a session or on the Overview to pick and order its columns, or drag the titles.
 - Right-click the Session card to pick and order its numbers.
 - Shaft columns you can add: Exit, Mayhem, Cold, Pristine, Scrap, Blocks, In boost. Campfire is one you add now.
 - Session numbers you can add: Shafts mined, Fastest spawn, Time inside, Lapis looted, Pristine procs, Coins / shaft.
 - Overview columns you can add: Mined, Coins / shaft.
-
-### 0.29.0-alpha.17
 - Pristine row under Corpses looted on the Stats tab.
+- `/sv session pause` pauses your session (`/sv pause` still works).
+- HUD note when the Pickaxe Ability widget is off in /tab.
 
-### 0.29.0-alpha.16
-- Everything from 0.28.4-alpha.17 and alpha.18.
-
-### 0.29.0-alpha.15
-- Buttons on the quick calculator.
-
-### 0.29.0-alpha.14
+### Changes
+- Session numbers sit in the right panel instead of the boxes on top. Click a shaft again or press Esc to see the session.
+- HUD Corpses line per type, like the journal: `1/2 L 1/1 T`.
+- Group by day is off by default.
+- A pause ends by itself when you start mining or enter a shaft.
+- Keys and campfires set to Don't count now covers the Skeleton Key too.
+- The entry title says when Mine or skip is still waiting for your first mined shaft.
+- HUD all-time Coins, Outside coins and Drops now match the Stats tab.
+- HUD Coins per shaft leaves shafts without a price out, like Stats.
+- Coins / h record needs 5 shafts that aren't excluded.
+- Session Coins hover no longer shows Per shaft.
 - Shorter setting texts, details behind an info icon.
 - Fewer hint lines across the screens.
-
-### 0.29.0-alpha.13
-- The speaker button opens the sound list as a dropdown, a click outside closes it.
-
-### 0.29.0-alpha.12
-- Edit what each alert title says in the settings panel on the right, with colour codes.
-
-### 0.29.0-alpha.11
-- Ready title: a title when your pickaxe ability is ready, next to the ready sound.
-
-### 0.29.0-alpha.10
-- Picked panel values in their own colours, explainer text moved to tooltips.
-
-### 0.29.0-alpha.9
-- The picked panel scrolls with many sessions picked, its buttons stay at the top.
-
-### 0.29.0-alpha.8
-- Sessions and shafts are picked with the right mouse button: right-drag to add them up, right-click to clear, Ctrl+A for all. Left-click opens as before.
-- Ctrl+right-drag from a picked row takes rows away.
-- Dragging past the top or bottom of the table scrolls it.
-
-### 0.29.0-alpha.7
-- Drag over shafts in a session to add them up against the rest of the session, each shaft with the time since the one before. Exclude or count them all at once.
-
-### 0.29.0-alpha.6
-- Archive sessions from the picked sessions panel or a session's own screen: they leave the list, Stats, personal bests and the HUD, with Undo right after and Show archived to bring them back. Nothing is deleted.
-
-### 0.29.0-alpha.5
-- Drag over sessions on the Overview to add them up: a panel against all time, Coins / h per session and Stats for just those sessions. Ctrl-click and Shift-click work too, a day row picks its day.
-
-### 0.29.0-alpha.4
-- Quick calculator: `/sv calc` or a hotkey, sums with your HUD values like `shaft_powder / shafts`, Bazaar prices with `"Fine Jade Gemstone" * 64`.
-
-### 0.29.0-alpha.3
-- Pick a sound and volume for each alert with the speaker button in Mining settings, or use your own .ogg files from the sounds folder.
-
-### 0.29.0-alpha.2
-- Hold your boost: once a boost used now wouldn't be back before you freeze, a ready one reads Hold for spawn on the HUD and a title shows.
-
-### 0.29.0-alpha.1
-- `/sv session pause` pauses your session (`/sv pause` still works).
-- HUD Corpses line per type, like the journal: `1/2 L 1/1 T`.
-
-### 0.28.4-alpha.18
-- Group by day is off by default.
-
-### 0.28.4-alpha.17
-- Session Coins hover no longer shows Per shaft.
-
-### 0.28.4-alpha.16
-- HUD all-time Coins, Outside coins and Drops now match the Stats tab.
-- Coins / h record needs 5 shafts that aren't excluded.
-- HUD Coins per shaft leaves shafts without a price out, like Stats.
-
-### 0.28.4-alpha.15
-- No changes in game.
-
-### 0.28.4-alpha.14
-- No changes in game.
-
-### 0.28.4-alpha.13
-- No changes in game.
-
-### 0.28.4-alpha.12
-- No changes in game.
-
-### 0.28.4-alpha.11
-- Fixed your Will-o'-wisp or lantern missing from the HUD after going back to its Glacite Tunnels lobby.
-- Fixed Coins / h counting a pause twice in an excluded shaft.
-- Fixed Coins outside shafts / h going up when you exclude a shaft.
-- Fixed the effect ran out title replacing another alert without a sound.
-
-### 0.28.4-alpha.10
-- No changes in game.
-
-### 0.28.4-alpha.9
-- No changes in game.
-
-### 0.28.4-alpha.8
-- No changes in game.
-
-### 0.28.4-alpha.7
-- No changes in game.
-
-### 0.28.4-alpha.6
-- The no deployable title also counts mining Tungsten and Umber.
-
-### 0.28.4-alpha.5
-- The no deployable title in a shaft waits for 3s of mining gemstones, not stone on the way to the corpses.
-
-### 0.28.4-alpha.4
-- Right-click a shaft in the journal to leave it out of your coins, right-click again to count it. Also a button in the shaft's details.
-- Excluded shafts stay in the list greyed out, with their own coins.
-- Coins, Coins / h, Stats, HUD money lines, Drops and coin personal bests leave excluded shafts and their time out.
-
-### 0.28.4-alpha.3
-- Deployable HUD line: time left on your Will-o'-wisp or lantern. Add it to a box with Add line, new Consumables boxes have it.
-- Title and sound when your Will-o'-wisp or lantern runs out while you mine in a shaft.
-- Title when you mine a shaft for 3s with no Will-o'-wisp or lantern out, once per shaft.
-- Deployable alert setting under Mining.
-
-### 0.28.4-alpha.2
-- Title and sound when a Pristine Potato, Filet O' Fortune, Cold Resistance potion or Fiesta Flask runs out, in the Dwarven Mines, Glacite Tunnels and shafts.
-- Effect ran out alert setting under Mining.
-
-### 0.28.4-alpha.1
-- Keys and campfires set to Don't count now covers the Skeleton Key too.
-- A pause ends by itself when you start mining or enter a shaft.
-
-### 0.28.3-alpha.7
-- Fixed the Pickaxe ability line saying active after entering a shaft, and the ready sound playing right after a use.
-
-### 0.28.3-alpha.6
-- Fixed the Pickaxe ability line showing other "is now available" messages.
-
-### 0.28.3-alpha.5
-- The entry title says when Mine or skip is still waiting for your first mined shaft.
-
-### 0.28.3-alpha.3
-- Preview of the pity stuck alert in Settings.
-
-### 0.28.3-alpha.2
-- Alert when your shaft pity stops going up while you mine in the Glacite Tunnels (Settings, Mining).
-
-### 0.28.2-alpha.2
-- Pickaxe ability line for the HUD: cooldown, Mining Speed Boost's active time, and how long it's been ready while you mine.
-- Sound when your pickaxe ability is ready and you're mining (Settings, Mining).
-- HUD note when the Pickaxe Ability widget is off in /tab.
 
 ## 0.28.3 (2026-12-06)
 

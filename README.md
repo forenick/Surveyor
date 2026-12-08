@@ -79,6 +79,7 @@ Saves every shaft automatically:
 - session time pauses while you stand on the Base Camp spawn, `/sv session pause` pauses it anywhere
 - `/sv session new` starts a new session
 - right-drag over sessions or shafts to add them up, archive old sessions
+- right-click a shaft to leave it out of your coins
 
 </td>
 <td width="50%" valign="top">
@@ -120,6 +121,8 @@ Saves every shaft automatically:
 - colour rules, f.e. spawn timer red above your avg
 - snapping, boxes that stick to each other, presets, undo and redo
 - custom text with `&` colour codes and `{tags}`
+- alerts with your own sounds: pickaxe ability ready, Hold your boost, pity stuck, effects and Will-o'-wisp running out
+- Christmas look in December: snow or garland, a snowman and falling snow
 
 </td>
 </tr>
