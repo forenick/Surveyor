@@ -4,6 +4,13 @@
 
 ## Unreleased
 
+### 0.29.0-alpha.21
+- Christmas look for HUD boxes: Snowfall (deep snow, icicles, a little tree) or Garland (pine garland, a bow and presents), with a snowy village along the bottom.
+- A snowman on your boxes. He hops, jumps between boxes, waves and throws snowballs.
+- Falling snow, Light or Heavy.
+- The Christmas look on the scoreboard sidebar too.
+- Looks settings page: Christmas look (Auto in December, On, Off), Style, Colour, Falling snow, Snowman moves, Opacity, HUD boxes, Scoreboard.
+
 ### 0.29.0-alpha.20
 - Day totals on the Overview leave out archived sessions while they're shown.
 
