@@ -5,8 +5,9 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
+import dev.skysurveyor.journal.Picked.Click;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PickedTest {
@@ -14,9 +15,20 @@ class PickedTest {
 	private final Picked<String> picked = new Picked<>();
 
 	@Test
-	void plainClickIsAClickAndPicksNothing() {
+	void plainClickOnNothingPickedLeavesItToTheCaller() {
 		picked.down("b", false, false, ROWS);
-		assertTrue(picked.up());
+		assertEquals(Click.EMPTY, picked.up());
+		assertTrue(picked.isEmpty());
+		picked.pickOne("b");
+		assertEquals(Set.of("b"), picked.keys());
+	}
+
+	@Test
+	void plainClickClearsAPickAnywhere() {
+		picked.pickAll(List.of("a", "b"), false);
+		picked.down("e", false, false, ROWS);
+		assertEquals(Set.of("a", "b"), picked.keys());
+		assertEquals(Click.CLEARED, picked.up());
 		assertTrue(picked.isEmpty());
 	}
 
@@ -27,7 +39,7 @@ class PickedTest {
 		assertEquals(Set.of("b", "c", "d"), picked.keys());
 		picked.over("a", ROWS);
 		assertEquals(Set.of("a", "b"), picked.keys());
-		assertFalse(picked.up());
+		assertEquals(Click.NONE, picked.up());
 	}
 
 	@Test
@@ -36,7 +48,7 @@ class PickedTest {
 		picked.over("c", ROWS);
 		picked.over("b", ROWS);
 		assertEquals(Set.of("b"), picked.keys());
-		assertFalse(picked.up());
+		assertEquals(Click.NONE, picked.up());
 	}
 
 	@Test
@@ -45,7 +57,7 @@ class PickedTest {
 		picked.over("b", ROWS);
 		picked.up();
 		picked.down("d", true, false, ROWS);
-		assertFalse(picked.up());
+		assertEquals(Click.NONE, picked.up());
 		assertEquals(Set.of("a", "b", "d"), picked.keys());
 		picked.down("a", true, false, ROWS);
 		picked.up();
@@ -63,15 +75,37 @@ class PickedTest {
 	}
 
 	@Test
+	void ctrlDragFromAPickedRowTakesAway() {
+		picked.pickAll(ROWS, false);
+		picked.down("b", true, false, ROWS);
+		assertEquals(Set.of("a", "c", "d", "e"), picked.keys());
+		picked.over("d", ROWS);
+		assertEquals(Set.of("a", "e"), picked.keys());
+		picked.over("b", ROWS);
+		assertEquals(Set.of("a", "c", "d", "e"), picked.keys());
+		assertEquals(Click.NONE, picked.up());
+	}
+
+	@Test
 	void shiftExtendsFromTheAnchor() {
 		picked.down("b", true, false, ROWS);
 		picked.up();
 		picked.down("e", false, true, ROWS);
-		assertFalse(picked.up());
+		assertEquals(Click.NONE, picked.up());
 		assertEquals(Set.of("b", "c", "d", "e"), picked.keys());
 		picked.down("c", false, true, ROWS);
 		picked.up();
 		assertEquals(Set.of("b", "c"), picked.keys());
+	}
+
+	@Test
+	void shiftWithNoAnchorPicksOne() {
+		picked.down("c", false, true, ROWS);
+		assertEquals(Click.NONE, picked.up());
+		assertEquals(Set.of("c"), picked.keys());
+		picked.down("e", false, true, ROWS);
+		picked.up();
+		assertEquals(Set.of("c", "d", "e"), picked.keys());
 	}
 
 	@Test

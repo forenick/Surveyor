@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.29.0-alpha.8
+- Sessions and shafts are picked with the right mouse button: right-drag to add them up, right-click to clear, Ctrl+A for all. Left-click opens as before.
+- Ctrl+right-drag from a picked row takes rows away.
+- Dragging past the top or bottom of the table scrolls it.
+
 ### 0.29.0-alpha.7
 - Drag over shafts in a session to add them up against the rest of the session, each shaft with the time since the one before. Exclude or count them all at once.
 

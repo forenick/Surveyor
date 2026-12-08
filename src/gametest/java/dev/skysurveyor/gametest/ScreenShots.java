@@ -878,6 +878,13 @@ public class ScreenShots implements FabricClientGameTest {
 			context.waitTicks(10);
 			context.takeScreenshot("picked-scale" + scale);
 			if (scale == 2) {
+				// a plain right-click clears, a 2nd picks one
+				rightClick(context, label(newest.get(1)));
+				context.waitTicks(10);
+				context.takeScreenshot("picked-cleared-scale2");
+				rightClick(context, label(newest.get(1)));
+				context.waitTicks(10);
+				context.takeScreenshot("picked-one-scale2");
 				clickButton(context, "Stats for these");
 				context.waitTicks(10);
 				context.takeScreenshot("picked-stats-scale2");
@@ -898,6 +905,26 @@ public class ScreenShots implements FabricClientGameTest {
 				clickButton(context, "Restore 3");
 				context.waitTicks(10);
 				context.takeScreenshot("restored-scale2");
+				// held under the table: it scrolls and picks on (alpha.8)
+				double[] a = context.computeOnClient(mc -> center(mc, need(mc, label(newest.getFirst()), "scroll start")));
+				double bottom = context.computeOnClient(mc -> (double) mc.getWindow().getHeight() - 4);
+				context.getInput().setCursorPos(a[0], a[1]);
+				context.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+				context.waitTicks(2);
+				context.getInput().setCursorPos(a[0], bottom);
+				context.waitTicks(25);
+				context.takeScreenshot("picked-scrolling-scale2");
+				context.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+				parkCursor(context);
+				context.waitTicks(10);
+				context.takeScreenshot("picked-scrolled-scale2");
+				context.getInput().holdControl();
+				context.getInput().pressKey(GLFW.GLFW_KEY_A);
+				context.getInput().releaseControl();
+				context.waitTicks(10);
+				context.takeScreenshot("picked-all-scale2");
+				context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+				context.waitTicks(5);
 			}
 		}
 		shaftShots(context);
@@ -963,13 +990,20 @@ public class ScreenShots implements FabricClientGameTest {
 		double[] a = context.computeOnClient(mc -> center(mc, need(mc, from, "drag start")));
 		double[] b = context.computeOnClient(mc -> center(mc, need(mc, to, "drag end")));
 		context.getInput().setCursorPos(a[0], a[1]);
-		context.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
 		context.waitTicks(2);
 		context.getInput().setCursorPos((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
 		context.waitTicks(2);
 		context.getInput().setCursorPos(b[0], b[1]);
 		context.waitTicks(2);
-		context.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+		parkCursor(context);
+	}
+
+	private static void rightClick(ClientGameTestContext context, Finder at) {
+		double[] a = context.computeOnClient(mc -> center(mc, need(mc, at, "right-click")));
+		context.getInput().setCursorPos(a[0], a[1]);
+		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
 		parkCursor(context);
 	}
 

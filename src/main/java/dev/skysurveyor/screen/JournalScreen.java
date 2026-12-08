@@ -237,6 +237,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private final Map<Long, FlowLayout> shaftPickRows = new LinkedHashMap<>();
 	private List<Long> shaftPickOrder = List.of();
 	private Long shaftPressed;
+	// mouse y while right-dragging, NaN = not moved yet
+	private double dragY = Double.NaN;
 	// archived ones on the overview, greyed
 	private boolean showArchived;
 	// last archive, for Undo. null = none
@@ -298,6 +300,10 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	// not under ur hands, catches up after
 	private boolean busy() {
 		if (pbs.busy() || dropdown.isOpen() || picked.dragging() || pickedShafts.dragging()) return true;
+		return typing();
+	}
+
+	private boolean typing() {
 		FocusHandler focus = root == null ? null : root.focusHandler();
 		UIComponent focused = focus == null ? null : focus.focused();
 		// a box dropped by a rebuild keeps its own parent
@@ -340,6 +346,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	@Override
 	public void tick() {
 		super.tick();
+		// held past the tables edge: scroll on, pick what comes in
+		if ((picked.dragging() || pickedShafts.dragging()) && tableScroll != null && !Double.isNaN(dragY) && tableScroll.nudge(dragY)) dragPick();
 		// caxton cancels onValueChange, poll
 		pbs.updatePreview();
 		if (tab == Tab.GUIDE && !viewing) guide.poll();
@@ -369,6 +377,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	@Override
 	public boolean keyPressed(KeyEvent key) {
 		if (key.isEscape() && stepBack()) return true;
+		if (key.isSelectAll() && pickAll()) return true;
 		if (key.isConfirmation() && tab == Tab.GUIDE && !viewing && guide.enter()) return true;
 		if (arrowKey(key)) return true;
 		return super.keyPressed(key);
@@ -394,6 +403,20 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		if (next < 0 || next >= shaftOrder.length || next == position) return true;
 		select(shaftOrder[next]);
 		if (tableScroll != null) tableScroll.reveal(next * ROW_HEIGHT, (next + 1) * ROW_HEIGHT, ROW_HEIGHT);
+		return true;
+	}
+
+	// ctrl+a: every row shown
+	private boolean pickAll() {
+		if (typing() || picked.dragging() || pickedShafts.dragging()) return false;
+		if (viewing && !shaftPickOrder.isEmpty()) {
+			pickedShafts.pickAll(shaftPickOrder, false);
+		} else if (!viewing && tab == Tab.OVERVIEW && !pickOrder.isEmpty()) {
+			picked.pickAll(pickOrder, false);
+		} else {
+			return false;
+		}
+		rebuild(true);
 		return true;
 	}
 
@@ -602,12 +625,12 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		boolean table = viewing || tab == Tab.OVERVIEW;
 		if (viewing) {
 			lines.add("§7Click a shaft for details");
-			lines.add("§7Drag over shafts to add them up");
+			lines.add(pickedShafts.isEmpty() ? "§7Right-drag over shafts to add them up" : "§7Right-click or Esc to clear");
 			lines.add("§7< > other sessions");
 		} else switch (tab) {
 			case OVERVIEW -> {
 				lines.add("§7Click a session to open it");
-				lines.add("§7Drag over sessions to add them up");
+				lines.add(picked.isEmpty() ? "§7Right-drag over sessions to add them up" : "§7Right-click or Esc to clear");
 			}
 			case STATS -> {
 				if (statsShafts == 0) return List.of();
@@ -923,15 +946,22 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			long key = entry.enteredAt();
 			shaftPickRows.put(key, row);
 			pickOrder.add(key);
+			int index = i;
 			row.mouseDown().subscribe((event, doubleClick) -> {
-				// right-click only toggles, no select
-				if (event.button() == 1) {
-					toggleExcluded(entry);
+				if (event.button() == 0) {
+					if (pickedShafts.isEmpty()) {
+						select(index);
+					} else {
+						pickedShafts.clear();
+						selected = index;
+						rebuild(true);
+					}
 					return true;
 				}
-				if (event.button() != 0) return false;
-				// click shows it on release, a drag picks
+				if (event.button() != 1) return false;
+				// right picks, a plain click clears or excludes on release
 				shaftPressed = key;
+				dragY = Double.NaN;
 				pickedShafts.down(key, event.hasControlDown(), event.hasShiftDown(), shaftPickOrder);
 				paintShaftPicks();
 				return true;
@@ -1477,10 +1507,11 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 				if (!rows.children().isEmpty()) dayRow.margins(Insets.top(DAY_GAP));
 				List<Long> ids = day.sessions().stream().map(i -> sessions.get(i).id()).toList();
 				if (day.sessions().stream().allMatch(i -> archived(sessions.get(i)))) grey(dayRow);
-				dayRow.cursorStyle(CursorStyle.HAND);
 				dayRow.mouseDown().subscribe((event, doubleClick) -> {
-					if (event.button() != 0) return false;
-					picked.pickAll(ids, event.hasControlDown());
+					if (event.button() != 1) return false;
+					// same as a session row: a plain click clears first
+					if (!picked.isEmpty() && !event.hasControlDown() && !event.hasShiftDown()) picked.clear();
+					else picked.pickAll(ids, event.hasControlDown() || event.hasShiftDown());
 					rebuild(true);
 					return true;
 				});
@@ -1511,8 +1542,13 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 				pickRows.put(id, row);
 				order.add(id);
 				row.mouseDown().subscribe((event, doubleClick) -> {
-					if (event.button() != 0) return false;
+					if (event.button() == 0) {
+						showSession(i);
+						return true;
+					}
+					if (event.button() != 1) return false;
 					pressed = id;
+					dragY = Double.NaN;
 					picked.down(id, event.hasControlDown(), event.hasShiftDown(), pickOrder);
 					paintPicks();
 					return true;
@@ -1547,6 +1583,34 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		for (Map.Entry<Long, FlowLayout> e : pickRows.entrySet()) {
 			int index = indexOf(e.getKey());
 			if (index >= 0) e.getValue().surface(rowSurface(index, index, false));
+		}
+	}
+
+	// by height only, so the mouse may leave the table sideways. past the end = the last row
+	private void dragPick() {
+		boolean shafts = pickedShafts.dragging();
+		if (Double.isNaN(dragY) || !shafts && !picked.dragging()) return;
+		double y = tableScroll == null ? dragY : tableScroll.clampY(dragY);
+		Long hit = null;
+		Long last = null;
+		int lastBottom = Integer.MIN_VALUE;
+		for (Map.Entry<Long, FlowLayout> e : (shafts ? shaftPickRows : pickRows).entrySet()) {
+			FlowLayout row = e.getValue();
+			if (!row.hasParent()) continue;
+			if (y >= row.y() && y < row.y() + row.height()) hit = e.getKey();
+			if (row.y() + row.height() > lastBottom) {
+				lastBottom = row.y() + row.height();
+				last = e.getKey();
+			}
+		}
+		if (hit == null && y >= lastBottom) hit = last;
+		if (hit == null) return;
+		if (shafts) {
+			pickedShafts.over(hit, shaftPickOrder);
+			paintShaftPicks();
+		} else {
+			picked.over(hit, pickOrder);
+			paintPicks();
 		}
 	}
 
@@ -2274,18 +2338,9 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	@Override
 	public boolean mouseDragged(MouseButtonEvent drag, double dx, double dy) {
-		if (pickedShafts.dragging()) {
-			for (Map.Entry<Long, FlowLayout> e : shaftPickRows.entrySet()) {
-				if (e.getValue().hasParent() && e.getValue().isInBoundingBox(drag.x(), drag.y())) pickedShafts.over(e.getKey(), shaftPickOrder);
-			}
-			paintShaftPicks();
-			return true;
-		}
-		if (picked.dragging()) {
-			for (Map.Entry<Long, FlowLayout> e : pickRows.entrySet()) {
-				if (e.getValue().hasParent() && e.getValue().isInBoundingBox(drag.x(), drag.y())) picked.over(e.getKey(), pickOrder);
-			}
-			paintPicks();
+		if (pickedShafts.dragging() || picked.dragging()) {
+			dragY = drag.y();
+			dragPick();
 			return true;
 		}
 		if (!pbs.dragging()) return super.mouseDragged(drag, dx, dy);
@@ -2295,23 +2350,23 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	@Override
 	public boolean mouseReleased(MouseButtonEvent release) {
-		if (pickedShafts.dragging()) {
-			boolean panel = pickedShafts.size() >= 2;
-			boolean click = pickedShafts.up();
+		if (pickedShafts.dragging() && release.button() == 1) {
+			Picked.Click click = pickedShafts.up();
 			int index = shaftIndex(shaftPressed);
-			if (click) pickedShafts.clear();
+			// nothing picked: right-click still excludes (0.28.4)
+			if (click == Picked.Click.EMPTY) {
+				if (index >= 0) toggleExcluded(sessions.get(sessionIndex).entries().get(index));
+				return true;
+			}
 			// one left after a ctrl-click = its details
-			else if (pickedShafts.size() == 1) index = shaftIndex(pickedShafts.keys().iterator().next());
-			if (index >= 0 && pickedShafts.size() < 2) selected = index;
-			if (panel || pickedShafts.size() >= 2) rebuild(true);
-			else select(selected);
+			if (pickedShafts.size() == 1) selected = shaftIndex(pickedShafts.keys().iterator().next());
+			rebuild(true);
 			return true;
 		}
-		if (picked.dragging()) {
-			boolean click = picked.up();
-			int index = indexOf(pressed);
-			if (click && index >= 0) showSession(index);
-			else rebuild(true);
+		if (picked.dragging() && release.button() == 1) {
+			// nothing picked: just this one, for its panel
+			if (picked.up() == Picked.Click.EMPTY && indexOf(pressed) >= 0) picked.pickOne(pressed);
+			rebuild(true);
 			return true;
 		}
 		if (!pbs.dragging()) return super.mouseReleased(release);

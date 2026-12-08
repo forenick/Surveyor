@@ -6,8 +6,18 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-// rows picked by drag, ctrl, shift. keys = session ids or shaft entry times, so a sort or rebuild keeps them
+// rows picked w/ the right button: drag, ctrl, shift. keys = session ids or shaft entry times, so a sort or rebuild keeps them
 public final class Picked<K> {
+	// what a plain click (no drag, no ctrl or shift) did
+	public enum Click {
+		// a drag or a ctrl/shift click, already applied
+		NONE,
+		// there was a pick, now cleared
+		CLEARED,
+		// nothing picked, the caller decides
+		EMPTY
+	}
+
 	private Set<K> keys = new LinkedHashSet<>();
 	private Set<K> base = new LinkedHashSet<>();
 	private K anchor;
@@ -15,6 +25,8 @@ public final class Picked<K> {
 	private boolean down;
 	private boolean moved;
 	private boolean modified;
+	// ctrl from a picked row takes away
+	private boolean erase;
 
 	public Set<K> keys() {
 		return Set.copyOf(keys);
@@ -47,37 +59,50 @@ public final class Picked<K> {
 		down = true;
 		moved = false;
 		modified = ctrl || shift;
+		erase = false;
 		from = key;
 		base = ctrl ? new LinkedHashSet<>(keys) : new LinkedHashSet<>();
-		if (shift && anchor != null && order.contains(anchor)) {
-			keys = with(base, range(anchor, key, order));
-			from = anchor;
+		if (shift) {
+			boolean anchored = anchor != null && order.contains(anchor);
+			keys = with(base, anchored ? range(anchor, key, order) : List.of(key));
+			if (anchored) from = anchor;
+			else anchor = key;
 			return;
 		}
 		if (ctrl) {
-			if (!keys.remove(key)) keys.add(key);
+			erase = keys.remove(key);
+			if (!erase) keys.add(key);
 			base = new LinkedHashSet<>(keys);
 			base.remove(key);
+			anchor = key;
 		}
-		anchor = key;
+		// plain: nothing changes till it moves, a click may clear
 	}
 
 	// mouse over another row while down
 	public void over(K key, List<K> order) {
 		if (!down || key == null || !moved && key.equals(from)) return;
 		moved = true;
-		keys = with(base, range(from, key, order));
+		List<K> range = range(from, key, order);
+		keys = erase ? without(base, range) : with(base, range);
 		anchor = from;
 	}
 
-	// true = a plain click, the caller opens the row
-	public boolean up() {
-		boolean click = down && !moved && !modified;
+	public Click up() {
+		if (!down) return Click.NONE;
 		down = false;
-		return click;
+		if (moved || modified) return Click.NONE;
+		if (keys.isEmpty()) return Click.EMPTY;
+		clear();
+		return Click.CLEARED;
 	}
 
-	// a day row: the whole day, ctrl adds it
+	public void pickOne(K key) {
+		keys = new LinkedHashSet<>(List.of(key));
+		anchor = key;
+	}
+
+	// a day row or ctrl+a: the whole lot, ctrl adds it
 	public void pickAll(Collection<K> all, boolean ctrl) {
 		keys = ctrl ? with(keys, all) : new LinkedHashSet<>(all);
 		anchor = null;
@@ -99,6 +124,12 @@ public final class Picked<K> {
 	private static <K> Set<K> with(Set<K> base, Collection<K> more) {
 		Set<K> out = new LinkedHashSet<>(base);
 		out.addAll(more);
+		return out;
+	}
+
+	private static <K> Set<K> without(Set<K> base, Collection<K> less) {
+		Set<K> out = new LinkedHashSet<>(base);
+		out.removeAll(less);
 		return out;
 	}
 }
