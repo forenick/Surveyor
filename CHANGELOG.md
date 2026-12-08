@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.29.0-alpha.7
+- Drag over shafts in a session to add them up against the rest of the session, each shaft with the time since the one before. Exclude or count them all at once.
+
 ### 0.29.0-alpha.6
 - Archive sessions from the picked sessions panel or a session's own screen: they leave the list, Stats, personal bests and the HUD, with Undo right after and Show archived to bring them back. Nothing is deleted.
 

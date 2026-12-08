@@ -154,6 +154,21 @@ public final class LiveMoney {
 		run(() -> ExcludedFile.write(file, now));
 	}
 
+	// picked shafts all in or all out, one save
+	public void setExcluded(List<JournalEntry> entries, boolean out) {
+		Path file = excludedFile;
+		if (file == null) return;
+		Excluded now = excluded;
+		for (JournalEntry entry : entries) {
+			if (Excluded.canExclude(entry) && now.has(entry) != out) now = now.toggle(entry);
+		}
+		if (now == excluded) return;
+		Excluded saved = now;
+		excluded = saved;
+		excludedChanges.incrementAndGet();
+		run(() -> ExcludedFile.write(file, saved));
+	}
+
 	public void refresh() {
 		if (feed == null || !refreshing.compareAndSet(false, true)) return;
 		run(() -> {

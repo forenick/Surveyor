@@ -7,6 +7,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -78,6 +79,7 @@ import dev.skysurveyor.screen.Switch;
 import dev.skysurveyor.settings.BadgeSettings;
 import dev.skysurveyor.settings.BadgeSettings.Placement;
 import dev.skysurveyor.settings.SummarySettings;
+import dev.skysurveyor.util.Format;
 import dev.skysurveyor.util.Guard;
 
 public class ScreenShots implements FabricClientGameTest {
@@ -898,7 +900,63 @@ public class ScreenShots implements FabricClientGameTest {
 				context.takeScreenshot("restored-scale2");
 			}
 		}
+		shaftShots(context);
 		context.setScreen(() -> null);
+	}
+
+	// 6 shafts of the longest session (slice 7). by spawn time, a column every scale keeps
+	// times no other label shows, so the finder hits the shaft
+	private static void shaftShots(ClientGameTestContext context) {
+		List<String> picks = context.computeOnClient(mc -> {
+			List<SessionSummary> all = JournalStats.sessions(Surveyor.JOURNAL.entries(), Surveyor.JOURNAL.mining(0), Surveyor.JOURNAL.breaks());
+			SessionSummary big = all.stream().max(Comparator.comparingInt(SessionSummary::shafts)).orElseThrow();
+			List<String> taken = new ArrayList<>(all.stream().map(s -> clock(s.start())).toList());
+			big.entries().forEach(e -> taken.add(Format.duration(e.durationMillis())));
+			if (big.averageSearchMillis() != null) taken.add(Format.duration(big.averageSearchMillis()));
+			List<String> spawns = big.entries().stream().map(e -> e.searchMillis() == null ? "-" : Format.duration(e.searchMillis())).toList();
+			// from the end, the table opens scrolled to the last shaft
+			List<String> picks2 = null;
+			for (int a = spawns.size() - 6; a >= 0 && picks2 == null; a--) {
+				String from = spawns.get(a);
+				String to = spawns.get(a + 5);
+				if (!from.equals("-") && !to.equals("-") && Collections.frequency(spawns, from) == 1 && Collections.frequency(spawns, to) == 1
+						&& !taken.contains(from) && !taken.contains(to)) {
+					picks2 = List.of(from, to);
+				}
+			}
+			// scale 4 drops spawn: names seen once, any span
+			List<String> names = big.entries().stream().map(e -> e.shaftId() == null ? "?" : ChatFormatting.stripFormatting(ShaftNames.defaults().coloredName(e.shaftId()))).toList();
+			List<String> picks4 = null;
+			for (int b = names.size() - 1; b > 0 && picks4 == null; b--) {
+				for (int a = Math.max(0, b - 5); a < b && picks4 == null; a++) {
+					if (Collections.frequency(names, names.get(a)) == 1 && Collections.frequency(names, names.get(b)) == 1) picks4 = List.of(names.get(a), names.get(b));
+				}
+			}
+			if (picks2 == null || picks4 == null) throw new AssertionError("no clean shaft pick");
+			return List.of(clock(big.start()), picks2.get(0), picks2.get(1), picks4.get(0), picks4.get(1));
+		});
+		for (int scale : SCALES) {
+			setScale(context, scale);
+			context.setScreen(JournalScreen::new);
+			context.waitTicks(20);
+			context.runOnClient(mc -> {
+				List<SessionSummary> all = JournalStats.sessions(Surveyor.JOURNAL.entries(), Surveyor.JOURNAL.mining(0), Surveyor.JOURNAL.breaks());
+				((JournalScreen) mc.gui.screen()).openSession(all.stream().max(Comparator.comparingInt(SessionSummary::shafts)).orElseThrow());
+			});
+			context.waitTicks(10);
+			int at = has(context, label(picks.get(1))) && has(context, label(picks.get(2))) ? 1 : 3;
+			drag(context, label(picks.get(at)), label(picks.get(at + 1)));
+			context.waitTicks(10);
+			context.takeScreenshot("shafts-picked-scale" + scale);
+			if (scale == 2) {
+				clickButton(context, "Exclude 6 from money");
+				context.waitTicks(10);
+				context.takeScreenshot("shafts-excluded-scale2");
+				clickButton(context, "Count 6");
+				context.waitTicks(10);
+				context.takeScreenshot("shafts-counted-scale2");
+			}
+		}
 	}
 
 	private static void drag(ClientGameTestContext context, Finder from, Finder to) {

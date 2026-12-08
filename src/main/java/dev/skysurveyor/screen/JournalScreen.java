@@ -68,6 +68,8 @@ import dev.skysurveyor.journal.LootSummary;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.OutsideMining;
 import dev.skysurveyor.journal.Picked;
+import dev.skysurveyor.journal.ShaftLoops;
+import dev.skysurveyor.journal.ShaftLoops.Loop;
 import dev.skysurveyor.journal.StatsRange;
 import dev.skysurveyor.journal.SummaryText;
 import dev.skysurveyor.mining.Efficiency;
@@ -230,6 +232,11 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private final Map<Long, FlowLayout> pickRows = new LinkedHashMap<>();
 	private List<Long> pickOrder = List.of();
 	private Long pressed;
+	// session view picks by shaft entry time
+	private final Picked<Long> pickedShafts = new Picked<>();
+	private final Map<Long, FlowLayout> shaftPickRows = new LinkedHashMap<>();
+	private List<Long> shaftPickOrder = List.of();
+	private Long shaftPressed;
 	// archived ones on the overview, greyed
 	private boolean showArchived;
 	// last archive, for Undo. null = none
@@ -290,7 +297,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	// not under ur hands, catches up after
 	private boolean busy() {
-		if (pbs.busy() || dropdown.isOpen() || picked.dragging()) return true;
+		if (pbs.busy() || dropdown.isOpen() || picked.dragging() || pickedShafts.dragging()) return true;
 		FocusHandler focus = root == null ? null : root.focusHandler();
 		UIComponent focused = focus == null ? null : focus.focused();
 		// a box dropped by a rebuild keeps its own parent
@@ -306,6 +313,9 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		picked.retain(sessions.stream().map(SessionSummary::id).toList());
 		if (picked.isEmpty()) pickedStats = false;
 		apply(JournalRefresh.after(before, sessions, view, seenActive, !touched));
+		pickedShafts.retain(viewing && sessionIndex >= 0 && sessionIndex < sessions.size()
+				? sessions.get(sessionIndex).entries().stream().map(JournalEntry::enteredAt).toList()
+				: List.of());
 		if (!Objects.equals(selectedEntry(), shown)) revealSelected = true;
 		pbs.forget();
 		statsCache.clear();
@@ -398,6 +408,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		}
 		if (!viewing && tab == Tab.OVERVIEW && !picked.isEmpty()) {
 			picked.clear();
+		} else if (viewing && !pickedShafts.isEmpty()) {
+			pickedShafts.clear();
 		} else if (stripOpen && width < SIDE_MIN_WIDTH && viewing) {
 			stripOpen = false;
 		} else if (viewing) {
@@ -590,6 +602,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		boolean table = viewing || tab == Tab.OVERVIEW;
 		if (viewing) {
 			lines.add("§7Click a shaft for details");
+			lines.add("§7Drag over shafts to add them up");
 			lines.add("§7< > other sessions");
 		} else switch (tab) {
 			case OVERVIEW -> {
@@ -685,6 +698,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	private void back() {
+		pickedShafts.clear();
 		viewing = false;
 		stripOpen = false;
 		touched = true;
@@ -754,6 +768,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	private void showSession(int index) {
 		touched = true;
+		pickedShafts.clear();
 		sessionIndex = index;
 		selectLastShaft();
 		viewing = true;
@@ -765,6 +780,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		for (int i = 0; i < sessions.size(); i++) {
 			int index = sessions.get(i).entries().indexOf(entry);
 			if (index >= 0) {
+				pickedShafts.clear();
 				sessionIndex = i;
 				selected = index;
 				viewing = true;
@@ -776,8 +792,10 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		}
 	}
 
-	void openSession(SessionSummary session) {
-		int index = sessions.indexOf(session);
+	// shots open it too
+	public void openSession(SessionSummary session) {
+		// by id, a list from elsewhere may differ
+		int index = indexOf(session.id());
 		if (index >= 0) showSession(index);
 	}
 
@@ -848,6 +866,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		long slowest = session.entries().stream().filter(e -> e.searchMillis() != null)
 				.mapToLong(JournalEntry::searchMillis).max().orElse(1);
 		int detailWidth = Math.clamp(width * (side ? 25 : 30) / 100, 140, 230);
+		// picked panel needs 2 value columns (display choice)
+		if (pickedShafts.size() >= 2) detailWidth = Math.max(detailWidth, Math.min(200, width / 2 - PADDING));
 		List<Double> shaftCoins = session.entries().stream().map(Surveyor.MONEY.valuer()::net).toList();
 		List<Column> measured = tables.measured(TableColumns.SHAFTS, "inside",
 				session.entries().stream().map(e -> Format.duration(e.durationMillis())).toList());
@@ -878,6 +898,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		FlowLayout rows = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		shaftOrder = JournalTable.shaftOrder(session.entries(), shaftCoins, columns);
 		Excluded excluded = Surveyor.MONEY.excluded();
+		shaftPickRows.clear();
+		List<Long> pickOrder = new ArrayList<>();
 		for (int position = 0; position < shaftOrder.length; position++) {
 			int i = shaftOrder[position];
 			JournalEntry entry = session.entries().get(i);
@@ -898,16 +920,26 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 				});
 			}
 			if (excluded.has(entry)) excludedLook(row);
-			int index = i;
+			long key = entry.enteredAt();
+			shaftPickRows.put(key, row);
+			pickOrder.add(key);
 			row.mouseDown().subscribe((event, doubleClick) -> {
 				// right-click only toggles, no select
-				if (event.button() == 1) toggleExcluded(entry);
-				else select(index);
+				if (event.button() == 1) {
+					toggleExcluded(entry);
+					return true;
+				}
+				if (event.button() != 0) return false;
+				// click shows it on release, a drag picks
+				shaftPressed = key;
+				pickedShafts.down(key, event.hasControlDown(), event.hasShiftDown(), shaftPickOrder);
+				paintShaftPicks();
 				return true;
 			});
 			shaftRows.add(row);
 			rows.child(row);
 		}
+		shaftPickOrder = pickOrder;
 		if (!session.mining().isEmpty()) outsideRow(rows, columns, session, sessionMoney);
 		long stashed = Surveyor.JOURNAL.stashed(session.id());
 		if (stashed > 0) {
@@ -918,14 +950,22 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		main.child(table(columns, rows, true));
 		if (revealSelected) revealSelected();
 
-		detail = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
-		detail.gap(2);
-		detailInner = detailWidth - 2 * COLUMN_PADDING;
-		KeptScroll detailScroll = scroll(Sizing.fixed(detailWidth), Sizing.fill(100), detail);
-		detailScroll.tag("detail");
-		detailScroll.surface(PANEL);
-		detailScroll.paddedWithBar(COLUMN_PADDING);
-		main.child(detailScroll);
+		if (pickedShafts.size() >= 2) {
+			detail = null;
+			main.child(PickedPanel.build(font, detailWidth, shaftsPanel(session), () -> {
+				pickedShafts.clear();
+				rebuild(true);
+			}));
+		} else {
+			detail = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
+			detail.gap(2);
+			detailInner = detailWidth - 2 * COLUMN_PADDING;
+			KeptScroll detailScroll = scroll(Sizing.fixed(detailWidth), Sizing.fill(100), detail);
+			detailScroll.tag("detail");
+			detailScroll.surface(PANEL);
+			detailScroll.paddedWithBar(COLUMN_PADDING);
+			main.child(detailScroll);
+		}
 		// stack, open list takes no table room
 		StackLayout area = UIContainers.stack(Sizing.fill(100), Sizing.expand());
 		area.child(main);
@@ -1508,6 +1548,88 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			int index = indexOf(e.getKey());
 			if (index >= 0) e.getValue().surface(rowSurface(index, index, false));
 		}
+	}
+
+	private void paintShaftPicks() {
+		for (int i = 0; i < shaftRows.size(); i++) shaftRows.get(i).surface(rowSurface(i, shaftOrder[i], false));
+	}
+
+	private boolean shaftPicked(int index) {
+		if (pickedShafts.isEmpty() || sessionIndex < 0 || sessionIndex >= sessions.size()) return false;
+		List<JournalEntry> shafts = sessions.get(sessionIndex).entries();
+		return index >= 0 && index < shafts.size() && pickedShafts.contains(shafts.get(index).enteredAt());
+	}
+
+	private int shaftIndex(Long enteredAt) {
+		if (enteredAt == null || sessionIndex < 0 || sessionIndex >= sessions.size()) return -1;
+		List<JournalEntry> shafts = sessions.get(sessionIndex).entries();
+		for (int i = 0; i < shafts.size(); i++) {
+			if (shafts.get(i).enteredAt() == enteredAt) return i;
+		}
+		return -1;
+	}
+
+	// shaft loops summed, worth from SessionMoney.between so they add up to the session
+	private record Loops(int shafts, double mined, Long spawn, long powder, int lapis, Worth worth) {
+	}
+
+	private static Loops loops(SessionSummary session, List<Loop> list, SessionMoney money) {
+		List<JournalEntry> shafts = list.stream().map(Loop::shaft).filter(Objects::nonNull).toList();
+		Worth worth = Worth.NONE;
+		for (Loop loop : list) worth = worth.plus(money.between(session, loop.from(), loop.to()));
+		// fine gems like the mined column, metal left out
+		double mined = shafts.stream().filter(e -> e.gems() != null).mapToDouble(e -> e.gems().fineEquivalent()).sum();
+		return new Loops(shafts.size(), mined, JournalStats.averageSearch(shafts),
+				shafts.stream().mapToLong(JournalStats::powder).sum(), shafts.stream().mapToInt(e -> CorpseCounts.looted(e, CorpseType.LAPIS.label())).sum(),
+				worth);
+	}
+
+	// picked shafts against the sessions other loops (Docs/suggestions-0.29-design.md, add shafts up)
+	private PickedPanel.Data shaftsPanel(SessionSummary session) {
+		SessionMoney money = Surveyor.MONEY.sessionMoney();
+		List<Loop> pick = new ArrayList<>();
+		List<Loop> rest = new ArrayList<>();
+		for (Loop loop : ShaftLoops.of(session)) (pickedShafts.contains(loop.shaft().enteredAt()) ? pick : rest).add(loop);
+		// all picked: the rest is the time after the last one
+		if (rest.isEmpty()) rest.add(ShaftLoops.tail(session));
+		Loops p = loops(session, pick, money);
+		Loops r = loops(session, rest, money);
+		List<PickedPanel.Row> rows = List.of(
+				new PickedPanel.Row("Shafts", Format.number(p.shafts()), Format.number(r.shafts()), false, null),
+				new PickedPanel.Row("Mined", Format.decimal(p.mined()), Format.decimal(r.mined()), false, "§7Gems mined in Fine, every gem added up"),
+				new PickedPanel.Row("Time", Format.duration(p.worth().rateMillis()), Format.duration(r.worth().rateMillis()), false,
+						"§7Breaks and pauses left out"),
+				new PickedPanel.Row("Coins", plain(coinText(p.worth().coins())), plain(coinText(r.worth().coins())), false, null),
+				new PickedPanel.Row("Coins / h", plain(coinText(p.worth().perHour())), plain(coinText(r.worth().perHour())),
+						better(p.worth().perHour(), r.worth().perHour()), null),
+				new PickedPanel.Row("Coins / shaft", plain(coinText(p.worth().perShaft())), plain(coinText(r.worth().perShaft())),
+						better(p.worth().perShaft(), r.worth().perShaft()), null),
+				new PickedPanel.Row("Avg spawn", plain(spawnCell(p.spawn())), plain(spawnCell(r.spawn())),
+						p.spawn() != null && r.spawn() != null && p.spawn() < r.spawn(), null),
+				new PickedPanel.Row("Powder", Format.number(p.powder()), Format.number(r.powder()), false, null),
+				new PickedPanel.Row("Lapis looted", Format.number(p.lapis()), Format.number(r.lapis()), false, null));
+		List<JournalEntry> entries = session.entries();
+		int first = entries.indexOf(pick.getFirst().shaft()) + 1;
+		int last = entries.indexOf(pick.getLast().shaft()) + 1;
+		String subtitle = "#" + first + " to #" + last + ", " + clock(pick.getFirst().shaft().enteredAt()) + " to " + clock(pick.getLast().shaft().endedAt());
+		return new PickedPanel.Data(pick.size() + " shafts", subtitle, "The rest", rows, null, List.of(),
+				"Time is the whole loop: from the exit of the shaft before to each shaft's own exit.", excludeButtons(pick), null);
+	}
+
+	// all picked out = count them, else exclude the rest
+	private List<PickedPanel.Button> excludeButtons(List<Loop> pick) {
+		List<JournalEntry> shafts = pick.stream().map(Loop::shaft).filter(Surveyor.MONEY::canExclude).toList();
+		if (shafts.isEmpty()) return List.of();
+		Excluded excluded = Surveyor.MONEY.excluded();
+		long in = shafts.stream().filter(e -> !excluded.has(e)).count();
+		boolean out = in > 0;
+		String text = out ? "Exclude " + in + " from money" : "Count " + shafts.size();
+		String tip = out ? "Leaves their coins and time inside out of Coins, Coins / h, Stats, HUD and personal bests" : "Back in the money totals";
+		return List.of(new PickedPanel.Button(text, tip, () -> {
+			Surveyor.MONEY.setExcluded(shafts, out);
+			moneyChanges = Surveyor.MONEY.changes();
+			rebuild(true);
+		}));
 	}
 
 	private record Totals(long millis, long rateMillis, int shafts, Long spawn, long powder, int lapis, Worth worth) {
@@ -2152,6 +2274,13 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	@Override
 	public boolean mouseDragged(MouseButtonEvent drag, double dx, double dy) {
+		if (pickedShafts.dragging()) {
+			for (Map.Entry<Long, FlowLayout> e : shaftPickRows.entrySet()) {
+				if (e.getValue().hasParent() && e.getValue().isInBoundingBox(drag.x(), drag.y())) pickedShafts.over(e.getKey(), shaftPickOrder);
+			}
+			paintShaftPicks();
+			return true;
+		}
 		if (picked.dragging()) {
 			for (Map.Entry<Long, FlowLayout> e : pickRows.entrySet()) {
 				if (e.getValue().hasParent() && e.getValue().isInBoundingBox(drag.x(), drag.y())) picked.over(e.getKey(), pickOrder);
@@ -2166,6 +2295,18 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	@Override
 	public boolean mouseReleased(MouseButtonEvent release) {
+		if (pickedShafts.dragging()) {
+			boolean panel = pickedShafts.size() >= 2;
+			boolean click = pickedShafts.up();
+			int index = shaftIndex(shaftPressed);
+			if (click) pickedShafts.clear();
+			// one left after a ctrl-click = its details
+			else if (pickedShafts.size() == 1) index = shaftIndex(pickedShafts.keys().iterator().next());
+			if (index >= 0 && pickedShafts.size() < 2) selected = index;
+			if (panel || pickedShafts.size() >= 2) rebuild(true);
+			else select(selected);
+			return true;
+		}
 		if (picked.dragging()) {
 			boolean click = picked.up();
 			int index = indexOf(pressed);
@@ -2278,7 +2419,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	// stripes by position on screen, selection by entry
 	private Surface rowSurface(int position, int index, boolean hovered) {
-		if (viewing && index == selected) return ROW_SELECTED;
+		if (viewing && shaftPicked(index)) return ROW_SELECTED;
+		if (viewing && pickedShafts.isEmpty() && index == selected) return ROW_SELECTED;
 		if (!viewing && tab == Tab.OVERVIEW && index < sessions.size() && picked.contains(sessions.get(index).id())) return ROW_SELECTED;
 		if (hovered) return ROW_HOVER;
 		return position % 2 == 1 ? ROW_EVEN : Surface.BLANK;

@@ -78,6 +78,7 @@ Saves every shaft automatically:
 - sessions start and end automatically (15 min without mining ends one)
 - session time pauses while you stand on the Base Camp spawn, `/sv session pause` pauses it anywhere
 - `/sv session new` starts a new session
+- drag over sessions or shafts to add them up, archive old sessions
 
 </td>
 <td width="50%" valign="top">
