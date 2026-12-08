@@ -8,8 +8,6 @@ import java.util.function.Supplier;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.sounds.SoundEvents;
 
 import dev.skysurveyor.ability.AbilityText.Available;
 import dev.skysurveyor.ability.AbilityText.Expired;
@@ -18,14 +16,11 @@ import dev.skysurveyor.ability.AbilityText.Used;
 import dev.skysurveyor.detection.LiveTracker;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.hud.AlertTitle;
+import dev.skysurveyor.sound.AlertSound;
 import dev.skysurveyor.util.GameText;
 
 // client thread. reads chat + the tab widget, plays a sound on this client only
 public final class LiveAbility {
-	// display choices
-	private static final float PITCH = 1.5f;
-	private static final float VOLUME = 0.8f;
-
 	private final AbilityText text = new AbilityText(TextPatterns.defaults());
 	private final AbilityTimer timer = new AbilityTimer();
 	private final BoostHold hold = new BoostHold();
@@ -67,10 +62,10 @@ public final class LiveAbility {
 		if (step.title()) {
 			AbilityTimer.View view = timer.view(now);
 			title.show(BoostHold.text(view == null ? null : view.ability()), now);
-			title.sound(client);
+			title.sound(client, AlertSound.HOLD);
 		}
 		if (step.readySound() && sound.getAsBoolean()) {
-			client.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING.value(), PITCH, VOLUME));
+			title.sound(client, AlertSound.READY);
 		}
 	}
 

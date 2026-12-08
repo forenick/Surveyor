@@ -21,6 +21,7 @@ import dev.skysurveyor.deployable.Deployables.Kind;
 import dev.skysurveyor.detection.LiveTracker;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.hud.AlertTitle;
+import dev.skysurveyor.sound.AlertSound;
 import dev.skysurveyor.util.TextUtil;
 
 // client thread. reads name stands the client already has, draws nothing in the world, sends nothing
@@ -62,7 +63,7 @@ public final class LiveDeployables {
 		DeployableAlert.Alert shown = alert.tick(now, inShaft, on.getAsBoolean(), carried, timers.shown(now, inShaft), ranOut);
 		if (shown == null) return;
 		title.show(DeployableAlert.text(shown), now);
-		if (shown.sound()) title.sound(client);
+		if (shown.sound()) title.sound(client, AlertSound.DEPLOYABLE);
 	}
 
 	public void onChat(String legacy) {

@@ -79,6 +79,7 @@ import dev.skysurveyor.screen.QuickMarkScreen;
 import dev.skysurveyor.screen.ReportScreen;
 import dev.skysurveyor.screen.SettingsScreen;
 import dev.skysurveyor.settings.LiveSettings;
+import dev.skysurveyor.sound.LiveSounds;
 import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.Guard;
 
@@ -106,6 +107,8 @@ public class Surveyor implements ClientModInitializer {
 	private static final LiveJournal LIVE_JOURNAL = new LiveJournal(TRACKER::inMiningArea, () -> TRACKER.currentShaft() != null, MONEY, SETTINGS);
 	public static final JournalRun JOURNAL = LIVE_JOURNAL.run();
 	public static final LiveEffects EFFECTS = new LiveEffects();
+	public static final LiveSounds SOUNDS = new LiveSounds(() -> SETTINGS.get().sounds(),
+			(file, why) -> Surveyor.EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.ERROR, "Alert sound " + file + " didn't play: " + why));
 	// before ABILITY, static order
 	private static final AlertTitle ALERT_TITLE = new AlertTitle();
 	public static final LiveAbility ABILITY = new LiveAbility(TRACKER, () -> SETTINGS.get().mining().isReadySound(),

@@ -7,6 +7,7 @@ import net.minecraft.client.Minecraft;
 
 import dev.skysurveyor.hud.AlertTitle;
 import dev.skysurveyor.hud.EntryTitle;
+import dev.skysurveyor.sound.AlertSound;
 
 // client thread. title + sound on this client only, sends nothing
 public final class LiveRanOut {
@@ -37,7 +38,7 @@ public final class LiveRanOut {
 		if (shown == null) return;
 		last = RanOutAlert.text(shown.ended());
 		title.show(last, now);
-		if (shown.sound()) title.sound(client);
+		if (shown.sound()) title.sound(client, AlertSound.EFFECT);
 	}
 
 	public void onWorldChange() {

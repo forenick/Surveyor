@@ -30,9 +30,11 @@ record ConfigSection<T>(String key, Function<Settings, T> get, BiFunction<Settin
 	// key + load order, new ones last
 	static final ConfigSection<MiningSettings> MINING = gson("mining", MiningSettings.class, Settings::mining, Settings::withMining,
 			MiningSettings::repaired);
+	static final ConfigSection<SoundSettings> SOUNDS = gson("sounds", SoundSettings.class, Settings::sounds, Settings::withSounds,
+			SoundSettings::repaired);
 	// new ones last
 	static final List<ConfigSection<?>> ALL = List.of(MONEY, JOURNAL, SUMMARY, PERSONAL_BESTS, DEV, ENTRY_TITLE, WAYPOINTS, CALCULATOR, BADGES,
-			MINING);
+			MINING, SOUNDS);
 
 	private static <T> ConfigSection<T> gson(String key, Class<T> type, Function<Settings, T> get, BiFunction<Settings, T, Settings> with,
 			UnaryOperator<T> repaired) {

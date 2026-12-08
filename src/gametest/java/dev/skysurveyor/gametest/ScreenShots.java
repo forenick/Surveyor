@@ -872,16 +872,26 @@ public class ScreenShots implements FabricClientGameTest {
 			context.takeScreenshot("deployable-none-scale" + scale);
 		}
 		setScale(context, 2);
+		context.setScreen(() -> null);
+		context.runOnClient(mc -> Surveyor.ABILITY.showHold());
+		context.waitTicks(10);
+		context.takeScreenshot("hold-title-scale2");
 		context.setScreen(() -> new SettingsScreen(null));
 		context.waitTicks(10);
 		clickLabel(context, "Mining");
 		context.waitTicks(10);
+		hoverLabel(context, "Hold your boost");
+		shot(context, "settings-hold-scale2");
 		hoverLabel(context, "Pity stuck alert");
 		shot(context, "settings-pity-scale2");
 		hoverLabel(context, "Effect ran out alert");
 		shot(context, "settings-effect-alert-scale2");
 		hoverLabel(context, "Deployable alert");
 		shot(context, "settings-deployable-alert-scale2");
+		context.runOnClient(mc -> ((SettingsScreen) mc.gui.screen()).openSounds("Effect ran out alert"));
+		context.waitTicks(10);
+		hoverLabel(context, "Effect ran out alert");
+		shot(context, "settings-sounds-scale2");
 		// consumables preset box, editor shows the example deployable line
 		String before = context.computeOnClient(mc -> Surveyor.HUD.layout().toJson());
 		context.runOnClient(mc -> {

@@ -12,6 +12,7 @@ import dev.skysurveyor.detection.TabListParser;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.hud.AlertTitle;
 import dev.skysurveyor.hud.EntryTitle;
+import dev.skysurveyor.sound.AlertSound;
 
 // client thread. title + sound on this client only, sends nothing
 public final class LivePityStall {
@@ -55,7 +56,7 @@ public final class LivePityStall {
 		long now = System.currentTimeMillis();
 		if (!stall.alert(now) || !on.getAsBoolean()) return;
 		show(now);
-		title.sound(client);
+		title.sound(client, AlertSound.PITY);
 	}
 
 	// also the screenshot test

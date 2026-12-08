@@ -29,6 +29,8 @@ import dev.skysurveyor.settings.Settings;
 import dev.skysurveyor.settings.SettingsList.Preview;
 import dev.skysurveyor.settings.SummarySettings;
 import dev.skysurveyor.settings.SummarySettings.Position;
+import dev.skysurveyor.sound.AlertSound;
+import dev.skysurveyor.sound.SoundPick;
 
 import static dev.skysurveyor.screen.ScreenParts.label;
 
@@ -69,10 +71,11 @@ final class SettingsPreviews {
 			case TOAST -> toast(out, settings.summary(), font, width);
 			case TITLE -> title(out, settings.entryTitle(), font, width, focus);
 			case WAYPOINT -> waypoint(out, settings.waypoints().isFossil(), settings.waypoints().colorRgb(), font);
-			case PITY -> alert(out, settings.mining().isPityAlert(), LivePityStall.TEXT, font, width);
-			case EFFECT -> alert(out, settings.mining().isEffectAlert(), RanOutAlert.text(List.of(Consumable.PRISTINE_POTATO, Consumable.FILET_O_FORTUNE)), font, width);
-			case DEPLOYABLE -> deployable(out, settings.mining().isDeployableAlert(), font, width);
-			case HOLD -> alert(out, settings.mining().isHoldBoostAlert(), BoostHold.text(null), font, width);
+			case PITY -> alert(out, settings.mining().isPityAlert(), sound(settings, AlertSound.PITY), LivePityStall.TEXT, font, width);
+			case EFFECT -> alert(out, settings.mining().isEffectAlert(), sound(settings, AlertSound.EFFECT),
+					RanOutAlert.text(List.of(Consumable.PRISTINE_POTATO, Consumable.FILET_O_FORTUNE)), font, width);
+			case DEPLOYABLE -> deployable(out, settings.mining().isDeployableAlert(), sound(settings, AlertSound.DEPLOYABLE), font, width);
+			case HOLD -> alert(out, settings.mining().isHoldBoostAlert(), sound(settings, AlertSound.HOLD), BoostHold.text(null), font, width);
 		}
 		return out;
 	}
@@ -135,21 +138,29 @@ final class SettingsPreviews {
 		drawTitle(out, text, font, width);
 	}
 
-	private static void alert(List<UIComponent> out, boolean on, EntryTitle.Text text, Font font, int width) {
+	// "Bass at 80%", "no sound"
+	private static String sound(Settings settings, AlertSound alert) {
+		SoundPick pick = SoundPick.parse(settings.sounds().pick(alert));
+		int volume = settings.sounds().volume(alert);
+		if (pick instanceof SoundPick.Silent || volume == 0) return "no sound";
+		return (pick == null ? alert.fallback().label() : SoundPick.label(pick)) + " at " + volume + "%";
+	}
+
+	private static void alert(List<UIComponent> out, boolean on, String sound, EntryTitle.Text text, Font font, int width) {
 		if (!on) {
 			caption(out, "No alert.", width);
 			return;
 		}
-		caption(out, "On screen for " + Setting.Number.format(AlertTitle.SHOW_MILLIS / 1000.0) + "s, with a sound", width);
+		caption(out, "On screen for " + Setting.Number.format(AlertTitle.SHOW_MILLIS / 1000.0) + "s, " + sound, width);
 		drawTitle(out, text, font, width);
 	}
 
-	private static void deployable(List<UIComponent> out, boolean on, Font font, int width) {
+	private static void deployable(List<UIComponent> out, boolean on, String sound, Font font, int width) {
 		if (!on) {
 			caption(out, "No alert.", width);
 			return;
 		}
-		caption(out, "On screen for " + Setting.Number.format(AlertTitle.SHOW_MILLIS / 1000.0) + "s, ran out with a sound", width);
+		caption(out, "On screen for " + Setting.Number.format(AlertTitle.SHOW_MILLIS / 1000.0) + "s, ran out with " + sound, width);
 		drawTitle(out, DeployableAlert.text(new DeployableAlert.Alert(DeployableAlert.Type.RAN_OUT, "Will-o'-wisp")), font, width);
 		drawTitle(out, DeployableAlert.text(new DeployableAlert.Alert(DeployableAlert.Type.NONE, "Will-o'-wisp")), font, width);
 	}

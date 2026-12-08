@@ -9,11 +9,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 
 import io.wispforest.owo.ui.base.BaseOwoScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.ColorPickerComponent;
+import io.wispforest.owo.ui.component.DiscreteSliderComponent;
 import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.component.UIComponents;
@@ -28,6 +30,7 @@ import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.UIComponent;
 import io.wispforest.owo.ui.core.VerticalAlignment;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -40,6 +43,7 @@ import net.minecraft.util.Util;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.debug.Checks;
+import dev.skysurveyor.debug.EventLog;
 import dev.skysurveyor.hud.EditHudScreen;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.money.PriceBook;
@@ -52,6 +56,11 @@ import dev.skysurveyor.settings.SettingsList;
 import dev.skysurveyor.settings.SettingsList.Category;
 import dev.skysurveyor.settings.SettingsList.Preview;
 import dev.skysurveyor.settings.SettingsList.Section;
+import dev.skysurveyor.sound.AlertSound;
+import dev.skysurveyor.sound.BuiltInSound;
+import dev.skysurveyor.sound.LiveSounds;
+import dev.skysurveyor.sound.SoundFiles;
+import dev.skysurveyor.sound.SoundPick;
 import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.Format;
 
@@ -85,6 +94,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	private static final int SWATCH = 12;
 	private static final int PICKER_WIDTH = 150;
 	private static final int PICKER_HEIGHT = 60;
+	private static final int VOLUME_WIDTH = 110;
 	// text narrower = control under it
 	private static final int MIN_TEXT = 140;
 	// at or below = every control under its text, like the mockup at scale 4
@@ -97,6 +107,8 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	private static final Identifier SEARCH_ICON = icon("search_icon");
 	private static final Identifier RESET_ICON = icon("reset_icon");
 	private static final Identifier RESET_ALL_ICON = icon("reset_red_icon");
+	private static final Identifier SPEAKER_ICON = icon("speaker_icon");
+	private static final Identifier SPEAKER_OFF_ICON = icon("speaker_off_icon");
 
 	private final Screen parent;
 	private Settings settings = Surveyor.SETTINGS.get();
@@ -866,7 +878,8 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		return switch (setting) {
 			case Choice<?> choice -> dropWidth(choice);
 			case Setting.Number number -> fieldWidth(number) + 3 + font.width(number.unit());
-			case Setting.Toggle toggle -> Switch.width(font, true) + (toggle.swatch() == null ? 0 : SWATCH + 4);
+			case Setting.Toggle toggle -> Switch.width(font, true) + (toggle.swatch() == null ? 0 : SWATCH + 4)
+					+ (AlertSound.ofSetting(toggle.name()) == null ? 0 : BUTTON + 2);
 			case Action action -> font.width(action.button()) + 20;
 		};
 	}
@@ -901,6 +914,13 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		}
 	}
 
+	// screenshot test
+	public void openSounds(String setting) {
+		for (Row row : rows) {
+			if (row.setting.name().equals(setting) && row.alertSound != null) row.toggleSounds();
+		}
+	}
+
 	private final class Row {
 		private final Setting setting;
 		private final FlowLayout box;
@@ -918,6 +938,14 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		private ButtonComponent dropButton;
 		private Switch toggle;
 		private FlowLayout swatch;
+		// null = no sound on this row
+		private final AlertSound alertSound;
+		private IconButton speaker;
+		// empty = closed. not in extra, refresh rebuilds that
+		private FlowLayout soundBox;
+		private DiscreteSliderComponent volume;
+		// null = not read yet
+		private List<String> soundFiles;
 		// null = closed. not in extra, refresh mid drag rebuilds
 		private FlowLayout pickerBox;
 		private LabelComponent pickerHex;
@@ -935,6 +963,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 
 		Row(Setting setting) {
 			this.setting = setting;
+			alertSound = AlertSound.ofSetting(setting.name());
 			// text sized for the indented spot, search just has room to spare
 			int content = mainInner() - ROW_LEFT - ROW_RIGHT - (setting.isChild() ? INDENT : 0);
 			// +2 slack, labels measure a px wider than font.width
@@ -967,6 +996,11 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 				pickerBox = UIContainers.verticalFlow(Sizing.fixed(textWidth), Sizing.content());
 				pickerBox.gap(2);
 				text.child(pickerBox);
+			}
+			if (alertSound != null) {
+				soundBox = UIContainers.verticalFlow(Sizing.fixed(textWidth), Sizing.content());
+				soundBox.gap(2);
+				text.child(soundBox);
 			}
 			box.child(text);
 			// content sized: owo clips to a fixed parent, labels ran 1 px over and cut the box's left edge
@@ -1044,6 +1078,12 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 						});
 						control.child(swatch);
 					}
+					if (alertSound != null) {
+						speaker = new IconButton(Component.empty(), SPEAKER_ICON, 8, 8, b -> toggleSounds());
+						speaker.horizontalSizing(Sizing.fixed(BUTTON));
+						speaker.verticalSizing(Sizing.fixed(BUTTON));
+						control.child(speaker);
+					}
 					toggle = new Switch(t.get().test(settings), true, on -> apply(s -> t.set().apply(s, on)));
 					tips.put(toggle, split("§f" + setting.name() + "\n§8Default: " + (t.get().test(Settings.DEFAULTS) ? "On" : "Off")));
 					control.child(toggle);
@@ -1080,6 +1120,86 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 				if (!pane()) listTips.put(item, split("§f" + option.label() + "\n§7" + option.tip()));
 				items.child(item);
 			}
+		}
+
+		private void toggleSounds() {
+			if (!soundBox.children().isEmpty()) {
+				soundBox.clearChildren();
+				volume = null;
+				return;
+			}
+			fillSounds();
+			if (soundFiles != null) return;
+			Minecraft client = Minecraft.getInstance();
+			Path folder = LiveSounds.folder(client);
+			// read off the render thread, list comes in when its there
+			CompletableFuture.supplyAsync(() -> SoundFiles.list(folder), Util.nonCriticalIoPool()).thenAcceptAsync(files -> {
+				soundFiles = files;
+				if (!soundBox.children().isEmpty()) fillSounds();
+			}, client);
+		}
+
+		// click picks + plays it, so picking is trying
+		private void fillSounds() {
+			soundBox.clearChildren();
+			String picked = settings.sounds().pick(alertSound);
+			soundBox.child(label("§8Click a sound to hear it"));
+			FlowLayout names = UIContainers.ltrTextFlow(Sizing.fill(100), Sizing.content());
+			names.gap(8);
+			names.child(soundName("None", SoundPick.NONE, picked));
+			for (BuiltInSound sound : BuiltInSound.values()) names.child(soundName(sound.label(), sound.id(), picked));
+			soundBox.child(names);
+			soundBox.child(label("§7Your files" + (soundFiles == null ? " §8..." : soundFiles.isEmpty() ? " §8none, .ogg files in the sounds folder" : "")));
+			if (soundFiles != null && !soundFiles.isEmpty()) {
+				FlowLayout files = UIContainers.ltrTextFlow(Sizing.fill(100), Sizing.content());
+				files.gap(8);
+				for (String name : soundFiles) files.child(soundName(name, SoundPick.FILE + name, picked));
+				soundBox.child(files);
+			}
+			FlowLayout under = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
+			under.gap(4);
+			under.verticalAlignment(VerticalAlignment.CENTER);
+			ButtonComponent open = PackButton.button(Component.literal("Open sounds folder"), b -> openSoundsFolder());
+			open.horizontalSizing(Sizing.fixed(font.width("Open sounds folder") + 16));
+			open.verticalSizing(Sizing.fixed(BUTTON));
+			under.child(open);
+			volume = UIComponents.discreteSlider(Sizing.fixed(VOLUME_WIDTH), 0, 100);
+			volume.verticalSizing(Sizing.fixed(BUTTON));
+			volume.setFromDiscreteValue(settings.sounds().volume(alertSound));
+			volume.message(text -> Component.literal("Volume: " + text + "%"));
+			// saved + heard once the drag ends, not every step
+			volume.slideEnd().subscribe(() -> {
+				int v = (int) Math.round(volume.discreteValue());
+				apply(s -> s.withSounds(s.sounds().withVolume(alertSound, v)));
+				Surveyor.SOUNDS.play(Minecraft.getInstance(), alertSound);
+			});
+			under.child(volume);
+			soundBox.child(under);
+			soundBox.child(label("§8Alerts also follow Minecraft's UI volume."));
+		}
+
+		private LabelComponent soundName(String label, String id, String picked) {
+			LabelComponent name = label((id.equals(picked) ? "§e" : "§f") + label);
+			name.cursorStyle(CursorStyle.HAND);
+			name.mouseDown().subscribe((event, doubleClick) -> {
+				apply(s -> s.withSounds(s.sounds().with(alertSound, id)));
+				Surveyor.SOUNDS.play(Minecraft.getInstance(), alertSound);
+				fillSounds();
+				return true;
+			});
+			return name;
+		}
+
+		private void openSoundsFolder() {
+			Path folder = LiveSounds.folder(Minecraft.getInstance());
+			Util.nonCriticalIoPool().execute(() -> {
+				try {
+					Files.createDirectories(folder);
+					Util.getPlatform().openPath(folder);
+				} catch (IOException e) {
+					Surveyor.EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.ERROR, "Could not open the sounds folder: " + e.getMessage());
+				}
+			});
 		}
 
 		private void togglePicker(Setting.Swatch of) {
@@ -1189,6 +1309,19 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 				case Setting.Toggle t -> {
 					toggle.on(t.get().test(settings));
 					toggle.active(active);
+					if (speaker != null) {
+						SoundPick pick = SoundPick.parse(settings.sounds().pick(alertSound));
+						boolean silent = pick instanceof SoundPick.Silent || settings.sounds().volume(alertSound) == 0;
+						speaker.icon(silent ? SPEAKER_OFF_ICON : SPEAKER_ICON);
+						speaker.active(active && t.get().test(settings));
+						String name = pick == null ? alertSound.fallback().label() : SoundPick.label(pick);
+						tips.put(speaker, split("§fSound: " + name + (silent ? "" : ", " + settings.sounds().volume(alertSound) + "%")
+								+ "\n§7Click to pick a sound and its volume"));
+						if (!t.get().test(settings) && !soundBox.children().isEmpty()) {
+							soundBox.clearChildren();
+							volume = null;
+						}
+					}
 					if (swatch != null && pendingColor == null) {
 						int rgb = t.swatch().get().applyAsInt(settings);
 						paintSwatch(rgb);

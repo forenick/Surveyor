@@ -259,7 +259,7 @@ class OldConfigTest {
 		assertFalse(summary.has("style"));
 	}
 
-	// a new install's file. auto-record on + 7 days since 0.28.0 (reports). 0.22.0-alpha.15 first start, key order + layout. new at the end: metalTier 0.23.0, ownMetal 0.24.0, charts 0.24.0-alpha.12, dev 0.26.0-alpha.3, entryTitle alpha.23, waypoints alpha.24, statsRange 0.27.0-alpha.39, pauseAtSpawn 0.28.0-alpha.7, effectAlert 0.28.4-alpha.2, deployableAlert alpha.3, holdBoostAlert 0.29.0-alpha.2
+	// a new install's file. auto-record on + 7 days since 0.28.0 (reports). 0.22.0-alpha.15 first start, key order + layout. new at the end: metalTier 0.23.0, ownMetal 0.24.0, charts 0.24.0-alpha.12, dev 0.26.0-alpha.3, entryTitle alpha.23, waypoints alpha.24, statsRange 0.27.0-alpha.39, pauseAtSpawn 0.28.0-alpha.7, effectAlert 0.28.4-alpha.2, deployableAlert alpha.3, holdBoostAlert 0.29.0-alpha.2, sounds alpha.3
 	@Test
 	void newFileLooksTheSame(@TempDir Path tmp) throws Exception {
 		new ConfigFile(tmp).reloadIfChanged();
@@ -313,6 +313,18 @@ class OldConfigTest {
 				    "effectAlert": true,
 				    "deployableAlert": true,
 				    "holdBoostAlert": true
+				  },
+				  "sounds": {
+				    "ready": "pling",
+				    "readyVolume": 80,
+				    "hold": "bass",
+				    "holdVolume": 80,
+				    "pity": "bass",
+				    "pityVolume": 80,
+				    "effect": "bass",
+				    "effectVolume": 80,
+				    "deployable": "bass",
+				    "deployableVolume": 80
 				  }
 				}""", Files.readString(tmp.resolve("config.json")));
 	}

@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.29.0-alpha.3
+- Pick a sound and volume for each alert with the speaker button in Mining settings, or use your own .ogg files from the sounds folder.
+
 ### 0.29.0-alpha.2
 - Hold your boost: once a boost used now wouldn't be back before you freeze, a ready one reads Hold for spawn on the HUD and a title shows.
 
