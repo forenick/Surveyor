@@ -1,6 +1,7 @@
 package dev.skysurveyor.screen;
 
 import java.util.List;
+import java.util.function.Function;
 
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.LabelComponent;
@@ -41,13 +42,16 @@ final class PickedPanel {
 	private PickedPanel() {
 	}
 
-	static FlowLayout build(Font font, int width, Data data, Runnable close) {
-		int inner = width - 12;
+	// scroll = the screens own, so a rebuild keeps the offset
+	static FlowLayout build(Font font, int width, Data data, Runnable close, Function<FlowLayout, KeptScroll> scroll) {
+		// room for the bar
+		int inner = width - 12 - KeptScroll.GUTTER;
 		FlowLayout panel = UIContainers.verticalFlow(Sizing.fixed(width), Sizing.fill(100));
 		panel.surface(ScreenParts.PANEL);
 		panel.padding(Insets.of(5));
 		FlowLayout body = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		body.gap(GAP);
+		body.padding(Insets.right(KeptScroll.GUTTER));
 
 		FlowLayout head = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		head.verticalAlignment(VerticalAlignment.CENTER);
@@ -82,6 +86,12 @@ final class PickedPanel {
 		}
 		if (data.note() != null) body.child(ScreenParts.wrapped("§8" + data.note()));
 
+		// above the bars, so many picks cant push them off
+		for (Button b : data.buttons()) {
+			body.child(wrap(PackButton.sized(b.text(), 8, pressed -> b.press().run()), b.tip()));
+		}
+		if (data.under() != null) body.child(ScreenParts.wrapped("§8" + data.under()));
+
 		if (!data.bars().isEmpty()) {
 			LabelComponent title = label("§7" + data.barsTitle());
 			title.margins(Insets.top(3));
@@ -110,13 +120,9 @@ final class PickedPanel {
 			}
 		}
 
-		for (Button b : data.buttons()) {
-			body.child(wrap(PackButton.sized(b.text(), 8, pressed -> b.press().run()), b.tip()));
-		}
-		if (data.under() != null) body.child(ScreenParts.wrapped("§8" + data.under()));
-
-		KeptScroll scroll = new KeptScroll(Sizing.fill(100), Sizing.fill(100), body);
-		panel.child(scroll);
+		KeptScroll list = scroll.apply(body);
+		list.tag("picked");
+		panel.child(list);
 		return panel;
 	}
 

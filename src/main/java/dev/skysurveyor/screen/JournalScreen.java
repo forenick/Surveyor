@@ -985,7 +985,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			main.child(PickedPanel.build(font, detailWidth, shaftsPanel(session), () -> {
 				pickedShafts.clear();
 				rebuild(true);
-			}));
+			}, body -> scroll(Sizing.fill(100), Sizing.fill(100), body)));
 		} else {
 			detail = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 			detail.gap(2);
@@ -1567,7 +1567,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		side.child(PickedPanel.build(font, panelWidth, sessionsPanel(worths), () -> {
 			picked.clear();
 			rebuild(true);
-		}));
+		}, body -> scroll(Sizing.fill(100), Sizing.fill(100), body)));
 		content.child(side);
 	}
 

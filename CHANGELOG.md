@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.29.0-alpha.9
+- The picked panel scrolls with many sessions picked, its buttons stay at the top.
+
 ### 0.29.0-alpha.8
 - Sessions and shafts are picked with the right mouse button: right-drag to add them up, right-click to clear, Ctrl+A for all. Left-click opens as before.
 - Ctrl+right-drag from a picked row takes rows away.

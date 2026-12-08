@@ -923,6 +923,13 @@ public class ScreenShots implements FabricClientGameTest {
 				context.getInput().releaseControl();
 				context.waitTicks(10);
 				context.takeScreenshot("picked-all-scale2");
+				// panel scrolls to the last bars (alpha.9)
+				double[] side = context.computeOnClient(mc -> new double[]{mc.getWindow().getWidth() - 100.0, mc.getWindow().getHeight() / 2.0});
+				context.getInput().setCursorPos(side[0], side[1]);
+				context.getInput().scroll(-20);
+				context.waitTicks(10);
+				context.takeScreenshot("picked-all-scrolled-scale2");
+				parkCursor(context);
 				context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
 				context.waitTicks(5);
 			}
