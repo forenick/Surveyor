@@ -1110,6 +1110,22 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(10);
 		hoverLabel(context, "Effect ran out alert");
 		shot(context, "settings-sounds-scale2");
+		// popup (alpha.13): a pick keeps it open, a click outside only closes it
+		clickLabel(context, "Chime");
+		context.waitTicks(5);
+		shot(context, "settings-sounds-picked-scale2");
+		clickLabel(context, "Coins");
+		context.waitTicks(5);
+		shot(context, "settings-sounds-closed-scale2");
+		setScale(context, 3);
+		context.waitTicks(10);
+		context.runOnClient(mc -> ((SettingsScreen) mc.gui.screen()).openSounds("Deployable alert"));
+		context.waitTicks(10);
+		shot(context, "settings-sounds-scale3");
+		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+		context.waitTicks(5);
+		setScale(context, 2);
+		context.waitTicks(10);
 		// consumables preset box, editor shows the example deployable line
 		String before = context.computeOnClient(mc -> Surveyor.HUD.layout().toJson());
 		context.runOnClient(mc -> {

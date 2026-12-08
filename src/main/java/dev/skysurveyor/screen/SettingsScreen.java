@@ -27,6 +27,7 @@ import io.wispforest.owo.ui.core.CursorStyle;
 import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.OwoUIAdapter;
+import io.wispforest.owo.ui.core.Positioning;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.UIComponent;
@@ -97,7 +98,9 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	private static final int SWATCH = 12;
 	private static final int PICKER_WIDTH = 150;
 	private static final int PICKER_HEIGHT = 60;
-	private static final int VOLUME_WIDTH = 110;
+	// display choices, the mockup's popup
+	private static final int SOUND_INNER = 172;
+	private static final Surface SOUND_POPUP = Surface.flat(0xFA0C0C0C).and(Surface.outline(0xFF8A8A8A));
 	// text narrower = control under it
 	private static final int MIN_TEXT = 140;
 	// at or below = every control under its text, like the mockup at scale 4
@@ -1072,9 +1075,8 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		// null = no sound on this row
 		private final AlertSound alertSound;
 		private IconButton speaker;
-		// empty = closed. not in extra, refresh rebuilds that
-		private FlowLayout soundBox;
-		private DiscreteSliderComponent volume;
+		// kept over a refresh of the popup, null = fresh
+		private KeptScroll soundScroll;
 		// null = not read yet
 		private List<String> soundFiles;
 		// null = closed. not in extra, refresh mid drag rebuilds
@@ -1127,11 +1129,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 				pickerBox = UIContainers.verticalFlow(Sizing.fixed(textWidth), Sizing.content());
 				pickerBox.gap(2);
 				text.child(pickerBox);
-			}
-			if (alertSound != null) {
-				soundBox = UIContainers.verticalFlow(Sizing.fixed(textWidth), Sizing.content());
-				soundBox.gap(2);
-				text.child(soundBox);
 			}
 			box.child(text);
 			// content sized: owo clips to a fixed parent, labels ran 1 px over and cut the box's left edge
@@ -1254,47 +1251,56 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		}
 
 		private void toggleSounds() {
-			if (!soundBox.children().isEmpty()) {
-				soundBox.clearChildren();
-				volume = null;
-				return;
-			}
-			fillSounds();
-			if (soundFiles != null) return;
+			soundScroll = null;
+			dropdown.toggle(this, speaker, this::soundPopup);
+			if (!dropdown.isOpen(this) || soundFiles != null) return;
 			Minecraft client = Minecraft.getInstance();
 			Path folder = LiveSounds.folder(client);
 			// read off the render thread, list comes in when its there
 			CompletableFuture.supplyAsync(() -> SoundFiles.list(folder), Util.nonCriticalIoPool()).thenAcceptAsync(files -> {
 				soundFiles = files;
-				if (!soundBox.children().isEmpty()) fillSounds();
+				if (dropdown.isOpen(this)) dropdown.refresh();
 			}, client);
 		}
 
-		// click picks + plays it, so picking is trying
-		private void fillSounds() {
-			soundBox.clearChildren();
+		// under the speaker like the choice lists, scrolls when the screen is short
+		private UIComponent soundPopup() {
+			listTips.clear();
 			String picked = settings.sounds().pick(alertSound);
-			soundBox.child(label("§8Click a sound to hear it"));
-			FlowLayout names = UIContainers.ltrTextFlow(Sizing.fill(100), Sizing.content());
-			names.gap(8);
-			names.child(soundName("None", SoundPick.NONE, picked));
-			for (BuiltInSound sound : BuiltInSound.values()) names.child(soundName(sound.label(), sound.id(), picked));
-			soundBox.child(names);
-			soundBox.child(label("§7Your files" + (soundFiles == null ? " §8..." : soundFiles.isEmpty() ? " §8none, .ogg files in the sounds folder" : "")));
-			if (soundFiles != null && !soundFiles.isEmpty()) {
-				FlowLayout files = UIContainers.ltrTextFlow(Sizing.fill(100), Sizing.content());
-				files.gap(8);
-				for (String name : soundFiles) files.child(soundName(name, SoundPick.FILE + name, picked));
-				soundBox.child(files);
+			String fallback = alertSound.fallback().id();
+			FlowLayout body = UIContainers.verticalFlow(Sizing.fixed(SOUND_INNER), Sizing.content());
+			int needed = popupText(body, "§8Click a sound to hear it", 0);
+			// two columns, one ran past the screen at scale 2
+			List<String[]> sounds = new ArrayList<>();
+			sounds.add(new String[]{"None", SoundPick.NONE});
+			for (BuiltInSound sound : BuiltInSound.values()) sounds.add(new String[]{sound.label(), sound.id()});
+			int perColumn = (sounds.size() + 1) / 2;
+			FlowLayout columns = UIContainers.horizontalFlow(Sizing.fixed(SOUND_INNER), Sizing.content());
+			for (int c = 0; c < 2; c++) {
+				FlowLayout column = UIContainers.verticalFlow(Sizing.fixed(SOUND_INNER / 2), Sizing.content());
+				for (String[] sound : sounds.subList(c * perColumn, Math.min(sounds.size(), (c + 1) * perColumn))) {
+					column.child(soundItem(sound[0], sound[1], picked, fallback, SOUND_INNER / 2));
+				}
+				columns.child(column);
 			}
-			FlowLayout under = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
-			under.gap(4);
-			under.verticalAlignment(VerticalAlignment.CENTER);
+			body.child(columns);
+			needed += perColumn * Dropdown.ITEM;
+			FlowLayout line = UIContainers.horizontalFlow(Sizing.fixed(SOUND_INNER), Sizing.fixed(1));
+			line.surface(Surface.flat(0x50FFFFFF));
+			line.margins(Insets.vertical(3));
+			body.child(line);
+			needed += 7;
+			needed += popupText(body, "§7Your files", 0);
+			if (soundFiles == null) needed += popupText(body, "§8...", 0);
+			else if (soundFiles.isEmpty()) needed += popupText(body, "§8None yet, put .ogg files in the sounds folder", 0);
+			for (String name : soundFiles == null ? List.<String>of() : soundFiles) body.child(soundItem(name, SoundPick.FILE + name, picked, fallback, SOUND_INNER));
+			needed += (soundFiles == null ? 0 : soundFiles.size()) * Dropdown.ITEM;
 			ButtonComponent open = PackButton.button(Component.literal("Open sounds folder"), b -> openSoundsFolder());
-			open.horizontalSizing(Sizing.fixed(font.width("Open sounds folder") + 16));
+			open.horizontalSizing(Sizing.fixed(SOUND_INNER));
 			open.verticalSizing(Sizing.fixed(BUTTON));
-			under.child(open);
-			volume = UIComponents.discreteSlider(Sizing.fixed(VOLUME_WIDTH), 0, 100);
+			open.margins(Insets.top(4));
+			body.child(open);
+			DiscreteSliderComponent volume = UIComponents.discreteSlider(Sizing.fixed(SOUND_INNER), 0, 100);
 			volume.verticalSizing(Sizing.fixed(BUTTON));
 			volume.setFromDiscreteValue(settings.sounds().volume(alertSound));
 			volume.message(text -> Component.literal("Volume: " + text + "%"));
@@ -1304,21 +1310,71 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 				apply(s -> s.withSounds(s.sounds().withVolume(alertSound, v)));
 				Surveyor.SOUNDS.play(Minecraft.getInstance(), alertSound);
 			});
-			under.child(volume);
-			soundBox.child(under);
-			soundBox.child(label("§8Alerts also follow Minecraft's UI volume."));
-		}
+			volume.margins(Insets.top(2));
+			body.child(volume);
+			needed += BUTTON * 2 + 6;
+			needed += popupText(body, "§8Alerts also follow Minecraft's UI volume.", 3);
 
-		private LabelComponent soundName(String label, String id, String picked) {
-			LabelComponent name = label((id.equals(picked) ? "§e" : "§f") + label);
-			name.cursorStyle(CursorStyle.HAND);
-			name.mouseDown().subscribe((event, doubleClick) -> {
-				apply(s -> s.withSounds(s.sounds().with(alertSound, id)));
-				Surveyor.SOUNDS.play(Minecraft.getInstance(), alertSound);
-				fillSounds();
+			FlowLayout head = UIContainers.horizontalFlow(Sizing.fixed(SOUND_INNER), Sizing.fixed(12));
+			head.verticalAlignment(VerticalAlignment.CENTER);
+			head.child(label("§f" + setting.name()));
+			head.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
+			LabelComponent x = label("§7x");
+			x.cursorStyle(CursorStyle.HAND);
+			x.margins(Insets.horizontal(3));
+			x.mouseDown().subscribe((event, doubleClick) -> {
+				dropdown.close();
 				return true;
 			});
-			return name;
+			head.child(x);
+
+			// panel = 4 padding + head 12 + gap 2
+			int extra = 8 + 14;
+			Dropdown.Anchor anchor = Dropdown.Anchor.of(speaker);
+			int below = height - PADDING - (anchor.y() + anchor.height() + 2);
+			int above = anchor.y() - 2 - PADDING;
+			// below, else above, else the roomier side scrolled
+			boolean up = needed + extra > below && (needed + extra <= above || above > below);
+			int bodyHeight = Math.max(40, Math.min(needed, (up ? above : below) - extra));
+			UIComponent shown = body;
+			int panelWidth = SOUND_INNER + 8;
+			if (bodyHeight < needed) {
+				double keep = soundScroll == null ? 0 : soundScroll.offset();
+				soundScroll = new KeptScroll(Sizing.fixed(SOUND_INNER + KeptScroll.GUTTER), Sizing.fixed(bodyHeight), body);
+				soundScroll.offset(keep);
+				shown = soundScroll;
+				panelWidth += KeptScroll.GUTTER;
+			} else soundScroll = null;
+			FlowLayout panel = UIContainers.verticalFlow(Sizing.content(), Sizing.content());
+			panel.surface(SOUND_POPUP);
+			panel.padding(Insets.of(4));
+			panel.gap(2);
+			panel.child(head);
+			panel.child(shown);
+			int shownHeight = Math.min(needed, bodyHeight) + extra;
+			int top = up ? anchor.y() - 2 - shownHeight : anchor.y() + anchor.height() + 2;
+			int left = Math.max(PADDING, anchor.x() + anchor.width() - panelWidth);
+			panel.positioning(Positioning.absolute(left - PADDING, top - PADDING));
+			return panel;
+		}
+
+		// wraps in the popup, returns its height
+		private int popupText(FlowLayout body, String text, int top) {
+			LabelComponent label = label(text);
+			label.horizontalSizing(Sizing.fixed(SOUND_INNER));
+			label.margins(Insets.of(top, 1, 0, 0));
+			body.child(label);
+			return font.split(Component.literal(text), SOUND_INNER).size() * font.lineHeight + top + 1;
+		}
+
+		// click picks + plays it, so picking is trying
+		private FlowLayout soundItem(String label, String id, String picked, String fallback, int width) {
+			String text = Dropdown.itemText(label, id.equals(picked), id.equals(fallback));
+			return Dropdown.item(Sizing.fixed(width), Dropdown.ITEM, text, () -> {
+				apply(s -> s.withSounds(s.sounds().with(alertSound, id)));
+				Surveyor.SOUNDS.play(Minecraft.getInstance(), alertSound);
+				dropdown.refresh();
+			});
 		}
 
 		private void openSoundsFolder() {
@@ -1448,10 +1504,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 						String name = pick == null ? alertSound.fallback().label() : SoundPick.label(pick);
 						tips.put(speaker, split("§fSound: " + name + (silent ? "" : ", " + settings.sounds().volume(alertSound) + "%")
 								+ "\n§7Click to pick a sound and its volume"));
-						if (!t.get().test(settings) && !soundBox.children().isEmpty()) {
-							soundBox.clearChildren();
-							volume = null;
-						}
+						if (!t.get().test(settings) && dropdown.isOpen(this)) dropdown.close();
 					}
 					if (swatch != null && pendingColor == null) {
 						int rgb = t.swatch().get().applyAsInt(settings);

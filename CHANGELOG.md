@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.29.0-alpha.13
+- The speaker button opens the sound list as a dropdown, a click outside closes it.
+
 ### 0.29.0-alpha.12
 - Edit what each alert title says in the settings panel on the right, with colour codes.
 
