@@ -25,7 +25,9 @@ import dev.skysurveyor.money.DropList;
 import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.MiningValue;
 import dev.skysurveyor.money.MoneyStats;
+import dev.skysurveyor.money.SessionMoney;
 import dev.skysurveyor.money.ShaftValue;
+import dev.skysurveyor.money.Valuer;
 
 // summed on io, new entries added on the client thread
 public final class HudSums {
@@ -224,9 +226,10 @@ public final class HudSums {
 		}
 		List<JournalStats.SessionSummary> sessions = JournalStats.sessions(all, mining, breaks);
 		Excluded excluded = money.excluded().get();
-		PersonalBests.Coins coins = PersonalBests.Coins.of(this::net, this::outsideNet, excluded);
+		// nets kept between runs, a pb only needs those
+		SessionMoney worth = new SessionMoney(Valuer.ofNets(this::net, this::outsideNet), excluded);
 		Map<String, PersonalBests.Result> results = new HashMap<>();
-		for (PersonalBests.Def def : list) results.put(PersonalBests.key(def), PersonalBests.best(def, all, sessions, coins));
+		for (PersonalBests.Def def : list) results.put(PersonalBests.key(def), PersonalBests.best(def, all, sessions, worth));
 		return results;
 	}
 

@@ -138,7 +138,7 @@ public final class LiveReport {
 			head.add("Session: " + STARTED.format(java.time.Instant.ofEpochMilli(session.start()).atZone(zone)) + ", " + session.shafts()
 					+ " shafts" + (running ? ", running" : options.session() != null ? ", picked" : ", the newest"));
 			Excluded excluded = Surveyor.MONEY.excluded();
-			SessionView.Shown shown = SessionView.of(session, Surveyor.MONEY::value, Surveyor.MONEY::value, excluded, zone);
+			SessionView.Shown shown = SessionView.of(session, Surveyor.MONEY.valuer(), excluded, zone);
 			sections.add(new Section("Session, as shown", shown.session()));
 			sections.add(new Section("Shafts, as shown", shown.shafts()));
 			PriceBook book = Surveyor.MONEY.book();

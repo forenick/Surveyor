@@ -24,7 +24,9 @@ import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.ItemIds;
 import dev.skysurveyor.money.MiningValue;
 import dev.skysurveyor.money.MoneyStats;
+import dev.skysurveyor.money.SessionMoney;
 import dev.skysurveyor.money.ShaftValue;
+import dev.skysurveyor.money.Valuer;
 import dev.skysurveyor.settings.MoneySettings;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -231,7 +233,7 @@ class HudSumsTest {
 		Map<JournalEntry, Double> nets = new java.util.IdentityHashMap<>();
 		for (JournalEntry entry : entries) nets.put(entry, MoneyStats.net(valueOf(entry, MoneySettings.DEFAULTS)));
 		List<JournalStats.SessionSummary> sessions = JournalStats.sessions(entries, mining, List.of());
-		PersonalBests.Coins coins = PersonalBests.Coins.of(nets::get, m -> outsideTotal(m, MoneySettings.DEFAULTS));
+		SessionMoney coins = new SessionMoney(Valuer.ofNets(nets::get, m -> outsideTotal(m, MoneySettings.DEFAULTS)), Excluded.NONE);
 		for (String inType : new String[] {null, "JASP", "JADE"}) {
 			Map<String, String> before = new HashMap<>();
 			for (PersonalBests.Def def : PersonalBests.DEFAULTS) {

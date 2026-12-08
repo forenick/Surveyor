@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.function.BiFunction;
-import java.util.function.Function;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -21,8 +20,8 @@ import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.ItemPrice;
 import dev.skysurveyor.money.PriceRules;
-import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.money.Valuation;
+import dev.skysurveyor.money.Valuer;
 import dev.skysurveyor.report.ReportText.Part;
 import dev.skysurveyor.report.ReportText.Report;
 
@@ -82,14 +81,12 @@ public final class ReportParts {
 	}
 
 	// view for a valuation, mods MONEY::value or the reader's own
-	public static SessionView.Shown shown(SessionSummary session, Function<JournalEntry, ShaftValue> values,
-			Function<MiningEntry, Double> outside) {
-		return shown(session, values, outside, Excluded.NONE);
+	public static SessionView.Shown shown(SessionSummary session, Valuer valuer) {
+		return shown(session, valuer, Excluded.NONE);
 	}
 
-	public static SessionView.Shown shown(SessionSummary session, Function<JournalEntry, ShaftValue> values,
-			Function<MiningEntry, Double> outside, Excluded excluded) {
-		return SessionView.of(session, values, outside, excluded, java.time.ZoneId.systemDefault());
+	public static SessionView.Shown shown(SessionSummary session, Valuer valuer, Excluded excluded) {
+		return SessionView.of(session, valuer, excluded, java.time.ZoneId.systemDefault());
 	}
 
 	// whole sessions besides the picked one, newest 1st, as many as fit. the calculator reads every shaft

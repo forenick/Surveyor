@@ -1,6 +1,5 @@
 package dev.skysurveyor.money;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -15,8 +14,6 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 
-import dev.skysurveyor.journal.BreakEntry;
-import dev.skysurveyor.journal.Breaks;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
@@ -105,14 +102,7 @@ public final class Excluded {
 
 	// excluded time inside not already a break or pause, else a pause in one counts twice
 	public long offMillis(SessionSummary session, long now) {
-		if (shafts.isEmpty()) return 0;
-		long until = Math.max(session.end(), now);
-		List<BreakEntry> all = new ArrayList<>(session.breaks());
-		for (JournalEntry entry : session.entries()) {
-			// as a pause = counts whole
-			if (has(entry)) all.add(new BreakEntry(BreakEntry.VERSION, entry.sessionId(), entry.enteredAt(), entry.endedAt(), "excluded"));
-		}
-		return Breaks.counted(all, session.start(), until) - Breaks.counted(session.breaks(), session.start(), until);
+		return SessionMoney.offMillis(this, session.start(), session.entries(), session.breaks(), Math.max(session.end(), now));
 	}
 
 	public long moneyMillis(long rateMillis, List<JournalEntry> entries) {

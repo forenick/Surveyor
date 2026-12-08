@@ -62,7 +62,7 @@ public final class ReportAgain {
 		if (session == null) return new Result(settings, null, null, List.of("no session in the data"), List.of(), missing);
 		// no part = none excluded, or a report from before 0.28.4-alpha.4
 		Excluded excluded = report.parts().containsKey("excluded") ? Excluded.fromJson(report.parts().get("excluded")) : Excluded.NONE;
-		SessionView.Shown again = SessionView.of(session, valuation::value, valuation::value, excluded, ZoneId.systemDefault());
+		SessionView.Shown again = SessionView.of(session, valuation, excluded, ZoneId.systemDefault());
 		List<String> unpriced = new ArrayList<>();
 		for (JournalEntry entry : session.entries()) {
 			ShaftValue value = valuation.value(entry);

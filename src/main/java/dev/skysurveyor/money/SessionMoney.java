@@ -1,0 +1,116 @@
+package dev.skysurveyor.money;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import dev.skysurveyor.journal.BreakEntry;
+import dev.skysurveyor.journal.Breaks;
+import dev.skysurveyor.journal.JournalEntry;
+import dev.skysurveyor.journal.JournalStats.SessionSummary;
+import dev.skysurveyor.journal.MiningEntry;
+
+// what a session, day, range or all time is worth (Docs/session-money-design.md)
+// the journal screen, hud, report + pbs ask here. own values in, excluded shafts taken out here only
+// immutable, the valuer decides the thread
+public final class SessionMoney {
+	private final Valuer valuer;
+	private final Excluded excluded;
+
+	public SessionMoney(Valuer valuer, Excluded excluded) {
+		this.valuer = valuer;
+		this.excluded = excluded;
+	}
+
+	// in the money. null = excluded or no price
+	public Double shaft(JournalEntry entry) {
+		return excluded.has(entry) ? null : valuer.net(entry);
+	}
+
+	// saved session, ends at its last activity
+	public Worth of(SessionSummary session) {
+		return span(session.start(), session.entries(), session.entries(), session.mining(), session.breaks(), session.end(), null);
+	}
+
+	// type null = all. else only those shafts, no outside coins, the sessions whole time
+	public Worth of(SessionSummary session, String shaftType) {
+		if (shaftType == null) return of(session);
+		List<JournalEntry> typed = session.entries().stream().filter(entry -> shaftType.equals(entry.shaftType())).toList();
+		return span(session.start(), typed, session.entries(), List.of(), session.breaks(), session.end(), null);
+	}
+
+	// day, range, all time
+	public Worth of(List<SessionSummary> sessions) {
+		Worth total = Worth.NONE;
+		for (SessionSummary session : sessions) total = total.plus(of(session));
+		return total;
+	}
+
+	// running session up to now, w/ or w/o a shaft yet
+	// breaks incl the one going on. inside = net of the shaft ur in, null = none
+	public Worth live(long start, List<JournalEntry> saved, List<MiningEntry> mining, List<BreakEntry> breaks, long now, Double inside) {
+		return span(start, saved, saved, mining, breaks, now, inside);
+	}
+
+	// by part, item, corpse + shaft type. lists in the callers order
+	public MoneyStats breakdown(List<JournalEntry> entries, List<MiningEntry> mining) {
+		return MoneyStats.of(entries, this::counted, mining, valuer::lines, valuer.ironman());
+	}
+
+	public MoneyStats breakdown(SessionSummary session) {
+		return breakdown(session.entries(), session.mining());
+	}
+
+	// bazaar tax taken off what came in, taxed = breakdown of the same lists. 0 = no tax line
+	public double tax(List<JournalEntry> entries, List<MiningEntry> mining, MoneyStats taxed) {
+		Valuer untaxed = valuer.untaxed();
+		if (untaxed == null) return 0;
+		return MoneyStats.tax(taxed, new SessionMoney(untaxed, excluded).breakdown(entries, mining));
+	}
+
+	private ShaftValue counted(JournalEntry entry) {
+		return excluded.has(entry) ? null : valuer.value(entry);
+	}
+
+	// shafts = the ones summed, all = every shaft of the span (time)
+	private Worth span(long start, List<JournalEntry> shafts, List<JournalEntry> all, List<MiningEntry> mining, List<BreakEntry> breaks,
+			long now, Double inside) {
+		Double coins = null;
+		int counted = 0;
+		int valued = 0;
+		int out = 0;
+		for (JournalEntry entry : shafts) {
+			if (excluded.has(entry)) {
+				out++;
+				continue;
+			}
+			counted++;
+			Double net = valuer.net(entry);
+			if (net == null) continue;
+			valued++;
+			coins = MoneyStats.plus(coins, net);
+		}
+		Double outside = null;
+		for (MiningEntry entry : mining) outside = MoneyStats.plus(outside, valuer.total(entry));
+		long until = Math.max(end(start, all, mining), now);
+		long rate = until - start - Breaks.counted(breaks, start, until);
+		long money = Math.max(0, rate - offMillis(excluded, start, all, breaks, until));
+		return new Worth(coins, outside, inside, counted, valued, out, rate, money);
+	}
+
+	// last activity, mining after the last shaft counts
+	private static long end(long start, List<JournalEntry> entries, List<MiningEntry> mining) {
+		long end = entries.isEmpty() ? start : Math.max(start, entries.getLast().endedAt());
+		return mining.isEmpty() ? end : Math.max(end, mining.getLast().at());
+	}
+
+	// excluded time inside not already a break or pause, else a pause in one counts twice
+	static long offMillis(Excluded excluded, long start, List<JournalEntry> entries, List<BreakEntry> breaks, long until) {
+		if (excluded.isEmpty()) return 0;
+		List<BreakEntry> all = new ArrayList<>(breaks);
+		for (JournalEntry entry : entries) {
+			// as a pause = counts whole
+			if (excluded.has(entry)) all.add(new BreakEntry(BreakEntry.VERSION, entry.sessionId(), entry.enteredAt(), entry.endedAt(), "excluded"));
+		}
+		return Breaks.counted(all, start, until) - Breaks.counted(breaks, start, until);
+	}
+}

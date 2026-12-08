@@ -42,6 +42,7 @@ class ExcludedTest {
 	private static final Gson GSON = new Gson();
 	private static final TextPatterns PATTERNS = TextPatterns.defaults();
 	private static final ItemIds IDS = ItemIds.bundled(Map.of());
+	private static final Valuer VALUER = Valuer.of(ExcludedTest::value, ExcludedTest::lines);
 	private static List<JournalEntry> entries;
 	private static List<SessionSummary> sessions;
 
@@ -61,8 +62,12 @@ class ExcludedTest {
 		return ShaftValue.of(entry, ShaftValue.layered(entry.prices(), id -> null), MoneySettings.DEFAULTS, IDS, PATTERNS);
 	}
 
+	private static List<ShaftValue.Line> lines(MiningEntry entry) {
+		return MiningValue.lines(entry, ShaftValue.layered(entry.prices(), id -> null), MoneySettings.DEFAULTS, IDS, PATTERNS);
+	}
+
 	private static Double outside(MiningEntry entry) {
-		List<ShaftValue.Line> lines = MiningValue.lines(entry, ShaftValue.layered(entry.prices(), id -> null), MoneySettings.DEFAULTS, IDS, PATTERNS);
+		List<ShaftValue.Line> lines = lines(entry);
 		return lines == null ? null : MiningValue.total(lines);
 	}
 
@@ -106,8 +111,8 @@ class ExcludedTest {
 		assertEquals(session.rateMillis(), Excluded.NONE.moneyMillis(session));
 		assertEquals(1e6 * 3_600_000 / (session.rateMillis() - out.durationMillis()), excluded.perHour(session, 1e6), 1e-6);
 
-		JsonObject before = SessionView.of(session, ExcludedTest::value, ExcludedTest::outside, ZoneId.of("UTC")).view().getAsJsonObject("session");
-		JsonObject after = SessionView.of(session, ExcludedTest::value, ExcludedTest::outside, excluded, ZoneId.of("UTC")).view()
+		JsonObject before = SessionView.of(session, VALUER, ZoneId.of("UTC")).view().getAsJsonObject("session");
+		JsonObject after = SessionView.of(session, VALUER, excluded, ZoneId.of("UTC")).view()
 				.getAsJsonObject("session");
 		// time, shafts, corpses etc keep the shaft
 		for (String key : List.of("shafts", "mined", "lengthMillis", "breakMillis", "rateMillis", "powder", "lapisLooted", "avgSpawnMillis",
@@ -146,14 +151,14 @@ class ExcludedTest {
 
 	@Test
 	void coinPbsSkipIt() {
-		PersonalBests.Coins plain = PersonalBests.Coins.of(ExcludedTest::net, ExcludedTest::outside);
+		SessionMoney plain = new SessionMoney(VALUER, Excluded.NONE);
 		PersonalBests.Def coins = new PersonalBests.Def("shaft_coins", null, null, null);
 		PersonalBests.Def corpses = new PersonalBests.Def("shaft_corpses", null, null, null);
 		PersonalBests.Def rate = new PersonalBests.Def("session_coin_rate", null, null, null);
 		PersonalBests.Result best = PersonalBests.best(coins, entries, sessions, plain);
 		assertNotNull(best.entry());
 		Excluded excluded = Excluded.NONE.toggle(best.entry());
-		PersonalBests.Coins less = PersonalBests.Coins.of(ExcludedTest::net, ExcludedTest::outside, excluded);
+		SessionMoney less = new SessionMoney(VALUER, excluded);
 		PersonalBests.Result next = PersonalBests.best(coins, entries, sessions, less);
 		assertTrue(next.value() < best.value());
 		double second = entries.stream().filter(e -> e != best.entry() && net(e) != null).mapToDouble(ExcludedTest::net).max().orElseThrow();
@@ -162,7 +167,8 @@ class ExcludedTest {
 
 		// session coin rate: w/o its coins, over the shorter time
 		SessionSummary session = sessions.stream().filter(s -> s.entries().contains(best.entry())).findFirst().orElseThrow();
-		Double total = MoneyStats.plus(less.session(session.entries()), less.outside(session.mining()));
+		Double total = MoneyStats.plus(MoneyStats.coins(session.entries(), excluded.counted(ExcludedTest::value)),
+				MoneyStats.outside(session.mining(), ExcludedTest::outside));
 		Double expected = session.shafts() < JournalStats.MIN_SHAFTS_FOR_RATE_RECORD ? null : excluded.perHour(session, total);
 		Double got = PersonalBests.best(rate, entries, List.of(session), less).value();
 		assertEquals(expected, got);
@@ -177,8 +183,8 @@ class ExcludedTest {
 		assertEquals(MoneyStats.session(session, ExcludedTest::value, ExcludedTest::outside),
 				MoneyStats.session(session, back.counted(ExcludedTest::value), ExcludedTest::outside));
 		assertEquals(session.rateMillis(), back.moneyMillis(session));
-		assertEquals(SessionView.of(session, ExcludedTest::value, ExcludedTest::outside, ZoneId.of("UTC")).view(),
-				SessionView.of(session, ExcludedTest::value, ExcludedTest::outside, back, ZoneId.of("UTC")).view());
+		assertEquals(SessionView.of(session, VALUER, ZoneId.of("UTC")).view(),
+				SessionView.of(session, VALUER, back, ZoneId.of("UTC")).view());
 	}
 
 	// exit null = the shaft ur in. outside mining isnt a JournalEntry
@@ -252,8 +258,8 @@ class ExcludedTest {
 			List<SessionSummary> oldSessions = JournalStats.sessions(old, mining, breaks);
 			for (SessionSummary session : oldSessions) {
 				assertEquals(session.rateMillis(), Excluded.NONE.moneyMillis(session));
-				assertEquals(SessionView.of(session, values, ExcludedTest::outside, ZoneId.of("UTC")).view(),
-						SessionView.of(session, values, ExcludedTest::outside, Excluded.NONE, ZoneId.of("UTC")).view(), dir + " " + session.id());
+				assertEquals(SessionView.of(session, VALUER, ZoneId.of("UTC")).view(),
+						SessionView.of(session, VALUER, Excluded.NONE, ZoneId.of("UTC")).view(), dir + " " + session.id());
 			}
 			List<Long> rates = new ArrayList<>();
 			for (SessionSummary session : oldSessions) rates.add(session.rateMillis());

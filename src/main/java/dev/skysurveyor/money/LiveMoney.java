@@ -25,7 +25,6 @@ import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.MoneySettings;
-import dev.skysurveyor.settings.MoneySettings.SellPrice;
 import dev.skysurveyor.util.Guard;
 
 // refresh on shaft entry + journal open, no timer, no traffic when idle
@@ -68,6 +67,29 @@ public final class LiveMoney {
 	// null = not loaded yet, or a broken file still there
 	private volatile Path excludedFile;
 
+	private final Valuer cachedUntaxed = Valuer.of(this::untaxed, this::untaxedLines);
+	private final Valuer cached = new Valuer() {
+		@Override
+		public ShaftValue value(JournalEntry entry) {
+			return LiveMoney.this.value(entry);
+		}
+
+		@Override
+		public List<ShaftValue.Line> lines(MiningEntry entry) {
+			return LiveMoney.this.lines(entry);
+		}
+
+		@Override
+		public Valuer untaxed() {
+			return taxed() ? cachedUntaxed : null;
+		}
+
+		@Override
+		public boolean ironman() {
+			return settings().isIronman();
+		}
+	};
+
 	public LiveMoney(LiveSettings config) {
 		this.config = config;
 		// hand edits seen by refresh()
@@ -98,6 +120,21 @@ public final class LiveMoney {
 
 	public Excluded excluded() {
 		return excluded;
+	}
+
+	// what a session, day or range is worth. cached values, client thread only
+	public SessionMoney sessionMoney() {
+		return new SessionMoney(cached, excluded);
+	}
+
+	// cached, client thread only. saved entries only
+	public Valuer valuer() {
+		return cached;
+	}
+
+	// uncached, any thread
+	public Valuer freshValuer() {
+		return valuation(settings());
 	}
 
 	// false till excluded.json loaded
@@ -261,10 +298,7 @@ public final class LiveMoney {
 
 	// null = no tax
 	private MoneySettings untaxedSettings() {
-		MoneySettings settings = settings();
-		// w/o tax bazaar can beat npc, no honest tax line
-		return settings.isIronman() || settings.bazaarTax() == 0 || settings.sellPrice() == SellPrice.BEST ? null
-				: settings.withBazaarTax(0);
+		return Valuation.untaxedSettings(settings());
 	}
 
 	// containsKey bc null is cached too

@@ -39,7 +39,6 @@ import dev.skysurveyor.journal.PersonalBests;
 import dev.skysurveyor.journal.PersonalBests.Def;
 import dev.skysurveyor.journal.PersonalBests.Per;
 import dev.skysurveyor.journal.PersonalBests.Stat;
-import dev.skysurveyor.money.MoneyStats;
 
 import static dev.skysurveyor.screen.ScreenParts.applyTooltip;
 import static dev.skysurveyor.screen.ScreenParts.label;
@@ -171,9 +170,7 @@ final class PbPanel {
 	}
 
 	private PersonalBests.Result result(Def def) {
-		PersonalBests.Coins coins = PersonalBests.Coins.of(entry -> MoneyStats.net(Surveyor.MONEY.value(entry)), Surveyor.MONEY::value,
-				Surveyor.MONEY.excluded());
-		return cache.computeIfAbsent(def, d -> PersonalBests.best(d, entries, sessions, coins));
+		return cache.computeIfAbsent(def, d -> PersonalBests.best(d, entries, sessions, Surveyor.MONEY.sessionMoney()));
 	}
 
 	void addTo(FlowLayout totals, List<JournalEntry> entries, List<SessionSummary> sessions) {

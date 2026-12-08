@@ -188,17 +188,17 @@ class OutsideCoinsTest {
 		for (int i = 0; i < 5; i++) entries.add(shaft(START + i * 120_000L, 60_000, 1_000_000));
 		List<MiningEntry> mining = List.of(outside(START, START + 30_000, 4_000_000));
 		List<SessionSummary> sessions = JournalStats.sessions(entries, mining, List.of());
-		PersonalBests.Coins coins = PersonalBests.Coins.of(e -> shafts.get(e).net(), outside::get);
+		SessionMoney coins = new SessionMoney(Valuer.ofNets(e -> shafts.get(e).net(), outside::get), Excluded.NONE);
 		assertEquals(9_000_000, best("session_coins", null, entries, sessions, coins).value(), 1e-6);
 		// 9M over 9 min
 		assertEquals(60_000_000, best("session_coin_rate", null, entries, sessions, coins).value(), 1e-6);
 		// one shaft type = only those shafts
 		assertNull(best("session_coins", "JASP", entries, sessions, coins).value());
-		assertEquals(5_000_000, best("session_coins", null, entries, sessions, e -> shafts.get(e).net()).value(), 1e-6);
+		assertEquals(5_000_000, best("session_coins", null, entries, sessions, new SessionMoney(Valuer.ofNets(e -> shafts.get(e).net(), m -> null), Excluded.NONE)).value(), 1e-6);
 	}
 
 	private static PersonalBests.Result best(String stat, String shaft, List<JournalEntry> entries, List<SessionSummary> sessions,
-			PersonalBests.Coins coins) {
+			SessionMoney coins) {
 		return PersonalBests.best(new PersonalBests.Def(stat, shaft, null, null), entries, sessions, coins);
 	}
 }

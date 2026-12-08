@@ -9,6 +9,9 @@ import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.detection.Corpse;
 import dev.skysurveyor.journal.PersonalBests.Def;
 import dev.skysurveyor.journal.PersonalBests.Result;
+import dev.skysurveyor.money.Excluded;
+import dev.skysurveyor.money.SessionMoney;
+import dev.skysurveyor.money.Valuer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -16,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 
 class PersonalBestsTest {
 	// made up
-	private static final PersonalBests.Coins COINS = entry -> entry.exitPowder() * 1000.0;
+	private static final SessionMoney COINS = new SessionMoney(Valuer.ofNets(entry -> entry.exitPowder() * 1000.0, m -> null), Excluded.NONE);
 
 	private static JournalEntry shaft(long session, int minute, String id, long powder, Long spawn, List<Corpse> corpses) {
 		return EntryBuilder.entry().sessionId(session).shaftId(id).enteredAt(session + minute * 60_000L).durationMillis(60_000)

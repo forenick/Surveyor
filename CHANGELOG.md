@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.28.4-alpha.12
+- No changes in game.
+
 ### 0.28.4-alpha.11
 - Fixed your Will-o'-wisp or lantern missing from the HUD after going back to its Glacite Tunnels lobby.
 - Fixed Coins / h counting a pause twice in an excluded shaft.

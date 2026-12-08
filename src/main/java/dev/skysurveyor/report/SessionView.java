@@ -6,7 +6,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -18,12 +17,14 @@ import dev.skysurveyor.journal.CorpseCounts;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats.CorpseCount;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
-import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.mining.Efficiency;
 import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.MoneyStats;
+import dev.skysurveyor.money.SessionMoney;
 import dev.skysurveyor.money.ShaftValue;
+import dev.skysurveyor.money.Valuer;
+import dev.skysurveyor.money.Worth;
 import dev.skysurveyor.util.Format;
 
 // one session as the journal shows it. the mod writes it, the reader works it out again + diffs
@@ -39,21 +40,20 @@ public final class SessionView {
 	public record Shown(List<String> session, List<String> shafts, JsonObject view) {
 	}
 
-	public static Shown of(SessionSummary session, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside,
-			ZoneId zone) {
-		return of(session, values, outside, Excluded.NONE, zone);
+	public static Shown of(SessionSummary session, Valuer valuer, ZoneId zone) {
+		return of(session, valuer, Excluded.NONE, zone);
 	}
 
-	// values = a shafts own, excluded ones taken out of the sums here
-	public static Shown of(SessionSummary session, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside,
-			Excluded excluded, ZoneId zone) {
+	// valuer = a shafts own, SessionMoney takes the excluded ones out of the sums
+	public static Shown of(SessionSummary session, Valuer valuer, Excluded excluded, ZoneId zone) {
 		JsonObject view = new JsonObject();
 		JsonObject sums = new JsonObject();
-		Double shaftCoins = MoneyStats.coins(session.entries(), excluded.counted(values));
-		Double outsideCoins = MoneyStats.outside(session.mining(), outside);
-		Double coins = MoneyStats.plus(shaftCoins, outsideCoins);
-		Double perHour = coins == null ? null : excluded.perHour(session, coins);
-		int out = excluded.count(session.entries());
+		Worth worth = new SessionMoney(valuer, excluded).of(session);
+		Double shaftCoins = worth.shafts();
+		Double outsideCoins = worth.outside();
+		Double coins = worth.coins();
+		Double perHour = worth.perHour();
+		int out = worth.excluded();
 		long mined = session.entries().stream().filter(Learner::mined).count();
 		sums.addProperty("id", session.id());
 		sums.addProperty("shafts", session.shafts());
@@ -72,7 +72,7 @@ public final class SessionView {
 		// only when some are, older reports diff clean
 		if (out > 0) {
 			sums.addProperty("excluded", out);
-			sums.addProperty("moneyMillis", excluded.moneyMillis(session));
+			sums.addProperty("moneyMillis", worth.moneyMillis());
 		}
 		view.add("session", sums);
 
@@ -82,7 +82,7 @@ public final class SessionView {
 		lines.add("Coins: " + coins(coins) + " (shafts " + coins(shaftCoins) + ", outside " + coins(outsideCoins) + ")");
 		lines.add("Coins / h: " + coins(perHour) + ", shafts / h: " + (session.shaftsPerHour() == null ? "-" : Format.decimal(session.shaftsPerHour())));
 		if (out > 0) {
-			lines.add("Excluded from the money: " + out + (out == 1 ? " shaft, " : " shafts, ") + Format.duration(excluded.offMillis(session, session.end())) + " inside taken off Coins / h");
+			lines.add("Excluded from the money: " + out + (out == 1 ? " shaft, " : " shafts, ") + Format.duration(worth.excludedMillis()) + " inside taken off Coins / h");
 		}
 		lines.add("Average spawn: " + (session.averageSearchMillis() == null ? "-" : Format.duration(session.averageSearchMillis()))
 				+ ", powder " + Format.number(session.powder()) + ", Lapis looted " + session.looted(CorpseType.LAPIS.label()));
@@ -90,7 +90,7 @@ public final class SessionView {
 		JsonArray shafts = new JsonArray();
 		List<String> rows = new ArrayList<>();
 		for (JournalEntry entry : session.entries()) {
-			ShaftValue value = values.apply(entry);
+			ShaftValue value = valuer.value(entry);
 			Double net = MoneyStats.net(value);
 			JsonObject shaft = new JsonObject();
 			shaft.addProperty("at", entry.enteredAt());

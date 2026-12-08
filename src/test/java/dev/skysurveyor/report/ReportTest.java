@@ -112,7 +112,7 @@ class ReportTest {
 		Scrub scrub = new Scrub(NameMask.defaults());
 		int priced = 0;
 		for (SessionSummary session : sessions) {
-			SessionView.Shown shown = ReportParts.shown(session, live::value, live::value);
+			SessionView.Shown shown = ReportParts.shown(session, live);
 			List<Part> parts = new ArrayList<>();
 			parts.add(new Part("config", ReportParts.GSON.toJson(LiveSettings.toJson(settings))));
 			parts.addAll(ReportParts.session(session, shown, new ReportParts.Prices(recording(settings), 1, 1, false), scrub));
@@ -136,7 +136,7 @@ class ReportTest {
 				.findFirst().orElseThrow();
 		JournalEntry out = session.entries().stream().filter(e -> live.value(e) != null && Math.abs(live.value(e).net()) > 1).findFirst().orElseThrow();
 		Excluded excluded = Excluded.NONE.toggle(out);
-		SessionView.Shown shown = ReportParts.shown(session, live::value, live::value, excluded);
+		SessionView.Shown shown = ReportParts.shown(session, live, excluded);
 		List<Part> parts = new ArrayList<>();
 		parts.add(new Part("config", ReportParts.GSON.toJson(LiveSettings.toJson(settings))));
 		parts.addAll(ReportParts.session(session, shown, new ReportParts.Prices(recording(settings), 1, 1, false), excluded,
@@ -162,7 +162,7 @@ class ReportTest {
 				read("breaks.jsonl", BreakEntry.class));
 		SessionSummary session = ReportParts.pick(sessions, null);
 		Valuation live = new Valuation(TODAY::get, settings.money(), ItemIds.bundled(FETCHED));
-		SessionView.Shown shown = ReportParts.shown(session, live::value, live::value);
+		SessionView.Shown shown = ReportParts.shown(session, live);
 		JsonObject view = shown.view().deepCopy();
 		view.getAsJsonObject("session").addProperty("coins", 1);
 		List<Part> parts = new ArrayList<>();

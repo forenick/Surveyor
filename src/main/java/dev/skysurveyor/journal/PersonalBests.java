@@ -8,8 +8,7 @@ import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.mining.Efficiency;
-import dev.skysurveyor.money.Excluded;
-import dev.skysurveyor.money.MoneyStats;
+import dev.skysurveyor.money.SessionMoney;
 
 public final class PersonalBests {
 	public enum Per {
@@ -139,52 +138,6 @@ public final class PersonalBests {
 			new Def("shaft_coins", null, null, null), new Def("session_coin_rate", null, null, null),
 			new Def("drystreak", DEFAULT_DRY, null, null));
 
-	@FunctionalInterface
-	public interface Coins {
-		// net, null = no price yet
-		Double shaft(JournalEntry entry);
-
-		default Double session(List<JournalEntry> entries) {
-			Double total = null;
-			for (JournalEntry entry : entries) total = MoneyStats.plus(total, shaft(entry));
-			return total;
-		}
-
-		// null = none or no price
-		default Double outside(List<MiningEntry> mining) {
-			return null;
-		}
-
-		// coins / h, excluded shafts time off
-		default Double perHour(SessionSummary session, double coins) {
-			return session.perHour(coins, session.end());
-		}
-
-		static Coins of(Coins shaft, Function<MiningEntry, Double> outside) {
-			return of(shaft, outside, Excluded.NONE);
-		}
-
-		// excluded shafts arent in the money pbs
-		static Coins of(Coins shaft, Function<MiningEntry, Double> outside, Excluded excluded) {
-			return new Coins() {
-				@Override
-				public Double shaft(JournalEntry entry) {
-					return excluded.has(entry) ? null : shaft.shaft(entry);
-				}
-
-				@Override
-				public Double outside(List<MiningEntry> mining) {
-					return MoneyStats.outside(mining, outside);
-				}
-
-				@Override
-				public Double perHour(SessionSummary session, double coins) {
-					return excluded.perHour(session, coins);
-				}
-			};
-		}
-	}
-
 	// value null = nothing yet. streaks: entry = shaft that ended it, null = still going
 	public record Result(Double value, JournalEntry entry, SessionSummary session, Long current) {
 		static final Result NONE = new Result(null, null, null, null);
@@ -234,7 +187,8 @@ public final class PersonalBests {
 		return names.name(def.shaftOrDefault()) + " dry";
 	}
 
-	public static Result best(Def def, List<JournalEntry> entries, List<SessionSummary> sessions, Coins coins) {
+	// money = shafts in the money + session worth
+	public static Result best(Def def, List<JournalEntry> entries, List<SessionSummary> sessions, SessionMoney money) {
 		Stat stat = def.type();
 		if (stat == null) return Result.NONE;
 		String shaft = def.shaftOrDefault();
@@ -242,11 +196,11 @@ public final class PersonalBests {
 		return switch (stat.per()) {
 			case STREAK -> drystreak(entries, shaft);
 			case SHAFT -> {
-				Best<JournalEntry> best = best(entries, lowest, e -> matches(e, shaft) ? shaftValue(stat, e, coins) : null);
+				Best<JournalEntry> best = best(entries, lowest, e -> matches(e, shaft) ? shaftValue(stat, e, money) : null);
 				yield best == null ? Result.NONE : new Result(best.value(), best.item(), null, null);
 			}
 			case SESSION -> {
-				Best<SessionSummary> best = best(sessions, lowest, s -> sessionValue(stat, s, shaft, coins));
+				Best<SessionSummary> best = best(sessions, lowest, s -> sessionValue(stat, s, shaft, money));
 				yield best == null ? Result.NONE : new Result(best.value(), null, best.item(), null);
 			}
 		};
@@ -271,9 +225,9 @@ public final class PersonalBests {
 	}
 
 	// null = doesnt count, f.e. gems in a metal shaft
-	static Double shaftValue(Stat stat, JournalEntry entry, Coins coins) {
+	static Double shaftValue(Stat stat, JournalEntry entry, SessionMoney money) {
 		return switch (stat) {
-			case SHAFT_COINS -> coins.shaft(entry);
+			case SHAFT_COINS -> money.shaft(entry);
 			case SHAFT_POWDER -> (double) JournalStats.powder(entry);
 			case SHAFT_GEMS -> entry.gems() == null || entry.gems().fineEquivalent() <= 0 ? null : entry.gems().fineEquivalent();
 			// raw, tungsten and umber alike
@@ -288,7 +242,7 @@ public final class PersonalBests {
 		};
 	}
 
-	static Double sessionValue(Stat stat, SessionSummary session, String shaft, Coins coins) {
+	static Double sessionValue(Stat stat, SessionSummary session, String shaft, SessionMoney money) {
 		List<JournalEntry> counted = shaft == null ? session.entries() : session.entries().stream().filter(e -> matches(e, shaft)).toList();
 		if (counted.isEmpty()) return null;
 		// so 1 lucky spawn isnt a record
@@ -296,11 +250,9 @@ public final class PersonalBests {
 		return switch (stat) {
 			case SESSION_SHAFTS -> (double) counted.size();
 			case SESSION_RATE -> rateOk ? session.perHour(counted.size(), session.end()) : null;
-			case SESSION_COINS -> sessionCoins(session, counted, shaft, coins);
-			case SESSION_COIN_RATE -> {
-				Double total = sessionCoins(session, counted, shaft, coins);
-				yield rateOk && total != null ? coins.perHour(session, total) : null;
-			}
+			// all = whole session w/ outside, a type = only those shafts over the whole time
+			case SESSION_COINS -> money.of(session, shaft).coins();
+			case SESSION_COIN_RATE -> rateOk ? money.of(session, shaft).perHour() : null;
 			case SESSION_POWDER -> (double) counted.stream().mapToLong(JournalStats::powder).sum();
 			case SESSION_SPAWN -> {
 				long timed = counted.stream().filter(e -> e.searchMillis() != null).count();
@@ -309,12 +261,6 @@ public final class PersonalBests {
 			}
 			default -> null;
 		};
-	}
-
-	// all = whole session w/ outside, a type = only those shafts
-	private static Double sessionCoins(SessionSummary session, List<JournalEntry> counted, String shaft, Coins coins) {
-		Double shafts = coins.session(counted);
-		return shaft == null ? MoneyStats.plus(shafts, coins.outside(session.mining())) : shafts;
 	}
 
 	// shafts before the first count too
