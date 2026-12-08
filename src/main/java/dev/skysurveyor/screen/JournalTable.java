@@ -91,14 +91,14 @@ final class JournalTable {
 	}
 
 	// caller owns rows scroll, so it can keep it. edit null = no way in from here (its open)
-	FlowLayout panel(List<Column> columns, KeptScroll rows, boolean sortable, Runnable edit, boolean plus) {
+	FlowLayout panel(List<Column> columns, KeptScroll rows, boolean sortable, Runnable edit, boolean plus, boolean editing) {
 		FlowLayout table = UIContainers.verticalFlow(Sizing.expand(), Sizing.fill(100));
 		table.surface(ScreenParts.PANEL);
 		table.padding(Insets.of(5));
 		FlowLayout header = tableRow();
 		titles.clear();
 		for (Column column : columns) {
-			List<Component> tips = headerTips(column, sortable, edit != null);
+			List<Component> tips = headerTips(column, sortable, edit != null, editing);
 			FlowLayout cell = sortable ? sortHeader(column) : plainHeader(column);
 			// both, so whole cell shows it
 			if (tips != null) {
@@ -148,7 +148,7 @@ final class JournalTable {
 	}
 
 	// every column, the footer says hover one
-	private static List<Component> headerTips(Column column, boolean shafts, boolean edit) {
+	private static List<Component> headerTips(Column column, boolean shafts, boolean edit, boolean editing) {
 		String underRate = "- under " + JournalStats.MIN_RATE_MILLIS / 60_000 + " minutes";
 		List<String> lines = switch (column.key()) {
 			case "date", "start" -> List.of("When the session started");
@@ -187,6 +187,7 @@ final class JournalTable {
 		lines.forEach(line -> tips.add(Component.literal("§7" + line)));
 		if (shafts) tips.add(Component.literal("§8Click to sort"));
 		if (edit) tips.add(Component.literal("§8Right-click for the layout"));
+		if (editing) tips.add(Component.literal("§8Drag to move, off the table to hide"));
 		return tips;
 	}
 
@@ -209,8 +210,12 @@ final class JournalTable {
 		return cell;
 	}
 
+	List<Title> titles() {
+		return titles;
+	}
+
 	// 3rd click = played order
-	private void sortShafts(String key) {
+	void sortShafts(String key) {
 		if (!key.equals(shaftSort)) {
 			shaftSort = key;
 			shaftSortFlipped = false;

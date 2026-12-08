@@ -562,9 +562,10 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		List<String> lines = new ArrayList<>();
 		boolean table = viewing || tab == Tab.OVERVIEW;
 		if (layout.editing()) {
-			lines.add("§7Click a name to show or hide it");
-			lines.add("§7Drag it to move it");
-			lines.add("§7Esc closes");
+			lines.add("§7Drag a column title to move it");
+			addIfFits(lines, "§7Drag it off the table to hide it");
+			addIfFits(lines, "§7Click a name in the list to show or hide it");
+			addIfFits(lines, "§7Esc closes");
 			return lines;
 		}
 		if (viewing) {
@@ -842,6 +843,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			rows.child(note);
 		}
 		main.child(table(columns, rows, true, editing ? null : this::editLayout, JournalTable.hasPlusRoom(fit)));
+		if (editing) layout.table(LayoutPanel.Which.SHAFTS, tables.titles(), tables::sortShafts);
 		if (revealSelected) revealSelected();
 
 		if (editing) {
@@ -2009,7 +2011,9 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			for (ShiftTip tip : shiftTips) withTips(tip.row(), shift ? tip.shifted() : tip.normal());
 		}
 		pbs.rehome();
-		super.extractRenderState(graphics, mouseX, mouseY, delta);
+		// no hovers or tips under a drag
+		boolean drag = layout.dragging();
+		super.extractRenderState(graphics, drag ? -1 : mouseX, drag ? -1 : mouseY, delta);
 		// after layout, its once per build
 		if (tab == Tab.GUIDE && !viewing) guide.rehome();
 		pbs.drawDrag(graphics);
@@ -2165,7 +2169,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private FlowLayout table(List<Column> columns, FlowLayout rows, boolean sortable, Runnable edit, boolean plus) {
 		KeptScroll scroll = scroll(Sizing.fill(100), Sizing.expand(), rows);
 		tableScroll = scroll;
-		return tables.panel(columns, scroll, sortable, edit, plus);
+		return tables.panel(columns, scroll, sortable, edit, plus, layout.editing());
 	}
 
 	private FlowLayout row(int position, int index) {

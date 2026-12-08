@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.28.5-panel.3
+- In the layout, drag a column title to move it, off the table to hide it.
+
 ### 0.28.5-panel.2
 - Right-click a column title in a session to pick and order the shaft table's columns.
 - Columns you can add: Exit, Mayhem, Cold, Pristine, Scrap, Blocks, In boost.

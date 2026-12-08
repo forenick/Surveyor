@@ -741,6 +741,45 @@ public class ScreenShots implements FabricClientGameTest {
 		} else {
 			skip("layout-no-room-scale" + scale);
 		}
+		// titles: Coins in front of Shaft, Mined off the table. both always have a title
+		double[] shaft = context.computeOnClient(mc -> {
+			UIComponent target = need(mc, label("Shaft"), "Shaft header");
+			int guiScale = mc.getWindow().getGuiScale();
+			return new double[]{(target.x() + 1) * guiScale, (target.y() + 4) * guiScale};
+		});
+		hover(context, label("Coins"), "Coins header");
+		context.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.waitTicks(2);
+		context.getInput().setCursorPos(shaft[0], shaft[1]);
+		context.waitTicks(5);
+		context.takeScreenshot("layout-title-drag-scale" + scale);
+		context.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		parkCursor(context);
+		context.waitTicks(5);
+		picked = context.computeOnClient(mc -> Surveyor.SETTINGS.get().journalLayout().shaftList());
+		if (picked.indexOf("coins") != picked.indexOf("shaft") - 1) throw new AssertionError("Coins not before Shaft: " + picked);
+		double[] mined = context.computeOnClient(mc -> center(mc, need(mc, label("Mined"), "Mined header")));
+		context.getInput().setCursorPos(mined[0], mined[1]);
+		context.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.waitTicks(2);
+		context.getInput().setCursorPos(mined[0] + 10, mined[1] + 40 * scale);
+		context.waitTicks(5);
+		context.takeScreenshot("layout-title-hide-scale" + scale);
+		context.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		parkCursor(context);
+		context.waitTicks(5);
+		picked = context.computeOnClient(mc -> Surveyor.SETTINGS.get().journalLayout().shaftList());
+		if (picked.contains("mined")) throw new AssertionError("Mined still shown: " + picked);
+		// a click on a title still sorts
+		click(context, label("Shaft"), "Shaft header in edit mode");
+		context.waitTicks(5);
+		if (scale == 2) context.takeScreenshot("layout-sorted-scale2");
+		// 3rd click = played order again
+		click(context, label("Shaft…"), "Shaft header");
+		context.waitTicks(5);
+		click(context, label("Shaft…"), "Shaft header");
+		context.waitTicks(5);
+
 		click(context, button("Done"), "Done");
 		context.waitTicks(10);
 		context.takeScreenshot("layout-done-scale" + scale);

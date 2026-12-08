@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 import io.wispforest.owo.ui.component.BoxComponent;
 import io.wispforest.owo.ui.component.ButtonComponent;
@@ -79,6 +80,7 @@ final class LayoutPanel {
 	private static final int PADDING = 6;
 	private static final int LETTER = 6;
 	private static final int DRAG_START = 3;
+	private static final int OFF_TABLE = 20;
 	private static final int MARK = 0xFFFFFF55;
 	private static final int GREEN = 0xCC55FF55;
 	private static final int RED = 0xCCFF5555;
@@ -96,6 +98,16 @@ final class LayoutPanel {
 	private boolean moved;
 	// place among the shown rows, -1 = not shown
 	private int gap;
+	// the table next to the panel: its titles drag too
+	private Which tableOf;
+	private List<JournalTable.Title> titles = List.of();
+	// null = a click on a title does nothing
+	private Consumer<String> titleClick;
+	private JournalTable.Title pressedTitle;
+	// far off the title row = hide
+	private boolean hide;
+	private int mouseX;
+	private int mouseY;
 
 	LayoutPanel(JournalScreen screen) {
 		this.screen = screen;
@@ -122,12 +134,25 @@ final class LayoutPanel {
 		if (!editing) return false;
 		editing = false;
 		pressed = null;
+		pressedTitle = null;
 		return true;
 	}
 
-	// no rebuild under a held row
+	// no rebuild under a held row or title
 	boolean busy() {
-		return pressed != null;
+		return pressed != null || pressedTitle != null;
+	}
+
+	// moving, not just held: no hovers under it
+	boolean dragging() {
+		return busy() && moved;
+	}
+
+	// after the table is built
+	void table(Which which, List<JournalTable.Title> titles, Consumer<String> click) {
+		tableOf = which;
+		this.titles = List.copyOf(titles);
+		titleClick = click;
 	}
 
 	void beforeBuild() {
@@ -135,6 +160,8 @@ final class LayoutPanel {
 		notShown.clear();
 		parts.clear();
 		scroll = null;
+		titles = List.of();
+		tableOf = null;
 	}
 
 	FlowLayout build(int width, String about, List<Part> list) {
@@ -272,24 +299,43 @@ final class LayoutPanel {
 		screen.rebuild(true);
 	}
 
-	// true = a row took the click
+	// true = a row or a title took the click
 	boolean grab(MouseButtonEvent click) {
-		if (!editing || click.button() != 0 || scroll == null || !scroll.isInBoundingBox(click.x(), click.y())) return false;
+		if (!editing || click.button() != 0) return false;
+		pressX = click.x();
+		pressY = click.y();
+		moved = false;
+		for (JournalTable.Title title : titles) {
+			if (!title.view().isInBoundingBox(click.x(), click.y())) continue;
+			pressedTitle = title;
+			return true;
+		}
+		if (scroll == null || !scroll.isInBoundingBox(click.x(), click.y())) return false;
 		for (Row row : rows) {
 			if (!row.view().isInBoundingBox(click.x(), click.y())) continue;
 			pressed = row;
-			pressX = click.x();
-			pressY = click.y();
-			moved = false;
 			return true;
 		}
 		return false;
 	}
 
 	void dragTo(double mouseX, double mouseY) {
-		if (pressed == null) return;
+		if (!busy()) return;
 		if (!moved && Math.hypot(mouseX - pressX, mouseY - pressY) < DRAG_START) return;
+		// owo draws tips from the real mouse, so they go. back w/ the rebuild on release
+		if (!moved && pressedTitle != null) titles.forEach(title -> ScreenParts.withTips(title.view(), null));
 		moved = true;
+		this.mouseX = (int) mouseX;
+		this.mouseY = (int) mouseY;
+		if (pressedTitle != null) {
+			FlowLayout row = pressedTitle.view();
+			hide = mouseY < row.y() - OFF_TABLE || mouseY > row.y() + row.height() + OFF_TABLE;
+			gap = 0;
+			for (JournalTable.Title title : titles) {
+				if (mouseX >= title.view().x() + title.view().width() / 2.0) gap++;
+			}
+			return;
+		}
 		UIComponent header = notShown.get(pressed.which());
 		if (header != null && mouseY >= header.y()) {
 			gap = -1;
@@ -304,6 +350,10 @@ final class LayoutPanel {
 
 	// no move = a click
 	void release() {
+		if (pressedTitle != null) {
+			releaseTitle();
+			return;
+		}
 		if (pressed == null) return;
 		Row row = pressed;
 		pressed = null;
@@ -317,7 +367,54 @@ final class LayoutPanel {
 		if (!after.equals(shown)) save(part, after);
 	}
 
+	// gap = between the titles on screen, the list also holds what got no room
+	private void releaseTitle() {
+		String key = pressedTitle.key();
+		pressedTitle = null;
+		if (!moved) {
+			if (titleClick != null) titleClick.accept(key);
+			return;
+		}
+		Part part = tableOf == null ? null : parts.get(tableOf);
+		if (part == null || titles.isEmpty()) {
+			screen.rebuild(true);
+			return;
+		}
+		List<String> shown = part.shown();
+		List<String> after;
+		if (hide) {
+			after = LayoutEdit.hide(shown, key);
+		} else {
+			int to = gap < titles.size() ? shown.indexOf(titles.get(gap).key()) : shown.indexOf(titles.getLast().key()) + 1;
+			after = LayoutEdit.show(shown, key, to);
+		}
+		if (!after.equals(shown)) save(part, after);
+		else screen.rebuild(true);
+	}
+
+	private void drawTitle(GuiGraphicsExtractor graphics) {
+		FlowLayout from = pressedTitle.view();
+		graphics.fill(from.x(), from.y(), from.x() + from.width(), from.y() + from.height(), 0x30FFFFFF);
+		if (!hide && !titles.isEmpty()) {
+			FlowLayout last = titles.getLast().view();
+			int x = gap < titles.size() ? titles.get(gap).view().x() - JournalTable.COLUMN_GAP / 2 : last.x() + last.width() + JournalTable.COLUMN_GAP / 2;
+			graphics.fill(x - 1, from.y() - 1, x + 1, from.y() + from.height() + 1, MARK);
+		}
+		Part part = tableOf == null ? null : parts.get(tableOf);
+		String name = part == null ? pressedTitle.key() : part.labels().get(pressedTitle.key());
+		String text = hide ? "§cHide " + name : "§f" + name;
+		Font font = font();
+		int x = mouseX + 6;
+		int y = mouseY - 5;
+		graphics.fill(x - 3, y - 3, x + font.width(text) + 3, y + 11, 0xF0141414);
+		graphics.text(font, text, x, y, 0xFFFFFFFF, true);
+	}
+
 	void draw(GuiGraphicsExtractor graphics) {
+		if (pressedTitle != null && moved) {
+			drawTitle(graphics);
+			return;
+		}
 		if (pressed == null || !moved || scroll == null) return;
 		FlowLayout from = pressed.view();
 		if (inView(from.y()) && inView(from.y() + from.height())) {
