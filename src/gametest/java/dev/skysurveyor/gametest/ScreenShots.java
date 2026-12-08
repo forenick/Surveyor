@@ -76,6 +76,7 @@ import dev.skysurveyor.screen.SettingsScreen;
 import dev.skysurveyor.screen.Switch;
 import dev.skysurveyor.settings.BadgeSettings;
 import dev.skysurveyor.settings.BadgeSettings.Placement;
+import dev.skysurveyor.settings.JournalLayout;
 import dev.skysurveyor.settings.SummarySettings;
 import dev.skysurveyor.util.Guard;
 
@@ -145,6 +146,7 @@ public class ScreenShots implements FabricClientGameTest {
 				context.waitTicks(5);
 				parkCursor(context);
 				context.takeScreenshot("session-shaft-scale" + scale);
+				layoutShots(context, scale);
 
 				clickButton(context, "Stats");
 				context.waitTicks(10);
@@ -685,6 +687,84 @@ public class ScreenShots implements FabricClientGameTest {
 		hover(context, button("Calculator (WIP)"), "Calculator tab");
 		shot(context, "topbar-calculator-tip-scale2");
 		parkCursor(context);
+	}
+
+	// edit mode on the open session, a shaft picked. ends on the default layout again
+	private static void layoutShots(ClientGameTestContext context, int scale) {
+		hover(context, label("Shaft"), "Shaft header");
+		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+		parkCursor(context);
+		context.waitTicks(10);
+		shown(context, label("Edit layout"), "layout panel after a right-click");
+		context.takeScreenshot("layout-scale" + scale);
+
+		for (String add : List.of("Exit", "Pristine")) {
+			click(context, lastLabel(add), add + " row");
+			context.waitTicks(5);
+		}
+		click(context, lastLabel("Powder"), "Powder row");
+		context.waitTicks(5);
+		List<String> picked = context.computeOnClient(mc -> Surveyor.SETTINGS.get().journalLayout().shaftList());
+		if (!picked.equals(List.of("number", "shaft", "time", "spawn", "inside", "corpses", "mined", "eff", "coins", "exit", "pristine"))) {
+			throw new AssertionError("Layout after 3 clicks: " + picked);
+		}
+		context.takeScreenshot("layout-changed-scale" + scale);
+
+		// a row held over another one
+		hover(context, lastLabel("Pristine"), "Pristine row");
+		context.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.waitTicks(2);
+		double[] to = context.computeOnClient(mc -> {
+			UIComponent target = need(mc, lastLabel("Corpses"), "Corpses row");
+			int guiScale = mc.getWindow().getGuiScale();
+			return new double[]{(target.x() + 20) * guiScale, (target.y() + 2) * guiScale};
+		});
+		context.getInput().setCursorPos(to[0], to[1]);
+		context.waitTicks(5);
+		context.takeScreenshot("layout-row-drag-scale" + scale);
+		context.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		parkCursor(context);
+		context.waitTicks(5);
+		picked = context.computeOnClient(mc -> Surveyor.SETTINGS.get().journalLayout().shaftList());
+		if (picked.indexOf("pristine") != picked.indexOf("corpses") - 1) throw new AssertionError("Pristine not before Corpses: " + picked);
+
+		for (String add : List.of("Mayhem", "Cold", "Scrap", "Blocks", "In boost", "Campfire")) {
+			click(context, lastLabel(add), add + " row");
+			context.waitTicks(5);
+		}
+		context.takeScreenshot("layout-full-scale" + scale);
+		if (has(context, label("no room"))) {
+			reveal(context, label("no room"), "no room row");
+			parkCursor(context);
+			context.waitTicks(5);
+			context.takeScreenshot("layout-no-room-scale" + scale);
+		} else {
+			skip("layout-no-room-scale" + scale);
+		}
+		click(context, button("Done"), "Done");
+		context.waitTicks(10);
+		context.takeScreenshot("layout-done-scale" + scale);
+
+		// back in by the +, when it has room
+		if (has(context, label("+"))) {
+			hover(context, label("+"), "+ after the titles");
+			shot(context, "layout-plus-tip-scale" + scale);
+			click(context, label("+"), "+ after the titles");
+		} else {
+			skip("layout-plus-tip-scale" + scale);
+			hover(context, label("Shaft"), "Shaft header");
+			context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+			parkCursor(context);
+		}
+		context.waitTicks(10);
+		click(context, button("Reset"), "Reset");
+		context.waitTicks(10);
+		if (!context.computeOnClient(mc -> Surveyor.SETTINGS.get().journalLayout()).equals(JournalLayout.DEFAULTS)) {
+			throw new AssertionError("Reset left a layout");
+		}
+		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+		context.waitTicks(10);
+		shown(context, button("< Session"), "shaft details after esc");
 	}
 
 	private static void sessionExtras(ClientGameTestContext context, String biggest) {

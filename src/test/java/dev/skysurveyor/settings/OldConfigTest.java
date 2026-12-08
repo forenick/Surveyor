@@ -39,6 +39,8 @@ class OldConfigTest {
 			ConfigFile config = new ConfigFile(tmp);
 			config.reloadIfChanged();
 			assertEquals(before, Files.readString(file), "loading never rewrites it");
+			// no layout in any old file: panel.1s tables and card
+			assertEquals(JournalLayout.DEFAULTS, config.get().journalLayout(), "old file = default layout");
 			OldSaves.assertKept(old.get("money"), new Gson().toJsonTree(config.get().money()), "money", Map.of());
 
 			boolean byDay = !byDay(config);
@@ -65,6 +67,18 @@ class OldConfigTest {
 			again.reloadIfChanged();
 			assertEquals(changed, again.get().money(), "money comes back");
 			assertEquals(byDay, byDay(again));
+
+			// a layout adds its own key and nothing else, reset takes it out
+			JsonObject beforeLayout = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+			JournalLayout layout = JournalLayout.DEFAULTS.withShafts(List.of("shaft", "coins", "exit"));
+			config.save(ConfigSection.JOURNAL_LAYOUT, JournalLayout.DEFAULTS, layout);
+			JsonObject withLayout = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+			OldSaves.assertKept(beforeLayout, withLayout, "config", Map.of());
+			ConfigFile laidOut = new ConfigFile(tmp);
+			laidOut.reloadIfChanged();
+			assertEquals(layout, laidOut.get().journalLayout(), "layout comes back");
+			config.save(ConfigSection.JOURNAL_LAYOUT, layout, JournalLayout.DEFAULTS);
+			assertEquals(beforeLayout, JsonParser.parseString(Files.readString(file)).getAsJsonObject(), "reset = the file as it was");
 		}));
 	}
 
