@@ -12,6 +12,7 @@ import io.wispforest.owo.ui.core.UIComponent;
 import net.minecraft.client.gui.Font;
 
 import dev.skysurveyor.ability.BoostHold;
+import dev.skysurveyor.ability.LiveAbility;
 import dev.skysurveyor.deployable.DeployableAlert;
 import dev.skysurveyor.effects.Consumable;
 import dev.skysurveyor.effects.RanOutAlert;
@@ -76,6 +77,9 @@ final class SettingsPreviews {
 					RanOutAlert.text(List.of(Consumable.PRISTINE_POTATO, Consumable.FILET_O_FORTUNE)), font, width);
 			case DEPLOYABLE -> deployable(out, settings.mining().isDeployableAlert(), sound(settings, AlertSound.DEPLOYABLE), font, width);
 			case HOLD -> alert(out, settings.mining().isHoldBoostAlert(), sound(settings, AlertSound.HOLD), BoostHold.text(null), font, width);
+			// the ready sound row plays its sound
+			case READY -> alert(out, settings.mining().isReadyTitle(), settings.mining().isReadySound() ? "with the ready sound" : "no sound",
+					LiveAbility.readyText("Mining Speed Boost"), font, width);
 		}
 		return out;
 	}

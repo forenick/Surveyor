@@ -15,7 +15,9 @@ import dev.skysurveyor.ability.AbilityText.OnCooldown;
 import dev.skysurveyor.ability.AbilityText.Used;
 import dev.skysurveyor.detection.LiveTracker;
 import dev.skysurveyor.detection.TextPatterns;
+import dev.skysurveyor.hud.AlertText;
 import dev.skysurveyor.hud.AlertTitle;
+import dev.skysurveyor.hud.EntryTitle;
 import dev.skysurveyor.sound.AlertSound;
 import dev.skysurveyor.util.GameText;
 
@@ -26,6 +28,7 @@ public final class LiveAbility {
 	private final BoostHold hold = new BoostHold();
 	private final LiveTracker tracker;
 	private final BooleanSupplier sound;
+	private final BooleanSupplier readyTitle;
 	private final Supplier<Long> freezeIn;
 	private final BooleanSupplier holdOn;
 	private final AlertTitle title;
@@ -38,10 +41,11 @@ public final class LiveAbility {
 	private boolean missing;
 	private int tick;
 
-	public LiveAbility(LiveTracker tracker, BooleanSupplier sound, Supplier<Long> freezeIn, BooleanSupplier holdOn, AlertTitle title,
+	public LiveAbility(LiveTracker tracker, BooleanSupplier sound, BooleanSupplier readyTitle, Supplier<Long> freezeIn, BooleanSupplier holdOn, AlertTitle title,
 			Consumer<String> recorder) {
 		this.tracker = tracker;
 		this.sound = sound;
+		this.readyTitle = readyTitle;
 		this.freezeIn = freezeIn;
 		this.holdOn = holdOn;
 		this.title = title;
@@ -63,6 +67,11 @@ public final class LiveAbility {
 			AbilityTimer.View view = timer.view(now);
 			title.show(BoostHold.text(view == null ? null : view.ability()), now);
 			title.sound(client, AlertSound.HOLD);
+		}
+		// same moment as the sound, its own switch
+		if (step.readySound() && readyTitle.getAsBoolean()) {
+			AbilityTimer.View view = timer.view(now);
+			title.show(readyText(view == null ? null : view.ability()), now);
 		}
 		if (step.readySound() && sound.getAsBoolean()) {
 			title.sound(client, AlertSound.READY);
@@ -94,6 +103,15 @@ public final class LiveAbility {
 		AbilityTimer.View view = timer.view(System.currentTimeMillis());
 		if (holding && view != null && view.phase() == AbilityTimer.Phase.READY) return new AbilityTimer.View(view.ability(), AbilityTimer.Phase.HOLD, null);
 		return view;
+	}
+
+	public static EntryTitle.Text readyText(String ability) {
+		return AlertText.READY.text(ability == null ? "Pickaxe ability" : ability);
+	}
+
+	// screenshot test
+	public void showReady() {
+		title.show(readyText("Mining Speed Boost"), System.currentTimeMillis());
 	}
 
 	// screenshot test

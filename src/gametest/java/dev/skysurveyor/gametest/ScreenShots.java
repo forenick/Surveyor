@@ -1066,10 +1066,15 @@ public class ScreenShots implements FabricClientGameTest {
 		context.runOnClient(mc -> Surveyor.ABILITY.showHold());
 		context.waitTicks(10);
 		context.takeScreenshot("hold-title-scale2");
+		context.runOnClient(mc -> Surveyor.ABILITY.showReady());
+		context.waitTicks(10);
+		context.takeScreenshot("ready-title-scale2");
 		context.setScreen(() -> new SettingsScreen(null));
 		context.waitTicks(10);
 		clickLabel(context, "Mining");
 		context.waitTicks(10);
+		hoverLabel(context, "Ready title");
+		shot(context, "settings-ready-title-scale2");
 		hoverLabel(context, "Hold your boost");
 		shot(context, "settings-hold-scale2");
 		hoverLabel(context, "Pity stuck alert");

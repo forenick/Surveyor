@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.29.0-alpha.11
+- Ready title: a title when your pickaxe ability is ready, next to the ready sound.
+
 ### 0.29.0-alpha.10
 - Picked panel values in their own colours, explainer text moved to tooltips.
 
