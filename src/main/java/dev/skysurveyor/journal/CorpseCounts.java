@@ -41,6 +41,21 @@ public final class CorpseCounts {
 		return result;
 	}
 
+	// per shaft counts added up, type order
+	public static Map<String, CorpseCount> of(List<JournalEntry> entries) {
+		Map<String, int[]> sums = new LinkedHashMap<>();
+		for (JournalEntry entry : entries) {
+			of(entry).forEach((type, count) -> {
+				int[] sum = sums.computeIfAbsent(type, t -> new int[2]);
+				sum[0] += count.looted();
+				sum[1] += count.total();
+			});
+		}
+		Map<String, CorpseCount> result = new LinkedHashMap<>();
+		for (String type : JournalStats.ordered(sums.keySet())) result.put(type, new CorpseCount(sums.get(type)[0], sums.get(type)[1]));
+		return result;
+	}
+
 	// w/o building every type
 	public static int looted(JournalEntry entry, String type) {
 		int tab = 0;

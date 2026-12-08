@@ -139,7 +139,12 @@ public class ScreenShots implements FabricClientGameTest {
 				if (biggest == null) biggest = clock(biggestSession(context).start());
 				click(context, label(biggest), "session " + biggest);
 				context.waitTicks(10);
+				// opens on the session card
 				context.takeScreenshot("session-scale" + scale);
+				click(context, label(lastShaftName(context)), "last shaft row");
+				context.waitTicks(5);
+				parkCursor(context);
+				context.takeScreenshot("session-shaft-scale" + scale);
 
 				clickButton(context, "Stats");
 				context.waitTicks(10);
@@ -701,14 +706,37 @@ public class ScreenShots implements FabricClientGameTest {
 		hover(context, label("Mined"), "Mined header");
 		shot(context, "session-mined-header-tip-scale2");
 		maybeHover(context, label("Shaft"), "session-shaft-header-tip-scale2");
-		hover(context, label("Coins"), "Coins tile");
+		// card lines, table's Coins header comes first
+		hover(context, lastLabel("Coins"), "card Coins line");
 		shot(context, "session-coins-tip-scale2");
 		context.getInput().holdShift();
 		context.waitTicks(5);
 		shot(context, "session-coins-shift-scale2");
 		context.getInput().releaseShift();
-		hover(context, label("Shafts / h"), "Shafts / h tile");
+		hover(context, label("Shafts / h"), "card Shafts / h line");
 		shot(context, "session-rate-tip-scale2");
+		maybeHover(context, label("Efficiency"), "session-card-efficiency-tip-scale2");
+		// a shaft, then < Session, then the same shaft twice, then esc
+		click(context, label(lastShaftName(context)), "last shaft row");
+		context.waitTicks(5);
+		hover(context, button("< Session"), "< Session button");
+		shot(context, "session-to-card-hover-scale2");
+		click(context, button("< Session"), "< Session button");
+		context.waitTicks(5);
+		shown(context, label("Shafts / h"), "card after < Session");
+		click(context, label(lastShaftName(context)), "last shaft row");
+		context.waitTicks(5);
+		click(context, label(lastShaftName(context)), "last shaft row again");
+		context.waitTicks(5);
+		shown(context, label("Shafts / h"), "card after a 2nd click");
+		click(context, label(lastShaftName(context)), "last shaft row");
+		context.waitTicks(5);
+		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+		context.waitTicks(5);
+		shown(context, label("Shafts / h"), "card after esc");
+		// shaft details below need one picked
+		click(context, label(lastShaftName(context)), "last shaft row");
+		context.waitTicks(5);
 		maybeHover(context, label("Coins …"), "session-detail-coins-tip-scale2");
 		maybeHover(context, label("Mined gems"), "session-detail-part-tip-scale2");
 		maybeHover(context, label("Efficiency"), "session-detail-efficiency-tip-scale2");
@@ -1492,6 +1520,16 @@ public class ScreenShots implements FabricClientGameTest {
 		context.setScreen(() -> null);
 	}
 
+	// fails the test if its gone
+	private static void shown(ClientGameTestContext context, Finder finder, String what) {
+		context.runOnClient(mc -> need(mc, finder, what));
+	}
+
+	// first row w/ that name gets the click
+	private static String lastShaftName(ClientGameTestContext context) {
+		return ShaftNames.defaults().shaftName(biggestSession(context).entries().getLast().shaftId());
+	}
+
 	private static SessionSummary biggestSession(ClientGameTestContext context) {
 		return context.computeOnClient(mc -> JournalStats.sessions(Surveyor.JOURNAL.entries(), Surveyor.JOURNAL.mining(0), Surveyor.JOURNAL.breaks())
 				.stream().max(Comparator.comparingInt(SessionSummary::shafts)).orElseThrow(() -> new AssertionError("No sessions")));
@@ -1718,6 +1756,14 @@ public class ScreenShots implements FabricClientGameTest {
 
 	private static Finder label(String text) {
 		return r -> findLabel(r, text);
+	}
+
+	private static Finder lastLabel(String text) {
+		return r -> {
+			List<LabelComponent> all = new ArrayList<>();
+			allLabels(r, text, all);
+			return all.isEmpty() ? null : all.getLast();
+		};
 	}
 
 	private static Finder nthLabel(String text, int n) {

@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.28.5-panel.1
+- Session numbers sit in the right panel instead of the boxes on top.
+- Click a shaft again or press Esc to see the session.
+
 ### 0.28.4-alpha.17
 - Session Coins hover no longer shows Per shaft.
 

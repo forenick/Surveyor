@@ -30,6 +30,7 @@ import io.wispforest.owo.ui.core.CursorStyle;
 import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.OwoUIAdapter;
+import io.wispforest.owo.ui.core.OwoUIGraphics;
 import io.wispforest.owo.ui.core.ParentUIComponent;
 import io.wispforest.owo.ui.core.Positioning;
 import io.wispforest.owo.ui.core.Sizing;
@@ -379,6 +380,9 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		}
 		if (stripOpen && width < SIDE_MIN_WIDTH && viewing) {
 			stripOpen = false;
+		} else if (viewing && detail != null && selected >= 0) {
+			select(selected);
+			return true;
 		} else if (viewing) {
 			back();
 			return true;
@@ -534,6 +538,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		boolean table = viewing || tab == Tab.OVERVIEW;
 		if (viewing) {
 			lines.add("§7Click a shaft for details");
+			lines.add("§7Click it again for the session");
 			lines.add("§7< > other sessions");
 		} else switch (tab) {
 			case OVERVIEW -> lines.add("§7Click a session to open it");
@@ -696,7 +701,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private void showSession(int index) {
 		touched = true;
 		sessionIndex = index;
-		selectLastShaft();
+		selected = -1;
+		revealSelected = true;
 		viewing = true;
 		stripOpen = false;
 		rebuild();
@@ -722,11 +728,6 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		if (index >= 0) showSession(index);
 	}
 
-	private void selectLastShaft() {
-		selected = sessions.isEmpty() ? -1 : sessions.get(sessionIndex).shafts() - 1;
-		revealSelected = true;
-	}
-
 	// after the table is built
 	private void revealSelected() {
 		if (tableScroll == null) return;
@@ -745,39 +746,9 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	private void buildSessionTab(FlowLayout content) {
 		SessionSummary session = sessions.get(sessionIndex);
-		Double rate = session.shaftsPerHour();
 		SessionMoney money = Surveyor.MONEY.sessionMoney();
 		Worth worth = money.of(session);
 		MoneyStats sessionMoney = money.breakdown(session);
-		Double sessionCoins = worth.coins();
-		FlowLayout tiles = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
-		tiles.gap(GAP);
-		int tileWidth = (width - 2 * PADDING - 5 * GAP) / 6;
-		tiles.child(tile(tileWidth, "Shafts", "§f" + session.shafts()));
-		tiles.child(tile(tileWidth, "Avg spawn", spawn(session.averageSearchMillis())));
-		FlowLayout rateTile = tile(tileWidth, "Shafts / h", shaftRate(rate));
-		breakTooltip(rateTile, session.breakMillis());
-		tiles.child(rateTile);
-		tiles.child(tile(tileWidth, "Powder", "§b" + Format.number(session.powder())));
-		tiles.child(tile(tileWidth, "Lapis looted", "§9" + session.looted(CorpseType.LAPIS.label())));
-		FlowLayout coinsTile = tile(tileWidth, "Coins", coinText(sessionCoins));
-		if (sessionCoins != null) {
-			Double perHour = worth.perHour();
-			double tax = money.tax(session.entries(), session.mining(), sessionMoney);
-			MoneySettings settings = Surveyor.MONEY.settings();
-			long breakMillis = session.breakMillis();
-			List<String> full = new ArrayList<>(CoinBreakdown.session(sessionMoney, perHour, breakMillis, tax, settings, tooltipHeight()));
-			List<String> brief = new ArrayList<>(CoinBreakdown.sessionShort(sessionMoney, perHour, breakMillis, tax, settings));
-			int out = worth.excluded();
-			if (out > 0) {
-				String note = "§8" + out + (out == 1 ? " excluded shaft" : " excluded shafts") + " left out, with " + (out == 1 ? "its" : "their") + " time";
-				full.add(note);
-				brief.add(note);
-			}
-			shiftTooltip(coinsTile, full, brief);
-		}
-		tiles.child(coinsTile);
-		content.child(tiles);
 
 		FlowLayout main = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fill(100));
 		main.gap(GAP);
@@ -1048,19 +1019,28 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		rebuild(true);
 	}
 
+	// picked one again = session card
 	private void select(int index) {
-		selected = index;
+		selected = index == selected ? -1 : index;
 		for (int i = 0; i < shaftRows.size(); i++) shaftRows.get(i).surface(rowSurface(i, shaftOrder[i], false));
 		fillDetail();
 	}
 
 	private void fillDetail() {
 		if (detail == null) return;
+		// old card hover goes w/ its row
+		shiftTips.removeIf(tip -> inside(tip.row(), detail));
 		detail.clearChildren();
-		List<JournalEntry> shafts = sessions.get(sessionIndex).entries();
-		if (selected < 0 || selected >= shafts.size()) return;
+		SessionSummary session = sessions.get(sessionIndex);
+		List<JournalEntry> shafts = session.entries();
+		if (selected < 0 || selected >= shafts.size()) {
+			sessionCard(session);
+			return;
+		}
 		JournalEntry entry = shafts.get(selected);
 		ShaftValue value = Surveyor.MONEY.valuer().value(entry);
+
+		detail.child(toSessionButton(Surveyor.MONEY.sessionMoney().of(session).coins()));
 
 		if (entry.shaftId() == null) {
 			detail.child(wrapped("§fUnknown shaft"));
@@ -1145,6 +1125,124 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		}
 		coinsSection(entry, value);
 		excludeButton(entry);
+	}
+
+	private static boolean inside(UIComponent component, UIComponent parent) {
+		for (UIComponent at = component; at != null; at = at.parent()) {
+			if (at == parent) return true;
+		}
+		return false;
+	}
+
+	// both texts drawn by the button, owo gives hover to whats on top
+	private UIComponent toSessionButton(Double coins) {
+		String right = coinText(coins);
+		ButtonComponent button = new PackButton(Component.literal("< Session"), b -> select(selected)) {
+			@Override
+			protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+				renderer.draw((OwoUIGraphics) graphics, this, delta);
+				int y = getY() + (getHeight() - 8) / 2;
+				graphics.text(font, getMessage(), getX() + 5, y, 0xFFFFFFFF, true);
+				graphics.text(font, right, getX() + getWidth() - 5 - font.width(right), y, 0xFFFFFFFF, true);
+			}
+		};
+		button.sizing(Sizing.fill(100), Sizing.fixed(16));
+		button.margins(Insets.bottom(4));
+		return button;
+	}
+
+	// same sums the six boxes had (journal-layout-v2, A)
+	private void sessionCard(SessionSummary session) {
+		SessionMoney money = Surveyor.MONEY.sessionMoney();
+		Worth worth = money.of(session);
+		MoneyStats sessionMoney = money.breakdown(session);
+		detail.child(wrapped("§eSession"));
+		detail.child(wrapped("§7" + day(session.start()) + " " + clock(session.start()) + " to " + clock(session.end())));
+		detail.child(spacer(4));
+		detail.child(breakTooltip(cardRow("Length", "§f" + Format.duration(session.lengthMillis())), session.breakMillis()));
+		detail.child(cardRow("Shafts", "§f" + session.shafts()));
+		detail.child(breakTooltip(cardRow("Shafts / h", shaftRate(session.shaftsPerHour())), session.breakMillis()));
+		detail.child(cardRow("Avg spawn", spawn(session.averageSearchMillis())));
+
+		detail.child(gap());
+		detail.child(cardRow("Corpses", corpses(CorpseCounts.of(session.entries()))));
+		detail.child(cardRow("Powder", "§b" + Format.number(session.powder())));
+		EfficiencyStats.Group efficiency = EfficiencyStats.of(session.entries()).all();
+		if (efficiency != null) {
+			FlowLayout row = cardRow("Efficiency", "§f" + Format.percent(efficiency.median()));
+			applyTooltip(row, efficiencyTip("Middle of your mined shafts in this session", efficiency));
+			detail.child(row);
+		}
+
+		detail.child(gap());
+		Double coins = worth.coins();
+		FlowLayout coinsRow = cardRow("Coins", coinText(coins));
+		if (coins != null) {
+			Double perHour = worth.perHour();
+			double tax = money.tax(session.entries(), session.mining(), sessionMoney);
+			MoneySettings settings = Surveyor.MONEY.settings();
+			long breakMillis = session.breakMillis();
+			List<String> full = new ArrayList<>(CoinBreakdown.session(sessionMoney, perHour, breakMillis, tax, settings, tooltipHeight()));
+			List<String> brief = new ArrayList<>(CoinBreakdown.sessionShort(sessionMoney, perHour, breakMillis, tax, settings));
+			int out = worth.excluded();
+			if (out > 0) {
+				String note = "§8" + out + (out == 1 ? " excluded shaft" : " excluded shafts") + " left out, with " + (out == 1 ? "its" : "their") + " time";
+				full.add(note);
+				brief.add(note);
+			}
+			shiftTooltip(coinsRow, full, brief);
+		}
+		detail.child(coinsRow);
+		if (coins != null) {
+			FlowLayout shafts = cardRow("Shafts", coinText(worth.shafts()));
+			shafts.margins(Insets.left(INDENT));
+			detail.child(shafts);
+			if (worth.outside() != null && Math.round(worth.outside()) != 0) {
+				FlowLayout outside = cardRow("Outside shafts", coinText(worth.outside()));
+				outside.margins(Insets.left(INDENT));
+				detail.child(outside);
+			}
+		}
+		detail.child(cardRow("Coins / h", coinText(worth.perHour())));
+		LabelComponent prices = wrapped("§8" + sessionPrices(session));
+		prices.margins(Insets.top(4));
+		detail.child(prices);
+	}
+
+	// each shaft keeps the prices of its end
+	private static String sessionPrices(SessionSummary session) {
+		List<JournalEntry> saved = session.entries().stream().filter(Surveyor.MONEY::usesSavedPrices).toList();
+		if (saved.isEmpty()) return "Today's prices";
+		if (saved.size() < session.entries().size()) return "Saved and today's prices";
+		long first = saved.getFirst().endedAt();
+		long last = saved.getLast().endedAt();
+		String from = "Prices from " + day(first) + " " + clock(first);
+		if (clock(first).equals(clock(last)) && date(first).equals(date(last))) return from;
+		return from + " to " + (date(first).equals(date(last)) ? "" : day(last) + " ") + clock(last);
+	}
+
+	private static UIComponent gap() {
+		BoxComponent line = divider();
+		line.margins(Insets.vertical(4));
+		return line;
+	}
+
+	// value right, own line if both dont fit
+	private FlowLayout cardRow(String key, String value) {
+		boolean fits = font.width(key) + KEY_GAP + font.width(value) <= detailInner;
+		FlowLayout row = fits ? UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content())
+				: UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
+		row.gap(fits ? KEY_GAP : 2);
+		LabelComponent keyLabel = label("§7" + key);
+		if (fits) keyLabel.horizontalSizing(Sizing.expand());
+		row.child(keyLabel);
+		LabelComponent valueLabel = label(value);
+		if (!fits) {
+			valueLabel.horizontalSizing(Sizing.fill(100));
+			valueLabel.horizontalTextAlignment(HorizontalAlignment.RIGHT);
+		}
+		row.child(valueLabel);
+		return row;
 	}
 
 	private void excludeButton(JournalEntry entry) {
@@ -1659,13 +1757,18 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	private FlowLayout efficiencyRow(EfficiencyStats.Group all) {
 		FlowLayout row = keyValue("Efficiency", "§f" + Format.percent(all.median()) + " §8" + all.shafts() + (all.shafts() == 1 ? " shaft" : " shafts"));
+		applyTooltip(row, efficiencyTip("Middle of your mined shafts in this range", null));
+		return row;
+	}
+
+	// shafts null = count on the row already
+	private static List<Component> efficiencyTip(String which, EfficiencyStats.Group shafts) {
 		List<Component> tooltip = new ArrayList<>();
 		tooltip.add(Component.literal("§fEfficiency"));
 		tooltip.add(Component.literal("§7Blocks you broke against nonstop mining"));
-		tooltip.add(Component.literal("§7Middle of your mined shafts in this range"));
+		tooltip.add(Component.literal("§7" + which + (shafts == null ? "" : ", " + shafts.shafts() + (shafts.shafts() == 1 ? " shaft" : " shafts"))));
 		tooltip.add(Component.literal("§8From your first gem block, no Gemstone Spread"));
-		applyTooltip(row, tooltip);
-		return row;
+		return tooltip;
 	}
 
 	private void typeEfficiency(FlowLayout column, EfficiencyStats.Summary efficiency, int nameWidth) {
@@ -2035,10 +2138,6 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		return Format.decimal(entry.gems().fineEquivalent()) + " Fine " + entry.gems().gem();
 	}
 
-	private static FlowLayout tile(int width, String key, String value) {
-		return ScreenParts.tile(Sizing.fixed(width), key, value);
-	}
-
 
 	private static FlowLayout column() {
 		FlowLayout column = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
@@ -2104,8 +2203,12 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	private static String corpses(JournalEntry entry) {
+		return corpses(CorpseCounts.of(entry));
+	}
+
+	private static String corpses(Map<String, CorpseCount> counts) {
 		List<String> parts = new ArrayList<>();
-		for (Map.Entry<String, CorpseCount> e : CorpseCounts.of(entry).entrySet()) {
+		for (Map.Entry<String, CorpseCount> e : counts.entrySet()) {
 			CorpseCount count = e.getValue();
 			String color = count.looted() > 0 ? CorpseType.color(e.getKey()) : "§8";
 			parts.add(color + count.looted() + "/" + count.total() + " " + e.getKey().charAt(0));
