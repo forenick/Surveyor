@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.29.0-alpha.15
+- Buttons on the quick calculator.
+
 ### 0.29.0-alpha.14
 - Shorter setting texts, details behind an info icon.
 - Fewer hint lines across the screens.

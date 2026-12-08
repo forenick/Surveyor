@@ -50,6 +50,11 @@ public final class QuickCalcScreen extends BaseOwoScreen<FlowLayout> implements 
 	private static final int TIP_WIDTH = 200;
 	private static final int COPIED_TICKS = 40;
 	private static final int NOW_TICKS = 10;
+	private static final int KEY_HEIGHT = 14;
+	private static final int KEY_GAP = 2;
+	// ops typed as the parser reads them, shown as on a real calculator
+	private static final String[][] KEYS = {{"C", "(", ")", "Del", "÷"}, {"7", "8", "9", "k", "×"}, {"4", "5", "6", "m", "-"},
+			{"1", "2", "3", "b", "+"}, {"0", "", ".", "=", ""}};
 
 	// this game session only, never saved
 	private static final Deque<String> HISTORY = new ArrayDeque<>();
@@ -61,6 +66,8 @@ public final class QuickCalcScreen extends BaseOwoScreen<FlowLayout> implements 
 	private FlowLayout answerPart;
 	private FlowLayout listPart;
 	private FlowLayout listContent;
+	private FlowLayout pad;
+	private String afterEquals;
 	private ButtonComponent valuesButton;
 	private boolean narrow;
 	private int listInner;
@@ -135,6 +142,7 @@ public final class QuickCalcScreen extends BaseOwoScreen<FlowLayout> implements 
 		answerPart.gap(2);
 		listInner = (narrow ? calcWidth - 12 : LIST_WIDTH - 12) - 3;
 		listPart = buildList();
+		pad = buildPad(calcWidth - 12);
 		body = UIContainers.verticalFlow(Sizing.fill(100), Sizing.expand());
 		panel.child(body);
 		row.child(panel);
@@ -166,10 +174,71 @@ public final class QuickCalcScreen extends BaseOwoScreen<FlowLayout> implements 
 		body.clearChildren();
 		if (narrow && showList) body.child(listPart);
 		else {
-			ScrollContainer<FlowLayout> scroll = UIContainers.verticalScroll(Sizing.fill(100), Sizing.fill(100), answerPart);
+			ScrollContainer<FlowLayout> scroll = UIContainers.verticalScroll(Sizing.fill(100), Sizing.expand(), answerPart);
 			scroll.scrollbar(ScrollContainer.Scrollbar.flat(Color.ofArgb(0x80FFFFFF)));
 			scroll.scrollbarThiccness(2);
 			body.child(scroll);
+			body.child(pad);
+		}
+	}
+
+	// 0 and = take two cells, "" = the cell they took
+	private FlowLayout buildPad(int width) {
+		FlowLayout grid = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
+		grid.gap(KEY_GAP);
+		grid.margins(Insets.top(4));
+		int cols = KEYS[0].length;
+		int cell = (width - (cols - 1) * KEY_GAP) / cols;
+		for (String[] keys : KEYS) {
+			FlowLayout line = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
+			line.gap(KEY_GAP);
+			for (int i = 0; i < keys.length; i++) {
+				String key = keys[i];
+				if (key.isEmpty()) continue;
+				int span = i + 1 < keys.length && keys[i + 1].isEmpty() ? 2 : 1;
+				ButtonComponent button = PackButton.button(Component.literal(keyColor(key) + key), b -> press(key));
+				button.horizontalSizing(Sizing.fixed(cell * span + KEY_GAP * (span - 1)));
+				button.verticalSizing(Sizing.fixed(KEY_HEIGHT));
+				line.child(button);
+			}
+			grid.child(line);
+		}
+		return grid;
+	}
+
+	private static String keyColor(String key) {
+		return switch (key) {
+			case "C" -> "§c";
+			case "=" -> "§a";
+			case "÷", "×", "-", "+", "(", ")", "k", "m", "b", "Del" -> "§e";
+			default -> "§f";
+		};
+	}
+
+	// after =, an op goes on from the sum, a number starts a new one
+	private void press(String key) {
+		focusInput = true;
+		boolean fresh = afterEquals != null && afterEquals.equals(input.getValue());
+		afterEquals = null;
+		switch (key) {
+			case "C" -> input.setValue("");
+			case "Del" -> input.deleteChars(-1);
+			case "=" -> {
+				keep();
+				afterEquals = input.getValue();
+			}
+			case "÷", "×", "-", "+" -> {
+				String op = key.equals("÷") ? "/" : key.equals("×") ? "*" : key;
+				if (fresh && !input.getValue().isBlank()) {
+					input.setValue("(" + input.getValue().strip() + ")");
+					input.moveCursorToEnd(false);
+				}
+				input.insertText(" " + op + " ");
+			}
+			default -> {
+				if (fresh && (Character.isDigit(key.charAt(0)) || key.equals(".") || key.equals("("))) input.setValue("");
+				input.insertText(key);
+			}
 		}
 	}
 

@@ -1037,6 +1037,11 @@ public class ScreenShots implements FabricClientGameTest {
 			context.getInput().typeChars("\"jade\" + 1");
 			context.waitTicks(5);
 			context.takeScreenshot("calc-two-items-scale" + scale);
+			context.setScreen(QuickCalcScreen::new);
+			context.waitTicks(10);
+			for (String key : List.of("1", "2", "×", "3", "=", "+", "4")) click(context, button(key), key);
+			context.waitTicks(5);
+			context.takeScreenshot("calc-pad-scale" + scale);
 		}
 		context.setScreen(() -> null);
 	}
