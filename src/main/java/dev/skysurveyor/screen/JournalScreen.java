@@ -45,6 +45,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.calc.GameData;
 import dev.skysurveyor.calc.Learner;
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.data.ItemNames;
@@ -81,6 +82,7 @@ import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.MoneyStats;
 import dev.skysurveyor.money.PriceRules;
+import dev.skysurveyor.money.PristineCoins;
 import dev.skysurveyor.money.SessionMoney;
 import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.money.ShaftValue.Line;
@@ -116,7 +118,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	// sessionWorths in oldestFirst order
 	// moneyMillis = time for coins / h, excluded shafts taken off
 	private record MoneyData(StatsData of, int changes, MoneyStats money, double tax, List<Worth> sessionWorths, MoneyStats mined,
-			long moneyMillis) {
+			long moneyMillis, PristineCoins pristine) {
 	}
 
 	private record ShiftTip(FlowLayout row, List<ClientTooltipComponent> normal, List<ClientTooltipComponent> shifted) {
@@ -1875,9 +1877,10 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		SessionMoney sessionMoney = Surveyor.MONEY.sessionMoney();
 		MoneyStats money = sessionMoney.breakdown(data.entries(), data.mining());
 		List<Worth> worths = data.stats().oldestFirst().stream().map(sessionMoney::of).toList();
-		MoneyStats mined = sessionMoney.breakdown(data.entries().stream().filter(Learner::mined).toList(), List.of());
+		List<JournalEntry> minedEntries = data.entries().stream().filter(Learner::mined).toList();
+		MoneyStats mined = sessionMoney.breakdown(minedEntries, List.of());
 		MoneyData fresh = new MoneyData(data, changes, money, sessionMoney.tax(data.entries(), data.mining(), money), worths, mined,
-				sessionMoney.of(data.sessions()).moneyMillis());
+				sessionMoney.of(data.sessions()).moneyMillis(), sessionMoney.pristine(minedEntries, GameData.defaults().value("per_corpse")));
 		moneyCache.put(key, fresh);
 		return fresh;
 	}
@@ -1943,6 +1946,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		for (String type : stats.corpsesSeen().keySet()) {
 			totals.child(corpseRow(type, stats.looted().getOrDefault(type, 0), money, stats.drops().get(type)));
 		}
+		if (moneyData.pristine().coins() > 0) totals.child(pristineRow(moneyData.pristine()));
 		pbs.addTo(totals, rangeEntries, rangeSessions);
 
 		FlowLayout spawn = column();
@@ -2161,6 +2165,22 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		if (corpse == null && drops == null) return row;
 		return withTips(row, TooltipLines.of(CoinBreakdown.corpse(type, looted, corpse, drops, tooltipHeight(),
 				Surveyor.MONEY.settings().isIronman())));
+	}
+
+	private FlowLayout pristineRow(PristineCoins pristine) {
+		FlowLayout row = keyValue("Pristine", "§6" + Coins.format(pristine.coins()));
+		List<Component> tip = new ArrayList<>();
+		tip.add(Component.literal("§fPristine from corpses §6" + Coins.format(pristine.coins())));
+		tip.add(Component.literal("§7+1 Pristine per looted corpse, in " + pristine.shafts() + " mined " + (pristine.shafts() == 1 ? "shaft" : "shafts")));
+		boolean first = true;
+		for (Map.Entry<String, PristineCoins.Type> type : pristine.byCoins()) {
+			String each = first ? " §8" + Coins.format(type.getValue().each()) + " a corpse" : "";
+			tip.add(Component.literal(CorpseType.color(type.getKey()) + type.getKey() + " §f" + Coins.format(type.getValue().coins()) + each));
+			first = false;
+		}
+		tip.add(Component.literal("§8Part of Mined gems, not on top"));
+		applyTooltip(row, tip);
+		return row;
 	}
 
 	// bar = share of all coins

@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.29.0-alpha.17
+- Pristine row under Corpses looted on the Stats tab.
+
 ### 0.29.0-alpha.16
 - Everything from 0.28.4-alpha.17 and alpha.18.
 

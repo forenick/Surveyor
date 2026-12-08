@@ -839,6 +839,7 @@ public class ScreenShots implements FabricClientGameTest {
 		hover(context, label("Lapis"), "Lapis corpses");
 		shot(context, "stats-corpse-tip-scale2");
 		maybeHover(context, label("Corpses looted"), "stats-corpse-share-tip-scale2");
+		maybeHover(context, label("Pristine"), "stats-pristine-tip-scale2");
 		maybeHover(context, sibling(up(label("Time shafting"), 1), 1), "stats-time-split-tip-scale2");
 		// right column: efficiency, coins per mined shaft, types seen
 		maybeHover(context, nthLabel("Jade", 0), "stats-type-efficiency-tip-scale2");

@@ -122,6 +122,11 @@ public final class SessionMoney {
 		return breakdown(session.entries(), session.mining());
 	}
 
+	// frozen perfection coins in mined gems. mined = mined shafts, excluded + unpriced left out
+	public PristineCoins pristine(List<JournalEntry> mined, double perCorpse) {
+		return PristineCoins.of(mined, this::counted, perCorpse);
+	}
+
 	// bazaar tax taken off what came in, taxed = breakdown of the same lists. 0 = no tax line
 	public double tax(List<JournalEntry> entries, List<MiningEntry> mining, MoneyStats taxed) {
 		Valuer untaxed = valuer.untaxed();
