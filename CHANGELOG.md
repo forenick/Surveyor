@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.28.4-alpha.16
+- HUD all-time Coins, Outside coins and Drops now match the Stats tab.
+- Coins / h record needs 5 shafts that aren't excluded.
+- HUD Coins per shaft leaves shafts without a price out, like Stats.
+
 ### 0.28.4-alpha.15
 - No changes in game.
 

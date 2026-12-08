@@ -48,7 +48,7 @@ public record MoneyStats(Double coins, int valued, Map<Part, Double> parts, Map<
 	}
 
 	public Double perShaft() {
-		return coins == null || valued == 0 ? null : coins / valued;
+		return Worth.perShaft(coins, valued);
 	}
 
 	// shafts + outside

@@ -1,9 +1,12 @@
 package dev.skysurveyor.hud;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
@@ -43,14 +46,17 @@ public final class HudSums {
 	public record Money(Supplier<Valuer> valuer, Supplier<Valuer> fresh, Supplier<Excluded> excluded) {
 	}
 
-	// worth = SessionMoney.allTime, coins null = no prices or not summed yet. lines null = not summed yet
-	// shafts + mining = entries summed so far
-	public record AllTime(Worth worth, int shafts, int mining, DropList.Lines shaftLines, DropList.Lines outsideLines) {
-		public static final AllTime NONE = new AllTime(Worth.NONE, 0, 0, null, null);
+	// worth = SessionMoney.allTime of the saved entries, coins null = no prices or not summed yet. lines null = not summed yet
+	// shafts + mining = entries summed so far. withShaft = their sessions w/ a shaft
+	// waiting = summed mining of sessions w/o a shaft (yet), not in worth
+	public record AllTime(Worth worth, int shafts, int mining, Set<Long> withShaft, List<MiningEntry> waiting, DropList.Lines shaftLines,
+			DropList.Lines outsideLines) {
+		public static final AllTime NONE = new AllTime(Worth.NONE, 0, 0, Set.of(), List.of(), null, null);
 
+		// added was summed on top of this, so its sessions + waiting are the new ones
 		AllTime plus(AllTime added) {
-			return new AllTime(worth.plus(added.worth), shafts + added.shafts, mining + added.mining, plusLines(shaftLines, added.shaftLines),
-					plusLines(outsideLines, added.outsideLines));
+			return new AllTime(worth.plus(added.worth), shafts + added.shafts, mining + added.mining, added.withShaft, added.waiting,
+					plusLines(shaftLines, added.shaftLines), plusLines(outsideLines, added.outsideLines));
 		}
 
 		// in the money
@@ -117,7 +123,8 @@ public final class HudSums {
 		if (!submit("all-time coins", () -> sum(shafts, mining, changes), (result, error) -> {
 			pending = false;
 			// marked done on error too, else it retries every refresh
-			allTime = error == null ? result : new AllTime(allTime.worth, shafts.size(), mining.size(), allTime.shaftLines, allTime.outsideLines);
+			allTime = error == null ? result
+					: new AllTime(allTime.worth, shafts.size(), mining.size(), allTime.withShaft, allTime.waiting, allTime.shaftLines, allTime.outsideLines);
 			at = changes;
 			firstShaft = shafts.isEmpty() ? null : shafts.getFirst();
 			firstMining = mining.isEmpty() ? null : mining.getFirst();
@@ -134,8 +141,11 @@ public final class HudSums {
 		if (allTime.shafts >= shafts && allTime.mining >= mining) return;
 		List<JournalEntry> newShafts = allTime.shafts < shafts ? journal.from().apply(allTime.shafts) : List.of();
 		List<MiningEntry> newMining = allTime.mining < mining ? journal.miningFrom().apply(allTime.mining) : List.of();
-		allTime = allTime.plus(sum(newShafts, newMining, money.valuer().get(), money.excluded().get(), new IdentityHashMap<>(),
-				new IdentityHashMap<>()));
+		// waiting first, a sessions first shaft brings its earlier mining in
+		List<MiningEntry> candidates = new ArrayList<>(allTime.waiting);
+		candidates.addAll(newMining);
+		allTime = allTime.plus(sum(newShafts, candidates, newMining.size(), allTime.withShaft, money.valuer().get(), money.excluded().get(),
+				new IdentityHashMap<>(), new IdentityHashMap<>()));
 	}
 
 	// io thread
@@ -143,13 +153,17 @@ public final class HudSums {
 		nets.clear();
 		outsideNets.clear();
 		valuedAt = changes;
-		return sum(shafts, mining, money.fresh().get(), money.excluded().get(), nets, outsideNets);
+		return sum(shafts, mining, mining.size(), Set.of(), money.fresh().get(), money.excluded().get(), nets, outsideNets);
 	}
 
 	// each entry valued once, its net kept in nets + outside, the worth sums those
-	private static AllTime sum(List<JournalEntry> shafts, List<MiningEntry> mining, Valuer valuer, Excluded excluded,
+	// count = how many of mining are new (the rest waited), before = withShaft so far
+	private static AllTime sum(List<JournalEntry> shafts, List<MiningEntry> mining, int count, Set<Long> before, Valuer valuer, Excluded excluded,
 			Map<JournalEntry, Double> nets, Map<MiningEntry, Double> outside) {
 		SessionMoney money = new SessionMoney(Valuer.ofNets(nets::get, outside::get), excluded);
+		Set<Long> withShaft = new HashSet<>(before);
+		withShaft.addAll(SessionMoney.withShaft(shafts));
+		List<MiningEntry> counted = SessionMoney.allTimeMining(mining, withShaft);
 		DropList.Lines shaftLines = new DropList.Lines();
 		for (JournalEntry entry : money.inMoney(shafts)) {
 			ShaftValue v = valuer.value(entry);
@@ -157,12 +171,14 @@ public final class HudSums {
 			shaftLines.shaft(v);
 		}
 		DropList.Lines outsideLines = new DropList.Lines();
-		for (MiningEntry entry : money.allTimeMining(mining)) {
+		for (MiningEntry entry : counted) {
 			List<ShaftValue.Line> l = valuer.lines(entry);
 			outside.put(entry, total(l));
 			outsideLines.outside(l);
 		}
-		return new AllTime(money.allTime(shafts, mining), shafts.size(), mining.size(), shaftLines.summed(), outsideLines.summed());
+		List<MiningEntry> waiting = counted.size() == mining.size() ? List.of() : mining.stream().filter(entry -> !withShaft.contains(entry.sessionId())).toList();
+		return new AllTime(money.allTime(shafts, mining, withShaft), shafts.size(), count, Set.copyOf(withShaft), waiting, shaftLines.summed(),
+				outsideLines.summed());
 	}
 
 	// session drops: shafts in the money, the one ur in, mined outside
@@ -173,6 +189,15 @@ public final class HudSums {
 		if (inside != null) in.shaft(inside);
 		for (MiningEntry entry : mining) in.outside(valuer.lines(entry));
 		return in;
+	}
+
+	// all-time drops: saved = the summed lines, + the shaft ur in (live null = no prices) + SessionMoney.runningMining
+	static DropList.Lines allTimeLines(Valuer valuer, DropList.Lines saved, boolean inShaft, ShaftValue live, List<MiningEntry> running) {
+		DropList.Lines in = inShaft ? saved.plus(new DropList.Lines().shaft(live)) : saved;
+		if (running.isEmpty()) return in;
+		DropList.Lines mined = new DropList.Lines();
+		for (MiningEntry entry : running) mined.outside(valuer.lines(entry));
+		return in.plus(mined);
 	}
 
 	private static Double total(List<ShaftValue.Line> lines) {

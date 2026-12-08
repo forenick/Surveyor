@@ -178,6 +178,34 @@ class HudSumsTest {
 		assertEquals(all.items().size(), added.items().size());
 	}
 
+	// mining before a sessions first shaft waits, comes in w/ that shaft (alpha.16)
+	@Test
+	void miningWaitsForItsSessionsFirstShaft() {
+		long last = mining.getLast().sessionId();
+		List<JournalEntry> before = entries.stream().filter(e -> e.sessionId() != last).toList();
+		List<JournalEntry> its = entries.stream().filter(e -> e.sessionId() == last).toList();
+		List<MiningEntry> itsMining = mining.stream().filter(m -> m.sessionId() == last).toList();
+		assertFalse(its.isEmpty());
+		assertFalse(itsMining.isEmpty());
+		FakeJournal journal = new FakeJournal();
+		journal.shafts.addAll(before);
+		HudSums sums = new HudSums(journal.sums(), new FakeMoney().sums(), Runnable::run, Runnable::run);
+		sums.update(1);
+		Double outside = sums.allTime().worth().outside();
+		journal.outside.addAll(mining);
+		sums.update(1);
+		assertEquals(outside, sums.allTime().worth().outside(), "no shaft yet, not saved all time");
+		assertEquals(itsMining, sums.allTime().waiting());
+		journal.shafts.addAll(its);
+		sums.update(1);
+		assertEquals(List.of(), sums.allTime().waiting());
+		assertEquals(sum(mining, m -> outsideTotal(m, MoneySettings.DEFAULTS)), sums.allTime().worth().outside(), 1e-3);
+		assertEquals(mining.size(), sums.allTime().mining());
+		DropList.Lines outsideLines = new DropList.Lines();
+		for (MiningEntry entry : mining) outsideLines.outside(linesOf(entry, MoneySettings.DEFAULTS));
+		assertEquals(outsideLines.summed().list(false, PATTERNS).total(), sums.allTime().outsideLines().list(false, PATTERNS).total(), 1e-3);
+	}
+
 	@Test
 	void journalLoadedInFrontSumsAgain() {
 		FakeJournal journal = new FakeJournal();

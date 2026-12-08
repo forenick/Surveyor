@@ -31,7 +31,7 @@ mined shaftCoins=- valued=0
 hud allTime shaftCoins=0.0 outside=- coins=0.0 shafts=4 perShaft=0.0
 pb shaft_coins value=0.0 shaft=1794413874264 session=-
 pb session_coins value=0.0 shaft=- session=1794413789542
-pb session_coin_rate value=0.0 shaft=- session=1794413789542
+pb session_coin_rate value=- shaft=- session=-
 pb shaft_coins_jasp value=- shaft=- session=-
 pb session_coins_jasp value=- shaft=- session=-
 pb session_coin_rate_jasp value=- shaft=- session=-

@@ -424,6 +424,9 @@ final class PbPanel {
 	private static String builderHint(Def def) {
 		Stat stat = def.type();
 		if (stat.per() == Per.STREAK) return "Shafts since your last one, and your longest run without one";
+		if (stat == Stat.SESSION_COIN_RATE) {
+			return "Sessions with " + JournalStats.MIN_SHAFTS_FOR_RATE_RECORD + "+ shafts that aren't excluded";
+		}
 		if (stat.isRate()) {
 			return "Sessions with " + JournalStats.MIN_SHAFTS_FOR_RATE_RECORD + "+ shafts only";
 		}

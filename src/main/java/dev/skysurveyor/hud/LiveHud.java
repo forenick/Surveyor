@@ -69,6 +69,7 @@ import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.money.DropList;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.money.MoneyStats;
+import dev.skysurveyor.money.SessionMoney;
 import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.screen.ModScreen;
 import dev.skysurveyor.settings.LiveSettings;
@@ -494,12 +495,12 @@ public final class LiveHud {
 		if (wantAllTime) {
 			DropList.Lines shafts = sums.allTime().shaftLines();
 			DropList.Lines outside = sums.allTime().outsideLines();
-			// shaft ur in counts like in all-time coins
+			// shaft ur in + the running sessions mining count like in all-time coins
 			if (shafts != null && outside != null) {
+				List<MiningEntry> running = SessionMoney.runningMining(sessionEntries, sessionMining);
 				data.drops(HudValue.Range.ALL_TIME, allTimeDrops.get(() -> {
-					DropList.Lines in = shafts.plus(outside);
-					return list(shaft == null ? in : in.plus(new DropList.Lines().shaft(live)));
-				}, shafts, outside, shaft, live, changes));
+					return list(HudSums.allTimeLines(money.valuer(), shafts.plus(outside), shaft != null, live, running));
+				}, shafts, outside, shaft, live, running, changes));
 			}
 		}
 	}

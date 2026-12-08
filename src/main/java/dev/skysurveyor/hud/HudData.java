@@ -344,11 +344,11 @@ public final class HudData {
 	// session + allTime = SessionMoney worths, both w/ the shaft ur in
 	public record Money(Double shaft, Worth session, Worth allTime) {
 		// running session up to now. start null = none yet, inside = own coins of the shaft ur in, null = not in one
-		// allTime = saved entries only (HudSums)
+		// allTime = saved entries only (HudSums), the running session goes on top
 		public static Money live(SessionMoney money, Long start, List<JournalEntry> saved, List<MiningEntry> mining, List<BreakEntry> breaks,
 				long now, Double inside, Double shaft, Worth allTime) {
 			Worth session = money.live(start == null ? now : start, saved, mining, breaks, now, inside);
-			return new Money(shaft, session, allTime.plus(new Worth(null, null, inside, 0, 0, 0, 0, 0)));
+			return new Money(shaft, session, money.allTime(allTime, saved, mining, inside));
 		}
 	}
 
@@ -362,13 +362,9 @@ public final class HudData {
 		real(HudValue.OUTSIDE_COINS, Range.ALL_TIME, allTime.outside());
 		real(HudValue.COINS, Range.PER_HOUR, session.perHour());
 		real(HudValue.OUTSIDE_COINS, Range.PER_HOUR, session.outsidePerHour());
-		// shafts only, over shafts in the money. slice 5 unifies it
-		if (session.shafts() != null && session.counted() > 0) {
-			put(HudValue.COINS_PER_SHAFT, Range.SESSION, session.shafts() / session.counted());
-		}
-		if (allTime.shafts() != null && allTime.counted() > 0) {
-			put(HudValue.COINS_PER_SHAFT, Range.ALL_TIME, allTime.shafts() / allTime.counted());
-		}
+		// shafts only
+		put(HudValue.COINS_PER_SHAFT, Range.SESSION, session.perShaft());
+		put(HudValue.COINS_PER_SHAFT, Range.ALL_TIME, allTime.perShaft());
 		return this;
 	}
 

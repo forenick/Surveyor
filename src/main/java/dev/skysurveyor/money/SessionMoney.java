@@ -1,7 +1,9 @@
 package dev.skysurveyor.money;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.Breaks;
@@ -57,15 +59,37 @@ public final class SessionMoney {
 		return entries.stream().filter(entry -> !excluded.has(entry)).toList();
 	}
 
-	// hud all time, the one rule slice 5 swaps for what stats shows + the running session:
-	// every shaft in the money + every mining entry, also from sessions w/o a shaft. no times
+	// hud all time = what stats shows + the running session (live below)
+	// saved: shafts in the money + mining of sessions w/ a shaft. no times
 	public Worth allTime(List<JournalEntry> shafts, List<MiningEntry> mining) {
-		return coins(shafts, allTimeMining(mining), null, 0, 0);
+		return allTime(shafts, mining, withShaft(shafts));
 	}
 
-	// its mining, the drops line takes the same
-	public List<MiningEntry> allTimeMining(List<MiningEntry> mining) {
-		return mining;
+	// withShaft = sessions w/ a saved shaft, shafts may be only the new ones
+	public Worth allTime(List<JournalEntry> shafts, List<MiningEntry> mining, Set<Long> withShaft) {
+		return coins(shafts, allTimeMining(mining, withShaft), null, 0, 0);
+	}
+
+	// + the running session. saved = allTime of the saved entries, running = its saved shafts + mining
+	// its mining isnt in saved till it has a saved shaft, so it counts here
+	public Worth allTime(Worth saved, List<JournalEntry> running, List<MiningEntry> runningMining, Double inside) {
+		return saved.plus(coins(List.of(), runningMining(running, runningMining), inside, 0, 0));
+	}
+
+	public static Set<Long> withShaft(List<JournalEntry> shafts) {
+		Set<Long> sessions = new HashSet<>();
+		for (JournalEntry entry : shafts) sessions.add(entry.sessionId());
+		return sessions;
+	}
+
+	// the mining all time counts, the drops line takes the same
+	public static List<MiningEntry> allTimeMining(List<MiningEntry> mining, Set<Long> withShaft) {
+		return mining.stream().filter(entry -> withShaft.contains(entry.sessionId())).toList();
+	}
+
+	// the running sessions mining all time adds live
+	public static List<MiningEntry> runningMining(List<JournalEntry> running, List<MiningEntry> mining) {
+		return running.isEmpty() ? mining : List.of();
 	}
 
 	// by part, item, corpse + shaft type. lists in the callers order

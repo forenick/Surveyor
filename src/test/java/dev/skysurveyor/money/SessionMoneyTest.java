@@ -356,21 +356,79 @@ class SessionMoneyTest {
 		assertEquals(59_090_000 * 6.0, worth.perHour(), 1e-3);
 	}
 
-	// hud all time till slice 5: mining of a session w/o a shaft counts too, no times
+	// hud all time = what stats shows: a saved session w/o a shaft doesnt count
 	@Test
-	void hudAllTimeCountsEveryMiningEntry() {
+	void hudAllTimeIsWhatStatsShows() {
 		SessionSummary session = hour(List.of());
-		MiningEntry noShaft = outside(START + 10 * 3_600_000L, START + 10 * 3_600_000L + 60_000, 2_000_000);
+		long later = START + 10 * 3_600_000L;
+		MiningEntry noShaft = outside(later, later + 60_000, 2_000_000);
 		List<MiningEntry> mining = List.of(session.mining().get(0), session.mining().get(1), noShaft);
 		SessionMoney money = new SessionMoney(nets, Excluded.of(Set.of(jade.enteredAt())));
 		Worth worth = money.allTime(session.entries(), mining);
 		assertEquals(30_000_000, worth.shafts(), 1e-6);
-		assertEquals(27_780_000, worth.outside(), 1e-6);
+		assertEquals(25_780_000, worth.outside(), 1e-6);
 		assertEquals(1, worth.counted());
 		assertEquals(1, worth.excluded());
 		assertEquals(0, worth.rateMillis());
 		assertEquals(List.of(jasper), money.inMoney(session.entries()));
-		assertEquals(mining, money.allTimeMining(mining));
+		assertEquals(session.mining(), SessionMoney.allTimeMining(mining, SessionMoney.withShaft(session.entries())));
+		Worth stats = money.of(JournalStats.sessions(session.entries(), mining, List.of()));
+		assertEquals(stats.coins(), worth.coins(), 1e-6);
+		assertEquals(stats.outside(), worth.outside(), 1e-6);
+	}
+
+	// running w/o a shaft counts live, its mining stays once it has one
+	@Test
+	void hudAllTimeRunningSession() {
+		SessionSummary session = hour(List.of());
+		long later = START + 10 * 3_600_000L;
+		MiningEntry first = outside(later, later + 60_000, 2_000_000);
+		List<MiningEntry> mining = List.of(session.mining().get(0), session.mining().get(1), first);
+		SessionMoney money = new SessionMoney(nets, Excluded.NONE);
+		Worth saved = money.allTime(session.entries(), mining);
+		assertEquals(25_780_000, saved.outside(), 1e-6);
+
+		// no shaft yet
+		Worth live = money.allTime(saved, List.of(), List.of(first), null);
+		assertEquals(27_780_000, live.outside(), 1e-6);
+		assertEquals(83_360_000, live.coins(), 1e-6);
+		assertEquals(2, live.counted());
+
+		// inside its first shaft, not saved yet
+		Worth inside = money.allTime(saved, List.of(), List.of(first), 4_000_000.0);
+		assertEquals(87_360_000, inside.coins(), 1e-6);
+
+		// saved: its mining now in the saved part, not twice
+		JournalEntry shaft = shaft(later, "JADE_1", later + 120_000, 300_000, 4_000_000.0);
+		List<JournalEntry> shafts = List.of(jasper, jade, shaft);
+		Worth after = money.allTime(money.allTime(shafts, mining), List.of(shaft), List.of(first), null);
+		assertEquals(27_780_000, after.outside(), 1e-6);
+		assertEquals(87_360_000, after.coins(), 1e-6);
+		assertEquals(3, after.counted());
+		assertEquals(after.coins(), money.of(JournalStats.sessions(shafts, mining, List.of())).coins(), 1e-6);
+
+		// that session ends w/o a shaft: gone
+		assertEquals(saved.coins(), money.allTime(saved, List.of(), List.of(), null).coins(), 1e-6);
+	}
+
+	// shaft coins over shafts in the money w/ a value
+	@Test
+	void perShaftOneRule() {
+		JournalEntry a = shaft(START, "JASP_1", START + 60_000, 60_000, 30_000_000.0);
+		JournalEntry b = shaft(START, "JADE_1", START + 180_000, 60_000, 20_000_000.0);
+		JournalEntry unpriced = shaft(START, "RUBY_1", START + 300_000, 60_000, null);
+		JournalEntry out = shaft(START, "OPAL_1", START + 420_000, 60_000, 90_000_000.0);
+		SessionSummary session = JournalStats.sessions(List.of(a, b, unpriced, out), List.of(), List.of()).getFirst();
+		Valuer full = Valuer.of(shafts::get, m -> null);
+		SessionMoney money = new SessionMoney(full, Excluded.of(Set.of(out.enteredAt())));
+		Worth worth = money.of(session);
+		assertEquals(3, worth.counted());
+		assertEquals(2, worth.valued());
+		assertEquals(25_000_000, worth.perShaft(), 1e-6);
+		assertEquals(worth.perShaft(), money.breakdown(session).perShaft(), 1e-6);
+		assertEquals(25_000_000, money.allTime(session.entries(), List.of()).perShaft(), 1e-6);
+		assertNull(new SessionMoney(nets, Excluded.of(Set.of(a.enteredAt(), b.enteredAt(), out.enteredAt()))).of(session).perShaft());
+		assertNull(Worth.NONE.perShaft());
 	}
 
 	// real journal, saved prices only (0.28.0-alpha.4), from ExcludedTest
@@ -488,7 +546,7 @@ class SessionMoneyTest {
 		Double outsideCoins = null;
 		for (MiningEntry entry : session.mining()) outsideCoins = MoneyStats.plus(outsideCoins, REAL.total(entry));
 		Double total = MoneyStats.plus(shaftCoins, outsideCoins);
-		Double expected = session.shafts() < JournalStats.MIN_SHAFTS_FOR_RATE_RECORD ? null
+		Double expected = session.shafts() - 1 < JournalStats.MIN_SHAFTS_FOR_RATE_RECORD ? null
 				: JournalStats.perHour(total, session.rateMillis() - best.entry().durationMillis());
 		Double got = PersonalBests.best(rate, entries, List.of(session), less).value();
 		assertEquals(expected, got);

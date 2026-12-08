@@ -34,6 +34,7 @@ import dev.skysurveyor.settings.MoneySettings;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 // live hud money, numbers pinned on the code from before the hud asked SessionMoney (0.28.4-alpha.13)
+// all-time moved in alpha.16: mining of saved sessions w/o a shaft out (2,230,582.662 here), the running one counts
 // real shafts from the 0.28.0-alpha.4 save, saved prices only
 class HudLiveMoneyTest {
 	private static final TextPatterns PATTERNS = TextPatterns.defaults();
@@ -103,8 +104,8 @@ class HudLiveMoneyTest {
 						coins.worth()));
 		DropList session = HudSums.sessionLines(money, Valuer.of(HudLiveMoneyTest::value, HudLiveMoneyTest::lines), saved, live, sessionMining)
 				.list(false, PATTERNS);
-		DropList.Lines allIn = coins.shaftLines().plus(coins.outsideLines());
-		DropList allTime = (live == null ? allIn : allIn.plus(new DropList.Lines().shaft(live))).list(false, PATTERNS);
+		DropList allTime = HudSums.allTimeLines(Valuer.of(HudLiveMoneyTest::value, HudLiveMoneyTest::lines), coins.shaftLines().plus(coins.outsideLines()),
+				inside != null, live, SessionMoney.runningMining(saved, sessionMining)).list(false, PATTERNS);
 		return new Shown(data, session, allTime);
 	}
 
@@ -139,17 +140,17 @@ class HudLiveMoneyTest {
 
 	@Test
 	void savedShafts() {
-		pinned("coins=48007817.693 perHour=60468217.788 outside=9364040.722 outsidePerHour=11794471.837 perShaft=6440629.495 shaft=8947754.062 allTime=693876489.789 allTimeOutside=164542092.934 allTimePerShaft=2262112.807 drops=48007817.693/19 allTimeDrops=693876489.789/32", running(end() + 60_000, List.of(), Excluded.NONE));
+		pinned("coins=48007817.693 perHour=60468217.788 outside=9364040.722 outsidePerHour=11794471.837 perShaft=6440629.495 shaft=8947754.062 allTime=691645907.127 allTimeOutside=162311510.272 allTimePerShaft=2262112.807 drops=48007817.693/19 allTimeDrops=691645907.127/32", running(end() + 60_000, List.of(), Excluded.NONE));
 	}
 
 	@Test
 	void noShaftYet() {
 		List<MiningEntry> sessionMining = of(mining, NO_SHAFT);
 		long now = sessionMining.getLast().at() + 10 * 60_000;
-		pinned("coins=1187684.784 perHour=6170378.741 outside=1187684.784 outsidePerHour=6170378.741 perShaft=- shaft=- allTime=693876489.789 allTimeOutside=164542092.934 allTimePerShaft=2262112.807 drops=1187684.784/1 allTimeDrops=693876489.789/32", hud(NO_SHAFT, List.of(), sessionMining, List.of(), now, null, Excluded.NONE, entries, mining));
+		pinned("coins=1187684.784 perHour=6170378.741 outside=1187684.784 outsidePerHour=6170378.741 perShaft=- shaft=- allTime=692833591.911 allTimeOutside=163499195.056 allTimePerShaft=2262112.807 drops=1187684.784/1 allTimeDrops=692833591.911/32", hud(NO_SHAFT, List.of(), sessionMining, List.of(), now, null, Excluded.NONE, entries, mining));
 		// made up 5 min break before now, 3 min of it off
 		List<BreakEntry> pause = List.of(new BreakEntry(BreakEntry.VERSION, NO_SHAFT, now - 5 * 60_000, now));
-		pinned("coins=1187684.784 perHour=8335702.492 outside=1187684.784 outsidePerHour=8335702.492 perShaft=- shaft=- allTime=693876489.789 allTimeOutside=164542092.934 allTimePerShaft=2262112.807 drops=1187684.784/1 allTimeDrops=693876489.789/32", hud(NO_SHAFT, List.of(), sessionMining, pause, now, null, Excluded.NONE, entries, mining));
+		pinned("coins=1187684.784 perHour=8335702.492 outside=1187684.784 outsidePerHour=8335702.492 perShaft=- shaft=- allTime=692833591.911 allTimeOutside=163499195.056 allTimePerShaft=2262112.807 drops=1187684.784/1 allTimeDrops=692833591.911/32", hud(NO_SHAFT, List.of(), sessionMining, pause, now, null, Excluded.NONE, entries, mining));
 	}
 
 	@Test
@@ -160,7 +161,7 @@ class HudLiveMoneyTest {
 		List<MiningEntry> sessionMining = of(mining, RUNNING).stream().filter(e -> e.at() <= now).toList();
 		List<JournalEntry> all = entries.stream().filter(e -> e != inside).toList();
 		List<MiningEntry> allMining = mining.stream().filter(e -> e.sessionId() != RUNNING || e.at() <= now).toList();
-		pinned("coins=48007817.693 perHour=61764815.046 outside=9364040.722 outsidePerHour=12047376.262 perShaft=5939204.582 shaft=8947754.062 allTime=693876489.789 allTimeOutside=164542092.934 allTimePerShaft=2233419.068 drops=48007817.693/19 allTimeDrops=693876489.789/32", hud(RUNNING, session.subList(0, session.size() - 1), sessionMining, of(breaks, RUNNING), now, inside, Excluded.NONE, all,
+		pinned("coins=48007817.693 perHour=61764815.046 outside=9364040.722 outsidePerHour=12047376.262 perShaft=5939204.582 shaft=8947754.062 allTime=691645907.127 allTimeOutside=162311510.272 allTimePerShaft=2233419.068 drops=48007817.693/19 allTimeDrops=691645907.127/32", hud(RUNNING, session.subList(0, session.size() - 1), sessionMining, of(breaks, RUNNING), now, inside, Excluded.NONE, all,
 				allMining));
 	}
 
@@ -168,22 +169,22 @@ class HudLiveMoneyTest {
 	void excludedShaft() {
 		JournalEntry second = of(entries, RUNNING).get(1);
 		Excluded excluded = Excluded.of(Set.of(second.enteredAt()));
-		pinned("coins=47334271.777 perHour=60385102.750 outside=9364040.722 outsidePerHour=11794471.837 perShaft=7594046.211 shaft=8947754.062 allTime=693202943.872 allTimeOutside=164542092.934 allTimePerShaft=2268930.691 drops=47334271.777/19 allTimeDrops=693202943.872/32", running(end() + 60_000, List.of(), excluded));
+		pinned("coins=47334271.777 perHour=60385102.750 outside=9364040.722 outsidePerHour=11794471.837 perShaft=7594046.211 shaft=8947754.062 allTime=690972361.211 allTimeOutside=162311510.272 allTimePerShaft=2268930.691 drops=47334271.777/19 allTimeDrops=690972361.211/32", running(end() + 60_000, List.of(), excluded));
 		// made up pause inside it, counts once
 		long quarter = second.durationMillis() / 4;
 		BreakEntry pause = new BreakEntry(BreakEntry.VERSION, RUNNING, second.enteredAt() + quarter, second.enteredAt() + 3 * quarter, "manual");
-		pinned("coins=47334271.777 perHour=60385102.750 outside=9364040.722 outsidePerHour=11869680.903 perShaft=7594046.211 shaft=8947754.062 allTime=693202943.872 allTimeOutside=164542092.934 allTimePerShaft=2268930.691 drops=47334271.777/19 allTimeDrops=693202943.872/32", running(end() + 60_000, List.of(pause), excluded));
+		pinned("coins=47334271.777 perHour=60385102.750 outside=9364040.722 outsidePerHour=11869680.903 perShaft=7594046.211 shaft=8947754.062 allTime=690972361.211 allTimeOutside=162311510.272 allTimePerShaft=2268930.691 drops=47334271.777/19 allTimeDrops=690972361.211/32", running(end() + 60_000, List.of(pause), excluded));
 	}
 
 	@Test
 	void pauseGoingOn() {
 		long now = end() + 5 * 60_000;
-		pinned("coins=48007817.693 perHour=59224938.855 outside=9364040.722 outsidePerHour=11551967.280 perShaft=6440629.495 shaft=8947754.062 allTime=693876489.789 allTimeOutside=164542092.934 allTimePerShaft=2262112.807 drops=48007817.693/19 allTimeDrops=693876489.789/32", running(now, List.of(new BreakEntry(BreakEntry.VERSION, RUNNING, now - 3 * 60_000, now, "manual")), Excluded.NONE));
+		pinned("coins=48007817.693 perHour=59224938.855 outside=9364040.722 outsidePerHour=11551967.280 perShaft=6440629.495 shaft=8947754.062 allTime=691645907.127 allTimeOutside=162311510.272 allTimePerShaft=2262112.807 drops=48007817.693/19 allTimeDrops=691645907.127/32", running(now, List.of(new BreakEntry(BreakEntry.VERSION, RUNNING, now - 3 * 60_000, now, "manual")), Excluded.NONE));
 	}
 
 	@Test
 	void breakOverTwoMinutes() {
 		long now = end() + 20 * 60_000;
-		pinned("coins=48007817.693 perHour=59224938.855 outside=9364040.722 outsidePerHour=11551967.280 perShaft=6440629.495 shaft=8947754.062 allTime=693876489.789 allTimeOutside=164542092.934 allTimePerShaft=2262112.807 drops=48007817.693/19 allTimeDrops=693876489.789/32", running(now, List.of(new BreakEntry(BreakEntry.VERSION, RUNNING, end(), now)), Excluded.NONE));
+		pinned("coins=48007817.693 perHour=59224938.855 outside=9364040.722 outsidePerHour=11551967.280 perShaft=6440629.495 shaft=8947754.062 allTime=691645907.127 allTimeOutside=162311510.272 allTimePerShaft=2262112.807 drops=48007817.693/19 allTimeDrops=691645907.127/32", running(now, List.of(new BreakEntry(BreakEntry.VERSION, RUNNING, end(), now)), Excluded.NONE));
 	}
 }

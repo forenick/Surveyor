@@ -26,6 +26,16 @@ public record Worth(Double shafts, Double outside, Double inside, int counted, i
 		return outside == null ? null : JournalStats.perHour(outside, rateMillis);
 	}
 
+	// shaft coins over shafts in the money w/ a value, the one per shaft rule
+	public Double perShaft() {
+		return perShaft(shafts, valued);
+	}
+
+	// breakdown too
+	static Double perShaft(Double shafts, int valued) {
+		return shafts == null || valued == 0 ? null : shafts / valued;
+	}
+
 	// excluded time inside taken off coins / h
 	public long excludedMillis() {
 		return rateMillis - moneyMillis;

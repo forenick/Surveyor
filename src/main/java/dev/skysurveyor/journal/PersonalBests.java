@@ -9,6 +9,7 @@ import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.mining.Efficiency;
 import dev.skysurveyor.money.SessionMoney;
+import dev.skysurveyor.money.Worth;
 
 public final class PersonalBests {
 	public enum Per {
@@ -245,14 +246,14 @@ public final class PersonalBests {
 	static Double sessionValue(Stat stat, SessionSummary session, String shaft, SessionMoney money) {
 		List<JournalEntry> counted = shaft == null ? session.entries() : session.entries().stream().filter(e -> matches(e, shaft)).toList();
 		if (counted.isEmpty()) return null;
-		// so 1 lucky spawn isnt a record
+		// so 1 lucky spawn isnt a record. every shaft of the session, any type
 		boolean rateOk = session.shafts() >= JournalStats.MIN_SHAFTS_FOR_RATE_RECORD;
 		return switch (stat) {
 			case SESSION_SHAFTS -> (double) counted.size();
 			case SESSION_RATE -> rateOk ? session.perHour(counted.size(), session.end()) : null;
 			// all = whole session w/ outside, a type = only those shafts over the whole time
 			case SESSION_COINS -> money.of(session, shaft).coins();
-			case SESSION_COIN_RATE -> rateOk ? money.of(session, shaft).perHour() : null;
+			case SESSION_COIN_RATE -> coinRate(session, shaft, money);
 			case SESSION_POWDER -> (double) counted.stream().mapToLong(JournalStats::powder).sum();
 			case SESSION_SPAWN -> {
 				long timed = counted.stream().filter(e -> e.searchMillis() != null).count();
@@ -261,6 +262,13 @@ public final class PersonalBests {
 			}
 			default -> null;
 		};
+	}
+
+	// needs 5 shafts in the money, any type
+	private static Double coinRate(SessionSummary session, String shaft, SessionMoney money) {
+		Worth all = money.of(session);
+		if (all.counted() < JournalStats.MIN_SHAFTS_FOR_RATE_RECORD) return null;
+		return (shaft == null ? all : money.of(session, shaft)).perHour();
 	}
 
 	// shafts before the first count too

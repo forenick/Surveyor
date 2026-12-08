@@ -86,7 +86,7 @@ corpse Umber corpses=9 loot=15204617.6 keys=-30826442.0
 corpse Tungsten corpses=7 loot=16214117.4 keys=-24066472.2
 corpse Vanguard corpses=1 loot=18388062.8 keys=-44509996.5
 mined shaftCoins=191568920.7 valued=15
-hud allTime shaftCoins=529334396.9 outside=164542092.9 coins=693876489.8 shafts=234 perShaft=2262112.8
+hud allTime shaftCoins=529334396.9 outside=162311510.3 coins=691645907.1 shafts=234 perShaft=2262112.8
 pb shaft_coins value=24076333.8 shaft=1794952013970 session=-
 pb session_coins value=69641538.1 shaft=- session=1795348806859
 pb session_coin_rate value=71380766.7 shaft=- session=1795731028463
@@ -182,11 +182,11 @@ corpse Umber corpses=8 loot=13685832.8 keys=-27179477.0
 corpse Tungsten corpses=6 loot=14627055.0 keys=-20721291.4
 corpse Vanguard corpses=1 loot=18388062.8 keys=-44509996.5
 mined shaftCoins=113842339.3 valued=9
-hud allTime shaftCoins=390838335.7 outside=164542092.9 coins=555380428.6 shafts=156 perShaft=2505373.9
+hud allTime shaftCoins=390838335.7 outside=162311510.3 coins=553149845.9 shafts=156 perShaft=2505373.9
 pb shaft_coins value=23994639.9 shaft=1795111466753 session=-
 pb session_coins value=49126284.7 shaft=- session=1794995582499
-pb session_coin_rate value=68189181.9 shaft=- session=1794770329994
+pb session_coin_rate value=59545608.3 shaft=- session=1794995582499
 pb shaft_coins_jasp value=23994639.9 shaft=1795111466753 session=-
 pb session_coins_jasp value=39295058.7 shaft=- session=1794754944760
-pb session_coin_rate_jasp value=58694201.7 shaft=- session=1794770329994
+pb session_coin_rate_jasp value=45246404.0 shaft=- session=1794995582499
 pb session_coins_lowest value=-26033480.6 shaft=- session=1794938624628

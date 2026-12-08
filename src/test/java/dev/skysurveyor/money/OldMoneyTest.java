@@ -82,7 +82,8 @@ class OldMoneyTest {
 			JsonObject view = SessionView.of(session, valuer, excluded, ZoneOffset.UTC).view().getAsJsonObject("session");
 			same(coins, number(view, "coins"), "report " + session.id());
 			same(worth.perHour(), number(view, "coinsPerHour"), "report / h " + session.id());
-			Double hudPerShaft = worth.shafts() != null && worth.counted() > 0 ? worth.shafts() / worth.counted() : null;
+			Double hudPerShaft = worth.perShaft();
+			same(hudPerShaft, tile.perShaft(), "per shaft " + session.id());
 			out.append(String.format(Locale.ROOT,
 					"session %d shafts=%d excluded=%d valued=%d shaftCoins=%s outside=%s coins=%s rateMillis=%d moneyMillis=%d perHour=%s outsidePerHour=%s perShaft=%s hudPerShaft=%s tax=%s%n",
 					session.id(), session.shafts(), worth.excluded(), worth.valued(), n(worth.shafts()), n(worth.outside()), n(coins), worth.rateMillis(),
@@ -113,10 +114,12 @@ class OldMoneyTest {
 		MoneyStats mined = money.breakdown(entries.stream().filter(Learner::mined).toList(), List.of());
 		out.append(String.format(Locale.ROOT, "mined shaftCoins=%s valued=%d%n", n(mined.coins()), mined.valued()));
 
-		// hud all-time, the hud's own rule till slice 5
+		// hud all-time = what stats shows (slice 5)
 		Worth hud = money.allTime(entries, mining);
+		same(all.coins(), hud.coins(), "hud all time");
+		same(all.outside(), hud.outside(), "hud all time outside");
 		out.append(String.format(Locale.ROOT, "hud allTime shaftCoins=%s outside=%s coins=%s shafts=%d perShaft=%s%n", n(hud.shafts()), n(hud.outside()),
-				n(hud.coins()), hud.counted(), n(hud.shafts() != null && hud.counted() > 0 ? hud.shafts() / hud.counted() : null)));
+				n(hud.coins()), hud.counted(), n(hud.perShaft())));
 
 		List<SessionSummary> newestFirst = JournalStats.sessions(entries, mining, breaks);
 		for (PersonalBests.Def def : PBS) {
