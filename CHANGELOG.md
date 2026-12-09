@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.6
+- Potatoes, Filets, Fiesta Flasks and Cold Resistance potions you use count as session costs.
+- Prices for Fiesta Flasks and Cold Resistance potions in Coins settings.
+
 ### 0.30.0-alpha.5
 - Settings for when a break, a new session and the Base Camp pause start.
 

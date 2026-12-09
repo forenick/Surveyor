@@ -350,8 +350,14 @@ public final class HudData {
 		// allTime = saved entries only (HudSums), the running session goes on top
 		public static Money live(SessionMoney money, Long start, List<JournalEntry> saved, List<MiningEntry> mining, List<BreakEntry> breaks,
 				long breakAfter, long now, Double inside, Double shaft, Worth allTime) {
+			return live(money, start, saved, mining, breaks, breakAfter, now, inside, shaft, allTime, Set.of());
+		}
+
+		// withShaft = saved sessions in allTime, for their consumables
+		public static Money live(SessionMoney money, Long start, List<JournalEntry> saved, List<MiningEntry> mining, List<BreakEntry> breaks,
+				long breakAfter, long now, Double inside, Double shaft, Worth allTime, Set<Long> withShaft) {
 			Worth session = money.live(start == null ? now : start, saved, mining, breaks, breakAfter, now, inside);
-			return new Money(shaft, session, money.allTime(allTime, saved, mining, inside));
+			return new Money(shaft, session, money.allTime(allTime, withShaft, start, saved, mining, inside));
 		}
 	}
 

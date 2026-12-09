@@ -281,7 +281,7 @@ class OldConfigTest {
 		assertFalse(summary.has("style"));
 	}
 
-	// a new install's file. auto-record on + 7 days since 0.28.0 (reports). 0.22.0-alpha.15 first start, key order + layout. new at the end: metalTier 0.23.0, ownMetal 0.24.0, charts 0.24.0-alpha.12, dev 0.26.0-alpha.3, entryTitle alpha.23, waypoints alpha.24, statsRange 0.27.0-alpha.39, pauseAtSpawn 0.28.0-alpha.7, effectAlert 0.28.4-alpha.2, deployableAlert alpha.3, holdBoostAlert 0.29.0-alpha.2, sounds alpha.3, readyTitle alpha.11, looks 0.29.0-christmas.1, groupNotMined 0.30.0-alpha.3, swapDrillAlert + swapDrillCold + sounds swapDrill 0.30.0-alpha.4, pauseSeconds + breakSeconds + sessionMinutes 0.30.0-alpha.5
+	// a new install's file. auto-record on + 7 days since 0.28.0 (reports). 0.22.0-alpha.15 first start, key order + layout. new at the end: metalTier 0.23.0, ownMetal 0.24.0, charts 0.24.0-alpha.12, dev 0.26.0-alpha.3, entryTitle alpha.23, waypoints alpha.24, statsRange 0.27.0-alpha.39, pauseAtSpawn 0.28.0-alpha.7, effectAlert 0.28.4-alpha.2, deployableAlert alpha.3, holdBoostAlert 0.29.0-alpha.2, sounds alpha.3, readyTitle alpha.11, looks 0.29.0-christmas.1, groupNotMined 0.30.0-alpha.3, swapDrillAlert + swapDrillCold + sounds swapDrill 0.30.0-alpha.4, pauseSeconds + breakSeconds + sessionMinutes 0.30.0-alpha.5, flaskPrice + coldPotionPrice 0.30.0-alpha.6
 	@Test
 	void newFileLooksTheSame(@TempDir Path tmp) throws Exception {
 		new ConfigFile(tmp).reloadIfChanged();
@@ -295,7 +295,9 @@ class OldConfigTest {
 				    "crystals": "perfect_minus_flawless",
 				    "ironman": false,
 				    "metalTier": "enchanted",
-				    "ownMetal": "insta_buy"
+				    "ownMetal": "insta_buy",
+				    "flaskPrice": 0.0,
+				    "coldPotionPrice": 0.0
 				  },
 				  "journal": {
 				    "byDay": false,
@@ -599,6 +601,25 @@ class OldConfigTest {
 		assertTrue(reloaded.get().mining().isSwapDrillAlert());
 		assertEquals(35, reloaded.get().mining().swapDrillCold());
 		assertEquals(50, new MiningSettings(null, null, null, null, null, null, null, 500).repaired().swapDrillCold(), "out of range = default");
+	}
+
+	// money as 0.30.0-alpha.5 wrote it, no typed consumable prices yet
+	@Test
+	void moneyWithoutTypedPrices(@TempDir Path tmp) throws Exception {
+		Path file = tmp.resolve("config.json");
+		Files.writeString(file, "{\n  \"money\": {\n    \"ownMetal\": \"dont_count\"\n  }\n}");
+		ConfigFile config = new ConfigFile(tmp);
+		config.reloadIfChanged();
+		MoneySettings money = config.get().money();
+		assertEquals(MoneySettings.OwnMetal.DONT_COUNT, money.ownMetal(), "same key as before the rename");
+		assertEquals(0, money.flask());
+		assertEquals(0, money.coldPotion());
+		config.save(ConfigSection.MONEY, money, money.withFlaskPrice(120_000).withOwnMetal(MoneySettings.OwnMetal.INSTA_BUY));
+		ConfigFile reloaded = new ConfigFile(tmp);
+		reloaded.reloadIfChanged();
+		assertEquals(120_000, reloaded.get().money().flask());
+		assertEquals(0, reloaded.get().money().coldPotion());
+		assertEquals(0, new MoneySettings(null, null, null, null, null, null, null, null, -5.0, Double.NaN).repaired().flask(), "odd = none");
 	}
 
 	// mining as 0.28.4-alpha.2 wrote it, no deployableAlert yet

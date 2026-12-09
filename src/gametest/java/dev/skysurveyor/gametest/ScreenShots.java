@@ -1591,7 +1591,7 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(10);
 		scrollIn(context, label("Ironman"), -60);
 		context.takeScreenshot("settings-money-bottom-scale2");
-		hover(context, label("Keys and campfires"), "Keys and campfires row");
+		hover(context, label("Keys, campfires and consumables"), "costs row");
 		shot(context, "settings-help-keys-scale2");
 		hover(context, label("Sell price"), "Sell price row");
 		shot(context, "settings-help-choice-scale2");

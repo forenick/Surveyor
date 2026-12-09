@@ -97,6 +97,8 @@ public final class SettingsList {
 	public static final String PITY_ALERT = "Pity stuck alert";
 	public static final String EFFECT_ALERT = "Effect ran out alert";
 	public static final String DEPLOYABLE_ALERT = "Deployable alert";
+	// saved key stays ownMetal
+	public static final String COSTS = "Keys, campfires and consumables";
 
 	// PriceRules: ironman skips these. old shafts still picks saved vs todays npc
 	// was "Your call" on the calculator page (review 12-03). typed map key stays
@@ -113,6 +115,8 @@ public final class SettingsList {
 	private static final double YELLOW_MAX = 1e9;
 
 	private static final Unused IRONMAN = new Unused(s -> s.money().isIronman(), "Not used while Ironman is on");
+	// typed prices fold under the costs row
+	private static final Unused NO_COSTS = new Unused(s -> s.money().isIronman() || s.money().ownMetal() == OwnMetal.DONT_COUNT, null, true);
 	private static final Unused NO_TOAST = new Unused(s -> !s.summary().show().toast(), "Not used while the toast is off", true);
 	private static final Unused NO_TITLE = new Unused(s -> !s.entryTitle().isShow(), "Not used while the entry title is off", true);
 	// fold only: old auto recordings still get deleted w/ it off
@@ -149,14 +153,20 @@ public final class SettingsList {
 											new Option<>(MetalTier.ENCHANTED, "Enchanted", "160 count as 1 Enchanted."),
 											new Option<>(MetalTier.RAW, "Tungsten or Umber", "As you mined it."),
 											new Option<>(MetalTier.REFINED, "Refined", "160 Enchanted count as 1 Refined.")),
-									s -> s.money().metalTier(), (s, v) -> s.withMoney(s.money().withMetalTier(v)), IRONMAN),
-							new Choice<>("Keys and campfires", "What your keys and campfires cost.", List.of(
+									s -> s.money().metalTier(), (s, v) -> s.withMoney(s.money().withMetalTier(v)), IRONMAN))),
+					new Section("Costs", List.of(
+							new Choice<>(COSTS, "What they cost you.", List.of(
 									new Option<>(OwnMetal.INSTA_BUY, "Insta-buy", "Bought on the Bazaar."),
 									new Option<>(OwnMetal.CRAFT, "Craft from your metal",
-											"Made from your own metal at your sell price."),
+											"Keys and campfires made from your own metal at your sell price."),
 									new Option<>(OwnMetal.DONT_COUNT, "Don't count",
 											"They cost nothing.")),
-									s -> s.money().ownMetal(), (s, v) -> s.withMoney(s.money().withOwnMetal(v)), IRONMAN))),
+									s -> s.money().ownMetal(), (s, v) -> s.withMoney(s.money().withOwnMetal(v)), IRONMAN),
+							new Number("Fiesta Flask", "No Bazaar or BIN price.", "Your price, 0 is not counted.", Number.COINS, 0,
+									MoneySettings.MAX_PRICE, s -> s.money().flask(), (s, v) -> s.withMoney(s.money().withFlaskPrice(v)), NO_COSTS),
+							new Number("Cold Resistance potion", "No Bazaar or BIN price.", "Your price, 0 is not counted.", Number.COINS, 0,
+									MoneySettings.MAX_PRICE, s -> s.money().coldPotion(), (s, v) -> s.withMoney(s.money().withColdPotionPrice(v)),
+									NO_COSTS))),
 					new Section("Old shafts", List.of(
 							new Choice<>("Prices for old shafts",
 									"Each shaft saves its prices when it ends.", List.of(
@@ -365,11 +375,12 @@ public final class SettingsList {
 	public static String info(Setting setting) {
 		return switch (setting.name()) {
 			case "Ironman" -> "Gems count as Fine, metal as Tungsten or Umber. Items with no NPC price show no coins. Keys and "
-					+ "campfires cost nothing.";
+					+ "campfires cost nothing, consumables their NPC price.";
 			case "Gemstone Crystals" -> "They can't be sold.";
 			case "Metal tier" -> "Metal from corpses keeps its own price.";
-			case "Keys and campfires" -> "Crafted: a Tungsten or Umber Key is 192 Enchanted Tungsten or Umber plus a Bejeweled Handle, "
-					+ "a campfire 160 Enchanted Umber plus 16 Match-Sticks. A Skeleton Key is always bought.";
+			case COSTS -> "A potato, Filet, potion or Flask you use costs the session it's used in, at its price then. Crafted: a "
+					+ "Tungsten or Umber Key is 192 Enchanted Tungsten or Umber plus a Bejeweled Handle, a campfire 160 Enchanted Umber plus 16 "
+					+ "Match-Sticks. A Skeleton Key is always bought.";
 			case "Mine or skip" -> "What mining the shaft makes over leaving, from the Calculator tab. Shows once your mining is tracked.";
 			case "Fossil waypoints" -> "Only in shafts whose fossil Surveyor knows. Gone once you mined most of it.";
 			case "Toast time" -> "Minecraft's Notification Time setting stretches it.";

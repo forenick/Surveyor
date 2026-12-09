@@ -199,7 +199,7 @@ class SettingsListTest {
 	void everyInfoNamesASetting() {
 		Set<String> all = new HashSet<>();
 		for (Category c : SettingsList.CATEGORIES) c.settings().forEach(s -> all.add(s.name()));
-		for (String name : List.of("Ironman", "Gemstone Crystals", "Metal tier", "Keys and campfires", "Mine or skip", "Fossil waypoints",
+		for (String name : List.of("Ironman", "Gemstone Crystals", "Metal tier", "Keys, campfires and consumables", "Mine or skip", "Fossil waypoints",
 				"Toast time", "Ready sound", "Ready title", "Hold your boost", "Pity stuck alert", "Effect ran out alert",
 				"Deployable alert", "Pause at Base Camp spawn", "Mining numbers from", "Yellow up to", "Badge place", "Make a report",
 				"Game logs folder", "Auto-log", "Keep game logs", "Log screens", "Debug overlay")) {
@@ -246,9 +246,15 @@ class SettingsListTest {
 		assertTrue(shown(SettingsList.DEV, Settings.DEFAULTS).contains("Keep game logs"));
 		// fold only, its old files still get deleted, so no dim
 		assertNull(named("Keep game logs").unused(off));
-		// coins never fold, ironman only dims
+		// coins: ironman only dims, but the typed prices fold w/ ironman or don't count
+		assertEquals(money().settings().size(), money().shown(Settings.DEFAULTS).size());
 		Settings ironman = Settings.DEFAULTS.withMoney(MoneySettings.DEFAULTS.withIronman(true));
-		assertEquals(money().settings().size(), money().shown(ironman).size());
+		Settings dontCount = Settings.DEFAULTS.withMoney(MoneySettings.DEFAULTS.withOwnMetal(MoneySettings.OwnMetal.DONT_COUNT));
+		for (Settings folded : List.of(ironman, dontCount)) {
+			List<String> names = money().shown(folded).stream().map(Setting::name).toList();
+			assertEquals(money().settings().size() - 2, names.size());
+			assertFalse(names.contains("Fiesta Flask") || names.contains("Cold Resistance potion"));
+		}
 	}
 
 	// a child sits right under its parent or another child

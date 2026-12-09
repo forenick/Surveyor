@@ -5,11 +5,13 @@ import java.util.regex.Matcher;
 
 import dev.skysurveyor.data.Ladder;
 import dev.skysurveyor.detection.TextPatterns;
+import dev.skysurveyor.effects.Consumable;
 import dev.skysurveyor.journal.GemYield;
 import dev.skysurveyor.journal.MetalYield;
 import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.settings.MoneySettings.Crystals;
 import dev.skysurveyor.settings.MoneySettings.GemTier;
+import dev.skysurveyor.settings.MoneySettings.OldShafts;
 import dev.skysurveyor.settings.MoneySettings.OwnMetal;
 import dev.skysurveyor.settings.MoneySettings.SellPrice;
 
@@ -76,9 +78,34 @@ public record PriceRules(ShaftValue.Prices prices, MoneySettings settings, ItemI
 	public Double buy(String id) {
 		if (settings.isIronman()) return 0.0;
 		if (id == null) return null;
-		ItemPrice price = prices.get(id);
+		return market(prices.get(id));
+	}
+
+	// insta-buy or lowest bin, no settings. null = none
+	public static Double market(ItemPrice price) {
 		if (price == null) return null;
 		return price.onBazaar() ? price.sellOffer() : price.lowestBin();
+	}
+
+	// one own use (design 0.30 s5). saved = market price then, prices null = none yet
+	// ironman: npc sell, 0 if none. no market price: the typed one, 0 = none. null = no price
+	public static Double consumable(Consumable consumable, Double saved, MoneySettings settings, ShaftValue.Prices prices) {
+		ItemPrice price = prices == null || consumable.priceId() == null ? null : prices.get(consumable.priceId());
+		if (settings.isIronman()) return price == null || price.npcSell() == null ? 0.0 : price.npcSell();
+		Double today = market(price);
+		Double market = settings.oldShafts() == OldShafts.TODAY && today != null || saved == null ? today : saved;
+		if (market != null) return market;
+		double typed = switch (consumable) {
+			case FIESTA_FLASK -> settings.flask();
+			case COLD_RESISTANCE -> settings.coldPotion();
+			default -> 0;
+		};
+		return typed > 0 ? typed : null;
+	}
+
+	// consumables left out, keys + campfires cost 0
+	public static boolean dontCount(MoneySettings settings) {
+		return !settings.isIronman() && settings.ownMetal() == OwnMetal.DONT_COUNT;
 	}
 
 	// craft = enchanted u could sell + bought handle

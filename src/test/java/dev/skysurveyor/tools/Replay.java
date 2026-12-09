@@ -335,6 +335,10 @@ public final class Replay {
 		effectsBefore = after;
 		effectsAt = now;
 		ranOut.onRanOut(effects.takeRanOut());
+		for (EffectTimers.Used use : effects.takeUsed()) {
+			boolean session = run != null && run.activeSession(now) != null;
+			line("consumables.jsonl: " + use.consumable().id() + " used" + (session ? "" : ", waits for the next session"));
+		}
 		boolean showing = ranOutAt != Long.MIN_VALUE && now - ranOutAt < AlertTitle.SHOW_MILLIS;
 		RanOutAlert.Alert alert = ranOut.tick(tracker.inMiningArea() || tracker.current() != null, true, after.keySet(), showing);
 		if (alert != null) {

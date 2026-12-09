@@ -188,7 +188,7 @@ public final class LiveHud {
 		this.settings = settings;
 		sums = new HudSums(new HudSums.Journal(journal::entryCount, journal::firstEntry, journal::entries, journal::miningCount,
 				journal::firstMining, journal::mining, journal::breakCount, journal::breaks),
-				new HudSums.Money(money::valuer, money::freshValuer, money::excluded), sumsIo,
+				new HudSums.Money(money::valuer, money::freshValuer, money::excluded, money::spend), sumsIo,
 				task -> Minecraft.getInstance().execute(task), () -> Surveyor.SETTINGS.get().journal().tracking().breakMillis());
 	}
 
@@ -392,7 +392,7 @@ public final class LiveHud {
 				metalTier)
 				.lastShaft(lastEntry, ShaftNames.defaults())
 				.money(HudData.Money.live(money.sessionMoney(), session == null ? null : session.id(), sessionEntries, sessionMining, breaks,
-						breakAfter, now, shaft != null ? shaftCoins : null, shaftCoins, coins.worth()))
+						breakAfter, now, shaft != null ? shaftCoins : null, shaftCoins, coins.worth(), coins.withShaft()))
 				.extra(extra(session, shaft, now, changes, wantPbs, metalTier, breaks))
 				.paused(journal.paused(now))
 				.onBreak(journal.onBreak(now))

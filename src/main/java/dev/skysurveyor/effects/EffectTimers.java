@@ -18,6 +18,8 @@ public final class EffectTimers {
 	static final long ENDING_MILLIS = 30_000;
 	// splash msg comes after the potion left ur hand. display choice, first guess
 	static final long BUFF_ITEM_MILLIS = 10_000;
+	// splash: BUFF! chat then the count drop, 0.1 s apart (12-08 log). one use. display choice
+	static final long SAME_USE_MILLIS = 2_000;
 	// smaller fixes ride w/ the next timed save
 	static final long SAVE_CHANGE_MILLIS = 2_000;
 	// suspend or a hang shouldnt eat the timers
@@ -36,6 +38,11 @@ public final class EffectTimers {
 	private int version;
 	// ran out since the last take, for the alert. not set by a load or a fix
 	private final List<Consumable> ranOut = new ArrayList<>();
+	// own uses since the last take, for consumables.jsonl. not the tab or a load
+	private final List<Used> used = new ArrayList<>();
+
+	public record Used(Consumable consumable, long at) {
+	}
 
 	private record Held(int slot, Consumable consumable, int count, EffectTime duration) {
 	}
@@ -185,8 +192,9 @@ public final class EffectTimers {
 	}
 
 	private void start(Consumable consumable, long millis, long now) {
-		startedAt.put(consumable, now);
+		Long before = startedAt.put(consumable, now);
 		set(consumable, millis);
+		if (before == null || now - before >= SAME_USE_MILLIS) used.add(new Used(consumable, now));
 	}
 
 	private void set(Consumable consumable, long millis) {
@@ -203,6 +211,14 @@ public final class EffectTimers {
 		if (ranOut.isEmpty()) return List.of();
 		List<Consumable> out = List.copyOf(ranOut);
 		ranOut.clear();
+		return out;
+	}
+
+	// held drop or splash, since the last call
+	public List<Used> takeUsed() {
+		if (used.isEmpty()) return List.of();
+		List<Used> out = List.copyOf(used);
+		used.clear();
 		return out;
 	}
 

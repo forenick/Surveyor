@@ -248,6 +248,10 @@ public class Surveyor implements ClientModInitializer {
 				() -> LIVE_JOURNAL.onTick(inMines())));
 		// after effects, flask reads them
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("journal tick", () -> LIVE_JOURNAL.tick(atSpawn(client), flaskRunning())));
+		// after the journal, a new session waits for no tick
+		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("consumables tick",
+				() -> MONEY.tickConsumables(runningSession(System.currentTimeMillis()), c -> EFFECTS.left(c) != null)));
+		EFFECTS.onUsed(use -> Guard.run("consumable used", () -> MONEY.used(use.consumable(), use.at(), runningSession(use.at()))));
 		HudRenderer.look(LOOKS);
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath(MOD_ID, "hud"),
 				(graphics, delta) -> Guard.run("hud render", () -> HUD.render(graphics, delta)));
@@ -442,6 +446,12 @@ public class Surveyor implements ClientModInitializer {
 		} catch (IOException e) {
 			LOGGER.error("Could not move the recordings folder, still using {}", DataFolder.logs(folder), e);
 		}
+	}
+
+	// null = none. client thread
+	private static Long runningSession(long now) {
+		Journal.Session session = JOURNAL.activeSession(now);
+		return session == null ? null : session.id();
 	}
 
 	// session start + end in the event log

@@ -4,10 +4,16 @@ import com.google.gson.annotations.SerializedName;
 
 // "money" in config.json, names never rename (docs/money-design.md)
 public record MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarTax, OldShafts oldShafts, Crystals crystals,
-		Boolean ironman, MetalTier metalTier, OwnMetal ownMetal) {
+		Boolean ironman, MetalTier metalTier, OwnMetal ownMetal, Double flaskPrice, Double coldPotionPrice) {
 	// nick 11-12, tax is his own rate. metal ones nick 11-14
+	// typed prices 0 = none, no market price for either (design 0.30 open q 3)
 	public static final MoneySettings DEFAULTS = new MoneySettings(SellPrice.INSTA_SELL, GemTier.FLAWLESS, 1.125,
-			OldShafts.THAT_DAY, Crystals.PERFECT_MINUS_FLAWLESS, false, MetalTier.ENCHANTED, OwnMetal.INSTA_BUY);
+			OldShafts.THAT_DAY, Crystals.PERFECT_MINUS_FLAWLESS, false, MetalTier.ENCHANTED, OwnMetal.INSTA_BUY, 0.0, 0.0);
+
+	public MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarTax, OldShafts oldShafts, Crystals crystals, Boolean ironman,
+			MetalTier metalTier, OwnMetal ownMetal) {
+		this(sellPrice, gemTier, bazaarTax, oldShafts, crystals, ironman, metalTier, ownMetal, 0.0, 0.0);
+	}
 
 	public enum SellPrice {
 		@SerializedName("insta_sell")
@@ -54,7 +60,7 @@ public record MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarT
 		}
 	}
 
-	// tungsten + umber keys and campfires
+	// tungsten + umber keys, campfires and consumables
 	public enum OwnMetal {
 		@SerializedName("insta_buy")
 		INSTA_BUY,
@@ -70,39 +76,63 @@ public record MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarT
 		return new MoneySettings(sellPrice == null ? DEFAULTS.sellPrice : sellPrice, gemTier == null ? DEFAULTS.gemTier : gemTier,
 				tax, oldShafts == null ? DEFAULTS.oldShafts : oldShafts, crystals == null ? DEFAULTS.crystals : crystals,
 				ironman == null ? DEFAULTS.ironman : ironman, metalTier == null ? DEFAULTS.metalTier : metalTier,
-				ownMetal == null ? DEFAULTS.ownMetal : ownMetal);
+				ownMetal == null ? DEFAULTS.ownMetal : ownMetal, typed(flaskPrice), typed(coldPotionPrice));
 	}
 
+	private static double typed(Double price) {
+		return price == null || !(price >= 0 && price <= MAX_PRICE) ? 0.0 : price;
+	}
+
+	// so a typo cant blow the sums up. display choice
+	public static final double MAX_PRICE = 1e9;
+
 	public MoneySettings withSellPrice(SellPrice value) {
-		return new MoneySettings(value, gemTier, bazaarTax, oldShafts, crystals, ironman, metalTier, ownMetal);
+		return new MoneySettings(value, gemTier, bazaarTax, oldShafts, crystals, ironman, metalTier, ownMetal, flaskPrice, coldPotionPrice);
 	}
 
 	public MoneySettings withBazaarTax(double value) {
-		return new MoneySettings(sellPrice, gemTier, value, oldShafts, crystals, ironman, metalTier, ownMetal);
+		return new MoneySettings(sellPrice, gemTier, value, oldShafts, crystals, ironman, metalTier, ownMetal, flaskPrice, coldPotionPrice);
 	}
 
 	public MoneySettings withOldShafts(OldShafts value) {
-		return new MoneySettings(sellPrice, gemTier, bazaarTax, value, crystals, ironman, metalTier, ownMetal);
+		return new MoneySettings(sellPrice, gemTier, bazaarTax, value, crystals, ironman, metalTier, ownMetal, flaskPrice, coldPotionPrice);
 	}
 
 	public MoneySettings withGemTier(GemTier tier) {
-		return new MoneySettings(sellPrice, tier, bazaarTax, oldShafts, crystals, ironman, metalTier, ownMetal);
+		return new MoneySettings(sellPrice, tier, bazaarTax, oldShafts, crystals, ironman, metalTier, ownMetal, flaskPrice, coldPotionPrice);
 	}
 
 	public MoneySettings withCrystals(Crystals value) {
-		return new MoneySettings(sellPrice, gemTier, bazaarTax, oldShafts, value, ironman, metalTier, ownMetal);
+		return new MoneySettings(sellPrice, gemTier, bazaarTax, oldShafts, value, ironman, metalTier, ownMetal, flaskPrice, coldPotionPrice);
 	}
 
 	public MoneySettings withIronman(boolean value) {
-		return new MoneySettings(sellPrice, gemTier, bazaarTax, oldShafts, crystals, value, metalTier, ownMetal);
+		return new MoneySettings(sellPrice, gemTier, bazaarTax, oldShafts, crystals, value, metalTier, ownMetal, flaskPrice, coldPotionPrice);
 	}
 
 	public MoneySettings withMetalTier(MetalTier value) {
-		return new MoneySettings(sellPrice, gemTier, bazaarTax, oldShafts, crystals, ironman, value, ownMetal);
+		return new MoneySettings(sellPrice, gemTier, bazaarTax, oldShafts, crystals, ironman, value, ownMetal, flaskPrice, coldPotionPrice);
 	}
 
 	public MoneySettings withOwnMetal(OwnMetal value) {
-		return new MoneySettings(sellPrice, gemTier, bazaarTax, oldShafts, crystals, ironman, metalTier, value);
+		return new MoneySettings(sellPrice, gemTier, bazaarTax, oldShafts, crystals, ironman, metalTier, value, flaskPrice, coldPotionPrice);
+	}
+
+	public MoneySettings withFlaskPrice(double value) {
+		return new MoneySettings(sellPrice, gemTier, bazaarTax, oldShafts, crystals, ironman, metalTier, ownMetal, value, coldPotionPrice);
+	}
+
+	public MoneySettings withColdPotionPrice(double value) {
+		return new MoneySettings(sellPrice, gemTier, bazaarTax, oldShafts, crystals, ironman, metalTier, ownMetal, flaskPrice, value);
+	}
+
+	// 0 = no price
+	public double flask() {
+		return flaskPrice == null ? 0 : flaskPrice;
+	}
+
+	public double coldPotion() {
+		return coldPotionPrice == null ? 0 : coldPotionPrice;
 	}
 
 	// flawless has no npc price

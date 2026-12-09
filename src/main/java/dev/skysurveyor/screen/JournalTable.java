@@ -166,7 +166,7 @@ final class JournalTable {
 			case "powder" -> List.of("Glacite Powder from shafts", "Corpse loot plus the bonus for leaving");
 			case "lapis" -> List.of("Lapis corpses looted");
 			case "coins" -> shafts ? List.of("Net coins from this shaft", "Keys and campfires taken off")
-					: List.of("Net coins from shafts and from mining outside them", "Keys and campfires taken off");
+					: List.of("Net coins from shafts and from mining outside them", "Keys, campfires and consumables taken off");
 			case "coinRate" -> List.of("Coins per hour, breaks left out", underRate);
 			case "number" -> List.of("The order you entered them in");
 			case "shaft" -> List.of("Type, then its layout: 1, 2 or crystal", "The details show the scoreboard's id");

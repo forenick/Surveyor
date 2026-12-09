@@ -1665,6 +1665,11 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 					outside.margins(Insets.left(INDENT));
 					detail.child(outside);
 				}
+				if (worth.spent() != null && Math.round(worth.spent()) != 0) {
+					FlowLayout spent = cardRow("Consumables", coinText(worth.spent()));
+					spent.margins(Insets.left(INDENT));
+					detail.child(spent);
+				}
 			}
 			default -> {
 			}
@@ -2276,7 +2281,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		MoneyData cached = moneyCache.get(key);
 		if (cached != null && cached.of() == data && cached.changes() == changes) return cached;
 		SessionMoney sessionMoney = Surveyor.MONEY.sessionMoney();
-		MoneyStats money = sessionMoney.breakdown(data.entries(), data.mining());
+		MoneyStats money = sessionMoney.breakdown(data.sessions(), data.entries(), data.mining());
 		List<Worth> worths = data.stats().oldestFirst().stream().map(sessionMoney::of).toList();
 		List<JournalEntry> minedEntries = data.entries().stream().filter(Learner::mined).toList();
 		MoneyStats mined = sessionMoney.breakdown(minedEntries, List.of());

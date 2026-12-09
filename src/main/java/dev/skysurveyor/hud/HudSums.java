@@ -31,6 +31,7 @@ import dev.skysurveyor.money.MiningValue;
 import dev.skysurveyor.money.MoneyStats;
 import dev.skysurveyor.money.SessionMoney;
 import dev.skysurveyor.money.ShaftValue;
+import dev.skysurveyor.money.Spend;
 import dev.skysurveyor.money.Valuer;
 import dev.skysurveyor.money.Worth;
 
@@ -45,7 +46,10 @@ public final class HudSums {
 
 	// valuer cached, client thread only. fresh uncached, any thread
 	// shaft own values, excluded ones are taken out here
-	public record Money(Supplier<Valuer> valuer, Supplier<Valuer> fresh, Supplier<Excluded> excluded) {
+	public record Money(Supplier<Valuer> valuer, Supplier<Valuer> fresh, Supplier<Excluded> excluded, Supplier<Spend> spend) {
+		public Money(Supplier<Valuer> valuer, Supplier<Valuer> fresh, Supplier<Excluded> excluded) {
+			this(valuer, fresh, excluded, () -> Spend.NONE);
+		}
 	}
 
 	// worth = SessionMoney.allTime of the saved entries, coins null = no prices or not summed yet. lines null = not summed yet
@@ -267,7 +271,8 @@ public final class HudSums {
 		Excluded excluded = money.excluded().get();
 		// nets kept between runs, a pb only needs those
 		Valuer fresh = money.fresh().get();
-		SessionMoney worth = new SessionMoney(Valuer.ofNets(entry -> net(fresh, entry), entry -> outsideNet(fresh, entry)), excluded);
+		SessionMoney worth = new SessionMoney(Valuer.ofNets(entry -> net(fresh, entry), entry -> outsideNet(fresh, entry)), excluded,
+				money.spend().get());
 		Map<String, PersonalBests.Result> results = new HashMap<>();
 		for (PersonalBests.Def def : list) results.put(PersonalBests.key(def), PersonalBests.best(def, all, sessions, worth));
 		return results;
