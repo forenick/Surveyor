@@ -51,6 +51,7 @@ import dev.skysurveyor.debug.PatternOverrides;
 import dev.skysurveyor.deployable.LiveDeployables;
 import dev.skysurveyor.detection.EventText;
 import dev.skysurveyor.detection.LiveTracker;
+import dev.skysurveyor.detection.ShaftEventWatch;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.effects.Consumable;
 import dev.skysurveyor.effects.LiveEffects;
@@ -106,6 +107,8 @@ public class Surveyor implements ClientModInitializer {
 
 	public static final ShaftRecorder RECORDER = new ShaftRecorder();
 	public static final LiveTracker TRACKER = new LiveTracker();
+	// {event}, client thread
+	public static final ShaftEventWatch SHAFT_EVENTS = new ShaftEventWatch(TextPatterns.defaults());
 	public static final LiveSettings SETTINGS = new LiveSettings();
 	public static final LiveMoney MONEY = new LiveMoney(SETTINGS);
 	// hooks only, readers ask JOURNAL
@@ -296,7 +299,11 @@ public class Surveyor implements ClientModInitializer {
 		// 1st, so live lines come before the journals
 		TRACKER.addListener(RECORDER::onLiveEvent);
 		TRACKER.addListener(LIVE_JOURNAL::onEvent);
+		TRACKER.addListener(event -> Guard.run("shaft event", () -> SHAFT_EVENTS.onEvent(event)));
+		TRACKER.addChatListener(legacy -> Guard.run("shaft event chat", () -> SHAFT_EVENTS.onChat(legacy, System.currentTimeMillis())));
+		TRACKER.onWorldChange(() -> Guard.run("shaft event world", () -> SHAFT_EVENTS.onWorldChange(System.currentTimeMillis())));
 		TRACKER.addListener(ENTRY_TITLE::onEvent);
+		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("entry title chat", () -> ENTRY_TITLE.tick(client)));
 		TRACKER.addListener(event -> Guard.run("ability event", () -> ABILITY.onEvent(event)));
 		MONEY.onElection(LIVE_JOURNAL::onElection);
 		TRACKER.addPollListener(poll -> LIVE_JOURNAL.onTabList(poll.tab()));

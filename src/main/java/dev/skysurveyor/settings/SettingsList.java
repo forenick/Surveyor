@@ -11,6 +11,7 @@ import dev.skysurveyor.settings.CalculatorSettings.KeyLoot;
 import dev.skysurveyor.settings.CalculatorSettings.MinedShafts;
 import dev.skysurveyor.settings.DevSettings.AutoRecord;
 import dev.skysurveyor.settings.DevSettings.KeepRecordings;
+import dev.skysurveyor.settings.EntryTitleSettings.ShowIn;
 import dev.skysurveyor.settings.LooksSettings.Accent;
 import dev.skysurveyor.settings.LooksSettings.Look;
 import dev.skysurveyor.settings.LooksSettings.Snow;
@@ -97,6 +98,9 @@ public final class SettingsList {
 	public static final String PITY_ALERT = "Pity stuck alert";
 	public static final String EFFECT_ALERT = "Effect ran out alert";
 	public static final String DEPLOYABLE_ALERT = "Deployable alert";
+	public static final String ENTRY_TITLE = "Entry title";
+	// Edit on its row opens EntryTitleScreen
+	public static final String ENTRY_TITLE_PANEL = "entryTitle";
 	public static final String PORTAL_WAYPOINT = "Portal waypoint";
 	// Edit on its row opens PortalScreen
 	public static final String PORTAL_PANEL = "portal";
@@ -178,9 +182,14 @@ public final class SettingsList {
 									s -> s.money().oldShafts(), (s, v) -> s.withMoney(s.money().withOldShafts(v))))))),
 			new Category(SHAFT, "In a shaft", "minecart", "What shows when you enter and leave a shaft.", List.of(
 					new Section("Entering", List.of(
-							new Toggle("Entry title", "A title with the shaft's type, corpses, fossil and Mayhem buff.",
-									"Type, corpses, fossil and Mayhem buff when you enter.", "No title.",
-									s -> s.entryTitle().isShow(), (s, v) -> s.withEntryTitle(s.entryTitle().withShow(v))),
+							new Toggle(ENTRY_TITLE, "Your shaft, its corpses and buffs when you enter.",
+									"Your shaft, its corpses and buffs when you enter.", "No title.",
+									s -> s.entryTitle().isShow(), (s, v) -> s.withEntryTitle(s.entryTitle().withShow(v)), null, null, null,
+									ENTRY_TITLE_PANEL, new Choice<>("Show in", "Where the entry title shows.",
+											List.of(new Option<>(ShowIn.TITLE, ShowIn.TITLE.label, ShowIn.TITLE.tip),
+													new Option<>(ShowIn.CHAT, ShowIn.CHAT.label, ShowIn.CHAT.tip),
+													new Option<>(ShowIn.BOTH, ShowIn.BOTH.label, ShowIn.BOTH.tip)),
+											s -> s.entryTitle().showIn(), (s, v) -> s.withEntryTitle(s.entryTitle().withShowIn(v)))),
 							new Number("Title time", "How long the title stays after its last line.", "After its last line.",
 									"s", EntryTitleSettings.MIN_SECONDS, EntryTitleSettings.MAX_SECONDS,
 									s -> s.entryTitle().seconds(), (s, v) -> s.withEntryTitle(s.entryTitle().withSeconds(v)), NO_TITLE),
@@ -388,6 +397,8 @@ public final class SettingsList {
 			case COSTS -> "A potato, Filet, potion or Flask you use costs the session it's used in, at its price then. Crafted: a "
 					+ "Tungsten or Umber Key is 192 Enchanted Tungsten or Umber plus a Bejeweled Handle, a campfire 160 Enchanted Umber plus 16 "
 					+ "Match-Sticks. A Skeleton Key is always bought.";
+			case ENTRY_TITLE -> "Edit picks a preset or writes your own lines with HUD values. A line whose values are all empty "
+					+ "doesn't show. The chat line is only on your screen.";
 			case "Mine or skip" -> "What mining the shaft makes over leaving, from the Calculator tab. Shows once your mining is tracked.";
 			case "Fossil waypoints" -> "Only in shafts whose fossil Surveyor knows. Gone once you mined most of it.";
 			case "Toast time" -> "Minecraft's Notification Time setting stretches it.";
@@ -426,7 +437,7 @@ public final class SettingsList {
 	public static Preview preview(Setting setting) {
 		return switch (setting.name()) {
 			case "Shaft summary", "Toast style", "Toast position", "Toast time" -> Preview.TOAST;
-			case "Entry title", "Title time", "Mine or skip" -> Preview.TITLE;
+			case ENTRY_TITLE, "Title time", "Mine or skip" -> Preview.TITLE;
 			case "Fossil waypoints" -> Preview.WAYPOINT;
 			case READY_TITLE -> Preview.READY;
 			case PITY_ALERT -> Preview.PITY;

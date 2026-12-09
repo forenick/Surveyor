@@ -31,6 +31,9 @@ mayhem                 ^MAYHEM! You received a (?:\p{Co} )?(?<buff>.+) buff from
 mayhem                 ^MAYHEM! Your (?<buff>.+) was buffed by your Mineshaft Mayhem perk!$
 mayhem                 ^MAYHEM! Your (?<buff>.+) was reduced from your Mineshaft Mayhem perk!$
 corpse.extra           ^MORE! You have spawned (?<count>\d+) additional Frozen Corpses?!$
+# shaft event banner, centred: FORTUNATE FREEZING, 2X POWDER, BETTER TOGETHER (20 shafts in the logs till 12-09)
+# mines events (GOBLIN RAID, BETTER TOGETHER) use it too, ShaftEventWatch tells them apart by time
+shaft.event            ^(?<name>[A-Z0-9][A-Z0-9 ']*[A-Z0-9]) STARTED!$
 cave_in                ^The mineshaft entrance has caved in\.\.\. it doesn't look like anyone else will be able to get in here\.$
 
 tab.corpses_header     ^Frozen Corpses:$

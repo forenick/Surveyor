@@ -1040,7 +1040,8 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 					+ (toggle.beside() == null ? 0 : font.width(toggle.beside().name()) + 4 + fieldWidth(toggle.beside()) + 4
 							+ (toggle.beside().unit().isEmpty() ? 0 : font.width(toggle.beside().unit()) + 6))
 					+ (AlertSound.ofSetting(toggle.name()) == null ? 0 : BUTTON + 2)
-					+ (toggle.panel() == null ? 0 : font.width(EDIT) + EDIT_PAD + 2);
+					+ (toggle.panel() == null ? 0 : font.width(EDIT) + EDIT_PAD + 2)
+					+ (toggle.pick() == null ? 0 : dropWidth(toggle.pick()) + 2);
 			case Action action -> font.width(action.button()) + 20;
 		};
 	}
@@ -1083,6 +1084,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	private void openPanel(String panel) {
 		flushTyped();
 		if (SettingsList.PORTAL_PANEL.equals(panel)) minecraft.gui.setScreen(new PortalScreen(this));
+		if (SettingsList.ENTRY_TITLE_PANEL.equals(panel)) minecraft.gui.setScreen(new EntryTitleScreen(this));
 	}
 
 	// screenshot test
@@ -1307,6 +1309,14 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 						edit.margins(Insets.right(2));
 						control.child(edit);
 					}
+					if (t.pick() != null) {
+						dropButton = PackButton.button(Component.literal(""), b -> dropdown.toggle(this, b, () -> dropdownList(b)));
+						dropButton.horizontalSizing(Sizing.fixed(dropWidth(t.pick())));
+						dropButton.verticalSizing(Sizing.fixed(BUTTON));
+						dropButton.margins(Insets.right(2));
+						tips.put(dropButton, split("§f" + t.pick().name() + "\n§8Default: " + t.pick().defaultText()));
+						control.child(dropButton);
+					}
 					toggle = new Switch(t.get().test(settings), true, on -> apply(s -> t.set().apply(s, on)));
 					tips.put(toggle, split("§f" + setting.name() + "\n§8Default: " + (t.get().test(Settings.DEFAULTS) ? "On" : "Off")));
 					control.child(toggle);
@@ -1322,7 +1332,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 
 		// under its button, above if no room. right edges line up
 		FlowLayout dropdownList(ButtonComponent anchor) {
-			Choice<?> choice = (Choice<?>) setting;
+			Choice<?> choice = setting instanceof Setting.Toggle t ? t.pick() : (Choice<?>) setting;
 			FlowLayout items = UIContainers.verticalFlow(Sizing.content(), Sizing.content());
 			listTips.clear();
 			int listWidth = Dropdown.width(anchor.width(), font, choice.options().stream().map(o -> o.label() + Dropdown.DEFAULT_TAG).toList())
@@ -1635,6 +1645,10 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 					toggle.on(t.get().test(settings));
 					toggle.active(active);
 					if (sideField != null) refreshSide(t.beside(), active);
+					if (t.pick() != null) {
+						refreshChoice(t.pick());
+						dropButton.active(active && t.get().test(settings));
+					}
 					if (speaker != null) {
 						SoundPick pick = SoundPick.parse(settings.sounds().pick(alertSound));
 						boolean silent = pick instanceof SoundPick.Silent || settings.sounds().volume(alertSound) == 0;

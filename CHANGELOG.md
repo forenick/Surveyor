@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.8
+- Entry title you can write yourself, with presets and values like corpses, Mayhem and the shaft event.
+- Entry title can show in chat instead of or next to the title.
+
 ### 0.30.0-alpha.7
 - Portal waypoint with its own line, box, beam and label, in Mining settings.
 

@@ -65,6 +65,7 @@ import dev.skysurveyor.debug.CrashPickup;
 import dev.skysurveyor.deployable.DeployableAlert;
 import dev.skysurveyor.effects.Consumable;
 import dev.skysurveyor.hud.EditHudScreen;
+import dev.skysurveyor.hud.EntryTemplate;
 import dev.skysurveyor.hud.HudLayout;
 import dev.skysurveyor.hud.HudRenderer;
 import dev.skysurveyor.hud.HudValue;
@@ -75,6 +76,7 @@ import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.ToastText;
 import dev.skysurveyor.looks.LiveLooks;
 import dev.skysurveyor.recorder.MarkKey;
+import dev.skysurveyor.screen.EntryTitleScreen;
 import dev.skysurveyor.screen.HoverFlow;
 import dev.skysurveyor.screen.JournalScreen;
 import dev.skysurveyor.screen.PortalScreen;
@@ -83,6 +85,7 @@ import dev.skysurveyor.screen.SettingsScreen;
 import dev.skysurveyor.screen.Switch;
 import dev.skysurveyor.settings.BadgeSettings;
 import dev.skysurveyor.settings.BadgeSettings.Placement;
+import dev.skysurveyor.settings.EntryTitleSettings;
 import dev.skysurveyor.settings.JournalLayout;
 import dev.skysurveyor.settings.LooksSettings;
 import dev.skysurveyor.settings.PortalSettings;
@@ -201,6 +204,7 @@ public class ScreenShots implements FabricClientGameTest {
 				if (wants("settings")) {
 					settingsExtras(context);
 					portalShots(context, world);
+					entryTitleShots(context);
 				}
 				if (wants("hud")) editorExtras(context);
 				if (wants("overlays")) overlays(context);
@@ -1640,6 +1644,30 @@ public class ScreenShots implements FabricClientGameTest {
 		shot(context, "portal-panel-loud-scale2");
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withPortal(PortalSettings.DEFAULTS)));
 		context.setScreen(() -> null);
+	}
+
+	// default, then own w/ a line hidden for the shown shaft (no event in a saved one)
+	private static void entryTitleShots(ClientGameTestContext context) {
+		EntryTemplate own = new EntryTemplate("&e&l{shaft_name}",
+				List.of("&9{corpses:lapis} Lapis &6{corpses:umber} Umber &7{corpses:tungsten} Tungsten &b{corpses:vanguard} Vanguard",
+						"&eEvent: &f{event}", "&7Mayhem: &f{mayhem}", "&7Dry: &f{dry}"),
+				"{corpses:vanguard} >= 1 &a");
+		for (int scale : new int[] {2, 4}) {
+			setScale(context, scale);
+			context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withEntryTitle(s.entryTitle().withTemplate(EntryTemplate.DEFAULT))));
+			context.setScreen(() -> new EntryTitleScreen(null));
+			context.waitTicks(10);
+			parkCursor(context);
+			shot(context, "entry-title-default-scale" + scale);
+			context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withEntryTitle(s.entryTitle().withTemplate(own))));
+			context.setScreen(() -> new EntryTitleScreen(null));
+			context.waitTicks(10);
+			parkCursor(context);
+			shot(context, "entry-title-own-scale" + scale);
+		}
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withEntryTitle(EntryTitleSettings.DEFAULTS)));
+		context.setScreen(() -> null);
+		setScale(context, 2);
 	}
 
 	private static void settingsExtras(ClientGameTestContext context) {

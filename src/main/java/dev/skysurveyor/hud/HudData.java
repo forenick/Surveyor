@@ -12,6 +12,7 @@ import java.util.Set;
 
 import dev.skysurveyor.ability.AbilityTimer;
 import dev.skysurveyor.data.CorpseType;
+import dev.skysurveyor.data.FossilSpots;
 import dev.skysurveyor.data.ItemNames;
 import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.deployable.DeployableTimers;
@@ -120,6 +121,60 @@ public final class HudData {
 		shaftColor = names.hudColor(type);
 		put(HudValue.SHAFT_NAME, paint(shaftColor, variant == null ? names.name(type) : names.shaftName(type, variant)));
 		return put(HudValue.SHAFT_TYPE, paint(shaftColor, names.name(type)));
+	}
+
+	// a shafts own values on top of these, for entry title templates
+	public HudData withShaft(EntryShaft shaft, ShaftNames names) {
+		HudData copy = new HudData();
+		copy.values.putAll(values);
+		copy.placeholders.addAll(placeholders);
+		copy.maxes.putAll(maxes);
+		copy.drops.putAll(drops);
+		copy.now = now;
+		copy.paused = paused;
+		copy.onBreak = onBreak;
+		copy.notes = notes;
+		copy.shaftColor = shaftColor;
+		copy.session = session;
+		copy.recentSpawns = recentSpawns;
+		copy.efficiencyTrack = efficiencyTrack;
+		copy.usualEfficiency = usualEfficiency;
+		copy.inShaft = true;
+		return copy.shaft(shaft, names);
+	}
+
+	// nothing but the shaft, the titles change check
+	public static HudData of(EntryShaft shaft, ShaftNames names) {
+		HudData data = new HudData();
+		data.inShaft = true;
+		return data.shaft(shaft, names);
+	}
+
+	// the shafts own values, missing ones cleared
+	public HudData shaft(EntryShaft shaft, ShaftNames names) {
+		for (HudValue value : List.of(HudValue.CORPSE_COUNT, HudValue.CORPSE_LIST, HudValue.MAYHEM, HudValue.SHAFT_EVENT, HudValue.FIESTA,
+				HudValue.FOSSIL, HudValue.VERDICT)) {
+			values.remove(key(value, null, null));
+		}
+		for (String type : CorpseType.ORDER) {
+			String target = HudValue.targetTag(type);
+			values.remove(key(HudValue.CORPSES_LEFT, null, target));
+			put(HudValue.CORPSES_LEFT, null, target, shaft.left(type));
+		}
+		if (shaft.type() != null) shaftType(names, shaft.type(), shaft.variant());
+		put(HudValue.CORPSE_COUNT, shaft.count());
+		put(HudValue.CORPSE_LIST, shaft.corpseList());
+		put(HudValue.MAYHEM, shaft.mayhemText());
+		put(HudValue.SHAFT_EVENT, shaft.event());
+		put(HudValue.FIESTA, shaft.fiesta());
+		put(HudValue.FOSSIL, shaft.fossil() ? "Fossil" : null);
+		return put(HudValue.VERDICT, paintCodes(shaft.verdict()));
+	}
+
+	// § codes in a value, back to the lines colour after
+	static String paintCodes(String text) {
+		if (text == null) return null;
+		return text.replace('§', PAINT) + BACK;
 	}
 
 	// colour, then back to the value colour
@@ -391,6 +446,7 @@ public final class HudData {
 		put(HudValue.SHAFT_CORPSES, corpses(CorpseCounts.of(last)));
 		if (last.coldAtExit() != null) cold(last.coldAtExit());
 		put(HudValue.SHAFT_CAMPFIRES, (long) last.campfiresAt().size());
+		if (type != null) shaft(EntryShaft.of(last, FossilSpots.defaults()::has, null), names);
 		return put(HudValue.AVERAGE_SPAWN, Range.SHAFT, last.searchMillis());
 	}
 
@@ -647,6 +703,7 @@ public final class HudData {
 				.put(HudValue.SHAFT_CORPSES, paint('9', "2/2 L") + " " + paint('8', "0/2 U"))
 				.cold(-12)
 				.put(HudValue.SHAFT_CAMPFIRES, 1L)
+				.shaft(EntryShaft.examples().getFirst(), ShaftNames.defaults())
 				.put(HudValue.COINS, Range.SHAFT, 2_431_000.0)
 				.put(HudValue.COINS, 14_820_000.0)
 				.put(HudValue.COINS, Range.PER_HOUR, 46_800_000.0)

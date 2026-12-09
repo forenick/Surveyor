@@ -132,10 +132,8 @@ final class SettingsPreviews {
 		if (!shown.isShow()) return;
 		boolean verdict = "Mine or skip".equals(focus);
 		space(out);
-		EntryTitle.Text example = EntryTitle.example(shown.isVerdict());
 		// mine or skip = its line only (player review 12-04)
-		EntryTitle.Text text = verdict && shown.isVerdict() ? dimmedBut(example, example.lines().size() - 1) : example;
-		drawTitle(out, text, font, width);
+		drawTitle(out, EntryTitleOverlay.example(shown, verdict && shown.isVerdict()), font, width);
 	}
 
 	private static void alert(List<UIComponent> out, boolean on, EntryTitle.Text text, Font font, int width) {
@@ -159,16 +157,6 @@ final class SettingsPreviews {
 			graphics.fill(x, y, x + width, y + height, TITLE_BACK);
 			EntryTitleOverlay.draw(graphics, font, text, x + width / 2f, y + pad + top, width - 2 * pad, TITLE_SIZE);
 		}));
-	}
-
-	// grey, but line keep stays as is
-	private static EntryTitle.Text dimmedBut(EntryTitle.Text text, int keep) {
-		List<String> lines = new ArrayList<>();
-		for (int i = 0; i < text.lines().size(); i++) {
-			String line = text.lines().get(i);
-			lines.add(i == keep ? line : "§8" + ScreenParts.strip(line));
-		}
-		return new EntryTitle.Text("§8" + ScreenParts.strip(text.title()), lines, text.alpha());
 	}
 
 	private static void waypoint(List<UIComponent> out, boolean on, int rgb, Font font) {

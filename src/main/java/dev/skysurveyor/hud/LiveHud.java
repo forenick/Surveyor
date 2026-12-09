@@ -40,6 +40,7 @@ import dev.skysurveyor.calc.ShaftModel;
 import dev.skysurveyor.calc.Verdict;
 import dev.skysurveyor.calc.YourNumbers;
 import dev.skysurveyor.data.CorpseType;
+import dev.skysurveyor.data.FossilSpots;
 import dev.skysurveyor.data.ItemNames;
 import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.deployable.DeployableTimers;
@@ -410,6 +411,10 @@ public final class LiveHud {
 				.notes(notesOn())
 				.closeCall(closeCall)
 				.game(game(client, now));
+		if (shaft != null) {
+			data.shaft(EntryShaft.live(shaft, FossilSpots.defaults()::has, Surveyor.SHAFT_EVENTS.current(), EntryTitleOverlay.fiesta(),
+					verdictText(shaft, guide, numbers)), ShaftNames.defaults());
+		}
 		drops(client, session, shaft, live, changes, miningCount);
 		prepared = null;
 	}
@@ -442,6 +447,14 @@ public final class LiveHud {
 	private static Double campfireGain(Shaft shaft, ShaftModel.Guide guide, YourNumbers numbers) {
 		if (shaft == null) return null;
 		return Verdict.campfire(guide, numbers, shaft.id(), shaft.corpses(), shaft.campfiresPlaced().size());
+	}
+
+	// once the corpses show, like the entry title
+	private static String verdictText(Shaft shaft, ShaftModel.Guide guide, YourNumbers numbers) {
+		if (shaft.corpses().isEmpty() || guide == null) return null;
+		Verdict verdict = Verdict.of(guide, numbers, shaft.id(), shaft.corpses());
+		if (verdict != null) return verdict.text();
+		return Verdict.waiting(guide, numbers, shaft.id(), shaft.corpses()) ? Verdict.WAITING : null;
 	}
 
 	private static Double shaftGain(Shaft shaft, ShaftModel.Guide guide, YourNumbers numbers) {

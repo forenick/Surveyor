@@ -76,7 +76,19 @@ public enum HudValue {
 	// name + cooldown, f.e. Pickobulus: 23s. docs/pickaxe-cooldown-design.md
 	PICKAXE_ABILITY("pickaxe_ability", "Pickaxe ability", Group.OTHER, Kind.TEXT, ""),
 	// name + time left, f.e. Will-o'-wisp: 4:12. 0.28.4 design slice 3
-	DEPLOYABLE("deployable", "Deployable", Group.CONSUMABLES, Kind.TEXT, "");
+	DEPLOYABLE("deployable", "Deployable", Group.CONSUMABLES, Kind.TEXT, ""),
+	// not looted yet of one type, {corpses:lapis}. tag shared w/ shaft_corpses, the target picks this one
+	CORPSES_LEFT("corpses_left", "Corpses not looted", Group.SHAFT, Kind.INTEGER, "Corpses left: "),
+	CORPSE_COUNT("corpse_count", "Corpse count", Group.SHAFT, Kind.INTEGER, "Corpses: "),
+	// "3 corpses: 2 Lapis, Umber", the entry titles line
+	CORPSE_LIST("corpse_list", "Corpse list", Group.SHAFT, Kind.TEXT, ""),
+	MAYHEM("mayhem", "Mayhem buff", Group.SHAFT, Kind.TEXT, "Mayhem: "),
+	// unconfirmed text, none in 57 logs (suggestions-0.30 s8)
+	SHAFT_EVENT("event", "Shaft event", Group.SHAFT, Kind.TEXT, "Event: "),
+	FIESTA("fiesta", "Mining Fiesta", Group.SHAFT, Kind.TEXT, ""),
+	FOSSIL("fossil", "Fossil", Group.SHAFT, Kind.TEXT, ""),
+	// the entry titles Mine or skip line
+	VERDICT("verdict", "Mine or skip", Group.GUIDE, Kind.TEXT, "");
 
 	// picker headings, display only. SHAFT = followsShaft
 	public enum Group {
@@ -193,7 +205,8 @@ public enum HudValue {
 		// Add line order, docs/hud-rethink.md
 		static final List<HudValue> LISTED = List.of(SPAWN_TIMER, AVERAGE_SPAWN, EFFICIENCY, PICKAXE_ABILITY, SINCE_LAST_SHAFT, DRYSTREAK, PITY, SESSION_SHAFTS,
 				SHAFTS_PER_HOUR, SHAFTS_TODAY, SESSION_POWDER, SESSION_CORPSE_FINE, MINED_METAL, FOSSIL_ESSENCE, CORPSES_LOOTED, SHAFT_NAME, SHAFT_TYPE,
-				SHAFT_TIME, SHAFT_CORPSES, SHAFT_COLD, SHAFT_CAMPFIRES, FREEZE_IN, SHAFT_GAIN, CAMPFIRE_GAIN, KEY_CORPSES, CLOSE_CALL, COINS, COINS_PER_SHAFT, OUTSIDE_COINS, DROPS, PRISTINE_POTATO, FILET_O_FORTUNE,
+				SHAFT_TIME, SHAFT_CORPSES, CORPSES_LEFT, CORPSE_COUNT, CORPSE_LIST, MAYHEM, SHAFT_EVENT, FIESTA, FOSSIL, SHAFT_COLD, SHAFT_CAMPFIRES,
+				FREEZE_IN, SHAFT_GAIN, VERDICT, CAMPFIRE_GAIN, KEY_CORPSES, CLOSE_CALL, COINS, COINS_PER_SHAFT, OUTSIDE_COINS, DROPS, PRISTINE_POTATO, FILET_O_FORTUNE,
 				COLD_RESISTANCE, FIESTA_FLASK, DEPLOYABLE, SESSION_TIME,
 				PERSONAL_BEST, FPS, PING, TPS, CLOCK, MOD_VERSION, MINECRAFT_VERSION, GAP);
 
@@ -265,6 +278,7 @@ public enum HudValue {
 			case SINCE_LAST_SHAFT -> "since_shaft";
 			case CORPSES_LOOTED -> "looted";
 			case PERSONAL_BEST -> "pb";
+			case CORPSES_LEFT -> "corpses";
 			default -> id;
 		};
 	}
@@ -319,8 +333,8 @@ public enum HudValue {
 			String name = targetName(target);
 			boolean had = switch (target()) {
 				case SHAFT_TYPE -> prefix.equals(name + " dry: ");
-				case CORPSE_TYPE -> prefix.equals(name + " looted: ") || prefix.equals("All-time " + name + " looted: ")
-						|| prefix.equals(name + " looted this shaft: ");
+				case CORPSE_TYPE -> this == CORPSES_LOOTED && (prefix.equals(name + " looted: ") || prefix.equals("All-time " + name + " looted: ")
+						|| prefix.equals(name + " looted this shaft: "));
 				case PERSONAL_BEST -> {
 					PersonalBests.Def def = personalBest(target);
 					String was = def == null ? null : PersonalBests.oldName(def, ShaftNames.defaults());
@@ -357,7 +371,7 @@ public enum HudValue {
 		String noun = switch (target()) {
 			case PERSONAL_BEST -> "PB " + name;
 			case SHAFT_TYPE -> name + " drystreak";
-			case CORPSE_TYPE -> name + " corpses";
+			case CORPSE_TYPE -> this == CORPSES_LEFT ? name + " left" : name + " corpses";
 			// all end in ": "
 			case NONE -> defaultPrefix.substring(0, defaultPrefix.length() - 2);
 		};
@@ -439,13 +453,13 @@ public enum HudValue {
 
 	// small numbers, 1,204 vs 1.2k never matters
 	public boolean hasFormatChoice() {
-		return this != SHAFT_CAMPFIRES && this != FPS && this != PING && this != SHAFTS_TODAY && this != EFFICIENCY;
+		return this != SHAFT_CAMPFIRES && this != CORPSES_LEFT && this != CORPSE_COUNT && this != FPS && this != PING && this != SHAFTS_TODAY && this != EFFICIENCY;
 	}
 
 	public Target target() {
 		return switch (this) {
 			case DRYSTREAK -> Target.SHAFT_TYPE;
-			case CORPSES_LOOTED -> Target.CORPSE_TYPE;
+			case CORPSES_LOOTED, CORPSES_LEFT -> Target.CORPSE_TYPE;
 			case PERSONAL_BEST -> Target.PERSONAL_BEST;
 			default -> Target.NONE;
 		};
@@ -489,8 +503,9 @@ public enum HudValue {
 	}
 
 	// pbs: default is just the 1st in the list, so always saved
+	// corpses left: w/o one its {corpses}, another value
 	public boolean pinsTarget() {
-		return target() == Target.PERSONAL_BEST;
+		return target() == Target.PERSONAL_BEST || this == CORPSES_LEFT;
 	}
 
 	// unknown or none = the default
@@ -594,6 +609,16 @@ public enum HudValue {
 					+ "Mining Speed Boost shows how long it's active first. Ready counts up in red while you mine with it ready.";
 			case DEPLOYABLE -> "Time left on your Will-o'-wisp or lantern, read from its countdown. In a shaft anyone's Will-o'-wisp "
 					+ "or Glacite Lantern counts, the other lanterns within 30 blocks. Hidden while none is out.";
+			case CORPSES_LEFT -> "Corpses of one type in this shaft (or the last one) you haven't looted yet, like {corpses:lapis}. "
+					+ "From the tab list.";
+			case CORPSE_COUNT -> "All corpses in this shaft, or in the last one. From the tab list.";
+			case CORPSE_LIST -> "This shaft's corpses by type in their colours, like 3 corpses: 2 Lapis, Umber. The entry title's line.";
+			case MAYHEM -> "The buff your Mineshaft Mayhem perk gave in this shaft, or in the last one.";
+			case SHAFT_EVENT -> "The event running in this shaft, like Fortunate Freezing. Empty when there's none.";
+			case FIESTA -> "Fiesta or Fiesta + flask while Mining Fiesta is on. Empty when it's off.";
+			case FOSSIL -> "Fossil when this shaft's layout has a fossil. Empty when it doesn't.";
+			case VERDICT -> "Mine, Skip or Your call with the gain over leaving, like the Calculator tab. Empty outside a gem shaft "
+					+ "and until the corpses show.";
 		};
 	}
 
@@ -639,6 +664,7 @@ public enum HudValue {
 			case SESSION_POWDER -> range == Range.SHAFT ? "Powder from" : "Shaft powder";
 			case SESSION_CORPSE_FINE -> "Corpse Fine";
 			case CORPSES_LOOTED -> name + " corpses";
+			case CORPSES_LEFT -> name + " corpses left";
 			case DRYSTREAK -> name + " drystreak";
 			case SHAFT_CORPSES -> "Corpses in this shaft";
 			case PERSONAL_BEST -> name;
