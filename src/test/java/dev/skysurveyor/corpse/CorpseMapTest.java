@@ -37,66 +37,50 @@ class CorpseMapTest {
 	}
 
 	@Test
-	void standsColourTheirSpotTheRestWaits() {
+	void nothingWithoutProof() {
 		Shaft shaft = enter("JASP_1");
 		tracker.onTabList(0, THREE);
-		map.onStand(shaft, 1, CorpseType.LAPIS, LAPIS_DYE, A.x() + 0.3, A.y(), A.z());
-		List<CorpseMap.Box> boxes = map.boxes(shaft, FIXED);
-		assertEquals(FIXED.size(), boxes.size());
-		assertEquals(new CorpseMap.Box(new Spot(A.x() + 0.3, A.y(), A.z()), CorpseType.LAPIS, LAPIS_DYE), boxes.getFirst());
-		assertEquals(new CorpseMap.Box(B, null, -1), boxes.get(1));
-		assertEquals("Lapis 3m", CorpseMap.label(boxes.getFirst(), 3.2));
-		assertEquals("Corpse 3m", CorpseMap.label(boxes.get(1), 3.2));
+		assertEquals(FIXED, map.candidates(shaft, FIXED));
+		assertTrue(map.boxes(shaft, FIXED, List.of()).isEmpty(), "no pings, no box");
 	}
 
 	@Test
-	void everyCorpseSeenHidesEmptySpots() {
+	void provenSpotIsPlainUntilSeen() {
 		Shaft shaft = enter("JASP_1");
-		tracker.onTabList(0, TWO);
-		map.onStand(shaft, 1, CorpseType.LAPIS, -1, A.x(), A.y(), A.z());
-		assertEquals(FIXED.size(), map.boxes(shaft, FIXED).size(), "1 of 2 seen");
-		// not on a known spot, still drawn. no dye = type colour
-		map.onStand(shaft, 2, CorpseType.TUNGSTEN, -1, 0, 0, 0);
-		List<CorpseMap.Box> boxes = map.boxes(shaft, FIXED);
-		assertEquals(2, boxes.size());
-		assertEquals(CorpseType.LAPIS.argb() & 0xFFFFFF, boxes.getFirst().rgb());
-		assertEquals(new Spot(0, 0, 0), boxes.get(1).at());
+		tracker.onTabList(0, THREE);
+		assertEquals(List.of(new CorpseMap.Box(A, null, -1)), map.boxes(shaft, FIXED, List.of(A)));
+		assertEquals("Corpse 3m", CorpseMap.label(map.boxes(shaft, FIXED, List.of(A)).getFirst(), 3.2));
+		map.onSeen(shaft, A, CorpseType.LAPIS, LAPIS_DYE, A.x() + 0.3, A.y(), A.z());
+		CorpseMap.Box seen = map.boxes(shaft, FIXED, List.of(A)).getFirst();
+		assertEquals(new CorpseMap.Box(new Spot(A.x() + 0.3, A.y(), A.z()), CorpseType.LAPIS, LAPIS_DYE), seen);
+		assertEquals("Lapis 3m", CorpseMap.label(seen, 3.2));
+		// no dye = type colour
+		map.onSeen(shaft, B, CorpseType.TUNGSTEN, -1, B.x(), B.y(), B.z());
+		assertEquals(CorpseType.TUNGSTEN.argb() & 0xFFFFFF, map.boxes(shaft, FIXED, List.of(B)).getFirst().rgb());
 	}
 
 	@Test
-	void lootHidesTheNearestOfItsType() {
+	void lootHidesTheNearestSpot() {
 		Shaft shaft = enter("JASP_1");
 		tracker.onTabList(0, TWO);
-		map.onStand(shaft, 1, CorpseType.LAPIS, -1, A.x(), A.y(), A.z());
-		map.onStand(shaft, 2, CorpseType.TUNGSTEN, -1, B.x(), B.y(), B.z());
-		// tungsten msg next to the lapis: nothing
-		map.onLoot(shaft, "Tungsten", A.x() + 2, A.y(), A.z());
-		assertEquals(2, map.boxes(shaft, FIXED).size());
-		map.onLoot(shaft, "Lapis", A.x() + 2, A.y(), A.z());
-		List<CorpseMap.Box> boxes = map.boxes(shaft, FIXED);
-		assertEquals(1, boxes.size());
-		assertEquals(CorpseType.TUNGSTEN, boxes.getFirst().type());
+		map.onLoot(shaft, FIXED, B.x() + 1, B.y(), B.z());
+		assertTrue(map.boxes(shaft, FIXED, List.of(B)).isEmpty());
+		assertEquals(FIXED.size() - 1, map.candidates(shaft, FIXED).size(), "looted is no candidate");
+		assertEquals(1, map.boxes(shaft, FIXED, List.of(A, B)).size());
 		tracker.onTabList(1, DONE);
-		assertTrue(map.boxes(shaft, FIXED).isEmpty(), "tab list says all looted");
-	}
-
-	@Test
-	void lootWithoutAStandHidesTheSpot() {
-		Shaft shaft = enter("JASP_1");
-		map.boxes(shaft, FIXED);
-		map.onLoot(shaft, "Umber", B.x() + 1, B.y(), B.z());
-		List<CorpseMap.Box> boxes = map.boxes(shaft, FIXED);
-		assertEquals(FIXED.size() - 1, boxes.size());
-		assertTrue(boxes.stream().noneMatch(box -> box.at().equals(B)));
+		assertTrue(map.boxes(shaft, FIXED, List.of(A)).isEmpty(), "tab list says all looted");
+		assertTrue(map.candidates(shaft, FIXED).isEmpty());
 	}
 
 	@Test
 	void newShaftStartsOver() {
 		Shaft first = enter("JASP_1");
-		map.onStand(first, 1, CorpseType.LAPIS, -1, A.x(), A.y(), A.z());
+		map.onSeen(first, A, CorpseType.LAPIS, -1, A.x(), A.y(), A.z());
+		map.onLoot(first, FIXED, B.x(), B.y(), B.z());
 		Shaft second = enter("JASP_1");
-		assertTrue(map.boxes(second, FIXED).stream().allMatch(box -> box.type() == null));
-		assertTrue(map.boxes(null, FIXED).isEmpty());
+		assertEquals(List.of(new CorpseMap.Box(A, null, -1)), map.boxes(second, FIXED, List.of(A)));
+		assertEquals(FIXED, map.candidates(second, FIXED));
+		assertTrue(map.boxes(null, FIXED, List.of(A)).isEmpty());
 	}
 
 	@Test

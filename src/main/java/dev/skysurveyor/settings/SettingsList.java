@@ -201,10 +201,10 @@ public final class SettingsList {
 									s -> s.waypoints().isFossil(), (s, v) -> s.withWaypoints(s.waypoints().withFossil(v)), null,
 									new Setting.Swatch("Waypoint colour", s -> s.waypoints().colorRgb(),
 											(s, v) -> s.withWaypoints(s.waypoints().withColor(v)))),
-							new Toggle(CORPSE_WAYPOINTS, "A box at every corpse, seen through walls, in its armour colour.",
-									"A box at every corpse, seen through walls.",
+							new Toggle(CORPSE_WAYPOINTS, "A box where your Organ Donor pings find a corpse.",
+									"A box where Organ Donor pings find a corpse.",
 									s -> s.waypoints().isCorpse(), (s, v) -> s.withWaypoints(s.waypoints().withCorpse(v)), null,
-									new Setting.Swatch("Spot colour", s -> s.waypoints().corpseRgb(),
+									new Setting.Swatch("Box colour", s -> s.waypoints().corpseRgb(),
 											(s, v) -> s.withWaypoints(s.waypoints().withCorpseColor(v)))))),
 					new Section("Leaving", List.of(
 							new Choice<>("Shaft summary", "What you see when you leave a shaft.", List.of(

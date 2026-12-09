@@ -11,6 +11,7 @@ import dev.skysurveyor.detection.TextPatterns;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 // made up pings, none in the logs yet (PR 3)
 class PingFinderTest {
@@ -50,16 +51,29 @@ class PingFinderTest {
 	}
 
 	@Test
-	void liveTargetTimesOut() {
+	void oneSpotNearIsNoProof() {
 		Shaft shaft = shaft();
 		PingFinder finder = new PingFinder();
 		List<Spot> spots = List.of(HERE, THERE);
-		// only HERE within 20
+		// only HERE within 20, 2 pings
 		finder.onPing(shaft, 0, -5, 0, 0, 0.5f, spots);
-		assertNull(finder.target(shaft, 0), "1st ping has no gap");
 		finder.onPing(shaft, 1_000, -4, 0, 0, 0.6f, spots);
-		assertEquals(HERE, finder.target(shaft, 1_000));
-		assertNull(finder.target(shaft, 1_000 + PingFinder.TIMEOUT_MILLIS + 1));
-		assertNull(finder.target(null, 1_000));
+		assertTrue(finder.confirmed(shaft).isEmpty());
+	}
+
+	@Test
+	void provenSpotStaysForTheShaft() {
+		Shaft shaft = shaft();
+		PingFinder finder = new PingFinder();
+		List<Spot> spots = List.of(HERE, THERE);
+		long t = 0;
+		finder.onPing(shaft, t, 22, 0, 0, 0.4f, spots);
+		for (PingFinder.Ping ping : walk(0.5f, 0.1f)) {
+			t += ping.gap();
+			finder.onPing(shaft, t, ping.x(), ping.y(), ping.z(), ping.pitch(), spots);
+		}
+		assertEquals(List.of(HERE), finder.confirmed(shaft));
+		assertEquals(List.of(HERE), finder.confirmed(shaft), "no timeout");
+		assertTrue(finder.confirmed(shaft()).isEmpty(), "other shaft");
 	}
 }

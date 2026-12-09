@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.16
+- Corpse waypoints only show where your Organ Donor pings find a corpse.
+- A corpse waypoint takes the corpse's type and colour once you can see it.
+
 ### 0.30.0-alpha.15
 - Clearer names and descriptions across the settings.
 

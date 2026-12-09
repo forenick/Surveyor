@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.function.Supplier;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
@@ -12,7 +11,6 @@ import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.gizmos.TextGizmo;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.ItemStack;
@@ -30,13 +28,13 @@ import dev.skysurveyor.detection.ShaftEvent.CorpseLooted;
 import dev.skysurveyor.hud.FossilWaypoint;
 import dev.skysurveyor.settings.WaypointSettings;
 
-// client thread. through walls ok, corpses + pings too (nick 12-08). reads, sends nothing
+// client thread. a box only where the pings proved a corpse, through walls ok then.
+// type + colour only from a stand u can see. no stand read through walls (nick 12-09)
 public final class LiveCorpses {
 	// display choices
-	private static final int SCAN_TICKS = 10;
+	private static final int LOOK_TICKS = 5;
 	private static final int FILL_ALPHA = 0x30000000;
 	private static final float WIDTH = 2.5f;
-	private static final float TARGET_WIDTH = 6f;
 	private static final double LABEL_ABOVE = 1;
 	// organ donor ping, from PR 3, unconfirmed
 	private static final String PING = "block.note_block.harp";
@@ -55,64 +53,75 @@ public final class LiveCorpses {
 
 	public void onTick(Minecraft client) {
 		Shaft now = shaft.get();
-		if (client.level == null || now == null || now.id() == null || !settings.get().isCorpse()) {
+		if (client.level == null || client.player == null || now == null || now.id() == null || !settings.get().isCorpse()) {
 			boxes = List.of();
 			return;
 		}
-		if (ticks++ % SCAN_TICKS == 0) scan(client.level, now);
-		boxes = map.boxes(now, CorpseSpots.defaults().get(now.id().id()));
+		List<Spot> fixed = spots(now);
+		List<Spot> confirmed = pings.confirmed(now);
+		if (ticks++ % LOOK_TICKS == 0) look(client.player, now, confirmed);
+		boxes = map.boxes(now, fixed, confirmed);
 	}
 
-	// every stand the client has, any distance
-	private void scan(ClientLevel level, Shaft now) {
-		for (Entity entity : level.entitiesForRendering()) {
-			if (!(entity instanceof ArmorStand stand) || stand.isInvisible()) continue;
-			CorpseType type = CorpseType.ofHelmet(skyblockId(stand.getItemBySlot(EquipmentSlot.HEAD)));
-			if (type == null) continue;
-			map.onStand(now, stand.getId(), type, dye(stand.getItemBySlot(EquipmentSlot.CHEST)), stand.getX(), stand.getY(), stand.getZ());
+	// only stands at a proven spot, only once u can see them
+	private void look(LocalPlayer player, Shaft now, List<Spot> confirmed) {
+		for (Spot spot : confirmed) {
+			if (map.seen(spot)) continue;
+			AABB around = new AABB(spot.x(), spot.y(), spot.z(), spot.x(), spot.y(), spot.z()).inflate(CorpseMap.SAME_SPOT);
+			for (ArmorStand stand : player.level().getEntitiesOfClass(ArmorStand.class, around)) {
+				// vanillas own can-see check 1st, nothing read before it
+				if (!player.hasLineOfSight(stand) || stand.isInvisible()) continue;
+				CorpseType type = CorpseType.ofHelmet(skyblockId(stand.getItemBySlot(EquipmentSlot.HEAD)));
+				if (type == null) continue;
+				map.onSeen(now, spot, type, dye(stand.getItemBySlot(EquipmentSlot.CHEST)), stand.getX(), stand.getY(), stand.getZ());
+				break;
+			}
 		}
 	}
 
 	public void onEvent(ShaftEvent event) {
 		LocalPlayer player = Minecraft.getInstance().player;
-		if (!(event instanceof CorpseLooted looted) || player == null) return;
-		map.onLoot(shaft.get(), looted.loot().type(), player.getX(), player.getY(), player.getZ());
+		Shaft now = shaft.get();
+		if (!(event instanceof CorpseLooted) || player == null || now == null) return;
+		map.onLoot(now, spots(now), player.getX(), player.getY(), player.getZ());
 	}
 
 	// packet mixin, after ensureRunningOnSameThread
 	public void onSound(Holder<SoundEvent> sound, float pitch) {
 		LocalPlayer player = Minecraft.getInstance().player;
-		if (player == null || boxes.isEmpty()) return;
+		Shaft now = shaft.get();
+		if (player == null || now == null || !settings.get().isCorpse()) return;
 		String id = sound.unwrapKey().map(key -> key.identifier().toString()).orElseGet(() -> sound.value().location().toString());
 		if (!id.equals("minecraft:" + PING)) return;
-		pings.onPing(shaft.get(), System.currentTimeMillis(), player.getX(), player.getY(), player.getZ(), pitch,
-				boxes.stream().map(CorpseMap.Box::at).toList());
+		List<Spot> candidates = map.candidates(now, spots(now));
+		if (candidates.isEmpty()) return;
+		pings.onPing(now, System.currentTimeMillis(), player.getX(), player.getY(), player.getZ(), pitch, candidates);
 	}
 
 	// BEFORE_GIZMOS, inside vanillas frame collector
 	public void render() {
 		List<CorpseMap.Box> shown = boxes;
 		if (shown.isEmpty()) return;
-		int unknown = settings.get().corpseRgb();
-		Spot target = pings.target(shaft.get(), System.currentTimeMillis());
+		int plain = settings.get().corpseRgb();
 		Vec3 eye = Minecraft.getInstance().gameRenderer.mainCamera().position();
 		for (CorpseMap.Box box : shown) {
 			Spot at = box.at();
-			int rgb = box.rgb() < 0 ? unknown : box.rgb();
+			int rgb = box.rgb() < 0 ? plain : box.rgb();
 			int stroke = 0xFF000000 | rgb;
-			boolean pinged = at.equals(target);
-			float width = pinged ? TARGET_WIDTH : WIDTH;
 			double distance = CorpseMap.distance(at, eye.x, eye.y, eye.z);
 			// fill tints the screen from inside, same as the fossil
-			GizmoStyle style = FossilWaypoint.filled(distance) ? GizmoStyle.strokeAndFill(stroke, width, FILL_ALPHA | rgb)
-					: GizmoStyle.stroke(stroke, width);
+			GizmoStyle style = FossilWaypoint.filled(distance) ? GizmoStyle.strokeAndFill(stroke, WIDTH, FILL_ALPHA | rgb)
+					: GizmoStyle.stroke(stroke, WIDTH);
 			double h = CorpseMap.HALF_WIDTH;
 			Gizmos.cuboid(new AABB(at.x() - h, at.y(), at.z() - h, at.x() + h, at.y() + CorpseMap.HEIGHT, at.z() + h), style).setAlwaysOnTop();
 			Vec3 label = new Vec3(at.x(), at.y() + CorpseMap.HEIGHT + LABEL_ABOVE, at.z());
-			String text = (pinged ? "Ping: " : "") + CorpseMap.label(box, distance);
-			Gizmos.billboardText(text, label, TextGizmo.Style.forColorAndCentered(stroke).withScale(FossilWaypoint.textScale(eye.distanceTo(label))))
-					.setAlwaysOnTop();
+			Gizmos.billboardText(CorpseMap.label(box, distance), label,
+					TextGizmo.Style.forColorAndCentered(stroke).withScale(FossilWaypoint.textScale(eye.distanceTo(label)))).setAlwaysOnTop();
 		}
+	}
+
+	private static List<Spot> spots(Shaft now) {
+		return CorpseSpots.defaults().get(now.id() == null ? null : now.id().id());
 	}
 
 	// null = no skyblock id

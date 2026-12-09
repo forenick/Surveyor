@@ -1,18 +1,20 @@
 package dev.skysurveyor.corpse;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 import dev.skysurveyor.data.CorpseSpots.Spot;
 import dev.skysurveyor.detection.Shaft;
 
 // organ donor pings, faster + higher closer to a corpse. from PR 3 (NotWilcode), no ping in the logs yet
+// a spot only counts once the pings prove it (nick 12-09)
 public final class PingFinder {
 	// his numbers, unconfirmed
 	static final double RADIUS = 20;
 	static final long MIN_GAP_MILLIS = 100;
 	static final long MAX_GAP_MILLIS = 10_000;
-	static final long TIMEOUT_MILLIS = 15_000;
 	static final int MAX_PINGS = 12;
 	static final int MIN_PINGS = 4;
 	static final double MIN_SCORE = 0.6;
@@ -25,9 +27,9 @@ public final class PingFinder {
 	private final List<Ping> pings = new ArrayList<>();
 	private Shaft shaft;
 	private long last = -1;
-	private Spot target;
+	private final Set<Spot> confirmed = new LinkedHashSet<>();
 
-	// candidates = boxes still shown
+	// candidates = spots not looted
 	public void onPing(Shaft shaft, long now, double x, double y, double z, float pitch, List<Spot> candidates) {
 		forShaft(shaft);
 		if (shaft == null) return;
@@ -38,7 +40,6 @@ public final class PingFinder {
 		if (gap > 0 && gap < MIN_GAP_MILLIS) return;
 		if (gap > MAX_GAP_MILLIS) {
 			pings.clear();
-			target = null;
 			gap = 0;
 		}
 		last = now;
@@ -46,18 +47,16 @@ public final class PingFinder {
 			pings.add(new Ping(x, y, z, gap, pitch));
 			if (pings.size() > MAX_PINGS) pings.removeFirst();
 		}
-		if (near.size() == 1 && gap > 0) {
-			target = near.getFirst();
-			return;
-		}
-		Spot inferred = infer(candidates, pings);
-		if (inferred != null) target = inferred;
+		Spot proven = infer(candidates, pings);
+		if (proven == null) return;
+		confirmed.add(proven);
+		// next corpse needs its own pings
+		pings.clear();
 	}
 
-	// null = none, or no ping for a while
-	public Spot target(Shaft shaft, long now) {
-		if (shaft != this.shaft || last < 0 || now - last > TIMEOUT_MILLIS) return null;
-		return target;
+	// stays until the shaft ends, looted ones filtered by CorpseMap
+	public List<Spot> confirmed(Shaft shaft) {
+		return shaft != this.shaft ? List.of() : List.copyOf(confirmed);
 	}
 
 	// best spot where pings speed up + go higher as u get closer
@@ -138,6 +137,6 @@ public final class PingFinder {
 		this.shaft = shaft;
 		pings.clear();
 		last = -1;
-		target = null;
+		confirmed.clear();
 	}
 }
