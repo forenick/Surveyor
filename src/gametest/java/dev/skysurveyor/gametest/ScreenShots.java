@@ -601,6 +601,11 @@ public class ScreenShots implements FabricClientGameTest {
 				context.waitTicks(40);
 				parkCursor(context);
 				shot(context, "report-picked-scale2");
+				// leaving w/o copying stays open once
+				clickButton(context, "Close");
+				context.waitTicks(5);
+				parkCursor(context);
+				shot(context, "report-not-sent-scale2");
 			}
 			clickButton(context, "Copy report");
 			for (int i = 0; i < 100 && context.computeOnClient(mc -> mc.keyboardHandler.getClipboard()).isEmpty(); i++) context.waitTicks(2);

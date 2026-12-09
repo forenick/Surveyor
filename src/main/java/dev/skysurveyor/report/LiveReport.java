@@ -49,7 +49,6 @@ import dev.skysurveyor.util.Guard;
 
 // the report screen reads through here. clipboard only on a click, nothing is sent anywhere
 public final class LiveReport {
-	public static final String COPIED = "Copied. Paste it in a Discord DM to @forenick or your GitHub issue.";
 	private static final DateTimeFormatter MADE = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm '(UTC'xxx')'");
 	private static final DateTimeFormatter STARTED = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 	// no 0/O, 1/I

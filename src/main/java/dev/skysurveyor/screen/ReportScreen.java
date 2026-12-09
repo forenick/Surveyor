@@ -70,7 +70,12 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 	private int builtVersion = -1;
 	private Path zip;
 	private int zipVersion = -1;
+	private long zipBytes;
 	private boolean copied;
+	// after copy the right side shows the send steps, this flips back to the text
+	private boolean showText;
+	// one nudge when leaving w/o copying
+	private boolean warned;
 	private String typedNote = "";
 	private int noteChangedAt = -1;
 	// copy clicked w/ a note still waiting, copies once that build lands
@@ -97,7 +102,15 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 
 	@Override
 	public void onClose() {
-		minecraft.gui.setScreen(parent);
+		if (!nudge()) minecraft.gui.setScreen(parent);
+	}
+
+	// true = stayed open to say it's not sent
+	private boolean nudge() {
+		if (copied || warned || built == null) return false;
+		warned = true;
+		updateBottom();
+		return true;
 	}
 
 	@Override
@@ -195,7 +208,9 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		title.child(label("§fReport" + (narrow() ? "" : " §7" + id)));
 		bar.child(title);
 		bar.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
-		bar.child(button("Done", b -> minecraft.gui.setScreen(parent instanceof SettingsScreen ? null : parent)));
+		bar.child(button("Close", b -> {
+			if (!nudge()) minecraft.gui.setScreen(parent instanceof SettingsScreen ? null : parent);
+		}));
 		return bar;
 	}
 
@@ -288,7 +303,13 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		preview.clearChildren();
 		jumps.clearChildren();
 		sectionLabels.clear();
-		jumps.child(label("§fWhat will be copied"));
+		if (copied && !showText) {
+			fillSend();
+			updateBottom();
+			return;
+		}
+		jumps.child(label(copied ? "§fWhat was copied" : "§fWhat will be copied"));
+		if (copied) jumps.child(link("§7Send steps", () -> showText = false));
 		if (built == null) {
 			preview.child(label("§7Working it out..."));
 			updateBottom();
@@ -315,6 +336,42 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		}
 		if (!report.dropped().isEmpty()) preview.child(line("§8left out, too big: " + String.join(", ", report.dropped())));
 		updateBottom();
+	}
+
+	// nothing leaves the pc by itself, so say how
+	private void fillSend() {
+		jumps.child(label("§fSend it"));
+		jumps.child(link("§7Show the text", () -> showText = true));
+		FlowLayout steps = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
+		steps.padding(Insets.of(4, 0, 2, 2));
+		steps.gap(6);
+		steps.child(line("§eSurveyor sends nothing, so send it yourself:"));
+		steps.child(line("§f1. Paste it in a Discord DM to @forenick or a GitHub issue."));
+		steps.child(line("§f2. Add the zip from the folder" + (options.recording() ? ", it has your game log." : ".")));
+		// name under the button at scale 4, it doesnt fit beside it
+		FlowLayout zipRow = narrow() ? UIContainers.verticalFlow(Sizing.fill(100), Sizing.content())
+				: UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
+		zipRow.gap(narrow() ? 3 : 6);
+		zipRow.verticalAlignment(VerticalAlignment.CENTER);
+		zipRow.margins(Insets.left(10));
+		zipRow.child(button("Open folder", b -> Guard.run("report folder", this::openFolder)));
+		boolean saved = zip != null && zipVersion == version;
+		zipRow.child(line(saved ? "§7" + zip.getFileName() + ", " + size(zipBytes) : "§7Saving the zip..."));
+		steps.child(zipRow);
+		preview.child(steps);
+	}
+
+	private LabelComponent link(String text, Runnable click) {
+		LabelComponent label = label(text);
+		ScreenParts.clickable(label, "report view", () -> {
+			click.run();
+			fillPreview();
+		});
+		return label;
+	}
+
+	private static String size(long bytes) {
+		return bytes >= 1024 * 1024 ? Format.decimal(bytes / (1024.0 * 1024)) + " MB" : kb((int) bytes);
 	}
 
 	// check lines start w/ their mark
@@ -353,16 +410,12 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		info = label("");
 		FlowLayout infoBox = UIContainers.horizontalFlow(Sizing.expand(), Sizing.content());
 		infoBox.child(info);
-		ButtonComponent open = button("Open folder", b -> Guard.run("report folder", this::openFolder));
-		ScreenParts.tip(open, List.of("§fOpen folder", "§7The report as a zip with your journal, HUD and settings files whole,",
-				"§7for when we ask for the file. Saved in skysurveyor/reports, the newest 20 stay"));
 		copy = button("Copy report", b -> Guard.run("report copy", this::copyReport));
 		if (!copiedNarrow()) {
 			bar.child(meter);
 			bar.child(size);
 		}
 		bar.child(infoBox);
-		bar.child(open);
 		bar.child(copy);
 		updateBottom();
 		return bar;
@@ -381,12 +434,12 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		size.text(Component.literal("§7" + (built == null ? "-" : Format.decimal(bytes / 1024.0)) + " of " + ReportText.MAX_BYTES / 1024 + " KB"));
 		String text;
 		// short one at scale 4
-		if (copied) text = "§a" + (narrow() ? "Copied. DM @forenick or a GitHub issue" : LiveReport.COPIED);
+		// short ones at scale 4
+		if (copied) text = "§aCopied";
 		else if (!ready) text = "§7Working it out...";
-		else if (zip != null && zipVersion == version) text = "§7Saved as " + zip.getFileName();
-		else text = narrow() ? "" : "§7Copy it, then paste it in a Discord DM to @forenick or a GitHub issue";
-		int room = width - 2 * PADDING - 12 - (copiedNarrow() ? 0 : METER + 6 + font.width("00.0 of 48 KB") + 6) - font.width("Open folder") - 20
-				- font.width("Copy report") - 20 - 18;
+		else if (warned) text = narrow() ? "§cNot sent yet, copy it first" : "§cNot sent yet. Copy it and send it to @forenick";
+		else text = narrow() ? "§eCopy it, send it to @forenick" : "§eSurveyor sends nothing. Copy it and send it to @forenick";
+		int room = width - 2 * PADDING - 12 - (copiedNarrow() ? 0 : METER + 6 + font.width("00.0 of 48 KB") + 6) - font.width("Copy report") - 20 - 12;
 		info.text(Component.literal(ScreenParts.clip(font, text, Math.max(20, room))));
 		copy.active(ready);
 		copy.setMessage(Component.literal(copied ? "Copy again" : "Copy report"));
@@ -446,6 +499,7 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		if (copyWhenBuilt) return;
 		minecraft.keyboardHandler.setClipboard(built.text());
 		copied = true;
+		showText = false;
 		fill();
 		saveZip(null);
 	}
@@ -483,10 +537,19 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 					throw new java.io.UncheckedIOException(e);
 				}
 			}, () -> null);
+			long bytes = written == null ? 0 : Guard.get("report zip size", () -> {
+				try {
+					return Files.size(written);
+				} catch (java.io.IOException e) {
+					return 0L;
+				}
+			}, () -> 0L);
 			minecraft.execute(() -> Guard.run("report zip shown", () -> {
 				if (written != null && asked == version) {
 					zip = written;
 					zipVersion = asked;
+					zipBytes = bytes;
+					if (copied && !showText && preview != null) fillPreview();
 				}
 				if (then != null) {
 					// folder exists even if the zip failed

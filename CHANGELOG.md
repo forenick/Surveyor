@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.20
+- `/sv bug` opens the bug report.
+- Bug report: after Copy it shows how to send it, with Open folder for the zip.
+- Bug report: Done is now Close, and closing before you copied says it's not sent yet.
+
 ### 0.30.0-alpha.19
 - Fixed the ability ready alert showing late when you weren't hitting a block right then.
 
