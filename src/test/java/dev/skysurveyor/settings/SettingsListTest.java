@@ -70,6 +70,29 @@ class SettingsListTest {
 		}
 	}
 
+	// tracking rows: seconds and minutes in, ms out
+	@Test
+	void trackingRowsSetTheTimes() {
+		Setting.Number breakAfter = (Setting.Number) named("Break after");
+		Setting.Number newSession = (Setting.Number) named("New session after");
+		Setting.Number after = ((Setting.Toggle) named("Pause at Base Camp spawn")).beside();
+		assertEquals("2 min", breakAfter.defaultText());
+		assertEquals("15 min", newSession.defaultText());
+		assertEquals("10s", after.defaultText());
+		assertNull(breakAfter.parse("0.4"), "under 30 s");
+		assertNull(breakAfter.parse("10.5"));
+		Settings set = breakAfter.set().apply(Settings.DEFAULTS, breakAfter.parse("0,5"));
+		set = newSession.set().apply(set, newSession.parse("45"));
+		set = after.set().apply(set, after.parse("3"));
+		assertEquals(new dev.skysurveyor.journal.TrackingTimes(3_000, 30_000, 45 * 60_000), set.journal().tracking());
+		assertEquals(0.5, breakAfter.get().applyAsDouble(set));
+		Settings odd = breakAfter.set().apply(Settings.DEFAULTS, 1.33);
+		assertEquals(80_000, odd.journal().tracking().breakMillis());
+		assertEquals(1.33, breakAfter.get().applyAsDouble(odd), "shown short");
+		assertFalse(breakAfter.isDefault(odd));
+		assertTrue(breakAfter.isDefault(breakAfter.reset(odd)));
+	}
+
 	@Test
 	void everyMoneyFieldHasASetting() {
 		MoneySettings changed = new MoneySettings(MoneySettings.SellPrice.SELL_OFFER, MoneySettings.GemTier.FINE, 2.0,

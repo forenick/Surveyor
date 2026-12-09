@@ -7,8 +7,6 @@ import java.util.Locale;
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.effects.Consumable;
-import dev.skysurveyor.journal.Breaks;
-import dev.skysurveyor.journal.Journal;
 import dev.skysurveyor.journal.PersonalBests;
 
 // ids saved in hud.json, never rename. tags use tag()
@@ -107,9 +105,8 @@ public enum HudValue {
 	public enum Range {
 		// or the last one after leaving
 		SHAFT("This shaft", "The shaft you're in. Outside a shaft, the last one"),
-		SESSION("Session", "This session. It ends after " + Journal.SESSION_GAP_MILLIS / 60_000
-				+ " min without mining in the Dwarven Mines or shafting"),
-		PER_HOUR("Per hour", "This session's amount per hour, breaks over " + Breaks.BREAK_MILLIS / 60_000 + " min and paused time left out"),
+		SESSION("Session", "This session. It ends after a gap without mining in the Dwarven Mines or shafting, set in Journal settings"),
+		PER_HOUR("Per hour", "This session's amount per hour, breaks and paused time left out"),
 		ALL_TIME("All-time", "Everything in your journal");
 
 		private final String displayName;

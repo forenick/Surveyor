@@ -62,7 +62,6 @@ import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.hud.EditHudScreen;
 import dev.skysurveyor.journal.Archived;
 import dev.skysurveyor.journal.BreakEntry;
-import dev.skysurveyor.journal.Breaks;
 import dev.skysurveyor.journal.CorpseCounts;
 import dev.skysurveyor.journal.GemYield;
 import dev.skysurveyor.journal.Journal;
@@ -204,6 +203,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private MiningEntry seenFirstMining;
 	private int seenBreaks;
 	private BreakEntry seenFirstBreak;
+	// the break after setting, sums redo on a change
+	private long seenBreakAfter;
 	private int seenViews;
 	private Long seenActive;
 	private final ItemIcons icons = new ItemIcons();
@@ -297,6 +298,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		seenFirstMining = journal.firstMining();
 		seenBreaks = journal.breakCount();
 		seenFirstBreak = journal.firstBreak();
+		seenBreakAfter = breakAfter();
 		seenViews = journal.views();
 		seenActive = activeId();
 		// show archived: every line, stats still leave them out (visible())
@@ -305,7 +307,11 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		allTimeSpawn = JournalStats.averageSearch(all ? journal.entries() : entries);
 		mining = all ? journal.allMining() : journal.mining(0);
 		breaks = all ? journal.allBreaks() : journal.breaks();
-		sessions = JournalStats.sessions(entries, mining, breaks);
+		sessions = JournalStats.sessions(entries, mining, breaks, seenBreakAfter);
+	}
+
+	private static long breakAfter() {
+		return journalSettings().tracking().breakMillis();
 	}
 
 	private static Long activeId() {
@@ -318,7 +324,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		JournalRun journal = Surveyor.JOURNAL;
 		return journal.entryCount() != seenEntries || journal.firstEntry() != seenFirstEntry || journal.miningCount() != seenMining
 				|| journal.firstMining() != seenFirstMining || journal.breakCount() != seenBreaks || journal.firstBreak() != seenFirstBreak || journal.views() != seenViews
-				|| !Objects.equals(activeId(), seenActive);
+				|| !Objects.equals(activeId(), seenActive) || breakAfter() != seenBreakAfter;
 	}
 
 	// not under ur hands, catches up after
@@ -866,7 +872,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		Journal.Session active = Surveyor.JOURNAL.activeSession(now);
 		List<MiningEntry> outside = active == null ? List.of() : mining.stream().filter(m -> m.sessionId() == active.id()).toList();
 		List<BreakEntry> paused = active == null ? List.of() : breaks.stream().filter(b -> b.sessionId() == active.id()).toList();
-		Double coins = active == null ? null : Surveyor.MONEY.sessionMoney().live(active.id(), List.of(), outside, paused, now, null).outside();
+		Double coins = active == null ? null : Surveyor.MONEY.sessionMoney().live(active.id(), List.of(), outside, paused, seenBreakAfter, now, null)
+				.outside();
 		if (coins != null && Math.round(coins) != 0) panel.child(wrapped("§7Mined outside shafts so far " + CoinBreakdown.coins(coins)));
 		content.child(panelWith(panel, Sizing.fill(100), Sizing.content()));
 	}
@@ -2256,7 +2263,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		List<MiningEntry> rangeMining = StatsRange.flat(rangeSessions, SessionSummary::mining);
 		StatsData data = rangeEntries.isEmpty() ? new StatsData(rangeSessions, rangeEntries, rangeMining, null, null, null, null)
 				: new StatsData(rangeSessions, rangeEntries, rangeMining,
-						JournalStats.allTime(rangeEntries, rangeMining, StatsRange.flat(rangeSessions, SessionSummary::breaks)),
+						JournalStats.allTime(rangeEntries, rangeMining, StatsRange.flat(rangeSessions, SessionSummary::breaks), seenBreakAfter),
 						JournalStats.campfires(rangeEntries), JournalStats.recentAverage(sessions, RECENT_SESSIONS),
 						JournalStats.averageSearch(entries));
 		statsCache.put(key, data);
@@ -2519,7 +2526,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		Double perHour = JournalStats.perHour(money.total(), moneyMillis);
 		FlowLayout row = keyValue("Coins / h", perHour == null ? "§8-" : coinText(perHour));
 		List<Component> tooltip = new ArrayList<>(List.of(Component.literal("§fCoins / h"), Component.literal("§7Coins over " + Format.duration(moneyMillis)
-				+ " shafting"), Component.literal("§8Breaks past their first 2 min left out")));
+				+ " shafting"), Component.literal("§8Breaks past their first " + minutes(seenBreakAfter) + " left out")));
 		if (!Surveyor.MONEY.excluded().isEmpty()) tooltip.add(Component.literal("§8Excluded shafts and their time left out"));
 		applyTooltip(row, tooltip);
 		return row;
@@ -2989,11 +2996,17 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		return UIComponents.box(Sizing.fill(100), Sizing.fixed(1)).color(Color.ofArgb(0x1FFFFFFF)).fill(true);
 	}
 
+	// "2 min" like the setting, odd ones as 1m 30s
+	static String minutes(long millis) {
+		long seconds = millis / 1000;
+		return seconds % 60 != 0 ? Format.duration(millis) : seconds / 60 + " min";
+	}
+
 	// none = no tooltip
-	private static <T extends UIComponent> T breakTooltip(T component, long breakMillis) {
+	private <T extends UIComponent> T breakTooltip(T component, long breakMillis) {
 		if (breakMillis <= 0) return component;
 		component.tooltip(List.of(Component.literal("§7Breaks left out: §f" + Format.duration(breakMillis)),
-				Component.literal("§8After " + Breaks.BREAK_MILLIS / 60_000 + " minutes without mining, or while paused, time stops counting per hour")));
+				Component.literal("§8After " + minutes(seenBreakAfter) + " without mining, or while paused, time stops counting per hour")));
 		return component;
 	}
 

@@ -18,7 +18,11 @@ import org.junit.jupiter.api.io.TempDir;
 
 import dev.skysurveyor.OldSaves;
 import dev.skysurveyor.calc.Layouts;
+import dev.skysurveyor.journal.Breaks;
+import dev.skysurveyor.journal.Journal;
+import dev.skysurveyor.journal.Pauses;
 import dev.skysurveyor.journal.StatsRange;
+import dev.skysurveyor.journal.TrackingTimes;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -39,8 +43,11 @@ class OldConfigTest {
 			ConfigFile config = new ConfigFile(tmp);
 			config.reloadIfChanged();
 			assertEquals(before, Files.readString(file), "loading never rewrites it");
-			// no layout in any old file: panel.1s tables and card
-			assertEquals(JournalLayout.DEFAULTS, config.get().journalLayout(), "old file = default layout");
+			// no layout in old files b4 0.30.0-alpha.4: panel.1s tables and card. that one has nicks own from 0.29.0
+			boolean laid = old.has("journalLayout");
+			if (laid) assertEquals(old.getAsJsonObject("journalLayout").getAsJsonArray("sessions").asList().stream().map(e -> e.getAsString()).toList(),
+					config.get().journalLayout().sessions(), "own layout kept");
+			else assertEquals(JournalLayout.DEFAULTS, config.get().journalLayout(), "old file = default layout");
 			OldSaves.assertKept(old.get("money"), new Gson().toJsonTree(config.get().money()), "money", Map.of());
 
 			boolean byDay = !byDay(config);
@@ -69,6 +76,7 @@ class OldConfigTest {
 			assertEquals(byDay, byDay(again));
 
 			// a layout adds its own key and nothing else, reset takes it out
+			if (laid) return;
 			JsonObject beforeLayout = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
 			JournalLayout layout = JournalLayout.DEFAULTS.withShafts(List.of("shaft", "coins", "exit"));
 			config.save(ConfigSection.JOURNAL_LAYOUT, JournalLayout.DEFAULTS, layout);
@@ -273,7 +281,7 @@ class OldConfigTest {
 		assertFalse(summary.has("style"));
 	}
 
-	// a new install's file. auto-record on + 7 days since 0.28.0 (reports). 0.22.0-alpha.15 first start, key order + layout. new at the end: metalTier 0.23.0, ownMetal 0.24.0, charts 0.24.0-alpha.12, dev 0.26.0-alpha.3, entryTitle alpha.23, waypoints alpha.24, statsRange 0.27.0-alpha.39, pauseAtSpawn 0.28.0-alpha.7, effectAlert 0.28.4-alpha.2, deployableAlert alpha.3, holdBoostAlert 0.29.0-alpha.2, sounds alpha.3, readyTitle alpha.11, looks 0.29.0-christmas.1, groupNotMined 0.30.0-alpha.3, swapDrillAlert + swapDrillCold + sounds swapDrill 0.30.0-alpha.4
+	// a new install's file. auto-record on + 7 days since 0.28.0 (reports). 0.22.0-alpha.15 first start, key order + layout. new at the end: metalTier 0.23.0, ownMetal 0.24.0, charts 0.24.0-alpha.12, dev 0.26.0-alpha.3, entryTitle alpha.23, waypoints alpha.24, statsRange 0.27.0-alpha.39, pauseAtSpawn 0.28.0-alpha.7, effectAlert 0.28.4-alpha.2, deployableAlert alpha.3, holdBoostAlert 0.29.0-alpha.2, sounds alpha.3, readyTitle alpha.11, looks 0.29.0-christmas.1, groupNotMined 0.30.0-alpha.3, swapDrillAlert + swapDrillCold + sounds swapDrill 0.30.0-alpha.4, pauseSeconds + breakSeconds + sessionMinutes 0.30.0-alpha.5
 	@Test
 	void newFileLooksTheSame(@TempDir Path tmp) throws Exception {
 		new ConfigFile(tmp).reloadIfChanged();
@@ -295,7 +303,10 @@ class OldConfigTest {
 				    "coinChart": "bars",
 				    "statsRange": "all_time",
 				    "pauseAtSpawn": true,
-				    "groupNotMined": true
+				    "groupNotMined": true,
+				    "pauseSeconds": 10,
+				    "breakSeconds": 120,
+				    "sessionMinutes": 15
 				  },
 				  "summary": {
 				    "show": "toast",
@@ -503,6 +514,34 @@ class OldConfigTest {
 		assertEquals(1, journal.get("later").getAsInt());
 		assertFalse(journal.get("byDay").getAsBoolean());
 		assertEquals(List.of("byDay", "later", "coinChart", "statsRange"), List.copyOf(journal.keySet()));
+	}
+
+	// tracking times since 0.30.0-alpha.5: missing or odd = the old constants, a change comes back
+	@Test
+	void trackingTimesDefaultToTheOldConstants(@TempDir Path tmp) throws Exception {
+		assertEquals(TrackingTimes.DEFAULTS, JournalSettings.DEFAULTS.tracking());
+		assertEquals(new TrackingTimes(Pauses.SPAWN_DELAY_MILLIS, Breaks.BREAK_MILLIS, Journal.SESSION_GAP_MILLIS), TrackingTimes.DEFAULTS);
+		assertEquals(new TrackingTimes(10_000, 120_000, 900_000), TrackingTimes.DEFAULTS);
+		Path file = tmp.resolve("config.json");
+		Files.writeString(file, "{\"journal\": {\"byDay\": true}}");
+		ConfigFile config = new ConfigFile(tmp);
+		config.reloadIfChanged();
+		JournalSettings before = config.get().journal();
+		assertEquals(TrackingTimes.DEFAULTS, before.tracking());
+		config.save(ConfigSection.JOURNAL, before, before.withPauseSeconds(5).withBreakSeconds(45).withSessionMinutes(30));
+		ConfigFile reloaded = new ConfigFile(tmp);
+		reloaded.reloadIfChanged();
+		assertEquals(new TrackingTimes(5_000, 45_000, 30 * 60_000), reloaded.get().journal().tracking());
+		assertTrue(reloaded.get().journal().byDay());
+
+		Files.writeString(file, "{\"journal\": {\"pauseSeconds\": 2, \"breakSeconds\": 601, \"sessionMinutes\": \"x\"}}");
+		ConfigFile odd = new ConfigFile(tmp);
+		odd.reloadIfChanged();
+		assertEquals(TrackingTimes.DEFAULTS, odd.get().journal().tracking());
+		Files.writeString(file, "{\"journal\": {\"pauseSeconds\": 7.5, \"breakSeconds\": 30, \"sessionMinutes\": 60}}");
+		ConfigFile edges = new ConfigFile(tmp);
+		edges.reloadIfChanged();
+		assertEquals(new TrackingTimes(10_000, 30_000, 60 * 60_000), edges.get().journal().tracking());
 	}
 
 	// pauseAtSpawn since 0.28.0-alpha.7: missing = on, only written once off

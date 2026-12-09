@@ -26,6 +26,7 @@ import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalRun;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.StashEntry;
+import dev.skysurveyor.journal.TrackingTimes;
 import dev.skysurveyor.recorder.RecordingFiles;
 
 public final class RecordingReplay {
@@ -135,7 +136,7 @@ public final class RecordingReplay {
 				public void onPauseEnded(boolean shaft, boolean stillPaused) {
 					then.onPauseEnded(shaft, stillPaused);
 				}
-			});
+			}, () -> TrackingTimes.DEFAULTS);
 		}
 
 		// w/ the recs own overrides

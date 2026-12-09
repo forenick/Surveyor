@@ -1035,7 +1035,8 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			case Setting.Number number when number.slider() -> SLIDER;
 			case Setting.Number number -> fieldWidth(number) + 3 + font.width(number.unit());
 			case Setting.Toggle toggle -> Switch.width(font, true) + (toggle.swatch() == null ? 0 : SWATCH + 4)
-					+ (toggle.beside() == null ? 0 : font.width(toggle.beside().name()) + 4 + fieldWidth(toggle.beside()) + 4)
+					+ (toggle.beside() == null ? 0 : font.width(toggle.beside().name()) + 4 + fieldWidth(toggle.beside()) + 4
+							+ (toggle.beside().unit().isEmpty() ? 0 : font.width(toggle.beside().unit()) + 6))
 					+ (AlertSound.ofSetting(toggle.name()) == null ? 0 : BUTTON + 2);
 			case Action action -> font.width(action.button()) + 20;
 		};
@@ -1270,6 +1271,11 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 						homeFields.add(sideField);
 						tips.put(sideField, split("§f" + number.name() + "\n§7" + number.description() + "\n§8Default: " + number.defaultText()));
 						control.child(sideField);
+						if (!number.unit().isEmpty()) {
+							LabelComponent unit = label("§f" + number.unit());
+							unit.margins(Insets.of(0, 0, 1, 5));
+							control.child(unit);
+						}
 					}
 					if (t.swatch() != null) {
 						swatch = UIContainers.horizontalFlow(Sizing.fixed(SWATCH), Sizing.fixed(SWATCH));

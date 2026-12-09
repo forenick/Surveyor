@@ -268,6 +268,10 @@ public final class HudData {
 			return summary == null ? this : new SessionTotals(totals, summary.withBreaks(breaks));
 		}
 
+		public SessionTotals withBreaks(List<BreakEntry> breaks, long breakAfter) {
+			return summary == null ? this : new SessionTotals(totals, summary.withBreaks(breaks, breakAfter));
+		}
+
 		public static SessionTotals of(List<JournalEntry> entries, TextPatterns patterns) {
 			if (entries.isEmpty()) return NONE;
 			return new SessionTotals(Totals.of(entries, patterns), new SessionSummary(entries.getFirst().sessionId(), entries));
@@ -345,8 +349,8 @@ public final class HudData {
 		// running session up to now. start null = none yet, inside = own coins of the shaft ur in, null = not in one
 		// allTime = saved entries only (HudSums), the running session goes on top
 		public static Money live(SessionMoney money, Long start, List<JournalEntry> saved, List<MiningEntry> mining, List<BreakEntry> breaks,
-				long now, Double inside, Double shaft, Worth allTime) {
-			Worth session = money.live(start == null ? now : start, saved, mining, breaks, now, inside);
+				long breakAfter, long now, Double inside, Double shaft, Worth allTime) {
+			Worth session = money.live(start == null ? now : start, saved, mining, breaks, breakAfter, now, inside);
 			return new Money(shaft, session, money.allTime(allTime, saved, mining, inside));
 		}
 	}

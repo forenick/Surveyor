@@ -128,7 +128,7 @@ public final class LiveReport {
 		List<JournalEntry> entries = Surveyor.JOURNAL.entries();
 		List<MiningEntry> mining = Surveyor.JOURNAL.mining(0);
 		List<BreakEntry> breaks = Surveyor.JOURNAL.breaks();
-		List<SessionSummary> sessions = JournalStats.sessions(entries, mining, breaks);
+		List<SessionSummary> sessions = JournalStats.sessions(entries, mining, breaks, settings.journal().tracking().breakMillis());
 		Journal.Session active = Surveyor.JOURNAL.activeSession(now);
 		SessionSummary session = ReportParts.pick(sessions, options.session() != null ? options.session() : active == null ? null : active.id());
 		if (session == null) {

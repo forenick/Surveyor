@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.5
+- Settings for when a break, a new session and the Base Camp pause start.
+
 ### 0.30.0-alpha.4
 - Swap drill alert at a Cold you pick
 

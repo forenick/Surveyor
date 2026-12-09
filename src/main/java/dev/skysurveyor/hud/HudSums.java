@@ -13,12 +13,14 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.function.BiConsumer;
 import java.util.function.IntFunction;
 import java.util.function.IntSupplier;
+import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import dev.skysurveyor.journal.BreakEntry;
+import dev.skysurveyor.journal.Breaks;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.MiningEntry;
@@ -75,6 +77,8 @@ public final class HudSums {
 	private final Money money;
 	private final Executor io;
 	private final Executor client;
+	// the break after setting, client thread
+	private final LongSupplier breakAfter;
 	// client thread. at prices `at`, from these first entries on
 	private AllTime allTime = AllTime.NONE;
 	private int at = -1;
@@ -90,6 +94,7 @@ public final class HudSums {
 	private MiningEntry pbFirstMining;
 	private int pbMining = -1;
 	private int pbBreaks = -1;
+	private long pbBreakAfter = -1;
 	private boolean pbPending;
 	// io only. once per price or settings change
 	// null values too (no prices), so containsKey not computeIfAbsent
@@ -99,10 +104,15 @@ public final class HudSums {
 
 	// io = 1 thread, client = runs on the thread that calls the rest
 	public HudSums(Journal journal, Money money, Executor io, Executor client) {
+		this(journal, money, io, client, () -> Breaks.BREAK_MILLIS);
+	}
+
+	public HudSums(Journal journal, Money money, Executor io, Executor client, LongSupplier breakAfter) {
 		this.journal = journal;
 		this.money = money;
 		this.io = io;
 		this.client = client;
+		this.breakAfter = breakAfter;
 	}
 
 	public AllTime allTime() {
@@ -218,7 +228,7 @@ public final class HudSums {
 		// outside coins + breaks count in session pbs too
 		if (list.equals(pbList) && journal.count().getAsInt() == pbEntries && changes == pbChanges && first == pbFirst
 				&& firstMiningNow == pbFirstMining && journal.miningCount().getAsInt() == pbMining
-				&& journal.breakCount().getAsInt() == pbBreaks) {
+				&& journal.breakCount().getAsInt() == pbBreaks && breakAfter.getAsLong() == pbBreakAfter) {
 			return;
 		}
 		List<JournalEntry> all = journal.from().apply(0);
@@ -231,8 +241,10 @@ public final class HudSums {
 		pbFirstMining = firstMiningNow;
 		pbMining = journal.miningCount().getAsInt();
 		pbBreaks = journal.breakCount().getAsInt();
+		long after = breakAfter.getAsLong();
+		pbBreakAfter = after;
 		pbPending = true;
-		if (!submit("personal bests", () -> pbs(list, all, mining, breaks, changes), (results, error) -> {
+		if (!submit("personal bests", () -> pbs(list, all, mining, breaks, after, changes), (results, error) -> {
 			pbPending = false;
 			if (error == null) pbResults = results;
 		})) {
@@ -244,14 +256,14 @@ public final class HudSums {
 
 	// io thread
 	private Map<String, PersonalBests.Result> pbs(List<PersonalBests.Def> list, List<JournalEntry> all, List<MiningEntry> mining,
-			List<BreakEntry> breaks, int changes) {
+			List<BreakEntry> breaks, long breakAfter, int changes) {
 		// a smaller journal = reloaded, old keys go
 		if (changes != valuedAt || nets.size() > all.size() || outsideNets.size() > mining.size()) {
 			nets.clear();
 			outsideNets.clear();
 			valuedAt = changes;
 		}
-		List<JournalStats.SessionSummary> sessions = JournalStats.sessions(all, mining, breaks);
+		List<JournalStats.SessionSummary> sessions = JournalStats.sessions(all, mining, breaks, breakAfter);
 		Excluded excluded = money.excluded().get();
 		// nets kept between runs, a pb only needs those
 		Valuer fresh = money.fresh().get();

@@ -6,8 +6,6 @@ import java.util.Locale;
 
 import dev.skysurveyor.calc.GameData;
 import dev.skysurveyor.calc.NumberId;
-import dev.skysurveyor.journal.Breaks;
-import dev.skysurveyor.journal.Pauses;
 import dev.skysurveyor.settings.BadgeSettings.Placement;
 import dev.skysurveyor.settings.CalculatorSettings.KeyLoot;
 import dev.skysurveyor.settings.CalculatorSettings.MinedShafts;
@@ -236,10 +234,20 @@ public final class SettingsList {
 					new Section("Session", List.of(
 							new Toggle("Group shafts not mined", "Shafts you didn't mine go in one row at the bottom.",
 									"Shafts you didn't mine go in one row at the bottom.", "One row per shaft.",
-									s -> s.journal().groupNotMined(), (s, v) -> s.withJournal(s.journal().withGroupNotMined(v))),
+									s -> s.journal().groupNotMined(), (s, v) -> s.withJournal(s.journal().withGroupNotMined(v))))),
+					new Section("Tracking", List.of(
 							new Toggle("Pause at Base Camp spawn", "Session time stops while you stand on the Base Camp spawn.",
-									"Paused after " + Pauses.SPAWN_DELAY_MILLIS / 1000 + " s on the Base Camp spawn.", "Only /sv session pause pauses.",
-									s -> s.journal().pauseAtSpawn(), (s, v) -> s.withJournal(s.journal().withPauseAtSpawn(v))))),
+									"Session time stops while you stand on the spawn.", "Only /sv session pause pauses.",
+									s -> s.journal().pauseAtSpawn(), (s, v) -> s.withJournal(s.journal().withPauseAtSpawn(v)), null, null,
+									new Number("After", "How long you stand there first.", "", "s", JournalSettings.MIN_PAUSE, JournalSettings.MAX_PAUSE,
+											s -> s.journal().pauseSeconds(), (s, v) -> s.withJournal(s.journal().withPauseSeconds((int) Math.round(v))))),
+							new Number("Break after", "Per hour leaves out time past this without mining.",
+									"Per hour leaves out time past this without mining.", " min", JournalSettings.MIN_BREAK / 60.0,
+									JournalSettings.MAX_BREAK / 60.0, s -> Math.round(s.journal().breakSeconds() / 0.6) / 100.0,
+									(s, v) -> s.withJournal(s.journal().withBreakSeconds((int) Math.round(v * 60)))),
+							new Number("New session after", "Time without mining or shafting.", "Time without mining or shafting.", " min",
+									JournalSettings.MIN_SESSION, JournalSettings.MAX_SESSION, s -> s.journal().sessionMinutes(),
+									(s, v) -> s.withJournal(s.journal().withSessionMinutes((int) Math.round(v)))))),
 					new Section("Calculator (WIP)", List.of(
 							new Choice<>("Key corpse loot", "What a key corpse's loot is worth.", List.of(
 									new Option<>(KeyLoot.WIKI, "Wiki table", "The wiki's loot table at your prices."),
@@ -376,8 +384,9 @@ public final class SettingsList {
 					+ "Mines, Glacite Tunnels and shafts.";
 			case DEPLOYABLE_ALERT -> "In a shaft with a Will-o'-wisp or lantern on you. The none out title comes once per shaft, "
 					+ "after 3s of mining.";
-			case "Pause at Base Camp spawn" -> "After " + Pauses.SPAWN_DELAY_MILLIS / 1000 + " s there. /sv session pause pauses "
-					+ "anywhere. Per hour numbers also skip breaks of " + Breaks.BREAK_MILLIS / 60_000 + "+ minutes without mining.";
+			case "Pause at Base Camp spawn" -> "/sv session pause pauses anywhere.";
+			case "Break after" -> "Counts for sessions from this version on.";
+			case "New session after" -> "Sessions you already have stay as they are.";
 			case "Mining numbers from" -> "Efficiency, ticks, Gems per block and the rest. Spawn numbers follow the range on the "
 					+ "Calculator tab.";
 			case "Yellow up to" -> "On the Calculator tab, the entry title and the HUD. More shows green.";

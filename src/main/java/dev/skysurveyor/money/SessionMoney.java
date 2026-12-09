@@ -31,14 +31,15 @@ public final class SessionMoney {
 
 	// saved session, ends at its last activity
 	public Worth of(SessionSummary session) {
-		return span(session.start(), session.entries(), session.entries(), session.mining(), session.breaks(), session.end(), null);
+		return span(session.start(), session.entries(), session.entries(), session.mining(), session.breaks(), session.breakAfter(), session.end(),
+				null);
 	}
 
 	// type null = all. else only those shafts, no outside coins, the sessions whole time
 	public Worth of(SessionSummary session, String shaftType) {
 		if (shaftType == null) return of(session);
 		List<JournalEntry> typed = session.entries().stream().filter(entry -> shaftType.equals(entry.shaftType())).toList();
-		return span(session.start(), typed, session.entries(), List.of(), session.breaks(), session.end(), null);
+		return span(session.start(), typed, session.entries(), List.of(), session.breaks(), session.breakAfter(), session.end(), null);
 	}
 
 	// part of a saved session, after from up to to (the 1st part from its start)
@@ -63,7 +64,7 @@ public final class SessionMoney {
 		for (MiningEntry entry : session.mining()) {
 			for (int i = 0; i < loops.size(); i++) if (in(entry.at(), start, loops.get(i))) mining.get(i).add(entry);
 		}
-		Spans spans = spans(session.entries(), session.breaks(), start, until);
+		Spans spans = spans(session.entries(), session.breaks(), session.breakAfter(), start, until);
 		List<Worth> worths = new ArrayList<>(loops.size());
 		for (int i = 0; i < loops.size(); i++) {
 			long a = Math.max(loops.get(i).from(), start);
@@ -90,9 +91,10 @@ public final class SessionMoney {
 	}
 
 	// running session up to now, w/ or w/o a shaft yet
-	// breaks incl the one going on. inside = net of the shaft ur in, null = none
-	public Worth live(long start, List<JournalEntry> saved, List<MiningEntry> mining, List<BreakEntry> breaks, long now, Double inside) {
-		return span(start, saved, saved, mining, breaks, now, inside);
+	// breaks incl the one going on. breakAfter = the setting. inside = net of the shaft ur in, null = none
+	public Worth live(long start, List<JournalEntry> saved, List<MiningEntry> mining, List<BreakEntry> breaks, long breakAfter, long now,
+			Double inside) {
+		return span(start, saved, saved, mining, breaks, breakAfter, now, inside);
 	}
 
 	// shafts in the money, f.e. whose lines a drops line shows
@@ -161,9 +163,9 @@ public final class SessionMoney {
 
 	// shafts = the ones summed, all = every shaft of the span (time)
 	private Worth span(long start, List<JournalEntry> shafts, List<JournalEntry> all, List<MiningEntry> mining, List<BreakEntry> breaks,
-			long now, Double inside) {
+			long breakAfter, long now, Double inside) {
 		long until = Math.max(end(start, all, mining), now);
-		Spans spans = spans(all, breaks, start, until);
+		Spans spans = spans(all, breaks, breakAfter, start, until);
 		long rate = spans.rate(start, until);
 		return coins(shafts, mining, inside, rate, Math.max(0, rate - spans.off(start, until)));
 	}
@@ -207,8 +209,9 @@ public final class SessionMoney {
 		}
 	}
 
-	private Spans spans(List<JournalEntry> entries, List<BreakEntry> breaks, long start, long until) {
-		return new Spans(Breaks.spans(breaks, start, until), excluded.isEmpty() ? null : Breaks.spans(withExcluded(entries, breaks), start, until));
+	private Spans spans(List<JournalEntry> entries, List<BreakEntry> breaks, long breakAfter, long start, long until) {
+		return new Spans(Breaks.spans(breaks, start, until, breakAfter),
+				excluded.isEmpty() ? null : Breaks.spans(withExcluded(entries, breaks), start, until, breakAfter));
 	}
 
 	private List<BreakEntry> withExcluded(List<JournalEntry> entries, List<BreakEntry> breaks) {

@@ -189,7 +189,7 @@ public final class LiveHud {
 		sums = new HudSums(new HudSums.Journal(journal::entryCount, journal::firstEntry, journal::entries, journal::miningCount,
 				journal::firstMining, journal::mining, journal::breakCount, journal::breaks),
 				new HudSums.Money(money::valuer, money::freshValuer, money::excluded), sumsIo,
-				task -> Minecraft.getInstance().execute(task));
+				task -> Minecraft.getInstance().execute(task), () -> Surveyor.SETTINGS.get().journal().tracking().breakMillis());
 	}
 
 	private static ExecutorService thread(String name) {
@@ -386,12 +386,13 @@ public final class LiveHud {
 		if (Surveyor.GUIDE.cachedNumbers() != null) closeCall = Surveyor.GUIDE.cachedNumbers().get(NumberId.CLOSE_CALL);
 		notes.get(WidgetNote.EFFECTS).update(now, effectsMissing.getAsBoolean());
 		notes.get(WidgetNote.ABILITY).update(now, abilityMissing.getAsBoolean());
-		SessionTotals withBreaks = totals.withBreaks(breaks);
+		long breakAfter = Surveyor.SETTINGS.get().journal().tracking().breakMillis();
+		SessionTotals withBreaks = totals.withBreaks(breaks, breakAfter);
 		data = HudData.live(withBreaks, allTime, thisShaft, journal.spawnTimerMillis(now), shaft, now, ShaftNames.defaults(),
 				metalTier)
 				.lastShaft(lastEntry, ShaftNames.defaults())
-				.money(HudData.Money.live(money.sessionMoney(), session == null ? null : session.id(), sessionEntries, sessionMining, breaks, now,
-						shaft != null ? shaftCoins : null, shaftCoins, coins.worth()))
+				.money(HudData.Money.live(money.sessionMoney(), session == null ? null : session.id(), sessionEntries, sessionMining, breaks,
+						breakAfter, now, shaft != null ? shaftCoins : null, shaftCoins, coins.worth()))
 				.extra(extra(session, shaft, now, changes, wantPbs, metalTier, breaks))
 				.paused(journal.paused(now))
 				.onBreak(journal.onBreak(now))

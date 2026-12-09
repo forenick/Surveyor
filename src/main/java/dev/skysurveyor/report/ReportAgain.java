@@ -55,7 +55,8 @@ public final class ReportAgain {
 		List<MiningEntry> mining = lines(report.parts().getOrDefault("mining", ""), MiningEntry.class);
 		List<BreakEntry> breaks = lines(report.parts().getOrDefault("breaks", ""), BreakEntry.class);
 		Valuation valuation = new Saved(JsonParser.parseString(report.parts().get("prices")).getAsJsonObject(), settings).valuation();
-		List<SessionSummary> sessions = JournalStats.sessions(entries, mining, breaks);
+		// their own break after, missing in reports b4 0.30.0-alpha.5 = default
+		List<SessionSummary> sessions = JournalStats.sessions(entries, mining, breaks, settings.journal().tracking().breakMillis());
 		JsonObject shown = JsonParser.parseString(report.parts().get("view")).getAsJsonObject();
 		long id = shown.getAsJsonObject("session").get("id").getAsLong();
 		SessionSummary session = sessions.stream().filter(s -> s.id() == id).findFirst().orElse(null);
