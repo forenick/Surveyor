@@ -7,6 +7,8 @@
 # finder gets both
 spawn.found            ^WOW! You found a Glacite Mineshaft portal!$
 spawn.nearby           ^MINESHAFT! A Mineshaft portal spawned nearby!$
+# portal name stand, rec 11-21: "[MVP+] You's Mineshaft Portal", "Click to enter!" 0.4 under it. no rank = no brackets
+portal.stand           ^(?:\[[^\]]+\] )?(?<owner>[A-Za-z0-9_]{1,16})'s Mineshaft Portal$
 
 # f.e. "11/08/26 m113BD PERI_2"
 scoreboard.shaft_id    ^\d+/\d+/\d+ \S+ (?<id>(?<type>[A-Z]{4})_(?<variant>\w))$

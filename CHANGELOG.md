@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.7
+- Portal waypoint with its own line, box, beam and label, in Mining settings.
+
 ### 0.30.0-alpha.6
 - Potatoes, Filets, Fiesta Flasks and Cold Resistance potions you use count as session costs.
 - Prices for Fiesta Flasks and Cold Resistance potions in Coins settings.

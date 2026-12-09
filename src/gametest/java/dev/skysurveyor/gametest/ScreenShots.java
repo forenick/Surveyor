@@ -77,6 +77,7 @@ import dev.skysurveyor.looks.LiveLooks;
 import dev.skysurveyor.recorder.MarkKey;
 import dev.skysurveyor.screen.HoverFlow;
 import dev.skysurveyor.screen.JournalScreen;
+import dev.skysurveyor.screen.PortalScreen;
 import dev.skysurveyor.screen.QuickCalcScreen;
 import dev.skysurveyor.screen.SettingsScreen;
 import dev.skysurveyor.screen.Switch;
@@ -84,6 +85,7 @@ import dev.skysurveyor.settings.BadgeSettings;
 import dev.skysurveyor.settings.BadgeSettings.Placement;
 import dev.skysurveyor.settings.JournalLayout;
 import dev.skysurveyor.settings.LooksSettings;
+import dev.skysurveyor.settings.PortalSettings;
 import dev.skysurveyor.settings.SummarySettings;
 import dev.skysurveyor.util.Format;
 import dev.skysurveyor.util.Guard;
@@ -116,6 +118,8 @@ public class ScreenShots implements FabricClientGameTest {
 		// not december, so the other shots stay as they were. looks shots set the 24th
 		LiveLooks.today = () -> NOT_DECEMBER;
 		context.getInput().resizeWindow(1920, 1080);
+		// title screen = the panel's flat preview
+		if (wants("settings") && !Boolean.getBoolean("skysurveyor.fresh")) portalFlatShots(context);
 		// item icons need a world
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			world.getConnection().waitForChunksRender();
@@ -194,7 +198,10 @@ public class ScreenShots implements FabricClientGameTest {
 					sessionExtras(context, biggest);
 				}
 				if (wants("stats")) statsExtras(context);
-				if (wants("settings")) settingsExtras(context);
+				if (wants("settings")) {
+					settingsExtras(context);
+					portalShots(context, world);
+				}
 				if (wants("hud")) editorExtras(context);
 				if (wants("overlays")) overlays(context);
 				if (wants("badges")) badgeShots(context);
@@ -1577,6 +1584,62 @@ public class ScreenShots implements FabricClientGameTest {
 		context.takeScreenshot("hud-deployable-line-scale2");
 		context.setScreen(() -> null);
 		context.runOnClient(mc -> Surveyor.HUD.setLayout(HudLayout.fromJson(before)));
+	}
+
+	// before the world, scale 2 + 4
+	private static void portalFlatShots(ClientGameTestContext context) {
+		for (int scale : new int[] {2, 4}) {
+			setScale(context, scale);
+			context.setScreen(() -> new PortalScreen(null));
+			context.waitTicks(10);
+			shot(context, "portal-panel-flat-scale" + scale);
+		}
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withPortal(PortalSettings.Preset.LOUD.look(s.portal()))));
+		context.setScreen(() -> new PortalScreen(null));
+		context.waitTicks(10);
+		shot(context, "portal-panel-flat-loud-scale2");
+		// own look: dotted from feet, label w/ owner + age on a backing
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withPortal(s.portal().edit(e -> {
+			e.lineStyle = PortalSettings.LineStyle.DOTTED;
+			e.lineFrom = PortalSettings.From.FEET;
+			e.labelText = "&e{owner} &7{age}";
+			e.labelBacking = 0xA0000000;
+		}))));
+		context.setScreen(() -> new PortalScreen(null));
+		context.waitTicks(10);
+		shot(context, "portal-panel-flat-own-scale2");
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withPortal(PortalSettings.DEFAULTS)));
+		context.setScreen(() -> null);
+		setScale(context, 2);
+	}
+
+	// panel over the world. gizmos dont show in game test shots (vanilla chunk borders neither)
+	private static void portalShots(ClientGameTestContext context, TestSingleplayerContext world) {
+		context.setScreen(() -> new SettingsScreen(null));
+		context.waitTicks(10);
+		clickLabel(context, "Mining");
+		context.waitTicks(10);
+		hover(context, label("Portal waypoint"), "Portal waypoint row");
+		shot(context, "settings-portal-help-scale2");
+		parkCursor(context);
+		world.getServer().runCommand("time set noon");
+		world.getServer().runCommand("execute as @a at @s run tp @s ~ ~ ~ 0 10");
+		context.waitTicks(10);
+		for (int scale : new int[] {2, 4}) {
+			setScale(context, scale);
+			context.setScreen(() -> new PortalScreen(null));
+			context.waitTicks(10);
+			parkCursor(context);
+			shot(context, "portal-panel-world-scale" + scale);
+		}
+		setScale(context, 2);
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withPortal(PortalSettings.Preset.LOUD.look(s.portal()))));
+		context.setScreen(() -> new PortalScreen(null));
+		context.waitTicks(10);
+		parkCursor(context);
+		shot(context, "portal-panel-loud-scale2");
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withPortal(PortalSettings.DEFAULTS)));
+		context.setScreen(() -> null);
 	}
 
 	private static void settingsExtras(ClientGameTestContext context) {

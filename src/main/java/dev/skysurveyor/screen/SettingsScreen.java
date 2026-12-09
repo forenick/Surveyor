@@ -114,6 +114,8 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	private static final int TIP_WIDTH = 200;
 	// quiet ticks before a typed number applies
 	private static final int TYPE_DELAY = 10;
+	private static final String EDIT = "Edit";
+	private static final int EDIT_PAD = 12;
 	private static final Identifier SEARCH_ICON = icon("search_icon");
 	private static final Identifier RESET_ICON = icon("reset_icon");
 	private static final Identifier RESET_ALL_ICON = icon("reset_red_icon");
@@ -1037,7 +1039,8 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			case Setting.Toggle toggle -> Switch.width(font, true) + (toggle.swatch() == null ? 0 : SWATCH + 4)
 					+ (toggle.beside() == null ? 0 : font.width(toggle.beside().name()) + 4 + fieldWidth(toggle.beside()) + 4
 							+ (toggle.beside().unit().isEmpty() ? 0 : font.width(toggle.beside().unit()) + 6))
-					+ (AlertSound.ofSetting(toggle.name()) == null ? 0 : BUTTON + 2);
+					+ (AlertSound.ofSetting(toggle.name()) == null ? 0 : BUTTON + 2)
+					+ (toggle.panel() == null ? 0 : font.width(EDIT) + EDIT_PAD + 2);
 			case Action action -> font.width(action.button()) + 20;
 		};
 	}
@@ -1074,6 +1077,12 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			default -> {
 			}
 		}
+	}
+
+	// Edit beside a toggle
+	private void openPanel(String panel) {
+		flushTyped();
+		if (SettingsList.PORTAL_PANEL.equals(panel)) minecraft.gui.setScreen(new PortalScreen(this));
 	}
 
 	// screenshot test
@@ -1292,6 +1301,11 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 						speaker.horizontalSizing(Sizing.fixed(BUTTON));
 						speaker.verticalSizing(Sizing.fixed(BUTTON));
 						control.child(speaker);
+					}
+					if (t.panel() != null) {
+						ButtonComponent edit = PackButton.sized(EDIT, EDIT_PAD, b -> openPanel(t.panel()));
+						edit.margins(Insets.right(2));
+						control.child(edit);
 					}
 					toggle = new Switch(t.get().test(settings), true, on -> apply(s -> t.set().apply(s, on)));
 					tips.put(toggle, split("§f" + setting.name() + "\n§8Default: " + (t.get().test(Settings.DEFAULTS) ? "On" : "Off")));

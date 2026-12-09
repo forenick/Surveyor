@@ -97,6 +97,9 @@ public final class SettingsList {
 	public static final String PITY_ALERT = "Pity stuck alert";
 	public static final String EFFECT_ALERT = "Effect ran out alert";
 	public static final String DEPLOYABLE_ALERT = "Deployable alert";
+	public static final String PORTAL_WAYPOINT = "Portal waypoint";
+	// Edit on its row opens PortalScreen
+	public static final String PORTAL_PANEL = "portal";
 	// saved key stays ownMetal
 	public static final String COSTS = "Keys, campfires and consumables";
 
@@ -208,7 +211,7 @@ public final class SettingsList {
 							new Number("Toast time", "How long the card stays.",
 									"How long the card stays.", "s", SummarySettings.MIN_SECONDS, SummarySettings.MAX_SECONDS,
 									s -> s.summary().seconds(), (s, v) -> s.withSummary(s.summary().withSeconds(v)), NO_TOAST))))),
-			new Category(MINING, "Mining", "diamond_pickaxe", "Pickaxe ability, pity and mining alerts.", List.of(
+			new Category(MINING, "Mining", "diamond_pickaxe", "Pickaxe ability, shaft spawn and mining alerts.", List.of(
 					new Section("Pickaxe ability", List.of(
 							new Toggle(READY_SOUND, "A sound when your ability is ready and you're mining.",
 									"A sound when it's ready and you're mining.", "No sound.",
@@ -225,10 +228,13 @@ public final class SettingsList {
 									new Number("At Cold", "The Cold that sets it off.", "", "", MiningSettings.MIN_COLD, MiningSettings.MAX_COLD,
 											s -> s.mining().swapDrillCold(), (s, v) -> s.withMining(s.mining().withSwapDrillCold((int) Math.round(v)))))
 					)),
-					new Section("Shaft pity", List.of(
+					new Section("Shaft spawn", List.of(
 							new Toggle(PITY_ALERT, "A title when you mine but your shaft pity doesn't go up.",
 									"A title when pity stops going up.", "No alert.",
-									s -> s.mining().isPityAlert(), (s, v) -> s.withMining(s.mining().withPityAlert(v))))),
+									s -> s.mining().isPityAlert(), (s, v) -> s.withMining(s.mining().withPityAlert(v))),
+							new Toggle(PORTAL_WAYPOINT, "Shows the way to your shaft portal.",
+									"Shows the way to your shaft portal.", "No portal waypoint.",
+									s -> s.portal().isShow(), (s, v) -> s.withPortal(s.portal().withShow(v)), null, null, null, PORTAL_PANEL))),
 					new Section("Consumables", List.of(
 							new Toggle(EFFECT_ALERT, "A title when a consumable runs out.",
 									"A title when one runs out.", "No alert.",
@@ -351,19 +357,20 @@ public final class SettingsList {
 	}
 
 	public enum Preview {
-		TOAST, TITLE, WAYPOINT, PITY, EFFECT, DEPLOYABLE, HOLD, SWAP, READY, LOOKS
+		TOAST, TITLE, WAYPOINT, PITY, EFFECT, DEPLOYABLE, HOLD, SWAP, READY, LOOKS, PORTAL
 	}
 
 	// listed ones only, pbs stay. game logs too, else the next start deletes the ones u kept
 	public static Settings resetAll(Settings settings) {
 		DevSettings dev = settings.dev();
 		for (Category category : CATEGORIES) settings = category.reset(settings);
-		return withLogs(settings.withTitles(TitleSettings.DEFAULTS).withSounds(SoundSettings.DEFAULTS), dev.autoRecord(), dev.keepRecordings());
+		return withLogs(settings.withTitles(TitleSettings.DEFAULTS).withSounds(SoundSettings.DEFAULTS).withPortal(PortalSettings.DEFAULTS),
+				dev.autoRecord(), dev.keepRecordings());
 	}
 
 	public static boolean allDefault(Settings settings) {
 		Settings logs = withLogs(settings, DevSettings.DEFAULTS.autoRecord(), DevSettings.DEFAULTS.keepRecordings());
-		return logs.titles().equals(TitleSettings.DEFAULTS) && logs.sounds().equals(SoundSettings.DEFAULTS)
+		return logs.titles().equals(TitleSettings.DEFAULTS) && logs.sounds().equals(SoundSettings.DEFAULTS) && logs.portal().equals(PortalSettings.DEFAULTS)
 				&& CATEGORIES.stream().allMatch(c -> c.isDefault(logs));
 	}
 
@@ -395,6 +402,7 @@ public final class SettingsList {
 					+ "Mines, Glacite Tunnels and shafts.";
 			case DEPLOYABLE_ALERT -> "In a shaft with a Will-o'-wisp or lantern on you. The none out title comes once per shaft, "
 					+ "after 3s of mining.";
+			case PORTAL_WAYPOINT -> "Found by the portal's name. Hidden behind blocks.";
 			case "Pause at Base Camp spawn" -> "/sv session pause pauses anywhere.";
 			case "Break after" -> "Counts for sessions from this version on.";
 			case "New session after" -> "Sessions you already have stay as they are.";
@@ -422,6 +430,7 @@ public final class SettingsList {
 			case "Fossil waypoints" -> Preview.WAYPOINT;
 			case READY_TITLE -> Preview.READY;
 			case PITY_ALERT -> Preview.PITY;
+			case PORTAL_WAYPOINT -> Preview.PORTAL;
 			case HOLD_BOOST -> Preview.HOLD;
 			case SWAP_DRILL -> Preview.SWAP;
 			case EFFECT_ALERT -> Preview.EFFECT;

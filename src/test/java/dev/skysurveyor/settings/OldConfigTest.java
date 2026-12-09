@@ -368,6 +368,27 @@ class OldConfigTest {
 				    "opacity": 85,
 				    "hud": true,
 				    "board": true
+				  },
+				  "portal": {
+				    "show": true,
+				    "line": true,
+				    "lineColor": "#D955FFFF",
+				    "lineWidth": 2,
+				    "lineStyle": "solid",
+				    "lineFrom": "eyes",
+				    "box": true,
+				    "boxColor": "#55FFFF",
+				    "boxFill": "#3355FFFF",
+				    "boxWidth": 2,
+				    "beam": false,
+				    "beamColor": "#4055FFFF",
+				    "beamHeight": 30,
+				    "label": true,
+				    "labelText": "\\u0026bPortal \\u0026f{distance}",
+				    "labelSize": "1x",
+				    "labelBacking": "#80000000",
+				    "whose": "yours",
+				    "hideAfter": "entering"
 				  }
 				}""", Files.readString(tmp.resolve("config.json")));
 	}

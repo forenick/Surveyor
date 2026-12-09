@@ -176,9 +176,14 @@ public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.
 		}
 	}
 
-	// swatch null = no colour. beside null = no number on the row (a plain Number, its name is the label)
+	// swatch null = no colour. beside null = no number on the row (a plain Number, its name is the label). panel null = no Edit
 	record Toggle(String name, String description, String on, String off, Predicate<Settings> get,
-			BiFunction<Settings, Boolean, Settings> set, Unused unusedWhen, Swatch swatch, Number beside) implements Setting {
+			BiFunction<Settings, Boolean, Settings> set, Unused unusedWhen, Swatch swatch, Number beside, String panel) implements Setting {
+		public Toggle(String name, String description, String on, String off, Predicate<Settings> get,
+				BiFunction<Settings, Boolean, Settings> set, Unused unusedWhen, Swatch swatch, Number beside) {
+			this(name, description, on, off, get, set, unusedWhen, swatch, beside, null);
+		}
+
 		public Toggle(String name, String description, String on, String off, Predicate<Settings> get,
 				BiFunction<Settings, Boolean, Settings> set) {
 			this(name, description, on, off, get, set, null, null, null);

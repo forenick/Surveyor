@@ -80,6 +80,11 @@ final class SettingsPreviews {
 			case LOOKS -> looks(out, settings.looks(), font, width);
 			case READY -> alert(out, settings.mining().isReadyTitle(),
 					LiveAbility.readyText("Mining Speed Boost", settings.titles()), font, width);
+			case PORTAL -> {
+				if (!settings.portal().isShow()) break;
+				space(out);
+				out.add(PortalPreview.of(settings.portal(), font, width, width / 2));
+			}
 		}
 		return out;
 	}

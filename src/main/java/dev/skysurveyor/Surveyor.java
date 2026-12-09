@@ -71,6 +71,7 @@ import dev.skysurveyor.mining.BlockWatch;
 import dev.skysurveyor.mining.LivePityStall;
 import dev.skysurveyor.mining.LiveSwapDrill;
 import dev.skysurveyor.money.LiveMoney;
+import dev.skysurveyor.portal.LivePortal;
 import dev.skysurveyor.recorder.AutoRecorder;
 import dev.skysurveyor.recorder.MarkKey;
 import dev.skysurveyor.recorder.ShaftRecorder;
@@ -140,6 +141,8 @@ public class Surveyor implements ClientModInitializer {
 	private static final EntryTitleOverlay ENTRY_TITLE = new EntryTitleOverlay(() -> SETTINGS.get().entryTitle());
 	private static final FossilWaypointRenderer FOSSIL_WAYPOINT = new FossilWaypointRenderer(TRACKER::currentShaft,
 			() -> SETTINGS.get().waypoints());
+	// portal stands the client has, drawn depth tested
+	public static final LivePortal PORTAL = new LivePortal(() -> SETTINGS.get().portal());
 	public static final EventLog EVENT_LOG = new EventLog();
 	public static final LiveChecks CHECKS = new LiveChecks();
 	public static final LiveGear GEAR = new LiveGear();
@@ -264,6 +267,11 @@ public class Surveyor implements ClientModInitializer {
 		}));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("fossil waypoint tick", () -> FOSSIL_WAYPOINT.tick(client)));
 		LevelRenderEvents.BEFORE_GIZMOS.register(context -> Guard.run("fossil waypoint", FOSSIL_WAYPOINT::render));
+		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("portal tick", () -> PORTAL.onTick(client)));
+		LevelRenderEvents.BEFORE_GIZMOS.register(context -> Guard.run("portal waypoint", PORTAL::render));
+		TRACKER.addListener(event -> Guard.run("portal event", () -> PORTAL.onEvent(event)));
+		TRACKER.onWorldChange(() -> Guard.run("portal world", PORTAL::onWorldChange));
+		RECORDER.particlesNear(PORTAL::near);
 		HudElementRegistry.attachElementAfter(VanillaHudElements.TITLE_AND_SUBTITLE, Identifier.fromNamespaceAndPath(MOD_ID, "entry_title"),
 				(graphics, delta) -> Guard.run("entry title render", () -> ENTRY_TITLE.render(graphics, delta)));
 		HudElementRegistry.attachElementAfter(VanillaHudElements.TITLE_AND_SUBTITLE, Identifier.fromNamespaceAndPath(MOD_ID, "pity_stall"),
