@@ -425,7 +425,7 @@ public final class Replay {
 		System.out.println("Spawn times, live vs replay");
 		for (EntryRow row : entries) {
 			String replaySpawn = row.replayed() == null ? "not in replay" : spawn(row.replayed().search());
-			String note = row.ok() ? row.spawnChecked() ? "" : "  (not checked)" : "  DIFFERS";
+			String note = row.beforeLog() ? "  (entered before the log)" : row.ok() ? row.spawnChecked() ? "" : "  (not checked)" : "  DIFFERS";
 			System.out.println(String.format(Locale.ROOT, "  %-8s %-10s %-13s%s", row.live().shaft(), spawn(row.live().search()), replaySpawn, note));
 		}
 	}
