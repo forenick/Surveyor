@@ -72,6 +72,43 @@ class PortalStandsTest {
 	}
 
 	@Test
+	void aNewPortalOnAnEnteredBlockShows() {
+		stands.onScan(0, List.of(new Stand(1, OWN, 0.5, 64, 0.5)));
+		stands.onWorldChange();
+		stands.onShaftEntered();
+		stands.onWorldChange();
+		stands.onScan(60_000, List.of(new Stand(77, OWN, 0.5, 64, 0.5)));
+		assertTrue(stands.shown("You", Whose.YOURS).isEmpty());
+		// old one gone, new one spawns on the same block, msg after the stand
+		stands.onScan(90_000, List.of());
+		stands.onScan(90_500, List.of(new Stand(78, OWN, 0.5, 64, 0.5)));
+		stands.onPortalSpawned(91_000);
+		stands.onScan(91_500, List.of(new Stand(78, OWN, 0.5, 64, 0.5)));
+		assertEquals(90_500, stands.shown("You", Whose.YOURS).getFirst().since());
+	}
+
+	@Test
+	void aNewPortalAfterTheMsgShows() {
+		stands.onScan(0, List.of(new Stand(1, OWN, 0.5, 64, 0.5)));
+		stands.onShaftEntered();
+		stands.onScan(30_000, List.of());
+		stands.onPortalSpawned(40_000);
+		stands.onScan(40_500, List.of(new Stand(2, OWN, 0.5, 64, 0.5)));
+		assertEquals(1, stands.shown("You", Whose.YOURS).size());
+	}
+
+	@Test
+	void anOldPortalStaysHiddenOnALaterSpawn() {
+		stands.onScan(0, List.of(new Stand(1, OWN, 0.5, 64, 0.5)));
+		stands.onShaftEntered();
+		stands.onWorldChange();
+		stands.onScan(60_000, List.of(new Stand(77, OWN, 0.5, 64, 0.5)));
+		stands.onPortalSpawned(120_000);
+		stands.onScan(120_500, List.of(new Stand(77, OWN, 0.5, 64, 0.5), new Stand(80, OWN, 20.5, 64, 0.5)));
+		assertEquals(List.of(20), stands.shown("You", Whose.YOURS).stream().map(Portal::x).toList());
+	}
+
+	@Test
 	void aBobbingStandKeepsItsAge() {
 		// rec 11-21 19:12: Player20's stand went 147.2 to 146.8
 		stands.onScan(0, List.of(new Stand(2419221, OTHER, -64.3, 147.2, 307.3)));

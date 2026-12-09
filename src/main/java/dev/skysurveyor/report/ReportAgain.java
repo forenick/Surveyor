@@ -19,11 +19,13 @@ import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.MiningEntry;
+import dev.skysurveyor.money.ConsumableUse;
 import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.ItemIds;
 import dev.skysurveyor.money.ItemPrice;
 import dev.skysurveyor.money.PriceRules;
 import dev.skysurveyor.money.ShaftValue;
+import dev.skysurveyor.money.Spend;
 import dev.skysurveyor.money.Valuation;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.Settings;
@@ -54,7 +56,11 @@ public final class ReportAgain {
 		List<JournalEntry> entries = lines(report.parts().get("session"), JournalEntry.class);
 		List<MiningEntry> mining = lines(report.parts().getOrDefault("mining", ""), MiningEntry.class);
 		List<BreakEntry> breaks = lines(report.parts().getOrDefault("breaks", ""), BreakEntry.class);
-		Valuation valuation = new Saved(JsonParser.parseString(report.parts().get("prices")).getAsJsonObject(), settings).valuation();
+		Saved saved = new Saved(JsonParser.parseString(report.parts().get("prices")).getAsJsonObject(), settings);
+		Valuation valuation = saved.valuation();
+		// no part = none used, or a report from before 0.30.0
+		List<ConsumableUse> consumables = lines(report.parts().getOrDefault("consumables", ""), ConsumableUse.class);
+		Spend spend = Spend.of(consumables, settings.money(), valuation.today());
 		// their own break after, missing in reports b4 0.30.0-alpha.5 = default
 		List<SessionSummary> sessions = JournalStats.sessions(entries, mining, breaks, settings.journal().tracking().breakMillis());
 		JsonObject shown = JsonParser.parseString(report.parts().get("view")).getAsJsonObject();
@@ -63,7 +69,7 @@ public final class ReportAgain {
 		if (session == null) return new Result(settings, null, null, List.of("no session in the data"), List.of(), missing);
 		// no part = none excluded, or a report from before 0.28.4-alpha.4
 		Excluded excluded = report.parts().containsKey("excluded") ? Excluded.fromJson(report.parts().get("excluded")) : Excluded.NONE;
-		SessionView.Shown again = SessionView.of(session, valuation, excluded, ZoneId.systemDefault());
+		SessionView.Shown again = SessionView.of(session, valuation, excluded, spend, ZoneId.systemDefault());
 		List<String> unpriced = new ArrayList<>();
 		for (JournalEntry entry : session.entries()) {
 			ShaftValue value = valuation.value(entry);

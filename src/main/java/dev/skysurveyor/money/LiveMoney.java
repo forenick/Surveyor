@@ -167,6 +167,11 @@ public final class LiveMoney {
 		return spend;
 	}
 
+	// own uses charged to this session, any thread
+	public List<ConsumableUse> uses(long session) {
+		return uses.get().stream().filter(use -> use.session() == session).toList();
+	}
+
 	// own use of a consumable, client thread. session null = none running
 	public void used(Consumable consumable, long at, boolean splash, Long session) {
 		var book = book();

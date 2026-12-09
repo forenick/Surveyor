@@ -66,7 +66,7 @@ public abstract class ClientPacketListenerMixin {
 	private void skysurveyor$onEntitySound(ClientboundSoundEntityPacket packet, CallbackInfo ci) {
 		Guard.run("recorder sound", () -> Surveyor.RECORDER.onSound(packet.getSound(), packet.getSource(), 0, 0, 0, packet.getVolume(),
 				packet.getPitch(), packet.getId()));
-		Guard.run("corpse ping", () -> Surveyor.CORPSES.onSound(packet.getSound(), packet.getPitch(), Double.NaN, 0, 0));
+		Guard.run("corpse ping", () -> Surveyor.CORPSES.onEntitySound(packet.getSound(), packet.getPitch(), packet.getId()));
 	}
 
 	// extra game logs only, near a portal

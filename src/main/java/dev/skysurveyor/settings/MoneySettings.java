@@ -10,7 +10,6 @@ public record MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarT
 	public static final MoneySettings DEFAULTS = new MoneySettings(SellPrice.INSTA_SELL, GemTier.FLAWLESS, 1.125,
 			OldShafts.THAT_DAY, Crystals.PERFECT_MINUS_FLAWLESS, false, MetalTier.ENCHANTED, OwnMetal.INSTA_BUY);
 
-
 	public enum SellPrice {
 		@SerializedName("insta_sell")
 		INSTA_SELL,
@@ -74,7 +73,6 @@ public record MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarT
 				ironman == null ? DEFAULTS.ironman : ironman, metalTier == null ? DEFAULTS.metalTier : metalTier,
 				ownMetal == null ? DEFAULTS.ownMetal : ownMetal);
 	}
-
 
 	public MoneySettings withSellPrice(SellPrice value) {
 		return new MoneySettings(value, gemTier, bazaarTax, oldShafts, crystals, ironman, metalTier, ownMetal);

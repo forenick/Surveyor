@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.function.Supplier;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
@@ -11,6 +12,7 @@ import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.gizmos.TextGizmo;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.ItemStack;
@@ -114,17 +116,22 @@ public final class LiveCorpses {
 		pings.onLoot(now);
 	}
 
-	// packet mixin, after ensureRunningOnSameThread. x NaN = no pos in the packet, ur own then
+	// packet mixin. logs only have block harps so far, just in case
+	public void onEntitySound(Holder<SoundEvent> sound, float pitch, int entityId) {
+		ClientLevel level = Minecraft.getInstance().level;
+		Entity entity = level == null ? null : level.getEntity(entityId);
+		if (entity != null) onSound(sound, pitch, entity.getX(), entity.getY(), entity.getZ());
+	}
+
+	// packet mixin, after ensureRunningOnSameThread
 	public void onSound(Holder<SoundEvent> sound, float pitch, double x, double y, double z) {
-		LocalPlayer player = Minecraft.getInstance().player;
 		Shaft now = shaft.get();
-		if (player == null || now == null || !settings.get().isCorpse()) return;
+		if (now == null || !settings.get().isCorpse()) return;
 		String id = sound.unwrapKey().map(key -> key.identifier().toString()).orElseGet(() -> sound.value().location().toString());
 		if (!id.equals("minecraft:" + PING)) return;
 		List<Spot> candidates = map.candidates(now, spots(now));
 		if (candidates.isEmpty()) return;
-		if (Double.isNaN(x)) pings.onPing(now, player.getX(), player.getY(), player.getZ(), pitch, candidates);
-		else pings.onPing(now, x, y, z, pitch, candidates);
+		pings.onPing(now, x, y, z, pitch, candidates);
 	}
 
 	// BEFORE_GIZMOS, inside vanillas frame collector

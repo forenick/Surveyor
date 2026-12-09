@@ -16,6 +16,8 @@ import dev.skysurveyor.settings.PortalSettings.Whose;
 public final class PortalStands {
 	// forget portals not seen for this long. display choice
 	static final long KEEP_MILLIS = 10 * 60_000;
+	// new stand this close to a spawn msg = that portal. display choice
+	static final long SPAWN_MILLIS = 5_000;
 
 	public record Stand(int id, String legacyName, double x, double y, double z) {
 	}
@@ -35,6 +37,9 @@ public final class PortalStands {
 	private final Map<String, Long> lastSeen = new HashMap<>();
 	// seen before a shaft entry
 	private final Set<String> entered = new HashSet<>();
+	// key -> when a new stand id got it, last SPAWN_MILLIS only
+	private final Map<String, Long> newStand = new HashMap<>();
+	private long spawnAt = Long.MIN_VALUE / 2;
 
 	public PortalStands(TextPatterns patterns) {
 		this.patterns = patterns;
@@ -54,7 +59,13 @@ public final class PortalStands {
 			int x = (int) Math.floor(stand.x());
 			int y = (int) Math.floor(stand.y());
 			int z = (int) Math.floor(stand.z());
-			String key = keyById.computeIfAbsent(stand.id(), id -> owner.toLowerCase(Locale.ROOT) + " " + x + " " + y + " " + z);
+			String key = keyById.get(stand.id());
+			if (key == null) {
+				key = owner.toLowerCase(Locale.ROOT) + " " + x + " " + y + " " + z;
+				keyById.put(stand.id(), key);
+				newStand.put(key, now);
+				if (now - spawnAt <= SPAWN_MILLIS) reopen(key, now);
+			}
 			long since = firstSeen.computeIfAbsent(key, k -> now);
 			lastSeen.put(key, now);
 			found.add(new Portal(owner, x, y, z, since, key));
@@ -63,6 +74,19 @@ public final class PortalStands {
 		lastSeen.entrySet().removeIf(e -> now - e.getValue() > KEEP_MILLIS);
 		firstSeen.keySet().retainAll(lastSeen.keySet());
 		entered.retainAll(lastSeen.keySet());
+		newStand.values().removeIf(at -> now - at > SPAWN_MILLIS);
+	}
+
+	// a new portal on an entered one's block, stand may come before or after the msg
+	public void onPortalSpawned(long now) {
+		spawnAt = now;
+		for (Map.Entry<String, Long> stand : newStand.entrySet()) {
+			if (now - stand.getValue() <= SPAWN_MILLIS) reopen(stand.getKey(), stand.getValue());
+		}
+	}
+
+	private void reopen(String key, long since) {
+		if (entered.remove(key)) firstSeen.put(key, since);
 	}
 
 	// every portal seen so far counts as entered

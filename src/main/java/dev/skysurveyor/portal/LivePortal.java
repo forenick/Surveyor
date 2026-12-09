@@ -64,6 +64,7 @@ public final class LivePortal {
 
 	public void onEvent(ShaftEvent event) {
 		if (event instanceof ShaftEvent.ShaftEntered) stands.onShaftEntered();
+		if (event instanceof ShaftEvent.PortalSpawned) stands.onPortalSpawned(System.currentTimeMillis());
 	}
 
 	public void onWorldChange() {

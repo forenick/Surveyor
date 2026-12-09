@@ -75,6 +75,8 @@ public final class HudData {
 	private final Map<Range, DropList> drops = new EnumMap<>(Range.class);
 	// LiveHud only works pbs out then. client thread
 	private boolean pbRead;
+	// withShaft copies tell their source, null = none
+	private HudData readFor;
 
 	public long now() {
 		return now;
@@ -140,6 +142,7 @@ public final class HudData {
 		copy.efficiencyTrack = efficiencyTrack;
 		copy.usualEfficiency = usualEfficiency;
 		copy.inShaft = true;
+		copy.readFor = this;
 		return copy.shaft(shaft, names);
 	}
 
@@ -210,7 +213,9 @@ public final class HudData {
 	}
 
 	private void read(HudValue value) {
-		if (value == HudValue.PERSONAL_BEST) pbRead = true;
+		if (value != HudValue.PERSONAL_BEST) return;
+		pbRead = true;
+		if (readFor != null) readFor.pbRead = true;
 	}
 
 	public boolean pbRead() {

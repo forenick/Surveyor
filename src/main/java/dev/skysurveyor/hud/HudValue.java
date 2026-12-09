@@ -83,7 +83,7 @@ public enum HudValue {
 	// "3 corpses: 2 Lapis, Umber", the entry titles line
 	CORPSE_LIST("corpse_list", "Corpse list", Group.SHAFT, Kind.TEXT, ""),
 	MAYHEM("mayhem", "Mayhem buff", Group.SHAFT, Kind.TEXT, "Mayhem: "),
-	// unconfirmed text, none in 57 logs (suggestions-0.30 s8)
+	// banner text from the 12-09 logs (suggestions-0.30 s8)
 	SHAFT_EVENT("event", "Shaft event", Group.SHAFT, Kind.TEXT, "Event: "),
 	FIESTA("fiesta", "Mining Fiesta", Group.SHAFT, Kind.TEXT, ""),
 	FOSSIL("fossil", "Fossil", Group.SHAFT, Kind.TEXT, ""),

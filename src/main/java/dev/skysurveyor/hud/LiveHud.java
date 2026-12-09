@@ -378,8 +378,8 @@ public final class LiveHud {
 		int metalTier = money.settings().metalTierUsed().tier();
 		List<BreakEntry> breaks = journal.sessionBreaks(session, now);
 		HudSums.AllTime coins = sums.allTime();
-		// editor shows every pb in its value list
-		boolean wantPbs = pbsDrawn || client.gui.screen() instanceof EditHudScreen;
+		// editor shows every pb in its value list. data.pbRead = entry title read one after the boxes
+		boolean wantPbs = pbsDrawn || data.pbRead() || client.gui.screen() instanceof EditHudScreen;
 		// one change check per refresh, so the next shaft's title has a fresh guide
 		Surveyor.GUIDE.refresh();
 		ShaftModel.Guide guide = shaft == null || shaft.id() == null ? null : Surveyor.GUIDE.cachedGuide();
