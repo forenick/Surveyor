@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.21
+- Bug report: Close turns red and asks again if you haven't copied it yet.
+- Bug report: the send steps sit above the copied text.
+
 ### 0.30.0-alpha.20
 - `/sv bug` opens the bug report.
 - Bug report: after Copy it shows how to send it, with Open folder for the zip.
