@@ -2,6 +2,11 @@
 
 [SemVer](https://semver.org). Betas are `X.Y.Z-beta.N` (GitHub pre-releases).
 
+## Unreleased
+
+### 0.30.0-alpha.1
+- No pickaxe ability ready alert when you enter a shaft.
+
 ## 0.29.0 (2026-12-08)
 
 ### Features

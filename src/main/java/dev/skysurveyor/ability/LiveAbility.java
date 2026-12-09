@@ -14,6 +14,8 @@ import dev.skysurveyor.ability.AbilityText.Expired;
 import dev.skysurveyor.ability.AbilityText.OnCooldown;
 import dev.skysurveyor.ability.AbilityText.Used;
 import dev.skysurveyor.detection.LiveTracker;
+import dev.skysurveyor.detection.ShaftEvent;
+import dev.skysurveyor.detection.ShaftEvent.ShaftEntered;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.hud.AlertText;
 import dev.skysurveyor.hud.AlertTitle;
@@ -94,7 +96,11 @@ public final class LiveAbility {
 	}
 
 	public void onWorldChange() {
-		timer.onWorldChange();
+		timer.onWorldChange(System.currentTimeMillis());
+	}
+
+	public void onEvent(ShaftEvent event) {
+		if (event instanceof ShaftEntered) timer.onShaftEntered(System.currentTimeMillis());
 	}
 
 	// own hits only, mines + shafts

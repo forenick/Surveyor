@@ -161,7 +161,7 @@ public final class Replay {
 				deployables.onHit(record, now, tracker.inMiningArea());
 			}
 			if (type.equals("world_change")) {
-				ability.onWorldChange();
+				ability.onWorldChange(now);
 				// lobby swap hides the title
 				ranOutAt = Long.MIN_VALUE;
 			}
@@ -217,7 +217,10 @@ public final class Replay {
 	}
 
 	private void print(ShaftEvent event) {
-		if (event instanceof ShaftEntered) shaftEnteredAt = now;
+		if (event instanceof ShaftEntered) {
+			shaftEnteredAt = now;
+			if (ability.onShaftEntered(now)) line("ability alert: dropped, shaft entry");
+		}
 		if (event instanceof Pristine pristine) {
 			if (pristineFrom < 0) pristineFrom = now;
 			pristineTo = now;

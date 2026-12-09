@@ -282,6 +282,7 @@ public class Surveyor implements ClientModInitializer {
 		TRACKER.addListener(RECORDER::onLiveEvent);
 		TRACKER.addListener(LIVE_JOURNAL::onEvent);
 		TRACKER.addListener(ENTRY_TITLE::onEvent);
+		TRACKER.addListener(event -> Guard.run("ability event", () -> ABILITY.onEvent(event)));
 		MONEY.onElection(LIVE_JOURNAL::onElection);
 		TRACKER.addPollListener(poll -> LIVE_JOURNAL.onTabList(poll.tab()));
 		TRACKER.addChatListener(LIVE_JOURNAL::onChat);

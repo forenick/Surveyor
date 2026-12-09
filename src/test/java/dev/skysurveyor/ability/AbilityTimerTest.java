@@ -210,6 +210,91 @@ class AbilityTimerTest {
 		assertEquals(Phase.COOLDOWN, timer.view(400_100).phase());
 	}
 
+	// 12-08 log: world change, reset msg +1.9 s, ShaftEntered +3.2 s
+	@Test
+	void shaftResetAlertDroppedOnEntry() {
+		boost(0);
+		timer.onHit(30_000);
+		timer.onWorldChange(30_800);
+		timer.onAvailable(32_700, BOOST);
+		assertEquals(Phase.READY, timer.view(32_700).phase());
+		assertFalse(timer.alert(32_700));
+		assertTrue(timer.onShaftEntered(34_100));
+		timer.onHit(34_500);
+		assertFalse(timer.alert(40_000));
+		assertEquals(Phase.READY, timer.view(40_000).phase());
+	}
+
+	// 16 of 118 entries: reset msg up to 38 ms before the world change
+	@Test
+	void resetJustBeforeTheWorldChange() {
+		boost(0);
+		timer.onHit(30_000);
+		timer.onAvailable(32_000, BOOST);
+		assertFalse(timer.alert(32_000));
+		timer.onWorldChange(32_013);
+		assertFalse(timer.alert(32_050));
+		assertEquals(Phase.READY, timer.view(32_050).phase());
+		assertTrue(timer.onShaftEntered(34_200));
+		assertFalse(timer.alert(40_000));
+	}
+
+	@Test
+	void noShaftEntryAlertsLate() {
+		boost(0);
+		timer.onWorldChange(30_000);
+		timer.onAvailable(31_000, BOOST);
+		timer.onHit(31_000);
+		assertEquals(Phase.READY, timer.view(31_000).phase());
+		assertFalse(timer.alert(34_900));
+		assertTrue(timer.alert(35_000));
+		assertFalse(timer.onShaftEntered(36_000));
+	}
+
+	// late entry, alert already out
+	@Test
+	void entryAfterTheHoldDropsNothing() {
+		boost(0);
+		timer.onWorldChange(30_000);
+		timer.onAvailable(30_500, BOOST);
+		timer.onHit(34_500);
+		assertTrue(timer.alert(34_500));
+		assertFalse(timer.onShaftEntered(35_000));
+	}
+
+	@Test
+	void midMiningReadyAlertsAtOnce() {
+		boost(0);
+		timer.onWorldChange(10_000);
+		timer.onHit(97_400);
+		timer.tick(97_400);
+		assertEquals(Phase.READY, timer.view(97_400).phase());
+		assertTrue(timer.alert(97_400));
+		// its chat 0.5 s later changes nothing
+		timer.onAvailable(97_900, BOOST);
+		assertFalse(timer.onShaftEntered(98_000));
+	}
+
+	// 12-08 log: chat ends it 0.2 s early, alerts at once
+	@Test
+	void chatReadyNearTheTimerAlertsAtOnce() {
+		boost(0);
+		timer.onHit(97_000);
+		timer.onAvailable(97_200, BOOST);
+		assertEquals(Phase.READY, timer.view(97_200).phase());
+		assertTrue(timer.alert(97_200));
+	}
+
+	// reset w/o a warp yet waits a moment for one
+	@Test
+	void earlyResetWaitsForTheWarp() {
+		boost(0);
+		timer.onHit(50_000);
+		timer.onAvailable(50_000, BOOST);
+		assertFalse(timer.alert(50_200));
+		assertTrue(timer.alert(50_250));
+	}
+
 	// a boost at `at` like the 11-21 one: widget 96 at +0.9 s, then every 3 s, expired at +20.1 s
 	private void boost(long at) {
 		timer.onWidget(at - 500, READY);
