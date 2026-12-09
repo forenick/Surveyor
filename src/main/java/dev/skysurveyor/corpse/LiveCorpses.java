@@ -36,7 +36,7 @@ public final class LiveCorpses {
 	private static final int FILL_ALPHA = 0x30000000;
 	private static final float WIDTH = 2.5f;
 	private static final double LABEL_ABOVE = 1;
-	// organ donor ping, from PR 3, unconfirmed
+	// organ donor ping, pitch = distance (log 12-09)
 	private static final String PING = "block.note_block.harp";
 
 	private final Supplier<Shaft> shaft;
@@ -84,6 +84,7 @@ public final class LiveCorpses {
 		Shaft now = shaft.get();
 		if (!(event instanceof CorpseLooted) || player == null || now == null) return;
 		map.onLoot(now, spots(now), player.getX(), player.getY(), player.getZ());
+		pings.onLoot(now);
 	}
 
 	// packet mixin, after ensureRunningOnSameThread
@@ -95,7 +96,7 @@ public final class LiveCorpses {
 		if (!id.equals("minecraft:" + PING)) return;
 		List<Spot> candidates = map.candidates(now, spots(now));
 		if (candidates.isEmpty()) return;
-		pings.onPing(now, System.currentTimeMillis(), player.getX(), player.getY(), player.getZ(), pitch, candidates);
+		pings.onPing(now, player.getX(), player.getY(), player.getZ(), pitch, candidates);
 	}
 
 	// BEFORE_GIZMOS, inside vanillas frame collector

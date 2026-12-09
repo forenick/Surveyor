@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.18
+- Fixed corpse waypoints never showing: Organ Donor pings now find corpses by their pitch.
+- Missing corpse spots added in Onyx 2, Aquamarine 1 and Citrine 2.
+
 ### 0.30.0-alpha.17
 - Fiesta Flasks cost 2.5M, Cold Resistance potions what their Bazaar ingredients cost, splash ones with Enchanted Gunpowder.
 - Fiesta Flask and Cold Resistance price settings removed.
