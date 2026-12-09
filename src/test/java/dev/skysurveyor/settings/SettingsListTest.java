@@ -187,7 +187,7 @@ class SettingsListTest {
 		Set<String> all = new HashSet<>();
 		for (Category c : SettingsList.CATEGORIES) c.settings().forEach(s -> all.add(s.name()));
 		for (String name : List.of("Shaft summary", "Toast style", "Toast position", "Toast time", "Entry title", "Title time",
-				"Mine or skip", "Fossil waypoints", "Pity stuck alert", "Effect ran out alert", "Deployable alert")) {
+				"Mine or skip", "Fossil waypoints", "Corpse waypoints", "Pity stuck alert", "Effect ran out alert", "Deployable alert")) {
 			assertTrue(all.contains(name), name);
 			assertNotNull(SettingsList.preview(named(name)), name);
 		}
@@ -231,14 +231,15 @@ class SettingsListTest {
 
 	@Test
 	void childrenFoldWhileTheirParentIsOff() {
-		assertEquals(List.of("Entry title", "Title time", "Mine or skip", "Fossil waypoints", "Shaft summary", "Toast style",
-				"Toast position", "Toast time"), shown(SettingsList.SHAFT, Settings.DEFAULTS));
+		assertEquals(List.of("Entry title", "Title time", "Mine or skip", "Fossil waypoints", "Corpse waypoints", "Shaft summary",
+				"Toast style", "Toast position", "Toast time"), shown(SettingsList.SHAFT, Settings.DEFAULTS));
 		Settings noTitle = Settings.DEFAULTS.withEntryTitle(Settings.DEFAULTS.entryTitle().withShow(false));
-		assertEquals(List.of("Entry title", "Fossil waypoints", "Shaft summary", "Toast style", "Toast position", "Toast time"),
+		assertEquals(List.of("Entry title", "Fossil waypoints", "Corpse waypoints", "Shaft summary", "Toast style", "Toast position",
+				"Toast time"),
 				shown(SettingsList.SHAFT, noTitle));
 		for (SummarySettings.Show show : List.of(SummarySettings.Show.CHAT, SummarySettings.Show.OFF)) {
 			Settings noToast = Settings.DEFAULTS.withSummary(SummarySettings.DEFAULTS.withShow(show));
-			assertEquals(List.of("Entry title", "Title time", "Mine or skip", "Fossil waypoints", "Shaft summary"),
+			assertEquals(List.of("Entry title", "Title time", "Mine or skip", "Fossil waypoints", "Corpse waypoints", "Shaft summary"),
 					shown(SettingsList.SHAFT, noToast), show.name());
 		}
 		Settings off = Settings.DEFAULTS.withDev(Settings.DEFAULTS.dev().withAutoRecord(DevSettings.AutoRecord.OFF));

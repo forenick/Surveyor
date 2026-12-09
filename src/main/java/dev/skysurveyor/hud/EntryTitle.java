@@ -24,7 +24,7 @@ public final class EntryTitle {
 	public record Text(String title, List<String> lines, float alpha) {
 	}
 
-	// key = what counts as news: the shafts own values w/o the verdict, so a price refresh or a hud value isnt
+	// key = what counts as news: the shafts own values, verdict only there or not, so a price refresh or a hud value isnt
 	public record Look(Text text, List<String> key) {
 	}
 
@@ -54,7 +54,8 @@ public final class EntryTitle {
 	// base = the huds values, the shafts own go on top
 	public static Look look(EntryTemplate template, HudData base, EntryShaft shaft, ShaftNames names) {
 		EntryTemplate.Rendered shown = template.render(base.withShaft(shaft, names));
-		EntryTemplate.Rendered news = template.render(HudData.of(shaft.withVerdict(null), names));
+		// a verdict showing up is news, its text changing isnt (from PR 3)
+		EntryTemplate.Rendered news = template.render(HudData.of(shaft.withVerdict(shaft.verdict() == null ? null : "v"), names));
 		return new Look(new Text(shown.title() == null ? "" : shown.title(), shown.shown(), 1), news.key());
 	}
 

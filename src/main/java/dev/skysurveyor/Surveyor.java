@@ -39,6 +39,7 @@ import dev.skysurveyor.ability.LiveAbility;
 import dev.skysurveyor.badges.LiveBadges;
 import dev.skysurveyor.calc.Fiesta;
 import dev.skysurveyor.calc.LiveGuide;
+import dev.skysurveyor.corpse.LiveCorpses;
 import dev.skysurveyor.debug.ChatWatch;
 import dev.skysurveyor.debug.CrashPickup;
 import dev.skysurveyor.debug.DebugInfo;
@@ -146,6 +147,7 @@ public class Surveyor implements ClientModInitializer {
 			() -> SETTINGS.get().waypoints());
 	// portal stands the client has, drawn depth tested
 	public static final LivePortal PORTAL = new LivePortal(() -> SETTINGS.get().portal());
+	public static final LiveCorpses CORPSES = new LiveCorpses(TRACKER::currentShaft, () -> SETTINGS.get().waypoints());
 	public static final EventLog EVENT_LOG = new EventLog();
 	public static final LiveChecks CHECKS = new LiveChecks();
 	public static final LiveGear GEAR = new LiveGear();
@@ -275,6 +277,8 @@ public class Surveyor implements ClientModInitializer {
 		TRACKER.addListener(event -> Guard.run("portal event", () -> PORTAL.onEvent(event)));
 		TRACKER.onWorldChange(() -> Guard.run("portal world", PORTAL::onWorldChange));
 		RECORDER.particlesNear(PORTAL::near);
+		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("corpses tick", () -> CORPSES.onTick(client)));
+		LevelRenderEvents.BEFORE_GIZMOS.register(context -> Guard.run("corpse waypoints", CORPSES::render));
 		HudElementRegistry.attachElementAfter(VanillaHudElements.TITLE_AND_SUBTITLE, Identifier.fromNamespaceAndPath(MOD_ID, "entry_title"),
 				(graphics, delta) -> Guard.run("entry title render", () -> ENTRY_TITLE.render(graphics, delta)));
 		HudElementRegistry.attachElementAfter(VanillaHudElements.TITLE_AND_SUBTITLE, Identifier.fromNamespaceAndPath(MOD_ID, "pity_stall"),
@@ -305,6 +309,7 @@ public class Surveyor implements ClientModInitializer {
 		TRACKER.addListener(ENTRY_TITLE::onEvent);
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("entry title chat", () -> ENTRY_TITLE.tick(client)));
 		TRACKER.addListener(event -> Guard.run("ability event", () -> ABILITY.onEvent(event)));
+		TRACKER.addListener(event -> Guard.run("corpses event", () -> CORPSES.onEvent(event)));
 		MONEY.onElection(LIVE_JOURNAL::onElection);
 		TRACKER.addPollListener(poll -> LIVE_JOURNAL.onTabList(poll.tab()));
 		TRACKER.addChatListener(LIVE_JOURNAL::onChat);

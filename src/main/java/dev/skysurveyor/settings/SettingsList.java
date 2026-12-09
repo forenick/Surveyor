@@ -100,6 +100,7 @@ public final class SettingsList {
 	public static final String ENTRY_TITLE = "Entry title";
 	// Edit on its row opens EntryTitleScreen
 	public static final String ENTRY_TITLE_PANEL = "entryTitle";
+	public static final String CORPSE_WAYPOINTS = "Corpse waypoints";
 	public static final String PORTAL_WAYPOINT = "Portal waypoint";
 	// Edit on its row opens PortalScreen
 	public static final String PORTAL_PANEL = "portal";
@@ -199,7 +200,12 @@ public final class SettingsList {
 									"A box around the fossil with its distance.", "No fossil waypoints.",
 									s -> s.waypoints().isFossil(), (s, v) -> s.withWaypoints(s.waypoints().withFossil(v)), null,
 									new Setting.Swatch("Waypoint colour", s -> s.waypoints().colorRgb(),
-											(s, v) -> s.withWaypoints(s.waypoints().withColor(v)))))),
+											(s, v) -> s.withWaypoints(s.waypoints().withColor(v)))),
+							new Toggle(CORPSE_WAYPOINTS, "A box at every corpse, seen through walls, in its armour colour.",
+									"A box at every corpse, seen through walls.", "No corpse waypoints.",
+									s -> s.waypoints().isCorpse(), (s, v) -> s.withWaypoints(s.waypoints().withCorpse(v)), null,
+									new Setting.Swatch("Spot colour", s -> s.waypoints().corpseRgb(),
+											(s, v) -> s.withWaypoints(s.waypoints().withCorpseColor(v)))))),
 					new Section("Leaving", List.of(
 							new Choice<>("Shaft summary", "What you see when you leave a shaft.", List.of(
 									new Option<>(Show.TOAST, "Toast", "A short card."),
@@ -362,7 +368,7 @@ public final class SettingsList {
 	}
 
 	public enum Preview {
-		TOAST, TITLE, WAYPOINT, PITY, EFFECT, DEPLOYABLE, HOLD, SWAP, READY, LOOKS, PORTAL
+		TOAST, TITLE, WAYPOINT, CORPSE, PITY, EFFECT, DEPLOYABLE, HOLD, SWAP, READY, LOOKS, PORTAL
 	}
 
 	// listed ones only, pbs stay. game logs too, else the next start deletes the ones u kept
@@ -435,6 +441,7 @@ public final class SettingsList {
 			case "Shaft summary", "Toast style", "Toast position", "Toast time" -> Preview.TOAST;
 			case ENTRY_TITLE, "Title time", "Mine or skip" -> Preview.TITLE;
 			case "Fossil waypoints" -> Preview.WAYPOINT;
+			case CORPSE_WAYPOINTS -> Preview.CORPSE;
 			case READY_ALERT -> Preview.READY;
 			case PITY_ALERT -> Preview.PITY;
 			case PORTAL_WAYPOINT -> Preview.PORTAL;
