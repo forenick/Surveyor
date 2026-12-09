@@ -55,6 +55,7 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 	private FlowLayout preview;
 	private FlowLayout jumps;
 	private FlowLayout send;
+	private FlowLayout jumpsRule;
 	private KeptScroll previewScroll;
 	private TextBoxComponent noteBox;
 	private LabelComponent size;
@@ -177,7 +178,8 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		jumps.padding(Insets.of(5, 4, 7, 7));
 		jumps.gap(6);
 		right.child(jumps);
-		right.child(rule());
+		jumpsRule = rule();
+		right.child(jumpsRule);
 		send = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		right.child(send);
 		preview = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
@@ -307,26 +309,30 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		sectionLabels.clear();
 		send.clearChildren();
 		if (copied) fillSend();
-		jumps.child(label(copied ? "§fWhat was copied" : "§fWhat will be copied"));
+		// copied: send box goes on top, the heading moves down to the text
+		jumps.padding(copied ? Insets.none() : Insets.of(5, 4, 7, 7));
+		jumpsRule.verticalSizing(Sizing.fixed(copied ? 0 : 1));
+		if (copied) preview.child(line("§7What was copied"));
+		else jumps.child(label("§fWhat will be copied"));
 		if (built == null) {
 			preview.child(label("§7Working it out..."));
 			updateBottom();
 			return;
 		}
 		ReportText.Report report = built.report();
-		preview.child(line("§f" + "Surveyor report " + report.id() + ", schema " + ReportText.SCHEMA));
-		for (String line : report.head()) preview.child(line("§f" + line));
+		preview.child(line(dim("§f" + "Surveyor report " + report.id() + ", schema " + ReportText.SCHEMA)));
+		for (String line : report.head()) preview.child(line(dim("§f" + line)));
 		for (ReportText.Section section : report.sections()) {
-			LabelComponent title = label("§e" + section.title());
+			LabelComponent title = label(dim("§e" + section.title()));
 			title.margins(Insets.top(6));
 			preview.child(title);
 			sectionLabels.put(section.title(), title);
 			for (String line : section.lines()) {
-				preview.child(line((line.equals(ReportOptions.LEFT_OUT) ? "§8" : lineColour(line)) + line));
+				preview.child(line(dim((line.equals(ReportOptions.LEFT_OUT) ? "§8" : lineColour(line)) + line)));
 			}
-			if (!narrow()) jumps.child(jump(section.title(), title));
+			if (!narrow() && !copied) jumps.child(jump(section.title(), title));
 		}
-		LabelComponent data = label("§eData §8for our tools: your settings, the shafts, the HUD layout");
+		LabelComponent data = label(dim("§eData §8for our tools: your settings, the shafts, the HUD layout"));
 		data.margins(Insets.top(6));
 		preview.child(data);
 		for (ReportText.Part part : report.parts()) {
@@ -339,8 +345,8 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 	// nothing leaves the pc by itself, so say how. on top of the text
 	private void fillSend() {
 		FlowLayout steps = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
-		steps.padding(Insets.of(6, 6, 7, 7));
-		steps.gap(3);
+		steps.padding(Insets.of(9, 9, 8, 8));
+		steps.gap(5);
 		steps.child(line("§eSurveyor sends nothing, so send it yourself:"));
 		steps.child(line("§f1. Paste it in a Discord DM to @forenick or a GitHub issue."));
 		// scale 4: button under the text, beside it squeezes the name
@@ -361,6 +367,11 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 
 	private static String size(long bytes) {
 		return bytes >= 1024 * 1024 ? Format.decimal(bytes / (1024.0 * 1024)) + " MB" : kb((int) bytes);
+	}
+
+	// once copied the send steps matter, the text steps back
+	private String dim(String text) {
+		return copied ? "§8" + ScreenParts.strip(text) : text;
 	}
 
 	// check lines start w/ their mark
@@ -557,7 +568,7 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		return PackButton.sized(text, 20, onPress);
 	}
 
-	private static UIComponent rule() {
+	private static FlowLayout rule() {
 		FlowLayout rule = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
 		rule.surface(Surface.flat(0x1CFFFFFF));
 		return rule;

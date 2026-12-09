@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.22
+- Bug report: after Copy the send steps are on top and the copied text is greyed out.
+
 ### 0.30.0-alpha.21
 - Bug report: Close turns red and asks again if you haven't copied it yet.
 - Bug report: the send steps sit above the copied text.
