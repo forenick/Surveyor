@@ -1,9 +1,11 @@
 package dev.skysurveyor.corpse;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import dev.skysurveyor.data.CorpseSpots.Spot;
 import dev.skysurveyor.data.CorpseType;
@@ -26,8 +28,9 @@ public final class CorpseMap {
 
 	private Shaft shaft;
 	private final List<Spot> looted = new ArrayList<>();
-	// spot -> the stand u saw there, in line of sight only
+	// spot (or the stand itself off the data) -> the stand u saw there, in real line of sight only
 	private final Map<Spot, Box> seen = new LinkedHashMap<>();
+	private final Set<Integer> seenIds = new HashSet<>();
 
 	// spots the pings may point to: not looted, not all done
 	public List<Spot> candidates(Shaft shaft, List<Spot> fixed) {
@@ -36,33 +39,39 @@ public final class CorpseMap {
 		return fixed.stream().filter(spot -> !looted.contains(spot)).toList();
 	}
 
-	// nearest spot, any type. a spot can hold any corpse
+	// nearest spot or seen corpse, any type. a spot can hold any corpse
 	public void onLoot(Shaft shaft, List<Spot> fixed, double x, double y, double z) {
 		forShaft(shaft);
 		if (shaft == null) return;
-		Spot spot = nearest(fixed, x, y, z, LOOT_REACH);
+		List<Spot> all = new ArrayList<>(fixed);
+		all.addAll(seen.keySet());
+		Spot spot = nearest(all, x, y, z, LOOT_REACH);
 		if (spot != null && !looted.contains(spot)) looted.add(spot);
 	}
 
 	// rgb -1 = no dye, type colour
-	public void onSeen(Shaft shaft, Spot spot, CorpseType type, int rgb, double x, double y, double z) {
+	public void onSeen(Shaft shaft, List<Spot> fixed, int id, CorpseType type, int rgb, double x, double y, double z) {
 		forShaft(shaft);
-		if (shaft == null || type == null) return;
-		seen.putIfAbsent(spot, new Box(new Spot(x, y, z), type, rgb < 0 ? type.argb() & 0xFFFFFF : rgb));
+		if (shaft == null || type == null || !seenIds.add(id)) return;
+		Spot at = new Spot(x, y, z);
+		Spot spot = nearestFeet(fixed, at);
+		seen.putIfAbsent(spot == null ? at : spot, new Box(at, type, rgb < 0 ? type.argb() & 0xFFFFFF : rgb));
 	}
 
-	public boolean seen(Spot spot) {
-		return seen.containsKey(spot);
+	public boolean seen(int id) {
+		return seenIds.contains(id);
 	}
 
-	// only spots the pings confirmed
+	// corpses u saw + spots the pings proved, looted ones out
 	public List<Box> boxes(Shaft shaft, List<Spot> fixed, List<Spot> confirmed) {
-		List<Spot> open = candidates(shaft, fixed);
+		forShaft(shaft);
+		if (shaft == null || shaft.id() == null || allLooted(shaft.corpses())) return List.of();
 		List<Box> out = new ArrayList<>();
+		seen.forEach((spot, box) -> {
+			if (!looted.contains(spot)) out.add(box);
+		});
 		for (Spot spot : confirmed) {
-			if (!open.contains(spot)) continue;
-			Box box = seen.get(spot);
-			out.add(box != null ? box : new Box(spot, null, -1));
+			if (!looted.contains(spot) && !seen.containsKey(spot)) out.add(new Box(spot, null, -1));
 		}
 		return out;
 	}
@@ -97,10 +106,24 @@ public final class CorpseMap {
 		return best;
 	}
 
+	private static Spot nearestFeet(List<Spot> spots, Spot at) {
+		Spot best = null;
+		double bestDistance = SAME_SPOT;
+		for (Spot spot : spots) {
+			double d = Math.sqrt(Math.pow(spot.x() - at.x(), 2) + Math.pow(spot.y() - at.y(), 2) + Math.pow(spot.z() - at.z(), 2));
+			if (d <= bestDistance) {
+				best = spot;
+				bestDistance = d;
+			}
+		}
+		return best;
+	}
+
 	private void forShaft(Shaft shaft) {
 		if (shaft == this.shaft) return;
 		this.shaft = shaft;
 		looted.clear();
 		seen.clear();
+		seenIds.clear();
 	}
 }

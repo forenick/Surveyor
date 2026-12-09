@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.23
+- Corpse waypoints also show on corpses you can see, with their type and colour.
+- Organ Donor finds corpses faster and works while you move.
+
 ### 0.30.0-alpha.22
 - Bug report: after Copy the send steps are on top and the copied text is greyed out.
 

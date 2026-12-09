@@ -50,13 +50,26 @@ class CorpseMapTest {
 		tracker.onTabList(0, THREE);
 		assertEquals(List.of(new CorpseMap.Box(A, null, -1)), map.boxes(shaft, FIXED, List.of(A)));
 		assertEquals("Corpse 3m", CorpseMap.label(map.boxes(shaft, FIXED, List.of(A)).getFirst(), 3.2));
-		map.onSeen(shaft, A, CorpseType.LAPIS, LAPIS_DYE, A.x() + 0.3, A.y(), A.z());
+		map.onSeen(shaft, FIXED, 7, CorpseType.LAPIS, LAPIS_DYE, A.x() + 0.3, A.y(), A.z());
 		CorpseMap.Box seen = map.boxes(shaft, FIXED, List.of(A)).getFirst();
 		assertEquals(new CorpseMap.Box(new Spot(A.x() + 0.3, A.y(), A.z()), CorpseType.LAPIS, LAPIS_DYE), seen);
 		assertEquals("Lapis 3m", CorpseMap.label(seen, 3.2));
+		assertEquals(1, map.boxes(shaft, FIXED, List.of(A)).size(), "seen + proven = one box");
+	}
+
+	@Test
+	void seenCorpseGetsABoxWithoutPings() {
+		Shaft shaft = enter("JASP_1");
+		tracker.onTabList(0, THREE);
 		// no dye = type colour
-		map.onSeen(shaft, B, CorpseType.TUNGSTEN, -1, B.x(), B.y(), B.z());
-		assertEquals(CorpseType.TUNGSTEN.argb() & 0xFFFFFF, map.boxes(shaft, FIXED, List.of(B)).getFirst().rgb());
+		map.onSeen(shaft, FIXED, 8, CorpseType.TUNGSTEN, -1, B.x(), B.y(), B.z());
+		assertEquals(List.of(new CorpseMap.Box(B, CorpseType.TUNGSTEN, CorpseType.TUNGSTEN.argb() & 0xFFFFFF)), map.boxes(shaft, FIXED, List.of()));
+		// off the data, still a box, and its loot hides it
+		map.onSeen(shaft, FIXED, 9, CorpseType.UMBER, -1, 0, 0, 0);
+		assertEquals(2, map.boxes(shaft, FIXED, List.of()).size());
+		map.onLoot(shaft, FIXED, 1, 0, 0);
+		assertEquals(1, map.boxes(shaft, FIXED, List.of()).size());
+		assertTrue(map.seen(9));
 	}
 
 	@Test
@@ -75,7 +88,7 @@ class CorpseMapTest {
 	@Test
 	void newShaftStartsOver() {
 		Shaft first = enter("JASP_1");
-		map.onSeen(first, A, CorpseType.LAPIS, -1, A.x(), A.y(), A.z());
+		map.onSeen(first, FIXED, 1, CorpseType.LAPIS, -1, A.x(), A.y(), A.z());
 		map.onLoot(first, FIXED, B.x(), B.y(), B.z());
 		Shaft second = enter("JASP_1");
 		assertEquals(List.of(new CorpseMap.Box(A, null, -1)), map.boxes(second, FIXED, List.of(A)));

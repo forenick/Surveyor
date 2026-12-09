@@ -44,6 +44,38 @@ class PingFinderTest {
 		return after;
 	}
 
+	// log 2026-12-09_22-12-14, PERI_2 up to the lapis loot: corpses on 4 of 5 spots, -116 21.2 -161.9 empty
+	private static final double[][] PERI_PINGS = {
+			{ -187.7, 12.0, -176.4, 1.22 }, { -189.9, 12.0, -184.7, 1.63 }, { -190.1, 12.0, -183.9, 1.62 }, { -190.4, 12.0, -183.5, 1.6 },
+			{ -182.4, 10.9, -184.7, 1.48 }, { -173.9, 4.6, -178.5, 1.1 }, { -168.6, 5.5, -187.5, 1.79 }, { -160.5, 7.0, -185.1, 1.49 },
+			{ -111.2, 21.5, -174.6, 1.16 }, { -111.1, 14.9, -174.2, 1.65 }, { -112.1, 4.0, -172.1, 1.94 }, { -114.1, 4.0, -169.9, 1.86 },
+			{ -115.2, 4.0, -172.4, 1.92 }, { -116.4, 4.0, -182.5, 1.84 }, { -117.4, 4.0, -182.7, 1.81 }, { -114.1, 4.0, -178.9, 1.97 },
+			{ -112.2, 6.8, -177.1, 1.97 }, { -113.0, 9.8, -179.2, 1.87 }, { -121.6, 10.3, -183.7, 1.49 }, { -153.0, 12.1, -190.6, 1.16 },
+			{ -163.5, 5.0, -194.9, 1.92 }, { -166.7, 5.0, -196.1, 1.98 }, { -167.6, 5.3, -190.6, 1.9 }, { -175.5, 8.0, -189.2, 1.7 },
+			{ -180.9, 9.6, -189.1, 1.38 }, { -179.6, 9.5, -188.7, 1.44 }, { -169.6, 6.8, -188.5, 1.81 }, { -167.7, 5.5, -187.1, 1.76 },
+			{ -174.6, 11.3, -188.7, 1.62 }, { -193.6, 14.0, -183.2, 1.63 }, { -192.4, 17.9, -186.4, 1.87 }, { -196.4, 21.6, -191.6, 1.86 },
+			{ -194.0, 25.6, -192.9, 1.89 }, { -192.7, 25.6, -193.2, 1.9 }, { -191.0, 24.4, -192.1, 1.97 }, { -183.6, 27.0, -190.4, 1.86 },
+			{ -157.6, 9.6, -183.9, 1.24 }, { -147.5, 14.8, -160.6, 1.38 }, { -157.7, 11.5, -160.6, 1.67 }, { -158.5, 11.3, -160.7, 1.67 },
+			{ -159.5, 11.0, -160.7, 1.65 }, { -153.5, 11.4, -168.5, 1.73 }, { -153.4, 11.0, -168.9, 1.75 }, { -153.5, 8.9, -168.5, 1.84 },
+			{ -153.7, 3.6, -167.2, 1.98 } };
+
+	@Test
+	void peridotTwoProvesAllFourNeverTheEmptySpot() {
+		ShaftTracker tracker = new ShaftTracker(TextPatterns.defaults(), event -> {
+		});
+		tracker.onWorldChange(0);
+		tracker.onScoreboard(0, List.of("§711/21/26 §8m113BD PERI_2"));
+		Shaft shaft = tracker.current();
+		PingFinder finder = new PingFinder();
+		List<Spot> spots = CorpseSpots.defaults().get("PERI_2");
+		Spot empty = new Spot(-116, 21.2, -161.9);
+		for (double[] p : PERI_PINGS) {
+			finder.onPing(shaft, p[0], p[1], p[2], (float) p[3], spots);
+			assertTrue(!finder.confirmed(shaft).contains(empty));
+		}
+		assertEquals(4, finder.confirmed(shaft).size(), finder.confirmed(shaft).toString());
+	}
+
 	@Test
 	void pitchIsTheDistance() {
 		assertEquals(19.2, PingFinder.distance(1.08f), 0.05);
@@ -57,8 +89,8 @@ class PingFinderTest {
 		PingFinder finder = new PingFinder();
 		List<Spot> spots = CorpseSpots.defaults().get("ONYX_2");
 		List<List<Spot>> after = play(finder, shaft, spots);
-		assertTrue(after.getFirst().isEmpty(), "one ping proves nothing");
-		assertEquals(List.of(TUNGSTEN), after.get(1), "2 pings 8 apart");
+		assertEquals(List.of(TUNGSTEN), after.getFirst(), "only spot 19.2 away");
+		assertTrue(after.get(5).contains(LAPIS), "6.8 s in, not 26.9 like w/ 2 pings");
 		List<Spot> end = after.getLast();
 		assertEquals(3, end.size(), end.toString());
 		assertTrue(end.contains(TUNGSTEN) && end.contains(LAPIS) && end.contains(FAR_TUNGSTEN));
@@ -76,14 +108,14 @@ class PingFinderTest {
 	}
 
 	@Test
-	void lootClearsPingsNewShaftClearsAll() {
+	void lootKeepsProvenNewShaftClearsAll() {
 		Shaft shaft = shaft();
 		PingFinder finder = new PingFinder();
 		List<Spot> spots = CorpseSpots.defaults().get("ONYX_2");
 		finder.onPing(shaft, PINGS[0][0], PINGS[0][1], PINGS[0][2], (float) PINGS[0][3], spots);
 		finder.onLoot(shaft);
-		finder.onPing(shaft, PINGS[1][0], PINGS[1][1], PINGS[1][2], (float) PINGS[1][3], spots);
-		assertTrue(finder.confirmed(shaft).isEmpty(), "ping before the loot is gone");
+		// 19.2 from here: lapis gone from the spot, tungsten still fits
+		assertEquals(List.of(TUNGSTEN), finder.confirmed(shaft), "proven stays");
 		play(finder, shaft, spots);
 		assertTrue(finder.confirmed(shaft()).isEmpty(), "other shaft");
 	}

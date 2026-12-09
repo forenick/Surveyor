@@ -11,14 +11,12 @@ import dev.skysurveyor.detection.Shaft;
 // organ donor: a harp ping at u, its pitch = how far the nearest unlooted corpse is.
 // no ping past 20, looted ones dont count (log 12-09 21-28, 18 pings, off by 0.3 at most).
 // a spot only counts once the pings prove it (nick 12-09). idea from PR 3 (NotWilcode)
+// 1 ping is enough if only one spot fits: no wrong spot in logs 12-09 21-28 + 22-12, even w/ a spot left out
 public final class PingFinder {
 	// pitch 2 = on it, 1 = 20 away
 	static final double RANGE = 20;
-	// formula 0.3 + spot vs stand + feet vs ping
+	// formula 0.3, up to 1.0 right next to a corpse (log 12-09 22-12)
 	static final double TOL = 1.5;
-	// two pings this far apart pin a spot, one sphere doesnt
-	static final double SPREAD = 3;
-	static final int MIN_MATCHES = 2;
 	static final int MAX_PINGS = 40;
 
 	// d = distance the pitch says
@@ -55,13 +53,13 @@ public final class PingFinder {
 		return shaft != this.shaft ? List.of() : List.copyOf(confirmed);
 	}
 
-	// spots w/ 2+ matching pings from apart, none closer than a ping says, nobody else explains them
+	// only spot that fits the pings + none closer than a ping says
 	static List<Spot> prove(List<Spot> candidates, List<Ping> pings) {
 		List<Spot> open = candidates.stream().filter(spot -> !contradicted(spot, pings)).toList();
 		List<Spot> out = new ArrayList<>();
 		for (Spot spot : open) {
 			List<Ping> hits = pings.stream().filter(ping -> matches(spot, ping)).toList();
-			if (hits.size() < MIN_MATCHES || !spread(hits)) continue;
+			if (hits.isEmpty()) continue;
 			boolean twin = open.stream().anyMatch(other -> other != spot && hits.stream().allMatch(ping -> matches(other, ping)));
 			if (!twin) out.add(spot);
 		}
@@ -77,19 +75,7 @@ public final class PingFinder {
 		return pings.stream().anyMatch(ping -> far(spot, ping) < ping.d() - TOL);
 	}
 
-	private static boolean spread(List<Ping> hits) {
-		for (Ping a : hits) {
-			for (Ping b : hits) {
-				double dx = a.x() - b.x();
-				double dy = a.y() - b.y();
-				double dz = a.z() - b.z();
-				if (dx * dx + dy * dy + dz * dz >= SPREAD * SPREAD) return true;
-			}
-		}
-		return false;
-	}
-
-	// stand feet to where u stood
+	// stand feet to where the ping played
 	private static double far(Spot spot, Ping ping) {
 		double dx = spot.x() - ping.x();
 		double dy = spot.y() - ping.y();

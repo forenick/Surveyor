@@ -16,6 +16,8 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.DyedItemColor;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -28,11 +30,12 @@ import dev.skysurveyor.detection.ShaftEvent.CorpseLooted;
 import dev.skysurveyor.hud.FossilWaypoint;
 import dev.skysurveyor.settings.WaypointSettings;
 
-// client thread. a box only where the pings proved a corpse, through walls ok then.
-// type + colour only from a stand u can see. no stand read through walls (nick 12-09)
+// client thread. a box where the pings proved a corpse (through walls ok then), or on a corpse
+// u really see: on screen + nothing in between. no stand read through walls (nick 12-09)
 public final class LiveCorpses {
 	// display choices
 	private static final int LOOK_TICKS = 5;
+	private static final double SEE_RANGE = 64;
 	private static final int FILL_ALPHA = 0x30000000;
 	private static final float WIDTH = 2.5f;
 	private static final double LABEL_ABOVE = 1;
@@ -59,24 +62,44 @@ public final class LiveCorpses {
 		}
 		List<Spot> fixed = spots(now);
 		List<Spot> confirmed = pings.confirmed(now);
-		if (ticks++ % LOOK_TICKS == 0) look(client.player, now, confirmed);
+		if (ticks++ % LOOK_TICKS == 0) look(client, now, fixed);
 		boxes = map.boxes(now, fixed, confirmed);
 	}
 
-	// only stands at a proven spot, only once u can see them
-	private void look(LocalPlayer player, Shaft now, List<Spot> confirmed) {
-		for (Spot spot : confirmed) {
-			if (map.seen(spot)) continue;
-			AABB around = new AABB(spot.x(), spot.y(), spot.z(), spot.x(), spot.y(), spot.z()).inflate(CorpseMap.SAME_SPOT);
-			for (ArmorStand stand : player.level().getEntitiesOfClass(ArmorStand.class, around)) {
-				// vanillas own can-see check 1st, nothing read before it
-				if (!player.hasLineOfSight(stand) || stand.isInvisible()) continue;
-				CorpseType type = CorpseType.ofHelmet(skyblockId(stand.getItemBySlot(EquipmentSlot.HEAD)));
-				if (type == null) continue;
-				map.onSeen(now, spot, type, dye(stand.getItemBySlot(EquipmentSlot.CHEST)), stand.getX(), stand.getY(), stand.getZ());
-				break;
-			}
+	// stands u really see, nothing read before the see check
+	private void look(Minecraft client, Shaft now, List<Spot> fixed) {
+		LocalPlayer player = client.player;
+		Vec3 eye = player.getEyePosition();
+		Vec3 view = player.getViewVector(1);
+		double cos = Math.cos(halfFov(client));
+		for (ArmorStand stand : player.level().getEntitiesOfClass(ArmorStand.class, player.getBoundingBox().inflate(SEE_RANGE))) {
+			if (map.seen(stand.getId())) continue;
+			Vec3 to = stand.getBoundingBox().getCenter().subtract(eye);
+			// on screen + nothing opaque in between, nothing read before
+			if (to.normalize().dot(view) < cos || !sees(player.level(), eye, stand) || stand.isInvisible()) continue;
+			CorpseType type = CorpseType.ofHelmet(skyblockId(stand.getItemBySlot(EquipmentSlot.HEAD)));
+			if (type == null) continue;
+			map.onSeen(now, fixed, stand.getId(), type, dye(stand.getItemBySlot(EquipmentSlot.CHEST)), stand.getX(), stand.getY(), stand.getZ());
 		}
+	}
+
+	// corpses sit in ice, packed ice or snow (peridot 2 save), clear ice + glass dont block, opaque blocks do.
+	// vanillas hasLineOfSight counts ice as a wall
+	private static boolean sees(Level level, Vec3 eye, ArmorStand stand) {
+		AABB box = stand.getBoundingBox();
+		for (Vec3 to : List.of(stand.getEyePosition(), box.getCenter(), new Vec3(box.getCenter().x, box.maxY - 0.1, box.getCenter().z))) {
+			Boolean blocked = BlockGetter.traverseBlocks(eye, to, level, (l, pos) -> l.getBlockState(pos).isSolidRender() ? Boolean.TRUE : null,
+					l -> Boolean.FALSE);
+			if (!blocked) return true;
+		}
+		return false;
+	}
+
+	// widest half angle of the screen, fov setting is vertical
+	private static double halfFov(Minecraft client) {
+		double v = Math.toRadians(client.options.fov().get()) / 2;
+		double aspect = client.getWindow().getWidth() / (double) Math.max(1, client.getWindow().getHeight());
+		return Math.atan(Math.tan(v) * aspect);
 	}
 
 	public void onEvent(ShaftEvent event) {
@@ -87,8 +110,8 @@ public final class LiveCorpses {
 		pings.onLoot(now);
 	}
 
-	// packet mixin, after ensureRunningOnSameThread
-	public void onSound(Holder<SoundEvent> sound, float pitch) {
+	// packet mixin, after ensureRunningOnSameThread. x NaN = no pos in the packet, ur own then
+	public void onSound(Holder<SoundEvent> sound, float pitch, double x, double y, double z) {
 		LocalPlayer player = Minecraft.getInstance().player;
 		Shaft now = shaft.get();
 		if (player == null || now == null || !settings.get().isCorpse()) return;
@@ -96,7 +119,8 @@ public final class LiveCorpses {
 		if (!id.equals("minecraft:" + PING)) return;
 		List<Spot> candidates = map.candidates(now, spots(now));
 		if (candidates.isEmpty()) return;
-		pings.onPing(now, player.getX(), player.getY(), player.getZ(), pitch, candidates);
+		if (Double.isNaN(x)) pings.onPing(now, player.getX(), player.getY(), player.getZ(), pitch, candidates);
+		else pings.onPing(now, x, y, z, pitch, candidates);
 	}
 
 	// BEFORE_GIZMOS, inside vanillas frame collector

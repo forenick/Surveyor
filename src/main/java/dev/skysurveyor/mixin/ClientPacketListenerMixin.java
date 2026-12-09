@@ -58,14 +58,15 @@ public abstract class ClientPacketListenerMixin {
 	private void skysurveyor$onSound(ClientboundSoundPacket packet, CallbackInfo ci) {
 		Guard.run("recorder sound", () -> Surveyor.RECORDER.onSound(packet.getSound(), packet.getSource(), packet.getX(), packet.getY(),
 				packet.getZ(), packet.getVolume(), packet.getPitch(), null));
-		Guard.run("corpse ping", () -> Surveyor.CORPSES.onSound(packet.getSound(), packet.getPitch()));
+		// where the server played it, ur client pos runs ahead when moving
+		Guard.run("corpse ping", () -> Surveyor.CORPSES.onSound(packet.getSound(), packet.getPitch(), packet.getX(), packet.getY(), packet.getZ()));
 	}
 
 	@Inject(method = "handleSoundEntityEvent", require = 0, at = @At(value = "INVOKE", target = ENSURE_THREAD, shift = At.Shift.AFTER))
 	private void skysurveyor$onEntitySound(ClientboundSoundEntityPacket packet, CallbackInfo ci) {
 		Guard.run("recorder sound", () -> Surveyor.RECORDER.onSound(packet.getSound(), packet.getSource(), 0, 0, 0, packet.getVolume(),
 				packet.getPitch(), packet.getId()));
-		Guard.run("corpse ping", () -> Surveyor.CORPSES.onSound(packet.getSound(), packet.getPitch()));
+		Guard.run("corpse ping", () -> Surveyor.CORPSES.onSound(packet.getSound(), packet.getPitch(), Double.NaN, 0, 0));
 	}
 
 	// extra game logs only, near a portal
