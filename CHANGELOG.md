@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.9
+- Fixed a "No Will-o'-wisp" title when placing a new Will-o'-wisp before the old one ran out.
+
 ### 0.30.0-alpha.8
 - Entry title you can write yourself, with presets and values like corpses, Mayhem and the shaft event.
 - Entry title can show in chat instead of or next to the title.
