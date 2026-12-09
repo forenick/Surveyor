@@ -35,7 +35,7 @@ public final class Spend {
 		for (ConsumableUse use : uses) {
 			Consumable consumable = Consumable.byId(use.id());
 			if (consumable == null) continue;
-			Double each = PriceRules.consumable(consumable, use.price(), settings, prices);
+			Double each = PriceRules.consumable(consumable, use.price(), use.isSplash(), settings, prices);
 			bySession.computeIfAbsent(use.session(), id -> new ArrayList<>()).add(new Use(use.at(), consumable, each == null ? null : 0.0 - each));
 		}
 		bySession.replaceAll((id, list) -> List.copyOf(list));

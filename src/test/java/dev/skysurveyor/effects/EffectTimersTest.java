@@ -113,7 +113,7 @@ class EffectTimersTest {
 		timers.onHeld(0, 3, POTATO, 6, () -> POTATO_LORE, false);
 		timers.onHeld(500, 3, POTATO, 5, () -> POTATO_LORE, true);
 		timers.onHeld(1_802_000, 3, POTATO, 4, () -> POTATO_LORE, true);
-		assertEquals(List.of(new EffectTimers.Used(Consumable.PRISTINE_POTATO, 500), new EffectTimers.Used(Consumable.PRISTINE_POTATO, 1_802_000)),
+		assertEquals(List.of(new EffectTimers.Used(Consumable.PRISTINE_POTATO, 500, false), new EffectTimers.Used(Consumable.PRISTINE_POTATO, 1_802_000, false)),
 				timers.takeUsed());
 		assertEquals(List.of(), timers.takeUsed());
 		// a dropped one, the footer and a load arent uses
@@ -129,7 +129,7 @@ class EffectTimersTest {
 		timers.onHeld(0, 2, SPLASH, 1, () -> SPLASH_LORE, false);
 		timers.onChat(5_800, BUFF);
 		timers.onHeld(5_900, 2, null, 0, () -> null, true);
-		assertEquals(List.of(new EffectTimers.Used(Consumable.COLD_RESISTANCE, 5_800)), timers.takeUsed());
+		assertEquals(List.of(new EffectTimers.Used(Consumable.COLD_RESISTANCE, 5_800, true)), timers.takeUsed());
 	}
 
 	@Test

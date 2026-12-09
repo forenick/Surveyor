@@ -123,7 +123,6 @@ public final class SettingsList {
 
 	private static final Unused IRONMAN = new Unused(s -> s.money().isIronman(), "Not used while Ironman is on");
 	// typed prices fold under the costs row
-	private static final Unused NO_COSTS = new Unused(s -> s.money().isIronman() || s.money().ownMetal() == OwnMetal.DONT_COUNT, null, true);
 	private static final Unused NO_TOAST = new Unused(s -> !s.summary().show().toast(), "Not used while the toast is off", true);
 	private static final Unused NO_TITLE = new Unused(s -> !s.entryTitle().isShow(), "Not used while the entry title is off", true);
 	// fold only: old auto recordings still get deleted w/ it off
@@ -168,12 +167,7 @@ public final class SettingsList {
 											"Keys and campfires made from your own metal at your sell price."),
 									new Option<>(OwnMetal.DONT_COUNT, "Don't count",
 											"They cost nothing.")),
-									s -> s.money().ownMetal(), (s, v) -> s.withMoney(s.money().withOwnMetal(v)), IRONMAN),
-							new Number("Fiesta Flask price", "Not on the Bazaar or BIN. 0 leaves it out.", "Not on the Bazaar or BIN. 0 leaves it out.", Number.COINS, 0,
-									MoneySettings.MAX_PRICE, s -> s.money().flask(), (s, v) -> s.withMoney(s.money().withFlaskPrice(v)), NO_COSTS),
-							new Number("Cold Resistance price", "Not on the Bazaar or BIN. 0 leaves it out.", "Not on the Bazaar or BIN. 0 leaves it out.", Number.COINS, 0,
-									MoneySettings.MAX_PRICE, s -> s.money().coldPotion(), (s, v) -> s.withMoney(s.money().withColdPotionPrice(v)),
-									NO_COSTS))),
+									s -> s.money().ownMetal(), (s, v) -> s.withMoney(s.money().withOwnMetal(v)), IRONMAN))),
 					new Section("Old shafts", List.of(
 							new Choice<>("Prices for old shafts",
 									"Which prices your past shafts count at.", List.of(
@@ -396,7 +390,8 @@ public final class SettingsList {
 			case "Metal tier" -> "Metal from corpses keeps its own price.";
 			case COSTS -> "A potato, Filet, potion or Flask you use costs the session it's used in, at its price then. Crafted: a "
 					+ "Tungsten or Umber Key is 192 Enchanted Tungsten or Umber plus a Bejeweled Handle, a campfire 160 Enchanted Umber plus 16 "
-					+ "Match-Sticks. A Skeleton Key is always bought.";
+					+ "Match-Sticks. A Skeleton Key is always bought. A Fiesta Flask is 2.5M, a Cold Resistance potion its Enchanted Glacite, Redstone and "
+					+ "Glowstone, plus Enchanted Gunpowder for a splash one.";
 			case ENTRY_TITLE -> "Edit picks a preset or writes your own lines with HUD values. A line whose values are all empty "
 					+ "doesn't show. The chat line is only on your screen.";
 			case "Mine or skip" -> "What mining the shaft makes over leaving, from the Calculator tab. Shows once your mining is tracked.";

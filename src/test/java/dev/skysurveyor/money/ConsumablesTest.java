@@ -29,11 +29,15 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// consumables as session costs (design 0.30 s5). prices: potato 240k + filet 155k from the 12-09 cache, rest made up
+// consumables as session costs (design 0.30 s5). prices: potato 240k + filet 155k + potion parts' insta-buy from the 12-09 cache, rest made up
 class ConsumablesTest {
 	private static final Map<String, ItemPrice> TODAY = Map.of(
 			"CHILLED_PRISTINE_POTATO", new ItemPrice(null, null, 250_000.0, 20_000.0),
-			"FILET_O_FORTUNE", new ItemPrice(null, null, 154_687.0));
+			"FILET_O_FORTUNE", new ItemPrice(null, null, 154_687.0),
+			"ENCHANTED_GLACITE", new ItemPrice(1800.8, 1899.3, null),
+			"ENCHANTED_REDSTONE", new ItemPrice(226.6, 293.0, null),
+			"ENCHANTED_GLOWSTONE", new ItemPrice(117_389.5, 126_651.5, null),
+			"ENCHANTED_GUNPOWDER", new ItemPrice(2825.8, 3389.3, null));
 	private static final long START = 1_794_754_944_000L;
 	private static final long HOUR = 3_600_000;
 
@@ -55,7 +59,7 @@ class ConsumablesTest {
 	}
 
 	private static ConsumableUse use(long at, Consumable c, Double price, long session) {
-		return new ConsumableUse(at, c.id(), price, session);
+		return new ConsumableUse(at, c.id(), price, session, null);
 	}
 
 	private static Spend spend(MoneySettings settings, ConsumableUse... uses) {
@@ -83,7 +87,7 @@ class ConsumablesTest {
 	@Test
 	void usedInASessionIsItsAtOnce() {
 		ConsumableLog log = new ConsumableLog();
-		assertEquals(use(500, Consumable.FILET_O_FORTUNE, 155_000.0, START), log.used(Consumable.FILET_O_FORTUNE, 500, 155_000.0, START));
+		assertEquals(use(500, Consumable.FILET_O_FORTUNE, 155_000.0, START), log.used(Consumable.FILET_O_FORTUNE, 500, false, 155_000.0, START));
 		assertEquals(0, log.waiting());
 	}
 
@@ -91,8 +95,8 @@ class ConsumablesTest {
 	@Test
 	void usedBeforeASessionGoesToTheNext() {
 		ConsumableLog log = new ConsumableLog();
-		assertNull(log.used(Consumable.PRISTINE_POTATO, 1000, 240_000.0, null));
-		assertNull(log.used(Consumable.FIESTA_FLASK, 2000, null, null));
+		assertNull(log.used(Consumable.PRISTINE_POTATO, 1000, false, 240_000.0, null));
+		assertNull(log.used(Consumable.FIESTA_FLASK, 2000, false, null, null));
 		assertEquals(List.of(), log.tick(null, c -> true), "still no session");
 		// flask ran out before the session
 		List<ConsumableUse> saved = log.tick(START, c -> c == Consumable.PRISTINE_POTATO);
@@ -104,7 +108,7 @@ class ConsumablesTest {
 	@Test
 	void effectGoneBeforeAnySessionCostsNothing() {
 		ConsumableLog log = new ConsumableLog();
-		log.used(Consumable.FILET_O_FORTUNE, 1000, 155_000.0, null);
+		log.used(Consumable.FILET_O_FORTUNE, 1000, false, 155_000.0, null);
 		assertEquals(List.of(), log.tick(null, c -> false));
 		assertEquals(0, log.waiting());
 	}
@@ -120,17 +124,18 @@ class ConsumablesTest {
 		assertEquals(-250_000, today.coins(START), 1e-9);
 	}
 
-	// open q 3: no market price, typed one or none
+	// nick 12-09: flask 2.5M, potion = its parts at insta-buy, splash + gunpowder
 	@Test
-	void noPriceIsNotCounted() {
+	void flaskFixedPotionFromItsParts() {
+		double drink = 1899.3 + 293.0 + 126_651.5;
+		assertEquals(2_500_000, PriceRules.market(Consumable.FIESTA_FLASK, false, TODAY::get));
+		assertEquals(drink, PriceRules.market(Consumable.COLD_RESISTANCE, false, TODAY::get), 1e-6);
+		assertEquals(drink + 3389.3, PriceRules.market(Consumable.COLD_RESISTANCE, true, TODAY::get), 1e-6);
+		assertNull(PriceRules.market(Consumable.COLD_RESISTANCE, false, id -> null), "a part w/o price = none");
+		// alpha.6 to alpha.16 lines have no price for these, todays fills in
 		ConsumableUse flask = use(START + 1000, Consumable.FIESTA_FLASK, null, START);
-		ConsumableUse potion = use(START + 2000, Consumable.COLD_RESISTANCE, null, START);
-		Spend none = spend(MoneySettings.DEFAULTS, flask, potion);
-		assertNull(none.coins(START));
-		assertEquals(List.of(new Spend.Line(Consumable.COLD_RESISTANCE, 1, null), new Spend.Line(Consumable.FIESTA_FLASK, 1, null)),
-				none.lines(List.of(START)));
-		Spend typed = spend(MoneySettings.DEFAULTS.withFlaskPrice(300_000), flask, potion);
-		assertEquals(-300_000, typed.coins(START), 1e-9);
+		ConsumableUse splash = new ConsumableUse(START + 2000, Consumable.COLD_RESISTANCE.id(), null, START, true);
+		assertEquals(-(2_500_000 + drink + 3389.3), spend(MoneySettings.DEFAULTS, flask, splash).coins(START), 1e-6);
 	}
 
 	@Test
@@ -223,8 +228,8 @@ class ConsumablesTest {
 		MoneyStats stats = new SessionMoney(Valuer.of(e -> new ShaftValue(List.of(new Line(Part.MINED, "Fine Jade Gemstone", 1, nets.get(e))), List.of()),
 				m -> List.of()), Excluded.NONE, spend).breakdown(session);
 		String text = String.join("\n", CoinBreakdown.session(stats, null, 0, null, MoneySettings.DEFAULTS, 10_000)).replaceAll("§.", "");
-		assertTrue(text.contains("Spent -550.0k\n  Chilled Pristine Potato -240.0k\n  2x Filet O' Fortune -310.0k\n  Fiesta Flask no price\nNet"), text);
+		assertTrue(text.contains("Spent -3.1M\n  Chilled Pristine Potato -240.0k\n  2x Filet O' Fortune -310.0k\n  Fiesta Flask -2.5M\nNet"), text);
 		String stats2 = String.join("\n", CoinBreakdown.detailed(stats, null, 0, false, null, 10_000)).replaceAll("§.", "");
-		assertTrue(stats2.contains("Consumables -550.0k"), stats2);
+		assertTrue(stats2.contains("Consumables -3.1M"), stats2);
 	}
 }

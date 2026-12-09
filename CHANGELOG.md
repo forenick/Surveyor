@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.17
+- Fiesta Flasks cost 2.5M, Cold Resistance potions what their Bazaar ingredients cost, splash ones with Enchanted Gunpowder.
+- Fiesta Flask and Cold Resistance price settings removed.
+
 ### 0.30.0-alpha.16
 - Corpse waypoints only show where your Organ Donor pings find a corpse.
 - A corpse waypoint takes the corpse's type and colour once you can see it.

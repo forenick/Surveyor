@@ -1,5 +1,7 @@
 package dev.skysurveyor.money;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 
@@ -23,6 +25,10 @@ public record PriceRules(ShaftValue.Prices prices, MoneySettings settings, ItemI
 	private static final int KEY_ENCHANTED = 192;
 	// perfect = 5 flawless + crystal (research/01)
 	private static final int PERFECT_FLAWLESS = 5;
+	// nick 12-09: flask always 2.5M, cold res brewed from these, splash + gunpowder
+	static final double FLASK = 2_500_000;
+	static final List<String> COLD_POTION = List.of("ENCHANTED_GLACITE", "ENCHANTED_REDSTONE", "ENCHANTED_GLOWSTONE");
+	static final String SPLASH = "ENCHANTED_GUNPOWDER";
 
 	// by chat name
 	public Double each(String item) {
@@ -87,20 +93,38 @@ public record PriceRules(ShaftValue.Prices prices, MoneySettings settings, ItemI
 		return price.onBazaar() ? price.sellOffer() : price.lowestBin();
 	}
 
-	// one own use (design 0.30 s5). saved = market price then, prices null = none yet
-	// ironman: npc sell, 0 if none. no market price: the typed one, 0 = none. null = no price
-	public static Double consumable(Consumable consumable, Double saved, MoneySettings settings, ShaftValue.Prices prices) {
-		ItemPrice price = prices == null || consumable.priceId() == null ? null : prices.get(consumable.priceId());
-		if (settings.isIronman()) return price == null || price.npcSell() == null ? 0.0 : price.npcSell();
-		Double today = market(price);
-		Double market = settings.oldShafts() == OldShafts.TODAY && today != null || saved == null ? today : saved;
-		if (market != null) return market;
-		double typed = switch (consumable) {
-			case FIESTA_FLASK -> settings.flask();
-			case COLD_RESISTANCE -> settings.coldPotion();
-			default -> 0;
+	// one use at insta-buy, no settings. null = none
+	public static Double market(Consumable consumable, boolean splash, ShaftValue.Prices prices) {
+		return switch (consumable) {
+			case FIESTA_FLASK -> FLASK;
+			case COLD_RESISTANCE -> {
+				double sum = 0;
+				for (String id : splash ? concat(COLD_POTION, SPLASH) : COLD_POTION) {
+					Double each = market(prices.get(id));
+					if (each == null) yield null;
+					sum += each;
+				}
+				yield sum;
+			}
+			default -> consumable.priceId() == null ? null : market(prices.get(consumable.priceId()));
 		};
-		return typed > 0 ? typed : null;
+	}
+
+	private static List<String> concat(List<String> ids, String id) {
+		List<String> out = new ArrayList<>(ids);
+		out.add(id);
+		return out;
+	}
+
+	// one own use (design 0.30 s5). saved = market price then, prices null = none yet
+	// ironman: npc sell, 0 if none. null = no price
+	public static Double consumable(Consumable consumable, Double saved, boolean splash, MoneySettings settings, ShaftValue.Prices prices) {
+		if (settings.isIronman()) {
+			ItemPrice price = prices == null || consumable.priceId() == null ? null : prices.get(consumable.priceId());
+			return price == null || price.npcSell() == null ? 0.0 : price.npcSell();
+		}
+		Double today = prices == null ? null : market(consumable, splash, prices);
+		return settings.oldShafts() == OldShafts.TODAY && today != null || saved == null ? today : saved;
 	}
 
 	// consumables left out, keys + campfires cost 0

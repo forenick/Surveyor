@@ -243,15 +243,9 @@ class SettingsListTest {
 		assertTrue(shown(SettingsList.DEV, Settings.DEFAULTS).contains("Keep game logs"));
 		// fold only, its old files still get deleted, so no dim
 		assertNull(named("Keep game logs").unused(off));
-		// coins: ironman only dims, but the typed prices fold w/ ironman or don't count
+		// coins: ironman only dims
 		assertEquals(money().settings().size(), money().shown(Settings.DEFAULTS).size());
-		Settings ironman = Settings.DEFAULTS.withMoney(MoneySettings.DEFAULTS.withIronman(true));
-		Settings dontCount = Settings.DEFAULTS.withMoney(MoneySettings.DEFAULTS.withOwnMetal(MoneySettings.OwnMetal.DONT_COUNT));
-		for (Settings folded : List.of(ironman, dontCount)) {
-			List<String> names = money().shown(folded).stream().map(Setting::name).toList();
-			assertEquals(money().settings().size() - 2, names.size());
-			assertFalse(names.contains("Fiesta Flask price") || names.contains("Cold Resistance price"));
-		}
+		assertEquals(money().settings().size(), money().shown(Settings.DEFAULTS.withMoney(MoneySettings.DEFAULTS.withIronman(true))).size());
 	}
 
 	// a child sits right under its parent or another child

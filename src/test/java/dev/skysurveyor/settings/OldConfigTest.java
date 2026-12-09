@@ -5,6 +5,7 @@ import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import com.google.gson.Gson;
@@ -49,7 +50,9 @@ class OldConfigTest {
 			if (laid) assertEquals(old.getAsJsonObject("journalLayout").getAsJsonArray("sessions").asList().stream().map(e -> e.getAsString()).toList(),
 					config.get().journalLayout().sessions(), "own layout kept");
 			else assertEquals(JournalLayout.DEFAULTS, config.get().journalLayout(), "old file = default layout");
-			OldSaves.assertKept(old.get("money"), new Gson().toJsonTree(config.get().money()), "money", Map.of());
+			// typed flask + potion prices out since 0.30.0-alpha.17, the file keeps them
+			OldSaves.assertKept(old.get("money"), new Gson().toJsonTree(config.get().money()), "money",
+					Map.of("money", Set.of("flaskPrice", "coldPotionPrice")));
 			// no template b4 0.30.0-alpha.8 = the title it always showed
 			assertEquals(EntryTemplate.DEFAULT, config.get().entryTitle().template(), "old file = default entry title");
 			assertEquals(EntryTitleSettings.ShowIn.TITLE, config.get().entryTitle().showIn());
@@ -327,7 +330,7 @@ class OldConfigTest {
 		assertFalse(summary.has("style"));
 	}
 
-	// a new install's file. auto-record on + 7 days since 0.28.0 (reports). 0.22.0-alpha.15 first start, key order + layout. new at the end: metalTier 0.23.0, ownMetal 0.24.0, charts 0.24.0-alpha.12, dev 0.26.0-alpha.3, entryTitle alpha.23, waypoints alpha.24, statsRange 0.27.0-alpha.39, pauseAtSpawn 0.28.0-alpha.7, effectAlert 0.28.4-alpha.2, deployableAlert alpha.3, holdBoostAlert 0.29.0-alpha.2, sounds alpha.3, readyTitle alpha.11, looks 0.29.0-christmas.1, groupNotMined 0.30.0-alpha.3, swapDrillAlert + swapDrillCold + sounds swapDrill 0.30.0-alpha.4, pauseSeconds + breakSeconds + sessionMinutes 0.30.0-alpha.5, flaskPrice + coldPotionPrice 0.30.0-alpha.6, entryTitle showIn 0.30.0-alpha.8, portal lineFrom + hideAfter out 0.30.0-alpha.11, waypoints corpse + corpseColor 0.30.0-alpha.13
+	// a new install's file. auto-record on + 7 days since 0.28.0 (reports). 0.22.0-alpha.15 first start, key order + layout. new at the end: metalTier 0.23.0, ownMetal 0.24.0, charts 0.24.0-alpha.12, dev 0.26.0-alpha.3, entryTitle alpha.23, waypoints alpha.24, statsRange 0.27.0-alpha.39, pauseAtSpawn 0.28.0-alpha.7, effectAlert 0.28.4-alpha.2, deployableAlert alpha.3, holdBoostAlert 0.29.0-alpha.2, sounds alpha.3, readyTitle alpha.11, looks 0.29.0-christmas.1, groupNotMined 0.30.0-alpha.3, swapDrillAlert + swapDrillCold + sounds swapDrill 0.30.0-alpha.4, pauseSeconds + breakSeconds + sessionMinutes 0.30.0-alpha.5, flaskPrice + coldPotionPrice 0.30.0-alpha.6 to alpha.16, entryTitle showIn 0.30.0-alpha.8, portal lineFrom + hideAfter out 0.30.0-alpha.11, waypoints corpse + corpseColor 0.30.0-alpha.13
 	@Test
 	void newFileLooksTheSame(@TempDir Path tmp) throws Exception {
 		new ConfigFile(tmp).reloadIfChanged();
@@ -341,9 +344,7 @@ class OldConfigTest {
 				    "crystals": "perfect_minus_flawless",
 				    "ironman": false,
 				    "metalTier": "enchanted",
-				    "ownMetal": "insta_buy",
-				    "flaskPrice": 0.0,
-				    "coldPotionPrice": 0.0
+				    "ownMetal": "insta_buy"
 				  },
 				  "journal": {
 				    "byDay": false,
@@ -671,23 +672,20 @@ class OldConfigTest {
 		assertEquals(50, new MiningSettings(null, null, null, null, null, null, null, 500).repaired().swapDrillCold(), "out of range = default");
 	}
 
-	// money as 0.30.0-alpha.5 wrote it, no typed consumable prices yet
+	// money as 0.30.0-alpha.6 to alpha.16 wrote it, typed consumable prices since gone
 	@Test
-	void moneyWithoutTypedPrices(@TempDir Path tmp) throws Exception {
+	void moneyWithOldTypedPrices(@TempDir Path tmp) throws Exception {
 		Path file = tmp.resolve("config.json");
-		Files.writeString(file, "{\n  \"money\": {\n    \"ownMetal\": \"dont_count\"\n  }\n}");
+		Files.writeString(file, "{\n  \"money\": {\n    \"ownMetal\": \"dont_count\",\n    \"flaskPrice\": 120000.0,\n    \"coldPotionPrice\": 0.0\n  }\n}");
 		ConfigFile config = new ConfigFile(tmp);
 		config.reloadIfChanged();
 		MoneySettings money = config.get().money();
-		assertEquals(MoneySettings.OwnMetal.DONT_COUNT, money.ownMetal(), "same key as before the rename");
-		assertEquals(0, money.flask());
-		assertEquals(0, money.coldPotion());
-		config.save(ConfigSection.MONEY, money, money.withFlaskPrice(120_000).withOwnMetal(MoneySettings.OwnMetal.INSTA_BUY));
+		assertEquals(MoneySettings.OwnMetal.DONT_COUNT, money.ownMetal());
+		config.save(ConfigSection.MONEY, money, money.withOwnMetal(MoneySettings.OwnMetal.INSTA_BUY));
 		ConfigFile reloaded = new ConfigFile(tmp);
 		reloaded.reloadIfChanged();
-		assertEquals(120_000, reloaded.get().money().flask());
-		assertEquals(0, reloaded.get().money().coldPotion());
-		assertEquals(0, new MoneySettings(null, null, null, null, null, null, null, null, -5.0, Double.NaN).repaired().flask(), "odd = none");
+		assertEquals(MoneySettings.OwnMetal.INSTA_BUY, reloaded.get().money().ownMetal());
+		assertTrue(Files.readString(file).contains("\"flaskPrice\": 120000.0"), "old key kept");
 	}
 
 	// mining as 0.28.4-alpha.2 wrote it, no deployableAlert yet
