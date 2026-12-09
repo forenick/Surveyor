@@ -1117,7 +1117,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			row.child(cell);
 		}
 		List<JournalEntry> in = session.entries().stream().filter(e -> foldKeys.contains(e.enteredAt())).toList();
-		if (!in.isEmpty() && in.stream().allMatch(excluded::has)) excludedLook(row);
+		if (!in.isEmpty() && in.stream().allMatch(excluded::has)) excludedLook(row, EXCLUDED_FOLD_TIP);
 		long id = session.id();
 		row.mouseDown().subscribe((event, doubleClick) -> {
 			if (event.button() == 0) {
@@ -1396,10 +1396,18 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			Component.literal("§7Coins, Coins / h, Stats, HUD and personal bests leave it out"),
 			Component.literal("§8Right-click to count it again"));
 
+	private static final List<Component> EXCLUDED_FOLD_TIP = List.of(Component.literal("§fNot in the money totals"),
+			Component.literal("§7Coins, Coins / h, Stats, HUD and personal bests leave them out"),
+			Component.literal("§8Right-click to count them again"));
+
 	// greyed, its own coins stay
 	private static void excludedLook(FlowLayout row) {
+		excludedLook(row, EXCLUDED_TIP);
+	}
+
+	private static void excludedLook(FlowLayout row, List<Component> tip) {
 		grey(row);
-		applyTooltip(row, EXCLUDED_TIP);
+		applyTooltip(row, tip);
 	}
 
 	private static void grey(ParentUIComponent parent) {
