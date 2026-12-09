@@ -2,99 +2,47 @@
 
 [SemVer](https://semver.org). Betas are `X.Y.Z-beta.N` (GitHub pre-releases).
 
-## Unreleased
+## 0.29.1 (2026-12-09)
 
-### 0.30.0-alpha.24
+### Features
+
+#### Corpse waypoints
+- Corpse waypoints: Organ Donor pings find the corpses in a shaft and a box marks each one until it's looted ([#2](https://github.com/forenick/Surveyor/pull/2), [#3](https://github.com/forenick/Surveyor/pull/3), by @NotWilcode).
+- A corpse you can see gets a box with its type and armour colour.
 - Small markers on spots a corpse can still be, gone once every corpse is found.
-- Corpse boxes fit the whole corpse.
 
-### 0.30.0-alpha.23
-- Corpse waypoints also show on corpses you can see, with their type and colour.
-- Organ Donor finds corpses faster and works while you move.
+#### Portal waypoint
+- Portal waypoint with its own line, box, beam and label, in Mining settings.
 
-### 0.30.0-alpha.22
-- Bug report: after Copy the send steps are on top and the copied text is greyed out.
-
-### 0.30.0-alpha.21
-- Bug report: Close turns red and asks again if you haven't copied it yet.
-- Bug report: the send steps sit above the copied text.
-
-### 0.30.0-alpha.20
-- `/sv bug` opens the bug report.
-- Bug report: after Copy it shows how to send it, with Open folder for the zip.
-- Bug report: Done is now Close, and closing before you copied says it's not sent yet.
-
-### 0.30.0-alpha.19
-- Fixed the ability ready alert showing late when you weren't hitting a block right then.
-
-### 0.30.0-alpha.18
-- Fixed corpse waypoints never showing: Organ Donor pings now find corpses by their pitch.
-- Missing corpse spots added in Onyx 2, Aquamarine 1 and Citrine 2.
-
-### 0.30.0-alpha.17
-- Fiesta Flasks cost 2.5M, Cold Resistance potions what their Bazaar ingredients cost, splash ones with Enchanted Gunpowder.
-- Fiesta Flask and Cold Resistance price settings removed.
-
-### 0.30.0-alpha.16
-- Corpse waypoints only show where your Organ Donor pings find a corpse.
-- A corpse waypoint takes the corpse's type and colour once you can see it.
-
-### 0.30.0-alpha.15
-- Clearer names and descriptions across the settings.
-
-### 0.30.0-alpha.14
-- Settings keep their description when turned off or set to another option.
-- Clearer descriptions for a few settings.
-
-### 0.30.0-alpha.13
-- Corpse waypoints: a box at every corpse in the shaft, in its armour colour, gone once looted ([#3](https://github.com/forenick/Surveyor/pull/3), by @NotWilcode).
-- With the Organ Donor, the corpse its pings point to gets a thick box ([#3](https://github.com/forenick/Surveyor/pull/3), by @NotWilcode).
-- Fixed the Mine or skip line not getting its own title time when it shows up late ([#3](https://github.com/forenick/Surveyor/pull/3), reported by @NotWilcode).
-
-### 0.30.0-alpha.12
-- Ready sound and Ready title are one Ready alert.
-- Swap drill alert moved to its own Cold section in Mining settings.
-
-### 0.30.0-alpha.11
-- Portal waypoint editor: cleaner layout, a reset per setting, sections fold away when off.
-- Portal waypoint preview sits off to the side, so you can see the line.
-- Portal waypoint line starts just below the crosshair.
-- Portal waypoint: Hide after, From and the presets are gone.
-
-### 0.30.0-alpha.10
-- Hovering a session's Length shows its breaks and the time without them.
-
-### 0.30.0-alpha.9
-- Fixed a "No Will-o'-wisp" title when placing a new Will-o'-wisp before the old one ran out.
-
-### 0.30.0-alpha.8
+#### Entry title
 - Entry title you can write yourself, with presets and values like corpses, Mayhem and the shaft event.
 - Entry title can show in chat instead of or next to the title.
 
-### 0.30.0-alpha.7
-- Portal waypoint with its own line, box, beam and label, in Mining settings.
-
-### 0.30.0-alpha.6
-- Potatoes, Filets, Fiesta Flasks and Cold Resistance potions you use count as session costs.
-- Prices for Fiesta Flasks and Cold Resistance potions in Coins settings.
-
-### 0.30.0-alpha.5
+#### Journal
+- Journal columns can go on the left or the right, with an Edit layout button in the footer.
+- Shafts you didn't mine fold into one row under the rest, with a Group shafts not mined setting.
+- Hovering a session's Length shows its breaks and the time without them.
 - Settings for when a break, a new session and the Base Camp pause start.
 
-### 0.30.0-alpha.4
-- Swap drill alert at a Cold you pick
+#### Coins
+- Potatoes, Filets, Fiesta Flasks and Cold Resistance potions you use count as session costs.
 
-### 0.30.0-alpha.3
-- Shafts you didn't mine fold into one row under the rest.
-- Group shafts not mined setting.
+#### Alerts
+- Swap drill alert at a Cold you pick.
 
-### 0.30.0-alpha.2
-- Journal columns can go on the left or the right.
-- Coins on the right by default.
-- Edit layout button in the journal footer.
+### Changes
+- Coins sit on the right of the journal by default.
+- Ready sound and Ready title are one Ready alert.
+- Clearer names and descriptions across the settings, and they stay when a setting is off.
+- `/sv bug` opens the bug report.
+- Bug report: after Copy it shows how to send it, with Open folder for the zip.
+- Bug report: Close turns red and asks again if you haven't copied it yet.
 
-### 0.30.0-alpha.1
-- No pickaxe ability ready alert when you enter a shaft.
+### Fixes
+- Fixed the pickaxe ability ready alert going off when you enter a shaft.
+- Fixed the ability ready alert showing late when you weren't hitting a block right then.
+- Fixed a "No Will-o'-wisp" title when placing a new Will-o'-wisp before the old one ran out.
+- Fixed the Mine or skip line not getting its own title time when it shows up late ([#3](https://github.com/forenick/Surveyor/pull/3), reported by @NotWilcode).
 
 ## 0.29.0 (2026-12-08)
 
