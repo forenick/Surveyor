@@ -4,7 +4,7 @@ import dev.skysurveyor.settings.SettingsList;
 
 // ids permanent (config.json keys). defaults = the sounds before 0.29
 public enum AlertSound {
-	READY("ready", SettingsList.READY_SOUND, BuiltInSound.PLING),
+	READY("ready", SettingsList.READY_ALERT, BuiltInSound.PLING),
 	HOLD("hold", SettingsList.HOLD_BOOST, BuiltInSound.BASS),
 	PITY("pity", SettingsList.PITY_ALERT, BuiltInSound.BASS),
 	EFFECT("effect", SettingsList.EFFECT_ALERT, BuiltInSound.BASS),

@@ -641,12 +641,12 @@ class OldConfigTest {
 		config.reloadIfChanged();
 		assertEquals(before, Files.readString(file), "loading never rewrites it");
 		MiningSettings mining = config.get().mining();
-		assertFalse(mining.isReadySound());
+		assertFalse(mining.isReadyAlert());
 		assertTrue(mining.isPityAlert());
 		config.save(ConfigSection.MINING, mining, mining.withPityAlert(false));
 		ConfigFile reloaded = new ConfigFile(tmp);
 		reloaded.reloadIfChanged();
-		assertFalse(reloaded.get().mining().isReadySound(), "ready sound kept");
+		assertFalse(reloaded.get().mining().isReadyAlert(), "ready sound kept");
 		assertFalse(reloaded.get().mining().isPityAlert());
 	}
 
@@ -663,7 +663,7 @@ class OldConfigTest {
 		config.save(ConfigSection.MINING, mining, mining.withSwapDrillAlert(true).withSwapDrillCold(35));
 		ConfigFile reloaded = new ConfigFile(tmp);
 		reloaded.reloadIfChanged();
-		assertFalse(reloaded.get().mining().isReadySound(), "ready sound kept");
+		assertFalse(reloaded.get().mining().isReadyAlert(), "ready sound kept");
 		assertTrue(reloaded.get().mining().isSwapDrillAlert());
 		assertEquals(35, reloaded.get().mining().swapDrillCold());
 		assertEquals(50, new MiningSettings(null, null, null, null, null, null, null, 500).repaired().swapDrillCold(), "out of range = default");

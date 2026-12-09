@@ -20,7 +20,8 @@ public record MiningSettings(Boolean readySound, Boolean pityAlert, Boolean effe
 				swapDrillCold == null || swapDrillCold < MIN_COLD || swapDrillCold > MAX_COLD ? DEFAULTS.swapDrillCold : swapDrillCold);
 	}
 
-	public boolean isReadySound() {
+	// one switch since 0.30.0-alpha.11, readySound decides, readyTitle kept in step
+	public boolean isReadyAlert() {
 		return readySound;
 	}
 
@@ -40,12 +41,8 @@ public record MiningSettings(Boolean readySound, Boolean pityAlert, Boolean effe
 		return holdBoostAlert;
 	}
 
-	public boolean isReadyTitle() {
-		return readyTitle;
-	}
-
-	public MiningSettings withReadySound(boolean value) {
-		return new MiningSettings(value, pityAlert, effectAlert, deployableAlert, holdBoostAlert, readyTitle, swapDrillAlert, swapDrillCold);
+	public MiningSettings withReadyAlert(boolean value) {
+		return new MiningSettings(value, pityAlert, effectAlert, deployableAlert, holdBoostAlert, value, swapDrillAlert, swapDrillCold);
 	}
 
 	public MiningSettings withPityAlert(boolean value) {
@@ -62,10 +59,6 @@ public record MiningSettings(Boolean readySound, Boolean pityAlert, Boolean effe
 
 	public MiningSettings withHoldBoostAlert(boolean value) {
 		return new MiningSettings(readySound, pityAlert, effectAlert, deployableAlert, value, readyTitle, swapDrillAlert, swapDrillCold);
-	}
-
-	public MiningSettings withReadyTitle(boolean value) {
-		return new MiningSettings(readySound, pityAlert, effectAlert, deployableAlert, holdBoostAlert, value, swapDrillAlert, swapDrillCold);
 	}
 
 	public boolean isSwapDrillAlert() {

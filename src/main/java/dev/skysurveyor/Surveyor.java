@@ -124,7 +124,7 @@ public class Surveyor implements ClientModInitializer {
 			(file, why) -> Surveyor.EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.ERROR, "Alert sound " + file + " didn't play: " + why));
 	// before ABILITY, static order
 	private static final AlertTitle ALERT_TITLE = new AlertTitle(() -> SETTINGS.get().titles());
-	public static final LiveAbility ABILITY = new LiveAbility(TRACKER, () -> SETTINGS.get().mining().isReadySound(), () -> SETTINGS.get().mining().isReadyTitle(),
+	public static final LiveAbility ABILITY = new LiveAbility(TRACKER, () -> SETTINGS.get().mining().isReadyAlert(),
 			() -> Surveyor.GUIDE.freezeIn(TRACKER.currentShaft(), System.currentTimeMillis()), () -> SETTINGS.get().mining().isHoldBoostAlert(), ALERT_TITLE,
 			RECORDER::onAbilityWidget);
 	public static final LiveHud HUD = new LiveHud(TRACKER, JOURNAL, MONEY, SETTINGS, EFFECTS::left, EFFECTS::tabMissing, ABILITY::view,

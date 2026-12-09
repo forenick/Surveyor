@@ -30,8 +30,7 @@ public final class LiveAbility {
 	private final AbilityTimer timer = new AbilityTimer();
 	private final BoostHold hold = new BoostHold();
 	private final LiveTracker tracker;
-	private final BooleanSupplier sound;
-	private final BooleanSupplier readyTitle;
+	private final BooleanSupplier ready;
 	private final Supplier<Long> freezeIn;
 	private final BooleanSupplier holdOn;
 	private final AlertTitle title;
@@ -46,11 +45,10 @@ public final class LiveAbility {
 	private boolean missing;
 	private int tick;
 
-	public LiveAbility(LiveTracker tracker, BooleanSupplier sound, BooleanSupplier readyTitle, Supplier<Long> freezeIn, BooleanSupplier holdOn, AlertTitle title,
+	public LiveAbility(LiveTracker tracker, BooleanSupplier ready, Supplier<Long> freezeIn, BooleanSupplier holdOn, AlertTitle title,
 			Consumer<String> recorder) {
 		this.tracker = tracker;
-		this.sound = sound;
-		this.readyTitle = readyTitle;
+		this.ready = ready;
 		this.freezeIn = freezeIn;
 		this.holdOn = holdOn;
 		this.title = title;
@@ -73,12 +71,9 @@ public final class LiveAbility {
 			title.show(AlertText.HOLD, BoostHold.text(view == null ? null : view.ability(), title.titles()), now);
 			title.sound(client, AlertSound.HOLD);
 		}
-		// same moment as the sound, its own switch
-		if (step.readyNow() && readyTitle.getAsBoolean()) {
+		if (step.readyNow() && ready.getAsBoolean()) {
 			AbilityTimer.View view = timer.view(now);
 			title.show(AlertText.READY, readyText(view == null ? null : view.ability(), title.titles()), now);
-		}
-		if (step.readyNow() && sound.getAsBoolean()) {
 			title.sound(client, AlertSound.READY);
 		}
 	}

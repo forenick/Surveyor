@@ -91,8 +91,7 @@ public final class SettingsList {
 	public static final String OPEN_LOGS = "open_logs";
 
 	// alert rows, AlertSound + AlertText find their row by these
-	public static final String READY_SOUND = "Ready sound";
-	public static final String READY_TITLE = "Ready title";
+	public static final String READY_ALERT = "Ready alert";
 	public static final String HOLD_BOOST = "Hold your boost";
 	public static final String SWAP_DRILL = "Swap drill alert";
 	public static final String PITY_ALERT = "Pity stuck alert";
@@ -222,21 +221,12 @@ public final class SettingsList {
 									s -> s.summary().seconds(), (s, v) -> s.withSummary(s.summary().withSeconds(v)), NO_TOAST))))),
 			new Category(MINING, "Mining", "diamond_pickaxe", "Pickaxe ability, shaft spawn and mining alerts.", List.of(
 					new Section("Pickaxe ability", List.of(
-							new Toggle(READY_SOUND, "A sound when your ability is ready and you're mining.",
-									"A sound when it's ready and you're mining.", "No sound.",
-									s -> s.mining().isReadySound(), (s, v) -> s.withMining(s.mining().withReadySound(v))),
-							new Toggle(READY_TITLE, "A title when your ability is ready and you're mining.",
-									"A title when it's ready and you're mining.", "No title.",
-									s -> s.mining().isReadyTitle(), (s, v) -> s.withMining(s.mining().withReadyTitle(v))),
+							new Toggle(READY_ALERT, "A title and sound when your ability is ready and you're mining.",
+									"A title and sound when it's ready and you're mining.", "No alert.",
+									s -> s.mining().isReadyAlert(), (s, v) -> s.withMining(s.mining().withReadyAlert(v))),
 							new Toggle(HOLD_BOOST, "A title when a boost used now won't be back before you freeze.",
 									"A title when a boost now won't be back in time.", "No title.",
-									s -> s.mining().isHoldBoostAlert(), (s, v) -> s.withMining(s.mining().withHoldBoostAlert(v))),
-							new Toggle(SWAP_DRILL, "A title when your Cold reaches this.",
-									"A title when Cold reaches this.", "No title.",
-									s -> s.mining().isSwapDrillAlert(), (s, v) -> s.withMining(s.mining().withSwapDrillAlert(v)), null, null,
-									new Number("At Cold", "The Cold that sets it off.", "", "", MiningSettings.MIN_COLD, MiningSettings.MAX_COLD,
-											s -> s.mining().swapDrillCold(), (s, v) -> s.withMining(s.mining().withSwapDrillCold((int) Math.round(v)))))
-					)),
+									s -> s.mining().isHoldBoostAlert(), (s, v) -> s.withMining(s.mining().withHoldBoostAlert(v))))),
 					new Section("Shaft spawn", List.of(
 							new Toggle(PITY_ALERT, "A title when you mine but your shaft pity doesn't go up.",
 									"A title when pity stops going up.", "No alert.",
@@ -244,6 +234,12 @@ public final class SettingsList {
 							new Toggle(PORTAL_WAYPOINT, "Shows the way to your shaft portal.",
 									"Shows the way to your shaft portal.", "No portal waypoint.",
 									s -> s.portal().isShow(), (s, v) -> s.withPortal(s.portal().withShow(v)), null, null, null, PORTAL_PANEL))),
+					new Section("Cold", List.of(
+							new Toggle(SWAP_DRILL, "A title when your Cold reaches this.",
+									"A title when Cold reaches this.", "No title.",
+									s -> s.mining().isSwapDrillAlert(), (s, v) -> s.withMining(s.mining().withSwapDrillAlert(v)), null, null,
+									new Number("At Cold", "The Cold that sets it off.", "", "", MiningSettings.MIN_COLD, MiningSettings.MAX_COLD,
+											s -> s.mining().swapDrillCold(), (s, v) -> s.withMining(s.mining().withSwapDrillCold((int) Math.round(v))))))),
 					new Section("Consumables", List.of(
 							new Toggle(EFFECT_ALERT, "A title when a consumable runs out.",
 									"A title when one runs out.", "No alert.",
@@ -402,9 +398,9 @@ public final class SettingsList {
 			case "Mine or skip" -> "What mining the shaft makes over leaving, from the Calculator tab. Shows once your mining is tracked.";
 			case "Fossil waypoints" -> "Only in shafts whose fossil Surveyor knows. Gone once you mined most of it.";
 			case "Toast time" -> "Minecraft's Notification Time setting stretches it.";
-			case READY_SOUND -> "Once per cooldown. If you weren't mining when it got ready, it plays when you start.";
-			case READY_TITLE -> "Not while " + HOLD_BOOST + " holds it.";
-			case HOLD_BOOST -> "The HUD reads Hold for spawn and no ready sound plays. The cooldown carries over when you "
+			case READY_ALERT -> "Once per cooldown. If you weren't mining when it got ready, it shows when you start. Not while "
+					+ HOLD_BOOST + " holds it.";
+			case HOLD_BOOST -> "The HUD reads Hold for spawn and no ready alert shows. The cooldown carries over when you "
 					+ "leave, so a late boost is missing at your next spawn. Needs Freeze in and one full cooldown seen in a shaft.";
 			case SWAP_DRILL -> "Once each time Cold goes past it, and again after it dropped back under: a new shaft or a campfire.";
 			case PITY_ALERT -> "Gemstones or Glacite in the Glacite Tunnels. Switching lobbies fixes it. Needs the Pity widget "
@@ -439,7 +435,7 @@ public final class SettingsList {
 			case "Shaft summary", "Toast style", "Toast position", "Toast time" -> Preview.TOAST;
 			case ENTRY_TITLE, "Title time", "Mine or skip" -> Preview.TITLE;
 			case "Fossil waypoints" -> Preview.WAYPOINT;
-			case READY_TITLE -> Preview.READY;
+			case READY_ALERT -> Preview.READY;
 			case PITY_ALERT -> Preview.PITY;
 			case PORTAL_WAYPOINT -> Preview.PORTAL;
 			case HOLD_BOOST -> Preview.HOLD;

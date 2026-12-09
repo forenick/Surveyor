@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.12
+- Ready sound and Ready title are one Ready alert.
+- Swap drill alert moved to its own Cold section in Mining settings.
+
 ### 0.30.0-alpha.11
 - Portal waypoint editor: cleaner layout, a reset per setting, sections fold away when off.
 - Portal waypoint preview sits off to the side, so you can see the line.

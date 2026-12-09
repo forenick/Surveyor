@@ -78,7 +78,7 @@ final class SettingsPreviews {
 			case SWAP -> alert(out, settings.mining().isSwapDrillAlert(),
 					settings.titles().text(AlertText.SWAP_DRILL, Integer.toString(settings.mining().swapDrillCold())), font, width);
 			case LOOKS -> looks(out, settings.looks(), font, width);
-			case READY -> alert(out, settings.mining().isReadyTitle(),
+			case READY -> alert(out, settings.mining().isReadyAlert(),
 					LiveAbility.readyText("Mining Speed Boost", settings.titles()), font, width);
 			case PORTAL -> {
 				if (!settings.portal().isShow()) break;

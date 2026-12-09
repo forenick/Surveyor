@@ -200,7 +200,7 @@ class SettingsListTest {
 		Set<String> all = new HashSet<>();
 		for (Category c : SettingsList.CATEGORIES) c.settings().forEach(s -> all.add(s.name()));
 		for (String name : List.of("Ironman", "Gemstone Crystals", "Metal tier", "Keys, campfires and consumables", "Mine or skip", "Fossil waypoints",
-				"Toast time", "Ready sound", "Ready title", "Hold your boost", "Pity stuck alert", "Effect ran out alert",
+				"Toast time", "Ready alert", "Hold your boost", "Pity stuck alert", "Effect ran out alert",
 				"Deployable alert", "Pause at Base Camp spawn", "Mining numbers from", "Yellow up to", "Badge place", "Make a report",
 				"Game logs folder", "Auto-log", "Keep game logs", "Log screens", "Debug overlay")) {
 			assertTrue(all.contains(name), name);

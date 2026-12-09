@@ -6,7 +6,7 @@ import dev.skysurveyor.settings.SettingsList;
 
 // every alert title's text. & codes, {name} = the ability, effect, deployable or cold. display choices
 public enum AlertText {
-	READY("ready", SettingsList.READY_TITLE, "", "&a{ability} ready", "", "{ability}"),
+	READY("ready", SettingsList.READY_ALERT, "", "&a{ability} ready", "", "{ability}"),
 	HOLD("hold", SettingsList.HOLD_BOOST, "", "&6Hold your {ability}", "&7It won't be back before you freeze", "{ability}"),
 	PITY("pity", SettingsList.PITY_ALERT, "", "&cPity not going up", "&7Switch lobbies to fix it", null),
 	EFFECT("effect", SettingsList.EFFECT_ALERT, "", "&c{effect} ran out", "", "{effect}"),
