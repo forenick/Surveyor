@@ -230,6 +230,11 @@ public final class JournalStats {
 		return new Campfires(placed, List.copyOf(colds));
 	}
 
+	// placed or used, whichever saw more
+	public static int campfireCount(JournalEntry entry) {
+		return Math.max(entry.campfiresAt().size(), entry.campfireColds() == null ? 0 : entry.campfireColds().size());
+	}
+
 	public static long powder(JournalEntry entry) {
 		return powder(entry.loots(), entry.exitPowder());
 	}

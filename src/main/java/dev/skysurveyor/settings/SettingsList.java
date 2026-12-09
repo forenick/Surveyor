@@ -228,6 +228,9 @@ public final class SettingsList {
 									"Sessions under a row per day.", "One row per session.",
 									s -> s.journal().byDay(), (s, v) -> s.withJournal(s.journal().withByDay(v))))),
 					new Section("Session", List.of(
+							new Toggle("Group shafts not mined", "Shafts you didn't mine go in one row at the bottom.",
+									"Shafts you didn't mine go in one row at the bottom.", "One row per shaft.",
+									s -> s.journal().groupNotMined(), (s, v) -> s.withJournal(s.journal().withGroupNotMined(v))),
 							new Toggle("Pause at Base Camp spawn", "Session time stops while you stand on the Base Camp spawn.",
 									"Paused after " + Pauses.SPAWN_DELAY_MILLIS / 1000 + " s on the Base Camp spawn.", "Only /sv session pause pauses.",
 									s -> s.journal().pauseAtSpawn(), (s, v) -> s.withJournal(s.journal().withPauseAtSpawn(v))))),

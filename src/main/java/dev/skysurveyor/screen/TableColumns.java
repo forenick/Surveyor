@@ -229,9 +229,8 @@ final class TableColumns {
 		return efficiency == null ? "§8-" : "§f" + Format.percent(efficiency);
 	}
 
-	// placed or used, whichever saw more
 	static int campfires(JournalEntry entry) {
-		return Math.max(entry.campfiresAt().size(), entry.campfireColds() == null ? 0 : entry.campfireColds().size());
+		return JournalStats.campfireCount(entry);
 	}
 
 	static String exit(JournalEntry entry) {

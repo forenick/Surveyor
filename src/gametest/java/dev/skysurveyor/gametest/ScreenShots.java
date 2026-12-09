@@ -171,6 +171,7 @@ public class ScreenShots implements FabricClientGameTest {
 					context.waitTicks(10);
 					// opens on the session card
 					context.takeScreenshot("session-scale" + scale);
+					foldShots(context, scale);
 					click(context, label(lastShaftName(context)), "last shaft row");
 					context.waitTicks(5);
 					parkCursor(context);
@@ -2180,6 +2181,49 @@ public class ScreenShots implements FabricClientGameTest {
 	}
 
 	// first row w/ that name gets the click
+	// the not mined row: open, at scale 2 sorted too, then folded again (0.30.0-alpha.3)
+	private static void foldShots(ClientGameTestContext context, int scale) {
+		Finder fold = r -> findEnding(r, " not mined");
+		if (!has(context, fold)) {
+			skip("session-fold-open-scale" + scale + " (no not mined row)");
+			return;
+		}
+		click(context, fold, "not mined row");
+		shot(context, "session-fold-open-scale" + scale);
+		if (scale == 2) {
+			// biggest first, each part on its own. 3 clicks = played order again. sorted title has an arrow
+			Finder inside = r -> findEnding(r, "Inside");
+			click(context, inside, "Inside header");
+			shot(context, "session-fold-sorted-scale2");
+			click(context, inside, "Inside header");
+			click(context, inside, "Inside header");
+			context.waitTicks(5);
+		}
+		click(context, fold, "not mined row");
+		context.waitTicks(5);
+		if (scale != 2) return;
+		// folded row picks as one, a right-click takes them all out and back in
+		drag(context, fold, lastLabel(lastShaftName(context)));
+		shot(context, "session-fold-picked-scale2");
+		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+		context.waitTicks(5);
+		rightClick(context, fold);
+		shot(context, "session-fold-excluded-scale2");
+		rightClick(context, fold);
+		context.waitTicks(5);
+	}
+
+	private static LabelComponent findEnding(UIComponent component, String end) {
+		if (component instanceof LabelComponent label && ChatFormatting.stripFormatting(label.text().getString()).endsWith(end)) return label;
+		if (component instanceof ParentUIComponent parent) {
+			for (UIComponent child : parent.children()) {
+				LabelComponent found = findEnding(child, end);
+				if (found != null) return found;
+			}
+		}
+		return null;
+	}
+
 	private static String lastShaftName(ClientGameTestContext context) {
 		return ShaftNames.defaults().shaftName(biggestSession(context).entries().getLast().shaftId());
 	}

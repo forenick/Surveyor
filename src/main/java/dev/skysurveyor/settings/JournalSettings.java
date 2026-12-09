@@ -9,9 +9,11 @@ import dev.skysurveyor.journal.StatsRange;
 // "journal" in config.json, names never rename
 // statsRange since 0.27.0-alpha.39, missing or odd = all-time
 // pauseAtSpawn since 0.28.0-alpha.7, missing = on
-public record JournalSettings(boolean byDay, ChartType spawnChart, ChartType coinChart, StatsRange statsRange, boolean pauseAtSpawn) {
-	// by day off, nick 12-08. all-time = what stats always opened on. pause on, nick 11-28
-	public static final JournalSettings DEFAULTS = new JournalSettings(false, ChartType.BARS, ChartType.BARS, StatsRange.ALL_TIME, true);
+// groupNotMined since 0.30.0-alpha.3, missing = on
+public record JournalSettings(boolean byDay, ChartType spawnChart, ChartType coinChart, StatsRange statsRange, boolean pauseAtSpawn,
+		boolean groupNotMined) {
+	// by day off, nick 12-08. all-time = what stats always opened on. pause on, nick 11-28. fold on, nick 12-09
+	public static final JournalSettings DEFAULTS = new JournalSettings(false, ChartType.BARS, ChartType.BARS, StatsRange.ALL_TIME, true, true);
 
 	public JournalSettings {
 		if (statsRange == null) statsRange = StatsRange.ALL_TIME;
@@ -52,8 +54,11 @@ public record JournalSettings(boolean byDay, ChartType spawnChart, ChartType coi
 		boolean pause = journal.has("pauseAtSpawn") && journal.get("pauseAtSpawn").isJsonPrimitive()
 				? journal.get("pauseAtSpawn").getAsBoolean()
 				: DEFAULTS.pauseAtSpawn;
+		boolean group = journal.has("groupNotMined") && journal.get("groupNotMined").isJsonPrimitive()
+				? journal.get("groupNotMined").getAsBoolean()
+				: DEFAULTS.groupNotMined;
 		return new JournalSettings(byDay, ChartType.read(journal, "spawnChart", DEFAULTS.spawnChart),
-				ChartType.read(journal, "coinChart", DEFAULTS.coinChart), range(journal.get("statsRange"), DEFAULTS.statsRange), pause);
+				ChartType.read(journal, "coinChart", DEFAULTS.coinChart), range(journal.get("statsRange"), DEFAULTS.statsRange), pause, group);
 	}
 
 	// saved by enum name. missing, odd or a later mod's range = fallback
@@ -64,22 +69,26 @@ public record JournalSettings(boolean byDay, ChartType spawnChart, ChartType coi
 	}
 
 	public JournalSettings withByDay(boolean value) {
-		return new JournalSettings(value, spawnChart, coinChart, statsRange, pauseAtSpawn);
+		return new JournalSettings(value, spawnChart, coinChart, statsRange, pauseAtSpawn, groupNotMined);
 	}
 
 	public JournalSettings withSpawnChart(ChartType value) {
-		return new JournalSettings(byDay, value, coinChart, statsRange, pauseAtSpawn);
+		return new JournalSettings(byDay, value, coinChart, statsRange, pauseAtSpawn, groupNotMined);
 	}
 
 	public JournalSettings withCoinChart(ChartType value) {
-		return new JournalSettings(byDay, spawnChart, value, statsRange, pauseAtSpawn);
+		return new JournalSettings(byDay, spawnChart, value, statsRange, pauseAtSpawn, groupNotMined);
 	}
 
 	public JournalSettings withStatsRange(StatsRange value) {
-		return new JournalSettings(byDay, spawnChart, coinChart, value, pauseAtSpawn);
+		return new JournalSettings(byDay, spawnChart, coinChart, value, pauseAtSpawn, groupNotMined);
 	}
 
 	public JournalSettings withPauseAtSpawn(boolean value) {
-		return new JournalSettings(byDay, spawnChart, coinChart, statsRange, value);
+		return new JournalSettings(byDay, spawnChart, coinChart, statsRange, value, groupNotMined);
+	}
+
+	public JournalSettings withGroupNotMined(boolean value) {
+		return new JournalSettings(byDay, spawnChart, coinChart, statsRange, pauseAtSpawn, value);
 	}
 }

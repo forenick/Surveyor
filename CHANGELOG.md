@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.3
+- Shafts you didn't mine fold into one row under the rest.
+- Group shafts not mined setting.
+
 ### 0.30.0-alpha.2
 - Journal columns can go on the left or the right.
 - Coins on the right by default.
