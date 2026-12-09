@@ -1637,7 +1637,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		FlowLayout row = cardRow(number.label(), value);
 		detail.child(row);
 		switch (number.id()) {
-			case "length", "rate" -> breakTooltip(row, session.breakMillis());
+			case "length" -> lengthTooltip(row, session.breakMillis(), session.rateMillis());
+			case "rate" -> breakTooltip(row, session.breakMillis());
 			case "eff" -> applyTooltip(row, efficiencyTip("Middle of your mined shafts in this session", card.efficiency()));
 			case "perShaft" -> applyTooltip(row, List.of(Component.literal("§7Coins from shafts only")));
 			case "coins" -> {
@@ -1938,7 +1939,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 				for (Column column : columns) {
 					row.child(switch (column.key()) {
 						case "date" -> byDay ? indented(column, "§7" + clock(session.start())) : cell(column, "§f" + day(session.start()));
-						case "length" -> breakTooltip(cell(column, "§f" + Format.duration(session.lengthMillis())), session.breakMillis());
+						case "length" -> lengthTooltip(cell(column, "§f" + Format.duration(session.lengthMillis())), session.breakMillis(),
+								session.rateMillis());
 						case "spawn" -> barCell(column, session.averageSearchMillis(), slowest, allTimeSpawn);
 						default -> cell(column, sessionText(column.key(), session, worths.get(i)));
 					});
@@ -2217,7 +2219,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		row.surface(ROW_DAY);
 		for (Column column : columns) {
 			LabelComponent cell = cell(column, dayText(column.key(), day));
-			row.child(column.key().equals("length") ? breakTooltip(cell, day.totals().breakMillis()) : cell);
+			row.child(column.key().equals("length") ? lengthTooltip(cell, day.totals().breakMillis(), day.totals().rateMillis()) : cell);
 		}
 		return row;
 	}
@@ -3011,6 +3013,15 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private <T extends UIComponent> T breakTooltip(T component, long breakMillis) {
 		if (breakMillis <= 0) return component;
 		component.tooltip(List.of(Component.literal("§7Breaks left out: §f" + Format.duration(breakMillis)),
+				Component.literal("§8After " + minutes(seenBreakAfter) + " without mining, or while paused, time stops counting per hour")));
+		return component;
+	}
+
+	// length is wall clock, breaks only leave per hour
+	private <T extends UIComponent> T lengthTooltip(T component, long breakMillis, long rateMillis) {
+		if (breakMillis <= 0) return component;
+		component.tooltip(List.of(Component.literal("§7Breaks: §f" + Format.duration(breakMillis)),
+				Component.literal("§7Without breaks: §f" + Format.duration(rateMillis)),
 				Component.literal("§8After " + minutes(seenBreakAfter) + " without mining, or while paused, time stops counting per hour")));
 		return component;
 	}

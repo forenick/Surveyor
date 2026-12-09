@@ -2248,6 +2248,7 @@ public class ScreenShots implements FabricClientGameTest {
 			click(context, label(clock(picked.start())), "their session");
 			context.waitTicks(10);
 			context.takeScreenshot("their-session");
+			maybeHover(context, label("Length"), "their-session-length-tip");
 		} else {
 			skip("their-session (not in the list)");
 		}

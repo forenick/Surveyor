@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.10
+- Hovering a session's Length shows its breaks and the time without them.
+
 ### 0.30.0-alpha.9
 - Fixed a "No Will-o'-wisp" title when placing a new Will-o'-wisp before the old one ran out.
 
