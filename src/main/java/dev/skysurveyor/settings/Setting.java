@@ -176,17 +176,22 @@ public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.
 		}
 	}
 
-	// swatch null = no colour
+	// swatch null = no colour. beside null = no number on the row (a plain Number, its name is the label)
 	record Toggle(String name, String description, String on, String off, Predicate<Settings> get,
-			BiFunction<Settings, Boolean, Settings> set, Unused unusedWhen, Swatch swatch) implements Setting {
+			BiFunction<Settings, Boolean, Settings> set, Unused unusedWhen, Swatch swatch, Number beside) implements Setting {
 		public Toggle(String name, String description, String on, String off, Predicate<Settings> get,
 				BiFunction<Settings, Boolean, Settings> set) {
-			this(name, description, on, off, get, set, null, null);
+			this(name, description, on, off, get, set, null, null, null);
 		}
 
 		public Toggle(String name, String description, String on, String off, Predicate<Settings> get,
 				BiFunction<Settings, Boolean, Settings> set, Unused unusedWhen) {
-			this(name, description, on, off, get, set, unusedWhen, null);
+			this(name, description, on, off, get, set, unusedWhen, null, null);
+		}
+
+		public Toggle(String name, String description, String on, String off, Predicate<Settings> get,
+				BiFunction<Settings, Boolean, Settings> set, Unused unusedWhen, Swatch swatch) {
+			this(name, description, on, off, get, set, unusedWhen, swatch, null);
 		}
 
 		public String line(Settings settings) {
@@ -194,21 +199,23 @@ public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.
 		}
 
 		public List<String> searchText() {
-			return List.of(name, description, on, off);
+			return beside == null ? List.of(name, description, on, off) : List.of(name, description, on, off, beside.name());
 		}
 
 		public boolean isDefault(Settings settings) {
-			return get.test(settings) == get.test(Settings.DEFAULTS)
+			return get.test(settings) == get.test(Settings.DEFAULTS) && (beside == null || beside.isDefault(settings))
 					&& (swatch == null || swatch.get().applyAsInt(settings) == swatch.get().applyAsInt(Settings.DEFAULTS));
 		}
 
 		public Settings reset(Settings settings) {
 			Settings reset = set.apply(settings, get.test(Settings.DEFAULTS));
+			if (beside != null) reset = beside.reset(reset);
 			return swatch == null ? reset : swatch.set().apply(reset, swatch.get().applyAsInt(Settings.DEFAULTS));
 		}
 
 		public String defaultText() {
 			String onOff = get.test(Settings.DEFAULTS) ? "On" : "Off";
+			if (beside != null) onOff += ", " + beside.name() + " " + beside.defaultText();
 			return swatch == null ? onOff : onOff + ", " + Format.hex(swatch.get().applyAsInt(Settings.DEFAULTS));
 		}
 	}

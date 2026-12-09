@@ -95,6 +95,7 @@ public final class SettingsList {
 	public static final String READY_SOUND = "Ready sound";
 	public static final String READY_TITLE = "Ready title";
 	public static final String HOLD_BOOST = "Hold your boost";
+	public static final String SWAP_DRILL = "Swap drill alert";
 	public static final String PITY_ALERT = "Pity stuck alert";
 	public static final String EFFECT_ALERT = "Effect ran out alert";
 	public static final String DEPLOYABLE_ALERT = "Deployable alert";
@@ -209,7 +210,12 @@ public final class SettingsList {
 									s -> s.mining().isReadyTitle(), (s, v) -> s.withMining(s.mining().withReadyTitle(v))),
 							new Toggle(HOLD_BOOST, "A title when a boost used now won't be back before you freeze.",
 									"A title when a boost now won't be back in time.", "No title.",
-									s -> s.mining().isHoldBoostAlert(), (s, v) -> s.withMining(s.mining().withHoldBoostAlert(v)))
+									s -> s.mining().isHoldBoostAlert(), (s, v) -> s.withMining(s.mining().withHoldBoostAlert(v))),
+							new Toggle(SWAP_DRILL, "A title when your Cold reaches this.",
+									"A title when Cold reaches this.", "No title.",
+									s -> s.mining().isSwapDrillAlert(), (s, v) -> s.withMining(s.mining().withSwapDrillAlert(v)), null, null,
+									new Number("At Cold", "The Cold that sets it off.", "", "", MiningSettings.MIN_COLD, MiningSettings.MAX_COLD,
+											s -> s.mining().swapDrillCold(), (s, v) -> s.withMining(s.mining().withSwapDrillCold((int) Math.round(v)))))
 					)),
 					new Section("Shaft pity", List.of(
 							new Toggle(PITY_ALERT, "A title when you mine but your shaft pity doesn't go up.",
@@ -327,7 +333,7 @@ public final class SettingsList {
 	}
 
 	public enum Preview {
-		TOAST, TITLE, WAYPOINT, PITY, EFFECT, DEPLOYABLE, HOLD, READY, LOOKS
+		TOAST, TITLE, WAYPOINT, PITY, EFFECT, DEPLOYABLE, HOLD, SWAP, READY, LOOKS
 	}
 
 	// listed ones only, pbs stay. game logs too, else the next start deletes the ones u kept
@@ -363,6 +369,7 @@ public final class SettingsList {
 			case READY_TITLE -> "Not while " + HOLD_BOOST + " holds it.";
 			case HOLD_BOOST -> "The HUD reads Hold for spawn and no ready sound plays. The cooldown carries over when you "
 					+ "leave, so a late boost is missing at your next spawn. Needs Freeze in and one full cooldown seen in a shaft.";
+			case SWAP_DRILL -> "Once each time Cold goes past it, and again after it dropped back under: a new shaft or a campfire.";
 			case PITY_ALERT -> "Gemstones or Glacite in the Glacite Tunnels. Switching lobbies fixes it. Needs the Pity widget "
 					+ "in /tab.";
 			case EFFECT_ALERT -> "Pristine Potato, Filet O' Fortune, Cold Resistance and Fiesta Flask. Only in the Dwarven "
@@ -396,6 +403,7 @@ public final class SettingsList {
 			case READY_TITLE -> Preview.READY;
 			case PITY_ALERT -> Preview.PITY;
 			case HOLD_BOOST -> Preview.HOLD;
+			case SWAP_DRILL -> Preview.SWAP;
 			case EFFECT_ALERT -> Preview.EFFECT;
 			case DEPLOYABLE_ALERT -> Preview.DEPLOYABLE;
 			case "Christmas look", "Style", "Colour", "Falling snow", "Snowman moves", "Opacity", "HUD boxes", "Scoreboard" -> Preview.LOOKS;

@@ -69,6 +69,7 @@ import dev.skysurveyor.journal.Pauses;
 import dev.skysurveyor.looks.LiveLooks;
 import dev.skysurveyor.mining.BlockWatch;
 import dev.skysurveyor.mining.LivePityStall;
+import dev.skysurveyor.mining.LiveSwapDrill;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.recorder.AutoRecorder;
 import dev.skysurveyor.recorder.MarkKey;
@@ -131,6 +132,8 @@ public class Surveyor implements ClientModInitializer {
 	public static final LivePityStall PITY_STALL = new LivePityStall(TRACKER, () -> SETTINGS.get().mining().isPityAlert(), ALERT_TITLE);
 	public static final LiveRanOut RAN_OUT = new LiveRanOut(EFFECTS, Surveyor::inMines, () -> SETTINGS.get().mining().isEffectAlert(),
 			ALERT_TITLE);
+	public static final LiveSwapDrill SWAP_DRILL = new LiveSwapDrill(() -> SETTINGS.get().mining().isSwapDrillAlert(),
+			() -> SETTINGS.get().mining().swapDrillCold(), ALERT_TITLE);
 	// name stands the client has, nothing drawn in the world
 	public static final LiveDeployables DEPLOYABLES = new LiveDeployables(TRACKER, () -> SETTINGS.get().mining().isDeployableAlert(),
 			ALERT_TITLE);
@@ -326,6 +329,8 @@ public class Surveyor implements ClientModInitializer {
 		TRACKER.addPollListener(poll -> Guard.run("pity stall tab", () -> PITY_STALL.onPoll(poll)));
 		TRACKER.addListener(event -> Guard.run("pity stall event", () -> PITY_STALL.onEvent(event)));
 		TRACKER.onWorldChange(PITY_STALL::onWorldChange);
+		TRACKER.addListener(event -> Guard.run("swap drill event", () -> SWAP_DRILL.onEvent(event)));
+		TRACKER.onWorldChange(() -> Guard.run("swap drill world", SWAP_DRILL::onWorldChange));
 		// lobby swap hides any alert title
 		TRACKER.onWorldChange(ALERT_TITLE::clear);
 		TRACKER.onWorldChange(() -> Guard.run("deployables world", DEPLOYABLES::onWorldChange));

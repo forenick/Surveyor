@@ -273,7 +273,7 @@ class OldConfigTest {
 		assertFalse(summary.has("style"));
 	}
 
-	// a new install's file. auto-record on + 7 days since 0.28.0 (reports). 0.22.0-alpha.15 first start, key order + layout. new at the end: metalTier 0.23.0, ownMetal 0.24.0, charts 0.24.0-alpha.12, dev 0.26.0-alpha.3, entryTitle alpha.23, waypoints alpha.24, statsRange 0.27.0-alpha.39, pauseAtSpawn 0.28.0-alpha.7, effectAlert 0.28.4-alpha.2, deployableAlert alpha.3, holdBoostAlert 0.29.0-alpha.2, sounds alpha.3, readyTitle alpha.11, looks 0.29.0-christmas.1, groupNotMined 0.30.0-alpha.3
+	// a new install's file. auto-record on + 7 days since 0.28.0 (reports). 0.22.0-alpha.15 first start, key order + layout. new at the end: metalTier 0.23.0, ownMetal 0.24.0, charts 0.24.0-alpha.12, dev 0.26.0-alpha.3, entryTitle alpha.23, waypoints alpha.24, statsRange 0.27.0-alpha.39, pauseAtSpawn 0.28.0-alpha.7, effectAlert 0.28.4-alpha.2, deployableAlert alpha.3, holdBoostAlert 0.29.0-alpha.2, sounds alpha.3, readyTitle alpha.11, looks 0.29.0-christmas.1, groupNotMined 0.30.0-alpha.3, swapDrillAlert + swapDrillCold + sounds swapDrill 0.30.0-alpha.4
 	@Test
 	void newFileLooksTheSame(@TempDir Path tmp) throws Exception {
 		new ConfigFile(tmp).reloadIfChanged();
@@ -328,7 +328,9 @@ class OldConfigTest {
 				    "effectAlert": true,
 				    "deployableAlert": true,
 				    "holdBoostAlert": true,
-				    "readyTitle": true
+				    "readyTitle": true,
+				    "swapDrillAlert": false,
+				    "swapDrillCold": 50
 				  },
 				  "sounds": {
 				    "ready": "pling",
@@ -340,7 +342,9 @@ class OldConfigTest {
 				    "effect": "bass",
 				    "effectVolume": 80,
 				    "deployable": "bass",
-				    "deployableVolume": 80
+				    "deployableVolume": 80,
+				    "swapDrill": "pling",
+				    "swapDrillVolume": 80
 				  },
 				  "looks": {
 				    "look": "auto",
@@ -537,6 +541,25 @@ class OldConfigTest {
 		reloaded.reloadIfChanged();
 		assertFalse(reloaded.get().mining().isReadySound(), "ready sound kept");
 		assertFalse(reloaded.get().mining().isPityAlert());
+	}
+
+	// mining as 0.29.0 wrote it, no swap drill keys yet
+	@Test
+	void miningWithoutSwapDrill(@TempDir Path tmp) throws Exception {
+		Path file = tmp.resolve("config.json");
+		Files.writeString(file, "{\n  \"mining\": {\n    \"readySound\": false\n  }\n}");
+		ConfigFile config = new ConfigFile(tmp);
+		config.reloadIfChanged();
+		MiningSettings mining = config.get().mining();
+		assertFalse(mining.isSwapDrillAlert());
+		assertEquals(50, mining.swapDrillCold());
+		config.save(ConfigSection.MINING, mining, mining.withSwapDrillAlert(true).withSwapDrillCold(35));
+		ConfigFile reloaded = new ConfigFile(tmp);
+		reloaded.reloadIfChanged();
+		assertFalse(reloaded.get().mining().isReadySound(), "ready sound kept");
+		assertTrue(reloaded.get().mining().isSwapDrillAlert());
+		assertEquals(35, reloaded.get().mining().swapDrillCold());
+		assertEquals(50, new MiningSettings(null, null, null, null, null, null, null, 500).repaired().swapDrillCold(), "out of range = default");
 	}
 
 	// mining as 0.28.4-alpha.2 wrote it, no deployableAlert yet

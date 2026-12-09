@@ -8,7 +8,8 @@ public enum AlertSound {
 	HOLD("hold", SettingsList.HOLD_BOOST, BuiltInSound.BASS),
 	PITY("pity", SettingsList.PITY_ALERT, BuiltInSound.BASS),
 	EFFECT("effect", SettingsList.EFFECT_ALERT, BuiltInSound.BASS),
-	DEPLOYABLE("deployable", SettingsList.DEPLOYABLE_ALERT, BuiltInSound.BASS);
+	DEPLOYABLE("deployable", SettingsList.DEPLOYABLE_ALERT, BuiltInSound.BASS),
+	SWAP_DRILL("swap_drill", SettingsList.SWAP_DRILL, BuiltInSound.PLING);
 
 	// 0.8 before 0.29
 	public static final int DEFAULT_VOLUME = 80;
