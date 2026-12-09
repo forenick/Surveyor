@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.2
+- Journal columns can go on the left or the right.
+- Coins on the right by default.
+- Edit layout button in the journal footer.
+
 ### 0.30.0-alpha.1
 - No pickaxe ability ready alert when you enter a shaft.
 

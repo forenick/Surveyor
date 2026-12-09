@@ -612,7 +612,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		footer.gap(FOOTER_GAP);
 		List<String> footerLines = footerLines();
 		// on the world it ran over the hotbar items (review 12-03)
-		if (!footerLines.isEmpty()) {
+		if (!footerLines.isEmpty() || editText() != null) {
 			footer.surface(PANEL);
 			footer.padding(Insets.of(2, 2, BAR_PADDING, BAR_PADDING));
 		}
@@ -638,7 +638,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		return new ArchiveTexts(undone, toggle);
 	}
 
-	// undo till the next click, show archived at the right
+	// undo till the next click, show archived + edit layout at the right
 	private void archiveFooter(FlowLayout footer) {
 		ArchiveTexts texts = archiveTexts();
 		if (texts.undone() != null) {
@@ -646,14 +646,25 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			List<Long> ids = undo;
 			footer.child(footerLink("Undo", () -> archive(Surveyor.JOURNAL.archived().without(ids), null)));
 		}
-		if (texts.toggle() == null) return;
+		String edit = editText();
+		if (texts.toggle() == null && edit == null) return;
 		footer.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
-		footer.child(footerLink(texts.toggle(), () -> {
+		if (texts.toggle() != null) footer.child(footerLink(texts.toggle(), () -> {
 			showArchived = !showArchived;
 			picked.clear();
 			takeChanges();
 			rebuild(true);
 		}));
+		if (edit != null) footer.child(footerLink(edit, () -> {
+			if (layout.close()) rebuild(true);
+			else editLayout(viewing ? LayoutPanel.Which.CARD : LayoutPanel.Which.SESSIONS);
+		}));
+	}
+
+	// null = no table here
+	private String editText() {
+		if (entries.isEmpty() || !(viewing || tab == Tab.OVERVIEW)) return null;
+		return layout.editing() ? "Done" : "Edit layout";
 	}
 
 	private static FlowLayout footerLink(String text, Runnable click) {
@@ -669,17 +680,18 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		List<String> lines = new ArrayList<>();
 		boolean table = viewing || tab == Tab.OVERVIEW;
 		if (layout.editing()) {
-			lines.add("§7Drag a title or a name to move it");
+			addIfFits(lines, "§7Drag a title or a name to move it");
+			addIfFits(lines, "§7Over the free room it goes to the other side");
 			return lines;
 		}
 		if (viewing) {
-			lines.add("§7Click a shaft for details");
-			lines.add(pickedShafts.isEmpty() ? "§7Right-drag over shafts to add them up" : "§7Right-click or Esc to clear");
-			lines.add("§7< > other sessions");
+			addIfFits(lines, "§7Click a shaft for details");
+			addIfFits(lines, pickedShafts.isEmpty() ? "§7Right-drag over shafts to add them up" : "§7Right-click or Esc to clear");
+			addIfFits(lines, "§7< > other sessions");
 		} else switch (tab) {
 			case OVERVIEW -> {
-				lines.add("§7Click a session to open it");
-				lines.add(picked.isEmpty() ? "§7Right-drag over sessions to add them up" : "§7Right-click or Esc to clear");
+				addIfFits(lines, "§7Click a session to open it");
+				addIfFits(lines, picked.isEmpty() ? "§7Right-drag over sessions to add them up" : "§7Right-click or Esc to clear");
 			}
 			case STATS -> {
 				if (statsShafts == 0) return List.of();
@@ -688,7 +700,6 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 				lines.add(pbs.editing() ? "§7Drag the grips to reorder" : "§7Click a PB to open it");
 			}
 		}
-		if (table) addIfFits(lines, "§7Right-click a column for the layout");
 		if (table) addIfFits(lines, "§7Hover a column for what it counts");
 		return lines;
 	}
@@ -699,12 +710,13 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		if (used <= width - 2 * PADDING - 2 * BAR_PADDING - archiveFooterWidth()) lines.add(hint);
 	}
 
-	// hints give way to undo + show archived
+	// hints give way to undo, show archived and edit layout
 	private int archiveFooterWidth() {
 		ArchiveTexts texts = archiveTexts();
 		int used = 0;
 		if (texts.undone() != null) used += font.width(texts.undone()) + font.width("Undo") + 2 * FOOTER_GAP;
 		if (texts.toggle() != null) used += font.width(texts.toggle()) + 2 * FOOTER_GAP;
+		if (editText() != null) used += font.width(editText()) + 2 * FOOTER_GAP;
 		return used;
 	}
 
@@ -927,7 +939,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			if (!editing && TableColumns.leavesWhenEmpty(column.key(), defaults) && texts.stream().allMatch(TableColumns.NONE::equals)) continue;
 			measured.add(tables.measure(column, column.key().equals("spawn") ? tables.barCellWidth(texts) : tables.widest(texts)));
 		}
-		TableColumns.Fit fit = JournalTable.fit(measured, defaults, width - 2 * PADDING - 2 * GAP - sideWidth - detailWidth - TABLE_CHROME);
+		TableColumns.Fit fit = JournalTable.fit(measured, defaults, width - 2 * PADDING - 2 * GAP - sideWidth - detailWidth - TABLE_CHROME, editing);
 		List<Column> columns = fit.columns();
 		FlowLayout rows = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		shaftOrder = JournalTable.shaftOrder(session.entries(), shaftCoins, columns);
@@ -980,8 +992,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			note.margins(Insets.of(4, 0, 2, 0));
 			rows.child(note);
 		}
-		main.child(table(columns, rows, true, editing ? null : () -> editLayout(LayoutPanel.Which.SHAFTS), JournalTable.hasPlusRoom(fit)));
-		if (editing) layout.table(LayoutPanel.Which.SHAFTS, tables.titles(), tables::sortShafts);
+		main.child(table(columns, rows, true, editing ? null : () -> editLayout(LayoutPanel.Which.SHAFTS)));
+		if (editing) layout.table(LayoutPanel.Which.SHAFTS, tables.titles(), tables.freeRoom(), tables::sortShafts);
 		if (revealSelected) revealSelected();
 
 		if (editing) {
@@ -1720,8 +1732,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		int room = width - 2 * PADDING - TABLE_CHROME;
 		int layoutWidth = Math.clamp(width * (width >= SIDE_MIN_WIDTH ? 25 : 30) / 100, 140, 230);
 		int panelWidth = editing ? layoutWidth : picked.isEmpty() ? 0 : pickedPanelWidth();
-		TableColumns.Fit full = JournalTable.fit(measured, JournalLayout.SESSIONS, room);
-		TableColumns.Fit fit = panelWidth == 0 ? full : JournalTable.fit(measured, JournalLayout.SESSIONS, room - GAP - panelWidth);
+		TableColumns.Fit full = JournalTable.fit(measured, JournalLayout.SESSIONS, room, editing);
+		TableColumns.Fit fit = panelWidth == 0 ? full : JournalTable.fit(measured, JournalLayout.SESSIONS, room - GAP - panelWidth, editing);
 		List<Column> columns = fit.columns();
 		FlowLayout rows = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		sessionRows.startRows();
@@ -1780,7 +1792,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			}
 		}
 		sessionRows.endRows();
-		FlowLayout table = table(columns, rows, false, editing ? null : () -> editLayout(LayoutPanel.Which.SESSIONS), JournalTable.hasPlusRoom(fit));
+		FlowLayout table = table(columns, rows, false, editing ? null : () -> editLayout(LayoutPanel.Which.SESSIONS));
 		if (panelWidth == 0) {
 			content.child(table);
 			return;
@@ -1789,7 +1801,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		side.gap(GAP);
 		side.child(table);
 		if (editing) {
-			layout.table(LayoutPanel.Which.SESSIONS, tables.titles(), null);
+			layout.table(LayoutPanel.Which.SESSIONS, tables.titles(), tables.freeRoom(), null);
 			side.child(layout.build(panelWidth, "The Overview's table", List.of(sessionPart(worths, full, fit))));
 		} else {
 			side.child(PickedPanel.build(font, panelWidth, sessionsPanel(worths), () -> {
@@ -2707,10 +2719,10 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		return track;
 	}
 
-	private FlowLayout table(List<Column> columns, FlowLayout rows, boolean sortable, Runnable edit, boolean plus) {
+	private FlowLayout table(List<Column> columns, FlowLayout rows, boolean sortable, Runnable edit) {
 		KeptScroll scroll = scroll(Sizing.fill(100), Sizing.expand(), rows);
 		tableScroll = scroll;
-		return tables.panel(columns, scroll, sortable, edit, plus);
+		return tables.panel(columns, scroll, sortable, edit);
 	}
 
 	private FlowLayout row(int position, int index) {
