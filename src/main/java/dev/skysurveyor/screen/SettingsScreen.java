@@ -1606,7 +1606,8 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			nameRow.clearChildren();
 			nameRow.child(label((unused == null ? "§f" : "§8") + setting.name()));
 			if (changed) nameRow.child(reset);
-			String text = noteText != null ? noteText : unused != null ? "§8" + unused : "§7" + setting.line(settings);
+			// why it's unused is in the side panel
+			String text = noteText != null ? noteText : (unused != null ? "§8" : "§7") + setting.line(settings);
 			// .text() relayouts, only on a real change
 			if (!text.equals(lineText)) line.text(Component.literal(lineText = text));
 			extra.clearChildren();

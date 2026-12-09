@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.14
+- Settings keep their description when turned off or set to another option.
+- Clearer descriptions for a few settings.
+
 ### 0.30.0-alpha.13
 - Corpse waypoints: a box at every corpse in the shaft, in its armour colour, gone once looted ([#3](https://github.com/forenick/Surveyor/pull/3), by @NotWilcode).
 - With the Organ Donor, the corpse its pings point to gets a thick box ([#3](https://github.com/forenick/Surveyor/pull/3), by @NotWilcode).

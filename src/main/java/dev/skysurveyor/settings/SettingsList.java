@@ -135,7 +135,7 @@ public final class SettingsList {
 			new Category(MONEY, "Coins", "gold_nugget", "How your drops count as coins.", List.of(
 					new Section("Profile", List.of(
 							new Toggle("Ironman", "NPC prices only, for Ironman profiles.",
-									"Everything counts at NPC sell prices.", "Bazaar and lowest BIN prices.",
+									"NPC prices only, for Ironman profiles.",
 									s -> s.money().isIronman(), (s, v) -> s.withMoney(s.money().withIronman(v))))),
 					new Section("Selling", List.of(
 							new Choice<>("Sell price", "The Bazaar price your drops count at.", List.of(
@@ -183,26 +183,26 @@ public final class SettingsList {
 			new Category(SHAFT, "In a shaft", "minecart", "What shows when you enter and leave a shaft.", List.of(
 					new Section("Entering", List.of(
 							new Toggle(ENTRY_TITLE, "Your shaft, its corpses and buffs when you enter.",
-									"Your shaft, its corpses and buffs when you enter.", "No title.",
+									"Your shaft, its corpses and buffs when you enter.",
 									s -> s.entryTitle().isShow(), (s, v) -> s.withEntryTitle(s.entryTitle().withShow(v)), null, null, null,
 									ENTRY_TITLE_PANEL, new Choice<>("Show in", "Where the entry title shows.",
 											List.of(new Option<>(ShowIn.TITLE, ShowIn.TITLE.label, ShowIn.TITLE.tip),
 													new Option<>(ShowIn.CHAT, ShowIn.CHAT.label, ShowIn.CHAT.tip),
 													new Option<>(ShowIn.BOTH, ShowIn.BOTH.label, ShowIn.BOTH.tip)),
 											s -> s.entryTitle().showIn(), (s, v) -> s.withEntryTitle(s.entryTitle().withShowIn(v)))),
-							new Number("Title time", "How long the title stays after its last line.", "After its last line.",
+							new Number("Title time", "How long the title stays after its last line.", "How long it stays after its last line.",
 									"s", EntryTitleSettings.MIN_SECONDS, EntryTitleSettings.MAX_SECONDS,
 									s -> s.entryTitle().seconds(), (s, v) -> s.withEntryTitle(s.entryTitle().withSeconds(v)), NO_TITLE),
 							new Toggle("Mine or skip", "Adds Mine, Skip or Your call to the title.",
-									"Mine, Skip or Your call, with the gain over leaving.", "No Mine or skip line.",
+									"Adds Mine, Skip or Your call to the title.",
 									s -> s.entryTitle().isVerdict(), (s, v) -> s.withEntryTitle(s.entryTitle().withVerdict(v)), NO_TITLE),
 							new Toggle("Fossil waypoints", "A box around the fossil, seen through walls.",
-									"A box around the fossil with its distance.", "No fossil waypoints.",
+									"A box around the fossil with its distance.",
 									s -> s.waypoints().isFossil(), (s, v) -> s.withWaypoints(s.waypoints().withFossil(v)), null,
 									new Setting.Swatch("Waypoint colour", s -> s.waypoints().colorRgb(),
 											(s, v) -> s.withWaypoints(s.waypoints().withColor(v)))),
 							new Toggle(CORPSE_WAYPOINTS, "A box at every corpse, seen through walls, in its armour colour.",
-									"A box at every corpse, seen through walls.", "No corpse waypoints.",
+									"A box at every corpse, seen through walls.",
 									s -> s.waypoints().isCorpse(), (s, v) -> s.withWaypoints(s.waypoints().withCorpse(v)), null,
 									new Setting.Swatch("Spot colour", s -> s.waypoints().corpseRgb(),
 											(s, v) -> s.withWaypoints(s.waypoints().withCorpseColor(v)))))),
@@ -228,43 +228,43 @@ public final class SettingsList {
 			new Category(MINING, "Mining", "diamond_pickaxe", "Pickaxe ability, shaft spawn and mining alerts.", List.of(
 					new Section("Pickaxe ability", List.of(
 							new Toggle(READY_ALERT, "A title and sound when your ability is ready and you're mining.",
-									"A title and sound when it's ready and you're mining.", "No alert.",
+									"A title and sound when it's ready and you're mining.",
 									s -> s.mining().isReadyAlert(), (s, v) -> s.withMining(s.mining().withReadyAlert(v))),
 							new Toggle(HOLD_BOOST, "A title when a boost used now won't be back before you freeze.",
-									"A title when a boost now won't be back in time.", "No title.",
+									"A title when a boost now won't be back in time.",
 									s -> s.mining().isHoldBoostAlert(), (s, v) -> s.withMining(s.mining().withHoldBoostAlert(v))))),
 					new Section("Shaft spawn", List.of(
 							new Toggle(PITY_ALERT, "A title when you mine but your shaft pity doesn't go up.",
-									"A title when pity stops going up.", "No alert.",
+									"A title when pity stops going up.",
 									s -> s.mining().isPityAlert(), (s, v) -> s.withMining(s.mining().withPityAlert(v))),
 							new Toggle(PORTAL_WAYPOINT, "Shows the way to your shaft portal.",
-									"Shows the way to your shaft portal.", "No portal waypoint.",
+									"Shows the way to your shaft portal.",
 									s -> s.portal().isShow(), (s, v) -> s.withPortal(s.portal().withShow(v)), null, null, null, PORTAL_PANEL))),
 					new Section("Cold", List.of(
 							new Toggle(SWAP_DRILL, "A title when your Cold reaches this.",
-									"A title when Cold reaches this.", "No title.",
+									"A title when Cold reaches this.",
 									s -> s.mining().isSwapDrillAlert(), (s, v) -> s.withMining(s.mining().withSwapDrillAlert(v)), null, null,
 									new Number("At Cold", "The Cold that sets it off.", "", "", MiningSettings.MIN_COLD, MiningSettings.MAX_COLD,
 											s -> s.mining().swapDrillCold(), (s, v) -> s.withMining(s.mining().withSwapDrillCold((int) Math.round(v))))))),
 					new Section("Consumables", List.of(
 							new Toggle(EFFECT_ALERT, "A title when a consumable runs out.",
-									"A title when one runs out.", "No alert.",
+									"A title when one runs out.",
 									s -> s.mining().isEffectAlert(), (s, v) -> s.withMining(s.mining().withEffectAlert(v))),
 							new Toggle(DEPLOYABLE_ALERT, "A title when your deployable runs out or isn't out.",
-									"Titles when it runs out or isn't out.", "No alert.",
+									"Titles when it runs out or isn't out.",
 									s -> s.mining().isDeployableAlert(), (s, v) -> s.withMining(s.mining().withDeployableAlert(v))))))),
 			new Category(JOURNAL, "Journal", "writable_book", "The journal screen and the Calculator tab.", List.of(
 					new Section("Overview", List.of(
 							new Toggle("Group by day", "Sessions under a row per day with its totals.",
-									"Sessions under a row per day.", "One row per session.",
+									"Sessions under a row per day.",
 									s -> s.journal().byDay(), (s, v) -> s.withJournal(s.journal().withByDay(v))))),
 					new Section("Session", List.of(
 							new Toggle("Group shafts not mined", "Shafts you didn't mine go in one row at the bottom.",
-									"Shafts you didn't mine go in one row at the bottom.", "One row per shaft.",
+									"Shafts you didn't mine go in one row at the bottom.",
 									s -> s.journal().groupNotMined(), (s, v) -> s.withJournal(s.journal().withGroupNotMined(v))))),
 					new Section("Tracking", List.of(
 							new Toggle("Pause at Base Camp spawn", "Session time stops while you stand on the Base Camp spawn.",
-									"Session time stops while you stand on the spawn.", "Only /sv session pause pauses.",
+									"Session time stops while you stand on the spawn.",
 									s -> s.journal().pauseAtSpawn(), (s, v) -> s.withJournal(s.journal().withPauseAtSpawn(v)), null, null,
 									new Number("After", "How long you stand there first.", "", "s", JournalSettings.MIN_PAUSE, JournalSettings.MAX_PAUSE,
 											s -> s.journal().pauseSeconds(), (s, v) -> s.withJournal(s.journal().withPauseSeconds((int) Math.round(v))))),
@@ -320,16 +320,14 @@ public final class SettingsList {
 											new Option<>(Snow.OFF, "Off", "No falling snow.")),
 									s -> s.looks().snow(), (s, v) -> s.withLooks(s.looks().withSnow(v)), NO_LOOK),
 							new Toggle("Snowman moves", "He hops, jumps between boxes and throws snowballs.",
-									"He hops, jumps between boxes and throws snowballs.", "He stands still on your biggest box.",
+									"He hops, jumps between boxes and throws snowballs.",
 									s -> s.looks().isMoves(), (s, v) -> s.withLooks(s.looks().withMoves(v)), NO_LOOK),
-							new Number("Opacity", "How much of the game shows through.", "Of the box backgrounds.", "%",
+							new Number("Opacity", "How much of the game shows through.", "How much of the game shows through the boxes.", "%",
 									LooksSettings.MIN_OPACITY, LooksSettings.MAX_OPACITY, s -> s.looks().opacity(),
 									(s, v) -> s.withLooks(s.looks().withOpacity((int) Math.round(v))), NO_LOOK, 5),
-							new Toggle("HUD boxes", "Boxes with a Dark or Frame background.", "Boxes with a Dark or Frame background.",
-									"Your HUD boxes keep their own background.", s -> s.looks().isHud(),
+							new Toggle("HUD boxes", "Boxes with a Dark or Frame background.", "Boxes with a Dark or Frame background.", s -> s.looks().isHud(),
 									(s, v) -> s.withLooks(s.looks().withHud(v)), NO_LOOK),
-							new Toggle("Scoreboard", "The sidebar on the right.", "The sidebar on the right.",
-									"The sidebar keeps its black boxes.", s -> s.looks().isBoard(),
+							new Toggle("Scoreboard", "The sidebar on the right.", "The sidebar on the right.", s -> s.looks().isBoard(),
 									(s, v) -> s.withLooks(s.looks().withBoard(v)), NO_LOOK))))),
 			new Category(DEV, "Bug reports", "spider_eye", "For bug reports and testing.", List.of(
 					new Section("Report a bug", List.of(
@@ -350,14 +348,14 @@ public final class SettingsList {
 											new Option<>(KeepRecordings.FOREVER, "Forever", "No size limit.")),
 									s -> s.dev().keepRecordings(), (s, v) -> s.withDev(s.dev().withKeepRecordings(v)), NO_AUTO),
 							new Toggle("Log screens", "Also logs menus like Sell Sacks.",
-									"Menus like Sell Sacks are logged too.", "Menus aren't logged.",
+									"Also logs menus like Sell Sacks.",
 									s -> s.dev().isRecordScreens(), (s, v) -> s.withDev(s.dev().withRecordScreens(v))),
 							new Toggle("Anonymize game logs", "Player names become Player1, Player2. Yours becomes You.",
-									"Names become Player1, Player2. Yours becomes You.", "Game logs keep player names.",
+									"Names become Player1, Player2. Yours becomes You.",
 									s -> s.dev().isAnonymize(), (s, v) -> s.withDev(s.dev().withAnonymize(v))))),
 					new Section("Debug", List.of(
 							new Toggle("Debug overlay", "A box in the top left with what Surveyor sees.",
-									"A box in the top left with what Surveyor sees right now.", "No debug box.",
+									"A box in the top left with what Surveyor sees right now.",
 									s -> s.dev().isDebugOverlay(), (s, v) -> s.withDev(s.dev().withDebugOverlay(v)))))), true));
 
 	private SettingsList() {

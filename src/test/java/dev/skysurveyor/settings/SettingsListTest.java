@@ -209,19 +209,15 @@ class SettingsListTest {
 		assertNull(SettingsList.info(named("Gem tier")));
 	}
 
-	// the grey line under a name follows the pick
+	// the grey line under a name stays put, on or off
 	@Test
-	void linesFollowThePick() {
-		Settings chat = Settings.DEFAULTS.withSummary(SummarySettings.DEFAULTS.withShow(SummarySettings.Show.CHAT));
-		assertEquals("A short card.", named("Shaft summary").line(Settings.DEFAULTS));
-		assertEquals("The full summary in chat.", named("Shaft summary").line(chat));
+	void linesDontFollowThePick() {
+		Settings chat = Settings.DEFAULTS.withSummary(SummarySettings.DEFAULTS.withShow(SummarySettings.Show.OFF));
+		assertEquals(named("Shaft summary").line(Settings.DEFAULTS), named("Shaft summary").line(chat));
 		Settings noTitle = Settings.DEFAULTS.withEntryTitle(Settings.DEFAULTS.entryTitle().withShow(false));
-		assertEquals("No title.", named("Entry title").line(noTitle));
+		assertEquals(named("Entry title").line(Settings.DEFAULTS), named("Entry title").line(noTitle));
 		for (Category c : SettingsList.CATEGORIES) {
-			for (Setting s : c.settings()) {
-				assertFalse(s.line(Settings.DEFAULTS).isBlank(), s.name());
-				if (s instanceof Setting.Toggle t) assertFalse(t.on().equals(t.off()), s.name());
-			}
+			for (Setting s : c.settings()) assertFalse(s.line(Settings.DEFAULTS).isBlank(), s.name());
 		}
 	}
 
