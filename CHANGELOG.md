@@ -2,6 +2,8 @@
 
 [SemVer](https://semver.org). Betas are `X.Y.Z-beta.N` (GitHub pre-releases).
 
+## Unreleased
+
 ## 0.29.1 (2026-12-09)
 
 ### Features
