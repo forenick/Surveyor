@@ -76,6 +76,38 @@ class PingFinderTest {
 		assertEquals(4, finder.confirmed(shaft).size(), finder.confirmed(shaft).toString());
 	}
 
+	// log 2026-12-09_22-36-41, ONYX_2 again up to the lapis loot: umber, tungsten, lapis. 2 spots empty
+	private static final double[][] ONYX_AGAIN = {
+			{ -169.6, 8.0, -175.9, 1.35 }, { -166.9, 8.0, -160.9, 1.94 }, { -160.2, 8.0, -156.9, 1.92 }, { -154.9, 7.0, -157.1, 1.79 },
+			{ -149.6, 6.0, -164.5, 1.54 }, { -151.2, 6.0, -169.2, 1.52 }, { -152.7, 6.0, -176.0, 1.22 }, { -135.0, 4.0, -184.4, 1.22 },
+			{ -134.2, 3.0, -172.4, 1.14 }, { -112.9, 7.0, -174.2, 1.7 }, { -112.6, 7.0, -178.0, 1.81 }, { -112.6, 7.0, -178.0, 1.81 },
+			{ -108.2, 13.1, -179.5, 1.95 }, { -107.2, 11.0, -179.9, 1.98 }, { -112.7, 9.8, -182.7, 1.84 }, { -113.1, 11.4, -182.4, 1.83 },
+			{ -109.6, 13.5, -179.9, 1.92 }, { -107.5, 11.0, -179.6, 1.97 } };
+
+	@Test
+	void onyxAgainProvesAllThreeRulesOutTheEmptyOne() {
+		ShaftTracker tracker = new ShaftTracker(TextPatterns.defaults(), event -> {
+		});
+		tracker.onWorldChange(0);
+		tracker.onScoreboard(0, List.of("§711/21/26 §8m113BD ONYX_2"));
+		Shaft shaft = tracker.current();
+		PingFinder finder = new PingFinder();
+		List<Spot> spots = CorpseSpots.defaults().get("ONYX_2");
+		// types differ per visit
+		Spot umber = new Spot(-162.6, 7.5, -161.7);
+		Spot tungsten = new Spot(-136.6, 20.3, -178.2);
+		Spot lapis = new Spot(-105.2, 10.3, -180.9);
+		Spot empty = new Spot(-133.6, 0.3, -169.7);
+		finder.onPing(shaft, ONYX_AGAIN[0][0], ONYX_AGAIN[0][1], ONYX_AGAIN[0][2], (float) ONYX_AGAIN[0][3], spots);
+		assertEquals(List.of(umber), finder.confirmed(shaft), "first ping");
+		for (double[] p : ONYX_AGAIN) finder.onPing(shaft, p[0], p[1], p[2], (float) p[3], spots);
+		assertEquals(List.of(umber, tungsten, lapis), finder.confirmed(shaft));
+		assertTrue(finder.ruledOut(shaft).contains(empty));
+		// corpses dont come back
+		finder.onLoot(shaft);
+		assertTrue(finder.ruledOut(shaft).contains(empty), "after a loot too");
+	}
+
 	@Test
 	void pitchIsTheDistance() {
 		assertEquals(19.2, PingFinder.distance(1.08f), 0.05);

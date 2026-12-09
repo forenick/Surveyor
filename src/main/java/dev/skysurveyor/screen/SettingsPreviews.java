@@ -70,7 +70,7 @@ final class SettingsPreviews {
 			case TOAST -> toast(out, settings.summary(), font, width);
 			case TITLE -> title(out, settings.entryTitle(), font, width, focus);
 			case WAYPOINT -> waypoint(out, settings.waypoints().isFossil(), settings.waypoints().colorRgb(), FossilWaypoint.label(23), 40, 24, font);
-			case CORPSE -> waypoint(out, settings.waypoints().isCorpse(), settings.waypoints().corpseRgb(), "Corpse 14m", 16, 16, font);
+			case CORPSE -> waypoint(out, settings.waypoints().isCorpse(), settings.waypoints().corpseRgb(), "Corpse 14m", 12, 30, font);
 			case PITY -> alert(out, settings.mining().isPityAlert(), settings.titles().text(AlertText.PITY, null), font, width);
 			case EFFECT -> alert(out, settings.mining().isEffectAlert(),
 					RanOutAlert.text(List.of(Consumable.PRISTINE_POTATO), settings.titles()), font, width);

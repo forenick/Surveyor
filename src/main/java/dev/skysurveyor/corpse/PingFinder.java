@@ -1,6 +1,7 @@
 package dev.skysurveyor.corpse;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -25,6 +26,8 @@ public final class PingFinder {
 
 	private final List<Ping> pings = new ArrayList<>();
 	private final Set<Spot> confirmed = new LinkedHashSet<>();
+	// corpses only go away, so a spot a ping ruled out stays out
+	private final Set<Spot> ruledOut = new HashSet<>();
 	private Shaft shaft;
 
 	static double distance(float pitch) {
@@ -38,8 +41,11 @@ public final class PingFinder {
 		pings.add(new Ping(x, y, z, distance(pitch)));
 		if (pings.size() > MAX_PINGS) pings.removeFirst();
 		// a later ping can rule out a proven one too
-		confirmed.removeIf(spot -> contradicted(spot, pings));
-		confirmed.addAll(prove(candidates, pings));
+		for (Spot spot : candidates) {
+			if (contradicted(spot, pings)) ruledOut.add(spot);
+		}
+		confirmed.removeAll(ruledOut);
+		confirmed.addAll(prove(candidates.stream().filter(spot -> !ruledOut.contains(spot)).toList(), pings));
 	}
 
 	// nearest unlooted changes, old pings point elsewhere
@@ -51,6 +57,10 @@ public final class PingFinder {
 	// stays until the shaft ends, looted ones filtered by CorpseMap
 	public List<Spot> confirmed(Shaft shaft) {
 		return shaft != this.shaft ? List.of() : List.copyOf(confirmed);
+	}
+
+	public Set<Spot> ruledOut(Shaft shaft) {
+		return shaft != this.shaft ? Set.of() : Set.copyOf(ruledOut);
 	}
 
 	// only spot that fits the pings + none closer than a ping says
@@ -88,5 +98,6 @@ public final class PingFinder {
 		this.shaft = shaft;
 		pings.clear();
 		confirmed.clear();
+		ruledOut.clear();
 	}
 }

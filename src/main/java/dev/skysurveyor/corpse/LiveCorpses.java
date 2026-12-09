@@ -31,14 +31,17 @@ import dev.skysurveyor.hud.FossilWaypoint;
 import dev.skysurveyor.settings.WaypointSettings;
 
 // client thread. a box where the pings proved a corpse (through walls ok then), or on a corpse
-// u really see: on screen + nothing in between. no stand read through walls (nick 12-09)
+// u really see: on screen + nothing in between. no stand read through walls (nick 12-09).
+// small cubes on spots from our own data a corpse can still be on, fine through walls (nick 11-21)
 public final class LiveCorpses {
 	// display choices
 	private static final int LOOK_TICKS = 5;
 	private static final double SEE_RANGE = 64;
 	private static final int FILL_ALPHA = 0x30000000;
 	private static final float WIDTH = 2.5f;
-	private static final double LABEL_ABOVE = 1;
+	private static final double LABEL_ABOVE = 0.5;
+	private static final int MAYBE_ALPHA = 0xA0000000;
+	private static final float MAYBE_WIDTH = 1.5f;
 	// organ donor ping, pitch = distance (log 12-09)
 	private static final String PING = "block.note_block.harp";
 
@@ -47,6 +50,7 @@ public final class LiveCorpses {
 	private final CorpseMap map = new CorpseMap();
 	private final PingFinder pings = new PingFinder();
 	private List<CorpseMap.Box> boxes = List.of();
+	private List<Spot> maybe = List.of();
 	private int ticks;
 
 	public LiveCorpses(Supplier<Shaft> shaft, Supplier<WaypointSettings> settings) {
@@ -58,25 +62,32 @@ public final class LiveCorpses {
 		Shaft now = shaft.get();
 		if (client.level == null || client.player == null || now == null || now.id() == null || !settings.get().isCorpse()) {
 			boxes = List.of();
+			maybe = List.of();
 			return;
 		}
 		List<Spot> fixed = spots(now);
 		List<Spot> confirmed = pings.confirmed(now);
 		if (ticks++ % LOOK_TICKS == 0) look(client, now, fixed);
 		boxes = map.boxes(now, fixed, confirmed);
+		maybe = map.possible(now, fixed, confirmed, pings.ruledOut(now));
 	}
 
 	// stands u really see, nothing read before the see check
 	private void look(Minecraft client, Shaft now, List<Spot> fixed) {
 		LocalPlayer player = client.player;
 		Vec3 eye = player.getEyePosition();
-		Vec3 view = player.getViewVector(1);
-		double cos = Math.cos(halfFov(client));
+		Vec3 forward = player.getViewVector(1);
+		Vec3 right = forward.cross(new Vec3(0, 1, 0)).normalize();
+		Vec3 up = right.cross(forward);
+		double tanV = Math.tan(Math.toRadians(client.options.fov().get()) / 2);
+		double tanH = tanV * client.getWindow().getWidth() / Math.max(1, client.getWindow().getHeight());
 		for (ArmorStand stand : player.level().getEntitiesOfClass(ArmorStand.class, player.getBoundingBox().inflate(SEE_RANGE))) {
 			if (map.seen(stand.getId())) continue;
 			Vec3 to = stand.getBoundingBox().getCenter().subtract(eye);
+			double ahead = to.dot(forward);
+			boolean onScreen = ahead > 0 && Math.abs(to.dot(right)) <= ahead * tanH && Math.abs(to.dot(up)) <= ahead * tanV;
 			// on screen + nothing opaque in between, nothing read before
-			if (to.normalize().dot(view) < cos || !sees(player.level(), eye, stand) || stand.isInvisible()) continue;
+			if (!onScreen || !sees(player.level(), eye, stand) || stand.isInvisible()) continue;
 			CorpseType type = CorpseType.ofHelmet(skyblockId(stand.getItemBySlot(EquipmentSlot.HEAD)));
 			if (type == null) continue;
 			map.onSeen(now, fixed, stand.getId(), type, dye(stand.getItemBySlot(EquipmentSlot.CHEST)), stand.getX(), stand.getY(), stand.getZ());
@@ -93,13 +104,6 @@ public final class LiveCorpses {
 			if (!blocked) return true;
 		}
 		return false;
-	}
-
-	// widest half angle of the screen, fov setting is vertical
-	private static double halfFov(Minecraft client) {
-		double v = Math.toRadians(client.options.fov().get()) / 2;
-		double aspect = client.getWindow().getWidth() / (double) Math.max(1, client.getWindow().getHeight());
-		return Math.atan(Math.tan(v) * aspect);
 	}
 
 	public void onEvent(ShaftEvent event) {
@@ -126,9 +130,17 @@ public final class LiveCorpses {
 	// BEFORE_GIZMOS, inside vanillas frame collector
 	public void render() {
 		List<CorpseMap.Box> shown = boxes;
-		if (shown.isEmpty()) return;
+		List<Spot> spots = maybe;
+		if (shown.isEmpty() && spots.isEmpty()) return;
 		int plain = settings.get().corpseRgb();
 		Vec3 eye = Minecraft.getInstance().gameRenderer.mainCamera().position();
+		for (Spot at : spots) {
+			// small cube mid corpse, grows a bit w/ distance so u can still spot it
+			Vec3 mid = new Vec3(at.x(), at.y() + CorpseMap.HEIGHT / 2, at.z());
+			double h = Math.max(0.15, eye.distanceTo(mid) * 0.01);
+			Gizmos.cuboid(new AABB(mid.x - h, mid.y - h, mid.z - h, mid.x + h, mid.y + h, mid.z + h), GizmoStyle.stroke(MAYBE_ALPHA | plain, MAYBE_WIDTH))
+					.setAlwaysOnTop();
+		}
 		for (CorpseMap.Box box : shown) {
 			Spot at = box.at();
 			int rgb = box.rgb() < 0 ? plain : box.rgb();

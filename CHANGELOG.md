@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.24
+- Small markers on spots a corpse can still be, gone once every corpse is found.
+- Corpse boxes fit the whole corpse.
+
 ### 0.30.0-alpha.23
 - Corpse waypoints also show on corpses you can see, with their type and colour.
 - Organ Donor finds corpses faster and works while you move.

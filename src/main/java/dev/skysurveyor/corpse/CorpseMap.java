@@ -14,9 +14,9 @@ import dev.skysurveyor.detection.Shaft;
 
 // one shafts corpse spots: candidates for the pings, what u looted, what u saw
 public final class CorpseMap {
-	// display choices, box around the stand
-	public static final double HALF_WIDTH = 0.5;
-	public static final double HEIGHT = 1;
+	// stand is 0.5 x 1.975 (vanilla), a bit wider for the armour
+	public static final double HALF_WIDTH = 0.4;
+	public static final double HEIGHT = 2;
 	// stand on a fixed spot. spots are the middle of the stands seen there
 	static final double SAME_SPOT = 2.5;
 	// loot msg comes w/ u next to the corpse (logs 12-08)
@@ -74,6 +74,18 @@ public final class CorpseMap {
 			if (!looted.contains(spot) && !seen.containsKey(spot)) out.add(new Box(spot, null, -1));
 		}
 		return out;
+	}
+
+	// spots one can still be on, none once every corpse is found
+	public List<Spot> possible(Shaft shaft, List<Spot> fixed, List<Spot> confirmed, Set<Spot> ruledOut) {
+		forShaft(shaft);
+		if (shaft == null || shaft.id() == null || allLooted(shaft.corpses())) return List.of();
+		Set<Spot> found = new HashSet<>(looted);
+		found.addAll(seen.keySet());
+		found.addAll(confirmed);
+		// empty list = no tab list yet, show them
+		if (!shaft.corpses().isEmpty() && found.size() >= shaft.corpses().size()) return List.of();
+		return fixed.stream().filter(spot -> !found.contains(spot) && !ruledOut.contains(spot)).toList();
 	}
 
 	// empty = no tab list yet

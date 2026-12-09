@@ -1,6 +1,7 @@
 package dev.skysurveyor.corpse;
 
 import java.util.List;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
@@ -97,6 +98,23 @@ class CorpseMapTest {
 	}
 
 	@Test
+	void possibleSpotsUntilEveryCorpseIsFound() {
+		Shaft shaft = enter("JASP_1");
+		assertEquals(FIXED, map.possible(shaft, FIXED, List.of(), Set.of()), "no tab list yet, all");
+		tracker.onTabList(0, THREE);
+		Spot c = FIXED.get(2);
+		// proven, seen + ruled out ones get their own box or none
+		map.onSeen(shaft, FIXED, 3, CorpseType.LAPIS, -1, B.x(), B.y(), B.z());
+		assertEquals(List.of(FIXED.get(3), FIXED.get(4)), map.possible(shaft, FIXED, List.of(A), Set.of(c)));
+		map.onLoot(shaft, FIXED, A.x(), A.y(), A.z());
+		assertEquals(List.of(FIXED.get(3), FIXED.get(4)), map.possible(shaft, FIXED, List.of(A), Set.of(c)), "looted still counts as found");
+		// 3 corpses: looted A, seen B, proven c
+		assertTrue(map.possible(shaft, FIXED, List.of(A, c), Set.of()).isEmpty());
+		tracker.onTabList(0, DONE);
+		assertTrue(map.possible(shaft, FIXED, List.of(), Set.of()).isEmpty(), "all looted");
+	}
+
+	@Test
 	void helmetIdsFromTheLogs() {
 		assertEquals(CorpseType.UMBER, CorpseType.ofHelmet("ARMOR_OF_YOG_HELMET"));
 		assertEquals(CorpseType.TUNGSTEN, CorpseType.ofHelmet("MINERAL_HELMET"));
@@ -108,7 +126,7 @@ class CorpseMapTest {
 	void distanceToTheBox() {
 		Spot spot = new Spot(10.5, 4, 10.5);
 		assertEquals(0, CorpseMap.distance(spot, 10.8, 4.5, 10.2));
-		assertEquals(2, CorpseMap.distance(spot, 13, 4, 10.5), 1e-9);
+		assertEquals(2.1, CorpseMap.distance(spot, 13, 4, 10.5), 1e-9);
 		assertEquals(3, CorpseMap.distance(spot, 10.5, 1, 10.5), 1e-9);
 	}
 }
