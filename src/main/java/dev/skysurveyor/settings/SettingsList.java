@@ -91,7 +91,7 @@ public final class SettingsList {
 	public static final String OPEN_LOGS = "open_logs";
 
 	// alert rows, AlertSound + AlertText find their row by these
-	public static final String READY_ALERT = "Ready alert";
+	public static final String READY_ALERT = "Ability ready alert";
 	public static final String HOLD_BOOST = "Hold your boost";
 	public static final String SWAP_DRILL = "Swap drill alert";
 	public static final String PITY_ALERT = "Pity stuck alert";
@@ -162,21 +162,21 @@ public final class SettingsList {
 											new Option<>(MetalTier.REFINED, "Refined", "160 Enchanted count as 1 Refined.")),
 									s -> s.money().metalTier(), (s, v) -> s.withMoney(s.money().withMetalTier(v)), IRONMAN))),
 					new Section("Costs", List.of(
-							new Choice<>(COSTS, "What they cost you.", List.of(
+							new Choice<>(COSTS, "Where their price comes from.", List.of(
 									new Option<>(OwnMetal.INSTA_BUY, "Insta-buy", "Bought on the Bazaar."),
 									new Option<>(OwnMetal.CRAFT, "Craft from your metal",
 											"Keys and campfires made from your own metal at your sell price."),
 									new Option<>(OwnMetal.DONT_COUNT, "Don't count",
 											"They cost nothing.")),
 									s -> s.money().ownMetal(), (s, v) -> s.withMoney(s.money().withOwnMetal(v)), IRONMAN),
-							new Number("Fiesta Flask", "No Bazaar or BIN price.", "Your price, 0 is not counted.", Number.COINS, 0,
+							new Number("Fiesta Flask price", "Not on the Bazaar or BIN. 0 leaves it out.", "Not on the Bazaar or BIN. 0 leaves it out.", Number.COINS, 0,
 									MoneySettings.MAX_PRICE, s -> s.money().flask(), (s, v) -> s.withMoney(s.money().withFlaskPrice(v)), NO_COSTS),
-							new Number("Cold Resistance potion", "No Bazaar or BIN price.", "Your price, 0 is not counted.", Number.COINS, 0,
+							new Number("Cold Resistance price", "Not on the Bazaar or BIN. 0 leaves it out.", "Not on the Bazaar or BIN. 0 leaves it out.", Number.COINS, 0,
 									MoneySettings.MAX_PRICE, s -> s.money().coldPotion(), (s, v) -> s.withMoney(s.money().withColdPotionPrice(v)),
 									NO_COSTS))),
 					new Section("Old shafts", List.of(
 							new Choice<>("Prices for old shafts",
-									"Each shaft saves its prices when it ends.", List.of(
+									"Which prices your past shafts count at.", List.of(
 											new Option<>(OldShafts.THAT_DAY, "That day's", "The prices saved when each shaft ended."),
 											new Option<>(OldShafts.TODAY, "Today's", "Every shaft at the latest prices.")),
 									s -> s.money().oldShafts(), (s, v) -> s.withMoney(s.money().withOldShafts(v))))))),
@@ -193,11 +193,11 @@ public final class SettingsList {
 							new Number("Title time", "How long the title stays after its last line.", "How long it stays after its last line.",
 									"s", EntryTitleSettings.MIN_SECONDS, EntryTitleSettings.MAX_SECONDS,
 									s -> s.entryTitle().seconds(), (s, v) -> s.withEntryTitle(s.entryTitle().withSeconds(v)), NO_TITLE),
-							new Toggle("Mine or skip", "Adds Mine, Skip or Your call to the title.",
-									"Adds Mine, Skip or Your call to the title.",
+							new Toggle("Mine or skip", "Says in the entry title if the shaft is worth mining.",
+									"Says in the entry title if the shaft is worth mining.",
 									s -> s.entryTitle().isVerdict(), (s, v) -> s.withEntryTitle(s.entryTitle().withVerdict(v)), NO_TITLE),
 							new Toggle("Fossil waypoints", "A box around the fossil, seen through walls.",
-									"A box around the fossil with its distance.",
+									"A box around the fossil, seen through walls.",
 									s -> s.waypoints().isFossil(), (s, v) -> s.withWaypoints(s.waypoints().withFossil(v)), null,
 									new Setting.Swatch("Waypoint colour", s -> s.waypoints().colorRgb(),
 											(s, v) -> s.withWaypoints(s.waypoints().withColor(v)))),
@@ -228,35 +228,35 @@ public final class SettingsList {
 			new Category(MINING, "Mining", "diamond_pickaxe", "Pickaxe ability, shaft spawn and mining alerts.", List.of(
 					new Section("Pickaxe ability", List.of(
 							new Toggle(READY_ALERT, "A title and sound when your ability is ready and you're mining.",
-									"A title and sound when it's ready and you're mining.",
+									"A title and sound when your ability is ready and you're mining.",
 									s -> s.mining().isReadyAlert(), (s, v) -> s.withMining(s.mining().withReadyAlert(v))),
-							new Toggle(HOLD_BOOST, "A title when a boost used now won't be back before you freeze.",
-									"A title when a boost now won't be back in time.",
+							new Toggle(HOLD_BOOST, "A title when a boost used now won't be back for your next spawn.",
+									"A title when a boost used now won't be back for your next spawn.",
 									s -> s.mining().isHoldBoostAlert(), (s, v) -> s.withMining(s.mining().withHoldBoostAlert(v))))),
 					new Section("Shaft spawn", List.of(
 							new Toggle(PITY_ALERT, "A title when you mine but your shaft pity doesn't go up.",
-									"A title when pity stops going up.",
+									"A title when you mine but your shaft pity doesn't go up.",
 									s -> s.mining().isPityAlert(), (s, v) -> s.withMining(s.mining().withPityAlert(v))),
 							new Toggle(PORTAL_WAYPOINT, "Shows the way to your shaft portal.",
 									"Shows the way to your shaft portal.",
 									s -> s.portal().isShow(), (s, v) -> s.withPortal(s.portal().withShow(v)), null, null, null, PORTAL_PANEL))),
 					new Section("Cold", List.of(
-							new Toggle(SWAP_DRILL, "A title when your Cold reaches this.",
-									"A title when Cold reaches this.",
+							new Toggle(SWAP_DRILL, "A title to swap drills when your Cold reaches this.",
+									"A title to swap drills when your Cold reaches this.",
 									s -> s.mining().isSwapDrillAlert(), (s, v) -> s.withMining(s.mining().withSwapDrillAlert(v)), null, null,
 									new Number("At Cold", "The Cold that sets it off.", "", "", MiningSettings.MIN_COLD, MiningSettings.MAX_COLD,
 											s -> s.mining().swapDrillCold(), (s, v) -> s.withMining(s.mining().withSwapDrillCold((int) Math.round(v))))))),
 					new Section("Consumables", List.of(
-							new Toggle(EFFECT_ALERT, "A title when a consumable runs out.",
-									"A title when one runs out.",
+							new Toggle(EFFECT_ALERT, "A title when a potato, Filet, potion or Flask runs out.",
+									"A title when a potato, Filet, potion or Flask runs out.",
 									s -> s.mining().isEffectAlert(), (s, v) -> s.withMining(s.mining().withEffectAlert(v))),
-							new Toggle(DEPLOYABLE_ALERT, "A title when your deployable runs out or isn't out.",
-									"Titles when it runs out or isn't out.",
+							new Toggle(DEPLOYABLE_ALERT, "A title when your Will-o'-wisp or lantern runs out or isn't placed.",
+									"A title when your Will-o'-wisp or lantern runs out or isn't placed.",
 									s -> s.mining().isDeployableAlert(), (s, v) -> s.withMining(s.mining().withDeployableAlert(v))))))),
 			new Category(JOURNAL, "Journal", "writable_book", "The journal screen and the Calculator tab.", List.of(
 					new Section("Overview", List.of(
 							new Toggle("Group by day", "Sessions under a row per day with its totals.",
-									"Sessions under a row per day.",
+									"Sessions under a row per day with its totals.",
 									s -> s.journal().byDay(), (s, v) -> s.withJournal(s.journal().withByDay(v))))),
 					new Section("Session", List.of(
 							new Toggle("Group shafts not mined", "Shafts you didn't mine go in one row at the bottom.",
@@ -264,15 +264,15 @@ public final class SettingsList {
 									s -> s.journal().groupNotMined(), (s, v) -> s.withJournal(s.journal().withGroupNotMined(v))))),
 					new Section("Tracking", List.of(
 							new Toggle("Pause at Base Camp spawn", "Session time stops while you stand on the Base Camp spawn.",
-									"Session time stops while you stand on the spawn.",
+									"Session time stops while you stand on the Base Camp spawn.",
 									s -> s.journal().pauseAtSpawn(), (s, v) -> s.withJournal(s.journal().withPauseAtSpawn(v)), null, null,
 									new Number("After", "How long you stand there first.", "", "s", JournalSettings.MIN_PAUSE, JournalSettings.MAX_PAUSE,
 											s -> s.journal().pauseSeconds(), (s, v) -> s.withJournal(s.journal().withPauseSeconds((int) Math.round(v))))),
-							new Number("Break after", "Per hour leaves out time past this without mining.",
-									"Per hour leaves out time past this without mining.", " min", JournalSettings.MIN_BREAK / 60.0,
+							new Number("Break after", "Time without mining past this is left out of per hour numbers.",
+									"Time without mining past this is left out of per hour numbers.", " min", JournalSettings.MIN_BREAK / 60.0,
 									JournalSettings.MAX_BREAK / 60.0, s -> Math.round(s.journal().breakSeconds() / 0.6) / 100.0,
 									(s, v) -> s.withJournal(s.journal().withBreakSeconds((int) Math.round(v * 60)))),
-							new Number("New session after", "Time without mining or shafting.", "Time without mining or shafting.", " min",
+							new Number("New session after", "A new session starts after this long without mining or shafts.", "A new session starts after this long without mining or shafts.", " min",
 									JournalSettings.MIN_SESSION, JournalSettings.MAX_SESSION, s -> s.journal().sessionMinutes(),
 									(s, v) -> s.withJournal(s.journal().withSessionMinutes((int) Math.round(v)))))),
 					new Section("Calculator (WIP)", List.of(
@@ -287,8 +287,8 @@ public final class SettingsList {
 									new Option<>(MinedShafts.RANGE, "The range", "The range on the Calculator tab.")),
 									s -> s.calculator().minedShafts(), (s, v) -> s.withCalculator(s.calculator().withMinedShafts(v))),
 							yellowUpTo(NumberId.CLOSE_CALL, "Yellow up to", "A shaft making 0 up to this over leaving shows yellow.",
-									"Yellow from 0 to this, green above."),
-							yellowUpTo(NumberId.KEY_CLOSE_CALL, "Yellow up to, on keys", "The same for the key corpse columns.", "Yellow from 0 to this, green above."))))),
+									"A shaft making less than this over leaving shows yellow."),
+							yellowUpTo(NumberId.KEY_CLOSE_CALL, "Yellow up to, on keys", "The same for the key corpse columns.", "The same for the key corpse columns."))))),
 			new Category(BADGES, "Badges", "spyglass", "Icons by the names of Surveyor's developer, contributors and respected miners.", List.of(
 							new Section("Badges", List.of(
 									new Choice<>("Badge place", "Where the badge goes.",
@@ -310,7 +310,7 @@ public final class SettingsList {
 											new Option<>(LooksSettings.Style.SNOWFALL, "Snowfall", "Deep snow, icicles and a little tree."),
 											new Option<>(LooksSettings.Style.GARLAND, "Garland", "Pine garland, a bow and presents.")),
 									s -> s.looks().style(), (s, v) -> s.withLooks(s.looks().withStyle(v)), NO_LOOK),
-							new Choice<>("Colour", "Scarf, bow and ties.", List.of(
+							new Choice<>("Colour", "Colour of the scarf, bow and ties.", List.of(
 											accent(Accent.RED, "Red"), accent(Accent.GOLD, "Gold"), accent(Accent.AQUA, "Aqua"),
 											accent(Accent.GREEN, "Green"), accent(Accent.PINK, "Pink"), accent(Accent.WHITE, "White")),
 									s -> s.looks().accent(), (s, v) -> s.withLooks(s.looks().withAccent(v)), NO_LOOK),
@@ -322,17 +322,17 @@ public final class SettingsList {
 							new Toggle("Snowman moves", "He hops, jumps between boxes and throws snowballs.",
 									"He hops, jumps between boxes and throws snowballs.",
 									s -> s.looks().isMoves(), (s, v) -> s.withLooks(s.looks().withMoves(v)), NO_LOOK),
-							new Number("Opacity", "How much of the game shows through.", "How much of the game shows through the boxes.", "%",
+							new Number("Opacity", "How much of the game shows through the boxes.", "How much of the game shows through the boxes.", "%",
 									LooksSettings.MIN_OPACITY, LooksSettings.MAX_OPACITY, s -> s.looks().opacity(),
 									(s, v) -> s.withLooks(s.looks().withOpacity((int) Math.round(v))), NO_LOOK, 5),
-							new Toggle("HUD boxes", "Boxes with a Dark or Frame background.", "Boxes with a Dark or Frame background.", s -> s.looks().isHud(),
+							new Toggle("HUD boxes", "The look on HUD boxes with a Dark or Frame background.", "The look on HUD boxes with a Dark or Frame background.", s -> s.looks().isHud(),
 									(s, v) -> s.withLooks(s.looks().withHud(v)), NO_LOOK),
-							new Toggle("Scoreboard", "The sidebar on the right.", "The sidebar on the right.", s -> s.looks().isBoard(),
+							new Toggle("Scoreboard", "The look on the scoreboard sidebar.", "The look on the scoreboard sidebar.", s -> s.looks().isBoard(),
 									(s, v) -> s.withLooks(s.looks().withBoard(v)), NO_LOOK))))),
 			new Category(DEV, "Bug reports", "spider_eye", "For bug reports and testing.", List.of(
 					new Section("Report a bug", List.of(
 							new Action(MAKE_REPORT, "Make a report", "Copies what we need to find a bug.",
-									"Names are masked, nothing is sent.", "Make a report"))),
+									"Copies what we need to find a bug. Nothing is sent.", "Make a report"))),
 					new Section("Game log", List.of(
 							new Action(OPEN_LOGS, "Game logs folder", "Opens skysurveyor/logs.",
 									"Where your game logs are.", "Open folder"),

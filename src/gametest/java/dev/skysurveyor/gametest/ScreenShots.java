@@ -1514,7 +1514,7 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(10);
 		clickLabel(context, "Mining");
 		context.waitTicks(10);
-		hoverLabel(context, "Ready alert");
+		hoverLabel(context, "Ability ready alert");
 		shot(context, "settings-ready-title-scale2");
 		hoverLabel(context, "Hold your boost");
 		shot(context, "settings-hold-scale2");

@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.15
+- Clearer names and descriptions across the settings.
+
 ### 0.30.0-alpha.14
 - Settings keep their description when turned off or set to another option.
 - Clearer descriptions for a few settings.
