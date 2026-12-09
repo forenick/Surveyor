@@ -7,10 +7,11 @@ import com.google.gson.annotations.SerializedName;
 
 import dev.skysurveyor.util.Format;
 
-// "portal" in config.json, names never rename. since 0.30.0-alpha.7. boxColor "#RRGGBB", other colours "#AARRGGBB"
-public record PortalSettings(Boolean show, Boolean line, String lineColor, Integer lineWidth, LineStyle lineStyle, From lineFrom,
-		Boolean box, String boxColor, String boxFill, Integer boxWidth, Boolean beam, String beamColor, Integer beamHeight,
-		Boolean label, String labelText, LabelSize labelSize, String labelBacking, Whose whose, HideAfter hideAfter) {
+// "portal" in config.json, names never rename. since 0.30.0-alpha.7. boxColor "#RRGGBB", other colours "#AARRGGBB".
+// lineFrom, hideAfter gone in alpha.10, old keys just get skipped
+public record PortalSettings(Boolean show, Boolean line, String lineColor, Integer lineWidth, LineStyle lineStyle, Boolean box,
+		String boxColor, String boxFill, Integer boxWidth, Boolean beam, String beamColor, Integer beamHeight, Boolean label,
+		String labelText, LabelSize labelSize, String labelBacking, Whose whose) {
 	public static final int MIN_WIDTH = 1;
 	public static final int MAX_WIDTH = 5;
 	public static final int MIN_BEAM = 10;
@@ -18,9 +19,9 @@ public record PortalSettings(Boolean show, Boolean line, String lineColor, Integ
 	public static final int MAX_TEXT = 64;
 	public static final String TEXT = "&bPortal &f{distance}";
 
-	// on like the fossil one, clear look (design 12-09)
-	public static final PortalSettings DEFAULTS = Preset.CLEAR.look(new PortalSettings(true, null, null, null, null, From.EYES, null, null,
-			null, null, null, null, null, null, TEXT, null, null, Whose.YOURS, HideAfter.ENTERING));
+	// alpha.7s Clear look, on like the fossil one (design 12-09)
+	public static final PortalSettings DEFAULTS = new PortalSettings(true, true, "#D955FFFF", 2, LineStyle.SOLID, true, "#55FFFF",
+			"#3355FFFF", 2, false, "#4055FFFF", 30, true, TEXT, LabelSize.NORMAL, "#80000000", Whose.YOURS);
 
 	public enum LineStyle {
 		@SerializedName("solid")
@@ -33,19 +34,6 @@ public record PortalSettings(Boolean show, Boolean line, String lineColor, Integ
 		public final String label;
 
 		LineStyle(String label) {
-			this.label = label;
-		}
-	}
-
-	public enum From {
-		@SerializedName("eyes")
-		EYES("Eyes"),
-		@SerializedName("feet")
-		FEET("Feet");
-
-		public final String label;
-
-		From(String label) {
 			this.label = label;
 		}
 	}
@@ -69,9 +57,9 @@ public record PortalSettings(Boolean show, Boolean line, String lineColor, Integ
 
 	public enum Whose {
 		@SerializedName("yours")
-		YOURS("Your portal"),
+		YOURS("Yours"),
 		@SerializedName("any")
-		ANY("Any");
+		ANY("Anyone's");
 
 		public final String label;
 
@@ -80,105 +68,25 @@ public record PortalSettings(Boolean show, Boolean line, String lineColor, Integ
 		}
 	}
 
-	// -1 = no time limit
-	public enum HideAfter {
-		@SerializedName("entering")
-		ENTERING("Entering", -1),
-		@SerializedName("30s")
-		S30("30s", 30_000),
-		@SerializedName("60s")
-		S60("60s", 60_000),
-		@SerializedName("never")
-		NEVER("Never", -1);
-
-		public final String label;
-		public final long millis;
-
-		HideAfter(String label, long millis) {
-			this.label = label;
-			this.millis = millis;
-		}
-	}
-
-	// sets line, box, beam + label looks. text, from + show stay. display choices from mockup v2
-	public enum Preset {
-		SUBTLE("Subtle", true, 0x80FFFFFF, 1, LineStyle.DOTTED, true, 0xFFFFFF, 0x00FFFFFF, 1, false, 0x40FFFFFF, 30, true, LabelSize.NORMAL,
-				0x00000000),
-		CLEAR("Clear", true, 0xD955FFFF, 2, LineStyle.SOLID, true, 0x55FFFF, 0x3355FFFF, 2, false, 0x4055FFFF, 30, true, LabelSize.NORMAL,
-				0x80000000),
-		LOUD("Loud", true, 0xFFFFAA00, 4, LineStyle.DASHED, true, 0xFFAA00, 0x59FFAA00, 4, true, 0x66FFAA00, 40, true, LabelSize.LARGE,
-				0x80000000);
-
-		public final String label;
-		private final boolean line;
-		private final int lineColor;
-		private final int lineWidth;
-		private final LineStyle lineStyle;
-		private final boolean box;
-		private final int boxColor;
-		private final int boxFill;
-		private final int boxWidth;
-		private final boolean beam;
-		private final int beamColor;
-		private final int beamHeight;
-		private final boolean labelOn;
-		private final LabelSize labelSize;
-		private final int labelBacking;
-
-		Preset(String label, boolean line, int lineColor, int lineWidth, LineStyle lineStyle, boolean box, int boxColor, int boxFill, int boxWidth,
-				boolean beam, int beamColor, int beamHeight, boolean labelOn, LabelSize labelSize, int labelBacking) {
-			this.label = label;
-			this.line = line;
-			this.lineColor = lineColor;
-			this.lineWidth = lineWidth;
-			this.lineStyle = lineStyle;
-			this.box = box;
-			this.boxColor = boxColor;
-			this.boxFill = boxFill;
-			this.boxWidth = boxWidth;
-			this.beam = beam;
-			this.beamColor = beamColor;
-			this.beamHeight = beamHeight;
-			this.labelOn = labelOn;
-			this.labelSize = labelSize;
-			this.labelBacking = labelBacking;
-		}
-
-		public PortalSettings look(PortalSettings settings) {
-			return new PortalSettings(settings.show, line, Format.hexArgb(lineColor), lineWidth, lineStyle, settings.lineFrom, box,
-					Format.hex(boxColor), Format.hexArgb(boxFill), boxWidth, beam, Format.hexArgb(beamColor), beamHeight, labelOn,
-					settings.labelText, labelSize, Format.hexArgb(labelBacking), settings.whose, settings.hideAfter);
-		}
-	}
-
 	// missing or weird = default
 	public PortalSettings repaired() {
 		PortalSettings d = DEFAULTS;
 		return new PortalSettings(show == null ? d.show : show, line == null ? d.line : line, argbOr(lineColor, d.lineColor),
-				clamp(lineWidth, d.lineWidth, MIN_WIDTH, MAX_WIDTH), lineStyle == null ? d.lineStyle : lineStyle,
-				lineFrom == null ? d.lineFrom : lineFrom, box == null ? d.box : box, Format.rgb(boxColor) == null ? d.boxColor : boxColor.toUpperCase(Locale.ROOT),
-				argbOr(boxFill, d.boxFill), clamp(boxWidth, d.boxWidth, MIN_WIDTH, MAX_WIDTH), beam == null ? d.beam : beam,
-				argbOr(beamColor, d.beamColor), clamp(beamHeight, d.beamHeight, MIN_BEAM, MAX_BEAM), label == null ? d.label : label,
+				clamp(lineWidth, d.lineWidth, MIN_WIDTH, MAX_WIDTH), lineStyle == null ? d.lineStyle : lineStyle, box == null ? d.box : box,
+				Format.rgb(boxColor) == null ? d.boxColor : boxColor.toUpperCase(Locale.ROOT), argbOr(boxFill, d.boxFill),
+				clamp(boxWidth, d.boxWidth, MIN_WIDTH, MAX_WIDTH), beam == null ? d.beam : beam, argbOr(beamColor, d.beamColor),
+				clamp(beamHeight, d.beamHeight, MIN_BEAM, MAX_BEAM), label == null ? d.label : label,
 				labelText == null ? d.labelText : labelText.length() > MAX_TEXT ? labelText.substring(0, MAX_TEXT) : labelText,
-				labelSize == null ? d.labelSize : labelSize, argbOr(labelBacking, d.labelBacking), whose == null ? d.whose : whose,
-				hideAfter == null ? d.hideAfter : hideAfter);
+				labelSize == null ? d.labelSize : labelSize, argbOr(labelBacking, d.labelBacking), whose == null ? d.whose : whose);
 	}
 
-	// upper case, so a hand edit still matches its preset
+	// upper case, so a hand edit still matches the default
 	private static String argbOr(String value, String fallback) {
 		return Format.argb(value) == null ? fallback : value.toUpperCase(Locale.ROOT);
 	}
 
 	private static int clamp(Integer value, int fallback, int min, int max) {
 		return value == null ? fallback : Math.clamp(value, min, max);
-	}
-
-	// null = own look
-	public Preset preset() {
-		for (Preset preset : Preset.values()) {
-			if (preset.look(this).equals(this)) return preset;
-		}
-		return null;
 	}
 
 	public boolean isShow() {
@@ -222,7 +130,6 @@ public record PortalSettings(Boolean show, Boolean line, String lineColor, Integ
 		public int lineColor;
 		public int lineWidth;
 		public LineStyle lineStyle;
-		public From lineFrom;
 		public boolean box;
 		public int boxColor;
 		public int boxFill;
@@ -235,7 +142,6 @@ public record PortalSettings(Boolean show, Boolean line, String lineColor, Integ
 		public LabelSize labelSize;
 		public int labelBacking;
 		public Whose whose;
-		public HideAfter hideAfter;
 
 		private Edit(PortalSettings s) {
 			show = s.show;
@@ -243,7 +149,6 @@ public record PortalSettings(Boolean show, Boolean line, String lineColor, Integ
 			lineColor = s.lineArgb();
 			lineWidth = s.lineWidth;
 			lineStyle = s.lineStyle;
-			lineFrom = s.lineFrom;
 			box = s.box;
 			boxColor = s.boxRgb();
 			boxFill = s.fillArgb();
@@ -256,13 +161,12 @@ public record PortalSettings(Boolean show, Boolean line, String lineColor, Integ
 			labelSize = s.labelSize;
 			labelBacking = s.backingArgb();
 			whose = s.whose;
-			hideAfter = s.hideAfter;
 		}
 
 		private PortalSettings done() {
-			return new PortalSettings(show, line, Format.hexArgb(lineColor), lineWidth, lineStyle, lineFrom, box, Format.hex(boxColor),
+			return new PortalSettings(show, line, Format.hexArgb(lineColor), lineWidth, lineStyle, box, Format.hex(boxColor),
 					Format.hexArgb(boxFill), boxWidth, beam, Format.hexArgb(beamColor), beamHeight, label, labelText, labelSize,
-					Format.hexArgb(labelBacking), whose, hideAfter).repaired();
+					Format.hexArgb(labelBacking), whose).repaired();
 		}
 	}
 }

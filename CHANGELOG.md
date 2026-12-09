@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.11
+- Portal waypoint editor: cleaner layout, a reset per setting, sections fold away when off.
+- Portal waypoint preview sits off to the side, so you can see the line.
+- Portal waypoint line starts just below the crosshair.
+- Portal waypoint: Hide after, From and the presets are gone.
+
 ### 0.30.0-alpha.10
 - Hovering a session's Length shows its breaks and the time without them.
 

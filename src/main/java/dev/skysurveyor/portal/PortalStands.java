@@ -10,7 +10,6 @@ import java.util.Set;
 import java.util.regex.Matcher;
 
 import dev.skysurveyor.detection.TextPatterns;
-import dev.skysurveyor.settings.PortalSettings.HideAfter;
 import dev.skysurveyor.settings.PortalSettings.Whose;
 
 // portals from their name stands. client thread
@@ -81,22 +80,14 @@ public final class PortalStands {
 		return portals;
 	}
 
-	// own = ur name, null = unknown (then only Any shows)
-	public List<Portal> shown(long now, String own, Whose whose, HideAfter hideAfter) {
+	// own = ur name, null = unknown (then only Any shows). hidden once u entered the shaft
+	public List<Portal> shown(String own, Whose whose) {
 		List<Portal> out = new ArrayList<>();
 		for (Portal portal : portals) {
 			if (whose == Whose.YOURS && (own == null || !portal.owner().equalsIgnoreCase(own))) continue;
-			if (hidden(portal, now, hideAfter)) continue;
+			if (entered.contains(portal.key())) continue;
 			out.add(portal);
 		}
 		return out;
-	}
-
-	boolean hidden(Portal portal, long now, HideAfter hideAfter) {
-		return switch (hideAfter) {
-			case ENTERING -> entered.contains(portal.key());
-			case S30, S60 -> now - portal.since() >= hideAfter.millis;
-			case NEVER -> false;
-		};
 	}
 }

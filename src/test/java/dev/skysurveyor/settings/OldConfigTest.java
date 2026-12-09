@@ -53,6 +53,9 @@ class OldConfigTest {
 			// no template b4 0.30.0-alpha.8 = the title it always showed
 			assertEquals(EntryTemplate.DEFAULT, config.get().entryTitle().template(), "old file = default entry title");
 			assertEquals(EntryTitleSettings.ShowIn.TITLE, config.get().entryTitle().showIn());
+			// portal since 0.30.0-alpha.7, its lineFrom + hideAfter are skipped since alpha.11
+			if (old.has("portal") && old.getAsJsonObject("portal").has("labelText"))
+				assertEquals(old.getAsJsonObject("portal").get("labelText").getAsString(), config.get().portal().labelText(), "own label kept");
 
 			boolean byDay = !byDay(config);
 			saveByDay(config, byDay);
@@ -324,7 +327,7 @@ class OldConfigTest {
 		assertFalse(summary.has("style"));
 	}
 
-	// a new install's file. auto-record on + 7 days since 0.28.0 (reports). 0.22.0-alpha.15 first start, key order + layout. new at the end: metalTier 0.23.0, ownMetal 0.24.0, charts 0.24.0-alpha.12, dev 0.26.0-alpha.3, entryTitle alpha.23, waypoints alpha.24, statsRange 0.27.0-alpha.39, pauseAtSpawn 0.28.0-alpha.7, effectAlert 0.28.4-alpha.2, deployableAlert alpha.3, holdBoostAlert 0.29.0-alpha.2, sounds alpha.3, readyTitle alpha.11, looks 0.29.0-christmas.1, groupNotMined 0.30.0-alpha.3, swapDrillAlert + swapDrillCold + sounds swapDrill 0.30.0-alpha.4, pauseSeconds + breakSeconds + sessionMinutes 0.30.0-alpha.5, flaskPrice + coldPotionPrice 0.30.0-alpha.6, entryTitle showIn 0.30.0-alpha.8
+	// a new install's file. auto-record on + 7 days since 0.28.0 (reports). 0.22.0-alpha.15 first start, key order + layout. new at the end: metalTier 0.23.0, ownMetal 0.24.0, charts 0.24.0-alpha.12, dev 0.26.0-alpha.3, entryTitle alpha.23, waypoints alpha.24, statsRange 0.27.0-alpha.39, pauseAtSpawn 0.28.0-alpha.7, effectAlert 0.28.4-alpha.2, deployableAlert alpha.3, holdBoostAlert 0.29.0-alpha.2, sounds alpha.3, readyTitle alpha.11, looks 0.29.0-christmas.1, groupNotMined 0.30.0-alpha.3, swapDrillAlert + swapDrillCold + sounds swapDrill 0.30.0-alpha.4, pauseSeconds + breakSeconds + sessionMinutes 0.30.0-alpha.5, flaskPrice + coldPotionPrice 0.30.0-alpha.6, entryTitle showIn 0.30.0-alpha.8, portal lineFrom + hideAfter out 0.30.0-alpha.11
 	@Test
 	void newFileLooksTheSame(@TempDir Path tmp) throws Exception {
 		new ConfigFile(tmp).reloadIfChanged();
@@ -419,7 +422,6 @@ class OldConfigTest {
 				    "lineColor": "#D955FFFF",
 				    "lineWidth": 2,
 				    "lineStyle": "solid",
-				    "lineFrom": "eyes",
 				    "box": true,
 				    "boxColor": "#55FFFF",
 				    "boxFill": "#3355FFFF",
@@ -431,8 +433,7 @@ class OldConfigTest {
 				    "labelText": "\\u0026bPortal \\u0026f{distance}",
 				    "labelSize": "1x",
 				    "labelBacking": "#80000000",
-				    "whose": "yours",
-				    "hideAfter": "entering"
+				    "whose": "yours"
 				  }
 				}""", Files.readString(tmp.resolve("config.json")));
 	}

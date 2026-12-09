@@ -97,7 +97,7 @@ public class ScreenShots implements FabricClientGameTest {
 	// 1080p at scale 2, 3, 4 (nick's rule)
 	// -Pshots=settings,hud: only those groups, unset = all
 	private static final List<String> GROUPS = List.of("journal", "stats", "guide", "settings", "hud", "overlays", "badges", "report", "controls",
-			"looks");
+			"looks", "portal");
 	private static final Set<String> SHOTS = groups();
 	// -Pscales=2: only those gui scales
 	private static final int[] SCALES = scales();
@@ -122,7 +122,7 @@ public class ScreenShots implements FabricClientGameTest {
 		LiveLooks.today = () -> NOT_DECEMBER;
 		context.getInput().resizeWindow(1920, 1080);
 		// title screen = the panel's flat preview
-		if (wants("settings") && !Boolean.getBoolean("skysurveyor.fresh")) portalFlatShots(context);
+		if (wants("portal") && !Boolean.getBoolean("skysurveyor.fresh")) portalFlatShots(context);
 		// item icons need a world
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			world.getConnection().waitForChunksRender();
@@ -203,13 +203,13 @@ public class ScreenShots implements FabricClientGameTest {
 				if (wants("stats")) statsExtras(context);
 				if (wants("settings")) {
 					settingsExtras(context);
-					portalShots(context, world);
 					entryTitleShots(context);
 				}
 				if (wants("hud")) editorExtras(context);
 				if (wants("overlays")) overlays(context);
 				if (wants("badges")) badgeShots(context);
 			}
+			if (wants("portal")) portalShots(context, world);
 			if (wants("report")) {
 				reportText(context);
 				crashShots(context);
@@ -1590,35 +1590,60 @@ public class ScreenShots implements FabricClientGameTest {
 		context.runOnClient(mc -> Surveyor.HUD.setLayout(HudLayout.fromJson(before)));
 	}
 
-	// before the world, scale 2 + 4
-	private static void portalFlatShots(ClientGameTestContext context) {
-		for (int scale : new int[] {2, 4}) {
-			setScale(context, scale);
-			context.setScreen(() -> new PortalScreen(null));
-			context.waitTicks(10);
-			shot(context, "portal-panel-flat-scale" + scale);
-		}
-		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withPortal(PortalSettings.Preset.LOUD.look(s.portal()))));
-		context.setScreen(() -> new PortalScreen(null));
-		context.waitTicks(10);
-		shot(context, "portal-panel-flat-loud-scale2");
-		// own look: dotted from feet, label w/ owner + age on a backing
-		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withPortal(s.portal().edit(e -> {
-			e.lineStyle = PortalSettings.LineStyle.DOTTED;
-			e.lineFrom = PortalSettings.From.FEET;
+	// changed look: resets show, box folded away
+	private static PortalSettings changedPortal(PortalSettings s) {
+		return s.edit(e -> {
+			e.lineWidth = 3;
+			e.lineStyle = PortalSettings.LineStyle.DASHED;
+			e.lineColor = 0xE0FFAA00;
+			e.box = false;
+			e.beam = true;
 			e.labelText = "&e{owner} &7{age}";
-			e.labelBacking = 0xA0000000;
-		}))));
+			e.whose = PortalSettings.Whose.ANY;
+		});
+	}
+
+	private static void openPortal(ClientGameTestContext context, String name) {
 		context.setScreen(() -> new PortalScreen(null));
 		context.waitTicks(10);
-		shot(context, "portal-panel-flat-own-scale2");
+		parkCursor(context);
+		shot(context, name);
+	}
+
+	// the colour bar right of a key
+	private static Finder swatchOf(String key) {
+		return r -> {
+			UIComponent name = findLabel(r, key);
+			return name == null ? null : ((ParentUIComponent) name.parent()).children().get(1);
+		};
+	}
+
+	// before the world, title screen = the flat preview
+	private static void portalFlatShots(ClientGameTestContext context) {
+		for (int scale : SCALES) {
+			setScale(context, scale);
+			context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withPortal(PortalSettings.DEFAULTS)));
+			openPortal(context, "portal-flat-default-scale" + scale);
+			context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withPortal(changedPortal(s.portal()))));
+			openPortal(context, "portal-flat-changed-scale" + scale);
+		}
+		setScale(context, 2);
+		context.setScreen(() -> new PortalScreen(null));
+		context.waitTicks(10);
+		click(context, swatchOf("Colour"), "line colour");
+		context.waitTicks(5);
+		hover(context, r -> {
+			UIComponent name = findLabel(r, "Width");
+			return name == null ? null : ((ParentUIComponent) name.parent()).children().get(2);
+		}, "width reset");
+		shot(context, "portal-flat-picker-scale2");
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withPortal(PortalSettings.DEFAULTS)));
 		context.setScreen(() -> null);
-		setScale(context, 2);
 	}
 
 	// panel over the world. gizmos dont show in game test shots (vanilla chunk borders neither)
 	private static void portalShots(ClientGameTestContext context, TestSingleplayerContext world) {
+		setScale(context, 2);
 		context.setScreen(() -> new SettingsScreen(null));
 		context.waitTicks(10);
 		clickLabel(context, "Mining");
@@ -1629,21 +1654,16 @@ public class ScreenShots implements FabricClientGameTest {
 		world.getServer().runCommand("time set noon");
 		world.getServer().runCommand("execute as @a at @s run tp @s ~ ~ ~ 0 10");
 		context.waitTicks(10);
-		for (int scale : new int[] {2, 4}) {
+		for (int scale : SCALES) {
 			setScale(context, scale);
-			context.setScreen(() -> new PortalScreen(null));
-			context.waitTicks(10);
-			parkCursor(context);
-			shot(context, "portal-panel-world-scale" + scale);
+			context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withPortal(PortalSettings.DEFAULTS)));
+			openPortal(context, "portal-world-default-scale" + scale);
+			context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withPortal(changedPortal(s.portal()))));
+			openPortal(context, "portal-world-changed-scale" + scale);
 		}
-		setScale(context, 2);
-		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withPortal(PortalSettings.Preset.LOUD.look(s.portal()))));
-		context.setScreen(() -> new PortalScreen(null));
-		context.waitTicks(10);
-		parkCursor(context);
-		shot(context, "portal-panel-loud-scale2");
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withPortal(PortalSettings.DEFAULTS)));
 		context.setScreen(() -> null);
+		setScale(context, 2);
 	}
 
 	// default, then own w/ a line hidden for the shown shaft (no event in a saved one)

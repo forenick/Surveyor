@@ -12,7 +12,9 @@ final class PortalPreview {
 	// display choices, mockup v2
 	private static final int SKY = 0xFF2A3A48;
 	private static final int GROUND = 0xFF3A3F45;
-	private static final double DISTANCE = 14;
+	// same spot as the world one, ~7 blocks off to the left
+	private static final double DISTANCE = 7;
+	private static final int CROSS = 0xC0FFFFFF;
 	private static final String STAND = "§b[MVP§a+§b] You§a's Mineshaft Portal";
 	private static final String CLICK = "§e§lClick to enter!";
 	private static final float STAND_SCALE = 0.5f;
@@ -30,7 +32,8 @@ final class PortalPreview {
 		graphics.fill(x, horizon, x + w, y + h, GROUND);
 		int boxW = Math.max(8, h / 9);
 		int boxH = boxW * 2;
-		int boxX = x + w * 2 / 3;
+		// lower left, so the line runs across
+		int boxX = x + w / 4 - boxW / 2;
 		int boxY = horizon - boxH + boxW / 2;
 		int mid = boxX + boxW / 2;
 		graphics.enableScissor(x, y, x + w, y + h);
@@ -48,11 +51,14 @@ final class PortalPreview {
 			graphics.fill(boxX - t / 2, boxY, boxX + (t + 1) / 2, boxY + boxH, stroke);
 			graphics.fill(boxX + boxW - t / 2, boxY, boxX + boxW + (t + 1) / 2, boxY + boxH, stroke);
 		}
-		if (s.line()) {
-			int fromX = x + w / 2;
-			int fromY = s.lineFrom() == PortalSettings.From.FEET ? y + h : y + h / 2;
-			line(graphics, s, fromX, fromY, mid, boxY + boxH / 2);
-		}
+		// crosshair, the line starts just under it like in game
+		int cx = x + w / 2;
+		int cy = y + h / 2;
+		// about vanillas size
+		int arm = Math.clamp(h / 80, 2, 5);
+		graphics.fill(cx - arm, cy, cx + arm + 1, cy + 1, CROSS);
+		graphics.fill(cx, cy - arm, cx + 1, cy + arm + 1, CROSS);
+		if (s.line()) line(graphics, s, cx, cy + 2 * arm, mid, boxY + boxH / 2);
 		// the two stand names, like in game
 		int nameY = boxY - 2 - Math.round(2 * (font.lineHeight + 1) * STAND_SCALE);
 		small(graphics, font, STAND, mid, nameY);

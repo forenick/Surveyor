@@ -11,8 +11,6 @@ public final class PortalBox {
 	public static final int HEIGHT = 2;
 	// over the two stand names, they sit ~2.1 to 2.5 over the stand
 	public static final double LABEL_ABOVE = 1.9;
-	// fake portal in the panel, 8 blocks ahead (design 7)
-	public static final double PREVIEW_AHEAD = 8;
 	// dash + gap in blocks
 	static final double DASH = 1.0;
 	static final double DASH_GAP = 0.6;

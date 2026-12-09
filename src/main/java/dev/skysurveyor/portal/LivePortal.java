@@ -29,8 +29,12 @@ public final class LivePortal {
 	// display choices
 	private static final int SCAN_TICKS = 10;
 	private static final double BEAM_HALF = 0.15;
-	// eyes = from just ahead of the crosshair, else the line is a dot
-	private static final double EYES_AHEAD = 1;
+	// line starts 1 block ahead + a bit under the crosshair, from the eye itself it's a dot
+	private static final double LINE_AHEAD = 1;
+	private static final double LINE_BELOW = 0.1;
+	// fake portal in the panel: ahead + to the left, so its line runs across the free view
+	private static final double PREVIEW_AHEAD = 6;
+	private static final double PREVIEW_LEFT = 4;
 	// font px around the label text
 	private static final int BACK_PAD = 2;
 
@@ -85,7 +89,9 @@ public final class LivePortal {
 		Vec3 view = player.getLookAngle();
 		Vec3 flat = new Vec3(view.x, 0, view.z);
 		flat = flat.lengthSqr() < 1e-6 ? new Vec3(0, 0, 1) : flat.normalize();
-		Vec3 at = player.position().add(flat.scale(PortalBox.PREVIEW_AHEAD));
+		// facing +z, left is +x
+		Vec3 left = new Vec3(flat.z, 0, -flat.x);
+		Vec3 at = player.position().add(flat.scale(PREVIEW_AHEAD)).add(left.scale(PREVIEW_LEFT));
 		preview = new Portal(ownName(), (int) Math.floor(at.x), (int) Math.floor(player.getY()), (int) Math.floor(at.z),
 				System.currentTimeMillis(), "preview");
 	}
@@ -103,7 +109,7 @@ public final class LivePortal {
 		}
 		PortalSettings shown = settings.get();
 		if (!shown.isShow()) return;
-		for (Portal portal : stands.shown(now, ownName(), shown.whose(), shown.hideAfter())) draw(client, shown, portal, now);
+		for (Portal portal : stands.shown(ownName(), shown.whose())) draw(client, shown, portal, now);
 	}
 
 	private void draw(Minecraft client, PortalSettings s, Portal portal, long now) {
@@ -125,15 +131,12 @@ public final class LivePortal {
 			Gizmos.cuboid(new AABB(x, y, z, x + 1, y + PortalBox.HEIGHT, z + 1),
 					fill ? GizmoStyle.strokeAndFill(stroke, width, s.fillArgb()) : GizmoStyle.stroke(stroke, width));
 		}
-		if (s.line()) line(client, camera, s, new Vec3(x + 0.5, y + PortalBox.HEIGHT / 2.0, z + 0.5));
+		if (s.line()) line(camera, s, new Vec3(x + 0.5, y + PortalBox.HEIGHT / 2.0, z + 0.5));
 		if (s.label()) label(client, camera, s, portal, distance, now);
 	}
 
-	private static void line(Minecraft client, Camera camera, PortalSettings s, Vec3 to) {
-		Vec3 eye = camera.position();
-		Vector3fc forward = camera.forwardVector();
-		Vec3 from = s.lineFrom() == PortalSettings.From.FEET ? eye.subtract(0, client.player.getEyeHeight(), 0)
-				: eye.add(forward.x() * EYES_AHEAD, forward.y() * EYES_AHEAD, forward.z() * EYES_AHEAD);
+	private static void line(Camera camera, PortalSettings s, Vec3 to) {
+		Vec3 from = camera.position().add(vec(camera.forwardVector()).scale(LINE_AHEAD)).subtract(vec(camera.upVector()).scale(LINE_BELOW));
 		Vec3 along = to.subtract(from);
 		double length = along.length();
 		if (length < 1e-3) return;

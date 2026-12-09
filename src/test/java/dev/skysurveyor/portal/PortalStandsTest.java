@@ -7,7 +7,6 @@ import org.junit.jupiter.api.Test;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.portal.PortalStands.Portal;
 import dev.skysurveyor.portal.PortalStands.Stand;
-import dev.skysurveyor.settings.PortalSettings.HideAfter;
 import dev.skysurveyor.settings.PortalSettings.Whose;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -49,26 +48,15 @@ class PortalStandsTest {
 	@Test
 	void yoursOrAny() {
 		stands.onScan(0, List.of(new Stand(1, OWN, 0.5, 64, 0.5), new Stand(2, OTHER, 10.5, 64, 0.5)));
-		assertEquals(List.of("You"), owners(stands.shown(0, "you", Whose.YOURS, HideAfter.NEVER)));
-		assertEquals(List.of("You", "Player20"), owners(stands.shown(0, "You", Whose.ANY, HideAfter.NEVER)));
-		assertTrue(stands.shown(0, null, Whose.YOURS, HideAfter.NEVER).isEmpty(), "no name = not yours");
+		assertEquals(List.of("You"), owners(stands.shown("you", Whose.YOURS)));
+		assertEquals(List.of("You", "Player20"), owners(stands.shown("You", Whose.ANY)));
+		assertTrue(stands.shown(null, Whose.YOURS).isEmpty(), "no name = not yours");
 	}
 
 	@Test
-	void hideAfterTime() {
+	void hiddenOnceEntered() {
 		stands.onScan(0, List.of(new Stand(1, OWN, 0.5, 64, 0.5)));
-		stands.onScan(29_999, List.of(new Stand(1, OWN, 0.5, 64, 0.5)));
-		assertEquals(1, stands.shown(29_999, "You", Whose.YOURS, HideAfter.S30).size());
-		assertEquals(0, stands.shown(30_000, "You", Whose.YOURS, HideAfter.S30).size());
-		assertEquals(1, stands.shown(59_999, "You", Whose.YOURS, HideAfter.S60).size());
-		assertEquals(0, stands.shown(60_000, "You", Whose.YOURS, HideAfter.S60).size());
-		assertEquals(1, stands.shown(600_000, "You", Whose.YOURS, HideAfter.NEVER).size());
-	}
-
-	@Test
-	void hideAfterEntering() {
-		stands.onScan(0, List.of(new Stand(1, OWN, 0.5, 64, 0.5)));
-		assertEquals(1, stands.shown(0, "You", Whose.YOURS, HideAfter.ENTERING).size());
+		assertEquals(1, stands.shown("You", Whose.YOURS).size());
 		// entry seen after the warp, stands already gone
 		stands.onWorldChange();
 		stands.onScan(1_000, List.of());
@@ -76,11 +64,11 @@ class PortalStandsTest {
 		// back in the same lobby: same portal, new stand id
 		stands.onWorldChange();
 		stands.onScan(60_000, List.of(new Stand(77, OWN, 0.5, 64, 0.5)));
-		assertTrue(stands.shown(60_000, "You", Whose.YOURS, HideAfter.ENTERING).isEmpty());
-		assertEquals(1, stands.shown(60_000, "You", Whose.YOURS, HideAfter.NEVER).size());
+		assertTrue(stands.shown("You", Whose.YOURS).isEmpty());
+		assertEquals(1, stands.all().size(), "still known, just hidden");
 		// next spawn somewhere else shows
 		stands.onScan(70_000, List.of(new Stand(78, OWN, 20.5, 64, 0.5)));
-		assertEquals(1, stands.shown(70_000, "You", Whose.YOURS, HideAfter.ENTERING).size());
+		assertEquals(1, stands.shown("You", Whose.YOURS).size());
 	}
 
 	@Test
@@ -98,7 +86,7 @@ class PortalStandsTest {
 		stands.onScan(PortalStands.KEEP_MILLIS + 1, List.of());
 		stands.onWorldChange();
 		stands.onScan(PortalStands.KEEP_MILLIS + 2, List.of(new Stand(5, OWN, 0.5, 64, 0.5)));
-		assertEquals(1, stands.shown(PortalStands.KEEP_MILLIS + 2, "You", Whose.YOURS, HideAfter.ENTERING).size());
+		assertEquals(1, stands.shown("You", Whose.YOURS).size());
 	}
 
 	private static List<String> owners(List<Portal> portals) {
