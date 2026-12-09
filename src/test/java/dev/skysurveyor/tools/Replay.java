@@ -388,9 +388,9 @@ public final class Replay {
 		// no guide in a replay, so the freeze needs a few cold changes first
 		Long at = shaft == null ? null : FreezeClock.freezeAt(shaft.coldSteps(), null);
 		Long left = at == null ? null : Math.max(0, shaft.enteredAt() + at - now);
-		BoostHold.Step step = hold.tick(now, left, ability, true);
+		BoostHold.Step step = hold.tick(now, left, ability, true, tracker.inMiningArea() || tracker.current() != null);
 		if (step.title()) line("hold boost: freeze in " + seconds(left) + ", cooldown " + seconds(ability.shaftLength(ability.view(now).ability())));
-		if (step.readyNow()) line("ability alert: ready while mining");
+		if (step.readyNow()) line("ability alert: ready");
 	}
 
 	private static String seconds(long millis) {

@@ -64,7 +64,8 @@ public final class LiveAbility {
 			read(client, now);
 		}
 		timer.tick(now);
-		BoostHold.Step step = hold.tick(now, freezeIn.get(), timer, holdOn.getAsBoolean());
+		BoostHold.Step step = hold.tick(now, freezeIn.get(), timer, holdOn.getAsBoolean(),
+				tracker.inMiningArea() || tracker.currentShaft() != null);
 		holding = step.holding();
 		if (step.title()) {
 			AbilityTimer.View view = timer.view(now);

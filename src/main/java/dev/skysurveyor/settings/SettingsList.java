@@ -221,8 +221,8 @@ public final class SettingsList {
 									s -> s.summary().seconds(), (s, v) -> s.withSummary(s.summary().withSeconds(v)), NO_TOAST))))),
 			new Category(MINING, "Mining", "diamond_pickaxe", "Pickaxe ability, shaft spawn and mining alerts.", List.of(
 					new Section("Pickaxe ability", List.of(
-							new Toggle(READY_ALERT, "A title and sound when your ability is ready and you're mining.",
-									"A title and sound when your ability is ready and you're mining.",
+							new Toggle(READY_ALERT, "A title and sound when your ability is ready.",
+									"A title and sound when your ability is ready.",
 									s -> s.mining().isReadyAlert(), (s, v) -> s.withMining(s.mining().withReadyAlert(v))),
 							new Toggle(HOLD_BOOST, "A title when a boost used now won't be back for your next spawn.",
 									"A title when a boost used now won't be back for your next spawn.",
@@ -397,7 +397,7 @@ public final class SettingsList {
 			case "Mine or skip" -> "What mining the shaft makes over leaving, from the Calculator tab. Shows once your mining is tracked.";
 			case "Fossil waypoints" -> "Only in shafts whose fossil Surveyor knows. Gone once you mined most of it.";
 			case "Toast time" -> "Minecraft's Notification Time setting stretches it.";
-			case READY_ALERT -> "Once per cooldown. If you weren't mining when it got ready, it shows when you start. Not while "
+			case READY_ALERT -> "Once per cooldown. Outside the mines and shafts it waits until you mine there again. Not while "
 					+ HOLD_BOOST + " holds it.";
 			case HOLD_BOOST -> "The HUD reads Hold for spawn and no ready alert shows. The cooldown carries over when you "
 					+ "leave, so a late boost is missing at your next spawn. Needs Freeze in and one full cooldown seen in a shaft.";

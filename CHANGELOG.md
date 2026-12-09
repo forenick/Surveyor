@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.19
+- Fixed the ability ready alert showing late when you weren't hitting a block right then.
+
 ### 0.30.0-alpha.18
 - Fixed corpse waypoints never showing: Organ Donor pings now find corpses by their pitch.
 - Missing corpse spots added in Onyx 2, Aquamarine 1 and Citrine 2.

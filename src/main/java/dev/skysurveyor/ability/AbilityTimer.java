@@ -108,7 +108,8 @@ public final class AbilityTimer {
 		if (ability == null || !ability.equals(available)) return;
 		if (running && usedAt >= 0 && !warpedSinceUse && now - usedAt < LATE_CHAT_MILLIS) return;
 		availableAt = now;
-		availableEarly = !running || readyAt < 0 || readyAt - now > WARP_SETTLE_MILLIS;
+		// inside the timers own 1 s window = a normal ready, no wait
+		availableEarly = !running || readyAt < 0 || readyAt - now > SECOND;
 		ability = available;
 		endActive();
 		endNow(now);
@@ -178,9 +179,9 @@ public final class AbilityTimer {
 		if (learnable && window && usedAt >= 0) lengths.put(key(usedAbility, usedInShaft), readyAt - usedAt);
 	}
 
-	// true once per cooldown, when its ready and ur mining
-	public boolean alert(long now) {
-		if (alerted || !seenCooldown || running || ability == null || !mining(now) || heldBack(now)) return false;
+	// true once per cooldown, at ready. inMines = mines or a shaft, elsewhere it waits for a hit there
+	public boolean alert(long now, boolean inMines) {
+		if (alerted || !seenCooldown || running || ability == null || !inMines && !mining(now) || heldBack(now)) return false;
 		alerted = true;
 		return true;
 	}
