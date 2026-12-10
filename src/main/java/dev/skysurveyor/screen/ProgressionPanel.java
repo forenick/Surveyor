@@ -28,6 +28,9 @@ import net.minecraft.network.chat.Component;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.calc.GuideProgress;
+import dev.skysurveyor.hud.HudFormat;
+import dev.skysurveyor.hud.HudValue;
+import dev.skysurveyor.progression.Goal;
 import dev.skysurveyor.progression.ProgressionList;
 import dev.skysurveyor.progression.ProgressionList.Chip;
 import dev.skysurveyor.progression.ProgressionList.Plain;
@@ -83,6 +86,15 @@ final class ProgressionPanel {
 	private static final String NOT_SEEN = "Not seen yet";
 	private static final String OWNED = "Owned";
 	private static final String NOT_SEEN_INFO = "Open Stats & Equipment, Pets, Accessory Bag and HOTM once";
+	// goal strip, mockup scene 3
+	private static final int STRIP = 23;
+	private static final int STRIP_GAP = 7;
+	private static final int BAR_WIDE = 180;
+	private static final int BAR_MIN = 30;
+	private static final int BAR_HEIGHT = 6;
+	private static final int BAR_TRACK = 0x1CFFFFFF;
+	private static final int BAR_FILL = 0xFFFFAA00;
+	private static final int SAVED_BOX = 48;
 
 	private final JournalScreen screen;
 	private final ItemIcons icons = new ItemIcons();
@@ -92,6 +104,8 @@ final class ProgressionPanel {
 	private static boolean infoOpen;
 	// upgrade id, null = top row when the panel has room
 	private String picked;
+	// the goals id while the list builds, null = none
+	private String goalId;
 	// scale 4: the panel over the list
 	private boolean overlay;
 	private int shown = -1;
@@ -99,17 +113,30 @@ final class ProgressionPanel {
 	private String levelFor;
 	private String levelCommitted;
 	private boolean refocusLevel;
+	private TextBoxComponent savedBox;
+	private String savedCommitted;
+	// what the strip showed, it rebuilds when this moves
+	private String goalShown = "";
 
 	ProgressionPanel(JournalScreen screen) {
 		this.screen = screen;
 	}
 
 	boolean stale() {
-		return Surveyor.PROGRESSION_ROWS.version() != shown;
+		return Surveyor.PROGRESSION_ROWS.version() != shown || !goalKey().equals(goalShown);
+	}
+
+	// the goal and the numbers its strip shows
+	private static String goalKey() {
+		Goal goal = Surveyor.PROGRESSION.goal();
+		if (goal == null) return "";
+		Goal.Status status = Surveyor.HUD.goal();
+		return goal + " " + (status == null ? "" : String.join(" ", stripNumbers(status)));
 	}
 
 	// caxton cancels onValueChange, poll
 	void poll() {
+		pollSaved();
 		if (levelBox == null || levelFor == null) return;
 		String text = levelBox.getValue().strip();
 		if (text.equals(levelCommitted)) return;
@@ -119,6 +146,23 @@ final class ProgressionPanel {
 		if (level == null) return;
 		levelCommitted = text;
 		Surveyor.PROGRESSION.mark(levelFor, level - 1);
+	}
+
+	private void pollSaved() {
+		if (savedBox == null) return;
+		String text = savedBox.getValue().strip();
+		if (text.equals(savedCommitted)) return;
+		Double coins = parseCoins(text);
+		if (coins == null) return;
+		savedCommitted = text;
+		Surveyor.PROGRESSION.goalSaved(coins);
+	}
+
+	// 2.5M, 2,500,000 or empty (0). null = cant read it
+	static Double parseCoins(String text) {
+		if (text.isEmpty()) return 0.0;
+		Double coins = HudFormat.parseThreshold(HudValue.Kind.COINS, text);
+		return coins == null || coins < 0 ? null : coins;
 	}
 
 	// 0 to the top level, null = cant read it
@@ -141,7 +185,11 @@ final class ProgressionPanel {
 
 	// enter lets go of the level box
 	boolean enter() {
-		if (levelBox == null || !levelBox.isFocused()) return false;
+		boolean level = levelBox != null && levelBox.isFocused();
+		boolean saved = savedBox != null && savedBox.isFocused();
+		if (!level && !saved) return false;
+		// take what was typed this tick before the box goes
+		poll();
 		screen.rebuild(true);
 		return true;
 	}
@@ -177,8 +225,10 @@ final class ProgressionPanel {
 	void build(FlowLayout content, int width) {
 		ProgressionRows rows = Surveyor.PROGRESSION_ROWS;
 		shown = rows.version();
+		goalShown = goalKey();
 		levelBox = null;
 		levelFor = null;
+		savedBox = null;
 		Font font = font();
 		int inner = width - 2 * JournalScreen.PADDING;
 		FlowLayout column = UIContainers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
@@ -208,7 +258,19 @@ final class ProgressionPanel {
 		FlowLayout body = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.expand());
 		body.gap(GAP);
 		int listWidth = side ? inner - sideWidth - GAP : inner;
-		body.child(list(result, on, main, listWidth, pick, font));
+		Goal goal = Surveyor.PROGRESSION.goal();
+		if (goal == null) {
+			body.child(list(result, on, main, listWidth, pick, font, null));
+		} else {
+			// the strip sits over the list only, the panel keeps its height
+			FlowLayout left = UIContainers.verticalFlow(Sizing.fixed(listWidth), Sizing.fill(100));
+			left.gap(GAP);
+			left.child(strip(goal, result, listWidth, font));
+			FlowLayout list = list(result, on, main, listWidth, pick, font, goal.id());
+			list.verticalSizing(Sizing.expand());
+			left.child(list);
+			body.child(left);
+		}
 		if (side && pick != null) {
 			body.child(sidePanel(pick, result, Sizing.fixed(sideWidth), font, false));
 		} else if (side) {
@@ -263,7 +325,9 @@ final class ProgressionPanel {
 		}
 	}
 
-	private FlowLayout list(ProgressionList.Result result, Chip on, List<Row> main, int width, Object pick, Font font) {
+	// goal = its id, null = none
+	private FlowLayout list(ProgressionList.Result result, Chip on, List<Row> main, int width, Object pick, Font font, String goal) {
+		goalId = goal;
 		FlowLayout panel = UIContainers.verticalFlow(Sizing.fixed(width), Sizing.fill(100));
 		panel.surface(PANEL);
 		panel.padding(Insets.of(PAD));
@@ -440,7 +504,9 @@ final class ProgressionPanel {
 		name.child(icon(r.icon(), r.iconName(), ICON));
 		FlowLayout lines = UIContainers.verticalFlow(Sizing.fixed(Math.max(10, nameRoom)), Sizing.content());
 		lines.gap(1);
-		lines.child(label(ScreenParts.clip(font, "§f" + r.name() + " §7" + r.where(), nameRoom)));
+		// the goal mark never gets cut
+		String mark = r.id().equals(goalId) ? " " + ProgressionText.GOLD + "Goal" : "";
+		lines.child(label(ScreenParts.clip(font, "§f" + r.name() + " §7" + r.where(), nameRoom - font.width(mark)) + mark));
 		lines.child(label(statLine(r.valued(), nameRoom, font)));
 		name.child(lines);
 		row.child(name);
@@ -620,6 +686,67 @@ final class ProgressionPanel {
 		return box;
 	}
 
+	// goal strip
+
+	private FlowLayout strip(Goal goal, ProgressionList.Result result, int width, Font font) {
+		FlowLayout strip = UIContainers.horizontalFlow(Sizing.fixed(width), Sizing.fixed(STRIP));
+		strip.surface(PANEL);
+		strip.padding(Insets.horizontal(PAD));
+		strip.gap(STRIP_GAP);
+		strip.verticalAlignment(VerticalAlignment.CENTER);
+		Row row = result.row(goal.id());
+		Plain plain = row == null ? result.plain(goal.id()) : null;
+		String name = row != null ? row.name() : plain != null ? plain.name() : goal.id();
+		String icon = row != null ? row.icon() : plain != null ? plain.icon() : null;
+		String iconName = row != null ? row.iconName() : plain != null ? plain.iconName() : name;
+		Goal.Status status = Surveyor.HUD.goal();
+		String[] numbers = status == null ? null : stripNumbers(status);
+		String have = numbers == null ? ProgressionText.NONE : numbers[0];
+		String time = numbers == null ? "" : numbers[1];
+		String word = "§7Goal";
+		String clear = "§eClear goal";
+		// word, icon, name, numbers, time, spacer (1 wide), link; the bar adds one more gap
+		int kids = time.isEmpty() ? 6 : 7;
+		int fixed = 2 * PAD + font.width(word) + ICON + font.width(have) + font.width(time) + 1 + font.width(clear);
+		int room = width - fixed - STRIP_GAP * (kids - 1);
+		// the name first, then the bar gets what's left, then the name gets cut
+		int bar = Math.min(BAR_WIDE, room - font.width("§f" + name) - STRIP_GAP);
+		if (bar < BAR_MIN) bar = room - STRIP_GAP - 40 >= BAR_MIN ? BAR_MIN : 0;
+		int nameRoom = room - (bar > 0 ? bar + STRIP_GAP : 0);
+		strip.child(label(word));
+		strip.child(icon(icon, iconName, ICON));
+		strip.child(label(ScreenParts.clip(font, "§f" + name, nameRoom)));
+		if (bar > 0) strip.child(bar(bar, status == null || status.fraction() == null ? 0 : status.fraction()));
+		strip.child(label(have));
+		if (!time.isEmpty()) strip.child(label(time));
+		strip.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
+		LabelComponent link = label(clear);
+		clickable(link, "progression clear goal", () -> {
+			Surveyor.PROGRESSION.clearGoal();
+			screen.rebuild(true);
+		});
+		strip.child(link);
+		return strip;
+	}
+
+	// 9.2M / 16.5M, then 23m left or Reached. "-" parts w/o a price or a rate yet
+	private static String[] stripNumbers(Goal.Status status) {
+		if (status.price() == null) return new String[] {ProgressionText.NONE, ""};
+		String have = ProgressionText.GOLD + ProgressionText.price(status.have()) + "§7 / " + ProgressionText.price(status.price());
+		Long millis = status.timeLeftMillis();
+		String time = status.reached() ? "§aReached" : millis == null ? "" : "§f" + ProgressionText.hours(millis / 3_600_000.0) + "§7 left";
+		return new String[] {have, time};
+	}
+
+	private static FlowLayout bar(int width, double fill) {
+		FlowLayout bar = UIContainers.horizontalFlow(Sizing.fixed(width), Sizing.fixed(BAR_HEIGHT));
+		bar.surface((graphics, c) -> {
+			graphics.fill(c.x(), c.y(), c.x() + c.width(), c.y() + c.height(), BAR_TRACK);
+			graphics.fill(c.x(), c.y(), c.x() + (int) Math.round(c.width() * fill), c.y() + c.height(), BAR_FILL);
+		});
+		return bar;
+	}
+
 	// right panel
 
 	private FlowLayout sidePanel(Object pick, ProgressionList.Result result, Sizing width, Font font, boolean overlay) {
@@ -664,6 +791,29 @@ final class ProgressionPanel {
 		buttons.gap(4);
 		boolean typed = (row != null ? row.upgrade() : plain.upgrade()).on().typed() != null;
 		int half = (inner - 4) / 2;
+		Goal goal = Surveyor.PROGRESSION.goal();
+		boolean isGoal = goal != null && goal.id().equals(id);
+		// a price and a gain, or it's the goal already
+		ButtonComponent goalButton = isGoal || row != null && row.priced() && row.valued().gain() > 0
+				? PackButton.button(Component.literal(isGoal ? "Clear goal" : "Set as goal"), b -> {
+					if (isGoal) Surveyor.PROGRESSION.clearGoal();
+					else Surveyor.PROGRESSION.setGoal(id, row.tier());
+					screen.rebuild(true);
+				})
+				: null;
+		if (goalButton != null) {
+			goalButton.horizontalSizing(Sizing.fixed(half));
+			goalButton.verticalSizing(Sizing.fixed(20));
+		}
+		if (typed && goalButton != null) {
+			// the level box takes the row, the goal goes over it
+			FlowLayout over = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
+			over.horizontalAlignment(HorizontalAlignment.RIGHT);
+			over.child(goalButton);
+			panel.child(over);
+			goalButton = null;
+		}
+		if (goalButton != null) buttons.child(goalButton);
 		if (typed) {
 			buttons.child(label("§7Your level"));
 			TextBoxComponent box = UIComponents.textBox(Sizing.fixed(30));
@@ -748,6 +898,28 @@ final class ProgressionPanel {
 			body.child(heading("Your numbers"));
 			for (ProgressionList.Change c : row.changes()) body.child(kv(c.name(), "§f" + c.from() + " to " + c.to()));
 		}
+		Goal goal = Surveyor.PROGRESSION.goal();
+		if (goal != null && goal.id().equals(row.id())) savedRow(body, goal);
+	}
+
+	// coins u had when u set it, empty by default (design s9)
+	private void savedRow(FlowLayout body, Goal goal) {
+		body.child(JournalScreen.divider());
+		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
+		row.gap(6);
+		row.verticalAlignment(VerticalAlignment.CENTER);
+		LabelComponent name = label("§7Saved already");
+		name.horizontalSizing(Sizing.expand());
+		row.child(name);
+		TextBoxComponent box = UIComponents.textBox(Sizing.fixed(SAVED_BOX));
+		box.verticalSizing(Sizing.fixed(16));
+		box.setMaxLength(14);
+		String text = goal.saved() > 0 ? HudFormat.thresholdText(HudValue.Kind.COINS, goal.saved()) : "";
+		box.text(text);
+		savedBox = box;
+		savedCommitted = text;
+		row.child(box);
+		body.child(row);
 	}
 
 	private static String each(ProgressionText.Gives g) {

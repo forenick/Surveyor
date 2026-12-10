@@ -625,9 +625,9 @@ public enum HudValue {
 			case FOSSIL -> "Fossil when this shaft's layout has a fossil. Empty when it doesn't.";
 			case VERDICT -> "Mine, Skip or Your call with the gain over leaving, like the Calculator tab. Empty outside a gem shaft "
 					+ "and until the corpses show.";
-			case GOAL -> "Coins made since you set your Progression goal, plus Saved already, against its price. - without a goal.";
-			case GOAL_LEFT -> "Coins left to make for your Progression goal. - without a goal.";
-			case GOAL_TIME -> "Time shafting left for your Progression goal, at your Coins / h of your newest 5 hours. - without a goal.";
+			case GOAL -> "Coins made for your Progression goal, against its price.";
+			case GOAL_LEFT -> "Coins left for your Progression goal.";
+			case GOAL_TIME -> "Shafting time left for your Progression goal, at your Coins / h.";
 		};
 	}
 

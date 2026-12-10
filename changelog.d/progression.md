@@ -2,3 +2,6 @@
 - Stat chips on the Progression tab: what 1 point adds / h, cheapest points first
 - Right-click an upgrade to mark it as owned
 - Upgrade prices setting: Insta-buy or Buy order
+- Set an upgrade as your goal: coins made since, Saved already and time left over the list
+- Goal, Goal left and Goal time left HUD values
+- Goal reached title with its own sound

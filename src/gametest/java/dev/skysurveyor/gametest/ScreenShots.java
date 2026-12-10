@@ -328,6 +328,7 @@ public class ScreenShots implements FabricClientGameTest {
 			if (has(context, label("▼ " + fold + "…"))) click(context, label("▼ " + fold + "…"), fold);
 			context.waitTicks(3);
 		}
+		goalShots(context, scale);
 	}
 
 	private static void guideShots(ClientGameTestContext context, int scale) {
@@ -1538,6 +1539,73 @@ public class ScreenShots implements FabricClientGameTest {
 			context.takeScreenshot("calc-pad-scale" + scale);
 		}
 		context.setScreen(() -> null);
+	}
+
+	// goal (progression slice 4): set from the panel, saved already typed, strip + mark + panel
+	private static void goalShots(ClientGameTestContext context, int scale) {
+		String top = context.computeOnClient(mc -> Surveyor.PROGRESSION_ROWS.result().list().stream()
+				.filter(r -> r.priced() && r.valued().gain() > 0).map(r -> r.name()).findFirst().orElse(null));
+		if (top == null) {
+			skip("progression-goal-scale" + scale);
+			return;
+		}
+		String start = (top.length() > 10 ? top.substring(0, 10) : top) + "…";
+		click(context, label(start), "goal row");
+		context.waitTicks(5);
+		clickButton(context, "Set as goal");
+		context.waitTicks(10);
+		if (!has(context, label("Saved already"))) click(context, label(start), "goal row again");
+		context.waitTicks(5);
+		reveal(context, label("Saved already"), "saved already");
+		click(context, sibling(label("Saved already"), 1), "saved already box");
+		context.getInput().typeChars("50k");
+		context.getInput().pressKey(GLFW.GLFW_KEY_ENTER);
+		context.waitTicks(20);
+		parkCursor(context);
+		context.takeScreenshot("progression-goal-scale" + scale);
+		if (scale == 4) {
+			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+			context.waitTicks(5);
+			parkCursor(context);
+			context.takeScreenshot("progression-goal-strip-scale4");
+		}
+		// HUD w/ the three values, the editor shows example numbers
+		if (scale == 2) {
+			String before = context.computeOnClient(mc -> Surveyor.HUD.layout().toJson());
+			context.runOnClient(mc -> {
+				HudLayout layout = HudLayout.fromJson(before);
+				HudLayout.Box box = new HudLayout.Box();
+				box.id = "goal-shot";
+				box.title = "Goal";
+				box.showElsewhere = true;
+				box.anchorX = HudLayout.Anchor.MIDDLE;
+				box.anchorY = HudLayout.Anchor.MIDDLE;
+				for (HudLayout.ShowAs as : HudLayout.ShowAs.values()) {
+					HudLayout.Line line = new HudLayout.Line(HudValue.GOAL);
+					line.showAs(as);
+					box.lines.add(line);
+				}
+				box.lines.add(new HudLayout.Line(HudValue.GOAL_LEFT));
+				box.lines.add(new HudLayout.Line(HudValue.GOAL_TIME));
+				layout.boxes.add(box);
+				Surveyor.HUD.setLayout(layout);
+			});
+			context.setScreen(() -> new EditHudScreen(null, Surveyor.HUD));
+			context.waitTicks(10);
+			context.takeScreenshot("hud-goal-lines-scale2");
+			context.setScreen(() -> null);
+			context.runOnClient(mc -> Surveyor.HUD.setLayout(HudLayout.fromJson(before)));
+			context.waitTicks(5);
+		}
+		context.setScreen(() -> null);
+		String name = top;
+		context.runOnClient(mc -> Surveyor.GOAL_ALERT.show(name, System.currentTimeMillis()));
+		context.waitTicks(10);
+		context.takeScreenshot("goal-reached-scale" + scale);
+		context.runOnClient(mc -> Surveyor.PROGRESSION.clearGoal());
+		openJournal(context);
+		clickButton(context, "Progression");
+		context.waitTicks(10);
 	}
 
 	private static void pityShots(ClientGameTestContext context) {
