@@ -18,6 +18,7 @@ import dev.skysurveyor.data.FossilSpots;
 import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.detection.Shaft;
 import dev.skysurveyor.detection.ShaftEvent;
+import dev.skysurveyor.hud.HudLayout.Box;
 import dev.skysurveyor.screen.ScreenParts;
 import dev.skysurveyor.settings.EntryTitleSettings;
 
@@ -30,6 +31,9 @@ public final class EntryTitleOverlay {
 
 	private final EntryTitle title = new EntryTitle(this::look);
 	private final Supplier<EntryTitleSettings> settings;
+	// example for a moved spot, per settings
+	private EntryTitleSettings exampleFor;
+	private EntryTitle.Text example;
 
 	public EntryTitleOverlay(Supplier<EntryTitleSettings> settings) {
 		this.settings = settings;
@@ -76,7 +80,16 @@ public final class EntryTitleOverlay {
 		// still counts down behind a screen
 		EntryTitle.Text text = title.text(System.currentTimeMillis(), shown.seconds());
 		if (text == null || LiveHud.modScreenOpen()) return;
-		draw(graphics, client.font, text);
+		Box spot = Surveyor.HUD.layout().entryTitle;
+		if (spot == null) {
+			draw(graphics, client.font, text);
+			return;
+		}
+		if (shown != exampleFor) {
+			exampleFor = shown;
+			example = example(shown, false);
+		}
+		drawAt(graphics, client.font, text, example, spot);
 	}
 
 	// settings preview, made up shaft. verdictOnly = the rest greyed
@@ -116,6 +129,70 @@ public final class EntryTitleOverlay {
 			drawLine(graphics, font, line, centerX, y, lineScale, color);
 			y += (font.lineHeight + 2) * lineScale;
 		}
+	}
+
+	// moved spot: title where the example's title is, lines down from it
+	public static void drawAt(GuiGraphicsExtractor graphics, Font font, EntryTitle.Text text, EntryTitle.Text example, Box spot) {
+		int screenWidth = graphics.guiWidth();
+		int screenHeight = graphics.guiHeight();
+		HudRenderer.Bounds at = bounds(font, example, spot, screenWidth, screenHeight);
+		float room = room(screenWidth);
+		float size = spot.scale;
+		float half = width(font, text, room, size) / 2;
+		float tall = textHeight(font, text, room, size);
+		int margin = HudLayout.MARGIN;
+		// wider or taller than the example: kept on screen, up first
+		float centerX = Math.max(margin + half, Math.min(at.x() + at.width() / 2f, screenWidth - margin - half));
+		float top = Math.max(margin, Math.min(at.y(), screenHeight - margin - tall));
+		draw(graphics, font, text, centerX, top + titleRise(font, size), room, size);
+	}
+
+	// outline of the example, null spot = the middle like today
+	public static HudRenderer.Bounds bounds(Font font, EntryTitle.Text example, Box spot, int screenWidth, int screenHeight) {
+		float room = room(screenWidth);
+		float size = spot == null ? 1 : spot.scale;
+		// never 0 wide, else u cant grab it
+		int w = Math.max(8, Math.round(width(font, example, room, size)));
+		int h = Math.round(textHeight(font, example, room, size));
+		if (spot == null) return new HudRenderer.Bounds(Math.round((screenWidth - w) / 2f), Math.round(screenHeight / 2f - titleRise(font, 1)), w, h);
+		return new HudRenderer.Bounds(spot.anchorX.start(spot.offsetX, w, screenWidth), spot.anchorY.start(spot.offsetY, h, screenHeight), w, h);
+	}
+
+	private static float room(int screenWidth) {
+		return screenWidth - 2 * SIDE_GAP;
+	}
+
+	// title top above centerY, unshrunk
+	private static float titleRise(Font font, float size) {
+		return (font.lineHeight + 1) * TITLE_SCALE * size;
+	}
+
+	// widest line as drawn
+	private static float width(Font font, EntryTitle.Text text, float room, float size) {
+		int titleWidth = font.width(text.title());
+		float widest = titleWidth * fit(titleWidth, room, TITLE_SCALE * size);
+		for (String line : text.lines()) {
+			int lineWidth = font.width(line);
+			widest = Math.max(widest, lineWidth * fit(lineWidth, room, LINE_SCALE * size));
+		}
+		return widest;
+	}
+
+	// title spot to the last texts bottom, same steps as draw()
+	private static float textHeight(Font font, EntryTitle.Text text, float room, float size) {
+		float rise = titleRise(font, size);
+		if (text.lines().isEmpty()) {
+			float scale = fit(font.width(text.title()), room, TITLE_SCALE * size);
+			return rise - scale;
+		}
+		float y = 5 * size;
+		float bottom = y;
+		for (String line : text.lines()) {
+			float lineScale = fit(font.width(line), room, LINE_SCALE * size);
+			bottom = y + font.lineHeight * lineScale;
+			y += (font.lineHeight + 2) * lineScale;
+		}
+		return rise + bottom;
 	}
 
 	// preview box height, title top to last line

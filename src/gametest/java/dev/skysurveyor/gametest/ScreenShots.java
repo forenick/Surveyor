@@ -528,6 +528,41 @@ public class ScreenShots implements FabricClientGameTest {
 		context.takeScreenshot("hud-add-line-scale" + scale);
 		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
 		context.waitTicks(10);
+		titleShots(context, scale);
+	}
+
+	// alert titles dragged up left + scrolled smaller, then the alert in game there
+	private static void titleShots(ClientGameTestContext context, int scale) {
+		context.setScreen(() -> new EditHudScreen(null, Surveyor.HUD));
+		context.waitTicks(10);
+		double[] from = boxCenter(context, HudLayout.ALERTS_ID);
+		context.getInput().setCursorPos(from[0], from[1]);
+		context.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.waitTicks(2);
+		double[] to = {from[0] * 0.6, from[1] * 0.45};
+		context.getInput().setCursorPos((from[0] + to[0]) / 2, (from[1] + to[1]) / 2);
+		context.waitTicks(2);
+		context.getInput().setCursorPos(to[0], to[1]);
+		context.waitTicks(2);
+		context.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.waitTicks(2);
+		context.getInput().scroll(-3);
+		context.waitTicks(5);
+		parkCursor(context);
+		context.waitTicks(5);
+		context.takeScreenshot("hud-titles-moved-scale" + scale);
+		HudLayout.Box moved = context.computeOnClient(mc -> Surveyor.HUD.layout().alerts);
+		if (moved == null || Math.abs(moved.scale - 0.7f) > 0.01f) throw new AssertionError("Alert spot not moved + sized: " + moved);
+		if (context.computeOnClient(mc -> Surveyor.HUD.layout().entryTitle) != null) throw new AssertionError("Entry title moved too");
+		context.setScreen(() -> null);
+		context.runOnClient(mc -> Surveyor.ABILITY.showReady());
+		context.waitTicks(10);
+		context.takeScreenshot("alert-moved-scale" + scale);
+		context.runOnClient(mc -> {
+			Surveyor.HUD.layout().alerts = null;
+			Surveyor.HUD.save();
+		});
+		context.waitTicks(2);
 	}
 
 	// bug reports page: a check's help in the pane, then the fine ones opened
@@ -2659,10 +2694,17 @@ public class ScreenShots implements FabricClientGameTest {
 		place(context, null, null);
 	}
 
-	// boxes are drawn, not owo parts
-	@SuppressWarnings("unchecked")
 	private static void clickBox(ClientGameTestContext context, String id) {
-		double[] at = context.computeOnClient(mc -> {
+		double[] at = boxCenter(context, id);
+		context.getInput().setCursorPos(at[0], at[1]);
+		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		parkCursor(context);
+	}
+
+	// boxes are drawn, not owo parts. window pixels
+	@SuppressWarnings("unchecked")
+	private static double[] boxCenter(ClientGameTestContext context, String id) {
+		return context.computeOnClient(mc -> {
 			try {
 				Field field = EditHudScreen.class.getDeclaredField("drawn");
 				field.setAccessible(true);
@@ -2679,9 +2721,6 @@ public class ScreenShots implements FabricClientGameTest {
 				throw new AssertionError("Not the hud editor: " + mc.gui.screen(), e);
 			}
 		});
-		context.getInput().setCursorPos(at[0], at[1]);
-		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
-		parkCursor(context);
 	}
 
 	// x, y center, then w, h, hidden part. 0 hidden = no scroll

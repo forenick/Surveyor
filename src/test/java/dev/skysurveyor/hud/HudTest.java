@@ -1611,6 +1611,39 @@ class HudTest {
 		assertEquals(moved.toJson(), HudLayout.fromJson(moved.toJson()).toJson());
 	}
 
+	@Test
+	void titleSpotsAreOptionalAndRepaired() {
+		HudLayout plain = HudLayout.defaults();
+		assertNull(plain.alerts);
+		assertNull(plain.entryTitle);
+		String json = plain.toJson();
+		assertFalse(json.contains("\"alerts\"") || json.contains("\"entryTitle\""), "never moved = not written");
+
+		HudLayout moved = HudLayout.fromJson("{\"boxes\": [{\"id\": \"alerts\"}, {\"id\": \"entryTitle\"}], "
+				+ "\"alerts\": {\"id\": \"x\", \"anchorY\": \"END\", \"offsetY\": 40, \"scale\": 0.7, \"stickTo\": \"alerts\", \"stickSide\": \"BELOW\"}, "
+				+ "\"entryTitle\": {\"anchorX\": \"MIDDLE\", \"offsetX\": -120, \"scale\": 0.1}}");
+		assertEquals(HudLayout.ALERTS_ID, moved.alerts.id);
+		assertEquals(HudLayout.Anchor.END, moved.alerts.anchorY);
+		assertEquals(40, moved.alerts.offsetY);
+		assertEquals(0.7f, moved.alerts.scale);
+		assertNull(moved.alerts.stickTo, "titles never stick");
+		assertEquals(HudLayout.ENTRY_TITLE_ID, moved.entryTitle.id);
+		assertEquals(HudLayout.Anchor.MIDDLE, moved.entryTitle.anchorX);
+		assertEquals(-120, moved.entryTitle.offsetX);
+		assertEquals(HudLayout.MIN_SCALE, moved.entryTitle.scale);
+		assertEquals(2, moved.boxes.size());
+		for (Box box : moved.boxes) assertFalse(HudLayout.isSpot(box), "a box cant take a titles id: " + box.id);
+
+		String saved = moved.toJson();
+		// after toast, toast stays null
+		assertFalse(saved.contains("\"toast\""));
+		assertTrue(saved.indexOf("\"alerts\"") < saved.indexOf("\"entryTitle\""));
+		assertEquals(saved, HudLayout.fromJson(saved).toJson());
+		HudLayout again = HudLayout.fromJson(saved);
+		assertEquals(-120, again.entryTitle.offsetX);
+		assertEquals(40, again.alerts.offsetY);
+	}
+
 	// LiveHud only sums pbs while a drawn line reads one
 	@Test
 	void pbReadsAreNoted() {
