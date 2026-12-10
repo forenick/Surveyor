@@ -34,6 +34,7 @@ import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.money.Spend;
 import dev.skysurveyor.money.Valuer;
 import dev.skysurveyor.money.Worth;
+import dev.skysurveyor.progression.Goal;
 
 // summed on io, new entries added on the client thread
 public final class HudSums {
@@ -100,6 +101,10 @@ public final class HudSums {
 	private int pbBreaks = -1;
 	private long pbBreakAfter = -1;
 	private boolean pbPending;
+	// client thread. null = not summed for this goal yet
+	private GoalSums goalSums;
+	private List<Object> goalAt;
+	private boolean goalPending;
 	// io only. once per price or settings change
 	// null values too (no prices), so containsKey not computeIfAbsent
 	private final Map<JournalEntry, Double> nets = new IdentityHashMap<>();
@@ -276,6 +281,55 @@ public final class HudSums {
 		Map<String, PersonalBests.Result> results = new HashMap<>();
 		for (PersonalBests.Def def : list) results.put(PersonalBests.key(def), PersonalBests.best(def, all, sessions, worth));
 		return results;
+	}
+
+	// saved sessions only: coins made since setAt + coins / h (progression design s9)
+	public record GoalSums(long setAt, double made, Double perHour) {
+	}
+
+	// client thread. what was summed for setAt, null = not yet
+	public GoalSums goal(long setAt) {
+		return goalSums != null && goalSums.setAt() == setAt ? goalSums : null;
+	}
+
+	// client thread, every refresh while a goal is set
+	public void updateGoal(long setAt, int changes) {
+		if (goalPending) return;
+		List<Object> at = List.of(setAt, changes, journal.count().getAsInt(), journal.miningCount().getAsInt(), journal.breakCount().getAsInt(),
+				identity(journal.first().get()), identity(journal.firstMining().get()), breakAfter.getAsLong());
+		if (at.equals(goalAt)) return;
+		List<JournalEntry> all = journal.from().apply(0);
+		List<MiningEntry> mining = journal.miningFrom().apply(0);
+		List<BreakEntry> breaks = journal.breaks().get();
+		long after = breakAfter.getAsLong();
+		goalAt = at;
+		goalPending = true;
+		if (!submit("goal", () -> goalSums(setAt, all, mining, breaks, after, changes), (result, error) -> {
+			goalPending = false;
+			if (error == null) goalSums = result;
+		})) {
+			goalPending = false;
+			goalAt = null;
+		}
+	}
+
+	// a new journal load = new objects
+	private static int identity(Object o) {
+		return System.identityHashCode(o);
+	}
+
+	// io thread
+	private GoalSums goalSums(long setAt, List<JournalEntry> all, List<MiningEntry> mining, List<BreakEntry> breaks, long breakAfter, int changes) {
+		if (changes != valuedAt || nets.size() > all.size() || outsideNets.size() > mining.size()) {
+			nets.clear();
+			outsideNets.clear();
+			valuedAt = changes;
+		}
+		List<JournalStats.SessionSummary> sessions = JournalStats.sessions(all, mining, breaks, breakAfter);
+		Valuer fresh = money.fresh().get();
+		SessionMoney worth = new SessionMoney(Valuer.ofNets(entry -> net(fresh, entry), entry -> outsideNet(fresh, entry)), money.excluded().get(),
+				money.spend().get());
+		return new GoalSums(setAt, Goal.made(worth, sessions, setAt), Goal.perHour(worth, sessions));
 	}
 
 	// io thread, null = no prices

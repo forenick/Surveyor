@@ -98,6 +98,7 @@ public final class SettingsList {
 	public static final String PITY_ALERT = "Pity stuck alert";
 	public static final String EFFECT_ALERT = "Effect ran out alert";
 	public static final String DEPLOYABLE_ALERT = "Deployable alert";
+	public static final String GOAL_ALERT = "Goal reached alert";
 	public static final String ENTRY_TITLE = "Entry title";
 	// Edit on its row opens EntryTitleScreen
 	public static final String ENTRY_TITLE_PANEL = "entryTitle";
@@ -173,7 +174,10 @@ public final class SettingsList {
 							new Choice<>("Upgrade prices", "What the Progression tab pays for an upgrade.", List.of(
 									new Option<>(UpgradePrice.INSTA_BUY, "Insta-buy", "The lowest sell offer."),
 									new Option<>(UpgradePrice.BUY_ORDER, "Buy order", "The highest buy order.")),
-									s -> s.money().upgradePrices(), (s, v) -> s.withMoney(s.money().withUpgradePrices(v))))),
+									s -> s.money().upgradePrices(), (s, v) -> s.withMoney(s.money().withUpgradePrices(v))),
+							new Toggle(GOAL_ALERT, "A title when you've made the coins for your goal.",
+									"A title when you've made the coins for your goal.",
+									s -> s.mining().isGoalAlert(), (s, v) -> s.withMining(s.mining().withGoalAlert(v))))),
 					new Section("Old shafts", List.of(
 							new Choice<>("Prices for old shafts",
 									"Which prices your past shafts count at.", List.of(
@@ -366,7 +370,7 @@ public final class SettingsList {
 	}
 
 	public enum Preview {
-		TOAST, TITLE, WAYPOINT, CORPSE, PITY, EFFECT, DEPLOYABLE, HOLD, SWAP, READY, LOOKS, PORTAL
+		TOAST, TITLE, WAYPOINT, CORPSE, PITY, EFFECT, DEPLOYABLE, HOLD, SWAP, READY, LOOKS, PORTAL, GOAL
 	}
 
 	// listed ones only, pbs stay. game logs too, else the next start deletes the ones u kept
@@ -448,6 +452,7 @@ public final class SettingsList {
 			case SWAP_DRILL -> Preview.SWAP;
 			case EFFECT_ALERT -> Preview.EFFECT;
 			case DEPLOYABLE_ALERT -> Preview.DEPLOYABLE;
+			case GOAL_ALERT -> Preview.GOAL;
 			case "Christmas look", "Style", "Colour", "Falling snow", "Snowman moves", "Opacity", "HUD boxes", "Scoreboard" -> Preview.LOOKS;
 			default -> null;
 		};

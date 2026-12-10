@@ -3,13 +3,20 @@ package dev.skysurveyor.settings;
 import dev.skysurveyor.sound.AlertSound;
 
 // "sounds" in config.json since 0.29.0-alpha.3, names never rename. pick = none, a built-in id or file:<name>.ogg,
-// an unknown one stays in the file and plays the default. volume 0 to 100. swapDrill since 0.30.0-alpha.4
+// an unknown one stays in the file and plays the default. volume 0 to 100. swapDrill since 0.30.0-alpha.4, goal progression slice 4
 public record SoundSettings(String ready, Integer readyVolume, String hold, Integer holdVolume, String pity, Integer pityVolume,
-		String effect, Integer effectVolume, String deployable, Integer deployableVolume, String swapDrill, Integer swapDrillVolume) {
+		String effect, Integer effectVolume, String deployable, Integer deployableVolume, String swapDrill, Integer swapDrillVolume, String goal,
+		Integer goalVolume) {
 	public static final SoundSettings DEFAULTS = new SoundSettings(AlertSound.READY.fallback().id(), AlertSound.DEFAULT_VOLUME,
 			AlertSound.HOLD.fallback().id(), AlertSound.DEFAULT_VOLUME, AlertSound.PITY.fallback().id(), AlertSound.DEFAULT_VOLUME,
 			AlertSound.EFFECT.fallback().id(), AlertSound.DEFAULT_VOLUME, AlertSound.DEPLOYABLE.fallback().id(), AlertSound.DEFAULT_VOLUME,
-			AlertSound.SWAP_DRILL.fallback().id(), AlertSound.DEFAULT_VOLUME);
+			AlertSound.SWAP_DRILL.fallback().id(), AlertSound.DEFAULT_VOLUME, AlertSound.GOAL.fallback().id(), AlertSound.DEFAULT_VOLUME);
+
+	public SoundSettings(String ready, Integer readyVolume, String hold, Integer holdVolume, String pity, Integer pityVolume, String effect,
+			Integer effectVolume, String deployable, Integer deployableVolume, String swapDrill, Integer swapDrillVolume) {
+		this(ready, readyVolume, hold, holdVolume, pity, pityVolume, effect, effectVolume, deployable, deployableVolume, swapDrill, swapDrillVolume, null,
+				null);
+	}
 
 	// missing = default
 	public SoundSettings repaired() {
@@ -18,7 +25,8 @@ public record SoundSettings(String ready, Integer readyVolume, String hold, Inte
 				holdVolume == null ? d.holdVolume : holdVolume, pity == null ? d.pity : pity, pityVolume == null ? d.pityVolume : pityVolume,
 				effect == null ? d.effect : effect, effectVolume == null ? d.effectVolume : effectVolume,
 				deployable == null ? d.deployable : deployable, deployableVolume == null ? d.deployableVolume : deployableVolume,
-				swapDrill == null ? d.swapDrill : swapDrill, swapDrillVolume == null ? d.swapDrillVolume : swapDrillVolume);
+				swapDrill == null ? d.swapDrill : swapDrill, swapDrillVolume == null ? d.swapDrillVolume : swapDrillVolume,
+				goal == null ? d.goal : goal, goalVolume == null ? d.goalVolume : goalVolume);
 	}
 
 	public String pick(AlertSound sound) {
@@ -29,6 +37,7 @@ public record SoundSettings(String ready, Integer readyVolume, String hold, Inte
 			case EFFECT -> effect;
 			case DEPLOYABLE -> deployable;
 			case SWAP_DRILL -> swapDrill;
+			case GOAL -> goal;
 		};
 	}
 
@@ -41,6 +50,7 @@ public record SoundSettings(String ready, Integer readyVolume, String hold, Inte
 			case EFFECT -> effectVolume;
 			case DEPLOYABLE -> deployableVolume;
 			case SWAP_DRILL -> swapDrillVolume;
+			case GOAL -> goalVolume;
 		};
 		return Math.clamp(volume, 0, 100);
 	}
@@ -49,13 +59,13 @@ public record SoundSettings(String ready, Integer readyVolume, String hold, Inte
 		return new SoundSettings(sound == AlertSound.READY ? pick : ready, readyVolume, sound == AlertSound.HOLD ? pick : hold, holdVolume,
 				sound == AlertSound.PITY ? pick : pity, pityVolume, sound == AlertSound.EFFECT ? pick : effect, effectVolume,
 				sound == AlertSound.DEPLOYABLE ? pick : deployable, deployableVolume, sound == AlertSound.SWAP_DRILL ? pick : swapDrill,
-				swapDrillVolume);
+				swapDrillVolume, sound == AlertSound.GOAL ? pick : goal, goalVolume);
 	}
 
 	public SoundSettings withVolume(AlertSound sound, int volume) {
 		return new SoundSettings(ready, sound == AlertSound.READY ? volume : readyVolume, hold, sound == AlertSound.HOLD ? volume : holdVolume,
 				pity, sound == AlertSound.PITY ? volume : pityVolume, effect, sound == AlertSound.EFFECT ? volume : effectVolume, deployable,
 				sound == AlertSound.DEPLOYABLE ? volume : deployableVolume, swapDrill,
-				sound == AlertSound.SWAP_DRILL ? volume : swapDrillVolume);
+				sound == AlertSound.SWAP_DRILL ? volume : swapDrillVolume, goal, sound == AlertSound.GOAL ? volume : goalVolume);
 	}
 }

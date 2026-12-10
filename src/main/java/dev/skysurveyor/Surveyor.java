@@ -74,6 +74,7 @@ import dev.skysurveyor.mining.LivePityStall;
 import dev.skysurveyor.mining.LiveSwapDrill;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.portal.LivePortal;
+import dev.skysurveyor.progression.LiveGoalAlert;
 import dev.skysurveyor.progression.LiveProgression;
 import dev.skysurveyor.progression.Owned;
 import dev.skysurveyor.progression.ProgressionList;
@@ -158,6 +159,8 @@ public class Surveyor implements ClientModInitializer {
 	public static final LiveGear GEAR = new LiveGear();
 	public static final LiveProgression PROGRESSION = new LiveProgression(Surveyor::gearPlace, RECORDER::onGearSeen);
 	public static final ProgressionRows PROGRESSION_ROWS = new ProgressionRows(task -> Minecraft.getInstance().execute(task));
+	public static final LiveGoalAlert GOAL_ALERT = new LiveGoalAlert(HUD::goal, LiveHud::modScreenOpen, () -> SETTINGS.get().mining().isGoalAlert(),
+			ALERT_TITLE);
 	public static final ErrorNotice ERROR_NOTICE = new ErrorNotice();
 	// set on the io thread at start, null = no crash last time
 	public static volatile CrashPickup.Crash lastCrash;
@@ -245,6 +248,7 @@ public class Surveyor implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("ability tick", () -> ABILITY.onTick(client)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("pity stall tick", () -> PITY_STALL.onTick(client)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("hud tick", () -> HUD.onTick(client)));
+		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("goal alert tick", () -> GOAL_ALERT.onTick(client, PROGRESSION, PROGRESSION_ROWS)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("auto record", () -> AUTO_RECORD.onTick(client)));
 		SETTINGS.onChange((before, after) -> Guard.run("recorder settings", () -> RECORDER.onSettings(after)));
 		SETTINGS.onChange((before, after) -> Guard.run("settings log", () -> {

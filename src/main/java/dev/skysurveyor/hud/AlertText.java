@@ -13,7 +13,9 @@ public enum AlertText {
 	DEPLOYABLE_OUT("deployable_out", SettingsList.DEPLOYABLE_ALERT, "Ran out", "&c{deployable} ran out", "", "{deployable}"),
 	DEPLOYABLE_NONE("deployable_none", SettingsList.DEPLOYABLE_ALERT, "None out", "&cNo {deployable}", "&7None active in this shaft",
 			"{deployable}"),
-	SWAP_DRILL("swap_drill", SettingsList.SWAP_DRILL, "", "&bSwap drill", "&7{cold} Cold", "{cold}");
+	SWAP_DRILL("swap_drill", SettingsList.SWAP_DRILL, "", "&bSwap drill", "&7{cold} Cold", "{cold}"),
+	// mockup progression-v2 hud-reached
+	GOAL("goal", SettingsList.GOAL_ALERT, "", "&6Goal reached", "&f{upgrade}", "{upgrade}");
 
 	private final String id;
 	private final String setting;
