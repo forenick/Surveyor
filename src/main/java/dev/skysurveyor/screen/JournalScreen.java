@@ -1742,19 +1742,22 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		boolean ironman = settings.isIronman();
 		for (Part part : Part.values()) {
 			List<Line> lines = value.lines().stream().filter(l -> l.part() == part)
-					.sorted(Comparator.comparing((Line l) -> l.coins() == null).thenComparing(l -> l.coins() == null ? 0 : -Math.abs(l.coins())))
+					.sorted(Comparator.comparing((Line l) -> !l.counted()).thenComparing(l -> l.coins() == null)
+							.thenComparing(l -> l.coins() == null ? 0 : -Math.abs(l.coins())))
 					.toList();
 			if (lines.isEmpty()) continue;
 			boolean used = PriceRules.free(settings, part);
-			boolean priced = lines.stream().anyMatch(l -> l.coins() != null);
+			boolean priced = lines.stream().anyMatch(l -> l.counted() && l.coins() != null);
+			boolean counted = lines.stream().anyMatch(Line::counted);
 			List<Component> tooltip = new ArrayList<>();
 			tooltip.add(Component.literal("§f" + part.displayName()));
 			for (Line line : lines) {
 				tooltip.add(Component.literal(ItemNames.current().styled(line.item(), CoinBreakdown.count(line.part(), line.item(), line.count())) + "  "
-						+ (used ? "§8used" : line.coins() == null ? CoinBreakdown.noPrice(ironman) : CoinBreakdown.coins(line.coins()))));
+						+ (used ? "§8used" : !line.counted() ? "§8not counted" : line.coins() == null ? CoinBreakdown.noPrice(ironman)
+								: CoinBreakdown.coins(line.coins()))));
 			}
 			String total = used ? "§7" + Math.round(lines.stream().mapToDouble(Line::count).sum()) + " used"
-					: priced ? CoinBreakdown.coins(value.total(part)) : CoinBreakdown.noPrice(ironman);
+					: !counted ? "§8not counted" : priced ? CoinBreakdown.coins(value.total(part)) : CoinBreakdown.noPrice(ironman);
 			FlowLayout row = tipRow(part.displayName(), total, tooltip);
 			// indented = breakdown of the net above
 			row.margins(Insets.left(INDENT));

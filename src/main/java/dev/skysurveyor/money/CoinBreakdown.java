@@ -2,6 +2,7 @@ package dev.skysurveyor.money;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -71,6 +72,7 @@ public final class CoinBreakdown {
 			lines.add("§fOutside shafts " + coinsOrNoPrice(money.outside(), money.ironman()));
 			if (detailed) addRows(lines, outsideRows(money), items, "  ", true, money.ironman());
 		}
+		if (detailed) addNotCounted(lines, List.of(money.items(), money.outsideItems()), items);
 		gap(lines);
 		double income = money.income();
 		double costs = money.costs();
@@ -106,10 +108,21 @@ public final class CoinBreakdown {
 	}
 
 	public static String sellName(MoneySettings settings) {
-		return switch (settings.sellPrice()) {
+		return sellName(ItemRules.Sell.of(settings.sellPrice()));
+	}
+
+	// a parts own pick, else Sell price
+	public static String sellName(MoneySettings settings, Part part) {
+		ItemRules.Sell own = settings.rules().sell(part, null);
+		return own == null ? sellName(settings) : sellName(own);
+	}
+
+	public static String sellName(ItemRules.Sell sell) {
+		return switch (sell) {
 			case INSTA_SELL -> "insta-sell";
 			case SELL_OFFER -> "sell offer";
 			case BEST -> "insta-sell or NPC";
+			case NPC -> "NPC";
 		};
 	}
 
@@ -127,6 +140,7 @@ public final class CoinBreakdown {
 		return fit(MOST_ITEMS * 2, maxHeight, items -> {
 			List<String> lines = new ArrayList<>();
 			outsidePart(lines, money, null, items);
+			addNotCounted(lines, List.of(money.outsideItems()), items);
 			lines.add("");
 			lines.add("§8Mined in the Dwarven Mines, not in a shaft");
 			return lines;
@@ -154,7 +168,8 @@ public final class CoinBreakdown {
 		List<Part> parts = new ArrayList<>();
 		for (Part part : Part.values()) {
 			Map<String, ItemCoins> partItems = money.items().getOrDefault(part, Map.of());
-			if (partItems.isEmpty()) continue;
+			// only not counted = not a source
+			if (partItems.values().stream().noneMatch(ItemCoins::counted)) continue;
 			Double total = money.parts().get(part);
 			if (total != null && Math.round(total) == 0 && partItems.values().stream().allMatch(i -> i.coins() != null)) continue;
 			parts.add(part);
@@ -201,6 +216,7 @@ public final class CoinBreakdown {
 			lines.add("§fConsumables " + coinsOrNoPrice(money.spentCoins(), money.ironman()));
 			addRows(lines, spentRows(money), items, "  ", true, money.ironman());
 		}
+		addNotCounted(lines, List.of(money.items(), money.outsideItems()), items);
 		gap(lines);
 		if (Math.round(costs) != 0) {
 			lines.add("§7Earned " + coins(income));
@@ -315,7 +331,8 @@ public final class CoinBreakdown {
 					.forEach(e -> {
 						ItemCoins priced = corpse == null ? null : corpse.items().get(e.getKey());
 						rows.add(new Row("§b" + chance(e.getValue().chance(drops.corpses())) + " "
-								+ ItemNames.current().styled(e.getKey(), Format.number(e.getValue().count())), priced == null ? null : priced.coins()));
+								+ ItemNames.current().styled(e.getKey(), Format.number(e.getValue().count())), priced == null ? null : priced.coins(),
+								priced == null || priced.counted()));
 					});
 			addRows(lines, rows, items, "", corpse != null, ironman);
 		}
@@ -356,13 +373,46 @@ public final class CoinBreakdown {
 		return percent >= 9.95 ? Math.round(percent) + "%" : String.format(Locale.ROOT, "%.1f%%", percent);
 	}
 
-	private record Row(String text, Double coins) {
+	// not counted = item rules, last + greyed
+	private record Row(String text, Double coins, boolean counted) {
+		Row(String text, Double coins) {
+			this(text, coins, true);
+		}
 	}
 
+	// counted only, the rest is addNotCounted
 	private static List<Row> itemRows(Part part, Map<String, ItemCoins> items) {
 		List<Row> rows = new ArrayList<>();
-		items.forEach((item, coins) -> rows.add(new Row(ItemNames.current().styled(item, count(part, item, coins.count())), coins.coins())));
+		items.forEach((item, coins) -> {
+			if (coins.counted()) rows.add(new Row(ItemNames.current().styled(item, count(part, item, coins.count())), coins.coins()));
+		});
 		return rows;
+	}
+
+	// "Glossy Gemstone x12 not counted", merged over parts. items 0 = none
+	private static void addNotCounted(List<String> lines, List<Map<Part, Map<String, ItemCoins>>> from, int items) {
+		if (items == 0) return;
+		Map<String, Double> counts = new LinkedHashMap<>();
+		Map<String, Part> parts = new LinkedHashMap<>();
+		for (Map<Part, Map<String, ItemCoins>> byPart : from) {
+			byPart.forEach((part, partItems) -> partItems.forEach((item, coins) -> {
+				if (coins.counted()) return;
+				counts.merge(item, coins.count(), Double::sum);
+				parts.putIfAbsent(item, part);
+			}));
+		}
+		if (counts.isEmpty()) return;
+		gap(lines);
+		List<String> names = counts.keySet().stream().sorted().toList();
+		int shown = names.size() <= items + 1 ? names.size() : items;
+		for (String item : names.subList(0, shown)) {
+			lines.add(notCounted(item + " x" + count(parts.get(item), item, counts.get(item))));
+		}
+		if (shown < names.size()) lines.add(notCounted((names.size() - shown) + " more"));
+	}
+
+	public static String notCounted(String text) {
+		return "§8" + text + " not counted";
 	}
 
 	private static List<Row> spentRows(MoneyStats money) {
@@ -389,12 +439,12 @@ public final class CoinBreakdown {
 	// biggest first, unpriced last
 	private static void addRows(List<String> lines, List<Row> rows, int items, String indent, boolean withCoins, boolean ironman) {
 		if (items == 0) return;
-		List<Row> sorted = rows.stream().sorted(Comparator.comparing((Row r) -> r.coins() == null)
+		List<Row> sorted = rows.stream().sorted(Comparator.comparing((Row r) -> !r.counted()).thenComparing(r -> r.coins() == null)
 				.thenComparing(r -> r.coins() == null ? 0 : -Math.abs(r.coins()))).toList();
 		// "1 more" takes the same room lol
 		int shown = sorted.size() <= items + 1 ? sorted.size() : items;
 		for (Row row : sorted.subList(0, shown)) {
-			String coins = !withCoins ? "" : " " + coinsOrNoPrice(row.coins(), ironman);
+			String coins = !withCoins ? "" : " " + (row.counted() ? coinsOrNoPrice(row.coins(), ironman) : "§8not counted");
 			lines.add(indent + "§7" + row.text() + coins);
 		}
 		if (shown == sorted.size()) return;

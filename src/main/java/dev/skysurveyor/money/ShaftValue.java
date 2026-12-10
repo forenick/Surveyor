@@ -57,8 +57,15 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses) {
 
 	}
 
-	// coins null = no price, costs negative
-	public record Line(Part part, String item, double count, Double coins) {
+	// coins null = no price, costs negative. not counted = 0 coins (item rules)
+	public record Line(Part part, String item, double count, Double coins, boolean counted) {
+		public Line(Part part, String item, double count, Double coins) {
+			this(part, item, count, coins, true);
+		}
+
+		static Line notCounted(Part part, String item, double count) {
+			return new Line(part, item, count, 0.0, false);
+		}
 	}
 
 	// key negative, unpriced = items w/o price (as 0)
@@ -70,6 +77,11 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses) {
 
 	public interface Prices {
 		ItemPrice get(String id);
+
+		// todays w/o the saved ones, for a missing npc price
+		default ItemPrice today(String id) {
+			return get(id);
+		}
 	}
 
 	public double total(Part part) {
@@ -91,9 +103,17 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses) {
 	// saved first, todays for the rest
 	public static Prices layered(Map<String, ItemPrice> saved, Prices today) {
 		if (saved == null || saved.isEmpty()) return today;
-		return id -> {
-			ItemPrice price = saved.get(id);
-			return price != null ? price : today.get(id);
+		return new Prices() {
+			@Override
+			public ItemPrice get(String id) {
+				ItemPrice price = saved.get(id);
+				return price != null ? price : today.get(id);
+			}
+
+			@Override
+			public ItemPrice today(String id) {
+				return today.today(id);
+			}
 		};
 	}
 
@@ -109,9 +129,10 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses) {
 		Ladder ladder = metal == null ? null : metal.ladder();
 		if (ladder != null) {
 			int tier = settings.metalTierUsed().tier();
+			String name = ladder.name(tier, null);
 			Double perRaw = v.metalPerRaw(ladder);
-			lines.add(new Line(Part.MINED_METAL, ladder.name(tier, null), metal.in(tier),
-					perRaw == null ? null : perRaw * metal.in(MetalYield.RAW)));
+			lines.add(!v.counts(Part.MINED_METAL, v.ruleKey(name)) ? Line.notCounted(Part.MINED_METAL, name, metal.in(tier))
+					: new Line(Part.MINED_METAL, name, metal.in(tier), perRaw == null ? null : perRaw * metal.in(MetalYield.RAW)));
 		} else if (metal != null) {
 			metal.items().forEach((item, count) -> lines.add(line(v, Part.MINED_METAL, item, count)));
 		}
@@ -149,8 +170,9 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses) {
 
 		long essence = entry.fossilEssence();
 		if (essence > 0) {
-			Double each = v.sell(FOSSIL_ESSENCE_ID);
-			lines.add(new Line(Part.FOSSIL, FossilYield.ITEM, essence, each == null ? null : each * essence));
+			Double each = v.sell(Part.FOSSIL, FOSSIL_ESSENCE_ID);
+			lines.add(!v.counts(Part.FOSSIL, FOSSIL_ESSENCE_ID) ? Line.notCounted(Part.FOSSIL, FossilYield.ITEM, essence)
+					: new Line(Part.FOSSIL, FossilYield.ITEM, essence, each == null ? null : each * essence));
 		}
 
 		if (entry.crystals() != null) {
@@ -172,9 +194,10 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses) {
 		return new ShaftValue(List.copyOf(lines), List.copyOf(corpses));
 	}
 
-	// every gem + metal tier, so settings can change later
-	public static Map<String, ItemPrice> snapshot(JournalEntry entry, Prices prices, MoneySettings settings, ItemIds ids,
+	// every gem + metal tier, so settings can change later. no item rules, a not counted id still gets saved
+	public static Map<String, ItemPrice> snapshot(JournalEntry entry, Prices prices, MoneySettings money, ItemIds ids,
 			TextPatterns patterns) {
+		MoneySettings settings = money.withItemRules(null);
 		return snapshot(prices, (recording, used) -> {
 			for (GemTier tier : GemTier.values()) {
 				for (OwnMetal own : OwnMetal.values()) {
@@ -225,9 +248,11 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses) {
 	// fine (or flawless) as one line, per the setting
 	static Line minedGem(PriceRules v, MoneySettings settings, String gem, double fine) {
 		boolean flawless = !settings.isIronman() && settings.gemTier() == GemTier.FLAWLESS;
-		Double perFine = v.gemPerFine(gem);
-		return new Line(Part.MINED, (flawless ? FLAWLESS : FINE) + gem + GEMSTONE, flawless ? fine / GemYield.RECIPE : fine,
-				perFine == null ? null : perFine * fine);
+		String name = (flawless ? FLAWLESS : FINE) + gem + GEMSTONE;
+		double count = flawless ? fine / GemYield.RECIPE : fine;
+		if (!v.counts(Part.MINED, ItemRules.gem(gem))) return Line.notCounted(Part.MINED, name, count);
+		Double perFine = v.gemPerFine(Part.MINED, gem);
+		return new Line(Part.MINED, name, count, perFine == null ? null : perFine * fine);
 	}
 
 	// null = not one
@@ -247,7 +272,8 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses) {
 	}
 
 	private static Line line(PriceRules v, Part part, String item, long count) {
-		Double each = v.each(item);
+		if (!v.counts(part, v.ruleKey(item))) return Line.notCounted(part, item, count);
+		Double each = v.each(part, item);
 		return new Line(part, item, count, each == null ? null : each * count);
 	}
 }

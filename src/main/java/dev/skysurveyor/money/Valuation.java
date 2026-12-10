@@ -46,7 +46,8 @@ public record Valuation(ShaftValue.Prices today, MoneySettings settings, ItemIds
 
 	// null = no tax line. w/o tax bazaar can beat npc, no honest tax line then
 	static MoneySettings untaxedSettings(MoneySettings settings) {
-		return settings.isIronman() || settings.bazaarTax() == 0 || settings.sellPrice() == SellPrice.BEST ? null : settings.withBazaarTax(0);
+		boolean best = settings.sellPrice() == SellPrice.BEST || settings.rules().picks(ItemRules.Sell.BEST);
+		return settings.isIronman() || settings.bazaarTax() == 0 || best ? null : settings.withBazaarTax(0);
 	}
 
 	ShaftValue.Prices prices(Map<String, ItemPrice> saved) {

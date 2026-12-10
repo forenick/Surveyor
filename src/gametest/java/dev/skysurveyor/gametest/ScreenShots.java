@@ -75,6 +75,8 @@ import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.ToastText;
 import dev.skysurveyor.looks.LiveLooks;
+import dev.skysurveyor.money.ItemRules;
+import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.recorder.MarkKey;
 import dev.skysurveyor.screen.EntryTitleScreen;
 import dev.skysurveyor.screen.HoverFlow;
@@ -1173,6 +1175,15 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(5);
 		shot(context, "session-coins-shift-scale2");
 		context.getInput().releaseShift();
+		// item rules (0.31 s4): not counted greyed at the end, then none again
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withMoney(s.money().withItemRules(ItemRules.NONE
+				.withCount(ItemRules.part(ShaftValue.Part.SCRAP), false).withCount(ItemRules.gem("Amethyst"), false)))));
+		context.waitTicks(10);
+		hover(context, label("Shafts / h"), "card Shafts / h line");
+		hover(context, lastLabel("Coins"), "card Coins line");
+		shot(context, "session-coins-not-counted-scale2");
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withMoney(s.money().withItemRules(ItemRules.NONE))));
+		context.waitTicks(10);
 		hover(context, label("Shafts / h"), "card Shafts / h line");
 		shot(context, "session-rate-tip-scale2");
 		maybeHover(context, label("Efficiency"), "session-card-efficiency-tip-scale2");
