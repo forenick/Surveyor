@@ -1,0 +1,151 @@
+package dev.skysurveyor.progression;
+
+import java.math.BigDecimal;
+import java.math.MathContext;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+import dev.skysurveyor.util.Format;
+
+// what the tab prints (design s10, mockup progression-v2). legacy § colours, no minecraft
+public final class ProgressionText {
+	public static final String GOLD = "§6";
+	public static final String GAIN = "§a";
+	public static final String LOSS = "§c";
+	public static final String NONE = "§8-";
+	// display choice (design s10)
+	public static final double MAX_HOURS = 1000;
+
+	// name, colour. colours from the Stats widget (logs 12-10: speed + fortune §6, pristine §5, cold res §b, spread §e)
+	// ability ones green as in the mockup, no game source. shaft + corpse chance + cold saved have none, plain white
+	private static final Map<String, String[]> STATS = new LinkedHashMap<>();
+
+	static {
+		STATS.put("pristine", new String[] {"Pristine", "§5"});
+		STATS.put("mining_fortune", new String[] {"Mining Fortune", GOLD});
+		STATS.put("gemstone_fortune", new String[] {"Gemstone Fortune", GOLD});
+		STATS.put("fortune_per_cold", new String[] {"Mining Fortune per Cold", GOLD});
+		STATS.put("mining_speed", new String[] {"Mining Speed", GOLD});
+		STATS.put("gem_speed", new String[] {"Mining Speed on gems", GOLD});
+		STATS.put("gemstone_spread", new String[] {"Gemstone Spread", "§e"});
+		STATS.put("cold_resistance", new String[] {"Cold Resistance", "§b"});
+		STATS.put("cold_saved", new String[] {"Cold from mobs saved", "§f"});
+		STATS.put("msb_level", new String[] {"Ability level", GAIN});
+		STATS.put("cooldown_reduction", new String[] {"Ability cooldown", GAIN});
+		STATS.put("shaft_chance", new String[] {"Shaft chance", "§f"});
+		STATS.put("extra_corpse_chance", new String[] {"Extra corpse chance", "§f"});
+	}
+
+	// skyblock rarity colours (lore rarity lines, logs 12-10)
+	private static final Map<String, String> RARITY = Map.of("COMMON", "§f", "UNCOMMON", "§a", "RARE", "§9", "EPIC", "§5", "LEGENDARY", "§6", "MYTHIC",
+			"§d", "DIVINE", "§b", "SPECIAL", "§c", "VERY_SPECIAL", "§c");
+
+	private ProgressionText() {
+	}
+
+	// 2 digits: 2.3M, 610k, 7k, 0.8k
+	public static String two(double coins) {
+		double a = Math.abs(coins);
+		if (a >= 999_500) return digits(a / 1e6) + "M";
+		if (a >= 999.5) return digits(a / 1e3) + "k";
+		return String.format(Locale.ROOT, "%.1fk", a / 1e3);
+	}
+
+	private static String digits(double x) {
+		return new BigDecimal(x).round(new MathContext(2)).stripTrailingZeros().toPlainString();
+	}
+
+	// 170k, 16.5M, 211.8M
+	public static String price(double coins) {
+		if (coins >= 999_950_000) return Format.decimal(coins / 1e9) + "B";
+		if (coins >= 999_500) return Format.decimal(coins / 1e6) + "M";
+		if (coins >= 999.5) return Math.round(coins / 1e3) + "k";
+		return Long.toString(Math.round(coins));
+	}
+
+	public static String priceText(Double coins) {
+		return coins == null ? NONE : GOLD + price(coins);
+	}
+
+	// +2.3M green, -190k red
+	public static String gain(double coins) {
+		return (coins < 0 ? LOSS + "-" : GAIN + "+") + two(coins);
+	}
+
+	public static String perMillion(Valued v) {
+		return v.perMillion() == null || v.gain() <= 0 ? NONE : GAIN + "+" + two(v.perMillion());
+	}
+
+	public static String payback(Valued v) {
+		// payback is in hours of shafting already
+		return v.payback() == null ? NONE : "§f" + hours(v.payback());
+	}
+
+	// mod time at 2 digits: 17m, 8h 10m, 18h, 160h, 1,000h+ (design s10)
+	public static String hours(double h) {
+		if (h >= MAX_HOURS) return "1,000h+";
+		if (h < 1) return Math.max(1, Math.round(h * 60)) + "m";
+		if (h < 10) {
+			long m = Math.round(h * 6) * 10;
+			return m % 60 == 0 ? m / 60 + "h" : m / 60 + "h " + m % 60 + "m";
+		}
+		return digits(h) + "h";
+	}
+
+	// a points price: 8.3M, 59k
+	public static String each(double coins) {
+		if (coins >= 999_950) return Format.decimal(coins / 1e6) + "M";
+		if (coins >= 999.5) return digits(coins / 1e3) + "k";
+		return Long.toString(Math.round(coins));
+	}
+
+	// 2, 0.1, 1.7
+	public static String points(double x) {
+		double a = Math.abs(x);
+		if (Math.abs(a - Math.rint(a)) < 1e-9) return Long.toString(Math.round(a));
+		return new BigDecimal(a).round(new MathContext(2)).stripTrailingZeros().toPlainString();
+	}
+
+	public static String statName(String stat) {
+		String[] s = STATS.get(stat);
+		return s == null ? stat : s[0];
+	}
+
+	public static String statColour(String stat) {
+		String[] s = STATS.get(stat);
+		return s == null ? "§f" : s[1];
+	}
+
+	// +2 Pristine, -4% Ability cooldown, in the stats colour
+	public static String stat(String stat, double points) {
+		String colour = statColour(stat);
+		if (stat.equals("cooldown_reduction")) return colour + (points > 0 ? "-" : "+") + points(points) + "% " + statName(stat);
+		String unit = stat.equals("shaft_chance") || stat.equals("extra_corpse_chance") || stat.equals("cold_saved") ? "%" : "";
+		return colour + (points < 0 ? "-" : "+") + points(points) + unit + " " + statName(stat);
+	}
+
+	// the points a stat adds, its part of the gain, biggest gain first
+	public record Gives(String stat, double points, double gain, Double pointPrice) {
+	}
+
+	public static List<Gives> gives(Valued v) {
+		List<Gives> out = new ArrayList<>();
+		for (Valued.StatPart p : v.parts()) out.add(new Gives(p.stat(), p.points(), p.gain(), p.pointPrice()));
+		out.sort(Comparator.comparingDouble((Gives g) -> Math.abs(g.gain())).reversed());
+		return out;
+	}
+
+	public static String rarity(String tier) {
+		String c = tier == null ? null : RARITY.get(tier);
+		return c == null ? "§f" : c;
+	}
+
+	// a chips name, in its first stats colour
+	public static String chipColour(ProgressionList.Chip chip) {
+		return statColour(chip.stats().getFirst());
+	}
+}

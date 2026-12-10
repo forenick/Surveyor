@@ -1,0 +1,4 @@
+- Progression tab: the mining upgrades you don't have, most coins / h per coin spent first
+- Stat chips on the Progression tab: what 1 point adds / h, cheapest points first
+- Right-click an upgrade to mark it as owned
+- Upgrade prices setting: Insta-buy or Buy order

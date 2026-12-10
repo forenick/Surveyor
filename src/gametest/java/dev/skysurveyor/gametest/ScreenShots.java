@@ -75,6 +75,7 @@ import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.ToastText;
 import dev.skysurveyor.looks.LiveLooks;
+import dev.skysurveyor.progression.ProgressionRows;
 import dev.skysurveyor.recorder.MarkKey;
 import dev.skysurveyor.screen.EntryTitleScreen;
 import dev.skysurveyor.screen.HoverFlow;
@@ -97,7 +98,7 @@ public class ScreenShots implements FabricClientGameTest {
 	// 1080p at scale 2, 3, 4 (nick's rule)
 	// -Pshots=settings,hud: only those groups, unset = all
 	private static final List<String> GROUPS = List.of("journal", "stats", "guide", "settings", "hud", "overlays", "badges", "report", "controls",
-			"looks", "portal");
+			"looks", "portal", "progression");
 	private static final Set<String> SHOTS = groups();
 	// -Pscales=2: only those gui scales
 	private static final int[] SCALES = scales();
@@ -189,6 +190,7 @@ public class ScreenShots implements FabricClientGameTest {
 
 				if (wants("stats")) statsShots(context, scale);
 				if (wants("guide")) guideShots(context, scale);
+				if (wants("progression")) progressionShots(context, scale);
 				if (wants("settings")) settingsShots(context, scale);
 				if (wants("hud")) hudShots(context, scale);
 				if (wants("looks")) looksShots(context, world, scale);
@@ -275,6 +277,57 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(5);
 		click(context, button("Done"), "Done");
 		context.waitTicks(10);
+	}
+
+	// seed gear (progression.json) + seed prices: list, a forged row, by stat, the folds
+	private static void progressionShots(ClientGameTestContext context, int scale) {
+		openJournal(context);
+		clickButton(context, "Progression");
+		// built off thread
+		for (int i = 0; i < 60 && !context.computeOnClient(mc -> Surveyor.PROGRESSION_ROWS.state() == ProgressionRows.State.READY); i++) {
+			context.waitTicks(5);
+		}
+		context.waitTicks(10);
+		parkCursor(context);
+		context.takeScreenshot("progression-scale" + scale);
+		if (has(context, label("Blue Cheese Goblin Omelette…"))) {
+			click(context, label("Blue Cheese Goblin Omelette…"), "forged row");
+			context.waitTicks(5);
+			parkCursor(context);
+			context.takeScreenshot("progression-forged-scale" + scale);
+			// scale 4: over the list, esc closes it. elsewhere esc would close the journal
+			if (scale == 4) {
+				context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+				context.waitTicks(5);
+			}
+		} else {
+			skip("progression-forged-scale" + scale);
+		}
+		if (has(context, label("Pristine…"))) {
+			click(context, label("Pristine…"), "pristine chip");
+			context.waitTicks(5);
+			parkCursor(context);
+			context.takeScreenshot("progression-stat-scale" + scale);
+			click(context, label("All"), "all chip");
+			context.waitTicks(5);
+		} else {
+			skip("progression-stat-scale" + scale);
+		}
+		List<String> folds = List.of("Not worth it", "Not seen yet", "Owned");
+		for (String fold : folds) {
+			if (has(context, label("▶ " + fold + "…"))) click(context, label("▶ " + fold + "…"), fold);
+			context.waitTicks(3);
+		}
+		if (has(context, label("▼ Not seen yet…"))) click(context, child(up(label("▼ Not seen yet…"), 1), 1), "info icon");
+		context.waitTicks(5);
+		parkCursor(context);
+		context.takeScreenshot("progression-folds-scale" + scale);
+		// folds + info stay open for the game, close them for the next scale
+		if (has(context, label("Open Stats & Equipment…"))) click(context, child(up(label("▼ Not seen yet…"), 1), 1), "info icon");
+		for (String fold : folds) {
+			if (has(context, label("▼ " + fold + "…"))) click(context, label("▼ " + fold + "…"), fold);
+			context.waitTicks(3);
+		}
 	}
 
 	private static void guideShots(ClientGameTestContext context, int scale) {

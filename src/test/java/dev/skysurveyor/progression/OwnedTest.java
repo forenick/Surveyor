@@ -117,6 +117,18 @@ class OwnedTest {
 		assertEquals(tier, a.have().tier(), id);
 	}
 
+	// every fixture screen, then a shaft hit w/ his drill + tab pet. the tabs test + gametest gear
+	static Gear nicks(long now) {
+		Gear gear = new Gear();
+		for (JsonObject e : fixtures()) {
+			if (e.get("type").getAsString().equals("screen")) feed(gear, e, now);
+		}
+		List<String> lines = new ArrayList<>();
+		first("tablist").getAsJsonArray("lines").forEach(l -> lines.add(l.getAsString()));
+		TEXT.blockHit(gear, Place.SHAFT.key, drill(), List.of(), TEXT.tabPet(lines, now), now);
+		return gear;
+	}
+
 	private static int tierNamed(String id, String name) {
 		List<Upgrades.Tier> tiers = UPGRADES.get(id).tiers();
 		for (int i = 0; i < tiers.size(); i++) {

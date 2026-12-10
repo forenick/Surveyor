@@ -1,0 +1,826 @@
+package dev.skysurveyor.screen;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+import io.wispforest.owo.ui.component.ButtonComponent;
+import io.wispforest.owo.ui.component.ItemComponent;
+import io.wispforest.owo.ui.component.LabelComponent;
+import io.wispforest.owo.ui.component.TextBoxComponent;
+import io.wispforest.owo.ui.component.UIComponents;
+import io.wispforest.owo.ui.container.FlowLayout;
+import io.wispforest.owo.ui.container.UIContainers;
+import io.wispforest.owo.ui.core.Color;
+import io.wispforest.owo.ui.core.CursorStyle;
+import io.wispforest.owo.ui.core.HorizontalAlignment;
+import io.wispforest.owo.ui.core.Insets;
+import io.wispforest.owo.ui.core.Positioning;
+import io.wispforest.owo.ui.core.Sizing;
+import io.wispforest.owo.ui.core.Surface;
+import io.wispforest.owo.ui.core.UIComponent;
+import io.wispforest.owo.ui.core.VerticalAlignment;
+import io.wispforest.owo.ui.util.FocusHandler;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.network.chat.Component;
+
+import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.calc.GuideProgress;
+import dev.skysurveyor.progression.ProgressionList;
+import dev.skysurveyor.progression.ProgressionList.Chip;
+import dev.skysurveyor.progression.ProgressionList.Plain;
+import dev.skysurveyor.progression.ProgressionList.Row;
+import dev.skysurveyor.progression.ProgressionList.StatRow;
+import dev.skysurveyor.progression.ProgressionRows;
+import dev.skysurveyor.progression.ProgressionText;
+import dev.skysurveyor.progression.Valued;
+import dev.skysurveyor.util.Guard;
+
+import static dev.skysurveyor.screen.ScreenParts.PANEL;
+import static dev.skysurveyor.screen.ScreenParts.clickable;
+import static dev.skysurveyor.screen.ScreenParts.label;
+import static dev.skysurveyor.screen.ScreenParts.tip;
+
+// the progression tab (design s15, mockup progression-v2)
+final class ProgressionPanel {
+	// display choices, from the mockup at scale 2
+	private static final int GAP = 5;
+	private static final int PAD = 6;
+	private static final int ROW = 22;
+	private static final int SMALL_ROW = 18;
+	private static final int FOLD = 16;
+	private static final int ICON = 16;
+	private static final int BIG_ICON = 32;
+	private static final int PART_ICON = 8;
+	private static final int ICON_GAP = 4;
+	private static final int ROW_PAD = 2;
+	private static final int CHIP_HEIGHT = 14;
+	private static final int CHIP_PAD = 4;
+	private static final int CHIP_GAP = 4;
+	private static final int COL_GAP = 12;
+	private static final int COL_GAP_NARROW = 8;
+	// mockup widths, used while the names keep this much room
+	private static final int NAME_WIDE = 170;
+	// narrower = drop a column
+	private static final int NAME_MIN = 90;
+	private static final int SIDE_MIN = 150;
+	private static final int SIDE_MAX = 270;
+	// narrower = the panel opens over the list (scale 4)
+	private static final int SIDE_FROM = 600;
+	private static final int ODD = 0x08FFFFFF;
+	private static final int PICKED = 0x1CFFFFFF;
+	private static final int LINE = 0x1CFFFFFF;
+	private static final int CHIP_FILL = 0x12FFFFFF;
+	private static final int CHIP_EDGE = 0x22FFFFFF;
+	private static final int CHIP_ON = 0xFFFFFF55;
+	private static final int GIVES_SHOWN = 5;
+	private static final String DOWN = " ▼";
+	private static final String UP = " ▲";
+	private static final String NOT_WORTH = "Not worth it";
+	private static final String NO_PRICE = "No price";
+	private static final String NOT_SEEN = "Not seen yet";
+	private static final String OWNED = "Owned";
+	private static final String NOT_SEEN_INFO = "Open Stats & Equipment, Pets, Accessory Bag and HOTM once";
+
+	private final JournalScreen screen;
+	private final ItemIcons icons = new ItemIcons();
+	// kept while the game runs, like the calculators help
+	private static final Set<String> openFolds = new HashSet<>();
+	private static String chip;
+	private static boolean infoOpen;
+	// upgrade id, null = top row when the panel has room
+	private String picked;
+	// scale 4: the panel over the list
+	private boolean overlay;
+	private int shown = -1;
+	private TextBoxComponent levelBox;
+	private String levelFor;
+	private String levelCommitted;
+	private boolean refocusLevel;
+
+	ProgressionPanel(JournalScreen screen) {
+		this.screen = screen;
+	}
+
+	boolean stale() {
+		return Surveyor.PROGRESSION_ROWS.version() != shown;
+	}
+
+	// caxton cancels onValueChange, poll
+	void poll() {
+		if (levelBox == null || levelFor == null) return;
+		String text = levelBox.getValue().strip();
+		if (text.equals(levelCommitted)) return;
+		ProgressionList.Result result = Surveyor.PROGRESSION_ROWS.result();
+		Integer tiers = tiers(result, levelFor);
+		Integer level = parseLevel(text, tiers);
+		if (level == null) return;
+		levelCommitted = text;
+		Surveyor.PROGRESSION.mark(levelFor, level - 1);
+	}
+
+	// 0 to the top level, null = cant read it
+	static Integer parseLevel(String text, Integer tiers) {
+		if (tiers == null || text.isEmpty()) return null;
+		try {
+			int level = Integer.parseInt(text);
+			return level < 0 || level > tiers ? null : level;
+		} catch (NumberFormatException e) {
+			return null;
+		}
+	}
+
+	private static Integer tiers(ProgressionList.Result result, String id) {
+		Row row = result.row(id);
+		if (row != null) return row.upgrade().tiers().size();
+		Plain plain = result.plain(id);
+		return plain == null ? null : plain.upgrade().tiers().size();
+	}
+
+	// enter lets go of the level box
+	boolean enter() {
+		if (levelBox == null || !levelBox.isFocused()) return false;
+		screen.rebuild(true);
+		return true;
+	}
+
+	// esc: the panel over the list first
+	boolean stepBack() {
+		if (!overlay) return false;
+		overlay = false;
+		screen.rebuild(true);
+		return true;
+	}
+
+	void refocus(FocusHandler focus) {
+		if (!refocusLevel || levelBox == null || focus == null) return;
+		refocusLevel = false;
+		focus.focus(levelBox, UIComponent.FocusSource.KEYBOARD_CYCLE);
+	}
+
+	List<String> footer() {
+		ProgressionRows rows = Surveyor.PROGRESSION_ROWS;
+		if (rows.state() != ProgressionRows.State.READY) return List.of();
+		return List.of("§7Right-click an upgrade: Have it");
+	}
+
+	// "You now" at the right
+	void footerRight(FlowLayout footer) {
+		ProgressionRows rows = Surveyor.PROGRESSION_ROWS;
+		if (rows.state() != ProgressionRows.State.READY) return;
+		footer.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
+		footer.child(label("§7You now " + ProgressionText.GOLD + ProgressionText.two(rows.result().now()) + "§7 / h"));
+	}
+
+	void build(FlowLayout content, int width) {
+		ProgressionRows rows = Surveyor.PROGRESSION_ROWS;
+		shown = rows.version();
+		levelBox = null;
+		levelFor = null;
+		Font font = font();
+		int inner = width - 2 * JournalScreen.PADDING;
+		FlowLayout column = UIContainers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
+		column.gap(GAP);
+		GuideProgress progress = Surveyor.GUIDE.cachedProgress();
+		// on starting values, said like the calculator tab
+		if (progress.shows()) column.child(GuidePanel.progressRow(progress, inner));
+		ProgressionRows.State state = rows.state();
+		if (state != ProgressionRows.State.READY) {
+			String text = switch (state) {
+				case NO_PRICES -> "§7Waiting for Bazaar prices";
+				case FAILED -> "§cCouldn't work out your numbers";
+				default -> "§7Working out your numbers";
+			};
+			column.child(JournalScreen.panelWith(label(text), Sizing.fill(100), Sizing.content()));
+			content.child(column);
+			return;
+		}
+		ProgressionList.Result result = rows.result();
+		Chip on = chip(result);
+		List<Row> main = result.prices() ? result.list() : result.noPrice();
+		boolean side = width >= SIDE_FROM;
+		int sideWidth = side ? Math.clamp(width * 28L / 100, SIDE_MIN, SIDE_MAX) : Math.min(SIDE_MAX, inner - 30);
+		if (side) overlay = false;
+		// picked: what the panel shows. wide = the top row by default
+		Object pick = pick(result, on, main, side);
+		FlowLayout body = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.expand());
+		body.gap(GAP);
+		int listWidth = side ? inner - sideWidth - GAP : inner;
+		body.child(list(result, on, main, listWidth, pick, font));
+		if (side && pick != null) {
+			body.child(sidePanel(pick, result, Sizing.fixed(sideWidth), font, false));
+		} else if (side) {
+			FlowLayout empty = UIContainers.verticalFlow(Sizing.fixed(sideWidth), Sizing.fill(100));
+			empty.surface(PANEL);
+			body.child(empty);
+		} else if (overlay && pick != null) {
+			FlowLayout panel = sidePanel(pick, result, Sizing.fixed(sideWidth), font, true);
+			panel.positioning(Positioning.relative(100, 0));
+			body.child(panel);
+		}
+		column.child(body);
+		content.child(column);
+	}
+
+	private static Chip chip(ProgressionList.Result result) {
+		if (chip == null) return null;
+		for (Chip c : result.chips()) {
+			if (c.key().equals(chip)) return c;
+		}
+		return null;
+	}
+
+	// a Row or a Plain, null = nothing
+	private Object pick(ProgressionList.Result result, Chip on, List<Row> main, boolean side) {
+		if (picked != null) {
+			Row row = result.row(picked);
+			if (row != null) return row;
+			Plain plain = result.plain(picked);
+			if (plain != null) return plain;
+			picked = null;
+		}
+		if (!side) return null;
+		if (on != null) {
+			List<StatRow> stat = ProgressionList.byStat(main, on);
+			return stat.isEmpty() ? null : stat.getFirst().row();
+		}
+		return main.isEmpty() ? null : main.getFirst();
+	}
+
+	private String pickedId(Object pick) {
+		if (pick instanceof Row r) return r.id();
+		if (pick instanceof Plain p) return p.id();
+		return null;
+	}
+
+	// list
+
+	private record Col(String title, List<String> values, int mock, int width) {
+		Col sized(int w) {
+			return new Col(title, values, mock, w);
+		}
+	}
+
+	private FlowLayout list(ProgressionList.Result result, Chip on, List<Row> main, int width, Object pick, Font font) {
+		FlowLayout panel = UIContainers.verticalFlow(Sizing.fixed(width), Sizing.fill(100));
+		panel.surface(PANEL);
+		panel.padding(Insets.of(PAD));
+		panel.gap(3);
+		int inner = width - 2 * PAD;
+		panel.child(chips(result, on, inner, font));
+		String pickedId = pickedId(pick);
+		// rows + folds share one scroll
+		FlowLayout rows = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
+		List<Col> cols;
+		List<Row> shownRows = new ArrayList<>();
+		List<StatRow> statRows = on == null ? null : ProgressionList.byStat(main, on);
+		if (on == null) {
+			shownRows.addAll(main);
+			// folded rows line up w/ the list
+			if (openFolds.contains(NOT_WORTH)) shownRows.addAll(result.notWorth());
+			if (result.prices() && openFolds.contains(NO_PRICE)) shownRows.addAll(result.noPrice());
+			cols = fit(allCols(shownRows), inner - KeptScroll.GUTTER, font);
+		} else {
+			statRows.forEach(s -> shownRows.add(s.row()));
+			cols = fit(statCols(on, statRows), inner - KeptScroll.GUTTER, font);
+		}
+		int nameRoom = nameRoom(cols, inner - KeptScroll.GUTTER);
+		panel.child(header(cols, nameRoom));
+		int index = 0;
+		if (on == null) {
+			for (Row r : main) rows.child(row(r, cells(r, cols, null), cols, nameRoom, index++, r.id().equals(pickedId), font));
+			boolean emptyList = main.isEmpty();
+			if (!result.notWorth().isEmpty()) foldRows(rows, NOT_WORTH, result.notWorth(), cols, nameRoom, pickedId, font, false);
+			if (result.prices() && !result.noPrice().isEmpty()) foldRows(rows, NO_PRICE, result.noPrice(), cols, nameRoom, pickedId, font, false);
+			// nothing to show yet: the fold that says why is open
+			if (!result.notSeen().isEmpty()) foldPlain(rows, NOT_SEEN, result.notSeen(), pickedId, inner, font, emptyList);
+			if (!result.owned().isEmpty()) foldPlain(rows, OWNED, result.owned(), pickedId, inner, font, false);
+		} else {
+			for (StatRow s : statRows) {
+				rows.child(row(s.row(), cells(s.row(), cols, s), cols, nameRoom, index++, s.row().id().equals(pickedId), font));
+			}
+		}
+		rows.padding(Insets.right(KeptScroll.GUTTER));
+		KeptScroll scroll = screen.scroll(Sizing.fill(100), Sizing.expand(), rows);
+		// own scroll per view, a short stat list kept the all lists offset
+		scroll.tag(on == null ? "progression" : "progression " + on.key());
+		panel.child(scroll);
+		return panel;
+	}
+
+	private static List<Col> allCols(List<Row> rows) {
+		List<String> price = new ArrayList<>();
+		List<String> adds = new ArrayList<>();
+		List<String> per = new ArrayList<>();
+		List<String> pays = new ArrayList<>();
+		for (Row r : rows) {
+			price.add(ProgressionText.priceText(r.valued().price()));
+			adds.add(adds(r));
+			per.add(ProgressionText.perMillion(r.valued()));
+			pays.add(ProgressionText.payback(r.valued()));
+		}
+		return List.of(new Col("Price", price, 62, 0), new Col("Adds / h", adds, 62, 0), new Col("Per 1M spent" + DOWN, per, 88, 0),
+				new Col("Pays back", pays, 62, 0));
+	}
+
+	private static List<Col> statCols(Chip on, List<StatRow> rows) {
+		List<String> points = new ArrayList<>();
+		List<String> per = new ArrayList<>();
+		List<String> adds = new ArrayList<>();
+		List<String> pays = new ArrayList<>();
+		String colour = ProgressionText.chipColour(on);
+		for (StatRow s : rows) {
+			points.add(colour + "+" + ProgressionText.points(s.points()));
+			per.add(s.perPoint() == null ? ProgressionText.NONE : ProgressionText.GOLD + ProgressionText.each(s.perPoint()));
+			adds.add(ProgressionText.gain(s.gain()));
+			pays.add(ProgressionText.payback(s.row().valued()));
+		}
+		return List.of(new Col(on.name(), points, 62, 0), new Col("Per point" + UP, per, 76, 0), new Col("Adds / h", adds, 62, 0),
+				new Col("Pays back", pays, 62, 0));
+	}
+
+	// mockup widths when the names keep room, else as wide as the text, then Pays back and the first go
+	private static List<Col> fit(List<Col> cols, int inner, Font font) {
+		List<Col> wide = new ArrayList<>();
+		List<Col> tight = new ArrayList<>();
+		for (Col c : cols) {
+			int w = font.width(c.title());
+			for (String v : c.values()) w = Math.max(w, font.width(v));
+			tight.add(c.sized(w));
+			wide.add(c.sized(Math.max(w, c.mock())));
+		}
+		if (nameRoom(wide, inner) >= NAME_WIDE) return wide;
+		List<Col> out = new ArrayList<>(tight);
+		if (nameRoom(out, inner) < NAME_MIN) out.remove(3);
+		if (nameRoom(out, inner) < NAME_MIN) out.remove(0);
+		return out;
+	}
+
+	private static int nameRoom(List<Col> cols, int inner) {
+		int gap = gapFor(cols);
+		int used = 2 * ROW_PAD + ICON + ICON_GAP;
+		for (Col c : cols) used += c.width() + gap;
+		return inner - used;
+	}
+
+	// mockup widths get the wide gap
+	private static int gapFor(List<Col> cols) {
+		for (Col c : cols) {
+			if (c.width() < c.mock()) return COL_GAP_NARROW;
+		}
+		return COL_GAP;
+	}
+
+	private static List<String> cells(Row r, List<Col> cols, StatRow s) {
+		List<String> out = new ArrayList<>();
+		for (Col c : cols) {
+			String t = c.title();
+			if (s != null) {
+				if (t.equals("Per point" + UP)) out.add(s.perPoint() == null ? ProgressionText.NONE : ProgressionText.GOLD + ProgressionText.each(s.perPoint()));
+				else if (t.equals("Adds / h")) out.add(ProgressionText.gain(s.gain()));
+				else if (t.equals("Pays back")) out.add(ProgressionText.payback(r.valued()));
+				else out.add(c.values().isEmpty() ? "" : statPoints(c, s));
+				continue;
+			}
+			switch (t) {
+				case "Price" -> out.add(ProgressionText.priceText(r.valued().price()));
+				case "Adds / h" -> out.add(adds(r));
+				case "Pays back" -> out.add(ProgressionText.payback(r.valued()));
+				default -> out.add(ProgressionText.perMillion(r.valued()));
+			}
+		}
+		return out;
+	}
+
+	private static String statPoints(Col c, StatRow s) {
+		// same colour as the column was built w/
+		String first = c.values().getFirst();
+		String colour = first.length() >= 2 && first.charAt(0) == '§' ? first.substring(0, 2) : "§f";
+		return colour + "+" + ProgressionText.points(s.points());
+	}
+
+	// a ? when the gain rests on a guess
+	private static String adds(Row r) {
+		return ProgressionText.gain(r.valued().gain()) + (r.why() == null ? "" : "§7?");
+	}
+
+	private static FlowLayout header(List<Col> cols, int nameRoom) {
+		FlowLayout header = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(12));
+		header.verticalAlignment(VerticalAlignment.CENTER);
+		// rows sit left of the scroll bar
+		header.padding(Insets.of(0, 0, ROW_PAD, ROW_PAD + KeptScroll.GUTTER));
+		header.gap(gapFor(cols));
+		LabelComponent name = label("§7Upgrade");
+		name.horizontalSizing(Sizing.fixed(ICON + ICON_GAP + nameRoom));
+		header.child(name);
+		for (Col c : cols) header.child(cell("§7" + c.title(), c.width()));
+		return header;
+	}
+
+	private static LabelComponent cell(String text, int width) {
+		LabelComponent l = label(text);
+		l.horizontalSizing(Sizing.fixed(width));
+		l.horizontalTextAlignment(HorizontalAlignment.RIGHT);
+		return l;
+	}
+
+	private FlowLayout row(Row r, List<String> cells, List<Col> cols, int nameRoom, int index, boolean picked, Font font) {
+		HoverFlow row = new HoverFlow(Sizing.fill(100), Sizing.fixed(ROW), HoverFlow.ROW);
+		row.verticalAlignment(VerticalAlignment.CENTER);
+		row.padding(Insets.horizontal(ROW_PAD));
+		int gap = gapFor(cols);
+		row.gap(gap);
+		if (picked) row.surface(Surface.flat(PICKED));
+		else if (index % 2 == 1) row.surface(Surface.flat(ODD));
+		FlowLayout name = UIContainers.horizontalFlow(Sizing.fixed(ICON + ICON_GAP + nameRoom), Sizing.fill(100));
+		name.verticalAlignment(VerticalAlignment.CENTER);
+		name.gap(ICON_GAP);
+		name.child(icon(r.icon(), r.name(), ICON));
+		FlowLayout lines = UIContainers.verticalFlow(Sizing.fixed(Math.max(10, nameRoom)), Sizing.content());
+		lines.gap(1);
+		lines.child(label(ScreenParts.clip(font, "§f" + r.name() + " §7" + r.where(), nameRoom)));
+		lines.child(label(statLine(r.valued(), nameRoom, font)));
+		name.child(lines);
+		row.child(name);
+		for (int i = 0; i < cols.size(); i++) {
+			LabelComponent c = cell(cells.get(i), cols.get(i).width());
+			if (r.why() != null && cols.get(i).title().equals("Adds / h")) tip(c, ScreenParts.wrap(font, 200, "§7", r.why()));
+			row.child(c);
+		}
+		hookRow(row, r.id(), () -> Surveyor.PROGRESSION.mark(r.id(), r.tier()));
+		return row;
+	}
+
+	// left = pick, right = have it
+	private void hookRow(FlowLayout row, String id, Runnable have) {
+		row.cursorStyle(CursorStyle.HAND);
+		row.mouseDown().subscribe((event, doubleClick) -> {
+			if (event.button() == 1) {
+				Guard.run("progression have it", have);
+				return true;
+			}
+			if (event.button() != 0) return false;
+			picked = id;
+			overlay = true;
+			screen.rebuild(true);
+			return true;
+		});
+	}
+
+	// as many stats as fit, then "N more"
+	static String statLine(Valued v, int room, Font font) {
+		List<ProgressionText.Gives> gives = new ArrayList<>();
+		for (ProgressionText.Gives g : ProgressionText.gives(v)) {
+			if (g.points() != 0) gives.add(g);
+		}
+		StringBuilder out = new StringBuilder();
+		for (int i = 0; i < gives.size(); i++) {
+			ProgressionText.Gives g = gives.get(i);
+			String next = (i == 0 ? "" : ProgressionText.statColour(gives.get(i - 1).stat()) + ", ") + ProgressionText.stat(g.stat(), g.points());
+			int left = gives.size() - i - 1;
+			String more = left > 0 ? ProgressionText.statColour(g.stat()) + ", §f" + left + " more" : "";
+			if (font.width(out + next + more) > room) {
+				int rest = gives.size() - i;
+				String tail = (i == 0 ? "§f" : ProgressionText.statColour(gives.get(i - 1).stat()) + ", §f") + rest + " more";
+				return out + tail;
+			}
+			out.append(next);
+		}
+		return out.toString();
+	}
+
+	private void foldRows(FlowLayout rows, String name, List<Row> fold, List<Col> cols, int nameRoom, String pickedId, Font font, boolean forced) {
+		boolean open = forced || openFolds.contains(name);
+		rows.child(foldHeader(name, fold.size(), open, null));
+		if (!open) return;
+		int index = 0;
+		for (Row r : fold) rows.child(row(r, cells(r, cols, null), cols, nameRoom, index++, r.id().equals(pickedId), font));
+	}
+
+	private void foldPlain(FlowLayout rows, String name, List<Plain> fold, String pickedId, int inner, Font font, boolean forced) {
+		boolean open = forced || openFolds.contains(name);
+		Info.Icon info = name.equals(NOT_SEEN) ? Info.icon(infoOpen, () -> {
+			infoOpen = !infoOpen;
+			screen.rebuild(true);
+		}) : null;
+		rows.child(foldHeader(name, fold.size(), open, info));
+		if (info != null && infoOpen) {
+			LabelComponent text = ScreenParts.wrapped("§7" + NOT_SEEN_INFO);
+			text.margins(Insets.of(0, 3, ICON_GAP + 2, 0));
+			rows.child(text);
+		}
+		if (!open) return;
+		int index = 0;
+		for (Plain p : fold) rows.child(plainRow(p, index++, p.id().equals(pickedId), inner, font));
+	}
+
+	private FlowLayout foldHeader(String name, int count, boolean open, Info.Icon info) {
+		HoverFlow header = new HoverFlow(Sizing.fill(100), Sizing.fixed(FOLD), HoverFlow.ROW);
+		header.verticalAlignment(VerticalAlignment.CENTER);
+		header.padding(Insets.horizontal(ROW_PAD));
+		header.gap(4);
+		header.surface((graphics, c) -> graphics.fill(c.x(), c.y(), c.x() + c.width(), c.y() + 1, LINE));
+		header.child(label("§7" + (open ? "▼ " : "▶ ") + name + " §8" + count));
+		if (info != null) header.child(info.holder);
+		clickable(header, "progression fold", () -> {
+			if (!openFolds.remove(name)) openFolds.add(name);
+			screen.rebuild(true);
+		});
+		return header;
+	}
+
+	private FlowLayout plainRow(Plain p, int index, boolean picked, int inner, Font font) {
+		HoverFlow row = new HoverFlow(Sizing.fill(100), Sizing.fixed(SMALL_ROW), HoverFlow.ROW);
+		row.verticalAlignment(VerticalAlignment.CENTER);
+		row.padding(Insets.horizontal(ROW_PAD));
+		row.gap(ICON_GAP);
+		if (picked) row.surface(Surface.flat(PICKED));
+		else if (index % 2 == 1) row.surface(Surface.flat(ODD));
+		row.child(icon(p.icon(), p.name(), ICON));
+		row.child(label(ScreenParts.clip(font, "§f" + p.name() + " §7" + p.where(), inner - ICON - ICON_GAP - 2 * ROW_PAD - KeptScroll.GUTTER)));
+		hookRow(row, p.id(), () -> have(p));
+		return row;
+	}
+
+	// right-click on a fold row. typed: pick it, the level box does it
+	private void have(Plain p) {
+		if (p.upgrade().on().typed() != null) {
+			picked = p.id();
+			overlay = true;
+			refocusLevel = true;
+			screen.rebuild(true);
+			return;
+		}
+		if (p.marked()) Surveyor.PROGRESSION.unmark(p.id());
+		// not seen: the first one
+		else if (p.tier() < 0) Surveyor.PROGRESSION.mark(p.id(), 0);
+	}
+
+	// chips
+
+	private FlowLayout chips(ProgressionList.Result result, Chip on, int inner, Font font) {
+		List<FlowLayout> items = new ArrayList<>();
+		List<Integer> widths = new ArrayList<>();
+		String allText = "§fAll";
+		items.add(chipBox(allText, on == null, () -> chip = null));
+		widths.add(font.width(allText) + 2 * CHIP_PAD);
+		for (Chip c : result.chips()) {
+			String text = ProgressionText.chipColour(c) + c.name() + " " + ProgressionText.gain(c.point());
+			boolean picked = on != null && on.key().equals(c.key());
+			items.add(chipBox(text, picked, () -> chip = picked ? null : c.key()));
+			widths.add(font.width(text) + 2 * CHIP_PAD);
+		}
+		String word = "§71 point adds / h";
+		int total = widths.stream().mapToInt(Integer::intValue).sum() + (widths.size() - 1) * CHIP_GAP;
+		boolean withWord = !result.chips().isEmpty() && total + font.width(word) + CHIP_GAP + 4 <= inner;
+		FlowLayout column = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
+		column.gap(CHIP_GAP);
+		FlowLayout line = chipLine();
+		int used = 0;
+		for (int i = 0; i < items.size(); i++) {
+			int w = widths.get(i);
+			if (used > 0 && used + CHIP_GAP + w > inner) {
+				column.child(line);
+				line = chipLine();
+				used = 0;
+			}
+			line.child(items.get(i));
+			used += (used > 0 ? CHIP_GAP : 0) + w;
+			if (i == 0 && withWord) {
+				LabelComponent l = label(word);
+				l.margins(Insets.horizontal(2));
+				line.child(l);
+				used += CHIP_GAP + font.width(word) + 4;
+			}
+		}
+		column.child(line);
+		return column;
+	}
+
+	private static FlowLayout chipLine() {
+		FlowLayout line = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
+		line.gap(CHIP_GAP);
+		line.verticalAlignment(VerticalAlignment.CENTER);
+		return line;
+	}
+
+	private FlowLayout chipBox(String text, boolean on, Runnable click) {
+		HoverFlow box = new HoverFlow(Sizing.content(), Sizing.fixed(CHIP_HEIGHT), HoverFlow.SMALL);
+		box.verticalAlignment(VerticalAlignment.CENTER);
+		box.padding(Insets.horizontal(CHIP_PAD));
+		box.surface(Surface.flat(CHIP_FILL).and(Surface.outline(on ? CHIP_ON : CHIP_EDGE)));
+		box.child(label(text));
+		clickable(box, "progression chip", () -> {
+			click.run();
+			picked = null;
+			screen.rebuild(true);
+		});
+		return box;
+	}
+
+	// right panel
+
+	private FlowLayout sidePanel(Object pick, ProgressionList.Result result, Sizing width, Font font, boolean overlay) {
+		FlowLayout panel = UIContainers.verticalFlow(width, Sizing.fill(100));
+		// over the list: no see-through
+		panel.surface(overlay ? Surface.flat(0xFF141414).and(Surface.outline(0x30FFFFFF)) : PANEL);
+		panel.padding(Insets.of(PAD));
+		panel.gap(3);
+		int inner = width.value - 2 * PAD;
+		FlowLayout body = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
+		body.gap(2);
+		Row row = pick instanceof Row r ? r : null;
+		Plain plain = pick instanceof Plain p ? p : null;
+		String id = row != null ? row.id() : plain.id();
+		String name = row != null ? row.name() : plain.name();
+		String where = row != null ? row.where() : plain.where();
+		String icon = row != null ? row.icon() : plain.icon();
+		String rarity = row != null ? ProgressionText.rarity(row.rarity()) : "§f";
+		FlowLayout head = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
+		head.gap(6);
+		head.verticalAlignment(VerticalAlignment.CENTER);
+		head.child(icon(icon, name, BIG_ICON));
+		FlowLayout title = UIContainers.verticalFlow(Sizing.fixed(Math.max(20, inner - BIG_ICON - 6 - (overlay ? 12 : 0))), Sizing.content());
+		title.gap(1);
+		ScreenParts.wrap(font, title.horizontalSizing().get().value, rarity, name).forEach(line -> title.child(label(line)));
+		title.child(label(ScreenParts.clip(font, "§7" + where, title.horizontalSizing().get().value)));
+		head.child(title);
+		if (overlay) head.child(ScreenParts.closeX("§7x", Insets.of(0), "progression close", () -> {
+			this.overlay = false;
+			screen.rebuild(true);
+		}));
+		body.child(head);
+		body.child(JournalScreen.divider());
+		if (row != null) rowDetails(body, row, result, inner, font);
+		KeptScroll scroll = screen.scroll(Sizing.fill(100), Sizing.expand(), withGutter(body));
+		scroll.tag("progression panel");
+		panel.child(scroll);
+		FlowLayout buttons = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
+		buttons.horizontalAlignment(HorizontalAlignment.RIGHT);
+		buttons.verticalAlignment(VerticalAlignment.CENTER);
+		buttons.gap(4);
+		boolean typed = (row != null ? row.upgrade() : plain.upgrade()).on().typed() != null;
+		int half = (inner - 4) / 2;
+		if (typed) {
+			buttons.child(label("§7Your level"));
+			TextBoxComponent box = UIComponents.textBox(Sizing.fixed(30));
+			box.verticalSizing(Sizing.fixed(16));
+			box.setMaxLength(3);
+			String level = level(row, plain);
+			box.text(level);
+			levelBox = box;
+			levelFor = id;
+			levelCommitted = level;
+			buttons.child(box);
+		} else {
+			boolean marked = plain != null && plain.marked();
+			// seen in a menu: nothing to say
+			boolean show = row != null || marked || plain.tier() < 0;
+			if (show) {
+				ButtonComponent have = PackButton.button(Component.literal((marked ? "§e" : "§f") + "Have it"), b -> {
+					if (row != null) Surveyor.PROGRESSION.mark(id, row.tier());
+					else have(plain);
+				});
+				have.horizontalSizing(Sizing.fixed(half));
+				have.verticalSizing(Sizing.fixed(20));
+				buttons.child(have);
+			}
+		}
+		panel.child(buttons);
+		return panel;
+	}
+
+	private static FlowLayout withGutter(FlowLayout body) {
+		body.padding(Insets.right(KeptScroll.GUTTER));
+		return body;
+	}
+
+	// the box shows ur level now, empty = not known
+	private static String level(Row row, Plain plain) {
+		if (row != null) return row.marked() || row.tier() > 0 ? Integer.toString(row.tier()) : "";
+		if (plain.tier() < 0) return "";
+		return Integer.toString(plain.tier() + 1);
+	}
+
+	private void rowDetails(FlowLayout body, Row row, ProgressionList.Result result, int inner, Font font) {
+		Valued v = row.valued();
+		// pet w/o a lvl 100 listing (design s7)
+		String price = ProgressionText.priceText(v.price());
+		body.child(kv("Price", row.from() && v.price() != null ? "§7from " + price : price));
+		for (ProgressionList.PricePart part : row.parts()) body.child(part(part, inner, font));
+		LabelComponent addsValue = valueLabel(adds(row));
+		FlowLayout adds = kv("Adds / h", addsValue);
+		if (row.why() != null) tip(adds, ScreenParts.wrap(font, 200, "§7", row.why()));
+		body.child(adds);
+		body.child(kv("Per 1M spent", ProgressionText.perMillion(v)));
+		body.child(kv("Pays back", ProgressionText.payback(v)));
+		if (row.sameAs() != null) {
+			Row same = result.row(row.sameAs());
+			String other = same == null ? row.sameAs() : same.name() + " " + same.where();
+			ScreenParts.wrap(font, inner - KeptScroll.GUTTER, "§7", "About the same: §f" + other).forEach(line -> body.child(label(line)));
+		}
+		List<ProgressionText.Gives> gives = new ArrayList<>(ProgressionText.gives(v).stream().filter(g -> g.points() != 0).toList());
+		if (!gives.isEmpty()) {
+			body.child(heading("Gives"));
+			int eachWidth = 0;
+			int gainWidth = 0;
+			for (ProgressionText.Gives g : gives) {
+				eachWidth = Math.max(eachWidth, font.width(each(g)));
+				gainWidth = Math.max(gainWidth, font.width(ProgressionText.gain(g.gain())));
+			}
+			int shown = gives.size() > GIVES_SHOWN + 1 ? GIVES_SHOWN : gives.size();
+			for (int i = 0; i < shown; i++) body.child(givesRow(gives.get(i), eachWidth, gainWidth));
+			if (shown < gives.size()) {
+				LabelComponent more = label("§f" + (gives.size() - shown) + " more");
+				List<String> rest = new ArrayList<>();
+				for (int i = shown; i < gives.size(); i++) {
+					ProgressionText.Gives g = gives.get(i);
+					rest.add(ProgressionText.stat(g.stat(), g.points()) + " " + ProgressionText.gain(g.gain()));
+				}
+				tip(more, rest);
+				body.child(more);
+			}
+		}
+		if (!row.changes().isEmpty()) {
+			body.child(heading("Your numbers"));
+			for (ProgressionList.Change c : row.changes()) body.child(kv(c.name(), "§f" + c.from() + " to " + c.to()));
+		}
+	}
+
+	private static String each(ProgressionText.Gives g) {
+		return g.pointPrice() == null ? "" : "§7" + ProgressionText.each(g.pointPrice()) + " each";
+	}
+
+	private static FlowLayout givesRow(ProgressionText.Gives g, int eachWidth, int gainWidth) {
+		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
+		row.gap(10);
+		LabelComponent stat = label(ProgressionText.stat(g.stat(), g.points()));
+		stat.horizontalSizing(Sizing.expand());
+		row.child(stat);
+		row.child(cell(each(g), eachWidth));
+		row.child(cell(ProgressionText.gain(g.gain()), gainWidth));
+		return row;
+	}
+
+	private FlowLayout part(ProgressionList.PricePart part, int inner, Font font) {
+		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
+		row.gap(3);
+		row.verticalAlignment(VerticalAlignment.CENTER);
+		row.padding(Insets.left(4));
+		String value = part.coins() == null ? ProgressionText.NONE : "§f" + ProgressionText.price(part.coins());
+		String count = part.count() == 1 ? "" : ProgressionText.points(part.count()) + " ";
+		String text = "§7" + count + part.name();
+		int room = inner - KeptScroll.GUTTER - 4 - PART_ICON - 3 - font.width(value) - 6;
+		boolean coins = part.id() == null;
+		if (!coins) row.child(icon(part.id(), part.name(), PART_ICON));
+		LabelComponent name = label(ScreenParts.clip(font, text, room));
+		name.horizontalSizing(Sizing.expand());
+		row.child(name);
+		row.child(label(value));
+		return row;
+	}
+
+	private static FlowLayout heading(String text) {
+		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
+		row.gap(4);
+		row.verticalAlignment(VerticalAlignment.CENTER);
+		row.margins(Insets.top(4));
+		row.child(label("§7" + text));
+		row.child(UIComponents.box(Sizing.expand(), Sizing.fixed(1)).color(Color.ofArgb(LINE)).fill(true));
+		return row;
+	}
+
+	private static FlowLayout kv(String key, String value) {
+		return kv(key, valueLabel(value));
+	}
+
+	private static LabelComponent valueLabel(String value) {
+		return label(value);
+	}
+
+	private static FlowLayout kv(String key, LabelComponent value) {
+		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
+		row.gap(6);
+		// key wraps, value never does
+		LabelComponent name = label("§7" + key);
+		name.horizontalSizing(Sizing.expand());
+		row.child(name);
+		row.child(value);
+		return row;
+	}
+
+	// icons
+
+	private UIComponent icon(String id, String name, int size) {
+		if (id == null) return UIContainers.horizontalFlow(Sizing.fixed(size), Sizing.fixed(size));
+		ItemComponent item = UIComponents.item(icons.byId(id, name));
+		item.sizing(Sizing.fixed(size), Sizing.fixed(size));
+		return item;
+	}
+
+	private static Font font() {
+		return Minecraft.getInstance().font;
+	}
+}

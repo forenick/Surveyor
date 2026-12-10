@@ -76,6 +76,9 @@ import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.portal.LivePortal;
 import dev.skysurveyor.progression.LiveProgression;
 import dev.skysurveyor.progression.Owned;
+import dev.skysurveyor.progression.ProgressionList;
+import dev.skysurveyor.progression.ProgressionRows;
+import dev.skysurveyor.progression.Upgrades;
 import dev.skysurveyor.recorder.AutoRecorder;
 import dev.skysurveyor.recorder.MarkKey;
 import dev.skysurveyor.recorder.ShaftRecorder;
@@ -154,6 +157,7 @@ public class Surveyor implements ClientModInitializer {
 	public static final LiveChecks CHECKS = new LiveChecks();
 	public static final LiveGear GEAR = new LiveGear();
 	public static final LiveProgression PROGRESSION = new LiveProgression(Surveyor::gearPlace, RECORDER::onGearSeen);
+	public static final ProgressionRows PROGRESSION_ROWS = new ProgressionRows(task -> Minecraft.getInstance().execute(task));
 	public static final ErrorNotice ERROR_NOTICE = new ErrorNotice();
 	// set on the io thread at start, null = no crash last time
 	public static volatile CrashPickup.Crash lastCrash;
@@ -213,7 +217,7 @@ public class Surveyor implements ClientModInitializer {
 			EVENT_LOG.add(started, EventLog.Kind.START, "Surveyor " + Objects.requireNonNullElse(modVersion(), "dev") + " started");
 			MONEY.onPriceStatus(text -> EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.PRICES, text));
 			SETTINGS.start(folder, MONEY::run);
-			MONEY.start(folder, Objects.requireNonNullElse(modVersion(), "dev"));
+			MONEY.start(folder, Objects.requireNonNullElse(modVersion(), "dev"), () -> ProgressionList.iconIds(Upgrades.defaults()));
 			// queued behind the config load
 			MONEY.run(() -> AUTO_RECORD.deleteOld(DataFolder.logs(folder)));
 			MONEY.run(() -> pendingChat = PatternOverrides.load(folder));
@@ -300,6 +304,7 @@ public class Surveyor implements ClientModInitializer {
 			Guard.run("journal close", LIVE_JOURNAL::close);
 			Guard.run("hud close", HUD::close);
 			Guard.run("guide close", GUIDE::close);
+			Guard.run("progression rows close", PROGRESSION_ROWS::close);
 			// queues its save, before the io thread closes
 			Guard.run("effects close", EFFECTS::close);
 			Guard.run("progression close", PROGRESSION::close);
@@ -523,13 +528,13 @@ public class Surveyor implements ClientModInitializer {
 		return Pauses.nearSpawn(client.player.getX(), client.player.getY(), client.player.getZ());
 	}
 
-	// a shaft counts as the mines too
 	// shaft drill + armour kept apart from the tunnels ones, null = neither
 	private static Owned.Place gearPlace() {
 		if (TRACKER.currentShaft() != null) return Owned.Place.SHAFT;
 		return TRACKER.inMiningArea() ? Owned.Place.TUNNELS : null;
 	}
 
+	// a shaft counts as the mines too
 	private static boolean inMines() {
 		return TRACKER.inMiningArea() || TRACKER.currentShaft() != null;
 	}

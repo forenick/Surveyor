@@ -21,6 +21,7 @@ import dev.skysurveyor.settings.MoneySettings.MetalTier;
 import dev.skysurveyor.settings.MoneySettings.OldShafts;
 import dev.skysurveyor.settings.MoneySettings.OwnMetal;
 import dev.skysurveyor.settings.MoneySettings.SellPrice;
+import dev.skysurveyor.settings.MoneySettings.UpgradePrice;
 import dev.skysurveyor.settings.Setting.Action;
 import dev.skysurveyor.settings.Setting.Choice;
 import dev.skysurveyor.settings.Setting.Number;
@@ -168,6 +169,11 @@ public final class SettingsList {
 									new Option<>(OwnMetal.DONT_COUNT, "Don't count",
 											"They cost nothing.")),
 									s -> s.money().ownMetal(), (s, v) -> s.withMoney(s.money().withOwnMetal(v)), IRONMAN))),
+					new Section("Upgrades", List.of(
+							new Choice<>("Upgrade prices", "What the Progression tab pays for an upgrade.", List.of(
+									new Option<>(UpgradePrice.INSTA_BUY, "Insta-buy", "The lowest sell offer."),
+									new Option<>(UpgradePrice.BUY_ORDER, "Buy order", "The highest buy order.")),
+									s -> s.money().upgradePrices(), (s, v) -> s.withMoney(s.money().withUpgradePrices(v))))),
 					new Section("Old shafts", List.of(
 							new Choice<>("Prices for old shafts",
 									"Which prices your past shafts count at.", List.of(

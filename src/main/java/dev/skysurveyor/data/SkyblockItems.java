@@ -13,6 +13,7 @@ public final class SkyblockItems {
 	private static SkyblockItems defaults;
 
 	private final Map<String, Info> byName = new HashMap<>();
+	private final Map<String, Info> byId = new HashMap<>();
 
 	SkyblockItems(List<String> lines) {
 		for (String line : lines) {
@@ -24,7 +25,9 @@ public final class SkyblockItems {
 			if (fields.length < 2) continue;
 			String model = fields[1].equals("-") ? null : fields[1];
 			boolean glint = fields.length > 2 && fields[2].equals("glint");
-			byName.put(line.substring(0, eq).strip(), new Info(fields[0], model, glint));
+			Info info = new Info(fields[0], model, glint);
+			byName.put(line.substring(0, eq).strip(), info);
+			byId.putIfAbsent(info.id(), info);
 		}
 	}
 
@@ -38,6 +41,10 @@ public final class SkyblockItems {
 
 	public Info get(String name) {
 		return byName.get(name);
+	}
+
+	public Info byId(String id) {
+		return byId.get(id);
 	}
 
 	// name to id

@@ -116,7 +116,7 @@ import static dev.skysurveyor.screen.ScreenParts.wrapped;
 
 // mc font only so pack fonts work
 public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements ModScreen {
-	private enum Tab { OVERVIEW, STATS, GUIDE }
+	private enum Tab { OVERVIEW, STATS, GUIDE, PROGRESSION }
 
 	// stats null = no shafts
 	private record StatsData(List<SessionSummary> sessions, List<JournalEntry> entries, List<MiningEntry> mining, AllTime stats,
@@ -213,6 +213,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	final Dropdown.Open dropdown = new Dropdown.Open();
 	private final PbPanel pbs = new PbPanel(this);
 	private final GuidePanel guide = new GuidePanel(this);
+	private final ProgressionPanel progression = new ProgressionPanel(this);
 	private final LayoutPanel layout = new LayoutPanel(this);
 	// what the tables were built from, a hand edit of config.json shows
 	private JournalLayout builtLayout;
@@ -381,6 +382,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		// caxton cancels onValueChange, poll
 		pbs.updatePreview();
 		if (tab == Tab.GUIDE && !viewing) guide.poll();
+		if (tab == Tab.PROGRESSION && !viewing) progression.poll();
 		if (byDayChanged()) {
 			rebuild();
 			return;
@@ -400,6 +402,11 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			rebuild(true);
 			return;
 		}
+		if (tab == Tab.PROGRESSION && !viewing) Surveyor.PROGRESSION_ROWS.refresh();
+		if (tab == Tab.PROGRESSION && !viewing && progression.stale() && !busy()) {
+			rebuild(true);
+			return;
+		}
 		int changes = Surveyor.MONEY.changes();
 		// catches up after typing
 		if (changes == moneyChanges || busy()) return;
@@ -413,6 +420,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		if (key.isEscape() && stepBack()) return true;
 		if (key.isSelectAll() && pickAll()) return true;
 		if (key.isConfirmation() && tab == Tab.GUIDE && !viewing && guide.enter()) return true;
+		if (key.isConfirmation() && tab == Tab.PROGRESSION && !viewing && progression.enter()) return true;
 		if (arrowKey(key)) return true;
 		return super.keyPressed(key);
 	}
@@ -462,6 +470,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		}
 		// typed number saved, 2nd esc closes
 		if (!viewing && tab == Tab.GUIDE && guide.enter()) return true;
+		if (!viewing && tab == Tab.PROGRESSION && (progression.enter() || progression.stepBack())) return true;
 		// pb builder, edit mode first
 		if (!viewing && tab == Tab.STATS && pbs.stepBack()) {
 			rebuild(true);
@@ -617,7 +626,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		content.margins(Insets.vertical(GAP));
 		if (entries.isEmpty() && !viewing && tab == Tab.OVERVIEW && started) {
 			sessionStarted(content);
-		} else if (entries.isEmpty() && tab != Tab.GUIDE) {
+		} else if (entries.isEmpty() && tab != Tab.GUIDE && tab != Tab.PROGRESSION) {
 			content.child(panelWith(noShafts(), Sizing.fill(100), Sizing.content()));
 		} else {
 			if (viewing) buildSessionTab(content);
@@ -628,6 +637,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 				}
 				case STATS -> buildStatsTab(content);
 				case GUIDE -> guide.build(content, width);
+				case PROGRESSION -> progression.build(content, width);
 			}
 		}
 		root.child(content);
@@ -640,10 +650,12 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			footer.padding(Insets.of(2, 2, BAR_PADDING, BAR_PADDING));
 		}
 		footerLines.forEach(line -> footer.child(label(line)));
+		if (!viewing && tab == Tab.PROGRESSION) progression.footerRight(footer);
 		archiveFooter(footer);
 		root.child(footer);
 		if (!viewing && tab == Tab.STATS) pbs.buildBuilder(root);
 		if (!viewing && tab == Tab.GUIDE) guide.refocus(root.focusHandler());
+		if (!viewing && tab == Tab.PROGRESSION) progression.refocus(root.focusHandler());
 		dropdown.attach(root, width, height);
 		revealSelected = false;
 	}
@@ -699,6 +711,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	private List<String> footerLines() {
 		if (!viewing && tab == Tab.GUIDE) return guide.footer();
+		if (!viewing && tab == Tab.PROGRESSION) return progression.footer();
 		if (entries.isEmpty()) return List.of();
 		List<String> lines = new ArrayList<>();
 		boolean table = viewing || tab == Tab.OVERVIEW;
@@ -781,8 +794,21 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		} else if (navRoom(withTitle(items, title)) + 2 * ARROW_WIDTH + 2 * BAR_GAP >= 0) {
 			items = withTitle(items, title);
 		} else {
-			// 4 tabs at 480: no title
+			// 5 tabs at 480: no title, then no (WIP)
 			showTitle = false;
+			if (navRoom(items) < 0) {
+				tabs = tabs(false);
+				items = new ArrayList<>(tabs);
+				items.add(settings);
+				items.add(editHud);
+			}
+			// still too wide: settings + edit hud as icons
+			if (navRoom(items) < 0) {
+				settings.text(Component.empty());
+				settings.tooltip(List.of(Component.literal("§fSettings")));
+				editHud.text(Component.empty());
+				editHud.tooltip(List.of(Component.literal("§fEdit HUD")));
+			}
 		}
 		if (showTitle) bar.child(title);
 		tabs.forEach(bar::child);
@@ -804,7 +830,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	private List<ButtonComponent> tabs(boolean wip) {
-		return List.of(tabButton("Overview", Tab.OVERVIEW), tabButton("Stats", Tab.STATS), tabButton(wip ? "Calculator §7(WIP)" : "Calculator", Tab.GUIDE));
+		return List.of(tabButton("Overview", Tab.OVERVIEW), tabButton("Stats", Tab.STATS), tabButton(wip ? "Calculator §7(WIP)" : "Calculator", Tab.GUIDE),
+				tabButton("Progression", Tab.PROGRESSION));
 	}
 
 	private UIComponent logo() {
@@ -835,6 +862,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			case OVERVIEW -> ItemSprite.COMPASS;
 			case STATS -> ItemSprite.GOLDEN_PICKAXE;
 			case GUIDE -> ItemSprite.EMERALD;
+			case PROGRESSION -> ItemSprite.UPGRADE;
 		};
 		IconButton button = IconButton.item(text, icon, b -> {
 			viewing = false;

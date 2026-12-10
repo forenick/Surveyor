@@ -55,6 +55,8 @@ public final class LiveProgression {
 	private long savedAt;
 	private Gear.Pet tabPet;
 	private int tick;
+	// goes up when gear or a mark changes, the tab rebuilds on it
+	private int changes;
 
 	// place null = not in a shaft or the tunnels. seen = gear_seen to the game log
 	public LiveProgression(Supplier<Owned.Place> place, BiConsumer<String, JsonElement> seen) {
@@ -73,6 +75,7 @@ public final class LiveProgression {
 				// null = broken file still there, never save over it
 				canSave = read != null;
 				gear = read == null ? new Gear() : read;
+				changes++;
 			}));
 		});
 	}
@@ -80,6 +83,10 @@ public final class LiveProgression {
 	// null = not loaded yet
 	public Gear gear() {
 		return gear;
+	}
+
+	public int changes() {
+		return changes;
 	}
 
 	// own hits only, AttackBlockCallback
@@ -127,6 +134,7 @@ public final class LiveProgression {
 	private void changed(List<String> keys) {
 		if (keys.isEmpty()) return;
 		dirty = true;
+		changes++;
 		for (String key : keys) seen.accept(key, gear.seenJson(key));
 	}
 
@@ -150,12 +158,14 @@ public final class LiveProgression {
 		if (gear == null) return;
 		gear.mark(id, tier, System.currentTimeMillis());
 		dirty = true;
+		changes++;
 	}
 
 	public void unmark(String id) {
 		if (gear == null) return;
 		gear.unmark(id);
 		dirty = true;
+		changes++;
 	}
 
 	private void save(long now) {

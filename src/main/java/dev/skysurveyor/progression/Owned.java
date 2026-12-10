@@ -101,6 +101,18 @@ public final class Owned {
 		return (u, place, now) -> new Rules(gear, place, now).answer(u);
 	}
 
+	// whats where it goes. MISSING = the item it goes on isnt there (a gem w/o the helmet)
+	// UNKNOWN = something there the file has no stats for (glacial where lustrous goes), a gain from 0 would be made up
+	public enum Base {
+		OK,
+		MISSING,
+		UNKNOWN
+	}
+
+	public static Base base(Gear gear, Upgrade u, Place place, long now) {
+		return new Rules(gear, place, now).base(u);
+	}
+
 	// one look at the gear for one place
 	private record Rules(Gear gear, Place place, long now) {
 		Answer answer(Upgrade u) {
@@ -122,6 +134,41 @@ public final class Owned {
 			// seen, but w/ another item (or empty)
 			Found first = pool.isEmpty() ? null : pool.getFirst();
 			return Answer.none(first == null ? on.slot() : first.from(), first == null ? -1 : first.at());
+		}
+
+		Base base(Upgrade u) {
+			On on = u.on();
+			if (on.typed() != null || on.pet() != null || on.second()) return Base.OK;
+			List<Found> pool = new ArrayList<>();
+			if (!look(on, pool)) return Base.OK;
+			List<String> ids = ids(u);
+			boolean bag = "accessory".equals(on.slot());
+			boolean any = false;
+			for (Found f : pool) {
+				if (f.item() == null) continue;
+				if (!ids.contains(f.item().id())) {
+					// another necklace there, stats unknown. the bag holds everything else too
+					if (on.item() && !bag) return Base.UNKNOWN;
+					continue;
+				}
+				any = true;
+				if (!on.item() && unknown(u, f)) return Base.UNKNOWN;
+			}
+			if (!on.item() && !on.loose() && !on.items().isEmpty() && !any) return Base.MISSING;
+			return Base.OK;
+		}
+
+		// a reforge or gem the file doesnt know
+		private boolean unknown(Upgrade u, Found f) {
+			Answer a = rule(u, f);
+			if (a.state() == State.HAS || a.have().stats() != null) return false;
+			JsonObject data = f.item().data();
+			if (u.on().value() != null) return text(data, u.on().value()) != null;
+			if (u.on().gem() != null) {
+				JsonObject gems = data.has("gems") && data.get("gems").isJsonObject() ? data.getAsJsonObject("gems") : null;
+				return gems != null && gems.has(u.on().gem().slot());
+			}
+			return false;
 		}
 
 		// false = that slot was never seen (or forgotten)

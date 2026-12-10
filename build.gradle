@@ -133,8 +133,10 @@ tasks.register('seedGameTestData', Copy) {
 		// made up uses in its biggest session, the coins hover lists them
 		from('src/gametest/resources/seed') { include 'consumables.jsonl' }
 	}
-	// nicks bazaar prices 11-24, gems + campfire only, for the guide tab
+	// nicks bazaar prices 11-24, gems + campfire only, for the guide tab. upgrade items from 12-10 for progression
 	if (!reportDir) from('src/gametest/resources/seed') { include 'prices.json' }
+	// nicks gear from the progression test fixtures (OwnedTest.nicks), seen in 2100 so it never ages, a few rows marked
+	if (!reportDir && !freshShots) from('src/gametest/resources/seed') { include 'progression.json' }
 	into gameTestData
 	dependsOn 'cleanGameTestRun'
 }
