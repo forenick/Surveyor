@@ -135,7 +135,7 @@ tasks.register('seedGameTestData', Copy) {
 	}
 	// nicks bazaar prices 11-24, gems + campfire only, for the guide tab. upgrade items from 12-10 for progression
 	if (!reportDir) from('src/gametest/resources/seed') { include 'prices.json' }
-	// nicks gear from the progression test fixtures (OwnedTest.nicks), seen in 2100 so it never ages, a few rows marked
+	// nicks gear from the progression test fixtures (OwnedTest.nicks), seen in 2100 so it never ages, a few rows marked, drill w/o its omelette so one shows forged
 	if (!reportDir && !freshShots) from('src/gametest/resources/seed') { include 'progression.json' }
 	into gameTestData
 	dependsOn 'cleanGameTestRun'

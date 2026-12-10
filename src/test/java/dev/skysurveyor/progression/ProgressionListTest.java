@@ -149,6 +149,53 @@ class ProgressionListTest {
 		assertTrue(level.gain() > 0, "ability level adds " + level.gain());
 	}
 
+	// one module slot, two omelettes: never offer one while the other says u have it
+	@Test
+	void omelettesAgree() {
+		Result cheese = build(OwnedTest.withModule("goblin_omelette_blue_cheese", NOW), MILLION);
+		assertNull(cheese.row("drill_blue_cheese"));
+		assertNotNull(plain(cheese.owned(), "drill_blue_cheese"));
+		Row sunny = row(cheese, "drill_sunny_lustrous");
+		assertTrue(sunny.valued().gain() < 0, "sunny side loses " + sunny.valued().gain());
+		assertEquals(-1, part(sunny, "msb_level").points());
+
+		Result side = build(OwnedTest.withModule("goblin_omelette_sunny_side", NOW), MILLION);
+		Row offered = side.row("drill_blue_cheese");
+		assertNotNull(offered);
+		assertEquals(1, part(offered, "msb_level").points());
+		assertTrue(part(offered, "msb_level").gain() > 0);
+		assertNull(row(side, "drill_sunny_lustrous"));
+		assertNotNull(plain(side.owned(), "drill_sunny_lustrous"));
+
+		Result bare = build(OwnedTest.withModule(null, NOW), MILLION);
+		for (String id : List.of("drill_blue_cheese", "drill_sunny_lustrous")) {
+			Row r = row(bare, id);
+			assertNotNull(r, id);
+			assertFalse(r.valued().parts().stream().anyMatch(p -> p.points() < 0), id + " from nothing");
+		}
+
+		// marked "dont have" on a drill that shows it: the slot counts as empty for both
+		Gear marked = OwnedTest.withModule("goblin_omelette_blue_cheese", NOW);
+		marked.mark("drill_blue_cheese", -1, NOW);
+		Result m = build(marked, MILLION);
+		assertNotNull(m.row("drill_blue_cheese"));
+		assertFalse(row(m, "drill_sunny_lustrous").valued().parts().stream().anyMatch(p -> p.points() < 0));
+	}
+
+	// any list it sits in
+	private static Row row(Result r, String id) {
+		for (List<Row> list : List.of(r.list(), r.notWorth(), r.noPrice())) {
+			for (Row row : list) {
+				if (row.id().equals(id)) return row;
+			}
+		}
+		return null;
+	}
+
+	private static Valued.StatPart part(Row row, String stat) {
+		return row.valued().parts().stream().filter(p -> p.stat().equals(stat)).findFirst().orElseThrow(() -> new AssertionError(row.id() + " has no " + stat));
+	}
+
 	// an enchant is a book, named like the game names it (enchant id pristine = Prismatic)
 	@Test
 	void booksLookLikeBooks() {

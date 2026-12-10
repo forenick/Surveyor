@@ -70,11 +70,43 @@ public final class Owned {
 	public Answer answer(String id, Place place, long now) {
 		Upgrade u = all.get(id);
 		if (u == null) throw new IllegalArgumentException("No upgrade " + id);
+		return sameSlot(u, first(u, place, now), place, now);
+	}
+
+	private Answer first(Upgrade u, Place place, long now) {
 		for (Source s : sources) {
 			Answer a = s.answer(u, place, now);
 			if (a != null && a.state() != State.NOT_SEEN) return a;
 		}
 		return Answer.NOT_SEEN;
+	}
+
+	// one module slot for both omelettes: a mark on the one says whats in the slot for the other too,
+	// or the list offers the blue cheese while the sunny side still loses it
+	private Answer sameSlot(Upgrade u, Answer a, Place place, long now) {
+		if (u.on().value() == null || u.replaces().isEmpty() || a.state() == State.HAS || "mark".equals(a.from())) return a;
+		for (Upgrades.Replace r : u.replaces()) {
+			Upgrade other = holder(u, r.is());
+			if (other == null) continue;
+			Answer o = first(other, place, now);
+			if (!"mark".equals(o.from())) continue;
+			Have have = a.have();
+			if (o.state() == State.HAS) return new Answer(State.NONE, new Have(-1, have.rarity(), true, r.stats()), a.recombed(), "mark", o.at());
+			// the look found it, the mark says its gone
+			if (r.stats().equals(have.stats())) return new Answer(State.NONE, new Have(-1, have.rarity(), true, null), a.recombed(), "mark", o.at());
+		}
+		return a;
+	}
+
+	// the upgrade whose item sits in the same slot as is
+	private Upgrade holder(Upgrade u, String is) {
+		for (Upgrade w : all.list()) {
+			if (w == u || !u.on().value().equals(w.on().value())) continue;
+			for (Tier t : w.tiers()) {
+				if (is.equals(t.is())) return w;
+			}
+		}
+		return null;
 	}
 
 	// for Valued.of, not seen = nothing there

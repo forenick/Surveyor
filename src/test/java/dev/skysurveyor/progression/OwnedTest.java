@@ -107,6 +107,17 @@ class OwnedTest {
 		return new GearText.Slot(-1, real.name(), real.lore(), c);
 	}
 
+	// only nicks drill, its upgrade module set (null = none)
+	static Gear withModule(String module, long now) {
+		GearText.Slot real = drill();
+		JsonObject c = real.custom().deepCopy();
+		c.remove("drill_part_upgrade_module");
+		if (module != null) c.addProperty("drill_part_upgrade_module", module);
+		Gear gear = new Gear();
+		TEXT.blockHit(gear, Place.SHAFT.key, new GearText.Slot(-1, real.name(), real.lore(), c), List.of(), null, now);
+		return gear;
+	}
+
 	private static Answer answer(Gear gear, String id, Place place) {
 		return Owned.of(UPGRADES, gear).answer(id, place, NOW);
 	}

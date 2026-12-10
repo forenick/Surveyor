@@ -263,7 +263,6 @@
         },
         "drill_part_engine": "amber_polished_drill_engine",
         "drill_part_fuel_tank": "perfectly_cut_fuel_tank",
-        "drill_part_upgrade_module": "goblin_omelette_blue_cheese",
         "polarvoid": 5,
         "divan_powder_coating": 1
       }
@@ -1639,10 +1638,6 @@
       "tier": 1
     },
     "drill_prismatic": {
-      "at": 4102444800000,
-      "tier": -1
-    },
-    "drill_blue_cheese": {
       "at": 4102444800000,
       "tier": -1
     },
