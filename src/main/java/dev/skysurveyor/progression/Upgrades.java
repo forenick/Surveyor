@@ -69,8 +69,9 @@ public final class Upgrades {
 
 	// how to spot it (slice 2). level = a number at a path, value = a string at a path
 	// item = the tiers items, typed = cant be seen, the player types it. loose = counts in any drill or loose
+	// slot = where it sits (drill, helmet, accessory, pet ..), null on typed
 	public record On(List<String> items, Map<String, Integer> rarity, String level, String value, Gem gem, Pet pet, boolean item, String typed,
-			String path, boolean second, boolean loose) {
+			String path, boolean second, boolean loose, String slot) {
 	}
 
 	public record Replace(String name, String is, Map<String, Double> stats) {
@@ -230,7 +231,7 @@ public final class Upgrades {
 	}
 
 	private static On on(JsonObject o) {
-		known(o, "items", "rarity", "level", "value", "gem", "pet", "item", "typed", "path", "second", "loose");
+		known(o, "items", "rarity", "level", "value", "gem", "pet", "item", "typed", "path", "second", "loose", "slot");
 		Map<String, Integer> rarity = new LinkedHashMap<>();
 		if (o.has("rarity")) o.getAsJsonObject("rarity").entrySet().forEach(e -> rarity.put(e.getKey(), e.getValue().getAsInt()));
 		Gem gem = null;
@@ -246,7 +247,7 @@ public final class Upgrades {
 			pet = new Pet(p.get("type").getAsString(), text(p, "tier"), text(p, "held"));
 		}
 		return new On(strings(o.getAsJsonArray("items")), Collections.unmodifiableMap(rarity), text(o, "level"), text(o, "value"), gem, pet, flag(o, "item"),
-				text(o, "typed"), text(o, "path"), flag(o, "second"), flag(o, "loose"));
+				text(o, "typed"), text(o, "path"), flag(o, "second"), flag(o, "loose"), text(o, "slot"));
 	}
 
 	private static Tier tier(JsonObject o) {

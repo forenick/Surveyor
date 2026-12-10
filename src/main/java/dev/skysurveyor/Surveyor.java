@@ -74,6 +74,8 @@ import dev.skysurveyor.mining.LivePityStall;
 import dev.skysurveyor.mining.LiveSwapDrill;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.portal.LivePortal;
+import dev.skysurveyor.progression.LiveProgression;
+import dev.skysurveyor.progression.Owned;
 import dev.skysurveyor.recorder.AutoRecorder;
 import dev.skysurveyor.recorder.MarkKey;
 import dev.skysurveyor.recorder.ShaftRecorder;
@@ -151,6 +153,7 @@ public class Surveyor implements ClientModInitializer {
 	public static final EventLog EVENT_LOG = new EventLog();
 	public static final LiveChecks CHECKS = new LiveChecks();
 	public static final LiveGear GEAR = new LiveGear();
+	public static final LiveProgression PROGRESSION = new LiveProgression(Surveyor::gearPlace, RECORDER::onGearSeen);
 	public static final ErrorNotice ERROR_NOTICE = new ErrorNotice();
 	// set on the io thread at start, null = no crash last time
 	public static volatile CrashPickup.Crash lastCrash;
@@ -222,6 +225,7 @@ public class Surveyor implements ClientModInitializer {
 				}
 			}));
 			EFFECTS.start(folder, MONEY::run);
+			PROGRESSION.start(folder, MONEY::run);
 		}));
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Guard.run("badges start",
 				() -> BADGES.start(DataFolder.in(client.gameDirectory.toPath()), Objects.requireNonNullElse(modVersion(), "dev"))));
@@ -230,6 +234,8 @@ public class Surveyor implements ClientModInitializer {
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Guard.run("hud start", () -> HUD.start(client)));
 		// before the hud, so it shows this ticks timers
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("effects tick", () -> EFFECTS.onTick(client)));
+		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("progression tick", () -> PROGRESSION.onTick(client)));
+		TRACKER.addPollListener(poll -> Guard.run("progression tab", () -> PROGRESSION.onPoll(poll)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("ran out tick", () -> RAN_OUT.onTick(client)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("deployables tick", () -> DEPLOYABLES.onTick(client)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("ability tick", () -> ABILITY.onTick(client)));
@@ -296,6 +302,7 @@ public class Surveyor implements ClientModInitializer {
 			Guard.run("guide close", GUIDE::close);
 			// queues its save, before the io thread closes
 			Guard.run("effects close", EFFECTS::close);
+			Guard.run("progression close", PROGRESSION::close);
 			Guard.run("money close", MONEY::close);
 		});
 		LIVE_JOURNAL.onToast(HUD::showToast);
@@ -372,6 +379,7 @@ public class Surveyor implements ClientModInitializer {
 				Guard.run("recorder block hit", () -> RECORDER.onBlockHit(pos));
 				Guard.run("block watch hit", () -> BLOCKS.onAttack(level, pos));
 				Guard.run("gear hit", () -> GEAR.onBlockHit(player.getItemInHand(hand)));
+				Guard.run("progression hit", () -> PROGRESSION.onBlockHit(player));
 			}
 			return InteractionResult.PASS;
 		});
@@ -399,7 +407,8 @@ public class Surveyor implements ClientModInitializer {
 				.then(ClientCommands.literal("debug")
 						.then(ClientCommands.literal("info").executes(this::openReport))
 						.then(ClientCommands.literal("log").executes(context -> open(() -> new EventLogScreen(EVENT_LOG))))
-						.then(ClientCommands.literal("reload").executes(this::reloadPatterns)))
+						.then(ClientCommands.literal("reload").executes(this::reloadPatterns))
+						.then(ClientCommands.literal("gear").executes(this::listGear)))
 				.then(ClientCommands.literal("report").executes(this::openReport))
 				.then(ClientCommands.literal("bug").executes(this::openReport)
 						.then(ClientCommands.literal("report").executes(this::openReport)))
@@ -515,6 +524,12 @@ public class Surveyor implements ClientModInitializer {
 	}
 
 	// a shaft counts as the mines too
+	// shaft drill + armour kept apart from the tunnels ones, null = neither
+	private static Owned.Place gearPlace() {
+		if (TRACKER.currentShaft() != null) return Owned.Place.SHAFT;
+		return TRACKER.inMiningArea() ? Owned.Place.TUNNELS : null;
+	}
+
 	private static boolean inMines() {
 		return TRACKER.inMiningArea() || TRACKER.currentShaft() != null;
 	}
@@ -575,6 +590,12 @@ public class Surveyor implements ClientModInitializer {
 				pendingChat = text != null ? text : "§7[Surveyor] No skysurveyor/" + PatternOverrides.FILE + ", using the built-in patterns.";
 			}));
 		});
+		return 1;
+	}
+
+	// what the progression tab knows u own, chat only
+	private int listGear(CommandContext<FabricClientCommandSource> context) {
+		Guard.run("gear listing", () -> PROGRESSION.listing().forEach(line -> context.getSource().sendFeedback(Component.literal(line))));
 		return 1;
 	}
 

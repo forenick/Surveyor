@@ -196,3 +196,25 @@ deployable.despawned        ^Your (?<name>.+) despawned\.$
 deployable.item             ^Mining Deployable$
 # scoreboard "12/06/26 m25G", the server. a shaft adds its id after it, no match there
 scoreboard.server           ^\d+/\d+/\d+ (?<server>\S+)$
+
+# owned gear, Docs/progression-design.md s6. screens read, nothing clicked
+# "Stats & Equipment", game logs 11-22, 12-01, 12-10
+gear.equipment_screen       ^Stats & Equipment$
+# "(1/3) Pets". plain "Pets" is another menu (lvl 1 pets, rec 11-22), not urs
+gear.pets_screen            ^\((?<page>\d+)/(?<of>\d+)\) Pets$
+# "(3/6) Accessory Bag". plain "Accessory Bag" = a search (rec 11-22), no page
+gear.bag_screen             ^\((?<page>\d+)/(?<of>\d+)\) Accessory Bag$
+gear.bag_search             ^Accessory Bag$
+gear.hotm_screen            ^Heart of the Mountain$
+# every menu above has it, no Close = contents not in yet
+gear.close                  ^Close$
+# "[Lvl 100] Scatha", "⭐ [Lvl 100] Hermit Crab", "[Lvl 100] Black Cat ✦", tab " [Lvl 100] Glacite Golem"
+gear.pet_name               ^.*?\[Lvl (?<level>\d+)\] (?<name>.+?)(?: ✦)?$
+# tab widget header, the pet is the next line
+gear.tab_pet                ^Pet:$
+# hotm lore line 1: "Level 50" maxed, "Level 11/50". a locked perk shows "Level 1/45" too
+gear.perk_level             ^Level (?<level>[\d,]+)(?:/(?<max>[\d,]+))?$
+gear.perk_enabled           ^ENABLED$
+gear.perk_disabled          ^DISABLED$
+# Core of the Mountain has no ENABLED line
+gear.perk_unlocked          ^UNLOCKED$

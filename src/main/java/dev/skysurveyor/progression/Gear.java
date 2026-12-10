@@ -1,0 +1,378 @@
+package dev.skysurveyor.progression;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+// what the mod saw u own (progression-design.md s6), saved as progression.json. client thread
+// slots: "shaft.drill", "tunnels.helmet", "menu.necklace", "menu.pet" (Stats & Equipment)
+// pages: "accessories", "pets", page 0 = a search, never makes the menu whole
+public final class Gear {
+	// display choice
+	public static final long FORGET_MILLIS = 30L * 24 * 60 * 60 * 1000;
+	public static final String ACCESSORIES = "accessories";
+	public static final String PETS = "pets";
+	// custom data the rules read. the rest (fuel, compact count, timestamps) moves on every block
+	private static final List<String> KEEP = List.of("id", "uuid", "modifier", "rarity_upgrades", "enchantments", "gems", "drill_part_engine",
+			"drill_part_fuel_tank", "drill_part_upgrade_module", "polarvoid", "divan_powder_coating", "petInfo");
+	private static final List<String> PET_KEEP = List.of("type", "tier", "heldItem");
+	private static final Set<String> KNOWN = Set.of("version", "slots", "pages", "perks", "active_pet", "marks");
+
+	// data = trim()med custom data, always has id
+	public record Item(String name, JsonObject data) {
+		public String id() {
+			return data.get("id").getAsString();
+		}
+	}
+
+	// item null = seen empty
+	public record Seen(long at, Item item) {
+	}
+
+	public record Page(long at, int of, List<Item> items) {
+	}
+
+	// level as shown, 0 = locked. max 0 = maxed, its level then has the omelette's +1 in (Crystalline 51, log 12-01)
+	public record Perk(long at, int level, int max, boolean enabled) {
+	}
+
+	// tab Pet widget at a block hit
+	public record Pet(long at, String name, int level) {
+	}
+
+	// players own, never forgotten. tier -1 = doesnt have
+	public record Mark(long at, int tier) {
+	}
+
+	private final Map<String, Seen> slots = new LinkedHashMap<>();
+	private final Map<String, Map<Integer, Page>> pages = new LinkedHashMap<>();
+	private final Map<String, Perk> perks = new LinkedHashMap<>();
+	private final Map<String, Pet> activePets = new LinkedHashMap<>();
+	private final Map<String, Mark> marks = new LinkedHashMap<>();
+	// top level keys a newer version wrote, written back after ours
+	private final JsonObject unknown = new JsonObject();
+
+	public static boolean fresh(long at, long now) {
+		return now - at <= FORGET_MILLIS;
+	}
+
+	// keeps KEEP only, gem uuids out, petInfo (a json string) parsed. level = from the pets name, null = none
+	public static JsonObject trim(JsonObject custom, Integer petLevel) {
+		JsonObject out = new JsonObject();
+		for (String key : KEEP) {
+			JsonElement e = custom.get(key);
+			if (e == null) continue;
+			if (key.equals("gems") && e.isJsonObject()) out.add(key, gems(e.getAsJsonObject()));
+			else if (key.equals("petInfo")) out.add(key, pet(e, petLevel));
+			else out.add(key, e.deepCopy());
+		}
+		return out;
+	}
+
+	private static JsonObject gems(JsonObject gems) {
+		JsonObject out = new JsonObject();
+		for (Map.Entry<String, JsonElement> e : gems.entrySet()) {
+			JsonElement v = e.getValue().deepCopy();
+			if (v.isJsonObject()) v.getAsJsonObject().remove("uuid");
+			out.add(e.getKey(), v);
+		}
+		return out;
+	}
+
+	private static JsonObject pet(JsonElement raw, Integer level) {
+		JsonObject info = raw.isJsonObject() ? raw.getAsJsonObject() : JsonParser.parseString(raw.getAsString()).getAsJsonObject();
+		JsonObject out = new JsonObject();
+		for (String key : PET_KEEP) {
+			if (info.has(key)) out.add(key, info.get(key).deepCopy());
+		}
+		if (level != null) out.addProperty("level", level);
+		else if (info.has("level")) out.add("level", info.get("level"));
+		return out;
+	}
+
+	// true = what it holds changed, not just the time
+	public boolean slot(String key, Item item, long at) {
+		Seen was = slots.put(key, new Seen(at, item));
+		return was == null || !same(was.item(), item);
+	}
+
+	public boolean page(String menu, int page, int of, List<Item> items, long at) {
+		Map<Integer, Page> all = pages.computeIfAbsent(menu, k -> new LinkedHashMap<>());
+		// bag got a page more or less, old pages are stale
+		if (page > 0) all.keySet().removeIf(p -> p > of);
+		Page was = all.put(page, new Page(at, of, List.copyOf(items)));
+		return was == null || was.of() != of || !sameItems(was.items(), items);
+	}
+
+	public boolean perk(String name, int level, int max, boolean enabled, long at) {
+		Perk was = perks.put(name, new Perk(at, level, max, enabled));
+		return was == null || was.level() != level || was.max() != max || was.enabled() != enabled;
+	}
+
+	public boolean activePet(String place, String name, int level, long at) {
+		Pet was = activePets.put(place, new Pet(at, name, level));
+		return was == null || !was.name().equals(name) || was.level() != level;
+	}
+
+	public void mark(String id, int tier, long at) {
+		marks.put(id, new Mark(at, tier));
+	}
+
+	public void unmark(String id) {
+		marks.remove(id);
+	}
+
+	// null = never seen or forgotten
+	public Seen slot(String key, long now) {
+		Seen s = slots.get(key);
+		return s == null || !fresh(s.at(), now) ? null : s;
+	}
+
+	// fresh pages only, page 0 (search) too
+	public List<Item> pageItems(String menu, long now) {
+		List<Item> out = new ArrayList<>();
+		for (Page p : pages.getOrDefault(menu, Map.of()).values()) {
+			if (fresh(p.at(), now)) out.addAll(p.items());
+		}
+		return out;
+	}
+
+	// same, w/ each pages time
+	public List<Seen> pageSeen(String menu, long now) {
+		List<Seen> out = new ArrayList<>();
+		for (Page p : pages.getOrDefault(menu, Map.of()).values()) {
+			if (!fresh(p.at(), now)) continue;
+			for (Item i : p.items()) out.add(new Seen(p.at(), i));
+		}
+		return out;
+	}
+
+	// every page 1 to of seen and fresh, so a missing item isnt there
+	public boolean whole(String menu, long now) {
+		Map<Integer, Page> all = pages.getOrDefault(menu, Map.of());
+		int of = 0;
+		for (Page p : all.values()) of = Math.max(of, p.of());
+		if (of == 0) return false;
+		for (int i = 1; i <= of; i++) {
+			Page p = all.get(i);
+			if (p == null || p.of() != of || !fresh(p.at(), now)) return false;
+		}
+		return true;
+	}
+
+	// page numbers seen and fresh, for the listing
+	public List<Integer> pagesSeen(String menu, long now) {
+		List<Integer> out = new ArrayList<>();
+		for (Map.Entry<Integer, Page> e : pages.getOrDefault(menu, Map.of()).entrySet()) {
+			if (e.getKey() > 0 && fresh(e.getValue().at(), now)) out.add(e.getKey());
+		}
+		out.sort(null);
+		return out;
+	}
+
+	// 0 = no page seen
+	public int pageCount(String menu) {
+		int of = 0;
+		for (Page p : pages.getOrDefault(menu, Map.of()).values()) of = Math.max(of, p.of());
+		return of;
+	}
+
+	// null = never seen or forgotten
+	public Perk perk(String name, long now) {
+		Perk p = perks.get(name);
+		return p == null || !fresh(p.at(), now) ? null : p;
+	}
+
+	public Map<String, Perk> perks(long now) {
+		Map<String, Perk> out = new LinkedHashMap<>();
+		perks.forEach((name, p) -> {
+			if (fresh(p.at(), now)) out.put(name, p);
+		});
+		return out;
+	}
+
+	public Pet activePet(String place, long now) {
+		Pet p = activePets.get(place);
+		return p == null || !fresh(p.at(), now) ? null : p;
+	}
+
+	public Mark mark(String id) {
+		return marks.get(id);
+	}
+
+	public Map<String, Mark> marks() {
+		return Map.copyOf(marks);
+	}
+
+	// a changed key as one json value, for the gear_seen line. null item = seen empty
+	public JsonElement seenJson(String key) {
+		JsonObject out = new JsonObject();
+		if (key.startsWith(GearText.HOTM + ".")) {
+			Perk p = perks.get(key.substring(GearText.HOTM.length() + 1));
+			if (p == null) return out;
+			out.addProperty("level", p.level());
+			out.addProperty("max", p.max());
+			out.addProperty("enabled", p.enabled());
+			return out;
+		}
+		int dot = key.lastIndexOf('.');
+		String head = dot < 0 ? key : key.substring(0, dot);
+		String tail = dot < 0 ? "" : key.substring(dot + 1);
+		if (tail.equals("pet") && activePets.containsKey(head)) {
+			Pet p = activePets.get(head);
+			out.addProperty("name", p.name());
+			out.addProperty("level", p.level());
+			return out;
+		}
+		if (pages.containsKey(head)) {
+			Page p = pages.get(head).get(Integer.parseInt(tail));
+			if (p == null) return out;
+			out.addProperty("of", p.of());
+			JsonArray items = new JsonArray();
+			for (Item i : p.items()) {
+				JsonObject io = new JsonObject();
+				item(io, i);
+				items.add(io);
+			}
+			out.add("items", items);
+			return out;
+		}
+		Seen seen = slots.get(key);
+		if (seen != null && seen.item() != null) item(out, seen.item());
+		return out;
+	}
+
+	private static boolean same(Item a, Item b) {
+		if (a == null || b == null) return a == b;
+		return a.data().equals(b.data()) && a.name().equals(b.name());
+	}
+
+	private static boolean sameItems(List<Item> a, List<Item> b) {
+		if (a.size() != b.size()) return false;
+		for (int i = 0; i < a.size(); i++) {
+			if (!same(a.get(i), b.get(i))) return false;
+		}
+		return true;
+	}
+
+	// progression.json. ours in a fixed order, unknown top level keys after
+	// a key inside an entry that we dont know is lost on a save (an older version reading a newer file)
+	public JsonObject toJson() {
+		JsonObject root = new JsonObject();
+		root.addProperty("version", 1);
+		JsonObject s = new JsonObject();
+		slots.forEach((key, seen) -> {
+			JsonObject o = new JsonObject();
+			o.addProperty("at", seen.at());
+			if (seen.item() != null) item(o, seen.item());
+			s.add(key, o);
+		});
+		root.add("slots", s);
+		JsonObject p = new JsonObject();
+		pages.forEach((menu, all) -> {
+			JsonObject m = new JsonObject();
+			all.forEach((n, page) -> {
+				JsonObject o = new JsonObject();
+				o.addProperty("at", page.at());
+				o.addProperty("of", page.of());
+				JsonArray items = new JsonArray();
+				for (Item i : page.items()) {
+					JsonObject io = new JsonObject();
+					item(io, i);
+					items.add(io);
+				}
+				o.add("items", items);
+				m.add(Integer.toString(n), o);
+			});
+			p.add(menu, m);
+		});
+		root.add("pages", p);
+		JsonObject k = new JsonObject();
+		perks.forEach((name, perk) -> {
+			JsonObject o = new JsonObject();
+			o.addProperty("at", perk.at());
+			o.addProperty("level", perk.level());
+			o.addProperty("max", perk.max());
+			o.addProperty("enabled", perk.enabled());
+			k.add(name, o);
+		});
+		root.add("perks", k);
+		JsonObject a = new JsonObject();
+		activePets.forEach((place, pet) -> {
+			JsonObject o = new JsonObject();
+			o.addProperty("at", pet.at());
+			o.addProperty("name", pet.name());
+			o.addProperty("level", pet.level());
+			a.add(place, o);
+		});
+		root.add("active_pet", a);
+		JsonObject mk = new JsonObject();
+		marks.forEach((id, mark) -> {
+			JsonObject o = new JsonObject();
+			o.addProperty("at", mark.at());
+			o.addProperty("tier", mark.tier());
+			mk.add(id, o);
+		});
+		root.add("marks", mk);
+		for (Map.Entry<String, JsonElement> e : unknown.entrySet()) root.add(e.getKey(), e.getValue().deepCopy());
+		return root;
+	}
+
+	private static void item(JsonObject o, Item item) {
+		o.addProperty("name", item.name());
+		o.add("data", item.data().deepCopy());
+	}
+
+	// throws on a broken file (SmallFile moves it aside)
+	public static Gear fromJson(String raw) {
+		JsonObject root = JsonParser.parseString(raw).getAsJsonObject();
+		Gear g = new Gear();
+		for (Map.Entry<String, JsonElement> e : obj(root, "slots").entrySet()) {
+			JsonObject o = e.getValue().getAsJsonObject();
+			g.slots.put(e.getKey(), new Seen(o.get("at").getAsLong(), o.has("data") ? item(o) : null));
+		}
+		for (Map.Entry<String, JsonElement> e : obj(root, "pages").entrySet()) {
+			Map<Integer, Page> all = new LinkedHashMap<>();
+			for (Map.Entry<String, JsonElement> pe : e.getValue().getAsJsonObject().entrySet()) {
+				JsonObject o = pe.getValue().getAsJsonObject();
+				List<Item> items = new ArrayList<>();
+				for (JsonElement i : o.getAsJsonArray("items")) items.add(item(i.getAsJsonObject()));
+				all.put(Integer.parseInt(pe.getKey()), new Page(o.get("at").getAsLong(), o.get("of").getAsInt(), List.copyOf(items)));
+			}
+			g.pages.put(e.getKey(), all);
+		}
+		for (Map.Entry<String, JsonElement> e : obj(root, "perks").entrySet()) {
+			JsonObject o = e.getValue().getAsJsonObject();
+			g.perks.put(e.getKey(), new Perk(o.get("at").getAsLong(), o.get("level").getAsInt(), o.get("max").getAsInt(), o.get("enabled").getAsBoolean()));
+		}
+		for (Map.Entry<String, JsonElement> e : obj(root, "active_pet").entrySet()) {
+			JsonObject o = e.getValue().getAsJsonObject();
+			g.activePets.put(e.getKey(), new Pet(o.get("at").getAsLong(), o.get("name").getAsString(), o.get("level").getAsInt()));
+		}
+		for (Map.Entry<String, JsonElement> e : obj(root, "marks").entrySet()) {
+			JsonObject o = e.getValue().getAsJsonObject();
+			g.marks.put(e.getKey(), new Mark(o.get("at").getAsLong(), o.get("tier").getAsInt()));
+		}
+		for (Map.Entry<String, JsonElement> e : root.entrySet()) {
+			if (!KNOWN.contains(e.getKey())) g.unknown.add(e.getKey(), e.getValue().deepCopy());
+		}
+		return g;
+	}
+
+	private static JsonObject obj(JsonObject root, String key) {
+		return root.has(key) ? root.getAsJsonObject(key) : new JsonObject();
+	}
+
+	private static Item item(JsonObject o) {
+		JsonObject data = o.getAsJsonObject("data");
+		if (data == null || !data.has("id")) throw new IllegalArgumentException("item w/o id: " + o);
+		return new Item(o.get("name").getAsString(), data);
+	}
+}

@@ -1,0 +1,348 @@
+package dev.skysurveyor.progression;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+
+import dev.skysurveyor.progression.Upgrades.On;
+import dev.skysurveyor.progression.Upgrades.Tier;
+import dev.skysurveyor.progression.Upgrades.Upgrade;
+import dev.skysurveyor.progression.Valued.Have;
+
+// what u have per upgrade, by its on rule (design s5 + s6). sources asked in order, the first that can tell wins
+// so a profile api source (s6.1) slots in w/o touching callers
+public final class Owned {
+	public enum State {
+		HAS,
+		// the slot was seen w/ something else (have.stats = whats there, if the file knows it)
+		NONE,
+		// never seen, forgotten, or cant be seen and not marked
+		NOT_SEEN
+	}
+
+	// tunnels = spawning. per place: the drill, armour and active pet
+	public enum Place {
+		SHAFT("shaft"),
+		TUNNELS("tunnels");
+
+		public final String key;
+
+		Place(String key) {
+			this.key = key;
+		}
+	}
+
+	// from = where it was seen ("shaft.drill", "accessories", "mark"), null on not seen. at = when, -1 = never
+	public record Answer(State state, Have have, boolean recombed, String from, long at) {
+		public static final Answer NOT_SEEN = new Answer(State.NOT_SEEN, Have.NONE, false, null, -1);
+
+		static Answer none(String from, long at) {
+			return new Answer(State.NONE, Have.NONE, false, from, at);
+		}
+	}
+
+	// null = this source cant tell
+	public interface Source {
+		Answer answer(Upgrade upgrade, Place place, long now);
+	}
+
+	// skyblock's rarity ladder, pet tiers in petInfo
+	private static final List<String> RARITY = List.of("COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC");
+
+	private final Upgrades all;
+	private final List<Source> sources;
+
+	public Owned(Upgrades all, List<Source> sources) {
+		this.all = all;
+		this.sources = List.copyOf(sources);
+	}
+
+	// marks first: the player knows better than an old look
+	public static Owned of(Upgrades all, Gear gear) {
+		return new Owned(all, List.of(marks(gear), seen(gear)));
+	}
+
+	public Answer answer(String id, Place place, long now) {
+		Upgrade u = all.get(id);
+		if (u == null) throw new IllegalArgumentException("No upgrade " + id);
+		for (Source s : sources) {
+			Answer a = s.answer(u, place, now);
+			if (a != null && a.state() != State.NOT_SEEN) return a;
+		}
+		return Answer.NOT_SEEN;
+	}
+
+	// for Valued.of, not seen = nothing there
+	public Function<String, Have> mine(Place place, long now) {
+		return id -> answer(id, place, now).have();
+	}
+
+	public Map<String, Answer> all(Place place, long now) {
+		Map<String, Answer> out = new LinkedHashMap<>();
+		for (Upgrade u : all.list()) out.put(u.id(), answer(u.id(), place, now));
+		return out;
+	}
+
+	public static Source marks(Gear gear) {
+		return (u, place, now) -> {
+			Gear.Mark m = gear.mark(u.id());
+			if (m == null) return null;
+			if (m.tier() < 0) return Answer.none("mark", m.at());
+			return new Answer(State.HAS, new Have(Math.min(m.tier(), u.tiers().size() - 1)), false, "mark", m.at());
+		};
+	}
+
+	public static Source seen(Gear gear) {
+		return (u, place, now) -> new Rules(gear, place, now).answer(u);
+	}
+
+	// one look at the gear for one place
+	private record Rules(Gear gear, Place place, long now) {
+		Answer answer(Upgrade u) {
+			On on = u.on();
+			if (on.typed() != null) return null;
+			if (on.pet() != null) return pet(u);
+			if (on.second()) return second(u);
+			List<Found> pool = new ArrayList<>();
+			boolean seen = look(on, pool);
+			List<String> ids = ids(u);
+			Answer best = null;
+			for (Found f : pool) {
+				if (f.item() == null || !ids.contains(f.item().id())) continue;
+				Answer a = rule(u, f);
+				if (better(a, best)) best = a;
+			}
+			if (best != null) return best;
+			if (!seen) return null;
+			// seen, but w/ another item (or empty)
+			Found first = pool.isEmpty() ? null : pool.getFirst();
+			return Answer.none(first == null ? on.slot() : first.from(), first == null ? -1 : first.at());
+		}
+
+		// false = that slot was never seen (or forgotten)
+		private boolean look(On on, List<Found> pool) {
+			String slot = on.slot();
+			if (slot == null || slot.equals("deployable")) return false;
+			if (slot.equals("accessory")) {
+				for (Gear.Seen i : gear.pageSeen(Gear.ACCESSORIES, now)) pool.add(new Found(i.item(), Gear.ACCESSORIES, i.at()));
+				// a search page or part of the bag only proves what it shows
+				return gear.whole(Gear.ACCESSORIES, now);
+			}
+			if (slot.equals("drill") && on.loose()) {
+				// a part in any drill counts. loose ones in ur inventory arent read
+				for (Place p : Place.values()) add(p.key + ".drill", pool);
+				return !pool.isEmpty();
+			}
+			if (slot.equals("drill") || GearText.ARMOR.contains(slot)) {
+				if (add(place.key + "." + slot, pool)) return true;
+				// armour from Stats & Equipment when not seen at a block hit here
+				return !slot.equals("drill") && add(GearText.MENU + "." + slot, pool);
+			}
+			return add(GearText.MENU + "." + slot, pool);
+		}
+
+		private boolean add(String key, List<Found> pool) {
+			Gear.Seen s = gear.slot(key, now);
+			if (s == null) return false;
+			pool.add(new Found(s.item(), key, s.at()));
+			return true;
+		}
+
+		// the item ids the rule reads
+		private static List<String> ids(Upgrade u) {
+			if (!u.on().item()) return u.on().items();
+			List<String> out = new ArrayList<>();
+			for (Tier t : u.tiers()) {
+				out.addAll(t.items());
+				for (Upgrades.OwnedAs a : t.ownedAs()) out.addAll(a.items());
+			}
+			return out;
+		}
+
+		private Answer rule(Upgrade u, Found f) {
+			On on = u.on();
+			JsonObject data = f.item().data();
+			boolean recombed = number(data, "rarity_upgrades") > 0;
+			int rarity = on.rarity().containsKey(f.item().id()) ? on.rarity().get(f.item().id()) + (recombed ? 1 : 0) : -1;
+			if (on.item()) return item(u, f, recombed, rarity);
+			if (on.level() != null) {
+				double n = number(data, on.level());
+				int tier = -1;
+				for (int i = 0; i < u.tiers().size(); i++) {
+					// recomb, coating: no level = 1
+					Integer need = u.tiers().get(i).level();
+					if (n >= (need == null ? 1 : need)) tier = i;
+				}
+				return has(tier, rarity, true, null, recombed, f);
+			}
+			if (on.value() != null) {
+				String v = text(data, on.value());
+				for (int i = 0; i < u.tiers().size(); i++) {
+					if (u.tiers().get(i).is() != null && u.tiers().get(i).is().equals(v)) return has(i, rarity, true, null, recombed, f);
+				}
+				for (Upgrades.Replace r : u.replaces()) {
+					// sunny side where the blue cheese would go
+					if (r.is().equals(v)) return has(-1, rarity, true, r.stats(), recombed, f);
+				}
+				return has(-1, rarity, true, null, recombed, f);
+			}
+			if (on.gem() != null) return gem(u, f, data, recombed, rarity);
+			throw new IllegalStateException("No rule for " + u.id());
+		}
+
+		private Answer item(Upgrade u, Found f, boolean recombed, int rarity) {
+			String id = f.item().id();
+			for (int i = u.tiers().size() - 1; i >= 0; i--) {
+				Tier t = u.tiers().get(i);
+				if (t.items().contains(id)) {
+					Upgrades.Reforge r = t.reforges().get(text(f.item().data(), "modifier"));
+					// titanium cloak w/ blazing: its own stats + the reforge
+					Map<String, Double> stats = r == null ? null : plus(t.stats(), recombed && r.recomb() != null ? r.recomb() : r.stats());
+					return has(i, rarity, true, stats, recombed, f);
+				}
+				for (Upgrades.OwnedAs a : t.ownedAs()) {
+					// amber necklace counts as the titanium step
+					if (a.items().contains(id)) return has(i, rarity, true, a.stats(), recombed, f);
+				}
+			}
+			return has(-1, rarity, true, null, recombed, f);
+		}
+
+		// both shapes: "AMBER_0": {quality: PERFECT}, and "MINING_0": "PERFECT" + "MINING_0_gem": "TOPAZ" (logs 12-01, 11-22)
+		private Answer gem(Upgrade u, Found f, JsonObject data, boolean recombed, int rarity) {
+			Upgrades.Gem g = u.on().gem();
+			JsonObject gems = data.has("gems") && data.get("gems").isJsonObject() ? data.getAsJsonObject("gems") : new JsonObject();
+			JsonElement in = gems.get(g.slot());
+			String quality = in == null ? null : in.isJsonObject() ? text(in.getAsJsonObject(), "quality") : in.getAsString();
+			// a fixed slot names its gem, a universal one says it in _gem
+			String type = gems.has(g.slot() + "_gem") ? gems.get(g.slot() + "_gem").getAsString() : g.gem();
+			boolean unlocked = u.unlock().isEmpty() || quality != null || contains(gems, "unlocked_slots", g.slot());
+			if (quality == null) return has(-1, rarity, unlocked, null, recombed, f);
+			if (g.gem() == null || g.gem().equals(type)) {
+				for (int i = 0; i < u.tiers().size(); i++) {
+					if (quality.equals(u.tiers().get(i).quality())) return has(i, rarity, unlocked, null, recombed, f);
+				}
+			}
+			List<Tier> alt = type == null ? null : u.alt().get(type);
+			if (alt != null) {
+				for (Tier t : alt) {
+					// jade in the universal slot: what it gives there
+					if (quality.equals(t.quality())) return has(-1, rarity, unlocked, at(t, rarity), recombed, f);
+				}
+			}
+			return has(-1, rarity, unlocked, null, recombed, f);
+		}
+
+		// a 2nd drill: shaft + tunnels drills are 2 items, one has the reforge
+		private Answer second(Upgrade u) {
+			List<Found> pool = new ArrayList<>();
+			for (Place p : Place.values()) add(p.key + ".drill", pool);
+			if (pool.isEmpty()) return null;
+			List<String> uuids = new ArrayList<>();
+			for (Found f : pool) {
+				String uuid = text(f.item().data(), "uuid");
+				if (u.on().items().contains(f.item().id()) && uuid != null && !uuids.contains(uuid)) uuids.add(uuid);
+			}
+			if (uuids.size() >= 2) {
+				for (Found f : pool) {
+					if (!u.on().items().contains(f.item().id())) continue;
+					Answer a = rule(u, f);
+					if (a.state() == State.HAS) return a;
+				}
+			}
+			return Answer.none(pool.getFirst().from(), pool.getFirst().at());
+		}
+
+		// pets menu + the Stats & Equipment pet. held rows: tier by held item, else the pet at its rarity + level
+		private Answer pet(Upgrade u) {
+			Upgrades.Pet want = u.on().pet();
+			List<Found> pets = new ArrayList<>();
+			for (Gear.Seen i : gear.pageSeen(Gear.PETS, now)) pets.add(new Found(i.item(), Gear.PETS, i.at()));
+			add(GearText.MENU + ".pet", pets);
+			Answer best = null;
+			for (Found f : pets) {
+				if (f.item() == null || !f.item().data().has("petInfo")) continue;
+				JsonObject info = f.item().data().getAsJsonObject("petInfo");
+				if (!want.type().equals(text(info, "type"))) continue;
+				int tier = -1;
+				for (int i = 0; i < u.tiers().size(); i++) {
+					Tier t = u.tiers().get(i);
+					if (t.held() != null) {
+						if (t.held().equals(text(info, "heldItem"))) tier = i;
+					} else if (atLeast(text(info, "tier"), want.tier()) && (t.level() == null || !info.has("level")
+							|| info.get("level").getAsInt() >= t.level())) {
+						tier = i;
+					}
+				}
+				Answer a = has(tier, -1, true, null, false, f);
+				if (better(a, best)) best = a;
+			}
+			if (best != null) return best;
+			return gear.whole(Gear.PETS, now) ? Answer.none(Gear.PETS, now) : null;
+		}
+
+		private static boolean atLeast(String tier, String need) {
+			if (need == null) return true;
+			return tier != null && RARITY.indexOf(tier) >= RARITY.indexOf(need) && RARITY.contains(need);
+		}
+
+		private static Answer has(int tier, int rarity, boolean unlocked, Map<String, Double> stats, boolean recombed, Found f) {
+			Have have = new Have(tier, rarity, unlocked, stats);
+			return new Answer(tier >= 0 ? State.HAS : State.NONE, have, recombed, f.from(), f.at());
+		}
+
+		// higher tier wins, then something there over nothing
+		private static boolean better(Answer a, Answer best) {
+			if (best == null) return true;
+			if (a.have().tier() != best.have().tier()) return a.have().tier() > best.have().tier();
+			return a.have().stats() != null && best.have().stats() == null;
+		}
+	}
+
+	private record Found(Gear.Item item, String from, long at) {
+	}
+
+	private static Map<String, Double> at(Tier t, int rarity) {
+		if (t.byRarity() == null || rarity < 0) return t.stats();
+		return t.byRarity().get(Math.min(rarity, t.byRarity().size() - 1));
+	}
+
+	private static Map<String, Double> plus(Map<String, Double> a, Map<String, Double> b) {
+		Map<String, Double> out = new LinkedHashMap<>(a);
+		b.forEach((k, x) -> out.merge(k, x, Double::sum));
+		return out;
+	}
+
+	// "enchantments.lapidary", 0 = not there
+	static double number(JsonObject data, String path) {
+		JsonElement e = path(data, path);
+		return e == null || !e.isJsonPrimitive() || !e.getAsJsonPrimitive().isNumber() ? 0 : e.getAsDouble();
+	}
+
+	static String text(JsonObject data, String path) {
+		JsonElement e = path(data, path);
+		return e == null || !e.isJsonPrimitive() ? null : e.getAsString();
+	}
+
+	private static JsonElement path(JsonObject data, String path) {
+		JsonElement e = data;
+		for (String part : path.split("\\.")) {
+			if (e == null || !e.isJsonObject()) return null;
+			e = e.getAsJsonObject().get(part);
+		}
+		return e;
+	}
+
+	private static boolean contains(JsonObject o, String key, String value) {
+		if (!o.has(key) || !o.get(key).isJsonArray()) return false;
+		for (JsonElement e : o.getAsJsonArray(key)) {
+			if (e.isJsonPrimitive() && e.getAsString().equals(value)) return true;
+		}
+		return false;
+	}
+}

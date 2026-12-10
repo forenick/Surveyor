@@ -12,6 +12,7 @@ import java.util.Set;
 import java.util.function.BiConsumer;
 
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.LerpingBossEvent;
@@ -310,6 +311,15 @@ public final class ShaftRecorder {
 		if (writer == null) return;
 		JsonObject json = event("ability_widget");
 		json.addProperty("line", line);
+		write(json);
+	}
+
+	// owned gear seen or changed, key like "shaft.drill" or "pets.1" (progression-design.md s6). since 0.30.0-alpha.29
+	public void onGearSeen(String key, JsonElement value) {
+		if (writer == null) return;
+		JsonObject json = event("gear_seen");
+		json.addProperty("key", key);
+		json.add("value", value);
 		write(json);
 	}
 

@@ -64,7 +64,8 @@
    "name": "Divan's Helmet",
    "group": "Armor",
    "on": {
-    "item": true
+    "item": true,
+    "slot": "helmet"
    },
    "tiers": [
     {
@@ -105,7 +106,8 @@
     "items": [
      "DIVAN_HELMET"
     ],
-    "value": "modifier"
+    "value": "modifier",
+    "slot": "helmet"
    },
    "tiers": [
     {
@@ -138,7 +140,8 @@
     ],
     "gem": {
      "slot": "AMBER_0"
-    }
+    },
+    "slot": "helmet"
    },
    "tiers": [
     {
@@ -234,7 +237,8 @@
     ],
     "gem": {
      "slot": "AMBER_1"
-    }
+    },
+    "slot": "helmet"
    },
    "tiers": [
     {
@@ -330,7 +334,8 @@
     ],
     "gem": {
      "slot": "JADE_0"
-    }
+    },
+    "slot": "helmet"
    },
    "tiers": [
     {
@@ -426,7 +431,8 @@
     ],
     "gem": {
      "slot": "JADE_1"
-    }
+    },
+    "slot": "helmet"
    },
    "tiers": [
     {
@@ -520,7 +526,8 @@
     "items": [
      "DIVAN_HELMET"
     ],
-    "level": "rarity_upgrades"
+    "level": "rarity_upgrades",
+    "slot": "helmet"
    },
    "tiers": [
     {
@@ -550,7 +557,8 @@
     "items": [
      "DIVAN_HELMET"
     ],
-    "level": "divan_powder_coating"
+    "level": "divan_powder_coating",
+    "slot": "helmet"
    },
    "tiers": [
     {
@@ -572,7 +580,8 @@
    "name": "Divan's Chestplate",
    "group": "Armor",
    "on": {
-    "item": true
+    "item": true,
+    "slot": "chestplate"
    },
    "tiers": [
     {
@@ -613,7 +622,8 @@
     "items": [
      "DIVAN_CHESTPLATE"
     ],
-    "value": "modifier"
+    "value": "modifier",
+    "slot": "chestplate"
    },
    "tiers": [
     {
@@ -646,7 +656,8 @@
     ],
     "gem": {
      "slot": "AMBER_0"
-    }
+    },
+    "slot": "chestplate"
    },
    "tiers": [
     {
@@ -742,7 +753,8 @@
     ],
     "gem": {
      "slot": "AMBER_1"
-    }
+    },
+    "slot": "chestplate"
    },
    "tiers": [
     {
@@ -838,7 +850,8 @@
     ],
     "gem": {
      "slot": "JADE_0"
-    }
+    },
+    "slot": "chestplate"
    },
    "tiers": [
     {
@@ -934,7 +947,8 @@
     ],
     "gem": {
      "slot": "JADE_1"
-    }
+    },
+    "slot": "chestplate"
    },
    "tiers": [
     {
@@ -1028,7 +1042,8 @@
     "items": [
      "DIVAN_CHESTPLATE"
     ],
-    "level": "rarity_upgrades"
+    "level": "rarity_upgrades",
+    "slot": "chestplate"
    },
    "tiers": [
     {
@@ -1058,7 +1073,8 @@
     "items": [
      "DIVAN_CHESTPLATE"
     ],
-    "level": "divan_powder_coating"
+    "level": "divan_powder_coating",
+    "slot": "chestplate"
    },
    "tiers": [
     {
@@ -1080,7 +1096,8 @@
    "name": "Divan's Leggings",
    "group": "Armor",
    "on": {
-    "item": true
+    "item": true,
+    "slot": "leggings"
    },
    "tiers": [
     {
@@ -1121,7 +1138,8 @@
     "items": [
      "DIVAN_LEGGINGS"
     ],
-    "value": "modifier"
+    "value": "modifier",
+    "slot": "leggings"
    },
    "tiers": [
     {
@@ -1154,7 +1172,8 @@
     ],
     "gem": {
      "slot": "AMBER_0"
-    }
+    },
+    "slot": "leggings"
    },
    "tiers": [
     {
@@ -1250,7 +1269,8 @@
     ],
     "gem": {
      "slot": "AMBER_1"
-    }
+    },
+    "slot": "leggings"
    },
    "tiers": [
     {
@@ -1346,7 +1366,8 @@
     ],
     "gem": {
      "slot": "JADE_0"
-    }
+    },
+    "slot": "leggings"
    },
    "tiers": [
     {
@@ -1442,7 +1463,8 @@
     ],
     "gem": {
      "slot": "JADE_1"
-    }
+    },
+    "slot": "leggings"
    },
    "tiers": [
     {
@@ -1536,7 +1558,8 @@
     "items": [
      "DIVAN_LEGGINGS"
     ],
-    "level": "rarity_upgrades"
+    "level": "rarity_upgrades",
+    "slot": "leggings"
    },
    "tiers": [
     {
@@ -1566,7 +1589,8 @@
     "items": [
      "DIVAN_LEGGINGS"
     ],
-    "level": "divan_powder_coating"
+    "level": "divan_powder_coating",
+    "slot": "leggings"
    },
    "tiers": [
     {
@@ -1588,7 +1612,8 @@
    "name": "Divan's Boots",
    "group": "Armor",
    "on": {
-    "item": true
+    "item": true,
+    "slot": "boots"
    },
    "tiers": [
     {
@@ -1629,7 +1654,8 @@
     "items": [
      "DIVAN_BOOTS"
     ],
-    "value": "modifier"
+    "value": "modifier",
+    "slot": "boots"
    },
    "tiers": [
     {
@@ -1662,7 +1688,8 @@
     ],
     "gem": {
      "slot": "AMBER_0"
-    }
+    },
+    "slot": "boots"
    },
    "tiers": [
     {
@@ -1758,7 +1785,8 @@
     ],
     "gem": {
      "slot": "AMBER_1"
-    }
+    },
+    "slot": "boots"
    },
    "tiers": [
     {
@@ -1854,7 +1882,8 @@
     ],
     "gem": {
      "slot": "JADE_0"
-    }
+    },
+    "slot": "boots"
    },
    "tiers": [
     {
@@ -1950,7 +1979,8 @@
     ],
     "gem": {
      "slot": "JADE_1"
-    }
+    },
+    "slot": "boots"
    },
    "tiers": [
     {
@@ -2044,7 +2074,8 @@
     "items": [
      "DIVAN_BOOTS"
     ],
-    "level": "rarity_upgrades"
+    "level": "rarity_upgrades",
+    "slot": "boots"
    },
    "tiers": [
     {
@@ -2074,7 +2105,8 @@
     "items": [
      "DIVAN_BOOTS"
     ],
-    "level": "divan_powder_coating"
+    "level": "divan_powder_coating",
+    "slot": "boots"
    },
    "tiers": [
     {
@@ -2096,7 +2128,8 @@
    "name": "Necklace",
    "group": "Equipment",
    "on": {
-    "item": true
+    "item": true,
+    "slot": "necklace"
    },
    "tiers": [
     {
@@ -2221,7 +2254,8 @@
     "items": [
      "DIVAN_PENDANT"
     ],
-    "value": "modifier"
+    "value": "modifier",
+    "slot": "necklace"
    },
    "tiers": [
     {
@@ -2252,7 +2286,8 @@
     ],
     "gem": {
      "slot": "JADE_0"
-    }
+    },
+    "slot": "necklace"
    },
    "tiers": [
     {
@@ -2349,7 +2384,8 @@
     ],
     "gem": {
      "slot": "AMBER_0"
-    }
+    },
+    "slot": "necklace"
    },
    "tiers": [
     {
@@ -2444,7 +2480,8 @@
     "items": [
      "DIVAN_PENDANT"
     ],
-    "level": "rarity_upgrades"
+    "level": "rarity_upgrades",
+    "slot": "necklace"
    },
    "tiers": [
     {
@@ -2472,7 +2509,8 @@
     "items": [
      "DIVAN_PENDANT"
     ],
-    "level": "divan_powder_coating"
+    "level": "divan_powder_coating",
+    "slot": "necklace"
    },
    "tiers": [
     {
@@ -2494,7 +2532,8 @@
    "name": "Cloak",
    "group": "Equipment",
    "on": {
-    "item": true
+    "item": true,
+    "slot": "cloak"
    },
    "tiers": [
     {
@@ -2634,7 +2673,8 @@
      "SAPPHIRE_CLOAK",
      "ANCIENT_CLOAK"
     ],
-    "value": "modifier"
+    "value": "modifier",
+    "slot": "cloak"
    },
    "tiers": [
     {
@@ -2664,7 +2704,8 @@
      "SAPPHIRE_CLOAK",
      "ANCIENT_CLOAK"
     ],
-    "level": "rarity_upgrades"
+    "level": "rarity_upgrades",
+    "slot": "cloak"
    },
    "tiers": [
     {
@@ -2687,7 +2728,8 @@
    "name": "Belt",
    "group": "Equipment",
    "on": {
-    "item": true
+    "item": true,
+    "slot": "belt"
    },
    "tiers": [
     {
@@ -2815,7 +2857,8 @@
     "items": [
      "JADE_BELT"
     ],
-    "value": "modifier"
+    "value": "modifier",
+    "slot": "belt"
    },
    "tiers": [
     {
@@ -2844,7 +2887,8 @@
     "items": [
      "JADE_BELT"
     ],
-    "level": "rarity_upgrades"
+    "level": "rarity_upgrades",
+    "slot": "belt"
    },
    "tiers": [
     {
@@ -2867,7 +2911,8 @@
    "name": "Gloves",
    "group": "Equipment",
    "on": {
-    "item": true
+    "item": true,
+    "slot": "gloves"
    },
    "tiers": [
     {
@@ -2992,7 +3037,8 @@
     "items": [
      "DWARVEN_HANDWARMERS"
     ],
-    "value": "modifier"
+    "value": "modifier",
+    "slot": "gloves"
    },
    "tiers": [
     {
@@ -3021,7 +3067,8 @@
     "items": [
      "DWARVEN_HANDWARMERS"
     ],
-    "level": "rarity_upgrades"
+    "level": "rarity_upgrades",
+    "slot": "gloves"
    },
    "tiers": [
     {
@@ -3044,7 +3091,8 @@
    "name": "Drill",
    "group": "Tool",
    "on": {
-    "item": true
+    "item": true,
+    "slot": "drill"
    },
    "tiers": [
     {
@@ -3246,7 +3294,8 @@
      "TITANIUM_DRILL_4": 1,
      "DIVAN_DRILL": 2
     },
-    "value": "modifier"
+    "value": "modifier",
+    "slot": "drill"
    },
    "tiers": [
     {
@@ -3303,7 +3352,8 @@
     },
     "gem": {
      "slot": "AMBER_0"
-    }
+    },
+    "slot": "drill"
    },
    "tiers": [
     {
@@ -3453,7 +3503,8 @@
     },
     "gem": {
      "slot": "AMBER_1"
-    }
+    },
+    "slot": "drill"
    },
    "tiers": [
     {
@@ -3607,7 +3658,8 @@
     },
     "gem": {
      "slot": "JADE_0"
-    }
+    },
+    "slot": "drill"
    },
    "tiers": [
     {
@@ -3766,7 +3818,8 @@
     },
     "gem": {
      "slot": "JADE_1"
-    }
+    },
+    "slot": "drill"
    },
    "tiers": [
     {
@@ -3929,7 +3982,8 @@
      "slot": "MINING_0",
      "gem": "TOPAZ",
      "universal": true
-    }
+    },
+    "slot": "drill"
    },
    "tiers": [
     {
@@ -4298,7 +4352,8 @@
      "TITANIUM_DRILL_2",
      "TITANIUM_DRILL_1"
     ],
-    "level": "rarity_upgrades"
+    "level": "rarity_upgrades",
+    "slot": "drill"
    },
    "tiers": [
     {
@@ -4334,7 +4389,8 @@
      "TITANIUM_DRILL_2",
      "TITANIUM_DRILL_1"
     ],
-    "level": "divan_powder_coating"
+    "level": "divan_powder_coating",
+    "slot": "drill"
    },
    "tiers": [
     {
@@ -4365,7 +4421,8 @@
      "TITANIUM_DRILL_1"
     ],
     "value": "drill_part_engine",
-    "loose": true
+    "loose": true,
+    "slot": "drill"
    },
    "tiers": [
     {
@@ -4547,7 +4604,8 @@
      "TITANIUM_DRILL_2",
      "TITANIUM_DRILL_1"
     ],
-    "level": "polarvoid"
+    "level": "polarvoid",
+    "slot": "drill"
    },
    "tiers": [
     {
@@ -4632,7 +4690,8 @@
      "TITANIUM_DRILL_2",
      "TITANIUM_DRILL_1"
     ],
-    "level": "enchantments.ultimate_flowstate"
+    "level": "enchantments.ultimate_flowstate",
+    "slot": "drill"
    },
    "tiers": [
     {
@@ -4688,7 +4747,8 @@
      "TITANIUM_DRILL_2",
      "TITANIUM_DRILL_1"
     ],
-    "level": "enchantments.efficiency"
+    "level": "enchantments.efficiency",
+    "slot": "drill"
    },
    "tiers": [
     {
@@ -4828,7 +4888,8 @@
      "TITANIUM_DRILL_2",
      "TITANIUM_DRILL_1"
     ],
-    "level": "enchantments.fortune"
+    "level": "enchantments.fortune",
+    "slot": "drill"
    },
    "tiers": [
     {
@@ -4871,7 +4932,8 @@
      "TITANIUM_DRILL_1"
     ],
     "value": "drill_part_fuel_tank",
-    "loose": true
+    "loose": true,
+    "slot": "drill"
    },
    "tiers": [
     {
@@ -5007,7 +5069,8 @@
     "pet": {
      "type": "SCATHA",
      "tier": "LEGENDARY"
-    }
+    },
+    "slot": "pet"
    },
    "tiers": [
     {
@@ -5037,7 +5100,8 @@
    "on": {
     "pet": {
      "type": "SCATHA"
-    }
+    },
+    "slot": "pet"
    },
    "tiers": [
     {
@@ -5078,7 +5142,8 @@
    "name": "Deployable",
    "group": "Deployable",
    "on": {
-    "item": true
+    "item": true,
+    "slot": "deployable"
    },
    "tiers": [
     {
@@ -5208,7 +5273,8 @@
    "name": "Relic of Power",
    "group": "Accessory",
    "on": {
-    "item": true
+    "item": true,
+    "slot": "accessory"
    },
    "tiers": [
     {
@@ -5258,7 +5324,8 @@
     ],
     "gem": {
      "slot": "JADE_0"
-    }
+    },
+    "slot": "accessory"
    },
    "tiers": [
     {
@@ -5389,7 +5456,8 @@
     ],
     "gem": {
      "slot": "AMBER_0"
-    }
+    },
+    "slot": "accessory"
    },
    "tiers": [
     {
@@ -5518,7 +5586,8 @@
     "items": [
      "POWER_RELIC"
     ],
-    "level": "rarity_upgrades"
+    "level": "rarity_upgrades",
+    "slot": "accessory"
    },
    "tiers": [
     {
@@ -5542,7 +5611,8 @@
    "name": "Glossy Mineral Talisman",
    "group": "Accessory",
    "on": {
-    "item": true
+    "item": true,
+    "slot": "accessory"
    },
    "tiers": [
     {
@@ -5582,7 +5652,8 @@
    "name": "Haste Artifact",
    "group": "Accessory",
    "on": {
-    "item": true
+    "item": true,
+    "slot": "accessory"
    },
    "tiers": [
     {
@@ -5607,7 +5678,8 @@
    "name": "Titanium Relic",
    "group": "Accessory",
    "on": {
-    "item": true
+    "item": true,
+    "slot": "accessory"
    },
    "tiers": [
     {
@@ -5632,7 +5704,8 @@
    "name": "Magic 8 Ball",
    "group": "Accessory",
    "on": {
-    "item": true
+    "item": true,
+    "slot": "accessory"
    },
    "tiers": [
     {
@@ -6284,7 +6357,8 @@
      "TITANIUM_DRILL_2",
      "TITANIUM_DRILL_1"
     ],
-    "value": "drill_part_upgrade_module"
+    "value": "drill_part_upgrade_module",
+    "slot": "drill"
    },
    "tiers": [
     {
@@ -6346,7 +6420,8 @@
      "TITANIUM_DRILL_2",
      "TITANIUM_DRILL_1"
     ],
-    "value": "drill_part_upgrade_module"
+    "value": "drill_part_upgrade_module",
+    "slot": "drill"
    },
    "tiers": [
     {
@@ -6412,7 +6487,8 @@
      "TITANIUM_DRILL_2",
      "TITANIUM_DRILL_1"
     ],
-    "level": "enchantments.lapidary"
+    "level": "enchantments.lapidary",
+    "slot": "drill"
    },
    "tiers": [
     {
@@ -6496,7 +6572,8 @@
      "TITANIUM_DRILL_2",
      "TITANIUM_DRILL_1"
     ],
-    "level": "enchantments.pristine"
+    "level": "enchantments.pristine",
+    "slot": "drill"
    },
    "tiers": [
     {
@@ -6579,7 +6656,8 @@
      "DIVAN_DRILL": 2
     },
     "second": true,
-    "value": "modifier"
+    "value": "modifier",
+    "slot": "drill"
    },
    "tiers": [
     {
@@ -6634,7 +6712,8 @@
     "pet": {
      "type": "GLACITE_GOLEM",
      "held": "PET_ITEM_QUICK_CLAW"
-    }
+    },
+    "slot": "pet"
    },
    "tiers": [
     {
@@ -6664,7 +6743,8 @@
     "pet": {
      "type": "MAMMOTH",
      "tier": "LEGENDARY"
-    }
+    },
+    "slot": "pet"
    },
    "tiers": [
     {
