@@ -521,6 +521,11 @@ public final class HudData {
 		return this;
 	}
 
+	// null = no portal of urs, no line. whole s up like the label
+	public HudData portalLeft(Long millis) {
+		return millis == null ? this : put(HudValue.PORTAL_LEFT, up(millis) * 1000);
+	}
+
 	// null = none out, no line
 	public HudData deployable(DeployableTimers.Shown shown) {
 		String text = deployableText(shown);
@@ -689,6 +694,7 @@ public final class HudData {
 						new Spawn(93_000, "JADE"), new Spawn(81_000, "UMBE"), new Spawn(91_000, "TITA"), new Spawn(78_000, "SAPP"),
 						new Spawn(98_000, "JASP")))
 				.put(HudValue.SINCE_LAST_SHAFT, 48_000L)
+				.put(HudValue.PORTAL_LEFT, 18_000L)
 				.put(HudValue.CORPSES_LOOTED, Range.SHAFT, 2L)
 				.put(HudValue.CORPSES_LOOTED, 9L)
 				.put(HudValue.CORPSES_LOOTED, Range.PER_HOUR, 28L)

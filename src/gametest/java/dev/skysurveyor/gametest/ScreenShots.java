@@ -1603,7 +1603,7 @@ public class ScreenShots implements FabricClientGameTest {
 			e.lineColor = 0xE0FFAA00;
 			e.box = false;
 			e.beam = true;
-			e.labelText = "&e{owner} &7{age}";
+			e.labelText = "&e{owner} &7{age} &f{despawn}";
 			e.whose = PortalSettings.Whose.ANY;
 		});
 	}
@@ -1642,6 +1642,11 @@ public class ScreenShots implements FabricClientGameTest {
 			return name == null ? null : ((ParentUIComponent) name.parent()).children().get(2);
 		}, "width reset");
 		shot(context, "portal-flat-picker-scale2");
+		// tags list on the text box
+		context.setScreen(() -> new PortalScreen(null));
+		context.waitTicks(10);
+		hover(context, first(TextBoxComponent.class), "label text");
+		shot(context, "portal-flat-tags-scale2");
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withPortal(PortalSettings.DEFAULTS)));
 		context.setScreen(() -> null);
 	}

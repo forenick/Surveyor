@@ -64,11 +64,16 @@ public final class LivePortal {
 
 	public void onEvent(ShaftEvent event) {
 		if (event instanceof ShaftEvent.ShaftEntered) stands.onShaftEntered();
-		if (event instanceof ShaftEvent.PortalSpawned) stands.onPortalSpawned(System.currentTimeMillis());
+		if (event instanceof ShaftEvent.PortalSpawned spawned) stands.onPortalSpawned(System.currentTimeMillis(), spawned.foundByYou());
 	}
 
 	public void onWorldChange() {
 		stands.onWorldChange();
+	}
+
+	// hud, null = no portal of urs up
+	public Long ownLeft() {
+		return stands.ownLeft(ownName(), System.currentTimeMillis());
 	}
 
 	// recorder, particles near a portal only
@@ -148,8 +153,11 @@ public final class LivePortal {
 		}
 	}
 
-	private static void label(Minecraft client, Camera camera, PortalSettings s, Portal portal, double distance, long now) {
-		String text = PortalLabel.text(s.labelText(), distance, portal.owner(), now - portal.since());
+	private void label(Minecraft client, Camera camera, PortalSettings s, Portal portal, double distance, long now) {
+		// preview counts down over and over
+		Long despawn = portal == preview ? PortalStands.LIFE_MILLIS - (now - portal.since()) % PortalStands.LIFE_MILLIS
+				: stands.left(portal, ownName(), now);
+		String text = PortalLabel.text(s.labelText(), distance, portal.owner(), now - portal.since(), despawn);
 		if (text.isBlank()) return;
 		Vec3 at = new Vec3(portal.x() + 0.5, portal.y() + PortalBox.HEIGHT + PortalBox.LABEL_ABOVE, portal.z() + 0.5);
 		Vec3 eye = camera.position();

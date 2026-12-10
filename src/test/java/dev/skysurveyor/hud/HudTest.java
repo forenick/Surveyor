@@ -1548,6 +1548,17 @@ class HudTest {
 	}
 
 	@Test
+	void portalLineHidesWithoutAPortal() {
+		Box box = HudLayout.defaults().boxes.get(2);
+		Line portal = new Line(HudValue.PORTAL_LEFT);
+		HudData none = HudData.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults(), MetalYield.ENCHANTED);
+		assertNull(HudBoxText.line(box, portal, none.portalLeft(null), false));
+		// log 2026-11-30_19-18-45: stands seen 275 ms after the WOW!
+		assertEquals("§7Portal: §f0:30", HudBoxText.line(box, portal, none.portalLeft(29_725L), false), "rounded up like the label");
+		assertEquals("§7Portal: §f0:00", HudBoxText.line(box, portal, none.portalLeft(0L), false));
+	}
+
+	@Test
 	void consumableLinesHideWhileOff() {
 		Box box = HudLayout.presets().get(6).box().get();
 		HudData none = HudData.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults(), MetalYield.ENCHANTED);
