@@ -57,6 +57,8 @@ public final class LiveProgression {
 	private int tick;
 	// goes up when gear or a mark changes, the tab rebuilds on it
 	private int changes;
+	// goes up when the goal changes, saved already too
+	private int goalChanges;
 
 	// place null = not in a shaft or the tunnels. seen = gear_seen to the game log
 	public LiveProgression(Supplier<Owned.Place> place, BiConsumer<String, JsonElement> seen) {
@@ -76,6 +78,8 @@ public final class LiveProgression {
 				canSave = read != null;
 				gear = read == null ? new Gear() : read;
 				changes++;
+				goalChanges++;
+				goalOwned();
 			}));
 		});
 	}
@@ -87,6 +91,51 @@ public final class LiveProgression {
 
 	public int changes() {
 		return changes;
+	}
+
+	public int goalChanges() {
+		return goalChanges;
+	}
+
+	// null = none or not loaded yet
+	public Goal goal() {
+		return gear == null ? null : gear.goal();
+	}
+
+	// one at a time, a new one replaces it
+	public void setGoal(String id, int tier) {
+		goal(new Goal(id, tier, System.currentTimeMillis(), 0, false));
+	}
+
+	public void clearGoal() {
+		goal(null);
+	}
+
+	public void goalSaved(double coins) {
+		Goal g = goal();
+		if (g != null && g.saved() != coins) goal(g.withSaved(coins));
+	}
+
+	// the title showed
+	public void goalReached() {
+		Goal g = goal();
+		if (g != null && !g.reached()) goal(g.withReached());
+	}
+
+	private void goal(Goal value) {
+		if (gear == null) return;
+		gear.goal(value);
+		dirty = true;
+		goalChanges++;
+	}
+
+	// seen on u or marked had: the goal is done
+	private void goalOwned() {
+		Goal g = gear.goal();
+		// an id the file dropped: no price, it stays till cleared
+		if (g == null || Upgrades.defaults().get(g.id()) == null) return;
+		Owned.Answer a = Owned.of(Upgrades.defaults(), gear).answer(g.id(), Owned.Place.SHAFT, System.currentTimeMillis());
+		if (a.state() == Owned.State.HAS && a.have().tier() >= g.tier()) goal(null);
 	}
 
 	// own hits only, AttackBlockCallback
@@ -136,6 +185,7 @@ public final class LiveProgression {
 		dirty = true;
 		changes++;
 		for (String key : keys) seen.accept(key, gear.seenJson(key));
+		goalOwned();
 	}
 
 	// null = empty
@@ -159,6 +209,7 @@ public final class LiveProgression {
 		gear.mark(id, tier, System.currentTimeMillis());
 		dirty = true;
 		changes++;
+		goalOwned();
 	}
 
 	public void unmark(String id) {

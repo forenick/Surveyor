@@ -49,7 +49,8 @@ public final class ProgressionRows {
 		this.client = client;
 	}
 
-	private record Inputs(int guide, int prices, int gear, MoneySettings.UpgradePrice side) {
+	// goal = id + tier only, saved already doesnt move the rows
+	private record Inputs(int guide, int prices, int gear, MoneySettings.UpgradePrice side, String goal, int goalTier) {
 	}
 
 	public State state() {
@@ -71,7 +72,9 @@ public final class ProgressionRows {
 		if (pending) return;
 		LiveProgression live = Surveyor.PROGRESSION;
 		MoneySettings.UpgradePrice side = Surveyor.SETTINGS.get().money().upgradePrices();
-		Inputs now = new Inputs(Surveyor.GUIDE.version(), Surveyor.MONEY.priceChanges(), live.changes(), side);
+		Goal goal = live.goal();
+		Inputs now = new Inputs(Surveyor.GUIDE.version(), Surveyor.MONEY.priceChanges(), live.changes(), side, goal == null ? null : goal.id(),
+				goal == null ? -1 : goal.tier());
 		if (now.equals(built)) return;
 		Gear gear = live.gear();
 		YourNumbers numbers = Surveyor.GUIDE.cachedNumbers();
@@ -87,7 +90,7 @@ public final class ProgressionRows {
 			set(State.NO_PRICES, now);
 			return;
 		}
-		Snapshot s = snapshot(gear, numbers, gems, side);
+		Snapshot s = snapshot(gear, numbers, gems, side, goal);
 		pending = true;
 		try {
 			CompletableFuture.supplyAsync(() -> Guard.get("progression rows", () -> build(s), () -> null), worker)
@@ -119,10 +122,10 @@ public final class ProgressionRows {
 
 	private record Snapshot(YourNumbers numbers, Map<String, Double> gems, Upgrades all, Map<String, Owned.Answer> shaft,
 			Map<String, Owned.Answer> tunnels, Map<String, Owned.Base> base, Map<String, String> owned, PriceBook book, UpgradePrices.Side side,
-			Map<String, String> names, Map<String, String> tiers) {
+			Map<String, String> names, Map<String, String> tiers, Goal goal) {
 	}
 
-	private static Snapshot snapshot(Gear gear, YourNumbers numbers, Map<String, Double> gems, MoneySettings.UpgradePrice side) {
+	private static Snapshot snapshot(Gear gear, YourNumbers numbers, Map<String, Double> gems, MoneySettings.UpgradePrice side, Goal goal) {
 		long now = System.currentTimeMillis();
 		Upgrades all = Upgrades.defaults();
 		Owned owned = Owned.of(all, gear);
@@ -140,7 +143,7 @@ public final class ProgressionRows {
 		}
 		return new Snapshot(numbers, gems, all, shaft, tunnels, base, seen, Surveyor.MONEY.book(),
 				side == MoneySettings.UpgradePrice.BUY_ORDER ? UpgradePrices.Side.BUY_ORDER : UpgradePrices.Side.INSTA_BUY,
-				Map.copyOf(Surveyor.MONEY.allItemIds()), Surveyor.MONEY.tiers());
+				Map.copyOf(Surveyor.MONEY.allItemIds()), Surveyor.MONEY.tiers(), goal);
 	}
 
 	// worker
@@ -156,7 +159,7 @@ public final class ProgressionRows {
 		// first name wins, bundled ones are in too
 		s.names().forEach((name, id) -> byId.putIfAbsent(id, name));
 		ProgressionList.Input in = new ProgressionList.Input(player, s.all(), s.shaft(), s.tunnels(), s.base(), prices, byId::get, s.tiers()::get,
-				s.owned());
+				s.owned(), s.goal());
 		return ProgressionList.build(in);
 	}
 

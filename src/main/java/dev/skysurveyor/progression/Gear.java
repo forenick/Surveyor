@@ -23,7 +23,7 @@ public final class Gear {
 	private static final List<String> KEEP = List.of("id", "uuid", "modifier", "rarity_upgrades", "enchantments", "gems", "drill_part_engine",
 			"drill_part_fuel_tank", "drill_part_upgrade_module", "polarvoid", "divan_powder_coating", "petInfo");
 	private static final List<String> PET_KEEP = List.of("type", "tier", "heldItem");
-	private static final Set<String> KNOWN = Set.of("version", "slots", "pages", "perks", "active_pet", "marks");
+	private static final Set<String> KNOWN = Set.of("version", "slots", "pages", "perks", "active_pet", "marks", "goal");
 
 	// data = trim()med custom data, always has id
 	public record Item(String name, JsonObject data) {
@@ -56,6 +56,8 @@ public final class Gear {
 	private final Map<String, Perk> perks = new LinkedHashMap<>();
 	private final Map<String, Pet> activePets = new LinkedHashMap<>();
 	private final Map<String, Mark> marks = new LinkedHashMap<>();
+	// null = none
+	private Goal goal;
 	// top level keys a newer version wrote, written back after ours
 	private final JsonObject unknown = new JsonObject();
 
@@ -211,6 +213,14 @@ public final class Gear {
 		return Map.copyOf(marks);
 	}
 
+	public Goal goal() {
+		return goal;
+	}
+
+	public void goal(Goal value) {
+		goal = value;
+	}
+
 	// a changed key as one json value, for the gear_seen line. null item = seen empty
 	public JsonElement seenJson(String key) {
 		JsonObject out = new JsonObject();
@@ -321,6 +331,16 @@ public final class Gear {
 			mk.add(id, o);
 		});
 		root.add("marks", mk);
+		// progression slice 4, older code keeps it as an unknown key
+		if (goal != null) {
+			JsonObject g = new JsonObject();
+			g.addProperty("id", goal.id());
+			g.addProperty("tier", goal.tier());
+			g.addProperty("set_at", goal.setAt());
+			g.addProperty("saved", goal.saved());
+			g.addProperty("reached", goal.reached());
+			root.add("goal", g);
+		}
 		for (Map.Entry<String, JsonElement> e : unknown.entrySet()) root.add(e.getKey(), e.getValue().deepCopy());
 		return root;
 	}
@@ -359,6 +379,11 @@ public final class Gear {
 		for (Map.Entry<String, JsonElement> e : obj(root, "marks").entrySet()) {
 			JsonObject o = e.getValue().getAsJsonObject();
 			g.marks.put(e.getKey(), new Mark(o.get("at").getAsLong(), o.get("tier").getAsInt()));
+		}
+		// a goal w/o its keys is no goal
+		if (root.get("goal") instanceof JsonObject o && o.has("id") && o.has("tier") && o.has("set_at")) {
+			g.goal = new Goal(o.get("id").getAsString(), o.get("tier").getAsInt(), o.get("set_at").getAsLong(),
+					o.has("saved") ? o.get("saved").getAsDouble() : 0, o.has("reached") && o.get("reached").getAsBoolean());
 		}
 		for (Map.Entry<String, JsonElement> e : root.entrySet()) {
 			if (!KNOWN.contains(e.getKey())) g.unknown.add(e.getKey(), e.getValue().deepCopy());

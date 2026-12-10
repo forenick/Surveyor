@@ -316,4 +316,22 @@ class ProgressionListTest {
 		assertEquals("Goblin Omelette Blue Cheese", ProgressionList.partName(none, "GOBLIN_OMELETTE_BLUE_CHEESE"));
 		assertEquals("Blue Cheese Goblin Omelette", ProgressionList.partName(id -> "Blue Cheese Goblin Omelette", "GOBLIN_OMELETTE_BLUE_CHEESE"));
 	}
+
+	// the goal's row keeps the goal's tier, even when another tier would show
+	@Test
+	void goalRowShowsTheGoalTier() {
+		Result free = build(nothing(), MILLION);
+		Row lapidary = free.row("drill_lapidary");
+		int top = lapidary.upgrade().tiers().size() - 1;
+		int goalTier = lapidary.tier() == top ? 0 : top;
+		Owned owned = Owned.of(ALL, nothing());
+		Map<String, Owned.Base> base = new HashMap<>();
+		for (Upgrades.Upgrade u : ALL.list()) base.put(u.id(), Owned.Base.OK);
+		UpgradePrices prices = UpgradePrices.of(ALL, MILLION, UpgradePrices.Side.INSTA_BUY);
+		ProgressionList.Input in = new ProgressionList.Input(ProgressionTest.midPlayer(), ALL, owned.all(Owned.Place.SHAFT, NOW),
+				owned.all(Owned.Place.TUNNELS, NOW), base, prices, id -> null, id -> null, Map.of(), new Goal("drill_lapidary", goalTier, NOW, 0, false));
+		Row pinned = ProgressionList.build(in).row("drill_lapidary");
+		assertEquals(goalTier, pinned.tier());
+		assertEquals(Valued.price(lapidary.upgrade(), goalTier, Valued.Have.NONE, prices.prices()), pinned.valued().price());
+	}
 }

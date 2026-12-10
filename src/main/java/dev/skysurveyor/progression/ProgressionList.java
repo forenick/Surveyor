@@ -27,9 +27,15 @@ public final class ProgressionList {
 
 	// what the build reads. shaft + tunnels = Owned answers per upgrade id, base = whats where it goes (shaft side)
 	// names: item id -> name, rarities: item id -> COMMON .. DIVINE, owned: upgrade id -> item id seen there
+	// goal null = none, its row shows the goal's tier
 	public record Input(Valued.Player player, Upgrades all, Map<String, Owned.Answer> shaft, Map<String, Owned.Answer> tunnels,
 			Map<String, Owned.Base> base, UpgradePrices prices, Function<String, String> names, Function<String, String> rarities,
-			Map<String, String> owned) {
+			Map<String, String> owned, Goal goal) {
+		public Input(Valued.Player player, Upgrades all, Map<String, Owned.Answer> shaft, Map<String, Owned.Answer> tunnels,
+				Map<String, Owned.Base> base, UpgradePrices prices, Function<String, String> names, Function<String, String> rarities,
+				Map<String, String> owned) {
+			this(player, all, shaft, tunnels, base, prices, names, rarities, owned, null);
+		}
 	}
 
 	// one item in a price. coins null = no price
@@ -136,7 +142,8 @@ public final class ProgressionList {
 				}
 			}
 			if (!required(u, in)) continue;
-			Row row = row(u, a, in, shaftMine, tunnelMine, marked);
+			int pin = in.goal() != null && in.goal().id().equals(u.id()) && in.goal().tier() > a.have().tier() ? in.goal().tier() : -1;
+			Row row = row(u, a, in, shaftMine, tunnelMine, marked, pin);
 			if (row == null) continue;
 			if (row.valued().gain() <= 0) notWorth.add(row);
 			// no item prices yet: gains only, coin-only rows too
@@ -167,12 +174,18 @@ public final class ProgressionList {
 	}
 
 	// the tier w/ the most per 1M above urs. items + forged ladders go one step at a time (upgrades.json notes)
-	private static Row row(Upgrade u, Owned.Answer a, Input in, Function<String, Have> shaftMine, Function<String, Have> tunnelMine, boolean marked) {
+	// pin = the goal's tier, -1 = none
+	private static Row row(Upgrade u, Owned.Answer a, Input in, Function<String, Have> shaftMine, Function<String, Have> tunnelMine, boolean marked,
+			int pin) {
 		Have have = a.have();
 		int first = Math.max(0, have.tier() + 1);
 		int last = u.tiers().size() - 1;
 		if (!u.boosts().isEmpty()) last = Math.min(last, first);
 		if (oneStep(u)) last = Math.min(last, first);
+		if (pin >= first && pin < u.tiers().size()) {
+			first = pin;
+			last = pin;
+		}
 		// the lowest step w/ stats unless a priced one w/ a gain beats it
 		int best = -1;
 		double bestPer = 0;
