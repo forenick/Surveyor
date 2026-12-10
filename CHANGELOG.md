@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.26
+- Corpse boxes show without pings when every spot left must hold a corpse, like all three in a crystal shaft.
+
 ### 0.30.0-alpha.25
 - Fixed a corpse box going away when you stand right next to the corpse.
 - A found corpse box shows its type when every corpse left is the same type.

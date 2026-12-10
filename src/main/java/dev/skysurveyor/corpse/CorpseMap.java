@@ -3,6 +3,7 @@ package dev.skysurveyor.corpse;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -31,6 +32,8 @@ public final class CorpseMap {
 	// spot (or the stand itself off the data) -> the stand u saw there, in real line of sight only
 	private final Map<Spot, Box> seen = new LinkedHashMap<>();
 	private final Set<Integer> seenIds = new HashSet<>();
+	// proven by count, kept so the tab list lag after a loot cant flicker them
+	private final Set<Spot> counted = new LinkedHashSet<>();
 
 	// spots the pings may point to: not looted, not all done
 	public List<Spot> candidates(Shaft shaft, List<Spot> fixed) {
@@ -60,6 +63,18 @@ public final class CorpseMap {
 
 	public boolean seen(int id) {
 		return seenIds.contains(id);
+	}
+
+	// as many spots left as corpses: every one holds a corpse (nick 12-10). only on a complete list,
+	// and not once a corpse turned up off the list
+	public List<Spot> counted(Shaft shaft, List<Spot> fixed, boolean complete, Set<Spot> ruledOut) {
+		forShaft(shaft);
+		if (shaft == null || shaft.id() == null || !complete || allLooted(shaft.corpses())) return List.of();
+		long unlooted = shaft.corpses().stream().filter(corpse -> !corpse.looted()).count();
+		boolean offList = seen.keySet().stream().anyMatch(spot -> !fixed.contains(spot));
+		List<Spot> open = fixed.stream().filter(spot -> !looted.contains(spot) && !ruledOut.contains(spot)).toList();
+		if (unlooted > 0 && !offList && open.size() == unlooted) counted.addAll(open);
+		return counted.stream().filter(spot -> !looted.contains(spot) && !ruledOut.contains(spot)).toList();
 	}
 
 	// corpses u saw + spots the pings proved, looted ones out
@@ -150,5 +165,6 @@ public final class CorpseMap {
 		looted.clear();
 		seen.clear();
 		seenIds.clear();
+		counted.clear();
 	}
 }
