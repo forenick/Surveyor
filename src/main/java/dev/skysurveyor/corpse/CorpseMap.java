@@ -70,10 +70,23 @@ public final class CorpseMap {
 		seen.forEach((spot, box) -> {
 			if (!looted.contains(spot)) out.add(box);
 		});
+		CorpseType only = onlyKindLeft(shaft.corpses());
 		for (Spot spot : confirmed) {
-			if (!looted.contains(spot) && !seen.containsKey(spot)) out.add(new Box(spot, null, -1));
+			if (!looted.contains(spot) && !seen.containsKey(spot)) out.add(new Box(spot, only, only == null ? -1 : only.argb() & 0xFFFFFF));
 		}
 		return out;
+	}
+
+	// tab list says every unlooted one is f.e. umber, so a proven spot is too. lags a loot by 3 s: 2 kinds, null
+	static CorpseType onlyKindLeft(List<Corpse> corpses) {
+		CorpseType only = null;
+		for (Corpse corpse : corpses) {
+			if (corpse.looted()) continue;
+			CorpseType type = CorpseType.of(corpse.type());
+			if (type == null || only != null && only != type) return null;
+			only = type;
+		}
+		return only;
 	}
 
 	// spots one can still be on, none once every corpse is found

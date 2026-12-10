@@ -59,6 +59,19 @@ class CorpseMapTest {
 	}
 
 	@Test
+	void provenSpotTakesTheOnlyKindLeft() {
+		Shaft shaft = enter("JASP_1");
+		tracker.onTabList(0, List.of("§b§lFrozen Corpses:", "§r §9Lapis§f: §a§lLOOTED", "§r §6Umber§f: §c§lNOT LOOTED",
+				"§r §6Umber§f: §c§lNOT LOOTED", ""));
+		CorpseMap.Box box = map.boxes(shaft, FIXED, List.of(A)).getFirst();
+		assertEquals(new CorpseMap.Box(A, CorpseType.UMBER, CorpseType.UMBER.argb() & 0xFFFFFF), box);
+		assertEquals("Umber 3m", CorpseMap.label(box, 3.2));
+		// tab list not caught up yet
+		tracker.onTabList(1, List.of("§b§lFrozen Corpses:", "§r §9Lapis§f: §c§lNOT LOOTED", "§r §6Umber§f: §c§lNOT LOOTED", ""));
+		assertEquals(new CorpseMap.Box(A, null, -1), map.boxes(shaft, FIXED, List.of(A)).getFirst());
+	}
+
+	@Test
 	void seenCorpseGetsABoxWithoutPings() {
 		Shaft shaft = enter("JASP_1");
 		tracker.onTabList(0, THREE);

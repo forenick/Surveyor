@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.25
+- Fixed a corpse box going away when you stand right next to the corpse.
+- A found corpse box shows its type when every corpse left is the same type.
+
 ## 0.29.1 (2026-12-09)
 
 ### Features

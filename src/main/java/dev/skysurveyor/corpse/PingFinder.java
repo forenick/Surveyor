@@ -10,18 +10,22 @@ import dev.skysurveyor.data.CorpseSpots.Spot;
 import dev.skysurveyor.detection.Shaft;
 
 // organ donor: a harp ping at u, its pitch = how far the nearest unlooted corpse is.
-// no ping past 20, looted ones dont count (log 12-09 21-28, 18 pings, off by 0.3 at most).
+// no ping past 20, looted ones dont count (log 12-09 21-28, 18 pings).
+// hypixel sends pitch as a byte, k/63 rounded down, so a ping is a range: 167 pings
+// in 4 logs (12-09, 12-10) all within 0.28 of it, the plain formula was off by 1.8 right on a corpse
 // a spot only counts once the pings prove it (nick 12-09). idea from PR 3 (NotWilcode)
 // 1 ping is enough if only one spot fits: no wrong spot in logs 12-09 21-28 + 22-12, even w/ a spot left out
 public final class PingFinder {
 	// pitch 2 = on it, 1 = 20 away
 	static final double RANGE = 20;
-	// formula 0.3, up to 1.0 right next to a corpse (log 12-09 22-12)
-	static final double TOL = 1.5;
+	// 1.8 server: (int) (pitch * 63)
+	static final int STEPS = 63;
+	// worst 0.28 in the logs + 1/8 block packet pos
+	static final double SLACK = 0.5;
 	static final int MAX_PINGS = 40;
 
-	// d = distance the pitch says
-	record Ping(double x, double y, double z, double d) {
+	// near..far = distances the pitch can mean
+	record Ping(double x, double y, double z, double near, double far) {
 	}
 
 	private final List<Ping> pings = new ArrayList<>();
@@ -30,15 +34,20 @@ public final class PingFinder {
 	private final Set<Spot> ruledOut = new HashSet<>();
 	private Shaft shaft;
 
-	static double distance(float pitch) {
+	static double distance(double pitch) {
 		return RANGE * Math.sqrt(Math.max(0, 2 - pitch));
+	}
+
+	static Ping ping(double x, double y, double z, float pitch) {
+		int step = Math.round(pitch * STEPS);
+		return new Ping(x, y, z, distance((step + 1) / (double) STEPS), distance(step / (double) STEPS));
 	}
 
 	// candidates = spots not looted
 	public void onPing(Shaft shaft, double x, double y, double z, float pitch, List<Spot> candidates) {
 		forShaft(shaft);
 		if (shaft == null) return;
-		pings.add(new Ping(x, y, z, distance(pitch)));
+		pings.add(ping(x, y, z, pitch));
 		if (pings.size() > MAX_PINGS) pings.removeFirst();
 		// a later ping can rule out a proven one too
 		for (Spot spot : candidates) {
@@ -77,12 +86,13 @@ public final class PingFinder {
 	}
 
 	static boolean matches(Spot spot, Ping ping) {
-		return Math.abs(far(spot, ping) - ping.d()) <= TOL;
+		double far = far(spot, ping);
+		return far >= ping.near() - SLACK && far <= ping.far() + SLACK;
 	}
 
 	// a corpse there would ping closer
 	static boolean contradicted(Spot spot, List<Ping> pings) {
-		return pings.stream().anyMatch(ping -> far(spot, ping) < ping.d() - TOL);
+		return pings.stream().anyMatch(ping -> far(spot, ping) < ping.near() - SLACK);
 	}
 
 	// stand feet to where the ping played

@@ -108,6 +108,41 @@ class PingFinderTest {
 		assertTrue(finder.ruledOut(shaft).contains(empty), "after a loot too");
 	}
 
+	// log 2026-12-10_16-12-07, PERI_C: umber on the 1st crystal spot, looted after the last ping. u stand 1.2 from it at
+	// pitch 1.98, the plain formula said 2.8 and ruled the spot out
+	private static final double[][] RIGHT_ON_IT = { { -184.7, 21.4, -174.2, 1.32 }, { -180.6, 15.0, -176.5, 1.63 },
+			{ -181.0, 15.0, -179.1, 1.78 }, { -177.0, 15.0, -188.2, 1.95 }, { -179.6, 15.0, -188.2, 1.98 }, { -178.0, 15.0, -189.1, 1.97 },
+			{ -177.1, 15.0, -187.7, 1.97 }, { -179.6, 15.0, -190.0, 1.98 } };
+
+	@Test
+	void standingOnTheCorpseKeepsIt() {
+		ShaftTracker tracker = new ShaftTracker(TextPatterns.defaults(), event -> {
+		});
+		tracker.onWorldChange(0);
+		tracker.onScoreboard(0, List.of("§712/10/26 §8m113BD PERI_C"));
+		Shaft shaft = tracker.current();
+		PingFinder finder = new PingFinder();
+		List<Spot> spots = CorpseSpots.defaults().get("PERI_C");
+		Spot umber = spots.getFirst();
+		for (double[] p : RIGHT_ON_IT) {
+			finder.onPing(shaft, p[0], p[1], p[2], (float) p[3], spots);
+			assertEquals(List.of(umber), finder.confirmed(shaft));
+		}
+		assertTrue(finder.ruledOut(shaft).isEmpty(), finder.ruledOut(shaft).toString());
+	}
+
+	@Test
+	void pitchStepIsARange() {
+		// 125/63 rounded down: anything from on it to 2.5 away
+		PingFinder.Ping on = PingFinder.ping(0, 0, 0, 1.98f);
+		assertEquals(0, on.near(), 0.01);
+		assertEquals(2.52, on.far(), 0.01);
+		// 70/63: 18.69 to 18.86, narrow far out
+		PingFinder.Ping out = PingFinder.ping(0, 0, 0, 1.11f);
+		assertEquals(18.69, out.near(), 0.01);
+		assertEquals(18.86, out.far(), 0.01);
+	}
+
 	@Test
 	void pitchIsTheDistance() {
 		assertEquals(19.2, PingFinder.distance(1.08f), 0.05);
