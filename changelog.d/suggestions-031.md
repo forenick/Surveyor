@@ -1,2 +1,4 @@
 - Portal despawn countdown: {despawn} in the portal label and a Portal despawns in HUD value
 - Alert titles and the entry title can be moved and sized in Edit HUD
+- Per item prices: pick Insta-sell, Sell offer, NPC or Best per part or per drop
+- Drops can be left out of coins, like Glossy Gemstones as Ironman

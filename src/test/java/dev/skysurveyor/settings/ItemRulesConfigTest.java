@@ -115,4 +115,13 @@ class ItemRulesConfigTest {
 		assertFalse(saved.getAsJsonObject("gem:unobtainium").has("count"));
 		assertEquals(more, load(tmp).get().money());
 	}
+
+	// settings reset all takes the panel's rules too, like the portal look
+	@Test
+	void resetAllTakesTheRules() {
+		Settings ruled = Settings.DEFAULTS.withMoney(MoneySettings.DEFAULTS.withItemRules(ItemRules.NONE.withCount("GLOSSY_GEMSTONE", false)));
+		assertFalse(SettingsList.allDefault(ruled));
+		assertTrue(SettingsList.resetAll(ruled).money().rules().isEmpty());
+		assertTrue(SettingsList.allDefault(SettingsList.resetAll(ruled)));
+	}
 }
