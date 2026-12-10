@@ -1,0 +1,351 @@
+package dev.skysurveyor.progression;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+// upgrades.json, built by calc-prototype/upgrades_build.py (progression-design.md s5)
+// strict: a key it doesnt know throws, so a new shape in the file fails the test
+public final class Upgrades {
+	// design s4. shaft: or tunnel: in front = only there
+	public static final Set<String> STATS = Set.of("mining_speed", "gem_speed", "mining_fortune", "gemstone_fortune", "fortune_per_cold", "pristine",
+			"gemstone_spread", "cold_resistance", "cold_saved", "msb_level", "cooldown_reduction", "shaft_chance", "extra_corpse_chance");
+	public static final String SHAFT = "shaft:";
+	public static final String TUNNEL = "tunnel:";
+
+	// count = how many, coins = the amount. rarity + level only on pets
+	public record Part(Kind kind, String id, double count, String rarity, Integer level) {
+		public enum Kind {
+			BAZAAR,
+			BIN,
+			// either feed, kokito didnt say
+			ITEM,
+			COINS
+		}
+
+		// key in the prices map. pets: PET_MAMMOTH;LEGENDARY;100, slice 3 maps the feed to it
+		public String key() {
+			if (kind == Kind.COINS) return null;
+			if (rarity == null) return id;
+			return id + ";" + rarity + (level == null ? "" : ";" + level);
+		}
+	}
+
+	public record Reforge(Map<String, Double> stats, Map<String, Double> recomb) {
+	}
+
+	// covers = rows it counts as done
+	public record Recombed(Map<String, Double> stats, List<String> covers) {
+	}
+
+	public record OwnedAs(String name, List<String> items, Map<String, Double> stats) {
+	}
+
+	// stats = what u get for the price. bare = the item w/o what "with" says, null = same
+	// byRarity: stats per rarity, recomb = 1 up. recomb: stats once recombobulated, null = none
+	public record Tier(String name, Integer level, String is, String quality, String held, List<String> items, Map<String, Double> stats,
+			Map<String, Double> recomb, List<Map<String, Double>> byRarity, Map<String, Double> bare, String with, List<Part> buy, List<Part> forge,
+			Map<String, Reforge> reforges, Recombed recombed, List<OwnedAs> ownedAs) {
+	}
+
+	public record Gem(String slot, String gem, boolean universal) {
+	}
+
+	// tier null = any, held null = the pet itself
+	public record Pet(String type, String tier, String held) {
+	}
+
+	// how to spot it (slice 2). level = a number at a path, value = a string at a path
+	// item = the tiers items, typed = cant be seen, the player types it. loose = counts in any drill or loose
+	public record On(List<String> items, Map<String, Integer> rarity, String level, String value, Gem gem, Pet pet, boolean item, String typed,
+			String path, boolean second, boolean loose) {
+	}
+
+	public record Replace(String name, String is, Map<String, Double> stats) {
+	}
+
+	// steps = the price is every tier from urs up (books, shards), else the tier alone
+	// boosts = rows a recomb bumps a rarity. swap = gain assumes u swap drills
+	// partly = stats left out, no rule for them (ours.json)
+	public record Upgrade(String id, String name, String group, On on, List<Tier> tiers, boolean steps, List<Part> unlock, List<String> boosts,
+			List<Replace> replaces, Map<String, List<Tier>> alt, boolean swap, boolean onlyTop, List<String> assumes, List<String> requires,
+			String source, List<String> partly, String note) {
+		// at a rarity, -1 = the top items own
+		public Map<String, Double> stats(int tier, int rarity) {
+			Tier t = tiers.get(tier);
+			if (t.byRarity() == null || rarity < 0) return t.stats();
+			return t.byRarity().get(Math.min(rarity, t.byRarity().size() - 1));
+		}
+
+		// recombobulated at that rarity, null = no recomb stats
+		public Map<String, Double> recombStats(int tier, int rarity) {
+			Tier t = tiers.get(tier);
+			if (t.byRarity() != null) return rarity < 0 || rarity + 1 >= t.byRarity().size() ? null : t.byRarity().get(rarity + 1);
+			return t.recomb();
+		}
+	}
+
+	public record LeftOut(String id, String why) {
+	}
+
+	// the games numbers the engine needs, w/ their source in the file. start = starting values
+	public record Game(double baseDrops, double pityFull, double[] boostX, double[] boostSeconds, StatMap.Context start) {
+		// level 1 to 3
+		public double boostX(int level) {
+			return boostX[level - 1];
+		}
+
+		public double boostSeconds(int level) {
+			return boostSeconds[level - 1];
+		}
+
+		public boolean hasLevel(int level) {
+			return level >= 1 && level <= boostSeconds.length;
+		}
+	}
+
+	private static Upgrades defaults;
+
+	private final Game game;
+	private final List<Upgrade> list;
+	private final Map<String, Upgrade> byId = new LinkedHashMap<>();
+	private final List<LeftOut> leftOut;
+
+	private Upgrades(Game game, List<Upgrade> list, List<LeftOut> leftOut) {
+		this.game = game;
+		this.list = List.copyOf(list);
+		this.leftOut = List.copyOf(leftOut);
+		for (Upgrade u : list) {
+			if (byId.put(u.id(), u) != null) throw new IllegalArgumentException("Upgrade twice: " + u.id());
+		}
+	}
+
+	public static synchronized Upgrades defaults() {
+		if (defaults == null) {
+			try (InputStream in = Upgrades.class.getResourceAsStream("/skysurveyor/upgrades.json")) {
+				if (in == null) throw new IllegalStateException("No upgrades.json");
+				defaults = parse(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+			} catch (IOException e) {
+				throw new UncheckedIOException(e);
+			}
+		}
+		return defaults;
+	}
+
+	public Game game() {
+		return game;
+	}
+
+	public List<Upgrade> list() {
+		return list;
+	}
+
+	// null = not in the file
+	public Upgrade get(String id) {
+		return byId.get(id);
+	}
+
+	public List<LeftOut> leftOut() {
+		return leftOut;
+	}
+
+	public static Upgrades parse(String json) {
+		JsonObject root = JsonParser.parseString(json).getAsJsonObject();
+		known(root, "_readme", "numbers", "upgrades", "left_out");
+		Game game = game(root.getAsJsonObject("numbers"));
+		List<Upgrade> list = new ArrayList<>();
+		for (JsonElement e : root.getAsJsonArray("upgrades")) list.add(upgrade(e.getAsJsonObject()));
+		List<LeftOut> left = new ArrayList<>();
+		if (root.has("left_out")) {
+			for (JsonElement e : root.getAsJsonArray("left_out")) {
+				JsonObject o = e.getAsJsonObject();
+				left.add(new LeftOut(o.get("id").getAsString(), o.get("why").getAsString()));
+			}
+		}
+		return new Upgrades(game, list, left);
+	}
+
+	private static Game game(JsonObject numbers) {
+		StatMap.Context start = StatMap.Context.START.withStart(number(numbers, "start.cold_tunnel"), number(numbers, "start.pity_block"),
+				number(numbers, "start.chance"), (int) number(numbers, "start.boost_level"), number(numbers, "start.boost_gem_speed"));
+		return new Game(number(numbers, "base_drops"), number(numbers, "pity_full"), numbers(numbers, "boost_x"), numbers(numbers, "boost_seconds"), start);
+	}
+
+	private static double number(JsonObject numbers, String key) {
+		JsonObject n = numbers.getAsJsonObject(key);
+		if (n == null) throw new IllegalArgumentException("upgrades.json has no number " + key);
+		return n.get("value").getAsDouble();
+	}
+
+	private static double[] numbers(JsonObject numbers, String key) {
+		JsonArray a = numbers.getAsJsonObject(key).getAsJsonArray("value");
+		double[] out = new double[a.size()];
+		for (int i = 0; i < out.length; i++) out[i] = a.get(i).getAsDouble();
+		return out;
+	}
+
+	private static Upgrade upgrade(JsonObject o) {
+		known(o, "id", "name", "group", "on", "tiers", "steps", "unlock", "boosts", "replaces", "alt", "swap", "only_top", "assumes", "requires", "source",
+				"partly", "note");
+		String id = o.get("id").getAsString();
+		try {
+			List<Tier> tiers = new ArrayList<>();
+			for (JsonElement e : o.getAsJsonArray("tiers")) tiers.add(tier(e.getAsJsonObject()));
+			if (tiers.isEmpty()) throw new IllegalArgumentException("no tiers");
+			List<Replace> replaces = new ArrayList<>();
+			if (o.has("replaces")) {
+				for (JsonElement e : o.getAsJsonArray("replaces")) {
+					JsonObject r = e.getAsJsonObject();
+					known(r, "name", "is", "stats");
+					replaces.add(new Replace(r.get("name").getAsString(), r.get("is").getAsString(), stats(r.getAsJsonObject("stats"))));
+				}
+			}
+			Map<String, List<Tier>> alt = new LinkedHashMap<>();
+			if (o.has("alt")) {
+				for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("alt").entrySet()) {
+					List<Tier> gems = new ArrayList<>();
+					for (JsonElement t : e.getValue().getAsJsonArray()) gems.add(tier(t.getAsJsonObject()));
+					alt.put(e.getKey(), List.copyOf(gems));
+				}
+			}
+			return new Upgrade(id, o.get("name").getAsString(), o.get("group").getAsString(), on(o.getAsJsonObject("on")), List.copyOf(tiers), flag(o, "steps"),
+					parts(o.getAsJsonArray("unlock")), strings(o.getAsJsonArray("boosts")), List.copyOf(replaces), Collections.unmodifiableMap(alt), flag(o, "swap"),
+					flag(o, "only_top"), strings(o.getAsJsonArray("assumes")), strings(o.getAsJsonArray("requires")), o.get("source").getAsString(),
+					strings(o.getAsJsonArray("partly")), text(o, "note"));
+		} catch (RuntimeException e) {
+			throw new IllegalArgumentException("upgrades.json " + id + ": " + e.getMessage(), e);
+		}
+	}
+
+	private static On on(JsonObject o) {
+		known(o, "items", "rarity", "level", "value", "gem", "pet", "item", "typed", "path", "second", "loose");
+		Map<String, Integer> rarity = new LinkedHashMap<>();
+		if (o.has("rarity")) o.getAsJsonObject("rarity").entrySet().forEach(e -> rarity.put(e.getKey(), e.getValue().getAsInt()));
+		Gem gem = null;
+		if (o.has("gem")) {
+			JsonObject g = o.getAsJsonObject("gem");
+			known(g, "slot", "gem", "universal");
+			gem = new Gem(g.get("slot").getAsString(), text(g, "gem"), flag(g, "universal"));
+		}
+		Pet pet = null;
+		if (o.has("pet")) {
+			JsonObject p = o.getAsJsonObject("pet");
+			known(p, "type", "tier", "held");
+			pet = new Pet(p.get("type").getAsString(), text(p, "tier"), text(p, "held"));
+		}
+		return new On(strings(o.getAsJsonArray("items")), Collections.unmodifiableMap(rarity), text(o, "level"), text(o, "value"), gem, pet, flag(o, "item"),
+				text(o, "typed"), text(o, "path"), flag(o, "second"), flag(o, "loose"));
+	}
+
+	private static Tier tier(JsonObject o) {
+		known(o, "name", "level", "is", "quality", "held", "items", "stats", "recomb", "by_rarity", "bare", "with", "buy", "forge", "reforges", "recombed",
+				"owned_as");
+		List<Map<String, Double>> byRarity = null;
+		if (o.has("by_rarity")) {
+			byRarity = new ArrayList<>();
+			for (JsonElement e : o.getAsJsonArray("by_rarity")) byRarity.add(stats(e.getAsJsonObject()));
+			byRarity = List.copyOf(byRarity);
+		}
+		Map<String, Reforge> reforges = new LinkedHashMap<>();
+		if (o.has("reforges")) {
+			for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("reforges").entrySet()) {
+				JsonObject r = e.getValue().getAsJsonObject();
+				known(r, "stats", "recomb");
+				reforges.put(e.getKey(), new Reforge(stats(r.getAsJsonObject("stats")), r.has("recomb") ? stats(r.getAsJsonObject("recomb")) : null));
+			}
+		}
+		Recombed recombed = null;
+		if (o.has("recombed")) {
+			JsonObject r = o.getAsJsonObject("recombed");
+			known(r, "stats", "covers");
+			recombed = new Recombed(stats(r.getAsJsonObject("stats")), strings(r.getAsJsonArray("covers")));
+		}
+		List<OwnedAs> ownedAs = new ArrayList<>();
+		if (o.has("owned_as")) {
+			for (JsonElement e : o.getAsJsonArray("owned_as")) {
+				JsonObject a = e.getAsJsonObject();
+				known(a, "name", "items", "stats");
+				ownedAs.add(new OwnedAs(a.get("name").getAsString(), strings(a.getAsJsonArray("items")), stats(a.getAsJsonObject("stats"))));
+			}
+		}
+		Map<String, Double> stats = o.has("stats") ? stats(o.getAsJsonObject("stats")) : null;
+		if (stats == null) throw new IllegalArgumentException("tier w/o stats");
+		return new Tier(text(o, "name"), o.has("level") ? o.get("level").getAsInt() : null, text(o, "is"), text(o, "quality"), text(o, "held"),
+				strings(o.getAsJsonArray("items")), stats, o.has("recomb") ? stats(o.getAsJsonObject("recomb")) : null, byRarity,
+				o.has("bare") ? stats(o.getAsJsonObject("bare")) : null, text(o, "with"), parts(o.getAsJsonArray("buy")), parts(o.getAsJsonArray("forge")),
+				Collections.unmodifiableMap(reforges), recombed, List.copyOf(ownedAs));
+	}
+
+	private static List<Part> parts(JsonArray a) {
+		List<Part> out = new ArrayList<>();
+		if (a == null) return List.of();
+		for (JsonElement e : a) {
+			JsonObject o = e.getAsJsonObject();
+			known(o, "bazaar", "bin", "item", "coins", "count", "rarity", "level");
+			double count = o.has("count") ? o.get("count").getAsDouble() : 1;
+			Part part;
+			if (o.has("coins")) part = new Part(Part.Kind.COINS, null, o.get("coins").getAsDouble(), null, null);
+			else if (o.has("bazaar")) part = new Part(Part.Kind.BAZAAR, o.get("bazaar").getAsString(), count, null, null);
+			else if (o.has("bin")) part = new Part(Part.Kind.BIN, o.get("bin").getAsString(), count, text(o, "rarity"),
+					o.has("level") ? o.get("level").getAsInt() : null);
+			else if (o.has("item")) part = new Part(Part.Kind.ITEM, o.get("item").getAsString(), count, null, null);
+			else throw new IllegalArgumentException("part w/o a kind: " + o);
+			out.add(part);
+		}
+		return List.copyOf(out);
+	}
+
+	static Map<String, Double> stats(JsonObject o) {
+		Map<String, Double> out = new LinkedHashMap<>();
+		for (Map.Entry<String, JsonElement> e : o.entrySet()) {
+			if (!knownStat(e.getKey())) throw new IllegalArgumentException("unknown stat " + e.getKey());
+			out.put(e.getKey(), e.getValue().getAsDouble());
+		}
+		return Collections.unmodifiableMap(out);
+	}
+
+	public static boolean knownStat(String key) {
+		return STATS.contains(name(key));
+	}
+
+	// shaft:mining_fortune -> mining_fortune
+	public static String name(String key) {
+		if (key.startsWith(SHAFT)) return key.substring(SHAFT.length());
+		if (key.startsWith(TUNNEL)) return key.substring(TUNNEL.length());
+		return key;
+	}
+
+	private static void known(JsonObject o, String... keys) {
+		Set<String> ok = Set.of(keys);
+		for (String key : o.keySet()) {
+			if (!ok.contains(key)) throw new IllegalArgumentException("unknown key " + key);
+		}
+	}
+
+	private static List<String> strings(JsonArray a) {
+		if (a == null) return List.of();
+		List<String> out = new ArrayList<>();
+		for (JsonElement e : a) out.add(e.getAsString());
+		return List.copyOf(out);
+	}
+
+	private static String text(JsonObject o, String key) {
+		return o.has(key) ? o.get(key).getAsString() : null;
+	}
+
+	private static boolean flag(JsonObject o, String key) {
+		return o.has(key) && o.get(key).getAsBoolean();
+	}
+}
