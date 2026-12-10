@@ -52,6 +52,11 @@
    "source": "MEASURED",
    "why": "Nick's ability level. starting value"
   },
+  "start.boost_level_items": {
+   "value": 1,
+   "source": "MEASURED",
+   "why": "of that, what his Blue Cheese Goblin Omelette adds (on his drill in every log). taken off, then what the player's own gear adds is put back"
+  },
   "start.boost_gem_speed": {
    "value": 850.0,
    "source": "MEASURED",

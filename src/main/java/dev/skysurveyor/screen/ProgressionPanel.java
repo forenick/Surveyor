@@ -437,7 +437,7 @@ final class ProgressionPanel {
 		FlowLayout name = UIContainers.horizontalFlow(Sizing.fixed(ICON + ICON_GAP + nameRoom), Sizing.fill(100));
 		name.verticalAlignment(VerticalAlignment.CENTER);
 		name.gap(ICON_GAP);
-		name.child(icon(r.icon(), r.name(), ICON));
+		name.child(icon(r.icon(), r.iconName(), ICON));
 		FlowLayout lines = UIContainers.verticalFlow(Sizing.fixed(Math.max(10, nameRoom)), Sizing.content());
 		lines.gap(1);
 		lines.child(label(ScreenParts.clip(font, "§f" + r.name() + " §7" + r.where(), nameRoom)));
@@ -538,7 +538,7 @@ final class ProgressionPanel {
 		row.gap(ICON_GAP);
 		if (picked) row.surface(Surface.flat(PICKED));
 		else if (index % 2 == 1) row.surface(Surface.flat(ODD));
-		row.child(icon(p.icon(), p.name(), ICON));
+		row.child(icon(p.icon(), p.iconName(), ICON));
 		row.child(label(ScreenParts.clip(font, "§f" + p.name() + " §7" + p.where(), inner - ICON - ICON_GAP - 2 * ROW_PAD - KeptScroll.GUTTER)));
 		hookRow(row, p.id(), () -> have(p));
 		return row;
@@ -637,11 +637,12 @@ final class ProgressionPanel {
 		String name = row != null ? row.name() : plain.name();
 		String where = row != null ? row.where() : plain.where();
 		String icon = row != null ? row.icon() : plain.icon();
+		String iconName = row != null ? row.iconName() : plain.iconName();
 		String rarity = row != null ? ProgressionText.rarity(row.rarity()) : "§f";
 		FlowLayout head = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		head.gap(6);
 		head.verticalAlignment(VerticalAlignment.CENTER);
-		head.child(icon(icon, name, BIG_ICON));
+		head.child(icon(icon, iconName, BIG_ICON));
 		FlowLayout title = UIContainers.verticalFlow(Sizing.fixed(Math.max(20, inner - BIG_ICON - 6 - (overlay ? 12 : 0))), Sizing.content());
 		title.gap(1);
 		ScreenParts.wrap(font, title.horizontalSizing().get().value, rarity, name).forEach(line -> title.child(label(line)));
@@ -774,7 +775,7 @@ final class ProgressionPanel {
 		String text = "§7" + count + part.name();
 		int room = inner - KeptScroll.GUTTER - 4 - PART_ICON - 3 - font.width(value) - 6;
 		boolean coins = part.id() == null;
-		if (!coins) row.child(icon(part.id(), part.name(), PART_ICON));
+		if (!coins) row.child(icon(part.icon(), part.iconName(), PART_ICON));
 		LabelComponent name = label(ScreenParts.clip(font, text, room));
 		name.horizontalSizing(Sizing.expand());
 		row.child(name);
@@ -814,8 +815,7 @@ final class ProgressionPanel {
 	// icons
 
 	private UIComponent icon(String id, String name, int size) {
-		if (id == null) return UIContainers.horizontalFlow(Sizing.fixed(size), Sizing.fixed(size));
-		ItemComponent item = UIComponents.item(icons.byId(id, name));
+		ItemComponent item = UIComponents.item(id == null ? icons.stack(name) : icons.byId(id, name));
 		item.sizing(Sizing.fixed(size), Sizing.fixed(size));
 		return item;
 	}

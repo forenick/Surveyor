@@ -102,7 +102,8 @@ public final class Upgrades {
 	}
 
 	// the games numbers the engine needs, w/ their source in the file. start = starting values
-	public record Game(double baseDrops, double pityFull, double[] boostX, double[] boostSeconds, StatMap.Context start) {
+	// boostItems = what of starts ability level nicks own gear adds (his blue cheese)
+	public record Game(double baseDrops, double pityFull, double[] boostX, double[] boostSeconds, StatMap.Context start, int boostItems) {
 		// level 1 to 3
 		public double boostX(int level) {
 			return boostX[level - 1];
@@ -181,7 +182,8 @@ public final class Upgrades {
 	private static Game game(JsonObject numbers) {
 		StatMap.Context start = StatMap.Context.START.withStart(number(numbers, "start.cold_tunnel"), number(numbers, "start.pity_block"),
 				number(numbers, "start.chance"), (int) number(numbers, "start.boost_level"), number(numbers, "start.boost_gem_speed"));
-		return new Game(number(numbers, "base_drops"), number(numbers, "pity_full"), numbers(numbers, "boost_x"), numbers(numbers, "boost_seconds"), start);
+		return new Game(number(numbers, "base_drops"), number(numbers, "pity_full"), numbers(numbers, "boost_x"), numbers(numbers, "boost_seconds"), start,
+				(int) number(numbers, "start.boost_level_items"));
 	}
 
 	private static double number(JsonObject numbers, String key) {

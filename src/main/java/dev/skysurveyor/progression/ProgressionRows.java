@@ -148,7 +148,8 @@ public final class ProgressionRows {
 		GameData data = GameData.defaults();
 		Upgrades.Game game = s.all().game();
 		Fiesta.State fiesta = s.numbers().fiesta() == null ? null : s.numbers().fiesta().now();
-		StatMap.Context context = game.start().withFiesta(fiesta == null ? 1 : FiestaScale.fortune(fiesta, data));
+		StatMap.Context start = game.start().withBoost(ProgressionList.boostLevel(s.all(), s.shaft()), game.start().boostGemSpeed());
+		StatMap.Context context = start.withFiesta(fiesta == null ? 1 : FiestaScale.fortune(fiesta, data));
 		Valued.Player player = new Valued.Player(s.numbers(), context, s.gems(), game, data);
 		UpgradePrices prices = UpgradePrices.of(s.all(), s.book()::get, s.side());
 		Map<String, String> byId = new HashMap<>();

@@ -38,6 +38,12 @@ class ProgressionListTest {
 		return ProgressionList.build(in);
 	}
 
+	static ProgressionList.Input input(Gear gear) {
+		Owned owned = Owned.of(ALL, gear);
+		return new ProgressionList.Input(ProgressionTest.midPlayer(), ALL, owned.all(Owned.Place.SHAFT, NOW), owned.all(Owned.Place.TUNNELS, NOW),
+				Map.of(), UpgradePrices.of(ALL, MILLION, UpgradePrices.Side.INSTA_BUY), id -> null, id -> null, Map.of());
+	}
+
 	// a player w/ nothing: every row said "dont have" by hand
 	private static Gear nothing() {
 		Gear gear = new Gear();
@@ -110,8 +116,13 @@ class ProgressionListTest {
 	@Test
 	void nicksGearFolds() {
 		Result r = build(OwnedTest.nicks(NOW), MILLION);
-		// his lustrous drill + belt hold things the file has no stats for
-		assertEquals(List.of("belt_base", "drill_lustrous"), r.leftOut());
+		// his lustrous drill holds things the file has no stats for
+		assertEquals(List.of("drill_lustrous"), r.leftOut());
+		// 12-01 equipment screen: jaded divan set on
+		for (String piece : List.of("divan_helmet", "divan_chestplate", "divan_leggings", "divan_boots")) {
+			assertNull(r.row(piece), piece);
+			assertNotNull(plain(r.owned(), piece), piece);
+		}
 		Set<String> seen = new HashSet<>();
 		for (Row row : r.list()) assertTrue(seen.add(row.id()), row.id());
 		for (Row row : r.notWorth()) assertTrue(seen.add(row.id()), row.id());
@@ -123,6 +134,53 @@ class ProgressionListTest {
 		assertNotNull(drill);
 		assertFalse(drill.marked());
 		assertNull(r.row("drill_base"));
+	}
+
+	// starting level 3 is nicks w/ his blue cheese (upgrades.json): w/o one ur at 2, so the omelette's +1 counts
+	@Test
+	void abilityLevelFollowsYourGear() {
+		Owned mine = Owned.of(ALL, OwnedTest.nicks(NOW));
+		assertEquals(3, ProgressionList.boostLevel(ALL, mine.all(Owned.Place.SHAFT, NOW)));
+		Owned none = Owned.of(ALL, nothing());
+		assertEquals(2, ProgressionList.boostLevel(ALL, none.all(Owned.Place.SHAFT, NOW)));
+		assertEquals(2, ProgressionList.boostLevel(ALL, Map.of()));
+		Row cheese = build(nothing(), MILLION).row("drill_blue_cheese");
+		Valued.StatPart level = cheese.valued().parts().stream().filter(p -> p.stat().equals("msb_level")).findFirst().orElseThrow();
+		assertTrue(level.gain() > 0, "ability level adds " + level.gain());
+	}
+
+	// an enchant is a book, named like the game names it (enchant id pristine = Prismatic)
+	@Test
+	void booksLookLikeBooks() {
+		Result r = build(nothing(), MILLION);
+		Row flowstate = r.row("drill_flowstate");
+		assertEquals("ENCHANTED_BOOK", flowstate.icon());
+		assertEquals("Enchanted Book", flowstate.iconName());
+		Row prismatic = r.row("drill_prismatic");
+		for (int tier = 1; tier < prismatic.upgrade().tiers().size(); tier++) {
+			for (ProgressionList.PricePart part : ProgressionList.parts(prismatic.upgrade(), tier, Valued.Have.NONE, input(nothing()))) {
+				assertEquals("Prismatic I", part.name());
+				assertEquals("ENCHANTED_BOOK", part.icon());
+				assertEquals("Enchanted Book", part.iconName());
+			}
+		}
+		Upgrades.Upgrade lapidary = ALL.get("drill_lapidary");
+		assertEquals("Lapidary III", ProgressionList.bookName(lapidary, "ENCHANTMENT_LAPIDARY_3"));
+	}
+
+	// not seen yet: the upgrades name, its place and an icon, never the group
+	@Test
+	void notSeenRowsSayWhatTheyAre() {
+		Result r = build(OwnedTest.nicks(NOW), MILLION);
+		for (Plain p : r.notSeen()) {
+			assertFalse(p.name().equals(p.upgrade().group()), p.id());
+			assertNotNull(p.iconName(), p.id());
+		}
+		Plain skin = plain(r.notSeen(), "frozen_skin");
+		assertNotNull(skin);
+		assertNull(skin.icon());
+		assertEquals("Frozen Skin", skin.iconName());
+		assertEquals("Ice Essence Shop", skin.where());
 	}
 
 	@Test
@@ -144,7 +202,11 @@ class ProgressionListTest {
 		Result r = build(new Gear(), MILLION);
 		Plain wisp = plain(r.notSeen(), "wisp");
 		assertNotNull(wisp);
-		assertEquals("", wisp.where());
+		// group name is no upgrade name: the item, then where it goes
+		assertEquals("Will-o'-wisp", wisp.name());
+		assertEquals("Deployable", wisp.where());
+		Result helmet = build(nothing(), MILLION);
+		assertEquals("", helmet.row("divan_helmet").where());
 	}
 
 	private static Plain plain(List<Plain> list, String id) {

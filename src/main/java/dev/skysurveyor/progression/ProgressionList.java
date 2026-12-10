@@ -34,6 +34,14 @@ public final class ProgressionList {
 
 	// one item in a price. coins null = no price
 	public record PricePart(String id, String name, double count, Double coins) {
+		public String icon() {
+			return iconOf(id);
+		}
+
+		// what the stand-in is picked by
+		public String iconName() {
+			return id != null && id.startsWith("ENCHANTMENT_") ? BOOK_NAME : name;
+		}
 	}
 
 	// your numbers that move, formatted
@@ -42,7 +50,7 @@ public final class ProgressionList {
 
 	// why = the ? hover, null = no ?. sameAs = about the same payback (top row only)
 	// marked = the player said it. rarity of the icons item, null = not known
-	public record Row(Upgrade upgrade, int tier, String name, String where, String icon, String rarity, Valued valued, List<PricePart> parts,
+	public record Row(Upgrade upgrade, int tier, String name, String where, String icon, String iconName, String rarity, Valued valued, List<PricePart> parts,
 			boolean from, List<Change> changes, String why, String sameAs, boolean marked) {
 		public String id() {
 			return upgrade.id();
@@ -54,7 +62,7 @@ public final class ProgressionList {
 	}
 
 	// a fold row. tier -1 = nothing there yet
-	public record Plain(Upgrade upgrade, int tier, String name, String where, String icon, boolean marked) {
+	public record Plain(Upgrade upgrade, int tier, String name, String where, String icon, String iconName, boolean marked) {
 		public String id() {
 			return upgrade.id();
 		}
@@ -190,7 +198,7 @@ public final class ProgressionList {
 		String icon = icon(u, best);
 		List<PricePart> parts = parts(u, best, have, in);
 		boolean from = parts.stream().anyMatch(p -> p.id() != null && in.prices().from().contains(p.id())) || from(u, best, in.prices());
-		return new Row(u, best, name(tier), where(u, name(tier)), icon, icon == null ? null : in.rarities().apply(icon), v, parts, from,
+		return new Row(u, best, name(tier), where(u, name(tier)), icon, iconName(in.names(), icon, name(tier)), icon == null ? null : in.rarities().apply(icon), v, parts, from,
 				changes(in.player(), bestStep), why(u, bestStep), null, marked);
 	}
 
@@ -245,7 +253,7 @@ public final class ProgressionList {
 		counts.forEach((key, c) -> {
 			String id = key.startsWith("$") ? null : key;
 			Double each = id == null ? null : prices.get(id);
-			out.add(new PricePart(id, id == null ? "Coins" : partName(in.names(), base(id)), c[0], id == null ? (Double) c[1] : each == null ? null : each * c[0]));
+			out.add(new PricePart(id, id == null ? "Coins" : id.startsWith("ENCHANTMENT_") ? bookName(u, id) : partName(in.names(), base(id)), c[0], id == null ? (Double) c[1] : each == null ? null : each * c[0]));
 		});
 		if (out.size() == 1 && out.getFirst().count() == 1) return List.of();
 		return List.copyOf(out);
@@ -314,7 +322,7 @@ public final class ProgressionList {
 		Double a = top.valued().payback();
 		Double b = next.valued().payback();
 		if (a == null || b == null || b > a * (1 + SAME)) return top;
-		return new Row(top.upgrade(), top.tier(), top.name(), top.where(), top.icon(), top.rarity(), top.valued(), top.parts(), top.from(), top.changes(),
+		return new Row(top.upgrade(), top.tier(), top.name(), top.where(), top.icon(), top.iconName(), top.rarity(), top.valued(), top.parts(), top.from(), top.changes(),
 				top.why(), next.name(), top.marked());
 	}
 
@@ -354,8 +362,9 @@ public final class ProgressionList {
 		int shown = tier < 0 ? u.tiers().size() - 1 : tier;
 		String seen = in.owned().get(u.id());
 		String icon = tier >= 0 && seen != null ? seen : icon(u, shown);
-		String name = tier < 0 ? name(u.name()) : name(u.tiers().get(tier));
-		return new Plain(u, tier, name, where(u, name), icon, marked);
+		// wisp: "Deployable" is the group, say the item
+		String name = tier >= 0 ? name(u.tiers().get(tier)) : u.name().equals(u.group()) ? name(u.tiers().get(shown)) : name(u.name());
+		return new Plain(u, tier, name, where(u, name), icon, iconName(in.names(), icon, name), marked);
 	}
 
 	// "Jaded reforge" reads as Jaded (mockup v2)
@@ -368,6 +377,47 @@ public final class ProgressionList {
 	}
 
 	// where it goes: Drill, Divan's Helmet, Necklace
+	static final String BOOK_NAME = "Enchanted Book";
+
+	// ur ability level: the starting one w/o nicks blue cheese, plus what ur own gear adds. no ur gear = w/o it
+	public static int boostLevel(Upgrades all, Map<String, Owned.Answer> shaft) {
+		Upgrades.Game game = all.game();
+		double own = 0;
+		for (Upgrade u : all.list()) {
+			Owned.Answer a = shaft.get(u.id());
+			if (a == null || a.state() != Owned.State.HAS) continue;
+			Have have = a.have();
+			Map<String, Double> stats = have.stats() != null ? have.stats() : have.tier() >= 0 ? u.stats(have.tier(), have.rarity()) : Map.of();
+			own += stats.getOrDefault("msb_level", 0.0);
+		}
+		int level = game.start().boostLevel() - game.boostItems() + (int) Math.round(own);
+		return Math.clamp(level, 1, game.boostX().length);
+	}
+
+	public static String iconOf(String id) {
+		return id != null && id.startsWith("ENCHANTMENT_") ? "ENCHANTED_BOOK" : id;
+	}
+
+	// item name for the stand-in, the row name when there's no item (frozen skin)
+	static String iconName(Function<String, String> names, String icon, String fallback) {
+		if (icon == null) return fallback;
+		if (icon.equals("ENCHANTED_BOOK")) return BOOK_NAME;
+		return partName(names, base(icon));
+	}
+
+	// game name of a book: the tier that is just that book (ENCHANTMENT_PRISTINE_1 is Prismatic I)
+	static String bookName(Upgrade u, String id) {
+		for (Tier t : u.tiers()) {
+			if (t.buy().size() == 1 && id.equals(t.buy().getFirst().id()) && t.buy().getFirst().count() == 1) return name(t);
+		}
+		java.util.regex.Matcher book = java.util.regex.Pattern.compile("ENCHANTMENT_.+_(\\d+)").matcher(id);
+		return book.matches() ? u.name() + " " + roman(Integer.parseInt(book.group(1))) : partName(n -> null, id);
+	}
+
+	private static String roman(int n) {
+		return n >= 1 && n <= 10 ? List.of("I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X").get(n - 1) : Integer.toString(n);
+	}
+
 	// no item list yet (first start, offline): GOBLIN_OMELETTE -> Goblin Omelette
 	static String partName(Function<String, String> names, String id) {
 		String name = names.apply(id);
@@ -378,7 +428,7 @@ public final class ProgressionList {
 		if (book.matches()) {
 			id = book.group(1);
 			int n = Integer.parseInt(book.group(2));
-			level = n >= 1 && n <= 10 ? " " + List.of("I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X").get(n - 1) : " " + n;
+			level = " " + roman(n);
 			if (id.startsWith("ULTIMATE_")) id = id.substring("ULTIMATE_".length());
 		}
 		StringBuilder out = new StringBuilder();

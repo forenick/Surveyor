@@ -120,9 +120,13 @@ class OwnedTest {
 	// every fixture screen, then a shaft hit w/ his drill + tab pet. the tabs test + gametest gear
 	static Gear nicks(long now) {
 		Gear gear = new Gear();
+		// oldest log first like in game: 11-22 had empty armour slots, 12-01 the divan set
+		List<JsonObject> screens = new ArrayList<>();
 		for (JsonObject e : fixtures()) {
-			if (e.get("type").getAsString().equals("screen")) feed(gear, e, now);
+			if (e.get("type").getAsString().equals("screen")) screens.add(e);
 		}
+		screens.sort(java.util.Comparator.comparing((JsonObject e) -> e.get("_from").getAsString()).thenComparingLong(e -> e.get("t").getAsLong()));
+		for (JsonObject e : screens) feed(gear, e, now);
 		List<String> lines = new ArrayList<>();
 		first("tablist").getAsJsonArray("lines").forEach(l -> lines.add(l.getAsString()));
 		TEXT.blockHit(gear, Place.SHAFT.key, drill(), List.of(), TEXT.tabPet(lines, now), now);
@@ -264,10 +268,13 @@ class OwnedTest {
 	}
 
 	// shaft drill + tunnel drill kept apart. nick only ever used 1 drill (logs 11-11 to 12-10), so the 2nd is his w/ lustrous + another uuid
+	// made up uuids, the fixture has none (public repo)
 	@Test
 	void twoDrillsKeptApart() {
 		Gear gear = new Gear();
-		TEXT.blockHit(gear, Place.SHAFT.key, drill(), List.of(), null, NOW);
+		GearText.Slot first = drill();
+		first.custom().addProperty("uuid", "00000000-0000-0000-0000-000000000000");
+		TEXT.blockHit(gear, Place.SHAFT.key, first, List.of(), null, NOW);
 		GearText.Slot lustrous = drillWith("modifier", "lustrous");
 		lustrous.custom().addProperty("uuid", "00000000-0000-0000-0000-000000000001");
 		TEXT.blockHit(gear, Place.TUNNELS.key, lustrous, List.of(), null, NOW);
