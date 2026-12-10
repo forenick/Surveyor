@@ -29,3 +29,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Kokito's upgrade data
+
+`src/main/resources/skysurveyor/upgrades.json` (the upgrades on the Progression tab: their stats per tier, where they count, how to buy or forge them and how to spot them on an item) is built from the upgrade data of Kokito's SkyBlock progression bot, used with permission. Surveyor fixes some of it and values the upgrades with its own model.
