@@ -5746,7 +5746,12 @@
      "stats": {
       "cold_resistance": 1
      },
-     "buy": []
+     "buy": [
+      {
+       "bazaar": "ESSENCE_ICE",
+       "count": 1000
+      }
+     ]
     },
     {
      "level": 2,
@@ -5754,7 +5759,12 @@
      "stats": {
       "cold_resistance": 2
      },
-     "buy": []
+     "buy": [
+      {
+       "bazaar": "ESSENCE_ICE",
+       "count": 1500
+      }
+     ]
     },
     {
      "level": 3,
@@ -5762,7 +5772,12 @@
      "stats": {
       "cold_resistance": 3
      },
-     "buy": []
+     "buy": [
+      {
+       "bazaar": "ESSENCE_ICE",
+       "count": 2000
+      }
+     ]
     },
     {
      "level": 4,
@@ -5770,7 +5785,12 @@
      "stats": {
       "cold_resistance": 4
      },
-     "buy": []
+     "buy": [
+      {
+       "bazaar": "ESSENCE_ICE",
+       "count": 3000
+      }
+     ]
     },
     {
      "level": 5,
@@ -5778,11 +5798,17 @@
      "stats": {
       "cold_resistance": 5
      },
-     "buy": []
+     "buy": [
+      {
+       "bazaar": "ESSENCE_ICE",
+       "count": 5000
+      }
+     ]
     }
    ],
+   "steps": true,
    "source": "KOKITO",
-   "note": "Essence costs not known, so it's listed under Can't be bought."
+   "note": "Ice Essence shop (Frozen Alex): +1 Cold Resistance per level."
   },
   {
    "id": "attr_rotten_pickaxe",
@@ -6351,6 +6377,1665 @@
    "source": "WIKI"
   },
   {
+   "id": "divan_helmet_topaz",
+   "name": "Topaz Slot",
+   "group": "Divan's Helmet",
+   "on": {
+    "items": [
+     "DIVAN_HELMET"
+    ],
+    "gem": {
+     "slot": "TOPAZ_0"
+    },
+    "slot": "helmet"
+   },
+   "tiers": [
+    {
+     "name": "Rough Topaz",
+     "quality": "ROUGH",
+     "stats": {
+      "pristine": 0.4
+     },
+     "buy": [
+      {
+       "bazaar": "ROUGH_TOPAZ_GEM"
+      }
+     ]
+    },
+    {
+     "name": "Flawed Topaz",
+     "quality": "FLAWED",
+     "stats": {
+      "pristine": 0.8
+     },
+     "buy": [
+      {
+       "bazaar": "FLAWED_TOPAZ_GEM"
+      }
+     ]
+    },
+    {
+     "name": "Fine Topaz",
+     "quality": "FINE",
+     "stats": {
+      "pristine": 1.2
+     },
+     "buy": [
+      {
+       "bazaar": "FINE_TOPAZ_GEM"
+      }
+     ]
+    },
+    {
+     "name": "Flawless Topaz",
+     "quality": "FLAWLESS",
+     "stats": {
+      "pristine": 1.6
+     },
+     "buy": [
+      {
+       "bazaar": "FLAWLESS_TOPAZ_GEM"
+      }
+     ]
+    },
+    {
+     "name": "Perfect Topaz",
+     "quality": "PERFECT",
+     "stats": {
+      "pristine": 2
+     },
+     "buy": [
+      {
+       "bazaar": "PERFECT_TOPAZ_GEM"
+      }
+     ]
+    }
+   ],
+   "unlock": [
+    {
+     "item": "GEMSTONE_CHAMBER"
+    }
+   ],
+   "source": "KOKITO"
+  },
+  {
+   "id": "divan_chestplate_topaz",
+   "name": "Topaz Slot",
+   "group": "Divan's Chestplate",
+   "on": {
+    "items": [
+     "DIVAN_CHESTPLATE"
+    ],
+    "gem": {
+     "slot": "TOPAZ_0"
+    },
+    "slot": "chestplate"
+   },
+   "tiers": [
+    {
+     "name": "Rough Topaz",
+     "quality": "ROUGH",
+     "stats": {
+      "pristine": 0.4
+     },
+     "buy": [
+      {
+       "bazaar": "ROUGH_TOPAZ_GEM"
+      }
+     ]
+    },
+    {
+     "name": "Flawed Topaz",
+     "quality": "FLAWED",
+     "stats": {
+      "pristine": 0.8
+     },
+     "buy": [
+      {
+       "bazaar": "FLAWED_TOPAZ_GEM"
+      }
+     ]
+    },
+    {
+     "name": "Fine Topaz",
+     "quality": "FINE",
+     "stats": {
+      "pristine": 1.2
+     },
+     "buy": [
+      {
+       "bazaar": "FINE_TOPAZ_GEM"
+      }
+     ]
+    },
+    {
+     "name": "Flawless Topaz",
+     "quality": "FLAWLESS",
+     "stats": {
+      "pristine": 1.6
+     },
+     "buy": [
+      {
+       "bazaar": "FLAWLESS_TOPAZ_GEM"
+      }
+     ]
+    },
+    {
+     "name": "Perfect Topaz",
+     "quality": "PERFECT",
+     "stats": {
+      "pristine": 2
+     },
+     "buy": [
+      {
+       "bazaar": "PERFECT_TOPAZ_GEM"
+      }
+     ]
+    }
+   ],
+   "unlock": [
+    {
+     "item": "GEMSTONE_CHAMBER"
+    }
+   ],
+   "source": "KOKITO"
+  },
+  {
+   "id": "divan_leggings_topaz",
+   "name": "Topaz Slot",
+   "group": "Divan's Leggings",
+   "on": {
+    "items": [
+     "DIVAN_LEGGINGS"
+    ],
+    "gem": {
+     "slot": "TOPAZ_0"
+    },
+    "slot": "leggings"
+   },
+   "tiers": [
+    {
+     "name": "Rough Topaz",
+     "quality": "ROUGH",
+     "stats": {
+      "pristine": 0.4
+     },
+     "buy": [
+      {
+       "bazaar": "ROUGH_TOPAZ_GEM"
+      }
+     ]
+    },
+    {
+     "name": "Flawed Topaz",
+     "quality": "FLAWED",
+     "stats": {
+      "pristine": 0.8
+     },
+     "buy": [
+      {
+       "bazaar": "FLAWED_TOPAZ_GEM"
+      }
+     ]
+    },
+    {
+     "name": "Fine Topaz",
+     "quality": "FINE",
+     "stats": {
+      "pristine": 1.2
+     },
+     "buy": [
+      {
+       "bazaar": "FINE_TOPAZ_GEM"
+      }
+     ]
+    },
+    {
+     "name": "Flawless Topaz",
+     "quality": "FLAWLESS",
+     "stats": {
+      "pristine": 1.6
+     },
+     "buy": [
+      {
+       "bazaar": "FLAWLESS_TOPAZ_GEM"
+      }
+     ]
+    },
+    {
+     "name": "Perfect Topaz",
+     "quality": "PERFECT",
+     "stats": {
+      "pristine": 2
+     },
+     "buy": [
+      {
+       "bazaar": "PERFECT_TOPAZ_GEM"
+      }
+     ]
+    }
+   ],
+   "unlock": [
+    {
+     "item": "GEMSTONE_CHAMBER"
+    }
+   ],
+   "source": "KOKITO"
+  },
+  {
+   "id": "divan_boots_topaz",
+   "name": "Topaz Slot",
+   "group": "Divan's Boots",
+   "on": {
+    "items": [
+     "DIVAN_BOOTS"
+    ],
+    "gem": {
+     "slot": "TOPAZ_0"
+    },
+    "slot": "boots"
+   },
+   "tiers": [
+    {
+     "name": "Rough Topaz",
+     "quality": "ROUGH",
+     "stats": {
+      "pristine": 0.4
+     },
+     "buy": [
+      {
+       "bazaar": "ROUGH_TOPAZ_GEM"
+      }
+     ]
+    },
+    {
+     "name": "Flawed Topaz",
+     "quality": "FLAWED",
+     "stats": {
+      "pristine": 0.8
+     },
+     "buy": [
+      {
+       "bazaar": "FLAWED_TOPAZ_GEM"
+      }
+     ]
+    },
+    {
+     "name": "Fine Topaz",
+     "quality": "FINE",
+     "stats": {
+      "pristine": 1.2
+     },
+     "buy": [
+      {
+       "bazaar": "FINE_TOPAZ_GEM"
+      }
+     ]
+    },
+    {
+     "name": "Flawless Topaz",
+     "quality": "FLAWLESS",
+     "stats": {
+      "pristine": 1.6
+     },
+     "buy": [
+      {
+       "bazaar": "FLAWLESS_TOPAZ_GEM"
+      }
+     ]
+    },
+    {
+     "name": "Perfect Topaz",
+     "quality": "PERFECT",
+     "stats": {
+      "pristine": 2
+     },
+     "buy": [
+      {
+       "bazaar": "PERFECT_TOPAZ_GEM"
+      }
+     ]
+    }
+   ],
+   "unlock": [
+    {
+     "item": "GEMSTONE_CHAMBER"
+    }
+   ],
+   "source": "KOKITO"
+  },
+  {
+   "id": "relic_topaz",
+   "name": "Topaz Slot",
+   "group": "Relic of Power",
+   "on": {
+    "items": [
+     "POWER_RELIC"
+    ],
+    "gem": {
+     "slot": "TOPAZ_0"
+    },
+    "slot": "accessory"
+   },
+   "tiers": [
+    {
+     "name": "Rough Topaz",
+     "quality": "ROUGH",
+     "stats": {
+      "pristine": 0.2
+     },
+     "buy": [
+      {
+       "bazaar": "ROUGH_TOPAZ_GEM"
+      }
+     ]
+    },
+    {
+     "name": "Flawed Topaz",
+     "quality": "FLAWED",
+     "stats": {
+      "pristine": 0.4
+     },
+     "buy": [
+      {
+       "bazaar": "FLAWED_TOPAZ_GEM"
+      }
+     ]
+    },
+    {
+     "name": "Fine Topaz",
+     "quality": "FINE",
+     "stats": {
+      "pristine": 0.6
+     },
+     "buy": [
+      {
+       "bazaar": "FINE_TOPAZ_GEM"
+      }
+     ]
+    },
+    {
+     "name": "Flawless Topaz",
+     "quality": "FLAWLESS",
+     "stats": {
+      "pristine": 0.8
+     },
+     "buy": [
+      {
+       "bazaar": "FLAWLESS_TOPAZ_GEM"
+      }
+     ]
+    },
+    {
+     "name": "Perfect Topaz",
+     "quality": "PERFECT",
+     "stats": {
+      "pristine": 1
+     },
+     "buy": [
+      {
+       "bazaar": "PERFECT_TOPAZ_GEM"
+      }
+     ]
+    }
+   ],
+   "source": "KOKITO",
+   "note": "Accessories get half: Perfect Topaz = 1 Pristine."
+  },
+  {
+   "id": "attr_deep_technique",
+   "name": "Deep Technique",
+   "group": "Attribute",
+   "on": {
+    "typed": "level",
+    "path": "attributes.stacks.deep_technique"
+   },
+   "tiers": [
+    {
+     "level": 1,
+     "name": "Deep Technique I",
+     "stats": {
+      "pristine": 0.01
+     },
+     "buy": [
+      {
+       "bazaar": "SHARD_BAL"
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "name": "Deep Technique II",
+     "stats": {
+      "pristine": 0.02
+     },
+     "buy": [
+      {
+       "bazaar": "SHARD_BAL"
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "name": "Deep Technique III",
+     "stats": {
+      "pristine": 0.03
+     },
+     "buy": [
+      {
+       "bazaar": "SHARD_BAL",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "name": "Deep Technique IV",
+     "stats": {
+      "pristine": 0.04
+     },
+     "buy": [
+      {
+       "bazaar": "SHARD_BAL",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "level": 5,
+     "name": "Deep Technique V",
+     "stats": {
+      "pristine": 0.05
+     },
+     "buy": [
+      {
+       "bazaar": "SHARD_BAL",
+       "count": 3
+      }
+     ]
+    },
+    {
+     "level": 6,
+     "name": "Deep Technique VI",
+     "stats": {
+      "pristine": 0.06
+     },
+     "buy": [
+      {
+       "bazaar": "SHARD_BAL",
+       "count": 3
+      }
+     ]
+    },
+    {
+     "level": 7,
+     "name": "Deep Technique VII",
+     "stats": {
+      "pristine": 0.07
+     },
+     "buy": [
+      {
+       "bazaar": "SHARD_BAL",
+       "count": 4
+      }
+     ]
+    },
+    {
+     "level": 8,
+     "name": "Deep Technique VIII",
+     "stats": {
+      "pristine": 0.08
+     },
+     "buy": [
+      {
+       "bazaar": "SHARD_BAL",
+       "count": 4
+      }
+     ]
+    },
+    {
+     "level": 9,
+     "name": "Deep Technique IX",
+     "stats": {
+      "pristine": 0.09
+     },
+     "buy": [
+      {
+       "bazaar": "SHARD_BAL",
+       "count": 5
+      }
+     ]
+    },
+    {
+     "level": 10,
+     "name": "Deep Technique X",
+     "stats": {
+      "pristine": 0.1
+     },
+     "buy": [
+      {
+       "bazaar": "SHARD_BAL",
+       "count": 7
+      }
+     ]
+    }
+   ],
+   "steps": true,
+   "source": "KOKITO",
+   "note": "Bal shards (Epic, E15): each block has a +1% chance per level to give 1 extra Pristine, so +0.01 Pristine per level, +0.1 at X."
+  },
+  {
+   "id": "helmet_ice_cold",
+   "name": "Ice Cold",
+   "group": "Divan's Helmet",
+   "on": {
+    "items": [
+     "DIVAN_HELMET"
+    ],
+    "level": "enchantments.ice_cold",
+    "slot": "helmet"
+   },
+   "tiers": [
+    {
+     "level": 1,
+     "name": "Ice Cold I",
+     "stats": {
+      "cold_resistance": 1
+     },
+     "buy": [
+      {
+       "bazaar": "ENCHANTMENT_ICE_COLD_1"
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "name": "Ice Cold II",
+     "stats": {
+      "cold_resistance": 2
+     },
+     "buy": [
+      {
+       "bazaar": "ENCHANTMENT_ICE_COLD_2"
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "name": "Ice Cold III",
+     "stats": {
+      "cold_resistance": 3
+     },
+     "buy": [
+      {
+       "bazaar": "ENCHANTMENT_ICE_COLD_3"
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "name": "Ice Cold IV",
+     "stats": {
+      "cold_resistance": 4
+     },
+     "buy": [
+      {
+       "bazaar": "ENCHANTMENT_ICE_COLD_4"
+      }
+     ]
+    },
+    {
+     "level": 5,
+     "name": "Ice Cold V",
+     "stats": {
+      "cold_resistance": 5
+     },
+     "buy": [
+      {
+       "bazaar": "ENCHANTMENT_ICE_COLD_5"
+      }
+     ]
+    }
+   ],
+   "source": "KOKITO",
+   "note": "Ice Cold on Divan's armor: +1 Cold Resistance per level."
+  },
+  {
+   "id": "chestplate_ice_cold",
+   "name": "Ice Cold",
+   "group": "Divan's Chestplate",
+   "on": {
+    "items": [
+     "DIVAN_CHESTPLATE"
+    ],
+    "level": "enchantments.ice_cold",
+    "slot": "chestplate"
+   },
+   "tiers": [
+    {
+     "level": 1,
+     "name": "Ice Cold I",
+     "stats": {
+      "cold_resistance": 1
+     },
+     "buy": [
+      {
+       "bazaar": "ENCHANTMENT_ICE_COLD_1"
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "name": "Ice Cold II",
+     "stats": {
+      "cold_resistance": 2
+     },
+     "buy": [
+      {
+       "bazaar": "ENCHANTMENT_ICE_COLD_2"
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "name": "Ice Cold III",
+     "stats": {
+      "cold_resistance": 3
+     },
+     "buy": [
+      {
+       "bazaar": "ENCHANTMENT_ICE_COLD_3"
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "name": "Ice Cold IV",
+     "stats": {
+      "cold_resistance": 4
+     },
+     "buy": [
+      {
+       "bazaar": "ENCHANTMENT_ICE_COLD_4"
+      }
+     ]
+    },
+    {
+     "level": 5,
+     "name": "Ice Cold V",
+     "stats": {
+      "cold_resistance": 5
+     },
+     "buy": [
+      {
+       "bazaar": "ENCHANTMENT_ICE_COLD_5"
+      }
+     ]
+    }
+   ],
+   "source": "KOKITO",
+   "note": "Ice Cold on Divan's armor: +1 Cold Resistance per level."
+  },
+  {
+   "id": "leggings_ice_cold",
+   "name": "Ice Cold",
+   "group": "Divan's Leggings",
+   "on": {
+    "items": [
+     "DIVAN_LEGGINGS"
+    ],
+    "level": "enchantments.ice_cold",
+    "slot": "leggings"
+   },
+   "tiers": [
+    {
+     "level": 1,
+     "name": "Ice Cold I",
+     "stats": {
+      "cold_resistance": 1
+     },
+     "buy": [
+      {
+       "bazaar": "ENCHANTMENT_ICE_COLD_1"
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "name": "Ice Cold II",
+     "stats": {
+      "cold_resistance": 2
+     },
+     "buy": [
+      {
+       "bazaar": "ENCHANTMENT_ICE_COLD_2"
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "name": "Ice Cold III",
+     "stats": {
+      "cold_resistance": 3
+     },
+     "buy": [
+      {
+       "bazaar": "ENCHANTMENT_ICE_COLD_3"
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "name": "Ice Cold IV",
+     "stats": {
+      "cold_resistance": 4
+     },
+     "buy": [
+      {
+       "bazaar": "ENCHANTMENT_ICE_COLD_4"
+      }
+     ]
+    },
+    {
+     "level": 5,
+     "name": "Ice Cold V",
+     "stats": {
+      "cold_resistance": 5
+     },
+     "buy": [
+      {
+       "bazaar": "ENCHANTMENT_ICE_COLD_5"
+      }
+     ]
+    }
+   ],
+   "source": "KOKITO",
+   "note": "Ice Cold on Divan's armor: +1 Cold Resistance per level."
+  },
+  {
+   "id": "boots_ice_cold",
+   "name": "Ice Cold",
+   "group": "Divan's Boots",
+   "on": {
+    "items": [
+     "DIVAN_BOOTS"
+    ],
+    "level": "enchantments.ice_cold",
+    "slot": "boots"
+   },
+   "tiers": [
+    {
+     "level": 1,
+     "name": "Ice Cold I",
+     "stats": {
+      "cold_resistance": 1
+     },
+     "buy": [
+      {
+       "bazaar": "ENCHANTMENT_ICE_COLD_1"
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "name": "Ice Cold II",
+     "stats": {
+      "cold_resistance": 2
+     },
+     "buy": [
+      {
+       "bazaar": "ENCHANTMENT_ICE_COLD_2"
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "name": "Ice Cold III",
+     "stats": {
+      "cold_resistance": 3
+     },
+     "buy": [
+      {
+       "bazaar": "ENCHANTMENT_ICE_COLD_3"
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "name": "Ice Cold IV",
+     "stats": {
+      "cold_resistance": 4
+     },
+     "buy": [
+      {
+       "bazaar": "ENCHANTMENT_ICE_COLD_4"
+      }
+     ]
+    },
+    {
+     "level": 5,
+     "name": "Ice Cold V",
+     "stats": {
+      "cold_resistance": 5
+     },
+     "buy": [
+      {
+       "bazaar": "ENCHANTMENT_ICE_COLD_5"
+      }
+     ]
+    }
+   ],
+   "source": "KOKITO",
+   "note": "Ice Cold on Divan's armor: +1 Cold Resistance per level."
+  },
+  {
+   "id": "reaper_pepper",
+   "name": "Reaper Pepper",
+   "group": "Consumable",
+   "on": {
+    "typed": "level",
+    "path": "player_data.reaper_peppers_eaten"
+   },
+   "tiers": [
+    {
+     "level": 1,
+     "name": "Reaper Pepper I",
+     "stats": {
+      "cold_resistance": 1
+     },
+     "buy": [
+      {
+       "bazaar": "REAPER_PEPPER"
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "name": "Reaper Pepper II",
+     "stats": {
+      "cold_resistance": 2
+     },
+     "buy": [
+      {
+       "bazaar": "REAPER_PEPPER"
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "name": "Reaper Pepper III",
+     "stats": {
+      "cold_resistance": 3
+     },
+     "buy": [
+      {
+       "bazaar": "REAPER_PEPPER"
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "name": "Reaper Pepper IV",
+     "stats": {
+      "cold_resistance": 4
+     },
+     "buy": [
+      {
+       "bazaar": "REAPER_PEPPER"
+      }
+     ]
+    },
+    {
+     "level": 5,
+     "name": "Reaper Pepper V",
+     "stats": {
+      "cold_resistance": 5
+     },
+     "buy": [
+      {
+       "bazaar": "REAPER_PEPPER"
+      }
+     ]
+    }
+   ],
+   "steps": true,
+   "source": "KOKITO",
+   "note": "+1 Cold Resistance each, 5 max."
+  },
+  {
+   "id": "attr_cold_resistance",
+   "name": "Cold Resistance (Wumpa shard)",
+   "group": "Attribute",
+   "on": {
+    "typed": "level",
+    "path": "attributes.stacks.cold_resistance"
+   },
+   "tiers": [
+    {
+     "level": 1,
+     "name": "Cold Resistance (Wumpa shard) I",
+     "stats": {
+      "cold_resistance": 0.5
+     },
+     "buy": [
+      {
+       "bazaar": "SHARD_WUMPA"
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "name": "Cold Resistance (Wumpa shard) II",
+     "stats": {
+      "cold_resistance": 1.0
+     },
+     "buy": [
+      {
+       "bazaar": "SHARD_WUMPA"
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "name": "Cold Resistance (Wumpa shard) III",
+     "stats": {
+      "cold_resistance": 1.5
+     },
+     "buy": [
+      {
+       "bazaar": "SHARD_WUMPA"
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "name": "Cold Resistance (Wumpa shard) IV",
+     "stats": {
+      "cold_resistance": 2.0
+     },
+     "buy": [
+      {
+       "bazaar": "SHARD_WUMPA",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "level": 5,
+     "name": "Cold Resistance (Wumpa shard) V",
+     "stats": {
+      "cold_resistance": 2.5
+     },
+     "buy": [
+      {
+       "bazaar": "SHARD_WUMPA",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "level": 6,
+     "name": "Cold Resistance (Wumpa shard) VI",
+     "stats": {
+      "cold_resistance": 3.0
+     },
+     "buy": [
+      {
+       "bazaar": "SHARD_WUMPA",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "level": 7,
+     "name": "Cold Resistance (Wumpa shard) VII",
+     "stats": {
+      "cold_resistance": 3.5
+     },
+     "buy": [
+      {
+       "bazaar": "SHARD_WUMPA",
+       "count": 3
+      }
+     ]
+    },
+    {
+     "level": 8,
+     "name": "Cold Resistance (Wumpa shard) VIII",
+     "stats": {
+      "cold_resistance": 4.0
+     },
+     "buy": [
+      {
+       "bazaar": "SHARD_WUMPA",
+       "count": 3
+      }
+     ]
+    },
+    {
+     "level": 9,
+     "name": "Cold Resistance (Wumpa shard) IX",
+     "stats": {
+      "cold_resistance": 4.5
+     },
+     "buy": [
+      {
+       "bazaar": "SHARD_WUMPA",
+       "count": 4
+      }
+     ]
+    },
+    {
+     "level": 10,
+     "name": "Cold Resistance (Wumpa shard) X",
+     "stats": {
+      "cold_resistance": 5.0
+     },
+     "buy": [
+      {
+       "bazaar": "SHARD_WUMPA",
+       "count": 5
+      }
+     ]
+    }
+   ],
+   "steps": true,
+   "source": "KOKITO"
+  },
+  {
+   "id": "organ_donor",
+   "name": "Organ Donor",
+   "group": "Accessory",
+   "on": {
+    "item": true,
+    "slot": "accessory"
+   },
+   "tiers": [
+    {
+     "name": "Organ Donor Talisman",
+     "items": [
+      "ORGAN_DONOR_TALISMAN"
+     ],
+     "stats": {
+      "cold_resistance": 0.5
+     },
+     "buy": []
+    },
+    {
+     "name": "Organ Donor Ring",
+     "items": [
+      "ORGAN_DONOR_RING"
+     ],
+     "stats": {
+      "cold_resistance": 1
+     },
+     "buy": []
+    },
+    {
+     "name": "Organ Donor Artifact",
+     "items": [
+      "ORGAN_DONOR_ARTIFACT"
+     ],
+     "stats": {
+      "cold_resistance": 1.5
+     },
+     "buy": []
+    }
+   ],
+   "source": "KOKITO",
+   "note": "Talisman (+0.5) at Corpse Milestone I, Ring (+1) at IV, Artifact (+1.5) at VII. Soulbound, so it can't be bought."
+  },
+  {
+   "id": "fried_frozen_chicken",
+   "name": "Fried Frozen Chicken",
+   "group": "Accessory",
+   "on": {
+    "item": true,
+    "slot": "accessory"
+   },
+   "tiers": [
+    {
+     "name": "Fried Frozen Chicken",
+     "items": [
+      "FRIED_FROZEN_CHICKEN"
+     ],
+     "stats": {
+      "cold_resistance": 1
+     },
+     "buy": []
+    }
+   ],
+   "source": "KOKITO",
+   "note": "+1 Cold Resistance. Crafted: Frozen Chicken + 128 Enchanted Blaze Powder + 128 Enchanted Glacite + 256 Fried Feathers. Soulbound, and so is the Frozen Chicken, so it can't be bought."
+  },
+  {
+   "id": "jungle_amulet",
+   "name": "Jungle Amulet",
+   "group": "Accessory",
+   "on": {
+    "item": true,
+    "slot": "accessory"
+   },
+   "tiers": [
+    {
+     "name": "Jungle Amulet",
+     "items": [
+      "JUNGLE_AMULET"
+     ],
+     "stats": {
+      "gemstone_fortune": 10
+     },
+     "buy": [
+      {
+       "item": "JUNGLE_AMULET"
+      }
+     ]
+    }
+   ],
+   "source": "KOKITO"
+  },
+  {
+   "id": "gemstone_grahams",
+   "name": "Dwarven O's Gemstone Grahams",
+   "group": "Consumable",
+   "on": {
+    "typed": "level"
+   },
+   "tiers": [
+    {
+     "level": 1,
+     "name": "Dwarven O's Gemstone Grahams I",
+     "stats": {
+      "gemstone_fortune": 2
+     },
+     "buy": [
+      {
+       "bazaar": "DWARVEN_OS_GEMSTONE_GRAHAMS"
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "name": "Dwarven O's Gemstone Grahams II",
+     "stats": {
+      "gemstone_fortune": 4
+     },
+     "buy": [
+      {
+       "bazaar": "DWARVEN_OS_GEMSTONE_GRAHAMS"
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "name": "Dwarven O's Gemstone Grahams III",
+     "stats": {
+      "gemstone_fortune": 6
+     },
+     "buy": [
+      {
+       "bazaar": "DWARVEN_OS_GEMSTONE_GRAHAMS"
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "name": "Dwarven O's Gemstone Grahams IV",
+     "stats": {
+      "gemstone_fortune": 8
+     },
+     "buy": [
+      {
+       "bazaar": "DWARVEN_OS_GEMSTONE_GRAHAMS"
+      }
+     ]
+    },
+    {
+     "level": 5,
+     "name": "Dwarven O's Gemstone Grahams V",
+     "stats": {
+      "gemstone_fortune": 10
+     },
+     "buy": [
+      {
+       "bazaar": "DWARVEN_OS_GEMSTONE_GRAHAMS"
+      }
+     ]
+    }
+   ],
+   "steps": true,
+   "source": "KOKITO",
+   "note": "Eaten ones aren't in any inventory, so the bot can't tell how many you've had."
+  },
+  {
+   "id": "rhinestone_infusion",
+   "name": "Rhinestone Infusion",
+   "group": "Diamond Essence Shop",
+   "on": {
+    "typed": "level",
+    "path": "player_data.perks.rhinestone_infusion"
+   },
+   "tiers": [
+    {
+     "level": 1,
+     "name": "Rhinestone Infusion I",
+     "stats": {
+      "gemstone_fortune": 2
+     },
+     "buy": [
+      {
+       "bazaar": "ESSENCE_DIAMOND",
+       "count": 100
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "name": "Rhinestone Infusion II",
+     "stats": {
+      "gemstone_fortune": 4
+     },
+     "buy": [
+      {
+       "bazaar": "ESSENCE_DIAMOND",
+       "count": 200
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "name": "Rhinestone Infusion III",
+     "stats": {
+      "gemstone_fortune": 6
+     },
+     "buy": [
+      {
+       "bazaar": "ESSENCE_DIAMOND",
+       "count": 300
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "name": "Rhinestone Infusion IV",
+     "stats": {
+      "gemstone_fortune": 8
+     },
+     "buy": [
+      {
+       "bazaar": "ESSENCE_DIAMOND",
+       "count": 400
+      }
+     ]
+    },
+    {
+     "level": 5,
+     "name": "Rhinestone Infusion V",
+     "stats": {
+      "gemstone_fortune": 10
+     },
+     "buy": [
+      {
+       "bazaar": "ESSENCE_DIAMOND",
+       "count": 500
+      }
+     ]
+    },
+    {
+     "level": 6,
+     "name": "Rhinestone Infusion VI",
+     "stats": {
+      "gemstone_fortune": 12
+     },
+     "buy": [
+      {
+       "bazaar": "ESSENCE_DIAMOND",
+       "count": 600
+      }
+     ]
+    },
+    {
+     "level": 7,
+     "name": "Rhinestone Infusion VII",
+     "stats": {
+      "gemstone_fortune": 14
+     },
+     "buy": [
+      {
+       "bazaar": "ESSENCE_DIAMOND",
+       "count": 700
+      }
+     ]
+    },
+    {
+     "level": 8,
+     "name": "Rhinestone Infusion VIII",
+     "stats": {
+      "gemstone_fortune": 16
+     },
+     "buy": [
+      {
+       "bazaar": "ESSENCE_DIAMOND",
+       "count": 800
+      }
+     ]
+    },
+    {
+     "level": 9,
+     "name": "Rhinestone Infusion IX",
+     "stats": {
+      "gemstone_fortune": 18
+     },
+     "buy": [
+      {
+       "bazaar": "ESSENCE_DIAMOND",
+       "count": 900
+      }
+     ]
+    },
+    {
+     "level": 10,
+     "name": "Rhinestone Infusion X",
+     "stats": {
+      "gemstone_fortune": 20
+     },
+     "buy": [
+      {
+       "bazaar": "ESSENCE_DIAMOND",
+       "count": 1000
+      }
+     ]
+    }
+   ],
+   "steps": true,
+   "source": "KOKITO",
+   "note": "Gemma's shop in the Crystal Nucleus: +2 Gemstone Fortune per level (on Mining Islands)."
+  },
+  {
+   "id": "attr_devouring_spread",
+   "name": "Devouring Spread (Gemzie shard)",
+   "group": "Attribute",
+   "on": {
+    "typed": "level",
+    "path": "attributes.stacks.devouring_spread"
+   },
+   "tiers": [
+    {
+     "level": 1,
+     "name": "Devouring Spread (Gemzie shard) I",
+     "stats": {
+      "gemstone_spread": 0.25
+     },
+     "buy": [
+      {
+       "bazaar": "SHARD_GEMZIE"
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "name": "Devouring Spread (Gemzie shard) II",
+     "stats": {
+      "gemstone_spread": 0.5
+     },
+     "buy": [
+      {
+       "bazaar": "SHARD_GEMZIE"
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "name": "Devouring Spread (Gemzie shard) III",
+     "stats": {
+      "gemstone_spread": 0.75
+     },
+     "buy": [
+      {
+       "bazaar": "SHARD_GEMZIE",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "name": "Devouring Spread (Gemzie shard) IV",
+     "stats": {
+      "gemstone_spread": 1.0
+     },
+     "buy": [
+      {
+       "bazaar": "SHARD_GEMZIE",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "level": 5,
+     "name": "Devouring Spread (Gemzie shard) V",
+     "stats": {
+      "gemstone_spread": 1.25
+     },
+     "buy": [
+      {
+       "bazaar": "SHARD_GEMZIE",
+       "count": 3
+      }
+     ]
+    },
+    {
+     "level": 6,
+     "name": "Devouring Spread (Gemzie shard) VI",
+     "stats": {
+      "gemstone_spread": 1.5
+     },
+     "buy": [
+      {
+       "bazaar": "SHARD_GEMZIE",
+       "count": 3
+      }
+     ]
+    },
+    {
+     "level": 7,
+     "name": "Devouring Spread (Gemzie shard) VII",
+     "stats": {
+      "gemstone_spread": 1.75
+     },
+     "buy": [
+      {
+       "bazaar": "SHARD_GEMZIE",
+       "count": 4
+      }
+     ]
+    },
+    {
+     "level": 8,
+     "name": "Devouring Spread (Gemzie shard) VIII",
+     "stats": {
+      "gemstone_spread": 2.0
+     },
+     "buy": [
+      {
+       "bazaar": "SHARD_GEMZIE",
+       "count": 4
+      }
+     ]
+    },
+    {
+     "level": 9,
+     "name": "Devouring Spread (Gemzie shard) IX",
+     "stats": {
+      "gemstone_spread": 2.25
+     },
+     "buy": [
+      {
+       "bazaar": "SHARD_GEMZIE",
+       "count": 5
+      }
+     ]
+    },
+    {
+     "level": 10,
+     "name": "Devouring Spread (Gemzie shard) X",
+     "stats": {
+      "gemstone_spread": 2.5
+     },
+     "buy": [
+      {
+       "bazaar": "SHARD_GEMZIE",
+       "count": 7
+      }
+     ]
+    }
+   ],
+   "steps": true,
+   "source": "KOKITO"
+  },
+  {
+   "id": "eager_miner",
+   "name": "Eager Miner",
+   "group": "Gold Essence Shop",
+   "on": {
+    "typed": "level",
+    "path": "player_data.perks.eager_miner"
+   },
+   "tiers": [
+    {
+     "level": 1,
+     "name": "Eager Miner I",
+     "stats": {
+      "mining_speed": 10
+     },
+     "buy": [
+      {
+       "bazaar": "ESSENCE_GOLD",
+       "count": 100
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "name": "Eager Miner II",
+     "stats": {
+      "mining_speed": 20
+     },
+     "buy": [
+      {
+       "bazaar": "ESSENCE_GOLD",
+       "count": 200
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "name": "Eager Miner III",
+     "stats": {
+      "mining_speed": 30
+     },
+     "buy": [
+      {
+       "bazaar": "ESSENCE_GOLD",
+       "count": 300
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "name": "Eager Miner IV",
+     "stats": {
+      "mining_speed": 40
+     },
+     "buy": [
+      {
+       "bazaar": "ESSENCE_GOLD",
+       "count": 400
+      }
+     ]
+    },
+    {
+     "level": 5,
+     "name": "Eager Miner V",
+     "stats": {
+      "mining_speed": 50
+     },
+     "buy": [
+      {
+       "bazaar": "ESSENCE_GOLD",
+       "count": 500
+      }
+     ]
+    },
+    {
+     "level": 6,
+     "name": "Eager Miner VI",
+     "stats": {
+      "mining_speed": 60
+     },
+     "buy": [
+      {
+       "bazaar": "ESSENCE_GOLD",
+       "count": 600
+      }
+     ]
+    },
+    {
+     "level": 7,
+     "name": "Eager Miner VII",
+     "stats": {
+      "mining_speed": 70
+     },
+     "buy": [
+      {
+       "bazaar": "ESSENCE_GOLD",
+       "count": 700
+      }
+     ]
+    },
+    {
+     "level": 8,
+     "name": "Eager Miner VIII",
+     "stats": {
+      "mining_speed": 80
+     },
+     "buy": [
+      {
+       "bazaar": "ESSENCE_GOLD",
+       "count": 800
+      }
+     ]
+    },
+    {
+     "level": 9,
+     "name": "Eager Miner IX",
+     "stats": {
+      "mining_speed": 90
+     },
+     "buy": [
+      {
+       "bazaar": "ESSENCE_GOLD",
+       "count": 900
+      }
+     ]
+    },
+    {
+     "level": 10,
+     "name": "Eager Miner X",
+     "stats": {
+      "mining_speed": 100
+     },
+     "buy": [
+      {
+       "bazaar": "ESSENCE_GOLD",
+       "count": 1000
+      }
+     ]
+    }
+   ],
+   "steps": true,
+   "source": "KOKITO"
+  },
+  {
    "id": "drill_blue_cheese",
    "name": "Blue Cheese Goblin Omelette",
    "group": "Drill",
@@ -6903,86 +8588,6 @@
    "why": "removed by mineshaft-mining.json"
   },
   {
-   "id": "divan_helmet_topaz",
-   "why": "in his stat_pristine.json, which we don't have"
-  },
-  {
-   "id": "divan_chestplate_topaz",
-   "why": "in his stat_pristine.json, which we don't have"
-  },
-  {
-   "id": "divan_leggings_topaz",
-   "why": "in his stat_pristine.json, which we don't have"
-  },
-  {
-   "id": "divan_boots_topaz",
-   "why": "in his stat_pristine.json, which we don't have"
-  },
-  {
-   "id": "relic_topaz",
-   "why": "in his stat_pristine.json, which we don't have"
-  },
-  {
-   "id": "attr_deep_technique",
-   "why": "in his stat_pristine.json, which we don't have"
-  },
-  {
-   "id": "helmet_ice_cold",
-   "why": "in his stat_cold_resistance.json, which we don't have"
-  },
-  {
-   "id": "chestplate_ice_cold",
-   "why": "in his stat_cold_resistance.json, which we don't have"
-  },
-  {
-   "id": "leggings_ice_cold",
-   "why": "in his stat_cold_resistance.json, which we don't have"
-  },
-  {
-   "id": "boots_ice_cold",
-   "why": "in his stat_cold_resistance.json, which we don't have"
-  },
-  {
-   "id": "reaper_pepper",
-   "why": "in his stat_cold_resistance.json, which we don't have"
-  },
-  {
-   "id": "attr_cold_resistance",
-   "why": "in his stat_cold_resistance.json, which we don't have"
-  },
-  {
-   "id": "organ_donor",
-   "why": "in his stat_cold_resistance.json, which we don't have"
-  },
-  {
-   "id": "fried_frozen_chicken",
-   "why": "in his stat_cold_resistance.json, which we don't have"
-  },
-  {
-   "id": "buff_corpse_cake",
-   "why": "in his stat_cold_resistance.json, which we don't have"
-  },
-  {
-   "id": "jungle_amulet",
-   "why": "in his stat_gemstone_fortune.json, which we don't have"
-  },
-  {
-   "id": "gemstone_grahams",
-   "why": "in his stat_gemstone_fortune.json, which we don't have"
-  },
-  {
-   "id": "rhinestone_infusion",
-   "why": "in his stat_gemstone_fortune.json, which we don't have"
-  },
-  {
-   "id": "attr_devouring_spread",
-   "why": "in his stat_gemstone_spread.json, which we don't have"
-  },
-  {
-   "id": "eager_miner",
-   "why": "in his obsidian_mining.json, which we don't have"
-  },
-  {
    "id": "extra_wisp_disintegrators",
    "why": "no stat that counts on gems"
   },
@@ -7028,6 +8633,10 @@
   },
   {
    "id": "buff_cold_potion",
+   "why": "a consumable, slice 6"
+  },
+  {
+   "id": "buff_corpse_cake",
    "why": "a consumable, slice 6"
   },
   {

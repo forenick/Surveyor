@@ -225,8 +225,8 @@ class ProgressionListTest {
 		}
 		Plain skin = plain(r.notSeen(), "frozen_skin");
 		assertNotNull(skin);
-		assertNull(skin.icon());
-		assertEquals("Frozen Skin", skin.iconName());
+		// has its ice essence price since kokito's stat_cold_resistance (12-12), so its icon too
+		assertEquals("ESSENCE_ICE", skin.icon());
 		assertEquals("Ice Essence Shop", skin.where());
 	}
 

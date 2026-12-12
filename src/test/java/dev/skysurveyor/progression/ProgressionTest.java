@@ -384,11 +384,16 @@ class ProgressionTest {
 
 	@Test
 	void upgradesJsonLoads() {
-		// upgrades_build.py on 12-10: 86 in, 51 left out
-		assertEquals(86, UPGRADES.list().size());
-		assertEquals(51, UPGRADES.leftOut().size());
+		// upgrades_build.py on 12-12, w/ kokito's 5 included pages: 105 in, 32 left out
+		assertEquals(105, UPGRADES.list().size());
+		assertEquals(32, UPGRADES.leftOut().size());
 		assertNull(UPGRADES.get("glacite_golem_pet"), "no golem row (design s13)");
-		assertTrue(UPGRADES.leftOut().stream().anyMatch(l -> l.id().equals("divan_helmet_topaz")));
+		assertTrue(UPGRADES.leftOut().stream().anyMatch(l -> l.id().equals("buff_corpse_cake")));
+		assertEquals("TOPAZ_0", UPGRADES.get("divan_helmet_topaz").on().gem().slot());
+		// shafting page's override lands on the included row: divan only
+		assertEquals(List.of("DIVAN_HELMET"), UPGRADES.get("helmet_ice_cold").on().items());
+		assertFalse(UPGRADES.get("frozen_skin").tiers().getFirst().buy().isEmpty(), "ice essence price from stat_cold_resistance");
+		assertNull(UPGRADES.get("gemstone_grahams").on().path(), "grahams: typed, no path");
 		for (Upgrade u : UPGRADES.list()) {
 			assertFalse(u.tiers().isEmpty(), u.id());
 			assertNotNull(u.source(), u.id());
