@@ -49,7 +49,7 @@ public final class MenuList {
 			case HOTM -> gear.hotmAt(now);
 			case LOADOUTS -> Gear.fresh(gear.loadoutsRead(), now) ? gear.loadoutsRead() : 0;
 			case PETS, ACCESSORIES -> paged(gear, m, now);
-			case HUNTING_BOX -> 0;
+			case ATTRIBUTES -> 0;
 		};
 		if (at > 0) return new Row(m, State.READ, at, 0, 0);
 		String key = key(m);

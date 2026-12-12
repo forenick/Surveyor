@@ -19,7 +19,7 @@ public final class MenuCommands {
 
 	// Open shows greyed when false
 	public static boolean canOpen(Menu menu) {
-		return menu.confirmed && !OFF && Surveyor.EFFECTS.onSkyblock();
+		return menu.confirmed && menu.read && !OFF && Surveyor.EFFECTS.onSkyblock();
 	}
 
 	// client thread, from the click. true = sent

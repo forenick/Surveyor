@@ -40,21 +40,28 @@ class MenuScanTest {
 	void commandsArePinned() {
 		Map<String, String> all = new LinkedHashMap<>();
 		List<String> confirmed = new ArrayList<>();
+		List<String> sendable = new ArrayList<>();
 		for (Menu m : Menu.values()) {
 			all.put(m.name(), m.command());
 			if (m.confirmed) confirmed.add(m.command());
+			if (m.confirmed && m.read) sendable.add(m.command());
 		}
-		assertEquals(Map.of("STATS", "stats", "PETS", "pets", "ACCESSORIES", "accessories", "HOTM", "hotm", "LOADOUTS", "loadouts", "HUNTING_BOX", "huntingbox"), all);
-		assertEquals(List.of("stats", "pets"), confirmed);
+		assertEquals(Map.of("STATS", "stats", "PETS", "pets", "ACCESSORIES", "accessories", "HOTM", "hotm", "LOADOUTS", "loadouts", "ATTRIBUTES", "attributemenu"), all);
+		// nick 12-12. attributemenu waits for a reader
+		assertEquals(List.of("stats", "pets", "accessories", "hotm", "loadouts", "attributemenu"), confirmed);
+		assertEquals(List.of("stats", "pets", "accessories", "hotm", "loadouts"), sendable);
 		for (Menu m : Menu.values()) assertTrue(m.command().matches("[a-z]+"), m.name());
 	}
 
+	// no reader, no send, even when confirmed
 	@Test
-	void gateUnconfirmedNever() {
+	void gateNoReaderNever() {
 		MenuGate gate = new MenuGate();
+		assertEquals(MenuGate.No.NO_READER, gate.check(Menu.ATTRIBUTES, true, false, NOW));
 		for (Menu m : Menu.values()) {
-			if (!m.confirmed) assertEquals(MenuGate.No.NOT_CONFIRMED, gate.check(m, true, false, NOW), m.name());
+			if (!m.read) assertEquals(MenuGate.No.NO_READER, gate.check(m, true, false, NOW), m.name());
 		}
+		assertNull(gate.check(Menu.HOTM, true, false, NOW));
 	}
 
 	@Test

@@ -7,6 +7,7 @@ public final class MenuGate {
 
 	public enum No {
 		NOT_CONFIRMED,
+		NO_READER,
 		OFF_SKYBLOCK,
 		CONTAINER_OPEN,
 		TOO_SOON
@@ -17,6 +18,7 @@ public final class MenuGate {
 	// null = may send now, and counts as sent
 	public No check(Menu menu, boolean skyblock, boolean containerOpen, long now) {
 		if (!menu.confirmed) return No.NOT_CONFIRMED;
+		if (!menu.read) return No.NO_READER;
 		if (!skyblock) return No.OFF_SKYBLOCK;
 		if (containerOpen) return No.CONTAINER_OPEN;
 		if (last != Long.MIN_VALUE && now - last < GAP_MILLIS) return No.TOO_SOON;
