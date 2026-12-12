@@ -27,10 +27,16 @@ public final class ProgressionList {
 
 	// what the build reads. shaft + tunnels = Owned answers per upgrade id, base = whats where it goes (shaft side)
 	// names: item id -> name, rarities: item id -> COMMON .. DIVINE, owned: upgrade id -> item id seen there
-	// goal null = none, its row shows the goal's tier
+	// goal null = none, its row shows the goal's tier. running = effects/Consumable ids the timers run now
 	public record Input(Valued.Player player, Upgrades all, Map<String, Owned.Answer> shaft, Map<String, Owned.Answer> tunnels,
 			Map<String, Owned.Base> base, UpgradePrices prices, Function<String, String> names, Function<String, String> rarities,
-			Map<String, String> owned, Goal goal) {
+			Map<String, String> owned, Goal goal, Set<String> running) {
+		public Input(Valued.Player player, Upgrades all, Map<String, Owned.Answer> shaft, Map<String, Owned.Answer> tunnels,
+				Map<String, Owned.Base> base, UpgradePrices prices, Function<String, String> names, Function<String, String> rarities,
+				Map<String, String> owned, Goal goal) {
+			this(player, all, shaft, tunnels, base, prices, names, rarities, owned, goal, Set.of());
+		}
+
 		public Input(Valued.Player player, Upgrades all, Map<String, Owned.Answer> shaft, Map<String, Owned.Answer> tunnels,
 				Map<String, Owned.Base> base, UpgradePrices prices, Function<String, String> names, Function<String, String> rarities,
 				Map<String, String> owned) {
@@ -67,6 +73,19 @@ public final class ProgressionList {
 		}
 	}
 
+	// a consumable (design s6.3). valued.gain = what it adds / h, cost = price / hours it lasts, net = gain - cost
+	// running = its timer runs, ur numbers have it already: gain is what it adds as it runs
+	public record UseRow(Upgrades.Use use, String icon, String iconName, String rarity, Valued valued, double cost, double net, boolean running,
+			List<PricePart> parts, List<Change> changes) {
+		public String id() {
+			return use.id();
+		}
+
+		public String name() {
+			return use.name();
+		}
+	}
+
 	// a fold row. tier -1 = nothing there yet
 	public record Plain(Upgrade upgrade, int tier, String name, String where, String icon, String iconName, boolean marked) {
 		public String id() {
@@ -83,9 +102,17 @@ public final class ProgressionList {
 	}
 
 	// leftOut = upgrade ids w/ something there the file has no stats for
+	// uses = consumables, the most net / h first
 	public record Result(double now, List<Row> list, List<Row> notWorth, List<Row> noPrice, List<Plain> notSeen, List<Plain> owned,
-			List<Chip> chips, List<String> leftOut, boolean prices) {
-		public static final Result EMPTY = new Result(0, List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), false);
+			List<Chip> chips, List<String> leftOut, boolean prices, List<UseRow> uses) {
+		public static final Result EMPTY = new Result(0, List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), false, List.of());
+
+		public UseRow use(String id) {
+			for (UseRow u : uses) {
+				if (u.id().equals(id)) return u;
+			}
+			return null;
+		}
 
 		// a row anywhere, null = none
 		public Row row(String id) {
@@ -156,7 +183,52 @@ public final class ProgressionList {
 		notWorth.sort(Comparator.comparingDouble((Row r) -> r.valued().gain()).reversed());
 		if (list.size() >= 2) list.set(0, same(list.get(0), list.get(1)));
 		return new Result(in.player().leaving(), List.copyOf(list), List.copyOf(notWorth), List.copyOf(noPrice), List.copyOf(notSeen),
-				List.copyOf(owned), chips(in.player(), list), List.copyOf(leftOut), !in.prices().isEmpty());
+				List.copyOf(owned), chips(in.player(), list), List.copyOf(leftOut), !in.prices().isEmpty(), uses(in));
+	}
+
+	// consumables, the most net / h first. no price = left out, a cost / h w/o one would be wrong
+	// an hour = an hour of the loop: assumes u mine while it runs, the timers count on all of skyblock
+	static List<UseRow> uses(Input in) {
+		List<UseRow> out = new ArrayList<>();
+		for (Upgrades.Use u : in.all().uses()) {
+			Double price = usePrice(u, in.prices().prices());
+			if (price == null || !(u.minutes() > 0)) continue;
+			boolean running = u.effect() != null && in.running().contains(u.effect());
+			// running: ur numbers have it, so worth = now - now w/o it, no 2nd count
+			Valued v = running ? Valued.running(in.player(), u.stats(), price) : Valued.of(in.player(), u.stats(), price);
+			YourNumbers now = in.player().numbers();
+			List<Change> changes = running ? changes(in.player().without(u.stats()).numbers(), now) : changes(now, in.player().with(u.stats()));
+			double cost = price / (u.minutes() / 60);
+			String icon = u.item();
+			out.add(new UseRow(u, icon, iconName(in.names(), icon, u.name()), icon == null ? null : in.rarities().apply(icon), v, cost, v.gain() - cost, running,
+					useParts(u, in), changes));
+		}
+		out.sort(Comparator.comparingDouble(UseRow::net).reversed());
+		return List.copyOf(out);
+	}
+
+	// the cheaper of the parts and the npc, null = neither has a price
+	public static Double usePrice(Upgrades.Use u, Map<String, Double> prices) {
+		Double buy = total(u.buy(), prices, Set.of());
+		if (buy == null) return u.shop();
+		if (u.shop() == null) return buy;
+		return Math.min(buy, u.shop());
+	}
+
+	// brewed: the parts. one item or the npc: none
+	private static List<PricePart> useParts(Upgrades.Use u, Input in) {
+		Map<String, Double> prices = in.prices().prices();
+		Double buy = total(u.buy(), prices, Set.of());
+		if (buy == null || u.shop() != null && u.shop() < buy) return List.of();
+		Map<String, double[]> counts = new LinkedHashMap<>();
+		add(u.buy(), Set.of(), counts);
+		List<PricePart> out = new ArrayList<>();
+		counts.forEach((key, c) -> {
+			Double each = prices.get(key);
+			out.add(new PricePart(key, partName(in.names(), base(key)), c[0], each == null ? null : each * c[0]));
+		});
+		if (out.size() == 1 && out.getFirst().count() == 1) return List.of();
+		return List.copyOf(out);
 	}
 
 	private static Owned.Answer answer(Map<String, Owned.Answer> answers, String id) {
@@ -308,8 +380,10 @@ public final class ProgressionList {
 
 	// calculator numbers that move, in NumberId order
 	static List<Change> changes(Valued.Player player, Map<String, Double> step) {
-		YourNumbers now = player.numbers();
-		YourNumbers then = player.with(step);
+		return changes(player.numbers(), player.with(step));
+	}
+
+	static List<Change> changes(YourNumbers now, YourNumbers then) {
 		List<Change> out = new ArrayList<>();
 		for (NumberId id : NumberId.values()) {
 			if (now.num(id) == null || then.num(id) == null) continue;
@@ -487,6 +561,9 @@ public final class ProgressionList {
 				if (id != null) ids.add(id);
 				ids.addAll(u.tiers().get(i).items());
 			}
+		}
+		for (Upgrades.Use u : upgrades.uses()) {
+			if (u.item() != null) ids.add(u.item());
 		}
 		return ids;
 	}

@@ -37,6 +37,9 @@ public record UpgradePrices(Map<String, Double> prices, Set<String> from) {
 				for (Part p : t.forge()) add(p, book, side, out, from);
 			}
 		}
+		for (Upgrades.Use u : all.uses()) {
+			for (Part p : u.buy()) add(p, book, side, out, from);
+		}
 		return new UpgradePrices(Map.copyOf(out), Set.copyOf(from));
 	}
 

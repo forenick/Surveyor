@@ -3,6 +3,8 @@ package dev.skysurveyor.progression;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
@@ -53,7 +55,8 @@ public final class ProgressionRows {
 	}
 
 	// goal = id + tier only, saved already doesnt move the rows. ability = the timers, null = none yet
-	private record Inputs(int guide, int prices, int gear, MoneySettings.UpgradePrice side, String goal, int goalTier, String ability) {
+	// running = consumable timers that run, a start or an end redoes the rows
+	private record Inputs(int guide, int prices, int gear, MoneySettings.UpgradePrice side, String goal, int goalTier, String ability, Set<String> running) {
 	}
 
 	public State state() {
@@ -78,7 +81,7 @@ public final class ProgressionRows {
 		Goal goal = live.goal();
 		AbilityTimer.View ability = Surveyor.ABILITY.view();
 		Inputs now = new Inputs(Surveyor.GUIDE.version(), Surveyor.MONEY.priceChanges(), live.changes(), side, goal == null ? null : goal.id(),
-				goal == null ? -1 : goal.tier(), ability == null ? null : ability.ability());
+				goal == null ? -1 : goal.tier(), ability == null ? null : ability.ability(), running());
 		if (now.equals(built)) return;
 		Gear gear = live.gear();
 		YourNumbers numbers = Surveyor.GUIDE.cachedNumbers();
@@ -94,7 +97,7 @@ public final class ProgressionRows {
 			set(State.NO_PRICES, now);
 			return;
 		}
-		Snapshot s = snapshot(gear, numbers, Surveyor.GUIDE.cachedTunnel(), now.ability(), gems, side, goal);
+		Snapshot s = snapshot(gear, numbers, Surveyor.GUIDE.cachedTunnel(), now.ability(), gems, side, goal, now.running());
 		pending = true;
 		try {
 			CompletableFuture.supplyAsync(() -> Guard.get("progression rows", () -> build(s), () -> null), worker)
@@ -126,11 +129,20 @@ public final class ProgressionRows {
 
 	private record Snapshot(YourNumbers numbers, TunnelNumbers tunnel, String ability, Map<String, Double> gems, Upgrades all, Map<String, Owned.Answer> shaft,
 			Map<String, Owned.Answer> tunnels, Map<String, Owned.Base> base, Map<String, String> owned, PriceBook book, UpgradePrices.Side side,
-			Map<String, String> names, Map<String, String> tiers, Goal goal) {
+			Map<String, String> names, Map<String, String> tiers, Goal goal, Set<String> running) {
+	}
+
+	// effects/Consumable ids w/ time left
+	private static Set<String> running() {
+		Set<String> out = new TreeSet<>();
+		Surveyor.EFFECTS.left().forEach((c, ms) -> {
+			if (ms != null && ms > 0) out.add(c.id());
+		});
+		return Set.copyOf(out);
 	}
 
 	private static Snapshot snapshot(Gear gear, YourNumbers numbers, TunnelNumbers tunnel, String ability, Map<String, Double> gems,
-			MoneySettings.UpgradePrice side, Goal goal) {
+			MoneySettings.UpgradePrice side, Goal goal, Set<String> running) {
 		long now = System.currentTimeMillis();
 		Upgrades all = Upgrades.defaults();
 		Owned owned = Owned.of(all, gear);
@@ -148,7 +160,7 @@ public final class ProgressionRows {
 		}
 		return new Snapshot(numbers, tunnel, ability, gems, all, shaft, tunnels, base, seen, Surveyor.MONEY.book(),
 				side == MoneySettings.UpgradePrice.BUY_ORDER ? UpgradePrices.Side.BUY_ORDER : UpgradePrices.Side.INSTA_BUY,
-				Map.copyOf(Surveyor.MONEY.allItemIds()), Surveyor.MONEY.tiers(), goal);
+				Map.copyOf(Surveyor.MONEY.allItemIds()), Surveyor.MONEY.tiers(), goal, running);
 	}
 
 	// worker
@@ -164,7 +176,7 @@ public final class ProgressionRows {
 		// first name wins, bundled ones are in too
 		s.names().forEach((name, id) -> byId.putIfAbsent(id, name));
 		ProgressionList.Input in = new ProgressionList.Input(player, s.all(), s.shaft(), s.tunnels(), s.base(), prices, byId::get, s.tiers()::get,
-				s.owned(), s.goal());
+				s.owned(), s.goal(), s.running());
 		return ProgressionList.build(in);
 	}
 

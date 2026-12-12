@@ -101,6 +101,12 @@ public final class Upgrades {
 	public record LeftOut(String id, String why) {
 	}
 
+	// used up, valued per hour (design s6.3). effect = effects/Consumable id, item null = no skyblock id
+	// buy = parts at the setting, shop = an npcs coins, null = none. the cheaper counts
+	public record Use(String id, String name, String effect, String item, Map<String, Double> stats, double minutes, List<Part> buy, Double shop,
+			String source) {
+	}
+
 	// the games numbers the engine needs, w/ their source in the file. start = starting values
 	// boostItems = what of starts ability level nicks own gear adds (his blue cheese)
 	public record Game(double baseDrops, double pityFull, double[] boostX, double[] boostSeconds, StatMap.Context start, int boostItems) {
@@ -124,11 +130,13 @@ public final class Upgrades {
 	private final List<Upgrade> list;
 	private final Map<String, Upgrade> byId = new LinkedHashMap<>();
 	private final List<LeftOut> leftOut;
+	private final List<Use> uses;
 
-	private Upgrades(Game game, List<Upgrade> list, List<LeftOut> leftOut) {
+	private Upgrades(Game game, List<Upgrade> list, List<LeftOut> leftOut, List<Use> uses) {
 		this.game = game;
 		this.list = List.copyOf(list);
 		this.leftOut = List.copyOf(leftOut);
+		this.uses = List.copyOf(uses);
 		for (Upgrade u : list) {
 			if (byId.put(u.id(), u) != null) throw new IllegalArgumentException("Upgrade twice: " + u.id());
 		}
@@ -163,9 +171,14 @@ public final class Upgrades {
 		return leftOut;
 	}
 
+	// consumables, not in list()
+	public List<Use> uses() {
+		return uses;
+	}
+
 	public static Upgrades parse(String json) {
 		JsonObject root = JsonParser.parseString(json).getAsJsonObject();
-		known(root, "_readme", "numbers", "upgrades", "left_out");
+		known(root, "_readme", "numbers", "upgrades", "left_out", "consumables");
 		Game game = game(root.getAsJsonObject("numbers"));
 		List<Upgrade> list = new ArrayList<>();
 		for (JsonElement e : root.getAsJsonArray("upgrades")) list.add(upgrade(e.getAsJsonObject()));
@@ -176,7 +189,24 @@ public final class Upgrades {
 				left.add(new LeftOut(o.get("id").getAsString(), o.get("why").getAsString()));
 			}
 		}
-		return new Upgrades(game, list, left);
+		List<Use> uses = new ArrayList<>();
+		if (root.has("consumables")) {
+			for (JsonElement e : root.getAsJsonArray("consumables")) uses.add(use(e.getAsJsonObject()));
+		}
+		return new Upgrades(game, list, left, uses);
+	}
+
+	private static Use use(JsonObject o) {
+		known(o, "id", "name", "effect", "item", "stats", "minutes", "buy", "shop", "source", "sources");
+		String id = o.get("id").getAsString();
+		try {
+			// no length = 0, the list leaves it out
+			double minutes = o.has("minutes") ? o.get("minutes").getAsDouble() : 0;
+			return new Use(id, o.get("name").getAsString(), text(o, "effect"), text(o, "item"), stats(o.getAsJsonObject("stats")), minutes,
+					parts(o.getAsJsonArray("buy")), o.has("shop") ? o.get("shop").getAsDouble() : null, o.get("source").getAsString());
+		} catch (RuntimeException e) {
+			throw new IllegalArgumentException("upgrades.json " + id + ": " + e.getMessage(), e);
+		}
 	}
 
 	private static Game game(JsonObject numbers) {

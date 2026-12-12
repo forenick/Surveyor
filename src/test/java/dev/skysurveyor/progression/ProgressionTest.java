@@ -133,7 +133,7 @@ class ProgressionTest {
 	}
 
 	// check()'s prices: fine at his sell settings
-	private static final Map<String, Double> R19_PRICES = Map.ofEntries(Map.entry("JASP", 38400.0), Map.entry("ONYX", 38400.0), Map.entry("PERI", 38400.0),
+	static final Map<String, Double> R19_PRICES = Map.ofEntries(Map.entry("JASP", 38400.0), Map.entry("ONYX", 38400.0), Map.entry("PERI", 38400.0),
 			Map.entry("CITR", 38400.0), Map.entry("AQUA", 38400.0), Map.entry("TOPA", 32000.0), Map.entry("AMBE", 31592.877410937497),
 			Map.entry("SAPP", 29363.197959374997), Map.entry("AMET", 26660.9528609375), Map.entry("JADE", 27579.6944171875), Map.entry("OPAL", 25600.0),
 			Map.entry("RUBY", 22421.5364515625));
@@ -385,10 +385,13 @@ class ProgressionTest {
 	@Test
 	void upgradesJsonLoads() {
 		// upgrades_build.py on 12-12, w/ kokito's 5 included pages: 105 in, 32 left out
-		assertEquals(105, UPGRADES.list().size());
-		assertEquals(32, UPGRADES.leftOut().size());
+		// slice 6: the 2 century cakes in (never used up), 3 consumables in their own list, god potion + mason jar left out
+		assertEquals(107, UPGRADES.list().size());
+		assertEquals(27, UPGRADES.leftOut().size());
+		assertEquals(3, UPGRADES.uses().size());
 		assertNull(UPGRADES.get("glacite_golem_pet"), "no golem row (design s13)");
-		assertTrue(UPGRADES.leftOut().stream().anyMatch(l -> l.id().equals("buff_corpse_cake")));
+		assertNotNull(UPGRADES.get("buff_corpse_cake"));
+		assertTrue(UPGRADES.leftOut().stream().anyMatch(l -> l.id().equals("buff_god_potion")));
 		assertEquals("TOPAZ_0", UPGRADES.get("divan_helmet_topaz").on().gem().slot());
 		// shafting page's override lands on the included row: divan only
 		assertEquals(List.of("DIVAN_HELMET"), UPGRADES.get("helmet_ice_cold").on().items());

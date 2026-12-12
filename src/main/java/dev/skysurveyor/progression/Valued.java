@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.ToDoubleFunction;
 
 import dev.skysurveyor.calc.GameData;
 import dev.skysurveyor.calc.ShaftModel;
@@ -67,6 +68,13 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 			return run(with(stats)) - leaving;
 		}
 
+		// ur numbers w/o these, for a consumable running now (design s6.3). flat stats only, no cooldown cut
+		public Player without(Map<String, Double> stats) {
+			Map<String, Double> minus = new LinkedHashMap<>();
+			stats.forEach((key, x) -> minus.put(key, -x));
+			return new Player(with(minus), context, gemPrices, game, data);
+		}
+
 		// what 1 point of a stat adds, coins/h
 		public double point(String stat) {
 			return gain(Map.of(stat, 1.0));
@@ -78,7 +86,16 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 	}
 
 	public static Valued of(Player player, Map<String, Double> step, Double price) {
-		double gain = player.gain(step);
+		return of(player::gain, step, price);
+	}
+
+	// a consumable running now: ur numbers have it, so its worth = now - now w/o it (design s6.3)
+	public static Valued running(Player player, Map<String, Double> step, Double price) {
+		return of(stats -> player.leaving() - player.without(stats).leaving(), step, price);
+	}
+
+	private static Valued of(ToDoubleFunction<Map<String, Double>> gainOf, Map<String, Double> step, Double price) {
+		double gain = gainOf.applyAsDouble(step);
 		Set<String> names = new LinkedHashSet<>();
 		for (String key : step.keySet()) names.add(Upgrades.name(key));
 		List<double[]> raw = new ArrayList<>();
@@ -89,7 +106,7 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 				if (Upgrades.name(key).equals(name)) alone.put(key, x);
 			});
 			// one stat = the whole run, no 2nd run
-			double part = names.size() == 1 ? gain : player.gain(alone);
+			double part = names.size() == 1 ? gain : gainOf.applyAsDouble(alone);
 			StatMap.Sides sides = StatMap.split(alone);
 			double points = sides.shaft(name) != 0 ? sides.shaft(name) : sides.tunnel(name);
 			raw.add(new double[] {points, part});

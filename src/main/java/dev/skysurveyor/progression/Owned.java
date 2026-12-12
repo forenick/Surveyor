@@ -206,7 +206,8 @@ public final class Owned {
 		// false = that slot was never seen (or forgotten)
 		private boolean look(On on, List<Found> pool) {
 			String slot = on.slot();
-			if (slot == null || slot.equals("deployable")) return false;
+			// cant be seen on u, a mark only
+			if (slot == null || slot.equals("deployable") || slot.equals("island")) return false;
 			if (slot.equals("accessory")) {
 				for (Gear.Seen i : gear.pageSeen(Gear.ACCESSORIES, now)) pool.add(new Found(i.item(), Gear.ACCESSORIES, i.at()));
 				// a search page or part of the bag only proves what it shows
