@@ -1,0 +1,114 @@
+package dev.skysurveyor.progression;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
+
+import dev.skysurveyor.detection.TextPatterns;
+
+// a menu opened w/ Open (menu-scan-design s4): which pages were on screen, when to go back to the tab
+// draws + clicks nothing itself. a menu opened by hand never starts one
+public final class MenuGuide {
+	// the menu has this long to show up after Open. display choice
+	static final long WAIT_MILLIS = 60_000;
+	// no screen this long = closed. a page turn swaps the screen in one go, this is slack
+	static final long CLOSED_MILLIS = 250;
+
+	public enum Step {
+		NONE,
+		// closed by the player: the progression tab again
+		BACK
+	}
+
+	public record Page(int page, boolean done) {
+	}
+
+	// outline = the Next Page slot gets one
+	public record View(String name, List<Page> pages, boolean done, boolean outline) {
+	}
+
+	private final TextPatterns patterns;
+	// null = none going
+	private Menu menu;
+	private long started;
+	private boolean seen;
+	private long goneSince = -1;
+	private int of;
+	private final Set<Integer> pages = new TreeSet<>();
+
+	public MenuGuide(TextPatterns patterns) {
+		this.patterns = patterns;
+	}
+
+	public void start(Menu m, long now) {
+		menu = m;
+		started = now;
+		seen = false;
+		goneSince = -1;
+		of = 0;
+		pages.clear();
+	}
+
+	public Menu menu() {
+		return menu;
+	}
+
+	// every tick. container = the open containers title (legacy), null = none. screen = any screen is open
+	public Step tick(String container, boolean screen, long now) {
+		if (menu == null) return Step.NONE;
+		if (container != null && ours(container)) {
+			seen = true;
+			goneSince = -1;
+			return Step.NONE;
+		}
+		if (!seen) {
+			if (now - started > WAIT_MILLIS) menu = null;
+			return Step.NONE;
+		}
+		if (screen) {
+			// another menu or screen: the player went on, no way back
+			menu = null;
+			return Step.NONE;
+		}
+		if (goneSince < 0) goneSince = now;
+		if (now - goneSince < CLOSED_MILLIS) return Step.NONE;
+		menu = null;
+		return Step.BACK;
+	}
+
+	// the open containers title. true = the guided menu, its page counted
+	private boolean ours(String title) {
+		Matcher m = patterns.match(menu.title, TextPatterns.clean(title).strip());
+		if (m == null) return false;
+		if (menu.paged) {
+			int page = Integer.parseInt(m.group("page"));
+			int all = Integer.parseInt(m.group("of"));
+			// the bag grew or shrank, start over
+			if (all != of) pages.clear();
+			of = all;
+			pages.add(page);
+		} else {
+			of = 1;
+			pages.add(1);
+		}
+		return true;
+	}
+
+	// null = no panel on this container
+	public View view(String container) {
+		if (menu == null || container == null || patterns.match(menu.title, TextPatterns.clean(container).strip()) == null) return null;
+		List<Page> lines = new ArrayList<>();
+		if (menu.paged) {
+			for (int i = 1; i <= of; i++) lines.add(new Page(i, pages.contains(i)));
+		}
+		boolean done = of > 0 && pages.size() >= of;
+		return new View(menu.label, lines, done, menu.paged && !done);
+	}
+
+	// the Next Page arrow, by its name
+	public boolean nextPage(String itemName) {
+		return patterns.matches("gear.next_page", TextPatterns.clean(itemName).strip());
+	}
+}

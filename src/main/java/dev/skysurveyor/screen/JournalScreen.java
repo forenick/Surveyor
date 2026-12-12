@@ -290,6 +290,14 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		Surveyor.GUIDE.refresh();
 	}
 
+	// back from a menu opened w/ Open (progression slice 8)
+	public static JournalScreen onProgression() {
+		Surveyor.MONEY.refresh();
+		JournalScreen screen = new JournalScreen();
+		screen.tab = Tab.PROGRESSION;
+		return screen;
+	}
+
 	// mining = outside shafts
 	private void snapshot() {
 		JournalRun journal = Surveyor.JOURNAL;

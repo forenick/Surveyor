@@ -144,6 +144,8 @@ tasks.register('seedGameTestData', Copy) {
 }
 tasks.named('runClientGameTest') {
 	dependsOn 'seedGameTestData'
+	// MenuCommands sends nothing w/ it
+	jvmArgs '-Dskysurveyor.gametest=true'
 	if (freshShots) jvmArgs '-Dskysurveyor.fresh=true'
 	if (badgeShots) jvmArgs '-Dskysurveyor.badges=true'
 	if (pityShots) jvmArgs '-Dskysurveyor.pity=true'

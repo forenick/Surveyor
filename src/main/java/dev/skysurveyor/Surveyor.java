@@ -86,6 +86,7 @@ import dev.skysurveyor.recorder.ShaftRecorder;
 import dev.skysurveyor.report.LiveGear;
 import dev.skysurveyor.screen.EventLogScreen;
 import dev.skysurveyor.screen.JournalScreen;
+import dev.skysurveyor.screen.MenuGuideOverlay;
 import dev.skysurveyor.screen.ModScreen;
 import dev.skysurveyor.screen.QuickCalcScreen;
 import dev.skysurveyor.screen.QuickMarkScreen;
@@ -332,6 +333,8 @@ public class Surveyor implements ClientModInitializer {
 		TRACKER.addChatListener(EFFECTS::onChat);
 		TRACKER.addChatListener(ABILITY::onChat);
 		TRACKER.addChatListener(legacy -> Guard.run("deployables chat", () -> DEPLOYABLES.onChat(legacy)));
+		TRACKER.addChatListener(legacy -> Guard.run("progression chat", () -> PROGRESSION.onChat(legacy)));
+		MenuGuideOverlay.register();
 		TRACKER.addListener(event -> {
 			if (EventLog.keeps(event)) EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.EVENT, EventText.of(event));
 		});

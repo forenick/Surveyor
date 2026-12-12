@@ -220,9 +220,11 @@ public final class Owned {
 			}
 			if (slot.equals("drill") || GearText.ARMOR.contains(slot)) {
 				if (add(place.key + "." + slot, pool)) return true;
-				// armour from Stats & Equipment when not seen at a block hit here
-				return !slot.equals("drill") && add(GearText.MENU + "." + slot, pool);
+				if (slot.equals("drill")) return false;
 			}
+			// the loadout on here (slice 8), then Stats & Equipment
+			String loadout = gear.loadoutKey(place.key, slot, now);
+			if (loadout != null && add(loadout, pool)) return true;
 			return add(GearText.MENU + "." + slot, pool);
 		}
 

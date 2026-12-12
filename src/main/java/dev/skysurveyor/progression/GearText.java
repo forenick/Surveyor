@@ -18,7 +18,14 @@ public final class GearText {
 	// Stats & Equipment, logs 11-22 + 12-01 + 12-10
 	private static final Map<Integer, String> EQUIPMENT = Map.of(10, "necklace", 19, "cloak", 28, "belt", 37, "gloves", 11, "helmet", 20,
 			"chestplate", 29, "leggings", 38, "boots", 47, "pet");
+	// Loadouts page 1, the worn set: Stats & Equipment's slots, pet at 21 (392 menus 11-21 to 12-10)
+	private static final Map<Integer, String> LOADOUT_WORN = Map.of(10, "necklace", 19, "cloak", 28, "belt", 37, "gloves", 11, "helmet", 20,
+			"chestplate", 29, "leggings", 38, "boots", 21, "pet");
+	// a saved loadouts lore line to our slot
+	private static final Map<String, String> LOADOUT_LINES = Map.of("Necklace", "necklace", "Cloak", "cloak", "Belt", "belt", "Gloves/Bracelet",
+			"gloves", "Helmet", "helmet", "Chestplate", "chestplate", "Leggings", "leggings", "Boots", "boots", "Pet", "pet");
 	public static final List<String> ARMOR = List.of("helmet", "chestplate", "leggings", "boots");
+	public static final List<String> EQUIPMENT_SLOTS = List.copyOf(EQUIPMENT.values());
 	public static final String MENU = "menu";
 	public static final String HOTM = "hotm";
 	public static final String TREES = "trees";
@@ -47,13 +54,25 @@ public final class GearText {
 
 	// title legacy. place = where the menu was opened, null = neither. empty = not a menu we read, or its contents arent in yet
 	public List<String> screen(Gear gear, String title, List<Slot> slots, Owned.Place place, long now) {
+		return screen(gear, title, slots, place, null, now);
+	}
+
+	// loadout = on per the last "You equipped" line, null = unknown
+	public List<String> screen(Gear gear, String title, List<Slot> slots, Owned.Place place, String loadout, long now) {
 		String clean = TextPatterns.clean(title);
 		if (!patterns.matches("gear.equipment_screen", clean) && !patterns.matches("gear.pets_screen", clean)
-				&& !patterns.matches("gear.bag_screen", clean) && !patterns.matches("gear.bag_search", clean) && !patterns.matches("gear.hotm_screen", clean)) {
+				&& !patterns.matches("gear.bag_screen", clean) && !patterns.matches("gear.bag_search", clean) && !patterns.matches("gear.hotm_screen", clean)
+				&& !patterns.matches("gear.loadouts_screen", clean)) {
 			return List.of();
 		}
 		if (slots.stream().noneMatch(s -> patterns.matches("gear.close", TextPatterns.clean(s.name())))) return List.of();
 		List<String> changed = new ArrayList<>();
+		Matcher loadouts = patterns.match("gear.loadouts_screen", clean);
+		if (loadouts != null) {
+			// pages 2 + 3 never opened in a log, the worn set may not be there
+			if (Integer.parseInt(loadouts.group("page")) == 1) loadouts(gear, slots, loadout, now, changed);
+			return changed;
+		}
 		if (patterns.matches("gear.equipment_screen", clean)) {
 			for (Slot s : slots) {
 				String slot = EQUIPMENT.get(s.index());
@@ -135,6 +154,62 @@ public final class GearText {
 		return changed;
 	}
 
+	// the worn set answers like Stats & Equipment. a loadouts own set only when its lore names the same pieces,
+	// bc the menu can show the new set before the chat line (logs: 24 of 306 reads didnt match the last equip)
+	private void loadouts(Gear gear, List<Slot> slots, String loadout, long now, List<String> changed) {
+		Map<String, Gear.Item> worn = new LinkedHashMap<>();
+		for (Slot s : slots) {
+			String slot = LOADOUT_WORN.get(s.index());
+			if (slot == null) continue;
+			String key = MENU + "." + slot;
+			Gear.Item i = item(s);
+			worn.put(slot, i);
+			if (gear.slot(key, i, now)) changed.add(key);
+		}
+		gear.loadoutsRead(now);
+		if (loadout == null) return;
+		for (Slot s : slots) {
+			if (!loadout.equals(plain(s.name()))) continue;
+			Map<String, String> lines = new LinkedHashMap<>();
+			String tree = null;
+			for (String line : s.lore()) {
+				Matcher m = patterns.match("gear.loadout_line", plain(line));
+				if (m == null) continue;
+				String name = m.group("name").strip();
+				if (m.group("slot").equals("HOTM")) tree = name.equals("None") ? null : name;
+				else lines.put(LOADOUT_LINES.get(m.group("slot")), name.equals("None") ? null : name);
+			}
+			// not a saved loadouts lore
+			if (!lines.containsKey("helmet")) return;
+			Map<String, Gear.Item> set = new LinkedHashMap<>();
+			for (Map.Entry<String, Gear.Item> e : worn.entrySet()) {
+				String want = lines.get(e.getKey());
+				String have = e.getValue() == null ? null : plain(e.getValue().name());
+				boolean same = java.util.Objects.equals(want, have);
+				// autopet swaps the pet, the set still counts w/o it
+				if (e.getKey().equals("pet")) {
+					if (same) set.put("pet", e.getValue());
+					continue;
+				}
+				if (!same) return;
+				set.put(e.getKey(), e.getValue());
+			}
+			if (gear.loadout(loadout, set, tree, now)) changed.add(Gear.LOADOUT + "." + loadout);
+			return;
+		}
+	}
+
+	// "You equipped spawning!", legacy. null = not that line
+	public String equipped(String legacy) {
+		Matcher m = patterns.match("gear.loadout_equipped", TextPatterns.clean(legacy).strip());
+		return m == null ? null : m.group("name");
+	}
+
+	// names as both lore + item show them: no colours, no pack glyphs (\ue068 before starred items), one space
+	static String plain(String legacy) {
+		return TextPatterns.clean(legacy).replaceAll("[\\ue000-\\uf8ff]", "").replaceAll("\\s+", " ").strip();
+	}
+
 	// tab lines legacy, null = no Pet widget
 	public Gear.Pet tabPet(List<String> tab, long now) {
 		for (int i = 0; i + 1 < tab.size(); i++) {
@@ -147,7 +222,13 @@ public final class GearText {
 
 	// at a block hit. held + armor head to feet, pet from the last tab look (null = none)
 	public List<String> blockHit(Gear gear, String place, Slot held, List<Slot> armor, Gear.Pet pet, long now) {
+		return blockHit(gear, place, held, armor, pet, null, now);
+	}
+
+	// loadout = on per the last "You equipped" line, null = unknown
+	public List<String> blockHit(Gear gear, String place, Slot held, List<Slot> armor, Gear.Pet pet, String loadout, long now) {
 		List<String> changed = new ArrayList<>();
+		if (loadout != null && gear.loadoutAt(place, loadout, now)) changed.add(place + "." + Gear.LOADOUT);
 		Gear.Item tool = held == null ? null : item(held);
 		// aotv, gauntlet, a wisp: not a drill, the last drill stays
 		if (tool != null && drill(held)) {

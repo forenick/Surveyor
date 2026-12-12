@@ -54,6 +54,8 @@ public final class LiveProgression {
 	private boolean timesMoved;
 	private long savedAt;
 	private Gear.Pet tabPet;
+	// per the last "You equipped" line this game, null = unknown
+	private String loadout;
 	private int tick;
 	// goes up when gear or a mark changes, the tab rebuilds on it
 	private int changes;
@@ -146,8 +148,15 @@ public final class LiveProgression {
 		List<GearText.Slot> armor = new ArrayList<>();
 		for (EquipmentSlot s : ARMOR) armor.add(slot(-1, player.getItemBySlot(s)));
 		Gear.Pet pet = tabPet != null && Gear.fresh(tabPet.at(), now) ? tabPet : null;
-		changed(text.blockHit(gear, at.key, slot(-1, player.getMainHandItem()), armor, pet, now));
+		changed(text.blockHit(gear, at.key, slot(-1, player.getMainHandItem()), armor, pet, loadout, now));
 		timesMoved = true;
+	}
+
+	// raw chat, legacy
+	public void onChat(String legacy) {
+		if (text == null) return;
+		String name = text.equipped(legacy);
+		if (name != null) loadout = name;
 	}
 
 	// LiveTracker's look, every 10 ticks
@@ -177,7 +186,10 @@ public final class LiveProgression {
 			if (s.container instanceof Inventory || s.getItem().isEmpty()) continue;
 			slots.add(slot(s.index, s.getItem()));
 		}
-		changed(text.screen(gear, TextUtil.toLegacy(shown.getTitle()), slots, place.get(), now));
+		int reads = gear.reads();
+		changed(text.screen(gear, TextUtil.toLegacy(shown.getTitle()), slots, place.get(), loadout, now));
+		// a read w/o a change still moves its time, for the Menus fold
+		if (gear.reads() != reads) timesMoved = true;
 	}
 
 	private void changed(List<String> keys) {

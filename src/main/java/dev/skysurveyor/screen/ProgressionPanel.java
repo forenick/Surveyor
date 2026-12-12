@@ -30,7 +30,11 @@ import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.calc.GuideProgress;
 import dev.skysurveyor.hud.HudFormat;
 import dev.skysurveyor.hud.HudValue;
+import dev.skysurveyor.progression.Gear;
 import dev.skysurveyor.progression.Goal;
+import dev.skysurveyor.progression.Menu;
+import dev.skysurveyor.progression.MenuCommands;
+import dev.skysurveyor.progression.MenuList;
 import dev.skysurveyor.progression.PowderList.PerkRow;
 import dev.skysurveyor.progression.ProgressionList;
 import dev.skysurveyor.progression.ProgressionList.Chip;
@@ -89,11 +93,14 @@ final class ProgressionPanel {
 	private static final String OWNED = "Owned";
 	private static final String USES = "Consumables";
 	private static final String POWDER = "Powder";
-	// hotm not read yet: a row in Not seen yet, the info names the menu
+	// hotm not read yet: a row in Not seen yet
 	private static final String HOTM = "Heart of the Mountain";
 	// the menus icon for a perk u can level
 	private static final String PERK_ICON = "Heart of the Mountain perk";
-	private static final String NOT_SEEN_INFO = "Open Stats & Equipment, Pets, Accessory Bag and HOTM once";
+	private static final String MENUS = "Menus";
+	// display choice
+	private static final int READ_WIDTH = 70;
+	private static final int OPEN_PAD = 12;
 	// goal strip, mockup scene 3
 	private static final int STRIP = 23;
 	private static final int STRIP_GAP = 7;
@@ -109,7 +116,8 @@ final class ProgressionPanel {
 	// kept while the game runs, like the calculators help
 	private static final Set<String> openFolds = new HashSet<>();
 	private static String chip;
-	private static boolean infoOpen;
+	// null = open while menus are left
+	private static Boolean menusOpen;
 	// consumables + powder start open
 	private static boolean usesClosed;
 	private static boolean perksClosed;
@@ -385,6 +393,7 @@ final class ProgressionPanel {
 			// nothing to show yet: the fold that says why is open
 			boolean hotm = !result.perksSeen();
 			if (!result.notSeen().isEmpty() || hotm) foldPlain(rows, NOT_SEEN, result.notSeen(), pickedId, inner, font, emptyList, hotm);
+			foldMenus(rows, inner, font);
 			if (!result.owned().isEmpty()) foldPlain(rows, OWNED, result.owned(), pickedId, inner, font, false, false);
 		} else {
 			for (StatRow s : statRows) {
@@ -646,7 +655,7 @@ final class ProgressionPanel {
 
 	private void foldRows(FlowLayout rows, String name, List<Row> fold, List<Col> cols, int nameRoom, String pickedId, Font font, boolean forced) {
 		boolean open = forced || openFolds.contains(name);
-		rows.child(foldHeader(name, fold.size(), open, null));
+		rows.child(foldHeader(name, fold.size(), open));
 		if (!open) return;
 		int index = 0;
 		for (Row r : fold) rows.child(row(r, cells(r, cols, null), cols, nameRoom, index++, r.id().equals(pickedId), font));
@@ -654,7 +663,7 @@ final class ProgressionPanel {
 
 	// own column titles under the fold, the columns stay where the lists are
 	private void foldUses(FlowLayout rows, List<UseRow> uses, List<Col> cols, int nameRoom, String pickedId, Font font) {
-		rows.child(foldHeader(USES, uses.size(), !usesClosed, null));
+		rows.child(foldHeader(USES, uses.size(), !usesClosed));
 		if (usesClosed) return;
 		rows.child(useHeader(cols, nameRoom));
 		int index = 0;
@@ -663,7 +672,7 @@ final class ProgressionPanel {
 
 	// own column titles like the consumables
 	private void foldPerks(FlowLayout rows, List<PerkRow> perks, List<Col> cols, int nameRoom, String pickedId, Font font) {
-		rows.child(foldHeader(POWDER, perks.size(), !perksClosed, null));
+		rows.child(foldHeader(POWDER, perks.size(), !perksClosed));
 		if (perksClosed) return;
 		rows.child(foldTitles(cols, nameRoom, Col::perk));
 		int index = 0;
@@ -752,23 +761,50 @@ final class ProgressionPanel {
 	// hotm = a row for the hotm menu, never read yet
 	private void foldPlain(FlowLayout rows, String name, List<Plain> fold, String pickedId, int inner, Font font, boolean forced, boolean hotm) {
 		boolean open = forced || openFolds.contains(name);
-		Info.Icon info = name.equals(NOT_SEEN) ? Info.icon(infoOpen, () -> {
-			infoOpen = !infoOpen;
-			screen.rebuild(true);
-		}) : null;
-		rows.child(foldHeader(name, fold.size() + (hotm ? 1 : 0), open, info));
-		if (info != null && infoOpen) {
-			LabelComponent text = ScreenParts.wrapped("§7" + NOT_SEEN_INFO);
-			text.margins(Insets.of(0, 3, ICON_GAP + 2, 0));
-			rows.child(text);
-		}
+		rows.child(foldHeader(name, fold.size() + (hotm ? 1 : 0), open));
 		if (!open) return;
 		int index = 0;
 		if (hotm) rows.child(hotmRow(index++, inner, font));
 		for (Plain p : fold) rows.child(plainRow(p, index++, p.id().equals(pickedId), inner, font));
 	}
 
-	// nothing to pick, the info says where to look
+	// the menus the tab reads (slice 8): when, pages left, Open
+	private void foldMenus(FlowLayout rows, int inner, Font font) {
+		Gear gear = Surveyor.PROGRESSION.gear();
+		if (gear == null) return;
+		long now = System.currentTimeMillis();
+		List<MenuList.Row> menus = MenuList.rows(gear, now);
+		int left = MenuList.left(menus);
+		boolean open = menusOpen == null ? left > 0 : menusOpen;
+		rows.child(foldHeader(MENUS, left, open));
+		if (!open) return;
+		int openWidth = font.width("Open") + OPEN_PAD;
+		int nameWidth = inner - KeptScroll.GUTTER - 2 * ROW_PAD - ICON - ICON_GAP - READ_WIDTH - openWidth - 2 * ICON_GAP;
+		int index = 0;
+		for (MenuList.Row r : menus) {
+			FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(SMALL_ROW));
+			row.verticalAlignment(VerticalAlignment.CENTER);
+			row.padding(Insets.horizontal(ROW_PAD));
+			row.gap(ICON_GAP);
+			if (index++ % 2 == 1) row.surface(Surface.flat(ODD));
+			// names line up w/ the other folds
+			row.child(UIContainers.horizontalFlow(Sizing.fixed(ICON), Sizing.fixed(1)));
+			row.child(label(ScreenParts.clip(font, "§f" + r.menu().label, Math.max(10, nameWidth))).horizontalSizing(Sizing.fixed(Math.max(10, nameWidth))));
+			row.child(label((r.state() == MenuList.State.READ ? "§7" : "§f") + r.read(now)).horizontalSizing(Sizing.fixed(READ_WIDTH)));
+			if (r.menu().confirmed) {
+				Menu menu = r.menu();
+				ButtonComponent button = PackButton.sized("Open", OPEN_PAD, b -> Guard.run("menu open", () -> {
+					// the one send in the mod, MenuCommands says who may call it
+					if (MenuCommands.open(menu)) MenuGuideOverlay.started(menu);
+				}));
+				button.active(MenuCommands.canOpen(menu));
+				row.child(button);
+			}
+			rows.child(row);
+		}
+	}
+
+	// nothing to pick, the Menus fold says where to look
 	private FlowLayout hotmRow(int index, int inner, Font font) {
 		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(SMALL_ROW));
 		row.verticalAlignment(VerticalAlignment.CENTER);
@@ -780,16 +816,17 @@ final class ProgressionPanel {
 		return row;
 	}
 
-	private FlowLayout foldHeader(String name, int count, boolean open, Info.Icon info) {
+	// count 0 = none shown
+	private FlowLayout foldHeader(String name, int count, boolean open) {
 		HoverFlow header = new HoverFlow(Sizing.fill(100), Sizing.fixed(FOLD), HoverFlow.ROW);
 		header.verticalAlignment(VerticalAlignment.CENTER);
 		header.padding(Insets.horizontal(ROW_PAD));
 		header.gap(4);
 		header.surface((graphics, c) -> graphics.fill(c.x(), c.y(), c.x() + c.width(), c.y() + 1, LINE));
-		header.child(label("§7" + (open ? "▼ " : "▶ ") + name + " §8" + count));
-		if (info != null) header.child(info.holder);
+		header.child(label("§7" + (open ? "▼ " : "▶ ") + name + (count > 0 || !name.equals(MENUS) ? " §8" + count : "")));
 		clickable(header, "progression fold", () -> {
 			if (name.equals(USES)) usesClosed = !usesClosed;
+			else if (name.equals(MENUS)) menusOpen = !open;
 			else if (name.equals(POWDER)) perksClosed = !perksClosed;
 			else if (!openFolds.remove(name)) openFolds.add(name);
 			screen.rebuild(true);

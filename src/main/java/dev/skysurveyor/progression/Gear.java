@@ -24,7 +24,9 @@ public final class Gear {
 	private static final List<String> KEEP = List.of("id", "uuid", "modifier", "rarity_upgrades", "enchantments", "gems", "drill_part_engine",
 			"drill_part_fuel_tank", "drill_part_upgrade_module", "polarvoid", "divan_powder_coating", "petInfo");
 	private static final List<String> PET_KEEP = List.of("type", "tier", "heldItem");
-	private static final Set<String> KNOWN = Set.of("version", "slots", "pages", "perks", "active_pet", "marks", "goal", "trees");
+	private static final Set<String> KNOWN = Set.of("version", "slots", "pages", "perks", "active_pet", "marks", "goal", "trees", "loadouts", "loadout_place",
+			"loadouts_read");
+	public static final String LOADOUT = "loadout";
 
 	// data = trim()med custom data, always has id
 	public record Item(String name, JsonObject data) {
@@ -65,12 +67,27 @@ public final class Gear {
 	public record Mark(long at, int tier) {
 	}
 
+	// the worn set while a loadout was on (menu-scan-design s6). set: slot (necklace .. boots, pet) to item, null = seen empty,
+	// no key = not read. tree = its HOTM: line, null = None
+	public record Loadout(long at, Map<String, Item> set, String tree) {
+	}
+
+	// the loadout on at a block hit there
+	public record Placed(long at, String name) {
+	}
+
 	private final Map<String, Seen> slots = new LinkedHashMap<>();
 	private final Map<String, Map<Integer, Page>> pages = new LinkedHashMap<>();
 	private final Map<String, Perk> perks = new LinkedHashMap<>();
 	private final Map<String, Tree> trees = new LinkedHashMap<>();
 	private final Map<String, Pet> activePets = new LinkedHashMap<>();
 	private final Map<String, Mark> marks = new LinkedHashMap<>();
+	private final Map<String, Loadout> loadouts = new LinkedHashMap<>();
+	private final Map<String, Placed> loadoutPlace = new LinkedHashMap<>();
+	// the Loadouts menu, 0 = never
+	private long loadoutsRead;
+	// goes up on every read, times only too
+	private int reads;
 	// null = none
 	private Goal goal;
 	// top level keys a newer version wrote, written back after ours
@@ -116,11 +133,13 @@ public final class Gear {
 
 	// true = what it holds changed, not just the time
 	public boolean slot(String key, Item item, long at) {
+		reads++;
 		Seen was = slots.put(key, new Seen(at, item));
 		return was == null || !same(was.item(), item);
 	}
 
 	public boolean page(String menu, int page, int of, List<Item> items, long at) {
+		reads++;
 		Map<Integer, Page> all = pages.computeIfAbsent(menu, k -> new LinkedHashMap<>());
 		// bag got a page more or less, old pages are stale
 		if (page > 0) all.keySet().removeIf(p -> p > of);
@@ -133,6 +152,7 @@ public final class Gear {
 	}
 
 	public boolean perk(String name, Perk p) {
+		reads++;
 		Perk was = perks.put(name, p);
 		return was == null || !samePerk(was, p);
 	}
@@ -196,6 +216,59 @@ public final class Gear {
 		return was == null || !was.name().equals(name) || was.level() != level;
 	}
 
+	// true = the set or tree changed
+	public boolean loadout(String name, Map<String, Item> set, String tree, long at) {
+		reads++;
+		Loadout was = loadouts.put(name, new Loadout(at, Collections.unmodifiableMap(new LinkedHashMap<>(set)), tree));
+		if (was == null || !java.util.Objects.equals(was.tree(), tree) || !was.set().keySet().equals(set.keySet())) return true;
+		for (Map.Entry<String, Item> e : set.entrySet()) {
+			if (!same(was.set().get(e.getKey()), e.getValue())) return true;
+		}
+		return false;
+	}
+
+	public boolean loadoutAt(String place, String name, long at) {
+		Placed was = loadoutPlace.put(place, new Placed(at, name));
+		return was == null || !was.name().equals(name);
+	}
+
+	public void loadoutsRead(long at) {
+		reads++;
+		loadoutsRead = at;
+	}
+
+	public long loadoutsRead() {
+		return loadoutsRead;
+	}
+
+	public int reads() {
+		return reads;
+	}
+
+	// null = never read or forgotten
+	public Loadout loadout(String name, long now) {
+		Loadout l = loadouts.get(name);
+		return l == null || !fresh(l.at(), now) ? null : l;
+	}
+
+	public Map<String, Loadout> loadouts() {
+		return Collections.unmodifiableMap(loadouts);
+	}
+
+	// null = none tied there or forgotten
+	public Placed loadoutAt(String place, long now) {
+		Placed p = loadoutPlace.get(place);
+		return p == null || !fresh(p.at(), now) ? null : p;
+	}
+
+	// the slot key of a piece in the loadout on there, "loadout.shaft mine.necklace". null = not read
+	public String loadoutKey(String place, String slot, long now) {
+		Placed p = loadoutAt(place, now);
+		if (p == null) return null;
+		Loadout l = loadout(p.name(), now);
+		return l == null || !l.set().containsKey(slot) ? null : LOADOUT + "." + p.name() + "." + slot;
+	}
+
 	public void mark(String id, int tier, long at) {
 		marks.put(id, new Mark(at, tier));
 	}
@@ -204,8 +277,14 @@ public final class Gear {
 		marks.remove(id);
 	}
 
-	// null = never seen or forgotten
+	// null = never seen or forgotten. loadout keys too
 	public Seen slot(String key, long now) {
+		if (key.startsWith(LOADOUT + ".")) {
+			int dot = key.lastIndexOf('.');
+			Loadout l = dot <= LOADOUT.length() ? null : loadout(key.substring(LOADOUT.length() + 1, dot), now);
+			String slot = key.substring(dot + 1);
+			return l == null || !l.set().containsKey(slot) ? null : new Seen(l.at(), l.set().get(slot));
+		}
 		Seen s = slots.get(key);
 		return s == null || !fresh(s.at(), now) ? null : s;
 	}
@@ -250,6 +329,23 @@ public final class Gear {
 		}
 		out.sort(null);
 		return out;
+	}
+
+	// oldest page of a whole read, 0 = not whole
+	public long wholeAt(String menu, long now) {
+		if (!whole(menu, now)) return 0;
+		Map<Integer, Page> all = pages.get(menu);
+		long at = Long.MAX_VALUE;
+		for (int i = 1; i <= pageCount(menu); i++) at = Math.min(at, all.get(i).at());
+		return at;
+	}
+
+	// newest hotm read, a tree or (slice 2 files) a perk. 0 = none fresh
+	public long hotmAt(long now) {
+		long at = 0;
+		for (Tree t : trees.values()) at = Math.max(at, Math.max(t.shaft(), t.outside()));
+		for (Perk p : perks.values()) at = Math.max(at, p.at());
+		return fresh(at, now) ? at : 0;
 	}
 
 	// 0 = no page seen
@@ -297,6 +393,15 @@ public final class Gear {
 	// a changed key as one json value, for the gear_seen line. null item = seen empty
 	public JsonElement seenJson(String key) {
 		JsonObject out = new JsonObject();
+		if (key.startsWith(LOADOUT + ".")) {
+			Loadout l = loadouts.get(key.substring(LOADOUT.length() + 1));
+			if (l != null) loadoutJson(out, l);
+			return out;
+		}
+		if (key.endsWith("." + LOADOUT) && loadoutPlace.containsKey(key.substring(0, key.length() - LOADOUT.length() - 1))) {
+			out.addProperty("name", loadoutPlace.get(key.substring(0, key.length() - LOADOUT.length() - 1)).name());
+			return out;
+		}
 		if (key.startsWith(GearText.TREES + ".")) {
 			Tree t = trees.get(key.substring(GearText.TREES.length() + 1));
 			if (t != null) out.addProperty("in_shaft", t.shaft() > 0 && t.shaft() >= t.outside());
@@ -423,8 +528,42 @@ public final class Gear {
 			});
 			root.add("trees", t);
 		}
+		// progression slice 8, older code keeps them as unknown keys
+		if (!loadouts.isEmpty()) {
+			JsonObject l = new JsonObject();
+			loadouts.forEach((name, loadout) -> {
+				JsonObject o = new JsonObject();
+				o.addProperty("at", loadout.at());
+				loadoutJson(o, loadout);
+				l.add(name, o);
+			});
+			root.add("loadouts", l);
+		}
+		if (!loadoutPlace.isEmpty()) {
+			JsonObject lp = new JsonObject();
+			loadoutPlace.forEach((place, placed) -> {
+				JsonObject o = new JsonObject();
+				o.addProperty("at", placed.at());
+				o.addProperty("name", placed.name());
+				lp.add(place, o);
+			});
+			root.add("loadout_place", lp);
+		}
+		if (loadoutsRead > 0) root.addProperty("loadouts_read", loadoutsRead);
 		for (Map.Entry<String, JsonElement> e : unknown.entrySet()) root.add(e.getKey(), e.getValue().deepCopy());
 		return root;
+	}
+
+	// tree only when there is one, set: a slot w/o data was seen empty
+	private static void loadoutJson(JsonObject o, Loadout l) {
+		if (l.tree() != null) o.addProperty("tree", l.tree());
+		JsonObject set = new JsonObject();
+		l.set().forEach((slot, item) -> {
+			JsonObject io = new JsonObject();
+			if (item != null) item(io, item);
+			set.add(slot, io);
+		});
+		o.add("set", set);
 	}
 
 	// next last, only when there is one (slice 7)
@@ -493,6 +632,20 @@ public final class Gear {
 			JsonObject o = e.getValue().getAsJsonObject();
 			g.trees.put(e.getKey(), new Tree(o.get("shaft").getAsLong(), o.get("outside").getAsLong(), Collections.unmodifiableMap(perks(obj(o, "perks")))));
 		}
+		for (Map.Entry<String, JsonElement> e : obj(root, "loadouts").entrySet()) {
+			JsonObject o = e.getValue().getAsJsonObject();
+			Map<String, Item> set = new LinkedHashMap<>();
+			for (Map.Entry<String, JsonElement> se : obj(o, "set").entrySet()) {
+				JsonObject io = se.getValue().getAsJsonObject();
+				set.put(se.getKey(), io.has("data") ? item(io) : null);
+			}
+			g.loadouts.put(e.getKey(), new Loadout(o.get("at").getAsLong(), Collections.unmodifiableMap(set), o.has("tree") ? o.get("tree").getAsString() : null));
+		}
+		for (Map.Entry<String, JsonElement> e : obj(root, "loadout_place").entrySet()) {
+			JsonObject o = e.getValue().getAsJsonObject();
+			g.loadoutPlace.put(e.getKey(), new Placed(o.get("at").getAsLong(), o.get("name").getAsString()));
+		}
+		if (root.has("loadouts_read")) g.loadoutsRead = root.get("loadouts_read").getAsLong();
 		for (Map.Entry<String, JsonElement> e : root.entrySet()) {
 			if (!KNOWN.contains(e.getKey())) g.unknown.add(e.getKey(), e.getValue().deepCopy());
 		}

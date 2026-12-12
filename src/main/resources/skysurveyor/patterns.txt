@@ -223,3 +223,11 @@ gear.perk_upgrade           ^=====\[ UPGRADE \]=====$
 # slot 47, its lore says the tree on screen: "Current: crystaline" (379 menus, 11-21 to 12-07)
 gear.hotm_slot              ^Heart of the Mountain Slot$
 gear.hotm_tree              ^Current: (?<tree>.+)$
+# "(1/3) Loadouts", 392 menus 11-21 to 12-10, only page 1 ever opened. the worn set is in the Stats & Equipment slots, pet at 21
+gear.loadouts_screen        ^\((?<page>\d+)/(?<of>\d+)\) Loadouts$
+# a saved loadouts lore: "Helmet: Jaded Helmet of Divan", "Gloves/Bracelet: None", "Pet: [Lvl 100] Scatha", "HOTM: crystaline"
+gear.loadout_line           ^(?<slot>Helmet|Chestplate|Leggings|Boots|Necklace|Cloak|Belt|Gloves/Bracelet|Pet|HOTM): (?<name>.+)$
+# chat, 159 in the logs. "You equipped spawning!", "You equipped Loadout 9!"
+gear.loadout_equipped       ^You equipped (?<name>.+)!$
+# the arrow, slot 53 (pets, bag, hunting box) or 44 (loadouts)
+gear.next_page              ^Next Page$

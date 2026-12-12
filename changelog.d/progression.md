@@ -8,3 +8,5 @@
 - Progression values use your own Cold, tunnel gems and boost time once tracked
 - Consumables on the Progression tab: Pristine Potato, Filet O' Fortune and Cold Resistance potion by coins / h after their cost
 - Powder fold on the Progression tab: HOTM perks by what the next level adds / h per 1M powder
+- Menus fold on the Progression tab: when each menu was last read, an Open button and the pages left to turn
+- Loadouts menu counts for your gear, kept per loadout for shafts and tunnels

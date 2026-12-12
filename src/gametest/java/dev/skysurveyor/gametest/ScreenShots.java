@@ -75,11 +75,14 @@ import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.ToastText;
 import dev.skysurveyor.looks.LiveLooks;
+import dev.skysurveyor.progression.Menu;
+import dev.skysurveyor.progression.MenuList;
 import dev.skysurveyor.progression.ProgressionRows;
 import dev.skysurveyor.recorder.MarkKey;
 import dev.skysurveyor.screen.EntryTitleScreen;
 import dev.skysurveyor.screen.HoverFlow;
 import dev.skysurveyor.screen.JournalScreen;
+import dev.skysurveyor.screen.MenuGuideOverlay;
 import dev.skysurveyor.screen.PortalScreen;
 import dev.skysurveyor.screen.QuickCalcScreen;
 import dev.skysurveyor.screen.SettingsScreen;
@@ -318,12 +321,10 @@ public class ScreenShots implements FabricClientGameTest {
 			if (has(context, label("▶ " + fold + "…"))) click(context, label("▶ " + fold + "…"), fold);
 			context.waitTicks(3);
 		}
-		if (has(context, label("▼ Not seen yet…"))) click(context, child(up(label("▼ Not seen yet…"), 1), 1), "info icon");
 		context.waitTicks(5);
 		parkCursor(context);
 		context.takeScreenshot("progression-folds-scale" + scale);
-		// folds + info stay open for the game, close them for the next scale
-		if (has(context, label("Open Stats & Equipment…"))) click(context, child(up(label("▼ Not seen yet…"), 1), 1), "info icon");
+		// folds stay open for the game, close them for the next scale
 		for (String fold : folds) {
 			if (has(context, label("▼ " + fold + "…"))) click(context, label("▼ " + fold + "…"), fold);
 			context.waitTicks(3);
@@ -331,6 +332,68 @@ public class ScreenShots implements FabricClientGameTest {
 		consumableShots(context, scale);
 		powderShots(context, scale);
 		goalShots(context, scale);
+		menuShots(context, scale);
+	}
+
+	// menus fold (progression slice 8). seed: pets 1 of 3 pages, loadouts never read, the rest just now
+	// Open stays grey: the scoreboard isnt SKYBLOCK + -Dskysurveyor.gametest turns MenuCommands off. nothing is clicked on it
+	private static void menuShots(ClientGameTestContext context, int scale) {
+		if (!has(context, label("▼ Menus…")) && !has(context, label("▶ Menus…"))) {
+			skip("progression-menus-scale" + scale);
+			return;
+		}
+		if (has(context, label("▶ Menus…"))) click(context, label("▶ Menus…"), "menus fold");
+		context.waitTicks(3);
+		// the whole fold: its last row
+		String last = context.computeOnClient(mc -> MenuList.rows(Surveyor.PROGRESSION.gear(), System.currentTimeMillis()).getLast().menu().label);
+		reveal(context, label(last), "last menu row");
+		parkCursor(context);
+		context.takeScreenshot("progression-menus-scale" + scale);
+		if (scale == 2) {
+			// a read 2h ago, grey
+			context.runOnClient(mc -> Surveyor.PROGRESSION.gear().loadoutsRead(System.currentTimeMillis() - 2 * 60 * 60_000L));
+			click(context, label("▼ Menus…"), "menus fold shut");
+			context.waitTicks(3);
+			click(context, label("▶ Menus…"), "menus fold open");
+			context.waitTicks(3);
+			reveal(context, label(last), "last menu row");
+			parkCursor(context);
+			context.takeScreenshot("progression-menus-read-scale2");
+		}
+		// the panel over a menu opened w/ Open. started by hand here, nothing sent
+		context.runOnClient(mc -> MenuGuideOverlay.started(Menu.PETS));
+		context.setScreen(() -> fakeMenu("(1/3) Pets"));
+		context.waitTicks(10);
+		context.setScreen(() -> fakeMenu("(2/3) Pets"));
+		context.waitTicks(10);
+		parkCursor(context);
+		context.takeScreenshot("progression-menu-panel-scale" + scale);
+		// closed: back on the tab
+		context.setScreen(() -> null);
+		context.waitTicks(20);
+		boolean back = context.computeOnClient(mc -> mc.gui.screen() instanceof JournalScreen);
+		if (!back) throw new AssertionError("closing the menu didnt bring the tab back");
+		if (scale == 2) {
+			parkCursor(context);
+			context.takeScreenshot("progression-menu-back-scale2");
+		}
+	}
+
+	// a chest made on the client, nothing to do w/ the test world. no Close item, so the gear reader skips it
+	private static net.minecraft.client.gui.screens.Screen fakeMenu(String title) {
+		net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+		net.minecraft.world.SimpleContainer box = new net.minecraft.world.SimpleContainer(54);
+		ItemStack pane = new ItemStack(Items.STAINED_GLASS_PANE.black());
+		pane.set(DataComponents.CUSTOM_NAME, Component.literal(" "));
+		for (int i = 0; i < 54; i++) {
+			if (i < 9 || i >= 45 || i % 9 == 0 || i % 9 == 8) box.setItem(i, pane.copy());
+		}
+		for (int i = 0; i < 12; i++) box.setItem(10 + i / 7 * 9 + i % 7, new ItemStack(Items.BONE));
+		ItemStack next = new ItemStack(Items.ARROW);
+		next.set(DataComponents.CUSTOM_NAME, Component.literal("§aNext Page"));
+		box.setItem(53, next);
+		return new net.minecraft.client.gui.screens.inventory.ContainerScreen(net.minecraft.world.inventory.ChestMenu.sixRows(1, mc.player.getInventory(), box),
+				mc.player.getInventory(), Component.literal(title));
 	}
 
 	// powder fold (progression slice 7): seed trees, list, the top perk's panel, one that adds nothing
