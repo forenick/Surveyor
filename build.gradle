@@ -11,6 +11,8 @@ repositories {
 	mavenCentral()
 	maven { url = "https://maven.wispforest.io/releases/" }
 	maven { url = "https://maven.terraformersmc.com/releases/" }
+	// owo 26.3 from the community port (owo-lib PR 500, Froggy-Lord/owo-lib@e0ef634c), no official one yet
+	maven { url = file('libs/maven') }
 }
 
 dependencies {
@@ -18,7 +20,9 @@ dependencies {
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 	// owo jar-in-jars its own libs
-	implementation("io.wispforest:owo-lib:${project.owo_version}") { transitive = false }
+	implementation("io.wispforest:owo-lib-26.3:${project.owo_version}") { transitive = false }
+	// in our jar, a real owo w/ a higher version wins
+	include("io.wispforest:owo-lib-26.3:${project.owo_version}") { transitive = false }
 
 	// owo injects endec into mc classes, owo ships it in game
 	compileOnly "io.wispforest:endec:0.1.12"

@@ -29,3 +29,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## owo-lib
+
+The Minecraft 26.3 build of Surveyor includes owo-lib by Wisp Forest ([wisp-forest/owo-lib](https://github.com/wisp-forest/owo-lib)), built from the community 26.3 port in [pull request #500](https://github.com/wisp-forest/owo-lib/pull/500) by Froggy-Lord. owo-lib is licensed under the MIT License; its full text is in `LICENSE_owo-lib` inside the bundled owo-lib jar.

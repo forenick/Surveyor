@@ -1,11 +1,11 @@
 package dev.skysurveyor.hud;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import io.wispforest.owo.ui.component.TextAreaComponent;
 import io.wispforest.owo.ui.core.Sizing;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Whence;
 import net.minecraft.client.input.KeyEvent;
-import org.lwjgl.glfw.GLFW;
 
 public final class FreeTextArea extends TextAreaComponent {
 	// rules = 1 rule a line, text = 1 HUD line
@@ -40,7 +40,7 @@ public final class FreeTextArea extends TextAreaComponent {
 
 	@Override
 	public boolean keyPressed(KeyEvent input) {
-		if (!multiline && (input.key() == GLFW.GLFW_KEY_ENTER || input.key() == GLFW.GLFW_KEY_KP_ENTER)) return true;
+		if (!multiline && (input.key() == InputConstants.KEY_RETURN || input.key() == InputConstants.KEY_NUMPADENTER)) return true;
 		if (input.isCycleFocus()) return false;
 		// vanilla paste keeps newlines + \r
 		if (input.isPaste()) {

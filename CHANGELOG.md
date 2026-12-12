@@ -2,6 +2,13 @@
 
 [SemVer](https://semver.org). Betas are `X.Y.Z-beta.N` (GitHub pre-releases).
 
+## 0.29.1-beta.1+26.3 (2026-12-12)
+
+### Changes
+
+- Minecraft 26.3 build of 0.29.1
+- owo-lib for 26.3 comes in the jar, no separate download
+
 ## 0.29.1 (2026-12-09)
 
 ### Features

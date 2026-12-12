@@ -1073,7 +1073,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 				} catch (IOException e) {
 					// file manager says so
 				}
-				Util.getPlatform().openPath(logs);
+				com.mojang.blaze3d.Blaze3D.openPath(logs);
 			}
 			default -> {
 			}
@@ -1499,7 +1499,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			Util.nonCriticalIoPool().execute(() -> {
 				try {
 					Files.createDirectories(folder);
-					Util.getPlatform().openPath(folder);
+					com.mojang.blaze3d.Blaze3D.openPath(folder);
 				} catch (IOException e) {
 					Surveyor.EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.ERROR, "Could not open the sounds folder: " + e.getMessage());
 				}
