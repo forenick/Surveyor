@@ -6,3 +6,4 @@
 - Goal, Goal left and Goal time left HUD values
 - Goal reached title with its own sound
 - Progression values use your own Cold, tunnel gems and boost time once tracked
+- Consumables on the Progression tab: Pristine Potato, Filet O' Fortune and Cold Resistance potion by coins / h after their cost

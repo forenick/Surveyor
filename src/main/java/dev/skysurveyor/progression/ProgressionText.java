@@ -96,6 +96,11 @@ public final class ProgressionText {
 		return digits(h) + "h";
 	}
 
+	// how long a consumable runs: 1h, 51m
+	public static String lasts(double minutes) {
+		return "§f" + hours(minutes / 60);
+	}
+
 	// a points price: 8.3M, 59k
 	public static String each(double coins) {
 		if (coins >= 999_950) return Format.decimal(coins / 1e6) + "M";

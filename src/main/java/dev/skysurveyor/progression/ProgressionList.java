@@ -73,7 +73,7 @@ public final class ProgressionList {
 		}
 	}
 
-	// a consumable (design s6.3). valued.gain = what it adds / h, cost = price / hours it lasts, net = gain - cost
+	// a consumable (design 8.2). valued.gain = what it adds / h, cost = price / hours it lasts, net = gain - cost
 	// running = its timer runs, ur numbers have it already: gain is what it adds as it runs
 	public record UseRow(Upgrades.Use use, String icon, String iconName, String rarity, Valued valued, double cost, double net, boolean running,
 			List<PricePart> parts, List<Change> changes) {

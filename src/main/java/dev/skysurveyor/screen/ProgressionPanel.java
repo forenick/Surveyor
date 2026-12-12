@@ -36,6 +36,7 @@ import dev.skysurveyor.progression.ProgressionList.Chip;
 import dev.skysurveyor.progression.ProgressionList.Plain;
 import dev.skysurveyor.progression.ProgressionList.Row;
 import dev.skysurveyor.progression.ProgressionList.StatRow;
+import dev.skysurveyor.progression.ProgressionList.UseRow;
 import dev.skysurveyor.progression.ProgressionRows;
 import dev.skysurveyor.progression.ProgressionText;
 import dev.skysurveyor.progression.Valued;
@@ -85,6 +86,7 @@ final class ProgressionPanel {
 	private static final String NO_PRICE = "No price";
 	private static final String NOT_SEEN = "Not seen yet";
 	private static final String OWNED = "Owned";
+	private static final String USES = "Consumables";
 	private static final String NOT_SEEN_INFO = "Open Stats & Equipment, Pets, Accessory Bag and HOTM once";
 	// goal strip, mockup scene 3
 	private static final int STRIP = 23;
@@ -102,6 +104,8 @@ final class ProgressionPanel {
 	private static final Set<String> openFolds = new HashSet<>();
 	private static String chip;
 	private static boolean infoOpen;
+	// consumables start open
+	private static boolean usesClosed;
 	// upgrade id, null = top row when the panel has room
 	private String picked;
 	// the goals id while the list builds, null = none
@@ -301,6 +305,8 @@ final class ProgressionPanel {
 			if (row != null) return row;
 			Plain plain = result.plain(picked);
 			if (plain != null) return plain;
+			UseRow use = result.use(picked);
+			if (use != null) return use;
 			picked = null;
 		}
 		if (!side) return null;
@@ -314,14 +320,16 @@ final class ProgressionPanel {
 	private String pickedId(Object pick) {
 		if (pick instanceof Row r) return r.id();
 		if (pick instanceof Plain p) return p.id();
+		if (pick instanceof UseRow u) return u.id();
 		return null;
 	}
 
 	// list
 
-	private record Col(String title, List<String> values, int mock, int width) {
+	// use = the consumables title for this column, null = none
+	private record Col(String title, List<String> values, int mock, int width, String use) {
 		Col sized(int w) {
-			return new Col(title, values, mock, w);
+			return new Col(title, values, mock, w, use);
 		}
 	}
 
@@ -345,7 +353,7 @@ final class ProgressionPanel {
 			// folded rows line up w/ the list
 			if (openFolds.contains(NOT_WORTH)) shownRows.addAll(result.notWorth());
 			if (result.prices() && openFolds.contains(NO_PRICE)) shownRows.addAll(result.noPrice());
-			cols = fit(allCols(shownRows), inner - KeptScroll.GUTTER, font);
+			cols = fit(allCols(shownRows, usesClosed ? List.of() : result.uses()), inner - KeptScroll.GUTTER, font);
 		} else {
 			statRows.forEach(s -> shownRows.add(s.row()));
 			cols = fit(statCols(on, statRows), inner - KeptScroll.GUTTER, font);
@@ -356,6 +364,7 @@ final class ProgressionPanel {
 		if (on == null) {
 			for (Row r : main) rows.child(row(r, cells(r, cols, null), cols, nameRoom, index++, r.id().equals(pickedId), font));
 			boolean emptyList = main.isEmpty();
+			if (!result.uses().isEmpty()) foldUses(rows, result.uses(), cols, nameRoom, pickedId, font);
 			if (!result.notWorth().isEmpty()) foldRows(rows, NOT_WORTH, result.notWorth(), cols, nameRoom, pickedId, font, false);
 			if (result.prices() && !result.noPrice().isEmpty()) foldRows(rows, NO_PRICE, result.noPrice(), cols, nameRoom, pickedId, font, false);
 			// nothing to show yet: the fold that says why is open
@@ -374,7 +383,8 @@ final class ProgressionPanel {
 		return panel;
 	}
 
-	private static List<Col> allCols(List<Row> rows) {
+	// consumables share the columns: cost / h under price, net / h under per 1M (both sorts), lasts under pays back
+	private static List<Col> allCols(List<Row> rows, List<UseRow> uses) {
 		List<String> price = new ArrayList<>();
 		List<String> adds = new ArrayList<>();
 		List<String> per = new ArrayList<>();
@@ -385,8 +395,35 @@ final class ProgressionPanel {
 			per.add(ProgressionText.perMillion(r.valued()));
 			pays.add(ProgressionText.payback(r.valued()));
 		}
-		return List.of(new Col("Price", price, 62, 0), new Col("Adds / h", adds, 62, 0), new Col("Per 1M spent" + DOWN, per, 88, 0),
-				new Col("Pays back", pays, 62, 0));
+		for (UseRow u : uses) {
+			List<String> c = useCells(u);
+			price.add(c.get(0));
+			adds.add(c.get(1));
+			per.add(c.get(2));
+			pays.add(c.get(3));
+		}
+		return List.of(new Col("Price", price, 62, 0, "Cost / h"), new Col("Adds / h", adds, 62, 0, "Adds / h"),
+				new Col("Per 1M spent" + DOWN, per, 88, 0, "Net / h" + DOWN), new Col("Pays back", pays, 62, 0, "Lasts"));
+	}
+
+	// cost / h, adds / h, net / h, lasts
+	private static List<String> useCells(UseRow u) {
+		return List.of(ProgressionText.GOLD + ProgressionText.two(u.cost()), ProgressionText.gain(u.valued().gain()), ProgressionText.gain(u.net()),
+				ProgressionText.lasts(u.use().minutes()));
+	}
+
+	private static List<String> useCells(UseRow u, List<Col> cols) {
+		List<String> all = useCells(u);
+		List<String> out = new ArrayList<>();
+		for (Col c : cols) {
+			switch (c.title()) {
+				case "Price" -> out.add(all.get(0));
+				case "Adds / h" -> out.add(all.get(1));
+				case "Pays back" -> out.add(all.get(3));
+				default -> out.add(all.get(2));
+			}
+		}
+		return out;
 	}
 
 	private static List<Col> statCols(Chip on, List<StatRow> rows) {
@@ -401,8 +438,8 @@ final class ProgressionPanel {
 			adds.add(ProgressionText.gain(s.gain()));
 			pays.add(ProgressionText.payback(s.row().valued()));
 		}
-		return List.of(new Col(on.name(), points, 62, 0), new Col("Per point" + UP, per, 76, 0), new Col("Adds / h", adds, 62, 0),
-				new Col("Pays back", pays, 62, 0));
+		return List.of(new Col(on.name(), points, 62, 0, null), new Col("Per point" + UP, per, 76, 0, null), new Col("Adds / h", adds, 62, 0, null),
+				new Col("Pays back", pays, 62, 0, null));
 	}
 
 	// mockup widths when the names keep room, else as wide as the text, then Pays back and the first go
@@ -410,7 +447,7 @@ final class ProgressionPanel {
 		List<Col> wide = new ArrayList<>();
 		List<Col> tight = new ArrayList<>();
 		for (Col c : cols) {
-			int w = font.width(c.title());
+			int w = Math.max(font.width(c.title()), c.use() == null ? 0 : font.width(c.use()));
 			for (String v : c.values()) w = Math.max(w, font.width(v));
 			tight.add(c.sized(w));
 			wide.add(c.sized(Math.max(w, c.mock())));
@@ -524,6 +561,8 @@ final class ProgressionPanel {
 		row.cursorStyle(CursorStyle.HAND);
 		row.mouseDown().subscribe((event, doubleClick) -> {
 			if (event.button() == 1) {
+				// consumables: no have it
+				if (have == null) return false;
 				Guard.run("progression have it", have);
 				return true;
 			}
@@ -565,6 +604,49 @@ final class ProgressionPanel {
 		for (Row r : fold) rows.child(row(r, cells(r, cols, null), cols, nameRoom, index++, r.id().equals(pickedId), font));
 	}
 
+	// own column titles under the fold, the columns stay where the lists are
+	private void foldUses(FlowLayout rows, List<UseRow> uses, List<Col> cols, int nameRoom, String pickedId, Font font) {
+		rows.child(foldHeader(USES, uses.size(), !usesClosed, null));
+		if (usesClosed) return;
+		rows.child(useHeader(cols, nameRoom));
+		int index = 0;
+		for (UseRow u : uses) rows.child(useRow(u, useCells(u, cols), cols, nameRoom, index++, u.id().equals(pickedId), font));
+	}
+
+	private FlowLayout useHeader(List<Col> cols, int nameRoom) {
+		FlowLayout header = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(12));
+		header.verticalAlignment(VerticalAlignment.CENTER);
+		header.padding(Insets.horizontal(ROW_PAD));
+		header.gap(gapFor(cols));
+		header.child(UIContainers.horizontalFlow(Sizing.fixed(ICON + ICON_GAP + nameRoom), Sizing.fixed(1)));
+		for (Col c : cols) header.child(cell("§7" + c.use(), c.width()));
+		return header;
+	}
+
+	private FlowLayout useRow(UseRow u, List<String> cells, List<Col> cols, int nameRoom, int index, boolean picked, Font font) {
+		HoverFlow row = new HoverFlow(Sizing.fill(100), Sizing.fixed(ROW), HoverFlow.ROW);
+		row.verticalAlignment(VerticalAlignment.CENTER);
+		row.padding(Insets.horizontal(ROW_PAD));
+		row.gap(gapFor(cols));
+		if (picked) row.surface(Surface.flat(PICKED));
+		else if (index % 2 == 1) row.surface(Surface.flat(ODD));
+		FlowLayout name = UIContainers.horizontalFlow(Sizing.fixed(ICON + ICON_GAP + nameRoom), Sizing.fill(100));
+		name.verticalAlignment(VerticalAlignment.CENTER);
+		name.gap(ICON_GAP);
+		name.child(icon(u.icon(), u.iconName(), ICON));
+		FlowLayout lines = UIContainers.verticalFlow(Sizing.fixed(Math.max(10, nameRoom)), Sizing.content());
+		lines.gap(1);
+		// running never gets cut, like the goal mark
+		String mark = u.running() ? " " + ProgressionText.GAIN + "Active" : "";
+		lines.child(label(ScreenParts.clip(font, "§f" + u.name(), nameRoom - font.width(mark)) + mark));
+		lines.child(label(statLine(u.valued(), nameRoom, font)));
+		name.child(lines);
+		row.child(name);
+		for (int i = 0; i < cols.size(); i++) row.child(cell(cells.get(i), cols.get(i).width()));
+		hookRow(row, u.id(), null);
+		return row;
+	}
+
 	private void foldPlain(FlowLayout rows, String name, List<Plain> fold, String pickedId, int inner, Font font, boolean forced) {
 		boolean open = forced || openFolds.contains(name);
 		Info.Icon info = name.equals(NOT_SEEN) ? Info.icon(infoOpen, () -> {
@@ -591,7 +673,8 @@ final class ProgressionPanel {
 		header.child(label("§7" + (open ? "▼ " : "▶ ") + name + " §8" + count));
 		if (info != null) header.child(info.holder);
 		clickable(header, "progression fold", () -> {
-			if (!openFolds.remove(name)) openFolds.add(name);
+			if (name.equals(USES)) usesClosed = !usesClosed;
+			else if (!openFolds.remove(name)) openFolds.add(name);
 			screen.rebuild(true);
 		});
 		return header;
@@ -750,6 +833,7 @@ final class ProgressionPanel {
 	// right panel
 
 	private FlowLayout sidePanel(Object pick, ProgressionList.Result result, Sizing width, Font font, boolean overlay) {
+		if (pick instanceof UseRow u) return usePanel(u, width, font, overlay);
 		FlowLayout panel = UIContainers.verticalFlow(width, Sizing.fill(100));
 		// over the list: no see-through
 		panel.surface(overlay ? Surface.flat(0xFF141414).and(Surface.outline(0x30FFFFFF)) : PANEL);
@@ -840,6 +924,56 @@ final class ProgressionPanel {
 			}
 		}
 		panel.child(buttons);
+		return panel;
+	}
+
+	// a consumable: per use and per hour, no goal or have it (design 8.2)
+	private FlowLayout usePanel(UseRow u, Sizing width, Font font, boolean overlay) {
+		FlowLayout panel = UIContainers.verticalFlow(width, Sizing.fill(100));
+		panel.surface(overlay ? Surface.flat(0xFF141414).and(Surface.outline(0x30FFFFFF)) : PANEL);
+		panel.padding(Insets.of(PAD));
+		panel.gap(3);
+		int inner = width.value - 2 * PAD;
+		FlowLayout body = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
+		body.gap(2);
+		FlowLayout head = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
+		head.gap(6);
+		head.verticalAlignment(VerticalAlignment.CENTER);
+		head.child(icon(u.icon(), u.iconName(), BIG_ICON));
+		FlowLayout title = UIContainers.verticalFlow(Sizing.fixed(Math.max(20, inner - BIG_ICON - 6 - (overlay ? 12 : 0))), Sizing.content());
+		title.gap(1);
+		int titleWidth = title.horizontalSizing().get().value;
+		ScreenParts.wrap(font, titleWidth, ProgressionText.rarity(u.rarity()), u.name()).forEach(line -> title.child(label(line)));
+		if (u.running()) title.child(label(ProgressionText.GAIN + "Active"));
+		head.child(title);
+		if (overlay) head.child(ScreenParts.closeX("§7x", Insets.of(0), "progression close", () -> {
+			this.overlay = false;
+			screen.rebuild(true);
+		}));
+		body.child(head);
+		body.child(JournalScreen.divider());
+		Valued v = u.valued();
+		body.child(kv("Price", ProgressionText.priceText(v.price())));
+		for (ProgressionList.PricePart part : u.parts()) body.child(part(part, inner, font));
+		body.child(kv("Lasts", ProgressionText.lasts(u.use().minutes())));
+		body.child(kv("Cost / h", ProgressionText.GOLD + ProgressionText.two(u.cost())));
+		body.child(kv("Adds / h", ProgressionText.gain(v.gain())));
+		body.child(kv("Net / h", ProgressionText.gain(u.net())));
+		List<ProgressionText.Gives> gives = ProgressionText.gives(v).stream().filter(g -> g.points() != 0).toList();
+		if (!gives.isEmpty()) {
+			body.child(heading("Gives"));
+			int gainWidth = 0;
+			for (ProgressionText.Gives g : gives) gainWidth = Math.max(gainWidth, font.width(ProgressionText.gain(g.gain())));
+			// no point price, a use isnt bought per point
+			for (ProgressionText.Gives g : gives) body.child(givesRow(new ProgressionText.Gives(g.stat(), g.points(), g.gain(), null), 0, gainWidth));
+		}
+		if (!u.changes().isEmpty()) {
+			body.child(heading("Your numbers"));
+			for (ProgressionList.Change c : u.changes()) body.child(kv(c.name(), "§f" + c.from() + " to " + c.to()));
+		}
+		KeptScroll scroll = screen.scroll(Sizing.fill(100), Sizing.expand(), withGutter(body));
+		scroll.tag("progression panel");
+		panel.child(scroll);
 		return panel;
 	}
 

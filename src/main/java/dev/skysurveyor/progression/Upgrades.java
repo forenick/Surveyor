@@ -101,7 +101,7 @@ public final class Upgrades {
 	public record LeftOut(String id, String why) {
 	}
 
-	// used up, valued per hour (design s6.3). effect = effects/Consumable id, item null = no skyblock id
+	// used up, valued per hour (design 8.2). effect = effects/Consumable id, item null = no skyblock id
 	// buy = parts at the setting, shop = an npcs coins, null = none. the cheaper counts
 	public record Use(String id, String name, String effect, String item, Map<String, Double> stats, double minutes, List<Part> buy, Double shop,
 			String source) {

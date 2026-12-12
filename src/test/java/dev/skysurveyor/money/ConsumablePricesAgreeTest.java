@@ -14,7 +14,7 @@ import dev.skysurveyor.progression.Upgrades;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
-// the progression tab and the session costs price a consumable from the same parts (progression-design.md s6.3)
+// the progression tab and the session costs price a consumable from the same parts (progression-design.md 8.2)
 class ConsumablePricesAgreeTest {
 	// made up
 	private static final Map<String, ItemPrice> BOOK = Map.of("CHILLED_PRISTINE_POTATO", new ItemPrice(null, null, 234375.0), "FILET_O_FORTUNE",

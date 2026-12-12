@@ -68,7 +68,7 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 			return run(with(stats)) - leaving;
 		}
 
-		// ur numbers w/o these, for a consumable running now (design s6.3). flat stats only, no cooldown cut
+		// ur numbers w/o these, for a consumable running now (design 8.2). flat stats only, no cooldown cut
 		public Player without(Map<String, Double> stats) {
 			Map<String, Double> minus = new LinkedHashMap<>();
 			stats.forEach((key, x) -> minus.put(key, -x));
@@ -89,7 +89,7 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 		return of(player::gain, step, price);
 	}
 
-	// a consumable running now: ur numbers have it, so its worth = now - now w/o it (design s6.3)
+	// a consumable running now: ur numbers have it, so its worth = now - now w/o it (design 8.2)
 	public static Valued running(Player player, Map<String, Double> step, Double price) {
 		return of(stats -> player.leaving() - player.without(stats).leaving(), step, price);
 	}

@@ -328,7 +328,38 @@ public class ScreenShots implements FabricClientGameTest {
 			if (has(context, label("▼ " + fold + "…"))) click(context, label("▼ " + fold + "…"), fold);
 			context.waitTicks(3);
 		}
+		consumableShots(context, scale);
 		goalShots(context, scale);
+	}
+
+	// consumables fold (progression slice 6): seed effects.json runs the potato. list, the running ones panel, a brewed ones parts
+	private static void consumableShots(ClientGameTestContext context, int scale) {
+		List<String> names = context.computeOnClient(mc -> Surveyor.PROGRESSION_ROWS.result().uses().stream().map(u -> u.name()).toList());
+		if (names.isEmpty() || !has(context, label("▼ Consumables…"))) {
+			skip("progression-consumables-scale" + scale);
+			return;
+		}
+		// names get cut on narrow screens, the fold after them doesnt
+		reveal(context, label("▶ Not seen yet…"), "fold after consumables");
+		reveal(context, label("▼ Consumables…"), "consumables fold");
+		context.waitTicks(3);
+		parkCursor(context);
+		context.takeScreenshot("progression-consumables-scale" + scale);
+		List<String> picks = scale == 2 ? List.of("Chilled Pri", "Cold Resistance IV") : List.of("Chilled Pri");
+		for (String pick : picks) {
+			if (!has(context, label(pick + "…"))) {
+				skip("progression-consumable-" + pick + "-scale" + scale);
+				continue;
+			}
+			click(context, label(pick + "…"), pick);
+			context.waitTicks(5);
+			parkCursor(context);
+			context.takeScreenshot("progression-consumable-" + (pick.startsWith("Cold") ? "potion" : "potato") + "-scale" + scale);
+			if (scale == 4) {
+				context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+				context.waitTicks(5);
+			}
+		}
 	}
 
 	private static void guideShots(ClientGameTestContext context, int scale) {
