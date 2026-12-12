@@ -11,10 +11,12 @@ import org.junit.jupiter.api.Test;
 import dev.skysurveyor.calc.ColdModel;
 import dev.skysurveyor.calc.GameData;
 import dev.skysurveyor.calc.NumberId;
+import dev.skysurveyor.calc.TunnelNumbers;
 import dev.skysurveyor.calc.YourNumbers;
 import dev.skysurveyor.calc.YourNumbers.LayoutNum;
 import dev.skysurveyor.calc.YourNumbers.Num;
 import dev.skysurveyor.calc.YourNumbers.Source;
+import dev.skysurveyor.mining.MiningMeter;
 import dev.skysurveyor.progression.Upgrades.Upgrade;
 import dev.skysurveyor.progression.Valued.Have;
 
@@ -319,6 +321,51 @@ class ProgressionTest {
 				DATA);
 		assertEquals(49155171.64518727, fallback.leaving(), 0.01);
 		assertEquals(49133074.11014345 - 49155171.64518727, fallback.gain(LUSTROUS), 0.5);
+	}
+
+	// slice 5: the glacial row on his numbers, fallbacks against his tracked tunnel numbers
+	// tracked = every game log since 11-21 replayed as one journal on 12-12 (55 mined shafts, 159 spawns, 27,845 tunnel blocks, no fiesta)
+	@Test
+	void glacialRowBeforeAndAfterTracking() {
+		YourNumbers nick = r19().withNum(NumberId.SETUP, new Num(72, Source.TRACKED, 72.0, 5, "shafts"));
+		TunnelNumbers logs = new TunnelNumbers(41.80530592734225, 5.124259292512121, 102.8246073298429, 0.27010582607882283, MiningMeter.BOOST, 55, 159, 27845);
+		StatMap.Context before = ProgressionRows.tracked(GAME.start(), TunnelNumbers.NONE, null);
+		StatMap.Context after = ProgressionRows.tracked(GAME.start(), logs, null);
+		// nothing tracked = the starting context, untouched
+		assertEquals(GAME.start(), before);
+		assertEquals(41.80530592734225, after.coldShaft());
+		assertEquals(5.124259292512121, after.coldTunnel());
+		assertEquals(102.8246073298429, after.gpbTunnel());
+		assertEquals(0.27010582607882283, after.boostTunnel());
+		assertEquals(1 - 0.27010582607882283, after.handShare());
+		// not measured: the shafts
+		assertNull(after.speedTunnel());
+		assertNull(after.boostRate());
+		Valued.Player was = new Valued.Player(nick, before, R19_PRICES, GAME, DATA);
+		Valued.Player now = new Valued.Player(nick, after, R19_PRICES, GAME, DATA);
+		Map<String, Double> row = Valued.step(UPGRADES, UPGRADES.get("glacial_drill"), 0, i -> new Have(-1, 3, true, null));
+		assertEquals(49155171.64518727, was.leaving(), 0.01);
+		assertEquals(was.leaving(), now.leaving());
+		// the 2nd drill row on a divine drill, shaft side only
+		assertEquals(Map.of("shaft:mining_fortune", -50.0, "shaft:fortune_per_cold", 2.0, "shaft:mining_speed", -75.0), row);
+		assertEquals(368989.27736759186, was.gain(row), 0.5);
+		assertEquals(256741.49093736708, now.gain(row), 0.5);
+		// the model said 47.4 cold at his blocks, he mines at 41.8: 11 fortune less from glacial
+		assertEquals(47.368512671356356, StatMap.meanCold(nick), 1e-9);
+		// one drill, glacial -> lustrous everywhere (design s3): still a tie, under 0.4% either way
+		assertEquals(-22097.53504382074, was.gain(LUSTROUS), 0.5);
+		assertEquals(90998.99661221355, now.gain(LUSTROUS), 0.5);
+		assertTrue(Math.abs(now.gain(LUSTROUS) / now.leaving()) < 0.004);
+		// a point of fortune: more gems a tunnel block counted than the shafts number said
+		assertEquals(1643806.8141949922, was.gain(Map.of("mining_fortune", 100.0)), 0.5);
+		assertEquals(1673391.0022767112, now.gain(Map.of("mining_fortune", 100.0)), 0.5);
+		assertEquals(227515.48650632054, was.gain(Map.of("mining_speed", 100.0)), 0.5);
+		assertEquals(219843.9932923913, now.gain(Map.of("mining_speed", 100.0)), 0.5);
+		// another ability on the timer, nothing tracked yet: no boost while spawning
+		StatMap.Context thrower = ProgressionRows.tracked(GAME.start(), TunnelNumbers.NONE, "Pickobulus");
+		assertEquals(0.0, thrower.boostTunnel());
+		assertEquals(1.0, thrower.handShare());
+		assertEquals(GAME.start(), ProgressionRows.tracked(GAME.start(), TunnelNumbers.NONE, MiningMeter.BOOST));
 	}
 
 	// progression_fixture.py r19.points (design s3, what one point is worth for him)

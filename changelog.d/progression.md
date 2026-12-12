@@ -5,3 +5,4 @@
 - Set an upgrade as your goal: coins made since, Saved already and time left over the list
 - Goal, Goal left and Goal time left HUD values
 - Goal reached title with its own sound
+- Progression values use your own Cold, tunnel gems and boost time once tracked
