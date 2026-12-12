@@ -21,6 +21,13 @@ public final class GearListing {
 		out.add("§6[Surveyor] Owned gear");
 		for (Place p : Place.values()) out.add(place(gear, p, now));
 		out.add(menu(gear, now));
+		// slice 8, the loadout on per place + each ones set
+		gear.loadouts().forEach((name, l) -> {
+			if (!Gear.fresh(l.at(), now)) return;
+			List<String> parts = new ArrayList<>();
+			l.set().forEach((slot, item) -> parts.add(item == null ? "no " + slot : item.name()));
+			out.add("§eLoadout " + name + "§7 " + Format.ago(now - l.at()) + (l.tree() == null ? "" : ", " + l.tree()) + ": " + String.join(", ", parts));
+		});
 		out.add(pages(gear, Gear.ACCESSORIES, "Accessory Bag", "items", now));
 		out.add(pages(gear, Gear.PETS, "Pets", "pets", now));
 		Map<String, Gear.Perk> perks = gear.perks(now);
@@ -58,6 +65,8 @@ public final class GearListing {
 		}
 		Gear.Pet pet = gear.activePet(p.key, now);
 		if (pet != null) parts.add("pet " + pet.name() + " " + pet.level());
+		Gear.Placed loadout = gear.loadoutAt(p.key, now);
+		if (loadout != null) parts.add("loadout " + loadout.name());
 		return "§e" + (p == Place.SHAFT ? "Shaft" : "Tunnels") + "§7: " + String.join(", ", parts);
 	}
 

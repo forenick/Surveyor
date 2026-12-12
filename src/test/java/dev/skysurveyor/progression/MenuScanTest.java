@@ -283,6 +283,10 @@ class MenuScanTest {
 		assertEquals("crystaline", seen.get("tree").getAsString());
 		assertEquals("Blazing Sapphire Cloak", seen.getAsJsonObject("set").getAsJsonObject("cloak").get("name").getAsString());
 		assertEquals("spawning", gear.seenJson("tunnels.loadout").getAsJsonObject().get("name").getAsString());
+		// /sv debug gear
+		List<String> listing = GearListing.lines(gear, Upgrades.defaults(), NOW);
+		assertTrue(listing.stream().anyMatch(l -> l.startsWith("§eTunnels") && l.contains("loadout spawning")), listing.toString());
+		assertTrue(listing.stream().anyMatch(l -> l.startsWith("§eLoadout spawning§7 just now, crystaline: ")), listing.toString());
 	}
 
 	// a slice 7 file (the game test seed) loads + saves as it was
