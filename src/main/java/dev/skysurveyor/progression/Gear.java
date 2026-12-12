@@ -1,6 +1,7 @@
 package dev.skysurveyor.progression;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,7 +24,7 @@ public final class Gear {
 	private static final List<String> KEEP = List.of("id", "uuid", "modifier", "rarity_upgrades", "enchantments", "gems", "drill_part_engine",
 			"drill_part_fuel_tank", "drill_part_upgrade_module", "polarvoid", "divan_powder_coating", "petInfo");
 	private static final List<String> PET_KEEP = List.of("type", "tier", "heldItem");
-	private static final Set<String> KNOWN = Set.of("version", "slots", "pages", "perks", "active_pet", "marks", "goal");
+	private static final Set<String> KNOWN = Set.of("version", "slots", "pages", "perks", "active_pet", "marks", "goal", "trees");
 
 	// data = trim()med custom data, always has id
 	public record Item(String name, JsonObject data) {
@@ -39,8 +40,21 @@ public final class Gear {
 	public record Page(long at, int of, List<Item> items) {
 	}
 
-	// level as shown, 0 = locked. max 0 = maxed, its level then has the omelette's +1 in (Crystalline 51, log 12-01)
-	public record Perk(long at, int level, int max, boolean enabled) {
+	// level as shown, 0 = locked. max 0 = maxed. shown w/ the omelette's +1 while a blue cheese drill is held (logs: 749 of 749)
+	// next = the level the menus upgrade part offers, so ur own is next - 1 either way. 0 = none (maxed, locked, slice 2 file)
+	public record Perk(long at, int level, int max, boolean enabled, int next) {
+		public Perk(long at, int level, int max, boolean enabled) {
+			this(at, level, max, enabled, 0);
+		}
+	}
+
+	// a hotm tree by the name its menu shows (Current: crystaline). shaft / outside = last read in a shaft / anywhere else, 0 = never
+	public record Tree(long shaft, long outside, Map<String, Perk> perks) {
+	}
+
+	// which tree counts where (design 8.3). null = none read. both the same = one tree for both
+	public record Trees(String shaft, String tunnels, Map<String, Map<String, Perk>> perks) {
+		public static final Trees NONE = new Trees(null, null, Map.of());
 	}
 
 	// tab Pet widget at a block hit
@@ -54,6 +68,7 @@ public final class Gear {
 	private final Map<String, Seen> slots = new LinkedHashMap<>();
 	private final Map<String, Map<Integer, Page>> pages = new LinkedHashMap<>();
 	private final Map<String, Perk> perks = new LinkedHashMap<>();
+	private final Map<String, Tree> trees = new LinkedHashMap<>();
 	private final Map<String, Pet> activePets = new LinkedHashMap<>();
 	private final Map<String, Mark> marks = new LinkedHashMap<>();
 	// null = none
@@ -114,8 +129,66 @@ public final class Gear {
 	}
 
 	public boolean perk(String name, int level, int max, boolean enabled, long at) {
-		Perk was = perks.put(name, new Perk(at, level, max, enabled));
-		return was == null || was.level() != level || was.max() != max || was.enabled() != enabled;
+		return perk(name, new Perk(at, level, max, enabled, 0));
+	}
+
+	public boolean perk(String name, Perk p) {
+		Perk was = perks.put(name, p);
+		return was == null || !samePerk(was, p);
+	}
+
+	private static boolean samePerk(Perk a, Perk b) {
+		return a.level() == b.level() && a.max() == b.max() && a.enabled() == b.enabled() && a.next() == b.next();
+	}
+
+	// perks on screen of the tree the menu named. the menu scrolls, others stay. true = a level moved
+	public boolean tree(String name, boolean inShaft, Map<String, Perk> shown, long at) {
+		Tree was = trees.get(name);
+		Map<String, Perk> all = new LinkedHashMap<>(was == null ? Map.of() : was.perks());
+		boolean moved = was == null;
+		for (Map.Entry<String, Perk> e : shown.entrySet()) {
+			Perk old = all.put(e.getKey(), e.getValue());
+			if (old == null || !samePerk(old, e.getValue())) moved = true;
+		}
+		long shaft = inShaft ? at : was == null ? 0 : was.shaft();
+		long outside = inShaft ? was == null ? 0 : was.outside() : at;
+		trees.put(name, new Tree(shaft, outside, Collections.unmodifiableMap(all)));
+		return moved;
+	}
+
+	// shaft = the tree read in a shaft last, tunnels = the newest read elsewhere that isnt it
+	// either missing = the other (one tree for both). nicks logs: 37 of 37 reads in a shaft were his shaft tree
+	public Trees trees(long now) {
+		String shaft = null;
+		long best = 0;
+		for (Map.Entry<String, Tree> e : trees.entrySet()) {
+			long t = e.getValue().shaft();
+			if (t > best && fresh(t, now)) {
+				best = t;
+				shaft = e.getKey();
+			}
+		}
+		String tunnels = null;
+		best = 0;
+		for (Map.Entry<String, Tree> e : trees.entrySet()) {
+			long t = e.getValue().outside();
+			if (t > best && fresh(t, now) && !e.getKey().equals(shaft)) {
+				best = t;
+				tunnels = e.getKey();
+			}
+		}
+		if (shaft == null) shaft = tunnels;
+		if (tunnels == null) tunnels = shaft;
+		if (shaft == null) return Trees.NONE;
+		Map<String, Map<String, Perk>> perks = new LinkedHashMap<>();
+		for (String name : new String[] {shaft, tunnels}) {
+			Map<String, Perk> fresh = new LinkedHashMap<>();
+			trees.get(name).perks().forEach((perk, p) -> {
+				if (fresh(p.at(), now)) fresh.put(perk, p);
+			});
+			perks.put(name, Collections.unmodifiableMap(fresh));
+		}
+		return new Trees(shaft, tunnels, Collections.unmodifiableMap(perks));
 	}
 
 	public boolean activePet(String place, String name, int level, long at) {
@@ -224,12 +297,18 @@ public final class Gear {
 	// a changed key as one json value, for the gear_seen line. null item = seen empty
 	public JsonElement seenJson(String key) {
 		JsonObject out = new JsonObject();
+		if (key.startsWith(GearText.TREES + ".")) {
+			Tree t = trees.get(key.substring(GearText.TREES.length() + 1));
+			if (t != null) out.addProperty("in_shaft", t.shaft() > 0 && t.shaft() >= t.outside());
+			return out;
+		}
 		if (key.startsWith(GearText.HOTM + ".")) {
 			Perk p = perks.get(key.substring(GearText.HOTM.length() + 1));
 			if (p == null) return out;
 			out.addProperty("level", p.level());
 			out.addProperty("max", p.max());
 			out.addProperty("enabled", p.enabled());
+			if (p.next() > 0) out.addProperty("next", p.next());
 			return out;
 		}
 		int dot = key.lastIndexOf('.');
@@ -304,16 +383,7 @@ public final class Gear {
 			p.add(menu, m);
 		});
 		root.add("pages", p);
-		JsonObject k = new JsonObject();
-		perks.forEach((name, perk) -> {
-			JsonObject o = new JsonObject();
-			o.addProperty("at", perk.at());
-			o.addProperty("level", perk.level());
-			o.addProperty("max", perk.max());
-			o.addProperty("enabled", perk.enabled());
-			k.add(name, o);
-		});
-		root.add("perks", k);
+		root.add("perks", perksJson(perks));
 		JsonObject a = new JsonObject();
 		activePets.forEach((place, pet) -> {
 			JsonObject o = new JsonObject();
@@ -341,8 +411,45 @@ public final class Gear {
 			g.addProperty("reached", goal.reached());
 			root.add("goal", g);
 		}
+		// progression slice 7, older code keeps it as an unknown key
+		if (!trees.isEmpty()) {
+			JsonObject t = new JsonObject();
+			trees.forEach((name, tree) -> {
+				JsonObject o = new JsonObject();
+				o.addProperty("shaft", tree.shaft());
+				o.addProperty("outside", tree.outside());
+				o.add("perks", perksJson(tree.perks()));
+				t.add(name, o);
+			});
+			root.add("trees", t);
+		}
 		for (Map.Entry<String, JsonElement> e : unknown.entrySet()) root.add(e.getKey(), e.getValue().deepCopy());
 		return root;
+	}
+
+	// next last, only when there is one (slice 7)
+	private static JsonObject perksJson(Map<String, Perk> perks) {
+		JsonObject k = new JsonObject();
+		perks.forEach((name, perk) -> {
+			JsonObject o = new JsonObject();
+			o.addProperty("at", perk.at());
+			o.addProperty("level", perk.level());
+			o.addProperty("max", perk.max());
+			o.addProperty("enabled", perk.enabled());
+			if (perk.next() > 0) o.addProperty("next", perk.next());
+			k.add(name, o);
+		});
+		return k;
+	}
+
+	private static Map<String, Perk> perks(JsonObject k) {
+		Map<String, Perk> out = new LinkedHashMap<>();
+		for (Map.Entry<String, JsonElement> e : k.entrySet()) {
+			JsonObject o = e.getValue().getAsJsonObject();
+			out.put(e.getKey(), new Perk(o.get("at").getAsLong(), o.get("level").getAsInt(), o.get("max").getAsInt(), o.get("enabled").getAsBoolean(),
+					o.has("next") ? o.get("next").getAsInt() : 0));
+		}
+		return out;
 	}
 
 	private static void item(JsonObject o, Item item) {
@@ -368,10 +475,7 @@ public final class Gear {
 			}
 			g.pages.put(e.getKey(), all);
 		}
-		for (Map.Entry<String, JsonElement> e : obj(root, "perks").entrySet()) {
-			JsonObject o = e.getValue().getAsJsonObject();
-			g.perks.put(e.getKey(), new Perk(o.get("at").getAsLong(), o.get("level").getAsInt(), o.get("max").getAsInt(), o.get("enabled").getAsBoolean()));
-		}
+		g.perks.putAll(perks(obj(root, "perks")));
 		for (Map.Entry<String, JsonElement> e : obj(root, "active_pet").entrySet()) {
 			JsonObject o = e.getValue().getAsJsonObject();
 			g.activePets.put(e.getKey(), new Pet(o.get("at").getAsLong(), o.get("name").getAsString(), o.get("level").getAsInt()));
@@ -384,6 +488,10 @@ public final class Gear {
 		if (root.get("goal") instanceof JsonObject o && o.has("id") && o.has("tier") && o.has("set_at")) {
 			g.goal = new Goal(o.get("id").getAsString(), o.get("tier").getAsInt(), o.get("set_at").getAsLong(),
 					o.has("saved") ? o.get("saved").getAsDouble() : 0, o.has("reached") && o.get("reached").getAsBoolean());
+		}
+		for (Map.Entry<String, JsonElement> e : obj(root, "trees").entrySet()) {
+			JsonObject o = e.getValue().getAsJsonObject();
+			g.trees.put(e.getKey(), new Tree(o.get("shaft").getAsLong(), o.get("outside").getAsLong(), Collections.unmodifiableMap(perks(obj(o, "perks")))));
 		}
 		for (Map.Entry<String, JsonElement> e : root.entrySet()) {
 			if (!KNOWN.contains(e.getKey())) g.unknown.add(e.getKey(), e.getValue().deepCopy());

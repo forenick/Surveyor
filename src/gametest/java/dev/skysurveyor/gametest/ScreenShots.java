@@ -329,7 +329,37 @@ public class ScreenShots implements FabricClientGameTest {
 			context.waitTicks(3);
 		}
 		consumableShots(context, scale);
+		powderShots(context, scale);
 		goalShots(context, scale);
+	}
+
+	// powder fold (progression slice 7): seed trees, list, the top perk's panel, one that adds nothing
+	private static void powderShots(ClientGameTestContext context, int scale) {
+		List<String> names = context.computeOnClient(mc -> Surveyor.PROGRESSION_ROWS.result().perks().stream().map(p -> p.perk().name()).toList());
+		if (names.isEmpty() || !has(context, label("▼ Powder…"))) {
+			skip("progression-powder-scale" + scale);
+			return;
+		}
+		reveal(context, label("▶ Not seen yet…"), "fold after powder");
+		reveal(context, label("▼ Powder…"), "powder fold");
+		context.waitTicks(3);
+		parkCursor(context);
+		context.takeScreenshot("progression-powder-scale" + scale);
+		List<String> picks = scale == 2 ? List.of(names.getFirst(), "Eager Adventurer") : List.of(names.getFirst());
+		for (String pick : picks) {
+			if (!has(context, label(pick + "…"))) {
+				skip("progression-perk-" + pick + "-scale" + scale);
+				continue;
+			}
+			click(context, label(pick + "…"), pick);
+			context.waitTicks(5);
+			parkCursor(context);
+			context.takeScreenshot("progression-perk-" + (pick.equals(names.getFirst()) ? "top" : "nothing") + "-scale" + scale);
+			if (scale == 4) {
+				context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+				context.waitTicks(5);
+			}
+		}
 	}
 
 	// consumables fold (progression slice 6): seed effects.json runs the potato. list, the running ones panel, a brewed ones parts

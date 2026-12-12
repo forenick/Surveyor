@@ -177,7 +177,7 @@ public final class LiveProgression {
 			if (s.container instanceof Inventory || s.getItem().isEmpty()) continue;
 			slots.add(slot(s.index, s.getItem()));
 		}
-		changed(text.screen(gear, TextUtil.toLegacy(shown.getTitle()), slots, now));
+		changed(text.screen(gear, TextUtil.toLegacy(shown.getTitle()), slots, place.get(), now));
 	}
 
 	private void changed(List<String> keys) {

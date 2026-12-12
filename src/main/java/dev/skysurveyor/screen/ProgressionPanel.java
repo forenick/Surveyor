@@ -31,6 +31,7 @@ import dev.skysurveyor.calc.GuideProgress;
 import dev.skysurveyor.hud.HudFormat;
 import dev.skysurveyor.hud.HudValue;
 import dev.skysurveyor.progression.Goal;
+import dev.skysurveyor.progression.PowderList.PerkRow;
 import dev.skysurveyor.progression.ProgressionList;
 import dev.skysurveyor.progression.ProgressionList.Chip;
 import dev.skysurveyor.progression.ProgressionList.Plain;
@@ -87,6 +88,11 @@ final class ProgressionPanel {
 	private static final String NOT_SEEN = "Not seen yet";
 	private static final String OWNED = "Owned";
 	private static final String USES = "Consumables";
+	private static final String POWDER = "Powder";
+	// hotm not read yet: a row in Not seen yet, the info names the menu
+	private static final String HOTM = "Heart of the Mountain";
+	// the menus icon for a perk u can level
+	private static final String PERK_ICON = "Heart of the Mountain perk";
 	private static final String NOT_SEEN_INFO = "Open Stats & Equipment, Pets, Accessory Bag and HOTM once";
 	// goal strip, mockup scene 3
 	private static final int STRIP = 23;
@@ -104,8 +110,9 @@ final class ProgressionPanel {
 	private static final Set<String> openFolds = new HashSet<>();
 	private static String chip;
 	private static boolean infoOpen;
-	// consumables start open
+	// consumables + powder start open
 	private static boolean usesClosed;
+	private static boolean perksClosed;
 	// upgrade id, null = top row when the panel has room
 	private String picked;
 	// the goals id while the list builds, null = none
@@ -307,6 +314,8 @@ final class ProgressionPanel {
 			if (plain != null) return plain;
 			UseRow use = result.use(picked);
 			if (use != null) return use;
+			PerkRow perk = result.perk(picked);
+			if (perk != null) return perk;
 			picked = null;
 		}
 		if (!side) return null;
@@ -321,15 +330,20 @@ final class ProgressionPanel {
 		if (pick instanceof Row r) return r.id();
 		if (pick instanceof Plain p) return p.id();
 		if (pick instanceof UseRow u) return u.id();
+		if (pick instanceof PerkRow p) return p.id();
 		return null;
 	}
 
 	// list
 
-	// use = the consumables title for this column, null = none
-	private record Col(String title, List<String> values, int mock, int width, String use) {
+	// use, perk = the consumables + powder title for this column, null = none
+	private record Col(String title, List<String> values, int mock, int width, String use, String perk) {
+		Col(String title, List<String> values, int mock, int width, String use) {
+			this(title, values, mock, width, use, null);
+		}
+
 		Col sized(int w) {
-			return new Col(title, values, mock, w, use);
+			return new Col(title, values, mock, w, use, perk);
 		}
 	}
 
@@ -353,7 +367,7 @@ final class ProgressionPanel {
 			// folded rows line up w/ the list
 			if (openFolds.contains(NOT_WORTH)) shownRows.addAll(result.notWorth());
 			if (result.prices() && openFolds.contains(NO_PRICE)) shownRows.addAll(result.noPrice());
-			cols = fit(allCols(shownRows, usesClosed ? List.of() : result.uses()), inner - KeptScroll.GUTTER, font);
+			cols = fit(allCols(shownRows, usesClosed ? List.of() : result.uses(), perksClosed ? List.of() : result.perks()), inner - KeptScroll.GUTTER, font);
 		} else {
 			statRows.forEach(s -> shownRows.add(s.row()));
 			cols = fit(statCols(on, statRows), inner - KeptScroll.GUTTER, font);
@@ -365,11 +379,13 @@ final class ProgressionPanel {
 			for (Row r : main) rows.child(row(r, cells(r, cols, null), cols, nameRoom, index++, r.id().equals(pickedId), font));
 			boolean emptyList = main.isEmpty();
 			if (!result.uses().isEmpty()) foldUses(rows, result.uses(), cols, nameRoom, pickedId, font);
+			if (!result.perks().isEmpty()) foldPerks(rows, result.perks(), cols, nameRoom, pickedId, font);
 			if (!result.notWorth().isEmpty()) foldRows(rows, NOT_WORTH, result.notWorth(), cols, nameRoom, pickedId, font, false);
 			if (result.prices() && !result.noPrice().isEmpty()) foldRows(rows, NO_PRICE, result.noPrice(), cols, nameRoom, pickedId, font, false);
 			// nothing to show yet: the fold that says why is open
-			if (!result.notSeen().isEmpty()) foldPlain(rows, NOT_SEEN, result.notSeen(), pickedId, inner, font, emptyList);
-			if (!result.owned().isEmpty()) foldPlain(rows, OWNED, result.owned(), pickedId, inner, font, false);
+			boolean hotm = !result.perksSeen();
+			if (!result.notSeen().isEmpty() || hotm) foldPlain(rows, NOT_SEEN, result.notSeen(), pickedId, inner, font, emptyList, hotm);
+			if (!result.owned().isEmpty()) foldPlain(rows, OWNED, result.owned(), pickedId, inner, font, false, false);
 		} else {
 			for (StatRow s : statRows) {
 				rows.child(row(s.row(), cells(s.row(), cols, s), cols, nameRoom, index++, s.row().id().equals(pickedId), font));
@@ -384,7 +400,8 @@ final class ProgressionPanel {
 	}
 
 	// consumables share the columns: cost / h under price, net / h under per 1M (both sorts), lasts under pays back
-	private static List<Col> allCols(List<Row> rows, List<UseRow> uses) {
+	// perks: powder under price, per 1M powder under per 1M, nothing under pays back
+	private static List<Col> allCols(List<Row> rows, List<UseRow> uses, List<PerkRow> perks) {
 		List<String> price = new ArrayList<>();
 		List<String> adds = new ArrayList<>();
 		List<String> per = new ArrayList<>();
@@ -402,8 +419,35 @@ final class ProgressionPanel {
 			per.add(c.get(2));
 			pays.add(c.get(3));
 		}
-		return List.of(new Col("Price", price, 62, 0, "Cost / h"), new Col("Adds / h", adds, 62, 0, "Adds / h"),
-				new Col("Per 1M spent" + DOWN, per, 88, 0, "Net / h" + DOWN), new Col("Pays back", pays, 62, 0, "Lasts"));
+		for (PerkRow p : perks) {
+			List<String> c = perkCells(p);
+			price.add(c.get(0));
+			adds.add(c.get(1));
+			per.add(c.get(2));
+		}
+		return List.of(new Col("Price", price, 62, 0, "Cost / h", "Powder"), new Col("Adds / h", adds, 62, 0, "Adds / h", "Adds / h"),
+				new Col("Per 1M spent" + DOWN, per, 88, 0, "Net / h" + DOWN, "Per 1M powder" + DOWN), new Col("Pays back", pays, 62, 0, "Lasts", ""));
+	}
+
+	// powder for the next level, adds / h, per 1M powder. a perk that adds nothing where its tree is on: -
+	private static List<String> perkCells(PerkRow p) {
+		String adds = p.empty() ? ProgressionText.NONE : ProgressionText.gain(p.valued().gain()) + (p.why() == null ? "" : "§7?");
+		String per = p.empty() || p.valued().gain() <= 0 ? ProgressionText.NONE : ProgressionText.GAIN + "+" + ProgressionText.two(p.perMillion());
+		return List.of(ProgressionText.powder(p.perk().powder(), p.cost()), adds, per, "");
+	}
+
+	private static List<String> perkCells(PerkRow p, List<Col> cols) {
+		List<String> all = perkCells(p);
+		List<String> out = new ArrayList<>();
+		for (Col c : cols) {
+			switch (c.title()) {
+				case "Price" -> out.add(all.get(0));
+				case "Adds / h" -> out.add(all.get(1));
+				case "Pays back" -> out.add(all.get(3));
+				default -> out.add(all.get(2));
+			}
+		}
+		return out;
 	}
 
 	// cost / h, adds / h, net / h, lasts
@@ -447,7 +491,7 @@ final class ProgressionPanel {
 		List<Col> wide = new ArrayList<>();
 		List<Col> tight = new ArrayList<>();
 		for (Col c : cols) {
-			int w = Math.max(font.width(c.title()), c.use() == null ? 0 : font.width(c.use()));
+			int w = Math.max(font.width(c.title()), Math.max(c.use() == null ? 0 : font.width(c.use()), c.perk() == null ? 0 : font.width(c.perk())));
 			for (String v : c.values()) w = Math.max(w, font.width(v));
 			tight.add(c.sized(w));
 			wide.add(c.sized(Math.max(w, c.mock())));
@@ -580,6 +624,10 @@ final class ProgressionPanel {
 		for (ProgressionText.Gives g : ProgressionText.gives(v)) {
 			if (g.points() != 0) gives.add(g);
 		}
+		return statLine(gives, room, font);
+	}
+
+	static String statLine(List<ProgressionText.Gives> gives, int room, Font font) {
 		StringBuilder out = new StringBuilder();
 		for (int i = 0; i < gives.size(); i++) {
 			ProgressionText.Gives g = gives.get(i);
@@ -613,13 +661,67 @@ final class ProgressionPanel {
 		for (UseRow u : uses) rows.child(useRow(u, useCells(u, cols), cols, nameRoom, index++, u.id().equals(pickedId), font));
 	}
 
+	// own column titles like the consumables
+	private void foldPerks(FlowLayout rows, List<PerkRow> perks, List<Col> cols, int nameRoom, String pickedId, Font font) {
+		rows.child(foldHeader(POWDER, perks.size(), !perksClosed, null));
+		if (perksClosed) return;
+		rows.child(foldTitles(cols, nameRoom, Col::perk));
+		int index = 0;
+		for (PerkRow p : perks) rows.child(perkRow(p, perkCells(p, cols), cols, nameRoom, index++, p.id().equals(pickedId), font));
+	}
+
+	private FlowLayout perkRow(PerkRow p, List<String> cells, List<Col> cols, int nameRoom, int index, boolean picked, Font font) {
+		HoverFlow row = new HoverFlow(Sizing.fill(100), Sizing.fixed(ROW), HoverFlow.ROW);
+		row.verticalAlignment(VerticalAlignment.CENTER);
+		row.padding(Insets.horizontal(ROW_PAD));
+		row.gap(gapFor(cols));
+		if (picked) row.surface(Surface.flat(PICKED));
+		else if (index % 2 == 1) row.surface(Surface.flat(ODD));
+		FlowLayout name = UIContainers.horizontalFlow(Sizing.fixed(ICON + ICON_GAP + nameRoom), Sizing.fill(100));
+		name.verticalAlignment(VerticalAlignment.CENTER);
+		name.gap(ICON_GAP);
+		name.child(icon(null, PERK_ICON, ICON));
+		FlowLayout lines = UIContainers.verticalFlow(Sizing.fixed(Math.max(10, nameRoom)), Sizing.content());
+		lines.gap(1);
+		lines.child(label(ScreenParts.clip(font, "§f" + p.perk().name() + (p.tree() == null ? "" : " §7" + ProgressionText.tree(p.tree())), nameRoom)));
+		lines.child(label(statLine(perkGives(p), nameRoom, font)));
+		name.child(lines);
+		row.child(name);
+		for (int i = 0; i < cols.size(); i++) {
+			LabelComponent c = cell(cells.get(i), cols.get(i).width());
+			if (p.why() != null && cols.get(i).title().equals("Adds / h")) tip(c, ScreenParts.wrap(font, 200, "§7", p.why()));
+			row.child(c);
+		}
+		hookRow(row, p.id(), null);
+		return row;
+	}
+
+	// what the next level gives as the menu says it, w/ each stats part of the gain where its tree is on
+	private static List<ProgressionText.Gives> perkGives(PerkRow p) {
+		java.util.Map<String, Double> points = new java.util.LinkedHashMap<>();
+		p.shown().forEach((key, x) -> points.merge(dev.skysurveyor.progression.Upgrades.name(key), x, Double::sum));
+		List<ProgressionText.Gives> out = new ArrayList<>();
+		points.forEach((stat, x) -> {
+			double gain = 0;
+			for (Valued.StatPart part : p.valued().parts()) {
+				if (part.stat().equals(stat)) gain = part.gain();
+			}
+			out.add(new ProgressionText.Gives(stat, x, gain, null));
+		});
+		return out;
+	}
+
 	private FlowLayout useHeader(List<Col> cols, int nameRoom) {
+		return foldTitles(cols, nameRoom, Col::use);
+	}
+
+	private FlowLayout foldTitles(List<Col> cols, int nameRoom, java.util.function.Function<Col, String> title) {
 		FlowLayout header = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(12));
 		header.verticalAlignment(VerticalAlignment.CENTER);
 		header.padding(Insets.horizontal(ROW_PAD));
 		header.gap(gapFor(cols));
 		header.child(UIContainers.horizontalFlow(Sizing.fixed(ICON + ICON_GAP + nameRoom), Sizing.fixed(1)));
-		for (Col c : cols) header.child(cell("§7" + c.use(), c.width()));
+		for (Col c : cols) header.child(cell("§7" + title.apply(c), c.width()));
 		return header;
 	}
 
@@ -647,13 +749,14 @@ final class ProgressionPanel {
 		return row;
 	}
 
-	private void foldPlain(FlowLayout rows, String name, List<Plain> fold, String pickedId, int inner, Font font, boolean forced) {
+	// hotm = a row for the hotm menu, never read yet
+	private void foldPlain(FlowLayout rows, String name, List<Plain> fold, String pickedId, int inner, Font font, boolean forced, boolean hotm) {
 		boolean open = forced || openFolds.contains(name);
 		Info.Icon info = name.equals(NOT_SEEN) ? Info.icon(infoOpen, () -> {
 			infoOpen = !infoOpen;
 			screen.rebuild(true);
 		}) : null;
-		rows.child(foldHeader(name, fold.size(), open, info));
+		rows.child(foldHeader(name, fold.size() + (hotm ? 1 : 0), open, info));
 		if (info != null && infoOpen) {
 			LabelComponent text = ScreenParts.wrapped("§7" + NOT_SEEN_INFO);
 			text.margins(Insets.of(0, 3, ICON_GAP + 2, 0));
@@ -661,7 +764,20 @@ final class ProgressionPanel {
 		}
 		if (!open) return;
 		int index = 0;
+		if (hotm) rows.child(hotmRow(index++, inner, font));
 		for (Plain p : fold) rows.child(plainRow(p, index++, p.id().equals(pickedId), inner, font));
+	}
+
+	// nothing to pick, the info says where to look
+	private FlowLayout hotmRow(int index, int inner, Font font) {
+		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(SMALL_ROW));
+		row.verticalAlignment(VerticalAlignment.CENTER);
+		row.padding(Insets.horizontal(ROW_PAD));
+		row.gap(ICON_GAP);
+		if (index % 2 == 1) row.surface(Surface.flat(ODD));
+		row.child(icon(null, PERK_ICON, ICON));
+		row.child(label(ScreenParts.clip(font, "§f" + HOTM + " §7" + POWDER, inner - ICON - ICON_GAP - 2 * ROW_PAD - KeptScroll.GUTTER)));
+		return row;
 	}
 
 	private FlowLayout foldHeader(String name, int count, boolean open, Info.Icon info) {
@@ -674,6 +790,7 @@ final class ProgressionPanel {
 		if (info != null) header.child(info.holder);
 		clickable(header, "progression fold", () -> {
 			if (name.equals(USES)) usesClosed = !usesClosed;
+			else if (name.equals(POWDER)) perksClosed = !perksClosed;
 			else if (!openFolds.remove(name)) openFolds.add(name);
 			screen.rebuild(true);
 		});
@@ -834,6 +951,7 @@ final class ProgressionPanel {
 
 	private FlowLayout sidePanel(Object pick, ProgressionList.Result result, Sizing width, Font font, boolean overlay) {
 		if (pick instanceof UseRow u) return usePanel(u, width, font, overlay);
+		if (pick instanceof PerkRow p) return perkPanel(p, width, font, overlay);
 		FlowLayout panel = UIContainers.verticalFlow(width, Sizing.fill(100));
 		// over the list: no see-through
 		panel.surface(overlay ? Surface.flat(0xFF141414).and(Surface.outline(0x30FFFFFF)) : PANEL);
@@ -970,6 +1088,71 @@ final class ProgressionPanel {
 		if (!u.changes().isEmpty()) {
 			body.child(heading("Your numbers"));
 			for (ProgressionList.Change c : u.changes()) body.child(kv(c.name(), "§f" + c.from() + " to " + c.to()));
+		}
+		KeptScroll scroll = screen.scroll(Sizing.fill(100), Sizing.expand(), withGutter(body));
+		scroll.tag("progression panel");
+		panel.child(scroll);
+		return panel;
+	}
+
+	// a hotm perk: the next level, its powder, to max. no price, goal or have it (design 8.3)
+	private FlowLayout perkPanel(PerkRow p, Sizing width, Font font, boolean overlay) {
+		FlowLayout panel = UIContainers.verticalFlow(width, Sizing.fill(100));
+		panel.surface(overlay ? Surface.flat(0xFF141414).and(Surface.outline(0x30FFFFFF)) : PANEL);
+		panel.padding(Insets.of(PAD));
+		panel.gap(3);
+		int inner = width.value - 2 * PAD;
+		FlowLayout body = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
+		body.gap(2);
+		FlowLayout head = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
+		head.gap(6);
+		head.verticalAlignment(VerticalAlignment.CENTER);
+		head.child(icon(null, PERK_ICON, BIG_ICON));
+		FlowLayout title = UIContainers.verticalFlow(Sizing.fixed(Math.max(20, inner - BIG_ICON - 6 - (overlay ? 12 : 0))), Sizing.content());
+		title.gap(1);
+		int titleWidth = title.horizontalSizing().get().value;
+		ScreenParts.wrap(font, titleWidth, "§f", p.perk().name()).forEach(line -> title.child(label(line)));
+		if (p.tree() != null) title.child(label(ScreenParts.clip(font, "§7" + ProgressionText.tree(p.tree()), titleWidth)));
+		head.child(title);
+		if (overlay) head.child(ScreenParts.closeX("§7x", Insets.of(0), "progression close", () -> {
+			this.overlay = false;
+			screen.rebuild(true);
+		}));
+		body.child(head);
+		body.child(JournalScreen.divider());
+		String powder = p.perk().powder();
+		body.child(kv("Level", "§f" + p.level() + " to " + p.next()));
+		body.child(kv("Cost", ProgressionText.powder(powder, p.cost()) + " " + ProgressionText.powderName(powder)));
+		List<String> cells = perkCells(p);
+		LabelComponent addsValue = valueLabel(cells.get(1));
+		FlowLayout adds = kv("Adds / h", addsValue);
+		if (p.why() != null) tip(adds, ScreenParts.wrap(font, 200, "§7", p.why()));
+		body.child(adds);
+		body.child(kv("Per 1M powder", cells.get(2)));
+		List<ProgressionText.Gives> gives = perkGives(p);
+		if (!gives.isEmpty()) {
+			body.child(heading("Gives"));
+			int gainWidth = 0;
+			for (ProgressionText.Gives g : gives) gainWidth = Math.max(gainWidth, font.width(ProgressionText.gain(g.gain())));
+			for (ProgressionText.Gives g : gives) {
+				FlowLayout row = givesRow(g, 0, gainWidth);
+				// adds nothing where its tree is on: no +0
+				if (p.empty()) {
+					row.removeChild(row.children().getLast());
+					row.child(cell(ProgressionText.NONE, gainWidth));
+				}
+				body.child(row);
+			}
+		}
+		if (!p.changes().isEmpty()) {
+			body.child(heading("Your numbers"));
+			for (ProgressionList.Change c : p.changes()) body.child(kv(c.name(), "§f" + c.from() + " to " + c.to()));
+		}
+		// a level alone is small, the whole way up too
+		if (p.max() > p.next()) {
+			body.child(heading("To " + p.max()));
+			body.child(kv("Cost", ProgressionText.powder(powder, p.toMaxCost()) + " " + ProgressionText.powderName(powder)));
+			body.child(kv("Adds / h", p.empty() ? ProgressionText.NONE : ProgressionText.gain(p.toMax())));
 		}
 		KeptScroll scroll = screen.scroll(Sizing.fill(100), Sizing.expand(), withGutter(body));
 		scroll.tag("progression panel");

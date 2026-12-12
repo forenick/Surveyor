@@ -25,6 +25,8 @@ public final class GearListing {
 		out.add(pages(gear, Gear.PETS, "Pets", "pets", now));
 		Map<String, Gear.Perk> perks = gear.perks(now);
 		out.add("§eHeart of the Mountain§7: " + (perks.isEmpty() ? "not opened" : perks.size() + " perks, " + unlocked(perks) + " unlocked"));
+		Gear.Trees trees = gear.trees(now);
+		if (trees.shaft() != null) out.add("§7  tree in shafts §f" + trees.shaft() + "§7, tunnels §f" + trees.tunnels());
 		Owned owned = Owned.of(upgrades, gear);
 		for (Place p : Place.values()) {
 			Map<String, Answer> all = owned.all(p, now);

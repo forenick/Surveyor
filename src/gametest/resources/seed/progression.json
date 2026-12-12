@@ -1653,5 +1653,86 @@
       "at": 4102444800000,
       "tier": 2
     }
+  },
+  "trees": {
+    "Heart of the Mountain 1": {
+      "shaft": 4102444800000,
+      "outside": 0,
+      "perks": {
+        "Mining Speed": {
+          "at": 4102444800000,
+          "level": 46,
+          "max": 50,
+          "enabled": true,
+          "next": 47
+        },
+        "Professional": {
+          "at": 4102444800000,
+          "level": 120,
+          "max": 140,
+          "enabled": true,
+          "next": 121
+        },
+        "Rags to Riches": {
+          "at": 4102444800000,
+          "level": 41,
+          "max": 50,
+          "enabled": true,
+          "next": 42
+        },
+        "Mining Master": {
+          "at": 4102444800000,
+          "level": 7,
+          "max": 10,
+          "enabled": true,
+          "next": 8
+        },
+        "Mining Fortune": {
+          "at": 4102444800000,
+          "level": 51,
+          "max": 0,
+          "enabled": true
+        },
+        "Gem Lover": {
+          "at": 4102444800000,
+          "level": 21,
+          "max": 0,
+          "enabled": true
+        }
+      }
+    },
+    "Heart of the Mountain 2": {
+      "shaft": 0,
+      "outside": 4102444800000,
+      "perks": {
+        "Fortunate Mineman": {
+          "at": 4102444800000,
+          "level": 40,
+          "max": 50,
+          "enabled": true,
+          "next": 41
+        },
+        "Surveyor": {
+          "at": 4102444800000,
+          "level": 15,
+          "max": 20,
+          "enabled": true,
+          "next": 16
+        },
+        "Eager Adventurer": {
+          "at": 4102444800000,
+          "level": 60,
+          "max": 100,
+          "enabled": true,
+          "next": 61
+        },
+        "Warm Heart": {
+          "at": 4102444800000,
+          "level": 50,
+          "max": 0,
+          "enabled": false
+        }
+      }
+    }
   }
 }

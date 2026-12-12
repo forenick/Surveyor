@@ -51,7 +51,7 @@ class OwnedTest {
 	}
 
 	// n-th screen whose title has this, from that log
-	private static JsonObject screen(String title, String log) {
+	static JsonObject screen(String title, String log) {
 		for (JsonObject e : fixtures()) {
 			if (e.get("type").getAsString().equals("screen") && TextPatterns.clean(e.get("title").getAsString()).equals(title)
 					&& e.get("_from").getAsString().startsWith(log)) {
@@ -82,12 +82,16 @@ class OwnedTest {
 	}
 
 	static List<String> feed(Gear gear, JsonObject screen, long now) {
+		return feed(gear, screen, null, now);
+	}
+
+	static List<String> feed(Gear gear, JsonObject screen, Place place, long now) {
 		List<GearText.Slot> slots = new ArrayList<>();
 		for (JsonElement e : screen.getAsJsonArray("slots")) {
 			JsonObject s = e.getAsJsonObject();
 			slots.add(slot(s, s.get("slot").getAsInt()));
 		}
-		return TEXT.screen(gear, screen.get("title").getAsString(), slots, now);
+		return TEXT.screen(gear, screen.get("title").getAsString(), slots, place, now);
 	}
 
 	private static GearText.Slot drill() {
@@ -368,8 +372,10 @@ class OwnedTest {
 	void hotmScreen() {
 		Gear gear = new Gear();
 		List<String> changed = feed(gear, screen("Heart of the Mountain", "2026-12-01"), NOW);
-		assertEquals(21, changed.size(), changed.toString());
+		// 21 perks + the tree (slice 7)
+		assertEquals(22, changed.size(), changed.toString());
 		assertTrue(changed.contains("hotm.Warm Heart"));
+		assertTrue(changed.contains("trees.crystaline"));
 		assertEquals("{\"level\":50,\"max\":0,\"enabled\":false}", gear.seenJson("hotm.Warm Heart").toString());
 		Gear.Perk crystalline = gear.perk("Crystalline", NOW);
 		assertEquals(51, crystalline.level());
@@ -379,6 +385,8 @@ class OwnedTest {
 		assertEquals(42, speedy.level());
 		assertEquals(50, speedy.max());
 		assertTrue(speedy.enabled());
+		// read w/ the omelette held: shown 42, its upgrade part buys 42, so his own is 41
+		assertEquals(42, speedy.next());
 		Gear.Perk warm = gear.perk("Warm Heart", NOW);
 		assertEquals(50, warm.level());
 		assertFalse(warm.enabled());
@@ -458,7 +466,8 @@ class OwnedTest {
 		has(back, "drill_lapidary", Place.SHAFT, 4);
 		has(back, "cut_loose", Place.SHAFT, 3);
 		assertEquals("Glacite Golem", back.activePet("shaft", NOW).name());
-		assertEquals(List.of("version", "slots", "pages", "perks", "active_pet", "marks"), List.copyOf(json.keySet()));
+		assertEquals(List.of("version", "slots", "pages", "perks", "active_pet", "marks", "trees"), List.copyOf(json.keySet()));
+		assertEquals("crystaline", back.trees(NOW).shaft());
 	}
 
 	// a newer version's key survives, after ours

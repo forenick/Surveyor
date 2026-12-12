@@ -169,7 +169,7 @@ class GoalTest {
 		assertFalse(back.toJson().has("goal"));
 	}
 
-	// slice 3 wrote this, w/o a goal
+	// slice 3 wrote this, w/o a goal (trees added for the slice 7 shots)
 	@Test
 	void olderFileLoadsAsNoGoal() throws IOException {
 		String raw = Files.readString(Path.of("src/gametest/resources/seed/progression.json"));

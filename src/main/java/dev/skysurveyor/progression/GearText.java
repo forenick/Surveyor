@@ -2,6 +2,7 @@ package dev.skysurveyor.progression;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -20,6 +21,7 @@ public final class GearText {
 	public static final List<String> ARMOR = List.of("helmet", "chestplate", "leggings", "boots");
 	public static final String MENU = "menu";
 	public static final String HOTM = "hotm";
+	public static final String TREES = "trees";
 
 	// custom = the items custom data as json, null = none
 	public record Slot(int index, String name, List<String> lore, JsonObject custom) {
@@ -39,8 +41,12 @@ public final class GearText {
 		}
 	}
 
-	// title legacy. empty = not a menu we read, or its contents arent in yet
 	public List<String> screen(Gear gear, String title, List<Slot> slots, long now) {
+		return screen(gear, title, slots, null, now);
+	}
+
+	// title legacy. place = where the menu was opened, null = neither. empty = not a menu we read, or its contents arent in yet
+	public List<String> screen(Gear gear, String title, List<Slot> slots, Owned.Place place, long now) {
 		String clean = TextPatterns.clean(title);
 		if (!patterns.matches("gear.equipment_screen", clean) && !patterns.matches("gear.pets_screen", clean)
 				&& !patterns.matches("gear.bag_screen", clean) && !patterns.matches("gear.bag_search", clean) && !patterns.matches("gear.hotm_screen", clean)) {
@@ -82,15 +88,33 @@ public final class GearText {
 			return changed;
 		}
 		// hotm: the menu scrolls, a perk counts once it was on screen
+		String tree = null;
+		Map<String, Gear.Perk> shown = new LinkedHashMap<>();
 		for (Slot s : slots) {
 			if (s.lore().isEmpty()) continue;
+			if (patterns.matches("gear.hotm_slot", TextPatterns.clean(s.name()).strip())) {
+				for (String line : s.lore()) {
+					Matcher t = patterns.match("gear.hotm_tree", TextPatterns.clean(line).strip());
+					if (t != null) tree = t.group("tree").strip();
+				}
+				continue;
+			}
 			Matcher level = patterns.match("gear.perk_level", TextPatterns.clean(s.lore().getFirst()));
 			if (level == null) continue;
 			boolean enabled = false;
 			boolean owned = false;
+			int next = 0;
+			boolean upgrade = false;
 			for (String line : s.lore()) {
 				String l = TextPatterns.clean(line);
-				if (patterns.matches("gear.perk_enabled", l) || patterns.matches("gear.perk_unlocked", l)) {
+				if (upgrade) {
+					Matcher m = patterns.match("gear.perk_level", l.strip());
+					if (m != null) next = (int) TextPatterns.number(m.group("level"));
+					upgrade = false;
+				}
+				if (patterns.matches("gear.perk_upgrade", l.strip())) {
+					upgrade = true;
+				} else if (patterns.matches("gear.perk_enabled", l) || patterns.matches("gear.perk_unlocked", l)) {
 					owned = true;
 					enabled = true;
 				} else if (patterns.matches("gear.perk_disabled", l)) {
@@ -102,8 +126,12 @@ public final class GearText {
 			int max = level.group("max") == null ? 0 : (int) TextPatterns.number(level.group("max"));
 			String name = TextPatterns.clean(s.name()).strip();
 			// locked shows "Level 1/45" too
-			if (gear.perk(name, owned ? n : 0, max, enabled, now)) changed.add(HOTM + "." + name);
+			Gear.Perk p = new Gear.Perk(now, owned ? n : 0, max, enabled, owned ? next : 0);
+			shown.put(name, p);
+			if (gear.perk(name, p)) changed.add(HOTM + "." + name);
 		}
+		// no tree slot = contents not all in, the flat set still has them
+		if (tree != null && !shown.isEmpty() && gear.tree(tree, place == Owned.Place.SHAFT, shown, now)) changed.add(TREES + "." + tree);
 		return changed;
 	}
 

@@ -218,3 +218,8 @@ gear.perk_enabled           ^ENABLED$
 gear.perk_disabled          ^DISABLED$
 # Core of the Mountain has no ENABLED line
 gear.perk_unlocked          ^UNLOCKED$
+# "=====[ UPGRADE ]=====", the next line is the level it buys: "Level 52/200" (logs 11-30, 12-01)
+gear.perk_upgrade           ^=====\[ UPGRADE \]=====$
+# slot 47, its lore says the tree on screen: "Current: crystaline" (379 menus, 11-21 to 12-07)
+gear.hotm_slot              ^Heart of the Mountain Slot$
+gear.hotm_tree              ^Current: (?<tree>.+)$

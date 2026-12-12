@@ -107,6 +107,24 @@ public final class Upgrades {
 			String source) {
 	}
 
+	// a hotm perk (design 8.3). level L = stats x L + first, first only from level 1. max = top level
+	// level L >= 2 costs floor((L + offset) ^ exponent) of the powder, level 1 a token. checked on 45 menu costs
+	public record Perk(String id, String name, String powder, int max, Map<String, Double> stats, Map<String, Double> first, double exponent, double offset,
+			String source) {
+		public Map<String, Double> at(int level) {
+			Map<String, Double> out = new LinkedHashMap<>();
+			if (level <= 0) return out;
+			stats.forEach((key, x) -> out.put(key, x * level));
+			first.forEach((key, x) -> out.merge(key, x, Double::sum));
+			return out;
+		}
+
+		// powder for that level
+		public double cost(int level) {
+			return Math.floor(Math.pow(level + offset, exponent));
+		}
+	}
+
 	// the games numbers the engine needs, w/ their source in the file. start = starting values
 	// boostItems = what of starts ability level nicks own gear adds (his blue cheese)
 	public record Game(double baseDrops, double pityFull, double[] boostX, double[] boostSeconds, StatMap.Context start, int boostItems) {
@@ -131,12 +149,16 @@ public final class Upgrades {
 	private final Map<String, Upgrade> byId = new LinkedHashMap<>();
 	private final List<LeftOut> leftOut;
 	private final List<Use> uses;
+	private final List<Perk> perks;
+	private final List<LeftOut> perksLeftOut;
 
-	private Upgrades(Game game, List<Upgrade> list, List<LeftOut> leftOut, List<Use> uses) {
+	private Upgrades(Game game, List<Upgrade> list, List<LeftOut> leftOut, List<Use> uses, List<Perk> perks, List<LeftOut> perksLeftOut) {
 		this.game = game;
 		this.list = List.copyOf(list);
 		this.leftOut = List.copyOf(leftOut);
 		this.uses = List.copyOf(uses);
+		this.perks = List.copyOf(perks);
+		this.perksLeftOut = List.copyOf(perksLeftOut);
 		for (Upgrade u : list) {
 			if (byId.put(u.id(), u) != null) throw new IllegalArgumentException("Upgrade twice: " + u.id());
 		}
@@ -176,9 +198,18 @@ public final class Upgrades {
 		return uses;
 	}
 
+	// hotm perks, not in list()
+	public List<Perk> perks() {
+		return perks;
+	}
+
+	public List<LeftOut> perksLeftOut() {
+		return perksLeftOut;
+	}
+
 	public static Upgrades parse(String json) {
 		JsonObject root = JsonParser.parseString(json).getAsJsonObject();
-		known(root, "_readme", "numbers", "upgrades", "left_out", "consumables");
+		known(root, "_readme", "numbers", "upgrades", "left_out", "consumables", "perks", "perks_left_out");
 		Game game = game(root.getAsJsonObject("numbers"));
 		List<Upgrade> list = new ArrayList<>();
 		for (JsonElement e : root.getAsJsonArray("upgrades")) list.add(upgrade(e.getAsJsonObject()));
@@ -193,7 +224,34 @@ public final class Upgrades {
 		if (root.has("consumables")) {
 			for (JsonElement e : root.getAsJsonArray("consumables")) uses.add(use(e.getAsJsonObject()));
 		}
-		return new Upgrades(game, list, left, uses);
+		List<Perk> perks = new ArrayList<>();
+		if (root.has("perks")) {
+			for (JsonElement e : root.getAsJsonArray("perks")) perks.add(perk(e.getAsJsonObject()));
+		}
+		List<LeftOut> perksLeft = new ArrayList<>();
+		if (root.has("perks_left_out")) {
+			for (JsonElement e : root.getAsJsonArray("perks_left_out")) {
+				JsonObject o = e.getAsJsonObject();
+				perksLeft.add(new LeftOut(o.get("id").getAsString(), o.get("why").getAsString()));
+			}
+		}
+		return new Upgrades(game, list, left, uses, perks, perksLeft);
+	}
+
+	private static Perk perk(JsonObject o) {
+		known(o, "id", "name", "powder", "max", "stats", "first", "cost", "source");
+		String id = o.get("id").getAsString();
+		try {
+			JsonObject cost = o.getAsJsonObject("cost");
+			known(cost, "exponent", "offset");
+			String powder = o.get("powder").getAsString();
+			if (!List.of("mithril", "gemstone", "glacite").contains(powder)) throw new IllegalArgumentException("unknown powder " + powder);
+			return new Perk(id, o.get("name").getAsString(), powder, o.get("max").getAsInt(), stats(o.getAsJsonObject("stats")),
+					o.has("first") ? stats(o.getAsJsonObject("first")) : Map.of(), cost.get("exponent").getAsDouble(), cost.get("offset").getAsDouble(),
+					o.get("source").getAsString());
+		} catch (RuntimeException e) {
+			throw new IllegalArgumentException("upgrades.json perk " + id + ": " + e.getMessage(), e);
+		}
 	}
 
 	private static Use use(JsonObject o) {

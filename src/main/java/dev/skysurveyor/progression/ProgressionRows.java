@@ -129,7 +129,7 @@ public final class ProgressionRows {
 
 	private record Snapshot(YourNumbers numbers, TunnelNumbers tunnel, String ability, Map<String, Double> gems, Upgrades all, Map<String, Owned.Answer> shaft,
 			Map<String, Owned.Answer> tunnels, Map<String, Owned.Base> base, Map<String, String> owned, PriceBook book, UpgradePrices.Side side,
-			Map<String, String> names, Map<String, String> tiers, Goal goal, Set<String> running) {
+			Map<String, String> names, Map<String, String> tiers, Goal goal, Set<String> running, Gear.Trees trees) {
 	}
 
 	// effects/Consumable ids w/ time left
@@ -160,7 +160,7 @@ public final class ProgressionRows {
 		}
 		return new Snapshot(numbers, tunnel, ability, gems, all, shaft, tunnels, base, seen, Surveyor.MONEY.book(),
 				side == MoneySettings.UpgradePrice.BUY_ORDER ? UpgradePrices.Side.BUY_ORDER : UpgradePrices.Side.INSTA_BUY,
-				Map.copyOf(Surveyor.MONEY.allItemIds()), Surveyor.MONEY.tiers(), goal, running);
+				Map.copyOf(Surveyor.MONEY.allItemIds()), Surveyor.MONEY.tiers(), goal, running, gear.trees(now));
 	}
 
 	// worker
@@ -176,7 +176,7 @@ public final class ProgressionRows {
 		// first name wins, bundled ones are in too
 		s.names().forEach((name, id) -> byId.putIfAbsent(id, name));
 		ProgressionList.Input in = new ProgressionList.Input(player, s.all(), s.shaft(), s.tunnels(), s.base(), prices, byId::get, s.tiers()::get,
-				s.owned(), s.goal(), s.running());
+				s.owned(), s.goal(), s.running(), s.trees());
 		return ProgressionList.build(in);
 	}
 

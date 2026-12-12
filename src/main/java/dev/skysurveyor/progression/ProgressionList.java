@@ -28,9 +28,16 @@ public final class ProgressionList {
 	// what the build reads. shaft + tunnels = Owned answers per upgrade id, base = whats where it goes (shaft side)
 	// names: item id -> name, rarities: item id -> COMMON .. DIVINE, owned: upgrade id -> item id seen there
 	// goal null = none, its row shows the goal's tier. running = effects/Consumable ids the timers run now
+	// trees = hotm trees per place for the powder list, NONE = menu never read
 	public record Input(Valued.Player player, Upgrades all, Map<String, Owned.Answer> shaft, Map<String, Owned.Answer> tunnels,
 			Map<String, Owned.Base> base, UpgradePrices prices, Function<String, String> names, Function<String, String> rarities,
-			Map<String, String> owned, Goal goal, Set<String> running) {
+			Map<String, String> owned, Goal goal, Set<String> running, Gear.Trees trees) {
+		public Input(Valued.Player player, Upgrades all, Map<String, Owned.Answer> shaft, Map<String, Owned.Answer> tunnels,
+				Map<String, Owned.Base> base, UpgradePrices prices, Function<String, String> names, Function<String, String> rarities,
+				Map<String, String> owned, Goal goal, Set<String> running) {
+			this(player, all, shaft, tunnels, base, prices, names, rarities, owned, goal, running, Gear.Trees.NONE);
+		}
+
 		public Input(Valued.Player player, Upgrades all, Map<String, Owned.Answer> shaft, Map<String, Owned.Answer> tunnels,
 				Map<String, Owned.Base> base, UpgradePrices prices, Function<String, String> names, Function<String, String> rarities,
 				Map<String, String> owned, Goal goal) {
@@ -102,10 +109,18 @@ public final class ProgressionList {
 	}
 
 	// leftOut = upgrade ids w/ something there the file has no stats for
-	// uses = consumables, the most net / h first
+	// uses = consumables, the most net / h first. perks = hotm, the most per 1M powder first. perksSeen = the menu was read
 	public record Result(double now, List<Row> list, List<Row> notWorth, List<Row> noPrice, List<Plain> notSeen, List<Plain> owned,
-			List<Chip> chips, List<String> leftOut, boolean prices, List<UseRow> uses) {
-		public static final Result EMPTY = new Result(0, List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), false, List.of());
+			List<Chip> chips, List<String> leftOut, boolean prices, List<UseRow> uses, List<PowderList.PerkRow> perks, boolean perksSeen) {
+		public static final Result EMPTY = new Result(0, List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), false, List.of(),
+				List.of(), true);
+
+		public PowderList.PerkRow perk(String id) {
+			for (PowderList.PerkRow p : perks) {
+				if (p.id().equals(id)) return p;
+			}
+			return null;
+		}
 
 		public UseRow use(String id) {
 			for (UseRow u : uses) {
@@ -183,7 +198,8 @@ public final class ProgressionList {
 		notWorth.sort(Comparator.comparingDouble((Row r) -> r.valued().gain()).reversed());
 		if (list.size() >= 2) list.set(0, same(list.get(0), list.get(1)));
 		return new Result(in.player().leaving(), List.copyOf(list), List.copyOf(notWorth), List.copyOf(noPrice), List.copyOf(notSeen),
-				List.copyOf(owned), chips(in.player(), list), List.copyOf(leftOut), !in.prices().isEmpty(), uses(in));
+				List.copyOf(owned), chips(in.player(), list), List.copyOf(leftOut), !in.prices().isEmpty(), uses(in),
+				PowderList.build(in.player(), in.all(), in.trees()), in.trees().shaft() != null);
 	}
 
 	// consumables, the most net / h first. no price = left out, a cost / h w/o one would be wrong
@@ -399,6 +415,10 @@ public final class ProgressionList {
 		if (u.source().equals("GUESS") || u.source().equals("MEMORY")) return "Rests on a guessed number";
 		if (u.swap()) return "Assumes you swap drills";
 		if (!u.partly().isEmpty()) return "Some of its stats aren't counted";
+		return why(step);
+	}
+
+	static String why(Map<String, Double> step) {
 		for (String key : step.keySet()) {
 			if (Upgrades.name(key).equals("gemstone_spread")) return "Gemstone Spread: 1 point taken as 1% more blocks";
 		}

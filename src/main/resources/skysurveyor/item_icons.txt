@@ -103,6 +103,7 @@ Filet O* Fortune         = minecraft:cooked_cod
 Cold Resistance *Potion  = minecraft:splash_potion
 *Century Cake*           = minecraft:cake
 Epoch Cake *             = minecraft:cake
+Heart of the Mountain perk = minecraft:emerald  # the hotm menu's icon for a perk u can level (logs 11-30, 12-01)
 Enchanted Redstone       = minecraft:redstone
 Enchanted Glowstone      = minecraft:glowstone
 Enchanted Gunpowder      = minecraft:gunpowder

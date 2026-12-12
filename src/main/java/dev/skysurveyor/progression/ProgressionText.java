@@ -44,7 +44,24 @@ public final class ProgressionText {
 	private static final Map<String, String> RARITY = Map.of("COMMON", "§f", "UNCOMMON", "§a", "RARE", "§9", "EPIC", "§5", "LEGENDARY", "§6", "MYTHIC",
 			"§d", "DIVINE", "§b", "SPECIAL", "§c", "VERY_SPECIAL", "§c");
 
+	// the games powder colours, menu cost lines (logs 11-21 to 12-07: 249 mithril §2, 515 gemstone §d, 564 glacite §b)
+	private static final Map<String, String> POWDER = Map.of("mithril", "§2", "gemstone", "§d", "glacite", "§b");
+
 	private ProgressionText() {
+	}
+
+	public static String powderColour(String powder) {
+		return POWDER.getOrDefault(powder, "§f");
+	}
+
+	// 81, 5.7k, 170k, 1.2M in the powders colour
+	public static String powder(String powder, double amount) {
+		return powderColour(powder) + (amount < 999.5 ? Long.toString(Math.round(amount)) : two(amount));
+	}
+
+	// mithril -> Mithril Powder
+	public static String powderName(String powder) {
+		return Character.toUpperCase(powder.charAt(0)) + powder.substring(1) + " Powder";
 	}
 
 	// 2 digits: 2.3M, 610k, 7k, 0.8k
@@ -152,5 +169,10 @@ public final class ProgressionText {
 	// a chips name, in its first stats colour
 	public static String chipColour(ProgressionList.Chip chip) {
 		return statColour(chip.stats().getFirst());
+	}
+
+	// the game's default tree name, cut at scale 4 otherwise
+	public static String tree(String name) {
+		return name.startsWith("Heart of the Mountain") ? "HOTM" + name.substring("Heart of the Mountain".length()) : name;
 	}
 }
