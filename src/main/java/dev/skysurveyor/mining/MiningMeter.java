@@ -11,6 +11,7 @@ import java.util.TreeMap;
 
 import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.ShaftEvent.AbilityExpired;
+import dev.skysurveyor.detection.ShaftEvent.ColdChanged;
 import dev.skysurveyor.detection.ShaftEvent.PickaxeAbility;
 
 // measured, never from mining speed (tab list off for gems)
@@ -25,8 +26,8 @@ public final class MiningMeter {
 	// game min, research/11 s8
 	static final int MIN_TICKS = 4;
 
-	// clean = no pause till it went
-	private record Break(long at, String block, int ticks, boolean clean, boolean boost, int spread) {
+	// clean = no pause till it went. cold -1 = no cold line yet
+	private record Break(long at, String block, int ticks, boolean clean, boolean boost, int spread, int cold) {
 	}
 
 	private record Span(long from, long to) {
@@ -43,6 +44,8 @@ public final class MiningMeter {
 	private final List<Span> pauses = new ArrayList<>();
 	private long boostSince = -1;
 	private long lastHitAt = -1;
+	// scoreboard cold w/o the minus, -1 = none since the world change
+	private int cold = -1;
 
 	// no expired msg after a warp (3/3 recs)
 	public void onWorldChange() {
@@ -51,6 +54,7 @@ public final class MiningMeter {
 		pauses.clear();
 		boostSince = -1;
 		lastHitAt = -1;
+		cold = -1;
 	}
 
 	public void onEvent(ShaftEvent event, long now) {
@@ -64,6 +68,8 @@ public final class MiningMeter {
 				endBoost(now);
 				boostSince = -1;
 			}
+			// scoreboard says -12
+			case ColdChanged changed -> cold = Math.abs(changed.cold());
 			default -> {
 			}
 		}
@@ -100,7 +106,7 @@ public final class MiningMeter {
 
 	// ticks = 1st hit to gone
 	public void onBreak(long now, String block, int ticks, boolean clean, int spread) {
-		breaks.add(new Break(now, block, Math.max(0, ticks), clean, boosting(), Math.max(0, spread)));
+		breaks.add(new Break(now, block, Math.max(0, ticks), clean, boosting(), Math.max(0, spread), cold));
 	}
 
 	// gem = block + pane (rec 7)
@@ -138,11 +144,17 @@ public final class MiningMeter {
 		double boostTicks = 0;
 		int normal = 0;
 		int boosted = 0;
+		long coldSum = 0;
+		int withCold = 0;
 		for (Break b : breaks) {
 			// main block only, hard stone was 5,400 in 1 shaft (rec 8)
 			if (b.at() < start || !sameKind(b.block(), main)) continue;
 			blocks++;
 			spread += b.spread();
+			if (b.cold() >= 0) {
+				coldSum += b.cold();
+				withCold++;
+			}
 			double time = times.computeIfAbsent(new Kind(b.block(), b.boost()), kind -> breakTime(kind, from));
 			if (b.boost()) {
 				boostTicks += time;
@@ -158,7 +170,7 @@ public final class MiningMeter {
 				? times.computeIfAbsent(mainNormal, kind -> breakTime(kind, from)) : null;
 		return new MiningStats(Math.max(0, now - start), start - entered, blocks, spread, main,
 				normal == 0 ? null : normalTicks / normal, boosted == 0 ? null : boostTicks / boosted, boostMillis(start, now),
-				total(pauses, openPause, start, now), blockTicks, boosted);
+				total(pauses, openPause, start, now), blockTicks, boosted, withCold == 0 ? null : (double) coldSum / withCold);
 	}
 
 	// [from, to)

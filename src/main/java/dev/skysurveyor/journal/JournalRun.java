@@ -10,6 +10,7 @@ import java.util.function.ToLongFunction;
 import com.google.gson.JsonObject;
 
 import dev.skysurveyor.calc.Fiesta;
+import dev.skysurveyor.calc.GameData;
 import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.mining.MiningMeter;
@@ -71,7 +72,8 @@ public final class JournalRun {
 	public JournalRun(TextPatterns patterns, BooleanSupplier inMiningArea, BooleanSupplier inShaft, Pricer pricer, Output output,
 			Supplier<TrackingTimes> times) {
 		journal = new Journal(patterns, inMiningArea, this::onEntry, () -> times.get().sessionGapMillis());
-		outside = new OutsideMining(patterns, inMiningArea, journal::activeSession, this::onMining);
+		GameData data = GameData.defaults();
+		outside = new OutsideMining(patterns, inMiningArea, journal::activeSession, this::onMining, block -> data.gemOfBlock(block) != null);
 		stash = new Stash(patterns, inMiningArea, journal::activeSession, this::onStash);
 		breaks = new Breaks(inMiningArea, journal::activeSession, this::onBreak, () -> times.get().breakMillis());
 		pauses = new Pauses(inMiningArea, journal::activeSession, this::onBreak, () -> times.get().pauseMillis());
@@ -128,7 +130,9 @@ public final class JournalRun {
 	}
 
 	public void onBlockBreak(String block, int ticks, boolean clean, List<String> gone, long now) {
-		meter.onBreak(now, block, ticks, clean, MiningMeter.spread(block, gone));
+		int spread = MiningMeter.spread(block, gone);
+		Guard.run("outside mining block break", () -> outside.onBlockBreak(block, spread));
+		meter.onBreak(now, block, ticks, clean, spread);
 	}
 
 	// every tick, so a slow block isnt a pause
