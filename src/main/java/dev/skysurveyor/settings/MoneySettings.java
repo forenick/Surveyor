@@ -6,12 +6,13 @@ import dev.skysurveyor.money.ItemRules;
 
 // "money" in config.json, names never rename (docs/money-design.md)
 // flaskPrice + coldPotionPrice 0.30.0-alpha.6 to alpha.16, left in old files unread
-// itemRules last key, null = none (0.31), only written w/ a rule
+// itemRules null = none (0.31), only written w/ a rule. rareDrops last key, null = at avg (0.32)
 public record MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarTax, OldShafts oldShafts, Crystals crystals,
-		Boolean ironman, MetalTier metalTier, OwnMetal ownMetal, ItemRules itemRules) {
+		Boolean ironman, MetalTier metalTier, OwnMetal ownMetal, ItemRules itemRules, RareDrops rareDrops) {
 	// nick 11-12, tax is his own rate. metal ones nick 11-14
+	// rare drops at avg nick 12-13
 	public static final MoneySettings DEFAULTS = new MoneySettings(SellPrice.INSTA_SELL, GemTier.FLAWLESS, 1.125,
-			OldShafts.THAT_DAY, Crystals.PERFECT_MINUS_FLAWLESS, false, MetalTier.ENCHANTED, OwnMetal.INSTA_BUY);
+			OldShafts.THAT_DAY, Crystals.PERFECT_MINUS_FLAWLESS, false, MetalTier.ENCHANTED, OwnMetal.INSTA_BUY, null, RareDrops.AT_AVG);
 
 	// empty = null, so no rules equals an old file
 	public MoneySettings {
@@ -21,6 +22,11 @@ public record MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarT
 	public MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarTax, OldShafts oldShafts, Crystals crystals, Boolean ironman,
 			MetalTier metalTier, OwnMetal ownMetal) {
 		this(sellPrice, gemTier, bazaarTax, oldShafts, crystals, ironman, metalTier, ownMetal, null);
+	}
+
+	public MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarTax, OldShafts oldShafts, Crystals crystals, Boolean ironman,
+			MetalTier metalTier, OwnMetal ownMetal, ItemRules itemRules) {
+		this(sellPrice, gemTier, bazaarTax, oldShafts, crystals, ironman, metalTier, ownMetal, itemRules, null);
 	}
 
 	public enum SellPrice {
@@ -71,6 +77,14 @@ public record MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarT
 		}
 	}
 
+	// corpse rows under 0.35% a roll, in coins / h only (design 0.32 s4)
+	public enum RareDrops {
+		@SerializedName("at_avg")
+		AT_AVG,
+		@SerializedName("as_dropped")
+		AS_DROPPED
+	}
+
 	// tungsten + umber keys, campfires and consumables
 	public enum OwnMetal {
 		@SerializedName("insta_buy")
@@ -87,43 +101,56 @@ public record MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarT
 		return new MoneySettings(sellPrice == null ? DEFAULTS.sellPrice : sellPrice, gemTier == null ? DEFAULTS.gemTier : gemTier,
 				tax, oldShafts == null ? DEFAULTS.oldShafts : oldShafts, crystals == null ? DEFAULTS.crystals : crystals,
 				ironman == null ? DEFAULTS.ironman : ironman, metalTier == null ? DEFAULTS.metalTier : metalTier,
-				ownMetal == null ? DEFAULTS.ownMetal : ownMetal, itemRules);
+				ownMetal == null ? DEFAULTS.ownMetal : ownMetal, itemRules, rareDropsUsed());
 	}
 
 	public MoneySettings withSellPrice(SellPrice value) {
-		return new MoneySettings(value, gemTier, bazaarTax, oldShafts, crystals, ironman, metalTier, ownMetal, itemRules);
+		return new MoneySettings(value, gemTier, bazaarTax, oldShafts, crystals, ironman, metalTier, ownMetal, itemRules, rareDrops);
 	}
 
 	public MoneySettings withBazaarTax(double value) {
-		return new MoneySettings(sellPrice, gemTier, value, oldShafts, crystals, ironman, metalTier, ownMetal, itemRules);
+		return new MoneySettings(sellPrice, gemTier, value, oldShafts, crystals, ironman, metalTier, ownMetal, itemRules, rareDrops);
 	}
 
 	public MoneySettings withOldShafts(OldShafts value) {
-		return new MoneySettings(sellPrice, gemTier, bazaarTax, value, crystals, ironman, metalTier, ownMetal, itemRules);
+		return new MoneySettings(sellPrice, gemTier, bazaarTax, value, crystals, ironman, metalTier, ownMetal, itemRules, rareDrops);
 	}
 
 	public MoneySettings withGemTier(GemTier tier) {
-		return new MoneySettings(sellPrice, tier, bazaarTax, oldShafts, crystals, ironman, metalTier, ownMetal, itemRules);
+		return new MoneySettings(sellPrice, tier, bazaarTax, oldShafts, crystals, ironman, metalTier, ownMetal, itemRules, rareDrops);
 	}
 
 	public MoneySettings withCrystals(Crystals value) {
-		return new MoneySettings(sellPrice, gemTier, bazaarTax, oldShafts, value, ironman, metalTier, ownMetal, itemRules);
+		return new MoneySettings(sellPrice, gemTier, bazaarTax, oldShafts, value, ironman, metalTier, ownMetal, itemRules, rareDrops);
 	}
 
 	public MoneySettings withIronman(boolean value) {
-		return new MoneySettings(sellPrice, gemTier, bazaarTax, oldShafts, crystals, value, metalTier, ownMetal, itemRules);
+		return new MoneySettings(sellPrice, gemTier, bazaarTax, oldShafts, crystals, value, metalTier, ownMetal, itemRules, rareDrops);
 	}
 
 	public MoneySettings withMetalTier(MetalTier value) {
-		return new MoneySettings(sellPrice, gemTier, bazaarTax, oldShafts, crystals, ironman, value, ownMetal, itemRules);
+		return new MoneySettings(sellPrice, gemTier, bazaarTax, oldShafts, crystals, ironman, value, ownMetal, itemRules, rareDrops);
 	}
 
 	public MoneySettings withOwnMetal(OwnMetal value) {
-		return new MoneySettings(sellPrice, gemTier, bazaarTax, oldShafts, crystals, ironman, metalTier, value, itemRules);
+		return new MoneySettings(sellPrice, gemTier, bazaarTax, oldShafts, crystals, ironman, metalTier, value, itemRules, rareDrops);
 	}
 
 	public MoneySettings withItemRules(ItemRules value) {
-		return new MoneySettings(sellPrice, gemTier, bazaarTax, oldShafts, crystals, ironman, metalTier, ownMetal, value);
+		return new MoneySettings(sellPrice, gemTier, bazaarTax, oldShafts, crystals, ironman, metalTier, ownMetal, value, rareDrops);
+	}
+
+	public MoneySettings withRareDrops(RareDrops value) {
+		return new MoneySettings(sellPrice, gemTier, bazaarTax, oldShafts, crystals, ironman, metalTier, ownMetal, itemRules, value);
+	}
+
+	// never null
+	public RareDrops rareDropsUsed() {
+		return rareDrops == null ? RareDrops.AT_AVG : rareDrops;
+	}
+
+	public boolean rareAtAvg() {
+		return rareDropsUsed() == RareDrops.AT_AVG;
 	}
 
 	// never null

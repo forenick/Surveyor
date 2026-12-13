@@ -109,7 +109,14 @@ public final class SessionMoney {
 	// breaks incl the one going on. breakAfter = the setting. inside = net of the shaft ur in, null = none
 	public Worth live(long start, List<JournalEntry> saved, List<MiningEntry> mining, List<BreakEntry> breaks, long breakAfter, long now,
 			Double inside) {
-		return span(start, saved, saved, mining, breaks, breakAfter, now, inside).plusSpent(spend.coins(start));
+		return live(start, saved, mining, breaks, breakAfter, now, inside, null);
+	}
+
+	// insideRare = rare drops of the shaft ur in, null = none
+	public Worth live(long start, List<JournalEntry> saved, List<MiningEntry> mining, List<BreakEntry> breaks, long breakAfter, long now,
+			Double inside, RareDrops insideRare) {
+		Worth worth = span(start, saved, saved, mining, breaks, breakAfter, now, inside).plusSpent(spend.coins(start));
+		return insideRare == null || inside == null ? worth : worth.withRare(insideRare);
 	}
 
 	// shafts in the money, f.e. whose lines a drops line shows
@@ -206,6 +213,7 @@ public final class SessionMoney {
 
 	private Worth coins(List<JournalEntry> shafts, List<MiningEntry> mining, Double inside, long rate, long money) {
 		Double coins = null;
+		RareDrops rare = null;
 		int counted = 0;
 		int valued = 0;
 		int out = 0;
@@ -219,10 +227,12 @@ public final class SessionMoney {
 			if (net == null) continue;
 			valued++;
 			coins = MoneyStats.plus(coins, net);
+			RareDrops one = valuer.rare(entry);
+			if (one != null) rare = one.plus(rare);
 		}
 		Double outside = null;
 		for (MiningEntry entry : mining) outside = MoneyStats.plus(outside, valuer.total(entry));
-		return new Worth(coins, outside, inside, counted, valued, out, rate, money);
+		return new Worth(coins, outside, inside, counted, valued, out, rate, money, null, rare);
 	}
 
 	// last activity, mining after the last shaft counts

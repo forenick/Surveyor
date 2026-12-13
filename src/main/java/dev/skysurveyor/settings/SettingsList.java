@@ -20,6 +20,7 @@ import dev.skysurveyor.settings.MoneySettings.GemTier;
 import dev.skysurveyor.settings.MoneySettings.MetalTier;
 import dev.skysurveyor.settings.MoneySettings.OldShafts;
 import dev.skysurveyor.settings.MoneySettings.OwnMetal;
+import dev.skysurveyor.settings.MoneySettings.RareDrops;
 import dev.skysurveyor.settings.MoneySettings.SellPrice;
 import dev.skysurveyor.settings.Setting.Action;
 import dev.skysurveyor.settings.Setting.Choice;
@@ -173,6 +174,11 @@ public final class SettingsList {
 									new Option<>(OwnMetal.DONT_COUNT, "Don't count",
 											"They cost nothing.")),
 									s -> s.money().ownMetal(), (s, v) -> s.withMoney(s.money().withOwnMetal(v)), IRONMAN))),
+					new Section("Corpses", List.of(
+							new Choice<>("Rare corpse drops in Coins / h", "Skeleton Keys and other rare loot.", List.of(
+									new Option<>(RareDrops.AT_AVG, "At their avg", "Each corpse counts its average rare loot."),
+									new Option<>(RareDrops.AS_DROPPED, "As dropped", "What each corpse really dropped.")),
+									s -> s.money().rareDropsUsed(), (s, v) -> s.withMoney(s.money().withRareDrops(v))))),
 					new Section("Old shafts", List.of(
 							new Choice<>("Prices for old shafts",
 									"Which prices your past shafts count at.", List.of(

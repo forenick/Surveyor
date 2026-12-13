@@ -20,6 +20,12 @@ public interface Valuer {
 		return MoneyStats.net(value(entry));
 	}
 
+	// rare corpse drops, null = as dropped or none
+	default RareDrops rare(JournalEntry entry) {
+		ShaftValue value = value(entry);
+		return value == null ? null : value.rare();
+	}
+
 	default Double total(MiningEntry entry) {
 		List<ShaftValue.Line> lines = lines(entry);
 		return lines == null ? null : MiningValue.total(lines);
@@ -51,6 +57,10 @@ public interface Valuer {
 
 	// nets only: a worth yes, a breakdown no
 	static Valuer ofNets(Function<JournalEntry, Double> nets, Function<MiningEntry, Double> totals) {
+		return ofNets(nets, entry -> null, totals);
+	}
+
+	static Valuer ofNets(Function<JournalEntry, Double> nets, Function<JournalEntry, RareDrops> rares, Function<MiningEntry, Double> totals) {
 		return new Valuer() {
 			@Override
 			public ShaftValue value(JournalEntry entry) {
@@ -65,6 +75,11 @@ public interface Valuer {
 			@Override
 			public Double net(JournalEntry entry) {
 				return nets.apply(entry);
+			}
+
+			@Override
+			public RareDrops rare(JournalEntry entry) {
+				return rares.apply(entry);
 			}
 
 			@Override

@@ -13,8 +13,11 @@ public final class ChartTips {
 	private ChartTips() {
 	}
 
-	// coins null = no prices, perHour null = under rate min
-	public record SessionCoins(Double coins, Double perHour) {
+	// coins null = no prices, perHour null = under rate min. rateCoins = coins w/ rare drops at avg
+	public record SessionCoins(Double coins, Double perHour, Double rateCoins) {
+		public SessionCoins(Double coins, Double perHour) {
+			this(coins, perHour, coins);
+		}
 	}
 
 	// avg of every timed shaft, not of session avgs
@@ -57,13 +60,15 @@ public final class ChartTips {
 	public static List<String> coins(List<SessionCoins> oldestFirst, long totalMillis) {
 		List<String> lines = new ArrayList<>();
 		double total = 0;
+		double rateTotal = 0;
 		boolean priced = false;
 		for (SessionCoins session : oldestFirst) {
 			if (session.coins() == null) continue;
 			total += session.coins();
+			rateTotal += session.rateCoins() == null ? session.coins() : session.rateCoins();
 			priced = true;
 		}
-		Double average = priced ? JournalStats.perHour(total, totalMillis) : null;
+		Double average = priced ? JournalStats.perHour(rateTotal, totalMillis) : null;
 		List<SessionCoins> rated = oldestFirst.stream().filter(s -> s.perHour() != null).toList();
 		if (average == null || rated.isEmpty()) return lines;
 		lines.add("§fAvg coins / h " + CoinBreakdown.coins(average));

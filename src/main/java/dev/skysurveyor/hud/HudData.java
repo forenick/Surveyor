@@ -37,6 +37,7 @@ import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.PersonalBests;
 import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.money.DropList;
+import dev.skysurveyor.money.RareDrops;
 import dev.skysurveyor.money.SessionMoney;
 import dev.skysurveyor.money.Worth;
 import dev.skysurveyor.util.Format;
@@ -416,7 +417,13 @@ public final class HudData {
 		// withShaft = saved sessions in allTime, for their consumables
 		public static Money live(SessionMoney money, Long start, List<JournalEntry> saved, List<MiningEntry> mining, List<BreakEntry> breaks,
 				long breakAfter, long now, Double inside, Double shaft, Worth allTime, Set<Long> withShaft) {
-			Worth session = money.live(start == null ? now : start, saved, mining, breaks, breakAfter, now, inside);
+			return live(money, start, saved, mining, breaks, breakAfter, now, inside, null, shaft, allTime, withShaft);
+		}
+
+		// insideRare = rare corpse drops of the shaft ur in, null = none
+		public static Money live(SessionMoney money, Long start, List<JournalEntry> saved, List<MiningEntry> mining, List<BreakEntry> breaks,
+				long breakAfter, long now, Double inside, RareDrops insideRare, Double shaft, Worth allTime, Set<Long> withShaft) {
+			Worth session = money.live(start == null ? now : start, saved, mining, breaks, breakAfter, now, inside, insideRare);
 			return new Money(shaft, session, money.allTime(allTime, withShaft, start, saved, mining, inside));
 		}
 	}

@@ -202,6 +202,7 @@ public class ScreenShots implements FabricClientGameTest {
 				if (wants("journal")) {
 					overviewExtras(context, biggest);
 					sessionExtras(context, biggest);
+					rareDropShot(context);
 				}
 				if (wants("stats")) statsExtras(context);
 				if (wants("settings")) {
@@ -1217,6 +1218,21 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(5);
 	}
 
+	// 0.32 rare corpse drops at avg: the seeds session w/ the biggest rare drop (4.0M dropped, expected-money-avg.txt)
+	private static void rareDropShot(ClientGameTestContext context) {
+		context.setScreen(JournalScreen::new);
+		context.waitTicks(20);
+		context.runOnClient(mc -> {
+			List<SessionSummary> all = JournalStats.sessions(Surveyor.JOURNAL.entries(), Surveyor.JOURNAL.mining(0), Surveyor.JOURNAL.breaks());
+			((JournalScreen) mc.gui.screen()).openSession(all.stream().filter(s -> s.id() == 1794776185033L).findFirst().orElseThrow());
+		});
+		context.waitTicks(10);
+		hover(context, label("Coins / h"), "card Coins / h line");
+		shot(context, "session-rare-drops-tip-scale2");
+		parkCursor(context);
+		context.setScreen(() -> null);
+	}
+
 	private static void sessionExtras(ClientGameTestContext context, String biggest) {
 		context.setScreen(JournalScreen::new);
 		context.waitTicks(20);
@@ -1846,6 +1862,13 @@ public class ScreenShots implements FabricClientGameTest {
 		hover(context, label("Metal tier"), "Metal tier row");
 		shot(context, "settings-metal-plate-scale2");
 		parkCursor(context);
+		// 0.32 rare corpse drops
+		reveal(context, label("Rare corpse drops in Coins / h"), "Rare drops row");
+		openDrop(context, "Rare corpse drops in Coins / h");
+		hover(context, inList("As dropped"), "As dropped option");
+		shot(context, "settings-rare-drops-scale2");
+		click(context, label("Ironman"), "outside the list");
+		context.waitTicks(5);
 		reveal(context, label("Ironman"), "Ironman row");
 		hover(context, first(Switch.class), "Ironman switch");
 		shot(context, "settings-toggle-tip-scale2");

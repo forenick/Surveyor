@@ -393,7 +393,7 @@ public final class LiveHud {
 				metalTier)
 				.lastShaft(lastEntry, ShaftNames.defaults())
 				.money(HudData.Money.live(money.sessionMoney(), session == null ? null : session.id(), sessionEntries, sessionMining, breaks,
-						breakAfter, now, shaft != null ? shaftCoins : null, shaftCoins, coins.worth(), coins.withShaft()))
+						breakAfter, now, shaft != null ? shaftCoins : null, live == null ? null : live.rare(), shaftCoins, coins.worth(), coins.withShaft()))
 				.extra(extra(session, shaft, now, changes, wantPbs, metalTier, breaks))
 				.paused(journal.paused(now))
 				.onBreak(journal.onBreak(now))

@@ -38,6 +38,12 @@ public final class CoinBreakdown {
 	}
 
 	// beforeOutside = has sessions from before outside coins were saved
+	// coins / h hover line, null = as dropped or nothing rare (design 0.32 s4)
+	public static String rare(RareDrops rare) {
+		if (rare == null || Math.round(rare.avg()) == 0 && Math.round(rare.dropped()) == 0) return null;
+		return "§7Rare drops at avg §6+" + Coins.format(rare.avg()) + " §8(dropped " + Coins.format(rare.dropped()) + ")";
+	}
+
 	public static List<String> detailed(MoneyStats money, Double perHour, long timeMillis, boolean beforeOutside, Double tax,
 			int maxHeight) {
 		return fit(MOST_ITEMS, maxHeight, items -> detailedWith(money, perHour, timeMillis, beforeOutside, tax, items));

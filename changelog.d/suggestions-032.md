@@ -1,2 +1,3 @@
 - Ironman counts consumables at their market price
 - Metal tier Plate: mined Umber and Tungsten count as plates
+- Rare corpse drops count at their average in Coins / h, or as dropped

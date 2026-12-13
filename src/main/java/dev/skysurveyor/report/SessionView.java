@@ -21,6 +21,7 @@ import dev.skysurveyor.mining.Efficiency;
 import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.MoneyStats;
+import dev.skysurveyor.money.RareDrops;
 import dev.skysurveyor.money.SessionMoney;
 import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.money.Spend;
@@ -80,6 +81,12 @@ public final class SessionView {
 			sums.addProperty("excluded", out);
 			sums.addProperty("moneyMillis", worth.moneyMillis());
 		}
+		// only at avg, older reports diff clean + ReportAgain reads those as dropped
+		RareDrops rare = worth.rare();
+		if (rare != null) {
+			sums.addProperty("rareAvg", rare.avg());
+			sums.addProperty("rareDropped", rare.dropped());
+		}
 		view.add("session", sums);
 
 		List<String> lines = new ArrayList<>();
@@ -87,6 +94,7 @@ public final class SessionView {
 		lines.add("Shafts: " + session.shafts() + ", mined " + mined + ", skipped " + (session.shafts() - mined));
 		lines.add("Coins: " + coins(coins) + " (shafts " + coins(shaftCoins) + ", outside " + coins(outsideCoins) + ")");
 		lines.add("Coins / h: " + coins(perHour) + ", shafts / h: " + (session.shaftsPerHour() == null ? "-" : Format.decimal(session.shaftsPerHour())));
+		if (rare != null) lines.add("Rare corpse drops at avg: " + coins(rare.avg()) + " (dropped " + coins(rare.dropped()) + ")");
 		if (out > 0) {
 			lines.add("Excluded from the money: " + out + (out == 1 ? " shaft, " : " shafts, ") + Format.duration(worth.excludedMillis()) + " inside taken off Coins / h");
 		}

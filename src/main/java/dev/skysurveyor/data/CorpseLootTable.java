@@ -1,4 +1,4 @@
-package dev.skysurveyor.calc;
+package dev.skysurveyor.data;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -10,6 +10,10 @@ import dev.skysurveyor.util.Resources;
 
 // corpse_loot.txt, avg drops (research/16)
 public final class CorpseLootTable {
+	// display choice: under 0.35% a roll = rare (design 0.32 s4 lists, flawless at 25 of 6,640 = 0.38% stays common)
+	static final double RARE_SHARE = 0.0035;
+
+	// weight -1 = the wiki doesnt know (?)
 	public record Row(String id, int amount, int weight, String name) {
 	}
 
@@ -18,8 +22,35 @@ public final class CorpseLootTable {
 			return (leastRolls + mostRolls) / 2.0;
 		}
 
+		// rows w/o a weight left out
 		public int totalWeight() {
-			return rows.stream().mapToInt(Row::weight).sum();
+			return rows.stream().mapToInt(Row::weight).filter(w -> w > 0).sum();
+		}
+
+		// no weight = rare, 0 at avg
+		public boolean rare(Row row) {
+			return row.weight() < 0 || row.weight() < RARE_SHARE * totalWeight();
+		}
+
+		public List<Row> rareRows() {
+			return rows.stream().filter(this::rare).toList();
+		}
+
+		// chat merges an item over rolls. every row of it rare = rare, mixed (lapis handles) = at least the smallest rare amount
+		public boolean rareDrop(String id, long count) {
+			boolean any = false;
+			boolean common = false;
+			int least = Integer.MAX_VALUE;
+			for (Row row : rows) {
+				if (!row.id().equals(id)) continue;
+				if (rare(row)) {
+					any = true;
+					least = Math.min(least, row.amount());
+				} else {
+					common = true;
+				}
+			}
+			return any && (!common || count >= least);
 		}
 	}
 
@@ -59,8 +90,9 @@ public final class CorpseLootTable {
 				rolls.put(key[1], new int[] {Integer.parseInt(parts[0]), Integer.parseInt(parts[1])});
 			} else if (key[0].equals("loot")) {
 				String[] parts = value.split(",", 4);
+				String weight = parts[2].strip();
 				rows.computeIfAbsent(key[1], k -> new ArrayList<>()).add(new Row(parts[0].strip(), Integer.parseInt(parts[1].strip()),
-						Integer.parseInt(parts[2].strip()), parts[3].strip()));
+						weight.equals("?") ? -1 : Integer.parseInt(weight), parts[3].strip()));
 			}
 		}
 		Map<String, Table> tables = new HashMap<>();
@@ -76,6 +108,8 @@ public final class CorpseLootTable {
 	public Table of(String corpseType) {
 		return switch (corpseType) {
 			case "Umber", "Tungsten" -> tables.get("umber_tungsten");
+			case "Lapis" -> tables.get("lapis");
+			case "Vanguard" -> tables.get("vanguard");
 			default -> null;
 		};
 	}
@@ -85,6 +119,7 @@ public final class CorpseLootTable {
 		double sum = 0;
 		List<String> unpriced = new ArrayList<>();
 		for (Row row : table.rows()) {
+			if (row.weight() <= 0) continue;
 			Double each = price.apply(row);
 			if (each == null) {
 				if (!unpriced.contains(row.name())) unpriced.add(row.name());
