@@ -1869,6 +1869,11 @@ public class ScreenShots implements FabricClientGameTest {
 		shot(context, "settings-rare-drops-scale2");
 		click(context, label("Ironman"), "outside the list");
 		context.waitTicks(5);
+		// 0.32 vanguard sales row
+		reveal(context, label("Vanguard sales"), "Vanguard sales row");
+		hover(context, label("Vanguard sales"), "Vanguard sales row");
+		shot(context, "settings-vanguard-sales-scale2");
+		parkCursor(context);
 		reveal(context, label("Ironman"), "Ironman row");
 		hover(context, first(Switch.class), "Ironman switch");
 		shot(context, "settings-toggle-tip-scale2");

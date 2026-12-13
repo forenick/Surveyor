@@ -142,7 +142,7 @@ public final class LiveReport {
 			sections.add(new Section("Shafts, as shown", shown.shafts()));
 			PriceBook book = Surveyor.MONEY.book();
 			parts.addAll(ReportParts.session(session, shown, new ReportParts.Prices(Surveyor.MONEY::recording,
-					book.bazaarAt(), book.binsAt(), book.isEmpty()), excluded, Surveyor.MONEY.uses(session.id()), scrub));
+					book.bazaarAt(), book.binsAt(), book.isEmpty()), excluded, Surveyor.MONEY.uses(session.id()), Surveyor.MONEY.sales(session.id()), scrub));
 		}
 		sections.add(new Section("Marks", marks(session)));
 		sections.add(new Section("Calculator, as shown",

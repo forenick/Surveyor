@@ -1683,6 +1683,11 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 					outside.margins(Insets.left(INDENT));
 					detail.child(outside);
 				}
+				if (worth.sold() != null && Math.round(worth.sold()) != 0) {
+					FlowLayout sold = cardRow(CoinBreakdown.SALES, coinText(worth.sold()));
+					sold.margins(Insets.left(INDENT));
+					detail.child(sold);
+				}
 				if (worth.spent() != null && Math.round(worth.spent()) != 0) {
 					FlowLayout spent = cardRow("Consumables", coinText(worth.spent()));
 					spent.margins(Insets.left(INDENT));

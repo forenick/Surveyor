@@ -1,3 +1,4 @@
 - Ironman counts consumables at their market price
 - Metal tier Plate: mined Umber and Tungsten count as plates
 - Rare corpse drops count at their average in Coins / h, or as dropped
+- Vanguard sales: coins from trades a few minutes after a Vanguard shaft count as session coins

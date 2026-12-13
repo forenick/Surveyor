@@ -9,26 +9,39 @@ import dev.skysurveyor.journal.JournalStats;
 // rateMillis = w/o breaks + pauses, moneyMillis = w/o excluded time inside too
 // spent = own consumables, negative. null = none or no price
 // rare = rare corpse drops of the valued shafts, coins / h only (design 0.32 s4). null = as dropped or none
+// sold = vanguard sales, session coins not shaft coins (design 0.32 s5). null = none
 public record Worth(Double shafts, Double outside, Double inside, int counted, int valued, int excluded, long rateMillis,
-		long moneyMillis, Double spent, RareDrops rare) {
-	public static final Worth NONE = new Worth(null, null, null, 0, 0, 0, 0, 0, null, null);
+		long moneyMillis, Double spent, RareDrops rare, Double sold) {
+	public static final Worth NONE = new Worth(null, null, null, 0, 0, 0, 0, 0, null, null, null);
 
 	public Worth(Double shafts, Double outside, Double inside, int counted, int valued, int excluded, long rateMillis, long moneyMillis) {
-		this(shafts, outside, inside, counted, valued, excluded, rateMillis, moneyMillis, null, null);
+		this(shafts, outside, inside, counted, valued, excluded, rateMillis, moneyMillis, null, null, null);
+	}
+
+	public Worth(Double shafts, Double outside, Double inside, int counted, int valued, int excluded, long rateMillis, long moneyMillis,
+			Double spent, RareDrops rare) {
+		this(shafts, outside, inside, counted, valued, excluded, rateMillis, moneyMillis, spent, rare, null);
 	}
 
 	public Double coins() {
-		return MoneyStats.plus(MoneyStats.plus(MoneyStats.plus(shafts, outside), inside), spent);
+		return MoneyStats.plus(MoneyStats.plus(MoneyStats.plus(MoneyStats.plus(shafts, outside), inside), spent), sold);
 	}
 
 	public Worth plusSpent(Double more) {
-		return more == null ? this : new Worth(shafts, outside, inside, counted, valued, excluded, rateMillis, moneyMillis, MoneyStats.plus(spent, more), rare);
+		return more == null ? this
+				: new Worth(shafts, outside, inside, counted, valued, excluded, rateMillis, moneyMillis, MoneyStats.plus(spent, more), rare, sold);
+	}
+
+	public Worth plusSold(Double more) {
+		return more == null ? this
+				: new Worth(shafts, outside, inside, counted, valued, excluded, rateMillis, moneyMillis, spent, rare, MoneyStats.plus(sold, more));
 	}
 
 	// + more rare drops, f.e. the shaft ur in
 	public Worth withRare(RareDrops more) {
 		return more == null ? this
-				: new Worth(shafts, outside, inside, counted, valued, excluded, rateMillis, moneyMillis, spent, rare == null ? more : rare.plus(more));
+				: new Worth(shafts, outside, inside, counted, valued, excluded, rateMillis, moneyMillis, spent, rare == null ? more : rare.plus(more),
+						sold);
 	}
 
 	// coins w/ rare drops at avg, what coins / h divides. = coins as dropped
@@ -67,6 +80,7 @@ public record Worth(Double shafts, Double outside, Double inside, int counted, i
 	public Worth plus(Worth other) {
 		return new Worth(MoneyStats.plus(shafts, other.shafts), MoneyStats.plus(outside, other.outside), MoneyStats.plus(inside, other.inside),
 				counted + other.counted, valued + other.valued, excluded + other.excluded, rateMillis + other.rateMillis,
-				moneyMillis + other.moneyMillis, MoneyStats.plus(spent, other.spent), rare == null ? other.rare : rare.plus(other.rare));
+				moneyMillis + other.moneyMillis, MoneyStats.plus(spent, other.spent), rare == null ? other.rare : rare.plus(other.rare),
+				MoneyStats.plus(sold, other.sold));
 	}
 }

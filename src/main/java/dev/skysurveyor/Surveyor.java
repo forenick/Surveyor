@@ -3,6 +3,7 @@ package dev.skysurveyor;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -29,9 +30,16 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.component.ItemLore;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -73,6 +81,7 @@ import dev.skysurveyor.mining.BlockWatch;
 import dev.skysurveyor.mining.LivePityStall;
 import dev.skysurveyor.mining.LiveSwapDrill;
 import dev.skysurveyor.money.LiveMoney;
+import dev.skysurveyor.money.VanguardSales;
 import dev.skysurveyor.portal.LivePortal;
 import dev.skysurveyor.recorder.AutoRecorder;
 import dev.skysurveyor.recorder.MarkKey;
@@ -89,6 +98,7 @@ import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.sound.LiveSounds;
 import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.Guard;
+import dev.skysurveyor.util.TextUtil;
 
 /**
  This is my first real Java project i'll make public. The code is probably ass in some places.
@@ -184,6 +194,7 @@ public class Surveyor implements ClientModInitializer {
 	// event log, client thread
 	private static Screen lastLogged;
 	private static Long loggedSession;
+	private static int tradeTicks;
 
 	@Override
 	public void onInitializeClient() {
@@ -260,6 +271,10 @@ public class Surveyor implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("consumables tick",
 				() -> MONEY.tickConsumables(runningSession(System.currentTimeMillis()), c -> EFFECTS.left(c) != null)));
 		EFFECTS.onUsed(use -> Guard.run("consumable used", () -> MONEY.used(use.consumable(), use.at(), use.splash(), runningSession(use.at()))));
+		// vanguard sales, reads chat + the trade menu only
+		LIVE_JOURNAL.addEntryListener(entry -> Guard.run("vanguard shaft", () -> MONEY.onShaftLeft(entry)));
+		TRACKER.addChatListener(legacy -> Guard.run("vanguard trade chat", () -> MONEY.onTradeChat(legacy, System.currentTimeMillis())));
+		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("vanguard trade menu", () -> tradeMenu(client)));
 		HudRenderer.look(LOOKS);
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath(MOD_ID, "hud"),
 				(graphics, delta) -> Guard.run("hud render", () -> HUD.render(graphics, delta)));
@@ -508,6 +523,22 @@ public class Surveyor implements ClientModInitializer {
 	}
 
 	// base camp spawn, not in a shaft
+	// every 5 ticks like the recorder, the menu waits for both to confirm anyway
+	private static void tradeMenu(Minecraft client) {
+		if (++tradeTicks % 5 != 0 || !(client.gui.screen() instanceof AbstractContainerScreen<?> shown) || shown instanceof InventoryScreen
+				|| shown instanceof CreativeModeInventoryScreen) {
+			return;
+		}
+		List<VanguardSales.Item> items = new ArrayList<>();
+		for (Slot slot : shown.getMenu().slots) {
+			if (slot.container instanceof Inventory || slot.getItem().isEmpty()) continue;
+			ItemLore lore = slot.getItem().get(DataComponents.LORE);
+			List<String> lines = lore == null ? List.of() : lore.lines().stream().map(TextUtil::toLegacy).toList();
+			items.add(new VanguardSales.Item(slot.index, TextUtil.toLegacy(slot.getItem().getHoverName()), lines));
+		}
+		MONEY.onTradeMenu(TextUtil.toLegacy(shown.getTitle()), items);
+	}
+
 	private static boolean atSpawn(Minecraft client) {
 		if (client.player == null || !SETTINGS.get().journal().pauseAtSpawn()) return false;
 		if (!TRACKER.inMiningArea() || TRACKER.currentShaft() != null) return false;

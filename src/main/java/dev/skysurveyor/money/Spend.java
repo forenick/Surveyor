@@ -11,8 +11,9 @@ import dev.skysurveyor.effects.Consumable;
 import dev.skysurveyor.settings.MoneySettings;
 
 // what own consumables cost, by session (design 0.30 s5). immutable, any thread
+// + vanguard sales (design 0.32 s5), so every place that takes this gets them too
 public final class Spend {
-	public static final Spend NONE = new Spend(Map.of());
+	public static final Spend NONE = new Spend(Map.of(), Sales.NONE);
 
 	// coins = cost, negative. null = no price
 	public record Use(long at, Consumable consumable, Double coins) {
@@ -23,9 +24,19 @@ public final class Spend {
 	}
 
 	private final Map<Long, List<Use>> bySession;
+	private final Sales sales;
 
-	private Spend(Map<Long, List<Use>> bySession) {
+	private Spend(Map<Long, List<Use>> bySession, Sales sales) {
 		this.bySession = bySession;
+		this.sales = sales;
+	}
+
+	public Spend withSales(Sales more) {
+		return more == sales ? this : new Spend(bySession, more);
+	}
+
+	public Sales sales() {
+		return sales;
 	}
 
 	// prices null = none yet, saved ones still count
@@ -39,9 +50,10 @@ public final class Spend {
 			bySession.computeIfAbsent(use.session(), id -> new ArrayList<>()).add(new Use(use.at(), consumable, each == null ? null : 0.0 - each));
 		}
 		bySession.replaceAll((id, list) -> List.copyOf(list));
-		return new Spend(Map.copyOf(bySession));
+		return new Spend(Map.copyOf(bySession), Sales.NONE);
 	}
 
+	// consumables only
 	public boolean isEmpty() {
 		return bySession.isEmpty();
 	}

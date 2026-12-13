@@ -24,6 +24,8 @@ import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.ItemIds;
 import dev.skysurveyor.money.ItemPrice;
 import dev.skysurveyor.money.PriceRules;
+import dev.skysurveyor.money.Sale;
+import dev.skysurveyor.money.Sales;
 import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.money.Spend;
 import dev.skysurveyor.money.Valuation;
@@ -65,7 +67,9 @@ public final class ReportAgain {
 		Valuation valuation = saved.valuation();
 		// no part = none used, or a report from before 0.30.0
 		List<ConsumableUse> consumables = lines(report.parts().getOrDefault("consumables", ""), ConsumableUse.class);
-		Spend spend = Spend.of(consumables, settings.money(), valuation.today());
+		// no part = none sold, or a report from before 0.32
+		List<Sale> sales = lines(report.parts().getOrDefault("sales", ""), Sale.class);
+		Spend spend = Spend.of(consumables, settings.money(), valuation.today()).withSales(Sales.of(sales, settings.money()));
 		// their own break after, missing in reports b4 0.30.0-alpha.5 = default
 		List<SessionSummary> sessions = JournalStats.sessions(entries, mining, breaks, settings.journal().tracking().breakMillis());
 		long id = shown.getAsJsonObject("session").get("id").getAsLong();
