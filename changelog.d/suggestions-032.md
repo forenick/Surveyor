@@ -1,0 +1,1 @@
+- Ironman counts consumables at their market price

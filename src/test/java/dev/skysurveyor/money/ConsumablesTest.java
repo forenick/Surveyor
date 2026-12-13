@@ -146,12 +146,12 @@ class ConsumablesTest {
 	}
 
 	@Test
-	void ironmanAtNpcSellElseZero() {
+	void ironmanAtMarketPrice() {
 		MoneySettings ironman = MoneySettings.DEFAULTS.withIronman(true).withOwnMetal(OwnMetal.DONT_COUNT);
 		Spend spend = spend(ironman, use(START + 1000, Consumable.PRISTINE_POTATO, 240_000.0, START),
-				use(START + 2000, Consumable.FILET_O_FORTUNE, 155_000.0, START));
-		assertEquals(List.of(new Spend.Use(START + 1000, Consumable.PRISTINE_POTATO, -20_000.0), new Spend.Use(START + 2000, Consumable.FILET_O_FORTUNE, 0.0)),
-				spend.uses(START));
+				use(START + 2000, Consumable.FILET_O_FORTUNE, null, START));
+		assertEquals(List.of(new Spend.Use(START + 1000, Consumable.PRISTINE_POTATO, -240_000.0),
+				new Spend.Use(START + 2000, Consumable.FILET_O_FORTUNE, -154_687.0)), spend.uses(START));
 	}
 
 	@Test

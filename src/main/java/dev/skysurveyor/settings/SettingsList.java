@@ -390,7 +390,7 @@ public final class SettingsList {
 	public static String info(Setting setting) {
 		return switch (setting.name()) {
 			case "Ironman" -> "Gems count as Fine, metal as Tungsten or Umber. Items with no NPC price show no coins. Keys and "
-					+ "campfires cost nothing, consumables their NPC price.";
+					+ "campfires cost nothing, consumables their market price.";
 			case "Gemstone Crystals" -> "They can't be sold.";
 			case "Metal tier" -> "Metal from corpses keeps its own price.";
 			case COSTS -> "A potato, Filet, potion or Flask you use costs the session it's used in, at its price then. Crafted: a "

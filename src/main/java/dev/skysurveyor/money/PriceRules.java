@@ -174,12 +174,8 @@ public record PriceRules(ShaftValue.Prices prices, MoneySettings settings, ItemI
 	}
 
 	// one own use (design 0.30 s5). saved = market price then, prices null = none yet
-	// ironman: npc sell, 0 if none. null = no price
+	// ironman too, market price (0.32 s3). null = no price
 	public static Double consumable(Consumable consumable, Double saved, boolean splash, MoneySettings settings, ShaftValue.Prices prices) {
-		if (settings.isIronman()) {
-			ItemPrice price = prices == null || consumable.priceId() == null ? null : prices.get(consumable.priceId());
-			return price == null || price.npcSell() == null ? 0.0 : price.npcSell();
-		}
 		Double today = prices == null ? null : market(consumable, splash, prices);
 		return settings.oldShafts() == OldShafts.TODAY && today != null || saved == null ? today : saved;
 	}
