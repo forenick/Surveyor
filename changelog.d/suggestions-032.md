@@ -1,1 +1,2 @@
 - Ironman counts consumables at their market price
+- Metal tier Plate: mined Umber and Tungsten count as plates

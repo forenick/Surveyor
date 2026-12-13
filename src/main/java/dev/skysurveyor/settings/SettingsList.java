@@ -162,7 +162,8 @@ public final class SettingsList {
 							new Choice<>("Metal tier", "What mined Tungsten and Umber count as.", List.of(
 											new Option<>(MetalTier.ENCHANTED, "Enchanted", "160 count as 1 Enchanted."),
 											new Option<>(MetalTier.RAW, "Tungsten or Umber", "As you mined it."),
-											new Option<>(MetalTier.REFINED, "Refined", "160 Enchanted count as 1 Refined.")),
+											new Option<>(MetalTier.REFINED, "Refined", "160 Enchanted count as 1 Refined."),
+											new Option<>(MetalTier.PLATE, "Plate", "640 Enchanted + 1 Amalgamation count as 1 Plate.")),
 									s -> s.money().metalTier(), (s, v) -> s.withMoney(s.money().withMetalTier(v)), IRONMAN))),
 					new Section("Costs", List.of(
 							new Choice<>(COSTS, "Where their price comes from.", List.of(

@@ -131,7 +131,7 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses) {
 			int tier = settings.metalTierUsed().tier();
 			String name = ladder.name(tier, null);
 			Double perRaw = v.metalPerRaw(ladder);
-			lines.add(!v.counts(Part.MINED_METAL, v.ruleKey(name)) ? Line.notCounted(Part.MINED_METAL, name, metal.in(tier))
+			lines.add(!v.counts(Part.MINED_METAL, ItemRules.metal(metal.metal())) ? Line.notCounted(Part.MINED_METAL, name, metal.in(tier))
 					: new Line(Part.MINED_METAL, name, metal.in(tier), perRaw == null ? null : perRaw * metal.in(MetalYield.RAW)));
 		} else if (metal != null) {
 			metal.items().forEach((item, count) -> lines.add(line(v, Part.MINED_METAL, item, count)));
@@ -211,6 +211,8 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses) {
 				for (int tier = 0; tier < ladder.tiers(); tier++) {
 					String id = ids.id(ladder.name(tier, null));
 					if (id != null) used.add(id);
+					String bought = ladder.bought(tier) == null ? null : ids.id(ladder.bought(tier));
+					if (bought != null) used.add(bought);
 				}
 			}
 		});

@@ -54,14 +54,17 @@ public record MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarT
 		ZERO
 	}
 
-	// ladder tier = MetalYield.RAW, ENCHANTED, REFINED
+	// ladder tier = MetalYield.RAW, ENCHANTED, REFINED, PLATE
 	public enum MetalTier {
 		@SerializedName("raw")
 		RAW,
 		@SerializedName("enchanted")
 		ENCHANTED,
 		@SerializedName("refined")
-		REFINED;
+		REFINED,
+		// 0.32, older jars read it as null = enchanted
+		@SerializedName("plate")
+		PLATE;
 
 		public int tier() {
 			return ordinal();

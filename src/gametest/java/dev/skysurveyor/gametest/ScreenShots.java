@@ -1836,6 +1836,17 @@ public class ScreenShots implements FabricClientGameTest {
 		// outside click only closes
 		click(context, label("Ironman"), "outside the list");
 		context.waitTicks(5);
+		// 0.32 plate tier
+		reveal(context, label("Metal tier"), "Metal tier row");
+		openDrop(context, "Metal tier");
+		hover(context, inList("Plate"), "Plate option");
+		shot(context, "settings-metal-tier-scale2");
+		click(context, inList("Plate"), "Plate option");
+		context.waitTicks(10);
+		hover(context, label("Metal tier"), "Metal tier row");
+		shot(context, "settings-metal-plate-scale2");
+		parkCursor(context);
+		reveal(context, label("Ironman"), "Ironman row");
 		hover(context, first(Switch.class), "Ironman switch");
 		shot(context, "settings-toggle-tip-scale2");
 		// on: selling, gems and metal dim

@@ -13,6 +13,8 @@ public record MetalYield(String metal, long raw, long enchanted, long refined) {
 	public static final int RAW = 0;
 	public static final int ENCHANTED = 1;
 	public static final int REFINED = 2;
+	// bought step, never mined or saved
+	public static final int PLATE = 3;
 
 	// tungsten + umber same ratios
 	public static double rawPer(int tier) {
@@ -76,7 +78,7 @@ public record MetalYield(String metal, long raw, long enchanted, long refined) {
 	// f.e. "301.3 Enchanted", "48,531 Tungsten"
 	public String shortText(int tier) {
 		if (ladder() == null || tier == RAW) return amount(RAW) + " " + metal;
-		return amount(tier) + (tier == ENCHANTED ? " Enchanted" : " Refined");
+		return amount(tier) + (tier == ENCHANTED ? " Enchanted" : tier == REFINED ? " Refined" : " Plate");
 	}
 
 	// f.e. "301.3". null ladder = raw count

@@ -79,12 +79,17 @@ public record PriceRules(ShaftValue.Prices prices, MoneySettings settings, ItemI
 	}
 
 	// mined metal only, corpse metal keeps its own price. 0 = not counted
+	// plate: minus its bought input at insta-buy, no tax (design 0.32 s6)
 	public Double metalPerRaw(Ladder ladder) {
 		String key = ItemRules.metal(ladder.name(MetalYield.RAW, null));
 		if (!counts(Part.MINED_METAL, key)) return 0.0;
 		int tier = settings.metalTierUsed().tier();
 		Double price = sell(ids.id(ladder.name(tier, null)), pick(Part.MINED_METAL, key));
-		return price == null ? null : price / ladder.base(tier);
+		String bought = ladder.bought(tier);
+		if (price == null || bought == null) return price == null ? null : price / ladder.base(tier);
+		String id = ids.id(bought);
+		Double input = id == null ? null : market(prices.get(id));
+		return input == null ? null : (price - input) / ladder.base(tier);
 	}
 
 	private Double crystal(String gem, Sell pick) {

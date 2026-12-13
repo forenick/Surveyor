@@ -693,6 +693,26 @@ class OldConfigTest {
 		assertTrue(Files.readString(file).contains("\"flaskPrice\": 120000.0"), "old key kept");
 	}
 
+	// "plate" since 0.32. an older jar reads a tier it doesnt know as null = enchanted, same as "copper" here,
+	// and a money save there keeps the key (ConfigFile unchanged since)
+	@Test
+	void metalTierFromANewerJar(@TempDir Path tmp) throws Exception {
+		Path file = tmp.resolve("config.json");
+		Files.writeString(file, "{\n  \"money\": {\n    \"metalTier\": \"copper\"\n  }\n}");
+		ConfigFile config = new ConfigFile(tmp);
+		config.reloadIfChanged();
+		MoneySettings money = config.get().money();
+		assertEquals(MoneySettings.MetalTier.ENCHANTED, money.metalTier());
+		config.save(ConfigSection.MONEY, money, money.withBazaarTax(1.25));
+		assertTrue(Files.readString(file).contains("\"metalTier\": \"copper\""), "newer tier kept");
+
+		Files.writeString(file, "{\n  \"money\": {\n    \"metalTier\": \"plate\"\n  }\n}");
+		ConfigFile plate = new ConfigFile(tmp);
+		plate.reloadIfChanged();
+		assertEquals(MoneySettings.MetalTier.PLATE, plate.get().money().metalTier());
+		assertEquals(MoneySettings.MetalTier.RAW, plate.get().money().withIronman(true).metalTierUsed());
+	}
+
 	// mining as 0.28.4-alpha.2 wrote it, no deployableAlert yet
 	@Test
 	void miningWithoutDeployableAlert(@TempDir Path tmp) throws Exception {
