@@ -35,18 +35,22 @@ public final class LivePortal {
 	// fake portal in the panel: ahead + to the left, so its line runs across the free view
 	private static final double PREVIEW_AHEAD = 6;
 	private static final double PREVIEW_LEFT = 4;
+	private static final long PREVIEW_COOLDOWN = 12_000;
 	// font px around the label text
 	private static final int BACK_PAD = 2;
 
 	private final PortalStands stands = new PortalStands(TextPatterns.defaults());
 	private final Supplier<PortalSettings> settings;
+	// ms, null = none running
+	private final Supplier<Long> cooldownLeft;
 	// fake portal while the panel is open, null = none
 	private Portal preview;
 	private Supplier<PortalSettings> previewLook;
 	private int ticks;
 
-	public LivePortal(Supplier<PortalSettings> settings) {
+	public LivePortal(Supplier<PortalSettings> settings, Supplier<Long> cooldownLeft) {
 		this.settings = settings;
+		this.cooldownLeft = cooldownLeft;
 	}
 
 	// every named stand the client has, any distance
@@ -157,7 +161,9 @@ public final class LivePortal {
 		// preview counts down over and over
 		Long despawn = portal == preview ? PortalStands.LIFE_MILLIS - (now - portal.since()) % PortalStands.LIFE_MILLIS
 				: stands.left(portal, ownName(), now);
-		String text = PortalLabel.text(s.labelText(), distance, portal.owner(), now - portal.since(), despawn);
+		// preview loops a 12 s one, else the real one
+		Long cooldown = portal == preview ? PREVIEW_COOLDOWN - (now - portal.since()) % PREVIEW_COOLDOWN : cooldownLeft.get();
+		String text = PortalLabel.text(s.labelText(), distance, portal.owner(), now - portal.since(), despawn, cooldown);
 		if (text.isBlank()) return;
 		Vec3 at = new Vec3(portal.x() + 0.5, portal.y() + PortalBox.HEIGHT + PortalBox.LABEL_ABOVE, portal.z() + 0.5);
 		Vec3 eye = camera.position();

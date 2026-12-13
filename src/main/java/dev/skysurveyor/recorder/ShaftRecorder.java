@@ -313,6 +313,23 @@ public final class ShaftRecorder {
 		write(json);
 	}
 
+	// a click on Enter Mineshaft. since = ms from the last shaft entry, null = none seen. since 0.32
+	public void onEnterClick(Long since, boolean blocked) {
+		if (writer == null) return;
+		JsonObject json = event("enter_click");
+		if (since != null) json.addProperty("since", since);
+		if (blocked) json.addProperty("blocked", true);
+		write(json);
+	}
+
+	// an Enter click w/ no Queuing line after it, so the real cooldown is longer. since 0.32
+	public void onEntryFailed(long since) {
+		if (writer == null) return;
+		JsonObject json = event("entry_failed");
+		json.addProperty("since", since);
+		write(json);
+	}
+
 	// /sv debug reload mid recording, empty = built-in only
 	public void onPatterns(List<String> overrides) {
 		if (writer == null) return;

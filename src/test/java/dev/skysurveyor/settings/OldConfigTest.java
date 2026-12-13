@@ -335,7 +335,7 @@ class OldConfigTest {
 		assertFalse(summary.has("style"));
 	}
 
-	// a new install's file. auto-record on + 7 days since 0.28.0 (reports). 0.22.0-alpha.15 first start, key order + layout. new at the end: metalTier 0.23.0, ownMetal 0.24.0, charts 0.24.0-alpha.12, dev 0.26.0-alpha.3, entryTitle alpha.23, waypoints alpha.24, statsRange 0.27.0-alpha.39, pauseAtSpawn 0.28.0-alpha.7, effectAlert 0.28.4-alpha.2, deployableAlert alpha.3, holdBoostAlert 0.29.0-alpha.2, sounds alpha.3, readyTitle alpha.11, looks 0.29.0-christmas.1, groupNotMined 0.30.0-alpha.3, swapDrillAlert + swapDrillCold + sounds swapDrill 0.30.0-alpha.4, pauseSeconds + breakSeconds + sessionMinutes 0.30.0-alpha.5, flaskPrice + coldPotionPrice 0.30.0-alpha.6 to alpha.16, entryTitle showIn 0.30.0-alpha.8, portal lineFrom + hideAfter out 0.30.0-alpha.11, waypoints corpse + corpseColor 0.30.0-alpha.13, rareDrops + vanguardSales + vanguardMinutes 0.32
+	// a new install's file. auto-record on + 7 days since 0.28.0 (reports). 0.22.0-alpha.15 first start, key order + layout. new at the end: metalTier 0.23.0, ownMetal 0.24.0, charts 0.24.0-alpha.12, dev 0.26.0-alpha.3, entryTitle alpha.23, waypoints alpha.24, statsRange 0.27.0-alpha.39, pauseAtSpawn 0.28.0-alpha.7, effectAlert 0.28.4-alpha.2, deployableAlert alpha.3, holdBoostAlert 0.29.0-alpha.2, sounds alpha.3, readyTitle alpha.11, looks 0.29.0-christmas.1, groupNotMined 0.30.0-alpha.3, swapDrillAlert + swapDrillCold + sounds swapDrill 0.30.0-alpha.4, pauseSeconds + breakSeconds + sessionMinutes 0.30.0-alpha.5, flaskPrice + coldPotionPrice 0.30.0-alpha.6 to alpha.16, entryTitle showIn 0.30.0-alpha.8, portal lineFrom + hideAfter out 0.30.0-alpha.11, waypoints corpse + corpseColor 0.30.0-alpha.13, rareDrops + vanguardSales + vanguardMinutes 0.32, cooldownAlert + cooldownSeconds + blockEarlyEntry + sounds cooldown 0.32
 	@Test
 	void newFileLooksTheSame(@TempDir Path tmp) throws Exception {
 		new ConfigFile(tmp).reloadIfChanged();
@@ -401,7 +401,10 @@ class OldConfigTest {
 				    "holdBoostAlert": true,
 				    "readyTitle": true,
 				    "swapDrillAlert": false,
-				    "swapDrillCold": 50
+				    "swapDrillCold": 50,
+				    "cooldownAlert": true,
+				    "cooldownSeconds": 30,
+				    "blockEarlyEntry": false
 				  },
 				  "sounds": {
 				    "ready": "pling",
@@ -415,7 +418,9 @@ class OldConfigTest {
 				    "deployable": "bass",
 				    "deployableVolume": 80,
 				    "swapDrill": "pling",
-				    "swapDrillVolume": 80
+				    "swapDrillVolume": 80,
+				    "cooldown": "pling",
+				    "cooldownVolume": 80
 				  },
 				  "looks": {
 				    "look": "auto",
@@ -659,6 +664,27 @@ class OldConfigTest {
 		reloaded.reloadIfChanged();
 		assertFalse(reloaded.get().mining().isReadyAlert(), "ready sound kept");
 		assertFalse(reloaded.get().mining().isPityAlert());
+	}
+
+	// mining as 0.31 wrote it, no cooldown keys yet
+	@Test
+	void miningWithoutCooldown(@TempDir Path tmp) throws Exception {
+		Path file = tmp.resolve("config.json");
+		Files.writeString(file, "{\n  \"mining\": {\n    \"swapDrillAlert\": true,\n    \"swapDrillCold\": 35\n  }\n}");
+		ConfigFile config = new ConfigFile(tmp);
+		config.reloadIfChanged();
+		MiningSettings mining = config.get().mining();
+		assertTrue(mining.isCooldownAlert());
+		assertEquals(30, mining.cooldownSeconds());
+		assertFalse(mining.isBlockEarlyEntry());
+		config.save(ConfigSection.MINING, mining, mining.withBlockEarlyEntry(true).withCooldownSeconds(40));
+		ConfigFile reloaded = new ConfigFile(tmp);
+		reloaded.reloadIfChanged();
+		assertEquals(35, reloaded.get().mining().swapDrillCold(), "old keys kept");
+		assertTrue(reloaded.get().mining().isBlockEarlyEntry());
+		assertEquals(40, reloaded.get().mining().cooldownSeconds());
+		JsonObject saved = JsonParser.parseString(Files.readString(file)).getAsJsonObject().getAsJsonObject("mining");
+		assertFalse(saved.has("cooldownAlert"), "only changed keys written");
 	}
 
 	// mining as 0.29.0 wrote it, no swap drill keys yet

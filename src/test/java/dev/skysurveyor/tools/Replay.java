@@ -84,6 +84,7 @@ public final class Replay {
 	private long abilityReady = -1;
 	private DeployableReplay deployables;
 	private PortalReplay portals;
+	private CooldownReplay cooldown;
 
 	private Replay(boolean raw, boolean cold) {
 		this.raw = raw;
@@ -142,6 +143,7 @@ public final class Replay {
 		abilityLines = records.stream().anyMatch(record -> RecordingReplay.type(record).equals("ability_widget"));
 		deployables = new DeployableReplay(records, this::line);
 		portals = new PortalReplay(this::line);
+		cooldown = new CooldownReplay(this::line, portals::ownUp);
 		feed = new Feed(RecordingReplay.patterns(records), this::onEvent, new Printer());
 		// every drop = used, so flaskMillis isnt in the live check
 		feed.flask(() -> {
@@ -177,6 +179,7 @@ public final class Replay {
 			feedAbility(record, type);
 			deployables.feed(record, type, now, tracker.current() != null);
 			portals.feed(record, type, now);
+			cooldown.feed(record, type, now);
 		}
 		flushPristine();
 		printMiningTotals();
@@ -221,6 +224,7 @@ public final class Replay {
 
 	private void print(ShaftEvent event) {
 		portals.onEvent(event, now);
+		cooldown.onEvent(event, now);
 		if (event instanceof ShaftEntered) {
 			shaftEnteredAt = now;
 			if (ability.onShaftEntered(now)) line("ability alert: dropped, shaft entry");

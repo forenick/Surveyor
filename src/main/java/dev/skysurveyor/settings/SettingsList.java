@@ -6,6 +6,7 @@ import java.util.Locale;
 
 import dev.skysurveyor.calc.GameData;
 import dev.skysurveyor.calc.NumberId;
+import dev.skysurveyor.mining.EntryCooldown;
 import dev.skysurveyor.settings.BadgeSettings.Placement;
 import dev.skysurveyor.settings.CalculatorSettings.KeyLoot;
 import dev.skysurveyor.settings.CalculatorSettings.MinedShafts;
@@ -100,6 +101,8 @@ public final class SettingsList {
 	public static final String PITY_ALERT = "Pity stuck alert";
 	public static final String EFFECT_ALERT = "Effect ran out alert";
 	public static final String DEPLOYABLE_ALERT = "Deployable alert";
+	public static final String COOLDOWN_ALERT = "Shaft cooldown";
+	public static final String BLOCK_EARLY_ENTRY = "Block early entry";
 	public static final String ENTRY_TITLE = "Entry title";
 	// Edit on its row opens EntryTitleScreen
 	public static final String ENTRY_TITLE_PANEL = "entryTitle";
@@ -250,7 +253,15 @@ public final class SettingsList {
 									s -> s.mining().isPityAlert(), (s, v) -> s.withMining(s.mining().withPityAlert(v))),
 							new Toggle(PORTAL_WAYPOINT, "Shows the way to your shaft portal.",
 									"Shows the way to your shaft portal.",
-									s -> s.portal().isShow(), (s, v) -> s.withPortal(s.portal().withShow(v)), null, null, null, PORTAL_PANEL))),
+									s -> s.portal().isShow(), (s, v) -> s.withPortal(s.portal().withShow(v)), null, null, null, PORTAL_PANEL),
+							new Toggle(COOLDOWN_ALERT, "A title and sound when you can enter a shaft again.",
+									"A title and sound when you can enter a shaft again.",
+									s -> s.mining().isCooldownAlert(), (s, v) -> s.withMining(s.mining().withCooldownAlert(v)), null, null,
+									new Number("Length", "From your last shaft entry.", "", "s", EntryCooldown.MIN_SECONDS, EntryCooldown.MAX_SECONDS,
+											s -> s.mining().cooldownSeconds(), (s, v) -> s.withMining(s.mining().withCooldownSeconds((int) Math.round(v))))),
+							new Toggle(BLOCK_EARLY_ENTRY, "Enter Mineshaft does nothing while the cooldown runs.",
+									"Enter Mineshaft does nothing while the cooldown runs.",
+									s -> s.mining().isBlockEarlyEntry(), (s, v) -> s.withMining(s.mining().withBlockEarlyEntry(v))))),
 					new Section("Cold", List.of(
 							new Toggle(SWAP_DRILL, "A title to swap drills when your Cold reaches this.",
 									"A title to swap drills when your Cold reaches this.",
@@ -377,7 +388,7 @@ public final class SettingsList {
 	}
 
 	public enum Preview {
-		TOAST, TITLE, WAYPOINT, CORPSE, PITY, EFFECT, DEPLOYABLE, HOLD, SWAP, READY, LOOKS, PORTAL
+		TOAST, TITLE, WAYPOINT, CORPSE, PITY, EFFECT, DEPLOYABLE, HOLD, SWAP, READY, LOOKS, PORTAL, COOLDOWN
 	}
 
 	// listed ones only, pbs stay. game logs too, else the next start deletes the ones u kept
@@ -427,6 +438,9 @@ public final class SettingsList {
 			case DEPLOYABLE_ALERT -> "In a shaft with a Will-o'-wisp or lantern on you. The none out title comes once per shaft, "
 					+ "after 3s of mining.";
 			case PORTAL_WAYPOINT -> "Found by the portal's name. Hidden behind blocks.";
+			case COOLDOWN_ALERT -> "An early Enter click wastes your portal. The game doesn't say how long it is, 30s is a guess. "
+					+ "Titles only come with your portal up.";
+			case BLOCK_EARLY_ENTRY -> "Only that button in the Glacite Mineshaft menu. Close and Esc still work.";
 			case "Pause at Base Camp spawn" -> "/sv session pause pauses anywhere.";
 			case "Break after" -> "Counts for sessions from this version on.";
 			case "New session after" -> "Sessions you already have stay as they are.";
@@ -460,6 +474,7 @@ public final class SettingsList {
 			case SWAP_DRILL -> Preview.SWAP;
 			case EFFECT_ALERT -> Preview.EFFECT;
 			case DEPLOYABLE_ALERT -> Preview.DEPLOYABLE;
+			case COOLDOWN_ALERT -> Preview.COOLDOWN;
 			case "Christmas look", "Style", "Colour", "Falling snow", "Snowman moves", "Opacity", "HUD boxes", "Scoreboard" -> Preview.LOOKS;
 			default -> null;
 		};

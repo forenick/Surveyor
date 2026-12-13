@@ -25,13 +25,13 @@ class HudSavedNamesTest {
 			"coins_per_shaft", "outside_coins", "drops", "fps", "ping", "tps", "clock", "mod_version", "minecraft_version",
 			"fossil_essence", "pristine_potato", "filet_o_fortune", "cold_resistance", "fiesta_flask", "freeze_in", "shaft_gain", "campfire_gain", "key_corpses", "shaft_name",
 			"close_call", "gap", "pickaxe_ability", "deployable", "corpses_left", "corpse_count", "corpse_list", "mayhem", "event", "fiesta",
-			"fossil", "verdict", "portal_left");
+			"fossil", "verdict", "portal_left", "shaft_cooldown");
 
 	private static final List<String> TAGS = List.of("shafts", "shafts_per_hour", "avg_spawn", "shaft_powder", "corpse_fine",
 			"mined_metal", "spawn", "dry", "pity", "since_shaft", "looted", "session_time", "shafts_today", "efficiency", "pb", "shaft_type",
 			"time_inside", "corpses", "cold", "campfires", "coins", "coins_per_shaft", "outside_coins", "fps", "ping", "tps", "clock",
 			"version", "mc_version", "fossil_essence", "pristine_potato", "filet_o_fortune", "cold_resistance", "fiesta_flask", "freeze_in", "shaft_gain", "campfire_gain", "key_corpses", "shaft_name",
-			"close_call", "pickaxe_ability", "deployable", "corpse_count", "corpse_list", "mayhem", "event", "fiesta", "fossil", "verdict", "portal_left");
+			"close_call", "pickaxe_ability", "deployable", "corpse_count", "corpse_list", "mayhem", "event", "fiesta", "fossil", "verdict", "portal_left", "shaft_cooldown");
 
 	@Test
 	void valueIds() {

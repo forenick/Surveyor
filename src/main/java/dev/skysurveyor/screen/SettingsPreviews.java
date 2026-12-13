@@ -78,6 +78,12 @@ final class SettingsPreviews {
 			case HOLD -> alert(out, settings.mining().isHoldBoostAlert(), BoostHold.text(null, settings.titles()), font, width);
 			case SWAP -> alert(out, settings.mining().isSwapDrillAlert(),
 					settings.titles().text(AlertText.SWAP_DRILL, Integer.toString(settings.mining().swapDrillCold())), font, width);
+			case COOLDOWN -> {
+				if (!settings.mining().isCooldownAlert()) break;
+				space(out);
+				drawTitle(out, settings.titles().text(AlertText.COOLDOWN_WAIT, "12s"), font, width);
+				drawTitle(out, settings.titles().text(AlertText.COOLDOWN_OVER, null), font, width);
+			}
 			case LOOKS -> looks(out, settings.looks(), font, width);
 			case READY -> alert(out, settings.mining().isReadyAlert(),
 					LiveAbility.readyText("Mining Speed Boost", settings.titles()), font, width);

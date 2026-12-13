@@ -78,6 +78,7 @@ import dev.skysurveyor.journal.LiveJournal;
 import dev.skysurveyor.journal.Pauses;
 import dev.skysurveyor.looks.LiveLooks;
 import dev.skysurveyor.mining.BlockWatch;
+import dev.skysurveyor.mining.LiveEntryCooldown;
 import dev.skysurveyor.mining.LivePityStall;
 import dev.skysurveyor.mining.LiveSwapDrill;
 import dev.skysurveyor.money.LiveMoney;
@@ -155,8 +156,10 @@ public class Surveyor implements ClientModInitializer {
 	private static final EntryTitleOverlay ENTRY_TITLE = new EntryTitleOverlay(() -> SETTINGS.get().entryTitle());
 	private static final FossilWaypointRenderer FOSSIL_WAYPOINT = new FossilWaypointRenderer(TRACKER::currentShaft,
 			() -> SETTINGS.get().waypoints());
+	public static final LiveEntryCooldown ENTRY_COOLDOWN = new LiveEntryCooldown(() -> SETTINGS.get().mining(), () -> Surveyor.PORTAL.ownLeft() != null,
+			ALERT_TITLE, RECORDER);
 	// portal stands the client has, drawn depth tested
-	public static final LivePortal PORTAL = new LivePortal(() -> SETTINGS.get().portal());
+	public static final LivePortal PORTAL = new LivePortal(() -> SETTINGS.get().portal(), ENTRY_COOLDOWN::left);
 	public static final LiveCorpses CORPSES = new LiveCorpses(TRACKER::currentShaft, () -> SETTINGS.get().waypoints());
 	public static final EventLog EVENT_LOG = new EventLog();
 	public static final LiveChecks CHECKS = new LiveChecks();
@@ -292,6 +295,14 @@ public class Surveyor implements ClientModInitializer {
 		TRACKER.addListener(event -> Guard.run("portal event", () -> PORTAL.onEvent(event)));
 		TRACKER.onWorldChange(() -> Guard.run("portal world", PORTAL::onWorldChange));
 		RECORDER.particlesNear(PORTAL::near);
+		TRACKER.addListener(event -> Guard.run("entry cooldown event", () -> ENTRY_COOLDOWN.onEvent(event)));
+		TRACKER.addChatListener(legacy -> Guard.run("entry cooldown chat", () -> ENTRY_COOLDOWN.onChat(legacy)));
+		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("entry cooldown tick", () -> ENTRY_COOLDOWN.onTick(client)));
+		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> Guard.run("entry cooldown menu", () -> {
+			if (!ENTRY_COOLDOWN.isMenu(screen)) return;
+			ScreenEvents.afterExtract(screen).register((shown, graphics, mouseX, mouseY, delta) -> Guard.run("entry cooldown cover",
+					() -> ENTRY_COOLDOWN.renderCover(shown, graphics)));
+		}));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("corpses tick", () -> CORPSES.onTick(client)));
 		LevelRenderEvents.BEFORE_GIZMOS.register(context -> Guard.run("corpse waypoints", CORPSES::render));
 		HudElementRegistry.attachElementAfter(VanillaHudElements.TITLE_AND_SUBTITLE, Identifier.fromNamespaceAndPath(MOD_ID, "entry_title"),
