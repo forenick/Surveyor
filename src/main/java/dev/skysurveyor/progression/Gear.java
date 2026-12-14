@@ -22,7 +22,7 @@ public final class Gear {
 	public static final String PETS = "pets";
 	// the Attribute Menu pages, w/o items (the levels sit in attributes)
 	public static final String ATTRIBUTES = "attributes";
-	// a drill in ur inventory or storage: "drill.<uuid>"
+	// a drill in ur inventory or storage: "drill.<where>.<uuid>", where = inventory or the storage page title
 	public static final String DRILL = "drill";
 	// custom data the rules read. the rest (fuel, compact count, timestamps) moves on every block
 	private static final List<String> KEEP = List.of("id", "uuid", "modifier", "rarity_upgrades", "enchantments", "gems", "drill_part_engine",
@@ -388,6 +388,30 @@ public final class Gear {
 			if (fresh(a.at(), now)) out.put(shard, a);
 		});
 		return out;
+	}
+
+	// drills shown in one place (ur inventory, a storage page), by uuid. a uuid lives in one place only.
+	// prune = a drill that place no longer shows is gone (sold, moved). returns the keys that moved
+	public List<String> drills(String where, Map<String, Item> shown, boolean prune, long at) {
+		List<String> changed = new ArrayList<>();
+		String prefix = DRILL + "." + where + ".";
+		if (prune) {
+			slots.keySet().removeIf(key -> {
+				boolean gone = key.startsWith(prefix) && !shown.containsKey(key.substring(prefix.length()));
+				if (gone) changed.add(key);
+				return gone;
+			});
+		}
+		shown.forEach((uuid, item) -> {
+			String key = prefix + uuid;
+			slots.keySet().removeIf(k -> {
+				boolean moved = k.startsWith(DRILL + ".") && !k.equals(key) && k.endsWith("." + uuid);
+				if (moved) changed.add(k);
+				return moved;
+			});
+			if (slot(key, item, at)) changed.add(key);
+		});
+		return changed;
 	}
 
 	// drills seen in ur inventory or storage, fresh only, by key

@@ -202,6 +202,8 @@ public final class LiveProgression {
 		for (ItemStack stack : client.player.getInventory().getNonEquipmentItems()) {
 			if (!stack.isEmpty()) slots.add(slot(-1, stack));
 		}
+		// empty for a moment on a world change, dont drop drills for that
+		if (slots.isEmpty()) return;
 		int reads = gear.reads();
 		changed(text.inventory(gear, slots, now));
 		if (gear.reads() != reads) timesMoved = true;

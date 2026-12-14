@@ -91,8 +91,8 @@ public final class MenuGuide {
 			// contents not in yet, cant tell the end
 			if (names.stream().noneMatch(n -> is("gear.close", n))) return true;
 			// page 1 = the bottom, where it opens
-			if (names.stream().noneMatch(n -> is("gear.scroll_down", n))) pages.add(1);
-			if (names.stream().noneMatch(n -> is("gear.scroll_up", n))) pages.add(2);
+			if (names.stream().anyMatch(n -> is("gear.hotm_bottom", n))) pages.add(1);
+			if (names.stream().anyMatch(n -> is("gear.hotm_top", n))) pages.add(2);
 		} else if (menu.paged) {
 			int page = Integer.parseInt(m.group("page"));
 			int all = Integer.parseInt(m.group("of"));

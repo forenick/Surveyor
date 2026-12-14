@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
@@ -151,9 +152,26 @@ class MenuScanTest {
 		Map<String, Gear.Perk> perks = gear.trees(NOW).perks().get("crystaline");
 		assertEquals(50, perks.get("Mining Speed").level());
 		assertEquals(50, perks.get("Crystalline").level());
+		// mid scroll the arrow is gone but the tiers are the same (log 2026-12-14_10-09-31 t=52389): no top
+		Gear mid = new Gear();
+		OwnedTest.feed(mid, midScroll(), NOW);
+		assertEquals("1 of 2 pages", MenuList.row(mid, Menu.HOTM, NOW).read(NOW));
+		assertTrue(mid.hotmEnds(NOW)[1] > 0);
+		assertEquals(0, mid.hotmEnds(NOW)[0]);
 		// a tree from before 12-14 has no ends
 		Gear old = Gear.fromJson("{\"trees\": {\"crystaline\": {\"shaft\": 0, \"outside\": " + (NOW - HOUR) + ", \"perks\": {}}}}");
 		assertEquals("Not yet", MenuList.row(old, Menu.HOTM, NOW).read(NOW));
+	}
+
+	// the bottom view w/o its Scroll Up, like the frame mid scroll
+	private static JsonObject midScroll() {
+		JsonObject e = OwnedTest.screen("Heart of the Mountain", "2026-12-14").deepCopy();
+		JsonArray rest = new JsonArray();
+		for (var s : e.getAsJsonArray("slots")) {
+			if (!TextPatterns.clean(s.getAsJsonObject().get("name").getAsString()).equals("Scroll Up")) rest.add(s);
+		}
+		e.add("slots", rest);
+		return e;
 	}
 
 	private static JsonObject top() {
@@ -219,11 +237,11 @@ class MenuScanTest {
 	void drillInStorageCounts() {
 		Gear gear = new Gear();
 		JsonObject chest = OwnedTest.screen("Ender Chest (2/9)", "2026-12-10");
-		assertEquals(List.of("drill.DIVAN_DRILL"), OwnedTest.feed(gear, chest, NOW));
+		assertEquals(List.of("drill.Ender Chest (2/9).DIVAN_DRILL"), OwnedTest.feed(gear, chest, NOW));
 		Owned owned = Owned.of(Upgrades.defaults(), gear);
 		for (Place p : Place.values()) {
 			Owned.Answer engine = owned.answer("drill_engine", p, NOW);
-			assertEquals("drill.DIVAN_DRILL", engine.from(), p.name());
+			assertEquals("drill.Ender Chest (2/9).DIVAN_DRILL", engine.from(), p.name());
 			assertEquals(State.HAS, owned.answer("drill_blue_cheese", p, NOW).state(), p.name());
 		}
 		// the same items in someone elses menu count for nothing
@@ -243,7 +261,7 @@ class MenuScanTest {
 		OwnedTest.feed(gear, OwnedTest.screen("Ender Chest (2/9)", "2026-12-10"), NOW);
 		gear.slot("shaft.drill", gear.drills(NOW).values().iterator().next().item(), NOW);
 		assertEquals("shaft.drill", Owned.of(Upgrades.defaults(), gear).answer("drill_blue_cheese", Place.SHAFT, NOW).from());
-		assertEquals("drill.DIVAN_DRILL", Owned.of(Upgrades.defaults(), gear).answer("drill_blue_cheese", Place.TUNNELS, NOW).from());
+		assertEquals("drill.Ender Chest (2/9).DIVAN_DRILL", Owned.of(Upgrades.defaults(), gear).answer("drill_blue_cheese", Place.TUNNELS, NOW).from());
 	}
 
 	// stats + equipment slot 2 = the held item
@@ -251,7 +269,7 @@ class MenuScanTest {
 	void drillHeldInStatsMenu() {
 		Gear gear = new Gear();
 		List<String> changed = OwnedTest.feed(gear, OwnedTest.screen("Stats & Equipment", "2026-12-01"), NOW);
-		assertTrue(changed.contains("drill.DIVAN_DRILL"), changed.toString());
+		assertTrue(changed.contains("drill.inventory.DIVAN_DRILL"), changed.toString());
 	}
 
 	@Test
@@ -260,10 +278,39 @@ class MenuScanTest {
 		JsonObject chest = OwnedTest.screen("Ender Chest (2/9)", "2026-12-10");
 		List<GearText.Slot> inv = new ArrayList<>();
 		for (var e : chest.getAsJsonArray("slots")) inv.add(OwnedTest.slot(e.getAsJsonObject(), -1));
-		assertEquals(List.of("drill.DIVAN_DRILL"), TEXT.inventory(gear, inv, NOW));
+		assertEquals(List.of("drill.inventory.DIVAN_DRILL"), TEXT.inventory(gear, inv, NOW));
 		// the same again only moves the time
 		assertTrue(TEXT.inventory(gear, inv, NOW + 1000).isEmpty());
-		assertEquals(NOW + 1000, gear.drills(NOW + 1000).get("drill.DIVAN_DRILL").at());
+		assertEquals(NOW + 1000, gear.drills(NOW + 1000).get("drill.inventory.DIVAN_DRILL").at());
+	}
+
+	// sold or moved: gone from the place that no longer shows it
+	@Test
+	void drillGoneWhenNotShown() {
+		Gear gear = new Gear();
+		JsonObject chest = OwnedTest.screen("Ender Chest (2/9)", "2026-12-10");
+		OwnedTest.feed(gear, chest, NOW);
+		List<GearText.Slot> inv = new ArrayList<>();
+		for (var e : chest.getAsJsonArray("slots")) inv.add(OwnedTest.slot(e.getAsJsonObject(), -1));
+		// taken out: one place only
+		TEXT.inventory(gear, inv, NOW + 1000);
+		assertEquals(List.of("drill.inventory.DIVAN_DRILL"), List.copyOf(gear.drills(NOW + 1000).keySet()));
+		// sold: the next read w/o it drops it
+		GearText.Slot other = inv.stream().filter(s -> s.custom() == null || !s.custom().has("id") || !TEXT.drill(s)).findFirst().orElseThrow();
+		assertEquals(List.of("drill.inventory.DIVAN_DRILL"), TEXT.inventory(gear, List.of(other), NOW + 2000));
+		assertTrue(gear.drills(NOW + 2000).isEmpty());
+		assertEquals(State.NOT_SEEN, Owned.of(Upgrades.defaults(), gear).answer("drill_blue_cheese", Place.SHAFT, NOW + 2000).state());
+		// put back in the chest, then the page shows it gone
+		OwnedTest.feed(gear, chest, NOW + 3000);
+		JsonObject empty = chest.deepCopy();
+		JsonArray rest = new JsonArray();
+		for (var e : chest.getAsJsonArray("slots")) {
+			GearText.Slot slot = OwnedTest.slot(e.getAsJsonObject(), -1);
+			if (slot.custom() == null || !slot.custom().has("id") || !TEXT.drill(slot)) rest.add(e);
+		}
+		empty.add("slots", rest);
+		assertEquals(List.of("drill.Ender Chest (2/9).DIVAN_DRILL"), OwnedTest.feed(gear, empty, NOW + 4000));
+		assertTrue(gear.drills(NOW + 4000).isEmpty());
 	}
 
 	// in the menu
@@ -306,6 +353,11 @@ class MenuScanTest {
 		view = guide.view("§rHeart of the Mountain");
 		assertTrue(view.done());
 		assertFalse(view.outline());
+		// mid scroll: still only the bottom
+		MenuGuide mid = new MenuGuide(PATTERNS);
+		mid.start(Menu.HOTM, NOW);
+		mid.tick("§rHeart of the Mountain", names(midScroll()), true, NOW + 300);
+		assertEquals(List.of(new MenuGuide.Page(1, true), new MenuGuide.Page(2, false)), mid.view("§rHeart of the Mountain").pages());
 		// contents not in yet: no end counted
 		MenuGuide early = new MenuGuide(PATTERNS);
 		early.start(Menu.HOTM, NOW);
@@ -460,7 +512,7 @@ class MenuScanTest {
 				List.copyOf(json.keySet()));
 		JsonObject tree = json.getAsJsonObject("trees").getAsJsonObject("crystaline");
 		assertEquals(List.of("shaft", "outside", "perks", "top", "bottom"), List.copyOf(tree.keySet()));
-		assertTrue(json.getAsJsonObject("slots").has("drill.DIVAN_DRILL"));
+		assertTrue(json.getAsJsonObject("slots").has("drill.Ender Chest (2/9).DIVAN_DRILL"));
 		Gear back = Gear.fromJson(json.toString());
 		assertEquals(json, back.toJson());
 		assertEquals(10, back.attribute("Abyssal Miner", NOW).level());

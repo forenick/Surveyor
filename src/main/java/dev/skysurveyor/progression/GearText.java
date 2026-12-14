@@ -31,6 +31,7 @@ public final class GearText {
 	public static final String TREES = "trees";
 	// Stats & Equipment, the held item
 	private static final int HELD = 2;
+	private static final String INVENTORY = "inventory";
 
 	// custom = the items custom data as json, null = none
 	public record Slot(int index, String name, List<String> lore, JsonObject custom) {
@@ -62,8 +63,8 @@ public final class GearText {
 	// loadout = on per the last "You equipped" line, null = unknown
 	public List<String> screen(Gear gear, String title, List<Slot> slots, Owned.Place place, String loadout, long now) {
 		String clean = TextPatterns.clean(title);
-		// drills only. no Close check, a half loaded page just shows less
-		if (patterns.matches("gear.storage_screen", clean.strip())) return drills(gear, slots, now);
+		// drills only. no Close check, a half loaded page drops a drill till the next read
+		if (patterns.matches("gear.storage_screen", clean.strip())) return drills(gear, clean.strip(), slots, true, now);
 		if (!patterns.matches("gear.equipment_screen", clean) && !patterns.matches("gear.pets_screen", clean)
 				&& !patterns.matches("gear.bag_screen", clean) && !patterns.matches("gear.bag_search", clean) && !patterns.matches("gear.hotm_screen", clean)
 				&& !patterns.matches("gear.loadouts_screen", clean) && !patterns.matches("gear.attributes_screen", clean)) {
@@ -84,7 +85,8 @@ public final class GearText {
 		}
 		if (patterns.matches("gear.equipment_screen", clean)) {
 			for (Slot s : slots) {
-				if (s.index() == HELD) changed.addAll(drills(gear, List.of(s), now));
+				// held = in ur inventory, one slot so no prune
+				if (s.index() == HELD) changed.addAll(drills(gear, INVENTORY, List.of(s), false, now));
 				String slot = EQUIPMENT.get(s.index());
 				if (slot == null) continue;
 				String key = MENU + "." + slot;
@@ -117,8 +119,8 @@ public final class GearText {
 			return changed;
 		}
 		// hotm: the menu scrolls, a perk counts once it was on screen
-		boolean up = slots.stream().anyMatch(s -> patterns.matches("gear.scroll_up", TextPatterns.clean(s.name()).strip()));
-		boolean down = slots.stream().anyMatch(s -> patterns.matches("gear.scroll_down", TextPatterns.clean(s.name()).strip()));
+		boolean top = slots.stream().anyMatch(s -> patterns.matches("gear.hotm_top", TextPatterns.clean(s.name()).strip()));
+		boolean bottom = slots.stream().anyMatch(s -> patterns.matches("gear.hotm_bottom", TextPatterns.clean(s.name()).strip()));
 		String tree = null;
 		Map<String, Gear.Perk> shown = new LinkedHashMap<>();
 		for (Slot s : slots) {
@@ -162,7 +164,7 @@ public final class GearText {
 			if (gear.perk(name, p)) changed.add(HOTM + "." + name);
 		}
 		// no tree slot = contents not all in, the flat set still has them
-		if (tree != null && !shown.isEmpty() && gear.tree(tree, place == Owned.Place.SHAFT, shown, !up, !down, now)) changed.add(TREES + "." + tree);
+		if (tree != null && !shown.isEmpty() && gear.tree(tree, place == Owned.Place.SHAFT, shown, top, bottom, now)) changed.add(TREES + "." + tree);
 		return changed;
 	}
 
@@ -230,20 +232,18 @@ public final class GearText {
 
 	// ur inventory, any time. drills only
 	public List<String> inventory(Gear gear, List<Slot> slots, long now) {
-		return drills(gear, slots, now);
+		return drills(gear, INVENTORY, slots, true, now);
 	}
 
 	// every drill in these slots, by uuid
-	private List<String> drills(Gear gear, List<Slot> slots, long now) {
-		List<String> changed = new ArrayList<>();
+	private List<String> drills(Gear gear, String where, List<Slot> slots, boolean prune, long now) {
+		Map<String, Gear.Item> shown = new LinkedHashMap<>();
 		for (Slot s : slots) {
 			if (s.custom() == null || !s.custom().has("id") || !drill(s)) continue;
 			Gear.Item i = item(s);
-			String uuid = i.data().has("uuid") ? i.data().get("uuid").getAsString() : i.id();
-			String key = Gear.DRILL + "." + uuid;
-			if (gear.slot(key, i, now)) changed.add(key);
+			shown.put(i.data().has("uuid") ? i.data().get("uuid").getAsString() : i.id(), i);
 		}
-		return changed;
+		return gear.drills(where, shown, prune, now);
 	}
 
 	// "You equipped spawning!", legacy. null = not that line

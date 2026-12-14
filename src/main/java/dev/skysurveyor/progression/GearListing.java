@@ -37,7 +37,7 @@ public final class GearListing {
 		Gear.Trees trees = gear.trees(now);
 		if (trees.shaft() != null) out.add("§7  tree in shafts §f" + trees.shaft() + "§7, tunnels §f" + trees.tunnels());
 		long[] ends = gear.hotmEnds(now);
-		out.add("§7  bottom " + (ends[0] > 0 ? Format.ago(now - ends[0]) : "not seen") + ", top " + (ends[1] > 0 ? Format.ago(now - ends[1]) : "not seen"));
+		out.add("§7  top " + (ends[0] > 0 ? Format.ago(now - ends[0]) : "not seen") + ", bottom " + (ends[1] > 0 ? Format.ago(now - ends[1]) : "not seen"));
 		Map<String, Gear.Attribute> attributes = gear.attributes(now);
 		List<Integer> attrPages = gear.pagesSeen(Gear.ATTRIBUTES, now);
 		out.add("§eAttribute Menu§7: " + (attrPages.isEmpty() ? "not opened"

@@ -195,7 +195,7 @@ class OwnedTest {
 		has(gear, "glacite_golem_claw", Place.SHAFT, 0);
 		assertEquals("menu.pet", answer(gear, "glacite_golem_claw", Place.SHAFT).from());
 		// the drill held in the menu counts for both places (12-14). bag + pets menu never opened, typed never marked
-		assertEquals("drill.DIVAN_DRILL", answer(gear, "drill_lapidary", Place.SHAFT).from());
+		assertEquals("drill.inventory.DIVAN_DRILL", answer(gear, "drill_lapidary", Place.SHAFT).from());
 		assertEquals(State.HAS, answer(gear, "drill_lapidary", Place.TUNNELS).state());
 		assertEquals(State.NOT_SEEN, answer(gear, "haste_artifact", Place.SHAFT).state());
 		assertEquals(State.NOT_SEEN, answer(gear, "scatha_pet", Place.SHAFT).state());
