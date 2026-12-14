@@ -34,6 +34,8 @@ class VanguardSalesTest {
 	private static final TextPatterns PATTERNS = TextPatterns.defaults();
 	private static final long START = 1_794_754_944_000L;
 	private static final long MIN = 60_000;
+	// off by default since nick 12-14
+	private static final MoneySettings ON = MoneySettings.DEFAULTS.withVanguardSales(true);
 
 	// rec 11-21 t=3827621, menu at t=3827326
 	private static final String MENU_TITLE = "§rYou                  Player299";
@@ -244,7 +246,7 @@ class VanguardSalesTest {
 	void sessionSums() {
 		SessionSummary session = session();
 		// sold 2 min after leaving the 1st, a refund at the end
-		Spend spend = sold(MoneySettings.DEFAULTS, new Sale(START + 17 * MIN, START + 5 * MIN, 12_000_000, START),
+		Spend spend = sold(ON, new Sale(START + 17 * MIN, START + 5 * MIN, 12_000_000, START),
 				new Sale(START + 42 * MIN, START + 5 * MIN, -2_000_000, START));
 		SessionMoney money = new SessionMoney(valuer(), Excluded.NONE, spend);
 		Worth plain = new SessionMoney(valuer(), Excluded.NONE).of(session);
@@ -272,14 +274,15 @@ class VanguardSalesTest {
 		SessionSummary session = session();
 		Worth plain = new SessionMoney(valuer(), Excluded.NONE).of(session);
 		assertEquals(plain, new SessionMoney(valuer(), Excluded.NONE, sold(MoneySettings.DEFAULTS)).of(session));
-		Spend off = sold(MoneySettings.DEFAULTS.withVanguardSales(false), new Sale(START + 17 * MIN, START + 5 * MIN, 12_000_000, START));
+		assertFalse(MoneySettings.DEFAULTS.vanguardSalesOn(), "off by default");
+		Spend off = sold(MoneySettings.DEFAULTS, new Sale(START + 17 * MIN, START + 5 * MIN, 12_000_000, START));
 		assertEquals(plain, new SessionMoney(valuer(), Excluded.NONE, off).of(session));
 	}
 
 	@Test
 	void loopsAddUp() {
 		SessionSummary session = session();
-		Spend spend = sold(MoneySettings.DEFAULTS, new Sale(START + 17 * MIN, START + 5 * MIN, 12_000_000, START),
+		Spend spend = sold(ON, new Sale(START + 17 * MIN, START + 5 * MIN, 12_000_000, START),
 				new Sale(START + 50 * MIN, START + 30 * MIN, 3_000_000, START));
 		SessionMoney money = new SessionMoney(valuer(), Excluded.NONE, spend);
 		List<Worth> parts = money.between(session, ShaftLoops.of(session));
@@ -291,7 +294,7 @@ class VanguardSalesTest {
 
 	@Test
 	void liveAndAllTime() {
-		Spend spend = sold(MoneySettings.DEFAULTS, new Sale(START + 15 * MIN, START, 8_000_000, START),
+		Spend spend = sold(ON, new Sale(START + 15 * MIN, START, 8_000_000, START),
 				new Sale(START - 50 * MIN, START - 2 * 3_600_000, 1_000_000, START - 2 * 3_600_000));
 		SessionMoney money = new SessionMoney(valuer(), Excluded.NONE, spend);
 		Worth live = money.live(START, List.of(), List.of(), List.of(), 120_000, START + 20 * MIN, null);
@@ -304,7 +307,7 @@ class VanguardSalesTest {
 	void hoverLine() {
 		SessionSummary session = session();
 		MoneyStats stats = new SessionMoney(valuer(), Excluded.NONE,
-				sold(MoneySettings.DEFAULTS, new Sale(START + 17 * MIN, START + 5 * MIN, 12_000_000, START))).breakdown(session);
+				sold(ON, new Sale(START + 17 * MIN, START + 5 * MIN, 12_000_000, START))).breakdown(session);
 		String text = String.join("\n", CoinBreakdown.session(stats, null, 0, null, MoneySettings.DEFAULTS, 10_000)).replaceAll("§.", "");
 		assertTrue(text.contains("Shafts +30.0M\n"), text);
 		assertTrue(text.contains("Vanguard sales +12.0M\n"), text);

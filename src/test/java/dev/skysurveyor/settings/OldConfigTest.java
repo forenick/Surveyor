@@ -351,7 +351,7 @@ class OldConfigTest {
 				    "metalTier": "enchanted",
 				    "ownMetal": "insta_buy",
 				    "rareDrops": "at_avg",
-				    "vanguardSales": true,
+				    "vanguardSales": false,
 				    "vanguardMinutes": 3
 				  },
 				  "journal": {

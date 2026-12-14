@@ -1262,12 +1262,16 @@ public class ScreenShots implements FabricClientGameTest {
 		shot(context, "session-mined-header-tip-scale2");
 		maybeHover(context, label("Shaft"), "session-shaft-header-tip-scale2");
 		// card lines, table's Coins header comes first
+		// seed sales.jsonl, sales off by default
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withMoney(s.money().withVanguardSales(true))));
+		context.waitTicks(20);
 		hover(context, lastLabel("Coins"), "card Coins line");
 		shot(context, "session-coins-tip-scale2");
 		context.getInput().holdShift();
 		context.waitTicks(5);
 		shot(context, "session-coins-shift-scale2");
 		context.getInput().releaseShift();
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withMoney(s.money().withVanguardSales(false))));
 		// item rules (0.31 s4): not counted greyed at the end, then none again
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withMoney(s.money().withItemRules(ItemRules.NONE
 				.withCount(ItemRules.part(ShaftValue.Part.SCRAP), false).withCount(ItemRules.gem("Amethyst"), false)))));

@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// consumables as session costs (design 0.30 s5). prices: potato 240k + filet 155k + potion parts' insta-buy from the 12-09 cache, rest made up
+// consumables as session costs (design 0.30 s5). prices: potato 240k + filet 155k (market, unused since npc) + potion parts' insta-buy from the 12-09 cache, rest made up
 class ConsumablesTest {
 	private static final Map<String, ItemPrice> TODAY = Map.of(
 			"CHILLED_PRISTINE_POTATO", new ItemPrice(null, null, 250_000.0, 20_000.0),
@@ -118,17 +118,21 @@ class ConsumablesTest {
 		MoneySettings settings = MoneySettings.DEFAULTS;
 		Spend spend = spend(settings, use(START + 1000, Consumable.PRISTINE_POTATO, 240_000.0, START),
 				use(START + 2000, Consumable.FILET_O_FORTUNE, null, START));
-		assertEquals(List.of(new Spend.Use(START + 1000, Consumable.PRISTINE_POTATO, -240_000.0),
-				new Spend.Use(START + 2000, Consumable.FILET_O_FORTUNE, -154_687.0)), spend.uses(START), "no saved price = todays");
-		Spend today = spend(settings.withOldShafts(OldShafts.TODAY), use(START + 1000, Consumable.PRISTINE_POTATO, 240_000.0, START));
-		assertEquals(-250_000, today.coins(START), 1e-9);
+		assertEquals(List.of(new Spend.Use(START + 1000, Consumable.PRISTINE_POTATO, -250_000.0),
+				new Spend.Use(START + 2000, Consumable.FILET_O_FORTUNE, -100_000.0)), spend.uses(START), "npc price, saved market one skipped");
+		ConsumableUse splash = new ConsumableUse(START + 1000, Consumable.COLD_RESISTANCE.id(), 150_000.0, START, true);
+		assertEquals(-150_000, spend(settings, splash).coins(START), 1e-9, "potion keeps its price then");
+		double today = 1899.3 + 293.0 + 126_651.5 + 3389.3;
+		assertEquals(-today, spend(settings.withOldShafts(OldShafts.TODAY), splash).coins(START), 1e-6);
 	}
 
-	// nick 12-09: flask 2.5M, potion = its parts at insta-buy, splash + gunpowder
+	// brynmor's shop log 12-09: flask 2.5M, potato 250k, filet 100k. potion = its parts at insta-buy, splash + gunpowder
 	@Test
-	void flaskFixedPotionFromItsParts() {
+	void npcPricesPotionFromItsParts() {
 		double drink = 1899.3 + 293.0 + 126_651.5;
 		assertEquals(2_500_000, PriceRules.market(Consumable.FIESTA_FLASK, false, TODAY::get));
+		assertEquals(250_000, PriceRules.market(Consumable.PRISTINE_POTATO, false, id -> null));
+		assertEquals(100_000, PriceRules.market(Consumable.FILET_O_FORTUNE, false, id -> null));
 		assertEquals(drink, PriceRules.market(Consumable.COLD_RESISTANCE, false, TODAY::get), 1e-6);
 		assertEquals(drink + 3389.3, PriceRules.market(Consumable.COLD_RESISTANCE, true, TODAY::get), 1e-6);
 		assertNull(PriceRules.market(Consumable.COLD_RESISTANCE, false, id -> null), "a part w/o price = none");
@@ -146,26 +150,26 @@ class ConsumablesTest {
 	}
 
 	@Test
-	void ironmanAtMarketPrice() {
+	void ironmanAtNpcPrice() {
 		MoneySettings ironman = MoneySettings.DEFAULTS.withIronman(true).withOwnMetal(OwnMetal.DONT_COUNT);
 		Spend spend = spend(ironman, use(START + 1000, Consumable.PRISTINE_POTATO, 240_000.0, START),
 				use(START + 2000, Consumable.FILET_O_FORTUNE, null, START));
-		assertEquals(List.of(new Spend.Use(START + 1000, Consumable.PRISTINE_POTATO, -240_000.0),
-				new Spend.Use(START + 2000, Consumable.FILET_O_FORTUNE, -154_687.0)), spend.uses(START));
+		assertEquals(List.of(new Spend.Use(START + 1000, Consumable.PRISTINE_POTATO, -250_000.0),
+				new Spend.Use(START + 2000, Consumable.FILET_O_FORTUNE, -100_000.0)), spend.uses(START));
 	}
 
 	@Test
 	void sessionCosts() {
 		SessionSummary session = session();
 		Worth before = new SessionMoney(valuer, Excluded.NONE).of(session);
-		Spend spend = spend(MoneySettings.DEFAULTS, use(START + 60_000, Consumable.PRISTINE_POTATO, 240_000.0, START),
-				use(START + 61_000, Consumable.FILET_O_FORTUNE, 155_000.0, START),
-				use(START + 62_000, Consumable.FILET_O_FORTUNE, 155_000.0, START),
-				use(START + 5 * HOUR, Consumable.PRISTINE_POTATO, 240_000.0, START + 5 * HOUR));
+		Spend spend = spend(MoneySettings.DEFAULTS, use(START + 60_000, Consumable.PRISTINE_POTATO, 250_000.0, START),
+				use(START + 61_000, Consumable.FILET_O_FORTUNE, 100_000.0, START),
+				use(START + 62_000, Consumable.FILET_O_FORTUNE, 100_000.0, START),
+				use(START + 5 * HOUR, Consumable.PRISTINE_POTATO, 250_000.0, START + 5 * HOUR));
 		SessionMoney money = new SessionMoney(valuer, Excluded.NONE, spend);
 		Worth after = money.of(session);
-		assertEquals(-550_000, after.spent(), 1e-6);
-		assertEquals(before.coins() - 550_000, after.coins(), 1e-6);
+		assertEquals(-450_000, after.spent(), 1e-6);
+		assertEquals(before.coins() - 450_000, after.coins(), 1e-6);
 		assertEquals(before.shafts(), after.shafts(), "shaft coins stay");
 		assertEquals(before.perShaft(), after.perShaft(), "coins per shaft stays");
 		assertEquals(after.coins() / (before.moneyMillis() / (double) HOUR), after.perHour(), 1e-6);
@@ -175,10 +179,10 @@ class ConsumablesTest {
 		SessionMoney full = new SessionMoney(Valuer.of(e -> new ShaftValue(List.of(new Line(Part.MINED, "Fine Jade Gemstone", 1, nets.get(e))), List.of()),
 				m -> List.of(new Line(Part.MINED, "Flawed Jade Gemstone", 1, 1_000_000.0))), Excluded.NONE, spend);
 		MoneyStats stats = full.breakdown(session);
-		assertEquals(List.of(new Spend.Line(Consumable.PRISTINE_POTATO, 1, -240_000.0), new Spend.Line(Consumable.FILET_O_FORTUNE, 2, -310_000.0)),
+		assertEquals(List.of(new Spend.Line(Consumable.PRISTINE_POTATO, 1, -250_000.0), new Spend.Line(Consumable.FILET_O_FORTUNE, 2, -200_000.0)),
 				stats.spent());
 		assertEquals(after.coins(), stats.total(), 1e-6);
-		assertEquals(-550_000, stats.costs(), 1e-6);
+		assertEquals(-450_000, stats.costs(), 1e-6);
 		assertEquals(after.coins(), full.breakdown(List.of(session), session.entries(), session.mining()).total(), 1e-6);
 	}
 
@@ -195,13 +199,13 @@ class ConsumablesTest {
 	@Test
 	void loopsAddUp() {
 		SessionSummary session = session();
-		Spend spend = spend(MoneySettings.DEFAULTS, use(START - 60_000, Consumable.PRISTINE_POTATO, 240_000.0, START),
-				use(START + 20 * 60_000, Consumable.FILET_O_FORTUNE, 155_000.0, START));
+		Spend spend = spend(MoneySettings.DEFAULTS, use(START - 60_000, Consumable.PRISTINE_POTATO, 250_000.0, START),
+				use(START + 20 * 60_000, Consumable.FILET_O_FORTUNE, 100_000.0, START));
 		SessionMoney money = new SessionMoney(valuer, Excluded.NONE, spend);
 		List<ShaftLoops.Loop> loops = ShaftLoops.of(session);
 		List<Worth> parts = money.between(session, loops);
-		assertEquals(-240_000, parts.get(0).spent(), 1e-6);
-		assertEquals(-155_000, parts.get(1).spent(), 1e-6);
+		assertEquals(-250_000, parts.get(0).spent(), 1e-6);
+		assertEquals(-100_000, parts.get(1).spent(), 1e-6);
 		Worth sum = Worth.NONE;
 		for (Worth part : parts) sum = sum.plus(part);
 		assertEquals(money.of(session).coins(), sum.coins(), 1e-6);
@@ -209,27 +213,27 @@ class ConsumablesTest {
 
 	@Test
 	void liveAndAllTime() {
-		Spend spend = spend(MoneySettings.DEFAULTS, use(START + 1000, Consumable.PRISTINE_POTATO, 240_000.0, START),
-				use(START - HOUR, Consumable.FILET_O_FORTUNE, 155_000.0, START - 2 * HOUR));
+		Spend spend = spend(MoneySettings.DEFAULTS, use(START + 1000, Consumable.PRISTINE_POTATO, 250_000.0, START),
+				use(START - HOUR, Consumable.FILET_O_FORTUNE, 100_000.0, START - 2 * HOUR));
 		SessionMoney money = new SessionMoney(valuer, Excluded.NONE, spend);
 		Worth live = money.live(START, List.of(), List.of(), List.of(), 120_000, START + 600_000, null);
-		assertEquals(-240_000, live.coins(), 1e-6);
+		assertEquals(-250_000, live.coins(), 1e-6);
 		Worth saved = new Worth(5_000_000.0, null, null, 1, 1, 0, 0, 0);
-		assertEquals(5_000_000 - 240_000 - 155_000, money.allTime(saved, Set.of(START - 2 * HOUR), START, List.of(), List.of(), null).coins(), 1e-6);
-		assertEquals(5_000_000 - 155_000, money.allTime(saved, Set.of(START - 2 * HOUR), null, List.of(), List.of(), null).coins(), 1e-6);
+		assertEquals(5_000_000 - 250_000 - 100_000, money.allTime(saved, Set.of(START - 2 * HOUR), START, List.of(), List.of(), null).coins(), 1e-6);
+		assertEquals(5_000_000 - 100_000, money.allTime(saved, Set.of(START - 2 * HOUR), null, List.of(), List.of(), null).coins(), 1e-6);
 	}
 
 	@Test
 	void hoverListsThem() {
 		SessionSummary session = session();
-		Spend spend = spend(MoneySettings.DEFAULTS, use(START + 60_000, Consumable.PRISTINE_POTATO, 240_000.0, START),
-				use(START + 61_000, Consumable.FILET_O_FORTUNE, 155_000.0, START), use(START + 62_000, Consumable.FILET_O_FORTUNE, 155_000.0, START),
+		Spend spend = spend(MoneySettings.DEFAULTS, use(START + 60_000, Consumable.PRISTINE_POTATO, 250_000.0, START),
+				use(START + 61_000, Consumable.FILET_O_FORTUNE, 100_000.0, START), use(START + 62_000, Consumable.FILET_O_FORTUNE, 100_000.0, START),
 				use(START + 63_000, Consumable.FIESTA_FLASK, null, START));
 		MoneyStats stats = new SessionMoney(Valuer.of(e -> new ShaftValue(List.of(new Line(Part.MINED, "Fine Jade Gemstone", 1, nets.get(e))), List.of()),
 				m -> List.of()), Excluded.NONE, spend).breakdown(session);
 		String text = String.join("\n", CoinBreakdown.session(stats, null, 0, null, MoneySettings.DEFAULTS, 10_000)).replaceAll("§.", "");
-		assertTrue(text.contains("Spent -3.1M\n  Chilled Pristine Potato -240.0k\n  2x Filet O' Fortune -310.0k\n  Fiesta Flask -2.5M\nNet"), text);
+		assertTrue(text.contains("Spent -3.0M\n  Chilled Pristine Potato -250.0k\n  2x Filet O' Fortune -200.0k\n  Fiesta Flask -2.5M\nNet"), text);
 		String stats2 = String.join("\n", CoinBreakdown.detailed(stats, null, 0, false, null, 10_000)).replaceAll("§.", "");
-		assertTrue(stats2.contains("Consumables -3.1M"), stats2);
+		assertTrue(stats2.contains("Consumables -3.0M"), stats2);
 	}
 }

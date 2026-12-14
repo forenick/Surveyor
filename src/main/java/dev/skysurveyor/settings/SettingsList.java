@@ -419,13 +419,13 @@ public final class SettingsList {
 	public static String info(Setting setting) {
 		return switch (setting.name()) {
 			case "Ironman" -> "Gems count as Fine, metal as Tungsten or Umber. Items with no NPC price show no coins. Keys and "
-					+ "campfires cost nothing, consumables their market price.";
+					+ "campfires cost nothing.";
 			case "Gemstone Crystals" -> "They can't be sold.";
 			case "Metal tier" -> "Metal from corpses keeps its own price.";
-			case COSTS -> "A potato, Filet, potion or Flask you use costs the session it's used in, at its price then. Crafted: a "
+			case COSTS -> "A potato, Filet, potion or Flask you use costs the session it's used in. Crafted: a "
 					+ "Tungsten or Umber Key is 192 Enchanted Tungsten or Umber plus a Bejeweled Handle, a campfire 160 Enchanted Umber plus 16 "
-					+ "Match-Sticks. A Skeleton Key is always bought. A Fiesta Flask is 2.5M, a Cold Resistance potion its Enchanted Glacite, Redstone and "
-					+ "Glowstone, plus Enchanted Gunpowder for a splash one.";
+					+ "Match-Sticks. A Skeleton Key is always bought. A potato, Filet or Flask costs Brynmor's price, a Cold Resistance potion its Enchanted "
+					+ "Glacite, Redstone and Glowstone at its price then, plus Enchanted Gunpowder for a splash one.";
 			case ENTRY_TITLE -> "Edit picks a preset or writes your own lines with HUD values. A line whose values are all empty "
 					+ "doesn't show. The chat line is only on your screen.";
 			case "Mine or skip" -> "What mining the shaft makes over leaving, from the Calculator tab. Shows once your mining is tracked.";

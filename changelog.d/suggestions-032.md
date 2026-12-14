@@ -1,7 +1,7 @@
-- Ironman counts consumables at their market price
+- Pristine Potato and Filet O' Fortune cost Brynmor's price, also for Ironman
 - Metal tier Plate: mined Umber and Tungsten count as plates
 - Rare corpse drops count at their average in Coins / h, or as dropped
-- Vanguard sales: coins from trades a few minutes after a Vanguard shaft count as session coins
+- Vanguard sales setting: coins from trades a few minutes after a Vanguard shaft count as session coins (off by default)
 - Shaft cooldown: a timer till you can enter a new shaft, on the HUD, the portal label and the Glacite Mineshaft menu, with a title when it's over
 - Block early entry: Enter Mineshaft does nothing while the shaft cooldown runs (off by default)
 - Mining XP on the HUD: XP / h, session XP, Mining level past 60 and time to the next level

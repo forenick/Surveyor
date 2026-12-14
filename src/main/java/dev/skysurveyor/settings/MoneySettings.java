@@ -7,14 +7,14 @@ import dev.skysurveyor.money.ItemRules;
 // "money" in config.json, names never rename (docs/money-design.md)
 // flaskPrice + coldPotionPrice 0.30.0-alpha.6 to alpha.16, left in old files unread
 // itemRules null = none (0.31), only written w/ a rule. rareDrops null = at avg (0.32)
-// vanguardSales + vanguardMinutes last keys, null = on, 3 (0.32)
+// vanguardSales + vanguardMinutes last keys, null = off, 3 (0.32)
 public record MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarTax, OldShafts oldShafts, Crystals crystals,
 		Boolean ironman, MetalTier metalTier, OwnMetal ownMetal, ItemRules itemRules, RareDrops rareDrops, Boolean vanguardSales,
 		Integer vanguardMinutes) {
 	// nick 11-12, tax is his own rate. metal ones nick 11-14
-	// rare drops at avg nick 12-13, vanguard sales on + 3 min the asks number
+	// rare drops at avg nick 12-13, vanguard sales off nick 12-14, 3 min the asks number
 	public static final MoneySettings DEFAULTS = new MoneySettings(SellPrice.INSTA_SELL, GemTier.FLAWLESS, 1.125,
-			OldShafts.THAT_DAY, Crystals.PERFECT_MINUS_FLAWLESS, false, MetalTier.ENCHANTED, OwnMetal.INSTA_BUY, null, RareDrops.AT_AVG, true,
+			OldShafts.THAT_DAY, Crystals.PERFECT_MINUS_FLAWLESS, false, MetalTier.ENCHANTED, OwnMetal.INSTA_BUY, null, RareDrops.AT_AVG, false,
 			3);
 	public static final int MIN_VANGUARD_MINUTES = 1;
 	public static final int MAX_VANGUARD_MINUTES = 10;
@@ -165,7 +165,7 @@ public record MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarT
 	}
 
 	public boolean vanguardSalesOn() {
-		return vanguardSales == null || vanguardSales;
+		return vanguardSales != null && vanguardSales;
 	}
 
 	// never out of range
