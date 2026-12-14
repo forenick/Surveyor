@@ -132,9 +132,9 @@ public final class ProgressionText {
 		return new BigDecimal(a).round(new MathContext(2)).stripTrailingZeros().toPlainString();
 	}
 
-	// where a bundle gets u: "140 Cold Resistance"
+	// where a bundle gets u, after its name: "to 140 Cold Resistance"
 	public static String target(Rules.Rule rule, double total) {
-		return points(total) + " " + statName(rule.of());
+		return "to " + points(total) + " " + statName(rule.of());
 	}
 
 	public static String statName(String stat) {
@@ -173,6 +173,23 @@ public final class ProgressionText {
 		List<Gives> out = new ArrayList<>();
 		for (Valued.StatPart p : v.parts()) out.add(new Gives(p.stat(), p.points(), p.gain(), p.pointPrice()));
 		out.sort(Comparator.comparingDouble((Gives g) -> Math.abs(g.gain())).reversed());
+		return out;
+	}
+
+	// what a step rule adds on top of the stats bought: the stat (no side), its points, the rules name
+	public record Extra(String stat, double points, String rule) {
+	}
+
+	public static List<Extra> extras(Valued v) {
+		List<Extra> out = new ArrayList<>();
+		v.derived().forEach((key, x) -> {
+			if (x == 0) return;
+			String from = "";
+			for (Rules.Rule r : Upgrades.current().rules()) {
+				if (r.gives().containsKey(key)) from = r.name();
+			}
+			out.add(new Extra(Upgrades.name(key), x, from));
+		});
 		return out;
 	}
 

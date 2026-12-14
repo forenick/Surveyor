@@ -1,4 +1,4 @@
-- Progression tab: the mining upgrades you don't have, most coins / h per coin spent first
+- Progression tab: the mining upgrades you don't have, what each adds / h and when it pays back
 - Stat chips on the Progression tab: what 1 point adds / h, cheapest points first
 - Right-click an upgrade to mark it as owned
 - Upgrade prices setting: Insta-buy or Buy order
@@ -8,7 +8,7 @@
 - Progression values use your own Cold, tunnel gems and boost time once tracked
 - Consumables on the Progression tab: Pristine Potato, Filet O' Fortune and Cold Resistance potion by coins / h after their cost
 - Powder fold on the Progression tab: HOTM perks by what the next level adds / h per 1M powder
-- Menus fold on the Progression tab: when each menu was last read, an Open button and the pages left to turn
+- Menu buttons on the Progression tab open the menus it reads, yellow when there is something left to read
 - Loadouts menu counts for your gear, kept per loadout for shafts and tunnels
 - Attribute Menu counts for your mining attributes
 - Drills in your inventory, Ender Chest and backpacks count

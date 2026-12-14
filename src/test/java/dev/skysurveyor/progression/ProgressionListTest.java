@@ -80,7 +80,7 @@ class ProgressionListTest {
 		assertTrue(bundle.isBundle());
 		assertEquals(List.of("pendant_base", "handwarmers_base"), bundle.bundle().stream().map(Row::id).toList());
 		assertEquals("Pendant of Divan + Dwarven Handwarmers", bundle.name());
-		assertEquals("140 Cold Resistance", bundle.where());
+		assertEquals("to 140 Cold Resistance", bundle.where());
 		assertEquals(2_000_000.0, bundle.valued().price());
 		assertEquals(Map.of("shaft:gemstone_spread", 0.5), bundle.valued().derived());
 		Row pendant = r.row("pendant_base");

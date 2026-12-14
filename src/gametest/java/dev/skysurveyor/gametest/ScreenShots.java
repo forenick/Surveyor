@@ -76,7 +76,6 @@ import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.ToastText;
 import dev.skysurveyor.looks.LiveLooks;
 import dev.skysurveyor.progression.Menu;
-import dev.skysurveyor.progression.MenuList;
 import dev.skysurveyor.progression.ProgressionRows;
 import dev.skysurveyor.recorder.MarkKey;
 import dev.skysurveyor.screen.EntryTitleScreen;
@@ -291,8 +290,16 @@ public class ScreenShots implements FabricClientGameTest {
 			context.waitTicks(5);
 		}
 		context.waitTicks(10);
+		// the view is kept for the game: back to the buy order for this scale
+		if (has(context, label("Buy order"))) click(context, label("Buy order"), "buy order chip");
+		context.waitTicks(5);
 		parkCursor(context);
 		context.takeScreenshot("progression-scale" + scale);
+		click(context, label("All"), "all chip");
+		context.waitTicks(5);
+		parkCursor(context);
+		context.takeScreenshot("progression-all-scale" + scale);
+		bundleShots(context, scale);
 		if (has(context, label("Blue Cheese Goblin Omelette…"))) {
 			click(context, label("Blue Cheese Goblin Omelette…"), "forged row");
 			context.waitTicks(5);
@@ -335,28 +342,63 @@ public class ScreenShots implements FabricClientGameTest {
 		menuShots(context, scale);
 	}
 
-	// menus fold (progression slice 8). seed: pets 1 of 3 pages, loadouts never read, the rest just now
-	// Open stays grey: the scoreboard isnt SKYBLOCK + -Dskysurveyor.gametest turns MenuCommands off. nothing is clicked on it
+	// a bundle (rework 12-14): freezing spread X + three cold sources said to be level 1, so two rows make the next 20 together
+	// cold resistance is worked back from the seeds freeze after (127). all unmarked again after
+	private static void bundleShots(ClientGameTestContext context, int scale) {
+		List<String> ids = List.of("attr_freezing_spread", "frozen_skin", "reaper_pepper", "attr_cold_resistance");
+		context.runOnClient(mc -> ids.forEach(id -> Surveyor.PROGRESSION.mark(id, id.equals("attr_freezing_spread") ? 9 : 0)));
+		rowsBuilt(context);
+		// the row starts w/ where it gets u: "To 140 Cold Resistance"
+		String to = context.computeOnClient(mc -> Surveyor.PROGRESSION_ROWS.result().list().stream().filter(r -> r.isBundle())
+				.map(r -> Character.toUpperCase(r.where().charAt(0)) + r.where().substring(1)).findFirst().orElse(null));
+		Finder row = to == null ? r -> null : label(to + "…");
+		if (has(context, row)) {
+			reveal(context, row, "bundle row");
+			click(context, row, "bundle row");
+			context.waitTicks(5);
+			parkCursor(context);
+			context.takeScreenshot("progression-bundle-scale" + scale);
+			if (scale == 4) {
+				context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+				context.waitTicks(5);
+			}
+			// the order w/ the step in it
+			click(context, label("Buy order"), "buy order chip");
+			context.waitTicks(5);
+			parkCursor(context);
+			context.takeScreenshot("progression-bundle-order-scale" + scale);
+			click(context, label("All"), "all chip");
+			context.waitTicks(5);
+		} else {
+			skip("progression-bundle-scale" + scale);
+		}
+		context.runOnClient(mc -> ids.forEach(Surveyor.PROGRESSION::unmark));
+		rowsBuilt(context);
+	}
+
+	// the list is built off thread after a change
+	private static void rowsBuilt(ClientGameTestContext context) {
+		context.waitTicks(20);
+		for (int i = 0; i < 60 && !context.computeOnClient(mc -> Surveyor.PROGRESSION_ROWS.state() == ProgressionRows.State.READY); i++) {
+			context.waitTicks(5);
+		}
+		context.waitTicks(20);
+	}
+
+	// menus strip (rework 12-14, was a fold). seed: pets 1 of 3 pages, loadouts never read, the rest just now
+	// the buttons stay grey: the scoreboard isnt SKYBLOCK + -Dskysurveyor.gametest turns MenuCommands off. nothing is clicked on them
 	private static void menuShots(ClientGameTestContext context, int scale) {
-		if (!has(context, label("▼ Menus…")) && !has(context, label("▶ Menus…"))) {
+		if (!has(context, label("Menus"))) {
 			skip("progression-menus-scale" + scale);
 			return;
 		}
-		if (has(context, label("▶ Menus…"))) click(context, label("▶ Menus…"), "menus fold");
-		context.waitTicks(3);
-		// the whole fold: its last row
-		String last = context.computeOnClient(mc -> MenuList.rows(Surveyor.PROGRESSION.gear(), System.currentTimeMillis()).getLast().menu().label);
-		reveal(context, label(last), "last menu row");
 		parkCursor(context);
 		context.takeScreenshot("progression-menus-scale" + scale);
 		if (scale == 2) {
-			// a read 2h ago, grey
+			// a read 2h ago: not yellow any more. a chip click builds the tab again
 			context.runOnClient(mc -> Surveyor.PROGRESSION.gear().loadoutsRead(System.currentTimeMillis() - 2 * 60 * 60_000L));
-			click(context, label("▼ Menus…"), "menus fold shut");
-			context.waitTicks(3);
-			click(context, label("▶ Menus…"), "menus fold open");
-			context.waitTicks(3);
-			reveal(context, label(last), "last menu row");
+			click(context, label("All"), "all chip");
+			context.waitTicks(5);
 			parkCursor(context);
 			context.takeScreenshot("progression-menus-read-scale2");
 		}
@@ -399,10 +441,13 @@ public class ScreenShots implements FabricClientGameTest {
 	// powder fold (progression slice 7): seed trees, list, the top perk's panel, one that adds nothing
 	private static void powderShots(ClientGameTestContext context, int scale) {
 		List<String> names = context.computeOnClient(mc -> Surveyor.PROGRESSION_ROWS.result().perks().stream().map(p -> p.perk().name()).toList());
-		if (names.isEmpty() || !has(context, label("▼ Powder…"))) {
+		if (names.isEmpty() || !has(context, label("▶ Powder…"))) {
 			skip("progression-powder-scale" + scale);
 			return;
 		}
+		// shut until asked for
+		click(context, label("▶ Powder…"), "powder fold");
+		context.waitTicks(3);
 		reveal(context, label("▶ Not seen yet…"), "fold after powder");
 		reveal(context, label("▼ Powder…"), "powder fold");
 		context.waitTicks(3);
@@ -423,15 +468,22 @@ public class ScreenShots implements FabricClientGameTest {
 				context.waitTicks(5);
 			}
 		}
+		// shut again for the next scale
+		reveal(context, label("▼ Powder…"), "powder fold");
+		click(context, label("▼ Powder…"), "powder fold shut");
+		context.waitTicks(3);
 	}
 
 	// consumables fold (progression slice 6): seed effects.json runs the potato. list, the running ones panel, a brewed ones parts
 	private static void consumableShots(ClientGameTestContext context, int scale) {
 		List<String> names = context.computeOnClient(mc -> Surveyor.PROGRESSION_ROWS.result().uses().stream().map(u -> u.name()).toList());
-		if (names.isEmpty() || !has(context, label("▼ Consumables…"))) {
+		if (names.isEmpty() || !has(context, label("▶ Consumables…"))) {
 			skip("progression-consumables-scale" + scale);
 			return;
 		}
+		// shut until asked for
+		click(context, label("▶ Consumables…"), "consumables fold");
+		context.waitTicks(3);
 		// names get cut on narrow screens, the fold after them doesnt
 		reveal(context, label("▶ Not seen yet…"), "fold after consumables");
 		reveal(context, label("▼ Consumables…"), "consumables fold");
@@ -453,6 +505,10 @@ public class ScreenShots implements FabricClientGameTest {
 				context.waitTicks(5);
 			}
 		}
+		// shut again for the next scale
+		reveal(context, label("▼ Consumables…"), "consumables fold");
+		click(context, label("▼ Consumables…"), "consumables fold shut");
+		context.waitTicks(3);
 	}
 
 	private static void guideShots(ClientGameTestContext context, int scale) {
