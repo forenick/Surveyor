@@ -132,12 +132,27 @@ public final class ProgressionText {
 		return new BigDecimal(a).round(new MathContext(2)).stripTrailingZeros().toPlainString();
 	}
 
+	// where a bundle gets u: "140 Cold Resistance"
+	public static String target(Rules.Rule rule, double total) {
+		return points(total) + " " + statName(rule.of());
+	}
+
 	public static String statName(String stat) {
+		Rules.Rule rule = rule(stat);
+		if (rule != null) return rule.name() + " level";
 		String[] s = STATS.get(stat);
 		return s == null ? stat : s[0];
 	}
 
+	// a rules level stat (rule:freezing_spread), null = a plain stat
+	private static Rules.Rule rule(String stat) {
+		return stat.startsWith(Rules.LEVEL) ? Upgrades.defaults().rule(stat.substring(Rules.LEVEL.length())) : null;
+	}
+
 	public static String statColour(String stat) {
+		Rules.Rule rule = rule(stat);
+		// the colour of what it gives
+		if (rule != null) return statColour(Upgrades.name(rule.gives().keySet().iterator().next()));
 		String[] s = STATS.get(stat);
 		return s == null ? "§f" : s[1];
 	}

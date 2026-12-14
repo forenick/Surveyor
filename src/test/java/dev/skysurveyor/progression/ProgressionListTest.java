@@ -44,6 +44,120 @@ class ProgressionListTest {
 				Map.of(), UpgradePrices.of(ALL, MILLION, UpgradePrices.Side.INSTA_BUY), id -> null, id -> null, Map.of());
 	}
 
+	// freezing spread x, every block at one cold res
+	private static Rules.State cold(double coldRes) {
+		return new Rules.State(ALL.rules(), Map.of("shaft:cold_resistance", Map.of(coldRes, 1.0)), Map.of("freezing_spread", 10), List.of());
+	}
+
+	static Result build(Gear gear, Function<String, ItemPrice> book, Rules.State rules) {
+		Owned owned = Owned.of(ALL, gear);
+		Map<String, Owned.Base> base = new HashMap<>();
+		for (Upgrades.Upgrade u : ALL.list()) base.put(u.id(), Owned.base(gear, u, Owned.Place.SHAFT, NOW));
+		ProgressionList.Input in = new ProgressionList.Input(ProgressionTest.midPlayer(rules), ALL, owned.all(Owned.Place.SHAFT, NOW),
+				owned.all(Owned.Place.TUNNELS, NOW), base, UpgradePrices.of(ALL, book, UpgradePrices.Side.INSTA_BUY), id -> null, id -> null, Map.of());
+		return ProgressionList.build(in);
+	}
+
+	// made up: the pendant and the handwarmers 1M, the rest out of reach
+	private static final Function<String, ItemPrice> TWO_CHEAP = id -> new ItemPrice(null, null,
+			id.equals("DIVAN_PENDANT") || id.equals("DWARVEN_HANDWARMERS") ? 1_000_000.0 : 1e12);
+
+	// one step b4 the pendant (+10 cold res) and the handwarmers (+5), freezing spread x
+	private static Gear oneStepBelow() {
+		Gear gear = nothing();
+		gear.mark("pendant_base", 1, NOW);
+		gear.mark("handwarmers_base", 1, NOW);
+		gear.mark("attr_freezing_spread", 9, NOW);
+		return gear;
+	}
+
+	// 127 cold res: the next step is at 140. +10 or +5 alone stays under it, both get there
+	@Test
+	void aBundleCrossesTheStepTogether() {
+		Result r = build(oneStepBelow(), TWO_CHEAP, cold(127));
+		Row bundle = r.row("bundle:freezing_spread");
+		assertNotNull(bundle);
+		assertTrue(bundle.isBundle());
+		assertEquals(List.of("pendant_base", "handwarmers_base"), bundle.bundle().stream().map(Row::id).toList());
+		assertEquals("Pendant of Divan + Dwarven Handwarmers", bundle.name());
+		assertEquals("140 Cold Resistance", bundle.where());
+		assertEquals(2_000_000.0, bundle.valued().price());
+		assertEquals(Map.of("shaft:gemstone_spread", 0.5), bundle.valued().derived());
+		Row pendant = r.row("pendant_base");
+		Row gloves = r.row("handwarmers_base");
+		assertTrue(pendant.valued().derived().isEmpty());
+		assertTrue(gloves.valued().derived().isEmpty());
+		// the step is on top of what the two add alone
+		assertTrue(bundle.valued().gain() > pendant.valued().gain() + gloves.valued().gain() + 1000, "bundle adds " + bundle.valued().gain());
+		// its parts read as their own rows
+		assertEquals(pendant.valued().gain(), bundle.bundle().get(0).valued().gain(), 1e-6);
+		// rows keep their own ids
+		Set<String> seen = new HashSet<>();
+		for (Row row : r.list()) assertTrue(seen.add(row.id()), row.id());
+	}
+
+	// 131: the pendant gets to 140 alone, so no bundle, its row has the step
+	@Test
+	void noBundleWhenOneRowGetsThere() {
+		Result r = build(oneStepBelow(), TWO_CHEAP, cold(131));
+		assertNull(r.row("bundle:freezing_spread"));
+		assertEquals(Map.of("shaft:gemstone_spread", 0.5), r.row("pendant_base").valued().derived());
+		assertTrue(r.row("handwarmers_base").valued().derived().isEmpty());
+		// no rule state (the tab list never showed it): no bundle either
+		assertNull(build(oneStepBelow(), TWO_CHEAP).row("bundle:freezing_spread"));
+	}
+
+	// the buy order: each buy on top of the ones b4 it
+	@Test
+	void theBuyOrderStacks() {
+		Result r = build(oneStepBelow(), TWO_CHEAP, cold(127));
+		List<ProgressionList.PlanStep> plan = r.plan();
+		// the pendant is the most per coin, then the handwarmers cross the step alone
+		assertEquals(List.of("pendant_base", "handwarmers_base"), plan.stream().map(s -> s.row().id()).toList());
+		assertTrue(plan.get(0).row().valued().derived().isEmpty());
+		assertEquals(Map.of("shaft:gemstone_spread", 0.5), plan.get(1).row().valued().derived());
+		assertEquals(1_000_000.0, plan.get(0).spent());
+		assertEquals(2_000_000.0, plan.get(1).spent());
+		assertEquals(r.now() + plan.get(0).row().valued().gain(), plan.get(0).then(), 1);
+		assertEquals(plan.get(0).then() + plan.get(1).row().valued().gain(), plan.get(1).then(), 1);
+		// same end as the bundle. the tunnel side keeps its starting numbers between buys, so a hair apart (20 of 620k)
+		assertEquals(r.now() + r.row("bundle:freezing_spread").valued().gain(), plan.get(1).then(), 100);
+	}
+
+	@Test
+	void theBuyOrderOnAFullList() {
+		Result r = build(nothing(), MILLION, cold(127));
+		List<ProgressionList.PlanStep> plan = r.plan();
+		assertFalse(plan.isEmpty());
+		assertTrue(plan.size() <= ProgressionList.PLAN_STEPS);
+		double then = r.now();
+		double spent = 0;
+		Set<String> seen = new HashSet<>();
+		for (ProgressionList.PlanStep s : plan) {
+			Row row = s.row();
+			assertTrue(row.priced(), row.id());
+			assertTrue(row.valued().gain() > 0, row.id());
+			assertFalse(row.upgrade().swap(), row.id());
+			assertEquals(then + row.valued().gain(), s.then(), 1, row.id());
+			then = s.then();
+			spent += row.valued().price();
+			assertEquals(spent, s.spent(), 1e-6, row.id());
+			// levels of a ladder are one buy
+			if (!row.isBundle() && row.upgrade().steps()) assertTrue(seen.add(row.id()), row.id());
+		}
+		// no prices yet: no order
+		assertTrue(build(nothing(), id -> null, cold(127)).plan().isEmpty());
+	}
+
+	// past 1,000 h reads as not worth it and is never in the order
+	@Test
+	void tooLongIsNotWorthIt() {
+		Result r = build(nothing(), id -> new ItemPrice(null, null, 1e13), cold(127));
+		assertTrue(r.notWorth().stream().anyMatch(row -> row.valued().gain() > 0 && row.valued().payback() > ProgressionText.MAX_HOURS));
+		for (Row row : r.list()) assertTrue(row.valued().payback() <= ProgressionText.MAX_HOURS, row.id());
+		for (ProgressionList.PlanStep s : r.plan()) assertTrue(s.row().valued().payback() <= ProgressionText.MAX_HOURS, s.row().id());
+	}
+
 	// a player w/ nothing: every row said "dont have" by hand
 	private static Gear nothing() {
 		Gear gear = new Gear();
@@ -65,7 +179,9 @@ class ProgressionListTest {
 			assertTrue(row.priced(), row.id());
 			assertTrue(row.valued().gain() > 0, row.id());
 		}
-		r.notWorth().forEach(row -> assertTrue(row.valued().gain() <= 0, row.id()));
+		// no gain, or pays back past the 1,000 h
+		r.notWorth().forEach(row -> assertTrue(row.valued().gain() <= 0 || row.valued().payback() > ProgressionText.MAX_HOURS, row.id()));
+		r.list().forEach(row -> assertTrue(row.valued().payback() <= ProgressionText.MAX_HOURS, row.id()));
 		r.noPrice().forEach(row -> assertFalse(row.priced(), row.id()));
 		// marked by hand: nothing left unseen, nothing owned
 		assertTrue(r.notSeen().isEmpty());

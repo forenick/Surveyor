@@ -191,6 +191,14 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 		return out;
 	}
 
+	// two steps bought together. cooldown cuts multiply, the rest adds up
+	public static Map<String, Double> merge(Map<String, Double> a, Map<String, Double> b) {
+		Map<String, Double> out = new LinkedHashMap<>(a);
+		b.forEach((key, x) -> out.merge(key, x,
+				(one, two) -> Upgrades.name(key).equals("cooldown_reduction") ? 100 * (1 - (1 - one / 100) * (1 - two / 100)) : one + two));
+		return out;
+	}
+
 	// null = cant be bought or a part has no price. steps: every tier from urs up, else the cheaper of buy and forge
 	// a forge part u have (the step below) is free. what u replace isnt sold back (design s7)
 	public static Double price(Upgrade upgrade, int tier, Have have, Map<String, Double> prices) {

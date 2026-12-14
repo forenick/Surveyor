@@ -15,3 +15,6 @@
 - Heart of the Mountain counts as read once you scrolled to the top
 - Freezing Spread counts on the Progression tab: Cold Resistance is worth more when it reaches the next full step
 - Cold Resistance in shafts is read from the tab list Stats widget
+- Buy order on the Progression tab: what to buy next, each buy valued on top of the ones before it
+- Upgrades that only reach a step together show as one row
+- Upgrades that pay back in more than 1,000 hours are under Not worth it

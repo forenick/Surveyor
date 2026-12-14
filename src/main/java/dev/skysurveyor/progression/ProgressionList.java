@@ -69,10 +69,20 @@ public final class ProgressionList {
 
 	// why = the ? hover, null = no ?. sameAs = about the same payback (top row only)
 	// marked = the player said it. rarity of the icons item, null = not known
+	// bundle = the rows bought together to cross a step, empty = one upgrade. key = a bundles own id, null = the upgrades
 	public record Row(Upgrade upgrade, int tier, String name, String where, String icon, String iconName, String rarity, Valued valued, List<PricePart> parts,
-			boolean from, List<Change> changes, String why, String sameAs, boolean marked) {
+			boolean from, List<Change> changes, String why, String sameAs, boolean marked, List<Row> bundle, String key) {
+		public Row(Upgrade upgrade, int tier, String name, String where, String icon, String iconName, String rarity, Valued valued, List<PricePart> parts,
+				boolean from, List<Change> changes, String why, String sameAs, boolean marked) {
+			this(upgrade, tier, name, where, icon, iconName, rarity, valued, parts, from, changes, why, sameAs, marked, List.of(), null);
+		}
+
 		public String id() {
-			return upgrade.id();
+			return key != null ? key : upgrade.id();
+		}
+
+		public boolean isBundle() {
+			return !bundle.isEmpty();
 		}
 
 		public boolean priced() {
@@ -108,12 +118,18 @@ public final class ProgressionList {
 	public record StatRow(Row row, double points, Double perPoint, double gain) {
 	}
 
+	// a buy in the order: row valued on top of the ones b4 it, then = coins/h after it, spent = coins up to and w/ it
+	public record PlanStep(Row row, double then, double spent) {
+	}
+
 	// leftOut = upgrade ids w/ something there the file has no stats for
+	// plan = the buy order (rework design s3), best per coin first, each on top of the ones b4
 	// uses = consumables, the most net / h first. perks = hotm, the most per 1M powder first. perksSeen = the menu was read
 	public record Result(double now, List<Row> list, List<Row> notWorth, List<Row> noPrice, List<Plain> notSeen, List<Plain> owned,
-			List<Chip> chips, List<String> leftOut, boolean prices, List<UseRow> uses, List<PowderList.PerkRow> perks, boolean perksSeen) {
+			List<Chip> chips, List<String> leftOut, boolean prices, List<UseRow> uses, List<PowderList.PerkRow> perks, boolean perksSeen,
+			List<PlanStep> plan) {
 		public static final Result EMPTY = new Result(0, List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), false, List.of(),
-				List.of(), true);
+				List.of(), true, List.of());
 
 		public PowderList.PerkRow perk(String id) {
 			for (PowderList.PerkRow p : perks) {
@@ -156,15 +172,57 @@ public final class ProgressionList {
 			new Chip("cooldown", "Cooldown", List.of("cooldown_reduction"), 0),
 			new Chip("cold", "Cold Resistance", List.of("cold_resistance"), 0));
 
+	// display choice: how far the buy order looks
+	static final int PLAN_STEPS = 10;
+	// levels of a ladder count as looks, not steps
+	static final int PLAN_LOOKS = 60;
+
+	// a row that can be valued: has a place, its item is there. pin = the goals tier, -1 = none
+	private record Eligible(Upgrade u, boolean marked, int pin) {
+	}
+
+	// where the buy order stands: the player as valued now + what was bought on top of what was seen
+	private record Buys(Valued.Player player, Map<String, Have> bought) {
+		Have shaft(Input in, String id) {
+			Have h = bought.get(id);
+			return h != null ? h : answer(in.shaft(), id).have();
+		}
+
+		Have tunnels(Input in, String id) {
+			Have h = bought.get(id);
+			return h != null ? h : answer(in.tunnels(), id).have();
+		}
+
+		boolean has(Input in, String id) {
+			Have h = bought.get(id);
+			return h != null ? h.tier() >= 0 : answer(in.shaft(), id).state() == Owned.State.HAS;
+		}
+	}
+
+	// one upgrade at a tier. gain = on top of the buys so far, coins/h
+	private record Pick(Eligible e, Have have, int tier, Map<String, Double> step, Double price, double gain) {
+	}
+
+	// one buy: an upgrade, or a few that cross a step together (rule != null, target = the total they reach)
+	private record Cand(List<Pick> picks, Map<String, Double> step, Double price, double gain, Rules.Rule rule, double target) {
+		double perCoin() {
+			return price == null ? 0 : price <= 0 ? Double.MAX_VALUE : gain / price;
+		}
+
+		// past the "1,000h+" text = not worth it (display choice)
+		boolean tooLong() {
+			return price != null && gain > 0 && price / gain > ProgressionText.MAX_HOURS;
+		}
+	}
+
 	public static Result build(Input in) {
-		Function<String, Have> shaftMine = id -> answer(in.shaft(), id).have();
-		Function<String, Have> tunnelMine = id -> answer(in.tunnels(), id).have();
 		List<Row> list = new ArrayList<>();
 		List<Row> notWorth = new ArrayList<>();
 		List<Row> noPrice = new ArrayList<>();
 		List<Plain> notSeen = new ArrayList<>();
 		List<Plain> owned = new ArrayList<>();
 		List<String> leftOut = new ArrayList<>();
+		List<Eligible> eligible = new ArrayList<>();
 		for (Upgrade u : in.all().list()) {
 			Owned.Answer a = answer(in.shaft(), u.id());
 			boolean marked = "mark".equals(a.from());
@@ -183,13 +241,19 @@ public final class ProgressionList {
 					continue;
 				}
 			}
-			if (!required(u, in)) continue;
 			int pin = in.goal() != null && in.goal().id().equals(u.id()) && in.goal().tier() > a.have().tier() ? in.goal().tier() : -1;
-			Row row = row(u, a, in, shaftMine, tunnelMine, marked, pin);
-			if (row == null) continue;
+			eligible.add(new Eligible(u, marked, pin));
+		}
+		Buys start = new Buys(in.player(), Map.of());
+		List<Cand> singles = singles(in, eligible, start);
+		List<Cand> cands = new ArrayList<>(singles);
+		cands.addAll(bundles(in, eligible, start, singles));
+		for (Cand c : cands) {
+			Row row = row(c, in, start);
 			if (row.valued().gain() <= 0) notWorth.add(row);
 			// no item prices yet: gains only, coin-only rows too
 			else if (!row.priced() || in.prices().isEmpty()) noPrice.add(row);
+			else if (c.tooLong()) notWorth.add(row);
 			else list.add(row);
 		}
 		// free = on top
@@ -199,7 +263,202 @@ public final class ProgressionList {
 		if (list.size() >= 2) list.set(0, same(list.get(0), list.get(1)));
 		return new Result(in.player().leaving(), List.copyOf(list), List.copyOf(notWorth), List.copyOf(noPrice), List.copyOf(notSeen),
 				List.copyOf(owned), chips(in.player(), list), List.copyOf(leftOut), !in.prices().isEmpty(), uses(in),
-				PowderList.build(in.player(), in.all(), in.trees()), in.trees().shaft() != null);
+				PowderList.build(in.player(), in.all(), in.trees()), in.trees().shaft() != null, in.prices().isEmpty() ? List.of() : plan(in, eligible, start));
+	}
+
+	// every upgrade that can be valued now, at its best tier
+	private static List<Cand> singles(Input in, List<Eligible> eligible, Buys now) {
+		List<Cand> out = new ArrayList<>();
+		for (Eligible e : eligible) {
+			if (!required(e.u(), in, now)) continue;
+			Pick p = pick(e, in, now);
+			if (p != null) out.add(new Cand(List.of(p), p.step(), p.price(), p.gain(), null, 0));
+		}
+		return out;
+	}
+
+	// a planned buy b4 its valued: which tiers, and the rule + total a bundle reaches
+	private record Spec(List<Eligible> who, List<Integer> tiers, Rules.Rule rule, double target) {
+		boolean ladder() {
+			return rule == null && who.getFirst().u().steps();
+		}
+	}
+
+	// the buy order: the best per coin, bought, then everything valued again on top of it
+	// ends when nothing left pays back inside the 1,000 h
+	private static List<PlanStep> plan(Input in, List<Eligible> eligible, Buys start) {
+		List<Spec> specs = new ArrayList<>();
+		Buys now = start;
+		for (int i = 0; i < PLAN_LOOKS; i++) {
+			List<Cand> singles = singles(in, eligible, now);
+			List<Cand> cands = new ArrayList<>(singles);
+			cands.addAll(bundles(in, eligible, now, singles));
+			Cand best = null;
+			for (Cand c : cands) {
+				if (c.price() == null || c.gain() <= 0 || c.tooLong()) continue;
+				// a drill swap is a way to play, not a buy
+				if (c.picks().stream().anyMatch(p -> p.e().u().swap())) continue;
+				if (best == null || c.perCoin() > best.perCoin()) best = c;
+			}
+			if (best == null) break;
+			Spec spec = new Spec(best.picks().stream().map(Pick::e).toList(), best.picks().stream().map(Pick::tier).toList(), best.rule(), best.target());
+			if (!join(specs, spec)) {
+				if (specs.size() >= PLAN_STEPS) break;
+				specs.add(spec);
+			}
+			now = after(in, now, best);
+		}
+		// valued again in the order shown, a joined ladder moved up
+		List<PlanStep> out = new ArrayList<>();
+		now = start;
+		double spent = 0;
+		for (Spec spec : specs) {
+			Buys at = now;
+			List<Pick> picks = new ArrayList<>();
+			Map<String, Double> all = new LinkedHashMap<>();
+			double price = 0;
+			boolean priced = true;
+			for (int k = 0; k < spec.who().size(); k++) {
+				Eligible e = spec.who().get(k);
+				Have have = at.shaft(in, e.u().id());
+				Map<String, Double> step = step(in.all(), e.u(), spec.tiers().get(k), id -> at.shaft(in, id), id -> at.tunnels(in, id));
+				Double cost = Valued.price(e.u(), spec.tiers().get(k), have, in.prices().prices());
+				if (cost == null) priced = false;
+				else price += cost;
+				picks.add(new Pick(e, have, spec.tiers().get(k), step, cost, at.player().gain(step)));
+				all = Valued.merge(all, step);
+			}
+			if (!priced) continue;
+			Cand cand = new Cand(List.copyOf(picks), all, price, at.player().gain(all), spec.rule(), spec.target());
+			Row row = row(cand, in, at);
+			now = after(in, at, cand);
+			spent += price;
+			out.add(new PlanStep(row, now.player().leaving(), spent));
+		}
+		return List.copyOf(out);
+	}
+
+	// more levels of a ladder thats in the order already read as one buy: wumpa i .. x = one row at the first ones place
+	// not across a bundle that holds the same ladder, its tier would be passed
+	private static boolean join(List<Spec> specs, Spec next) {
+		if (!next.ladder()) return false;
+		Upgrade u = next.who().getFirst().u();
+		for (int i = specs.size() - 1; i >= 0; i--) {
+			Spec s = specs.get(i);
+			if (s.rule() != null && s.who().stream().anyMatch(e -> e.u() == u)) return false;
+			if (s.rule() == null && s.who().getFirst().u() == u) {
+				specs.set(i, new Spec(s.who(), next.tiers(), null, 0));
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static Buys after(Input in, Buys now, Cand bought) {
+		Map<String, Have> have = new LinkedHashMap<>(now.bought());
+		for (Pick p : bought.picks()) {
+			Upgrade u = p.e().u();
+			have.put(u.id(), new Have(p.tier(), p.have().rarity(), true, null));
+			// a recomb: the rows it bumps are a rarity up from here
+			for (String id : u.boosts()) {
+				Have h = now.shaft(in, id);
+				if (h.tier() >= 0 && h.rarity() >= 0) have.put(id, new Have(h.tier(), h.rarity() + 1, h.unlocked(), h.stats()));
+			}
+		}
+		return new Buys(now.player().after(bought.step()), have);
+	}
+
+	// the cheapest set that reaches a rules next step, when no part gets there alone (rework design s3)
+	private static List<Cand> bundles(Input in, List<Eligible> eligible, Buys now, List<Cand> singles) {
+		List<Cand> out = new ArrayList<>();
+		Rules.State state = now.player().rules();
+		for (Rules.Rule rule : state.rules()) {
+			Double need = state.missing(rule);
+			if (need == null) continue;
+			// per upgrade: every tier above urs that adds points and has a price
+			List<List<Pick>> groups = new ArrayList<>();
+			for (Eligible e : eligible) {
+				if (e.u().swap() || !e.u().boosts().isEmpty() || !required(e.u(), in, now)) continue;
+				List<Pick> options = new ArrayList<>();
+				Have have = now.shaft(in, e.u().id());
+				int first = Math.max(0, have.tier() + 1);
+				int last = oneStep(e.u()) ? Math.min(first, e.u().tiers().size() - 1) : e.u().tiers().size() - 1;
+				for (int t = first; t <= last; t++) {
+					Map<String, Double> step = step(in.all(), e.u(), t, id -> now.shaft(in, id), id -> now.tunnels(in, id));
+					Double price = Valued.price(e.u(), t, have, in.prices().prices());
+					if (price == null || Rules.delta(step, rule.of(), rule.side()) <= 0) continue;
+					options.add(new Pick(e, have, t, step, price, 0));
+				}
+				if (!options.isEmpty()) groups.add(options);
+			}
+			List<Pick> set = cheapest(groups, rule, need);
+			if (set == null || set.isEmpty()) continue;
+			if (set.size() == 1) {
+				// the list has that row already
+				Pick only = set.getFirst();
+				if (singles.stream().anyMatch(c -> c.picks().getFirst().e().u() == only.e().u() && c.picks().getFirst().tier() == only.tier())) continue;
+			}
+			Map<String, Double> step = new LinkedHashMap<>();
+			double price = 0;
+			for (Pick p : set) {
+				step = Valued.merge(step, p.step());
+				price += p.price();
+			}
+			// only when the step is what makes it: more from the rules than its parts get alone
+			double together = total(Rules.derived(step, state));
+			double alone = 0;
+			for (Pick p : set) alone += total(Rules.derived(p.step(), state));
+			if (set.size() > 1 && together <= alone + 1e-9) continue;
+			Double total = state.total(rule.total());
+			out.add(new Cand(List.copyOf(set), step, price, now.player().gain(step), rule, total == null ? 0 : total + need));
+		}
+		return out;
+	}
+
+	private static double total(Map<String, Double> stats) {
+		double sum = 0;
+		for (double x : stats.values()) sum += x;
+		return sum;
+	}
+
+	// one option a group at most, points >= need, least coins. null = cant get there
+	// points in hundredths so 0.4 + 0.5 adds up
+	private static List<Pick> cheapest(List<List<Pick>> groups, Rules.Rule rule, double need) {
+		int goal = (int) Math.ceil(need * 100 - 1e-6);
+		if (goal <= 0) return null;
+		double[] cost = new double[goal + 1];
+		java.util.Arrays.fill(cost, Double.MAX_VALUE);
+		cost[0] = 0;
+		// which option of group g got to j and from where, -1 = none
+		int[][] took = new int[groups.size()][goal + 1];
+		for (int g = 0; g < groups.size(); g++) {
+			java.util.Arrays.fill(took[g], -1);
+			double[] next = cost.clone();
+			List<Pick> options = groups.get(g);
+			for (int o = 0; o < options.size(); o++) {
+				Pick p = options.get(o);
+				int points = (int) Math.round(Rules.delta(p.step(), rule.of(), rule.side()) * 100);
+				for (int j = 0; j <= goal; j++) {
+					if (cost[j] == Double.MAX_VALUE) continue;
+					int to = Math.min(goal, j + points);
+					if (cost[j] + p.price() < next[to]) {
+						next[to] = cost[j] + p.price();
+						took[g][to] = o * (goal + 1) + j;
+					}
+				}
+			}
+			cost = next;
+		}
+		if (cost[goal] == Double.MAX_VALUE) return null;
+		List<Pick> out = new ArrayList<>();
+		int j = goal;
+		for (int g = groups.size() - 1; g >= 0; g--) {
+			int t = took[g][j];
+			if (t < 0) continue;
+			out.add(groups.get(g).get(t / (goal + 1)));
+			j = t % (goal + 1);
+		}
+		return out.reversed();
 	}
 
 	// consumables, the most net / h first. no price = left out, a cost / h w/o one would be wrong
@@ -250,26 +509,28 @@ public final class ProgressionList {
 	}
 
 	// a pet item w/o the pet. an id not in the file (the golem) counts as had
-	private static boolean required(Upgrade u, Input in) {
+	private static boolean required(Upgrade u, Input in, Buys now) {
 		for (String id : u.requires()) {
 			if (in.all().get(id) == null) continue;
-			if (answer(in.shaft(), id).state() != Owned.State.HAS) return false;
+			if (!now.has(in, id)) return false;
 		}
 		return true;
 	}
 
 	// the tier w/ the most per 1M above urs. items + forged ladders go one step at a time (upgrades.json notes)
-	// pin = the goal's tier, -1 = none
-	private static Row row(Upgrade u, Owned.Answer a, Input in, Function<String, Have> shaftMine, Function<String, Have> tunnelMine, boolean marked,
-			int pin) {
-		Have have = a.have();
+	// null = nothing to get there
+	private static Pick pick(Eligible e, Input in, Buys now) {
+		Upgrade u = e.u();
+		Have have = now.shaft(in, u.id());
+		Function<String, Have> shaftMine = id -> now.shaft(in, id);
+		Function<String, Have> tunnelMine = id -> now.tunnels(in, id);
 		int first = Math.max(0, have.tier() + 1);
 		int last = u.tiers().size() - 1;
 		if (!u.boosts().isEmpty()) last = Math.min(last, first);
 		if (oneStep(u)) last = Math.min(last, first);
-		if (pin >= first && pin < u.tiers().size()) {
-			first = pin;
-			last = pin;
+		if (e.pin() >= first && e.pin() < u.tiers().size()) {
+			first = e.pin();
+			last = e.pin();
 		}
 		// the lowest step w/ stats unless a priced one w/ a gain beats it
 		int best = -1;
@@ -277,11 +538,13 @@ public final class ProgressionList {
 		boolean won = false;
 		Map<String, Double> bestStep = null;
 		Double bestPrice = null;
+		double bestGain = 0;
 		for (int t = first; t <= last; t++) {
 			Map<String, Double> step = step(in.all(), u, t, shaftMine, tunnelMine);
 			if (step.isEmpty()) continue;
 			Double price = Valued.price(u, t, have, in.prices().prices());
-			double per = price == null || price <= 0 ? 0 : in.player().gain(step) / price;
+			double gain = now.player().gain(step);
+			double per = price == null || price <= 0 ? 0 : gain / price;
 			boolean wins = per > 0 && (!won || per > bestPer);
 			if (best >= 0 && !wins) continue;
 			best = t;
@@ -289,15 +552,43 @@ public final class ProgressionList {
 			bestPer = per;
 			bestStep = step;
 			bestPrice = price;
+			bestGain = gain;
 		}
 		if (best < 0) return null;
-		Valued v = Valued.of(in.player(), bestStep, bestPrice);
-		Tier tier = u.tiers().get(best);
-		String icon = icon(u, best);
-		List<PricePart> parts = parts(u, best, have, in);
-		boolean from = parts.stream().anyMatch(p -> p.id() != null && in.prices().from().contains(p.id())) || from(u, best, in.prices());
-		return new Row(u, best, name(tier), where(u, name(tier)), icon, iconName(in.names(), icon, name(tier)), icon == null ? null : in.rarities().apply(icon), v, parts, from,
-				changes(in.player(), bestStep), why(u, bestStep, in.player().rules()), null, marked);
+		return new Pick(e, have, best, bestStep, bestPrice, bestGain);
+	}
+
+	private static Row row(Cand c, Input in, Buys now) {
+		if (c.rule() == null) return row(c.picks().getFirst(), in, now);
+		List<Row> parts = new ArrayList<>();
+		List<PricePart> prices = new ArrayList<>();
+		List<String> names = new ArrayList<>();
+		String why = null;
+		for (Pick p : c.picks()) {
+			Row r = row(p, in, now);
+			parts.add(r);
+			names.add(r.name());
+			prices.add(new PricePart(r.icon(), r.name(), 1, r.valued().price()));
+			if (r.why() != null) why = r.why();
+		}
+		Row top = parts.getFirst();
+		String name = names.size() <= 2 ? String.join(" + ", names) : names.get(0) + " + " + (names.size() - 1) + " more";
+		Valued v = Valued.of(now.player(), c.step(), c.price());
+		if (why == null) why = why(top.upgrade(), c.step(), now.player().rules());
+		return new Row(top.upgrade(), top.tier(), name, ProgressionText.target(c.rule(), c.target()), top.icon(), top.iconName(), top.rarity(), v,
+				List.copyOf(prices), parts.stream().anyMatch(Row::from), changes(now.player(), c.step()), why, null, false, List.copyOf(parts),
+				"bundle:" + c.rule().id());
+	}
+
+	private static Row row(Pick p, Input in, Buys now) {
+		Upgrade u = p.e().u();
+		Valued v = Valued.of(now.player(), p.step(), p.price());
+		Tier tier = u.tiers().get(p.tier());
+		String icon = icon(u, p.tier());
+		List<PricePart> parts = parts(u, p.tier(), p.have(), in);
+		boolean from = parts.stream().anyMatch(part -> part.id() != null && in.prices().from().contains(part.id())) || from(u, p.tier(), in.prices());
+		return new Row(u, p.tier(), name(tier), where(u, name(tier)), icon, iconName(in.names(), icon, name(tier)), icon == null ? null : in.rarities().apply(icon), v,
+				parts, from, changes(now.player(), p.step()), why(u, p.step(), now.player().rules()), null, p.e().marked());
 	}
 
 	private static boolean from(Upgrade u, int tier, UpgradePrices prices) {
@@ -428,7 +719,7 @@ public final class ProgressionList {
 		Double b = next.valued().payback();
 		if (a == null || b == null || b > a * (1 + SAME)) return top;
 		return new Row(top.upgrade(), top.tier(), top.name(), top.where(), top.icon(), top.iconName(), top.rarity(), top.valued(), top.parts(), top.from(), top.changes(),
-				top.why(), next.name(), top.marked());
+				top.why(), next.name(), top.marked(), top.bundle(), top.key());
 	}
 
 	// only stats an upgrade in the list gives (design s8)

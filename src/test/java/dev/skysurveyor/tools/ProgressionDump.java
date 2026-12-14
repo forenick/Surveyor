@@ -50,12 +50,16 @@ public final class ProgressionDump {
 		// --mark id=tier: as if the player said "have it" at that tier (0 = the first, -1 = dont have)
 		Map<String, Integer> marks = new HashMap<>();
 		for (int i = 1; i + 1 < args.length; i += 2) {
+			// --cold-res 128: as if every block was mined at that cold resistance
+			if (args[i].equals("--cold-res")) coldRes = Integer.parseInt(args[i + 1]);
 			if (!args[i].equals("--mark")) continue;
 			String[] kv = args[i + 1].split("=");
 			marks.put(kv[0], Integer.parseInt(kv[1]));
 		}
 		System.out.print(dump(Path.of(args[0]), marks));
 	}
+
+	private static Integer coldRes;
 
 	public static String dump(Path dir) throws IOException {
 		return dump(dir, Map.of());
@@ -80,17 +84,21 @@ public final class ProgressionDump {
 		GuideRun.Setup setup = new GuideRun.Setup(calc.typed(), calc.keyLoot(), calc.range(), calc.minedShafts().count(), calc.spawnGem(), null, now,
 				patch == null ? 0 : patch.startMillis());
 		GuideRun.Result run = GuideRun.run(entries, mining, breaks, setup, valuation::value, valuation::value, rules);
+		dev.skysurveyor.calc.TunnelNumbers t = run.tunnel();
+		dev.skysurveyor.calc.TunnelNumbers tunnel = coldRes == null ? t
+				: new dev.skysurveyor.calc.TunnelNumbers(t.coldShaft(), t.coldTunnel(), t.gemsPerBlock(), t.boost(), t.ability(), t.shafts(), t.spawns(), t.blocks(),
+						Map.of(coldRes, 1000L));
 		Gear gear = Files.exists(dir.resolve("progression.json")) ? Gear.fromJson(Files.readString(dir.resolve("progression.json"))) : new Gear();
 		marks.forEach((id, tier) -> gear.mark(id, tier, now));
 		Map<String, String> names = new HashMap<>(fetched);
 		names.putAll(SkyblockItems.defaults().ids());
-		ProgressionRows.Snapshot s = ProgressionRows.snapshot(gear, run.numbers(), run.tunnel(), null, ProgressionRows.gemPrices(rules),
+		ProgressionRows.Snapshot s = ProgressionRows.snapshot(gear, run.numbers(), tunnel, null, ProgressionRows.gemPrices(rules),
 				settings.money().upgradePrices(), null, Set.of(), book, names, tiers, now);
 		StringBuilder out = new StringBuilder();
 		// the calculator these gains are counted from
 		for (String line : dev.skysurveyor.report.CalcView.lines(run.numbers(), run.guide(), calc)) out.append("calc  ").append(line).append('\n');
-		out.append("tunnel  ").append(run.tunnel()).append('\n');
-		dev.skysurveyor.progression.Rules.State steps = ProgressionRows.rules(s.all(), s.shaft(), run.tunnel(), run.numbers());
+		out.append("tunnel  ").append(tunnel).append('\n');
+		dev.skysurveyor.progression.Rules.State steps = ProgressionRows.rules(s.all(), s.shaft(), tunnel, run.numbers());
 		out.append("rules  totals ").append(steps.totals()).append(" levels ").append(steps.levels()).append(" guessed ").append(steps.guessed()).append("\n\n");
 		return out + text(ProgressionRows.build(s));
 	}
@@ -101,6 +109,12 @@ public final class ProgressionDump {
 		out.append("1 point adds:");
 		for (ProgressionList.Chip c : r.chips()) out.append(String.format(Locale.ROOT, " %s %+.0f", c.name(), c.point()));
 		out.append('\n');
+		out.append("\nBuy order ").append(r.plan().size()).append('\n');
+		for (ProgressionList.PlanStep step : r.plan()) {
+			Valued v = step.row().valued();
+			out.append(String.format(Locale.ROOT, "  %-58s %-22s price %12.0f adds %+10.0f pays %7.1fh  then %.3fM / h, spent %.1fM%n", step.row().name(),
+					step.row().where(), v.price(), v.gain(), v.payback(), step.then() / 1e6, step.spent() / 1e6));
+		}
 		rows(out, "List", r.list());
 		rows(out, "Not worth it", r.notWorth());
 		rows(out, "No price", r.noPrice());
