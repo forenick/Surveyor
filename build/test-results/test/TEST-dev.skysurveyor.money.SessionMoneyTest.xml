@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.money.SessionMoneyTest" tests="25" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:15.370Z" hostname="DESKTOP-5GH4O71" time="0.131">
+  <properties/>
+  <testcase name="rateRunsToTheLastShaftsEnd()" classname="dev.skysurveyor.money.SessionMoneyTest" time="0.0"/>
+  <testcase name="hudAllTimeIsWhatStatsShows()" classname="dev.skysurveyor.money.SessionMoneyTest" time="0.0"/>
+  <testcase name="taxLine()" classname="dev.skysurveyor.money.SessionMoneyTest" time="0.001"/>
+  <testcase name="realCoinRateUsesTheShorterTime()" classname="dev.skysurveyor.money.SessionMoneyTest" time="0.003"/>
+  <testcase name="oldSavesUnchangedWithNoneExcluded()" classname="dev.skysurveyor.money.SessionMoneyTest" time="0.106"/>
+  <testcase name="miningAfterTheLastShaftCounts()" classname="dev.skysurveyor.money.SessionMoneyTest" time="0.0"/>
+  <testcase name="plainSessionAsBefore()" classname="dev.skysurveyor.money.SessionMoneyTest" time="0.0"/>
+  <testcase name="everyShaftExcludedLeavesOutside()" classname="dev.skysurveyor.money.SessionMoneyTest" time="0.0"/>
+  <testcase name="hudAllTimeRunningSession()" classname="dev.skysurveyor.money.SessionMoneyTest" time="0.0"/>
+  <testcase name="realSessionLosesExactlyItsNet()" classname="dev.skysurveyor.money.SessionMoneyTest" time="0.005"/>
+  <testcase name="liveWithoutAShaftYet()" classname="dev.skysurveyor.money.SessionMoneyTest" time="0.0"/>
+  <testcase name="liveInsideAShaft()" classname="dev.skysurveyor.money.SessionMoneyTest" time="0.0"/>
+  <testcase name="outsidePerHourKeepsExcludedTime()" classname="dev.skysurveyor.money.SessionMoneyTest" time="0.0"/>
+  <testcase name="pauseInsideAnExcludedShaftCountsOnce()" classname="dev.skysurveyor.money.SessionMoneyTest" time="0.0"/>
+  <testcase name="sessionByShaftType()" classname="dev.skysurveyor.money.SessionMoneyTest" time="0.0"/>
+  <testcase name="rangeIsTheSumOfItsSessions()" classname="dev.skysurveyor.money.SessionMoneyTest" time="0.0"/>
+  <testcase name="realEveryShaftOutNeverBelowZero()" classname="dev.skysurveyor.money.SessionMoneyTest" time="0.002"/>
+  <testcase name="breakdownTotalIsTheWorthsCoins()" classname="dev.skysurveyor.money.SessionMoneyTest" time="0.0"/>
+  <testcase name="liveWithAShaft()" classname="dev.skysurveyor.money.SessionMoneyTest" time="0.0"/>
+  <testcase name="noPricesGivesNullsNotZeros()" classname="dev.skysurveyor.money.SessionMoneyTest" time="0.001"/>
+  <testcase name="exclusionTakesCoinsAndTimeInside()" classname="dev.skysurveyor.money.SessionMoneyTest" time="0.0"/>
+  <testcase name="perShaftOneRule()" classname="dev.skysurveyor.money.SessionMoneyTest" time="0.0"/>
+  <testcase name="noRateUnderFiveMinutes()" classname="dev.skysurveyor.money.SessionMoneyTest" time="0.0"/>
+  <testcase name="realToggleBackRestoresEverything()" classname="dev.skysurveyor.money.SessionMoneyTest" time="0.002"/>
+  <testcase name="realCoinPbsSkipIt()" classname="dev.skysurveyor.money.SessionMoneyTest" time="0.005"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

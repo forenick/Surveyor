@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.hud.HudDropsTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:11.072Z" hostname="DESKTOP-5GH4O71" time="0.013">
+  <properties/>
+  <testcase name="sourcesAndBoth()" classname="dev.skysurveyor.hud.HudDropsTest" time="0.003"/>
+  <testcase name="editorText()" classname="dev.skysurveyor.hud.HudDropsTest" time="0.001"/>
+  <testcase name="sessionProfitEndsWithDrops()" classname="dev.skysurveyor.hud.HudDropsTest" time="0.0"/>
+  <testcase name="emptyAndWaiting()" classname="dev.skysurveyor.hud.HudDropsTest" time="0.0"/>
+  <testcase name="fieldsRoundTrip()" classname="dev.skysurveyor.hud.HudDropsTest" time="0.005"/>
+  <testcase name="rowsUnderTheLines()" classname="dev.skysurveyor.hud.HudDropsTest" time="0.001"/>
+  <testcase name="thisShaftOutside()" classname="dev.skysurveyor.hud.HudDropsTest" time="0.0"/>
+  <testcase name="unknownViewIsItems()" classname="dev.skysurveyor.hud.HudDropsTest" time="0.001"/>
+  <testcase name="allTimeWaitsForTheIoThread()" classname="dev.skysurveyor.hud.HudDropsTest" time="0.0"/>
+  <testcase name="firstRowNoRule()" classname="dev.skysurveyor.hud.HudDropsTest" time="0.0"/>
+  <testcase name="notATag()" classname="dev.skysurveyor.hud.HudDropsTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

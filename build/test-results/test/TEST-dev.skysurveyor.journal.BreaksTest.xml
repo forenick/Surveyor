@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.journal.BreaksTest" tests="19" skipped="2" failures="0" errors="0" timestamp="2026-12-12T19:34:11.449Z" hostname="DESKTOP-5GH4O71" time="0.01">
+  <properties/>
+  <testcase name="noBreakAcrossSessions()" classname="dev.skysurveyor.journal.BreaksTest" time="0.0"/>
+  <testcase name="breakAfterIsAppliedWhenSummed()" classname="dev.skysurveyor.journal.BreaksTest" time="0.001"/>
+  <testcase name="breaksOfOtherSessionsDontCount()" classname="dev.skysurveyor.journal.BreaksTest" time="0.0"/>
+  <testcase name="recordingFiveHasNoBreaks()" classname="dev.skysurveyor.journal.BreaksTest" time="0.0">
+    <skipped message="org.opentest4j.TestAbortedException: Assumption failed: Recording not available" type="org.opentest4j.TestAbortedException">org.opentest4j.TestAbortedException: Assumption failed: Recording not available
+	at org.junit.jupiter.api.Assumptions.throwAssumptionFailed(Assumptions.java:321)
+	at org.junit.jupiter.api.Assumptions.assumeTrue(Assumptions.java:120)
+	at dev.skysurveyor.journal.BreaksTest.recordingFiveHasNoBreaks(BreaksTest.java:230)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+</skipped>
+  </testcase>
+  <testcase name="currentBreakForLiveRates()" classname="dev.skysurveyor.journal.BreaksTest" time="0.001"/>
+  <testcase name="fileRoundTrip(Path)" classname="dev.skysurveyor.journal.BreaksTest" time="0.003"/>
+  <testcase name="resumesAfterARestart()" classname="dev.skysurveyor.journal.BreaksTest" time="0.0"/>
+  <testcase name="timeInAShaftAlwaysCounts()" classname="dev.skysurveyor.journal.BreaksTest" time="0.0"/>
+  <testcase name="sessionRatesLeaveBreaksOut()" classname="dev.skysurveyor.journal.BreaksTest" time="0.0"/>
+  <testcase name="pickaxeAbilityCountsAsMining()" classname="dev.skysurveyor.journal.BreaksTest" time="0.0"/>
+  <testcase name="breakEndsAtTheNextShaftEntry()" classname="dev.skysurveyor.journal.BreaksTest" time="0.0"/>
+  <testcase name="gapOverTwoMinutesIsABreak()" classname="dev.skysurveyor.journal.BreaksTest" time="0.001"/>
+  <testcase name="liveRateStopsFallingAfterTwoMinutes()" classname="dev.skysurveyor.journal.BreaksTest" time="0.0"/>
+  <testcase name="breakAfterAShaftStartsAtTheExit()" classname="dev.skysurveyor.journal.BreaksTest" time="0.0"/>
+  <testcase name="breakAfterMovesTheHudMark()" classname="dev.skysurveyor.journal.BreaksTest" time="0.0"/>
+  <testcase name="recordingFiveWithAMadeUpBreak()" classname="dev.skysurveyor.journal.BreaksTest" time="0.0">
+    <skipped message="org.opentest4j.TestAbortedException: Assumption failed: Recording not available" type="org.opentest4j.TestAbortedException">org.opentest4j.TestAbortedException: Assumption failed: Recording not available
+	at org.junit.jupiter.api.Assumptions.throwAssumptionFailed(Assumptions.java:321)
+	at org.junit.jupiter.api.Assumptions.assumeTrue(Assumptions.java:120)
+	at dev.skysurveyor.journal.BreaksTest.recordingFiveWithAMadeUpBreak(BreaksTest.java:243)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+</skipped>
+  </testcase>
+  <testcase name="gapsUpTo30sArentSaved()" classname="dev.skysurveyor.journal.BreaksTest" time="0.0"/>
+  <testcase name="hitsOutsideTheMinesDontEndABreak()" classname="dev.skysurveyor.journal.BreaksTest" time="0.001"/>
+  <testcase name="shortGapsArentBreaks()" classname="dev.skysurveyor.journal.BreaksTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

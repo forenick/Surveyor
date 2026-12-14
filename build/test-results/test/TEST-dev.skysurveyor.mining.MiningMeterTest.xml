@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.mining.MiningMeterTest" tests="19" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:15.054Z" hostname="DESKTOP-5GH4O71" time="0.007">
+  <properties/>
+  <testcase name="instaMinedStoneIsNotTheMainBlock()" classname="dev.skysurveyor.mining.MiningMeterTest" time="0.001"/>
+  <testcase name="pausesOverFiveSecondsAddUp()" classname="dev.skysurveyor.mining.MiningMeterTest" time="0.0"/>
+  <testcase name="anOtherAbilityIsNotABoost()" classname="dev.skysurveyor.mining.MiningMeterTest" time="0.0"/>
+  <testcase name="wastedBoostCostsMoreThanWastedNormalTime()" classname="dev.skysurveyor.mining.MiningMeterTest" time="0.001"/>
+  <testcase name="worldChangeStartsOver()" classname="dev.skysurveyor.mining.MiningMeterTest" time="0.0"/>
+  <testcase name="setupBeforeTheFirstGemIsNotCounted()" classname="dev.skysurveyor.mining.MiningMeterTest" time="0.0"/>
+  <testcase name="spreadIsCountedApart()" classname="dev.skysurveyor.mining.MiningMeterTest" time="0.001"/>
+  <testcase name="nothingBrokenIsNull()" classname="dev.skysurveyor.mining.MiningMeterTest" time="0.0"/>
+  <testcase name="modeTiesGoToTheShorterTime()" classname="dev.skysurveyor.mining.MiningMeterTest" time="0.0"/>
+  <testcase name="spreadIsTheSameGemOnly()" classname="dev.skysurveyor.mining.MiningMeterTest" time="0.0"/>
+  <testcase name="underTenBreaksUseTheirAverage()" classname="dev.skysurveyor.mining.MiningMeterTest" time="0.0"/>
+  <testcase name="slowerThanTheBreakTimeIsLess()" classname="dev.skysurveyor.mining.MiningMeterTest" time="0.001"/>
+  <testcase name="blocksInBoostAreCountedApart()" classname="dev.skysurveyor.mining.MiningMeterTest" time="0.0"/>
+  <testcase name="boostTimeCountsAtItsOwnBreakTime()" classname="dev.skysurveyor.mining.MiningMeterTest" time="0.001"/>
+  <testcase name="theFirstPaneStartsTheClockToo()" classname="dev.skysurveyor.mining.MiningMeterTest" time="0.0"/>
+  <testcase name="stoneSpreadIsNotTheShaftsSpread()" classname="dev.skysurveyor.mining.MiningMeterTest" time="0.0"/>
+  <testcase name="breakTimeIsTheMostCommonCleanOne()" classname="dev.skysurveyor.mining.MiningMeterTest" time="0.0"/>
+  <testcase name="nonstopMiningIsAHundredPercent()" classname="dev.skysurveyor.mining.MiningMeterTest" time="0.001"/>
+  <testcase name="theGemsOwnBreakTimeIsSavedApart()" classname="dev.skysurveyor.mining.MiningMeterTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

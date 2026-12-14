@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.deployable.DeployableTimersTest" tests="17" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:10.735Z" hostname="DESKTOP-5GH4O71" time="0.006">
+  <properties/>
+  <testcase name="noPickUpOnAnotherServer()" classname="dev.skysurveyor.deployable.DeployableTimersTest" time="0.001"/>
+  <testcase name="ownFirstThenMostLeft()" classname="dev.skysurveyor.deployable.DeployableTimersTest" time="0.0"/>
+  <testcase name="sixHundredStart()" classname="dev.skysurveyor.deployable.DeployableTimersTest" time="0.0"/>
+  <testcase name="othersInTheTunnelsDontCount()" classname="dev.skysurveyor.deployable.DeployableTimersTest" time="0.001"/>
+  <testcase name="useKeyMakesItOwnPastNear()" classname="dev.skysurveyor.deployable.DeployableTimersTest" time="0.0"/>
+  <testcase name="replacedOwnOneCountsTillTheNewOneShows()" classname="dev.skysurveyor.deployable.DeployableTimersTest" time="0.001"/>
+  <testcase name="standBeforeTheRemovedLine()" classname="dev.skysurveyor.deployable.DeployableTimersTest" time="0.0"/>
+  <testcase name="countsThroughAnOutOfViewGapThenDespawns()" classname="dev.skysurveyor.deployable.DeployableTimersTest" time="0.001"/>
+  <testcase name="pickedUpOnTheSameTunnelServer()" classname="dev.skysurveyor.deployable.DeployableTimersTest" time="0.0"/>
+  <testcase name="replacedWithTheRemovedLine()" classname="dev.skysurveyor.deployable.DeployableTimersTest" time="0.0"/>
+  <testcase name="partyWispInAShaftCounts()" classname="dev.skysurveyor.deployable.DeployableTimersTest" time="0.0"/>
+  <testcase name="pickedUpWhenTheServerComesLate()" classname="dev.skysurveyor.deployable.DeployableTimersTest" time="0.0"/>
+  <testcase name="firstPlacementWithoutChat()" classname="dev.skysurveyor.deployable.DeployableTimersTest" time="0.0"/>
+  <testcase name="replacedOwnOneEndsWhenNoNewOneShows()" classname="dev.skysurveyor.deployable.DeployableTimersTest" time="0.0"/>
+  <testcase name="countdownAtZeroEndsIt()" classname="dev.skysurveyor.deployable.DeployableTimersTest" time="0.0"/>
+  <testcase name="lowerLanternOnlyWithin30()" classname="dev.skysurveyor.deployable.DeployableTimersTest" time="0.0"/>
+  <testcase name="shaftExitEndsItSilently()" classname="dev.skysurveyor.deployable.DeployableTimersTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

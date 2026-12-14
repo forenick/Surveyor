@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.calc.FreezeClockTest" tests="12" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:09.979Z" hostname="DESKTOP-5GH4O71" time="0.007">
+  <properties/>
+  <testcase name="tooWarmOrUnknownSaysNothing()" classname="dev.skysurveyor.calc.FreezeClockTest" time="0.002"/>
+  <testcase name="campfiresAndWarpsCount()" classname="dev.skysurveyor.calc.FreezeClockTest" time="0.001"/>
+  <testcase name="aCampfireMovesTheFreeze()" classname="dev.skysurveyor.calc.FreezeClockTest" time="0.001"/>
+  <testcase name="thisShaftWinsOverTheJournal()" classname="dev.skysurveyor.calc.FreezeClockTest" time="0.001"/>
+  <testcase name="needsAFewChangesWithoutAJournal()" classname="dev.skysurveyor.calc.FreezeClockTest" time="0.0"/>
+  <testcase name="noGuessWhenTheModStartedMidShaft()" classname="dev.skysurveyor.calc.FreezeClockTest" time="0.001"/>
+  <testcase name="fitsThePaceOfThisShaft()" classname="dev.skysurveyor.calc.FreezeClockTest" time="0.0"/>
+  <testcase name="newestOfBothKindsTogether()" classname="dev.skysurveyor.calc.FreezeClockTest" time="0.0"/>
+  <testcase name="priorIsTheMedianOfTheJournalsFreezes()" classname="dev.skysurveyor.calc.FreezeClockTest" time="0.0"/>
+  <testcase name="mobHitsDontCountAsPace()" classname="dev.skysurveyor.calc.FreezeClockTest" time="0.001"/>
+  <testcase name="startsFromTheJournal()" classname="dev.skysurveyor.calc.FreezeClockTest" time="0.0"/>
+  <testcase name="aShaftLeftColdSaysThePaceToo()" classname="dev.skysurveyor.calc.FreezeClockTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

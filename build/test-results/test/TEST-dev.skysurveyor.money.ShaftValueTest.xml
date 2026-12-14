@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.money.ShaftValueTest" tests="26" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:15.607Z" hostname="DESKTOP-5GH4O71" time="0.011">
+  <properties/>
+  <testcase name="metalWithoutLadderKeepsEachTier()" classname="dev.skysurveyor.money.ShaftValueTest" time="0.001"/>
+  <testcase name="snapshotsLeaveOldBinsOut()" classname="dev.skysurveyor.money.ShaftValueTest" time="0.001"/>
+  <testcase name="oldEntriesGuessOtherDrops()" classname="dev.skysurveyor.money.ShaftValueTest" time="0.001"/>
+  <testcase name="savedPricesWinOverToday()" classname="dev.skysurveyor.money.ShaftValueTest" time="0.0"/>
+  <testcase name="everyPartByHand()" classname="dev.skysurveyor.money.ShaftValueTest" time="0.0"/>
+  <testcase name="resourcefulKeyCostsNothing()" classname="dev.skysurveyor.money.ShaftValueTest" time="0.0"/>
+  <testcase name="keysAndCampfiresNotCounted()" classname="dev.skysurveyor.money.ShaftValueTest" time="0.0"/>
+  <testcase name="ironmanWordingIsNotAWarning()" classname="dev.skysurveyor.money.ShaftValueTest" time="0.0"/>
+  <testcase name="snapshotSavesEveryMetalTier()" classname="dev.skysurveyor.money.ShaftValueTest" time="0.001"/>
+  <testcase name="oldEntriesDropSupercraftInputs()" classname="dev.skysurveyor.money.ShaftValueTest" time="0.0"/>
+  <testcase name="settingsChangeTheValue()" classname="dev.skysurveyor.money.ShaftValueTest" time="0.0"/>
+  <testcase name="ironmanUsesNpcPricesOnly()" classname="dev.skysurveyor.money.ShaftValueTest" time="0.001"/>
+  <testcase name="corpseMetalKeepsItsOwnPrice()" classname="dev.skysurveyor.money.ShaftValueTest" time="0.0"/>
+  <testcase name="fossilEssenceAtTheSellPrice()" classname="dev.skysurveyor.money.ShaftValueTest" time="0.001"/>
+  <testcase name="snapshotsNeedFreshBazaarPrices()" classname="dev.skysurveyor.money.ShaftValueTest" time="0.0"/>
+  <testcase name="npcPriceOnlyWhenNothingElse()" classname="dev.skysurveyor.money.ShaftValueTest" time="0.0"/>
+  <testcase name="pricesSaveAsShortArrays()" classname="dev.skysurveyor.money.ShaftValueTest" time="0.001"/>
+  <testcase name="metalLineMissingPriceIsUnpriced()" classname="dev.skysurveyor.money.ShaftValueTest" time="0.0"/>
+  <testcase name="keysAndCampfiresCraftedFromOwnMetal()" classname="dev.skysurveyor.money.ShaftValueTest" time="0.001"/>
+  <testcase name="onlyGemCrystalsUseTheCrystalSetting()" classname="dev.skysurveyor.money.ShaftValueTest" time="0.0"/>
+  <testcase name="ironmanSnapshotStillSavesBazaarPrices()" classname="dev.skysurveyor.money.ShaftValueTest" time="0.0"/>
+  <testcase name="minedMetalAtTheMetalTier()" classname="dev.skysurveyor.money.ShaftValueTest" time="0.0"/>
+  <testcase name="chatSummaryLine()" classname="dev.skysurveyor.money.ShaftValueTest" time="0.0"/>
+  <testcase name="metalSummaryAndCounts()" classname="dev.skysurveyor.money.ShaftValueTest" time="0.0"/>
+  <testcase name="eachCorpseOnItsOwn()" classname="dev.skysurveyor.money.ShaftValueTest" time="0.0"/>
+  <testcase name="skeletonKeyFollowsTheSetting()" classname="dev.skysurveyor.money.ShaftValueTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.hud.EditorLayersTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:10.839Z" hostname="DESKTOP-5GH4O71" time="0.009">
+  <properties/>
+  <testcase name="hiddenLineOnlyWhenAllHidden()" classname="dev.skysurveyor.hud.EditorLayersTest" time="0.004"/>
+  <testcase name="clickPicksTheOneOnTop()" classname="dev.skysurveyor.hud.EditorLayersTest" time="0.001"/>
+  <testcase name="hintsDodgeBoxes()" classname="dev.skysurveyor.hud.EditorLayersTest" time="0.0"/>
+  <testcase name="shownHereOnTop()" classname="dev.skysurveyor.hud.EditorLayersTest" time="0.001"/>
+  <testcase name="tagsNeverOverlap()" classname="dev.skysurveyor.hud.EditorLayersTest" time="0.002"/>
+  <testcase name="sameRankKeepsSavedOrder()" classname="dev.skysurveyor.hud.EditorLayersTest" time="0.0"/>
+  <testcase name="pickedBoxDrawsOnTop()" classname="dev.skysurveyor.hud.EditorLayersTest" time="0.001"/>
+  <testcase name="secondClickPicksTheBoxUnder()" classname="dev.skysurveyor.hud.EditorLayersTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

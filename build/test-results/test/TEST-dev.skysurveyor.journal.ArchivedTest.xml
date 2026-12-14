@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.journal.ArchivedTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:11.436Z" hostname="DESKTOP-5GH4O71" time="0.012">
+  <properties/>
+  <testcase name="withAndWithout()" classname="dev.skysurveyor.journal.ArchivedTest" time="0.0"/>
+  <testcase name="savedTextStaysTheSame()" classname="dev.skysurveyor.journal.ArchivedTest" time="0.0"/>
+  <testcase name="noListUnderTheKeyIsBroken(Path)" classname="dev.skysurveyor.journal.ArchivedTest" time="0.004"/>
+  <testcase name="fileRoundTripsAndKeepsUnknownKeys(Path)" classname="dev.skysurveyor.journal.ArchivedTest" time="0.004"/>
+  <testcase name="brokenFileIsMovedAsideNeverSavedOver(Path)" classname="dev.skysurveyor.journal.ArchivedTest" time="0.003"/>
+  <system-out><![CDATA[[11:34:11] [Test worker/WARN]: Could not read C:\Users\willi\AppData\Local\Temp\junit-16029643990670191143\archived.json, starting w/o archived sessions: com.google.gson.JsonParseException: sessions is not a list
+[11:34:11] [Test worker/WARN]: Could not read C:\Users\willi\AppData\Local\Temp\junit-4081684670027362634\archived.json, starting w/o archived sessions: com.google.gson.JsonSyntaxException: java.io.EOFException: End of input at line 1 column 6 path $[2]
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

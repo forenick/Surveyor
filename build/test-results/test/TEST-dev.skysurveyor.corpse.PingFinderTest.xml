@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.corpse.PingFinderTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:10.256Z" hostname="DESKTOP-5GH4O71" time="0.005">
+  <properties/>
+  <testcase name="pitchIsTheDistance()" classname="dev.skysurveyor.corpse.PingFinderTest" time="0.0"/>
+  <testcase name="lootKeepsProvenNewShaftClearsAll()" classname="dev.skysurveyor.corpse.PingFinderTest" time="0.001"/>
+  <testcase name="peridotTwoProvesAllFourNeverTheEmptySpot()" classname="dev.skysurveyor.corpse.PingFinderTest" time="0.002"/>
+  <testcase name="realPingsProveTheUnlootedCorpses()" classname="dev.skysurveyor.corpse.PingFinderTest" time="0.0"/>
+  <testcase name="missingSpotGetsNoBox()" classname="dev.skysurveyor.corpse.PingFinderTest" time="0.0"/>
+  <testcase name="onyxAgainProvesAllThreeRulesOutTheEmptyOne()" classname="dev.skysurveyor.corpse.PingFinderTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

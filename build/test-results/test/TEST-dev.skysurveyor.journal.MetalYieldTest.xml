@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.journal.MetalYieldTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:11.551Z" hostname="DESKTOP-5GH4O71" time="0.006">
+  <properties/>
+  <testcase name="noMetalMinedSavesNoField(Path)" classname="dev.skysurveyor.journal.MetalYieldTest" time="0.005"/>
+  <testcase name="umberShaftCountsEveryTierButNotTungsten()" classname="dev.skysurveyor.journal.MetalYieldTest" time="0.0"/>
+  <testcase name="nicksTungstenShaft()" classname="dev.skysurveyor.journal.MetalYieldTest" time="0.001"/>
+  <testcase name="gemLadderKeepsItsRatios()" classname="dev.skysurveyor.journal.MetalYieldTest" time="0.0"/>
+  <testcase name="tiersAre160Apart()" classname="dev.skysurveyor.journal.MetalYieldTest" time="0.0"/>
+  <testcase name="gemShaftKeepsMetalInOtherDrops()" classname="dev.skysurveyor.journal.MetalYieldTest" time="0.0"/>
+  <testcase name="mostMetalByRawCount()" classname="dev.skysurveyor.journal.MetalYieldTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

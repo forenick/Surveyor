@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.screen.TableColumnsTest" tests="32" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:16.302Z" hostname="DESKTOP-5GH4O71" time="0.008">
+  <properties/>
+  <testcase name="overviewDropsLapisStartLengthRateFirst()" classname="dev.skysurveyor.screen.TableColumnsTest" time="0.001"/>
+  <testcase name="coinsBiggestFirst()" classname="dev.skysurveyor.screen.TableColumnsTest" time="0.0"/>
+  <testcase name="nothingOnTheRightIsTodaysLook()" classname="dev.skysurveyor.screen.TableColumnsTest" time="0.001"/>
+  <testcase name="addedCells()" classname="dev.skysurveyor.screen.TableColumnsTest" time="0.0"/>
+  <testcase name="efficiencyBestFirstNoneLast()" classname="dev.skysurveyor.screen.TableColumnsTest" time="0.0"/>
+  <testcase name="spareCappedAtDoubleWidth()" classname="dev.skysurveyor.screen.TableColumnsTest" time="0.001"/>
+  <testcase name="addedColumnsDropFirstFromTheRight()" classname="dev.skysurveyor.screen.TableColumnsTest" time="0.0"/>
+  <testcase name="allFit()" classname="dev.skysurveyor.screen.TableColumnsTest" time="0.0"/>
+  <testcase name="fitSaysWhatDroppedAndHowFull()" classname="dev.skysurveyor.screen.TableColumnsTest" time="0.0"/>
+  <testcase name="sortOnlyWhileItsColumnShows()" classname="dev.skysurveyor.screen.TableColumnsTest" time="0.0"/>
+  <testcase name="editingShowsTheFreeRoomWithNothingRight()" classname="dev.skysurveyor.screen.TableColumnsTest" time="0.0"/>
+  <testcase name="spawnFastestFirstThenFlipped()" classname="dev.skysurveyor.screen.TableColumnsTest" time="0.001"/>
+  <testcase name="measureKeepsTheRest()" classname="dev.skysurveyor.screen.TableColumnsTest" time="0.0"/>
+  <testcase name="sidesSpreadAQuarterAndLeaveTheRestFree()" classname="dev.skysurveyor.screen.TableColumnsTest" time="0.0"/>
+  <testcase name="measuredNeverBelowFixed()" classname="dev.skysurveyor.screen.TableColumnsTest" time="0.0"/>
+  <testcase name="pickedFollowsTheListAndSkipsWhatItDoesntKnow()" classname="dev.skysurveyor.screen.TableColumnsTest" time="0.0"/>
+  <testcase name="shaftByShownName()" classname="dev.skysurveyor.screen.TableColumnsTest" time="0.0"/>
+  <testcase name="noSortIsPlayedOrder()" classname="dev.skysurveyor.screen.TableColumnsTest" time="0.0"/>
+  <testcase name="efficiencyCells()" classname="dev.skysurveyor.screen.TableColumnsTest" time="0.0"/>
+  <testcase name="overviewDropsItsAddedColumnsFirst()" classname="dev.skysurveyor.screen.TableColumnsTest" time="0.001"/>
+  <testcase name="tooNarrowDropsInNicksOrderOnBothSides()" classname="dev.skysurveyor.screen.TableColumnsTest" time="0.0"/>
+  <testcase name="pickedPutsTheFreeRoomAtTheMarker()" classname="dev.skysurveyor.screen.TableColumnsTest" time="0.0"/>
+  <testcase name="defaultColumnsKeepTheirDropOrderAnywhere()" classname="dev.skysurveyor.screen.TableColumnsTest" time="0.0"/>
+  <testcase name="defaultsAreInTheCatalogue()" classname="dev.skysurveyor.screen.TableColumnsTest" time="0.0"/>
+  <testcase name="shaftNamesAToZ()" classname="dev.skysurveyor.screen.TableColumnsTest" time="0.0"/>
+  <testcase name="shaftCorpsesMinedCoinsNeverDrop()" classname="dev.skysurveyor.screen.TableColumnsTest" time="0.0"/>
+  <testcase name="corpsesGetsNoSpareRoom()" classname="dev.skysurveyor.screen.TableColumnsTest" time="0.0"/>
+  <testcase name="freeRoomGoesFirst()" classname="dev.skysurveyor.screen.TableColumnsTest" time="0.001"/>
+  <testcase name="effAndAddedColumnsLeaveWhenEmpty()" classname="dev.skysurveyor.screen.TableColumnsTest" time="0.0"/>
+  <testcase name="dropsInNicksOrder()" classname="dev.skysurveyor.screen.TableColumnsTest" time="0.0"/>
+  <testcase name="campfiresPlacedOrUsed()" classname="dev.skysurveyor.screen.TableColumnsTest" time="0.0"/>
+  <testcase name="addedColumnsSortNoneLast()" classname="dev.skysurveyor.screen.TableColumnsTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

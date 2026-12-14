@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.ability.AbilityTimerTest" tests="26" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:09.479Z" hostname="DESKTOP-5GH4O71" time="0.03">
+  <properties/>
+  <testcase name="lastCyclesLateChatIgnored()" classname="dev.skysurveyor.ability.AbilityTimerTest" time="0.007"/>
+  <testcase name="staleAvailableRightAfterAUse()" classname="dev.skysurveyor.ability.AbilityTimerTest" time="0.001"/>
+  <testcase name="chatInsideTheWindowAlertsAtOnce()" classname="dev.skysurveyor.ability.AbilityTimerTest" time="0.001"/>
+  <testcase name="holdingTurnsReadyIntoHold()" classname="dev.skysurveyor.ability.AbilityTimerTest" time="0.0"/>
+  <testcase name="learnedLengthBridgesTheFirstUpdate()" classname="dev.skysurveyor.ability.AbilityTimerTest" time="0.0"/>
+  <testcase name="earlyResetWaitsForTheWarp()" classname="dev.skysurveyor.ability.AbilityTimerTest" time="0.001"/>
+  <testcase name="noShaftEntryAlertsLate()" classname="dev.skysurveyor.ability.AbilityTimerTest" time="0.0"/>
+  <testcase name="shaftResetEndsItEarly()" classname="dev.skysurveyor.ability.AbilityTimerTest" time="0.001"/>
+  <testcase name="shaftResetAlertDroppedOnEntry()" classname="dev.skysurveyor.ability.AbilityTimerTest" time="0.0"/>
+  <testcase name="joinedMidCooldown()" classname="dev.skysurveyor.ability.AbilityTimerTest" time="0.0"/>
+  <testcase name="midMiningReadyAlertsAtOnce()" classname="dev.skysurveyor.ability.AbilityTimerTest" time="0.0"/>
+  <testcase name="chatReadyNearTheTimerAlertsAtOnce()" classname="dev.skysurveyor.ability.AbilityTimerTest" time="0.0"/>
+  <testcase name="alertWaitsOutsideTheMines()" classname="dev.skysurveyor.ability.AbilityTimerTest" time="0.0"/>
+  <testcase name="otherAvailableLinesArentTheAbility()" classname="dev.skysurveyor.ability.AbilityTimerTest" time="0.001"/>
+  <testcase name="activeLengthLearnedFromExpired()" classname="dev.skysurveyor.ability.AbilityTimerTest" time="0.0"/>
+  <testcase name="switchKeepsTheTime()" classname="dev.skysurveyor.ability.AbilityTimerTest" time="0.0"/>
+  <testcase name="resetJustBeforeTheWorldChange()" classname="dev.skysurveyor.ability.AbilityTimerTest" time="0.001"/>
+  <testcase name="skyMallReadingStartsOver()" classname="dev.skysurveyor.ability.AbilityTimerTest" time="0.0"/>
+  <testcase name="alertAtReadyInTheMines()" classname="dev.skysurveyor.ability.AbilityTimerTest" time="0.0"/>
+  <testcase name="readsTheGameText()" classname="dev.skysurveyor.ability.AbilityTimerTest" time="0.005"/>
+  <testcase name="readyCountsUpWhileMining()" classname="dev.skysurveyor.ability.AbilityTimerTest" time="0.001"/>
+  <testcase name="entryAfterTheHoldDropsNothing()" classname="dev.skysurveyor.ability.AbilityTimerTest" time="0.0"/>
+  <testcase name="cooldownMessageWithoutWidget()" classname="dev.skysurveyor.ability.AbilityTimerTest" time="0.0"/>
+  <testcase name="widgetSetsTheMiddleOfItsSecond()" classname="dev.skysurveyor.ability.AbilityTimerTest" time="0.0"/>
+  <testcase name="lateChatDoesntMoveIt()" classname="dev.skysurveyor.ability.AbilityTimerTest" time="0.001"/>
+  <testcase name="noAlertBeforeAnyCooldown()" classname="dev.skysurveyor.ability.AbilityTimerTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

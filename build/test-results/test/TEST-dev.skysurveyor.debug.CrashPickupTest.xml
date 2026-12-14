@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.debug.CrashPickupTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:10.281Z" hostname="DESKTOP-5GH4O71" time="0.02">
+  <properties/>
+  <testcase name="errorNoticeOncePerStart()" classname="dev.skysurveyor.debug.CrashPickupTest" time="0.001"/>
+  <testcase name="picksUpACrashSinceTheLastStart(Path)" classname="dev.skysurveyor.debug.CrashPickupTest" time="0.017"/>
+  <testcase name="notOurs()" classname="dev.skysurveyor.debug.CrashPickupTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

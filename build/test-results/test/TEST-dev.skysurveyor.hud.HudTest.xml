@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.hud.HudTest" tests="78" skipped="2" failures="0" errors="0" timestamp="2026-12-12T19:34:11.325Z" hostname="DESKTOP-5GH4O71" time="0.051">
+  <properties/>
+  <testcase name="convertsVersion2Visibility()" classname="dev.skysurveyor.hud.HudTest" time="0.001"/>
+  <testcase name="longTimesGetHours()" classname="dev.skysurveyor.hud.HudTest" time="0.0"/>
+  <testcase name="rowGeometry()" classname="dev.skysurveyor.hud.HudTest" time="0.0"/>
+  <testcase name="formatsEveryKind()" classname="dev.skysurveyor.hud.HudTest" time="0.0"/>
+  <testcase name="minedMetalInTheTierSetting()" classname="dev.skysurveyor.hud.HudTest" time="0.0"/>
+  <testcase name="layoutSurvivesTheFile()" classname="dev.skysurveyor.hud.HudTest" time="0.002"/>
+  <testcase name="oldFreeTextRuleFollowsTheRangeInItsText()" classname="dev.skysurveyor.hud.HudTest" time="0.001"/>
+  <testcase name="freeText()" classname="dev.skysurveyor.hud.HudTest" time="0.001"/>
+  <testcase name="ruleAgainstAnotherValue()" classname="dev.skysurveyor.hud.HudTest" time="0.0"/>
+  <testcase name="basicTextLooksTheSame()" classname="dev.skysurveyor.hud.HudTest" time="0.0"/>
+  <testcase name="anchorsPlaceBoxesFromTheirEdge()" classname="dev.skysurveyor.hud.HudTest" time="0.001"/>
+  <testcase name="pityNoteInsteadOfADash()" classname="dev.skysurveyor.hud.HudTest" time="0.0"/>
+  <testcase name="coinValues()" classname="dev.skysurveyor.hud.HudTest" time="0.002"/>
+  <testcase name="turningAdvancedOnStartsFromThePreset()" classname="dev.skysurveyor.hud.HudTest" time="0.0"/>
+  <testcase name="toastSpotIsOptionalAndRepaired()" classname="dev.skysurveyor.hud.HudTest" time="0.001"/>
+  <testcase name="deployableLineHidesWhileNoneOut()" classname="dev.skysurveyor.hud.HudTest" time="0.0"/>
+  <testcase name="shaftValuesShowTheLastShaftOutside()" classname="dev.skysurveyor.hud.HudTest" time="0.003"/>
+  <testcase name="gapRow()" classname="dev.skysurveyor.hud.HudTest" time="0.0"/>
+  <testcase name="coldIsANumber()" classname="dev.skysurveyor.hud.HudTest" time="0.0"/>
+  <testcase name="everyValueHasAUsableIdAndExamples()" classname="dev.skysurveyor.hud.HudTest" time="0.001"/>
+  <testcase name="showAsIsKeptAndOnlyWrittenWhenSet()" classname="dev.skysurveyor.hud.HudTest" time="0.001"/>
+  <testcase name="shaftTotalsMatchTheSavedEntry()" classname="dev.skysurveyor.hud.HudTest" time="0.0">
+    <skipped message="org.opentest4j.TestAbortedException: Assumption failed: Recording not available: ..\Recordings\2026-11-11_14-13-53.jsonl" type="org.opentest4j.TestAbortedException">org.opentest4j.TestAbortedException: Assumption failed: Recording not available: ..\Recordings\2026-11-11_14-13-53.jsonl
+	at org.junit.jupiter.api.Assumptions.throwAssumptionFailed(Assumptions.java:321)
+	at org.junit.jupiter.api.Assumptions.assumeTrue(Assumptions.java:120)
+	at dev.skysurveyor.hud.HudTest.shaftTotalsMatchTheSavedEntry(HudTest.java:1314)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+</skipped>
+  </testcase>
+  <testcase name="shaftTypesHaveAHudColour()" classname="dev.skysurveyor.hud.HudTest" time="0.0"/>
+  <testcase name="linesGetARangeWhenRead()" classname="dev.skysurveyor.hud.HudTest" time="0.001"/>
+  <testcase name="thresholdCommasAndMinus()" classname="dev.skysurveyor.hud.HudTest" time="0.0"/>
+  <testcase name="excludedShaftTimeOffCoinRate()" classname="dev.skysurveyor.hud.HudTest" time="0.001"/>
+  <testcase name="consumableLinesHideWhileOff()" classname="dev.skysurveyor.hud.HudTest" time="0.001"/>
+  <testcase name="pityBarFill()" classname="dev.skysurveyor.hud.HudTest" time="0.0"/>
+  <testcase name="pityRows()" classname="dev.skysurveyor.hud.HudTest" time="0.0"/>
+  <testcase name="newLinesGetTheirOwnColourAndLabel()" classname="dev.skysurveyor.hud.HudTest" time="0.0"/>
+  <testcase name="spawnChartScale()" classname="dev.skysurveyor.hud.HudTest" time="0.001"/>
+  <testcase name="thresholdsAsTyped()" classname="dev.skysurveyor.hud.HudTest" time="0.0"/>
+  <testcase name="efficiencyLineMaths()" classname="dev.skysurveyor.hud.HudTest" time="0.0"/>
+  <testcase name="totalsAddUp()" classname="dev.skysurveyor.hud.HudTest" time="0.0"/>
+  <testcase name="formatCodesMatchTheFormats()" classname="dev.skysurveyor.hud.HudTest" time="0.001"/>
+  <testcase name="typedValues()" classname="dev.skysurveyor.hud.HudTest" time="0.002"/>
+  <testcase name="liveRatesLeaveBreaksOut()" classname="dev.skysurveyor.hud.HudTest" time="0.002"/>
+  <testcase name="oldRulesShowAsAdvancedAndLookTheSame()" classname="dev.skysurveyor.hud.HudTest" time="0.0"/>
+  <testcase name="outsideCoinsAddToSessionHourAndAllTime()" classname="dev.skysurveyor.hud.HudTest" time="0.002"/>
+  <testcase name="movesLinesToAGap()" classname="dev.skysurveyor.hud.HudTest" time="0.0"/>
+  <testcase name="hintOnlyOnFirstStartTillTheEditorOpens()" classname="dev.skysurveyor.hud.HudTest" time="0.001"/>
+  <testcase name="freezeInLine()" classname="dev.skysurveyor.hud.HudTest" time="0.001"/>
+  <testcase name="freeTextFollowsTheBox()" classname="dev.skysurveyor.hud.HudTest" time="0.0"/>
+  <testcase name="undoAndRedo()" classname="dev.skysurveyor.hud.HudTest" time="0.0"/>
+  <testcase name="averageSpawnRanges()" classname="dev.skysurveyor.hud.HudTest" time="0.0"/>
+  <testcase name="timeRanges()" classname="dev.skysurveyor.hud.HudTest" time="0.002"/>
+  <testcase name="pingFromBlockAcks()" classname="dev.skysurveyor.hud.HudTest" time="0.001"/>
+  <testcase name="coinThresholds()" classname="dev.skysurveyor.hud.HudTest" time="0.0"/>
+  <testcase name="convertsVersion1Positions()" classname="dev.skysurveyor.hud.HudTest" time="0.0"/>
+  <testcase name="repairsAHandEditedFile()" classname="dev.skysurveyor.hud.HudTest" time="0.001"/>
+  <testcase name="colourSettingsAreRepaired()" classname="dev.skysurveyor.hud.HudTest" time="0.0"/>
+  <testcase name="pbReadsAreNoted()" classname="dev.skysurveyor.hud.HudTest" time="0.001"/>
+  <testcase name="capsCutOnlyWhatsFarTooLong()" classname="dev.skysurveyor.hud.HudTest" time="0.004"/>
+  <testcase name="corpseSummary()" classname="dev.skysurveyor.hud.HudTest" time="0.001"/>
+  <testcase name="gainColoursFollowTheCloseCall()" classname="dev.skysurveyor.hud.HudTest" time="0.0"/>
+  <testcase name="lineColours()" classname="dev.skysurveyor.hud.HudTest" time="0.0"/>
+  <testcase name="pityNoteWaits()" classname="dev.skysurveyor.hud.HudTest" time="0.001"/>
+  <testcase name="repairsMissingAndDuplicateIds()" classname="dev.skysurveyor.hud.HudTest" time="0.0"/>
+  <testcase name="hostileTagsShowAsTypedAndTheBoxStillDraws()" classname="dev.skysurveyor.hud.HudTest" time="0.0"/>
+  <testcase name="titleColourAndNoRulesOnNewLines()" classname="dev.skysurveyor.hud.HudTest" time="0.0"/>
+  <testcase name="timeRulesCompareTheShownSeconds()" classname="dev.skysurveyor.hud.HudTest" time="0.0"/>
+  <testcase name="missingValuesShowADashOrTheExample()" classname="dev.skysurveyor.hud.HudTest" time="0.001"/>
+  <testcase name="pityShowsBothNumbers()" classname="dev.skysurveyor.hud.HudTest" time="0.0"/>
+  <testcase name="gameValuesShowWithUnits()" classname="dev.skysurveyor.hud.HudTest" time="0.001"/>
+  <testcase name="tickRateFromServerPings()" classname="dev.skysurveyor.hud.HudTest" time="0.0"/>
+  <testcase name="efficiencyLineRows()" classname="dev.skysurveyor.hud.HudTest" time="0.001"/>
+  <testcase name="visibility()" classname="dev.skysurveyor.hud.HudTest" time="0.0"/>
+  <testcase name="defaultBoxesMatchTheMockup()" classname="dev.skysurveyor.hud.HudTest" time="0.0"/>
+  <testcase name="presetsAddTheirLines()" classname="dev.skysurveyor.hud.HudTest" time="0.001"/>
+  <testcase name="tagProblems()" classname="dev.skysurveyor.hud.HudTest" time="0.0"/>
+  <testcase name="hostileRulesLoad()" classname="dev.skysurveyor.hud.HudTest" time="0.001"/>
+  <testcase name="sessionValuesFromTheRealJournal()" classname="dev.skysurveyor.hud.HudTest" time="0.001"/>
+  <testcase name="shaftLinesSayLastShaftOutside()" classname="dev.skysurveyor.hud.HudTest" time="0.0"/>
+  <testcase name="coldThresholds()" classname="dev.skysurveyor.hud.HudTest" time="0.0"/>
+  <testcase name="lastSpawnsSkipUntimedAndKeepTheNewest12()" classname="dev.skysurveyor.hud.HudTest" time="0.001"/>
+  <testcase name="pityMissingOnlyInTheMines()" classname="dev.skysurveyor.hud.HudTest" time="0.0"/>
+  <testcase name="liveShaftCountsALootBeforeTheTabListFlips()" classname="dev.skysurveyor.hud.HudTest" time="0.0">
+    <skipped message="org.opentest4j.TestAbortedException: Assumption failed: Recording not available: ..\Recordings\2026-11-17_19-16-17.jsonl" type="org.opentest4j.TestAbortedException">org.opentest4j.TestAbortedException: Assumption failed: Recording not available: ..\Recordings\2026-11-17_19-16-17.jsonl
+	at org.junit.jupiter.api.Assumptions.throwAssumptionFailed(Assumptions.java:321)
+	at org.junit.jupiter.api.Assumptions.assumeTrue(Assumptions.java:120)
+	at dev.skysurveyor.hud.HudTest.liveShaftCountsALootBeforeTheTabListFlips(HudTest.java:376)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+</skipped>
+  </testcase>
+  <testcase name="averageSpawnChartRows()" classname="dev.skysurveyor.hud.HudTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

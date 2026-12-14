@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.hud.EditorFitTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:10.838Z" hostname="DESKTOP-5GH4O71" time="0.001">
+  <properties/>
+  <testcase name="columnGrowsForWideFont()" classname="dev.skysurveyor.hud.EditorFitTest" time="0.001"/>
+  <testcase name="scrollStaysInRange()" classname="dev.skysurveyor.hud.EditorFitTest" time="0.0"/>
+  <testcase name="sameAsBoxOnlyInWidePanels()" classname="dev.skysurveyor.hud.EditorFitTest" time="0.0"/>
+  <testcase name="columnNeverShrinks()" classname="dev.skysurveyor.hud.EditorFitTest" time="0.0"/>
+  <testcase name="sameAsBoxFallsBackForVeryWideFont()" classname="dev.skysurveyor.hud.EditorFitTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

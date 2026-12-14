@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.calc.LearnerTest" tests="38" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:10.022Z" hostname="DESKTOP-5GH4O71" time="0.072">
+  <properties/>
+  <testcase name="theRuleIs750Of2350()" classname="dev.skysurveyor.calc.LearnerTest" time="0.001"/>
+  <testcase name="aMiddleBetweenCountsCoversBoth()" classname="dev.skysurveyor.calc.LearnerTest" time="0.001"/>
+  <testcase name="rangesThatDontOverlapTakeTheNewestShaft()" classname="dev.skysurveyor.calc.LearnerTest" time="0.001"/>
+  <testcase name="corpseOddsComeFromEveryShaft()" classname="dev.skysurveyor.calc.LearnerTest" time="0.0"/>
+  <testcase name="aPickedGemDoesntBorrowOtherPortals()" classname="dev.skysurveyor.calc.LearnerTest" time="0.001"/>
+  <testcase name="shaftsFromBeforeTheFiestaWasSavedAreAPool()" classname="dev.skysurveyor.calc.LearnerTest" time="0.002"/>
+  <testcase name="aTypedLostTicksIsIgnored()" classname="dev.skysurveyor.calc.LearnerTest" time="0.003"/>
+  <testcase name="spawnIsTheMedianOfSessionMedians()" classname="dev.skysurveyor.calc.LearnerTest" time="0.001"/>
+  <testcase name="theWayBackAfterAMinedShaft()" classname="dev.skysurveyor.calc.LearnerTest" time="0.007"/>
+  <testcase name="aTypedCountNarrowsTheRange()" classname="dev.skysurveyor.calc.LearnerTest" time="0.002"/>
+  <testcase name="aTypedYoungNumberStillWins()" classname="dev.skysurveyor.calc.LearnerTest" time="0.001"/>
+  <testcase name="theWayBackMixesWith40Seconds()" classname="dev.skysurveyor.calc.LearnerTest" time="0.007"/>
+  <testcase name="jasperAloneLeavesTopazAndBp7Open()" classname="dev.skysurveyor.calc.LearnerTest" time="0.002"/>
+  <testcase name="typedWinsAndKeepsTheTracked()" classname="dev.skysurveyor.calc.LearnerTest" time="0.001"/>
+  <testcase name="everyGemHasItsGlass()" classname="dev.skysurveyor.calc.LearnerTest" time="0.001"/>
+  <testcase name="spawnGemFromTheSavedSpawnBlock()" classname="dev.skysurveyor.calc.LearnerTest" time="0.006"/>
+  <testcase name="minedNeedsItsOwnGemAndAnEfficiencyRecord()" classname="dev.skysurveyor.calc.LearnerTest" time="0.0"/>
+  <testcase name="typingParses()" classname="dev.skysurveyor.calc.LearnerTest" time="0.003"/>
+  <testcase name="corpseRulesAndSpawnGem()" classname="dev.skysurveyor.calc.LearnerTest" time="0.003"/>
+  <testcase name="youngNumbersMixWithTheStartingValue()" classname="dev.skysurveyor.calc.LearnerTest" time="0.005"/>
+  <testcase name="typedNumbersBelongToTheirState()" classname="dev.skysurveyor.calc.LearnerTest" time="0.001"/>
+  <testcase name="nothingTrackedGivesTheStartingValues()" classname="dev.skysurveyor.calc.LearnerTest" time="0.0"/>
+  <testcase name="minedShaftsGiveThePace()" classname="dev.skysurveyor.calc.LearnerTest" time="0.0"/>
+  <testcase name="miningNumbersFromTheNewestMinedShafts()" classname="dev.skysurveyor.calc.LearnerTest" time="0.002"/>
+  <testcase name="aSlowPlayerScalesEveryRoute()" classname="dev.skysurveyor.calc.LearnerTest" time="0.001"/>
+  <testcase name="fineTheSacksCompactedCountsAsFlawed()" classname="dev.skysurveyor.calc.LearnerTest" time="0.001"/>
+  <testcase name="pastShaftsAgainstTheGuide()" classname="dev.skysurveyor.calc.LearnerTest" time="0.007"/>
+  <testcase name="anOlderStrengthStaysWhileItFits()" classname="dev.skysurveyor.calc.LearnerTest" time="0.001"/>
+  <testcase name="fourTicksHasNoTop()" classname="dev.skysurveyor.calc.LearnerTest" time="0.0"/>
+  <testcase name="extraLootRollStaysOwnFrom20()" classname="dev.skysurveyor.calc.LearnerTest" time="0.001"/>
+  <testcase name="badlySavedOldShaftsDontCount()" classname="dev.skysurveyor.calc.LearnerTest" time="0.001"/>
+  <testcase name="efficiencyPerLayout()" classname="dev.skysurveyor.calc.LearnerTest" time="0.003"/>
+  <testcase name="coinsPerSpawnPerState()" classname="dev.skysurveyor.calc.LearnerTest" time="0.001"/>
+  <testcase name="aShaftWithHalfAFlaskCountsForNeitherState()" classname="dev.skysurveyor.calc.LearnerTest" time="0.0"/>
+  <testcase name="jasperAndBp7KeepTopazSteady()" classname="dev.skysurveyor.calc.LearnerTest" time="0.001"/>
+  <testcase name="aLayoutKeepsItsNewestShafts()" classname="dev.skysurveyor.calc.LearnerTest" time="0.0"/>
+  <testcase name="freezeAfterFromAShaftLeftCold()" classname="dev.skysurveyor.calc.LearnerTest" time="0.001"/>
+  <testcase name="eachFiestaStateFromItsOwnShafts()" classname="dev.skysurveyor.calc.LearnerTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

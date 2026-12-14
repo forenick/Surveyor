@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.report.ReportRecordingsTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:15.667Z" hostname="DESKTOP-5GH4O71" time="0.024">
+  <properties/>
+  <testcase name="newestFirstUntilTheBudget(Path)" classname="dev.skysurveyor.report.ReportRecordingsTest" time="0.008"/>
+  <testcase name="onlyRecordingsThatOverlapTheSession(Path)" classname="dev.skysurveyor.report.ReportRecordingsTest" time="0.004"/>
+  <testcase name="namesAreStartTimes()" classname="dev.skysurveyor.report.ReportRecordingsTest" time="0.0"/>
+  <testcase name="autoRecordingsPastTheCapGoOldestFirst(Path)" classname="dev.skysurveyor.report.ReportRecordingsTest" time="0.003"/>
+  <testcase name="copyScrubsAndDropsAHalfLine(Path)" classname="dev.skysurveyor.report.ReportRecordingsTest" time="0.004"/>
+  <testcase name="maskedNamesStayAsTheyAre()" classname="dev.skysurveyor.report.ReportRecordingsTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.detection.LiveCheckTest" tests="13" skipped="1" failures="0" errors="0" timestamp="2026-12-12T19:34:10.766Z" hostname="DESKTOP-5GH4O71" time="0.012">
+  <properties/>
+  <testcase name="startsAtTheFirstWorldChange()" classname="dev.skysurveyor.detection.LiveCheckTest" time="0.004"/>
+  <testcase name="missingLiveEventIsADifference()" classname="dev.skysurveyor.detection.LiveCheckTest" time="0.001"/>
+  <testcase name="entryOffByMoreFails()" classname="dev.skysurveyor.detection.LiveCheckTest" time="0.0"/>
+  <testcase name="oldRecordingsHaveNoLiveLines()" classname="dev.skysurveyor.detection.LiveCheckTest" time="0.001"/>
+  <testcase name="recordingsMatchLive()" classname="dev.skysurveyor.detection.LiveCheckTest" time="0.0">
+    <skipped message="org.opentest4j.TestAbortedException: Assumption failed: No recordings" type="org.opentest4j.TestAbortedException">org.opentest4j.TestAbortedException: Assumption failed: No recordings
+	at org.junit.jupiter.api.Assumptions.throwAssumptionFailed(Assumptions.java:321)
+	at org.junit.jupiter.api.Assumptions.assumeTrue(Assumptions.java:120)
+	at dev.skysurveyor.detection.LiveCheckTest.recordingsMatchLive(LiveCheckTest.java:126)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+</skipped>
+  </testcase>
+  <testcase name="versionOrder()" classname="dev.skysurveyor.detection.LiveCheckTest" time="0.0"/>
+  <testcase name="olderLogsSkipTheSpawnTime()" classname="dev.skysurveyor.detection.LiveCheckTest" time="0.0"/>
+  <testcase name="aReloadSwapsThePatternsFromThere()" classname="dev.skysurveyor.detection.LiveCheckTest" time="0.001"/>
+  <testcase name="olderRecordingsSkipNewerEvents()" classname="dev.skysurveyor.detection.LiveCheckTest" time="0.001"/>
+  <testcase name="newerRecordingsCheckThem()" classname="dev.skysurveyor.detection.LiveCheckTest" time="0.002"/>
+  <testcase name="entriesMatchWithinTolerance()" classname="dev.skysurveyor.detection.LiveCheckTest" time="0.0"/>
+  <testcase name="entryBeforeTheLogIsSkipped()" classname="dev.skysurveyor.detection.LiveCheckTest" time="0.0"/>
+  <testcase name="findsTheFirstDifference()" classname="dev.skysurveyor.detection.LiveCheckTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

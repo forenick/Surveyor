@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.money.OldMoneyTest" tests="16" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:15.107Z" hostname="DESKTOP-5GH4O71" time="0.245">
+  <properties/>
+  <testcase name="0.2.x" classname="dev.skysurveyor.money.OldMoneyTest" time="0.006"/>
+  <testcase name="0.16.0" classname="dev.skysurveyor.money.OldMoneyTest" time="0.006"/>
+  <testcase name="0.17.0" classname="dev.skysurveyor.money.OldMoneyTest" time="0.005"/>
+  <testcase name="0.20.0" classname="dev.skysurveyor.money.OldMoneyTest" time="0.005"/>
+  <testcase name="0.22.0-alpha.8" classname="dev.skysurveyor.money.OldMoneyTest" time="0.007"/>
+  <testcase name="0.22.0-alpha.10" classname="dev.skysurveyor.money.OldMoneyTest" time="0.003"/>
+  <testcase name="0.22.0-beta.1" classname="dev.skysurveyor.money.OldMoneyTest" time="0.006"/>
+  <testcase name="0.24.0-alpha.13" classname="dev.skysurveyor.money.OldMoneyTest" time="0.011"/>
+  <testcase name="0.24.0-alpha.14" classname="dev.skysurveyor.money.OldMoneyTest" time="0.008"/>
+  <testcase name="0.25.0-alpha.26" classname="dev.skysurveyor.money.OldMoneyTest" time="0.018"/>
+  <testcase name="0.25.0" classname="dev.skysurveyor.money.OldMoneyTest" time="0.024"/>
+  <testcase name="0.26.0-alpha.10" classname="dev.skysurveyor.money.OldMoneyTest" time="0.024"/>
+  <testcase name="0.26.0-alpha.20" classname="dev.skysurveyor.money.OldMoneyTest" time="0.025"/>
+  <testcase name="0.27.0-alpha.2" classname="dev.skysurveyor.money.OldMoneyTest" time="0.028"/>
+  <testcase name="0.27.0-alpha.7" classname="dev.skysurveyor.money.OldMoneyTest" time="0.029"/>
+  <testcase name="0.28.0-alpha.4" classname="dev.skysurveyor.money.OldMoneyTest" time="0.036"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

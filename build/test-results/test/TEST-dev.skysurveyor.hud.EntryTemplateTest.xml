@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.hud.EntryTemplateTest" tests="12" skipped="1" failures="0" errors="0" timestamp="2026-12-12T19:34:10.848Z" hostname="DESKTOP-5GH4O71" time="0.213">
+  <properties/>
+  <testcase name="hudValuesWork()" classname="dev.skysurveyor.hud.EntryTemplateTest" time="0.001"/>
+  <testcase name="defaultIsTheOldTitleToTheByte()" classname="dev.skysurveyor.hud.EntryTemplateTest" time="0.203"/>
+  <testcase name="rulesColourValues()" classname="dev.skysurveyor.hud.EntryTemplateTest" time="0.002"/>
+  <testcase name="aCountOfZeroIsEmpty()" classname="dev.skysurveyor.hud.EntryTemplateTest" time="0.001"/>
+  <testcase name="unknownTypeAndNoColourStillTheSame()" classname="dev.skysurveyor.hud.EntryTemplateTest" time="0.0"/>
+  <testcase name="presets()" classname="dev.skysurveyor.hud.EntryTemplateTest" time="0.001"/>
+  <testcase name="tidyKeepsTheLook()" classname="dev.skysurveyor.hud.EntryTemplateTest" time="0.0"/>
+  <testcase name="parts()" classname="dev.skysurveyor.hud.EntryTemplateTest" time="0.001"/>
+  <testcase name="emptyValuesHideTheLine()" classname="dev.skysurveyor.hud.EntryTemplateTest" time="0.0"/>
+  <testcase name="defaultIsTheOldTitleThroughWholeLogs()" classname="dev.skysurveyor.hud.EntryTemplateTest" time="0.001">
+    <skipped message="org.opentest4j.TestAbortedException: Assumption failed: no logs here" type="org.opentest4j.TestAbortedException">org.opentest4j.TestAbortedException: Assumption failed: no logs here
+	at org.junit.jupiter.api.Assumptions.throwAssumptionFailed(Assumptions.java:321)
+	at org.junit.jupiter.api.Assumptions.assumeTrue(Assumptions.java:120)
+	at dev.skysurveyor.hud.EntryTemplateTest.defaultIsTheOldTitleThroughWholeLogs(EntryTemplateTest.java:135)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+</skipped>
+  </testcase>
+  <testcase name="corpsesStillMeansTheOldText()" classname="dev.skysurveyor.hud.EntryTemplateTest" time="0.0"/>
+  <testcase name="eachNewValue()" classname="dev.skysurveyor.hud.EntryTemplateTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

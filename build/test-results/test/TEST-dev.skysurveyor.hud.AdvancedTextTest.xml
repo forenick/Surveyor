@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.hud.AdvancedTextTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:10.820Z" hostname="DESKTOP-5GH4O71" time="0.018">
+  <properties/>
+  <testcase name="typedNumberLooksTyped()" classname="dev.skysurveyor.hud.AdvancedTextTest" time="0.016"/>
+  <testcase name="ruleLinesDropTrailingBlanks()" classname="dev.skysurveyor.hud.AdvancedTextTest" time="0.0"/>
+  <testcase name="exampleUsesTheFirstNumber()" classname="dev.skysurveyor.hud.AdvancedTextTest" time="0.0"/>
+  <testcase name="ruleLeadStartsANewLine()" classname="dev.skysurveyor.hud.AdvancedTextTest" time="0.001"/>
+  <testcase name="hintShowsTheFirstProblem()" classname="dev.skysurveyor.hud.AdvancedTextTest" time="0.0"/>
+  <testcase name="pastedNewlinesBecomeSpaces()" classname="dev.skysurveyor.hud.AdvancedTextTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.deployable.DeployableAlertTest" tests="13" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:10.726Z" hostname="DESKTOP-5GH4O71" time="0.005">
+  <properties/>
+  <testcase name="tungstenAndUmberCount()" classname="dev.skysurveyor.deployable.DeployableAlertTest" time="0.001"/>
+  <testcase name="stoneThenGemsTitleThreeSecondsAfterTheFirstGem()" classname="dev.skysurveyor.deployable.DeployableAlertTest" time="0.001"/>
+  <testcase name="placedInTimeNoTitle()" classname="dev.skysurveyor.deployable.DeployableAlertTest" time="0.0"/>
+  <testcase name="stoneOnlyNever()" classname="dev.skysurveyor.deployable.DeployableAlertTest" time="0.0"/>
+  <testcase name="gemPaneCounts()" classname="dev.skysurveyor.deployable.DeployableAlertTest" time="0.0"/>
+  <testcase name="ranOutIdleThenNoneOnceMiningAgain()" classname="dev.skysurveyor.deployable.DeployableAlertTest" time="0.001"/>
+  <testcase name="texts()" classname="dev.skysurveyor.deployable.DeployableAlertTest" time="0.0"/>
+  <testcase name="ranOutWhileMining()" classname="dev.skysurveyor.deployable.DeployableAlertTest" time="0.0"/>
+  <testcase name="oneHitIsntThreeSeconds()" classname="dev.skysurveyor.deployable.DeployableAlertTest" time="0.0"/>
+  <testcase name="switchOffOrNoneCarried()" classname="dev.skysurveyor.deployable.DeployableAlertTest" time="0.0"/>
+  <testcase name="metalMiningGivesTheTitle()" classname="dev.skysurveyor.deployable.DeployableAlertTest" time="0.001"/>
+  <testcase name="ranOutStillAnyMining()" classname="dev.skysurveyor.deployable.DeployableAlertTest" time="0.0"/>
+  <testcase name="noneOncePerShaft()" classname="dev.skysurveyor.deployable.DeployableAlertTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

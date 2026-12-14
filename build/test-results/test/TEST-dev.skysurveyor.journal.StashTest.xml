@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.journal.StashTest" tests="7" skipped="1" failures="0" errors="0" timestamp="2026-12-12T19:34:12.238Z" hostname="DESKTOP-5GH4O71" time="0.004">
+  <properties/>
+  <testcase name="recordingFive()" classname="dev.skysurveyor.journal.StashTest" time="0.001">
+    <skipped message="org.opentest4j.TestAbortedException: Assumption failed: Recording not available: ..\Recordings\2026-11-15_16-10-29.jsonl" type="org.opentest4j.TestAbortedException">org.opentest4j.TestAbortedException: Assumption failed: Recording not available: ..\Recordings\2026-11-15_16-10-29.jsonl
+	at org.junit.jupiter.api.Assumptions.throwAssumptionFailed(Assumptions.java:321)
+	at org.junit.jupiter.api.Assumptions.assumeTrue(Assumptions.java:120)
+	at dev.skysurveyor.journal.StashTest.recordingFive(StashTest.java:110)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+</skipped>
+  </testcase>
+  <testcase name="realLineParses()" classname="dev.skysurveyor.journal.StashTest" time="0.0"/>
+  <testcase name="pickupIsNeverNegative()" classname="dev.skysurveyor.journal.StashTest" time="0.0"/>
+  <testcase name="fileRoundTrip(Path)" classname="dev.skysurveyor.journal.StashTest" time="0.003"/>
+  <testcase name="onlyWhileMining()" classname="dev.skysurveyor.journal.StashTest" time="0.0"/>
+  <testcase name="newSessionStartsOver()" classname="dev.skysurveyor.journal.StashTest" time="0.0"/>
+  <testcase name="firstMessageIsOnlyTheBaseline()" classname="dev.skysurveyor.journal.StashTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

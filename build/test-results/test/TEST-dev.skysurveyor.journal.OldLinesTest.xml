@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.journal.OldLinesTest" tests="23" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:12.105Z" hostname="DESKTOP-5GH4O71" time="0.061">
+  <properties/>
+  <testcase name="0.25.0-alpha.26/breaks.jsonl" classname="dev.skysurveyor.journal.OldLinesTest" time="0.001"/>
+  <testcase name="0.25.0/breaks.jsonl" classname="dev.skysurveyor.journal.OldLinesTest" time="0.0"/>
+  <testcase name="0.26.0-alpha.10/breaks.jsonl" classname="dev.skysurveyor.journal.OldLinesTest" time="0.001"/>
+  <testcase name="0.26.0-alpha.20/breaks.jsonl" classname="dev.skysurveyor.journal.OldLinesTest" time="0.001"/>
+  <testcase name="0.27.0-alpha.2/breaks.jsonl" classname="dev.skysurveyor.journal.OldLinesTest" time="0.0"/>
+  <testcase name="0.27.0-alpha.7/breaks.jsonl" classname="dev.skysurveyor.journal.OldLinesTest" time="0.001"/>
+  <testcase name="0.28.0-alpha.4/breaks.jsonl" classname="dev.skysurveyor.journal.OldLinesTest" time="0.001"/>
+  <testcase name="0.24.0-alpha.13/mining.jsonl" classname="dev.skysurveyor.journal.OldLinesTest" time="0.001"/>
+  <testcase name="0.24.0-alpha.14/mining.jsonl" classname="dev.skysurveyor.journal.OldLinesTest" time="0.001"/>
+  <testcase name="0.25.0-alpha.26/mining.jsonl" classname="dev.skysurveyor.journal.OldLinesTest" time="0.003"/>
+  <testcase name="0.25.0/mining.jsonl" classname="dev.skysurveyor.journal.OldLinesTest" time="0.004"/>
+  <testcase name="0.26.0-alpha.10/mining.jsonl" classname="dev.skysurveyor.journal.OldLinesTest" time="0.005"/>
+  <testcase name="0.26.0-alpha.20/mining.jsonl" classname="dev.skysurveyor.journal.OldLinesTest" time="0.006"/>
+  <testcase name="0.27.0-alpha.2/mining.jsonl" classname="dev.skysurveyor.journal.OldLinesTest" time="0.006"/>
+  <testcase name="0.27.0-alpha.7/mining.jsonl" classname="dev.skysurveyor.journal.OldLinesTest" time="0.007"/>
+  <testcase name="0.28.0-alpha.4/mining.jsonl" classname="dev.skysurveyor.journal.OldLinesTest" time="0.007"/>
+  <testcase name="0.25.0-alpha.26/stash.jsonl" classname="dev.skysurveyor.journal.OldLinesTest" time="0.002"/>
+  <testcase name="0.25.0/stash.jsonl" classname="dev.skysurveyor.journal.OldLinesTest" time="0.001"/>
+  <testcase name="0.26.0-alpha.10/stash.jsonl" classname="dev.skysurveyor.journal.OldLinesTest" time="0.0"/>
+  <testcase name="0.26.0-alpha.20/stash.jsonl" classname="dev.skysurveyor.journal.OldLinesTest" time="0.001"/>
+  <testcase name="0.27.0-alpha.2/stash.jsonl" classname="dev.skysurveyor.journal.OldLinesTest" time="0.001"/>
+  <testcase name="0.27.0-alpha.7/stash.jsonl" classname="dev.skysurveyor.journal.OldLinesTest" time="0.0"/>
+  <testcase name="0.28.0-alpha.4/stash.jsonl" classname="dev.skysurveyor.journal.OldLinesTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

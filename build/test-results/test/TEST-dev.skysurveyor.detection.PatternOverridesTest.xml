@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.detection.PatternOverridesTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:10.793Z" hostname="DESKTOP-5GH4O71" time="0.008">
+  <properties/>
+  <testcase name="badLineThrows()" classname="dev.skysurveyor.detection.PatternOverridesTest" time="0.001"/>
+  <testcase name="replayUsesTheRecordingsOverrides()" classname="dev.skysurveyor.detection.PatternOverridesTest" time="0.001"/>
+  <testcase name="fileSwapsTheSharedPatternsAndBack(Path)" classname="dev.skysurveyor.detection.PatternOverridesTest" time="0.005"/>
+  <testcase name="missingGroupThrows()" classname="dev.skysurveyor.detection.PatternOverridesTest" time="0.001"/>
+  <testcase name="overridesComeFirstAndBuiltInStays()" classname="dev.skysurveyor.detection.PatternOverridesTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.mining.RecordedBreaksTest" tests="1" skipped="1" failures="0" errors="0" timestamp="2026-12-12T19:34:15.066Z" hostname="DESKTOP-5GH4O71" time="0.001">
+  <properties/>
+  <testcase name="recording8PeridotCrystal()" classname="dev.skysurveyor.mining.RecordedBreaksTest" time="0.001">
+    <skipped message="org.opentest4j.TestAbortedException: Assumption failed: no recording ..\Recordings\2026-11-21_19-12-23.jsonl.gz" type="org.opentest4j.TestAbortedException">org.opentest4j.TestAbortedException: Assumption failed: no recording ..\Recordings\2026-11-21_19-12-23.jsonl.gz
+	at org.junit.jupiter.api.Assumptions.throwAssumptionFailed(Assumptions.java:321)
+	at org.junit.jupiter.api.Assumptions.assumeTrue(Assumptions.java:120)
+	at dev.skysurveyor.mining.RecordedBreaksTest.replay(RecordedBreaksTest.java:46)
+	at dev.skysurveyor.mining.RecordedBreaksTest.recording8PeridotCrystal(RecordedBreaksTest.java:29)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+</skipped>
+  </testcase>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

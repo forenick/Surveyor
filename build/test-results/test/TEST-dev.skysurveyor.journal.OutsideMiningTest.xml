@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.journal.OutsideMiningTest" tests="20" skipped="2" failures="0" errors="0" timestamp="2026-12-12T19:34:12.219Z" hostname="DESKTOP-5GH4O71" time="0.007">
+  <properties/>
+  <testcase name="skipsSacksInsideAShaft()" classname="dev.skysurveyor.journal.OutsideMiningTest" time="0.001"/>
+  <testcase name="recordingSix()" classname="dev.skysurveyor.journal.OutsideMiningTest" time="0.0">
+    <skipped message="org.opentest4j.TestAbortedException: Assumption failed: Recording not available: ..\Recordings\2026-11-17_19-16-17.jsonl" type="org.opentest4j.TestAbortedException">org.opentest4j.TestAbortedException: Assumption failed: Recording not available: ..\Recordings\2026-11-17_19-16-17.jsonl
+	at org.junit.jupiter.api.Assumptions.throwAssumptionFailed(Assumptions.java:321)
+	at org.junit.jupiter.api.Assumptions.assumeTrue(Assumptions.java:120)
+	at dev.skysurveyor.journal.OutsideMiningTest.replayed(OutsideMiningTest.java:318)
+	at dev.skysurveyor.journal.OutsideMiningTest.recordingSix(OutsideMiningTest.java:288)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+</skipped>
+  </testcase>
+  <testcase name="countsSacksWhileMining()" classname="dev.skysurveyor.journal.OutsideMiningTest" time="0.0"/>
+  <testcase name="estimatesTheTailBeforeAWorldChange()" classname="dev.skysurveyor.journal.OutsideMiningTest" time="0.001"/>
+  <testcase name="noTailLongAfterMining()" classname="dev.skysurveyor.journal.OutsideMiningTest" time="0.0"/>
+  <testcase name="supercraftWithItsInputsRemovedStillCountsNothing()" classname="dev.skysurveyor.journal.OutsideMiningTest" time="0.0"/>
+  <testcase name="recordingFive()" classname="dev.skysurveyor.journal.OutsideMiningTest" time="0.0">
+    <skipped message="org.opentest4j.TestAbortedException: Assumption failed: Recording not available: ..\Recordings\2026-11-15_16-10-29.jsonl" type="org.opentest4j.TestAbortedException">org.opentest4j.TestAbortedException: Assumption failed: Recording not available: ..\Recordings\2026-11-15_16-10-29.jsonl
+	at org.junit.jupiter.api.Assumptions.throwAssumptionFailed(Assumptions.java:321)
+	at org.junit.jupiter.api.Assumptions.assumeTrue(Assumptions.java:120)
+	at dev.skysurveyor.journal.OutsideMiningTest.replayed(OutsideMiningTest.java:318)
+	at dev.skysurveyor.journal.OutsideMiningTest.recordingFive(OutsideMiningTest.java:300)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+</skipped>
+  </testcase>
+  <testcase name="fileRoundTrip(Path)" classname="dev.skysurveyor.journal.OutsideMiningTest" time="0.003"/>
+  <testcase name="stashTransferInAShaftMsgOutside()" classname="dev.skysurveyor.journal.OutsideMiningTest" time="0.001"/>
+  <testcase name="shaftCompactionShortfallComesOffOutsideAdds()" classname="dev.skysurveyor.journal.OutsideMiningTest" time="0.0"/>
+  <testcase name="tailRatioLeavesOutCompactedFlawed()" classname="dev.skysurveyor.journal.OutsideMiningTest" time="0.0"/>
+  <testcase name="skipsSacksWithoutMiningInTheirWindow()" classname="dev.skysurveyor.journal.OutsideMiningTest" time="0.0"/>
+  <testcase name="pickaxeAbilityCountsAsMining()" classname="dev.skysurveyor.journal.OutsideMiningTest" time="0.0"/>
+  <testcase name="compactionInSacksIsntCountedTwice()" classname="dev.skysurveyor.journal.OutsideMiningTest" time="0.0"/>
+  <testcase name="compactedStashItemsArentShort()" classname="dev.skysurveyor.journal.OutsideMiningTest" time="0.001"/>
+  <testcase name="compactedDropsWithoutMiningArentShort()" classname="dev.skysurveyor.journal.OutsideMiningTest" time="0.0"/>
+  <testcase name="supercraftResultsArentMined()" classname="dev.skysurveyor.journal.OutsideMiningTest" time="0.0"/>
+  <testcase name="noTailWhenPristineWasReported()" classname="dev.skysurveyor.journal.OutsideMiningTest" time="0.0"/>
+  <testcase name="stashTransferIsntMined()" classname="dev.skysurveyor.journal.OutsideMiningTest" time="0.0"/>
+  <testcase name="skipsSacksOutsideTheMines()" classname="dev.skysurveyor.journal.OutsideMiningTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

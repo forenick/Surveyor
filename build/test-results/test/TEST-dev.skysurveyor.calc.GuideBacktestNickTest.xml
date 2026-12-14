@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.calc.GuideBacktestNickTest" tests="4" skipped="4" failures="0" errors="0" timestamp="2026-12-12T19:34:09.986Z" hostname="DESKTOP-5GH4O71" time="0.009">
+  <properties/>
+  <testcase name="playNumbersShaftByShaft()" classname="dev.skysurveyor.calc.GuideBacktestNickTest" time="0.004">
+    <skipped message="org.opentest4j.TestAbortedException: Assumption failed: no journal at C:\Users\willi\.local\share\PrismLauncher\instances\26.2\minecraft\skysurveyor" type="org.opentest4j.TestAbortedException">org.opentest4j.TestAbortedException: Assumption failed: no journal at C:\Users\willi\.local\share\PrismLauncher\instances\26.2\minecraft\skysurveyor
+	at org.junit.jupiter.api.Assumptions.throwAssumptionFailed(Assumptions.java:321)
+	at org.junit.jupiter.api.Assumptions.assumeTrue(Assumptions.java:120)
+	at dev.skysurveyor.calc.GuideBacktestNickTest.playNumbersShaftByShaft(GuideBacktestNickTest.java:326)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+</skipped>
+  </testcase>
+  <testcase name="layoutsTrackedPerRule()" classname="dev.skysurveyor.calc.GuideBacktestNickTest" time="0.0">
+    <skipped message="org.opentest4j.TestAbortedException: Assumption failed: no journal at C:\Users\willi\.local\share\PrismLauncher\instances\26.2\minecraft\skysurveyor" type="org.opentest4j.TestAbortedException">org.opentest4j.TestAbortedException: Assumption failed: no journal at C:\Users\willi\.local\share\PrismLauncher\instances\26.2\minecraft\skysurveyor
+	at org.junit.jupiter.api.Assumptions.throwAssumptionFailed(Assumptions.java:321)
+	at org.junit.jupiter.api.Assumptions.assumeTrue(Assumptions.java:120)
+	at dev.skysurveyor.calc.GuideBacktestNickTest.layoutsTrackedPerRule(GuideBacktestNickTest.java:189)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+</skipped>
+  </testcase>
+  <testcase name="eachShaftAgainstTheGuideBeforeIt()" classname="dev.skysurveyor.calc.GuideBacktestNickTest" time="0.001">
+    <skipped message="org.opentest4j.TestAbortedException: Assumption failed: no journal at C:\Users\willi\.local\share\PrismLauncher\instances\26.2\minecraft\skysurveyor" type="org.opentest4j.TestAbortedException">org.opentest4j.TestAbortedException: Assumption failed: no journal at C:\Users\willi\.local\share\PrismLauncher\instances\26.2\minecraft\skysurveyor
+	at org.junit.jupiter.api.Assumptions.throwAssumptionFailed(Assumptions.java:321)
+	at org.junit.jupiter.api.Assumptions.assumeTrue(Assumptions.java:120)
+	at dev.skysurveyor.calc.GuideBacktestNickTest.eachShaftAgainstTheGuideBeforeIt(GuideBacktestNickTest.java:128)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+</skipped>
+  </testcase>
+  <testcase name="gearJump()" classname="dev.skysurveyor.calc.GuideBacktestNickTest" time="0.0">
+    <skipped message="org.opentest4j.TestAbortedException: Assumption failed: no journal at C:\Users\willi\.local\share\PrismLauncher\instances\26.2\minecraft\skysurveyor" type="org.opentest4j.TestAbortedException">org.opentest4j.TestAbortedException: Assumption failed: no journal at C:\Users\willi\.local\share\PrismLauncher\instances\26.2\minecraft\skysurveyor
+	at org.junit.jupiter.api.Assumptions.throwAssumptionFailed(Assumptions.java:321)
+	at org.junit.jupiter.api.Assumptions.assumeTrue(Assumptions.java:120)
+	at dev.skysurveyor.calc.GuideBacktestNickTest.gearJump(GuideBacktestNickTest.java:265)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+</skipped>
+  </testcase>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.money.ConsumablesTest" tests="13" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:15.078Z" hostname="DESKTOP-5GH4O71" time="0.013">
+  <properties/>
+  <testcase name="pricedAtUseThenToday()" classname="dev.skysurveyor.money.ConsumablesTest" time="0.001"/>
+  <testcase name="effectGoneBeforeAnySessionCostsNothing()" classname="dev.skysurveyor.money.ConsumablesTest" time="0.001"/>
+  <testcase name="sessionCosts()" classname="dev.skysurveyor.money.ConsumablesTest" time="0.002"/>
+  <testcase name="fileRoundTrip(Path)" classname="dev.skysurveyor.money.ConsumablesTest" time="0.006"/>
+  <testcase name="liveAndAllTime()" classname="dev.skysurveyor.money.ConsumablesTest" time="0.0"/>
+  <testcase name="usedBeforeASessionGoesToTheNext()" classname="dev.skysurveyor.money.ConsumablesTest" time="0.0"/>
+  <testcase name="usedInASessionIsItsAtOnce()" classname="dev.skysurveyor.money.ConsumablesTest" time="0.0"/>
+  <testcase name="ironmanAtNpcSellElseZero()" classname="dev.skysurveyor.money.ConsumablesTest" time="0.0"/>
+  <testcase name="dontCountLeavesThemOut()" classname="dev.skysurveyor.money.ConsumablesTest" time="0.0"/>
+  <testcase name="loopsAddUp()" classname="dev.skysurveyor.money.ConsumablesTest" time="0.001"/>
+  <testcase name="flaskFixedPotionFromItsParts()" classname="dev.skysurveyor.money.ConsumablesTest" time="0.0"/>
+  <testcase name="withoutTheFileNothingMoves()" classname="dev.skysurveyor.money.ConsumablesTest" time="0.001"/>
+  <testcase name="hoverListsThem()" classname="dev.skysurveyor.money.ConsumablesTest" time="0.001"/>
+  <system-out><![CDATA[[11:34:15] [Test worker/WARN]: Skipping line 3 of C:\Users\willi\AppData\Local\Temp\junit-8427378502197898538\consumables.jsonl: fields missing
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

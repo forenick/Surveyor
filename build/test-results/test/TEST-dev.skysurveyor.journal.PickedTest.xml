@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.journal.PickedTest" tests="17" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:12.232Z" hostname="DESKTOP-5GH4O71" time="0.002">
+  <properties/>
+  <testcase name="aDragFromTheFoldUpKeepsAllOfIt()" classname="dev.skysurveyor.journal.PickedTest" time="0.001"/>
+  <testcase name="shiftToTheFoldTakesAllOfIt()" classname="dev.skysurveyor.journal.PickedTest" time="0.0"/>
+  <testcase name="backOnTheFirstRowStaysADrag()" classname="dev.skysurveyor.journal.PickedTest" time="0.0"/>
+  <testcase name="aPlainClickOnTheFoldIsTheCallers()" classname="dev.skysurveyor.journal.PickedTest" time="0.0"/>
+  <testcase name="ctrlDragAddsARange()" classname="dev.skysurveyor.journal.PickedTest" time="0.0"/>
+  <testcase name="aDragOverTheFoldPicksAllOfIt()" classname="dev.skysurveyor.journal.PickedTest" time="0.0"/>
+  <testcase name="plainClickOnNothingPickedLeavesItToTheCaller()" classname="dev.skysurveyor.journal.PickedTest" time="0.0"/>
+  <testcase name="aPlainDragReplacesThePick()" classname="dev.skysurveyor.journal.PickedTest" time="0.0"/>
+  <testcase name="ctrlAddsAndTakesOne()" classname="dev.skysurveyor.journal.PickedTest" time="0.0"/>
+  <testcase name="plainClickClearsAPickAnywhere()" classname="dev.skysurveyor.journal.PickedTest" time="0.0"/>
+  <testcase name="aSortBetweenPicksUsesTheNewOrder()" classname="dev.skysurveyor.journal.PickedTest" time="0.0"/>
+  <testcase name="shiftExtendsFromTheAnchor()" classname="dev.skysurveyor.journal.PickedTest" time="0.0"/>
+  <testcase name="dragDownAndBackUp()" classname="dev.skysurveyor.journal.PickedTest" time="0.0"/>
+  <testcase name="ctrlOnTheFoldTogglesAllOfIt()" classname="dev.skysurveyor.journal.PickedTest" time="0.0"/>
+  <testcase name="shiftWithNoAnchorPicksOne()" classname="dev.skysurveyor.journal.PickedTest" time="0.0"/>
+  <testcase name="dayRowsPickTheDayCtrlAdds()" classname="dev.skysurveyor.journal.PickedTest" time="0.0"/>
+  <testcase name="ctrlDragFromAPickedRowTakesAway()" classname="dev.skysurveyor.journal.PickedTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.calc.GuideProgressTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:09.999Z" hostname="DESKTOP-5GH4O71" time="0.021">
+  <properties/>
+  <testcase name="doneShowsNothing()" classname="dev.skysurveyor.calc.GuideProgressTest" time="0.0"/>
+  <testcase name="countsWhatIsThere()" classname="dev.skysurveyor.calc.GuideProgressTest" time="0.012"/>
+  <testcase name="goneOnceEverythingIsIn()" classname="dev.skysurveyor.calc.GuideProgressTest" time="0.003"/>
+  <testcase name="halfTypedStillMissing()" classname="dev.skysurveyor.calc.GuideProgressTest" time="0.002"/>
+  <testcase name="freshInstallListsAllThree()" classname="dev.skysurveyor.calc.GuideProgressTest" time="0.0"/>
+  <testcase name="typedCountsAsIn()" classname="dev.skysurveyor.calc.GuideProgressTest" time="0.001"/>
+  <testcase name="onlyWhatIsMissing()" classname="dev.skysurveyor.calc.GuideProgressTest" time="0.001"/>
+  <testcase name="miningNeedsAMinedShaft()" classname="dev.skysurveyor.calc.GuideProgressTest" time="0.001"/>
+  <testcase name="plainText()" classname="dev.skysurveyor.calc.GuideProgressTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

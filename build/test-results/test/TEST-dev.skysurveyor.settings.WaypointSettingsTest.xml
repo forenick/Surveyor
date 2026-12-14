@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.settings.WaypointSettingsTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:16.793Z" hostname="DESKTOP-5GH4O71" time="0.001">
+  <properties/>
+  <testcase name="toggleWithASwatchResetsBoth()" classname="dev.skysurveyor.settings.WaypointSettingsTest" time="0.0"/>
+  <testcase name="corpseIsOwnToggleAndColour()" classname="dev.skysurveyor.settings.WaypointSettingsTest" time="0.001"/>
+  <testcase name="colorRoundTripsAndBadTextIsDefault()" classname="dev.skysurveyor.settings.WaypointSettingsTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.sound.SoundPickTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:16.794Z" hostname="DESKTOP-5GH4O71" time="0.015">
+  <properties/>
+  <testcase name="reportsMaskOwnFiles()" classname="dev.skysurveyor.sound.SoundPickTest" time="0.002"/>
+  <testcase name="everyAlertSitsOnASettingsRow()" classname="dev.skysurveyor.sound.SoundPickTest" time="0.0"/>
+  <testcase name="savedPicksRoundTrip()" classname="dev.skysurveyor.sound.SoundPickTest" time="0.002"/>
+  <testcase name="resetAllTakesTheSoundsToo()" classname="dev.skysurveyor.sound.SoundPickTest" time="0.001"/>
+  <testcase name="folderListsOnlyFilesThatPlay(Path)" classname="dev.skysurveyor.sound.SoundPickTest" time="0.009"/>
+  <testcase name="unknownAndBadNamesPlayTheDefault()" classname="dev.skysurveyor.sound.SoundPickTest" time="0.001"/>
+  <testcase name="defaultsAreTheOldSounds()" classname="dev.skysurveyor.sound.SoundPickTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

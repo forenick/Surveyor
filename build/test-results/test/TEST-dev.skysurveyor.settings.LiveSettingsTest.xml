@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.settings.LiveSettingsTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:16.324Z" hostname="DESKTOP-5GH4O71" time="0.025">
+  <properties/>
+  <testcase name="defaultsBeforeStart()" classname="dev.skysurveyor.settings.LiveSettingsTest" time="0.0"/>
+  <testcase name="changeSetsMemoryAndSavesOnlyThatSection(Path)" classname="dev.skysurveyor.settings.LiveSettingsTest" time="0.009"/>
+  <testcase name="failedSaveIsReported(Path)" classname="dev.skysurveyor.settings.LiveSettingsTest" time="0.004"/>
+  <testcase name="listenersHearPageChangesNotReloads(Path)" classname="dev.skysurveyor.settings.LiveSettingsTest" time="0.004"/>
+  <testcase name="personalBestsSaveAsAList(Path)" classname="dev.skysurveyor.settings.LiveSettingsTest" time="0.004"/>
+  <testcase name="sameSettingsSaveNothing(Path)" classname="dev.skysurveyor.settings.LiveSettingsTest" time="0.004"/>
+  <system-out><![CDATA[[11:34:16] [Test worker/WARN]: Could not save C:\Users\willi\AppData\Local\Temp\junit-17484755479271720891\config.json: com.google.gson.JsonSyntaxException: java.io.EOFException: End of input at line 1 column 12 path $.money.
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.settings.SettingsListTest" tests="19" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:16.772Z" hostname="DESKTOP-5GH4O71" time="0.011">
+  <properties/>
+  <testcase name="everyCategoryHasAnIcon()" classname="dev.skysurveyor.settings.SettingsListTest" time="0.005"/>
+  <testcase name="everyMoneyFieldHasASetting()" classname="dev.skysurveyor.settings.SettingsListTest" time="0.001"/>
+  <testcase name="defaultsAreDefault()" classname="dev.skysurveyor.settings.SettingsListTest" time="0.0"/>
+  <testcase name="choicesSetWhatTheyShow()" classname="dev.skysurveyor.settings.SettingsListTest" time="0.0"/>
+  <testcase name="everyInfoNamesASetting()" classname="dev.skysurveyor.settings.SettingsListTest" time="0.001"/>
+  <testcase name="categoryIdsAndOrder()" classname="dev.skysurveyor.settings.SettingsListTest" time="0.0"/>
+  <testcase name="namesAndIdsAreUnique()" classname="dev.skysurveyor.settings.SettingsListTest" time="0.001"/>
+  <testcase name="defaultTexts()" classname="dev.skysurveyor.settings.SettingsListTest" time="0.0"/>
+  <testcase name="childrenFoldWhileTheirParentIsOff()" classname="dev.skysurveyor.settings.SettingsListTest" time="0.0"/>
+  <testcase name="taxParses()" classname="dev.skysurveyor.settings.SettingsListTest" time="0.001"/>
+  <testcase name="trackingRowsSetTheTimes()" classname="dev.skysurveyor.settings.SettingsListTest" time="0.0"/>
+  <testcase name="searchFindsFoldedSettings()" classname="dev.skysurveyor.settings.SettingsListTest" time="0.0"/>
+  <testcase name="labelsComeFromTheOptions()" classname="dev.skysurveyor.settings.SettingsListTest" time="0.0"/>
+  <testcase name="resetCategoryLeavesOthers()" classname="dev.skysurveyor.settings.SettingsListTest" time="0.0"/>
+  <testcase name="searchFindsNamesDescriptionsAndChoices()" classname="dev.skysurveyor.settings.SettingsListTest" time="0.001"/>
+  <testcase name="linesDontFollowThePick()" classname="dev.skysurveyor.settings.SettingsListTest" time="0.0"/>
+  <testcase name="searchFindsCategoryAndSectionNames()" classname="dev.skysurveyor.settings.SettingsListTest" time="0.0"/>
+  <testcase name="everyPreviewNamesASetting()" classname="dev.skysurveyor.settings.SettingsListTest" time="0.001"/>
+  <testcase name="childrenSitUnderAParent()" classname="dev.skysurveyor.settings.SettingsListTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

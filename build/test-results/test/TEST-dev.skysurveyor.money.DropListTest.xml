@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.money.DropListTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:15.091Z" hostname="DESKTOP-5GH4O71" time="0.002">
+  <properties/>
+  <testcase name="gemsMergePerGemInFine()" classname="dev.skysurveyor.money.DropListTest" time="0.001"/>
+  <testcase name="minedMetalAndSameItemOneRow()" classname="dev.skysurveyor.money.DropListTest" time="0.0"/>
+  <testcase name="spentRows()" classname="dev.skysurveyor.money.DropListTest" time="0.0"/>
+  <testcase name="amounts()" classname="dev.skysurveyor.money.DropListTest" time="0.0"/>
+  <testcase name="sourcesPerPartOutsideAsOne()" classname="dev.skysurveyor.money.DropListTest" time="0.0"/>
+  <testcase name="restFoldsIntoMore()" classname="dev.skysurveyor.money.DropListTest" time="0.0"/>
+  <testcase name="linesSumAndWait()" classname="dev.skysurveyor.money.DropListTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

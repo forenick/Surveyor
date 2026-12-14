@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.calc.LearnerNickTest" tests="1" skipped="1" failures="0" errors="0" timestamp="2026-12-12T19:34:10.022Z" hostname="DESKTOP-5GH4O71" time="0.0">
+  <properties/>
+  <testcase name="printNicksNumbers()" classname="dev.skysurveyor.calc.LearnerNickTest" time="0.0">
+    <skipped message="org.opentest4j.TestAbortedException: Assumption failed: no journal at C:\Users\willi\.local\share\PrismLauncher\instances\26.2\minecraft\skysurveyor" type="org.opentest4j.TestAbortedException">org.opentest4j.TestAbortedException: Assumption failed: no journal at C:\Users\willi\.local\share\PrismLauncher\instances\26.2\minecraft\skysurveyor
+	at org.junit.jupiter.api.Assumptions.throwAssumptionFailed(Assumptions.java:321)
+	at org.junit.jupiter.api.Assumptions.assumeTrue(Assumptions.java:120)
+	at dev.skysurveyor.calc.LearnerNickTest.printNicksNumbers(LearnerNickTest.java:23)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+</skipped>
+  </testcase>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

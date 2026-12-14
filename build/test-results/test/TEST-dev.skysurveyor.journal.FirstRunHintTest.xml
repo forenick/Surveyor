@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.journal.FirstRunHintTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:11.472Z" hostname="DESKTOP-5GH4O71" time="0.001">
+  <properties/>
+  <testcase name="notWhenLoadingFailed()" classname="dev.skysurveyor.journal.FirstRunHintTest" time="0.001"/>
+  <testcase name="showsOnceInTheMinesWithNoShafts()" classname="dev.skysurveyor.journal.FirstRunHintTest" time="0.0"/>
+  <testcase name="notAfterTheFirstShaftOfThisRun()" classname="dev.skysurveyor.journal.FirstRunHintTest" time="0.0"/>
+  <testcase name="neverWithShafts()" classname="dev.skysurveyor.journal.FirstRunHintTest" time="0.0"/>
+  <testcase name="waitsForTheJournalToLoad()" classname="dev.skysurveyor.journal.FirstRunHintTest" time="0.0"/>
+  <testcase name="notOutsideTheMines()" classname="dev.skysurveyor.journal.FirstRunHintTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

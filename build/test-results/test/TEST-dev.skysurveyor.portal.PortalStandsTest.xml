@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.portal.PortalStandsTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:15.620Z" hostname="DESKTOP-5GH4O71" time="0.003">
+  <properties/>
+  <testcase name="anOldPortalStaysHiddenOnALaterSpawn()" classname="dev.skysurveyor.portal.PortalStandsTest" time="0.003"/>
+  <testcase name="yoursOrAny()" classname="dev.skysurveyor.portal.PortalStandsTest" time="0.0"/>
+  <testcase name="boxAtTheNameStandsBlock()" classname="dev.skysurveyor.portal.PortalStandsTest" time="0.0"/>
+  <testcase name="aNewPortalOnAnEnteredBlockShows()" classname="dev.skysurveyor.portal.PortalStandsTest" time="0.0"/>
+  <testcase name="aBobbingStandKeepsItsAge()" classname="dev.skysurveyor.portal.PortalStandsTest" time="0.0"/>
+  <testcase name="forgottenAfterTenMinutes()" classname="dev.skysurveyor.portal.PortalStandsTest" time="0.0"/>
+  <testcase name="hiddenOnceEntered()" classname="dev.skysurveyor.portal.PortalStandsTest" time="0.0"/>
+  <testcase name="ownerFromTheNameStand()" classname="dev.skysurveyor.portal.PortalStandsTest" time="0.0"/>
+  <testcase name="aNewPortalAfterTheMsgShows()" classname="dev.skysurveyor.portal.PortalStandsTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

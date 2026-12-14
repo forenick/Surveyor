@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.journal.JournalTest" tests="26" skipped="8" failures="0" errors="0" timestamp="2026-12-12T19:34:11.541Z" hostname="DESKTOP-5GH4O71" time="0.009">
+  <properties/>
+  <testcase name="recording6JadeShaft()" classname="dev.skysurveyor.journal.JournalTest" time="0.0">
+    <skipped message="org.opentest4j.TestAbortedException: Assumption failed: Recording not available: ..\Recordings\2026-11-17_19-16-17.jsonl" type="org.opentest4j.TestAbortedException">org.opentest4j.TestAbortedException: Assumption failed: Recording not available: ..\Recordings\2026-11-17_19-16-17.jsonl
+	at org.junit.jupiter.api.Assumptions.throwAssumptionFailed(Assumptions.java:321)
+	at org.junit.jupiter.api.Assumptions.assumeTrue(Assumptions.java:120)
+	at dev.skysurveyor.journal.JournalTest.recording6JadeShaft(JournalTest.java:302)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+</skipped>
+  </testcase>
+  <testcase name="durations()" classname="dev.skysurveyor.journal.JournalTest" time="0.0"/>
+  <testcase name="fileRoundTrip(Path)" classname="dev.skysurveyor.journal.JournalTest" time="0.002">
+    <skipped message="org.opentest4j.TestAbortedException: Assumption failed: Recording not available: ..\Recordings\2026-11-11_14-13-53.jsonl" type="org.opentest4j.TestAbortedException">org.opentest4j.TestAbortedException: Assumption failed: Recording not available: ..\Recordings\2026-11-11_14-13-53.jsonl
+	at org.junit.jupiter.api.Assumptions.throwAssumptionFailed(Assumptions.java:321)
+	at org.junit.jupiter.api.Assumptions.assumeTrue(Assumptions.java:120)
+	at dev.skysurveyor.journal.JournalTest.fileRoundTrip(JournalTest.java:252)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+</skipped>
+  </testcase>
+  <testcase name="spawnTimerForTheHud()" classname="dev.skysurveyor.journal.JournalTest" time="0.0"/>
+  <testcase name="sessionRunsOutForDisplayBeforeTheNextActivity()" classname="dev.skysurveyor.journal.JournalTest" time="0.0"/>
+  <testcase name="aPortalLeftUnenteredIsNotTimedForTheNextShaft()" classname="dev.skysurveyor.journal.JournalTest" time="0.0"/>
+  <testcase name="miningBetweenWowAndEnteringDoesNotStartATimer()" classname="dev.skysurveyor.journal.JournalTest" time="0.001"/>
+  <testcase name="ownSessionGapSplitsFromNowOn()" classname="dev.skysurveyor.journal.JournalTest" time="0.0"/>
+  <testcase name="turkishLocaleStillFindsTheShaftGem()" classname="dev.skysurveyor.journal.JournalTest" time="0.0"/>
+  <testcase name="recording4SpawnTimes()" classname="dev.skysurveyor.journal.JournalTest" time="0.001">
+    <skipped message="org.opentest4j.TestAbortedException: Assumption failed: Recording not available: ..\Recordings\2026-11-11_17-16-21.jsonl" type="org.opentest4j.TestAbortedException">org.opentest4j.TestAbortedException: Assumption failed: Recording not available: ..\Recordings\2026-11-11_17-16-21.jsonl
+	at org.junit.jupiter.api.Assumptions.throwAssumptionFailed(Assumptions.java:321)
+	at org.junit.jupiter.api.Assumptions.assumeTrue(Assumptions.java:120)
+	at dev.skysurveyor.journal.JournalTest.recording4SpawnTimes(JournalTest.java:377)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+</skipped>
+  </testcase>
+  <testcase name="longBreakStartsNewSessionAndDropsTheTimer()" classname="dev.skysurveyor.journal.JournalTest" time="0.0"/>
+  <testcase name="recording6RareDropsInShortShafts()" classname="dev.skysurveyor.journal.JournalTest" time="0.0">
+    <skipped message="org.opentest4j.TestAbortedException: Assumption failed: Recording not available: ..\Recordings\2026-11-17_19-16-17.jsonl" type="org.opentest4j.TestAbortedException">org.opentest4j.TestAbortedException: Assumption failed: Recording not available: ..\Recordings\2026-11-17_19-16-17.jsonl
+	at org.junit.jupiter.api.Assumptions.throwAssumptionFailed(Assumptions.java:321)
+	at org.junit.jupiter.api.Assumptions.assumeTrue(Assumptions.java:120)
+	at dev.skysurveyor.journal.JournalTest.recording6RareDropsInShortShafts(JournalTest.java:318)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+</skipped>
+  </testcase>
+  <testcase name="miningAfterTheLastShaftKeepsTheSessionAfterRestart()" classname="dev.skysurveyor.journal.JournalTest" time="0.0"/>
+  <testcase name="doesNotTimeOtherPlayersPortalsOrHitsOutsideTheMines()" classname="dev.skysurveyor.journal.JournalTest" time="0.0"/>
+  <testcase name="aWarpEndsTheGap()" classname="dev.skysurveyor.journal.JournalTest" time="0.0"/>
+  <testcase name="jadeShaftGems()" classname="dev.skysurveyor.journal.JournalTest" time="0.0">
+    <skipped message="org.opentest4j.TestAbortedException: Assumption failed: Recording not available: ..\Recordings\2026-11-08_22-41-09.jsonl" type="org.opentest4j.TestAbortedException">org.opentest4j.TestAbortedException: Assumption failed: Recording not available: ..\Recordings\2026-11-08_22-41-09.jsonl
+	at org.junit.jupiter.api.Assumptions.throwAssumptionFailed(Assumptions.java:321)
+	at org.junit.jupiter.api.Assumptions.assumeTrue(Assumptions.java:120)
+	at dev.skysurveyor.journal.JournalTest.jadeShaftGems(JournalTest.java:265)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+</skipped>
+  </testcase>
+  <testcase name="onlyMinesAndShaftsKeepASession()" classname="dev.skysurveyor.journal.JournalTest" time="0.0"/>
+  <testcase name="summaryOfRecording3()" classname="dev.skysurveyor.journal.JournalTest" time="0.001">
+    <skipped message="org.opentest4j.TestAbortedException: Assumption failed: Recording not available: ..\Recordings\2026-11-11_14-13-53.jsonl" type="org.opentest4j.TestAbortedException">org.opentest4j.TestAbortedException: Assumption failed: Recording not available: ..\Recordings\2026-11-11_14-13-53.jsonl
+	at org.junit.jupiter.api.Assumptions.throwAssumptionFailed(Assumptions.java:321)
+	at org.junit.jupiter.api.Assumptions.assumeTrue(Assumptions.java:120)
+	at dev.skysurveyor.journal.JournalTest.summaryOfRecording3(JournalTest.java:356)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+</skipped>
+  </testcase>
+  <testcase name="recording7FossilEssence()" classname="dev.skysurveyor.journal.JournalTest" time="0.0">
+    <skipped message="org.opentest4j.TestAbortedException: Assumption failed: Recording not available: ..\Recordings\2026-11-21_19-12-23.jsonl.gz" type="org.opentest4j.TestAbortedException">org.opentest4j.TestAbortedException: Assumption failed: Recording not available: ..\Recordings\2026-11-21_19-12-23.jsonl.gz
+	at org.junit.jupiter.api.Assumptions.throwAssumptionFailed(Assumptions.java:321)
+	at org.junit.jupiter.api.Assumptions.assumeTrue(Assumptions.java:120)
+	at dev.skysurveyor.journal.JournalTest.recording7FossilEssence(JournalTest.java:345)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+</skipped>
+  </testcase>
+  <testcase name="recording6LootedLapisBeforeTheTabListFlipped()" classname="dev.skysurveyor.journal.JournalTest" time="0.001">
+    <skipped message="org.opentest4j.TestAbortedException: Assumption failed: Recording not available: ..\Recordings\2026-11-17_19-16-17.jsonl" type="org.opentest4j.TestAbortedException">org.opentest4j.TestAbortedException: Assumption failed: Recording not available: ..\Recordings\2026-11-17_19-16-17.jsonl
+	at org.junit.jupiter.api.Assumptions.throwAssumptionFailed(Assumptions.java:321)
+	at org.junit.jupiter.api.Assumptions.assumeTrue(Assumptions.java:120)
+	at dev.skysurveyor.journal.JournalTest.recording6LootedLapisBeforeTheTabListFlipped(JournalTest.java:332)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+</skipped>
+  </testcase>
+  <testcase name="compactedHardStoneIsntAnotherDrop()" classname="dev.skysurveyor.journal.JournalTest" time="0.0"/>
+  <testcase name="resumesRecentSessionAfterRestart()" classname="dev.skysurveyor.journal.JournalTest" time="0.001"/>
+  <testcase name="timesSpawnFromFirstBlockToWow()" classname="dev.skysurveyor.journal.JournalTest" time="0.0"/>
+  <testcase name="spawnTimerEndsWithTheSession()" classname="dev.skysurveyor.journal.JournalTest" time="0.0"/>
+  <testcase name="pickobulusCountsAsMining()" classname="dev.skysurveyor.journal.JournalTest" time="0.0"/>
+  <testcase name="gapsOverFortySecondsOnlyCountFortySeconds()" classname="dev.skysurveyor.journal.JournalTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

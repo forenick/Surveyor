@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.hud.HudSumsTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:11.289Z" hostname="DESKTOP-5GH4O71" time="0.036">
+  <properties/>
+  <testcase name="pbsOnlyWhileALineWantsThem()" classname="dev.skysurveyor.hud.HudSumsTest" time="0.006"/>
+  <testcase name="closingDoesntStick()" classname="dev.skysurveyor.hud.HudSumsTest" time="0.002"/>
+  <testcase name="newEntriesAddUpToAFullSum()" classname="dev.skysurveyor.hud.HudSumsTest" time="0.002"/>
+  <testcase name="samePbsAsBefore()" classname="dev.skysurveyor.hud.HudSumsTest" time="0.003"/>
+  <testcase name="miningWaitsForItsSessionsFirstShaft()" classname="dev.skysurveyor.hud.HudSumsTest" time="0.002"/>
+  <testcase name="waitsForTheIoThread()" classname="dev.skysurveyor.hud.HudSumsTest" time="0.001"/>
+  <testcase name="eachEntryValuedOncePerPriceChange()" classname="dev.skysurveyor.hud.HudSumsTest" time="0.003"/>
+  <testcase name="sameSumsAsBefore()" classname="dev.skysurveyor.hud.HudSumsTest" time="0.006"/>
+  <testcase name="journalLoadedInFrontSumsAgain()" classname="dev.skysurveyor.hud.HudSumsTest" time="0.002"/>
+  <testcase name="excludedShaftLeavesTheMoney()" classname="dev.skysurveyor.hud.HudSumsTest" time="0.005"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

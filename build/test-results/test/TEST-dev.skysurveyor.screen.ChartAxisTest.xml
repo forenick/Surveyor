@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.screen.ChartAxisTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:16.295Z" hostname="DESKTOP-5GH4O71" time="0.003">
+  <properties/>
+  <testcase name="hugeValuesUseTheBiggestStep()" classname="dev.skysurveyor.screen.ChartAxisTest" time="0.001"/>
+  <testcase name="allZeroStillHasOneStep()" classname="dev.skysurveyor.screen.ChartAxisTest" time="0.0"/>
+  <testcase name="coinStepsAre125()" classname="dev.skysurveyor.screen.ChartAxisTest" time="0.0"/>
+  <testcase name="spawnPicksTheSmallestStepThatFitsFour()" classname="dev.skysurveyor.screen.ChartAxisTest" time="0.001"/>
+  <testcase name="pixelRows()" classname="dev.skysurveyor.screen.ChartAxisTest" time="0.0"/>
+  <testcase name="negativeCoinsHangBelowZero()" classname="dev.skysurveyor.screen.ChartAxisTest" time="0.0"/>
+  <testcase name="secondsLabels()" classname="dev.skysurveyor.screen.ChartAxisTest" time="0.0"/>
+  <testcase name="barsShrinkThenStopAtThree()" classname="dev.skysurveyor.screen.ChartAxisTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

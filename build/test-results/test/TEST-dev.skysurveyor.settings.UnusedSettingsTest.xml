@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.settings.UnusedSettingsTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:16.790Z" hostname="DESKTOP-5GH4O71" time="0.003">
+  <properties/>
+  <testcase name="ironmanDimsSellingGemsAndMetal()" classname="dev.skysurveyor.settings.UnusedSettingsTest" time="0.001"/>
+  <testcase name="dimmedMoneySettingsChangeNothing()" classname="dev.skysurveyor.settings.UnusedSettingsTest" time="0.001"/>
+  <testcase name="defaultsUseEverything()" classname="dev.skysurveyor.settings.UnusedSettingsTest" time="0.0"/>
+  <testcase name="fixtureSeesTheSettingsWithoutIronman()" classname="dev.skysurveyor.settings.UnusedSettingsTest" time="0.001"/>
+  <testcase name="noToastDimsToastSettings()" classname="dev.skysurveyor.settings.UnusedSettingsTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

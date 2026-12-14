@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.hud.EntryTitleTest" tests="8" skipped="1" failures="0" errors="0" timestamp="2026-12-12T19:34:11.061Z" hostname="DESKTOP-5GH4O71" time="0.008">
+  <properties/>
+  <testcase name="outsideAShaftNothing()" classname="dev.skysurveyor.hud.EntryTitleTest" time="0.002"/>
+  <testcase name="variantsAndCounts()" classname="dev.skysurveyor.hud.EntryTitleTest" time="0.0"/>
+  <testcase name="staysAfterTheLastChangeThenIsDone()" classname="dev.skysurveyor.hud.EntryTitleTest" time="0.001"/>
+  <testcase name="verdictArrivalRefreshesTitle()" classname="dev.skysurveyor.hud.EntryTitleTest" time="0.001"/>
+  <testcase name="recording8EveryShaft()" classname="dev.skysurveyor.hud.EntryTitleTest" time="0.0">
+    <skipped message="org.opentest4j.TestAbortedException: Assumption failed: Recording not available: ..\Recordings\2026-11-15_16-10-29.jsonl" type="org.opentest4j.TestAbortedException">org.opentest4j.TestAbortedException: Assumption failed: Recording not available: ..\Recordings\2026-11-15_16-10-29.jsonl
+	at org.junit.jupiter.api.Assumptions.throwAssumptionFailed(Assumptions.java:321)
+	at org.junit.jupiter.api.Assumptions.assumeTrue(Assumptions.java:120)
+	at dev.skysurveyor.hud.EntryTitleTest.recording8EveryShaft(EntryTitleTest.java:166)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+</skipped>
+  </testcase>
+  <testcase name="verdictLineOnceTheCorpsesShow()" classname="dev.skysurveyor.hud.EntryTitleTest" time="0.001"/>
+  <testcase name="fillsInAsTheGameShowsIt()" classname="dev.skysurveyor.hud.EntryTitleTest" time="0.0"/>
+  <testcase name="chatOnceSettled()" classname="dev.skysurveyor.hud.EntryTitleTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

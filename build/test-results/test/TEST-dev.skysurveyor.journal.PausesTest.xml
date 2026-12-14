@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.journal.PausesTest" tests="23" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:12.226Z" hostname="DESKTOP-5GH4O71" time="0.002">
+  <properties/>
+  <testcase name="spawnSpotFromTheRecordings()" classname="dev.skysurveyor.journal.PausesTest" time="0.001"/>
+  <testcase name="abilityEndsTheManualPause()" classname="dev.skysurveyor.journal.PausesTest" time="0.0"/>
+  <testcase name="endedTextSaysWhy()" classname="dev.skysurveyor.journal.PausesTest" time="0.0"/>
+  <testcase name="sessionRatesLeavePausesOut()" classname="dev.skysurveyor.journal.PausesTest" time="0.0"/>
+  <testcase name="hitLeavesTheSpawnPause()" classname="dev.skysurveyor.journal.PausesTest" time="0.0"/>
+  <testcase name="noSessionNothingSaved()" classname="dev.skysurveyor.journal.PausesTest" time="0.0"/>
+  <testcase name="hitEndsManualButSpawnStillHolds()" classname="dev.skysurveyor.journal.PausesTest" time="0.0"/>
+  <testcase name="newSessionEndsThePause()" classname="dev.skysurveyor.journal.PausesTest" time="0.0"/>
+  <testcase name="shortStopAfterAShaftIsNoPause()" classname="dev.skysurveyor.journal.PausesTest" time="0.0"/>
+  <testcase name="pauseInsideABreakCountsOnce()" classname="dev.skysurveyor.journal.PausesTest" time="0.0"/>
+  <testcase name="pauseKeepsTheSessionOpen()" classname="dev.skysurveyor.journal.PausesTest" time="0.001"/>
+  <testcase name="hitsWithoutAPauseDoNothing()" classname="dev.skysurveyor.journal.PausesTest" time="0.0"/>
+  <testcase name="noSessionHitDoesNothing()" classname="dev.skysurveyor.journal.PausesTest" time="0.0"/>
+  <testcase name="spawnPauseStartsOverInANewSession()" classname="dev.skysurveyor.journal.PausesTest" time="0.0"/>
+  <testcase name="spawnPauseCountsFromLanding()" classname="dev.skysurveyor.journal.PausesTest" time="0.0"/>
+  <testcase name="otherKindTakingOverGetsItsOwnEntry()" classname="dev.skysurveyor.journal.PausesTest" time="0.0"/>
+  <testcase name="commandPausesTillToggledBack()" classname="dev.skysurveyor.journal.PausesTest" time="0.0"/>
+  <testcase name="shaftEntryEndsTheManualPause()" classname="dev.skysurveyor.journal.PausesTest" time="0.0"/>
+  <testcase name="stopSavesTheOpenPauseAndTurnsManualOff()" classname="dev.skysurveyor.journal.PausesTest" time="0.0"/>
+  <testcase name="miningEndsTheManualPause()" classname="dev.skysurveyor.journal.PausesTest" time="0.0"/>
+  <testcase name="sessionRunningOutDropsThePause()" classname="dev.skysurveyor.journal.PausesTest" time="0.0"/>
+  <testcase name="hitOutsideTheMinesKeepsThePause()" classname="dev.skysurveyor.journal.PausesTest" time="0.0"/>
+  <testcase name="ownDelayMovesTheSpawnPause()" classname="dev.skysurveyor.journal.PausesTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

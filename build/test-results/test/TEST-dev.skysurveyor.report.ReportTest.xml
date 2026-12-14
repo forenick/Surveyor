@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.report.ReportTest" tests="14" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:15.691Z" hostname="DESKTOP-5GH4O71" time="0.548">
+  <properties/>
+  <testcase name="fitCutsLongSectionsLast()" classname="dev.skysurveyor.report.ReportTest" time="0.002"/>
+  <testcase name="againWithConsumables()" classname="dev.skysurveyor.report.ReportTest" time="0.027"/>
+  <testcase name="againSaysWhatDiffers()" classname="dev.skysurveyor.report.ReportTest" time="0.013"/>
+  <testcase name="againMatchesWhatWasShown()" classname="dev.skysurveyor.report.ReportTest" time="0.186"/>
+  <testcase name="otherSessionsOnlyWhileTheyFit()" classname="dev.skysurveyor.report.ReportTest" time="0.067"/>
+  <testcase name="againWithAnExcludedShaft()" classname="dev.skysurveyor.report.ReportTest" time="0.01"/>
+  <testcase name="picksTheRunningSessionElseTheNewest()" classname="dev.skysurveyor.report.ReportTest" time="0.004"/>
+  <testcase name="textRoundTrip()" classname="dev.skysurveyor.report.ReportTest" time="0.001"/>
+  <testcase name="calcAgainMatchesWhatWasShown()" classname="dev.skysurveyor.report.ReportTest" time="0.183"/>
+  <testcase name="fitDropsTheLastPartsFirst()" classname="dev.skysurveyor.report.ReportTest" time="0.005"/>
+  <testcase name="referenceFurthestOffFirst()" classname="dev.skysurveyor.report.ReportTest" time="0.005"/>
+  <testcase name="noNamesUuidsOrHomeFolders()" classname="dev.skysurveyor.report.ReportTest" time="0.004"/>
+  <testcase name="calcAgainSaysWhatsMissingOrDiffers()" classname="dev.skysurveyor.report.ReportTest" time="0.04"/>
+  <testcase name="cutOffPasteKeepsTheWholeParts()" classname="dev.skysurveyor.report.ReportTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

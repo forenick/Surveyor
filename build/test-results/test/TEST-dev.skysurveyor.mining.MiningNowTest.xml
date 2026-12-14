@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.mining.MiningNowTest" tests="12" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:15.061Z" hostname="DESKTOP-5GH4O71" time="0.003">
+  <properties/>
+  <testcase name="nothingYetIsDash()" classname="dev.skysurveyor.mining.MiningNowTest" time="0.0"/>
+  <testcase name="leavingStartsAFreshLoop()" classname="dev.skysurveyor.mining.MiningNowTest" time="0.0"/>
+  <testcase name="instaBrokenBlocksWhileLootingShowNothing()" classname="dev.skysurveyor.mining.MiningNowTest" time="0.001"/>
+  <testcase name="tunnelLoopCountsFromItsFirstBlock()" classname="dev.skysurveyor.mining.MiningNowTest" time="0.0"/>
+  <testcase name="hubBlocksDontCount()" classname="dev.skysurveyor.mining.MiningNowTest" time="0.0"/>
+  <testcase name="theLoopsMainBlockIsTheSpawnBlock()" classname="dev.skysurveyor.mining.MiningNowTest" time="0.0"/>
+  <testcase name="twoMinutesWithoutMiningStartsANewLoop()" classname="dev.skysurveyor.mining.MiningNowTest" time="0.0"/>
+  <testcase name="boostIsSeenInTheTunnelsToo()" classname="dev.skysurveyor.mining.MiningNowTest" time="0.0"/>
+  <testcase name="underTenBlocksIsDash()" classname="dev.skysurveyor.mining.MiningNowTest" time="0.0"/>
+  <testcase name="trackSamplesTheLastMinuteEveryTenSeconds()" classname="dev.skysurveyor.mining.MiningNowTest" time="0.001"/>
+  <testcase name="enteringAShaftSwitchesToTheShaft()" classname="dev.skysurveyor.mining.MiningNowTest" time="0.0"/>
+  <testcase name="someoneElsesPortalHasNoSpawnBlock()" classname="dev.skysurveyor.mining.MiningNowTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

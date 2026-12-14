@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.money.PristineCoinsTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:15.360Z" hostname="DESKTOP-5GH4O71" time="0.01">
+  <properties/>
+  <testcase name="nicksJournalSplitsPerType()" classname="dev.skysurveyor.money.PristineCoinsTest" time="0.009"/>
+  <testcase name="oneCorpseMatchesResearch10()" classname="dev.skysurveyor.money.PristineCoinsTest" time="0.001"/>
+  <system-out><![CDATA[pristine 0.28.0-alpha.4: 15 shafts, 29 corpses, 18352296 of 171127028 mined gems (10.7%) {Lapis=Type[corpses=27, coins=1.717179433792502E7], Tungsten=Type[corpses=2, coins=1180501.6315844979]}
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

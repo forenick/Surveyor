@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.hud.HudExprTest" tests="15" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:11.085Z" hostname="DESKTOP-5GH4O71" time="0.013">
+  <properties/>
+  <testcase name="mistakesSayWhatsWrong()" classname="dev.skysurveyor.hud.HudExprTest" time="0.002"/>
+  <testcase name="personalBestTags()" classname="dev.skysurveyor.hud.HudExprTest" time="0.001"/>
+  <testcase name="numbersAsPlayersTypeThem()" classname="dev.skysurveyor.hud.HudExprTest" time="0.0"/>
+  <testcase name="typedRules()" classname="dev.skysurveyor.hud.HudExprTest" time="0.0"/>
+  <testcase name="maths()" classname="dev.skysurveyor.hud.HudExprTest" time="0.0"/>
+  <testcase name="rulesMatch()" classname="dev.skysurveyor.hud.HudExprTest" time="0.001"/>
+  <testcase name="shaftAndCorpseTypes()" classname="dev.skysurveyor.hud.HudExprTest" time="0.0"/>
+  <testcase name="limitsFitASmallStack()" classname="dev.skysurveyor.hud.HudExprTest" time="0.002"/>
+  <testcase name="tooLongOrDeepIsAMistakeNotACrash()" classname="dev.skysurveyor.hud.HudExprTest" time="0.001"/>
+  <testcase name="barePbFollowsTheListOrder()" classname="dev.skysurveyor.hud.HudExprTest" time="0.001"/>
+  <testcase name="everyValueHasAShortUniqueTag()" classname="dev.skysurveyor.hud.HudExprTest" time="0.0"/>
+  <testcase name="keysIgnoreFormatsAndDefaults()" classname="dev.skysurveyor.hud.HudExprTest" time="0.0"/>
+  <testcase name="listClicksType()" classname="dev.skysurveyor.hud.HudExprTest" time="0.002"/>
+  <testcase name="oldRulesAsTyped()" classname="dev.skysurveyor.hud.HudExprTest" time="0.0"/>
+  <testcase name="hintsUnderTheRules()" classname="dev.skysurveyor.hud.HudExprTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

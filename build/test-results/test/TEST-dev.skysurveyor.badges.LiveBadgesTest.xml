@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.badges.LiveBadgesTest" tests="14" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:09.532Z" hostname="DESKTOP-5GH4O71" time="0.398">
+  <properties/>
+  <testcase name="sameLineTwiceIsTheSameObject()" classname="dev.skysurveyor.badges.LiveBadgesTest" time="0.022"/>
+  <testcase name="tabNameGetsTheBadgeAfterHypixelsSymbol()" classname="dev.skysurveyor.badges.LiveBadgesTest" time="0.003"/>
+  <testcase name="nametagByUuidAndLearnsTheName()" classname="dev.skysurveyor.badges.LiveBadgesTest" time="0.003"/>
+  <testcase name="legacyStringLineKeepsItsColourAfterTheBadge()" classname="dev.skysurveyor.badges.LiveBadgesTest" time="0.001"/>
+  <testcase name="beforeTheName()" classname="dev.skysurveyor.badges.LiveBadgesTest" time="0.002"/>
+  <testcase name="emblemThatIsntText()" classname="dev.skysurveyor.badges.LiveBadgesTest" time="0.002"/>
+  <testcase name="badgeInGreyBracketsAfterTheNameAndStylesStay()" classname="dev.skysurveyor.badges.LiveBadgesTest" time="0.002"/>
+  <testcase name="othersAndGameTextComeBackUntouched()" classname="dev.skysurveyor.badges.LiveBadgesTest" time="0.001"/>
+  <testcase name="frontByDefault()" classname="dev.skysurveyor.badges.LiveBadgesTest" time="0.0"/>
+  <testcase name="membersAfterALevelledOneAndGuests()" classname="dev.skysurveyor.badges.LiveBadgesTest" time="0.0"/>
+  <testcase name="friendsListLineByLine()" classname="dev.skysurveyor.badges.LiveBadgesTest" time="0.001"/>
+  <testcase name="twoRolesShareOneBracketPair()" classname="dev.skysurveyor.badges.LiveBadgesTest" time="0.0"/>
+  <testcase name="islandMembersOnlyUnderTheIslandHeader()" classname="dev.skysurveyor.badges.LiveBadgesTest" time="0.0"/>
+  <testcase name="loreLinesCopied()" classname="dev.skysurveyor.badges.LiveBadgesTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

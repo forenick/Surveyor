@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.quick.QuickCalcTest" tests="13" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:15.624Z" hostname="DESKTOP-5GH4O71" time="0.004">
+  <properties/>
+  <testcase name="limitsHold()" classname="dev.skysurveyor.quick.QuickCalcTest" time="0.001"/>
+  <testcase name="notOnTheBazaarIsLowestBin()" classname="dev.skysurveyor.quick.QuickCalcTest" time="0.001"/>
+  <testcase name="missingPriceOrNoPricesYet()" classname="dev.skysurveyor.quick.QuickCalcTest" time="0.0"/>
+  <testcase name="quotedItemsAreCoins()" classname="dev.skysurveyor.quick.QuickCalcTest" time="0.0"/>
+  <testcase name="textValueSaysSo()" classname="dev.skysurveyor.quick.QuickCalcTest" time="0.0"/>
+  <testcase name="plainMaths()" classname="dev.skysurveyor.quick.QuickCalcTest" time="0.0"/>
+  <testcase name="missingValueIsDashAndNamed()" classname="dev.skysurveyor.quick.QuickCalcTest" time="0.001"/>
+  <testcase name="partialNamesWhenOnlyOneFits()" classname="dev.skysurveyor.quick.QuickCalcTest" time="0.0"/>
+  <testcase name="hudValuesBracesOrNot()" classname="dev.skysurveyor.quick.QuickCalcTest" time="0.001"/>
+  <testcase name="timeMinusAClock()" classname="dev.skysurveyor.quick.QuickCalcTest" time="0.0"/>
+  <testcase name="badQuotes()" classname="dev.skysurveyor.quick.QuickCalcTest" time="0.0"/>
+  <testcase name="coinsPlusTimeIsAnError()" classname="dev.skysurveyor.quick.QuickCalcTest" time="0.0"/>
+  <testcase name="divideByZeroIsDash()" classname="dev.skysurveyor.quick.QuickCalcTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

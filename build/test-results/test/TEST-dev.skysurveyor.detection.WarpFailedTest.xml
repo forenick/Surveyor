@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.detection.WarpFailedTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:10.805Z" hostname="DESKTOP-5GH4O71" time="0.0">
+  <properties/>
+  <testcase name="failedWarpThenDisconnectIsUnknown()" classname="dev.skysurveyor.detection.WarpFailedTest" time="0.0"/>
+  <testcase name="failedWarpKeepsABye()" classname="dev.skysurveyor.detection.WarpFailedTest" time="0.0"/>
+  <testcase name="retriedWarpIsAWarp()" classname="dev.skysurveyor.detection.WarpFailedTest" time="0.0"/>
+  <testcase name="bothReasonsParse()" classname="dev.skysurveyor.detection.WarpFailedTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.hud.HudLiveMoneyTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:11.159Z" hostname="DESKTOP-5GH4O71" time="0.084">
+  <properties/>
+  <testcase name="insideAShaft()" classname="dev.skysurveyor.hud.HudLiveMoneyTest" time="0.025"/>
+  <testcase name="breakOverTwoMinutes()" classname="dev.skysurveyor.hud.HudLiveMoneyTest" time="0.008"/>
+  <testcase name="savedShafts()" classname="dev.skysurveyor.hud.HudLiveMoneyTest" time="0.007"/>
+  <testcase name="noShaftYet()" classname="dev.skysurveyor.hud.HudLiveMoneyTest" time="0.011"/>
+  <testcase name="excludedShaft()" classname="dev.skysurveyor.hud.HudLiveMoneyTest" time="0.013"/>
+  <testcase name="pauseGoingOn()" classname="dev.skysurveyor.hud.HudLiveMoneyTest" time="0.005"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

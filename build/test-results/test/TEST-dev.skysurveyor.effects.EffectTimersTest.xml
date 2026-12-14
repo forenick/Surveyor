@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.effects.EffectTimersTest" tests="24" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:10.806Z" hostname="DESKTOP-5GH4O71" time="0.011">
+  <properties/>
+  <testcase name="switchingSlotsIsNotEating()" classname="dev.skysurveyor.effects.EffectTimersTest" time="0.001"/>
+  <testcase name="effectsScreen()" classname="dev.skysurveyor.effects.EffectTimersTest" time="0.001"/>
+  <testcase name="savesAndRestores()" classname="dev.skysurveyor.effects.EffectTimersTest" time="0.0"/>
+  <testcase name="ranOutAtZeroOrByACountDrop()" classname="dev.skysurveyor.effects.EffectTimersTest" time="0.001"/>
+  <testcase name="lastOneEatenLeavesAnEmptySlot()" classname="dev.skysurveyor.effects.EffectTimersTest" time="0.001"/>
+  <testcase name="pausesOffSkyblock()" classname="dev.skysurveyor.effects.EffectTimersTest" time="0.001"/>
+  <testcase name="droppingIsNotEating()" classname="dev.skysurveyor.effects.EffectTimersTest" time="0.0"/>
+  <testcase name="splashAfterALongHoldStillStarts()" classname="dev.skysurveyor.effects.EffectTimersTest" time="0.0"/>
+  <testcase name="eatingStartsFromTheLore()" classname="dev.skysurveyor.effects.EffectTimersTest" time="0.0"/>
+  <testcase name="tabMissingWithoutTheWidget()" classname="dev.skysurveyor.effects.EffectTimersTest" time="0.001"/>
+  <testcase name="skyblockTitle()" classname="dev.skysurveyor.effects.EffectTimersTest" time="0.0"/>
+  <testcase name="splashChatThenDropIsOneUse()" classname="dev.skysurveyor.effects.EffectTimersTest" time="0.001"/>
+  <testcase name="tabMissingWhenTheWidgetSkipsATimer()" classname="dev.skysurveyor.effects.EffectTimersTest" time="0.0"/>
+  <testcase name="parsesTimes()" classname="dev.skysurveyor.effects.EffectTimersTest" time="0.0"/>
+  <testcase name="ownUsesTaken()" classname="dev.skysurveyor.effects.EffectTimersTest" time="0.0"/>
+  <testcase name="runsOutAtZero()" classname="dev.skysurveyor.effects.EffectTimersTest" time="0.0"/>
+  <testcase name="splashStartsFromThePotion()" classname="dev.skysurveyor.effects.EffectTimersTest" time="0.001"/>
+  <testcase name="freshEatIgnoresTheOldFooterTime()" classname="dev.skysurveyor.effects.EffectTimersTest" time="0.0"/>
+  <testcase name="footerStartsAndCorrects()" classname="dev.skysurveyor.effects.EffectTimersTest" time="0.0"/>
+  <testcase name="fewerEffectsClearsTheOneEnding()" classname="dev.skysurveyor.effects.EffectTimersTest" time="0.0"/>
+  <testcase name="eatingAgainOrAFixIsNotRunningOut()" classname="dev.skysurveyor.effects.EffectTimersTest" time="0.001"/>
+  <testcase name="tabWidgetCorrects()" classname="dev.skysurveyor.effects.EffectTimersTest" time="0.0"/>
+  <testcase name="eatingAgainResets()" classname="dev.skysurveyor.effects.EffectTimersTest" time="0.0"/>
+  <testcase name="freshEatIsNotLeftOut()" classname="dev.skysurveyor.effects.EffectTimersTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

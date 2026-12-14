@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.journal.ToastTextTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:12.252Z" hostname="DESKTOP-5GH4O71" time="0.001">
+  <properties/>
+  <testcase name="shortCard()" classname="dev.skysurveyor.journal.ToastTextTest" time="0.0"/>
+  <testcase name="frozeNoCorpsesNoPrices()" classname="dev.skysurveyor.journal.ToastTextTest" time="0.001"/>
+  <testcase name="lossIsRedAndNothingWorthCoinsIsLeftOut()" classname="dev.skysurveyor.journal.ToastTextTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

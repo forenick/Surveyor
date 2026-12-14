@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.money.ExcludedTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:15.093Z" hostname="DESKTOP-5GH4O71" time="0.013">
+  <properties/>
+  <testcase name="liveShaftCantBeExcluded()" classname="dev.skysurveyor.money.ExcludedTest" time="0.001"/>
+  <testcase name="brokenFileMovedAside(Path)" classname="dev.skysurveyor.money.ExcludedTest" time="0.005"/>
+  <testcase name="toggleBackIsEmpty()" classname="dev.skysurveyor.money.ExcludedTest" time="0.0"/>
+  <testcase name="savedTextStaysTheSame()" classname="dev.skysurveyor.money.ExcludedTest" time="0.0"/>
+  <testcase name="fileRoundTripsAndKeepsUnknownKeys(Path)" classname="dev.skysurveyor.money.ExcludedTest" time="0.004"/>
+  <system-out><![CDATA[[11:34:15] [Test worker/WARN]: Could not read C:\Users\willi\AppData\Local\Temp\junit-1942229101556063068\excluded.json, starting w/o excluded shafts: com.google.gson.JsonSyntaxException: java.io.EOFException: End of input at line 1 column 15 path $.shafts[2]
+[11:34:15] [Test worker/WARN]: Could not read C:\Users\willi\AppData\Local\Temp\junit-1942229101556063068\other\excluded.json, starting w/o excluded shafts: com.google.gson.JsonParseException: not an object
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.settings.OldConfigTest" tests="95" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:16.349Z" hostname="DESKTOP-5GH4O71" time="0.405">
+  <properties/>
+  <testcase name="0.14.0" classname="dev.skysurveyor.settings.OldConfigTest" time="0.003"/>
+  <testcase name="0.16.0" classname="dev.skysurveyor.settings.OldConfigTest" time="0.003"/>
+  <testcase name="0.17.0" classname="dev.skysurveyor.settings.OldConfigTest" time="0.003"/>
+  <testcase name="0.17.3" classname="dev.skysurveyor.settings.OldConfigTest" time="0.004"/>
+  <testcase name="0.18.0" classname="dev.skysurveyor.settings.OldConfigTest" time="0.003"/>
+  <testcase name="0.20.0" classname="dev.skysurveyor.settings.OldConfigTest" time="0.003"/>
+  <testcase name="0.22.0-alpha.8" classname="dev.skysurveyor.settings.OldConfigTest" time="0.003"/>
+  <testcase name="0.22.0-alpha.10" classname="dev.skysurveyor.settings.OldConfigTest" time="0.003"/>
+  <testcase name="0.22.0-beta.1" classname="dev.skysurveyor.settings.OldConfigTest" time="0.003"/>
+  <testcase name="0.24.0-alpha.3" classname="dev.skysurveyor.settings.OldConfigTest" time="0.003"/>
+  <testcase name="0.24.0-alpha.9" classname="dev.skysurveyor.settings.OldConfigTest" time="0.003"/>
+  <testcase name="0.24.0-alpha.11" classname="dev.skysurveyor.settings.OldConfigTest" time="0.003"/>
+  <testcase name="0.24.0-alpha.13" classname="dev.skysurveyor.settings.OldConfigTest" time="0.003"/>
+  <testcase name="0.24.0-alpha.14" classname="dev.skysurveyor.settings.OldConfigTest" time="0.003"/>
+  <testcase name="0.25.0-alpha.26" classname="dev.skysurveyor.settings.OldConfigTest" time="0.003"/>
+  <testcase name="0.25.0" classname="dev.skysurveyor.settings.OldConfigTest" time="0.003"/>
+  <testcase name="0.26.0-alpha.10" classname="dev.skysurveyor.settings.OldConfigTest" time="0.003"/>
+  <testcase name="0.26.0-alpha.20" classname="dev.skysurveyor.settings.OldConfigTest" time="0.003"/>
+  <testcase name="0.26.0-alpha.32" classname="dev.skysurveyor.settings.OldConfigTest" time="0.003"/>
+  <testcase name="0.27.0-alpha.2" classname="dev.skysurveyor.settings.OldConfigTest" time="0.004"/>
+  <testcase name="0.27.0-alpha.7" classname="dev.skysurveyor.settings.OldConfigTest" time="0.005"/>
+  <testcase name="0.27.0-alpha.22" classname="dev.skysurveyor.settings.OldConfigTest" time="0.004"/>
+  <testcase name="0.27.0-alpha.38" classname="dev.skysurveyor.settings.OldConfigTest" time="0.003"/>
+  <testcase name="0.28.0-alpha.4" classname="dev.skysurveyor.settings.OldConfigTest" time="0.003"/>
+  <testcase name="0.28.0-alpha.14" classname="dev.skysurveyor.settings.OldConfigTest" time="0.004"/>
+  <testcase name="0.28.0-alpha.39" classname="dev.skysurveyor.settings.OldConfigTest" time="0.003"/>
+  <testcase name="0.28.0-alpha.50" classname="dev.skysurveyor.settings.OldConfigTest" time="0.004"/>
+  <testcase name="0.28.2" classname="dev.skysurveyor.settings.OldConfigTest" time="0.003"/>
+  <testcase name="0.28.3" classname="dev.skysurveyor.settings.OldConfigTest" time="0.004"/>
+  <testcase name="0.29.0-alpha.1" classname="dev.skysurveyor.settings.OldConfigTest" time="0.003"/>
+  <testcase name="0.29.0-alpha.9" classname="dev.skysurveyor.settings.OldConfigTest" time="0.003"/>
+  <testcase name="0.30.0-alpha.4" classname="dev.skysurveyor.settings.OldConfigTest" time="0.004"/>
+  <testcase name="0.30.0-alpha.8" classname="dev.skysurveyor.settings.OldConfigTest" time="0.003"/>
+  <testcase name="savesNeverTouchMemory(Path)" classname="dev.skysurveyor.settings.OldConfigTest" time="0.007"/>
+  <testcase name="summaryLoadsRepairsAndSavesOnlyChanges(Path)" classname="dev.skysurveyor.settings.OldConfigTest" time="0.003"/>
+  <testcase name="entryTitleHandEdit(Path)" classname="dev.skysurveyor.settings.OldConfigTest" time="0.001"/>
+  <testcase name="trackingTimesDefaultToTheOldConstants(Path)" classname="dev.skysurveyor.settings.OldConfigTest" time="0.004"/>
+  <testcase name="miningWithoutEffectAlert(Path)" classname="dev.skysurveyor.settings.OldConfigTest" time="0.003"/>
+  <testcase name="miningWithoutPityAlert(Path)" classname="dev.skysurveyor.settings.OldConfigTest" time="0.003"/>
+  <testcase name="newFileLooksTheSame(Path)" classname="dev.skysurveyor.settings.OldConfigTest" time="0.002"/>
+  <testcase name="byDayFollowsTheFile(Path)" classname="dev.skysurveyor.settings.OldConfigTest" time="0.003"/>
+  <testcase name="firstSaveKeepsMemorySettings(Path)" classname="dev.skysurveyor.settings.OldConfigTest" time="0.002"/>
+  <testcase name="noSummaryInOldFiles(Path)" classname="dev.skysurveyor.settings.OldConfigTest" time="0.001"/>
+  <testcase name="byDayDoesNotSwallowAnEdit(Path)" classname="dev.skysurveyor.settings.OldConfigTest" time="0.002"/>
+  <testcase name="0.14.0" classname="dev.skysurveyor.settings.OldConfigTest" time="0.006"/>
+  <testcase name="0.16.0" classname="dev.skysurveyor.settings.OldConfigTest" time="0.007"/>
+  <testcase name="0.17.0" classname="dev.skysurveyor.settings.OldConfigTest" time="0.006"/>
+  <testcase name="0.17.3" classname="dev.skysurveyor.settings.OldConfigTest" time="0.005"/>
+  <testcase name="0.18.0" classname="dev.skysurveyor.settings.OldConfigTest" time="0.006"/>
+  <testcase name="0.20.0" classname="dev.skysurveyor.settings.OldConfigTest" time="0.006"/>
+  <testcase name="0.22.0-alpha.8" classname="dev.skysurveyor.settings.OldConfigTest" time="0.006"/>
+  <testcase name="0.22.0-alpha.10" classname="dev.skysurveyor.settings.OldConfigTest" time="0.006"/>
+  <testcase name="0.22.0-beta.1" classname="dev.skysurveyor.settings.OldConfigTest" time="0.006"/>
+  <testcase name="0.24.0-alpha.3" classname="dev.skysurveyor.settings.OldConfigTest" time="0.005"/>
+  <testcase name="0.24.0-alpha.9" classname="dev.skysurveyor.settings.OldConfigTest" time="0.006"/>
+  <testcase name="0.24.0-alpha.11" classname="dev.skysurveyor.settings.OldConfigTest" time="0.006"/>
+  <testcase name="0.24.0-alpha.13" classname="dev.skysurveyor.settings.OldConfigTest" time="0.006"/>
+  <testcase name="0.24.0-alpha.14" classname="dev.skysurveyor.settings.OldConfigTest" time="0.005"/>
+  <testcase name="0.25.0-alpha.26" classname="dev.skysurveyor.settings.OldConfigTest" time="0.006"/>
+  <testcase name="0.25.0" classname="dev.skysurveyor.settings.OldConfigTest" time="0.006"/>
+  <testcase name="0.26.0-alpha.10" classname="dev.skysurveyor.settings.OldConfigTest" time="0.006"/>
+  <testcase name="0.26.0-alpha.20" classname="dev.skysurveyor.settings.OldConfigTest" time="0.005"/>
+  <testcase name="0.26.0-alpha.32" classname="dev.skysurveyor.settings.OldConfigTest" time="0.006"/>
+  <testcase name="0.27.0-alpha.2" classname="dev.skysurveyor.settings.OldConfigTest" time="0.005"/>
+  <testcase name="0.27.0-alpha.7" classname="dev.skysurveyor.settings.OldConfigTest" time="0.006"/>
+  <testcase name="0.27.0-alpha.22" classname="dev.skysurveyor.settings.OldConfigTest" time="0.006"/>
+  <testcase name="0.27.0-alpha.38" classname="dev.skysurveyor.settings.OldConfigTest" time="0.006"/>
+  <testcase name="0.28.0-alpha.4" classname="dev.skysurveyor.settings.OldConfigTest" time="0.006"/>
+  <testcase name="0.28.0-alpha.14" classname="dev.skysurveyor.settings.OldConfigTest" time="0.007"/>
+  <testcase name="0.28.0-alpha.39" classname="dev.skysurveyor.settings.OldConfigTest" time="0.006"/>
+  <testcase name="0.28.0-alpha.50" classname="dev.skysurveyor.settings.OldConfigTest" time="0.007"/>
+  <testcase name="0.28.2" classname="dev.skysurveyor.settings.OldConfigTest" time="0.006"/>
+  <testcase name="0.28.3" classname="dev.skysurveyor.settings.OldConfigTest" time="0.006"/>
+  <testcase name="0.29.0-alpha.1" classname="dev.skysurveyor.settings.OldConfigTest" time="0.006"/>
+  <testcase name="0.29.0-alpha.9" classname="dev.skysurveyor.settings.OldConfigTest" time="0.006"/>
+  <testcase name="0.30.0-alpha.4" classname="dev.skysurveyor.settings.OldConfigTest" time="0.004"/>
+  <testcase name="0.30.0-alpha.8" classname="dev.skysurveyor.settings.OldConfigTest" time="0.004"/>
+  <testcase name="pauseAtSpawnIsOnTillTurnedOff(Path)" classname="dev.skysurveyor.settings.OldConfigTest" time="0.003"/>
+  <testcase name="deletedFileBringsBackDefaults(Path)" classname="dev.skysurveyor.settings.OldConfigTest" time="0.003"/>
+  <testcase name="oddJournalNeverFailsTheLoad(Path)" classname="dev.skysurveyor.settings.OldConfigTest" time="0.005"/>
+  <testcase name="entryTitleTemplateSavesAndGoesBack(Path)" classname="dev.skysurveyor.settings.OldConfigTest" time="0.004"/>
+  <testcase name="failedSaveIsReported(Path)" classname="dev.skysurveyor.settings.OldConfigTest" time="0.004"/>
+  <testcase name="statsRangeLeavesTheOtherJournalKeysAlone(Path)" classname="dev.skysurveyor.settings.OldConfigTest" time="0.003"/>
+  <testcase name="pageSaveKeepsHandEditNotLoadedYet(Path)" classname="dev.skysurveyor.settings.OldConfigTest" time="0.004"/>
+  <testcase name="chartTypesSaveAndLoad(Path)" classname="dev.skysurveyor.settings.OldConfigTest" time="0.003"/>
+  <testcase name="savingMoneyKeepsUnknownKeys(Path)" classname="dev.skysurveyor.settings.OldConfigTest" time="0.003"/>
+  <testcase name="miningWithoutSwapDrill(Path)" classname="dev.skysurveyor.settings.OldConfigTest" time="0.002"/>
+  <testcase name="moneyWithOldTypedPrices(Path)" classname="dev.skysurveyor.settings.OldConfigTest" time="0.003"/>
+  <testcase name="foldedTitlesComeBackAsIds()" classname="dev.skysurveyor.settings.OldConfigTest" time="0.002"/>
+  <testcase name="brokenSummaryKeepsMoneyAndJournal(Path)" classname="dev.skysurveyor.settings.OldConfigTest" time="0.003"/>
+  <testcase name="brokenMoneyStillLoadsJournalAndSummary(Path)" classname="dev.skysurveyor.settings.OldConfigTest" time="0.002"/>
+  <testcase name="rangesSaveByNameAndOddOnesFallBack(Path)" classname="dev.skysurveyor.settings.OldConfigTest" time="0.005"/>
+  <testcase name="calculatorRangeIsOnlyWrittenOnceItDiffers(Path)" classname="dev.skysurveyor.settings.OldConfigTest" time="0.004"/>
+  <testcase name="pageSaveKeepsBrokenHandEdit(Path)" classname="dev.skysurveyor.settings.OldConfigTest" time="0.002"/>
+  <testcase name="miningWithoutDeployableAlert(Path)" classname="dev.skysurveyor.settings.OldConfigTest" time="0.002"/>
+  <system-out><![CDATA[[11:34:16] [Test worker/WARN]: Could not read C:\Users\willi\AppData\Local\Temp\junit-311240149889839469\config.json: com.google.gson.JsonSyntaxException: com.google.gson.stream.MalformedJsonException: Expected name at line 1 column 31 path $.money.gemTier
+See https://github.com/google/gson/blob/main/Troubleshooting.md#malformed-json
+[11:34:16] [Test worker/WARN]: Could not save C:\Users\willi\AppData\Local\Temp\junit-311240149889839469\config.json: com.google.gson.JsonSyntaxException: com.google.gson.stream.MalformedJsonException: Expected name at line 1 column 31 path $.money.gemTier
+See https://github.com/google/gson/blob/main/Troubleshooting.md#malformed-json
+[11:34:16] [Test worker/WARN]: Could not read "summary" in C:\Users\willi\AppData\Local\Temp\junit-12284954123609587555\config.json: java.lang.NumberFormatException: For input string: "1,5"
+[11:34:16] [Test worker/WARN]: Could not read "money" in C:\Users\willi\AppData\Local\Temp\junit-5928147768260931923\config.json: com.google.gson.JsonSyntaxException: java.lang.IllegalStateException: Expected BOOLEAN but was NUMBER at path $.ironman
+[11:34:16] [Test worker/WARN]: Could not read "money" in C:\Users\willi\AppData\Local\Temp\junit-16044212571201030100\config.json: java.lang.NumberFormatException: For input string: "1,5"
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

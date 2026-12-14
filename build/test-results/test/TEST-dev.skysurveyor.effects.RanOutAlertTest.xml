@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.effects.RanOutAlertTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:10.818Z" hostname="DESKTOP-5GH4O71" time="0.002">
+  <properties/>
+  <testcase name="twoWaitingOneRunsAgain()" classname="dev.skysurveyor.effects.RanOutAlertTest" time="0.0"/>
+  <testcase name="bothElsewhereShowTogether()" classname="dev.skysurveyor.effects.RanOutAlertTest" time="0.0"/>
+  <testcase name="inTheMinesRightAway()" classname="dev.skysurveyor.effects.RanOutAlertTest" time="0.0"/>
+  <testcase name="eatenAgainBeforeArrivingIsNone()" classname="dev.skysurveyor.effects.RanOutAlertTest" time="0.0"/>
+  <testcase name="textHasALinePerEffect()" classname="dev.skysurveyor.effects.RanOutAlertTest" time="0.0"/>
+  <testcase name="savedTimersNeverAlert()" classname="dev.skysurveyor.effects.RanOutAlertTest" time="0.001"/>
+  <testcase name="switchOffIsNone()" classname="dev.skysurveyor.effects.RanOutAlertTest" time="0.0"/>
+  <testcase name="elsewhereWaitsForTheMinesOnce()" classname="dev.skysurveyor.effects.RanOutAlertTest" time="0.0"/>
+  <testcase name="afterTheTitleIsGoneANewOne()" classname="dev.skysurveyor.effects.RanOutAlertTest" time="0.0"/>
+  <testcase name="twoCloseTogetherIsOneTitle()" classname="dev.skysurveyor.effects.RanOutAlertTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.tools.UnpackTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:34:16.809Z" hostname="DESKTOP-5GH4O71" time="0.024">
+  <properties/>
+  <testcase name="fromTheText(Path)" classname="dev.skysurveyor.tools.UnpackTest" time="0.018"/>
+  <testcase name="fromAZip(Path)" classname="dev.skysurveyor.tools.UnpackTest" time="0.006"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

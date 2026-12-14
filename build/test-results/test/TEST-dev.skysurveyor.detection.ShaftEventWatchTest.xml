@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.skysurveyor.detection.ShaftEventWatchTest" tests="5" skipped="1" failures="0" errors="0" timestamp="2026-12-12T19:34:10.804Z" hostname="DESKTOP-5GH4O71" time="0.001">
+  <properties/>
+  <testcase name="insideCountsToo()" classname="dev.skysurveyor.detection.ShaftEventWatchTest" time="0.0"/>
+  <testcase name="bannerRightAfterTheWorldChange()" classname="dev.skysurveyor.detection.ShaftEventWatchTest" time="0.0"/>
+  <testcase name="minesEventsArentTheShafts()" classname="dev.skysurveyor.detection.ShaftEventWatchTest" time="0.0"/>
+  <testcase name="names()" classname="dev.skysurveyor.detection.ShaftEventWatchTest" time="0.0"/>
+  <testcase name="everyLog()" classname="dev.skysurveyor.detection.ShaftEventWatchTest" time="0.001">
+    <skipped message="org.opentest4j.TestAbortedException: Assumption failed: no game logs here" type="org.opentest4j.TestAbortedException">org.opentest4j.TestAbortedException: Assumption failed: no game logs here
+	at org.junit.jupiter.api.Assumptions.throwAssumptionFailed(Assumptions.java:321)
+	at org.junit.jupiter.api.Assumptions.assumeTrue(Assumptions.java:120)
+	at dev.skysurveyor.detection.ShaftEventWatchTest.everyLog(ShaftEventWatchTest.java:77)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+</skipped>
+  </testcase>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
