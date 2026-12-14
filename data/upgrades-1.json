@@ -3,6 +3,8 @@
   "Built by Docs/research/calc-prototype/upgrades_build.py from Kokito's upgrade data (Docs/research/kokito, NOTICE.md) and ours.json. Don't edit by hand.",
   "Format: Docs/progression-design.md section 5."
  ],
+ "format": 1,
+ "built": "2026-12-14T18:02",
  "numbers": {
   "base_drops": {
    "value": 4.0,

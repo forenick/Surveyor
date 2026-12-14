@@ -145,7 +145,7 @@ public final class ProgressionRows {
 	// names: item name -> id. the dump tool calls this too
 	public static Snapshot snapshot(Gear gear, YourNumbers numbers, TunnelNumbers tunnel, String ability, Map<String, Double> gems,
 			MoneySettings.UpgradePrice side, Goal goal, Set<String> running, PriceBook book, Map<String, String> names, Map<String, String> tiers, long now) {
-		Upgrades all = Upgrades.defaults();
+		Upgrades all = Upgrades.current();
 		Owned owned = Owned.of(all, gear);
 		Map<String, Owned.Answer> shaft = owned.all(Owned.Place.SHAFT, now);
 		Map<String, Owned.Answer> tunnels = owned.all(Owned.Place.TUNNELS, now);

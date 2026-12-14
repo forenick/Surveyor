@@ -146,7 +146,7 @@ public final class ProgressionText {
 
 	// a rules level stat (rule:freezing_spread), null = a plain stat
 	private static Rules.Rule rule(String stat) {
-		return stat.startsWith(Rules.LEVEL) ? Upgrades.defaults().rule(stat.substring(Rules.LEVEL.length())) : null;
+		return stat.startsWith(Rules.LEVEL) ? Upgrades.current().rule(stat.substring(Rules.LEVEL.length())) : null;
 	}
 
 	public static String statColour(String stat) {

@@ -21,3 +21,4 @@
 - Fixed the Progression tab offering a 2nd Glacial drill when your drill has Glacial already
 - Lustrous on a drill with Glacial shows what the swap adds or loses
 - Sunny Side Goblin Omelette only shows once you have a 2nd drill
+- Upgrade data on the Progression tab updates without a mod update

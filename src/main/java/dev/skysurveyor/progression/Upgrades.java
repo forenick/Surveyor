@@ -6,10 +6,13 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -18,7 +21,10 @@ import com.google.gson.JsonParser;
 
 // upgrades.json, built by calc-prototype/upgrades_build.py (progression-design.md s5)
 // strict: a key it doesnt know throws, so a new shape in the file fails the test
+// a newer file from main is read loose (rework design s4): it may be written for a later jar
 public final class Upgrades {
+	// the -1 in data/upgrades-1.json. another format = another file name, an old jar never sees it
+	public static final int FORMAT = 1;
 	// design s4. shaft: or tunnel: in front = only there
 	public static final Set<String> STATS = Set.of("mining_speed", "gem_speed", "mining_fortune", "gemstone_fortune", "fortune_per_cold", "pristine",
 			"gemstone_spread", "cold_resistance", "cold_saved", "msb_level", "cooldown_reduction", "shaft_chance", "extra_corpse_chance");
@@ -150,7 +156,13 @@ public final class Upgrades {
 	}
 
 	private static Upgrades defaults;
+	// the newest of the jars, the cache and mains (UpgradeFeed). null = the jars
+	private static volatile Upgrades current;
+	// loose = this threads parse skips what it doesnt know
+	private static final ThreadLocal<Boolean> LOOSE = ThreadLocal.withInitial(() -> false);
 
+	// "2026-12-14T18:02" utc, "" = a file from b4 the stamp. newer wins
+	private final String built;
 	private final Game game;
 	private final List<Upgrade> list;
 	private final Map<String, Upgrade> byId = new LinkedHashMap<>();
@@ -160,8 +172,9 @@ public final class Upgrades {
 	private final List<LeftOut> perksLeftOut;
 	private final List<Rules.Rule> rules;
 
-	private Upgrades(Game game, List<Upgrade> list, List<LeftOut> leftOut, List<Use> uses, List<Perk> perks, List<LeftOut> perksLeftOut,
+	private Upgrades(String built, Game game, List<Upgrade> list, List<LeftOut> leftOut, List<Use> uses, List<Perk> perks, List<LeftOut> perksLeftOut,
 			List<Rules.Rule> rules) {
+		this.built = built;
 		this.rules = List.copyOf(rules);
 		this.game = game;
 		this.list = List.copyOf(list);
@@ -184,6 +197,28 @@ public final class Upgrades {
 			}
 		}
 		return defaults;
+	}
+
+	// what the mod reads: the jars until a newer one came in. grab it once per sum, it can change under u
+	public static Upgrades current() {
+		Upgrades c = current;
+		return c != null ? c : defaults();
+	}
+
+	// false = not newer than what there is
+	public static synchronized boolean use(Upgrades newer) {
+		if (newer.built().compareTo(current().built()) <= 0) return false;
+		current = newer;
+		return true;
+	}
+
+	// tests only: back to the jars
+	static synchronized void reset() {
+		current = null;
+	}
+
+	public String built() {
+		return built;
 	}
 
 	public Game game() {
@@ -231,46 +266,61 @@ public final class Upgrades {
 	}
 
 	public static Upgrades parse(String json) {
+		return read(json, true);
+	}
+
+	// a file from main: keys this jar doesnt know are skipped, so is an upgrade, consumable, perk or rule it cant read
+	// the format, the numbers and at least one upgrade still have to hold, else it throws like parse
+	public static Upgrades parseLoose(String json) {
+		LOOSE.set(true);
+		try {
+			return read(json, false);
+		} finally {
+			LOOSE.remove();
+		}
+	}
+
+	private static Upgrades read(String json, boolean strict) {
 		JsonObject root = JsonParser.parseString(json).getAsJsonObject();
-		known(root, "_readme", "numbers", "upgrades", "left_out", "consumables", "perks", "perks_left_out", "rules");
-		List<Rules.Rule> rules = new ArrayList<>();
-		if (root.has("rules")) {
-			for (JsonElement e : root.getAsJsonArray("rules")) rules.add(rule(e.getAsJsonObject()));
-		}
+		known(root, "_readme", "format", "built", "numbers", "upgrades", "left_out", "consumables", "perks", "perks_left_out", "rules");
+		int format = root.has("format") ? root.get("format").getAsInt() : FORMAT;
+		if (format != FORMAT) throw new IllegalArgumentException("upgrades.json format " + format + ", this reads " + FORMAT);
+		List<Rules.Rule> rules = each(root, "rules", Upgrades::rule, strict);
 		Game game = game(root.getAsJsonObject("numbers"));
-		List<Upgrade> list = new ArrayList<>();
-		for (JsonElement e : root.getAsJsonArray("upgrades")) list.add(upgrade(e.getAsJsonObject()));
-		List<LeftOut> left = new ArrayList<>();
-		if (root.has("left_out")) {
-			for (JsonElement e : root.getAsJsonArray("left_out")) {
-				JsonObject o = e.getAsJsonObject();
-				left.add(new LeftOut(o.get("id").getAsString(), o.get("why").getAsString()));
-			}
-		}
-		List<Use> uses = new ArrayList<>();
-		if (root.has("consumables")) {
-			for (JsonElement e : root.getAsJsonArray("consumables")) uses.add(use(e.getAsJsonObject()));
-		}
-		List<Perk> perks = new ArrayList<>();
-		if (root.has("perks")) {
-			for (JsonElement e : root.getAsJsonArray("perks")) perks.add(perk(e.getAsJsonObject()));
-		}
-		List<LeftOut> perksLeft = new ArrayList<>();
-		if (root.has("perks_left_out")) {
-			for (JsonElement e : root.getAsJsonArray("perks_left_out")) {
-				JsonObject o = e.getAsJsonObject();
-				perksLeft.add(new LeftOut(o.get("id").getAsString(), o.get("why").getAsString()));
-			}
-		}
-		Upgrades out = new Upgrades(game, list, left, uses, perks, perksLeft, rules);
+		List<Upgrade> list = new ArrayList<>(each(root, "upgrades", Upgrades::upgrade, strict));
+		List<LeftOut> left = each(root, "left_out", o -> new LeftOut(o.get("id").getAsString(), o.get("why").getAsString()), strict);
+		List<Use> uses = each(root, "consumables", Upgrades::use, strict);
+		List<Perk> perks = each(root, "perks", Upgrades::perk, strict);
+		List<LeftOut> perksLeft = each(root, "perks_left_out", o -> new LeftOut(o.get("id").getAsString(), o.get("why").getAsString()), strict);
 		// a level stat w/o its rule would be worth nothing w/o a word
-		for (Upgrade u : list) {
+		Set<String> ruleIds = new HashSet<>();
+		for (Rules.Rule r : rules) ruleIds.add(r.id());
+		for (Iterator<Upgrade> it = list.iterator(); it.hasNext();) {
+			Upgrade u = it.next();
+			String missing = null;
 			for (Tier t : u.tiers()) {
 				for (String key : t.stats().keySet()) {
-					if (key.startsWith(Rules.LEVEL) && out.rule(key.substring(Rules.LEVEL.length())) == null) {
-						throw new IllegalArgumentException("upgrades.json " + u.id() + ": no rule for " + key);
-					}
+					if (key.startsWith(Rules.LEVEL) && !ruleIds.contains(key.substring(Rules.LEVEL.length()))) missing = key;
 				}
+			}
+			if (missing == null) continue;
+			if (strict) throw new IllegalArgumentException("upgrades.json " + u.id() + ": no rule for " + missing);
+			it.remove();
+		}
+		// loose: every row skipped = not a file for this jar. strict: tests read a file w/ only consumables
+		if (!strict && list.isEmpty()) throw new IllegalArgumentException("upgrades.json has no upgrade this jar can read");
+		return new Upgrades(root.has("built") ? root.get("built").getAsString() : "", game, list, left, uses, perks, perksLeft, rules);
+	}
+
+	// loose: an entry that doesnt read is left out, the rest stays
+	private static <T> List<T> each(JsonObject root, String key, Function<JsonObject, T> read, boolean strict) {
+		List<T> out = new ArrayList<>();
+		if (!root.has(key)) return out;
+		for (JsonElement e : root.getAsJsonArray(key)) {
+			try {
+				out.add(read.apply(e.getAsJsonObject()));
+			} catch (RuntimeException x) {
+				if (strict) throw x;
 			}
 		}
 		return out;
@@ -467,7 +517,10 @@ public final class Upgrades {
 		Map<String, Double> out = new LinkedHashMap<>();
 		for (Map.Entry<String, JsonElement> e : o.entrySet()) {
 			if (!knownStat(e.getKey())) throw new IllegalArgumentException("unknown stat " + e.getKey());
-			out.put(e.getKey(), e.getValue().getAsDouble());
+			double x = e.getValue().getAsDouble();
+			// gson reads NaN
+			if (!Double.isFinite(x)) throw new IllegalArgumentException(e.getKey() + " is no number");
+			out.put(e.getKey(), x);
 		}
 		return Collections.unmodifiableMap(out);
 	}
@@ -485,6 +538,7 @@ public final class Upgrades {
 	}
 
 	private static void known(JsonObject o, String... keys) {
+		if (LOOSE.get()) return;
 		Set<String> ok = Set.of(keys);
 		for (String key : o.keySet()) {
 			if (!ok.contains(key)) throw new IllegalArgumentException("unknown key " + key);

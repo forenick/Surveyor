@@ -79,6 +79,7 @@ import dev.skysurveyor.progression.LiveProgression;
 import dev.skysurveyor.progression.Owned;
 import dev.skysurveyor.progression.ProgressionList;
 import dev.skysurveyor.progression.ProgressionRows;
+import dev.skysurveyor.progression.UpgradeFeed;
 import dev.skysurveyor.progression.Upgrades;
 import dev.skysurveyor.recorder.AutoRecorder;
 import dev.skysurveyor.recorder.MarkKey;
@@ -221,7 +222,7 @@ public class Surveyor implements ClientModInitializer {
 			EVENT_LOG.add(started, EventLog.Kind.START, "Surveyor " + Objects.requireNonNullElse(modVersion(), "dev") + " started");
 			MONEY.onPriceStatus(text -> EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.PRICES, text));
 			SETTINGS.start(folder, MONEY::run);
-			MONEY.start(folder, Objects.requireNonNullElse(modVersion(), "dev"), () -> ProgressionList.iconIds(Upgrades.defaults()));
+			MONEY.start(folder, Objects.requireNonNullElse(modVersion(), "dev"), () -> ProgressionList.iconIds(Upgrades.current()));
 			// queued behind the config load
 			MONEY.run(() -> AUTO_RECORD.deleteOld(DataFolder.logs(folder)));
 			MONEY.run(() -> pendingChat = PatternOverrides.load(folder));
@@ -234,6 +235,9 @@ public class Surveyor implements ClientModInitializer {
 			}));
 			EFFECTS.start(folder, MONEY::run);
 			PROGRESSION.start(folder, MONEY::run);
+			// after the start: a newer file rebuilds what start made from the jars
+			UpgradeFeed.start(folder, Objects.requireNonNullElse(modVersion(), "dev"),
+					() -> client.execute(() -> Guard.run("upgrade data", PROGRESSION::upgradesChanged)));
 		}));
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Guard.run("badges start",
 				() -> BADGES.start(DataFolder.in(client.gameDirectory.toPath()), Objects.requireNonNullElse(modVersion(), "dev"))));

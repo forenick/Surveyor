@@ -73,7 +73,7 @@ public final class LiveProgression {
 	public void start(Path folder, Consumer<Runnable> io) {
 		this.file = folder.resolve(FILE);
 		this.io = io;
-		text = new GearText(TextPatterns.defaults(), Upgrades.defaults());
+		text = new GearText(TextPatterns.defaults(), Upgrades.current());
 		Path target = file;
 		io.accept(() -> {
 			Gear read = SmallFile.read(target, Gear::fromJson, new Gear(), "owned gear");
@@ -86,6 +86,13 @@ public final class LiveProgression {
 				goalOwned();
 			}));
 		});
+	}
+
+	// newer upgrade data came in (UpgradeFeed): the drill ids and the tab follow. client thread
+	public void upgradesChanged() {
+		text = new GearText(TextPatterns.defaults(), Upgrades.current());
+		changes++;
+		goalChanges++;
 	}
 
 	// null = not loaded yet
@@ -137,8 +144,8 @@ public final class LiveProgression {
 	private void goalOwned() {
 		Goal g = gear.goal();
 		// an id the file dropped: no price, it stays till cleared
-		if (g == null || Upgrades.defaults().get(g.id()) == null) return;
-		Owned.Answer a = Owned.of(Upgrades.defaults(), gear).answer(g.id(), Owned.Place.SHAFT, System.currentTimeMillis());
+		if (g == null || Upgrades.current().get(g.id()) == null) return;
+		Owned.Answer a = Owned.of(Upgrades.current(), gear).answer(g.id(), Owned.Place.SHAFT, System.currentTimeMillis());
 		if (a.state() == Owned.State.HAS && a.have().tier() >= g.tier()) goal(null);
 	}
 
@@ -266,6 +273,6 @@ public final class LiveProgression {
 	// /sv debug gear
 	public List<String> listing() {
 		if (gear == null) return List.of("§7[Surveyor] Owned gear not loaded yet.");
-		return GearListing.lines(gear, Upgrades.defaults(), System.currentTimeMillis());
+		return GearListing.lines(gear, Upgrades.current(), System.currentTimeMillis());
 	}
 }
