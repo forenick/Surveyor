@@ -69,6 +69,11 @@ public record PriceRules(ShaftValue.Prices prices, MoneySettings settings, ItemI
 	}
 
 	// 0 = not counted
+	// mined gems, progression calls this
+	public Double gemPerFine(String gem) {
+		return gemPerFine(Part.MINED, gem);
+	}
+
 	public Double gemPerFine(Part part, String gem) {
 		String key = ItemRules.gem(gem);
 		if (!counts(part, key)) return 0.0;
