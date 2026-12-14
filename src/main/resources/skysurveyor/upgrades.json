@@ -3336,7 +3336,35 @@
     }
    ],
    "source": "WIKI",
-   "note": "On your best drill. Epic (DR-X355-555) 40/40, Legendary (DR-X655) 50/50, Mythic (Divan's) 60/60, Divine 75/75."
+   "note": "On your best drill. Epic (DR-X355-555) 40/40, Legendary (DR-X655) 50/50, Mythic (Divan's) 60/60, Divine 75/75.",
+   "replaces": [
+    {
+     "name": "Glacial reforge",
+     "is": "glacial",
+     "stats": {
+      "mining_fortune": 20,
+      "fortune_per_cold": 1.7
+     },
+     "by_rarity": [
+      {
+       "mining_fortune": 13,
+       "fortune_per_cold": 1.1
+      },
+      {
+       "mining_fortune": 16,
+       "fortune_per_cold": 1.4
+      },
+      {
+       "mining_fortune": 20,
+       "fortune_per_cold": 1.7
+      },
+      {
+       "mining_fortune": 25,
+       "fortune_per_cold": 2
+      }
+     ]
+    }
+   ]
   },
   {
    "id": "drill_amber_1",
@@ -8216,6 +8244,9 @@
     "glacial_drill"
    ],
    "swap": true,
+   "requires": [
+    "glacial_drill"
+   ],
    "source": "KOKITO",
    "note": "Kokito (November 2026, from c134n): with 2 drills, the Blue Cheese goes on the Glacial one (cast Mining Speed Boost with it: +300%, 20s) and the Lustrous one gets a Sunny Side (+50 Mining Fortune) for when the boost is down, and during it too if +250% (the boost drops to level 2 in a drill without Blue Cheese) still gets you to 4 ticks; Lustrous until about 44 Cold, then Glacial. \"replaces\": their Blue Cheese on this drill counts as what they have, so the line is only listed when the swap is worth it. \"assumes\": valued as if they had the Glacial drill (with the Blue Cheese), listed after it. Not for someone whose only drill is Glacial (the 2nd drill line gets the Sunny Side then)."
   },
@@ -8401,6 +8432,7 @@
     },
     "second": true,
     "value": "modifier",
+    "main": "lustrous",
     "slot": "drill"
    },
    "tiers": [
@@ -8447,6 +8479,68 @@
    "swap": true,
    "source": "WIKI",
    "note": "A 2nd Divan's Drill for inside Mineshafts. Glacial on a Divine (recombobulated) Divan's Drill: +25 Mining Fortune and +2 per Cold (Mythic: +20 and +1.7), so it beats Lustrous (+75 Mining Fortune, +75 Mining Speed) from about 25 Cold. One line for the whole drill: a gem alone on a drill that's never the better one would be worth nothing. If they have a 2nd Divan's Drill, only what it's still missing is priced. Its Blue Cheese is the main drill's, moved over (free; the main drill then gets a Sunny Side, drill_sunny_lustrous)."
+  },
+  {
+   "id": "lustrous_drill",
+   "name": "2nd Divan's Drill with Lustrous Reforge",
+   "group": "Drill",
+   "on": {
+    "items": [
+     "DIVAN_DRILL"
+    ],
+    "rarity": {
+     "DIVAN_DRILL": 2
+    },
+    "second": true,
+    "value": "modifier",
+    "main": "glacial",
+    "slot": "drill",
+    "without": "lustrous"
+   },
+   "tiers": [
+    {
+     "name": "2nd Divan's Drill with Lustrous Reforge",
+     "is": "lustrous",
+     "by_rarity": [
+      {
+       "tunnel:mining_fortune": 27,
+       "tunnel:fortune_per_cold": -1.1,
+       "tunnel:mining_speed": 40
+      },
+      {
+       "tunnel:mining_fortune": 34,
+       "tunnel:fortune_per_cold": -1.4,
+       "tunnel:mining_speed": 50
+      },
+      {
+       "tunnel:mining_fortune": 40,
+       "tunnel:fortune_per_cold": -1.7,
+       "tunnel:mining_speed": 60
+      },
+      {
+       "tunnel:mining_fortune": 50,
+       "tunnel:fortune_per_cold": -2,
+       "tunnel:mining_speed": 75
+      }
+     ],
+     "stats": {
+      "tunnel:mining_fortune": 40,
+      "tunnel:fortune_per_cold": -1.7,
+      "tunnel:mining_speed": 60
+     },
+     "buy": [
+      {
+       "bin": "DIVAN_DRILL"
+      },
+      {
+       "item": "GLEAMING_CRYSTAL"
+      }
+     ]
+    }
+   ],
+   "swap": true,
+   "source": "WIKI",
+   "note": "A 2nd Divan's Drill for the tunnels when yours has Glacial: Lustrous is the better one at low Cold. Valued on the spawn only, as Lustrous against Glacial at the same rarity; the first Cold of a Mineshaft isn't counted."
   },
   {
    "id": "glacite_golem_claw",

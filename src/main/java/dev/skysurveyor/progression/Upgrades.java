@@ -70,11 +70,18 @@ public final class Upgrades {
 	// how to spot it (slice 2). level = a number at a path, value = a string at a path
 	// item = the tiers items, typed = cant be seen, the player types it. loose = counts in any drill or loose
 	// slot = where it sits (drill, helmet, accessory, pet ..), null on typed
+	// second rows: main = a drill of urs has to have this reforge, without = none of them may. null = dont care
 	public record On(List<String> items, Map<String, Integer> rarity, String level, String value, Gem gem, Pet pet, boolean item, String typed,
-			String path, boolean second, boolean loose, String slot) {
+			String path, boolean second, boolean loose, String slot, String main, String without) {
 	}
 
-	public record Replace(String name, String is, Map<String, Double> stats) {
+	// byRarity null = the same at every rarity
+	public record Replace(String name, String is, Map<String, Double> stats, List<Map<String, Double>> byRarity) {
+		// -1 = the top items own
+		public Map<String, Double> stats(int rarity) {
+			if (byRarity == null || rarity < 0) return stats;
+			return byRarity.get(Math.min(rarity, byRarity.size() - 1));
+		}
 	}
 
 	// steps = the price is every tier from urs up (books, shards), else the tier alone
@@ -351,8 +358,14 @@ public final class Upgrades {
 			if (o.has("replaces")) {
 				for (JsonElement e : o.getAsJsonArray("replaces")) {
 					JsonObject r = e.getAsJsonObject();
-					known(r, "name", "is", "stats");
-					replaces.add(new Replace(r.get("name").getAsString(), r.get("is").getAsString(), stats(r.getAsJsonObject("stats"))));
+					known(r, "name", "is", "stats", "by_rarity");
+					List<Map<String, Double>> by = null;
+					if (r.has("by_rarity")) {
+						by = new ArrayList<>();
+						for (JsonElement x : r.getAsJsonArray("by_rarity")) by.add(stats(x.getAsJsonObject()));
+						by = List.copyOf(by);
+					}
+					replaces.add(new Replace(r.get("name").getAsString(), r.get("is").getAsString(), stats(r.getAsJsonObject("stats")), by));
 				}
 			}
 			Map<String, List<Tier>> alt = new LinkedHashMap<>();
@@ -373,7 +386,7 @@ public final class Upgrades {
 	}
 
 	private static On on(JsonObject o) {
-		known(o, "items", "rarity", "level", "value", "gem", "pet", "item", "typed", "path", "second", "loose", "slot");
+		known(o, "items", "rarity", "level", "value", "gem", "pet", "item", "typed", "path", "second", "loose", "slot", "main", "without");
 		Map<String, Integer> rarity = new LinkedHashMap<>();
 		if (o.has("rarity")) o.getAsJsonObject("rarity").entrySet().forEach(e -> rarity.put(e.getKey(), e.getValue().getAsInt()));
 		Gem gem = null;
@@ -389,7 +402,7 @@ public final class Upgrades {
 			pet = new Pet(p.get("type").getAsString(), text(p, "tier"), text(p, "held"));
 		}
 		return new On(strings(o.getAsJsonArray("items")), Collections.unmodifiableMap(rarity), text(o, "level"), text(o, "value"), gem, pet, flag(o, "item"),
-				text(o, "typed"), text(o, "path"), flag(o, "second"), flag(o, "loose"), text(o, "slot"));
+				text(o, "typed"), text(o, "path"), flag(o, "second"), flag(o, "loose"), text(o, "slot"), text(o, "main"), text(o, "without"));
 	}
 
 	private static Tier tier(JsonObject o) {

@@ -232,8 +232,18 @@ class ProgressionListTest {
 	@Test
 	void nicksGearFolds() {
 		Result r = build(OwnedTest.nicks(NOW), MILLION);
-		// his lustrous drill holds things the file has no stats for
-		assertEquals(List.of("drill_lustrous"), r.leftOut());
+		// his only drill has glacial: lustrous is valued as the swap, divine 75 / 75 against 25 + 2 per cold
+		assertTrue(r.leftOut().isEmpty(), r.leftOut().toString());
+		Row lustrous = row(r, "drill_lustrous");
+		assertEquals(Map.of("mining_speed", 75.0, "mining_fortune", 50.0, "fortune_per_cold", -2.0), lustrous.valued().step());
+		// a 2nd drill is the other reforge: lustrous for the tunnels, never a 2nd glacial
+		assertNull(row(r, "glacial_drill"));
+		assertNull(plain(r.notSeen(), "glacial_drill"));
+		Row second = row(r, "lustrous_drill");
+		assertEquals(Map.of("tunnel:mining_speed", 60.0, "tunnel:mining_fortune", 40.0, "tunnel:fortune_per_cold", -1.7), second.valued().step());
+		assertEquals("Assumes you swap drills", second.why());
+		// the sunny side is for a 2nd, glacial drill
+		assertNull(row(r, "drill_sunny_lustrous"));
 		// 12-01 equipment screen: jaded divan set on
 		for (String piece : List.of("divan_helmet", "divan_chestplate", "divan_leggings", "divan_boots")) {
 			assertNull(r.row(piece), piece);
@@ -268,14 +278,16 @@ class ProgressionListTest {
 	// one module slot, two omelettes: never offer one while the other says u have it
 	@Test
 	void omelettesAgree() {
-		Result cheese = build(OwnedTest.withModule("goblin_omelette_blue_cheese", NOW), MILLION);
+		// one drill: no sunny side row, it would only lose the blue cheese
+		assertNull(row(build(OwnedTest.withModule("goblin_omelette_blue_cheese", NOW), MILLION), "drill_sunny_lustrous"));
+		Result cheese = build(twoDrills("goblin_omelette_blue_cheese"), MILLION);
 		assertNull(cheese.row("drill_blue_cheese"));
 		assertNotNull(plain(cheese.owned(), "drill_blue_cheese"));
 		Row sunny = row(cheese, "drill_sunny_lustrous");
 		assertTrue(sunny.valued().gain() < 0, "sunny side loses " + sunny.valued().gain());
 		assertEquals(-1, part(sunny, "msb_level").points());
 
-		Result side = build(OwnedTest.withModule("goblin_omelette_sunny_side", NOW), MILLION);
+		Result side = build(twoDrills("goblin_omelette_sunny_side"), MILLION);
 		Row offered = side.row("drill_blue_cheese");
 		assertNotNull(offered);
 		assertEquals(1, part(offered, "msb_level").points());
@@ -283,7 +295,7 @@ class ProgressionListTest {
 		assertNull(row(side, "drill_sunny_lustrous"));
 		assertNotNull(plain(side.owned(), "drill_sunny_lustrous"));
 
-		Result bare = build(OwnedTest.withModule(null, NOW), MILLION);
+		Result bare = build(twoDrills(null), MILLION);
 		for (String id : List.of("drill_blue_cheese", "drill_sunny_lustrous")) {
 			Row r = row(bare, id);
 			assertNotNull(r, id);
@@ -291,11 +303,18 @@ class ProgressionListTest {
 		}
 
 		// marked "dont have" on a drill that shows it: the slot counts as empty for both
-		Gear marked = OwnedTest.withModule("goblin_omelette_blue_cheese", NOW);
+		Gear marked = twoDrills("goblin_omelette_blue_cheese");
 		marked.mark("drill_blue_cheese", -1, NOW);
 		Result m = build(marked, MILLION);
 		assertNotNull(m.row("drill_blue_cheese"));
 		assertFalse(row(m, "drill_sunny_lustrous").valued().parts().stream().anyMatch(p -> p.points() < 0));
+	}
+
+	// the 2nd, glacial drill said by hand (fixtures hold no uuid to tell two apart)
+	private static Gear twoDrills(String module) {
+		Gear gear = OwnedTest.withModule(module, NOW);
+		gear.mark("glacial_drill", 0, NOW);
+		return gear;
 	}
 
 	// any list it sits in

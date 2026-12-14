@@ -18,3 +18,6 @@
 - Buy order on the Progression tab: what to buy next, each buy valued on top of the ones before it
 - Upgrades that only reach a step together show as one row
 - Upgrades that pay back in more than 1,000 hours are under Not worth it
+- Fixed the Progression tab offering a 2nd Glacial drill when your drill has Glacial already
+- Lustrous on a drill with Glacial shows what the swap adds or loses
+- Sunny Side Goblin Omelette only shows once you have a 2nd drill

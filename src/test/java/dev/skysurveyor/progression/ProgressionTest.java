@@ -390,8 +390,12 @@ class ProgressionTest {
 	void upgradesJsonLoads() {
 		// upgrades_build.py on 12-12, w/ kokito's 5 included pages: 105 in, 32 left out
 		// slice 6: the 2 century cakes in (never used up), 3 consumables in their own list, god potion + mason jar left out
-		// rework 12-14: freezing spread in, its step rule in rules
-		assertEquals(108, UPGRADES.list().size());
+		// rework 12-14: freezing spread in, its step rule in rules. the 2nd drill the other way round (lustrous_drill)
+		assertEquals(109, UPGRADES.list().size());
+		assertEquals("lustrous", UPGRADES.get("glacial_drill").on().main());
+		assertEquals("glacial", UPGRADES.get("lustrous_drill").on().main());
+		assertEquals("lustrous", UPGRADES.get("lustrous_drill").on().without());
+		assertEquals(List.of("glacial_drill"), UPGRADES.get("drill_sunny_lustrous").requires());
 		assertEquals(26, UPGRADES.leftOut().size());
 		assertEquals(1, UPGRADES.rules().size());
 		assertEquals(3, UPGRADES.uses().size());

@@ -92,9 +92,9 @@ public final class Owned {
 			Answer o = first(other, place, now);
 			if (!"mark".equals(o.from())) continue;
 			Have have = a.have();
-			if (o.state() == State.HAS) return new Answer(State.NONE, new Have(-1, have.rarity(), true, r.stats()), a.recombed(), "mark", o.at());
+			if (o.state() == State.HAS) return new Answer(State.NONE, new Have(-1, have.rarity(), true, r.stats(have.rarity())), a.recombed(), "mark", o.at());
 			// the look found it, the mark says its gone
-			if (r.stats().equals(have.stats())) return new Answer(State.NONE, new Have(-1, have.rarity(), true, null), a.recombed(), "mark", o.at());
+			if (r.stats(have.rarity()).equals(have.stats())) return new Answer(State.NONE, new Have(-1, have.rarity(), true, null), a.recombed(), "mark", o.at());
 		}
 		return a;
 	}
@@ -171,7 +171,8 @@ public final class Owned {
 
 		Base base(Upgrade u) {
 			On on = u.on();
-			if (on.typed() != null || on.pet() != null || on.second()) return Base.OK;
+			if (on.second()) return main(on);
+			if (on.typed() != null || on.pet() != null) return Base.OK;
 			List<Found> pool = new ArrayList<>();
 			if (!look(on, pool)) return Base.OK;
 			List<String> ids = ids(u);
@@ -189,6 +190,24 @@ public final class Owned {
 			}
 			if (!on.item() && !on.loose() && !on.items().isEmpty() && !any) return Base.MISSING;
 			return Base.OK;
+		}
+
+		// a 2nd drill row is valued against the reforge on the one u have: glacial next to lustrous, lustrous next to glacial
+		// MISSING = thats not ur setup. no drill seen yet = cant tell, it waits in not seen
+		private Base main(On on) {
+			if (on.main() == null && on.without() == null) return Base.OK;
+			List<Found> pool = new ArrayList<>();
+			for (Place p : Place.values()) add(p.key + ".drill", pool);
+			drills(pool);
+			if (pool.isEmpty()) return Base.OK;
+			boolean main = on.main() == null;
+			for (Found f : pool) {
+				String reforge = f.item() == null ? null : text(f.item().data(), "modifier");
+				if (reforge == null) continue;
+				if (reforge.equals(on.without())) return Base.MISSING;
+				if (reforge.equals(on.main())) main = true;
+			}
+			return main ? Base.OK : Base.MISSING;
 		}
 
 		// a reforge or gem the file doesnt know
@@ -307,7 +326,7 @@ public final class Owned {
 				}
 				for (Upgrades.Replace r : u.replaces()) {
 					// sunny side where the blue cheese would go
-					if (r.is().equals(v)) return has(-1, rarity, true, r.stats(), recombed, f);
+					if (r.is().equals(v)) return has(-1, rarity, true, r.stats(rarity), recombed, f);
 				}
 				return has(-1, rarity, true, null, recombed, f);
 			}
