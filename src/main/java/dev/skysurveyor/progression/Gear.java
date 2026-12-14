@@ -20,12 +20,16 @@ public final class Gear {
 	public static final long FORGET_MILLIS = 30L * 24 * 60 * 60 * 1000;
 	public static final String ACCESSORIES = "accessories";
 	public static final String PETS = "pets";
+	// the Attribute Menu pages, w/o items (the levels sit in attributes)
+	public static final String ATTRIBUTES = "attributes";
+	// a drill in ur inventory or storage: "drill.<uuid>"
+	public static final String DRILL = "drill";
 	// custom data the rules read. the rest (fuel, compact count, timestamps) moves on every block
 	private static final List<String> KEEP = List.of("id", "uuid", "modifier", "rarity_upgrades", "enchantments", "gems", "drill_part_engine",
 			"drill_part_fuel_tank", "drill_part_upgrade_module", "polarvoid", "divan_powder_coating", "petInfo");
 	private static final List<String> PET_KEEP = List.of("type", "tier", "heldItem");
 	private static final Set<String> KNOWN = Set.of("version", "slots", "pages", "perks", "active_pet", "marks", "goal", "trees", "loadouts", "loadout_place",
-			"loadouts_read");
+			"loadouts_read", "attributes");
 	public static final String LOADOUT = "loadout";
 
 	// data = trim()med custom data, always has id
@@ -51,7 +55,8 @@ public final class Gear {
 	}
 
 	// a hotm tree by the name its menu shows (Current: crystaline). shaft / outside = last read in a shaft / anywhere else, 0 = never
-	public record Tree(long shaft, long outside, Map<String, Perk> perks) {
+	// top / bottom = when that end of the scrolling menu was on screen, 0 = never (files before 12-14)
+	public record Tree(long shaft, long outside, Map<String, Perk> perks, long top, long bottom) {
 	}
 
 	// which tree counts where (design 8.3). null = none read. both the same = one tree for both
@@ -76,6 +81,10 @@ public final class Gear {
 	public record Placed(long at, String name) {
 	}
 
+	// an attribute by its shard (Miner Zombie). level 0 = locked
+	public record Attribute(long at, int level) {
+	}
+
 	private final Map<String, Seen> slots = new LinkedHashMap<>();
 	private final Map<String, Map<Integer, Page>> pages = new LinkedHashMap<>();
 	private final Map<String, Perk> perks = new LinkedHashMap<>();
@@ -84,6 +93,7 @@ public final class Gear {
 	private final Map<String, Mark> marks = new LinkedHashMap<>();
 	private final Map<String, Loadout> loadouts = new LinkedHashMap<>();
 	private final Map<String, Placed> loadoutPlace = new LinkedHashMap<>();
+	private final Map<String, Attribute> attributes = new LinkedHashMap<>();
 	// the Loadouts menu, 0 = never
 	private long loadoutsRead;
 	// goes up on every read, times only too
@@ -163,6 +173,12 @@ public final class Gear {
 
 	// perks on screen of the tree the menu named. the menu scrolls, others stay. true = a level moved
 	public boolean tree(String name, boolean inShaft, Map<String, Perk> shown, long at) {
+		return tree(name, inShaft, shown, true, true, at);
+	}
+
+	// top / bottom = that end of the menu was on screen
+	public boolean tree(String name, boolean inShaft, Map<String, Perk> shown, boolean top, boolean bottom, long at) {
+		reads++;
 		Tree was = trees.get(name);
 		Map<String, Perk> all = new LinkedHashMap<>(was == null ? Map.of() : was.perks());
 		boolean moved = was == null;
@@ -172,7 +188,9 @@ public final class Gear {
 		}
 		long shaft = inShaft ? at : was == null ? 0 : was.shaft();
 		long outside = inShaft ? was == null ? 0 : was.outside() : at;
-		trees.put(name, new Tree(shaft, outside, Collections.unmodifiableMap(all)));
+		long topAt = top ? at : was == null ? 0 : was.top();
+		long bottomAt = bottom ? at : was == null ? 0 : was.bottom();
+		trees.put(name, new Tree(shaft, outside, Collections.unmodifiableMap(all), topAt, bottomAt));
 		return moved;
 	}
 
@@ -340,12 +358,45 @@ public final class Gear {
 		return at;
 	}
 
-	// newest hotm read, a tree or (slice 2 files) a perk. 0 = none fresh
-	public long hotmAt(long now) {
-		long at = 0;
-		for (Tree t : trees.values()) at = Math.max(at, Math.max(t.shaft(), t.outside()));
-		for (Perk p : perks.values()) at = Math.max(at, p.at());
-		return fresh(at, now) ? at : 0;
+
+	// the newest read tree: when its top + bottom were on screen, 0 = not fresh or never. {0, 0} = no tree
+	public long[] hotmEnds(long now) {
+		Tree newest = null;
+		for (Tree t : trees.values()) {
+			if (newest == null || Math.max(t.shaft(), t.outside()) > Math.max(newest.shaft(), newest.outside())) newest = t;
+		}
+		if (newest == null) return new long[] {0, 0};
+		return new long[] {fresh(newest.top(), now) ? newest.top() : 0, fresh(newest.bottom(), now) ? newest.bottom() : 0};
+	}
+
+	// true = the level moved
+	public boolean attribute(String shard, int level, long at) {
+		reads++;
+		Attribute was = attributes.put(shard, new Attribute(at, level));
+		return was == null || was.level() != level;
+	}
+
+	// null = never seen or forgotten
+	public Attribute attribute(String shard, long now) {
+		Attribute a = attributes.get(shard);
+		return a == null || !fresh(a.at(), now) ? null : a;
+	}
+
+	public Map<String, Attribute> attributes(long now) {
+		Map<String, Attribute> out = new LinkedHashMap<>();
+		attributes.forEach((shard, a) -> {
+			if (fresh(a.at(), now)) out.put(shard, a);
+		});
+		return out;
+	}
+
+	// drills seen in ur inventory or storage, fresh only, by key
+	public Map<String, Seen> drills(long now) {
+		Map<String, Seen> out = new LinkedHashMap<>();
+		slots.forEach((key, seen) -> {
+			if (key.startsWith(DRILL + ".") && seen.item() != null && fresh(seen.at(), now)) out.put(key, seen);
+		});
+		return out;
 	}
 
 	// 0 = no page seen
@@ -405,6 +456,10 @@ public final class Gear {
 		if (key.startsWith(GearText.TREES + ".")) {
 			Tree t = trees.get(key.substring(GearText.TREES.length() + 1));
 			if (t != null) out.addProperty("in_shaft", t.shaft() > 0 && t.shaft() >= t.outside());
+			return out;
+		}
+		if (key.startsWith(ATTRIBUTES + ".") && attributes.containsKey(key.substring(ATTRIBUTES.length() + 1))) {
+			out.addProperty("level", attributes.get(key.substring(ATTRIBUTES.length() + 1)).level());
 			return out;
 		}
 		if (key.startsWith(GearText.HOTM + ".")) {
@@ -524,6 +579,9 @@ public final class Gear {
 				o.addProperty("shaft", tree.shaft());
 				o.addProperty("outside", tree.outside());
 				o.add("perks", perksJson(tree.perks()));
+				// 12-14, only once seen
+				if (tree.top() > 0) o.addProperty("top", tree.top());
+				if (tree.bottom() > 0) o.addProperty("bottom", tree.bottom());
 				t.add(name, o);
 			});
 			root.add("trees", t);
@@ -550,6 +608,17 @@ public final class Gear {
 			root.add("loadout_place", lp);
 		}
 		if (loadoutsRead > 0) root.addProperty("loadouts_read", loadoutsRead);
+		// 12-14, the Attribute Menu. older code keeps it as an unknown key
+		if (!attributes.isEmpty()) {
+			JsonObject at = new JsonObject();
+			attributes.forEach((shard, attr) -> {
+				JsonObject o = new JsonObject();
+				o.addProperty("at", attr.at());
+				o.addProperty("level", attr.level());
+				at.add(shard, o);
+			});
+			root.add("attributes", at);
+		}
 		for (Map.Entry<String, JsonElement> e : unknown.entrySet()) root.add(e.getKey(), e.getValue().deepCopy());
 		return root;
 	}
@@ -630,7 +699,8 @@ public final class Gear {
 		}
 		for (Map.Entry<String, JsonElement> e : obj(root, "trees").entrySet()) {
 			JsonObject o = e.getValue().getAsJsonObject();
-			g.trees.put(e.getKey(), new Tree(o.get("shaft").getAsLong(), o.get("outside").getAsLong(), Collections.unmodifiableMap(perks(obj(o, "perks")))));
+			g.trees.put(e.getKey(), new Tree(o.get("shaft").getAsLong(), o.get("outside").getAsLong(), Collections.unmodifiableMap(perks(obj(o, "perks"))),
+					o.has("top") ? o.get("top").getAsLong() : 0, o.has("bottom") ? o.get("bottom").getAsLong() : 0));
 		}
 		for (Map.Entry<String, JsonElement> e : obj(root, "loadouts").entrySet()) {
 			JsonObject o = e.getValue().getAsJsonObject();
@@ -646,6 +716,10 @@ public final class Gear {
 			g.loadoutPlace.put(e.getKey(), new Placed(o.get("at").getAsLong(), o.get("name").getAsString()));
 		}
 		if (root.has("loadouts_read")) g.loadoutsRead = root.get("loadouts_read").getAsLong();
+		for (Map.Entry<String, JsonElement> e : obj(root, "attributes").entrySet()) {
+			JsonObject o = e.getValue().getAsJsonObject();
+			g.attributes.put(e.getKey(), new Attribute(o.get("at").getAsLong(), o.get("level").getAsInt()));
+		}
 		for (Map.Entry<String, JsonElement> e : root.entrySet()) {
 			if (!KNOWN.contains(e.getKey())) g.unknown.add(e.getKey(), e.getValue().deepCopy());
 		}

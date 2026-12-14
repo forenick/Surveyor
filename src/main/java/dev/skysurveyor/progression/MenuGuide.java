@@ -25,7 +25,7 @@ public final class MenuGuide {
 	public record Page(int page, boolean done) {
 	}
 
-	// outline = the Next Page slot gets one
+	// outline = the arrow to the next page gets one (Next Page, hotm's Scroll Up / Down)
 	public record View(String name, List<Page> pages, boolean done, boolean outline) {
 	}
 
@@ -55,10 +55,14 @@ public final class MenuGuide {
 		return menu;
 	}
 
-	// every tick. container = the open containers title (legacy), null = none. screen = any screen is open
 	public Step tick(String container, boolean screen, long now) {
+		return tick(container, List.of(), screen, now);
+	}
+
+	// every tick. container = the open containers title (legacy), null = none. names = its item names. screen = any screen is open
+	public Step tick(String container, List<String> names, boolean screen, long now) {
 		if (menu == null) return Step.NONE;
-		if (container != null && ours(container)) {
+		if (container != null && ours(container, names)) {
 			seen = true;
 			goneSince = -1;
 			return Step.NONE;
@@ -79,10 +83,17 @@ public final class MenuGuide {
 	}
 
 	// the open containers title. true = the guided menu, its page counted
-	private boolean ours(String title) {
+	private boolean ours(String title, List<String> names) {
 		Matcher m = patterns.match(menu.title, TextPatterns.clean(title).strip());
 		if (m == null) return false;
-		if (menu.paged) {
+		if (scrolls()) {
+			of = 2;
+			// contents not in yet, cant tell the end
+			if (names.stream().noneMatch(n -> is("gear.close", n))) return true;
+			// page 1 = the bottom, where it opens
+			if (names.stream().noneMatch(n -> is("gear.scroll_down", n))) pages.add(1);
+			if (names.stream().noneMatch(n -> is("gear.scroll_up", n))) pages.add(2);
+		} else if (menu.paged) {
 			int page = Integer.parseInt(m.group("page"));
 			int all = Integer.parseInt(m.group("of"));
 			// the bag grew or shrank, start over
@@ -100,15 +111,25 @@ public final class MenuGuide {
 	public View view(String container) {
 		if (menu == null || container == null || patterns.match(menu.title, TextPatterns.clean(container).strip()) == null) return null;
 		List<Page> lines = new ArrayList<>();
-		if (menu.paged) {
+		if (menu.paged || scrolls()) {
 			for (int i = 1; i <= of; i++) lines.add(new Page(i, pages.contains(i)));
 		}
 		boolean done = of > 0 && pages.size() >= of;
-		return new View(menu.label, lines, done, menu.paged && !done);
+		return new View(menu.label, lines, done, (menu.paged || scrolls()) && !done);
 	}
 
-	// the Next Page arrow, by its name
+	// the arrow to outline, by its name. hotm: the one to the end not seen yet
 	public boolean nextPage(String itemName) {
-		return patterns.matches("gear.next_page", TextPatterns.clean(itemName).strip());
+		if (menu != null && scrolls()) return is(pages.contains(2) ? "gear.scroll_down" : "gear.scroll_up", itemName);
+		return is("gear.next_page", itemName);
+	}
+
+	// hotm scrolls instead of pages
+	private boolean scrolls() {
+		return menu == Menu.HOTM;
+	}
+
+	private boolean is(String pattern, String name) {
+		return patterns.matches(pattern, TextPatterns.clean(name).strip());
 	}
 }

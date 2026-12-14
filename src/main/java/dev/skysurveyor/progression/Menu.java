@@ -9,8 +9,7 @@ public enum Menu {
 	ACCESSORIES("Accessory Bag", "accessories", true, true, true, "gear.bag_screen"),
 	HOTM("Heart of the Mountain", "hotm", true, true, false, "gear.hotm_screen"),
 	LOADOUTS("Loadouts", "loadouts", true, true, false, "gear.loadouts_screen"),
-	// no reader till a game log has this menu, so no row + no button
-	ATTRIBUTES("Attribute Menu", "attributemenu", true, false, false, null);
+	ATTRIBUTES("Attribute Menu", "attributemenu", true, true, true, "gear.attributes_screen");
 
 	public final String label;
 	// w/o the slash, ClientPacketListener.sendCommand adds none
@@ -18,7 +17,7 @@ public enum Menu {
 	public final boolean confirmed;
 	// false = no reader, no row, never sent
 	public final boolean read;
-	// every (n/m) page counts. loadouts only needs page 1 (the worn set)
+	// every (n/m) page counts, hotm's 2 scroll ends too. loadouts only needs page 1 (the worn set)
 	public final boolean paged;
 	// title pattern, page + of groups when paged. null = no reader
 	public final String title;

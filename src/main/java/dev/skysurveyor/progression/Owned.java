@@ -3,6 +3,7 @@ package dev.skysurveyor.progression;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
 
@@ -149,7 +150,7 @@ public final class Owned {
 	private record Rules(Gear gear, Place place, long now) {
 		Answer answer(Upgrade u) {
 			On on = u.on();
-			if (on.typed() != null) return null;
+			if (on.typed() != null) return attribute(u);
 			if (on.pet() != null) return pet(u);
 			if (on.second()) return second(u);
 			List<Found> pool = new ArrayList<>();
@@ -216,16 +217,53 @@ public final class Owned {
 			if (slot.equals("drill") && on.loose()) {
 				// a part in any drill counts. loose ones in ur inventory arent read
 				for (Place p : Place.values()) add(p.key + ".drill", pool);
+				drills(pool);
 				return !pool.isEmpty();
 			}
 			if (slot.equals("drill") || GearText.ARMOR.contains(slot)) {
 				if (add(place.key + "." + slot, pool)) return true;
-				if (slot.equals("drill")) return false;
+				// not mined w/ one here yet: every drill in ur inventory or storage
+				if (slot.equals("drill")) return drills(pool);
 			}
 			// the loadout on here (slice 8), then Stats & Equipment
 			String loadout = gear.loadoutKey(place.key, slot, now);
 			if (loadout != null && add(loadout, pool)) return true;
 			return add(GearText.MENU + "." + slot, pool);
+		}
+
+		private boolean drills(List<Found> pool) {
+			Map<String, Gear.Seen> all = gear.drills(now);
+			all.forEach((key, s) -> pool.add(new Found(s.item(), key, s.at())));
+			return !all.isEmpty();
+		}
+
+		// the Attribute Menu: the shard in its tiers buy list is the one in the menus Source line
+		private Answer attribute(Upgrade u) {
+			if (!u.on().typed().equals("level") || u.on().path() == null || !u.on().path().startsWith("attributes.")) return null;
+			String shard = shard(u);
+			if (shard == null) return null;
+			for (Map.Entry<String, Gear.Attribute> e : gear.attributes(now).entrySet()) {
+				if (!shard.equals("SHARD_" + e.getKey().toUpperCase(Locale.ROOT).replace(' ', '_'))) continue;
+				Gear.Attribute a = e.getValue();
+				if (a.level() <= 0) return Answer.none(Gear.ATTRIBUTES, a.at());
+				int tier = -1;
+				for (int i = 0; i < u.tiers().size(); i++) {
+					Integer level = u.tiers().get(i).level();
+					if (level != null && level <= a.level()) tier = i;
+				}
+				return tier < 0 ? Answer.none(Gear.ATTRIBUTES, a.at()) : new Answer(State.HAS, new Have(tier), false, Gear.ATTRIBUTES, a.at());
+			}
+			return null;
+		}
+
+		// null = no shard in the buy list
+		private static String shard(Upgrade u) {
+			for (Tier t : u.tiers()) {
+				for (Upgrades.Part p : t.buy()) {
+					if (p.id() != null && p.id().startsWith("SHARD_")) return p.id();
+				}
+			}
+			return null;
 		}
 
 		private boolean add(String key, List<Found> pool) {
@@ -324,6 +362,7 @@ public final class Owned {
 		private Answer second(Upgrade u) {
 			List<Found> pool = new ArrayList<>();
 			for (Place p : Place.values()) add(p.key + ".drill", pool);
+			drills(pool);
 			if (pool.isEmpty()) return null;
 			List<String> uuids = new ArrayList<>();
 			for (Found f : pool) {

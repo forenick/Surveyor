@@ -231,3 +231,15 @@ gear.loadout_line           ^(?<slot>Helmet|Chestplate|Leggings|Boots|Necklace|C
 gear.loadout_equipped       ^You equipped (?<name>.+)!$
 # the arrow, slot 53 (pets, bag, hunting box) or 44 (loadouts)
 gear.next_page              ^Next Page$
+# hotm scrolls, 2 views (tiers 5 to 1 w/ Scroll Up at 8, 10 to 6 w/ Scroll Down at 53, log 2026-12-14_10-09-31)
+# no up arrow = the top is on screen, no down arrow = the bottom
+gear.scroll_up              ^Scroll Up$
+gear.scroll_down            ^Scroll Down$
+# 12 pages, Next Page at 53 (log 2026-12-14_10-09-31)
+gear.attributes_screen      ^\((?<page>\d+)/(?<of>\d+)\) Attribute Menu$
+# every attribute has one (517 of 517). shard name = the bazaar id w/o SHARD_, all 7 in upgrades.json agree
+gear.attribute_source       ^Source: (?<shard>.+) Shard \(\w+\)$
+# none = locked or cant be syphoned, level 0 (213 of 517)
+gear.attribute_level        ^Attribute Level: (?<level>\d+)
+# ur own storage, never a profile or the ah. logs: ender chest 271, greater backpack 37
+gear.storage_screen         ^(?:Ender Chest \(\d+/\d+\)|[A-Za-z ]*Backpack \(Slot #\d+\))$

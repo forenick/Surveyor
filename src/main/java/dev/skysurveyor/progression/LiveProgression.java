@@ -41,6 +41,8 @@ public final class LiveProgression {
 	private static final EquipmentSlot[] ARMOR = { EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET };
 	// only the times moved, display choice
 	private static final long SAVE_EVERY_MILLIS = 10 * 60_000;
+	// ur inventory for drills, display choice
+	private static final int INVENTORY_TICKS = 100;
 
 	private final Supplier<Owned.Place> place;
 	private final BiConsumer<String, JsonElement> seen;
@@ -172,6 +174,7 @@ public final class LiveProgression {
 		long now = System.currentTimeMillis();
 		// contents come a few ticks after it opens
 		if (tick % 10 == 0) screen(client, now);
+		if (tick % INVENTORY_TICKS == 0) inventory(client, now);
 		if (dirty || timesMoved && now - savedAt >= SAVE_EVERY_MILLIS) save(now);
 	}
 
@@ -189,6 +192,18 @@ public final class LiveProgression {
 		int reads = gear.reads();
 		changed(text.screen(gear, TextUtil.toLegacy(shown.getTitle()), slots, place.get(), loadout, now));
 		// a read w/o a change still moves its time, for the Menus fold
+		if (gear.reads() != reads) timesMoved = true;
+	}
+
+	// drills only, the rest of ur inventory isnt read
+	private void inventory(Minecraft client, long now) {
+		if (client.player == null) return;
+		List<GearText.Slot> slots = new ArrayList<>();
+		for (ItemStack stack : client.player.getInventory().getNonEquipmentItems()) {
+			if (!stack.isEmpty()) slots.add(slot(-1, stack));
+		}
+		int reads = gear.reads();
+		changed(text.inventory(gear, slots, now));
 		if (gear.reads() != reads) timesMoved = true;
 	}
 

@@ -46,16 +46,27 @@ public final class MenuList {
 	static Row row(Gear gear, Menu m, long now) {
 		long at = switch (m) {
 			case STATS -> newest(gear, now);
-			case HOTM -> gear.hotmAt(now);
+			case HOTM -> hotm(gear, now);
 			case LOADOUTS -> Gear.fresh(gear.loadoutsRead(), now) ? gear.loadoutsRead() : 0;
-			case PETS, ACCESSORIES -> paged(gear, m, now);
-			case ATTRIBUTES -> 0;
+			case PETS, ACCESSORIES, ATTRIBUTES -> paged(gear, m, now);
 		};
 		if (at > 0) return new Row(m, State.READ, at, 0, 0);
+		if (m == Menu.HOTM) {
+			// the bottom + top of the scrolling tree as 2 pages
+			long[] ends = gear.hotmEnds(now);
+			int seen = (ends[0] > 0 ? 1 : 0) + (ends[1] > 0 ? 1 : 0);
+			return seen > 0 ? new Row(m, State.PAGES, 0, seen, 2) : new Row(m, State.NOT_YET, 0, 0, 0);
+		}
 		String key = key(m);
 		int of = key == null ? 0 : gear.pageCount(key);
 		int seen = key == null ? 0 : (int) gear.pagesSeen(key, now).stream().filter(p -> p <= of).count();
 		return seen > 0 ? new Row(m, State.PAGES, 0, seen, of) : new Row(m, State.NOT_YET, 0, 0, 0);
+	}
+
+	// both ends of the newest tree, the older one counts
+	private static long hotm(Gear gear, long now) {
+		long[] ends = gear.hotmEnds(now);
+		return ends[0] > 0 && ends[1] > 0 ? Math.min(ends[0], ends[1]) : 0;
 	}
 
 	private static long paged(Gear gear, Menu m, long now) {
@@ -67,6 +78,7 @@ public final class MenuList {
 		return switch (m) {
 			case PETS -> Gear.PETS;
 			case ACCESSORIES -> Gear.ACCESSORIES;
+			case ATTRIBUTES -> Gear.ATTRIBUTES;
 			default -> null;
 		};
 	}

@@ -173,7 +173,8 @@ class OwnedTest {
 	void equipmentScreen() {
 		Gear gear = new Gear();
 		List<String> changed = feed(gear, screen("Stats & Equipment", "2026-12-01"), NOW);
-		assertEquals(9, changed.size(), changed.toString());
+		// 9 slots + the held drill (slot 2, since 12-14)
+		assertEquals(10, changed.size(), changed.toString());
 		has(gear, "pendant_base", Place.SHAFT, 2);
 		has(gear, "pendant_blazing", Place.SHAFT, 0);
 		has(gear, "pendant_jade", Place.SHAFT, 4);
@@ -193,8 +194,9 @@ class OwnedTest {
 		// pet w/ a held item
 		has(gear, "glacite_golem_claw", Place.SHAFT, 0);
 		assertEquals("menu.pet", answer(gear, "glacite_golem_claw", Place.SHAFT).from());
-		// never held a drill, bag + pets menu never opened, typed never marked
-		assertEquals(State.NOT_SEEN, answer(gear, "drill_lapidary", Place.SHAFT).state());
+		// the drill held in the menu counts for both places (12-14). bag + pets menu never opened, typed never marked
+		assertEquals("drill.DIVAN_DRILL", answer(gear, "drill_lapidary", Place.SHAFT).from());
+		assertEquals(State.HAS, answer(gear, "drill_lapidary", Place.TUNNELS).state());
 		assertEquals(State.NOT_SEEN, answer(gear, "haste_artifact", Place.SHAFT).state());
 		assertEquals(State.NOT_SEEN, answer(gear, "scatha_pet", Place.SHAFT).state());
 		assertEquals(State.NOT_SEEN, answer(gear, "cut_loose", Place.SHAFT).state());

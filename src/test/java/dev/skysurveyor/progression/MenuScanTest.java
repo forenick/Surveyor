@@ -49,7 +49,8 @@ class MenuScanTest {
 		assertEquals(Map.of("STATS", "stats", "PETS", "pets", "ACCESSORIES", "accessories", "HOTM", "hotm", "LOADOUTS", "loadouts", "ATTRIBUTES", "attributemenu"), all);
 		// nick 12-12. attributemenu waits for a reader
 		assertEquals(List.of("stats", "pets", "accessories", "hotm", "loadouts", "attributemenu"), confirmed);
-		assertEquals(List.of("stats", "pets", "accessories", "hotm", "loadouts"), sendable);
+		// attributemenu got its reader 12-14
+		assertEquals(List.of("stats", "pets", "accessories", "hotm", "loadouts", "attributemenu"), sendable);
 		for (Menu m : Menu.values()) assertTrue(m.command().matches("[a-z]+"), m.name());
 	}
 
@@ -57,7 +58,6 @@ class MenuScanTest {
 	@Test
 	void gateNoReaderNever() {
 		MenuGate gate = new MenuGate();
-		assertEquals(MenuGate.No.NO_READER, gate.check(Menu.ATTRIBUTES, true, false, NOW));
 		for (Menu m : Menu.values()) {
 			if (!m.read) assertEquals(MenuGate.No.NO_READER, gate.check(m, true, false, NOW), m.name());
 		}
@@ -111,9 +111,9 @@ class MenuScanTest {
 	void foldStates() {
 		Gear gear = new Gear();
 		List<MenuList.Row> rows = MenuList.rows(gear, NOW);
-		assertEquals(List.of(Menu.STATS, Menu.PETS, Menu.ACCESSORIES, Menu.HOTM, Menu.LOADOUTS), rows.stream().map(MenuList.Row::menu).toList());
+		assertEquals(List.of(Menu.STATS, Menu.PETS, Menu.ACCESSORIES, Menu.HOTM, Menu.LOADOUTS, Menu.ATTRIBUTES), rows.stream().map(MenuList.Row::menu).toList());
 		assertTrue(rows.stream().allMatch(r -> r.read(NOW).equals("Not yet")));
-		assertEquals(5, MenuList.left(rows));
+		assertEquals(6, MenuList.left(rows));
 
 		gear.slot("menu.cloak", null, NOW - 2 * HOUR);
 		gear.page(Gear.PETS, 1, 3, List.of(), NOW);
@@ -121,9 +121,9 @@ class MenuScanTest {
 		gear.perk("Mining Speed", 50, 0, true, NOW - 40 * DAY);
 		rows = MenuList.rows(gear, NOW);
 		// not read, then pages missing, then the oldest
-		assertEquals(List.of(Menu.ACCESSORIES, Menu.HOTM, Menu.PETS, Menu.LOADOUTS, Menu.STATS), rows.stream().map(MenuList.Row::menu).toList());
-		assertEquals(List.of("Not yet", "Not yet", "1 of 3 pages", "3d ago", "2h ago"), rows.stream().map(r -> r.read(NOW)).toList());
-		assertEquals(3, MenuList.left(rows));
+		assertEquals(List.of(Menu.ACCESSORIES, Menu.HOTM, Menu.ATTRIBUTES, Menu.PETS, Menu.LOADOUTS, Menu.STATS), rows.stream().map(MenuList.Row::menu).toList());
+		assertEquals(List.of("Not yet", "Not yet", "Not yet", "1 of 3 pages", "3d ago", "2h ago"), rows.stream().map(r -> r.read(NOW)).toList());
+		assertEquals(4, MenuList.left(rows));
 
 		for (int p = 2; p <= 3; p++) gear.page(Gear.PETS, p, 3, List.of(), NOW - HOUR);
 		MenuList.Row pets = MenuList.row(gear, Menu.PETS, NOW);
@@ -136,11 +136,134 @@ class MenuScanTest {
 		assertEquals("Not yet", MenuList.row(search, Menu.ACCESSORIES, NOW).read(NOW));
 	}
 
+	// the menu opens on tiers 1 to 5, the rest needs Scroll Up (log 2026-12-14_10-09-31)
 	@Test
-	void hotmReadFromATree() {
+	void hotmNeedsBothEnds() {
 		Gear gear = new Gear();
-		gear.tree("crystaline", false, Map.of("Mining Speed", new Gear.Perk(NOW - HOUR, 50, 0, true)), NOW - HOUR);
-		assertEquals("1h ago", MenuList.row(gear, Menu.HOTM, NOW).read(NOW));
+		OwnedTest.feed(gear, OwnedTest.screen("Heart of the Mountain", "2026-12-14"), NOW - 2 * HOUR);
+		MenuList.Row row = MenuList.row(gear, Menu.HOTM, NOW);
+		assertEquals(MenuList.State.PAGES, row.state());
+		assertEquals("1 of 2 pages", row.read(NOW));
+		assertNull(gear.trees(NOW).perks().get("crystaline").get("Crystalline"));
+		OwnedTest.feed(gear, top(), NOW - HOUR);
+		// as old as the older end
+		assertEquals("2h ago", MenuList.row(gear, Menu.HOTM, NOW).read(NOW));
+		Map<String, Gear.Perk> perks = gear.trees(NOW).perks().get("crystaline");
+		assertEquals(50, perks.get("Mining Speed").level());
+		assertEquals(50, perks.get("Crystalline").level());
+		// a tree from before 12-14 has no ends
+		Gear old = Gear.fromJson("{\"trees\": {\"crystaline\": {\"shaft\": 0, \"outside\": " + (NOW - HOUR) + ", \"perks\": {}}}}");
+		assertEquals("Not yet", MenuList.row(old, Menu.HOTM, NOW).read(NOW));
+	}
+
+	private static JsonObject top() {
+		for (JsonObject e : allScreens("Heart of the Mountain", "2026-12-14")) {
+			for (var s : e.getAsJsonArray("slots")) {
+				if (TextPatterns.clean(s.getAsJsonObject().get("name").getAsString()).equals("Scroll Down")) return e;
+			}
+		}
+		throw new IllegalStateException("no top view");
+	}
+
+	private static List<JsonObject> allScreens(String title, String log) {
+		List<JsonObject> out = new ArrayList<>();
+		try (var in = MenuScanTest.class.getResourceAsStream("/progression/gear-screens.jsonl")) {
+			for (String line : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\n")) {
+				if (line.isBlank()) continue;
+				JsonObject e = JsonParser.parseString(line).getAsJsonObject();
+				if (e.get("type").getAsString().equals("screen") && TextPatterns.clean(e.get("title").getAsString()).equals(title)
+						&& e.get("_from").getAsString().startsWith(log)) {
+					out.add(e);
+				}
+			}
+		} catch (IOException e) {
+			throw new RuntimeException(e);
+		}
+		return out;
+	}
+
+	// pages 2, 9, 10, 12 hold the 7 attributes in upgrades.json (log 2026-12-14_10-09-31, lore cut to Source + level)
+	@Test
+	void attributeMenuLevels() {
+		Gear gear = new Gear();
+		for (String page : List.of("(2/12)", "(9/12)", "(10/12)", "(12/12)")) OwnedTest.feed(gear, OwnedTest.screen(page + " Attribute Menu", "2026-12-14"), NOW);
+		assertEquals(10, gear.attribute("Miner Zombie", NOW).level());
+		// locked, no level line
+		assertEquals(0, gear.attribute("Nilbog", NOW).level());
+		Owned owned = Owned.of(Upgrades.defaults(), gear);
+		for (String id : List.of("attr_rotten_pickaxe", "attr_fortunate_miner", "attr_pickaxe_cooldown", "attr_deep_technique", "attr_devouring_spread",
+				"attr_ultimate_dna", "attr_cold_resistance")) {
+			Owned.Answer a = owned.answer(id, Place.SHAFT, NOW);
+			assertEquals(State.HAS, a.state(), id);
+			assertEquals(9, a.have().tier(), id);
+			assertEquals(Gear.ATTRIBUTES, a.from(), id);
+		}
+		MenuList.Row row = MenuList.row(gear, Menu.ATTRIBUTES, NOW);
+		assertEquals("4 of 12 pages", row.read(NOW));
+		// a typed level still wins
+		gear.mark("attr_rotten_pickaxe", 4, NOW);
+		assertEquals(4, Owned.of(Upgrades.defaults(), gear).answer("attr_rotten_pickaxe", Place.SHAFT, NOW).have().tier());
+	}
+
+	@Test
+	void attributeLockedIsNone() {
+		Gear gear = new Gear();
+		gear.attribute("Miner Zombie", 0, NOW);
+		assertEquals(State.NONE, Owned.of(Upgrades.defaults(), gear).answer("attr_rotten_pickaxe", Place.SHAFT, NOW).state());
+	}
+
+	// drills
+
+	// ender chest page 2 w/ his drill, log 2026-12-10_20-12-04, uuids out
+	@Test
+	void drillInStorageCounts() {
+		Gear gear = new Gear();
+		JsonObject chest = OwnedTest.screen("Ender Chest (2/9)", "2026-12-10");
+		assertEquals(List.of("drill.DIVAN_DRILL"), OwnedTest.feed(gear, chest, NOW));
+		Owned owned = Owned.of(Upgrades.defaults(), gear);
+		for (Place p : Place.values()) {
+			Owned.Answer engine = owned.answer("drill_engine", p, NOW);
+			assertEquals("drill.DIVAN_DRILL", engine.from(), p.name());
+			assertEquals(State.HAS, owned.answer("drill_blue_cheese", p, NOW).state(), p.name());
+		}
+		// the same items in someone elses menu count for nothing
+		Gear other = new Gear();
+		JsonObject copy = chest.deepCopy();
+		copy.addProperty("title", "§rPlayer1's Profile");
+		assertTrue(OwnedTest.feed(other, copy, NOW).isEmpty());
+		copy.addProperty("title", "§rBIN Auction View");
+		assertTrue(OwnedTest.feed(other, copy, NOW).isEmpty());
+		assertTrue(other.drills(NOW).isEmpty());
+	}
+
+	// a drill mined w/ in that place wins over storage
+	@Test
+	void placeDrillFirst() {
+		Gear gear = new Gear();
+		OwnedTest.feed(gear, OwnedTest.screen("Ender Chest (2/9)", "2026-12-10"), NOW);
+		gear.slot("shaft.drill", gear.drills(NOW).values().iterator().next().item(), NOW);
+		assertEquals("shaft.drill", Owned.of(Upgrades.defaults(), gear).answer("drill_blue_cheese", Place.SHAFT, NOW).from());
+		assertEquals("drill.DIVAN_DRILL", Owned.of(Upgrades.defaults(), gear).answer("drill_blue_cheese", Place.TUNNELS, NOW).from());
+	}
+
+	// stats + equipment slot 2 = the held item
+	@Test
+	void drillHeldInStatsMenu() {
+		Gear gear = new Gear();
+		List<String> changed = OwnedTest.feed(gear, OwnedTest.screen("Stats & Equipment", "2026-12-01"), NOW);
+		assertTrue(changed.contains("drill.DIVAN_DRILL"), changed.toString());
+	}
+
+	@Test
+	void drillInInventory() {
+		Gear gear = new Gear();
+		JsonObject chest = OwnedTest.screen("Ender Chest (2/9)", "2026-12-10");
+		List<GearText.Slot> inv = new ArrayList<>();
+		for (var e : chest.getAsJsonArray("slots")) inv.add(OwnedTest.slot(e.getAsJsonObject(), -1));
+		assertEquals(List.of("drill.DIVAN_DRILL"), TEXT.inventory(gear, inv, NOW));
+		// the same again only moves the time
+		assertTrue(TEXT.inventory(gear, inv, NOW + 1000).isEmpty());
+		assertEquals(NOW + 1000, gear.drills(NOW + 1000).get("drill.DIVAN_DRILL").at());
 	}
 
 	// in the menu
@@ -167,6 +290,33 @@ class MenuScanTest {
 		assertEquals(MenuGuide.Step.BACK, guide.tick(null, false, NOW + 3000 + MenuGuide.CLOSED_MILLIS));
 		assertNull(guide.menu());
 		assertNull(guide.view("§r(3/3) Pets"));
+	}
+
+	@Test
+	void guideHotmScrolls() {
+		MenuGuide guide = new MenuGuide(PATTERNS);
+		guide.start(Menu.HOTM, NOW);
+		guide.tick("§rHeart of the Mountain", names(OwnedTest.screen("Heart of the Mountain", "2026-12-14")), true, NOW + 300);
+		MenuGuide.View view = guide.view("§rHeart of the Mountain");
+		assertEquals(List.of(new MenuGuide.Page(1, true), new MenuGuide.Page(2, false)), view.pages());
+		assertTrue(view.outline());
+		assertTrue(guide.nextPage("§aScroll Up"));
+		assertFalse(guide.nextPage("§aNext Page"));
+		guide.tick("§rHeart of the Mountain", names(top()), true, NOW + 1000);
+		view = guide.view("§rHeart of the Mountain");
+		assertTrue(view.done());
+		assertFalse(view.outline());
+		// contents not in yet: no end counted
+		MenuGuide early = new MenuGuide(PATTERNS);
+		early.start(Menu.HOTM, NOW);
+		early.tick("§rHeart of the Mountain", List.of(), true, NOW + 100);
+		assertEquals(List.of(new MenuGuide.Page(1, false), new MenuGuide.Page(2, false)), early.view("§rHeart of the Mountain").pages());
+	}
+
+	private static List<String> names(JsonObject screen) {
+		List<String> out = new ArrayList<>();
+		for (var s : screen.getAsJsonArray("slots")) out.add(s.getAsJsonObject().get("name").getAsString());
+		return out;
 	}
 
 	@Test
@@ -294,6 +444,30 @@ class MenuScanTest {
 		List<String> listing = GearListing.lines(gear, Upgrades.defaults(), NOW);
 		assertTrue(listing.stream().anyMatch(l -> l.startsWith("§eTunnels") && l.contains("loadout spawning")), listing.toString());
 		assertTrue(listing.stream().anyMatch(l -> l.startsWith("§eLoadout spawning§7 just now, crystaline: ")), listing.toString());
+	}
+
+	// 12-14: attributes last, a trees ends inside it, storage drills as slots
+	@Test
+	void attributesAndEndsSaved() {
+		Gear gear = new Gear();
+		feed(gear, "spawning");
+		OwnedTest.feed(gear, OwnedTest.screen("Heart of the Mountain", "2026-12-14"), NOW);
+		OwnedTest.feed(gear, top(), NOW);
+		OwnedTest.feed(gear, OwnedTest.screen("(9/12) Attribute Menu", "2026-12-14"), NOW);
+		OwnedTest.feed(gear, OwnedTest.screen("Ender Chest (2/9)", "2026-12-10"), NOW);
+		JsonObject json = gear.toJson();
+		assertEquals(List.of("version", "slots", "pages", "perks", "active_pet", "marks", "trees", "loadouts", "loadouts_read", "attributes"),
+				List.copyOf(json.keySet()));
+		JsonObject tree = json.getAsJsonObject("trees").getAsJsonObject("crystaline");
+		assertEquals(List.of("shaft", "outside", "perks", "top", "bottom"), List.copyOf(tree.keySet()));
+		assertTrue(json.getAsJsonObject("slots").has("drill.DIVAN_DRILL"));
+		Gear back = Gear.fromJson(json.toString());
+		assertEquals(json, back.toJson());
+		assertEquals(10, back.attribute("Abyssal Miner", NOW).level());
+		assertEquals(10, gear.seenJson("attributes.Abyssal Miner").getAsJsonObject().get("level").getAsInt());
+		List<String> listing = GearListing.lines(gear, Upgrades.defaults(), NOW);
+		assertTrue(listing.stream().anyMatch(l -> l.startsWith("§eDrill§7 in inventory or storage just now: Glacial Divan's Drill")), listing.toString());
+		assertTrue(listing.stream().anyMatch(l -> l.startsWith("§eAttribute Menu§7: pages [9] of 12, ")), listing.toString());
 	}
 
 	// a slice 7 file (the game test seed) loads + saves as it was

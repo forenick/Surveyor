@@ -1,5 +1,8 @@
 package dev.skysurveyor.screen;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.Minecraft;
@@ -16,7 +19,7 @@ import dev.skysurveyor.progression.MenuGuide;
 import dev.skysurveyor.util.Guard;
 import dev.skysurveyor.util.TextUtil;
 
-// the panel next to a menu opened w/ Open + an outline on Next Page (menu-scan-design s4)
+// the panel next to a menu opened w/ Open + an outline on Next Page or hotm's scroll arrow (menu-scan-design s4)
 // draws over the menu only: no slot click, no item move, no key sent
 public final class MenuGuideOverlay {
 	// display choices
@@ -50,8 +53,15 @@ public final class MenuGuideOverlay {
 
 	private static void tick(Minecraft client) {
 		if (GUIDE.menu() == null) return;
-		String title = client.gui.screen() instanceof AbstractContainerScreen<?> c ? TextUtil.toLegacy(c.getTitle()) : null;
-		if (GUIDE.tick(title, client.gui.screen() != null, System.currentTimeMillis()) == MenuGuide.Step.BACK) {
+		String title = null;
+		List<String> names = new ArrayList<>();
+		if (client.gui.screen() instanceof AbstractContainerScreen<?> c) {
+			title = TextUtil.toLegacy(c.getTitle());
+			for (Slot s : c.getMenu().slots) {
+				if (!(s.container instanceof Inventory) && !s.getItem().isEmpty()) names.add(TextUtil.toLegacy(s.getItem().getHoverName()));
+			}
+		}
+		if (GUIDE.tick(title, names, client.gui.screen() != null, System.currentTimeMillis()) == MenuGuide.Step.BACK) {
 			client.gui.setScreen(JournalScreen.onProgression());
 		}
 	}
@@ -69,7 +79,7 @@ public final class MenuGuideOverlay {
 			}
 		}
 		Font font = Minecraft.getInstance().font;
-		java.util.List<String> lines = new java.util.ArrayList<>();
+		List<String> lines = new ArrayList<>();
 		lines.add("§f" + view.name());
 		for (MenuGuide.Page p : view.pages()) lines.add((p.done() ? "§a" : "§7") + "Page " + p.page());
 		if (view.done()) lines.add("§aDone");

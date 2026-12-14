@@ -10,3 +10,6 @@
 - Powder fold on the Progression tab: HOTM perks by what the next level adds / h per 1M powder
 - Menus fold on the Progression tab: when each menu was last read, an Open button and the pages left to turn
 - Loadouts menu counts for your gear, kept per loadout for shafts and tunnels
+- Attribute Menu counts for your mining attributes
+- Drills in your inventory, Ender Chest and backpacks count
+- Heart of the Mountain counts as read once you scrolled to the top

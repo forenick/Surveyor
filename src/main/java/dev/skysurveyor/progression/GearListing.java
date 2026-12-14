@@ -21,6 +21,8 @@ public final class GearListing {
 		out.add("§6[Surveyor] Owned gear");
 		for (Place p : Place.values()) out.add(place(gear, p, now));
 		out.add(menu(gear, now));
+		// 12-14, drills in ur inventory or storage
+		gear.drills(now).values().forEach(d -> out.add("§eDrill§7 in inventory or storage " + Format.ago(now - d.at()) + ": " + d.item().name()));
 		// slice 8, the loadout on per place + each ones set
 		gear.loadouts().forEach((name, l) -> {
 			if (!Gear.fresh(l.at(), now)) return;
@@ -34,6 +36,12 @@ public final class GearListing {
 		out.add("§eHeart of the Mountain§7: " + (perks.isEmpty() ? "not opened" : perks.size() + " perks, " + unlocked(perks) + " unlocked"));
 		Gear.Trees trees = gear.trees(now);
 		if (trees.shaft() != null) out.add("§7  tree in shafts §f" + trees.shaft() + "§7, tunnels §f" + trees.tunnels());
+		long[] ends = gear.hotmEnds(now);
+		out.add("§7  bottom " + (ends[0] > 0 ? Format.ago(now - ends[0]) : "not seen") + ", top " + (ends[1] > 0 ? Format.ago(now - ends[1]) : "not seen"));
+		Map<String, Gear.Attribute> attributes = gear.attributes(now);
+		List<Integer> attrPages = gear.pagesSeen(Gear.ATTRIBUTES, now);
+		out.add("§eAttribute Menu§7: " + (attrPages.isEmpty() ? "not opened"
+				: "pages " + attrPages + " of " + gear.pageCount(Gear.ATTRIBUTES) + ", " + attributes.size() + " attributes"));
 		Owned owned = Owned.of(upgrades, gear);
 		for (Place p : Place.values()) {
 			Map<String, Answer> all = owned.all(p, now);
