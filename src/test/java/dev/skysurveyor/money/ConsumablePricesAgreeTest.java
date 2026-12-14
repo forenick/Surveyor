@@ -14,7 +14,7 @@ import dev.skysurveyor.progression.Upgrades;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
-// the progression tab and the session costs price a consumable from the same parts (progression-design.md 8.2)
+// the progression tab and the session costs price a consumable the same way (progression-design.md 8.2)
 class ConsumablePricesAgreeTest {
 	// made up
 	private static final Map<String, ItemPrice> BOOK = Map.of("CHILLED_PRISTINE_POTATO", new ItemPrice(null, null, 234375.0), "FILET_O_FORTUNE",
@@ -36,11 +36,10 @@ class ConsumablePricesAgreeTest {
 				assertEquals(PriceRules.market(c, true, BOOK::get), ProgressionList.usePrice(u, prices.prices()));
 				continue;
 			}
-			// one item, the id the session costs price
-			assertEquals(List.of(c.priceId()), u.buy().stream().map(Upgrades.Part::id).toList());
-			Double market = PriceRules.market(c, false, BOOK::get);
-			// the npc is cheaper only when it is (filet: brynmor 100k against the bin)
-			assertEquals(Math.min(market, u.shop()), ProgressionList.usePrice(u, prices.prices()));
+			// npc only, no market price (nick 12-14)
+			assertEquals(List.of(), u.buy(), u.id());
+			assertNotNull(u.shop(), u.id());
+			assertEquals(u.shop(), ProgressionList.usePrice(u, prices.prices()));
 		}
 	}
 }

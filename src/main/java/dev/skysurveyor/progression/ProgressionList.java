@@ -223,19 +223,16 @@ public final class ProgressionList {
 		return List.copyOf(out);
 	}
 
-	// the cheaper of the parts and the npc, null = neither has a price
+	// npc price, else the parts (nick 12-14: npc ones have no market price). null = none
 	public static Double usePrice(Upgrades.Use u, Map<String, Double> prices) {
-		Double buy = total(u.buy(), prices, Set.of());
-		if (buy == null) return u.shop();
-		if (u.shop() == null) return buy;
-		return Math.min(buy, u.shop());
+		return u.shop() != null ? u.shop() : total(u.buy(), prices, Set.of());
 	}
 
 	// brewed: the parts. one item or the npc: none
 	private static List<PricePart> useParts(Upgrades.Use u, Input in) {
 		Map<String, Double> prices = in.prices().prices();
 		Double buy = total(u.buy(), prices, Set.of());
-		if (buy == null || u.shop() != null && u.shop() < buy) return List.of();
+		if (buy == null || u.shop() != null) return List.of();
 		Map<String, double[]> counts = new LinkedHashMap<>();
 		add(u.buy(), Set.of(), counts);
 		List<PricePart> out = new ArrayList<>();

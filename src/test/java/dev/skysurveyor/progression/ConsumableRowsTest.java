@@ -82,9 +82,9 @@ class ConsumableRowsTest {
 		UseRow filet = r.use("buff_filet");
 		UseRow potato = r.use("buff_pristine_potato");
 		UseRow cold = r.use("buff_cold_potion");
-		// brynmor's 100k beats the 140.6k bin, the bin beats his 250k potato
+		// brynmor's price, the bin left out (nick 12-14)
 		assertEquals(100_000, filet.valued().price());
-		assertEquals(234_375, potato.valued().price());
+		assertEquals(250_000, potato.valued().price());
 		// brewed: the parts at insta-buy, the session costs' sum
 		assertEquals(1947.9 + 269.4 + 130279.6 + 4099.7, cold.valued().price(), 1e-6);
 		assertEquals(4, cold.parts().size());
@@ -93,7 +93,7 @@ class ConsumableRowsTest {
 		assertEquals(273933.26297556236, filet.net(), 0.5);
 		// shaft side only: less than a pristine points 2.68M / 10 (that one counts the spawn side too)
 		assertEquals(199771.33880581707, potato.valued().gain(), 0.5);
-		assertEquals(-34603.66119418293, potato.net(), 0.5);
+		assertEquals(199771.33880581707 - 250_000, potato.net(), 0.5);
 		// +10 cold res, as whatPointsAreWorthForNick. 51.2 min a potion
 		assertEquals(53146.734168649346, cold.valued().gain(), 0.5);
 		assertEquals(160074.140625, cold.cost(), 0.01);

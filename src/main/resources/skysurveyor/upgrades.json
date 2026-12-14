@@ -8712,18 +8712,13 @@
     "mining_fortune": 20
    },
    "minutes": 60,
-   "buy": [
-    {
-     "item": "FILET_O_FORTUNE"
-    }
-   ],
+   "buy": [],
    "shop": 100000,
    "source": "MEASURED",
    "sources": {
     "stats": "MEASURED: lore 'Grants +20 Mining Fortune.', held item, log 2026-11-08_20-00-11",
     "minutes": "MEASURED: lore 'Duration: 60m', same item",
-    "shop": "MEASURED: Brynmor's Shop 'Cost 100,000 Coins', log 2026-11-28_19-26-29",
-    "buy": "lowest BIN, as the session costs (money/PriceRules.market)"
+    "shop": "MEASURED: Brynmor's Shop 'Cost 100,000 Coins', log 2026-11-28_19-26-29"
    }
   },
   {
@@ -8764,18 +8759,13 @@
     "shaft:pristine": 0.1
    },
    "minutes": 60,
-   "buy": [
-    {
-     "item": "CHILLED_PRISTINE_POTATO"
-    }
-   ],
+   "buy": [],
    "shop": 250000,
    "source": "MEASURED",
    "sources": {
     "stats": "MEASURED: lore 'Grants +0.1 Pristine while in Glacite Mineshafts', held item, log 2026-11-08_20-00-11",
     "minutes": "MEASURED: lore 'Duration: 60m', same item",
-    "shop": "MEASURED: Brynmor's Shop 'Cost 250,000 Coins', log 2026-12-09_15-24-06",
-    "buy": "lowest BIN, as the session costs (money/PriceRules.market)"
+    "shop": "MEASURED: Brynmor's Shop 'Cost 250,000 Coins', log 2026-12-09_15-24-06"
    }
   }
  ],

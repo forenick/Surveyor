@@ -102,7 +102,7 @@ public final class Upgrades {
 	}
 
 	// used up, valued per hour (design 8.2). effect = effects/Consumable id, item null = no skyblock id
-	// buy = parts at the setting, shop = an npcs coins, null = none. the cheaper counts
+	// buy = parts at the setting, shop = an npcs coins, null = none. shop wins
 	public record Use(String id, String name, String effect, String item, Map<String, Double> stats, double minutes, List<Part> buy, Double shop,
 			String source) {
 	}
