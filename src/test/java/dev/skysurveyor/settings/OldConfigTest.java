@@ -404,7 +404,8 @@ class OldConfigTest {
 				    "swapDrillCold": 50,
 				    "cooldownAlert": true,
 				    "cooldownSeconds": 30,
-				    "blockEarlyEntry": false
+				    "blockEarlyEntry": false,
+				    "levelUpAlert": true
 				  },
 				  "sounds": {
 				    "ready": "pling",
@@ -420,7 +421,9 @@ class OldConfigTest {
 				    "swapDrill": "pling",
 				    "swapDrillVolume": 80,
 				    "cooldown": "pling",
-				    "cooldownVolume": 80
+				    "cooldownVolume": 80,
+				    "levelUp": "level_up",
+				    "levelUpVolume": 80
 				  },
 				  "looks": {
 				    "look": "auto",
@@ -685,6 +688,30 @@ class OldConfigTest {
 		assertEquals(40, reloaded.get().mining().cooldownSeconds());
 		JsonObject saved = JsonParser.parseString(Files.readString(file)).getAsJsonObject().getAsJsonObject("mining");
 		assertFalse(saved.has("cooldownAlert"), "only changed keys written");
+	}
+
+	// 0.30.0-alpha.26 file has no skills section or levelUpAlert yet
+	@Test
+	void skillsFromAnOlderFile(@TempDir Path tmp) throws Exception {
+		Path file = tmp.resolve("config.json");
+		Files.copy(Path.of("src/test/resources/old-saves/0.30.0-alpha.26/config.json"), file);
+		ConfigFile config = new ConfigFile(tmp);
+		config.reloadIfChanged();
+		assertNull(config.get().skills().miningXp());
+		assertTrue(config.get().mining().isLevelUpAlert());
+		assertEquals("file:perfect-fart.ogg", config.get().sounds().swapDrill(), "old sounds kept");
+		assertEquals("level_up", config.get().sounds().levelUp());
+		config.save(ConfigSection.SKILLS, config.get().skills(), config.get().skills().withMiningXp(511_049_001L));
+		ConfigFile reloaded = new ConfigFile(tmp);
+		reloaded.reloadIfChanged();
+		assertEquals(511_049_001L, reloaded.get().skills().miningXp());
+		assertEquals(50, reloaded.get().mining().swapDrillCold(), "old keys kept");
+		List<String> keys = List.copyOf(JsonParser.parseString(Files.readString(file)).getAsJsonObject().keySet());
+		assertEquals("skills", keys.getLast(), "new section last");
+		Files.writeString(file, "{\n  \"skills\": {\n    \"miningXp\": -5\n  }\n}");
+		ConfigFile broken = new ConfigFile(tmp);
+		broken.reloadIfChanged();
+		assertNull(broken.get().skills().miningXp());
 	}
 
 	// mining as 0.29.0 wrote it, no swap drill keys yet

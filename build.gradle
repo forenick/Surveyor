@@ -134,6 +134,8 @@ tasks.register('seedGameTestData', Copy) {
 		from('src/gametest/resources/seed') { include 'consumables.jsonl' }
 		// made up 10M sale 1 min after its FAIR_1 vanguard shaft
 		from('src/gametest/resources/seed') { include 'sales.jsonl' }
+		// made up xp in that session, 12-10 log numbers: FAIR_1 + outside
+		from('src/gametest/resources/seed') { include 'xp.jsonl' }
 	}
 	// nicks bazaar prices 11-24, gems + campfire only, for the guide tab
 	if (!reportDir) from('src/gametest/resources/seed') { include 'prices.json' }

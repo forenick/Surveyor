@@ -60,6 +60,7 @@ import dev.skysurveyor.debug.PatternOverrides;
 import dev.skysurveyor.deployable.LiveDeployables;
 import dev.skysurveyor.detection.EventText;
 import dev.skysurveyor.detection.LiveTracker;
+import dev.skysurveyor.detection.Shaft;
 import dev.skysurveyor.detection.ShaftEventWatch;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.effects.Consumable;
@@ -96,6 +97,7 @@ import dev.skysurveyor.screen.QuickMarkScreen;
 import dev.skysurveyor.screen.ReportScreen;
 import dev.skysurveyor.screen.SettingsScreen;
 import dev.skysurveyor.settings.LiveSettings;
+import dev.skysurveyor.skills.LiveSkills;
 import dev.skysurveyor.sound.LiveSounds;
 import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.Guard;
@@ -148,6 +150,7 @@ public class Surveyor implements ClientModInitializer {
 	public static final LivePityStall PITY_STALL = new LivePityStall(TRACKER, () -> SETTINGS.get().mining().isPityAlert(), ALERT_TITLE);
 	public static final LiveRanOut RAN_OUT = new LiveRanOut(EFFECTS, Surveyor::inMines, () -> SETTINGS.get().mining().isEffectAlert(),
 			ALERT_TITLE);
+	public static final LiveSkills SKILLS = new LiveSkills(SETTINGS, ALERT_TITLE);
 	public static final LiveSwapDrill SWAP_DRILL = new LiveSwapDrill(() -> SETTINGS.get().mining().isSwapDrillAlert(),
 			() -> SETTINGS.get().mining().swapDrillCold(), ALERT_TITLE);
 	// name stands the client has, nothing drawn in the world
@@ -225,6 +228,7 @@ public class Surveyor implements ClientModInitializer {
 			MONEY.onPriceStatus(text -> EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.PRICES, text));
 			SETTINGS.start(folder, MONEY::run);
 			MONEY.start(folder, Objects.requireNonNullElse(modVersion(), "dev"));
+			SKILLS.start(folder, MONEY::run);
 			// queued behind the config load
 			MONEY.run(() -> AUTO_RECORD.deleteOld(DataFolder.logs(folder)));
 			MONEY.run(() -> pendingChat = PatternOverrides.load(folder));
@@ -255,6 +259,8 @@ public class Surveyor implements ClientModInitializer {
 			if (before.equals(after)) return;
 			long now = System.currentTimeMillis();
 			for (String change : DebugInfo.changes(LiveSettings.toJson(before), LiveSettings.toJson(after))) {
+				// xp total, not a setting
+				if (change.startsWith("skills.")) continue;
 				EVENT_LOG.add(now, EventLog.Kind.SETTING, change);
 			}
 		}));
@@ -380,6 +386,15 @@ public class Surveyor implements ClientModInitializer {
 		TRACKER.addListener(event -> Guard.run("pity stall event", () -> PITY_STALL.onEvent(event)));
 		TRACKER.onWorldChange(PITY_STALL::onWorldChange);
 		TRACKER.addListener(event -> Guard.run("swap drill event", () -> SWAP_DRILL.onEvent(event)));
+		// mining xp, action bar only
+		TRACKER.addActionBarListener(legacy -> Guard.run("mining xp", () -> {
+			long now = System.currentTimeMillis();
+			Shaft shaft = TRACKER.currentShaft();
+			SKILLS.onActionBar(legacy, now, runningSession(now), shaft == null ? null : shaft.enteredAt());
+		}));
+		LIVE_JOURNAL.addEntryListener(entry -> Guard.run("mining xp shaft", () -> SKILLS.onShaftSaved(entry)));
+		TRACKER.onWorldChange(() -> Guard.run("mining xp world", SKILLS::onWorldChange));
+		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("mining xp tick", SKILLS::onTick));
 		TRACKER.onWorldChange(() -> Guard.run("swap drill world", SWAP_DRILL::onWorldChange));
 		// lobby swap hides any alert title
 		TRACKER.onWorldChange(ALERT_TITLE::clear);

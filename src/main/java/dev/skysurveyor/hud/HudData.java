@@ -40,11 +40,15 @@ import dev.skysurveyor.money.DropList;
 import dev.skysurveyor.money.RareDrops;
 import dev.skysurveyor.money.SessionMoney;
 import dev.skysurveyor.money.Worth;
+import dev.skysurveyor.skills.SkillLevels;
 import dev.skysurveyor.util.Format;
 
 public final class HudData {
 	// mockup numbers, not game data
 	public static final HudData EXAMPLE = example();
+	// example xp, nicks 12-10 logs (replay of 16-12-07, all 4 logs for all-time)
+	static final long EXAMPLE_XP = 1_033_000L;
+	static final long EXAMPLE_XP_PER_HOUR = 1_038_000L;
 
 	private record Key(HudValue value, Range range, String target) {
 	}
@@ -78,6 +82,8 @@ public final class HudData {
 	private boolean pbRead;
 	// withShaft copies tell their source, null = none
 	private HudData readFor;
+	// sessions rate time from money(), null = none yet
+	private Long rateMillis;
 
 	public long now() {
 		return now;
@@ -431,6 +437,7 @@ public final class HudData {
 	public HudData money(Money money) {
 		Worth session = money.session();
 		Worth allTime = money.allTime();
+		rateMillis = session.rateMillis();
 		put(HudValue.COINS, Range.SHAFT, money.shaft());
 		real(HudValue.COINS, Range.SESSION, session.coins());
 		real(HudValue.COINS, Range.ALL_TIME, allTime.coins());
@@ -442,6 +449,22 @@ public final class HudData {
 		put(HudValue.COINS_PER_SHAFT, Range.SESSION, session.perShaft());
 		put(HudValue.COINS_PER_SHAFT, Range.ALL_TIME, allTime.perShaft());
 		return this;
+	}
+
+	// after money(), xp/h uses its rate time. session null = none seen, level null = unknown
+	public HudData miningXp(Long session, long allTime, SkillLevels.Level level) {
+		put(HudValue.MINING_XP, Range.SESSION, session);
+		if (allTime > 0) put(HudValue.MINING_XP, Range.ALL_TIME, allTime);
+		Double perHour = session == null || rateMillis == null ? null : JournalStats.perHour(session, rateMillis);
+		if (perHour != null) put(HudValue.MINING_XP, Range.PER_HOUR, Math.round(perHour));
+		put(HudValue.MINING_LEVEL, level);
+		return put(HudValue.NEXT_LEVEL, nextLevelMillis(level, perHour));
+	}
+
+	// null = no level or no xp/h yet
+	static Long nextLevelMillis(SkillLevels.Level level, Double perHour) {
+		if (level == null || perHour == null || perHour <= 0) return null;
+		return Math.round(level.left() / perHour * 3_600_000);
 	}
 
 	// coins w/o shafts arent an example
@@ -645,6 +668,16 @@ public final class HudData {
 		return put(HudValue.MINECRAFT_VERSION, game.minecraftVersion());
 	}
 
+	// nicks 12-10 numbers, rounded
+	private HudData miningXpExample() {
+		SkillLevels.Level level = SkillLevels.of(511_049_001L);
+		put(HudValue.MINING_XP, Range.SESSION, EXAMPLE_XP);
+		put(HudValue.MINING_XP, Range.PER_HOUR, EXAMPLE_XP_PER_HOUR);
+		put(HudValue.MINING_XP, Range.ALL_TIME, 1_404_000L);
+		put(HudValue.MINING_LEVEL, level);
+		return put(HudValue.NEXT_LEVEL, nextLevelMillis(level, (double) EXAMPLE_XP_PER_HOUR));
+	}
+
 	private void placeholders(Range range) {
 		for (HudValue value : HudValue.values()) {
 			if (!value.hasRange(range)) continue;
@@ -753,6 +786,7 @@ public final class HudData {
 				.consumables(Map.of(Consumable.PRISTINE_POTATO, 2_532_000L, Consumable.FILET_O_FORTUNE, 2_528_000L,
 						Consumable.COLD_RESISTANCE, 1_814_000L, Consumable.FIESTA_FLASK, 712_000L))
 				.deployable(new DeployableTimers.Shown(Deployables.defaults().byName("Will-o'-wisp"), 252_000L, true))
+				.miningXpExample()
 				.put(HudValue.FPS, 144L)
 				.put(HudValue.PING, 42L)
 				.put(HudValue.TPS, 19.9);

@@ -43,9 +43,14 @@ record ConfigSection<T>(String key, Function<Settings, T> get, BiFunction<Settin
 			LooksSettings::repaired);
 	static final ConfigSection<PortalSettings> PORTAL = gson("portal", PortalSettings.class, Settings::portal, Settings::withPortal,
 			PortalSettings::repaired);
+	// whole: only in the file once a total is seen
+	static final ConfigSection<SkillSettings> SKILLS = new ConfigSection<>("skills", Settings::skills, Settings::withSkills, json -> {
+		SkillSettings loaded = ConfigFile.GSON.fromJson(json, SkillSettings.class);
+		return loaded == null ? null : loaded.repaired();
+	}, true);
 	// new ones last
 	static final List<ConfigSection<?>> ALL = List.of(MONEY, JOURNAL, SUMMARY, PERSONAL_BESTS, DEV, ENTRY_TITLE, WAYPOINTS, CALCULATOR, BADGES,
-			MINING, SOUNDS, TITLES, JOURNAL_LAYOUT, LOOKS, PORTAL);
+			MINING, SOUNDS, TITLES, JOURNAL_LAYOUT, LOOKS, PORTAL, SKILLS);
 
 	private static <T> ConfigSection<T> gson(String key, Class<T> type, Function<Settings, T> get, BiFunction<Settings, T, Settings> with,
 			UnaryOperator<T> repaired) {

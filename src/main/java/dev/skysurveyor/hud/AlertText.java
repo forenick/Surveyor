@@ -4,7 +4,7 @@ import java.util.List;
 
 import dev.skysurveyor.settings.SettingsList;
 
-// every alert title's text. & codes, {name} = the ability, effect, deployable, cold or time left. display choices
+// every alert title's text. & codes, {name} = the ability, effect, deployable, cold, time left or level. display choices
 public enum AlertText {
 	READY("ready", SettingsList.READY_ALERT, "", "&a{ability} ready", "", "{ability}"),
 	HOLD("hold", SettingsList.HOLD_BOOST, "", "&6Hold your {ability}", "&7It won't be back before you freeze", "{ability}"),
@@ -15,7 +15,9 @@ public enum AlertText {
 			"{deployable}"),
 	SWAP_DRILL("swap_drill", SettingsList.SWAP_DRILL, "", "&bSwap drill", "&7{cold} Cold", "{cold}"),
 	COOLDOWN_OVER("cooldown_over", SettingsList.COOLDOWN_ALERT, "Over", "&aShaft cooldown over", "", null),
-	COOLDOWN_WAIT("cooldown_wait", SettingsList.COOLDOWN_ALERT, "Wait", "&cWait {time}", "&7Shaft cooldown", "{time}");
+	COOLDOWN_WAIT("cooldown_wait", SettingsList.COOLDOWN_ALERT, "Wait", "&cWait {time}", "&7Shaft cooldown", "{time}"),
+	// games skill colour
+	LEVEL_UP("level_up", SettingsList.LEVEL_UP_ALERT, "", "&3&lMINING {level}", "", "{level}");
 
 	private final String id;
 	private final String setting;

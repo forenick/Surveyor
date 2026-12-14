@@ -85,6 +85,7 @@ public final class Replay {
 	private DeployableReplay deployables;
 	private PortalReplay portals;
 	private CooldownReplay cooldown;
+	private XpReplay xp;
 
 	private Replay(boolean raw, boolean cold) {
 		this.raw = raw;
@@ -144,6 +145,7 @@ public final class Replay {
 		deployables = new DeployableReplay(records, this::line);
 		portals = new PortalReplay(this::line);
 		cooldown = new CooldownReplay(this::line, portals::ownUp);
+		xp = new XpReplay(this::line);
 		feed = new Feed(RecordingReplay.patterns(records), this::onEvent, new Printer());
 		// every drop = used, so flaskMillis isnt in the live check
 		feed.flask(() -> {
@@ -164,7 +166,10 @@ public final class Replay {
 				if (tracker.inMiningArea() || tracker.current() != null) ability.onHit(now);
 				deployables.onHit(record, now, tracker.inMiningArea());
 			}
+			if (type.equals("actionbar")) xp.onBar(record.get("legacy").getAsString(), now, run, tracker.current());
+			xp.onTick(now);
 			if (type.equals("world_change")) {
+				xp.onWorldChange(now);
 				ability.onWorldChange(now);
 				// lobby swap hides the title
 				ranOutAt = Long.MIN_VALUE;
@@ -183,6 +188,7 @@ public final class Replay {
 		}
 		flushPristine();
 		printMiningTotals();
+		xp.print(run, now);
 		System.out.println();
 		printLiveCheck(RecordingReplay.liveCheck(records), RecordingReplay.entryCheck(records, feed.entries()));
 		long thrown = Guard.errorCount() - errors;
@@ -199,6 +205,7 @@ public final class Replay {
 		@Override
 		public void onShaft(JournalEntry entry) {
 			printEntry(entry);
+			xp.onShaftSaved(entry, now);
 		}
 
 		@Override

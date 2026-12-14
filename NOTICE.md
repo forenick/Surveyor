@@ -4,7 +4,7 @@ Surveyor is licensed under the GNU Lesser General Public License v3.0 only (`LIC
 
 ## NotEnoughUpdates-REPO
 
-`src/main/resources/skysurveyor/skyblock_items.txt` (item names, SkyBlock IDs and Hypixel model names) is made from [NotEnoughUpdates-REPO](https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO), licensed under the MIT License:
+`src/main/resources/skysurveyor/skyblock_items.txt` (item names, SkyBlock IDs and Hypixel model names) and `src/main/resources/skysurveyor/skill_levels.txt` (XP per skill level up to 60, from `constants/leveling.json`) are made from [NotEnoughUpdates-REPO](https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO), licensed under the MIT License:
 
 ```
 MIT License
@@ -29,3 +29,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## SkyHanni
+
+Mining levels past 60 follow the overflow rule in SkyHanni's `SkillUtil.calculateSkillLevel` ([hannibal002/SkyHanni](https://github.com/hannibal002/SkyHanni), LGPL-2.1). No SkyHanni code is included.

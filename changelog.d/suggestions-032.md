@@ -4,3 +4,5 @@
 - Vanguard sales: coins from trades a few minutes after a Vanguard shaft count as session coins
 - Shaft cooldown: a timer till you can enter a new shaft, on the HUD, the portal label and the Glacite Mineshaft menu, with a title when it's over
 - Block early entry: Enter Mineshaft does nothing while the shaft cooldown runs (off by default)
+- Mining XP on the HUD: XP / h, session XP, Mining level past 60 and time to the next level
+- Title for each Mining level past 60, Mining XP on the Stats tab

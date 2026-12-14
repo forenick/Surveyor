@@ -60,6 +60,8 @@ import dev.skysurveyor.detection.CorpseLoot;
 import dev.skysurveyor.detection.ItemCount;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.hud.EditHudScreen;
+import dev.skysurveyor.hud.HudFormat;
+import dev.skysurveyor.hud.HudValue;
 import dev.skysurveyor.journal.Archived;
 import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.CorpseCounts;
@@ -103,6 +105,8 @@ import dev.skysurveyor.settings.JournalSettings.ChartType;
 import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.settings.Setting;
 import dev.skysurveyor.settings.SettingsList;
+import dev.skysurveyor.skills.SkillLevels;
+import dev.skysurveyor.skills.XpRoad;
 import dev.skysurveyor.util.Format;
 import dev.skysurveyor.util.TextUtil;
 
@@ -1478,7 +1482,10 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		detail.child(keyValue("Entered", "§f" + time(entry.enteredAt())));
 		detail.child(keyValue("Exit", "§f" + SummaryText.exitName(entry.exitReason())));
 		detail.child(keyValue("Spawned in", entry.searchMillis() == null ? "§8not timed" : spawn(entry.searchMillis())));
-		detail.child(keyValue("Inside", "§f" + Format.duration(entry.durationMillis())));
+		FlowLayout inside = keyValue("Inside", "§f" + Format.duration(entry.durationMillis()));
+		Long shaftXp = Surveyor.SKILLS.shaft(entry.enteredAt());
+		if (shaftXp != null) applyTooltip(inside, List.of(Component.literal("§7Mining XP §3+" + Format.number(shaftXp))));
+		detail.child(inside);
 		if (!entry.mayhemBuffs().isEmpty()) detail.child(keyValue("Mayhem", "§e" + String.join(", ", entry.mayhemBuffs())));
 		detail.child(keyValue("Powder", "§b" + Format.number(JournalStats.powder(entry))));
 		if (entry.corpsePowder() > 0 && entry.exitPowder() > 0) {
@@ -2349,6 +2356,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		totals.child(coinsTotal(money, moneyData, beforeOutside(rangeSessions)));
 		if (money.total() != null) totals.child(perHourRow(moneyData));
 		totals.child(keyValue("Powder", "§b" + Format.number(stats.powder())));
+		miningXpRows(rangeSessions).forEach(totals::child);
 		List<JournalEntry> mined = rangeEntries.stream().filter(Learner::mined).toList();
 		FlowLayout shafts = keyValue("Shafts", "§f" + stats.shafts() + "§7, " + mined.size() + " mined");
 		applyTooltip(shafts, List.of(Component.literal("§fShafts §7" + stats.shafts()),
@@ -3057,6 +3065,43 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 				Component.literal("§7Without breaks: §f" + Format.duration(rateMillis)),
 				Component.literal("§8After " + minutes(seenBreakAfter) + " without mining, or while paused, time stops counting per hour")));
 		return component;
+	}
+
+	// xp surveyor saw in the range + the next round levels at its xp/h
+	private static List<FlowLayout> miningXpRows(List<SessionSummary> range) {
+		long xp = 0;
+		long millis = 0;
+		for (SessionSummary session : range) {
+			Long gained = Surveyor.SKILLS.session(session.id());
+			if (gained == null) continue;
+			xp += gained;
+			millis += session.rateMillis();
+		}
+		SkillLevels.Level level = Surveyor.SKILLS.level();
+		List<FlowLayout> rows = new ArrayList<>();
+		if (xp == 0 && level == null) return rows;
+		Double perHour = xp == 0 ? null : JournalStats.perHour(xp, millis);
+		FlowLayout total = keyValue("Mining XP", xp == 0 ? "§8-" : "§3" + shortNumber(xp) + (perHour == null ? "" : " §7" + shortNumber(perHour) + " / h"));
+		List<Component> tip = new ArrayList<>();
+		tip.add(Component.literal("§fMining XP §7" + Format.number(xp)));
+		tip.add(Component.literal("§7From your action bar, only what Surveyor saw"));
+		if (level != null) tip.add(Component.literal("§7Level §f" + level.level() + " §8" + shortNumber(level.done()) + " of " + shortNumber(level.need())));
+		applyTooltip(total, tip);
+		rows.add(total);
+		for (XpRoad.Step step : XpRoad.of(level, perHour, 2)) {
+			rows.add(keyValue("", "§8Lvl " + step.level() + " in " + shortNumber(step.xp()) + (step.millis() == null ? "" : ", " + hours(step.millis()))));
+		}
+		return rows;
+	}
+
+	// 257.6M, like the hud
+	private static String shortNumber(double value) {
+		return HudFormat.format(HudValue.Kind.INTEGER, 1, Math.round(value));
+	}
+
+	// display choice, whole hours past 1
+	private static String hours(long millis) {
+		return millis < 3_600_000 ? Format.duration(millis) : Math.round(millis / 3_600_000.0) + "h";
 	}
 
 	private static FlowLayout keyValue(String key, String value) {

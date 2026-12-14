@@ -103,6 +103,7 @@ public final class SettingsList {
 	public static final String DEPLOYABLE_ALERT = "Deployable alert";
 	public static final String COOLDOWN_ALERT = "Shaft cooldown";
 	public static final String BLOCK_EARLY_ENTRY = "Block early entry";
+	public static final String LEVEL_UP_ALERT = "Mining level up";
 	public static final String ENTRY_TITLE = "Entry title";
 	// Edit on its row opens EntryTitleScreen
 	public static final String ENTRY_TITLE_PANEL = "entryTitle";
@@ -262,6 +263,10 @@ public final class SettingsList {
 							new Toggle(BLOCK_EARLY_ENTRY, "Enter Mineshaft does nothing while the cooldown runs.",
 									"Enter Mineshaft does nothing while the cooldown runs.",
 									s -> s.mining().isBlockEarlyEntry(), (s, v) -> s.withMining(s.mining().withBlockEarlyEntry(v))))),
+					new Section("Mining XP", List.of(
+							new Toggle(LEVEL_UP_ALERT, "A title and sound for each Mining level past 60.",
+									"A title and sound for each Mining level past 60.",
+									s -> s.mining().isLevelUpAlert(), (s, v) -> s.withMining(s.mining().withLevelUpAlert(v))))),
 					new Section("Cold", List.of(
 							new Toggle(SWAP_DRILL, "A title to swap drills when your Cold reaches this.",
 									"A title to swap drills when your Cold reaches this.",
@@ -388,7 +393,7 @@ public final class SettingsList {
 	}
 
 	public enum Preview {
-		TOAST, TITLE, WAYPOINT, CORPSE, PITY, EFFECT, DEPLOYABLE, HOLD, SWAP, READY, LOOKS, PORTAL, COOLDOWN
+		TOAST, TITLE, WAYPOINT, CORPSE, PITY, EFFECT, DEPLOYABLE, HOLD, SWAP, READY, LOOKS, PORTAL, COOLDOWN, LEVEL_UP
 	}
 
 	// listed ones only, pbs stay. game logs too, else the next start deletes the ones u kept
@@ -441,6 +446,7 @@ public final class SettingsList {
 			case COOLDOWN_ALERT -> "An early Enter click wastes your portal. The game doesn't say how long it is, 30s is a guess. "
 					+ "Titles only come with your portal up.";
 			case BLOCK_EARLY_ENTRY -> "Only that button in the Glacite Mineshaft menu. Close and Esc still work.";
+			case LEVEL_UP_ALERT -> "Levels past 60 follow SkyHanni's overflow rule. The game shows its own title up to 60.";
 			case "Pause at Base Camp spawn" -> "/sv session pause pauses anywhere.";
 			case "Break after" -> "Counts for sessions from this version on.";
 			case "New session after" -> "Sessions you already have stay as they are.";
@@ -475,6 +481,7 @@ public final class SettingsList {
 			case EFFECT_ALERT -> Preview.EFFECT;
 			case DEPLOYABLE_ALERT -> Preview.DEPLOYABLE;
 			case COOLDOWN_ALERT -> Preview.COOLDOWN;
+			case LEVEL_UP_ALERT -> Preview.LEVEL_UP;
 			case "Christmas look", "Style", "Colour", "Falling snow", "Snowman moves", "Opacity", "HUD boxes", "Scoreboard" -> Preview.LOOKS;
 			default -> null;
 		};
