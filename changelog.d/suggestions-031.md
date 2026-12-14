@@ -2,3 +2,4 @@
 - Alert titles and the entry title can be moved and sized in Edit HUD
 - Per item prices: pick Insta-sell, Sell offer, NPC or Best per part or per drop
 - Drops can be left out of coins, like Glossy Gemstones as Ironman
+- Fiesta Flask and Mining Fiesta marks on Overview sessions that had them, with their shafts in the hover

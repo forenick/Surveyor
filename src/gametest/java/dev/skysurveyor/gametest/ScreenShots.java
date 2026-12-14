@@ -173,6 +173,7 @@ public class ScreenShots implements FabricClientGameTest {
 					context.setScreen(JournalScreen::new);
 					context.waitTicks(20);
 					context.takeScreenshot("journal-scale" + scale);
+					flaskShot(context, scale);
 
 					// session w/ the most shafts
 					if (biggest == null) biggest = clock(biggestSession(context).start());
@@ -1102,6 +1103,19 @@ public class ScreenShots implements FabricClientGameTest {
 	}
 
 	// edit mode on the overview. ends on the default layout, panel closed
+	// seeded fiesta + flask in nov 19 (build.gradle), session starts 19:03. first 19:03 on the list
+	private static void flaskShot(ClientGameTestContext context, int scale) {
+		if (!has(context, label("19:03"))) {
+			skip("overview-flask (no 19:03 row)");
+			return;
+		}
+		hover(context, sibling(label("19:03"), 1), "fiesta mark");
+		shot(context, "overview-fiesta-scale" + scale);
+		hover(context, sibling(label("19:03"), 2), "flask mark");
+		shot(context, "overview-flask-scale" + scale);
+		parkCursor(context);
+	}
+
 	private static void overviewShots(ClientGameTestContext context, int scale, String session) {
 		// a pick gives way to the layout: one panel on the right
 		// below the fold at scale 3 + 4
