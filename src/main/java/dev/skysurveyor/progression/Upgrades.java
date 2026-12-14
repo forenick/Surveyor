@@ -151,8 +151,11 @@ public final class Upgrades {
 	private final List<Use> uses;
 	private final List<Perk> perks;
 	private final List<LeftOut> perksLeftOut;
+	private final List<Rules.Rule> rules;
 
-	private Upgrades(Game game, List<Upgrade> list, List<LeftOut> leftOut, List<Use> uses, List<Perk> perks, List<LeftOut> perksLeftOut) {
+	private Upgrades(Game game, List<Upgrade> list, List<LeftOut> leftOut, List<Use> uses, List<Perk> perks, List<LeftOut> perksLeftOut,
+			List<Rules.Rule> rules) {
+		this.rules = List.copyOf(rules);
 		this.game = game;
 		this.list = List.copyOf(list);
 		this.leftOut = List.copyOf(leftOut);
@@ -207,9 +210,26 @@ public final class Upgrades {
 		return perksLeftOut;
 	}
 
+	// stat rules that hang on a total (rework design s2)
+	public List<Rules.Rule> rules() {
+		return rules;
+	}
+
+	// null = no such rule
+	public Rules.Rule rule(String id) {
+		for (Rules.Rule r : rules) {
+			if (r.id().equals(id)) return r;
+		}
+		return null;
+	}
+
 	public static Upgrades parse(String json) {
 		JsonObject root = JsonParser.parseString(json).getAsJsonObject();
-		known(root, "_readme", "numbers", "upgrades", "left_out", "consumables", "perks", "perks_left_out");
+		known(root, "_readme", "numbers", "upgrades", "left_out", "consumables", "perks", "perks_left_out", "rules");
+		List<Rules.Rule> rules = new ArrayList<>();
+		if (root.has("rules")) {
+			for (JsonElement e : root.getAsJsonArray("rules")) rules.add(rule(e.getAsJsonObject()));
+		}
 		Game game = game(root.getAsJsonObject("numbers"));
 		List<Upgrade> list = new ArrayList<>();
 		for (JsonElement e : root.getAsJsonArray("upgrades")) list.add(upgrade(e.getAsJsonObject()));
@@ -235,7 +255,39 @@ public final class Upgrades {
 				perksLeft.add(new LeftOut(o.get("id").getAsString(), o.get("why").getAsString()));
 			}
 		}
-		return new Upgrades(game, list, left, uses, perks, perksLeft);
+		Upgrades out = new Upgrades(game, list, left, uses, perks, perksLeft, rules);
+		// a level stat w/o its rule would be worth nothing w/o a word
+		for (Upgrade u : list) {
+			for (Tier t : u.tiers()) {
+				for (String key : t.stats().keySet()) {
+					if (key.startsWith(Rules.LEVEL) && out.rule(key.substring(Rules.LEVEL.length())) == null) {
+						throw new IllegalArgumentException("upgrades.json " + u.id() + ": no rule for " + key);
+					}
+				}
+			}
+		}
+		return out;
+	}
+
+	private static Rules.Rule rule(JsonObject o) {
+		known(o, "id", "name", "of", "per", "gives", "whole", "source", "why");
+		String id = o.get("id").getAsString();
+		try {
+			JsonArray a = o.getAsJsonArray("per");
+			double[] per = new double[a.size()];
+			for (int i = 0; i < per.length; i++) {
+				per[i] = a.get(i).getAsDouble();
+				if (!(per[i] > 0)) throw new IllegalArgumentException("per must be above 0");
+			}
+			if (per.length == 0) throw new IllegalArgumentException("no per");
+			String of = o.get("of").getAsString();
+			if (!STATS.contains(of)) throw new IllegalArgumentException("unknown stat " + of);
+			Map<String, Double> gives = stats(o.getAsJsonObject("gives"));
+			if (gives.isEmpty()) throw new IllegalArgumentException("gives nothing");
+			return new Rules.Rule(id, o.get("name").getAsString(), of, per, gives, flag(o, "whole"), o.get("source").getAsString());
+		} catch (RuntimeException e) {
+			throw new IllegalArgumentException("upgrades.json rule " + id + ": " + e.getMessage(), e);
+		}
 	}
 
 	private static Perk perk(JsonObject o) {
@@ -407,8 +459,9 @@ public final class Upgrades {
 		return Collections.unmodifiableMap(out);
 	}
 
+	// rule:<id> = a rules level, checked against the rules once the file is read
 	public static boolean knownStat(String key) {
-		return STATS.contains(name(key));
+		return key.startsWith(Rules.LEVEL) || STATS.contains(name(key));
 	}
 
 	// shaft:mining_fortune -> mining_fortune

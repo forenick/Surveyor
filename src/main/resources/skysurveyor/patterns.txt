@@ -19,6 +19,8 @@ tab.mineshaft_area     ^Area: Mineshaft$
 tab.mining_area        ^Area: Dwarven Mines$
 # any area, the Checks only ask if the line is there
 tab.area               ^Area: (?<area>.+)$
+# stats widget, an icon char b4 the number (rec 2026-12-02_21-08-45). not the effects line "Cold Resistance IV: 13m"
+tab.stat_cold_resistance  ^ ?Cold Resistance: \p{Co}?(?<value>[\d,]+)$
 
 exit.bye               ^BYE! You got a \+(?<powder>[\d,]+) Glacite Powder bonus for leaving a Mineshaft before you died!$
 exit.warp              ^Warping\.\.\.$

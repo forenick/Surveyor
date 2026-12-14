@@ -93,6 +93,12 @@ class TunnelReplayTest {
 		assertNull(t.coldTunnel());
 		assertNull(t.boost());
 		assertNull(t.gemsPerBlock());
+		// rework: cold resistance at each block, tab list stats widget
+		// 118 = b4 the last cut loose kills, 138 = a potion on
+		assertEquals(Map.of(118, 54, 128, 1_187), mined.get(0).mining().coldRes());
+		assertEquals(Map.of(118, 4, 128, 1_157), mined.get(1).mining().coldRes());
+		assertEquals(Map.of(128, 7, 138, 1_194), mined.get(2).mining().coldRes());
+		assertEquals(Map.of(118, 58L, 128, 2_351L, 138, 1_194L), t.coldRes());
 	}
 
 	@Test

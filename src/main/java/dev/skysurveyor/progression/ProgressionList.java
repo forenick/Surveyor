@@ -297,7 +297,7 @@ public final class ProgressionList {
 		List<PricePart> parts = parts(u, best, have, in);
 		boolean from = parts.stream().anyMatch(p -> p.id() != null && in.prices().from().contains(p.id())) || from(u, best, in.prices());
 		return new Row(u, best, name(tier), where(u, name(tier)), icon, iconName(in.names(), icon, name(tier)), icon == null ? null : in.rarities().apply(icon), v, parts, from,
-				changes(in.player(), bestStep), why(u, bestStep), null, marked);
+				changes(in.player(), bestStep), why(u, bestStep, in.player().rules()), null, marked);
 	}
 
 	private static boolean from(Upgrade u, int tier, UpgradePrices prices) {
@@ -408,11 +408,12 @@ public final class ProgressionList {
 	}
 
 	// design s10: a ? on a guess, an assumed rule or a gain that hangs on how u play
-	static String why(Upgrade u, Map<String, Double> step) {
+	static String why(Upgrade u, Map<String, Double> step, Rules.State rules) {
 		if (u.source().equals("GUESS") || u.source().equals("MEMORY")) return "Rests on a guessed number";
 		if (u.swap()) return "Assumes you swap drills";
 		if (!u.partly().isEmpty()) return "Some of its stats aren't counted";
-		return why(step);
+		if (Rules.guessed(step, rules)) return "Cold Resistance worked back from your Freeze after";
+		return why(Rules.expand(step, rules));
 	}
 
 	static String why(Map<String, Double> step) {
@@ -496,6 +497,21 @@ public final class ProgressionList {
 		}
 		int level = game.start().boostLevel() - game.boostItems() + (int) Math.round(own);
 		return Math.clamp(level, 1, game.boostX().length);
+	}
+
+	// rule id -> the level ur gear gives it (a tier carries it as rule:<id>)
+	public static Map<String, Integer> ruleLevels(Upgrades all, Map<String, Owned.Answer> shaft) {
+		Map<String, Integer> out = new LinkedHashMap<>();
+		for (Upgrade u : all.list()) {
+			Owned.Answer a = shaft.get(u.id());
+			if (a == null || a.state() != Owned.State.HAS) continue;
+			Have have = a.have();
+			Map<String, Double> stats = have.stats() != null ? have.stats() : have.tier() >= 0 ? u.stats(have.tier(), have.rarity()) : Map.of();
+			stats.forEach((key, x) -> {
+				if (key.startsWith(Rules.LEVEL)) out.merge(key.substring(Rules.LEVEL.length()), (int) Math.round(x), Integer::sum);
+			});
+		}
+		return out;
 	}
 
 	public static String iconOf(String id) {

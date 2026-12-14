@@ -77,6 +77,10 @@ class ProgressionTest {
 		return new Valued.Player(mid(), midContext(), PRICES, GAME, DATA);
 	}
 
+	static Valued.Player midPlayer(Rules.State rules) {
+		return new Valued.Player(mid(), midContext(), PRICES, GAME, DATA, rules);
+	}
+
 	// research/19 player as progression.py check() builds it on 12-10. three_questions reads the journal as it is,
 	// so these move w/ it; pinned here
 	static YourNumbers r19() {
@@ -386,8 +390,10 @@ class ProgressionTest {
 	void upgradesJsonLoads() {
 		// upgrades_build.py on 12-12, w/ kokito's 5 included pages: 105 in, 32 left out
 		// slice 6: the 2 century cakes in (never used up), 3 consumables in their own list, god potion + mason jar left out
-		assertEquals(107, UPGRADES.list().size());
-		assertEquals(27, UPGRADES.leftOut().size());
+		// rework 12-14: freezing spread in, its step rule in rules
+		assertEquals(108, UPGRADES.list().size());
+		assertEquals(26, UPGRADES.leftOut().size());
+		assertEquals(1, UPGRADES.rules().size());
 		assertEquals(3, UPGRADES.uses().size());
 		assertNull(UPGRADES.get("glacite_golem_pet"), "no golem row (design s13)");
 		assertNotNull(UPGRADES.get("buff_corpse_cake"));

@@ -8590,6 +8590,148 @@
    "steps": true,
    "source": "KOKITO",
    "note": "Killing a Glacial mob in a Mineshaft: +0.5 Cold Resistance per level, up to 10 kills, until you leave (+5 per level, +25 at V). Counted as there from the start (the mobs are cleared first)."
+  },
+  {
+   "id": "attr_freezing_spread",
+   "name": "Freezing Spread (Littlefoot shard)",
+   "group": "Attribute",
+   "on": {
+    "typed": "level",
+    "path": "attributes.stacks.freezing_spread"
+   },
+   "tiers": [
+    {
+     "level": 1,
+     "name": "Freezing Spread (Littlefoot shard) I",
+     "stats": {
+      "rule:freezing_spread": 1
+     },
+     "buy": [
+      {
+       "bazaar": "SHARD_LITTLEFOOT"
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "name": "Freezing Spread (Littlefoot shard) II",
+     "stats": {
+      "rule:freezing_spread": 2
+     },
+     "buy": [
+      {
+       "bazaar": "SHARD_LITTLEFOOT"
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "name": "Freezing Spread (Littlefoot shard) III",
+     "stats": {
+      "rule:freezing_spread": 3
+     },
+     "buy": [
+      {
+       "bazaar": "SHARD_LITTLEFOOT",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "name": "Freezing Spread (Littlefoot shard) IV",
+     "stats": {
+      "rule:freezing_spread": 4
+     },
+     "buy": [
+      {
+       "bazaar": "SHARD_LITTLEFOOT",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "level": 5,
+     "name": "Freezing Spread (Littlefoot shard) V",
+     "stats": {
+      "rule:freezing_spread": 5
+     },
+     "buy": [
+      {
+       "bazaar": "SHARD_LITTLEFOOT",
+       "count": 3
+      }
+     ]
+    },
+    {
+     "level": 6,
+     "name": "Freezing Spread (Littlefoot shard) VI",
+     "stats": {
+      "rule:freezing_spread": 6
+     },
+     "buy": [
+      {
+       "bazaar": "SHARD_LITTLEFOOT",
+       "count": 3
+      }
+     ]
+    },
+    {
+     "level": 7,
+     "name": "Freezing Spread (Littlefoot shard) VII",
+     "stats": {
+      "rule:freezing_spread": 7
+     },
+     "buy": [
+      {
+       "bazaar": "SHARD_LITTLEFOOT",
+       "count": 4
+      }
+     ]
+    },
+    {
+     "level": 8,
+     "name": "Freezing Spread (Littlefoot shard) VIII",
+     "stats": {
+      "rule:freezing_spread": 8
+     },
+     "buy": [
+      {
+       "bazaar": "SHARD_LITTLEFOOT",
+       "count": 4
+      }
+     ]
+    },
+    {
+     "level": 9,
+     "name": "Freezing Spread (Littlefoot shard) IX",
+     "stats": {
+      "rule:freezing_spread": 9
+     },
+     "buy": [
+      {
+       "bazaar": "SHARD_LITTLEFOOT",
+       "count": 5
+      }
+     ]
+    },
+    {
+     "level": 10,
+     "name": "Freezing Spread (Littlefoot shard) X",
+     "stats": {
+      "rule:freezing_spread": 10
+     },
+     "buy": [
+      {
+       "bazaar": "SHARD_LITTLEFOOT",
+       "count": 7
+      }
+     ]
+    }
+   ],
+   "steps": true,
+   "source": "WIKI",
+   "note": "Littlefoot shards (Epic): +0.5 Gemstone Spread for every 29 Cold Resistance at level I, every 20 at X, in Glacite Mineshafts."
   }
  ],
  "left_out": [
@@ -8680,10 +8822,6 @@
   {
    "id": "glacite_golem_pet",
    "why": "the Golem itself is not in v1, everyone mines w/ a Lvl 100 one (design s13); its +1 Pristine per corpse is the calculator's per_corpse"
-  },
-  {
-   "id": "attr_freezing_spread",
-   "why": "only stats w/o a rule (gemstone_spread_per_20_cold_resistance)"
   },
   {
    "id": "extra_abiphone",
@@ -9003,6 +9141,31 @@
   {
    "id": "core_of_the_mountain",
    "why": "levels cost tokens and powder, the file has only the total"
+  }
+ ],
+ "rules": [
+  {
+   "id": "freezing_spread",
+   "name": "Freezing Spread",
+   "of": "cold_resistance",
+   "per": [
+    29,
+    28,
+    27,
+    26,
+    25,
+    24,
+    23,
+    22,
+    21,
+    20
+   ],
+   "gives": {
+    "shaft:gemstone_spread": 0.5
+   },
+   "whole": true,
+   "source": "LORE",
+   "why": "Level X lore, Nick's Attribute Menu (game log 2026-12-14_10-09-31): 'Grants +0.5 Gemstone Spread for every +20 Cold Resistance you have while in the Glacite Mineshafts.' Every 29 at level I, one less a level (Kokito's statsTextByLevel: WIKI + his screenshot). Whole steps: the lore's 'for every', and Kokito's readme says he smooths what the game counts in steps."
   }
  ]
 }

@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import java.util.function.ToLongFunction;
+import java.util.regex.Matcher;
 
 import com.google.gson.JsonObject;
 
@@ -108,6 +109,17 @@ public final class JournalRun {
 	// after the trackers poll
 	public void onTabList(List<String> lines, long now) {
 		fiesta.onTabList(now, lines);
+		meter.onColdResistance(coldResistance(lines));
+	}
+
+	// the stats widgets line, -1 = not shown (the player picks the stats per island)
+	static int coldResistance(List<String> lines) {
+		TextPatterns patterns = TextPatterns.defaults();
+		for (String line : lines) {
+			Matcher m = patterns.match("tab.stat_cold_resistance", TextPatterns.clean(line));
+			if (m != null) return (int) TextPatterns.number(m.group("value"));
+		}
+		return -1;
 	}
 
 	// any thread, fiesta syncs

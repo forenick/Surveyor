@@ -302,7 +302,7 @@ class ProgressionListTest {
 		assertEquals("§c-190k", ProgressionText.gain(-190_000));
 		assertEquals("§5+2 Pristine", ProgressionText.stat("pristine", 2));
 		assertEquals("§a-4% Ability cooldown", ProgressionText.stat("cooldown_reduction", 4));
-		Valued none = new Valued(1000, null, null, null, Map.of(), List.of());
+		Valued none = new Valued(1000, null, null, null, Map.of(), List.of(), Map.of());
 		assertEquals(ProgressionText.NONE, ProgressionText.perMillion(none));
 		assertEquals(ProgressionText.NONE, ProgressionText.payback(none));
 		assertEquals(ProgressionText.NONE, ProgressionText.priceText(null));

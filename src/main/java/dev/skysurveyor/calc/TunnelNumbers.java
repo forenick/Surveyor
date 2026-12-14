@@ -7,6 +7,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.regex.Matcher;
 
 import dev.skysurveyor.calc.Fiesta.State;
@@ -25,9 +26,14 @@ import dev.skysurveyor.mining.MiningStats;
 // gemsPerBlock = rough b4 pristine per gem block while spawning, at the fiesta state now
 // boost = share of the spawn timers time w/ mining speed boost on. ability = last used while spawning
 // shafts, spawns, blocks = what its from
+// coldRes = own blocks per tab list cold resistance in those mined shafts, empty = not in the widget (rework design s2)
 public record TunnelNumbers(Double coldShaft, Double coldTunnel, Double gemsPerBlock, Double boost, String ability, int shafts, int spawns,
-		int blocks) {
+		int blocks, Map<Integer, Long> coldRes) {
 	public static final TunnelNumbers NONE = new TunnelNumbers(null, null, null, null, null, 0, 0, 0);
+
+	public TunnelNumbers(Double coldShaft, Double coldTunnel, Double gemsPerBlock, Double boost, String ability, int shafts, int spawns, int blocks) {
+		this(coldShaft, coldTunnel, gemsPerBlock, boost, ability, shafts, spawns, blocks, Map.of());
+	}
 	// display choice, like the calculators spawn numbers
 	static final int MIN_SPAWNS = Learner.MIN_SPAWNS;
 
@@ -55,8 +61,10 @@ public record TunnelNumbers(Double coldShaft, Double coldTunnel, Double gemsPerB
 		double coldSum = 0;
 		long coldBlocks = 0;
 		int shafts = 0;
+		Map<Integer, Long> coldRes = new TreeMap<>();
 		for (JournalEntry entry : mined) {
 			MiningStats mining = entry.mining();
+			if (mining.coldRes() != null) mining.coldRes().forEach((value, blocks) -> coldRes.merge(value, (long) blocks, Long::sum));
 			if (mining.cold() == null || mining.blocks() <= 0) continue;
 			// per block, a long shaft says more
 			coldSum += mining.cold() * mining.blocks();
@@ -113,7 +121,7 @@ public record TunnelNumbers(Double coldShaft, Double coldTunnel, Double gemsPerB
 		boolean enough = spawns.size() >= MIN_SPAWNS;
 		return new TunnelNumbers(coldBlocks > 0 ? coldSum / coldBlocks : null, enough && tunnelBlocks > 0 ? tunnelCold / tunnelBlocks : null,
 				gemsPerBlock(all, byState, in.state(), data), enough && minedMillis > 0 ? (double) boostMillis / minedMillis : null,
-				enough ? ability : null, shafts, spawns.size(), (int) Math.min(Integer.MAX_VALUE, tunnelBlocks));
+				enough ? ability : null, shafts, spawns.size(), (int) Math.min(Integer.MAX_VALUE, tunnelBlocks), Collections.unmodifiableMap(coldRes));
 	}
 
 	// by identity, a records hash walks every list in it

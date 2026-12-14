@@ -13,3 +13,5 @@
 - Attribute Menu counts for your mining attributes
 - Drills in your inventory, Ender Chest and backpacks count
 - Heart of the Mountain counts as read once you scrolled to the top
+- Freezing Spread counts on the Progression tab: Cold Resistance is worth more when it reaches the next full step
+- Cold Resistance in shafts is read from the tab list Stats widget

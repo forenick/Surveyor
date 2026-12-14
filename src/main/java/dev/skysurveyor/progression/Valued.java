@@ -18,7 +18,9 @@ import dev.skysurveyor.progression.Upgrades.Upgrade;
 // what an upgrade adds for u (progression-design.md s2): gain = leaving w/ it - leaving now, coins/h
 // perMillion = gain per 1M spent (the sort), payback = hours of shafting. null = no price
 // step = the stats it adds on top of what u have. parts = each stat alone
-public record Valued(double gain, Double price, Double perMillion, Double payback, Map<String, Double> step, List<StatPart> parts) {
+// derived = what the step rules add on top (freezing spread), in the gain already
+public record Valued(double gain, Double price, Double perMillion, Double payback, Map<String, Double> step, List<StatPart> parts,
+		Map<String, Double> derived) {
 	// points = shaft side, tunnel side if only there. pointPrice = price x its share of the parts / points, null = no price or no gain
 	public record StatPart(String stat, double points, double gain, Double pointPrice) {
 	}
@@ -41,8 +43,14 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 		private final Upgrades.Game game;
 		private final GameData data;
 		private final double leaving;
+		private final Rules.State rules;
 
 		public Player(YourNumbers numbers, StatMap.Context context, Map<String, Double> gemPrices, Upgrades.Game game, GameData data) {
+			this(numbers, context, gemPrices, game, data, Rules.State.NONE);
+		}
+
+		public Player(YourNumbers numbers, StatMap.Context context, Map<String, Double> gemPrices, Upgrades.Game game, GameData data, Rules.State rules) {
+			this.rules = rules;
 			this.numbers = numbers;
 			this.context = context;
 			this.gemPrices = Map.copyOf(gemPrices);
@@ -60,8 +68,20 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 			return numbers;
 		}
 
+		public Rules.State rules() {
+			return rules;
+		}
+
+		// the step rules go in here, so every gain, part and consumable counts them
 		public YourNumbers with(Map<String, Double> stats) {
-			return StatMap.apply(numbers, stats, context, game, data);
+			return StatMap.apply(numbers, Rules.expand(stats, rules), context, game, data);
+		}
+
+		// u after buying it: numbers, totals, rule levels and ability level moved. for the buy order
+		public Player after(Map<String, Double> stats) {
+			int level = context.boostLevel() + (int) Math.round(StatMap.split(stats).shaft("msb_level"));
+			StatMap.Context next = game.hasLevel(level) ? context.withBoost(level, context.boostGemSpeed()) : context;
+			return new Player(with(stats), next, gemPrices, game, data, rules.after(stats));
 		}
 
 		public double gain(Map<String, Double> stats) {
@@ -72,7 +92,7 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 		public Player without(Map<String, Double> stats) {
 			Map<String, Double> minus = new LinkedHashMap<>();
 			stats.forEach((key, x) -> minus.put(key, -x));
-			return new Player(with(minus), context, gemPrices, game, data);
+			return new Player(with(minus), context, gemPrices, game, data, rules.after(minus));
 		}
 
 		// what 1 point of a stat adds, coins/h
@@ -86,15 +106,19 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 	}
 
 	public static Valued of(Player player, Map<String, Double> step, Double price) {
-		return of(player::gain, step, price);
+		return of(player::gain, step, price, Rules.derived(step, player.rules()));
 	}
 
 	// a consumable running now: ur numbers have it, so its worth = now - now w/o it (design 8.2)
 	public static Valued running(Player player, Map<String, Double> step, Double price) {
-		return of(stats -> player.leaving() - player.without(stats).leaving(), step, price);
+		Map<String, Double> minus = new LinkedHashMap<>();
+		step.forEach((key, x) -> minus.put(key, -x));
+		Map<String, Double> derived = new LinkedHashMap<>();
+		Rules.derived(minus, player.rules()).forEach((key, x) -> derived.put(key, -x));
+		return of(stats -> player.leaving() - player.without(stats).leaving(), step, price, derived);
 	}
 
-	private static Valued of(ToDoubleFunction<Map<String, Double>> gainOf, Map<String, Double> step, Double price) {
+	private static Valued of(ToDoubleFunction<Map<String, Double>> gainOf, Map<String, Double> step, Double price, Map<String, Double> derived) {
 		double gain = gainOf.applyAsDouble(step);
 		Set<String> names = new LinkedHashSet<>();
 		for (String key : step.keySet()) names.add(Upgrades.name(key));
@@ -123,7 +147,7 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 		}
 		Double perMillion = price == null || price <= 0 ? null : gain / (price / 1e6);
 		Double payback = price == null || gain <= 0 ? null : price / gain;
-		return new Valued(gain, price, perMillion, payback, Map.copyOf(step), List.copyOf(parts));
+		return new Valued(gain, price, perMillion, payback, Map.copyOf(step), List.copyOf(parts), Map.copyOf(derived));
 	}
 
 	// mine = what u have per upgrade id, prices = item id (Part.key) -> coins

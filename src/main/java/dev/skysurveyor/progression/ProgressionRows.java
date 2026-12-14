@@ -97,7 +97,8 @@ public final class ProgressionRows {
 			set(State.NO_PRICES, now);
 			return;
 		}
-		Snapshot s = snapshot(gear, numbers, Surveyor.GUIDE.cachedTunnel(), now.ability(), gems, side, goal, now.running());
+		Snapshot s = snapshot(gear, numbers, Surveyor.GUIDE.cachedTunnel(), now.ability(), gems, side, goal, now.running(), Surveyor.MONEY.book(),
+				Surveyor.MONEY.allItemIds(), Surveyor.MONEY.tiers(), System.currentTimeMillis());
 		pending = true;
 		try {
 			CompletableFuture.supplyAsync(() -> Guard.get("progression rows", () -> build(s), () -> null), worker)
@@ -127,7 +128,7 @@ public final class ProgressionRows {
 		version++;
 	}
 
-	private record Snapshot(YourNumbers numbers, TunnelNumbers tunnel, String ability, Map<String, Double> gems, Upgrades all, Map<String, Owned.Answer> shaft,
+	public record Snapshot(YourNumbers numbers, TunnelNumbers tunnel, String ability, Map<String, Double> gems, Upgrades all, Map<String, Owned.Answer> shaft,
 			Map<String, Owned.Answer> tunnels, Map<String, Owned.Base> base, Map<String, String> owned, PriceBook book, UpgradePrices.Side side,
 			Map<String, String> names, Map<String, String> tiers, Goal goal, Set<String> running, Gear.Trees trees) {
 	}
@@ -141,9 +142,9 @@ public final class ProgressionRows {
 		return Set.copyOf(out);
 	}
 
-	private static Snapshot snapshot(Gear gear, YourNumbers numbers, TunnelNumbers tunnel, String ability, Map<String, Double> gems,
-			MoneySettings.UpgradePrice side, Goal goal, Set<String> running) {
-		long now = System.currentTimeMillis();
+	// names: item name -> id. the dump tool calls this too
+	public static Snapshot snapshot(Gear gear, YourNumbers numbers, TunnelNumbers tunnel, String ability, Map<String, Double> gems,
+			MoneySettings.UpgradePrice side, Goal goal, Set<String> running, PriceBook book, Map<String, String> names, Map<String, String> tiers, long now) {
 		Upgrades all = Upgrades.defaults();
 		Owned owned = Owned.of(all, gear);
 		Map<String, Owned.Answer> shaft = owned.all(Owned.Place.SHAFT, now);
@@ -158,19 +159,19 @@ public final class ProgressionRows {
 			Gear.Seen s = gear.slot(a.from(), now);
 			if (s != null && s.item() != null) seen.put(u.id(), s.item().id());
 		}
-		return new Snapshot(numbers, tunnel, ability, gems, all, shaft, tunnels, base, seen, Surveyor.MONEY.book(),
-				side == MoneySettings.UpgradePrice.BUY_ORDER ? UpgradePrices.Side.BUY_ORDER : UpgradePrices.Side.INSTA_BUY,
-				Map.copyOf(Surveyor.MONEY.allItemIds()), Surveyor.MONEY.tiers(), goal, running, gear.trees(now));
+		return new Snapshot(numbers, tunnel, ability, gems, all, shaft, tunnels, base, seen, book,
+				side == MoneySettings.UpgradePrice.BUY_ORDER ? UpgradePrices.Side.BUY_ORDER : UpgradePrices.Side.INSTA_BUY, Map.copyOf(names), tiers, goal, running,
+				gear.trees(now));
 	}
 
 	// worker
-	private static ProgressionList.Result build(Snapshot s) {
+	public static ProgressionList.Result build(Snapshot s) {
 		GameData data = GameData.defaults();
 		Upgrades.Game game = s.all().game();
 		Fiesta.State fiesta = s.numbers().fiesta() == null ? null : s.numbers().fiesta().now();
 		StatMap.Context start = game.start().withBoost(ProgressionList.boostLevel(s.all(), s.shaft()), game.start().boostGemSpeed());
 		StatMap.Context context = tracked(start.withFiesta(fiesta == null ? 1 : FiestaScale.fortune(fiesta, data)), s.tunnel(), s.ability());
-		Valued.Player player = new Valued.Player(s.numbers(), context, s.gems(), game, data);
+		Valued.Player player = new Valued.Player(s.numbers(), context, s.gems(), game, data, rules(s.all(), s.shaft(), s.tunnel(), s.numbers()));
 		UpgradePrices prices = UpgradePrices.of(s.all(), s.book()::get, s.side());
 		Map<String, String> byId = new HashMap<>();
 		// first name wins, bundled ones are in too
@@ -178,6 +179,24 @@ public final class ProgressionRows {
 		ProgressionList.Input in = new ProgressionList.Input(player, s.all(), s.shaft(), s.tunnels(), s.base(), prices, byId::get, s.tiers()::get,
 				s.owned(), s.goal(), s.running(), s.trees());
 		return ProgressionList.build(in);
+	}
+
+	// what the step rules count on: ur cold resistance at ur blocks in shafts, tab list stats widget (rework design s2)
+	// not in the widget = worked back from freeze after, marked guessed. levels = the rule levels u have
+	public static Rules.State rules(Upgrades all, Map<String, Owned.Answer> shaft, TunnelNumbers tunnel, YourNumbers numbers) {
+		if (all.rules().isEmpty()) return Rules.State.NONE;
+		Map<String, Map<Double, Double>> totals = new LinkedHashMap<>();
+		java.util.List<String> guessed = new java.util.ArrayList<>();
+		String key = Upgrades.SHAFT + "cold_resistance";
+		Map<Double, Double> dist = new java.util.TreeMap<>();
+		tunnel.coldRes().forEach((value, blocks) -> dist.put((double) value, (double) blocks));
+		if (dist.isEmpty() && numbers.num(dev.skysurveyor.calc.NumberId.FREEZE) != null) {
+			double freeze = numbers.get(dev.skysurveyor.calc.NumberId.FREEZE);
+			dist.put(Math.max(0, dev.skysurveyor.calc.ColdModel.coldResistance(dev.skysurveyor.calc.ColdModel.perColdAt(freeze))), 1.0);
+			guessed.add(key);
+		}
+		if (!dist.isEmpty()) totals.put(key, dist);
+		return new Rules.State(all.rules(), totals, ProgressionList.ruleLevels(all, shaft), guessed);
 	}
 
 	// ur own tunnel numbers where theres enough, else the fallbacks stay (progression-design.md s4.2)
@@ -192,7 +211,7 @@ public final class ProgressionRows {
 	}
 
 	// coins per fine, like the calculator (LiveGuide.run)
-	static Map<String, Double> gemPrices(PriceRules rules) {
+	public static Map<String, Double> gemPrices(PriceRules rules) {
 		Map<String, Double> out = new LinkedHashMap<>();
 		if (rules == null) return out;
 		for (GameData.Gem gem : GameData.defaults().gems()) {

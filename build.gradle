@@ -78,6 +78,15 @@ tasks.register('report', JavaExec) {
 	workingDir = projectDir
 }
 
+// ./gradlew progression --args="<skysurveyor data folder>": the progression tab as text
+tasks.register('progression', JavaExec) {
+	group = 'dev'
+	description = 'Prints the Progression tab of a data folder as text'
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'dev.skysurveyor.tools.ProgressionDump'
+	workingDir = projectDir
+}
+
 tasks.register('replay', JavaExec) {
 	group = 'dev'
 	description = 'Prints a recording as a timeline and checks it against what the game saw live'
