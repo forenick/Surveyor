@@ -15,9 +15,12 @@ import java.util.zip.ZipOutputStream;
 
 import dev.skysurveyor.util.DataFolder;
 
-// skysurveyor/reports/report-<time>-<id>.zip, the files whole. io thread
+// skysurveyor/reports/surveyor-report-<time>-<id>.zip, the files whole. io thread
 public final class ReportZip {
 	public static final String FOLDER = "reports";
+	// "report-" before 0.30.0, so it means something in Downloads
+	public static final String PREFIX = "surveyor-report-";
+	private static final String OLD_PREFIX = "report-";
 	// display choices
 	static final int KEEP = 20;
 	static final int LOG_TAIL = 256 * 1024;
@@ -93,12 +96,20 @@ public final class ReportZip {
 	static void prune(Path folder, Path keep) throws IOException {
 		List<Path> zips = new ArrayList<>();
 		try (Stream<Path> files = Files.list(folder)) {
-			files.filter(p -> p.getFileName().toString().startsWith("report-") && p.getFileName().toString().endsWith(".zip")).forEach(zips::add);
+			files.filter(p -> stamp(p) != null).forEach(zips::add);
 		}
-		zips.sort(Comparator.comparing((Path p) -> p.getFileName().toString()).reversed());
+		zips.sort(Comparator.comparing(ReportZip::stamp).reversed());
 		for (int i = KEEP; i < zips.size(); i++) {
 			if (!zips.get(i).equals(keep)) Files.deleteIfExists(zips.get(i));
 		}
+	}
+
+	// the time + id, both names. null = not a report zip
+	private static String stamp(Path zip) {
+		String name = zip.getFileName().toString();
+		if (!name.endsWith(".zip")) return null;
+		if (name.startsWith(PREFIX)) return name.substring(PREFIX.length());
+		return name.startsWith(OLD_PREFIX) ? name.substring(OLD_PREFIX.length()) : null;
 	}
 
 	// null = no file

@@ -157,6 +157,11 @@ public class ScreenShots implements FabricClientGameTest {
 				logSkipped();
 				return;
 			}
+			if (Boolean.getBoolean("skysurveyor.howto")) {
+				howtoShots(context);
+				logSkipped();
+				return;
+			}
 			if (Boolean.getBoolean("skysurveyor.calc")) {
 				calcShots(context);
 				logSkipped();
@@ -1008,6 +1013,65 @@ public class ScreenShots implements FabricClientGameTest {
 		context.setScreen(() -> null);
 	}
 
+	// frames for the bug report how-to gif (Docs/tools/report-gif), cursor spots in howto-cursor.txt
+	private static void howtoShots(ClientGameTestContext context) {
+		List<String> cursor = new ArrayList<>();
+		setScale(context, 4);
+		context.setScreen(() -> null);
+		context.runOnClient(mc -> mc.gui.hud.getChat().clearMessages(false));
+		context.setScreen(() -> new ChatScreen("", false));
+		context.waitTicks(5);
+		shot(context, "howto-chat-0");
+		String command = "/sv bug";
+		for (int i = 0; i < command.length(); i++) {
+			context.getInput().typeChars(String.valueOf(command.charAt(i)));
+			shot(context, "howto-chat-" + (i + 1));
+		}
+		context.getInput().pressKey(GLFW.GLFW_KEY_ENTER);
+		// built on the io thread
+		context.waitTicks(60);
+		parkCursor(context);
+		shot(context, "howto-report");
+		cursor.add("howto-report-chip " + howtoAt(context, label -> findLabel(label, "Wrong number")));
+		hoverLabel(context, "Wrong number");
+		shot(context, "howto-report-chip");
+		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.waitTicks(60);
+		shot(context, "howto-picked");
+		// cursor off the chip while it moves to Save
+		parkCursor(context);
+		shot(context, "howto-picked-plain");
+		double[] save = context.computeOnClient(mc -> {
+			ButtonComponent button = find(root(mc), "Save report");
+			int scale = mc.getWindow().getGuiScale();
+			return new double[]{(button.x() + button.width() / 2.0) * scale, (button.y() + button.height() / 2.0) * scale};
+		});
+		context.getInput().setCursorPos(save[0], save[1]);
+		cursor.add("howto-save " + (int) save[0] + " " + (int) save[1]);
+		shot(context, "howto-save");
+		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.waitTicks(60);
+		shot(context, "howto-saved");
+		parkCursor(context);
+		try {
+			java.nio.file.Path out = java.nio.file.Path.of("screenshots", "howto-cursor.txt");
+			java.nio.file.Files.createDirectories(out.getParent());
+			java.nio.file.Files.write(out, cursor);
+		} catch (java.io.IOException e) {
+			throw new AssertionError("Couldnt save the cursor spots", e);
+		}
+		context.setScreen(() -> null);
+	}
+
+	// window px of a label's left end, where hoverLabel puts the cursor
+	private static String howtoAt(ClientGameTestContext context, java.util.function.Function<UIComponent, LabelComponent> finder) {
+		return context.computeOnClient(mc -> {
+			LabelComponent label = finder.apply(root(mc));
+			int scale = mc.getWindow().getGuiScale();
+			return (int) ((label.x() + 4) * scale) + " " + (int) ((label.y() + label.height() / 2.0) * scale);
+		});
+	}
+
 	// the report screen as a player gets there, the copied text saved for ./gradlew report
 	private static void reportText(ClientGameTestContext context) {
 		context.runOnClient(mc -> mc.keyboardHandler.setClipboard(""));
@@ -1039,7 +1103,7 @@ public class ScreenShots implements FabricClientGameTest {
 				parkCursor(context);
 				shot(context, "report-not-sent-scale2");
 			}
-			clickButton(context, "Copy report");
+			clickButton(context, "Copy text");
 			for (int i = 0; i < 100 && context.computeOnClient(mc -> mc.keyboardHandler.getClipboard()).isEmpty(); i++) context.waitTicks(2);
 			context.waitTicks(20);
 			parkCursor(context);

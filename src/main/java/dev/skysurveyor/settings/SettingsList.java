@@ -473,8 +473,8 @@ public final class SettingsList {
 					+ "Calculator tab.";
 			case "Yellow up to" -> "On the Calculator tab, the entry title and the HUD. More shows green.";
 			case "Badge place" -> "Only players with Surveyor see badges.";
-			case "Make a report" -> "A session's shafts and coins, the calculator, the HUD, your settings, errors and mods. You see it "
-					+ "all before it's copied. Paste it in a Discord DM to @forenick or your GitHub issue.";
+			case "Make a report" -> "Your settings, the calculator, the HUD, errors and mods, plus a session if you pick one. Save it "
+					+ "and send the file to @forenick in a Discord DM or a GitHub issue.";
 			case "Game logs folder" -> "Send the newest one to @forenick on Discord or add it to your GitHub issue.";
 			case "Auto-log" -> "Names are masked and it stays on your PC. While it's on, Controls has a key that marks a moment.";
 			case "Keep game logs" -> "Checked when the game starts. Game logs you started yourself always stay.";

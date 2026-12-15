@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.55
+- Save report on the bug report screen saves one file to send and opens its folder
+- Bug reports can leave out the session, and do unless they're about a wrong number or something not noticed
+- Report files are named surveyor-report
+
 ### 0.30.0-alpha.53
 - A pet item upgrade's price takes off the pet item you sell back
 
