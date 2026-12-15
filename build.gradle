@@ -148,6 +148,11 @@ tasks.register('seedGameTestData', Copy) {
 		// made up flask in 4 of 5 shafts of nov 19, for the overview mark
 		filesMatching('journal.jsonl') {
 			filter { line ->
+				// made up cold res potion on for the 2 mined shafts progression measures, so its row is counted w/o it first
+				if (line.contains('"enteredAt":1795287806672') || line.contains('"enteredAt":1795288730666')) {
+					def blocks = (line =~ /"mining":\{[^}]*"blocks":(\d+)/)[0][1]
+					return line.substring(0, line.lastIndexOf('}}')) + ',"effects":{"cold_resistance":' + blocks + '}}}'
+				}
 				if (!line.contains('"sessionId":1795111426658')) return line
 				def inside = line.contains('"enteredAt":1795112921893') ? '0' : (line =~ /"durationMillis":(\d+)/)[0][1]
 				line.substring(0, line.lastIndexOf('}')) + ',"fiesta":true,"flaskMillis":' + inside + '}'
