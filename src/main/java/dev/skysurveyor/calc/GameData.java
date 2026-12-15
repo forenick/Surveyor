@@ -154,6 +154,11 @@ public final class GameData {
 		return value("start." + key);
 	}
 
+	// share pts a looted corpse adds
+	public double sharePerCorpse() {
+		return value("per_corpse") * value("share_per_pristine");
+	}
+
 	public List<Integer> strengths() {
 		return strengths;
 	}

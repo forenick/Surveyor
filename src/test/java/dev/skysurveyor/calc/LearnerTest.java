@@ -192,8 +192,8 @@ class LearnerTest {
 	@Test
 	void minedShaftsGiveThePace() {
 		List<JournalEntry> entries = new ArrayList<>();
-		// flawed 15% + 1 point per looted corpse
-		for (int i = 0; i < 8; i++) entries.add(mined(i * 1_000_000L, i % 4, 0.15 + 0.01 * (i % 4)));
+		// flawed 15% + 1.16 points per looted corpse
+		for (int i = 0; i < 8; i++) entries.add(mined(i * 1_000_000L, i % 4, 0.15 + 0.0116 * (i % 4)));
 		YourNumbers numbers = learn(List.of(new SessionSummary(1, entries)), Map.of());
 		assertEquals(Source.TRACKED, numbers.num(NumberId.TICKS_4000).source());
 		assertEquals(11, numbers.get(NumberId.TICKS_4000));

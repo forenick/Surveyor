@@ -22,7 +22,7 @@ public record PristineCoins(double coins, int shafts, Map<String, Type> types) {
 		}
 	}
 
-	// mined = mined shafts in the money, perCorpse = pristine a corpse (calculator.txt per_corpse)
+	// mined = mined shafts in the money, perCorpse = share pts a corpse (GameData.sharePerCorpse)
 	public static PristineCoins of(List<JournalEntry> mined, Function<JournalEntry, ShaftValue> values, double perCorpse) {
 		double total = 0;
 		int shafts = 0;

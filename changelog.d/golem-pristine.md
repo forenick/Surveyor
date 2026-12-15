@@ -1,0 +1,1 @@
+- Lapis corpses count a bit more in the Calculator.

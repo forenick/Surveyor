@@ -753,9 +753,9 @@ public final class Learner {
 		}
 	}
 
-	// flawed share = base + per corpse x looted (frozen perfection, research/10 s3)
+	// flawed share = base + share per corpse x looted (frozen perfection, golem-pristine-design)
 	private static void flawed(List<JournalEntry> mined, Map<String, Double> typed, GameData data, Map<NumberId, Num> out) {
-		double perCorpse = data.value("per_corpse") / 100;
+		double perCorpse = data.sharePerCorpse() / 100;
 		Tracked base = null;
 		if (!mined.isEmpty()) {
 			List<Double> bases = mined.stream().map(e -> e.flawedShare() - perCorpse * CorpseCounts.looted(CorpseCounts.of(e))).toList();

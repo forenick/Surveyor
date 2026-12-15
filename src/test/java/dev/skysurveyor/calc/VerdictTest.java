@@ -28,12 +28,12 @@ class VerdictTest {
 
 	@Test
 	void lapisDecideIt() {
-		// peridot -0.07M at 0 lapis, +0.61M at 1, +1.3M at 2. < 0 = skip (nick 11-26)
-		assertEquals("§cSkip: -69.7k §7over leaving", Verdict.of(GUIDE, NICK, id("PERI"), corpses("Umber", "Tungsten")).text());
-		assertEquals("§eYour call: +612.3k §7over leaving", Verdict.of(GUIDE, NICK, id("PERI"), corpses("Lapis", "Umber")).text());
-		assertEquals("§aMine: +1.3M §7over leaving", Verdict.of(GUIDE, NICK, id("PERI"), corpses("Lapis", "Lapis", "Tungsten")).text());
-		// ruby 4 lapis is still -1.1M
-		assertEquals("§cSkip: -1.1M §7over leaving", Verdict.of(GUIDE, NICK, id("RUBY"), corpses("Lapis", "Lapis", "Lapis", "Lapis")).text());
+		// peridot -0.21M at 0 lapis, +0.58M at 1, +1.4M at 2. < 0 = skip (nick 11-26)
+		assertEquals("§cSkip: -211.7k §7over leaving", Verdict.of(GUIDE, NICK, id("PERI"), corpses("Umber", "Tungsten")).text());
+		assertEquals("§eYour call: +579.4k §7over leaving", Verdict.of(GUIDE, NICK, id("PERI"), corpses("Lapis", "Umber")).text());
+		assertEquals("§aMine: +1.4M §7over leaving", Verdict.of(GUIDE, NICK, id("PERI"), corpses("Lapis", "Lapis", "Tungsten")).text());
+		// ruby 4 lapis is still -0.9M
+		assertEquals("§cSkip: -875.8k §7over leaving", Verdict.of(GUIDE, NICK, id("RUBY"), corpses("Lapis", "Lapis", "Lapis", "Lapis")).text());
 	}
 
 	@Test
@@ -41,7 +41,7 @@ class VerdictTest {
 		// guides campfire cell, 2 lapis
 		ShaftModel.Shaft two = GUIDE.row("PERI").lapis().get(2);
 		assertEquals(two.campfire(), Verdict.campfire(GUIDE, NICK, id("PERI"), corpses("Lapis", "Lapis"), 0), 1e-6);
-		assertEquals(-1_975_081.3, two.campfire(), 0.5);
+		assertEquals(-1_943_305.1, two.campfire(), 0.5);
 		// 2nd one adds less: 150 -> 200 cold
 		double perCold = ColdModel.exposure(755) / 100;
 		double second = ColdModel.secondsUntil(200, perCold) - ColdModel.secondsUntil(150, perCold);
@@ -53,9 +53,9 @@ class VerdictTest {
 		ShaftModel.Guide keyed = ShaftModel.run(NICK, ShaftModelTest.PRICES, 2_810_000.0, java.util.Map.of("Tungsten", 3_213_703.1),
 				GameData.defaults());
 		List<Corpse> corpses = corpses("Lapis", "Lapis", "Tungsten");
-		double start = 681_990.0 + 2_989_000 - 3_213_703.1;
+		double start = 791_108.4 + 2_989_000 - 3_213_703.1;
 		assertEquals(start, Verdict.key(keyed, NICK, id("PERI"), corpses, "Tungsten", 1), 0.5);
-		assertEquals(start - 681_990.0 / 2, Verdict.key(keyed, NICK, id("PERI"), corpses, "Tungsten", 0.5), 0.5);
+		assertEquals(start - 791_108.4 / 2, Verdict.key(keyed, NICK, id("PERI"), corpses, "Tungsten", 0.5), 0.5);
 		// 755 s freeze, 72 s setup: halfway = 413.5 s
 		assertEquals(1, Verdict.left(keyed, NICK, 30_000), 1e-9, "still setting up");
 		assertEquals(0.5, Verdict.left(keyed, NICK, 413_500), 1e-9);
@@ -67,7 +67,7 @@ class VerdictTest {
 		assertEquals(Verdict.left(keyed, NICK, 413_500), Verdict.left(keyed, NICK, 413_500, 0), 1e-12);
 		// a placed campfires minutes count, so more than at the start (review 1.1)
 		double withFire = Verdict.left(keyed, NICK, 180_000, 1);
-		assertEquals(start - 681_990.0 * (1 - withFire), Verdict.key(keyed, NICK, id("PERI"), corpses, "Tungsten", withFire), 0.5);
+		assertEquals(start - 791_108.4 * (1 - withFire), Verdict.key(keyed, NICK, id("PERI"), corpses, "Tungsten", withFire), 0.5);
 		assertEquals(true, withFire > 1);
 	}
 
