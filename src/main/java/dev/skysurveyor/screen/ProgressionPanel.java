@@ -2,9 +2,7 @@ package dev.skysurveyor.screen;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.ItemComponent;
@@ -91,10 +89,11 @@ final class ProgressionPanel {
 	private static final String UP = " ▲";
 	private static final String NOT_WORTH = "Not worth it";
 	private static final String NO_PRICE = "No price";
-	private static final String NOT_SEEN = "Not seen yet";
-	private static final String OWNED = "Owned";
-	private static final String USES = "Consumables";
 	private static final String POWDER = "Powder";
+	// view bar, a tab = its name + a line under the one shown
+	private static final int TAB = 14;
+	private static final int TAB_PAD = 4;
+	private static final int TAB_GAP = 4;
 	// hotm not read yet: a row in Not seen yet
 	private static final String HOTM = "Heart of the Mountain";
 	// the menus icon for a perk u can level
@@ -113,12 +112,20 @@ final class ProgressionPanel {
 
 	private final JournalScreen screen;
 	private final ItemIcons icons = new ItemIcons();
+	// the lists pages (nick 12-15: no folds, upgrades apart from owned + not seen)
+	private enum View {
+		UPGRADES("Upgrades"), USES("Consumables"), POWDER(ProgressionPanel.POWDER), NOT_SEEN("Not seen yet"), OWNED("Owned");
+
+		final String label;
+
+		View(String label) {
+			this.label = label;
+		}
+	}
+
 	// kept while the game runs, like the calculators help
-	private static final Set<String> openFolds = new HashSet<>();
+	private static View view = View.UPGRADES;
 	private static String chip;
-	// consumables + powder start open
-	private static boolean usesOpen;
-	private static boolean perksOpen;
 	// false = the buy order, the view the tab opens on
 	private static boolean all;
 	// upgrade id, null = top row when the panel has room
@@ -267,7 +274,9 @@ final class ProgressionPanel {
 			return;
 		}
 		ProgressionList.Result result = rows.result();
-		Chip on = chip(result);
+		View v = shownView(result);
+		// stat chips only on the upgrades
+		Chip on = v == View.UPGRADES ? chip(result) : null;
 		List<Row> main = result.prices() ? result.list() : result.noPrice();
 		// no menu read yet: the list would be all not seen, so the menus come first
 		boolean unread = noMenuRead();
@@ -275,8 +284,8 @@ final class ProgressionPanel {
 		int sideWidth = side ? Math.clamp(width * 28L / 100, SIDE_MIN, SIDE_MAX) : Math.min(SIDE_MAX, inner - 30);
 		if (side) overlay = false;
 		// picked: what the panel shows. wide = the top row by default
-		boolean plan = on == null && !all && !result.plan().isEmpty();
-		Object pick = unread ? null : pick(result, on, main, side, plan);
+		boolean plan = v == View.UPGRADES && on == null && !all && !result.plan().isEmpty();
+		Object pick = unread ? null : pick(result, v, on, main, side, plan);
 		FlowLayout body = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.expand());
 		body.gap(GAP);
 		int listWidth = side ? inner - sideWidth - GAP : inner;
@@ -290,7 +299,7 @@ final class ProgressionPanel {
 			FlowLayout menus = menus(listWidth, font);
 			if (menus != null) left.child(menus);
 			if (goal != null) left.child(strip(goal, result, listWidth, font));
-			FlowLayout list = list(result, on, main, listWidth, pick, font, goal == null ? null : goal.id(), plan);
+			FlowLayout list = list(result, v, on, main, listWidth, pick, font, goal == null ? null : goal.id(), plan);
 			list.verticalSizing(Sizing.expand());
 			left.child(list);
 		}
@@ -318,8 +327,33 @@ final class ProgressionPanel {
 		return null;
 	}
 
-	// a Row or a Plain, null = nothing
-	private Object pick(ProgressionList.Result result, Chip on, List<Row> main, boolean side, boolean plan) {
+	// a page w/ nothing on it isnt in the bar
+	private static View shownView(ProgressionList.Result result) {
+		return shows(result, view) ? view : View.UPGRADES;
+	}
+
+	private static boolean shows(ProgressionList.Result result, View v) {
+		return switch (v) {
+			case UPGRADES -> true;
+			case USES -> !result.uses().isEmpty();
+			case POWDER -> !result.perks().isEmpty();
+			case NOT_SEEN -> !result.notSeen().isEmpty() || !result.perksSeen();
+			case OWNED -> !result.owned().isEmpty();
+		};
+	}
+
+	private static int count(ProgressionList.Result result, View v) {
+		return switch (v) {
+			case UPGRADES -> result.prices() ? result.list().size() + result.noPrice().size() + result.notWorth().size() : result.noPrice().size();
+			case USES -> result.uses().size();
+			case POWDER -> result.perks().size();
+			case NOT_SEEN -> result.notSeen().size() + (result.perksSeen() ? 0 : 1);
+			case OWNED -> result.owned().size();
+		};
+	}
+
+	// a Row, Plain, UseRow or PerkRow, null = nothing
+	private Object pick(ProgressionList.Result result, View v, Chip on, List<Row> main, boolean side, boolean plan) {
 		if (picked != null) {
 			// the buy orders own rows: valued on top of the buys b4
 			if (plan) {
@@ -338,6 +372,22 @@ final class ProgressionPanel {
 			picked = null;
 		}
 		if (!side) return null;
+		switch (v) {
+			case USES -> {
+				return result.uses().getFirst();
+			}
+			case POWDER -> {
+				return result.perks().getFirst();
+			}
+			case NOT_SEEN -> {
+				return result.notSeen().isEmpty() ? null : result.notSeen().getFirst();
+			}
+			case OWNED -> {
+				return result.owned().getFirst();
+			}
+			default -> {
+			}
+		}
 		if (on != null) {
 			List<StatRow> stat = ProgressionList.byStat(main, on);
 			return stat.isEmpty() ? null : stat.getFirst().row();
@@ -357,76 +407,103 @@ final class ProgressionPanel {
 	// list
 
 	// key = what the cells hold: price, adds, pays, then, points, each
-	// use, perk = the consumables + powder title for this column, null = none or that fold is shut
-	private record Col(String key, String title, List<String> values, int mock, int width, String use, String perk) {
+	private record Col(String key, String title, List<String> values, int mock, int width) {
 		Col sized(int w) {
-			return new Col(key, title, values, mock, w, use, perk);
+			return new Col(key, title, values, mock, w);
 		}
 	}
 
 	// goal = its id, null = none. plan = the buy order shows, else every row valued from now
-	private FlowLayout list(ProgressionList.Result result, Chip on, List<Row> main, int width, Object pick, Font font, String goal, boolean plan) {
+	private FlowLayout list(ProgressionList.Result result, View v, Chip on, List<Row> main, int width, Object pick, Font font, String goal, boolean plan) {
 		goalId = goal;
 		FlowLayout panel = UIContainers.verticalFlow(Sizing.fixed(width), Sizing.fill(100));
 		panel.surface(PANEL);
 		panel.padding(Insets.of(PAD));
 		panel.gap(3);
 		int inner = width - 2 * PAD;
-		panel.child(chips(result, on, inner, font));
+		int room = inner - KeptScroll.GUTTER;
+		panel.child(views(result, v, inner, font));
 		String pickedId = pickedId(pick);
-		// rows + folds share one scroll
 		FlowLayout rows = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
-		List<Col> cols;
-		List<StatRow> statRows = on == null ? null : ProgressionList.byStat(main, on);
-		if (on == null) {
-			List<Row> shownRows = new ArrayList<>();
-			List<PlanStep> steps = plan ? result.plan() : List.of();
-			if (plan) steps.forEach(step -> shownRows.add(step.row()));
-			else shownRows.addAll(main);
-			// folded rows line up w/ the list
-			if (openFolds.contains(NOT_WORTH)) shownRows.addAll(result.notWorth());
-			if (result.prices() && openFolds.contains(NO_PRICE)) shownRows.addAll(result.noPrice());
-			cols = fit(allCols(shownRows, steps, plan, usesOpen ? result.uses() : null, perksOpen ? result.perks() : null), inner - KeptScroll.GUTTER, font);
-		} else {
-			cols = fit(statCols(on, statRows), inner - KeptScroll.GUTTER, font);
-		}
-		int nameRoom = nameRoom(cols, inner - KeptScroll.GUTTER);
-		panel.child(header(cols, nameRoom));
 		int index = 0;
-		if (on == null) {
-			if (plan) {
-				for (PlanStep step : result.plan()) {
-					Row r = step.row();
-					rows.child(row(r, cells(r, cols, null, step), cols, nameRoom, index++, r.id().equals(pickedId), font));
-				}
-			} else {
-				for (Row r : main) rows.child(row(r, cells(r, cols, null, null), cols, nameRoom, index++, r.id().equals(pickedId), font));
+		switch (v) {
+			case USES -> {
+				List<Col> cols = fit(useCols(result.uses()), room, font);
+				int nameRoom = nameRoom(cols, room);
+				panel.child(header(cols, nameRoom, "Consumable"));
+				for (UseRow u : result.uses()) rows.child(useRow(u, under(useCells(u), cols), cols, nameRoom, index++, u.id().equals(pickedId), font));
 			}
-			boolean emptyList = index == 0;
-			if (!result.uses().isEmpty()) foldUses(rows, result.uses(), cols, nameRoom, pickedId, font);
-			if (!result.perks().isEmpty()) foldPerks(rows, result.perks(), cols, nameRoom, pickedId, font);
-			if (!result.notWorth().isEmpty()) foldRows(rows, NOT_WORTH, result.notWorth(), cols, nameRoom, pickedId, font, false);
-			if (result.prices() && !result.noPrice().isEmpty()) foldRows(rows, NO_PRICE, result.noPrice(), cols, nameRoom, pickedId, font, false);
-			// nothing to show yet: the fold that says why is open
-			boolean hotm = !result.perksSeen();
-			if (!result.notSeen().isEmpty() || hotm) foldPlain(rows, NOT_SEEN, result.notSeen(), pickedId, inner, font, emptyList, hotm);
-			if (!result.owned().isEmpty()) foldPlain(rows, OWNED, result.owned(), pickedId, inner, font, false, false);
-		} else {
-			for (StatRow st : statRows) {
-				rows.child(row(st.row(), cells(st.row(), cols, st, null), cols, nameRoom, index++, st.row().id().equals(pickedId), font));
+			case POWDER -> {
+				List<Col> cols = fit(perkCols(result.perks()), room, font);
+				int nameRoom = nameRoom(cols, room);
+				panel.child(header(cols, nameRoom, "Perk"));
+				for (PerkRow p : result.perks()) rows.child(perkRow(p, under(perkCells(p), cols), cols, nameRoom, index++, p.id().equals(pickedId), font));
 			}
+			case NOT_SEEN -> {
+				if (!result.perksSeen()) rows.child(hotmRow(index++, inner, font));
+				for (Plain p : result.notSeen()) rows.child(plainRow(p, index++, p.id().equals(pickedId), inner, font));
+			}
+			case OWNED -> {
+				for (Plain p : result.owned()) rows.child(plainRow(p, index++, p.id().equals(pickedId), inner, font));
+			}
+			default -> upgrades(panel, rows, result, on, main, room, pickedId, font, plan);
 		}
 		rows.padding(Insets.right(KeptScroll.GUTTER));
 		KeptScroll scroll = screen.scroll(Sizing.fill(100), Sizing.expand(), rows);
 		// own scroll per view, a short stat list kept the all lists offset
-		scroll.tag(on != null ? "progression " + on.key() : plan ? "progression plan" : "progression");
+		scroll.tag(v != View.UPGRADES ? "progression " + v.name() : on != null ? "progression " + on.key() : plan ? "progression plan" : "progression");
 		panel.child(scroll);
 		return panel;
 	}
 
-	// consumables share the columns: cost / h under price, net / h under pays back, lasts under you then (the buy order only)
-	// perks: powder under price, per 1M powder under pays back. uses, perks null = that fold is shut
-	private static List<Col> allCols(List<Row> rows, List<PlanStep> steps, boolean plan, List<UseRow> uses, List<PerkRow> perks) {
+	// the buy order, all, or by stat. all ends w/ no price + not worth it, open
+	private void upgrades(FlowLayout panel, FlowLayout rows, ProgressionList.Result result, Chip on, List<Row> main, int room, String pickedId, Font font,
+			boolean plan) {
+		panel.child(chips(result, on, room + KeptScroll.GUTTER, font));
+		int index = 0;
+		if (on != null) {
+			List<StatRow> statRows = ProgressionList.byStat(main, on);
+			List<Col> cols = fit(statCols(on, statRows), room, font);
+			int nameRoom = nameRoom(cols, room);
+			panel.child(header(cols, nameRoom, "Upgrade"));
+			for (StatRow st : statRows) {
+				rows.child(row(st.row(), cells(st.row(), cols, st, null), cols, nameRoom, index++, st.row().id().equals(pickedId), font));
+			}
+			return;
+		}
+		List<Row> shownRows = new ArrayList<>();
+		List<PlanStep> steps = plan ? result.plan() : List.of();
+		if (plan) steps.forEach(step -> shownRows.add(step.row()));
+		else shownRows.addAll(main);
+		List<Row> noPrice = !plan && result.prices() ? result.noPrice() : List.of();
+		List<Row> notWorth = plan ? List.of() : result.notWorth();
+		shownRows.addAll(noPrice);
+		shownRows.addAll(notWorth);
+		List<Col> cols = fit(allCols(shownRows, steps, plan), room, font);
+		int nameRoom = nameRoom(cols, room);
+		panel.child(header(cols, nameRoom, "Upgrade"));
+		if (plan) {
+			for (PlanStep step : result.plan()) {
+				Row r = step.row();
+				rows.child(row(r, cells(r, cols, null, step), cols, nameRoom, index++, r.id().equals(pickedId), font));
+			}
+		} else {
+			for (Row r : main) rows.child(row(r, cells(r, cols, null, null), cols, nameRoom, index++, r.id().equals(pickedId), font));
+		}
+		if (index == 0) rows.child(emptyRow("§7Nothing left to buy"));
+		section(rows, NO_PRICE, noPrice, cols, nameRoom, pickedId, font);
+		section(rows, NOT_WORTH, notWorth, cols, nameRoom, pickedId, font);
+	}
+
+	private static FlowLayout emptyRow(String text) {
+		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(ROW));
+		row.verticalAlignment(VerticalAlignment.CENTER);
+		row.padding(Insets.horizontal(ROW_PAD));
+		row.child(label(text));
+		return row;
+	}
+
+	private static List<Col> allCols(List<Row> rows, List<PlanStep> steps, boolean plan) {
 		List<String> price = new ArrayList<>();
 		List<String> adds = new ArrayList<>();
 		List<String> pays = new ArrayList<>();
@@ -437,27 +514,65 @@ final class ProgressionPanel {
 			pays.add(ProgressionText.payback(r.valued()));
 		}
 		for (PlanStep step : steps) then.add(then(step));
-		for (UseRow u : uses == null ? List.<UseRow>of() : uses) {
-			List<String> c = useCells(u);
-			price.add(c.get(0));
-			adds.add(c.get(1));
-			pays.add(c.get(2));
-			then.add(c.get(3));
-		}
-		for (PerkRow p : perks == null ? List.<PerkRow>of() : perks) {
-			List<String> c = perkCells(p);
-			price.add(c.get(0));
-			adds.add(c.get(1));
-			pays.add(c.get(2));
-		}
 		List<Col> out = new ArrayList<>();
-		out.add(new Col("price", "Price", price, 62, 0, uses == null ? null : "Cost / h", perks == null ? null : "Powder"));
-		out.add(new Col("adds", "Adds / h", adds, 62, 0, uses == null ? null : "Adds / h", perks == null ? null : "Adds / h"));
+		out.add(new Col("price", "Price", price, 62, 0));
+		out.add(new Col("adds", "Adds / h", adds, 62, 0));
 		// the buy order is in its own order, the list shortest first
-		out.add(new Col("pays", plan ? "Pays back" : "Pays back" + UP, pays, 62, 0, uses == null ? null : "Net / h" + DOWN,
-				perks == null ? null : "Per 1M powder" + DOWN));
-		if (plan) out.add(new Col("then", "You then", then, 62, 0, uses == null ? null : "Lasts", perks == null ? null : ""));
+		out.add(new Col("pays", plan ? "Pays back" : "Pays back" + UP, pays, 62, 0));
+		if (plan) out.add(new Col("then", "You then", then, 62, 0));
 		return out;
+	}
+
+	// the most net / h first
+	private static List<Col> useCols(List<UseRow> uses) {
+		List<List<String>> cells = new ArrayList<>(List.of(new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>()));
+		for (UseRow u : uses) {
+			List<String> c = useCells(u);
+			for (int i = 0; i < 4; i++) cells.get(i).add(c.get(i));
+		}
+		return List.of(new Col("price", "Cost / h", cells.get(0), 62, 0), new Col("adds", "Adds / h", cells.get(1), 62, 0),
+				new Col("pays", "Net / h" + DOWN, cells.get(2), 62, 0), new Col("then", "Lasts", cells.get(3), 62, 0));
+	}
+
+	// the most per 1M powder first
+	private static List<Col> perkCols(List<PerkRow> perks) {
+		List<List<String>> cells = new ArrayList<>(List.of(new ArrayList<>(), new ArrayList<>(), new ArrayList<>()));
+		for (PerkRow p : perks) {
+			List<String> c = perkCells(p);
+			for (int i = 0; i < 3; i++) cells.get(i).add(c.get(i));
+		}
+		return List.of(new Col("price", POWDER, cells.get(0), 62, 0), new Col("adds", "Adds / h", cells.get(1), 62, 0),
+				new Col("pays", "Per 1M powder" + DOWN, cells.get(2), 62, 0));
+	}
+
+	// one tab per page, counts grey. names alone when the counts dont fit
+	private FlowLayout views(ProgressionList.Result result, View on, int inner, Font font) {
+		List<View> shown = new ArrayList<>();
+		for (View v : View.values()) {
+			if (shows(result, v)) shown.add(v);
+		}
+		int wide = 0;
+		for (View v : shown) wide += font.width(v.label + " " + count(result, v)) + 2 * TAB_PAD + TAB_GAP;
+		boolean counts = wide <= inner;
+		FlowLayout bar = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(TAB));
+		bar.gap(TAB_GAP);
+		bar.surface((graphics, c) -> graphics.fill(c.x(), c.y() + c.height() - 1, c.x() + c.width(), c.y() + c.height(), LINE));
+		for (View v : shown) {
+			boolean here = v == on;
+			HoverFlow tab = new HoverFlow(Sizing.content(), Sizing.fill(100), HoverFlow.SMALL);
+			tab.verticalAlignment(VerticalAlignment.CENTER);
+			tab.padding(Insets.horizontal(TAB_PAD));
+			if (here) tab.surface((graphics, c) -> graphics.fill(c.x(), c.y() + c.height() - 2, c.x() + c.width(), c.y() + c.height(), CHIP_ON));
+			tab.child(label((here ? "§f" : "§7") + v.label + (counts ? " §8" + count(result, v) : "")));
+			clickable(tab, "progression view", () -> {
+				view = v;
+				picked = null;
+				overlay = false;
+				screen.rebuild(true);
+			});
+			bar.child(tab);
+		}
+		return bar;
 	}
 
 	// coins / h once its bought, w/ the buys b4 it
@@ -478,7 +593,7 @@ final class ProgressionPanel {
 				ProgressionText.lasts(u.use().minutes()));
 	}
 
-	// the four of a fold row under the columns that show
+	// a consumable or perk rows four under its columns
 	private static List<String> under(List<String> four, List<Col> cols) {
 		List<String> out = new ArrayList<>();
 		for (Col c : cols) {
@@ -504,8 +619,8 @@ final class ProgressionPanel {
 			adds.add(ProgressionText.gain(s.gain()));
 			pays.add(ProgressionText.payback(s.row().valued()));
 		}
-		return List.of(new Col("points", on.name(), points, 62, 0, null, null), new Col("each", "Per point" + UP, per, 76, 0, null, null),
-				new Col("adds", "Adds / h", adds, 62, 0, null, null), new Col("pays", "Pays back", pays, 62, 0, null, null));
+		return List.of(new Col("points", on.name(), points, 62, 0), new Col("each", "Per point" + UP, per, 76, 0),
+				new Col("adds", "Adds / h", adds, 62, 0), new Col("pays", "Pays back", pays, 62, 0));
 	}
 
 	// mockup widths when the names keep room, else as wide as the text, then the 4th and the first go
@@ -513,7 +628,7 @@ final class ProgressionPanel {
 		List<Col> wide = new ArrayList<>();
 		List<Col> tight = new ArrayList<>();
 		for (Col c : cols) {
-			int w = Math.max(font.width(c.title()), Math.max(c.use() == null ? 0 : font.width(c.use()), c.perk() == null ? 0 : font.width(c.perk())));
+			int w = font.width(c.title());
 			for (String v : c.values()) w = Math.max(w, font.width(v));
 			tight.add(c.sized(w));
 			wide.add(c.sized(Math.max(w, c.mock())));
@@ -568,13 +683,13 @@ final class ProgressionPanel {
 		return ProgressionText.gain(r.valued().gain()) + (r.why() == null ? "" : "§7?");
 	}
 
-	private static FlowLayout header(List<Col> cols, int nameRoom) {
+	private static FlowLayout header(List<Col> cols, int nameRoom, String title) {
 		FlowLayout header = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(12));
 		header.verticalAlignment(VerticalAlignment.CENTER);
 		// rows sit left of the scroll bar
 		header.padding(Insets.of(0, 0, ROW_PAD, ROW_PAD + KeptScroll.GUTTER));
 		header.gap(gapFor(cols));
-		LabelComponent name = label("§7Upgrade");
+		LabelComponent name = label("§7" + title);
 		name.horizontalSizing(Sizing.fixed(ICON + ICON_GAP + nameRoom));
 		header.child(name);
 		for (Col c : cols) header.child(cell("§7" + c.title(), c.width()));
@@ -674,32 +789,6 @@ final class ProgressionPanel {
 		return out.toString();
 	}
 
-	private void foldRows(FlowLayout rows, String name, List<Row> fold, List<Col> cols, int nameRoom, String pickedId, Font font, boolean forced) {
-		boolean open = forced || openFolds.contains(name);
-		rows.child(foldHeader(name, fold.size(), open));
-		if (!open) return;
-		int index = 0;
-		for (Row r : fold) rows.child(row(r, cells(r, cols, null, null), cols, nameRoom, index++, r.id().equals(pickedId), font));
-	}
-
-	// own column titles under the fold, the columns stay where the lists are
-	private void foldUses(FlowLayout rows, List<UseRow> uses, List<Col> cols, int nameRoom, String pickedId, Font font) {
-		rows.child(foldHeader(USES, uses.size(), usesOpen));
-		if (!usesOpen) return;
-		rows.child(useHeader(cols, nameRoom));
-		int index = 0;
-		for (UseRow u : uses) rows.child(useRow(u, under(useCells(u), cols), cols, nameRoom, index++, u.id().equals(pickedId), font));
-	}
-
-	// own column titles like the consumables
-	private void foldPerks(FlowLayout rows, List<PerkRow> perks, List<Col> cols, int nameRoom, String pickedId, Font font) {
-		rows.child(foldHeader(POWDER, perks.size(), perksOpen));
-		if (!perksOpen) return;
-		rows.child(foldTitles(cols, nameRoom, Col::perk));
-		int index = 0;
-		for (PerkRow p : perks) rows.child(perkRow(p, under(perkCells(p), cols), cols, nameRoom, index++, p.id().equals(pickedId), font));
-	}
-
 	private FlowLayout perkRow(PerkRow p, List<String> cells, List<Col> cols, int nameRoom, int index, boolean picked, Font font) {
 		HoverFlow row = new HoverFlow(Sizing.fill(100), Sizing.fixed(ROW), HoverFlow.ROW);
 		row.verticalAlignment(VerticalAlignment.CENTER);
@@ -741,20 +830,6 @@ final class ProgressionPanel {
 		return out;
 	}
 
-	private FlowLayout useHeader(List<Col> cols, int nameRoom) {
-		return foldTitles(cols, nameRoom, Col::use);
-	}
-
-	private FlowLayout foldTitles(List<Col> cols, int nameRoom, java.util.function.Function<Col, String> title) {
-		FlowLayout header = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(12));
-		header.verticalAlignment(VerticalAlignment.CENTER);
-		header.padding(Insets.horizontal(ROW_PAD));
-		header.gap(gapFor(cols));
-		header.child(UIContainers.horizontalFlow(Sizing.fixed(ICON + ICON_GAP + nameRoom), Sizing.fixed(1)));
-		for (Col c : cols) header.child(cell("§7" + (title.apply(c) == null ? "" : title.apply(c)), c.width()));
-		return header;
-	}
-
 	private FlowLayout useRow(UseRow u, List<String> cells, List<Col> cols, int nameRoom, int index, boolean picked, Font font) {
 		HoverFlow row = new HoverFlow(Sizing.fill(100), Sizing.fixed(ROW), HoverFlow.ROW);
 		row.verticalAlignment(VerticalAlignment.CENTER);
@@ -777,16 +852,6 @@ final class ProgressionPanel {
 		for (int i = 0; i < cols.size(); i++) row.child(cell(cells.get(i), cols.get(i).width()));
 		hookRow(row, u.id(), null);
 		return row;
-	}
-
-	// hotm = a row for the hotm menu, never read yet
-	private void foldPlain(FlowLayout rows, String name, List<Plain> fold, String pickedId, int inner, Font font, boolean forced, boolean hotm) {
-		boolean open = forced || openFolds.contains(name);
-		rows.child(foldHeader(name, fold.size() + (hotm ? 1 : 0), open));
-		if (!open) return;
-		int index = 0;
-		if (hotm) rows.child(hotmRow(index++, inner, font));
-		for (Plain p : fold) rows.child(plainRow(p, index++, p.id().equals(pickedId), inner, font));
 	}
 
 	// the menus the tab reads, always in sight (nick 12-14: no fold, players have to see what to update)
@@ -933,21 +998,17 @@ final class ProgressionPanel {
 		return row;
 	}
 
-	// count 0 = none shown
-	private FlowLayout foldHeader(String name, int count, boolean open) {
-		HoverFlow header = new HoverFlow(Sizing.fill(100), Sizing.fixed(FOLD), HoverFlow.ROW);
+	// a heading in the list, always open
+	private void section(FlowLayout rows, String name, List<Row> list, List<Col> cols, int nameRoom, String pickedId, Font font) {
+		if (list.isEmpty()) return;
+		FlowLayout header = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(FOLD));
 		header.verticalAlignment(VerticalAlignment.CENTER);
 		header.padding(Insets.horizontal(ROW_PAD));
-		header.gap(4);
 		header.surface((graphics, c) -> graphics.fill(c.x(), c.y(), c.x() + c.width(), c.y() + 1, LINE));
-		header.child(label("§7" + (open ? "▼ " : "▶ ") + name + " §8" + count));
-		clickable(header, "progression fold", () -> {
-			if (name.equals(USES)) usesOpen = !usesOpen;
-			else if (name.equals(POWDER)) perksOpen = !perksOpen;
-			else if (!openFolds.remove(name)) openFolds.add(name);
-			screen.rebuild(true);
-		});
-		return header;
+		header.child(label("§7" + name + " §8" + list.size()));
+		rows.child(header);
+		int index = 0;
+		for (Row r : list) rows.child(row(r, cells(r, cols, null, null), cols, nameRoom, index++, r.id().equals(pickedId), font));
 	}
 
 	private FlowLayout plainRow(Plain p, int index, boolean picked, int inner, Font font) {
@@ -963,7 +1024,7 @@ final class ProgressionPanel {
 		return row;
 	}
 
-	// right-click on a fold row. typed: pick it, the level box does it
+	// right-click on a not seen or owned row. typed: pick it, the level box does it
 	private void have(Plain p) {
 		if (p.upgrade().on().typed() != null) {
 			picked = p.id();

@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.48
+- Progression list has pages for Upgrades, Consumables, Powder, Not seen yet and Owned instead of folds
+- Not worth it only holds upgrades that lose coins / h, slow ones stay in the list
+
 ### 0.30.0-alpha.46
 - SkyBlock Leveling counts on the Progression tab: essence shop perks, Reaper Peppers and Gemstone Grahams from its task pages
 - Its menu button opens /levels and outlines the way to the Essence Shop and Consumables tasks

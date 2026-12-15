@@ -149,12 +149,12 @@ class ProgressionListTest {
 		assertTrue(build(nothing(), id -> null, cold(127)).plan().isEmpty());
 	}
 
-	// past 1,000 h reads as not worth it and is never in the order
+	// past 1,000 h stays in the list (nick 12-15: some max their stats), never in the order. not worth it = a loss only
 	@Test
-	void tooLongIsNotWorthIt() {
+	void slowOnesStayInTheList() {
 		Result r = build(nothing(), id -> new ItemPrice(null, null, 1e13), cold(127));
-		assertTrue(r.notWorth().stream().anyMatch(row -> row.valued().gain() > 0 && row.valued().payback() > ProgressionText.MAX_HOURS));
-		for (Row row : r.list()) assertTrue(row.valued().payback() <= ProgressionText.MAX_HOURS, row.id());
+		assertTrue(r.list().stream().anyMatch(row -> row.valued().gain() > 0 && row.valued().payback() > ProgressionText.MAX_HOURS));
+		for (Row row : r.notWorth()) assertTrue(row.valued().gain() < 0, row.id());
 		for (ProgressionList.PlanStep s : r.plan()) assertTrue(s.row().valued().payback() <= ProgressionText.MAX_HOURS, s.row().id());
 	}
 
@@ -177,11 +177,10 @@ class ProgressionListTest {
 		}
 		for (Row row : r.list()) {
 			assertTrue(row.priced(), row.id());
-			assertTrue(row.valued().gain() > 0, row.id());
+			assertTrue(row.valued().gain() >= 0, row.id());
 		}
-		// no gain, or pays back past the 1,000 h
-		r.notWorth().forEach(row -> assertTrue(row.valued().gain() <= 0 || row.valued().payback() > ProgressionText.MAX_HOURS, row.id()));
-		r.list().forEach(row -> assertTrue(row.valued().payback() <= ProgressionText.MAX_HOURS, row.id()));
+		// a loss only
+		r.notWorth().forEach(row -> assertTrue(row.valued().gain() < 0, row.id()));
 		r.noPrice().forEach(row -> assertFalse(row.priced(), row.id()));
 		// marked by hand: nothing left unseen, nothing owned
 		assertTrue(r.notSeen().isEmpty());

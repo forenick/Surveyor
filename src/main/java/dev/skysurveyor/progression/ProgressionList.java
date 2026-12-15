@@ -250,14 +250,14 @@ public final class ProgressionList {
 		cands.addAll(bundles(in, eligible, start, singles));
 		for (Cand c : cands) {
 			Row row = row(c, in, start);
-			if (row.valued().gain() <= 0) notWorth.add(row);
+			// only a loss is not worth it, slow ones stay in (nick 12-15: some just max their stats)
+			if (row.valued().gain() < 0) notWorth.add(row);
 			// no item prices yet: gains only, coin-only rows too
 			else if (!row.priced() || in.prices().isEmpty()) noPrice.add(row);
-			else if (c.tooLong()) notWorth.add(row);
 			else list.add(row);
 		}
 		// free = on top
-		list.sort(Comparator.comparingDouble((Row r) -> r.valued().perMillion() == null ? Double.MAX_VALUE : r.valued().perMillion()).reversed());
+		list.sort(Comparator.comparingDouble((Row r) -> r.valued().perMillion() != null ? r.valued().perMillion() : r.valued().gain() > 0 ? Double.MAX_VALUE : 0).reversed());
 		noPrice.sort(Comparator.comparingDouble((Row r) -> r.valued().gain()).reversed());
 		notWorth.sort(Comparator.comparingDouble((Row r) -> r.valued().gain()).reversed());
 		if (list.size() >= 2) list.set(0, same(list.get(0), list.get(1)));

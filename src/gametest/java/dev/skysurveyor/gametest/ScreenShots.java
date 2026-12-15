@@ -295,7 +295,7 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(10);
 	}
 
-	// seed gear (progression.json) + seed prices: list, a forged row, by stat, the folds
+	// seed gear (progression.json) + seed prices: list, a forged row, by stat, the pages
 	private static void progressionShots(ClientGameTestContext context, int scale) {
 		openJournal(context);
 		clickButton(context, "Progression");
@@ -337,19 +337,19 @@ public class ScreenShots implements FabricClientGameTest {
 		} else {
 			skip("progression-stat-scale" + scale);
 		}
-		List<String> folds = List.of("Not worth it", "Not seen yet", "Owned");
-		for (String fold : folds) {
-			if (has(context, label("▶ " + fold + "…"))) click(context, label("▶ " + fold + "…"), fold);
-			context.waitTicks(3);
+		// view bar (nick 12-15, was folds): not seen + owned pages, then back for the next scale
+		for (String[] page : new String[][] {{"Not seen yet", "notseen"}, {"Owned", "owned"}}) {
+			if (!has(context, label(page[0] + "…"))) {
+				skip("progression-" + page[1] + "-scale" + scale);
+				continue;
+			}
+			click(context, label(page[0] + "…"), page[0] + " view");
+			context.waitTicks(5);
+			parkCursor(context);
+			context.takeScreenshot("progression-" + page[1] + "-scale" + scale);
 		}
-		context.waitTicks(5);
-		parkCursor(context);
-		context.takeScreenshot("progression-folds-scale" + scale);
-		// folds stay open for the game, close them for the next scale
-		for (String fold : folds) {
-			if (has(context, label("▼ " + fold + "…"))) click(context, label("▼ " + fold + "…"), fold);
-			context.waitTicks(3);
-		}
+		click(context, label("Upgrades…"), "upgrades view");
+		context.waitTicks(3);
 		consumableShots(context, scale);
 		powderShots(context, scale);
 		goalShots(context, scale);
@@ -477,19 +477,15 @@ public class ScreenShots implements FabricClientGameTest {
 				mc.player.getInventory(), Component.literal(title));
 	}
 
-	// powder fold (progression slice 7): seed trees, list, the top perk's panel, one that adds nothing
+	// powder view (progression slice 7): seed trees, list, the top perk's panel, one that adds nothing
 	private static void powderShots(ClientGameTestContext context, int scale) {
 		List<String> names = context.computeOnClient(mc -> Surveyor.PROGRESSION_ROWS.result().perks().stream().map(p -> p.perk().name()).toList());
-		if (names.isEmpty() || !has(context, label("▶ Powder…"))) {
+		if (names.isEmpty() || !has(context, label("Powder…"))) {
 			skip("progression-powder-scale" + scale);
 			return;
 		}
-		// shut until asked for
-		click(context, label("▶ Powder…"), "powder fold");
-		context.waitTicks(3);
-		reveal(context, label("▶ Not seen yet…"), "fold after powder");
-		reveal(context, label("▼ Powder…"), "powder fold");
-		context.waitTicks(3);
+		click(context, label("Powder…"), "powder view");
+		context.waitTicks(5);
 		parkCursor(context);
 		context.takeScreenshot("progression-powder-scale" + scale);
 		List<String> picks = scale == 2 ? List.of(names.getFirst(), "Eager Adventurer") : List.of(names.getFirst());
@@ -507,26 +503,19 @@ public class ScreenShots implements FabricClientGameTest {
 				context.waitTicks(5);
 			}
 		}
-		// shut again for the next scale
-		reveal(context, label("▼ Powder…"), "powder fold");
-		click(context, label("▼ Powder…"), "powder fold shut");
+		click(context, label("Upgrades…"), "upgrades view");
 		context.waitTicks(3);
 	}
 
-	// consumables fold (progression slice 6): seed effects.json runs the potato. list, the running ones panel, a brewed ones parts
+	// consumables view (progression slice 6): seed effects.json runs the potato. list, the running ones panel, a brewed ones parts
 	private static void consumableShots(ClientGameTestContext context, int scale) {
 		List<String> names = context.computeOnClient(mc -> Surveyor.PROGRESSION_ROWS.result().uses().stream().map(u -> u.name()).toList());
-		if (names.isEmpty() || !has(context, label("▶ Consumables…"))) {
+		if (names.isEmpty() || !has(context, label("Consumables…"))) {
 			skip("progression-consumables-scale" + scale);
 			return;
 		}
-		// shut until asked for
-		click(context, label("▶ Consumables…"), "consumables fold");
-		context.waitTicks(3);
-		// names get cut on narrow screens, the fold after them doesnt
-		reveal(context, label("▶ Not seen yet…"), "fold after consumables");
-		reveal(context, label("▼ Consumables…"), "consumables fold");
-		context.waitTicks(3);
+		click(context, label("Consumables…"), "consumables view");
+		context.waitTicks(5);
 		parkCursor(context);
 		context.takeScreenshot("progression-consumables-scale" + scale);
 		List<String> picks = scale == 2 ? List.of("Chilled Pri", "Cold Resistance IV") : List.of("Chilled Pri");
@@ -544,9 +533,7 @@ public class ScreenShots implements FabricClientGameTest {
 				context.waitTicks(5);
 			}
 		}
-		// shut again for the next scale
-		reveal(context, label("▼ Consumables…"), "consumables fold");
-		click(context, label("▼ Consumables…"), "consumables fold shut");
+		click(context, label("Upgrades…"), "upgrades view");
 		context.waitTicks(3);
 	}
 
