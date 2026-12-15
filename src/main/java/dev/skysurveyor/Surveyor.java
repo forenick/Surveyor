@@ -573,13 +573,14 @@ public class Surveyor implements ClientModInitializer {
 		client.gui.setScreen(next.get());
 	}
 
-	// base camp spawn, not in a shaft
 	// every 5 ticks like the recorder, the menu waits for both to confirm anyway
 	private static void tradeMenu(Minecraft client) {
 		if (++tradeTicks % 5 != 0 || !(client.gui.screen() instanceof AbstractContainerScreen<?> shown) || shown instanceof InventoryScreen
 				|| shown instanceof CreativeModeInventoryScreen) {
 			return;
 		}
+		String title = TextUtil.toLegacy(shown.getTitle());
+		if (!MONEY.readsTradeMenu(title)) return;
 		List<VanguardSales.Item> items = new ArrayList<>();
 		for (Slot slot : shown.getMenu().slots) {
 			if (slot.container instanceof Inventory || slot.getItem().isEmpty()) continue;
@@ -587,9 +588,10 @@ public class Surveyor implements ClientModInitializer {
 			List<String> lines = lore == null ? List.of() : lore.lines().stream().map(TextUtil::toLegacy).toList();
 			items.add(new VanguardSales.Item(slot.index, TextUtil.toLegacy(slot.getItem().getHoverName()), lines));
 		}
-		MONEY.onTradeMenu(TextUtil.toLegacy(shown.getTitle()), items);
+		MONEY.onTradeMenu(title, items);
 	}
 
+	// base camp spawn, not in a shaft
 	private static boolean atSpawn(Minecraft client) {
 		if (client.player == null || !SETTINGS.get().journal().pauseAtSpawn()) return false;
 		if (!TRACKER.inMiningArea() || TRACKER.currentShaft() != null) return false;

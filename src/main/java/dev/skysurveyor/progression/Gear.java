@@ -388,18 +388,8 @@ public final class Gear {
 		return was == null || was.level() != level;
 	}
 
-	// null = never seen or forgotten
-	public Attribute attribute(String shard, long now) {
-		Attribute a = attributes.get(shard);
-		return a == null || !fresh(a.at(), now) ? null : a;
-	}
-
 	public Map<String, Attribute> attributes(long now) {
-		Map<String, Attribute> out = new LinkedHashMap<>();
-		attributes.forEach((shard, a) -> {
-			if (fresh(a.at(), now)) out.put(shard, a);
-		});
-		return out;
+		return freshOnly(attributes, now);
 	}
 
 	// true = the level moved
@@ -432,13 +422,8 @@ public final class Gear {
 		return out;
 	}
 
-	// drills shown in one place (ur inventory, a storage page), by uuid. a uuid lives in one place only.
-	// prune = a drill that place no longer shows is gone (sold, moved). returns the keys that moved
-	public List<String> drills(String where, Map<String, Item> shown, boolean prune, long at) {
-		return loose(DRILL, where, shown, prune, at);
-	}
-
-	// kind = DRILL or DEPLOYABLE
+	// shown in one place (ur inventory, a storage page), by uuid. a uuid lives in one place only. kind = DRILL or DEPLOYABLE
+	// prune = one that place no longer shows is gone (sold, moved). returns the keys that moved
 	public List<String> loose(String kind, String where, Map<String, Item> shown, boolean prune, long at) {
 		List<String> changed = new ArrayList<>();
 		String prefix = kind + "." + where + ".";
@@ -504,10 +489,6 @@ public final class Gear {
 		return marks.get(id);
 	}
 
-	public Map<String, Mark> marks() {
-		return Map.copyOf(marks);
-	}
-
 	public Goal goal() {
 		return goal;
 	}
@@ -564,15 +545,7 @@ public final class Gear {
 		}
 		if (pages.containsKey(head)) {
 			Page p = pages.get(head).get(Integer.parseInt(tail));
-			if (p == null) return out;
-			out.addProperty("of", p.of());
-			JsonArray items = new JsonArray();
-			for (Item i : p.items()) {
-				JsonObject io = new JsonObject();
-				item(io, i);
-				items.add(io);
-			}
-			out.add("items", items);
+			if (p != null) pageJson(out, p);
 			return out;
 		}
 		Seen seen = slots.get(key);
@@ -612,14 +585,7 @@ public final class Gear {
 			all.forEach((n, page) -> {
 				JsonObject o = new JsonObject();
 				o.addProperty("at", page.at());
-				o.addProperty("of", page.of());
-				JsonArray items = new JsonArray();
-				for (Item i : page.items()) {
-					JsonObject io = new JsonObject();
-					item(io, i);
-					items.add(io);
-				}
-				o.add("items", items);
+				pageJson(o, page);
 				m.add(Integer.toString(n), o);
 			});
 			p.add(menu, m);
@@ -693,21 +659,23 @@ public final class Gear {
 		}
 		if (loadoutsRead > 0) root.addProperty("loadouts_read", loadoutsRead);
 		// 12-14, the Attribute Menu. older code keeps it as an unknown key
-		if (!attributes.isEmpty()) {
-			JsonObject at = new JsonObject();
-			attributes.forEach((shard, attr) -> {
-				JsonObject o = new JsonObject();
-				o.addProperty("at", attr.at());
-				o.addProperty("level", attr.level());
-				at.add(shard, o);
-			});
-			root.add("attributes", at);
-		}
+		levelsJson(root, "attributes", attributes);
 		// 12-15, skyblock leveling. older code keeps them as unknown keys
 		levelsJson(root, "essence", essence);
 		levelsJson(root, "consumed", consumed);
 		for (Map.Entry<String, JsonElement> e : unknown.entrySet()) root.add(e.getKey(), e.getValue().deepCopy());
 		return root;
+	}
+
+	private static void pageJson(JsonObject o, Page page) {
+		o.addProperty("of", page.of());
+		JsonArray items = new JsonArray();
+		for (Item i : page.items()) {
+			JsonObject io = new JsonObject();
+			item(io, i);
+			items.add(io);
+		}
+		o.add("items", items);
 	}
 
 	private static void levelsJson(JsonObject root, String key, Map<String, Attribute> all) {
@@ -720,6 +688,13 @@ public final class Gear {
 			out.add(name, o);
 		});
 		root.add(key, out);
+	}
+
+	private static void levels(JsonObject root, String key, Map<String, Attribute> into) {
+		for (Map.Entry<String, JsonElement> e : obj(root, key).entrySet()) {
+			JsonObject o = e.getValue().getAsJsonObject();
+			into.put(e.getKey(), new Attribute(o.get("at").getAsLong(), o.get("level").getAsInt()));
+		}
 	}
 
 	// tree only when there is one, set: a slot w/o data was seen empty
@@ -816,17 +791,9 @@ public final class Gear {
 			g.loadoutPlace.put(e.getKey(), new Placed(o.get("at").getAsLong(), o.get("name").getAsString()));
 		}
 		if (root.has("loadouts_read")) g.loadoutsRead = root.get("loadouts_read").getAsLong();
-		for (Map.Entry<String, JsonElement> e : obj(root, "attributes").entrySet()) {
-			JsonObject o = e.getValue().getAsJsonObject();
-			g.attributes.put(e.getKey(), new Attribute(o.get("at").getAsLong(), o.get("level").getAsInt()));
-		}
-		for (String key : List.of("essence", "consumed")) {
-			Map<String, Attribute> into = key.equals("essence") ? g.essence : g.consumed;
-			for (Map.Entry<String, JsonElement> e : obj(root, key).entrySet()) {
-				JsonObject o = e.getValue().getAsJsonObject();
-				into.put(e.getKey(), new Attribute(o.get("at").getAsLong(), o.get("level").getAsInt()));
-			}
-		}
+		levels(root, "attributes", g.attributes);
+		levels(root, "essence", g.essence);
+		levels(root, "consumed", g.consumed);
 		for (Map.Entry<String, JsonElement> e : root.entrySet()) {
 			if (!KNOWN.contains(e.getKey())) g.unknown.add(e.getKey(), e.getValue().deepCopy());
 		}

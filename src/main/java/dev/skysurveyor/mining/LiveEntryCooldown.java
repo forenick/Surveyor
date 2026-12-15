@@ -93,9 +93,9 @@ public final class LiveEntryCooldown {
 		if (slot == null || slot.container instanceof Inventory || !slot.hasItem()) return false;
 		String menu = TextUtil.toLegacy(screen.getTitle());
 		String name = TextUtil.toLegacy(slot.getItem().getHoverName());
-		if (!cooldown.menu(menu) || !cooldown.enter(name)) return false;
+		if (!cooldown.enterClick(menu, name)) return false;
 		long now = System.currentTimeMillis();
-		boolean block = cooldown.block(settings.get().isBlockEarlyEntry(), now, menu, name);
+		boolean block = cooldown.block(settings.get().isBlockEarlyEntry(), now);
 		recorder.onEnterClick(cooldown.sinceEntry(now), block);
 		if (!block) cooldown.onEnterClick(now);
 		return block;

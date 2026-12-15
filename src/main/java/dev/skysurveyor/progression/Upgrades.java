@@ -1,9 +1,5 @@
 package dev.skysurveyor.progression;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -18,6 +14,8 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+
+import dev.skysurveyor.util.Resources;
 
 // upgrades.json, built by calc-prototype/upgrades_build.py (progression-design.md s5)
 // strict: a key it doesnt know throws, so a new shape in the file fails the test
@@ -189,12 +187,9 @@ public final class Upgrades {
 
 	public static synchronized Upgrades defaults() {
 		if (defaults == null) {
-			try (InputStream in = Upgrades.class.getResourceAsStream("/skysurveyor/upgrades.json")) {
-				if (in == null) throw new IllegalStateException("No upgrades.json");
-				defaults = parse(new String(in.readAllBytes(), StandardCharsets.UTF_8));
-			} catch (IOException e) {
-				throw new UncheckedIOException(e);
-			}
+			List<String> lines = Resources.lines("/skysurveyor/upgrades.json");
+			if (lines == null) throw new IllegalStateException("No upgrades.json");
+			defaults = parse(String.join("\n", lines));
 		}
 		return defaults;
 	}

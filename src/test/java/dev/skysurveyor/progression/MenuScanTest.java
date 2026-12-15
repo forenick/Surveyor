@@ -205,9 +205,9 @@ class MenuScanTest {
 	void attributeMenuLevels() {
 		Gear gear = new Gear();
 		for (String page : List.of("(2/12)", "(9/12)", "(10/12)", "(12/12)")) OwnedTest.feed(gear, OwnedTest.screen(page + " Attribute Menu", "2026-12-14"), NOW);
-		assertEquals(10, gear.attribute("Miner Zombie", NOW).level());
+		assertEquals(10, gear.attributes(NOW).get("Miner Zombie").level());
 		// locked, no level line
-		assertEquals(0, gear.attribute("Nilbog", NOW).level());
+		assertEquals(0, gear.attributes(NOW).get("Nilbog").level());
 		Owned owned = Owned.of(Upgrades.defaults(), gear);
 		for (String id : List.of("attr_rotten_pickaxe", "attr_fortunate_miner", "attr_pickaxe_cooldown", "attr_deep_technique", "attr_devouring_spread",
 				"attr_ultimate_dna", "attr_cold_resistance")) {
@@ -517,7 +517,7 @@ class MenuScanTest {
 		assertTrue(json.getAsJsonObject("slots").has("drill.Ender Chest (2/9).DIVAN_DRILL"));
 		Gear back = Gear.fromJson(json.toString());
 		assertEquals(json, back.toJson());
-		assertEquals(10, back.attribute("Abyssal Miner", NOW).level());
+		assertEquals(10, back.attributes(NOW).get("Abyssal Miner").level());
 		assertEquals(10, gear.seenJson("attributes.Abyssal Miner").getAsJsonObject().get("level").getAsInt());
 		List<String> listing = GearListing.lines(gear, Upgrades.defaults(), NOW);
 		assertTrue(listing.stream().anyMatch(l -> l.startsWith("§eDrill§7 in inventory or storage just now: Glacial Divan's Drill")), listing.toString());

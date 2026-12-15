@@ -17,23 +17,24 @@ public final class CorpseLootTable {
 	public record Row(String id, int amount, int weight, String name) {
 	}
 
-	public record Table(int leastRolls, int mostRolls, List<Row> rows) {
+	// totalWeight = rows w/o a weight left out
+	public record Table(int leastRolls, int mostRolls, List<Row> rows, int totalWeight, List<Row> rareRows) {
+		static Table of(int leastRolls, int mostRolls, List<Row> rows) {
+			int total = rows.stream().mapToInt(Row::weight).filter(w -> w > 0).sum();
+			return new Table(leastRolls, mostRolls, List.copyOf(rows), total, rows.stream().filter(row -> rare(row, total)).toList());
+		}
+
 		public double averageRolls() {
 			return (leastRolls + mostRolls) / 2.0;
 		}
 
-		// rows w/o a weight left out
-		public int totalWeight() {
-			return rows.stream().mapToInt(Row::weight).filter(w -> w > 0).sum();
+		public boolean rare(Row row) {
+			return rare(row, totalWeight);
 		}
 
 		// no weight = rare, 0 at avg
-		public boolean rare(Row row) {
-			return row.weight() < 0 || row.weight() < RARE_SHARE * totalWeight();
-		}
-
-		public List<Row> rareRows() {
-			return rows.stream().filter(this::rare).toList();
+		private static boolean rare(Row row, int total) {
+			return row.weight() < 0 || row.weight() < RARE_SHARE * total;
 		}
 
 		// chat merges an item over rolls. every row of it rare = rare, mixed (lapis handles) = at least the smallest rare amount
@@ -99,7 +100,7 @@ public final class CorpseLootTable {
 		rows.forEach((name, list) -> {
 			int[] r = rolls.get(name);
 			if (r == null) throw new IllegalArgumentException("No rolls for " + name);
-			tables.put(name, new Table(r[0], r[1], List.copyOf(list)));
+			tables.put(name, Table.of(r[0], r[1], list));
 		});
 		return new CorpseLootTable(tables);
 	}

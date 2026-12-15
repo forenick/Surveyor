@@ -2,13 +2,9 @@ package dev.skysurveyor.badges;
 
 import java.io.IOException;
 import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -36,6 +32,7 @@ import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.settings.BadgeSettings;
 import dev.skysurveyor.settings.BadgeSettings.Placement;
 import dev.skysurveyor.util.Guard;
+import dev.skysurveyor.util.RemoteText;
 import dev.skysurveyor.util.Resources;
 import dev.skysurveyor.util.SafeWrite;
 
@@ -116,7 +113,7 @@ public final class LiveBadges {
 		}
 		String fetched;
 		try {
-			fetched = fetch(version);
+			fetched = RemoteText.get(SOURCE, version, MAX_CHARS);
 			BadgeList fromMain = BadgeList.parse(fetched);
 			// older than the jar's (an alpha b4 its release), keep the jar's
 			if (fromMain.updated().compareTo(list.updated()) < 0) return;
@@ -137,17 +134,6 @@ public final class LiveBadges {
 		}
 	}
 
-	private static String fetch(String version) throws IOException, InterruptedException {
-		try (HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10))
-				.followRedirects(HttpClient.Redirect.NORMAL).build()) {
-			HttpRequest request = HttpRequest.newBuilder(SOURCE).timeout(Duration.ofSeconds(20))
-					.header("User-Agent", "Surveyor/" + version).GET().build();
-			HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-			if (response.statusCode() != 200) throw new IOException("HTTP " + response.statusCode());
-			if (response.body().length() > MAX_CHARS) throw new IOException("too big");
-			return response.body();
-		}
-	}
 
 	private static BadgeList builtIn() {
 		try {

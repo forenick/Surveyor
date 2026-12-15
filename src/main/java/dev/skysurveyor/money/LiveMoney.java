@@ -194,6 +194,11 @@ public final class LiveMoney {
 		vanguard.onShaftLeft(entry);
 	}
 
+	// false = its items arent needed
+	public boolean readsTradeMenu(String title) {
+		return settings().vanguardSalesOn() && vanguard.isMenu(title);
+	}
+
 	// open container menu, client thread. false = not a trade menu
 	public boolean onTradeMenu(String title, List<VanguardSales.Item> items) {
 		return vanguard.onMenu(title, items);

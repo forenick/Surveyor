@@ -61,12 +61,12 @@ public final class MiningNow {
 		}
 	}
 
-	// after the trackers world change
 	// shaft meter only, the rule is mineshafts only
 	public void onColdResistance(int value) {
 		shaft.onColdResistance(value);
 	}
 
+	// after the trackers world change
 	public void onWorldChange() {
 		shaft.onWorldChange();
 		loop.onWorldChange();

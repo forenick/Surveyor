@@ -61,8 +61,6 @@ public final class LiveProgression {
 	private int tick;
 	// goes up when gear or a mark changes, the tab rebuilds on it
 	private int changes;
-	// goes up when the goal changes, saved already too
-	private int goalChanges;
 
 	// place null = not in a shaft or the tunnels. seen = gear_seen to the game log
 	public LiveProgression(Supplier<Owned.Place> place, BiConsumer<String, JsonElement> seen) {
@@ -82,7 +80,6 @@ public final class LiveProgression {
 				canSave = read != null;
 				gear = read == null ? new Gear() : read;
 				changes++;
-				goalChanges++;
 				goalOwned();
 			}));
 		});
@@ -92,7 +89,6 @@ public final class LiveProgression {
 	public void upgradesChanged() {
 		text = new GearText(TextPatterns.defaults(), Upgrades.current());
 		changes++;
-		goalChanges++;
 	}
 
 	// null = not loaded yet
@@ -102,10 +98,6 @@ public final class LiveProgression {
 
 	public int changes() {
 		return changes;
-	}
-
-	public int goalChanges() {
-		return goalChanges;
 	}
 
 	// null = none or not loaded yet
@@ -143,7 +135,6 @@ public final class LiveProgression {
 		if (gear == null) return;
 		gear.goal(value);
 		dirty = true;
-		goalChanges++;
 	}
 
 	// seen on u or marked had: the goal is done
@@ -161,9 +152,9 @@ public final class LiveProgression {
 		if (gear == null || at == null) return;
 		long now = System.currentTimeMillis();
 		List<GearText.Slot> armor = new ArrayList<>();
-		for (EquipmentSlot s : ARMOR) armor.add(slot(-1, player.getItemBySlot(s)));
+		for (EquipmentSlot s : ARMOR) armor.add(slot(-1, player.getItemBySlot(s), false));
 		Gear.Pet pet = tabPet != null && Gear.fresh(tabPet.at(), now) ? tabPet : null;
-		changed(text.blockHit(gear, at.key, slot(-1, player.getMainHandItem()), armor, pet, loadout, now));
+		changed(text.blockHit(gear, at.key, slot(-1, player.getMainHandItem(), false), armor, pet, loadout, now));
 		timesMoved = true;
 	}
 
@@ -197,13 +188,15 @@ public final class LiveProgression {
 				|| shown instanceof CreativeModeInventoryScreen) {
 			return;
 		}
+		String title = TextUtil.toLegacy(shown.getTitle());
+		if (text.menu(title) == null) return;
 		List<GearText.Slot> slots = new ArrayList<>();
 		for (Slot s : shown.getMenu().slots) {
 			if (s.container instanceof Inventory || s.getItem().isEmpty()) continue;
-			slots.add(slot(s.index, s.getItem()));
+			slots.add(slot(s.index, s.getItem(), true));
 		}
 		int reads = gear.reads();
-		changed(text.screen(gear, TextUtil.toLegacy(shown.getTitle()), slots, place.get(), loadout, now));
+		changed(text.screen(gear, title, slots, place.get(), loadout, now));
 		// a read w/o a change still moves its time, for the Menus fold
 		if (gear.reads() != reads) timesMoved = true;
 	}
@@ -213,7 +206,7 @@ public final class LiveProgression {
 		if (client.player == null) return;
 		List<GearText.Slot> slots = new ArrayList<>();
 		for (ItemStack stack : client.player.getInventory().getNonEquipmentItems()) {
-			if (!stack.isEmpty()) slots.add(slot(-1, stack));
+			if (!stack.isEmpty()) slots.add(slot(-1, stack, false));
 		}
 		// empty for a moment on a world change, dont drop drills for that
 		if (slots.isEmpty()) return;
@@ -230,11 +223,11 @@ public final class LiveProgression {
 		goalOwned();
 	}
 
-	// null = empty
-	private static GearText.Slot slot(int index, ItemStack stack) {
+	// null = empty. withLore = menus only, the rest reads name + custom data
+	private static GearText.Slot slot(int index, ItemStack stack, boolean withLore) {
 		if (stack.isEmpty()) return null;
 		List<String> lore = new ArrayList<>();
-		ItemLore lines = stack.get(DataComponents.LORE);
+		ItemLore lines = withLore ? stack.get(DataComponents.LORE) : null;
 		if (lines != null) lines.lines().forEach(line -> lore.add(TextUtil.toLegacy(line)));
 		CustomData custom = stack.get(DataComponents.CUSTOM_DATA);
 		return new GearText.Slot(index, TextUtil.toLegacy(stack.getHoverName()), lore, custom == null || custom.isEmpty() ? null : json(custom.copyTag()));
@@ -266,9 +259,10 @@ public final class LiveProgression {
 		timesMoved = false;
 		savedAt = now;
 		if (!canSave || file == null) return;
-		String out = GSON.toJson(gear.toJson());
+		// a deep copy, so the io thread can write it out
+		JsonObject out = gear.toJson();
 		Path target = file;
-		io.accept(() -> SmallFile.write(target, out));
+		io.accept(() -> SmallFile.write(target, GSON.toJson(out)));
 	}
 
 	// before the io thread closes

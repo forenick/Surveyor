@@ -27,10 +27,6 @@ public final class Sales {
 		return new Sales(Map.copyOf(bySession));
 	}
 
-	public boolean isEmpty() {
-		return bySession.isEmpty();
-	}
-
 	// in file order
 	public List<Sale> sales(long session) {
 		return bySession.getOrDefault(session, List.of());

@@ -33,6 +33,10 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 		public Have(int tier) {
 			this(tier, -1, true, null);
 		}
+
+		public Map<String, Double> statsOf(Upgrade u) {
+			return stats != null ? stats : tier >= 0 ? u.stats(tier, rarity) : Map.of();
+		}
 	}
 
 	// one player: ur numbers + what the engine needs. gemPrices = coins per fine like the calculator
@@ -159,8 +163,7 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 	public static Map<String, Double> step(Upgrades all, Upgrade upgrade, int tier, Function<String, Have> mine) {
 		Have have = mine.apply(upgrade.id());
 		if (!upgrade.boosts().isEmpty()) return recomb(all, upgrade, mine);
-		Map<String, Double> from = have.stats() != null ? have.stats() : have.tier() >= 0 ? upgrade.stats(have.tier(), have.rarity()) : Map.of();
-		return step(from, upgrade.stats(tier, have.rarity()));
+		return step(have.statsOf(upgrade), upgrade.stats(tier, have.rarity()));
 	}
 
 	// a recomb: every row it bumps that u have, 1 rarity up
@@ -239,7 +242,8 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 		return prices.get(held);
 	}
 
-	private static Double sum(List<Part> parts, Map<String, Double> prices, Set<String> free) {
+	// null = a part has no price, or no parts
+	static Double sum(List<Part> parts, Map<String, Double> prices, Set<String> free) {
 		if (parts.isEmpty()) return null;
 		double total = 0;
 		for (Part part : parts) {

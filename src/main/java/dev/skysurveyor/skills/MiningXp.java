@@ -1,8 +1,6 @@
 package dev.skysurveyor.skills;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
@@ -17,8 +15,7 @@ public final class MiningXp {
 	private final SkillXp xp;
 	private final Consumer<XpGain> append;
 	private final IntConsumer levelUp;
-	private final AtomicReference<List<XpGain>> lines = new AtomicReference<>(List.of());
-	private volatile XpSums sums = XpSums.NONE;
+	private final XpSums sums = new XpSums();
 	// unsaved, read by the hud thread
 	private volatile long shaftKey;
 	private volatile long shaftXp;
@@ -34,10 +31,9 @@ public final class MiningXp {
 		this.levelUp = levelUp;
 	}
 
-	// file read, goes in front of lines saved since
+	// file read, io thread. lines saved since are in already
 	public void loaded(List<XpGain> read) {
-		if (read.isEmpty()) return;
-		sums = XpSums.of(lines.updateAndGet(had -> concat(read, had)));
+		sums.add(read);
 	}
 
 	// session null = none running, shaft = enteredAt of the shaft ur in, null = not in one
@@ -94,18 +90,8 @@ public final class MiningXp {
 	}
 
 	private void save(XpGain line) {
-		sums = XpSums.of(lines.updateAndGet(had -> concat(had, List.of(line))));
+		sums.add(List.of(line));
 		append.accept(line);
-	}
-
-	private static List<XpGain> concat(List<XpGain> a, List<XpGain> b) {
-		List<XpGain> all = new ArrayList<>(a);
-		all.addAll(b);
-		return List.copyOf(all);
-	}
-
-	public XpSums sums() {
-		return sums;
 	}
 
 	// saved + unsaved. null = none seen

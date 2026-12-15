@@ -114,14 +114,15 @@ class EntryCooldownTest {
 	void blockDecision() {
 		EntryCooldown c = cooldown();
 		c.onEntered(0);
-		assertTrue(c.block(true, 10_000, MENU, ENTER));
-		assertFalse(c.block(false, 10_000, MENU, ENTER), "setting off");
-		assertFalse(c.block(true, 30_000, MENU, ENTER), "timer over");
-		assertFalse(c.block(true, 10_000, "§rCreating instance....", ENTER), "wrong title");
-		assertFalse(c.block(true, 10_000, "Glacite Mineshafts", ENTER), "other glacite menu");
-		assertFalse(c.block(true, 10_000, MENU, "§cClose"), "close");
-		assertFalse(c.block(true, 10_000, MENU, "§aMineshaft Info!"), "wrong slot");
-		assertFalse(c.block(true, 10_000, null, null));
-		assertFalse(cooldown().block(true, 10_000, MENU, ENTER), "no entry seen");
+		assertTrue(c.enterClick(MENU, ENTER));
+		assertTrue(c.block(true, 10_000));
+		assertFalse(c.block(false, 10_000), "setting off");
+		assertFalse(c.block(true, 30_000), "timer over");
+		assertFalse(c.enterClick("§rCreating instance....", ENTER), "wrong title");
+		assertFalse(c.enterClick("Glacite Mineshafts", ENTER), "other glacite menu");
+		assertFalse(c.enterClick(MENU, "§cClose"), "close");
+		assertFalse(c.enterClick(MENU, "§aMineshaft Info!"), "wrong slot");
+		assertFalse(c.enterClick(null, null));
+		assertFalse(cooldown().block(true, 10_000), "no entry seen");
 	}
 }

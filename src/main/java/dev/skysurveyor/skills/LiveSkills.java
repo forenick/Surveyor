@@ -83,10 +83,6 @@ public final class LiveSkills {
 		return xp.allTime();
 	}
 
-	public XpSums sums() {
-		return xp.sums();
-	}
-
 	// null = none
 	public Long shaft(long enteredAt) {
 		return xp.shaft(enteredAt);

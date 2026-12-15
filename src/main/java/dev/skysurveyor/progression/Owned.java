@@ -53,7 +53,7 @@ public final class Owned {
 	}
 
 	// skyblock's rarity ladder, pet tiers in petInfo
-	private static final List<String> RARITY = List.of("COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC");
+	static final List<String> RARITY = List.of("COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC");
 
 	private static final String PERKS = "player_data.perks.";
 	private final Upgrades all;
@@ -144,18 +144,26 @@ public final class Owned {
 	}
 
 	public static Base base(Gear gear, Upgrade u, Place place, long now) {
-		return new Rules(gear, place, now).check(u).base();
+		return check(gear, u, place, now).base();
 	}
 
 	// the item an UNKNOWN is about, as its tooltip names it. null = none
 	public static String inTheWay(Gear gear, Upgrade u, Place place, long now) {
-		Checked c = new Rules(gear, place, now).check(u);
-		return c.base() == Base.UNKNOWN && c.item() != null ? c.item().name() : null;
+		return check(gear, u, place, now).inTheWay();
 	}
 
-	private record Checked(Base base, Gear.Item item) {
+	// both in one look
+	static Checked check(Gear gear, Upgrade u, Place place, long now) {
+		return new Rules(gear, place, now).check(u);
+	}
+
+	record Checked(Base base, Gear.Item item) {
 		static final Checked OK = new Checked(Base.OK, null);
 		static final Checked MISSING = new Checked(Base.MISSING, null);
+
+		String inTheWay() {
+			return base == Base.UNKNOWN && item != null ? item.name() : null;
+		}
 	}
 
 	// where a row is read from, for the not seen page. menu null = no menu, text says where

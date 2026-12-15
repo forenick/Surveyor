@@ -2,7 +2,6 @@ package dev.skysurveyor.progression;
 
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
@@ -16,9 +15,6 @@ import dev.skysurveyor.progression.Upgrades.Upgrade;
 // from = pets w/o a lvl 100 listing, priced at lvl 1 (design s7: "from 8.6M")
 public record UpgradePrices(Map<String, Double> prices, Set<String> from) {
 	public static final UpgradePrices NONE = new UpgradePrices(Map.of(), Set.of());
-
-	// skyblock's ladder, the bin feed keys pets by its index (SCATHA;4 = legendary, prices.json 12-10)
-	private static final List<String> RARITY = List.of("COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC");
 
 	public enum Side {
 		// lowest sell offer
@@ -56,7 +52,8 @@ public record UpgradePrices(Map<String, Double> prices, Set<String> from) {
 
 	// PET_SCATHA + LEGENDARY + 100 -> SCATHA;4+100, else SCATHA;4 as a from price
 	private static void pet(Part part, Function<String, ItemPrice> book, String key, Map<String, Double> out, Set<String> from) {
-		int rarity = RARITY.indexOf(part.rarity());
+		// the bin feed keys pets by its index (SCATHA;4 = legendary, prices.json 12-10)
+		int rarity = Owned.RARITY.indexOf(part.rarity());
 		if (rarity < 0) return;
 		String type = part.id().startsWith("PET_") ? part.id().substring(4) : part.id();
 		String base = type + ";" + rarity;

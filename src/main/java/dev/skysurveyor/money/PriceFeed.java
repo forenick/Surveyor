@@ -23,6 +23,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.zip.GZIPInputStream;
 
 import com.google.gson.JsonArray;
@@ -30,6 +31,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -127,28 +129,13 @@ final class PriceFeed {
 		JsonObject cached = readJson(itemsFile);
 		if (cached != null && cached.has("names") && cached.has("npc")) {
 			try {
-				Map<String, String> loaded = new HashMap<>();
-				for (Map.Entry<String, JsonElement> e : cached.getAsJsonObject("names").entrySet()) {
-					loaded.put(e.getKey(), e.getValue().getAsString());
-				}
+				Map<String, String> loaded = map(cached, "names", JsonElement::getAsString);
 				book = book.withNpc(PriceBook.parseBins(cached.getAsJsonObject("npc")));
-				names = Map.copyOf(loaded);
+				names = loaded;
 				// pre 0.25.0 caches have no rarities, older ones no models, refetch
 				namesAt = cached.has("at") && cached.has("tiers") && cached.has("models") ? cached.get("at").getAsLong() : 0;
-				if (cached.has("tiers")) {
-					Map<String, String> loadedTiers = new HashMap<>();
-					for (Map.Entry<String, JsonElement> e : cached.getAsJsonObject("tiers").entrySet()) {
-						loadedTiers.put(e.getKey(), e.getValue().getAsString());
-					}
-					tiers = Map.copyOf(loadedTiers);
-				}
-				if (cached.has("models")) {
-					Map<String, String> loadedModels = new HashMap<>();
-					for (Map.Entry<String, JsonElement> e : cached.getAsJsonObject("models").entrySet()) {
-						loadedModels.put(e.getKey(), e.getValue().getAsString());
-					}
-					models = Map.copyOf(loadedModels);
-				}
+				if (cached.has("tiers")) tiers = map(cached, "tiers", JsonElement::getAsString);
+				if (cached.has("models")) models = map(cached, "models", JsonElement::getAsString);
 				if (cached.has("skins")) {
 					Map<String, List<String>> loadedSkins = new HashMap<>();
 					for (Map.Entry<String, JsonElement> e : cached.getAsJsonObject("skins").entrySet()) {
@@ -219,25 +206,15 @@ final class PriceFeed {
 				namesAt = System.currentTimeMillis();
 				JsonObject json = new JsonObject();
 				json.addProperty("at", namesAt);
-				JsonObject nameMap = new JsonObject();
-				names.forEach(nameMap::addProperty);
-				json.add("names", nameMap);
-				JsonObject npcMap = new JsonObject();
-				npc.forEach(npcMap::addProperty);
-				json.add("npc", npcMap);
-				JsonObject tierMap = new JsonObject();
-				tiers.forEach(tierMap::addProperty);
-				json.add("tiers", tierMap);
-				JsonObject modelMap = new JsonObject();
-				models.forEach(modelMap::addProperty);
-				json.add("models", modelMap);
-				JsonObject skinMap = new JsonObject();
-				skins.forEach((id, parts) -> {
+				json.add("names", json(names, JsonPrimitive::new));
+				json.add("npc", json(npc, JsonPrimitive::new));
+				json.add("tiers", json(tiers, JsonPrimitive::new));
+				json.add("models", json(models, JsonPrimitive::new));
+				json.add("skins", json(skins, parts -> {
 					JsonArray array = new JsonArray();
 					parts.forEach(array::add);
-					skinMap.add(id, array);
-				});
-				json.add("skins", skinMap);
+					return array;
+				}));
 				writeJson(itemsFile, json);
 				status.accept("item names fetched, " + names.size() + " items");
 			} catch (IOException | RuntimeException e) {
@@ -315,6 +292,18 @@ final class PriceFeed {
 		} catch (JsonParseException | IllegalStateException e) {
 			throw new IOException(uri.getHost() + " sent unreadable json", e);
 		}
+	}
+
+	private static <V> Map<String, V> map(JsonObject json, String key, Function<JsonElement, V> value) {
+		Map<String, V> out = new HashMap<>();
+		for (Map.Entry<String, JsonElement> e : json.getAsJsonObject(key).entrySet()) out.put(e.getKey(), value.apply(e.getValue()));
+		return Map.copyOf(out);
+	}
+
+	private static <V> JsonObject json(Map<String, V> map, Function<V, JsonElement> value) {
+		JsonObject out = new JsonObject();
+		map.forEach((key, v) -> out.add(key, value.apply(v)));
+		return out;
 	}
 
 	private static JsonObject readJson(Path file) {

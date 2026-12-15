@@ -153,8 +153,9 @@ public final class ProgressionRows {
 		Map<String, String> seen = new HashMap<>();
 		Map<String, String> other = new HashMap<>();
 		for (Upgrades.Upgrade u : all.list()) {
-			base.put(u.id(), Owned.base(gear, u, Owned.Place.SHAFT, now));
-			String item = Owned.inTheWay(gear, u, Owned.Place.SHAFT, now);
+			Owned.Checked checked = Owned.check(gear, u, Owned.Place.SHAFT, now);
+			base.put(u.id(), checked.base());
+			String item = checked.inTheWay();
 			if (item != null) other.put(u.id(), item);
 			// ur real item for the icon, when the answer names a slot
 			Owned.Answer a = shaft.get(u.id());

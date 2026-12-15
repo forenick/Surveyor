@@ -1,20 +1,16 @@
 package dev.skysurveyor.progression;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
-import java.time.Duration;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import dev.skysurveyor.util.RemoteText;
 import dev.skysurveyor.util.SafeWrite;
 
 // newer upgrade data w/o a mod update (rework design s4). only ever reads a public file, sends nothing about u
@@ -41,7 +37,7 @@ public final class UpgradeFeed {
 	public static void start(Path folder, String version, Runnable changed) {
 		Thread thread = new Thread(() -> {
 			try {
-				if (load(folder.resolve(CACHE), () -> fetch(version), System.currentTimeMillis())) changed.run();
+				if (load(folder.resolve(CACHE), () -> RemoteText.get(SOURCE, version, MAX_CHARS), System.currentTimeMillis())) changed.run();
 			} catch (RuntimeException e) {
 				LOGGER.warn("Upgrade data not loaded: {}", e.toString());
 			}
@@ -93,17 +89,4 @@ public final class UpgradeFeed {
 		return newer;
 	}
 
-	private static String fetch(String version) throws IOException, InterruptedException {
-		try (HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NORMAL).build()) {
-			HttpRequest request = HttpRequest.newBuilder(SOURCE).timeout(Duration.ofSeconds(20)).header("User-Agent", "Surveyor/" + version).GET().build();
-			HttpResponse<InputStream> response = http.send(request, HttpResponse.BodyHandlers.ofInputStream());
-			// never more than the cap in memory
-			try (InputStream in = response.body()) {
-				if (response.statusCode() != 200) throw new IOException("HTTP " + response.statusCode());
-				byte[] bytes = in.readNBytes(MAX_CHARS + 1);
-				if (bytes.length > MAX_CHARS) throw new IOException("too big");
-				return new String(bytes, StandardCharsets.UTF_8);
-			}
-		}
-	}
 }
