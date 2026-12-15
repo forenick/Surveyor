@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.52
+- Common drops only option for Key corpse loot
+- Key corpse loot hover shows what most corpses give
+
 ### 0.30.0-alpha.51
 - Buy order is now What to buy, All is now All upgrades
 - Cheapest in front of the stat buttons on the Progression tab
