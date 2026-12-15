@@ -40,6 +40,11 @@ public final class MiningNow {
 		this.inMines = inMines;
 	}
 
+	public void clockStart(long millis) {
+		shaft.clockStart(millis);
+		loop.clockStart(millis);
+	}
+
 	// before the journal, order matters
 	public void onEvent(ShaftEvent event, long now) {
 		shaft.onEvent(event, now);

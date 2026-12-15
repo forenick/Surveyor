@@ -450,7 +450,7 @@ public final class MathSheet {
 			if (open != null) {
 				YourNumbers.Speed range = n.speed();
 				String top = Double.isInfinite(range.high()) ? " the faster you are, " : " at " + Format.number(Math.round(range.high())) + ", ";
-				lines.add(new Say(List.of(Part.of("§7" + open.text() + ": " + open.fast() + top + open.slow() + " at " + Format.number(Math.round(range.low()))
+				lines.add(new Say(List.of(Part.of("§7" + open.text() + ": " + ticks(open.fast()) + top + ticks(open.slow()) + " at " + Format.number(Math.round(range.low()))
 						+ ". Mine one " + YourNumbers.Open.gems(ticksId) + " shaft to know."))));
 			}
 		}

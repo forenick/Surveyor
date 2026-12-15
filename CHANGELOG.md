@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.66
+- Fixed ticks for gems you haven't mined reading too slow when your ticks are just under a whole number
+- The tick range on gems you haven't mined shows parts of a tick too
+
 ### 0.30.0-alpha.64
 - Ticks a block, efficiency and the calculator count the part of a tick SkyBlock pays back since 0.28, so 10.5 no longer jumps between 10 and 11
 

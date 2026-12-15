@@ -354,10 +354,17 @@ class MiningMeterTest {
 		assertEquals(10.5, ticksFrom(since, 80), 1e-9);
 		assertEquals(10.0, ticksFrom(since - 86_400_000L, 80), "b4 0.28");
 		assertEquals(10.0, ticksFrom(since, 20), "too few");
+		// a game log starts at 0
+		MiningMeter replayed = new MiningMeter();
+		replayed.clockStart(since);
+		assertEquals(10.5, ticksFrom(replayed, 0, 80), 1e-9);
 	}
 
 	private static double ticksFrom(long start, int blocks) {
-		MiningMeter meter = new MiningMeter();
+		return ticksFrom(new MiningMeter(), start, blocks);
+	}
+
+	private static double ticksFrom(MiningMeter meter, long start, int blocks) {
 		long now = start;
 		for (int i = 0; i < blocks / 2; i++) {
 			now = mine(meter, now, 1, 11, 11);

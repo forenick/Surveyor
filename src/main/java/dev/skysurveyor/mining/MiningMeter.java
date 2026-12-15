@@ -51,6 +51,8 @@ public final class MiningMeter {
 	private record Kind(String block, boolean boost) {
 	}
 
+	// a replayed game log counts from 0
+	private long clockStart;
 	private final List<Break> breaks = new ArrayList<>();
 	private final List<Span> boosts = new ArrayList<>();
 	private final List<Span> pauses = new ArrayList<>();
@@ -62,6 +64,10 @@ public final class MiningMeter {
 	private int coldRes = -1;
 	// Consumable ids w/ time left. stays over a world change, the timers do too
 	private Set<String> effects;
+
+	void clockStart(long millis) {
+		clockStart = millis;
+	}
 
 	// no expired msg after a warp (3/3 recs)
 	public void onWorldChange() {
@@ -270,7 +276,7 @@ public final class MiningMeter {
 			shortest = Math.min(shortest, b.ticks());
 			if (b.clean()) clean.add(b.ticks());
 		}
-		if (clean.size() >= MODE_MIN) return clean.size() >= PAID_MIN && breaks.getLast().at() >= PAID_BACK_SINCE ? paidBack(clean) : mode(clean);
+		if (clean.size() >= MODE_MIN) return clean.size() >= PAID_MIN && clockStart + breaks.getLast().at() >= PAID_BACK_SINCE ? paidBack(clean) : mode(clean);
 		if (clean.isEmpty()) return Math.max(1, shortest == Integer.MAX_VALUE ? 1 : shortest);
 		return Math.max(1, clean.stream().mapToInt(Integer::intValue).average().orElse(1));
 	}

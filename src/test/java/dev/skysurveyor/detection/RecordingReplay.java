@@ -2,6 +2,8 @@ package dev.skysurveyor.detection;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -160,6 +162,14 @@ public final class RecordingReplay {
 		public void accept(JsonObject record) {
 			now = time(record);
 			switch (type(record)) {
+				case "start" -> {
+					feed(record, tracker, t -> {
+					});
+					// local time, the meter only needs the day
+					if (record.has("time")) {
+						run.clockStart(LocalDateTime.parse(record.get("time").getAsString()).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli() - now);
+					}
+				}
 				case "patterns" -> patterns.replaceOverrides(strings(record.getAsJsonArray("patternOverrides")));
 				case "chat" -> {
 					feed(record, tracker, t -> {

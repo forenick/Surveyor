@@ -733,16 +733,19 @@ public final class Learner {
 			Num num = resolve(id, mine, typed, data.ticks(strength, speed), range == null ? Source.START : Source.CALCULATED);
 			out.put(id, num);
 			if (range == null || num.source() != Source.CALCULATED) continue;
-			int fast = data.wholeTicks(strength, range.high());
+			double fast = data.ticks(strength, range.high());
 			// low itself isnt in it
-			int slow = data.wholeTicks(strength, range.low() * (1 + 1e-9));
-			if (fast != slow) out.put(id, num.withDetail(new Open(fast, slow)));
+			double slow = data.ticks(strength, range.low() * (1 + 1e-9));
+			if (slow - fast >= OPEN_TICKS) out.put(id, num.withDetail(new Open(fast, slow)));
 		}
 		Tracked boostTicks = boost.isEmpty() ? null : new Tracked(Stats.median(boost), boost.size(), "shafts");
 		out.put(NumberId.BOOST_TICKS, resolve(NumberId.BOOST_TICKS, boostTicks, typed, data.start(NumberId.BOOST_TICKS.key())));
 		if (range == null) return new Speed(new Num(speed, Source.START, null, 0, null));
 		return new Speed(new Num(speed, Source.CALCULATED, null, basis, "shafts"), range.low(), range.high());
 	}
+
+	// closer ends than this get no ?, display choice
+	private static final double OPEN_TICKS = 0.5;
 
 	// speeds over low, up to high. high infinite = min ticks, no top
 	record Range(double low, double high) {
@@ -752,8 +755,9 @@ public final class Learner {
 			double min = data.value("min_ticks");
 			double near = Math.rint(ticks);
 			double off = Math.abs(ticks - near);
-			double fewest = off < 1e-9 ? near - 0.5 : ticks - 0.25;
-			double most = off < 0.25 ? near + 0.5 : ticks + 0.25;
+			double either = off < 1e-9 ? 0.5 : 0.25;
+			double fewest = ticks - either;
+			double most = ticks + either;
 			return new Range(factor / Math.max(min + 0.5, most), fewest <= min ? Double.POSITIVE_INFINITY : factor / fewest);
 		}
 

@@ -163,11 +163,6 @@ public final class GameData {
 		return paidBack(strength * value("tick_factor") / speed);
 	}
 
-	// what 1 block takes
-	public int wholeTicks(int strength, double speed) {
-		return (int) Math.max(value("min_ticks"), Math.floor(strength * value("tick_factor") / speed + 0.5));
-	}
-
 	// rounded up = the rest is paid back since skyblock 0.28, rounded down stays down (MiningMeter.paidBack)
 	public double paidBack(double raw) {
 		return Math.max(value("min_ticks"), Math.min(raw, Math.floor(raw + 0.5)));
