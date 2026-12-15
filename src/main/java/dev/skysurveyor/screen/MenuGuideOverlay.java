@@ -74,14 +74,16 @@ public final class MenuGuideOverlay {
 		int top = at.skysurveyor$getTopPos();
 		if (view.outline()) {
 			for (Slot s : screen.getMenu().slots) {
-				if (s.container instanceof Inventory || s.getItem().isEmpty() || !GUIDE.nextPage(TextUtil.toLegacy(s.getItem().getHoverName()))) continue;
+				if (s.container instanceof Inventory || s.getItem().isEmpty() || !GUIDE.outline(TextUtil.toLegacy(screen.getTitle()), TextUtil.toLegacy(s.getItem().getHoverName()))) {
+					continue;
+				}
 				graphics.outline(left + s.x - 1, top + s.y - 1, 18, 18, OUTLINE);
 			}
 		}
 		Font font = Minecraft.getInstance().font;
 		List<String> lines = new ArrayList<>();
 		lines.add("§f" + view.name());
-		for (MenuGuide.Page p : view.pages()) lines.add((p.done() ? "§a" : "§7") + "Page " + p.page());
+		for (MenuGuide.Page p : view.pages()) lines.add((p.done() ? "§a" : "§7") + GUIDE.pageName(p.page()));
 		if (view.done()) lines.add("§aDone");
 		int width = 0;
 		for (String l : lines) width = Math.max(width, font.width(l));

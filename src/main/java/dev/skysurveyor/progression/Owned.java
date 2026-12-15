@@ -55,6 +55,7 @@ public final class Owned {
 	// skyblock's rarity ladder, pet tiers in petInfo
 	private static final List<String> RARITY = List.of("COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC");
 
+	private static final String PERKS = "player_data.perks.";
 	private final Upgrades all;
 	private final List<Source> sources;
 
@@ -150,7 +151,7 @@ public final class Owned {
 	private record Rules(Gear gear, Place place, long now) {
 		Answer answer(Upgrade u) {
 			On on = u.on();
-			if (on.typed() != null) return attribute(u);
+			if (on.typed() != null) return typed(u);
 			if (on.pet() != null) return pet(u);
 			if (on.second()) return second(u);
 			List<Found> pool = new ArrayList<>();
@@ -256,23 +257,52 @@ public final class Owned {
 			return !all.isEmpty();
 		}
 
+		// a level typed row: attributes, essence perks, things eaten for good. null = not read
+		private Answer typed(Upgrade u) {
+			if (!u.on().typed().equals("level")) return null;
+			String path = u.on().path();
+			if (path != null && path.startsWith("attributes.")) return attribute(u);
+			if (path != null && path.startsWith(PERKS)) return essence(u, path.substring(PERKS.length()));
+			return consumed(u);
+		}
+
 		// the Attribute Menu: the shard in its tiers buy list is the one in the menus Source line
 		private Answer attribute(Upgrade u) {
-			if (!u.on().typed().equals("level") || u.on().path() == null || !u.on().path().startsWith("attributes.")) return null;
 			String shard = shard(u);
 			if (shard == null) return null;
 			for (Map.Entry<String, Gear.Attribute> e : gear.attributes(now).entrySet()) {
-				if (!shard.equals("SHARD_" + e.getKey().toUpperCase(Locale.ROOT).replace(' ', '_'))) continue;
-				Gear.Attribute a = e.getValue();
-				if (a.level() <= 0) return Answer.none(Gear.ATTRIBUTES, a.at());
-				int tier = -1;
-				for (int i = 0; i < u.tiers().size(); i++) {
-					Integer level = u.tiers().get(i).level();
-					if (level != null && level <= a.level()) tier = i;
-				}
-				return tier < 0 ? Answer.none(Gear.ATTRIBUTES, a.at()) : new Answer(State.HAS, new Have(tier), false, Gear.ATTRIBUTES, a.at());
+				if (shard.equals("SHARD_" + e.getKey().toUpperCase(Locale.ROOT).replace(' ', '_'))) return level(u, e.getValue(), Gear.ATTRIBUTES);
 			}
 			return null;
+		}
+
+		// Tasks ➜ Essence Shop: "Cut Loose" is the paths cut_loose
+		private Answer essence(Upgrade u, String perk) {
+			for (Map.Entry<String, Gear.Attribute> e : gear.essence(now).entrySet()) {
+				if (perk.equals(e.getKey().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_"))) return level(u, e.getValue(), Gear.LEVELS);
+			}
+			return null;
+		}
+
+		// Tasks ➜ Consumables: the item id is the one in its tiers buy list
+		private Answer consumed(Upgrade u) {
+			Map<String, Gear.Attribute> eaten = gear.consumed(now);
+			for (Tier t : u.tiers()) {
+				for (Upgrades.Part p : t.buy()) {
+					if (p.id() != null && eaten.containsKey(p.id())) return level(u, eaten.get(p.id()), Gear.LEVELS);
+				}
+			}
+			return null;
+		}
+
+		// the highest tier at or under the level read, 0 = none
+		private static Answer level(Upgrade u, Gear.Attribute a, String from) {
+			int tier = -1;
+			for (int i = 0; i < u.tiers().size(); i++) {
+				Integer level = u.tiers().get(i).level();
+				if (level != null && level <= a.level()) tier = i;
+			}
+			return tier < 0 ? Answer.none(from, a.at()) : new Answer(State.HAS, new Have(tier), false, from, a.at());
 		}
 
 		// null = no shard in the buy list

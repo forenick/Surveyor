@@ -47,11 +47,11 @@ class MenuScanTest {
 			if (m.confirmed) confirmed.add(m.command());
 			if (m.confirmed && m.read) sendable.add(m.command());
 		}
-		assertEquals(Map.of("STATS", "stats", "PETS", "pets", "ACCESSORIES", "accessories", "HOTM", "hotm", "LOADOUTS", "loadouts", "ATTRIBUTES", "attributemenu"), all);
-		// nick 12-12. attributemenu waits for a reader
-		assertEquals(List.of("stats", "pets", "accessories", "hotm", "loadouts", "attributemenu"), confirmed);
-		// attributemenu got its reader 12-14
-		assertEquals(List.of("stats", "pets", "accessories", "hotm", "loadouts", "attributemenu"), sendable);
+		assertEquals(Map.of("STATS", "stats", "PETS", "pets", "ACCESSORIES", "accessories", "HOTM", "hotm", "LOADOUTS", "loadouts", "ATTRIBUTES", "attributemenu", "LEVELS", "levels"), all);
+		// nick 12-12. levels 12-15, named in the menus own lore
+		assertEquals(List.of("stats", "pets", "accessories", "hotm", "loadouts", "attributemenu", "levels"), confirmed);
+		// attributemenu got its reader 12-14, levels 12-15
+		assertEquals(List.of("stats", "pets", "accessories", "hotm", "loadouts", "attributemenu", "levels"), sendable);
 		for (Menu m : Menu.values()) assertTrue(m.command().matches("[a-z]+"), m.name());
 	}
 
@@ -112,9 +112,9 @@ class MenuScanTest {
 	void foldStates() {
 		Gear gear = new Gear();
 		List<MenuList.Row> rows = MenuList.rows(gear, NOW);
-		assertEquals(List.of(Menu.STATS, Menu.PETS, Menu.ACCESSORIES, Menu.HOTM, Menu.LOADOUTS, Menu.ATTRIBUTES), rows.stream().map(MenuList.Row::menu).toList());
+		assertEquals(List.of(Menu.STATS, Menu.PETS, Menu.ACCESSORIES, Menu.HOTM, Menu.LOADOUTS, Menu.ATTRIBUTES, Menu.LEVELS), rows.stream().map(MenuList.Row::menu).toList());
 		assertTrue(rows.stream().allMatch(r -> r.read(NOW).equals("Not yet")));
-		assertEquals(6, MenuList.left(rows));
+		assertEquals(7, MenuList.left(rows));
 
 		gear.slot("menu.cloak", null, NOW - 2 * HOUR);
 		gear.page(Gear.PETS, 1, 3, List.of(), NOW);
@@ -122,9 +122,9 @@ class MenuScanTest {
 		gear.perk("Mining Speed", 50, 0, true, NOW - 40 * DAY);
 		rows = MenuList.rows(gear, NOW);
 		// not read, then pages missing, then the oldest
-		assertEquals(List.of(Menu.ACCESSORIES, Menu.HOTM, Menu.ATTRIBUTES, Menu.PETS, Menu.LOADOUTS, Menu.STATS), rows.stream().map(MenuList.Row::menu).toList());
-		assertEquals(List.of("Not yet", "Not yet", "Not yet", "1 of 3 pages", "3d ago", "2h ago"), rows.stream().map(r -> r.read(NOW)).toList());
-		assertEquals(4, MenuList.left(rows));
+		assertEquals(List.of(Menu.ACCESSORIES, Menu.HOTM, Menu.ATTRIBUTES, Menu.LEVELS, Menu.PETS, Menu.LOADOUTS, Menu.STATS), rows.stream().map(MenuList.Row::menu).toList());
+		assertEquals(List.of("Not yet", "Not yet", "Not yet", "Not yet", "1 of 3 pages", "3d ago", "2h ago"), rows.stream().map(r -> r.read(NOW)).toList());
+		assertEquals(5, MenuList.left(rows));
 
 		for (int p = 2; p <= 3; p++) gear.page(Gear.PETS, p, 3, List.of(), NOW - HOUR);
 		MenuList.Row pets = MenuList.row(gear, Menu.PETS, NOW);
@@ -544,5 +544,94 @@ class MenuScanTest {
 		List<String> changed = TEXT.screen(gear, screen.get("title").getAsString(), slots, null, loadout, NOW);
 		assertNotNull(changed);
 		return changed;
+	}
+
+	// skyblock leveling, log 2026-12-15_11-45-51: Tasks ➜ Essence Shop + Tasks ➜ Consumables
+
+	@Test
+	void levelsReadsEssenceAndEaten() {
+		Gear gear = new Gear();
+		OwnedTest.feed(gear, OwnedTest.screen("Tasks ➜ Essence Shop", "2026-12-15"), NOW);
+		// " ✔ Cut Loose (5/5)", " ✖ Cooled Forges (1/5)", " ✔ Eager Miner (10/10)"
+		Map<String, Gear.Attribute> essence = gear.essence(NOW);
+		assertEquals(5, essence.get("Cut Loose").level());
+		assertEquals(5, essence.get("Frozen Skin").level());
+		assertEquals(1, essence.get("Cooled Forges").level());
+		assertEquals(10, essence.get("Eager Miner").level());
+		assertEquals(10, essence.get("Rhinestone Infusion").level());
+		assertEquals(0, essence.get("Prehistorian").level());
+		// one step of two
+		assertEquals(MenuList.State.PAGES, MenuList.row(gear, Menu.LEVELS, NOW).state());
+		OwnedTest.feed(gear, OwnedTest.screen("Tasks ➜ Consumables", "2026-12-15"), NOW);
+		// xp / xp each: peppers 50 / 10, grahams 10 / 2, venom 8 / 2
+		Map<String, Gear.Attribute> eaten = gear.consumed(NOW);
+		assertEquals(5, eaten.get("REAPER_PEPPER").level());
+		assertEquals(5, eaten.get("DWARVEN_OS_GEMSTONE_GRAHAMS").level());
+		assertEquals(4, eaten.get("VIAL_OF_VENOM").level());
+		assertEquals(0, eaten.get("DIVINE_GIFT").level());
+		assertEquals(MenuList.State.READ, MenuList.row(gear, Menu.LEVELS, NOW).state());
+		// the six typed rows it answers, all maxed on nicks profile
+		Owned owned = Owned.of(Upgrades.defaults(), gear);
+		for (String id : List.of("frozen_skin", "cut_loose", "eager_miner", "rhinestone_infusion", "reaper_pepper", "gemstone_grahams")) {
+			Owned.Answer a = owned.answer(id, Place.SHAFT, NOW);
+			assertEquals(State.HAS, a.state(), id);
+			assertEquals(Upgrades.defaults().get(id).tiers().size() - 1, a.have().tier(), id);
+		}
+		// forgotten after 30 days like the rest
+		assertEquals(State.NOT_SEEN, Owned.of(Upgrades.defaults(), gear).answer("cut_loose", Place.SHAFT, NOW + Gear.FORGET_MILLIS + 1).state());
+	}
+
+	// the stage pages stop short of max (Frozen Skin IV there, 5/5 in the tasks), never read
+	@Test
+	void levelsOtherPagesNotRead() {
+		Gear gear = new Gear();
+		assertEquals(List.of(), OwnedTest.feed(gear, OwnedTest.screen("Ways to Level Up", "2026-12-15"), NOW));
+		assertEquals(List.of(), OwnedTest.feed(gear, OwnedTest.screen("Essence Shop ➜ Ice Essence Shop", "2026-12-15"), NOW));
+		assertTrue(gear.essence(NOW).isEmpty());
+	}
+
+	@Test
+	void levelsSavedAndLoaded() {
+		Gear gear = new Gear();
+		OwnedTest.feed(gear, OwnedTest.screen("Tasks ➜ Essence Shop", "2026-12-15"), NOW);
+		OwnedTest.feed(gear, OwnedTest.screen("Tasks ➜ Consumables", "2026-12-15"), NOW);
+		Gear back = Gear.fromJson(gear.toJson().toString());
+		assertEquals(gear.essence(NOW), back.essence(NOW));
+		assertEquals(gear.consumed(NOW), back.consumed(NOW));
+		assertEquals(MenuList.State.READ, MenuList.row(back, Menu.LEVELS, NOW).state());
+		// a file from before has neither key
+		assertTrue(Gear.fromJson("{\"version\":1}").essence(NOW).isEmpty());
+	}
+
+	@Test
+	void guideWalksLeveling() {
+		MenuGuide guide = new MenuGuide(PATTERNS);
+		guide.start(Menu.LEVELS, NOW);
+		JsonObject home = OwnedTest.screen("SkyBlock Leveling", "2026-12-15");
+		JsonObject ways = OwnedTest.screen("Ways to Level Up", "2026-12-15");
+		JsonObject shops = OwnedTest.screen("Tasks ➜ Essence Shop", "2026-12-15");
+		JsonObject eaten = OwnedTest.screen("Tasks ➜ Consumables", "2026-12-15");
+		guide.tick("§rSkyBlock Leveling", names(home), true, NOW + 300);
+		MenuGuide.View view = guide.view("§rSkyBlock Leveling");
+		assertEquals("SkyBlock Leveling", view.name());
+		assertEquals(List.of(new MenuGuide.Page(1, false), new MenuGuide.Page(2, false)), view.pages());
+		assertEquals("Essence Shop", guide.pageName(1));
+		assertTrue(view.outline());
+		assertTrue(guide.outline("§rSkyBlock Leveling", "§aWays to Level Up"));
+		assertFalse(guide.outline("§rSkyBlock Leveling", "§aGo Back"));
+		guide.tick("§rWays to Level Up", names(ways), true, NOW + 600);
+		assertTrue(guide.outline("§rWays to Level Up", "§aEssence Shop Tasks"));
+		assertFalse(guide.outline("§rWays to Level Up", "§aConsumables Tasks"));
+		guide.tick("§rTasks ➜ Essence Shop", names(shops), true, NOW + 900);
+		assertTrue(guide.outline("§rTasks ➜ Essence Shop", "§aGo Back"));
+		guide.tick("§rWays to Level Up", names(ways), true, NOW + 1200);
+		assertTrue(guide.outline("§rWays to Level Up", "§aConsumables Tasks"));
+		guide.tick("§rTasks ➜ Consumables", names(eaten), true, NOW + 1500);
+		view = guide.view("§rTasks ➜ Consumables");
+		assertTrue(view.done());
+		assertFalse(view.outline());
+		assertFalse(guide.outline("§rTasks ➜ Consumables", "§aGo Back"));
+		assertEquals(MenuGuide.Step.NONE, guide.tick(null, false, NOW + 2000));
+		assertEquals(MenuGuide.Step.BACK, guide.tick(null, false, NOW + 2000 + MenuGuide.CLOSED_MILLIS));
 	}
 }

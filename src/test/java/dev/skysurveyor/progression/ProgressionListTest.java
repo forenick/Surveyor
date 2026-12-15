@@ -254,8 +254,8 @@ class ProgressionListTest {
 		for (Row row : r.notWorth()) assertTrue(seen.add(row.id()), row.id());
 		for (Row row : r.noPrice()) assertTrue(seen.add(row.id()), row.id());
 		for (Plain p : r.notSeen()) assertTrue(seen.add(p.id()), p.id());
-		// typed rows wait for a level
-		assertNotNull(plain(r.notSeen(), "cut_loose"));
+		// Tasks ➜ Essence Shop (log 12-15): cut loose 5/5
+		assertNotNull(plain(r.owned(), "cut_loose"));
 		Plain drill = plain(r.owned(), "drill_base");
 		assertNotNull(drill);
 		assertFalse(drill.marked());
@@ -358,7 +358,9 @@ class ProgressionListTest {
 			assertFalse(p.name().equals(p.upgrade().group()), p.id());
 			assertNotNull(p.iconName(), p.id());
 		}
-		Plain skin = plain(r.notSeen(), "frozen_skin");
+		// nicks leveling read has it maxed, a fresh gear waits for one
+		assertNull(plain(r.notSeen(), "frozen_skin"));
+		Plain skin = plain(build(new Gear(), MILLION).notSeen(), "frozen_skin");
 		assertNotNull(skin);
 		// has its ice essence price since kokito's stat_cold_resistance (12-12), so its icon too
 		assertEquals("ESSENCE_ICE", skin.icon());

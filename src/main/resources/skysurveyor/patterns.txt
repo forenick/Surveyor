@@ -254,6 +254,23 @@ gear.attributes_screen      ^\((?<page>\d+)/(?<of>\d+)\) Attribute Menu$
 gear.attribute_source       ^Source: (?<shard>.+) Shard \(\w+\)$
 # none = locked or cant be syphoned, level 0 (213 of 517)
 gear.attribute_level        ^Attribute Level: (?<level>\d+)
+# skyblock leveling, /levels (its own lore: "Also accessible via /levels"), log 2026-12-15_11-45-51
+# the guide stays w/ u on these. the stage pages (Guide ➜ Expert) arent read, their tasks stop short of max
+gear.levels_screen          ^(?:SkyBlock Leveling|Ways to Level Up|Tasks ➜ (?:Essence Shop|Consumables)|Essence Shop ➜ .+)$
+gear.xp_essence_screen      ^Tasks ➜ Essence Shop$
+gear.xp_consumables_screen  ^Tasks ➜ Consumables$
+# a shop slot, its lore has every perk: " ✔ Cut Loose (5/5)", " ✖ Cooled Forges (1/5)". one task per level bought
+gear.xp_shop                ^.+ Essence Shop$
+gear.xp_perk                ^[✔✖] (?<perk>.+) \((?<level>\d+)/(?<max>\d+)\)$
+# a consumable task: "Gain +2 XP per Dwarven O's Gemstone Grahams", then "10/10 XP". eaten = xp / each
+gear.xp_each                ^Gain \+(?<xp>\d+) XP
+gear.xp_have                ^(?<have>[\d,]+)/(?<cap>[\d,]+) XP$
+# the buttons on the way, outlined by the guide
+gear.levels_home            ^SkyBlock Leveling$
+gear.levels_ways            ^Ways to Level Up$
+gear.levels_essence         ^Essence Shop Tasks$
+gear.levels_consumables     ^Consumables Tasks$
+gear.go_back                ^Go Back$
 # ur own storage, never a profile or the ah. logs: ender chest 271, greater backpack 37
 gear.storage_screen         ^(?:Ender Chest \(\d+/\d+\)|[A-Za-z ]*Backpack \(Slot #\d+\))$
 # trades, vanguard sales (design 0.32 s5). recs 11-21 + 12-10

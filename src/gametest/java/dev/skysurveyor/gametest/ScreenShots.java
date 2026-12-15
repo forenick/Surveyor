@@ -402,7 +402,7 @@ public class ScreenShots implements FabricClientGameTest {
 	// menus strip (rework 12-14, was a fold). seed: pets 1 of 3 pages, loadouts never read, the rest just now
 	// the buttons stay grey: the scoreboard isnt SKYBLOCK + -Dskysurveyor.gametest turns MenuCommands off. nothing is clicked on them
 	private static void menuShots(ClientGameTestContext context, int scale) {
-		if (!has(context, label("Menus"))) {
+		if (!has(context, label("Update from"))) {
 			skip("progression-menus-scale" + scale);
 			return;
 		}
@@ -432,7 +432,32 @@ public class ScreenShots implements FabricClientGameTest {
 		if (scale == 2) {
 			parkCursor(context);
 			context.takeScreenshot("progression-menu-back-scale2");
+			// leveling: 2 steps, the button on the way outlined
+			context.runOnClient(mc -> MenuGuideOverlay.started(Menu.LEVELS));
+			context.setScreen(ScreenShots::fakeLeveling);
+			context.waitTicks(10);
+			parkCursor(context);
+			context.takeScreenshot("progression-menu-levels-scale2");
+			context.setScreen(() -> null);
+			context.waitTicks(20);
 		}
+	}
+
+	// SkyBlock Leveling w/ Ways to Level Up at 16 + Close at 49, like log 2026-12-15_11-45-51
+	private static net.minecraft.client.gui.screens.Screen fakeLeveling() {
+		net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+		net.minecraft.world.SimpleContainer box = new net.minecraft.world.SimpleContainer(54);
+		ItemStack pane = new ItemStack(Items.STAINED_GLASS_PANE.black());
+		pane.set(DataComponents.CUSTOM_NAME, Component.literal(" "));
+		for (int i = 0; i < 54; i++) box.setItem(i, pane.copy());
+		ItemStack ways = new ItemStack(Items.WRITABLE_BOOK);
+		ways.set(DataComponents.CUSTOM_NAME, Component.literal("§aWays to Level Up"));
+		box.setItem(16, ways);
+		ItemStack close = new ItemStack(Items.BARRIER);
+		close.set(DataComponents.CUSTOM_NAME, Component.literal("§cClose"));
+		box.setItem(49, close);
+		return new net.minecraft.client.gui.screens.inventory.ContainerScreen(net.minecraft.world.inventory.ChestMenu.sixRows(1, mc.player.getInventory(), box),
+				mc.player.getInventory(), Component.literal("SkyBlock Leveling"));
 	}
 
 	// a chest made on the client, nothing to do w/ the test world. no Close item, so the gear reader skips it
@@ -1069,7 +1094,8 @@ public class ScreenShots implements FabricClientGameTest {
 			clickButton(context, "Stats");
 			context.waitTicks(10);
 			context.takeScreenshot("stats-scale" + scale);
-			clickButton(context, "Calculator (WIP)");
+			// scale 4 cuts the tab to its name
+			clickButton(context, scale == 4 ? "Calculator" : "Calculator (WIP)");
 			context.waitTicks(20);
 			context.takeScreenshot("guide-fresh-scale" + scale);
 			hoverLabel(context, STARTING);
@@ -1092,6 +1118,14 @@ public class ScreenShots implements FabricClientGameTest {
 				context.waitTicks(20);
 				parkCursor(context);
 			}
+			// no menu read yet: the menus in place of the list
+			clickButton(context, "Progression");
+			rowsBuilt(context);
+			parkCursor(context);
+			context.takeScreenshot("progression-fresh-scale" + scale);
+			// the journal reopens on the last tab
+			clickButton(context, "Overview");
+			context.waitTicks(10);
 		}
 		for (int scale : SCALES) {
 			setScale(context, scale);

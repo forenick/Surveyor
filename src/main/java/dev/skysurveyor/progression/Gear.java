@@ -22,6 +22,10 @@ public final class Gear {
 	public static final String PETS = "pets";
 	// the Attribute Menu pages, w/o items (the levels sit in attributes)
 	public static final String ATTRIBUTES = "attributes";
+	// skyblock leveling, page 1 = Tasks ➜ Essence Shop, 2 = Tasks ➜ Consumables. no items, the levels sit in essence + consumed
+	public static final String LEVELS = "levels";
+	public static final int LEVELS_ESSENCE = 1;
+	public static final int LEVELS_CONSUMED = 2;
 	// a drill in ur inventory or storage: "drill.<where>.<uuid>", where = inventory or the storage page title
 	public static final String DRILL = "drill";
 	// custom data the rules read. the rest (fuel, compact count, timestamps) moves on every block
@@ -29,7 +33,7 @@ public final class Gear {
 			"drill_part_fuel_tank", "drill_part_upgrade_module", "polarvoid", "divan_powder_coating", "petInfo");
 	private static final List<String> PET_KEEP = List.of("type", "tier", "heldItem");
 	private static final Set<String> KNOWN = Set.of("version", "slots", "pages", "perks", "active_pet", "marks", "goal", "trees", "loadouts", "loadout_place",
-			"loadouts_read", "attributes");
+			"loadouts_read", "attributes", "essence", "consumed");
 	public static final String LOADOUT = "loadout";
 
 	// data = trim()med custom data, always has id
@@ -81,7 +85,7 @@ public final class Gear {
 	public record Placed(long at, String name) {
 	}
 
-	// an attribute by its shard (Miner Zombie). level 0 = locked
+	// an attribute by its shard (Miner Zombie). level 0 = locked. essence perks + consumed counts too
 	public record Attribute(long at, int level) {
 	}
 
@@ -94,6 +98,10 @@ public final class Gear {
 	private final Map<String, Loadout> loadouts = new LinkedHashMap<>();
 	private final Map<String, Placed> loadoutPlace = new LinkedHashMap<>();
 	private final Map<String, Attribute> attributes = new LinkedHashMap<>();
+	// essence shop perk by its name (Cut Loose), level = levels bought
+	private final Map<String, Attribute> essence = new LinkedHashMap<>();
+	// eaten for good by item id (REAPER_PEPPER), level = how many
+	private final Map<String, Attribute> consumed = new LinkedHashMap<>();
 	// the Loadouts menu, 0 = never
 	private long loadoutsRead;
 	// goes up on every read, times only too
@@ -390,6 +398,36 @@ public final class Gear {
 		return out;
 	}
 
+	// true = the level moved
+	public boolean essence(String perk, int level, long at) {
+		reads++;
+		Attribute was = essence.put(perk, new Attribute(at, level));
+		return was == null || was.level() != level;
+	}
+
+	public Map<String, Attribute> essence(long now) {
+		return freshOnly(essence, now);
+	}
+
+	// true = the count moved
+	public boolean consumed(String id, int count, long at) {
+		reads++;
+		Attribute was = consumed.put(id, new Attribute(at, count));
+		return was == null || was.level() != count;
+	}
+
+	public Map<String, Attribute> consumed(long now) {
+		return freshOnly(consumed, now);
+	}
+
+	private static Map<String, Attribute> freshOnly(Map<String, Attribute> all, long now) {
+		Map<String, Attribute> out = new LinkedHashMap<>();
+		all.forEach((name, a) -> {
+			if (fresh(a.at(), now)) out.put(name, a);
+		});
+		return out;
+	}
+
 	// drills shown in one place (ur inventory, a storage page), by uuid. a uuid lives in one place only.
 	// prune = a drill that place no longer shows is gone (sold, moved). returns the keys that moved
 	public List<String> drills(String where, Map<String, Item> shown, boolean prune, long at) {
@@ -485,6 +523,13 @@ public final class Gear {
 		if (key.startsWith(ATTRIBUTES + ".") && attributes.containsKey(key.substring(ATTRIBUTES.length() + 1))) {
 			out.addProperty("level", attributes.get(key.substring(ATTRIBUTES.length() + 1)).level());
 			return out;
+		}
+		for (Map.Entry<String, Map<String, Attribute>> e : Map.of("essence", essence, "consumed", consumed).entrySet()) {
+			String prefix = e.getKey() + ".";
+			if (key.startsWith(prefix) && e.getValue().containsKey(key.substring(prefix.length()))) {
+				out.addProperty("level", e.getValue().get(key.substring(prefix.length())).level());
+				return out;
+			}
 		}
 		if (key.startsWith(GearText.HOTM + ".")) {
 			Perk p = perks.get(key.substring(GearText.HOTM.length() + 1));
@@ -643,8 +688,23 @@ public final class Gear {
 			});
 			root.add("attributes", at);
 		}
+		// 12-15, skyblock leveling. older code keeps them as unknown keys
+		levelsJson(root, "essence", essence);
+		levelsJson(root, "consumed", consumed);
 		for (Map.Entry<String, JsonElement> e : unknown.entrySet()) root.add(e.getKey(), e.getValue().deepCopy());
 		return root;
+	}
+
+	private static void levelsJson(JsonObject root, String key, Map<String, Attribute> all) {
+		if (all.isEmpty()) return;
+		JsonObject out = new JsonObject();
+		all.forEach((name, a) -> {
+			JsonObject o = new JsonObject();
+			o.addProperty("at", a.at());
+			o.addProperty("level", a.level());
+			out.add(name, o);
+		});
+		root.add(key, out);
 	}
 
 	// tree only when there is one, set: a slot w/o data was seen empty
@@ -743,6 +803,13 @@ public final class Gear {
 		for (Map.Entry<String, JsonElement> e : obj(root, "attributes").entrySet()) {
 			JsonObject o = e.getValue().getAsJsonObject();
 			g.attributes.put(e.getKey(), new Attribute(o.get("at").getAsLong(), o.get("level").getAsInt()));
+		}
+		for (String key : List.of("essence", "consumed")) {
+			Map<String, Attribute> into = key.equals("essence") ? g.essence : g.consumed;
+			for (Map.Entry<String, JsonElement> e : obj(root, key).entrySet()) {
+				JsonObject o = e.getValue().getAsJsonObject();
+				into.put(e.getKey(), new Attribute(o.get("at").getAsLong(), o.get("level").getAsInt()));
+			}
 		}
 		for (Map.Entry<String, JsonElement> e : root.entrySet()) {
 			if (!KNOWN.contains(e.getKey())) g.unknown.add(e.getKey(), e.getValue().deepCopy());

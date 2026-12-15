@@ -48,7 +48,7 @@ public final class MenuList {
 			case STATS -> newest(gear, now);
 			case HOTM -> hotm(gear, now);
 			case LOADOUTS -> Gear.fresh(gear.loadoutsRead(), now) ? gear.loadoutsRead() : 0;
-			case PETS, ACCESSORIES, ATTRIBUTES -> paged(gear, m, now);
+			case PETS, ACCESSORIES, ATTRIBUTES, LEVELS -> paged(gear, m, now);
 		};
 		if (at > 0) return new Row(m, State.READ, at, 0, 0);
 		if (m == Menu.HOTM) {
@@ -79,6 +79,8 @@ public final class MenuList {
 			case PETS -> Gear.PETS;
 			case ACCESSORIES -> Gear.ACCESSORIES;
 			case ATTRIBUTES -> Gear.ATTRIBUTES;
+			// essence shop + consumables as 2 pages
+			case LEVELS -> Gear.LEVELS;
 			default -> null;
 		};
 	}

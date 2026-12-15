@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.46
+- SkyBlock Leveling counts on the Progression tab: essence shop perks, Reaper Peppers and Gemstone Grahams from its task pages
+- Its menu button opens /levels and outlines the way to the Essence Shop and Consumables tasks
+- Menu buttons on the Progression tab say Update from, with a tick on the ones read
+- Progression tab asks for the menus first until one is read
+
 ### 0.30.0-alpha.44
 - Progression tab: the mining upgrades you don't have, what each adds / h and when it pays back
 - Stat chips on the Progression tab: what 1 point adds / h, cheapest points first

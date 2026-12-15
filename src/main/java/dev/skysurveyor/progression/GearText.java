@@ -67,7 +67,8 @@ public final class GearText {
 		if (patterns.matches("gear.storage_screen", clean.strip())) return drills(gear, clean.strip(), slots, true, now);
 		if (!patterns.matches("gear.equipment_screen", clean) && !patterns.matches("gear.pets_screen", clean)
 				&& !patterns.matches("gear.bag_screen", clean) && !patterns.matches("gear.bag_search", clean) && !patterns.matches("gear.hotm_screen", clean)
-				&& !patterns.matches("gear.loadouts_screen", clean) && !patterns.matches("gear.attributes_screen", clean)) {
+				&& !patterns.matches("gear.loadouts_screen", clean) && !patterns.matches("gear.attributes_screen", clean)
+				&& !patterns.matches("gear.xp_essence_screen", clean) && !patterns.matches("gear.xp_consumables_screen", clean)) {
 			return List.of();
 		}
 		if (slots.stream().noneMatch(s -> patterns.matches("gear.close", TextPatterns.clean(s.name())))) return List.of();
@@ -81,6 +82,14 @@ public final class GearText {
 		Matcher attributes = patterns.match("gear.attributes_screen", clean);
 		if (attributes != null) {
 			attributes(gear, slots, Integer.parseInt(attributes.group("page")), Integer.parseInt(attributes.group("of")), now, changed);
+			return changed;
+		}
+		if (patterns.matches("gear.xp_essence_screen", clean)) {
+			essence(gear, slots, now, changed);
+			return changed;
+		}
+		if (patterns.matches("gear.xp_consumables_screen", clean)) {
+			consumed(gear, slots, now, changed);
 			return changed;
 		}
 		if (patterns.matches("gear.equipment_screen", clean)) {
@@ -228,6 +237,40 @@ public final class GearText {
 			if (shard != null && gear.attribute(shard, level, now)) changed.add(Gear.ATTRIBUTES + "." + shard);
 		}
 		if (gear.page(Gear.ATTRIBUTES, page, of, List.of(), now)) changed.add(Gear.ATTRIBUTES + "." + page);
+	}
+
+	// Tasks ➜ Essence Shop, one page w/ all 11 shops (log 2026-12-15_11-45-51)
+	private void essence(Gear gear, List<Slot> slots, long now, List<String> changed) {
+		for (Slot s : slots) {
+			if (!patterns.matches("gear.xp_shop", TextPatterns.clean(s.name()).strip())) continue;
+			for (String line : s.lore()) {
+				Matcher m = patterns.match("gear.xp_perk", TextPatterns.clean(line).strip());
+				if (m == null) continue;
+				String perk = m.group("perk").strip();
+				if (gear.essence(perk, Integer.parseInt(m.group("level")), now)) changed.add("essence." + perk);
+			}
+		}
+		if (gear.page(Gear.LEVELS, Gear.LEVELS_ESSENCE, 2, List.of(), now)) changed.add(Gear.LEVELS + "." + Gear.LEVELS_ESSENCE);
+	}
+
+	// Tasks ➜ Consumables, 2 pages under one title. the sort button moves tasks, so by item id
+	private void consumed(Gear gear, List<Slot> slots, long now, List<String> changed) {
+		for (Slot s : slots) {
+			if (s.custom() == null || !s.custom().has("id")) continue;
+			int each = 0;
+			int have = -1;
+			for (String line : s.lore()) {
+				String l = TextPatterns.clean(line).strip();
+				Matcher e = patterns.match("gear.xp_each", l);
+				if (e != null) each = Integer.parseInt(e.group("xp"));
+				Matcher h = patterns.match("gear.xp_have", l);
+				if (h != null) have = Integer.parseInt(h.group("have").replace(",", ""));
+			}
+			if (each <= 0 || have < 0) continue;
+			String id = s.custom().get("id").getAsString();
+			if (gear.consumed(id, have / each, now)) changed.add("consumed." + id);
+		}
+		if (gear.page(Gear.LEVELS, Gear.LEVELS_CONSUMED, 2, List.of(), now)) changed.add(Gear.LEVELS + "." + Gear.LEVELS_CONSUMED);
 	}
 
 	// ur inventory, any time. drills only

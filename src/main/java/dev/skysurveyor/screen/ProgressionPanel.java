@@ -269,12 +269,14 @@ final class ProgressionPanel {
 		ProgressionList.Result result = rows.result();
 		Chip on = chip(result);
 		List<Row> main = result.prices() ? result.list() : result.noPrice();
-		boolean side = width >= SIDE_FROM;
+		// no menu read yet: the list would be all not seen, so the menus come first
+		boolean unread = noMenuRead();
+		boolean side = !unread && width >= SIDE_FROM;
 		int sideWidth = side ? Math.clamp(width * 28L / 100, SIDE_MIN, SIDE_MAX) : Math.min(SIDE_MAX, inner - 30);
 		if (side) overlay = false;
 		// picked: what the panel shows. wide = the top row by default
 		boolean plan = on == null && !all && !result.plan().isEmpty();
-		Object pick = pick(result, on, main, side, plan);
+		Object pick = unread ? null : pick(result, on, main, side, plan);
 		FlowLayout body = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.expand());
 		body.gap(GAP);
 		int listWidth = side ? inner - sideWidth - GAP : inner;
@@ -282,12 +284,16 @@ final class ProgressionPanel {
 		// the strips sit over the list only, the panel keeps its height
 		FlowLayout left = UIContainers.verticalFlow(Sizing.fixed(listWidth), Sizing.fill(100));
 		left.gap(GAP);
-		FlowLayout menus = menus(listWidth, font);
-		if (menus != null) left.child(menus);
-		if (goal != null) left.child(strip(goal, result, listWidth, font));
-		FlowLayout list = list(result, on, main, listWidth, pick, font, goal == null ? null : goal.id(), plan);
-		list.verticalSizing(Sizing.expand());
-		left.child(list);
+		if (unread) {
+			left.child(firstRead(listWidth, font));
+		} else {
+			FlowLayout menus = menus(listWidth, font);
+			if (menus != null) left.child(menus);
+			if (goal != null) left.child(strip(goal, result, listWidth, font));
+			FlowLayout list = list(result, on, main, listWidth, pick, font, goal == null ? null : goal.id(), plan);
+			list.verticalSizing(Sizing.expand());
+			left.child(list);
+		}
 		body.child(left);
 		if (side && pick != null) {
 			body.child(sidePanel(pick, result, Sizing.fixed(sideWidth), font, false));
@@ -794,11 +800,8 @@ final class ProgressionPanel {
 		strip.padding(Insets.of(3, 3, PAD, PAD));
 		strip.gap(3);
 		int inner = width - 2 * PAD;
-		String word = "§7Menus";
-		List<MenuList.Row> menus = new ArrayList<>(MenuList.rows(gear, now));
-		menus.removeIf(r -> !r.menu().confirmed);
-		// a button never moves
-		menus.sort(Comparator.comparingInt(r -> r.menu().ordinal()));
+		String word = "§7Update from";
+		List<MenuList.Row> menus = menuRows(gear, now);
 		// the short names when the full ones need a 2nd line
 		boolean brief = font.width(word) + menusWidth(menus, false, font) > inner;
 		FlowLayout line = menuLine();
@@ -813,19 +816,79 @@ final class ProgressionPanel {
 				line = menuLine();
 				used = -MENU_GAP;
 			}
-			ButtonComponent button = PackButton.sized(text, OPEN_PAD, b -> Guard.run("menu open", () -> {
-				// the one send in the mod, MenuCommands says who may call it
-				if (MenuCommands.open(menu)) MenuGuideOverlay.started(menu);
-			}));
-			button.active(MenuCommands.canOpen(menu));
-			String read = (r.state() == MenuList.State.READ ? "§7Read " : "§e") + r.read(now);
+			ButtonComponent button = menuButton(r, text, now);
 			// the full name only where the button cut it
-			tip(button, brief && !text.contains(menu.label) ? List.of("§f" + menu.label, read) : List.of(read));
+			if (brief && !text.contains(menu.label)) tip(button, List.of("§f" + menu.label, readText(r, now)));
 			line.child(button);
 			used += MENU_GAP + w;
 		}
 		strip.child(line);
 		return strip;
+	}
+
+	// a button never moves
+	private static List<MenuList.Row> menuRows(Gear gear, long now) {
+		List<MenuList.Row> menus = new ArrayList<>(MenuList.rows(gear, now));
+		menus.removeIf(r -> !r.menu().confirmed);
+		menus.sort(Comparator.comparingInt(r -> r.menu().ordinal()));
+		return menus;
+	}
+
+	// fresh install, or every read older than 30 days
+	private static boolean noMenuRead() {
+		Gear gear = Surveyor.PROGRESSION.gear();
+		if (gear == null) return false;
+		List<MenuList.Row> menus = menuRows(gear, System.currentTimeMillis());
+		return !menus.isEmpty() && menus.stream().allMatch(r -> r.state() == MenuList.State.NOT_YET);
+	}
+
+	// the one send in the mod, MenuCommands says who may call it
+	private static ButtonComponent menuButton(MenuList.Row r, String text, long now) {
+		Menu menu = r.menu();
+		ButtonComponent button = PackButton.sized(text, OPEN_PAD, b -> Guard.run("menu open", () -> {
+			if (MenuCommands.open(menu)) MenuGuideOverlay.started(menu);
+		}));
+		button.active(MenuCommands.canOpen(menu));
+		tip(button, List.of(readText(r, now)));
+		return button;
+	}
+
+	private static String readText(MenuList.Row r, long now) {
+		return (r.state() == MenuList.State.READ ? "§7Read " : "§e") + r.read(now);
+	}
+
+	// in place of the list until a menu was read
+	private FlowLayout firstRead(int width, Font font) {
+		FlowLayout box = UIContainers.verticalFlow(Sizing.fixed(width), Sizing.expand());
+		box.surface(PANEL);
+		box.horizontalAlignment(HorizontalAlignment.CENTER);
+		box.verticalAlignment(VerticalAlignment.CENTER);
+		box.gap(4);
+		Gear gear = Surveyor.PROGRESSION.gear();
+		long now = System.currentTimeMillis();
+		List<MenuList.Row> menus = menuRows(gear, now);
+		int wide = 0;
+		for (MenuList.Row r : menus) wide = Math.max(wide, font.width(menuText(r, false)) + OPEN_PAD);
+		LabelComponent text = label("§fOpen each menu once so the list knows what you own");
+		text.margins(Insets.bottom(4));
+		box.child(text);
+		// 2 columns, fits scale 4
+		int half = (menus.size() + 1) / 2;
+		FlowLayout columns = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
+		columns.gap(4);
+		for (int c = 0; c < 2; c++) {
+			FlowLayout column = UIContainers.verticalFlow(Sizing.content(), Sizing.content());
+			column.gap(4);
+			for (MenuList.Row r : menus.subList(c * half, Math.min(menus.size(), (c + 1) * half))) {
+				ButtonComponent button = menuButton(r, menuText(r, false), now);
+				button.horizontalSizing(Sizing.fixed(Math.max(wide, 120)));
+				button.verticalSizing(Sizing.fixed(20));
+				column.child(button);
+			}
+			columns.child(column);
+		}
+		box.child(columns);
+		return box;
 	}
 
 	private static int menusWidth(List<MenuList.Row> menus, boolean brief, Font font) {
@@ -834,17 +897,18 @@ final class ProgressionPanel {
 		return w;
 	}
 
-	// yellow = something left to read
+	// yellow = something left to read, a tick = read
 	private static String menuText(MenuList.Row r, boolean brief) {
 		String name = brief ? switch (r.menu()) {
 			case STATS -> "Stats";
 			case ACCESSORIES -> "Accessories";
 			case HOTM -> "HOTM";
 			case ATTRIBUTES -> "Attributes";
+			case LEVELS -> "Leveling";
 			default -> r.menu().label;
 		} : ProgressionText.tree(r.menu().label);
 		return switch (r.state()) {
-			case READ -> "§f" + name;
+			case READ -> "§a✔ §f" + name;
 			case PAGES -> "§e" + name + " " + r.seen() + "/" + r.of();
 			case NOT_YET -> "§e" + name;
 		};

@@ -86,7 +86,13 @@ public final class MenuGuide {
 	private boolean ours(String title, List<String> names) {
 		Matcher m = patterns.match(menu.title, TextPatterns.clean(title).strip());
 		if (m == null) return false;
-		if (scrolls()) {
+		if (menu == Menu.LEVELS) {
+			of = 2;
+			if (names.stream().noneMatch(n -> is("gear.close", n))) return true;
+			String t = TextPatterns.clean(title).strip();
+			if (patterns.matches("gear.xp_essence_screen", t)) pages.add(Gear.LEVELS_ESSENCE);
+			if (patterns.matches("gear.xp_consumables_screen", t)) pages.add(Gear.LEVELS_CONSUMED);
+		} else if (scrolls()) {
 			of = 2;
 			// contents not in yet, cant tell the end
 			if (names.stream().noneMatch(n -> is("gear.close", n))) return true;
@@ -111,11 +117,33 @@ public final class MenuGuide {
 	public View view(String container) {
 		if (menu == null || container == null || patterns.match(menu.title, TextPatterns.clean(container).strip()) == null) return null;
 		List<Page> lines = new ArrayList<>();
-		if (menu.paged || scrolls()) {
+		if (steps()) {
 			for (int i = 1; i <= of; i++) lines.add(new Page(i, pages.contains(i)));
 		}
 		boolean done = of > 0 && pages.size() >= of;
-		return new View(menu.label, lines, done, (menu.paged || scrolls()) && !done);
+		return new View(menu.label, lines, done, steps() && !done);
+	}
+
+	// what the panel calls a page
+	public String pageName(int page) {
+		if (menu == Menu.LEVELS) return page == Gear.LEVELS_ESSENCE ? "Essence Shop" : "Consumables";
+		return "Page " + page;
+	}
+
+	// the slot to outline on this container: the arrow to the next page, or on leveling the button on the way
+	public boolean outline(String container, String itemName) {
+		if (menu != Menu.LEVELS) return nextPage(itemName);
+		boolean essence = pages.contains(Gear.LEVELS_ESSENCE);
+		if (essence && pages.contains(Gear.LEVELS_CONSUMED)) return false;
+		String title = TextPatterns.clean(container).strip();
+		if (patterns.matches("gear.levels_home", title)) return is("gear.levels_ways", itemName);
+		if (patterns.matches("gear.levels_ways", title)) return is(essence ? "gear.levels_consumables" : "gear.levels_essence", itemName);
+		return is("gear.go_back", itemName);
+	}
+
+	// more than one page or step to see
+	private boolean steps() {
+		return menu.paged || scrolls() || menu == Menu.LEVELS;
 	}
 
 	// the arrow to outline, by its name. hotm: the one to the end not seen yet
