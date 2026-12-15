@@ -1358,8 +1358,8 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 				}
 				case Action action -> {
 					ButtonComponent button;
-					// same size as the Edit beside a toggle
-					if (EDIT.equals(action.button())) button = PackButton.sized(EDIT, EDIT_PAD, b -> runAction(action, this));
+					// opens a panel: same size as the Edit beside a toggle
+					if (SettingsList.PER_ITEM.equals(action.id())) button = PackButton.sized(action.button(), EDIT_PAD, b -> runAction(action, this));
 					else {
 						button = PackButton.button(Component.literal(action.button()), b -> runAction(action, this));
 						button.horizontalSizing(Sizing.fixed(font.width(action.button()) + 20));

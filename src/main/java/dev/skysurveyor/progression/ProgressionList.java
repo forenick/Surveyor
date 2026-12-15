@@ -74,16 +74,35 @@ public final class ProgressionList {
 	public record Change(String name, String from, String to) {
 	}
 
+	// a row u can click
+	public interface Picked {
+		String id();
+	}
+
+	// what Row + Plain share
+	public interface UpgradeRow extends Picked {
+		Upgrade upgrade();
+
+		String name();
+
+		String where();
+
+		String icon();
+
+		String iconName();
+	}
+
 	// why = the ? hover, null = no ?. sameAs = about the same payback (top row only)
 	// marked = the player said it. rarity of the icons item, null = not known
 	// bundle = the rows bought together to cross a step, empty = one upgrade. key = a bundles own id, null = the upgrades
 	public record Row(Upgrade upgrade, int tier, String name, String where, String icon, String iconName, String rarity, Valued valued, List<PricePart> parts,
-			boolean from, List<Change> changes, String why, String sameAs, boolean marked, List<Row> bundle, String key) {
+			boolean from, List<Change> changes, String why, String sameAs, boolean marked, List<Row> bundle, String key) implements UpgradeRow {
 		public Row(Upgrade upgrade, int tier, String name, String where, String icon, String iconName, String rarity, Valued valued, List<PricePart> parts,
 				boolean from, List<Change> changes, String why, String sameAs, boolean marked) {
 			this(upgrade, tier, name, where, icon, iconName, rarity, valued, parts, from, changes, why, sameAs, marked, List.of(), null);
 		}
 
+		@Override
 		public String id() {
 			return key != null ? key : upgrade.id();
 		}
@@ -100,7 +119,8 @@ public final class ProgressionList {
 	// a consumable (design 8.2). valued.gain = what it adds / h, cost = price / hours it lasts, net = gain - cost
 	// running = its timer runs, ur numbers have it already: gain is what it adds as it runs
 	public record UseRow(Upgrades.Use use, String icon, String iconName, String rarity, Valued valued, double cost, double net, boolean running,
-			List<PricePart> parts, List<Change> changes) {
+			List<PricePart> parts, List<Change> changes) implements Picked {
+		@Override
 		public String id() {
 			return use.id();
 		}
@@ -111,7 +131,8 @@ public final class ProgressionList {
 	}
 
 	// a fold row. tier -1 = nothing there yet
-	public record Plain(Upgrade upgrade, int tier, String name, String where, String icon, String iconName, boolean marked) {
+	public record Plain(Upgrade upgrade, int tier, String name, String where, String icon, String iconName, boolean marked) implements UpgradeRow {
+		@Override
 		public String id() {
 			return upgrade.id();
 		}

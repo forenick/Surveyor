@@ -15,7 +15,7 @@ import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.hud.AlertText;
 import dev.skysurveyor.hud.AlertTitle;
-import dev.skysurveyor.mixin.ContainerScreenAccessor;
+import dev.skysurveyor.mixin.AbstractContainerScreenAccessor;
 import dev.skysurveyor.recorder.ShaftRecorder;
 import dev.skysurveyor.settings.MiningSettings;
 import dev.skysurveyor.sound.AlertSound;
@@ -112,8 +112,8 @@ public final class LiveEntryCooldown {
 		if (cover == null) return;
 		for (Slot slot : shown.getMenu().slots) {
 			if (slot.container instanceof Inventory || !slot.hasItem() || !cooldown.enter(TextUtil.toLegacy(slot.getItem().getHoverName()))) continue;
-			ContainerScreenAccessor at = (ContainerScreenAccessor) shown;
-			draw(graphics, Minecraft.getInstance().font, at.skysurveyor$leftPos() + slot.x, at.skysurveyor$topPos() + slot.y, cover,
+			AbstractContainerScreenAccessor at = (AbstractContainerScreenAccessor) shown;
+			draw(graphics, Minecraft.getInstance().font, at.skysurveyor$getLeftPos() + slot.x, at.skysurveyor$getTopPos() + slot.y, cover,
 					!cover.go() && settings.get().isBlockEarlyEntry());
 			return;
 		}

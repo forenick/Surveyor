@@ -43,21 +43,27 @@ final class ItemIcons {
 		return cache.computeIfAbsent("#" + id, key -> createById(id, name));
 	}
 
-	private ItemStack createById(String id, String name) {
-		SkyblockItems.Info info = items.byId(id);
-		List<String> skin = Surveyor.MONEY.skins().get(id);
-		ItemStack stack = new ItemStack(skin != null ? Items.PLAYER_HEAD : standIn(name == null ? id : name));
+	// signature null = unsigned
+	static ItemStack head(String id, String value, String signature) {
+		ItemStack stack = new ItemStack(Items.PLAYER_HEAD);
 		CompoundTag data = new CompoundTag();
 		data.putString("id", id);
 		stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
-		if (skin != null) {
-			PropertyMap properties = new PropertyMap(ImmutableMultimap.of("textures",
-					skin.size() > 1 ? new Property("textures", skin.get(0), skin.get(1)) : new Property("textures", skin.get(0))));
-			// name is never shown, uuid stable per id
-			GameProfile profile = new GameProfile(UUID.nameUUIDFromBytes(id.getBytes(StandardCharsets.UTF_8)), "Surveyor", properties);
-			stack.set(DataComponents.PROFILE, ResolvableProfile.createResolved(profile));
-			return stack;
-		}
+		PropertyMap properties = new PropertyMap(ImmutableMultimap.of("textures", new Property("textures", value, signature)));
+		// name is never shown, uuid stable per id
+		GameProfile profile = new GameProfile(UUID.nameUUIDFromBytes(id.getBytes(StandardCharsets.UTF_8)), "Surveyor", properties);
+		stack.set(DataComponents.PROFILE, ResolvableProfile.createResolved(profile));
+		return stack;
+	}
+
+	private ItemStack createById(String id, String name) {
+		List<String> skin = Surveyor.MONEY.skins().get(id);
+		if (skin != null) return head(id, skin.get(0), skin.size() > 1 ? skin.get(1) : null);
+		SkyblockItems.Info info = items.byId(id);
+		ItemStack stack = new ItemStack(standIn(name == null ? id : name));
+		CompoundTag data = new CompoundTag();
+		data.putString("id", id);
+		stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
 		String modelName = info != null && info.model() != null ? info.model() : Surveyor.MONEY.models().get(id);
 		Identifier model = modelName == null ? null : Identifier.tryParse(modelName);
 		if (model != null && isLoaded(model)) stack.set(DataComponents.ITEM_MODEL, model);

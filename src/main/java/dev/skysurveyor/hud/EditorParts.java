@@ -35,10 +35,10 @@ import dev.skysurveyor.screen.Switch;
 import static dev.skysurveyor.screen.ScreenParts.label;
 
 final class EditorParts {
-	// opaque, boxes bled through
+	// ScreenParts.OPAQUE_PANEL's colours
 	static final int PANEL_FILL = 0xFF141414;
 	static final int PANEL_OUTLINE = 0x30FFFFFF;
-	static final Surface PANEL = Surface.flat(PANEL_FILL).and(Surface.outline(PANEL_OUTLINE));
+	static final Surface PANEL = ScreenParts.OPAQUE_PANEL;
 	static final Surface DIVIDER = (graphics, c) -> graphics.fill(c.x(), c.y(), c.x() + c.width(), c.y() + 1, 0x1CFFFFFF);
 	// fits 480x270
 	static final int BUTTON = 16;

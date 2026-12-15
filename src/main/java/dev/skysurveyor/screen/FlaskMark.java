@@ -1,15 +1,9 @@
 package dev.skysurveyor.screen;
 
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
-import com.google.common.collect.ImmutableMultimap;
-import com.mojang.authlib.GameProfile;
-import com.mojang.authlib.properties.Property;
-import com.mojang.authlib.properties.PropertyMap;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.Insets;
@@ -18,12 +12,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.PlayerSkinRenderCache;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.CustomData;
-import net.minecraft.world.item.component.ResolvableProfile;
 import org.joml.Matrix3x2fStack;
 
 import dev.skysurveyor.data.SkyblockHeads;
@@ -82,18 +72,8 @@ final class FlaskMark {
 	private static ItemStack make() {
 		SkyblockHeads.Skin texture = SkyblockHeads.defaults().get(ID);
 		if (texture == null) return ItemStack.EMPTY;
-		Property property = texture.signature() == null ? new Property("textures", texture.value())
-				: new Property("textures", texture.value(), texture.signature());
-		// name never shown, uuid stable per id
-		GameProfile profile = new GameProfile(UUID.nameUUIDFromBytes(ID.getBytes(StandardCharsets.UTF_8)), "Surveyor",
-				new PropertyMap(ImmutableMultimap.of("textures", property)));
-		ResolvableProfile resolvable = ResolvableProfile.createResolved(profile);
-		ItemStack stack = new ItemStack(Items.PLAYER_HEAD);
-		CompoundTag data = new CompoundTag();
-		data.putString("id", ID);
-		stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
-		stack.set(DataComponents.PROFILE, resolvable);
-		skin = Minecraft.getInstance().playerSkinRenderCache().lookup(resolvable);
+		ItemStack stack = ItemIcons.head(ID, texture.value(), texture.signature());
+		skin = Minecraft.getInstance().playerSkinRenderCache().lookup(stack.get(DataComponents.PROFILE));
 		return stack;
 	}
 }
