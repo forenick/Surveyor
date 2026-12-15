@@ -230,6 +230,32 @@ class ProgressionListTest {
 		assertEquals(blocked.row(), r.plain("drill_base"));
 	}
 
+	// goal prismatic v set w/ prismatic i, then ii bought: still priced from i, ii's coins are in made too
+	@Test
+	void aLadderGoalIsPricedFromWhereItStarted() {
+		Gear gear = new Gear();
+		gear.mark("drill_prismatic", 1, NOW);
+		Owned owned = Owned.of(ALL, gear);
+		Function<Goal, Double> price = goal -> ProgressionList.goalPrice(new ProgressionList.Input(ProgressionTest.midPlayer(), ALL,
+				owned.all(Owned.Place.SHAFT, NOW), owned.all(Owned.Place.TUNNELS, NOW), Map.of(), UpgradePrices.of(ALL, MILLION, UpgradePrices.Side.INSTA_BUY),
+				id -> null, id -> null, Map.of(), goal));
+		Upgrades.Upgrade prismatic = ALL.get("drill_prismatic");
+		Map<String, Double> prices = UpgradePrices.of(ALL, MILLION, UpgradePrices.Side.INSTA_BUY).prices();
+		Double fromI = Valued.price(prismatic, 4, new Valued.Have(0), prices);
+		Double fromII = Valued.price(prismatic, 4, new Valued.Have(1), prices);
+		assertNotNull(fromI);
+		// books: i, i, 2, 4, 8 (design: v = 16 books)
+		assertEquals(15.0 / 14.0, fromI / fromII, 1e-9);
+		assertEquals(fromI, price.apply(new Goal("drill_prismatic", 4, NOW, 0, false, 0)), 1e-6);
+		// set w/ none: i's book in too
+		assertEquals(Valued.price(prismatic, 4, Valued.Have.NONE, prices), price.apply(new Goal("drill_prismatic", 4, NOW, 0, false, -1)), 1e-6);
+		// an older goal, no from: from now like b4
+		assertEquals(fromII, price.apply(new Goal("drill_prismatic", 4, NOW, 0, false)), 1e-6);
+		// reached: none
+		assertNull(price.apply(new Goal("drill_prismatic", 1, NOW, 0, false, 0)));
+		assertNull(price.apply(null));
+	}
+
 	// the data says which gains hang on how u play (ours.json assumed)
 	@Test
 	void assumedRowsGetTheirWhy() {

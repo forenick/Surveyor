@@ -115,7 +115,13 @@ public final class LiveProgression {
 
 	// one at a time, a new one replaces it
 	public void setGoal(String id, int tier) {
-		goal(new Goal(id, tier, System.currentTimeMillis(), 0, false));
+		long now = System.currentTimeMillis();
+		int from = -1;
+		if (gear != null && Upgrades.current().get(id) != null) {
+			Owned.Answer a = Owned.of(Upgrades.current(), gear).answer(id, Owned.Place.SHAFT, now);
+			if (a.state() == Owned.State.HAS) from = a.have().tier();
+		}
+		goal(new Goal(id, tier, now, 0, false, from));
 	}
 
 	public void clearGoal() {

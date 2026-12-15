@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.51
+- Buy order is now What to buy, All is now All upgrades
+- Cheapest in front of the stat buttons on the Progression tab
+- Fixed a goal on Prismatic, Cut Loose and other levels showing Reached too early after buying a level on the way
+
 ### 0.30.0-alpha.50
 - Fixed a Will-o'-wisp or lantern in your inventory, Ender Chest or backpack staying under Not seen yet
 - Not seen yet says which menu reads each upgrade, with its button in the panel

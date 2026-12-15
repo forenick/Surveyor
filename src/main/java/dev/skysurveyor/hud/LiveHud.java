@@ -450,8 +450,10 @@ public final class LiveHud {
 			if (coins != null) made += coins;
 		}
 		if (inside != null) made += inside;
-		ProgressionList.Row row = Surveyor.PROGRESSION_ROWS.result().row(g.id());
-		Double price = row != null && row.tier() == g.tier() ? row.valued().price() : null;
+		ProgressionList.Result rows = Surveyor.PROGRESSION_ROWS.result();
+		ProgressionList.Row row = rows.row(g.id());
+		// the row says the rows are built for this goal. its price is from now, the goals from where it started
+		Double price = row != null && row.tier() == g.tier() ? rows.goalPrice() : null;
 		return new Goal.Status(g, price, made, sum.perHour());
 	}
 

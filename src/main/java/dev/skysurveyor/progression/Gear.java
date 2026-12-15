@@ -651,6 +651,8 @@ public final class Gear {
 			g.addProperty("set_at", goal.setAt());
 			g.addProperty("saved", goal.saved());
 			g.addProperty("reached", goal.reached());
+			// 0.30.0-alpha.51, left out when unknown so an older goal saves as it was
+			if (goal.from() != Goal.UNKNOWN) g.addProperty("from", goal.from());
 			root.add("goal", g);
 		}
 		// progression slice 7, older code keeps it as an unknown key
@@ -792,7 +794,8 @@ public final class Gear {
 		// a goal w/o its keys is no goal
 		if (root.get("goal") instanceof JsonObject o && o.has("id") && o.has("tier") && o.has("set_at")) {
 			g.goal = new Goal(o.get("id").getAsString(), o.get("tier").getAsInt(), o.get("set_at").getAsLong(),
-					o.has("saved") ? o.get("saved").getAsDouble() : 0, o.has("reached") && o.get("reached").getAsBoolean());
+					o.has("saved") ? o.get("saved").getAsDouble() : 0, o.has("reached") && o.get("reached").getAsBoolean(),
+					o.has("from") ? o.get("from").getAsInt() : Goal.UNKNOWN);
 		}
 		for (Map.Entry<String, JsonElement> e : obj(root, "trees").entrySet()) {
 			JsonObject o = e.getValue().getAsJsonObject();

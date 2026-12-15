@@ -169,6 +169,22 @@ class GoalTest {
 		assertFalse(back.toJson().has("goal"));
 	}
 
+	// 0.30.0-alpha.51: the tier u had, at the goals end. an older goal has none and saves as it was
+	@Test
+	void fromIsSavedOnlyWhenKnown() {
+		Gear gear = new Gear();
+		gear.goal(new Goal("drill_prismatic", 4, DAY, 0, false, 0));
+		JsonObject g = gear.toJson().getAsJsonObject("goal");
+		assertEquals(List.of("id", "tier", "set_at", "saved", "reached", "from"), List.copyOf(g.keySet()));
+		assertEquals(0, Gear.fromJson(gear.toJson().toString()).goal().from());
+		gear.goal(new Goal("drill_prismatic", 4, DAY, 0, false, -1));
+		assertEquals(-1, Gear.fromJson(gear.toJson().toString()).goal().from());
+		Gear old = Gear.fromJson("{\"version\":1,\"goal\":{\"id\":\"drill_prismatic\",\"tier\":4,\"set_at\":1,\"saved\":0,\"reached\":false}}");
+		assertEquals(Goal.UNKNOWN, old.goal().from());
+		assertFalse(old.toJson().getAsJsonObject("goal").has("from"));
+		assertEquals(Goal.UNKNOWN, old.goal().withSaved(5).withReached().from());
+	}
+
 	// slice 3 wrote this, w/o a goal (trees added for the slice 7 shots)
 	@Test
 	void olderFileLoadsAsNoGoal() throws IOException {

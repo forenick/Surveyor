@@ -85,6 +85,9 @@ final class ProgressionPanel {
 	private static final String UP = " ▲";
 	private static final String NOT_WORTH = "Not worth it";
 	private static final String NO_PRICE = "No price";
+	// the buy order + every upgrade on its own, the two list buttons
+	private static final String PLAN = "What to buy";
+	private static final String ALL = "All upgrades";
 	// ur item there isnt in the file, the row says which
 	private static final String BLOCKED = "Can't be valued";
 	private static final String POWDER = "Powder";
@@ -1072,33 +1075,52 @@ final class ProgressionPanel {
 
 	// chips
 
-	// buy order, all, then the list by one stat: its cheapest points first. null = only one way to show it
+	// the buy order, every upgrade on its own, then the list by one stat: its cheapest points first. null = only one way to show it
+	// not "buy order": thats the bazaars word, the upgrade prices setting uses it (nick 12-15)
 	private FlowLayout chips(ProgressionList.Result result, Chip on, int inner) {
-		List<ButtonComponent> items = new ArrayList<>();
+		List<UIComponent> items = new ArrayList<>();
+		List<Integer> widths = new ArrayList<>();
 		// no buy order (no prices yet, or nothing pays back): the list is all there is
 		boolean plan = !result.plan().isEmpty();
 		if (plan) {
-			items.add(chipButton("Buy order", on == null && !all, () -> {
+			items.add(chipButton(PLAN, on == null && !all, () -> {
 				chip = null;
 				all = false;
 			}));
 		}
-		items.add(chipButton("All", on == null && (all || !plan), () -> {
+		items.add(chipButton(ALL, on == null && (all || !plan), () -> {
 			chip = null;
 			all = true;
 		}));
+		for (UIComponent c : items) widths.add(c.horizontalSizing().get().value);
+		if (!result.chips().isEmpty()) {
+			String word = "§7Cheapest";
+			LabelComponent cheapest = label(word);
+			items.add(cheapest);
+			widths.add(Minecraft.getInstance().font.width(word));
+		}
 		for (Chip c : result.chips()) {
 			boolean picked = on != null && on.key().equals(c.key());
-			items.add(chipButton(c.name(), picked, () -> chip = picked ? null : c.key()));
+			ButtonComponent b = chipButton(c.name(), picked, () -> chip = picked ? null : c.key());
+			items.add(b);
+			widths.add(b.horizontalSizing().get().value);
 		}
 		if (items.size() < 2) return null;
 		FlowLayout column = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		column.gap(BUTTON_GAP);
 		FlowLayout line = buttonLine();
 		int used = 0;
-		for (ButtonComponent item : items) {
-			int w = item.horizontalSizing().get().value;
-			if (used > 0 && used + BUTTON_GAP + w > inner) {
+		for (int i = 0; i < items.size(); i++) {
+			UIComponent item = items.get(i);
+			int w = widths.get(i);
+			// the word + its stat buttons go on a line of their own when they dont all fit after the list buttons
+			int need = w;
+			if (item instanceof LabelComponent) {
+				int group = -BUTTON_GAP;
+				for (int k = i; k < widths.size(); k++) group += BUTTON_GAP + widths.get(k);
+				need = group <= inner ? group : w + BUTTON_GAP + widths.get(Math.min(i + 1, widths.size() - 1));
+			}
+			if (used > 0 && used + BUTTON_GAP + need > inner) {
 				column.child(line);
 				line = buttonLine();
 				used = 0;

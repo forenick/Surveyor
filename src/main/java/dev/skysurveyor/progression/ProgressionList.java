@@ -138,9 +138,9 @@ public final class ProgressionList {
 	// uses = consumables, the most net / h first. perks = hotm, the most per 1M powder first. perksSeen = the menu was read
 	public record Result(double now, List<Row> list, List<Row> notWorth, List<Row> noPrice, List<Plain> notSeen, List<Plain> owned,
 			List<Chip> chips, List<Blocked> leftOut, boolean prices, List<UseRow> uses, List<PowderList.PerkRow> perks, boolean perksSeen,
-			List<PlanStep> plan) {
+			List<PlanStep> plan, Double goalPrice) {
 		public static final Result EMPTY = new Result(0, List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), false, List.of(),
-				List.of(), true, List.of());
+				List.of(), true, List.of(), null);
 
 		public PowderList.PerkRow perk(String id) {
 			for (PowderList.PerkRow p : perks) {
@@ -283,7 +283,22 @@ public final class ProgressionList {
 		if (list.size() >= 2) list.set(0, same(list.get(0), list.get(1)));
 		return new Result(in.player().leaving(), List.copyOf(list), List.copyOf(notWorth), List.copyOf(noPrice), List.copyOf(notSeen),
 				List.copyOf(owned), chips(in.player(), list), List.copyOf(leftOut), !in.prices().isEmpty(), uses(in),
-				PowderList.build(in.player(), in.all(), in.trees()), in.trees().shaft() != null, in.prices().isEmpty() ? List.of() : plan(in, eligible, start));
+				PowderList.build(in.player(), in.all(), in.trees()), in.trees().shaft() != null, in.prices().isEmpty() ? List.of() : plan(in, eligible, start),
+				goalPrice(in));
+	}
+
+	// the goals price from the tier u had when setting it (Goal.from), at todays prices. null = no goal or no price
+	// a level bought on the way stays in: its coins are in made too, so the bar doesnt jump ahead
+	static Double goalPrice(Input in) {
+		Goal g = in.goal();
+		Upgrade u = g == null ? null : in.all().get(g.id());
+		if (u == null) return null;
+		Have now = answer(in.shaft(), g.id()).have();
+		if (now.tier() >= g.tier()) return null;
+		Have from = now;
+		// one item a step (drills, necklaces) is priced from what u have, a forge uses it
+		if (u.steps() && g.from() != Goal.UNKNOWN && g.from() < now.tier()) from = new Have(g.from(), now.rarity(), now.unlocked(), null);
+		return Valued.price(u, g.tier(), from, in.prices().prices());
 	}
 
 	// every upgrade that can be valued now, at its best tier

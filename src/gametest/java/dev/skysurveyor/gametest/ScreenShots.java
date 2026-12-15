@@ -307,11 +307,11 @@ public class ScreenShots implements FabricClientGameTest {
 		}
 		context.waitTicks(10);
 		// the view is kept for the game: back to the buy order for this scale
-		if (has(context, button("Buy order"))) click(context, button("Buy order"), "buy order chip");
+		if (has(context, button("What to buy"))) click(context, button("What to buy"), "buy order chip");
 		context.waitTicks(5);
 		parkCursor(context);
 		context.takeScreenshot("progression-scale" + scale);
-		click(context, button("All"), "all chip");
+		click(context, button("All upgrades"), "all chip");
 		context.waitTicks(5);
 		parkCursor(context);
 		context.takeScreenshot("progression-all-scale" + scale);
@@ -334,7 +334,7 @@ public class ScreenShots implements FabricClientGameTest {
 			context.waitTicks(5);
 			parkCursor(context);
 			context.takeScreenshot("progression-stat-scale" + scale);
-			click(context, button("All"), "all chip");
+			click(context, button("All upgrades"), "all chip");
 			context.waitTicks(5);
 		} else {
 			skip("progression-stat-scale" + scale);
@@ -380,7 +380,7 @@ public class ScreenShots implements FabricClientGameTest {
 		openJournal(context);
 		clickButton(context, "Progression");
 		rowsBuilt(context);
-		if (has(context, button("All"))) click(context, button("All"), "all chip");
+		if (has(context, button("All upgrades"))) click(context, button("All upgrades"), "all chip");
 		context.waitTicks(5);
 		Finder heading = label("Can't be valued…");
 		if (has(context, heading)) {
@@ -423,11 +423,11 @@ public class ScreenShots implements FabricClientGameTest {
 				context.waitTicks(5);
 			}
 			// the order w/ the step in it
-			click(context, button("Buy order"), "buy order chip");
+			click(context, button("What to buy"), "buy order chip");
 			context.waitTicks(5);
 			parkCursor(context);
 			context.takeScreenshot("progression-bundle-order-scale" + scale);
-			click(context, button("All"), "all chip");
+			click(context, button("All upgrades"), "all chip");
 			context.waitTicks(5);
 		} else {
 			skip("progression-bundle-scale" + scale);
@@ -468,7 +468,7 @@ public class ScreenShots implements FabricClientGameTest {
 			context.takeScreenshot("progression-menus-lit-scale2");
 			// a read 2h ago: not yellow any more. a chip click builds the tab again
 			context.runOnClient(mc -> Surveyor.PROGRESSION.gear().loadoutsRead(System.currentTimeMillis() - 2 * 60 * 60_000L));
-			click(context, button("All"), "all chip");
+			click(context, button("All upgrades"), "all chip");
 			context.waitTicks(5);
 			parkCursor(context);
 			context.takeScreenshot("progression-menus-read-scale2");
