@@ -679,6 +679,12 @@ public final class ProgressionList {
 			Double each = id == null ? null : prices.get(id);
 			out.add(new PricePart(id, id == null ? "Coins" : id.startsWith("ENCHANTMENT_") ? bookName(u, id) : partName(in.names(), base(id)), c[0], id == null ? (Double) c[1] : each == null ? null : each * c[0]));
 		});
+		Double back = Valued.soldBack(u, tier, have, prices);
+		// coins < 0 = sold
+		if (back != null) {
+			String held = u.tiers().get(have.tier()).held();
+			out.add(new PricePart(held, "Sell " + partName(in.names(), held), 1, -back));
+		}
 		if (out.size() == 1 && out.getFirst().count() == 1) return List.of();
 		return List.copyOf(out);
 	}

@@ -496,6 +496,15 @@ class ProgressionTest {
 		assertEquals(15_000_000.0, Valued.price(slot, 4, Have.NONE, gems));
 		// essence shop: a step a level
 		assertEquals(500 * 2.0 + 1000 * 2.0, Valued.price(UPGRADES.get("cut_loose"), 1, Have.NONE, Map.of("ESSENCE_FOSSIL", 2.0)), 1e-9);
+		// pet item swap: the old one comes back and is sold. bins about nicks 12-15 prices
+		Upgrade scatha = UPGRADES.get("scatha_pet_item");
+		Map<String, Double> items = Map.of("HEPHAESTUS_RELIC", 99_000_000.0, "PET_ITEM_QUICK_CLAW", 73_000_000.0);
+		assertEquals(26_000_000.0, Valued.price(scatha, 1, new Have(0), items), 1e-3);
+		assertEquals(99_000_000.0, Valued.price(scatha, 1, Have.NONE, items), 1e-3);
+		// no price for the old one = full price
+		assertEquals(99_000_000.0, Valued.price(scatha, 1, new Have(0), Map.of("HEPHAESTUS_RELIC", 99_000_000.0)), 1e-3);
+		// never below free
+		assertEquals(0.0, Valued.price(scatha, 1, new Have(0), Map.of("HEPHAESTUS_RELIC", 1.0, "PET_ITEM_QUICK_CLAW", 5.0)), 1e-9);
 	}
 
 	// a priced row from the file end to end: lapidary II to V for the mid player

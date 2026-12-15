@@ -1393,7 +1393,7 @@
               "petInfo": {
                 "type": "SCATHA",
                 "tier": "LEGENDARY",
-                "heldItem": "HEPHAESTUS_RELIC",
+                "heldItem": "PET_ITEM_QUICK_CLAW",
                 "level": 100
               }
             }

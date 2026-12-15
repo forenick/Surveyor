@@ -200,7 +200,7 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 	}
 
 	// null = cant be bought or a part has no price. steps: every tier from urs up, else the cheaper of buy and forge
-	// a forge part u have (the step below) is free. what u replace isnt sold back (design s7)
+	// a forge part u have (the step below) is free. what u replace isnt sold back, but a swapped pet item is (design s7)
 	public static Double price(Upgrade upgrade, int tier, Have have, Map<String, Double> prices) {
 		Double total;
 		if (upgrade.steps()) {
@@ -221,12 +221,22 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 			else total = Math.min(buy, forge);
 		}
 		if (total == null) return null;
+		Double back = soldBack(upgrade, tier, have, prices);
+		if (back != null) total = Math.max(0, total - back);
 		if (!have.unlocked() && !upgrade.unlock().isEmpty()) {
 			Double unlock = sum(upgrade.unlock(), prices, Set.of());
 			if (unlock == null) return null;
 			total += unlock;
 		}
 		return total;
+	}
+
+	// swapping a pet item gives the old one back (upgrades.json). lowest bin, no ah tax. null = nothing sold
+	public static Double soldBack(Upgrade upgrade, int tier, Have have, Map<String, Double> prices) {
+		if (upgrade.steps() || have.tier() < 0 || have.tier() >= tier || have.stats() != null) return null;
+		String held = upgrade.tiers().get(have.tier()).held();
+		if (held == null || held.equals(upgrade.tiers().get(tier).held())) return null;
+		return prices.get(held);
 	}
 
 	private static Double sum(List<Part> parts, Map<String, Double> prices, Set<String> free) {

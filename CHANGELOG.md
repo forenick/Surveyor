@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.53
+- A pet item upgrade's price takes off the pet item you sell back
+
 ### 0.30.0-alpha.52
 - Common drops only option for Key corpse loot
 - Key corpse loot hover shows what most corpses give

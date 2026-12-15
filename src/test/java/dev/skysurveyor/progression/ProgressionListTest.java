@@ -418,6 +418,22 @@ class ProgressionListTest {
 		assertEquals("Lapidary III", ProgressionList.bookName(lapidary, "ENCHANTMENT_LAPIDARY_3"));
 	}
 
+	// the panel shows the swapped pet item as sold, same total as the price
+	@Test
+	void aSwappedPetItemIsSold() {
+		Upgrades.Upgrade scatha = ALL.get("scatha_pet_item");
+		List<ProgressionList.PricePart> parts = ProgressionList.parts(scatha, 1, new Valued.Have(0), input(nothing()));
+		assertEquals(2, parts.size());
+		ProgressionList.PricePart sold = parts.get(1);
+		assertEquals("PET_ITEM_QUICK_CLAW", sold.id());
+		assertTrue(sold.name().startsWith("Sell "));
+		assertEquals(-1_000_000.0, sold.coins(), 1e-9);
+		Map<String, Double> prices = input(nothing()).prices().prices();
+		assertEquals(Valued.price(scatha, 1, new Valued.Have(0), prices), parts.stream().mapToDouble(ProgressionList.PricePart::coins).sum(), 1e-6);
+		// nothing held: just the relic
+		assertEquals(List.of(), ProgressionList.parts(scatha, 1, Valued.Have.NONE, input(nothing())));
+	}
+
 	// not seen yet: the upgrades name, its place and an icon, never the group
 	@Test
 	void notSeenRowsSayWhatTheyAre() {

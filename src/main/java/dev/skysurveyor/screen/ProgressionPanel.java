@@ -1557,7 +1557,7 @@ final class ProgressionPanel {
 		row.gap(3);
 		row.verticalAlignment(VerticalAlignment.CENTER);
 		row.padding(Insets.left(4));
-		String value = part.coins() == null ? ProgressionText.NONE : "§f" + ProgressionText.price(part.coins());
+		String value = part.coins() == null ? ProgressionText.NONE : "§f" + (part.coins() < 0 ? "-" : "") + ProgressionText.price(Math.abs(part.coins()));
 		String count = part.count() == 1 ? "" : ProgressionText.points(part.count()) + " ";
 		String text = "§7" + count + part.name();
 		int room = inner - KeptScroll.GUTTER - 4 - PART_ICON - 3 - font.width(value) - 6;

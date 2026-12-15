@@ -329,6 +329,19 @@ public class ScreenShots implements FabricClientGameTest {
 		} else {
 			skip("progression-forged-scale" + scale);
 		}
+		// quick claw on the seed scatha: the relic is priced w/ the claw sold
+		if (has(context, label("Hephaestus Relic…"))) {
+			click(context, label("Hephaestus Relic…"), "sold row");
+			context.waitTicks(5);
+			parkCursor(context);
+			context.takeScreenshot("progression-sold-scale" + scale);
+			if (scale == 4) {
+				context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+				context.waitTicks(5);
+			}
+		} else {
+			skip("progression-sold-scale" + scale);
+		}
 		if (has(context, button("Pristine"))) {
 			click(context, button("Pristine"), "pristine chip");
 			context.waitTicks(5);
