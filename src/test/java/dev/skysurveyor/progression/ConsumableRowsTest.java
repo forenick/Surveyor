@@ -69,7 +69,7 @@ class ConsumableRowsTest {
 		return ALL.uses().stream().filter(u -> u.id().equals(id)).findFirst().orElseThrow();
 	}
 
-	// research/19 player, nicks 12-12 prices: filet pays, potato and potion lose
+	// research/19 player, nicks 12-12 prices: filet pays, potato loses, the potion about breaks even
 	@Test
 	void netPerHourOnNicksNumbers() {
 		Valued.Player p = nick();
@@ -90,8 +90,8 @@ class ConsumableRowsTest {
 		// brynmor's price, the bin left out (nick 12-14)
 		assertEquals(100_000, filet.valued().price());
 		assertEquals(250_000, potato.valued().price());
-		// brewed: the parts at insta-buy, the session costs' sum
-		assertEquals(1947.9 + 269.4 + 130279.6 + 4099.7, cold.valued().price(), 1e-6);
+		// brewed: the parts at insta-buy, the session costs' sum. one brew = 3 bottles (nick 12-15)
+		assertEquals((1947.9 + 269.4 + 130279.6 + 4099.7) / 3, cold.valued().price(), 1e-6);
 		assertEquals(4, cold.parts().size());
 		assertTrue(filet.parts().isEmpty());
 		assertEquals(373933.26297556236, filet.valued().gain(), 0.5);
@@ -101,8 +101,8 @@ class ConsumableRowsTest {
 		assertEquals(199771.33880581707 - 250_000, potato.net(), 0.5);
 		// +10 cold res, as whatPointsAreWorthForNick. 51.2 min a potion
 		assertEquals(53146.734168649346, cold.valued().gain(), 0.5);
-		assertEquals(160074.140625, cold.cost(), 0.01);
-		assertEquals(-106927.40645634383, cold.net(), 0.5);
+		assertEquals(160074.140625 / 3, cold.cost(), 0.01);
+		assertEquals(53146.734168649346 - 160074.140625 / 3, cold.net(), 0.5);
 		assertTrue(cold.net() < 0, "a loss stays in the list");
 		assertEquals(p.leaving(), r.now());
 	}

@@ -121,25 +121,28 @@ class ConsumablesTest {
 		assertEquals(List.of(new Spend.Use(START + 1000, Consumable.PRISTINE_POTATO, -250_000.0),
 				new Spend.Use(START + 2000, Consumable.FILET_O_FORTUNE, -100_000.0)), spend.uses(START), "npc price, saved market one skipped");
 		ConsumableUse splash = new ConsumableUse(START + 1000, Consumable.COLD_RESISTANCE.id(), 150_000.0, START, true);
-		assertEquals(-150_000, spend(settings, splash).coins(START), 1e-9, "potion keeps its price then");
+		assertEquals(-50_000, spend(settings, splash).coins(START), 1e-9, "potion keeps its brews price then, a 3rd of it");
 		double today = 1899.3 + 293.0 + 126_651.5 + 3389.3;
-		assertEquals(-today, spend(settings.withOldShafts(OldShafts.TODAY), splash).coins(START), 1e-6);
+		assertEquals(-today / 3, spend(settings.withOldShafts(OldShafts.TODAY), splash).coins(START), 1e-6);
 	}
 
-	// brynmor's shop log 12-09: flask 2.5M, potato 250k, filet 100k. potion = its parts at insta-buy, splash + gunpowder
+	// brynmor's shop log 12-09: flask 2.5M, potato 250k, filet 100k. potion = its parts at insta-buy, splash + gunpowder,
+	// a 3rd of them: one brew = 3 bottles (nick 12-15). the line saves the whole brew
 	@Test
 	void npcPricesPotionFromItsParts() {
 		double drink = 1899.3 + 293.0 + 126_651.5;
 		assertEquals(2_500_000, PriceRules.market(Consumable.FIESTA_FLASK, false, TODAY::get));
 		assertEquals(250_000, PriceRules.market(Consumable.PRISTINE_POTATO, false, id -> null));
 		assertEquals(100_000, PriceRules.market(Consumable.FILET_O_FORTUNE, false, id -> null));
-		assertEquals(drink, PriceRules.market(Consumable.COLD_RESISTANCE, false, TODAY::get), 1e-6);
-		assertEquals(drink + 3389.3, PriceRules.market(Consumable.COLD_RESISTANCE, true, TODAY::get), 1e-6);
+		assertEquals(drink / 3, PriceRules.market(Consumable.COLD_RESISTANCE, false, TODAY::get), 1e-6);
+		assertEquals((drink + 3389.3) / 3, PriceRules.market(Consumable.COLD_RESISTANCE, true, TODAY::get), 1e-6);
+		assertEquals(drink + 3389.3, PriceRules.saved(Consumable.COLD_RESISTANCE, true, TODAY::get), 1e-6);
+		assertEquals(250_000, PriceRules.saved(Consumable.PRISTINE_POTATO, false, id -> null));
 		assertNull(PriceRules.market(Consumable.COLD_RESISTANCE, false, id -> null), "a part w/o price = none");
 		// alpha.6 to alpha.16 lines have no price for these, todays fills in
 		ConsumableUse flask = use(START + 1000, Consumable.FIESTA_FLASK, null, START);
 		ConsumableUse splash = new ConsumableUse(START + 2000, Consumable.COLD_RESISTANCE.id(), null, START, true);
-		assertEquals(-(2_500_000 + drink + 3389.3), spend(MoneySettings.DEFAULTS, flask, splash).coins(START), 1e-6);
+		assertEquals(-(2_500_000 + (drink + 3389.3) / 3), spend(MoneySettings.DEFAULTS, flask, splash).coins(START), 1e-6);
 	}
 
 	@Test

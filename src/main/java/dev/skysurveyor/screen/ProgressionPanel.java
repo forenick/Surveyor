@@ -1238,6 +1238,9 @@ final class ProgressionPanel {
 		FlowLayout body = panelBody(icon(u.icon(), u.iconName(), BIG_ICON), title, titleWidth, overlay);
 		Valued v = u.valued();
 		body.child(kv("Price", ProgressionText.priceText(v.price())));
+		// the parts make more than one, so they dont add up to the price
+		if (u.use().makes() > 1 && v.price() != null && !u.parts().isEmpty())
+			body.child(kv("Brew of " + u.use().makes(), ProgressionText.priceText(v.price() * u.use().makes())));
 		for (ProgressionList.PricePart part : u.parts()) body.child(part(part, inner, font));
 		body.child(kv("Lasts", ProgressionText.lasts(u.use().minutes())));
 		body.child(kv("Cost / h", ProgressionText.GOLD + ProgressionText.two(u.cost())));

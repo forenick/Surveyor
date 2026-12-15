@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.61
+- A Cold Resistance potion costs a third of its brew, on the Progression tab and in session costs
+
 ### 0.30.0-alpha.59
 - Fixed a corpse box showing on an empty spot right after you loot a corpse
 - Fixed tunnel gems per block reading far too low with compacting sacks
