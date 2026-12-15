@@ -79,6 +79,13 @@ final class SettingsPreviews {
 			case SWAP -> alert(out, settings.mining().isSwapDrillAlert(),
 					settings.titles().text(AlertText.SWAP_DRILL, Integer.toString(settings.mining().swapDrillCold())), font, width);
 			case GOAL -> alert(out, settings.mining().isGoalAlert(), settings.titles().text(AlertText.GOAL, "Perfect Topaz"), font, width);
+			case COOLDOWN -> {
+				if (!settings.mining().isCooldownAlert()) break;
+				space(out);
+				drawTitle(out, settings.titles().text(AlertText.COOLDOWN_WAIT, "12s"), font, width);
+				drawTitle(out, settings.titles().text(AlertText.COOLDOWN_OVER, null), font, width);
+			}
+			case LEVEL_UP -> alert(out, settings.mining().isLevelUpAlert(), settings.titles().text(AlertText.LEVEL_UP, "84"), font, width);
 			case LOOKS -> looks(out, settings.looks(), font, width);
 			case READY -> alert(out, settings.mining().isReadyAlert(),
 					LiveAbility.readyText("Mining Speed Boost", settings.titles()), font, width);

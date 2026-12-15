@@ -143,6 +143,18 @@ tasks.register('seedGameTestData', Copy) {
 		from('src/test/resources/old-saves/0.26.0-alpha.25') { include 'hud.json' }
 		// made up uses in its biggest session, the coins hover lists them
 		from('src/gametest/resources/seed') { include 'consumables.jsonl' }
+		// made up flask in 4 of 5 shafts of nov 19, for the overview mark
+		filesMatching('journal.jsonl') {
+			filter { line ->
+				if (!line.contains('"sessionId":1795111426658')) return line
+				def inside = line.contains('"enteredAt":1795112921893') ? '0' : (line =~ /"durationMillis":(\d+)/)[0][1]
+				line.substring(0, line.lastIndexOf('}')) + ',"fiesta":true,"flaskMillis":' + inside + '}'
+			}
+		}
+		// made up 10M sale 1 min after its FAIR_1 vanguard shaft
+		from('src/gametest/resources/seed') { include 'sales.jsonl' }
+		// made up xp in that session, 12-10 log numbers: FAIR_1 + outside
+		from('src/gametest/resources/seed') { include 'xp.jsonl' }
 	}
 	// nicks bazaar prices 11-24, gems + campfire only, for the guide tab. upgrade items from 12-10 for progression
 	if (!reportDir) from('src/gametest/resources/seed') { include 'prices.json' }

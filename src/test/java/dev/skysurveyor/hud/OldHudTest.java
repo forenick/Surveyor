@@ -30,6 +30,10 @@ class OldHudTest {
 			OldSaves.assertKept(old.get("boxes"), now.get("boxes"), "boxes", CONVERTED);
 			// moved toast spot, 0.22.0+
 			if (old.has("toast")) OldSaves.assertKept(old.get("toast"), now.get("toast"), "toast", CONVERTED);
+			// moved title spots, 0.31.0+
+			for (String spot : new String[] {"alerts", "entryTitle"}) {
+				if (old.has(spot)) OldSaves.assertKept(old.get(spot), now.get(spot), spot, CONVERTED);
+			}
 		}));
 	}
 

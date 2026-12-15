@@ -32,7 +32,7 @@ public record PristineCoins(double coins, int shafts, Map<String, Type> types) {
 			ShaftValue value = gems == null ? null : values.apply(entry);
 			if (value == null) continue;
 			shafts++;
-			double each = perCorpse(value.total(Part.MINED), gems.flawedShare(), perCorpse);
+			double each = perCorpse(value.total(Part.MINED), entry.flawedShare(), perCorpse);
 			for (Map.Entry<String, CorpseCount> e : CorpseCounts.of(entry).entrySet()) {
 				int looted = e.getValue().looted();
 				if (looted == 0) continue;

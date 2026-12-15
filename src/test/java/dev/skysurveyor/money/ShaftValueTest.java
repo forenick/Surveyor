@@ -7,6 +7,7 @@ import java.util.Map;
 import com.google.gson.Gson;
 import org.junit.jupiter.api.Test;
 
+import dev.skysurveyor.data.Ladder;
 import dev.skysurveyor.detection.CorpseLoot;
 import dev.skysurveyor.detection.ItemCount;
 import dev.skysurveyor.detection.TextPatterns;
@@ -16,6 +17,7 @@ import dev.skysurveyor.journal.GemYield;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.MetalYield;
 import dev.skysurveyor.journal.SummaryText;
+import dev.skysurveyor.money.ItemRules.Sell;
 import dev.skysurveyor.money.ShaftValue.Line;
 import dev.skysurveyor.money.ShaftValue.Part;
 import dev.skysurveyor.settings.MoneySettings;
@@ -473,5 +475,75 @@ class ShaftValueTest {
 		assertEquals("412", CoinBreakdown.count(Part.MINED_METAL, "Tungsten", 412));
 		assertEquals("2.6", CoinBreakdown.count(Part.MINED_METAL, "Enchanted Tungsten", 412 / 160.0));
 		assertEquals("0.1", CoinBreakdown.count(Part.MINED, "Flawless Jade Gemstone", 0.125));
+	}
+
+	// 412 raw = 92 + 2 enchanted. plate = 640 enchanted = 102,400 raw, minus 1 amalgamation insta-buy, no tax on it
+	private static Map<String, ItemPrice> platePrices(boolean amalgamation) {
+		Map<String, ItemPrice> prices = new HashMap<>(METAL_PRICES);
+		prices.put("TUNGSTEN_PLATE", bz(9_000_000, 9_500_000));
+		if (amalgamation) prices.put("GLACITE_AMALGAMATION", bz(1_000_000, 1_200_000));
+		return prices;
+	}
+
+	private static final MoneySettings PLATE = MoneySettings.DEFAULTS.withMetalTier(MetalTier.PLATE);
+
+	@Test
+	void minedMetalAsPlates() {
+		// enchanted by hand: 412 / 160 x 10,000 x tax = 25,460.31
+		assertEquals(25_460.3125, metalValue(MoneySettings.DEFAULTS).total(Part.MINED_METAL), 1e-6);
+		// plate by hand: (9M x tax - 1.2M) / 102,400 x 412 = 30,975.44
+		ShaftValue plate = ShaftValue.of(metalEntry(), platePrices(true)::get, PLATE, IDS, PATTERNS);
+		Line line = plate.lines().getFirst();
+		assertEquals("Tungsten Plate", line.item());
+		assertEquals(412 / 102_400.0, line.count(), 1e-12);
+		assertEquals(30_975.44, line.coins(), 0.01);
+		assertEquals("0.0", CoinBreakdown.count(Part.MINED_METAL, line.item(), line.count()));
+		assertEquals("0.0 Plate", metalEntry().metal().shortText(MetalYield.PLATE));
+		assertEquals(plate.total(Part.CORPSES), metalValue(MoneySettings.DEFAULTS).total(Part.CORPSES), 1e-6, "corpse metal keeps its price");
+	}
+
+	@Test
+	void plateFollowsTheMetalsOwnPick() {
+		MoneySettings offer = PLATE.withItemRules(ItemRules.NONE.withSell(ItemRules.metal("Tungsten"), Sell.SELL_OFFER));
+		ShaftValue value = ShaftValue.of(metalEntry(), platePrices(true)::get, offer, IDS, PATTERNS);
+		assertEquals((9_500_000 * TAX - 1_200_000) / 102_400 * 412, value.total(Part.MINED_METAL), 1e-6);
+		// whole sell price setting too
+		ShaftValue all = ShaftValue.of(metalEntry(), platePrices(true)::get, PLATE.withSellPrice(SellPrice.SELL_OFFER), IDS, PATTERNS);
+		assertEquals(value.total(Part.MINED_METAL), all.total(Part.MINED_METAL), 1e-6);
+	}
+
+	@Test
+	void plateWithoutAmalgamationPriceIsUnpriced() {
+		ShaftValue value = ShaftValue.of(metalEntry(), platePrices(false)::get, PLATE, IDS, PATTERNS);
+		assertTrue(value.unpriced().contains(new Line(Part.MINED_METAL, "Tungsten Plate", 412 / 102_400.0, null)), value.unpriced().toString());
+		ShaftValue noPlate = ShaftValue.of(metalEntry(), METAL_PRICES::get, PLATE, IDS, PATTERNS);
+		assertTrue(noPlate.unpriced().stream().anyMatch(l -> l.part() == Part.MINED_METAL), noPlate.unpriced().toString());
+	}
+
+	@Test
+	void plateUnderIronmanIsRaw() {
+		MoneySettings ironman = PLATE.withIronman(true);
+		assertEquals(4_120, ShaftValue.of(metalEntry(), platePrices(true)::get, ironman, IDS, PATTERNS).total(Part.MINED_METAL), 1e-6);
+	}
+
+	@Test
+	void snapshotSavesPlateAndAmalgamation() {
+		Map<String, ItemPrice> saved = ShaftValue.snapshot(metalEntry(), platePrices(true)::get, MoneySettings.DEFAULTS, IDS, PATTERNS);
+		assertTrue(saved.keySet().containsAll(List.of("TUNGSTEN_PLATE", "GLACITE_AMALGAMATION")), saved.keySet().toString());
+		ShaftValue layered = ShaftValue.of(metalEntry(), ShaftValue.layered(saved, id -> null), PLATE, IDS, PATTERNS);
+		assertEquals(30_975.44, layered.total(Part.MINED_METAL), 0.01);
+	}
+
+	// plate step is bought, no compaction, never mined
+	@Test
+	void plateIsNoCompactionStep() {
+		assertNull(Ladder.compactsInto("Refined Umber"));
+		assertEquals(new Ladder.Step("Refined Umber", 160), Ladder.compactsInto("Enchanted Umber"));
+		Ladder umber = Ladder.metal("Umber");
+		assertEquals(102_400, umber.base(MetalYield.PLATE));
+		assertEquals("Glacite Amalgamation", umber.bought(MetalYield.PLATE));
+		assertNull(umber.tier("Umber Plate", null));
+		assertFalse(MetalYield.isShaftMetal("Umber Plate", "UMBE_1"));
+		assertEquals(umber, Ladder.metalOfItem("Umber Plate"));
 	}
 }

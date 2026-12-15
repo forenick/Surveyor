@@ -53,7 +53,7 @@ class PristineCoinsTest {
 		// one shaft out = its share gone
 		JournalEntry first = mined.stream().filter(e -> CorpseCounts.looted(CorpseCounts.of(e)) > 0).findFirst().orElseThrow();
 		PristineCoins without = new SessionMoney(valuer, Excluded.of(Set.of(first.enteredAt()))).pristine(mined, 1);
-		double itsOwn = PristineCoins.perCorpse(valuer.value(first).total(Part.MINED), first.gems().flawedShare(), 1)
+		double itsOwn = PristineCoins.perCorpse(valuer.value(first).total(Part.MINED), first.flawedShare(), 1)
 				* CorpseCounts.looted(CorpseCounts.of(first));
 		assertEquals(mined.size() - 1, without.shafts());
 		assertEquals(pristine.coins() - itsOwn, without.coins(), 1e-3);

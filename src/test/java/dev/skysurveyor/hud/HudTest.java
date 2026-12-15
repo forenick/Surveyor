@@ -44,6 +44,7 @@ import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.SessionMoney;
 import dev.skysurveyor.money.Valuer;
 import dev.skysurveyor.money.Worth;
+import dev.skysurveyor.skills.SkillLevels;
 import dev.skysurveyor.util.MissingNote;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -70,7 +71,8 @@ class HudTest {
 				Object example = HudData.EXAMPLE.get(value, range);
 				String where = value.id() + " " + range;
 				assertTrue(example != null, "no example for " + where);
-				Class<?> type = value.kind() == Kind.COINS || value.kind() == Kind.DECIMAL ? Double.class : Long.class;
+				Class<?> type = value.kind() == Kind.COINS || value.kind() == Kind.DECIMAL ? Double.class
+						: value.kind() == Kind.LEVEL ? SkillLevels.Level.class : Long.class;
 				assertEquals(type, example.getClass(), "example type of " + where);
 			}
 		}
@@ -1548,6 +1550,17 @@ class HudTest {
 	}
 
 	@Test
+	void portalLineHidesWithoutAPortal() {
+		Box box = HudLayout.defaults().boxes.get(2);
+		Line portal = new Line(HudValue.PORTAL_LEFT);
+		HudData none = HudData.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults(), MetalYield.ENCHANTED);
+		assertNull(HudBoxText.line(box, portal, none.portalLeft(null), false));
+		// log 2026-11-30_19-18-45: stands seen 275 ms after the WOW!
+		assertEquals("§7Portal: §f0:30", HudBoxText.line(box, portal, none.portalLeft(29_725L), false), "rounded up like the label");
+		assertEquals("§7Portal: §f0:00", HudBoxText.line(box, portal, none.portalLeft(0L), false));
+	}
+
+	@Test
 	void consumableLinesHideWhileOff() {
 		Box box = HudLayout.presets().get(6).box().get();
 		HudData none = HudData.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults(), MetalYield.ENCHANTED);
@@ -1598,6 +1611,39 @@ class HudTest {
 		assertEquals(HudLayout.MAX_SCALE, moved.toast.scale);
 		assertNotEquals(HudLayout.TOAST_ID, moved.boxes.get(0).id, "a box cant take the toasts id");
 		assertEquals(moved.toJson(), HudLayout.fromJson(moved.toJson()).toJson());
+	}
+
+	@Test
+	void titleSpotsAreOptionalAndRepaired() {
+		HudLayout plain = HudLayout.defaults();
+		assertNull(plain.alerts);
+		assertNull(plain.entryTitle);
+		String json = plain.toJson();
+		assertFalse(json.contains("\"alerts\"") || json.contains("\"entryTitle\""), "never moved = not written");
+
+		HudLayout moved = HudLayout.fromJson("{\"boxes\": [{\"id\": \"alerts\"}, {\"id\": \"entryTitle\"}], "
+				+ "\"alerts\": {\"id\": \"x\", \"anchorY\": \"END\", \"offsetY\": 40, \"scale\": 0.7, \"stickTo\": \"alerts\", \"stickSide\": \"BELOW\"}, "
+				+ "\"entryTitle\": {\"anchorX\": \"MIDDLE\", \"offsetX\": -120, \"scale\": 0.1}}");
+		assertEquals(HudLayout.ALERTS_ID, moved.alerts.id);
+		assertEquals(HudLayout.Anchor.END, moved.alerts.anchorY);
+		assertEquals(40, moved.alerts.offsetY);
+		assertEquals(0.7f, moved.alerts.scale);
+		assertNull(moved.alerts.stickTo, "titles never stick");
+		assertEquals(HudLayout.ENTRY_TITLE_ID, moved.entryTitle.id);
+		assertEquals(HudLayout.Anchor.MIDDLE, moved.entryTitle.anchorX);
+		assertEquals(-120, moved.entryTitle.offsetX);
+		assertEquals(HudLayout.MIN_SCALE, moved.entryTitle.scale);
+		assertEquals(2, moved.boxes.size());
+		for (Box box : moved.boxes) assertFalse(HudLayout.isSpot(box), "a box cant take a titles id: " + box.id);
+
+		String saved = moved.toJson();
+		// after toast, toast stays null
+		assertFalse(saved.contains("\"toast\""));
+		assertTrue(saved.indexOf("\"alerts\"") < saved.indexOf("\"entryTitle\""));
+		assertEquals(saved, HudLayout.fromJson(saved).toJson());
+		HudLayout again = HudLayout.fromJson(saved);
+		assertEquals(-120, again.entryTitle.offsetX);
+		assertEquals(40, again.alerts.offsetY);
 	}
 
 	// LiveHud only sums pbs while a drawn line reads one

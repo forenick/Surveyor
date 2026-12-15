@@ -134,13 +134,33 @@ class LearnerTest {
 				.mining(new MiningStats(540_000, 60_000, blocks, 100, "magenta_stained_glass", 11.0, 4.0, 108_000, 0, 11.0)).build();
 	}
 
+	// report 3NJT, onyx 12-09 19:5x: rough + flawed both compacted, net 0 rough 9 flawed 139 fine read as 82%.
+	// pristine procs said 10,539 flawed, the raw mix says 10,552
+	@Test
+	void roughTheSacksCompactedIsUndone() {
+		GemYield gems = new GemYield("Onyx", 0, 9, 139, 2_576, 589);
+		assertEquals(0.820, gems.flawedShare(), 1e-3);
+		JournalEntry entry = EntryBuilder.entry().shaftId("ONYX_1").gems(gems)
+				.sacksAdded(Map.of("Fine Onyx Gemstone", 180L, "Flawed Onyx Gemstone", 11_129L, "Rough Onyx Gemstone", 46_142L))
+				.sacksRemoved(Map.of("Flawed Onyx Gemstone", 11_120L, "Rough Onyx Gemstone", 46_160L)).build();
+		// (11,129 - 46,160 / 80 + 589) / (46,142 + 2,576 + 11,141)
+		assertEquals(11_141.0 / 59_859, entry.flawedShare(), 1e-9);
+
+		// nicks JASP_1 12-06: 16 rough out is no compaction step, old rule stays
+		GemYield jasper = new GemYield("Jasper", 220_311, 44_188, 1, 3_256, 653);
+		JournalEntry sold = EntryBuilder.entry().shaftId("JASP_1").gems(jasper)
+				.sacksAdded(Map.of("Fine Jasper Gemstone", 1L, "Flawed Jasper Gemstone", 44_201L, "Rough Jasper Gemstone", 220_311L))
+				.sacksRemoved(Map.of("Fine Jasper Gemstone", 800L, "Flawed Jasper Gemstone", 16L, "Rough Jasper Gemstone", 16L)).build();
+		assertEquals(jasper.flawedShare(), sold.flawedShare(), 0);
+	}
+
 	// report FXN6, jade 12-06 13:19: sacks +31,047 flawed -31,040 +388 fine. 1,173 own + 136 spread
 	@Test
 	void fineTheSacksCompactedCountsAsFlawed() {
 		GemYield compacted = new GemYield("Jade", 143_680, 7, 388, 2_129, 460);
 		GemYield asMined = new GemYield("Jade", 143_680, 31_047, 0, 2_129, 460);
-		assertEquals(Learner.flawedShare(asMined), Learner.flawedShare(compacted), 1e-12);
-		assertEquals(0.1777, Learner.flawedShare(compacted), 1e-4);
+		assertEquals(asMined.flawedShare(), compacted.flawedShare(), 1e-12);
+		assertEquals(0.1777, compacted.flawedShare(), 1e-4);
 
 		MiningStats mining = new MiningStats(699_100, 70_967, 1_173, 136, "lime_stained_glass_pane", 9.0, 6.0, 143_555, 6_800, 9.0);
 		List<JournalEntry> entries = new ArrayList<>();
@@ -428,6 +448,30 @@ class LearnerTest {
 		YourNumbers cole = learn(List.of(new SessionSummary(1, entries)), Map.of(), State.COLE);
 		assertEquals(1_250, cole.get(NumberId.GEMS_PER_BLOCK), 1e-6);
 		assertEquals(true, cole.ownPace());
+	}
+
+	// refined mind V + glossy fortune X from settings
+	@Test
+	void perkLevelsMoveOnlyTheGlossyWorkedOut() {
+		List<JournalEntry> entries = List.of(fiesta(0, 1_100_000, false, 0L, 0), fiesta(1_000_000, 1_100_000, false, 0L, 0));
+		Map<String, Double> perks = Map.of("refined_mind", 5.0, "glossy_fortune", 10.0);
+		Map<State, StateNum> other = learn(List.of(new SessionSummary(1, entries)), perks, State.COLE).fiesta().of(NumberId.OTHER);
+		// scrap + 1,100 blocks x 9 / 5000 x 1M, x 1.2 w/ cole, x 2.3 w/ a flask
+		assertEquals((760_000 + 1_100 * 0.0018 * 1.2 * 1_000_000) / (760 / 60.0), other.get(State.COLE).num().value(), 1e-6);
+		assertEquals((760_000 + 1_100 * 0.0018 * 2.3 * 1_000_000) / (760 / 60.0), other.get(State.FLASK).num().value(), 1e-6);
+		assertEquals(760_000 / (760 / 60.0), other.get(State.NONE).num().value(), 1e-6);
+		// own flask shaft: its real glossy, no formula
+		List<JournalEntry> own = new ArrayList<>(entries);
+		own.add(fiesta(2_000_000, 1_650_000, true, SHAFT, 4));
+		YourNumbers flask = learn(List.of(new SessionSummary(1, own)), perks, State.FLASK);
+		assertEquals((760_000 + 4_000_000) / (760 / 60.0), flask.get(NumberId.OTHER), 1e-6);
+		assertEquals(Source.SET, flask.num(NumberId.REFINED_MIND).source());
+		assertEquals(10, flask.get(NumberId.GLOSSY_FORTUNE));
+		// not set = 0
+		assertEquals(0, learn(List.of(), Map.of(), State.COLE).get(NumberId.REFINED_MIND));
+		// a bad lvl from a hand edited file counts as none
+		other = learn(List.of(new SessionSummary(1, entries)), Map.of("refined_mind", 7.0), State.COLE).fiesta().of(NumberId.OTHER);
+		assertEquals((760_000 + 1_100 * 0.0018 * 1_000_000) / (760 / 60.0), other.get(State.COLE).num().value(), 1e-6);
 	}
 
 	@Test

@@ -92,6 +92,25 @@ class CalculatorSettingsTest {
 		assertEquals(Map.of(), typed.withSetting(NumberId.CLOSE_CALL, 500_000, 500_000).withoutTyped().typed(), "start = key gone");
 	}
 
+	// perk lvls live in settings too (0.30.0-alpha.40)
+	@Test
+	void perkLevelsStayThroughResetAll() {
+		CalculatorSettings typed = CalculatorSettings.DEFAULTS.withSetting(NumberId.REFINED_MIND, 5, 0).withSetting(NumberId.GLOSSY_FORTUNE, 10, 0)
+				.withTyped("spawn", 90.0);
+		assertEquals(Map.of("refined_mind", 5.0, "glossy_fortune", 10.0), typed.withoutTyped().typed());
+		assertEquals(Map.of("glossy_fortune", 10.0), typed.withSetting(NumberId.REFINED_MIND, 0, 0).withoutTyped().typed(), "0 = key gone");
+		// refined mind has 5 lvls, glossy fortune 10, whole ones
+		JsonObject json = new JsonObject();
+		JsonObject map = new JsonObject();
+		map.addProperty("refined_mind", 6);
+		map.addProperty("glossy_fortune", 2.5);
+		json.add("typed", map);
+		assertEquals(Map.of(), CalculatorSettings.read(json).typed());
+		map.addProperty("refined_mind", 5);
+		map.addProperty("glossy_fortune", 10);
+		assertEquals(Map.of("refined_mind", 5.0, "glossy_fortune", 10.0), CalculatorSettings.read(json).typed());
+	}
+
 	@Test
 	void aTypedLostTicksSurvivesUnread() {
 		CalculatorSettings settings = CalculatorSettings.read(JsonParser.parseString("{\"typed\":{\"spawn\":92,\"lost_ticks\":2.5}}"));

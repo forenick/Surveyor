@@ -1,14 +1,15 @@
 package dev.skysurveyor.data;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 import dev.skysurveyor.util.Resources;
 
-// tiers low to high. base = lowest tier per one
-public record Ladder(String key, List<String> names, List<Long> base) {
+// tiers low to high. base = lowest tier per one. bought = extra input a tier needs, null = none
+public record Ladder(String key, List<String> names, List<Long> base, List<String> bought) {
 	public static final String GEM = "gem";
 	private static final String MATERIAL = "{gem}";
 	// compaction only, never a shafts own
@@ -29,6 +30,7 @@ public record Ladder(String key, List<String> names, List<Long> base) {
 			String key = line.substring(0, eq).strip();
 			List<String> names = new ArrayList<>();
 			List<Long> base = new ArrayList<>();
+			List<String> bought = new ArrayList<>();
 			long size = 1;
 			for (String tier : line.substring(eq + 1).split(",")) {
 				tier = tier.strip();
@@ -37,10 +39,12 @@ public record Ladder(String key, List<String> names, List<Long> base) {
 					size *= Long.parseLong(tier.substring(0, space));
 					tier = tier.substring(space + 1).strip();
 				}
-				names.add(tier);
+				int plus = tier.indexOf('+');
+				bought.add(plus < 0 ? null : tier.substring(plus + 1).strip());
+				names.add(plus < 0 ? tier : tier.substring(0, plus).strip());
 				base.add(size);
 			}
-			ladders.put(key, new Ladder(key, List.copyOf(names), List.copyOf(base)));
+			ladders.put(key, new Ladder(key, List.copyOf(names), List.copyOf(base), Collections.unmodifiableList(bought)));
 		}
 		return ladders;
 	}
@@ -73,10 +77,10 @@ public record Ladder(String key, List<String> names, List<Long> base) {
 		return null;
 	}
 
-	// f.e. "Enchanted Umber". null = none
+	// f.e. "Enchanted Umber", "Umber Plate". null = none
 	public static Ladder metalOfItem(String item) {
 		for (Ladder ladder : defaults().values()) {
-			if (ladder.isMetal() && ladder.tier(item, null) != null) return ladder;
+			if (ladder.isMetal() && ladder.anyTier(item, null) != null) return ladder;
 		}
 		return null;
 	}
@@ -90,8 +94,9 @@ public record Ladder(String key, List<String> names, List<Long> base) {
 		return null;
 	}
 
+	// a bought step is no compaction
 	private Step stepUp(String item) {
-		for (int i = 0; i + 1 < names.size(); i++) {
+		for (int i = 0; i + 1 < names.size() && bought.get(i + 1) == null; i++) {
 			String material = material(i, item);
 			if (material != null) return new Step(name(i + 1, material), base(i + 1) / base(i));
 		}
@@ -117,12 +122,22 @@ public record Ladder(String key, List<String> names, List<Long> base) {
 		return names.size();
 	}
 
-	// material ignored by metals. null = no tier
+	// mined tiers only, a plate isnt mined. material ignored by metals. null = no tier
 	public Integer tier(String item, String material) {
+		Integer tier = anyTier(item, material);
+		return tier == null || bought.get(tier) != null ? null : tier;
+	}
+
+	public Integer anyTier(String item, String material) {
 		for (int i = 0; i < names.size(); i++) {
 			if (name(i, material).equals(item)) return i;
 		}
 		return null;
+	}
+
+	// f.e. "Glacite Amalgamation". null = none
+	public String bought(int tier) {
+		return bought.get(tier);
 	}
 
 	public String name(int tier, String material) {

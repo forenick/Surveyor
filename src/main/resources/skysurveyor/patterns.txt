@@ -10,6 +10,11 @@ spawn.nearby           ^MINESHAFT! A Mineshaft portal spawned nearby!$
 # portal name stand, rec 11-21: "[MVP+] You's Mineshaft Portal", "Click to enter!" 0.4 under it. no rank = no brackets
 portal.stand           ^(?:\[[^\]]+\] )?(?<owner>[A-Za-z0-9_]{1,16})'s Mineshaft Portal$
 
+# shaft entry menu + its button (rec 12-02 21:08, slot 13), queuing line right after a click that works
+entry.menu             ^Glacite Mineshaft$
+entry.enter            ^Enter Mineshaft$
+entry.queuing          ^Queuing\.\.\. \(Attempt \d+/\d+\)$
+
 # f.e. "11/08/26 m113BD PERI_2"
 scoreboard.shaft_id    ^\d+/\d+/\d+ \S+ (?<id>(?<type>[A-Z]{4})_(?<variant>\w))$
 # keep in sync w/ scoreboard.shaft_id
@@ -85,6 +90,9 @@ tab.ability_none       ^ None selected!$
 scrap                  ^EXCAVATOR! You found a Suspicious Scrap!$
 # action bar, not chat. only the last blocks amount, stays up ~1.5s (recs 11-17, 11-21)
 fossil.essence         (?:^|\s)\+(?<amount>\d+) Fossil Essence(?:\s|$)
+# action bar. maxed = total xp w/ /0 (recs 12-10). not maxed = done/need in the level, hypixels format but unseen for mining,
+# k/M unconfirmed. % = a hypixel setting, real for combat (rec 11-21), unseen for mining. repeats while up, +amount isnt summed
+skill.mining           (?:^|\s)\+(?<plus>[\d,.]+) Mining \((?:(?<done>[\d,.]+[kM]?)/(?<need>[\d,.]+[kM]?)|(?<percent>[\d.]+)%)\)
 # _C shaft crystal, name comes on the next line (rec 1)
 crystal.found          ^ +✦ CRYSTAL FOUND$
 crystal.name           ^ +(?<item>\w+ Crystal)$
@@ -248,3 +256,14 @@ gear.attribute_source       ^Source: (?<shard>.+) Shard \(\w+\)$
 gear.attribute_level        ^Attribute Level: (?<level>\d+)
 # ur own storage, never a profile or the ah. logs: ender chest 271, greater backpack 37
 gear.storage_screen         ^(?:Ender Chest \(\d+/\d+\)|[A-Za-z ]*Backpack \(Slot #\d+\))$
+# trades, vanguard sales (design 0.32 s5). recs 11-21 + 12-10
+# coin + item lines come 1 to 40 ms after the done line, items ignored
+trade.done                  ^Trade completed with (?:\[[^\]]+\] )?(?<name>[A-Za-z0-9_]{1,16})!$
+# " + 67 coins", " - 10M coins" seen. k + B unconfirmed
+trade.coins_in              ^ \+ (?<amount>\d[\d,]*(?:\.\d+)?[kKmMbB]?) coins$
+trade.coins_out             ^ - (?<amount>\d[\d,]*(?:\.\d+)?[kKmMbB]?) coins$
+# menu title "You" + spaces + their name. ur side cols 0 to 3, theirs 5 to 8
+trade.menu                  ^You {2,}(?<name>[A-Za-z0-9_]{1,16})$
+# coins head name, exact sum in its lore "(10,000,000)", none on "67 coins"
+trade.menu_coins            ^(?<amount>\d[\d,]*(?:\.\d+)?[kKmMbB]?) coins$
+trade.menu_exact            ^\((?<coins>\d[\d,]*)\)$

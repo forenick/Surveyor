@@ -13,6 +13,7 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.stream.Collectors;
 
 import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.data.CorpseLootTable;
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.data.Patches;
 import dev.skysurveyor.detection.Shaft;
@@ -245,7 +246,7 @@ public final class LiveGuide {
 		if (rules == null) return null;
 		Map<String, Double> prices = new HashMap<>();
 		for (GameData.Gem gem : GameData.defaults().gems()) {
-			Double perFine = rules.gemPerFine(gem.name());
+			Double perFine = rules.gemPerFine(ShaftValue.Part.MINED, gem.name());
 			if (perFine != null) prices.put(gem.code(), perFine);
 		}
 		if (prices.isEmpty()) return null;
@@ -270,8 +271,8 @@ public final class LiveGuide {
 	static double wiki(PriceRules rules, double extraRoll) {
 		CorpseLootTable.Table table = CorpseLootTable.defaults().of(CorpseType.UMBER.label());
 		return CorpseLootTable.value(table, row -> {
-			Double each = rules.each(row.name());
-			return each != null ? each : rules.sell(row.id());
+			Double each = rules.each(ShaftValue.Part.CORPSES, row.name());
+			return each != null ? each : rules.sell(ShaftValue.Part.CORPSES, row.id());
 		}, extraRoll).worth();
 	}
 

@@ -10,6 +10,8 @@
 		"ChatComponentMixin",
 		"ClientCommonPacketListenerMixin",
 		"ClientPacketListenerMixin",
+		"ContainerScreenAccessor",
+		"EntryClickMixin",
 		"HudSidebarMixin",
 		"MultiPlayerGameModeMixin",
 		"PlayerTabOverlayAccessor",

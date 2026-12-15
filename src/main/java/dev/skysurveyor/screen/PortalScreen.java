@@ -30,6 +30,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
 import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.portal.PortalLabel;
 import dev.skysurveyor.settings.PortalSettings;
 import dev.skysurveyor.settings.PortalSettings.Edit;
 import dev.skysurveyor.settings.PortalSettings.LabelSize;
@@ -253,6 +254,7 @@ public final class PortalScreen extends BaseOwoScreen<FlowLayout> implements Mod
 			text.verticalSizing(Sizing.fixed(ROW));
 			text.setMaxLength(PortalSettings.MAX_TEXT);
 			text.text(s.labelText());
+			text.tooltip(Component.literal(PortalLabel.TAGS));
 			lastText = text.getValue();
 			FlowLayout holder = UIContainers.horizontalFlow(Sizing.fixed(CONTROL), Sizing.fixed(ROW));
 			holder.child(text);

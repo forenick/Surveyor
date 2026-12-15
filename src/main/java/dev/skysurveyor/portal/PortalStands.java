@@ -18,6 +18,8 @@ public final class PortalStands {
 	static final long KEEP_MILLIS = 10 * 60_000;
 	// new stand this close to a spawn msg = that portal. display choice
 	static final long SPAWN_MILLIS = 5_000;
+	// 30.3 to 31.0 s measured, 4 logs. so 0s comes a bit early, never late
+	public static final long LIFE_MILLIS = 30_000;
 
 	public record Stand(int id, String legacyName, double x, double y, double z) {
 	}
@@ -40,6 +42,9 @@ public final class PortalStands {
 	// key -> when a new stand id got it, last SPAWN_MILLIS only
 	private final Map<String, Long> newStand = new HashMap<>();
 	private long spawnAt = Long.MIN_VALUE / 2;
+	// key -> ur WOW!, own portals only
+	private final Map<String, Long> spawned = new HashMap<>();
+	private long wowAt = Long.MIN_VALUE / 2;
 
 	public PortalStands(TextPatterns patterns) {
 		this.patterns = patterns;
@@ -65,6 +70,7 @@ public final class PortalStands {
 				keyById.put(stand.id(), key);
 				newStand.put(key, now);
 				if (now - spawnAt <= SPAWN_MILLIS) reopen(key, now);
+				if (now - wowAt <= SPAWN_MILLIS) spawned.put(key, wowAt);
 			}
 			long since = firstSeen.computeIfAbsent(key, k -> now);
 			lastSeen.put(key, now);
@@ -74,15 +80,37 @@ public final class PortalStands {
 		lastSeen.entrySet().removeIf(e -> now - e.getValue() > KEEP_MILLIS);
 		firstSeen.keySet().retainAll(lastSeen.keySet());
 		entered.retainAll(lastSeen.keySet());
+		spawned.keySet().retainAll(lastSeen.keySet());
 		newStand.values().removeIf(at -> now - at > SPAWN_MILLIS);
 	}
 
-	// a new portal on an entered one's block, stand may come before or after the msg
-	public void onPortalSpawned(long now) {
+	// a new portal on an entered one's block, stand may come before or after the msg. yours = WOW!
+	public void onPortalSpawned(long now, boolean yours) {
 		spawnAt = now;
+		if (yours) wowAt = now;
 		for (Map.Entry<String, Long> stand : newStand.entrySet()) {
-			if (now - stand.getValue() <= SPAWN_MILLIS) reopen(stand.getKey(), stand.getValue());
+			if (now - stand.getValue() > SPAWN_MILLIS) continue;
+			reopen(stand.getKey(), stand.getValue());
+			// stands come in the msgs tick, a scan sees them later
+			if (yours) spawned.put(stand.getKey(), Math.min(now, stand.getValue()));
 		}
+	}
+
+	// ms till it goes, null = not urs or no WOW! seen
+	public Long left(Portal portal, String own, long now) {
+		if (own == null || !portal.owner().equalsIgnoreCase(own)) return null;
+		Long at = spawned.get(portal.key());
+		return at == null ? null : Math.max(0, at + LIFE_MILLIS - now);
+	}
+
+	// newest of urs still up, null = none
+	public Long ownLeft(String own, long now) {
+		Long most = null;
+		for (Portal portal : shown(own, Whose.YOURS)) {
+			Long left = left(portal, own, now);
+			if (left != null && (most == null || left > most)) most = left;
+		}
+		return most;
 	}
 
 	private void reopen(String key, long since) {
