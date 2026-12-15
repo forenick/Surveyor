@@ -240,7 +240,7 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		bar.padding(Insets.of(4));
 		bar.gap(4);
 		bar.verticalAlignment(VerticalAlignment.CENTER);
-		if (parent != null) bar.child(button(narrow() ? "◀" : "◀ Bug reports", b -> onClose()));
+		if (parent != null) bar.child(button(narrow() ? "◀" : parent instanceof SettingsScreen ? "◀ Bug reports" : "◀ Progression", b -> onClose()));
 		FlowLayout title = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
 		title.gap(3);
 		title.verticalAlignment(VerticalAlignment.CENTER);

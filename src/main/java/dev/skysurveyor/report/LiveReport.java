@@ -158,8 +158,9 @@ public final class LiveReport {
 		ProgressionView.Inputs progressionIn = progressionInputs();
 		ProgressionRows rows = Surveyor.PROGRESSION_ROWS;
 		ProgressionList.Result progression = rows.state() == ProgressionRows.State.READY ? rows.result() : null;
-		sections.add(new Section("Progression, as shown", ProgressionView.lines(rows.state().name(), progression, progressionIn)));
-		parts.add(new Part("progression", scrub.json(ReportParts.GSON.toJson(ProgressionView.part(progression, progressionIn)))));
+		sections.add(new Section("Progression, as shown", ProgressionView.lines(rows.state().name(), progression, progressionIn,
+				options.about() == ReportOptions.About.PROGRESSION, options.gear())));
+		parts.add(new Part("progression", scrub.json(ReportParts.GSON.toJson(ProgressionView.part(progression, progressionIn, options.gear())))));
 		sections.add(new Section("HUD, as shown", hud(client)));
 		sections.add(ReportOptions.maybe(options.gear(), "Gear", options.gear() ? gear(client, zone) : List.of()));
 		List<String> changed = DebugInfo.changedSettings(LiveSettings.toJson(settings), LiveSettings.toJson(Settings.DEFAULTS));
@@ -253,7 +254,7 @@ public final class LiveReport {
 		ReportOptions options = built.gathered().options();
 		boolean crash = Surveyor.lastCrash != null && options.mods() && options.pc();
 		return ReportZip.write(DataFolder.in(gameDir), gameDir, name, built.text(), built.view(), built.gathered().scrub(), built.recordings().in(),
-				crash ? Surveyor.lastCrash.file() : null);
+				crash ? Surveyor.lastCrash.file() : null, options.gear());
 	}
 
 	public static Path folder(Path gameDir) {

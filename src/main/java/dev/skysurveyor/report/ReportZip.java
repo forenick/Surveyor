@@ -36,7 +36,7 @@ public final class ReportZip {
 
 	// data = skysurveyor/, name w/o .zip. crash null = none. returns the zip
 	public static Path write(Path data, Path gameDir, String name, String text, String view, Scrub scrub,
-			List<ReportRecordings.Recording> recordings, Path crash) throws IOException {
+			List<ReportRecordings.Recording> recordings, Path crash, boolean withGear) throws IOException {
 		Path folder = data.resolve(FOLDER);
 		Files.createDirectories(folder);
 		Path zip = folder.resolve(name + ".zip");
@@ -52,10 +52,11 @@ public final class ReportZip {
 				String content = read(data.resolve(file));
 				if (content != null) put(out, file, scrub.json(content));
 			}
-			String gear = read(data.resolve(GEAR));
+			String gear = withGear ? read(data.resolve(GEAR)) : null;
 			if (gear != null) put(out, GEAR, scrub.numbered(gear));
 			Path backup = newestBackup(data);
-			if (backup != null) put(out, backup.getFileName().toString(), scrub.json(read(backup)));
+			// progression.json.<time>.bad is gear too
+			if (backup != null && (withGear || !backup.getFileName().toString().startsWith(GEAR))) put(out, backup.getFileName().toString(), scrub.json(read(backup)));
 			String patterns = read(data.resolve("patterns.txt"));
 			if (patterns != null) put(out, "patterns.txt", scrub.line(patterns));
 			// bazaar + bins, no names in it

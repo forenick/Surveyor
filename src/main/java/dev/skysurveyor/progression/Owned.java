@@ -26,7 +26,7 @@ public final class Owned {
 		NOT_SEEN
 	}
 
-	// tunnels = spawning. per place: the drill, armour and active pet
+	// tunnels = spawning. per place: the drill, the equipment of a loadout and active pet
 	public enum Place {
 		SHAFT("shaft"),
 		TUNNELS("tunnels");
@@ -40,15 +40,24 @@ public final class Owned {
 
 	// from = where it was seen ("shaft.drill", "accessories", "mark"), null on not seen. at = when, -1 = never
 	// partly = not every page was read, a better one may be on the rest
-	public record Answer(State state, Have have, boolean recombed, String from, long at, boolean partly) {
+	// top = the highest pet rung u own at any level, have can be a lower one thats worth more. -1 = have says it
+	public record Answer(State state, Have have, boolean recombed, String from, long at, boolean partly, int top) {
 		public static final Answer NOT_SEEN = new Answer(State.NOT_SEEN, Have.NONE, false, null, -1);
 
 		public Answer(State state, Have have, boolean recombed, String from, long at) {
-			this(state, have, recombed, from, at, false);
+			this(state, have, recombed, from, at, false, -1);
 		}
 
 		Answer asPartly() {
-			return new Answer(state, have, recombed, from, at, true);
+			return new Answer(state, have, recombed, from, at, true, top);
+		}
+
+		Answer withTop(int tier) {
+			return new Answer(state, have, recombed, from, at, partly, tier);
+		}
+
+		public int highest() {
+			return Math.max(have.tier(), top);
 		}
 
 		static Answer none(String from, long at) {
@@ -316,15 +325,22 @@ public final class Owned {
 				drills(pool);
 				return !pool.isEmpty();
 			}
-			if (slot.equals("drill") || GearText.ARMOR.contains(slot)) {
-				if (add(place.key + "." + slot, pool)) return true;
-				// not mined w/ one here yet: every drill in ur inventory or storage
-				if (slot.equals("drill")) return drills(pool);
-			}
+			// not mined w/ one here yet: every drill in ur inventory or storage
+			if (slot.equals("drill")) return add(place.key + "." + slot, pool) || drills(pool);
+			if (GearText.ARMOR.contains(slot)) return add(worn(slot), pool) || add(GearText.MENU + "." + slot, pool);
 			// the loadout on here (slice 8), then Stats & Equipment
 			String loadout = gear.loadoutKey(place.key, slot, now);
 			if (loadout != null && add(loadout, pool)) return true;
 			return add(GearText.MENU + "." + slot, pool);
+		}
+
+		// one armour set for both places (nick 12-15), the last one at a block hit
+		private String worn(String slot) {
+			String shaft = Place.SHAFT.key + "." + slot;
+			String tunnels = Place.TUNNELS.key + "." + slot;
+			Gear.Seen a = gear.slot(shaft, now);
+			Gear.Seen b = gear.slot(tunnels, now);
+			return b != null && (a == null || b.at() > a.at()) ? tunnels : shaft;
 		}
 
 		private boolean drills(List<Found> pool) {
@@ -511,6 +527,7 @@ public final class Owned {
 			for (Gear.Seen i : gear.pageSeen(Gear.PETS, now)) pets.add(new Found(i.item(), Gear.PETS, i.at()));
 			add(GearText.MENU + ".pet", pets);
 			Answer best = null;
+			int top = -1;
 			for (Found f : pets) {
 				if (f.item() == null || !f.item().data().has("petInfo")) continue;
 				JsonObject info = f.item().data().getAsJsonObject("petInfo");
@@ -532,10 +549,11 @@ public final class Owned {
 				}
 				Answer a = has(tier, -1, true, grown, false, f);
 				if (!levelKnown) a = a.asPartly();
+				top = Math.max(top, tier);
 				// the pet thats worth the most now: an epic 100 over a legendary 20
 				if (want.held() != null || best == null ? better(a, best) : worth(u, a) > worth(u, best)) best = a;
 			}
-			if (best != null) return best;
+			if (best != null) return best.withTop(top);
 			return gear.whole(Gear.PETS, now) ? Answer.none(Gear.PETS, now) : null;
 		}
 

@@ -228,7 +228,7 @@ class OwnedTest {
 		assertTrue(answer(gear, "scatha_pet", Place.SHAFT).partly());
 	}
 
-	private static Gear petsMenu(String... pets) {
+	static Gear petsMenu(String... pets) {
 		List<GearText.Slot> slots = new ArrayList<>();
 		for (String p : pets) {
 			JsonObject c = new JsonObject();
@@ -274,6 +274,7 @@ class OwnedTest {
 		// the one worth more now
 		Answer two = answer(petsMenu("{type:'SCATHA',tier:'LEGENDARY',level:20}", "{type:'SCATHA',tier:'EPIC',level:100}"), "scatha_pet", Place.SHAFT);
 		assertEquals(2, two.have().tier());
+		assertEquals(3, two.highest());
 		// level not read: not sure
 		assertTrue(answer(petsMenu("{type:'SCATHA',tier:'EPIC'}"), "scatha_pet", Place.SHAFT).partly());
 		assertEquals(State.NONE, answer(petsMenu("{type:'BAL',tier:'EPIC',level:100}"), "scatha_pet", Place.SHAFT).state());
@@ -535,16 +536,19 @@ class OwnedTest {
 		assertNull(gear.activePet("shaft", NOW));
 	}
 
-	// worn armour at a hit beats the menu, per place
+	// worn armour at a hit beats the menu. one set: the last hit counts for both places
 	@Test
-	void armourPerPlace() {
+	void oneArmourSet() {
 		Gear gear = new Gear();
 		feed(gear, screen("Stats & Equipment", "2026-12-01"), NOW);
 		List<GearText.Slot> none = new ArrayList<>();
 		for (int i = 0; i < 4; i++) none.add(null);
 		TEXT.blockHit(gear, Place.TUNNELS.key, null, none, null, NOW);
-		assertEquals(State.NONE, answer(gear, "divan_helmet", Place.TUNNELS).state());
-		has(gear, "divan_helmet", Place.SHAFT, 3);
+		for (Place p : Place.values()) assertEquals(State.NONE, answer(gear, "divan_helmet", p).state());
+		JsonObject data = new JsonObject();
+		data.addProperty("id", "DIVAN_HELMET");
+		gear.slot("shaft.helmet", new Gear.Item("Helmet of Divan", data), NOW + 1000);
+		for (Place p : Place.values()) assertEquals(3, Owned.of(UPGRADES, gear).answer("divan_helmet", p, NOW + 1000).have().tier());
 	}
 
 	@Test

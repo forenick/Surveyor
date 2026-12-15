@@ -4,6 +4,16 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.72
+- A pet you own is never offered as a buy: a lower one shows what leveling it adds.
+- Progression counts one armor set for spawning and the Mineshaft.
+- Recombobulator for the Relic of Power is in the list.
+- Gear off in a bug report leaves out your Progression gear too.
+- Bug reports only list every upgrade when they're about Progression.
+- Fixed a goal on Flowstate I or II losing its price.
+- Fixed gems after a drill recomb, and Jaded on a new piece, counting at the wrong rarity in What to buy.
+- Fixed a low level Glacite Golem listing hiding the Cold Resistance bundle from What to buy.
+
 ### 0.30.0-alpha.71
 - Progression goes up in steps: Common to Legendary Scatha and Glacite Golem, Glacite, Yog and Sorrow armor before Divan's, Haste Ring, and Titanium Talisman to Relic.
 - Your pet counts at its own rarity and level, and its value comes off the next one.

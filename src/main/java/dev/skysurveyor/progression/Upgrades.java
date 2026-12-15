@@ -110,7 +110,9 @@ public final class Upgrades {
 		// recombobulated at that rarity, null = no recomb stats
 		public Map<String, Double> recombStats(int tier, int rarity) {
 			Tier t = tiers.get(tier);
-			if (t.byRarity() != null) return rarity < 0 || rarity + 1 >= t.byRarity().size() ? null : t.byRarity().get(rarity + 1);
+			// no rarity map (the relic): -1 = not recombobulated
+			int at = rarity < 0 && on.rarity().isEmpty() ? 0 : rarity;
+			if (t.byRarity() != null) return at < 0 || at + 1 >= t.byRarity().size() ? null : t.byRarity().get(at + 1);
 			return t.recomb();
 		}
 	}

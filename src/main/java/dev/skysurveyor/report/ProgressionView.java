@@ -24,8 +24,8 @@ public final class ProgressionView {
 	public record Inputs(String built, String ability, Set<String> running, Goal goal, long at) {
 	}
 
-	// result null = not worked out
-	public static List<String> lines(String state, ProgressionList.Result result, Inputs in) {
+	// result null = not worked out. full = every row, else the buy order only (48k cap). gear = the reports switch
+	public static List<String> lines(String state, ProgressionList.Result result, Inputs in, boolean full, boolean gear) {
 		List<String> lines = new ArrayList<>();
 		lines.add("Upgrade data: " + in.built() + ", active: " + (in.running().isEmpty() ? "nothing" : String.join(", ", new TreeSet<>(in.running()))));
 		if (result == null) {
@@ -39,14 +39,15 @@ public final class ProgressionView {
 			int n = 1;
 			for (ProgressionList.PlanStep step : result.plan()) lines.add("  " + n++ + ". " + row(step.row()) + ", then " + Coins.format(step.then()) + " / h");
 		}
+		if (!full) return lines;
 		rows(lines, "All", result.list());
 		rows(lines, "No price", result.noPrice());
 		rows(lines, "Not worth it", result.notWorth());
-		if (!result.leftOut().isEmpty()) {
+		if (gear && !result.leftOut().isEmpty()) {
 			lines.add("Stats not known: " + String.join(", ", result.leftOut().stream().map(b -> b.row().id() + " (" + b.item() + ")").toList()));
 		}
 		if (!result.notSeen().isEmpty()) lines.add("Not seen yet: " + String.join(", ", result.notSeen().stream().map(ProgressionList.Plain::id).toList()));
-		lines.add("Owned: " + String.join(", ", result.owned().stream().map(p -> p.id() + " " + (p.tier() + 1) + (p.marked() ? " (marked)" : "")).toList()));
+		if (gear) lines.add("Owned: " + String.join(", ", result.owned().stream().map(p -> p.id() + " " + (p.tier() + 1) + (p.marked() ? " (marked)" : "")).toList()));
 		return lines;
 	}
 
@@ -92,7 +93,7 @@ public final class ProgressionView {
 	}
 
 	// inputs + shown in one part. running + ability only live in the game, so the reader needs them
-	public static JsonObject part(ProgressionList.Result result, Inputs in) {
+	public static JsonObject part(ProgressionList.Result result, Inputs in, boolean gear) {
 		JsonObject json = new JsonObject();
 		json.addProperty("built", in.built());
 		json.addProperty("at", in.at());
@@ -102,6 +103,7 @@ public final class ProgressionView {
 		json.add("running", running);
 		if (in.goal() != null) json.add("goal", ReportParts.GSON.toJsonTree(in.goal()));
 		JsonObject shown = data(result);
+		if (shown != null && !gear) shown.remove("owned");
 		if (shown != null) json.add("shown", shown);
 		return json;
 	}

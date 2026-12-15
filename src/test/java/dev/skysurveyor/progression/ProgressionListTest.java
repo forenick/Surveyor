@@ -227,6 +227,106 @@ class ProgressionListTest {
 		assertTrue(piece >= 0, order.toString());
 	}
 
+	// made up: an epic 100 is worth more than the legendary 20, but the legendary is urs
+	@Test
+	void aPetYouOwnIsNoBuy() {
+		Gear gear = OwnedTest.petsMenu("{type:'SCATHA',tier:'LEGENDARY',level:20}", "{type:'SCATHA',tier:'EPIC',level:100}");
+		Result r = build(gear, MILLION);
+		Row scatha = r.row("scatha_pet");
+		assertEquals("Scatha Pet (Legendary) to Lvl 100", scatha.name());
+		assertFalse(scatha.priced());
+		assertEquals(Map.of("tunnel:gemstone_fortune", 25.0), scatha.valued().step());
+		assertTrue(r.plan().stream().noneMatch(s -> s.row().id().equals("scatha_pet")));
+	}
+
+	// set in 0.30.0-beta.1, b4 only the top book was a row
+	@Test
+	void aGoalOnALowerBookKeepsItsRow() {
+		assertEquals(2, build(bareDrill(), MILLION).row("drill_flowstate").tier());
+		ProgressionList.Input in = input(bareDrill());
+		Result r = ProgressionList.build(new ProgressionList.Input(in.player(), ALL, in.shaft(), in.tunnels(), in.base(), in.prices(), id -> null, id -> null,
+				Map.of(), new Goal("drill_flowstate", 0, NOW, 0, false)));
+		assertEquals(0, r.row("drill_flowstate").tier());
+		assertNotNull(r.goalPrice());
+	}
+
+	private static void wear(Gear gear, Owned.Place place, String slot, String id, String reforge, boolean recombed) {
+		JsonObject data = new JsonObject();
+		data.addProperty("id", id);
+		if (reforge != null) data.addProperty("modifier", reforge);
+		if (recombed) data.addProperty("rarity_upgrades", 1);
+		gear.slot(place.key + "." + slot, new Gear.Item(id, data), NOW);
+	}
+
+	private static void loadout(Gear gear, Owned.Place place, String slot, String id, String reforge) {
+		JsonObject data = new JsonObject();
+		data.addProperty("id", id);
+		data.addProperty("modifier", reforge);
+		gear.loadout(place.key, Map.of(slot, new Gear.Item(id, data)), null, NOW);
+		gear.loadoutAt(place.key, place.key, NOW);
+	}
+
+	// made up: a blazing ancient cloak in shafts, the sapphire while spawning. the blazing only goes in the shaft
+	@Test
+	void theOldReforgeGoesWhereItWas() {
+		Gear gear = new Gear();
+		loadout(gear, Owned.Place.SHAFT, "cloak", "ANCIENT_CLOAK", "blazing");
+		loadout(gear, Owned.Place.TUNNELS, "cloak", "SAPPHIRE_CLOAK", "blazing");
+		// sapphire w/ blazing 30 / 16 - ancient 10 - blazing 6
+		assertEquals(Map.of("shaft:mining_speed", 30.0), build(gear, MILLION).row("cloak_base").valued().step());
+	}
+
+	// made up: recombed sorrow w/o jaded, divans then jaded. the recomb stays on the sorrow
+	@Test
+	void aNewPieceIsNotRecombed() {
+		Gear gear = new Gear();
+		wear(gear, Owned.Place.SHAFT, "helmet", "SORROW_HELMET", null, true);
+		Function<String, ItemPrice> prices = id -> new ItemPrice(null, null, id.equals("DIVAN_HELMET") || id.equals("PERFECT_TOPAZ_GEM")
+				|| id.equals("GEMSTONE_CHAMBER") ? 1_000.0 : id.equals("JADERALD") ? 1_000_000.0 : 1e12);
+		List<ProgressionList.PlanStep> plan = build(gear, prices).plan();
+		assertEquals(List.of("divan_helmet", "divan_helmet_jaded"), plan.stream().map(s -> s.row().id()).toList());
+		assertEquals(Map.of("mining_fortune", 25.0, "mining_speed", 45.0), plan.get(1).row().valued().step());
+	}
+
+	// made up: mithril drill, then divans, lustrous, recomb, jade. a recombed divans is index 3
+	@Test
+	void gemsAfterARecombAreOneUp() {
+		Gear gear = new Gear();
+		for (Owned.Place p : Owned.Place.values()) wear(gear, p, "drill", "MITHRIL_DRILL_1", null, false);
+		Function<String, ItemPrice> prices = id -> new ItemPrice(null, null, switch (id) {
+			case "DIVAN_DRILL" -> 1_000.0;
+			case "GLEAMING_CRYSTAL" -> 2_000.0;
+			case "RECOMBOBULATOR_3000" -> 3_000.0;
+			case "FINE_JADE_GEM" -> 10_000_000.0;
+			default -> 1e12;
+		});
+		List<ProgressionList.PlanStep> plan = build(gear, prices).plan();
+		List<String> order = plan.stream().map(s -> s.row().id()).toList();
+		int jade = order.indexOf("drill_jade_1");
+		assertTrue(order.indexOf("drill_recomb") >= 0 && jade > order.indexOf("drill_recomb"), order.toString());
+		Row row = plan.get(jade).row();
+		assertEquals(row.upgrade().tiers().get(row.tier()).byRarity().get(3), row.valued().step());
+	}
+
+	// made up: a golem w/ only a lvl 1 listing is the cheapest cold res, the order cant use it
+	@Test
+	void aLevelOnePetIsInNoBundle() {
+		Function<String, ItemPrice> prices = id -> id.startsWith("GLACITE_GOLEM;") ? id.contains("+") ? null : new ItemPrice(null, null, 1.0) : TWO_CHEAP.apply(id);
+		Row bundle = build(oneStepBelow(), prices, cold(127)).row("bundle:freezing_spread");
+		assertNotNull(bundle);
+		assertEquals(List.of("pendant_base", "handwarmers_base"), bundle.bundle().stream().map(Row::id).toList());
+	}
+
+	// the relics gems have no rarity map
+	@Test
+	void theRelicsRecombCounts() {
+		Gear gear = nothing();
+		for (String id : List.of("relic_of_power", "relic_jade", "relic_amber")) gear.mark(id, ALL.get(id).tiers().size() - 1, NOW);
+		Row recomb = build(gear, MILLION).row("relic_recomb");
+		assertNotNull(recomb);
+		assertTrue(recomb.valued().gain() > 0);
+	}
+
 	// a player w/ nothing: every row said "dont have" by hand
 	private static Gear nothing() {
 		Gear gear = new Gear();
