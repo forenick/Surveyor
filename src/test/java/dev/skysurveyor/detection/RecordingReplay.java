@@ -161,15 +161,11 @@ public final class RecordingReplay {
 		// a tick per line, no at spawn + no still mining in game logs
 		public void accept(JsonObject record) {
 			now = time(record);
+			// local time, the meter only needs the day
+			if (type(record).equals("start") && record.has("time")) {
+				run.clockStart(LocalDateTime.parse(record.get("time").getAsString()).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli() - now);
+			}
 			switch (type(record)) {
-				case "start" -> {
-					feed(record, tracker, t -> {
-					});
-					// local time, the meter only needs the day
-					if (record.has("time")) {
-						run.clockStart(LocalDateTime.parse(record.get("time").getAsString()).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli() - now);
-					}
-				}
 				case "patterns" -> patterns.replaceOverrides(strings(record.getAsJsonArray("patternOverrides")));
 				case "chat" -> {
 					feed(record, tracker, t -> {
