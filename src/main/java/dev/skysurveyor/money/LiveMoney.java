@@ -320,9 +320,9 @@ public final class LiveMoney {
 		if (event instanceof ShaftEvent.ShaftEntered) refresh();
 	}
 
-	// goes up on price, setting, excluded or consumable change, screens redraw on it
+	// goes up on price, setting, excluded, consumable or sale change, screens redraw on it
 	public int changes() {
-		return changes.get() + excludedChanges.get() + usesChanges.get();
+		return changes.get() + excludedChanges.get() + usesChanges.get() + salesChanges.get();
 	}
 
 	// prices + settings only, for what keeps excluded shafts (calculator)

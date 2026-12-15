@@ -75,7 +75,7 @@ public final class ProgressionList {
 	public record Change(String name, String from, String to) {
 	}
 
-	// why = the ? hover, null = no ?. sameAs = about the same payback (top row only)
+	// why = the ? hover, null = no ?. sameAs = id of the row w/ about the same payback (top row only)
 	// marked = the player said it. rarity of the icons item, null = not known
 	// bundle = the rows bought together to cross a step, empty = one upgrade. key = a bundles own id, null = the upgrades
 	public record Row(Upgrade upgrade, int tier, String name, String where, String icon, String iconName, String rarity, Valued valued, List<PricePart> parts,
@@ -749,7 +749,7 @@ public final class ProgressionList {
 		Double b = next.valued().payback();
 		if (a == null || b == null || b > a * (1 + SAME)) return top;
 		return new Row(top.upgrade(), top.tier(), top.name(), top.where(), top.icon(), top.iconName(), top.rarity(), top.valued(), top.parts(), top.from(), top.changes(),
-				top.why(), next.name(), top.marked(), top.bundle(), top.key());
+				top.why(), next.id(), top.marked(), top.bundle(), top.key());
 	}
 
 	// only stats an upgrade in the list gives (design s8)

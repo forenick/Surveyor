@@ -108,6 +108,19 @@ class ProgressionListTest {
 		assertNull(build(oneStepBelow(), TWO_CHEAP).row("bundle:freezing_spread"));
 	}
 
+	// the panel looks it up w/ row(id)
+	@Test
+	void sameAsIsARowId() {
+		Result r = build(oneStepBelow(), TWO_CHEAP);
+		double more = r.row("pendant_base").valued().gain() / r.row("handwarmers_base").valued().gain();
+		// made up: the pendant priced so both pay back about as fast
+		Result even = build(oneStepBelow(), id -> id.equals("DIVAN_PENDANT") ? new ItemPrice(null, null, 1_000_000 * more * 1.05) : TWO_CHEAP.apply(id));
+		Row top = even.list().getFirst();
+		assertEquals("handwarmers_base", top.id());
+		assertEquals("pendant_base", top.sameAs());
+		assertEquals("Pendant of Divan", even.row(top.sameAs()).name());
+	}
+
 	// the buy order: each buy on top of the ones b4 it
 	@Test
 	void theBuyOrderStacks() {
