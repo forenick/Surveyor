@@ -281,8 +281,8 @@ public final class MiningMeter {
 		return Math.max(1, clean.stream().mapToInt(Integer::intValue).average().orElse(1));
 	}
 
-	// since skyblock 0.28 time lost to rounding up comes back as a faster block: 10.6 = 11s w/ some 10s, 10.4 stays 10
-	// (hypixel alpha post 12-02, calc-prototype/tick_rule.py)
+	// in the logs since 12-08, not in any patch notes: time lost to rounding up comes back as a faster block: 10.6 = 11s w/ some 10s, 10.4 stays 10
+	// (hypixel's alpha server post 12-02 says the same, calc-prototype/tick_rule.py)
 	static double paidBack(List<Integer> values) {
 		int mode = mode(values);
 		// the floor, 5s are ping

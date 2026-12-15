@@ -333,7 +333,7 @@ class MiningMeterTest {
 		return out;
 	}
 
-	// clean breaks of real shafts since 0.28 (tick_meter.py): 10,069 tab speed on 4,000 strength = 10.5, topaz at 9.3 = 9
+	// clean breaks of real shafts since 12-08 (tick_meter.py): 10,069 tab speed on 4,000 strength = 10.5, topaz at 9.3 = 9
 	@Test
 	void timeLostToRoundingUpIsPaidBack() {
 		assertEquals(10.5, MiningMeter.paidBack(counts(9, 12, 10, 45, 11, 40, 12, 15)), 0.05);
@@ -352,7 +352,7 @@ class MiningMeterTest {
 	void paidBackOnlySinceTheUpdate() {
 		long since = MiningMeter.PAID_BACK_SINCE;
 		assertEquals(10.5, ticksFrom(since, 80), 1e-9);
-		assertEquals(10.0, ticksFrom(since - 86_400_000L, 80), "b4 0.28");
+		assertEquals(10.0, ticksFrom(since - 86_400_000L, 80), "b4 12-08");
 		assertEquals(10.0, ticksFrom(since, 20), "too few");
 		// a game log starts at 0
 		MiningMeter replayed = new MiningMeter();

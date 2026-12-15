@@ -997,7 +997,7 @@ class LearnerTest {
 		assertEquals(9, numbers.get(NumberId.TICKS_3500));
 	}
 
-	// paid back since 0.28: 10.5 is the time itself, 1/4 tick either way
+	// paid back since 12-08: 10.5 is the time itself, 1/4 tick either way
 	@Test
 	void notWholeIsTheTimeItself() {
 		YourNumbers numbers = newest(List.of(ticksShaft(0, "JASP_1", "magenta_stained_glass", 10.5)), Map.of());

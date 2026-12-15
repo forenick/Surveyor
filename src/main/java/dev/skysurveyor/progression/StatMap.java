@@ -19,7 +19,7 @@ public final class StatMap {
 	}
 
 	// what the engine needs besides ur numbers (design s4.2). null = from ur numbers
-	// carry = break time carries over since skyblock 0.28 (fractional-ticks-proof), else whole ticks
+	// carry = break time carries over in the logs since 12-08 (fractional-ticks-proof), else whole ticks
 	// fiesta = x on mining fortune. coldShaft = mean cold at ur gem blocks, null = from the cold model
 	// gpbTunnel, flawedTunnel, speedTunnel, boostTunnel: while spawning, null = the shafts
 	// gemShare = share of coins per spawn thats gems. handShare = spawn time mined by hand, null = 1 - boost

@@ -163,7 +163,7 @@ public final class GameData {
 		return paidBack(strength * value("tick_factor") / speed);
 	}
 
-	// rounded up = the rest is paid back since skyblock 0.28, rounded down stays down (MiningMeter.paidBack)
+	// rounded up = the rest is paid back in the logs since 12-08, rounded down stays down (MiningMeter.paidBack)
 	public double paidBack(double raw) {
 		return Math.max(value("min_ticks"), Math.min(raw, Math.floor(raw + 0.5)));
 	}

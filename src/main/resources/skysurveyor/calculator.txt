@@ -64,7 +64,7 @@ layout RUBY_2 = 1340, 1.967, 1.712, 1.646
 layout RUBY_C = 1250, 1.925, 1.7, 1.858
 
 # ticks = strength x 30 / mining speed, min 4 (CW Mining_Speed, research/11 s8)
-# .5 and up = that on avg since skyblock 0.28 (time lost to rounding up is paid back), under .5 = rounded down (calc-prototype/tick_rule.py)
+# .5 and up = that on avg in the logs since 12-08, not in any patch notes (time lost to rounding up is paid back), under .5 = rounded down (calc-prototype/tick_rule.py)
 tick_factor = 30
 min_ticks = 4
 # 17 shaft types, weight 100 each (CW Glacite_Mineshafts). littlefoot's weight unconfirmed
