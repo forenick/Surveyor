@@ -15,10 +15,16 @@ public class PackButton extends ButtonComponent {
 	static final WidgetSprites SPRITES = new WidgetSprites(Identifier.withDefaultNamespace("widget/button"),
 			Identifier.withDefaultNamespace("widget/button_disabled"), Identifier.withDefaultNamespace("widget/button_highlighted"));
 
-	// else focus sticks after a click
-	public static final ButtonComponent.Renderer RENDERER = (graphics, b, delta) -> graphics.blitSprite(RenderPipelines.GUI_TEXTURED,
-			SPRITES.get(b.active, b.isHovered() || b.isFocused() && Minecraft.getInstance().getLastInputType().isKeyboard()), b.getX(),
-			b.getY(), b.getWidth(), b.getHeight());
+	public static final ButtonComponent.Renderer RENDERER = tinted(-1);
+	// a bit of red: the player has something to do there (nick 12-15). display choice
+	public static final ButtonComponent.Renderer ALERT = tinted(0xFFFF7A6E);
+
+	// hovered check: else focus sticks after a click
+	private static ButtonComponent.Renderer tinted(int colour) {
+		return (graphics, b, delta) -> graphics.blitSprite(RenderPipelines.GUI_TEXTURED,
+				SPRITES.get(b.active, b.isHovered() || b.isFocused() && Minecraft.getInstance().getLastInputType().isKeyboard()), b.getX(), b.getY(),
+				b.getWidth(), b.getHeight(), colour);
+	}
 
 	public PackButton(Component text, Consumer<ButtonComponent> onPress) {
 		super(text, onPress);

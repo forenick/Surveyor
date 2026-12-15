@@ -4,6 +4,23 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.50
+- Fixed a Will-o'-wisp or lantern in your inventory, Ender Chest or backpack staying under Not seen yet
+- Not seen yet says which menu reads each upgrade, with its button in the panel
+- Menus left to read have a red button on the Progression tab
+- Upgrades next to an item the list doesn't know are under Can't be valued, with the item's name
+- Pays back shows the real hours past 1,000
+- Progression tab uses the same buttons as the Stats tab for its pages and filters
+- Stat filters no longer show what 1 point adds / h
+- Reforges on the Progression tab say reforge: Lustrous reforge is on your drill, not a 2nd drill
+- Flowstate, Cut Loose and Magic 8 Ball have a ? on their gain
+- Powder page lists each powder on its own
+- Have it is now I have this
+- Clear goal is only on the goal strip
+- Update from buttons only open a menu on a click, not on Enter or Space
+- Removed the right-click hint under the Progression tab
+- Fixed +1000k on the Progression tab, now +1M
+
 ### 0.30.0-alpha.48
 - Progression list has pages for Upgrades, Consumables, Powder, Not seen yet and Owned instead of folds
 - Not worth it only holds upgrades that lose coins / h, slow ones stay in the list

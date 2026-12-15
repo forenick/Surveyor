@@ -127,7 +127,7 @@ public final class ProgressionDump {
 		r.perks().forEach(p -> out.append("  ").append(p).append('\n'));
 		plain(out, "Not seen yet", r.notSeen());
 		plain(out, "Owned", r.owned());
-		out.append("\nLeft out (something there w/o stats): ").append(r.leftOut()).append('\n');
+		out.append("\nLeft out (something there w/o stats): ").append(r.leftOut().stream().map(b -> b.row().id() + " (" + b.item() + ")").toList()).append('\n');
 		return out.toString();
 	}
 

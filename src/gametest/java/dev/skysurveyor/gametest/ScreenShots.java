@@ -84,8 +84,10 @@ import dev.skysurveyor.looks.LiveLooks;
 import dev.skysurveyor.mixin.ContainerScreenAccessor;
 import dev.skysurveyor.money.ItemRules;
 import dev.skysurveyor.money.ShaftValue;
+import dev.skysurveyor.progression.Gear;
 import dev.skysurveyor.progression.Menu;
 import dev.skysurveyor.progression.ProgressionRows;
+import dev.skysurveyor.progression.ProgressionText;
 import dev.skysurveyor.recorder.MarkKey;
 import dev.skysurveyor.screen.EntryTitleScreen;
 import dev.skysurveyor.screen.HoverFlow;
@@ -305,11 +307,11 @@ public class ScreenShots implements FabricClientGameTest {
 		}
 		context.waitTicks(10);
 		// the view is kept for the game: back to the buy order for this scale
-		if (has(context, label("Buy order"))) click(context, label("Buy order"), "buy order chip");
+		if (has(context, button("Buy order"))) click(context, button("Buy order"), "buy order chip");
 		context.waitTicks(5);
 		parkCursor(context);
 		context.takeScreenshot("progression-scale" + scale);
-		click(context, label("All"), "all chip");
+		click(context, button("All"), "all chip");
 		context.waitTicks(5);
 		parkCursor(context);
 		context.takeScreenshot("progression-all-scale" + scale);
@@ -327,33 +329,77 @@ public class ScreenShots implements FabricClientGameTest {
 		} else {
 			skip("progression-forged-scale" + scale);
 		}
-		if (has(context, label("Pristine…"))) {
-			click(context, label("Pristine…"), "pristine chip");
+		if (has(context, button("Pristine"))) {
+			click(context, button("Pristine"), "pristine chip");
 			context.waitTicks(5);
 			parkCursor(context);
 			context.takeScreenshot("progression-stat-scale" + scale);
-			click(context, label("All"), "all chip");
+			click(context, button("All"), "all chip");
 			context.waitTicks(5);
 		} else {
 			skip("progression-stat-scale" + scale);
 		}
 		// view bar (nick 12-15, was folds): not seen + owned pages, then back for the next scale
 		for (String[] page : new String[][] {{"Not seen yet", "notseen"}, {"Owned", "owned"}}) {
-			if (!has(context, label(page[0] + "…"))) {
+			if (!has(context, buttonStarting(page[0]))) {
 				skip("progression-" + page[1] + "-scale" + scale);
 				continue;
 			}
-			click(context, label(page[0] + "…"), page[0] + " view");
+			click(context, buttonStarting(page[0]), page[0] + " view");
 			context.waitTicks(5);
 			parkCursor(context);
 			context.takeScreenshot("progression-" + page[1] + "-scale" + scale);
 		}
-		click(context, label("Upgrades…"), "upgrades view");
+		click(context, buttonStarting("Upgrades"), "upgrades view");
 		context.waitTicks(3);
 		consumableShots(context, scale);
 		powderShots(context, scale);
 		goalShots(context, scale);
 		menuShots(context, scale);
+		if (scale == 2) blockedShot(context);
+	}
+
+	// a drill the file has no stats for: its rows go under Can't be valued w/ its name. the seeds drills are put back after
+	private static void blockedShot(ClientGameTestContext context) {
+		Map<String, Gear.Seen> was = new HashMap<>();
+		context.runOnClient(mc -> {
+			Gear gear = Surveyor.PROGRESSION.gear();
+			long now = System.currentTimeMillis();
+			com.google.gson.JsonObject data = new com.google.gson.JsonObject();
+			// made up id, only has to be none of the files
+			data.addProperty("id", "SOME_OTHER_DRILL");
+			for (String key : List.copyOf(gear.toJson().getAsJsonObject("slots").keySet())) {
+				boolean held = key.endsWith(".drill");
+				if (!held && !key.startsWith(Gear.DRILL + ".")) continue;
+				was.put(key, gear.slot(key, now));
+				// a loose one w/o an item isnt a drill any more
+				gear.slot(key, held ? new Gear.Item("Jasper Drill X", data) : null, now);
+			}
+			Surveyor.PROGRESSION.upgradesChanged();
+		});
+		openJournal(context);
+		clickButton(context, "Progression");
+		rowsBuilt(context);
+		if (has(context, button("All"))) click(context, button("All"), "all chip");
+		context.waitTicks(5);
+		Finder heading = label("Can't be valued…");
+		if (has(context, heading)) {
+			reveal(context, heading, "can't be valued heading");
+			Finder row = label("Jasper Drill X");
+			if (has(context, row)) click(context, row, "blocked row");
+			context.waitTicks(5);
+			parkCursor(context);
+			context.takeScreenshot("progression-blocked-scale2");
+		} else {
+			skip("progression-blocked-scale2 (no blocked row)");
+		}
+		context.runOnClient(mc -> {
+			was.forEach((key, seen) -> {
+				if (seen != null) Surveyor.PROGRESSION.gear().slot(key, seen.item(), seen.at());
+			});
+			Surveyor.PROGRESSION.upgradesChanged();
+		});
+		rowsBuilt(context);
 	}
 
 	// a bundle (rework 12-14): freezing spread X + three cold sources said to be level 1, so two rows make the next 20 together
@@ -377,11 +423,11 @@ public class ScreenShots implements FabricClientGameTest {
 				context.waitTicks(5);
 			}
 			// the order w/ the step in it
-			click(context, label("Buy order"), "buy order chip");
+			click(context, button("Buy order"), "buy order chip");
 			context.waitTicks(5);
 			parkCursor(context);
 			context.takeScreenshot("progression-bundle-order-scale" + scale);
-			click(context, label("All"), "all chip");
+			click(context, button("All"), "all chip");
 			context.waitTicks(5);
 		} else {
 			skip("progression-bundle-scale" + scale);
@@ -409,9 +455,20 @@ public class ScreenShots implements FabricClientGameTest {
 		parkCursor(context);
 		context.takeScreenshot("progression-menus-scale" + scale);
 		if (scale == 2) {
+			// as on skyblock: lit, the ones left to read red. only for the shot, the tab builds them grey again
+			context.runOnClient(mc -> {
+				for (Menu m : Menu.values()) {
+					for (String text : List.of(m.label, "✔ " + m.label)) {
+						ButtonComponent b = findStarting(root(mc), ProgressionText.tree(text));
+						if (b != null) b.active(true);
+					}
+				}
+			});
+			context.waitTicks(2);
+			context.takeScreenshot("progression-menus-lit-scale2");
 			// a read 2h ago: not yellow any more. a chip click builds the tab again
 			context.runOnClient(mc -> Surveyor.PROGRESSION.gear().loadoutsRead(System.currentTimeMillis() - 2 * 60 * 60_000L));
-			click(context, label("All"), "all chip");
+			click(context, button("All"), "all chip");
 			context.waitTicks(5);
 			parkCursor(context);
 			context.takeScreenshot("progression-menus-read-scale2");
@@ -480,11 +537,11 @@ public class ScreenShots implements FabricClientGameTest {
 	// powder view (progression slice 7): seed trees, list, the top perk's panel, one that adds nothing
 	private static void powderShots(ClientGameTestContext context, int scale) {
 		List<String> names = context.computeOnClient(mc -> Surveyor.PROGRESSION_ROWS.result().perks().stream().map(p -> p.perk().name()).toList());
-		if (names.isEmpty() || !has(context, label("Powder…"))) {
+		if (names.isEmpty() || !has(context, buttonStarting("Powder"))) {
 			skip("progression-powder-scale" + scale);
 			return;
 		}
-		click(context, label("Powder…"), "powder view");
+		click(context, buttonStarting("Powder"), "powder view");
 		context.waitTicks(5);
 		parkCursor(context);
 		context.takeScreenshot("progression-powder-scale" + scale);
@@ -503,18 +560,18 @@ public class ScreenShots implements FabricClientGameTest {
 				context.waitTicks(5);
 			}
 		}
-		click(context, label("Upgrades…"), "upgrades view");
+		click(context, buttonStarting("Upgrades"), "upgrades view");
 		context.waitTicks(3);
 	}
 
 	// consumables view (progression slice 6): seed effects.json runs the potato. list, the running ones panel, a brewed ones parts
 	private static void consumableShots(ClientGameTestContext context, int scale) {
 		List<String> names = context.computeOnClient(mc -> Surveyor.PROGRESSION_ROWS.result().uses().stream().map(u -> u.name()).toList());
-		if (names.isEmpty() || !has(context, label("Consumables…"))) {
+		if (names.isEmpty() || !has(context, buttonStarting("Consumables"))) {
 			skip("progression-consumables-scale" + scale);
 			return;
 		}
-		click(context, label("Consumables…"), "consumables view");
+		click(context, buttonStarting("Consumables"), "consumables view");
 		context.waitTicks(5);
 		parkCursor(context);
 		context.takeScreenshot("progression-consumables-scale" + scale);
@@ -533,13 +590,13 @@ public class ScreenShots implements FabricClientGameTest {
 				context.waitTicks(5);
 			}
 		}
-		click(context, label("Upgrades…"), "upgrades view");
+		click(context, buttonStarting("Upgrades"), "upgrades view");
 		context.waitTicks(3);
 	}
 
 	private static void guideShots(ClientGameTestContext context, int scale) {
 		openJournal(context);
-		clickButton(context, "Calculator (WIP)");
+		clickCalculator(context);
 		context.waitTicks(10);
 		context.takeScreenshot("guide-scale" + scale);
 		if (scale == 2) {
@@ -1082,7 +1139,7 @@ public class ScreenShots implements FabricClientGameTest {
 			context.waitTicks(10);
 			context.takeScreenshot("stats-scale" + scale);
 			// scale 4 cuts the tab to its name
-			clickButton(context, scale == 4 ? "Calculator" : "Calculator (WIP)");
+			clickCalculator(context);
 			context.waitTicks(20);
 			context.takeScreenshot("guide-fresh-scale" + scale);
 			hoverLabel(context, STARTING);
@@ -2954,7 +3011,7 @@ public class ScreenShots implements FabricClientGameTest {
 		clickButton(context, "Stats");
 		context.waitTicks(10);
 		context.takeScreenshot("their-stats");
-		clickButton(context, "Calculator (WIP)");
+		clickCalculator(context);
 		// built on its own thread
 		context.waitTicks(40);
 		context.takeScreenshot("their-guide");
@@ -3053,6 +3110,11 @@ public class ScreenShots implements FabricClientGameTest {
 	}
 
 	// owo buttons arent screen children
+	// the tab drops its (WIP) when the bar is tight (scale 4)
+	private static void clickCalculator(ClientGameTestContext context) {
+		clickButton(context, has(context, button("Calculator (WIP)")) ? "Calculator (WIP)" : "Calculator");
+	}
+
 	private static void clickButton(ClientGameTestContext context, String text) {
 		double[] at = context.computeOnClient(mc -> {
 			ButtonComponent button = find(root(mc), text);
@@ -3265,6 +3327,22 @@ public class ScreenShots implements FabricClientGameTest {
 
 	private static Finder button(String text) {
 		return r -> find(r, text);
+	}
+
+	// a page button ends w/ its count
+	private static Finder buttonStarting(String text) {
+		return r -> findStarting(r, text);
+	}
+
+	private static ButtonComponent findStarting(UIComponent component, String text) {
+		if (component instanceof ButtonComponent button && buttonText(button).startsWith(text)) return button;
+		if (component instanceof ParentUIComponent parent) {
+			for (UIComponent child : parent.children()) {
+				ButtonComponent found = findStarting(child, text);
+				if (found != null) return found;
+			}
+		}
+		return null;
 	}
 
 	private static Finder first(Class<? extends UIComponent> type) {

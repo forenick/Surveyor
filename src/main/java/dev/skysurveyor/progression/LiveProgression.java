@@ -41,7 +41,7 @@ public final class LiveProgression {
 	private static final EquipmentSlot[] ARMOR = { EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET };
 	// only the times moved, display choice
 	private static final long SAVE_EVERY_MILLIS = 10 * 60_000;
-	// ur inventory for drills, display choice
+	// ur inventory for drills + deployables, display choice
 	private static final int INVENTORY_TICKS = 100;
 
 	private final Supplier<Owned.Place> place;
@@ -202,7 +202,7 @@ public final class LiveProgression {
 		if (gear.reads() != reads) timesMoved = true;
 	}
 
-	// drills only, the rest of ur inventory isnt read
+	// drills + deployables only, the rest of ur inventory isnt read
 	private void inventory(Minecraft client, long now) {
 		if (client.player == null) return;
 		List<GearText.Slot> slots = new ArrayList<>();

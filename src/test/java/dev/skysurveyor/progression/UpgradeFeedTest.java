@@ -130,6 +130,19 @@ class UpgradeFeedTest {
 		assertEquals(11, pendant(Upgrades.current()));
 	}
 
+	// main rolled back: the newer cache stays, only its age moves
+	@Test
+	void anOlderAnswerKeepsANewerCache(@TempDir Path dir) throws IOException {
+		Path cache = dir.resolve(UpgradeFeed.CACHE);
+		String newest = later("2099-01-01T00:00");
+		assertTrue(UpgradeFeed.load(cache, () -> newest, NOW));
+		Files.setLastModifiedTime(cache, FileTime.fromMillis(NOW));
+		assertFalse(UpgradeFeed.load(cache, () -> later("2098-01-01T00:00"), NOW + UpgradeFeed.EVERY_MILLIS + 1));
+		assertEquals(newest, Files.readString(cache));
+		assertTrue(Files.getLastModifiedTime(cache).toMillis() > NOW);
+		assertEquals(11, pendant(Upgrades.current()));
+	}
+
 	// an alpha b4 its release: mains file is older than the jars
 	@Test
 	void anOlderFileIsNeverUsed(@TempDir Path dir) throws IOException {

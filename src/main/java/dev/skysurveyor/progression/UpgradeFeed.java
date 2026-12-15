@@ -1,6 +1,7 @@
 package dev.skysurveyor.progression;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -8,6 +9,7 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
 import java.time.Duration;
 
 import org.slf4j.Logger;
@@ -66,11 +68,13 @@ public final class UpgradeFeed {
 		// a clock set back counts as old
 		if (cached != null && now >= checked && now - checked < EVERY_MILLIS) return newer;
 		String fetched;
+		boolean used;
 		try {
 			fetched = source.fetch();
 			if (fetched.length() > MAX_CHARS) throw new IOException("too big");
 			// older than the jars (an alpha b4 its release) just isnt used
-			if (Upgrades.use(Upgrades.parseLoose(fetched))) newer = true;
+			used = Upgrades.use(Upgrades.parseLoose(fetched));
+			if (used) newer = true;
 		} catch (IOException | RuntimeException e) {
 			// not on main until a release, quiet
 			LOGGER.info("Upgrade data not fetched ({}), using {}", e.toString(), newer ? "the cache" : "the built-in one");
@@ -80,8 +84,9 @@ public final class UpgradeFeed {
 			return newer;
 		}
 		try {
-			// written every time: its age is when main was last asked
-			SafeWrite.write(cache, fetched);
+			// its age is when main was last asked. an older answer never replaces a newer cache
+			if (used || cached == null) SafeWrite.write(cache, fetched);
+			else Files.setLastModifiedTime(cache, FileTime.fromMillis(now));
 		} catch (IOException e) {
 			LOGGER.warn("Could not save {}: {}", cache, e.toString());
 		}
@@ -91,9 +96,14 @@ public final class UpgradeFeed {
 	private static String fetch(String version) throws IOException, InterruptedException {
 		try (HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NORMAL).build()) {
 			HttpRequest request = HttpRequest.newBuilder(SOURCE).timeout(Duration.ofSeconds(20)).header("User-Agent", "Surveyor/" + version).GET().build();
-			HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-			if (response.statusCode() != 200) throw new IOException("HTTP " + response.statusCode());
-			return response.body();
+			HttpResponse<InputStream> response = http.send(request, HttpResponse.BodyHandlers.ofInputStream());
+			// never more than the cap in memory
+			try (InputStream in = response.body()) {
+				if (response.statusCode() != 200) throw new IOException("HTTP " + response.statusCode());
+				byte[] bytes = in.readNBytes(MAX_CHARS + 1);
+				if (bytes.length > MAX_CHARS) throw new IOException("too big");
+				return new String(bytes, StandardCharsets.UTF_8);
+			}
 		}
 	}
 }

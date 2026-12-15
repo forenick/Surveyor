@@ -28,6 +28,10 @@ public final class Gear {
 	public static final int LEVELS_CONSUMED = 2;
 	// a drill in ur inventory or storage: "drill.<where>.<uuid>", where = inventory or the storage page title
 	public static final String DRILL = "drill";
+	// same for a wisp or lantern, "deployable.<where>.<uuid>". stays in ur inventory when placed (log 12-10_16-12: one uuid, placed 8x)
+	public static final String DEPLOYABLE = "deployable";
+	// ur inventory was looked at, no item. so nothing found there = u dont have it
+	public static final String INVENTORY = "inventory";
 	// custom data the rules read. the rest (fuel, compact count, timestamps) moves on every block
 	private static final List<String> KEEP = List.of("id", "uuid", "modifier", "rarity_upgrades", "enchantments", "gems", "drill_part_engine",
 			"drill_part_fuel_tank", "drill_part_upgrade_module", "polarvoid", "divan_powder_coating", "petInfo");
@@ -431,8 +435,13 @@ public final class Gear {
 	// drills shown in one place (ur inventory, a storage page), by uuid. a uuid lives in one place only.
 	// prune = a drill that place no longer shows is gone (sold, moved). returns the keys that moved
 	public List<String> drills(String where, Map<String, Item> shown, boolean prune, long at) {
+		return loose(DRILL, where, shown, prune, at);
+	}
+
+	// kind = DRILL or DEPLOYABLE
+	public List<String> loose(String kind, String where, Map<String, Item> shown, boolean prune, long at) {
 		List<String> changed = new ArrayList<>();
-		String prefix = DRILL + "." + where + ".";
+		String prefix = kind + "." + where + ".";
 		if (prune) {
 			slots.keySet().removeIf(key -> {
 				boolean gone = key.startsWith(prefix) && !shown.containsKey(key.substring(prefix.length()));
@@ -443,7 +452,7 @@ public final class Gear {
 		shown.forEach((uuid, item) -> {
 			String key = prefix + uuid;
 			slots.keySet().removeIf(k -> {
-				boolean moved = k.startsWith(DRILL + ".") && !k.equals(key) && k.endsWith("." + uuid);
+				boolean moved = k.startsWith(kind + ".") && !k.equals(key) && k.endsWith("." + uuid);
 				if (moved) changed.add(k);
 				return moved;
 			});
@@ -454,9 +463,13 @@ public final class Gear {
 
 	// drills seen in ur inventory or storage, fresh only, by key
 	public Map<String, Seen> drills(long now) {
+		return loose(DRILL, now);
+	}
+
+	public Map<String, Seen> loose(String kind, long now) {
 		Map<String, Seen> out = new LinkedHashMap<>();
 		slots.forEach((key, seen) -> {
-			if (key.startsWith(DRILL + ".") && seen.item() != null && fresh(seen.at(), now)) out.put(key, seen);
+			if (key.startsWith(kind + ".") && seen.item() != null && fresh(seen.at(), now)) out.put(key, seen);
 		});
 		return out;
 	}

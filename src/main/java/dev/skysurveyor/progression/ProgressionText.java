@@ -17,8 +17,6 @@ public final class ProgressionText {
 	public static final String GAIN = "§a";
 	public static final String LOSS = "§c";
 	public static final String NONE = "§8-";
-	// display choice (design s10)
-	public static final double MAX_HOURS = 1000;
 
 	// name, colour. colours from the Stats widget (logs 12-10: speed + fortune §6, pristine §5, cold res §b, spread §e)
 	// ability ones green as in the mockup, no game source. shaft + corpse chance + cold saved have none, plain white
@@ -64,10 +62,11 @@ public final class ProgressionText {
 		return Character.toUpperCase(powder.charAt(0)) + powder.substring(1) + " Powder";
 	}
 
-	// 2 digits: 2.3M, 610k, 7k, 0.8k
+	// 2 digits: 1.4B, 2.3M, 610k, 7k, 0.8k. cuts at 995: 2 digits round 997k up to 1M
 	public static String two(double coins) {
 		double a = Math.abs(coins);
-		if (a >= 999_500) return digits(a / 1e6) + "M";
+		if (a >= 995e6) return digits(a / 1e9) + "B";
+		if (a >= 995e3) return digits(a / 1e6) + "M";
 		if (a >= 999.5) return digits(a / 1e3) + "k";
 		return String.format(Locale.ROOT, "%.1fk", a / 1e3);
 	}
@@ -102,15 +101,14 @@ public final class ProgressionText {
 		return v.payback() == null ? NONE : "§f" + hours(v.payback());
 	}
 
-	// mod time at 2 digits: 17m, 8h 10m, 18h, 160h, 1,000h+ (design s10)
+	// mod time at 2 digits: 17m, 8h 10m, 18h, 160h, 5,200h. no cap (nick 12-15: players want to see the 5,000 h)
 	public static String hours(double h) {
-		if (h >= MAX_HOURS) return "1,000h+";
 		if (h < 1) return Math.max(1, Math.round(h * 60)) + "m";
 		if (h < 10) {
 			long m = Math.round(h * 6) * 10;
 			return m % 60 == 0 ? m / 60 + "h" : m / 60 + "h " + m % 60 + "m";
 		}
-		return digits(h) + "h";
+		return String.format(Locale.ROOT, "%,d", new BigDecimal(h).round(new MathContext(2)).longValue()) + "h";
 	}
 
 	// how long a consumable runs: 1h, 51m

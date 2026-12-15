@@ -2,7 +2,9 @@ package dev.skysurveyor.screen;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.ItemComponent;
@@ -34,6 +36,7 @@ import dev.skysurveyor.progression.Goal;
 import dev.skysurveyor.progression.Menu;
 import dev.skysurveyor.progression.MenuCommands;
 import dev.skysurveyor.progression.MenuList;
+import dev.skysurveyor.progression.Owned;
 import dev.skysurveyor.progression.PowderList.PerkRow;
 import dev.skysurveyor.progression.ProgressionList;
 import dev.skysurveyor.progression.ProgressionList.Chip;
@@ -48,7 +51,6 @@ import dev.skysurveyor.progression.Valued;
 import dev.skysurveyor.util.Guard;
 
 import static dev.skysurveyor.screen.ScreenParts.PANEL;
-import static dev.skysurveyor.screen.ScreenParts.clickable;
 import static dev.skysurveyor.screen.ScreenParts.label;
 import static dev.skysurveyor.screen.ScreenParts.tip;
 
@@ -65,9 +67,6 @@ final class ProgressionPanel {
 	private static final int PART_ICON = 8;
 	private static final int ICON_GAP = 4;
 	private static final int ROW_PAD = 2;
-	private static final int CHIP_HEIGHT = 14;
-	private static final int CHIP_PAD = 4;
-	private static final int CHIP_GAP = 4;
 	private static final int COL_GAP = 12;
 	private static final int COL_GAP_NARROW = 8;
 	// mockup widths, used while the names keep this much room
@@ -81,25 +80,22 @@ final class ProgressionPanel {
 	private static final int ODD = 0x08FFFFFF;
 	private static final int PICKED = 0x1CFFFFFF;
 	private static final int LINE = 0x1CFFFFFF;
-	private static final int CHIP_FILL = 0x12FFFFFF;
-	private static final int CHIP_EDGE = 0x22FFFFFF;
-	private static final int CHIP_ON = 0xFFFFFF55;
 	private static final int GIVES_SHOWN = 5;
 	private static final String DOWN = " ▼";
 	private static final String UP = " ▲";
 	private static final String NOT_WORTH = "Not worth it";
 	private static final String NO_PRICE = "No price";
+	// ur item there isnt in the file, the row says which
+	private static final String BLOCKED = "Can't be valued";
 	private static final String POWDER = "Powder";
-	// view bar, a tab = its name + a line under the one shown
-	private static final int TAB = 14;
-	private static final int TAB_PAD = 4;
-	private static final int TAB_GAP = 4;
+	// every button on the tab: the small real one the Stats + Calculator tabs use, yellow text = the one shown
+	// (nick 12-15: three button looks on one tab). text width + this, 16 high
+	private static final int BUTTON_PAD = 12;
+	private static final int BUTTON_GAP = 4;
 	// hotm not read yet: a row in Not seen yet
 	private static final String HOTM = "Heart of the Mountain";
 	// the menus icon for a perk u can level
 	private static final String PERK_ICON = "Heart of the Mountain perk";
-	private static final int OPEN_PAD = 12;
-	private static final int MENU_GAP = 4;
 	// goal strip, mockup scene 3
 	private static final int STRIP = 23;
 	private static final int STRIP_GAP = 7;
@@ -132,6 +128,8 @@ final class ProgressionPanel {
 	private String picked;
 	// the goals id while the list builds, null = none
 	private String goalId;
+	// the menu buttons show their short names, rows say the same
+	private boolean briefMenus;
 	// scale 4: the panel over the list
 	private boolean overlay;
 	private int shown = -1;
@@ -237,15 +235,7 @@ final class ProgressionPanel {
 	List<String> footer() {
 		ProgressionRows rows = Surveyor.PROGRESSION_ROWS;
 		if (rows.state() != ProgressionRows.State.READY) return List.of();
-		return List.of("§7Right-click an upgrade: Have it");
-	}
-
-	// "You now" at the right
-	void footerRight(FlowLayout footer) {
-		ProgressionRows rows = Surveyor.PROGRESSION_ROWS;
-		if (rows.state() != ProgressionRows.State.READY) return;
-		footer.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
-		footer.child(label("§7You now " + ProgressionText.GOLD + ProgressionText.price(rows.result().now()) + "§7 / h"));
+		return List.of("§7You now " + ProgressionText.GOLD + ProgressionText.price(rows.result().now()) + "§7 / h");
 	}
 
 	void build(FlowLayout content, int width) {
@@ -380,7 +370,7 @@ final class ProgressionPanel {
 				return result.perks().getFirst();
 			}
 			case NOT_SEEN -> {
-				return result.notSeen().isEmpty() ? null : result.notSeen().getFirst();
+				return result.notSeen().isEmpty() ? null : notSeen(result).getFirst();
 			}
 			case OWNED -> {
 				return result.owned().getFirst();
@@ -394,6 +384,16 @@ final class ProgressionPanel {
 		}
 		if (plan) return result.plan().getFirst().row();
 		return main.isEmpty() ? null : main.getFirst();
+	}
+
+	// by the menu that reads them, in the order of the Update from buttons. no menu last
+	private static List<Plain> notSeen(ProgressionList.Result result) {
+		List<Plain> out = new ArrayList<>(result.notSeen());
+		out.sort(Comparator.comparingInt(p -> {
+			Menu menu = Owned.readFrom(p.upgrade()).menu();
+			return menu == null ? Menu.values().length : menu.ordinal();
+		}));
+		return out;
 	}
 
 	private String pickedId(Object pick) {
@@ -437,14 +437,25 @@ final class ProgressionPanel {
 				List<Col> cols = fit(perkCols(result.perks()), room, font);
 				int nameRoom = nameRoom(cols, room);
 				panel.child(header(cols, nameRoom, "Perk"));
-				for (PerkRow p : result.perks()) rows.child(perkRow(p, under(perkCells(p), cols), cols, nameRoom, index++, p.id().equals(pickedId), font));
+				// 1M of one powder isnt 1M of another: a list each, the best ones powder first
+				Map<String, List<PerkRow>> byPowder = new LinkedHashMap<>();
+				for (PerkRow p : result.perks()) byPowder.computeIfAbsent(p.perk().powder(), k -> new ArrayList<>()).add(p);
+				for (Map.Entry<String, List<PerkRow>> e : byPowder.entrySet()) {
+					if (byPowder.size() > 1) {
+						rows.child(sectionHeader(ProgressionText.powderColour(e.getKey()) + ProgressionText.powderName(e.getKey()), e.getValue().size()));
+					}
+					index = 0;
+					for (PerkRow p : e.getValue()) rows.child(perkRow(p, under(perkCells(p), cols), cols, nameRoom, index++, p.id().equals(pickedId), font));
+				}
 			}
 			case NOT_SEEN -> {
 				if (!result.perksSeen()) rows.child(hotmRow(index++, inner, font));
-				for (Plain p : result.notSeen()) rows.child(plainRow(p, index++, p.id().equals(pickedId), inner, font));
+				for (Plain p : notSeen(result)) {
+					rows.child(plainRow(p, from(p), index++, p.id().equals(pickedId), inner, font));
+				}
 			}
 			case OWNED -> {
-				for (Plain p : result.owned()) rows.child(plainRow(p, index++, p.id().equals(pickedId), inner, font));
+				for (Plain p : result.owned()) rows.child(plainRow(p, null, index++, p.id().equals(pickedId), inner, font));
 			}
 			default -> upgrades(panel, rows, result, on, main, room, pickedId, font, plan);
 		}
@@ -459,7 +470,8 @@ final class ProgressionPanel {
 	// the buy order, all, or by stat. all ends w/ no price + not worth it, open
 	private void upgrades(FlowLayout panel, FlowLayout rows, ProgressionList.Result result, Chip on, List<Row> main, int room, String pickedId, Font font,
 			boolean plan) {
-		panel.child(chips(result, on, room + KeptScroll.GUTTER, font));
+		FlowLayout chips = chips(result, on, room + KeptScroll.GUTTER);
+		if (chips != null) panel.child(chips);
 		int index = 0;
 		if (on != null) {
 			List<StatRow> statRows = ProgressionList.byStat(main, on);
@@ -493,6 +505,12 @@ final class ProgressionPanel {
 		if (index == 0) rows.child(emptyRow("§7Nothing left to buy"));
 		section(rows, NO_PRICE, noPrice, cols, nameRoom, pickedId, font);
 		section(rows, NOT_WORTH, notWorth, cols, nameRoom, pickedId, font);
+		if (plan || result.leftOut().isEmpty()) return;
+		rows.child(sectionHeader(BLOCKED, result.leftOut().size()));
+		index = 0;
+		for (ProgressionList.Blocked b : result.leftOut()) {
+			rows.child(plainRow(b.row(), b.item(), index++, b.row().id().equals(pickedId), room + KeptScroll.GUTTER, font));
+		}
 	}
 
 	private static FlowLayout emptyRow(String text) {
@@ -545,32 +563,24 @@ final class ProgressionPanel {
 				new Col("pays", "Per 1M powder" + DOWN, cells.get(2), 62, 0));
 	}
 
-	// one tab per page, counts grey. names alone when the counts dont fit
+	// one button per page, counts grey. names alone when the counts dont fit
 	private FlowLayout views(ProgressionList.Result result, View on, int inner, Font font) {
 		List<View> shown = new ArrayList<>();
 		for (View v : View.values()) {
 			if (shows(result, v)) shown.add(v);
 		}
-		int wide = 0;
-		for (View v : shown) wide += font.width(v.label + " " + count(result, v)) + 2 * TAB_PAD + TAB_GAP;
+		int wide = -BUTTON_GAP;
+		for (View v : shown) wide += font.width(v.label + " " + count(result, v)) + BUTTON_PAD + BUTTON_GAP;
 		boolean counts = wide <= inner;
-		FlowLayout bar = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(TAB));
-		bar.gap(TAB_GAP);
-		bar.surface((graphics, c) -> graphics.fill(c.x(), c.y() + c.height() - 1, c.x() + c.width(), c.y() + c.height(), LINE));
+		FlowLayout bar = buttonLine();
 		for (View v : shown) {
-			boolean here = v == on;
-			HoverFlow tab = new HoverFlow(Sizing.content(), Sizing.fill(100), HoverFlow.SMALL);
-			tab.verticalAlignment(VerticalAlignment.CENTER);
-			tab.padding(Insets.horizontal(TAB_PAD));
-			if (here) tab.surface((graphics, c) -> graphics.fill(c.x(), c.y() + c.height() - 2, c.x() + c.width(), c.y() + c.height(), CHIP_ON));
-			tab.child(label((here ? "§f" : "§7") + v.label + (counts ? " §8" + count(result, v) : "")));
-			clickable(tab, "progression view", () -> {
+			String text = (v == on ? "§e" : "§f") + v.label + (counts ? " §7" + count(result, v) : "");
+			bar.child(PackButton.sized(text, BUTTON_PAD, b -> Guard.run("progression view", () -> {
 				view = v;
 				picked = null;
 				overlay = false;
 				screen.rebuild(true);
-			});
-			bar.child(tab);
+			})));
 		}
 		return bar;
 	}
@@ -855,7 +865,7 @@ final class ProgressionPanel {
 	}
 
 	// the menus the tab reads, always in sight (nick 12-14: no fold, players have to see what to update)
-	// a button opens the menu. yellow = never read or pages left, the hover says when. null = gear not loaded yet
+	// a button opens the menu. red = never read or pages left, the hover says when. null = gear not loaded yet
 	private FlowLayout menus(int width, Font font) {
 		Gear gear = Surveyor.PROGRESSION.gear();
 		if (gear == null) return null;
@@ -869,23 +879,24 @@ final class ProgressionPanel {
 		List<MenuList.Row> menus = menuRows(gear, now);
 		// the short names when the full ones need a 2nd line
 		boolean brief = font.width(word) + menusWidth(menus, false, font) > inner;
-		FlowLayout line = menuLine();
+		briefMenus = brief;
+		FlowLayout line = buttonLine();
 		line.child(label(word));
 		int used = font.width(word);
 		for (MenuList.Row r : menus) {
 			Menu menu = r.menu();
 			String text = menuText(r, brief);
-			int w = font.width(text) + OPEN_PAD;
-			if (used + MENU_GAP + w > inner) {
+			int w = font.width(text) + BUTTON_PAD;
+			if (used + BUTTON_GAP + w > inner) {
 				strip.child(line);
-				line = menuLine();
-				used = -MENU_GAP;
+				line = buttonLine();
+				used = -BUTTON_GAP;
 			}
 			ButtonComponent button = menuButton(r, text, now);
 			// the full name only where the button cut it
 			if (brief && !text.contains(menu.label)) tip(button, List.of("§f" + menu.label, readText(r, now)));
 			line.child(button);
-			used += MENU_GAP + w;
+			used += BUTTON_GAP + w;
 		}
 		strip.child(line);
 		return strip;
@@ -910,10 +921,13 @@ final class ProgressionPanel {
 	// the one send in the mod, MenuCommands says who may call it
 	private static ButtonComponent menuButton(MenuList.Row r, String text, long now) {
 		Menu menu = r.menu();
-		ButtonComponent button = PackButton.sized(text, OPEN_PAD, b -> Guard.run("menu open", () -> {
+		ButtonComponent button = PackButton.sized(text, BUTTON_PAD, b -> Guard.run("menu open", () -> {
+			// a click only: enter or space on a focused button is a key press
+			if (Minecraft.getInstance().getLastInputType().isKeyboard()) return;
 			if (MenuCommands.open(menu)) MenuGuideOverlay.started(menu);
 		}));
 		button.active(MenuCommands.canOpen(menu));
+		if (r.state() != MenuList.State.READ) button.renderer(PackButton.ALERT);
 		tip(button, List.of(readText(r, now)));
 		return button;
 	}
@@ -933,7 +947,7 @@ final class ProgressionPanel {
 		long now = System.currentTimeMillis();
 		List<MenuList.Row> menus = menuRows(gear, now);
 		int wide = 0;
-		for (MenuList.Row r : menus) wide = Math.max(wide, font.width(menuText(r, false)) + OPEN_PAD);
+		for (MenuList.Row r : menus) wide = Math.max(wide, font.width(menuText(r, false)) + BUTTON_PAD);
 		LabelComponent text = label("§fOpen each menu once so the list knows what you own");
 		text.margins(Insets.bottom(4));
 		box.child(text);
@@ -958,32 +972,36 @@ final class ProgressionPanel {
 
 	private static int menusWidth(List<MenuList.Row> menus, boolean brief, Font font) {
 		int w = 0;
-		for (MenuList.Row r : menus) w += MENU_GAP + font.width(menuText(r, brief)) + OPEN_PAD;
+		for (MenuList.Row r : menus) w += BUTTON_GAP + font.width(menuText(r, brief)) + BUTTON_PAD;
 		return w;
 	}
 
-	// yellow = something left to read, a tick = read
+	// a tick = read. left to read: the button is red, the pages say how far
 	private static String menuText(MenuList.Row r, boolean brief) {
-		String name = brief ? switch (r.menu()) {
+		String name = menuName(r.menu(), brief);
+		return switch (r.state()) {
+			case READ -> "§a✔ §f" + name;
+			case PAGES -> "§f" + name + " " + r.seen() + "/" + r.of();
+			case NOT_YET -> "§f" + name;
+		};
+	}
+
+	private static String menuName(Menu menu, boolean brief) {
+		if (!brief) return ProgressionText.tree(menu.label);
+		return switch (menu) {
 			case STATS -> "Stats";
 			case ACCESSORIES -> "Accessories";
 			case HOTM -> "HOTM";
 			case ATTRIBUTES -> "Attributes";
 			case LEVELS -> "Leveling";
-			default -> r.menu().label;
-		} : ProgressionText.tree(r.menu().label);
-		return switch (r.state()) {
-			case READ -> "§a✔ §f" + name;
-			case PAGES -> "§e" + name + " " + r.seen() + "/" + r.of();
-			case NOT_YET -> "§e" + name;
+			default -> menu.label;
 		};
 	}
 
-	private static FlowLayout menuLine() {
-		FlowLayout line = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
-		line.gap(MENU_GAP);
-		line.verticalAlignment(VerticalAlignment.CENTER);
-		return line;
+	// the name its button has
+	private String from(Plain p) {
+		Owned.ReadFrom from = Owned.readFrom(p.upgrade());
+		return from.menu() == null ? from.text() : menuName(from.menu(), briefMenus);
 	}
 
 	// nothing to pick, the menus strip says where to look
@@ -994,24 +1012,34 @@ final class ProgressionPanel {
 		row.gap(ICON_GAP);
 		if (index % 2 == 1) row.surface(Surface.flat(ODD));
 		row.child(icon(null, PERK_ICON, ICON));
-		row.child(label(ScreenParts.clip(font, "§f" + HOTM + " §7" + POWDER, inner - ICON - ICON_GAP - 2 * ROW_PAD - KeptScroll.GUTTER)));
+		String from = "§7" + menuName(Menu.HOTM, briefMenus);
+		LabelComponent name = label(ScreenParts.clip(font, "§f" + HOTM + " §7" + POWDER,
+				inner - ICON - 2 * ICON_GAP - 2 * ROW_PAD - KeptScroll.GUTTER - font.width(from)));
+		name.horizontalSizing(Sizing.expand());
+		row.child(name);
+		row.child(label(from));
 		return row;
+	}
+
+	private static FlowLayout sectionHeader(String name, int count) {
+		FlowLayout header = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(FOLD));
+		header.verticalAlignment(VerticalAlignment.CENTER);
+		header.padding(Insets.horizontal(ROW_PAD));
+		header.surface((graphics, c) -> graphics.fill(c.x(), c.y(), c.x() + c.width(), c.y() + 1, LINE));
+		header.child(label("§7" + name + " §8" + count));
+		return header;
 	}
 
 	// a heading in the list, always open
 	private void section(FlowLayout rows, String name, List<Row> list, List<Col> cols, int nameRoom, String pickedId, Font font) {
 		if (list.isEmpty()) return;
-		FlowLayout header = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(FOLD));
-		header.verticalAlignment(VerticalAlignment.CENTER);
-		header.padding(Insets.horizontal(ROW_PAD));
-		header.surface((graphics, c) -> graphics.fill(c.x(), c.y(), c.x() + c.width(), c.y() + 1, LINE));
-		header.child(label("§7" + name + " §8" + list.size()));
-		rows.child(header);
+		rows.child(sectionHeader(name, list.size()));
 		int index = 0;
 		for (Row r : list) rows.child(row(r, cells(r, cols, null, null), cols, nameRoom, index++, r.id().equals(pickedId), font));
 	}
 
-	private FlowLayout plainRow(Plain p, int index, boolean picked, int inner, Font font) {
+	// from = where a not seen row is read, or the item a blocked one sits next to. null = none
+	private FlowLayout plainRow(Plain p, String from, int index, boolean picked, int inner, Font font) {
 		HoverFlow row = new HoverFlow(Sizing.fill(100), Sizing.fixed(SMALL_ROW), HoverFlow.ROW);
 		row.verticalAlignment(VerticalAlignment.CENTER);
 		row.padding(Insets.horizontal(ROW_PAD));
@@ -1019,7 +1047,11 @@ final class ProgressionPanel {
 		if (picked) row.surface(Surface.flat(PICKED));
 		else if (index % 2 == 1) row.surface(Surface.flat(ODD));
 		row.child(icon(p.icon(), p.iconName(), ICON));
-		row.child(label(ScreenParts.clip(font, "§f" + p.name() + " §7" + p.where(), inner - ICON - ICON_GAP - 2 * ROW_PAD - KeptScroll.GUTTER)));
+		int room = inner - ICON - ICON_GAP - 2 * ROW_PAD - KeptScroll.GUTTER - (from == null ? 0 : font.width(from) + ICON_GAP);
+		LabelComponent name = label(ScreenParts.clip(font, "§f" + p.name() + " §7" + p.where(), room));
+		name.horizontalSizing(Sizing.expand());
+		row.child(name);
+		if (from != null) row.child(label("§7" + from));
 		hookRow(row, p.id(), () -> have(p));
 		return row;
 	}
@@ -1034,83 +1066,63 @@ final class ProgressionPanel {
 			return;
 		}
 		if (p.marked()) Surveyor.PROGRESSION.unmark(p.id());
-		// not seen: the first one
-		else if (p.tier() < 0) Surveyor.PROGRESSION.mark(p.id(), 0);
+		// not seen: the first one. a blocked row takes no mark
+		else if (p.tier() < 0 && Surveyor.PROGRESSION_ROWS.result().blocked(p.id()) == null) Surveyor.PROGRESSION.mark(p.id(), 0);
 	}
 
 	// chips
 
-	private FlowLayout chips(ProgressionList.Result result, Chip on, int inner, Font font) {
-		List<FlowLayout> items = new ArrayList<>();
-		List<Integer> widths = new ArrayList<>();
+	// buy order, all, then the list by one stat: its cheapest points first. null = only one way to show it
+	private FlowLayout chips(ProgressionList.Result result, Chip on, int inner) {
+		List<ButtonComponent> items = new ArrayList<>();
 		// no buy order (no prices yet, or nothing pays back): the list is all there is
 		boolean plan = !result.plan().isEmpty();
 		if (plan) {
-			String planText = "§fBuy order";
-			items.add(chipBox(planText, on == null && !all, () -> {
+			items.add(chipButton("Buy order", on == null && !all, () -> {
 				chip = null;
 				all = false;
 			}));
-			widths.add(font.width(planText) + 2 * CHIP_PAD);
 		}
-		String allText = "§fAll";
-		items.add(chipBox(allText, on == null && (all || !plan), () -> {
+		items.add(chipButton("All", on == null && (all || !plan), () -> {
 			chip = null;
 			all = true;
 		}));
-		widths.add(font.width(allText) + 2 * CHIP_PAD);
 		for (Chip c : result.chips()) {
-			String text = ProgressionText.chipColour(c) + c.name() + " " + ProgressionText.gain(c.point());
 			boolean picked = on != null && on.key().equals(c.key());
-			items.add(chipBox(text, picked, () -> chip = picked ? null : c.key()));
-			widths.add(font.width(text) + 2 * CHIP_PAD);
+			items.add(chipButton(c.name(), picked, () -> chip = picked ? null : c.key()));
 		}
-		String word = "§71 point adds / h";
-		int total = widths.stream().mapToInt(Integer::intValue).sum() + (widths.size() - 1) * CHIP_GAP;
-		boolean withWord = !result.chips().isEmpty() && total + font.width(word) + CHIP_GAP + 4 <= inner;
+		if (items.size() < 2) return null;
 		FlowLayout column = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
-		column.gap(CHIP_GAP);
-		FlowLayout line = chipLine();
+		column.gap(BUTTON_GAP);
+		FlowLayout line = buttonLine();
 		int used = 0;
-		for (int i = 0; i < items.size(); i++) {
-			int w = widths.get(i);
-			if (used > 0 && used + CHIP_GAP + w > inner) {
+		for (ButtonComponent item : items) {
+			int w = item.horizontalSizing().get().value;
+			if (used > 0 && used + BUTTON_GAP + w > inner) {
 				column.child(line);
-				line = chipLine();
+				line = buttonLine();
 				used = 0;
 			}
-			line.child(items.get(i));
-			used += (used > 0 ? CHIP_GAP : 0) + w;
-			if (i == (plan ? 1 : 0) && withWord) {
-				LabelComponent l = label(word);
-				l.margins(Insets.horizontal(2));
-				line.child(l);
-				used += CHIP_GAP + font.width(word) + 4;
-			}
+			line.child(item);
+			used += (used > 0 ? BUTTON_GAP : 0) + w;
 		}
 		column.child(line);
 		return column;
 	}
 
-	private static FlowLayout chipLine() {
+	private static FlowLayout buttonLine() {
 		FlowLayout line = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
-		line.gap(CHIP_GAP);
+		line.gap(BUTTON_GAP);
 		line.verticalAlignment(VerticalAlignment.CENTER);
 		return line;
 	}
 
-	private FlowLayout chipBox(String text, boolean on, Runnable click) {
-		HoverFlow box = new HoverFlow(Sizing.content(), Sizing.fixed(CHIP_HEIGHT), HoverFlow.SMALL);
-		box.verticalAlignment(VerticalAlignment.CENTER);
-		box.padding(Insets.horizontal(CHIP_PAD));
-		box.surface(Surface.flat(CHIP_FILL).and(Surface.outline(on ? CHIP_ON : CHIP_EDGE)));
-		box.child(label(text));
-		clickable(box, "progression chip", () -> {
+	private ButtonComponent chipButton(String name, boolean on, Runnable click) {
+		return PackButton.sized((on ? "§e" : "§f") + name, BUTTON_PAD, b -> Guard.run("progression chip", () -> {
 			click.run();
 			picked = null;
 			screen.rebuild(true);
-		});
-		return box;
+		}));
 	}
 
 	// goal strip
@@ -1131,10 +1143,10 @@ final class ProgressionPanel {
 		String have = numbers == null ? ProgressionText.NONE : numbers[0];
 		String time = numbers == null ? "" : numbers[1];
 		String word = "§7Goal";
-		String clear = "§eClear goal";
+		String clear = "Clear goal";
 		// word, icon, name, numbers, time, spacer (1 wide), link; the bar adds one more gap
 		int kids = time.isEmpty() ? 6 : 7;
-		int fixed = 2 * PAD + font.width(word) + ICON + font.width(have) + font.width(time) + 1 + font.width(clear);
+		int fixed = 2 * PAD + font.width(word) + ICON + font.width(have) + font.width(time) + 1 + font.width(clear) + BUTTON_PAD;
 		int room = width - fixed - STRIP_GAP * (kids - 1);
 		// the name first, then the bar gets what's left, then the name gets cut
 		int bar = Math.min(BAR_WIDE, room - font.width("§f" + name) - STRIP_GAP);
@@ -1147,12 +1159,10 @@ final class ProgressionPanel {
 		strip.child(label(have));
 		if (!time.isEmpty()) strip.child(label(time));
 		strip.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
-		LabelComponent link = label(clear);
-		clickable(link, "progression clear goal", () -> {
+		strip.child(PackButton.sized(clear, BUTTON_PAD, b -> Guard.run("progression clear goal", () -> {
 			Surveyor.PROGRESSION.clearGoal();
 			screen.rebuild(true);
-		});
-		strip.child(link);
+		})));
 		return strip;
 	}
 
@@ -1211,6 +1221,10 @@ final class ProgressionPanel {
 		body.child(head);
 		body.child(JournalScreen.divider());
 		if (row != null) rowDetails(body, row, result, inner, font);
+		else if (result.blocked(id) != null) {
+			String item = result.blocked(id).item();
+			ScreenParts.wrap(font, inner - KeptScroll.GUTTER, "§7", item == null ? BLOCKED : "The list doesn't know your " + item).forEach(line -> body.child(label(line)));
+		} else if (plain.tier() < 0) body.child(readFrom(plain));
 		KeptScroll scroll = screen.scroll(Sizing.fill(100), Sizing.expand(), withGutter(body));
 		scroll.tag("progression panel");
 		panel.child(scroll);
@@ -1224,11 +1238,10 @@ final class ProgressionPanel {
 		int half = (inner - 4) / 2;
 		Goal goal = Surveyor.PROGRESSION.goal();
 		boolean isGoal = goal != null && goal.id().equals(id);
-		// a price and a gain, or it's the goal already
-		ButtonComponent goalButton = !bundle && (isGoal || row != null && row.priced() && row.valued().gain() > 0)
-				? PackButton.button(Component.literal(isGoal ? "Clear goal" : "Set as goal"), b -> {
-					if (isGoal) Surveyor.PROGRESSION.clearGoal();
-					else Surveyor.PROGRESSION.setGoal(id, row.tier());
+		// a price and a gain. the goal itself: the strip clears it
+		ButtonComponent goalButton = !bundle && !isGoal && row != null && row.priced() && row.valued().gain() > 0
+				? PackButton.button(Component.literal("Set as goal"), b -> {
+					Surveyor.PROGRESSION.setGoal(id, row.tier());
 					screen.rebuild(true);
 				})
 				: null;
@@ -1259,9 +1272,10 @@ final class ProgressionPanel {
 		} else {
 			boolean marked = plain != null && plain.marked();
 			// seen in a menu: nothing to say
-			boolean show = !bundle && (row != null || marked || plain.tier() < 0);
+			// next to an item the file doesnt know: a mark would value it from the wrong step
+			boolean show = !bundle && (row != null || marked || plain.tier() < 0 && result.blocked(id) == null);
 			if (show) {
-				ButtonComponent have = PackButton.button(Component.literal((marked ? "§e" : "§f") + "Have it"), b -> {
+				ButtonComponent have = PackButton.button(Component.literal((marked ? "§e" : "§f") + "I have this"), b -> {
 					if (row != null) Surveyor.PROGRESSION.mark(id, row.tier());
 					else have(plain);
 				});
@@ -1272,6 +1286,27 @@ final class ProgressionPanel {
 		}
 		panel.child(buttons);
 		return panel;
+	}
+
+	// where a not seen row is read: its Update from button, so its one click from here
+	private FlowLayout readFrom(Plain plain) {
+		Menu menu = Owned.readFrom(plain.upgrade()).menu();
+		Gear gear = Surveyor.PROGRESSION.gear();
+		MenuList.Row menuRow = null;
+		long now = System.currentTimeMillis();
+		if (menu != null && gear != null) {
+			for (MenuList.Row r : menuRows(gear, now)) {
+				if (r.menu() == menu) menuRow = r;
+			}
+		}
+		if (menuRow == null) return kv("Read from", "§f" + from(plain));
+		FlowLayout line = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
+		line.verticalAlignment(VerticalAlignment.CENTER);
+		LabelComponent key = label("§7Read from");
+		key.horizontalSizing(Sizing.expand());
+		line.child(key);
+		line.child(menuButton(menuRow, menuText(menuRow, briefMenus), now));
+		return line;
 	}
 
 	// a consumable: per use and per hour, no goal or have it (design 8.2)
@@ -1481,7 +1516,7 @@ final class ProgressionPanel {
 	}
 
 	private static String each(ProgressionText.Gives g) {
-		return g.pointPrice() == null ? "" : "§7" + ProgressionText.each(g.pointPrice()) + " each";
+		return g.pointPrice() == null ? "" : ProgressionText.GOLD + ProgressionText.each(g.pointPrice()) + "§7 each";
 	}
 
 	private static FlowLayout givesRow(ProgressionText.Gives g, int eachWidth, int gainWidth) {

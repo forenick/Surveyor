@@ -92,10 +92,10 @@ public final class Upgrades {
 
 	// steps = the price is every tier from urs up (books, shards), else the tier alone
 	// boosts = rows a recomb bumps a rarity. swap = gain assumes u swap drills
-	// partly = stats left out, no rule for them (ours.json)
+	// partly = stats left out, no rule for them (ours.json). assumed = why its gain gets a ?, null = none
 	public record Upgrade(String id, String name, String group, On on, List<Tier> tiers, boolean steps, List<Part> unlock, List<String> boosts,
 			List<Replace> replaces, Map<String, List<Tier>> alt, boolean swap, boolean onlyTop, List<String> assumes, List<String> requires,
-			String source, List<String> partly, String note) {
+			String source, List<String> partly, String note, String assumed) {
 		// at a rarity, -1 = the top items own
 		public Map<String, Double> stats(int tier, int rarity) {
 			Tier t = tiers.get(tier);
@@ -398,7 +398,7 @@ public final class Upgrades {
 
 	private static Upgrade upgrade(JsonObject o) {
 		known(o, "id", "name", "group", "on", "tiers", "steps", "unlock", "boosts", "replaces", "alt", "swap", "only_top", "assumes", "requires", "source",
-				"partly", "note");
+				"partly", "note", "assumed");
 		String id = o.get("id").getAsString();
 		try {
 			List<Tier> tiers = new ArrayList<>();
@@ -429,7 +429,7 @@ public final class Upgrades {
 			return new Upgrade(id, o.get("name").getAsString(), o.get("group").getAsString(), on(o.getAsJsonObject("on")), List.copyOf(tiers), flag(o, "steps"),
 					parts(o.getAsJsonArray("unlock")), strings(o.getAsJsonArray("boosts")), List.copyOf(replaces), Collections.unmodifiableMap(alt), flag(o, "swap"),
 					flag(o, "only_top"), strings(o.getAsJsonArray("assumes")), strings(o.getAsJsonArray("requires")), o.get("source").getAsString(),
-					strings(o.getAsJsonArray("partly")), text(o, "note"));
+					strings(o.getAsJsonArray("partly")), text(o, "note"), text(o, "assumed"));
 		} catch (RuntimeException e) {
 			throw new IllegalArgumentException("upgrades.json " + id + ": " + e.getMessage(), e);
 		}

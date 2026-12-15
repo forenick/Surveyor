@@ -31,7 +31,6 @@ public final class GearText {
 	public static final String TREES = "trees";
 	// Stats & Equipment, the held item
 	private static final int HELD = 2;
-	private static final String INVENTORY = "inventory";
 
 	// custom = the items custom data as json, null = none
 	public record Slot(int index, String name, List<String> lore, JsonObject custom) {
@@ -39,10 +38,15 @@ public final class GearText {
 
 	private final TextPatterns patterns;
 	private final Set<String> drills = new HashSet<>();
+	// wisp + lanterns: never worn, only seen loose
+	private final Set<String> deployables = new HashSet<>();
 
 	public GearText(TextPatterns patterns, Upgrades upgrades) {
 		this.patterns = patterns;
 		for (Upgrades.Upgrade u : upgrades.list()) {
+			if (Gear.DEPLOYABLE.equals(u.on().slot())) {
+				for (Upgrades.Tier t : u.tiers()) deployables.addAll(t.items());
+			}
 			if (!"drill".equals(u.on().slot())) continue;
 			drills.addAll(u.on().items());
 			for (Upgrades.Tier t : u.tiers()) {
@@ -63,8 +67,8 @@ public final class GearText {
 	// loadout = on per the last "You equipped" line, null = unknown
 	public List<String> screen(Gear gear, String title, List<Slot> slots, Owned.Place place, String loadout, long now) {
 		String clean = TextPatterns.clean(title);
-		// drills only. no Close check, a half loaded page drops a drill till the next read
-		if (patterns.matches("gear.storage_screen", clean.strip())) return drills(gear, clean.strip(), slots, true, now);
+		// drills + deployables only. no Close check, a half loaded page drops one till the next read
+		if (patterns.matches("gear.storage_screen", clean.strip())) return loose(gear, clean.strip(), slots, true, now);
 		if (!patterns.matches("gear.equipment_screen", clean) && !patterns.matches("gear.pets_screen", clean)
 				&& !patterns.matches("gear.bag_screen", clean) && !patterns.matches("gear.bag_search", clean) && !patterns.matches("gear.hotm_screen", clean)
 				&& !patterns.matches("gear.loadouts_screen", clean) && !patterns.matches("gear.attributes_screen", clean)
@@ -95,7 +99,7 @@ public final class GearText {
 		if (patterns.matches("gear.equipment_screen", clean)) {
 			for (Slot s : slots) {
 				// held = in ur inventory, one slot so no prune
-				if (s.index() == HELD) changed.addAll(drills(gear, INVENTORY, List.of(s), false, now));
+				if (s.index() == HELD) changed.addAll(loose(gear, Gear.INVENTORY, List.of(s), false, now));
 				String slot = EQUIPMENT.get(s.index());
 				if (slot == null) continue;
 				String key = MENU + "." + slot;
@@ -273,20 +277,27 @@ public final class GearText {
 		if (gear.page(Gear.LEVELS, Gear.LEVELS_CONSUMED, 2, List.of(), now)) changed.add(Gear.LEVELS + "." + Gear.LEVELS_CONSUMED);
 	}
 
-	// ur inventory, any time. drills only
+	// ur inventory, any time. drills + deployables only
 	public List<String> inventory(Gear gear, List<Slot> slots, long now) {
-		return drills(gear, INVENTORY, slots, true, now);
+		List<String> changed = loose(gear, Gear.INVENTORY, slots, true, now);
+		if (gear.slot(Gear.INVENTORY, null, now)) changed.add(Gear.INVENTORY);
+		return changed;
 	}
 
-	// every drill in these slots, by uuid
-	private List<String> drills(Gear gear, String where, List<Slot> slots, boolean prune, long now) {
-		Map<String, Gear.Item> shown = new LinkedHashMap<>();
+	// every drill and deployable in these slots, by uuid
+	private List<String> loose(Gear gear, String where, List<Slot> slots, boolean prune, long now) {
+		Map<String, Gear.Item> drillsShown = new LinkedHashMap<>();
+		Map<String, Gear.Item> deployablesShown = new LinkedHashMap<>();
 		for (Slot s : slots) {
-			if (s.custom() == null || !s.custom().has("id") || !drill(s)) continue;
+			if (s.custom() == null || !s.custom().has("id")) continue;
+			boolean deployable = deployables.contains(s.custom().get("id").getAsString());
+			if (!deployable && !drill(s)) continue;
 			Gear.Item i = item(s);
-			shown.put(i.data().has("uuid") ? i.data().get("uuid").getAsString() : i.id(), i);
+			(deployable ? deployablesShown : drillsShown).put(i.data().has("uuid") ? i.data().get("uuid").getAsString() : i.id(), i);
 		}
-		return gear.drills(where, shown, prune, now);
+		List<String> changed = new ArrayList<>(gear.loose(Gear.DRILL, where, drillsShown, prune, now));
+		changed.addAll(gear.loose(Gear.DEPLOYABLE, where, deployablesShown, prune, now));
+		return changed;
 	}
 
 	// "You equipped spawning!", legacy. null = not that line

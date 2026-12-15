@@ -302,6 +302,52 @@ class OwnedTest {
 		assertEquals(3, second.have().rarity());
 	}
 
+	// nicks wisp sat in Ender Chest (2/9) and showed as not seen (12-15). item data as in log 12-10_20-12, made up uuid
+	private static GearText.Slot wisp() {
+		return new GearText.Slot(20, "§6Will-o'-wisp", List.of(), custom(
+				"{donated_museum:1b,id:\"WILL_O_WISP\",mana_disintegrator_count:10,timestamp:1773525263705L,uuid:\"00000000-0000-0000-0000-000000000002\"}"));
+	}
+
+	@Test
+	void deployableInStorageOrInventory() {
+		int top = tierNamed("wisp", "Will-o'-wisp");
+		Gear gear = new Gear();
+		assertEquals(State.NOT_SEEN, answer(gear, "wisp", Place.SHAFT).state(), "nothing looked at yet");
+		// ur inventory w/ only a drill: none on u, so its a buy
+		TEXT.inventory(gear, List.of(drill()), NOW);
+		assertEquals(State.NONE, answer(gear, "wisp", Place.SHAFT).state());
+		// the ender chest page w/ it
+		assertFalse(TEXT.screen(gear, "§rEnder Chest (2/9)", List.of(wisp()), NOW).isEmpty());
+		has(gear, "wisp", Place.SHAFT, top);
+		has(gear, "wisp", Place.TUNNELS, top);
+		// taken out: the page drops it, ur inventory has it
+		TEXT.screen(gear, "§rEnder Chest (2/9)", List.of(), NOW);
+		assertEquals(State.NONE, answer(gear, "wisp", Place.SHAFT).state());
+		TEXT.inventory(gear, List.of(drill(), wisp()), NOW);
+		has(gear, "wisp", Place.SHAFT, top);
+		assertEquals(1, gear.loose(Gear.DEPLOYABLE, NOW).size(), "one item, one place");
+		// survives the file
+		has(Gear.fromJson(gear.toJson().toString()), "wisp", Place.SHAFT, top);
+		// sold
+		TEXT.inventory(gear, List.of(drill()), NOW);
+		assertEquals(State.NONE, answer(gear, "wisp", Place.SHAFT).state());
+		// a mark still wins
+		gear.mark("wisp", 1, NOW);
+		has(gear, "wisp", Place.SHAFT, 1);
+	}
+
+	@Test
+	void readFromSaysWhere() {
+		assertEquals("Inventory or storage", Owned.readFrom(UPGRADES.get("wisp")).text());
+		assertEquals(Menu.ATTRIBUTES, Owned.readFrom(UPGRADES.get("attr_freezing_spread")).menu());
+		assertEquals(Menu.LEVELS, Owned.readFrom(UPGRADES.get("reaper_pepper")).menu());
+		assertEquals(Menu.LEVELS, Owned.readFrom(UPGRADES.get("cut_loose")).menu());
+		assertEquals(Menu.PETS, Owned.readFrom(UPGRADES.get("mammoth_pet")).menu());
+		assertEquals(Menu.ACCESSORIES, Owned.readFrom(UPGRADES.get("magic_8_ball")).menu());
+		assertEquals(Menu.STATS, Owned.readFrom(UPGRADES.get("pendant_base")).menu());
+		assertNull(Owned.readFrom(UPGRADES.get("buff_century_cake")).menu());
+	}
+
 	// a jade in the universal slot: not the topaz row, its stats from alt
 	@Test
 	void universalSlotWithAnotherGem() {

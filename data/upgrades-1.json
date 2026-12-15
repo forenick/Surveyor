@@ -4,7 +4,7 @@
   "Format: Docs/progression-design.md section 5."
  ],
  "format": 1,
- "built": "2026-12-14T18:02",
+ "built": "2026-12-15T14:06",
  "numbers": {
   "base_drops": {
    "value": 4.0,
@@ -4768,7 +4768,8 @@
    ],
    "only_top": true,
    "source": "KOKITO",
-   "note": "Full value after 200 blocks in a row (assumed kept up)."
+   "note": "Full value after 200 blocks in a row (assumed kept up).",
+   "assumed": "Assumes you keep its 200 block streak"
   },
   {
    "id": "drill_efficiency",
@@ -5759,7 +5760,8 @@
     }
    ],
    "source": "KOKITO",
-   "note": "+25 Mining Fortune in the 1 season out of 5 it rolls that bonus. 5 = the average."
+   "note": "+25 Mining Fortune in the 1 season out of 5 it rolls that bonus. 5 = the average.",
+   "assumed": "An average: +25 Mining Fortune in 1 season out of 5"
   },
   {
    "id": "frozen_skin",
@@ -8685,7 +8687,8 @@
    ],
    "steps": true,
    "source": "KOKITO",
-   "note": "Killing a Glacial mob in a Mineshaft: +0.5 Cold Resistance per level, up to 10 kills, until you leave (+5 per level, +25 at V). Counted as there from the start (the mobs are cleared first)."
+   "note": "Killing a Glacial mob in a Mineshaft: +0.5 Cold Resistance per level, up to 10 kills, until you leave (+5 per level, +25 at V). Counted as there from the start (the mobs are cleared first).",
+   "assumed": "Counted from the start of the Mineshaft"
   },
   {
    "id": "attr_freezing_spread",

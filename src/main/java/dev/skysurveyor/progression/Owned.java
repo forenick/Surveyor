@@ -144,7 +144,40 @@ public final class Owned {
 	}
 
 	public static Base base(Gear gear, Upgrade u, Place place, long now) {
-		return new Rules(gear, place, now).base(u);
+		return new Rules(gear, place, now).check(u).base();
+	}
+
+	// the item an UNKNOWN is about, as its tooltip names it. null = none
+	public static String inTheWay(Gear gear, Upgrade u, Place place, long now) {
+		Checked c = new Rules(gear, place, now).check(u);
+		return c.base() == Base.UNKNOWN && c.item() != null ? c.item().name() : null;
+	}
+
+	private record Checked(Base base, Gear.Item item) {
+		static final Checked OK = new Checked(Base.OK, null);
+		static final Checked MISSING = new Checked(Base.MISSING, null);
+	}
+
+	// where a row is read from, for the not seen page. menu null = no menu, text says where
+	public record ReadFrom(Menu menu, String text) {
+		static ReadFrom of(Menu menu) {
+			return new ReadFrom(menu, menu.label);
+		}
+	}
+
+	public static ReadFrom readFrom(Upgrade u) {
+		On on = u.on();
+		if (on.typed() != null) {
+			if (!on.typed().equals("level")) return new ReadFrom(null, "Can't be read");
+			return on.path() != null && on.path().startsWith("attributes.") ? ReadFrom.of(Menu.ATTRIBUTES) : ReadFrom.of(Menu.LEVELS);
+		}
+		if (on.pet() != null) return ReadFrom.of(Menu.PETS);
+		String slot = on.slot();
+		// furniture on ur island
+		if (slot == null || slot.equals("island")) return new ReadFrom(null, "Can't be read");
+		if (slot.equals("accessory")) return ReadFrom.of(Menu.ACCESSORIES);
+		if (slot.equals("drill") || slot.equals(Gear.DEPLOYABLE)) return new ReadFrom(null, "Inventory or storage");
+		return ReadFrom.of(Menu.STATS);
 	}
 
 	// one look at the gear for one place
@@ -170,12 +203,12 @@ public final class Owned {
 			return Answer.none(first == null ? on.slot() : first.from(), first == null ? -1 : first.at());
 		}
 
-		Base base(Upgrade u) {
+		Checked check(Upgrade u) {
 			On on = u.on();
-			if (on.second()) return main(on);
-			if (on.typed() != null || on.pet() != null) return Base.OK;
+			if (on.second()) return new Checked(main(on), null);
+			if (on.typed() != null || on.pet() != null) return Checked.OK;
 			List<Found> pool = new ArrayList<>();
-			if (!look(on, pool)) return Base.OK;
+			if (!look(on, pool)) return Checked.OK;
 			List<String> ids = ids(u);
 			boolean bag = "accessory".equals(on.slot());
 			boolean any = false;
@@ -183,14 +216,14 @@ public final class Owned {
 				if (f.item() == null) continue;
 				if (!ids.contains(f.item().id())) {
 					// another necklace there, stats unknown. the bag holds everything else too
-					if (on.item() && !bag) return Base.UNKNOWN;
+					if (on.item() && !bag) return new Checked(Base.UNKNOWN, f.item());
 					continue;
 				}
 				any = true;
-				if (!on.item() && unknown(u, f)) return Base.UNKNOWN;
+				if (!on.item() && unknown(u, f)) return new Checked(Base.UNKNOWN, f.item());
 			}
-			if (!on.item() && !on.loose() && !on.items().isEmpty() && !any) return Base.MISSING;
-			return Base.OK;
+			if (!on.item() && !on.loose() && !on.items().isEmpty() && !any) return Checked.MISSING;
+			return Checked.OK;
 		}
 
 		// a 2nd drill row is valued against the reforge on the one u have: glacial next to lustrous, lustrous next to glacial
@@ -228,7 +261,13 @@ public final class Owned {
 		private boolean look(On on, List<Found> pool) {
 			String slot = on.slot();
 			// cant be seen on u, a mark only
-			if (slot == null || slot.equals("deployable") || slot.equals("island")) return false;
+			if (slot == null || slot.equals("island")) return false;
+			if (slot.equals(Gear.DEPLOYABLE)) {
+				// never worn: ur inventory + the storage pages u opened. none in ur inventory = u dont have one,
+				// one in a page never opened shows as a buy till its seen
+				gear.loose(Gear.DEPLOYABLE, now).forEach((key, s) -> pool.add(new Found(s.item(), key, s.at())));
+				return !pool.isEmpty() || gear.slot(Gear.INVENTORY, now) != null;
+			}
 			if (slot.equals("accessory")) {
 				for (Gear.Seen i : gear.pageSeen(Gear.ACCESSORIES, now)) pool.add(new Found(i.item(), Gear.ACCESSORIES, i.at()));
 				// a search page or part of the bag only proves what it shows

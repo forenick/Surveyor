@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 
+import com.google.gson.JsonObject;
 import org.junit.jupiter.api.Test;
 
 import dev.skysurveyor.money.ItemPrice;
@@ -153,9 +154,9 @@ class ProgressionListTest {
 	@Test
 	void slowOnesStayInTheList() {
 		Result r = build(nothing(), id -> new ItemPrice(null, null, 1e13), cold(127));
-		assertTrue(r.list().stream().anyMatch(row -> row.valued().gain() > 0 && row.valued().payback() > ProgressionText.MAX_HOURS));
+		assertTrue(r.list().stream().anyMatch(row -> row.valued().gain() > 0 && row.valued().payback() > ProgressionList.PLAN_MAX_HOURS));
 		for (Row row : r.notWorth()) assertTrue(row.valued().gain() < 0, row.id());
-		for (ProgressionList.PlanStep s : r.plan()) assertTrue(s.row().valued().payback() <= ProgressionText.MAX_HOURS, s.row().id());
+		for (ProgressionList.PlanStep s : r.plan()) assertTrue(s.row().valued().payback() <= ProgressionList.PLAN_MAX_HOURS, s.row().id());
 	}
 
 	// a player w/ nothing: every row said "dont have" by hand
@@ -193,7 +194,49 @@ class ProgressionListTest {
 		// items go one step at a time
 		assertEquals(0, r.row("drill_base").tier());
 		assertEquals(0, r.row("scatha_pet").tier());
-		for (Row row : r.list()) assertFalse(row.name().endsWith(" reforge"), row.id());
+		// "Lustrous Drill" read as a 2nd drill (nick 12-15), the reforge says its one
+		assertEquals("Lustrous reforge", r.row("drill_lustrous").name());
+		assertEquals("Drill", r.row("drill_lustrous").where());
+	}
+
+	// a drill the file has no stats for: its rows cant be valued, the list says next to what
+	@Test
+	void anItemTheFileDoesntKnowIsNamed() {
+		// not nothing(): a mark skips the check
+		Gear gear = new Gear();
+		JsonObject data = new JsonObject();
+		// made up id, only has to be none of the files
+		data.addProperty("id", "SOME_OTHER_DRILL");
+		gear.slot(Owned.Place.SHAFT.key + ".drill", new Gear.Item("Some Other Drill", data), NOW);
+		Upgrades.Upgrade drill = ALL.get("drill_base");
+		assertEquals(Owned.Base.UNKNOWN, Owned.base(gear, drill, Owned.Place.SHAFT, NOW));
+		assertEquals("Some Other Drill", Owned.inTheWay(gear, drill, Owned.Place.SHAFT, NOW));
+		assertNull(Owned.inTheWay(new Gear(), drill, Owned.Place.SHAFT, NOW));
+		Owned owned = Owned.of(ALL, gear);
+		Map<String, Owned.Base> base = new HashMap<>();
+		Map<String, String> other = new HashMap<>();
+		for (Upgrades.Upgrade u : ALL.list()) {
+			base.put(u.id(), Owned.base(gear, u, Owned.Place.SHAFT, NOW));
+			String item = Owned.inTheWay(gear, u, Owned.Place.SHAFT, NOW);
+			if (item != null) other.put(u.id(), item);
+		}
+		Result r = ProgressionList.build(new ProgressionList.Input(ProgressionTest.midPlayer(), ALL, owned.all(Owned.Place.SHAFT, NOW),
+				owned.all(Owned.Place.TUNNELS, NOW), base, UpgradePrices.of(ALL, MILLION, UpgradePrices.Side.INSTA_BUY), id -> null, id -> null, Map.of(),
+				null, Set.of(), Gear.Trees.NONE, other));
+		assertNull(r.row("drill_base"));
+		ProgressionList.Blocked blocked = r.blocked("drill_base");
+		assertNotNull(blocked, r.leftOut().toString());
+		assertEquals("Some Other Drill", blocked.item());
+		assertEquals(blocked.row(), r.plain("drill_base"));
+	}
+
+	// the data says which gains hang on how u play (ours.json assumed)
+	@Test
+	void assumedRowsGetTheirWhy() {
+		Result r = build(nothing(), MILLION);
+		assertEquals("Assumes you keep its 200 block streak", r.row("drill_flowstate").why());
+		assertEquals("Counted from the start of the Mineshaft", ALL.get("cut_loose").assumed());
+		assertNull(ALL.get("drill_prismatic").assumed());
 	}
 
 	@Test
@@ -420,6 +463,10 @@ class ProgressionListTest {
 	@Test
 	void formats() {
 		assertEquals("2.3M", ProgressionText.two(2_300_000));
+		// was 1000k
+		assertEquals("1M", ProgressionText.two(997_000));
+		assertEquals("990k", ProgressionText.two(994_000));
+		assertEquals("1.2B", ProgressionText.two(1_234_000_000));
 		assertEquals("610k", ProgressionText.two(610_000));
 		assertEquals("7k", ProgressionText.two(7_000));
 		assertEquals("0.8k", ProgressionText.two(800));
@@ -431,7 +478,10 @@ class ProgressionListTest {
 		assertEquals("2h", ProgressionText.hours(2));
 		assertEquals("18h", ProgressionText.hours(18.2));
 		assertEquals("160h", ProgressionText.hours(158));
-		assertEquals("1,000h+", ProgressionText.hours(1200));
+		assertEquals("1,000h", ProgressionText.hours(997));
+		assertEquals("1,200h", ProgressionText.hours(1200));
+		assertEquals("5,200h", ProgressionText.hours(5234));
+		assertEquals("120,000h", ProgressionText.hours(123_456));
 		assertEquals("8.3M", ProgressionText.each(8_300_000));
 		assertEquals("59k", ProgressionText.each(59_000));
 		assertEquals("§a+1.3M", ProgressionText.gain(1_300_000));

@@ -29,9 +29,16 @@ public final class ProgressionList {
 	// names: item id -> name, rarities: item id -> COMMON .. DIVINE, owned: upgrade id -> item id seen there
 	// goal null = none, its row shows the goal's tier. running = effects/Consumable ids the timers run now
 	// trees = hotm trees per place for the powder list, NONE = menu never read
+	// other: upgrade id -> ur item the file has no stats for, for the UNKNOWN ones
 	public record Input(Valued.Player player, Upgrades all, Map<String, Owned.Answer> shaft, Map<String, Owned.Answer> tunnels,
 			Map<String, Owned.Base> base, UpgradePrices prices, Function<String, String> names, Function<String, String> rarities,
-			Map<String, String> owned, Goal goal, Set<String> running, Gear.Trees trees) {
+			Map<String, String> owned, Goal goal, Set<String> running, Gear.Trees trees, Map<String, String> other) {
+		public Input(Valued.Player player, Upgrades all, Map<String, Owned.Answer> shaft, Map<String, Owned.Answer> tunnels,
+				Map<String, Owned.Base> base, UpgradePrices prices, Function<String, String> names, Function<String, String> rarities,
+				Map<String, String> owned, Goal goal, Set<String> running, Gear.Trees trees) {
+			this(player, all, shaft, tunnels, base, prices, names, rarities, owned, goal, running, trees, Map.of());
+		}
+
 		public Input(Valued.Player player, Upgrades all, Map<String, Owned.Answer> shaft, Map<String, Owned.Answer> tunnels,
 				Map<String, Owned.Base> base, UpgradePrices prices, Function<String, String> names, Function<String, String> rarities,
 				Map<String, String> owned, Goal goal, Set<String> running) {
@@ -110,6 +117,10 @@ public final class ProgressionList {
 		}
 	}
 
+	// a row that cant be valued: item = whats there instead, the file has no stats for it
+	public record Blocked(Plain row, String item) {
+	}
+
 	// key = the chip, stats = what it holds, point = 1 point of the first adds, coins/h
 	public record Chip(String key, String name, List<String> stats, double point) {
 	}
@@ -122,11 +133,11 @@ public final class ProgressionList {
 	public record PlanStep(Row row, double then, double spent) {
 	}
 
-	// leftOut = upgrade ids w/ something there the file has no stats for
+	// leftOut = upgrades w/ something there the file has no stats for
 	// plan = the buy order (rework design s3), best per coin first, each on top of the ones b4
 	// uses = consumables, the most net / h first. perks = hotm, the most per 1M powder first. perksSeen = the menu was read
 	public record Result(double now, List<Row> list, List<Row> notWorth, List<Row> noPrice, List<Plain> notSeen, List<Plain> owned,
-			List<Chip> chips, List<String> leftOut, boolean prices, List<UseRow> uses, List<PowderList.PerkRow> perks, boolean perksSeen,
+			List<Chip> chips, List<Blocked> leftOut, boolean prices, List<UseRow> uses, List<PowderList.PerkRow> perks, boolean perksSeen,
 			List<PlanStep> plan) {
 		public static final Result EMPTY = new Result(0, List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), false, List.of(),
 				List.of(), true, List.of());
@@ -161,6 +172,14 @@ public final class ProgressionList {
 					if (p.id().equals(id)) return p;
 				}
 			}
+			Blocked b = blocked(id);
+			return b == null ? null : b.row();
+		}
+
+		public Blocked blocked(String id) {
+			for (Blocked b : leftOut) {
+				if (b.row().id().equals(id)) return b;
+			}
 			return null;
 		}
 	}
@@ -176,6 +195,8 @@ public final class ProgressionList {
 	static final int PLAN_STEPS = 10;
 	// levels of a ladder count as looks, not steps
 	static final int PLAN_LOOKS = 60;
+	// display choice: a buy that takes longer to pay back is in the list, never in the order (nick 12-15)
+	static final double PLAN_MAX_HOURS = 1000;
 
 	// a row that can be valued: has a place, its item is there. pin = the goals tier, -1 = none
 	private record Eligible(Upgrade u, boolean marked, int pin) {
@@ -209,9 +230,8 @@ public final class ProgressionList {
 			return price == null ? 0 : price <= 0 ? Double.MAX_VALUE : gain / price;
 		}
 
-		// past the "1,000h+" text = not worth it (display choice)
 		boolean tooLong() {
-			return price != null && gain > 0 && price / gain > ProgressionText.MAX_HOURS;
+			return price != null && gain > 0 && price / gain > PLAN_MAX_HOURS;
 		}
 	}
 
@@ -221,7 +241,7 @@ public final class ProgressionList {
 		List<Row> noPrice = new ArrayList<>();
 		List<Plain> notSeen = new ArrayList<>();
 		List<Plain> owned = new ArrayList<>();
-		List<String> leftOut = new ArrayList<>();
+		List<Blocked> leftOut = new ArrayList<>();
 		List<Eligible> eligible = new ArrayList<>();
 		for (Upgrade u : in.all().list()) {
 			Owned.Answer a = answer(in.shaft(), u.id());
@@ -237,7 +257,7 @@ public final class ProgressionList {
 				Owned.Base base = in.base().getOrDefault(u.id(), Owned.Base.OK);
 				if (base == Owned.Base.MISSING) continue;
 				if (base == Owned.Base.UNKNOWN) {
-					leftOut.add(u.id());
+					leftOut.add(new Blocked(plain(u, -1, in, false), in.other().get(u.id())));
 					continue;
 				}
 			}
@@ -702,6 +722,7 @@ public final class ProgressionList {
 	static String why(Upgrade u, Map<String, Double> step, Rules.State rules) {
 		if (u.source().equals("GUESS") || u.source().equals("MEMORY")) return "Rests on a guessed number";
 		if (u.swap()) return "Assumes you swap drills";
+		if (u.assumed() != null) return u.assumed();
 		if (!u.partly().isEmpty()) return "Some of its stats aren't counted";
 		if (Rules.guessed(step, rules)) return "Cold Resistance worked back from your Freeze after";
 		return why(Rules.expand(step, rules));
@@ -759,17 +780,13 @@ public final class ProgressionList {
 		String seen = in.owned().get(u.id());
 		String icon = tier >= 0 && seen != null ? seen : icon(u, shown);
 		// wisp: "Deployable" is the group, say the item
-		String name = tier >= 0 ? name(u.tiers().get(tier)) : u.name().equals(u.group()) ? name(u.tiers().get(shown)) : name(u.name());
+		String name = tier >= 0 ? name(u.tiers().get(tier)) : u.name().equals(u.group()) ? name(u.tiers().get(shown)) : u.name();
 		return new Plain(u, tier, name, where(u, name), icon, iconName(in.names(), icon, name), marked);
 	}
 
-	// "Jaded reforge" reads as Jaded (mockup v2)
+	// "Lustrous reforge" stays whole: "Lustrous Drill" read as a 2nd drill (nick 12-15)
 	public static String name(Tier tier) {
-		return name(tier.name());
-	}
-
-	static String name(String name) {
-		return name.endsWith(" reforge") ? name.substring(0, name.length() - " reforge".length()) : name;
+		return tier.name();
 	}
 
 	// where it goes: Drill, Divan's Helmet, Necklace
@@ -853,6 +870,8 @@ public final class ProgressionList {
 
 	// "Divan's Helmet Helmet", wisp "Deployable Deployable": said once
 	static String where(Upgrade u, String name) {
+		// "2nd Divan's Drill with Lustrous Reforge" names its drill
+		if (u.on().second()) return "";
 		String where = where(u);
 		return name.toLowerCase(java.util.Locale.ROOT).endsWith(where.toLowerCase(java.util.Locale.ROOT)) ? "" : where;
 	}

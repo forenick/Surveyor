@@ -232,13 +232,15 @@ class MenuScanTest {
 
 	// drills
 
-	// ender chest page 2 w/ his drill, log 2026-12-10_20-12-04, uuids out
+	// ender chest page 2 w/ his drill + his wisp, log 2026-12-10_20-12-04, uuids out
 	@Test
 	void drillInStorageCounts() {
 		Gear gear = new Gear();
 		JsonObject chest = OwnedTest.screen("Ender Chest (2/9)", "2026-12-10");
-		assertEquals(List.of("drill.Ender Chest (2/9).DIVAN_DRILL"), OwnedTest.feed(gear, chest, NOW));
+		assertEquals(List.of("drill.Ender Chest (2/9).DIVAN_DRILL", "deployable.Ender Chest (2/9).WILL_O_WISP"), OwnedTest.feed(gear, chest, NOW));
 		Owned owned = Owned.of(Upgrades.defaults(), gear);
+		// the wisp was "not seen yet" in that chest (nick 12-15)
+		assertEquals(State.HAS, owned.answer("wisp", Place.SHAFT, NOW).state());
 		for (Place p : Place.values()) {
 			Owned.Answer engine = owned.answer("drill_engine", p, NOW);
 			assertEquals("drill.Ender Chest (2/9).DIVAN_DRILL", engine.from(), p.name());
@@ -278,7 +280,7 @@ class MenuScanTest {
 		JsonObject chest = OwnedTest.screen("Ender Chest (2/9)", "2026-12-10");
 		List<GearText.Slot> inv = new ArrayList<>();
 		for (var e : chest.getAsJsonArray("slots")) inv.add(OwnedTest.slot(e.getAsJsonObject(), -1));
-		assertEquals(List.of("drill.inventory.DIVAN_DRILL"), TEXT.inventory(gear, inv, NOW));
+		assertEquals(List.of("drill.inventory.DIVAN_DRILL", "deployable.inventory.WILL_O_WISP", "inventory"), TEXT.inventory(gear, inv, NOW));
 		// the same again only moves the time
 		assertTrue(TEXT.inventory(gear, inv, NOW + 1000).isEmpty());
 		assertEquals(NOW + 1000, gear.drills(NOW + 1000).get("drill.inventory.DIVAN_DRILL").at());
@@ -297,7 +299,7 @@ class MenuScanTest {
 		assertEquals(List.of("drill.inventory.DIVAN_DRILL"), List.copyOf(gear.drills(NOW + 1000).keySet()));
 		// sold: the next read w/o it drops it
 		GearText.Slot other = inv.stream().filter(s -> s.custom() == null || !s.custom().has("id") || !TEXT.drill(s)).findFirst().orElseThrow();
-		assertEquals(List.of("drill.inventory.DIVAN_DRILL"), TEXT.inventory(gear, List.of(other), NOW + 2000));
+		assertEquals(List.of("drill.inventory.DIVAN_DRILL", "deployable.inventory.WILL_O_WISP"), TEXT.inventory(gear, List.of(other), NOW + 2000));
 		assertTrue(gear.drills(NOW + 2000).isEmpty());
 		assertEquals(State.NOT_SEEN, Owned.of(Upgrades.defaults(), gear).answer("drill_blue_cheese", Place.SHAFT, NOW + 2000).state());
 		// put back in the chest, then the page shows it gone

@@ -130,7 +130,7 @@ public final class ProgressionRows {
 
 	public record Snapshot(YourNumbers numbers, TunnelNumbers tunnel, String ability, Map<String, Double> gems, Upgrades all, Map<String, Owned.Answer> shaft,
 			Map<String, Owned.Answer> tunnels, Map<String, Owned.Base> base, Map<String, String> owned, PriceBook book, UpgradePrices.Side side,
-			Map<String, String> names, Map<String, String> tiers, Goal goal, Set<String> running, Gear.Trees trees) {
+			Map<String, String> names, Map<String, String> tiers, Goal goal, Set<String> running, Gear.Trees trees, Map<String, String> other) {
 	}
 
 	// effects/Consumable ids w/ time left
@@ -151,8 +151,11 @@ public final class ProgressionRows {
 		Map<String, Owned.Answer> tunnels = owned.all(Owned.Place.TUNNELS, now);
 		Map<String, Owned.Base> base = new HashMap<>();
 		Map<String, String> seen = new HashMap<>();
+		Map<String, String> other = new HashMap<>();
 		for (Upgrades.Upgrade u : all.list()) {
 			base.put(u.id(), Owned.base(gear, u, Owned.Place.SHAFT, now));
+			String item = Owned.inTheWay(gear, u, Owned.Place.SHAFT, now);
+			if (item != null) other.put(u.id(), item);
 			// ur real item for the icon, when the answer names a slot
 			Owned.Answer a = shaft.get(u.id());
 			if (a == null || a.state() != Owned.State.HAS || !u.on().item() || a.from() == null) continue;
@@ -161,7 +164,7 @@ public final class ProgressionRows {
 		}
 		return new Snapshot(numbers, tunnel, ability, gems, all, shaft, tunnels, base, seen, book,
 				side == MoneySettings.UpgradePrice.BUY_ORDER ? UpgradePrices.Side.BUY_ORDER : UpgradePrices.Side.INSTA_BUY, Map.copyOf(names), tiers, goal, running,
-				gear.trees(now));
+				gear.trees(now), Map.copyOf(other));
 	}
 
 	// worker
@@ -177,7 +180,7 @@ public final class ProgressionRows {
 		// first name wins, bundled ones are in too
 		s.names().forEach((name, id) -> byId.putIfAbsent(id, name));
 		ProgressionList.Input in = new ProgressionList.Input(player, s.all(), s.shaft(), s.tunnels(), s.base(), prices, byId::get, s.tiers()::get,
-				s.owned(), s.goal(), s.running(), s.trees());
+				s.owned(), s.goal(), s.running(), s.trees(), s.other());
 		return ProgressionList.build(in);
 	}
 

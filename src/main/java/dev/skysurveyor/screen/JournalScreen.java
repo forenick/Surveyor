@@ -672,7 +672,6 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			footer.padding(Insets.of(2, 2, BAR_PADDING, BAR_PADDING));
 		}
 		footerLines.forEach(line -> footer.child(label(line)));
-		if (!viewing && tab == Tab.PROGRESSION) progression.footerRight(footer);
 		archiveFooter(footer);
 		root.child(footer);
 		if (!viewing && tab == Tab.STATS) pbs.buildBuilder(root);
