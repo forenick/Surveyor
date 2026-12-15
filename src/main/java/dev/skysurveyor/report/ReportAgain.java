@@ -24,10 +24,13 @@ import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.ItemIds;
 import dev.skysurveyor.money.ItemPrice;
 import dev.skysurveyor.money.PriceRules;
+import dev.skysurveyor.money.Sale;
+import dev.skysurveyor.money.Sales;
 import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.money.Spend;
 import dev.skysurveyor.money.Valuation;
 import dev.skysurveyor.settings.LiveSettings;
+import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.settings.Settings;
 
 // the reader's side: a reports data parts worked out w/ our code, against what the player saw
@@ -52,7 +55,11 @@ public final class ReportAgain {
 			if (!report.parts().containsKey(part)) missing.add(part);
 		}
 		if (!missing.isEmpty()) return new Result(null, null, null, List.of(), List.of(), missing);
-		Settings settings = LiveSettings.fromJson(JsonParser.parseString(report.parts().get("config")).getAsJsonObject());
+		Settings read = LiveSettings.fromJson(JsonParser.parseString(report.parts().get("config")).getAsJsonObject());
+		JsonObject shown = JsonParser.parseString(report.parts().get("view")).getAsJsonObject();
+		// no rareAvg = as dropped, or a report from before 0.32
+		Settings settings = shown.getAsJsonObject("session").has("rareAvg") ? read
+				: read.withMoney(read.money().withRareDrops(MoneySettings.RareDrops.AS_DROPPED));
 		List<JournalEntry> entries = lines(report.parts().get("session"), JournalEntry.class);
 		List<MiningEntry> mining = lines(report.parts().getOrDefault("mining", ""), MiningEntry.class);
 		List<BreakEntry> breaks = lines(report.parts().getOrDefault("breaks", ""), BreakEntry.class);
@@ -60,10 +67,11 @@ public final class ReportAgain {
 		Valuation valuation = saved.valuation();
 		// no part = none used, or a report from before 0.30.0
 		List<ConsumableUse> consumables = lines(report.parts().getOrDefault("consumables", ""), ConsumableUse.class);
-		Spend spend = Spend.of(consumables, settings.money(), valuation.today());
+		// no part = none sold, or a report from before 0.32
+		List<Sale> sales = lines(report.parts().getOrDefault("sales", ""), Sale.class);
+		Spend spend = Spend.of(consumables, settings.money(), valuation.today()).withSales(Sales.of(sales, settings.money()));
 		// their own break after, missing in reports b4 0.30.0-alpha.5 = default
 		List<SessionSummary> sessions = JournalStats.sessions(entries, mining, breaks, settings.journal().tracking().breakMillis());
-		JsonObject shown = JsonParser.parseString(report.parts().get("view")).getAsJsonObject();
 		long id = shown.getAsJsonObject("session").get("id").getAsLong();
 		SessionSummary session = sessions.stream().filter(s -> s.id() == id).findFirst().orElse(null);
 		if (session == null) return new Result(settings, null, null, List.of("no session in the data"), List.of(), missing);

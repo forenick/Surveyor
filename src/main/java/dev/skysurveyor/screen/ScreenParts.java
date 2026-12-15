@@ -27,6 +27,8 @@ import dev.skysurveyor.util.Guard;
 
 public final class ScreenParts {
 	public static final Surface PANEL = Surface.flat(0xE8141414).and(Surface.outline(0x30FFFFFF));
+	// over other things, boxes bled through
+	public static final Surface OPAQUE_PANEL = Surface.flat(0xFF141414).and(Surface.outline(0x30FFFFFF));
 	// tooltip frame sticks out ~3px i think
 	public static final int TIP_MARGIN = 5;
 	// owos dont stay on screen

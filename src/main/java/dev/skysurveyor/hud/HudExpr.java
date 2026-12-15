@@ -11,6 +11,7 @@ import java.util.stream.Stream;
 
 import dev.skysurveyor.hud.HudValue.Kind;
 import dev.skysurveyor.hud.HudValue.Range;
+import dev.skysurveyor.skills.SkillLevels;
 
 // times count in secs
 public final class HudExpr {
@@ -465,7 +466,7 @@ public final class HudExpr {
 		boolean waiting = o == null && HudBoxText.rate(value, v.range());
 		Type type = type(value.kind());
 		if (type == Type.TEXT) return new Result(null, type, "", v.format(), waiting, o == null ? null : o.toString(), null);
-		Double number = o instanceof Number n ? n.doubleValue() : null;
+		Double number = o instanceof Number n ? n.doubleValue() : o instanceof SkillLevels.Level l ? (double) l.level() : null;
 		if (number != null && type == Type.TIME) number /= 1000;
 		Result r = new Result(number, type, unit, null, waiting, null, null);
 		return v.format() == null ? r : format(r, v.format());
@@ -479,6 +480,8 @@ public final class HudExpr {
 			case COLD -> Type.COLD;
 			case COINS -> Type.COINS;
 			case TEXT -> Type.TEXT;
+			// the level, progress is text only
+			case LEVEL -> Type.INTEGER;
 		};
 	}
 

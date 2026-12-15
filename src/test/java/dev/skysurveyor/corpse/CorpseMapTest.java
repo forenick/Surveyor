@@ -59,6 +59,19 @@ class CorpseMapTest {
 	}
 
 	@Test
+	void provenSpotTakesTheOnlyKindLeft() {
+		Shaft shaft = enter("JASP_1");
+		tracker.onTabList(0, List.of("§b§lFrozen Corpses:", "§r §9Lapis§f: §a§lLOOTED", "§r §6Umber§f: §c§lNOT LOOTED",
+				"§r §6Umber§f: §c§lNOT LOOTED", ""));
+		CorpseMap.Box box = map.boxes(shaft, FIXED, List.of(A)).getFirst();
+		assertEquals(new CorpseMap.Box(A, CorpseType.UMBER, CorpseType.UMBER.argb() & 0xFFFFFF), box);
+		assertEquals("Umber 3m", CorpseMap.label(box, 3.2));
+		// tab list not caught up yet
+		tracker.onTabList(1, List.of("§b§lFrozen Corpses:", "§r §9Lapis§f: §c§lNOT LOOTED", "§r §6Umber§f: §c§lNOT LOOTED", ""));
+		assertEquals(new CorpseMap.Box(A, null, -1), map.boxes(shaft, FIXED, List.of(A)).getFirst());
+	}
+
+	@Test
 	void seenCorpseGetsABoxWithoutPings() {
 		Shaft shaft = enter("JASP_1");
 		tracker.onTabList(0, THREE);
@@ -95,6 +108,54 @@ class CorpseMapTest {
 		assertEquals(List.of(new CorpseMap.Box(A, null, -1)), map.boxes(second, FIXED, List.of(A)));
 		assertEquals(FIXED, map.candidates(second, FIXED));
 		assertTrue(map.boxes(null, FIXED, List.of(A)).isEmpty());
+	}
+
+	@Test
+	void crystalSpotsAllProvenByCount() {
+		List<Spot> crystal = CorpseSpots.defaults().get("PERI_C");
+		Shaft shaft = enter("PERI_C");
+		assertTrue(map.counted(shaft, crystal, true, Set.of()).isEmpty(), "no tab list yet");
+		// log 2026-12-10_16-12-07: 3 corpses on the 3 crystal spots
+		tracker.onTabList(0, THREE);
+		assertEquals(crystal, map.counted(shaft, crystal, true, Set.of()));
+		assertTrue(map.counted(enter("PERI_C"), crystal, false, Set.of()).isEmpty(), "not on a list that may miss spots");
+	}
+
+	@Test
+	void countAfterAPingRulesOneOut() {
+		Shaft shaft = enter("JASP_1");
+		tracker.onTabList(0, List.of("§b§lFrozen Corpses:", "§r §9Lapis§f: §c§lNOT LOOTED", "§r §7Tungsten§f: §c§lNOT LOOTED",
+				"§r §6Umber§f: §c§lNOT LOOTED", "§r §6Umber§f: §c§lNOT LOOTED", ""));
+		assertTrue(map.counted(shaft, FIXED, true, Set.of()).isEmpty(), "5 spots, 4 corpses");
+		Spot empty = FIXED.get(4);
+		List<Spot> four = FIXED.subList(0, 4);
+		assertEquals(four, map.counted(shaft, FIXED, true, Set.of(empty)));
+		// tab list lags the loot: 3 spots, still 4 unlooted. proven ones stay
+		map.onLoot(shaft, FIXED, A.x(), A.y(), A.z());
+		assertEquals(FIXED.subList(1, 4), map.counted(shaft, FIXED, true, Set.of(empty)));
+	}
+
+	@Test
+	void aLootTheTabListDoesntShowYetProvesNothing() {
+		Shaft shaft = enter("JASP_1");
+		tracker.onTabList(0, List.of("§b§lFrozen Corpses:", "§r §9Lapis§f: §c§lNOT LOOTED", "§r §7Tungsten§f: §c§lNOT LOOTED",
+				"§r §6Umber§f: §c§lNOT LOOTED", "§r §6Umber§f: §c§lNOT LOOTED", ""));
+		// 4 spots left, 3 corpses. the list still says 4
+		map.onLoot(shaft, FIXED, A.x(), A.y(), A.z());
+		assertTrue(map.counted(shaft, FIXED, true, Set.of()).isEmpty());
+		tracker.onTabList(3_000, List.of("§b§lFrozen Corpses:", "§r §9Lapis§f: §a§lLOOTED", "§r §7Tungsten§f: §c§lNOT LOOTED",
+				"§r §6Umber§f: §c§lNOT LOOTED", "§r §6Umber§f: §c§lNOT LOOTED", ""));
+		assertTrue(map.counted(shaft, FIXED, true, Set.of()).isEmpty());
+		Spot empty = FIXED.get(4);
+		assertEquals(FIXED.subList(1, 4), map.counted(shaft, FIXED, true, Set.of(empty)), "counted once, not twice");
+	}
+
+	@Test
+	void noCountOnceACorpseIsOffTheList() {
+		Shaft shaft = enter("JASP_1");
+		tracker.onTabList(0, THREE);
+		map.onSeen(shaft, FIXED, 5, CorpseType.UMBER, -1, 0, 0, 0);
+		assertTrue(map.counted(shaft, FIXED, true, Set.of(FIXED.get(3), FIXED.get(4))).isEmpty());
 	}
 
 	@Test

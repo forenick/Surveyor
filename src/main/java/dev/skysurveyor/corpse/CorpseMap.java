@@ -3,6 +3,7 @@ package dev.skysurveyor.corpse;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -28,9 +29,13 @@ public final class CorpseMap {
 
 	private Shaft shaft;
 	private final List<Spot> looted = new ArrayList<>();
+	// at least this many, the tab list says so ~3 s after a loot
+	private int lootedCount;
 	// spot (or the stand itself off the data) -> the stand u saw there, in real line of sight only
 	private final Map<Spot, Box> seen = new LinkedHashMap<>();
 	private final Set<Integer> seenIds = new HashSet<>();
+	// proven by count, kept so the tab list lag after a loot cant flicker them
+	private final Set<Spot> counted = new LinkedHashSet<>();
 
 	// spots the pings may point to: not looted, not all done
 	public List<Spot> candidates(Shaft shaft, List<Spot> fixed) {
@@ -43,6 +48,7 @@ public final class CorpseMap {
 	public void onLoot(Shaft shaft, List<Spot> fixed, double x, double y, double z) {
 		forShaft(shaft);
 		if (shaft == null) return;
+		lootedCount = Math.max(lootedCount, tabLooted(shaft)) + 1;
 		List<Spot> all = new ArrayList<>(fixed);
 		all.addAll(seen.keySet());
 		Spot spot = nearest(all, x, y, z, LOOT_REACH);
@@ -62,6 +68,19 @@ public final class CorpseMap {
 		return seenIds.contains(id);
 	}
 
+	// as many spots left as corpses: every one holds a corpse (nick 12-10). only on a complete list,
+	// and not once a corpse turned up off the list
+	public List<Spot> counted(Shaft shaft, List<Spot> fixed, boolean complete, Set<Spot> ruledOut) {
+		forShaft(shaft);
+		if (shaft == null || shaft.id() == null || !complete || allLooted(shaft.corpses())) return List.of();
+		// a stale tab list would prove one spot too many
+		int unlooted = shaft.corpses().size() - Math.max(lootedCount, tabLooted(shaft));
+		boolean offList = seen.keySet().stream().anyMatch(spot -> !fixed.contains(spot));
+		List<Spot> open = fixed.stream().filter(spot -> !looted.contains(spot) && !ruledOut.contains(spot)).toList();
+		if (unlooted > 0 && !offList && open.size() == unlooted) counted.addAll(open);
+		return counted.stream().filter(spot -> !looted.contains(spot) && !ruledOut.contains(spot)).toList();
+	}
+
 	// corpses u saw + spots the pings proved, looted ones out
 	public List<Box> boxes(Shaft shaft, List<Spot> fixed, List<Spot> confirmed) {
 		forShaft(shaft);
@@ -70,10 +89,23 @@ public final class CorpseMap {
 		seen.forEach((spot, box) -> {
 			if (!looted.contains(spot)) out.add(box);
 		});
+		CorpseType only = onlyKindLeft(shaft.corpses());
 		for (Spot spot : confirmed) {
-			if (!looted.contains(spot) && !seen.containsKey(spot)) out.add(new Box(spot, null, -1));
+			if (!looted.contains(spot) && !seen.containsKey(spot)) out.add(new Box(spot, only, only == null ? -1 : only.argb() & 0xFFFFFF));
 		}
 		return out;
+	}
+
+	// tab list says every unlooted one is f.e. umber, so a proven spot is too. lags a loot by 3 s: 2 kinds, null
+	static CorpseType onlyKindLeft(List<Corpse> corpses) {
+		CorpseType only = null;
+		for (Corpse corpse : corpses) {
+			if (corpse.looted()) continue;
+			CorpseType type = CorpseType.of(corpse.type());
+			if (type == null || only != null && only != type) return null;
+			only = type;
+		}
+		return only;
 	}
 
 	// spots one can still be on, none once every corpse is found
@@ -89,6 +121,10 @@ public final class CorpseMap {
 	}
 
 	// empty = no tab list yet
+	private static int tabLooted(Shaft shaft) {
+		return (int) shaft.corpses().stream().filter(Corpse::looted).count();
+	}
+
 	static boolean allLooted(List<Corpse> corpses) {
 		return !corpses.isEmpty() && corpses.stream().allMatch(Corpse::looted);
 	}
@@ -135,7 +171,9 @@ public final class CorpseMap {
 		if (shaft == this.shaft) return;
 		this.shaft = shaft;
 		looted.clear();
+		lootedCount = 0;
 		seen.clear();
 		seenIds.clear();
+		counted.clear();
 	}
 }

@@ -113,6 +113,19 @@ Saves every shaft automatically:
 <tr>
 <td colspan="2" valign="top">
 
+<h3>Progression <code>/sv</code> → Progression</h3>
+
+- mining upgrades you don't have: what each adds / h, its price and when it pays back
+- what to buy next, each buy valued on top of the ones before it
+- consumables and HOTM powder by what they add / h
+- reads your gear, pets, HOTM and attributes from the menus you open
+- set an upgrade as your goal, with the coins left and time left on the HUD
+
+</td>
+</tr>
+<tr>
+<td colspan="2" valign="top">
+
 <h3><img src="docs/icons/settings.png" height="16" alt=""> HUD <code>/sv</code> → Edit HUD</h3>
 
 - default boxes: session, session profit, spawn timer and current shaft
@@ -121,6 +134,7 @@ Saves every shaft automatically:
 - colour rules, f.e. spawn timer red above your avg
 - snapping, boxes that stick to each other, presets, undo and redo
 - custom text with `&` colour codes and `{tags}`
+- shaft cooldown, portal despawn countdown, Mining XP and your Mining level past 60
 - alerts with your own sounds: pickaxe ability ready, Hold your boost, pity stuck, effects and Will-o'-wisp running out
 - Christmas look in December: snow or garland, a snowman and falling snow
 
@@ -163,7 +177,7 @@ Coming from the older private mod ShaftJournal? Remove the old jar. Your data an
 | `/sv session new` | starts a new session |
 | `/sv session pause` | pauses your session |
 | `/sv calc` | quick calculator, for sums with your HUD values |
-| `/sv report` | makes a bug report |
+| `/sv bug` or `/sv report` | makes a bug report |
 
 The journal and the quick calculator can also get a hotkey in Controls, under Surveyor.
 
@@ -186,9 +200,9 @@ Surveyor keeps a week of game logs of your mining (50 MB at most) for bug report
 leaves your PC unless you send it. You can turn it off in Settings, Bug reports.
 
 ### Bugs and ideas
-For a bug, make a report in game: `/sv report`, or Settings, Bug reports, Make a report. Pick what it's about, add a
-line if you like and press Copy report. Paste it in a [bug report](../../issues/new/choose) or a Discord DM to
-@forenick. You see everything before it's copied, and names are masked.
+For a bug, make a report in game: `/sv bug`, or Settings, Bug reports, Make a report. Pick what it's about, add a
+line if you like and press Save report. A folder opens with the file: send it in a [bug report](../../issues/new/choose)
+or a Discord DM to @forenick. You see everything before it's saved, and names are masked.
 
 Settings, Bug reports also checks the usual setup problems for you (tab list widgets, Sacks messages, prices).
 

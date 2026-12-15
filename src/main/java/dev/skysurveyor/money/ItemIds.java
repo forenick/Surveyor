@@ -1,7 +1,9 @@
 package dev.skysurveyor.money;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
@@ -39,6 +41,11 @@ public final class ItemIds {
 
 	private static final String[] ROMAN = {"I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"};
 
+	// past X just the number
+	public static String roman(int n) {
+		return n >= 1 && n <= ROMAN.length ? ROMAN[n - 1] : Integer.toString(n);
+	}
+
 	// corpse loot says "Enchanted Book (Ice Cold I)", bz id ENCHANTMENT_ICE_COLD_1
 	static String book(String name) {
 		Matcher m = TextPatterns.defaults().match("loot.book", name);
@@ -64,13 +71,9 @@ public final class ItemIds {
 
 	// no rarity = common, left out
 	public static Map<String, String> parseTiers(JsonObject json) {
-		Map<String, String> tiers = new HashMap<>();
-		for (JsonElement element : json.getAsJsonArray("items")) {
-			JsonObject item = element.getAsJsonObject();
-			if (item.has("id") && item.has("tier")) tiers.put(item.get("id").getAsString(), item.get("tier").getAsString());
-		}
-		return tiers;
+		return texts(json, "tier");
 	}
+
 
 	public static Map<String, Double> parseNpcPrices(JsonObject json) {
 		Map<String, Double> prices = new HashMap<>();
@@ -81,5 +84,37 @@ public final class ItemIds {
 			if (price > 0) prices.put(item.get("id").getAsString(), price);
 		}
 		return prices;
+	}
+
+	// hypixel_skyblock:item/.. needs their pack, minecraft:.. always loads
+	public static Map<String, String> parseModels(JsonObject json) {
+		return texts(json, "item_model");
+	}
+
+
+	// id -> that key, items w/o it left out
+	private static Map<String, String> texts(JsonObject json, String key) {
+		Map<String, String> out = new HashMap<>();
+		for (JsonElement element : json.getAsJsonArray("items")) {
+			JsonObject item = element.getAsJsonObject();
+			if (item.has("id") && item.has(key)) out.put(item.get("id").getAsString(), item.get(key).getAsString());
+		}
+		return out;
+	}
+
+	// head textures, 3 MB for all so only the ones asked for. value, then signature or null
+	public static Map<String, List<String>> parseSkins(JsonObject json, Set<String> keep) {
+		Map<String, List<String>> skins = new HashMap<>();
+		for (JsonElement element : json.getAsJsonArray("items")) {
+			JsonObject item = element.getAsJsonObject();
+			if (!item.has("id") || !item.has("skin") || !keep.contains(item.get("id").getAsString())) continue;
+			JsonObject skin = item.getAsJsonObject("skin");
+			if (!skin.has("value")) continue;
+			List<String> parts = new ArrayList<>();
+			parts.add(skin.get("value").getAsString());
+			if (skin.has("signature")) parts.add(skin.get("signature").getAsString());
+			skins.put(item.get("id").getAsString(), List.copyOf(parts));
+		}
+		return skins;
 	}
 }

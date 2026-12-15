@@ -35,4 +35,17 @@ class CorpseSpotsTest {
 		assertEquals(List.of(new CorpseSpots.Spot(-1.5, 2, 3.5)), spots.get("AMET_C"));
 		assertTrue(spots.get("JADE_1").isEmpty());
 	}
+
+	@Test
+	void completeLayouts() {
+		CorpseSpots spots = new CorpseSpots(List.of("TOPA_1 = 4 5 6", "*_C = 1 2 3", "complete = TOPA_1, *_C"));
+		assertTrue(spots.complete("TOPA_1"));
+		assertTrue(spots.complete("PERI_C"), "crystal map");
+		assertFalse(spots.complete("JADE_1"));
+		assertFalse(spots.complete(null));
+		// thin layouts stay off (3 or 4 visits, a spot seen once)
+		assertFalse(CorpseSpots.defaults().complete("RUBY_1"));
+		assertFalse(CorpseSpots.defaults().complete("JASP_1"));
+		assertTrue(CorpseSpots.defaults().complete("TOPA_1"));
+	}
 }

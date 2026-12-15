@@ -64,7 +64,7 @@ final class PortalPreview {
 		small(graphics, font, STAND, mid, nameY);
 		small(graphics, font, CLICK, mid, nameY + Math.round((font.lineHeight + 1) * STAND_SCALE));
 		if (s.label()) {
-			String text = PortalLabel.text(s.labelText(), DISTANCE, "You", 3_000);
+			String text = PortalLabel.text(s.labelText(), DISTANCE, "You", 3_000, 27_000L, 12_000L);
 			float scale = s.labelSize().scale;
 			int tw = font.width(text);
 			float labelBottom = nameY - 2;

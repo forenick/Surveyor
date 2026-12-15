@@ -56,7 +56,9 @@ import dev.skysurveyor.screen.ModScreen;
 import dev.skysurveyor.screen.PackButton;
 import dev.skysurveyor.screen.ScreenParts;
 import dev.skysurveyor.screen.Switch;
+import dev.skysurveyor.settings.EntryTitleSettings;
 import dev.skysurveyor.settings.SummarySettings;
+import dev.skysurveyor.settings.TitleSettings;
 import dev.skysurveyor.util.Guard;
 
 import static dev.skysurveyor.hud.EditorParts.BUTTON;
@@ -151,6 +153,14 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private int measuredLook;
 	// one instance till moved, drawn is by identity
 	private Box defaultToast;
+	// same for the titles, into the layout once moved
+	private Box defaultAlerts;
+	private Box defaultEntryTitle;
+	// title examples, redone when settings change
+	private TitleSettings alertExampleFor;
+	private EntryTitle.Text alertExample;
+	private EntryTitleSettings entryExampleFor;
+	private EntryTitle.Text entryExample;
 	private FlowLayout root;
 	private FlowLayout toolbar;
 	private FlowLayout toolbarTitle;
@@ -330,6 +340,10 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		HudRenderer.Bounds hintBlock = selected == null && !help.isOpen() ? hintSpot(hintLines, hiddenLine, placed, tags) : null;
 		// before boxes, so it never covers one
 		if (hintBlock != null) drawHintBackdrop(graphics, hintBlock);
+		// under the boxes, picked one on top like a box
+		for (Box title : titleBoxes()) {
+			if (title != selected) drawTitleSpot(graphics, title);
+		}
 		List<HudLook.Drawn> looked = new ArrayList<>();
 		for (Box box : order) {
 			if (measured(box).looked()) looked.add(HudRenderer.drawn(box, measured(box), placed.get(box)));
@@ -352,6 +366,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			graphics.outline(bounds.x() - 1, bounds.y() - 1, bounds.width() + 2, bounds.height() + 2,
 					box == selected ? OUTLINE_SELECTED : OUTLINE);
 		}
+		if (selected != null && titleBoxes().contains(selected)) drawTitleSpot(graphics, selected);
 		Box toast = toastBox();
 		if (toast != null) {
 			ToastText example = ToastText.example();
@@ -467,6 +482,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		List<HudRenderer.Bounds> blocked = new ArrayList<>(placed.values());
 		Box toast = toastBox();
 		if (toast != null) blocked.add(ToastRenderer.bounds(font, ToastText.example(), toastStyle(), toast, width, height));
+		for (Box title : titleBoxes()) blocked.add(titleBounds(title));
 		if (toolbar.width() > 0) blocked.add(new HudRenderer.Bounds(toolbar.x(), toolbar.y(), toolbar.width(), toolbar.height()));
 		return blocked;
 	}
@@ -618,6 +634,12 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			HudRenderer.Bounds bounds = drawn.get(box);
 			return bounds != null && bounds.contains(click.x(), click.y());
 		});
+		// same order as drawn: titles under boxes, a picked one on top
+		for (Box title : titleBoxes()) {
+			HudRenderer.Bounds bounds = drawn.get(title);
+			if (bounds == null || !bounds.contains(click.x(), click.y())) continue;
+			if (title == selected || hit == null || HudLayout.isSpot(hit) && hit != selected) hit = title;
+		}
 		Box toast = toastBox();
 		HudRenderer.Bounds toastBounds = toast == null ? null : drawn.get(toast);
 		if (toastBounds != null && toastBounds.contains(click.x(), click.y())) {
@@ -664,6 +686,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		if (dragging == null) return super.mouseDragged(drag, dx, dy);
 		HudRenderer.Bounds bounds = drawn.get(dragging);
 		if (bounds == null) return true;
+		adopt(dragging);
 		int x = (int) Math.round(drag.x() - grabX);
 		int y = (int) Math.round(drag.y() - grabY);
 		Anchor anchorX = null;
@@ -689,9 +712,8 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		x = Anchor.clamp(x, bounds.width(), width);
 		y = Anchor.clamp(y, bounds.height(), height);
 		HudRenderer.Bounds at = new HudRenderer.Bounds(x, y, bounds.width(), bounds.height());
-		Box toast = toastBox();
-		// toast is no box
-		if (stickTo != null && dragging != toast && stickTo != toast) {
+		// toast + titles are no boxes
+		if (stickTo != null && !HudLayout.isSpot(dragging) && !HudLayout.isSpot(stickTo)) {
 			boolean vertical = stick.side().vertical();
 			Anchor across = stick.cross() != null ? stick.cross() : vertical ? stickTo.anchorX : stickTo.anchorY;
 			HudPlace.stick(dragging, stickTo, stick.side(), across, drawn.get(stickTo), at, width, height);
@@ -737,6 +759,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		if (steps == 0) return true;
 		scrollLeft -= steps;
 		if (Math.abs(scrollLeft) < 1e-6) scrollLeft = 0;
+		adopt(selected);
 		float scale = Math.round((selected.scale + steps * SCALE_STEP) * 10) / 10f;
 		selected.scale = Math.max(HudLayout.MIN_SCALE, Math.min(HudLayout.MAX_SCALE, scale));
 		if (page.scaleSlider != null) page.scaleSlider.setFromDiscreteValue(selected.scale);
@@ -778,6 +801,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			int dx = key.isLeft() ? -step : key.isRight() ? step : 0;
 			int dy = key.isUp() ? -step : key.isDown() ? step : 0;
 			if (dx != 0 || dy != 0) {
+				adopt(selected);
 				// measured now, key repeat beats frame rate
 				HudRenderer.Bounds bounds = boundsOf(selected);
 				int x = Anchor.clamp(bounds.x() + dx, bounds.width(), width);
@@ -869,6 +893,8 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			HudLayout reset = HudLayout.defaults();
 			// boxes only, toast spot stays
 			reset.toast = hud.layout().toast;
+			reset.alerts = hud.layout().alerts;
+			reset.entryTitle = hud.layout().entryTitle;
 			hud.setLayout(reset);
 			// set here so it doesnt look like a late file load
 			shownLayout = hud.layout();
@@ -1069,6 +1095,9 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			if (box.id.equals(selectedId)) selected = box;
 		}
 		if (HudLayout.TOAST_ID.equals(selectedId)) selected = layout.toast;
+		// back to never moved = the middle one
+		if (HudLayout.ALERTS_ID.equals(selectedId)) selected = alertsBox();
+		if (HudLayout.ENTRY_TITLE_ID.equals(selectedId)) selected = entryTitleBox();
 		// lines moved, index may be another line
 		if (selected != null && !lineValues(selected).equals(lineValues)) editedIndex = -1;
 		dragging = null;
@@ -1092,10 +1121,102 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		return Surveyor.SETTINGS.get().summary().style();
 	}
 
+	private Box alertsBox() {
+		if (hud.layout().alerts != null) return hud.layout().alerts;
+		if (defaultAlerts == null) defaultAlerts = spotBox(HudLayout.ALERTS_ID);
+		return defaultAlerts;
+	}
+
+	// null = entry title not shown as a title
+	private Box entryTitleBox() {
+		EntryTitleSettings shown = Surveyor.SETTINGS.get().entryTitle();
+		if (!shown.isShow() || !shown.showIn().title()) return null;
+		if (hud.layout().entryTitle != null) return hud.layout().entryTitle;
+		if (defaultEntryTitle == null) defaultEntryTitle = spotBox(HudLayout.ENTRY_TITLE_ID);
+		return defaultEntryTitle;
+	}
+
+	private static Box spotBox(String id) {
+		Box box = new Box();
+		box.id = id;
+		return box;
+	}
+
+	// back to front
+	private List<Box> titleBoxes() {
+		Box entry = entryTitleBox();
+		return entry == null ? List.of(alertsBox()) : List.of(entry, alertsBox());
+	}
+
+	private EntryTitle.Text titleExample(Box title) {
+		if (HudLayout.ALERTS_ID.equals(title.id)) {
+			TitleSettings titles = Surveyor.SETTINGS.get().titles();
+			if (titles != alertExampleFor) {
+				alertExampleFor = titles;
+				alertExample = AlertTitle.example(titles);
+			}
+			return alertExample;
+		}
+		EntryTitleSettings shown = Surveyor.SETTINGS.get().entryTitle();
+		if (shown != entryExampleFor) {
+			entryExampleFor = shown;
+			entryExample = EntryTitleOverlay.example(shown, false);
+		}
+		return entryExample;
+	}
+
+	// default one = null spot, the middle
+	private Box titleSpot(Box title) {
+		return title == hud.layout().alerts || title == hud.layout().entryTitle ? title : null;
+	}
+
+	private HudRenderer.Bounds titleBounds(Box title) {
+		return EntryTitleOverlay.bounds(font, titleExample(title), titleSpot(title), width, height);
+	}
+
+	// alert over the entry title, grab that one by its lines
+	private void drawTitleSpot(GuiGraphicsExtractor graphics, Box title) {
+		HudRenderer.Bounds bounds = titleBounds(title);
+		// no background, so a whole one under it, half dark looked off
+		if (drawn.values().stream().anyMatch(under -> bounds.overlapArea(under) > 0)) {
+			graphics.fill(bounds.x(), bounds.y(), bounds.x() + bounds.width(), bounds.y() + bounds.height(), COVER);
+		}
+		drawn.put(title, bounds);
+		drawTitle(graphics, title);
+		graphics.outline(bounds.x() - 1, bounds.y() - 1, bounds.width() + 2, bounds.height() + 2,
+				title == selected ? OUTLINE_SELECTED : OUTLINE);
+	}
+
+	private void drawTitle(GuiGraphicsExtractor graphics, Box title) {
+		EntryTitle.Text example = titleExample(title);
+		Box spot = titleSpot(title);
+		if (spot == null) EntryTitleOverlay.draw(graphics, font, example, width / 2f, height / 2f, width - 20, 1);
+		else EntryTitleOverlay.drawAt(graphics, font, example, example, spot);
+	}
+
+	// moved, so into the layout. its middle spot first
+	private void adopt(Box box) {
+		if (box == null || box != defaultAlerts && box != defaultEntryTitle) return;
+		HudPlace.free(box, titleBounds(box), width, height);
+		box.scale = 1;
+		if (box == defaultAlerts) {
+			hud.layout().alerts = box;
+			defaultAlerts = null;
+		} else {
+			hud.layout().entryTitle = box;
+			defaultEntryTitle = null;
+		}
+	}
+
 	private HudRenderer.Bounds boundsOf(Box box) {
 		if (HudLayout.TOAST_ID.equals(box.id)) return ToastRenderer.bounds(font, ToastText.example(), toastStyle(), box, width, height);
+		if (HudLayout.isSpot(box)) return titleBounds(box);
 		HudRenderer.Bounds placed = placeAll().get(box);
 		return placed != null ? placed : HudRenderer.bounds(font, box, rows(box), width, height);
+	}
+
+	private void buildTitlePage(FlowLayout panel, Box box) {
+		panel.child(label(HudLayout.ALERTS_ID.equals(box.id) ? "§fAlert titles" : "§fEntry title"));
 	}
 
 	private void buildToastPage(FlowLayout panel) {
@@ -1357,12 +1478,13 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		boolean boxOnRight = bounds.x() + bounds.width() / 2 > width / 2;
 		panelScroll.positioning(Positioning.relative(boxOnRight ? 0 : 100, 100));
 		if (box == hud.layout().toast) buildToastPage(panel);
+		else if (HudLayout.isSpot(box)) buildTitlePage(panel, box);
 		else if (picking) addLinePage.build(panel, box);
 		else if (editedIndex >= 0) buildLinePage(panel, box, editedIndex);
 		else buildBoxPage(panel, box);
 		// after the content, else owo clamps offset to 0. trust me
 		root.child(panelScroll);
-		if (picking && box != hud.layout().toast && addLinePage.search() != null) focus(addLinePage.search());
+		if (picking && !HudLayout.isSpot(box) && addLinePage.search() != null) focus(addLinePage.search());
 		rebuiltByClick = true;
 	}
 
