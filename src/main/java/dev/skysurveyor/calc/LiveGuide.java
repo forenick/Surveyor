@@ -268,9 +268,11 @@ public final class LiveGuide {
 	}
 
 	// gems + crystals by tier + crystal settings, rest by id
+	// rare rows = 0: jackpots + thin markets swing it (nick 12-15, his 54 corpses w/o the 15M one = 2.1M)
 	static double wiki(PriceRules rules, double extraRoll) {
 		CorpseLootTable.Table table = CorpseLootTable.defaults().of(CorpseType.UMBER.label());
 		return CorpseLootTable.value(table, row -> {
+			if (table.rare(row)) return 0.0;
 			Double each = rules.each(ShaftValue.Part.CORPSES, row.name());
 			return each != null ? each : rules.sell(ShaftValue.Part.CORPSES, row.id());
 		}, extraRoll).worth();

@@ -971,7 +971,7 @@ public final class MathSheet {
 		mixLine(lines, NumberId.EXTRA_CORPSE, "shafts with an extra corpse", every, "the starting value");
 		mixLine(lines, NumberId.LAPIS_SHARE, "Lapis ÷ corpses, Vanguard out", every, "the starting value");
 		yourLine(lines, NumberId.EXTRA_ROLL, "corpses with a bonus drop, from " + Learner.MIN_LOOTS, every);
-		yourLine(lines, NumberId.KEY_LOOT, "wiki loot table at your prices, or your average from " + Learner.MIN_KEY_CORPSES, "Settings, Journal");
+		yourLine(lines, NumberId.KEY_LOOT, "wiki common drops at your prices, or your average from " + Learner.MIN_KEY_CORPSES, "Settings, Journal");
 		yourLine(lines, NumberId.CLOSE_CALL, "a gain from 0 up to this shows yellow", "");
 		yourLine(lines, NumberId.KEY_CLOSE_CALL, "the same for key corpses", "");
 		if (c.layout() != null) {
