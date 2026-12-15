@@ -19,6 +19,7 @@ public record ReportOptions(About about, String note, Long session, boolean mods
 		WRONG_NUMBER("Wrong number"),
 		MISSED("Something wasn't noticed"),
 		CALCULATOR("Calculator"),
+		PROGRESSION("Progression"),
 		HUD("HUD or screen"),
 		CRASH("Crash or error"),
 		OTHER("Other");

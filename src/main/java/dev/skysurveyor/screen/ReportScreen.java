@@ -26,6 +26,7 @@ import net.minecraft.network.chat.Component;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.debug.Checks;
+import dev.skysurveyor.progression.ProgressionRows;
 import dev.skysurveyor.report.LiveReport;
 import dev.skysurveyor.report.ReportOptions;
 import dev.skysurveyor.report.ReportOptions.About;
@@ -69,6 +70,8 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 	// the fetch this screen asked for, gathered again once it lands
 	private boolean waitingPrices = true;
 	private int pricesAt;
+	// the tab may not have been open yet, its rows land later
+	private boolean waitingRows = !rowsReady();
 	private LiveReport.Built built;
 	private int builtVersion = -1;
 	private Path zip;
@@ -80,6 +83,8 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 	private boolean closeArmed;
 	private String typedNote = "";
 	private int noteChangedAt = -1;
+	// owo leaves the cursor at the start, typing goes after the row. needs the boxs width first
+	private boolean noteToEnd;
 	// copy clicked w/ a note still waiting, copies once that build lands
 	private boolean copyWhenBuilt;
 	private boolean saveWhenBuilt;
@@ -87,8 +92,18 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 	private double meterShare;
 
 	public ReportScreen(Screen parent) {
+		this(parent, null);
+	}
+
+	// about = the progression row its on, null = the whole thing
+	public ReportScreen(Screen parent, String about) {
 		super(Component.literal("Surveyor Report"));
 		this.parent = parent;
+		if (about != null) {
+			typedNote = about;
+			noteToEnd = true;
+			options = options.withAbout(About.PROGRESSION).withNote(about);
+		}
 		pricesAt = Surveyor.MONEY.changes();
 		Surveyor.MONEY.refresh();
 	}
@@ -138,6 +153,10 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 	public void tick() {
 		super.tick();
 		ticks++;
+		if (noteToEnd && noteBox != null && noteBox.width() > 0) {
+			noteToEnd = false;
+			noteBox.moveCursorToEnd(false);
+		}
 		// caxton cancels onValueChange, poll
 		if (noteBox != null && !noteBox.getValue().equals(typedNote)) {
 			typedNote = noteBox.getValue();
@@ -146,6 +165,15 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		if (noteChangedAt >= 0 && ticks - noteChangedAt >= NOTE_WAIT) {
 			noteChangedAt = -1;
 			change(options.withNote(typedNote));
+		}
+		if (waitingRows && root != null) {
+			Surveyor.PROGRESSION_ROWS.refresh();
+			if (rowsReady()) {
+				waitingRows = false;
+				copied = false;
+				saved = false;
+				rebuildReport();
+			}
 		}
 		// 1st gather ran on the old prices, checks said not fetched
 		if (waitingPrices && root != null && !Surveyor.MONEY.refreshing()) {
@@ -156,6 +184,10 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 				rebuildReport();
 			}
 		}
+	}
+
+	private static boolean rowsReady() {
+		return Surveyor.PROGRESSION_ROWS.state() == ProgressionRows.State.READY;
 	}
 
 	private boolean narrow() {
@@ -207,7 +239,7 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		bar.padding(Insets.of(4));
 		bar.gap(4);
 		bar.verticalAlignment(VerticalAlignment.CENTER);
-		if (parent != null) bar.child(button(narrow() ? "◀" : "◀ Bug reports", b -> onClose()));
+		if (parent != null) bar.child(button(narrow() ? "◀" : parent instanceof SettingsScreen ? "◀ Bug reports" : "◀ Progression", b -> onClose()));
 		FlowLayout title = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
 		title.gap(3);
 		title.verticalAlignment(VerticalAlignment.CENTER);

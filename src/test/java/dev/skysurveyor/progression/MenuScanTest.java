@@ -529,7 +529,10 @@ class MenuScanTest {
 	void sliceSevenFileUnchanged() throws IOException {
 		String raw = Files.readString(Path.of("src/gametest/resources/seed/progression.json"));
 		JsonObject file = JsonParser.parseString(raw).getAsJsonObject();
-		assertEquals(file, Gear.fromJson(raw).toJson());
+		JsonObject saved = Gear.fromJson(raw).toJson();
+		// its marks get their numbering next to them (format 2)
+		saved.remove("tiers");
+		assertEquals(file, saved);
 		assertFalse(file.has("loadouts"));
 	}
 

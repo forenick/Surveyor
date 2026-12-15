@@ -36,7 +36,7 @@ public final class Gear {
 	private static final List<String> KEEP = List.of("id", "uuid", "modifier", "rarity_upgrades", "enchantments", "gems", "drill_part_engine",
 			"drill_part_fuel_tank", "drill_part_upgrade_module", "polarvoid", "divan_powder_coating", "petInfo");
 	private static final List<String> PET_KEEP = List.of("type", "tier", "heldItem");
-	private static final Set<String> KNOWN = Set.of("version", "slots", "pages", "perks", "active_pet", "marks", "goal", "trees", "loadouts", "loadout_place",
+	private static final Set<String> KNOWN = Set.of("version", "tiers", "slots", "pages", "perks", "active_pet", "marks", "goal", "trees", "loadouts", "loadout_place",
 			"loadouts_read", "attributes", "essence", "consumed");
 	public static final String LOADOUT = "loadout";
 
@@ -670,6 +670,8 @@ public final class Gear {
 		// 12-15, skyblock leveling. older code keeps them as unknown keys
 		levelsJson(root, "essence", essence);
 		levelsJson(root, "consumed", consumed);
+		// 0.30.0-alpha.71, the numbering of the tiers in marks + goal (Upgrades.FORMAT). none saved = nothing to number
+		if (!marks.isEmpty() || goal != null) root.addProperty("tiers", Upgrades.FORMAT);
 		for (Map.Entry<String, JsonElement> e : unknown.entrySet()) root.add(e.getKey(), e.getValue().deepCopy());
 		return root;
 	}
@@ -773,12 +775,14 @@ public final class Gear {
 			JsonObject o = e.getValue().getAsJsonObject();
 			g.marks.put(e.getKey(), new Mark(o.get("at").getAsLong(), o.get("tier").getAsInt()));
 		}
+		int tiers = root.has("tiers") ? root.get("tiers").getAsInt() : 1;
 		// a goal w/o its keys is no goal
 		if (root.get("goal") instanceof JsonObject o && o.has("id") && o.has("tier") && o.has("set_at")) {
 			g.goal = new Goal(o.get("id").getAsString(), o.get("tier").getAsInt(), o.get("set_at").getAsLong(),
 					o.has("saved") ? o.get("saved").getAsDouble() : 0, o.has("reached") && o.get("reached").getAsBoolean(),
 					o.has("from") ? o.get("from").getAsInt() : Goal.UNKNOWN);
 		}
+		if (tiers < Upgrades.FORMAT) g.renumber(Upgrades.defaults());
 		for (Map.Entry<String, JsonElement> e : obj(root, "trees").entrySet()) {
 			JsonObject o = e.getValue().getAsJsonObject();
 			g.trees.put(e.getKey(), new Tree(o.get("shaft").getAsLong(), o.get("outside").getAsLong(), Collections.unmodifiableMap(perks(obj(o, "perks"))),
@@ -805,6 +809,19 @@ public final class Gear {
 			if (!KNOWN.contains(e.getKey())) g.unknown.add(e.getKey(), e.getValue().deepCopy());
 		}
 		return g;
+	}
+
+	// saved b4 format 2: rungs came in at the bottom, so a tier is that many higher now
+	private void renumber(Upgrades all) {
+		marks.replaceAll((id, m) -> new Mark(m.at(), moved(all, id, m.tier())));
+		if (goal != null) {
+			goal = new Goal(goal.id(), moved(all, goal.id(), goal.tier()), goal.setAt(), goal.saved(), goal.reached(), moved(all, goal.id(), goal.from()));
+		}
+	}
+
+	private static int moved(Upgrades all, String id, int tier) {
+		Upgrades.Upgrade u = all.get(id);
+		return u == null || tier < 0 ? tier : tier + u.added();
 	}
 
 	private static JsonObject obj(JsonObject root, String key) {

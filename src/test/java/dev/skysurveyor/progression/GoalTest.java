@@ -194,7 +194,7 @@ class GoalTest {
 		gear.goal(new Goal("divan_topaz", 0, DAY, 2_500_000, false).withReached());
 		JsonObject json = gear.toJson();
 		// new key at the end
-		assertEquals(List.of("version", "slots", "pages", "perks", "active_pet", "marks", "goal"), List.copyOf(json.keySet()));
+		assertEquals(List.of("version", "slots", "pages", "perks", "active_pet", "marks", "goal", "tiers"), List.copyOf(json.keySet()));
 		JsonObject g = json.getAsJsonObject("goal");
 		assertEquals(List.of("id", "tier", "set_at", "saved", "reached"), List.copyOf(g.keySet()));
 		Gear back = Gear.fromJson(json.toString());
@@ -228,7 +228,9 @@ class GoalTest {
 		Gear gear = Gear.fromJson(raw);
 		assertNull(gear.goal());
 		// written back the same
-		assertEquals(JsonParser.parseString(raw), gear.toJson());
+		JsonObject saved = gear.toJson();
+		saved.remove("tiers");
+		assertEquals(JsonParser.parseString(raw), saved);
 	}
 
 	// a goal w/o its keys loads as none, the rest stays
