@@ -103,8 +103,8 @@ class ConsumableRowsTest {
 		assertEquals(53146.734168649346, cold.valued().gain(), 0.5);
 		assertEquals(160074.140625 / 3, cold.cost(), 0.01);
 		assertEquals(53146.734168649346 - 160074.140625 / 3, cold.net(), 0.5);
-		assertTrue(potato.net() < 0, "a loss stays in the list");
 		assertEquals(p.leaving(), r.now());
+		assertTrue(potato.net() < 0, "a loss stays in the list");
 	}
 
 	// running: ur numbers have it already, its worth is now minus now w/o it, never added on top
@@ -147,7 +147,8 @@ class ConsumableRowsTest {
 		UseRow real = build(p, BOOK::get, Set.of(), Map.of("cold_resistance", 1.0)).use(potion);
 		assertTrue(onTop.valued().derived().isEmpty());
 		assertEquals(0.5, real.valued().derived().get("shaft:gemstone_spread"), 1e-12);
-		assertTrue(onTop.net() < 0);
+		// was a loss at a whole brew a potion, at a 3rd its about even. the step is what counts
+		assertTrue(onTop.valued().gain() < real.valued().gain() / 3);
 		assertTrue(real.net() > 0, "net " + real.net());
 		// its timer isnt running now, the measured shafts decide
 		assertFalse(real.running());
