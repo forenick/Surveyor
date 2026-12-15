@@ -4,16 +4,30 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
 import dev.skysurveyor.calc.GuideRun;
+import dev.skysurveyor.progression.Goal;
+import dev.skysurveyor.progression.ProgressionList;
+import dev.skysurveyor.progression.Upgrades;
+import dev.skysurveyor.report.ProgressionView;
 import dev.skysurveyor.report.ReportAgain;
 import dev.skysurveyor.report.ReportReference;
 import dev.skysurveyor.report.ReportText;
+import dev.skysurveyor.report.ReportZip;
+import dev.skysurveyor.report.SessionView;
 import dev.skysurveyor.settings.LiveSettings;
 
 // dev tool, not in the jar. ./gradlew report --args="<report zip, message.txt or any file w/ the pasted report> [--unpack <dir>]"
@@ -85,6 +99,52 @@ public final class Report {
 		return null;
 	}
 
+	// the tab from their files w/ our code. needs the zip, the text has no gear
+	private static void progression(ReportText.Parsed report, Map<String, byte[]> zip) {
+		String json = report.parts().get("progression");
+		if (json == null) return;
+		System.out.println();
+		System.out.println("== Progression again w/ our code ==");
+		ReportText.Section section = report.section("Progression, as shown");
+		if (section != null) section.lines().forEach(line -> System.out.println("  " + line));
+		JsonObject part = JsonParser.parseString(json).getAsJsonObject();
+		if (zip == null || !zip.containsKey(ReportZip.GEAR)) {
+			System.out.println("Can't: " + ReportZip.GEAR + " is only in the zip");
+			return;
+		}
+		if (!part.has("shown")) {
+			System.out.println("Can't compare: the tab wasn't worked out yet");
+			return;
+		}
+		String ours = Upgrades.current().built();
+		if (!ours.equals(part.get("built").getAsString())) System.out.println("Their upgrade data is " + part.get("built").getAsString() + ", ours " + ours);
+		Path dir = null;
+		try {
+			dir = Files.createTempDirectory("surveyor-report");
+			Unpack.unpack(report, zip, dir);
+			Set<String> running = new HashSet<>();
+			part.getAsJsonArray("running").forEach(e -> running.add(e.getAsString()));
+			Goal goal = part.has("goal") ? new Gson().fromJson(part.get("goal"), Goal.class) : null;
+			ProgressionList.Result again = ProgressionDump.result(dir, new ProgressionDump.Live(part.has("ability") ? part.get("ability").getAsString() : null,
+					running, goal, part.has("at") ? (Long) part.get("at").getAsLong() : null));
+			List<String> diff = SessionView.diff(part.getAsJsonObject("shown"), ProgressionView.data(again));
+			System.out.println(diff.isEmpty() ? "  same as shown: a wrong row is in the data or the model" : "  differs from what the player saw:");
+			diff.forEach(line -> System.out.println("    " + line));
+		} catch (IOException e) {
+			System.out.println("Can't: " + e.getMessage());
+		} finally {
+			if (dir != null) delete(dir);
+		}
+	}
+
+	private static void delete(Path dir) {
+		try (Stream<Path> files = Files.walk(dir)) {
+			files.sorted(Comparator.reverseOrder()).forEach(p -> p.toFile().delete());
+		} catch (IOException e) {
+			// temp, the os clears it
+		}
+	}
+
 	static void print(ReportText.Parsed report, Map<String, byte[]> zip) {
 		System.out.println("Report " + report.id() + ", schema " + report.schema() + (report.schema() > ReportText.SCHEMA
 				? " (newer than this reader, " + ReportText.SCHEMA + ")" : ""));
@@ -153,6 +213,8 @@ public final class Report {
 			System.out.println("== Against the starting values (calculator.txt) ==");
 			ReportReference.lines(calc.shown(), calc.setup()).forEach(System.out::println);
 		}
+
+		progression(report, zip);
 
 		for (String title : List.of("Gear", "Settings not at default", "Errors", "Crash last time", "Game", "Versions")) {
 			ReportText.Section section = report.section(title);

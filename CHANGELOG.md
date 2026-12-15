@@ -2,6 +2,29 @@
 
 [SemVer](https://semver.org). Betas are `X.Y.Z-beta.N` (GitHub pre-releases).
 
+## 0.30.0-beta.2 (2026-12-15)
+
+### Features
+
+#### Progression
+- Upgrades go up in steps: Common to Legendary Scatha and Glacite Golem, Glacite, Yog and Sorrow armor before Divan's, Haste Ring, and Titanium Talisman to Relic.
+- Your pet counts at its own rarity and level. The list shows what leveling it adds, and its value comes off the next one.
+- Upgrades no menu has shown yet are in All upgrades as Not seen, which you can mark as owned or not.
+- What to buy skips things you would replace right away, and adds the gems and reforge of a piece once it's bought.
+
+#### Bug reports
+- Report button on an upgrade, and bug reports have the Progression tab.
+
+### Changes
+- Progression counts one armor set for spawning and the Mineshaft.
+
+### Fixes
+- Fixed armor, reforges and accessories the list didn't know hiding upgrades.
+- Fixed the Recombobulator for the Relic of Power missing from the list.
+- Fixed the price of Relic of Power, Sapphire Cloak and Jade Belt leaving parts out.
+- Fixed clicking an upgrade in What to buy opening another level of it.
+- Fixed Quick Claw for a Glacite Golem you don't have.
+
 ## 0.30.0-beta.1 (2026-12-15)
 
 ### Features

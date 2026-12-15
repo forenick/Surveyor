@@ -131,6 +131,8 @@ final class ProgressionPanel {
 	private static boolean all;
 	// upgrade id, null = top row when the panel has room
 	private String picked;
+	// which of its rows in the buy order, -1 = any
+	private int pickedTier = -1;
 	// the goals id while the list builds, null = none
 	private String goalId;
 	// the menu buttons show their short names, rows say the same
@@ -353,11 +355,20 @@ final class ProgressionPanel {
 	// a Row, Plain, UseRow or PerkRow, null = nothing
 	private Picked pick(ProgressionList.Result result, View v, Chip on, List<Row> main, boolean side, boolean plan) {
 		if (picked != null) {
-			// the buy orders own rows: valued on top of the buys b4
+			// the buy orders own rows: valued on top of the buys b4. one upgrade can be in it at 2 tiers
 			if (plan) {
+				Row first = null;
 				for (PlanStep step : result.plan()) {
-					if (step.row().id().equals(picked)) return step.row();
+					if (!step.row().id().equals(picked)) continue;
+					if (step.row().tier() == pickedTier) return step.row();
+					if (first == null) first = step.row();
 				}
+				if (first != null) return first;
+			}
+			// owned at 1 tier, the next one in the list
+			if (v == View.OWNED || v == View.NOT_SEEN) {
+				Plain own = result.plain(picked);
+				if (own != null) return own;
 			}
 			Row row = result.row(picked);
 			if (row != null) return row;
@@ -423,7 +434,6 @@ final class ProgressionPanel {
 		int inner = width - 2 * PAD;
 		int room = inner - KeptScroll.GUTTER;
 		panel.child(views(result, v, inner, font));
-		String pickedId = pick == null ? null : pick.id();
 		FlowLayout rows = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		int index = 0;
 		switch (v) {
@@ -431,7 +441,7 @@ final class ProgressionPanel {
 				List<Col> cols = fit(useCols(result.uses()), room, font);
 				int nameRoom = nameRoom(cols, room);
 				panel.child(header(cols, nameRoom, "Consumable"));
-				for (UseRow u : result.uses()) rows.child(useRow(u, cols, nameRoom, index++, u.id().equals(pickedId), font));
+				for (UseRow u : result.uses()) rows.child(useRow(u, cols, nameRoom, index++, u == pick, font));
 			}
 			case POWDER -> {
 				// 1M of one powder isnt 1M of another: a list each, the best ones powder first
@@ -447,19 +457,19 @@ final class ProgressionPanel {
 						rows.child(sectionHeader(ProgressionText.powderColour(e.getKey()) + ProgressionText.powderName(e.getKey()), e.getValue().size()));
 					}
 					index = 0;
-					for (PerkRow p : e.getValue()) rows.child(perkRow(p, at++, cols, nameRoom, index++, p.id().equals(pickedId), font));
+					for (PerkRow p : e.getValue()) rows.child(perkRow(p, at++, cols, nameRoom, index++, p == pick, font));
 				}
 			}
 			case NOT_SEEN -> {
 				if (!result.perksSeen()) rows.child(hotmRow(index++, inner, font));
 				for (Plain p : notSeen(result)) {
-					rows.child(plainRow(p, from(p), index++, p.id().equals(pickedId), inner, font));
+					rows.child(plainRow(p, from(p), index++, p == pick, inner, font));
 				}
 			}
 			case OWNED -> {
-				for (Plain p : result.owned()) rows.child(plainRow(p, null, index++, p.id().equals(pickedId), inner, font));
+				for (Plain p : result.owned()) rows.child(plainRow(p, null, index++, p == pick, inner, font));
 			}
-			default -> upgrades(panel, rows, result, on, main, room, pickedId, font, plan);
+			default -> upgrades(panel, rows, result, on, main, room, pick, font, plan);
 		}
 		rows.padding(Insets.right(KeptScroll.GUTTER));
 		KeptScroll scroll = screen.scroll(Sizing.fill(100), Sizing.expand(), rows);
@@ -470,7 +480,7 @@ final class ProgressionPanel {
 	}
 
 	// the buy order, all, or by stat. all ends w/ no price + not worth it, open
-	private void upgrades(FlowLayout panel, FlowLayout rows, ProgressionList.Result result, Chip on, List<Row> main, int room, String pickedId, Font font,
+	private void upgrades(FlowLayout panel, FlowLayout rows, ProgressionList.Result result, Chip on, List<Row> main, int room, Picked pick, Font font,
 			boolean plan) {
 		FlowLayout chips = chips(result, on, room + KeptScroll.GUTTER);
 		if (chips != null) panel.child(chips);
@@ -481,7 +491,7 @@ final class ProgressionPanel {
 			int nameRoom = nameRoom(cols, room);
 			panel.child(header(cols, nameRoom, "Upgrade"));
 			for (StatRow st : statRows) {
-				rows.child(row(st.row(), index, cols, nameRoom, index++, st.row().id().equals(pickedId), font));
+				rows.child(row(st.row(), index, cols, nameRoom, index++, st.row() == pick, font));
 			}
 			return;
 		}
@@ -496,16 +506,16 @@ final class ProgressionPanel {
 		List<Col> cols = fit(allCols(shownRows, steps, plan), room, font);
 		int nameRoom = nameRoom(cols, room);
 		panel.child(header(cols, nameRoom, "Upgrade"));
-		for (Row r : plan ? shownRows : main) rows.child(row(r, index, cols, nameRoom, index++, r.id().equals(pickedId), font));
+		for (Row r : plan ? shownRows : main) rows.child(row(r, index, cols, nameRoom, index++, r == pick, font));
 		if (index == 0) rows.child(emptyRow("§7Nothing left to buy"));
 		// their cells come after the lists own
-		section(rows, NO_PRICE, noPrice, index, cols, nameRoom, pickedId, font);
-		section(rows, NOT_WORTH, notWorth, index + noPrice.size(), cols, nameRoom, pickedId, font);
+		section(rows, NO_PRICE, noPrice, index, cols, nameRoom, pick, font);
+		section(rows, NOT_WORTH, notWorth, index + noPrice.size(), cols, nameRoom, pick, font);
 		if (plan || result.leftOut().isEmpty()) return;
 		rows.child(sectionHeader(BLOCKED, result.leftOut().size()));
 		index = 0;
 		for (ProgressionList.Blocked b : result.leftOut()) {
-			rows.child(plainRow(b.row(), b.item(), index++, b.row().id().equals(pickedId), room + KeptScroll.GUTTER, font));
+			rows.child(plainRow(b.row(), b.item(), index++, b.row() == pick, room + KeptScroll.GUTTER, font));
 		}
 	}
 
@@ -523,7 +533,7 @@ final class ProgressionPanel {
 		List<String> pays = new ArrayList<>();
 		List<String> then = new ArrayList<>();
 		for (Row r : rows) {
-			price.add(ProgressionText.priceText(r.valued().price()));
+			price.add((r.from() && r.priced() ? "§7from " : "") + ProgressionText.priceText(r.valued().price()));
 			adds.add(adds(r));
 			pays.add(ProgressionText.payback(r.valued()));
 		}
@@ -678,14 +688,14 @@ final class ProgressionPanel {
 
 	private FlowLayout row(Row r, int at, List<Col> cols, int nameRoom, int index, boolean picked, Font font) {
 		// the goal mark never gets cut
-		String mark = r.id().equals(goalId) ? " " + ProgressionText.GOLD + "Goal" : "";
+		String mark = (r.unseen() ? " §8Not seen" : "") + (r.id().equals(goalId) ? " " + ProgressionText.GOLD + "Goal" : "");
 		// a bundle: where it gets u first, its parts get cut on a narrow screen
 		String title = r.isBundle() ? "§f" + Character.toUpperCase(r.where().charAt(0)) + r.where().substring(1) + " §7" + r.name()
 				: "§f" + r.name() + " §7" + r.where();
 		FlowLayout row = listRow(icon(r.icon(), r.iconName(), ICON), title, mark, statLine(r.valued(), nameRoom, font), r.why(), at, cols, nameRoom, index,
 				picked, font);
 		// a bundle is a few upgrades, nothing to say u have
-		hookRow(row, r.id(), r.isBundle() ? null : () -> Surveyor.PROGRESSION.mark(r.id(), r.tier()));
+		hookRow(row, r.id(), r.tier(), r.isBundle() ? null : () -> Surveyor.PROGRESSION.mark(r.id(), r.tier()));
 		return row;
 	}
 
@@ -721,7 +731,7 @@ final class ProgressionPanel {
 	}
 
 	// left = pick, right = have it
-	private void hookRow(FlowLayout row, String id, Runnable have) {
+	private void hookRow(FlowLayout row, String id, int tier, Runnable have) {
 		row.mouseDown().subscribe((event, doubleClick) -> {
 			if (event.button() == 1) {
 				// consumables: no have it
@@ -731,6 +741,7 @@ final class ProgressionPanel {
 			}
 			if (event.button() != 0) return false;
 			picked = id;
+			pickedTier = tier;
 			overlay = true;
 			screen.rebuild(true);
 			return true;
@@ -775,7 +786,7 @@ final class ProgressionPanel {
 	private FlowLayout perkRow(PerkRow p, int at, List<Col> cols, int nameRoom, int index, boolean picked, Font font) {
 		String title = "§f" + p.perk().name() + (p.tree() == null ? "" : " §7" + ProgressionText.tree(p.tree()));
 		FlowLayout row = listRow(icon(null, PERK_ICON, ICON), title, "", statLine(perkGives(p), nameRoom, font), p.why(), at, cols, nameRoom, index, picked, font);
-		hookRow(row, p.id(), null);
+		hookRow(row, p.id(), -1, null);
 		return row;
 	}
 
@@ -798,7 +809,7 @@ final class ProgressionPanel {
 		String mark = u.running() ? " " + ProgressionText.GAIN + "Active" : "";
 		FlowLayout row = listRow(icon(u.icon(), u.iconName(), ICON), "§f" + u.name(), mark, statLine(u.valued(), nameRoom, font), null, index, cols, nameRoom,
 				index, picked, font);
-		hookRow(row, u.id(), null);
+		hookRow(row, u.id(), -1, null);
 		return row;
 	}
 
@@ -957,11 +968,11 @@ final class ProgressionPanel {
 	}
 
 	// a heading in the list, always open. at = its first rows cells in the columns
-	private void section(FlowLayout rows, String name, List<Row> list, int at, List<Col> cols, int nameRoom, String pickedId, Font font) {
+	private void section(FlowLayout rows, String name, List<Row> list, int at, List<Col> cols, int nameRoom, Picked pick, Font font) {
 		if (list.isEmpty()) return;
 		rows.child(sectionHeader(name, list.size()));
 		int index = 0;
-		for (Row r : list) rows.child(row(r, at++, cols, nameRoom, index++, r.id().equals(pickedId), font));
+		for (Row r : list) rows.child(row(r, at++, cols, nameRoom, index++, r == pick, font));
 	}
 
 	// from = where a not seen row is read, or the item a blocked one sits next to. null = none
@@ -977,7 +988,7 @@ final class ProgressionPanel {
 		name.horizontalSizing(Sizing.expand());
 		row.child(name);
 		if (from != null) row.child(label("§7" + from));
-		hookRow(row, p.id(), () -> have(p));
+		hookRow(row, p.id(), -1, () -> have(p));
 		return row;
 	}
 
@@ -1142,7 +1153,10 @@ final class ProgressionPanel {
 		List<String> title = new ArrayList<>(ScreenParts.wrap(font, titleWidth, row != null ? ProgressionText.rarity(row.rarity()) : "§f", up.name()));
 		title.add(ScreenParts.clip(font, "§7" + up.where(), titleWidth));
 		FlowLayout body = panelBody(icon(up.icon(), up.iconName(), BIG_ICON), title, titleWidth, overlay);
-		if (row != null) rowDetails(body, row, result, inner, font);
+		if (row != null) {
+			if (row.unseen() && !row.isBundle()) body.child(readFrom(up, menus, now));
+			rowDetails(body, row, result, inner, font);
+		}
 		else if (result.blocked(id) != null) {
 			String item = result.blocked(id).item();
 			ScreenParts.wrap(font, inner - KeptScroll.GUTTER, "§7", item == null ? BLOCKED : "The list doesn't know your " + item).forEach(line -> body.child(label(line)));
@@ -1205,11 +1219,41 @@ final class ProgressionPanel {
 			}
 		}
 		panel.child(buttons);
+		FlowLayout more = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
+		more.horizontalAlignment(HorizontalAlignment.RIGHT);
+		more.gap(4);
+		Gear gear = Surveyor.PROGRESSION.gear();
+		Gear.Mark mark = gear == null || typed || bundle ? null : gear.mark(id);
+		boolean not = mark != null && mark.tier() < 0;
+		// a lower one was seen: the rest of its pages say it, a mark would lose that one
+		boolean lower = result.owned().stream().anyMatch(p -> p.id().equals(id));
+		if (not || !typed && row != null && row.unseen() && !bundle && !lower) {
+			// too wide for the button at gui scale 3
+			String no = font.width("I don't have this") + BUTTON_PAD > half ? "Don't have it" : "I don't have this";
+			more.child(half("§" + (not ? "e" : "f") + no, half, "progression not have it", () -> {
+				if (not) Surveyor.PROGRESSION.unmark(id);
+				else Surveyor.PROGRESSION.mark(id, -1);
+			}));
+		}
+		more.child(half("Report", half, "progression report", () -> Minecraft.getInstance().gui.setScreen(new ReportScreen(screen, about(up)))));
+		panel.child(more);
 		return panel;
 	}
 
+	private static ButtonComponent half(String text, int width, String guard, Runnable run) {
+		ButtonComponent b = PackButton.button(Component.literal(text), x -> Guard.run(guard, run));
+		b.horizontalSizing(Sizing.fixed(width));
+		b.verticalSizing(Sizing.fixed(20));
+		return b;
+	}
+
+	// the reports note starts w/ the row its about
+	private static String about(UpgradeRow up) {
+		return (up.name() + " " + up.where()).strip() + ": ";
+	}
+
 	// where a not seen row is read: its Update from button, so its one click from here
-	private FlowLayout readFrom(Plain plain, List<MenuList.Row> menus, long now) {
+	private FlowLayout readFrom(UpgradeRow plain, List<MenuList.Row> menus, long now) {
 		Menu menu = Owned.readFrom(plain.upgrade()).menu();
 		MenuList.Row menuRow = null;
 		if (menu != null && menus != null) {
@@ -1217,7 +1261,7 @@ final class ProgressionPanel {
 				if (r.menu() == menu) menuRow = r;
 			}
 		}
-		if (menuRow == null) return kv("Read from", "§f" + from(plain));
+		if (menuRow == null) return kv("Read from", "§f" + Owned.readFrom(plain.upgrade()).text());
 		FlowLayout line = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		line.verticalAlignment(VerticalAlignment.CENTER);
 		LabelComponent key = label("§7Read from");

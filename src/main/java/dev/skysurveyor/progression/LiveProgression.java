@@ -146,7 +146,7 @@ public final class LiveProgression {
 		// an id the file dropped: no price, it stays till cleared
 		if (g == null || Upgrades.current().get(g.id()) == null) return;
 		Owned.Answer a = Owned.of(Upgrades.current(), gear).answer(g.id(), Owned.Place.SHAFT, System.currentTimeMillis());
-		if (a.state() == Owned.State.HAS && a.have().tier() >= g.tier()) goal(null);
+		if (a.state() == Owned.State.HAS && a.highest() >= g.tier()) goal(null);
 	}
 
 	// own hits only, AttackBlockCallback

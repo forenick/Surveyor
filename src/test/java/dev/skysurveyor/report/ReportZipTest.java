@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
@@ -48,6 +49,27 @@ class ReportZipTest {
 				"\tat dev.skysurveyor.hud.LiveHud.onTick(LiveHud.java:300)", "\tat net.minecraft.client.Minecraft.tick(Minecraft.java:1)"), lines);
 	}
 
+	// two drills by uuid have to stay two, the uuids themselves stay home
+	@Test
+	void gearKeepsItemsApart(@TempDir Path game) throws IOException {
+		Path data = game.resolve("skysurveyor");
+		Files.createDirectories(data);
+		String a = "11111111-2222-3333-4444-555555555555";
+		String b = "aaaaaaaa-2222-3333-4444-555555555555";
+		Files.writeString(data.resolve("progression.json"), "{\"slots\":{\"drill.inventory." + a + "\":{\"uuid\":\"" + a + "\"},\"drill.inventory." + b
+				+ "\":{\"uuid\":\"" + b + "\"}}}");
+		Files.writeString(data.resolve("consumables.jsonl"), "{\"at\":1}\n");
+		Files.writeString(data.resolve("sales.jsonl"), "{\"at\":2}\n");
+		Files.writeString(data.resolve("xp.jsonl"), "{\"at\":3}\n");
+		Map<String, String> files = read(ReportZip.write(data, game, "r", "text", null, new Scrub(NameMask.defaults()), List.of(), null, true));
+		assertEquals("{\"slots\":{\"drill.inventory.item-1\":{\"uuid\":\"item-1\"},\"drill.inventory.item-2\":{\"uuid\":\"item-2\"}}}", files.get("progression.json"));
+		assertTrue(files.keySet().containsAll(List.of("consumables.jsonl", "sales.jsonl", "xp.jsonl")));
+		// gear switch off: not the file, not its backup
+		Files.writeString(data.resolve("progression.json.1.bad"), "{}");
+		Set<String> off = read(ReportZip.write(data, game, "r", "text", null, new Scrub(NameMask.defaults()), List.of(), null, false)).keySet();
+		assertTrue(off.stream().noneMatch(f -> f.startsWith("progression.json")), off.toString());
+	}
+
 	@Test
 	void longStacksAreCut() {
 		StringBuilder log = new StringBuilder("[10:52:00] [Render thread/ERROR]: Error in x, carrying on\n");
@@ -72,7 +94,7 @@ class ReportZipTest {
 		Path crash = game.resolve("crash-reports").resolve("crash-2026-12-04_10.00.00-client.txt");
 		Files.createDirectories(crash.getParent());
 		Files.writeString(crash, "Description: Ticking\n\tat dev.skysurveyor.X(/home/steve/mods/a.jar)\n");
-		Path zip = ReportZip.write(data, game, "report-2026-12-04_11-00-00-AB12", "the text", "{\"session\":{}}", new Scrub(mask), List.of(), crash);
+		Path zip = ReportZip.write(data, game, "report-2026-12-04_11-00-00-AB12", "the text", "{\"session\":{}}", new Scrub(mask), List.of(), crash, true);
 		Map<String, String> files = read(zip);
 		assertEquals(List.of("report.txt", "view.json", "journal.jsonl", "hud.json", "hud.json.2026-12-01_10-00-00.old", "prices.json", "log.txt",
 				"crash.txt"), List.copyOf(files.keySet()));
