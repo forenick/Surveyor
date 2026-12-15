@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.64
+- Ticks a block, efficiency and the calculator count the part of a tick SkyBlock pays back since 0.28, so 10.5 no longer jumps between 10 and 11
+
 ### 0.30.0-alpha.61
 - A Cold Resistance potion costs a third of its brew, on the Progression tab and in session costs
 
