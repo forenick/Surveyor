@@ -136,6 +136,14 @@ class CalculatorSettingsTest {
 	}
 
 	@Test
+	void commonKeyLootSavesAndLoads() {
+		CalculatorSettings common = CalculatorSettings.DEFAULTS.withKeyLoot(CalculatorSettings.KeyLoot.COMMON);
+		JsonObject json = ConfigFile.GSON.toJsonTree(common).getAsJsonObject();
+		assertEquals("common", json.get("keyLoot").getAsString());
+		assertEquals(common, CalculatorSettings.read(json));
+	}
+
+	@Test
 	void keysPerFiestaState() {
 		CalculatorSettings settings = CalculatorSettings.read(JsonParser.parseString("{\"typed\":{\"gems_per_block\":110,"
 				+ "\"gems_per_block_cole\":140,\"other_flask\":-5,\"coins_per_spawn_flask\":2100000,\"ticks_4000\":0,\"some_later_key\":3}}"));

@@ -34,7 +34,10 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 		@SerializedName("own")
 		OWN,
 		@SerializedName("pristine_only")
-		PRISTINE_ONLY
+		PRISTINE_ONLY,
+		// added 0.30.0, older jars read it as wiki
+		@SerializedName("common")
+		COMMON
 	}
 
 	// mined shafts behind the mining numbers. display choices

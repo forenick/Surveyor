@@ -320,7 +320,8 @@ public final class SettingsList {
 									(s, v) -> s.withJournal(s.journal().withSessionMinutes((int) Math.round(v)))))),
 					new Section("Calculator (WIP)", List.of(
 							new Choice<>("Key corpse loot", "What a key corpse's loot is worth.", List.of(
-									new Option<>(KeyLoot.WIKI, "Wiki table", "The wiki's loot table at your prices."),
+									new Option<>(KeyLoot.WIKI, "Wiki table", "The wiki's average at your prices."),
+									new Option<>(KeyLoot.COMMON, "Common drops only", "The wiki's table without the rare drops."),
 									new Option<>(KeyLoot.OWN, "Your own average", "Yours once you've looted 20."),
 									new Option<>(KeyLoot.PRISTINE_ONLY, "Pristine only", "Only the Pristine it gives.")),
 									s -> s.calculator().keyLoot(), (s, v) -> s.withCalculator(s.calculator().withKeyLoot(v))),

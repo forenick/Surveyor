@@ -263,14 +263,16 @@ public final class LiveGuide {
 		YourNumbers.Num own = numbers.num(NumberId.KEY_LOOT);
 		if (own.source() == YourNumbers.Source.SET) return numbers;
 		if (choice == KeyLoot.OWN && own.source() == YourNumbers.Source.TRACKED) return numbers;
-		double value = choice == KeyLoot.PRISTINE_ONLY ? 0 : wiki(rules, numbers.get(NumberId.EXTRA_ROLL));
+		double value = choice == KeyLoot.PRISTINE_ONLY ? 0 : wiki(rules, numbers.get(NumberId.EXTRA_ROLL), choice == KeyLoot.COMMON);
 		return numbers.withNum(NumberId.KEY_LOOT, new YourNumbers.Num(value, YourNumbers.Source.CALCULATED, own.tracked(), own.basis(), own.basisText()));
 	}
 
 	// gems + crystals by tier + crystal settings, rest by id
-	static double wiki(PriceRules rules, double extraRoll) {
+	// common = rare rows at 0, still a roll (1 corpse in 9 gets one, nick 12-15)
+	public static double wiki(PriceRules rules, double extraRoll, boolean common) {
 		CorpseLootTable.Table table = CorpseLootTable.defaults().of(CorpseType.UMBER.label());
 		return CorpseLootTable.value(table, row -> {
+			if (common && table.rare(row)) return 0.0;
 			Double each = rules.each(ShaftValue.Part.CORPSES, row.name());
 			return each != null ? each : rules.sell(ShaftValue.Part.CORPSES, row.id());
 		}, extraRoll).worth();
