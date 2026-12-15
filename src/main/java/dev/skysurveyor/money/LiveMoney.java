@@ -228,7 +228,7 @@ public final class LiveMoney {
 	// own use of a consumable, client thread. session null = none running
 	public void used(Consumable consumable, long at, boolean splash, Long session) {
 		var book = book();
-		save(log.used(consumable, at, splash, PriceRules.market(consumable, splash, book::get), session));
+		save(log.used(consumable, at, splash, PriceRules.saved(consumable, splash, book::get), session));
 	}
 
 	// every tick, client thread. running = its effect timer still on

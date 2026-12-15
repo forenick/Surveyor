@@ -114,9 +114,9 @@ public final class Upgrades {
 	}
 
 	// used up, valued per hour (design 8.2). effect = effects/Consumable id, item null = no skyblock id
-	// buy = parts at the setting, shop = an npcs coins, null = none. shop wins
+	// buy = parts at the setting, shop = an npcs coins, null = none. shop wins. makes = uses out of one buy (a brew = 3 bottles)
 	public record Use(String id, String name, String effect, String item, Map<String, Double> stats, double minutes, List<Part> buy, Double shop,
-			String source) {
+			String source, int makes) {
 	}
 
 	// a hotm perk (design 8.3). level L = stats x L + first, first only from level 1. max = top level
@@ -360,13 +360,14 @@ public final class Upgrades {
 	}
 
 	private static Use use(JsonObject o) {
-		known(o, "id", "name", "effect", "item", "stats", "minutes", "buy", "shop", "source", "sources");
+		known(o, "id", "name", "effect", "item", "stats", "minutes", "buy", "shop", "source", "sources", "makes");
 		String id = o.get("id").getAsString();
 		try {
 			// no length = 0, the list leaves it out
 			double minutes = o.has("minutes") ? o.get("minutes").getAsDouble() : 0;
 			return new Use(id, o.get("name").getAsString(), text(o, "effect"), text(o, "item"), stats(o.getAsJsonObject("stats")), minutes,
-					parts(o.getAsJsonArray("buy")), o.has("shop") ? o.get("shop").getAsDouble() : null, o.get("source").getAsString());
+					parts(o.getAsJsonArray("buy")), o.has("shop") ? o.get("shop").getAsDouble() : null, o.get("source").getAsString(),
+					o.has("makes") ? Math.max(1, o.get("makes").getAsInt()) : 1);
 		} catch (RuntimeException e) {
 			throw new IllegalArgumentException("upgrades.json " + id + ": " + e.getMessage(), e);
 		}

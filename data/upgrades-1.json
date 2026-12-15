@@ -4,7 +4,7 @@
   "Format: Docs/progression-design.md section 5."
  ],
  "format": 1,
- "built": "2026-12-15T15:46",
+ "built": "2026-12-15T16:42",
  "numbers": {
   "base_drops": {
    "value": 4.0,
@@ -8981,11 +8981,13 @@
      "bazaar": "ENCHANTED_GUNPOWDER"
     }
    ],
+   "makes": 3,
    "source": "MEASURED",
    "sources": {
     "stats": "MEASURED: lore 'Gain +10 Cold Resistance.', held splash, log 2026-11-08_20-00-11; WIKI Cold_Resistance_Potion: IV = 10",
     "minutes": "MEASURED: duration_ticks 61440 (51:12) on the splash Nick used, log 2026-11-08_20-00-11 (BUFF! line 0.4 s later). Brewing changes it: 63840 (53:12) on another of his, 11-26",
-    "buy": "Nick 12-09: brewed from these, splash + gunpowder, the same parts as the session costs (money/PriceRules.COLD_POTION + SPLASH)"
+    "buy": "Nick 12-09: brewed from these, splash + gunpowder, the same parts as the session costs (money/PriceRules.COLD_POTION + SPLASH)",
+    "makes": "Nick 12-15: one set of parts brews three potions (PriceRules.POTIONS_A_BREW)"
    }
   },
   {

@@ -69,7 +69,7 @@ class ConsumableRowsTest {
 		return ALL.uses().stream().filter(u -> u.id().equals(id)).findFirst().orElseThrow();
 	}
 
-	// research/19 player, nicks 12-12 prices: filet pays, potato and potion lose
+	// research/19 player, nicks 12-12 prices: filet pays, potato loses, the potion about breaks even
 	@Test
 	void netPerHourOnNicksNumbers() {
 		Valued.Player p = nick();
@@ -90,8 +90,8 @@ class ConsumableRowsTest {
 		// brynmor's price, the bin left out (nick 12-14)
 		assertEquals(100_000, filet.valued().price());
 		assertEquals(250_000, potato.valued().price());
-		// brewed: the parts at insta-buy, the session costs' sum
-		assertEquals(1947.9 + 269.4 + 130279.6 + 4099.7, cold.valued().price(), 1e-6);
+		// brewed: the parts at insta-buy, the session costs' sum. one brew = 3 bottles (nick 12-15)
+		assertEquals((1947.9 + 269.4 + 130279.6 + 4099.7) / 3, cold.valued().price(), 1e-6);
 		assertEquals(4, cold.parts().size());
 		assertTrue(filet.parts().isEmpty());
 		assertEquals(373933.26297556236, filet.valued().gain(), 0.5);
@@ -101,10 +101,10 @@ class ConsumableRowsTest {
 		assertEquals(199771.33880581707 - 250_000, potato.net(), 0.5);
 		// +10 cold res, as whatPointsAreWorthForNick. 51.2 min a potion
 		assertEquals(53146.734168649346, cold.valued().gain(), 0.5);
-		assertEquals(160074.140625, cold.cost(), 0.01);
-		assertEquals(-106927.40645634383, cold.net(), 0.5);
-		assertTrue(cold.net() < 0, "a loss stays in the list");
+		assertEquals(160074.140625 / 3, cold.cost(), 0.01);
+		assertEquals(53146.734168649346 - 160074.140625 / 3, cold.net(), 0.5);
 		assertEquals(p.leaving(), r.now());
+		assertTrue(potato.net() < 0, "a loss stays in the list");
 	}
 
 	// running: ur numbers have it already, its worth is now minus now w/o it, never added on top
@@ -147,7 +147,8 @@ class ConsumableRowsTest {
 		UseRow real = build(p, BOOK::get, Set.of(), Map.of("cold_resistance", 1.0)).use(potion);
 		assertTrue(onTop.valued().derived().isEmpty());
 		assertEquals(0.5, real.valued().derived().get("shaft:gemstone_spread"), 1e-12);
-		assertTrue(onTop.net() < 0);
+		// was a loss at a whole brew a potion, at a 3rd its about even. the step is what counts
+		assertTrue(onTop.valued().gain() < real.valued().gain() / 3);
 		assertTrue(real.net() > 0, "net " + real.net());
 		// its timer isnt running now, the measured shafts decide
 		assertFalse(real.running());

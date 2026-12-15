@@ -557,9 +557,11 @@ public final class ProgressionList {
 		return List.copyOf(out);
 	}
 
-	// npc price, else the parts (nick 12-14: npc ones have no market price). null = none
+	// npc price, else the parts (nick 12-14: npc ones have no market price) over what they make. null = none
 	public static Double usePrice(Upgrades.Use u, Map<String, Double> prices) {
-		return u.shop() != null ? u.shop() : Valued.sum(u.buy(), prices, Set.of());
+		if (u.shop() != null) return u.shop();
+		Double parts = Valued.sum(u.buy(), prices, Set.of());
+		return parts == null ? null : Double.valueOf(parts / u.makes());
 	}
 
 	// brewed: the parts. one item or the npc: none
@@ -574,7 +576,7 @@ public final class ProgressionList {
 			Double each = prices.get(key);
 			out.add(new PricePart(key, partName(in.names(), base(key)), c[0], each == null ? null : each * c[0]));
 		});
-		if (out.size() == 1 && out.getFirst().count() == 1) return List.of();
+		if (out.size() == 1 && out.getFirst().count() == 1 && u.makes() == 1) return List.of();
 		return List.copyOf(out);
 	}
 
