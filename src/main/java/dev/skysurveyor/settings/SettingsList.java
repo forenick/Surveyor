@@ -121,6 +121,12 @@ public final class SettingsList {
 				(s, v) -> s.withCalculator(s.calculator().withSetting(id, v, start(id))));
 	}
 
+	// perk lvl slider, same typed map
+	private static Number level(NumberId id, String line) {
+		return new Number(id.displayName(), line, line, "", 0, id.levels(), s -> s.calculator().typedOr(id, start(id)),
+				(s, v) -> s.withCalculator(s.calculator().withSetting(id, v, start(id))), null, 1);
+	}
+
 	private static double start(NumberId id) {
 		return GameData.defaults().start(id.key());
 	}
@@ -315,7 +321,9 @@ public final class SettingsList {
 									s -> s.calculator().minedShafts(), (s, v) -> s.withCalculator(s.calculator().withMinedShafts(v))),
 							yellowUpTo(NumberId.CLOSE_CALL, "Yellow up to", "A shaft making 0 up to this over leaving shows yellow.",
 									"A shaft making less than this over leaving shows yellow."),
-							yellowUpTo(NumberId.KEY_CLOSE_CALL, "Yellow up to, on keys", "The same for the key corpse columns.", "The same for the key corpse columns."))))),
+							yellowUpTo(NumberId.KEY_CLOSE_CALL, "Yellow up to, on keys", "The same for the key corpse columns.", "The same for the key corpse columns."),
+							level(NumberId.REFINED_MIND, "Your level from Doug's shop at the Carnival."),
+							level(NumberId.GLOSSY_FORTUNE, "Your level of the Scatha Shard attribute."))))),
 			new Category(BADGES, "Badges", "spyglass", "Icons by the names of Surveyor's developer, contributors and respected miners.", List.of(
 							new Section("Badges", List.of(
 									new Choice<>("Badge place", "Where the badge goes.",

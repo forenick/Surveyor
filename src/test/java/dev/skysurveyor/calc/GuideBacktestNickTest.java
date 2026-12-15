@@ -109,7 +109,7 @@ class GuideBacktestNickTest {
 	}
 
 	private static double gemsPerBlock(JournalEntry entry) {
-		double p = Learner.flawedShare(entry.gems());
+		double p = entry.flawedShare();
 		int blocks = entry.mining().blocks() + entry.mining().spread();
 		return entry.gems().fineEquivalent() * 6400 / (blocks * (1 + 79 * p));
 	}
@@ -162,7 +162,7 @@ class GuideBacktestNickTest {
 					layout.efficiency().value() * 100, layout.efficiency().source(), Efficiency.shown(entry.mining()) * 100, n.get(NumberId.SETUP),
 					entry.mining().setupMillis() / 1000.0, n.get(NumberId.GEMS_PER_BLOCK), n.num(NumberId.GEMS_PER_BLOCK).source(),
 					n.num(NumberId.GEMS_PER_BLOCK).basis(), gemsPerBlock(entry), (n.get(NumberId.FLAWED) + looted / 100.0) * 100,
-					Learner.flawedShare(entry.gems()) * 100, cell.seconds(), entry.durationMillis() / 1000.0, n.get(YourNumbers.ticksOf(gem.strength())),
+					entry.flawedShare() * 100, cell.seconds(), entry.durationMillis() / 1000.0, n.get(YourNumbers.ticksOf(gem.strength())),
 					entry.mining().shownTicks(), layout.route().value(), layout.route().source(), entry.mining().blocks(), n.get(NumberId.SPREAD) * 100,
 					100.0 * entry.mining().spread() / entry.mining().blocks(), cell.other() / 1e6, (made - value(entry).total(Part.MINED)) / 1e6);
 		}
@@ -316,7 +316,7 @@ class GuideBacktestNickTest {
 		System.out.println("== per mined shaft: gems per block, flawed base, ticks, efficiency, spread, mayhem");
 		for (JournalEntry entry : mined) {
 			System.out.printf("%s %-7s gems per block %.1f, flawed base %.1f%%, ticks %.1f, efficiency %.1f%%, spread %.1f%%, %s%n", TIME.format(Instant.ofEpochMilli(entry.enteredAt())),
-					entry.shaftId(), gemsPerBlock(entry), (Learner.flawedShare(entry.gems()) - CorpseCounts.looted(CorpseCounts.of(entry)) / 100.0) * 100,
+					entry.shaftId(), gemsPerBlock(entry), (entry.flawedShare() - CorpseCounts.looted(CorpseCounts.of(entry)) / 100.0) * 100,
 					entry.mining().shownTicks(), Efficiency.shown(entry.mining()) * 100, 100.0 * entry.mining().spread() / entry.mining().blocks(), entry.mayhemBuffs());
 		}
 	}

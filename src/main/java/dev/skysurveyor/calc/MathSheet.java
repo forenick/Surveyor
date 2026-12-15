@@ -959,6 +959,10 @@ public final class MathSheet {
 		yourLine(lines, NumberId.SPREAD, "spread blocks ÷ own blocks, middle", mined);
 		yourLine(lines, NumberId.GEMS_PER_BLOCK, "Fine × " + tier * tier + " ÷ (blocks × (1 + " + (tier - 1) + " × Pristine)), middle" + state, mined);
 		yourLine(lines, NumberId.FLAWED, "Flawed ÷ (Rough + Flawed) − " + plainNumber(data.value("per_corpse")) + "% per looted corpse, middle", mined);
+		// only move Other drops worked out from another fiesta state
+		yourLine(lines, NumberId.REFINED_MIND, "+" + plainNumber(data.value("refined_mind_glossy") * 100) + "% Glossy chance per level", "Settings, Journal");
+		yourLine(lines, NumberId.GLOSSY_FORTUNE, "+" + plainNumber(data.value("glossy_fortune_glossy") * 100) + "% Glossy chance per level, × "
+				+ plainNumber(data.value("flask_glossy_fortune")) + " with a Fiesta Flask", "Settings, Journal");
 		lines.add(new Sub("Your shafts"));
 		yourLine(lines, NumberId.FREEZE, "cold pace of the shafts you froze in or left at " + FreezeClock.MIN_EXIT_COLD + " cold or more, " + ColdModel.CAMPFIRE_COLD
 				+ " more cold per full campfire, middle", freezes);

@@ -134,6 +134,13 @@ public record JournalEntry(
 		return enteredAt + durationMillis;
 	}
 
+	// pristine as mined, rough compaction undone. 0 = no gems
+	public double flawedShare() {
+		if (gems == null) return 0;
+		Double compacted = gems.compactedShare(sacksAdded, sacksRemoved);
+		return compacted != null ? compacted : gems.flawedShare();
+	}
+
 	public String shaftType() {
 		return idPart("type");
 	}

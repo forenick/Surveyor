@@ -4,7 +4,7 @@ Surveyor is licensed under the GNU Lesser General Public License v3.0 only (`LIC
 
 ## NotEnoughUpdates-REPO
 
-`src/main/resources/skysurveyor/skyblock_items.txt` (item names, SkyBlock IDs and Hypixel model names) and `src/main/resources/skysurveyor/skill_levels.txt` (XP per skill level up to 60, from `constants/leveling.json`) are made from [NotEnoughUpdates-REPO](https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO), licensed under the MIT License:
+`src/main/resources/skysurveyor/skyblock_items.txt` (item names, SkyBlock IDs and Hypixel model names), `skyblock_heads.txt` (head textures) and `skill_levels.txt` (XP per skill level up to 60, from `constants/leveling.json`) are made from [NotEnoughUpdates-REPO](https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO), licensed under the MIT License:
 
 ```
 MIT License

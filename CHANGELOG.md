@@ -4,6 +4,19 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.42
+- Portal despawn countdown: {despawn} in the portal label and a Portal despawns in HUD value
+- Alert titles and the entry title can be moved and sized in Edit HUD
+- Per item prices: pick Insta-sell, Sell offer, NPC or Best per part or per drop
+- Drops can be left out of coins, like Glossy Gemstones as Ironman
+- Fiesta Flask and Mining Fiesta marks on Overview sessions that had them, with their shafts in the hover
+
+### 0.30.0-alpha.40
+- Refined Mind and Glossy Fortune levels in Settings, for the Calculator's Glossy Gemstones during the Mining Fiesta ([#7](https://github.com/forenick/Surveyor/pull/7), suggested by @NotWilcode).
+
+### 0.30.0-alpha.38
+- Fixed Pristine and Gems per block in the Calculator when your sacks compact Rough gems.
+
 ### 0.30.0-alpha.26
 - Corpse boxes show without pings when every spot left must hold a corpse, like all three in a crystal shaft.
 
