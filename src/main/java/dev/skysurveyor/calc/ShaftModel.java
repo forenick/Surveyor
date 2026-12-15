@@ -307,7 +307,7 @@ public final class ShaftModel {
 	// for the strongest gems, rest scale w/ strength. capped at non-boost
 	static double boostTicks(YourNumbers n, int strength, double ticks, GameData data) {
 		int strongest = data.strengths().getFirst();
-		double scaled = Math.max(data.value("min_ticks"), Math.floor(n.get(NumberId.BOOST_TICKS) * strength / strongest + 0.5));
+		double scaled = data.paidBack(n.get(NumberId.BOOST_TICKS) * strength / strongest);
 		return Math.min(ticks, scaled);
 	}
 

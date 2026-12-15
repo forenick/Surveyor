@@ -96,9 +96,9 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 	// calculated ticks that differ at the 2 ends of ur speed (your-numbers-design.md 4.4)
 	// fast = count at the top of ur speed, slow = at the bottom
 	public record Open(int fast, int slow) implements Detail {
-		// "9 or 10"
+		// "9 to 10", 9.6 is in there too
 		public String text() {
-			return slow - fast == 1 ? fast + " or " + slow : fast + " to " + slow;
+			return fast + " to " + slow;
 		}
 
 		// "Mine one Topaz shaft to know"

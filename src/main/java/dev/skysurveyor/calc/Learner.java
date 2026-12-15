@@ -733,9 +733,9 @@ public final class Learner {
 			Num num = resolve(id, mine, typed, data.ticks(strength, speed), range == null ? Source.START : Source.CALCULATED);
 			out.put(id, num);
 			if (range == null || num.source() != Source.CALCULATED) continue;
-			int fast = data.ticks(strength, range.high());
+			int fast = data.wholeTicks(strength, range.high());
 			// low itself isnt in it
-			int slow = data.ticks(strength, range.low() * (1 + 1e-9));
+			int slow = data.wholeTicks(strength, range.low() * (1 + 1e-9));
 			if (fast != slow) out.put(id, num.withDetail(new Open(fast, slow)));
 		}
 		Tracked boostTicks = boost.isEmpty() ? null : new Tracked(Stats.median(boost), boost.size(), "shafts");
@@ -746,13 +746,15 @@ public final class Learner {
 
 	// speeds over low, up to high. high infinite = min ticks, no top
 	record Range(double low, double high) {
-		// t not whole (a middle): both counts next to it
+		// whole: anything that rounds to it, older shafts too. 10.6 = the time itself, 1/4 tick for the noise
 		static Range of(int strength, double ticks, GameData data) {
 			double factor = strength * data.value("tick_factor");
 			double min = data.value("min_ticks");
-			double fewest = Math.max(min, Math.floor(ticks));
-			double most = Math.max(min, Math.ceil(ticks));
-			return new Range(factor / (most + 0.5), fewest <= min ? Double.POSITIVE_INFINITY : factor / (fewest - 0.5));
+			double near = Math.rint(ticks);
+			double off = Math.abs(ticks - near);
+			double fewest = off < 1e-9 ? near - 0.5 : ticks - 0.25;
+			double most = off < 0.25 ? near + 0.5 : ticks + 0.25;
+			return new Range(factor / Math.max(min + 0.5, most), fewest <= min ? Double.POSITIVE_INFINITY : factor / fewest);
 		}
 
 		// null = none or they dont overlap

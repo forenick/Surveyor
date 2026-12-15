@@ -41,9 +41,10 @@ class MathSheetTest {
 		layouts.put("CITR_2", new LayoutNum(eff(0.66, Source.CALCULATED), route(1038, Source.CALCULATED), 1, 1, 3, 0.66));
 		layouts.put("CITR_C", new LayoutNum(eff(0.66, Source.CALCULATED), route(0, Source.START), 1, 1, 3));
 		layouts.put("TOPA_1", new LayoutNum(eff(0.6, Source.CALCULATED), route(1937, Source.CALCULATED), 6, 6, 6));
-		// 11 on jasper + 8 on bp7: 10,588 to 11,429, topaz 9 or 10
+		// 11 on jasper + 8 on bp7: 10,588 to 11,429, topaz 9.54 (9 to 10)
 		return base.withLayouts(layouts).withSpeed(new YourNumbers.Speed(new Num((90_000 / 8.5 + 120_000 / 10.5) / 2, Source.CALCULATED, null, 7, "shafts"),
-				90_000 / 8.5, 120_000 / 10.5)).withNum(NumberId.TICKS_3500, base.num(NumberId.TICKS_3500).withDetail(new YourNumbers.Open(9, 10)));
+				90_000 / 8.5, 120_000 / 10.5)).withNum(NumberId.TICKS_3500, new Num(DATA.ticks(3500, (90_000 / 8.5 + 120_000 / 10.5) / 2), Source.CALCULATED, null, 0, null).withDetail(new YourNumbers.Open(9, 10)))
+				.withNum(NumberId.TICKS_2500, new Num(DATA.ticks(2500, (90_000 / 8.5 + 120_000 / 10.5) / 2), Source.CALCULATED, null, 0, null));
 	}
 
 	private static Num eff(double value, Source source) {

@@ -1,5 +1,7 @@
 package dev.skysurveyor.mining;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -323,5 +325,44 @@ class MiningMeterTest {
 	void modeTiesGoToTheShorterTime() {
 		assertEquals(12, MiningMeter.mode(List.of(13, 12, 13, 12)));
 		assertEquals(4, MiningMeter.mode(List.of(3, 4, 4, 5, 4)));
+	}
+
+	private static List<Integer> counts(int... tickAndCount) {
+		List<Integer> out = new ArrayList<>();
+		for (int i = 0; i < tickAndCount.length; i += 2) out.addAll(Collections.nCopies(tickAndCount[i + 1], tickAndCount[i]));
+		return out;
+	}
+
+	// clean breaks of real shafts since 0.28 (tick_meter.py): 10,069 tab speed on 4,000 strength = 10.5, topaz at 9.3 = 9
+	@Test
+	void timeLostToRoundingUpIsPaidBack() {
+		assertEquals(10.5, MiningMeter.paidBack(counts(9, 12, 10, 45, 11, 40, 12, 15)), 0.05);
+		assertEquals(10.5, MiningMeter.paidBack(counts(9, 14, 10, 50, 11, 53, 12, 21)), 0.06);
+		// rounded down stays
+		assertEquals(9, MiningMeter.paidBack(counts(8, 21, 9, 86, 10, 29, 11, 10)));
+		// a whole 11 b4 it, the 10s are ping
+		assertEquals(11, MiningMeter.paidBack(counts(10, 12, 11, 60, 12, 12)));
+		// both sides high = ping (12-09 onyx panes)
+		assertTrue(MiningMeter.paidBack(counts(9, 5, 10, 28, 11, 43, 12, 30, 13, 10)) < 11);
+		// the floor, 5s are ping (12-09 boost)
+		assertEquals(4, MiningMeter.paidBack(counts(4, 40, 5, 36, 6, 10)));
+	}
+
+	@Test
+	void paidBackOnlySinceTheUpdate() {
+		long since = MiningMeter.PAID_BACK_SINCE;
+		assertEquals(10.5, ticksFrom(since, 80), 1e-9);
+		assertEquals(10.0, ticksFrom(since - 86_400_000L, 80), "b4 0.28");
+		assertEquals(10.0, ticksFrom(since, 20), "too few");
+	}
+
+	private static double ticksFrom(long start, int blocks) {
+		MiningMeter meter = new MiningMeter();
+		long now = start;
+		for (int i = 0; i < blocks / 2; i++) {
+			now = mine(meter, now, 1, 11, 11);
+			now = mine(meter, now, 1, 10, 10);
+		}
+		return meter.stats(start, now).ticks();
 	}
 }

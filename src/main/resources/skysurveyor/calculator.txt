@@ -63,7 +63,8 @@ layout RUBY_1 = 1914, 1.966, 1.696, 1.279
 layout RUBY_2 = 1340, 1.967, 1.712, 1.646
 layout RUBY_C = 1250, 1.925, 1.7, 1.858
 
-# ticks = strength x 30 / mining speed, rounded half up, min 4 (CW Mining_Speed, research/11 s8)
+# ticks = strength x 30 / mining speed, min 4 (CW Mining_Speed, research/11 s8)
+# .5 and up = that on avg since skyblock 0.28 (time lost to rounding up is paid back), under .5 = rounded down (calc-prototype/tick_rule.py)
 tick_factor = 30
 min_ticks = 4
 # 17 shaft types, weight 100 each (CW Glacite_Mineshafts). littlefoot's weight unconfirmed
@@ -106,7 +107,7 @@ start.setup = 80
 start.boost = 0.22
 start.lapis_loot = 160000
 start.other = 70000
-# a mining speed of 10,000 at the block: jasper 12, topaz 11, bp7 9, ruby 8
+# a mining speed of 10,000 at the block: jasper 12, topaz 10.5, bp7 9, ruby 7.5
 start.speed = 10000
 start.boost_ticks = 4
 start.spread = 0.10
