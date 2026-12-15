@@ -27,11 +27,26 @@ public record GemYield(String gem, long rough, long flawed, long fine, long tail
 	}
 
 	// pristine as mined: fine = flawed the sacks compacted, 80 each (report FXN6, 15 of 15 shafts)
-	// rough compacted to flawed not undone, no log w/ it yet
+	// rough compacted to flawed: JournalEntry.flawedShare
 	public double flawedShare() {
 		double r = rough + tailRough;
 		double f = flawed + tailFlawed + fine * (double) RECIPE;
 		return r + f <= 0 ? 0 : f / (r + f);
+	}
+
+	// rough compacted to flawed, so the net tiers read ~83% (reports 3NJT, 59PR). raw sacks mix:
+	// adds are gross, flawed the compactor made = rough removed / 80. null = no rough compacted
+	// raw maps have every msg, also uncounted ones. fine for a ratio
+	public Double compactedShare(Map<String, Long> added, Map<String, Long> removed) {
+		if (added == null || removed == null) return null;
+		Ladder ladder = Ladder.gem();
+		long per = Math.round(ladder.per(ROUGH, FLAWED));
+		// < 80 = sold or used, not compacted (nicks JASP_1 12-06: 16)
+		long made = removed.getOrDefault(ladder.name(ROUGH, gem), 0L) / per;
+		if (made <= 0) return null;
+		double r = added.getOrDefault(ladder.name(ROUGH, gem), 0L) + tailRough;
+		double f = Math.max(0, added.getOrDefault(ladder.name(FLAWED, gem), 0L) - made) + tailFlawed;
+		return r + f <= 0 ? null : f / (r + f);
 	}
 
 	public double reportedFine() {

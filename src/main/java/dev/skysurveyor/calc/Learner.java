@@ -495,15 +495,11 @@ public final class Learner {
 		double perTier = GemYield.RECIPE;
 		List<Double> found = new ArrayList<>();
 		for (JournalEntry entry : mined) {
-			double p = flawedShare(entry.gems());
+			double p = entry.flawedShare();
 			int blocks = entry.mining().blocks() + entry.mining().spread();
 			found.add(entry.gems().fineEquivalent() * perTier * perTier / (blocks * (1 + (perTier - 1) * p)));
 		}
 		return new Tracked(Stats.median(found), mined.size(), "shafts");
-	}
-
-	static double flawedShare(GemYield gems) {
-		return gems.flawedShare();
 	}
 
 	// glossy, scrap, fossil + others per min inside. no crystals (crystal shafts only)
@@ -762,7 +758,7 @@ public final class Learner {
 		double perCorpse = data.value("per_corpse") / 100;
 		Tracked base = null;
 		if (!mined.isEmpty()) {
-			List<Double> bases = mined.stream().map(e -> flawedShare(e.gems()) - perCorpse * CorpseCounts.looted(CorpseCounts.of(e))).toList();
+			List<Double> bases = mined.stream().map(e -> e.flawedShare() - perCorpse * CorpseCounts.looted(CorpseCounts.of(e))).toList();
 			base = new Tracked(Stats.median(bases), mined.size(), "shafts");
 		}
 		out.put(NumberId.FLAWED, resolve(NumberId.FLAWED, base, typed, data.start(NumberId.FLAWED.key())));

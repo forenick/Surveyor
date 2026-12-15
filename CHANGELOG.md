@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.38
+- Fixed Pristine and Gems per block in the Calculator when your sacks compact Rough gems.
+
 ### 0.30.0-alpha.26
 - Corpse boxes show without pings when every spot left must hold a corpse, like all three in a crystal shaft.
 
