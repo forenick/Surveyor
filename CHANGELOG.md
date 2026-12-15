@@ -2,25 +2,25 @@
 
 [SemVer](https://semver.org). Betas are `X.Y.Z-beta.N` (GitHub pre-releases).
 
-## Unreleased
+## 0.30.0-beta.2 (2026-12-15)
 
-### 0.30.0-alpha.72
-- A pet you own is never offered as a buy: a lower one shows what leveling it adds.
-- Progression counts one armor set for spawning and the Mineshaft.
-- Recombobulator for the Relic of Power is in the list.
-- Gear off in a bug report leaves out your Progression gear too.
-- Bug reports only list every upgrade when they're about Progression.
-- Fixed a goal on Flowstate I or II losing its price.
-- Fixed gems after a drill recomb, and Jaded on a new piece, counting at the wrong rarity in What to buy.
-- Fixed a low level Glacite Golem listing hiding the Cold Resistance bundle from What to buy.
+### Features
 
-### 0.30.0-alpha.71
-- Progression goes up in steps: Common to Legendary Scatha and Glacite Golem, Glacite, Yog and Sorrow armor before Divan's, Haste Ring, and Titanium Talisman to Relic.
-- Your pet counts at its own rarity and level, and its value comes off the next one.
-- Upgrades no menu has shown yet are in All upgrades as Not seen, with I don't have this in their panel.
-- Armor, reforges and accessories the list didn't know no longer hide upgrades.
+#### Progression
+- Upgrades go up in steps: Common to Legendary Scatha and Glacite Golem, Glacite, Yog and Sorrow armor before Divan's, Haste Ring, and Titanium Talisman to Relic.
+- Your pet counts at its own rarity and level. The list shows what leveling it adds, and its value comes off the next one.
+- Upgrades no menu has shown yet are in All upgrades as Not seen, which you can mark as owned or not.
 - What to buy skips things you would replace right away, and adds the gems and reforge of a piece once it's bought.
+
+#### Bug reports
 - Report button on an upgrade, and bug reports have the Progression tab.
+
+### Changes
+- Progression counts one armor set for spawning and the Mineshaft.
+
+### Fixes
+- Fixed armor, reforges and accessories the list didn't know hiding upgrades.
+- Fixed the Recombobulator for the Relic of Power missing from the list.
 - Fixed the price of Relic of Power, Sapphire Cloak and Jade Belt leaving parts out.
 - Fixed clicking an upgrade in What to buy opening another level of it.
 - Fixed Quick Claw for a Glacite Golem you don't have.

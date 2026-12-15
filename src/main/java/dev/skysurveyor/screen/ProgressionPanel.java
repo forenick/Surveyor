@@ -1228,7 +1228,9 @@ final class ProgressionPanel {
 		// a lower one was seen: the rest of its pages say it, a mark would lose that one
 		boolean lower = result.owned().stream().anyMatch(p -> p.id().equals(id));
 		if (not || !typed && row != null && row.unseen() && !bundle && !lower) {
-			more.child(half("§" + (not ? "e" : "f") + "I don't have this", half, "progression not have it", () -> {
+			// too wide for the button at gui scale 3
+			String no = font.width("I don't have this") + BUTTON_PAD > half ? "Don't have it" : "I don't have this";
+			more.child(half("§" + (not ? "e" : "f") + no, half, "progression not have it", () -> {
 				if (not) Surveyor.PROGRESSION.unmark(id);
 				else Surveyor.PROGRESSION.mark(id, -1);
 			}));
