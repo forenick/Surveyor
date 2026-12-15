@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.40
+- Refined Mind and Glossy Fortune levels in Settings, for the Calculator's Glossy Gemstones during the Mining Fiesta ([#7](https://github.com/forenick/Surveyor/pull/7), suggested by @NotWilcode).
+
 ### 0.30.0-alpha.38
 - Fixed Pristine and Gems per block in the Calculator when your sacks compact Rough gems.
 
