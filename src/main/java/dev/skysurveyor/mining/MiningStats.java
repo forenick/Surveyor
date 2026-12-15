@@ -11,9 +11,15 @@ import java.util.Map;
 // boostBlocks inside blocks, null before 0.27.0-alpha.3
 // cold = avg scoreboard cold at blocks (12.5, no minus), null = no cold line or before the progression tab
 // coldRes = own blocks per tab list cold resistance (127 -> 812), null = not in the stats widget or before the rework
+// effects = own blocks per consumable timer that ran (Consumable id), empty = none ran, null before 0.30.0-alpha.57
 public record MiningStats(long millis, long setupMillis, int blocks, int spread, String block,
 		Double ticks, Double boostTicks, long boostMillis, long pausedMillis, Double blockTicks, Integer boostBlocks, Double cold,
-		Map<Integer, Integer> coldRes) {
+		Map<Integer, Integer> coldRes, Map<String, Integer> effects) {
+	public MiningStats(long millis, long setupMillis, int blocks, int spread, String block, Double ticks, Double boostTicks, long boostMillis,
+			long pausedMillis, Double blockTicks, Integer boostBlocks, Double cold, Map<Integer, Integer> coldRes) {
+		this(millis, setupMillis, blocks, spread, block, ticks, boostTicks, boostMillis, pausedMillis, blockTicks, boostBlocks, cold, coldRes, null);
+	}
+
 	public MiningStats(long millis, long setupMillis, int blocks, int spread, String block, Double ticks, Double boostTicks, long boostMillis,
 			long pausedMillis, Double blockTicks, Integer boostBlocks, Double cold) {
 		this(millis, setupMillis, blocks, spread, block, ticks, boostTicks, boostMillis, pausedMillis, blockTicks, boostBlocks, cold, null);

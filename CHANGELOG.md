@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.57
+- Fixed consumables that ran in your measured shafts being counted twice on the Progression tab (a Cold Resistance potion showed as a loss)
+- Fixed a Will-o'-wisp or lantern in a storage page you haven't opened showing as a buy
+- Fixed the Scatha's Gemstone Fortune, 100 since the pet changed in game
+- Scatha row has a ? when you spawn with another pet out
+
 ### 0.30.0-alpha.55
 - Save report on the bug report screen saves one file to send and opens its folder
 - Bug reports can leave out the session, and do unless they're about a wrong number or something not noticed

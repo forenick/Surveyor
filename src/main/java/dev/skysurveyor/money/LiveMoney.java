@@ -210,6 +210,11 @@ public final class LiveMoney {
 		file.append(sale);
 	}
 
+	// every own use on file, any thread
+	public List<ConsumableUse> uses() {
+		return uses.get();
+	}
+
 	// own uses charged to this session, any thread
 	public List<ConsumableUse> uses(long session) {
 		return uses.get().stream().filter(use -> use.session() == session).toList();

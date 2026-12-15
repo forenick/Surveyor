@@ -405,6 +405,8 @@ public class Surveyor implements ClientModInitializer {
 		TRACKER.onWorldChange(BLOCKS::reset);
 		TRACKER.addPollListener(poll -> HUD.onTabList(poll.tab()));
 		TRACKER.addPollListener(EFFECTS::onPoll);
+		// after the timers read the tab
+		TRACKER.addPollListener(poll -> Guard.run("journal effects", () -> LIVE_JOURNAL.onEffects(EFFECTS.running())));
 		TRACKER.addPollListener(poll -> Guard.run("pity stall tab", () -> PITY_STALL.onPoll(poll)));
 		TRACKER.addListener(event -> Guard.run("pity stall event", () -> PITY_STALL.onEvent(event)));
 		TRACKER.onWorldChange(PITY_STALL::onWorldChange);

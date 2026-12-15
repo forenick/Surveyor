@@ -1,5 +1,6 @@
 package dev.skysurveyor.progression;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
@@ -30,10 +31,14 @@ class ConsumableRowsTest {
 	}
 
 	private static Result build(Valued.Player player, Function<String, ItemPrice> book, Set<String> running) {
+		return build(player, book, running, Map.of());
+	}
+
+	private static Result build(Valued.Player player, Function<String, ItemPrice> book, Set<String> running, Map<String, Double> shares) {
 		Gear gear = new Gear();
 		Owned owned = Owned.of(ALL, gear);
 		ProgressionList.Input in = new ProgressionList.Input(player, ALL, owned.all(Owned.Place.SHAFT, NOW), owned.all(Owned.Place.TUNNELS, NOW), Map.of(),
-				UpgradePrices.of(ALL, book, UpgradePrices.Side.INSTA_BUY), id -> null, id -> null, Map.of(), null, running);
+				UpgradePrices.of(ALL, book, UpgradePrices.Side.INSTA_BUY), id -> null, id -> null, Map.of(), null, running, Gear.Trees.NONE, Map.of(), shares);
 		return ProgressionList.build(in);
 	}
 
@@ -111,7 +116,10 @@ class ConsumableRowsTest {
 		UseRow running = on.use("buff_filet");
 		assertTrue(running.running());
 		Map<String, Double> stats = running.use().stats();
-		assertEquals(p.leaving() - p.without(stats).leaving(), running.valued().gain(), 1e-6);
+		Valued.Player without = p.off(stats, 1);
+		assertEquals(without.gain(stats), running.valued().gain(), 1e-6);
+		// off then on again = where u are, but for the 2nd order bit (fortune is a ratio): 0.3%
+		assertEquals(p.leaving() - without.leaving(), running.valued().gain(), 0.003 * running.valued().gain());
 		assertNotEquals(p.gain(stats), running.valued().gain());
 		// you now stays the same, nothing added to it
 		assertEquals(off.now(), on.now());
@@ -125,6 +133,38 @@ class ConsumableRowsTest {
 		UseRow cold = build(p, BOOK::get, Set.of("cold_resistance")).use("buff_cold_potion");
 		assertEquals(106523.25055518746, cold.valued().gain(), 0.5);
 		assertEquals(running.net(), running.valued().gain() - running.cost(), 1e-6);
+	}
+
+	// nick 12-15: 118 cold res in a shaft, 128 w/ the potion (game logs since 11-29), and every measured shaft had it on
+	// the list put +10 on top of the 128: no 20 crossed, a loss. off first: 118 -> 128 is a freezing spread step
+	@Test
+	void aPotionInTheMeasuredShaftsIsntAddedOnTop() {
+		Rules.State at128 = new Rules.State(ALL.rules(), Map.of("shaft:cold_resistance", Map.of(128.0, 1.0)), Map.of("freezing_spread", 10), List.of());
+		Valued.Player p = new Valued.Player(ProgressionTest.r19(), ProgressionTest.r19Context(), ProgressionTest.R19_PRICES, ALL.game(), GameData.defaults(),
+				at128);
+		String potion = "buff_cold_potion";
+		UseRow onTop = build(p, BOOK::get, Set.of(), Map.of()).use(potion);
+		UseRow real = build(p, BOOK::get, Set.of(), Map.of("cold_resistance", 1.0)).use(potion);
+		assertTrue(onTop.valued().derived().isEmpty());
+		assertEquals(0.5, real.valued().derived().get("shaft:gemstone_spread"), 1e-12);
+		assertTrue(onTop.net() < 0);
+		assertTrue(real.net() > 0, "net " + real.net());
+		// its timer isnt running now, the measured shafts decide
+		assertFalse(real.running());
+		// no shaft knows: the timer stands in, same answer when it runs
+		assertEquals(real.valued().gain(), build(p, BOOK::get, Set.of("cold_resistance"), Map.of()).use(potion).valued().gain(), 1e-6);
+		// the shafts know better than the timer
+		assertEquals(onTop.valued().gain(), build(p, BOOK::get, Set.of("cold_resistance"), Map.of("cold_resistance", 0.0)).use(potion).valued().gain(), 1e-6);
+		// on for half the blocks: those were at 128 (118 w/o), the rest at 118 already. a step for all of them either way
+		Rules.State mixed = new Rules.State(ALL.rules(), Map.of("shaft:cold_resistance", Map.of(118.0, 1.0, 128.0, 1.0)), Map.of("freezing_spread", 10), List.of());
+		Valued.Player half = new Valued.Player(ProgressionTest.r19(), ProgressionTest.r19Context(), ProgressionTest.R19_PRICES, ALL.game(), GameData.defaults(),
+				mixed);
+		assertEquals(0.5, build(half, BOOK::get, Set.of(), Map.of("cold_resistance", 0.5)).use(potion).valued().derived().get("shaft:gemstone_spread"), 1e-12);
+		// you now never moves
+		assertEquals(p.leaving(), build(p, BOOK::get, Set.of(), Map.of("cold_resistance", 1.0)).now());
+		// the others w/ a share: filet on in all of them = as if its timer ran
+		assertEquals(build(p, BOOK::get, Set.of("filet_o_fortune"), Map.of()).use("buff_filet").valued().gain(),
+				build(p, BOOK::get, Set.of(), Map.of("filet_o_fortune", 1.0)).use("buff_filet").valued().gain(), 1e-6);
 	}
 
 	@Test

@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -200,6 +201,11 @@ public final class LiveJournal {
 
 	public void onTabList(List<String> lines) {
 		run.onTabList(lines, System.currentTimeMillis());
+	}
+
+	// client thread, every poll
+	public void onEffects(Set<String> running) {
+		run.onEffects(running);
 	}
 
 	// moneys io thread

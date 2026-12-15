@@ -88,11 +88,18 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 			return run(with(stats)) - leaving;
 		}
 
-		// ur numbers w/o these, for a consumable running now (design 8.2). flat stats only, no cooldown cut
-		public Player without(Map<String, Double> stats) {
+		// u as if a consumable was never on. share = part of ur measured blocks it was on (design 8.2). flat stats only, no cooldown cut
+		public Player off(Map<String, Double> stats, double share) {
+			double part = Math.min(1, share);
+			if (!(part > 0)) return this;
+			Rules.State off = rules.off(stats, part);
 			Map<String, Double> minus = new LinkedHashMap<>();
-			stats.forEach((key, x) -> minus.put(key, -x));
-			return new Player(with(minus), context, gemPrices, game, data, rules.after(minus));
+			stats.forEach((key, x) -> {
+				if (!key.startsWith(Rules.LEVEL)) minus.put(key, -x * part);
+			});
+			// not expand: only the blocks it was on lose a step
+			Rules.moved(rules, off).forEach((key, x) -> minus.merge(key, x, Double::sum));
+			return new Player(StatMap.apply(numbers, minus, context, game, data), context, gemPrices, game, data, off);
 		}
 
 		// what 1 point of a stat adds, coins/h
@@ -107,15 +114,6 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 
 	public static Valued of(Player player, Map<String, Double> step, Double price) {
 		return of(player::gain, step, price, Rules.derived(step, player.rules()));
-	}
-
-	// a consumable running now: ur numbers have it, so its worth = now - now w/o it (design 8.2)
-	public static Valued running(Player player, Map<String, Double> step, Double price) {
-		Map<String, Double> minus = new LinkedHashMap<>();
-		step.forEach((key, x) -> minus.put(key, -x));
-		Map<String, Double> derived = new LinkedHashMap<>();
-		Rules.derived(minus, player.rules()).forEach((key, x) -> derived.put(key, -x));
-		return of(stats -> player.leaving() - player.without(stats).leaving(), step, price, derived);
 	}
 
 	private static Valued of(ToDoubleFunction<Map<String, Double>> gainOf, Map<String, Double> step, Double price, Map<String, Double> derived) {

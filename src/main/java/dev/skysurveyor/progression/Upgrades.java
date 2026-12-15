@@ -70,7 +70,8 @@ public final class Upgrades {
 	}
 
 	// tier null = any, held null = the pet itself
-	public record Pet(String type, String tier, String held) {
+	// out = Owned.Place key its the pet u have out in, so it replaces whats out there. null = not that kind
+	public record Pet(String type, String tier, String held, String out) {
 	}
 
 	// how to spot it (slice 2). level = a number at a path, value = a string at a path
@@ -448,8 +449,8 @@ public final class Upgrades {
 		Pet pet = null;
 		if (o.has("pet")) {
 			JsonObject p = o.getAsJsonObject("pet");
-			known(p, "type", "tier", "held");
-			pet = new Pet(p.get("type").getAsString(), text(p, "tier"), text(p, "held"));
+			known(p, "type", "tier", "held", "out");
+			pet = new Pet(p.get("type").getAsString(), text(p, "tier"), text(p, "held"), text(p, "out"));
 		}
 		return new On(strings(o.getAsJsonArray("items")), Collections.unmodifiableMap(rarity), text(o, "level"), text(o, "value"), gem, pet, flag(o, "item"),
 				text(o, "typed"), text(o, "path"), flag(o, "second"), flag(o, "loose"), text(o, "slot"), text(o, "main"), text(o, "without"));

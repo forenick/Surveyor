@@ -434,6 +434,39 @@ class ProgressionListTest {
 		assertEquals(List.of(), ProgressionList.parts(scatha, 1, Valued.Have.NONE, input(nothing())));
 	}
 
+	// the scatha is the pet u have out while spawning (upgrades.json on.pet.out). w/ another one out its gain is from no pet,
+	// the file has no other pets stats: a ? says so. tab list: [Lvl 100] Glacite Golem
+	@Test
+	void aPetRowWithAnotherPetOutGetsANote() {
+		Upgrades.Upgrade scatha = ALL.get("scatha_pet");
+		assertEquals("tunnels", scatha.on().pet().out());
+		// out for a minute, replaces nothing
+		assertNull(ALL.get("mammoth_pet").on().pet().out());
+		Gear gear = new Gear();
+		assertNull(ProgressionRows.otherPet(gear, scatha, NOW));
+		gear.activePet("shaft", "Glacite Golem", 100, NOW);
+		assertNull(ProgressionRows.otherPet(gear, scatha, NOW));
+		gear.activePet("tunnels", "Scatha", 100, NOW);
+		assertNull(ProgressionRows.otherPet(gear, scatha, NOW));
+		gear.activePet("tunnels", "Glacite Golem", 100, NOW);
+		assertEquals("Glacite Golem", ProgressionRows.otherPet(gear, scatha, NOW));
+		assertNull(ProgressionRows.otherPet(gear, ALL.get("mammoth_pet"), NOW));
+		assertNull(ProgressionRows.otherPet(gear, ALL.get("scatha_pet_item"), NOW));
+
+		// said "dont have", else it waits in not seen
+		gear.mark("scatha_pet", -1, NOW);
+		Owned owned = Owned.of(ALL, gear);
+		Function<Map<String, String>, Result> with = pets -> ProgressionList.build(new ProgressionList.Input(ProgressionTest.midPlayer(), ALL,
+				owned.all(Owned.Place.SHAFT, NOW), owned.all(Owned.Place.TUNNELS, NOW), Map.of(), UpgradePrices.of(ALL, MILLION, UpgradePrices.Side.INSTA_BUY),
+				id -> null, id -> null, Map.of(), null, Set.of(), Gear.Trees.NONE, Map.of(), Map.of(), pets));
+		Row plain = row(with.apply(Map.of()), "scatha_pet");
+		Row noted = row(with.apply(Map.of("scatha_pet", "Glacite Golem")), "scatha_pet");
+		assertNull(plain.why());
+		assertEquals("Counted from no pet, yours is a Glacite Golem", noted.why());
+		// the number stays, only the ? is new
+		assertEquals(plain.valued().gain(), noted.valued().gain());
+	}
+
 	// not seen yet: the upgrades name, its place and an icon, never the group
 	@Test
 	void notSeenRowsSayWhatTheyAre() {

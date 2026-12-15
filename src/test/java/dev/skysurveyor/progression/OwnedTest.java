@@ -313,23 +313,26 @@ class OwnedTest {
 		int top = tierNamed("wisp", "Will-o'-wisp");
 		Gear gear = new Gear();
 		assertEquals(State.NOT_SEEN, answer(gear, "wisp", Place.SHAFT).state(), "nothing looked at yet");
-		// ur inventory w/ only a drill: none on u, so its a buy
+		// ur inventory w/ only a drill: it can sit in a page u didnt open, so its still not seen, not a buy
 		TEXT.inventory(gear, List.of(drill()), NOW);
-		assertEquals(State.NONE, answer(gear, "wisp", Place.SHAFT).state());
+		assertEquals(State.NOT_SEEN, answer(gear, "wisp", Place.SHAFT).state());
 		// the ender chest page w/ it
 		assertFalse(TEXT.screen(gear, "§rEnder Chest (2/9)", List.of(wisp()), NOW).isEmpty());
 		has(gear, "wisp", Place.SHAFT, top);
 		has(gear, "wisp", Place.TUNNELS, top);
 		// taken out: the page drops it, ur inventory has it
 		TEXT.screen(gear, "§rEnder Chest (2/9)", List.of(), NOW);
-		assertEquals(State.NONE, answer(gear, "wisp", Place.SHAFT).state());
+		assertEquals(State.NOT_SEEN, answer(gear, "wisp", Place.SHAFT).state());
 		TEXT.inventory(gear, List.of(drill(), wisp()), NOW);
 		has(gear, "wisp", Place.SHAFT, top);
 		assertEquals(1, gear.loose(Gear.DEPLOYABLE, NOW).size(), "one item, one place");
 		// survives the file
 		has(Gear.fromJson(gear.toJson().toString()), "wisp", Place.SHAFT, top);
-		// sold
+		// sold or put somewhere the mod cant look
 		TEXT.inventory(gear, List.of(drill()), NOW);
+		assertEquals(State.NOT_SEEN, answer(gear, "wisp", Place.SHAFT).state());
+		// "dont have" is the players to say
+		gear.mark("wisp", -1, NOW);
 		assertEquals(State.NONE, answer(gear, "wisp", Place.SHAFT).state());
 		// a mark still wins
 		gear.mark("wisp", 1, NOW);

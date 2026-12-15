@@ -52,6 +52,40 @@ class RulesTest {
 		assertEquals(0.5, Rules.derived(Map.of("cold_resistance", 0.1 + 0.2 + 12.7), s).get(SPREAD), 1e-12);
 	}
 
+	// nicks game logs since 11-29, potion on: 118 x 6.8k, 128 x 36.3k, 138 x 11.5k blocks (138 = a mayhem buff on top). here in thousands
+	@Test
+	void aConsumableComesOffTheBlocksThatHadIt() {
+		Rules.State s = state(10, 118, 8, 128, 41, 138, 12);
+		Map<String, Double> potion = Map.of("cold_resistance", 10.0);
+		// on for all of it: every block 10 down
+		assertEquals(Map.of(108.0, 8.0, 118.0, 41.0, 128.0, 12.0), s.off(potion, 1).totals().get(CR));
+		// on for 53 of the 61: the top ones had it. 138 -> 128, 128 -> 118, the 118s stay
+		Rules.State off = s.off(potion, 53.0 / 61);
+		assertEquals(2, off.totals().get(CR).size());
+		assertEquals(49.0, off.totals().get(CR).get(118.0), 1e-9);
+		assertEquals(12.0, off.totals().get(CR).get(128.0), 1e-9);
+		// 41 of the 61 lose a step of 0.5
+		assertEquals(-0.5 * 41 / 61, Rules.moved(s, off).get(SPREAD), 1e-12);
+		// never on, or another stat: nothing moves
+		assertEquals(s.totals(), s.off(potion, 0).totals());
+		assertEquals(s.totals(), s.off(Map.of("mining_fortune", 20.0), 1).totals());
+		assertTrue(Rules.moved(s, s).isEmpty());
+		// levels + guessed ride along
+		assertEquals(s.levels(), off.levels());
+	}
+
+	// a total worked back from freeze after is one avg value over the measured shafts
+	@Test
+	void aGuessedTotalMovesByTheShare() {
+		Rules.State g = new Rules.State(ALL.rules(), Map.of(CR, Map.of(122.75, 1.0)), Map.of("freezing_spread", 10), List.of(CR));
+		Map<String, Double> potion = Map.of("cold_resistance", 10.0);
+		assertEquals(Map.of(112.75, 1.0), g.off(potion, 1).totals().get(CR));
+		assertEquals(Map.of(117.75, 1.0), g.off(potion, 0.5).totals().get(CR));
+		// 122 -> 112: under 120, a step gone
+		assertEquals(-0.5, Rules.moved(g, g.off(potion, 1)).get(SPREAD), 1e-12);
+		assertEquals(List.of(CR), g.off(potion, 1).guessed());
+	}
+
 	@Test
 	void shaftOnlyStatsCountTunnelOnlyDont() {
 		Rules.State s = state(10, 127, 1);
