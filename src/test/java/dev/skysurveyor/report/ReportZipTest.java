@@ -105,6 +105,33 @@ class ReportZipTest {
 	}
 
 	@Test
+	void oldAndNewNamesPruneByTime(@TempDir Path game) throws IOException {
+		Path folder = game.resolve("skysurveyor").resolve("reports");
+		Files.createDirectories(folder);
+		for (int i = 10; i < 30; i++) Files.writeString(folder.resolve("report-2026-11-" + i + "_10-00-00-AAAA.zip"), "x");
+		Path keep = folder.resolve(ReportZip.PREFIX + "2026-12-01_10-00-00-BBBB.zip");
+		Files.writeString(keep, "x");
+		ReportZip.prune(folder, keep);
+		try (var list = Files.list(folder)) {
+			List<String> left = list.map(p -> p.getFileName().toString()).toList();
+			assertEquals(ReportZip.KEEP, left.size());
+			assertTrue(left.contains(keep.getFileName().toString()));
+			assertFalse(left.contains("report-2026-11-10_10-00-00-AAAA.zip"), "oldest goes, not the new name");
+		}
+	}
+
+	@Test
+	void sessionOnlyForSessionKinds() {
+		ReportOptions none = ReportOptions.DEFAULTS;
+		assertFalse(none.wantsSession(), "not picked = none");
+		assertTrue(none.withAbout(ReportOptions.About.WRONG_NUMBER).wantsSession());
+		assertTrue(none.withAbout(ReportOptions.About.MISSED).wantsSession());
+		assertFalse(none.withAbout(ReportOptions.About.CALCULATOR).wantsSession());
+		assertTrue(none.withAbout(ReportOptions.About.HUD).withSession(1_700_000_000_000L).wantsSession(), "picked by hand");
+		assertFalse(none.withAbout(ReportOptions.About.WRONG_NUMBER).withSession(ReportOptions.NONE).wantsSession());
+	}
+
+	@Test
 	void optionsLeaveOutAndCleanTheNote() {
 		assertEquals(List.of(ReportOptions.LEFT_OUT), ReportOptions.maybe(false, "PC", List.of("OS: x")).lines());
 		assertEquals(List.of("OS: x"), ReportOptions.maybe(true, "PC", List.of("OS: x")).lines());

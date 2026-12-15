@@ -61,6 +61,7 @@ public final class LiveReport {
 	private static final int LAST_MARKS = 20;
 	private static final int LAST_SETTINGS = 20;
 	private static final int LAST_EVENTS = 40;
+	private static final long NO_SESSION_LOGS = 2 * 60 * 60_000L;
 
 	private LiveReport() {
 	}
@@ -129,7 +130,9 @@ public final class LiveReport {
 		List<BreakEntry> breaks = Surveyor.JOURNAL.breaks();
 		List<SessionSummary> sessions = JournalStats.sessions(entries, mining, breaks, settings.journal().tracking().breakMillis());
 		Journal.Session active = Surveyor.JOURNAL.activeSession(now);
-		SessionSummary session = ReportParts.pick(sessions, options.session() != null ? options.session() : active == null ? null : active.id());
+		SessionSummary session = options.wantsSession()
+				? ReportParts.pick(sessions, options.session() != null ? options.session() : active == null ? null : active.id())
+				: null;
 		if (session == null) {
 			head.add("Session: none");
 		} else {
@@ -191,9 +194,13 @@ public final class LiveReport {
 			if (skipped > 0) files.add(file + ": " + skipped + " lines couldn't be read");
 		});
 		ReportRecordings.Pick recordings = ReportRecordings.Pick.NONE;
-		if (gathered.options().recording() && gathered.from() != null) {
+		if (gathered.options().recording()) {
+			long now = System.currentTimeMillis();
+			// no session: the last 2 h, a calc or hud bug is usually just now
+			long from = gathered.from() != null ? gathered.from() : now - NO_SESSION_LOGS;
+			long to = gathered.to() != null ? gathered.to() : now;
 			try {
-				recordings = ReportRecordings.pick(DataFolder.logs(folder), gathered.from(), gathered.to(), ZoneId.systemDefault());
+				recordings = ReportRecordings.pick(DataFolder.logs(folder), from, to, ZoneId.systemDefault());
 			} catch (IOException e) {
 				recordings = ReportRecordings.Pick.NONE;
 			}
@@ -225,7 +232,7 @@ public final class LiveReport {
 
 	// io thread. the zip w/ the files whole, returns it
 	public static Path zip(Built built, Path gameDir) throws IOException {
-		String name = "report-" + RecordingFiles.NAME_TIME.format(ZonedDateTime.now()) + "-" + built.gathered().id();
+		String name = ReportZip.PREFIX + RecordingFiles.NAME_TIME.format(ZonedDateTime.now()) + "-" + built.gathered().id();
 		// a crash report holds the mod list + pc details, only w/ both switches on
 		ReportOptions options = built.gathered().options();
 		boolean crash = Surveyor.lastCrash != null && options.mods() && options.pc();

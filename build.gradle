@@ -126,6 +126,8 @@ def pityShots = project.hasProperty('pity')
 def calcShots = project.hasProperty('calc')
 // -Ppicked: only the shots of picked sessions + shafts
 def pickedShots = project.hasProperty('picked')
+// -Phowto: only the bug report how-to frames (docs gif)
+def howtoShots = project.hasProperty('howto')
 // -Preport=<dir from ./gradlew report --unpack>: their data at their window size + gui scale
 // gradleProperty bc findProperty finds the report task
 def reportDir = providers.gradleProperty('report').orNull
@@ -176,6 +178,7 @@ tasks.named('runClientGameTest') {
 	if (onlyScales) jvmArgs "-Dskysurveyor.scales=${onlyScales}"
 	if (calcShots) jvmArgs '-Dskysurveyor.calc=true'
 	if (pickedShots) jvmArgs '-Dskysurveyor.picked=true'
+	if (howtoShots) jvmArgs '-Dskysurveyor.howto=true'
 	if (reportDir) {
 		jvmArgs "-Dskysurveyor.report=${reportShots.getProperty('width', '1920')}x${reportShots.getProperty('height', '1080')}"
 		jvmArgs "-Dskysurveyor.report.scale=${reportShots.getProperty('scale', '2')}"

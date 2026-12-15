@@ -6,9 +6,11 @@ import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.report.ReportText.Section;
 
 // what the player picked on the report screen. not saved
-// about null = not picked, session null = running one else the newest
+// about null = not picked, session null = from about, NONE = none
 public record ReportOptions(About about, String note, Long session, boolean mods, boolean pc, boolean gear, boolean recording) {
 	public static final ReportOptions DEFAULTS = new ReportOptions(null, "", null, true, true, true, true);
+	// session ids are start times, never negative
+	public static final long NONE = -1L;
 	public static final String LEFT_OUT = "left out by the player";
 	// display choice
 	public static final int NOTE_MAX = 120;
@@ -42,6 +44,12 @@ public record ReportOptions(About about, String note, Long session, boolean mods
 
 	public ReportOptions withSession(Long value) {
 		return new ReportOptions(about, note, value, mods, pc, gear, recording);
+	}
+
+	// not picked: only the session kinds get the running one, else the newest
+	public boolean wantsSession() {
+		if (session != null) return session != NONE;
+		return about == About.WRONG_NUMBER || about == About.MISSED;
 	}
 
 	public ReportOptions withMods(boolean value) {

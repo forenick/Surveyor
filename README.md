@@ -163,7 +163,7 @@ Coming from the older private mod ShaftJournal? Remove the old jar. Your data an
 | `/sv session new` | starts a new session |
 | `/sv session pause` | pauses your session |
 | `/sv calc` | quick calculator, for sums with your HUD values |
-| `/sv report` | makes a bug report |
+| `/sv bug` or `/sv report` | makes a bug report |
 
 The journal and the quick calculator can also get a hotkey in Controls, under Surveyor.
 
@@ -186,9 +186,9 @@ Surveyor keeps a week of game logs of your mining (50 MB at most) for bug report
 leaves your PC unless you send it. You can turn it off in Settings, Bug reports.
 
 ### Bugs and ideas
-For a bug, make a report in game: `/sv report`, or Settings, Bug reports, Make a report. Pick what it's about, add a
-line if you like and press Copy report. Paste it in a [bug report](../../issues/new/choose) or a Discord DM to
-@forenick. You see everything before it's copied, and names are masked.
+For a bug, make a report in game: `/sv bug`, or Settings, Bug reports, Make a report. Pick what it's about, add a
+line if you like and press Save report. A folder opens with the file: send it in a [bug report](../../issues/new/choose)
+or a Discord DM to @forenick. You see everything before it's saved, and names are masked.
 
 Settings, Bug reports also checks the usual setup problems for you (tab list widgets, Sacks messages, prices).
 

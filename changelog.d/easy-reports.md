@@ -1,0 +1,3 @@
+- Save report on the bug report screen saves one file to send and opens its folder
+- Bug reports can leave out the session, and do unless they're about a wrong number or something not noticed
+- Report files are named surveyor-report
