@@ -320,7 +320,7 @@ public final class HudSums {
 		keep(all, mining, changes);
 		List<JournalStats.SessionSummary> sessions = JournalStats.sessions(all, mining, breaks, breakAfter);
 		Valuer fresh = money.fresh().get();
-		SessionMoney worth = new SessionMoney(Valuer.ofNets(entry -> net(fresh, entry), entry -> outsideNet(fresh, entry)), money.excluded().get(),
+		SessionMoney worth = new SessionMoney(Valuer.ofNets(entry -> net(fresh, entry), entry -> rare(fresh, entry), entry -> outsideNet(fresh, entry)), money.excluded().get(),
 				money.spend().get());
 		return new GoalSums(setAt, Goal.made(worth, sessions, setAt), Goal.perHour(worth, sessions));
 	}

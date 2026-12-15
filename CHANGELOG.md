@@ -4,6 +4,16 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.59
+- Fixed a corpse box showing on an empty spot right after you loot a corpse
+- Fixed tunnel gems per block reading far too low with compacting sacks
+- Fixed shafts mined with a full gem sack lowering your gems per block
+- Fixed Your level on the Progression tab showing the next level instead of yours
+- Fixed Lapis corpse averages using Flawed Peridot instead of Fine
+- A goal's time left counts rare drops at their average, like coins / h
+- Gem names under Per item have their gem colour
+- Small fixes on the settings, Edit HUD and bug report screens
+
 ### 0.30.0-alpha.57
 - Fixed consumables that ran in your measured shafts being counted twice on the Progression tab (a Cold Resistance potion showed as a loss)
 - Fixed a Will-o'-wisp or lantern in a storage page you haven't opened showing as a buy

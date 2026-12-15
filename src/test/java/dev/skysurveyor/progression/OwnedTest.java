@@ -489,6 +489,11 @@ class OwnedTest {
 		has(gear, "belt_base", Place.SHAFT, 2);
 		gear.unmark("belt_base");
 		assertEquals(State.NONE, answer(gear, "belt_base", Place.SHAFT).state());
+		// the level box: what u have, not the next one
+		Owned owned = Owned.of(UPGRADES, gear);
+		assertEquals(3, owned.level("cut_loose", NOW));
+		assertEquals(0, owned.level("frozen_skin", NOW));
+		assertNull(owned.level("attr_rotten_pickaxe", NOW));
 		// marks dont age
 		assertEquals(State.HAS, Owned.of(UPGRADES, gear).answer("cut_loose", Place.SHAFT, NOW + 400 * DAY).state());
 	}

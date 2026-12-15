@@ -54,8 +54,10 @@ public record Goal(String id, int tier, long setAt, double saved, boolean reache
 		for (int i = sessions.size() - 1; i >= 0 && millis < RATE_MILLIS; i--) {
 			Worth w = money.of(sessions.get(i));
 			millis += w.moneyMillis();
-			if (w.coins() == null) continue;
-			coins += w.coins();
+			// same as coins / h: rare drops at avg unless set as dropped
+			Double rate = w.rateCoins();
+			if (rate == null) continue;
+			coins += rate;
 			any = true;
 		}
 		return any ? JournalStats.perHour(coins, millis) : null;

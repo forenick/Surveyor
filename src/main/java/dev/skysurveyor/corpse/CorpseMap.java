@@ -29,6 +29,8 @@ public final class CorpseMap {
 
 	private Shaft shaft;
 	private final List<Spot> looted = new ArrayList<>();
+	// at least this many, the tab list says so ~3 s after a loot
+	private int lootedCount;
 	// spot (or the stand itself off the data) -> the stand u saw there, in real line of sight only
 	private final Map<Spot, Box> seen = new LinkedHashMap<>();
 	private final Set<Integer> seenIds = new HashSet<>();
@@ -46,6 +48,7 @@ public final class CorpseMap {
 	public void onLoot(Shaft shaft, List<Spot> fixed, double x, double y, double z) {
 		forShaft(shaft);
 		if (shaft == null) return;
+		lootedCount = Math.max(lootedCount, tabLooted(shaft)) + 1;
 		List<Spot> all = new ArrayList<>(fixed);
 		all.addAll(seen.keySet());
 		Spot spot = nearest(all, x, y, z, LOOT_REACH);
@@ -70,7 +73,8 @@ public final class CorpseMap {
 	public List<Spot> counted(Shaft shaft, List<Spot> fixed, boolean complete, Set<Spot> ruledOut) {
 		forShaft(shaft);
 		if (shaft == null || shaft.id() == null || !complete || allLooted(shaft.corpses())) return List.of();
-		long unlooted = shaft.corpses().stream().filter(corpse -> !corpse.looted()).count();
+		// a stale tab list would prove one spot too many
+		int unlooted = shaft.corpses().size() - Math.max(lootedCount, tabLooted(shaft));
 		boolean offList = seen.keySet().stream().anyMatch(spot -> !fixed.contains(spot));
 		List<Spot> open = fixed.stream().filter(spot -> !looted.contains(spot) && !ruledOut.contains(spot)).toList();
 		if (unlooted > 0 && !offList && open.size() == unlooted) counted.addAll(open);
@@ -117,6 +121,10 @@ public final class CorpseMap {
 	}
 
 	// empty = no tab list yet
+	private static int tabLooted(Shaft shaft) {
+		return (int) shaft.corpses().stream().filter(Corpse::looted).count();
+	}
+
 	static boolean allLooted(List<Corpse> corpses) {
 		return !corpses.isEmpty() && corpses.stream().allMatch(Corpse::looted);
 	}
@@ -163,6 +171,7 @@ public final class CorpseMap {
 		if (shaft == this.shaft) return;
 		this.shaft = shaft;
 		looted.clear();
+		lootedCount = 0;
 		seen.clear();
 		seenIds.clear();
 		counted.clear();

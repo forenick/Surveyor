@@ -174,6 +174,25 @@ class LearnerTest {
 		assertEquals(0.1777, numbers.get(NumberId.FLAWED), 1e-4);
 	}
 
+	// nicks ONYX_2 12-09: onyx sack full, the msgs said 31,333 flawed, the sacks got 18,095
+	@Test
+	void aFullSackShaftTeachesNoGems() {
+		MiningStats mining = new MiningStats(700_000, 60_000, 990, 195, "black_stained_glass", 11.0, 4.0, 140_000, 0, 11.0);
+		JournalEntry full = EntryBuilder.entry().sessionId(1).enteredAt(0).shaftId("ONYX_2").durationMillis(760_000).corpses(List.of())
+				.gems(new GemYield("Onyx", 80_623, 18_095, 0, 0, 0)).pristineItems(Map.of("Flawed Onyx Gemstone", 31_333L))
+				.sacksAdded(Map.of("Rough Onyx Gemstone", 80_623L, "Flawed Onyx Gemstone", 18_095L)).sacksRemoved(Map.of()).mining(mining).build();
+		assertTrue(full.sackFull());
+		JournalEntry fine = EntryBuilder.from(full).enteredAt(1_000_000).gems(new GemYield("Onyx", 140_000, 31_500, 0, 0, 0))
+				.sacksAdded(Map.of("Rough Onyx Gemstone", 140_000L, "Flawed Onyx Gemstone", 31_500L)).build();
+		assertFalse(fine.sackFull());
+		assertFalse(EntryBuilder.from(full).pristineItems(null).build().sackFull(), "old saves have no msgs");
+		YourNumbers numbers = learn(List.of(new SessionSummary(1, List.of(full, fine))), Map.of());
+		assertEquals(171_500.0 / 1_185, numbers.get(NumberId.GEMS_PER_BLOCK), 0.1);
+		assertEquals(31_500.0 / 171_500, numbers.get(NumberId.FLAWED), 1e-4);
+		// all there is: better than the start number
+		assertEquals(98_718.0 / 1_185, learn(List.of(new SessionSummary(1, List.of(full))), Map.of()).get(NumberId.GEMS_PER_BLOCK), 0.1);
+	}
+
 	// stats + reports count mined like this too
 	@Test
 	void minedNeedsItsOwnGemAndAnEfficiencyRecord() {

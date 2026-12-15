@@ -111,6 +111,12 @@ public final class Owned {
 		return null;
 	}
 
+	// typed ones count the same everywhere. 0 = none, null = not known
+	public Integer level(String id, long now) {
+		Answer a = answer(id, Place.SHAFT, now);
+		return a.state() == State.HAS ? (Integer) (a.have().tier() + 1) : a.state() == State.NONE ? (Integer) 0 : null;
+	}
+
 	// for Valued.of, not seen = nothing there
 	public Function<String, Have> mine(Place place, long now) {
 		return id -> answer(id, place, now).have();

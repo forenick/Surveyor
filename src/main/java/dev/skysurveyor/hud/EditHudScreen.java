@@ -1217,9 +1217,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	private void buildTitlePage(FlowLayout panel, Box box) {
 		panel.child(label(HudLayout.ALERTS_ID.equals(box.id) ? "§fAlert titles" : "§fEntry title"));
-		LabelComponent where = label("§7Texts are in Settings.");
-		where.horizontalSizing(Sizing.fixed(inner()));
-		panel.child(where);
 	}
 
 	private void buildToastPage(FlowLayout panel) {

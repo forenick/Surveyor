@@ -49,6 +49,16 @@ public record GemYield(String gem, long rough, long flawed, long fine, long tail
 		return r + f <= 0 ? null : f / (r + f);
 	}
 
+	// flawed the sacks got over flawed the pristine msgs said, f.e. 1.03. null = no msgs
+	Double flawedKept(Map<String, Long> pristine, Map<String, Long> added, Map<String, Long> removed) {
+		if (pristine == null || added == null || removed == null) return null;
+		Ladder ladder = Ladder.gem();
+		long said = pristine.getOrDefault(ladder.name(FLAWED, gem), 0L);
+		if (said <= 0) return null;
+		long made = removed.getOrDefault(ladder.name(ROUGH, gem), 0L) / Math.round(ladder.per(ROUGH, FLAWED));
+		return (double) (added.getOrDefault(ladder.name(FLAWED, gem), 0L) - made + tailFlawed) / said;
+	}
+
 	public double reportedFine() {
 		return toFine(rough, flawed, fine);
 	}

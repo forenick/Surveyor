@@ -48,6 +48,7 @@ import dev.skysurveyor.progression.ProgressionList.UpgradeRow;
 import dev.skysurveyor.progression.ProgressionList.UseRow;
 import dev.skysurveyor.progression.ProgressionRows;
 import dev.skysurveyor.progression.ProgressionText;
+import dev.skysurveyor.progression.Upgrades;
 import dev.skysurveyor.progression.Valued;
 import dev.skysurveyor.util.Guard;
 
@@ -1161,10 +1162,10 @@ final class ProgressionPanel {
 		boolean isGoal = goal != null && goal.id().equals(id);
 		// a price and a gain. the goal itself: the strip clears it
 		ButtonComponent goalButton = !bundle && !isGoal && row != null && row.priced() && row.valued().gain() > 0
-				? PackButton.button(Component.literal("Set as goal"), b -> {
+				? PackButton.button(Component.literal("Set as goal"), b -> Guard.run("progression set goal", () -> {
 					Surveyor.PROGRESSION.setGoal(id, row.tier());
 					screen.rebuild(true);
-				})
+				}))
 				: null;
 		if (goalButton != null) {
 			goalButton.horizontalSizing(Sizing.fixed(half));
@@ -1184,7 +1185,7 @@ final class ProgressionPanel {
 			TextBoxComponent box = UIComponents.textBox(Sizing.fixed(30));
 			box.verticalSizing(Sizing.fixed(16));
 			box.setMaxLength(3);
-			String level = level(row, plain);
+			String level = level(id, now);
 			box.text(level);
 			levelBox = box;
 			levelFor = id;
@@ -1196,10 +1197,10 @@ final class ProgressionPanel {
 			// next to an item the file doesnt know: a mark would value it from the wrong step
 			boolean show = !bundle && (row != null || marked || plain.tier() < 0 && result.blocked(id) == null);
 			if (show) {
-				ButtonComponent have = PackButton.button(Component.literal((marked ? "§e" : "§f") + "I have this"), b -> {
+				ButtonComponent have = PackButton.button(Component.literal((marked ? "§e" : "§f") + "I have this"), b -> Guard.run("progression have it", () -> {
 					if (row != null) Surveyor.PROGRESSION.mark(id, row.tier());
 					else have(plain);
-				});
+				}));
 				have.horizontalSizing(Sizing.fixed(half));
 				have.verticalSizing(Sizing.fixed(20));
 				buttons.child(have);
@@ -1330,10 +1331,9 @@ final class ProgressionPanel {
 	}
 
 	// the box shows ur level now, empty = not known
-	private static String level(Row row, Plain plain) {
-		if (row != null) return row.marked() || row.tier() > 0 ? Integer.toString(row.tier()) : "";
-		if (plain.tier() < 0) return "";
-		return Integer.toString(plain.tier() + 1);
+	private static String level(String id, long now) {
+		Integer level = Owned.of(Upgrades.current(), Surveyor.PROGRESSION.gear()).level(id, now);
+		return level == null ? "" : Integer.toString(level);
 	}
 
 	private void rowDetails(FlowLayout body, Row row, ProgressionList.Result result, int inner, Font font) {
@@ -1351,7 +1351,7 @@ final class ProgressionPanel {
 		}
 		if (row.sameAs() != null) {
 			Row same = result.row(row.sameAs());
-			String other = same == null ? row.sameAs() : same.name() + " " + same.where();
+			String other = same == null ? row.sameAs() : (same.name() + " " + same.where()).strip();
 			ScreenParts.wrap(font, inner - KeptScroll.GUTTER, "§7", "About the same: §f" + other).forEach(line -> body.child(label(line)));
 		}
 		List<ProgressionText.Gives> gives = new ArrayList<>(ProgressionText.gives(v).stream().filter(g -> g.points() != 0).toList());

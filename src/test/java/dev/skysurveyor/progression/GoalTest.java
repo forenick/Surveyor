@@ -18,6 +18,7 @@ import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.MoneyStats;
+import dev.skysurveyor.money.RareDrops;
 import dev.skysurveyor.money.SessionMoney;
 import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.money.ShaftValue.Line;
@@ -96,6 +97,17 @@ class GoalTest {
 		assertEquals(7_300_000, status.left(), 1e-6);
 		// 7.3M at 18M / h
 		assertEquals(Math.round(7_300_000 / 18_000_000.0 * H), status.timeLeftMillis());
+	}
+
+	@Test
+	void aRareDropCountsForTheBarNotTheRate() {
+		// 18M in 1 h, 6M of it one rare drop that gives 1M on avg
+		SessionSummary s = session(DAY, 6, 3_000_000);
+		SessionMoney rare = new SessionMoney(Valuer.ofNets(e -> MoneyStats.net(shafts.get(e)),
+				e -> e == s.entries().getFirst() ? new RareDrops(6_000_000, 1_000_000) : null, outside::get), Excluded.NONE);
+		assertEquals(18_000_000, Goal.made(rare, List.of(s), DAY - H), 1e-3);
+		assertEquals(13_000_000, Goal.perHour(rare, List.of(s)), 1e-3);
+		assertEquals(rare.of(s).perHour(), Goal.perHour(rare, List.of(s)), 1e-3);
 	}
 
 	@Test

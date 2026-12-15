@@ -32,6 +32,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
 import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalRun;
@@ -332,8 +333,9 @@ public final class PerItemScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		hit.child(UIContainers.horizontalFlow(Sizing.fixed(INDENT), Sizing.fixed(1)));
 		hit.child(icon(item.icon(), Insets.right(ICON_GAP)));
 		int nameRoom = FOLD + ICON_GAP + nameWidth - INDENT - ItemSprite.SIZE - ICON_GAP;
-		hit.child(label((on ? "§f" : "§8") + ScreenParts.clip(font, item.name(), nameRoom)));
-		List<String> tip = new ArrayList<>(List.of("§f" + item.name(), allTime(item.coins(), item.counted())));
+		String color = "§" + ShaftNames.defaults().minedColor(item.name());
+		hit.child(label((on ? color : "§8") + ScreenParts.clip(font, item.name(), nameRoom)));
+		List<String> tip = new ArrayList<>(List.of(color + item.name(), allTime(item.coins(), item.counted())));
 		// "Dropped" only when the name says what it is, gems show their tier
 		boolean one = item.drops().size() == 1 && item.drops().containsKey(item.name());
 		item.drops().forEach((name, count) -> tip.add(dropLine(part, name, count, one)));
