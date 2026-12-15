@@ -6,6 +6,7 @@ import java.util.Locale;
 
 import dev.skysurveyor.calc.GameData;
 import dev.skysurveyor.calc.NumberId;
+import dev.skysurveyor.mining.EntryCooldown;
 import dev.skysurveyor.settings.BadgeSettings.Placement;
 import dev.skysurveyor.settings.CalculatorSettings.KeyLoot;
 import dev.skysurveyor.settings.CalculatorSettings.MinedShafts;
@@ -20,6 +21,7 @@ import dev.skysurveyor.settings.MoneySettings.GemTier;
 import dev.skysurveyor.settings.MoneySettings.MetalTier;
 import dev.skysurveyor.settings.MoneySettings.OldShafts;
 import dev.skysurveyor.settings.MoneySettings.OwnMetal;
+import dev.skysurveyor.settings.MoneySettings.RareDrops;
 import dev.skysurveyor.settings.MoneySettings.SellPrice;
 import dev.skysurveyor.settings.Setting.Action;
 import dev.skysurveyor.settings.Setting.Choice;
@@ -99,6 +101,9 @@ public final class SettingsList {
 	public static final String PITY_ALERT = "Pity stuck alert";
 	public static final String EFFECT_ALERT = "Effect ran out alert";
 	public static final String DEPLOYABLE_ALERT = "Deployable alert";
+	public static final String COOLDOWN_ALERT = "Shaft cooldown";
+	public static final String BLOCK_EARLY_ENTRY = "Block early entry";
+	public static final String LEVEL_UP_ALERT = "Mining level up";
 	public static final String ENTRY_TITLE = "Entry title";
 	// Edit on its row opens EntryTitleScreen
 	public static final String ENTRY_TITLE_PANEL = "entryTitle";
@@ -168,7 +173,8 @@ public final class SettingsList {
 							new Choice<>("Metal tier", "What mined Tungsten and Umber count as.", List.of(
 											new Option<>(MetalTier.ENCHANTED, "Enchanted", "160 count as 1 Enchanted."),
 											new Option<>(MetalTier.RAW, "Tungsten or Umber", "As you mined it."),
-											new Option<>(MetalTier.REFINED, "Refined", "160 Enchanted count as 1 Refined.")),
+											new Option<>(MetalTier.REFINED, "Refined", "160 Enchanted count as 1 Refined."),
+											new Option<>(MetalTier.PLATE, "Plate", "640 Enchanted + 1 Amalgamation count as 1 Plate.")),
 									s -> s.money().metalTier(), (s, v) -> s.withMoney(s.money().withMetalTier(v)), IRONMAN))),
 					new Section("Costs", List.of(
 							new Choice<>(COSTS, "Where their price comes from.", List.of(
@@ -178,6 +184,17 @@ public final class SettingsList {
 									new Option<>(OwnMetal.DONT_COUNT, "Don't count",
 											"They cost nothing.")),
 									s -> s.money().ownMetal(), (s, v) -> s.withMoney(s.money().withOwnMetal(v)), IRONMAN))),
+					new Section("Corpses", List.of(
+							new Choice<>("Rare corpse drops in Coins / h", "Skeleton Keys and other rare loot.", List.of(
+									new Option<>(RareDrops.AT_AVG, "At their avg", "Each corpse counts its average rare loot."),
+									new Option<>(RareDrops.AS_DROPPED, "As dropped", "What each corpse really dropped.")),
+									s -> s.money().rareDropsUsed(), (s, v) -> s.withMoney(s.money().withRareDrops(v))),
+							new Toggle("Vanguard sales", "Coins from trades after a Vanguard shaft count.",
+									"Coins from trades after a Vanguard shaft count.",
+									s -> s.money().vanguardSalesOn(), (s, v) -> s.withMoney(s.money().withVanguardSales(v)), null, null,
+									new Number("Within", "How long after you leave the shaft.", "", " min", MoneySettings.MIN_VANGUARD_MINUTES,
+											MoneySettings.MAX_VANGUARD_MINUTES, s -> s.money().vanguardMinutesUsed(),
+											(s, v) -> s.withMoney(s.money().withVanguardMinutes((int) Math.round(v))))))),
 					new Section("Old shafts", List.of(
 							new Choice<>("Prices for old shafts",
 									"Which prices your past shafts count at.", List.of(
@@ -243,7 +260,19 @@ public final class SettingsList {
 									s -> s.mining().isPityAlert(), (s, v) -> s.withMining(s.mining().withPityAlert(v))),
 							new Toggle(PORTAL_WAYPOINT, "Shows the way to your shaft portal.",
 									"Shows the way to your shaft portal.",
-									s -> s.portal().isShow(), (s, v) -> s.withPortal(s.portal().withShow(v)), null, null, null, PORTAL_PANEL))),
+									s -> s.portal().isShow(), (s, v) -> s.withPortal(s.portal().withShow(v)), null, null, null, PORTAL_PANEL),
+							new Toggle(COOLDOWN_ALERT, "A title and sound when you can enter a shaft again.",
+									"A title and sound when you can enter a shaft again.",
+									s -> s.mining().isCooldownAlert(), (s, v) -> s.withMining(s.mining().withCooldownAlert(v)), null, null,
+									new Number("Length", "From your last shaft entry.", "", "s", EntryCooldown.MIN_SECONDS, EntryCooldown.MAX_SECONDS,
+											s -> s.mining().cooldownSeconds(), (s, v) -> s.withMining(s.mining().withCooldownSeconds((int) Math.round(v))))),
+							new Toggle(BLOCK_EARLY_ENTRY, "Enter Mineshaft does nothing while the cooldown runs.",
+									"Enter Mineshaft does nothing while the cooldown runs.",
+									s -> s.mining().isBlockEarlyEntry(), (s, v) -> s.withMining(s.mining().withBlockEarlyEntry(v))))),
+					new Section("Mining XP", List.of(
+							new Toggle(LEVEL_UP_ALERT, "A title and sound for each Mining level past 60.",
+									"A title and sound for each Mining level past 60.",
+									s -> s.mining().isLevelUpAlert(), (s, v) -> s.withMining(s.mining().withLevelUpAlert(v))))),
 					new Section("Cold", List.of(
 							new Toggle(SWAP_DRILL, "A title to swap drills when your Cold reaches this.",
 									"A title to swap drills when your Cold reaches this.",
@@ -372,7 +401,7 @@ public final class SettingsList {
 	}
 
 	public enum Preview {
-		TOAST, TITLE, WAYPOINT, CORPSE, PITY, EFFECT, DEPLOYABLE, HOLD, SWAP, READY, LOOKS, PORTAL
+		TOAST, TITLE, WAYPOINT, CORPSE, PITY, EFFECT, DEPLOYABLE, HOLD, SWAP, READY, LOOKS, PORTAL, COOLDOWN, LEVEL_UP
 	}
 
 	// listed ones only, pbs stay. game logs too, else the next start deletes the ones u kept
@@ -398,13 +427,13 @@ public final class SettingsList {
 	public static String info(Setting setting) {
 		return switch (setting.name()) {
 			case "Ironman" -> "Gems count as Fine, metal as Tungsten or Umber. Items with no NPC price show no coins. Keys and "
-					+ "campfires cost nothing, consumables their NPC price.";
+					+ "campfires cost nothing.";
 			case "Gemstone Crystals" -> "They can't be sold.";
 			case "Metal tier" -> "Metal from corpses keeps its own price.";
-			case COSTS -> "A potato, Filet, potion or Flask you use costs the session it's used in, at its price then. Crafted: a "
+			case COSTS -> "A potato, Filet, potion or Flask you use costs the session it's used in. Crafted: a "
 					+ "Tungsten or Umber Key is 192 Enchanted Tungsten or Umber plus a Bejeweled Handle, a campfire 160 Enchanted Umber plus 16 "
-					+ "Match-Sticks. A Skeleton Key is always bought. A Fiesta Flask is 2.5M, a Cold Resistance potion its Enchanted Glacite, Redstone and "
-					+ "Glowstone, plus Enchanted Gunpowder for a splash one.";
+					+ "Match-Sticks. A Skeleton Key is always bought. A potato, Filet or Flask costs Brynmor's price, a Cold Resistance potion its Enchanted "
+					+ "Glacite, Redstone and Glowstone at its price then, plus Enchanted Gunpowder for a splash one.";
 			case ENTRY_TITLE -> "Edit picks a preset or writes your own lines with HUD values. A line whose values are all empty "
 					+ "doesn't show. The chat line is only on your screen.";
 			case "Mine or skip" -> "What mining the shaft makes over leaving, from the Calculator tab. Shows once your mining is tracked.";
@@ -422,6 +451,10 @@ public final class SettingsList {
 			case DEPLOYABLE_ALERT -> "In a shaft with a Will-o'-wisp or lantern on you. The none out title comes once per shaft, "
 					+ "after 3s of mining.";
 			case PORTAL_WAYPOINT -> "Found by the portal's name. Hidden behind blocks.";
+			case COOLDOWN_ALERT -> "An early Enter click wastes your portal. The game doesn't say how long it is, 30s is a guess. "
+					+ "Titles only come with your portal up.";
+			case BLOCK_EARLY_ENTRY -> "Only that button in the Glacite Mineshaft menu. Close and Esc still work.";
+			case LEVEL_UP_ALERT -> "Levels past 60 follow SkyHanni's overflow rule. The game shows its own title up to 60.";
 			case "Pause at Base Camp spawn" -> "/sv session pause pauses anywhere.";
 			case "Break after" -> "Counts for sessions from this version on.";
 			case "New session after" -> "Sessions you already have stay as they are.";
@@ -455,6 +488,8 @@ public final class SettingsList {
 			case SWAP_DRILL -> Preview.SWAP;
 			case EFFECT_ALERT -> Preview.EFFECT;
 			case DEPLOYABLE_ALERT -> Preview.DEPLOYABLE;
+			case COOLDOWN_ALERT -> Preview.COOLDOWN;
+			case LEVEL_UP_ALERT -> Preview.LEVEL_UP;
 			case "Christmas look", "Style", "Colour", "Falling snow", "Snowman moves", "Opacity", "HUD boxes", "Scoreboard" -> Preview.LOOKS;
 			default -> null;
 		};

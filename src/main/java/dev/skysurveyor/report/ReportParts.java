@@ -21,6 +21,7 @@ import dev.skysurveyor.money.ConsumableUse;
 import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.ItemPrice;
 import dev.skysurveyor.money.PriceRules;
+import dev.skysurveyor.money.Sale;
 import dev.skysurveyor.money.Spend;
 import dev.skysurveyor.money.Valuation;
 import dev.skysurveyor.money.Valuer;
@@ -55,6 +56,12 @@ public final class ReportParts {
 	// + the sessions own consumables.jsonl lines, so the reader takes them off too
 	public static List<Part> session(SessionSummary session, SessionView.Shown shown, Prices prices, Excluded excluded,
 			List<ConsumableUse> consumables, Scrub scrub) {
+		return session(session, shown, prices, excluded, consumables, List.of(), scrub);
+	}
+
+	// + its sales.jsonl lines, so the reader adds them too
+	public static List<Part> session(SessionSummary session, SessionView.Shown shown, Prices prices, Excluded excluded,
+			List<ConsumableUse> consumables, List<Sale> sales, Scrub scrub) {
 		List<Part> parts = new ArrayList<>();
 		if (!excluded.isEmpty()) parts.add(new Part("excluded", excluded.toJson()));
 		parts.add(new Part("view", scrub.json(GSON.toJson(shown.view()))));
@@ -62,6 +69,7 @@ public final class ReportParts {
 		if (!session.mining().isEmpty()) parts.add(new Part("mining", lines(scrub, session.mining())));
 		if (!session.breaks().isEmpty()) parts.add(new Part("breaks", lines(scrub, session.breaks())));
 		if (!consumables.isEmpty()) parts.add(new Part("consumables", lines(scrub, consumables)));
+		if (!sales.isEmpty()) parts.add(new Part("sales", lines(scrub, sales)));
 		parts.add(new Part("prices", scrub.json(prices(session, consumables, prices))));
 		return parts;
 	}

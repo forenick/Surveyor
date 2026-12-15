@@ -7,6 +7,7 @@ import java.util.regex.Pattern;
 
 import dev.skysurveyor.hud.HudValue.Kind;
 import dev.skysurveyor.money.Coins;
+import dev.skysurveyor.skills.SkillLevels;
 import dev.skysurveyor.util.Format;
 
 public final class HudFormat {
@@ -19,6 +20,9 @@ public final class HudFormat {
 	private static final List<String> COLD = List.of("0❄");
 	private static final List<String> COINS = List.of("0.0M", "#,##0", "0");
 	private static final List<String> TEXT = List.of("Text");
+	private static final List<String> LEVEL = List.of("0", "0 (0.0M/0.0M)");
+	private static final List<List<String>> LEVEL_EXAMPLES = List.of(List.of("83"), List.of("83 (22.4M/32.8M)"));
+	private static final List<String> LEVEL_NAMES = List.of("level", "progress");
 	private static final List<List<String>> TIME_EXAMPLES = List.of(List.of("1:42"), List.of("1m 42s"), List.of("102s"), List.of("42m", "3:15"));
 	private static final List<List<String>> INTEGER_EXAMPLES = List.of(List.of("43,436"), List.of("43.4k", "1.2M"),
 			List.of("43436"));
@@ -51,6 +55,7 @@ public final class HudFormat {
 			case COLD -> COLD;
 			case COINS -> COINS;
 			case TEXT -> TEXT;
+			case LEVEL -> LEVEL;
 		};
 	}
 
@@ -61,6 +66,7 @@ public final class HudFormat {
 			case INTEGER -> INTEGER_EXAMPLES;
 			case DECIMAL -> DECIMAL_EXAMPLES;
 			case COINS -> COINS_EXAMPLES;
+			case LEVEL -> LEVEL_EXAMPLES;
 			case COLD, TEXT -> List.of();
 		};
 		if (format < 0 || format >= examples.size()) return "";
@@ -74,6 +80,7 @@ public final class HudFormat {
 			case INTEGER -> NUMBER_BUTTONS;
 			case DECIMAL -> DECIMAL_BUTTONS;
 			case COINS -> COINS_BUTTONS;
+			case LEVEL -> LEVEL_EXAMPLES.stream().map(List::getFirst).toList();
 			case COLD, TEXT -> List.of();
 		};
 		return format >= 0 && format < buttons.size() ? buttons.get(format) : options(kind).get(format);
@@ -85,6 +92,7 @@ public final class HudFormat {
 			case INTEGER -> INTEGER_NAMES;
 			case DECIMAL -> DECIMAL_NAMES;
 			case COINS -> COINS_NAMES;
+			case LEVEL -> LEVEL_NAMES;
 			case COLD, TEXT -> List.of();
 		};
 	}
@@ -149,6 +157,7 @@ public final class HudFormat {
 			case COLD -> ((Number) value).longValue() + "❄";
 			case COINS -> coins(((Number) value).doubleValue(), f);
 			case TEXT -> value.toString();
+			case LEVEL -> level(value, f);
 		};
 	}
 
@@ -167,6 +176,13 @@ public final class HudFormat {
 			case 2 -> seconds + "s";
 			default -> seconds / 60 + ":" + String.format(Locale.ROOT, "%02d", seconds % 60);
 		};
+	}
+
+	// 83, 83 (22.4M/32.8M)
+	private static String level(Object value, int format) {
+		if (!(value instanceof SkillLevels.Level level)) return value instanceof Number n ? Long.toString(n.longValue()) : value.toString();
+		if (format != 1) return Integer.toString(level.level());
+		return level.level() + " (" + integer(level.done(), 1) + "/" + integer(level.need(), 1) + ")";
 	}
 
 	private static String integer(long value, int format) {

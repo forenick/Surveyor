@@ -38,6 +38,7 @@ class HudPeriodsTest {
 			Map.entry(HudValue.COINS, List.of("Coins this shaft: ", "Coins: ", "Coins/h: ", "Coins all-time: ")),
 			Map.entry(HudValue.COINS_PER_SHAFT, Arrays.asList(null, "Coins/shaft: ", null, "Coins/shaft all-time: ")),
 			Map.entry(HudValue.OUTSIDE_COINS, Arrays.asList(null, "Outside coins: ", "Outside coins/h: ", "Outside coins all-time: ")),
+			Map.entry(HudValue.MINING_XP, Arrays.asList(null, "Mining XP: ", "Mining XP/h: ", "Mining XP all-time: ")),
 			// rows, no label
 			Map.entry(HudValue.DROPS, Arrays.asList("", "", null, "")));
 
@@ -52,7 +53,9 @@ class HudPeriodsTest {
 			Map.entry(HudValue.FILET_O_FORTUNE, "Filet O' Fortune: "), Map.entry(HudValue.COLD_RESISTANCE, "Cold Resistance: "),
 			Map.entry(HudValue.FIESTA_FLASK, "Fiesta Flask: "), Map.entry(HudValue.CORPSE_COUNT, "Corpses: "), Map.entry(HudValue.CORPSE_LIST, ""),
 			Map.entry(HudValue.MAYHEM, "Mayhem: "), Map.entry(HudValue.SHAFT_EVENT, "Event: "), Map.entry(HudValue.FIESTA, ""),
-			Map.entry(HudValue.FOSSIL, ""), Map.entry(HudValue.VERDICT, ""), Map.entry(HudValue.PORTAL_LEFT, "Portal: "));
+			Map.entry(HudValue.FOSSIL, ""), Map.entry(HudValue.VERDICT, ""), Map.entry(HudValue.PORTAL_LEFT, "Portal: "),
+			Map.entry(HudValue.SHAFT_COOLDOWN, "Cooldown: "), Map.entry(HudValue.MINING_LEVEL, "Mining level: "),
+			Map.entry(HudValue.NEXT_LEVEL, "Next level: "));
 
 	@Test
 	void defaultLabels() {
@@ -272,7 +275,7 @@ class HudPeriodsTest {
 		assertEquals(HudValue.SHAFTS_TODAY.periods(), HudValue.SESSION_SHAFTS.periods(), "same family both ways");
 		assertEquals("Today", HudValue.SHAFTS_TODAY.period(null).name());
 		assertEquals("Per hour", HudValue.SHAFTS_PER_HOUR.period(null).name());
-		assertEquals(49, HudValue.listed().stream().filter(HudValue::inAddLine).count(), "49 rows in Add line");
+		assertEquals(53, HudValue.listed().stream().filter(HudValue::inAddLine).count(), "53 rows in Add line");
 		assertEquals(HudValue.values().length, HudValue.listed().size(), "every value listed once");
 	}
 

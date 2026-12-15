@@ -24,7 +24,8 @@ import dev.skysurveyor.settings.MoneySettings.GemTier;
 import dev.skysurveyor.settings.MoneySettings.OwnMetal;
 
 // rules in docs/money-design.md
-public record ShaftValue(List<Line> lines, List<CorpseValue> corpses) {
+// rare null = as dropped or no corpse w/ a table (design 0.32 s4)
+public record ShaftValue(List<Line> lines, List<CorpseValue> corpses, RareDrops rare) {
 	// fiesta drop, own row bc its worth so much
 	public static final String GLOSSY = "Glossy Gemstone";
 	// bazaar id (money-design.md), not in the name lists
@@ -84,6 +85,10 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses) {
 		}
 	}
 
+	public ShaftValue(List<Line> lines, List<CorpseValue> corpses) {
+		this(lines, corpses, null);
+	}
+
 	public double total(Part part) {
 		return lines.stream().filter(l -> l.part == part && l.coins != null).mapToDouble(Line::coins).sum();
 	}
@@ -119,6 +124,9 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses) {
 
 	public static ShaftValue of(JournalEntry entry, Prices prices, MoneySettings settings, ItemIds ids, TextPatterns patterns) {
 		PriceRules v = new PriceRules(prices, settings, ids, patterns);
+		// avg at todays prices, the shafts saved ones dont have the rows it didnt drop
+		PriceRules today = settings.rareAtAvg() ? new PriceRules(prices::today, settings, ids, patterns) : null;
+		RareDrops rare = null;
 		List<Line> lines = new ArrayList<>();
 
 		if (entry.gems() != null && entry.gems().fineEquivalent() > 0) {
@@ -131,7 +139,7 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses) {
 			int tier = settings.metalTierUsed().tier();
 			String name = ladder.name(tier, null);
 			Double perRaw = v.metalPerRaw(ladder);
-			lines.add(!v.counts(Part.MINED_METAL, v.ruleKey(name)) ? Line.notCounted(Part.MINED_METAL, name, metal.in(tier))
+			lines.add(!v.counts(Part.MINED_METAL, ItemRules.metal(metal.metal())) ? Line.notCounted(Part.MINED_METAL, name, metal.in(tier))
 					: new Line(Part.MINED_METAL, name, metal.in(tier), perRaw == null ? null : perRaw * metal.in(MetalYield.RAW)));
 		} else if (metal != null) {
 			metal.items().forEach((item, count) -> lines.add(line(v, Part.MINED_METAL, item, count)));
@@ -163,6 +171,8 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses) {
 				if (keyCost == null) unpriced++;
 			}
 			corpses.add(new CorpseValue(corpse.type(), lootCoins, keyCost == null ? 0 : -keyCost, unpriced, List.copyOf(items)));
+			RareDrops one = today == null ? null : RareDrops.of(corpse, items, today, ids);
+			if (one != null) rare = one.plus(rare);
 		}
 		loot.forEach((item, count) -> lines.add(line(v, Part.CORPSES, item, count)));
 
@@ -191,13 +201,14 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses) {
 			Double each = v.campfireCost();
 			lines.add(new Line(Part.CAMPFIRES, "Portable Campfire", campfires, each == null ? null : -each * campfires));
 		}
-		return new ShaftValue(List.copyOf(lines), List.copyOf(corpses));
+		return new ShaftValue(List.copyOf(lines), List.copyOf(corpses), rare);
 	}
 
 	// every gem + metal tier, so settings can change later. no item rules, a not counted id still gets saved
 	public static Map<String, ItemPrice> snapshot(JournalEntry entry, Prices prices, MoneySettings money, ItemIds ids,
 			TextPatterns patterns) {
-		MoneySettings settings = money.withItemRules(null);
+		// rare avg asks every rare row, todays prices only, nothing to save
+		MoneySettings settings = money.withItemRules(null).withRareDrops(MoneySettings.RareDrops.AS_DROPPED);
 		return snapshot(prices, (recording, used) -> {
 			for (GemTier tier : GemTier.values()) {
 				for (OwnMetal own : OwnMetal.values()) {
@@ -211,6 +222,8 @@ public record ShaftValue(List<Line> lines, List<CorpseValue> corpses) {
 				for (int tier = 0; tier < ladder.tiers(); tier++) {
 					String id = ids.id(ladder.name(tier, null));
 					if (id != null) used.add(id);
+					String bought = ladder.bought(tier) == null ? null : ids.id(ladder.bought(tier));
+					if (bought != null) used.add(bought);
 				}
 			}
 		});

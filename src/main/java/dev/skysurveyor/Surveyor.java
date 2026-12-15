@@ -3,6 +3,7 @@ package dev.skysurveyor;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -29,9 +30,16 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.component.ItemLore;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -52,6 +60,7 @@ import dev.skysurveyor.debug.PatternOverrides;
 import dev.skysurveyor.deployable.LiveDeployables;
 import dev.skysurveyor.detection.EventText;
 import dev.skysurveyor.detection.LiveTracker;
+import dev.skysurveyor.detection.Shaft;
 import dev.skysurveyor.detection.ShaftEventWatch;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.effects.Consumable;
@@ -70,9 +79,11 @@ import dev.skysurveyor.journal.LiveJournal;
 import dev.skysurveyor.journal.Pauses;
 import dev.skysurveyor.looks.LiveLooks;
 import dev.skysurveyor.mining.BlockWatch;
+import dev.skysurveyor.mining.LiveEntryCooldown;
 import dev.skysurveyor.mining.LivePityStall;
 import dev.skysurveyor.mining.LiveSwapDrill;
 import dev.skysurveyor.money.LiveMoney;
+import dev.skysurveyor.money.VanguardSales;
 import dev.skysurveyor.portal.LivePortal;
 import dev.skysurveyor.recorder.AutoRecorder;
 import dev.skysurveyor.recorder.MarkKey;
@@ -86,9 +97,11 @@ import dev.skysurveyor.screen.QuickMarkScreen;
 import dev.skysurveyor.screen.ReportScreen;
 import dev.skysurveyor.screen.SettingsScreen;
 import dev.skysurveyor.settings.LiveSettings;
+import dev.skysurveyor.skills.LiveSkills;
 import dev.skysurveyor.sound.LiveSounds;
 import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.Guard;
+import dev.skysurveyor.util.TextUtil;
 
 /**
  This is my first real Java project i'll make public. The code is probably ass in some places.
@@ -137,6 +150,7 @@ public class Surveyor implements ClientModInitializer {
 	public static final LivePityStall PITY_STALL = new LivePityStall(TRACKER, () -> SETTINGS.get().mining().isPityAlert(), ALERT_TITLE);
 	public static final LiveRanOut RAN_OUT = new LiveRanOut(EFFECTS, Surveyor::inMines, () -> SETTINGS.get().mining().isEffectAlert(),
 			ALERT_TITLE);
+	public static final LiveSkills SKILLS = new LiveSkills(SETTINGS, ALERT_TITLE);
 	public static final LiveSwapDrill SWAP_DRILL = new LiveSwapDrill(() -> SETTINGS.get().mining().isSwapDrillAlert(),
 			() -> SETTINGS.get().mining().swapDrillCold(), ALERT_TITLE);
 	// name stands the client has, nothing drawn in the world
@@ -145,8 +159,10 @@ public class Surveyor implements ClientModInitializer {
 	private static final EntryTitleOverlay ENTRY_TITLE = new EntryTitleOverlay(() -> SETTINGS.get().entryTitle());
 	private static final FossilWaypointRenderer FOSSIL_WAYPOINT = new FossilWaypointRenderer(TRACKER::currentShaft,
 			() -> SETTINGS.get().waypoints());
+	public static final LiveEntryCooldown ENTRY_COOLDOWN = new LiveEntryCooldown(() -> SETTINGS.get().mining(), () -> Surveyor.PORTAL.ownLeft() != null,
+			ALERT_TITLE, RECORDER);
 	// portal stands the client has, drawn depth tested
-	public static final LivePortal PORTAL = new LivePortal(() -> SETTINGS.get().portal());
+	public static final LivePortal PORTAL = new LivePortal(() -> SETTINGS.get().portal(), ENTRY_COOLDOWN::left);
 	public static final LiveCorpses CORPSES = new LiveCorpses(TRACKER::currentShaft, () -> SETTINGS.get().waypoints());
 	public static final EventLog EVENT_LOG = new EventLog();
 	public static final LiveChecks CHECKS = new LiveChecks();
@@ -184,6 +200,7 @@ public class Surveyor implements ClientModInitializer {
 	// event log, client thread
 	private static Screen lastLogged;
 	private static Long loggedSession;
+	private static int tradeTicks;
 
 	@Override
 	public void onInitializeClient() {
@@ -211,6 +228,7 @@ public class Surveyor implements ClientModInitializer {
 			MONEY.onPriceStatus(text -> EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.PRICES, text));
 			SETTINGS.start(folder, MONEY::run);
 			MONEY.start(folder, Objects.requireNonNullElse(modVersion(), "dev"));
+			SKILLS.start(folder, MONEY::run);
 			// queued behind the config load
 			MONEY.run(() -> AUTO_RECORD.deleteOld(DataFolder.logs(folder)));
 			MONEY.run(() -> pendingChat = PatternOverrides.load(folder));
@@ -241,6 +259,8 @@ public class Surveyor implements ClientModInitializer {
 			if (before.equals(after)) return;
 			long now = System.currentTimeMillis();
 			for (String change : DebugInfo.changes(LiveSettings.toJson(before), LiveSettings.toJson(after))) {
+				// xp total, not a setting
+				if (change.startsWith("skills.")) continue;
 				EVENT_LOG.add(now, EventLog.Kind.SETTING, change);
 			}
 		}));
@@ -260,6 +280,10 @@ public class Surveyor implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("consumables tick",
 				() -> MONEY.tickConsumables(runningSession(System.currentTimeMillis()), c -> EFFECTS.left(c) != null)));
 		EFFECTS.onUsed(use -> Guard.run("consumable used", () -> MONEY.used(use.consumable(), use.at(), use.splash(), runningSession(use.at()))));
+		// vanguard sales, reads chat + the trade menu only
+		LIVE_JOURNAL.addEntryListener(entry -> Guard.run("vanguard shaft", () -> MONEY.onShaftLeft(entry)));
+		TRACKER.addChatListener(legacy -> Guard.run("vanguard trade chat", () -> MONEY.onTradeChat(legacy, System.currentTimeMillis())));
+		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("vanguard trade menu", () -> tradeMenu(client)));
 		HudRenderer.look(LOOKS);
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath(MOD_ID, "hud"),
 				(graphics, delta) -> Guard.run("hud render", () -> HUD.render(graphics, delta)));
@@ -277,6 +301,14 @@ public class Surveyor implements ClientModInitializer {
 		TRACKER.addListener(event -> Guard.run("portal event", () -> PORTAL.onEvent(event)));
 		TRACKER.onWorldChange(() -> Guard.run("portal world", PORTAL::onWorldChange));
 		RECORDER.particlesNear(PORTAL::near);
+		TRACKER.addListener(event -> Guard.run("entry cooldown event", () -> ENTRY_COOLDOWN.onEvent(event)));
+		TRACKER.addChatListener(legacy -> Guard.run("entry cooldown chat", () -> ENTRY_COOLDOWN.onChat(legacy)));
+		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("entry cooldown tick", () -> ENTRY_COOLDOWN.onTick(client)));
+		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> Guard.run("entry cooldown menu", () -> {
+			if (!ENTRY_COOLDOWN.isMenu(screen)) return;
+			ScreenEvents.afterExtract(screen).register((shown, graphics, mouseX, mouseY, delta) -> Guard.run("entry cooldown cover",
+					() -> ENTRY_COOLDOWN.renderCover(shown, graphics)));
+		}));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("corpses tick", () -> CORPSES.onTick(client)));
 		LevelRenderEvents.BEFORE_GIZMOS.register(context -> Guard.run("corpse waypoints", CORPSES::render));
 		HudElementRegistry.attachElementAfter(VanillaHudElements.TITLE_AND_SUBTITLE, Identifier.fromNamespaceAndPath(MOD_ID, "entry_title"),
@@ -354,6 +386,15 @@ public class Surveyor implements ClientModInitializer {
 		TRACKER.addListener(event -> Guard.run("pity stall event", () -> PITY_STALL.onEvent(event)));
 		TRACKER.onWorldChange(PITY_STALL::onWorldChange);
 		TRACKER.addListener(event -> Guard.run("swap drill event", () -> SWAP_DRILL.onEvent(event)));
+		// mining xp, action bar only
+		TRACKER.addActionBarListener(legacy -> Guard.run("mining xp", () -> {
+			long now = System.currentTimeMillis();
+			Shaft shaft = TRACKER.currentShaft();
+			SKILLS.onActionBar(legacy, now, runningSession(now), shaft == null ? null : shaft.enteredAt());
+		}));
+		LIVE_JOURNAL.addEntryListener(entry -> Guard.run("mining xp shaft", () -> SKILLS.onShaftSaved(entry)));
+		TRACKER.onWorldChange(() -> Guard.run("mining xp world", SKILLS::onWorldChange));
+		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("mining xp tick", SKILLS::onTick));
 		TRACKER.onWorldChange(() -> Guard.run("swap drill world", SWAP_DRILL::onWorldChange));
 		// lobby swap hides any alert title
 		TRACKER.onWorldChange(ALERT_TITLE::clear);
@@ -508,6 +549,22 @@ public class Surveyor implements ClientModInitializer {
 	}
 
 	// base camp spawn, not in a shaft
+	// every 5 ticks like the recorder, the menu waits for both to confirm anyway
+	private static void tradeMenu(Minecraft client) {
+		if (++tradeTicks % 5 != 0 || !(client.gui.screen() instanceof AbstractContainerScreen<?> shown) || shown instanceof InventoryScreen
+				|| shown instanceof CreativeModeInventoryScreen) {
+			return;
+		}
+		List<VanguardSales.Item> items = new ArrayList<>();
+		for (Slot slot : shown.getMenu().slots) {
+			if (slot.container instanceof Inventory || slot.getItem().isEmpty()) continue;
+			ItemLore lore = slot.getItem().get(DataComponents.LORE);
+			List<String> lines = lore == null ? List.of() : lore.lines().stream().map(TextUtil::toLegacy).toList();
+			items.add(new VanguardSales.Item(slot.index, TextUtil.toLegacy(slot.getItem().getHoverName()), lines));
+		}
+		MONEY.onTradeMenu(TextUtil.toLegacy(shown.getTitle()), items);
+	}
+
 	private static boolean atSpawn(Minecraft client) {
 		if (client.player == null || !SETTINGS.get().journal().pauseAtSpawn()) return false;
 		if (!TRACKER.inMiningArea() || TRACKER.currentShaft() != null) return false;

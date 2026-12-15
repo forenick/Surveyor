@@ -34,10 +34,22 @@ public final class CoinBreakdown {
 	// display choice
 	private static final int MOST_ITEMS = 5;
 
+	public static final String SALES = "Vanguard sales";
+
 	private CoinBreakdown() {
 	}
 
+	private static boolean sold(MoneyStats money) {
+		return money.sold() != null && Math.round(money.sold()) != 0;
+	}
+
 	// beforeOutside = has sessions from before outside coins were saved
+	// coins / h hover line, null = as dropped or nothing rare (design 0.32 s4)
+	public static String rare(RareDrops rare) {
+		if (rare == null || Math.round(rare.avg()) == 0 && Math.round(rare.dropped()) == 0) return null;
+		return "§7Rare drops at avg §6+" + Coins.format(rare.avg()) + " §8(dropped " + Coins.format(rare.dropped()) + ")";
+	}
+
 	public static List<String> detailed(MoneyStats money, Double perHour, long timeMillis, boolean beforeOutside, Double tax,
 			int maxHeight) {
 		return fit(MOST_ITEMS, maxHeight, items -> detailedWith(money, perHour, timeMillis, beforeOutside, tax, items));
@@ -72,6 +84,7 @@ public final class CoinBreakdown {
 			lines.add("§fOutside shafts " + coinsOrNoPrice(money.outside(), money.ironman()));
 			if (detailed) addRows(lines, outsideRows(money), items, "  ", true, money.ironman());
 		}
+		if (sold(money)) lines.add("§f" + SALES + " " + coins(money.sold()));
 		if (detailed) addNotCounted(lines, List.of(money.items(), money.outsideItems()), items);
 		gap(lines);
 		double income = money.income();
@@ -211,6 +224,11 @@ public final class CoinBreakdown {
 			addRows(lines, rows, items, "  ", true, money.ironman());
 		}
 		outsidePart(lines, money, income, items);
+		if (sold(money)) {
+			String share = money.sold() > 0 && income > 0 ? " §8" + share(money.sold() / income) : "";
+			gap(lines);
+			lines.add("§f" + SALES + " " + coins(money.sold()) + share);
+		}
 		if (!money.spent().isEmpty()) {
 			gap(lines);
 			lines.add("§fConsumables " + coinsOrNoPrice(money.spentCoins(), money.ironman()));
@@ -255,6 +273,7 @@ public final class CoinBreakdown {
 			sources.add(source("Outside shafts", money.outside(), income, outsideRows(money), money.ironman(), maxHeight,
 					"§8Mined in the Dwarven Mines, not in a shaft"));
 		}
+		if (sold(money)) sources.add(source(SALES, money.sold(), income, List.of(), money.ironman(), maxHeight, null));
 		if (!money.spent().isEmpty()) {
 			sources.add(source("Consumables", money.spentCoins(), income, spentRows(money), money.ironman(), maxHeight, null));
 		}
@@ -289,6 +308,7 @@ public final class CoinBreakdown {
 			if (Math.round(coins) != 0) lines.add("§7" + part.displayName() + " " + coins(coins));
 		});
 		if (money.outside() != null && Math.round(money.outside()) != 0) lines.add("§7Outside shafts " + coins(money.outside()));
+		if (sold(money)) lines.add("§7" + SALES + " " + coins(money.sold()));
 		Double spent = money.spentCoins();
 		if (spent != null && Math.round(spent) != 0) lines.add("§7Consumables " + coins(spent));
 		gap(lines);

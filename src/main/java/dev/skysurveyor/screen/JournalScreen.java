@@ -60,6 +60,8 @@ import dev.skysurveyor.detection.CorpseLoot;
 import dev.skysurveyor.detection.ItemCount;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.hud.EditHudScreen;
+import dev.skysurveyor.hud.HudFormat;
+import dev.skysurveyor.hud.HudValue;
 import dev.skysurveyor.journal.Archived;
 import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.CorpseCounts;
@@ -92,6 +94,7 @@ import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.MoneyStats;
 import dev.skysurveyor.money.PriceRules;
 import dev.skysurveyor.money.PristineCoins;
+import dev.skysurveyor.money.RareDrops;
 import dev.skysurveyor.money.SessionMoney;
 import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.money.ShaftValue.Line;
@@ -104,6 +107,8 @@ import dev.skysurveyor.settings.JournalSettings.ChartType;
 import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.settings.Setting;
 import dev.skysurveyor.settings.SettingsList;
+import dev.skysurveyor.skills.SkillLevels;
+import dev.skysurveyor.skills.XpRoad;
 import dev.skysurveyor.util.Format;
 import dev.skysurveyor.util.TextUtil;
 
@@ -127,8 +132,15 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	// sessionWorths in oldestFirst order
 	// moneyMillis = time for coins / h, excluded shafts taken off
+	// rare = the ranges rare corpse drops, null = as dropped or none
 	private record MoneyData(StatsData of, int changes, MoneyStats money, double tax, List<Worth> sessionWorths, MoneyStats mined,
-			long moneyMillis, PristineCoins pristine) {
+			long moneyMillis, PristineCoins pristine, RareDrops rare) {
+		// coins / h w/ rare drops at avg
+		Double perHour() {
+			Double total = money.total();
+			if (total == null) return null;
+			return JournalStats.perHour(rare == null ? total : total + rare.shift(), moneyMillis);
+		}
 	}
 
 	private record ShiftTip(FlowLayout row, List<ClientTooltipComponent> normal, List<ClientTooltipComponent> shifted) {
@@ -1472,7 +1484,10 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		detail.child(keyValue("Entered", "§f" + time(entry.enteredAt())));
 		detail.child(keyValue("Exit", "§f" + SummaryText.exitName(entry.exitReason())));
 		detail.child(keyValue("Spawned in", entry.searchMillis() == null ? "§8not timed" : spawn(entry.searchMillis())));
-		detail.child(keyValue("Inside", "§f" + Format.duration(entry.durationMillis())));
+		FlowLayout inside = keyValue("Inside", "§f" + Format.duration(entry.durationMillis()));
+		Long shaftXp = Surveyor.SKILLS.shaft(entry.enteredAt());
+		if (shaftXp != null) applyTooltip(inside, List.of(Component.literal("§7Mining XP §3+" + Format.number(shaftXp))));
+		detail.child(inside);
 		if (!entry.mayhemBuffs().isEmpty()) detail.child(keyValue("Mayhem", "§e" + String.join(", ", entry.mayhemBuffs())));
 		detail.child(keyValue("Powder", "§b" + Format.number(JournalStats.powder(entry))));
 		if (entry.corpsePowder() > 0 && entry.exitPowder() > 0) {
@@ -1643,6 +1658,10 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			case "rate" -> breakTooltip(row, session.breakMillis());
 			case "eff" -> applyTooltip(row, efficiencyTip("Middle of your mined shafts in this session", card.efficiency()));
 			case "perShaft" -> applyTooltip(row, List.of(Component.literal("§7Coins from shafts only")));
+			case "coinRate" -> {
+				String rare = CoinBreakdown.rare(worth.rare());
+				if (rare != null) applyTooltip(row, List.of(Component.literal("§fCoins / h"), Component.literal(rare)));
+			}
 			case "coins" -> {
 				if (worth.coins() == null) return;
 				SessionMoney money = Surveyor.MONEY.sessionMoney();
@@ -1653,6 +1672,11 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 				long breakMillis = session.breakMillis();
 				List<String> full = new ArrayList<>(CoinBreakdown.session(sessionMoney, perHour, breakMillis, tax, settings, tooltipHeight()));
 				List<String> brief = new ArrayList<>(CoinBreakdown.sessionShort(sessionMoney, perHour, breakMillis, tax, settings));
+				String rare = CoinBreakdown.rare(worth.rare());
+				if (rare != null) {
+					full.add(rare);
+					brief.add(rare);
+				}
 				int out = worth.excluded();
 				if (out > 0) {
 					String note = "§8" + out + (out == 1 ? " excluded shaft" : " excluded shafts") + " left out, with " + (out == 1 ? "its" : "their") + " time";
@@ -1667,6 +1691,11 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 					FlowLayout outside = cardRow("Outside shafts", coinText(worth.outside()));
 					outside.margins(Insets.left(INDENT));
 					detail.child(outside);
+				}
+				if (worth.sold() != null && Math.round(worth.sold()) != 0) {
+					FlowLayout sold = cardRow(CoinBreakdown.SALES, coinText(worth.sold()));
+					sold.margins(Insets.left(INDENT));
+					detail.child(sold);
 				}
 				if (worth.spent() != null && Math.round(worth.spent()) != 0) {
 					FlowLayout spent = cardRow("Consumables", coinText(worth.spent()));
@@ -2311,8 +2340,9 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		List<Worth> worths = data.stats().oldestFirst().stream().map(sessionMoney::of).toList();
 		List<JournalEntry> minedEntries = data.entries().stream().filter(Learner::mined).toList();
 		MoneyStats mined = sessionMoney.breakdown(minedEntries, List.of());
+		Worth range = sessionMoney.of(data.sessions());
 		MoneyData fresh = new MoneyData(data, changes, money, sessionMoney.tax(data.entries(), data.mining(), money), worths, mined,
-				sessionMoney.of(data.sessions()).moneyMillis(), sessionMoney.pristine(minedEntries, GameData.defaults().value("per_corpse")));
+				range.moneyMillis(), sessionMoney.pristine(minedEntries, GameData.defaults().value("per_corpse")), range.rare());
 		moneyCache.put(key, fresh);
 		return fresh;
 	}
@@ -2344,9 +2374,10 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		MoneyData moneyData = moneyData(data);
 		MoneyStats money = moneyData.money();
 
-		totals.child(coinsTotal(money, moneyData.moneyMillis(), beforeOutside(rangeSessions), moneyData.tax()));
-		if (money.total() != null) totals.child(perHourRow(money, moneyData.moneyMillis()));
+		totals.child(coinsTotal(money, moneyData, beforeOutside(rangeSessions)));
+		if (money.total() != null) totals.child(perHourRow(moneyData));
 		totals.child(keyValue("Powder", "§b" + Format.number(stats.powder())));
+		miningXpRows(rangeSessions).forEach(totals::child);
 		List<JournalEntry> mined = rangeEntries.stream().filter(Learner::mined).toList();
 		FlowLayout shafts = keyValue("Shafts", "§f" + stats.shafts() + "§7, " + mined.size() + " mined");
 		applyTooltip(shafts, List.of(Component.literal("§fShafts §7" + stats.shafts()),
@@ -2405,7 +2436,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		spawn.child(spawnChart(stats.oldestFirst(), stats.averageSearchMillis(), legend));
 		spawn.child(chartSection("Coins / h per session", journalSettings().coinChart(), legend,
 				type -> changeJournal(j -> j.withCoinChart(type))));
-		Double averageRate = money.total() == null ? null : JournalStats.perHour(money.total(), moneyData.moneyMillis());
+		Double averageRate = moneyData.perHour();
 		spawn.child(coinChart(stats.oldestFirst(), moneyData.sessionWorths(), averageRate, money.total() != null, legend, moneyData.moneyMillis()));
 
 		FlowLayout odds = column();
@@ -2553,11 +2584,14 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		}
 	}
 
-	private FlowLayout perHourRow(MoneyStats money, long moneyMillis) {
-		Double perHour = JournalStats.perHour(money.total(), moneyMillis);
+	private FlowLayout perHourRow(MoneyData moneyData) {
+		Double perHour = moneyData.perHour();
+		long moneyMillis = moneyData.moneyMillis();
 		FlowLayout row = keyValue("Coins / h", perHour == null ? "§8-" : coinText(perHour));
 		List<Component> tooltip = new ArrayList<>(List.of(Component.literal("§fCoins / h"), Component.literal("§7Coins over " + Format.duration(moneyMillis)
 				+ " shafting"), Component.literal("§8Breaks past their first " + minutes(seenBreakAfter) + " left out")));
+		String rare = CoinBreakdown.rare(moneyData.rare());
+		if (rare != null) tooltip.add(Component.literal(rare));
 		if (!Surveyor.MONEY.excluded().isEmpty()) tooltip.add(Component.literal("§8Excluded shafts and their time left out"));
 		applyTooltip(row, tooltip);
 		return row;
@@ -2586,10 +2620,12 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		}
 	}
 
-	private FlowLayout coinsTotal(MoneyStats money, long moneyMillis, boolean beforeOutside, double tax) {
+	private FlowLayout coinsTotal(MoneyStats money, MoneyData moneyData, boolean beforeOutside) {
 		FlowLayout row = keyValue("Coins", coinText(money.total()));
 		if (money.total() == null) return row;
-		Double perHour = JournalStats.perHour(money.total(), moneyMillis);
+		Double perHour = moneyData.perHour();
+		long moneyMillis = moneyData.moneyMillis();
+		double tax = moneyData.tax();
 		shiftTooltip(row, CoinBreakdown.detailed(money, perHour, moneyMillis, beforeOutside, tax, tooltipHeight()),
 				CoinBreakdown.basic(money, perHour, moneyMillis));
 		return row;
@@ -2868,12 +2904,14 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			Worth worth = worths.get(i);
 			Double coins = worth.coins();
 			Double rate = worth.perHour();
-			sessionCoins.add(new ChartTips.SessionCoins(coins, rate));
+			sessionCoins.add(new ChartTips.SessionCoins(coins, rate, worth.rateCoins()));
 			if (rate == null) continue;
 			List<Component> tip = new ArrayList<>();
 			tip.add(Component.literal("§f" + day(session.start()) + " " + clock(session.start())));
 			tip.add(Component.literal("§7Coins / h " + CoinBreakdown.coins(rate)));
 			tip.add(Component.literal("§7Coins " + coinText(coins) + " §7in " + Format.duration(worth.moneyMillis())));
+			String rare = CoinBreakdown.rare(worth.rare());
+			if (rare != null) tip.add(Component.literal(rare));
 			if (session.breakMillis() > 0) tip.add(Component.literal("§8Breaks left out: " + Format.duration(session.breakMillis())));
 			tip.add(Component.literal("§7Shafts §f" + session.shafts()));
 			bars.add(new BarChart.Bar(session, rate, Math.round(rate) < 0 ? BAR_RED : BAR_GOLD, tip));
@@ -3048,6 +3086,43 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 				Component.literal("§7Without breaks: §f" + Format.duration(rateMillis)),
 				Component.literal("§8After " + minutes(seenBreakAfter) + " without mining, or while paused, time stops counting per hour")));
 		return component;
+	}
+
+	// xp surveyor saw in the range + the next round levels at its xp/h
+	private static List<FlowLayout> miningXpRows(List<SessionSummary> range) {
+		long xp = 0;
+		long millis = 0;
+		for (SessionSummary session : range) {
+			Long gained = Surveyor.SKILLS.session(session.id());
+			if (gained == null) continue;
+			xp += gained;
+			millis += session.rateMillis();
+		}
+		SkillLevels.Level level = Surveyor.SKILLS.level();
+		List<FlowLayout> rows = new ArrayList<>();
+		if (xp == 0 && level == null) return rows;
+		Double perHour = xp == 0 ? null : JournalStats.perHour(xp, millis);
+		FlowLayout total = keyValue("Mining XP", xp == 0 ? "§8-" : "§3" + shortNumber(xp) + (perHour == null ? "" : " §7" + shortNumber(perHour) + " / h"));
+		List<Component> tip = new ArrayList<>();
+		tip.add(Component.literal("§fMining XP §7" + Format.number(xp)));
+		tip.add(Component.literal("§7From your action bar, only what Surveyor saw"));
+		if (level != null) tip.add(Component.literal("§7Level §f" + level.level() + " §8" + shortNumber(level.done()) + " of " + shortNumber(level.need())));
+		applyTooltip(total, tip);
+		rows.add(total);
+		for (XpRoad.Step step : XpRoad.of(level, perHour, 2)) {
+			rows.add(keyValue("", "§8Lvl " + step.level() + " in " + shortNumber(step.xp()) + (step.millis() == null ? "" : ", " + hours(step.millis()))));
+		}
+		return rows;
+	}
+
+	// 257.6M, like the hud
+	private static String shortNumber(double value) {
+		return HudFormat.format(HudValue.Kind.INTEGER, 1, Math.round(value));
+	}
+
+	// display choice, whole hours past 1
+	private static String hours(long millis) {
+		return millis < 3_600_000 ? Format.duration(millis) : Math.round(millis / 3_600_000.0) + "h";
 	}
 
 	private static FlowLayout keyValue(String key, String value) {

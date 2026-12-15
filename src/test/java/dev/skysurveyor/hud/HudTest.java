@@ -44,6 +44,7 @@ import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.SessionMoney;
 import dev.skysurveyor.money.Valuer;
 import dev.skysurveyor.money.Worth;
+import dev.skysurveyor.skills.SkillLevels;
 import dev.skysurveyor.util.MissingNote;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -70,7 +71,8 @@ class HudTest {
 				Object example = HudData.EXAMPLE.get(value, range);
 				String where = value.id() + " " + range;
 				assertTrue(example != null, "no example for " + where);
-				Class<?> type = value.kind() == Kind.COINS || value.kind() == Kind.DECIMAL ? Double.class : Long.class;
+				Class<?> type = value.kind() == Kind.COINS || value.kind() == Kind.DECIMAL ? Double.class
+						: value.kind() == Kind.LEVEL ? SkillLevels.Level.class : Long.class;
 				assertEquals(type, example.getClass(), "example type of " + where);
 			}
 		}

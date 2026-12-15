@@ -14,9 +14,10 @@ import dev.skysurveyor.money.ShaftValue.Part;
 // values null = no prices yet
 // parts all-time in Part order, items per item. ironman = npc only, for wording
 // coins = shafts only, outside null = none or no prices. spent = own consumables (SessionMoney adds them)
+// sold = vanguard sales, null = none (SessionMoney adds them)
 public record MoneyStats(Double coins, int valued, Map<Part, Double> parts, Map<String, CorpseCoins> corpses,
 		Map<Part, Map<String, ItemCoins>> items, Map<String, TypeCoins> types, boolean ironman, Double outside,
-		Map<Part, Map<String, ItemCoins>> outsideItems, List<Spend.Line> spent) {
+		Map<Part, Map<String, ItemCoins>> outsideItems, List<Spend.Line> spent, Double sold) {
 	public record CorpseCoins(int corpses, double loot, double keys, int unpriced, Map<String, ItemCoins> items) {
 		public double net() {
 			return loot + keys;
@@ -51,9 +52,9 @@ public record MoneyStats(Double coins, int valued, Map<Part, Double> parts, Map<
 		return Worth.perShaft(coins, valued);
 	}
 
-	// shafts + outside + consumables
+	// shafts + outside + consumables + sales
 	public Double total() {
-		return plus(plus(coins, outside), spentCoins());
+		return plus(plus(plus(coins, outside), spentCoins()), sold);
 	}
 
 	// null = none or no price
@@ -64,28 +65,39 @@ public record MoneyStats(Double coins, int valued, Map<Part, Double> parts, Map<
 	}
 
 	public MoneyStats withSpent(List<Spend.Line> lines) {
-		return new MoneyStats(coins, valued, parts, corpses, items, types, ironman, outside, outsideItems, List.copyOf(lines));
+		return new MoneyStats(coins, valued, parts, corpses, items, types, ironman, outside, outsideItems, List.copyOf(lines), sold);
 	}
 
-	// after tax
+	public MoneyStats withSold(Double more) {
+		return more == null ? this
+				: new MoneyStats(coins, valued, parts, corpses, items, types, ironman, outside, outsideItems, spent, plus(sold, more));
+	}
+
+	// after tax, + sales
 	public double income() {
+		return sold != null && sold > 0 ? mined() + sold : mined();
+	}
+
+	// no sales, the tax compares these
+	private double mined() {
 		double income = 0;
 		for (double part : parts.values()) if (part > 0) income += part;
 		if (outside != null && outside > 0) income += outside;
 		return income;
 	}
 
-	// keys, campfires, consumables, negative
+	// keys, campfires, consumables, refunds over sales, negative
 	public double costs() {
 		double costs = 0;
 		for (double part : parts.values()) if (part < 0) costs += part;
+		if (sold != null && sold < 0) costs += sold;
 		Double spentCoins = spentCoins();
 		return spentCoins == null ? costs : costs + spentCoins;
 	}
 
 	// income + tax = hypixels sell screens
 	public static double tax(MoneyStats taxed, MoneyStats untaxed) {
-		return untaxed.income() - taxed.income();
+		return untaxed.mined() - taxed.mined();
 	}
 
 	public static Double net(ShaftValue value) {
@@ -138,7 +150,7 @@ public record MoneyStats(Double coins, int valued, Map<Part, Double> parts, Map<
 			outsideCoins = plus(outsideCoins, MiningValue.total(lines));
 			for (ShaftValue.Line line : lines) add(outsideItems.computeIfAbsent(line.part(), part -> new LinkedHashMap<>()), line);
 		}
-		return new MoneyStats(coins, valued, parts, corpses, items, types, ironman, outsideCoins, outsideItems, List.of());
+		return new MoneyStats(coins, valued, parts, corpses, items, types, ironman, outsideCoins, outsideItems, List.of(), null);
 	}
 
 	private static TypeCoins plus(TypeCoins had, String variant, ShaftValue value) {

@@ -19,6 +19,7 @@ import dev.skysurveyor.journal.ToastText;
 import dev.skysurveyor.money.CoinBreakdown;
 import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.money.DropList;
+import dev.skysurveyor.skills.SkillLevels;
 
 public final class HudBoxText {
 	// anything in { }, HudExpr reads it
@@ -193,9 +194,12 @@ public final class HudBoxText {
 		return switch (value.graph(line.range())) {
 			case BAR -> {
 				Object now = value(value, line.range(), line.target(), data, example);
+				int rgb = HudLayout.argb(line.valueColor != null ? line.valueColor : box.valueColor);
+				// way to the next level
+				if (now instanceof SkillLevels.Level level) yield level.need() <= 0 ? null : new HudGraph.Bar((double) level.done() / level.need(), rgb);
 				Long max = data.max(value, example);
 				if (!(now instanceof Number n) || max == null || max <= 0) yield null;
-				yield new HudGraph.Bar(n.doubleValue() / max, HudLayout.argb(line.valueColor != null ? line.valueColor : box.valueColor));
+				yield new HudGraph.Bar(n.doubleValue() / max, rgb);
 			}
 			case CHART -> {
 				Object avg = value(value, line.range(), line.target(), data, example);

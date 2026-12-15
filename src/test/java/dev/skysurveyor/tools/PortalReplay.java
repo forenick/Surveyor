@@ -54,6 +54,10 @@ final class PortalReplay {
 		check(now);
 	}
 
+	boolean ownUp() {
+		return due != null;
+	}
+
 	private void check(long now) {
 		Long left = stands.ownLeft(OWN, now);
 		if (left != null && due == null) {

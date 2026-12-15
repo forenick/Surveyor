@@ -39,6 +39,7 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.options.controls.KeyBindsList;
 import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
@@ -49,7 +50,12 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.Style;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -75,6 +81,7 @@ import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.ToastText;
 import dev.skysurveyor.looks.LiveLooks;
+import dev.skysurveyor.mixin.ContainerScreenAccessor;
 import dev.skysurveyor.money.ItemRules;
 import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.recorder.MarkKey;
@@ -100,7 +107,7 @@ public class ScreenShots implements FabricClientGameTest {
 	// 1080p at scale 2, 3, 4 (nick's rule)
 	// -Pshots=settings,hud: only those groups, unset = all
 	private static final List<String> GROUPS = List.of("journal", "stats", "guide", "settings", "hud", "overlays", "badges", "report", "controls",
-			"looks", "portal");
+			"looks", "portal", "cooldown", "xp");
 	private static final Set<String> SHOTS = groups();
 	// -Pscales=2: only those gui scales
 	private static final int[] SCALES = scales();
@@ -203,6 +210,7 @@ public class ScreenShots implements FabricClientGameTest {
 				if (wants("journal")) {
 					overviewExtras(context, biggest);
 					sessionExtras(context, biggest);
+					rareDropShot(context);
 				}
 				if (wants("stats")) statsExtras(context);
 				if (wants("settings")) {
@@ -210,6 +218,8 @@ public class ScreenShots implements FabricClientGameTest {
 					entryTitleShots(context);
 				}
 				if (wants("hud")) editorExtras(context);
+				if (wants("cooldown")) cooldownShots(context);
+				if (wants("xp")) xpShots(context);
 				if (wants("overlays")) overlays(context);
 				if (wants("badges")) badgeShots(context);
 			}
@@ -1231,6 +1241,21 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(5);
 	}
 
+	// 0.32 rare corpse drops at avg: the seeds session w/ the biggest rare drop (4.0M dropped, expected-money-avg.txt)
+	private static void rareDropShot(ClientGameTestContext context) {
+		context.setScreen(JournalScreen::new);
+		context.waitTicks(20);
+		context.runOnClient(mc -> {
+			List<SessionSummary> all = JournalStats.sessions(Surveyor.JOURNAL.entries(), Surveyor.JOURNAL.mining(0), Surveyor.JOURNAL.breaks());
+			((JournalScreen) mc.gui.screen()).openSession(all.stream().filter(s -> s.id() == 1794776185033L).findFirst().orElseThrow());
+		});
+		context.waitTicks(10);
+		hover(context, label("Coins / h"), "card Coins / h line");
+		shot(context, "session-rare-drops-tip-scale2");
+		parkCursor(context);
+		context.setScreen(() -> null);
+	}
+
 	private static void sessionExtras(ClientGameTestContext context, String biggest) {
 		context.setScreen(JournalScreen::new);
 		context.waitTicks(20);
@@ -1251,12 +1276,16 @@ public class ScreenShots implements FabricClientGameTest {
 		shot(context, "session-mined-header-tip-scale2");
 		maybeHover(context, label("Shaft"), "session-shaft-header-tip-scale2");
 		// card lines, table's Coins header comes first
+		// seed sales.jsonl, sales off by default
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withMoney(s.money().withVanguardSales(true))));
+		context.waitTicks(20);
 		hover(context, lastLabel("Coins"), "card Coins line");
 		shot(context, "session-coins-tip-scale2");
 		context.getInput().holdShift();
 		context.waitTicks(5);
 		shot(context, "session-coins-shift-scale2");
 		context.getInput().releaseShift();
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withMoney(s.money().withVanguardSales(false))));
 		// item rules (0.31 s4): not counted greyed at the end, then none again
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withMoney(s.money().withItemRules(ItemRules.NONE
 				.withCount(ItemRules.part(ShaftValue.Part.SCRAP), false).withCount(ItemRules.gem("Amethyst"), false)))));
@@ -1850,6 +1879,29 @@ public class ScreenShots implements FabricClientGameTest {
 		// outside click only closes
 		click(context, label("Ironman"), "outside the list");
 		context.waitTicks(5);
+		// 0.32 plate tier
+		reveal(context, label("Metal tier"), "Metal tier row");
+		openDrop(context, "Metal tier");
+		hover(context, inList("Plate"), "Plate option");
+		shot(context, "settings-metal-tier-scale2");
+		click(context, inList("Plate"), "Plate option");
+		context.waitTicks(10);
+		hover(context, label("Metal tier"), "Metal tier row");
+		shot(context, "settings-metal-plate-scale2");
+		parkCursor(context);
+		// 0.32 rare corpse drops
+		reveal(context, label("Rare corpse drops in Coins / h"), "Rare drops row");
+		openDrop(context, "Rare corpse drops in Coins / h");
+		hover(context, inList("As dropped"), "As dropped option");
+		shot(context, "settings-rare-drops-scale2");
+		click(context, label("Ironman"), "outside the list");
+		context.waitTicks(5);
+		// 0.32 vanguard sales row
+		reveal(context, label("Vanguard sales"), "Vanguard sales row");
+		hover(context, label("Vanguard sales"), "Vanguard sales row");
+		shot(context, "settings-vanguard-sales-scale2");
+		parkCursor(context);
+		reveal(context, label("Ironman"), "Ironman row");
 		hover(context, first(Switch.class), "Ironman switch");
 		shot(context, "settings-toggle-tip-scale2");
 		// on: selling, gems and metal dim
@@ -1944,6 +1996,173 @@ public class ScreenShots implements FabricClientGameTest {
 		click(context, button("Done"), "Edit HUD done");
 		context.waitTicks(10);
 		context.takeScreenshot("settings-hud-back-scale2");
+	}
+
+	// 0.32 shaft entry cooldown: settings rows, the hud line, titles, a fake Glacite Mineshaft menu w/ the cover + click block
+	private static void cooldownShots(ClientGameTestContext context) {
+		context.setScreen(() -> new SettingsScreen(null));
+		context.waitTicks(10);
+		clickLabel(context, "Mining");
+		context.waitTicks(10);
+		reveal(context, label("Block early entry"), "Block early entry row");
+		hoverLabel(context, "Shaft cooldown");
+		shot(context, "settings-cooldown-scale2");
+		hoverLabel(context, "Block early entry");
+		shot(context, "settings-block-entry-scale2");
+		parkCursor(context);
+
+		context.setScreen(() -> new EditHudScreen(null, Surveyor.HUD));
+		context.waitTicks(10);
+		clickButton(context, "+ New box");
+		context.waitTicks(10);
+		parkCursor(context);
+		context.getInput().typeChars("cooldown");
+		context.waitTicks(5);
+		context.takeScreenshot("hud-cooldown-search-scale2");
+		click(context, label("Shaft cooldown"), "Shaft cooldown");
+		context.waitTicks(10);
+		context.takeScreenshot("hud-cooldown-added-scale2");
+		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+		context.waitTicks(10);
+		context.takeScreenshot("hud-cooldown-box-scale2");
+		hover(context, sibling(button("+ New box"), -2), "undo");
+		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.waitTicks(5);
+
+		context.setScreen(() -> null);
+		context.runOnClient(mc -> Surveyor.ENTRY_COOLDOWN.showWait(12_000, System.currentTimeMillis()));
+		context.waitTicks(10);
+		context.takeScreenshot("cooldown-wait-title-scale2");
+		context.runOnClient(mc -> Surveyor.ENTRY_COOLDOWN.showOver(System.currentTimeMillis()));
+		context.waitTicks(10);
+		context.takeScreenshot("cooldown-over-title-scale2");
+
+		// 18 s in, 12s left
+		context.runOnClient(mc -> Surveyor.ENTRY_COOLDOWN.onEntered(System.currentTimeMillis() - 18_000));
+		openEntryMenu(context);
+		context.takeScreenshot("cooldown-menu-scale2");
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withMining(s.mining().withBlockEarlyEntry(true))));
+		context.waitTicks(5);
+		context.takeScreenshot("cooldown-menu-blocked-scale2");
+		// just ended: Go
+		context.runOnClient(mc -> Surveyor.ENTRY_COOLDOWN.onEntered(System.currentTimeMillis() - 30_000));
+		context.waitTicks(4);
+		context.takeScreenshot("cooldown-menu-go-scale2");
+		context.runOnClient(mc -> Surveyor.ENTRY_COOLDOWN.onEntered(System.currentTimeMillis() - 18_000));
+		// blocked: the click never reaches the menu, nothing picked up
+		clickEntrySlot(context, 13);
+		if (!carried(context).isEmpty()) throw new AssertionError("Enter click not blocked, carried " + carried(context));
+		// Close is never blocked
+		clickEntrySlot(context, 31);
+		if (!carried(context).is(Items.BARRIER)) throw new AssertionError("Close click blocked, carried " + carried(context));
+		clickEntrySlot(context, 31);
+		openEntryMenu(context);
+		// setting off: goes through
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withMining(s.mining().withBlockEarlyEntry(false))));
+		clickEntrySlot(context, 13);
+		if (!carried(context).is(Items.IRON_PICKAXE)) throw new AssertionError("Enter click blocked w/ the setting off, carried " + carried(context));
+		context.runOnClient(mc -> Surveyor.ENTRY_COOLDOWN.onEntered(Long.MIN_VALUE / 2));
+		context.setScreen(() -> null);
+		context.runOnClient(mc -> mc.player.containerMenu = mc.player.inventoryMenu);
+	}
+
+	// 0.32 mining xp: alerts row, a box w/ the four values, the level up title, stats line (seed xp.jsonl)
+	private static void xpShots(ClientGameTestContext context) {
+		// nicks total on 12-10, level 83
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withSkills(s.skills().withMiningXp(511_049_001L))));
+		context.setScreen(() -> new SettingsScreen(null));
+		context.waitTicks(10);
+		clickLabel(context, "Mining");
+		context.waitTicks(10);
+		reveal(context, label("Mining level up"), "Mining level up row");
+		hoverLabel(context, "Mining level up");
+		shot(context, "settings-level-up-scale2");
+		parkCursor(context);
+
+		String before = context.computeOnClient(mc -> Surveyor.HUD.layout().toJson());
+		context.runOnClient(mc -> {
+			HudLayout layout = HudLayout.fromJson(before);
+			HudLayout.Box box = HudLayout.presets().stream().filter(p -> p.name().equals("Consumables")).findFirst().orElseThrow().box().get();
+			box.id = "mining_xp_test";
+			box.title = "Mining";
+			box.showTitle = true;
+			box.lines.clear();
+			box.lines.add(new HudLayout.Line(HudValue.MINING_XP));
+			HudLayout.Line perHour = new HudLayout.Line(HudValue.MINING_XP);
+			perHour.setRange(HudValue.Range.PER_HOUR);
+			box.lines.add(perHour);
+			HudLayout.Line level = new HudLayout.Line(HudValue.MINING_LEVEL);
+			level.format = 1;
+			level.showAs = "both";
+			box.lines.add(level);
+			box.lines.add(new HudLayout.Line(HudValue.NEXT_LEVEL));
+			layout.boxes.add(box);
+			Surveyor.HUD.setLayout(layout);
+		});
+		context.setScreen(() -> new EditHudScreen(null, Surveyor.HUD));
+		context.waitTicks(10);
+		context.takeScreenshot("hud-mining-xp-scale2");
+		clickButton(context, "+ New box");
+		context.waitTicks(10);
+		parkCursor(context);
+		context.getInput().typeChars("mining");
+		context.waitTicks(5);
+		context.takeScreenshot("hud-mining-xp-search-scale2");
+		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+		context.waitTicks(5);
+		context.setScreen(() -> null);
+		context.runOnClient(mc -> Surveyor.HUD.setLayout(HudLayout.fromJson(before)));
+
+		context.runOnClient(mc -> Surveyor.SKILLS.show(84, System.currentTimeMillis()));
+		context.waitTicks(10);
+		context.takeScreenshot("mining-level-up-title-scale2");
+
+		openJournal(context);
+		clickButton(context, "Stats");
+		context.waitTicks(10);
+		hoverLabel(context, "Mining XP");
+		context.takeScreenshot("stats-mining-xp-scale2");
+		parkCursor(context);
+		context.setScreen(() -> null);
+	}
+
+	// like the 12-02 log: panes, Enter Mineshaft in 13, Close in 31, Mineshaft Info in 32
+	private static void openEntryMenu(ClientGameTestContext context) {
+		context.runOnClient(mc -> {
+			SimpleContainer items = new SimpleContainer(36);
+			for (int i = 0; i < 36; i++) items.setItem(i, new ItemStack(Items.STAINED_GLASS_PANE.pick(DyeColor.BLACK)));
+			items.setItem(13, named(Items.IRON_PICKAXE, "Enter Mineshaft", ChatFormatting.GREEN));
+			items.setItem(31, named(Items.BARRIER, "Close", ChatFormatting.RED));
+			items.setItem(32, named(Items.REDSTONE_TORCH, "Mineshaft Info!", ChatFormatting.GREEN));
+			ChestMenu menu = new ChestMenu(MenuType.GENERIC_9x4, 77, mc.player.getInventory(), items, 4);
+			mc.player.containerMenu = menu;
+			mc.gui.setScreen(new ContainerScreen(menu, mc.player.getInventory(), Component.literal("Glacite Mineshaft")));
+		});
+		context.waitTicks(10);
+	}
+
+	private static ItemStack named(Item item, String name, ChatFormatting color) {
+		ItemStack stack = new ItemStack(item);
+		stack.set(DataComponents.CUSTOM_NAME, Component.literal(name).withStyle(color));
+		return stack;
+	}
+
+	private static ItemStack carried(ClientGameTestContext context) {
+		return context.computeOnClient(mc -> mc.player.containerMenu.getCarried().copy());
+	}
+
+	private static void clickEntrySlot(ClientGameTestContext context, int index) {
+		double[] at = context.computeOnClient(mc -> {
+			AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) mc.gui.screen();
+			ContainerScreenAccessor pos = (ContainerScreenAccessor) screen;
+			Slot slot = screen.getMenu().slots.get(index);
+			int scale = mc.getWindow().getGuiScale();
+			return new double[]{(pos.skysurveyor$leftPos() + slot.x + 8) * scale, (pos.skysurveyor$topPos() + slot.y + 8) * scale};
+		});
+		context.getInput().setCursorPos(at[0], at[1]);
+		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.waitTicks(3);
+		parkCursor(context);
 	}
 
 	private static void editorExtras(ClientGameTestContext context) {

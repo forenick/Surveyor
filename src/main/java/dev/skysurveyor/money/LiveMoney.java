@@ -80,10 +80,16 @@ public final class LiveMoney {
 	private volatile JsonLinesFile<ConsumableUse> usesFile;
 	// client thread
 	private final ConsumableLog log = new ConsumableLog();
-	// key = changes + uses changes, any thread
+	// sales.jsonl, loaded + new ones (design 0.32 s5)
+	private final AtomicReference<List<Sale>> sales = new AtomicReference<>(List.of());
+	private final AtomicInteger salesChanges = new AtomicInteger();
+	private volatile JsonLinesFile<Sale> salesFile;
+	// client thread
+	private final VanguardSales vanguard = new VanguardSales(TextPatterns.defaults());
+	// key = changes + uses + sales changes, any thread
 	private volatile SpendAt spendAt;
 
-	private record SpendAt(int changes, int uses, Spend spend) {
+	private record SpendAt(int changes, int uses, int sales, Spend spend) {
 	}
 
 	private final Valuer cachedUntaxed = Valuer.of(this::untaxed, this::untaxedLines);
@@ -136,6 +142,13 @@ public final class LiveMoney {
 			uses.updateAndGet(added -> concat(read, added));
 			usesChanges.incrementAndGet();
 		});
+		JsonLinesFile<Sale> sold = new JsonLinesFile<>(folder.resolve(Sale.FILE), Sale.class, Sale::complete, this::run);
+		salesFile = sold;
+		sold.load().thenAccept(read -> {
+			if (read.isEmpty()) return;
+			sales.updateAndGet(added -> concat(read, added));
+			salesChanges.incrementAndGet();
+		});
 		Path file = folder.resolve(Excluded.FILE);
 		run(() -> {
 			Excluded read = SmallFile.read(file, Excluded::fromJson, Excluded.NONE, "excluded shafts");
@@ -155,16 +168,44 @@ public final class LiveMoney {
 		return new SessionMoney(cached, excluded, spend());
 	}
 
-	// own consumables priced w/ todays settings, any thread
+	// own consumables priced w/ todays settings + vanguard sales, any thread
 	public Spend spend() {
 		int now = changes.get();
 		int added = usesChanges.get();
+		int sold = salesChanges.get();
 		SpendAt at = spendAt;
-		if (at != null && at.changes() == now && at.uses() == added) return at.spend();
+		if (at != null && at.changes() == now && at.uses() == added && at.sales() == sold) return at.spend();
 		PriceBook book = book();
-		Spend spend = Spend.of(uses.get(), settings(), book.isEmpty() ? null : book::get);
-		spendAt = new SpendAt(now, added, spend);
+		MoneySettings settings = settings();
+		Spend spend = Spend.of(uses.get(), settings, book.isEmpty() ? null : book::get).withSales(Sales.of(sales.get(), settings));
+		spendAt = new SpendAt(now, added, sold, spend);
 		return spend;
+	}
+
+	// sales of this session, any thread
+	public List<Sale> sales(long session) {
+		return sales.get().stream().filter(sale -> sale.session() == session).toList();
+	}
+
+	// a shaft just saved, client thread
+	public void onShaftLeft(JournalEntry entry) {
+		vanguard.onShaftLeft(entry);
+	}
+
+	// open container menu, client thread. false = not a trade menu
+	public boolean onTradeMenu(String title, List<VanguardSales.Item> items) {
+		return vanguard.onMenu(title, items);
+	}
+
+	// chat, client thread
+	public void onTradeChat(String legacy, long at) {
+		MoneySettings settings = settings();
+		Sale sale = vanguard.onChat(legacy, at, settings.vanguardSalesOn() ? settings.vanguardMinutesUsed() : 0);
+		JsonLinesFile<Sale> file = salesFile;
+		if (sale == null || file == null) return;
+		sales.updateAndGet(had -> concat(had, List.of(sale)));
+		salesChanges.incrementAndGet();
+		file.append(sale);
 	}
 
 	// own uses charged to this session, any thread
@@ -191,8 +232,8 @@ public final class LiveMoney {
 		file.append(use);
 	}
 
-	private static List<ConsumableUse> concat(List<ConsumableUse> a, List<ConsumableUse> b) {
-		List<ConsumableUse> all = new ArrayList<>(a);
+	private static <T> List<T> concat(List<T> a, List<T> b) {
+		List<T> all = new ArrayList<>(a);
 		all.addAll(b);
 		return List.copyOf(all);
 	}
