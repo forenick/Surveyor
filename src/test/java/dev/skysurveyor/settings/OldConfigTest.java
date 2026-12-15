@@ -53,9 +53,15 @@ class OldConfigTest {
 			// typed flask + potion prices out since 0.30.0-alpha.17, the file keeps them
 			OldSaves.assertKept(old.get("money"), new Gson().toJsonTree(config.get().money()), "money",
 					Map.of("money", Set.of("flaskPrice", "coldPotionPrice")));
-			// no template b4 0.30.0-alpha.8 = the title it always showed
-			assertEquals(EntryTemplate.DEFAULT, config.get().entryTitle().template(), "old file = default entry title");
-			assertEquals(EntryTitleSettings.ShowIn.TITLE, config.get().entryTitle().showIn());
+			// no template b4 0.30.0-alpha.8 = the title it always showed. nicks 0.30.0-alpha.38 has his own
+			JsonObject title = old.has("entryTitle") ? old.getAsJsonObject("entryTitle") : new JsonObject();
+			if (title.has("lines")) {
+				assertEquals(title.getAsJsonArray("lines").asList().stream().map(e -> e.getAsString()).toList(),
+						config.get().entryTitle().template().lines(), "own entry title kept");
+			} else {
+				assertEquals(EntryTemplate.DEFAULT, config.get().entryTitle().template(), "old file = default entry title");
+			}
+			if (!title.has("showIn")) assertEquals(EntryTitleSettings.ShowIn.TITLE, config.get().entryTitle().showIn());
 			// portal since 0.30.0-alpha.7, its lineFrom + hideAfter are skipped since alpha.11
 			if (old.has("portal") && old.getAsJsonObject("portal").has("labelText"))
 				assertEquals(old.getAsJsonObject("portal").get("labelText").getAsString(), config.get().portal().labelText(), "own label kept");

@@ -255,6 +255,7 @@ public final class Replay {
 		}
 		String spawn = entry.spawnBlock();
 		System.out.println(INDENT + "| Mining Fiesta " + FiestaText.debug(run.fiesta(now), null, now) + (spawn == null ? "" : ", spawned on " + spawn));
+		if (entry.perfection() != null) System.out.println(INDENT + String.format(Locale.ROOT, "| Frozen Perfection %.3f", entry.perfection()));
 	}
 
 	private void printMining(MiningEntry entry) {

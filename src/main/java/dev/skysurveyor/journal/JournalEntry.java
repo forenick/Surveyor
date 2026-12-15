@@ -30,6 +30,7 @@ import dev.skysurveyor.money.ItemPrice;
 // fiesta = on when u left, null = unknown or before 0.27.0-alpha.3
 // flaskMillis = time inside w/ flask running, null = before 0.27.0-alpha.3
 // spawnBlock = loop main block at spawn, f.e. green_stained_glass. null = not ur portal or before 0.27.0-alpha.3
+// perfection = avg frozen perfection over block hits w/ a known pet (lvl 100 legendary golem = 1). null = pet never known or an older shaft
 public record JournalEntry(
 		int version,
 		long sessionId,
@@ -61,7 +62,8 @@ public record JournalEntry(
 		FossilYield fossil,
 		Boolean fiesta,
 		Long flaskMillis,
-		String spawnBlock) {
+		String spawnBlock,
+		Double perfection) {
 	public static final int VERSION = 1;
 
 	public static JournalEntry of(Shaft shaft, long sessionId, Long searchMillis, TextPatterns patterns) {
@@ -77,7 +79,7 @@ public record JournalEntry(
 				GemYield.of(shaft, patterns), List.copyOf(shaft.crystals()), otherDrops(shaft, patterns), null,
 				// list.copyOf hates nulls
 				Collections.unmodifiableList(new ArrayList<>(shaft.campfireColds())), MetalYield.of(shaft),
-				shaft.keysSaved().isEmpty() ? null : List.copyOf(shaft.keysSaved()), null, FossilYield.of(shaft), null, null, null);
+				shaft.keysSaved().isEmpty() ? null : List.copyOf(shaft.keysSaved()), null, FossilYield.of(shaft), null, null, null, shaft.perfection());
 	}
 
 	public JournalEntry withPrices(Map<String, ItemPrice> prices) {
@@ -100,7 +102,7 @@ public record JournalEntry(
 		return new JournalEntry(version, sessionId, shaftId, enteredAt, durationMillis, exit, exitPowder, searchMillis,
 				corpses, extraCorpses, loots, mayhemBuffs, campfiresAt, coldAtExit, scrapFound, pristineProcs,
 				pristineItems, sacksAdded, sacksRemoved, gems, crystals, otherDrops, prices, campfireColds, metal, keysSaved, mining,
-				fossil, fiesta, flaskMillis, spawnBlock);
+				fossil, fiesta, flaskMillis, spawnBlock, perfection);
 	}
 
 	public boolean keySaved(int loot) {

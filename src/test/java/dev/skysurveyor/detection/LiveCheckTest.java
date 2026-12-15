@@ -77,6 +77,19 @@ class LiveCheckTest {
 		assertEquals(1, check.replayed().size());
 	}
 
+	// live knew the golem b4 the log, the start line says so. no PetOut replayed for the same pet
+	@Test
+	void startLineSeedsThePet() {
+		String golem = "§r §7[Lvl 100] §6Glacite Golem";
+		LiveCheck check = RecordingReplay.liveCheck(records(
+				"{\"t\":0,\"type\":\"start\",\"live\":true,\"version\":\"" + RecordingReplay.PET_SINCE
+						+ "\",\"pet\":{\"name\":\"Glacite Golem\",\"level\":100,\"rarity\":\"6\",\"line\":\"" + golem + "\"}}",
+				"{\"t\":100,\"type\":\"world_change\"}",
+				"{\"t\":600,\"type\":\"tablist\",\"lines\":[\"§e§lPet:\",\"" + golem + "\"]}"));
+		assertEquals(-1, check.firstDifference());
+		assertEquals(0, check.replayed().size());
+	}
+
 	// rec 6 at 0:55.9, alpha.13, before RareDrop
 	private static final String RARE_DROP = "{\"t\":%d,\"type\":\"chat\","
 			+ "\"legacy\":\"§6§lRARE DROP! §9 Fine Citrine Gemstone §b(§b+103 Magic Find§b)\"}";
@@ -200,7 +213,7 @@ class LiveCheckTest {
 	}
 
 	private static Entry entry(String shaft, long entered, Long search) {
-		return new Entry(shaft, entered, search);
+		return new Entry(shaft, entered, search, null);
 	}
 
 	private static List<JsonObject> records(String... lines) {

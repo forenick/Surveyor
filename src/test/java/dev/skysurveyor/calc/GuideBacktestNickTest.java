@@ -256,7 +256,7 @@ class GuideBacktestNickTest {
 		return new JournalEntry(e.version(), e.sessionId(), e.shaftId(), e.enteredAt(), e.durationMillis(), e.exit(), e.exitPowder(), e.searchMillis(),
 				e.corpses(), e.extraCorpses(), e.loots(), e.mayhemBuffs(), e.campfiresAt(), e.coldAtExit(), e.scrapFound(), e.pristineProcs(), e.pristineItems(),
 				e.sacksAdded(), e.sacksRemoved(), gems, e.crystals(), e.otherDrops(), e.prices(), e.campfireColds(), e.metal(), e.keysSaved(), e.mining(),
-				e.fossil(), Boolean.FALSE, 0L, e.spawnBlock());
+				e.fossil(), Boolean.FALSE, 0L, e.spawnBlock(), e.perfection());
 	}
 
 	// pretend his fortune jumped: every gem count x f from one session on, in shafts + tunnels

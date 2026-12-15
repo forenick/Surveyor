@@ -55,6 +55,15 @@ public final class LiveTracker {
 		return tracker.inMiningArea();
 	}
 
+	// null = unknown, client thread
+	public Pet pet() {
+		return tracker.pet();
+	}
+
+	public String petLine() {
+		return tracker.petLine();
+	}
+
 	// client thread only
 	public Shaft currentShaft() {
 		return tracker.current();
