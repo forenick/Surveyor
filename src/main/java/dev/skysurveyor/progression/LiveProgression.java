@@ -4,6 +4,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -45,6 +46,7 @@ public final class LiveProgression {
 	private static final int INVENTORY_TICKS = 100;
 
 	private final Supplier<Owned.Place> place;
+	private final BooleanSupplier onSkyblock;
 	private final BiConsumer<String, JsonElement> seen;
 	private GearText text;
 	private Path file;
@@ -63,8 +65,9 @@ public final class LiveProgression {
 	private int changes;
 
 	// place null = not in a shaft or the tunnels. seen = gear_seen to the game log
-	public LiveProgression(Supplier<Owned.Place> place, BiConsumer<String, JsonElement> seen) {
+	public LiveProgression(Supplier<Owned.Place> place, BooleanSupplier onSkyblock, BiConsumer<String, JsonElement> seen) {
 		this.place = place;
+		this.onSkyblock = onSkyblock;
 		this.seen = seen;
 	}
 
@@ -178,7 +181,8 @@ public final class LiveProgression {
 		long now = System.currentTimeMillis();
 		// contents come a few ticks after it opens
 		if (tick % 10 == 0) screen(client, now);
-		if (tick % INVENTORY_TICKS == 0) inventory(client, now);
+		// a hypixel lobby has items too, ur drills arent gone then
+		if (tick % INVENTORY_TICKS == 0 && onSkyblock.getAsBoolean()) inventory(client, now);
 		if (dirty || timesMoved && now - savedAt >= SAVE_EVERY_MILLIS) save(now);
 	}
 

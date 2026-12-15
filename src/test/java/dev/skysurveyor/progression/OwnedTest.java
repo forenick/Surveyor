@@ -322,6 +322,9 @@ class OwnedTest {
 		has(gear, "wisp", Place.TUNNELS, top);
 		// taken out: the page drops it, ur inventory has it
 		TEXT.screen(gear, "§rEnder Chest (2/9)", List.of(), NOW);
+		has(gear, "wisp", Place.SHAFT, top);
+		// contents in
+		TEXT.screen(gear, "§rEnder Chest (2/9)", List.of(new GearText.Slot(0, "§cClose", List.of(), null)), NOW);
 		assertEquals(State.NOT_SEEN, answer(gear, "wisp", Place.SHAFT).state());
 		TEXT.inventory(gear, List.of(drill(), wisp()), NOW);
 		has(gear, "wisp", Place.SHAFT, top);
@@ -416,6 +419,11 @@ class OwnedTest {
 		assertEquals(List.of("accessories.0"), feed(search, screen("Accessory Bag", "2026-11-22"), NOW));
 		has(search, "glossy_mineral_talisman", Place.SHAFT, 0);
 		assertFalse(search.whole(Gear.ACCESSORIES, NOW));
+		// then sold, and every page read after: the search is gone
+		search.page(Gear.ACCESSORIES, 1, 2, List.of(), NOW + 1);
+		has(search, "glossy_mineral_talisman", Place.SHAFT, 0);
+		search.page(Gear.ACCESSORIES, 2, 2, List.of(), NOW + 2);
+		assertTrue(search.pageItems(Gear.ACCESSORIES, NOW + 2).isEmpty());
 	}
 
 	// hotm, log 12-01: maxed w/ the omelette's +1, a level of a max, ENABLED, DISABLED, locked

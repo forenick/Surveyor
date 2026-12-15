@@ -19,11 +19,15 @@ import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.MoneyStats;
 import dev.skysurveyor.money.RareDrops;
+import dev.skysurveyor.money.Sale;
+import dev.skysurveyor.money.Sales;
 import dev.skysurveyor.money.SessionMoney;
 import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.money.ShaftValue.Line;
 import dev.skysurveyor.money.ShaftValue.Part;
+import dev.skysurveyor.money.Spend;
 import dev.skysurveyor.money.Valuer;
+import dev.skysurveyor.settings.MoneySettings;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -122,6 +126,26 @@ class GoalTest {
 		assertEquals(18_000_000, Goal.perHour(money, List.of(small)), 1e-3);
 		// 3 h + 1 h: both
 		assertEquals((18 * 2_000_000 + 18_000_000) / 4.0, Goal.perHour(money, List.of(mid, small)), 1e-3);
+	}
+
+	// JournalStats gives newest first
+	@Test
+	void rateOrderDoesntMatter() {
+		SessionSummary old = session(DAY, 30, 1_000_000);
+		SessionSummary last = session(DAY + 20 * H, 30, 2_000_000);
+		assertEquals(12_000_000, Goal.perHour(money, List.of(last, old)), 1e-3);
+		assertEquals(12_000_000, Goal.perHour(money, List.of(old, last)), 1e-3);
+	}
+
+	// made up: goal set after the last shaft, then paid
+	@Test
+	void aSaleAfterTheSessionsEndCounts() {
+		SessionSummary s = session(DAY, 6, 1_000_000);
+		Sales sales = Sales.of(List.of(new Sale(s.end() - M, DAY, 5_000_000, DAY), new Sale(s.end() + 2 * M, DAY, 10_000_000, DAY)),
+				MoneySettings.DEFAULTS.withVanguardSales(true));
+		SessionMoney paid = new SessionMoney(Valuer.ofNets(e -> MoneyStats.net(shafts.get(e)), outside::get), Excluded.NONE, Spend.NONE.withSales(sales));
+		assertEquals(10_000_000, Goal.made(paid, List.of(s), s.end() + M), 1e-6);
+		assertEquals(0, Goal.made(paid, List.of(s), s.end() + 3 * M), 1e-6);
 	}
 
 	@Test

@@ -6,6 +6,7 @@ import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.core.Sizing;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.WidgetSprites;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -37,7 +38,20 @@ public class PackButton extends ButtonComponent {
 
 	// text width + pad wide, 16 high
 	public static ButtonComponent sized(String text, int pad, Consumer<ButtonComponent> onPress) {
-		ButtonComponent button = button(Component.literal(text), onPress);
+		return sized(button(Component.literal(text), onPress), text, pad);
+	}
+
+	// a mouse click only. focus stays after a click, so enter or space would press it again
+	public static ButtonComponent clickOnly(String text, int pad, Consumer<ButtonComponent> onPress) {
+		return sized(new PackButton(Component.literal(text), onPress) {
+			@Override
+			public boolean keyPressed(KeyEvent event) {
+				return false;
+			}
+		}, text, pad);
+	}
+
+	private static ButtonComponent sized(ButtonComponent button, String text, int pad) {
 		button.horizontalSizing(Sizing.fixed(Minecraft.getInstance().font.width(text) + pad));
 		button.verticalSizing(Sizing.fixed(16));
 		return button;

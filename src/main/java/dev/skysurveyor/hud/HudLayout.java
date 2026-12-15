@@ -648,7 +648,12 @@ public final class HudLayout {
 			if (box.id == null || box.id.isBlank() || !ids.add(box.id)) {
 				int n = 1;
 				while (!ids.add("box" + n)) n++;
+				String was = box.id;
 				box.id = "box" + n;
+				// free names b4 0.30: what sticks to it follows
+				if (ALERTS_ID.equals(was) || ENTRY_TITLE_ID.equals(was)) {
+					for (Box other : layout.boxes) if (was.equals(other.stickTo)) other.stickTo = box.id;
+				}
 			}
 		}
 		for (Box spot : new Box[] {layout.toast, layout.alerts, layout.entryTitle}) {

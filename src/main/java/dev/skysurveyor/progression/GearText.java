@@ -72,9 +72,9 @@ public final class GearText {
 		String menu = menu(title);
 		if (menu == null) return List.of();
 		String clean = TextPatterns.clean(title);
-		// drills + deployables only. no Close check, a half loaded page drops one till the next read
-		if (menu.equals("gear.storage_screen")) return loose(gear, clean.strip(), slots, true, now);
-		if (slots.stream().noneMatch(s -> patterns.matches("gear.close", TextPatterns.clean(s.name())))) return List.of();
+		// drills + deployables only. no Close yet = not loaded, then nothing is dropped
+		if (menu.equals("gear.storage_screen")) return loose(gear, clean.strip(), slots, closes(slots), now);
+		if (!closes(slots)) return List.of();
 		List<String> changed = new ArrayList<>();
 		Matcher m = patterns.match(menu, clean);
 		switch (menu) {
@@ -120,6 +120,10 @@ public final class GearText {
 			default -> throw new IllegalStateException(menu);
 		}
 		return changed;
+	}
+
+	private boolean closes(List<Slot> slots) {
+		return slots.stream().anyMatch(s -> patterns.matches("gear.close", TextPatterns.clean(s.name())));
 	}
 
 	// the pattern a menu title matches, storage first. title legacy, null = not a menu we read

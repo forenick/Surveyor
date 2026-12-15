@@ -87,8 +87,10 @@ public final class EntryCooldown {
 		return on && running(now);
 	}
 
+	// exact, not from patterns: a players override must never block another click
 	public boolean enterClick(String legacyTitle, String legacySlotName) {
-		return menu(legacyTitle) && enter(legacySlotName);
+		return legacyTitle != null && legacySlotName != null && TextPatterns.clean(legacyTitle).equals("Glacite Mineshaft")
+				&& TextPatterns.clean(legacySlotName).equals("Enter Mineshaft");
 	}
 
 	public boolean menu(String legacyTitle) {

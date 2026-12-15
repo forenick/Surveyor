@@ -1,5 +1,6 @@
 package dev.skysurveyor.progression;
 
+import java.util.Comparator;
 import java.util.List;
 
 import dev.skysurveyor.journal.JournalStats;
@@ -38,7 +39,11 @@ public record Goal(String id, int tier, long setAt, double saved, boolean reache
 	public static double made(SessionMoney money, List<SessionSummary> sessions, long setAt) {
 		double made = 0;
 		for (SessionSummary s : sessions) {
-			if (s.end() <= setAt) continue;
+			if (s.end() <= setAt) {
+				// f.e. a vanguard paid after the last shaft
+				made += money.paidAfter(s, setAt);
+				continue;
+			}
 			Worth w = s.start() >= setAt ? money.of(s) : money.between(s, setAt, Long.MAX_VALUE);
 			Double coins = w.coins();
 			if (coins != null) made += coins;
@@ -48,11 +53,13 @@ public record Goal(String id, int tier, long setAt, double saved, boolean reache
 
 	// newest sessions first till RATE_MILLIS of money time, else all. null = too short or no coins yet
 	public static Double perHour(SessionMoney money, List<SessionSummary> sessions) {
+		List<SessionSummary> newest = sessions.stream().sorted(Comparator.comparingLong(SessionSummary::start).reversed()).toList();
 		double coins = 0;
 		long millis = 0;
 		boolean any = false;
-		for (int i = sessions.size() - 1; i >= 0 && millis < RATE_MILLIS; i--) {
-			Worth w = money.of(sessions.get(i));
+		for (SessionSummary s : newest) {
+			if (millis >= RATE_MILLIS) break;
+			Worth w = money.of(s);
 			millis += w.moneyMillis();
 			// same as coins / h: rare drops at avg unless set as dropped
 			Double rate = w.rateCoins();

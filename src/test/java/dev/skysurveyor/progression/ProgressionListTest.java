@@ -267,6 +267,8 @@ class ProgressionListTest {
 		// reached: none
 		assertNull(price.apply(new Goal("drill_prismatic", 1, NOW, 0, false, 0)));
 		assertNull(price.apply(null));
+		// newer upgrade data w/ fewer tiers: no price, the tab still opens
+		assertNull(price.apply(new Goal("drill_prismatic", 99, NOW, 0, false, 0)));
 	}
 
 	// the data says which gains hang on how u play (ours.json assumed)

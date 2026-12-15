@@ -166,6 +166,13 @@ public final class Gear {
 		// bag got a page more or less, old pages are stale
 		if (page > 0) all.keySet().removeIf(p -> p > of);
 		Page was = all.put(page, new Page(at, of, List.copyOf(items)));
+		// every page read after the search (page 0): it knows nothing new
+		Page search = all.get(0);
+		if (page > 0 && search != null && whole(menu, at)
+				&& all.entrySet().stream().allMatch(e -> e.getKey() == 0 || e.getValue().at() > search.at())) {
+			all.remove(0);
+			return true;
+		}
 		return was == null || was.of() != of || !sameItems(was.items(), items);
 	}
 

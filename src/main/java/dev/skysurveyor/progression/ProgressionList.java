@@ -327,7 +327,8 @@ public final class ProgressionList {
 	static Double goalPrice(Input in) {
 		Goal g = in.goal();
 		Upgrade u = g == null ? null : in.all().get(g.id());
-		if (u == null) return null;
+		// a newer upgrade file can have fewer tiers
+		if (u == null || g.tier() < 0 || g.tier() >= u.tiers().size()) return null;
 		Have now = answer(in.shaft(), g.id()).have();
 		if (now.tier() >= g.tier()) return null;
 		Have from = now;

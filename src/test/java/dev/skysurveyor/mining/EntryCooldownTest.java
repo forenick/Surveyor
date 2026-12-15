@@ -1,5 +1,7 @@
 package dev.skysurveyor.mining;
 
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 
 import dev.skysurveyor.detection.TextPatterns;
@@ -123,6 +125,10 @@ class EntryCooldownTest {
 		assertFalse(c.enterClick(MENU, "§cClose"), "close");
 		assertFalse(c.enterClick(MENU, "§aMineshaft Info!"), "wrong slot");
 		assertFalse(c.enterClick(null, null));
+		// a players broad override moves the cover, never the block
+		EntryCooldown broad = new EntryCooldown(TextPatterns.builtInWith(List.of("entry.menu .*", "entry.enter .*")), () -> 30_000);
+		assertTrue(broad.menu("Chest"));
+		assertFalse(broad.enterClick("Chest", "Stone"));
 		assertFalse(cooldown().block(true, 10_000), "no entry seen");
 	}
 }

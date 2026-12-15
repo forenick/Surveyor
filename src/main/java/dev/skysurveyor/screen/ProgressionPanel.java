@@ -852,9 +852,7 @@ final class ProgressionPanel {
 	// the one send in the mod, MenuCommands says who may call it
 	private static ButtonComponent menuButton(MenuList.Row r, String text, long now) {
 		Menu menu = r.menu();
-		ButtonComponent button = PackButton.sized(text, BUTTON_PAD, b -> Guard.run("menu open", () -> {
-			// a click only: enter or space on a focused button is a key press
-			if (Minecraft.getInstance().getLastInputType().isKeyboard()) return;
+		ButtonComponent button = PackButton.clickOnly(text, BUTTON_PAD, b -> Guard.run("menu open", () -> {
 			if (MenuCommands.open(menu)) MenuGuideOverlay.started(menu);
 		}));
 		button.active(MenuCommands.canOpen(menu));

@@ -72,6 +72,20 @@ class SkillXpTest {
 		assertEquals(100, xp.onReading(new SkillXp.Reading(1, 400_000_000L + SkillXp.MAX_JUMP + 101, null, null, null)).xp());
 	}
 
+	// a profile switch is a world change too. 727 = the most over a warp in the logs
+	@Test
+	void otherProfileAfterAWarp() {
+		SkillXp xp = new SkillXp(PATTERNS);
+		xp.onReading(new SkillXp.Reading(1, 511_000_000L, null, null, null));
+		xp.reset();
+		assertEquals(727, xp.onReading(new SkillXp.Reading(181.5, 511_000_727L, null, null, null)).xp(), "same profile");
+		xp.reset();
+		SkillXp.Gain other = xp.onReading(new SkillXp.Reading(1, 514_000_000L, null, null, null));
+		assertEquals(0, other.xp());
+		assertNull(other.levelUp());
+		assertEquals(20_000, xp.onReading(new SkillXp.Reading(1, 514_020_000L, null, null, null)).xp(), "only the 1st bar");
+	}
+
 	@Test
 	void levelUpOnlyWhenSeenLive() {
 		SkillXp xp = new SkillXp(PATTERNS);
