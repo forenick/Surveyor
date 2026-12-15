@@ -45,7 +45,7 @@ tab.mayor              ^ Mayor: (?<name>.+)$
 tab.minister           ^ Minister: (?<name>.+)$
 # widgets copied as is into a report's Gear, f.e. "Pet:" + " [Lvl 92] Tarantula" (rec 12-04)
 tab.gear_widget        ^(?<name>Pet|Stats):$
-# pet out, the line under "Pet:". rarity = the names colour, PetText reads it from the legacy line
+# pet out, the line under "Pet:". rarity = the names colour, PetParser reads it from the legacy line
 # " [Lvl 100] Glacite Golem" (all logs 11-21 to 12-14). skin star " ✦" from the pets menu, never seen in the tab
 pet.tab                ^ \[Lvl (?<level>\d+)\] (?<name>.+?)(?: ✦)?$
 pet.tab_none           ^ No pet selected$
