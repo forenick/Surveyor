@@ -87,20 +87,25 @@ public final class ProgressionDump {
 		dev.skysurveyor.calc.TunnelNumbers t = run.tunnel();
 		dev.skysurveyor.calc.TunnelNumbers tunnel = coldRes == null ? t
 				: new dev.skysurveyor.calc.TunnelNumbers(t.coldShaft(), t.coldTunnel(), t.gemsPerBlock(), t.boost(), t.ability(), t.shafts(), t.spawns(), t.blocks(),
-						Map.of(coldRes, 1000L));
+						Map.of(coldRes, 1000L), t.mix());
+		List<dev.skysurveyor.money.ConsumableUse> uses = Files.exists(dir.resolve("consumables.jsonl"))
+				? lines(dir.resolve("consumables.jsonl"), dev.skysurveyor.money.ConsumableUse.class) : List.of();
 		Gear gear = Files.exists(dir.resolve("progression.json")) ? Gear.fromJson(Files.readString(dir.resolve("progression.json"))) : new Gear();
 		marks.forEach((id, tier) -> gear.mark(id, tier, now));
 		Map<String, String> names = new HashMap<>(fetched);
 		names.putAll(SkyblockItems.defaults().ids());
 		ProgressionRows.Snapshot s = ProgressionRows.snapshot(gear, run.numbers(), tunnel, null, ProgressionRows.gemPrices(rules),
-				settings.money().upgradePrices(), null, Set.of(), book, names, tiers, now);
+				settings.money().upgradePrices(), null, Set.of(), book, names, tiers, uses, now);
 		StringBuilder out = new StringBuilder();
 		// the calculator these gains are counted from
 		for (String line : dev.skysurveyor.report.CalcView.lines(run.numbers(), run.guide(), calc)) out.append("calc  ").append(line).append('\n');
 		out.append("tunnel  ").append(tunnel).append('\n');
 		dev.skysurveyor.progression.Rules.State steps = ProgressionRows.rules(s.all(), s.shaft(), tunnel, run.numbers());
 		out.append("rules  totals ").append(steps.totals()).append(" levels ").append(steps.levels()).append(" guessed ").append(steps.guessed()).append("\n\n");
-		return out + text(ProgressionRows.build(s));
+		ProgressionList.Result built = ProgressionRows.build(s);
+		// part of the measured shafts each consumable was on, none = no shaft knows
+		out.insert(out.length() - 1, "used  " + new java.util.TreeMap<>(ProgressionRows.shares(s.all(), tunnel, uses)) + "\n");
+		return out + text(built);
 	}
 
 	static String text(ProgressionList.Result r) {

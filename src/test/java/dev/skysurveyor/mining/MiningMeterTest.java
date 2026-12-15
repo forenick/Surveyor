@@ -1,6 +1,8 @@
 package dev.skysurveyor.mining;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
@@ -44,6 +46,29 @@ class MiningMeterTest {
 		assertNull(stats.boostTicks());
 		assertEquals(0, stats.setupMillis());
 		assertEquals(1.0, Efficiency.of(stats), 1e-9);
+	}
+
+	// which consumable timers ran at each block, for the progression tab (design 8.2)
+	@Test
+	void blocksPerRunningConsumable() {
+		MiningMeter meter = new MiningMeter();
+		long end = mine(meter, 0, 50, 13, 13);
+		// nobody said: not known, not "none"
+		assertNull(meter.stats(0, end).effects());
+		meter.onEffects(Set.of("cold_resistance", "filet_o_fortune"));
+		end = mine(meter, end, 100, 13, 13);
+		meter.onEffects(Set.of("filet_o_fortune"));
+		end = mine(meter, end, 30, 13, 13);
+		assertEquals(Map.of("cold_resistance", 100, "filet_o_fortune", 130), meter.stats(0, end).effects());
+		// the timers run on over a world change
+		meter.onWorldChange();
+		end = mine(meter, end, 20, 13, 13);
+		assertEquals(Map.of("filet_o_fortune", 20), meter.stats(end - 20 * 13 * 50L, end).effects());
+		meter.onWorldChange();
+		meter.onEffects(Set.of());
+		end = mine(meter, end, 20, 13, 13);
+		// told, none ran
+		assertEquals(Map.of(), meter.stats(end - 20 * 13 * 50L, end).effects());
 	}
 
 	@Test

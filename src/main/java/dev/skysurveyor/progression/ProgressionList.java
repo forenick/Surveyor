@@ -31,9 +31,24 @@ public final class ProgressionList {
 	// goal null = none, its row shows the goal's tier. running = effects/Consumable ids the timers run now
 	// trees = hotm trees per place for the powder list, NONE = menu never read
 	// other: upgrade id -> ur item the file has no stats for, for the UNKNOWN ones
+	// shares = UsedShare: effect id -> part of the measured blocks it was on. not in = not known, running stands in
+	// pets: pet row id -> another pet thats out where it goes. the row is counted from no pet, so it gets a ?
 	public record Input(Valued.Player player, Upgrades all, Map<String, Owned.Answer> shaft, Map<String, Owned.Answer> tunnels,
 			Map<String, Owned.Base> base, UpgradePrices prices, Function<String, String> names, Function<String, String> rarities,
-			Map<String, String> owned, Goal goal, Set<String> running, Gear.Trees trees, Map<String, String> other) {
+			Map<String, String> owned, Goal goal, Set<String> running, Gear.Trees trees, Map<String, String> other, Map<String, Double> shares,
+			Map<String, String> pets) {
+		public Input(Valued.Player player, Upgrades all, Map<String, Owned.Answer> shaft, Map<String, Owned.Answer> tunnels,
+				Map<String, Owned.Base> base, UpgradePrices prices, Function<String, String> names, Function<String, String> rarities,
+				Map<String, String> owned, Goal goal, Set<String> running, Gear.Trees trees, Map<String, String> other, Map<String, Double> shares) {
+			this(player, all, shaft, tunnels, base, prices, names, rarities, owned, goal, running, trees, other, shares, Map.of());
+		}
+
+		public Input(Valued.Player player, Upgrades all, Map<String, Owned.Answer> shaft, Map<String, Owned.Answer> tunnels,
+				Map<String, Owned.Base> base, UpgradePrices prices, Function<String, String> names, Function<String, String> rarities,
+				Map<String, String> owned, Goal goal, Set<String> running, Gear.Trees trees, Map<String, String> other) {
+			this(player, all, shaft, tunnels, base, prices, names, rarities, owned, goal, running, trees, other, Map.of());
+		}
+
 		public Input(Valued.Player player, Upgrades all, Map<String, Owned.Answer> shaft, Map<String, Owned.Answer> tunnels,
 				Map<String, Owned.Base> base, UpgradePrices prices, Function<String, String> names, Function<String, String> rarities,
 				Map<String, String> owned, Goal goal, Set<String> running, Gear.Trees trees) {
@@ -117,8 +132,8 @@ public final class ProgressionList {
 		}
 	}
 
-	// a consumable (design 8.2). valued.gain = what it adds / h, cost = price / hours it lasts, net = gain - cost
-	// running = its timer runs, ur numbers have it already: gain is what it adds as it runs
+	// a consumable (design 8.2). valued.gain = always on against never on / h, cost = price / hours it lasts, net = gain - cost
+	// running = its timer runs now, for the Active mark
 	public record UseRow(Upgrades.Use use, String icon, String iconName, String rarity, Valued valued, double cost, double net, boolean running,
 			List<PricePart> parts, List<Change> changes) implements Picked {
 		@Override
@@ -528,10 +543,11 @@ public final class ProgressionList {
 			Double price = usePrice(u, in.prices().prices());
 			if (price == null || !(u.minutes() > 0)) continue;
 			boolean running = u.effect() != null && in.running().contains(u.effect());
-			// running: ur numbers have it, so worth = now - now w/o it, no 2nd count
-			Valued v = running ? Valued.running(in.player(), u.stats(), price) : Valued.of(in.player(), u.stats(), price);
-			YourNumbers now = in.player().numbers();
-			List<Change> changes = running ? changes(in.player().without(u.stats()).numbers(), now) : changes(now, in.player().with(u.stats()));
+			// ur numbers have it for the part of the measured shafts it was on. no shaft knows = on now is all we have
+			Double share = u.effect() == null ? null : in.shares().get(u.effect());
+			Valued.Player off = in.player().off(u.stats(), share != null ? share : running ? 1 : 0);
+			Valued v = Valued.of(off, u.stats(), price);
+			List<Change> changes = changes(off.numbers(), off.with(u.stats()));
 			double cost = price / (u.minutes() / 60);
 			String icon = u.item();
 			out.add(new UseRow(u, icon, iconName(in.names(), icon, u.name()), icon == null ? null : in.rarities().apply(icon), v, cost, v.gain() - cost, running,
@@ -646,9 +662,12 @@ public final class ProgressionList {
 		String icon = icon(u, p.tier());
 		List<PricePart> parts = parts(u, p.tier(), p.have(), in);
 		boolean from = parts.stream().anyMatch(part -> part.id() != null && in.prices().from().contains(part.id())) || from(u, p.tier(), in.prices());
+		// the file has no stats for the pet thats out, so its not taken off
+		String pet = p.have().tier() < 0 ? in.pets().get(u.id()) : null;
+		String why = pet != null ? "Counted from no pet, yours is a " + pet : why(u, p.step(), now.player().rules());
 		// "Lustrous reforge" stays whole: "Lustrous Drill" read as a 2nd drill (nick 12-15)
 		return new Row(u, p.tier(), tier.name(), where(u, tier.name()), icon, iconName(in.names(), icon, tier.name()), icon == null ? null : in.rarities().apply(icon), v,
-				parts, from, changes(now.player(), p.step()), why(u, p.step(), now.player().rules()), null, p.e().marked());
+				parts, from, changes(now.player(), p.step()), why, null, p.e().marked());
 	}
 
 	private static boolean from(Upgrade u, int tier, UpgradePrices prices) {

@@ -27,7 +27,8 @@ public final class MiningMeter {
 	static final int MIN_TICKS = 4;
 
 	// clean = no pause till it went. cold -1 = no cold line yet, coldRes -1 = not in the widget
-	private record Break(long at, String block, int ticks, boolean clean, boolean boost, int spread, int cold, int coldRes) {
+	// effects = consumable timers running then, null = nobody told us
+	private record Break(long at, String block, int ticks, boolean clean, boolean boost, int spread, int cold, int coldRes, Set<String> effects) {
 	}
 
 	private record Span(long from, long to) {
@@ -48,6 +49,8 @@ public final class MiningMeter {
 	private int cold = -1;
 	// tab list stats widget, -1 = no line since the world change
 	private int coldRes = -1;
+	// Consumable ids w/ time left. stays over a world change, the timers do too
+	private Set<String> effects;
 
 	// no expired msg after a warp (3/3 recs)
 	public void onWorldChange() {
@@ -63,6 +66,11 @@ public final class MiningMeter {
 	// every tab poll, -1 = the widget doesnt show it
 	public void onColdResistance(int value) {
 		coldRes = value;
+	}
+
+	// every tab poll too
+	public void onEffects(Set<String> running) {
+		effects = Set.copyOf(running);
 	}
 
 	public void onEvent(ShaftEvent event, long now) {
@@ -114,7 +122,7 @@ public final class MiningMeter {
 
 	// ticks = 1st hit to gone
 	public void onBreak(long now, String block, int ticks, boolean clean, int spread) {
-		breaks.add(new Break(now, block, Math.max(0, ticks), clean, boosting(), Math.max(0, spread), cold, coldRes));
+		breaks.add(new Break(now, block, Math.max(0, ticks), clean, boosting(), Math.max(0, spread), cold, coldRes, effects));
 	}
 
 	// gem = block + pane (rec 7)
@@ -155,6 +163,8 @@ public final class MiningMeter {
 		long coldSum = 0;
 		int withCold = 0;
 		Map<Integer, Integer> coldRes = new TreeMap<>();
+		Map<String, Integer> effects = new TreeMap<>();
+		boolean told = false;
 		for (Break b : breaks) {
 			// main block only, hard stone was 5,400 in 1 shaft (rec 8)
 			if (b.at() < start || !sameKind(b.block(), main)) continue;
@@ -165,6 +175,10 @@ public final class MiningMeter {
 				withCold++;
 			}
 			if (b.coldRes() >= 0) coldRes.merge(b.coldRes(), 1, Integer::sum);
+			if (b.effects() != null) {
+				told = true;
+				for (String id : b.effects()) effects.merge(id, 1, Integer::sum);
+			}
 			double time = times.computeIfAbsent(new Kind(b.block(), b.boost()), kind -> breakTime(kind, from));
 			if (b.boost()) {
 				boostTicks += time;
@@ -181,7 +195,7 @@ public final class MiningMeter {
 		return new MiningStats(Math.max(0, now - start), start - entered, blocks, spread, main,
 				normal == 0 ? null : normalTicks / normal, boosted == 0 ? null : boostTicks / boosted, boostMillis(start, now),
 				total(pauses, openPause, start, now), blockTicks, boosted, withCold == 0 ? null : (double) coldSum / withCold,
-				coldRes.isEmpty() ? null : coldRes);
+				coldRes.isEmpty() ? null : coldRes, told ? effects : null);
 	}
 
 	// [from, to)

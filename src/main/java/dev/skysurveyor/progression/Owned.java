@@ -271,10 +271,10 @@ public final class Owned {
 			// cant be seen on u, a mark only
 			if (slot == null || slot.equals("island")) return false;
 			if (slot.equals(Gear.DEPLOYABLE)) {
-				// never worn: ur inventory + the storage pages u opened. none in ur inventory = u dont have one,
-				// one in a page never opened shows as a buy till its seen
+				// never worn: ur inventory + the storage pages u opened. none found = not seen, never "u dont have one":
+				// nicks sat in an ender chest page he hadnt opened and 4 lanterns were his whole buy order (12-15)
 				gear.loose(Gear.DEPLOYABLE, now).forEach((key, s) -> pool.add(new Found(s.item(), key, s.at())));
-				return !pool.isEmpty() || gear.slot(Gear.INVENTORY, now) != null;
+				return !pool.isEmpty();
 			}
 			if (slot.equals("accessory")) {
 				for (Gear.Seen i : gear.pageSeen(Gear.ACCESSORIES, now)) pool.add(new Found(i.item(), Gear.ACCESSORIES, i.at()));
