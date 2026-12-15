@@ -19,7 +19,7 @@ public final class StatMap {
 	}
 
 	// what the engine needs besides ur numbers (design s4.2). null = from ur numbers
-	// carry = break time carries over in the logs since 12-08 (fractional-ticks-proof), else whole ticks
+	// carry = break time carries over since skyblock 0.28 (fractional-ticks-proof), else whole ticks
 	// fiesta = x on mining fortune. coldShaft = mean cold at ur gem blocks, null = from the cold model
 	// gpbTunnel, flawedTunnel, speedTunnel, boostTunnel: while spawning, null = the shafts
 	// gemShare = share of coins per spawn thats gems. handShare = spawn time mined by hand, null = 1 - boost
@@ -211,7 +211,6 @@ public final class StatMap {
 		return strength * 30.0 / ticks;
 	}
 
-	// carry: avg over where u are between 2 ticks. really it's flat under .5, then half a tick at once
 	static double faster(double ticks, int strength, double speed, boolean carry, double floor) {
 		if (speed == 0) return ticks;
 		double raw = strength * 30.0 / (speedOf(strength, ticks) + speed);
@@ -234,7 +233,7 @@ public final class StatMap {
 	// same as ShaftModel.boostTicks, on the map so rebase doesnt build numbers 60 times
 	private static double boostTicks(Map<NumberId, Double> v, int strength, GameData data) {
 		int strongest = data.strengths().getFirst();
-		double scaled = data.paidBack(v.get(NumberId.BOOST_TICKS) * strength / strongest);
+		double scaled = Math.max(data.value("min_ticks"), Math.floor(v.get(NumberId.BOOST_TICKS) * strength / strongest + 0.5));
 		return Math.min(v.get(YourNumbers.ticksOf(strength)), scaled);
 	}
 

@@ -158,13 +158,8 @@ public final class GameData {
 		return strengths;
 	}
 
-	// avg over blocks
-	public double ticks(int strength, double speed) {
-		return paidBack(strength * value("tick_factor") / speed);
-	}
-
-	// rounded up = the rest is paid back in the logs since 12-08, rounded down stays down (MiningMeter.paidBack)
-	public double paidBack(double raw) {
-		return Math.max(value("min_ticks"), Math.min(raw, Math.floor(raw + 0.5)));
+	public int ticks(int strength, double speed) {
+		double raw = strength * value("tick_factor") / speed;
+		return (int) Math.max(value("min_ticks"), Math.floor(raw + 0.5));
 	}
 }

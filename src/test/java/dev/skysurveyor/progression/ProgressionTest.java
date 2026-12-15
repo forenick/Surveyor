@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// vs calc-prototype/progression.py, numbers from progression_fixture.py (12-15, paid back boost ticks, SHARE_PER_PRISTINE 1)
+// vs calc-prototype/progression.py, numbers from progression_fixture.py (12-10, after the gpb_t fix)
 class ProgressionTest {
 	private static final GameData DATA = GameData.defaults();
 	private static final Upgrades UPGRADES = Upgrades.defaults();
@@ -195,16 +195,16 @@ class ProgressionTest {
 	}
 
 	// progression_fixture.py mid.upgrades.*.gain, coins/h
-	private static final Map<String, Double> MID_GAINS = Map.ofEntries(Map.entry("drill_blue_cheese", 1306463.153477388),
-			Map.entry("drill_prismatic_5", 1167948.622032526), Map.entry("drill_lapidary_5", 315220.95795038395), Map.entry("divan_helmet_topaz", 2335953.648192003),
-			Map.entry("divan_helmet_recomb", 114331.37538400118), Map.entry("drill_lustrous", 538402.3008884924), Map.entry("glacial_2nd", -187572.75789048578),
-			Map.entry("drill_flowstate_3", 623279.0498260919), Map.entry("fuel_tank_perfect", 124305.17425556786), Map.entry("helmet_ice_cold_5", 6577.331337719983),
-			Map.entry("attr_freezing_spread", 69723.05032297043), Map.entry("drill_polarvoid", 115910.77509416436), Map.entry("mammoth", 36568.743123307715));
+	private static final Map<String, Double> MID_GAINS = Map.ofEntries(Map.entry("drill_blue_cheese", 1308040.808003476),
+			Map.entry("drill_prismatic_5", 1166697.2369378356), Map.entry("drill_lapidary_5", 314228.6620208772), Map.entry("divan_helmet_topaz", 2333551.374862271),
+			Map.entry("divan_helmet_recomb", 112557.76223463342), Map.entry("drill_lustrous", 536182.2576336905), Map.entry("glacial_2nd", -189655.14102166382),
+			Map.entry("drill_flowstate_3", 609618.8059603343), Map.entry("fuel_tank_perfect", 123786.34589476434), Map.entry("helmet_ice_cold_5", 6591.878713152255),
+			Map.entry("attr_freezing_spread", 65763.78491596202), Map.entry("drill_polarvoid", 114103.57383889647), Map.entry("mammoth", 35582.92100116134));
 
 	@Test
 	void theThirteenUpgradesOfTheList() {
 		Valued.Player player = midPlayer();
-		assertEquals(19242799.660857957, player.leaving(), 0.01);
+		assertEquals(19225824.670054466, player.leaving(), 0.01);
 		assertEquals(50.57779782458563, StatMap.meanCold(mid()), 1e-9);
 		prototypeUpgrades().forEach((id, stats) -> assertEquals(MID_GAINS.get(id), player.gain(stats), 0.5, id));
 	}
@@ -218,7 +218,7 @@ class ProgressionTest {
 		assertEquals(14.494192395512755, lustrous.get(NumberId.TICKS_4000), 1e-12);
 		assertEquals(10.82136474948706, lustrous.get(NumberId.TICKS_3000), 1e-12);
 		assertEquals(4.858339736757307, lustrous.get(NumberId.BOOST_TICKS), 1e-12);
-		assertEquals(0.5781742040329702, lustrous.get(NumberId.EFFICIENCY), 1e-12);
+		assertEquals(0.5792328107670501, lustrous.get(NumberId.EFFICIENCY), 1e-12);
 		assertEquals(127.18832522585129, lustrous.get(NumberId.SPAWN), 1e-9);
 		YourNumbers cheese = midPlayer().with(prototypeUpgrades().get("drill_blue_cheese"));
 		assertEquals(78.52, cheese.get(NumberId.GEMS_PER_BLOCK), 1e-9);
@@ -228,7 +228,7 @@ class ProgressionTest {
 		assertEquals(641.0, cheese.get(NumberId.FREEZE), 1e-9);
 		assertEquals(4.257683795189273, cheese.get(NumberId.BOOST_TICKS), 1e-12);
 		assertEquals(0.16666666666666666, cheese.get(NumberId.BOOST), 1e-12);
-		assertEquals(0.5268347028631537, cheese.get(NumberId.EFFICIENCY), 1e-12);
+		assertEquals(0.5243316849620003, cheese.get(NumberId.EFFICIENCY), 1e-12);
 		assertEquals(0.225, cheese.get(NumberId.EXTRA_CORPSE), 1e-12);
 		assertEquals(119.18392407646604, cheese.get(NumberId.SPAWN), 1e-9);
 		// campfire follows the freeze time
@@ -241,11 +241,11 @@ class ProgressionTest {
 	@Test
 	void whatOnePointAdds() {
 		Valued.Player player = midPlayer();
-		Map<String, Double> points = Map.ofEntries(Map.entry("mining_speed", 1582.528037740616), Map.entry("gem_speed", 1560.4347248228123),
-				Map.entry("mining_fortune", 7356.713), Map.entry("gemstone_fortune", 7356.713), Map.entry("fortune_per_cold", 116281.644),
-				Map.entry("pristine", 1167948.622032526), Map.entry("gemstone_spread", 28557.23965282664), Map.entry("cold_resistance", 3217.812419030963),
-				Map.entry("cold_saved", 5939.3687922799645), Map.entry("cooldown_reduction", 28292.626445374226), Map.entry("shaft_chance", 11398.58377960934),
-				Map.entry("extra_corpse_chance", 18218.938486317173), Map.entry("msb_level", 982124.9588992344));
+		Map<String, Double> points = Map.ofEntries(Map.entry("mining_speed", 1541.6847614737605), Map.entry("gem_speed", 1541.6847614737605),
+				Map.entry("mining_fortune", 7361.593), Map.entry("gemstone_fortune", 7361.593), Map.entry("fortune_per_cold", 112208.165),
+				Map.entry("pristine", 1166697.2369378356), Map.entry("gemstone_spread", 28447.163147763633), Map.entry("cold_resistance", 3298.1465315380374),
+				Map.entry("cold_saved", 5966.408871355356), Map.entry("cooldown_reduction", 28115.686045509847), Map.entry("shaft_chance", 11305.729029878365),
+				Map.entry("extra_corpse_chance", 17908.193907135937), Map.entry("msb_level", 984212.5067564567));
 		points.forEach((stat, gain) -> assertEquals(gain, player.point(stat), 0.5, stat));
 	}
 
@@ -253,19 +253,19 @@ class ProgressionTest {
 	@Test
 	void anUpgradeWithTwoStats() {
 		Valued v = Valued.of(midPlayer(), prototypeUpgrades().get("drill_lustrous"), BAZAAR.get("GLEAMING_CRYSTAL"));
-		assertEquals(538402.3008884924, v.gain(), 0.5);
+		assertEquals(536182.2576336905, v.gain(), 0.5);
 		assertEquals(65999998.6, v.price());
 		// --list: pays back in 123.1 h
-		assertEquals(65999998.6 / 538402.3008884924, v.payback(), 1e-6);
-		assertEquals(538402.3008884924 / 65.9999986, v.perMillion(), 1e-3);
+		assertEquals(65999998.6 / 536182.2576336905, v.payback(), 1e-6);
+		assertEquals(536182.2576336905 / 65.9999986, v.perMillion(), 1e-3);
 		assertEquals(2, v.parts().size());
 		Valued.StatPart speed = v.parts().get(0);
 		Valued.StatPart fortune = v.parts().get(1);
 		assertEquals("mining_speed", speed.stat());
 		assertEquals(60, speed.points());
-		assertEquals(94731.57, speed.gain(), 0.01);
+		assertEquals(92630.46, speed.gain(), 0.01);
 		assertEquals("mining_fortune", fortune.stat());
-		assertEquals(442067.17, fortune.gain(), 0.01);
+		assertEquals(441695.57, fortune.gain(), 0.01);
 		// a point's price = price x its share of the parts / points. parts dont add up to the whole run exactly
 		double sum = speed.gain() + fortune.gain();
 		assertEquals(65999998.6 * fortune.gain() / sum / 60, fortune.pointPrice(), 1e-6);
@@ -277,14 +277,14 @@ class ProgressionTest {
 	@Test
 	void aNegativeGain() {
 		Valued v = Valued.of(midPlayer(), prototypeUpgrades().get("glacial_2nd"), BAZAAR.get("FRIGID_HUSK"));
-		assertEquals(-187572.75789048578, v.gain(), 0.5);
+		assertEquals(-189655.14102166382, v.gain(), 0.5);
 		assertNull(v.payback());
 		assertTrue(v.perMillion() < 0);
 		Map<String, Valued.StatPart> parts = new HashMap<>();
 		for (Valued.StatPart p : v.parts()) parts.put(p.stat(), p);
-		assertEquals(-294268.51, parts.get("mining_fortune").gain(), 0.01);
-		assertEquals(201912.46, parts.get("fortune_per_cold").gain(), 0.01);
-		assertEquals(-94467.49, parts.get("mining_speed").gain(), 0.01);
+		assertEquals(-294001.35, parts.get("mining_fortune").gain(), 0.01);
+		assertEquals(197736.94, parts.get("fortune_per_cold").gain(), 0.01);
+		assertEquals(-92735.93, parts.get("mining_speed").gain(), 0.01);
 		assertNull(parts.get("mining_fortune").pointPrice());
 		assertNull(parts.get("mining_speed").pointPrice());
 		// the only positive part takes the whole price
@@ -511,11 +511,11 @@ class ProgressionTest {
 	@Test
 	void aRowFromTheFile() {
 		Valued v = Valued.of(midPlayer(), UPGRADES, UPGRADES.get("drill_lapidary"), 4, i -> i.equals("drill_lapidary") ? new Have(1) : Have.NONE, BAZAAR);
-		assertEquals(315220.95795038395, v.gain(), 0.5);
+		assertEquals(314228.6620208772, v.gain(), 0.5);
 		assertEquals(1365547.8, v.price());
 		// --list: pays back in 4.3 h
 		assertEquals(4.3, v.payback(), 0.05);
-		assertEquals(220960.48, v.parts().get(0).gain(), 0.01);
-		assertEquals(93402.44, v.parts().get(1).gain(), 0.01);
+		assertEquals(220847.79, v.parts().get(0).gain(), 0.01);
+		assertEquals(92630.46, v.parts().get(1).gain(), 0.01);
 	}
 }

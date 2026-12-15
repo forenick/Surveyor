@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.69
+- Ticks are whole again: took out alpha.64 and 66
+
 ### 0.30.0-alpha.66
 - Fixed ticks for gems you haven't mined reading too slow when your ticks are just under a whole number
 - The tick range on gems you haven't mined shows parts of a tick too

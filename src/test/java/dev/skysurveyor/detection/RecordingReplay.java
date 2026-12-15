@@ -2,8 +2,6 @@ package dev.skysurveyor.detection;
 
 import java.io.IOException;
 import java.nio.file.Path;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -161,10 +159,6 @@ public final class RecordingReplay {
 		// a tick per line, no at spawn + no still mining in game logs
 		public void accept(JsonObject record) {
 			now = time(record);
-			// local time, the meter only needs the day
-			if (type(record).equals("start") && record.has("time")) {
-				run.clockStart(LocalDateTime.parse(record.get("time").getAsString()).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli() - now);
-			}
 			switch (type(record)) {
 				case "patterns" -> patterns.replaceOverrides(strings(record.getAsJsonArray("patternOverrides")));
 				case "chat" -> {

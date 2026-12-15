@@ -147,11 +147,6 @@ public final class JournalRun {
 		Guard.run("mining meter block hit", () -> meter.onHit(now));
 	}
 
-	// replays only, live time is epoch
-	public void clockStart(long millis) {
-		meter.clockStart(millis);
-	}
-
 	public void onBlockBreak(String block, int ticks, boolean clean, List<String> gone, long now) {
 		int spread = MiningMeter.spread(block, gone);
 		Guard.run("outside mining block break", () -> outside.onBlockBreak(block, spread));

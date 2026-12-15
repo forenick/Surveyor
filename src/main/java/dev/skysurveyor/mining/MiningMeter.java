@@ -1,8 +1,6 @@
 package dev.skysurveyor.mining;
 
-import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -27,15 +25,6 @@ public final class MiningMeter {
 	private static final int TIME_CAP = 40;
 	// game min, research/11 s8
 	static final int MIN_TICKS = 4;
-	// ping: of a whole 11, 18% of the 10s + 11s read 10 (46 logs b4 12-08)
-	private static final double NOISE = 0.18;
-	// between the last whole tick log and the first paid back 1, the hour isnt known
-	static final long PAID_BACK_SINCE = Instant.parse("2026-12-08T12:00:00Z").toEpochMilli();
-	// fewer clean ones read worse than the mode
-	private static final int PAID_MIN = 60;
-	// first guess, best on the 19 groups since (calc-prototype/tick_meter.py): next count this close = really both, less paid back than this = none
-	private static final double EVEN = 0.65;
-	private static final double SURE = 0.2;
 
 	// clean = no pause till it went. cold -1 = no cold line yet, coldRes -1 = not in the widget
 	// effects = consumable timers running then, null = nobody told us
@@ -51,8 +40,6 @@ public final class MiningMeter {
 	private record Kind(String block, boolean boost) {
 	}
 
-	// a replayed game log counts from 0
-	private long clockStart;
 	private final List<Break> breaks = new ArrayList<>();
 	private final List<Span> boosts = new ArrayList<>();
 	private final List<Span> pauses = new ArrayList<>();
@@ -64,10 +51,6 @@ public final class MiningMeter {
 	private int coldRes = -1;
 	// Consumable ids w/ time left. stays over a world change, the timers do too
 	private Set<String> effects;
-
-	void clockStart(long millis) {
-		clockStart = millis;
-	}
 
 	// no expired msg after a warp (3/3 recs)
 	public void onWorldChange() {
@@ -267,7 +250,7 @@ public final class MiningMeter {
 		return block.endsWith("_pane") ? block.substring(0, block.length() - "_pane".length()) : block;
 	}
 
-	// PAID_MIN+ clean = paidBack, MODE_MIN+ = mode, fewer = avg, none = shortest unclean
+	// MODE_MIN+ clean = mode, fewer = avg, none = shortest unclean
 	private double breakTime(Kind kind, long start) {
 		List<Integer> clean = new ArrayList<>();
 		int shortest = Integer.MAX_VALUE;
@@ -276,24 +259,9 @@ public final class MiningMeter {
 			shortest = Math.min(shortest, b.ticks());
 			if (b.clean()) clean.add(b.ticks());
 		}
-		if (clean.size() >= MODE_MIN) return clean.size() >= PAID_MIN && clockStart + breaks.getLast().at() >= PAID_BACK_SINCE ? paidBack(clean) : mode(clean);
+		if (clean.size() >= MODE_MIN) return mode(clean);
 		if (clean.isEmpty()) return Math.max(1, shortest == Integer.MAX_VALUE ? 1 : shortest);
 		return Math.max(1, clean.stream().mapToInt(Integer::intValue).average().orElse(1));
-	}
-
-	// in the logs since 12-08, not in any patch notes: time lost to rounding up comes back as a faster block: 10.6 = 11s w/ some 10s, 10.4 stays 10
-	// (hypixel's alpha server post 12-02 says the same, calc-prototype/tick_rule.py)
-	static double paidBack(List<Integer> values) {
-		int mode = mode(values);
-		// the floor, 5s are ping
-		if (mode <= MIN_TICKS) return mode;
-		int slower = Collections.frequency(values, mode + 1);
-		int most = Collections.frequency(values, mode);
-		// both neighbours high = ping
-		int whole = slower >= 2 * Collections.frequency(values, mode - 1) && slower >= EVEN * most ? mode + 1 : mode;
-		double fast = Collections.frequency(values, whole - 1);
-		double share = (fast / (fast + Collections.frequency(values, whole)) - NOISE) / (1 - 2 * NOISE);
-		return share < SURE ? whole : whole - Math.min(0.5, share);
 	}
 
 	// ties = the shorter one

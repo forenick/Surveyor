@@ -733,10 +733,10 @@ public final class Learner {
 			Num num = resolve(id, mine, typed, data.ticks(strength, speed), range == null ? Source.START : Source.CALCULATED);
 			out.put(id, num);
 			if (range == null || num.source() != Source.CALCULATED) continue;
-			double fast = data.ticks(strength, range.high());
+			int fast = data.ticks(strength, range.high());
 			// low itself isnt in it
-			double slow = data.ticks(strength, range.low() * (1 + 1e-9));
-			if (slow - fast >= OPEN_TICKS) out.put(id, num.withDetail(new Open(fast, slow)));
+			int slow = data.ticks(strength, range.low() * (1 + 1e-9));
+			if (fast != slow) out.put(id, num.withDetail(new Open(fast, slow)));
 		}
 		Tracked boostTicks = boost.isEmpty() ? null : new Tracked(Stats.median(boost), boost.size(), "shafts");
 		out.put(NumberId.BOOST_TICKS, resolve(NumberId.BOOST_TICKS, boostTicks, typed, data.start(NumberId.BOOST_TICKS.key())));
@@ -744,21 +744,15 @@ public final class Learner {
 		return new Speed(new Num(speed, Source.CALCULATED, null, basis, "shafts"), range.low(), range.high());
 	}
 
-	// closer ends than this get no ?, display choice
-	private static final double OPEN_TICKS = 0.5;
-
 	// speeds over low, up to high. high infinite = min ticks, no top
 	record Range(double low, double high) {
-		// whole: anything that rounds to it, older shafts too. 10.6 = the time itself, 1/4 tick for the noise
+		// t not whole (a middle): both counts next to it
 		static Range of(int strength, double ticks, GameData data) {
 			double factor = strength * data.value("tick_factor");
 			double min = data.value("min_ticks");
-			double near = Math.rint(ticks);
-			double off = Math.abs(ticks - near);
-			double either = off < 1e-9 ? 0.5 : 0.25;
-			double fewest = ticks - either;
-			double most = ticks + either;
-			return new Range(factor / Math.max(min + 0.5, most), fewest <= min ? Double.POSITIVE_INFINITY : factor / fewest);
+			double fewest = Math.max(min, Math.floor(ticks));
+			double most = Math.max(min, Math.ceil(ticks));
+			return new Range(factor / (most + 0.5), fewest <= min ? Double.POSITIVE_INFINITY : factor / (fewest - 0.5));
 		}
 
 		// null = none or they dont overlap

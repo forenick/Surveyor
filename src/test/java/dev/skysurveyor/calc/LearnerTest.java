@@ -56,11 +56,11 @@ class LearnerTest {
 		YourNumbers numbers = learn(List.of(), Map.of());
 		assertEquals(Source.START, numbers.num(NumberId.SPAWN).source());
 		assertEquals(100, numbers.get(NumberId.SPAWN));
-		// speed 10,000: jasper 12, topaz 10.5, bp7 9, ruby 7.5
+		// speed 10,000: jasper 12, topaz 10.5 -> 11, bp7 9, ruby 7.5 -> 8
 		assertEquals(12, numbers.get(NumberId.TICKS_4000));
-		assertEquals(10.5, numbers.get(NumberId.TICKS_3500));
+		assertEquals(11, numbers.get(NumberId.TICKS_3500));
 		assertEquals(9, numbers.get(NumberId.TICKS_3000));
-		assertEquals(7.5, numbers.get(NumberId.TICKS_2500));
+		assertEquals(8, numbers.get(NumberId.TICKS_2500));
 		assertNull(numbers.spawnGem());
 		// 760 s freeze, 1 campfire = 150 cold: 1001.1 s
 		assertEquals(Source.CALCULATED, numbers.num(NumberId.CAMPFIRE).source());
@@ -216,11 +216,11 @@ class LearnerTest {
 		YourNumbers numbers = learn(List.of(new SessionSummary(1, entries)), Map.of());
 		assertEquals(Source.TRACKED, numbers.num(NumberId.TICKS_4000).source());
 		assertEquals(11, numbers.get(NumberId.TICKS_4000));
-		// speed 10,932: topaz 9.6 stays, bp7 8.2 -> 8, ruby 6.86 stays
+		// speed 4000 x 30 / 11 = 10,909: topaz 9.6 -> 10, bp7 8.25 -> 8, ruby 6.9 -> 7
 		assertEquals(Source.CALCULATED, numbers.num(NumberId.TICKS_3500).source());
-		assertEquals(9.605, numbers.get(NumberId.TICKS_3500), 1e-3);
+		assertEquals(10, numbers.get(NumberId.TICKS_3500));
 		assertEquals(8, numbers.get(NumberId.TICKS_3000));
-		assertEquals(6.861, numbers.get(NumberId.TICKS_2500), 1e-3);
+		assertEquals(7, numbers.get(NumberId.TICKS_2500));
 		assertEquals(4, numbers.get(NumberId.BOOST_TICKS));
 		assertEquals(0.2, numbers.get(NumberId.BOOST), 1e-9);
 		assertEquals(0.1, numbers.get(NumberId.SPREAD), 1e-9);
@@ -920,12 +920,12 @@ class LearnerTest {
 		YourNumbers numbers = newest(entries, Map.of());
 		assertEquals(120_000 / 11.5, numbers.speed().low(), 1e-6);
 		assertEquals(120_000 / 10.5, numbers.speed().high(), 1e-6);
-		assertEquals("9 to 10", numbers.open(NumberId.TICKS_3500).text());
-		assertEquals(9.605, numbers.get(NumberId.TICKS_3500), 1e-3);
-		assertEquals("7.9 to 8.6", numbers.open(NumberId.TICKS_3000).text());
+		assertEquals(new YourNumbers.Open(9, 10), numbers.open(NumberId.TICKS_3500));
+		assertEquals(10, numbers.get(NumberId.TICKS_3500));
+		assertEquals(new YourNumbers.Open(8, 9), numbers.open(NumberId.TICKS_3000));
 		assertEquals(8, numbers.get(NumberId.TICKS_3000));
 		assertNull(numbers.open(NumberId.TICKS_2500));
-		assertEquals(6.861, numbers.get(NumberId.TICKS_2500), 1e-3);
+		assertEquals(7, numbers.get(NumberId.TICKS_2500));
 		assertNull(numbers.open(NumberId.TICKS_4000), "tracked");
 	}
 
@@ -939,9 +939,9 @@ class LearnerTest {
 			assertEquals(90_000 / 8.5, numbers.speed().low(), 1e-6);
 			assertEquals(120_000 / 10.5, numbers.speed().high(), 1e-6);
 			assertEquals(Source.TRACKED, numbers.num(NumberId.TICKS_3000).source());
-			assertEquals("9 to 9.9", numbers.open(NumberId.TICKS_3500).text());
-			assertEquals(9.538, numbers.get(NumberId.TICKS_3500), 1e-3);
-			assertEquals(6.813, numbers.get(NumberId.TICKS_2500), 1e-3);
+			assertEquals(new YourNumbers.Open(9, 10), numbers.open(NumberId.TICKS_3500));
+			assertEquals(10, numbers.get(NumberId.TICKS_3500));
+			assertEquals(7, numbers.get(NumberId.TICKS_2500));
 			assertNull(numbers.open(NumberId.TICKS_2500));
 		}
 	}
@@ -952,9 +952,9 @@ class LearnerTest {
 		YourNumbers numbers = newest(List.of(jasper(0), jasper(1_000_000L), jade(2_000_000L, 6)), Map.of());
 		assertEquals(90_000 / 6.5, numbers.speed().low(), 1e-6);
 		assertEquals(90_000 / 5.5, numbers.speed().high(), 1e-6);
-		// 105,000 / 15,105
-		assertEquals(6.951, numbers.get(NumberId.TICKS_3500), 1e-3);
-		assertEquals("6 to 7.6", numbers.open(NumberId.TICKS_3500).text());
+		// 105,000 / 15,105 = 6.95
+		assertEquals(7, numbers.get(NumberId.TICKS_3500));
+		assertEquals(new YourNumbers.Open(6, 8), numbers.open(NumberId.TICKS_3500));
 		assertEquals(11, numbers.get(NumberId.TICKS_4000), "own ticks stay");
 	}
 
@@ -972,7 +972,7 @@ class LearnerTest {
 		entries.set(0, jade(0, 6));
 		numbers = newest(entries, Map.of());
 		assertEquals(Source.CALCULATED, numbers.num(NumberId.TICKS_3000).source());
-		assertEquals("7.9 to 8.6", numbers.open(NumberId.TICKS_3000).text());
+		assertEquals(new YourNumbers.Open(8, 9), numbers.open(NumberId.TICKS_3000));
 		assertEquals(120_000 / 11.5, numbers.speed().low(), 1e-6);
 	}
 
@@ -984,25 +984,16 @@ class LearnerTest {
 		assertEquals(Source.SET, numbers.num(NumberId.TICKS_3000).source());
 		assertEquals(90_000 / 8.5, numbers.speed().low(), 1e-6);
 		assertEquals(120_000 / 10.5, numbers.speed().high(), 1e-6);
-		assertEquals("9 to 9.9", numbers.open(NumberId.TICKS_3500).text());
+		assertEquals(new YourNumbers.Open(9, 10), numbers.open(NumberId.TICKS_3500));
 		assertNull(numbers.open(NumberId.TICKS_3000), "typed");
 	}
 
-	// 31 10s + 69 11s = 10.8: topaz is 9 there, not 9.6
+	// a middle like 10.5 covers 10 and 11: 120,000 / 11.5 to 120,000 / 9.5
 	@Test
-	void justUnderWholeIsntRoundedUp() {
-		YourNumbers numbers = newest(List.of(ticksShaft(0, "JASP_1", "magenta_stained_glass", 10.8)), Map.of());
-		assertEquals(120_000 / 11.05, numbers.speed().low(), 1e-6);
-		assertEquals(120_000 / 10.55, numbers.speed().high(), 1e-6);
-		assertEquals(9, numbers.get(NumberId.TICKS_3500));
-	}
-
-	// paid back since 12-08: 10.5 is the time itself, 1/4 tick either way
-	@Test
-	void notWholeIsTheTimeItself() {
+	void aMiddleBetweenCountsCoversBoth() {
 		YourNumbers numbers = newest(List.of(ticksShaft(0, "JASP_1", "magenta_stained_glass", 10.5)), Map.of());
-		assertEquals(120_000 / 10.75, numbers.speed().low(), 1e-6);
-		assertEquals(120_000 / 10.25, numbers.speed().high(), 1e-6);
+		assertEquals(120_000 / 11.5, numbers.speed().low(), 1e-6);
+		assertEquals(120_000 / 9.5, numbers.speed().high(), 1e-6);
 	}
 
 	// 4 is the floor: no top, the speed 4 says
@@ -1013,7 +1004,7 @@ class LearnerTest {
 		assertEquals(Double.POSITIVE_INFINITY, numbers.speed().high());
 		assertEquals(75_000 / 4.0, numbers.speed().num().value(), 1e-6);
 		// jasper 7.2 at the bottom, 4 at the top
-		assertEquals("4 to 7", numbers.open(NumberId.TICKS_4000).text());
+		assertEquals(new YourNumbers.Open(4, 7), numbers.open(NumberId.TICKS_4000));
 	}
 
 	@Test
@@ -1023,9 +1014,9 @@ class LearnerTest {
 		assertEquals(Source.SET, numbers.num(NumberId.SPAWN).source());
 		assertEquals(75, numbers.get(NumberId.SPAWN));
 		assertEquals(90, numbers.num(NumberId.SPAWN).tracked());
-		// typed bp7 ticks set the speed: 90,000 / 6.5 to 5.5, jasper 7.94
+		// typed bp7 ticks set the speed: 3000 x 30 / 6 = 15,000, jasper 8
 		assertEquals(6, numbers.get(NumberId.TICKS_3000));
-		assertEquals(7.944, numbers.get(NumberId.TICKS_4000), 1e-3);
+		assertEquals(8, numbers.get(NumberId.TICKS_4000));
 	}
 
 	@Test
