@@ -355,6 +355,10 @@ public class ScreenShots implements FabricClientGameTest {
 			hoverLabel(context, "Back after mining");
 			context.waitTicks(5);
 			context.takeScreenshot("guide-back-mined-scale" + scale);
+			// no pet in the seed journal: lvl 100 golem start
+			hoverLabel(context, "Pristine per corpse");
+			context.waitTicks(5);
+			context.takeScreenshot("guide-pristine-per-corpse-scale" + scale);
 			// pick jade, then back to tracked
 			clickButton(context, "Peridot ▾");
 			context.waitTicks(5);

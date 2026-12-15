@@ -1,1 +1,1 @@
-- Lapis corpses count a bit more in the Calculator.
+- Pristine per corpse in the Calculator, from your Glacite Golem, so Lapis corpses count a bit more.

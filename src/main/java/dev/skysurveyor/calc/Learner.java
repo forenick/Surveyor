@@ -185,6 +185,7 @@ public final class Learner {
 			put(tracked, NumberId.GEMS_PER_BLOCK, roughPerBlock(mined));
 			put(tracked, NumberId.OTHER, otherPerMinute(mined, in.values()));
 		}
+		put(tracked, NumberId.PRISTINE_PER_CORPSE, perCorpse(in.minedShafts() > 0 ? everMined : mined, in.minedShafts(), data));
 		// loot doesnt follow how u play, the range only shrank the sample (review 12-03, nick)
 		put(tracked, NumberId.LAPIS_LOOT, corpseLoot(sample(NumberId.LAPIS_LOOT, entries, mined, allTime), in.values(),
 				type -> type.equals(CorpseType.LAPIS.label()), MIN_CORPSES));
@@ -220,6 +221,8 @@ public final class Learner {
 			if (in.state() != null && Fiesta.perState(id)) out.put(id, states.get(id).get(in.state()).num());
 			// no spawn gem: even odds, the model uses those then anyway
 			else if (id == NumberId.SPAWN_GEM && spawnGem != null) out.put(id, resolve(id, tracked.get(id), in.typed(), spawnRule(data)));
+			// lvl 100 golem the whole shaft
+			else if (id == NumberId.PRISTINE_PER_CORPSE) out.put(id, resolve(id, tracked.get(id), in.typed(), data.sharePerCorpse()));
 			else out.put(id, resolve(id, tracked.get(id), in.typed(), data.start(id.key())));
 		}
 		Speed speed = ticks(mined, everMined, in.patchStart(), in.typed(), data, out);
@@ -753,12 +756,22 @@ public final class Learner {
 		}
 	}
 
-	// flawed share = base + share per corpse x looted (frozen perfection, golem-pristine-design)
+	// avg frozen perfection x share per pt, newest count mined shafts w/ a pet known (oldest first). count 0 = all of them
+	// avg not middle: a shaft w/o the golem out counts too
+	private static Tracked perCorpse(List<JournalEntry> mined, int count, GameData data) {
+		List<JournalEntry> known = mined.stream().filter(e -> e.perfection() != null).toList();
+		if (count > 0) known = known.subList(Math.max(0, known.size() - count), known.size());
+		if (known.isEmpty()) return null;
+		double avg = known.stream().mapToDouble(JournalEntry::perfection).average().orElseThrow();
+		return new Tracked(data.sharePerCorpse(avg), known.size(), "shafts");
+	}
+
+	// flawed share = base + share per corpse x looted, each shaft its own perfection (golem-pristine-design)
 	private static void flawed(List<JournalEntry> mined, Map<String, Double> typed, GameData data, Map<NumberId, Num> out) {
-		double perCorpse = data.sharePerCorpse() / 100;
 		Tracked base = null;
 		if (!mined.isEmpty()) {
-			List<Double> bases = mined.stream().map(e -> e.flawedShare() - perCorpse * CorpseCounts.looted(CorpseCounts.of(e))).toList();
+			List<Double> bases = mined.stream()
+					.map(e -> e.flawedShare() - data.sharePerCorpse(e.perfection()) / 100 * CorpseCounts.looted(CorpseCounts.of(e))).toList();
 			base = new Tracked(Stats.median(bases), mined.size(), "shafts");
 		}
 		out.put(NumberId.FLAWED, resolve(NumberId.FLAWED, base, typed, data.start(NumberId.FLAWED.key())));

@@ -17,14 +17,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 // pins what the 5 old switches answered at alpha.52 (refactor slice 3)
 class NumberSamplePlaceTest {
 	private static final Set<NumberId> FROM_MINED = EnumSet.of(EFFICIENCY, SETUP, BOOST, SPREAD, GEMS_PER_BLOCK, OTHER, FLAWED, FREEZE, BOOST_TICKS,
-			TICKS_4000, TICKS_3500, TICKS_3000, TICKS_2500);
+			PRISTINE_PER_CORPSE, TICKS_4000, TICKS_3500, TICKS_3000, TICKS_2500);
 	private static final Set<NumberId> FROM_EVERY = EnumSet.of(EXTRA_CORPSE, LAPIS_SHARE, EXTRA_ROLL, LAPIS_LOOT);
 	private static final Set<NumberId> IN_SETTINGS = EnumSet.of(CLOSE_CALL, KEY_CLOSE_CALL);
 	private static final Set<NumberId> ON_PAGE_WHEN_SET = EnumSet.of(STEP_CLOSE, STEP_MOVES, LAPIS_SHARE);
 	private static final Set<NumberId> NEVER_ON_PAGE = EnumSet.of(CLOSE_CALL, KEY_CLOSE_CALL, CAMPFIRE);
 	private static final Set<NumberId> RANGE_NEWEST = EnumSet.of(SPAWN, NOT_MINING, BACK_MINED, COINS_PER_SPAWN, SPAWN_GEM);
 	private static final Set<NumberId> RANGE_ALL = EnumSet.of(SPAWN, NOT_MINING, BACK_MINED, COINS_PER_SPAWN, EFFICIENCY, SETUP, BOOST, OTHER,
-			TICKS_4000, TICKS_3500, TICKS_3000, TICKS_2500, BOOST_TICKS, SPREAD, GEMS_PER_BLOCK, FLAWED, FREEZE, CAMPFIRE, SPAWN_GEM);
+			TICKS_4000, TICKS_3500, TICKS_3000, TICKS_2500, BOOST_TICKS, SPREAD, GEMS_PER_BLOCK, FLAWED, FREEZE, CAMPFIRE, SPAWN_GEM,
+			PRISTINE_PER_CORPSE);
 
 	// was Learner.fromMinedShafts. campfire = freeze's now, only read on tracked rows, it never is
 	private static boolean fromMined(NumberId id) {

@@ -2288,7 +2288,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		List<JournalEntry> minedEntries = data.entries().stream().filter(Learner::mined).toList();
 		MoneyStats mined = sessionMoney.breakdown(minedEntries, List.of());
 		MoneyData fresh = new MoneyData(data, changes, money, sessionMoney.tax(data.entries(), data.mining(), money), worths, mined,
-				sessionMoney.of(data.sessions()).moneyMillis(), sessionMoney.pristine(minedEntries, GameData.defaults().sharePerCorpse()));
+				sessionMoney.of(data.sessions()).moneyMillis(), sessionMoney.pristine(minedEntries, entry -> GameData.defaults().sharePerCorpse(entry.perfection())));
 		moneyCache.put(key, fresh);
 		return fresh;
 	}

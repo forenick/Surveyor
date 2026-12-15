@@ -39,7 +39,7 @@ public enum NumberId {
 			"Rough gems a block drops for you, before Pristine. Goes up with Mining Fortune and the Mining Fiesta"),
 	// share of gems that drop flawed = pristine (review 12-03)
 	FLAWED("flawed", "Pristine", Segment.GEAR, Kind.PERCENT, Sample.MINED, Place.PAGE,
-			"Your Pristine in a shaft before any corpse is looted: the share of your gems that drop Flawed. Each looted corpse adds 1"),
+			"Your Pristine in a shaft before any corpse is looted: the share of your gems that drop Flawed. Each looted corpse adds Pristine per corpse"),
 	FREEZE("freeze", "Freeze after", Segment.SHAFTS, Kind.SECONDS, Sample.MINED, Place.PAGE, "Time in a shaft until you freeze, no campfire"),
 	CAMPFIRE("campfire", "Campfire adds", Segment.SHAFTS, Kind.SECONDS, Sample.MINED, Place.HOVER, "Time one campfire adds, from your freeze time. A 2nd adds less"),
 	SPAWN_GEM("spawn_gem", "Shafts of your spawn gem", Segment.SHAFTS, Kind.PERCENT, Sample.RANGE, Place.PAGE, "How many of your shafts are the gem you mine to spawn them"),
@@ -49,6 +49,9 @@ public enum NumberId {
 			"What an Umber or Tungsten corpse's loot is worth on average, Pristine not counted. Change it in Settings, Journal"),
 	EXTRA_ROLL("extra_roll", "Extra loot roll", Segment.SHAFTS, Kind.PERCENT, Sample.EVERY_SHAFT, Place.PAGE,
 			"Share of your corpses with a +1 bonus drop: Gifts from the Departed and corpse milestones"),
+	// share pts, 1.16 x frozen perfection (golem-pristine-design)
+	PRISTINE_PER_CORPSE("pristine_per_corpse", "Pristine per corpse", Segment.SHAFTS, Kind.POINTS, Sample.MINED, Place.PAGE,
+			"Pristine a looted corpse adds, from your Glacite Golem while you mine"),
 	// in settings since 0.28.0-alpha.41, the key stays
 	CLOSE_CALL("close_call", "Yellow up to", Segment.SHAFTS, Kind.COINS, Sample.TYPED_ONLY, Place.SETTINGS,
 			"A gain from 0 up to this shows yellow: worth a little, mine it or skip it. The HUD's Shaft gain and Campfire gain "
@@ -85,7 +88,9 @@ public enum NumberId {
 		TICKS,
 		ROUGH,
 		// x a measured number, 0.875
-		FACTOR
+		FACTOR,
+		// pristine pts, 1.16
+		POINTS
 	}
 
 	// where the tracked value comes from
@@ -182,12 +187,19 @@ public enum NumberId {
 			case TICKS -> Math.abs(value - Math.round(value)) < 0.05 ? Long.toString(Math.round(value)) : Format.decimal(value);
 			case ROUGH -> Long.toString(Math.round(value));
 			case FACTOR -> factor(value);
+			case POINTS -> points(value);
 		};
 	}
 
 	// 0.875, 0.98, 1
 	private static String factor(double value) {
 		String text = String.format(Locale.ROOT, "%.3f", value);
+		return text.replaceAll("0+$", "").replaceAll("\\.$", "");
+	}
+
+	// 1.16, 1.1, 1
+	private static String points(double value) {
+		String text = String.format(Locale.ROOT, "%.2f", value);
 		return text.replaceAll("0+$", "").replaceAll("\\.$", "");
 	}
 
@@ -207,6 +219,7 @@ public enum NumberId {
 			case TICKS -> "a tick count from 1 to 200";
 			case ROUGH -> "a whole number up to 1000, like 109";
 			case FACTOR -> "a factor from 0.05 to 10, like 0.875";
+			case POINTS -> "0 to 5, like 1.16";
 		};
 	}
 
@@ -219,7 +232,7 @@ public enum NumberId {
 				case SECONDS -> parseSeconds(t);
 				case PERCENT -> plain(t.endsWith("%") ? t.substring(0, t.length() - 1) : t) / 100;
 				case COINS -> parseCoins(t);
-				case TICKS, ROUGH, FACTOR -> plain(t.startsWith("x") ? t.substring(1) : t);
+				case TICKS, ROUGH, FACTOR, POINTS -> plain(t.startsWith("x") ? t.substring(1) : t);
 			};
 			return value == null || !valid(value) ? null : value;
 		} catch (NumberFormatException e) {
@@ -257,6 +270,8 @@ public enum NumberId {
 			case ROUGH -> value <= 1000;
 			// display choice
 			case FACTOR -> value >= 0.05 && value <= 10;
+			// display choice, lvl 100 golem is 1.16
+			case POINTS -> value <= 5;
 		};
 	}
 

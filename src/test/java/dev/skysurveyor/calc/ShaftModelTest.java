@@ -56,6 +56,8 @@ class ShaftModelTest {
 		// not in guide_model.py, layout presets only
 		v.put(NumberId.STEP_CLOSE, 0.875);
 		v.put(NumberId.STEP_MOVES, 0.985);
+		// lvl 100 golem, guide_model.py w/o "per_corpse"
+		v.put(NumberId.PRISTINE_PER_CORPSE, 1.16);
 		return v;
 	}
 
@@ -98,6 +100,25 @@ class ShaftModelTest {
 				new double[] {-2317553.8, -2037538.5, -1757523.2, -1477507.9, -1197492.5});
 		gains(guide, "JADE", new double[] {-2614683.0, -1975893.9, -1337104.7, -698315.6, -59526.5},
 				new double[] {-3073548.6, -2847447.2, -2621345.8, -2395244.4, -2169142.9});
+	}
+
+	// guide_model.py "nick, golem 0.988" (12-15): his own frozen perfection, slice 2
+	@Test
+	void ownPristinePerCorpse() {
+		Map<NumberId, Double> v = nick();
+		v.put(NumberId.BACK_MINED, 82.0);
+		v.put(NumberId.PRISTINE_PER_CORPSE, 0.988 * 1.16);
+		ShaftModel.Guide guide = ShaftModel.run(numbers(v, "PERI"), PRICES, CAMPFIRE, DATA);
+		assertEquals(55_407_449.6, guide.perHour(guide.leaving()), 1);
+		assertEquals(54_767_851.4, guide.perHour(guide.greenOnly()), 1);
+		assertEquals(0.221597, guide.minedShare(), 1e-6);
+		assertEquals(0.152949, guide.closeShare(), 1e-6);
+		gains(guide, "JASP", new double[] {-76295.9, 732797.9, 1541891.7, 2350985.5, 3160079.4},
+				new double[] {-2175774.1, -1889392.8, -1603011.5, -1316630.2, -1030248.9});
+		gains(guide, "PERI", new double[] {-466288.7, 315326.5, 1096941.6, 1878556.8, 2660171.9},
+				new double[] {-2313813.3, -2037158.1, -1760503.0, -1483847.8, -1207192.7});
+		assertEquals(809_093.8, guide.row("JASP").lapis().get(0).pristine(), 0.5);
+		assertEquals(781_615.1, guide.row("PERI").lapis().get(0).pristine(), 0.5);
 	}
 
 	@Test
