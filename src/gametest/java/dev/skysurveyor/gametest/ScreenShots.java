@@ -81,7 +81,7 @@ import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.ToastText;
 import dev.skysurveyor.looks.LiveLooks;
-import dev.skysurveyor.mixin.ContainerScreenAccessor;
+import dev.skysurveyor.mixin.AbstractContainerScreenAccessor;
 import dev.skysurveyor.money.ItemRules;
 import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.progression.Gear;
@@ -2610,10 +2610,10 @@ public class ScreenShots implements FabricClientGameTest {
 	private static void clickEntrySlot(ClientGameTestContext context, int index) {
 		double[] at = context.computeOnClient(mc -> {
 			AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) mc.gui.screen();
-			ContainerScreenAccessor pos = (ContainerScreenAccessor) screen;
+			AbstractContainerScreenAccessor pos = (AbstractContainerScreenAccessor) screen;
 			Slot slot = screen.getMenu().slots.get(index);
 			int scale = mc.getWindow().getGuiScale();
-			return new double[]{(pos.skysurveyor$leftPos() + slot.x + 8) * scale, (pos.skysurveyor$topPos() + slot.y + 8) * scale};
+			return new double[]{(pos.skysurveyor$getLeftPos() + slot.x + 8) * scale, (pos.skysurveyor$getTopPos() + slot.y + 8) * scale};
 		});
 		context.getInput().setCursorPos(at[0], at[1]);
 		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);

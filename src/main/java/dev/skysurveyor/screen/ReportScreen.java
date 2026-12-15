@@ -501,17 +501,23 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		});
 	}
 
-	private void copyReport() {
-		// typed just now, the debounce hasnt sent it yet
+	// typed just now, the debounce hasnt sent it yet
+	private void flushNote() {
 		if (noteBox != null && !noteBox.getValue().equals(options.note())) {
 			typedNote = noteBox.getValue();
 			noteChangedAt = -1;
 			change(options.withNote(typedNote));
 		}
+	}
+
+	private void copyReport() {
+		flushNote();
 		copyWhenBuilt = !ready();
 		if (copyWhenBuilt) return;
 		minecraft.keyboardHandler.setClipboard(built.text());
 		copied = true;
+		// the last one pressed shows
+		saved = false;
 		closeArmed = false;
 		fill();
 		saveZip(null);
@@ -519,11 +525,7 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 
 	// the file is the report, so the folder opens w/ it
 	private void saveReport() {
-		if (noteBox != null && !noteBox.getValue().equals(options.note())) {
-			typedNote = noteBox.getValue();
-			noteChangedAt = -1;
-			change(options.withNote(typedNote));
-		}
+		flushNote();
 		saveWhenBuilt = !ready();
 		if (saveWhenBuilt) return;
 		saved = true;

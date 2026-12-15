@@ -46,11 +46,6 @@ public final class MenuGuideOverlay {
 		GUIDE.start(menu, System.currentTimeMillis());
 	}
 
-	// the game test shows the panel w/o sending
-	public static MenuGuide guide() {
-		return GUIDE;
-	}
-
 	private static void tick(Minecraft client) {
 		if (GUIDE.menu() == null) return;
 		String title = null;
@@ -67,14 +62,17 @@ public final class MenuGuideOverlay {
 	}
 
 	private static void draw(AbstractContainerScreen<?> screen, GuiGraphicsExtractor graphics) {
-		MenuGuide.View view = GUIDE.view(TextUtil.toLegacy(screen.getTitle()));
+		// every container, every frame
+		if (GUIDE.menu() == null) return;
+		String title = TextUtil.toLegacy(screen.getTitle());
+		MenuGuide.View view = GUIDE.view(title);
 		if (view == null) return;
 		AbstractContainerScreenAccessor at = (AbstractContainerScreenAccessor) screen;
 		int left = at.skysurveyor$getLeftPos();
 		int top = at.skysurveyor$getTopPos();
 		if (view.outline()) {
 			for (Slot s : screen.getMenu().slots) {
-				if (s.container instanceof Inventory || s.getItem().isEmpty() || !GUIDE.outline(TextUtil.toLegacy(screen.getTitle()), TextUtil.toLegacy(s.getItem().getHoverName()))) {
+				if (s.container instanceof Inventory || s.getItem().isEmpty() || !GUIDE.outline(title, TextUtil.toLegacy(s.getItem().getHoverName()))) {
 					continue;
 				}
 				graphics.outline(left + s.x - 1, top + s.y - 1, 18, 18, OUTLINE);
