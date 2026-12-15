@@ -85,12 +85,20 @@ import dev.skysurveyor.mining.LiveSwapDrill;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.money.VanguardSales;
 import dev.skysurveyor.portal.LivePortal;
+import dev.skysurveyor.progression.LiveGoalAlert;
+import dev.skysurveyor.progression.LiveProgression;
+import dev.skysurveyor.progression.Owned;
+import dev.skysurveyor.progression.ProgressionList;
+import dev.skysurveyor.progression.ProgressionRows;
+import dev.skysurveyor.progression.UpgradeFeed;
+import dev.skysurveyor.progression.Upgrades;
 import dev.skysurveyor.recorder.AutoRecorder;
 import dev.skysurveyor.recorder.MarkKey;
 import dev.skysurveyor.recorder.ShaftRecorder;
 import dev.skysurveyor.report.LiveGear;
 import dev.skysurveyor.screen.EventLogScreen;
 import dev.skysurveyor.screen.JournalScreen;
+import dev.skysurveyor.screen.MenuGuideOverlay;
 import dev.skysurveyor.screen.ModScreen;
 import dev.skysurveyor.screen.QuickCalcScreen;
 import dev.skysurveyor.screen.QuickMarkScreen;
@@ -167,6 +175,10 @@ public class Surveyor implements ClientModInitializer {
 	public static final EventLog EVENT_LOG = new EventLog();
 	public static final LiveChecks CHECKS = new LiveChecks();
 	public static final LiveGear GEAR = new LiveGear();
+	public static final LiveProgression PROGRESSION = new LiveProgression(Surveyor::gearPlace, RECORDER::onGearSeen);
+	public static final ProgressionRows PROGRESSION_ROWS = new ProgressionRows(task -> Minecraft.getInstance().execute(task));
+	public static final LiveGoalAlert GOAL_ALERT = new LiveGoalAlert(HUD::goal, LiveHud::modScreenOpen, () -> SETTINGS.get().mining().isGoalAlert(),
+			ALERT_TITLE);
 	public static final ErrorNotice ERROR_NOTICE = new ErrorNotice();
 	// set on the io thread at start, null = no crash last time
 	public static volatile CrashPickup.Crash lastCrash;
@@ -227,7 +239,7 @@ public class Surveyor implements ClientModInitializer {
 			EVENT_LOG.add(started, EventLog.Kind.START, "Surveyor " + Objects.requireNonNullElse(modVersion(), "dev") + " started");
 			MONEY.onPriceStatus(text -> EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.PRICES, text));
 			SETTINGS.start(folder, MONEY::run);
-			MONEY.start(folder, Objects.requireNonNullElse(modVersion(), "dev"));
+			MONEY.start(folder, Objects.requireNonNullElse(modVersion(), "dev"), () -> ProgressionList.iconIds(Upgrades.current()));
 			SKILLS.start(folder, MONEY::run);
 			// queued behind the config load
 			MONEY.run(() -> AUTO_RECORD.deleteOld(DataFolder.logs(folder)));
@@ -240,6 +252,10 @@ public class Surveyor implements ClientModInitializer {
 				}
 			}));
 			EFFECTS.start(folder, MONEY::run);
+			PROGRESSION.start(folder, MONEY::run);
+			// after the start: a newer file rebuilds what start made from the jars
+			UpgradeFeed.start(folder, Objects.requireNonNullElse(modVersion(), "dev"),
+					() -> client.execute(() -> Guard.run("upgrade data", PROGRESSION::upgradesChanged)));
 		}));
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Guard.run("badges start",
 				() -> BADGES.start(DataFolder.in(client.gameDirectory.toPath()), Objects.requireNonNullElse(modVersion(), "dev"))));
@@ -248,11 +264,14 @@ public class Surveyor implements ClientModInitializer {
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Guard.run("hud start", () -> HUD.start(client)));
 		// before the hud, so it shows this ticks timers
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("effects tick", () -> EFFECTS.onTick(client)));
+		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("progression tick", () -> PROGRESSION.onTick(client)));
+		TRACKER.addPollListener(poll -> Guard.run("progression tab", () -> PROGRESSION.onPoll(poll)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("ran out tick", () -> RAN_OUT.onTick(client)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("deployables tick", () -> DEPLOYABLES.onTick(client)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("ability tick", () -> ABILITY.onTick(client)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("pity stall tick", () -> PITY_STALL.onTick(client)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("hud tick", () -> HUD.onTick(client)));
+		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("goal alert tick", () -> GOAL_ALERT.onTick(client, PROGRESSION, PROGRESSION_ROWS)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("auto record", () -> AUTO_RECORD.onTick(client)));
 		SETTINGS.onChange((before, after) -> Guard.run("recorder settings", () -> RECORDER.onSettings(after)));
 		SETTINGS.onChange((before, after) -> Guard.run("settings log", () -> {
@@ -326,8 +345,10 @@ public class Surveyor implements ClientModInitializer {
 			Guard.run("journal close", LIVE_JOURNAL::close);
 			Guard.run("hud close", HUD::close);
 			Guard.run("guide close", GUIDE::close);
+			Guard.run("progression rows close", PROGRESSION_ROWS::close);
 			// queues its save, before the io thread closes
 			Guard.run("effects close", EFFECTS::close);
+			Guard.run("progression close", PROGRESSION::close);
 			Guard.run("money close", MONEY::close);
 		});
 		LIVE_JOURNAL.onToast(HUD::showToast);
@@ -348,6 +369,8 @@ public class Surveyor implements ClientModInitializer {
 		TRACKER.addChatListener(EFFECTS::onChat);
 		TRACKER.addChatListener(ABILITY::onChat);
 		TRACKER.addChatListener(legacy -> Guard.run("deployables chat", () -> DEPLOYABLES.onChat(legacy)));
+		TRACKER.addChatListener(legacy -> Guard.run("progression chat", () -> PROGRESSION.onChat(legacy)));
+		MenuGuideOverlay.register();
 		TRACKER.addListener(event -> {
 			if (EventLog.keeps(event)) EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.EVENT, EventText.of(event));
 		});
@@ -413,6 +436,7 @@ public class Surveyor implements ClientModInitializer {
 				Guard.run("recorder block hit", () -> RECORDER.onBlockHit(pos));
 				Guard.run("block watch hit", () -> BLOCKS.onAttack(level, pos));
 				Guard.run("gear hit", () -> GEAR.onBlockHit(player.getItemInHand(hand)));
+				Guard.run("progression hit", () -> PROGRESSION.onBlockHit(player));
 			}
 			return InteractionResult.PASS;
 		});
@@ -440,7 +464,8 @@ public class Surveyor implements ClientModInitializer {
 				.then(ClientCommands.literal("debug")
 						.then(ClientCommands.literal("info").executes(this::openReport))
 						.then(ClientCommands.literal("log").executes(context -> open(() -> new EventLogScreen(EVENT_LOG))))
-						.then(ClientCommands.literal("reload").executes(this::reloadPatterns)))
+						.then(ClientCommands.literal("reload").executes(this::reloadPatterns))
+						.then(ClientCommands.literal("gear").executes(this::listGear)))
 				.then(ClientCommands.literal("report").executes(this::openReport))
 				.then(ClientCommands.literal("bug").executes(this::openReport)
 						.then(ClientCommands.literal("report").executes(this::openReport)))
@@ -571,6 +596,12 @@ public class Surveyor implements ClientModInitializer {
 		return Pauses.nearSpawn(client.player.getX(), client.player.getY(), client.player.getZ());
 	}
 
+	// shaft drill + armour kept apart from the tunnels ones, null = neither
+	private static Owned.Place gearPlace() {
+		if (TRACKER.currentShaft() != null) return Owned.Place.SHAFT;
+		return TRACKER.inMiningArea() ? Owned.Place.TUNNELS : null;
+	}
+
 	// a shaft counts as the mines too
 	private static boolean inMines() {
 		return TRACKER.inMiningArea() || TRACKER.currentShaft() != null;
@@ -632,6 +663,12 @@ public class Surveyor implements ClientModInitializer {
 				pendingChat = text != null ? text : "§7[Surveyor] No skysurveyor/" + PatternOverrides.FILE + ", using the built-in patterns.";
 			}));
 		});
+		return 1;
+	}
+
+	// what the progression tab knows u own, chat only
+	private int listGear(CommandContext<FabricClientCommandSource> context) {
+		Guard.run("gear listing", () -> PROGRESSION.listing().forEach(line -> context.getSource().sendFeedback(Component.literal(line))));
 		return 1;
 	}
 

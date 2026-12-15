@@ -30,6 +30,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## Kokito's upgrade data
+
+`data/upgrades-1.json` (the upgrades on the Progression tab: their stats per tier, where they count, how to buy or forge them and how to spot them on an item) is built from the upgrade data of Kokito's SkyBlock progression bot, used with permission. Surveyor fixes some of it and values the upgrades with its own model.
+
 ## SkyHanni
 
 Mining levels past 60 follow the overflow rule in SkyHanni's `SkillUtil.calculateSkillLevel` ([hannibal002/SkyHanni](https://github.com/hannibal002/SkyHanni), LGPL-2.1). No SkyHanni code is included.

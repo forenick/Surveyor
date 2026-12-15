@@ -23,6 +23,7 @@ import dev.skysurveyor.settings.MoneySettings.OldShafts;
 import dev.skysurveyor.settings.MoneySettings.OwnMetal;
 import dev.skysurveyor.settings.MoneySettings.RareDrops;
 import dev.skysurveyor.settings.MoneySettings.SellPrice;
+import dev.skysurveyor.settings.MoneySettings.UpgradePrice;
 import dev.skysurveyor.settings.Setting.Action;
 import dev.skysurveyor.settings.Setting.Choice;
 import dev.skysurveyor.settings.Setting.Number;
@@ -101,6 +102,7 @@ public final class SettingsList {
 	public static final String PITY_ALERT = "Pity stuck alert";
 	public static final String EFFECT_ALERT = "Effect ran out alert";
 	public static final String DEPLOYABLE_ALERT = "Deployable alert";
+	public static final String GOAL_ALERT = "Goal reached alert";
 	public static final String COOLDOWN_ALERT = "Shaft cooldown";
 	public static final String BLOCK_EARLY_ENTRY = "Block early entry";
 	public static final String LEVEL_UP_ALERT = "Mining level up";
@@ -184,6 +186,14 @@ public final class SettingsList {
 									new Option<>(OwnMetal.DONT_COUNT, "Don't count",
 											"They cost nothing.")),
 									s -> s.money().ownMetal(), (s, v) -> s.withMoney(s.money().withOwnMetal(v)), IRONMAN))),
+					new Section("Upgrades", List.of(
+							new Choice<>("Upgrade prices", "What the Progression tab pays for an upgrade.", List.of(
+									new Option<>(UpgradePrice.INSTA_BUY, "Insta-buy", "The lowest sell offer."),
+									new Option<>(UpgradePrice.BUY_ORDER, "Buy order", "The highest buy order.")),
+									s -> s.money().upgradePrices(), (s, v) -> s.withMoney(s.money().withUpgradePrices(v))),
+							new Toggle(GOAL_ALERT, "A title when you've made the coins for your goal.",
+									"A title when you've made the coins for your goal.",
+									s -> s.mining().isGoalAlert(), (s, v) -> s.withMining(s.mining().withGoalAlert(v))))),
 					new Section("Corpses", List.of(
 							new Choice<>("Rare corpse drops in Coins / h", "Skeleton Keys and other rare loot.", List.of(
 									new Option<>(RareDrops.AT_AVG, "At their avg", "Each corpse counts its average rare loot."),
@@ -401,7 +411,7 @@ public final class SettingsList {
 	}
 
 	public enum Preview {
-		TOAST, TITLE, WAYPOINT, CORPSE, PITY, EFFECT, DEPLOYABLE, HOLD, SWAP, READY, LOOKS, PORTAL, COOLDOWN, LEVEL_UP
+		TOAST, TITLE, WAYPOINT, CORPSE, PITY, EFFECT, DEPLOYABLE, HOLD, SWAP, READY, LOOKS, PORTAL, GOAL, COOLDOWN, LEVEL_UP
 	}
 
 	// listed ones only, pbs stay. game logs too, else the next start deletes the ones u kept
@@ -488,6 +498,7 @@ public final class SettingsList {
 			case SWAP_DRILL -> Preview.SWAP;
 			case EFFECT_ALERT -> Preview.EFFECT;
 			case DEPLOYABLE_ALERT -> Preview.DEPLOYABLE;
+			case GOAL_ALERT -> Preview.GOAL;
 			case COOLDOWN_ALERT -> Preview.COOLDOWN;
 			case LEVEL_UP_ALERT -> Preview.LEVEL_UP;
 			case "Christmas look", "Style", "Colour", "Falling snow", "Snowman moves", "Opacity", "HUD boxes", "Scoreboard" -> Preview.LOOKS;

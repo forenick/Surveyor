@@ -164,11 +164,8 @@ public final class Learner {
 		List<JournalEntry> entries = StatsRange.flat(in.sessions(), SessionSummary::entries);
 		// perks rarely change + 20 shafts are off by 10 pts, so every shaft
 		List<JournalEntry> allTime = in.allTime() == null ? entries : in.allTime();
-		List<JournalEntry> everMined = allTime.stream().filter(entry -> mined(entry, data)).sorted(Comparator.comparingLong(JournalEntry::enteredAt))
-				.toList();
-		// newest few whatever the session: 5 short sessions dont empty it + new gear shows after 3 (nick 11-27)
-		List<JournalEntry> mined = in.minedShafts() > 0 ? everMined.subList(Math.max(0, everMined.size() - in.minedShafts()), everMined.size())
-				: entries.stream().filter(entry -> mined(entry, data)).toList();
+		List<JournalEntry> everMined = everMined(allTime, data);
+		List<JournalEntry> mined = minedSample(in, entries, everMined, data);
 		Map<NumberId, Tracked> tracked = new EnumMap<>(NumberId.class);
 		Map<NumberId, Mixed> mixes = new EnumMap<>(NumberId.class);
 		put(tracked, NumberId.SPAWN, spawn(in.sessions()));
@@ -229,6 +226,17 @@ public final class Learner {
 		if (prior != null) out.put(NumberId.FREEZE, out.get(NumberId.FREEZE).withDetail(new Cold(prior)));
 		YourNumbers numbers = new YourNumbers(out, spawnGem, new PerState(in.state(), states)).withSpeed(speed);
 		return Layouts.learn(numbers, mined, everMined, allTime, in.typed(), data);
+	}
+
+	static List<JournalEntry> everMined(List<JournalEntry> allTime, GameData data) {
+		return allTime.stream().filter(entry -> mined(entry, data)).sorted(Comparator.comparingLong(JournalEntry::enteredAt)).toList();
+	}
+
+	// the shafts behind the mining numbers
+	// newest few whatever the session: 5 short sessions dont empty it + new gear shows after 3 (nick 11-27)
+	static List<JournalEntry> minedSample(Input in, List<JournalEntry> entries, List<JournalEntry> everMined, GameData data) {
+		return in.minedShafts() > 0 ? everMined.subList(Math.max(0, everMined.size() - in.minedShafts()), everMined.size())
+				: entries.stream().filter(entry -> mined(entry, data)).toList();
 	}
 
 	// per fiesta state (calculator-design.md "Next slice")

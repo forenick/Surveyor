@@ -1,7 +1,9 @@
 package dev.skysurveyor.money;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
@@ -81,5 +83,31 @@ public final class ItemIds {
 			if (price > 0) prices.put(item.get("id").getAsString(), price);
 		}
 		return prices;
+	}
+
+	// hypixel_skyblock:item/.. needs their pack, minecraft:.. always loads
+	public static Map<String, String> parseModels(JsonObject json) {
+		Map<String, String> models = new HashMap<>();
+		for (JsonElement element : json.getAsJsonArray("items")) {
+			JsonObject item = element.getAsJsonObject();
+			if (item.has("id") && item.has("item_model")) models.put(item.get("id").getAsString(), item.get("item_model").getAsString());
+		}
+		return models;
+	}
+
+	// head textures, 3 MB for all so only the ones asked for. value, then signature or null
+	public static Map<String, List<String>> parseSkins(JsonObject json, Set<String> keep) {
+		Map<String, List<String>> skins = new HashMap<>();
+		for (JsonElement element : json.getAsJsonArray("items")) {
+			JsonObject item = element.getAsJsonObject();
+			if (!item.has("id") || !item.has("skin") || !keep.contains(item.get("id").getAsString())) continue;
+			JsonObject skin = item.getAsJsonObject("skin");
+			if (!skin.has("value")) continue;
+			List<String> parts = new ArrayList<>();
+			parts.add(skin.get("value").getAsString());
+			if (skin.has("signature")) parts.add(skin.get("signature").getAsString());
+			skins.put(item.get("id").getAsString(), List.copyOf(parts));
+		}
+		return skins;
 	}
 }

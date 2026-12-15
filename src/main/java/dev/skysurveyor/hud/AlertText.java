@@ -14,6 +14,8 @@ public enum AlertText {
 	DEPLOYABLE_NONE("deployable_none", SettingsList.DEPLOYABLE_ALERT, "None out", "&cNo {deployable}", "&7None active in this shaft",
 			"{deployable}"),
 	SWAP_DRILL("swap_drill", SettingsList.SWAP_DRILL, "", "&bSwap drill", "&7{cold} Cold", "{cold}"),
+	// mockup progression-v2 hud-reached
+	GOAL("goal", SettingsList.GOAL_ALERT, "", "&6Goal reached", "&f{upgrade}", "{upgrade}"),
 	COOLDOWN_OVER("cooldown_over", SettingsList.COOLDOWN_ALERT, "Over", "&aShaft cooldown over", "", null),
 	COOLDOWN_WAIT("cooldown_wait", SettingsList.COOLDOWN_ALERT, "Wait", "&cWait {time}", "&7Shaft cooldown", "{time}"),
 	// games skill colour

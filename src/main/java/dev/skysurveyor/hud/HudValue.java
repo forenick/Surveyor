@@ -91,6 +91,11 @@ public enum HudValue {
 	VERDICT("verdict", "Mine or skip", Group.GUIDE, Kind.TEXT, ""),
 	// ur own portal only (suggestions-0.31 s3)
 	PORTAL_LEFT("portal_left", "Portal despawns in", Group.SPAWN, Kind.TIME, "Portal: "),
+	// progression tab goal (progression-design s9). made + saved already, max = the price
+	GOAL("goal", "Goal", Group.MONEY, Kind.COINS, "Goal: "),
+	GOAL_LEFT("goal_left", "Goal left", Group.MONEY, Kind.COINS, "Goal left: "),
+	// at ur coins / h, in time shafting
+	GOAL_TIME("goal_time", "Goal time left", Group.MONEY, Kind.TIME, "Goal time left: "),
 	// till u can enter a shaft again (suggestions-0.32 s1)
 	SHAFT_COOLDOWN("shaft_cooldown", "Shaft cooldown", Group.SPAWN, Kind.TIME, "Cooldown: "),
 	// action bar xp the mod saw (suggestions-0.32 s2)
@@ -217,7 +222,7 @@ public enum HudValue {
 		static final List<HudValue> LISTED = List.of(SPAWN_TIMER, AVERAGE_SPAWN, EFFICIENCY, PICKAXE_ABILITY, SINCE_LAST_SHAFT, DRYSTREAK, PITY, PORTAL_LEFT, SHAFT_COOLDOWN, SESSION_SHAFTS,
 				SHAFTS_PER_HOUR, SHAFTS_TODAY, SESSION_POWDER, SESSION_CORPSE_FINE, MINED_METAL, FOSSIL_ESSENCE, CORPSES_LOOTED, SHAFT_NAME, SHAFT_TYPE,
 				SHAFT_TIME, SHAFT_CORPSES, CORPSES_LEFT, CORPSE_COUNT, CORPSE_LIST, MAYHEM, SHAFT_EVENT, FIESTA, FOSSIL, SHAFT_COLD, SHAFT_CAMPFIRES,
-				FREEZE_IN, SHAFT_GAIN, VERDICT, CAMPFIRE_GAIN, KEY_CORPSES, CLOSE_CALL, COINS, COINS_PER_SHAFT, OUTSIDE_COINS, DROPS, PRISTINE_POTATO, FILET_O_FORTUNE,
+				FREEZE_IN, SHAFT_GAIN, VERDICT, CAMPFIRE_GAIN, KEY_CORPSES, CLOSE_CALL, COINS, COINS_PER_SHAFT, OUTSIDE_COINS, DROPS, GOAL, GOAL_LEFT, GOAL_TIME, PRISTINE_POTATO, FILET_O_FORTUNE,
 				COLD_RESISTANCE, FIESTA_FLASK, DEPLOYABLE, MINING_XP, MINING_LEVEL, NEXT_LEVEL, SESSION_TIME,
 				PERSONAL_BEST, FPS, PING, TPS, CLOCK, MOD_VERSION, MINECRAFT_VERSION, GAP);
 
@@ -421,7 +426,7 @@ public enum HudValue {
 			}
 		}
 		return switch (this) {
-			case COINS, COINS_PER_SHAFT, OUTSIDE_COINS, SHAFT_CAMPFIRES -> "6";
+			case COINS, COINS_PER_SHAFT, OUTSIDE_COINS, SHAFT_CAMPFIRES, GOAL, GOAL_LEFT -> "6";
 			// game's glacite powder + cold colour
 			case SESSION_POWDER, SHAFT_COLD, FREEZE_IN -> "b";
 			// fine = rare
@@ -443,7 +448,8 @@ public enum HudValue {
 		if (this == SHAFT_COOLDOWN) return 2;
 		// 34.6M, 1h 12m
 		if (this == MINING_XP || this == NEXT_LEVEL) return 1;
-		return consumable() != null ? 3 : 0;
+		// 23m like the mockup, clock under 10 min
+		return consumable() != null || this == GOAL_TIME ? 3 : 0;
 	}
 
 	// null = not a consumable timer
@@ -640,6 +646,9 @@ public enum HudValue {
 			case FOSSIL -> "Fossil when this shaft's layout has a fossil. Empty when it doesn't.";
 			case VERDICT -> "Mine, Skip or Your call with the gain over leaving, like the Calculator tab. Empty outside a gem shaft "
 					+ "and until the corpses show.";
+			case GOAL -> "Coins made for your Progression goal, against its price.";
+			case GOAL_LEFT -> "Coins left for your Progression goal.";
+			case GOAL_TIME -> "Shafting time left for your Progression goal, at your Coins / h.";
 		};
 	}
 
@@ -716,7 +725,7 @@ public enum HudValue {
 	// range = the lines period
 	public Graph graph(Range range) {
 		return switch (this) {
-			case PITY, MINING_LEVEL -> Graph.BAR;
+			case PITY, GOAL, MINING_LEVEL -> Graph.BAR;
 			case EFFICIENCY -> Graph.LINE;
 			// this shaft is 1 number, no chart
 			case AVERAGE_SPAWN -> range == Range.SESSION || range == Range.ALL_TIME ? Graph.CHART : Graph.NONE;

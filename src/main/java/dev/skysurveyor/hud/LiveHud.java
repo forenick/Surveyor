@@ -71,6 +71,8 @@ import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.money.MoneyStats;
 import dev.skysurveyor.money.SessionMoney;
 import dev.skysurveyor.money.ShaftValue;
+import dev.skysurveyor.progression.Goal;
+import dev.skysurveyor.progression.ProgressionList;
 import dev.skysurveyor.screen.ModScreen;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.SummarySettings;
@@ -106,6 +108,7 @@ public final class LiveHud {
 	// movable shaft toast, client thread only
 	private ToastText toast;
 	private ToastClock toastClock;
+	private Goal.Status goal;
 	private HudData data = HudData.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults(),
 			MetalYield.ENCHANTED);
 	// new object per saved shaft, compared by identity
@@ -418,8 +421,38 @@ public final class LiveHud {
 			data.shaft(EntryShaft.live(shaft, FossilSpots.defaults()::has, Surveyor.SHAFT_EVENTS.current(), EntryTitleOverlay.fiesta(),
 					verdictText(shaft, guide, numbers)), ShaftNames.defaults());
 		}
+		goal = goalStatus(session, sessionEntries, sessionMining, breaks, breakAfter, now, shaft != null ? shaftCoins : null, changes);
+		data.goal(goal);
 		drops(client, session, shaft, live, changes, miningCount);
 		prepared = null;
+	}
+
+	// the progression goal now, null = none or not summed yet. the tab + the reached title read it
+	public Goal.Status goal() {
+		return goal;
+	}
+
+	// saved sessions on the io thread, + the running one w/o a saved shaft + the shaft ur in
+	private Goal.Status goalStatus(Journal.Session session, List<JournalEntry> saved, List<MiningEntry> mining, List<BreakEntry> breaks,
+			long breakAfter, long now, Double inside, int changes) {
+		Goal g = Surveyor.PROGRESSION.goal();
+		if (g == null) return null;
+		Surveyor.PROGRESSION_ROWS.refresh();
+		sums.updateGoal(g.setAt(), changes);
+		HudSums.GoalSums sum = sums.goal(g.setAt());
+		if (sum == null) return null;
+		double made = sum.made();
+		// a session isnt in the sums till its 1st shaft
+		if (session != null && saved.isEmpty()) {
+			long from = Math.max(session.id(), g.setAt());
+			List<MiningEntry> after = mining.stream().filter(entry -> entry.at() > g.setAt()).toList();
+			Double coins = money.sessionMoney().live(from, List.of(), after, breaks, breakAfter, now, null).coins();
+			if (coins != null) made += coins;
+		}
+		if (inside != null) made += inside;
+		ProgressionList.Row row = Surveyor.PROGRESSION_ROWS.result().row(g.id());
+		Double price = row != null && row.tier() == g.tier() ? row.valued().price() : null;
+		return new Goal.Status(g, price, made, sum.perHour());
 	}
 
 	private Set<WidgetNote> notesOn() {

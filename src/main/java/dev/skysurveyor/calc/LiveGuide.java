@@ -92,6 +92,11 @@ public final class LiveGuide {
 		return last == null ? null : last.guide;
 	}
 
+	// no rebuild. NONE = not built
+	public TunnelNumbers cachedTunnel() {
+		return last == null ? TunnelNumbers.NONE : last.tunnel;
+	}
+
 	// no rebuild. newest mined shafts vs the guide
 	public PastShafts.Check cachedPast() {
 		return last == null ? PastShafts.Check.NONE : last.past;
@@ -152,7 +157,7 @@ public final class LiveGuide {
 
 	// journalCold = FreezeClock.prior of every entry, null = no cold shafts
 	private record Built(YourNumbers numbers, ShaftModel.Guide guide, PastShafts.Check past, Set<String> measured, GuideProgress progress,
-			Double journalCold, GuideRun.Setup setup, Read read) {
+			Double journalCold, GuideRun.Setup setup, Read read, TunnelNumbers tunnel) {
 	}
 
 	// how many journal lines a build read, oldest 1st. a report pairs its setup w/ these, not the journal now
@@ -233,7 +238,7 @@ public final class LiveGuide {
 		// not all in values yet, the learner only prices the range
 		return new Built(numbers, guide, PastShafts.check(s.entries(), entry -> values.computeIfAbsent(entry, fresh::value), guide, numbers,
 				GameData.defaults()), measured, progress, FreezeClock.prior(s.entries()), s.setup(),
-				new Read(s.entries().size(), s.mining().size(), s.breaks().size()));
+				new Read(s.entries().size(), s.mining().size(), s.breaks().size()), run.tunnel());
 	}
 
 	// null = no prices yet. key loot already picked (withKeyLoot)

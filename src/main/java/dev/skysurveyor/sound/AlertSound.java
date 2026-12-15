@@ -10,6 +10,7 @@ public enum AlertSound {
 	EFFECT("effect", SettingsList.EFFECT_ALERT, BuiltInSound.BASS),
 	DEPLOYABLE("deployable", SettingsList.DEPLOYABLE_ALERT, BuiltInSound.BASS),
 	SWAP_DRILL("swap_drill", SettingsList.SWAP_DRILL, BuiltInSound.PLING),
+	GOAL("goal", SettingsList.GOAL_ALERT, BuiltInSound.PLING),
 	COOLDOWN("cooldown", SettingsList.COOLDOWN_ALERT, BuiltInSound.PLING),
 	LEVEL_UP("level_up", SettingsList.LEVEL_UP_ALERT, BuiltInSound.LEVEL_UP);
 

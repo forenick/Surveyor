@@ -1,0 +1,472 @@
+package dev.skysurveyor.progression;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+
+import org.junit.jupiter.api.Test;
+
+import dev.skysurveyor.money.ItemPrice;
+import dev.skysurveyor.progression.ProgressionList.Chip;
+import dev.skysurveyor.progression.ProgressionList.Plain;
+import dev.skysurveyor.progression.ProgressionList.Result;
+import dev.skysurveyor.progression.ProgressionList.Row;
+import dev.skysurveyor.progression.ProgressionList.StatRow;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class ProgressionListTest {
+	private static final long NOW = 1_800_000_000_000L;
+	private static final Upgrades ALL = Upgrades.defaults();
+	// made up: every item 1M on the bin, so per 1M follows the gain
+	private static final Function<String, ItemPrice> MILLION = id -> new ItemPrice(null, null, 1_000_000.0);
+
+	static Result build(Gear gear, Function<String, ItemPrice> book) {
+		Owned owned = Owned.of(ALL, gear);
+		Map<String, Owned.Base> base = new HashMap<>();
+		for (Upgrades.Upgrade u : ALL.list()) base.put(u.id(), Owned.base(gear, u, Owned.Place.SHAFT, NOW));
+		UpgradePrices prices = UpgradePrices.of(ALL, book, UpgradePrices.Side.INSTA_BUY);
+		ProgressionList.Input in = new ProgressionList.Input(ProgressionTest.midPlayer(), ALL, owned.all(Owned.Place.SHAFT, NOW),
+				owned.all(Owned.Place.TUNNELS, NOW), base, prices, id -> null, id -> null, Map.of());
+		return ProgressionList.build(in);
+	}
+
+	static ProgressionList.Input input(Gear gear) {
+		Owned owned = Owned.of(ALL, gear);
+		return new ProgressionList.Input(ProgressionTest.midPlayer(), ALL, owned.all(Owned.Place.SHAFT, NOW), owned.all(Owned.Place.TUNNELS, NOW),
+				Map.of(), UpgradePrices.of(ALL, MILLION, UpgradePrices.Side.INSTA_BUY), id -> null, id -> null, Map.of());
+	}
+
+	// freezing spread x, every block at one cold res
+	private static Rules.State cold(double coldRes) {
+		return new Rules.State(ALL.rules(), Map.of("shaft:cold_resistance", Map.of(coldRes, 1.0)), Map.of("freezing_spread", 10), List.of());
+	}
+
+	static Result build(Gear gear, Function<String, ItemPrice> book, Rules.State rules) {
+		Owned owned = Owned.of(ALL, gear);
+		Map<String, Owned.Base> base = new HashMap<>();
+		for (Upgrades.Upgrade u : ALL.list()) base.put(u.id(), Owned.base(gear, u, Owned.Place.SHAFT, NOW));
+		ProgressionList.Input in = new ProgressionList.Input(ProgressionTest.midPlayer(rules), ALL, owned.all(Owned.Place.SHAFT, NOW),
+				owned.all(Owned.Place.TUNNELS, NOW), base, UpgradePrices.of(ALL, book, UpgradePrices.Side.INSTA_BUY), id -> null, id -> null, Map.of());
+		return ProgressionList.build(in);
+	}
+
+	// made up: the pendant and the handwarmers 1M, the rest out of reach
+	private static final Function<String, ItemPrice> TWO_CHEAP = id -> new ItemPrice(null, null,
+			id.equals("DIVAN_PENDANT") || id.equals("DWARVEN_HANDWARMERS") ? 1_000_000.0 : 1e12);
+
+	// one step b4 the pendant (+10 cold res) and the handwarmers (+5), freezing spread x
+	private static Gear oneStepBelow() {
+		Gear gear = nothing();
+		gear.mark("pendant_base", 1, NOW);
+		gear.mark("handwarmers_base", 1, NOW);
+		gear.mark("attr_freezing_spread", 9, NOW);
+		return gear;
+	}
+
+	// 127 cold res: the next step is at 140. +10 or +5 alone stays under it, both get there
+	@Test
+	void aBundleCrossesTheStepTogether() {
+		Result r = build(oneStepBelow(), TWO_CHEAP, cold(127));
+		Row bundle = r.row("bundle:freezing_spread");
+		assertNotNull(bundle);
+		assertTrue(bundle.isBundle());
+		assertEquals(List.of("pendant_base", "handwarmers_base"), bundle.bundle().stream().map(Row::id).toList());
+		assertEquals("Pendant of Divan + Dwarven Handwarmers", bundle.name());
+		assertEquals("to 140 Cold Resistance", bundle.where());
+		assertEquals(2_000_000.0, bundle.valued().price());
+		assertEquals(Map.of("shaft:gemstone_spread", 0.5), bundle.valued().derived());
+		Row pendant = r.row("pendant_base");
+		Row gloves = r.row("handwarmers_base");
+		assertTrue(pendant.valued().derived().isEmpty());
+		assertTrue(gloves.valued().derived().isEmpty());
+		// the step is on top of what the two add alone
+		assertTrue(bundle.valued().gain() > pendant.valued().gain() + gloves.valued().gain() + 1000, "bundle adds " + bundle.valued().gain());
+		// its parts read as their own rows
+		assertEquals(pendant.valued().gain(), bundle.bundle().get(0).valued().gain(), 1e-6);
+		// rows keep their own ids
+		Set<String> seen = new HashSet<>();
+		for (Row row : r.list()) assertTrue(seen.add(row.id()), row.id());
+	}
+
+	// 131: the pendant gets to 140 alone, so no bundle, its row has the step
+	@Test
+	void noBundleWhenOneRowGetsThere() {
+		Result r = build(oneStepBelow(), TWO_CHEAP, cold(131));
+		assertNull(r.row("bundle:freezing_spread"));
+		assertEquals(Map.of("shaft:gemstone_spread", 0.5), r.row("pendant_base").valued().derived());
+		assertTrue(r.row("handwarmers_base").valued().derived().isEmpty());
+		// no rule state (the tab list never showed it): no bundle either
+		assertNull(build(oneStepBelow(), TWO_CHEAP).row("bundle:freezing_spread"));
+	}
+
+	// the buy order: each buy on top of the ones b4 it
+	@Test
+	void theBuyOrderStacks() {
+		Result r = build(oneStepBelow(), TWO_CHEAP, cold(127));
+		List<ProgressionList.PlanStep> plan = r.plan();
+		// the pendant is the most per coin, then the handwarmers cross the step alone
+		assertEquals(List.of("pendant_base", "handwarmers_base"), plan.stream().map(s -> s.row().id()).toList());
+		assertTrue(plan.get(0).row().valued().derived().isEmpty());
+		assertEquals(Map.of("shaft:gemstone_spread", 0.5), plan.get(1).row().valued().derived());
+		assertEquals(1_000_000.0, plan.get(0).spent());
+		assertEquals(2_000_000.0, plan.get(1).spent());
+		assertEquals(r.now() + plan.get(0).row().valued().gain(), plan.get(0).then(), 1);
+		assertEquals(plan.get(0).then() + plan.get(1).row().valued().gain(), plan.get(1).then(), 1);
+		// same end as the bundle. the tunnel side keeps its starting numbers between buys, so a hair apart (20 of 620k)
+		assertEquals(r.now() + r.row("bundle:freezing_spread").valued().gain(), plan.get(1).then(), 100);
+	}
+
+	@Test
+	void theBuyOrderOnAFullList() {
+		Result r = build(nothing(), MILLION, cold(127));
+		List<ProgressionList.PlanStep> plan = r.plan();
+		assertFalse(plan.isEmpty());
+		assertTrue(plan.size() <= ProgressionList.PLAN_STEPS);
+		double then = r.now();
+		double spent = 0;
+		Set<String> seen = new HashSet<>();
+		for (ProgressionList.PlanStep s : plan) {
+			Row row = s.row();
+			assertTrue(row.priced(), row.id());
+			assertTrue(row.valued().gain() > 0, row.id());
+			assertFalse(row.upgrade().swap(), row.id());
+			assertEquals(then + row.valued().gain(), s.then(), 1, row.id());
+			then = s.then();
+			spent += row.valued().price();
+			assertEquals(spent, s.spent(), 1e-6, row.id());
+			// levels of a ladder are one buy
+			if (!row.isBundle() && row.upgrade().steps()) assertTrue(seen.add(row.id()), row.id());
+		}
+		// no prices yet: no order
+		assertTrue(build(nothing(), id -> null, cold(127)).plan().isEmpty());
+	}
+
+	// past 1,000 h reads as not worth it and is never in the order
+	@Test
+	void tooLongIsNotWorthIt() {
+		Result r = build(nothing(), id -> new ItemPrice(null, null, 1e13), cold(127));
+		assertTrue(r.notWorth().stream().anyMatch(row -> row.valued().gain() > 0 && row.valued().payback() > ProgressionText.MAX_HOURS));
+		for (Row row : r.list()) assertTrue(row.valued().payback() <= ProgressionText.MAX_HOURS, row.id());
+		for (ProgressionList.PlanStep s : r.plan()) assertTrue(s.row().valued().payback() <= ProgressionText.MAX_HOURS, s.row().id());
+	}
+
+	// a player w/ nothing: every row said "dont have" by hand
+	private static Gear nothing() {
+		Gear gear = new Gear();
+		for (Upgrades.Upgrade u : ALL.list()) gear.mark(u.id(), -1, NOW);
+		return gear;
+	}
+
+	@Test
+	void listIsMostPerCoinFirst() {
+		Result r = build(nothing(), MILLION);
+		assertTrue(r.prices());
+		assertTrue(r.list().size() > 20, r.list().size() + " rows");
+		for (int i = 1; i < r.list().size(); i++) {
+			Double before = r.list().get(i - 1).valued().perMillion();
+			Double now = r.list().get(i).valued().perMillion();
+			assertTrue(before == null || now != null && before >= now, r.list().get(i).id());
+		}
+		for (Row row : r.list()) {
+			assertTrue(row.priced(), row.id());
+			assertTrue(row.valued().gain() > 0, row.id());
+		}
+		// no gain, or pays back past the 1,000 h
+		r.notWorth().forEach(row -> assertTrue(row.valued().gain() <= 0 || row.valued().payback() > ProgressionText.MAX_HOURS, row.id()));
+		r.list().forEach(row -> assertTrue(row.valued().payback() <= ProgressionText.MAX_HOURS, row.id()));
+		r.noPrice().forEach(row -> assertFalse(row.priced(), row.id()));
+		// marked by hand: nothing left unseen, nothing owned
+		assertTrue(r.notSeen().isEmpty());
+		assertTrue(r.owned().isEmpty());
+	}
+
+	@Test
+	void rowsAreTheFirstStep() {
+		Result r = build(nothing(), MILLION);
+		// items go one step at a time
+		assertEquals(0, r.row("drill_base").tier());
+		assertEquals(0, r.row("scatha_pet").tier());
+		for (Row row : r.list()) assertFalse(row.name().endsWith(" reforge"), row.id());
+	}
+
+	@Test
+	void noPricesYetMeansGainsOnly() {
+		Result r = build(nothing(), id -> null);
+		assertFalse(r.prices());
+		assertTrue(r.list().isEmpty());
+		assertTrue(r.noPrice().size() > 20);
+		for (int i = 1; i < r.noPrice().size(); i++) {
+			assertTrue(r.noPrice().get(i - 1).valued().gain() >= r.noPrice().get(i).valued().gain());
+		}
+	}
+
+	@Test
+	void byStatIsCheapestPointFirst() {
+		Result r = build(nothing(), MILLION);
+		assertFalse(r.chips().isEmpty());
+		Chip pristine = r.chips().stream().filter(c -> c.key().equals("pristine")).findFirst().orElseThrow();
+		assertTrue(pristine.point() > 0);
+		List<StatRow> rows = ProgressionList.byStat(r.list(), pristine);
+		assertFalse(rows.isEmpty());
+		Double last = null;
+		for (StatRow s : rows) {
+			assertTrue(s.points() > 0, s.row().id());
+			assertTrue(s.gain() > 0, s.row().id());
+			if (s.perPoint() == null) continue;
+			if (last != null) assertTrue(last <= s.perPoint(), s.row().id());
+			last = s.perPoint();
+		}
+		// a chip only for stats something in the list gives
+		for (Chip c : r.chips()) assertFalse(ProgressionList.byStat(r.list(), c).isEmpty(), c.key());
+	}
+
+	// nicks gear from the game logs: end game, so mostly owned
+	@Test
+	void nicksGearFolds() {
+		Result r = build(OwnedTest.nicks(NOW), MILLION);
+		// his only drill has glacial: lustrous is valued as the swap, divine 75 / 75 against 25 + 2 per cold
+		assertTrue(r.leftOut().isEmpty(), r.leftOut().toString());
+		Row lustrous = row(r, "drill_lustrous");
+		assertEquals(Map.of("mining_speed", 75.0, "mining_fortune", 50.0, "fortune_per_cold", -2.0), lustrous.valued().step());
+		// a 2nd drill is the other reforge: lustrous for the tunnels, never a 2nd glacial
+		assertNull(row(r, "glacial_drill"));
+		assertNull(plain(r.notSeen(), "glacial_drill"));
+		Row second = row(r, "lustrous_drill");
+		assertEquals(Map.of("tunnel:mining_speed", 60.0, "tunnel:mining_fortune", 40.0, "tunnel:fortune_per_cold", -1.7), second.valued().step());
+		assertEquals("Assumes you swap drills", second.why());
+		// the sunny side is for a 2nd, glacial drill
+		assertNull(row(r, "drill_sunny_lustrous"));
+		// 12-01 equipment screen: jaded divan set on
+		for (String piece : List.of("divan_helmet", "divan_chestplate", "divan_leggings", "divan_boots")) {
+			assertNull(r.row(piece), piece);
+			assertNotNull(plain(r.owned(), piece), piece);
+		}
+		Set<String> seen = new HashSet<>();
+		for (Row row : r.list()) assertTrue(seen.add(row.id()), row.id());
+		for (Row row : r.notWorth()) assertTrue(seen.add(row.id()), row.id());
+		for (Row row : r.noPrice()) assertTrue(seen.add(row.id()), row.id());
+		for (Plain p : r.notSeen()) assertTrue(seen.add(p.id()), p.id());
+		// typed rows wait for a level
+		assertNotNull(plain(r.notSeen(), "cut_loose"));
+		Plain drill = plain(r.owned(), "drill_base");
+		assertNotNull(drill);
+		assertFalse(drill.marked());
+		assertNull(r.row("drill_base"));
+	}
+
+	// starting level 3 is nicks w/ his blue cheese (upgrades.json): w/o one ur at 2, so the omelette's +1 counts
+	@Test
+	void abilityLevelFollowsYourGear() {
+		Owned mine = Owned.of(ALL, OwnedTest.nicks(NOW));
+		assertEquals(3, ProgressionList.boostLevel(ALL, mine.all(Owned.Place.SHAFT, NOW)));
+		Owned none = Owned.of(ALL, nothing());
+		assertEquals(2, ProgressionList.boostLevel(ALL, none.all(Owned.Place.SHAFT, NOW)));
+		assertEquals(2, ProgressionList.boostLevel(ALL, Map.of()));
+		Row cheese = build(nothing(), MILLION).row("drill_blue_cheese");
+		Valued.StatPart level = cheese.valued().parts().stream().filter(p -> p.stat().equals("msb_level")).findFirst().orElseThrow();
+		assertTrue(level.gain() > 0, "ability level adds " + level.gain());
+	}
+
+	// one module slot, two omelettes: never offer one while the other says u have it
+	@Test
+	void omelettesAgree() {
+		// one drill: no sunny side row, it would only lose the blue cheese
+		assertNull(row(build(OwnedTest.withModule("goblin_omelette_blue_cheese", NOW), MILLION), "drill_sunny_lustrous"));
+		Result cheese = build(twoDrills("goblin_omelette_blue_cheese"), MILLION);
+		assertNull(cheese.row("drill_blue_cheese"));
+		assertNotNull(plain(cheese.owned(), "drill_blue_cheese"));
+		Row sunny = row(cheese, "drill_sunny_lustrous");
+		assertTrue(sunny.valued().gain() < 0, "sunny side loses " + sunny.valued().gain());
+		assertEquals(-1, part(sunny, "msb_level").points());
+
+		Result side = build(twoDrills("goblin_omelette_sunny_side"), MILLION);
+		Row offered = side.row("drill_blue_cheese");
+		assertNotNull(offered);
+		assertEquals(1, part(offered, "msb_level").points());
+		assertTrue(part(offered, "msb_level").gain() > 0);
+		assertNull(row(side, "drill_sunny_lustrous"));
+		assertNotNull(plain(side.owned(), "drill_sunny_lustrous"));
+
+		Result bare = build(twoDrills(null), MILLION);
+		for (String id : List.of("drill_blue_cheese", "drill_sunny_lustrous")) {
+			Row r = row(bare, id);
+			assertNotNull(r, id);
+			assertFalse(r.valued().parts().stream().anyMatch(p -> p.points() < 0), id + " from nothing");
+		}
+
+		// marked "dont have" on a drill that shows it: the slot counts as empty for both
+		Gear marked = twoDrills("goblin_omelette_blue_cheese");
+		marked.mark("drill_blue_cheese", -1, NOW);
+		Result m = build(marked, MILLION);
+		assertNotNull(m.row("drill_blue_cheese"));
+		assertFalse(row(m, "drill_sunny_lustrous").valued().parts().stream().anyMatch(p -> p.points() < 0));
+	}
+
+	// the 2nd, glacial drill said by hand (fixtures hold no uuid to tell two apart)
+	private static Gear twoDrills(String module) {
+		Gear gear = OwnedTest.withModule(module, NOW);
+		gear.mark("glacial_drill", 0, NOW);
+		return gear;
+	}
+
+	// any list it sits in
+	private static Row row(Result r, String id) {
+		for (List<Row> list : List.of(r.list(), r.notWorth(), r.noPrice())) {
+			for (Row row : list) {
+				if (row.id().equals(id)) return row;
+			}
+		}
+		return null;
+	}
+
+	private static Valued.StatPart part(Row row, String stat) {
+		return row.valued().parts().stream().filter(p -> p.stat().equals(stat)).findFirst().orElseThrow(() -> new AssertionError(row.id() + " has no " + stat));
+	}
+
+	// an enchant is a book, named like the game names it (enchant id pristine = Prismatic)
+	@Test
+	void booksLookLikeBooks() {
+		Result r = build(nothing(), MILLION);
+		Row flowstate = r.row("drill_flowstate");
+		assertEquals("ENCHANTED_BOOK", flowstate.icon());
+		assertEquals("Enchanted Book", flowstate.iconName());
+		Row prismatic = r.row("drill_prismatic");
+		for (int tier = 1; tier < prismatic.upgrade().tiers().size(); tier++) {
+			for (ProgressionList.PricePart part : ProgressionList.parts(prismatic.upgrade(), tier, Valued.Have.NONE, input(nothing()))) {
+				assertEquals("Prismatic I", part.name());
+				assertEquals("ENCHANTED_BOOK", part.icon());
+				assertEquals("Enchanted Book", part.iconName());
+			}
+		}
+		Upgrades.Upgrade lapidary = ALL.get("drill_lapidary");
+		assertEquals("Lapidary III", ProgressionList.bookName(lapidary, "ENCHANTMENT_LAPIDARY_3"));
+	}
+
+	// not seen yet: the upgrades name, its place and an icon, never the group
+	@Test
+	void notSeenRowsSayWhatTheyAre() {
+		Result r = build(OwnedTest.nicks(NOW), MILLION);
+		for (Plain p : r.notSeen()) {
+			assertFalse(p.name().equals(p.upgrade().group()), p.id());
+			assertNotNull(p.iconName(), p.id());
+		}
+		Plain skin = plain(r.notSeen(), "frozen_skin");
+		assertNotNull(skin);
+		// has its ice essence price since kokito's stat_cold_resistance (12-12), so its icon too
+		assertEquals("ESSENCE_ICE", skin.icon());
+		assertEquals("Ice Essence Shop", skin.where());
+	}
+
+	@Test
+	void typedLevelMovesTheRow() {
+		Gear gear = OwnedTest.nicks(NOW);
+		gear.mark("cut_loose", 1, NOW);
+		Result r = build(gear, MILLION);
+		assertNull(plain(r.notSeen(), "cut_loose"));
+		Plain owned = plain(r.owned(), "cut_loose");
+		assertEquals(1, owned.tier());
+		assertTrue(owned.marked());
+		Row next = r.row("cut_loose");
+		assertNotNull(next);
+		assertEquals(2, next.tier());
+	}
+
+	@Test
+	void sameNameAndPlaceSaidOnce() {
+		Result r = build(new Gear(), MILLION);
+		Plain wisp = plain(r.notSeen(), "wisp");
+		assertNotNull(wisp);
+		// group name is no upgrade name: the item, then where it goes
+		assertEquals("Will-o'-wisp", wisp.name());
+		assertEquals("Deployable", wisp.where());
+		Result helmet = build(nothing(), MILLION);
+		assertEquals("", helmet.row("divan_helmet").where());
+	}
+
+	private static Plain plain(List<Plain> list, String id) {
+		return list.stream().filter(p -> p.id().equals(id)).findFirst().orElse(null);
+	}
+
+	@Test
+	void pricesFollowTheSetting() {
+		Function<String, ItemPrice> book = id -> switch (id) {
+			case "PERFECT_TOPAZ_GEM" -> new ItemPrice(16_000_000.0, 17_000_000.0, null);
+			// lvl 1 only, prices.json 12-10 has no lvl 100 scatha
+			case "SCATHA;4" -> new ItemPrice(null, null, 8_600_000.0);
+			default -> null;
+		};
+		UpgradePrices buy = UpgradePrices.of(ALL, book, UpgradePrices.Side.INSTA_BUY);
+		UpgradePrices order = UpgradePrices.of(ALL, book, UpgradePrices.Side.BUY_ORDER);
+		assertEquals(17_000_000.0, buy.prices().get("PERFECT_TOPAZ_GEM"));
+		assertEquals(16_000_000.0, order.prices().get("PERFECT_TOPAZ_GEM"));
+		assertEquals(8_600_000.0, buy.prices().get("PET_SCATHA;LEGENDARY;100"));
+		assertTrue(buy.from().contains("PET_SCATHA;LEGENDARY;100"));
+		Function<String, ItemPrice> top = id -> id.equals("SCATHA;4+100") ? new ItemPrice(null, null, 400_000_000.0) : book.apply(id);
+		UpgradePrices full = UpgradePrices.of(ALL, top, UpgradePrices.Side.INSTA_BUY);
+		assertEquals(400_000_000.0, full.prices().get("PET_SCATHA;LEGENDARY;100"));
+		assertFalse(full.from().contains("PET_SCATHA;LEGENDARY;100"));
+	}
+
+	// design s10 + mockup v2
+	@Test
+	void formats() {
+		assertEquals("2.3M", ProgressionText.two(2_300_000));
+		assertEquals("610k", ProgressionText.two(610_000));
+		assertEquals("7k", ProgressionText.two(7_000));
+		assertEquals("0.8k", ProgressionText.two(800));
+		assertEquals("170k", ProgressionText.price(170_000));
+		assertEquals("16.5M", ProgressionText.price(16_500_000));
+		assertEquals("211.8M", ProgressionText.price(211_800_000));
+		assertEquals("17m", ProgressionText.hours(17 / 60.0));
+		assertEquals("8h 10m", ProgressionText.hours(8 + 10 / 60.0));
+		assertEquals("2h", ProgressionText.hours(2));
+		assertEquals("18h", ProgressionText.hours(18.2));
+		assertEquals("160h", ProgressionText.hours(158));
+		assertEquals("1,000h+", ProgressionText.hours(1200));
+		assertEquals("8.3M", ProgressionText.each(8_300_000));
+		assertEquals("59k", ProgressionText.each(59_000));
+		assertEquals("§a+1.3M", ProgressionText.gain(1_300_000));
+		assertEquals("§c-190k", ProgressionText.gain(-190_000));
+		assertEquals("§5+2 Pristine", ProgressionText.stat("pristine", 2));
+		assertEquals("§a-4% Ability cooldown", ProgressionText.stat("cooldown_reduction", 4));
+		Valued none = new Valued(1000, null, null, null, Map.of(), List.of(), Map.of());
+		assertEquals(ProgressionText.NONE, ProgressionText.perMillion(none));
+		assertEquals(ProgressionText.NONE, ProgressionText.payback(none));
+		assertEquals(ProgressionText.NONE, ProgressionText.priceText(null));
+	}
+
+	// no item list yet (first start, offline)
+	@Test
+	void partNamesWithoutTheItemList() {
+		Function<String, String> none = id -> null;
+		assertEquals("Prismatic I", ProgressionList.partName(none, "ENCHANTMENT_PRISMATIC_1"));
+		assertEquals("Goblin Omelette Blue Cheese", ProgressionList.partName(none, "GOBLIN_OMELETTE_BLUE_CHEESE"));
+		assertEquals("Blue Cheese Goblin Omelette", ProgressionList.partName(id -> "Blue Cheese Goblin Omelette", "GOBLIN_OMELETTE_BLUE_CHEESE"));
+	}
+
+	// the goal's row keeps the goal's tier, even when another tier would show
+	@Test
+	void goalRowShowsTheGoalTier() {
+		Result free = build(nothing(), MILLION);
+		Row lapidary = free.row("drill_lapidary");
+		int top = lapidary.upgrade().tiers().size() - 1;
+		int goalTier = lapidary.tier() == top ? 0 : top;
+		Owned owned = Owned.of(ALL, nothing());
+		Map<String, Owned.Base> base = new HashMap<>();
+		for (Upgrades.Upgrade u : ALL.list()) base.put(u.id(), Owned.Base.OK);
+		UpgradePrices prices = UpgradePrices.of(ALL, MILLION, UpgradePrices.Side.INSTA_BUY);
+		ProgressionList.Input in = new ProgressionList.Input(ProgressionTest.midPlayer(), ALL, owned.all(Owned.Place.SHAFT, NOW),
+				owned.all(Owned.Place.TUNNELS, NOW), base, prices, id -> null, id -> null, Map.of(), new Goal("drill_lapidary", goalTier, NOW, 0, false));
+		Row pinned = ProgressionList.build(in).row("drill_lapidary");
+		assertEquals(goalTier, pinned.tier());
+		assertEquals(Valued.price(lapidary.upgrade(), goalTier, Valued.Have.NONE, prices.prices()), pinned.valued().price());
+	}
+}

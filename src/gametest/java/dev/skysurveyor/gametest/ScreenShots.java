@@ -84,11 +84,14 @@ import dev.skysurveyor.looks.LiveLooks;
 import dev.skysurveyor.mixin.ContainerScreenAccessor;
 import dev.skysurveyor.money.ItemRules;
 import dev.skysurveyor.money.ShaftValue;
+import dev.skysurveyor.progression.Menu;
+import dev.skysurveyor.progression.ProgressionRows;
 import dev.skysurveyor.recorder.MarkKey;
 import dev.skysurveyor.screen.EntryTitleScreen;
 import dev.skysurveyor.screen.HoverFlow;
 import dev.skysurveyor.screen.JournalScreen;
 import dev.skysurveyor.screen.PerItemScreen;
+import dev.skysurveyor.screen.MenuGuideOverlay;
 import dev.skysurveyor.screen.PortalScreen;
 import dev.skysurveyor.screen.QuickCalcScreen;
 import dev.skysurveyor.screen.SettingsScreen;
@@ -107,7 +110,7 @@ public class ScreenShots implements FabricClientGameTest {
 	// 1080p at scale 2, 3, 4 (nick's rule)
 	// -Pshots=settings,hud: only those groups, unset = all
 	private static final List<String> GROUPS = List.of("journal", "stats", "guide", "settings", "hud", "overlays", "badges", "report", "controls",
-			"looks", "portal", "cooldown", "xp");
+			"looks", "portal", "progression", "cooldown", "xp");
 	private static final Set<String> SHOTS = groups();
 	// -Pscales=2: only those gui scales
 	private static final int[] SCALES = scales();
@@ -200,6 +203,7 @@ public class ScreenShots implements FabricClientGameTest {
 
 				if (wants("stats")) statsShots(context, scale);
 				if (wants("guide")) guideShots(context, scale);
+				if (wants("progression")) progressionShots(context, scale);
 				if (wants("settings")) settingsShots(context, scale);
 				if (wants("hud")) hudShots(context, scale);
 				if (wants("looks")) looksShots(context, world, scale);
@@ -289,6 +293,236 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(5);
 		click(context, button("Done"), "Done");
 		context.waitTicks(10);
+	}
+
+	// seed gear (progression.json) + seed prices: list, a forged row, by stat, the folds
+	private static void progressionShots(ClientGameTestContext context, int scale) {
+		openJournal(context);
+		clickButton(context, "Progression");
+		// built off thread
+		for (int i = 0; i < 60 && !context.computeOnClient(mc -> Surveyor.PROGRESSION_ROWS.state() == ProgressionRows.State.READY); i++) {
+			context.waitTicks(5);
+		}
+		context.waitTicks(10);
+		// the view is kept for the game: back to the buy order for this scale
+		if (has(context, label("Buy order"))) click(context, label("Buy order"), "buy order chip");
+		context.waitTicks(5);
+		parkCursor(context);
+		context.takeScreenshot("progression-scale" + scale);
+		click(context, label("All"), "all chip");
+		context.waitTicks(5);
+		parkCursor(context);
+		context.takeScreenshot("progression-all-scale" + scale);
+		bundleShots(context, scale);
+		if (has(context, label("Blue Cheese Goblin Omelette…"))) {
+			click(context, label("Blue Cheese Goblin Omelette…"), "forged row");
+			context.waitTicks(5);
+			parkCursor(context);
+			context.takeScreenshot("progression-forged-scale" + scale);
+			// scale 4: over the list, esc closes it. elsewhere esc would close the journal
+			if (scale == 4) {
+				context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+				context.waitTicks(5);
+			}
+		} else {
+			skip("progression-forged-scale" + scale);
+		}
+		if (has(context, label("Pristine…"))) {
+			click(context, label("Pristine…"), "pristine chip");
+			context.waitTicks(5);
+			parkCursor(context);
+			context.takeScreenshot("progression-stat-scale" + scale);
+			click(context, label("All"), "all chip");
+			context.waitTicks(5);
+		} else {
+			skip("progression-stat-scale" + scale);
+		}
+		List<String> folds = List.of("Not worth it", "Not seen yet", "Owned");
+		for (String fold : folds) {
+			if (has(context, label("▶ " + fold + "…"))) click(context, label("▶ " + fold + "…"), fold);
+			context.waitTicks(3);
+		}
+		context.waitTicks(5);
+		parkCursor(context);
+		context.takeScreenshot("progression-folds-scale" + scale);
+		// folds stay open for the game, close them for the next scale
+		for (String fold : folds) {
+			if (has(context, label("▼ " + fold + "…"))) click(context, label("▼ " + fold + "…"), fold);
+			context.waitTicks(3);
+		}
+		consumableShots(context, scale);
+		powderShots(context, scale);
+		goalShots(context, scale);
+		menuShots(context, scale);
+	}
+
+	// a bundle (rework 12-14): freezing spread X + three cold sources said to be level 1, so two rows make the next 20 together
+	// cold resistance is worked back from the seeds freeze after (127). all unmarked again after
+	private static void bundleShots(ClientGameTestContext context, int scale) {
+		List<String> ids = List.of("attr_freezing_spread", "frozen_skin", "reaper_pepper", "attr_cold_resistance");
+		context.runOnClient(mc -> ids.forEach(id -> Surveyor.PROGRESSION.mark(id, id.equals("attr_freezing_spread") ? 9 : 0)));
+		rowsBuilt(context);
+		// the row starts w/ where it gets u: "To 140 Cold Resistance"
+		String to = context.computeOnClient(mc -> Surveyor.PROGRESSION_ROWS.result().list().stream().filter(r -> r.isBundle())
+				.map(r -> Character.toUpperCase(r.where().charAt(0)) + r.where().substring(1)).findFirst().orElse(null));
+		Finder row = to == null ? r -> null : label(to + "…");
+		if (has(context, row)) {
+			reveal(context, row, "bundle row");
+			click(context, row, "bundle row");
+			context.waitTicks(5);
+			parkCursor(context);
+			context.takeScreenshot("progression-bundle-scale" + scale);
+			if (scale == 4) {
+				context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+				context.waitTicks(5);
+			}
+			// the order w/ the step in it
+			click(context, label("Buy order"), "buy order chip");
+			context.waitTicks(5);
+			parkCursor(context);
+			context.takeScreenshot("progression-bundle-order-scale" + scale);
+			click(context, label("All"), "all chip");
+			context.waitTicks(5);
+		} else {
+			skip("progression-bundle-scale" + scale);
+		}
+		context.runOnClient(mc -> ids.forEach(Surveyor.PROGRESSION::unmark));
+		rowsBuilt(context);
+	}
+
+	// the list is built off thread after a change
+	private static void rowsBuilt(ClientGameTestContext context) {
+		context.waitTicks(20);
+		for (int i = 0; i < 60 && !context.computeOnClient(mc -> Surveyor.PROGRESSION_ROWS.state() == ProgressionRows.State.READY); i++) {
+			context.waitTicks(5);
+		}
+		context.waitTicks(20);
+	}
+
+	// menus strip (rework 12-14, was a fold). seed: pets 1 of 3 pages, loadouts never read, the rest just now
+	// the buttons stay grey: the scoreboard isnt SKYBLOCK + -Dskysurveyor.gametest turns MenuCommands off. nothing is clicked on them
+	private static void menuShots(ClientGameTestContext context, int scale) {
+		if (!has(context, label("Menus"))) {
+			skip("progression-menus-scale" + scale);
+			return;
+		}
+		parkCursor(context);
+		context.takeScreenshot("progression-menus-scale" + scale);
+		if (scale == 2) {
+			// a read 2h ago: not yellow any more. a chip click builds the tab again
+			context.runOnClient(mc -> Surveyor.PROGRESSION.gear().loadoutsRead(System.currentTimeMillis() - 2 * 60 * 60_000L));
+			click(context, label("All"), "all chip");
+			context.waitTicks(5);
+			parkCursor(context);
+			context.takeScreenshot("progression-menus-read-scale2");
+		}
+		// the panel over a menu opened w/ Open. started by hand here, nothing sent
+		context.runOnClient(mc -> MenuGuideOverlay.started(Menu.PETS));
+		context.setScreen(() -> fakeMenu("(1/3) Pets"));
+		context.waitTicks(10);
+		context.setScreen(() -> fakeMenu("(2/3) Pets"));
+		context.waitTicks(10);
+		parkCursor(context);
+		context.takeScreenshot("progression-menu-panel-scale" + scale);
+		// closed: back on the tab
+		context.setScreen(() -> null);
+		context.waitTicks(20);
+		boolean back = context.computeOnClient(mc -> mc.gui.screen() instanceof JournalScreen);
+		if (!back) throw new AssertionError("closing the menu didnt bring the tab back");
+		if (scale == 2) {
+			parkCursor(context);
+			context.takeScreenshot("progression-menu-back-scale2");
+		}
+	}
+
+	// a chest made on the client, nothing to do w/ the test world. no Close item, so the gear reader skips it
+	private static net.minecraft.client.gui.screens.Screen fakeMenu(String title) {
+		net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+		net.minecraft.world.SimpleContainer box = new net.minecraft.world.SimpleContainer(54);
+		ItemStack pane = new ItemStack(Items.STAINED_GLASS_PANE.black());
+		pane.set(DataComponents.CUSTOM_NAME, Component.literal(" "));
+		for (int i = 0; i < 54; i++) {
+			if (i < 9 || i >= 45 || i % 9 == 0 || i % 9 == 8) box.setItem(i, pane.copy());
+		}
+		for (int i = 0; i < 12; i++) box.setItem(10 + i / 7 * 9 + i % 7, new ItemStack(Items.BONE));
+		ItemStack next = new ItemStack(Items.ARROW);
+		next.set(DataComponents.CUSTOM_NAME, Component.literal("§aNext Page"));
+		box.setItem(53, next);
+		return new net.minecraft.client.gui.screens.inventory.ContainerScreen(net.minecraft.world.inventory.ChestMenu.sixRows(1, mc.player.getInventory(), box),
+				mc.player.getInventory(), Component.literal(title));
+	}
+
+	// powder fold (progression slice 7): seed trees, list, the top perk's panel, one that adds nothing
+	private static void powderShots(ClientGameTestContext context, int scale) {
+		List<String> names = context.computeOnClient(mc -> Surveyor.PROGRESSION_ROWS.result().perks().stream().map(p -> p.perk().name()).toList());
+		if (names.isEmpty() || !has(context, label("▶ Powder…"))) {
+			skip("progression-powder-scale" + scale);
+			return;
+		}
+		// shut until asked for
+		click(context, label("▶ Powder…"), "powder fold");
+		context.waitTicks(3);
+		reveal(context, label("▶ Not seen yet…"), "fold after powder");
+		reveal(context, label("▼ Powder…"), "powder fold");
+		context.waitTicks(3);
+		parkCursor(context);
+		context.takeScreenshot("progression-powder-scale" + scale);
+		List<String> picks = scale == 2 ? List.of(names.getFirst(), "Eager Adventurer") : List.of(names.getFirst());
+		for (String pick : picks) {
+			if (!has(context, label(pick + "…"))) {
+				skip("progression-perk-" + pick + "-scale" + scale);
+				continue;
+			}
+			click(context, label(pick + "…"), pick);
+			context.waitTicks(5);
+			parkCursor(context);
+			context.takeScreenshot("progression-perk-" + (pick.equals(names.getFirst()) ? "top" : "nothing") + "-scale" + scale);
+			if (scale == 4) {
+				context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+				context.waitTicks(5);
+			}
+		}
+		// shut again for the next scale
+		reveal(context, label("▼ Powder…"), "powder fold");
+		click(context, label("▼ Powder…"), "powder fold shut");
+		context.waitTicks(3);
+	}
+
+	// consumables fold (progression slice 6): seed effects.json runs the potato. list, the running ones panel, a brewed ones parts
+	private static void consumableShots(ClientGameTestContext context, int scale) {
+		List<String> names = context.computeOnClient(mc -> Surveyor.PROGRESSION_ROWS.result().uses().stream().map(u -> u.name()).toList());
+		if (names.isEmpty() || !has(context, label("▶ Consumables…"))) {
+			skip("progression-consumables-scale" + scale);
+			return;
+		}
+		// shut until asked for
+		click(context, label("▶ Consumables…"), "consumables fold");
+		context.waitTicks(3);
+		// names get cut on narrow screens, the fold after them doesnt
+		reveal(context, label("▶ Not seen yet…"), "fold after consumables");
+		reveal(context, label("▼ Consumables…"), "consumables fold");
+		context.waitTicks(3);
+		parkCursor(context);
+		context.takeScreenshot("progression-consumables-scale" + scale);
+		List<String> picks = scale == 2 ? List.of("Chilled Pri", "Cold Resistance IV") : List.of("Chilled Pri");
+		for (String pick : picks) {
+			if (!has(context, label(pick + "…"))) {
+				skip("progression-consumable-" + pick + "-scale" + scale);
+				continue;
+			}
+			click(context, label(pick + "…"), pick);
+			context.waitTicks(5);
+			parkCursor(context);
+			context.takeScreenshot("progression-consumable-" + (pick.startsWith("Cold") ? "potion" : "potato") + "-scale" + scale);
+			if (scale == 4) {
+				context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+				context.waitTicks(5);
+			}
+		}
+		// shut again for the next scale
+		reveal(context, label("▼ Consumables…"), "consumables fold");
+		click(context, label("▼ Consumables…"), "consumables fold shut");
+		context.waitTicks(3);
 	}
 
 	private static void guideShots(ClientGameTestContext context, int scale) {
@@ -1642,6 +1876,73 @@ public class ScreenShots implements FabricClientGameTest {
 			context.takeScreenshot("calc-pad-scale" + scale);
 		}
 		context.setScreen(() -> null);
+	}
+
+	// goal (progression slice 4): set from the panel, saved already typed, strip + mark + panel
+	private static void goalShots(ClientGameTestContext context, int scale) {
+		String top = context.computeOnClient(mc -> Surveyor.PROGRESSION_ROWS.result().list().stream()
+				.filter(r -> r.priced() && r.valued().gain() > 0).map(r -> r.name()).findFirst().orElse(null));
+		if (top == null) {
+			skip("progression-goal-scale" + scale);
+			return;
+		}
+		String start = (top.length() > 10 ? top.substring(0, 10) : top) + "…";
+		click(context, label(start), "goal row");
+		context.waitTicks(5);
+		clickButton(context, "Set as goal");
+		context.waitTicks(10);
+		if (!has(context, label("Saved already"))) click(context, label(start), "goal row again");
+		context.waitTicks(5);
+		reveal(context, label("Saved already"), "saved already");
+		click(context, sibling(label("Saved already"), 1), "saved already box");
+		context.getInput().typeChars("50k");
+		context.getInput().pressKey(GLFW.GLFW_KEY_ENTER);
+		context.waitTicks(20);
+		parkCursor(context);
+		context.takeScreenshot("progression-goal-scale" + scale);
+		if (scale == 4) {
+			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+			context.waitTicks(5);
+			parkCursor(context);
+			context.takeScreenshot("progression-goal-strip-scale4");
+		}
+		// HUD w/ the three values, the editor shows example numbers
+		if (scale == 2) {
+			String before = context.computeOnClient(mc -> Surveyor.HUD.layout().toJson());
+			context.runOnClient(mc -> {
+				HudLayout layout = HudLayout.fromJson(before);
+				HudLayout.Box box = new HudLayout.Box();
+				box.id = "goal-shot";
+				box.title = "Goal";
+				box.showElsewhere = true;
+				box.anchorX = HudLayout.Anchor.MIDDLE;
+				box.anchorY = HudLayout.Anchor.MIDDLE;
+				for (HudLayout.ShowAs as : HudLayout.ShowAs.values()) {
+					HudLayout.Line line = new HudLayout.Line(HudValue.GOAL);
+					line.showAs(as);
+					box.lines.add(line);
+				}
+				box.lines.add(new HudLayout.Line(HudValue.GOAL_LEFT));
+				box.lines.add(new HudLayout.Line(HudValue.GOAL_TIME));
+				layout.boxes.add(box);
+				Surveyor.HUD.setLayout(layout);
+			});
+			context.setScreen(() -> new EditHudScreen(null, Surveyor.HUD));
+			context.waitTicks(10);
+			context.takeScreenshot("hud-goal-lines-scale2");
+			context.setScreen(() -> null);
+			context.runOnClient(mc -> Surveyor.HUD.setLayout(HudLayout.fromJson(before)));
+			context.waitTicks(5);
+		}
+		context.setScreen(() -> null);
+		String name = top;
+		context.runOnClient(mc -> Surveyor.GOAL_ALERT.show(name, System.currentTimeMillis()));
+		context.waitTicks(10);
+		context.takeScreenshot("goal-reached-scale" + scale);
+		context.runOnClient(mc -> Surveyor.PROGRESSION.clearGoal());
+		openJournal(context);
+		clickButton(context, "Progression");
+		context.waitTicks(10);
 	}
 
 	private static void pityShots(ClientGameTestContext context) {

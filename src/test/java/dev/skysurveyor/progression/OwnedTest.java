@@ -1,0 +1,511 @@
+package dev.skysurveyor.progression;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import net.minecraft.nbt.TagParser;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import dev.skysurveyor.detection.TextPatterns;
+import dev.skysurveyor.progression.Owned.Answer;
+import dev.skysurveyor.progression.Owned.Place;
+import dev.skysurveyor.progression.Owned.State;
+import dev.skysurveyor.util.SmallFile;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+// owned gear on nicks real items. fixtures: progression/gear-screens.jsonl, screens + held drill + tab lines
+// copied from his game logs (file in _from), lore kept on the hotm screen only, skin profiles out
+class OwnedTest {
+	private static final Upgrades UPGRADES = Upgrades.defaults();
+	private static final GearText TEXT = new GearText(TextPatterns.defaults(), UPGRADES);
+	private static final long NOW = 1_800_000_000_000L;
+	private static final long DAY = 24 * 60 * 60 * 1000L;
+
+	private static List<JsonObject> fixtures() {
+		try (InputStream in = OwnedTest.class.getResourceAsStream("/progression/gear-screens.jsonl")) {
+			List<JsonObject> out = new ArrayList<>();
+			for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n")) {
+				if (!line.isBlank()) out.add(JsonParser.parseString(line).getAsJsonObject());
+			}
+			return out;
+		} catch (IOException e) {
+			throw new RuntimeException(e);
+		}
+	}
+
+	// n-th screen whose title has this, from that log
+	static JsonObject screen(String title, String log) {
+		for (JsonObject e : fixtures()) {
+			if (e.get("type").getAsString().equals("screen") && TextPatterns.clean(e.get("title").getAsString()).equals(title)
+					&& e.get("_from").getAsString().startsWith(log)) {
+				return e;
+			}
+		}
+		throw new IllegalArgumentException("no fixture " + title + " " + log);
+	}
+
+	private static JsonObject first(String type) {
+		return fixtures().stream().filter(e -> e.get("type").getAsString().equals(type)).findFirst().orElseThrow();
+	}
+
+	// the same path as the game: snbt -> CompoundTag -> json
+	static JsonObject custom(String snbt) {
+		try {
+			return LiveProgression.json(TagParser.parseCompoundFully(snbt));
+		} catch (CommandSyntaxException e) {
+			throw new IllegalArgumentException(e);
+		}
+	}
+
+	static GearText.Slot slot(JsonObject s, int index) {
+		List<String> lore = new ArrayList<>();
+		if (s.has("lore")) s.getAsJsonArray("lore").forEach(l -> lore.add(l.getAsString()));
+		JsonObject custom = s.has("custom_data") ? custom(s.get("custom_data").getAsString()) : null;
+		return new GearText.Slot(index, s.get("name").getAsString(), lore, custom);
+	}
+
+	static List<String> feed(Gear gear, JsonObject screen, long now) {
+		return feed(gear, screen, null, now);
+	}
+
+	static List<String> feed(Gear gear, JsonObject screen, Place place, long now) {
+		List<GearText.Slot> slots = new ArrayList<>();
+		for (JsonElement e : screen.getAsJsonArray("slots")) {
+			JsonObject s = e.getAsJsonObject();
+			slots.add(slot(s, s.get("slot").getAsInt()));
+		}
+		return TEXT.screen(gear, screen.get("title").getAsString(), slots, place, now);
+	}
+
+	private static GearText.Slot drill() {
+		return slot(first("held_item").getAsJsonObject("item"), -1);
+	}
+
+	// nicks drill w/ one field changed, for rules his items dont show
+	private static GearText.Slot drillWith(String key, String value) {
+		GearText.Slot real = drill();
+		JsonObject c = real.custom().deepCopy();
+		if (key.contains(".")) {
+			String[] p = key.split("\\.");
+			c.getAsJsonObject(p[0]).addProperty(p[1], value);
+		} else {
+			c.addProperty(key, value);
+		}
+		return new GearText.Slot(-1, real.name(), real.lore(), c);
+	}
+
+	// only nicks drill, its upgrade module set (null = none)
+	static Gear withModule(String module, long now) {
+		GearText.Slot real = drill();
+		JsonObject c = real.custom().deepCopy();
+		c.remove("drill_part_upgrade_module");
+		if (module != null) c.addProperty("drill_part_upgrade_module", module);
+		Gear gear = new Gear();
+		TEXT.blockHit(gear, Place.SHAFT.key, new GearText.Slot(-1, real.name(), real.lore(), c), List.of(), null, now);
+		return gear;
+	}
+
+	private static Answer answer(Gear gear, String id, Place place) {
+		return Owned.of(UPGRADES, gear).answer(id, place, NOW);
+	}
+
+	private static void has(Gear gear, String id, Place place, int tier) {
+		Answer a = answer(gear, id, place);
+		assertEquals(State.HAS, a.state(), id);
+		assertEquals(tier, a.have().tier(), id);
+	}
+
+	// every fixture screen, then a shaft hit w/ his drill + tab pet. the tabs test + gametest gear
+	static Gear nicks(long now) {
+		Gear gear = new Gear();
+		// oldest log first like in game: 11-22 had empty armour slots, 12-01 the divan set
+		List<JsonObject> screens = new ArrayList<>();
+		for (JsonObject e : fixtures()) {
+			if (e.get("type").getAsString().equals("screen")) screens.add(e);
+		}
+		screens.sort(java.util.Comparator.comparing((JsonObject e) -> e.get("_from").getAsString()).thenComparingLong(e -> e.get("t").getAsLong()));
+		for (JsonObject e : screens) feed(gear, e, now);
+		List<String> lines = new ArrayList<>();
+		first("tablist").getAsJsonArray("lines").forEach(l -> lines.add(l.getAsString()));
+		TEXT.blockHit(gear, Place.SHAFT.key, drill(), List.of(), TEXT.tabPet(lines, now), now);
+		return gear;
+	}
+
+	private static int tierNamed(String id, String name) {
+		List<Upgrades.Tier> tiers = UPGRADES.get(id).tiers();
+		for (int i = 0; i < tiers.size(); i++) {
+			if (tiers.get(i).name().equals(name)) return i;
+		}
+		throw new IllegalArgumentException(name);
+	}
+
+	@Test
+	void everyOnTypeInTheFileIsCovered() {
+		// level, value, gem, item, pet, typed (+ loose, second, replaces, alt below)
+		for (Upgrades.Upgrade u : UPGRADES.list()) {
+			Upgrades.On on = u.on();
+			int kinds = (on.level() != null ? 1 : 0) + (on.value() != null ? 1 : 0) + (on.gem() != null ? 1 : 0) + (on.item() ? 1 : 0)
+					+ (on.pet() != null ? 1 : 0) + (on.typed() != null ? 1 : 0);
+			assertEquals(1, kinds, u.id() + " has one rule");
+			assertTrue(on.typed() != null || on.slot() != null, u.id() + " has a slot");
+		}
+	}
+
+	// stats & equipment, log 12-01: divan armour, pendant, sapphire cloak, jade belt, handwarmers, golem w/ quick claw
+	@Test
+	void equipmentScreen() {
+		Gear gear = new Gear();
+		List<String> changed = feed(gear, screen("Stats & Equipment", "2026-12-01"), NOW);
+		// 9 slots + the held drill (slot 2, since 12-14)
+		assertEquals(10, changed.size(), changed.toString());
+		has(gear, "pendant_base", Place.SHAFT, 2);
+		has(gear, "pendant_blazing", Place.SHAFT, 0);
+		has(gear, "pendant_jade", Place.SHAFT, 4);
+		has(gear, "pendant_amber", Place.SHAFT, 4);
+		has(gear, "pendant_coating", Place.SHAFT, 0);
+		// recombobulated
+		has(gear, "pendant_recomb", Place.SHAFT, 0);
+		assertTrue(answer(gear, "pendant_blazing", Place.SHAFT).recombed());
+		has(gear, "divan_helmet", Place.SHAFT, 0);
+		has(gear, "divan_helmet_jaded", Place.SHAFT, 0);
+		has(gear, "divan_boots_jade_1", Place.TUNNELS, 4);
+		assertTrue(answer(gear, "divan_helmet_amber_0", Place.SHAFT).have().unlocked());
+		has(gear, "cloak_base", Place.SHAFT, 2);
+		has(gear, "cloak_blazing", Place.SHAFT, 0);
+		has(gear, "belt_base", Place.SHAFT, 2);
+		has(gear, "handwarmers_base", Place.SHAFT, 2);
+		// pet w/ a held item
+		has(gear, "glacite_golem_claw", Place.SHAFT, 0);
+		assertEquals("menu.pet", answer(gear, "glacite_golem_claw", Place.SHAFT).from());
+		// the drill held in the menu counts for both places (12-14). bag + pets menu never opened, typed never marked
+		assertEquals("drill.inventory.DIVAN_DRILL", answer(gear, "drill_lapidary", Place.SHAFT).from());
+		assertEquals(State.HAS, answer(gear, "drill_lapidary", Place.TUNNELS).state());
+		assertEquals(State.NOT_SEEN, answer(gear, "haste_artifact", Place.SHAFT).state());
+		assertEquals(State.NOT_SEEN, answer(gear, "scatha_pet", Place.SHAFT).state());
+		assertEquals(State.NOT_SEEN, answer(gear, "cut_loose", Place.SHAFT).state());
+		assertEquals(State.NOT_SEEN, answer(gear, "wisp", Place.SHAFT).state());
+		// same screen again: nothing new, no gear_seen
+		assertEquals(List.of(), feed(gear, screen("Stats & Equipment", "2026-12-01"), NOW + 1000));
+	}
+
+	// log 11-22: no armour on, blazing titanium cloak, safari belt, epic scatha w/ quick claw
+	@Test
+	void olderEquipment() {
+		Gear gear = new Gear();
+		feed(gear, screen("Stats & Equipment", "2026-11-22"), NOW);
+		Answer helmet = answer(gear, "divan_helmet", Place.SHAFT);
+		assertEquals(State.NONE, helmet.state());
+		assertEquals("menu.helmet", helmet.from());
+		assertEquals(State.NONE, answer(gear, "divan_helmet_jaded", Place.SHAFT).state());
+		// titanium cloak + its blazing: the step below the sapphire cloak, w/ the reforge on top
+		Answer cloak = answer(gear, "cloak_base", Place.SHAFT);
+		assertEquals(1, cloak.have().tier());
+		assertEquals(Map.of("mining_fortune", 15.0, "mining_speed", 30.0), cloak.have().stats());
+		assertEquals(State.NONE, answer(gear, "belt_base", Place.SHAFT).state());
+		has(gear, "handwarmers_base", Place.SHAFT, 2);
+		// epic scatha: has the pet + its claw, but not the legendary one
+		has(gear, "scatha_pet_item", Place.SHAFT, 0);
+		assertEquals(State.NONE, answer(gear, "scatha_pet", Place.SHAFT).state());
+	}
+
+	// drill held at a block hit, log 12-01. both gem shapes, recomb rarity, parts, levels, a replaced module
+	@Test
+	void drillAtABlockHit() {
+		Gear gear = new Gear();
+		List<String> changed = TEXT.blockHit(gear, Place.SHAFT.key, drill(), List.of(), null, NOW);
+		assertEquals(List.of("shaft.drill"), changed);
+		has(gear, "drill_base", Place.SHAFT, 4);
+		has(gear, "drill_lapidary", Place.SHAFT, tierNamed("drill_lapidary", "Lapidary V"));
+		has(gear, "drill_prismatic", Place.SHAFT, tierNamed("drill_prismatic", "Prismatic V"));
+		has(gear, "drill_polarvoid", Place.SHAFT, 4);
+		has(gear, "drill_flowstate", Place.SHAFT, 2);
+		has(gear, "drill_fortune", Place.SHAFT, tierNamed("drill_fortune", "Fortune IV"));
+		has(gear, "drill_efficiency", Place.SHAFT, tierNamed("drill_efficiency", "Efficiency X"));
+		has(gear, "drill_coating", Place.SHAFT, 0);
+		has(gear, "drill_recomb", Place.SHAFT, 0);
+		has(gear, "drill_blue_cheese", Place.SHAFT, 0);
+		has(gear, "drill_engine", Place.SHAFT, tierNamed("drill_engine", "Amber-Polished Drill Engine"));
+		has(gear, "ability_fuel_tank", Place.SHAFT, tierNamed("ability_fuel_tank", "Perfectly-Cut Fuel Tank"));
+		// {quality: PERFECT} shape, divan's mythic + recomb = divine (3)
+		Answer amber = answer(gear, "drill_amber_1", Place.SHAFT);
+		assertEquals(4, amber.have().tier());
+		assertEquals(3, amber.have().rarity());
+		assertTrue(amber.recombed());
+		// "MINING_0": "PERFECT" + "MINING_0_gem": "TOPAZ" shape
+		Answer topaz = answer(gear, "drill_jade_3", Place.SHAFT);
+		assertEquals(4, topaz.have().tier());
+		assertTrue(topaz.have().unlocked());
+		// glacial on it, not lustrous
+		assertEquals(State.NONE, answer(gear, "drill_lustrous", Place.SHAFT).state());
+		// blue cheese sits where the sunny side would go
+		Answer sunny = answer(gear, "drill_sunny_lustrous", Place.SHAFT);
+		assertEquals(State.NONE, sunny.state());
+		assertEquals(UPGRADES.get("drill_sunny_lustrous").replaces().getFirst().stats(), sunny.have().stats());
+		// one drill, no 2nd
+		assertEquals(State.NONE, answer(gear, "glacial_drill", Place.SHAFT).state());
+		// tunnels never seen, but a part in any drill counts
+		assertEquals(State.NOT_SEEN, answer(gear, "drill_lapidary", Place.TUNNELS).state());
+		has(gear, "drill_engine", Place.TUNNELS, tierNamed("drill_engine", "Amber-Polished Drill Engine"));
+		// valued from what it found: sunny side over blue cheese
+		Upgrades.Upgrade sunnyRow = UPGRADES.get("drill_sunny_lustrous");
+		Map<String, Double> step = Valued.step(UPGRADES, sunnyRow, 0, Owned.of(UPGRADES, gear).mine(Place.SHAFT, NOW));
+		assertEquals(Valued.step(sunnyRow.replaces().getFirst().stats(), sunnyRow.tiers().getFirst().stats()), step);
+	}
+
+	// fuel + compact count move on every block, no gear_seen for those
+	@Test
+	void noSpamOnEveryHit() {
+		Gear gear = new Gear();
+		TEXT.blockHit(gear, Place.SHAFT.key, drill(), List.of(), null, NOW);
+		GearText.Slot burnt = drillWith("drill_fuel", "1");
+		assertEquals(List.of(), TEXT.blockHit(gear, Place.SHAFT.key, burnt, List.of(), null, NOW + 50));
+		// an aotv hit keeps the drill
+		GearText.Slot aotv = new GearText.Slot(-1, "§9Heroic Aspect of the Void", List.of(), custom("{id:\"ASPECT_OF_THE_VOID\",modifier:\"heroic\"}"));
+		assertEquals(List.of(), TEXT.blockHit(gear, Place.SHAFT.key, aotv, List.of(), null, NOW + 100));
+		has(gear, "drill_base", Place.SHAFT, 4);
+		// a new reforge is news
+		assertEquals(List.of("shaft.drill"), TEXT.blockHit(gear, Place.SHAFT.key, drillWith("modifier", "lustrous"), List.of(), null, NOW + 150));
+	}
+
+	// shaft drill + tunnel drill kept apart. nick only ever used 1 drill (logs 11-11 to 12-10), so the 2nd is his w/ lustrous + another uuid
+	// made up uuids, the fixture has none (public repo)
+	@Test
+	void twoDrillsKeptApart() {
+		Gear gear = new Gear();
+		GearText.Slot first = drill();
+		first.custom().addProperty("uuid", "00000000-0000-0000-0000-000000000000");
+		TEXT.blockHit(gear, Place.SHAFT.key, first, List.of(), null, NOW);
+		GearText.Slot lustrous = drillWith("modifier", "lustrous");
+		lustrous.custom().addProperty("uuid", "00000000-0000-0000-0000-000000000001");
+		TEXT.blockHit(gear, Place.TUNNELS.key, lustrous, List.of(), null, NOW);
+		assertEquals(State.NONE, answer(gear, "drill_lustrous", Place.SHAFT).state());
+		has(gear, "drill_lustrous", Place.TUNNELS, 0);
+		Answer second = answer(gear, "glacial_drill", Place.SHAFT);
+		assertEquals(State.HAS, second.state());
+		assertEquals(3, second.have().rarity());
+	}
+
+	// a jade in the universal slot: not the topaz row, its stats from alt
+	@Test
+	void universalSlotWithAnotherGem() {
+		Gear gear = new Gear();
+		TEXT.blockHit(gear, Place.SHAFT.key, drillWith("gems.MINING_0_gem", "JADE"), List.of(), null, NOW);
+		Answer a = answer(gear, "drill_jade_3", Place.SHAFT);
+		assertEquals(State.NONE, a.state());
+		Upgrades.Tier jade = UPGRADES.get("drill_jade_3").alt().get("JADE").get(4);
+		assertEquals(jade.byRarity().get(3), a.have().stats());
+	}
+
+	// amber necklace counts as the titanium step (owned_as). nick has the pendant, so his w/ another id
+	@Test
+	void ownedAs() {
+		Gear gear = new Gear();
+		JsonObject amber = custom("{id:\"AMBER_NECKLACE\",modifier:\"blazing\"}");
+		gear.slot("menu.necklace", new Gear.Item("Blazing Amber Necklace", Gear.trim(amber, null)), NOW);
+		Answer a = answer(gear, "pendant_base", Place.SHAFT);
+		assertEquals(1, a.have().tier());
+		assertEquals(UPGRADES.get("pendant_base").tiers().get(1).ownedAs().getFirst().stats(), a.have().stats());
+	}
+
+	// pets page 1 of 3, log 12-10: legendary scatha w/ hephaestus relic, mammoth, golem w/ claw
+	@Test
+	void petsPage() {
+		Gear gear = new Gear();
+		assertEquals(List.of("pets.1"), feed(gear, screen("(1/3) Pets", "2026-12-10"), NOW));
+		has(gear, "scatha_pet", Place.SHAFT, 0);
+		has(gear, "scatha_pet_item", Place.SHAFT, tierNamed("scatha_pet_item", "Hephaestus Relic on Scatha"));
+		has(gear, "mammoth_pet", Place.SHAFT, 0);
+		has(gear, "glacite_golem_claw", Place.SHAFT, 0);
+		// level from the name, rest from petInfo
+		Gear.Item scatha = gear.pageItems(Gear.PETS, NOW).stream().filter(i -> i.name().endsWith("Scatha")).findFirst().orElseThrow();
+		assertEquals(100, scatha.data().getAsJsonObject("petInfo").get("level").getAsInt());
+		assertFalse(gear.whole(Gear.PETS, NOW));
+		// plain "Pets" is another menu (lvl 1 pets), not urs
+		Gear other = new Gear();
+		assertEquals(List.of(), feed(other, screen("Pets", "2026-11-22"), NOW));
+		assertTrue(other.pageItems(Gear.PETS, NOW).isEmpty());
+	}
+
+	// all 6 bag pages, log 11-22. glossy, haste, titanium relic, relic of power w/ perfect gems
+	@Test
+	void accessoryBag() {
+		Gear gear = new Gear();
+		feed(gear, screen("(1/6) Accessory Bag", "2026-11-22"), NOW);
+		// one page: what it shows only
+		assertEquals(State.NOT_SEEN, answer(gear, "magic_8_ball", Place.SHAFT).state());
+		for (int p = 2; p <= 6; p++) feed(gear, screen("(" + p + "/6) Accessory Bag", "2026-11-22"), NOW);
+		assertTrue(gear.whole(Gear.ACCESSORIES, NOW));
+		has(gear, "glossy_mineral_talisman", Place.SHAFT, 1);
+		has(gear, "haste_artifact", Place.SHAFT, 0);
+		has(gear, "titanium_relic", Place.SHAFT, 0);
+		has(gear, "relic_of_power", Place.SHAFT, 0);
+		// AMBER_0: "PERFECT", the string shape on a fixed slot too
+		has(gear, "relic_amber", Place.SHAFT, tierNamed("relic_amber", "Perfect Amber"));
+		has(gear, "relic_jade", Place.SHAFT, tierNamed("relic_jade", "Perfect Jade"));
+		has(gear, "relic_recomb", Place.SHAFT, 0);
+		// whole bag w/o it
+		assertEquals(State.NONE, answer(gear, "magic_8_ball", Place.SHAFT).state());
+		// the search page (plain title) adds what it shows, never makes the bag whole
+		Gear search = new Gear();
+		assertEquals(List.of("accessories.0"), feed(search, screen("Accessory Bag", "2026-11-22"), NOW));
+		has(search, "glossy_mineral_talisman", Place.SHAFT, 0);
+		assertFalse(search.whole(Gear.ACCESSORIES, NOW));
+	}
+
+	// hotm, log 12-01: maxed w/ the omelette's +1, a level of a max, ENABLED, DISABLED, locked
+	@Test
+	void hotmScreen() {
+		Gear gear = new Gear();
+		List<String> changed = feed(gear, screen("Heart of the Mountain", "2026-12-01"), NOW);
+		// 21 perks + the tree (slice 7)
+		assertEquals(22, changed.size(), changed.toString());
+		assertTrue(changed.contains("hotm.Warm Heart"));
+		assertTrue(changed.contains("trees.crystaline"));
+		assertEquals("{\"level\":50,\"max\":0,\"enabled\":false}", gear.seenJson("hotm.Warm Heart").toString());
+		Gear.Perk crystalline = gear.perk("Crystalline", NOW);
+		assertEquals(51, crystalline.level());
+		assertEquals(0, crystalline.max());
+		assertTrue(crystalline.enabled());
+		Gear.Perk speedy = gear.perk("Speedy Mineman", NOW);
+		assertEquals(42, speedy.level());
+		assertEquals(50, speedy.max());
+		assertTrue(speedy.enabled());
+		// read w/ the omelette held: shown 42, its upgrade part buys 42, so his own is 41
+		assertEquals(42, speedy.next());
+		Gear.Perk warm = gear.perk("Warm Heart", NOW);
+		assertEquals(50, warm.level());
+		assertFalse(warm.enabled());
+		// locked shows "Level 1/50" too
+		Gear.Perk locked = gear.perk("Powder Buff", NOW);
+		assertEquals(0, locked.level());
+		assertEquals(50, locked.max());
+		assertNull(gear.perk("Mining Speed", NOW));
+	}
+
+	// tab Pet widget, log 12-01, kept per place at a block hit
+	@Test
+	void tabPet() {
+		List<String> lines = new ArrayList<>();
+		first("tablist").getAsJsonArray("lines").forEach(l -> lines.add(l.getAsString()));
+		Gear.Pet pet = TEXT.tabPet(lines, NOW);
+		assertEquals("Scatha", pet.name());
+		assertEquals(100, pet.level());
+		assertNull(TEXT.tabPet(List.of("§e§lSkills:", " Mining 60"), NOW));
+		Gear gear = new Gear();
+		assertEquals(List.of("tunnels.pet"), TEXT.blockHit(gear, Place.TUNNELS.key, null, List.of(), pet, NOW));
+		assertEquals("Scatha", gear.activePet("tunnels", NOW).name());
+		assertNull(gear.activePet("shaft", NOW));
+	}
+
+	// worn armour at a hit beats the menu, per place
+	@Test
+	void armourPerPlace() {
+		Gear gear = new Gear();
+		feed(gear, screen("Stats & Equipment", "2026-12-01"), NOW);
+		List<GearText.Slot> none = new ArrayList<>();
+		for (int i = 0; i < 4; i++) none.add(null);
+		TEXT.blockHit(gear, Place.TUNNELS.key, null, none, null, NOW);
+		assertEquals(State.NONE, answer(gear, "divan_helmet", Place.TUNNELS).state());
+		has(gear, "divan_helmet", Place.SHAFT, 0);
+	}
+
+	@Test
+	void marks() {
+		Gear gear = new Gear();
+		assertEquals(State.NOT_SEEN, answer(gear, "cut_loose", Place.SHAFT).state());
+		gear.mark("cut_loose", 2, NOW);
+		has(gear, "cut_loose", Place.SHAFT, 2);
+		gear.mark("frozen_skin", -1, NOW);
+		assertEquals(State.NONE, answer(gear, "frozen_skin", Place.SHAFT).state());
+		// a mark beats what was seen
+		feed(gear, screen("Stats & Equipment", "2026-11-22"), NOW);
+		gear.mark("belt_base", 2, NOW);
+		has(gear, "belt_base", Place.SHAFT, 2);
+		gear.unmark("belt_base");
+		assertEquals(State.NONE, answer(gear, "belt_base", Place.SHAFT).state());
+		// marks dont age
+		assertEquals(State.HAS, Owned.of(UPGRADES, gear).answer("cut_loose", Place.SHAFT, NOW + 400 * DAY).state());
+	}
+
+	// display choice: 30 days, then not seen again
+	@Test
+	void thirtyDays() {
+		Gear gear = new Gear();
+		TEXT.blockHit(gear, Place.SHAFT.key, drill(), List.of(), null, NOW);
+		Owned owned = Owned.of(UPGRADES, gear);
+		assertEquals(State.HAS, owned.answer("drill_lapidary", Place.SHAFT, NOW + 29 * DAY).state());
+		assertEquals(State.NOT_SEEN, owned.answer("drill_lapidary", Place.SHAFT, NOW + 31 * DAY).state());
+	}
+
+	@Test
+	void fileRoundTrip() {
+		Gear gear = new Gear();
+		feed(gear, screen("Stats & Equipment", "2026-12-01"), NOW);
+		feed(gear, screen("(1/3) Pets", "2026-12-10"), NOW);
+		feed(gear, screen("Heart of the Mountain", "2026-12-01"), NOW);
+		TEXT.blockHit(gear, Place.SHAFT.key, drill(), List.of(), new Gear.Pet(NOW, "Glacite Golem", 100), NOW);
+		gear.mark("cut_loose", 3, NOW);
+		JsonObject json = gear.toJson();
+		Gear back = Gear.fromJson(json.toString());
+		assertEquals(json, back.toJson());
+		has(back, "drill_lapidary", Place.SHAFT, 4);
+		has(back, "cut_loose", Place.SHAFT, 3);
+		assertEquals("Glacite Golem", back.activePet("shaft", NOW).name());
+		assertEquals(List.of("version", "slots", "pages", "perks", "active_pet", "marks", "trees"), List.copyOf(json.keySet()));
+		assertEquals("crystaline", back.trees(NOW).shaft());
+	}
+
+	// a newer version's key survives, after ours
+	@Test
+	void unknownKeySurvives() {
+		JsonObject json = new Gear().toJson();
+		JsonObject future = new JsonObject();
+		future.addProperty("x", 1);
+		json.add("future", future);
+		JsonObject back = Gear.fromJson(json.toString()).toJson();
+		assertEquals(future, back.get("future"));
+		assertEquals("future", List.copyOf(back.keySet()).getLast());
+	}
+
+	@Test
+	void missingAndBrokenFile(@TempDir Path dir) throws IOException {
+		Path file = dir.resolve("progression.json");
+		Gear none = new Gear();
+		assertTrue(SmallFile.read(file, Gear::fromJson, none, "owned gear") == none);
+		Files.writeString(file, "{\"slots\": {\"shaft.drill\": {\"at\": 1, \"data\": {}}}");
+		Gear read = SmallFile.read(file, Gear::fromJson, none, "owned gear");
+		assertTrue(read == none);
+		assertFalse(Files.exists(file));
+		try (Stream<Path> files = Files.list(dir)) {
+			assertTrue(files.anyMatch(p -> p.getFileName().toString().matches("progression\\.json\\.\\d+\\.bad")));
+		}
+	}
+
+	@Test
+	void listing() {
+		Gear gear = new Gear();
+		feed(gear, screen("Stats & Equipment", "2026-12-01"), NOW);
+		TEXT.blockHit(gear, Place.SHAFT.key, drill(), List.of(), null, NOW);
+		List<String> lines = GearListing.lines(gear, UPGRADES, NOW);
+		assertTrue(lines.get(1).contains("Glacial Divan's Drill"), lines.get(1));
+		assertTrue(lines.get(2).contains("drill not seen"), lines.get(2));
+		assertNotNull(lines.stream().filter(l -> l.contains("Not seen") && l.contains("Cut Loose")).findFirst().orElse(null));
+	}
+}

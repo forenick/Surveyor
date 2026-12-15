@@ -24,6 +24,8 @@ tab.mineshaft_area     ^Area: Mineshaft$
 tab.mining_area        ^Area: Dwarven Mines$
 # any area, the Checks only ask if the line is there
 tab.area               ^Area: (?<area>.+)$
+# stats widget, an icon char b4 the number (rec 2026-12-02_21-08-45). not the effects line "Cold Resistance IV: 13m"
+tab.stat_cold_resistance  ^ ?Cold Resistance: \p{Co}?(?<value>[\d,]+)$
 
 exit.bye               ^BYE! You got a \+(?<powder>[\d,]+) Glacite Powder bonus for leaving a Mineshaft before you died!$
 exit.warp              ^Warping\.\.\.$
@@ -205,6 +207,55 @@ deployable.item             ^Mining Deployable$
 # scoreboard "12/06/26 m25G", the server. a shaft adds its id after it, no match there
 scoreboard.server           ^\d+/\d+/\d+ (?<server>\S+)$
 
+# owned gear, Docs/progression-design.md s6. screens read, nothing clicked
+# "Stats & Equipment", game logs 11-22, 12-01, 12-10
+gear.equipment_screen       ^Stats & Equipment$
+# "(1/3) Pets". plain "Pets" is another menu (lvl 1 pets, rec 11-22), not urs
+gear.pets_screen            ^\((?<page>\d+)/(?<of>\d+)\) Pets$
+# "(3/6) Accessory Bag". plain "Accessory Bag" = a search (rec 11-22), no page
+gear.bag_screen             ^\((?<page>\d+)/(?<of>\d+)\) Accessory Bag$
+gear.bag_search             ^Accessory Bag$
+gear.hotm_screen            ^Heart of the Mountain$
+# every menu above has it, no Close = contents not in yet
+gear.close                  ^Close$
+# "[Lvl 100] Scatha", "⭐ [Lvl 100] Hermit Crab", "[Lvl 100] Black Cat ✦", tab " [Lvl 100] Glacite Golem"
+gear.pet_name               ^.*?\[Lvl (?<level>\d+)\] (?<name>.+?)(?: ✦)?$
+# tab widget header, the pet is the next line
+gear.tab_pet                ^Pet:$
+# hotm lore line 1: "Level 50" maxed, "Level 11/50". a locked perk shows "Level 1/45" too
+gear.perk_level             ^Level (?<level>[\d,]+)(?:/(?<max>[\d,]+))?$
+gear.perk_enabled           ^ENABLED$
+gear.perk_disabled          ^DISABLED$
+# Core of the Mountain has no ENABLED line
+gear.perk_unlocked          ^UNLOCKED$
+# "=====[ UPGRADE ]=====", the next line is the level it buys: "Level 52/200" (logs 11-30, 12-01)
+gear.perk_upgrade           ^=====\[ UPGRADE \]=====$
+# slot 47, its lore says the tree on screen: "Current: crystaline" (379 menus, 11-21 to 12-07)
+gear.hotm_slot              ^Heart of the Mountain Slot$
+gear.hotm_tree              ^Current: (?<tree>.+)$
+# "(1/3) Loadouts", 392 menus 11-21 to 12-10, only page 1 ever opened. the worn set is in the Stats & Equipment slots, pet at 21
+gear.loadouts_screen        ^\((?<page>\d+)/(?<of>\d+)\) Loadouts$
+# a saved loadouts lore: "Helmet: Jaded Helmet of Divan", "Gloves/Bracelet: None", "Pet: [Lvl 100] Scatha", "HOTM: crystaline"
+gear.loadout_line           ^(?<slot>Helmet|Chestplate|Leggings|Boots|Necklace|Cloak|Belt|Gloves/Bracelet|Pet|HOTM): (?<name>.+)$
+# chat, 159 in the logs. "You equipped spawning!", "You equipped Loadout 9!"
+gear.loadout_equipped       ^You equipped (?<name>.+)!$
+# the arrow, slot 53 (pets, bag, hunting box) or 44 (loadouts)
+gear.next_page              ^Next Page$
+# hotm scrolls, 2 views (tiers 5 to 1 w/ Scroll Up at 8, 10 to 6 w/ Scroll Down at 53, log 2026-12-14_10-09-31)
+# the arrows only say which one to outline
+gear.scroll_up              ^Scroll Up$
+gear.scroll_down            ^Scroll Down$
+# the end on screen goes by its tier row. the arrow is gone mid scroll (log 2026-12-14_10-09-31 t=52389)
+gear.hotm_top               ^Tier 10$
+gear.hotm_bottom            ^Tier 1$
+# 12 pages, Next Page at 53 (log 2026-12-14_10-09-31)
+gear.attributes_screen      ^\((?<page>\d+)/(?<of>\d+)\) Attribute Menu$
+# every attribute has one (517 of 517). shard name = the bazaar id w/o SHARD_, all 7 in upgrades.json agree
+gear.attribute_source       ^Source: (?<shard>.+) Shard \(\w+\)$
+# none = locked or cant be syphoned, level 0 (213 of 517)
+gear.attribute_level        ^Attribute Level: (?<level>\d+)
+# ur own storage, never a profile or the ah. logs: ender chest 271, greater backpack 37
+gear.storage_screen         ^(?:Ender Chest \(\d+/\d+\)|[A-Za-z ]*Backpack \(Slot #\d+\))$
 # trades, vanguard sales (design 0.32 s5). recs 11-21 + 12-10
 # coin + item lines come 1 to 40 ms after the done line, items ignored
 trade.done                  ^Trade completed with (?:\[[^\]]+\] )?(?<name>[A-Za-z0-9_]{1,16})!$

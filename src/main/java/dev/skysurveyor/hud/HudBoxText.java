@@ -547,7 +547,10 @@ public final class HudBoxText {
 		String shown = formatted(value, range, format, v);
 		Long max = v == null ? null : data.max(value, example);
 		// 1,498/2,000, rules + maths use the 1st
-		return max == null ? shown : shown + "/" + HudFormat.format(value.kind(), format, max);
+		if (max == null) return shown;
+		// 9.2M / 16.5M, the price white (mockup progression-v2)
+		if (value == HudValue.GOAL) return shown + HudData.PAINT + "f / " + HudFormat.format(value.kind(), format, max) + HudData.BACK;
+		return shown + "/" + HudFormat.format(value.kind(), format, max);
 	}
 
 	// rates wait for 1 saved shaft + JournalStats.MIN_RATE_MILLIS

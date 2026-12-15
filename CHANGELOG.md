@@ -4,6 +4,32 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.44
+- Progression tab: the mining upgrades you don't have, what each adds / h and when it pays back
+- Stat chips on the Progression tab: what 1 point adds / h, cheapest points first
+- Right-click an upgrade to mark it as owned
+- Upgrade prices setting: Insta-buy or Buy order
+- Set an upgrade as your goal: coins made since, Saved already and time left over the list
+- Goal, Goal left and Goal time left HUD values
+- Goal reached title with its own sound
+- Progression values use your own Cold, tunnel gems and boost time once tracked
+- Consumables on the Progression tab: Pristine Potato, Filet O' Fortune and Cold Resistance potion by coins / h after their cost
+- Powder fold on the Progression tab: HOTM perks by what the next level adds / h per 1M powder
+- Menu buttons on the Progression tab open the menus it reads, yellow when there is something left to read
+- Loadouts menu counts for your gear, kept per loadout for shafts and tunnels
+- Attribute Menu counts for your mining attributes
+- Drills in your inventory, Ender Chest and backpacks count
+- Heart of the Mountain counts as read once you scrolled to the top
+- Freezing Spread counts on the Progression tab: Cold Resistance is worth more when it reaches the next full step
+- Cold Resistance in shafts is read from the tab list Stats widget
+- Buy order on the Progression tab: what to buy next, each buy valued on top of the ones before it
+- Upgrades that only reach a step together show as one row
+- Upgrades that pay back in more than 1,000 hours are under Not worth it
+- Fixed the Progression tab offering a 2nd Glacial drill when your drill has Glacial already
+- Lustrous on a drill with Glacial shows what the swap adds or loses
+- Sunny Side Goblin Omelette only shows once you have a 2nd drill
+- Upgrade data on the Progression tab updates without a mod update
+
 ### 0.30.0-alpha.43
 - Pristine Potato and Filet O' Fortune cost Brynmor's price, also for Ironman
 - Metal tier Plate: mined Umber and Tungsten count as plates

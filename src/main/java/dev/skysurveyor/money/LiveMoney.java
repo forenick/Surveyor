@@ -18,6 +18,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 import com.google.gson.JsonObject;
 
@@ -124,10 +125,11 @@ public final class LiveMoney {
 	}
 
 	// after config.start, its file loads on this io thread
-	public void start(Path folder, String version) {
+	public void start(Path folder, String version, Supplier<Set<String>> skinIds) {
 		feed = new PriceFeed(folder, version);
 		feed.onStatus(text -> priceStatus.accept(text));
 		run(() -> {
+			feed.skinIds(skinIds.get());
 			config.reloadIfChanged();
 			feed.loadCache();
 			ItemNames.use(itemNames());
@@ -346,6 +348,21 @@ public final class LiveMoney {
 		Map<String, String> out = new HashMap<>(feed == null ? Map.of() : feed.names());
 		out.putAll(SkyblockItems.defaults().ids());
 		return out;
+	}
+
+	// id -> rarity, empty till the item list is in
+	public Map<String, String> tiers() {
+		return feed == null ? Map.of() : feed.tiers();
+	}
+
+	// id -> item_model from hypixels list
+	public Map<String, String> models() {
+		return feed == null ? Map.of() : feed.models();
+	}
+
+	// id -> head texture value + signature
+	public Map<String, List<String>> skins() {
+		return feed == null ? Map.of() : feed.skins();
 	}
 
 	public ItemIds ids() {

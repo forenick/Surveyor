@@ -27,8 +27,8 @@ public final class GuideRun {
 			long millis, long patchStart) {
 	}
 
-	// learned = before key loot, numbers after. guide null = no prices
-	public record Result(Learner.Input input, YourNumbers learned, YourNumbers numbers, ShaftModel.Guide guide) {
+	// learned = before key loot, numbers after. guide null = no prices. tunnel = for the progression tab
+	public record Result(Learner.Input input, YourNumbers learned, YourNumbers numbers, ShaftModel.Guide guide, TunnelNumbers tunnel) {
 	}
 
 	// rules null = no prices yet
@@ -39,6 +39,6 @@ public final class GuideRun {
 				TextPatterns.defaults(), setup.fiesta(), rules == null ? null : rules.sell(ShaftValue.Part.GLOSSY, GLOSSY), entries, setup.minedShafts(), setup.spawnGem());
 		YourNumbers learned = Learner.learn(input, GameData.defaults());
 		YourNumbers numbers = rules == null ? learned : LiveGuide.withKeyLoot(learned, rules, setup.keyLoot());
-		return new Result(input, learned, numbers, LiveGuide.run(numbers, rules));
+		return new Result(input, learned, numbers, LiveGuide.run(numbers, rules), TunnelNumbers.of(input, GameData.defaults()));
 	}
 }

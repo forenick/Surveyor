@@ -40,6 +40,7 @@ import dev.skysurveyor.money.DropList;
 import dev.skysurveyor.money.RareDrops;
 import dev.skysurveyor.money.SessionMoney;
 import dev.skysurveyor.money.Worth;
+import dev.skysurveyor.progression.Goal;
 import dev.skysurveyor.skills.SkillLevels;
 import dev.skysurveyor.util.Format;
 
@@ -604,6 +605,15 @@ public final class HudData {
 		return put(HudValue.PITY, pity.now());
 	}
 
+	// progression goal. null = none or no price yet
+	public HudData goal(Goal.Status status) {
+		if (status == null || status.price() == null) return this;
+		maxes.put(HudValue.GOAL, Math.round(status.price()));
+		put(HudValue.GOAL, status.have());
+		put(HudValue.GOAL_LEFT, status.left());
+		return put(HudValue.GOAL_TIME, status.timeLeftMillis());
+	}
+
 	// the examples max when the number is the example
 	public Long max(HudValue value, boolean example) {
 		if (values.get(key(value, null, null)) != null) return maxes.get(value);
@@ -770,6 +780,9 @@ public final class HudData {
 				.put(HudValue.OUTSIDE_COINS, 4_210_000.0)
 				.put(HudValue.OUTSIDE_COINS, Range.PER_HOUR, 13_300_000.0)
 				.put(HudValue.OUTSIDE_COINS, Range.ALL_TIME, 96_400_000.0)
+				// mockup progression-v2 scene 5
+				.goal(new Goal.Status(new Goal("divan_topaz", 0, 0, 0, false), 16_500_000.0,
+						9_200_000, 19_200_000.0))
 				.drops(List.of(Range.SESSION, Range.ALL_TIME), exampleDrops(List.of(gem("Jasper", 931, 42.7), item("Glossy Gemstone", 13, 18.8), gem("Jade", 378, 11.1),
 						item("Refined Mineral", 35, 3.4), gem("Amber", 83, 2.6), item("Suspicious Scrap", 18, 2.5), gem("Aquamarine", 57, 1.9),
 						gem("Citrine", 52, 1.7), gem("Sapphire", 47, 1.7), gem("Peridot", 26, 0.9), item("Enchanted Umber", 18, 0.6),
