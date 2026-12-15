@@ -1527,7 +1527,7 @@ final class GuidePanel {
 				lines.add("§8" + switch (id) {
 					case CAMPFIRE -> "From your freeze time";
 					case KEY_LOOT -> Surveyor.SETTINGS.get().calculator().keyLoot() == KeyLoot.PRISTINE_ONLY ? "Pristine only (Settings, Journal)"
-							: "The wiki's common drops at your prices";
+							: "The wiki's loot table at your prices";
 					default -> "From your ticks on the gems you mined";
 				});
 				if (id == NumberId.KEY_LOOT && num.tracked() != null) {
