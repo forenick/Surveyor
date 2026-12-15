@@ -12,7 +12,11 @@ repositories {
 	maven { url = "https://maven.wispforest.io/releases/" }
 	maven { url = "https://maven.terraformersmc.com/releases/" }
 	// owo 26.3 from the community port (owo-lib PR 500, Froggy-Lord/owo-lib@e0ef634c), no official one yet
-	maven { url = file('libs/maven') }
+	// only here, or a busy maven central (429) fails the build
+	exclusiveContent {
+		forRepository { maven { url = file('libs/maven') } }
+		filter { includeModule('io.wispforest', 'owo-lib-26.3') }
+	}
 }
 
 dependencies {
