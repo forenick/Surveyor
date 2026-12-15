@@ -8,6 +8,7 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Function;
 
 import com.google.gson.JsonObject;
@@ -18,6 +19,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
 
 import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.ability.AbilityTimer;
 import dev.skysurveyor.calc.FiestaText;
 import dev.skysurveyor.calc.GuideRun;
 import dev.skysurveyor.calc.LiveGuide;
@@ -36,6 +38,9 @@ import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.PriceBook;
+import dev.skysurveyor.progression.ProgressionList;
+import dev.skysurveyor.progression.ProgressionRows;
+import dev.skysurveyor.progression.Upgrades;
 import dev.skysurveyor.recorder.NameMask;
 import dev.skysurveyor.recorder.RecordingFiles;
 import dev.skysurveyor.report.ReportText.Part;
@@ -150,6 +155,11 @@ public final class LiveReport {
 		sections.add(new Section("Marks", marks(session)));
 		sections.add(new Section("Calculator, as shown",
 				CalcView.lines(Surveyor.GUIDE.cachedNumbers(), Surveyor.GUIDE.cachedGuide(), settings.calculator())));
+		ProgressionView.Inputs progressionIn = progressionInputs();
+		ProgressionRows rows = Surveyor.PROGRESSION_ROWS;
+		ProgressionList.Result progression = rows.state() == ProgressionRows.State.READY ? rows.result() : null;
+		sections.add(new Section("Progression, as shown", ProgressionView.lines(rows.state().name(), progression, progressionIn)));
+		parts.add(new Part("progression", scrub.json(ReportParts.GSON.toJson(ProgressionView.part(progression, progressionIn)))));
 		sections.add(new Section("HUD, as shown", hud(client)));
 		sections.add(ReportOptions.maybe(options.gear(), "Gear", options.gear() ? gear(client, zone) : List.of()));
 		List<String> changed = DebugInfo.changedSettings(LiveSettings.toJson(settings), LiveSettings.toJson(Settings.DEFAULTS));
@@ -176,6 +186,12 @@ public final class LiveReport {
 		sections.forEach(sec -> scrub.learn(sec.lines()));
 		return new Gathered(id, options, scrub(scrub, head), sections.stream().map(sec -> scrub(scrub, sec)).toList(), parts, others, scrub, session == null ? null : session.start(),
 				session == null ? null : session.end(), calc);
+	}
+
+	private static ProgressionView.Inputs progressionInputs() {
+		AbilityTimer.View ability = Surveyor.ABILITY.view();
+		return new ProgressionView.Inputs(Upgrades.current().built(), ability == null ? null : ability.ability(), Set.copyOf(Surveyor.EFFECTS.running()),
+				Surveyor.PROGRESSION.goal(), System.currentTimeMillis());
 	}
 
 	private static <T> List<T> first(List<T> list, int count) {

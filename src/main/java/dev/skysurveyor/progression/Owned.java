@@ -39,8 +39,17 @@ public final class Owned {
 	}
 
 	// from = where it was seen ("shaft.drill", "accessories", "mark"), null on not seen. at = when, -1 = never
-	public record Answer(State state, Have have, boolean recombed, String from, long at) {
+	// partly = not every page was read, a better one may be on the rest
+	public record Answer(State state, Have have, boolean recombed, String from, long at, boolean partly) {
 		public static final Answer NOT_SEEN = new Answer(State.NOT_SEEN, Have.NONE, false, null, -1);
+
+		public Answer(State state, Have have, boolean recombed, String from, long at) {
+			this(state, have, recombed, from, at, false);
+		}
+
+		Answer asPartly() {
+			return new Answer(state, have, recombed, from, at, true);
+		}
 
 		static Answer none(String from, long at) {
 			return new Answer(State.NONE, Have.NONE, false, from, at);
@@ -76,11 +85,16 @@ public final class Owned {
 	}
 
 	private Answer first(Upgrade u, Place place, long now) {
+		Answer none = null;
 		for (Source s : sources) {
 			Answer a = s.answer(u, place, now);
-			if (a != null && a.state() != State.NOT_SEEN) return a;
+			if (a == null || a.state() == State.NOT_SEEN) continue;
+			// "i dont have this", then a menu showed it: bought since
+			if (none != null) return a.state() == State.HAS && a.at() > none.at() ? a : none;
+			if (!"mark".equals(a.from()) || a.state() != State.NONE) return a;
+			none = a;
 		}
-		return Answer.NOT_SEEN;
+		return none != null ? none : Answer.NOT_SEEN;
 	}
 
 	// one module slot for both omelettes: a mark on the one says whats in the slot for the other too,
@@ -138,7 +152,13 @@ public final class Owned {
 	}
 
 	public static Source seen(Gear gear) {
-		return (u, place, now) -> new Rules(gear, place, now).answer(u);
+		return (u, place, now) -> {
+			Answer a = new Rules(gear, place, now).answer(u);
+			if (a == null || a.state() != State.HAS || a.have().tier() >= u.tiers().size() - 1) return a;
+			// a held item: its pet was seen
+			String menu = u.on().pet() != null && u.on().pet().held() == null && u.tiers().getFirst().held() == null ? Gear.PETS : u.on().item() && "accessory".equals(u.on().slot()) ? Gear.ACCESSORIES : null;
+			return menu == null || gear.whole(menu, now) ? a : a.asPartly();
+		};
 	}
 
 	// whats where it goes. MISSING = the item it goes on isnt there (a gem w/o the helmet)
@@ -206,8 +226,11 @@ public final class Owned {
 			List<String> ids = ids(u);
 			Answer best = null;
 			for (Found f : pool) {
-				if (f.item() == null || !ids.contains(f.item().id())) continue;
-				Answer a = rule(u, f);
+				if (f.item() == null) continue;
+				Map<String, Double> other = u.others().get(f.item().id());
+				if (other == null && !ids.contains(f.item().id())) continue;
+				// a heat helmet where divans goes: its own stats come off
+				Answer a = other != null ? has(-1, -1, true, other, false, f) : rule(u, f);
 				if (better(a, best)) best = a;
 			}
 			if (best != null) return best;
@@ -227,7 +250,7 @@ public final class Owned {
 			boolean bag = "accessory".equals(on.slot());
 			boolean any = false;
 			for (Found f : pool) {
-				if (f.item() == null) continue;
+				if (f.item() == null || u.others().containsKey(f.item().id())) continue;
 				if (!ids.contains(f.item().id())) {
 					// another necklace there, stats unknown. the bag holds everything else too
 					if (on.item() && !bag) return new Checked(Base.UNKNOWN, f.item());
@@ -390,7 +413,7 @@ public final class Owned {
 			On on = u.on();
 			JsonObject data = f.item().data();
 			boolean recombed = number(data, "rarity_upgrades") > 0;
-			int rarity = on.rarity().containsKey(f.item().id()) ? on.rarity().get(f.item().id()) + (recombed ? 1 : 0) : -1;
+			int rarity = on.rarity().containsKey(f.item().id()) ? on.rarity().get(f.item().id()) + (recombed ? 1 : 0) : recombed ? 1 : -1;
 			if (on.item()) return item(u, f, recombed, rarity);
 			if (on.level() != null) {
 				double n = number(data, on.level());
@@ -493,20 +516,39 @@ public final class Owned {
 				JsonObject info = f.item().data().getAsJsonObject("petInfo");
 				if (!want.type().equals(text(info, "type"))) continue;
 				int tier = -1;
+				Map<String, Double> grown = null;
+				boolean levelKnown = true;
 				for (int i = 0; i < u.tiers().size(); i++) {
 					Tier t = u.tiers().get(i);
 					if (t.held() != null) {
 						if (t.held().equals(text(info, "heldItem"))) tier = i;
-					} else if (atLeast(text(info, "tier"), want.tier()) && (t.level() == null || !info.has("level")
-							|| info.get("level").getAsInt() >= t.level())) {
+					} else if (atLeast(text(info, "tier"), t.rarity() != null ? t.rarity() : want.tier())) {
 						tier = i;
+						// pet stats go up evenly per level (petnums.json), so a lvl 60 has 60%
+						levelKnown = info.has("level");
+						int level = levelKnown ? info.get("level").getAsInt() : 100;
+						grown = t.level() == null || level >= t.level() ? null : part(t.stats(), (double) level / t.level());
 					}
 				}
-				Answer a = has(tier, -1, true, null, false, f);
-				if (better(a, best)) best = a;
+				Answer a = has(tier, -1, true, grown, false, f);
+				if (!levelKnown) a = a.asPartly();
+				// the pet thats worth the most now: an epic 100 over a legendary 20
+				if (want.held() != null || best == null ? better(a, best) : worth(u, a) > worth(u, best)) best = a;
 			}
 			if (best != null) return best;
 			return gear.whole(Gear.PETS, now) ? Answer.none(Gear.PETS, now) : null;
+		}
+
+		private static Map<String, Double> part(Map<String, Double> stats, double share) {
+			Map<String, Double> out = new LinkedHashMap<>();
+			stats.forEach((key, x) -> out.put(key, x * share));
+			return out;
+		}
+
+		private static double worth(Upgrade u, Answer a) {
+			// a pet item row: the better item
+			if (a.have().tier() < 0 || u.tiers().getFirst().held() != null) return a.have().tier();
+			return a.have().statsOf(u).values().stream().mapToDouble(x -> x).sum() + a.have().tier() * 1e-3;
 		}
 
 		private static boolean atLeast(String tier, String need) {

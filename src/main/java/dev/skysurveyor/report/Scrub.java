@@ -1,7 +1,10 @@
 package dev.skysurveyor.report;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -66,6 +69,13 @@ public final class Scrub {
 			return plain(GSON.toJson(object));
 		}
 		return line(json);
+	}
+
+	// uuids as numbers, not [uuid]: keys w/ one stay apart, two drills stay two
+	public String numbered(String json) {
+		Map<String, String> ids = new LinkedHashMap<>();
+		String out = UUID.matcher(json).replaceAll(m -> ids.computeIfAbsent(m.group().toLowerCase(Locale.ROOT), id -> "item-" + (ids.size() + 1)));
+		return json(out);
 	}
 
 	// config.json: own .ogg names are the players own words

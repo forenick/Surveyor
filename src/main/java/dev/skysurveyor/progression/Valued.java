@@ -201,7 +201,7 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 	}
 
 	// null = cant be bought or a part has no price. steps: every tier from urs up, else the cheaper of buy and forge
-	// a forge part u have (the step below) is free. what u replace isnt sold back, but a swapped pet item is (design s7)
+	// a forge part u have (the step below) is free. what u replace isnt sold back, but a swapped pet or pet item is (design s7)
 	public static Double price(Upgrade upgrade, int tier, Have have, Map<String, Double> prices) {
 		Double total;
 		if (upgrade.steps()) {
@@ -232,12 +232,18 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 		return total;
 	}
 
-	// swapping a pet item gives the old one back (upgrades.json). lowest bin, no ah tax. null = nothing sold
+	// a pet or pet item u swap out is still yours to sell. lowest bin, no ah tax. null = nothing sold
 	public static Double soldBack(Upgrade upgrade, int tier, Have have, Map<String, Double> prices) {
 		if (upgrade.steps() || have.tier() < 0 || have.tier() >= tier || have.stats() != null) return null;
-		String held = upgrade.tiers().get(have.tier()).held();
-		if (held == null || held.equals(upgrade.tiers().get(tier).held())) return null;
-		return prices.get(held);
+		String sold = sold(upgrade, have.tier());
+		return sold == null || sold.equals(sold(upgrade, tier)) ? null : prices.get(sold);
+	}
+
+	// the price key of what goes, null = not a pet row
+	static String sold(Upgrade upgrade, int tier) {
+		Upgrades.Tier t = upgrade.tiers().get(tier);
+		if (t.held() != null) return t.held();
+		return t.rarity() == null || t.buy().isEmpty() ? null : t.buy().getFirst().key();
 	}
 
 	// null = a part has no price, or no parts

@@ -6,10 +6,12 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -183,7 +185,7 @@ class OwnedTest {
 		// recombobulated
 		has(gear, "pendant_recomb", Place.SHAFT, 0);
 		assertTrue(answer(gear, "pendant_blazing", Place.SHAFT).recombed());
-		has(gear, "divan_helmet", Place.SHAFT, 0);
+		has(gear, "divan_helmet", Place.SHAFT, 3);
 		has(gear, "divan_helmet_jaded", Place.SHAFT, 0);
 		has(gear, "divan_boots_jade_1", Place.TUNNELS, 4);
 		assertTrue(answer(gear, "divan_helmet_amber_0", Place.SHAFT).have().unlocked());
@@ -220,8 +222,70 @@ class OwnedTest {
 		assertEquals(Map.of("mining_fortune", 15.0, "mining_speed", 30.0), cloak.have().stats());
 		assertEquals(State.NONE, answer(gear, "belt_base", Place.SHAFT).state());
 		has(gear, "handwarmers_base", Place.SHAFT, 2);
-		// epic scatha: has the pet + its claw, but not the legendary one
+		// epic scatha w/ its claw: the epic rung, its own stats. the pets menu wasnt read, so there may be a better one
 		has(gear, "scatha_pet_item", Place.SHAFT, 0);
+		has(gear, "scatha_pet", Place.SHAFT, 2);
+		assertTrue(answer(gear, "scatha_pet", Place.SHAFT).partly());
+	}
+
+	private static Gear petsMenu(String... pets) {
+		List<GearText.Slot> slots = new ArrayList<>();
+		for (String p : pets) {
+			JsonObject c = new JsonObject();
+			c.addProperty("id", "PET");
+			c.add("petInfo", JsonParser.parseString(p));
+			slots.add(new GearText.Slot(slots.size() + 10, "pet", List.of(), c));
+		}
+		Gear gear = new Gear();
+		Map<Integer, Gear.Page> page = new LinkedHashMap<>();
+		JsonArray items = new JsonArray();
+		for (GearText.Slot s : slots) {
+			JsonObject o = new JsonObject();
+			o.addProperty("name", s.name());
+			o.add("data", s.custom());
+			items.add(o);
+		}
+		JsonObject one = new JsonObject();
+		one.addProperty("at", NOW);
+		one.addProperty("of", 1);
+		one.add("items", items);
+		JsonObject menu = new JsonObject();
+		menu.add("1", one);
+		JsonObject all = new JsonObject();
+		all.add(Gear.PETS, menu);
+		JsonObject root = new Gear().toJson();
+		root.add("pages", all);
+		return Gear.fromJson(root.toString());
+	}
+
+	// made up pets. a lvl 60 has 60% (petnums.json, linear)
+	@Test
+	void aPetCountsAtItsRarityAndLevel() {
+		Upgrades.Upgrade scatha = UPGRADES.get("scatha_pet");
+		Answer epic = answer(petsMenu("{type:'SCATHA',tier:'EPIC',level:100}"), "scatha_pet", Place.SHAFT);
+		assertEquals(2, epic.have().tier());
+		assertNull(epic.have().stats());
+		assertFalse(epic.partly());
+		Map<String, Double> up = Valued.step(epic.have().statsOf(scatha), scatha.stats(3, -1));
+		assertEquals(Map.of("tunnel:gemstone_fortune", 25.0), up, "epic to legendary is only the infusion");
+		Answer low = answer(petsMenu("{type:'SCATHA',tier:'LEGENDARY',level:60}"), "scatha_pet", Place.SHAFT);
+		assertEquals(3, low.have().tier());
+		assertEquals(75, low.have().stats().get("tunnel:mining_fortune"), 1e-9);
+		// the one worth more now
+		Answer two = answer(petsMenu("{type:'SCATHA',tier:'LEGENDARY',level:20}", "{type:'SCATHA',tier:'EPIC',level:100}"), "scatha_pet", Place.SHAFT);
+		assertEquals(2, two.have().tier());
+		// level not read: not sure
+		assertTrue(answer(petsMenu("{type:'SCATHA',tier:'EPIC'}"), "scatha_pet", Place.SHAFT).partly());
+		assertEquals(State.NONE, answer(petsMenu("{type:'BAL',tier:'EPIC',level:100}"), "scatha_pet", Place.SHAFT).state());
+	}
+
+	// "i dont have this", then a later read shows it
+	@Test
+	void aLaterReadBeatsDontHave() {
+		Gear gear = petsMenu("{type:'SCATHA',tier:'EPIC',level:100}");
+		gear.mark("scatha_pet", -1, NOW - 1000);
+		has(gear, "scatha_pet", Place.SHAFT, 2);
+		gear.mark("scatha_pet", -1, NOW + 1000);
 		assertEquals(State.NONE, answer(gear, "scatha_pet", Place.SHAFT).state());
 	}
 
@@ -381,7 +445,7 @@ class OwnedTest {
 	void petsPage() {
 		Gear gear = new Gear();
 		assertEquals(List.of("pets.1"), feed(gear, screen("(1/3) Pets", "2026-12-10"), NOW));
-		has(gear, "scatha_pet", Place.SHAFT, 0);
+		has(gear, "scatha_pet", Place.SHAFT, 3);
 		has(gear, "scatha_pet_item", Place.SHAFT, tierNamed("scatha_pet_item", "Hephaestus Relic on Scatha"));
 		has(gear, "mammoth_pet", Place.SHAFT, 0);
 		has(gear, "glacite_golem_claw", Place.SHAFT, 0);
@@ -405,8 +469,8 @@ class OwnedTest {
 		for (int p = 2; p <= 6; p++) feed(gear, screen("(" + p + "/6) Accessory Bag", "2026-11-22"), NOW);
 		assertTrue(gear.whole(Gear.ACCESSORIES, NOW));
 		has(gear, "glossy_mineral_talisman", Place.SHAFT, 1);
-		has(gear, "haste_artifact", Place.SHAFT, 0);
-		has(gear, "titanium_relic", Place.SHAFT, 0);
+		has(gear, "haste_artifact", Place.SHAFT, 1);
+		has(gear, "titanium_relic", Place.SHAFT, 3);
 		has(gear, "relic_of_power", Place.SHAFT, 0);
 		// AMBER_0: "PERFECT", the string shape on a fixed slot too
 		has(gear, "relic_amber", Place.SHAFT, tierNamed("relic_amber", "Perfect Amber"));
@@ -480,7 +544,7 @@ class OwnedTest {
 		for (int i = 0; i < 4; i++) none.add(null);
 		TEXT.blockHit(gear, Place.TUNNELS.key, null, none, null, NOW);
 		assertEquals(State.NONE, answer(gear, "divan_helmet", Place.TUNNELS).state());
-		has(gear, "divan_helmet", Place.SHAFT, 0);
+		has(gear, "divan_helmet", Place.SHAFT, 3);
 	}
 
 	@Test
@@ -530,7 +594,7 @@ class OwnedTest {
 		has(back, "drill_lapidary", Place.SHAFT, 4);
 		has(back, "cut_loose", Place.SHAFT, 3);
 		assertEquals("Glacite Golem", back.activePet("shaft", NOW).name());
-		assertEquals(List.of("version", "slots", "pages", "perks", "active_pet", "marks", "trees"), List.copyOf(json.keySet()));
+		assertEquals(List.of("version", "slots", "pages", "perks", "active_pet", "marks", "trees", "tiers"), List.copyOf(json.keySet()));
 		assertEquals("crystaline", back.trees(NOW).shaft());
 	}
 

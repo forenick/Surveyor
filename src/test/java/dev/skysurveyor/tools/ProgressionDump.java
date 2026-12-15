@@ -27,6 +27,7 @@ import dev.skysurveyor.money.PriceBook;
 import dev.skysurveyor.money.PriceRules;
 import dev.skysurveyor.money.Valuation;
 import dev.skysurveyor.progression.Gear;
+import dev.skysurveyor.progression.Goal;
 import dev.skysurveyor.progression.ProgressionList;
 import dev.skysurveyor.progression.ProgressionRows;
 import dev.skysurveyor.progression.Valued;
@@ -65,7 +66,21 @@ public final class ProgressionDump {
 		return dump(dir, Map.of());
 	}
 
-	public static String dump(Path dir, Map<String, Integer> marks) throws IOException {
+	// what the tab read that isnt in a file. now null = the files newest time
+	record Live(String ability, Set<String> running, Goal goal, Long now) {
+		static final Live NONE = new Live(null, Set.of(), null, null);
+	}
+
+	private record Built(CalculatorSettings calc, GuideRun.Result run, dev.skysurveyor.calc.TunnelNumbers tunnel, ProgressionRows.Snapshot snapshot,
+			List<dev.skysurveyor.money.ConsumableUse> uses) {
+	}
+
+	// a players folder through our build, for the report reader
+	static ProgressionList.Result result(Path dir, Live live) throws IOException {
+		return ProgressionRows.build(read(dir, Map.of(), live).snapshot());
+	}
+
+	private static Built read(Path dir, Map<String, Integer> marks, Live live) throws IOException {
 		Settings settings = LiveSettings.fromJson(json(dir.resolve("config.json")));
 		PriceBook book = PriceBook.fromJson(json(dir.resolve("prices.json")));
 		JsonObject items = Files.exists(dir.resolve("items.json")) ? json(dir.resolve("items.json")) : new JsonObject();
@@ -79,7 +94,7 @@ public final class ProgressionDump {
 		List<BreakEntry> breaks = lines(dir.resolve("breaks.jsonl"), BreakEntry.class);
 		CalculatorSettings calc = settings.calculator();
 		// the files own newest time, so "last 7 days" means the same on any day
-		long now = Math.max(book.bazaarAt(), entries.isEmpty() ? 0 : entries.getLast().enteredAt());
+		long now = live.now() != null ? live.now() : Math.max(book.bazaarAt(), entries.isEmpty() ? 0 : entries.getLast().enteredAt());
 		Patches.Patch patch = Patches.defaults().newest();
 		GuideRun.Setup setup = new GuideRun.Setup(calc.typed(), calc.keyLoot(), calc.range(), calc.minedShafts().count(), calc.spawnGem(), null, now,
 				patch == null ? 0 : patch.startMillis());
@@ -94,8 +109,17 @@ public final class ProgressionDump {
 		marks.forEach((id, tier) -> gear.mark(id, tier, now));
 		Map<String, String> names = new HashMap<>(fetched);
 		names.putAll(SkyblockItems.defaults().ids());
-		ProgressionRows.Snapshot s = ProgressionRows.snapshot(gear, run.numbers(), tunnel, null, ProgressionRows.gemPrices(rules),
-				settings.money().upgradePrices(), null, Set.of(), book, names, tiers, uses, now);
+		ProgressionRows.Snapshot s = ProgressionRows.snapshot(gear, run.numbers(), tunnel, live.ability(), ProgressionRows.gemPrices(rules),
+				settings.money().upgradePrices(), live.goal(), live.running(), book, names, tiers, uses, now);
+		return new Built(calc, run, tunnel, s, uses);
+	}
+
+	public static String dump(Path dir, Map<String, Integer> marks) throws IOException {
+		Built b = read(dir, marks, Live.NONE);
+		CalculatorSettings calc = b.calc();
+		GuideRun.Result run = b.run();
+		dev.skysurveyor.calc.TunnelNumbers tunnel = b.tunnel();
+		ProgressionRows.Snapshot s = b.snapshot();
 		StringBuilder out = new StringBuilder();
 		// the calculator these gains are counted from
 		for (String line : dev.skysurveyor.report.CalcView.lines(run.numbers(), run.guide(), calc)) out.append("calc  ").append(line).append('\n');
@@ -104,7 +128,7 @@ public final class ProgressionDump {
 		out.append("rules  totals ").append(steps.totals()).append(" levels ").append(steps.levels()).append(" guessed ").append(steps.guessed()).append("\n\n");
 		ProgressionList.Result built = ProgressionRows.build(s);
 		// part of the measured shafts each consumable was on, none = no shaft knows
-		out.insert(out.length() - 1, "used  " + new java.util.TreeMap<>(ProgressionRows.shares(s.all(), tunnel, uses)) + "\n");
+		out.insert(out.length() - 1, "used  " + new java.util.TreeMap<>(ProgressionRows.shares(s.all(), tunnel, b.uses())) + "\n");
 		return out + text(built);
 	}
 

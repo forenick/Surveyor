@@ -48,6 +48,23 @@ class ReportZipTest {
 				"\tat dev.skysurveyor.hud.LiveHud.onTick(LiveHud.java:300)", "\tat net.minecraft.client.Minecraft.tick(Minecraft.java:1)"), lines);
 	}
 
+	// two drills by uuid have to stay two, the uuids themselves stay home
+	@Test
+	void gearKeepsItemsApart(@TempDir Path game) throws IOException {
+		Path data = game.resolve("skysurveyor");
+		Files.createDirectories(data);
+		String a = "11111111-2222-3333-4444-555555555555";
+		String b = "aaaaaaaa-2222-3333-4444-555555555555";
+		Files.writeString(data.resolve("progression.json"), "{\"slots\":{\"drill.inventory." + a + "\":{\"uuid\":\"" + a + "\"},\"drill.inventory." + b
+				+ "\":{\"uuid\":\"" + b + "\"}}}");
+		Files.writeString(data.resolve("consumables.jsonl"), "{\"at\":1}\n");
+		Files.writeString(data.resolve("sales.jsonl"), "{\"at\":2}\n");
+		Files.writeString(data.resolve("xp.jsonl"), "{\"at\":3}\n");
+		Map<String, String> files = read(ReportZip.write(data, game, "r", "text", null, new Scrub(NameMask.defaults()), List.of(), null));
+		assertEquals("{\"slots\":{\"drill.inventory.item-1\":{\"uuid\":\"item-1\"},\"drill.inventory.item-2\":{\"uuid\":\"item-2\"}}}", files.get("progression.json"));
+		assertTrue(files.keySet().containsAll(List.of("consumables.jsonl", "sales.jsonl", "xp.jsonl")));
+	}
+
 	@Test
 	void longStacksAreCut() {
 		StringBuilder log = new StringBuilder("[10:52:00] [Render thread/ERROR]: Error in x, carrying on\n");

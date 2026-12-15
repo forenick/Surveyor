@@ -391,15 +391,26 @@ class ProgressionTest {
 		// upgrades_build.py on 12-12, w/ kokito's 5 included pages: 105 in, 32 left out
 		// slice 6: the 2 century cakes in (never used up), 3 consumables in their own list, god potion + mason jar left out
 		// rework 12-14: freezing spread in, its step rule in rules. the 2nd drill the other way round (lustrous_drill)
-		assertEquals(109, UPGRADES.list().size());
+		// 12-15: the golem pet in
+		assertEquals(110, UPGRADES.list().size());
 		assertEquals("lustrous", UPGRADES.get("glacial_drill").on().main());
 		assertEquals("glacial", UPGRADES.get("lustrous_drill").on().main());
 		assertEquals("lustrous", UPGRADES.get("lustrous_drill").on().without());
 		assertEquals(List.of("glacial_drill"), UPGRADES.get("drill_sunny_lustrous").requires());
-		assertEquals(26, UPGRADES.leftOut().size());
+		assertEquals(25, UPGRADES.leftOut().size());
 		assertEquals(1, UPGRADES.rules().size());
 		assertEquals(3, UPGRADES.uses().size());
-		assertNull(UPGRADES.get("glacite_golem_pet"), "no golem row (design s13)");
+		for (Upgrade u : UPGRADES.list()) {
+			for (String id : u.requires()) assertNotNull(UPGRADES.get(id), u.id() + " needs " + id);
+			for (Upgrades.Tier t : u.tiers()) {
+				t.comesWith().forEach((id, tier) -> assertTrue(tier < UPGRADES.get(id).tiers().size(), id));
+				// whats in its stats is in the forge price too
+				if (t.forge().isEmpty() || t.comesWith().isEmpty()) continue;
+				List<String> forge = t.forge().stream().map(Upgrades.Part::id).toList();
+				t.comesWith().forEach((id, tier) -> assertTrue(forge.contains(UPGRADES.get(id).tiers().get(tier).buy().getFirst().id()), u.id() + " w/o " + id));
+			}
+		}
+		assertTrue(UPGRADES.get("relic_of_power").tiers().getFirst().buy().isEmpty(), "not for sale, its gems alone arent a relic");
 		assertNotNull(UPGRADES.get("buff_corpse_cake"));
 		assertTrue(UPGRADES.leftOut().stream().anyMatch(l -> l.id().equals("buff_god_potion")));
 		assertEquals("TOPAZ_0", UPGRADES.get("divan_helmet_topaz").on().gem().slot());

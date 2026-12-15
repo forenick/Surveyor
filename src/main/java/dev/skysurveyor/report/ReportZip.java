@@ -24,9 +24,12 @@ public final class ReportZip {
 	// display choices
 	static final int KEEP = 20;
 	static final int LOG_TAIL = 256 * 1024;
-	private static final List<String> JSON_LINES = List.of("journal.jsonl", "mining.jsonl", "breaks.jsonl", "stash.jsonl", "events.jsonl",
-			"events.old.jsonl");
+	private static final List<String> JSON_LINES = List.of("journal.jsonl", "mining.jsonl", "breaks.jsonl", "stash.jsonl", "consumables.jsonl", "sales.jsonl",
+			"xp.jsonl", "events.jsonl", "events.old.jsonl");
 	private static final List<String> JSON = List.of("config.json", "hud.json", "effects.json", "excluded.json", "archived.json");
+
+	// items are told apart by uuid in here
+	public static final String GEAR = "progression.json";
 
 	private ReportZip() {
 	}
@@ -49,6 +52,8 @@ public final class ReportZip {
 				String content = read(data.resolve(file));
 				if (content != null) put(out, file, scrub.json(content));
 			}
+			String gear = read(data.resolve(GEAR));
+			if (gear != null) put(out, GEAR, scrub.numbered(gear));
 			Path backup = newestBackup(data);
 			if (backup != null) put(out, backup.getFileName().toString(), scrub.json(read(backup)));
 			String patterns = read(data.resolve("patterns.txt"));

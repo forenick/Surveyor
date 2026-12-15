@@ -374,7 +374,53 @@ public class ScreenShots implements FabricClientGameTest {
 		powderShots(context, scale);
 		goalShots(context, scale);
 		menuShots(context, scale);
+		unseenShots(context, scale);
 		if (scale == 2) blockedShot(context);
+	}
+
+	// a wisp no menu showed: in the list w/ its menu, i dont have this, then report it. unmarked after
+	private static void unseenShots(ClientGameTestContext context, int scale) {
+		Map<String, Gear.Mark> was = new HashMap<>();
+		Map<String, Gear.Seen> slots = new HashMap<>();
+		context.runOnClient(mc -> {
+			Gear gear = Surveyor.PROGRESSION.gear();
+			long now = System.currentTimeMillis();
+			Gear.Mark mark = gear.mark("wisp");
+			if (mark != null) was.put("wisp", mark);
+			gear.unmark("wisp");
+			for (String key : List.copyOf(gear.toJson().getAsJsonObject("slots").keySet())) {
+				if (!key.startsWith(Gear.DEPLOYABLE)) continue;
+				slots.put(key, gear.slot(key, now));
+				gear.slot(key, null, now);
+			}
+			Surveyor.PROGRESSION.upgradesChanged();
+		});
+		openJournal(context);
+		clickButton(context, "Progression");
+		rowsBuilt(context);
+		if (has(context, button("All upgrades"))) click(context, button("All upgrades"), "all chip");
+		context.waitTicks(5);
+		Finder row = context.computeOnClient(mc -> Surveyor.PROGRESSION_ROWS.result().list().stream().filter(r -> r.unseen() && !r.isBundle())
+				.findFirst().map(r -> label(r.name() + "…")).orElse(null));
+		if (row == null || !has(context, row)) {
+			skip("progression-unseen-scale" + scale);
+		} else {
+			reveal(context, row, "unseen row");
+			click(context, row, "unseen row");
+			context.waitTicks(5);
+			parkCursor(context);
+			context.takeScreenshot("progression-unseen-scale" + scale);
+			click(context, button("Report"), "report button");
+			context.waitTicks(20);
+			context.takeScreenshot("progression-report-scale" + scale);
+			context.setScreen(() -> null);
+		}
+		context.runOnClient(mc -> {
+			Gear gear = Surveyor.PROGRESSION.gear();
+			slots.forEach((key, seen) -> gear.slot(key, seen.item(), System.currentTimeMillis()));
+			was.forEach((id, mark) -> gear.mark(id, mark.tier(), mark.at()));
+			Surveyor.PROGRESSION.upgradesChanged();
+		});
 	}
 
 	// a drill the file has no stats for: its rows go under Can't be valued w/ its name. the seeds drills are put back after
