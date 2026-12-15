@@ -5,6 +5,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.Consumer;
 
 import com.google.gson.Gson;
@@ -81,6 +83,15 @@ public final class LiveEffects {
 
 	public Map<Consumable, Long> left() {
 		return timers.all();
+	}
+
+	// Consumable ids w/ time left
+	public Set<String> running() {
+		Set<String> out = new TreeSet<>();
+		timers.all().forEach((c, ms) -> {
+			if (ms != null && ms > 0) out.add(c.id());
+		});
+		return out;
 	}
 
 	// null = not running

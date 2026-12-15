@@ -53,9 +53,14 @@ class OldConfigTest {
 			// typed flask + potion prices out since 0.30.0-alpha.17, the file keeps them
 			OldSaves.assertKept(old.get("money"), new Gson().toJsonTree(config.get().money()), "money",
 					Map.of("money", Set.of("flaskPrice", "coldPotionPrice")));
-			// no template b4 0.30.0-alpha.8 = the title it always showed
-			assertEquals(EntryTemplate.DEFAULT, config.get().entryTitle().template(), "old file = default entry title");
-			assertEquals(EntryTitleSettings.ShowIn.TITLE, config.get().entryTitle().showIn());
+			// no template b4 0.30.0-alpha.8 = the title it always showed. alpha.28 has nicks own
+			JsonObject entry = old.has("entryTitle") ? old.getAsJsonObject("entryTitle") : new JsonObject();
+			if (entry.has("title")) {
+				assertEquals(entry.get("title").getAsString(), config.get().entryTitle().template().title(), "own entry title kept");
+			} else {
+				assertEquals(EntryTemplate.DEFAULT, config.get().entryTitle().template(), "old file = default entry title");
+				assertEquals(EntryTitleSettings.ShowIn.TITLE, config.get().entryTitle().showIn());
+			}
 			// portal since 0.30.0-alpha.7, its lineFrom + hideAfter are skipped since alpha.11
 			if (old.has("portal") && old.getAsJsonObject("portal").has("labelText"))
 				assertEquals(old.getAsJsonObject("portal").get("labelText").getAsString(), config.get().portal().labelText(), "own label kept");
@@ -330,7 +335,7 @@ class OldConfigTest {
 		assertFalse(summary.has("style"));
 	}
 
-	// a new install's file. auto-record on + 7 days since 0.28.0 (reports). 0.22.0-alpha.15 first start, key order + layout. new at the end: metalTier 0.23.0, ownMetal 0.24.0, charts 0.24.0-alpha.12, dev 0.26.0-alpha.3, entryTitle alpha.23, waypoints alpha.24, statsRange 0.27.0-alpha.39, pauseAtSpawn 0.28.0-alpha.7, effectAlert 0.28.4-alpha.2, deployableAlert alpha.3, holdBoostAlert 0.29.0-alpha.2, sounds alpha.3, readyTitle alpha.11, looks 0.29.0-christmas.1, groupNotMined 0.30.0-alpha.3, swapDrillAlert + swapDrillCold + sounds swapDrill 0.30.0-alpha.4, pauseSeconds + breakSeconds + sessionMinutes 0.30.0-alpha.5, flaskPrice + coldPotionPrice 0.30.0-alpha.6 to alpha.16, entryTitle showIn 0.30.0-alpha.8, portal lineFrom + hideAfter out 0.30.0-alpha.11, waypoints corpse + corpseColor 0.30.0-alpha.13
+	// a new install's file. auto-record on + 7 days since 0.28.0 (reports). 0.22.0-alpha.15 first start, key order + layout. new at the end: metalTier 0.23.0, ownMetal 0.24.0, charts 0.24.0-alpha.12, dev 0.26.0-alpha.3, entryTitle alpha.23, waypoints alpha.24, statsRange 0.27.0-alpha.39, pauseAtSpawn 0.28.0-alpha.7, effectAlert 0.28.4-alpha.2, deployableAlert alpha.3, holdBoostAlert 0.29.0-alpha.2, sounds alpha.3, readyTitle alpha.11, looks 0.29.0-christmas.1, groupNotMined 0.30.0-alpha.3, swapDrillAlert + swapDrillCold + sounds swapDrill 0.30.0-alpha.4, pauseSeconds + breakSeconds + sessionMinutes 0.30.0-alpha.5, flaskPrice + coldPotionPrice 0.30.0-alpha.6 to alpha.16, entryTitle showIn 0.30.0-alpha.8, portal lineFrom + hideAfter out 0.30.0-alpha.11, waypoints corpse + corpseColor 0.30.0-alpha.13, money upgradePrices progression slice 3, mining goalAlert + sounds goal progression slice 4, rareDrops + vanguardSales + vanguardMinutes 0.32, cooldownAlert + cooldownSeconds + blockEarlyEntry + levelUpAlert + sounds cooldown + levelUp 0.32
 	@Test
 	void newFileLooksTheSame(@TempDir Path tmp) throws Exception {
 		new ConfigFile(tmp).reloadIfChanged();
@@ -344,7 +349,11 @@ class OldConfigTest {
 				    "crystals": "perfect_minus_flawless",
 				    "ironman": false,
 				    "metalTier": "enchanted",
-				    "ownMetal": "insta_buy"
+				    "ownMetal": "insta_buy",
+				    "upgradePrices": "insta_buy",
+				    "rareDrops": "at_avg",
+				    "vanguardSales": false,
+				    "vanguardMinutes": 3
 				  },
 				  "journal": {
 				    "byDay": false,
@@ -393,7 +402,12 @@ class OldConfigTest {
 				    "holdBoostAlert": true,
 				    "readyTitle": true,
 				    "swapDrillAlert": false,
-				    "swapDrillCold": 50
+				    "swapDrillCold": 50,
+				    "goalAlert": true,
+				    "cooldownAlert": true,
+				    "cooldownSeconds": 30,
+				    "blockEarlyEntry": false,
+				    "levelUpAlert": true
 				  },
 				  "sounds": {
 				    "ready": "pling",
@@ -407,7 +421,13 @@ class OldConfigTest {
 				    "deployable": "bass",
 				    "deployableVolume": 80,
 				    "swapDrill": "pling",
-				    "swapDrillVolume": 80
+				    "swapDrillVolume": 80,
+				    "goal": "pling",
+				    "goalVolume": 80,
+				    "cooldown": "pling",
+				    "cooldownVolume": 80,
+				    "levelUp": "level_up",
+				    "levelUpVolume": 80
 				  },
 				  "looks": {
 				    "look": "auto",
@@ -653,6 +673,51 @@ class OldConfigTest {
 		assertFalse(reloaded.get().mining().isPityAlert());
 	}
 
+	// mining as 0.31 wrote it, no cooldown keys yet
+	@Test
+	void miningWithoutCooldown(@TempDir Path tmp) throws Exception {
+		Path file = tmp.resolve("config.json");
+		Files.writeString(file, "{\n  \"mining\": {\n    \"swapDrillAlert\": true,\n    \"swapDrillCold\": 35\n  }\n}");
+		ConfigFile config = new ConfigFile(tmp);
+		config.reloadIfChanged();
+		MiningSettings mining = config.get().mining();
+		assertTrue(mining.isCooldownAlert());
+		assertEquals(30, mining.cooldownSeconds());
+		assertFalse(mining.isBlockEarlyEntry());
+		config.save(ConfigSection.MINING, mining, mining.withBlockEarlyEntry(true).withCooldownSeconds(40));
+		ConfigFile reloaded = new ConfigFile(tmp);
+		reloaded.reloadIfChanged();
+		assertEquals(35, reloaded.get().mining().swapDrillCold(), "old keys kept");
+		assertTrue(reloaded.get().mining().isBlockEarlyEntry());
+		assertEquals(40, reloaded.get().mining().cooldownSeconds());
+		JsonObject saved = JsonParser.parseString(Files.readString(file)).getAsJsonObject().getAsJsonObject("mining");
+		assertFalse(saved.has("cooldownAlert"), "only changed keys written");
+	}
+
+	// 0.30.0-alpha.26 file has no skills section or levelUpAlert yet
+	@Test
+	void skillsFromAnOlderFile(@TempDir Path tmp) throws Exception {
+		Path file = tmp.resolve("config.json");
+		Files.copy(Path.of("src/test/resources/old-saves/0.30.0-alpha.26/config.json"), file);
+		ConfigFile config = new ConfigFile(tmp);
+		config.reloadIfChanged();
+		assertNull(config.get().skills().miningXp());
+		assertTrue(config.get().mining().isLevelUpAlert());
+		assertEquals("file:perfect-fart.ogg", config.get().sounds().swapDrill(), "old sounds kept");
+		assertEquals("level_up", config.get().sounds().levelUp());
+		config.save(ConfigSection.SKILLS, config.get().skills(), config.get().skills().withMiningXp(511_049_001L));
+		ConfigFile reloaded = new ConfigFile(tmp);
+		reloaded.reloadIfChanged();
+		assertEquals(511_049_001L, reloaded.get().skills().miningXp());
+		assertEquals(50, reloaded.get().mining().swapDrillCold(), "old keys kept");
+		List<String> keys = List.copyOf(JsonParser.parseString(Files.readString(file)).getAsJsonObject().keySet());
+		assertEquals("skills", keys.getLast(), "new section last");
+		Files.writeString(file, "{\n  \"skills\": {\n    \"miningXp\": -5\n  }\n}");
+		ConfigFile broken = new ConfigFile(tmp);
+		broken.reloadIfChanged();
+		assertNull(broken.get().skills().miningXp());
+	}
+
 	// mining as 0.29.0 wrote it, no swap drill keys yet
 	@Test
 	void miningWithoutSwapDrill(@TempDir Path tmp) throws Exception {
@@ -686,6 +751,26 @@ class OldConfigTest {
 		reloaded.reloadIfChanged();
 		assertEquals(MoneySettings.OwnMetal.INSTA_BUY, reloaded.get().money().ownMetal());
 		assertTrue(Files.readString(file).contains("\"flaskPrice\": 120000.0"), "old key kept");
+	}
+
+	// "plate" since 0.32. an older jar reads a tier it doesnt know as null = enchanted, same as "copper" here,
+	// and a money save there keeps the key (ConfigFile unchanged since)
+	@Test
+	void metalTierFromANewerJar(@TempDir Path tmp) throws Exception {
+		Path file = tmp.resolve("config.json");
+		Files.writeString(file, "{\n  \"money\": {\n    \"metalTier\": \"copper\"\n  }\n}");
+		ConfigFile config = new ConfigFile(tmp);
+		config.reloadIfChanged();
+		MoneySettings money = config.get().money();
+		assertEquals(MoneySettings.MetalTier.ENCHANTED, money.metalTier());
+		config.save(ConfigSection.MONEY, money, money.withBazaarTax(1.25));
+		assertTrue(Files.readString(file).contains("\"metalTier\": \"copper\""), "newer tier kept");
+
+		Files.writeString(file, "{\n  \"money\": {\n    \"metalTier\": \"plate\"\n  }\n}");
+		ConfigFile plate = new ConfigFile(tmp);
+		plate.reloadIfChanged();
+		assertEquals(MoneySettings.MetalTier.PLATE, plate.get().money().metalTier());
+		assertEquals(MoneySettings.MetalTier.RAW, plate.get().money().withIronman(true).metalTierUsed());
 	}
 
 	// mining as 0.28.4-alpha.2 wrote it, no deployableAlert yet

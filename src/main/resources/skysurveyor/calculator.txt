@@ -79,9 +79,18 @@ third_corpse = 0.5
 # gemstone fortune not multiplied, unconfirmed
 fiesta_fortune = 1.25
 flask_fortune = 1.5
-# glossy per gem block = breaking power / 5000, x2 w/ a flask (CW Glossy_Gemstone). fiesta only
+# glossy per gem block = breaking power / 5000 x (1 + bonuses added up) (CW Glossy_Gemstone, research/11 s14). fiesta only
 glossy_per_power = 0.0002
-flask_glossy = 2
+# flask +100% (CW Fiesta_Flask)
+flask_glossy_bonus = 1
+# refined mind, dougs shop at the hub carnival: +2% per lvl, 5 lvls (CW Doug)
+refined_mind_glossy = 0.02
+refined_mind_levels = 5
+# glossy fortune, scatha shard: +1% per lvl, 10 lvls, x2 w/ a flask
+# its lore: "Effects are doubled if you have a Fiesta Flask active!" (log 2026-12-14_10-09-31, attribute menu 10/12)
+glossy_fortune_glossy = 0.01
+glossy_fortune_levels = 10
+flask_glossy_fortune = 2
 
 # starting values, not game numbers: used till ur own shafts give one
 start.spawn = 100
@@ -122,3 +131,6 @@ start.key_close_call = 300000
 start.key_loot = 0
 # none until ur corpses show a bonus drop
 start.extra_roll = 0
+# perk lvls from settings, 0 = dont have
+start.refined_mind = 0
+start.glossy_fortune = 0

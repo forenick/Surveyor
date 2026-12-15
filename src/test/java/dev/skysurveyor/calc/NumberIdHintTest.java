@@ -19,6 +19,8 @@ class NumberIdHintTest {
 		assertNotNull(NumberId.CLOSE_CALL.parse("1.4M"));
 		assertNotNull(NumberId.CLOSE_CALL.parse("500k"));
 		assertNotNull(NumberId.CLOSE_CALL.parse("1500"));
+		assertNotNull(NumberId.REFINED_MIND.parse("5"));
+		assertNotNull(NumberId.GLOSSY_FORTUNE.parse("10"));
 		for (NumberId id : NumberId.values()) assertNotNull(id.hint(), id.name());
 	}
 }

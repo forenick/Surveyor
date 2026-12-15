@@ -60,9 +60,13 @@ import dev.skysurveyor.detection.CorpseLoot;
 import dev.skysurveyor.detection.ItemCount;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.hud.EditHudScreen;
+import dev.skysurveyor.hud.HudFormat;
+import dev.skysurveyor.hud.HudValue;
 import dev.skysurveyor.journal.Archived;
 import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.CorpseCounts;
+import dev.skysurveyor.journal.FiestaUse;
+import dev.skysurveyor.journal.FlaskUse;
 import dev.skysurveyor.journal.GemYield;
 import dev.skysurveyor.journal.Journal;
 import dev.skysurveyor.journal.JournalEntry;
@@ -90,6 +94,7 @@ import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.MoneyStats;
 import dev.skysurveyor.money.PriceRules;
 import dev.skysurveyor.money.PristineCoins;
+import dev.skysurveyor.money.RareDrops;
 import dev.skysurveyor.money.SessionMoney;
 import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.money.ShaftValue.Line;
@@ -102,6 +107,8 @@ import dev.skysurveyor.settings.JournalSettings.ChartType;
 import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.settings.Setting;
 import dev.skysurveyor.settings.SettingsList;
+import dev.skysurveyor.skills.SkillLevels;
+import dev.skysurveyor.skills.XpRoad;
 import dev.skysurveyor.util.Format;
 import dev.skysurveyor.util.TextUtil;
 
@@ -116,7 +123,7 @@ import static dev.skysurveyor.screen.ScreenParts.wrapped;
 
 // mc font only so pack fonts work
 public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements ModScreen {
-	private enum Tab { OVERVIEW, STATS, GUIDE }
+	private enum Tab { OVERVIEW, STATS, GUIDE, PROGRESSION }
 
 	// stats null = no shafts
 	private record StatsData(List<SessionSummary> sessions, List<JournalEntry> entries, List<MiningEntry> mining, AllTime stats,
@@ -125,8 +132,15 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	// sessionWorths in oldestFirst order
 	// moneyMillis = time for coins / h, excluded shafts taken off
+	// rare = the ranges rare corpse drops, null = as dropped or none
 	private record MoneyData(StatsData of, int changes, MoneyStats money, double tax, List<Worth> sessionWorths, MoneyStats mined,
-			long moneyMillis, PristineCoins pristine) {
+			long moneyMillis, PristineCoins pristine, RareDrops rare) {
+		// coins / h w/ rare drops at avg
+		Double perHour() {
+			Double total = money.total();
+			if (total == null) return null;
+			return JournalStats.perHour(rare == null ? total : total + rare.shift(), moneyMillis);
+		}
 	}
 
 	private record ShiftTip(FlowLayout row, List<ClientTooltipComponent> normal, List<ClientTooltipComponent> shifted) {
@@ -213,6 +227,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	final Dropdown.Open dropdown = new Dropdown.Open();
 	private final PbPanel pbs = new PbPanel(this);
 	private final GuidePanel guide = new GuidePanel(this);
+	private final ProgressionPanel progression = new ProgressionPanel(this);
 	private final LayoutPanel layout = new LayoutPanel(this);
 	// what the tables were built from, a hand edit of config.json shows
 	private JournalLayout builtLayout;
@@ -287,6 +302,14 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		tab = Tab.OVERVIEW;
 		// ready by the time u click Guide
 		Surveyor.GUIDE.refresh();
+	}
+
+	// back from a menu opened w/ Open (progression slice 8)
+	public static JournalScreen onProgression() {
+		Surveyor.MONEY.refresh();
+		JournalScreen screen = new JournalScreen();
+		screen.tab = Tab.PROGRESSION;
+		return screen;
 	}
 
 	// mining = outside shafts
@@ -381,6 +404,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		// caxton cancels onValueChange, poll
 		pbs.updatePreview();
 		if (tab == Tab.GUIDE && !viewing) guide.poll();
+		if (tab == Tab.PROGRESSION && !viewing) progression.poll();
 		if (byDayChanged()) {
 			rebuild();
 			return;
@@ -400,6 +424,11 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			rebuild(true);
 			return;
 		}
+		if (tab == Tab.PROGRESSION && !viewing) Surveyor.PROGRESSION_ROWS.refresh();
+		if (tab == Tab.PROGRESSION && !viewing && progression.stale() && !busy()) {
+			rebuild(true);
+			return;
+		}
 		int changes = Surveyor.MONEY.changes();
 		// catches up after typing
 		if (changes == moneyChanges || busy()) return;
@@ -413,6 +442,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		if (key.isEscape() && stepBack()) return true;
 		if (key.isSelectAll() && pickAll()) return true;
 		if (key.isConfirmation() && tab == Tab.GUIDE && !viewing && guide.enter()) return true;
+		if (key.isConfirmation() && tab == Tab.PROGRESSION && !viewing && progression.enter()) return true;
 		if (arrowKey(key)) return true;
 		return super.keyPressed(key);
 	}
@@ -462,6 +492,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		}
 		// typed number saved, 2nd esc closes
 		if (!viewing && tab == Tab.GUIDE && guide.enter()) return true;
+		if (!viewing && tab == Tab.PROGRESSION && (progression.enter() || progression.stepBack())) return true;
 		// pb builder, edit mode first
 		if (!viewing && tab == Tab.STATS && pbs.stepBack()) {
 			rebuild(true);
@@ -617,7 +648,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		content.margins(Insets.vertical(GAP));
 		if (entries.isEmpty() && !viewing && tab == Tab.OVERVIEW && started) {
 			sessionStarted(content);
-		} else if (entries.isEmpty() && tab != Tab.GUIDE) {
+		} else if (entries.isEmpty() && tab != Tab.GUIDE && tab != Tab.PROGRESSION) {
 			content.child(panelWith(noShafts(), Sizing.fill(100), Sizing.content()));
 		} else {
 			if (viewing) buildSessionTab(content);
@@ -628,6 +659,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 				}
 				case STATS -> buildStatsTab(content);
 				case GUIDE -> guide.build(content, width);
+				case PROGRESSION -> progression.build(content, width);
 			}
 		}
 		root.child(content);
@@ -644,6 +676,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		root.child(footer);
 		if (!viewing && tab == Tab.STATS) pbs.buildBuilder(root);
 		if (!viewing && tab == Tab.GUIDE) guide.refocus(root.focusHandler());
+		if (!viewing && tab == Tab.PROGRESSION) progression.refocus(root.focusHandler());
 		dropdown.attach(root, width, height);
 		revealSelected = false;
 	}
@@ -699,6 +732,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	private List<String> footerLines() {
 		if (!viewing && tab == Tab.GUIDE) return guide.footer();
+		if (!viewing && tab == Tab.PROGRESSION) return progression.footer();
 		if (entries.isEmpty()) return List.of();
 		List<String> lines = new ArrayList<>();
 		boolean table = viewing || tab == Tab.OVERVIEW;
@@ -781,8 +815,21 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		} else if (navRoom(withTitle(items, title)) + 2 * ARROW_WIDTH + 2 * BAR_GAP >= 0) {
 			items = withTitle(items, title);
 		} else {
-			// 4 tabs at 480: no title
+			// 5 tabs at 480: no title, then no (WIP)
 			showTitle = false;
+			if (navRoom(items) < 0) {
+				tabs = tabs(false);
+				items = new ArrayList<>(tabs);
+				items.add(settings);
+				items.add(editHud);
+			}
+			// still too wide: settings + edit hud as icons
+			if (navRoom(items) < 0) {
+				settings.text(Component.empty());
+				settings.tooltip(List.of(Component.literal("§fSettings")));
+				editHud.text(Component.empty());
+				editHud.tooltip(List.of(Component.literal("§fEdit HUD")));
+			}
 		}
 		if (showTitle) bar.child(title);
 		tabs.forEach(bar::child);
@@ -804,7 +851,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	private List<ButtonComponent> tabs(boolean wip) {
-		return List.of(tabButton("Overview", Tab.OVERVIEW), tabButton("Stats", Tab.STATS), tabButton(wip ? "Calculator §7(WIP)" : "Calculator", Tab.GUIDE));
+		return List.of(tabButton("Overview", Tab.OVERVIEW), tabButton("Stats", Tab.STATS), tabButton(wip ? "Calculator §7(WIP)" : "Calculator", Tab.GUIDE),
+				tabButton("Progression", Tab.PROGRESSION));
 	}
 
 	private UIComponent logo() {
@@ -835,6 +883,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			case OVERVIEW -> ItemSprite.COMPASS;
 			case STATS -> ItemSprite.GOLDEN_PICKAXE;
 			case GUIDE -> ItemSprite.EMERALD;
+			case PROGRESSION -> ItemSprite.UPGRADE;
 		};
 		IconButton button = IconButton.item(text, icon, b -> {
 			viewing = false;
@@ -1470,7 +1519,10 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		detail.child(keyValue("Entered", "§f" + time(entry.enteredAt())));
 		detail.child(keyValue("Exit", "§f" + SummaryText.exitName(entry.exitReason())));
 		detail.child(keyValue("Spawned in", entry.searchMillis() == null ? "§8not timed" : spawn(entry.searchMillis())));
-		detail.child(keyValue("Inside", "§f" + Format.duration(entry.durationMillis())));
+		FlowLayout inside = keyValue("Inside", "§f" + Format.duration(entry.durationMillis()));
+		Long shaftXp = Surveyor.SKILLS.shaft(entry.enteredAt());
+		if (shaftXp != null) applyTooltip(inside, List.of(Component.literal("§7Mining XP §3+" + Format.number(shaftXp))));
+		detail.child(inside);
 		if (!entry.mayhemBuffs().isEmpty()) detail.child(keyValue("Mayhem", "§e" + String.join(", ", entry.mayhemBuffs())));
 		detail.child(keyValue("Powder", "§b" + Format.number(JournalStats.powder(entry))));
 		if (entry.corpsePowder() > 0 && entry.exitPowder() > 0) {
@@ -1641,6 +1693,10 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			case "rate" -> breakTooltip(row, session.breakMillis());
 			case "eff" -> applyTooltip(row, efficiencyTip("Middle of your mined shafts in this session", card.efficiency()));
 			case "perShaft" -> applyTooltip(row, List.of(Component.literal("§7Coins from shafts only")));
+			case "coinRate" -> {
+				String rare = CoinBreakdown.rare(worth.rare());
+				if (rare != null) applyTooltip(row, List.of(Component.literal("§fCoins / h"), Component.literal(rare)));
+			}
 			case "coins" -> {
 				if (worth.coins() == null) return;
 				SessionMoney money = Surveyor.MONEY.sessionMoney();
@@ -1651,6 +1707,11 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 				long breakMillis = session.breakMillis();
 				List<String> full = new ArrayList<>(CoinBreakdown.session(sessionMoney, perHour, breakMillis, tax, settings, tooltipHeight()));
 				List<String> brief = new ArrayList<>(CoinBreakdown.sessionShort(sessionMoney, perHour, breakMillis, tax, settings));
+				String rare = CoinBreakdown.rare(worth.rare());
+				if (rare != null) {
+					full.add(rare);
+					brief.add(rare);
+				}
 				int out = worth.excluded();
 				if (out > 0) {
 					String note = "§8" + out + (out == 1 ? " excluded shaft" : " excluded shafts") + " left out, with " + (out == 1 ? "its" : "their") + " time";
@@ -1665,6 +1726,11 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 					FlowLayout outside = cardRow("Outside shafts", coinText(worth.outside()));
 					outside.margins(Insets.left(INDENT));
 					detail.child(outside);
+				}
+				if (worth.sold() != null && Math.round(worth.sold()) != 0) {
+					FlowLayout sold = cardRow(CoinBreakdown.SALES, coinText(worth.sold()));
+					sold.margins(Insets.left(INDENT));
+					detail.child(sold);
 				}
 				if (worth.spent() != null && Math.round(worth.spent()) != 0) {
 					FlowLayout spent = cardRow("Consumables", coinText(worth.spent()));
@@ -1742,19 +1808,22 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		boolean ironman = settings.isIronman();
 		for (Part part : Part.values()) {
 			List<Line> lines = value.lines().stream().filter(l -> l.part() == part)
-					.sorted(Comparator.comparing((Line l) -> l.coins() == null).thenComparing(l -> l.coins() == null ? 0 : -Math.abs(l.coins())))
+					.sorted(Comparator.comparing((Line l) -> !l.counted()).thenComparing(l -> l.coins() == null)
+							.thenComparing(l -> l.coins() == null ? 0 : -Math.abs(l.coins())))
 					.toList();
 			if (lines.isEmpty()) continue;
 			boolean used = PriceRules.free(settings, part);
-			boolean priced = lines.stream().anyMatch(l -> l.coins() != null);
+			boolean priced = lines.stream().anyMatch(l -> l.counted() && l.coins() != null);
+			boolean counted = lines.stream().anyMatch(Line::counted);
 			List<Component> tooltip = new ArrayList<>();
 			tooltip.add(Component.literal("§f" + part.displayName()));
 			for (Line line : lines) {
 				tooltip.add(Component.literal(ItemNames.current().styled(line.item(), CoinBreakdown.count(line.part(), line.item(), line.count())) + "  "
-						+ (used ? "§8used" : line.coins() == null ? CoinBreakdown.noPrice(ironman) : CoinBreakdown.coins(line.coins()))));
+						+ (used ? "§8used" : !line.counted() ? "§8not counted" : line.coins() == null ? CoinBreakdown.noPrice(ironman)
+								: CoinBreakdown.coins(line.coins()))));
 			}
 			String total = used ? "§7" + Math.round(lines.stream().mapToDouble(Line::count).sum()) + " used"
-					: priced ? CoinBreakdown.coins(value.total(part)) : CoinBreakdown.noPrice(ironman);
+					: !counted ? "§8not counted" : priced ? CoinBreakdown.coins(value.total(part)) : CoinBreakdown.noPrice(ironman);
 			FlowLayout row = tipRow(part.displayName(), total, tooltip);
 			// indented = breakdown of the net above
 			row.margins(Insets.left(INDENT));
@@ -1888,6 +1957,9 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		SessionMoney money = Surveyor.MONEY.sessionMoney();
 		List<Worth> worths = sessions.stream().map(money::of).toList();
 		List<Day> days = days(worths);
+		List<FlaskUse> flasks = sessions.stream().map(s -> FlaskUse.of(s.entries())).toList();
+		List<FiestaUse> fiestas = sessions.stream().map(s -> FiestaUse.of(s.entries())).toList();
+		int flaskRoom = (flasks.stream().anyMatch(FlaskUse::any) ? FlaskMark.WIDTH : 0) + (fiestas.stream().anyMatch(FiestaUse::any) ? FlaskMark.WIDTH : 0);
 		boolean editing = layout.editing();
 		List<Column> chosen = TableColumns.picked(TableColumns.SESSIONS, journalLayout().sessionList(), JournalLayout.SESSIONS);
 		// by day: the time sits under the date
@@ -1900,7 +1972,9 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			List<String> dayTexts = byDay ? days.stream().map(d -> dayText(key, d)).toList() : List.of();
 			int widest = switch (key) {
 				// by day: dates on the day rows, times indented under them
-				case "date" -> byDay ? Math.max(tables.widest(dayTexts), INDENT + tables.widest(sessionTexts("start", worths))) : tables.widest(rowTexts);
+				case "date" -> byDay ? Math.max(tables.widest(dayTexts), INDENT + tables.widest(sessionTexts("start", worths)) + flaskRoom)
+						: tables.widest(rowTexts);
+				case "start" -> Math.max(tables.widest(rowTexts) + flaskRoom, tables.widest(dayTexts));
 				// a bar on session rows, a count on day rows
 				case "spawn" -> Math.max(tables.widest(dayTexts),
 						tables.barCellWidth(sessions.stream().map(s -> spawnCell(s.averageSearchMillis())).toList()));
@@ -1938,7 +2012,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 				FlowLayout row = row(i, i);
 				for (Column column : columns) {
 					row.child(switch (column.key()) {
-						case "date" -> byDay ? indented(column, "§7" + clock(session.start())) : cell(column, "§f" + day(session.start()));
+						case "date" -> byDay ? startCell(column, INDENT, fiestas.get(i), flasks.get(i), session) : cell(column, "§f" + day(session.start()));
+						case "start" -> startCell(column, 0, fiestas.get(i), flasks.get(i), session);
 						case "length" -> lengthTooltip(cell(column, "§f" + Format.duration(session.lengthMillis())), session.breakMillis(),
 								session.rateMillis());
 						case "spawn" -> barCell(column, session.averageSearchMillis(), slowest, allTimeSpawn);
@@ -2253,6 +2328,19 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		return label;
 	}
 
+	// start time + fiesta and flask marks
+	private static UIComponent startCell(Column column, int indent, FiestaUse fiesta, FlaskUse flask, SessionSummary session) {
+		String text = "§7" + clock(session.start());
+		if (!fiesta.any() && !flask.any()) return indent > 0 ? indented(column, text) : cell(column, text);
+		FlowLayout cell = UIContainers.horizontalFlow(Sizing.fixed(Math.max(0, column.total() - indent)), Sizing.content());
+		cell.verticalAlignment(VerticalAlignment.CENTER);
+		cell.margins(Insets.left(indent));
+		cell.child(label(text));
+		if (fiesta.any()) cell.child(FiestaMark.of(fiesta));
+		if (flask.any()) cell.child(FlaskMark.of(flask));
+		return cell;
+	}
+
 	private static String dayRate(Day day) {
 		Double perHour = day.perHour();
 		return rateText(perHour) + (perHour == null ? "" : " §8(avg)");
@@ -2287,8 +2375,9 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		List<Worth> worths = data.stats().oldestFirst().stream().map(sessionMoney::of).toList();
 		List<JournalEntry> minedEntries = data.entries().stream().filter(Learner::mined).toList();
 		MoneyStats mined = sessionMoney.breakdown(minedEntries, List.of());
+		Worth range = sessionMoney.of(data.sessions());
 		MoneyData fresh = new MoneyData(data, changes, money, sessionMoney.tax(data.entries(), data.mining(), money), worths, mined,
-				sessionMoney.of(data.sessions()).moneyMillis(), sessionMoney.pristine(minedEntries, GameData.defaults().value("per_corpse")));
+				range.moneyMillis(), sessionMoney.pristine(minedEntries, GameData.defaults().value("per_corpse")), range.rare());
 		moneyCache.put(key, fresh);
 		return fresh;
 	}
@@ -2320,9 +2409,10 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		MoneyData moneyData = moneyData(data);
 		MoneyStats money = moneyData.money();
 
-		totals.child(coinsTotal(money, moneyData.moneyMillis(), beforeOutside(rangeSessions), moneyData.tax()));
-		if (money.total() != null) totals.child(perHourRow(money, moneyData.moneyMillis()));
+		totals.child(coinsTotal(money, moneyData, beforeOutside(rangeSessions)));
+		if (money.total() != null) totals.child(perHourRow(moneyData));
 		totals.child(keyValue("Powder", "§b" + Format.number(stats.powder())));
+		miningXpRows(rangeSessions).forEach(totals::child);
 		List<JournalEntry> mined = rangeEntries.stream().filter(Learner::mined).toList();
 		FlowLayout shafts = keyValue("Shafts", "§f" + stats.shafts() + "§7, " + mined.size() + " mined");
 		applyTooltip(shafts, List.of(Component.literal("§fShafts §7" + stats.shafts()),
@@ -2381,7 +2471,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		spawn.child(spawnChart(stats.oldestFirst(), stats.averageSearchMillis(), legend));
 		spawn.child(chartSection("Coins / h per session", journalSettings().coinChart(), legend,
 				type -> changeJournal(j -> j.withCoinChart(type))));
-		Double averageRate = money.total() == null ? null : JournalStats.perHour(money.total(), moneyData.moneyMillis());
+		Double averageRate = moneyData.perHour();
 		spawn.child(coinChart(stats.oldestFirst(), moneyData.sessionWorths(), averageRate, money.total() != null, legend, moneyData.moneyMillis()));
 
 		FlowLayout odds = column();
@@ -2529,11 +2619,14 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		}
 	}
 
-	private FlowLayout perHourRow(MoneyStats money, long moneyMillis) {
-		Double perHour = JournalStats.perHour(money.total(), moneyMillis);
+	private FlowLayout perHourRow(MoneyData moneyData) {
+		Double perHour = moneyData.perHour();
+		long moneyMillis = moneyData.moneyMillis();
 		FlowLayout row = keyValue("Coins / h", perHour == null ? "§8-" : coinText(perHour));
 		List<Component> tooltip = new ArrayList<>(List.of(Component.literal("§fCoins / h"), Component.literal("§7Coins over " + Format.duration(moneyMillis)
 				+ " shafting"), Component.literal("§8Breaks past their first " + minutes(seenBreakAfter) + " left out")));
+		String rare = CoinBreakdown.rare(moneyData.rare());
+		if (rare != null) tooltip.add(Component.literal(rare));
 		if (!Surveyor.MONEY.excluded().isEmpty()) tooltip.add(Component.literal("§8Excluded shafts and their time left out"));
 		applyTooltip(row, tooltip);
 		return row;
@@ -2562,10 +2655,12 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		}
 	}
 
-	private FlowLayout coinsTotal(MoneyStats money, long moneyMillis, boolean beforeOutside, double tax) {
+	private FlowLayout coinsTotal(MoneyStats money, MoneyData moneyData, boolean beforeOutside) {
 		FlowLayout row = keyValue("Coins", coinText(money.total()));
 		if (money.total() == null) return row;
-		Double perHour = JournalStats.perHour(money.total(), moneyMillis);
+		Double perHour = moneyData.perHour();
+		long moneyMillis = moneyData.moneyMillis();
+		double tax = moneyData.tax();
 		shiftTooltip(row, CoinBreakdown.detailed(money, perHour, moneyMillis, beforeOutside, tax, tooltipHeight()),
 				CoinBreakdown.basic(money, perHour, moneyMillis));
 		return row;
@@ -2844,12 +2939,14 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			Worth worth = worths.get(i);
 			Double coins = worth.coins();
 			Double rate = worth.perHour();
-			sessionCoins.add(new ChartTips.SessionCoins(coins, rate));
+			sessionCoins.add(new ChartTips.SessionCoins(coins, rate, worth.rateCoins()));
 			if (rate == null) continue;
 			List<Component> tip = new ArrayList<>();
 			tip.add(Component.literal("§f" + day(session.start()) + " " + clock(session.start())));
 			tip.add(Component.literal("§7Coins / h " + CoinBreakdown.coins(rate)));
 			tip.add(Component.literal("§7Coins " + coinText(coins) + " §7in " + Format.duration(worth.moneyMillis())));
+			String rare = CoinBreakdown.rare(worth.rare());
+			if (rare != null) tip.add(Component.literal(rare));
 			if (session.breakMillis() > 0) tip.add(Component.literal("§8Breaks left out: " + Format.duration(session.breakMillis())));
 			tip.add(Component.literal("§7Shafts §f" + session.shafts()));
 			bars.add(new BarChart.Bar(session, rate, Math.round(rate) < 0 ? BAR_RED : BAR_GOLD, tip));
@@ -3024,6 +3121,43 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 				Component.literal("§7Without breaks: §f" + Format.duration(rateMillis)),
 				Component.literal("§8After " + minutes(seenBreakAfter) + " without mining, or while paused, time stops counting per hour")));
 		return component;
+	}
+
+	// xp surveyor saw in the range + the next round levels at its xp/h
+	private static List<FlowLayout> miningXpRows(List<SessionSummary> range) {
+		long xp = 0;
+		long millis = 0;
+		for (SessionSummary session : range) {
+			Long gained = Surveyor.SKILLS.session(session.id());
+			if (gained == null) continue;
+			xp += gained;
+			millis += session.rateMillis();
+		}
+		SkillLevels.Level level = Surveyor.SKILLS.level();
+		List<FlowLayout> rows = new ArrayList<>();
+		if (xp == 0 && level == null) return rows;
+		Double perHour = xp == 0 ? null : JournalStats.perHour(xp, millis);
+		FlowLayout total = keyValue("Mining XP", xp == 0 ? "§8-" : "§3" + shortNumber(xp) + (perHour == null ? "" : " §7" + shortNumber(perHour) + " / h"));
+		List<Component> tip = new ArrayList<>();
+		tip.add(Component.literal("§fMining XP §7" + Format.number(xp)));
+		tip.add(Component.literal("§7From your action bar, only what Surveyor saw"));
+		if (level != null) tip.add(Component.literal("§7Level §f" + level.level() + " §8" + shortNumber(level.done()) + " of " + shortNumber(level.need())));
+		applyTooltip(total, tip);
+		rows.add(total);
+		for (XpRoad.Step step : XpRoad.of(level, perHour, 2)) {
+			rows.add(keyValue("", "§8Lvl " + step.level() + " in " + shortNumber(step.xp()) + (step.millis() == null ? "" : ", " + hours(step.millis()))));
+		}
+		return rows;
+	}
+
+	// 257.6M, like the hud
+	private static String shortNumber(double value) {
+		return HudFormat.format(HudValue.Kind.INTEGER, 1, Math.round(value));
+	}
+
+	// display choice, whole hours past 1
+	private static String hours(long millis) {
+		return millis < 3_600_000 ? Format.duration(millis) : Math.round(millis / 3_600_000.0) + "h";
 	}
 
 	private static FlowLayout keyValue(String key, String value) {

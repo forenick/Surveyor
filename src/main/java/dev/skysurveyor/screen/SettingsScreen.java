@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -49,6 +50,8 @@ import dev.skysurveyor.debug.Checks;
 import dev.skysurveyor.debug.EventLog;
 import dev.skysurveyor.hud.AlertText;
 import dev.skysurveyor.hud.EditHudScreen;
+import dev.skysurveyor.money.ItemPanel;
+import dev.skysurveyor.money.ItemRules;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.money.PriceBook;
 import dev.skysurveyor.settings.Setting;
@@ -712,6 +715,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		parts.add(headWithInfo("§f" + setting.name(), info != null));
 		parts.add(helpLine("§7" + setting.description()));
 		if (info != null && infoOpen) parts.add(helpLine("§7" + info));
+		if (setting instanceof Action action && SettingsList.PER_ITEM.equals(action.id())) perItemHelp(parts);
 		if (setting instanceof Choice<?> choice) options(parts, choice);
 		String unused = setting.unused(settings);
 		if (unused != null) parts.add(helpLine("§8" + unused + "."));
@@ -724,6 +728,33 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		}
 		List<AlertText> texts = AlertText.of(setting.name());
 		if (!texts.isEmpty()) titleEditor(parts, texts);
+	}
+
+	// own picks, as the panel shows them
+	private void perItemHelp(List<UIComponent> parts) {
+		ItemRules rules = settings.money().rules();
+		if (rules.isEmpty()) {
+			LabelComponent all = helpLine("§7Everything at Sell price.");
+			all.margins(Insets.top(4));
+			parts.add(all);
+			return;
+		}
+		Map<String, String> names = new HashMap<>();
+		Surveyor.MONEY.allItemIds().forEach((name, id) -> names.putIfAbsent(id, name));
+		boolean first = true;
+		for (Map.Entry<String, ItemRules.Rule> rule : rules.rules().entrySet()) {
+			ItemRules.Rule r = rule.getValue();
+			String state = Boolean.FALSE.equals(r.count()) ? "§8not counted"
+					: r.sell() != null ? (settings.money().isIronman() ? "§8" : "§e") + PerItemScreen.chip(r.sell()) : "§fcounted";
+			FlowLayout row = UIContainers.horizontalFlow(Sizing.fixed(helpInner()), Sizing.content());
+			if (first) row.margins(Insets.top(4));
+			first = false;
+			String name = ItemPanel.name(rule.getKey(), names.getOrDefault(rule.getKey(), rule.getKey()));
+			row.child(label("§f" + ScreenParts.clip(font, name, helpInner() - font.width(ScreenParts.strip(state)) - 6)));
+			row.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
+			row.child(label(state));
+			parts.add(row);
+		}
 	}
 
 	// own title text, the preview above follows
@@ -1042,8 +1073,13 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 					+ (AlertSound.ofSetting(toggle.name()) == null ? 0 : BUTTON + 2)
 					+ (toggle.panel() == null ? 0 : font.width(EDIT) + EDIT_PAD + 2)
 					+ (toggle.pick() == null ? 0 : dropWidth(toggle.pick()) + 2);
-			case Action action -> font.width(action.button()) + 20;
+			case Action action -> font.width(action.button()) + actionPad(action);
 		};
+	}
+
+	// opens a panel: same size as the Edit beside a toggle
+	private static int actionPad(Action action) {
+		return SettingsList.PER_ITEM.equals(action.id()) ? EDIT_PAD : 20;
 	}
 
 	private int fieldWidth(Setting.Number number) {
@@ -1062,6 +1098,10 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 
 	private void runAction(Action action, Row row) {
 		switch (action.id()) {
+			case SettingsList.PER_ITEM -> {
+				flushTyped();
+				minecraft.gui.setScreen(new PerItemScreen(this));
+			}
 			case SettingsList.MAKE_REPORT -> {
 				flushTyped();
 				minecraft.gui.setScreen(new ReportScreen(this));
@@ -1322,9 +1362,13 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 					control.child(toggle);
 				}
 				case Action action -> {
-					ButtonComponent button = PackButton.button(Component.literal(action.button()), b -> runAction(action, this));
-					button.horizontalSizing(Sizing.fixed(font.width(action.button()) + 20));
-					button.verticalSizing(Sizing.fixed(BUTTON));
+					ButtonComponent button;
+					if (actionPad(action) == EDIT_PAD) button = PackButton.sized(action.button(), EDIT_PAD, b -> runAction(action, this));
+					else {
+						button = PackButton.button(Component.literal(action.button()), b -> runAction(action, this));
+						button.horizontalSizing(Sizing.fixed(font.width(action.button()) + actionPad(action)));
+						button.verticalSizing(Sizing.fixed(BUTTON));
+					}
 					control.child(button);
 				}
 			}

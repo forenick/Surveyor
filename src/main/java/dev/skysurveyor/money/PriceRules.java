@@ -8,14 +8,16 @@ import java.util.regex.Matcher;
 import dev.skysurveyor.data.Ladder;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.effects.Consumable;
+import dev.skysurveyor.journal.FossilYield;
 import dev.skysurveyor.journal.GemYield;
 import dev.skysurveyor.journal.MetalYield;
+import dev.skysurveyor.money.ItemRules.Sell;
+import dev.skysurveyor.money.ShaftValue.Part;
 import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.settings.MoneySettings.Crystals;
 import dev.skysurveyor.settings.MoneySettings.GemTier;
 import dev.skysurveyor.settings.MoneySettings.OldShafts;
 import dev.skysurveyor.settings.MoneySettings.OwnMetal;
-import dev.skysurveyor.settings.MoneySettings.SellPrice;
 
 // rules in docs/money-design.md
 public record PriceRules(ShaftValue.Prices prices, MoneySettings settings, ItemIds ids, TextPatterns patterns) {
@@ -25,59 +27,129 @@ public record PriceRules(ShaftValue.Prices prices, MoneySettings settings, ItemI
 	private static final int KEY_ENCHANTED = 192;
 	// perfect = 5 flawless + crystal (research/01)
 	private static final int PERFECT_FLAWLESS = 5;
-	// nick 12-09: flask always 2.5M, cold res brewed from these, splash + gunpowder
+	// brynmor's shop, log 12-09 15-24. npc only, no market price (nick 12-14)
 	static final double FLASK = 2_500_000;
+	static final double POTATO = 250_000;
+	static final double FILET = 100_000;
+	// cold res: no npc sells it, brewed from these, splash + gunpowder
 	static final List<String> COLD_POTION = List.of("ENCHANTED_GLACITE", "ENCHANTED_REDSTONE", "ENCHANTED_GLOWSTONE");
 	static final String SPLASH = "ENCHANTED_GUNPOWDER";
+	// one set of parts brews 3 bottles (nick 12-15)
+	static final int POTIONS_A_BREW = 3;
 
-	// by chat name
+	// by chat name w/o a part, own rule only
 	public Double each(String item) {
-		Matcher m = patterns.match("gem.item", item);
-		if (m != null) {
-			Double perFine = gemPerFine(m.group("gem"));
-			return perFine == null ? null : perFine / GemYield.countPerFine(m.group("quality"));
-		}
-		if ((m = patterns.match("crystal.item", item)) != null) return crystal(m.group("gem"));
-		return sell(ids.id(item));
+		return each(null, item);
 	}
 
+	// by chat name, its own rule else its parts. 0 = not counted
+	public Double each(Part part, String item) {
+		String key = ruleKey(item);
+		if (!counts(part, key)) return 0.0;
+		Sell pick = pick(part, key);
+		Matcher m = patterns.match("gem.item", item);
+		if (m != null) {
+			Double perFine = gemPerFine(m.group("gem"), pick);
+			return perFine == null ? null : perFine / GemYield.countPerFine(m.group("quality"));
+		}
+		if ((m = patterns.match("crystal.item", item)) != null) return crystal(m.group("gem"), pick);
+		return sell(ids.id(item), pick);
+	}
+
+	// rule key of a drop: gem:jade, metal:umber or its id (fossil essence: ESSENCE_FOSSIL). null = its part only
+	public String ruleKey(String item) {
+		Matcher gem = patterns.match("gem.any_tier", item);
+		if (gem != null) return ItemRules.gem(gem.group("gem"));
+		Ladder metal = Ladder.metalOfItem(item);
+		if (metal != null) return ItemRules.metal(metal.name(MetalYield.RAW, null));
+		if (item.equals(FossilYield.ITEM)) return ShaftValue.FOSSIL_ESSENCE_ID;
+		return ids.id(item);
+	}
+
+	public boolean counts(Part part, String key) {
+		return settings.rules().counts(part, key);
+	}
+
+	// 0 = not counted
+	// mined gems, progression calls this
 	public Double gemPerFine(String gem) {
-		if (settings.gemTierUsed() == GemTier.FINE) return sell(gemId("FINE", gem));
-		Double flawless = sell(gemId("FLAWLESS", gem));
+		return gemPerFine(Part.MINED, gem);
+	}
+
+	public Double gemPerFine(Part part, String gem) {
+		String key = ItemRules.gem(gem);
+		if (!counts(part, key)) return 0.0;
+		return gemPerFine(gem, pick(part, key));
+	}
+
+	private Double gemPerFine(String gem, Sell pick) {
+		if (settings.gemTierUsed() == GemTier.FINE) return sell(gemId("FINE", gem), pick);
+		Double flawless = sell(gemId("FLAWLESS", gem), pick);
 		return flawless == null ? null : flawless / GemYield.RECIPE;
 	}
 
-	// mined metal only, corpse metal keeps its own price
+	// mined metal only, corpse metal keeps its own price. 0 = not counted
+	// plate: minus its bought input at insta-buy, no tax (design 0.32 s6)
 	public Double metalPerRaw(Ladder ladder) {
+		String key = ItemRules.metal(ladder.name(MetalYield.RAW, null));
+		if (!counts(Part.MINED_METAL, key)) return 0.0;
 		int tier = settings.metalTierUsed().tier();
-		Double price = sell(ids.id(ladder.name(tier, null)));
-		return price == null ? null : price / ladder.base(tier);
+		Double price = sell(ids.id(ladder.name(tier, null)), pick(Part.MINED_METAL, key));
+		String bought = ladder.bought(tier);
+		if (price == null || bought == null) return price == null ? null : price / ladder.base(tier);
+		String id = ids.id(bought);
+		Double input = id == null ? null : market(prices.get(id));
+		return input == null ? null : (price - input) / ladder.base(tier);
 	}
 
-	public Double crystal(String gem) {
+	private Double crystal(String gem, Sell pick) {
 		// no npc price, listed w/o coins
 		if (settings.isIronman()) return null;
 		if (settings.crystals() == Crystals.ZERO) return 0.0;
-		Double perfect = sell(gemId("PERFECT", gem));
-		Double flawless = sell(gemId("FLAWLESS", gem));
+		Double perfect = sell(gemId("PERFECT", gem), pick);
+		Double flawless = sell(gemId("FLAWLESS", gem), pick);
 		if (perfect == null || flawless == null) return null;
 		return Math.max(0, perfect - PERFECT_FLAWLESS * flawless);
 	}
 
-	// bazaar w/ tax, else bin, else npc (soulbound drops, empty books). ironman = npc only
+	// by id, own rule else the parts. 0 = not counted
+	public Double sell(Part part, String id) {
+		if (!counts(part, id)) return 0.0;
+		return sell(id, pick(part, id));
+	}
+
+	// no rules, just Sell price: costs (keys, campfires)
 	public Double sell(String id) {
+		return sell(id, Sell.of(settings.sellPrice()));
+	}
+
+	private Sell pick(Part part, String key) {
+		Sell own = settings.rules().sell(part, key);
+		return own != null ? own : Sell.of(settings.sellPrice());
+	}
+
+	// bazaar w/ tax, else bin, else npc (soulbound drops, empty books). ironman = npc only, picks ignored
+	private Double sell(String id, Sell pick) {
 		if (id == null) return null;
 		ItemPrice price = prices.get(id);
+		if (settings.isIronman()) return price == null ? null : price.npcSell();
+		if (pick == Sell.NPC) return npc(id, price);
 		if (price == null) return null;
-		if (settings.isIronman()) return price.npcSell();
-		Double side = settings.sellPrice() == SellPrice.SELL_OFFER ? price.sellOffer() : price.buyOrder();
+		Double side = pick == Sell.SELL_OFFER ? price.sellOffer() : price.buyOrder();
 		if (side != null) {
 			double bazaar = side * settings.taxFactor();
 			Double npc = price.npcSell();
-			return settings.sellPrice() == SellPrice.BEST && npc != null ? Math.max(bazaar, npc) : bazaar;
+			return pick == Sell.BEST && npc != null ? Math.max(bazaar, npc) : bazaar;
 		}
 		if (!price.onBazaar() && price.lowestBin() != null) return price.lowestBin();
 		return price.npcSell();
+	}
+
+	// saved w/o npc price = todays, npc prices dont move (display choice)
+	private Double npc(String id, ItemPrice price) {
+		if (price != null && price.npcSell() != null) return price.npcSell();
+		ItemPrice today = prices.today(id);
+		return today == null ? null : today.npcSell();
 	}
 
 	// insta-buy. ironman crafts keys + campfires, nicks pick: no cost
@@ -93,21 +165,29 @@ public record PriceRules(ShaftValue.Prices prices, MoneySettings settings, ItemI
 		return price.onBazaar() ? price.sellOffer() : price.lowestBin();
 	}
 
-	// one use at insta-buy, no settings. null = none
+	// one use, npc price or the potion at insta-buy, no settings. null = none
 	public static Double market(Consumable consumable, boolean splash, ShaftValue.Prices prices) {
 		return switch (consumable) {
 			case FIESTA_FLASK -> FLASK;
+			case PRISTINE_POTATO -> POTATO;
+			case FILET_O_FORTUNE -> FILET;
 			case COLD_RESISTANCE -> {
-				double sum = 0;
-				for (String id : splash ? concat(COLD_POTION, SPLASH) : COLD_POTION) {
-					Double each = market(prices.get(id));
-					if (each == null) yield null;
-					sum += each;
-				}
-				yield sum;
+				Double brew = saved(consumable, splash, prices);
+				yield brew == null ? null : brew / POTIONS_A_BREW;
 			}
-			default -> consumable.priceId() == null ? null : market(prices.get(consumable.priceId()));
 		};
+	}
+
+	// what a use line saves. the potion: its whole brew, old lines hold that, consumable() takes the third
+	public static Double saved(Consumable consumable, boolean splash, ShaftValue.Prices prices) {
+		if (consumable != Consumable.COLD_RESISTANCE) return market(consumable, splash, prices);
+		double sum = 0;
+		for (String id : splash ? concat(COLD_POTION, SPLASH) : COLD_POTION) {
+			Double each = market(prices.get(id));
+			if (each == null) return null;
+			sum += each;
+		}
+		return sum;
 	}
 
 	private static List<String> concat(List<String> ids, String id) {
@@ -116,15 +196,12 @@ public record PriceRules(ShaftValue.Prices prices, MoneySettings settings, ItemI
 		return out;
 	}
 
-	// one own use (design 0.30 s5). saved = market price then, prices null = none yet
-	// ironman: npc sell, 0 if none. null = no price
+	// one own use (design 0.30 s5). saved = price then, prices null = none yet
+	// ironman too (0.32 s3). npc ones skip saved, old lines hold market prices. null = no price
 	public static Double consumable(Consumable consumable, Double saved, boolean splash, MoneySettings settings, ShaftValue.Prices prices) {
-		if (settings.isIronman()) {
-			ItemPrice price = prices == null || consumable.priceId() == null ? null : prices.get(consumable.priceId());
-			return price == null || price.npcSell() == null ? 0.0 : price.npcSell();
-		}
+		if (consumable != Consumable.COLD_RESISTANCE) return market(consumable, splash, prices);
 		Double today = prices == null ? null : market(consumable, splash, prices);
-		return settings.oldShafts() == OldShafts.TODAY && today != null || saved == null ? today : saved;
+		return settings.oldShafts() == OldShafts.TODAY && today != null || saved == null ? today : Double.valueOf(saved / POTIONS_A_BREW);
 	}
 
 	// consumables left out, keys + campfires cost 0

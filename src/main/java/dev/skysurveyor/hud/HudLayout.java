@@ -25,6 +25,8 @@ public final class HudLayout {
 	public static final int[] COLOR_RGB = {0x000000, 0x0000AA, 0x00AA00, 0x00AAAA, 0xAA0000, 0xAA00AA, 0xFFAA00, 0xAAAAAA,
 			0x555555, 0x5555FF, 0x55FF55, 0x55FFFF, 0xFF5555, 0xFF55FF, 0xFFFF55, 0xFFFFFF};
 	public static final String TOAST_ID = "toast";
+	public static final String ALERTS_ID = "alerts";
+	public static final String ENTRY_TITLE_ID = "entryTitle";
 
 	// bad or no code = white
 	public static int colorIndex(String code) {
@@ -403,6 +405,9 @@ public final class HudLayout {
 	public List<Box> boxes = new ArrayList<>();
 	// null = never moved (defaultToast). only position + scale count
 	public Box toast;
+	// same for alert titles + entry title, null = the middle (0.31.0+)
+	public Box alerts;
+	public Box entryTitle;
 	// parts the caps cut on load, never saved
 	transient int cutParts;
 
@@ -475,6 +480,11 @@ public final class HudLayout {
 
 	public Box toastOrDefault() {
 		return toast != null ? toast : defaultToast();
+	}
+
+	// toast + titles: no box, nothing sticks
+	public static boolean isSpot(Box box) {
+		return box != null && (TOAST_ID.equals(box.id) || ALERTS_ID.equals(box.id) || ENTRY_TITLE_ID.equals(box.id));
 	}
 
 	// nicks picks (2026-11-12), lines matter more than looks
@@ -627,25 +637,40 @@ public final class HudLayout {
 		layout.cutParts += cut(layout.boxes, MAX_BOXES);
 		Set<String> ids = new HashSet<>();
 		ids.add(TOAST_ID);
-		if (layout.toast != null) {
-			layout.cutParts += repair(layout.toast);
-			layout.toast.id = TOAST_ID;
-		}
+		ids.add(ALERTS_ID);
+		ids.add(ENTRY_TITLE_ID);
+		layout.cutParts += repairSpot(layout.toast, TOAST_ID);
+		layout.cutParts += repairSpot(layout.alerts, ALERTS_ID);
+		layout.cutParts += repairSpot(layout.entryTitle, ENTRY_TITLE_ID);
 		for (Box box : layout.boxes) {
 			layout.cutParts += repair(box);
 			// editor finds boxes by id after undo
 			if (box.id == null || box.id.isBlank() || !ids.add(box.id)) {
 				int n = 1;
 				while (!ids.add("box" + n)) n++;
+				String was = box.id;
 				box.id = "box" + n;
+				// free names b4 0.30: what sticks to it follows
+				if (ALERTS_ID.equals(was) || ENTRY_TITLE_ID.equals(was)) {
+					for (Box other : layout.boxes) if (was.equals(other.stickTo)) other.stickTo = box.id;
+				}
 			}
 		}
-		if (layout.toast != null) HudPlace.unlink(layout.toast);
+		for (Box spot : new Box[] {layout.toast, layout.alerts, layout.entryTitle}) {
+			if (spot != null) HudPlace.unlink(spot);
+		}
 		for (Box box : layout.boxes) {
 			if (HudPlace.parent(box, layout.boxes) == null) HudPlace.unlink(box);
 		}
 		layout.version = VERSION;
 		return layout;
+	}
+
+	private static int repairSpot(Box spot, String id) {
+		if (spot == null) return 0;
+		int cut = repair(spot);
+		spot.id = id;
+		return cut;
 	}
 
 	// = parts the caps cut

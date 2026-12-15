@@ -1,6 +1,8 @@
 package dev.skysurveyor.corpse;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Supplier;
 
 import net.minecraft.client.Minecraft;
@@ -68,10 +70,14 @@ public final class LiveCorpses {
 			return;
 		}
 		List<Spot> fixed = spots(now);
-		List<Spot> confirmed = pings.confirmed(now);
+		Set<Spot> ruledOut = pings.ruledOut(now);
+		List<Spot> confirmed = new ArrayList<>(pings.confirmed(now));
+		for (Spot spot : map.counted(now, fixed, CorpseSpots.defaults().complete(now.id().id()), ruledOut)) {
+			if (!confirmed.contains(spot)) confirmed.add(spot);
+		}
 		if (ticks++ % LOOK_TICKS == 0) look(client, now, fixed);
 		boxes = map.boxes(now, fixed, confirmed);
-		maybe = map.possible(now, fixed, confirmed, pings.ruledOut(now));
+		maybe = map.possible(now, fixed, confirmed, ruledOut);
 	}
 
 	// stands u really see, nothing read before the see check

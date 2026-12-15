@@ -1,10 +1,13 @@
 package dev.skysurveyor.mining;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
 import dev.skysurveyor.detection.ShaftEvent.AbilityExpired;
+import dev.skysurveyor.detection.ShaftEvent.ColdChanged;
 import dev.skysurveyor.detection.ShaftEvent.PickaxeAbility;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -45,6 +48,29 @@ class MiningMeterTest {
 		assertEquals(1.0, Efficiency.of(stats), 1e-9);
 	}
 
+	// which consumable timers ran at each block, for the progression tab (design 8.2)
+	@Test
+	void blocksPerRunningConsumable() {
+		MiningMeter meter = new MiningMeter();
+		long end = mine(meter, 0, 50, 13, 13);
+		// nobody said: not known, not "none"
+		assertNull(meter.stats(0, end).effects());
+		meter.onEffects(Set.of("cold_resistance", "filet_o_fortune"));
+		end = mine(meter, end, 100, 13, 13);
+		meter.onEffects(Set.of("filet_o_fortune"));
+		end = mine(meter, end, 30, 13, 13);
+		assertEquals(Map.of("cold_resistance", 100, "filet_o_fortune", 130), meter.stats(0, end).effects());
+		// the timers run on over a world change
+		meter.onWorldChange();
+		end = mine(meter, end, 20, 13, 13);
+		assertEquals(Map.of("filet_o_fortune", 20), meter.stats(end - 20 * 13 * 50L, end).effects());
+		meter.onWorldChange();
+		meter.onEffects(Set.of());
+		end = mine(meter, end, 20, 13, 13);
+		// told, none ran
+		assertEquals(Map.of(), meter.stats(end - 20 * 13 * 50L, end).effects());
+	}
+
 	@Test
 	void blocksInBoostAreCountedApart() {
 		MiningMeter meter = new MiningMeter();
@@ -65,6 +91,29 @@ class MiningMeterTest {
 		// 13 tick blocks, one every 20 ticks
 		long end = mine(meter, 0, 200, 13, 20);
 		assertEquals(13.0 / 20, Efficiency.of(meter.stats(0, end)), 0.01);
+	}
+
+	// progression-design.md s4.3: scoreboard cold at each main block
+	@Test
+	void coldIsTheMeanAtTheMainBlocks() {
+		MiningMeter meter = new MiningMeter();
+		// no cold line yet
+		long now = mine(meter, 0, 10, 13, 13);
+		assertNull(meter.stats(0, now).cold());
+		meter.onEvent(new ColdChanged(0), now);
+		now = mine(meter, now, 20, 13, 13);
+		meter.onEvent(new ColdChanged(-30), now);
+		// stone on the way doesnt count
+		meter.onBreak(now, STONE, 1, true, 0);
+		now = mine(meter, now, 40, 13, 13);
+		MiningStats stats = meter.stats(0, now);
+		assertEquals(70, stats.blocks());
+		// the 10 w/o a line are left out
+		assertEquals(40 * 30 / 60.0, stats.cold());
+		// a warp = no line again
+		meter.onWorldChange();
+		now = mine(meter, now, 10, 13, 13);
+		assertNull(meter.stats(now - 10 * 650, now).cold());
 	}
 
 	@Test

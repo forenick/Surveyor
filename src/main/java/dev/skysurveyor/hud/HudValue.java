@@ -88,7 +88,22 @@ public enum HudValue {
 	FIESTA("fiesta", "Mining Fiesta", Group.SHAFT, Kind.TEXT, ""),
 	FOSSIL("fossil", "Fossil", Group.SHAFT, Kind.TEXT, ""),
 	// the entry titles Mine or skip line
-	VERDICT("verdict", "Mine or skip", Group.GUIDE, Kind.TEXT, "");
+	VERDICT("verdict", "Mine or skip", Group.GUIDE, Kind.TEXT, ""),
+	// ur own portal only (suggestions-0.31 s3)
+	PORTAL_LEFT("portal_left", "Portal despawns in", Group.SPAWN, Kind.TIME, "Portal: "),
+	// progression tab goal (progression-design s9). made + saved already, max = the price
+	GOAL("goal", "Goal", Group.MONEY, Kind.COINS, "Goal: "),
+	GOAL_LEFT("goal_left", "Goal left", Group.MONEY, Kind.COINS, "Goal left: "),
+	// at ur coins / h, in time shafting
+	GOAL_TIME("goal_time", "Goal time left", Group.MONEY, Kind.TIME, "Goal time left: "),
+	// till u can enter a shaft again (suggestions-0.32 s1)
+	SHAFT_COOLDOWN("shaft_cooldown", "Shaft cooldown", Group.SPAWN, Kind.TIME, "Cooldown: "),
+	// action bar xp the mod saw (suggestions-0.32 s2)
+	MINING_XP("mining_xp", "Mining XP", Group.SKILLS, Kind.INTEGER, "Mining XP: ", Range.SESSION, Range.PER_HOUR, Range.ALL_TIME),
+	// past 60 skyhannis overflow rule
+	MINING_LEVEL("mining_level", "Mining level", Group.SKILLS, Kind.LEVEL, "Mining level: "),
+	// at this sessions xp/h
+	NEXT_LEVEL("next_level", "Next level in", Group.SKILLS, Kind.TIME, "Next level: ");
 
 	// picker headings, display only. SHAFT = followsShaft
 	public enum Group {
@@ -99,6 +114,7 @@ public enum HudValue {
 		GUIDE("Calculator (WIP)"),
 		MONEY("Coins"),
 		CONSUMABLES("Consumables"),
+		SKILLS("Skills"),
 		OTHER("Other"),
 		GAME("Game");
 
@@ -203,11 +219,11 @@ public enum HudValue {
 		static final List<String> SHAFTS = shafts();
 		static final List<String> CORPSES = CorpseType.ORDER.stream().map(HudValue::targetTag).toList();
 		// Add line order, docs/hud-rethink.md
-		static final List<HudValue> LISTED = List.of(SPAWN_TIMER, AVERAGE_SPAWN, EFFICIENCY, PICKAXE_ABILITY, SINCE_LAST_SHAFT, DRYSTREAK, PITY, SESSION_SHAFTS,
+		static final List<HudValue> LISTED = List.of(SPAWN_TIMER, AVERAGE_SPAWN, EFFICIENCY, PICKAXE_ABILITY, SINCE_LAST_SHAFT, DRYSTREAK, PITY, PORTAL_LEFT, SHAFT_COOLDOWN, SESSION_SHAFTS,
 				SHAFTS_PER_HOUR, SHAFTS_TODAY, SESSION_POWDER, SESSION_CORPSE_FINE, MINED_METAL, FOSSIL_ESSENCE, CORPSES_LOOTED, SHAFT_NAME, SHAFT_TYPE,
 				SHAFT_TIME, SHAFT_CORPSES, CORPSES_LEFT, CORPSE_COUNT, CORPSE_LIST, MAYHEM, SHAFT_EVENT, FIESTA, FOSSIL, SHAFT_COLD, SHAFT_CAMPFIRES,
-				FREEZE_IN, SHAFT_GAIN, VERDICT, CAMPFIRE_GAIN, KEY_CORPSES, CLOSE_CALL, COINS, COINS_PER_SHAFT, OUTSIDE_COINS, DROPS, PRISTINE_POTATO, FILET_O_FORTUNE,
-				COLD_RESISTANCE, FIESTA_FLASK, DEPLOYABLE, SESSION_TIME,
+				FREEZE_IN, SHAFT_GAIN, VERDICT, CAMPFIRE_GAIN, KEY_CORPSES, CLOSE_CALL, COINS, COINS_PER_SHAFT, OUTSIDE_COINS, DROPS, GOAL, GOAL_LEFT, GOAL_TIME, PRISTINE_POTATO, FILET_O_FORTUNE,
+				COLD_RESISTANCE, FIESTA_FLASK, DEPLOYABLE, MINING_XP, MINING_LEVEL, NEXT_LEVEL, SESSION_TIME,
 				PERSONAL_BEST, FPS, PING, TPS, CLOCK, MOD_VERSION, MINECRAFT_VERSION, GAP);
 
 		private static List<String> shafts() {
@@ -231,7 +247,9 @@ public enum HudValue {
 		COLD,
 		// Double, 1.2M
 		COINS,
-		TEXT
+		TEXT,
+		// SkillLevels.Level, maths use the level
+		LEVEL
 	}
 
 	private final String id;
@@ -408,7 +426,7 @@ public enum HudValue {
 			}
 		}
 		return switch (this) {
-			case COINS, COINS_PER_SHAFT, OUTSIDE_COINS, SHAFT_CAMPFIRES -> "6";
+			case COINS, COINS_PER_SHAFT, OUTSIDE_COINS, SHAFT_CAMPFIRES, GOAL, GOAL_LEFT -> "6";
 			// game's glacite powder + cold colour
 			case SESSION_POWDER, SHAFT_COLD, FREEZE_IN -> "b";
 			// fine = rare
@@ -427,7 +445,11 @@ public enum HudValue {
 
 	// index into HudFormat.options, consumables count down in whole minutes
 	public int defaultFormat() {
-		return consumable() != null ? 3 : 0;
+		if (this == SHAFT_COOLDOWN) return 2;
+		// 34.6M, 1h 12m
+		if (this == MINING_XP || this == NEXT_LEVEL) return 1;
+		// 23m like the mockup, clock under 10 min
+		return consumable() != null || this == GOAL_TIME ? 3 : 0;
 	}
 
 	// null = not a consumable timer
@@ -443,7 +465,7 @@ public enum HudValue {
 
 	// no line while its off, a box w/ none takes no room (nick, 2026-11-22)
 	public boolean hidesWhenOff() {
-		return consumable() != null || this == PICKAXE_ABILITY || this == DEPLOYABLE;
+		return consumable() != null || this == PICKAXE_ABILITY || this == DEPLOYABLE || this == PORTAL_LEFT || this == SHAFT_COOLDOWN;
 	}
 
 	// shows the last shaft outside one, or - if the line asks
@@ -566,6 +588,11 @@ public enum HudValue {
 			case PITY -> "The game's shaft pity from the tab list: a shaft is guaranteed when it reaches the second number. "
 					+ "Needs the Pity widget in your tab list, else it shows -.";
 			case SINCE_LAST_SHAFT -> "Time since you left your last shaft. - while you're in one.";
+			case PORTAL_LEFT -> "Time until your shaft portal despawns, 30 s after it spawns. Hidden while you have none.";
+			case SHAFT_COOLDOWN -> "Time until you can enter a shaft again, from your last entry. Hidden when it's over.";
+			case MINING_XP -> "Mining XP from your action bar, only what Surveyor saw.";
+			case MINING_LEVEL -> "Your Mining level from the action bar. Past 60 by SkyHanni's overflow rule.";
+			case NEXT_LEVEL -> "Time to your next Mining level at this session's XP per hour.";
 			case CORPSES_LOOTED -> "Corpses you looted of one type, like Lapis.";
 			case SESSION_TIME -> "How long this session has been going, paused time left out.";
 			case SHAFTS_TODAY -> "Shafts you finished today.";
@@ -619,6 +646,9 @@ public enum HudValue {
 			case FOSSIL -> "Fossil when this shaft's layout has a fossil. Empty when it doesn't.";
 			case VERDICT -> "Mine, Skip or Your call with the gain over leaving, like the Calculator tab. Empty outside a gem shaft "
 					+ "and until the corpses show.";
+			case GOAL -> "Coins made for your Progression goal, against its price.";
+			case GOAL_LEFT -> "Coins left for your Progression goal.";
+			case GOAL_TIME -> "Shafting time left for your Progression goal, at your Coins / h.";
 		};
 	}
 
@@ -695,7 +725,7 @@ public enum HudValue {
 	// range = the lines period
 	public Graph graph(Range range) {
 		return switch (this) {
-			case PITY -> Graph.BAR;
+			case PITY, GOAL, MINING_LEVEL -> Graph.BAR;
 			case EFFICIENCY -> Graph.LINE;
 			// this shaft is 1 number, no chart
 			case AVERAGE_SPAWN -> range == Range.SESSION || range == Range.ALL_TIME ? Graph.CHART : Graph.NONE;

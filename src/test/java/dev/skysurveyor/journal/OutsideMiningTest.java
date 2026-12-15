@@ -16,6 +16,8 @@ import dev.skysurveyor.detection.ItemCount;
 import dev.skysurveyor.detection.RecordingReplay;
 import dev.skysurveyor.detection.RecordingReplay.Feed;
 import dev.skysurveyor.detection.ShaftEvent;
+import dev.skysurveyor.detection.ShaftEvent.AbilityExpired;
+import dev.skysurveyor.detection.ShaftEvent.ColdChanged;
 import dev.skysurveyor.detection.ShaftEvent.PickaxeAbility;
 import dev.skysurveyor.detection.ShaftEvent.Pristine;
 import dev.skysurveyor.detection.ShaftEvent.SacksChanged;
@@ -23,10 +25,12 @@ import dev.skysurveyor.detection.ShaftEvent.StashTransfer;
 import dev.skysurveyor.detection.ShaftEvent.Supercraft;
 import dev.skysurveyor.detection.ShaftTracker;
 import dev.skysurveyor.detection.TextPatterns;
+import dev.skysurveyor.mining.MiningMeter;
 import dev.skysurveyor.money.ItemPrice;
 import dev.skysurveyor.util.Guard;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
@@ -38,7 +42,7 @@ class OutsideMiningTest {
 	private long now;
 	private final Journal journal = new Journal(TextPatterns.defaults(), () -> inMines, entries::add);
 	private final OutsideMining outside = new OutsideMining(TextPatterns.defaults(), () -> inMines, journal::activeSession,
-			mining::add);
+			mining::add, block -> block.contains("stained_glass"));
 
 	@Test
 	void countsSacksWhileMining() {
@@ -51,6 +55,93 @@ class OutsideMiningTest {
 		assertEquals(Map.of("Glacite", 5196L, "Flawed Jade Gemstone", 810L, "Rough Jade Gemstone", 5370L), entry.items());
 		assertEquals(journal.activeSession(now).id(), entry.sessionId());
 		assertEquals(23_300, entry.at());
+	}
+
+	// made up: what a line says about its blocks (progression-design.md s4.3)
+	@Test
+	void aLineCarriesItsBlocksColdAndBoost() {
+		hit(0);
+		outside.onBlockBreak("lime_stained_glass", 0);
+		event(5_000, new ColdChanged(-2));
+		hit(5_000);
+		outside.onBlockBreak("lime_stained_glass_pane", 1);
+		// glacite isnt a gem block
+		outside.onBlockBreak("packed_ice", 0);
+		event(10_000, new PickaxeAbility(MiningMeter.BOOST));
+		hit(15_000);
+		event(20_000, new ColdChanged(-4));
+		outside.onBlockBreak("lime_stained_glass", 0);
+		outside.onBlockBreak("lime_stained_glass", 2);
+		event(25_000, new AbilityExpired(MiningMeter.BOOST));
+		hit(30_000);
+		sacks(31_000, 30, item("Rough Jade Gemstone", 400), item("Flawed Jade Gemstone", 60));
+
+		MiningEntry line = mining.getFirst();
+		assertEquals(4, line.blocks());
+		assertEquals(3, line.spread());
+		assertEquals((0 + 2 + 4 + 4) / 4.0, line.cold());
+		// to the last hit, the rest is the next lines
+		assertEquals(30_000L, line.minedMillis());
+		assertEquals(15_000L, line.boostMillis());
+		assertEquals(MiningMeter.BOOST, line.ability());
+
+		hit(40_000);
+		outside.onBlockBreak("lime_stained_glass", 0);
+		sacks(41_000, 10, item("Rough Jade Gemstone", 100));
+		line = mining.getLast();
+		assertEquals(1, line.blocks());
+		assertEquals(0, line.spread());
+		assertEquals(4.0, line.cold());
+		assertEquals(10_000L, line.minedMillis());
+		assertEquals(0L, line.boostMillis());
+	}
+
+	// a stash msgs blocks arent the next lines
+	@Test
+	void droppedMsgsDropTheirBlocks() {
+		hit(0);
+		outside.onBlockBreak("lime_stained_glass", 0);
+		outside.onBlockBreak("lime_stained_glass", 0);
+		event(5_000, new StashTransfer());
+		hit(6_000);
+		sacks(10_000, 10, item("Rough Jade Gemstone", 4_000));
+		assertTrue(mining.isEmpty());
+		hit(20_000);
+		outside.onBlockBreak("lime_stained_glass", 0);
+		hit(25_000);
+		sacks(30_000, 10, item("Rough Jade Gemstone", 100));
+		assertEquals(1, mining.getFirst().blocks());
+		assertEquals(19_000L, mining.getFirst().minedMillis());
+	}
+
+	// nothing added = the gems come w/ the next msg, blocks wait for them
+	@Test
+	void anEmptyMsgKeepsTheBlocks() {
+		hit(0);
+		outside.onBlockBreak("lime_stained_glass", 0);
+		hit(5_000);
+		event(6_000, new SacksChanged(6, List.of(), List.of(item("Rough Jade Gemstone", 160)), 0, 0));
+		outside.onBlockBreak("lime_stained_glass", 0);
+		hit(10_000);
+		sacks(12_000, 6, item("Rough Jade Gemstone", 200));
+		assertEquals(1, mining.size());
+		assertEquals(2, mining.getFirst().blocks());
+	}
+
+	@Test
+	void blocksOutsideTheMinesDontCount() {
+		inMines = false;
+		hit(0);
+		outside.onBlockBreak("lime_stained_glass", 0);
+		inMines = true;
+		hit(5_000);
+		outside.onBlockBreak("lime_stained_glass", 0);
+		hit(10_000);
+		sacks(12_000, 10, item("Rough Jade Gemstone", 200));
+		assertEquals(1, mining.getFirst().blocks());
+		assertEquals(5_000L, mining.getFirst().minedMillis());
+		// no pickaxe ability used yet
+		assertNull(mining.getFirst().ability());
 	}
 
 	// counts made up: the line in a msgs window drops it, even while mining (research/22)

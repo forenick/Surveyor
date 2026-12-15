@@ -105,6 +105,29 @@ class JournalFileTest {
 		assertEquals(380, back.mining().boostBlocks());
 	}
 
+	// 0.30.0-alpha.57: effects last in mining, behind cold + coldRes. a line w/o it (alpha.55) reads as not known
+	@Test
+	void effectsGoLastInMining(@TempDir Path dir) throws IOException {
+		Path path = dir.resolve("journal.jsonl");
+		Files.writeString(path, JADE + "\n", StandardCharsets.UTF_8);
+		JournalFile file = new JournalFile(path, Runnable::run);
+		JournalEntry old = file.load().join().getFirst();
+		MiningStats before = new MiningStats(700_000, 60_000, 1_000, 100, "green_stained_glass", 11.0, 4.0, 140_000, 0, 11.0, 380, 41.5,
+				java.util.Map.of(128, 1_000));
+		MiningStats now = new MiningStats(700_000, 60_000, 1_000, 100, "green_stained_glass", 11.0, 4.0, 140_000, 0, 11.0, 380, 41.5,
+				java.util.Map.of(128, 1_000), java.util.Map.of("cold_resistance", 900));
+		file.append(EntryBuilder.from(old.withPrices(null)).shaftId("PERI_1").mining(before).build());
+		file.append(EntryBuilder.from(old.withPrices(null)).shaftId("PERI_2").mining(now).build());
+		List<String> lines = Files.readAllLines(path, StandardCharsets.UTF_8);
+		assertTrue(lines.get(1).contains(",\"cold\":41.5,\"coldRes\":{\"128\":1000}}"), lines.get(1));
+		assertTrue(lines.get(2).contains(",\"cold\":41.5,\"coldRes\":{\"128\":1000},\"effects\":{\"cold_resistance\":900}}"), lines.get(2));
+		List<JournalEntry> back = file.load().join();
+		assertEquals(null, back.get(0).mining());
+		assertEquals(null, back.get(1).mining().effects());
+		assertEquals(java.util.Map.of(128, 1_000), back.get(1).mining().coldRes());
+		assertEquals(java.util.Map.of("cold_resistance", 900), back.get(2).mining().effects());
+	}
+
 	record Probe(String name) {
 		Probe {
 			if (name.equals("boom")) throw new IllegalStateException("boom");

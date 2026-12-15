@@ -2,6 +2,66 @@
 
 [SemVer](https://semver.org). Betas are `X.Y.Z-beta.N` (GitHub pre-releases).
 
+## 0.30.0-beta.1 (2026-12-15)
+
+### Features
+
+#### Progression
+- Progression tab: the mining upgrades you don't have, what each adds / h and when it pays back.
+- What to buy: the order to buy them in, each one valued on top of the ones before it.
+- All upgrades, or the cheapest Pristine, Fortune, Speed or Cold Resistance. Upgrades that lose coins / h are under Not worth it.
+- Upgrades that only reach a step together, like a full step of Cold Resistance, show as one row.
+- Consumables page: Pristine Potato, Filet O' Fortune and Cold Resistance potion by coins / h after their cost.
+- Powder page: HOTM perks by what the next level adds / h, per powder.
+- Reads your gear, drills, pets, HOTM, attributes and SkyBlock Leveling from the menus you open. Update from buttons open the right menu.
+- Right-click an upgrade to mark it as owned.
+- Set an upgrade as your goal: coins made since, Saved already and time left, with Goal, Goal left and Goal time left on the HUD and a title when you reach it.
+- Upgrade prices setting: Insta-buy or Buy order.
+- Upgrade data updates without a mod update.
+
+#### Shafts
+- Shaft cooldown: a timer till you can enter a new shaft, on the HUD, the portal label and the Glacite Mineshaft menu, with a title when it's over.
+- Block early entry: Enter Mineshaft does nothing while the shaft cooldown runs (off by default).
+- Portal despawn countdown: `{despawn}` in the portal label and a Portal despawns in HUD value.
+- Corpse boxes show without pings when every spot left must hold a corpse, like all three in a crystal shaft.
+- A found corpse box shows its type when every corpse left is the same type.
+
+#### Coins
+- Per item prices: pick Insta-sell, Sell offer, NPC or Best per part or per drop.
+- Drops can be left out of coins, like Glossy Gemstones as Ironman.
+- Vanguard sales setting: coins from trades a few minutes after a Vanguard shaft count as session coins (off by default).
+- Metal tier Plate: mined Umber and Tungsten count as plates.
+
+#### Mining XP
+- Mining XP on the HUD and the Stats tab: XP / h, session XP, Mining level past 60 and time to the next level.
+- Title for each Mining level past 60.
+
+#### Calculator
+- Refined Mind and Glossy Fortune levels in Settings, for Glossy Gemstones during the Mining Fiesta ([#7](https://github.com/forenick/Surveyor/pull/7), suggested by @NotWilcode).
+- Common drops only option for Key corpse loot, and its hover shows what most corpses give.
+
+#### Journal
+- Fiesta Flask and Mining Fiesta marks on Overview sessions that had them, with their shafts in the hover.
+
+#### HUD
+- Alert titles and the entry title can be moved and sized in Edit HUD.
+
+#### Bug reports
+- Save report saves one file to send and opens its folder.
+- Bug reports can leave out the session, and do unless they're about a wrong number or something not noticed.
+
+### Changes
+- Rare corpse drops count at their average in Coins / h, with a setting to count them as dropped.
+- Pristine Potato and Filet O' Fortune cost Brynmor's price, also for Ironman.
+
+### Fixes
+- Fixed a corpse box going away when you stand right next to the corpse.
+- Fixed a Cold Resistance potion costing a full brew in session costs, it's a third.
+- Fixed Pristine and Gems per block in the Calculator when your sacks compact Rough gems.
+- Fixed shafts mined with a full gem sack lowering your gems per block.
+- Fixed Lapis corpse averages using Flawed Peridot instead of Fine.
+- Small fixes on the settings, Edit HUD and bug report screens.
+
 ## 0.29.1 (2026-12-09)
 
 ### Features
