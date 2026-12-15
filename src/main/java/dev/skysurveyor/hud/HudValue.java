@@ -88,7 +88,9 @@ public enum HudValue {
 	FIESTA("fiesta", "Mining Fiesta", Group.SHAFT, Kind.TEXT, ""),
 	FOSSIL("fossil", "Fossil", Group.SHAFT, Kind.TEXT, ""),
 	// the entry titles Mine or skip line
-	VERDICT("verdict", "Mine or skip", Group.GUIDE, Kind.TEXT, "");
+	VERDICT("verdict", "Mine or skip", Group.GUIDE, Kind.TEXT, ""),
+	// ur own portal only (suggestions-0.31 s3)
+	PORTAL_LEFT("portal_left", "Portal despawns in", Group.SPAWN, Kind.TIME, "Portal: ");
 
 	// picker headings, display only. SHAFT = followsShaft
 	public enum Group {
@@ -203,7 +205,7 @@ public enum HudValue {
 		static final List<String> SHAFTS = shafts();
 		static final List<String> CORPSES = CorpseType.ORDER.stream().map(HudValue::targetTag).toList();
 		// Add line order, docs/hud-rethink.md
-		static final List<HudValue> LISTED = List.of(SPAWN_TIMER, AVERAGE_SPAWN, EFFICIENCY, PICKAXE_ABILITY, SINCE_LAST_SHAFT, DRYSTREAK, PITY, SESSION_SHAFTS,
+		static final List<HudValue> LISTED = List.of(SPAWN_TIMER, AVERAGE_SPAWN, EFFICIENCY, PICKAXE_ABILITY, SINCE_LAST_SHAFT, DRYSTREAK, PITY, PORTAL_LEFT, SESSION_SHAFTS,
 				SHAFTS_PER_HOUR, SHAFTS_TODAY, SESSION_POWDER, SESSION_CORPSE_FINE, MINED_METAL, FOSSIL_ESSENCE, CORPSES_LOOTED, SHAFT_NAME, SHAFT_TYPE,
 				SHAFT_TIME, SHAFT_CORPSES, CORPSES_LEFT, CORPSE_COUNT, CORPSE_LIST, MAYHEM, SHAFT_EVENT, FIESTA, FOSSIL, SHAFT_COLD, SHAFT_CAMPFIRES,
 				FREEZE_IN, SHAFT_GAIN, VERDICT, CAMPFIRE_GAIN, KEY_CORPSES, CLOSE_CALL, COINS, COINS_PER_SHAFT, OUTSIDE_COINS, DROPS, PRISTINE_POTATO, FILET_O_FORTUNE,
@@ -443,7 +445,7 @@ public enum HudValue {
 
 	// no line while its off, a box w/ none takes no room (nick, 2026-11-22)
 	public boolean hidesWhenOff() {
-		return consumable() != null || this == PICKAXE_ABILITY || this == DEPLOYABLE;
+		return consumable() != null || this == PICKAXE_ABILITY || this == DEPLOYABLE || this == PORTAL_LEFT;
 	}
 
 	// shows the last shaft outside one, or - if the line asks
@@ -566,6 +568,7 @@ public enum HudValue {
 			case PITY -> "The game's shaft pity from the tab list: a shaft is guaranteed when it reaches the second number. "
 					+ "Needs the Pity widget in your tab list, else it shows -.";
 			case SINCE_LAST_SHAFT -> "Time since you left your last shaft. - while you're in one.";
+			case PORTAL_LEFT -> "Time until your shaft portal despawns, 30 s after it spawns. Hidden while you have none.";
 			case CORPSES_LOOTED -> "Corpses you looted of one type, like Lapis.";
 			case SESSION_TIME -> "How long this session has been going, paused time left out.";
 			case SHAFTS_TODAY -> "Shafts you finished today.";

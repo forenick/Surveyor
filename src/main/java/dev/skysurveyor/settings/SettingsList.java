@@ -89,6 +89,8 @@ public final class SettingsList {
 	public static final String DEV = "dev";
 	public static final String MAKE_REPORT = "make_report";
 	public static final String OPEN_LOGS = "open_logs";
+	// Edit on its row opens PerItemScreen
+	public static final String PER_ITEM = "per_item";
 
 	// alert rows, AlertSound + AlertText find their row by these
 	public static final String READY_ALERT = "Ability ready alert";
@@ -149,7 +151,9 @@ public final class SettingsList {
 									new Option<>(SellPrice.BEST, "Insta-sell or NPC", "Whichever pays more.")),
 									s -> s.money().sellPrice(), (s, v) -> s.withMoney(s.money().withSellPrice(v)), IRONMAN),
 							new Number("Bazaar tax", "Taken off Bazaar sales, not lowest BIN or NPC.", "Taken off Bazaar sales.", "%", 0, 100,
-									s -> s.money().bazaarTax(), (s, v) -> s.withMoney(s.money().withBazaarTax(v)), IRONMAN))),
+									s -> s.money().bazaarTax(), (s, v) -> s.withMoney(s.money().withBazaarTax(v)), IRONMAN),
+							// not greyed w/ ironman, the switches still work
+							new Action(PER_ITEM, "Per item", "Price and counting per drop.", "Price and counting per drop.", "Edit"))),
 					new Section("Gems", List.of(
 							new Choice<>("Gem tier", "Rough, Flawed and Fine count as this tier.", List.of(
 									new Option<>(GemTier.FLAWLESS, "Flawless", "80 Fine count as 1 Flawless."),
@@ -375,6 +379,7 @@ public final class SettingsList {
 	public static Settings resetAll(Settings settings) {
 		DevSettings dev = settings.dev();
 		for (Category category : CATEGORIES) settings = category.reset(settings);
+		settings = settings.withMoney(settings.money().withItemRules(null));
 		return withLogs(settings.withTitles(TitleSettings.DEFAULTS).withSounds(SoundSettings.DEFAULTS).withPortal(PortalSettings.DEFAULTS),
 				dev.autoRecord(), dev.keepRecordings());
 	}
@@ -382,7 +387,7 @@ public final class SettingsList {
 	public static boolean allDefault(Settings settings) {
 		Settings logs = withLogs(settings, DevSettings.DEFAULTS.autoRecord(), DevSettings.DEFAULTS.keepRecordings());
 		return logs.titles().equals(TitleSettings.DEFAULTS) && logs.sounds().equals(SoundSettings.DEFAULTS) && logs.portal().equals(PortalSettings.DEFAULTS)
-				&& CATEGORIES.stream().allMatch(c -> c.isDefault(logs));
+				&& logs.money().rules().isEmpty() && CATEGORIES.stream().allMatch(c -> c.isDefault(logs));
 	}
 
 	private static Settings withLogs(Settings settings, AutoRecord auto, KeepRecordings keep) {

@@ -1099,7 +1099,7 @@ public final class MathSheet {
 	}
 
 	private Part price(String text, String item) {
-		return new Part(text, Mark.GAME, List.of("§f" + item, Mark.GAME.line(), "§7Bazaar " + prices.sell(), "§8Settings, Coins"), null, -1);
+		return new Part(text, Mark.GAME, List.of("§f" + item, Mark.GAME.line(), prices.sell().equals("NPC") ? "§7NPC sell price" : "§7Bazaar " + prices.sell(), "§8Settings, Coins"), null, -1);
 	}
 
 	private static Part jump(String text, String section) {

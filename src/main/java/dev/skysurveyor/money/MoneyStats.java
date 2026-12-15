@@ -40,10 +40,10 @@ public record MoneyStats(Double coins, int valued, Map<Part, Double> parts, Map<
 		}
 	}
 
-	// coins null = never priced
-	public record ItemCoins(double count, Double coins) {
+	// coins null = never priced. not counted = item rules, 0 coins
+	public record ItemCoins(double count, Double coins, boolean counted) {
 		ItemCoins plus(ShaftValue.Line line) {
-			return new ItemCoins(count + line.count(), MoneyStats.plus(coins, line.coins()));
+			return new ItemCoins(count + line.count(), MoneyStats.plus(coins, line.coins()), counted);
 		}
 	}
 
@@ -116,7 +116,7 @@ public record MoneyStats(Double coins, int valued, Map<Part, Double> parts, Map<
 			valued++;
 			coins = plus(coins, value.net());
 			for (ShaftValue.Line line : value.lines()) {
-				if (line.coins() != null) parts.merge(line.part(), line.coins(), Double::sum);
+				if (line.coins() != null && line.counted()) parts.merge(line.part(), line.coins(), Double::sum);
 				add(items.computeIfAbsent(line.part(), part -> new LinkedHashMap<>()), line);
 			}
 			for (CorpseValue corpse : value.corpses()) {
@@ -145,7 +145,7 @@ public record MoneyStats(Double coins, int valued, Map<Part, Double> parts, Map<
 		double net = value.net();
 		Map<Part, Double> parts = had == null ? new EnumMap<>(Part.class) : had.parts();
 		for (ShaftValue.Line line : value.lines()) {
-			if (line.coins() != null) parts.merge(line.part(), line.coins(), Double::sum);
+			if (line.coins() != null && line.counted()) parts.merge(line.part(), line.coins(), Double::sum);
 		}
 		Map<String, Average> variants = had == null ? new LinkedHashMap<>() : had.variants();
 		if (variant != null) {
@@ -156,6 +156,6 @@ public record MoneyStats(Double coins, int valued, Map<Part, Double> parts, Map<
 	}
 
 	private static void add(Map<String, ItemCoins> items, ShaftValue.Line line) {
-		items.merge(line.item(), new ItemCoins(line.count(), line.coins()), (had, one) -> had.plus(line));
+		items.merge(line.item(), new ItemCoins(line.count(), line.coins(), line.counted()), (had, one) -> had.plus(line));
 	}
 }

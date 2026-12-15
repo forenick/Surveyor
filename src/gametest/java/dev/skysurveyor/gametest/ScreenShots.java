@@ -75,10 +75,13 @@ import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.ToastText;
 import dev.skysurveyor.looks.LiveLooks;
+import dev.skysurveyor.money.ItemRules;
+import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.recorder.MarkKey;
 import dev.skysurveyor.screen.EntryTitleScreen;
 import dev.skysurveyor.screen.HoverFlow;
 import dev.skysurveyor.screen.JournalScreen;
+import dev.skysurveyor.screen.PerItemScreen;
 import dev.skysurveyor.screen.PortalScreen;
 import dev.skysurveyor.screen.QuickCalcScreen;
 import dev.skysurveyor.screen.SettingsScreen;
@@ -170,6 +173,7 @@ public class ScreenShots implements FabricClientGameTest {
 					context.setScreen(JournalScreen::new);
 					context.waitTicks(20);
 					context.takeScreenshot("journal-scale" + scale);
+					flaskShot(context, scale);
 
 					// session w/ the most shafts
 					if (biggest == null) biggest = clock(biggestSession(context).start());
@@ -427,6 +431,73 @@ public class ScreenShots implements FabricClientGameTest {
 			context.waitTicks(5);
 		}
 		parkCursor(context);
+		perItemShots(context, scale);
+	}
+
+	// per item panel (0.31 s5): folded, mined gems open w/ picks + a switch off, a hover, ironman
+	private static void perItemShots(ClientGameTestContext context, int scale) {
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withMoney(s.money().withItemRules(ItemRules.NONE).withIronman(false))));
+		clickLabel(context, "Coins");
+		context.waitTicks(10);
+		// below the fold at scale 4
+		click(context, button("Edit"), "Per item Edit");
+		context.waitTicks(10);
+		if (!context.computeOnClient(mc -> mc.gui.screen() instanceof PerItemScreen)) throw new AssertionError("Edit didnt open the panel");
+		shot(context, "per-item-scale" + scale);
+		Finder part = up(label("Mined gems…"), 3);
+		if (!has(context, part)) {
+			skip("per-item-open-scale" + scale + " (no mined gems)");
+			context.setScreen(() -> null);
+			return;
+		}
+		click(context, child(child(part, 0), 0), "fold Mined gems");
+		context.waitTicks(5);
+		clickChip(context, child(part, 1), 1);
+		clickChip(context, child(sibling(part, 1), 1), 2);
+		click(context, child(sibling(part, 2), -1), "2nd gem switch");
+		click(context, child(up(label("Glossy Gemstones"), 3), -1), "Glossy switch");
+		context.waitTicks(5);
+		ItemRules rules = context.computeOnClient(mc -> Surveyor.SETTINGS.get().money().rules());
+		if (rules.get(ItemRules.part(ShaftValue.Part.MINED)).sell() != ItemRules.Sell.SELL_OFFER || rules.rules().size() != 4
+				|| !Boolean.FALSE.equals(rules.get(ItemRules.part(ShaftValue.Part.GLOSSY)).count())) {
+			throw new AssertionError("Panel clicks gave " + rules.rules());
+		}
+		shot(context, "per-item-open-scale" + scale);
+		hover(context, child(child(sibling(part, 1), 0), 0), "1st gem name");
+		shot(context, "per-item-hover-scale" + scale);
+		parkCursor(context);
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withMoney(s.money().withIronman(true))));
+		context.waitTicks(5);
+		shot(context, "per-item-ironman-scale" + scale);
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withMoney(s.money().withIronman(false))));
+		context.waitTicks(5);
+		if (scale == 2) {
+			clickButton(context, "Done");
+			context.waitTicks(10);
+			hover(context, label("Per item"), "Per item row");
+			shot(context, "settings-per-item-help-scale2");
+			parkCursor(context);
+			click(context, button("Edit"), "Per item Edit");
+			context.waitTicks(10);
+		}
+		clickButton(context, "Reset all");
+		context.waitTicks(5);
+		if (!context.computeOnClient(mc -> Surveyor.SETTINGS.get().money().rules().isEmpty())) throw new AssertionError("Reset all left rules");
+		context.setScreen(() -> null);
+	}
+
+	// i = chip from the left, 4 of them
+	private static void clickChip(ClientGameTestContext context, Finder chips, int i) {
+		reveal(context, chips, "chips");
+		double[] at = context.computeOnClient(mc -> {
+			UIComponent c = need(mc, chips, "chips");
+			int scale = mc.getWindow().getGuiScale();
+			return new double[]{(c.x() + c.width() * (i + 0.5) / 4) * scale, (c.y() + c.height() / 2.0) * scale};
+		});
+		context.getInput().setCursorPos(at[0], at[1]);
+		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		parkCursor(context);
+		context.waitTicks(3);
 	}
 
 	// christmas look on the hud boxes + sidebar, both styles, then off
@@ -528,6 +599,41 @@ public class ScreenShots implements FabricClientGameTest {
 		context.takeScreenshot("hud-add-line-scale" + scale);
 		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
 		context.waitTicks(10);
+		titleShots(context, scale);
+	}
+
+	// alert titles dragged up left + scrolled smaller, then the alert in game there
+	private static void titleShots(ClientGameTestContext context, int scale) {
+		context.setScreen(() -> new EditHudScreen(null, Surveyor.HUD));
+		context.waitTicks(10);
+		double[] from = boxCenter(context, HudLayout.ALERTS_ID);
+		context.getInput().setCursorPos(from[0], from[1]);
+		context.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.waitTicks(2);
+		double[] to = {from[0] * 0.6, from[1] * 0.45};
+		context.getInput().setCursorPos((from[0] + to[0]) / 2, (from[1] + to[1]) / 2);
+		context.waitTicks(2);
+		context.getInput().setCursorPos(to[0], to[1]);
+		context.waitTicks(2);
+		context.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.waitTicks(2);
+		context.getInput().scroll(-3);
+		context.waitTicks(5);
+		parkCursor(context);
+		context.waitTicks(5);
+		context.takeScreenshot("hud-titles-moved-scale" + scale);
+		HudLayout.Box moved = context.computeOnClient(mc -> Surveyor.HUD.layout().alerts);
+		if (moved == null || Math.abs(moved.scale - 0.7f) > 0.01f) throw new AssertionError("Alert spot not moved + sized: " + moved);
+		if (context.computeOnClient(mc -> Surveyor.HUD.layout().entryTitle) != null) throw new AssertionError("Entry title moved too");
+		context.setScreen(() -> null);
+		context.runOnClient(mc -> Surveyor.ABILITY.showReady());
+		context.waitTicks(10);
+		context.takeScreenshot("alert-moved-scale" + scale);
+		context.runOnClient(mc -> {
+			Surveyor.HUD.layout().alerts = null;
+			Surveyor.HUD.save();
+		});
+		context.waitTicks(2);
 	}
 
 	// bug reports page: a check's help in the pane, then the fine ones opened
@@ -997,6 +1103,19 @@ public class ScreenShots implements FabricClientGameTest {
 	}
 
 	// edit mode on the overview. ends on the default layout, panel closed
+	// seeded fiesta + flask in nov 19 (build.gradle), session starts 19:03. first 19:03 on the list
+	private static void flaskShot(ClientGameTestContext context, int scale) {
+		if (!has(context, label("19:03"))) {
+			skip("overview-flask (no 19:03 row)");
+			return;
+		}
+		hover(context, sibling(label("19:03"), 1), "fiesta mark");
+		shot(context, "overview-fiesta-scale" + scale);
+		hover(context, sibling(label("19:03"), 2), "flask mark");
+		shot(context, "overview-flask-scale" + scale);
+		parkCursor(context);
+	}
+
 	private static void overviewShots(ClientGameTestContext context, int scale, String session) {
 		// a pick gives way to the layout: one panel on the right
 		// below the fold at scale 3 + 4
@@ -1138,6 +1257,15 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(5);
 		shot(context, "session-coins-shift-scale2");
 		context.getInput().releaseShift();
+		// item rules (0.31 s4): not counted greyed at the end, then none again
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withMoney(s.money().withItemRules(ItemRules.NONE
+				.withCount(ItemRules.part(ShaftValue.Part.SCRAP), false).withCount(ItemRules.gem("Amethyst"), false)))));
+		context.waitTicks(10);
+		hover(context, label("Shafts / h"), "card Shafts / h line");
+		hover(context, lastLabel("Coins"), "card Coins line");
+		shot(context, "session-coins-not-counted-scale2");
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withMoney(s.money().withItemRules(ItemRules.NONE))));
+		context.waitTicks(10);
 		hover(context, label("Shafts / h"), "card Shafts / h line");
 		shot(context, "session-rate-tip-scale2");
 		maybeHover(context, label("Efficiency"), "session-card-efficiency-tip-scale2");
@@ -1603,7 +1731,7 @@ public class ScreenShots implements FabricClientGameTest {
 			e.lineColor = 0xE0FFAA00;
 			e.box = false;
 			e.beam = true;
-			e.labelText = "&e{owner} &7{age}";
+			e.labelText = "&e{owner} &7{age} &f{despawn}";
 			e.whose = PortalSettings.Whose.ANY;
 		});
 	}
@@ -1642,6 +1770,11 @@ public class ScreenShots implements FabricClientGameTest {
 			return name == null ? null : ((ParentUIComponent) name.parent()).children().get(2);
 		}, "width reset");
 		shot(context, "portal-flat-picker-scale2");
+		// tags list on the text box
+		context.setScreen(() -> new PortalScreen(null));
+		context.waitTicks(10);
+		hover(context, first(TextBoxComponent.class), "label text");
+		shot(context, "portal-flat-tags-scale2");
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withPortal(PortalSettings.DEFAULTS)));
 		context.setScreen(() -> null);
 	}
@@ -2654,10 +2787,17 @@ public class ScreenShots implements FabricClientGameTest {
 		place(context, null, null);
 	}
 
-	// boxes are drawn, not owo parts
-	@SuppressWarnings("unchecked")
 	private static void clickBox(ClientGameTestContext context, String id) {
-		double[] at = context.computeOnClient(mc -> {
+		double[] at = boxCenter(context, id);
+		context.getInput().setCursorPos(at[0], at[1]);
+		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		parkCursor(context);
+	}
+
+	// boxes are drawn, not owo parts. window pixels
+	@SuppressWarnings("unchecked")
+	private static double[] boxCenter(ClientGameTestContext context, String id) {
+		return context.computeOnClient(mc -> {
 			try {
 				Field field = EditHudScreen.class.getDeclaredField("drawn");
 				field.setAccessible(true);
@@ -2674,9 +2814,6 @@ public class ScreenShots implements FabricClientGameTest {
 				throw new AssertionError("Not the hud editor: " + mc.gui.screen(), e);
 			}
 		});
-		context.getInput().setCursorPos(at[0], at[1]);
-		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
-		parkCursor(context);
 	}
 
 	// x, y center, then w, h, hidden part. 0 hidden = no scroll

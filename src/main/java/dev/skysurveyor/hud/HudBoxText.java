@@ -143,6 +143,11 @@ public final class HudBoxText {
 		if (list.unpriced() > 0 && (most == 0 || list.items().isEmpty())) {
 			rows.add(HudRow.columns("§7" + CoinBreakdown.unpricedText(list.unpriced(), list.ironman()), "", false));
 		}
+		// item rules, greyed in the rows left
+		int room = most == 0 ? list.notCounted().size() : most - rows.size();
+		for (DropList.Row row : list.notCounted().subList(0, Math.max(0, Math.min(room, list.notCounted().size())))) {
+			rows.add(HudRow.columns("§8" + row.name() + ItemNames.amount(amounts ? DropList.amount(row) : ""), "§8not counted", false));
+		}
 		if (!Boolean.TRUE.equals(line.hideSpent)) {
 			for (DropList.Row row : list.spent()) {
 				rows.add(HudRow.columns(dropText(row, amounts), CoinBreakdown.coins(row.coins()), false));

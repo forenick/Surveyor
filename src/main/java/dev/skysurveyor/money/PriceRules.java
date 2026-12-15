@@ -8,14 +8,16 @@ import java.util.regex.Matcher;
 import dev.skysurveyor.data.Ladder;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.effects.Consumable;
+import dev.skysurveyor.journal.FossilYield;
 import dev.skysurveyor.journal.GemYield;
 import dev.skysurveyor.journal.MetalYield;
+import dev.skysurveyor.money.ItemRules.Sell;
+import dev.skysurveyor.money.ShaftValue.Part;
 import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.settings.MoneySettings.Crystals;
 import dev.skysurveyor.settings.MoneySettings.GemTier;
 import dev.skysurveyor.settings.MoneySettings.OldShafts;
 import dev.skysurveyor.settings.MoneySettings.OwnMetal;
-import dev.skysurveyor.settings.MoneySettings.SellPrice;
 
 // rules in docs/money-design.md
 public record PriceRules(ShaftValue.Prices prices, MoneySettings settings, ItemIds ids, TextPatterns patterns) {
@@ -30,54 +32,109 @@ public record PriceRules(ShaftValue.Prices prices, MoneySettings settings, ItemI
 	static final List<String> COLD_POTION = List.of("ENCHANTED_GLACITE", "ENCHANTED_REDSTONE", "ENCHANTED_GLOWSTONE");
 	static final String SPLASH = "ENCHANTED_GUNPOWDER";
 
-	// by chat name
+	// by chat name w/o a part, own rule only
 	public Double each(String item) {
-		Matcher m = patterns.match("gem.item", item);
-		if (m != null) {
-			Double perFine = gemPerFine(m.group("gem"));
-			return perFine == null ? null : perFine / GemYield.countPerFine(m.group("quality"));
-		}
-		if ((m = patterns.match("crystal.item", item)) != null) return crystal(m.group("gem"));
-		return sell(ids.id(item));
+		return each(null, item);
 	}
 
-	public Double gemPerFine(String gem) {
-		if (settings.gemTierUsed() == GemTier.FINE) return sell(gemId("FINE", gem));
-		Double flawless = sell(gemId("FLAWLESS", gem));
+	// by chat name, its own rule else its parts. 0 = not counted
+	public Double each(Part part, String item) {
+		String key = ruleKey(item);
+		if (!counts(part, key)) return 0.0;
+		Sell pick = pick(part, key);
+		Matcher m = patterns.match("gem.item", item);
+		if (m != null) {
+			Double perFine = gemPerFine(m.group("gem"), pick);
+			return perFine == null ? null : perFine / GemYield.countPerFine(m.group("quality"));
+		}
+		if ((m = patterns.match("crystal.item", item)) != null) return crystal(m.group("gem"), pick);
+		return sell(ids.id(item), pick);
+	}
+
+	// rule key of a drop: gem:jade, metal:umber or its id (fossil essence: ESSENCE_FOSSIL). null = its part only
+	public String ruleKey(String item) {
+		Matcher gem = patterns.match("gem.any_tier", item);
+		if (gem != null) return ItemRules.gem(gem.group("gem"));
+		Ladder metal = Ladder.metalOfItem(item);
+		if (metal != null) return ItemRules.metal(metal.name(MetalYield.RAW, null));
+		if (item.equals(FossilYield.ITEM)) return ShaftValue.FOSSIL_ESSENCE_ID;
+		return ids.id(item);
+	}
+
+	public boolean counts(Part part, String key) {
+		return settings.rules().counts(part, key);
+	}
+
+	// 0 = not counted
+	public Double gemPerFine(Part part, String gem) {
+		String key = ItemRules.gem(gem);
+		if (!counts(part, key)) return 0.0;
+		return gemPerFine(gem, pick(part, key));
+	}
+
+	private Double gemPerFine(String gem, Sell pick) {
+		if (settings.gemTierUsed() == GemTier.FINE) return sell(gemId("FINE", gem), pick);
+		Double flawless = sell(gemId("FLAWLESS", gem), pick);
 		return flawless == null ? null : flawless / GemYield.RECIPE;
 	}
 
-	// mined metal only, corpse metal keeps its own price
+	// mined metal only, corpse metal keeps its own price. 0 = not counted
 	public Double metalPerRaw(Ladder ladder) {
+		String key = ItemRules.metal(ladder.name(MetalYield.RAW, null));
+		if (!counts(Part.MINED_METAL, key)) return 0.0;
 		int tier = settings.metalTierUsed().tier();
-		Double price = sell(ids.id(ladder.name(tier, null)));
+		Double price = sell(ids.id(ladder.name(tier, null)), pick(Part.MINED_METAL, key));
 		return price == null ? null : price / ladder.base(tier);
 	}
 
-	public Double crystal(String gem) {
+	private Double crystal(String gem, Sell pick) {
 		// no npc price, listed w/o coins
 		if (settings.isIronman()) return null;
 		if (settings.crystals() == Crystals.ZERO) return 0.0;
-		Double perfect = sell(gemId("PERFECT", gem));
-		Double flawless = sell(gemId("FLAWLESS", gem));
+		Double perfect = sell(gemId("PERFECT", gem), pick);
+		Double flawless = sell(gemId("FLAWLESS", gem), pick);
 		if (perfect == null || flawless == null) return null;
 		return Math.max(0, perfect - PERFECT_FLAWLESS * flawless);
 	}
 
-	// bazaar w/ tax, else bin, else npc (soulbound drops, empty books). ironman = npc only
+	// by id, own rule else the parts. 0 = not counted
+	public Double sell(Part part, String id) {
+		if (!counts(part, id)) return 0.0;
+		return sell(id, pick(part, id));
+	}
+
+	// no rules, just Sell price: costs (keys, campfires)
 	public Double sell(String id) {
+		return sell(id, Sell.of(settings.sellPrice()));
+	}
+
+	private Sell pick(Part part, String key) {
+		Sell own = settings.rules().sell(part, key);
+		return own != null ? own : Sell.of(settings.sellPrice());
+	}
+
+	// bazaar w/ tax, else bin, else npc (soulbound drops, empty books). ironman = npc only, picks ignored
+	private Double sell(String id, Sell pick) {
 		if (id == null) return null;
 		ItemPrice price = prices.get(id);
+		if (settings.isIronman()) return price == null ? null : price.npcSell();
+		if (pick == Sell.NPC) return npc(id, price);
 		if (price == null) return null;
-		if (settings.isIronman()) return price.npcSell();
-		Double side = settings.sellPrice() == SellPrice.SELL_OFFER ? price.sellOffer() : price.buyOrder();
+		Double side = pick == Sell.SELL_OFFER ? price.sellOffer() : price.buyOrder();
 		if (side != null) {
 			double bazaar = side * settings.taxFactor();
 			Double npc = price.npcSell();
-			return settings.sellPrice() == SellPrice.BEST && npc != null ? Math.max(bazaar, npc) : bazaar;
+			return pick == Sell.BEST && npc != null ? Math.max(bazaar, npc) : bazaar;
 		}
 		if (!price.onBazaar() && price.lowestBin() != null) return price.lowestBin();
 		return price.npcSell();
+	}
+
+	// saved w/o npc price = todays, npc prices dont move (display choice)
+	private Double npc(String id, ItemPrice price) {
+		if (price != null && price.npcSell() != null) return price.npcSell();
+		ItemPrice today = prices.today(id);
+		return today == null ? null : today.npcSell();
 	}
 
 	// insta-buy. ironman crafts keys + campfires, nicks pick: no cost

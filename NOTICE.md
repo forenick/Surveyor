@@ -4,7 +4,7 @@ Surveyor is licensed under the GNU Lesser General Public License v3.0 only (`LIC
 
 ## NotEnoughUpdates-REPO
 
-`src/main/resources/skysurveyor/skyblock_items.txt` (item names, SkyBlock IDs and Hypixel model names) is made from [NotEnoughUpdates-REPO](https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO), licensed under the MIT License:
+`src/main/resources/skysurveyor/skyblock_items.txt` (item names, SkyBlock IDs and Hypixel model names) and `skyblock_heads.txt` (head textures) are made from [NotEnoughUpdates-REPO](https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO), licensed under the MIT License:
 
 ```
 MIT License

@@ -37,12 +37,12 @@ public final class MiningValue {
 		return List.copyOf(lines);
 	}
 
-	// every gem tier id, so settings can change later
+	// every gem tier id, so settings can change later. no item rules, like a shafts
 	public static Map<String, ItemPrice> snapshot(MiningEntry entry, ShaftValue.Prices prices, MoneySettings settings,
 			ItemIds ids, TextPatterns patterns) {
 		return ShaftValue.snapshot(prices, (recording, used) -> {
 			for (GemTier tier : GemTier.values()) {
-				coins(entry, recording, settings.withGemTier(tier).withIronman(false), ids, patterns);
+				coins(entry, recording, settings.withGemTier(tier).withIronman(false).withItemRules(null), ids, patterns);
 			}
 		});
 	}

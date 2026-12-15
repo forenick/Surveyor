@@ -63,6 +63,8 @@ import dev.skysurveyor.hud.EditHudScreen;
 import dev.skysurveyor.journal.Archived;
 import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.CorpseCounts;
+import dev.skysurveyor.journal.FiestaUse;
+import dev.skysurveyor.journal.FlaskUse;
 import dev.skysurveyor.journal.GemYield;
 import dev.skysurveyor.journal.Journal;
 import dev.skysurveyor.journal.JournalEntry;
@@ -1742,19 +1744,22 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		boolean ironman = settings.isIronman();
 		for (Part part : Part.values()) {
 			List<Line> lines = value.lines().stream().filter(l -> l.part() == part)
-					.sorted(Comparator.comparing((Line l) -> l.coins() == null).thenComparing(l -> l.coins() == null ? 0 : -Math.abs(l.coins())))
+					.sorted(Comparator.comparing((Line l) -> !l.counted()).thenComparing(l -> l.coins() == null)
+							.thenComparing(l -> l.coins() == null ? 0 : -Math.abs(l.coins())))
 					.toList();
 			if (lines.isEmpty()) continue;
 			boolean used = PriceRules.free(settings, part);
-			boolean priced = lines.stream().anyMatch(l -> l.coins() != null);
+			boolean priced = lines.stream().anyMatch(l -> l.counted() && l.coins() != null);
+			boolean counted = lines.stream().anyMatch(Line::counted);
 			List<Component> tooltip = new ArrayList<>();
 			tooltip.add(Component.literal("§f" + part.displayName()));
 			for (Line line : lines) {
 				tooltip.add(Component.literal(ItemNames.current().styled(line.item(), CoinBreakdown.count(line.part(), line.item(), line.count())) + "  "
-						+ (used ? "§8used" : line.coins() == null ? CoinBreakdown.noPrice(ironman) : CoinBreakdown.coins(line.coins()))));
+						+ (used ? "§8used" : !line.counted() ? "§8not counted" : line.coins() == null ? CoinBreakdown.noPrice(ironman)
+								: CoinBreakdown.coins(line.coins()))));
 			}
 			String total = used ? "§7" + Math.round(lines.stream().mapToDouble(Line::count).sum()) + " used"
-					: priced ? CoinBreakdown.coins(value.total(part)) : CoinBreakdown.noPrice(ironman);
+					: !counted ? "§8not counted" : priced ? CoinBreakdown.coins(value.total(part)) : CoinBreakdown.noPrice(ironman);
 			FlowLayout row = tipRow(part.displayName(), total, tooltip);
 			// indented = breakdown of the net above
 			row.margins(Insets.left(INDENT));
@@ -1888,6 +1893,9 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		SessionMoney money = Surveyor.MONEY.sessionMoney();
 		List<Worth> worths = sessions.stream().map(money::of).toList();
 		List<Day> days = days(worths);
+		List<FlaskUse> flasks = sessions.stream().map(s -> FlaskUse.of(s.entries())).toList();
+		List<FiestaUse> fiestas = sessions.stream().map(s -> FiestaUse.of(s.entries())).toList();
+		int flaskRoom = (flasks.stream().anyMatch(FlaskUse::any) ? FlaskMark.WIDTH : 0) + (fiestas.stream().anyMatch(FiestaUse::any) ? FlaskMark.WIDTH : 0);
 		boolean editing = layout.editing();
 		List<Column> chosen = TableColumns.picked(TableColumns.SESSIONS, journalLayout().sessionList(), JournalLayout.SESSIONS);
 		// by day: the time sits under the date
@@ -1900,7 +1908,9 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			List<String> dayTexts = byDay ? days.stream().map(d -> dayText(key, d)).toList() : List.of();
 			int widest = switch (key) {
 				// by day: dates on the day rows, times indented under them
-				case "date" -> byDay ? Math.max(tables.widest(dayTexts), INDENT + tables.widest(sessionTexts("start", worths))) : tables.widest(rowTexts);
+				case "date" -> byDay ? Math.max(tables.widest(dayTexts), INDENT + tables.widest(sessionTexts("start", worths)) + flaskRoom)
+						: tables.widest(rowTexts);
+				case "start" -> Math.max(tables.widest(rowTexts) + flaskRoom, tables.widest(dayTexts));
 				// a bar on session rows, a count on day rows
 				case "spawn" -> Math.max(tables.widest(dayTexts),
 						tables.barCellWidth(sessions.stream().map(s -> spawnCell(s.averageSearchMillis())).toList()));
@@ -1938,7 +1948,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 				FlowLayout row = row(i, i);
 				for (Column column : columns) {
 					row.child(switch (column.key()) {
-						case "date" -> byDay ? indented(column, "§7" + clock(session.start())) : cell(column, "§f" + day(session.start()));
+						case "date" -> byDay ? startCell(column, INDENT, fiestas.get(i), flasks.get(i), session) : cell(column, "§f" + day(session.start()));
+						case "start" -> startCell(column, 0, fiestas.get(i), flasks.get(i), session);
 						case "length" -> lengthTooltip(cell(column, "§f" + Format.duration(session.lengthMillis())), session.breakMillis(),
 								session.rateMillis());
 						case "spawn" -> barCell(column, session.averageSearchMillis(), slowest, allTimeSpawn);
@@ -2251,6 +2262,19 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		label.horizontalSizing(Sizing.fixed(Math.max(0, column.total() - INDENT)));
 		label.margins(Insets.left(INDENT));
 		return label;
+	}
+
+	// start time + fiesta and flask marks
+	private static UIComponent startCell(Column column, int indent, FiestaUse fiesta, FlaskUse flask, SessionSummary session) {
+		String text = "§7" + clock(session.start());
+		if (!fiesta.any() && !flask.any()) return indent > 0 ? indented(column, text) : cell(column, text);
+		FlowLayout cell = UIContainers.horizontalFlow(Sizing.fixed(Math.max(0, column.total() - indent)), Sizing.content());
+		cell.verticalAlignment(VerticalAlignment.CENTER);
+		cell.margins(Insets.left(indent));
+		cell.child(label(text));
+		if (fiesta.any()) cell.child(FiestaMark.of(fiesta));
+		if (flask.any()) cell.child(FlaskMark.of(flask));
+		return cell;
 	}
 
 	private static String dayRate(Day day) {

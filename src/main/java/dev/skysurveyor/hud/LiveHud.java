@@ -408,6 +408,7 @@ public final class LiveHud {
 				.consumables(consumables.get())
 				.ability(abilityView)
 				.deployable(deployable.get())
+				.portalLeft(Surveyor.PORTAL.ownLeft())
 				.notes(notesOn())
 				.closeCall(closeCall)
 				.game(game(client, now));

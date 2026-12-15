@@ -20,6 +20,9 @@ public final class AlertTitle {
 	private AlertText alert;
 	private EntryTitle.Text text;
 	private long shownAt = Long.MIN_VALUE;
+	// example for a moved spot, per settings
+	private TitleSettings exampleFor;
+	private EntryTitle.Text example;
 
 	public AlertTitle(Supplier<TitleSettings> titles) {
 		this.titles = titles;
@@ -42,6 +45,11 @@ public final class AlertTitle {
 		return this.alert == alert && shownAt != Long.MIN_VALUE && now - shownAt < SHOW_MILLIS;
 	}
 
+	// edit hud + the spot. the ready alert, players own text
+	public static EntryTitle.Text example(TitleSettings titles) {
+		return titles.text(AlertText.READY, "Mining Speed Boost");
+	}
+
 	// the alert's own pick (settings, speaker button)
 	public void sound(Minecraft client, AlertSound alert) {
 		Surveyor.SOUNDS.play(client, alert);
@@ -58,6 +66,16 @@ public final class AlertTitle {
 		if (left <= 0 || client.gui.hud.isHidden() || LiveHud.modScreenOpen()) return;
 		float alpha = Math.min(1, left / (float) FADE_MILLIS);
 		EntryTitle.Text faded = new EntryTitle.Text(text.title(), text.lines(), alpha);
-		EntryTitleOverlay.draw(graphics, client.font, faded, graphics.guiWidth() / 2f, graphics.guiHeight() / 2f, graphics.guiWidth() - 20, 1);
+		HudLayout.Box spot = Surveyor.HUD.layout().alerts;
+		if (spot == null) {
+			EntryTitleOverlay.draw(graphics, client.font, faded, graphics.guiWidth() / 2f, graphics.guiHeight() / 2f, graphics.guiWidth() - 20, 1);
+			return;
+		}
+		TitleSettings shown = titles.get();
+		if (shown != exampleFor) {
+			exampleFor = shown;
+			example = example(shown);
+		}
+		EntryTitleOverlay.drawAt(graphics, client.font, faded, example, spot);
 	}
 }
