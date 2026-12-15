@@ -24,6 +24,7 @@ public final class LiveTracker {
 	private final List<Consumer<ShaftEvent>> listeners = new ArrayList<>();
 	private final List<Runnable> worldChanges = new ArrayList<>();
 	private final List<Consumer<String>> chatListeners = new ArrayList<>();
+	private final List<Consumer<String>> actionBarListeners = new ArrayList<>();
 	private final List<Consumer<Poll>> pollListeners = new ArrayList<>();
 	private ClientLevel lastLevel;
 	private int tick;
@@ -35,6 +36,11 @@ public final class LiveTracker {
 	// raw legacy chat, after the tracker
 	public void addChatListener(Consumer<String> listener) {
 		chatListeners.add(listener);
+	}
+
+	// raw legacy action bar, after the tracker
+	public void addActionBarListener(Consumer<String> listener) {
+		actionBarListeners.add(listener);
 	}
 
 	// one look every 10 ticks, same lines the tracker got. scoreboard empty = couldnt read it
@@ -75,6 +81,7 @@ public final class LiveTracker {
 		if (legacy == null) return;
 		if (overlay) {
 			Guard.run("action bar", () -> tracker.onActionBar(System.currentTimeMillis(), legacy));
+			Guard.each("action bar listener", actionBarListeners, legacy);
 			return;
 		}
 		Guard.run("chat", () -> tracker.onChat(System.currentTimeMillis(), legacy, TextUtil.hoverTexts(message)));

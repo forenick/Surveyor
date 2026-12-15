@@ -19,8 +19,9 @@ import dev.skysurveyor.util.Format;
 
 // hud drops line. items + spent = the lines net
 // spent = keys + campfires (negative). unpriced = count, not rows
-// sources = same coins per part, outside as 1
-public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean ironman, boolean noPrices, List<Source> sources) {
+// sources = same coins per part, outside as 1. notCounted = item rules, 0 coins, shown greyed last
+public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean ironman, boolean noPrices, List<Source> sources,
+		List<Row> notCounted) {
 	public static final DropList NONE = new DropList(List.of(), List.of(), 0, false, false);
 	public static final DropList NO_PRICES = new DropList(List.of(), List.of(), 0, false, true);
 	// sorted after keys
@@ -47,10 +48,15 @@ public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean i
 		items = List.copyOf(items);
 		spent = List.copyOf(spent);
 		sources = List.copyOf(sources);
+		notCounted = List.copyOf(notCounted);
 	}
 
 	public DropList(List<Row> items, List<Row> spent, int unpriced, boolean ironman, boolean noPrices) {
 		this(items, spent, unpriced, ironman, noPrices, List.of());
+	}
+
+	public DropList(List<Row> items, List<Row> spent, int unpriced, boolean ironman, boolean noPrices, List<Source> sources) {
+		this(items, spent, unpriced, ironman, noPrices, sources, List.of());
 	}
 
 	private static final class Sum {
@@ -74,14 +80,23 @@ public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean i
 	// kept apart for by source later
 	public static DropList of(List<Line> shafts, List<Line> outside, boolean ironman, TextPatterns patterns) {
 		Map<String, Sum> sums = new LinkedHashMap<>();
+		Map<String, Sum> notCountedSums = new LinkedHashMap<>();
 		Map<String, Map<String, Sum>> bySource = new LinkedHashMap<>();
 		for (Line line : shafts) {
+			if (!line.counted()) {
+				add(notCountedSums, line, patterns);
+				continue;
+			}
 			add(sums, line, patterns);
 			if (line.part() != Part.KEYS && line.part() != Part.CAMPFIRES) {
 				add(bySource.computeIfAbsent(line.part().displayName(), k -> new LinkedHashMap<>()), line, patterns);
 			}
 		}
 		for (Line line : outside) {
+			if (!line.counted()) {
+				add(notCountedSums, line, patterns);
+				continue;
+			}
 			add(sums, line, patterns);
 			add(bySource.computeIfAbsent(OUTSIDE, k -> new LinkedHashMap<>()), line, patterns);
 		}
@@ -117,7 +132,9 @@ public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean i
 			sources.add(new Source(new Row(Kind.SOURCE, name, 0, coins, 'f'), sourceItems));
 		});
 		sources.sort(Comparator.comparing(Source::row, BIGGEST));
-		return new DropList(items, spent, unpriced, ironman, false, sources);
+		List<Row> notCounted = new ArrayList<>(notCountedSums.values().stream().map(Sum::row).toList());
+		notCounted.sort(Comparator.comparing(Row::name));
+		return new DropList(items, spent, unpriced, ironman, false, sources, notCounted);
 	}
 
 	// any = something to count, priced = some had prices
@@ -179,8 +196,8 @@ public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean i
 	static List<Line> sum(List<Line> lines) {
 		Map<String, Line> sums = new LinkedHashMap<>();
 		for (Line line : lines) {
-			sums.merge(line.part() + ":" + line.item(), line, (a, b) -> new Line(a.part(), a.item(), a.count() + b.count(),
-					MoneyStats.plus(a.coins(), b.coins())));
+			sums.merge(line.part() + ":" + line.item() + ":" + line.counted(), line, (a, b) -> new Line(a.part(), a.item(), a.count() + b.count(),
+					MoneyStats.plus(a.coins(), b.coins()), a.counted()));
 		}
 		return List.copyOf(sums.values());
 	}
@@ -231,7 +248,7 @@ public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean i
 	}
 
 	public boolean isEmpty() {
-		return items.isEmpty() && spent.isEmpty() && unpriced == 0;
+		return items.isEmpty() && spent.isEmpty() && unpriced == 0 && notCounted.isEmpty();
 	}
 
 	// = the coins line

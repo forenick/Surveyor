@@ -164,11 +164,8 @@ public final class Learner {
 		List<JournalEntry> entries = StatsRange.flat(in.sessions(), SessionSummary::entries);
 		// perks rarely change + 20 shafts are off by 10 pts, so every shaft
 		List<JournalEntry> allTime = in.allTime() == null ? entries : in.allTime();
-		List<JournalEntry> everMined = allTime.stream().filter(entry -> mined(entry, data)).sorted(Comparator.comparingLong(JournalEntry::enteredAt))
-				.toList();
-		// newest few whatever the session: 5 short sessions dont empty it + new gear shows after 3 (nick 11-27)
-		List<JournalEntry> mined = in.minedShafts() > 0 ? everMined.subList(Math.max(0, everMined.size() - in.minedShafts()), everMined.size())
-				: entries.stream().filter(entry -> mined(entry, data)).toList();
+		List<JournalEntry> everMined = everMined(allTime, data);
+		List<JournalEntry> mined = minedSample(in, entries, everMined, data);
 		Map<NumberId, Tracked> tracked = new EnumMap<>(NumberId.class);
 		Map<NumberId, Mixed> mixes = new EnumMap<>(NumberId.class);
 		put(tracked, NumberId.SPAWN, spawn(in.sessions()));
@@ -234,6 +231,17 @@ public final class Learner {
 		return Layouts.learn(numbers, mined, everMined, allTime, in.typed(), data);
 	}
 
+	static List<JournalEntry> everMined(List<JournalEntry> allTime, GameData data) {
+		return allTime.stream().filter(entry -> mined(entry, data)).sorted(Comparator.comparingLong(JournalEntry::enteredAt)).toList();
+	}
+
+	// the shafts behind the mining numbers
+	// newest few whatever the session: 5 short sessions dont empty it + new gear shows after 3 (nick 11-27)
+	static List<JournalEntry> minedSample(Input in, List<JournalEntry> entries, List<JournalEntry> everMined, GameData data) {
+		return in.minedShafts() > 0 ? everMined.subList(Math.max(0, everMined.size() - in.minedShafts()), everMined.size())
+				: entries.stream().filter(entry -> mined(entry, data)).toList();
+	}
+
 	// per fiesta state (calculator-design.md "Next slice")
 	// pre-fiesta shafts (null) go in the pool, part-flask ones nowhere
 	private static Map<NumberId, Map<State, StateNum>> perState(Input in, List<JournalEntry> mined, GameData data) {
@@ -253,6 +261,7 @@ public final class Learner {
 			put(other, state, otherPerMinute(shafts.get(state), in.values()));
 			put(coins, state, coinsPerSpawn(in, entry -> entry.fiesta() != null && stateOf(entry) == state));
 		}
+		FiestaScale.Perks perks = perks(in.typed(), data);
 		Map<NumberId, Map<State, StateNum>> out = new EnumMap<>(NumberId.class);
 		out.put(NumberId.GEMS_PER_BLOCK, resolveStates(NumberId.GEMS_PER_BLOCK, gems, finite(roughPerBlock(pool)), in.typed(),
 				state -> data.start(NumberId.GEMS_PER_BLOCK.key()) * FiestaScale.fortune(state, data),
@@ -260,13 +269,23 @@ public final class Learner {
 		out.put(NumberId.OTHER, resolveStates(NumberId.OTHER, other, finite(otherPerMinute(pool, in.values())), in.typed(),
 				state -> data.start(NumberId.OTHER.key()), (from, to, value, typed) -> {
 					// typed has no glossy part to take out
-					Tracked scaled = typed ? null : finite(otherScaled(shafts.get(from), in.values(), to, in.glossy(), data));
+					Tracked scaled = typed ? null : finite(otherScaled(shafts.get(from), in.values(), to, in.glossy(), perks, data));
 					return scaled == null ? value : scaled.value();
 				}));
 		out.put(NumberId.COINS_PER_SPAWN, resolveStates(NumberId.COINS_PER_SPAWN, coins, coinsPerSpawn(in, entry -> entry.fiesta() == null),
 				in.typed(), state -> data.start(NumberId.COINS_PER_SPAWN.key()) * FiestaScale.fortune(state, data),
 				(from, to, value, typed) -> FiestaScale.byFortune(value, from, to, data)));
 		return out;
+	}
+
+	// lvls from settings, the start (0) when not set
+	static FiestaScale.Perks perks(Map<String, Double> typed, GameData data) {
+		return new FiestaScale.Perks(level(NumberId.REFINED_MIND, typed, data), level(NumberId.GLOSSY_FORTUNE, typed, data));
+	}
+
+	private static double level(NumberId id, Map<String, Double> typed, GameData data) {
+		Double set = typed.get(id.key());
+		return set != null && id.valid(set) ? set : data.start(id.key());
 	}
 
 	static State stateOf(JournalEntry entry) {
@@ -519,7 +538,7 @@ public final class Learner {
 
 	// as if mined in another state: their glossy out, game-rate glossy in
 	private static Tracked otherScaled(List<JournalEntry> donor, Function<JournalEntry, ShaftValue> values, State to, Double glossy,
-			GameData data) {
+			FiestaScale.Perks perks, GameData data) {
 		List<Double> found = new ArrayList<>();
 		for (JournalEntry entry : donor) {
 			ShaftValue value = values.apply(entry);
@@ -527,7 +546,7 @@ public final class Learner {
 			double coins = value.total(Part.OTHER) + value.total(Part.SCRAP) + value.total(Part.FOSSIL);
 			GameData.Gem gem = data.gem(entry.shaftType());
 			if (gem != null && glossy != null) {
-				coins += (entry.mining().blocks() + entry.mining().spread()) * FiestaScale.glossyPerBlock(gem, to, data) * glossy;
+				coins += (entry.mining().blocks() + entry.mining().spread()) * FiestaScale.glossyPerBlock(gem, to, perks, data) * glossy;
 			}
 			found.add(coins / (entry.durationMillis() / 60_000.0));
 		}

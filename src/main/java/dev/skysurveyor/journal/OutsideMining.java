@@ -8,12 +8,14 @@ import java.util.Map;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.LongFunction;
+import java.util.function.Predicate;
 import java.util.regex.Matcher;
 
 import dev.skysurveyor.data.Ladder;
 import dev.skysurveyor.detection.Compaction;
 import dev.skysurveyor.detection.ItemCount;
 import dev.skysurveyor.detection.ShaftEvent;
+import dev.skysurveyor.detection.ShaftEvent.PickaxeAbility;
 import dev.skysurveyor.detection.ShaftEvent.Pristine;
 import dev.skysurveyor.detection.ShaftEvent.SacksChanged;
 import dev.skysurveyor.detection.ShaftEvent.ShaftEntered;
@@ -21,6 +23,7 @@ import dev.skysurveyor.detection.ShaftEvent.ShaftLeft;
 import dev.skysurveyor.detection.ShaftEvent.StashTransfer;
 import dev.skysurveyor.detection.ShaftEvent.Supercraft;
 import dev.skysurveyor.detection.TextPatterns;
+import dev.skysurveyor.mining.TunnelMeter;
 
 // mines sacks gains outside shafts (research/09)
 // only msgs w/ mining in their window, idle pickups + crafts dont count
@@ -41,21 +44,40 @@ public final class OutsideMining {
 	private final Map<String, long[]> reported = new HashMap<>();
 	// stash -> sacks line, -1 = none
 	private long transferAt = -1;
+	// blocks, cold + boost behind each line. gaps capped like the spawn timer
+	private final TunnelMeter tunnel = new TunnelMeter(Journal.PAUSE_MILLIS);
+	// block id -> a gem block, f.e. lime_stained_glass_pane
+	private final Predicate<String> gemBlock;
 
 	public OutsideMining(TextPatterns patterns, BooleanSupplier inMiningArea, LongFunction<Journal.Session> session,
 			Consumer<MiningEntry> listener) {
+		this(patterns, inMiningArea, session, listener, block -> false);
+	}
+
+	public OutsideMining(TextPatterns patterns, BooleanSupplier inMiningArea, LongFunction<Journal.Session> session,
+			Consumer<MiningEntry> listener, Predicate<String> gemBlock) {
 		this.patterns = patterns;
 		this.clock = new MiningClock(MiningClock.Scope.MINES_OUTSIDE_SHAFT, inMiningArea);
 		this.session = session;
 		this.listener = listener;
+		this.gemBlock = gemBlock;
 	}
 
 	public void onBlockHit(long now) {
-		clock.onBlockHit(now);
+		if (clock.onBlockHit(now)) tunnel.onMined(now);
+	}
+
+	// spread = same kind gone w/ it (MiningMeter.spread)
+	public void onBlockBreak(String block, int spread) {
+		if (clock.inScope() && gemBlock.test(block)) tunnel.onBreak(spread);
 	}
 
 	public void onEvent(ShaftEvent event, long now) {
-		clock.onEvent(event, now);
+		tunnel.onEvent(event, now);
+		if (clock.onEvent(event, now)) {
+			tunnel.onMined(now);
+			if (event instanceof PickaxeAbility used) tunnel.onAbility(used.ability());
+		}
 		switch (event) {
 			case ShaftEntered entered -> {
 				pristineSinceSacks.clear();
@@ -64,6 +86,7 @@ public final class OutsideMining {
 			case ShaftLeft left -> {
 				// mining before the shaft doesnt count for later msgs
 				clock.reset();
+				tunnel.onShaftLeft();
 				// leftovers compacted in the shaft, counted out first
 				compaction.owe(left.shaft().compactionOwed());
 			}
@@ -99,6 +122,8 @@ public final class OutsideMining {
 		}
 		pristineSinceSacks.clear();
 		crafted.clear();
+		// blocks w/o a msg go w/ it
+		tunnel.onWorldChange();
 	}
 
 	private void onSacks(SacksChanged sacks, long now) {
@@ -117,13 +142,17 @@ public final class OutsideMining {
 		// stash or mob drops left in the sacks, compacting them later isnt short (like Shaft)
 		if (transfer || !clock.minedSince(from)) {
 			compaction.free(Compaction.own(sacks, compacted));
+			// its blocks arent this msgs gems
+			tunnel.take();
 			return;
 		}
+		// their gems come in the next msg
 		if (items.isEmpty()) return;
 		// tail ratio from gross mix, like GemYield
 		Compaction.beforeCompacting(items, compacted).forEach(this::remember);
 		Map<String, Long> net = compaction.net(items, compacted);
 		if (!net.isEmpty()) emit(now, net, false);
+		else tunnel.take();
 	}
 
 	static long windowStart(SacksChanged sacks, long now) {
@@ -131,10 +160,12 @@ public final class OutsideMining {
 	}
 
 	private void emit(long now, Map<String, Long> items, boolean estimated) {
+		// taken even w/o a session, the blocks go w/ their gems
+		TunnelMeter.Counts counts = tunnel.take();
 		Journal.Session current = session.apply(now);
 		if (current == null) return;
 		listener.accept(new MiningEntry(MiningEntry.VERSION, current.id(), now, Collections.unmodifiableMap(new LinkedHashMap<>(items)), estimated,
-				null));
+				null).withTunnel(counts));
 	}
 
 	// pristine = flawed only, rough by this gems ratio

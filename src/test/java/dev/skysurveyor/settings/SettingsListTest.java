@@ -147,7 +147,7 @@ class SettingsListTest {
 	@Test
 	void searchFindsCategoryAndSectionNames() {
 		assertEquals(money().settings().size(), money().matching("Coins").settings().size());
-		assertEquals(List.of("Sell price", "Bazaar tax"), names(money().matching("selling")));
+		assertEquals(List.of("Sell price", "Bazaar tax", "Per item"), names(money().matching("selling")));
 	}
 
 	private static List<String> names(Category category) {

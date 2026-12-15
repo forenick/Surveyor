@@ -53,6 +53,9 @@ class ShaftModelTest {
 		// research/16: wiki table at his prices, 5.80 rolls
 		v.put(NumberId.KEY_LOOT, 2_989_000.0);
 		v.put(NumberId.EXTRA_ROLL, 0.302);
+		// log 2026-12-14_10-09-31 (glossy fortune X), research/11 s14 (refined mind V)
+		v.put(NumberId.REFINED_MIND, 5.0);
+		v.put(NumberId.GLOSSY_FORTUNE, 10.0);
 		// not in guide_model.py, layout presets only
 		v.put(NumberId.STEP_CLOSE, 0.875);
 		v.put(NumberId.STEP_MOVES, 0.985);

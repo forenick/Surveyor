@@ -19,6 +19,7 @@ import dev.skysurveyor.journal.ToastText;
 import dev.skysurveyor.money.CoinBreakdown;
 import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.money.DropList;
+import dev.skysurveyor.skills.SkillLevels;
 
 public final class HudBoxText {
 	// anything in { }, HudExpr reads it
@@ -143,6 +144,11 @@ public final class HudBoxText {
 		if (list.unpriced() > 0 && (most == 0 || list.items().isEmpty())) {
 			rows.add(HudRow.columns("§7" + CoinBreakdown.unpricedText(list.unpriced(), list.ironman()), "", false));
 		}
+		// item rules, greyed in the rows left
+		int room = most == 0 ? list.notCounted().size() : most - rows.size();
+		for (DropList.Row row : list.notCounted().subList(0, Math.max(0, Math.min(room, list.notCounted().size())))) {
+			rows.add(HudRow.columns("§8" + row.name() + ItemNames.amount(amounts ? DropList.amount(row) : ""), "§8not counted", false));
+		}
 		if (!Boolean.TRUE.equals(line.hideSpent)) {
 			for (DropList.Row row : list.spent()) {
 				rows.add(HudRow.columns(dropText(row, amounts), CoinBreakdown.coins(row.coins()), false));
@@ -188,9 +194,12 @@ public final class HudBoxText {
 		return switch (value.graph(line.range())) {
 			case BAR -> {
 				Object now = value(value, line.range(), line.target(), data, example);
+				int rgb = HudLayout.argb(line.valueColor != null ? line.valueColor : box.valueColor);
+				// way to the next level
+				if (now instanceof SkillLevels.Level level) yield level.need() <= 0 ? null : new HudGraph.Bar((double) level.done() / level.need(), rgb);
 				Long max = data.max(value, example);
 				if (!(now instanceof Number n) || max == null || max <= 0) yield null;
-				yield new HudGraph.Bar(n.doubleValue() / max, HudLayout.argb(line.valueColor != null ? line.valueColor : box.valueColor));
+				yield new HudGraph.Bar(n.doubleValue() / max, rgb);
 			}
 			case CHART -> {
 				Object avg = value(value, line.range(), line.target(), data, example);
@@ -538,7 +547,10 @@ public final class HudBoxText {
 		String shown = formatted(value, range, format, v);
 		Long max = v == null ? null : data.max(value, example);
 		// 1,498/2,000, rules + maths use the 1st
-		return max == null ? shown : shown + "/" + HudFormat.format(value.kind(), format, max);
+		if (max == null) return shown;
+		// 9.2M / 16.5M, the price white (mockup progression-v2)
+		if (value == HudValue.GOAL) return shown + HudData.PAINT + "f / " + HudFormat.format(value.kind(), format, max) + HudData.BACK;
+		return shown + "/" + HudFormat.format(value.kind(), format, max);
 	}
 
 	// rates wait for 1 saved shaft + JournalStats.MIN_RATE_MILLIS

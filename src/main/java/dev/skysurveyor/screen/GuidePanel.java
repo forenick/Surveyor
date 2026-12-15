@@ -236,7 +236,7 @@ final class GuidePanel {
 	}
 
 	// gone once nothing is missing
-	private static FlowLayout progressRow(GuideProgress progress, int inner) {
+	static FlowLayout progressRow(GuideProgress progress, int inner) {
 		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		row.surface(PANEL);
 		row.padding(Insets.of(4, 4, 6, 6));

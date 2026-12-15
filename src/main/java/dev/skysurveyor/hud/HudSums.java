@@ -29,11 +29,13 @@ import dev.skysurveyor.money.DropList;
 import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.MiningValue;
 import dev.skysurveyor.money.MoneyStats;
+import dev.skysurveyor.money.RareDrops;
 import dev.skysurveyor.money.SessionMoney;
 import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.money.Spend;
 import dev.skysurveyor.money.Valuer;
 import dev.skysurveyor.money.Worth;
+import dev.skysurveyor.progression.Goal;
 
 // summed on io, new entries added on the client thread
 public final class HudSums {
@@ -100,10 +102,16 @@ public final class HudSums {
 	private int pbBreaks = -1;
 	private long pbBreakAfter = -1;
 	private boolean pbPending;
+	// client thread. null = not summed for this goal yet
+	private GoalSums goalSums;
+	private List<Object> goalAt;
+	private boolean goalPending;
 	// io only. once per price or settings change
 	// null values too (no prices), so containsKey not computeIfAbsent
 	private final Map<JournalEntry, Double> nets = new IdentityHashMap<>();
 	private final Map<MiningEntry, Double> outsideNets = new IdentityHashMap<>();
+	// rare corpse drops of the same entries, for the coins / h pb
+	private final Map<JournalEntry, RareDrops> rares = new IdentityHashMap<>();
 	private int valuedAt = -1;
 
 	// io = 1 thread, client = runs on the thread that calls the rest
@@ -159,21 +167,22 @@ public final class HudSums {
 		List<MiningEntry> candidates = new ArrayList<>(allTime.waiting);
 		candidates.addAll(newMining);
 		allTime = allTime.plus(sum(newShafts, candidates, newMining.size(), allTime.withShaft, money.valuer().get(), money.excluded().get(),
-				new IdentityHashMap<>(), new IdentityHashMap<>()));
+				new IdentityHashMap<>(), new IdentityHashMap<>(), new IdentityHashMap<>()));
 	}
 
 	// io thread
 	private AllTime sum(List<JournalEntry> shafts, List<MiningEntry> mining, int changes) {
 		nets.clear();
 		outsideNets.clear();
+		rares.clear();
 		valuedAt = changes;
-		return sum(shafts, mining, mining.size(), Set.of(), money.fresh().get(), money.excluded().get(), nets, outsideNets);
+		return sum(shafts, mining, mining.size(), Set.of(), money.fresh().get(), money.excluded().get(), nets, rares, outsideNets);
 	}
 
 	// each entry valued once, its net kept in nets + outside, the worth sums those
 	// count = how many of mining are new (the rest waited), before = withShaft so far
 	private static AllTime sum(List<JournalEntry> shafts, List<MiningEntry> mining, int count, Set<Long> before, Valuer valuer, Excluded excluded,
-			Map<JournalEntry, Double> nets, Map<MiningEntry, Double> outside) {
+			Map<JournalEntry, Double> nets, Map<JournalEntry, RareDrops> rares, Map<MiningEntry, Double> outside) {
 		SessionMoney money = new SessionMoney(Valuer.ofNets(nets::get, outside::get), excluded);
 		Set<Long> withShaft = new HashSet<>(before);
 		withShaft.addAll(SessionMoney.withShaft(shafts));
@@ -181,6 +190,7 @@ public final class HudSums {
 		for (JournalEntry entry : money.inMoney(shafts)) {
 			ShaftValue v = valuer.value(entry);
 			nets.put(entry, MoneyStats.net(v));
+			rares.put(entry, v == null ? null : v.rare());
 			shaftLines.shaft(v);
 		}
 		// SessionMoney.allTimeMining split in one go, the rest waits
@@ -265,23 +275,85 @@ public final class HudSums {
 		if (changes != valuedAt || nets.size() > all.size() || outsideNets.size() > mining.size()) {
 			nets.clear();
 			outsideNets.clear();
+			rares.clear();
 			valuedAt = changes;
 		}
 		List<JournalStats.SessionSummary> sessions = JournalStats.sessions(all, mining, breaks, breakAfter);
 		Excluded excluded = money.excluded().get();
 		// nets kept between runs, a pb only needs those
 		Valuer fresh = money.fresh().get();
-		SessionMoney worth = new SessionMoney(Valuer.ofNets(entry -> net(fresh, entry), entry -> outsideNet(fresh, entry)), excluded,
+		SessionMoney worth = new SessionMoney(Valuer.ofNets(entry -> net(fresh, entry), entry -> rare(fresh, entry), entry -> outsideNet(fresh, entry)), excluded,
 				money.spend().get());
 		Map<String, PersonalBests.Result> results = new HashMap<>();
 		for (PersonalBests.Def def : list) results.put(PersonalBests.key(def), PersonalBests.best(def, all, sessions, worth));
 		return results;
 	}
 
+	// saved sessions only: coins made since setAt + coins / h (progression design s9)
+	public record GoalSums(long setAt, double made, Double perHour) {
+	}
+
+	// client thread. what was summed for setAt, null = not yet
+	public GoalSums goal(long setAt) {
+		return goalSums != null && goalSums.setAt() == setAt ? goalSums : null;
+	}
+
+	// client thread, every refresh while a goal is set
+	public void updateGoal(long setAt, int changes) {
+		if (goalPending) return;
+		List<Object> at = List.of(setAt, changes, journal.count().getAsInt(), journal.miningCount().getAsInt(), journal.breakCount().getAsInt(),
+				identity(journal.first().get()), identity(journal.firstMining().get()), breakAfter.getAsLong());
+		if (at.equals(goalAt)) return;
+		List<JournalEntry> all = journal.from().apply(0);
+		List<MiningEntry> mining = journal.miningFrom().apply(0);
+		List<BreakEntry> breaks = journal.breaks().get();
+		long after = breakAfter.getAsLong();
+		goalAt = at;
+		goalPending = true;
+		if (!submit("goal", () -> goalSums(setAt, all, mining, breaks, after, changes), (result, error) -> {
+			goalPending = false;
+			if (error == null) goalSums = result;
+		})) {
+			goalPending = false;
+			goalAt = null;
+		}
+	}
+
+	// a new journal load = new objects
+	private static int identity(Object o) {
+		return System.identityHashCode(o);
+	}
+
+	// io thread
+	private GoalSums goalSums(long setAt, List<JournalEntry> all, List<MiningEntry> mining, List<BreakEntry> breaks, long breakAfter, int changes) {
+		if (changes != valuedAt || nets.size() > all.size() || outsideNets.size() > mining.size()) {
+			nets.clear();
+			outsideNets.clear();
+			valuedAt = changes;
+		}
+		List<JournalStats.SessionSummary> sessions = JournalStats.sessions(all, mining, breaks, breakAfter);
+		Valuer fresh = money.fresh().get();
+		SessionMoney worth = new SessionMoney(Valuer.ofNets(entry -> net(fresh, entry), entry -> outsideNet(fresh, entry)), money.excluded().get(),
+				money.spend().get());
+		return new GoalSums(setAt, Goal.made(worth, sessions, setAt), Goal.perHour(worth, sessions));
+	}
+
 	// io thread, null = no prices
 	private Double net(Valuer fresh, JournalEntry entry) {
-		if (!nets.containsKey(entry)) nets.put(entry, fresh.net(entry));
+		if (!nets.containsKey(entry)) value(fresh, entry);
 		return nets.get(entry);
+	}
+
+	private RareDrops rare(Valuer fresh, JournalEntry entry) {
+		if (!rares.containsKey(entry)) value(fresh, entry);
+		return rares.get(entry);
+	}
+
+	// valued once for both
+	private void value(Valuer fresh, JournalEntry entry) {
+		ShaftValue v = fresh.value(entry);
+		nets.put(entry, MoneyStats.net(v));
+		rares.put(entry, v == null ? null : v.rare());
 	}
 
 	private Double outsideNet(Valuer fresh, MiningEntry entry) {

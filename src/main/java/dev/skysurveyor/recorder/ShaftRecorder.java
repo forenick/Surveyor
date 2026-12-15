@@ -12,6 +12,7 @@ import java.util.Set;
 import java.util.function.BiConsumer;
 
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.LerpingBossEvent;
@@ -321,6 +322,32 @@ public final class ShaftRecorder {
 		if (writer == null) return;
 		JsonObject json = event("ability_widget");
 		json.addProperty("line", line);
+		write(json);
+	}
+
+	// owned gear seen or changed, key like "shaft.drill" or "pets.1" (progression-design.md s6). since 0.30.0-alpha.29
+	public void onGearSeen(String key, JsonElement value) {
+		if (writer == null) return;
+		JsonObject json = event("gear_seen");
+		json.addProperty("key", key);
+		json.add("value", value);
+		write(json);
+	}
+
+	// a click on Enter Mineshaft. since = ms from the last shaft entry, null = none seen. since 0.32
+	public void onEnterClick(Long since, boolean blocked) {
+		if (writer == null) return;
+		JsonObject json = event("enter_click");
+		if (since != null) json.addProperty("since", since);
+		if (blocked) json.addProperty("blocked", true);
+		write(json);
+	}
+
+	// an Enter click w/ no Queuing line after it, so the real cooldown is longer. since 0.32
+	public void onEntryFailed(long since) {
+		if (writer == null) return;
+		JsonObject json = event("entry_failed");
+		json.addProperty("since", since);
 		write(json);
 	}
 

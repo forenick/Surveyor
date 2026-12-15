@@ -12,9 +12,11 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
@@ -23,6 +25,7 @@ import java.util.concurrent.TimeoutException;
 import java.util.function.Consumer;
 import java.util.zip.GZIPInputStream;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
@@ -65,6 +68,10 @@ final class PriceFeed {
 	private volatile Map<String, String> names = Map.of();
 	// id -> rarity
 	private volatile Map<String, String> tiers = Map.of();
+	// id -> item_model, id -> skin value + signature
+	private volatile Map<String, String> models = Map.of();
+	private volatile Map<String, List<String>> skins = Map.of();
+	private volatile Set<String> skinIds = Set.of();
 	private long namesAt;
 	private long failedAt = Long.MIN_VALUE / 2;
 	// failures of the newest fetch, null = none
@@ -96,6 +103,18 @@ final class PriceFeed {
 		return tiers;
 	}
 
+	Map<String, String> models() {
+		return models;
+	}
+
+	Map<String, List<String>> skins() {
+		return skins;
+	}
+
+	void skinIds(Set<String> ids) {
+		skinIds = Set.copyOf(ids);
+	}
+
 	void loadCache() {
 		JsonObject prices = readJson(pricesFile);
 		if (prices != null) {
@@ -114,14 +133,30 @@ final class PriceFeed {
 				}
 				book = book.withNpc(PriceBook.parseBins(cached.getAsJsonObject("npc")));
 				names = Map.copyOf(loaded);
-				// pre 0.25.0 caches have no rarities, refetch
-				namesAt = cached.has("at") && cached.has("tiers") ? cached.get("at").getAsLong() : 0;
+				// pre 0.25.0 caches have no rarities, older ones no models, refetch
+				namesAt = cached.has("at") && cached.has("tiers") && cached.has("models") ? cached.get("at").getAsLong() : 0;
 				if (cached.has("tiers")) {
 					Map<String, String> loadedTiers = new HashMap<>();
 					for (Map.Entry<String, JsonElement> e : cached.getAsJsonObject("tiers").entrySet()) {
 						loadedTiers.put(e.getKey(), e.getValue().getAsString());
 					}
 					tiers = Map.copyOf(loadedTiers);
+				}
+				if (cached.has("models")) {
+					Map<String, String> loadedModels = new HashMap<>();
+					for (Map.Entry<String, JsonElement> e : cached.getAsJsonObject("models").entrySet()) {
+						loadedModels.put(e.getKey(), e.getValue().getAsString());
+					}
+					models = Map.copyOf(loadedModels);
+				}
+				if (cached.has("skins")) {
+					Map<String, List<String>> loadedSkins = new HashMap<>();
+					for (Map.Entry<String, JsonElement> e : cached.getAsJsonObject("skins").entrySet()) {
+						List<String> parts = new ArrayList<>();
+						e.getValue().getAsJsonArray().forEach(part -> parts.add(part.getAsString()));
+						if (!parts.isEmpty()) loadedSkins.put(e.getKey(), List.copyOf(parts));
+					}
+					skins = Map.copyOf(loadedSkins);
 				}
 			} catch (RuntimeException e) {
 				LOGGER.warn("Ignoring broken {}: {}", itemsFile, e.toString());
@@ -178,6 +213,8 @@ final class PriceFeed {
 				Map<String, String> parsed = nonEmpty(ItemIds.parseHypixelItems(items), "item list");
 				names = Map.copyOf(parsed);
 				tiers = Map.copyOf(ItemIds.parseTiers(items));
+				models = Map.copyOf(ItemIds.parseModels(items));
+				skins = Map.copyOf(ItemIds.parseSkins(items, skinIds));
 				book = book.withNpc(npc);
 				namesAt = System.currentTimeMillis();
 				JsonObject json = new JsonObject();
@@ -191,6 +228,16 @@ final class PriceFeed {
 				JsonObject tierMap = new JsonObject();
 				tiers.forEach(tierMap::addProperty);
 				json.add("tiers", tierMap);
+				JsonObject modelMap = new JsonObject();
+				models.forEach(modelMap::addProperty);
+				json.add("models", modelMap);
+				JsonObject skinMap = new JsonObject();
+				skins.forEach((id, parts) -> {
+					JsonArray array = new JsonArray();
+					parts.forEach(array::add);
+					skinMap.add(id, array);
+				});
+				json.add("skins", skinMap);
 				writeJson(itemsFile, json);
 				status.accept("item names fetched, " + names.size() + " items");
 			} catch (IOException | RuntimeException e) {

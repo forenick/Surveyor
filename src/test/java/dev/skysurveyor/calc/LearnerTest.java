@@ -488,6 +488,30 @@ class LearnerTest {
 		assertEquals(true, cole.ownPace());
 	}
 
+	// refined mind V + glossy fortune X from settings
+	@Test
+	void perkLevelsMoveOnlyTheGlossyWorkedOut() {
+		List<JournalEntry> entries = List.of(fiesta(0, 1_100_000, false, 0L, 0), fiesta(1_000_000, 1_100_000, false, 0L, 0));
+		Map<String, Double> perks = Map.of("refined_mind", 5.0, "glossy_fortune", 10.0);
+		Map<State, StateNum> other = learn(List.of(new SessionSummary(1, entries)), perks, State.COLE).fiesta().of(NumberId.OTHER);
+		// scrap + 1,100 blocks x 9 / 5000 x 1M, x 1.2 w/ cole, x 2.3 w/ a flask
+		assertEquals((760_000 + 1_100 * 0.0018 * 1.2 * 1_000_000) / (760 / 60.0), other.get(State.COLE).num().value(), 1e-6);
+		assertEquals((760_000 + 1_100 * 0.0018 * 2.3 * 1_000_000) / (760 / 60.0), other.get(State.FLASK).num().value(), 1e-6);
+		assertEquals(760_000 / (760 / 60.0), other.get(State.NONE).num().value(), 1e-6);
+		// own flask shaft: its real glossy, no formula
+		List<JournalEntry> own = new ArrayList<>(entries);
+		own.add(fiesta(2_000_000, 1_650_000, true, SHAFT, 4));
+		YourNumbers flask = learn(List.of(new SessionSummary(1, own)), perks, State.FLASK);
+		assertEquals((760_000 + 4_000_000) / (760 / 60.0), flask.get(NumberId.OTHER), 1e-6);
+		assertEquals(Source.SET, flask.num(NumberId.REFINED_MIND).source());
+		assertEquals(10, flask.get(NumberId.GLOSSY_FORTUNE));
+		// not set = 0
+		assertEquals(0, learn(List.of(), Map.of(), State.COLE).get(NumberId.REFINED_MIND));
+		// a bad lvl from a hand edited file counts as none
+		other = learn(List.of(new SessionSummary(1, entries)), Map.of("refined_mind", 7.0), State.COLE).fiesta().of(NumberId.OTHER);
+		assertEquals((760_000 + 1_100 * 0.0018 * 1_000_000) / (760 / 60.0), other.get(State.COLE).num().value(), 1e-6);
+	}
+
 	@Test
 	void shaftsFromBeforeTheFiestaWasSavedAreAPool() {
 		List<JournalEntry> old = List.of(fiesta(0, 1_100_000, null, null, 0), fiesta(1_000_000, 1_100_000, null, null, 0));

@@ -56,7 +56,10 @@ public enum NumberId {
 	CLOSE_CALL("close_call", "Yellow up to", Segment.SHAFTS, Kind.COINS, Sample.TYPED_ONLY, Place.SETTINGS,
 			"A gain from 0 up to this shows yellow: worth a little, mine it or skip it. The HUD's Shaft gain and Campfire gain "
 					+ "use it through {close_call} in their colour rules"),
-	KEY_CLOSE_CALL("key_close_call", "Yellow up to, on keys", Segment.SHAFTS, Kind.COINS, Sample.TYPED_ONLY, Place.SETTINGS, "A key corpse gain from 0 up to this shows yellow");
+	KEY_CLOSE_CALL("key_close_call", "Yellow up to, on keys", Segment.SHAFTS, Kind.COINS, Sample.TYPED_ONLY, Place.SETTINGS, "A key corpse gain from 0 up to this shows yellow"),
+	// perk lvls, 0 = dont have. only move the glossy chance (FiestaScale)
+	REFINED_MIND("refined_mind", "Refined Mind", Segment.GEAR, Kind.LEVEL, Sample.TYPED_ONLY, Place.SETTINGS, "Your level from Doug's shop at the Carnival"),
+	GLOSSY_FORTUNE("glossy_fortune", "Glossy Fortune", Segment.GEAR, Kind.LEVEL, Sample.TYPED_ONLY, Place.SETTINGS, "Your level of the Scatha Shard attribute");
 
 	public enum Segment {
 		// fold id saved in config.json, never rename
@@ -90,7 +93,9 @@ public enum NumberId {
 		// x a measured number, 0.875
 		FACTOR,
 		// pristine pts, 1.16
-		POINTS
+		POINTS,
+		// a perk lvl, whole
+		LEVEL
 	}
 
 	// where the tracked value comes from
@@ -188,6 +193,7 @@ public enum NumberId {
 			case ROUGH -> Long.toString(Math.round(value));
 			case FACTOR -> factor(value);
 			case POINTS -> points(value);
+			case LEVEL -> Long.toString(Math.round(value));
 		};
 	}
 
@@ -220,6 +226,7 @@ public enum NumberId {
 			case ROUGH -> "a whole number up to 1000, like 109";
 			case FACTOR -> "a factor from 0.05 to 10, like 0.875";
 			case POINTS -> "0 to 5, like 1.16";
+			case LEVEL -> "a level from 0 to " + Math.round(levels());
 		};
 	}
 
@@ -232,7 +239,7 @@ public enum NumberId {
 				case SECONDS -> parseSeconds(t);
 				case PERCENT -> plain(t.endsWith("%") ? t.substring(0, t.length() - 1) : t) / 100;
 				case COINS -> parseCoins(t);
-				case TICKS, ROUGH, FACTOR, POINTS -> plain(t.startsWith("x") ? t.substring(1) : t);
+				case TICKS, ROUGH, FACTOR, POINTS, LEVEL -> plain(t.startsWith("x") ? t.substring(1) : t);
 			};
 			return value == null || !valid(value) ? null : value;
 		} catch (NumberFormatException e) {
@@ -272,7 +279,13 @@ public enum NumberId {
 			case FACTOR -> value >= 0.05 && value <= 10;
 			// display choice, lvl 100 golem is 1.16
 			case POINTS -> value <= 5;
+			case LEVEL -> value == Math.rint(value) && value <= levels();
 		};
+	}
+
+	// most lvls a perk has
+	public double levels() {
+		return GameData.defaults().value(key + "_levels");
 	}
 
 	private static Double parseSeconds(String t) {

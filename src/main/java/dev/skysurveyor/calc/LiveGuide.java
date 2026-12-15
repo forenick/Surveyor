@@ -13,6 +13,7 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.stream.Collectors;
 
 import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.data.CorpseLootTable;
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.data.Patches;
 import dev.skysurveyor.detection.Shaft;
@@ -91,6 +92,11 @@ public final class LiveGuide {
 		return last == null ? null : last.guide;
 	}
 
+	// no rebuild. NONE = not built
+	public TunnelNumbers cachedTunnel() {
+		return last == null ? TunnelNumbers.NONE : last.tunnel;
+	}
+
 	// no rebuild. newest mined shafts vs the guide
 	public PastShafts.Check cachedPast() {
 		return last == null ? PastShafts.Check.NONE : last.past;
@@ -151,7 +157,7 @@ public final class LiveGuide {
 
 	// journalCold = FreezeClock.prior of every entry, null = no cold shafts
 	private record Built(YourNumbers numbers, ShaftModel.Guide guide, PastShafts.Check past, Set<String> measured, GuideProgress progress,
-			Double journalCold, GuideRun.Setup setup, Read read) {
+			Double journalCold, GuideRun.Setup setup, Read read, TunnelNumbers tunnel) {
 	}
 
 	// how many journal lines a build read, oldest 1st. a report pairs its setup w/ these, not the journal now
@@ -232,7 +238,7 @@ public final class LiveGuide {
 		// not all in values yet, the learner only prices the range
 		return new Built(numbers, guide, PastShafts.check(s.entries(), entry -> values.computeIfAbsent(entry, fresh::value), guide, numbers,
 				GameData.defaults()), measured, progress, FreezeClock.prior(s.entries()), s.setup(),
-				new Read(s.entries().size(), s.mining().size(), s.breaks().size()));
+				new Read(s.entries().size(), s.mining().size(), s.breaks().size()), run.tunnel());
 	}
 
 	// null = no prices yet. key loot already picked (withKeyLoot)
@@ -240,7 +246,7 @@ public final class LiveGuide {
 		if (rules == null) return null;
 		Map<String, Double> prices = new HashMap<>();
 		for (GameData.Gem gem : GameData.defaults().gems()) {
-			Double perFine = rules.gemPerFine(gem.name());
+			Double perFine = rules.gemPerFine(ShaftValue.Part.MINED, gem.name());
 			if (perFine != null) prices.put(gem.code(), perFine);
 		}
 		if (prices.isEmpty()) return null;
@@ -265,8 +271,8 @@ public final class LiveGuide {
 	static double wiki(PriceRules rules, double extraRoll) {
 		CorpseLootTable.Table table = CorpseLootTable.defaults().of(CorpseType.UMBER.label());
 		return CorpseLootTable.value(table, row -> {
-			Double each = rules.each(row.name());
-			return each != null ? each : rules.sell(row.id());
+			Double each = rules.each(ShaftValue.Part.CORPSES, row.name());
+			return each != null ? each : rules.sell(ShaftValue.Part.CORPSES, row.id());
 		}, extraRoll).worth();
 	}
 

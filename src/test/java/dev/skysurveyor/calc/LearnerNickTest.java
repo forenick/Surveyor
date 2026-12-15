@@ -6,6 +6,7 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
+import dev.skysurveyor.data.CorpseLootTable;
 import dev.skysurveyor.data.Patches;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.StatsRange;

@@ -333,4 +333,13 @@ class JournalRunTest {
 		for (String s : strings) array.add(s);
 		return array;
 	}
+
+	// real line, rec 2026-12-02_21-08-45 t 539495: an icon char b4 the number
+	@Test
+	void coldResistanceFromTheStatsWidget() {
+		assertEquals(128, JournalRun.coldResistance(List.of("§e§lStats:", "§r Mining Speed: §6\uE01510069", "§r Cold Resistance: §b\uE006128")));
+		// the effects widget isnt it
+		assertEquals(-1, JournalRun.coldResistance(List.of("§r Cold Resistance IV: §r§f13m")));
+		assertEquals(-1, JournalRun.coldResistance(List.of("§r Mining Fortune: §6\uE0532,340")));
+	}
 }

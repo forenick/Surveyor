@@ -35,8 +35,8 @@ public final class RecordingReplay {
 	public static final Path RECORDINGS = Path.of("..", "Recordings");
 	// world change + its live ShaftLeft, same tick
 	private static final long SAME_TICK_MILLIS = 50;
-	// golem-pristine, the next free alpha when built. set it to the alpha finish gives it
-	static final String PET_SINCE = "0.30.0-alpha.42";
+	// 1st jar w/ PetOut lines (next alpha.45)
+	static final String PET_SINCE = "0.30.0-alpha.45";
 	// event -> 1st version writing it, replay skips it in older recs
 	static final Map<Class<? extends ShaftEvent>, String> NEWER_EVENTS = Map.of(RareDrop.class, "0.25.0-alpha.16",
 			AbilityExpired.class, "0.26.0-alpha.1", WarpFailed.class, "0.26.0-alpha.21", FossilEssence.class, "0.26.0-alpha.22",

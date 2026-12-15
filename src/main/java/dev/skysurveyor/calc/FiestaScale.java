@@ -23,10 +23,21 @@ public final class FiestaScale {
 		return value * fortune(to, data) / fortune(from, data);
 	}
 
-	// spread blocks too. refined mind + scatha shard unknown here
-	public static double glossyPerBlock(GameData.Gem gem, State state, GameData data) {
+	// perk lvls from settings, 0 = dont have
+	public record Perks(double refinedMind, double glossyFortune) {
+		public static final Perks NONE = new Perks(0, 0);
+	}
+
+	// bonuses added up (CW Glossy_Gemstone). flask doubles glossy fortune, not refined mind
+	public static double glossyBonus(State state, Perks perks, GameData data) {
+		boolean flask = state == State.FLASK;
+		return (flask ? data.value("flask_glossy_bonus") : 0) + perks.refinedMind() * data.value("refined_mind_glossy")
+				+ perks.glossyFortune() * data.value("glossy_fortune_glossy") * (flask ? data.value("flask_glossy_fortune") : 1);
+	}
+
+	// spread blocks too
+	public static double glossyPerBlock(GameData.Gem gem, State state, Perks perks, GameData data) {
 		if (state == State.NONE) return 0;
-		double chance = gem.breakingPower() * data.value("glossy_per_power");
-		return state == State.FLASK ? chance * data.value("flask_glossy") : chance;
+		return gem.breakingPower() * data.value("glossy_per_power") * (1 + glossyBonus(state, perks, data));
 	}
 }
