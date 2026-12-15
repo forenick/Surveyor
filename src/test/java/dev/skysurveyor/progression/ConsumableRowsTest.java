@@ -103,7 +103,7 @@ class ConsumableRowsTest {
 		assertEquals(53146.734168649346, cold.valued().gain(), 0.5);
 		assertEquals(160074.140625 / 3, cold.cost(), 0.01);
 		assertEquals(53146.734168649346 - 160074.140625 / 3, cold.net(), 0.5);
-		assertTrue(cold.net() < 0, "a loss stays in the list");
+		assertTrue(potato.net() < 0, "a loss stays in the list");
 		assertEquals(p.leaving(), r.now());
 	}
 
