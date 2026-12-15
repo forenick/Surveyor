@@ -2,136 +2,65 @@
 
 [SemVer](https://semver.org). Betas are `X.Y.Z-beta.N` (GitHub pre-releases).
 
-## Unreleased
+## 0.30.0-beta.1 (2026-12-15)
 
-### 0.30.0-alpha.69
-- Ticks are whole again: took out alpha.64 and 66
+### Features
 
-### 0.30.0-alpha.66
-- Fixed ticks for gems you haven't mined reading too slow when your ticks are just under a whole number
-- The tick range on gems you haven't mined shows parts of a tick too
+#### Progression
+- Progression tab: the mining upgrades you don't have, what each adds / h and when it pays back.
+- What to buy: the order to buy them in, each one valued on top of the ones before it.
+- All upgrades, or the cheapest Pristine, Fortune, Speed or Cold Resistance. Upgrades that lose coins / h are under Not worth it.
+- Upgrades that only reach a step together, like a full step of Cold Resistance, show as one row.
+- Consumables page: Pristine Potato, Filet O' Fortune and Cold Resistance potion by coins / h after their cost.
+- Powder page: HOTM perks by what the next level adds / h, per powder.
+- Reads your gear, drills, pets, HOTM, attributes and SkyBlock Leveling from the menus you open. Update from buttons open the right menu.
+- Right-click an upgrade to mark it as owned.
+- Set an upgrade as your goal: coins made since, Saved already and time left, with Goal, Goal left and Goal time left on the HUD and a title when you reach it.
+- Upgrade prices setting: Insta-buy or Buy order.
+- Upgrade data updates without a mod update.
 
-### 0.30.0-alpha.64
-- Ticks a block, efficiency and the calculator count parts of a tick, so 10.5 no longer jumps between 10 and 11
-
-### 0.30.0-alpha.61
-- A Cold Resistance potion costs a third of its brew, on the Progression tab and in session costs
-
-### 0.30.0-alpha.59
-- Fixed a corpse box showing on an empty spot right after you loot a corpse
-- Fixed tunnel gems per block reading far too low with compacting sacks
-- Fixed shafts mined with a full gem sack lowering your gems per block
-- Fixed Your level on the Progression tab showing the next level instead of yours
-- Fixed Lapis corpse averages using Flawed Peridot instead of Fine
-- A goal's time left counts rare drops at their average, like coins / h
-- Gem names under Per item have their gem colour
-- Small fixes on the settings, Edit HUD and bug report screens
-
-### 0.30.0-alpha.57
-- Fixed consumables that ran in your measured shafts being counted twice on the Progression tab (a Cold Resistance potion showed as a loss)
-- Fixed a Will-o'-wisp or lantern in a storage page you haven't opened showing as a buy
-- Fixed the Scatha's Gemstone Fortune, 100 since the pet changed in game
-- Scatha row has a ? when you spawn with another pet out
-
-### 0.30.0-alpha.55
-- Save report on the bug report screen saves one file to send and opens its folder
-- Bug reports can leave out the session, and do unless they're about a wrong number or something not noticed
-- Report files are named surveyor-report
-
-### 0.30.0-alpha.53
-- A pet item upgrade's price takes off the pet item you sell back
-
-### 0.30.0-alpha.52
-- Common drops only option for Key corpse loot
-- Key corpse loot hover shows what most corpses give
-
-### 0.30.0-alpha.51
-- Buy order is now What to buy, All is now All upgrades
-- Cheapest in front of the stat buttons on the Progression tab
-- Fixed a goal on Prismatic, Cut Loose and other levels showing Reached too early after buying a level on the way
-
-### 0.30.0-alpha.50
-- Fixed a Will-o'-wisp or lantern in your inventory, Ender Chest or backpack staying under Not seen yet
-- Not seen yet says which menu reads each upgrade, with its button in the panel
-- Menus left to read have a red button on the Progression tab
-- Upgrades next to an item the list doesn't know are under Can't be valued, with the item's name
-- Pays back shows the real hours past 1,000
-- Progression tab uses the same buttons as the Stats tab for its pages and filters
-- Stat filters no longer show what 1 point adds / h
-- Reforges on the Progression tab say reforge: Lustrous reforge is on your drill, not a 2nd drill
-- Flowstate, Cut Loose and Magic 8 Ball have a ? on their gain
-- Powder page lists each powder on its own
-- Have it is now I have this
-- Clear goal is only on the goal strip
-- Update from buttons only open a menu on a click, not on Enter or Space
-- Removed the right-click hint under the Progression tab
-- Fixed +1000k on the Progression tab, now +1M
-
-### 0.30.0-alpha.48
-- Progression list has pages for Upgrades, Consumables, Powder, Not seen yet and Owned instead of folds
-- Not worth it only holds upgrades that lose coins / h, slow ones stay in the list
-
-### 0.30.0-alpha.46
-- SkyBlock Leveling counts on the Progression tab: essence shop perks, Reaper Peppers and Gemstone Grahams from its task pages
-- Its menu button opens /levels and outlines the way to the Essence Shop and Consumables tasks
-- Menu buttons on the Progression tab say Update from, with a tick on the ones read
-- Progression tab asks for the menus first until one is read
-
-### 0.30.0-alpha.44
-- Progression tab: the mining upgrades you don't have, what each adds / h and when it pays back
-- Stat chips on the Progression tab: what 1 point adds / h, cheapest points first
-- Right-click an upgrade to mark it as owned
-- Upgrade prices setting: Insta-buy or Buy order
-- Set an upgrade as your goal: coins made since, Saved already and time left over the list
-- Goal, Goal left and Goal time left HUD values
-- Goal reached title with its own sound
-- Progression values use your own Cold, tunnel gems and boost time once tracked
-- Consumables on the Progression tab: Pristine Potato, Filet O' Fortune and Cold Resistance potion by coins / h after their cost
-- Powder fold on the Progression tab: HOTM perks by what the next level adds / h per 1M powder
-- Menu buttons on the Progression tab open the menus it reads, yellow when there is something left to read
-- Loadouts menu counts for your gear, kept per loadout for shafts and tunnels
-- Attribute Menu counts for your mining attributes
-- Drills in your inventory, Ender Chest and backpacks count
-- Heart of the Mountain counts as read once you scrolled to the top
-- Freezing Spread counts on the Progression tab: Cold Resistance is worth more when it reaches the next full step
-- Cold Resistance in shafts is read from the tab list Stats widget
-- Buy order on the Progression tab: what to buy next, each buy valued on top of the ones before it
-- Upgrades that only reach a step together show as one row
-- Upgrades that pay back in more than 1,000 hours are under Not worth it
-- Fixed the Progression tab offering a 2nd Glacial drill when your drill has Glacial already
-- Lustrous on a drill with Glacial shows what the swap adds or loses
-- Sunny Side Goblin Omelette only shows once you have a 2nd drill
-- Upgrade data on the Progression tab updates without a mod update
-
-### 0.30.0-alpha.43
-- Pristine Potato and Filet O' Fortune cost Brynmor's price, also for Ironman
-- Metal tier Plate: mined Umber and Tungsten count as plates
-- Rare corpse drops count at their average in Coins / h, or as dropped
-- Vanguard sales setting: coins from trades a few minutes after a Vanguard shaft count as session coins (off by default)
-- Shaft cooldown: a timer till you can enter a new shaft, on the HUD, the portal label and the Glacite Mineshaft menu, with a title when it's over
-- Block early entry: Enter Mineshaft does nothing while the shaft cooldown runs (off by default)
-- Mining XP on the HUD: XP / h, session XP, Mining level past 60 and time to the next level
-- Title for each Mining level past 60, Mining XP on the Stats tab
-
-### 0.30.0-alpha.42
-- Portal despawn countdown: {despawn} in the portal label and a Portal despawns in HUD value
-- Alert titles and the entry title can be moved and sized in Edit HUD
-- Per item prices: pick Insta-sell, Sell offer, NPC or Best per part or per drop
-- Drops can be left out of coins, like Glossy Gemstones as Ironman
-- Fiesta Flask and Mining Fiesta marks on Overview sessions that had them, with their shafts in the hover
-
-### 0.30.0-alpha.40
-- Refined Mind and Glossy Fortune levels in Settings, for the Calculator's Glossy Gemstones during the Mining Fiesta ([#7](https://github.com/forenick/Surveyor/pull/7), suggested by @NotWilcode).
-
-### 0.30.0-alpha.38
-- Fixed Pristine and Gems per block in the Calculator when your sacks compact Rough gems.
-
-### 0.30.0-alpha.26
+#### Shafts
+- Shaft cooldown: a timer till you can enter a new shaft, on the HUD, the portal label and the Glacite Mineshaft menu, with a title when it's over.
+- Block early entry: Enter Mineshaft does nothing while the shaft cooldown runs (off by default).
+- Portal despawn countdown: `{despawn}` in the portal label and a Portal despawns in HUD value.
 - Corpse boxes show without pings when every spot left must hold a corpse, like all three in a crystal shaft.
-
-### 0.30.0-alpha.25
-- Fixed a corpse box going away when you stand right next to the corpse.
 - A found corpse box shows its type when every corpse left is the same type.
+
+#### Coins
+- Per item prices: pick Insta-sell, Sell offer, NPC or Best per part or per drop.
+- Drops can be left out of coins, like Glossy Gemstones as Ironman.
+- Vanguard sales setting: coins from trades a few minutes after a Vanguard shaft count as session coins (off by default).
+- Metal tier Plate: mined Umber and Tungsten count as plates.
+
+#### Mining XP
+- Mining XP on the HUD and the Stats tab: XP / h, session XP, Mining level past 60 and time to the next level.
+- Title for each Mining level past 60.
+
+#### Calculator
+- Refined Mind and Glossy Fortune levels in Settings, for Glossy Gemstones during the Mining Fiesta ([#7](https://github.com/forenick/Surveyor/pull/7), suggested by @NotWilcode).
+- Common drops only option for Key corpse loot, and its hover shows what most corpses give.
+
+#### Journal
+- Fiesta Flask and Mining Fiesta marks on Overview sessions that had them, with their shafts in the hover.
+
+#### HUD
+- Alert titles and the entry title can be moved and sized in Edit HUD.
+
+#### Bug reports
+- Save report saves one file to send and opens its folder.
+- Bug reports can leave out the session, and do unless they're about a wrong number or something not noticed.
+
+### Changes
+- Rare corpse drops count at their average in Coins / h, with a setting to count them as dropped.
+- Pristine Potato and Filet O' Fortune cost Brynmor's price, also for Ironman.
+
+### Fixes
+- Fixed a corpse box going away when you stand right next to the corpse.
+- Fixed a Cold Resistance potion costing a full brew in session costs, it's a third.
+- Fixed Pristine and Gems per block in the Calculator when your sacks compact Rough gems.
+- Fixed shafts mined with a full gem sack lowering your gems per block.
+- Fixed Lapis corpse averages using Flawed Peridot instead of Fine.
+- Small fixes on the settings, Edit HUD and bug report screens.
 
 ## 0.29.1 (2026-12-09)
 

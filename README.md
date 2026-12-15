@@ -113,6 +113,19 @@ Saves every shaft automatically:
 <tr>
 <td colspan="2" valign="top">
 
+<h3>Progression <code>/sv</code> → Progression</h3>
+
+- mining upgrades you don't have: what each adds / h, its price and when it pays back
+- what to buy next, each buy valued on top of the ones before it
+- consumables and HOTM powder by what they add / h
+- reads your gear, pets, HOTM and attributes from the menus you open
+- set an upgrade as your goal, with the coins left and time left on the HUD
+
+</td>
+</tr>
+<tr>
+<td colspan="2" valign="top">
+
 <h3><img src="docs/icons/settings.png" height="16" alt=""> HUD <code>/sv</code> → Edit HUD</h3>
 
 - default boxes: session, session profit, spawn timer and current shaft
@@ -121,6 +134,7 @@ Saves every shaft automatically:
 - colour rules, f.e. spawn timer red above your avg
 - snapping, boxes that stick to each other, presets, undo and redo
 - custom text with `&` colour codes and `{tags}`
+- shaft cooldown, portal despawn countdown, Mining XP and your Mining level past 60
 - alerts with your own sounds: pickaxe ability ready, Hold your boost, pity stuck, effects and Will-o'-wisp running out
 - Christmas look in December: snow or garland, a snowman and falling snow
 
