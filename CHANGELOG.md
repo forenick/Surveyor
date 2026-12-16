@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.94
+- Fixed Progression valuing a Legendary Scatha above an Epic one, both give 100 Gemstone Fortune now (reported by bugz0 on Discord).
+- Fixed a Rare Scatha's Gemstone Fortune not counting.
+
 ### 0.30.0-alpha.92
 - Fixed SkyBlock Leveling counting as read on Progression after one of its two Consumables pages.
 

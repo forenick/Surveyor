@@ -4,7 +4,7 @@
   "Format: Docs/progression-design.md section 5."
  ],
  "format": 3,
- "built": "2026-12-16T11:01",
+ "built": "2026-12-16T11:43",
  "numbers": {
   "base_drops": {
    "value": 4.0,
@@ -5962,7 +5962,8 @@
      "level": 100,
      "stats": {
       "tunnel:mining_fortune": 125,
-      "tunnel:mining_speed": 100
+      "tunnel:mining_speed": 100,
+      "tunnel:gemstone_fortune": 75
      },
      "buy": [
       {
@@ -5970,8 +5971,7 @@
        "rarity": "RARE",
        "level": 100
       }
-     ],
-     "assumed": "Its Gemstone Fortune on drills isn't known, so not counted"
+     ]
     },
     {
      "name": "Scatha Pet (Epic)",
@@ -5980,7 +5980,7 @@
      "stats": {
       "tunnel:mining_fortune": 125,
       "tunnel:mining_speed": 100,
-      "tunnel:gemstone_fortune": 75
+      "tunnel:gemstone_fortune": 100
      },
      "buy": [
       {
@@ -6010,7 +6010,7 @@
    ],
    "added": 3,
    "source": "KOKITO",
-   "note": "+125 Mining Fortune, +100 Mining Speed at level 100 at every rarity. Gemstone Infusion: +75 Gemstone Fortune on drills at Epic, +100 at Legendary. Used while spawning, and in a Mineshaft with no Lapis corpses."
+   "note": "+125 Mining Fortune, +100 Mining Speed at level 100 at every rarity. Gemstone Infusion: +75 Gemstone Fortune on drills at Rare, +100 at Epic and Legendary. Used while spawning, and in a Mineshaft with no Lapis corpses."
   },
   {
    "id": "scatha_pet_item",
