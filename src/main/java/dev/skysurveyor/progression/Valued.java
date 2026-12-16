@@ -213,7 +213,7 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 		Double back = soldBack(upgrade, tier, have, prices);
 		if (back != null) total = Math.max(0, total - back);
 		if (!have.unlocked() && !upgrade.unlock().isEmpty()) {
-			Double unlock = sum(upgrade.unlock(), prices, Set.of());
+			Double unlock = sum(upgrade.unlock(), prices);
 			if (unlock == null) return null;
 			total += unlock;
 		}
@@ -227,7 +227,7 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 		List<Part> out = new ArrayList<>();
 		for (int t = Math.max(0, have.tier() + 1); t <= tier; t++) {
 			List<Part> buy = upgrade.tiers().get(t).buy();
-			if (sum(buy, prices, Set.of()) == null) return null;
+			if (sum(buy, prices) == null) return null;
 			out.addAll(buy);
 		}
 		return out;
@@ -236,22 +236,23 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 	// x355 to x655: urs is free, the ones in between are forged from it too
 	private static List<Part> route(Upgrade upgrade, int tier, int from, Map<String, Double> prices, Map<String, Double> paid, boolean keep) {
 		Upgrades.Tier target = upgrade.tiers().get(tier);
-		List<Part> buy = keep || sum(target.buy(), prices, Set.of()) == null ? null : target.buy();
+		List<Part> buy = keep || sum(target.buy(), prices) == null ? null : target.buy();
 		List<Part> forge = new ArrayList<>();
-		for (Part p : less(target.forge(), paid)) {
+		List<Part> parts = less(target.forge(), paid);
+		for (Part p : parts) {
 			int at = from < 0 ? -1 : upgrade.tierOf(p.id());
 			if (at >= 0 && at == from) continue;
 			List<Part> made = at > from && at < tier ? route(upgrade, at, from, prices, paid, keep) : List.of(p);
-			if (made == null || sum(made, prices, Set.of()) == null && !made.isEmpty()) return buy;
+			if (made == null || sum(made, prices) == null && !made.isEmpty()) return buy;
 			forge.addAll(made);
 		}
-		if (less(target.forge(), paid).isEmpty()) return buy;
+		if (parts.isEmpty()) return buy;
 		return buy != null && cost(buy, prices) <= cost(forge, prices) ? buy : forge;
 	}
 
 	// all of them priced
 	private static double cost(List<Part> parts, Map<String, Double> prices) {
-		Double total = sum(parts, prices, Set.of());
+		Double total = sum(parts, prices);
 		return total == null ? 0 : total;
 	}
 
@@ -280,7 +281,7 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 	}
 
 	// null = a part has no price, or no parts
-	static Double sum(List<Part> parts, Map<String, Double> prices, Set<String> free) {
+	static Double sum(List<Part> parts, Map<String, Double> prices) {
 		if (parts.isEmpty()) return null;
 		double total = 0;
 		for (Part part : parts) {
@@ -288,7 +289,6 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 				total += part.count();
 				continue;
 			}
-			if (free.contains(part.id())) continue;
 			Double each = prices.get(part.key());
 			if (each == null) return null;
 			total += each * part.count();

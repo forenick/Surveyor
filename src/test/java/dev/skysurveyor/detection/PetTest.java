@@ -25,6 +25,10 @@ class PetTest {
 		return List.of("§e§lPet:", petLine, "§r §b§lMAX LEVEL", "");
 	}
 
+	private static Shaft left(List<ShaftEvent> events) {
+		return events.stream().filter(e -> e instanceof ShaftLeft).map(e -> ((ShaftLeft) e).shaft()).findFirst().orElseThrow();
+	}
+
 	@Test
 	void readsTheTabWidget() {
 		assertEquals(GOLEM_TAB, PARSER.tabLine(tab(GOLEM_TAB)));
@@ -71,7 +75,7 @@ class PetTest {
 		tracker.onBlockHit(4_200);
 		tracker.onTabList(5_000, tab(MAMMOTH_TAB));
 		tracker.onWorldChange(6_000);
-		Shaft shaft = events.stream().filter(e -> e instanceof ShaftLeft).map(e -> ((ShaftLeft) e).shaft()).findFirst().orElseThrow();
+		Shaft shaft = left(events);
 		assertEquals(0.75, shaft.perfection());
 		assertEquals(List.of(new PetOut(GOLEM), new PetOut(MAMMOTH)), events.stream().filter(e -> e instanceof PetOut).toList());
 		assertEquals(MAMMOTH, tracker.pet(), "kept over the world change");
@@ -88,7 +92,7 @@ class PetTest {
 		tracker.onTabList(500, tab(MAMMOTH_TAB));
 		tracker.onBlockHit(600);
 		tracker.onWorldChange(1_000);
-		Shaft shaft = events.stream().filter(e -> e instanceof ShaftLeft).map(e -> ((ShaftLeft) e).shaft()).findFirst().orElseThrow();
+		Shaft shaft = left(events);
 		assertNull(shaft.perfection());
 	}
 
@@ -100,7 +104,7 @@ class PetTest {
 		tracker.onScoreboard(100, List.of("§711/21/26 §8m113BD TUNG_1"));
 		tracker.onBlockHit(200);
 		tracker.onWorldChange(1_000);
-		Shaft shaft = events.stream().filter(e -> e instanceof ShaftLeft).map(e -> ((ShaftLeft) e).shaft()).findFirst().orElseThrow();
+		Shaft shaft = left(events);
 		assertNull(shaft.perfection());
 	}
 }

@@ -103,9 +103,7 @@ public final class Upgrades {
 		public Map<String, Double> stats(int tier, int rarity) {
 			Tier t = tiers.get(tier);
 			// no rarity map: 1 = recombobulated (Owned.rule)
-			if (t.byRarity() == null) return rarity > 0 && t.recomb() != null ? t.recomb() : t.stats();
-			if (rarity < 0) return t.stats();
-			return t.byRarity().get(Math.min(rarity, t.byRarity().size() - 1));
+			return t.byRarity() == null && rarity > 0 && t.recomb() != null ? t.recomb() : at(t, rarity);
 		}
 
 		// a replaced reforge or another gem there, from one rarity to another. the file doesnt know it = the same

@@ -112,18 +112,16 @@ public final class MenuGuide {
 
 	// every page was in, or no way on to the ones left
 	private boolean whole(String container, List<String> names, long now) {
-		if (names.stream().noneMatch(n -> is("gear.close", n))) {
+		if (!any("gear.close", names)) {
 			deadSince = -1;
 			return false;
 		}
-		if (scrolls() || menu == Menu.LEVELS) {
-			// these only count w/ their items in
-			loaded.addAll(pages);
-		} else {
-			loaded.add(current);
-		}
+		// these only count w/ their items in
+		boolean byItems = scrolls() || menu == Menu.LEVELS;
+		if (byItems) loaded.addAll(pages);
+		else loaded.add(current);
 		if (loaded.size() >= of) return true;
-		if (!scrolls() && menu != Menu.LEVELS || names.stream().anyMatch(n -> outline(container, n))) {
+		if (!byItems || names.stream().anyMatch(n -> outline(container, n))) {
 			deadSince = -1;
 			return false;
 		}
@@ -137,7 +135,7 @@ public final class MenuGuide {
 		if (m == null) return false;
 		if (menu == Menu.LEVELS) {
 			of = 2;
-			if (names.stream().noneMatch(n -> is("gear.close", n))) return true;
+			if (!any("gear.close", names)) return true;
 			String t = TextPatterns.clean(title).strip();
 			if (patterns.matches("gear.xp_essence_screen", t)) pages.add(Gear.LEVELS_ESSENCE);
 			if (patterns.matches("gear.xp_consumables_screen", t)) {
@@ -148,10 +146,10 @@ public final class MenuGuide {
 		} else if (scrolls()) {
 			of = 2;
 			// contents not in yet, cant tell the end
-			if (names.stream().noneMatch(n -> is("gear.close", n))) return true;
+			if (!any("gear.close", names)) return true;
 			// page 1 = the bottom, where it opens
-			if (names.stream().anyMatch(n -> is("gear.hotm_bottom", n))) pages.add(1);
-			if (names.stream().anyMatch(n -> is("gear.hotm_top", n))) pages.add(2);
+			if (any("gear.hotm_bottom", names)) pages.add(1);
+			if (any("gear.hotm_top", names)) pages.add(2);
 		} else if (menu.paged) {
 			// no page in the title = all on one, or a search after the pages
 			boolean one = m.group("page") == null;
@@ -219,6 +217,10 @@ public final class MenuGuide {
 	// hotm scrolls instead of pages
 	private boolean scrolls() {
 		return menu == Menu.HOTM;
+	}
+
+	private boolean any(String pattern, List<String> names) {
+		return names.stream().anyMatch(n -> is(pattern, n));
 	}
 
 	private boolean is(String pattern, String name) {

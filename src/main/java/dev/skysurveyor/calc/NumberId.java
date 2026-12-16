@@ -191,21 +191,15 @@ public enum NumberId {
 			case COINS -> Coins.format(value);
 			case TICKS -> Math.abs(value - Math.round(value)) < 0.05 ? Long.toString(Math.round(value)) : Format.decimal(value);
 			case ROUGH -> Long.toString(Math.round(value));
-			case FACTOR -> factor(value);
-			case POINTS -> points(value);
+			case FACTOR -> trimmed("%.3f", value);
+			case POINTS -> trimmed("%.2f", value);
 			case LEVEL -> Long.toString(Math.round(value));
 		};
 	}
 
 	// 0.875, 0.98, 1
-	private static String factor(double value) {
-		String text = String.format(Locale.ROOT, "%.3f", value);
-		return text.replaceAll("0+$", "").replaceAll("\\.$", "");
-	}
-
-	// 1.16, 1.1, 1
-	private static String points(double value) {
-		String text = String.format(Locale.ROOT, "%.2f", value);
+	private static String trimmed(String format, double value) {
+		String text = String.format(Locale.ROOT, format, value);
 		return text.replaceAll("0+$", "").replaceAll("\\.$", "");
 	}
 

@@ -3,6 +3,7 @@ package dev.skysurveyor.progression;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -122,10 +123,12 @@ public final class LiveProgression {
 		long now = System.currentTimeMillis();
 		int from = -1;
 		List<String> gems = null;
-		if (gear != null && Upgrades.current().get(id) != null) {
-			Owned.Answer a = Owned.of(Upgrades.current(), gear).answer(id, Owned.Place.SHAFT, now);
+		Upgrades all = Upgrades.current();
+		if (gear != null && all.get(id) != null) {
+			Map<String, Owned.Answer> answers = Owned.of(all, gear).all(Owned.Place.SHAFT, now);
+			Owned.Answer a = answers.get(id);
 			if (a.state() == Owned.State.HAS) from = a.have().tier();
-			gems = ProgressionList.gemsHad(Upgrades.current(), Owned.of(Upgrades.current(), gear).all(Owned.Place.SHAFT, now), id, tier);
+			gems = ProgressionList.gemsHad(all, answers, id, tier);
 		}
 		goal(new Goal(id, tier, now, 0, false, from, gems));
 	}

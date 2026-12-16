@@ -125,7 +125,12 @@ public final class GearText {
 	// "page" or "of". none in the title: 1 = all on one page, 0 = a search or not urs
 	private int page(Matcher title, String group, List<Slot> slots) {
 		if (title.group(group) != null) return Integer.parseInt(title.group(group));
-		return slots.stream().anyMatch(s -> s.lore().stream().anyMatch(l -> patterns.matches("gear.search_off", TextPatterns.clean(l).strip()))) ? 1 : 0;
+		return slots.stream().anyMatch(s -> says(s, "gear.search_off")) ? 1 : 0;
+	}
+
+	// a line of its lore
+	private boolean says(Slot s, String pattern) {
+		return s.lore().stream().anyMatch(l -> patterns.matches(pattern, TextPatterns.clean(l).strip()));
 	}
 
 	// contents in
@@ -157,7 +162,7 @@ public final class GearText {
 			if (tier != null) {
 				int n = (int) TextPatterns.number(tier.group("tier"));
 				// a locked one was never in a log, so just not UNLOCKED
-				if (s.lore().stream().anyMatch(l -> patterns.matches("gear.perk_unlocked", TextPatterns.clean(l).strip()))) unlocked = Math.max(unlocked, n);
+				if (says(s, "gear.perk_unlocked")) unlocked = Math.max(unlocked, n);
 				else locked = locked == 0 ? n : Math.min(locked, n);
 				continue;
 			}

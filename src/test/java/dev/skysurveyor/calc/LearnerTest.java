@@ -905,7 +905,6 @@ class LearnerTest {
 		assertEquals(Source.CALCULATED, ranged.layouts().get("PERI_1").efficiency().source());
 	}
 
-	// a layouts own numbers: its newest 5 shafts, the 6th back is out
 	// his amber 12-09: left early twice, over the simulated 1,150
 	@Test
 	void aSimulatedRouteGrowsWithWhatYouBroke() {
@@ -920,6 +919,7 @@ class LearnerTest {
 		assertEquals(1250, learn(List.of(new SessionSummary(1, fewer)), Map.of()).layouts().get("JASP_C").route().value());
 	}
 
+	// a layouts own numbers: its newest 5 shafts, the 6th back is out
 	@Test
 	void aLayoutKeepsItsNewestShafts() {
 		List<JournalEntry> entries = new ArrayList<>();
