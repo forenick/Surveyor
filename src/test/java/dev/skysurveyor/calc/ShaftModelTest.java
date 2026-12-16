@@ -60,7 +60,7 @@ class ShaftModelTest {
 		v.put(NumberId.STEP_CLOSE, 0.875);
 		v.put(NumberId.STEP_MOVES, 0.985);
 		// lvl 100 golem, guide_model.py w/o "per_corpse"
-		v.put(NumberId.PRISTINE_PER_CORPSE, 1.16);
+		v.put(NumberId.PRISTINE_PER_CORPSE, 1.0);
 		return v;
 	}
 
@@ -91,18 +91,18 @@ class ShaftModelTest {
 		v.put(NumberId.BACK_MINED, 82.0);
 		ShaftModel.Guide guide = ShaftModel.run(numbers(v, "PERI"), PRICES, CAMPFIRE, DATA);
 		assertEquals(755 + 82 - 27, guide.away(), 1e-9);
-		assertEquals(55_463_152.3, guide.perHour(guide.leaving()), 1);
+		assertEquals(54_825_089.3, guide.perHour(guide.leaving()), 1);
 		assertEquals(45_351_257.9, guide.perHour(guide.skipAll()), 1);
 		// green only = the headline + the share since alpha.14, yellow apart
-		assertEquals(54_824_965.0, guide.perHour(guide.greenOnly()), 1);
+		assertEquals(54_168_486.7, guide.perHour(guide.greenOnly()), 1);
 		assertEquals(0.221597, guide.minedShare(), 1e-6);
-		assertEquals(0.152949, guide.closeShare(), 1e-6);
-		gains(guide, "JASP", new double[] {-88829.0, 730091.9, 1549012.7, 2367933.6, 3186854.5},
-				new double[] {-2179514.7, -1889655.0, -1599795.4, -1309935.8, -1020076.2});
-		gains(guide, "PERI", new double[] {-478821.8, 312286.7, 1103395.1, 1894503.6, 2685612.0},
-				new double[] {-2317553.8, -2037538.5, -1757523.2, -1477507.9, -1197492.5});
-		gains(guide, "JADE", new double[] {-2614683.0, -1975893.9, -1337104.7, -698315.6, -59526.5},
-				new double[] {-3073548.6, -2847447.2, -2621345.8, -2395244.4, -2169142.9});
+		assertEquals(0.157816, guide.closeShare(), 1e-6);
+		gains(guide, "JASP", new double[] {54735.2, 760701.5, 1466667.7, 2172634.0, 2878600.2},
+				new double[] {-2136666.9, -1886788.0, -1636909.0, -1387030.0, -1137151.0});
+		gains(guide, "PERI", new double[] {-335257.6, 346732.4, 1028722.5, 1710712.5, 2392702.6},
+				new double[] {-2274706.1, -2033313.6, -1791921.1, -1550528.6, -1309136.0});
+		gains(guide, "JADE", new double[] {-2471118.8, -1920438.5, -1369758.2, -819078.0, -268397.7},
+				new double[] {-3030700.9, -2835785.9, -2640870.9, -2445955.9, -2251040.9});
 	}
 
 	// guide_model.py "nick, golem 0.988" (12-15): his own frozen perfection, slice 2
@@ -110,57 +110,57 @@ class ShaftModelTest {
 	void ownPristinePerCorpse() {
 		Map<NumberId, Double> v = nick();
 		v.put(NumberId.BACK_MINED, 82.0);
-		v.put(NumberId.PRISTINE_PER_CORPSE, 0.988 * 1.16);
+		v.put(NumberId.PRISTINE_PER_CORPSE, 0.988);
 		ShaftModel.Guide guide = ShaftModel.run(numbers(v, "PERI"), PRICES, CAMPFIRE, DATA);
-		assertEquals(55_407_449.6, guide.perHour(guide.leaving()), 1);
-		assertEquals(54_767_851.4, guide.perHour(guide.greenOnly()), 1);
+		assertEquals(54_777_499.6, guide.perHour(guide.leaving()), 1);
+		assertEquals(54_119_250.8, guide.perHour(guide.greenOnly()), 1);
 		assertEquals(0.221597, guide.minedShare(), 1e-6);
-		assertEquals(0.152949, guide.closeShare(), 1e-6);
-		gains(guide, "JASP", new double[] {-76295.9, 732797.9, 1541891.7, 2350985.5, 3160079.4},
-				new double[] {-2175774.1, -1889392.8, -1603011.5, -1316630.2, -1030248.9});
-		gains(guide, "PERI", new double[] {-466288.7, 315326.5, 1096941.6, 1878556.8, 2660171.9},
-				new double[] {-2313813.3, -2037158.1, -1760503.0, -1483847.8, -1207192.7});
-		assertEquals(809_093.8, guide.row("JASP").lapis().get(0).pristine(), 0.5);
-		assertEquals(781_615.1, guide.row("PERI").lapis().get(0).pristine(), 0.5);
+		assertEquals(0.157816, guide.closeShare(), 1e-6);
+		gains(guide, "JASP", new double[] {65442.9, 762937.5, 1460432.2, 2157926.9, 2855421.5},
+				new double[] {-2133471.2, -1886590.7, -1639710.3, -1392829.9, -1145949.5});
+		gains(guide, "PERI", new double[] {-324549.9, 349256.2, 1023062.4, 1696868.5, 2370674.7},
+				new double[] {-2271510.4, -2033014.5, -1794518.7, -1556022.9, -1317527.1});
+		assertEquals(697_494.7, guide.row("JASP").lapis().get(0).pristine(), 0.5);
+		assertEquals(673_806.2, guide.row("PERI").lapis().get(0).pristine(), 0.5);
 	}
 
 	@Test
 	void nicksNumbers() {
 		ShaftModel.Guide guide = ShaftModel.run(numbers(nick(), "PERI"), PRICES, CAMPFIRE, DATA);
-		assertEquals(58_229_708.1, guide.perHour(guide.leaving()), 1);
+		assertEquals(57_552_604.3, guide.perHour(guide.leaving()), 1);
 		assertEquals(45_351_257.9, guide.perHour(guide.skipAll()), 1);
-		assertEquals(57_084_153.1, guide.perHour(guide.greenOnly()), 1);
-		assertEquals(0.223560, guide.minedShare(), 1e-6);
-		assertEquals(0.165743, guide.closeShare(), 1e-6);
+		assertEquals(56_632_051.3, guide.perHour(guide.greenOnly()), 1);
+		assertEquals(0.239755, guide.minedShare(), 1e-6);
+		assertEquals(0.139658, guide.closeShare(), 1e-6);
 		// peridot = his spawn gem, 19%. others share the rest
 		assertEquals(0.19, guide.row("PERI").chance(), 1e-9);
 		assertEquals(0.81 / 16, guide.row("JASP").chance(), 1e-9);
 		assertEquals(241.75, guide.campfire(), 1e-4);
 		assertArrayEquals(new double[] {0.096136, 0.339285, 0.38861, 0.156581, 0.019388}, guide.lapisChance(), 1e-6);
-		gains(guide, "JASP", new double[] {178316.5, 997237.4, 1816158.2, 2635079.1, 3453999.9},
-				new double[] {-2365296.6, -2075436.9, -1785577.3, -1495717.7, -1205858.1});
-		gains(guide, "PERI", new double[] {-211676.3, 579432.2, 1370540.6, 2161649.0, 2952757.5},
-				new double[] {-2503335.7, -2223320.4, -1943305.1, -1663289.8, -1383274.4});
-		gains(guide, "TOPA", new double[] {-1539915.0, -843530.1, -147145.2, 549239.6, 1245624.5},
-				new double[] {-2973470.0, -2726982.4, -2480494.8, -2234007.2, -1987519.5});
-		gains(guide, "JADE", new double[] {-2347537.5, -1708748.4, -1069959.2, -431170.1, 207619.0},
-				new double[] {-3259330.5, -3033229.1, -2807127.7, -2581026.3, -2354924.9});
-		gains(guide, "RUBY", new double[] {-3190477.1, -2611802.4, -2033127.6, -1454452.9, -875778.1},
-				new double[] {-3557691.7, -3352867.9, -3148044.2, -2943220.4, -2738396.7});
+		gains(guide, "JASP", new double[] {320320.2, 1026286.5, 1732252.7, 2438219.0, 3144185.3},
+				new double[] {-2319827.2, -2069948.2, -1820069.2, -1570190.2, -1320311.2});
+		gains(guide, "PERI", new double[] {-69672.6, 612317.5, 1294307.5, 1976297.5, 2658287.6},
+				new double[] {-2457866.3, -2216473.8, -1975081.3, -1733688.8, -1492296.3});
+		gains(guide, "TOPA", new double[] {-1397911.3, -797579.5, -197247.7, 403084.1, 1003415.9},
+				new double[] {-2928000.6, -2715511.3, -2503022.0, -2290532.6, -2078043.3});
+		gains(guide, "JADE", new double[] {-2205533.8, -1654853.5, -1104173.2, -553492.9, -2812.6},
+				new double[] {-3213861.1, -3018946.1, -2824031.1, -2629116.1, -2434201.1});
+		gains(guide, "RUBY", new double[] {-3048473.4, -2549615.9, -2050758.3, -1551900.8, -1053043.3},
+				new double[] {-3512222.3, -3335650.1, -3159077.9, -2982505.7, -2805933.5});
 		// key corpse: pristine whole shaft + loot - key at insta-buy (research/16)
 		ShaftModel.Guide keyed = ShaftModel.run(numbers(nick(), "PERI"), PRICES, CAMPFIRE,
 				Map.of("Tungsten", 3_213_703.1, "Umber", 3_705_229.4), DATA);
-		assertEquals(791_108.4, keyed.row("PERI").lapis().get(2).pristine(), 0.5);
-		assertEquals(818_920.9, keyed.row("JASP").lapis().get(0).pristine(), 0.5);
-		assertEquals(791_108.4 + 2_989_000 - 3_213_703.1, keyed.keyGain(keyed.row("PERI"), 2, "Tungsten"), 0.5);
-		assertEquals(791_108.4 + 2_989_000 - 3_705_229.4, keyed.keyGain(keyed.row("PERI"), 2, "Umber"), 0.5);
+		assertEquals(681_990.0, keyed.row("PERI").lapis().get(2).pristine(), 0.5);
+		assertEquals(705_966.3, keyed.row("JASP").lapis().get(0).pristine(), 0.5);
+		assertEquals(681_990.0 + 2_989_000 - 3_213_703.1, keyed.keyGain(keyed.row("PERI"), 2, "Tungsten"), 0.5);
+		assertEquals(681_990.0 + 2_989_000 - 3_705_229.4, keyed.keyGain(keyed.row("PERI"), 2, "Umber"), 0.5);
 		assertNull(guide.keyGain(guide.row("PERI"), 2, "Umber"), "no key price");
 		// each corpse adds the same flawed share, so same gain at every count
 		for (int k = 0; k <= 4; k++) assertEquals(keyed.keyGain(keyed.row("PERI"), 2, "Tungsten"), keyed.keyGain(keyed.row("PERI"), k, "Tungsten"), 1e-6);
-		// tungsten +566k green on the 300k key band (yellow on 1M), umber +75k yellow
+		// tungsten +457k green on the 300k key band (yellow on 1M), umber -34k red
 		assertEquals(300_000, keyed.keyBand());
 		assertEquals("§a", GuideText.colour(keyed.keyGain(keyed.row("PERI"), 2, "Tungsten"), keyed.keyBand()));
-		assertEquals("§e", GuideText.colour(keyed.keyGain(keyed.row("PERI"), 2, "Umber"), keyed.keyBand()));
+		assertEquals("§c", GuideText.colour(keyed.keyGain(keyed.row("PERI"), 2, "Umber"), keyed.keyBand()));
 		assertEquals("§e", GuideText.colour(keyed.keyGain(keyed.row("PERI"), 2, "Tungsten"), keyed.band()));
 		// red < 0, yellow < band, green from band
 		assertEquals("§c", GuideText.colour(-1, 1_000_000));
@@ -174,28 +174,28 @@ class ShaftModelTest {
 		assertEquals("4 Lapis", GuideText.from(4));
 		assertEquals("§7Never", GuideText.campfire(guide.row("JASP"), guide.band()));
 		ShaftModel.Guide freeFire = ShaftModel.run(numbers(nick(), "PERI"), PRICES, 0.0, DATA);
-		// campfire = 1st green count too (nick 11-26). free one: +445k at 0 is yellow, over 1M from 2 (+1.02M)
-		assertEquals("§a2 Lapis", GuideText.campfire(freeFire.row("JASP"), freeFire.band()));
+		// campfire = 1st green count too (nick 11-26). free one: +483k at 0 is yellow, over 1M from 3 (+1.23M)
+		assertEquals("§a3 Lapis", GuideText.campfire(freeFire.row("JASP"), freeFire.band()));
 		assertEquals("§aAlways", GuideText.campfire(freeFire.row("JASP"), 400_000));
-		// mine from = 1st green cell (nick 11-26). peridot +579k at 1 lapis is yellow, +1.37M at 2. jasper +997k at 1
+		// mine from = 1st green cell (nick 11-26). peridot +591k at 1 lapis is yellow, +1.27M at 2
 		assertEquals("§a2 Lapis", GuideText.mineFrom(guide.row("PERI")));
-		assertEquals("§a2 Lapis", GuideText.mineFrom(guide.row("JASP")));
+		assertEquals("§a1 Lapis", GuideText.mineFrom(guide.row("JASP")));
 		assertEquals("§cSkip", GuideText.mineFrom(guide.row("JADE")));
 		Map<NumberId, Double> lowBand = nick();
-		lowBand.put(NumberId.CLOSE_CALL, 150_000.0);
+		lowBand.put(NumberId.CLOSE_CALL, 250_000.0);
 		assertEquals("§aAlways", GuideText.mineFrom(ShaftModel.run(numbers(lowBand, "PERI"), PRICES, CAMPFIRE, DATA).row("JASP")));
 		// key corpse in a skipped shaft: loot - key, no pristine
 		assertEquals(2_989_000 - 3_213_703.1, keyed.keyGainSkipped("Tungsten"), 0.5);
 		assertNull(guide.keyGainSkipped("Tungsten"), "no key price");
-		// ruby w/ a free campfire stays under the band (+72k at 4)
+		// ruby w/ a free campfire stays under the band (+4k at 4)
 		assertEquals("§7Never", GuideText.campfire(freeFire.row("RUBY"), freeFire.band()));
 		// none over 2M: never green
 		assertEquals("§7Never", GuideText.campfire(freeFire.row("JASP"), 2_000_000));
-		// campfire at 2.81M never pays for him. free: jasper +445k at 0 lapis,
-		// over 1M from 2 (+1.02M), ruby only +72k at 4
+		// campfire at 2.81M never pays for him. free: jasper +490k at 0 lapis,
+		// over 1M from 3 (+1.24M), ruby only +4k at 4
 		assertNull(guide.row("JASP").campfireFrom(guide.band()));
 		ShaftModel.Guide free = ShaftModel.run(numbers(nick(), "PERI"), PRICES, 0.0, DATA);
-		assertEquals(2, free.row("JASP").campfireFrom(free.band()));
+		assertEquals(3, free.row("JASP").campfireFrom(free.band()));
 		assertEquals(0, free.row("JASP").campfireFrom(0));
 		assertEquals(4, free.row("RUBY").campfireFrom(0));
 		// green from 1st count >= close call band
@@ -204,7 +204,7 @@ class ShaftModelTest {
 		noLoop.put(NumberId.SPAWN, 0.0);
 		noLoop.put(NumberId.NOT_MINING, 0.0);
 		assertEquals(true, Double.isFinite(ShaftModel.run(numbers(noLoop, "PERI"), PRICES, CAMPFIRE, DATA).leaving()));
-		assertEquals(2, guide.row("JASP").mineFrom());
+		assertEquals(1, guide.row("JASP").mineFrom());
 		assertEquals(2, guide.row("PERI").mineFrom());
 		assertNull(guide.row("JADE").mineFrom());
 	}
@@ -212,13 +212,13 @@ class ShaftModelTest {
 	@Test
 	void noSpawnGemIsEvenOdds() {
 		ShaftModel.Guide guide = ShaftModel.run(numbers(nick(), null), PRICES, CAMPFIRE, DATA);
-		assertEquals(57_199_569.4, guide.perHour(guide.leaving()), 1);
+		assertEquals(56_567_339.6, guide.perHour(guide.leaving()), 1);
 		assertEquals(45_286_865.6, guide.perHour(guide.skipAll()), 1);
-		assertEquals(56_040_256.7, guide.perHour(guide.greenOnly()), 1);
+		assertEquals(55_439_267.7, guide.perHour(guide.greenOnly()), 1);
 		assertEquals(0.188292, guide.minedShare(), 1e-6);
-		assertEquals(0.195230, guide.closeShare(), 1e-6);
-		gains(guide, "TOPA", new double[] {-1323872.0, -627487.1, 68897.7, 765282.6, 1461667.5},
-				new double[] {-2904293.3, -2657805.7, -2411318.1, -2164830.5, -1918342.9});
+		assertEquals(0.172371, guide.closeShare(), 1e-6);
+		gains(guide, "TOPA", new double[] {-1191279.4, -590947.6, 9384.2, 609716.0, 1210047.8},
+				new double[] {-2861837.4, -2649348.0, -2436858.7, -2224369.4, -2011880.0});
 	}
 
 	@Test
@@ -237,17 +237,17 @@ class ShaftModelTest {
 		v.put(NumberId.EXTRA_CORPSE, 0.25);
 		v.put(NumberId.LAPIS_SHARE, 0.5);
 		ShaftModel.Guide guide = ShaftModel.run(numbers(v, null), PRICES, CAMPFIRE, DATA);
-		assertEquals(23_590_121.9, guide.perHour(guide.leaving()), 1);
+		assertEquals(23_380_642.0, guide.perHour(guide.leaving()), 1);
 		assertEquals(13_488_016.9, guide.perHour(guide.skipAll()), 1);
 		// big gap: most of his cells are yellow
-		assertEquals(19_734_520.4, guide.perHour(guide.greenOnly()), 1);
-		assertEquals(0.157629, guide.minedShare(), 1e-6);
-		assertEquals(0.495404, guide.closeShare(), 1e-6);
+		assertEquals(18_982_291.3, guide.perHour(guide.greenOnly()), 1);
+		assertEquals(0.133272, guide.minedShare(), 1e-6);
+		assertEquals(0.539062, guide.closeShare(), 1e-6);
 		assertEquals(200.0, guide.campfire(), 1e-4);
-		gains(guide, "JADE", new double[] {-12307.6, 215785.4, 443878.4, 671971.4, 900064.4},
-				new double[] {-2668721.6, -2582322.8, -2495923.9, -2409525.1, -2323126.2});
-		gains(guide, "RUBY", new double[] {-223519.8, -10489.4, 202540.9, 415571.3, 628601.7},
-				new double[] {-2748726.3, -2668032.9, -2587339.6, -2506646.3, -2425953.0});
+		gains(guide, "JADE", new double[] {22605.7, 219237.6, 415869.5, 612501.4, 809133.3},
+				new double[] {-2657083.9, -2582602.1, -2508120.3, -2433638.6, -2359156.8});
+		gains(guide, "RUBY", new double[] {-188606.5, -4959.6, 178687.3, 362334.1, 545981.0},
+				new double[] {-2737088.5, -2667525.3, -2597962.1, -2528398.9, -2458835.7});
 	}
 
 	private static YourNumbers.LayoutNum layout(double efficiency, double weight) {
@@ -263,19 +263,19 @@ class ShaftModelTest {
 				"PERI_C", layout(0.70, 0.25), "JADE_1", layout(0.70, 1)));
 		ShaftModel.Guide guide = ShaftModel.run(yours, PRICES, CAMPFIRE, DATA);
 		// best loop picks per layout since alpha.20 (peridot crystal yes, peridot 1 no)
-		assertEquals(55_467_806.2, guide.perHour(guide.leaving()), 1);
-		assertEquals(54_701_871.5, guide.perHour(guide.greenOnly()), 1);
-		assertEquals(0.221597, guide.minedShare(), 1e-6);
-		assertEquals(0.161858, guide.closeShare(), 1e-6);
-		double[][] expected = {{-89876.1, 729044.8, 1547965.6, 2366886.5, 3185807.3}, {-565200.7, 219822.3, 1004845.3, 1789868.3, 2574891.3},
-				{-1926709.5, -1238782.7, -550856.0, 137070.8, 824997.5}};
+		assertEquals(54_814_877.2, guide.perHour(guide.leaving()), 1);
+		assertEquals(52_882_513.0, guide.perHour(guide.greenOnly()), 1);
+		assertEquals(0.147761, guide.minedShare(), 1e-6);
+		assertEquals(0.232634, guide.closeShare(), 1e-6);
+		double[][] expected = {{57032.9, 762999.2, 1468965.4, 2174931.7, 2880897.9}, {-418291.7, 258452.3, 935196.3, 1611940.2, 2288684.2},
+				{-1779800.5, -1186760.2, -593719.9, -679.6, 592360.7}};
 		String[] gems = {"JASP", "PERI", "JADE"};
 		for (int i = 0; i < gems.length; i++) {
 			for (int k = 0; k <= 4; k++) assertEquals(expected[i][k], guide.row(gems[i]).lapis().get(k).gain(), 0.5, gems[i] + " " + k);
 		}
 		// the shaft u are in: its own layout, vs the same leaving
-		double[][] own = {{-1162523.0, -420098.2, 322326.7, 1064751.5, 1807176.4}, {-309205.4, 494074.0, 1297353.3, 2100632.7, 2903912.0},
-				{373448.7, 1225411.7, 2077374.6, 2929337.5, 3781300.5}};
+		double[][] own = {{-1015614.0, -375592.6, 264428.9, 904450.3, 1544471.7}, {-162296.4, 530185.8, 1222668.0, 1915150.2, 2607632.4},
+				{520357.7, 1254808.6, 1989259.4, 2723710.2, 3458161.0}};
 		String[] variants = {"1", "2", "C"};
 		for (int i = 0; i < variants.length; i++) {
 			for (int k = 0; k <= 4; k++) assertEquals(own[i][k], guide.row("PERI", variants[i]).lapis().get(k).gain(), 0.5, variants[i] + " " + k);
@@ -286,9 +286,9 @@ class ShaftModelTest {
 		// no number for the layout = its gem
 		assertEquals(guide.row("JASP"), guide.row("JASP", "1"));
 		assertEquals(guide.row("PERI"), guide.row("PERI", null));
-		// the crystal is green from 1l (+1.23M), type 1 only from 3l (+1.06M)
+		// the crystal is green from 1l (+1.23M), type 1 only from 4l (+879k at 3)
 		assertEquals(1, guide.row("PERI", "C").mineFrom());
-		assertEquals(3, guide.row("PERI", "1").mineFrom());
+		assertEquals(4, guide.row("PERI", "1").mineFrom());
 	}
 
 	private static YourNumbers.LayoutNum layout(double efficiency, double weight, double route) {
@@ -304,12 +304,12 @@ class ShaftModelTest {
 		YourNumbers yours = numbers(v, "PERI").withLayouts(Map.of("CITR_1", layout(0.65, 0.5, 784), "CITR_2", layout(0.65, 0.5, 556),
 				"PERI_2", layout(0.66, 1, 1394), "JADE_1", layout(0.64, 1, 1100)));
 		ShaftModel.Guide guide = ShaftModel.run(yours, PRICES, CAMPFIRE, DATA);
-		assertEquals(55_414_449.6, guide.perHour(guide.leaving()), 1);
-		assertEquals(54_550_056.8, guide.perHour(guide.greenOnly()), 1);
+		assertEquals(54_785_244.6, guide.perHour(guide.leaving()), 1);
+		assertEquals(53_926_830.4, guide.perHour(guide.greenOnly()), 1);
 		assertEquals(0.193016, guide.minedShare(), 1e-6);
-		assertEquals(0.144681, guide.closeShare(), 1e-6);
-		double[][] expected = {{-1029031.9, -554910.4, -80788.8, 393332.7, 867454.2}, {-297200.2, 506079.2, 1309358.5, 2112637.9, 2915917.2},
-				{-2588791.1, -2069852.1, -1550913.1, -1031974.1, -513035.1}};
+		assertEquals(0.149548, guide.closeShare(), 1e-6);
+		double[][] expected = {{-935292.5, -526567.0, -117841.5, 290883.9, 699609.4}, {-155629.0, 536853.2, 1229335.4, 1921817.6, 2614299.8},
+				{-2468101.8, -2020740.6, -1573379.4, -1126018.2, -678657.0}};
 		String[] gems = {"CITR", "PERI", "JADE"};
 		for (int i = 0; i < gems.length; i++) {
 			for (int k = 0; k <= 4; k++) assertEquals(expected[i][k], guide.row(gems[i]).lapis().get(k).gain(), 0.5, gems[i] + " " + k);
@@ -317,13 +317,13 @@ class ShaftModelTest {
 		// citrine 1: 784 blocks are done after 9:11, he took 9:45 and 8:21 (research/17 s9)
 		assertEquals(550.978, guide.row("CITR", "1").lapis().getFirst().seconds(), 0.001);
 		assertEquals(411.683, guide.row("CITR", "2").lapis().getFirst().seconds(), 0.001);
-		assertEquals(223368.2, guide.row("CITR", "1").lapis().get(2).gain(), 0.5);
-		assertEquals(8504.2, guide.row("CITR", "2").lapis().get(3).gain(), 0.5);
+		assertEquals(176234.3, guide.row("CITR", "1").lapis().get(2).gain(), 0.5);
+		assertEquals(-72736.2, guide.row("CITR", "2").lapis().get(3).gain(), 0.5);
 		// a route he never finishes changes nothing
 		assertEquals(755, guide.row("PERI", "2").lapis().getFirst().seconds(), 1e-9);
 		// no campfire on a route thats done b4 the freeze: only its cost
 		assertEquals(-CAMPFIRE, guide.row("CITR").lapis().get(4).campfire(), 1e-6);
-		assertEquals(-1719009.0, guide.row("PERI").lapis().get(4).campfire(), 0.5);
+		assertEquals(-1792850.3, guide.row("PERI").lapis().get(4).campfire(), 0.5);
 	}
 
 	// guide_model.py "every gem on a layout", numbers from b4 0.28.0-alpha.34 (lost ticks 2):
@@ -351,22 +351,22 @@ class ShaftModelTest {
 		layouts.put("RUBY_1", layout(0.68, 0.5));
 		layouts.put("RUBY_2", layout(0.66, 0.5));
 		ShaftModel.Guide guide = ShaftModel.run(numbers(v, "PERI").withLayouts(layouts), PRICES, CAMPFIRE, DATA);
-		assertEquals(55_511_369.8, guide.perHour(guide.leaving()), 1);
-		assertEquals(53_234_111.0, guide.perHour(guide.greenOnly()), 1);
+		assertEquals(54_875_086.1, guide.perHour(guide.leaving()), 1);
+		assertEquals(52_704_701.7, guide.perHour(guide.greenOnly()), 1);
 		assertEquals(0.125591, guide.minedShare(), 1e-6);
-		assertEquals(0.218488, guide.closeShare(), 1e-6);
-		gains(guide, "JASP", new double[] {341980.6, 1192398.4, 2042816.2, 2893234.1, 3743651.9},
-				new double[] {-2026426.2, -1725418.1, -1424410.0, -1123402.0, -822393.9});
-		gains(guide, "PERI", new double[] {-575002.5, 210020.5, 995043.5, 1780066.5, 2565089.5},
-				new double[] {-2350995.2, -2073133.9, -1795272.5, -1517411.1, -1239549.8});
-		gains(guide, "TOPA", new double[] {-916534.9, -155868.4, 604798.2, 1365464.7, 2126131.3},
-				new double[] {-2471881.7, -2202641.4, -1933401.1, -1664160.7, -1394920.4});
-		gains(guide, "SAPP", new double[] {-2013549.6, -1421220.2, -828890.7, -236561.3, 355768.1},
+		assertEquals(0.210562, guide.closeShare(), 1e-6);
+		gains(guide, "JASP", new double[] {485144.5, 1218263.3, 1951382.1, 2684500.9, 3417619.7},
+				new double[] {-1983697.9, -1724208.2, -1464718.5, -1205228.8, -945739.1});
+		gains(guide, "PERI", new double[] {-431838.6, 244905.3, 921649.3, 1598393.2, 2275137.2},
+				new double[] {-2308267.0, -2068731.4, -1829195.7, -1589660.0, -1350124.4});
+		gains(guide, "TOPA", new double[] {-773371.1, -117624.0, 538123.0, 1193870.0, 1849617.0},
+				new double[] {-2429153.5, -2197049.8, -1964946.0, -1732842.3, -1500738.6});
+		gains(guide, "SAPP", new double[] {-1886091.7, -1375462.9, -864834.0, -354205.2, 156423.6},
 				new double[] {-2810000.0, -2810000.0, -2810000.0, -2810000.0, -2810000.0});
-		gains(guide, "JADE", new double[] {-2607381.6, -2088442.6, -1569503.6, -1050564.6, -531625.6},
+		gains(guide, "JADE", new double[] {-2485334.5, -2037973.3, -1590612.1, -1143250.9, -695889.7},
 				new double[] {-2810000.0, -2810000.0, -2810000.0, -2810000.0, -2810000.0});
-		gains(guide, "RUBY", new double[] {-3218799.9, -2622319.8, -2025839.7, -1429359.6, -832879.4},
-				new double[] {-3286775.7, -3075649.6, -2864523.6, -2653397.6, -2442271.6});
+		gains(guide, "RUBY", new double[] {-3075636.1, -2561429.1, -2047222.1, -1533015.1, -1018808.1},
+				new double[] {-3244047.4, -3062042.2, -2880037.1, -2698031.9, -2516026.7});
 	}
 
 	@Test
@@ -393,6 +393,6 @@ class ShaftModelTest {
 		assertNull(guide.row("RUBY").perFine());
 		assertNull(guide.row("RUBY").mineFrom());
 		// ruby never worth mining lol, leaving unchanged
-		assertEquals(58_229_708.1, guide.perHour(guide.leaving()), 1);
+		assertEquals(57_552_604.3, guide.perHour(guide.leaving()), 1);
 	}
 }
