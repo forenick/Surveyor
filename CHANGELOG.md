@@ -2,57 +2,41 @@
 
 [SemVer](https://semver.org). Betas are `X.Y.Z-beta.N` (GitHub pre-releases).
 
-## Unreleased
+## 0.30.0-beta.3 (2026-12-16)
 
-### 0.30.0-alpha.95
-- Pristine per corpse in the Calculator, from your own Glacite Golem.
-- Each looted corpse counts for 1.16 Pristine with a Legendary level 100 Golem, was 1.
-- Fixed the Mining level past 60 showing too low (reported by pyr3__ on Discord).
+### Features
 
-### 0.30.0-alpha.94
-- Fixed Progression valuing a Legendary Scatha above an Epic one, both give 100 Gemstone Fortune now (reported by bugz0 on Discord).
-- Fixed a Rare Scatha's Gemstone Fortune not counting.
-
-### 0.30.0-alpha.92
-- Fixed SkyBlock Leveling counting as read on Progression after one of its two Consumables pages.
-
-### 0.30.0-alpha.90
-- The menu buttons on Progression show without Bazaar prices.
-- Fixed a menu you can't open or finish keeping the Progression list away.
-
-### 0.30.0-alpha.88
-- Fixed Sapphire and Amber shafts showing too low in the calculator once you broke more blocks there than the simulated route has.
-
-### 0.30.0-alpha.87
-- Progression asks you to open each game menu once before it shows your upgrades.
-
-### 0.30.0-alpha.82
-- Fixed Progression not reading your pets or Accessory Bag when they fit on one page.
-- Fixed Progression missing pages you turn or close fast.
-
-### 0.30.0-alpha.80
-- Fixed crystal shafts showing too low in the calculator after you left a few just before the cold.
-- Fixed the key corpse line counting Pristine on a shaft you skip.
-
-### 0.30.0-alpha.78
-- Progression shows the HOTM level an upgrade needs, in red when yours is too low.
-
-### 0.30.0-alpha.76
-- Progression counts a forged drill with everything that's on yours, and its gems and reforge at the new rarity.
+#### Progression
+- Asks you to open each game menu once before it shows your upgrades.
+- The HOTM level an upgrade needs, in red when yours is too low.
+- A forged drill keeps everything that's on yours, with its gems and reforge at the new rarity.
 - A drill a few steps up costs every forge from yours.
+- Talisman, Ring and Artifact of Power count with the gems in them, as steps to the Relic.
 - Efficiency I to V and Fortune III show as Free.
 - Upgrades with gems in their price say so, like Relic of Power with Perfect gems.
-- Fixed the Mining Fortune of the first Polarvoid Book.
-- Fixed a drill goal getting cheaper when you forge one on the way.
 
-### 0.30.0-alpha.74
-- Fixed the pickaxe ability timer saying ready too early after a shaft reset your cooldown.
+#### Calculator
+- Pristine per corpse, from your own Glacite Golem.
+
+### Changes
+- Each looted corpse counts for 1.16 Pristine with a Legendary level 100 Golem, was 1.
 - The pickaxe ability timer counts down without the Pickaxe Ability widget, from the second use.
 
-### 0.30.0-alpha.73
-- Progression counts a Talisman, Ring or Artifact of Power and the gems in it, and has them as steps to the Relic.
+### Fixes
+- Fixed Progression not reading your pets or Accessory Bag when they fit on one page.
+- Fixed Progression missing pages you turn or close fast.
+- Fixed SkyBlock Leveling counting as read after one of its two Consumables pages.
+- Fixed Progression valuing a Legendary Scatha above an Epic one, both give 100 Gemstone Fortune now (reported by bugz0 on Discord).
+- Fixed a Rare Scatha's Gemstone Fortune not counting.
 - Fixed Relic of Power adding stats your Artifact already gives.
+- Fixed the Mining Fortune of the first Polarvoid Book.
+- Fixed a drill goal getting cheaper when you forge one on the way.
+- Fixed Sapphire and Amber shafts showing too low in the Calculator once you broke more blocks there than the simulated route has.
+- Fixed crystal shafts showing too low in the Calculator after you left a few just before the cold.
+- Fixed the key corpse line counting Pristine on a shaft you skip.
+- Fixed the pickaxe ability timer saying ready too early after a shaft reset your cooldown.
 - Fixed the portal label missing while no shaft cooldown runs.
+- Fixed the Mining level past 60 showing too low (reported by pyr3__ on Discord).
 
 ## 0.30.0-beta.2 (2026-12-15)
 
