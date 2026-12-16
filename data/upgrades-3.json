@@ -4,7 +4,7 @@
   "Format: Docs/progression-design.md section 5."
  ],
  "format": 3,
- "built": "2026-12-16T10:32",
+ "built": "2026-12-16T11:01",
  "numbers": {
   "base_drops": {
    "value": 4.0,
@@ -118,7 +118,8 @@
       {
        "bin": "SORROW_HELMET"
       }
-     ]
+     ],
+     "hotm": 5
     },
     {
      "name": "Divan's Helmet",
@@ -148,7 +149,8 @@
      ],
      "comes_with": {
       "divan_helmet_topaz": 4
-     }
+     },
+     "hotm": 6
     }
    ],
    "added": 3,
@@ -738,7 +740,8 @@
       {
        "bin": "SORROW_CHESTPLATE"
       }
-     ]
+     ],
+     "hotm": 5
     },
     {
      "name": "Divan's Chestplate",
@@ -768,7 +771,8 @@
      ],
      "comes_with": {
       "divan_chestplate_topaz": 4
-     }
+     },
+     "hotm": 6
     }
    ],
    "added": 3,
@@ -1354,7 +1358,8 @@
       {
        "bin": "SORROW_LEGGINGS"
       }
-     ]
+     ],
+     "hotm": 5
     },
     {
      "name": "Divan's Leggings",
@@ -1384,7 +1389,8 @@
      ],
      "comes_with": {
       "divan_leggings_topaz": 4
-     }
+     },
+     "hotm": 6
     }
    ],
    "added": 3,
@@ -1970,7 +1976,8 @@
       {
        "bin": "SORROW_BOOTS"
       }
-     ]
+     ],
+     "hotm": 5
     },
     {
      "name": "Divan's Boots",
@@ -2000,7 +2007,8 @@
      ],
      "comes_with": {
       "divan_boots_topaz": 4
-     }
+     },
+     "hotm": 6
     }
    ],
    "added": 3,
@@ -2572,7 +2580,8 @@
         "mining_fortune": 5
        }
       }
-     }
+     },
+     "hotm": 2
     },
     {
      "name": "Titanium Necklace",
@@ -2621,7 +2630,8 @@
         "mining_speed": 30
        }
       }
-     ]
+     ],
+     "hotm": 3
     },
     {
      "name": "Pendant of Divan",
@@ -2651,7 +2661,8 @@
       {
        "item": "PERFECT_PLATE"
       }
-     ]
+     ],
+     "hotm": 10
     }
    ],
    "others": {
@@ -2999,7 +3010,8 @@
         "mining_fortune": 5
        }
       }
-     }
+     },
+     "hotm": 2
     },
     {
      "name": "Titanium Cloak",
@@ -3047,7 +3059,8 @@
         "mining_fortune": 10
        }
       }
-     ]
+     ],
+     "hotm": 3
     },
     {
      "name": "Sapphire Cloak",
@@ -3095,7 +3108,8 @@
      },
      "comes_with": {
       "cloak_blazing": 0
-     }
+     },
+     "hotm": 5
     }
    ],
    "others": {
@@ -3224,7 +3238,8 @@
         "mining_fortune": 5
        }
       }
-     }
+     },
+     "hotm": 2
     },
     {
      "name": "Titanium Belt",
@@ -3261,7 +3276,8 @@
         "mining_fortune": 6
        }
       }
-     }
+     },
+     "hotm": 3
     },
     {
      "name": "Jade Belt",
@@ -3309,7 +3325,8 @@
      },
      "comes_with": {
       "belt_blazing": 0
-     }
+     },
+     "hotm": 5
     }
    ],
    "others": {
@@ -3436,7 +3453,8 @@
         "mining_fortune": 5
        }
       }
-     }
+     },
+     "hotm": 2
     },
     {
      "name": "Titanium Gauntlet",
@@ -3485,7 +3503,8 @@
         "mining_speed": 30
        }
       }
-     ]
+     ],
+     "hotm": 3
     },
     {
      "name": "Dwarven Handwarmers",
@@ -3515,7 +3534,8 @@
       {
        "item": "TUNGSTEN_PLATE"
       }
-     ]
+     ],
+     "hotm": 8
     }
    ],
    "others": {
@@ -3649,7 +3669,8 @@
        "item": "GOLDEN_PLATE",
        "count": 6
       }
-     ]
+     ],
+     "hotm": 5
     },
     {
      "name": "Titanium Drill DR-X455",
@@ -3681,7 +3702,8 @@
        "item": "REFINED_DIAMOND",
        "count": 10
       }
-     ]
+     ],
+     "hotm": 5
     },
     {
      "name": "Titanium Drill DR-X555",
@@ -3721,7 +3743,8 @@
        "item": "PLASMA",
        "count": 20
       }
-     ]
+     ],
+     "hotm": 5
     },
     {
      "name": "Titanium Drill DR-X655",
@@ -3764,7 +3787,8 @@
        "item": "CORLEONITE",
        "count": 30
       }
-     ]
+     ],
+     "hotm": 6
     },
     {
      "name": "Divan's Drill",
@@ -3790,7 +3814,8 @@
       {
        "coins": 50000000
       }
-     ]
+     ],
+     "hotm": 7
     }
    ],
    "others": {
@@ -5345,7 +5370,8 @@
        "count": 5
       }
      ],
-     "is": "ruby_polished_drill_engine"
+     "is": "ruby_polished_drill_engine",
+     "hotm": 5
     },
     {
      "name": "Sapphire-Polished Drill Engine",
@@ -5382,7 +5408,8 @@
        "count": 16
       }
      ],
-     "is": "sapphire_polished_drill_engine"
+     "is": "sapphire_polished_drill_engine",
+     "hotm": 6
     },
     {
      "name": "Amber-Polished Drill Engine",
@@ -5419,7 +5446,8 @@
        "count": 32
       }
      ],
-     "is": "amber_polished_drill_engine"
+     "is": "amber_polished_drill_engine",
+     "hotm": 7
     }
    ],
    "requires": [
@@ -5892,7 +5920,8 @@
        "count": 32
       }
      ],
-     "is": "perfectly_cut_fuel_tank"
+     "is": "perfectly_cut_fuel_tank",
+     "hotm": 7
     }
    ],
    "source": "WIKI",
@@ -6061,7 +6090,8 @@
        "item": "ENCHANTED_EMERALD",
        "count": 16
       }
-     ]
+     ],
+     "hotm": 2
     },
     {
      "name": "Titanium Lantern",
@@ -6088,7 +6118,8 @@
       {
        "item": "ENCHANTED_EMERALD_BLOCK"
       }
-     ]
+     ],
+     "hotm": 5
     },
     {
      "name": "Glacite Lantern",
@@ -6117,7 +6148,8 @@
        "item": "ENCHANTED_EMERALD_BLOCK",
        "count": 2
       }
-     ]
+     ],
+     "hotm": 8
     },
     {
      "name": "Will-o'-wisp",
@@ -6152,7 +6184,8 @@
        "item": "ENCHANTED_EMERALD_BLOCK",
        "count": 8
       }
-     ]
+     ],
+     "hotm": 10
     }
    ],
    "source": "KOKITO",
@@ -6316,7 +6349,8 @@
       "relic_jade": 4,
       "relic_amber": 4,
       "relic_topaz": 4
-     }
+     },
+     "hotm": 10
     }
    ],
    "source": "KOKITO",
@@ -6828,7 +6862,8 @@
       {
        "bin": "TITANIUM_TALISMAN"
       }
-     ]
+     ],
+     "hotm": 2
     },
     {
      "name": "Titanium Ring",
@@ -6842,7 +6877,8 @@
       {
        "bin": "TITANIUM_RING"
       }
-     ]
+     ],
+     "hotm": 3
     },
     {
      "name": "Titanium Artifact",
@@ -6856,7 +6892,8 @@
       {
        "bin": "TITANIUM_ARTIFACT"
       }
-     ]
+     ],
+     "hotm": 4
     },
     {
      "name": "Titanium Relic",
@@ -6870,7 +6907,8 @@
       {
        "item": "TITANIUM_RELIC"
       }
-     ]
+     ],
+     "hotm": 5
     }
    ],
    "added": 3,
@@ -9415,7 +9453,8 @@
       {
        "item": "FLAWLESS_SAPPHIRE_GEM"
       }
-     ]
+     ],
+     "hotm": 5
     }
    ],
    "replaces": [
@@ -9468,7 +9507,8 @@
       {
        "item": "FLAWLESS_TOPAZ_GEM"
       }
-     ]
+     ],
+     "hotm": 5
     }
    ],
    "replaces": [
@@ -9723,7 +9763,8 @@
       {
        "item": "FRIGID_HUSK"
       }
-     ]
+     ],
+     "hotm": 7
     }
    ],
    "swap": true,
@@ -9785,7 +9826,8 @@
       {
        "item": "GLEAMING_CRYSTAL"
       }
-     ]
+     ],
+     "hotm": 7
     }
    ],
    "swap": true,

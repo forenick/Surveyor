@@ -18,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 // progression.json older versions wrote: marks, goal + menu reads must come back whole
 // 0.30.0-alpha.48 + alpha.70 = nicks own (12-15), item uuids swapped for made up ones
+// alpha.77 = its game test wrote it, from the seed
 class OldGearTest {
 	private static final long NOW = 1_800_000_000_000L;
 

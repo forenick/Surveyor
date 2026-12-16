@@ -249,6 +249,7 @@ gear.scroll_down            ^Scroll Down$
 # the end on screen goes by its tier row. the arrow is gone mid scroll (log 2026-12-14_10-09-31 t=52389)
 gear.hotm_top               ^Tier 10$
 gear.hotm_bottom            ^Tier 1$
+gear.hotm_tier              ^Tier (?<tier>\d+)$
 # 12 pages, Next Page at 53 (log 2026-12-14_10-09-31)
 gear.attributes_screen      ^\((?<page>\d+)/(?<of>\d+)\) Attribute Menu$
 # every attribute has one (517 of 517). shard name = the bazaar id w/o SHARD_, all 7 in upgrades.json agree

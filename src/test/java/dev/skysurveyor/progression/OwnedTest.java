@@ -528,6 +528,7 @@ class OwnedTest {
 		// 21 perks + the tree (slice 7)
 		assertEquals(22, changed.size(), changed.toString());
 		assertTrue(changed.contains("hotm.Warm Heart"));
+		assertTrue(gear.hotm(5));
 		assertTrue(changed.contains("trees.crystaline"));
 		assertEquals("{\"level\":50,\"max\":0,\"enabled\":false}", gear.seenJson("hotm.Warm Heart").toString());
 		Gear.Perk crystalline = gear.perk("Crystalline", NOW);
@@ -548,6 +549,49 @@ class OwnedTest {
 		assertEquals(0, locked.level());
 		assertEquals(50, locked.max());
 		assertNull(gear.perk("Mining Speed", NOW));
+	}
+
+	// lore of a tier from the log 11-21_20-02. a locked one is made up, no log has it
+	private static GearText.Slot tier(int tier, boolean unlocked) {
+		List<String> lore = unlocked ? List.of("§7You have unlocked this tier. All", "§7perks and abilities on this tier are", "", "§a§lUNLOCKED")
+				: List.of("§7Made up");
+		return new GearText.Slot(tier, (unlocked ? "§a" : "§c") + "Tier " + tier, lore, null);
+	}
+
+	private static void tiers(Gear gear, int from, int to, int has) {
+		List<GearText.Slot> slots = new ArrayList<>();
+		for (int i = from; i <= to; i++) slots.add(tier(i, i <= has));
+		slots.add(new GearText.Slot(49, "§cClose", List.of(), null));
+		TEXT.screen(gear, "§rHeart of the Mountain", slots, null, NOW);
+	}
+
+	@Test
+	void hotmTier() {
+		Gear gear = new Gear();
+		assertNull(gear.hotm(5));
+		assertTrue(gear.hotm(0));
+		// the menu shows 5 or 6 of them, 7 could still be higher up
+		tiers(gear, 1, 5, 7);
+		assertTrue(gear.hotm(5));
+		assertNull(gear.hotm(6));
+		tiers(gear, 5, 10, 7);
+		assertTrue(gear.hotm(7));
+		assertFalse(gear.hotm(8));
+		assertFalse(gear.hotm(10));
+		// back down: still known
+		tiers(gear, 1, 5, 7);
+		assertFalse(gear.hotm(8));
+		Gear again = Gear.fromJson(gear.toJson().toString());
+		assertEquals(gear.toJson(), again.toJson());
+		assertFalse(again.hotm(8));
+		tiers(gear, 5, 10, 10);
+		assertTrue(gear.hotm(10));
+		// another profile
+		tiers(gear, 1, 5, 3);
+		assertTrue(gear.hotm(3));
+		assertFalse(gear.hotm(4));
+		// never read: nothing saved
+		assertFalse(new Gear().toJson().has("hotm"));
 	}
 
 	// tab Pet widget, log 12-01, kept per place at a block hit
@@ -627,7 +671,7 @@ class OwnedTest {
 		has(back, "drill_lapidary", Place.SHAFT, 4);
 		has(back, "cut_loose", Place.SHAFT, 3);
 		assertEquals("Glacite Golem", back.activePet("shaft", NOW).name());
-		assertEquals(List.of("version", "slots", "pages", "perks", "active_pet", "marks", "trees", "tiers"), List.copyOf(json.keySet()));
+		assertEquals(List.of("version", "slots", "pages", "perks", "active_pet", "marks", "trees", "hotm", "tiers"), List.copyOf(json.keySet()));
 		assertEquals("crystaline", back.trees(NOW).shaft());
 	}
 

@@ -37,7 +37,7 @@ public final class Gear {
 			"drill_part_fuel_tank", "drill_part_upgrade_module", "polarvoid", "divan_powder_coating", "petInfo");
 	private static final List<String> PET_KEEP = List.of("type", "tier", "heldItem");
 	private static final Set<String> KNOWN = Set.of("version", "tiers", "slots", "pages", "perks", "active_pet", "marks", "goal", "trees", "loadouts", "loadout_place",
-			"loadouts_read", "attributes", "essence", "consumed");
+			"loadouts_read", "attributes", "essence", "consumed", "hotm");
 	public static final String LOADOUT = "loadout";
 
 	// data = trim()med custom data, always has id
@@ -45,6 +45,9 @@ public final class Gear {
 		public String id() {
 			return data.get("id").getAsString();
 		}
+	}
+
+	private record Hotm(long at, int unlocked, int locked) {
 	}
 
 	// item null = seen empty
@@ -110,6 +113,8 @@ public final class Gear {
 	private long loadoutsRead;
 	// goes up on every read, times only too
 	private int reads;
+	// null = never read
+	private Hotm hotm;
 	// null = none
 	private Goal goal;
 	// top level keys a newer version wrote, written back after ours
@@ -386,6 +391,24 @@ public final class Gear {
 		}
 		if (newest == null) return new long[] {0, 0};
 		return new long[] {fresh(newest.top(), now) ? newest.top() : 0, fresh(newest.bottom(), now) ? newest.bottom() : 0};
+	}
+
+	// the menus tiers, only part of them on screen. unlocked = highest w/ UNLOCKED, locked = lowest w/o, 0 = none
+	public void hotm(int unlocked, int locked, long at) {
+		reads++;
+		Hotm was = hotm == null ? new Hotm(at, 0, 0) : hotm;
+		// lower than b4 = another profile
+		boolean other = locked > 0 && was.unlocked() >= locked;
+		int has = other ? unlocked : Math.max(was.unlocked(), unlocked);
+		hotm = new Hotm(at, has, locked > 0 ? locked : was.locked() > has ? was.locked() : 0);
+	}
+
+	// null = the menu never showed it
+	public Boolean hotm(int tier) {
+		if (tier <= 0) return true;
+		if (hotm == null) return null;
+		if (hotm.unlocked() >= tier) return true;
+		return hotm.locked() > 0 && hotm.locked() <= tier ? false : null;
 	}
 
 	// true = the level moved
@@ -676,6 +699,14 @@ public final class Gear {
 		// 12-15, skyblock leveling. older code keeps them as unknown keys
 		levelsJson(root, "essence", essence);
 		levelsJson(root, "consumed", consumed);
+		// 0.30.0-alpha.78, older code keeps it as an unknown key
+		if (hotm != null) {
+			JsonObject h = new JsonObject();
+			h.addProperty("at", hotm.at());
+			h.addProperty("unlocked", hotm.unlocked());
+			h.addProperty("locked", hotm.locked());
+			root.add("hotm", h);
+		}
 		// 0.30.0-alpha.71, the numbering of the tiers in marks + goal (Upgrades.FORMAT). none saved = nothing to number
 		if (!marks.isEmpty() || goal != null) root.addProperty("tiers", Upgrades.FORMAT);
 		for (Map.Entry<String, JsonElement> e : unknown.entrySet()) root.add(e.getKey(), e.getValue().deepCopy());
@@ -773,6 +804,7 @@ public final class Gear {
 			g.pages.put(e.getKey(), all);
 		}
 		g.perks.putAll(perks(obj(root, "perks")));
+		if (root.get("hotm") instanceof JsonObject h) g.hotm = new Hotm(h.get("at").getAsLong(), h.get("unlocked").getAsInt(), h.get("locked").getAsInt());
 		for (Map.Entry<String, JsonElement> e : obj(root, "active_pet").entrySet()) {
 			JsonObject o = e.getValue().getAsJsonObject();
 			g.activePets.put(e.getKey(), new Pet(o.get("at").getAsLong(), o.get("name").getAsString(), o.get("level").getAsInt()));

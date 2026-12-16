@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.78
+- Progression shows the HOTM level an upgrade needs, in red when yours is too low.
+
 ### 0.30.0-alpha.76
 - Progression counts a forged drill with everything that's on yours, and its gems and reforge at the new rarity.
 - A drill a few steps up costs every forge from yours.

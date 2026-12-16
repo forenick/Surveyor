@@ -149,8 +149,18 @@ public final class GearText {
 		boolean bottom = slots.stream().anyMatch(s -> patterns.matches("gear.hotm_bottom", TextPatterns.clean(s.name()).strip()));
 		String tree = null;
 		Map<String, Gear.Perk> shown = new LinkedHashMap<>();
+		int unlocked = 0;
+		int locked = 0;
 		for (Slot s : slots) {
 			if (s.lore().isEmpty()) continue;
+			Matcher tier = patterns.match("gear.hotm_tier", TextPatterns.clean(s.name()).strip());
+			if (tier != null) {
+				int n = (int) TextPatterns.number(tier.group("tier"));
+				// a locked one was never in a log, so just not UNLOCKED
+				if (s.lore().stream().anyMatch(l -> patterns.matches("gear.perk_unlocked", TextPatterns.clean(l).strip()))) unlocked = Math.max(unlocked, n);
+				else locked = locked == 0 ? n : Math.min(locked, n);
+				continue;
+			}
 			if (patterns.matches("gear.hotm_slot", TextPatterns.clean(s.name()).strip())) {
 				for (String line : s.lore()) {
 					Matcher t = patterns.match("gear.hotm_tree", TextPatterns.clean(line).strip());
@@ -189,6 +199,7 @@ public final class GearText {
 			shown.put(name, p);
 			if (gear.perk(name, p)) changed.add(HOTM + "." + name);
 		}
+		if (unlocked > 0 || locked > 0) gear.hotm(unlocked, locked, now);
 		// no tree slot = contents not all in, the flat set still has them
 		if (tree != null && !shown.isEmpty() && gear.tree(tree, place == Owned.Place.SHAFT, shown, top, bottom, now)) changed.add(TREES + "." + tree);
 	}

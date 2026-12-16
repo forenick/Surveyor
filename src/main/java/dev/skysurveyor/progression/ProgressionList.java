@@ -128,6 +128,11 @@ public final class ProgressionList {
 			return !bundle.isEmpty();
 		}
 
+		// the heart of the mountain tier it needs, 0 = none
+		public int hotm() {
+			return isBundle() ? bundle.stream().mapToInt(Row::hotm).max().orElse(0) : upgrade.tiers().get(tier).hotm();
+		}
+
 		public boolean priced() {
 			return valued.price() != null;
 		}
