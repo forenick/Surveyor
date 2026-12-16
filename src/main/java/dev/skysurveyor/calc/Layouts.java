@@ -1,6 +1,7 @@
 package dev.skysurveyor.calc;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -88,6 +89,12 @@ public final class Layouts {
 		Shaft.ExitReason exit = entry.exitReason();
 		return (exit == Shaft.ExitReason.BYE || exit == Shaft.ExitReason.WARP) && entry.coldAtExit() != null && entry.coldAtExit() > ROUTE_COLD
 				&& entry.mining() != null && entry.mining().blocks() > 0;
+	}
+
+	// the cold ended it, so the route wasnt done yet
+	private static boolean coldEnded(JournalEntry entry) {
+		Shaft.ExitReason exit = entry.exitReason();
+		return exit == Shaft.ExitReason.DEATH || entry.coldAtExit() != null && entry.coldAtExit() <= ROUTE_COLD;
 	}
 
 	public static String typedKey(GameData.Layout layout) {
@@ -201,17 +208,21 @@ public final class Layouts {
 		boolean typedLevel = n.num(NumberId.EFFICIENCY).source() == Source.SET;
 		Map<String, List<Double>> own = new HashMap<>();
 		Map<String, List<Double>> routes = new HashMap<>();
+		Map<String, List<Double>> cold = new HashMap<>();
 		for (JournalEntry entry : everMined) {
 			Double efficiency = Efficiency.shown(entry.mining());
 			GameData.Layout layout = data.layout(entry.shaftId());
 			if (layout == null) continue;
 			if (routeDone(entry) && !(layout.route() > 0 && entry.mining().blocks() < ROUTE_FLOOR * layout.route())) {
 				routes.computeIfAbsent(routeGroup(layout), id -> new ArrayList<>()).add((double) entry.mining().blocks());
+			} else if (coldEnded(entry)) {
+				cold.computeIfAbsent(routeGroup(layout), id -> new ArrayList<>()).add((double) entry.mining().blocks());
 			}
 			if (efficiency != null && Double.isFinite(efficiency)) own.computeIfAbsent(layout.group(), id -> new ArrayList<>()).add(efficiency);
 		}
 		own.replaceAll((group, list) -> last(list));
 		routes.replaceAll((group, list) -> last(list));
+		cold.replaceAll((group, list) -> last(list));
 
 		Map<String, Integer> seen = new HashMap<>();
 		Map<String, Integer> perGem = new HashMap<>();
@@ -249,7 +260,7 @@ public final class Layouts {
 			int here = seen.getOrDefault(layout.id(), 0);
 			// even till MIN_GEM_SHAFTS, variant odds unconfirmed
 			double weight = ofGem >= MIN_GEM_SHAFTS ? (double) here / ofGem : 1.0 / data.layoutsOf(layout.gem()).size();
-			out.put(layout.id(), new LayoutNum(num, route(layout, routes.get(routeGroup(layout)), typed), weight, here, ofGem, preset));
+			out.put(layout.id(), new LayoutNum(num, route(layout, routes.get(routeGroup(layout)), cold.get(routeGroup(layout)), typed), weight, here, ofGem, preset));
 		}
 		return n.withLayouts(out, level);
 	}
@@ -259,14 +270,19 @@ public final class Layouts {
 	}
 
 	// typed, his own from MIN_ROUTE_SHAFTS left early, else the simulated count or no limit
-	private static Num route(GameData.Layout layout, List<Double> left, Map<String, Double> typed) {
+	// cold = own blocks till the cold, the route is at least that long. leaves at 89 cold made crystals 1,032, he broke 1,201
+	private static Num route(GameData.Layout layout, List<Double> left, List<Double> cold, Map<String, Double> typed) {
 		Double tracked = left == null ? null : Stats.median(left);
 		int basis = left == null ? 0 : left.size();
+		if (basis >= MIN_ROUTE_SHAFTS && cold != null) tracked = Math.max(tracked, Collections.max(cold));
 		String unit = left == null ? null : "shafts";
 		Double set = typed.get(routeKey(layout));
 		if (set != null && validRoute(set)) return new Num(set, Source.SET, tracked, basis, unit);
 		if (basis >= MIN_ROUTE_SHAFTS) return new Num(tracked, Source.TRACKED, tracked, basis, unit);
 		// 0 in calculator.txt = no simulated count, no limit till his own
-		return new Num(layout.route(), layout.route() > 0 ? Source.CALCULATED : Source.START, tracked, basis, unit);
+		if (layout.route() <= 0) return new Num(layout.route(), Source.START, tracked, basis, unit);
+		// broke more = the sim is too short (sapphire 1,196, he broke 1,289)
+		double most = Math.max(left == null ? 0 : Collections.max(left), cold == null ? 0 : Collections.max(cold));
+		return new Num(Math.max(layout.route(), most), Source.CALCULATED, tracked, basis, unit);
 	}
 }

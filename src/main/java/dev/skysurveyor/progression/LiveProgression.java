@@ -3,6 +3,7 @@ package dev.skysurveyor.progression;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -61,6 +62,8 @@ public final class LiveProgression {
 	// per the last "You equipped" line this game, null = unknown
 	private String loadout;
 	private int tick;
+	// the menu on screen, once read w/ its contents in. null = not yet
+	private AbstractContainerScreen<?> read;
 	// goes up when gear or a mark changes, the tab rebuilds on it
 	private int changes;
 
@@ -103,6 +106,13 @@ public final class LiveProgression {
 		return changes;
 	}
 
+	// every menu was read, saved so the tab asks once
+	public void synced() {
+		if (gear == null || gear.synced()) return;
+		gear.synced(true);
+		dirty = true;
+	}
+
 	// null = none or not loaded yet
 	public Goal goal() {
 		return gear == null ? null : gear.goal();
@@ -112,11 +122,15 @@ public final class LiveProgression {
 	public void setGoal(String id, int tier) {
 		long now = System.currentTimeMillis();
 		int from = -1;
-		if (gear != null && Upgrades.current().get(id) != null) {
-			Owned.Answer a = Owned.of(Upgrades.current(), gear).answer(id, Owned.Place.SHAFT, now);
+		List<String> gems = null;
+		Upgrades all = Upgrades.current();
+		if (gear != null && all.get(id) != null) {
+			Map<String, Owned.Answer> answers = Owned.of(all, gear).all(Owned.Place.SHAFT, now);
+			Owned.Answer a = answers.get(id);
 			if (a.state() == Owned.State.HAS) from = a.have().tier();
+			gems = ProgressionList.gemsHad(all, answers, id, tier);
 		}
-		goal(new Goal(id, tier, now, 0, false, from));
+		goal(new Goal(id, tier, now, 0, false, from, gems));
 	}
 
 	public void clearGoal() {
@@ -179,8 +193,7 @@ public final class LiveProgression {
 		tick++;
 		if (gear == null) return;
 		long now = System.currentTimeMillis();
-		// contents come a few ticks after it opens
-		if (tick % 10 == 0) screen(client, now);
+		screen(client, now);
 		// a hypixel lobby has items too, ur drills arent gone then
 		if (tick % INVENTORY_TICKS == 0 && onSkyblock.getAsBoolean()) inventory(client, now);
 		if (dirty || timesMoved && now - savedAt >= SAVE_EVERY_MILLIS) save(now);
@@ -190,8 +203,13 @@ public final class LiveProgression {
 	private void screen(Minecraft client, long now) {
 		if (!(client.gui.screen() instanceof AbstractContainerScreen<?> shown) || shown instanceof InventoryScreen
 				|| shown instanceof CreativeModeInventoryScreen) {
+			read = null;
 			return;
 		}
+		// each tick till its contents are in, a page can be gone in under 10. then every 10
+		if (shown == read && tick % 10 != 0) return;
+		// a click lifts the item off its slot till the server answers, it isnt gone
+		if (!shown.getMenu().getCarried().isEmpty()) return;
 		String title = TextUtil.toLegacy(shown.getTitle());
 		if (text.menu(title) == null) return;
 		List<GearText.Slot> slots = new ArrayList<>();
@@ -199,6 +217,7 @@ public final class LiveProgression {
 			if (s.container instanceof Inventory || s.getItem().isEmpty()) continue;
 			slots.add(slot(s.index, s.getItem(), true));
 		}
+		if (text.closes(slots)) read = shown;
 		int reads = gear.reads();
 		changed(text.screen(gear, title, slots, place.get(), loadout, now));
 		// a read w/o a change still moves its time, for the Menus fold

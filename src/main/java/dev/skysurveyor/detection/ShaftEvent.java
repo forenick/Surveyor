@@ -94,4 +94,8 @@ public sealed interface ShaftEvent {
 	// stash -> sacks, no count or names (research/22)
 	record StashTransfer() implements ShaftEvent {
 	}
+
+	// tab widget or chat, on a change. Pet.NONE = none out
+	record PetOut(Pet pet) implements ShaftEvent {
+	}
 }

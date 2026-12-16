@@ -18,6 +18,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 // progression.json older versions wrote: marks, goal + menu reads must come back whole
 // 0.30.0-alpha.48 + alpha.70 = nicks own (12-15), item uuids swapped for made up ones
+// alpha.77 = its game test wrote it, from the seed
+// alpha.82 = nicks (12-16) saved again by alpha.82, hotm tiers filled in, uuids swapped
 class OldGearTest {
 	private static final long NOW = 1_800_000_000_000L;
 
@@ -29,10 +31,12 @@ class OldGearTest {
 			Gear gear = Gear.fromJson(raw);
 			JsonObject saved = gear.toJson();
 			for (String key : old.keySet()) assertEquals(old.get(key), saved.get(key), key);
-			// added since: tiers, only next to a mark or goal
+			// added since: tiers + synced, only next to a mark or goal
 			Set<String> added = new HashSet<>(saved.keySet());
 			added.removeAll(old.keySet());
-			assertTrue(Set.of("tiers").containsAll(added), added.toString());
+			assertTrue(Set.of("tiers", "synced").containsAll(added), added.toString());
+			// used the tab b4, never asked for the menus
+			assertTrue(gear.synced());
 			// reading his inventory adds, never drops
 			gear.slot(Gear.INVENTORY, null, NOW);
 			JsonObject after = gear.toJson();
@@ -63,5 +67,20 @@ class OldGearTest {
 		assertEquals(-1, gear.goal().from());
 		// saved w/ its numbering: not moved twice
 		assertEquals(gear.toJson(), Gear.fromJson(gear.toJson().toString()).toJson());
+	}
+
+	// format 2 (0.30.0-alpha.71 to beta.2) had the relic as tier 0, the rest as now
+	@Test
+	void aFormat2RelicStaysARelic() {
+		String old = "{\"version\":1,\"tiers\":2,\"marks\":{\"relic_of_power\":{\"at\":1,\"tier\":0},\"divan_helmet\":{\"at\":1,\"tier\":3}},"
+				+ "\"goal\":{\"id\":\"relic_of_power\",\"tier\":0,\"set_at\":1,\"saved\":5,\"reached\":false,\"from\":-1}}";
+		Gear gear = Gear.fromJson(old);
+		Upgrades all = Upgrades.defaults();
+		assertEquals("Relic of Power", all.get("relic_of_power").tiers().get(gear.mark("relic_of_power").tier()).name());
+		assertEquals("Relic of Power", all.get("relic_of_power").tiers().get(gear.goal().tier()).name());
+		assertEquals("Divan's Helmet", all.get("divan_helmet").tiers().get(gear.mark("divan_helmet").tier()).name());
+		assertEquals(gear.toJson(), Gear.fromJson(gear.toJson().toString()).toJson());
+		// format 1 moves once too
+		assertEquals(3, Gear.fromJson(old.replace("\"tiers\":2,", "")).mark("relic_of_power").tier());
 	}
 }

@@ -99,6 +99,10 @@ public final class Shaft {
 	private int essenceSamples;
 	private long essenceShown;
 	private boolean essencePending;
+	// frozen perfection summed over hits w/ a known pet
+	private double perfectionSum;
+	private int perfectionHits;
+	private int petHits;
 	// bumps on every change but cold, so callers can cache
 	private int version;
 
@@ -117,6 +121,15 @@ public final class Shaft {
 	void mined(long now) {
 		hitsKnown = true;
 		minedAt = now;
+	}
+
+	// pet null = unknown, that hit isnt counted
+	void mined(long now, Pet pet) {
+		mined(now);
+		petHits++;
+		if (pet == null) return;
+		perfectionSum += pet.perfection();
+		perfectionHits++;
 	}
 
 	// only msgs w/ mining in their window, else stash items count as drops (research/22)
@@ -436,6 +449,11 @@ public final class Shaft {
 
 	public Map<String, Long> notMinedInSacks() {
 		return Collections.unmodifiableMap(notMinedInSacks);
+	}
+
+	// avg frozen perfection over block hits w/ a known pet, null = known for under half of them (display choice)
+	public Double perfection() {
+		return perfectionHits == 0 || perfectionHits * 2 < petHits ? null : perfectionSum / perfectionHits;
 	}
 
 	public long lastSacksAt() {

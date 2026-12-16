@@ -233,6 +233,7 @@ public final class Owned {
 			List<Found> pool = new ArrayList<>();
 			boolean seen = look(on, pool);
 			List<String> ids = ids(u);
+			if (!on.item() && "accessory".equals(on.slot())) pool = highest(pool, ids);
 			Answer best = null;
 			for (Found f : pool) {
 				if (f.item() == null) continue;
@@ -247,6 +248,15 @@ public final class Owned {
 			// seen, but w/ another item (or empty)
 			Found first = pool.isEmpty() ? null : pool.getFirst();
 			return Answer.none(first == null ? on.slot() : first.from(), first == null ? -1 : first.at());
+		}
+
+		// an old ring of power next to the relic: only the relics gems count. ids go low to high
+		private static List<Found> highest(List<Found> pool, List<String> ids) {
+			int top = -1;
+			for (Found f : pool) top = Math.max(top, f.item() == null ? -1 : ids.indexOf(f.item().id()));
+			if (top < 0) return pool;
+			String id = ids.get(top);
+			return pool.stream().filter(f -> f.item() != null && f.item().id().equals(id)).toList();
 		}
 
 		Checked check(Upgrade u) {

@@ -4,6 +4,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.function.ToDoubleFunction;
 
 import dev.skysurveyor.journal.CorpseCounts;
 import dev.skysurveyor.journal.GemYield;
@@ -22,8 +23,8 @@ public record PristineCoins(double coins, int shafts, Map<String, Type> types) {
 		}
 	}
 
-	// mined = mined shafts in the money, perCorpse = pristine a corpse (calculator.txt per_corpse)
-	public static PristineCoins of(List<JournalEntry> mined, Function<JournalEntry, ShaftValue> values, double perCorpse) {
+	// mined = mined shafts in the money, perCorpse = share pts a corpse in that shaft (GameData.sharePerCorpse)
+	public static PristineCoins of(List<JournalEntry> mined, Function<JournalEntry, ShaftValue> values, ToDoubleFunction<JournalEntry> perCorpse) {
 		double total = 0;
 		int shafts = 0;
 		Map<String, double[]> types = new LinkedHashMap<>();
@@ -32,7 +33,7 @@ public record PristineCoins(double coins, int shafts, Map<String, Type> types) {
 			ShaftValue value = gems == null ? null : values.apply(entry);
 			if (value == null) continue;
 			shafts++;
-			double each = perCorpse(value.total(Part.MINED), entry.flawedShare(), perCorpse);
+			double each = perCorpse(value.total(Part.MINED), entry.flawedShare(), perCorpse.applyAsDouble(entry));
 			for (Map.Entry<String, CorpseCount> e : CorpseCounts.of(entry).entrySet()) {
 				int looted = e.getValue().looted();
 				if (looted == 0) continue;

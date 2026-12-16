@@ -31,7 +31,7 @@ public final class GearText {
 	public static final String TREES = "trees";
 	// asked in this order
 	private static final List<String> MENUS = List.of("gear.loadouts_screen", "gear.attributes_screen", "gear.xp_essence_screen",
-			"gear.xp_consumables_screen", "gear.equipment_screen", "gear.pets_screen", "gear.bag_screen", "gear.bag_search", "gear.hotm_screen");
+			"gear.xp_consumables_screen", "gear.equipment_screen", "gear.pets_screen", "gear.bag_screen", "gear.hotm_screen");
 	// Stats & Equipment, the held item
 	private static final int HELD = 2;
 
@@ -97,24 +97,24 @@ public final class GearText {
 				}
 			}
 			case "gear.pets_screen" -> {
+				int page = page(m, "page", slots);
+				// the pet sitters, or a search
+				if (page == 0) break;
 				List<Gear.Item> items = new ArrayList<>();
 				for (Slot s : slots) {
 					Gear.Item i = item(s);
 					if (i != null && i.data().has("petInfo")) items.add(i);
 				}
-				int page = Integer.parseInt(m.group("page"));
-				if (gear.page(Gear.PETS, page, Integer.parseInt(m.group("of")), items, now)) changed.add(Gear.PETS + "." + page);
+				if (gear.page(Gear.PETS, page, page(m, "of", slots), items, now)) changed.add(Gear.PETS + "." + page);
 			}
-			case "gear.bag_screen", "gear.bag_search" -> {
+			case "gear.bag_screen" -> {
 				List<Gear.Item> items = new ArrayList<>();
 				for (Slot s : slots) {
 					Gear.Item i = item(s);
 					if (i != null) items.add(i);
 				}
-				boolean search = menu.equals("gear.bag_search");
-				int page = search ? 0 : Integer.parseInt(m.group("page"));
-				int of = search ? 0 : Integer.parseInt(m.group("of"));
-				if (gear.page(Gear.ACCESSORIES, page, of, items, now)) changed.add(Gear.ACCESSORIES + "." + page);
+				int page = page(m, "page", slots);
+				if (gear.page(Gear.ACCESSORIES, page, page(m, "of", slots), items, now)) changed.add(Gear.ACCESSORIES + "." + page);
 			}
 			case "gear.hotm_screen" -> hotm(gear, slots, place, now, changed);
 			default -> throw new IllegalStateException(menu);
@@ -122,7 +122,19 @@ public final class GearText {
 		return changed;
 	}
 
-	private boolean closes(List<Slot> slots) {
+	// "page" or "of". none in the title: 1 = all on one page, 0 = a search or not urs
+	private int page(Matcher title, String group, List<Slot> slots) {
+		if (title.group(group) != null) return Integer.parseInt(title.group(group));
+		return slots.stream().anyMatch(s -> says(s, "gear.search_off")) ? 1 : 0;
+	}
+
+	// a line of its lore
+	private boolean says(Slot s, String pattern) {
+		return s.lore().stream().anyMatch(l -> patterns.matches(pattern, TextPatterns.clean(l).strip()));
+	}
+
+	// contents in
+	boolean closes(List<Slot> slots) {
 		return slots.stream().anyMatch(s -> patterns.matches("gear.close", TextPatterns.clean(s.name())));
 	}
 
@@ -142,8 +154,18 @@ public final class GearText {
 		boolean bottom = slots.stream().anyMatch(s -> patterns.matches("gear.hotm_bottom", TextPatterns.clean(s.name()).strip()));
 		String tree = null;
 		Map<String, Gear.Perk> shown = new LinkedHashMap<>();
+		int unlocked = 0;
+		int locked = 0;
 		for (Slot s : slots) {
 			if (s.lore().isEmpty()) continue;
+			Matcher tier = patterns.match("gear.hotm_tier", TextPatterns.clean(s.name()).strip());
+			if (tier != null) {
+				int n = (int) TextPatterns.number(tier.group("tier"));
+				// a locked one was never in a log, so just not UNLOCKED
+				if (says(s, "gear.perk_unlocked")) unlocked = Math.max(unlocked, n);
+				else locked = locked == 0 ? n : Math.min(locked, n);
+				continue;
+			}
 			if (patterns.matches("gear.hotm_slot", TextPatterns.clean(s.name()).strip())) {
 				for (String line : s.lore()) {
 					Matcher t = patterns.match("gear.hotm_tree", TextPatterns.clean(line).strip());
@@ -182,6 +204,7 @@ public final class GearText {
 			shown.put(name, p);
 			if (gear.perk(name, p)) changed.add(HOTM + "." + name);
 		}
+		if (unlocked > 0 || locked > 0) gear.hotm(unlocked, locked, now);
 		// no tree slot = contents not all in, the flat set still has them
 		if (tree != null && !shown.isEmpty() && gear.tree(tree, place == Owned.Place.SHAFT, shown, top, bottom, now)) changed.add(TREES + "." + tree);
 	}
@@ -279,7 +302,20 @@ public final class GearText {
 			String id = s.custom().get("id").getAsString();
 			if (gear.consumed(id, have / each, now)) changed.add("consumed." + id);
 		}
-		if (gear.page(Gear.LEVELS, Gear.LEVELS_CONSUMED, 2, List.of(), now)) changed.add(Gear.LEVELS + "." + Gear.LEVELS_CONSUMED);
+		int page = consumablesPage(patterns, slots.stream().map(Slot::name).toList());
+		if (page == 0) return;
+		if (gear.page(Gear.CONSUMABLES, page, 2, List.of(), now)) changed.add(Gear.CONSUMABLES + "." + page);
+		// as old as the older page
+		long whole = gear.wholeAt(Gear.CONSUMABLES, now);
+		if (whole > 0 && gear.page(Gear.LEVELS, Gear.LEVELS_CONSUMED, 2, List.of(), whole)) {
+			changed.add(Gear.LEVELS + "." + Gear.LEVELS_CONSUMED);
+		}
+	}
+
+	// no page in the title, so by the arrow. 0 = cant tell: Next Page is gone for a moment mid turn (log 2026-12-15_11-45-51 t=34994)
+	static int consumablesPage(TextPatterns patterns, List<String> names) {
+		if (names.stream().anyMatch(n -> patterns.matches("gear.previous_page", TextPatterns.clean(n).strip()))) return 2;
+		return names.stream().anyMatch(n -> patterns.matches("gear.next_page", TextPatterns.clean(n).strip())) ? 1 : 0;
 	}
 
 	// ur inventory, any time. drills + deployables only

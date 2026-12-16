@@ -406,7 +406,7 @@ public final class LiveHud {
 				.freezeIn(Surveyor.GUIDE.freezeIn(shaft, now))
 				.shaftGain(shaftGain(shaft, guide, numbers))
 				.campfireGain(campfireGain(shaft, guide, numbers))
-				.keyCorpses(keyCorpses(shaft, now, guide, numbers))
+				.keyCorpses(keyCorpses(shaft, now, guide, numbers, journal.efficiency(now) != null))
 				.efficiencyTrack(journal.efficiencyTrack(now), shaft == null || shaft.id() == null ? null : usualEfficiency().get(shaft.id().type()))
 				.recentSpawns(recentSpawns())
 				.consumables(consumables.get())
@@ -466,15 +466,15 @@ public final class LiveHud {
 	}
 
 	// only not looted ones, once per type
-	private static String keyCorpses(Shaft shaft, long now, ShaftModel.Guide guide, YourNumbers numbers) {
+	private static String keyCorpses(Shaft shaft, long now, ShaftModel.Guide guide, YourNumbers numbers, boolean mining) {
 		if (shaft == null || shaft.id() == null || guide == null) return null;
-		double left = Verdict.left(guide, numbers, shaft.id(), now - shaft.enteredAt(), shaft.campfiresPlaced().size());
 		List<String> parts = new ArrayList<>();
 		Map<String, CorpseCount> counts = CorpseCounts.of(shaft);
 		for (CorpseType type : CorpseType.KEY_LOOT) {
 			CorpseCount count = counts.get(type.label());
 			if (count == null || count.looted() >= count.total()) continue;
-			Double gain = Verdict.key(guide, numbers, shaft.id(), shaft.corpses(), type.label(), left);
+			Double gain = Verdict.keyNow(guide, numbers, shaft.id(), shaft.corpses(), type.label(), now - shaft.enteredAt(),
+					shaft.campfiresPlaced().size(), mining);
 			if (gain == null) continue;
 			String color = GuideText.colour(gain, guide.keyBand());
 			parts.add(CorpseType.color(type.label()) + type.label() + " " + color + Coins.signed(gain));

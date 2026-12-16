@@ -46,6 +46,10 @@ public final class MenuGuideOverlay {
 		GUIDE.start(menu, System.currentTimeMillis());
 	}
 
+	static boolean passed(Menu menu) {
+		return GUIDE.passed(menu, System.currentTimeMillis());
+	}
+
 	private static void tick(Minecraft client) {
 		if (GUIDE.menu() == null) return;
 		String title = null;

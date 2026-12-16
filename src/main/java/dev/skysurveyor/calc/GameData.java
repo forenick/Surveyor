@@ -154,6 +154,16 @@ public final class GameData {
 		return value("start." + key);
 	}
 
+	// share pts a looted corpse adds
+	public double sharePerCorpse() {
+		return value("per_corpse") * value("share_per_pristine");
+	}
+
+	// a shafts own, perfection null = lvl 100 golem (older shafts)
+	public double sharePerCorpse(Double perfection) {
+		return perfection == null ? sharePerCorpse() : perfection * value("share_per_pristine");
+	}
+
 	public List<Integer> strengths() {
 		return strengths;
 	}

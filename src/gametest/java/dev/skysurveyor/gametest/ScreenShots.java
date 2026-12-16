@@ -86,6 +86,7 @@ import dev.skysurveyor.money.ItemRules;
 import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.progression.Gear;
 import dev.skysurveyor.progression.Menu;
+import dev.skysurveyor.progression.ProgressionList;
 import dev.skysurveyor.progression.ProgressionRows;
 import dev.skysurveyor.progression.ProgressionText;
 import dev.skysurveyor.recorder.MarkKey;
@@ -375,6 +376,7 @@ public class ScreenShots implements FabricClientGameTest {
 		goalShots(context, scale);
 		menuShots(context, scale);
 		unseenShots(context, scale);
+		firstDrillShots(context, scale);
 		if (scale == 2) blockedShot(context);
 	}
 
@@ -425,22 +427,8 @@ public class ScreenShots implements FabricClientGameTest {
 
 	// a drill the file has no stats for: its rows go under Can't be valued w/ its name. the seeds drills are put back after
 	private static void blockedShot(ClientGameTestContext context) {
-		Map<String, Gear.Seen> was = new HashMap<>();
-		context.runOnClient(mc -> {
-			Gear gear = Surveyor.PROGRESSION.gear();
-			long now = System.currentTimeMillis();
-			com.google.gson.JsonObject data = new com.google.gson.JsonObject();
-			// made up id, only has to be none of the files
-			data.addProperty("id", "SOME_OTHER_DRILL");
-			for (String key : List.copyOf(gear.toJson().getAsJsonObject("slots").keySet())) {
-				boolean held = key.endsWith(".drill");
-				if (!held && !key.startsWith(Gear.DRILL + ".")) continue;
-				was.put(key, gear.slot(key, now));
-				// a loose one w/o an item isnt a drill any more
-				gear.slot(key, held ? new Gear.Item("Jasper Drill X", data) : null, now);
-			}
-			Surveyor.PROGRESSION.upgradesChanged();
-		});
+		// made up id, only has to be none of the files
+		Map<String, Gear.Seen> was = onlyDrill(context, "SOME_OTHER_DRILL", "Jasper Drill X");
 		openJournal(context);
 		clickButton(context, "Progression");
 		rowsBuilt(context);
@@ -457,6 +445,94 @@ public class ScreenShots implements FabricClientGameTest {
 		} else {
 			skip("progression-blocked-scale2 (no blocked row)");
 		}
+		drillsBack(context, was);
+	}
+
+	// a bare dr-x355 and no power accessory: free enchants, then the relic w/ its gems
+	private static void firstDrillShots(ClientGameTestContext context, int scale) {
+		List<String> power = List.of("relic_of_power", "relic_jade", "relic_amber", "relic_topaz", "relic_recomb");
+		Map<String, Gear.Seen> was = onlyDrill(context, "TITANIUM_DRILL_1", "Titanium Drill DR-X355");
+		Map<String, Gear.Mark> marks = new HashMap<>();
+		context.runOnClient(mc -> power.forEach(id -> {
+			Gear.Mark mark = Surveyor.PROGRESSION.gear().mark(id);
+			if (mark != null) marks.put(id, mark);
+			// the seed bag was seen in 2100, later than that
+			Surveyor.PROGRESSION.gear().mark(id, -1, 4_200_000_000_000L);
+			Surveyor.PROGRESSION.upgradesChanged();
+		}));
+		// made up: hotm 4, so the drill rows say what they need
+		context.runOnClient(mc -> Surveyor.PROGRESSION.gear().hotm(4, 5, System.currentTimeMillis()));
+		openJournal(context);
+		clickButton(context, "Progression");
+		rowsBuilt(context);
+		if (has(context, button("What to buy"))) click(context, button("What to buy"), "buy order chip");
+		context.waitTicks(5);
+		if (has(context, label("Efficiency V…"))) click(context, label("Efficiency V…"), "free row");
+		context.waitTicks(5);
+		parkCursor(context);
+		context.takeScreenshot("progression-free-scale" + scale);
+		if (scale == 4) {
+			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+			context.waitTicks(5);
+		}
+		click(context, button("All upgrades"), "all chip");
+		context.waitTicks(5);
+		String name = context.computeOnClient(mc -> {
+			ProgressionList.Row r = Surveyor.PROGRESSION_ROWS.result().row("relic_of_power");
+			return r == null ? null : r.name();
+		});
+		Finder drill = label("Titanium Drill DR-X455…");
+		if (has(context, drill)) {
+			reveal(context, drill, "hotm row");
+			click(context, drill, "hotm row");
+			context.waitTicks(5);
+			parkCursor(context);
+			context.takeScreenshot("progression-hotm-scale" + scale);
+			if (scale == 4) {
+				context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+				context.waitTicks(5);
+			}
+		} else {
+			skip("progression-hotm-scale" + scale);
+		}
+		Finder row = name == null ? r -> null : label(name + "…");
+		if (has(context, row)) {
+			reveal(context, row, "power row");
+			click(context, row, "power row");
+			context.waitTicks(5);
+			parkCursor(context);
+			context.takeScreenshot("progression-power-scale" + scale);
+		} else {
+			skip("progression-power-scale" + scale);
+		}
+		context.runOnClient(mc -> power.forEach(id -> {
+			Surveyor.PROGRESSION.gear().unmark(id);
+			if (marks.containsKey(id)) Surveyor.PROGRESSION.gear().mark(id, marks.get(id).tier(), marks.get(id).at());
+		}));
+		context.runOnClient(mc -> Surveyor.PROGRESSION.gear().hotm(10, 0, System.currentTimeMillis()));
+		drillsBack(context, was);
+	}
+
+	private static Map<String, Gear.Seen> onlyDrill(ClientGameTestContext context, String id, String name) {
+		Map<String, Gear.Seen> was = new HashMap<>();
+		context.runOnClient(mc -> {
+			Gear gear = Surveyor.PROGRESSION.gear();
+			long now = System.currentTimeMillis();
+			com.google.gson.JsonObject data = new com.google.gson.JsonObject();
+			data.addProperty("id", id);
+			for (String key : List.copyOf(gear.toJson().getAsJsonObject("slots").keySet())) {
+				boolean held = key.endsWith(".drill");
+				if (!held && !key.startsWith(Gear.DRILL + ".")) continue;
+				was.put(key, gear.slot(key, now));
+				// a loose one w/o an item isnt a drill any more
+				gear.slot(key, held ? new Gear.Item(name, data) : null, now);
+			}
+			Surveyor.PROGRESSION.upgradesChanged();
+		});
+		return was;
+	}
+
+	private static void drillsBack(ClientGameTestContext context, Map<String, Gear.Seen> was) {
 		context.runOnClient(mc -> {
 			was.forEach((key, seen) -> {
 				if (seen != null) Surveyor.PROGRESSION.gear().slot(key, seen.item(), seen.at());
@@ -561,6 +637,25 @@ public class ScreenShots implements FabricClientGameTest {
 			context.takeScreenshot("progression-menu-levels-scale2");
 			context.setScreen(() -> null);
 			context.waitTicks(20);
+			// all pets on one page
+			context.runOnClient(mc -> MenuGuideOverlay.started(Menu.PETS));
+			context.setScreen(() -> fakeMenu("Pets"));
+			context.waitTicks(10);
+			parkCursor(context);
+			context.takeScreenshot("progression-menu-one-page-scale2");
+			context.setScreen(() -> null);
+			context.waitTicks(20);
+			// pages turned fast are all read. attributes: no items on a page, the seed stays as it is
+			int reads = context.computeOnClient(mc -> Surveyor.PROGRESSION.gear().reads());
+			for (int page = 9; page <= 12; page++) {
+				String title = "(" + page + "/12) Attribute Menu";
+				context.setScreen(() -> fakeMenu(title));
+				context.waitTicks(2);
+			}
+			context.setScreen(() -> null);
+			int read = context.computeOnClient(mc -> Surveyor.PROGRESSION.gear().reads()) - reads;
+			if (read < 4) throw new AssertionError("only " + read + " of 4 fast pages read");
+			context.waitTicks(5);
 		}
 	}
 
@@ -594,6 +689,9 @@ public class ScreenShots implements FabricClientGameTest {
 		ItemStack next = new ItemStack(Items.ARROW);
 		next.set(DataComponents.CUSTOM_NAME, Component.literal("§aNext Page"));
 		box.setItem(53, next);
+		ItemStack close = new ItemStack(Items.BARRIER);
+		close.set(DataComponents.CUSTOM_NAME, Component.literal("§cClose"));
+		box.setItem(49, close);
 		return new net.minecraft.client.gui.screens.inventory.ContainerScreen(net.minecraft.world.inventory.ChestMenu.sixRows(1, mc.player.getInventory(), box),
 				mc.player.getInventory(), Component.literal(title));
 	}
@@ -736,6 +834,10 @@ public class ScreenShots implements FabricClientGameTest {
 			hoverLabel(context, "Back after mining");
 			context.waitTicks(5);
 			context.takeScreenshot("guide-back-mined-scale" + scale);
+			// no pet in the seed journal: lvl 100 golem start
+			hoverLabel(context, "Pristine per corpse");
+			context.waitTicks(5);
+			context.takeScreenshot("guide-pristine-per-corpse-scale" + scale);
 			// pick jade, then back to tracked
 			clickButton(context, "Peridot ▾");
 			context.waitTicks(5);
@@ -1250,6 +1352,41 @@ public class ScreenShots implements FabricClientGameTest {
 		System.out.println("[shots] mark key in controls: " + mark);
 	}
 
+	// some menus read: still no list. the last one read: the list
+	private static void firstTimeShots(ClientGameTestContext context) {
+		setScale(context, 2);
+		context.runOnClient(mc -> {
+			Gear gear = Surveyor.PROGRESSION.gear();
+			long now = System.currentTimeMillis();
+			gear.slot("menu.cloak", null, now);
+			gear.loadoutsRead(now);
+			gear.page(Gear.PETS, 1, 3, List.of(), now);
+		});
+		context.setScreen(JournalScreen::onProgression);
+		rowsBuilt(context);
+		parkCursor(context);
+		context.takeScreenshot("progression-fresh-some-scale2");
+		if (has(context, label("Update from"))) throw new AssertionError("the list shows w/ menus left to read");
+		context.runOnClient(mc -> {
+			Gear gear = Surveyor.PROGRESSION.gear();
+			long now = System.currentTimeMillis();
+			for (int page = 1; page <= 3; page++) gear.page(Gear.PETS, page, 3, List.of(), now);
+			gear.page(Gear.ACCESSORIES, 1, 1, List.of(), now);
+			gear.page(Gear.ATTRIBUTES, 1, 1, List.of(), now);
+			gear.page(Gear.LEVELS, Gear.LEVELS_ESSENCE, 2, List.of(), now);
+			gear.page(Gear.LEVELS, Gear.LEVELS_CONSUMED, 2, List.of(), now);
+			gear.tree("test", true, Map.of(), true, true, now);
+		});
+		context.setScreen(JournalScreen::onProgression);
+		rowsBuilt(context);
+		parkCursor(context);
+		context.takeScreenshot("progression-fresh-done-scale2");
+		if (!has(context, label("Update from"))) throw new AssertionError("every menu read and still no list");
+		if (!context.computeOnClient(mc -> Surveyor.PROGRESSION.gear().synced())) throw new AssertionError("not saved as synced");
+		clickButton(context, "Overview");
+		context.waitTicks(10);
+	}
+
 	// -Pfresh, no journal: empty screens + the starting values line on top
 	private static void freshShots(ClientGameTestContext context) {
 		for (int scale : SCALES) {
@@ -1294,6 +1431,7 @@ public class ScreenShots implements FabricClientGameTest {
 			clickButton(context, "Overview");
 			context.waitTicks(10);
 		}
+		firstTimeShots(context);
 		for (int scale : SCALES) {
 			setScale(context, scale);
 			context.setScreen(() -> new EditHudScreen(null, Surveyor.HUD));
@@ -2570,8 +2708,8 @@ public class ScreenShots implements FabricClientGameTest {
 
 	// 0.32 mining xp: alerts row, a box w/ the four values, the level up title, stats line (seed xp.jsonl)
 	private static void xpShots(ClientGameTestContext context) {
-		// nicks total on 12-10, level 83
-		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withSkills(s.skills().withMiningXp(511_049_001L))));
+		// nicks total on 12-10, level 86
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withSkills(s.skills().withMiningTotal(622_721_426L))));
 		context.setScreen(() -> new SettingsScreen(null));
 		context.waitTicks(10);
 		clickLabel(context, "Mining");

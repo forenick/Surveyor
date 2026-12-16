@@ -1143,7 +1143,8 @@ final class GuidePanel {
 			}
 			case TRACKED -> {
 				lines.add(sourced(Source.TRACKED, value + " §8" + basis(num, false)));
-				lines.add("§8The newest " + Layouts.LAST_SHAFTS + " you left early here, whatever the range");
+				lines.add("§8The newest " + Layouts.LAST_SHAFTS + " you left early here, whatever the range,");
+				lines.add("§8or more if you broke more before the cold");
 			}
 			case START -> {
 				lines.add(sourced(Source.START, value));
@@ -1154,7 +1155,8 @@ final class GuidePanel {
 			}
 			default -> {
 				lines.add(sourced(Source.CALCULATED, value));
-				lines.add("§8From the routes players use, simulated");
+				lines.add("§8From the routes players use, simulated,");
+				lines.add("§8or more if you broke more here");
 				lines.add("§8Yours after " + Layouts.MIN_ROUTE_SHAFTS + " shafts here you leave with cold left,");
 				lines.add("§8each with " + Format.percent(Layouts.ROUTE_FLOOR) + " of this route or more");
 				if (soFar != null) lines.add(soFar);
@@ -1555,6 +1557,7 @@ final class GuidePanel {
 		if (id.sample() == NumberId.Sample.TYPED_ONLY) return "Not tracked, type your own";
 		return switch (id) {
 			case FREEZE -> "Tracked once you freeze or leave a shaft at " + FreezeClock.MIN_EXIT_COLD + "❄ or more";
+			case PRISTINE_PER_CORPSE -> "Tracked once you mine with the Pet widget in /tab";
 			default -> "Tracked once you have enough shafts";
 		};
 	}

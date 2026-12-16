@@ -3,6 +3,7 @@ package dev.skysurveyor.progression;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.Predicate;
 
 import dev.skysurveyor.util.Format;
 
@@ -41,6 +42,11 @@ public final class MenuList {
 	// what the fold's title counts
 	public static int left(List<Row> rows) {
 		return (int) rows.stream().filter(r -> r.state() != State.READ).count();
+	}
+
+	// nothing left for the first time. passed = MenuGuide.passed, a menu u cant open must not lock the tab
+	public static boolean synced(List<Row> rows, Predicate<Menu> passed) {
+		return rows.stream().allMatch(r -> r.state() == State.READ || passed.test(r.menu()));
 	}
 
 	static Row row(Gear gear, Menu m, long now) {

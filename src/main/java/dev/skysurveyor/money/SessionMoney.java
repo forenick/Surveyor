@@ -5,6 +5,7 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.ToDoubleFunction;
 
 import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.Breaks;
@@ -205,7 +206,7 @@ public final class SessionMoney {
 	}
 
 	// frozen perfection coins in mined gems. mined = mined shafts, excluded + unpriced left out
-	public PristineCoins pristine(List<JournalEntry> mined, double perCorpse) {
+	public PristineCoins pristine(List<JournalEntry> mined, ToDoubleFunction<JournalEntry> perCorpse) {
 		return PristineCoins.of(mined, this::counted, perCorpse);
 	}
 

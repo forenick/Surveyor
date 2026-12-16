@@ -152,6 +152,20 @@ class MathSheetTest {
 		assertEquals(Verdict.key(g, n, id, corpses, "Tungsten", left), last(sheet, "live", "Tungsten key").value(), 1e-9);
 	}
 
+	@Test
+	void aSkipShowsLootMinusKey() {
+		YourNumbers n = seeded();
+		ShaftModel.Guide g = guide(n);
+		ShaftId id = new ShaftId("RUBY_C", "RUBY", "C");
+		List<Corpse> corpses = List.of(new Corpse("Umber", false), new Corpse("Tungsten", false));
+		assertEquals(Verdict.State.SKIP, Verdict.of(g, n, id, corpses).state());
+		MathSheet.Moment moment = new MathSheet.Moment(id, corpses, 5_000, List.of(new ColdStep(2_000, 0)), 0, List.of("Tungsten"), false);
+		MathSheet.Sheet sheet = MathSheet.build(g, n, DATA, NAMES, new MathSheet.Pick("RUBY", 2, 0), PRICES, moment, 4.0, new MathSheet.Scope("Last 5 sessions", 5));
+		Sum key = last(sheet, "live", "Tungsten key");
+		assertEquals(g.keyGainSkipped("Tungsten"), key.value(), 1e-9);
+		assertEquals(key.value(), key.check().applyAsDouble(key.inputs()), 1e-9);
+	}
+
 	// a real shaft: uneven steps, a mob hit, a campfire placed
 	@Test
 	void liveMomentIsTheHuds() {
@@ -168,7 +182,7 @@ class MathSheetTest {
 		ShaftId id = new ShaftId("CITR_2", "CITR", "2");
 		List<Corpse> corpses = List.of(new Corpse("Lapis", true), new Corpse("Tungsten", false), new Corpse("Umber", true));
 		long inside = at + 4_000;
-		MathSheet.Moment moment = new MathSheet.Moment(id, corpses, inside, steps, 1, List.of("Tungsten"));
+		MathSheet.Moment moment = new MathSheet.Moment(id, corpses, inside, steps, 1, List.of("Tungsten"), true);
 		MathSheet.Sheet sheet = MathSheet.build(g, n, DATA, NAMES, new MathSheet.Pick("CITR", 1, 1), PRICES, moment, prior,
 				new MathSheet.Scope("Last 5 sessions", 5));
 		Long freezeAt = FreezeClock.freezeAt(steps, prior);
@@ -186,7 +200,7 @@ class MathSheetTest {
 		}
 		// only in a shaft again for a later moment = a full build at it
 		MathSheet.Scope scope = new MathSheet.Scope("Last 5 sessions", 5);
-		MathSheet.Moment later = new MathSheet.Moment(id, corpses, inside + 7_000, steps, 2, List.of("Tungsten"));
+		MathSheet.Moment later = new MathSheet.Moment(id, corpses, inside + 7_000, steps, 2, List.of("Tungsten"), true);
 		MathSheet.Sheet full = MathSheet.build(g, n, DATA, NAMES, new MathSheet.Pick("CITR", 1, 1), PRICES, later, prior, scope);
 		MathSheet.Sheet swapped = MathSheet.withLive(sheet, g, n, DATA, NAMES, PRICES, later, prior, scope);
 		assertNotEquals(sheet.plain(), full.plain());

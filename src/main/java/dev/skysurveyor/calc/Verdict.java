@@ -73,6 +73,19 @@ public record Verdict(State state, double gain) {
 		return atStart - pristine * (1 - Math.max(0, left));
 	}
 
+	// red + not mining yet = u leave after the corpses, no pristine
+	public static boolean leaving(ShaftModel.Guide guide, YourNumbers numbers, ShaftId id, List<Corpse> corpses, int placed, boolean mining) {
+		Verdict verdict = of(guide, numbers, id, corpses);
+		return verdict != null && verdict.state() == State.SKIP && placed == 0 && !mining;
+	}
+
+	// key for what u do now: leave or mine on. mining = broke some of its gems
+	public static Double keyNow(ShaftModel.Guide guide, YourNumbers numbers, ShaftId id, List<Corpse> corpses, String corpseType, long insideMillis,
+			int placed, boolean mining) {
+		if (leaving(guide, numbers, id, corpses, placed, mining)) return guide.keyGainSkipped(corpseType);
+		return key(guide, numbers, id, corpses, corpseType, left(guide, numbers, id, insideMillis, placed));
+	}
+
 	// setup left out
 	public static double left(ShaftModel.Guide guide, YourNumbers numbers, long insideMillis) {
 		return left(guide, numbers, insideMillis, 0);

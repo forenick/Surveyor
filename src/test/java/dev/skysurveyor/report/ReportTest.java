@@ -307,6 +307,19 @@ class ReportTest {
 		assertTrue(lines.get(2).startsWith("Efficiency") && !lines.get(2).contains("far off"), lines.get(2));
 	}
 
+	// golem out 98.8% of mining: 1.146 against the 1.16 start (golem-pristine slice 3)
+	@Test
+	void referenceHasPristinePerCorpse() {
+		JsonObject shown = new JsonObject();
+		JsonObject numbers = new JsonObject();
+		numbers.add("PRISTINE_PER_CORPSE", num(0.988 * 1.16, "TRACKED", 5));
+		shown.add("numbers", numbers);
+		GuideRun.Setup setup = new GuideRun.Setup(Map.of(), KeyLoot.WIKI, StatsRange.LAST_5_SESSIONS, 5, null, null, 0, 0);
+		List<String> lines = ReportReference.lines(shown, setup);
+		assertEquals(1, lines.size(), lines.toString());
+		assertTrue(lines.get(0).matches("Pristine per corpse +1\\.15 +start 1\\.16 +-1%  Tracked, 5 shafts"), lines.get(0));
+	}
+
 	private static JsonObject num(double value, String source, int basis) {
 		JsonObject num = new JsonObject();
 		num.addProperty("value", value);

@@ -94,15 +94,15 @@ class ConsumableRowsTest {
 		assertEquals((1947.9 + 269.4 + 130279.6 + 4099.7) / 3, cold.valued().price(), 1e-6);
 		assertEquals(4, cold.parts().size());
 		assertTrue(filet.parts().isEmpty());
-		assertEquals(373933.26297556236, filet.valued().gain(), 0.5);
-		assertEquals(273933.26297556236, filet.net(), 0.5);
+		assertEquals(377849.62216424197, filet.valued().gain(), 0.5);
+		assertEquals(277849.62216424197, filet.net(), 0.5);
 		// shaft side only: less than a pristine points 2.68M / 10 (that one counts the spawn side too)
-		assertEquals(199771.33880581707, potato.valued().gain(), 0.5);
-		assertEquals(199771.33880581707 - 250_000, potato.net(), 0.5);
+		assertEquals(200111.89809238166, potato.valued().gain(), 0.5);
+		assertEquals(200111.89809238166 - 250_000, potato.net(), 0.5);
 		// +10 cold res, as whatPointsAreWorthForNick. 51.2 min a potion
-		assertEquals(53146.734168649346, cold.valued().gain(), 0.5);
+		assertEquals(55555.5699512586, cold.valued().gain(), 0.5);
 		assertEquals(160074.140625 / 3, cold.cost(), 0.01);
-		assertEquals(53146.734168649346 - 160074.140625 / 3, cold.net(), 0.5);
+		assertEquals(55555.5699512586 - 160074.140625 / 3, cold.net(), 0.5);
 		assertEquals(p.leaving(), r.now());
 		assertTrue(potato.net() < 0, "a loss stays in the list");
 	}
@@ -129,9 +129,9 @@ class ConsumableRowsTest {
 		assertEquals(off.use("buff_pristine_potato").valued().gain(), on.use("buff_pristine_potato").valued().gain());
 		// your numbers go from w/o it to now
 		assertFalse(running.changes().isEmpty());
-		// cold res is worth more taken off than put on (the freeze isnt linear): 106.5k against 53.1k
+		// cold res is worth more taken off than put on (the freeze isnt linear): 110.6k against 55.6k
 		UseRow cold = build(p, BOOK::get, Set.of("cold_resistance")).use("buff_cold_potion");
-		assertEquals(106523.25055518746, cold.valued().gain(), 0.5);
+		assertEquals(110620.26140997559, cold.valued().gain(), 0.5);
 		assertEquals(running.net(), running.valued().gain() - running.cost(), 1e-6);
 	}
 

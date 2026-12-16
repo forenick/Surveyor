@@ -33,14 +33,14 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 // owned gear on nicks real items. fixtures: progression/gear-screens.jsonl, screens + held drill + tab lines
-// copied from his game logs (file in _from), lore kept on the hotm screen only, skin profiles out
+// copied from his game logs (file in _from), lore kept on the hotm screen + Search signs only, skin profiles out
 class OwnedTest {
 	private static final Upgrades UPGRADES = Upgrades.defaults();
 	private static final GearText TEXT = new GearText(TextPatterns.defaults(), UPGRADES);
 	private static final long NOW = 1_800_000_000_000L;
 	private static final long DAY = 24 * 60 * 60 * 1000L;
 
-	private static List<JsonObject> fixtures() {
+	static List<JsonObject> fixtures() {
 		try (InputStream in = OwnedTest.class.getResourceAsStream("/progression/gear-screens.jsonl")) {
 			List<JsonObject> out = new ArrayList<>();
 			for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n")) {
@@ -455,10 +455,39 @@ class OwnedTest {
 		Gear.Item scatha = gear.pageItems(Gear.PETS, NOW).stream().filter(i -> i.name().endsWith("Scatha")).findFirst().orElseThrow();
 		assertEquals(100, scatha.data().getAsJsonObject("petInfo").get("level").getAsInt());
 		assertFalse(gear.whole(Gear.PETS, NOW));
-		// plain "Pets" is another menu (lvl 1 pets), not urs
+		// the pet sitters menu is plain "Pets" too (lvl 1 pets), not urs
 		Gear other = new Gear();
 		assertEquals(List.of(), feed(other, screen("Pets", "2026-11-22"), NOW));
 		assertTrue(other.pageItems(Gear.PETS, NOW).isEmpty());
+	}
+
+	// all pets on one page: no page in the title (a players log, 12-16)
+	@Test
+	void petsOnOnePage() {
+		Gear gear = new Gear();
+		assertEquals(List.of("pets.1"), feed(gear, screen("Pets", "2026-12-16"), NOW));
+		assertTrue(gear.whole(Gear.PETS, NOW));
+		assertEquals(21, gear.pageItems(Gear.PETS, NOW).size());
+		assertEquals(MenuList.State.READ, MenuList.row(gear, Menu.PETS, NOW).state());
+		has(gear, "scatha_pet", Place.SHAFT, 3);
+		assertEquals(State.NONE, answer(gear, "mammoth_pet", Place.SHAFT).state());
+		// made up: the same menu w/ a search on
+		JsonObject search = screen("Pets", "2026-12-16");
+		sign(search).add("lore", sign(screen("Accessory Bag", "2026-11-22")).get("lore"));
+		assertEquals(List.of(), feed(new Gear(), search, NOW));
+		// made up: a bag w/ one page, none in a log
+		JsonObject bag = screen("Accessory Bag", "2026-11-22");
+		sign(bag).add("lore", sign(screen("Pets", "2026-12-16")).get("lore"));
+		Gear small = new Gear();
+		assertEquals(List.of("accessories.1"), feed(small, bag, NOW));
+		assertTrue(small.whole(Gear.ACCESSORIES, NOW));
+	}
+
+	private static JsonObject sign(JsonObject screen) {
+		for (var s : screen.getAsJsonArray("slots")) {
+			if (s.getAsJsonObject().get("slot").getAsInt() == 50) return s.getAsJsonObject();
+		}
+		throw new IllegalArgumentException("no search sign");
 	}
 
 	// all 6 bag pages, log 11-22. glossy, haste, titanium relic, relic of power w/ perfect gems
@@ -473,7 +502,7 @@ class OwnedTest {
 		has(gear, "glossy_mineral_talisman", Place.SHAFT, 1);
 		has(gear, "haste_artifact", Place.SHAFT, 1);
 		has(gear, "titanium_relic", Place.SHAFT, 3);
-		has(gear, "relic_of_power", Place.SHAFT, 0);
+		has(gear, "relic_of_power", Place.SHAFT, 3);
 		// AMBER_0: "PERFECT", the string shape on a fixed slot too
 		has(gear, "relic_amber", Place.SHAFT, tierNamed("relic_amber", "Perfect Amber"));
 		has(gear, "relic_jade", Place.SHAFT, tierNamed("relic_jade", "Perfect Jade"));
@@ -500,6 +529,7 @@ class OwnedTest {
 		// 21 perks + the tree (slice 7)
 		assertEquals(22, changed.size(), changed.toString());
 		assertTrue(changed.contains("hotm.Warm Heart"));
+		assertTrue(gear.hotm(5));
 		assertTrue(changed.contains("trees.crystaline"));
 		assertEquals("{\"level\":50,\"max\":0,\"enabled\":false}", gear.seenJson("hotm.Warm Heart").toString());
 		Gear.Perk crystalline = gear.perk("Crystalline", NOW);
@@ -520,6 +550,57 @@ class OwnedTest {
 		assertEquals(0, locked.level());
 		assertEquals(50, locked.max());
 		assertNull(gear.perk("Mining Speed", NOW));
+	}
+
+	// lore of a tier from the log 11-21_20-02. a locked one is made up, no log has it
+	private static GearText.Slot tier(int tier, boolean unlocked) {
+		List<String> lore = unlocked ? List.of("§7You have unlocked this tier. All", "§7perks and abilities on this tier are", "", "§a§lUNLOCKED")
+				: List.of("§7Made up");
+		return new GearText.Slot(tier, (unlocked ? "§a" : "§c") + "Tier " + tier, lore, null);
+	}
+
+	private static void tiers(Gear gear, int from, int to, int has) {
+		List<GearText.Slot> slots = new ArrayList<>();
+		for (int i = from; i <= to; i++) slots.add(tier(i, i <= has));
+		slots.add(new GearText.Slot(49, "§cClose", List.of(), null));
+		TEXT.screen(gear, "§rHeart of the Mountain", slots, null, NOW);
+	}
+
+	@Test
+	void hotmTier() {
+		Gear gear = new Gear();
+		assertNull(gear.hotm(5));
+		assertTrue(gear.hotm(0));
+		// the menu shows 5 or 6 of them, 7 could still be higher up
+		tiers(gear, 1, 5, 7);
+		assertTrue(gear.hotm(5));
+		assertNull(gear.hotm(6));
+		tiers(gear, 5, 10, 7);
+		assertTrue(gear.hotm(7));
+		assertFalse(gear.hotm(8));
+		assertFalse(gear.hotm(10));
+		// back down: still known
+		tiers(gear, 1, 5, 7);
+		assertFalse(gear.hotm(8));
+		Gear again = Gear.fromJson(gear.toJson().toString());
+		assertEquals(gear.toJson(), again.toJson());
+		assertFalse(again.hotm(8));
+		tiers(gear, 5, 10, 10);
+		assertTrue(gear.hotm(10));
+		// another profile
+		tiers(gear, 1, 5, 3);
+		assertTrue(gear.hotm(3));
+		assertFalse(gear.hotm(4));
+		// scrolled up from 1 to 5, the top view starts at 6
+		Gear low = new Gear();
+		tiers(low, 1, 5, 3);
+		tiers(low, 6, 10, 3);
+		assertFalse(low.hotm(4));
+		assertFalse(low.hotm(5));
+		tiers(low, 1, 5, 5);
+		assertTrue(low.hotm(5));
+		// never read: nothing saved
+		assertFalse(new Gear().toJson().has("hotm"));
 	}
 
 	// tab Pet widget, log 12-01, kept per place at a block hit
@@ -593,13 +674,14 @@ class OwnedTest {
 		feed(gear, screen("Heart of the Mountain", "2026-12-01"), NOW);
 		TEXT.blockHit(gear, Place.SHAFT.key, drill(), List.of(), new Gear.Pet(NOW, "Glacite Golem", 100), NOW);
 		gear.mark("cut_loose", 3, NOW);
+		gear.synced(true);
 		JsonObject json = gear.toJson();
 		Gear back = Gear.fromJson(json.toString());
 		assertEquals(json, back.toJson());
 		has(back, "drill_lapidary", Place.SHAFT, 4);
 		has(back, "cut_loose", Place.SHAFT, 3);
 		assertEquals("Glacite Golem", back.activePet("shaft", NOW).name());
-		assertEquals(List.of("version", "slots", "pages", "perks", "active_pet", "marks", "trees", "tiers"), List.copyOf(json.keySet()));
+		assertEquals(List.of("version", "slots", "pages", "perks", "active_pet", "marks", "trees", "hotm", "tiers", "synced"), List.copyOf(json.keySet()));
 		assertEquals("crystaline", back.trees(NOW).shaft());
 	}
 

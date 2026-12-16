@@ -41,9 +41,9 @@ processResources {
 	}
 	// one file: the repo root copy is also what the mod fetches from main
 	from('badges.json') { into 'skysurveyor' }
-	// same: data/upgrades-2.json is the jars upgrades.json and what the mod fetches from main (-2 = the format)
-	// upgrades-1.json stays for jars up to 0.30.0-beta.1, they fetch it
-	from('data/upgrades-2.json') { into 'skysurveyor'; rename { 'upgrades.json' } }
+	// same: data/upgrades-3.json is the jars upgrades.json and what the mod fetches from main (-3 = the format)
+	// upgrades-1.json stays for jars up to 0.30.0-beta.1, -2 for beta.2, they fetch it
+	from('data/upgrades-3.json') { into 'skysurveyor'; rename { 'upgrades.json' } }
 }
 
 tasks.withType(JavaCompile).configureEach {

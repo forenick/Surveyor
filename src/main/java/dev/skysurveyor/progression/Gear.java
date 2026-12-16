@@ -26,6 +26,8 @@ public final class Gear {
 	public static final String LEVELS = "levels";
 	public static final int LEVELS_ESSENCE = 1;
 	public static final int LEVELS_CONSUMED = 2;
+	// the 2 pages of Tasks ➜ Consumables, LEVELS_CONSUMED once both were on screen
+	public static final String CONSUMABLES = "consumables";
 	// a drill in ur inventory or storage: "drill.<where>.<uuid>", where = inventory or the storage page title
 	public static final String DRILL = "drill";
 	// same for a wisp or lantern, "deployable.<where>.<uuid>". stays in ur inventory when placed (log 12-10_16-12: one uuid, placed 8x)
@@ -37,7 +39,7 @@ public final class Gear {
 			"drill_part_fuel_tank", "drill_part_upgrade_module", "polarvoid", "divan_powder_coating", "petInfo");
 	private static final List<String> PET_KEEP = List.of("type", "tier", "heldItem");
 	private static final Set<String> KNOWN = Set.of("version", "tiers", "slots", "pages", "perks", "active_pet", "marks", "goal", "trees", "loadouts", "loadout_place",
-			"loadouts_read", "attributes", "essence", "consumed");
+			"loadouts_read", "attributes", "essence", "consumed", "hotm", "synced");
 	public static final String LOADOUT = "loadout";
 
 	// data = trim()med custom data, always has id
@@ -45,6 +47,9 @@ public final class Gear {
 		public String id() {
 			return data.get("id").getAsString();
 		}
+	}
+
+	private record Hotm(long at, int unlocked, int locked) {
 	}
 
 	// item null = seen empty
@@ -110,8 +115,12 @@ public final class Gear {
 	private long loadoutsRead;
 	// goes up on every read, times only too
 	private int reads;
+	// null = never read
+	private Hotm hotm;
 	// null = none
 	private Goal goal;
+	// every menu read once, the tab never asks again
+	private boolean synced;
 	// top level keys a newer version wrote, written back after ours
 	private final JsonObject unknown = new JsonObject();
 
@@ -388,6 +397,26 @@ public final class Gear {
 		return new long[] {fresh(newest.top(), now) ? newest.top() : 0, fresh(newest.bottom(), now) ? newest.bottom() : 0};
 	}
 
+	// the menus tiers, only part of them on screen. unlocked = highest w/ UNLOCKED, locked = lowest w/o, 0 = none
+	public void hotm(int unlocked, int locked, long at) {
+		reads++;
+		Hotm was = hotm == null ? new Hotm(at, 0, 0) : hotm;
+		// lower than b4 = another profile
+		boolean other = locked > 0 && was.unlocked() >= locked;
+		int has = other ? unlocked : Math.max(was.unlocked(), unlocked);
+		// scrolled up the lowest locked one is off screen, keep it
+		int known = !other && was.locked() > has ? was.locked() : 0;
+		hotm = new Hotm(at, has, locked > 0 && known > 0 ? Math.min(locked, known) : Math.max(locked, known));
+	}
+
+	// null = the menu never showed it
+	public Boolean hotm(int tier) {
+		if (tier <= 0) return true;
+		if (hotm == null) return null;
+		if (hotm.unlocked() >= tier) return true;
+		return hotm.locked() > 0 && hotm.locked() <= tier ? false : null;
+	}
+
 	// true = the level moved
 	public boolean attribute(String shard, int level, long at) {
 		reads++;
@@ -494,6 +523,14 @@ public final class Gear {
 
 	public Mark mark(String id) {
 		return marks.get(id);
+	}
+
+	public boolean synced() {
+		return synced;
+	}
+
+	public void synced(boolean value) {
+		synced = value;
 	}
 
 	public Goal goal() {
@@ -626,6 +663,12 @@ public final class Gear {
 			g.addProperty("reached", goal.reached());
 			// 0.30.0-alpha.51, left out when unknown so an older goal saves as it was
 			if (goal.from() != Goal.UNKNOWN) g.addProperty("from", goal.from());
+			// 0.30.0-alpha.73, power accessories only
+			if (goal.gems() != null) {
+				JsonArray gems = new JsonArray();
+				goal.gems().forEach(gems::add);
+				g.add("gems", gems);
+			}
 			root.add("goal", g);
 		}
 		// progression slice 7, older code keeps it as an unknown key
@@ -670,8 +713,18 @@ public final class Gear {
 		// 12-15, skyblock leveling. older code keeps them as unknown keys
 		levelsJson(root, "essence", essence);
 		levelsJson(root, "consumed", consumed);
+		// 0.30.0-alpha.78, older code keeps it as an unknown key
+		if (hotm != null) {
+			JsonObject h = new JsonObject();
+			h.addProperty("at", hotm.at());
+			h.addProperty("unlocked", hotm.unlocked());
+			h.addProperty("locked", hotm.locked());
+			root.add("hotm", h);
+		}
 		// 0.30.0-alpha.71, the numbering of the tiers in marks + goal (Upgrades.FORMAT). none saved = nothing to number
 		if (!marks.isEmpty() || goal != null) root.addProperty("tiers", Upgrades.FORMAT);
+		// 0.30.0-alpha.87, only when true. older code keeps it as an unknown key
+		if (synced) root.addProperty("synced", true);
 		for (Map.Entry<String, JsonElement> e : unknown.entrySet()) root.add(e.getKey(), e.getValue().deepCopy());
 		return root;
 	}
@@ -767,6 +820,7 @@ public final class Gear {
 			g.pages.put(e.getKey(), all);
 		}
 		g.perks.putAll(perks(obj(root, "perks")));
+		if (root.get("hotm") instanceof JsonObject h) g.hotm = new Hotm(h.get("at").getAsLong(), h.get("unlocked").getAsInt(), h.get("locked").getAsInt());
 		for (Map.Entry<String, JsonElement> e : obj(root, "active_pet").entrySet()) {
 			JsonObject o = e.getValue().getAsJsonObject();
 			g.activePets.put(e.getKey(), new Pet(o.get("at").getAsLong(), o.get("name").getAsString(), o.get("level").getAsInt()));
@@ -780,9 +834,9 @@ public final class Gear {
 		if (root.get("goal") instanceof JsonObject o && o.has("id") && o.has("tier") && o.has("set_at")) {
 			g.goal = new Goal(o.get("id").getAsString(), o.get("tier").getAsInt(), o.get("set_at").getAsLong(),
 					o.has("saved") ? o.get("saved").getAsDouble() : 0, o.has("reached") && o.get("reached").getAsBoolean(),
-					o.has("from") ? o.get("from").getAsInt() : Goal.UNKNOWN);
+					o.has("from") ? o.get("from").getAsInt() : Goal.UNKNOWN, goalGems(o));
 		}
-		if (tiers < Upgrades.FORMAT) g.renumber(Upgrades.defaults());
+		if (tiers < Upgrades.FORMAT) g.renumber(Upgrades.defaults(), tiers);
 		for (Map.Entry<String, JsonElement> e : obj(root, "trees").entrySet()) {
 			JsonObject o = e.getValue().getAsJsonObject();
 			g.trees.put(e.getKey(), new Tree(o.get("shaft").getAsLong(), o.get("outside").getAsLong(), Collections.unmodifiableMap(perks(obj(o, "perks"))),
@@ -802,6 +856,8 @@ public final class Gear {
 			g.loadoutPlace.put(e.getKey(), new Placed(o.get("at").getAsLong(), o.get("name").getAsString()));
 		}
 		if (root.has("loadouts_read")) g.loadoutsRead = root.get("loadouts_read").getAsLong();
+		// older files: a mark or goal only comes from the tab, so not their first time
+		g.synced = root.has("synced") ? root.get("synced").getAsBoolean() : !g.marks.isEmpty() || g.goal != null;
 		levels(root, "attributes", g.attributes);
 		levels(root, "essence", g.essence);
 		levels(root, "consumed", g.consumed);
@@ -811,17 +867,24 @@ public final class Gear {
 		return g;
 	}
 
-	// saved b4 format 2: rungs came in at the bottom, so a tier is that many higher now
-	private void renumber(Upgrades all) {
-		marks.replaceAll((id, m) -> new Mark(m.at(), moved(all, id, m.tier())));
+	// saved b4 rungs came in at the bottom: a tier is that many higher now
+	private void renumber(Upgrades all, int from) {
+		marks.replaceAll((id, m) -> new Mark(m.at(), moved(all, from, id, m.tier())));
 		if (goal != null) {
-			goal = new Goal(goal.id(), moved(all, goal.id(), goal.tier()), goal.setAt(), goal.saved(), goal.reached(), moved(all, goal.id(), goal.from()));
+			goal = new Goal(goal.id(), moved(all, from, goal.id(), goal.tier()), goal.setAt(), goal.saved(), goal.reached(), moved(all, from, goal.id(), goal.from()), goal.gems());
 		}
 	}
 
-	private static int moved(Upgrades all, String id, int tier) {
+	private static int moved(Upgrades all, int from, String id, int tier) {
 		Upgrades.Upgrade u = all.get(id);
-		return u == null || tier < 0 ? tier : tier + u.added();
+		return u == null || tier < 0 || from >= u.addedIn() ? tier : tier + u.added();
+	}
+
+	private static List<String> goalGems(JsonObject goal) {
+		if (!(goal.get("gems") instanceof JsonArray a)) return null;
+		List<String> out = new ArrayList<>();
+		for (JsonElement e : a) out.add(e.getAsString());
+		return List.copyOf(out);
 	}
 
 	private static JsonObject obj(JsonObject root, String key) {

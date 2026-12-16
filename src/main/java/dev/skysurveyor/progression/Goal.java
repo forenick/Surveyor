@@ -12,7 +12,8 @@ import dev.skysurveyor.money.Worth;
 // saved = coins the player had when setting it, typed. reached = the title showed, once per goal
 // from = the tier u had when setting it, -1 = none. a ladder is priced from there, so levels bought on the way
 // stay in the price + in made. UNKNOWN = a goal from b4 0.30.0-alpha.51: priced from now like it was
-public record Goal(String id, int tier, long setAt, double saved, boolean reached, int from) {
+// gems = a power accessory: the gem rows u had then, so one bought on the way stays in too. null = another goal or b4 alpha.73
+public record Goal(String id, int tier, long setAt, double saved, boolean reached, int from, List<String> gems) {
 	// display choice: coins / h from the newest sessions that make 5 h of money time
 	public static final long RATE_MILLIS = 5 * 3_600_000L;
 	public static final int UNKNOWN = -2;
@@ -22,16 +23,20 @@ public record Goal(String id, int tier, long setAt, double saved, boolean reache
 		if (from < UNKNOWN) from = UNKNOWN;
 	}
 
+	public Goal(String id, int tier, long setAt, double saved, boolean reached, int from) {
+		this(id, tier, setAt, saved, reached, from, null);
+	}
+
 	public Goal(String id, int tier, long setAt, double saved, boolean reached) {
 		this(id, tier, setAt, saved, reached, UNKNOWN);
 	}
 
 	public Goal withSaved(double value) {
-		return new Goal(id, tier, setAt, value, reached, from);
+		return new Goal(id, tier, setAt, value, reached, from, gems);
 	}
 
 	public Goal withReached() {
-		return new Goal(id, tier, setAt, saved, true, from);
+		return new Goal(id, tier, setAt, saved, true, from, gems);
 	}
 
 	// coins made after setAt in saved sessions (shafts in the money + outside + consumables, the players own settings)
