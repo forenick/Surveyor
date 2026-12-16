@@ -223,7 +223,9 @@ public final class Learner {
 			else out.put(id, resolve(id, tracked.get(id), in.typed(), data.start(id.key())));
 		}
 		Speed speed = ticks(mined, everMined, in.patchStart(), in.typed(), data, out);
-		flawed(mined, in.typed(), data, out);
+		// older shafts: the pet u turned out to use
+		Tracked perCorpse = tracked.get(NumberId.PRISTINE_PER_CORPSE);
+		flawed(mined, in.typed(), data, perCorpse == null ? data.sharePerCorpse() : perCorpse.value(), out);
 		out.put(NumberId.CAMPFIRE, new Num(ColdModel.campfireSeconds(out.get(NumberId.FREEZE).value(), 1), Source.CALCULATED, null, 0, null));
 		mixes.forEach((id, mix) -> out.put(id, out.get(id).withDetail(mix)));
 		if (prior != null) out.put(NumberId.FREEZE, out.get(NumberId.FREEZE).withDetail(new Cold(prior)));
@@ -792,15 +794,23 @@ public final class Learner {
 	}
 
 	// flawed share = base + share per corpse x looted, each shaft its own perfection (golem-pristine-design)
-	static List<Double> bases(List<JournalEntry> mined, GameData data) {
-		return allGems(mined).stream()
-				.map(e -> e.flawedShare() - data.sharePerCorpse(e.perfection()) / 100 * CorpseCounts.looted(CorpseCounts.of(e))).toList();
+	// unknown = share a corpse for shafts w/o a known pet. never under 0
+	static List<Double> bases(List<JournalEntry> mined, GameData data, double unknown) {
+		return allGems(mined).stream().map(e -> {
+			double each = e.perfection() == null ? unknown : data.sharePerCorpse(e.perfection());
+			return Math.max(0, e.flawedShare() - each / 100 * CorpseCounts.looted(CorpseCounts.of(e)));
+		}).toList();
 	}
 
-	private static void flawed(List<JournalEntry> mined, Map<String, Double> typed, GameData data, Map<NumberId, Num> out) {
+	static List<Double> bases(List<JournalEntry> mined, GameData data) {
+		Tracked perCorpse = perCorpse(mined, 0, data);
+		return bases(mined, data, perCorpse == null ? data.sharePerCorpse() : perCorpse.value());
+	}
+
+	private static void flawed(List<JournalEntry> mined, Map<String, Double> typed, GameData data, double unknown, Map<NumberId, Num> out) {
 		Tracked base = null;
 		if (!mined.isEmpty()) {
-			List<Double> bases = bases(mined, data);
+			List<Double> bases = bases(mined, data, unknown);
 			base = new Tracked(Stats.median(bases), bases.size(), "shafts");
 		}
 		out.put(NumberId.FLAWED, resolve(NumberId.FLAWED, base, typed, data.start(NumberId.FLAWED.key())));

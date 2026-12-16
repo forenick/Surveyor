@@ -2679,7 +2679,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		FlowLayout row = keyValue("Pristine", "§6" + Coins.format(pristine.coins()));
 		List<Component> tip = new ArrayList<>();
 		tip.add(Component.literal("§fPristine from corpses §6" + Coins.format(pristine.coins())));
-		tip.add(Component.literal("§7+1 Pristine per looted corpse, in " + pristine.shafts() + " mined " + (pristine.shafts() == 1 ? "shaft" : "shafts")));
+		tip.add(Component.literal("§7From your Glacite Golem, in " + pristine.shafts() + " mined " + (pristine.shafts() == 1 ? "shaft" : "shafts")));
 		boolean first = true;
 		for (Map.Entry<String, PristineCoins.Type> type : pristine.byCoins()) {
 			String each = first ? " §8" + Coins.format(type.getValue().each()) + " a corpse" : "";

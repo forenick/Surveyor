@@ -259,6 +259,23 @@ class LearnerTest {
 		assertEquals(1.16 * 5.3 / 6, typed.tracked(), 1e-9);
 	}
 
+	// codex 12-16: 4 old shafts w/o a pet known, then one mined w/o a golem. corpses never added anything
+	@Test
+	void oldShaftsFollowTheKnownPet() {
+		List<JournalEntry> entries = new ArrayList<>();
+		for (int i = 0; i < 4; i++) entries.add(mined(i * 1_000_000L, 4, 0.15));
+		entries.add(EntryBuilder.from(mined(4_000_000L, 4, 0.15)).perfection(0.0).build());
+		YourNumbers numbers = learn(List.of(new SessionSummary(1, entries)), Map.of());
+		assertEquals(0, numbers.get(NumberId.PRISTINE_PER_CORPSE), 1e-9);
+		assertEquals(0.15, numbers.get(NumberId.FLAWED), 1e-5);
+	}
+
+	@Test
+	void basePristineNeverUnderZero() {
+		YourNumbers numbers = learn(List.of(new SessionSummary(1, List.of(mined(0, 4, 0.029)))), Map.of());
+		assertEquals(0, numbers.get(NumberId.FLAWED), 1e-9);
+	}
+
 	// no pet known: a lvl 100 golem the whole shaft, like b4
 	@Test
 	void pristinePerCorpseStartsAtALvl100Golem() {

@@ -92,7 +92,7 @@ public final class LiveSkills {
 	public SkillLevels.Level level() {
 		SkillLevels.Level live = xp.level();
 		if (live != null) return live;
-		Long saved = settings.get().skills().miningTotal();
+		Long saved = settings.get().skills().total();
 		return saved == null ? null : SkillLevels.of(saved);
 	}
 }

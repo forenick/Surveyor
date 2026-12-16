@@ -77,6 +77,21 @@ class PetTest {
 		assertEquals(MAMMOTH, tracker.pet(), "kept over the world change");
 	}
 
+	// widget hidden, autopet says it on the last hit only
+	@Test
+	void mostlyUnknownIsNull() {
+		List<ShaftEvent> events = new ArrayList<>();
+		ShaftTracker tracker = new ShaftTracker(TextPatterns.defaults(), events::add);
+		tracker.onWorldChange(0);
+		tracker.onScoreboard(100, List.of("§711/21/26 §8m113BD TUNG_1"));
+		for (int i = 0; i < 10; i++) tracker.onBlockHit(200 + i);
+		tracker.onTabList(500, tab(MAMMOTH_TAB));
+		tracker.onBlockHit(600);
+		tracker.onWorldChange(1_000);
+		Shaft shaft = events.stream().filter(e -> e instanceof ShaftLeft).map(e -> ((ShaftLeft) e).shaft()).findFirst().orElseThrow();
+		assertNull(shaft.perfection());
+	}
+
 	@Test
 	void noKnownPetIsNull() {
 		List<ShaftEvent> events = new ArrayList<>();

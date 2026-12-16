@@ -720,7 +720,7 @@ class OldConfigTest {
 		assertNull(broken.get().skills().miningTotal());
 	}
 
-	// made up file, how 0.30.0-beta.1 and 2 wrote it: too low past 60, so no level until the next bar
+	// made up file, how 0.30.0-beta.1 and 2 wrote it: level 60 short past 60
 	@Test
 	void miningXpFromBeta2(@TempDir Path tmp) throws Exception {
 		Path file = tmp.resolve("config.json");
@@ -728,6 +728,8 @@ class OldConfigTest {
 		ConfigFile config = new ConfigFile(tmp);
 		config.reloadIfChanged();
 		assertNull(config.get().skills().miningTotal());
+		assertEquals(622_721_426L, config.get().skills().total());
+		assertNull(new SkillSettings(50_000_000L, null).total(), "under 60 or maxed, cant tell");
 		config.save(ConfigSection.SKILLS, config.get().skills(), config.get().skills().withMiningTotal(622_721_426L));
 		JsonObject skills = JsonParser.parseString(Files.readString(file)).getAsJsonObject().getAsJsonObject("skills");
 		assertEquals(511_049_001L, skills.get("miningXp").getAsLong(), "old value kept");

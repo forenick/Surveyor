@@ -102,6 +102,7 @@ public final class Shaft {
 	// frozen perfection summed over hits w/ a known pet
 	private double perfectionSum;
 	private int perfectionHits;
+	private int petHits;
 	// bumps on every change but cold, so callers can cache
 	private int version;
 
@@ -125,6 +126,7 @@ public final class Shaft {
 	// pet null = unknown, that hit isnt counted
 	void mined(long now, Pet pet) {
 		mined(now);
+		petHits++;
 		if (pet == null) return;
 		perfectionSum += pet.perfection();
 		perfectionHits++;
@@ -449,9 +451,9 @@ public final class Shaft {
 		return Collections.unmodifiableMap(notMinedInSacks);
 	}
 
-	// avg frozen perfection over block hits w/ a known pet, null = none
+	// avg frozen perfection over block hits w/ a known pet, null = known for under half of them (display choice)
 	public Double perfection() {
-		return perfectionHits == 0 ? null : perfectionSum / perfectionHits;
+		return perfectionHits == 0 || perfectionHits * 2 < petHits ? null : perfectionSum / perfectionHits;
 	}
 
 	public long lastSacksAt() {
