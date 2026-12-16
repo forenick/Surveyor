@@ -266,8 +266,9 @@ class OwnedTest {
 		assertEquals(2, epic.have().tier());
 		assertNull(epic.have().stats());
 		assertFalse(epic.partly());
-		Map<String, Double> up = Valued.step(epic.have().statsOf(scatha), scatha.stats(3, -1));
-		assertEquals(Map.of("tunnel:gemstone_fortune", 25.0), up, "epic to legendary is only the infusion");
+		// auction tooltips 12-16: infusion 75 rare, 100 epic and legendary
+		assertEquals(Map.of("tunnel:gemstone_fortune", 25.0), Valued.step(scatha.stats(1, -1), scatha.stats(2, -1)));
+		assertEquals(Map.of(), Valued.step(epic.have().statsOf(scatha), scatha.stats(3, -1)), "epic to legendary adds nothing");
 		Answer low = answer(petsMenu("{type:'SCATHA',tier:'LEGENDARY',level:60}"), "scatha_pet", Place.SHAFT);
 		assertEquals(3, low.have().tier());
 		assertEquals(75, low.have().stats().get("tunnel:mining_fortune"), 1e-9);
