@@ -227,16 +227,22 @@ class ProgressionListTest {
 		assertTrue(piece >= 0, order.toString());
 	}
 
-	// made up: an epic 100 is worth more than the legendary 20, but the legendary is urs
+	// made up: a rare 100 is worth more than the legendary 20, but the legendary is urs
 	@Test
 	void aPetYouOwnIsNoBuy() {
-		Gear gear = OwnedTest.petsMenu("{type:'SCATHA',tier:'LEGENDARY',level:20}", "{type:'SCATHA',tier:'EPIC',level:100}");
+		Gear gear = OwnedTest.petsMenu("{type:'SCATHA',tier:'LEGENDARY',level:20}", "{type:'SCATHA',tier:'RARE',level:100}");
 		Result r = build(gear, MILLION);
 		Row scatha = r.row("scatha_pet");
 		assertEquals("Scatha Pet (Legendary) to Lvl 100", scatha.name());
 		assertFalse(scatha.priced());
 		assertEquals(Map.of("tunnel:gemstone_fortune", 25.0), scatha.valued().step());
 		assertTrue(r.plan().stream().noneMatch(s -> s.row().id().equals("scatha_pet")));
+	}
+
+	// same stats since 0.28
+	@Test
+	void anEpicScathaNeedsNoLegendary() {
+		assertNull(build(OwnedTest.petsMenu("{type:'SCATHA',tier:'EPIC',level:100}"), MILLION).row("scatha_pet"));
 	}
 
 	// set in 0.30.0-beta.1, b4 only the top book was a row
@@ -361,10 +367,11 @@ class ProgressionListTest {
 		Result r = build(bareDrill(), MILLION);
 		// everything 1M here, so the best one, whatever its rung
 		assertEquals(4, r.row("drill_base").tier());
-		assertEquals(3, r.row("scatha_pet").tier());
-		// made up: a legendary 10x the epic
-		Function<String, ItemPrice> epicFirst = id -> new ItemPrice(null, null, id.startsWith("SCATHA;4") ? 10_000_000.0 : 1_000_000.0);
-		assertEquals("Scatha Pet (Epic)", build(bareDrill(), epicFirst).row("scatha_pet").name());
+		// the epic has all the legendary has
+		assertEquals(2, r.row("scatha_pet").tier());
+		// made up: an epic 10x the rare
+		Function<String, ItemPrice> rareFirst = id -> new ItemPrice(null, null, id.startsWith("SCATHA;3") || id.startsWith("SCATHA;4") ? 10_000_000.0 : 1_000_000.0);
+		assertEquals("Scatha Pet (Rare)", build(bareDrill(), rareFirst).row("scatha_pet").name());
 		// "Lustrous Drill" read as a 2nd drill (nick 12-15), the reforge says its one
 		assertEquals("Lustrous reforge", r.row("drill_lustrous").name());
 		assertEquals("Drill", r.row("drill_lustrous").where());
