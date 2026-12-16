@@ -2708,7 +2708,7 @@ public class ScreenShots implements FabricClientGameTest {
 
 	// 0.32 mining xp: alerts row, a box w/ the four values, the level up title, stats line (seed xp.jsonl)
 	private static void xpShots(ClientGameTestContext context) {
-		// nicks total on 12-10, level 83
+		// nicks total on 12-10, level 86
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withSkills(s.skills().withMiningTotal(622_721_426L))));
 		context.setScreen(() -> new SettingsScreen(null));
 		context.waitTicks(10);
