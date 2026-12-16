@@ -211,8 +211,8 @@ class LearnerTest {
 	@Test
 	void minedShaftsGiveThePace() {
 		List<JournalEntry> entries = new ArrayList<>();
-		// flawed 15% + 1.16 points per looted corpse
-		for (int i = 0; i < 8; i++) entries.add(mined(i * 1_000_000L, i % 4, 0.15 + 0.0116 * (i % 4)));
+		// flawed 15% + 1 point per looted corpse
+		for (int i = 0; i < 8; i++) entries.add(mined(i * 1_000_000L, i % 4, 0.15 + 0.01 * (i % 4)));
 		YourNumbers numbers = learn(List.of(new SessionSummary(1, entries)), Map.of());
 		assertEquals(Source.TRACKED, numbers.num(NumberId.TICKS_4000).source());
 		assertEquals(11, numbers.get(NumberId.TICKS_4000));
@@ -230,33 +230,33 @@ class LearnerTest {
 		assertEquals(1_000, numbers.get(NumberId.GEMS_PER_BLOCK), 1e-6);
 	}
 
-	// 2 old shafts w/o a pet, then 6 w/ one. 2 looted each, flawed 15% + 1.16 x perfection x 2
+	// 2 old shafts w/o a pet, then 6 w/ one. 2 looted each, flawed 15% + perfection x 2
 	@Test
 	void pristinePerCorpseFromThePet() {
 		List<JournalEntry> entries = new ArrayList<>();
-		for (int i = 0; i < 2; i++) entries.add(mined(i * 1_000_000L, 2, 0.15 + 0.0232));
+		for (int i = 0; i < 2; i++) entries.add(mined(i * 1_000_000L, 2, 0.15 + 0.02));
 		double[] perfection = {0.5, 1, 0.9, 1, 0.9, 1};
 		for (int i = 0; i < 6; i++) {
-			entries.add(EntryBuilder.from(mined((i + 2) * 1_000_000L, 2, 0.15 + 0.0232 * perfection[i])).perfection(perfection[i]).build());
+			entries.add(EntryBuilder.from(mined((i + 2) * 1_000_000L, 2, 0.15 + 0.02 * perfection[i])).perfection(perfection[i]).build());
 		}
 		List<SessionSummary> sessions = List.of(new SessionSummary(1, entries));
 		YourNumbers all = learn(sessions, Map.of());
 		YourNumbers.Num perCorpse = all.num(NumberId.PRISTINE_PER_CORPSE);
 		assertEquals(Source.TRACKED, perCorpse.source());
 		// avg, not the middle: the 0.5 shaft counts
-		assertEquals(1.16 * 5.3 / 6, perCorpse.value(), 1e-9);
+		assertEquals(5.3 / 6, perCorpse.value(), 1e-9);
 		assertEquals(6, perCorpse.basis());
 		// each shaft takes off its own
 		assertEquals(0.15, all.get(NumberId.FLAWED), 1e-5);
 		// newest 5 w/ a pet
 		YourNumbers newest = Learner.learn(new Learner.Input(sessions, e -> null, e -> 100_000.0, Map.of(), 0, TextPatterns.defaults(), null, null,
 				entries, 5), DATA);
-		assertEquals(1.16 * 4.8 / 5, newest.get(NumberId.PRISTINE_PER_CORPSE), 1e-9);
+		assertEquals(4.8 / 5, newest.get(NumberId.PRISTINE_PER_CORPSE), 1e-9);
 		assertEquals(5, newest.num(NumberId.PRISTINE_PER_CORPSE).basis());
-		YourNumbers.Num typed = learn(sessions, Map.of("pristine_per_corpse", 1.0)).num(NumberId.PRISTINE_PER_CORPSE);
+		YourNumbers.Num typed = learn(sessions, Map.of("pristine_per_corpse", 0.5)).num(NumberId.PRISTINE_PER_CORPSE);
 		assertEquals(Source.SET, typed.source());
-		assertEquals(1.0, typed.value());
-		assertEquals(1.16 * 5.3 / 6, typed.tracked(), 1e-9);
+		assertEquals(0.5, typed.value());
+		assertEquals(5.3 / 6, typed.tracked(), 1e-9);
 	}
 
 	// codex 12-16: 4 old shafts w/o a pet known, then one mined w/o a golem. corpses never added anything
@@ -277,7 +277,7 @@ class LearnerTest {
 		YourNumbers numbers = learn(List.of(new SessionSummary(1, entries)), Map.of("pristine_per_corpse", 0.0));
 		assertEquals(0.10, numbers.get(NumberId.FLAWED), 1e-5);
 		entries.add(EntryBuilder.from(mined(1_000_000L, 4, 0.10)).perfection(0.0).build());
-		assertEquals(0.10, learn(List.of(new SessionSummary(1, entries)), Map.of("pristine_per_corpse", 1.16)).get(NumberId.FLAWED), 1e-5);
+		assertEquals(0.10, learn(List.of(new SessionSummary(1, entries)), Map.of("pristine_per_corpse", 1.0)).get(NumberId.FLAWED), 1e-5);
 	}
 
 	@Test
@@ -289,9 +289,9 @@ class LearnerTest {
 	// no pet known: a lvl 100 golem the whole shaft, like b4
 	@Test
 	void pristinePerCorpseStartsAtALvl100Golem() {
-		YourNumbers numbers = learn(List.of(new SessionSummary(1, List.of(mined(0, 2, 0.15 + 0.0232)))), Map.of());
+		YourNumbers numbers = learn(List.of(new SessionSummary(1, List.of(mined(0, 2, 0.15 + 0.02)))), Map.of());
 		assertEquals(Source.START, numbers.num(NumberId.PRISTINE_PER_CORPSE).source());
-		assertEquals(1.16, numbers.get(NumberId.PRISTINE_PER_CORPSE), 1e-9);
+		assertEquals(1, numbers.get(NumberId.PRISTINE_PER_CORPSE), 1e-9);
 		assertEquals(0.15, numbers.get(NumberId.FLAWED), 1e-5);
 	}
 
