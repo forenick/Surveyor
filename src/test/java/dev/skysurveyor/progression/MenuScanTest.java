@@ -724,6 +724,19 @@ class MenuScanTest {
 		assertTrue(Gear.fromJson("{\"version\":1}").essence(NOW).isEmpty());
 	}
 
+	// page 2 was never opened again, so its items are forgotten
+	@Test
+	void levelsAsOldAsItsOldestPage() {
+		long later = NOW + Gear.FORGET_MILLIS - 1000;
+		Gear gear = new Gear();
+		OwnedTest.feed(gear, consumables(33998), NOW);
+		OwnedTest.feed(gear, consumables(35246), NOW);
+		OwnedTest.feed(gear, consumables(33998), later);
+		OwnedTest.feed(gear, OwnedTest.screen("Tasks ➜ Essence Shop", "2026-12-15"), later);
+		assertEquals(MenuList.State.READ, MenuList.row(gear, Menu.LEVELS, later).state());
+		assertEquals(MenuList.State.PAGES, MenuList.row(gear, Menu.LEVELS, NOW + Gear.FORGET_MILLIS + 1000).state());
+	}
+
 	// page 1, page 1 mid turn (Next Page gone), page 2
 	private static JsonObject consumables(int t) {
 		return OwnedTest.fixtures().stream().filter(e -> e.has("t") && e.get("t").getAsInt() == t && e.get("title").getAsString().endsWith("Consumables"))

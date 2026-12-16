@@ -270,6 +270,16 @@ class LearnerTest {
 		assertEquals(0.15, numbers.get(NumberId.FLAWED), 1e-5);
 	}
 
+	// no pet widget, 0 typed: the old shafts take off nothing. a known pet goes b4 the typed one
+	@Test
+	void oldShaftsFollowTheTypedPet() {
+		List<JournalEntry> entries = new ArrayList<>(List.of(mined(0, 4, 0.10)));
+		YourNumbers numbers = learn(List.of(new SessionSummary(1, entries)), Map.of("pristine_per_corpse", 0.0));
+		assertEquals(0.10, numbers.get(NumberId.FLAWED), 1e-5);
+		entries.add(EntryBuilder.from(mined(1_000_000L, 4, 0.10)).perfection(0.0).build());
+		assertEquals(0.10, learn(List.of(new SessionSummary(1, entries)), Map.of("pristine_per_corpse", 1.16)).get(NumberId.FLAWED), 1e-5);
+	}
+
 	@Test
 	void basePristineNeverUnderZero() {
 		YourNumbers numbers = learn(List.of(new SessionSummary(1, List.of(mined(0, 4, 0.029)))), Map.of());

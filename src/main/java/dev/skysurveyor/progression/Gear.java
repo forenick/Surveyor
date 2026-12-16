@@ -404,7 +404,9 @@ public final class Gear {
 		// lower than b4 = another profile
 		boolean other = locked > 0 && was.unlocked() >= locked;
 		int has = other ? unlocked : Math.max(was.unlocked(), unlocked);
-		hotm = new Hotm(at, has, locked > 0 ? locked : was.locked() > has ? was.locked() : 0);
+		// scrolled up the lowest locked one is off screen, keep it
+		int known = !other && was.locked() > has ? was.locked() : 0;
+		hotm = new Hotm(at, has, locked > 0 && known > 0 ? Math.min(locked, known) : Math.max(locked, known));
 	}
 
 	// null = the menu never showed it

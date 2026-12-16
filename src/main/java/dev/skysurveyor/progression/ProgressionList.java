@@ -370,7 +370,8 @@ public final class ProgressionList {
 			else list.add(row);
 		}
 		// free = on top
-		list.sort(Comparator.comparingDouble((Row r) -> r.valued().perMillion() != null ? r.valued().perMillion() : r.valued().gain() > 0 ? Double.MAX_VALUE : 0).reversed());
+		list.sort(Comparator.comparingDouble((Row r) -> r.valued().perMillion() != null ? r.valued().perMillion() : r.valued().gain() > 0 ? Double.MAX_VALUE : 0)
+				.thenComparingDouble(r -> r.valued().gain()).reversed());
 		noPrice.sort(Comparator.comparingDouble((Row r) -> r.valued().gain()).reversed());
 		notWorth.sort(Comparator.comparingDouble((Row r) -> r.valued().gain()).reversed());
 		if (list.size() >= 2) list.set(0, same(list.get(0), list.get(1)));
@@ -1144,7 +1145,7 @@ public final class ProgressionList {
 	private static Row same(Row top, Row next) {
 		Double a = top.valued().payback();
 		Double b = next.valued().payback();
-		if (a == null || b == null || b > a * (1 + SAME)) return top;
+		if (a == null || b == null || a <= 0 || b > a * (1 + SAME)) return top;
 		return new Row(top.upgrade(), top.tier(), top.name(), top.where(), top.icon(), top.iconName(), top.rarity(), top.valued(), top.parts(), top.from(), top.changes(),
 				top.why(), next.id(), top.marked(), top.unseen(), top.bundle(), top.key());
 	}

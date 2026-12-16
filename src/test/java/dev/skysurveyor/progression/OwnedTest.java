@@ -591,6 +591,14 @@ class OwnedTest {
 		tiers(gear, 1, 5, 3);
 		assertTrue(gear.hotm(3));
 		assertFalse(gear.hotm(4));
+		// scrolled up from 1 to 5, the top view starts at 6
+		Gear low = new Gear();
+		tiers(low, 1, 5, 3);
+		tiers(low, 6, 10, 3);
+		assertFalse(low.hotm(4));
+		assertFalse(low.hotm(5));
+		tiers(low, 1, 5, 5);
+		assertTrue(low.hotm(5));
 		// never read: nothing saved
 		assertFalse(new Gear().toJson().has("hotm"));
 	}

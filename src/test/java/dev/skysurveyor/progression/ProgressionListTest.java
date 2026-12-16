@@ -429,6 +429,9 @@ class ProgressionListTest {
 			assertTrue(row.valued().parts().stream().allMatch(p -> p.pointPrice() == null));
 			assertTrue(r.list().indexOf(row) < 2, row.name());
 		}
+		// the better free one on top, not "about the same"
+		assertTrue(r.list().get(0).valued().gain() >= r.list().get(1).valued().gain());
+		assertNull(r.list().get(0).sameAs());
 		// the paid levels arent joined to the free ones
 		Result cheap = build(drill("TITANIUM_DRILL_4", null, false, Map.of()), id -> new ItemPrice(null, null, id.equals("SIL_EX") ? 1_000.0 : 1e6));
 		List<String> order = cheap.plan().stream().map(s -> s.row().name()).toList();

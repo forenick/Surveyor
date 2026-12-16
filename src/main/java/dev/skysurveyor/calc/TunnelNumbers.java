@@ -147,7 +147,7 @@ public record TunnelNumbers(Double coldShaft, Double coldTunnel, Double gemsPerB
 		}
 		boolean enough = spawns.size() >= MIN_SPAWNS;
 		return new TunnelNumbers(coldBlocks > 0 ? coldSum / coldBlocks : null, enough && tunnelBlocks > 0 ? tunnelCold / tunnelBlocks : null,
-				gemsPerBlock(all, byState, in.state(), mined.isEmpty() ? null : Stats.median(Learner.bases(mined, data)), data), enough && minedMillis > 0 ? (double) boostMillis / minedMillis : null,
+				gemsPerBlock(all, byState, in.state(), mined.isEmpty() ? null : Stats.median(Learner.bases(mined, in.typed(), data)), data), enough && minedMillis > 0 ? (double) boostMillis / minedMillis : null,
 				enough ? ability : null, shafts, spawns.size(), (int) Math.min(Integer.MAX_VALUE, tunnelBlocks), Collections.unmodifiableMap(coldRes),
 				Collections.unmodifiableList(mix));
 	}

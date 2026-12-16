@@ -305,7 +305,9 @@ public final class GearText {
 		int page = consumablesPage(patterns, slots.stream().map(Slot::name).toList());
 		if (page == 0) return;
 		if (gear.page(Gear.CONSUMABLES, page, 2, List.of(), now)) changed.add(Gear.CONSUMABLES + "." + page);
-		if (gear.whole(Gear.CONSUMABLES, now) && gear.page(Gear.LEVELS, Gear.LEVELS_CONSUMED, 2, List.of(), now)) {
+		// as old as the older page
+		long whole = gear.wholeAt(Gear.CONSUMABLES, now);
+		if (whole > 0 && gear.page(Gear.LEVELS, Gear.LEVELS_CONSUMED, 2, List.of(), whole)) {
 			changed.add(Gear.LEVELS + "." + Gear.LEVELS_CONSUMED);
 		}
 	}

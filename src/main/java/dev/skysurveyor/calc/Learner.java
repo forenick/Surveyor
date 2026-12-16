@@ -223,9 +223,7 @@ public final class Learner {
 			else out.put(id, resolve(id, tracked.get(id), in.typed(), data.start(id.key())));
 		}
 		Speed speed = ticks(mined, everMined, in.patchStart(), in.typed(), data, out);
-		// older shafts: the pet u turned out to use
-		Tracked perCorpse = tracked.get(NumberId.PRISTINE_PER_CORPSE);
-		flawed(mined, in.typed(), data, perCorpse == null ? data.sharePerCorpse() : perCorpse.value(), out);
+		flawed(mined, in.typed(), data, unknownPet(tracked.get(NumberId.PRISTINE_PER_CORPSE), in.typed(), data), out);
 		out.put(NumberId.CAMPFIRE, new Num(ColdModel.campfireSeconds(out.get(NumberId.FREEZE).value(), 1), Source.CALCULATED, null, 0, null));
 		mixes.forEach((id, mix) -> out.put(id, out.get(id).withDetail(mix)));
 		if (prior != null) out.put(NumberId.FREEZE, out.get(NumberId.FREEZE).withDetail(new Cold(prior)));
@@ -802,9 +800,14 @@ public final class Learner {
 		}).toList();
 	}
 
-	static List<Double> bases(List<JournalEntry> mined, GameData data) {
-		Tracked perCorpse = perCorpse(mined, 0, data);
-		return bases(mined, data, perCorpse == null ? data.sharePerCorpse() : perCorpse.value());
+	static List<Double> bases(List<JournalEntry> mined, Map<String, Double> typed, GameData data) {
+		return bases(mined, data, unknownPet(perCorpse(mined, 0, data), typed, data));
+	}
+
+	// older shafts: the pet u turned out to use, else what u typed. tracked first, a typed golem is a what if
+	private static double unknownPet(Tracked perCorpse, Map<String, Double> typed, GameData data) {
+		if (perCorpse != null) return perCorpse.value();
+		return resolve(NumberId.PRISTINE_PER_CORPSE, null, typed, data.sharePerCorpse()).value();
 	}
 
 	private static void flawed(List<JournalEntry> mined, Map<String, Double> typed, GameData data, double unknown, Map<NumberId, Num> out) {
