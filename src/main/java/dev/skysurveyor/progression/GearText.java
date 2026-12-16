@@ -31,7 +31,7 @@ public final class GearText {
 	public static final String TREES = "trees";
 	// asked in this order
 	private static final List<String> MENUS = List.of("gear.loadouts_screen", "gear.attributes_screen", "gear.xp_essence_screen",
-			"gear.xp_consumables_screen", "gear.equipment_screen", "gear.pets_screen", "gear.bag_screen", "gear.bag_search", "gear.hotm_screen");
+			"gear.xp_consumables_screen", "gear.equipment_screen", "gear.pets_screen", "gear.bag_screen", "gear.hotm_screen");
 	// Stats & Equipment, the held item
 	private static final int HELD = 2;
 
@@ -97,24 +97,24 @@ public final class GearText {
 				}
 			}
 			case "gear.pets_screen" -> {
+				int page = page(m, "page", slots);
+				// the pet sitters, or a search
+				if (page == 0) break;
 				List<Gear.Item> items = new ArrayList<>();
 				for (Slot s : slots) {
 					Gear.Item i = item(s);
 					if (i != null && i.data().has("petInfo")) items.add(i);
 				}
-				int page = Integer.parseInt(m.group("page"));
-				if (gear.page(Gear.PETS, page, Integer.parseInt(m.group("of")), items, now)) changed.add(Gear.PETS + "." + page);
+				if (gear.page(Gear.PETS, page, page(m, "of", slots), items, now)) changed.add(Gear.PETS + "." + page);
 			}
-			case "gear.bag_screen", "gear.bag_search" -> {
+			case "gear.bag_screen" -> {
 				List<Gear.Item> items = new ArrayList<>();
 				for (Slot s : slots) {
 					Gear.Item i = item(s);
 					if (i != null) items.add(i);
 				}
-				boolean search = menu.equals("gear.bag_search");
-				int page = search ? 0 : Integer.parseInt(m.group("page"));
-				int of = search ? 0 : Integer.parseInt(m.group("of"));
-				if (gear.page(Gear.ACCESSORIES, page, of, items, now)) changed.add(Gear.ACCESSORIES + "." + page);
+				int page = page(m, "page", slots);
+				if (gear.page(Gear.ACCESSORIES, page, page(m, "of", slots), items, now)) changed.add(Gear.ACCESSORIES + "." + page);
 			}
 			case "gear.hotm_screen" -> hotm(gear, slots, place, now, changed);
 			default -> throw new IllegalStateException(menu);
@@ -122,7 +122,14 @@ public final class GearText {
 		return changed;
 	}
 
-	private boolean closes(List<Slot> slots) {
+	// "page" or "of". none in the title: 1 = all on one page, 0 = a search or not urs
+	private int page(Matcher title, String group, List<Slot> slots) {
+		if (title.group(group) != null) return Integer.parseInt(title.group(group));
+		return slots.stream().anyMatch(s -> s.lore().stream().anyMatch(l -> patterns.matches("gear.search_off", TextPatterns.clean(l).strip()))) ? 1 : 0;
+	}
+
+	// contents in
+	boolean closes(List<Slot> slots) {
 		return slots.stream().anyMatch(s -> patterns.matches("gear.close", TextPatterns.clean(s.name())));
 	}
 

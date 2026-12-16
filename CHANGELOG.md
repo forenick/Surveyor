@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.82
+- Fixed Progression not reading your pets or Accessory Bag when they fit on one page.
+- Fixed Progression missing pages you turn or close fast.
+
 ### 0.30.0-alpha.80
 - Fixed crystal shafts showing too low in the calculator after you left a few just before the cold.
 - Fixed the key corpse line counting Pristine on a shaft you skip.

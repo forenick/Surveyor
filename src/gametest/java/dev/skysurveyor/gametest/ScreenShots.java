@@ -637,6 +637,25 @@ public class ScreenShots implements FabricClientGameTest {
 			context.takeScreenshot("progression-menu-levels-scale2");
 			context.setScreen(() -> null);
 			context.waitTicks(20);
+			// all pets on one page
+			context.runOnClient(mc -> MenuGuideOverlay.started(Menu.PETS));
+			context.setScreen(() -> fakeMenu("Pets"));
+			context.waitTicks(10);
+			parkCursor(context);
+			context.takeScreenshot("progression-menu-one-page-scale2");
+			context.setScreen(() -> null);
+			context.waitTicks(20);
+			// pages turned fast are all read. attributes: no items on a page, the seed stays as it is
+			int reads = context.computeOnClient(mc -> Surveyor.PROGRESSION.gear().reads());
+			for (int page = 9; page <= 12; page++) {
+				String title = "(" + page + "/12) Attribute Menu";
+				context.setScreen(() -> fakeMenu(title));
+				context.waitTicks(2);
+			}
+			context.setScreen(() -> null);
+			int read = context.computeOnClient(mc -> Surveyor.PROGRESSION.gear().reads()) - reads;
+			if (read < 4) throw new AssertionError("only " + read + " of 4 fast pages read");
+			context.waitTicks(5);
 		}
 	}
 
@@ -670,6 +689,9 @@ public class ScreenShots implements FabricClientGameTest {
 		ItemStack next = new ItemStack(Items.ARROW);
 		next.set(DataComponents.CUSTOM_NAME, Component.literal("§aNext Page"));
 		box.setItem(53, next);
+		ItemStack close = new ItemStack(Items.BARRIER);
+		close.set(DataComponents.CUSTOM_NAME, Component.literal("§cClose"));
+		box.setItem(49, close);
 		return new net.minecraft.client.gui.screens.inventory.ContainerScreen(net.minecraft.world.inventory.ChestMenu.sixRows(1, mc.player.getInventory(), box),
 				mc.player.getInventory(), Component.literal(title));
 	}

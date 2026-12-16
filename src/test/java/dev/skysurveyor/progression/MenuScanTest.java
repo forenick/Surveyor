@@ -373,6 +373,25 @@ class MenuScanTest {
 		return out;
 	}
 
+	// all pets on one page: done at once, back to the tab on close
+	@Test
+	void guideOnePage() {
+		MenuGuide guide = new MenuGuide(PATTERNS);
+		guide.start(Menu.PETS, NOW);
+		assertEquals(MenuGuide.Step.NONE, guide.tick("§rPets", true, NOW + 300));
+		MenuGuide.View view = guide.view("§rPets");
+		assertEquals(List.of(), view.pages());
+		assertTrue(view.done());
+		assertFalse(view.outline());
+		guide.tick(null, false, NOW + 1000);
+		assertEquals(MenuGuide.Step.BACK, guide.tick(null, false, NOW + 1300));
+		// a search on a bag w/ pages isnt a page
+		guide.start(Menu.ACCESSORIES, NOW);
+		guide.tick("§r(1/6) Accessory Bag", true, NOW + 300);
+		guide.tick("§rAccessory Bag", true, NOW + 600);
+		assertNull(guide.menu());
+	}
+
 	@Test
 	void guideNoPanelOnOtherMenus() {
 		MenuGuide guide = new MenuGuide(PATTERNS);
