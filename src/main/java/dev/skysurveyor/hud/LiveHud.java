@@ -34,7 +34,9 @@ import org.slf4j.LoggerFactory;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.ability.AbilityTimer;
+import dev.skysurveyor.calc.GameData;
 import dev.skysurveyor.calc.GuideText;
+import dev.skysurveyor.calc.NumberId;
 import dev.skysurveyor.calc.ShaftModel;
 import dev.skysurveyor.calc.Verdict;
 import dev.skysurveyor.calc.YourNumbers;
@@ -386,9 +388,10 @@ public final class LiveHud {
 		Surveyor.GUIDE.refresh();
 		ShaftModel.Guide guide = shaft == null || shaft.id() == null ? null : Surveyor.GUIDE.cachedGuide();
 		YourNumbers numbers = guide == null ? null : Surveyor.GUIDE.cachedNumbers();
-		// coins in the shaft u are in, the last one outside
-		Double band = shaft == null ? null : Verdict.band(guide, numbers, shaft.id(), shaft.corpses());
-		if (band != null) closeCall = band;
+		// typed coins always, a share only w/ the shafts coins known. outside = the last shafts
+		double yellow = Surveyor.SETTINGS.get().calculator().typedOr(NumberId.CLOSE_CALL, GameData.defaults().start(NumberId.CLOSE_CALL.key()));
+		if (!NumberId.isShare(yellow)) closeCall = yellow;
+		else if (shaft != null) closeCall = Verdict.band(guide, numbers, shaft.id(), shaft.corpses());
 		notes.get(WidgetNote.EFFECTS).update(now, effectsMissing.getAsBoolean());
 		notes.get(WidgetNote.ABILITY).update(now, abilityMissing.getAsBoolean());
 		long breakAfter = Surveyor.SETTINGS.get().journal().tracking().breakMillis();

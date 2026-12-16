@@ -307,6 +307,17 @@ class ReportTest {
 		assertTrue(lines.get(2).startsWith("Efficiency") && !lines.get(2).contains("far off"), lines.get(2));
 	}
 
+	@Test
+	void referenceDoesntCompareCoinsToAShare() {
+		JsonObject shown = new JsonObject();
+		JsonObject numbers = new JsonObject();
+		numbers.add("CLOSE_CALL", num(500_000, "SET", 0));
+		shown.add("numbers", numbers);
+		GuideRun.Setup setup = new GuideRun.Setup(Map.of(), KeyLoot.WIKI, StatsRange.LAST_5_SESSIONS, 5, null, null, 0, 0);
+		String line = ReportReference.lines(shown, setup).getFirst();
+		assertTrue(line.contains("500.0k") && line.contains("start 5% ") && !line.contains("far off") && line.indexOf('%') == line.lastIndexOf('%'), line);
+	}
+
 	// golem out 98.8% of mining: 0.99 against the start of 1 (golem-pristine slice 3)
 	@Test
 	void referenceHasPristinePerCorpse() {

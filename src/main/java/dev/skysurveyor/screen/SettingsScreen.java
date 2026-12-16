@@ -1304,9 +1304,11 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 					homeFields.add(field);
 					tips.put(field, split("§f" + setting.name() + "\n§8Default: " + number.defaultText()));
 					control.child(field);
-					LabelComponent unit = label("§f" + number.unit());
-					unit.margins(Insets.left(1));
-					control.child(unit);
+					if (!number.unit().isEmpty()) {
+						LabelComponent unit = label("§f" + number.unit());
+						unit.margins(Insets.left(1));
+						control.child(unit);
+					}
 				}
 				case Setting.Toggle t -> {
 					if (t.beside() != null) {
@@ -1628,7 +1630,10 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		}
 
 		private void flushSide() {
-			if (!sidePending || sideField == null || !(setting instanceof Setting.Toggle t) || t.beside() == null) return;
+			if (sideField == null || !(setting instanceof Setting.Toggle t) || t.beside() == null) return;
+			// closed b4 the next poll
+			if (!sidePending && sideField.getValue().equals(sideLast)) return;
+			sideLast = sideField.getValue();
 			sidePending = false;
 			Setting.Number number = t.beside();
 			Double value = number.parse(sideField.getValue());
@@ -1638,7 +1643,9 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		void flush() {
 			flushColor();
 			flushSide();
-			if (!pending || field == null || !(setting instanceof Setting.Number number)) return;
+			if (field == null || !(setting instanceof Setting.Number number)) return;
+			if (!pending && field.getValue().equals(lastText)) return;
+			lastText = field.getValue();
 			pending = false;
 			Double value = number.parse(field.getValue());
 			if (value == null || !apply(s -> number.set().apply(s, value))) refresh();

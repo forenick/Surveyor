@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.97
+- Fixed a setting you typed right before closing the screen not saving.
+
 ### 0.30.0-alpha.96
 - A shaft shows yellow up to 5% of its coins over leaving, was 500k. Takes coins too, like 500k.
 - Hover a Calculator cell to see each layout of that gem.

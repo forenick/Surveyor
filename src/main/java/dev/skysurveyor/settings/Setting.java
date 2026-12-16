@@ -182,7 +182,10 @@ public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.
 
 		// whats in the box. a share as "5%", coins in full so a click cant round them
 		public String show(double value) {
-			return reads != null && value <= 1 ? format(BigDecimal.valueOf(value).movePointRight(2).doubleValue()) + "%" : format(value);
+			if (reads == null) return format(value);
+			if (NumberId.isShare(value)) return format(BigDecimal.valueOf(value).movePointRight(2).doubleValue()) + "%";
+			// a bare 50 reads as 50%
+			return value < 100 ? format(BigDecimal.valueOf(value).movePointLeft(3).doubleValue()) + "k" : format(value);
 		}
 
 		// under a box it couldnt read

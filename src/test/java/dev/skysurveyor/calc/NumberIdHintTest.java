@@ -35,6 +35,9 @@ class NumberIdHintTest {
 		assertEquals(500_000.0, NumberId.CLOSE_CALL.parse("500k"));
 		assertEquals(750_000.0, NumberId.CLOSE_CALL.parse("750,000"));
 		assertNull(NumberId.CLOSE_CALL.parse("150%"));
+		assertNull(NumberId.CLOSE_CALL.parse("100%"));
+		assertEquals(50.0, NumberId.CLOSE_CALL.parse("0.05k"));
+		assertNull(NumberId.CLOSE_CALL.parse("0.0001k"));
 		assertEquals("5%", NumberId.CLOSE_CALL.format(0.05));
 		assertEquals("7.5%", NumberId.CLOSE_CALL.format(0.075));
 		assertEquals("500.0k", NumberId.CLOSE_CALL.format(500_000));

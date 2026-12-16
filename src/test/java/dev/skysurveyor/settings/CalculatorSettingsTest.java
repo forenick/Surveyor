@@ -196,7 +196,7 @@ class CalculatorSettingsTest {
 		Setting.Number box = (Setting.Number) SettingsList.CATEGORIES.stream().flatMap(c -> c.sections().stream()).flatMap(x -> x.settings().stream())
 				.filter(x -> x.name().equals("Yellow up to")).findFirst().orElseThrow();
 		assertEquals("5%", box.defaultText());
-		for (double coins : new double[] {500_000, 1_234_567}) {
+		for (double coins : new double[] {1, 50, 99.5, 100, 500_000, 1_234_567}) {
 			CalculatorSettings old = CalculatorSettings.DEFAULTS.withTyped("close_call", coins);
 			assertEquals(coins, old.typedOr(NumberId.CLOSE_CALL, 0.05));
 			assertEquals(coins, box.parse(box.show(coins)), "the box cant round it");

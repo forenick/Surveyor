@@ -196,7 +196,7 @@ public enum NumberId {
 			case FACTOR -> trimmed("%.3f", value);
 			case POINTS -> trimmed("%.2f", value);
 			case LEVEL -> Long.toString(Math.round(value));
-			case BAND -> value <= 1 ? trimmed("%.1f", value * 100) + "%" : Coins.format(value);
+			case BAND -> isShare(value) ? trimmed("%.1f", value * 100) + "%" : Coins.format(value);
 		};
 	}
 
@@ -319,12 +319,18 @@ public enum NumberId {
 		}
 	}
 
-	// "5%" or 5 = share, "500k" or 500000 = coins
+	// CLOSE_CALL in config.json: under 1 = share of the coins, from 1 = coins (all of them till 0.30.0-beta.3)
+	public static boolean isShare(double band) {
+		return band < 1;
+	}
+
+	// "5%" or 5 = share, "500k", "0.05k" or 500000 = coins
 	private static Double parseBand(String t) {
 		boolean percent = t.endsWith("%");
 		double value = percent ? plain(t.substring(0, t.length() - 1)) : parseCoins(t);
-		if (value <= 100) return value / 100;
-		return percent ? null : value;
+		boolean coins = !percent && (value >= 100 || t.matches(".*[kmb]"));
+		if (coins) return value == 0 || !isShare(value) ? value : null;
+		return isShare(value / 100) ? value / 100 : null;
 	}
 
 	private static Double parseCoins(String t) {

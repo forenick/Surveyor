@@ -123,7 +123,7 @@ start.extra_corpse = 0.25
 start.lapis_share = 0.5
 # even odds, 1 in 17. only while no spawn gem is known, else the last block rule (32%)
 start.spawn_gem = 0.0588
-# display choice, share of the shafts coins (over 1 = coins). 500k till 0.30.0-beta.3, review-calc-astra.md
+# display choice, share of the shafts coins (from 1 = coins). 500k till 0.30.0-beta.3, review-calc-astra.md
 start.close_call = 0.05
 # display choice, a key is a smaller sum than a shaft. ~10% of a key corpse (research/16: 2.99M loot)
 start.key_close_call = 300000

@@ -37,7 +37,9 @@ public final class ReportReference {
 			if (!num.has("value")) continue;
 			double value = num.get("value").getAsDouble();
 			double start = starts.get(id);
-			Double off = start == 0 ? null : value / start - 1;
+			// 500k against 5% says nothing
+			boolean units = id == NumberId.CLOSE_CALL && NumberId.isShare(value) != NumberId.isShare(start);
+			Double off = start == 0 || units ? null : value / start - 1;
 			int basis = num.has("basis") ? num.get("basis").getAsInt() : 0;
 			String from = YourNumbers.Source.valueOf(source).mark().label() + (basis > 0 && source.equals(YourNumbers.Source.TRACKED.name()) ? ", " + basis + " " + num.get("unit").getAsString() : "");
 			rows.add(new Row(id, value, start, off, from));

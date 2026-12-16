@@ -305,7 +305,7 @@ public final class ShaftModel {
 	}
 
 	private static double band(double yellowUpTo, double coins) {
-		return yellowUpTo <= 1 ? yellowUpTo * coins : yellowUpTo;
+		return NumberId.isShare(yellowUpTo) ? yellowUpTo * coins : yellowUpTo;
 	}
 
 	// nonstop blocks a second, boost + rest. lost ticks cancel out (your-numbers-design 4.1)

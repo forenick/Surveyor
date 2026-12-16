@@ -30,7 +30,7 @@ public final class GuideText {
 
 	// "5% of its coins" or "500.0k"
 	public static String yellowUpTo(ShaftModel.Guide guide) {
-		return NumberId.CLOSE_CALL.format(guide.yellowUpTo()) + (guide.yellowUpTo() <= 1 ? " of its coins" : "");
+		return NumberId.CLOSE_CALL.format(guide.yellowUpTo()) + (NumberId.isShare(guide.yellowUpTo()) ? " of its coins" : "");
 	}
 
 	public static String colour(double gain, double band) {
