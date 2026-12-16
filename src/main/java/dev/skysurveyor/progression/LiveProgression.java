@@ -61,6 +61,8 @@ public final class LiveProgression {
 	// per the last "You equipped" line this game, null = unknown
 	private String loadout;
 	private int tick;
+	// the menu on screen, once read w/ its contents in. null = not yet
+	private AbstractContainerScreen<?> read;
 	// goes up when gear or a mark changes, the tab rebuilds on it
 	private int changes;
 
@@ -181,8 +183,7 @@ public final class LiveProgression {
 		tick++;
 		if (gear == null) return;
 		long now = System.currentTimeMillis();
-		// contents come a few ticks after it opens
-		if (tick % 10 == 0) screen(client, now);
+		screen(client, now);
 		// a hypixel lobby has items too, ur drills arent gone then
 		if (tick % INVENTORY_TICKS == 0 && onSkyblock.getAsBoolean()) inventory(client, now);
 		if (dirty || timesMoved && now - savedAt >= SAVE_EVERY_MILLIS) save(now);
@@ -192,8 +193,13 @@ public final class LiveProgression {
 	private void screen(Minecraft client, long now) {
 		if (!(client.gui.screen() instanceof AbstractContainerScreen<?> shown) || shown instanceof InventoryScreen
 				|| shown instanceof CreativeModeInventoryScreen) {
+			read = null;
 			return;
 		}
+		// each tick till its contents are in, a page can be gone in under 10. then every 10
+		if (shown == read && tick % 10 != 0) return;
+		// a click lifts the item off its slot till the server answers, it isnt gone
+		if (!shown.getMenu().getCarried().isEmpty()) return;
 		String title = TextUtil.toLegacy(shown.getTitle());
 		if (text.menu(title) == null) return;
 		List<GearText.Slot> slots = new ArrayList<>();
@@ -201,6 +207,7 @@ public final class LiveProgression {
 			if (s.container instanceof Inventory || s.getItem().isEmpty()) continue;
 			slots.add(slot(s.index, s.getItem(), true));
 		}
+		if (text.closes(slots)) read = shown;
 		int reads = gear.reads();
 		changed(text.screen(gear, title, slots, place.get(), loadout, now));
 		// a read w/o a change still moves its time, for the Menus fold

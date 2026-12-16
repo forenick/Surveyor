@@ -1,0 +1,2 @@
+- Fixed Progression not reading your pets or Accessory Bag when they fit on one page.
+- Fixed Progression missing pages you turn or close fast.

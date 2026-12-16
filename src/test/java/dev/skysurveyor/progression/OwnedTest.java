@@ -33,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 // owned gear on nicks real items. fixtures: progression/gear-screens.jsonl, screens + held drill + tab lines
-// copied from his game logs (file in _from), lore kept on the hotm screen only, skin profiles out
+// copied from his game logs (file in _from), lore kept on the hotm screen + Search signs only, skin profiles out
 class OwnedTest {
 	private static final Upgrades UPGRADES = Upgrades.defaults();
 	private static final GearText TEXT = new GearText(TextPatterns.defaults(), UPGRADES);
@@ -454,10 +454,39 @@ class OwnedTest {
 		Gear.Item scatha = gear.pageItems(Gear.PETS, NOW).stream().filter(i -> i.name().endsWith("Scatha")).findFirst().orElseThrow();
 		assertEquals(100, scatha.data().getAsJsonObject("petInfo").get("level").getAsInt());
 		assertFalse(gear.whole(Gear.PETS, NOW));
-		// plain "Pets" is another menu (lvl 1 pets), not urs
+		// the pet sitters menu is plain "Pets" too (lvl 1 pets), not urs
 		Gear other = new Gear();
 		assertEquals(List.of(), feed(other, screen("Pets", "2026-11-22"), NOW));
 		assertTrue(other.pageItems(Gear.PETS, NOW).isEmpty());
+	}
+
+	// all pets on one page: no page in the title (a players log, 12-16)
+	@Test
+	void petsOnOnePage() {
+		Gear gear = new Gear();
+		assertEquals(List.of("pets.1"), feed(gear, screen("Pets", "2026-12-16"), NOW));
+		assertTrue(gear.whole(Gear.PETS, NOW));
+		assertEquals(21, gear.pageItems(Gear.PETS, NOW).size());
+		assertEquals(MenuList.State.READ, MenuList.row(gear, Menu.PETS, NOW).state());
+		has(gear, "scatha_pet", Place.SHAFT, 3);
+		assertEquals(State.NONE, answer(gear, "mammoth_pet", Place.SHAFT).state());
+		// made up: the same menu w/ a search on
+		JsonObject search = screen("Pets", "2026-12-16");
+		sign(search).add("lore", sign(screen("Accessory Bag", "2026-11-22")).get("lore"));
+		assertEquals(List.of(), feed(new Gear(), search, NOW));
+		// made up: a bag w/ one page, none in a log
+		JsonObject bag = screen("Accessory Bag", "2026-11-22");
+		sign(bag).add("lore", sign(screen("Pets", "2026-12-16")).get("lore"));
+		Gear small = new Gear();
+		assertEquals(List.of("accessories.1"), feed(small, bag, NOW));
+		assertTrue(small.whole(Gear.ACCESSORIES, NOW));
+	}
+
+	private static JsonObject sign(JsonObject screen) {
+		for (var s : screen.getAsJsonArray("slots")) {
+			if (s.getAsJsonObject().get("slot").getAsInt() == 50) return s.getAsJsonObject();
+		}
+		throw new IllegalArgumentException("no search sign");
 	}
 
 	// all 6 bag pages, log 11-22. glossy, haste, titanium relic, relic of power w/ perfect gems

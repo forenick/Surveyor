@@ -100,8 +100,11 @@ public final class MenuGuide {
 			if (names.stream().anyMatch(n -> is("gear.hotm_bottom", n))) pages.add(1);
 			if (names.stream().anyMatch(n -> is("gear.hotm_top", n))) pages.add(2);
 		} else if (menu.paged) {
-			int page = Integer.parseInt(m.group("page"));
-			int all = Integer.parseInt(m.group("of"));
+			// no page in the title = all on one, or a search after the pages
+			boolean one = m.group("page") == null;
+			if (one && of > 1) return false;
+			int page = one ? 1 : Integer.parseInt(m.group("page"));
+			int all = one ? 1 : Integer.parseInt(m.group("of"));
 			// the bag grew or shrank, start over
 			if (all != of) pages.clear();
 			of = all;
@@ -117,7 +120,7 @@ public final class MenuGuide {
 	public View view(String container) {
 		if (menu == null || container == null || patterns.match(menu.title, TextPatterns.clean(container).strip()) == null) return null;
 		List<Page> lines = new ArrayList<>();
-		if (steps()) {
+		if (steps() && of > 1) {
 			for (int i = 1; i <= of; i++) lines.add(new Page(i, pages.contains(i)));
 		}
 		boolean done = of > 0 && pages.size() >= of;
