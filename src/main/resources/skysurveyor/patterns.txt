@@ -242,6 +242,7 @@ gear.loadout_line           ^(?<slot>Helmet|Chestplate|Leggings|Boots|Necklace|C
 gear.loadout_equipped       ^You equipped (?<name>.+)!$
 # the arrow, slot 53 (pets, bag, hunting box) or 44 (loadouts)
 gear.next_page              ^Next Page$
+gear.previous_page          ^Previous Page$
 # hotm scrolls, 2 views (tiers 5 to 1 w/ Scroll Up at 8, 10 to 6 w/ Scroll Down at 53, log 2026-12-14_10-09-31)
 # the arrows only say which one to outline
 gear.scroll_up              ^Scroll Up$

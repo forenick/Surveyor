@@ -26,6 +26,8 @@ public final class Gear {
 	public static final String LEVELS = "levels";
 	public static final int LEVELS_ESSENCE = 1;
 	public static final int LEVELS_CONSUMED = 2;
+	// the 2 pages of Tasks ➜ Consumables, LEVELS_CONSUMED once both were on screen
+	public static final String CONSUMABLES = "consumables";
 	// a drill in ur inventory or storage: "drill.<where>.<uuid>", where = inventory or the storage page title
 	public static final String DRILL = "drill";
 	// same for a wisp or lantern, "deployable.<where>.<uuid>". stays in ur inventory when placed (log 12-10_16-12: one uuid, placed 8x)

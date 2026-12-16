@@ -675,7 +675,12 @@ class MenuScanTest {
 		assertEquals(0, essence.get("Prehistorian").level());
 		// one step of two
 		assertEquals(MenuList.State.PAGES, MenuList.row(gear, Menu.LEVELS, NOW).state());
-		OwnedTest.feed(gear, OwnedTest.screen("Tasks ➜ Consumables", "2026-12-15"), NOW);
+		OwnedTest.feed(gear, consumables(33998), NOW);
+		// 1 of its 2 pages, also while it turns
+		assertEquals(MenuList.State.PAGES, MenuList.row(gear, Menu.LEVELS, NOW).state());
+		OwnedTest.feed(gear, consumables(34994), NOW);
+		assertEquals(MenuList.State.PAGES, MenuList.row(gear, Menu.LEVELS, NOW).state());
+		OwnedTest.feed(gear, consumables(35246), NOW);
 		// xp / xp each: peppers 50 / 10, grahams 10 / 2, venom 8 / 2
 		Map<String, Gear.Attribute> eaten = gear.consumed(NOW);
 		assertEquals(5, eaten.get("REAPER_PEPPER").level());
@@ -707,13 +712,22 @@ class MenuScanTest {
 	void levelsSavedAndLoaded() {
 		Gear gear = new Gear();
 		OwnedTest.feed(gear, OwnedTest.screen("Tasks ➜ Essence Shop", "2026-12-15"), NOW);
-		OwnedTest.feed(gear, OwnedTest.screen("Tasks ➜ Consumables", "2026-12-15"), NOW);
+		OwnedTest.feed(gear, consumables(33998), NOW);
+		// page 2 after a restart
+		gear = Gear.fromJson(gear.toJson().toString());
+		OwnedTest.feed(gear, consumables(35246), NOW);
 		Gear back = Gear.fromJson(gear.toJson().toString());
 		assertEquals(gear.essence(NOW), back.essence(NOW));
 		assertEquals(gear.consumed(NOW), back.consumed(NOW));
 		assertEquals(MenuList.State.READ, MenuList.row(back, Menu.LEVELS, NOW).state());
 		// a file from before has neither key
 		assertTrue(Gear.fromJson("{\"version\":1}").essence(NOW).isEmpty());
+	}
+
+	// page 1, page 1 mid turn (Next Page gone), page 2
+	private static JsonObject consumables(int t) {
+		return OwnedTest.fixtures().stream().filter(e -> e.has("t") && e.get("t").getAsInt() == t && e.get("title").getAsString().endsWith("Consumables"))
+				.findFirst().orElseThrow();
 	}
 
 	@Test
@@ -723,7 +737,6 @@ class MenuScanTest {
 		JsonObject home = OwnedTest.screen("SkyBlock Leveling", "2026-12-15");
 		JsonObject ways = OwnedTest.screen("Ways to Level Up", "2026-12-15");
 		JsonObject shops = OwnedTest.screen("Tasks ➜ Essence Shop", "2026-12-15");
-		JsonObject eaten = OwnedTest.screen("Tasks ➜ Consumables", "2026-12-15");
 		guide.tick("§rSkyBlock Leveling", names(home), true, NOW + 300);
 		MenuGuide.View view = guide.view("§rSkyBlock Leveling");
 		assertEquals("SkyBlock Leveling", view.name());
@@ -739,7 +752,13 @@ class MenuScanTest {
 		assertTrue(guide.outline("§rTasks ➜ Essence Shop", "§aGo Back"));
 		guide.tick("§rWays to Level Up", names(ways), true, NOW + 1200);
 		assertTrue(guide.outline("§rWays to Level Up", "§aConsumables Tasks"));
-		guide.tick("§rTasks ➜ Consumables", names(eaten), true, NOW + 1500);
+		guide.tick("§rTasks ➜ Consumables", names(consumables(33998)), true, NOW + 1400);
+		assertFalse(guide.view("§rTasks ➜ Consumables").done());
+		assertTrue(guide.outline("§rTasks ➜ Consumables", "§aNext Page"));
+		assertFalse(guide.outline("§rTasks ➜ Consumables", "§aGo Back"));
+		guide.tick("§rTasks ➜ Consumables", names(consumables(34994)), true, NOW + 1450);
+		assertFalse(guide.view("§rTasks ➜ Consumables").done());
+		guide.tick("§rTasks ➜ Consumables", names(consumables(35246)), true, NOW + 1500);
 		view = guide.view("§rTasks ➜ Consumables");
 		assertTrue(view.done());
 		assertFalse(view.outline());

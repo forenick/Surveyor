@@ -48,6 +48,8 @@ public final class MenuGuide {
 	// pages w/ their items in, pages counts the title alone
 	private final Set<Integer> loaded = new TreeSet<>();
 	private long deadSince = -1;
+	// pages of Tasks ➜ Consumables
+	private final Set<Integer> consumables = new TreeSet<>();
 	// this game only: every page was on screen, and clicked but not up yet w/ when
 	private final Set<Menu> whole = EnumSet.noneOf(Menu.class);
 	private final Map<Menu, Long> waiting = new EnumMap<>(Menu.class);
@@ -64,6 +66,7 @@ public final class MenuGuide {
 		of = 0;
 		pages.clear();
 		loaded.clear();
+		consumables.clear();
 		deadSince = -1;
 		waiting.put(m, now);
 	}
@@ -137,7 +140,11 @@ public final class MenuGuide {
 			if (names.stream().noneMatch(n -> is("gear.close", n))) return true;
 			String t = TextPatterns.clean(title).strip();
 			if (patterns.matches("gear.xp_essence_screen", t)) pages.add(Gear.LEVELS_ESSENCE);
-			if (patterns.matches("gear.xp_consumables_screen", t)) pages.add(Gear.LEVELS_CONSUMED);
+			if (patterns.matches("gear.xp_consumables_screen", t)) {
+				int page = GearText.consumablesPage(patterns, names);
+				if (page > 0) consumables.add(page);
+				if (consumables.size() == 2) pages.add(Gear.LEVELS_CONSUMED);
+			}
 		} else if (scrolls()) {
 			of = 2;
 			// contents not in yet, cant tell the end
@@ -192,6 +199,9 @@ public final class MenuGuide {
 		String title = TextPatterns.clean(container).strip();
 		if (patterns.matches("gear.levels_home", title)) return is("gear.levels_ways", itemName);
 		if (patterns.matches("gear.levels_ways", title)) return is(essence ? "gear.levels_consumables" : "gear.levels_essence", itemName);
+		if (patterns.matches("gear.xp_consumables_screen", title) && !pages.contains(Gear.LEVELS_CONSUMED)) {
+			return is(consumables.contains(2) ? "gear.previous_page" : "gear.next_page", itemName);
+		}
 		return is("gear.go_back", itemName);
 	}
 

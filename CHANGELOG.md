@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.92
+- Fixed SkyBlock Leveling counting as read on Progression after one of its two Consumables pages.
+
 ### 0.30.0-alpha.90
 - The menu buttons on Progression show without Bazaar prices.
 - Fixed a menu you can't open or finish keeping the Progression list away.

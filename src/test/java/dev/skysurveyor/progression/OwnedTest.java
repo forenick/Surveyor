@@ -40,7 +40,7 @@ class OwnedTest {
 	private static final long NOW = 1_800_000_000_000L;
 	private static final long DAY = 24 * 60 * 60 * 1000L;
 
-	private static List<JsonObject> fixtures() {
+	static List<JsonObject> fixtures() {
 		try (InputStream in = OwnedTest.class.getResourceAsStream("/progression/gear-screens.jsonl")) {
 			List<JsonObject> out = new ArrayList<>();
 			for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n")) {

@@ -297,7 +297,18 @@ public final class GearText {
 			String id = s.custom().get("id").getAsString();
 			if (gear.consumed(id, have / each, now)) changed.add("consumed." + id);
 		}
-		if (gear.page(Gear.LEVELS, Gear.LEVELS_CONSUMED, 2, List.of(), now)) changed.add(Gear.LEVELS + "." + Gear.LEVELS_CONSUMED);
+		int page = consumablesPage(patterns, slots.stream().map(Slot::name).toList());
+		if (page == 0) return;
+		if (gear.page(Gear.CONSUMABLES, page, 2, List.of(), now)) changed.add(Gear.CONSUMABLES + "." + page);
+		if (gear.whole(Gear.CONSUMABLES, now) && gear.page(Gear.LEVELS, Gear.LEVELS_CONSUMED, 2, List.of(), now)) {
+			changed.add(Gear.LEVELS + "." + Gear.LEVELS_CONSUMED);
+		}
+	}
+
+	// no page in the title, so by the arrow. 0 = cant tell: Next Page is gone for a moment mid turn (log 2026-12-15_11-45-51 t=34994)
+	static int consumablesPage(TextPatterns patterns, List<String> names) {
+		if (names.stream().anyMatch(n -> patterns.matches("gear.previous_page", TextPatterns.clean(n).strip()))) return 2;
+		return names.stream().anyMatch(n -> patterns.matches("gear.next_page", TextPatterns.clean(n).strip())) ? 1 : 0;
 	}
 
 	// ur inventory, any time. drills + deployables only
