@@ -1012,7 +1012,7 @@ public final class MathSheet {
 					numPart(ln.efficiency(), Layouts.format(ln.efficiency().value()), Layouts::format, group + " efficiency", ""), ln.efficiency().value()));
 			Num route = ln.route();
 			lines.add(Sum.info(Part.of("Route"), "middle of the last " + Layouts.LAST_SHAFTS + " you left with cold to spare (warmer than "
-					+ Layouts.ROUTE_COLD + "), from " + Layouts.MIN_ROUTE_SHAFTS + ", at least the most you broke before the cold, else simulated",
+					+ Layouts.ROUTE_COLD + "), from " + Layouts.MIN_ROUTE_SHAFTS + ", else simulated. Goes up if you broke more",
 					List.of(Part.of(rests(route, "every mined shaft"))), numPart(route, route.value() > 0 ? Layouts.formatRoute(route.value()) : "no limit", Layouts::formatRoute,
 							Layouts.routeName(names, c.layout()) + " route", routeHint(route)), route.value()));
 			String gem = c.row().gem().name();

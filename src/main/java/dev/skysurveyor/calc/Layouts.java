@@ -280,6 +280,9 @@ public final class Layouts {
 		if (set != null && validRoute(set)) return new Num(set, Source.SET, tracked, basis, unit);
 		if (basis >= MIN_ROUTE_SHAFTS) return new Num(tracked, Source.TRACKED, tracked, basis, unit);
 		// 0 in calculator.txt = no simulated count, no limit till his own
-		return new Num(layout.route(), layout.route() > 0 ? Source.CALCULATED : Source.START, tracked, basis, unit);
+		if (layout.route() <= 0) return new Num(layout.route(), Source.START, tracked, basis, unit);
+		// broke more = the sim is too short (sapphire 1,196, he broke 1,289)
+		double most = Math.max(left == null ? 0 : Collections.max(left), cold == null ? 0 : Collections.max(cold));
+		return new Num(Math.max(layout.route(), most), Source.CALCULATED, tracked, basis, unit);
 	}
 }

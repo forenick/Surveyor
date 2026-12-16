@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.88
+- Fixed Sapphire and Amber shafts showing too low in the calculator once you broke more blocks there than the simulated route has.
+
 ### 0.30.0-alpha.87
 - Progression asks you to open each game menu once before it shows your upgrades.
 

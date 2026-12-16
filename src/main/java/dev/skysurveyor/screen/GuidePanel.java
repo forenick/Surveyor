@@ -1155,7 +1155,8 @@ final class GuidePanel {
 			}
 			default -> {
 				lines.add(sourced(Source.CALCULATED, value));
-				lines.add("§8From the routes players use, simulated");
+				lines.add("§8From the routes players use, simulated,");
+				lines.add("§8or more if you broke more here");
 				lines.add("§8Yours after " + Layouts.MIN_ROUTE_SHAFTS + " shafts here you leave with cold left,");
 				lines.add("§8each with " + Format.percent(Layouts.ROUTE_FLOOR) + " of this route or more");
 				if (soFar != null) lines.add(soFar);

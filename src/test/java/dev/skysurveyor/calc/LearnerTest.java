@@ -851,6 +851,20 @@ class LearnerTest {
 	}
 
 	// a layouts own numbers: its newest 5 shafts, the 6th back is out
+	// his amber 12-09: left early twice, over the simulated 1,150
+	@Test
+	void aSimulatedRouteGrowsWithWhatYouBroke() {
+		for (String exit : List.of("BYE", "DEATH")) {
+			List<JournalEntry> crystals = List.of(EntryBuilder.from(leftEarly(0, 1_300, -60, exit)).shaftId("JASP_C").build());
+			YourNumbers.Num route = learn(List.of(new SessionSummary(1, crystals)), Map.of()).layouts().get("JASP_C").route();
+			assertEquals(1_300, route.value());
+			assertEquals(Source.CALCULATED, route.source());
+		}
+		// fewer than simulated = no change
+		List<JournalEntry> fewer = List.of(EntryBuilder.from(leftEarly(0, 1_240, -60, "BYE")).shaftId("JASP_C").build());
+		assertEquals(1250, learn(List.of(new SessionSummary(1, fewer)), Map.of()).layouts().get("JASP_C").route().value());
+	}
+
 	@Test
 	void aLayoutKeepsItsNewestShafts() {
 		List<JournalEntry> entries = new ArrayList<>();
