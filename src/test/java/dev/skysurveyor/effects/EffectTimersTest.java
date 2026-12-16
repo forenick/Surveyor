@@ -20,6 +20,8 @@ class EffectTimersTest {
 	private static final String FILET = "§9Filet O' Fortune";
 	private static final List<String> FILET_LORE = List.of("§8Consumable", "", "§7Grants §6+20 Mining Fortune.", "§7Duration: §a60m", "",
 			"§eRight-click to consume!", "", "§9§lRARE");
+	private static final String FLASK = "§6Fiesta Flask";
+	private static final List<String> FLASK_LORE = List.of("§8Consumable", "", "§7Duration: §a60m");
 	private static final String SPLASH = "§aCold Resistance IV Splash Potion";
 	private static final List<String> SPLASH_LORE = List.of("", "§bCold Resistance IV §f(51:12)", "§7Gain §b+10 Cold Resistance§7.", "",
 			"§a§lUNCOMMON");
@@ -79,6 +81,39 @@ class EffectTimersTest {
 		timers.onHeld(0, 3, POTATO, 1, () -> POTATO_LORE, false);
 		timers.onHeld(500, 4, null, 0, () -> null, true);
 		assertNull(timers.left(Consumable.PRISTINE_POTATO));
+	}
+
+	// report JZWT: flask, filet and wisp clicked in a row, each swapped away before the server took it
+	@Test
+	void swappingAwayRightAfterTheClickStillCounts() {
+		timers.onHeld(0, 3, FLASK, 1, () -> FLASK_LORE, false);
+		timers.onHeld(300, 4, FILET, 8, () -> FILET_LORE, true);
+		timers.onHeld(500, 5, "§6Will-o'-wisp", 1, () -> List.of(), true);
+		timers.onSwappedSlot(550, 3, FLASK, 1, true);
+		assertNull(timers.left(Consumable.FIESTA_FLASK));
+		timers.onSwappedSlot(600, 3, null, 0, true);
+		timers.onSwappedSlot(700, 4, FILET, 7, true);
+		assertEquals(HOUR, timers.left(Consumable.FIESTA_FLASK));
+		assertEquals(HOUR, timers.left(Consumable.FILET_O_FORTUNE));
+		assertEquals(2, timers.takeUsed().size());
+		assertTrue(timers.swappedSlots().isEmpty());
+	}
+
+	@Test
+	void aSwappedSlotEmptiedLaterOrInAMenuIsNotEating() {
+		timers.onHeld(0, 3, FLASK, 1, () -> FLASK_LORE, false);
+		timers.onHeld(300, 5, null, 0, () -> null, true);
+		timers.onSwappedSlot(2_400, 3, null, 0, true);
+		assertNull(timers.left(Consumable.FIESTA_FLASK));
+		timers.onHeld(5_000, 3, FLASK, 1, () -> FLASK_LORE, false);
+		timers.onHeld(5_300, 5, null, 0, () -> null, true);
+		timers.onSwappedSlot(5_400, 3, null, 0, false);
+		timers.onSwappedSlot(5_500, 3, null, 0, true);
+		assertNull(timers.left(Consumable.FIESTA_FLASK));
+		// no click = not watched
+		timers.onHeld(9_000, 3, FLASK, 1, () -> FLASK_LORE, false);
+		timers.onHeld(9_300, 5, null, 0, () -> null, false);
+		assertTrue(timers.swappedSlots().isEmpty());
 	}
 
 	@Test
@@ -282,6 +317,18 @@ class EffectTimersTest {
 		timers.onScreen(shown);
 		assertEquals(754_100L, timers.left(Consumable.COLD_RESISTANCE));
 		assertNull(text.screen("§rSkyBlock Menu", List.of()));
+	}
+
+	// report JZWT, 2026-12-16 15:00
+	@Test
+	void effectsScreenWithPages() {
+		Map<Consumable, EffectTime> shown = text.screen("§r(1/2) Active Effects", List.of(
+				new EffectText.Item("§6Fiesta Flask I", List.of("", "§7Consume while §bMayor Cole's §6Mining", "§5Gemstones§7.",
+						"§7Duration: §a60m", "", "§7Remaining: §f5:30", "", "§f§lCOMMON")),
+				new EffectText.Item("§fFilet O' Fortune I", List.of("", "§7Grants §6+20 Mining Fortune§7.", "", "§7Remaining: §f5:31", "",
+						"§f§lCOMMON"))));
+		assertEquals(Map.of(Consumable.FIESTA_FLASK, new EffectTime(330_000, 1000), Consumable.FILET_O_FORTUNE,
+				new EffectTime(331_000, 1000)), shown);
 	}
 
 	@Test

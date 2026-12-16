@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.98
+- Fixed a Fiesta Flask, potato or filet not counting when you switched slots right after using it.
+- Fixed opening `/effects` not correcting the consumable timers.
+
 ### 0.30.0-alpha.97
 - Fixed a setting you typed right before closing the screen not saving.
 

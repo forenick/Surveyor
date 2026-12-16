@@ -51,6 +51,7 @@ public final class LiveEffects {
 	private ItemStack lastStack;
 	private int lastCount;
 	private int lastSlot = -1;
+	private LocalPlayer lastPlayer;
 	private int savedVersion;
 	private long savedAt;
 	private Consumer<EffectTimers.Used> used = u -> {
@@ -143,8 +144,12 @@ public final class LiveEffects {
 		LocalPlayer player = client.player;
 		if (player != null) {
 			if (client.options.keyUse.isDown()) lastUse = now;
+			if (player != lastPlayer) timers.forgetSwapped();
+			lastPlayer = player;
 			// a click in a menu isnt eating
-			held(player.getInventory(), now, client.gui.screen() == null);
+			boolean noMenu = client.gui.screen() == null;
+			swapped(player.getInventory(), now, noMenu);
+			held(player.getInventory(), now, noMenu);
 		}
 		if (tick % 10 == 0 && client.level != null) {
 			Component footer = ((PlayerTabOverlayAccessor) client.gui.hud.getTabList()).skysurveyor$getFooter();
@@ -168,6 +173,14 @@ public final class LiveEffects {
 		lastSlot = slot;
 		String name = stack.isEmpty() ? null : TextUtil.toLegacy(stack.getHoverName());
 		timers.onHeld(now, slot, name, count, () -> lore(stack), noMenu && now - lastUse <= USE_WINDOW_MILLIS);
+	}
+
+	private void swapped(Inventory inventory, long now, boolean noMenu) {
+		for (int slot : timers.swappedSlots()) {
+			ItemStack stack = inventory.getItem(slot);
+			String name = stack.isEmpty() ? null : TextUtil.toLegacy(stack.getHoverName());
+			timers.onSwappedSlot(now, slot, name, stack.isEmpty() ? 0 : stack.getCount(), noMenu);
+		}
 	}
 
 	private static List<String> lore(ItemStack stack) {

@@ -168,16 +168,16 @@ consumable.pristine_potato  ^Chilled Pristine Potato$
 consumable.filet_o_fortune  ^Filet O' Fortune$
 # splash seen, drinkable unconfirmed
 consumable.cold_resistance  ^Cold Resistance [IVX]+(?: Splash)? Potion$
-# unconfirmed, never held in a rec
+# held in report JZWT
 consumable.fiesta_flask     ^Fiesta Flask$
-# potato + filet "Duration: 60m"
+# potato, filet + flask "Duration: 60m"
 consumable.duration         ^Duration: (?<time>.+)$
 # potion "Cold Resistance IV (51:12)"
 consumable.duration         ^.+ [IVX]+ \((?<time>\d+(?::\d\d)+)\)$
 # others splashing u unconfirmed
 consumable.buff             ^BUFF! You splashed yourself with (?<effect>.+) [IVX]+!
 
-# effect names in the tab footer + /effects. potato + flask seen in the footer, rest unconfirmed
+# effect names in the tab footer + /effects. potato + flask seen in the footer, flask + filet in /effects, cold res unconfirmed
 effect.pristine_potato      ^Chilled Pristine Potato$
 effect.filet_o_fortune      ^Filet O' Fortune$
 effect.cold_resistance      ^Cold Resistance$
@@ -193,12 +193,13 @@ effect.widget_start         ^Active Effects: \((?<count>\d+)\)$
 effect.widget_line          ^ (?<effect>.+?)(?: (?<level>[IVX]+))?: (?<time>(?:\d+[dhms] ?)+)$
 # column header, so the tab has skyblock widgets at all
 effect.tab_info             ^\s+Info$
-# /effects screen, unconfirmed, never opened in a rec
+# /effects screen, "(1/2) Active Effects" (report JZWT). w/o pages unconfirmed
 # narrow on purpose, debug chat watch skips anything a pattern matches
-effect.screen               ^(?:Active |Potion )?Effects\b
+effect.screen               ^(?:\(\d+/\d+\) )?(?:Active |Potion )?Effects\b
 # item name w/o its level, no level = the whole name
 effect.screen_name          ^(?<effect>.+) (?<level>[IVX]+)$
-effect.screen_time          ^(?:Remaining|Time left|Duration): (?<time>.+)$
+# not Duration, thats the full length, one line above Remaining
+effect.screen_time          ^(?:Remaining|Time left): (?<time>.+)$
 effect.screen_time          ^(?<time>\d+(?::\d\d)+)$
 # scoreboard title, timers pause off skyblock
 scoreboard.skyblock         ^SKYBLOCK

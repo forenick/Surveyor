@@ -3,6 +3,7 @@ package dev.skysurveyor.effects;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -22,6 +23,8 @@ public final class EffectTimers {
 	static final long SAME_USE_MILLIS = 2_000;
 	// smaller fixes ride w/ the next timed save
 	static final long SAVE_CHANGE_MILLIS = 2_000;
+	// swapped away w/ the click still on its way to the server. display choice
+	static final long SWAP_MILLIS = 2_000;
 	// suspend or a hang shouldnt eat the timers
 	static final long MAX_STEP_MILLIS = 10_000;
 
@@ -30,6 +33,8 @@ public final class EffectTimers {
 	private final Map<Consumable, Long> startedAt = new EnumMap<>(Consumable.class);
 	private final Map<Consumable, Seen> seen = new EnumMap<>(Consumable.class);
 	private Held held;
+	// clicked, then another slot picked before the count dropped (report JZWT)
+	private final Map<Integer, Swapped> swapped = new HashMap<>();
 	private Integer footerCount;
 	private Integer widgetCount;
 	// hud's note waits, see WidgetNote
@@ -46,6 +51,9 @@ public final class EffectTimers {
 	}
 
 	private record Held(int slot, Consumable consumable, int count, EffectTime duration, boolean splash) {
+	}
+
+	private record Swapped(Held item, long at) {
 	}
 
 	// at = last in hand
@@ -94,17 +102,44 @@ public final class EffectTimers {
 	public void onHeld(long now, int slot, String legacyName, int count, Supplier<List<String>> lore, boolean used) {
 		Consumable consumable = text.item(legacyName);
 		if (held != null && held.consumable() != null && held.slot() == slot && used && held.duration() != null) {
-			boolean gone = consumable == held.consumable() && count == held.count() - 1 || legacyName == null && held.count() == 1;
 			// eating again resets to full (nick 11-22)
-			if (gone) start(held.consumable(), held.duration().millis(), now, held.splash());
+			if (gone(held, legacyName, count)) start(held.consumable(), held.duration().millis(), now, held.splash());
 		}
 		if (held != null && held.consumable() != null && held.duration() != null) {
+			if (held.slot() != slot && used) swapped.put(held.slot(), new Swapped(held, now));
 			seen.put(held.consumable(), new Seen(held.duration(), now));
 		}
 		if (held != null && held.slot() == slot && held.consumable() == consumable && held.count() == count && consumable != null) return;
 		EffectTime duration = consumable == null ? null : text.duration(lore.get());
 		if (duration != null) seen.put(consumable, new Seen(duration, now));
 		held = new Held(slot, consumable, count, duration, legacyName != null && legacyName.contains("Splash"));
+	}
+
+	public Set<Integer> swappedSlots() {
+		return Set.copyOf(swapped.keySet());
+	}
+
+	// every tick for swappedSlots. name null = empty
+	public void onSwappedSlot(long now, int slot, String legacyName, int count, boolean noMenu) {
+		Swapped was = swapped.get(slot);
+		if (was == null) return;
+		Held item = was.item();
+		if (!noMenu || now - was.at() > SWAP_MILLIS) {
+			swapped.remove(slot);
+			return;
+		}
+		if (!gone(item, legacyName, count)) return;
+		swapped.remove(slot);
+		start(item.consumable(), item.duration().millis(), now, item.splash());
+	}
+
+	// new player = empty inventory for a moment, not eaten
+	public void forgetSwapped() {
+		swapped.clear();
+	}
+
+	private boolean gone(Held was, String legacyName, int count) {
+		return text.item(legacyName) == was.consumable() && count == was.count() - 1 || legacyName == null && was.count() == 1;
 	}
 
 	// splash backup, f.e. count drop missed the use window
