@@ -297,8 +297,9 @@ public final class MathSheet {
 	private Section gain(Ctx c) {
 		List<Line> lines = new ArrayList<>();
 		double leaving = g.leaving();
-		double band = g.band();
-		double rowGain = c.row().lapis().get(c.k()).gain();
+		ShaftModel.Shaft cell = c.row().lapis().get(c.k());
+		double rowGain = cell.gain();
+		String rowText = signed(rowGain, g.band(cell));
 		if (c.layouts().size() > 1) {
 			List<Part> mix = new ArrayList<>();
 			double[] inputs = new double[2 * c.layouts().size()];
@@ -307,7 +308,7 @@ public final class MathSheet {
 				ShaftModel.Shaft s = g.layouts().get(l.id()).lapis().get(c.k());
 				Part name = new Part(Layouts.name(names, l), null, List.of("§f" + Layouts.name(names, l), "§7Click to work this layout out below"), null,
 						i);
-				lines.add(gainSum(name, s, l == c.layout(), leaving, band));
+				lines.add(gainSum(name, s, l == c.layout(), leaving, g.band(s)));
 				double w = weight(l, c.layouts());
 				if (i > 0) mix.add(Part.of(" + "));
 				mix.add(Part.of(Coins.signed(s.gain()) + " × "));
@@ -315,16 +316,21 @@ public final class MathSheet {
 				inputs[2 * i] = s.gain();
 				inputs[2 * i + 1] = w;
 			}
-			lines.add(Sum.total(Part.of("Row"), "layouts by how often you get each", mix, Part.of(signed(rowGain, band)), rowGain, x -> {
+			lines.add(Sum.total(Part.of("Row"), "layouts by how often you get each", mix, Part.of(rowText), rowGain, x -> {
 				double sum = 0;
 				for (int i = 0; i < x.length; i += 2) sum += x[i] * x[i + 1];
 				return sum;
 			}, inputs));
 		} else {
-			lines.add(gainSum(Part.of("Shaft gain"), c.shaft(), true, leaving, band));
+			lines.add(gainSum(Part.of("Shaft gain"), c.shaft(), true, leaving, g.band(c.shaft())));
 		}
-		lines.add(new Say(List.of(Part.of("§7Green from "), num(NumberId.CLOSE_CALL, coins(band)), Part.of("§7, yellow from 0, red below 0."))));
-		return new Section("gain", 0, "Shaft gain", c.row().gem().name() + ", " + GuideText.lapis(c.k()), Part.of(signed(rowGain, band)), lines);
+		lines.add(new Say(List.of(Part.of("§7Green from "), num(NumberId.CLOSE_CALL, GuideText.yellowUpTo(g)), Part.of("§7, yellow from 0, red below 0."))));
+		// ur own shaft: its layout, like the hud
+		boolean here = moment != null && c.layout() != null && c.layout().id().equals(moment.id().type() + "_" + moment.id().variant())
+				&& c.k() == Verdict.lapis(moment.corpses());
+		String what = here ? strip(c.name()) : c.row().gem().name();
+		return new Section("gain", 0, "Shaft gain", what + ", " + GuideText.lapis(c.k()),
+				Part.of(here ? signed(c.shaft().gain(), g.band(c.shaft())) : rowText), lines);
 	}
 
 	// picked = the layout worked out below, its numbers jump there
@@ -710,8 +716,8 @@ public final class MathSheet {
 				new Part(coins(cost), Mark.GAME, List.of("§fA campfire", Mark.GAME.line(), "§7Bazaar insta-buy", "§8Settings, Coins"), null, -1), cost));
 		double gain = s.campfire();
 		lines.add(Sum.total(Part.of("Campfire gain"), "Earns − Costs", List.of(Part.of(coins(earns) + " − " + coins(cost))),
-				Part.of(signed(gain, g.band())), gain, x -> x[0] - x[1], earns, cost));
-		return new Section("campfire", 0, "Campfire", c.name(), Part.of(signed(gain, g.band())), lines);
+				Part.of(signed(gain, g.band(s))), gain, x -> x[0] - x[1], earns, cost));
+		return new Section("campfire", 0, "Campfire", c.name(), Part.of(signed(gain, g.band(s))), lines);
 	}
 
 	// ---- 9 ----
@@ -812,7 +818,7 @@ public final class MathSheet {
 		} else {
 			double gain = row.lapis().get(lapis).gain();
 			boolean same = row == c.lr() && lapis == c.k();
-			String text = signed(verdict.gain(), g.band());
+			String text = signed(verdict.gain(), g.band(row.lapis().get(lapis)));
 			lines.add(Sum.of(Part.of("Shaft gain"), "the cell for this layout and its Lapis count",
 					List.of(Part.of(name + ", " + GuideText.lapis(lapis) + ": "), Part.of(verdict.text())),
 					same ? jump(Coins.signed(verdict.gain()), "gain") : Part.of(text), verdict.gain(), x -> x[0], gain));
@@ -835,7 +841,7 @@ public final class MathSheet {
 			double cost = g.campfireCost();
 			lines.add(Sum.of(Part.of(ordinal(placed + 1) + " campfire"),
 					placed == m.placed() ? "Adds × (Extra rate − Leaving is worth) − Costs" : "same, it adds less",
-					List.of(Part.of(dur(extra) + " × " + hour(shaft.extraSecond()) + " − " + coins(cost))), Part.of(signed(gain, g.band())), gain, x -> x[0] * x[1] - x[2], extra, shaft.extraSecond(), cost));
+					List.of(Part.of(dur(extra) + " × " + hour(shaft.extraSecond()) + " − " + coins(cost))), Part.of(signed(gain, g.band(shaft))), gain, x -> x[0] * x[1] - x[2], extra, shaft.extraSecond(), cost));
 		}
 		// keys
 		lines.add(new Sub("Key corpse, looted now"));

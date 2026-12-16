@@ -738,8 +738,8 @@ public final class HudData {
 				.freezeIn(308_000L)
 				.shaftGain(1_500_000.0)
 				.campfireGain(-2_000_000.0)
-				// calculator.txt start
-				.closeCall(500_000.0)
+				// 5% of a 14M shaft
+				.closeCall(700_000.0)
 				.keyCorpses("§7Tungsten §a+400.0k")
 				// rec 5, 2nd jasper shaft per min (mockups/efficiency-v1.html)
 				.efficiencyTrack(List.of(0.74, 0.81, 0.78, 0.58, 0.70, 0.68, 0.69, 0.52, 0.62, 0.78, 0.62), 0.68)

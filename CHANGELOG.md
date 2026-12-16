@@ -2,6 +2,13 @@
 
 [SemVer](https://semver.org). Betas are `X.Y.Z-beta.N` (GitHub pre-releases).
 
+## Unreleased
+
+### 0.30.0-alpha.96
+- A shaft shows yellow up to 5% of its coins over leaving, was 500k. Takes coins too, like 500k.
+- Hover a Calculator cell to see each layout of that gem.
+- Fixed the Calculator's share of shafts worth mining going by the gem's average, not by layout like the HUD.
+
 ## 0.30.0-beta.3 (2026-12-16)
 
 ### Features

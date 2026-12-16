@@ -630,7 +630,7 @@ public enum HudValue {
 			case CLOCK -> "Your computer's time.";
 			case MOD_VERSION -> "The Surveyor version you're running.";
 			case MINECRAFT_VERSION -> "The Minecraft version you're running.";
-			case CLOSE_CALL -> "The Calculator's Yellow up to, from Settings. For colour rules, like {shaft_gain} < {close_call} &e.";
+			case CLOSE_CALL -> "The Calculator's Yellow up to in this shaft, in coins. For colour rules, like {shaft_gain} < {close_call} &e.";
 			case GAP -> "An empty row.";
 			case PICKAXE_ABILITY -> "Your pickaxe ability's cooldown, from the tab list's Pickaxe Ability widget and chat. "
 					+ "Mining Speed Boost shows how long it's active first. Ready counts up in red while you mine with it ready.";

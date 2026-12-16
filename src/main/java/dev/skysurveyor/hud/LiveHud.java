@@ -35,7 +35,6 @@ import org.slf4j.LoggerFactory;
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.ability.AbilityTimer;
 import dev.skysurveyor.calc.GuideText;
-import dev.skysurveyor.calc.NumberId;
 import dev.skysurveyor.calc.ShaftModel;
 import dev.skysurveyor.calc.Verdict;
 import dev.skysurveyor.calc.YourNumbers;
@@ -387,7 +386,9 @@ public final class LiveHud {
 		Surveyor.GUIDE.refresh();
 		ShaftModel.Guide guide = shaft == null || shaft.id() == null ? null : Surveyor.GUIDE.cachedGuide();
 		YourNumbers numbers = guide == null ? null : Surveyor.GUIDE.cachedNumbers();
-		if (Surveyor.GUIDE.cachedNumbers() != null) closeCall = Surveyor.GUIDE.cachedNumbers().get(NumberId.CLOSE_CALL);
+		// coins in the shaft u are in, the last one outside
+		Double band = shaft == null ? null : Verdict.band(guide, numbers, shaft.id(), shaft.corpses());
+		if (band != null) closeCall = band;
 		notes.get(WidgetNote.EFFECTS).update(now, effectsMissing.getAsBoolean());
 		notes.get(WidgetNote.ABILITY).update(now, abilityMissing.getAsBoolean());
 		long breakAfter = Surveyor.SETTINGS.get().journal().tracking().breakMillis();

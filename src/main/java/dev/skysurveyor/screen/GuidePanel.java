@@ -431,7 +431,7 @@ final class GuidePanel {
 		cols.add(new Col("name", "Shaft", nameWidth + 4, "Hover a gem for its ticks, price\nand coins per hour inside"));
 		for (int k = 0; k <= ShaftModel.MAX_LAPIS; k++) {
 			cols.add(new Col("lapis" + k, String.valueOf(k), cell, GuideText.lapis(k), "Mining it over leaving, with " + k + " Lapis looted\n"
-					+ "§aGreen §7mine, §eyellow §7a small gain, §cred §7skip\n§8Yellow from 0 up to " + Coins.format(worth.band()) + "\n§8"
+					+ "§aGreen §7mine, §eyellow §7a small gain, §cred §7skip\n§8Yellow from 0 up to " + GuideText.yellowUpTo(worth) + "\n§8"
 					+ Format.percent(worth.lapisChance()[k]) + " of shafts have " + k + " Lapis"));
 		}
 		// widest answer, not only the title
@@ -529,7 +529,7 @@ final class GuidePanel {
 						} else if (worth.campfireCost() == null) {
 							box.child(label("§8no price"));
 						} else {
-							box.child(label(GuideText.campfire(row, worth.band())));
+							box.child(label(GuideText.campfire(row, worth::band)));
 							tip(box, campfireTip(row, worth));
 						}
 					}
@@ -551,9 +551,9 @@ final class GuidePanel {
 						if (row.perFine() == null) {
 							box.child(label("§8-"));
 						} else {
-							box.surface(Surface.flat(state(shaft.gain(), worth.band())));
-							box.child(label(GuideText.colour(shaft.gain(), worth.band()) + Coins.signed(shaft.gain())));
-							tip(box, cellTip(row, k, worth));
+							box.surface(Surface.flat(state(shaft.gain(), worth.band(shaft))));
+							box.child(label(GuideText.colour(shaft.gain(), worth.band(shaft)) + Coins.signed(shaft.gain())));
+							tip(box, cellTip(row, k, worth, names));
 							clickable(box, "math open", () -> openMath(new MathSheet.Pick(code, 0, k)));
 						}
 					}
@@ -572,7 +572,7 @@ final class GuidePanel {
 		String same = null;
 		for (ShaftModel.Row row : worth.rows()) {
 			if (row.perFine() == null) continue;
-			String text = GuideText.campfire(row, worth.band());
+			String text = GuideText.campfire(row, worth::band);
 			if (same != null && !same.equals(text)) return null;
 			same = text;
 		}
@@ -611,9 +611,10 @@ final class GuidePanel {
 			}
 		}
 		if (bestRow != null) {
-			double gain = bestRow.lapis().get(bestK).campfire();
+			ShaftModel.Shaft best = bestRow.lapis().get(bestK);
+			double gain = best.campfire();
 			tip.add("§7Best gain over leaving: " + bestRow.gem().name() + " at " + GuideText.lapis(bestK) + " "
-					+ GuideText.colour(gain, worth.band()) + Coins.signed(gain));
+					+ GuideText.colour(gain, worth.band(best)) + Coins.signed(gain));
 		}
 		tip.add("§8The Campfire column comes back when shafts differ");
 		return tip;
@@ -639,7 +640,7 @@ final class GuidePanel {
 	}
 
 	private static List<FlowLayout> swatches(ShaftModel.Guide worth) {
-		String band = Coins.format(worth.band());
+		String band = GuideText.yellowUpTo(worth);
 		String keyBand = Coins.format(worth.keyBand());
 		return List.of(swatch(YES, "§aMine", List.of("§aMine", "§7Makes " + band + " or more over leaving", "§8Key columns from " + keyBand)),
 				swatch(CLOSE, "§eYour call", List.of("§eYour call", "§7Makes 0 up to " + band + " over leaving", "§8Key columns up to " + keyBand,
@@ -793,7 +794,7 @@ final class GuidePanel {
 		return lines;
 	}
 
-	private static List<String> cellTip(ShaftModel.Row row, int k, ShaftModel.Guide worth) {
+	private static List<String> cellTip(ShaftModel.Row row, int k, ShaftModel.Guide worth, ShaftNames names) {
 		ShaftModel.Shaft shaft = row.lapis().get(k);
 		List<String> lines = new ArrayList<>();
 		lines.add("§f" + row.gem().name() + ", " + GuideText.lapis(k));
@@ -806,7 +807,15 @@ final class GuidePanel {
 		lines.add("§8" + NumberId.FREEZE.format(shaft.away()) + " with the way back, at " + Coins.format(worth.perHour(worth.leaving())) + " / h");
 		lines.add("§8That is your loop with the yellow ones mined too");
 		lines.add("");
-		lines.add("§fGain over leaving " + GuideText.colour(shaft.gain(), worth.band()) + Coins.signed(shaft.gain()));
+		lines.add("§fGain over leaving " + GuideText.colour(shaft.gain(), worth.band(shaft)) + Coins.signed(shaft.gain()));
+		// the hud + entry title go by the layout ur in
+		List<GameData.Layout> layouts = GameData.defaults().layoutsOf(row.gem().code()).stream().filter(l -> worth.layouts().containsKey(l.id())).toList();
+		if (layouts.size() > 1) {
+			for (GameData.Layout layout : layouts) {
+				ShaftModel.Shaft own = worth.layouts().get(layout.id()).lapis().get(k);
+				lines.add("§7" + Layouts.name(names, layout) + " " + GuideText.colour(own.gain(), worth.band(own)) + Coins.signed(own.gain()));
+			}
+		}
 		if (k < ShaftModel.MAX_LAPIS) {
 			double more = row.lapis().get(k + 1).gain() - shaft.gain();
 			lines.add("§8One more Lapis " + Coins.signed(more));
@@ -839,8 +848,9 @@ final class GuidePanel {
 		lines.add("§7Adds §f" + NumberId.CAMPFIRE.format(worth.campfire()) + " §7of mining, costs §c" + Coins.format(worth.campfireCost()));
 		lines.add("§7Gain over leaving:");
 		for (int k = 0; k <= ShaftModel.MAX_LAPIS; k++) {
-			double gain = row.lapis().get(k).campfire();
-			lines.add("§7" + GuideText.lapis(k) + " " + GuideText.colour(gain, worth.band()) + Coins.signed(gain));
+			ShaftModel.Shaft shaft = row.lapis().get(k);
+			double gain = shaft.campfire();
+			lines.add("§7" + GuideText.lapis(k) + " " + GuideText.colour(gain, worth.band(shaft)) + Coins.signed(gain));
 		}
 		return lines;
 	}
@@ -874,7 +884,7 @@ final class GuidePanel {
 			tiles.add(new Tile("Leaving is worth", "§6" + leaving, tip));
 			tiles.add(new Tile("Worth mining", "§f" + Format.percent(worth.minedShare()) + " §7of shafts",
 					List.of("§fWorth mining " + Format.percent(worth.minedShare()), "§7Share of the shafts you spawn that are green:",
-							"§7each cell by how often you spawn that gem", "§7and get that many Lapis",
+							"§7each layout by how often you spawn it", "§7with that many Lapis",
 							"§8Yellow ones too " + Format.percent(worth.minedShare() + worth.closeShare()))));
 			double adds = worth.perHour(worth.greenOnly() - worth.skipAll());
 			String addsText = (adds >= 0 ? "+" : "-") + Coins.format(Math.abs(adds)) + " / h";

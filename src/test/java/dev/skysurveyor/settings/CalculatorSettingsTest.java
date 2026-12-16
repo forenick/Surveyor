@@ -189,4 +189,20 @@ class CalculatorSettingsTest {
 		assertEquals(CalculatorSettings.KeyLoot.WIKI, settings.keyLoot());
 		assertEquals(java.util.List.of("spawn", "setup", "efficiency", "freeze"), java.util.List.copyOf(settings.typed().keySet()));
 	}
+
+	// typed in coins before 0.30.0-beta.4: still coins, also the old default
+	@Test
+	void yellowUpToInCoinsStaysCoins() {
+		Setting.Number box = (Setting.Number) SettingsList.CATEGORIES.stream().flatMap(c -> c.sections().stream()).flatMap(x -> x.settings().stream())
+				.filter(x -> x.name().equals("Yellow up to")).findFirst().orElseThrow();
+		assertEquals("5%", box.defaultText());
+		for (double coins : new double[] {500_000, 1_234_567}) {
+			CalculatorSettings old = CalculatorSettings.DEFAULTS.withTyped("close_call", coins);
+			assertEquals(coins, old.typedOr(NumberId.CLOSE_CALL, 0.05));
+			assertEquals(coins, box.parse(box.show(coins)), "the box cant round it");
+		}
+		assertEquals(0.07, box.parse(box.show(0.07)), 1e-12);
+		assertEquals("7%", box.show(0.07));
+		assertNull(box.parse("lots"));
+	}
 }

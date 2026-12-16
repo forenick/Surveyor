@@ -114,14 +114,19 @@ public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.
 		}
 	}
 
-	// slider = whole steps of step, no text box
+	// slider = whole steps of step, no text box. reads = the calculator number that reads + shows the box, null = plain
 	record Number(String name, String description, String line, String unit, double min, double max, ToDoubleFunction<Settings> get,
-			BiFunction<Settings, Double, Settings> set, Unused unusedWhen, double step) implements Setting {
+			BiFunction<Settings, Double, Settings> set, Unused unusedWhen, double step, NumberId reads) implements Setting {
 		public static final String COINS = " coins";
 
 		public Number(String name, String description, String line, String unit, double min, double max, ToDoubleFunction<Settings> get,
 				BiFunction<Settings, Double, Settings> set, Unused unusedWhen) {
 			this(name, description, line, unit, min, max, get, set, unusedWhen, 0);
+		}
+
+		public Number(String name, String description, String line, String unit, double min, double max, ToDoubleFunction<Settings> get,
+				BiFunction<Settings, Double, Settings> set, Unused unusedWhen, double step) {
+			this(name, description, line, unit, min, max, get, set, unusedWhen, step, null);
 		}
 
 		public boolean slider() {
@@ -150,11 +155,15 @@ public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.
 		}
 
 		public String defaultText() {
-			return format(get.applyAsDouble(Settings.DEFAULTS)) + unit;
+			return show(get.applyAsDouble(Settings.DEFAULTS)) + unit;
 		}
 
 		// null = not a number in range. comma ok for eu keyboards
 		public Double parse(String text) {
+			if (reads != null) {
+				Double value = reads.parse(text);
+				return value != null && value >= min && value <= max ? value : null;
+			}
 			// "750,000" is 750k here, not 750
 			if (COINS.equals(unit)) {
 				Double value = NumberId.coins(text);
@@ -169,6 +178,16 @@ public sealed interface Setting permits Setting.Choice, Setting.Number, Setting.
 			} catch (NumberFormatException e) {
 				return null;
 			}
+		}
+
+		// whats in the box. a share as "5%", coins in full so a click cant round them
+		public String show(double value) {
+			return reads != null && value <= 1 ? format(BigDecimal.valueOf(value).movePointRight(2).doubleValue()) + "%" : format(value);
+		}
+
+		// under a box it couldnt read
+		public String hint() {
+			return reads != null ? "Type " + reads.hint() : "Not a number from " + format(min) + " to " + format(max);
 		}
 
 		public static String format(double value) {

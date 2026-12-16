@@ -7,6 +7,7 @@ import java.util.Map;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
+import dev.skysurveyor.calc.GuideText;
 import dev.skysurveyor.calc.NumberId;
 import dev.skysurveyor.calc.ShaftModel;
 import dev.skysurveyor.calc.YourNumbers;
@@ -47,7 +48,7 @@ public final class CalcView {
 		lines.add("Leaving is worth: " + Coins.format(guide.perHour(guide.leaving())) + " / h, green only " + Coins.format(guide.perHour(guide.greenOnly()))
 				+ " / h, skip all " + Coins.format(guide.perHour(guide.skipAll())) + " / h");
 		lines.add("Freeze after " + Math.round(guide.freeze()) + " s, campfire adds " + Math.round(guide.campfire()) + " s, close call "
-				+ Coins.format(guide.band()));
+				+ GuideText.yellowUpTo(guide));
 		for (ShaftModel.Row row : guide.rows()) {
 			List<String> gains = new ArrayList<>();
 			for (int lapis = 0; lapis < row.lapis().size(); lapis++) gains.add(lapis + ": " + Coins.signed(row.lapis().get(lapis).gain()));

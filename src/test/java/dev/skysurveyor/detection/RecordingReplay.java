@@ -47,8 +47,8 @@ public final class RecordingReplay {
 	static final String SPAWN_RULE_SINCE = "0.28.1-alpha.4";
 	// test tolerance, measured 1 ms (journal-run-design.md)
 	static final long ENTRY_MILLIS = 5;
-	// same hits + tab lines, so only double rounding
-	static final double PERFECTION_OFF = 1e-9;
+	// logs have the tab every 10 ticks, so a pet swap lands up to 0.5 s late. measured 0.002 (log 12-16)
+	static final double PERFECTION_OFF = 0.005;
 
 	private RecordingReplay() {
 	}

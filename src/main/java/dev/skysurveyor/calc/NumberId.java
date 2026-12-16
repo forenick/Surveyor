@@ -53,7 +53,7 @@ public enum NumberId {
 	PRISTINE_PER_CORPSE("pristine_per_corpse", "Pristine per corpse", Segment.SHAFTS, Kind.POINTS, Sample.MINED, Place.PAGE,
 			"Pristine a looted corpse adds, from your Glacite Golem while you mine"),
 	// in settings since 0.28.0-alpha.41, the key stays
-	CLOSE_CALL("close_call", "Yellow up to", Segment.SHAFTS, Kind.COINS, Sample.TYPED_ONLY, Place.SETTINGS,
+	CLOSE_CALL("close_call", "Yellow up to", Segment.SHAFTS, Kind.BAND, Sample.TYPED_ONLY, Place.SETTINGS,
 			"A gain from 0 up to this shows yellow: worth a little, mine it or skip it. The HUD's Shaft gain and Campfire gain "
 					+ "use it through {close_call} in their colour rules"),
 	KEY_CLOSE_CALL("key_close_call", "Yellow up to, on keys", Segment.SHAFTS, Kind.COINS, Sample.TYPED_ONLY, Place.SETTINGS, "A key corpse gain from 0 up to this shows yellow"),
@@ -95,7 +95,9 @@ public enum NumberId {
 		// pristine pts, 0.99
 		POINTS,
 		// a perk lvl, whole
-		LEVEL
+		LEVEL,
+		// up to 1 = share of the shafts coins, over it = coins
+		BAND
 	}
 
 	// where the tracked value comes from
@@ -194,6 +196,7 @@ public enum NumberId {
 			case FACTOR -> trimmed("%.3f", value);
 			case POINTS -> trimmed("%.2f", value);
 			case LEVEL -> Long.toString(Math.round(value));
+			case BAND -> value <= 1 ? trimmed("%.1f", value * 100) + "%" : Coins.format(value);
 		};
 	}
 
@@ -221,6 +224,7 @@ public enum NumberId {
 			case FACTOR -> "a factor from 0.05 to 10, like 0.875";
 			case POINTS -> "0 to 5, like 0.99";
 			case LEVEL -> "a level from 0 to " + Math.round(levels());
+			case BAND -> "5% or 500k";
 		};
 	}
 
@@ -233,6 +237,7 @@ public enum NumberId {
 				case SECONDS -> parseSeconds(t);
 				case PERCENT -> plain(t.endsWith("%") ? t.substring(0, t.length() - 1) : t) / 100;
 				case COINS -> parseCoins(t);
+				case BAND -> parseBand(t);
 				case TICKS, ROUGH, FACTOR, POINTS, LEVEL -> plain(t.startsWith("x") ? t.substring(1) : t);
 			};
 			return value == null || !valid(value) ? null : value;
@@ -267,7 +272,7 @@ public enum NumberId {
 			case TICKS -> value >= 1 && value <= 200;
 			case SECONDS -> this == FREEZE ? value >= 60 && value <= 7200 : value <= 7200;
 			// so a typo cant blow the table up. display choice
-			case COINS -> value <= 1e12;
+			case COINS, BAND -> value <= 1e12;
 			case ROUGH -> value <= 1000;
 			// display choice
 			case FACTOR -> value >= 0.05 && value <= 10;
@@ -312,6 +317,14 @@ public enum NumberId {
 		} catch (NumberFormatException e) {
 			return null;
 		}
+	}
+
+	// "5%" or 5 = share, "500k" or 500000 = coins
+	private static Double parseBand(String t) {
+		boolean percent = t.endsWith("%");
+		double value = percent ? plain(t.substring(0, t.length() - 1)) : parseCoins(t);
+		if (value <= 100) return value / 100;
+		return percent ? null : value;
 	}
 
 	private static Double parseCoins(String t) {

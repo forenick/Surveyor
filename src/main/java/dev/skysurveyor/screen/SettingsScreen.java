@@ -1298,7 +1298,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 					field = UIComponents.textBox(Sizing.fixed(fieldWidth(number)));
 					field.verticalSizing(Sizing.fixed(BUTTON));
 					field.setMaxLength(24);
-					field.text(Setting.Number.format(number.get().applyAsDouble(settings)));
+					field.text(number.show(number.get().applyAsDouble(settings)));
 					// box cuts past max length, compare w/ what it holds
 					lastText = field.getValue();
 					homeFields.add(field);
@@ -1317,7 +1317,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 						sideField = UIComponents.textBox(Sizing.fixed(fieldWidth(number)));
 						sideField.verticalSizing(Sizing.fixed(BUTTON));
 						sideField.setMaxLength(24);
-						sideField.text(Setting.Number.format(number.get().applyAsDouble(settings)));
+						sideField.text(number.show(number.get().applyAsDouble(settings)));
 						sideLast = sideField.getValue();
 						homeFields.add(sideField);
 						tips.put(sideField, split("§f" + number.name() + "\n§7" + number.description() + "\n§8Default: " + number.defaultText()));
@@ -1674,14 +1674,13 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 					Double typed = number.parse(field.getValue());
 					// reset or hand edit, never while typing
 					if (!field.isFocused() && (typed == null || typed != value)) {
-						field.setValue(Setting.Number.format(value));
+						field.setValue(number.show(value));
 						lastText = field.getValue();
 						pending = false;
 						typed = value;
 					}
 					if (typed == null) {
-						LabelComponent error = label("§cNot a number from " + Setting.Number.format(number.min()) + " to "
-								+ Setting.Number.format(number.max()) + ", still using " + Setting.Number.format(value) + number.unit());
+						LabelComponent error = label("§c" + number.hint() + ", still using " + number.show(value) + number.unit());
 						error.horizontalSizing(Sizing.fill(100));
 						extra.child(error);
 					}
@@ -1728,14 +1727,13 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			Double typed = number.parse(sideField.getValue());
 			// reset or hand edit, never while typing
 			if (!sideField.isFocused() && (typed == null || typed != value)) {
-				sideField.setValue(Setting.Number.format(value));
+				sideField.setValue(number.show(value));
 				sideLast = sideField.getValue();
 				sidePending = false;
 				typed = value;
 			}
 			if (typed == null) {
-				LabelComponent error = label("§cNot a number from " + Setting.Number.format(number.min()) + " to "
-						+ Setting.Number.format(number.max()) + ", still using " + Setting.Number.format(value));
+				LabelComponent error = label("§c" + number.hint() + ", still using " + number.show(value));
 				error.horizontalSizing(Sizing.fill(100));
 				extra.child(error);
 			}

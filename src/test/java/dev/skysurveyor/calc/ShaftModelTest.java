@@ -161,7 +161,7 @@ class ShaftModelTest {
 		assertEquals(300_000, keyed.keyBand());
 		assertEquals("§a", GuideText.colour(keyed.keyGain(keyed.row("PERI"), 2, "Tungsten"), keyed.keyBand()));
 		assertEquals("§c", GuideText.colour(keyed.keyGain(keyed.row("PERI"), 2, "Umber"), keyed.keyBand()));
-		assertEquals("§e", GuideText.colour(keyed.keyGain(keyed.row("PERI"), 2, "Tungsten"), keyed.band()));
+		assertEquals("§e", GuideText.colour(keyed.keyGain(keyed.row("PERI"), 2, "Tungsten"), keyed.yellowUpTo()));
 		// red < 0, yellow < band, green from band
 		assertEquals("§c", GuideText.colour(-1, 1_000_000));
 		assertEquals("§e", GuideText.colour(0, 1_000_000));
@@ -172,11 +172,11 @@ class ShaftModelTest {
 		assertEquals("Always", GuideText.from(0));
 		assertEquals("3 Lapis", GuideText.from(3));
 		assertEquals("4 Lapis", GuideText.from(4));
-		assertEquals("§7Never", GuideText.campfire(guide.row("JASP"), guide.band()));
+		assertEquals("§7Never", GuideText.campfire(guide.row("JASP"), guide::band));
 		ShaftModel.Guide freeFire = ShaftModel.run(numbers(nick(), "PERI"), PRICES, 0.0, DATA);
 		// campfire = 1st green count too (nick 11-26). free one: +483k at 0 is yellow, over 1M from 3 (+1.23M)
-		assertEquals("§a3 Lapis", GuideText.campfire(freeFire.row("JASP"), freeFire.band()));
-		assertEquals("§aAlways", GuideText.campfire(freeFire.row("JASP"), 400_000));
+		assertEquals("§a3 Lapis", GuideText.campfire(freeFire.row("JASP"), freeFire::band));
+		assertEquals("§aAlways", GuideText.campfire(freeFire.row("JASP"), s -> 400_000));
 		// mine from = 1st green cell (nick 11-26). peridot +591k at 1 lapis is yellow, +1.27M at 2
 		assertEquals("§a2 Lapis", GuideText.mineFrom(guide.row("PERI")));
 		assertEquals("§a1 Lapis", GuideText.mineFrom(guide.row("JASP")));
@@ -188,16 +188,16 @@ class ShaftModelTest {
 		assertEquals(2_989_000 - 3_213_703.1, keyed.keyGainSkipped("Tungsten"), 0.5);
 		assertNull(guide.keyGainSkipped("Tungsten"), "no key price");
 		// ruby w/ a free campfire stays under the band (+4k at 4)
-		assertEquals("§7Never", GuideText.campfire(freeFire.row("RUBY"), freeFire.band()));
+		assertEquals("§7Never", GuideText.campfire(freeFire.row("RUBY"), freeFire::band));
 		// none over 2M: never green
-		assertEquals("§7Never", GuideText.campfire(freeFire.row("JASP"), 2_000_000));
+		assertEquals("§7Never", GuideText.campfire(freeFire.row("JASP"), s -> 2_000_000));
 		// campfire at 2.81M never pays for him. free: jasper +490k at 0 lapis,
 		// over 1M from 3 (+1.24M), ruby only +4k at 4
-		assertNull(guide.row("JASP").campfireFrom(guide.band()));
+		assertNull(guide.row("JASP").campfireFrom(guide::band));
 		ShaftModel.Guide free = ShaftModel.run(numbers(nick(), "PERI"), PRICES, 0.0, DATA);
-		assertEquals(3, free.row("JASP").campfireFrom(free.band()));
-		assertEquals(0, free.row("JASP").campfireFrom(0));
-		assertEquals(4, free.row("RUBY").campfireFrom(0));
+		assertEquals(3, free.row("JASP").campfireFrom(free::band));
+		assertEquals(0, free.row("JASP").campfireFrom(s -> 0));
+		assertEquals(4, free.row("RUBY").campfireFrom(s -> 0));
 		// green from 1st count >= close call band
 		// 0 + 0 typed: no div by 0 (review 1.4)
 		Map<NumberId, Double> noLoop = nick();
@@ -264,9 +264,9 @@ class ShaftModelTest {
 		ShaftModel.Guide guide = ShaftModel.run(yours, PRICES, CAMPFIRE, DATA);
 		// best loop picks per layout since alpha.20 (peridot crystal yes, peridot 1 no)
 		assertEquals(54_814_877.2, guide.perHour(guide.leaving()), 1);
-		assertEquals(52_882_513.0, guide.perHour(guide.greenOnly()), 1);
-		assertEquals(0.147761, guide.minedShare(), 1e-6);
-		assertEquals(0.232634, guide.closeShare(), 1e-6);
+		assertEquals(53_931_663.8, guide.perHour(guide.greenOnly()), 1);
+		assertEquals(0.185920, guide.minedShare(), 1e-6);
+		assertEquals(0.166809, guide.closeShare(), 1e-6);
 		double[][] expected = {{57032.9, 762999.2, 1468965.4, 2174931.7, 2880897.9}, {-418291.7, 258452.3, 935196.3, 1611940.2, 2288684.2},
 				{-1779800.5, -1186760.2, -593719.9, -679.6, 592360.7}};
 		String[] gems = {"JASP", "PERI", "JADE"};
@@ -305,9 +305,9 @@ class ShaftModelTest {
 				"PERI_2", layout(0.66, 1, 1394), "JADE_1", layout(0.64, 1, 1100)));
 		ShaftModel.Guide guide = ShaftModel.run(yours, PRICES, CAMPFIRE, DATA);
 		assertEquals(54_785_244.6, guide.perHour(guide.leaving()), 1);
-		assertEquals(53_926_830.4, guide.perHour(guide.greenOnly()), 1);
-		assertEquals(0.193016, guide.minedShare(), 1e-6);
-		assertEquals(0.149548, guide.closeShare(), 1e-6);
+		assertEquals(53_934_621.3, guide.perHour(guide.greenOnly()), 1);
+		assertEquals(0.193506, guide.minedShare(), 1e-6);
+		assertEquals(0.154931, guide.closeShare(), 1e-6);
 		double[][] expected = {{-935292.5, -526567.0, -117841.5, 290883.9, 699609.4}, {-155629.0, 536853.2, 1229335.4, 1921817.6, 2614299.8},
 				{-2468101.8, -2020740.6, -1573379.4, -1126018.2, -678657.0}};
 		String[] gems = {"CITR", "PERI", "JADE"};
@@ -352,9 +352,9 @@ class ShaftModelTest {
 		layouts.put("RUBY_2", layout(0.66, 0.5));
 		ShaftModel.Guide guide = ShaftModel.run(numbers(v, "PERI").withLayouts(layouts), PRICES, CAMPFIRE, DATA);
 		assertEquals(54_875_086.1, guide.perHour(guide.leaving()), 1);
-		assertEquals(52_704_701.7, guide.perHour(guide.greenOnly()), 1);
-		assertEquals(0.125591, guide.minedShare(), 1e-6);
-		assertEquals(0.210562, guide.closeShare(), 1e-6);
+		assertEquals(53_714_760.7, guide.perHour(guide.greenOnly()), 1);
+		assertEquals(0.155652, guide.minedShare(), 1e-6);
+		assertEquals(0.158708, guide.closeShare(), 1e-6);
 		gains(guide, "JASP", new double[] {485144.5, 1218263.3, 1951382.1, 2684500.9, 3417619.7},
 				new double[] {-1983697.9, -1724208.2, -1464718.5, -1205228.8, -945739.1});
 		gains(guide, "PERI", new double[] {-431838.6, 244905.3, 921649.3, 1598393.2, 2275137.2},
@@ -394,5 +394,56 @@ class ShaftModelTest {
 		assertNull(guide.row("RUBY").mineFrom());
 		// ruby never worth mining lol, leaving unchanged
 		assertEquals(57_552_604.3, guide.perHour(guide.leaving()), 1);
+	}
+
+	// 12-16: 5% of the shafts coins, an old typed coin value still counts as coins
+	@Test
+	void theBandIsAShareOfTheCoins() {
+		Map<NumberId, Double> v = nick();
+		v.put(NumberId.CLOSE_CALL, 0.05);
+		ShaftModel.Guide guide = ShaftModel.run(numbers(v, "PERI"), PRICES, CAMPFIRE, DATA);
+		ShaftModel.Shaft one = guide.row("PERI").lapis().get(1);
+		assertEquals(0.05 * one.coins(), guide.band(one), 1e-6);
+		assertEquals("5% of its coins", GuideText.yellowUpTo(guide));
+		for (ShaftModel.Row row : guide.rows()) {
+			Integer first = null;
+			for (int k = 4; k >= 0; k--) if (row.lapis().get(k).gain() >= 0.05 * row.lapis().get(k).coins()) first = k;
+			assertEquals(first, row.mineFrom(), row.gem().code());
+		}
+		// same loop, the band only moves colours
+		ShaftModel.Guide coins = ShaftModel.run(numbers(nick(), "PERI"), PRICES, CAMPFIRE, DATA);
+		assertEquals(coins.leaving(), guide.leaving(), 1e-12);
+		assertEquals(1_000_000, coins.band(one), 1e-9);
+		assertEquals("1.0M", GuideText.yellowUpTo(coins));
+	}
+
+	// astra 12-16: the tab counted the gems average, the hud the layout u are in
+	@Test
+	void theShareCountsEachLayoutLikeTheHud() {
+		Num slow = new Num(0.62, Source.SET, null, 0, null);
+		Num fast = new Num(0.68, Source.SET, null, 0, null);
+		Map<NumberId, Double> v = nick();
+		v.put(NumberId.CLOSE_CALL, 0.05);
+		YourNumbers yours = numbers(v, "PERI").withLayouts(Map.of("PERI_1", new YourNumbers.LayoutNum(slow, 0.5, 0, 0), "PERI_2",
+				new YourNumbers.LayoutNum(fast, 0.5, 0, 0)));
+		ShaftModel.Guide guide = ShaftModel.run(yours, Map.of("PERI", PRICES.get("PERI")), CAMPFIRE, DATA);
+		double green = 0;
+		double yellow = 0;
+		boolean split = false;
+		for (int k = 0; k <= ShaftModel.MAX_LAPIS; k++) {
+			Verdict.State[] states = new Verdict.State[2];
+			for (int i = 0; i < 2; i++) {
+				ShaftModel.Row row = guide.row("PERI", String.valueOf(i + 1));
+				ShaftModel.Shaft shaft = row.lapis().get(k);
+				states[i] = Verdict.State.of(shaft.gain(), guide.band(shaft));
+				double share = row.chance() * guide.lapisChance()[k];
+				if (states[i] == Verdict.State.MINE) green += share;
+				if (states[i] == Verdict.State.CLOSE) yellow += share;
+			}
+			if (states[0] != states[1]) split = true;
+		}
+		assertEquals(true, split, "layouts on both sides of the line");
+		assertEquals(green, guide.minedShare(), 1e-12);
+		assertEquals(yellow, guide.closeShare(), 1e-12);
 	}
 }

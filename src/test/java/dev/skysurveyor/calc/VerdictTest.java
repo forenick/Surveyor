@@ -99,7 +99,7 @@ class VerdictTest {
 		ShaftModel.Guide unpriced = ShaftModel.run(NICK, ShaftModelTest.PRICES, null, GameData.defaults());
 		assertNull(Verdict.campfire(unpriced, NICK, id("PERI"), corpses("Lapis", "Lapis"), 0));
 		assertNull(unpriced.row("PERI").lapis().get(2).campfire());
-		assertNull(unpriced.row("PERI").campfireFrom(-1e12));
+		assertNull(unpriced.row("PERI").campfireFrom(s -> -1e12));
 		assertEquals(GUIDE.row("PERI").lapis().get(2).gain(), unpriced.row("PERI").lapis().get(2).gain(), 1e-6);
 	}
 

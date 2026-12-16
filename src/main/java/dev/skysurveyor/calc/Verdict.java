@@ -41,8 +41,14 @@ public record Verdict(State state, double gain) {
 	public static Verdict of(ShaftModel.Guide guide, YourNumbers numbers, ShaftId id, List<Corpse> corpses) {
 		ShaftModel.Row row = row(guide, numbers, id, corpses);
 		if (row == null || row.perFine() == null) return null;
-		double gain = row.lapis().get(lapis(corpses)).gain();
-		return new Verdict(State.of(gain, guide.band()), gain);
+		ShaftModel.Shaft shaft = row.lapis().get(lapis(corpses));
+		return new Verdict(State.of(shaft.gain(), guide.band(shaft)), shaft.gain());
+	}
+
+	// coins a gain is yellow up to in this shaft. null = nothing to say
+	public static Double band(ShaftModel.Guide guide, YourNumbers numbers, ShaftId id, List<Corpse> corpses) {
+		ShaftModel.Row row = row(guide, numbers, id, corpses);
+		return row == null || row.perFine() == null ? null : guide.band(row.lapis().get(lapis(corpses)));
 	}
 
 	// gem shaft w/ corpses, only the pace isnt urs yet. no line at all looked broken (report 9B46)

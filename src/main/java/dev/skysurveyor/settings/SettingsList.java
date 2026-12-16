@@ -330,8 +330,9 @@ public final class SettingsList {
 									new Option<>(MinedShafts.NEWEST_10, "Newest 10", "Steadier, new gear shows after about 6."),
 									new Option<>(MinedShafts.RANGE, "The range", "The range on the Calculator tab.")),
 									s -> s.calculator().minedShafts(), (s, v) -> s.withCalculator(s.calculator().withMinedShafts(v))),
-							yellowUpTo(NumberId.CLOSE_CALL, "Yellow up to", "A shaft making 0 up to this over leaving shows yellow.",
-									"A shaft making less than this over leaving shows yellow."),
+							new Number("Yellow up to", "A shaft making 0 up to this over leaving shows yellow.", "A gain under this share of the shaft's coins shows yellow.", "", 0,
+									YELLOW_MAX, s -> s.calculator().typedOr(NumberId.CLOSE_CALL, start(NumberId.CLOSE_CALL)),
+									(s, v) -> s.withCalculator(s.calculator().withSetting(NumberId.CLOSE_CALL, v, start(NumberId.CLOSE_CALL))), null, 0, NumberId.CLOSE_CALL),
 							yellowUpTo(NumberId.KEY_CLOSE_CALL, "Yellow up to, on keys", "The same for the key corpse columns.", "The same for the key corpse columns."),
 							level(NumberId.REFINED_MIND, "Your level from Doug's shop at the Carnival."),
 							level(NumberId.GLOSSY_FORTUNE, "Your level of the Scatha Shard attribute."))))),
@@ -471,7 +472,7 @@ public final class SettingsList {
 			case "New session after" -> "Sessions you already have stay as they are.";
 			case "Mining numbers from" -> "Efficiency, ticks, Gems per block and the rest. Spawn numbers follow the range on the "
 					+ "Calculator tab.";
-			case "Yellow up to" -> "On the Calculator tab, the entry title and the HUD. More shows green.";
+			case "Yellow up to" -> "On the Calculator tab, the entry title and the HUD. Takes coins too, like 500k.";
 			case "Badge place" -> "Only players with Surveyor see badges.";
 			case "Make a report" -> "Your settings, the calculator, the HUD, errors and mods, plus a session if you pick one. Save it "
 					+ "and send the file to @forenick in a Discord DM or a GitHub issue.";
