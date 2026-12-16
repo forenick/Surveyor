@@ -64,4 +64,19 @@ class OldGearTest {
 		// saved w/ its numbering: not moved twice
 		assertEquals(gear.toJson(), Gear.fromJson(gear.toJson().toString()).toJson());
 	}
+
+	// format 2 (0.30.0-alpha.71 to beta.2) had the relic as tier 0, the rest as now
+	@Test
+	void aFormat2RelicStaysARelic() {
+		String old = "{\"version\":1,\"tiers\":2,\"marks\":{\"relic_of_power\":{\"at\":1,\"tier\":0},\"divan_helmet\":{\"at\":1,\"tier\":3}},"
+				+ "\"goal\":{\"id\":\"relic_of_power\",\"tier\":0,\"set_at\":1,\"saved\":5,\"reached\":false,\"from\":-1}}";
+		Gear gear = Gear.fromJson(old);
+		Upgrades all = Upgrades.defaults();
+		assertEquals("Relic of Power", all.get("relic_of_power").tiers().get(gear.mark("relic_of_power").tier()).name());
+		assertEquals("Relic of Power", all.get("relic_of_power").tiers().get(gear.goal().tier()).name());
+		assertEquals("Divan's Helmet", all.get("divan_helmet").tiers().get(gear.mark("divan_helmet").tier()).name());
+		assertEquals(gear.toJson(), Gear.fromJson(gear.toJson().toString()).toJson());
+		// format 1 moves once too
+		assertEquals(3, Gear.fromJson(old.replace("\"tiers\":2,", "")).mark("relic_of_power").tier());
+	}
 }

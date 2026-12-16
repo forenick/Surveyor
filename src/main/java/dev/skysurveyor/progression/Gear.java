@@ -782,7 +782,7 @@ public final class Gear {
 					o.has("saved") ? o.get("saved").getAsDouble() : 0, o.has("reached") && o.get("reached").getAsBoolean(),
 					o.has("from") ? o.get("from").getAsInt() : Goal.UNKNOWN);
 		}
-		if (tiers < Upgrades.FORMAT) g.renumber(Upgrades.defaults());
+		if (tiers < Upgrades.FORMAT) g.renumber(Upgrades.defaults(), tiers);
 		for (Map.Entry<String, JsonElement> e : obj(root, "trees").entrySet()) {
 			JsonObject o = e.getValue().getAsJsonObject();
 			g.trees.put(e.getKey(), new Tree(o.get("shaft").getAsLong(), o.get("outside").getAsLong(), Collections.unmodifiableMap(perks(obj(o, "perks"))),
@@ -811,17 +811,17 @@ public final class Gear {
 		return g;
 	}
 
-	// saved b4 format 2: rungs came in at the bottom, so a tier is that many higher now
-	private void renumber(Upgrades all) {
-		marks.replaceAll((id, m) -> new Mark(m.at(), moved(all, id, m.tier())));
+	// saved b4 rungs came in at the bottom: a tier is that many higher now
+	private void renumber(Upgrades all, int from) {
+		marks.replaceAll((id, m) -> new Mark(m.at(), moved(all, from, id, m.tier())));
 		if (goal != null) {
-			goal = new Goal(goal.id(), moved(all, goal.id(), goal.tier()), goal.setAt(), goal.saved(), goal.reached(), moved(all, goal.id(), goal.from()));
+			goal = new Goal(goal.id(), moved(all, from, goal.id(), goal.tier()), goal.setAt(), goal.saved(), goal.reached(), moved(all, from, goal.id(), goal.from()));
 		}
 	}
 
-	private static int moved(Upgrades all, String id, int tier) {
+	private static int moved(Upgrades all, int from, String id, int tier) {
 		Upgrades.Upgrade u = all.get(id);
-		return u == null || tier < 0 ? tier : tier + u.added();
+		return u == null || tier < 0 || from >= u.addedIn() ? tier : tier + u.added();
 	}
 
 	private static JsonObject obj(JsonObject root, String key) {

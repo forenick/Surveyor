@@ -59,7 +59,7 @@ class UpgradeFeedTest {
 		assertEquals(Upgrades.FORMAT, jar().get("format").getAsInt());
 		assertTrue(JAR.built().matches("\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d"), JAR.built());
 		assertSame(JAR, Upgrades.current());
-		assertTrue(UpgradeFeed.SOURCE.toString().endsWith("/main/data/upgrades-2.json"));
+		assertTrue(UpgradeFeed.SOURCE.toString().endsWith("/main/data/upgrades-3.json"));
 	}
 
 	// a file written for a later jar: what this one cant read is skipped, the rest counts

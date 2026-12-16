@@ -17,7 +17,7 @@ import dev.skysurveyor.util.SafeWrite;
 // the jars copy is the floor: the cache or mains only gets in when its built stamp is newer
 public final class UpgradeFeed {
 	private static final Logger LOGGER = LoggerFactory.getLogger("Surveyor");
-	// repo data/upgrades-2.json, the jar has the same file built in
+	// repo data/upgrades-3.json, the jar has the same file built in
 	static final URI SOURCE = URI.create("https://raw.githubusercontent.com/forenick/Surveyor/main/data/upgrades-" + Upgrades.FORMAT + ".json");
 	static final String CACHE = "upgrades.json";
 	// the file is 160k (12-14), display choice

@@ -159,10 +159,11 @@ public final class LivePortal {
 
 	private void label(Minecraft client, Camera camera, PortalSettings s, Portal portal, double distance, long now) {
 		// preview counts down over and over
-		Long despawn = portal == preview ? PortalStands.LIFE_MILLIS - (now - portal.since()) % PortalStands.LIFE_MILLIS
+		// valueOf: a long next to a Long unboxes null, no label then
+		Long despawn = portal == preview ? Long.valueOf(PortalStands.LIFE_MILLIS - (now - portal.since()) % PortalStands.LIFE_MILLIS)
 				: stands.left(portal, ownName(), now);
 		// preview loops a 12 s one, else the real one
-		Long cooldown = portal == preview ? PREVIEW_COOLDOWN - (now - portal.since()) % PREVIEW_COOLDOWN : cooldownLeft.get();
+		Long cooldown = portal == preview ? Long.valueOf(PREVIEW_COOLDOWN - (now - portal.since()) % PREVIEW_COOLDOWN) : cooldownLeft.get();
 		String text = PortalLabel.text(s.labelText(), distance, portal.owner(), now - portal.since(), despawn, cooldown);
 		if (text.isBlank()) return;
 		Vec3 at = new Vec3(portal.x() + 0.5, portal.y() + PortalBox.HEIGHT + PortalBox.LABEL_ABOVE, portal.z() + 0.5);

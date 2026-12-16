@@ -472,7 +472,7 @@ class OwnedTest {
 		has(gear, "glossy_mineral_talisman", Place.SHAFT, 1);
 		has(gear, "haste_artifact", Place.SHAFT, 1);
 		has(gear, "titanium_relic", Place.SHAFT, 3);
-		has(gear, "relic_of_power", Place.SHAFT, 0);
+		has(gear, "relic_of_power", Place.SHAFT, 3);
 		// AMBER_0: "PERFECT", the string shape on a fixed slot too
 		has(gear, "relic_amber", Place.SHAFT, tierNamed("relic_amber", "Perfect Amber"));
 		has(gear, "relic_jade", Place.SHAFT, tierNamed("relic_jade", "Perfect Jade"));

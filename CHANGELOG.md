@@ -2,6 +2,13 @@
 
 [SemVer](https://semver.org). Betas are `X.Y.Z-beta.N` (GitHub pre-releases).
 
+## Unreleased
+
+### 0.30.0-alpha.73
+- Progression counts a Talisman, Ring or Artifact of Power and the gems in it, and has them as steps to the Relic.
+- Fixed Relic of Power adding stats your Artifact already gives.
+- Fixed the portal label missing while no shaft cooldown runs.
+
 ## 0.30.0-beta.2 (2026-12-15)
 
 ### Features

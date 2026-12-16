@@ -21,9 +21,9 @@ import dev.skysurveyor.util.Resources;
 // strict: a key it doesnt know throws, so a new shape in the file fails the test
 // a newer file from main is read loose (rework design s4): it may be written for a later jar
 public final class Upgrades {
-	// the -2 in data/upgrades-2.json. another format = another file name, an old jar never sees it
-	// 2 = rungs came in under old first tiers (added), so saved tiers moved
-	public static final int FORMAT = 2;
+	// the -3 in data/upgrades-3.json. another format = another file name, an old jar never sees it
+	// 2 = rungs came in under old first tiers (added), so saved tiers moved. 3 = same for the relic of power
+	public static final int FORMAT = 3;
 	// design s4. shaft: or tunnel: in front = only there
 	public static final Set<String> STATS = Set.of("mining_speed", "gem_speed", "mining_fortune", "gemstone_fortune", "fortune_per_cold", "pristine",
 			"gemstone_spread", "cold_resistance", "cold_saved", "msb_level", "cooldown_reduction", "shaft_chance", "extra_corpse_chance");
@@ -94,10 +94,10 @@ public final class Upgrades {
 	// steps = the price is every tier from urs up (books, shards), else the tier alone
 	// boosts = rows a recomb bumps a rarity. swap = gain assumes u swap drills
 	// partly = stats left out, no rule for them (ours.json). assumed = why its gain gets a ?, null = none
-	// added = tiers format 1 didnt have, all at the bottom. others = item id -> stats of what else can sit there
+	// added = tiers that came in later, all at the bottom, in format addedIn. others = item id -> stats of what else can sit there
 	public record Upgrade(String id, String name, String group, On on, List<Tier> tiers, boolean steps, List<Part> unlock, List<String> boosts,
 			List<Replace> replaces, Map<String, List<Tier>> alt, boolean swap, boolean onlyTop, List<String> assumes, List<String> requires,
-			String source, List<String> partly, String note, String assumed, int added, Map<String, Map<String, Double>> others) {
+			String source, List<String> partly, String note, String assumed, int added, int addedIn, Map<String, Map<String, Double>> others) {
 		// at a rarity, -1 = the top items own
 		public Map<String, Double> stats(int tier, int rarity) {
 			Tier t = tiers.get(tier);
@@ -110,7 +110,7 @@ public final class Upgrades {
 		// recombobulated at that rarity, null = no recomb stats
 		public Map<String, Double> recombStats(int tier, int rarity) {
 			Tier t = tiers.get(tier);
-			// no rarity map (the relic): -1 = not recombobulated
+			// no rarity map: -1 = not recombobulated
 			int at = rarity < 0 && on.rarity().isEmpty() ? 0 : rarity;
 			if (t.byRarity() != null) return at < 0 || at + 1 >= t.byRarity().size() ? null : t.byRarity().get(at + 1);
 			return t.recomb();
@@ -402,7 +402,7 @@ public final class Upgrades {
 
 	private static Upgrade upgrade(JsonObject o) {
 		known(o, "id", "name", "group", "on", "tiers", "steps", "unlock", "boosts", "replaces", "alt", "swap", "only_top", "assumes", "requires", "source",
-				"partly", "note", "assumed", "added", "others");
+				"partly", "note", "assumed", "added", "added_in", "others");
 		String id = o.get("id").getAsString();
 		try {
 			List<Tier> tiers = new ArrayList<>();
@@ -436,6 +436,7 @@ public final class Upgrades {
 					parts(o.getAsJsonArray("unlock")), strings(o.getAsJsonArray("boosts")), List.copyOf(replaces), Collections.unmodifiableMap(alt), flag(o, "swap"),
 					flag(o, "only_top"), strings(o.getAsJsonArray("assumes")), strings(o.getAsJsonArray("requires")), o.get("source").getAsString(),
 					strings(o.getAsJsonArray("partly")), text(o, "note"), text(o, "assumed"), o.has("added") ? o.get("added").getAsInt() : 0,
+					o.has("added_in") ? o.get("added_in").getAsInt() : 2,
 					Collections.unmodifiableMap(others));
 		} catch (RuntimeException e) {
 			throw new IllegalArgumentException("upgrades.json " + id + ": " + e.getMessage(), e);

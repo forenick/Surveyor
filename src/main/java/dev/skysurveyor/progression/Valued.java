@@ -203,6 +203,11 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 	// null = cant be bought or a part has no price. steps: every tier from urs up, else the cheaper of buy and forge
 	// a forge part u have (the step below) is free. what u replace isnt sold back, but a swapped pet or pet item is (design s7)
 	public static Double price(Upgrade upgrade, int tier, Have have, Map<String, Double> prices) {
+		return price(upgrade, tier, have, prices, Map.of());
+	}
+
+	// paid = part id -> how many of the forges parts are in what u have
+	static Double price(Upgrade upgrade, int tier, Have have, Map<String, Double> prices, Map<String, Double> paid) {
 		Double total;
 		if (upgrade.steps()) {
 			total = 0.0;
@@ -215,7 +220,7 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 			Upgrades.Tier target = upgrade.tiers().get(tier);
 			Set<String> mine = have.tier() >= 0 ? Set.copyOf(upgrade.tiers().get(have.tier()).items()) : Set.of();
 			Double buy = sum(target.buy(), prices, Set.of());
-			Double forge = target.forge().isEmpty() ? null : sum(target.forge(), prices, mine);
+			Double forge = target.forge().isEmpty() ? null : sum(less(target.forge(), paid), prices, mine);
 			// not a ?: chain, that unboxes null
 			if (buy == null) total = forge;
 			else if (forge == null) total = buy;
@@ -244,6 +249,16 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 		Upgrades.Tier t = upgrade.tiers().get(tier);
 		if (t.held() != null) return t.held();
 		return t.rarity() == null || t.buy().isEmpty() ? null : t.buy().getFirst().key();
+	}
+
+	static List<Part> less(List<Part> parts, Map<String, Double> paid) {
+		if (paid.isEmpty()) return parts;
+		List<Part> out = new ArrayList<>();
+		for (Part p : parts) {
+			double left = p.count() - (p.id() == null ? 0 : paid.getOrDefault(p.id(), 0.0));
+			if (left > 0) out.add(new Part(p.kind(), p.id(), left, p.rarity(), p.level()));
+		}
+		return out;
 	}
 
 	// null = a part has no price, or no parts

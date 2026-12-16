@@ -410,7 +410,7 @@ class ProgressionTest {
 				t.comesWith().forEach((id, tier) -> assertTrue(forge.contains(UPGRADES.get(id).tiers().get(tier).buy().getFirst().id()), u.id() + " w/o " + id));
 			}
 		}
-		assertTrue(UPGRADES.get("relic_of_power").tiers().getFirst().buy().isEmpty(), "not for sale, its gems alone arent a relic");
+		for (Upgrades.Tier t : UPGRADES.get("relic_of_power").tiers()) assertTrue(t.buy().isEmpty(), "not for sale, its gems alone arent one");
 		assertNotNull(UPGRADES.get("buff_corpse_cake"));
 		assertTrue(UPGRADES.leftOut().stream().anyMatch(l -> l.id().equals("buff_god_potion")));
 		assertEquals("TOPAZ_0", UPGRADES.get("divan_helmet_topaz").on().gem().slot());

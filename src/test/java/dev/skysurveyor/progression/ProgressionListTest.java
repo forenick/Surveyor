@@ -317,7 +317,93 @@ class ProgressionListTest {
 		assertEquals(List.of("pendant_base", "handwarmers_base"), bundle.bundle().stream().map(Row::id).toList());
 	}
 
-	// the relics gems have no rarity map
+	private static Gear.Item power(String id, boolean recombed, String... gems) {
+		JsonObject in = new JsonObject();
+		for (String gem : gems) in.addProperty(gem + "_0", "PERFECT");
+		JsonObject data = new JsonObject();
+		data.addProperty("id", id);
+		data.add("gems", in);
+		if (recombed) data.addProperty("rarity_upgrades", 1);
+		return new Gear.Item(id, data);
+	}
+
+	private static Gear bag(Gear.Item... items) {
+		Gear gear = new Gear();
+		for (Upgrades.Upgrade u : ALL.list()) {
+			if (!u.id().startsWith("relic_")) gear.mark(u.id(), -1, NOW);
+		}
+		gear.page(Gear.ACCESSORIES, 1, 1, List.of(items), NOW);
+		return gear;
+	}
+
+	private static void step(Map<String, Double> want, Row row) {
+		assertEquals(want.keySet(), row.valued().step().keySet());
+		want.forEach((key, x) -> assertEquals(x, row.valued().step().get(key), 1e-9, key));
+	}
+
+	// report 7NG7: an artifact w/ a perfect topaz. the relic was +15 fortune, +30 speed, +1 pristine for 233M
+	@Test
+	void anArtifactsGemsComeOffTheRelic() {
+		Result r = build(bag(power("POWER_ARTIFACT", false, "TOPAZ")), MILLION);
+		assertTrue(r.owned().stream().anyMatch(p -> p.name().equals("Artifact of Power")));
+		Row relic = r.row("relic_of_power");
+		assertEquals("Relic of Power", relic.name());
+		// no pristine, he has that. the jade + amber are in its price
+		step(Map.of("mining_fortune", 15.0, "mining_speed", 30.0), relic);
+		// plate, 32 amalgamation, jade, amber. not the artifact or the topaz again
+		assertEquals(35e6, relic.valued().price(), 1e-3);
+		assertEquals(35e6, relic.parts().stream().mapToDouble(ProgressionList.PricePart::coins).sum(), 1e-3);
+		// rare: 20 / 2 and 40 / 2
+		step(Map.of("mining_fortune", 10.0), r.row("relic_jade"));
+		step(Map.of("mining_speed", 20.0), r.row("relic_amber"));
+		assertNull(r.row("relic_topaz"));
+	}
+
+	@Test
+	void aFullArtifactGainsOnlyTheRarity() {
+		Row relic = build(bag(power("POWER_ARTIFACT", false, "TOPAZ", "JADE", "AMBER")), MILLION).row("relic_of_power");
+		step(Map.of("mining_fortune", 5.0, "mining_speed", 10.0), relic);
+		assertEquals(33e6, relic.valued().price(), 1e-3);
+		// epic to legendary w/ the recomb still on
+		Row recombed = build(bag(power("POWER_ARTIFACT", true, "TOPAZ", "JADE", "AMBER")), MILLION).row("relic_of_power");
+		step(Map.of("mining_fortune", 5.0, "mining_speed", 10.0), recombed);
+		// by hand, bag never read: same as a full one
+		Gear marked = new Gear();
+		marked.mark("relic_of_power", 2, NOW);
+		step(Map.of("mining_fortune", 5.0, "mining_speed", 10.0), build(marked, MILLION).row("relic_of_power"));
+	}
+
+	// an old ring in the bag too: the relics empty slots stay empty
+	@Test
+	void onlyTheBestPowerAccessoryCounts() {
+		Result r = build(bag(power("POWER_RING", false, "JADE", "AMBER"), power("POWER_RELIC", false, "AMBER")), MILLION);
+		assertNull(r.row("relic_of_power"));
+		assertNull(r.row("relic_amber"));
+		step(Map.of("mining_fortune", 15.0), r.row("relic_jade"));
+	}
+
+	// the steps of the order add up to what its last one has, gems counted once
+	@Test
+	void theOrderCarriesTheGemsUp() {
+		Set<String> power = Set.of("relic_of_power", "relic_jade", "relic_amber", "relic_topaz");
+		// made up: only these in reach
+		Function<String, ItemPrice> book = id -> new ItemPrice(null, null, Set.of("FLAWED_RUBY_GEM", "FINE_RUBY_GEM", "GEMSTONE_MIXTURE", "PERFECT_PLATE",
+				"GLACITE_AMALGAMATION", "PERFECT_JADE_GEM", "PERFECT_AMBER_GEM", "PERFECT_TOPAZ_GEM").contains(id) ? 1e5 : 1e14);
+		for (Gear gear : List.of(bag(), bag(power("POWER_TALISMAN", false)), bag(power("POWER_ARTIFACT", false, "TOPAZ")))) {
+			Map<String, Double> total = new HashMap<>();
+			double paid = 0;
+			for (ProgressionList.PlanStep s : build(gear, book).plan()) {
+				if (!power.contains(s.row().id())) continue;
+				s.row().valued().step().forEach((key, x) -> total.merge(key, x, Double::sum));
+				paid += s.row().valued().price();
+			}
+			assertEquals(15, total.get("mining_fortune"), 1e-9);
+			assertEquals(30, total.get("mining_speed"), 1e-9);
+			assertTrue(paid <= (45 + 7 + 33 + 1 + 32 + 3) * 1e5 + 1e-3, "paid " + paid);
+		}
+	}
+
+	// marks have no rarity, the relics own then
 	@Test
 	void theRelicsRecombCounts() {
 		Gear gear = nothing();
