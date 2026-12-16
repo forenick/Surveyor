@@ -107,6 +107,43 @@ public final class Upgrades {
 			return t.byRarity().get(Math.min(rarity, t.byRarity().size() - 1));
 		}
 
+		// a replaced reforge or another gem there, from one rarity to another. the file doesnt know it = the same
+		Map<String, Double> other(Map<String, Double> stats, int from, int to) {
+			for (Replace r : replaces) {
+				if (r.stats(from).equals(stats)) return r.stats(to);
+			}
+			for (List<Tier> gems : alt.values()) {
+				for (Tier t : gems) {
+					if (at(t, from).equals(stats)) return at(t, to);
+				}
+			}
+			return stats;
+		}
+
+		private static Map<String, Double> at(Tier t, int rarity) {
+			if (t.byRarity() == null || rarity < 0) return t.stats();
+			return t.byRarity().get(Math.min(rarity, t.byRarity().size() - 1));
+		}
+
+		// the tier that item is, -1 = none of them
+		int tierOf(String item) {
+			if (item == null) return -1;
+			for (int i = 0; i < tiers.size(); i++) {
+				if (tiers.get(i).items().contains(item)) return i;
+			}
+			return -1;
+		}
+
+		// each one forged from the one b4 it. what was on urs stays on (wiki Drills, The_Forge)
+		public boolean forgedUp(int from, int to) {
+			if (from < 0 || from >= to) return false;
+			for (int t = from + 1; t <= to; t++) {
+				int below = t - 1;
+				if (tiers.get(t).forge().stream().noneMatch(p -> tierOf(p.id()) == below)) return false;
+			}
+			return true;
+		}
+
 		// recombobulated at that rarity, null = no recomb stats
 		public Map<String, Double> recombStats(int tier, int rarity) {
 			Tier t = tiers.get(tier);

@@ -4,6 +4,14 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.76
+- Progression counts a forged drill with everything that's on yours, and its gems and reforge at the new rarity.
+- A drill a few steps up costs every forge from yours.
+- Efficiency I to V and Fortune III show as Free.
+- Upgrades with gems in their price say so, like Relic of Power with Perfect gems.
+- Fixed the Mining Fortune of the first Polarvoid Book.
+- Fixed a drill goal getting cheaper when you forge one on the way.
+
 ### 0.30.0-alpha.74
 - Fixed the pickaxe ability timer saying ready too early after a shaft reset your cooldown.
 - The pickaxe ability timer counts down without the Pickaxe Ability widget, from the second use.

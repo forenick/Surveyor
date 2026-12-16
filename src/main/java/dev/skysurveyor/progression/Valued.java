@@ -144,7 +144,7 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 			double points = raw.get(i)[0];
 			double part = raw.get(i)[1];
 			i++;
-			Double pointPrice = price == null || part <= 0 || points == 0 ? null : price * part / positive / Math.abs(points);
+			Double pointPrice = price == null || price <= 0 || part <= 0 || points == 0 ? null : price * part / positive / Math.abs(points);
 			parts.add(new StatPart(name, points, part, pointPrice));
 		}
 		Double perMillion = price == null || price <= 0 ? null : gain / (price / 1e6);
@@ -201,32 +201,15 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 	}
 
 	// null = cant be bought or a part has no price. steps: every tier from urs up, else the cheaper of buy and forge
-	// a forge part u have (the step below) is free. what u replace isnt sold back, but a swapped pet or pet item is (design s7)
+	// what u replace isnt sold back, but a swapped pet or pet item is (design s7)
 	public static Double price(Upgrade upgrade, int tier, Have have, Map<String, Double> prices) {
-		return price(upgrade, tier, have, prices, Map.of());
+		return price(upgrade, tier, have, prices, Map.of(), false);
 	}
 
-	// paid = part id -> how many of the forges parts are in what u have
-	static Double price(Upgrade upgrade, int tier, Have have, Map<String, Double> prices, Map<String, Double> paid) {
-		Double total;
-		if (upgrade.steps()) {
-			total = 0.0;
-			for (int t = Math.max(0, have.tier() + 1); t <= tier; t++) {
-				Double step = sum(upgrade.tiers().get(t).buy(), prices, Set.of());
-				if (step == null) return null;
-				total += step;
-			}
-		} else {
-			Upgrades.Tier target = upgrade.tiers().get(tier);
-			Set<String> mine = have.tier() >= 0 ? Set.copyOf(upgrade.tiers().get(have.tier()).items()) : Set.of();
-			Double buy = sum(target.buy(), prices, Set.of());
-			Double forge = target.forge().isEmpty() ? null : sum(less(target.forge(), paid), prices, mine);
-			// not a ?: chain, that unboxes null
-			if (buy == null) total = forge;
-			else if (forge == null) total = buy;
-			else total = Math.min(buy, forge);
-		}
-		if (total == null) return null;
+	static Double price(Upgrade upgrade, int tier, Have have, Map<String, Double> prices, Map<String, Double> paid, boolean keep) {
+		List<Part> bill = bill(upgrade, tier, have, prices, paid, keep);
+		if (bill == null) return null;
+		double total = cost(bill, prices);
 		Double back = soldBack(upgrade, tier, have, prices);
 		if (back != null) total = Math.max(0, total - back);
 		if (!have.unlocked() && !upgrade.unlock().isEmpty()) {
@@ -235,6 +218,41 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 			total += unlock;
 		}
 		return total;
+	}
+
+	// what u pay for, w/o the slots unlock. null = no price
+	// paid = part id -> how many of the forges parts are in what u have. keep = whats on urs has to come along, so only the forge
+	static List<Part> bill(Upgrade upgrade, int tier, Have have, Map<String, Double> prices, Map<String, Double> paid, boolean keep) {
+		if (!upgrade.steps()) return route(upgrade, tier, have.tier(), prices, paid, keep);
+		List<Part> out = new ArrayList<>();
+		for (int t = Math.max(0, have.tier() + 1); t <= tier; t++) {
+			List<Part> buy = upgrade.tiers().get(t).buy();
+			if (sum(buy, prices, Set.of()) == null) return null;
+			out.addAll(buy);
+		}
+		return out;
+	}
+
+	// x355 to x655: urs is free, the ones in between are forged from it too
+	private static List<Part> route(Upgrade upgrade, int tier, int from, Map<String, Double> prices, Map<String, Double> paid, boolean keep) {
+		Upgrades.Tier target = upgrade.tiers().get(tier);
+		List<Part> buy = keep || sum(target.buy(), prices, Set.of()) == null ? null : target.buy();
+		List<Part> forge = new ArrayList<>();
+		for (Part p : less(target.forge(), paid)) {
+			int at = from < 0 ? -1 : upgrade.tierOf(p.id());
+			if (at >= 0 && at == from) continue;
+			List<Part> made = at > from && at < tier ? route(upgrade, at, from, prices, paid, keep) : List.of(p);
+			if (made == null || sum(made, prices, Set.of()) == null && !made.isEmpty()) return buy;
+			forge.addAll(made);
+		}
+		if (less(target.forge(), paid).isEmpty()) return buy;
+		return buy != null && cost(buy, prices) <= cost(forge, prices) ? buy : forge;
+	}
+
+	// all of them priced
+	private static double cost(List<Part> parts, Map<String, Double> prices) {
+		Double total = sum(parts, prices, Set.of());
+		return total == null ? 0 : total;
 	}
 
 	// a pet or pet item u swap out is still yours to sell. lowest bin, no ah tax. null = nothing sold

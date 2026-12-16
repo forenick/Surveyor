@@ -308,6 +308,148 @@ class ProgressionListTest {
 		assertEquals(row.upgrade().tiers().get(row.tier()).byRarity().get(3), row.valued().step());
 	}
 
+	// made up: a drill in both places, the rest said "dont have"
+	private static Gear drill(String id, String reforge, boolean recombed, Map<String, Integer> enchants, String... gems) {
+		JsonObject data = new JsonObject();
+		data.addProperty("id", id);
+		if (reforge != null) data.addProperty("modifier", reforge);
+		if (recombed) data.addProperty("rarity_upgrades", 1);
+		JsonObject books = new JsonObject();
+		enchants.forEach(books::addProperty);
+		data.add("enchantments", books);
+		JsonObject in = new JsonObject();
+		for (String gem : gems) in.addProperty(gem + "_0", "PERFECT");
+		if (List.of(gems).contains("MINING")) in.addProperty("MINING_0_gem", "TOPAZ");
+		data.add("gems", in);
+		Gear gear = new Gear();
+		for (Upgrades.Upgrade u : ALL.list()) {
+			if (!"drill".equals(u.on().slot())) gear.mark(u.id(), -1, NOW);
+		}
+		for (Owned.Place p : Owned.Place.values()) gear.slot(p.key + ".drill", new Gear.Item(id, data), NOW);
+		return gear;
+	}
+
+	private static Row goal(Gear gear, String id, int tier, Function<String, ItemPrice> book) {
+		ProgressionList.Input in = input(gear);
+		UpgradePrices prices = UpgradePrices.of(ALL, book, UpgradePrices.Side.INSTA_BUY);
+		Result r = ProgressionList.build(new ProgressionList.Input(in.player(), ALL, in.shaft(), in.tunnels(), in.base(), prices, i -> null, i -> null, Map.of(),
+				new Goal(id, tier, NOW, 0, false)));
+		Row row = r.row(id);
+		if (row.priced()) assertEquals(row.valued().price(), r.goalPrice(), 1e-3);
+		return row;
+	}
+
+	// wiki Drills: a forged drill keeps its gems, reforge and recomb. they give more on a rarer one
+	@Test
+	void aForgedDrillTakesItsUpgradesAlong() {
+		// recombed: legendary + 1 to mythic + 1
+		step(Map.of("mining_fortune", 30.0 + 15 + 10, "mining_speed", 200.0 + 15 + 20, "pristine", 0.2),
+				build(drill("TITANIUM_DRILL_4", "lustrous", true, Map.of(), "AMBER", "JADE", "MINING"), MILLION).row("drill_base"));
+		step(Map.of("mining_fortune", 30.0 + 10 + 10, "mining_speed", 200.0 + 10 + 20),
+				build(drill("TITANIUM_DRILL_4", "lustrous", false, Map.of(), "AMBER", "JADE", "MINING"), MILLION).row("drill_base"));
+		// another reforge moves too: ambered 100 to 150
+		step(Map.of("mining_fortune", 30.0, "mining_speed", 200.0 + 50), build(drill("TITANIUM_DRILL_4", "ambered", false, Map.of()), MILLION).row("drill_base"));
+		step(Map.of("mining_fortune", 30.0, "mining_speed", 200.0), build(drill("TITANIUM_DRILL_4", null, false, Map.of()), MILLION).row("drill_base"));
+	}
+
+	// x355 to x655: every forge in between, urs is free
+	@Test
+	void aJumpPaysEveryForge() {
+		Gear loaded = drill("TITANIUM_DRILL_1", "lustrous", false, Map.of());
+		Row row = goal(loaded, "drill_base", 3, MILLION);
+		double all = 0;
+		for (int t = 1; t <= 3; t++) {
+			for (Upgrades.Part p : ALL.get("drill_base").tiers().get(t).forge()) {
+				if (!p.id().startsWith("TITANIUM_DRILL")) all += p.count() * 1e6;
+			}
+		}
+		assertEquals(all, row.valued().price(), 1e-3);
+		assertEquals(all, row.parts().stream().mapToDouble(ProgressionList.PricePart::coins).sum(), 1e-3);
+		assertTrue(row.parts().stream().noneMatch(p -> p.id().startsWith("TITANIUM_DRILL")), row.parts().toString());
+		// nothing on it: a new one for 1M does
+		assertEquals(1e6, goal(drill("TITANIUM_DRILL_1", null, false, Map.of()), "drill_base", 3, MILLION).valued().price(), 1e-3);
+		// a part w/o a price: no price, not the drill that loses it all
+		assertFalse(goal(loaded, "drill_base", 3, id -> id.equals("CORLEONITE") ? null : MILLION.apply(id)).priced());
+	}
+
+	// recomb put on since the last look, marked: 1 up on both sides
+	@Test
+	void aMarkedRecombCountsOnTheDrill() {
+		Gear gear = drill("TITANIUM_DRILL_4", "lustrous", false, Map.of(), "JADE");
+		gear.mark("drill_recomb", 0, NOW + 1);
+		step(Map.of("mining_fortune", 30.0 + 15 + 10, "mining_speed", 200.0 + 15), build(gear, MILLION).row("drill_base"));
+	}
+
+	// x455 made on the way to x655: its coins are in made, so it stays in the price
+	@Test
+	void aDrillGoalKeepsItsPrice() {
+		UpgradePrices prices = input(nothing()).prices();
+		double[] price = new double[2];
+		for (int tier = 0; tier < 2; tier++) {
+			ProgressionList.Input in = input(drill("TITANIUM_DRILL_" + (tier + 1), "lustrous", false, Map.of()));
+			price[tier] = ProgressionList.goalPrice(new ProgressionList.Input(in.player(), ALL, in.shaft(), in.tunnels(), in.base(), prices, i -> null, i -> null,
+					Map.of(), new Goal("drill_base", 3, NOW, 0, false, 0)));
+		}
+		assertEquals(price[0], price[1], 1e-3);
+	}
+
+	// gems bought after the new drill are at its rarity
+	@Test
+	void theOrderPutsGemsOnTheNewDrill() {
+		Set<String> made = Set.of("TITANIUM_DRILL_4", "DIVAN_ALLOY", "FINE_JADE_GEM", "PERFECT_JADE_GEM");
+		Function<String, ItemPrice> book = id -> new ItemPrice(null, null, made.contains(id) ? 1_000.0 : 1e14);
+		Map<String, Double> jade = new HashMap<>();
+		int divans = -1;
+		List<ProgressionList.PlanStep> plan = build(drill("TITANIUM_DRILL_4", null, false, Map.of(), "JADE"), book).plan();
+		for (int i = 0; i < plan.size(); i++) {
+			Row row = plan.get(i).row();
+			if (row.id().equals("drill_base")) divans = i;
+			if (row.id().equals("drill_jade_2")) jade.putAll(row.valued().step());
+		}
+		assertTrue(divans >= 0);
+		assertEquals(Map.of("mining_fortune", 50.0), jade);
+	}
+
+	// enchanting table levels cost nothing, so they come b4 a paid one
+	@Test
+	void freeLevelsComeFirst() {
+		Result r = build(drill("TITANIUM_DRILL_4", null, false, Map.of()), MILLION);
+		for (String id : List.of("drill_efficiency", "drill_fortune")) {
+			Row row = r.row(id);
+			assertEquals(id.equals("drill_fortune") ? "Fortune III" : "Efficiency V", row.name());
+			assertEquals(0, row.valued().price());
+			assertTrue(row.parts().isEmpty());
+			assertEquals("ENCHANTED_BOOK", row.icon());
+			assertTrue(row.valued().parts().stream().allMatch(p -> p.pointPrice() == null));
+			assertTrue(r.list().indexOf(row) < 2, row.name());
+		}
+		// the paid levels arent joined to the free ones
+		Result cheap = build(drill("TITANIUM_DRILL_4", null, false, Map.of()), id -> new ItemPrice(null, null, id.equals("SIL_EX") ? 1_000.0 : 1e6));
+		List<String> order = cheap.plan().stream().map(s -> s.row().name()).toList();
+		assertTrue(order.indexOf("Efficiency V") >= 0 && order.indexOf("Efficiency V") < order.indexOf("Efficiency X"), order.toString());
+		// has them: the paid one
+		Result later = build(drill("TITANIUM_DRILL_4", null, false, Map.of("efficiency", 5, "fortune", 3)), MILLION);
+		assertEquals("Fortune IV", later.row("drill_fortune").name());
+		assertTrue(later.row("drill_efficiency").tier() > 4);
+		assertTrue(later.row("drill_efficiency").valued().price() > 0);
+		assertEquals("Free", ProgressionText.priceText(0.0).substring(2));
+		assertEquals(ProgressionText.NONE, ProgressionText.payback(r.row("drill_fortune").valued()));
+	}
+
+	// lore: +5 mining fortune w/ at least 1 book on it
+	@Test
+	void theFirstPolarvoidHasAllTheFortune() {
+		assertEquals(Map.of("mining_speed", 10.0, "mining_fortune", 5.0), ALL.get("drill_polarvoid").stats(0, -1));
+		assertEquals(Map.of("mining_speed", 50.0, "mining_fortune", 5.0), ALL.get("drill_polarvoid").stats(4, -1));
+	}
+
+	// the +1 pristine is its topaz, so the row says so while ur paying for it
+	@Test
+	void theRelicSaysItsGems() {
+		assertEquals("with Perfect gems", build(bag(power("POWER_ARTIFACT", false)), MILLION).row("relic_of_power").where());
+		assertEquals("Accessory", build(bag(power("POWER_ARTIFACT", false, "TOPAZ", "JADE", "AMBER")), MILLION).row("relic_of_power").where());
+	}
+
 	// made up: a golem w/ only a lvl 1 listing is the cheapest cold res, the order cant use it
 	@Test
 	void aLevelOnePetIsInNoBundle() {
@@ -825,7 +967,8 @@ class ProgressionListTest {
 		assertEquals("Will-o'-wisp", wisp.name());
 		assertEquals("Deployable", wisp.where());
 		Result helmet = build(nothing(), MILLION);
-		assertEquals("", helmet.row("divan_helmet").where());
+		assertEquals("with a Perfect Topaz", helmet.row("divan_helmet").where());
+		assertEquals("", plain(build(OwnedTest.nicks(NOW), MILLION).owned(), "divan_helmet").where());
 	}
 
 	private static Plain plain(List<Plain> list, String id) {

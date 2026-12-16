@@ -86,6 +86,7 @@ import dev.skysurveyor.money.ItemRules;
 import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.progression.Gear;
 import dev.skysurveyor.progression.Menu;
+import dev.skysurveyor.progression.ProgressionList;
 import dev.skysurveyor.progression.ProgressionRows;
 import dev.skysurveyor.progression.ProgressionText;
 import dev.skysurveyor.recorder.MarkKey;
@@ -375,6 +376,7 @@ public class ScreenShots implements FabricClientGameTest {
 		goalShots(context, scale);
 		menuShots(context, scale);
 		unseenShots(context, scale);
+		firstDrillShots(context, scale);
 		if (scale == 2) blockedShot(context);
 	}
 
@@ -425,22 +427,8 @@ public class ScreenShots implements FabricClientGameTest {
 
 	// a drill the file has no stats for: its rows go under Can't be valued w/ its name. the seeds drills are put back after
 	private static void blockedShot(ClientGameTestContext context) {
-		Map<String, Gear.Seen> was = new HashMap<>();
-		context.runOnClient(mc -> {
-			Gear gear = Surveyor.PROGRESSION.gear();
-			long now = System.currentTimeMillis();
-			com.google.gson.JsonObject data = new com.google.gson.JsonObject();
-			// made up id, only has to be none of the files
-			data.addProperty("id", "SOME_OTHER_DRILL");
-			for (String key : List.copyOf(gear.toJson().getAsJsonObject("slots").keySet())) {
-				boolean held = key.endsWith(".drill");
-				if (!held && !key.startsWith(Gear.DRILL + ".")) continue;
-				was.put(key, gear.slot(key, now));
-				// a loose one w/o an item isnt a drill any more
-				gear.slot(key, held ? new Gear.Item("Jasper Drill X", data) : null, now);
-			}
-			Surveyor.PROGRESSION.upgradesChanged();
-		});
+		// made up id, only has to be none of the files
+		Map<String, Gear.Seen> was = onlyDrill(context, "SOME_OTHER_DRILL", "Jasper Drill X");
 		openJournal(context);
 		clickButton(context, "Progression");
 		rowsBuilt(context);
@@ -457,6 +445,77 @@ public class ScreenShots implements FabricClientGameTest {
 		} else {
 			skip("progression-blocked-scale2 (no blocked row)");
 		}
+		drillsBack(context, was);
+	}
+
+	// a bare dr-x355 and no power accessory: free enchants, then the relic w/ its gems
+	private static void firstDrillShots(ClientGameTestContext context, int scale) {
+		List<String> power = List.of("relic_of_power", "relic_jade", "relic_amber", "relic_topaz", "relic_recomb");
+		Map<String, Gear.Seen> was = onlyDrill(context, "TITANIUM_DRILL_1", "Titanium Drill DR-X355");
+		Map<String, Gear.Mark> marks = new HashMap<>();
+		context.runOnClient(mc -> power.forEach(id -> {
+			Gear.Mark mark = Surveyor.PROGRESSION.gear().mark(id);
+			if (mark != null) marks.put(id, mark);
+			// the seed bag was seen in 2100, later than that
+			Surveyor.PROGRESSION.gear().mark(id, -1, 4_200_000_000_000L);
+			Surveyor.PROGRESSION.upgradesChanged();
+		}));
+		openJournal(context);
+		clickButton(context, "Progression");
+		rowsBuilt(context);
+		if (has(context, button("What to buy"))) click(context, button("What to buy"), "buy order chip");
+		context.waitTicks(5);
+		if (has(context, label("Efficiency V…"))) click(context, label("Efficiency V…"), "free row");
+		context.waitTicks(5);
+		parkCursor(context);
+		context.takeScreenshot("progression-free-scale" + scale);
+		if (scale == 4) {
+			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+			context.waitTicks(5);
+		}
+		click(context, button("All upgrades"), "all chip");
+		context.waitTicks(5);
+		String name = context.computeOnClient(mc -> {
+			ProgressionList.Row r = Surveyor.PROGRESSION_ROWS.result().row("relic_of_power");
+			return r == null ? null : r.name();
+		});
+		Finder row = name == null ? r -> null : label(name + "…");
+		if (has(context, row)) {
+			reveal(context, row, "power row");
+			click(context, row, "power row");
+			context.waitTicks(5);
+			parkCursor(context);
+			context.takeScreenshot("progression-power-scale" + scale);
+		} else {
+			skip("progression-power-scale" + scale);
+		}
+		context.runOnClient(mc -> power.forEach(id -> {
+			Surveyor.PROGRESSION.gear().unmark(id);
+			if (marks.containsKey(id)) Surveyor.PROGRESSION.gear().mark(id, marks.get(id).tier(), marks.get(id).at());
+		}));
+		drillsBack(context, was);
+	}
+
+	private static Map<String, Gear.Seen> onlyDrill(ClientGameTestContext context, String id, String name) {
+		Map<String, Gear.Seen> was = new HashMap<>();
+		context.runOnClient(mc -> {
+			Gear gear = Surveyor.PROGRESSION.gear();
+			long now = System.currentTimeMillis();
+			com.google.gson.JsonObject data = new com.google.gson.JsonObject();
+			data.addProperty("id", id);
+			for (String key : List.copyOf(gear.toJson().getAsJsonObject("slots").keySet())) {
+				boolean held = key.endsWith(".drill");
+				if (!held && !key.startsWith(Gear.DRILL + ".")) continue;
+				was.put(key, gear.slot(key, now));
+				// a loose one w/o an item isnt a drill any more
+				gear.slot(key, held ? new Gear.Item(name, data) : null, now);
+			}
+			Surveyor.PROGRESSION.upgradesChanged();
+		});
+		return was;
+	}
+
+	private static void drillsBack(ClientGameTestContext context, Map<String, Gear.Seen> was) {
 		context.runOnClient(mc -> {
 			was.forEach((key, seen) -> {
 				if (seen != null) Surveyor.PROGRESSION.gear().slot(key, seen.item(), seen.at());

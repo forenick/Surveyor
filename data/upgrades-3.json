@@ -4,7 +4,7 @@
   "Format: Docs/progression-design.md section 5."
  ],
  "format": 3,
- "built": "2026-12-16T10:21",
+ "built": "2026-12-16T10:32",
  "numbers": {
   "base_drops": {
    "value": 4.0,
@@ -5449,7 +5449,7 @@
      "name": "Polarvoid Books I",
      "stats": {
       "mining_speed": 10,
-      "mining_fortune": 1
+      "mining_fortune": 5
      },
      "buy": [
       {
@@ -5462,7 +5462,7 @@
      "name": "Polarvoid Books II",
      "stats": {
       "mining_speed": 20,
-      "mining_fortune": 2
+      "mining_fortune": 5
      },
      "buy": [
       {
@@ -5475,7 +5475,7 @@
      "name": "Polarvoid Books III",
      "stats": {
       "mining_speed": 30,
-      "mining_fortune": 3
+      "mining_fortune": 5
      },
      "buy": [
       {
@@ -5488,7 +5488,7 @@
      "name": "Polarvoid Books IV",
      "stats": {
       "mining_speed": 40,
-      "mining_fortune": 4
+      "mining_fortune": 5
      },
      "buy": [
       {
@@ -5512,7 +5512,7 @@
    ],
    "steps": true,
    "source": "KOKITO",
-   "note": "+10 Mining Speed each, +5 Mining Fortune with at least one (spread as +1 per book)."
+   "note": "+10 Mining Speed each, +5 Mining Fortune with at least one."
   },
   {
    "id": "drill_flowstate",
@@ -6201,7 +6201,7 @@
       "mining_speed": 14.0
      },
      "bare": {},
-     "with": "with a Perfect Jade and Amber",
+     "with": "with Perfect gems",
      "buy": [],
      "forge": [
       {
@@ -6238,7 +6238,7 @@
       "pristine": 1.0
      },
      "bare": {},
-     "with": "with a Perfect Jade, Amber and Topaz",
+     "with": "with Perfect gems",
      "buy": [],
      "forge": [
       {
@@ -6280,7 +6280,7 @@
       "pristine": 1.0
      },
      "bare": {},
-     "with": "with a Perfect Jade, Amber and Topaz",
+     "with": "with Perfect gems",
      "buy": [],
      "forge": [
       {
