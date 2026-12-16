@@ -53,11 +53,6 @@ public final class Spend {
 		return new Spend(Map.copyOf(bySession), Sales.NONE);
 	}
 
-	// consumables only
-	public boolean isEmpty() {
-		return bySession.isEmpty();
-	}
-
 	// in file order
 	public List<Use> uses(long session) {
 		return bySession.getOrDefault(session, List.of());

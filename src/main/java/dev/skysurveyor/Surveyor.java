@@ -175,7 +175,7 @@ public class Surveyor implements ClientModInitializer {
 	public static final EventLog EVENT_LOG = new EventLog();
 	public static final LiveChecks CHECKS = new LiveChecks();
 	public static final LiveGear GEAR = new LiveGear();
-	public static final LiveProgression PROGRESSION = new LiveProgression(Surveyor::gearPlace, RECORDER::onGearSeen);
+	public static final LiveProgression PROGRESSION = new LiveProgression(Surveyor::gearPlace, () -> Surveyor.EFFECTS.onSkyblock(), RECORDER::onGearSeen);
 	public static final ProgressionRows PROGRESSION_ROWS = new ProgressionRows(task -> Minecraft.getInstance().execute(task));
 	public static final LiveGoalAlert GOAL_ALERT = new LiveGoalAlert(HUD::goal, LiveHud::modScreenOpen, () -> SETTINGS.get().mining().isGoalAlert(),
 			ALERT_TITLE);
@@ -405,6 +405,8 @@ public class Surveyor implements ClientModInitializer {
 		TRACKER.onWorldChange(BLOCKS::reset);
 		TRACKER.addPollListener(poll -> HUD.onTabList(poll.tab()));
 		TRACKER.addPollListener(EFFECTS::onPoll);
+		// after the timers read the tab
+		TRACKER.addPollListener(poll -> Guard.run("journal effects", () -> LIVE_JOURNAL.onEffects(EFFECTS.running())));
 		TRACKER.addPollListener(poll -> Guard.run("pity stall tab", () -> PITY_STALL.onPoll(poll)));
 		TRACKER.addListener(event -> Guard.run("pity stall event", () -> PITY_STALL.onEvent(event)));
 		TRACKER.onWorldChange(PITY_STALL::onWorldChange);
@@ -573,13 +575,14 @@ public class Surveyor implements ClientModInitializer {
 		client.gui.setScreen(next.get());
 	}
 
-	// base camp spawn, not in a shaft
 	// every 5 ticks like the recorder, the menu waits for both to confirm anyway
 	private static void tradeMenu(Minecraft client) {
 		if (++tradeTicks % 5 != 0 || !(client.gui.screen() instanceof AbstractContainerScreen<?> shown) || shown instanceof InventoryScreen
 				|| shown instanceof CreativeModeInventoryScreen) {
 			return;
 		}
+		String title = TextUtil.toLegacy(shown.getTitle());
+		if (!MONEY.readsTradeMenu(title)) return;
 		List<VanguardSales.Item> items = new ArrayList<>();
 		for (Slot slot : shown.getMenu().slots) {
 			if (slot.container instanceof Inventory || slot.getItem().isEmpty()) continue;
@@ -587,9 +590,10 @@ public class Surveyor implements ClientModInitializer {
 			List<String> lines = lore == null ? List.of() : lore.lines().stream().map(TextUtil::toLegacy).toList();
 			items.add(new VanguardSales.Item(slot.index, TextUtil.toLegacy(slot.getItem().getHoverName()), lines));
 		}
-		MONEY.onTradeMenu(TextUtil.toLegacy(shown.getTitle()), items);
+		MONEY.onTradeMenu(title, items);
 	}
 
+	// base camp spawn, not in a shaft
 	private static boolean atSpawn(Minecraft client) {
 		if (client.player == null || !SETTINGS.get().journal().pauseAtSpawn()) return false;
 		if (!TRACKER.inMiningArea() || TRACKER.currentShaft() != null) return false;

@@ -3,6 +3,7 @@ package dev.skysurveyor.journal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import java.util.function.ToLongFunction;
@@ -110,6 +111,11 @@ public final class JournalRun {
 	public void onTabList(List<String> lines, long now) {
 		fiesta.onTabList(now, lines);
 		meter.onColdResistance(coldResistance(lines));
+	}
+
+	// consumable timers running now, for the shafts mining stats
+	public void onEffects(Set<String> running) {
+		meter.onEffects(running);
 	}
 
 	// the stats widgets line, -1 = not shown (the player picks the stats per island)

@@ -26,7 +26,7 @@ public final class Owned {
 		NOT_SEEN
 	}
 
-	// tunnels = spawning. per place: the drill, armour and active pet
+	// tunnels = spawning. per place: the drill, the equipment of a loadout and active pet
 	public enum Place {
 		SHAFT("shaft"),
 		TUNNELS("tunnels");
@@ -39,8 +39,26 @@ public final class Owned {
 	}
 
 	// from = where it was seen ("shaft.drill", "accessories", "mark"), null on not seen. at = when, -1 = never
-	public record Answer(State state, Have have, boolean recombed, String from, long at) {
+	// partly = not every page was read, a better one may be on the rest
+	// top = the highest pet rung u own at any level, have can be a lower one thats worth more. -1 = have says it
+	public record Answer(State state, Have have, boolean recombed, String from, long at, boolean partly, int top) {
 		public static final Answer NOT_SEEN = new Answer(State.NOT_SEEN, Have.NONE, false, null, -1);
+
+		public Answer(State state, Have have, boolean recombed, String from, long at) {
+			this(state, have, recombed, from, at, false, -1);
+		}
+
+		Answer asPartly() {
+			return new Answer(state, have, recombed, from, at, true, top);
+		}
+
+		Answer withTop(int tier) {
+			return new Answer(state, have, recombed, from, at, partly, tier);
+		}
+
+		public int highest() {
+			return Math.max(have.tier(), top);
+		}
 
 		static Answer none(String from, long at) {
 			return new Answer(State.NONE, Have.NONE, false, from, at);
@@ -53,8 +71,9 @@ public final class Owned {
 	}
 
 	// skyblock's rarity ladder, pet tiers in petInfo
-	private static final List<String> RARITY = List.of("COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC");
+	static final List<String> RARITY = List.of("COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC");
 
+	private static final String PERKS = "player_data.perks.";
 	private final Upgrades all;
 	private final List<Source> sources;
 
@@ -75,11 +94,16 @@ public final class Owned {
 	}
 
 	private Answer first(Upgrade u, Place place, long now) {
+		Answer none = null;
 		for (Source s : sources) {
 			Answer a = s.answer(u, place, now);
-			if (a != null && a.state() != State.NOT_SEEN) return a;
+			if (a == null || a.state() == State.NOT_SEEN) continue;
+			// "i dont have this", then a menu showed it: bought since
+			if (none != null) return a.state() == State.HAS && a.at() > none.at() ? a : none;
+			if (!"mark".equals(a.from()) || a.state() != State.NONE) return a;
+			none = a;
 		}
-		return Answer.NOT_SEEN;
+		return none != null ? none : Answer.NOT_SEEN;
 	}
 
 	// one module slot for both omelettes: a mark on the one says whats in the slot for the other too,
@@ -110,6 +134,12 @@ public final class Owned {
 		return null;
 	}
 
+	// typed ones count the same everywhere. 0 = none, null = not known
+	public Integer level(String id, long now) {
+		Answer a = answer(id, Place.SHAFT, now);
+		return a.state() == State.HAS ? (Integer) (a.have().tier() + 1) : a.state() == State.NONE ? (Integer) 0 : null;
+	}
+
 	// for Valued.of, not seen = nothing there
 	public Function<String, Have> mine(Place place, long now) {
 		return id -> answer(id, place, now).have();
@@ -131,7 +161,13 @@ public final class Owned {
 	}
 
 	public static Source seen(Gear gear) {
-		return (u, place, now) -> new Rules(gear, place, now).answer(u);
+		return (u, place, now) -> {
+			Answer a = new Rules(gear, place, now).answer(u);
+			if (a == null || a.state() != State.HAS || a.have().tier() >= u.tiers().size() - 1) return a;
+			// a held item: its pet was seen
+			String menu = u.on().pet() != null && u.on().pet().held() == null && u.tiers().getFirst().held() == null ? Gear.PETS : u.on().item() && "accessory".equals(u.on().slot()) ? Gear.ACCESSORIES : null;
+			return menu == null || gear.whole(menu, now) ? a : a.asPartly();
+		};
 	}
 
 	// whats where it goes. MISSING = the item it goes on isnt there (a gem w/o the helmet)
@@ -143,23 +179,68 @@ public final class Owned {
 	}
 
 	public static Base base(Gear gear, Upgrade u, Place place, long now) {
-		return new Rules(gear, place, now).base(u);
+		return check(gear, u, place, now).base();
+	}
+
+	// the item an UNKNOWN is about, as its tooltip names it. null = none
+	public static String inTheWay(Gear gear, Upgrade u, Place place, long now) {
+		return check(gear, u, place, now).inTheWay();
+	}
+
+	// both in one look
+	static Checked check(Gear gear, Upgrade u, Place place, long now) {
+		return new Rules(gear, place, now).check(u);
+	}
+
+	record Checked(Base base, Gear.Item item) {
+		static final Checked OK = new Checked(Base.OK, null);
+		static final Checked MISSING = new Checked(Base.MISSING, null);
+
+		String inTheWay() {
+			return base == Base.UNKNOWN && item != null ? item.name() : null;
+		}
+	}
+
+	// where a row is read from, for the not seen page. menu null = no menu, text says where
+	public record ReadFrom(Menu menu, String text) {
+		static ReadFrom of(Menu menu) {
+			return new ReadFrom(menu, menu.label);
+		}
+	}
+
+	public static ReadFrom readFrom(Upgrade u) {
+		On on = u.on();
+		if (on.typed() != null) {
+			if (!on.typed().equals("level")) return new ReadFrom(null, "Can't be read");
+			return on.path() != null && on.path().startsWith("attributes.") ? ReadFrom.of(Menu.ATTRIBUTES) : ReadFrom.of(Menu.LEVELS);
+		}
+		if (on.pet() != null) return ReadFrom.of(Menu.PETS);
+		String slot = on.slot();
+		// furniture on ur island
+		if (slot == null || slot.equals("island")) return new ReadFrom(null, "Can't be read");
+		if (slot.equals("accessory")) return ReadFrom.of(Menu.ACCESSORIES);
+		if (slot.equals("drill") || slot.equals(Gear.DEPLOYABLE)) return new ReadFrom(null, "Inventory or storage");
+		return ReadFrom.of(Menu.STATS);
 	}
 
 	// one look at the gear for one place
 	private record Rules(Gear gear, Place place, long now) {
 		Answer answer(Upgrade u) {
 			On on = u.on();
-			if (on.typed() != null) return attribute(u);
+			if (on.typed() != null) return typed(u);
 			if (on.pet() != null) return pet(u);
 			if (on.second()) return second(u);
 			List<Found> pool = new ArrayList<>();
 			boolean seen = look(on, pool);
 			List<String> ids = ids(u);
+			if (!on.item() && "accessory".equals(on.slot())) pool = highest(pool, ids);
 			Answer best = null;
 			for (Found f : pool) {
-				if (f.item() == null || !ids.contains(f.item().id())) continue;
-				Answer a = rule(u, f);
+				if (f.item() == null) continue;
+				Map<String, Double> other = u.others().get(f.item().id());
+				if (other == null && !ids.contains(f.item().id())) continue;
+				// a heat helmet where divans goes: its own stats come off
+				Answer a = other != null ? has(-1, -1, true, other, false, f) : rule(u, f);
 				if (better(a, best)) best = a;
 			}
 			if (best != null) return best;
@@ -169,27 +250,36 @@ public final class Owned {
 			return Answer.none(first == null ? on.slot() : first.from(), first == null ? -1 : first.at());
 		}
 
-		Base base(Upgrade u) {
+		// an old ring of power next to the relic: only the relics gems count. ids go low to high
+		private static List<Found> highest(List<Found> pool, List<String> ids) {
+			int top = -1;
+			for (Found f : pool) top = Math.max(top, f.item() == null ? -1 : ids.indexOf(f.item().id()));
+			if (top < 0) return pool;
+			String id = ids.get(top);
+			return pool.stream().filter(f -> f.item() != null && f.item().id().equals(id)).toList();
+		}
+
+		Checked check(Upgrade u) {
 			On on = u.on();
-			if (on.second()) return main(on);
-			if (on.typed() != null || on.pet() != null) return Base.OK;
+			if (on.second()) return new Checked(main(on), null);
+			if (on.typed() != null || on.pet() != null) return Checked.OK;
 			List<Found> pool = new ArrayList<>();
-			if (!look(on, pool)) return Base.OK;
+			if (!look(on, pool)) return Checked.OK;
 			List<String> ids = ids(u);
 			boolean bag = "accessory".equals(on.slot());
 			boolean any = false;
 			for (Found f : pool) {
-				if (f.item() == null) continue;
+				if (f.item() == null || u.others().containsKey(f.item().id())) continue;
 				if (!ids.contains(f.item().id())) {
 					// another necklace there, stats unknown. the bag holds everything else too
-					if (on.item() && !bag) return Base.UNKNOWN;
+					if (on.item() && !bag) return new Checked(Base.UNKNOWN, f.item());
 					continue;
 				}
 				any = true;
-				if (!on.item() && unknown(u, f)) return Base.UNKNOWN;
+				if (!on.item() && unknown(u, f)) return new Checked(Base.UNKNOWN, f.item());
 			}
-			if (!on.item() && !on.loose() && !on.items().isEmpty() && !any) return Base.MISSING;
-			return Base.OK;
+			if (!on.item() && !on.loose() && !on.items().isEmpty() && !any) return Checked.MISSING;
+			return Checked.OK;
 		}
 
 		// a 2nd drill row is valued against the reforge on the one u have: glacial next to lustrous, lustrous next to glacial
@@ -227,7 +317,13 @@ public final class Owned {
 		private boolean look(On on, List<Found> pool) {
 			String slot = on.slot();
 			// cant be seen on u, a mark only
-			if (slot == null || slot.equals("deployable") || slot.equals("island")) return false;
+			if (slot == null || slot.equals("island")) return false;
+			if (slot.equals(Gear.DEPLOYABLE)) {
+				// never worn: ur inventory + the storage pages u opened. none found = not seen, never "u dont have one":
+				// nicks sat in an ender chest page he hadnt opened and 4 lanterns were his whole buy order (12-15)
+				gear.loose(Gear.DEPLOYABLE, now).forEach((key, s) -> pool.add(new Found(s.item(), key, s.at())));
+				return !pool.isEmpty();
+			}
 			if (slot.equals("accessory")) {
 				for (Gear.Seen i : gear.pageSeen(Gear.ACCESSORIES, now)) pool.add(new Found(i.item(), Gear.ACCESSORIES, i.at()));
 				// a search page or part of the bag only proves what it shows
@@ -239,15 +335,22 @@ public final class Owned {
 				drills(pool);
 				return !pool.isEmpty();
 			}
-			if (slot.equals("drill") || GearText.ARMOR.contains(slot)) {
-				if (add(place.key + "." + slot, pool)) return true;
-				// not mined w/ one here yet: every drill in ur inventory or storage
-				if (slot.equals("drill")) return drills(pool);
-			}
+			// not mined w/ one here yet: every drill in ur inventory or storage
+			if (slot.equals("drill")) return add(place.key + "." + slot, pool) || drills(pool);
+			if (GearText.ARMOR.contains(slot)) return add(worn(slot), pool) || add(GearText.MENU + "." + slot, pool);
 			// the loadout on here (slice 8), then Stats & Equipment
 			String loadout = gear.loadoutKey(place.key, slot, now);
 			if (loadout != null && add(loadout, pool)) return true;
 			return add(GearText.MENU + "." + slot, pool);
+		}
+
+		// one armour set for both places (nick 12-15), the last one at a block hit
+		private String worn(String slot) {
+			String shaft = Place.SHAFT.key + "." + slot;
+			String tunnels = Place.TUNNELS.key + "." + slot;
+			Gear.Seen a = gear.slot(shaft, now);
+			Gear.Seen b = gear.slot(tunnels, now);
+			return b != null && (a == null || b.at() > a.at()) ? tunnels : shaft;
 		}
 
 		private boolean drills(List<Found> pool) {
@@ -256,23 +359,52 @@ public final class Owned {
 			return !all.isEmpty();
 		}
 
+		// a level typed row: attributes, essence perks, things eaten for good. null = not read
+		private Answer typed(Upgrade u) {
+			if (!u.on().typed().equals("level")) return null;
+			String path = u.on().path();
+			if (path != null && path.startsWith("attributes.")) return attribute(u);
+			if (path != null && path.startsWith(PERKS)) return essence(u, path.substring(PERKS.length()));
+			return consumed(u);
+		}
+
 		// the Attribute Menu: the shard in its tiers buy list is the one in the menus Source line
 		private Answer attribute(Upgrade u) {
-			if (!u.on().typed().equals("level") || u.on().path() == null || !u.on().path().startsWith("attributes.")) return null;
 			String shard = shard(u);
 			if (shard == null) return null;
 			for (Map.Entry<String, Gear.Attribute> e : gear.attributes(now).entrySet()) {
-				if (!shard.equals("SHARD_" + e.getKey().toUpperCase(Locale.ROOT).replace(' ', '_'))) continue;
-				Gear.Attribute a = e.getValue();
-				if (a.level() <= 0) return Answer.none(Gear.ATTRIBUTES, a.at());
-				int tier = -1;
-				for (int i = 0; i < u.tiers().size(); i++) {
-					Integer level = u.tiers().get(i).level();
-					if (level != null && level <= a.level()) tier = i;
-				}
-				return tier < 0 ? Answer.none(Gear.ATTRIBUTES, a.at()) : new Answer(State.HAS, new Have(tier), false, Gear.ATTRIBUTES, a.at());
+				if (shard.equals("SHARD_" + e.getKey().toUpperCase(Locale.ROOT).replace(' ', '_'))) return level(u, e.getValue(), Gear.ATTRIBUTES);
 			}
 			return null;
+		}
+
+		// Tasks ➜ Essence Shop: "Cut Loose" is the paths cut_loose
+		private Answer essence(Upgrade u, String perk) {
+			for (Map.Entry<String, Gear.Attribute> e : gear.essence(now).entrySet()) {
+				if (perk.equals(e.getKey().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_"))) return level(u, e.getValue(), Gear.LEVELS);
+			}
+			return null;
+		}
+
+		// Tasks ➜ Consumables: the item id is the one in its tiers buy list
+		private Answer consumed(Upgrade u) {
+			Map<String, Gear.Attribute> eaten = gear.consumed(now);
+			for (Tier t : u.tiers()) {
+				for (Upgrades.Part p : t.buy()) {
+					if (p.id() != null && eaten.containsKey(p.id())) return level(u, eaten.get(p.id()), Gear.LEVELS);
+				}
+			}
+			return null;
+		}
+
+		// the highest tier at or under the level read, 0 = none
+		private static Answer level(Upgrade u, Gear.Attribute a, String from) {
+			int tier = -1;
+			for (int i = 0; i < u.tiers().size(); i++) {
+				Integer level = u.tiers().get(i).level();
+				if (level != null && level <= a.level()) tier = i;
+			}
+			return tier < 0 ? Answer.none(from, a.at()) : new Answer(State.HAS, new Have(tier), false, from, a.at());
 		}
 
 		// null = no shard in the buy list
@@ -307,7 +439,7 @@ public final class Owned {
 			On on = u.on();
 			JsonObject data = f.item().data();
 			boolean recombed = number(data, "rarity_upgrades") > 0;
-			int rarity = on.rarity().containsKey(f.item().id()) ? on.rarity().get(f.item().id()) + (recombed ? 1 : 0) : -1;
+			int rarity = on.rarity().containsKey(f.item().id()) ? on.rarity().get(f.item().id()) + (recombed ? 1 : 0) : recombed ? 1 : -1;
 			if (on.item()) return item(u, f, recombed, rarity);
 			if (on.level() != null) {
 				double n = number(data, on.level());
@@ -405,25 +537,46 @@ public final class Owned {
 			for (Gear.Seen i : gear.pageSeen(Gear.PETS, now)) pets.add(new Found(i.item(), Gear.PETS, i.at()));
 			add(GearText.MENU + ".pet", pets);
 			Answer best = null;
+			int top = -1;
 			for (Found f : pets) {
 				if (f.item() == null || !f.item().data().has("petInfo")) continue;
 				JsonObject info = f.item().data().getAsJsonObject("petInfo");
 				if (!want.type().equals(text(info, "type"))) continue;
 				int tier = -1;
+				Map<String, Double> grown = null;
+				boolean levelKnown = true;
 				for (int i = 0; i < u.tiers().size(); i++) {
 					Tier t = u.tiers().get(i);
 					if (t.held() != null) {
 						if (t.held().equals(text(info, "heldItem"))) tier = i;
-					} else if (atLeast(text(info, "tier"), want.tier()) && (t.level() == null || !info.has("level")
-							|| info.get("level").getAsInt() >= t.level())) {
+					} else if (atLeast(text(info, "tier"), t.rarity() != null ? t.rarity() : want.tier())) {
 						tier = i;
+						// pet stats go up evenly per level (petnums.json), so a lvl 60 has 60%
+						levelKnown = info.has("level");
+						int level = levelKnown ? info.get("level").getAsInt() : 100;
+						grown = t.level() == null || level >= t.level() ? null : part(t.stats(), (double) level / t.level());
 					}
 				}
-				Answer a = has(tier, -1, true, null, false, f);
-				if (better(a, best)) best = a;
+				Answer a = has(tier, -1, true, grown, false, f);
+				if (!levelKnown) a = a.asPartly();
+				top = Math.max(top, tier);
+				// the pet thats worth the most now: an epic 100 over a legendary 20
+				if (want.held() != null || best == null ? better(a, best) : worth(u, a) > worth(u, best)) best = a;
 			}
-			if (best != null) return best;
+			if (best != null) return best.withTop(top);
 			return gear.whole(Gear.PETS, now) ? Answer.none(Gear.PETS, now) : null;
+		}
+
+		private static Map<String, Double> part(Map<String, Double> stats, double share) {
+			Map<String, Double> out = new LinkedHashMap<>();
+			stats.forEach((key, x) -> out.put(key, x * share));
+			return out;
+		}
+
+		private static double worth(Upgrade u, Answer a) {
+			// a pet item row: the better item
+			if (a.have().tier() < 0 || u.tiers().getFirst().held() != null) return a.have().tier();
+			return a.have().statsOf(u).values().stream().mapToDouble(x -> x).sum() + a.have().tier() * 1e-3;
 		}
 
 		private static boolean atLeast(String tier, String need) {

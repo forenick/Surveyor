@@ -59,7 +59,7 @@ class UpgradeFeedTest {
 		assertEquals(Upgrades.FORMAT, jar().get("format").getAsInt());
 		assertTrue(JAR.built().matches("\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d"), JAR.built());
 		assertSame(JAR, Upgrades.current());
-		assertTrue(UpgradeFeed.SOURCE.toString().endsWith("/main/data/upgrades-1.json"));
+		assertTrue(UpgradeFeed.SOURCE.toString().endsWith("/main/data/upgrades-3.json"));
 	}
 
 	// a file written for a later jar: what this one cant read is skipped, the rest counts
@@ -92,7 +92,7 @@ class UpgradeFeedTest {
 	@Test
 	void anotherFormatOrNoNumbersIsRefused() throws IOException {
 		JsonObject two = jar();
-		two.addProperty("format", 2);
+		two.addProperty("format", Upgrades.FORMAT + 1);
 		assertThrows(IllegalArgumentException.class, () -> Upgrades.parseLoose(two.toString()));
 		JsonObject bare = jar();
 		bare.getAsJsonObject("numbers").remove("base_drops");
@@ -127,6 +127,19 @@ class UpgradeFeedTest {
 		// a day on: asked again, nothing newer
 		assertFalse(UpgradeFeed.load(cache, source, NOW + UpgradeFeed.EVERY_MILLIS + 1));
 		assertEquals(2, asked.get());
+		assertEquals(11, pendant(Upgrades.current()));
+	}
+
+	// main rolled back: the newer cache stays, only its age moves
+	@Test
+	void anOlderAnswerKeepsANewerCache(@TempDir Path dir) throws IOException {
+		Path cache = dir.resolve(UpgradeFeed.CACHE);
+		String newest = later("2099-01-01T00:00");
+		assertTrue(UpgradeFeed.load(cache, () -> newest, NOW));
+		Files.setLastModifiedTime(cache, FileTime.fromMillis(NOW));
+		assertFalse(UpgradeFeed.load(cache, () -> later("2098-01-01T00:00"), NOW + UpgradeFeed.EVERY_MILLIS + 1));
+		assertEquals(newest, Files.readString(cache));
+		assertTrue(Files.getLastModifiedTime(cache).toMillis() > NOW);
 		assertEquals(11, pendant(Upgrades.current()));
 	}
 

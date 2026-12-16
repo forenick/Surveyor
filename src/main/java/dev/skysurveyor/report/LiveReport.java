@@ -8,6 +8,7 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Function;
 
 import com.google.gson.JsonObject;
@@ -18,6 +19,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
 
 import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.ability.AbilityTimer;
 import dev.skysurveyor.calc.FiestaText;
 import dev.skysurveyor.calc.GuideRun;
 import dev.skysurveyor.calc.LiveGuide;
@@ -36,6 +38,9 @@ import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.PriceBook;
+import dev.skysurveyor.progression.ProgressionList;
+import dev.skysurveyor.progression.ProgressionRows;
+import dev.skysurveyor.progression.Upgrades;
 import dev.skysurveyor.recorder.NameMask;
 import dev.skysurveyor.recorder.RecordingFiles;
 import dev.skysurveyor.report.ReportText.Part;
@@ -61,6 +66,7 @@ public final class LiveReport {
 	private static final int LAST_MARKS = 20;
 	private static final int LAST_SETTINGS = 20;
 	private static final int LAST_EVENTS = 40;
+	private static final long NO_SESSION_LOGS = 2 * 60 * 60_000L;
 
 	private LiveReport() {
 	}
@@ -129,7 +135,9 @@ public final class LiveReport {
 		List<BreakEntry> breaks = Surveyor.JOURNAL.breaks();
 		List<SessionSummary> sessions = JournalStats.sessions(entries, mining, breaks, settings.journal().tracking().breakMillis());
 		Journal.Session active = Surveyor.JOURNAL.activeSession(now);
-		SessionSummary session = ReportParts.pick(sessions, options.session() != null ? options.session() : active == null ? null : active.id());
+		SessionSummary session = options.wantsSession()
+				? ReportParts.pick(sessions, options.session() != null ? options.session() : active == null ? null : active.id())
+				: null;
 		if (session == null) {
 			head.add("Session: none");
 		} else {
@@ -147,6 +155,12 @@ public final class LiveReport {
 		sections.add(new Section("Marks", marks(session)));
 		sections.add(new Section("Calculator, as shown",
 				CalcView.lines(Surveyor.GUIDE.cachedNumbers(), Surveyor.GUIDE.cachedGuide(), settings.calculator())));
+		ProgressionView.Inputs progressionIn = progressionInputs();
+		ProgressionRows rows = Surveyor.PROGRESSION_ROWS;
+		ProgressionList.Result progression = rows.state() == ProgressionRows.State.READY ? rows.result() : null;
+		sections.add(new Section("Progression, as shown", ProgressionView.lines(rows.state().name(), progression, progressionIn,
+				options.about() == ReportOptions.About.PROGRESSION, options.gear())));
+		parts.add(new Part("progression", scrub.json(ReportParts.GSON.toJson(ProgressionView.part(progression, progressionIn, options.gear())))));
 		sections.add(new Section("HUD, as shown", hud(client)));
 		sections.add(ReportOptions.maybe(options.gear(), "Gear", options.gear() ? gear(client, zone) : List.of()));
 		List<String> changed = DebugInfo.changedSettings(LiveSettings.toJson(settings), LiveSettings.toJson(Settings.DEFAULTS));
@@ -175,6 +189,12 @@ public final class LiveReport {
 				session == null ? null : session.end(), calc);
 	}
 
+	private static ProgressionView.Inputs progressionInputs() {
+		AbilityTimer.View ability = Surveyor.ABILITY.view();
+		return new ProgressionView.Inputs(Upgrades.current().built(), ability == null ? null : ability.ability(), Set.copyOf(Surveyor.EFFECTS.running()),
+				Surveyor.PROGRESSION.goal(), System.currentTimeMillis());
+	}
+
 	private static <T> List<T> first(List<T> list, int count) {
 		return list.size() <= count ? list : list.subList(0, count);
 	}
@@ -191,9 +211,13 @@ public final class LiveReport {
 			if (skipped > 0) files.add(file + ": " + skipped + " lines couldn't be read");
 		});
 		ReportRecordings.Pick recordings = ReportRecordings.Pick.NONE;
-		if (gathered.options().recording() && gathered.from() != null) {
+		if (gathered.options().recording()) {
+			long now = System.currentTimeMillis();
+			// no session: the last 2 h, a calc or hud bug is usually just now
+			long from = gathered.from() != null ? gathered.from() : now - NO_SESSION_LOGS;
+			long to = gathered.to() != null ? gathered.to() : now;
 			try {
-				recordings = ReportRecordings.pick(DataFolder.logs(folder), gathered.from(), gathered.to(), ZoneId.systemDefault());
+				recordings = ReportRecordings.pick(DataFolder.logs(folder), from, to, ZoneId.systemDefault());
 			} catch (IOException e) {
 				recordings = ReportRecordings.Pick.NONE;
 			}
@@ -225,12 +249,12 @@ public final class LiveReport {
 
 	// io thread. the zip w/ the files whole, returns it
 	public static Path zip(Built built, Path gameDir) throws IOException {
-		String name = "report-" + RecordingFiles.NAME_TIME.format(ZonedDateTime.now()) + "-" + built.gathered().id();
+		String name = ReportZip.PREFIX + RecordingFiles.NAME_TIME.format(ZonedDateTime.now()) + "-" + built.gathered().id();
 		// a crash report holds the mod list + pc details, only w/ both switches on
 		ReportOptions options = built.gathered().options();
 		boolean crash = Surveyor.lastCrash != null && options.mods() && options.pc();
 		return ReportZip.write(DataFolder.in(gameDir), gameDir, name, built.text(), built.view(), built.gathered().scrub(), built.recordings().in(),
-				crash ? Surveyor.lastCrash.file() : null);
+				crash ? Surveyor.lastCrash.file() : null, options.gear());
 	}
 
 	public static Path folder(Path gameDir) {

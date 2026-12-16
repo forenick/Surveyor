@@ -5,13 +5,12 @@ body:
   - type: markdown
     attributes:
       value: |
-        In game, type `/sv report` (or Settings, Bug reports, Make a report), pick what it's about and press Copy report. Then paste it below. It has your version, settings and the numbers you saw, with names masked.
+        In game, type `/sv bug`, pick what it's about and press Save report. A folder opens with a `surveyor-report` zip in it. Drag that file into the box below. Names in it are masked.
   - type: textarea
     id: report
     attributes:
-      label: Surveyor report
-      description: Paste what Copy report copied. Leave it as it is, the data lines at the end are for us.
-      placeholder: "```\nSurveyor report 7F3K, schema 1\n..."
+      label: Report file
+      description: Drag the surveyor-report zip in here. Can't attach it? Press Copy text on the report screen and paste that instead.
   - type: textarea
     id: what
     attributes:
@@ -23,7 +22,7 @@ body:
     id: screenshots
     attributes:
       label: Screenshots
-      description: Drag them in here. For wrong numbers, the journal or the tooltip with the number helps most. If we ask for the report's zip, Open folder on the report screen shows it, drag it in here too.
+      description: Drag them in here. For wrong numbers, the journal or the tooltip with the number helps most.
   - type: input
     id: version
     attributes:

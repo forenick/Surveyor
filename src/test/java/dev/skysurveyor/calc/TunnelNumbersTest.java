@@ -153,6 +153,23 @@ class TunnelNumbersTest {
 		assertEquals(4.0, of(sessions, State.COLE).coldTunnel());
 	}
 
+	// 8,000 rough + 1,200 flawed a line, the sacks made 20 flawed + 16 fine of it
+	@Test
+	void roughTheSacksCompactedUsesTheShaftsPristine() {
+		long s = 1_000_000_000L;
+		List<MiningEntry> mining = new ArrayList<>();
+		for (int i = 1; i <= 5; i++) {
+			mining.add(new MiningEntry(MiningEntry.VERSION, s, s + i * 100_000L - 5_000, Map.of("Flawed Jade Gemstone", 20L, "Fine Jade Gemstone", 16L), false,
+					null, 100, 10, 5.0, 60_000L, 15_000L, MiningMeter.BOOST));
+		}
+		List<JournalEntry> entries = new ArrayList<>(skips(s, 5, false));
+		// no shaft to say how much was pristine
+		assertNull(of(List.of(new SessionSummary(s, entries, mining, List.of())), State.NONE).gemsPerBlock());
+		// 150k of 1,150k flawed, same share as the lines had
+		entries.add(mined(s, s + 2_000_000, 1_000, 5.0));
+		assertEquals(9_200 / 110.0, of(List.of(new SessionSummary(s, entries, mining, List.of())), State.NONE).gemsPerBlock(), 1e-9);
+	}
+
 	@Test
 	void shaftColdIsPerBlockOverTheMinedShafts() {
 		long s = 1_000_000_000L;

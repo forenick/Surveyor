@@ -194,6 +194,11 @@ public final class LiveMoney {
 		vanguard.onShaftLeft(entry);
 	}
 
+	// false = its items arent needed
+	public boolean readsTradeMenu(String title) {
+		return settings().vanguardSalesOn() && vanguard.isMenu(title);
+	}
+
 	// open container menu, client thread. false = not a trade menu
 	public boolean onTradeMenu(String title, List<VanguardSales.Item> items) {
 		return vanguard.onMenu(title, items);
@@ -210,6 +215,11 @@ public final class LiveMoney {
 		file.append(sale);
 	}
 
+	// every own use on file, any thread
+	public List<ConsumableUse> uses() {
+		return uses.get();
+	}
+
 	// own uses charged to this session, any thread
 	public List<ConsumableUse> uses(long session) {
 		return uses.get().stream().filter(use -> use.session() == session).toList();
@@ -218,7 +228,7 @@ public final class LiveMoney {
 	// own use of a consumable, client thread. session null = none running
 	public void used(Consumable consumable, long at, boolean splash, Long session) {
 		var book = book();
-		save(log.used(consumable, at, splash, PriceRules.market(consumable, splash, book::get), session));
+		save(log.used(consumable, at, splash, PriceRules.saved(consumable, splash, book::get), session));
 	}
 
 	// every tick, client thread. running = its effect timer still on
@@ -315,9 +325,9 @@ public final class LiveMoney {
 		if (event instanceof ShaftEvent.ShaftEntered) refresh();
 	}
 
-	// goes up on price, setting, excluded or consumable change, screens redraw on it
+	// goes up on price, setting, excluded, consumable or sale change, screens redraw on it
 	public int changes() {
-		return changes.get() + excludedChanges.get() + usesChanges.get();
+		return changes.get() + excludedChanges.get() + usesChanges.get() + salesChanges.get();
 	}
 
 	// prices + settings only, for what keeps excluded shafts (calculator)

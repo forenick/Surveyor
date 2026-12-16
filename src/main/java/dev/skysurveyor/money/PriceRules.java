@@ -34,6 +34,8 @@ public record PriceRules(ShaftValue.Prices prices, MoneySettings settings, ItemI
 	// cold res: no npc sells it, brewed from these, splash + gunpowder
 	static final List<String> COLD_POTION = List.of("ENCHANTED_GLACITE", "ENCHANTED_REDSTONE", "ENCHANTED_GLOWSTONE");
 	static final String SPLASH = "ENCHANTED_GUNPOWDER";
+	// one set of parts brews 3 bottles (nick 12-15)
+	static final int POTIONS_A_BREW = 3;
 
 	// by chat name w/o a part, own rule only
 	public Double each(String item) {
@@ -170,15 +172,22 @@ public record PriceRules(ShaftValue.Prices prices, MoneySettings settings, ItemI
 			case PRISTINE_POTATO -> POTATO;
 			case FILET_O_FORTUNE -> FILET;
 			case COLD_RESISTANCE -> {
-				double sum = 0;
-				for (String id : splash ? concat(COLD_POTION, SPLASH) : COLD_POTION) {
-					Double each = market(prices.get(id));
-					if (each == null) yield null;
-					sum += each;
-				}
-				yield sum;
+				Double brew = saved(consumable, splash, prices);
+				yield brew == null ? null : brew / POTIONS_A_BREW;
 			}
 		};
+	}
+
+	// what a use line saves. the potion: its whole brew, old lines hold that, consumable() takes the third
+	public static Double saved(Consumable consumable, boolean splash, ShaftValue.Prices prices) {
+		if (consumable != Consumable.COLD_RESISTANCE) return market(consumable, splash, prices);
+		double sum = 0;
+		for (String id : splash ? concat(COLD_POTION, SPLASH) : COLD_POTION) {
+			Double each = market(prices.get(id));
+			if (each == null) return null;
+			sum += each;
+		}
+		return sum;
 	}
 
 	private static List<String> concat(List<String> ids, String id) {
@@ -192,7 +201,7 @@ public record PriceRules(ShaftValue.Prices prices, MoneySettings settings, ItemI
 	public static Double consumable(Consumable consumable, Double saved, boolean splash, MoneySettings settings, ShaftValue.Prices prices) {
 		if (consumable != Consumable.COLD_RESISTANCE) return market(consumable, splash, prices);
 		Double today = prices == null ? null : market(consumable, splash, prices);
-		return settings.oldShafts() == OldShafts.TODAY && today != null || saved == null ? today : saved;
+		return settings.oldShafts() == OldShafts.TODAY && today != null || saved == null ? today : Double.valueOf(saved / POTIONS_A_BREW);
 	}
 
 	// consumables left out, keys + campfires cost 0

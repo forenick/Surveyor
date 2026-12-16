@@ -51,6 +51,10 @@ public final class VanguardSales {
 		if (hasVanguard(entry)) window = new Window(entry.enteredAt(), entry.sessionId(), entry.endedAt());
 	}
 
+	public boolean isMenu(String title) {
+		return patterns.matches("trade.menu", TextPatterns.clean(title));
+	}
+
 	// open menu, read every few ticks. false = not a trade menu
 	public boolean onMenu(String title, List<Item> items) {
 		Matcher m = patterns.match("trade.menu", TextPatterns.clean(title));

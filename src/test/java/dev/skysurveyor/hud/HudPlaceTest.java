@@ -251,4 +251,12 @@ class HudPlaceTest {
 		assertEquals(Side.RIGHT, read.boxes.get(3).stickSide);
 		assertEquals(read.toJson(), HudLayout.fromJson(read.toJson()).toJson());
 	}
+
+	// "alerts" was a free id b4 0.30 (hand typed)
+	@Test
+	void aBoxNamedLikeANewSpotKeepsWhatSticksToIt() {
+		HudLayout layout = HudLayout.fromJson("{\"boxes\":[{\"id\":\"alerts\"},{\"id\":\"top\",\"stickTo\":\"alerts\",\"stickSide\":\"ABOVE\"}]}");
+		assertEquals(layout.boxes.get(0).id, layout.boxes.get(1).stickTo);
+		assertEquals(Side.ABOVE, layout.boxes.get(1).stickSide);
+	}
 }

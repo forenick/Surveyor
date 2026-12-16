@@ -46,7 +46,7 @@ public final class ReportRecordings {
 			List<String> lines = new ArrayList<>();
 			for (Recording r : in) lines.add("in the zip: " + r.name() + " (" + DebugInfo.size(r.bytes()) + ")");
 			for (Recording r : out) lines.add("left out, zip over " + BUDGET / (1024 * 1024) + " MB: " + r.name());
-			if (lines.isEmpty()) lines.add("none for this session");
+			if (lines.isEmpty()) lines.add("none");
 			return lines;
 		}
 	}

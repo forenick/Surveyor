@@ -23,6 +23,8 @@ public final class GearListing {
 		out.add(menu(gear, now));
 		// 12-14, drills in ur inventory or storage
 		gear.drills(now).values().forEach(d -> out.add("§eDrill§7 in inventory or storage " + Format.ago(now - d.at()) + ": " + d.item().name()));
+		gear.loose(Gear.DEPLOYABLE, now).values()
+				.forEach(d -> out.add("§eDeployable§7 in inventory or storage " + Format.ago(now - d.at()) + ": " + d.item().name()));
 		// slice 8, the loadout on per place + each ones set
 		gear.loadouts().forEach((name, l) -> {
 			if (!Gear.fresh(l.at(), now)) return;

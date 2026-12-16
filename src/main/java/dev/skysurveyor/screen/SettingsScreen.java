@@ -1073,8 +1073,13 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 					+ (AlertSound.ofSetting(toggle.name()) == null ? 0 : BUTTON + 2)
 					+ (toggle.panel() == null ? 0 : font.width(EDIT) + EDIT_PAD + 2)
 					+ (toggle.pick() == null ? 0 : dropWidth(toggle.pick()) + 2);
-			case Action action -> font.width(action.button()) + 20;
+			case Action action -> font.width(action.button()) + actionPad(action);
 		};
+	}
+
+	// opens a panel: same size as the Edit beside a toggle
+	private static int actionPad(Action action) {
+		return SettingsList.PER_ITEM.equals(action.id()) ? EDIT_PAD : 20;
 	}
 
 	private int fieldWidth(Setting.Number number) {
@@ -1358,11 +1363,10 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 				}
 				case Action action -> {
 					ButtonComponent button;
-					// same size as the Edit beside a toggle
-					if (EDIT.equals(action.button())) button = PackButton.sized(EDIT, EDIT_PAD, b -> runAction(action, this));
+					if (actionPad(action) == EDIT_PAD) button = PackButton.sized(action.button(), EDIT_PAD, b -> runAction(action, this));
 					else {
 						button = PackButton.button(Component.literal(action.button()), b -> runAction(action, this));
-						button.horizontalSizing(Sizing.fixed(font.width(action.button()) + 20));
+						button.horizontalSizing(Sizing.fixed(font.width(action.button()) + actionPad(action)));
 						button.verticalSizing(Sizing.fixed(BUTTON));
 					}
 					control.child(button);

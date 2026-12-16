@@ -78,8 +78,8 @@ public final class MathSheet {
 	public record Prices(String tier, String sell) {
 	}
 
-	// the shaft u are in. keys = key corpse types not looted yet
-	public record Moment(ShaftId id, List<Corpse> corpses, long insideMillis, List<ColdStep> steps, int placed, List<String> keys) {
+	// the shaft u are in. keys = key corpse types not looted yet, mining = broke some of its gems
+	public record Moment(ShaftId id, List<Corpse> corpses, long insideMillis, List<ColdStep> steps, int placed, List<String> keys, boolean mining) {
 	}
 
 	// range = its name, mined = newest mined shafts setting, 0 = the range
@@ -847,13 +847,19 @@ public final class MathSheet {
 		lines.add(Sum.of(Part.of("Mining left"), "(Mining time, campfires in − mined so far) ÷ Mining time",
 				List.of(Part.of("(" + dur(until) + " − " + dur(done) + ") ÷ " + dur(mining))), Part.of(Format.percent(left)), left, x -> x[2] <= 0 ? 0 : Math.max(0, (x[0] - x[1]) / x[2]), until, done, mining));
 		boolean any = false;
+		boolean leaving = Verdict.leaving(g, n, m.id(), m.corpses(), m.placed(), m.mining());
 		for (String type : m.keys()) {
-			Double gain = Verdict.key(g, n, m.id(), m.corpses(), type, left);
+			Double gain = Verdict.keyNow(g, n, m.id(), m.corpses(), type, m.insideMillis(), m.placed(), m.mining());
 			Double key = g.keyCosts().get(type);
 			if (gain == null || key == null) continue;
 			any = true;
 			double pristine = row.lapis().get(lapis).pristine();
 			double loot = g.keyLoot();
+			if (leaving) {
+				lines.add(Sum.of(Part.of(type + " key"), "Loot − Key, you skip it", List.of(Part.of(coins(loot) + " − " + coins(key))),
+						Part.of(signed(gain, g.keyBand())), gain, x -> x[0] - x[1], loot, key));
+				continue;
+			}
 			lines.add(Sum.of(Part.of(type + " key"), "Loot + Pristine × Mining left − Key",
 					List.of(Part.of(coins(loot) + " + " + coins(pristine) + " × " + Format.percent(left) + " − " + coins(key))),
 					Part.of(signed(gain, g.keyBand())), gain, x -> x[0] + x[1] * Math.max(0, x[2]) - x[3], loot, pristine, left, key));
@@ -879,7 +885,7 @@ public final class MathSheet {
 		}
 		List<String> keys = new ArrayList<>(g.keyCosts().keySet());
 		Collections.sort(keys);
-		return new Moment(id, corpses, Math.round(inside * 1000), steps, 0, keys);
+		return new Moment(id, corpses, Math.round(inside * 1000), steps, 0, keys, true);
 	}
 
 	// display choice, like the mockup
@@ -1007,7 +1013,7 @@ public final class MathSheet {
 					numPart(ln.efficiency(), Layouts.format(ln.efficiency().value()), Layouts::format, group + " efficiency", ""), ln.efficiency().value()));
 			Num route = ln.route();
 			lines.add(Sum.info(Part.of("Route"), "middle of the last " + Layouts.LAST_SHAFTS + " you left with cold to spare (warmer than "
-					+ Layouts.ROUTE_COLD + "), from " + Layouts.MIN_ROUTE_SHAFTS + ", else simulated",
+					+ Layouts.ROUTE_COLD + "), from " + Layouts.MIN_ROUTE_SHAFTS + ", else simulated. Goes up if you broke more",
 					List.of(Part.of(rests(route, "every mined shaft"))), numPart(route, route.value() > 0 ? Layouts.formatRoute(route.value()) : "no limit", Layouts::formatRoute,
 							Layouts.routeName(names, c.layout()) + " route", routeHint(route)), route.value()));
 			String gem = c.row().gem().name();

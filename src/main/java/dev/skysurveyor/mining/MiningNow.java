@@ -2,6 +2,7 @@ package dev.skysurveyor.mining;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 
 import dev.skysurveyor.detection.ShaftEvent;
@@ -61,12 +62,17 @@ public final class MiningNow {
 		}
 	}
 
-	// after the trackers world change
 	// shaft meter only, the rule is mineshafts only
 	public void onColdResistance(int value) {
 		shaft.onColdResistance(value);
 	}
 
+	// shaft meter only, like cold resistance
+	public void onEffects(Set<String> running) {
+		shaft.onEffects(running);
+	}
+
+	// after the trackers world change
 	public void onWorldChange() {
 		shaft.onWorldChange();
 		loop.onWorldChange();

@@ -143,6 +143,13 @@ public record JournalEntry(
 		return compacted != null ? compacted : gems.flawedShare();
 	}
 
+	// a full sack: gems go to the stash w/o a msg, so gems is too low
+	// 182 fine shafts kept 1.01+, 4 full ones .58 to .93 (logs 11-18 to 12-10)
+	public boolean sackFull() {
+		Double kept = gems == null ? null : gems.flawedKept(pristineItems, sacksAdded, sacksRemoved);
+		return kept != null && kept < 0.97;
+	}
+
 	public String shaftType() {
 		return idPart("type");
 	}

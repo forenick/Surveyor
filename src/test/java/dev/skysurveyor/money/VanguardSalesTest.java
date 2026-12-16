@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -21,6 +22,7 @@ import dev.skysurveyor.journal.JsonLinesFile;
 import dev.skysurveyor.journal.ShaftLoops;
 import dev.skysurveyor.money.ShaftValue.Line;
 import dev.skysurveyor.money.ShaftValue.Part;
+import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.MoneySettings;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -66,6 +68,29 @@ class VanguardSalesTest {
 
 	private static String clean(String legacy) {
 		return TextPatterns.clean(legacy);
+	}
+
+	// screens + hud redraw on changes()
+	@Test
+	void aSaleMovesChanges(@TempDir Path dir) {
+		LiveSettings settings = new LiveSettings();
+		settings.start(dir, Runnable::run);
+		settings.change(s -> s.withMoney(ON));
+		LiveMoney money = new LiveMoney(settings);
+		money.start(dir, "test", Set::of);
+		JournalEntry vanguard = shaft(START, START, "Vanguard");
+		money.onShaftLeft(vanguard);
+		// the files it loads move changes() too
+		CompletableFuture<Void> loaded = new CompletableFuture<>();
+		money.run(() -> loaded.complete(null));
+		loaded.join();
+		long at = vanguard.endedAt() + MIN;
+		money.onTradeChat(DONE, at);
+		int before = money.changes();
+		money.onTradeChat(IN_67, at + 10);
+		assertEquals(1, money.sales(START).size());
+		assertEquals(before + 1, money.changes());
+		money.close();
 	}
 
 	@Test

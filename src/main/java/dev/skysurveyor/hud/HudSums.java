@@ -172,10 +172,7 @@ public final class HudSums {
 
 	// io thread
 	private AllTime sum(List<JournalEntry> shafts, List<MiningEntry> mining, int changes) {
-		nets.clear();
-		outsideNets.clear();
-		rares.clear();
-		valuedAt = changes;
+		forget(changes);
 		return sum(shafts, mining, mining.size(), Set.of(), money.fresh().get(), money.excluded().get(), nets, rares, outsideNets);
 	}
 
@@ -271,13 +268,7 @@ public final class HudSums {
 	// io thread
 	private Map<String, PersonalBests.Result> pbs(List<PersonalBests.Def> list, List<JournalEntry> all, List<MiningEntry> mining,
 			List<BreakEntry> breaks, long breakAfter, int changes) {
-		// a smaller journal = reloaded, old keys go
-		if (changes != valuedAt || nets.size() > all.size() || outsideNets.size() > mining.size()) {
-			nets.clear();
-			outsideNets.clear();
-			rares.clear();
-			valuedAt = changes;
-		}
+		keep(all, mining, changes);
 		List<JournalStats.SessionSummary> sessions = JournalStats.sessions(all, mining, breaks, breakAfter);
 		Excluded excluded = money.excluded().get();
 		// nets kept between runs, a pb only needs those
@@ -326,16 +317,24 @@ public final class HudSums {
 
 	// io thread
 	private GoalSums goalSums(long setAt, List<JournalEntry> all, List<MiningEntry> mining, List<BreakEntry> breaks, long breakAfter, int changes) {
-		if (changes != valuedAt || nets.size() > all.size() || outsideNets.size() > mining.size()) {
-			nets.clear();
-			outsideNets.clear();
-			valuedAt = changes;
-		}
+		keep(all, mining, changes);
 		List<JournalStats.SessionSummary> sessions = JournalStats.sessions(all, mining, breaks, breakAfter);
 		Valuer fresh = money.fresh().get();
-		SessionMoney worth = new SessionMoney(Valuer.ofNets(entry -> net(fresh, entry), entry -> outsideNet(fresh, entry)), money.excluded().get(),
+		SessionMoney worth = new SessionMoney(Valuer.ofNets(entry -> net(fresh, entry), entry -> rare(fresh, entry), entry -> outsideNet(fresh, entry)), money.excluded().get(),
 				money.spend().get());
 		return new GoalSums(setAt, Goal.made(worth, sessions, setAt), Goal.perHour(worth, sessions));
+	}
+
+	// io thread. values of other prices go, a smaller journal = reloaded, old keys go too
+	private void keep(List<JournalEntry> all, List<MiningEntry> mining, int changes) {
+		if (changes != valuedAt || nets.size() > all.size() || outsideNets.size() > mining.size()) forget(changes);
+	}
+
+	private void forget(int changes) {
+		nets.clear();
+		outsideNets.clear();
+		rares.clear();
+		valuedAt = changes;
 	}
 
 	// io thread, null = no prices

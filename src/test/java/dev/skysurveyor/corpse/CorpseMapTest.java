@@ -136,6 +136,21 @@ class CorpseMapTest {
 	}
 
 	@Test
+	void aLootTheTabListDoesntShowYetProvesNothing() {
+		Shaft shaft = enter("JASP_1");
+		tracker.onTabList(0, List.of("§b§lFrozen Corpses:", "§r §9Lapis§f: §c§lNOT LOOTED", "§r §7Tungsten§f: §c§lNOT LOOTED",
+				"§r §6Umber§f: §c§lNOT LOOTED", "§r §6Umber§f: §c§lNOT LOOTED", ""));
+		// 4 spots left, 3 corpses. the list still says 4
+		map.onLoot(shaft, FIXED, A.x(), A.y(), A.z());
+		assertTrue(map.counted(shaft, FIXED, true, Set.of()).isEmpty());
+		tracker.onTabList(3_000, List.of("§b§lFrozen Corpses:", "§r §9Lapis§f: §a§lLOOTED", "§r §7Tungsten§f: §c§lNOT LOOTED",
+				"§r §6Umber§f: §c§lNOT LOOTED", "§r §6Umber§f: §c§lNOT LOOTED", ""));
+		assertTrue(map.counted(shaft, FIXED, true, Set.of()).isEmpty());
+		Spot empty = FIXED.get(4);
+		assertEquals(FIXED.subList(1, 4), map.counted(shaft, FIXED, true, Set.of(empty)), "counted once, not twice");
+	}
+
+	@Test
 	void noCountOnceACorpseIsOffTheList() {
 		Shaft shaft = enter("JASP_1");
 		tracker.onTabList(0, THREE);

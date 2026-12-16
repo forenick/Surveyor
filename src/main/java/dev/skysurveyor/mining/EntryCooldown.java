@@ -82,8 +82,15 @@ public final class EntryCooldown {
 	}
 
 	// the one input change allowed (nick 2026-12-13): Enter Mineshaft in Glacite Mineshaft only
-	public boolean block(boolean on, long now, String legacyTitle, String legacySlotName) {
-		return on && running(now) && menu(legacyTitle) && enter(legacySlotName);
+	// only ask it for an enterClick
+	public boolean block(boolean on, long now) {
+		return on && running(now);
+	}
+
+	// exact, not from patterns: a players override must never block another click
+	public boolean enterClick(String legacyTitle, String legacySlotName) {
+		return legacyTitle != null && legacySlotName != null && TextPatterns.clean(legacyTitle).equals("Glacite Mineshaft")
+				&& TextPatterns.clean(legacySlotName).equals("Enter Mineshaft");
 	}
 
 	public boolean menu(String legacyTitle) {

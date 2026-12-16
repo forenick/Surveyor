@@ -2,24 +2,22 @@ package dev.skysurveyor.progression;
 
 import java.io.IOException;
 import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Duration;
+import java.nio.file.attribute.FileTime;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import dev.skysurveyor.util.RemoteText;
 import dev.skysurveyor.util.SafeWrite;
 
 // newer upgrade data w/o a mod update (rework design s4). only ever reads a public file, sends nothing about u
 // the jars copy is the floor: the cache or mains only gets in when its built stamp is newer
 public final class UpgradeFeed {
 	private static final Logger LOGGER = LoggerFactory.getLogger("Surveyor");
-	// repo data/upgrades-1.json, the jar has the same file built in
+	// repo data/upgrades-3.json, the jar has the same file built in
 	static final URI SOURCE = URI.create("https://raw.githubusercontent.com/forenick/Surveyor/main/data/upgrades-" + Upgrades.FORMAT + ".json");
 	static final String CACHE = "upgrades.json";
 	// the file is 160k (12-14), display choice
@@ -39,7 +37,7 @@ public final class UpgradeFeed {
 	public static void start(Path folder, String version, Runnable changed) {
 		Thread thread = new Thread(() -> {
 			try {
-				if (load(folder.resolve(CACHE), () -> fetch(version), System.currentTimeMillis())) changed.run();
+				if (load(folder.resolve(CACHE), () -> RemoteText.get(SOURCE, version, MAX_CHARS), System.currentTimeMillis())) changed.run();
 			} catch (RuntimeException e) {
 				LOGGER.warn("Upgrade data not loaded: {}", e.toString());
 			}
@@ -66,11 +64,13 @@ public final class UpgradeFeed {
 		// a clock set back counts as old
 		if (cached != null && now >= checked && now - checked < EVERY_MILLIS) return newer;
 		String fetched;
+		boolean used;
 		try {
 			fetched = source.fetch();
 			if (fetched.length() > MAX_CHARS) throw new IOException("too big");
 			// older than the jars (an alpha b4 its release) just isnt used
-			if (Upgrades.use(Upgrades.parseLoose(fetched))) newer = true;
+			used = Upgrades.use(Upgrades.parseLoose(fetched));
+			if (used) newer = true;
 		} catch (IOException | RuntimeException e) {
 			// not on main until a release, quiet
 			LOGGER.info("Upgrade data not fetched ({}), using {}", e.toString(), newer ? "the cache" : "the built-in one");
@@ -80,20 +80,13 @@ public final class UpgradeFeed {
 			return newer;
 		}
 		try {
-			// written every time: its age is when main was last asked
-			SafeWrite.write(cache, fetched);
+			// its age is when main was last asked. an older answer never replaces a newer cache
+			if (used || cached == null) SafeWrite.write(cache, fetched);
+			else Files.setLastModifiedTime(cache, FileTime.fromMillis(now));
 		} catch (IOException e) {
 			LOGGER.warn("Could not save {}: {}", cache, e.toString());
 		}
 		return newer;
 	}
 
-	private static String fetch(String version) throws IOException, InterruptedException {
-		try (HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NORMAL).build()) {
-			HttpRequest request = HttpRequest.newBuilder(SOURCE).timeout(Duration.ofSeconds(20)).header("User-Agent", "Surveyor/" + version).GET().build();
-			HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-			if (response.statusCode() != 200) throw new IOException("HTTP " + response.statusCode());
-			return response.body();
-		}
-	}
 }

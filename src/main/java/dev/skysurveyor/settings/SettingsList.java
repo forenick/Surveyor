@@ -320,7 +320,8 @@ public final class SettingsList {
 									(s, v) -> s.withJournal(s.journal().withSessionMinutes((int) Math.round(v)))))),
 					new Section("Calculator (WIP)", List.of(
 							new Choice<>("Key corpse loot", "What a key corpse's loot is worth.", List.of(
-									new Option<>(KeyLoot.WIKI, "Wiki table", "The wiki's loot table at your prices."),
+									new Option<>(KeyLoot.WIKI, "Wiki table", "The wiki's average at your prices."),
+									new Option<>(KeyLoot.COMMON, "Common drops only", "The wiki's table without the rare drops."),
 									new Option<>(KeyLoot.OWN, "Your own average", "Yours once you've looted 20."),
 									new Option<>(KeyLoot.PRISTINE_ONLY, "Pristine only", "Only the Pristine it gives.")),
 									s -> s.calculator().keyLoot(), (s, v) -> s.withCalculator(s.calculator().withKeyLoot(v))),
@@ -472,8 +473,8 @@ public final class SettingsList {
 					+ "Calculator tab.";
 			case "Yellow up to" -> "On the Calculator tab, the entry title and the HUD. More shows green.";
 			case "Badge place" -> "Only players with Surveyor see badges.";
-			case "Make a report" -> "A session's shafts and coins, the calculator, the HUD, your settings, errors and mods. You see it "
-					+ "all before it's copied. Paste it in a Discord DM to @forenick or your GitHub issue.";
+			case "Make a report" -> "Your settings, the calculator, the HUD, errors and mods, plus a session if you pick one. Save it "
+					+ "and send the file to @forenick in a Discord DM or a GitHub issue.";
 			case "Game logs folder" -> "Send the newest one to @forenick on Discord or add it to your GitHub issue.";
 			case "Auto-log" -> "Names are masked and it stays on your PC. While it's on, Controls has a key that marks a moment.";
 			case "Keep game logs" -> "Checked when the game starts. Game logs you started yourself always stay.";

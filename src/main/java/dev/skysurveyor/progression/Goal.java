@@ -1,5 +1,6 @@
 package dev.skysurveyor.progression;
 
+import java.util.Comparator;
 import java.util.List;
 
 import dev.skysurveyor.journal.JournalStats;
@@ -9,20 +10,33 @@ import dev.skysurveyor.money.Worth;
 
 // one upgrade to save up for (progression-design.md s9). plain java
 // saved = coins the player had when setting it, typed. reached = the title showed, once per goal
-public record Goal(String id, int tier, long setAt, double saved, boolean reached) {
+// from = the tier u had when setting it, -1 = none. a ladder is priced from there, so levels bought on the way
+// stay in the price + in made. UNKNOWN = a goal from b4 0.30.0-alpha.51: priced from now like it was
+// gems = a power accessory: the gem rows u had then, so one bought on the way stays in too. null = another goal or b4 alpha.73
+public record Goal(String id, int tier, long setAt, double saved, boolean reached, int from, List<String> gems) {
 	// display choice: coins / h from the newest sessions that make 5 h of money time
 	public static final long RATE_MILLIS = 5 * 3_600_000L;
+	public static final int UNKNOWN = -2;
 
 	public Goal {
 		if (!(saved >= 0)) saved = 0;
+		if (from < UNKNOWN) from = UNKNOWN;
+	}
+
+	public Goal(String id, int tier, long setAt, double saved, boolean reached, int from) {
+		this(id, tier, setAt, saved, reached, from, null);
+	}
+
+	public Goal(String id, int tier, long setAt, double saved, boolean reached) {
+		this(id, tier, setAt, saved, reached, UNKNOWN);
 	}
 
 	public Goal withSaved(double value) {
-		return new Goal(id, tier, setAt, value, reached);
+		return new Goal(id, tier, setAt, value, reached, from, gems);
 	}
 
 	public Goal withReached() {
-		return new Goal(id, tier, setAt, saved, true);
+		return new Goal(id, tier, setAt, saved, true, from, gems);
 	}
 
 	// coins made after setAt in saved sessions (shafts in the money + outside + consumables, the players own settings)
@@ -30,7 +44,11 @@ public record Goal(String id, int tier, long setAt, double saved, boolean reache
 	public static double made(SessionMoney money, List<SessionSummary> sessions, long setAt) {
 		double made = 0;
 		for (SessionSummary s : sessions) {
-			if (s.end() <= setAt) continue;
+			if (s.end() <= setAt) {
+				// f.e. a vanguard paid after the last shaft
+				made += money.paidAfter(s, setAt);
+				continue;
+			}
 			Worth w = s.start() >= setAt ? money.of(s) : money.between(s, setAt, Long.MAX_VALUE);
 			Double coins = w.coins();
 			if (coins != null) made += coins;
@@ -40,14 +58,18 @@ public record Goal(String id, int tier, long setAt, double saved, boolean reache
 
 	// newest sessions first till RATE_MILLIS of money time, else all. null = too short or no coins yet
 	public static Double perHour(SessionMoney money, List<SessionSummary> sessions) {
+		List<SessionSummary> newest = sessions.stream().sorted(Comparator.comparingLong(SessionSummary::start).reversed()).toList();
 		double coins = 0;
 		long millis = 0;
 		boolean any = false;
-		for (int i = sessions.size() - 1; i >= 0 && millis < RATE_MILLIS; i--) {
-			Worth w = money.of(sessions.get(i));
+		for (SessionSummary s : newest) {
+			if (millis >= RATE_MILLIS) break;
+			Worth w = money.of(s);
 			millis += w.moneyMillis();
-			if (w.coins() == null) continue;
-			coins += w.coins();
+			// same as coins / h: rare drops at avg unless set as dropped
+			Double rate = w.rateCoins();
+			if (rate == null) continue;
+			coins += rate;
 			any = true;
 		}
 		return any ? JournalStats.perHour(coins, millis) : null;

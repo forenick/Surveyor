@@ -19,6 +19,9 @@ public final class SkillXp {
 		static final Gain NONE = new Gain(0, null);
 	}
 
+	// same, for the 1st bar after a world change: a profile switch is one. 727 at most in nicks logs. display choice
+	static final long MAX_WARP_JUMP = 10_000;
+
 	private final TextPatterns patterns;
 	// exact total, null = not known yet
 	private volatile Long total;
@@ -28,6 +31,7 @@ public final class SkillXp {
 	// level seen live this run, so a level up isnt from the saved total
 	private Integer liveLevel;
 	private String lastBar;
+	private boolean warped;
 
 	public SkillXp(TextPatterns patterns) {
 		this.patterns = patterns;
@@ -69,13 +73,15 @@ public final class SkillXp {
 
 	public Gain onReading(Reading r) {
 		if (r.percent() != null) return Gain.NONE;
+		long most = warped ? MAX_WARP_JUMP : MAX_JUMP;
+		warped = false;
 		Long now = r.total();
 		if (now == null) {
 			Integer level = SkillLevels.levelForNeed(r.need());
 			if (level != null) {
 				now = SkillLevels.total(level) + r.done();
 			} else {
-				return byDone(r.done(), r.need());
+				return byDone(r.done(), r.need(), most);
 			}
 		}
 		done = null;
@@ -87,12 +93,12 @@ public final class SkillXp {
 		liveLevel = level;
 		if (before == null) return Gain.NONE;
 		long xp = now - before;
-		if (xp <= 0 || xp > MAX_JUMP) return Gain.NONE;
+		if (xp <= 0 || xp > most) return Gain.NONE;
 		return new Gain(xp, was != null && level > was ? level : null);
 	}
 
 	// level unknown, so wrap by the old need
-	private Gain byDone(long nowDone, long nowNeed) {
+	private Gain byDone(long nowDone, long nowNeed, long most) {
 		total = null;
 		liveLevel = null;
 		Long beforeDone = done;
@@ -101,7 +107,7 @@ public final class SkillXp {
 		need = nowNeed;
 		if (beforeDone == null) return Gain.NONE;
 		long xp = nowNeed == beforeNeed && nowDone >= beforeDone ? nowDone - beforeDone : beforeNeed - beforeDone + nowDone;
-		return xp <= 0 || xp > MAX_JUMP ? Gain.NONE : new Gain(xp, null);
+		return xp <= 0 || xp > most ? Gain.NONE : new Gain(xp, null);
 	}
 
 	// null = not seen this run
@@ -115,7 +121,9 @@ public final class SkillXp {
 		return t == null ? null : SkillLevels.of(t);
 	}
 
+	// world change
 	public void reset() {
 		lastBar = null;
+		warped = true;
 	}
 }

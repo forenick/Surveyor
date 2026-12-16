@@ -41,8 +41,9 @@ processResources {
 	}
 	// one file: the repo root copy is also what the mod fetches from main
 	from('badges.json') { into 'skysurveyor' }
-	// same: data/upgrades-1.json is the jars upgrades.json and what the mod fetches from main (-1 = the format)
-	from('data/upgrades-1.json') { into 'skysurveyor'; rename { 'upgrades.json' } }
+	// same: data/upgrades-3.json is the jars upgrades.json and what the mod fetches from main (-3 = the format)
+	// upgrades-1.json stays for jars up to 0.30.0-beta.1, -2 for beta.2, they fetch it
+	from('data/upgrades-3.json') { into 'skysurveyor'; rename { 'upgrades.json' } }
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -126,6 +127,8 @@ def pityShots = project.hasProperty('pity')
 def calcShots = project.hasProperty('calc')
 // -Ppicked: only the shots of picked sessions + shafts
 def pickedShots = project.hasProperty('picked')
+// -Phowto: only the bug report how-to frames (docs gif)
+def howtoShots = project.hasProperty('howto')
 // -Preport=<dir from ./gradlew report --unpack>: their data at their window size + gui scale
 // gradleProperty bc findProperty finds the report task
 def reportDir = providers.gradleProperty('report').orNull
@@ -146,6 +149,11 @@ tasks.register('seedGameTestData', Copy) {
 		// made up flask in 4 of 5 shafts of nov 19, for the overview mark
 		filesMatching('journal.jsonl') {
 			filter { line ->
+				// made up cold res potion on for the 2 mined shafts progression measures, so its row is counted w/o it first
+				if (line.contains('"enteredAt":1795287806672') || line.contains('"enteredAt":1795288730666')) {
+					def blocks = (line =~ /"mining":\{[^}]*"blocks":(\d+)/)[0][1]
+					return line.substring(0, line.lastIndexOf('}}')) + ',"effects":{"cold_resistance":' + blocks + '}}}'
+				}
 				if (!line.contains('"sessionId":1795111426658')) return line
 				def inside = line.contains('"enteredAt":1795112921893') ? '0' : (line =~ /"durationMillis":(\d+)/)[0][1]
 				line.substring(0, line.lastIndexOf('}')) + ',"fiesta":true,"flaskMillis":' + inside + '}'
@@ -176,6 +184,7 @@ tasks.named('runClientGameTest') {
 	if (onlyScales) jvmArgs "-Dskysurveyor.scales=${onlyScales}"
 	if (calcShots) jvmArgs '-Dskysurveyor.calc=true'
 	if (pickedShots) jvmArgs '-Dskysurveyor.picked=true'
+	if (howtoShots) jvmArgs '-Dskysurveyor.howto=true'
 	if (reportDir) {
 		jvmArgs "-Dskysurveyor.report=${reportShots.getProperty('width', '1920')}x${reportShots.getProperty('height', '1080')}"
 		jvmArgs "-Dskysurveyor.report.scale=${reportShots.getProperty('scale', '2')}"

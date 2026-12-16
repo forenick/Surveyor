@@ -22,14 +22,24 @@ public final class Gear {
 	public static final String PETS = "pets";
 	// the Attribute Menu pages, w/o items (the levels sit in attributes)
 	public static final String ATTRIBUTES = "attributes";
+	// skyblock leveling, page 1 = Tasks ➜ Essence Shop, 2 = Tasks ➜ Consumables. no items, the levels sit in essence + consumed
+	public static final String LEVELS = "levels";
+	public static final int LEVELS_ESSENCE = 1;
+	public static final int LEVELS_CONSUMED = 2;
+	// the 2 pages of Tasks ➜ Consumables, LEVELS_CONSUMED once both were on screen
+	public static final String CONSUMABLES = "consumables";
 	// a drill in ur inventory or storage: "drill.<where>.<uuid>", where = inventory or the storage page title
 	public static final String DRILL = "drill";
+	// same for a wisp or lantern, "deployable.<where>.<uuid>". stays in ur inventory when placed (log 12-10_16-12: one uuid, placed 8x)
+	public static final String DEPLOYABLE = "deployable";
+	// ur inventory was looked at, no item. so nothing found there = u dont have it
+	public static final String INVENTORY = "inventory";
 	// custom data the rules read. the rest (fuel, compact count, timestamps) moves on every block
 	private static final List<String> KEEP = List.of("id", "uuid", "modifier", "rarity_upgrades", "enchantments", "gems", "drill_part_engine",
 			"drill_part_fuel_tank", "drill_part_upgrade_module", "polarvoid", "divan_powder_coating", "petInfo");
 	private static final List<String> PET_KEEP = List.of("type", "tier", "heldItem");
-	private static final Set<String> KNOWN = Set.of("version", "slots", "pages", "perks", "active_pet", "marks", "goal", "trees", "loadouts", "loadout_place",
-			"loadouts_read", "attributes");
+	private static final Set<String> KNOWN = Set.of("version", "tiers", "slots", "pages", "perks", "active_pet", "marks", "goal", "trees", "loadouts", "loadout_place",
+			"loadouts_read", "attributes", "essence", "consumed", "hotm", "synced");
 	public static final String LOADOUT = "loadout";
 
 	// data = trim()med custom data, always has id
@@ -37,6 +47,9 @@ public final class Gear {
 		public String id() {
 			return data.get("id").getAsString();
 		}
+	}
+
+	private record Hotm(long at, int unlocked, int locked) {
 	}
 
 	// item null = seen empty
@@ -81,7 +94,7 @@ public final class Gear {
 	public record Placed(long at, String name) {
 	}
 
-	// an attribute by its shard (Miner Zombie). level 0 = locked
+	// an attribute by its shard (Miner Zombie). level 0 = locked. essence perks + consumed counts too
 	public record Attribute(long at, int level) {
 	}
 
@@ -94,12 +107,20 @@ public final class Gear {
 	private final Map<String, Loadout> loadouts = new LinkedHashMap<>();
 	private final Map<String, Placed> loadoutPlace = new LinkedHashMap<>();
 	private final Map<String, Attribute> attributes = new LinkedHashMap<>();
+	// essence shop perk by its name (Cut Loose), level = levels bought
+	private final Map<String, Attribute> essence = new LinkedHashMap<>();
+	// eaten for good by item id (REAPER_PEPPER), level = how many
+	private final Map<String, Attribute> consumed = new LinkedHashMap<>();
 	// the Loadouts menu, 0 = never
 	private long loadoutsRead;
 	// goes up on every read, times only too
 	private int reads;
+	// null = never read
+	private Hotm hotm;
 	// null = none
 	private Goal goal;
+	// every menu read once, the tab never asks again
+	private boolean synced;
 	// top level keys a newer version wrote, written back after ours
 	private final JsonObject unknown = new JsonObject();
 
@@ -154,6 +175,13 @@ public final class Gear {
 		// bag got a page more or less, old pages are stale
 		if (page > 0) all.keySet().removeIf(p -> p > of);
 		Page was = all.put(page, new Page(at, of, List.copyOf(items)));
+		// every page read after the search (page 0): it knows nothing new
+		Page search = all.get(0);
+		if (page > 0 && search != null && whole(menu, at)
+				&& all.entrySet().stream().allMatch(e -> e.getKey() == 0 || e.getValue().at() > search.at())) {
+			all.remove(0);
+			return true;
+		}
 		return was == null || was.of() != of || !sameItems(was.items(), items);
 	}
 
@@ -369,6 +397,24 @@ public final class Gear {
 		return new long[] {fresh(newest.top(), now) ? newest.top() : 0, fresh(newest.bottom(), now) ? newest.bottom() : 0};
 	}
 
+	// the menus tiers, only part of them on screen. unlocked = highest w/ UNLOCKED, locked = lowest w/o, 0 = none
+	public void hotm(int unlocked, int locked, long at) {
+		reads++;
+		Hotm was = hotm == null ? new Hotm(at, 0, 0) : hotm;
+		// lower than b4 = another profile
+		boolean other = locked > 0 && was.unlocked() >= locked;
+		int has = other ? unlocked : Math.max(was.unlocked(), unlocked);
+		hotm = new Hotm(at, has, locked > 0 ? locked : was.locked() > has ? was.locked() : 0);
+	}
+
+	// null = the menu never showed it
+	public Boolean hotm(int tier) {
+		if (tier <= 0) return true;
+		if (hotm == null) return null;
+		if (hotm.unlocked() >= tier) return true;
+		return hotm.locked() > 0 && hotm.locked() <= tier ? false : null;
+	}
+
 	// true = the level moved
 	public boolean attribute(String shard, int level, long at) {
 		reads++;
@@ -376,25 +422,45 @@ public final class Gear {
 		return was == null || was.level() != level;
 	}
 
-	// null = never seen or forgotten
-	public Attribute attribute(String shard, long now) {
-		Attribute a = attributes.get(shard);
-		return a == null || !fresh(a.at(), now) ? null : a;
+	public Map<String, Attribute> attributes(long now) {
+		return freshOnly(attributes, now);
 	}
 
-	public Map<String, Attribute> attributes(long now) {
+	// true = the level moved
+	public boolean essence(String perk, int level, long at) {
+		reads++;
+		Attribute was = essence.put(perk, new Attribute(at, level));
+		return was == null || was.level() != level;
+	}
+
+	public Map<String, Attribute> essence(long now) {
+		return freshOnly(essence, now);
+	}
+
+	// true = the count moved
+	public boolean consumed(String id, int count, long at) {
+		reads++;
+		Attribute was = consumed.put(id, new Attribute(at, count));
+		return was == null || was.level() != count;
+	}
+
+	public Map<String, Attribute> consumed(long now) {
+		return freshOnly(consumed, now);
+	}
+
+	private static Map<String, Attribute> freshOnly(Map<String, Attribute> all, long now) {
 		Map<String, Attribute> out = new LinkedHashMap<>();
-		attributes.forEach((shard, a) -> {
-			if (fresh(a.at(), now)) out.put(shard, a);
+		all.forEach((name, a) -> {
+			if (fresh(a.at(), now)) out.put(name, a);
 		});
 		return out;
 	}
 
-	// drills shown in one place (ur inventory, a storage page), by uuid. a uuid lives in one place only.
-	// prune = a drill that place no longer shows is gone (sold, moved). returns the keys that moved
-	public List<String> drills(String where, Map<String, Item> shown, boolean prune, long at) {
+	// shown in one place (ur inventory, a storage page), by uuid. a uuid lives in one place only. kind = DRILL or DEPLOYABLE
+	// prune = one that place no longer shows is gone (sold, moved). returns the keys that moved
+	public List<String> loose(String kind, String where, Map<String, Item> shown, boolean prune, long at) {
 		List<String> changed = new ArrayList<>();
-		String prefix = DRILL + "." + where + ".";
+		String prefix = kind + "." + where + ".";
 		if (prune) {
 			slots.keySet().removeIf(key -> {
 				boolean gone = key.startsWith(prefix) && !shown.containsKey(key.substring(prefix.length()));
@@ -405,7 +471,7 @@ public final class Gear {
 		shown.forEach((uuid, item) -> {
 			String key = prefix + uuid;
 			slots.keySet().removeIf(k -> {
-				boolean moved = k.startsWith(DRILL + ".") && !k.equals(key) && k.endsWith("." + uuid);
+				boolean moved = k.startsWith(kind + ".") && !k.equals(key) && k.endsWith("." + uuid);
 				if (moved) changed.add(k);
 				return moved;
 			});
@@ -416,9 +482,13 @@ public final class Gear {
 
 	// drills seen in ur inventory or storage, fresh only, by key
 	public Map<String, Seen> drills(long now) {
+		return loose(DRILL, now);
+	}
+
+	public Map<String, Seen> loose(String kind, long now) {
 		Map<String, Seen> out = new LinkedHashMap<>();
 		slots.forEach((key, seen) -> {
-			if (key.startsWith(DRILL + ".") && seen.item() != null && fresh(seen.at(), now)) out.put(key, seen);
+			if (key.startsWith(kind + ".") && seen.item() != null && fresh(seen.at(), now)) out.put(key, seen);
 		});
 		return out;
 	}
@@ -453,8 +523,12 @@ public final class Gear {
 		return marks.get(id);
 	}
 
-	public Map<String, Mark> marks() {
-		return Map.copyOf(marks);
+	public boolean synced() {
+		return synced;
+	}
+
+	public void synced(boolean value) {
+		synced = value;
 	}
 
 	public Goal goal() {
@@ -486,6 +560,13 @@ public final class Gear {
 			out.addProperty("level", attributes.get(key.substring(ATTRIBUTES.length() + 1)).level());
 			return out;
 		}
+		for (Map.Entry<String, Map<String, Attribute>> e : Map.of("essence", essence, "consumed", consumed).entrySet()) {
+			String prefix = e.getKey() + ".";
+			if (key.startsWith(prefix) && e.getValue().containsKey(key.substring(prefix.length()))) {
+				out.addProperty("level", e.getValue().get(key.substring(prefix.length())).level());
+				return out;
+			}
+		}
 		if (key.startsWith(GearText.HOTM + ".")) {
 			Perk p = perks.get(key.substring(GearText.HOTM.length() + 1));
 			if (p == null) return out;
@@ -506,15 +587,7 @@ public final class Gear {
 		}
 		if (pages.containsKey(head)) {
 			Page p = pages.get(head).get(Integer.parseInt(tail));
-			if (p == null) return out;
-			out.addProperty("of", p.of());
-			JsonArray items = new JsonArray();
-			for (Item i : p.items()) {
-				JsonObject io = new JsonObject();
-				item(io, i);
-				items.add(io);
-			}
-			out.add("items", items);
+			if (p != null) pageJson(out, p);
 			return out;
 		}
 		Seen seen = slots.get(key);
@@ -554,14 +627,7 @@ public final class Gear {
 			all.forEach((n, page) -> {
 				JsonObject o = new JsonObject();
 				o.addProperty("at", page.at());
-				o.addProperty("of", page.of());
-				JsonArray items = new JsonArray();
-				for (Item i : page.items()) {
-					JsonObject io = new JsonObject();
-					item(io, i);
-					items.add(io);
-				}
-				o.add("items", items);
+				pageJson(o, page);
 				m.add(Integer.toString(n), o);
 			});
 			p.add(menu, m);
@@ -593,6 +659,14 @@ public final class Gear {
 			g.addProperty("set_at", goal.setAt());
 			g.addProperty("saved", goal.saved());
 			g.addProperty("reached", goal.reached());
+			// 0.30.0-alpha.51, left out when unknown so an older goal saves as it was
+			if (goal.from() != Goal.UNKNOWN) g.addProperty("from", goal.from());
+			// 0.30.0-alpha.73, power accessories only
+			if (goal.gems() != null) {
+				JsonArray gems = new JsonArray();
+				goal.gems().forEach(gems::add);
+				g.add("gems", gems);
+			}
 			root.add("goal", g);
 		}
 		// progression slice 7, older code keeps it as an unknown key
@@ -633,18 +707,54 @@ public final class Gear {
 		}
 		if (loadoutsRead > 0) root.addProperty("loadouts_read", loadoutsRead);
 		// 12-14, the Attribute Menu. older code keeps it as an unknown key
-		if (!attributes.isEmpty()) {
-			JsonObject at = new JsonObject();
-			attributes.forEach((shard, attr) -> {
-				JsonObject o = new JsonObject();
-				o.addProperty("at", attr.at());
-				o.addProperty("level", attr.level());
-				at.add(shard, o);
-			});
-			root.add("attributes", at);
+		levelsJson(root, "attributes", attributes);
+		// 12-15, skyblock leveling. older code keeps them as unknown keys
+		levelsJson(root, "essence", essence);
+		levelsJson(root, "consumed", consumed);
+		// 0.30.0-alpha.78, older code keeps it as an unknown key
+		if (hotm != null) {
+			JsonObject h = new JsonObject();
+			h.addProperty("at", hotm.at());
+			h.addProperty("unlocked", hotm.unlocked());
+			h.addProperty("locked", hotm.locked());
+			root.add("hotm", h);
 		}
+		// 0.30.0-alpha.71, the numbering of the tiers in marks + goal (Upgrades.FORMAT). none saved = nothing to number
+		if (!marks.isEmpty() || goal != null) root.addProperty("tiers", Upgrades.FORMAT);
+		// 0.30.0-alpha.87, only when true. older code keeps it as an unknown key
+		if (synced) root.addProperty("synced", true);
 		for (Map.Entry<String, JsonElement> e : unknown.entrySet()) root.add(e.getKey(), e.getValue().deepCopy());
 		return root;
+	}
+
+	private static void pageJson(JsonObject o, Page page) {
+		o.addProperty("of", page.of());
+		JsonArray items = new JsonArray();
+		for (Item i : page.items()) {
+			JsonObject io = new JsonObject();
+			item(io, i);
+			items.add(io);
+		}
+		o.add("items", items);
+	}
+
+	private static void levelsJson(JsonObject root, String key, Map<String, Attribute> all) {
+		if (all.isEmpty()) return;
+		JsonObject out = new JsonObject();
+		all.forEach((name, a) -> {
+			JsonObject o = new JsonObject();
+			o.addProperty("at", a.at());
+			o.addProperty("level", a.level());
+			out.add(name, o);
+		});
+		root.add(key, out);
+	}
+
+	private static void levels(JsonObject root, String key, Map<String, Attribute> into) {
+		for (Map.Entry<String, JsonElement> e : obj(root, key).entrySet()) {
+			JsonObject o = e.getValue().getAsJsonObject();
+			into.put(e.getKey(), new Attribute(o.get("at").getAsLong(), o.get("level").getAsInt()));
+		}
 	}
 
 	// tree only when there is one, set: a slot w/o data was seen empty
@@ -708,6 +818,7 @@ public final class Gear {
 			g.pages.put(e.getKey(), all);
 		}
 		g.perks.putAll(perks(obj(root, "perks")));
+		if (root.get("hotm") instanceof JsonObject h) g.hotm = new Hotm(h.get("at").getAsLong(), h.get("unlocked").getAsInt(), h.get("locked").getAsInt());
 		for (Map.Entry<String, JsonElement> e : obj(root, "active_pet").entrySet()) {
 			JsonObject o = e.getValue().getAsJsonObject();
 			g.activePets.put(e.getKey(), new Pet(o.get("at").getAsLong(), o.get("name").getAsString(), o.get("level").getAsInt()));
@@ -716,11 +827,14 @@ public final class Gear {
 			JsonObject o = e.getValue().getAsJsonObject();
 			g.marks.put(e.getKey(), new Mark(o.get("at").getAsLong(), o.get("tier").getAsInt()));
 		}
+		int tiers = root.has("tiers") ? root.get("tiers").getAsInt() : 1;
 		// a goal w/o its keys is no goal
 		if (root.get("goal") instanceof JsonObject o && o.has("id") && o.has("tier") && o.has("set_at")) {
 			g.goal = new Goal(o.get("id").getAsString(), o.get("tier").getAsInt(), o.get("set_at").getAsLong(),
-					o.has("saved") ? o.get("saved").getAsDouble() : 0, o.has("reached") && o.get("reached").getAsBoolean());
+					o.has("saved") ? o.get("saved").getAsDouble() : 0, o.has("reached") && o.get("reached").getAsBoolean(),
+					o.has("from") ? o.get("from").getAsInt() : Goal.UNKNOWN, goalGems(o));
 		}
+		if (tiers < Upgrades.FORMAT) g.renumber(Upgrades.defaults(), tiers);
 		for (Map.Entry<String, JsonElement> e : obj(root, "trees").entrySet()) {
 			JsonObject o = e.getValue().getAsJsonObject();
 			g.trees.put(e.getKey(), new Tree(o.get("shaft").getAsLong(), o.get("outside").getAsLong(), Collections.unmodifiableMap(perks(obj(o, "perks"))),
@@ -740,14 +854,35 @@ public final class Gear {
 			g.loadoutPlace.put(e.getKey(), new Placed(o.get("at").getAsLong(), o.get("name").getAsString()));
 		}
 		if (root.has("loadouts_read")) g.loadoutsRead = root.get("loadouts_read").getAsLong();
-		for (Map.Entry<String, JsonElement> e : obj(root, "attributes").entrySet()) {
-			JsonObject o = e.getValue().getAsJsonObject();
-			g.attributes.put(e.getKey(), new Attribute(o.get("at").getAsLong(), o.get("level").getAsInt()));
-		}
+		// older files: a mark or goal only comes from the tab, so not their first time
+		g.synced = root.has("synced") ? root.get("synced").getAsBoolean() : !g.marks.isEmpty() || g.goal != null;
+		levels(root, "attributes", g.attributes);
+		levels(root, "essence", g.essence);
+		levels(root, "consumed", g.consumed);
 		for (Map.Entry<String, JsonElement> e : root.entrySet()) {
 			if (!KNOWN.contains(e.getKey())) g.unknown.add(e.getKey(), e.getValue().deepCopy());
 		}
 		return g;
+	}
+
+	// saved b4 rungs came in at the bottom: a tier is that many higher now
+	private void renumber(Upgrades all, int from) {
+		marks.replaceAll((id, m) -> new Mark(m.at(), moved(all, from, id, m.tier())));
+		if (goal != null) {
+			goal = new Goal(goal.id(), moved(all, from, goal.id(), goal.tier()), goal.setAt(), goal.saved(), goal.reached(), moved(all, from, goal.id(), goal.from()), goal.gems());
+		}
+	}
+
+	private static int moved(Upgrades all, int from, String id, int tier) {
+		Upgrades.Upgrade u = all.get(id);
+		return u == null || tier < 0 || from >= u.addedIn() ? tier : tier + u.added();
+	}
+
+	private static List<String> goalGems(JsonObject goal) {
+		if (!(goal.get("gems") instanceof JsonArray a)) return null;
+		List<String> out = new ArrayList<>();
+		for (JsonElement e : a) out.add(e.getAsString());
+		return List.copyOf(out);
 	}
 
 	private static JsonObject obj(JsonObject root, String key) {

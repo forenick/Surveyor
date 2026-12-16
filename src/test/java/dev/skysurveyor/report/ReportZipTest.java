@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
@@ -48,6 +49,27 @@ class ReportZipTest {
 				"\tat dev.skysurveyor.hud.LiveHud.onTick(LiveHud.java:300)", "\tat net.minecraft.client.Minecraft.tick(Minecraft.java:1)"), lines);
 	}
 
+	// two drills by uuid have to stay two, the uuids themselves stay home
+	@Test
+	void gearKeepsItemsApart(@TempDir Path game) throws IOException {
+		Path data = game.resolve("skysurveyor");
+		Files.createDirectories(data);
+		String a = "11111111-2222-3333-4444-555555555555";
+		String b = "aaaaaaaa-2222-3333-4444-555555555555";
+		Files.writeString(data.resolve("progression.json"), "{\"slots\":{\"drill.inventory." + a + "\":{\"uuid\":\"" + a + "\"},\"drill.inventory." + b
+				+ "\":{\"uuid\":\"" + b + "\"}}}");
+		Files.writeString(data.resolve("consumables.jsonl"), "{\"at\":1}\n");
+		Files.writeString(data.resolve("sales.jsonl"), "{\"at\":2}\n");
+		Files.writeString(data.resolve("xp.jsonl"), "{\"at\":3}\n");
+		Map<String, String> files = read(ReportZip.write(data, game, "r", "text", null, new Scrub(NameMask.defaults()), List.of(), null, true));
+		assertEquals("{\"slots\":{\"drill.inventory.item-1\":{\"uuid\":\"item-1\"},\"drill.inventory.item-2\":{\"uuid\":\"item-2\"}}}", files.get("progression.json"));
+		assertTrue(files.keySet().containsAll(List.of("consumables.jsonl", "sales.jsonl", "xp.jsonl")));
+		// gear switch off: not the file, not its backup
+		Files.writeString(data.resolve("progression.json.1.bad"), "{}");
+		Set<String> off = read(ReportZip.write(data, game, "r", "text", null, new Scrub(NameMask.defaults()), List.of(), null, false)).keySet();
+		assertTrue(off.stream().noneMatch(f -> f.startsWith("progression.json")), off.toString());
+	}
+
 	@Test
 	void longStacksAreCut() {
 		StringBuilder log = new StringBuilder("[10:52:00] [Render thread/ERROR]: Error in x, carrying on\n");
@@ -72,7 +94,7 @@ class ReportZipTest {
 		Path crash = game.resolve("crash-reports").resolve("crash-2026-12-04_10.00.00-client.txt");
 		Files.createDirectories(crash.getParent());
 		Files.writeString(crash, "Description: Ticking\n\tat dev.skysurveyor.X(/home/steve/mods/a.jar)\n");
-		Path zip = ReportZip.write(data, game, "report-2026-12-04_11-00-00-AB12", "the text", "{\"session\":{}}", new Scrub(mask), List.of(), crash);
+		Path zip = ReportZip.write(data, game, "report-2026-12-04_11-00-00-AB12", "the text", "{\"session\":{}}", new Scrub(mask), List.of(), crash, true);
 		Map<String, String> files = read(zip);
 		assertEquals(List.of("report.txt", "view.json", "journal.jsonl", "hud.json", "hud.json.2026-12-01_10-00-00.old", "prices.json", "log.txt",
 				"crash.txt"), List.copyOf(files.keySet()));
@@ -102,6 +124,33 @@ class ReportZipTest {
 			assertTrue(left.contains("report-2026-11-20_10-00-00-AAAA.zip"));
 			assertFalse(left.contains("report-2026-11-19_10-00-00-AAAA.zip"));
 		}
+	}
+
+	@Test
+	void oldAndNewNamesPruneByTime(@TempDir Path game) throws IOException {
+		Path folder = game.resolve("skysurveyor").resolve("reports");
+		Files.createDirectories(folder);
+		for (int i = 10; i < 30; i++) Files.writeString(folder.resolve("report-2026-11-" + i + "_10-00-00-AAAA.zip"), "x");
+		Path keep = folder.resolve(ReportZip.PREFIX + "2026-12-01_10-00-00-BBBB.zip");
+		Files.writeString(keep, "x");
+		ReportZip.prune(folder, keep);
+		try (var list = Files.list(folder)) {
+			List<String> left = list.map(p -> p.getFileName().toString()).toList();
+			assertEquals(ReportZip.KEEP, left.size());
+			assertTrue(left.contains(keep.getFileName().toString()));
+			assertFalse(left.contains("report-2026-11-10_10-00-00-AAAA.zip"), "oldest goes, not the new name");
+		}
+	}
+
+	@Test
+	void sessionOnlyForSessionKinds() {
+		ReportOptions none = ReportOptions.DEFAULTS;
+		assertFalse(none.wantsSession(), "not picked = none");
+		assertTrue(none.withAbout(ReportOptions.About.WRONG_NUMBER).wantsSession());
+		assertTrue(none.withAbout(ReportOptions.About.MISSED).wantsSession());
+		assertFalse(none.withAbout(ReportOptions.About.CALCULATOR).wantsSession());
+		assertTrue(none.withAbout(ReportOptions.About.HUD).withSession(1_700_000_000_000L).wantsSession(), "picked by hand");
+		assertFalse(none.withAbout(ReportOptions.About.WRONG_NUMBER).withSession(ReportOptions.NONE).wantsSession());
 	}
 
 	@Test

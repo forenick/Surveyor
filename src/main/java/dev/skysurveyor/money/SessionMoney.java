@@ -58,6 +58,13 @@ public final class SessionMoney {
 		return between(session, List.of(new Loop(null, from, to))).getFirst();
 	}
 
+	// sales + consumables after at, also past the sessions end. 0 = none
+	public double paidAfter(SessionSummary session, long at) {
+		Double spent = Spend.coins(spend.uses(session.id()).stream().filter(use -> use.at() > at).toList());
+		Double sold = Sales.coins(spend.sales().sales(session.id()).stream().filter(sale -> sale.at() > at).toList());
+		return (spent == null ? 0 : spent) + (sold == null ? 0 : sold);
+	}
+
 	// between per loop, in their order. spans built once, one pass over the lines
 	public List<Worth> between(SessionSummary session, List<Loop> loops) {
 		long start = session.start();

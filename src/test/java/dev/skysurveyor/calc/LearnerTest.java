@@ -174,6 +174,25 @@ class LearnerTest {
 		assertEquals(0.1777, numbers.get(NumberId.FLAWED), 1e-4);
 	}
 
+	// nicks ONYX_2 12-09: onyx sack full, the msgs said 31,333 flawed, the sacks got 18,095
+	@Test
+	void aFullSackShaftTeachesNoGems() {
+		MiningStats mining = new MiningStats(700_000, 60_000, 990, 195, "black_stained_glass", 11.0, 4.0, 140_000, 0, 11.0);
+		JournalEntry full = EntryBuilder.entry().sessionId(1).enteredAt(0).shaftId("ONYX_2").durationMillis(760_000).corpses(List.of())
+				.gems(new GemYield("Onyx", 80_623, 18_095, 0, 0, 0)).pristineItems(Map.of("Flawed Onyx Gemstone", 31_333L))
+				.sacksAdded(Map.of("Rough Onyx Gemstone", 80_623L, "Flawed Onyx Gemstone", 18_095L)).sacksRemoved(Map.of()).mining(mining).build();
+		assertTrue(full.sackFull());
+		JournalEntry fine = EntryBuilder.from(full).enteredAt(1_000_000).gems(new GemYield("Onyx", 140_000, 31_500, 0, 0, 0))
+				.sacksAdded(Map.of("Rough Onyx Gemstone", 140_000L, "Flawed Onyx Gemstone", 31_500L)).build();
+		assertFalse(fine.sackFull());
+		assertFalse(EntryBuilder.from(full).pristineItems(null).build().sackFull(), "old saves have no msgs");
+		YourNumbers numbers = learn(List.of(new SessionSummary(1, List.of(full, fine))), Map.of());
+		assertEquals(171_500.0 / 1_185, numbers.get(NumberId.GEMS_PER_BLOCK), 0.1);
+		assertEquals(31_500.0 / 171_500, numbers.get(NumberId.FLAWED), 1e-4);
+		// all there is: better than the start number
+		assertEquals(98_718.0 / 1_185, learn(List.of(new SessionSummary(1, List.of(full))), Map.of()).get(NumberId.GEMS_PER_BLOCK), 0.1);
+	}
+
 	// stats + reports count mined like this too
 	@Test
 	void minedNeedsItsOwnGemAndAnEfficiencyRecord() {
@@ -359,7 +378,8 @@ class LearnerTest {
 		early.add(leftEarly(14_000_000L, 1_350, -60, "BYE"));
 		routes = learn(List.of(new SessionSummary(1, early)), Map.of("route_CITR_1", 0.0, "route_ONYX_1", -5.0));
 		assertEquals(Source.TRACKED, routes.layouts().get("JASP_1").route().source());
-		assertEquals(1_300, routes.layouts().get("JASP_1").route().value());
+		// middle 1,300, but he broke 1,450 b4 the cold got him
+		assertEquals(1_450, routes.layouts().get("JASP_1").route().value());
 		// typed 0 = no limit, a bad one skipped
 		assertEquals(Source.SET, routes.layouts().get("CITR_1").route().source());
 		assertEquals(0, routes.layouts().get("CITR_1").route().value());
@@ -376,6 +396,19 @@ class LearnerTest {
 		ownRoute = learn(List.of(new SessionSummary(1, crystals)), Map.of());
 		assertEquals(Source.TRACKED, ownRoute.layouts().get("OPAL_C").route().source());
 		assertEquals(1_107, ownRoute.layouts().get("OPAL_C").route().value());
+		// his own on 12-16: 2 of 3 left at 89 cold, then 1,201 blocks on the same map
+		List<JournalEntry> toTheCold = List.of(crystals.get(0), crystals.get(1),
+				EntryBuilder.from(leftEarly(2_000_000L, 1_032, -89, "BYE")).shaftId("JASP_C").build(),
+				EntryBuilder.from(leftEarly(3_000_000L, 1_087, -99, "DEATH")).shaftId("JASP_C").build(),
+				EntryBuilder.from(leftEarly(4_000_000L, 1_201, 0, "DEATH")).shaftId("JASP_C").build());
+		assertEquals(1_032, learn(List.of(new SessionSummary(1, toTheCold.subList(0, 3))), Map.of()).layouts().get("ONYX_C").route().value());
+		assertEquals(1_201, learn(List.of(new SessionSummary(1, toTheCold)), Map.of()).layouts().get("ONYX_C").route().value());
+		// typed: undo gives the same
+		YourNumbers.Num typedRoute = learn(List.of(new SessionSummary(1, toTheCold)), Map.of("route_CRYS", 900.0)).layouts().get("ONYX_C").route();
+		assertEquals(900, typedRoute.value());
+		assertEquals(1_201, typedRoute.tracked());
+		// not another layouts
+		assertEquals(1645, learn(List.of(new SessionSummary(1, toTheCold)), Map.of()).layouts().get("JASP_1").route().value());
 		assertEquals("route_CRYS", Layouts.routeKey(DATA.layout("OPAL_C")));
 		assertEquals(true, Layouts.isRouteKey("route_CRYS"));
 		assertEquals(false, Layouts.isRouteKey("route_cole"));
@@ -856,6 +889,20 @@ class LearnerTest {
 	}
 
 	// a layouts own numbers: its newest 5 shafts, the 6th back is out
+	// his amber 12-09: left early twice, over the simulated 1,150
+	@Test
+	void aSimulatedRouteGrowsWithWhatYouBroke() {
+		for (String exit : List.of("BYE", "DEATH")) {
+			List<JournalEntry> crystals = List.of(EntryBuilder.from(leftEarly(0, 1_300, -60, exit)).shaftId("JASP_C").build());
+			YourNumbers.Num route = learn(List.of(new SessionSummary(1, crystals)), Map.of()).layouts().get("JASP_C").route();
+			assertEquals(1_300, route.value());
+			assertEquals(Source.CALCULATED, route.source());
+		}
+		// fewer than simulated = no change
+		List<JournalEntry> fewer = List.of(EntryBuilder.from(leftEarly(0, 1_240, -60, "BYE")).shaftId("JASP_C").build());
+		assertEquals(1250, learn(List.of(new SessionSummary(1, fewer)), Map.of()).layouts().get("JASP_C").route().value());
+	}
+
 	@Test
 	void aLayoutKeepsItsNewestShafts() {
 		List<JournalEntry> entries = new ArrayList<>();

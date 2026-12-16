@@ -9,7 +9,9 @@ public enum Menu {
 	ACCESSORIES("Accessory Bag", "accessories", true, true, true, "gear.bag_screen"),
 	HOTM("Heart of the Mountain", "hotm", true, true, false, "gear.hotm_screen"),
 	LOADOUTS("Loadouts", "loadouts", true, true, false, "gear.loadouts_screen"),
-	ATTRIBUTES("Attribute Menu", "attributemenu", true, true, true, "gear.attributes_screen");
+	ATTRIBUTES("Attribute Menu", "attributemenu", true, true, true, "gear.attributes_screen"),
+	// "Also accessible via /levels" in its own lore (log 2026-12-15_11-45-51). 2 steps, MenuGuide walks them
+	LEVELS("SkyBlock Leveling", "levels", true, true, false, "gear.levels_screen");
 
 	public final String label;
 	// w/o the slash, ClientPacketListener.sendCommand adds none

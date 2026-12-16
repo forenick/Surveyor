@@ -1,5 +1,6 @@
 package dev.skysurveyor.calc;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumMap;
@@ -19,6 +20,7 @@ import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.StatsRange;
 import dev.skysurveyor.mining.MiningMeter;
 import dev.skysurveyor.mining.MiningStats;
+import dev.skysurveyor.util.Stats;
 
 // ur own numbers for upgrades that work differently in the tunnels (progression-design.md s4.2, 4.3)
 // every one null = not enough yet, the engine keeps its fallback. measured, nothing typed
@@ -27,15 +29,28 @@ import dev.skysurveyor.mining.MiningStats;
 // boost = share of the spawn timers time w/ mining speed boost on. ability = last used while spawning
 // shafts, spawns, blocks = what its from
 // coldRes = own blocks per tab list cold resistance in those mined shafts, empty = not in the widget (rework design s2)
+// mix = those mined shafts one by one, for what was on while u mined them (design 8.2)
 public record TunnelNumbers(Double coldShaft, Double coldTunnel, Double gemsPerBlock, Double boost, String ability, int shafts, int spawns,
-		int blocks, Map<Integer, Long> coldRes) {
+		int blocks, Map<Integer, Long> coldRes, List<Shaft> mix) {
 	public static final TunnelNumbers NONE = new TunnelNumbers(null, null, null, null, null, 0, 0, 0);
+
+	// from, to = 1st main block to leaving, epoch ms. blocks = own. effects = MiningStats.effects, null = not saved yet
+	public record Shaft(long from, long to, int blocks, Map<String, Integer> effects) {
+	}
+
+	public TunnelNumbers(Double coldShaft, Double coldTunnel, Double gemsPerBlock, Double boost, String ability, int shafts, int spawns, int blocks,
+			Map<Integer, Long> coldRes) {
+		this(coldShaft, coldTunnel, gemsPerBlock, boost, ability, shafts, spawns, blocks, coldRes, List.of());
+	}
 
 	public TunnelNumbers(Double coldShaft, Double coldTunnel, Double gemsPerBlock, Double boost, String ability, int shafts, int spawns, int blocks) {
 		this(coldShaft, coldTunnel, gemsPerBlock, boost, ability, shafts, spawns, blocks, Map.of());
 	}
 	// display choice, like the calculators spawn numbers
 	static final int MIN_SPAWNS = Learner.MIN_SPAWNS;
+
+	// nobody mines half flawed, sanity cap
+	private static final double MOST_PRISTINE = 0.5;
 
 	private static final class Gems {
 		long rough;
@@ -45,11 +60,18 @@ public record TunnelNumbers(Double coldShaft, Double coldTunnel, Double gemsPerB
 		final Set<JournalEntry> spawns = shaftSet();
 
 		// same sum as the shafts (Learner.roughPerBlock)
-		Double perBlock() {
+		// shafts = pristine as mined there w/o corpses, null = none mined
+		Double perBlock(Double shafts) {
 			GemYield yield = new GemYield(null, rough, flawed, fine, 0, 0);
 			double perTier = GemYield.RECIPE;
 			if (blocks <= 0 || rough + flawed + fine <= 0) return null;
-			return yield.fineEquivalent() * perTier * perTier / (blocks * (1 + (perTier - 1) * yield.flawedShare()));
+			double share = yield.flawedShare();
+			// rough the sacks compacted, the lines only have net items: .70 and .72 at ~.15 mined (reports S7LF, 3NJT)
+			if (share > (shafts == null ? MOST_PRISTINE : shafts * 1.5)) {
+				if (shafts == null) return null;
+				share = shafts;
+			}
+			return yield.fineEquivalent() * perTier * perTier / (blocks * (1 + (perTier - 1) * share));
 		}
 	}
 
@@ -62,8 +84,13 @@ public record TunnelNumbers(Double coldShaft, Double coldTunnel, Double gemsPerB
 		long coldBlocks = 0;
 		int shafts = 0;
 		Map<Integer, Long> coldRes = new TreeMap<>();
+		List<Shaft> mix = new ArrayList<>();
 		for (JournalEntry entry : mined) {
 			MiningStats mining = entry.mining();
+			if (mining.blocks() > 0) {
+				long from = entry.enteredAt() + mining.setupMillis();
+				mix.add(new Shaft(from, from + mining.millis(), mining.blocks(), mining.effects()));
+			}
 			if (mining.coldRes() != null) mining.coldRes().forEach((value, blocks) -> coldRes.merge(value, (long) blocks, Long::sum));
 			if (mining.cold() == null || mining.blocks() <= 0) continue;
 			// per block, a long shaft says more
@@ -120,8 +147,9 @@ public record TunnelNumbers(Double coldShaft, Double coldTunnel, Double gemsPerB
 		}
 		boolean enough = spawns.size() >= MIN_SPAWNS;
 		return new TunnelNumbers(coldBlocks > 0 ? coldSum / coldBlocks : null, enough && tunnelBlocks > 0 ? tunnelCold / tunnelBlocks : null,
-				gemsPerBlock(all, byState, in.state(), data), enough && minedMillis > 0 ? (double) boostMillis / minedMillis : null,
-				enough ? ability : null, shafts, spawns.size(), (int) Math.min(Integer.MAX_VALUE, tunnelBlocks), Collections.unmodifiableMap(coldRes));
+				gemsPerBlock(all, byState, in.state(), mined.isEmpty() ? null : Stats.median(Learner.bases(mined, data)), data), enough && minedMillis > 0 ? (double) boostMillis / minedMillis : null,
+				enough ? ability : null, shafts, spawns.size(), (int) Math.min(Integer.MAX_VALUE, tunnelBlocks), Collections.unmodifiableMap(coldRes),
+				Collections.unmodifiableList(mix));
 	}
 
 	// by identity, a records hash walks every list in it
@@ -144,16 +172,16 @@ public record TunnelNumbers(Double coldShaft, Double coldTunnel, Double gemsPerB
 	}
 
 	// the states own spawns, else the state w/ the most moved by its fortune (like Learner.resolveStates). fiesta unknown = all
-	private static Double gemsPerBlock(Gems all, Map<State, Gems> byState, State now, GameData data) {
-		if (now == null) return all.spawns.size() >= MIN_SPAWNS ? all.perBlock() : null;
+	private static Double gemsPerBlock(Gems all, Map<State, Gems> byState, State now, Double shafts, GameData data) {
+		if (now == null) return all.spawns.size() >= MIN_SPAWNS ? all.perBlock(shafts) : null;
 		Gems own = byState.get(now);
-		if (own.spawns.size() >= MIN_SPAWNS) return own.perBlock();
+		if (own.spawns.size() >= MIN_SPAWNS) return own.perBlock(shafts);
 		State donor = null;
 		for (State other : State.values()) {
 			int n = byState.get(other).spawns.size();
 			if (other != now && n >= MIN_SPAWNS && (donor == null || n > byState.get(donor).spawns.size())) donor = other;
 		}
-		Double from = donor == null ? null : byState.get(donor).perBlock();
+		Double from = donor == null ? null : byState.get(donor).perBlock(shafts);
 		return from == null ? null : FiestaScale.byFortune(from, donor, now, data);
 	}
 }

@@ -18,11 +18,16 @@ import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.MoneyStats;
+import dev.skysurveyor.money.RareDrops;
+import dev.skysurveyor.money.Sale;
+import dev.skysurveyor.money.Sales;
 import dev.skysurveyor.money.SessionMoney;
 import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.money.ShaftValue.Line;
 import dev.skysurveyor.money.ShaftValue.Part;
+import dev.skysurveyor.money.Spend;
 import dev.skysurveyor.money.Valuer;
+import dev.skysurveyor.settings.MoneySettings;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -99,6 +104,17 @@ class GoalTest {
 	}
 
 	@Test
+	void aRareDropCountsForTheBarNotTheRate() {
+		// 18M in 1 h, 6M of it one rare drop that gives 1M on avg
+		SessionSummary s = session(DAY, 6, 3_000_000);
+		SessionMoney rare = new SessionMoney(Valuer.ofNets(e -> MoneyStats.net(shafts.get(e)),
+				e -> e == s.entries().getFirst() ? new RareDrops(6_000_000, 1_000_000) : null, outside::get), Excluded.NONE);
+		assertEquals(18_000_000, Goal.made(rare, List.of(s), DAY - H), 1e-3);
+		assertEquals(13_000_000, Goal.perHour(rare, List.of(s)), 1e-3);
+		assertEquals(rare.of(s).perHour(), Goal.perHour(rare, List.of(s)), 1e-3);
+	}
+
+	@Test
 	void rateIsTheNewestFiveHours() {
 		// oldest 3 h at 6M / h, then two 3 h sessions at 12M / h: the newest two make 6 h, the oldest is left out
 		SessionSummary old = session(DAY, 18, 1_000_000);
@@ -110,6 +126,26 @@ class GoalTest {
 		assertEquals(18_000_000, Goal.perHour(money, List.of(small)), 1e-3);
 		// 3 h + 1 h: both
 		assertEquals((18 * 2_000_000 + 18_000_000) / 4.0, Goal.perHour(money, List.of(mid, small)), 1e-3);
+	}
+
+	// JournalStats gives newest first
+	@Test
+	void rateOrderDoesntMatter() {
+		SessionSummary old = session(DAY, 30, 1_000_000);
+		SessionSummary last = session(DAY + 20 * H, 30, 2_000_000);
+		assertEquals(12_000_000, Goal.perHour(money, List.of(last, old)), 1e-3);
+		assertEquals(12_000_000, Goal.perHour(money, List.of(old, last)), 1e-3);
+	}
+
+	// made up: goal set after the last shaft, then paid
+	@Test
+	void aSaleAfterTheSessionsEndCounts() {
+		SessionSummary s = session(DAY, 6, 1_000_000);
+		Sales sales = Sales.of(List.of(new Sale(s.end() - M, DAY, 5_000_000, DAY), new Sale(s.end() + 2 * M, DAY, 10_000_000, DAY)),
+				MoneySettings.DEFAULTS.withVanguardSales(true));
+		SessionMoney paid = new SessionMoney(Valuer.ofNets(e -> MoneyStats.net(shafts.get(e)), outside::get), Excluded.NONE, Spend.NONE.withSales(sales));
+		assertEquals(10_000_000, Goal.made(paid, List.of(s), s.end() + M), 1e-6);
+		assertEquals(0, Goal.made(paid, List.of(s), s.end() + 3 * M), 1e-6);
 	}
 
 	@Test
@@ -156,9 +192,10 @@ class GoalTest {
 		Gear gear = new Gear();
 		gear.mark("cut_loose", 3, DAY);
 		gear.goal(new Goal("divan_topaz", 0, DAY, 2_500_000, false).withReached());
+		gear.synced(true);
 		JsonObject json = gear.toJson();
 		// new key at the end
-		assertEquals(List.of("version", "slots", "pages", "perks", "active_pet", "marks", "goal"), List.copyOf(json.keySet()));
+		assertEquals(List.of("version", "slots", "pages", "perks", "active_pet", "marks", "goal", "tiers", "synced"), List.copyOf(json.keySet()));
 		JsonObject g = json.getAsJsonObject("goal");
 		assertEquals(List.of("id", "tier", "set_at", "saved", "reached"), List.copyOf(g.keySet()));
 		Gear back = Gear.fromJson(json.toString());
@@ -169,6 +206,28 @@ class GoalTest {
 		assertFalse(back.toJson().has("goal"));
 	}
 
+	// 0.30.0-alpha.51: the tier u had, at the goals end. an older goal has none and saves as it was
+	@Test
+	void fromIsSavedOnlyWhenKnown() {
+		Gear gear = new Gear();
+		gear.goal(new Goal("drill_prismatic", 4, DAY, 0, false, 0));
+		JsonObject g = gear.toJson().getAsJsonObject("goal");
+		assertEquals(List.of("id", "tier", "set_at", "saved", "reached", "from"), List.copyOf(g.keySet()));
+		assertEquals(0, Gear.fromJson(gear.toJson().toString()).goal().from());
+		gear.goal(new Goal("drill_prismatic", 4, DAY, 0, false, -1));
+		assertEquals(-1, Gear.fromJson(gear.toJson().toString()).goal().from());
+		Gear old = Gear.fromJson("{\"version\":1,\"goal\":{\"id\":\"drill_prismatic\",\"tier\":4,\"set_at\":1,\"saved\":0,\"reached\":false}}");
+		assertEquals(Goal.UNKNOWN, old.goal().from());
+		assertFalse(old.toJson().getAsJsonObject("goal").has("from"));
+		assertEquals(Goal.UNKNOWN, old.goal().withSaved(5).withReached().from());
+		// 0.30.0-alpha.73: the gems u had, at the end, power accessories only
+		assertFalse(old.toJson().getAsJsonObject("goal").has("gems"));
+		Goal relic = new Goal("relic_of_power", 3, DAY, 0, false, 2, List.of("relic_topaz")).withSaved(5).withReached();
+		gear.goal(relic);
+		assertEquals(relic, Gear.fromJson(gear.toJson().toString()).goal());
+		assertEquals(List.of("relic_topaz"), relic.gems());
+	}
+
 	// slice 3 wrote this, w/o a goal (trees added for the slice 7 shots)
 	@Test
 	void olderFileLoadsAsNoGoal() throws IOException {
@@ -176,7 +235,10 @@ class GoalTest {
 		Gear gear = Gear.fromJson(raw);
 		assertNull(gear.goal());
 		// written back the same
-		assertEquals(JsonParser.parseString(raw), gear.toJson());
+		JsonObject saved = gear.toJson();
+		saved.remove("tiers");
+		saved.remove("synced");
+		assertEquals(JsonParser.parseString(raw), saved);
 	}
 
 	// a goal w/o its keys loads as none, the rest stays

@@ -17,7 +17,8 @@ public final class PowderList {
 	// shown = what the next level gives as the menu says it, valued = on ur numbers w/ the place rule (null tree = both places)
 	// perMillion = gain per 1M powder, the sort. toMax = gain + powder all the way up. empty = adds nothing where its tree counts
 	public record PerkRow(Upgrades.Perk perk, String tree, int level, int max, double cost, Map<String, Double> shown, Valued valued, double perMillion,
-			double toMax, double toMaxCost, boolean empty, List<ProgressionList.Change> changes, String why) {
+			double toMax, double toMaxCost, boolean empty, List<ProgressionList.Change> changes, String why) implements ProgressionList.Picked {
+		@Override
 		public String id() {
 			return PowderList.id(perk, tree);
 		}

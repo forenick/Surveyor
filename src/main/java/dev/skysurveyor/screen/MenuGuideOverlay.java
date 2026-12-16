@@ -46,9 +46,8 @@ public final class MenuGuideOverlay {
 		GUIDE.start(menu, System.currentTimeMillis());
 	}
 
-	// the game test shows the panel w/o sending
-	public static MenuGuide guide() {
-		return GUIDE;
+	static boolean passed(Menu menu) {
+		return GUIDE.passed(menu, System.currentTimeMillis());
 	}
 
 	private static void tick(Minecraft client) {
@@ -67,21 +66,26 @@ public final class MenuGuideOverlay {
 	}
 
 	private static void draw(AbstractContainerScreen<?> screen, GuiGraphicsExtractor graphics) {
-		MenuGuide.View view = GUIDE.view(TextUtil.toLegacy(screen.getTitle()));
+		// every container, every frame
+		if (GUIDE.menu() == null) return;
+		String title = TextUtil.toLegacy(screen.getTitle());
+		MenuGuide.View view = GUIDE.view(title);
 		if (view == null) return;
 		AbstractContainerScreenAccessor at = (AbstractContainerScreenAccessor) screen;
 		int left = at.skysurveyor$getLeftPos();
 		int top = at.skysurveyor$getTopPos();
 		if (view.outline()) {
 			for (Slot s : screen.getMenu().slots) {
-				if (s.container instanceof Inventory || s.getItem().isEmpty() || !GUIDE.nextPage(TextUtil.toLegacy(s.getItem().getHoverName()))) continue;
+				if (s.container instanceof Inventory || s.getItem().isEmpty() || !GUIDE.outline(title, TextUtil.toLegacy(s.getItem().getHoverName()))) {
+					continue;
+				}
 				graphics.outline(left + s.x - 1, top + s.y - 1, 18, 18, OUTLINE);
 			}
 		}
 		Font font = Minecraft.getInstance().font;
 		List<String> lines = new ArrayList<>();
 		lines.add("§f" + view.name());
-		for (MenuGuide.Page p : view.pages()) lines.add((p.done() ? "§a" : "§7") + "Page " + p.page());
+		for (MenuGuide.Page p : view.pages()) lines.add((p.done() ? "§a" : "§7") + GUIDE.pageName(p.page()));
 		if (view.done()) lines.add("§aDone");
 		int width = 0;
 		for (String l : lines) width = Math.max(width, font.width(l));

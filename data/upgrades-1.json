@@ -4,7 +4,7 @@
   "Format: Docs/progression-design.md section 5."
  ],
  "format": 1,
- "built": "2026-12-14T18:02",
+ "built": "2026-12-15T16:42",
  "numbers": {
   "base_drops": {
    "value": 4.0,
@@ -4768,7 +4768,8 @@
    ],
    "only_top": true,
    "source": "KOKITO",
-   "note": "Full value after 200 blocks in a row (assumed kept up)."
+   "note": "Full value after 200 blocks in a row (assumed kept up).",
+   "assumed": "Assumes you keep its 200 block streak"
   },
   {
    "id": "drill_efficiency",
@@ -5103,7 +5104,8 @@
    "on": {
     "pet": {
      "type": "SCATHA",
-     "tier": "LEGENDARY"
+     "tier": "LEGENDARY",
+     "out": "tunnels"
     },
     "slot": "pet"
    },
@@ -5112,9 +5114,9 @@
      "name": "Scatha Pet (Legendary)",
      "level": 100,
      "stats": {
-      "tunnel:mining_fortune": 125.0,
+      "tunnel:mining_fortune": 125,
       "tunnel:mining_speed": 100,
-      "tunnel:gemstone_fortune": 125.0
+      "tunnel:gemstone_fortune": 100
      },
      "buy": [
       {
@@ -5126,7 +5128,7 @@
     }
    ],
    "source": "WIKI",
-   "note": "+125 Mining Fortune, +100 Mining Speed at level 100. Drill Infusion: +100 Gemstone Fortune on drills at Epic, +125 at Legendary. Used while spawning, and in a Mineshaft with no Lapis corpses."
+   "note": "+125 Mining Fortune, +100 Mining Speed at level 100. Gemstone Infusion: +100 Gemstone Fortune on drills at Legendary. Used while spawning, and in a Mineshaft with no Lapis corpses."
   },
   {
    "id": "scatha_pet_item",
@@ -5759,7 +5761,8 @@
     }
    ],
    "source": "KOKITO",
-   "note": "+25 Mining Fortune in the 1 season out of 5 it rolls that bonus. 5 = the average."
+   "note": "+25 Mining Fortune in the 1 season out of 5 it rolls that bonus. 5 = the average.",
+   "assumed": "An average: +25 Mining Fortune in 1 season out of 5"
   },
   {
    "id": "frozen_skin",
@@ -8685,7 +8688,8 @@
    ],
    "steps": true,
    "source": "KOKITO",
-   "note": "Killing a Glacial mob in a Mineshaft: +0.5 Cold Resistance per level, up to 10 kills, until you leave (+5 per level, +25 at V). Counted as there from the start (the mobs are cleared first)."
+   "note": "Killing a Glacial mob in a Mineshaft: +0.5 Cold Resistance per level, up to 10 kills, until you leave (+5 per level, +25 at V). Counted as there from the start (the mobs are cleared first).",
+   "assumed": "Counted from the start of the Mineshaft"
   },
   {
    "id": "attr_freezing_spread",
@@ -8977,11 +8981,13 @@
      "bazaar": "ENCHANTED_GUNPOWDER"
     }
    ],
+   "makes": 3,
    "source": "MEASURED",
    "sources": {
     "stats": "MEASURED: lore 'Gain +10 Cold Resistance.', held splash, log 2026-11-08_20-00-11; WIKI Cold_Resistance_Potion: IV = 10",
     "minutes": "MEASURED: duration_ticks 61440 (51:12) on the splash Nick used, log 2026-11-08_20-00-11 (BUFF! line 0.4 s later). Brewing changes it: 63840 (53:12) on another of his, 11-26",
-    "buy": "Nick 12-09: brewed from these, splash + gunpowder, the same parts as the session costs (money/PriceRules.COLD_POTION + SPLASH)"
+    "buy": "Nick 12-09: brewed from these, splash + gunpowder, the same parts as the session costs (money/PriceRules.COLD_POTION + SPLASH)",
+    "makes": "Nick 12-15: one set of parts brews three potions (PriceRules.POTIONS_A_BREW)"
    }
   },
   {

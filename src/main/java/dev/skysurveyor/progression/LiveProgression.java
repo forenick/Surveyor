@@ -4,6 +4,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -41,10 +42,11 @@ public final class LiveProgression {
 	private static final EquipmentSlot[] ARMOR = { EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET };
 	// only the times moved, display choice
 	private static final long SAVE_EVERY_MILLIS = 10 * 60_000;
-	// ur inventory for drills, display choice
+	// ur inventory for drills + deployables, display choice
 	private static final int INVENTORY_TICKS = 100;
 
 	private final Supplier<Owned.Place> place;
+	private final BooleanSupplier onSkyblock;
 	private final BiConsumer<String, JsonElement> seen;
 	private GearText text;
 	private Path file;
@@ -59,14 +61,15 @@ public final class LiveProgression {
 	// per the last "You equipped" line this game, null = unknown
 	private String loadout;
 	private int tick;
+	// the menu on screen, once read w/ its contents in. null = not yet
+	private AbstractContainerScreen<?> read;
 	// goes up when gear or a mark changes, the tab rebuilds on it
 	private int changes;
-	// goes up when the goal changes, saved already too
-	private int goalChanges;
 
 	// place null = not in a shaft or the tunnels. seen = gear_seen to the game log
-	public LiveProgression(Supplier<Owned.Place> place, BiConsumer<String, JsonElement> seen) {
+	public LiveProgression(Supplier<Owned.Place> place, BooleanSupplier onSkyblock, BiConsumer<String, JsonElement> seen) {
 		this.place = place;
+		this.onSkyblock = onSkyblock;
 		this.seen = seen;
 	}
 
@@ -82,7 +85,6 @@ public final class LiveProgression {
 				canSave = read != null;
 				gear = read == null ? new Gear() : read;
 				changes++;
-				goalChanges++;
 				goalOwned();
 			}));
 		});
@@ -92,7 +94,6 @@ public final class LiveProgression {
 	public void upgradesChanged() {
 		text = new GearText(TextPatterns.defaults(), Upgrades.current());
 		changes++;
-		goalChanges++;
 	}
 
 	// null = not loaded yet
@@ -104,8 +105,11 @@ public final class LiveProgression {
 		return changes;
 	}
 
-	public int goalChanges() {
-		return goalChanges;
+	// every menu was read, saved so the tab asks once
+	public void synced() {
+		if (gear == null || gear.synced()) return;
+		gear.synced(true);
+		dirty = true;
 	}
 
 	// null = none or not loaded yet
@@ -115,7 +119,15 @@ public final class LiveProgression {
 
 	// one at a time, a new one replaces it
 	public void setGoal(String id, int tier) {
-		goal(new Goal(id, tier, System.currentTimeMillis(), 0, false));
+		long now = System.currentTimeMillis();
+		int from = -1;
+		List<String> gems = null;
+		if (gear != null && Upgrades.current().get(id) != null) {
+			Owned.Answer a = Owned.of(Upgrades.current(), gear).answer(id, Owned.Place.SHAFT, now);
+			if (a.state() == Owned.State.HAS) from = a.have().tier();
+			gems = ProgressionList.gemsHad(Upgrades.current(), Owned.of(Upgrades.current(), gear).all(Owned.Place.SHAFT, now), id, tier);
+		}
+		goal(new Goal(id, tier, now, 0, false, from, gems));
 	}
 
 	public void clearGoal() {
@@ -137,7 +149,6 @@ public final class LiveProgression {
 		if (gear == null) return;
 		gear.goal(value);
 		dirty = true;
-		goalChanges++;
 	}
 
 	// seen on u or marked had: the goal is done
@@ -146,7 +157,7 @@ public final class LiveProgression {
 		// an id the file dropped: no price, it stays till cleared
 		if (g == null || Upgrades.current().get(g.id()) == null) return;
 		Owned.Answer a = Owned.of(Upgrades.current(), gear).answer(g.id(), Owned.Place.SHAFT, System.currentTimeMillis());
-		if (a.state() == Owned.State.HAS && a.have().tier() >= g.tier()) goal(null);
+		if (a.state() == Owned.State.HAS && a.highest() >= g.tier()) goal(null);
 	}
 
 	// own hits only, AttackBlockCallback
@@ -155,9 +166,9 @@ public final class LiveProgression {
 		if (gear == null || at == null) return;
 		long now = System.currentTimeMillis();
 		List<GearText.Slot> armor = new ArrayList<>();
-		for (EquipmentSlot s : ARMOR) armor.add(slot(-1, player.getItemBySlot(s)));
+		for (EquipmentSlot s : ARMOR) armor.add(slot(-1, player.getItemBySlot(s), false));
 		Gear.Pet pet = tabPet != null && Gear.fresh(tabPet.at(), now) ? tabPet : null;
-		changed(text.blockHit(gear, at.key, slot(-1, player.getMainHandItem()), armor, pet, loadout, now));
+		changed(text.blockHit(gear, at.key, slot(-1, player.getMainHandItem(), false), armor, pet, loadout, now));
 		timesMoved = true;
 	}
 
@@ -179,9 +190,9 @@ public final class LiveProgression {
 		tick++;
 		if (gear == null) return;
 		long now = System.currentTimeMillis();
-		// contents come a few ticks after it opens
-		if (tick % 10 == 0) screen(client, now);
-		if (tick % INVENTORY_TICKS == 0) inventory(client, now);
+		screen(client, now);
+		// a hypixel lobby has items too, ur drills arent gone then
+		if (tick % INVENTORY_TICKS == 0 && onSkyblock.getAsBoolean()) inventory(client, now);
 		if (dirty || timesMoved && now - savedAt >= SAVE_EVERY_MILLIS) save(now);
 	}
 
@@ -189,25 +200,33 @@ public final class LiveProgression {
 	private void screen(Minecraft client, long now) {
 		if (!(client.gui.screen() instanceof AbstractContainerScreen<?> shown) || shown instanceof InventoryScreen
 				|| shown instanceof CreativeModeInventoryScreen) {
+			read = null;
 			return;
 		}
+		// each tick till its contents are in, a page can be gone in under 10. then every 10
+		if (shown == read && tick % 10 != 0) return;
+		// a click lifts the item off its slot till the server answers, it isnt gone
+		if (!shown.getMenu().getCarried().isEmpty()) return;
+		String title = TextUtil.toLegacy(shown.getTitle());
+		if (text.menu(title) == null) return;
 		List<GearText.Slot> slots = new ArrayList<>();
 		for (Slot s : shown.getMenu().slots) {
 			if (s.container instanceof Inventory || s.getItem().isEmpty()) continue;
-			slots.add(slot(s.index, s.getItem()));
+			slots.add(slot(s.index, s.getItem(), true));
 		}
+		if (text.closes(slots)) read = shown;
 		int reads = gear.reads();
-		changed(text.screen(gear, TextUtil.toLegacy(shown.getTitle()), slots, place.get(), loadout, now));
+		changed(text.screen(gear, title, slots, place.get(), loadout, now));
 		// a read w/o a change still moves its time, for the Menus fold
 		if (gear.reads() != reads) timesMoved = true;
 	}
 
-	// drills only, the rest of ur inventory isnt read
+	// drills + deployables only, the rest of ur inventory isnt read
 	private void inventory(Minecraft client, long now) {
 		if (client.player == null) return;
 		List<GearText.Slot> slots = new ArrayList<>();
 		for (ItemStack stack : client.player.getInventory().getNonEquipmentItems()) {
-			if (!stack.isEmpty()) slots.add(slot(-1, stack));
+			if (!stack.isEmpty()) slots.add(slot(-1, stack, false));
 		}
 		// empty for a moment on a world change, dont drop drills for that
 		if (slots.isEmpty()) return;
@@ -224,11 +243,11 @@ public final class LiveProgression {
 		goalOwned();
 	}
 
-	// null = empty
-	private static GearText.Slot slot(int index, ItemStack stack) {
+	// null = empty. withLore = menus only, the rest reads name + custom data
+	private static GearText.Slot slot(int index, ItemStack stack, boolean withLore) {
 		if (stack.isEmpty()) return null;
 		List<String> lore = new ArrayList<>();
-		ItemLore lines = stack.get(DataComponents.LORE);
+		ItemLore lines = withLore ? stack.get(DataComponents.LORE) : null;
 		if (lines != null) lines.lines().forEach(line -> lore.add(TextUtil.toLegacy(line)));
 		CustomData custom = stack.get(DataComponents.CUSTOM_DATA);
 		return new GearText.Slot(index, TextUtil.toLegacy(stack.getHoverName()), lore, custom == null || custom.isEmpty() ? null : json(custom.copyTag()));
@@ -260,9 +279,10 @@ public final class LiveProgression {
 		timesMoved = false;
 		savedAt = now;
 		if (!canSave || file == null) return;
-		String out = GSON.toJson(gear.toJson());
+		// a deep copy, so the io thread can write it out
+		JsonObject out = gear.toJson();
 		Path target = file;
-		io.accept(() -> SmallFile.write(target, out));
+		io.accept(() -> SmallFile.write(target, GSON.toJson(out)));
 	}
 
 	// before the io thread closes

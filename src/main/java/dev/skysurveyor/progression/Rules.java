@@ -1,5 +1,7 @@
 package dev.skysurveyor.progression;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -79,6 +81,39 @@ public final class Rules {
 			return new State(rules, moved, up, guessed);
 		}
 
+		// a consumable that was on for share of ur blocks, taken off: the blocks w/ the most of what it adds go back down (design 8.2)
+		// a guessed total is one avg value, so all of it moves by the share
+		public State off(Map<String, Double> step, double share) {
+			Map<String, Map<Double, Double>> moved = new LinkedHashMap<>();
+			totals.forEach((key, dist) -> {
+				double delta = delta(step, Upgrades.name(key), key.substring(0, key.length() - Upgrades.name(key).length()));
+				if (delta == 0 || !(share > 0)) {
+					moved.put(key, dist);
+					return;
+				}
+				Map<Double, Double> out = new TreeMap<>();
+				if (guessed.contains(key)) {
+					dist.forEach((value, weight) -> out.merge(value - delta * share, weight, Double::sum));
+					moved.put(key, out);
+					return;
+				}
+				double left = 0;
+				for (double weight : dist.values()) left += weight * Math.min(1, share);
+				List<Double> values = new ArrayList<>(dist.keySet());
+				values.sort(delta > 0 ? Comparator.reverseOrder() : Comparator.naturalOrder());
+				for (double value : values) {
+					double weight = dist.get(value);
+					double take = Math.min(weight, left);
+					left -= take;
+					if (take > 0) out.merge(value - delta, take, Double::sum);
+					// float crumbs
+					if (weight - take > weight * 1e-9) out.merge(value, weight - take, Double::sum);
+				}
+				moved.put(key, out);
+			});
+			return new State(rules, moved, levels, guessed);
+		}
+
 		// points to the next step for most of ur blocks, null = rule off, total unknown or not in steps
 		public Double missing(Rule rule) {
 			Map<Double, Double> dist = totals.get(rule.total());
@@ -143,6 +178,31 @@ public final class Rules {
 			rule.gives().forEach((key, x) -> out.merge(key, x * steps, Double::sum));
 		}
 		return out;
+	}
+
+	// what the rules give at b's totals on top of a's, a's levels. for totals that moved for some blocks only
+	public static Map<String, Double> moved(State a, State b) {
+		Map<String, Double> out = new LinkedHashMap<>();
+		for (Rule rule : a.rules()) {
+			int level = a.level(rule);
+			Double was = mean(rule, a.totals().get(rule.total()), level);
+			Double now = mean(rule, b.totals().get(rule.total()), level);
+			if (was == null || now == null || was.equals(now)) continue;
+			rule.gives().forEach((key, x) -> out.merge(key, x * (now - was), Double::sum));
+		}
+		return out;
+	}
+
+	// avg steps over the blocks, null = total not known
+	private static Double mean(Rule rule, Map<Double, Double> dist, int level) {
+		if (dist == null || dist.isEmpty()) return null;
+		double sum = 0;
+		double weight = 0;
+		for (Map.Entry<Double, Double> e : dist.entrySet()) {
+			sum += e.getValue() * rule.steps(e.getKey(), level);
+			weight += e.getValue();
+		}
+		return weight <= 0 ? null : sum / weight;
 	}
 
 	// a guessed total is under this steps rule value

@@ -1,6 +1,7 @@
 # corpse loot tables (Docs/research/16-corpse-loot-tables.md)
 # CW Frozen_Corpses, wikitext read 2026-11-25, page last edited 2026-11-22 09:21. the wiki marks parts stale
 # rolls <table> = least most, each as likely. loot <table> = ID, amount, weight, Name
+# lapis: the wiki says flawed peridot x1 + x2, its fine (485 lapis: fine x1 27, x2 11, flawed never)
 # umber + tungsten share one table. its rows add up to 6,640, the pages header says 6,540 (unconfirmed which)
 rolls umber_tungsten = 4 7
 loot umber_tungsten = CAGED_WISP, 1, 2, Caged Wisp
@@ -59,7 +60,7 @@ loot lapis = ENCHANTED_UMBER, 4, 125, Enchanted Umber
 loot lapis = FINE_AQUAMARINE_GEM, 2, 125, Fine Aquamarine Gemstone
 loot lapis = FINE_CITRINE_GEM, 2, 125, Fine Citrine Gemstone
 loot lapis = FINE_ONYX_GEM, 2, 125, Fine Onyx Gemstone
-loot lapis = FLAWED_PERIDOT_GEM, 2, 125, Flawed Peridot Gemstone
+loot lapis = FINE_PERIDOT_GEM, 2, 125, Fine Peridot Gemstone
 loot lapis = GOBLIN_EGG_GREEN, 4, 175, Green Goblin Egg
 loot lapis = GOBLIN_EGG_RED, 4, 175, Red Goblin Egg
 loot lapis = GOBLIN_EGG_YELLOW, 4, 175, Yellow Goblin Egg
@@ -70,7 +71,7 @@ loot lapis = ENCHANTED_UMBER, 2, 250, Enchanted Umber
 loot lapis = FINE_AQUAMARINE_GEM, 1, 250, Fine Aquamarine Gemstone
 loot lapis = FINE_CITRINE_GEM, 1, 250, Fine Citrine Gemstone
 loot lapis = FINE_ONYX_GEM, 1, 250, Fine Onyx Gemstone
-loot lapis = FLAWED_PERIDOT_GEM, 1, 250, Flawed Peridot Gemstone
+loot lapis = FINE_PERIDOT_GEM, 1, 250, Fine Peridot Gemstone
 loot lapis = GLACITE_JEWEL, 2, 250, Glacite Jewel
 loot lapis = GOBLIN_EGG_GREEN, 2, 350, Green Goblin Egg
 loot lapis = GOBLIN_EGG_RED, 2, 350, Red Goblin Egg

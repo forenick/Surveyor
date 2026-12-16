@@ -3,6 +3,7 @@ package dev.skysurveyor.progression;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.Predicate;
 
 import dev.skysurveyor.util.Format;
 
@@ -43,12 +44,17 @@ public final class MenuList {
 		return (int) rows.stream().filter(r -> r.state() != State.READ).count();
 	}
 
+	// nothing left for the first time. passed = MenuGuide.passed, a menu u cant open must not lock the tab
+	public static boolean synced(List<Row> rows, Predicate<Menu> passed) {
+		return rows.stream().allMatch(r -> r.state() == State.READ || passed.test(r.menu()));
+	}
+
 	static Row row(Gear gear, Menu m, long now) {
 		long at = switch (m) {
 			case STATS -> newest(gear, now);
 			case HOTM -> hotm(gear, now);
 			case LOADOUTS -> Gear.fresh(gear.loadoutsRead(), now) ? gear.loadoutsRead() : 0;
-			case PETS, ACCESSORIES, ATTRIBUTES -> paged(gear, m, now);
+			case PETS, ACCESSORIES, ATTRIBUTES, LEVELS -> paged(gear, m, now);
 		};
 		if (at > 0) return new Row(m, State.READ, at, 0, 0);
 		if (m == Menu.HOTM) {
@@ -79,6 +85,8 @@ public final class MenuList {
 			case PETS -> Gear.PETS;
 			case ACCESSORIES -> Gear.ACCESSORIES;
 			case ATTRIBUTES -> Gear.ATTRIBUTES;
+			// essence shop + consumables as 2 pages
+			case LEVELS -> Gear.LEVELS;
 			default -> null;
 		};
 	}

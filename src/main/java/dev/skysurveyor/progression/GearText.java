@@ -29,9 +29,11 @@ public final class GearText {
 	public static final String MENU = "menu";
 	public static final String HOTM = "hotm";
 	public static final String TREES = "trees";
+	// asked in this order
+	private static final List<String> MENUS = List.of("gear.loadouts_screen", "gear.attributes_screen", "gear.xp_essence_screen",
+			"gear.xp_consumables_screen", "gear.equipment_screen", "gear.pets_screen", "gear.bag_screen", "gear.hotm_screen");
 	// Stats & Equipment, the held item
 	private static final int HELD = 2;
-	private static final String INVENTORY = "inventory";
 
 	// custom = the items custom data as json, null = none
 	public record Slot(int index, String name, List<String> lore, JsonObject custom) {
@@ -39,10 +41,15 @@ public final class GearText {
 
 	private final TextPatterns patterns;
 	private final Set<String> drills = new HashSet<>();
+	// wisp + lanterns: never worn, only seen loose
+	private final Set<String> deployables = new HashSet<>();
 
 	public GearText(TextPatterns patterns, Upgrades upgrades) {
 		this.patterns = patterns;
 		for (Upgrades.Upgrade u : upgrades.list()) {
+			if (Gear.DEPLOYABLE.equals(u.on().slot())) {
+				for (Upgrades.Tier t : u.tiers()) deployables.addAll(t.items());
+			}
 			if (!"drill".equals(u.on().slot())) continue;
 			drills.addAll(u.on().items());
 			for (Upgrades.Tier t : u.tiers()) {
@@ -62,69 +69,98 @@ public final class GearText {
 
 	// loadout = on per the last "You equipped" line, null = unknown
 	public List<String> screen(Gear gear, String title, List<Slot> slots, Owned.Place place, String loadout, long now) {
+		String menu = menu(title);
+		if (menu == null) return List.of();
 		String clean = TextPatterns.clean(title);
-		// drills only. no Close check, a half loaded page drops a drill till the next read
-		if (patterns.matches("gear.storage_screen", clean.strip())) return drills(gear, clean.strip(), slots, true, now);
-		if (!patterns.matches("gear.equipment_screen", clean) && !patterns.matches("gear.pets_screen", clean)
-				&& !patterns.matches("gear.bag_screen", clean) && !patterns.matches("gear.bag_search", clean) && !patterns.matches("gear.hotm_screen", clean)
-				&& !patterns.matches("gear.loadouts_screen", clean) && !patterns.matches("gear.attributes_screen", clean)) {
-			return List.of();
-		}
-		if (slots.stream().noneMatch(s -> patterns.matches("gear.close", TextPatterns.clean(s.name())))) return List.of();
+		// drills + deployables only. no Close yet = not loaded, then nothing is dropped
+		if (menu.equals("gear.storage_screen")) return loose(gear, clean.strip(), slots, closes(slots), now);
+		if (!closes(slots)) return List.of();
 		List<String> changed = new ArrayList<>();
-		Matcher loadouts = patterns.match("gear.loadouts_screen", clean);
-		if (loadouts != null) {
+		Matcher m = patterns.match(menu, clean);
+		switch (menu) {
 			// pages 2 + 3 never opened in a log, the worn set may not be there
-			if (Integer.parseInt(loadouts.group("page")) == 1) loadouts(gear, slots, loadout, now, changed);
-			return changed;
-		}
-		Matcher attributes = patterns.match("gear.attributes_screen", clean);
-		if (attributes != null) {
-			attributes(gear, slots, Integer.parseInt(attributes.group("page")), Integer.parseInt(attributes.group("of")), now, changed);
-			return changed;
-		}
-		if (patterns.matches("gear.equipment_screen", clean)) {
-			for (Slot s : slots) {
-				// held = in ur inventory, one slot so no prune
-				if (s.index() == HELD) changed.addAll(drills(gear, INVENTORY, List.of(s), false, now));
-				String slot = EQUIPMENT.get(s.index());
-				if (slot == null) continue;
-				String key = MENU + "." + slot;
-				// empty = a pane "Empty Helmet Slot" w/o custom data
-				if (gear.slot(key, item(s), now)) changed.add(key);
+			case "gear.loadouts_screen" -> {
+				if (Integer.parseInt(m.group("page")) == 1) loadouts(gear, slots, loadout, now, changed);
 			}
-			return changed;
-		}
-		Matcher pets = patterns.match("gear.pets_screen", clean);
-		if (pets != null) {
-			List<Gear.Item> items = new ArrayList<>();
-			for (Slot s : slots) {
-				Gear.Item i = item(s);
-				if (i != null && i.data().has("petInfo")) items.add(i);
+			case "gear.attributes_screen" -> attributes(gear, slots, Integer.parseInt(m.group("page")), Integer.parseInt(m.group("of")), now, changed);
+			case "gear.xp_essence_screen" -> essence(gear, slots, now, changed);
+			case "gear.xp_consumables_screen" -> consumed(gear, slots, now, changed);
+			case "gear.equipment_screen" -> {
+				for (Slot s : slots) {
+					// held = in ur inventory, one slot so no prune
+					if (s.index() == HELD) changed.addAll(loose(gear, Gear.INVENTORY, List.of(s), false, now));
+					String slot = EQUIPMENT.get(s.index());
+					if (slot == null) continue;
+					String key = MENU + "." + slot;
+					// empty = a pane "Empty Helmet Slot" w/o custom data
+					if (gear.slot(key, item(s), now)) changed.add(key);
+				}
 			}
-			int page = Integer.parseInt(pets.group("page"));
-			if (gear.page(Gear.PETS, page, Integer.parseInt(pets.group("of")), items, now)) changed.add(Gear.PETS + "." + page);
-			return changed;
-		}
-		Matcher bag = patterns.match("gear.bag_screen", clean);
-		if (bag != null || patterns.matches("gear.bag_search", clean)) {
-			List<Gear.Item> items = new ArrayList<>();
-			for (Slot s : slots) {
-				Gear.Item i = item(s);
-				if (i != null) items.add(i);
+			case "gear.pets_screen" -> {
+				int page = page(m, "page", slots);
+				// the pet sitters, or a search
+				if (page == 0) break;
+				List<Gear.Item> items = new ArrayList<>();
+				for (Slot s : slots) {
+					Gear.Item i = item(s);
+					if (i != null && i.data().has("petInfo")) items.add(i);
+				}
+				if (gear.page(Gear.PETS, page, page(m, "of", slots), items, now)) changed.add(Gear.PETS + "." + page);
 			}
-			int page = bag == null ? 0 : Integer.parseInt(bag.group("page"));
-			int of = bag == null ? 0 : Integer.parseInt(bag.group("of"));
-			if (gear.page(Gear.ACCESSORIES, page, of, items, now)) changed.add(Gear.ACCESSORIES + "." + page);
-			return changed;
+			case "gear.bag_screen" -> {
+				List<Gear.Item> items = new ArrayList<>();
+				for (Slot s : slots) {
+					Gear.Item i = item(s);
+					if (i != null) items.add(i);
+				}
+				int page = page(m, "page", slots);
+				if (gear.page(Gear.ACCESSORIES, page, page(m, "of", slots), items, now)) changed.add(Gear.ACCESSORIES + "." + page);
+			}
+			case "gear.hotm_screen" -> hotm(gear, slots, place, now, changed);
+			default -> throw new IllegalStateException(menu);
 		}
-		// hotm: the menu scrolls, a perk counts once it was on screen
+		return changed;
+	}
+
+	// "page" or "of". none in the title: 1 = all on one page, 0 = a search or not urs
+	private int page(Matcher title, String group, List<Slot> slots) {
+		if (title.group(group) != null) return Integer.parseInt(title.group(group));
+		return slots.stream().anyMatch(s -> s.lore().stream().anyMatch(l -> patterns.matches("gear.search_off", TextPatterns.clean(l).strip()))) ? 1 : 0;
+	}
+
+	// contents in
+	boolean closes(List<Slot> slots) {
+		return slots.stream().anyMatch(s -> patterns.matches("gear.close", TextPatterns.clean(s.name())));
+	}
+
+	// the pattern a menu title matches, storage first. title legacy, null = not a menu we read
+	public String menu(String title) {
+		String clean = TextPatterns.clean(title);
+		if (patterns.matches("gear.storage_screen", clean.strip())) return "gear.storage_screen";
+		for (String key : MENUS) {
+			if (patterns.matches(key, clean)) return key;
+		}
+		return null;
+	}
+
+	// the menu scrolls, a perk counts once it was on screen
+	private void hotm(Gear gear, List<Slot> slots, Owned.Place place, long now, List<String> changed) {
 		boolean top = slots.stream().anyMatch(s -> patterns.matches("gear.hotm_top", TextPatterns.clean(s.name()).strip()));
 		boolean bottom = slots.stream().anyMatch(s -> patterns.matches("gear.hotm_bottom", TextPatterns.clean(s.name()).strip()));
 		String tree = null;
 		Map<String, Gear.Perk> shown = new LinkedHashMap<>();
+		int unlocked = 0;
+		int locked = 0;
 		for (Slot s : slots) {
 			if (s.lore().isEmpty()) continue;
+			Matcher tier = patterns.match("gear.hotm_tier", TextPatterns.clean(s.name()).strip());
+			if (tier != null) {
+				int n = (int) TextPatterns.number(tier.group("tier"));
+				// a locked one was never in a log, so just not UNLOCKED
+				if (s.lore().stream().anyMatch(l -> patterns.matches("gear.perk_unlocked", TextPatterns.clean(l).strip()))) unlocked = Math.max(unlocked, n);
+				else locked = locked == 0 ? n : Math.min(locked, n);
+				continue;
+			}
 			if (patterns.matches("gear.hotm_slot", TextPatterns.clean(s.name()).strip())) {
 				for (String line : s.lore()) {
 					Matcher t = patterns.match("gear.hotm_tree", TextPatterns.clean(line).strip());
@@ -163,9 +199,9 @@ public final class GearText {
 			shown.put(name, p);
 			if (gear.perk(name, p)) changed.add(HOTM + "." + name);
 		}
+		if (unlocked > 0 || locked > 0) gear.hotm(unlocked, locked, now);
 		// no tree slot = contents not all in, the flat set still has them
 		if (tree != null && !shown.isEmpty() && gear.tree(tree, place == Owned.Place.SHAFT, shown, top, bottom, now)) changed.add(TREES + "." + tree);
-		return changed;
 	}
 
 	// the worn set answers like Stats & Equipment. a loadouts own set only when its lore names the same pieces,
@@ -230,20 +266,72 @@ public final class GearText {
 		if (gear.page(Gear.ATTRIBUTES, page, of, List.of(), now)) changed.add(Gear.ATTRIBUTES + "." + page);
 	}
 
-	// ur inventory, any time. drills only
-	public List<String> inventory(Gear gear, List<Slot> slots, long now) {
-		return drills(gear, INVENTORY, slots, true, now);
+	// Tasks ➜ Essence Shop, one page w/ all 11 shops (log 2026-12-15_11-45-51)
+	private void essence(Gear gear, List<Slot> slots, long now, List<String> changed) {
+		for (Slot s : slots) {
+			if (!patterns.matches("gear.xp_shop", TextPatterns.clean(s.name()).strip())) continue;
+			for (String line : s.lore()) {
+				Matcher m = patterns.match("gear.xp_perk", TextPatterns.clean(line).strip());
+				if (m == null) continue;
+				String perk = m.group("perk").strip();
+				if (gear.essence(perk, Integer.parseInt(m.group("level")), now)) changed.add("essence." + perk);
+			}
+		}
+		if (gear.page(Gear.LEVELS, Gear.LEVELS_ESSENCE, 2, List.of(), now)) changed.add(Gear.LEVELS + "." + Gear.LEVELS_ESSENCE);
 	}
 
-	// every drill in these slots, by uuid
-	private List<String> drills(Gear gear, String where, List<Slot> slots, boolean prune, long now) {
-		Map<String, Gear.Item> shown = new LinkedHashMap<>();
+	// Tasks ➜ Consumables, 2 pages under one title. the sort button moves tasks, so by item id
+	private void consumed(Gear gear, List<Slot> slots, long now, List<String> changed) {
 		for (Slot s : slots) {
-			if (s.custom() == null || !s.custom().has("id") || !drill(s)) continue;
-			Gear.Item i = item(s);
-			shown.put(i.data().has("uuid") ? i.data().get("uuid").getAsString() : i.id(), i);
+			if (s.custom() == null || !s.custom().has("id")) continue;
+			int each = 0;
+			int have = -1;
+			for (String line : s.lore()) {
+				String l = TextPatterns.clean(line).strip();
+				Matcher e = patterns.match("gear.xp_each", l);
+				if (e != null) each = Integer.parseInt(e.group("xp"));
+				Matcher h = patterns.match("gear.xp_have", l);
+				if (h != null) have = Integer.parseInt(h.group("have").replace(",", ""));
+			}
+			if (each <= 0 || have < 0) continue;
+			String id = s.custom().get("id").getAsString();
+			if (gear.consumed(id, have / each, now)) changed.add("consumed." + id);
 		}
-		return gear.drills(where, shown, prune, now);
+		int page = consumablesPage(patterns, slots.stream().map(Slot::name).toList());
+		if (page == 0) return;
+		if (gear.page(Gear.CONSUMABLES, page, 2, List.of(), now)) changed.add(Gear.CONSUMABLES + "." + page);
+		if (gear.whole(Gear.CONSUMABLES, now) && gear.page(Gear.LEVELS, Gear.LEVELS_CONSUMED, 2, List.of(), now)) {
+			changed.add(Gear.LEVELS + "." + Gear.LEVELS_CONSUMED);
+		}
+	}
+
+	// no page in the title, so by the arrow. 0 = cant tell: Next Page is gone for a moment mid turn (log 2026-12-15_11-45-51 t=34994)
+	static int consumablesPage(TextPatterns patterns, List<String> names) {
+		if (names.stream().anyMatch(n -> patterns.matches("gear.previous_page", TextPatterns.clean(n).strip()))) return 2;
+		return names.stream().anyMatch(n -> patterns.matches("gear.next_page", TextPatterns.clean(n).strip())) ? 1 : 0;
+	}
+
+	// ur inventory, any time. drills + deployables only
+	public List<String> inventory(Gear gear, List<Slot> slots, long now) {
+		List<String> changed = loose(gear, Gear.INVENTORY, slots, true, now);
+		if (gear.slot(Gear.INVENTORY, null, now)) changed.add(Gear.INVENTORY);
+		return changed;
+	}
+
+	// every drill and deployable in these slots, by uuid
+	private List<String> loose(Gear gear, String where, List<Slot> slots, boolean prune, long now) {
+		Map<String, Gear.Item> drillsShown = new LinkedHashMap<>();
+		Map<String, Gear.Item> deployablesShown = new LinkedHashMap<>();
+		for (Slot s : slots) {
+			if (s.custom() == null || !s.custom().has("id")) continue;
+			boolean deployable = deployables.contains(s.custom().get("id").getAsString());
+			if (!deployable && !drill(s)) continue;
+			Gear.Item i = item(s);
+			(deployable ? deployablesShown : drillsShown).put(i.data().has("uuid") ? i.data().get("uuid").getAsString() : i.id(), i);
+		}
+		List<String> changed = new ArrayList<>(gear.loose(Gear.DRILL, where, drillsShown, prune, now));
+		changed.addAll(gear.loose(Gear.DEPLOYABLE, where, deployablesShown, prune, now));
+		return changed;
 	}
 
 	// "You equipped spawning!", legacy. null = not that line

@@ -32,6 +32,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
 import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalRun;
@@ -123,9 +124,9 @@ public final class PerItemScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			longest = Math.max(longest, font.width(row.name()) + (row.folds() ? 0 : ItemSprite.SIZE + ICON_GAP) + countWidth(row));
 			for (ItemPanel.Item item : row.items()) longest = Math.max(longest, INDENT - FOLD - ICON_GAP + ItemSprite.SIZE + ICON_GAP + font.width(item.name()));
 		}
-		int room = width - 2 * PAD - 2 * INNER_PAD - KeptScroll.GUTTER - FOLD - ICON_GAP - cluster(false);
+		int room = width - 2 * PAD - 2 * INNER_PAD - KeptScroll.GUTTER - FOLD - ICON_GAP - cluster();
 		nameWidth = Math.min(room, Math.clamp(longest, NAME_MIN, NAME_MAX));
-		inner = FOLD + ICON_GAP + nameWidth + cluster(false);
+		inner = FOLD + ICON_GAP + nameWidth + cluster();
 		int panelWidth = inner + KeptScroll.GUTTER + 2 * INNER_PAD;
 		root.child(UIContainers.horizontalFlow(Sizing.fixed(Math.max(1, width - panelWidth - 3 * PAD)), Sizing.fill(100)));
 
@@ -173,8 +174,8 @@ public final class PerItemScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	// chips + reset + switch
-	private int cluster(boolean ironman) {
-		int chips = ironman ? 0 : SELLS.size() * chipWidth - (SELLS.size() - 1) + 2 * RESET_GAP;
+	private int cluster() {
+		int chips = SELLS.size() * chipWidth - (SELLS.size() - 1) + 2 * RESET_GAP;
 		return chips + RESET + RESET_GAP + Switch.TRACK_WIDTH;
 	}
 
@@ -332,8 +333,9 @@ public final class PerItemScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		hit.child(UIContainers.horizontalFlow(Sizing.fixed(INDENT), Sizing.fixed(1)));
 		hit.child(icon(item.icon(), Insets.right(ICON_GAP)));
 		int nameRoom = FOLD + ICON_GAP + nameWidth - INDENT - ItemSprite.SIZE - ICON_GAP;
-		hit.child(label((on ? "§f" : "§8") + ScreenParts.clip(font, item.name(), nameRoom)));
-		List<String> tip = new ArrayList<>(List.of("§f" + item.name(), allTime(item.coins(), item.counted())));
+		String color = "§" + ShaftNames.defaults().minedColor(item.name());
+		hit.child(label((on ? color : "§8") + ScreenParts.clip(font, item.name(), nameRoom)));
+		List<String> tip = new ArrayList<>(List.of(color + item.name(), allTime(item.coins(), item.counted())));
 		// "Dropped" only when the name says what it is, gems show their tier
 		boolean one = item.drops().size() == 1 && item.drops().containsKey(item.name());
 		item.drops().forEach((name, count) -> tip.add(dropLine(part, name, count, one)));

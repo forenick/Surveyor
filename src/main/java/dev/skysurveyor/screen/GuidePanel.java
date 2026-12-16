@@ -50,6 +50,7 @@ import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.effects.Consumable;
 import dev.skysurveyor.money.CoinBreakdown;
 import dev.skysurveyor.money.Coins;
+import dev.skysurveyor.money.PriceRules;
 import dev.skysurveyor.settings.CalculatorSettings.KeyLoot;
 import dev.skysurveyor.util.Format;
 
@@ -1142,7 +1143,8 @@ final class GuidePanel {
 			}
 			case TRACKED -> {
 				lines.add(sourced(Source.TRACKED, value + " §8" + basis(num, false)));
-				lines.add("§8The newest " + Layouts.LAST_SHAFTS + " you left early here, whatever the range");
+				lines.add("§8The newest " + Layouts.LAST_SHAFTS + " you left early here, whatever the range,");
+				lines.add("§8or more if you broke more before the cold");
 			}
 			case START -> {
 				lines.add(sourced(Source.START, value));
@@ -1153,7 +1155,8 @@ final class GuidePanel {
 			}
 			default -> {
 				lines.add(sourced(Source.CALCULATED, value));
-				lines.add("§8From the routes players use, simulated");
+				lines.add("§8From the routes players use, simulated,");
+				lines.add("§8or more if you broke more here");
 				lines.add("§8Yours after " + Layouts.MIN_ROUTE_SHAFTS + " shafts here you leave with cold left,");
 				lines.add("§8each with " + Format.percent(Layouts.ROUTE_FLOOR) + " of this route or more");
 				if (soFar != null) lines.add(soFar);
@@ -1524,18 +1527,30 @@ final class GuidePanel {
 					lines.add("§8Mine one " + YourNumbers.Open.gems(id) + " shaft to know");
 					break;
 				}
+				KeyLoot keyLoot = Surveyor.SETTINGS.get().calculator().keyLoot();
 				lines.add("§8" + switch (id) {
 					case CAMPFIRE -> "From your freeze time";
-					case KEY_LOOT -> Surveyor.SETTINGS.get().calculator().keyLoot() == KeyLoot.PRISTINE_ONLY ? "Pristine only (Settings, Journal)"
-							: "The wiki's loot table at your prices";
+					case KEY_LOOT -> keyLoot == KeyLoot.PRISTINE_ONLY ? "Pristine only (Settings, Journal)"
+							: keyLoot == KeyLoot.COMMON ? "The wiki's common drops at your prices" : "The wiki's average at your prices";
 					default -> "From your ticks on the gems you mined";
 				});
+				if (id == NumberId.KEY_LOOT && keyLoot != KeyLoot.PRISTINE_ONLY) {
+					lines.addAll(otherKeyLoot(yours, keyLoot == KeyLoot.COMMON));
+				}
 				if (id == NumberId.KEY_LOOT && num.tracked() != null) {
 					lines.add("§aYour own §f" + id.format(num.tracked()) + " §8" + basis(num, false));
 				}
 			}
 		}
 		return lines;
+	}
+
+	// the other wiki figure, so a high average reads right. none w/o prices
+	private static List<String> otherKeyLoot(YourNumbers yours, boolean common) {
+		PriceRules rules = Surveyor.MONEY.rules();
+		if (rules == null) return List.of();
+		String value = NumberId.KEY_LOOT.format(LiveGuide.wiki(rules, yours.get(NumberId.EXTRA_ROLL), !common));
+		return common ? List.of("§8With rare drops §f" + value) : List.of("§8Most corpses give about §f" + value, "§8Rare drops lift the average");
 	}
 
 	private static String startHint(NumberId id) {
