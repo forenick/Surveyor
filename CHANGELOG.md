@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.74
+- Fixed the pickaxe ability timer saying ready too early after a shaft reset your cooldown.
+- The pickaxe ability timer counts down without the Pickaxe Ability widget, from the second use.
+
 ### 0.30.0-alpha.73
 - Progression counts a Talisman, Ring or Artifact of Power and the gems in it, and has them as steps to the Relic.
 - Fixed Relic of Power adding stats your Artifact already gives.

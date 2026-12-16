@@ -105,6 +105,65 @@ class AbilityTimerTest {
 		assertEquals(new View(BOOST, Phase.COOLDOWN, null), timer.view(60_000));
 	}
 
+	// player log 12-10 20:00 at 6,214.73 s: used, shaft reset, used again, the old msg 34.6 s after the 1st use
+	@Test
+	void oldMessageAfterAResetIsIgnored() {
+		String pick = "Pickobulus";
+		timer.onWidget(-1_000, new Widget(pick, -1));
+		timer.onUse(0, pick, false);
+		timer.onWidget(1_000, new Widget(pick, 33));
+		timer.onWorldChange(2_790);
+		timer.onAvailable(2_980, pick);
+		assertEquals(Phase.READY, timer.view(2_980).phase());
+		timer.onWorldChange(10_830);
+		timer.onUse(20_250, pick, false);
+		timer.onWidget(23_170, new Widget(pick, 31));
+		timer.onWidget(32_320, new Widget(pick, 21));
+		timer.onAvailable(34_580, pick);
+		assertEquals(Phase.COOLDOWN, timer.view(34_580).phase());
+		assertFalse(timer.alert(34_580, true));
+		// the real one still counts
+		timer.tick(54_000);
+		timer.onAvailable(54_710, pick);
+		assertEquals(Phase.READY, timer.view(54_710).phase());
+		assertTrue(timer.alert(54_710, true));
+	}
+
+	// player log 12-15 15:19 at 796.2 s: widget only in shafts, msg 42.4 s after the use
+	@Test
+	void lengthFromChatWithoutAWidget() {
+		String pick = "Pickobulus";
+		timer.onUse(0, pick, false);
+		assertEquals(-1, timer.readyAt());
+		timer.onAvailable(42_366, pick);
+		timer.tick(43_400);
+		timer.onUse(145_800, pick, false);
+		assertEquals(145_800 + 42_366, timer.readyAt());
+		// longer now (no sky mall), the timer ran out first
+		timer.tick(188_200);
+		timer.onAvailable(198_800, pick);
+		timer.tick(199_900);
+		timer.onUse(300_000, pick, false);
+		assertEquals(353_000, timer.readyAt());
+	}
+
+	// same log at 2,296.64 s: the reset msg came 16 ms before the world change
+	@Test
+	void shaftResetIsNoLength() {
+		String pick = "Pickobulus";
+		timer.onUse(0, pick, false);
+		timer.onAvailable(15_000, pick);
+		timer.onWorldChange(15_382);
+		timer.tick(17_000);
+		timer.onUse(30_000, pick, false);
+		assertEquals(-1, timer.readyAt());
+		// and the old msg teaches nothing
+		timer.onAvailable(42_400, pick);
+		timer.tick(44_000);
+		timer.onUse(80_000, pick, false);
+		assertEquals(-1, timer.readyAt());
+	}
+
 	@Test
 	void learnedLengthBridgesTheFirstUpdate() {
 		boost(0);

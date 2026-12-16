@@ -199,7 +199,7 @@ scoreboard.skyblock         ^SKYBLOCK
 # mining deployables, Docs/0.28.4-design.md slice 3. which names count is deployables.txt
 # name stand "Will-o'-wisp 300s", one count a second. power orbs look alike ("Overflux 60s"), not in the file
 deployable.stand            ^(?<name>\S.*?) (?<seconds>\d+)s$
-# wisp seen (70 + 50 times), lanterns unconfirmed, never logged. the power orbs lines use the same words
+# wisp + both lanterns seen (player logs 12-10 to 12-15). the power orbs lines use the same words
 deployable.removed          ^Your previous (?<name>.+) was removed!$
 deployable.despawned        ^Your (?<name>.+) despawned\.$
 # held item lore line 1, all five

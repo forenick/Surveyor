@@ -26,6 +26,10 @@ public final class AbilityTimer {
 	static final long ENTRY_HOLD_MILLIS = 4_000;
 	// reset msg can come up to 38 ms before the world change is seen (16 of 118 entries). display choice
 	static final long WARP_SETTLE_MILLIS = 250;
+	// available comes 0 to 1.6 s after ready (design doc)
+	static final long CHAT_LATE_MILLIS = 2_000;
+	// reset msg was up to 382 ms before the world change (player logs 12-10 to 12-15), so wait before learning. display choice
+	static final long LEARN_SETTLE_MILLIS = 1_000;
 
 	public enum Phase {
 		ACTIVE,
@@ -72,8 +76,21 @@ public final class AbilityTimer {
 	private long availableAt = Long.MIN_VALUE / 2;
 	// it ended the cooldown way early (a reset), so a warp may still come. normal readys dont wait
 	private boolean availableEarly;
+	// a reset doesnt cancel hypixels old available msg, it still comes at the old ready (log 12-10 20:00, 1:44:09)
+	private long cutReadyAt = -1;
+	// reset w/ no known ready: that old msg can come anytime, learn nothing from the next one
+	private boolean cutUnknown;
+	// once per use
+	private boolean chatDone;
+	// length from use to available msg, when no widget or cooldown msg gave one
+	private String chatKey;
+	private long chatLength;
+	private long chatAt;
 
 	public void onUse(long now, String used, boolean inShaft) {
+		learnFromChat();
+		chatDone = cutUnknown;
+		cutUnknown = false;
 		ability = used;
 		usedAbility = used;
 		usedAt = now;
@@ -107,6 +124,13 @@ public final class AbilityTimer {
 		// pattern matches any "X is now available!", only a name the widget or a use gave
 		if (ability == null || !ability.equals(available)) return;
 		if (running && usedAt >= 0 && !warpedSinceUse && now - usedAt < LATE_CHAT_MILLIS) return;
+		if (fromBeforeTheReset(now)) return;
+		if (usedAt >= 0 && available.equals(usedAbility) && !window && !warpedSinceUse && !chatDone) {
+			chatDone = true;
+			chatKey = key(usedAbility, usedInShaft);
+			chatLength = now - usedAt;
+			chatAt = now;
+		}
 		availableAt = now;
 		// inside the timers own 1 s window = a normal ready, no wait
 		availableEarly = !running || readyAt < 0 || readyAt - now > SECOND;
@@ -119,6 +143,9 @@ public final class AbilityTimer {
 	public void onWorldChange(long now) {
 		worldAt = now;
 		warpedSinceUse = true;
+		// that msg was the shaft reset
+		if (chatKey != null) cutUnknown = true;
+		chatKey = null;
 		endActive();
 	}
 
@@ -173,6 +200,7 @@ public final class AbilityTimer {
 
 	// every tick. learns the length when it runs out
 	public void tick(long now) {
+		if (chatKey != null && now - chatAt >= LEARN_SETTLE_MILLIS) learnFromChat();
 		if (!running || readyAt < 0 || now < readyAt) return;
 		running = false;
 		readySince = readyAt;
@@ -247,10 +275,28 @@ public final class AbilityTimer {
 	private void endNow(long now) {
 		if (!running) return;
 		if (readyAt < 0 || readyAt > now) {
+			if (readyAt > now + CHAT_LATE_MILLIS) cutReadyAt = readyAt;
+			else if (readyAt < 0 && warpedSinceUse) cutUnknown = true;
 			readyAt = now;
 			learnable = false;
 		}
 		tick(now);
+	}
+
+	// the last cycles msg, after a reset and a new use
+	private boolean fromBeforeTheReset(long now) {
+		if (cutReadyAt < 0 || now < cutReadyAt - SECOND) return false;
+		boolean late = now <= cutReadyAt + CHAT_LATE_MILLIS;
+		cutReadyAt = -1;
+		return late && running && usedAt >= 0 && (readyAt < 0 || readyAt - now > CHAT_LATE_MILLIS);
+	}
+
+	// the msg is a bit late, so a length the widget gave stays unless its really another one (sky mall)
+	private void learnFromChat() {
+		if (chatKey == null) return;
+		Long known = lengths.get(chatKey);
+		if (known == null || Math.abs(known - chatLength) > CHAT_LATE_MILLIS) lengths.put(chatKey, chatLength);
+		chatKey = null;
 	}
 
 	// keeps what fits both, a reading that fits none (sky mall, reset) starts over
