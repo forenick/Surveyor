@@ -90,6 +90,16 @@ class LiveCheckTest {
 		assertEquals(0, check.replayed().size());
 	}
 
+	// beta.2 is newer than PET_SINCE by semver but has no PetOut lines
+	@Test
+	void betaTwoHasNoPetLines() {
+		String tab = "{\"t\":600,\"type\":\"tablist\",\"lines\":[\"§e§lPet:\",\"§r §7[Lvl 100] §6Glacite Golem\"]}";
+		String start = "{\"t\":0,\"type\":\"start\",\"live\":true,\"version\":\"%s\"}";
+		String world = "{\"t\":100,\"type\":\"world_change\"}";
+		assertEquals(-1, RecordingReplay.liveCheck(records(start.formatted("0.30.0-beta.2"), world, tab)).firstDifference());
+		assertEquals(0, RecordingReplay.liveCheck(records(start.formatted("0.30.0-beta.3"), world, tab)).firstDifference());
+	}
+
 	// rec 6 at 0:55.9, alpha.13, before RareDrop
 	private static final String RARE_DROP = "{\"t\":%d,\"type\":\"chat\","
 			+ "\"legacy\":\"§6§lRARE DROP! §9 Fine Citrine Gemstone §b(§b+103 Magic Find§b)\"}";

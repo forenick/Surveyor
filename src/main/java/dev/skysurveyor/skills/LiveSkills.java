@@ -71,8 +71,8 @@ public final class LiveSkills {
 	// so the level shows before the first block next time
 	private void saveTotal() {
 		Long total = xp.total();
-		if (total == null || total.equals(settings.get().skills().miningXp())) return;
-		settings.change(s -> s.withSkills(s.skills().withMiningXp(total)));
+		if (total == null || total.equals(settings.get().skills().miningTotal())) return;
+		settings.change(s -> s.withSkills(s.skills().withMiningTotal(total)));
 	}
 
 	public Long session(long id) {
@@ -92,7 +92,7 @@ public final class LiveSkills {
 	public SkillLevels.Level level() {
 		SkillLevels.Level live = xp.level();
 		if (live != null) return live;
-		Long saved = settings.get().skills().miningXp();
+		Long saved = settings.get().skills().miningTotal();
 		return saved == null ? null : SkillLevels.of(saved);
 	}
 }

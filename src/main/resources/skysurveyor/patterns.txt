@@ -97,7 +97,7 @@ tab.ability_none       ^ None selected!$
 scrap                  ^EXCAVATOR! You found a Suspicious Scrap!$
 # action bar, not chat. only the last blocks amount, stays up ~1.5s (recs 11-17, 11-21)
 fossil.essence         (?:^|\s)\+(?<amount>\d+) Fossil Essence(?:\s|$)
-# action bar. maxed = total xp w/ /0 (recs 12-10). not maxed = done/need in the level, hypixels format but unseen for mining,
+# action bar. maxed = xp past level 60 w/ /0 (recs 12-10, skills menu 11-27). not maxed = done/need in the level, hypixels format but unseen for mining,
 # k/M unconfirmed. % = a hypixel setting, real for combat (rec 11-21), unseen for mining. repeats while up, +amount isnt summed
 skill.mining           (?:^|\s)\+(?<plus>[\d,.]+) Mining \((?:(?<done>[\d,.]+[kM]?)/(?<need>[\d,.]+[kM]?)|(?<percent>[\d.]+)%)\)
 # _C shaft crystal, name comes on the next line (rec 1)

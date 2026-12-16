@@ -703,21 +703,35 @@ class OldConfigTest {
 		Files.copy(Path.of("src/test/resources/old-saves/0.30.0-alpha.26/config.json"), file);
 		ConfigFile config = new ConfigFile(tmp);
 		config.reloadIfChanged();
-		assertNull(config.get().skills().miningXp());
+		assertNull(config.get().skills().miningTotal());
 		assertTrue(config.get().mining().isLevelUpAlert());
 		assertEquals("file:perfect-fart.ogg", config.get().sounds().swapDrill(), "old sounds kept");
 		assertEquals("level_up", config.get().sounds().levelUp());
-		config.save(ConfigSection.SKILLS, config.get().skills(), config.get().skills().withMiningXp(511_049_001L));
+		config.save(ConfigSection.SKILLS, config.get().skills(), config.get().skills().withMiningTotal(622_721_426L));
 		ConfigFile reloaded = new ConfigFile(tmp);
 		reloaded.reloadIfChanged();
-		assertEquals(511_049_001L, reloaded.get().skills().miningXp());
+		assertEquals(622_721_426L, reloaded.get().skills().miningTotal());
 		assertEquals(50, reloaded.get().mining().swapDrillCold(), "old keys kept");
 		List<String> keys = List.copyOf(JsonParser.parseString(Files.readString(file)).getAsJsonObject().keySet());
 		assertEquals("skills", keys.getLast(), "new section last");
-		Files.writeString(file, "{\n  \"skills\": {\n    \"miningXp\": -5\n  }\n}");
+		Files.writeString(file, "{\n  \"skills\": {\n    \"miningTotal\": -5\n  }\n}");
 		ConfigFile broken = new ConfigFile(tmp);
 		broken.reloadIfChanged();
-		assertNull(broken.get().skills().miningXp());
+		assertNull(broken.get().skills().miningTotal());
+	}
+
+	// made up file, how 0.30.0-beta.1 and 2 wrote it: too low past 60, so no level until the next bar
+	@Test
+	void miningXpFromBeta2(@TempDir Path tmp) throws Exception {
+		Path file = tmp.resolve("config.json");
+		Files.writeString(file, "{\n  \"skills\": {\n    \"miningXp\": 511049001\n  }\n}");
+		ConfigFile config = new ConfigFile(tmp);
+		config.reloadIfChanged();
+		assertNull(config.get().skills().miningTotal());
+		config.save(ConfigSection.SKILLS, config.get().skills(), config.get().skills().withMiningTotal(622_721_426L));
+		JsonObject skills = JsonParser.parseString(Files.readString(file)).getAsJsonObject().getAsJsonObject("skills");
+		assertEquals(511_049_001L, skills.get("miningXp").getAsLong(), "old value kept");
+		assertEquals(622_721_426L, skills.get("miningTotal").getAsLong());
 	}
 
 	// mining as 0.29.0 wrote it, no swap drill keys yet

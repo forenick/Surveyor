@@ -1,1 +1,3 @@
-- Pristine per corpse in the Calculator, from your Glacite Golem, so Lapis corpses count a bit more.
+- Pristine per corpse in the Calculator, from your own Glacite Golem.
+- Each looted corpse counts for 1.16 Pristine with a Legendary level 100 Golem, was 1.
+- Fixed the Mining level past 60 showing too low (reported by pyr3__ on Discord).
