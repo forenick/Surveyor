@@ -19,6 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 // progression.json older versions wrote: marks, goal + menu reads must come back whole
 // 0.30.0-alpha.48 + alpha.70 = nicks own (12-15), item uuids swapped for made up ones
 // alpha.77 = its game test wrote it, from the seed
+// alpha.82 = nicks (12-16) saved again by alpha.82, hotm tiers filled in, uuids swapped
 class OldGearTest {
 	private static final long NOW = 1_800_000_000_000L;
 
@@ -30,10 +31,12 @@ class OldGearTest {
 			Gear gear = Gear.fromJson(raw);
 			JsonObject saved = gear.toJson();
 			for (String key : old.keySet()) assertEquals(old.get(key), saved.get(key), key);
-			// added since: tiers, only next to a mark or goal
+			// added since: tiers + synced, only next to a mark or goal
 			Set<String> added = new HashSet<>(saved.keySet());
 			added.removeAll(old.keySet());
-			assertTrue(Set.of("tiers").containsAll(added), added.toString());
+			assertTrue(Set.of("tiers", "synced").containsAll(added), added.toString());
+			// used the tab b4, never asked for the menus
+			assertTrue(gear.synced());
 			// reading his inventory adds, never drops
 			gear.slot(Gear.INVENTORY, null, NOW);
 			JsonObject after = gear.toJson();

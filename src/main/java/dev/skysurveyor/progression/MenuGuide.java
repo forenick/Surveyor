@@ -1,7 +1,10 @@
 package dev.skysurveyor.progression;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
@@ -15,6 +18,8 @@ public final class MenuGuide {
 	static final long WAIT_MILLIS = 60_000;
 	// no screen this long = closed. a page turn swaps the screen in one go, this is slack
 	static final long CLOSED_MILLIS = 250;
+	// not up by then = u cant open it (not unlocked yet). display choice
+	static final long NO_SHOW_MILLIS = 5000;
 
 	public enum Step {
 		NONE,
@@ -37,6 +42,9 @@ public final class MenuGuide {
 	private long goneSince = -1;
 	private int of;
 	private final Set<Integer> pages = new TreeSet<>();
+	// this game only: every page was on screen, and clicked but not up yet w/ when
+	private final Set<Menu> whole = EnumSet.noneOf(Menu.class);
+	private final Map<Menu, Long> waiting = new EnumMap<>(Menu.class);
 
 	public MenuGuide(TextPatterns patterns) {
 		this.patterns = patterns;
@@ -49,6 +57,13 @@ public final class MenuGuide {
 		goneSince = -1;
 		of = 0;
 		pages.clear();
+		waiting.put(m, now);
+	}
+
+	// opened w/ Open and nothing more to get from it, also when it never came up
+	public boolean passed(Menu m, long now) {
+		Long at = waiting.get(m);
+		return whole.contains(m) || at != null && now - at >= NO_SHOW_MILLIS;
 	}
 
 	public Menu menu() {
@@ -65,6 +80,8 @@ public final class MenuGuide {
 		if (container != null && ours(container, names)) {
 			seen = true;
 			goneSince = -1;
+			waiting.remove(menu);
+			if (of > 0 && pages.size() >= of) whole.add(menu);
 			return Step.NONE;
 		}
 		if (!seen) {

@@ -1,6 +1,7 @@
 package dev.skysurveyor.screen;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -148,13 +149,20 @@ final class ProgressionPanel {
 	private String savedCommitted;
 	// what the strip showed, it rebuilds when this moves
 	private String goalShown = "";
+	// the first time screen is up, w/ these menus passed
+	private boolean first;
+	private List<Menu> passedShown = List.of();
 
 	ProgressionPanel(JournalScreen screen) {
 		this.screen = screen;
 	}
 
 	boolean stale() {
-		return Surveyor.PROGRESSION_ROWS.version() != shown || !goalKey().equals(goalShown);
+		return Surveyor.PROGRESSION_ROWS.version() != shown || !goalKey().equals(goalShown) || first && !passed().equals(passedShown);
+	}
+
+	private static List<Menu> passed() {
+		return Arrays.stream(Menu.values()).filter(MenuGuideOverlay::passed).toList();
 	}
 
 	// the goal and the numbers its strip shows
@@ -249,6 +257,7 @@ final class ProgressionPanel {
 		ProgressionRows rows = Surveyor.PROGRESSION_ROWS;
 		shown = rows.version();
 		goalShown = goalKey();
+		first = false;
 		levelBox = null;
 		levelFor = null;
 		savedBox = null;
@@ -275,12 +284,15 @@ final class ProgressionPanel {
 		// stat chips only on the upgrades
 		Chip on = v == View.UPGRADES ? chip(result) : null;
 		List<Row> main = result.prices() ? result.list() : result.noPrice();
-		// no menu read yet: the list would be all not seen, so the menus come first
+		// the first time every menu has to be read, else the list is full of not seen
 		Gear gear = Surveyor.PROGRESSION.gear();
 		long now = System.currentTimeMillis();
 		// null = gear not loaded yet
 		List<MenuList.Row> menuRows = gear == null ? null : menuRows(gear, now);
-		boolean unread = noMenuRead(menuRows);
+		if (menuRows != null && !gear.synced() && MenuList.synced(menuRows, MenuGuideOverlay::passed)) Surveyor.PROGRESSION.synced();
+		first = menuRows != null && !gear.synced();
+		passedShown = passed();
+		boolean unread = first || noMenuRead(menuRows);
 		boolean side = !unread && width >= SIDE_FROM;
 		int sideWidth = side ? Math.clamp(width * 28L / 100, SIDE_MIN, SIDE_MAX) : Math.min(SIDE_MAX, inner - 30);
 		if (side) overlay = false;
@@ -861,7 +873,7 @@ final class ProgressionPanel {
 		return menus;
 	}
 
-	// fresh install, or every read older than 30 days
+	// every read older than 30 days
 	private static boolean noMenuRead(List<MenuList.Row> menus) {
 		return menus != null && !menus.isEmpty() && menus.stream().allMatch(r -> r.state() == MenuList.State.NOT_YET);
 	}
@@ -873,8 +885,9 @@ final class ProgressionPanel {
 			if (MenuCommands.open(menu)) MenuGuideOverlay.started(menu);
 		}));
 		button.active(MenuCommands.canOpen(menu));
-		if (r.state() != MenuList.State.READ) button.renderer(PackButton.ALERT);
-		tip(button, List.of(readText(r, now)));
+		boolean nothing = r.state() != MenuList.State.READ && MenuGuideOverlay.passed(menu);
+		if (r.state() != MenuList.State.READ && !nothing) button.renderer(PackButton.ALERT);
+		tip(button, List.of(nothing ? "§7Nothing to read" : readText(r, now)));
 		return button;
 	}
 
@@ -882,7 +895,7 @@ final class ProgressionPanel {
 		return (r.state() == MenuList.State.READ ? "§7Read " : "§e") + r.read(now);
 	}
 
-	// in place of the list until a menu was read
+	// in place of the list until every menu was read once
 	private FlowLayout firstRead(List<MenuList.Row> menus, long now, int width, Font font) {
 		FlowLayout box = UIContainers.verticalFlow(Sizing.fixed(width), Sizing.expand());
 		box.surface(PANEL);
@@ -891,7 +904,8 @@ final class ProgressionPanel {
 		box.gap(4);
 		int wide = 0;
 		for (MenuList.Row r : menus) wide = Math.max(wide, font.width(menuText(r, false)) + BUTTON_PAD);
-		LabelComponent text = label("§fOpen each menu once so the list knows what you own");
+		LabelComponent text = label(Surveyor.EFFECTS.onSkyblock() ? "§fOpen each menu once so the list knows what you own"
+				: "§fJoin SkyBlock and open each menu once so the list knows what you own");
 		text.margins(Insets.bottom(4));
 		box.child(text);
 		// 2 columns, fits scale 4

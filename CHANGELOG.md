@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.87
+- Progression asks you to open each game menu once before it shows your upgrades.
+
 ### 0.30.0-alpha.82
 - Fixed Progression not reading your pets or Accessory Bag when they fit on one page.
 - Fixed Progression missing pages you turn or close fast.

@@ -1348,6 +1348,41 @@ public class ScreenShots implements FabricClientGameTest {
 		System.out.println("[shots] mark key in controls: " + mark);
 	}
 
+	// some menus read: still no list. the last one read: the list
+	private static void firstTimeShots(ClientGameTestContext context) {
+		setScale(context, 2);
+		context.runOnClient(mc -> {
+			Gear gear = Surveyor.PROGRESSION.gear();
+			long now = System.currentTimeMillis();
+			gear.slot("menu.cloak", null, now);
+			gear.loadoutsRead(now);
+			gear.page(Gear.PETS, 1, 3, List.of(), now);
+		});
+		context.setScreen(JournalScreen::onProgression);
+		rowsBuilt(context);
+		parkCursor(context);
+		context.takeScreenshot("progression-fresh-some-scale2");
+		if (has(context, label("Update from"))) throw new AssertionError("the list shows w/ menus left to read");
+		context.runOnClient(mc -> {
+			Gear gear = Surveyor.PROGRESSION.gear();
+			long now = System.currentTimeMillis();
+			for (int page = 1; page <= 3; page++) gear.page(Gear.PETS, page, 3, List.of(), now);
+			gear.page(Gear.ACCESSORIES, 1, 1, List.of(), now);
+			gear.page(Gear.ATTRIBUTES, 1, 1, List.of(), now);
+			gear.page(Gear.LEVELS, Gear.LEVELS_ESSENCE, 2, List.of(), now);
+			gear.page(Gear.LEVELS, Gear.LEVELS_CONSUMED, 2, List.of(), now);
+			gear.tree("test", true, Map.of(), true, true, now);
+		});
+		context.setScreen(JournalScreen::onProgression);
+		rowsBuilt(context);
+		parkCursor(context);
+		context.takeScreenshot("progression-fresh-done-scale2");
+		if (!has(context, label("Update from"))) throw new AssertionError("every menu read and still no list");
+		if (!context.computeOnClient(mc -> Surveyor.PROGRESSION.gear().synced())) throw new AssertionError("not saved as synced");
+		clickButton(context, "Overview");
+		context.waitTicks(10);
+	}
+
 	// -Pfresh, no journal: empty screens + the starting values line on top
 	private static void freshShots(ClientGameTestContext context) {
 		for (int scale : SCALES) {
@@ -1392,6 +1427,7 @@ public class ScreenShots implements FabricClientGameTest {
 			clickButton(context, "Overview");
 			context.waitTicks(10);
 		}
+		firstTimeShots(context);
 		for (int scale : SCALES) {
 			setScale(context, scale);
 			context.setScreen(() -> new EditHudScreen(null, Surveyor.HUD));

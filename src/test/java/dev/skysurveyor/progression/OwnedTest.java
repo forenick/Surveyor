@@ -665,13 +665,14 @@ class OwnedTest {
 		feed(gear, screen("Heart of the Mountain", "2026-12-01"), NOW);
 		TEXT.blockHit(gear, Place.SHAFT.key, drill(), List.of(), new Gear.Pet(NOW, "Glacite Golem", 100), NOW);
 		gear.mark("cut_loose", 3, NOW);
+		gear.synced(true);
 		JsonObject json = gear.toJson();
 		Gear back = Gear.fromJson(json.toString());
 		assertEquals(json, back.toJson());
 		has(back, "drill_lapidary", Place.SHAFT, 4);
 		has(back, "cut_loose", Place.SHAFT, 3);
 		assertEquals("Glacite Golem", back.activePet("shaft", NOW).name());
-		assertEquals(List.of("version", "slots", "pages", "perks", "active_pet", "marks", "trees", "hotm", "tiers"), List.copyOf(json.keySet()));
+		assertEquals(List.of("version", "slots", "pages", "perks", "active_pet", "marks", "trees", "hotm", "tiers", "synced"), List.copyOf(json.keySet()));
 		assertEquals("crystaline", back.trees(NOW).shaft());
 	}
 

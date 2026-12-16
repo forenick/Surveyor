@@ -192,9 +192,10 @@ class GoalTest {
 		Gear gear = new Gear();
 		gear.mark("cut_loose", 3, DAY);
 		gear.goal(new Goal("divan_topaz", 0, DAY, 2_500_000, false).withReached());
+		gear.synced(true);
 		JsonObject json = gear.toJson();
 		// new key at the end
-		assertEquals(List.of("version", "slots", "pages", "perks", "active_pet", "marks", "goal", "tiers"), List.copyOf(json.keySet()));
+		assertEquals(List.of("version", "slots", "pages", "perks", "active_pet", "marks", "goal", "tiers", "synced"), List.copyOf(json.keySet()));
 		JsonObject g = json.getAsJsonObject("goal");
 		assertEquals(List.of("id", "tier", "set_at", "saved", "reached"), List.copyOf(g.keySet()));
 		Gear back = Gear.fromJson(json.toString());
@@ -236,6 +237,7 @@ class GoalTest {
 		// written back the same
 		JsonObject saved = gear.toJson();
 		saved.remove("tiers");
+		saved.remove("synced");
 		assertEquals(JsonParser.parseString(raw), saved);
 	}
 

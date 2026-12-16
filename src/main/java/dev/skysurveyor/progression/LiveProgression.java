@@ -105,6 +105,13 @@ public final class LiveProgression {
 		return changes;
 	}
 
+	// every menu was read, saved so the tab asks once
+	public void synced() {
+		if (gear == null || gear.synced()) return;
+		gear.synced(true);
+		dirty = true;
+	}
+
 	// null = none or not loaded yet
 	public Goal goal() {
 		return gear == null ? null : gear.goal();

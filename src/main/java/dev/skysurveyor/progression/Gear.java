@@ -37,7 +37,7 @@ public final class Gear {
 			"drill_part_fuel_tank", "drill_part_upgrade_module", "polarvoid", "divan_powder_coating", "petInfo");
 	private static final List<String> PET_KEEP = List.of("type", "tier", "heldItem");
 	private static final Set<String> KNOWN = Set.of("version", "tiers", "slots", "pages", "perks", "active_pet", "marks", "goal", "trees", "loadouts", "loadout_place",
-			"loadouts_read", "attributes", "essence", "consumed", "hotm");
+			"loadouts_read", "attributes", "essence", "consumed", "hotm", "synced");
 	public static final String LOADOUT = "loadout";
 
 	// data = trim()med custom data, always has id
@@ -117,6 +117,8 @@ public final class Gear {
 	private Hotm hotm;
 	// null = none
 	private Goal goal;
+	// every menu read once, the tab never asks again
+	private boolean synced;
 	// top level keys a newer version wrote, written back after ours
 	private final JsonObject unknown = new JsonObject();
 
@@ -519,6 +521,14 @@ public final class Gear {
 		return marks.get(id);
 	}
 
+	public boolean synced() {
+		return synced;
+	}
+
+	public void synced(boolean value) {
+		synced = value;
+	}
+
 	public Goal goal() {
 		return goal;
 	}
@@ -709,6 +719,8 @@ public final class Gear {
 		}
 		// 0.30.0-alpha.71, the numbering of the tiers in marks + goal (Upgrades.FORMAT). none saved = nothing to number
 		if (!marks.isEmpty() || goal != null) root.addProperty("tiers", Upgrades.FORMAT);
+		// 0.30.0-alpha.87, only when true. older code keeps it as an unknown key
+		if (synced) root.addProperty("synced", true);
 		for (Map.Entry<String, JsonElement> e : unknown.entrySet()) root.add(e.getKey(), e.getValue().deepCopy());
 		return root;
 	}
@@ -840,6 +852,8 @@ public final class Gear {
 			g.loadoutPlace.put(e.getKey(), new Placed(o.get("at").getAsLong(), o.get("name").getAsString()));
 		}
 		if (root.has("loadouts_read")) g.loadoutsRead = root.get("loadouts_read").getAsLong();
+		// older files: a mark or goal only comes from the tab, so not their first time
+		g.synced = root.has("synced") ? root.get("synced").getAsBoolean() : !g.marks.isEmpty() || g.goal != null;
 		levels(root, "attributes", g.attributes);
 		levels(root, "essence", g.essence);
 		levels(root, "consumed", g.consumed);

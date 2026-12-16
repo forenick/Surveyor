@@ -412,6 +412,55 @@ class MenuScanTest {
 		assertEquals(MenuGuide.Step.NONE, guide.tick(null, false, NOW + 2000));
 	}
 
+	// the first time: every menu, but one u cant open never locks the tab
+	@Test
+	void firstTimeNeedsEveryMenu() {
+		Gear gear = new Gear();
+		assertFalse(gear.synced());
+		MenuGuide guide = new MenuGuide(PATTERNS);
+		feed(gear, "spawning");
+		List<MenuList.Row> rows = MenuList.rows(gear, NOW);
+		assertFalse(MenuList.synced(rows, m -> guide.passed(m, NOW)));
+		// loadouts + stats read above, the rest by what the guide saw
+		List<Menu> rest = List.of(Menu.PETS, Menu.ACCESSORIES, Menu.HOTM, Menu.ATTRIBUTES, Menu.LEVELS);
+		assertTrue(MenuList.synced(rows, rest::contains));
+		assertFalse(MenuList.synced(rows, rest.subList(1, 5)::contains));
+	}
+
+	@Test
+	void guidePassed() {
+		MenuGuide guide = new MenuGuide(PATTERNS);
+		assertFalse(guide.passed(Menu.PETS, NOW));
+		// closed after 1 of 3 pages: still to do, however long ago
+		guide.start(Menu.PETS, NOW);
+		guide.tick("§r(1/3) Pets", true, NOW + 300);
+		guide.tick(null, false, NOW + 1000);
+		guide.tick(null, false, NOW + 2000);
+		assertFalse(guide.passed(Menu.PETS, NOW + 60_000));
+		guide.start(Menu.PETS, NOW + 60_000);
+		for (int page = 1; page <= 3; page++) guide.tick("§r(" + page + "/3) Pets", true, NOW + 60_000 + page * 100);
+		assertTrue(guide.passed(Menu.PETS, NOW + 61_000));
+		// never came up, another one clicked meanwhile
+		guide.start(Menu.LOADOUTS, NOW + 70_000);
+		guide.start(Menu.STATS, NOW + 72_000);
+		assertFalse(guide.passed(Menu.LOADOUTS, NOW + 74_000));
+		assertTrue(guide.passed(Menu.LOADOUTS, NOW + 70_000 + MenuGuide.NO_SHOW_MILLIS));
+		assertFalse(guide.passed(Menu.STATS, NOW + 76_000));
+	}
+
+	@Test
+	void syncedSavedOnceTrue() {
+		Gear gear = new Gear();
+		assertFalse(gear.toJson().has("synced"));
+		assertFalse(Gear.fromJson(gear.toJson().toString()).synced());
+		gear.synced(true);
+		assertTrue(Gear.fromJson(gear.toJson().toString()).synced());
+		// reads alone dont say the tab was used
+		Gear read = new Gear();
+		feed(read, "spawning");
+		assertFalse(Gear.fromJson(read.toJson().toString()).synced());
+	}
+
 	@Test
 	void guideWaitsAMinute() {
 		MenuGuide guide = new MenuGuide(PATTERNS);
@@ -551,6 +600,8 @@ class MenuScanTest {
 		JsonObject saved = Gear.fromJson(raw).toJson();
 		// its marks get their numbering next to them (format 2)
 		saved.remove("tiers");
+		// marks = used b4
+		assertTrue(saved.remove("synced").getAsBoolean());
 		assertEquals(file, saved);
 		assertFalse(file.has("loadouts"));
 	}
