@@ -686,9 +686,15 @@ final class ProgressionPanel {
 		return l;
 	}
 
+	// null = the menu didnt show that tier yet
+	private static Boolean hotm(Row r) {
+		Gear gear = Surveyor.PROGRESSION.gear();
+		return gear == null ? null : gear.hotm(r.hotm());
+	}
+
 	private FlowLayout row(Row r, int at, List<Col> cols, int nameRoom, int index, boolean picked, Font font) {
-		// the goal mark never gets cut
-		String mark = (r.unseen() ? " §8Not seen" : "") + (r.id().equals(goalId) ? " " + ProgressionText.GOLD + "Goal" : "");
+		// never cut
+		String mark = (Boolean.FALSE.equals(hotm(r)) ? " §cHOTM " + r.hotm() : "") + (r.unseen() ? " §8Not seen" : "") + (r.id().equals(goalId) ? " " + ProgressionText.GOLD + "Goal" : "");
 		// a bundle: where it gets u first, its parts get cut on a narrow screen
 		String title = r.isBundle() ? "§f" + Character.toUpperCase(r.where().charAt(0)) + r.where().substring(1) + " §7" + r.name()
 				: "§f" + r.name() + " §7" + r.where();
@@ -1391,6 +1397,8 @@ final class ProgressionPanel {
 		if (row.why() != null) tip(adds, ScreenParts.wrap(font, 200, "§7", row.why()));
 		body.child(adds);
 		body.child(kv("Pays back", ProgressionText.payback(v)));
+		Boolean hotm = hotm(row);
+		if (!Boolean.TRUE.equals(hotm)) body.child(kv("Needs", (hotm == null ? "§f" : "§c") + "HOTM " + row.hotm()));
 		for (PlanStep step : result.plan()) {
 			if (step.row() == row) body.child(kv("You then", then(step) + "§7 / h"));
 		}

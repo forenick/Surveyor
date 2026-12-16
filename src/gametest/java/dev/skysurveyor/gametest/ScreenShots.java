@@ -460,6 +460,8 @@ public class ScreenShots implements FabricClientGameTest {
 			Surveyor.PROGRESSION.gear().mark(id, -1, 4_200_000_000_000L);
 			Surveyor.PROGRESSION.upgradesChanged();
 		}));
+		// made up: hotm 4, so the drill rows say what they need
+		context.runOnClient(mc -> Surveyor.PROGRESSION.gear().hotm(4, 5, System.currentTimeMillis()));
 		openJournal(context);
 		clickButton(context, "Progression");
 		rowsBuilt(context);
@@ -479,6 +481,20 @@ public class ScreenShots implements FabricClientGameTest {
 			ProgressionList.Row r = Surveyor.PROGRESSION_ROWS.result().row("relic_of_power");
 			return r == null ? null : r.name();
 		});
+		Finder drill = label("Titanium Drill DR-X455…");
+		if (has(context, drill)) {
+			reveal(context, drill, "hotm row");
+			click(context, drill, "hotm row");
+			context.waitTicks(5);
+			parkCursor(context);
+			context.takeScreenshot("progression-hotm-scale" + scale);
+			if (scale == 4) {
+				context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+				context.waitTicks(5);
+			}
+		} else {
+			skip("progression-hotm-scale" + scale);
+		}
 		Finder row = name == null ? r -> null : label(name + "…");
 		if (has(context, row)) {
 			reveal(context, row, "power row");
@@ -493,6 +509,7 @@ public class ScreenShots implements FabricClientGameTest {
 			Surveyor.PROGRESSION.gear().unmark(id);
 			if (marks.containsKey(id)) Surveyor.PROGRESSION.gear().mark(id, marks.get(id).tier(), marks.get(id).at());
 		}));
+		context.runOnClient(mc -> Surveyor.PROGRESSION.gear().hotm(10, 0, System.currentTimeMillis()));
 		drillsBack(context, was);
 	}
 

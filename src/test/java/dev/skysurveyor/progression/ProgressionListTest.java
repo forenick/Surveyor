@@ -443,6 +443,16 @@ class ProgressionListTest {
 		assertEquals(Map.of("mining_speed", 50.0, "mining_fortune", 5.0), ALL.get("drill_polarvoid").stats(4, -1));
 	}
 
+	// hypixels item list, requirements
+	@Test
+	void rowsKnowTheirHotm() {
+		assertEquals(10, ALL.get("relic_of_power").tiers().get(3).hotm());
+		assertEquals(0, ALL.get("relic_of_power").tiers().get(2).hotm());
+		assertEquals(7, build(drill("TITANIUM_DRILL_4", null, false, Map.of()), MILLION).row("drill_base").hotm());
+		// a bundle: the most of its parts, the pendant
+		assertEquals(10, build(oneStepBelow(), TWO_CHEAP, cold(127)).row("bundle:freezing_spread").hotm());
+	}
+
 	// the +1 pristine is its topaz, so the row says so while ur paying for it
 	@Test
 	void theRelicSaysItsGems() {

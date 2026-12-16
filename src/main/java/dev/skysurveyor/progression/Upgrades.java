@@ -61,9 +61,10 @@ public final class Upgrades {
 	// stats = what u get for the price. bare = the item w/o what "with" says, null = same
 	// byRarity: stats per rarity, recomb = 1 up. recomb: stats once recombobulated, null = none
 	// rarity = a pet rung. assumed = the ? on this tier alone. comesWith: row id -> the tier its price has in it (the topaz)
+	// hotm = the heart of the mountain tier it needs, 0 = none
 	public record Tier(String name, Integer level, String is, String quality, String held, List<String> items, Map<String, Double> stats,
 			Map<String, Double> recomb, List<Map<String, Double>> byRarity, Map<String, Double> bare, String with, List<Part> buy, List<Part> forge,
-			Map<String, Reforge> reforges, Recombed recombed, List<OwnedAs> ownedAs, String rarity, String assumed, Map<String, Integer> comesWith) {
+			Map<String, Reforge> reforges, Recombed recombed, List<OwnedAs> ownedAs, String rarity, String assumed, Map<String, Integer> comesWith, int hotm) {
 	}
 
 	public record Gem(String slot, String gem, boolean universal) {
@@ -502,7 +503,7 @@ public final class Upgrades {
 
 	private static Tier tier(JsonObject o) {
 		known(o, "name", "level", "is", "quality", "held", "items", "stats", "recomb", "by_rarity", "bare", "with", "buy", "forge", "reforges", "recombed",
-				"owned_as", "rarity", "assumed", "comes_with");
+				"owned_as", "rarity", "assumed", "comes_with", "hotm");
 		List<Map<String, Double>> byRarity = null;
 		if (o.has("by_rarity")) {
 			byRarity = new ArrayList<>();
@@ -538,7 +539,8 @@ public final class Upgrades {
 		return new Tier(text(o, "name"), o.has("level") ? o.get("level").getAsInt() : null, text(o, "is"), text(o, "quality"), text(o, "held"),
 				strings(o.getAsJsonArray("items")), stats, o.has("recomb") ? stats(o.getAsJsonObject("recomb")) : null, byRarity,
 				o.has("bare") ? stats(o.getAsJsonObject("bare")) : null, text(o, "with"), parts(o.getAsJsonArray("buy")), parts(o.getAsJsonArray("forge")),
-				Collections.unmodifiableMap(reforges), recombed, List.copyOf(ownedAs), text(o, "rarity"), text(o, "assumed"), Collections.unmodifiableMap(with));
+				Collections.unmodifiableMap(reforges), recombed, List.copyOf(ownedAs), text(o, "rarity"), text(o, "assumed"), Collections.unmodifiableMap(with),
+				o.has("hotm") ? o.get("hotm").getAsInt() : 0);
 	}
 
 	private static List<Part> parts(JsonArray a) {
