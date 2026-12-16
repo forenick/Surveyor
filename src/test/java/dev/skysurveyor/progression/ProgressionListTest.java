@@ -373,6 +373,63 @@ class ProgressionListTest {
 		step(Map.of("mining_fortune", 5.0, "mining_speed", 10.0), build(marked, MILLION).row("relic_of_power"));
 	}
 
+	// codex 12-16: bag read w/o it, then marked. its gems are in the mark
+	@Test
+	void aMarkBeatsAnOlderLookAtTheBag() {
+		for (Gear gear : List.of(bag(), bag(power("POWER_RING", false, "JADE")))) {
+			gear.mark("relic_of_power", 2, NOW + 1);
+			Row relic = build(gear, MILLION).row("relic_of_power");
+			step(Map.of("mining_fortune", 5.0, "mining_speed", 10.0), relic);
+			assertEquals(33e6, relic.valued().price(), 1e-3);
+		}
+		// the same one on screen: what it shows counts
+		Gear seen = bag(power("POWER_ARTIFACT", false, "TOPAZ"));
+		seen.mark("relic_of_power", 2, NOW + 1);
+		step(Map.of("mining_fortune", 15.0, "mining_speed", 30.0), build(seen, MILLION).row("relic_of_power"));
+	}
+
+	// made up prices: only the next step in reach
+	private static Row next(Gear gear, String id, String... parts) {
+		return build(gear, item -> new ItemPrice(null, null, List.of(parts).contains(item) ? 1.0 : 1e12)).row(id);
+	}
+
+	@Test
+	void theRecombGoesOnEverySlot() {
+		// no jade slot on a talisman. ring w/ it on = rare: 20 / 2, 40 / 2
+		Row ring = next(bag(power("POWER_TALISMAN", true)), "relic_of_power", "FINE_RUBY_GEM", "GEMSTONE_MIXTURE", "PERFECT_JADE_GEM", "PERFECT_AMBER_GEM");
+		assertEquals("Ring of Power", ring.name());
+		step(Map.of("mining_fortune", 10.0, "mining_speed", 20.0), ring);
+		// put on since the look at the bag, marked: ring at rare to artifact at epic
+		Gear gear = bag(power("POWER_RING", false, "JADE", "AMBER"));
+		gear.mark("relic_recomb", 0, NOW + 1);
+		Row artifact = next(gear, "relic_of_power", "GEMSTONE_MIXTURE", "PERFECT_TOPAZ_GEM");
+		assertEquals("Artifact of Power", artifact.name());
+		step(Map.of("mining_fortune", 5.0, "mining_speed", 10.0, "pristine", 1.0), artifact);
+	}
+
+	// a gem or an artifact bought on the way stays in the goals price, its coins are in made
+	@Test
+	void aPowerGoalKeepsWhatWasBoughtOnTheWay() {
+		Gear start = bag(power("POWER_ARTIFACT", false, "TOPAZ"));
+		List<String> had = ProgressionList.gemsHad(ALL, Owned.of(ALL, start).all(Owned.Place.SHAFT, NOW), "relic_of_power", 3);
+		assertEquals(List.of("relic_topaz"), had);
+		assertNull(ProgressionList.gemsHad(ALL, Map.of(), "titanium_relic", 3));
+		Goal goal = new Goal("relic_of_power", 3, NOW, 0, false, 2, had);
+		Gear later = bag(power("POWER_ARTIFACT", false, "TOPAZ", "JADE", "AMBER"));
+		assertEquals(35e6, goalPrice(start, goal), 1e-3);
+		assertEquals(35e6, goalPrice(later, goal), 1e-3);
+		// b4 alpha.73: from now
+		assertEquals(33e6, goalPrice(later, new Goal("relic_of_power", 3, NOW, 0, false, -1)), 1e-3);
+		// from nothing
+		assertEquals(121e6, goalPrice(later, new Goal("relic_of_power", 3, NOW, 0, false, -1, List.of())), 1e-3);
+	}
+
+	private static Double goalPrice(Gear gear, Goal goal) {
+		Owned owned = Owned.of(ALL, gear);
+		return ProgressionList.goalPrice(new ProgressionList.Input(ProgressionTest.midPlayer(), ALL, owned.all(Owned.Place.SHAFT, NOW),
+				owned.all(Owned.Place.TUNNELS, NOW), Map.of(), UpgradePrices.of(ALL, MILLION, UpgradePrices.Side.INSTA_BUY), id -> null, id -> null, Map.of(), goal));
+	}
+
 	// an old ring in the bag too: the relics empty slots stay empty
 	@Test
 	void onlyTheBestPowerAccessoryCounts() {

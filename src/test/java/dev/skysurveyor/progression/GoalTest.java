@@ -219,6 +219,12 @@ class GoalTest {
 		assertEquals(Goal.UNKNOWN, old.goal().from());
 		assertFalse(old.toJson().getAsJsonObject("goal").has("from"));
 		assertEquals(Goal.UNKNOWN, old.goal().withSaved(5).withReached().from());
+		// 0.30.0-alpha.73: the gems u had, at the end, power accessories only
+		assertFalse(old.toJson().getAsJsonObject("goal").has("gems"));
+		Goal relic = new Goal("relic_of_power", 3, DAY, 0, false, 2, List.of("relic_topaz")).withSaved(5).withReached();
+		gear.goal(relic);
+		assertEquals(relic, Gear.fromJson(gear.toJson().toString()).goal());
+		assertEquals(List.of("relic_topaz"), relic.gems());
 	}
 
 	// slice 3 wrote this, w/o a goal (trees added for the slice 7 shots)

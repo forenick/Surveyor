@@ -626,6 +626,12 @@ public final class Gear {
 			g.addProperty("reached", goal.reached());
 			// 0.30.0-alpha.51, left out when unknown so an older goal saves as it was
 			if (goal.from() != Goal.UNKNOWN) g.addProperty("from", goal.from());
+			// 0.30.0-alpha.73, power accessories only
+			if (goal.gems() != null) {
+				JsonArray gems = new JsonArray();
+				goal.gems().forEach(gems::add);
+				g.add("gems", gems);
+			}
 			root.add("goal", g);
 		}
 		// progression slice 7, older code keeps it as an unknown key
@@ -780,7 +786,7 @@ public final class Gear {
 		if (root.get("goal") instanceof JsonObject o && o.has("id") && o.has("tier") && o.has("set_at")) {
 			g.goal = new Goal(o.get("id").getAsString(), o.get("tier").getAsInt(), o.get("set_at").getAsLong(),
 					o.has("saved") ? o.get("saved").getAsDouble() : 0, o.has("reached") && o.get("reached").getAsBoolean(),
-					o.has("from") ? o.get("from").getAsInt() : Goal.UNKNOWN);
+					o.has("from") ? o.get("from").getAsInt() : Goal.UNKNOWN, goalGems(o));
 		}
 		if (tiers < Upgrades.FORMAT) g.renumber(Upgrades.defaults(), tiers);
 		for (Map.Entry<String, JsonElement> e : obj(root, "trees").entrySet()) {
@@ -815,13 +821,20 @@ public final class Gear {
 	private void renumber(Upgrades all, int from) {
 		marks.replaceAll((id, m) -> new Mark(m.at(), moved(all, from, id, m.tier())));
 		if (goal != null) {
-			goal = new Goal(goal.id(), moved(all, from, goal.id(), goal.tier()), goal.setAt(), goal.saved(), goal.reached(), moved(all, from, goal.id(), goal.from()));
+			goal = new Goal(goal.id(), moved(all, from, goal.id(), goal.tier()), goal.setAt(), goal.saved(), goal.reached(), moved(all, from, goal.id(), goal.from()), goal.gems());
 		}
 	}
 
 	private static int moved(Upgrades all, int from, String id, int tier) {
 		Upgrades.Upgrade u = all.get(id);
 		return u == null || tier < 0 || from >= u.addedIn() ? tier : tier + u.added();
+	}
+
+	private static List<String> goalGems(JsonObject goal) {
+		if (!(goal.get("gems") instanceof JsonArray a)) return null;
+		List<String> out = new ArrayList<>();
+		for (JsonElement e : a) out.add(e.getAsString());
+		return List.copyOf(out);
 	}
 
 	private static JsonObject obj(JsonObject root, String key) {

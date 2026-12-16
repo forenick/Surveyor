@@ -112,11 +112,13 @@ public final class LiveProgression {
 	public void setGoal(String id, int tier) {
 		long now = System.currentTimeMillis();
 		int from = -1;
+		List<String> gems = null;
 		if (gear != null && Upgrades.current().get(id) != null) {
 			Owned.Answer a = Owned.of(Upgrades.current(), gear).answer(id, Owned.Place.SHAFT, now);
 			if (a.state() == Owned.State.HAS) from = a.have().tier();
+			gems = ProgressionList.gemsHad(Upgrades.current(), Owned.of(Upgrades.current(), gear).all(Owned.Place.SHAFT, now), id, tier);
 		}
-		goal(new Goal(id, tier, now, 0, false, from));
+		goal(new Goal(id, tier, now, 0, false, from, gems));
 	}
 
 	public void clearGoal() {

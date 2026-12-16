@@ -262,18 +262,8 @@ public final class ProgressionList {
 			return h != null ? h : gem(in, in.tunnels(), id);
 		}
 
-		// a gem in an accessory u marked: at that ones rarity, and no menu showed it = the gem the mark says it has
 		private Have gem(Input in, Map<String, Owned.Answer> answers, String id) {
-			Owned.Answer a = answer(answers, id);
-			Have h = a.have();
-			Upgrade u = in.all().get(id);
-			if (h.rarity() >= 0 || u == null || u.on().gem() == null || !"accessory".equals(u.on().slot())) return h;
-			Upgrade on = piece(in.all(), u);
-			if (on == null) return h;
-			Have piece = bought.getOrDefault(on.id(), answer(answers, on.id()).have());
-			if (piece.tier() < 0) return h;
-			int tier = a.state() == Owned.State.NOT_SEEN ? on.tiers().get(piece.tier()).comesWith().getOrDefault(id, -1) : h.tier();
-			return new Have(tier, rarity(u, on, piece), true, h.stats());
+			return inAccessory(in.all(), answers, bought, id);
 		}
 
 		boolean has(Input in, String id) {
@@ -386,6 +376,12 @@ public final class ProgressionList {
 		// one item a step (drills, necklaces) is priced from what u have, a forge uses it
 		if (u.steps() && g.from() != Goal.UNKNOWN && g.from() < now.tier()) from = new Have(g.from(), now.rarity(), now.unlocked(), null);
 		Buys start = new Buys(in.player(), Map.of());
+		if (carries(u, g.tier()) && g.gems() != null) {
+			from = g.from() < 0 ? Have.NONE : new Have(g.from());
+			Map<String, Integer> with = u.tiers().get(g.tier()).comesWith();
+			return Valued.price(u, g.tier(), from, in.prices().prices(),
+					paid(in, u, g.tier(), from, id -> g.gems().contains(id) ? new Have(with.get(id)) : Have.NONE));
+		}
 		return Valued.price(u, g.tier(), from, in.prices().prices(), paid(in, u, g.tier(), from, id -> start.shaft(in, id)));
 	}
 
@@ -532,7 +528,7 @@ public final class ProgressionList {
 			for (Upgrade on : onOld(in, u, p.tier(), id -> now.shaft(in, id))) have.put(on.id(), Have.NONE);
 			for (Upgrade on : onOld(in, u, p.tier(), id -> now.tunnels(in, id))) have.put(on.id(), Have.NONE);
 			// divans comes w/ the topaz in its price
-			if (carries(u, p.tier())) have.putAll(gems(in, u, p.tier(), p.have(), id -> now.shaft(in, id)));
+			if (carries(u, p.tier())) have.putAll(gems(in, u, p.tier(), id -> now.shaft(in, id)));
 			else u.tiers().get(p.tier()).comesWith().forEach((id, tier) -> have.put(id, new Have(tier)));
 			have.put(u.id(), new Have(p.tier(), p.have().rarity(), true, null));
 			// a recomb: the rows it bumps are a rarity up from here
@@ -780,24 +776,63 @@ public final class ProgressionList {
 		return u.on().item() && "accessory".equals(u.on().slot()) && !u.tiers().get(tier).comesWith().isEmpty();
 	}
 
+	// a gem in a power accessory, at that ones rarity. the rest as answered
+	// a mark on the accessory beats an older look at the bag: it has the gems its row names. a mark on the recomb counts too
+	private static Have inAccessory(Upgrades all, Map<String, Owned.Answer> answers, Map<String, Have> bought, String id) {
+		Owned.Answer a = answer(answers, id);
+		Have h = a.have();
+		Upgrade u = all.get(id);
+		if (u == null || u.on().gem() == null || !"accessory".equals(u.on().slot())) return h;
+		Upgrade on = piece(all, u);
+		if (on == null) return h;
+		Owned.Answer said = answer(answers, on.id());
+		Have piece = bought.getOrDefault(on.id(), said.have());
+		int rarity = rarity(u, on, piece);
+		if (rarity < 0) return h;
+		int seen = h.rarity() < 0 ? -1 : h.rarity() - (a.recombed() ? 1 : 0);
+		int tier = h.tier();
+		if ("mark".equals(said.from()) && !"mark".equals(a.from()) && seen < rarity) {
+			tier = Math.max(tier, on.tiers().get(piece.tier()).comesWith().getOrDefault(id, -1));
+		}
+		boolean up = recombed(all, on, other -> bought.getOrDefault(other, answer(answers, other).have()));
+		return new Have(tier, rarity + (up ? 1 : 0), true, h.stats());
+	}
+
+	// the recomb row of an accessory
+	private static boolean recombed(Upgrades all, Upgrade on, Function<String, Have> mine) {
+		for (Upgrade u : all.list()) {
+			if (!u.boosts().isEmpty() && piece(all, u) == on) return mine.apply(u.id()).tier() >= 0;
+		}
+		return false;
+	}
+
+	// for a new goal: the gems in its price u have, null = not a power accessory
+	static List<String> gemsHad(Upgrades all, Map<String, Owned.Answer> answers, String id, int tier) {
+		Upgrade u = all.get(id);
+		if (u == null || tier < 0 || tier >= u.tiers().size() || !carries(u, tier)) return null;
+		List<String> out = new ArrayList<>();
+		u.tiers().get(tier).comesWith().forEach((gem, with) -> {
+			if (inAccessory(all, answers, Map.of(), gem).tier() >= with) out.add(gem);
+		});
+		return List.copyOf(out);
+	}
+
 	// whats in it at that tier: ur own gem or the one in its price, at its rarity
 	// a recomb stays on: forging keeps it (wiki The_Forge). the crafted steps b4 the relic: first guess
-	private static Map<String, Have> gems(Input in, Upgrade u, int tier, Have from, Function<String, Have> mine) {
+	private static Map<String, Have> gems(Input in, Upgrade u, int tier, Function<String, Have> mine) {
 		Map<String, Have> out = new LinkedHashMap<>();
+		int up = recombed(in.all(), u, mine) ? 1 : 0;
 		u.tiers().get(tier).comesWith().forEach((id, with) -> {
 			Upgrade gem = in.all().get(id);
 			if (gem == null) return;
-			Have have = mine.apply(id);
-			int was = rarity(gem, u, from);
-			int up = was >= 0 && have.rarity() > was ? 1 : 0;
-			out.put(id, new Have(Math.max(have.tier(), with), rarity(gem, u, new Have(tier)) + up, true, null));
+			out.put(id, new Have(Math.max(mine.apply(id).tier(), with), rarity(gem, u, new Have(tier)) + up, true, null));
 		});
 		return out;
 	}
 
 	private static Map<String, Double> carried(Input in, Upgrade u, int tier, Function<String, Have> mine) {
 		Map<String, Double> step = Map.of();
-		for (Map.Entry<String, Have> e : gems(in, u, tier, mine.apply(u.id()), mine).entrySet()) {
+		for (Map.Entry<String, Have> e : gems(in, u, tier, mine).entrySet()) {
 			Upgrade gem = in.all().get(e.getKey());
 			step = Valued.merge(step, Valued.step(mine.apply(gem.id()).statsOf(gem), e.getValue().statsOf(gem)));
 		}
