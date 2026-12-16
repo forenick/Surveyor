@@ -10,7 +10,7 @@ public final class SkillXp {
 	// one bar to the next, more = other profile or a gap, start over. display choice
 	static final long MAX_JUMP = 5_000_000;
 
-	// total = maxed, done + need = not maxed (in the level), percent = only %
+	// total = maxed, the bars number + level 60, done + need = not maxed (in the level), percent = only %
 	public record Reading(double plus, Long total, Long done, Long need, Double percent) {
 	}
 
@@ -46,8 +46,8 @@ public final class SkillXp {
 		Long done = amount(m.group("done"));
 		Long need = amount(m.group("need"));
 		if (done == null || need == null) return null;
-		// /0 = maxed, done is the total
-		return need == 0 ? new Reading(plus, done, null, null, null) : new Reading(plus, null, done, need, null);
+		// /0 = maxed, done starts at level 60: skills menu 608,223,940, bar 496,551,515 (log 11-27)
+		return need == 0 ? new Reading(plus, SkillLevels.total(SkillLevels.CAP) + done, null, null, null) : new Reading(plus, null, done, need, null);
 	}
 
 	// 1,234 or 2.5k / 3M. null = cant read

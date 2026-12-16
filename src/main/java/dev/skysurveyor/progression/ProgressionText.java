@@ -84,7 +84,7 @@ public final class ProgressionText {
 	}
 
 	public static String priceText(Double coins) {
-		return coins == null ? NONE : GOLD + price(coins);
+		return coins == null ? NONE : GOLD + (coins == 0 ? "Free" : price(coins));
 	}
 
 	// +2.3M green, -190k red
@@ -98,7 +98,7 @@ public final class ProgressionText {
 
 	public static String payback(Valued v) {
 		// payback is in hours of shafting already
-		return v.payback() == null ? NONE : "§f" + hours(v.payback());
+		return v.payback() == null || v.payback() == 0 ? NONE : "§f" + hours(v.payback());
 	}
 
 	// mod time at 2 digits: 17m, 8h 10m, 18h, 160h, 5,200h. no cap (nick 12-15: players want to see the 5,000 h)
@@ -118,6 +118,7 @@ public final class ProgressionText {
 
 	// a points price: 8.3M, 59k
 	public static String each(double coins) {
+		if (coins == 0) return "Free";
 		if (coins >= 999_950) return Format.decimal(coins / 1e6) + "M";
 		if (coins >= 999.5) return digits(coins / 1e3) + "k";
 		return Long.toString(Math.round(coins));

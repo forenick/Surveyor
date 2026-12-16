@@ -31,7 +31,6 @@ import dev.skysurveyor.journal.JsonLinesFile;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.StatsRange;
 import dev.skysurveyor.mining.Efficiency;
-import dev.skysurveyor.money.ItemIds;
 import dev.skysurveyor.money.MiningValue;
 import dev.skysurveyor.money.PriceRules;
 import dev.skysurveyor.money.ShaftValue;
@@ -63,16 +62,16 @@ class GuideBacktestNickTest {
 		files = NickFiles.load();
 		if (files == null) return false;
 		breaks = new JsonLinesFile<>(NickFiles.FOLDER.resolve("breaks.jsonl"), BreakEntry.class, e -> e.to() > e.from(), Runnable::run).load().join();
-		rules = new PriceRules(files.prices()::get, MONEY, ItemIds.bundled(Map.of()), TextPatterns.defaults());
+		rules = new PriceRules(files.prices()::get, MONEY, files.ids(), TextPatterns.defaults());
 		return true;
 	}
 
 	private ShaftValue value(JournalEntry entry) {
-		return values.computeIfAbsent(entry, e -> ShaftValue.of(e, files.prices()::get, MONEY, ItemIds.bundled(Map.of()), TextPatterns.defaults()));
+		return values.computeIfAbsent(entry, e -> ShaftValue.of(e, files.prices()::get, MONEY, files.ids(), TextPatterns.defaults()));
 	}
 
 	private Double outside(MiningEntry entry) {
-		return MiningValue.coins(entry, files.prices()::get, MONEY, ItemIds.bundled(Map.of()), TextPatterns.defaults());
+		return MiningValue.coins(entry, files.prices()::get, MONEY, files.ids(), TextPatterns.defaults());
 	}
 
 	private Map<String, Double> typed() throws IOException {
@@ -256,7 +255,7 @@ class GuideBacktestNickTest {
 		return new JournalEntry(e.version(), e.sessionId(), e.shaftId(), e.enteredAt(), e.durationMillis(), e.exit(), e.exitPowder(), e.searchMillis(),
 				e.corpses(), e.extraCorpses(), e.loots(), e.mayhemBuffs(), e.campfiresAt(), e.coldAtExit(), e.scrapFound(), e.pristineProcs(), e.pristineItems(),
 				e.sacksAdded(), e.sacksRemoved(), gems, e.crystals(), e.otherDrops(), e.prices(), e.campfireColds(), e.metal(), e.keysSaved(), e.mining(),
-				e.fossil(), Boolean.FALSE, 0L, e.spawnBlock());
+				e.fossil(), Boolean.FALSE, 0L, e.spawnBlock(), e.perfection());
 	}
 
 	// pretend his fortune jumped: every gem count x f from one session on, in shafts + tunnels

@@ -48,6 +48,7 @@ import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.debug.ChatWatch;
 import dev.skysurveyor.debug.ShaftChecks;
 import dev.skysurveyor.detection.EventText;
+import dev.skysurveyor.detection.Pet;
 import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.ShaftEvent.ShaftLeft;
 import dev.skysurveyor.detection.TextPatterns;
@@ -154,6 +155,16 @@ public final class ShaftRecorder {
 		event.add("settings", LiveSettings.toJson(Surveyor.SETTINGS.get()));
 		if (anonymize) event.addProperty("anonymized", true);
 		if (extra) event.addProperty("extra", true);
+		// replay starts w/ the pet live knew
+		Pet pet = Surveyor.TRACKER.pet();
+		if (pet != null) {
+			JsonObject petJson = new JsonObject();
+			petJson.addProperty("name", pet.name());
+			petJson.addProperty("level", pet.level());
+			petJson.addProperty("rarity", String.valueOf(pet.rarity()));
+			if (Surveyor.TRACKER.petLine() != null) petJson.addProperty("line", Surveyor.TRACKER.petLine());
+			event.add("pet", petJson);
+		}
 		// replay needs the same patterns
 		if (!TextPatterns.overrides().isEmpty()) {
 			JsonArray overrides = new JsonArray();
@@ -357,6 +368,7 @@ public final class ShaftRecorder {
 		// recording time, like t
 		json.addProperty("entered", entry.enteredAt() - startMillis);
 		if (entry.searchMillis() != null) json.addProperty("search", entry.searchMillis());
+		if (entry.perfection() != null) json.addProperty("perfection", entry.perfection());
 		write(json);
 	}
 

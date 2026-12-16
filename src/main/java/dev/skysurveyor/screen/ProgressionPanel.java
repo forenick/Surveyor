@@ -1,6 +1,7 @@
 package dev.skysurveyor.screen;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -149,13 +150,20 @@ final class ProgressionPanel {
 	private String savedCommitted;
 	// what the strip showed, it rebuilds when this moves
 	private String goalShown = "";
+	// the first time screen is up, w/ these menus passed
+	private boolean first;
+	private List<Menu> passedShown = List.of();
 
 	ProgressionPanel(JournalScreen screen) {
 		this.screen = screen;
 	}
 
 	boolean stale() {
-		return Surveyor.PROGRESSION_ROWS.version() != shown || !goalKey().equals(goalShown);
+		return Surveyor.PROGRESSION_ROWS.version() != shown || !goalKey().equals(goalShown) || first && !passed().equals(passedShown);
+	}
+
+	private static List<Menu> passed() {
+		return Arrays.stream(Menu.values()).filter(MenuGuideOverlay::passed).toList();
 	}
 
 	// the goal and the numbers its strip shows
@@ -250,6 +258,7 @@ final class ProgressionPanel {
 		ProgressionRows rows = Surveyor.PROGRESSION_ROWS;
 		shown = rows.version();
 		goalShown = goalKey();
+		first = false;
 		levelBox = null;
 		levelFor = null;
 		savedBox = null;
@@ -260,6 +269,20 @@ final class ProgressionPanel {
 		GuideProgress progress = Surveyor.GUIDE.cachedProgress();
 		// on starting values, said like the calculator tab
 		if (progress.shows()) column.child(GuidePanel.progressRow(progress, inner));
+		// the first time every menu has to be read, else the list is full of not seen. needs no prices
+		Gear gear = Surveyor.PROGRESSION.gear();
+		long now = System.currentTimeMillis();
+		// null = gear not loaded yet
+		List<MenuList.Row> menuRows = gear == null ? null : menuRows(gear, now);
+		if (menuRows != null && !gear.synced() && MenuList.synced(menuRows, MenuGuideOverlay::passed)) Surveyor.PROGRESSION.synced();
+		first = menuRows != null && !gear.synced();
+		passedShown = passed();
+		if (first || noMenuRead(menuRows)) {
+			overlay = false;
+			column.child(firstRead(menuRows, now, inner, font));
+			content.child(column);
+			return;
+		}
 		ProgressionRows.State state = rows.state();
 		if (state != ProgressionRows.State.READY) {
 			String text = switch (state) {
@@ -276,18 +299,12 @@ final class ProgressionPanel {
 		// stat chips only on the upgrades
 		Chip on = v == View.UPGRADES ? chip(result) : null;
 		List<Row> main = result.prices() ? result.list() : result.noPrice();
-		// no menu read yet: the list would be all not seen, so the menus come first
-		Gear gear = Surveyor.PROGRESSION.gear();
-		long now = System.currentTimeMillis();
-		// null = gear not loaded yet
-		List<MenuList.Row> menuRows = gear == null ? null : menuRows(gear, now);
-		boolean unread = noMenuRead(menuRows);
-		boolean side = !unread && width >= SIDE_FROM;
+		boolean side = width >= SIDE_FROM;
 		int sideWidth = side ? Math.clamp(width * 28L / 100, SIDE_MIN, SIDE_MAX) : Math.min(SIDE_MAX, inner - 30);
 		if (side) overlay = false;
 		// picked: what the panel shows. wide = the top row by default
 		boolean plan = v == View.UPGRADES && on == null && !all && !result.plan().isEmpty();
-		Picked pick = unread ? null : pick(result, v, on, main, side, plan);
+		Picked pick = pick(result, v, on, main, side, plan);
 		FlowLayout body = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.expand());
 		body.gap(GAP);
 		int listWidth = side ? inner - sideWidth - GAP : inner;
@@ -295,15 +312,11 @@ final class ProgressionPanel {
 		// the strips sit over the list only, the panel keeps its height
 		FlowLayout left = UIContainers.verticalFlow(Sizing.fixed(listWidth), Sizing.fill(100));
 		left.gap(GAP);
-		if (unread) {
-			left.child(firstRead(menuRows, now, listWidth, font));
-		} else {
-			if (menuRows != null) left.child(menus(menuRows, now, listWidth, font));
-			if (goal != null) left.child(strip(goal, result, listWidth, font));
-			FlowLayout list = list(result, v, on, main, listWidth, pick, font, goal == null ? null : goal.id(), plan);
-			list.verticalSizing(Sizing.expand());
-			left.child(list);
-		}
+		if (menuRows != null) left.child(menus(menuRows, now, listWidth, font));
+		if (goal != null) left.child(strip(goal, result, listWidth, font));
+		FlowLayout list = list(result, v, on, main, listWidth, pick, font, goal == null ? null : goal.id(), plan);
+		list.verticalSizing(Sizing.expand());
+		left.child(list);
 		body.child(left);
 		if (side && pick != null) {
 			body.child(sidePanel(pick, result, menuRows, now, Sizing.fixed(sideWidth), font, false));
@@ -687,9 +700,15 @@ final class ProgressionPanel {
 		return l;
 	}
 
+	// null = the menu didnt show that tier yet
+	private static Boolean hotm(Row r) {
+		Gear gear = Surveyor.PROGRESSION.gear();
+		return gear == null ? null : gear.hotm(r.hotm());
+	}
+
 	private FlowLayout row(Row r, int at, List<Col> cols, int nameRoom, int index, boolean picked, Font font) {
-		// the goal mark never gets cut
-		String mark = (r.unseen() ? " §8Not seen" : "") + (r.id().equals(goalId) ? " " + ProgressionText.GOLD + "Goal" : "");
+		// never cut
+		String mark = (Boolean.FALSE.equals(hotm(r)) ? " §cHOTM " + r.hotm() : "") + (r.unseen() ? " §8Not seen" : "") + (r.id().equals(goalId) ? " " + ProgressionText.GOLD + "Goal" : "");
 		// a bundle: where it gets u first, its parts get cut on a narrow screen
 		String title = r.isBundle() ? "§f" + Character.toUpperCase(r.where().charAt(0)) + r.where().substring(1) + " §7" + r.name()
 				: "§f" + r.name() + " §7" + r.where();
@@ -856,7 +875,7 @@ final class ProgressionPanel {
 		return menus;
 	}
 
-	// fresh install, or every read older than 30 days
+	// every read older than 30 days
 	private static boolean noMenuRead(List<MenuList.Row> menus) {
 		return menus != null && !menus.isEmpty() && menus.stream().allMatch(r -> r.state() == MenuList.State.NOT_YET);
 	}
@@ -868,8 +887,9 @@ final class ProgressionPanel {
 			if (MenuCommands.open(menu)) MenuGuideOverlay.started(menu);
 		}));
 		button.active(MenuCommands.canOpen(menu));
-		if (r.state() != MenuList.State.READ) button.renderer(PackButton.ALERT);
-		tip(button, List.of(readText(r, now)));
+		boolean nothing = r.state() != MenuList.State.READ && MenuGuideOverlay.passed(menu);
+		if (r.state() != MenuList.State.READ && !nothing) button.renderer(PackButton.ALERT);
+		tip(button, List.of(nothing ? "§7Nothing to read" : readText(r, now)));
 		return button;
 	}
 
@@ -877,7 +897,7 @@ final class ProgressionPanel {
 		return (r.state() == MenuList.State.READ ? "§7Read " : "§e") + r.read(now);
 	}
 
-	// in place of the list until a menu was read
+	// in place of the list until every menu was read once
 	private FlowLayout firstRead(List<MenuList.Row> menus, long now, int width, Font font) {
 		FlowLayout box = UIContainers.verticalFlow(Sizing.fixed(width), Sizing.expand());
 		box.surface(PANEL);
@@ -886,7 +906,8 @@ final class ProgressionPanel {
 		box.gap(4);
 		int wide = 0;
 		for (MenuList.Row r : menus) wide = Math.max(wide, font.width(menuText(r, false)) + BUTTON_PAD);
-		LabelComponent text = label("§fOpen each menu once so the list knows what you own");
+		LabelComponent text = label(Surveyor.EFFECTS.onSkyblock() ? "§fOpen each menu once so the list knows what you own"
+				: "§fJoin SkyBlock and open each menu once so the list knows what you own");
 		text.margins(Insets.bottom(4));
 		box.child(text);
 		// 2 columns, fits scale 4
@@ -1392,6 +1413,8 @@ final class ProgressionPanel {
 		if (row.why() != null) tip(adds, ScreenParts.wrap(font, 200, "§7", row.why()));
 		body.child(adds);
 		body.child(kv("Pays back", ProgressionText.payback(v)));
+		Boolean hotm = hotm(row);
+		if (!Boolean.TRUE.equals(hotm)) body.child(kv("Needs", (hotm == null ? "§f" : "§c") + "HOTM " + row.hotm()));
 		for (PlanStep step : result.plan()) {
 			if (step.row() == row) body.child(kv("You then", then(step) + "§7 / h"));
 		}

@@ -115,6 +115,9 @@ start.gems_per_block = 96
 start.flawed = 0.15
 # legendary glacite golem lvl 100: +1 pristine per looted corpse (research/10 s3). every1 has it, no field (nick 11-26)
 per_corpse = 1
+# share pts per pristine pt, measured: nicks journal 69 shafts within a day, se 0.07
+# report 3NJT 1.15 on 4 (calc-prototype/corpse_pristine.py, golem-pristine-design)
+share_per_pristine = 1.16
 # cold resistance 130 (research/10 s2 formula)
 start.freeze = 760
 # dead man's chest maxed (research/11 s11)

@@ -192,9 +192,10 @@ class GoalTest {
 		Gear gear = new Gear();
 		gear.mark("cut_loose", 3, DAY);
 		gear.goal(new Goal("divan_topaz", 0, DAY, 2_500_000, false).withReached());
+		gear.synced(true);
 		JsonObject json = gear.toJson();
 		// new key at the end
-		assertEquals(List.of("version", "slots", "pages", "perks", "active_pet", "marks", "goal", "tiers"), List.copyOf(json.keySet()));
+		assertEquals(List.of("version", "slots", "pages", "perks", "active_pet", "marks", "goal", "tiers", "synced"), List.copyOf(json.keySet()));
 		JsonObject g = json.getAsJsonObject("goal");
 		assertEquals(List.of("id", "tier", "set_at", "saved", "reached"), List.copyOf(g.keySet()));
 		Gear back = Gear.fromJson(json.toString());
@@ -219,6 +220,12 @@ class GoalTest {
 		assertEquals(Goal.UNKNOWN, old.goal().from());
 		assertFalse(old.toJson().getAsJsonObject("goal").has("from"));
 		assertEquals(Goal.UNKNOWN, old.goal().withSaved(5).withReached().from());
+		// 0.30.0-alpha.73: the gems u had, at the end, power accessories only
+		assertFalse(old.toJson().getAsJsonObject("goal").has("gems"));
+		Goal relic = new Goal("relic_of_power", 3, DAY, 0, false, 2, List.of("relic_topaz")).withSaved(5).withReached();
+		gear.goal(relic);
+		assertEquals(relic, Gear.fromJson(gear.toJson().toString()).goal());
+		assertEquals(List.of("relic_topaz"), relic.gems());
 	}
 
 	// slice 3 wrote this, w/o a goal (trees added for the slice 7 shots)
@@ -230,6 +237,7 @@ class GoalTest {
 		// written back the same
 		JsonObject saved = gear.toJson();
 		saved.remove("tiers");
+		saved.remove("synced");
 		assertEquals(JsonParser.parseString(raw), saved);
 	}
 

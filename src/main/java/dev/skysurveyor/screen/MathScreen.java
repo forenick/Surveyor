@@ -259,14 +259,15 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 	}
 
 	private static MathSheet.Moment moment(Shaft shaft) {
+		long now = System.currentTimeMillis();
 		List<String> keys = new ArrayList<>();
 		Map<String, JournalStats.CorpseCount> counts = CorpseCounts.of(shaft);
 		for (CorpseType type : CorpseType.KEY_LOOT) {
 			JournalStats.CorpseCount count = counts.get(type.label());
 			if (count != null && count.looted() < count.total()) keys.add(type.label());
 		}
-		return new MathSheet.Moment(shaft.id(), List.copyOf(shaft.corpses()), System.currentTimeMillis() - shaft.enteredAt(), List.copyOf(shaft.coldSteps()),
-				shaft.campfiresPlaced().size(), keys);
+		return new MathSheet.Moment(shaft.id(), List.copyOf(shaft.corpses()), now - shaft.enteredAt(), List.copyOf(shaft.coldSteps()),
+				shaft.campfiresPlaced().size(), keys, Surveyor.JOURNAL.efficiency(now) != null);
 	}
 
 	private static MathSheet.Prices prices() {

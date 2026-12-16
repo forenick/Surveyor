@@ -10,7 +10,6 @@ import dev.skysurveyor.data.CorpseLootTable;
 import dev.skysurveyor.data.Patches;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.StatsRange;
-import dev.skysurveyor.money.ItemIds;
 import dev.skysurveyor.money.PriceRules;
 import dev.skysurveyor.settings.MoneySettings;
 
@@ -39,7 +38,7 @@ class LearnerNickTest {
 				if (open != null) System.out.printf("  open: %s %s%n", YourNumbers.ticksOf(strength).displayName(), open.text());
 			}
 			System.out.printf("  level vs the routes: %s%n", level == null ? "none" : String.format("%.3f %s from %d", level.value(), level.source(), level.basis()));
-			PriceRules rules = new PriceRules(files.prices()::get, MoneySettings.DEFAULTS, ItemIds.bundled(Map.of()), TextPatterns.defaults());
+			PriceRules rules = new PriceRules(files.prices()::get, MoneySettings.DEFAULTS, files.ids(), TextPatterns.defaults());
 			CorpseLootTable.Value wiki = CorpseLootTable.value(CorpseLootTable.defaults().of("Umber"), row -> {
 				Double each = rules.each(row.name());
 				return each != null ? each : rules.sell(row.id());

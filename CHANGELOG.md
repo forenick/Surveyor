@@ -2,6 +2,48 @@
 
 [SemVer](https://semver.org). Betas are `X.Y.Z-beta.N` (GitHub pre-releases).
 
+## 0.30.0-beta.3+26.3 (2026-12-16)
+
+### Changes
+
+- Minecraft 26.3 build of 0.30.0-beta.3
+
+## 0.30.0-beta.3 (2026-12-16)
+
+### Features
+
+#### Progression
+- Asks you to open each game menu once before it shows your upgrades.
+- The HOTM level an upgrade needs, in red when yours is too low.
+- A forged drill keeps everything that's on yours, with its gems and reforge at the new rarity.
+- A drill a few steps up costs every forge from yours.
+- Talisman, Ring and Artifact of Power count with the gems in them, as steps to the Relic.
+- Efficiency I to V and Fortune III show as Free.
+- Upgrades with gems in their price say so, like Relic of Power with Perfect gems.
+
+#### Calculator
+- Pristine per corpse, from your own Glacite Golem.
+
+### Changes
+- Each looted corpse counts for 1.16 Pristine with a Legendary level 100 Golem, was 1.
+- The pickaxe ability timer counts down without the Pickaxe Ability widget, from the second use.
+
+### Fixes
+- Fixed Progression not reading your pets or Accessory Bag when they fit on one page.
+- Fixed Progression missing pages you turn or close fast.
+- Fixed SkyBlock Leveling counting as read after one of its two Consumables pages.
+- Fixed Progression valuing a Legendary Scatha above an Epic one, both give 100 Gemstone Fortune now (reported by bugz0 on Discord).
+- Fixed a Rare Scatha's Gemstone Fortune not counting.
+- Fixed Relic of Power adding stats your Artifact already gives.
+- Fixed the Mining Fortune of the first Polarvoid Book.
+- Fixed a drill goal getting cheaper when you forge one on the way.
+- Fixed Sapphire and Amber shafts showing too low in the Calculator once you broke more blocks there than the simulated route has.
+- Fixed crystal shafts showing too low in the Calculator after you left a few just before the cold.
+- Fixed the key corpse line counting Pristine on a shaft you skip.
+- Fixed the pickaxe ability timer saying ready too early after a shaft reset your cooldown.
+- Fixed the portal label missing while no shaft cooldown runs.
+- Fixed the Mining level past 60 showing too low (reported by pyr3__ on Discord).
+
 ## 0.30.0-beta.2+26.3 (2026-12-15)
 
 ### Changes

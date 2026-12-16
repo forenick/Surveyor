@@ -128,6 +128,11 @@ public final class ProgressionList {
 			return !bundle.isEmpty();
 		}
 
+		// the heart of the mountain tier it needs, 0 = none
+		public int hotm() {
+			return isBundle() ? bundle.stream().mapToInt(Row::hotm).max().orElse(0) : upgrade.tiers().get(tier).hotm();
+		}
+
 		public boolean priced() {
 			return valued.price() != null;
 		}
@@ -254,12 +259,29 @@ public final class ProgressionList {
 	private record Buys(Valued.Player player, Map<String, Have> bought) {
 		Have shaft(Input in, String id) {
 			Have h = bought.get(id);
-			return h != null ? h : answer(in.shaft(), id).have();
+			return h != null ? h : gem(in, in.shaft(), id);
 		}
 
 		Have tunnels(Input in, String id) {
 			Have h = bought.get(id);
-			return h != null ? h : answer(in.tunnels(), id).have();
+			return h != null ? h : gem(in, in.tunnels(), id);
+		}
+
+		private Have gem(Input in, Map<String, Owned.Answer> answers, String id) {
+			Upgrade u = in.all().get(id);
+			return u != null && drill(u) ? onDrill(in, answers, u) : inAccessory(in.all(), answers, bought, id);
+		}
+
+		// at the drills rarity, a marked drill or recomb counts too
+		private Have onDrill(Input in, Map<String, Owned.Answer> answers, Upgrade u) {
+			Have h = answer(answers, u.id()).have();
+			Upgrade on = piece(in.all(), u);
+			if (on == null || u.on().rarity().isEmpty()) return h;
+			Function<String, Have> mine = id -> bought.getOrDefault(id, answer(answers, id).have());
+			int rarity = rarity(u, on, mine.apply(on.id()));
+			if (rarity < 0) return h;
+			if (recombed(in.all(), on, mine)) rarity++;
+			return atRarity(u, h, rarity);
 		}
 
 		boolean has(Input in, String id) {
@@ -348,7 +370,8 @@ public final class ProgressionList {
 			else list.add(row);
 		}
 		// free = on top
-		list.sort(Comparator.comparingDouble((Row r) -> r.valued().perMillion() != null ? r.valued().perMillion() : r.valued().gain() > 0 ? Double.MAX_VALUE : 0).reversed());
+		list.sort(Comparator.comparingDouble((Row r) -> r.valued().perMillion() != null ? r.valued().perMillion() : r.valued().gain() > 0 ? Double.MAX_VALUE : 0)
+				.thenComparingDouble(r -> r.valued().gain()).reversed());
 		noPrice.sort(Comparator.comparingDouble((Row r) -> r.valued().gain()).reversed());
 		notWorth.sort(Comparator.comparingDouble((Row r) -> r.valued().gain()).reversed());
 		if (list.size() >= 2) list.set(0, same(list.get(0), list.get(1)));
@@ -369,9 +392,15 @@ public final class ProgressionList {
 		Have now = a.have();
 		if (a.highest() >= g.tier()) return null;
 		Have from = now;
-		// one item a step (drills, necklaces) is priced from what u have, a forge uses it
-		if (u.steps() && g.from() != Goal.UNKNOWN && g.from() < now.tier()) from = new Have(g.from(), now.rarity(), now.unlocked(), null);
-		return Valued.price(u, g.tier(), from, in.prices().prices());
+		// a forged ladder too, a drill made on the way stays in
+		if ((u.steps() || u.forgedUp(g.from(), g.tier())) && g.from() != Goal.UNKNOWN && g.from() < now.tier()) from = new Have(g.from(), now.rarity(), now.unlocked(), null);
+		if (carries(u, g.tier()) && g.gems() != null) {
+			from = g.from() < 0 ? Have.NONE : new Have(g.from());
+			Map<String, Integer> with = u.tiers().get(g.tier()).comesWith();
+			return Valued.price(u, g.tier(), from, in.prices().prices(),
+					paid(in, u, g.tier(), from, id -> g.gems().contains(id) ? new Have(with.get(id)) : Have.NONE), false);
+		}
+		return price(u, g.tier(), from, in, new Buys(in.player(), Map.of()));
 	}
 
 	private static List<Cand> cands(Input in, List<Eligible> eligible, Buys now) {
@@ -443,7 +472,8 @@ public final class ProgressionList {
 				if (specs.get(j).rule() != null || specs.get(j).who().getFirst().u() != u) continue;
 				Valued first = steps.get(i).row().valued();
 				Have have = steps.get(i).from();
-				Double direct = Valued.price(u, specs.get(j).tiers().getFirst(), have, in.prices().prices());
+				int to = specs.get(j).tiers().getFirst();
+				Double direct = price(u, to, have, in, start);
 				double extra = direct == null ? 0 : first.price() + v.price() - direct;
 				if (extra > 0 && (hours < PLAN_KEEP_HOURS || first.gain() * hours < extra)) return i;
 				break;
@@ -473,7 +503,7 @@ public final class ProgressionList {
 				Eligible e = spec.who().get(k);
 				Have have = have(e, in, at);
 				Map<String, Double> step = step(e, spec.tiers().get(k), in, at);
-				Double cost = Valued.price(e.u(), spec.tiers().get(k), have, in.prices().prices());
+				Double cost = price(e.u(), spec.tiers().get(k), have, in, at);
 				if (cost == null) priced = false;
 				else price += cost;
 				picks.add(new Pick(e, have, spec.tiers().get(k), step, cost, at.player().gain(step)));
@@ -499,6 +529,8 @@ public final class ProgressionList {
 		Upgrade u = next.who().getFirst().u();
 		for (int i = specs.size() - 1; i >= 0; i--) {
 			Spec s = specs.get(i);
+			// efficiency v is free, x isnt
+			if (s.who().getFirst().u() == u && free(u.tiers().get(s.tiers().getFirst()))) return false;
 			if (s.rule() != null && s.who().stream().anyMatch(e -> e.u() == u)) return false;
 			if (s.rule() == null && s.who().getFirst().u() == u) {
 				specs.set(i, new Spec(s.who(), next.tiers(), null, 0));
@@ -508,6 +540,10 @@ public final class ProgressionList {
 		return false;
 	}
 
+	private static boolean free(Tier tier) {
+		return !tier.buy().isEmpty() && tier.buy().stream().allMatch(p -> p.kind() == Part.Kind.COINS && p.count() == 0);
+	}
+
 	private static Buys after(Input in, Buys now, Cand bought) {
 		Map<String, Have> have = new LinkedHashMap<>(now.bought());
 		for (Pick p : bought.picks()) {
@@ -515,9 +551,11 @@ public final class ProgressionList {
 			// another piece: whats on the old one stays on it
 			for (Upgrade on : onOld(in, u, p.tier(), id -> now.shaft(in, id))) have.put(on.id(), Have.NONE);
 			for (Upgrade on : onOld(in, u, p.tier(), id -> now.tunnels(in, id))) have.put(on.id(), Have.NONE);
-			have.put(u.id(), new Have(p.tier(), p.have().rarity(), true, null));
 			// divans comes w/ the topaz in its price
-			u.tiers().get(p.tier()).comesWith().forEach((id, tier) -> have.put(id, new Have(tier)));
+			if (carries(u, p.tier())) have.putAll(gems(in, u, p.tier(), id -> now.shaft(in, id)));
+			else if (keeps(u, p.have().tier(), p.tier())) have.putAll(moved(in, u, p.tier(), id -> now.shaft(in, id)));
+			else u.tiers().get(p.tier()).comesWith().forEach((id, tier) -> have.put(id, new Have(tier)));
+			have.put(u.id(), new Have(p.tier(), p.have().rarity(), true, null));
 			// a recomb: the rows it bumps are a rarity up from here
 			for (String id : u.boosts()) {
 				Upgrade row = in.all().get(id);
@@ -548,7 +586,7 @@ public final class ProgressionList {
 				int last = oneStep(e.u()) ? Math.min(first, e.u().tiers().size() - 1) : e.u().tiers().size() - 1;
 				for (int t = first; t <= last; t++) {
 					Map<String, Double> step = step(e, t, in, now);
-					Double price = Valued.price(e.u(), t, have, in.prices().prices());
+					Double price = price(e.u(), t, have, in, now);
 					// a lvl 1 pet price, the order skips those
 					if (price == null || from(e.u(), t, in.prices()) || Rules.delta(step, rule.of(), rule.side()) <= 0) continue;
 					options.add(new Pick(e, have, t, step, price, 0));
@@ -650,17 +688,17 @@ public final class ProgressionList {
 	// npc price, else the parts (nick 12-14: npc ones have no market price) over what they make. null = none
 	public static Double usePrice(Upgrades.Use u, Map<String, Double> prices) {
 		if (u.shop() != null) return u.shop();
-		Double parts = Valued.sum(u.buy(), prices, Set.of());
+		Double parts = Valued.sum(u.buy(), prices);
 		return parts == null ? null : Double.valueOf(parts / u.makes());
 	}
 
 	// brewed: the parts. one item or the npc: none
 	private static List<PricePart> useParts(Upgrades.Use u, Input in) {
 		Map<String, Double> prices = in.prices().prices();
-		Double buy = Valued.sum(u.buy(), prices, Set.of());
+		Double buy = Valued.sum(u.buy(), prices);
 		if (buy == null || u.shop() != null) return List.of();
 		Map<String, double[]> counts = new LinkedHashMap<>();
-		add(u.buy(), Set.of(), counts);
+		add(u.buy(), counts);
 		List<PricePart> out = new ArrayList<>();
 		counts.forEach((key, c) -> {
 			Double each = prices.get(key);
@@ -758,6 +796,129 @@ public final class ProgressionList {
 		return out;
 	}
 
+	// a power accessory: all its stats are its gems, and they move up w/ it
+	private static boolean carries(Upgrade u, int tier) {
+		return u.on().item() && "accessory".equals(u.on().slot()) && !u.tiers().get(tier).comesWith().isEmpty();
+	}
+
+	// a gem in a power accessory, at that ones rarity. the rest as answered
+	// a mark on the accessory beats an older look at the bag: it has the gems its row names. a mark on the recomb counts too
+	private static Have inAccessory(Upgrades all, Map<String, Owned.Answer> answers, Map<String, Have> bought, String id) {
+		Owned.Answer a = answer(answers, id);
+		Have h = a.have();
+		Upgrade u = all.get(id);
+		if (u == null || u.on().gem() == null || !"accessory".equals(u.on().slot())) return h;
+		Upgrade on = piece(all, u);
+		if (on == null) return h;
+		Owned.Answer said = answer(answers, on.id());
+		Have piece = bought.getOrDefault(on.id(), said.have());
+		int rarity = rarity(u, on, piece);
+		if (rarity < 0) return h;
+		int seen = h.rarity() < 0 ? -1 : h.rarity() - (a.recombed() ? 1 : 0);
+		int tier = h.tier();
+		if ("mark".equals(said.from()) && !"mark".equals(a.from()) && seen < rarity) {
+			tier = Math.max(tier, on.tiers().get(piece.tier()).comesWith().getOrDefault(id, -1));
+		}
+		boolean up = recombed(all, on, other -> bought.getOrDefault(other, answer(answers, other).have()));
+		return new Have(tier, rarity + (up ? 1 : 0), true, h.stats());
+	}
+
+	// the recomb row of an accessory or drill
+	private static boolean recombed(Upgrades all, Upgrade on, Function<String, Have> mine) {
+		for (Upgrade u : all.list()) {
+			if (!u.boosts().isEmpty() && piece(all, u) == on) return mine.apply(u.id()).tier() >= 0;
+		}
+		return false;
+	}
+
+	// for a new goal: the gems in its price u have, null = not a power accessory
+	static List<String> gemsHad(Upgrades all, Map<String, Owned.Answer> answers, String id, int tier) {
+		Upgrade u = all.get(id);
+		if (u == null || tier < 0 || tier >= u.tiers().size() || !carries(u, tier)) return null;
+		List<String> out = new ArrayList<>();
+		u.tiers().get(tier).comesWith().forEach((gem, with) -> {
+			if (inAccessory(all, answers, Map.of(), gem).tier() >= with) out.add(gem);
+		});
+		return List.copyOf(out);
+	}
+
+	// whats in it at that tier: ur own gem or the one in its price, at its rarity
+	// a recomb stays on: forging keeps it (wiki The_Forge). the crafted steps b4 the relic: first guess
+	private static Map<String, Have> gems(Input in, Upgrade u, int tier, Function<String, Have> mine) {
+		Map<String, Have> out = new LinkedHashMap<>();
+		int up = recombed(in.all(), u, mine) ? 1 : 0;
+		u.tiers().get(tier).comesWith().forEach((id, with) -> {
+			Upgrade gem = in.all().get(id);
+			if (gem == null) return;
+			out.put(id, new Have(Math.max(mine.apply(id).tier(), with), rarity(gem, u, new Have(tier)) + up, true, null));
+		});
+		return out;
+	}
+
+	// what those rows add going from urs to then
+	private static Map<String, Double> along(Input in, Map<String, Double> step, Map<String, Have> then, Function<String, Have> mine) {
+		for (Map.Entry<String, Have> e : then.entrySet()) {
+			Upgrade on = in.all().get(e.getKey());
+			step = Valued.merge(step, Valued.step(mine.apply(on.id()).statsOf(on), e.getValue().statsOf(on)));
+		}
+		return step;
+	}
+
+	private static boolean drill(Upgrade u) {
+		return "drill".equals(u.on().slot());
+	}
+
+	// a drill forged up from urs: all thats on it comes along
+	private static boolean keeps(Upgrade u, int from, int tier) {
+		return u.on().item() && drill(u) && u.forgedUp(from, tier);
+	}
+
+	private static Have atRarity(Upgrade u, Have h, int rarity) {
+		return new Have(h.tier(), rarity, h.unlocked(), h.stats() == null ? null : u.other(h.stats(), h.rarity(), rarity));
+	}
+
+	// gems, reforge, enchants .. on ur drill, a bought one comes w/o
+	private static boolean forgeOnly(Input in, Upgrade u, int tier, Have have, Function<String, Have> mine) {
+		return keeps(u, have.tier(), tier) && on(in, u).stream().map(on -> mine.apply(on.id())).anyMatch(h -> h.tier() >= 0 || h.stats() != null);
+	}
+
+	private static List<Upgrade> on(Input in, Upgrade u) {
+		return in.all().list().stream().filter(on -> !own(on) && !on.on().second() && !on.swap() && java.util.Objects.equals(on.on().slot(), u.on().slot())).toList();
+	}
+
+	// what gives more on a rarer drill, at the new ones rarity. empty slots too, their gems come later
+	private static Map<String, Have> moved(Input in, Upgrade u, int tier, Function<String, Have> mine) {
+		Map<String, Have> out = new LinkedHashMap<>();
+		boolean up = recombed(in.all(), u, mine);
+		for (Upgrade on : on(in, u)) {
+			int rarity = rarity(on, u, new Have(tier));
+			if (rarity < 0) continue;
+			if (up) rarity++;
+			out.put(on.id(), atRarity(on, mine.apply(on.id()), rarity));
+		}
+		return out;
+	}
+
+	// the forge list is from nothing: what the one u have was made of comes off, and ur gems. taking a gem out costs a fee, not counted
+	private static Map<String, Double> paid(Input in, Upgrade u, int tier, Have from, Function<String, Have> mine) {
+		if (!carries(u, tier) || from.tier() < 0) return Map.of();
+		Map<String, Double> out = new LinkedHashMap<>();
+		for (Part p : u.tiers().get(from.tier()).forge()) out.put(p.id(), p.count());
+		u.tiers().get(tier).comesWith().forEach((id, with) -> {
+			Upgrade gem = in.all().get(id);
+			if (gem == null) return;
+			String part = gem.tiers().get(with).buy().getFirst().id();
+			if (mine.apply(id).tier() >= with) out.put(part, 1.0);
+			else out.remove(part);
+		});
+		return out;
+	}
+
+	private static Double price(Upgrade u, int tier, Have have, Input in, Buys now) {
+		Function<String, Have> mine = id -> now.shaft(in, id);
+		return Valued.price(u, tier, have, in.prices().prices(), paid(in, u, tier, have, mine), forgeOnly(in, u, tier, have, mine));
+	}
+
 	// the stats going to that tier, less whats lost w/ the old piece there
 	private static Map<String, Double> step(Eligible e, int tier, Input in, Buys now) {
 		Upgrade u = e.u();
@@ -769,7 +930,8 @@ public final class ProgressionList {
 	}
 
 	private static Map<String, Double> swapped(Input in, Upgrade u, int tier, Function<String, Have> mine) {
-		Map<String, Double> step = Valued.step(in.all(), u, tier, mine);
+		Map<String, Double> step = carries(u, tier) ? along(in, Map.of(), gems(in, u, tier, mine), mine) : Valued.step(in.all(), u, tier, mine);
+		if (keeps(u, mine.apply(u.id()).tier(), tier)) step = along(in, step, moved(in, u, tier, mine), mine);
 		for (Upgrade on : onOld(in, u, tier, mine)) step = Valued.merge(step, Valued.step(mine.apply(on.id()).statsOf(on), Map.of()));
 		return step;
 	}
@@ -806,10 +968,12 @@ public final class ProgressionList {
 			Map<String, Double> step = step(e, t, in, now);
 			// nothing counted: only a rung that says whats missing
 			if (step.isEmpty() && u.tiers().get(t).assumed() == null) continue;
-			Double price = Valued.price(u, t, have, in.prices().prices());
+			Double price = price(u, t, have, in, now);
 			double gain = now.player().gain(step);
-			double per = price == null || price <= 0 || from(u, t, in.prices()) ? 0 : gain / price;
-			boolean wins = per > 0 && (!won || per > bestPer);
+			// free b4 anything u pay for, the most of it
+			boolean free = price != null && price <= 0 && gain > 0;
+			double per = price == null || from(u, t, in.prices()) ? 0 : free ? Double.MAX_VALUE : price <= 0 ? 0 : gain / price;
+			boolean wins = per > 0 && (!won || per > bestPer || free && gain > bestGain);
 			// a rung below whats there now is no step up
 			boolean less = !won && best >= 0 && bestGain < 0 && gain > bestGain;
 			if (best >= 0 && !wins && !less) continue;
@@ -851,7 +1015,8 @@ public final class ProgressionList {
 		Valued v = Valued.of(now.player(), p.step(), p.price());
 		Tier tier = u.tiers().get(p.tier());
 		String icon = icon(u, p.tier());
-		List<PricePart> parts = parts(u, p.tier(), p.have(), in);
+		Function<String, Have> mine = id -> now.shaft(in, id);
+		List<PricePart> parts = parts(u, p.tier(), p.have(), in, paid(in, u, p.tier(), p.have(), mine), forgeOnly(in, u, p.tier(), p.have(), mine));
 		boolean from = parts.stream().anyMatch(part -> part.id() != null && in.prices().from().contains(part.id())) || from(u, p.tier(), in.prices());
 		// the file has no stats for the pet thats out, so its not taken off
 		String pet = p.have().tier() < 0 ? in.pets().get(u.id()) : null;
@@ -860,7 +1025,7 @@ public final class ProgressionList {
 		// "Lustrous reforge" stays whole: "Lustrous Drill" read as a 2nd drill (nick 12-15)
 		boolean levels = p.tier() == p.have().tier() ? growing(u, p.have()) : p.tier() == p.e().top();
 		String name = levels ? tier.name() + " to Lvl " + tier.level() : tier.name();
-		return new Row(u, p.tier(), name, where(u, tier.name()), icon, iconName(in.names(), icon, tier.name()), icon == null ? null : in.rarities().apply(icon), v,
+		return new Row(u, p.tier(), name, with(in, u, tier, parts), icon, iconName(in.names(), icon, tier.name()), icon == null ? null : in.rarities().apply(icon), v,
 				parts, from, changes(now.player(), p.step()), why, null, p.e().marked(), p.e().unseen());
 	}
 
@@ -900,19 +1065,17 @@ public final class ProgressionList {
 
 	// what a price is made of, when its more than one item. mirrors Valued.price
 	static List<PricePart> parts(Upgrade u, int tier, Have have, Input in) {
+		return parts(u, tier, have, in, Map.of(), false);
+	}
+
+	private static List<PricePart> parts(Upgrade u, int tier, Have have, Input in, Map<String, Double> paid, boolean keep) {
 		Map<String, Double> prices = in.prices().prices();
 		Map<String, double[]> counts = new LinkedHashMap<>();
-		if (u.steps()) {
-			for (int t = Math.max(0, have.tier() + 1); t <= tier; t++) add(u.tiers().get(t).buy(), Set.of(), counts);
-		} else {
-			Tier target = u.tiers().get(tier);
-			Set<String> mine = have.tier() >= 0 ? Set.copyOf(u.tiers().get(have.tier()).items()) : Set.of();
-			Double buy = Valued.sum(target.buy(), prices, Set.of());
-			Double forge = target.forge().isEmpty() ? null : Valued.sum(target.forge(), prices, mine);
-			boolean forged = forge != null && (buy == null || forge < buy);
-			add(forged ? target.forge() : target.buy(), forged ? mine : Set.of(), counts);
-		}
-		if (!have.unlocked()) add(u.unlock(), Set.of(), counts);
+		List<Part> bill = Valued.bill(u, tier, have, prices, paid, keep);
+		if (bill != null) add(bill, counts);
+		else if (u.steps()) for (int t = Math.max(0, have.tier() + 1); t <= tier; t++) add(u.tiers().get(t).buy(), counts);
+		else add(u.tiers().get(tier).buy(), counts);
+		if (!have.unlocked()) add(u.unlock(), counts);
 		List<PricePart> out = new ArrayList<>();
 		counts.forEach((key, c) -> {
 			String id = key.startsWith("$") ? null : key;
@@ -936,13 +1099,12 @@ public final class ProgressionList {
 	}
 
 	// coins parts as "$", keyed apart
-	private static void add(List<Part> parts, Set<String> free, Map<String, double[]> counts) {
+	private static void add(List<Part> parts, Map<String, double[]> counts) {
 		for (Part p : parts) {
 			if (p.kind() == Part.Kind.COINS) {
-				counts.computeIfAbsent("$", k -> new double[2])[1] += p.count();
+				if (p.count() > 0) counts.computeIfAbsent("$", k -> new double[2])[1] += p.count();
 				continue;
 			}
-			if (free.contains(p.id())) continue;
 			counts.computeIfAbsent(p.key(), k -> new double[2])[0] += p.count();
 		}
 	}
@@ -983,7 +1145,7 @@ public final class ProgressionList {
 	private static Row same(Row top, Row next) {
 		Double a = top.valued().payback();
 		Double b = next.valued().payback();
-		if (a == null || b == null || b > a * (1 + SAME)) return top;
+		if (a == null || b == null || a <= 0 || b > a * (1 + SAME)) return top;
 		return new Row(top.upgrade(), top.tier(), top.name(), top.where(), top.icon(), top.iconName(), top.rarity(), top.valued(), top.parts(), top.from(), top.changes(),
 				top.why(), next.id(), top.marked(), top.unseen(), top.bundle(), top.key());
 	}
@@ -1111,6 +1273,15 @@ public final class ProgressionList {
 		return name.toLowerCase(java.util.Locale.ROOT).endsWith(where.toLowerCase(java.util.Locale.ROOT)) ? "" : where;
 	}
 
+	// +1 pristine is the topaz in its price, not the relic
+	private static String with(Input in, Upgrade u, Tier tier, List<PricePart> parts) {
+		boolean paid = tier.with() != null && tier.comesWith().entrySet().stream().anyMatch(e -> {
+			Upgrade on = in.all().get(e.getKey());
+			return on != null && on.tiers().get(e.getValue()).buy().stream().anyMatch(b -> parts.stream().anyMatch(p -> b.key() != null && b.key().equals(p.id())));
+		});
+		return paid ? tier.with() : where(u, tier.name());
+	}
+
 	public static String where(Upgrade u) {
 		if (!GROUPS.contains(u.group())) return u.group();
 		String slot = u.on().slot();
@@ -1127,6 +1298,8 @@ public final class ProgressionList {
 			if (p.kind() == Part.Kind.COINS) continue;
 			return iconOf(p.id());
 		}
+		// the free ones off the table
+		if (u.on().level() != null && u.on().level().startsWith("enchantments.")) return "ENCHANTED_BOOK";
 		return t.items().isEmpty() ? null : t.items().getFirst();
 	}
 

@@ -2378,7 +2378,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		MoneyStats mined = sessionMoney.breakdown(minedEntries, List.of());
 		Worth range = sessionMoney.of(data.sessions());
 		MoneyData fresh = new MoneyData(data, changes, money, sessionMoney.tax(data.entries(), data.mining(), money), worths, mined,
-				range.moneyMillis(), sessionMoney.pristine(minedEntries, GameData.defaults().value("per_corpse")), range.rare());
+				range.moneyMillis(), sessionMoney.pristine(minedEntries, entry -> GameData.defaults().sharePerCorpse(entry.perfection())), range.rare());
 		moneyCache.put(key, fresh);
 		return fresh;
 	}
@@ -2680,7 +2680,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		FlowLayout row = keyValue("Pristine", "§6" + Coins.format(pristine.coins()));
 		List<Component> tip = new ArrayList<>();
 		tip.add(Component.literal("§fPristine from corpses §6" + Coins.format(pristine.coins())));
-		tip.add(Component.literal("§7+1 Pristine per looted corpse, in " + pristine.shafts() + " mined " + (pristine.shafts() == 1 ? "shaft" : "shafts")));
+		tip.add(Component.literal("§7From your Glacite Golem, in " + pristine.shafts() + " mined " + (pristine.shafts() == 1 ? "shaft" : "shafts")));
 		boolean first = true;
 		for (Map.Entry<String, PristineCoins.Type> type : pristine.byCoins()) {
 			String each = first ? " §8" + Coins.format(type.getValue().each()) + " a corpse" : "";

@@ -8,6 +8,7 @@ import java.util.regex.Matcher;
 import dev.skysurveyor.detection.ShaftEvent.ColdChanged;
 import dev.skysurveyor.detection.ShaftEvent.CorpsesChanged;
 import dev.skysurveyor.detection.ShaftEvent.FossilEssence;
+import dev.skysurveyor.detection.ShaftEvent.PetOut;
 import dev.skysurveyor.detection.ShaftEvent.ShaftEntered;
 import dev.skysurveyor.detection.ShaftEvent.ShaftLeft;
 
@@ -19,6 +20,7 @@ public final class ShaftTracker {
 	private final ChatParser chat;
 	private final ScoreboardParser scoreboard;
 	private final TabListParser tabList;
+	private final PetParser pets;
 	private final Consumer<ShaftEvent> listener;
 
 	private Shaft shaft;
@@ -30,11 +32,16 @@ public final class ShaftTracker {
 	private final TextPatterns patterns;
 	// old recs have no block hits, Shafts mining rule stays off for them
 	private boolean hitsKnown;
+	// null = unknown (widget hidden, no chat yet). kept over world changes
+	private Pet pet;
+	// last widget line, only a change counts: the widget lags autopets chat
+	private String petLine;
 
 	public ShaftTracker(TextPatterns patterns, Consumer<ShaftEvent> listener) {
 		this.chat = new ChatParser(patterns);
 		this.scoreboard = new ScoreboardParser(patterns);
 		this.tabList = new TabListParser(patterns);
+		this.pets = new PetParser(patterns);
 		this.listener = listener;
 		this.patterns = patterns;
 	}
@@ -63,6 +70,8 @@ public final class ShaftTracker {
 	}
 
 	public void onChat(long now, String legacy, List<String> hovers) {
+		Pet chatPet = pets.chat(legacy);
+		if (chatPet != null) setPet(chatPet);
 		ShaftEvent event = chat.parse(legacy, hovers);
 		if (event == null) return;
 		if (shaft != null) shaft.apply(event, now);
@@ -84,7 +93,7 @@ public final class ShaftTracker {
 	// own hits only (AttackBlockCallback, rec block_hit)
 	public void onBlockHit(long now) {
 		hitsKnown = true;
-		if (shaft != null) shaft.mined(now);
+		if (shaft != null) shaft.mined(now, pet);
 	}
 
 	// BlockWatch block ids. gone = spread
@@ -119,6 +128,12 @@ public final class ShaftTracker {
 		// empty while loading, says nothing. first, tab listeners read it
 		if (!lines.isEmpty()) inMiningArea = tabList.inMiningArea(lines);
 		if (tabList.inMineshaft(lines)) candidate(now).confirmed = true;
+		String line = pets.tabLine(lines);
+		if (line != null && !line.equals(petLine)) {
+			petLine = line;
+			Pet shown = pets.tab(line);
+			if (shown != null) setPet(shown);
+		}
 		// widget missing first few secs, empty = not shown
 		List<Corpse> newCorpses = tabList.corpses(lines);
 		if (!newCorpses.isEmpty() && !newCorpses.equals(corpses)) {
@@ -126,6 +141,27 @@ public final class ShaftTracker {
 			if (shaft != null) shaft.setCorpses(newCorpses);
 			listener.accept(new CorpsesChanged(newCorpses));
 		}
+	}
+
+	// null = unknown
+	public Pet pet() {
+		return pet;
+	}
+
+	public String petLine() {
+		return petLine;
+	}
+
+	// replay: what live knew when the log started, no event
+	public void knowPet(Pet known, String line) {
+		pet = known;
+		petLine = line;
+	}
+
+	private void setPet(Pet next) {
+		if (next.equals(pet)) return;
+		pet = next;
+		listener.accept(new PetOut(next));
 	}
 
 	private Shaft candidate(long now) {

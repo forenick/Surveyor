@@ -4,7 +4,7 @@ Surveyor is licensed under the GNU Lesser General Public License v3.0 only (`LIC
 
 ## NotEnoughUpdates-REPO
 
-`src/main/resources/skysurveyor/skyblock_items.txt` (item names, SkyBlock IDs and Hypixel model names), `skyblock_heads.txt` (head textures) and `skill_levels.txt` (XP per skill level up to 60, from `constants/leveling.json`), and the pet stats, reforge stats and Power recipes in `data/upgrades-2.json`, are made from [NotEnoughUpdates-REPO](https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO), licensed under the MIT License:
+`src/main/resources/skysurveyor/skyblock_items.txt` (item names, SkyBlock IDs and Hypixel model names), `skyblock_heads.txt` (head textures) and `skill_levels.txt` (XP per skill level up to 60, from `constants/leveling.json`), and the pet stats, reforge stats, gem stats and Power recipes in `data/upgrades-3.json` and `upgrades-2.json`, are made from [NotEnoughUpdates-REPO](https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO), licensed under the MIT License:
 
 ```
 MIT License
@@ -36,7 +36,7 @@ The Minecraft 26.3 build of Surveyor includes owo-lib by Wisp Forest ([wisp-fore
 
 ## Kokito's upgrade data
 
-`data/upgrades-2.json` and the older `upgrades-1.json` (the upgrades on the Progression tab: their stats per tier, where they count, how to buy or forge them and how to spot them on an item) is built from the upgrade data of Kokito's SkyBlock progression bot, used with permission. Surveyor fixes some of it and values the upgrades with its own model.
+`data/upgrades-3.json` and the older `upgrades-2.json` and `upgrades-1.json` (the upgrades on the Progression tab: their stats per tier, where they count, how to buy or forge them and how to spot them on an item) is built from the upgrade data of Kokito's SkyBlock progression bot, used with permission. Surveyor fixes some of it and values the upgrades with its own model.
 
 ## SkyHanni
 
