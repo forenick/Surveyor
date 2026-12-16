@@ -49,7 +49,7 @@ public enum NumberId {
 			"What an Umber or Tungsten corpse's loot is worth on average, Pristine not counted. Change it in Settings, Journal"),
 	EXTRA_ROLL("extra_roll", "Extra loot roll", Segment.SHAFTS, Kind.PERCENT, Sample.EVERY_SHAFT, Place.PAGE,
 			"Share of your corpses with a +1 bonus drop: Gifts from the Departed and corpse milestones"),
-	// share pts, 1.16 x frozen perfection (golem-pristine-design)
+	// frozen perfection, lvl 100 golem = 1 (golem-pristine-design)
 	PRISTINE_PER_CORPSE("pristine_per_corpse", "Pristine per corpse", Segment.SHAFTS, Kind.POINTS, Sample.MINED, Place.PAGE,
 			"Pristine a looted corpse adds, from your Glacite Golem while you mine"),
 	// in settings since 0.28.0-alpha.41, the key stays
@@ -92,7 +92,7 @@ public enum NumberId {
 		ROUGH,
 		// x a measured number, 0.875
 		FACTOR,
-		// pristine pts, 1.16
+		// pristine pts, 0.99
 		POINTS,
 		// a perk lvl, whole
 		LEVEL
@@ -219,7 +219,7 @@ public enum NumberId {
 			case TICKS -> "a tick count from 1 to 200";
 			case ROUGH -> "a whole number up to 1000, like 109";
 			case FACTOR -> "a factor from 0.05 to 10, like 0.875";
-			case POINTS -> "0 to 5, like 1.16";
+			case POINTS -> "0 to 5, like 0.99";
 			case LEVEL -> "a level from 0 to " + Math.round(levels());
 		};
 	}
@@ -271,7 +271,7 @@ public enum NumberId {
 			case ROUGH -> value <= 1000;
 			// display choice
 			case FACTOR -> value >= 0.05 && value <= 10;
-			// display choice, lvl 100 golem is 1.16
+			// display choice, lvl 100 golem is 1
 			case POINTS -> value <= 5;
 			case LEVEL -> value == Math.rint(value) && value <= levels();
 		};

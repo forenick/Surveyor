@@ -19,7 +19,6 @@
 - Pristine per corpse, from your own Glacite Golem.
 
 ### Changes
-- Each looted corpse counts for 1.16 Pristine with a Legendary level 100 Golem, was 1.
 - The pickaxe ability timer counts down without the Pickaxe Ability widget, from the second use.
 
 ### Fixes
