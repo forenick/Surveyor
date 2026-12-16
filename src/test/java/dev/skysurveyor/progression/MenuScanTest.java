@@ -427,6 +427,44 @@ class MenuScanTest {
 		assertFalse(MenuList.synced(rows, rest.subList(1, 5)::contains));
 	}
 
+	private static final List<String> CLOSE = List.of("§cClose");
+
+	// closed b4 its items came in: gear read nothing, so not done
+	@Test
+	void guideTitleAloneIsNotPassed() {
+		MenuGuide guide = new MenuGuide(PATTERNS);
+		guide.start(Menu.PETS, NOW);
+		guide.tick("§rPets", true, NOW + 300);
+		assertFalse(guide.passed(Menu.PETS, NOW + 60_000));
+		guide.tick("§rPets", CLOSE, true, NOW + 400);
+		assertTrue(guide.passed(Menu.PETS, NOW + 500));
+		// page 2 turned b4 it was in
+		guide.start(Menu.ATTRIBUTES, NOW);
+		guide.tick("§r(1/2) Attribute Menu", CLOSE, true, NOW + 300);
+		guide.tick("§r(2/2) Attribute Menu", true, NOW + 400);
+		assertFalse(guide.passed(Menu.ATTRIBUTES, NOW + 60_000));
+	}
+
+	// a tree or leveling menu w/o the button on: cant be finished, doesnt lock the tab
+	@Test
+	void guideDeadEndPasses() {
+		MenuGuide guide = new MenuGuide(PATTERNS);
+		for (Menu m : List.of(Menu.HOTM, Menu.LEVELS)) {
+			String title = "§r" + m.label;
+			guide.start(m, NOW);
+			guide.tick(title, CLOSE, true, NOW + 300);
+			guide.tick(title, CLOSE, true, NOW + 300 + MenuGuide.DEAD_END_MILLIS - 1);
+			assertFalse(guide.passed(m, NOW + 60_000), m.label);
+			guide.tick(title, CLOSE, true, NOW + 300 + MenuGuide.DEAD_END_MILLIS);
+			assertTrue(guide.passed(m, NOW + 60_000), m.label);
+		}
+		// the arrow is there: still to do
+		MenuGuide up = new MenuGuide(PATTERNS);
+		up.start(Menu.HOTM, NOW);
+		for (int t = 0; t < 10; t++) up.tick("§rHeart of the Mountain", List.of("§cClose", "§aScroll Up"), true, NOW + t * 1000);
+		assertFalse(up.passed(Menu.HOTM, NOW + 60_000));
+	}
+
 	@Test
 	void guidePassed() {
 		MenuGuide guide = new MenuGuide(PATTERNS);
@@ -438,7 +476,7 @@ class MenuScanTest {
 		guide.tick(null, false, NOW + 2000);
 		assertFalse(guide.passed(Menu.PETS, NOW + 60_000));
 		guide.start(Menu.PETS, NOW + 60_000);
-		for (int page = 1; page <= 3; page++) guide.tick("§r(" + page + "/3) Pets", true, NOW + 60_000 + page * 100);
+		for (int page = 1; page <= 3; page++) guide.tick("§r(" + page + "/3) Pets", CLOSE, true, NOW + 60_000 + page * 100);
 		assertTrue(guide.passed(Menu.PETS, NOW + 61_000));
 		// never came up, another one clicked meanwhile
 		guide.start(Menu.LOADOUTS, NOW + 70_000);

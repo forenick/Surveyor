@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.90
+- The menu buttons on Progression show without Bazaar prices.
+- Fixed a menu you can't open or finish keeping the Progression list away.
+
 ### 0.30.0-alpha.88
 - Fixed Sapphire and Amber shafts showing too low in the calculator once you broke more blocks there than the simulated route has.
 

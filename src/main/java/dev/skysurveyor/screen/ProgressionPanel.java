@@ -268,6 +268,20 @@ final class ProgressionPanel {
 		GuideProgress progress = Surveyor.GUIDE.cachedProgress();
 		// on starting values, said like the calculator tab
 		if (progress.shows()) column.child(GuidePanel.progressRow(progress, inner));
+		// the first time every menu has to be read, else the list is full of not seen. needs no prices
+		Gear gear = Surveyor.PROGRESSION.gear();
+		long now = System.currentTimeMillis();
+		// null = gear not loaded yet
+		List<MenuList.Row> menuRows = gear == null ? null : menuRows(gear, now);
+		if (menuRows != null && !gear.synced() && MenuList.synced(menuRows, MenuGuideOverlay::passed)) Surveyor.PROGRESSION.synced();
+		first = menuRows != null && !gear.synced();
+		passedShown = passed();
+		if (first || noMenuRead(menuRows)) {
+			overlay = false;
+			column.child(firstRead(menuRows, now, inner, font));
+			content.child(column);
+			return;
+		}
 		ProgressionRows.State state = rows.state();
 		if (state != ProgressionRows.State.READY) {
 			String text = switch (state) {
@@ -284,21 +298,12 @@ final class ProgressionPanel {
 		// stat chips only on the upgrades
 		Chip on = v == View.UPGRADES ? chip(result) : null;
 		List<Row> main = result.prices() ? result.list() : result.noPrice();
-		// the first time every menu has to be read, else the list is full of not seen
-		Gear gear = Surveyor.PROGRESSION.gear();
-		long now = System.currentTimeMillis();
-		// null = gear not loaded yet
-		List<MenuList.Row> menuRows = gear == null ? null : menuRows(gear, now);
-		if (menuRows != null && !gear.synced() && MenuList.synced(menuRows, MenuGuideOverlay::passed)) Surveyor.PROGRESSION.synced();
-		first = menuRows != null && !gear.synced();
-		passedShown = passed();
-		boolean unread = first || noMenuRead(menuRows);
-		boolean side = !unread && width >= SIDE_FROM;
+		boolean side = width >= SIDE_FROM;
 		int sideWidth = side ? Math.clamp(width * 28L / 100, SIDE_MIN, SIDE_MAX) : Math.min(SIDE_MAX, inner - 30);
 		if (side) overlay = false;
 		// picked: what the panel shows. wide = the top row by default
 		boolean plan = v == View.UPGRADES && on == null && !all && !result.plan().isEmpty();
-		Picked pick = unread ? null : pick(result, v, on, main, side, plan);
+		Picked pick = pick(result, v, on, main, side, plan);
 		FlowLayout body = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.expand());
 		body.gap(GAP);
 		int listWidth = side ? inner - sideWidth - GAP : inner;
@@ -306,15 +311,11 @@ final class ProgressionPanel {
 		// the strips sit over the list only, the panel keeps its height
 		FlowLayout left = UIContainers.verticalFlow(Sizing.fixed(listWidth), Sizing.fill(100));
 		left.gap(GAP);
-		if (unread) {
-			left.child(firstRead(menuRows, now, listWidth, font));
-		} else {
-			if (menuRows != null) left.child(menus(menuRows, now, listWidth, font));
-			if (goal != null) left.child(strip(goal, result, listWidth, font));
-			FlowLayout list = list(result, v, on, main, listWidth, pick, font, goal == null ? null : goal.id(), plan);
-			list.verticalSizing(Sizing.expand());
-			left.child(list);
-		}
+		if (menuRows != null) left.child(menus(menuRows, now, listWidth, font));
+		if (goal != null) left.child(strip(goal, result, listWidth, font));
+		FlowLayout list = list(result, v, on, main, listWidth, pick, font, goal == null ? null : goal.id(), plan);
+		list.verticalSizing(Sizing.expand());
+		left.child(list);
 		body.child(left);
 		if (side && pick != null) {
 			body.child(sidePanel(pick, result, menuRows, now, Sizing.fixed(sideWidth), font, false));

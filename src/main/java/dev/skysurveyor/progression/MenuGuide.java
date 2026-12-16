@@ -20,6 +20,8 @@ public final class MenuGuide {
 	static final long CLOSED_MILLIS = 250;
 	// not up by then = u cant open it (not unlocked yet). display choice
 	static final long NO_SHOW_MILLIS = 5000;
+	// no button on to the rest this long = there is none. hotms arrow is gone for a moment mid scroll. display choice
+	static final long DEAD_END_MILLIS = 2000;
 
 	public enum Step {
 		NONE,
@@ -41,7 +43,11 @@ public final class MenuGuide {
 	private boolean seen;
 	private long goneSince = -1;
 	private int of;
+	private int current;
 	private final Set<Integer> pages = new TreeSet<>();
+	// pages w/ their items in, pages counts the title alone
+	private final Set<Integer> loaded = new TreeSet<>();
+	private long deadSince = -1;
 	// this game only: every page was on screen, and clicked but not up yet w/ when
 	private final Set<Menu> whole = EnumSet.noneOf(Menu.class);
 	private final Map<Menu, Long> waiting = new EnumMap<>(Menu.class);
@@ -57,6 +63,8 @@ public final class MenuGuide {
 		goneSince = -1;
 		of = 0;
 		pages.clear();
+		loaded.clear();
+		deadSince = -1;
 		waiting.put(m, now);
 	}
 
@@ -81,7 +89,7 @@ public final class MenuGuide {
 			seen = true;
 			goneSince = -1;
 			waiting.remove(menu);
-			if (of > 0 && pages.size() >= of) whole.add(menu);
+			if (whole(container, names, now)) whole.add(menu);
 			return Step.NONE;
 		}
 		if (!seen) {
@@ -97,6 +105,27 @@ public final class MenuGuide {
 		if (now - goneSince < CLOSED_MILLIS) return Step.NONE;
 		menu = null;
 		return Step.BACK;
+	}
+
+	// every page was in, or no way on to the ones left
+	private boolean whole(String container, List<String> names, long now) {
+		if (names.stream().noneMatch(n -> is("gear.close", n))) {
+			deadSince = -1;
+			return false;
+		}
+		if (scrolls() || menu == Menu.LEVELS) {
+			// these only count w/ their items in
+			loaded.addAll(pages);
+		} else {
+			loaded.add(current);
+		}
+		if (loaded.size() >= of) return true;
+		if (!scrolls() && menu != Menu.LEVELS || names.stream().anyMatch(n -> outline(container, n))) {
+			deadSince = -1;
+			return false;
+		}
+		if (deadSince < 0) deadSince = now;
+		return now - deadSince >= DEAD_END_MILLIS;
 	}
 
 	// the open containers title. true = the guided menu, its page counted
@@ -123,11 +152,16 @@ public final class MenuGuide {
 			int page = one ? 1 : Integer.parseInt(m.group("page"));
 			int all = one ? 1 : Integer.parseInt(m.group("of"));
 			// the bag grew or shrank, start over
-			if (all != of) pages.clear();
+			if (all != of) {
+				pages.clear();
+				loaded.clear();
+			}
 			of = all;
+			current = page;
 			pages.add(page);
 		} else {
 			of = 1;
+			current = 1;
 			pages.add(1);
 		}
 		return true;
