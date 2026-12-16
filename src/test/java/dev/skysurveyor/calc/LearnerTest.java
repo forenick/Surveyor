@@ -340,7 +340,8 @@ class LearnerTest {
 		early.add(leftEarly(14_000_000L, 1_350, -60, "BYE"));
 		routes = learn(List.of(new SessionSummary(1, early)), Map.of("route_CITR_1", 0.0, "route_ONYX_1", -5.0));
 		assertEquals(Source.TRACKED, routes.layouts().get("JASP_1").route().source());
-		assertEquals(1_300, routes.layouts().get("JASP_1").route().value());
+		// middle 1,300, but he broke 1,450 b4 the cold got him
+		assertEquals(1_450, routes.layouts().get("JASP_1").route().value());
 		// typed 0 = no limit, a bad one skipped
 		assertEquals(Source.SET, routes.layouts().get("CITR_1").route().source());
 		assertEquals(0, routes.layouts().get("CITR_1").route().value());
@@ -357,6 +358,19 @@ class LearnerTest {
 		ownRoute = learn(List.of(new SessionSummary(1, crystals)), Map.of());
 		assertEquals(Source.TRACKED, ownRoute.layouts().get("OPAL_C").route().source());
 		assertEquals(1_107, ownRoute.layouts().get("OPAL_C").route().value());
+		// his own on 12-16: 2 of 3 left at 89 cold, then 1,201 blocks on the same map
+		List<JournalEntry> toTheCold = List.of(crystals.get(0), crystals.get(1),
+				EntryBuilder.from(leftEarly(2_000_000L, 1_032, -89, "BYE")).shaftId("JASP_C").build(),
+				EntryBuilder.from(leftEarly(3_000_000L, 1_087, -99, "DEATH")).shaftId("JASP_C").build(),
+				EntryBuilder.from(leftEarly(4_000_000L, 1_201, 0, "DEATH")).shaftId("JASP_C").build());
+		assertEquals(1_032, learn(List.of(new SessionSummary(1, toTheCold.subList(0, 3))), Map.of()).layouts().get("ONYX_C").route().value());
+		assertEquals(1_201, learn(List.of(new SessionSummary(1, toTheCold)), Map.of()).layouts().get("ONYX_C").route().value());
+		// typed: undo gives the same
+		YourNumbers.Num typedRoute = learn(List.of(new SessionSummary(1, toTheCold)), Map.of("route_CRYS", 900.0)).layouts().get("ONYX_C").route();
+		assertEquals(900, typedRoute.value());
+		assertEquals(1_201, typedRoute.tracked());
+		// not another layouts
+		assertEquals(1645, learn(List.of(new SessionSummary(1, toTheCold)), Map.of()).layouts().get("JASP_1").route().value());
 		assertEquals("route_CRYS", Layouts.routeKey(DATA.layout("OPAL_C")));
 		assertEquals(true, Layouts.isRouteKey("route_CRYS"));
 		assertEquals(false, Layouts.isRouteKey("route_cole"));

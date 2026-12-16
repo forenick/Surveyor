@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.80
+- Fixed crystal shafts showing too low in the calculator after you left a few just before the cold.
+- Fixed the key corpse line counting Pristine on a shaft you skip.
+
 ### 0.30.0-alpha.78
 - Progression shows the HOTM level an upgrade needs, in red when yours is too low.
 

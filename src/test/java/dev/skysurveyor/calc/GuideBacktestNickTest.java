@@ -31,7 +31,6 @@ import dev.skysurveyor.journal.JsonLinesFile;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.StatsRange;
 import dev.skysurveyor.mining.Efficiency;
-import dev.skysurveyor.money.ItemIds;
 import dev.skysurveyor.money.MiningValue;
 import dev.skysurveyor.money.PriceRules;
 import dev.skysurveyor.money.ShaftValue;
@@ -63,16 +62,16 @@ class GuideBacktestNickTest {
 		files = NickFiles.load();
 		if (files == null) return false;
 		breaks = new JsonLinesFile<>(NickFiles.FOLDER.resolve("breaks.jsonl"), BreakEntry.class, e -> e.to() > e.from(), Runnable::run).load().join();
-		rules = new PriceRules(files.prices()::get, MONEY, ItemIds.bundled(Map.of()), TextPatterns.defaults());
+		rules = new PriceRules(files.prices()::get, MONEY, files.ids(), TextPatterns.defaults());
 		return true;
 	}
 
 	private ShaftValue value(JournalEntry entry) {
-		return values.computeIfAbsent(entry, e -> ShaftValue.of(e, files.prices()::get, MONEY, ItemIds.bundled(Map.of()), TextPatterns.defaults()));
+		return values.computeIfAbsent(entry, e -> ShaftValue.of(e, files.prices()::get, MONEY, files.ids(), TextPatterns.defaults()));
 	}
 
 	private Double outside(MiningEntry entry) {
-		return MiningValue.coins(entry, files.prices()::get, MONEY, ItemIds.bundled(Map.of()), TextPatterns.defaults());
+		return MiningValue.coins(entry, files.prices()::get, MONEY, files.ids(), TextPatterns.defaults());
 	}
 
 	private Map<String, Double> typed() throws IOException {

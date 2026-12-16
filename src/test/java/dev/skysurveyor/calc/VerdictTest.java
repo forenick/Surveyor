@@ -71,6 +71,27 @@ class VerdictTest {
 		assertEquals(true, withFire > 1);
 	}
 
+	// astra review 12-16: skip title + a key gain that only counts if u mine
+	@Test
+	void aSkipHasNoPristineInItsKey() {
+		ShaftModel.Guide keyed = ShaftModel.run(NICK, ShaftModelTest.PRICES, 2_810_000.0, java.util.Map.of("Tungsten", 3_213_703.1),
+				GameData.defaults());
+		double loot = 2_989_000 - 3_213_703.1;
+		List<Corpse> skip = corpses("Umber", "Tungsten");
+		assertEquals(Verdict.State.SKIP, Verdict.of(keyed, NICK, id("PERI"), skip).state());
+		// still looking for it after the usual 72 s setup: no flip
+		for (long inside : new long[] {10_000, 100_000}) {
+			assertEquals(loot, Verdict.keyNow(keyed, NICK, id("PERI"), skip, "Tungsten", inside, 0, false), 0.5);
+		}
+		// mines it anyway
+		double left = Verdict.left(keyed, NICK, id("PERI"), 100_000, 0);
+		assertEquals(loot + 681_990.0 * left, Verdict.keyNow(keyed, NICK, id("PERI"), skip, "Tungsten", 100_000, 0, true), 0.5);
+		assertEquals(true, Verdict.keyNow(keyed, NICK, id("PERI"), skip, "Tungsten", 10_000, 1, false) > 0, "campfire down");
+		// not a skip: as before
+		assertEquals(loot + 681_990.0, Verdict.keyNow(keyed, NICK, id("PERI"), corpses("Lapis", "Lapis", "Tungsten"), "Tungsten", 10_000, 0, false), 0.5);
+		assertNull(Verdict.keyNow(keyed, NICK, id("PERI"), skip, "Umber", 10_000, 0, false), "no key price");
+	}
+
 	// review 1.3
 	@Test
 	void noCampfirePriceIsNoCampfireGain() {

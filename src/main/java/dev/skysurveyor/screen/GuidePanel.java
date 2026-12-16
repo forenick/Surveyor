@@ -1143,7 +1143,8 @@ final class GuidePanel {
 			}
 			case TRACKED -> {
 				lines.add(sourced(Source.TRACKED, value + " §8" + basis(num, false)));
-				lines.add("§8The newest " + Layouts.LAST_SHAFTS + " you left early here, whatever the range");
+				lines.add("§8The newest " + Layouts.LAST_SHAFTS + " you left early here, whatever the range,");
+				lines.add("§8or more if you broke more before the cold");
 			}
 			case START -> {
 				lines.add(sourced(Source.START, value));
