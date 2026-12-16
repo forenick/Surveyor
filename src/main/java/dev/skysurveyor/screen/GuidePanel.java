@@ -1557,6 +1557,7 @@ final class GuidePanel {
 		if (id.sample() == NumberId.Sample.TYPED_ONLY) return "Not tracked, type your own";
 		return switch (id) {
 			case FREEZE -> "Tracked once you freeze or leave a shaft at " + FreezeClock.MIN_EXIT_COLD + "❄ or more";
+			case PRISTINE_PER_CORPSE -> "Tracked once you mine with the Pet widget in /tab";
 			default -> "Tracked once you have enough shafts";
 		};
 	}

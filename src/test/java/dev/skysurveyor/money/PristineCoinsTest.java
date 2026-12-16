@@ -40,7 +40,7 @@ class PristineCoinsTest {
 		// saved prices only, so no fetch moves it
 		Valuation valuer = new Valuation(id -> null, MoneySettings.DEFAULTS, ItemIds.bundled(Map.of()));
 		SessionMoney money = new SessionMoney(valuer, Excluded.NONE);
-		PristineCoins pristine = money.pristine(mined, 1);
+		PristineCoins pristine = money.pristine(mined, e -> 1);
 
 		assertEquals(mined.size(), pristine.shafts());
 		double types = pristine.types().values().stream().mapToDouble(PristineCoins.Type::coins).sum();
@@ -52,11 +52,14 @@ class PristineCoinsTest {
 
 		// one shaft out = its share gone
 		JournalEntry first = mined.stream().filter(e -> CorpseCounts.looted(CorpseCounts.of(e)) > 0).findFirst().orElseThrow();
-		PristineCoins without = new SessionMoney(valuer, Excluded.of(Set.of(first.enteredAt()))).pristine(mined, 1);
+		PristineCoins without = new SessionMoney(valuer, Excluded.of(Set.of(first.enteredAt()))).pristine(mined, e -> 1);
 		double itsOwn = PristineCoins.perCorpse(valuer.value(first).total(Part.MINED), first.flawedShare(), 1)
 				* CorpseCounts.looted(CorpseCounts.of(first));
 		assertEquals(mined.size() - 1, without.shafts());
 		assertEquals(pristine.coins() - itsOwn, without.coins(), 1e-3);
+		// golem out half that shaft = half its share (golem-pristine slice 3)
+		PristineCoins half = money.pristine(mined, e -> e == first ? 0.5 : 1);
+		assertEquals(pristine.coins() - itsOwn / 2, half.coins(), 1e-3);
 		System.out.printf("pristine %s: %d shafts, %d corpses, %.0f of %.0f mined gems (%.1f%%) %s%n", dir.getFileName(), pristine.shafts(),
 				corpses, pristine.coins(), gems, 100 * pristine.coins() / gems, pristine.types());
 	}

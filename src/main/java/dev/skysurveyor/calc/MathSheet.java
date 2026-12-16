@@ -278,7 +278,7 @@ public final class MathSheet {
 		double efficiency = layout == null ? n.get(NumberId.EFFICIENCY) : n.layouts().get(layout.id()).efficiency().value();
 		double own = efficiency * perfect0;
 		double bps = own * (1 + n.get(NumberId.SPREAD));
-		double flawed = n.get(NumberId.FLAWED) + data.value("per_corpse") / 100 * k;
+		double flawed = n.get(NumberId.FLAWED) + n.get(NumberId.PRISTINE_PER_CORPSE) / 100 * k;
 		double campfire = n.get(NumberId.CAMPFIRE);
 		if (Double.isFinite(shaft.route())) campfire = Math.max(0, Math.min(campfire, shaft.route() - fullMining));
 		return new Ctx(row, lr, layout, name, k, shaft, layouts, weight(layout, layouts), setup, fullMining, mining, efficiency, perfect0, own,
@@ -520,10 +520,10 @@ public final class MathSheet {
 			lines.add(Sum.of(Part.of("Gems per block"), from.displayName() + " × fortune",
 					List.of(numPart(donorNum, whole(donor), MathSheet::whole, "Gems per block, " + from.displayName(), ""), Part.of(" × " + plainNumber(ratio))), gpbPart, c.gpb(), x -> x[0] * x[1], donor, ratio));
 		}
-		double perCorpse = data.value("per_corpse");
-		lines.add(Sum.of(Part.of("Pristine"), "Pristine + " + plainNumber(perCorpse) + "% per looted corpse",
+		double perCorpse = n.get(NumberId.PRISTINE_PER_CORPSE);
+		lines.add(Sum.of(Part.of("Pristine"), "Pristine + Pristine per corpse × looted corpses",
 				List.of(num(NumberId.FLAWED, Format.percent(n.get(NumberId.FLAWED))), Part.of(" + "),
-						game(plainNumber(perCorpse) + "%", "Per corpse", "Frozen Perfection, measured, research 10"), Part.of(" × " + c.k())),
+						num(NumberId.PRISTINE_PER_CORPSE, NumberId.PRISTINE_PER_CORPSE.format(perCorpse) + "%"), Part.of(" × " + c.k())),
 				Part.of(Format.percent(c.flawed())), c.flawed(), x -> x[0] + x[1] / 100 * x[2], n.get(NumberId.FLAWED), perCorpse, c.k()));
 		double perTier = GemYield.RECIPE;
 		long fineDrops = Math.round(perTier * perTier);
@@ -719,7 +719,7 @@ public final class MathSheet {
 		List<Line> lines = new ArrayList<>();
 		ShaftModel.Shaft s = c.shaft();
 		double perTier = GemYield.RECIPE;
-		double perCorpse = data.value("per_corpse");
+		double perCorpse = n.get(NumberId.PRISTINE_PER_CORPSE);
 		double perFine = c.row().perFine();
 		lines.add(Sum.of(Part.of("Pristine"),
 				"Blocks × Gems per block × " + Math.round(perTier - 1) + " × " + plainNumber(perCorpse) + "% ÷ " + Math.round(perTier * perTier) + " × Price",
@@ -964,7 +964,7 @@ public final class MathSheet {
 		yourLine(lines, NumberId.BOOST_TICKS, "middle on Jasper and BP9 gems since the newest patch", mined);
 		yourLine(lines, NumberId.SPREAD, "spread blocks ÷ own blocks, middle", mined);
 		yourLine(lines, NumberId.GEMS_PER_BLOCK, "Fine × " + tier * tier + " ÷ (blocks × (1 + " + (tier - 1) + " × Pristine)), middle" + state, mined);
-		yourLine(lines, NumberId.FLAWED, "Flawed ÷ (Rough + Flawed) − " + plainNumber(data.value("per_corpse")) + "% per looted corpse, middle", mined);
+		yourLine(lines, NumberId.FLAWED, "Flawed ÷ (Rough + Flawed) − each shaft's Pristine per corpse × looted, middle", mined);
 		// only move Other drops worked out from another fiesta state
 		yourLine(lines, NumberId.REFINED_MIND, "+" + plainNumber(data.value("refined_mind_glossy") * 100) + "% Glossy chance per level", "Settings, Journal");
 		yourLine(lines, NumberId.GLOSSY_FORTUNE, "+" + plainNumber(data.value("glossy_fortune_glossy") * 100) + "% Glossy chance per level, × "
@@ -977,6 +977,7 @@ public final class MathSheet {
 		mixLine(lines, NumberId.EXTRA_CORPSE, "shafts with an extra corpse", every, "the starting value");
 		mixLine(lines, NumberId.LAPIS_SHARE, "Lapis ÷ corpses, Vanguard out", every, "the starting value");
 		yourLine(lines, NumberId.EXTRA_ROLL, "corpses with a bonus drop, from " + Learner.MIN_LOOTS, every);
+		yourLine(lines, NumberId.PRISTINE_PER_CORPSE, plainNumber(data.value("share_per_pristine")) + " × Frozen Perfection over your block hits, average", mined);
 		yourLine(lines, NumberId.KEY_LOOT, "wiki loot table at your prices, or your average from " + Learner.MIN_KEY_CORPSES, "Settings, Journal");
 		yourLine(lines, NumberId.CLOSE_CALL, "a gain from 0 up to this shows yellow", "");
 		yourLine(lines, NumberId.KEY_CLOSE_CALL, "the same for key corpses", "");

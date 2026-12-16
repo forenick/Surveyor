@@ -109,9 +109,9 @@ class PowderListTest {
 		assertTrue(r.valued().gain() > 0);
 		assertFalse(r.empty());
 		// pinned 12-12, research/19 player
-		assertEquals(90_584, r.valued().gain(), 1);
-		assertEquals(536_978, r.perMillion(), 1);
-		assertEquals(805_951, r.toMax(), 1);
+		assertEquals(91_583, r.valued().gain(), 1);
+		assertEquals(542898, r.perMillion(), 1);
+		assertEquals(814846, r.toMax(), 1);
 		assertEquals(2_039_597, r.toMaxCost());
 	}
 

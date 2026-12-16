@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 class SkillXpTest {
 	private static final TextPatterns PATTERNS = TextPatterns.defaults();
 	// real bars, logs 2026-12-10_16-12-07 + 19-04-13
+	private static final long AT_60 = 111_672_425L;
 	private static final String MANA = "§r§c3,822/3,822     §3+13.3 Mining (509,687,060/0)     §b763/941 §3400     §4121/133     ";
 	private static final String FUEL = "§r§c3,475/3,475     §250,174/100k Drill Fuel     §3+2.8 Mining (509,687,105/0)";
 	private static final String LAST = "§r§63,850/3,475     §242,433/100k Drill Fuel     §3+181.5 Mining (511,049,001/0)";
@@ -22,11 +23,30 @@ class SkillXpTest {
 
 	@Test
 	void maxedBarsGiveTheTotal() {
-		assertEquals(new SkillXp.Reading(13.3, 509_687_060L, null, null, null), SkillXp.parse(PATTERNS, MANA));
-		assertEquals(new SkillXp.Reading(2.8, 509_687_105L, null, null, null), SkillXp.parse(PATTERNS, FUEL));
-		assertEquals(511_049_001L, SkillXp.parse(PATTERNS, LAST).total());
+		assertEquals(new SkillXp.Reading(13.3, AT_60 + 509_687_060L, null, null, null), SkillXp.parse(PATTERNS, MANA));
+		assertEquals(new SkillXp.Reading(2.8, AT_60 + 509_687_105L, null, null, null), SkillXp.parse(PATTERNS, FUEL));
+		assertEquals(AT_60 + 511_049_001L, SkillXp.parse(PATTERNS, LAST).total());
 		assertNull(SkillXp.parse(PATTERNS, NO_XP));
 		assertNull(SkillXp.parse(PATTERNS, COMBAT), "other skills not tracked");
+	}
+
+	// log 2026-11-27_16-57-59: the bar, then the skills menu w/ 608,223,940.4
+	@Test
+	void maxedBarStartsAtSixty() {
+		SkillXp xp = new SkillXp(PATTERNS);
+		xp.onActionBar("§3+158.8 Mining (496,551,515/0)");
+		assertEquals(608_223_940L, xp.total());
+		assertEquals(86, xp.level().level());
+	}
+
+	// made up bars, the last one under 60 and the first maxed one
+	@Test
+	void sixtyKeepsCounting() {
+		SkillXp xp = new SkillXp(PATTERNS);
+		xp.onActionBar("§3+100 Mining (6,999,900/7,000,000)");
+		SkillXp.Gain gain = xp.onActionBar("§3+150 Mining (50/0)");
+		assertEquals(150, gain.xp());
+		assertEquals(60, gain.levelUp());
 	}
 
 	// made up: not maxed + % mining bars arent in any log yet
@@ -48,8 +68,8 @@ class SkillXpTest {
 		assertEquals(45, xp.onActionBar(FUEL).xp());
 		assertEquals(0, xp.onActionBar(FUEL).xp(), "same bar again");
 		assertEquals(0, xp.onActionBar(NO_XP).xp());
-		assertEquals(509_687_105L, xp.total());
-		assertEquals(83, xp.level().level());
+		assertEquals(AT_60 + 509_687_105L, xp.total());
+		assertEquals(86, xp.level().level());
 	}
 
 	// 3 bars in a row from log 2026-12-10_19-04-13, +181.5 each
@@ -194,7 +214,8 @@ class SkillXpTest {
 		assertEquals(List.of(84), levels);
 	}
 
+	// total = level 1 to 60 included
 	private static String bar(long total) {
-		return "§r§63,850/3,475     §3+181.5 Mining (" + String.format("%,d", total) + "/0)";
+		return "§r§63,850/3,475     §3+181.5 Mining (" + String.format("%,d", total - AT_60) + "/0)";
 	}
 }

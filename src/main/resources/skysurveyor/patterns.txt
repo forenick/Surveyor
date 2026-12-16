@@ -52,6 +52,13 @@ tab.mayor              ^ Mayor: (?<name>.+)$
 tab.minister           ^ Minister: (?<name>.+)$
 # widgets copied as is into a report's Gear, f.e. "Pet:" + " [Lvl 92] Tarantula" (rec 12-04)
 tab.gear_widget        ^(?<name>Pet|Stats):$
+# pet out, the line under "Pet:". rarity = the names colour, PetParser reads it from the legacy line
+# " [Lvl 100] Glacite Golem" (all logs 11-21 to 12-14). skin star " ✦" from the pets menu, never seen in the tab
+pet.tab                ^ \[Lvl (?<level>\d+)\] (?<name>.+?)(?: ✦)?$
+pet.tab_none           ^ No pet selected$
+# "Autopet equipped your [Lvl 100] Glacite Golem! VIEW RULE" (1,700+ in the logs), "You summoned your [Lvl 100] Ghoul!" (7)
+pet.chat               ^Autopet equipped your \[Lvl (?<level>\d+)\] (?<name>.+?)(?: ✦)?! VIEW RULE$
+pet.chat               ^You summoned your \[Lvl (?<level>\d+)\] (?<name>.+?)(?: ✦)?!$
 # mining fiesta: its candidate, the perk name in hypixels election data (research/11 s14),
 # and the drops only it gives (CW Glossy_Gemstone, Refined_Mineral. sacks hover, recs 2, 5, 6)
 fiesta.candidate       ^Cole$
@@ -90,7 +97,7 @@ tab.ability_none       ^ None selected!$
 scrap                  ^EXCAVATOR! You found a Suspicious Scrap!$
 # action bar, not chat. only the last blocks amount, stays up ~1.5s (recs 11-17, 11-21)
 fossil.essence         (?:^|\s)\+(?<amount>\d+) Fossil Essence(?:\s|$)
-# action bar. maxed = total xp w/ /0 (recs 12-10). not maxed = done/need in the level, hypixels format but unseen for mining,
+# action bar. maxed = xp past level 60 w/ /0 (recs 12-10, skills menu 11-27). not maxed = done/need in the level, hypixels format but unseen for mining,
 # k/M unconfirmed. % = a hypixel setting, real for combat (rec 11-21), unseen for mining. repeats while up, +amount isnt summed
 skill.mining           (?:^|\s)\+(?<plus>[\d,.]+) Mining \((?:(?<done>[\d,.]+[kM]?)/(?<need>[\d,.]+[kM]?)|(?<percent>[\d.]+)%)\)
 # _C shaft crystal, name comes on the next line (rec 1)

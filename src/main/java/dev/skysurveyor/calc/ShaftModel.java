@@ -116,7 +116,7 @@ public final class ShaftModel {
 		double freeze = n.get(NumberId.FREEZE);
 		double campfireSeconds = n.get(NumberId.CAMPFIRE);
 		double perTier = GemYield.RECIPE;
-		double perCorpse = data.value("per_corpse");
+		double perCorpse = n.get(NumberId.PRISTINE_PER_CORPSE);
 		double otherPerSecond = n.get(NumberId.OTHER) / 60;
 		double[] chance = lapisChance(n, data);
 		double band = n.get(NumberId.CLOSE_CALL);

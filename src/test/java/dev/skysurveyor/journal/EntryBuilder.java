@@ -41,6 +41,7 @@ public final class EntryBuilder {
 	private Boolean fiesta;
 	private Long flaskMillis;
 	private String spawnBlock;
+	private Double perfection;
 
 	public static EntryBuilder entry() {
 		return new EntryBuilder();
@@ -54,19 +55,24 @@ public final class EntryBuilder {
 				.pristineProcs(e.pristineProcs()).pristineItems(e.pristineItems()).sacksAdded(e.sacksAdded())
 				.sacksRemoved(e.sacksRemoved()).gems(e.gems()).crystals(e.crystals()).otherDrops(e.otherDrops())
 				.prices(e.prices()).campfireColds(e.campfireColds()).metal(e.metal()).keysSaved(e.keysSaved()).mining(e.mining())
-				.fossil(e.fossil()).fiesta(e.fiesta(), e.flaskMillis()).spawnBlock(e.spawnBlock());
+				.fossil(e.fossil()).fiesta(e.fiesta(), e.flaskMillis()).spawnBlock(e.spawnBlock()).perfection(e.perfection());
 	}
 
 	public JournalEntry build() {
 		return new JournalEntry(version, sessionId, shaftId, enteredAt, durationMillis, exit, exitPowder, searchMillis, corpses,
 				extraCorpses, loots, mayhemBuffs, campfiresAt, coldAtExit, scrapFound, pristineProcs, pristineItems, sacksAdded,
 				sacksRemoved, gems, crystals, otherDrops, prices, campfireColds, metal, keysSaved, mining, fossil, fiesta, flaskMillis,
-				spawnBlock);
+				spawnBlock, perfection);
 	}
 
 	public EntryBuilder fiesta(Boolean on, Long flask) {
 		fiesta = on;
 		flaskMillis = flask;
+		return this;
+	}
+
+	public EntryBuilder perfection(Double value) {
+		perfection = value;
 		return this;
 	}
 

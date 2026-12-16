@@ -678,9 +678,9 @@ public final class HudData {
 		return put(HudValue.MINECRAFT_VERSION, game.minecraftVersion());
 	}
 
-	// nicks 12-10 numbers, rounded
+	// nicks 12-10 numbers
 	private HudData miningXpExample() {
-		SkillLevels.Level level = SkillLevels.of(511_049_001L);
+		SkillLevels.Level level = SkillLevels.of(622_721_426L);
 		put(HudValue.MINING_XP, Range.SESSION, EXAMPLE_XP);
 		put(HudValue.MINING_XP, Range.PER_HOUR, EXAMPLE_XP_PER_HOUR);
 		put(HudValue.MINING_XP, Range.ALL_TIME, 1_404_000L);

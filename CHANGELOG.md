@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.95
+- Pristine per corpse in the Calculator, from your own Glacite Golem.
+- Each looted corpse counts for 1.16 Pristine with a Legendary level 100 Golem, was 1.
+- Fixed the Mining level past 60 showing too low (reported by pyr3__ on Discord).
+
 ### 0.30.0-alpha.94
 - Fixed Progression valuing a Legendary Scatha above an Epic one, both give 100 Gemstone Fortune now (reported by bugz0 on Discord).
 - Fixed a Rare Scatha's Gemstone Fortune not counting.
