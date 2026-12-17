@@ -11,20 +11,16 @@ import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.ShaftEvent.ShaftEntered;
 import dev.skysurveyor.detection.ShaftEvent.ShaftLeft;
 
-// mayhem can come before the scoreboard id
+// mayhem can come before the id
 public final class EntryTitle {
-	// display choices, not game numbers
 	static final long FADE_IN_MILLIS = 250;
 	static final long FADE_OUT_MILLIS = 500;
-	// same lines this long, then the chat line goes out
 	static final long CHAT_SETTLE_MILLIS = 1_000;
 	public static final String CHAT_PREFIX = "§b[Surveyor] ";
 
-	// alpha 0 to 1. title "" = hidden
 	public record Text(String title, List<String> lines, float alpha) {
 	}
 
-	// key = what counts as news: the shafts own values, verdict only there or not, so a price refresh or a hud value isnt
 	public record Look(Text text, List<String> key) {
 	}
 
@@ -37,7 +33,6 @@ public final class EntryTitle {
 	private long chatChangedAt;
 	private List<String> chatKey;
 
-	// default template, no hud values. tests
 	public EntryTitle(ShaftNames names, Predicate<String> hasFossil) {
 		this(names, hasFossil, shaft -> null);
 	}
@@ -51,10 +46,8 @@ public final class EntryTitle {
 		this.look = look;
 	}
 
-	// base = the huds values, the shafts own go on top
 	public static Look look(EntryTemplate template, HudData base, EntryShaft shaft, ShaftNames names) {
 		EntryTemplate.Rendered shown = template.render(base.withShaft(shaft, names));
-		// a verdict showing up is news, its text changing isnt (from PR 3)
 		EntryTemplate.Rendered news = template.render(HudData.of(shaft.withVerdict(shaft.verdict() == null ? null : "v"), names));
 		return new Look(new Text(shown.title() == null ? "" : shown.title(), shown.shown(), 1), news.key());
 	}
@@ -78,7 +71,6 @@ public final class EntryTitle {
 		}
 	}
 
-	// null = nothing to show
 	public Text text(long now, double seconds) {
 		if (shaft == null || shaft.id() == null) return null;
 		Look shown = look.apply(shaft);
@@ -98,7 +90,7 @@ public final class EntryTitle {
 		return new Text(text.title(), text.lines(), Math.max(0, Math.min(in, out)));
 	}
 
-	// once per shaft, when the lines settled. a client side line, never sent
+	// client side line, never sent
 	public String chat(long now) {
 		if (chatShaft == null || chatShaft.id() == null) return null;
 		Look shown = look.apply(chatShaft);
@@ -112,7 +104,6 @@ public final class EntryTitle {
 		return chatLine(shown.text());
 	}
 
-	// null = nothing in it
 	public static String chatLine(Text text) {
 		List<String> parts = new ArrayList<>();
 		if (!text.title().isEmpty()) parts.add(text.title());

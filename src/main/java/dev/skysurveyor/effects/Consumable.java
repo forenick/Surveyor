@@ -2,7 +2,7 @@ package dev.skysurveyor.effects;
 
 import dev.skysurveyor.detection.TextPatterns;
 
-// ids saved in effects.json + pattern keys, never rename
+// saved ids, never rename
 public enum Consumable {
 	PRISTINE_POTATO("pristine_potato", "Pristine Potato", "Chilled Pristine Potato"),
 	FILET_O_FORTUNE("filet_o_fortune", "Filet O' Fortune", "Filet O' Fortune"),
@@ -10,9 +10,7 @@ public enum Consumable {
 	FIESTA_FLASK("fiesta_flask", "Fiesta Flask", "Fiesta Flask");
 
 	private final String id;
-	// same as the hud lines
 	private final String label;
-	// coins hover
 	private final String item;
 
 	Consumable(String id, String label, String item) {
@@ -40,7 +38,6 @@ public enum Consumable {
 		return null;
 	}
 
-	// codes stripped
 	public static Consumable ofItem(TextPatterns patterns, String name) {
 		for (Consumable c : values()) {
 			if (patterns.matches("consumable." + c.id, name)) return c;
@@ -48,7 +45,6 @@ public enum Consumable {
 		return null;
 	}
 
-	// w/o level
 	public static Consumable ofEffect(TextPatterns patterns, String effect) {
 		for (Consumable c : values()) {
 			if (patterns.matches("effect." + c.id, effect)) return c;

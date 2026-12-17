@@ -25,7 +25,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ReportRecordingsTest {
 	private static final ZoneId UTC = ZoneId.of("UTC");
-	// 2026-12-03 21:00 utc
 	private static final long T = 1796331600000L;
 
 	@Test
@@ -35,7 +34,6 @@ class ReportRecordingsTest {
 		write(folder, "2026-12-03_21-10-00_2.jsonl.gz", T + 61 * 60_000L, 100);
 		write(folder, "2026-12-01_10-00-00.jsonl.gz", T - 2 * 86_400_000L, 100);
 		write(folder, "notes.txt", T, 100);
-		// session 21:00 to 22:00
 		ReportRecordings.Pick pick = ReportRecordings.pick(folder, T, T + 60 * 60_000L, UTC);
 		assertEquals(List.of("2026-12-03_21-10-00.jsonl.gz", "2026-12-03_21-10-00_2.jsonl.gz"),
 				pick.in().stream().map(ReportRecordings.Recording::name).sorted().toList());
@@ -74,7 +72,6 @@ class ReportRecordingsTest {
 		assertFalse(text.contains("Steve_42"));
 	}
 
-	// rec 12-03 21:18 in report UNSU: Player23 came out as Player117
 	@Test
 	void maskedNamesStayAsTheyAre() {
 		NameMask mask = NameMask.defaults();

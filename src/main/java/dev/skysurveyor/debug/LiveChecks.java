@@ -15,7 +15,6 @@ import dev.skysurveyor.report.ReportParts;
 import dev.skysurveyor.settings.DevSettings;
 import dev.skysurveyor.util.Guard;
 
-// counts what the checks need since the game started. client thread
 public final class LiveChecks {
 	private final long started = System.currentTimeMillis();
 	private boolean skyblockSeen;
@@ -33,7 +32,6 @@ public final class LiveChecks {
 	public void onEvent(ShaftEvent event) {
 		if (event instanceof ShaftEvent.ShaftEntered entered) {
 			shaftsEntered++;
-			// tab can show them a poll before the scoreboard names the shaft
 			corpsesThisShaft = !entered.shaft().corpses().isEmpty();
 			if (corpsesThisShaft) shaftsWithCorpses++;
 		} else if (event instanceof ShaftEvent.CorpsesChanged && shaftsEntered > 0 && !corpsesThisShaft) {
@@ -44,7 +42,6 @@ public final class LiveChecks {
 		}
 	}
 
-	// tab poll, every 10 ticks
 	public void onTabList(List<String> lines) {
 		if (!skyblockSeen && Surveyor.EFFECTS.onSkyblock()) skyblockSeen = true;
 		if (areaSeen || !skyblockSeen) return;
@@ -78,12 +75,8 @@ public final class LiveChecks {
 		return checks;
 	}
 
-	// items w/o a price in the newest session, as the journal values them
-	// same journal + prices = same count, settings pages ask often
 	private int unpriced() {
-		// views + changes only go up, so their sum does too
 		long key = (long) Surveyor.JOURNAL.entryCount() << 32 | (Surveyor.MONEY.changes() + Surveyor.JOURNAL.views());
-		// entries only get added, a reload swaps the 1st one
 		JournalEntry first = Surveyor.JOURNAL.firstEntry();
 		if (key != unpricedKey || first != unpricedFirst) {
 			unpricedKey = key;

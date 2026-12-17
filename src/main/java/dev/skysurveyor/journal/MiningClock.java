@@ -7,15 +7,10 @@ import dev.skysurveyor.detection.ShaftEvent.PickaxeAbility;
 import dev.skysurveyor.detection.ShaftEvent.ShaftEntered;
 import dev.skysurveyor.detection.ShaftEvent.ShaftLeft;
 
-// mining = block hit or pickaxe ability, defined here (+ Shaft.counts, same rule)
-// one copy per user, LiveJournal feeds them in turn
 public final class MiningClock {
 	public enum Scope {
-		// price check
 		SHAFT,
-		// outside mining
 		MINES_OUTSIDE_SHAFT,
-		// journal session, stash, breaks
 		MINES_OR_SHAFT
 	}
 
@@ -29,12 +24,10 @@ public final class MiningClock {
 		this.inMiningArea = inMiningArea;
 	}
 
-	// true = counts in scope, lastAt moved
 	public boolean onBlockHit(long now) {
 		return mined(now);
 	}
 
-	// true = counts in scope. entered/left flip inShaft
 	public boolean onEvent(ShaftEvent event, long now) {
 		switch (event) {
 			case PickaxeAbility ability -> {
@@ -52,7 +45,7 @@ public final class MiningClock {
 		return inShaft;
 	}
 
-	// tab list lags a world change, can be true in a shaft briefly
+	// tab list lags a world change
 	public boolean inMines() {
 		return inMiningArea.getAsBoolean();
 	}
@@ -65,7 +58,6 @@ public final class MiningClock {
 		};
 	}
 
-	// -1 = never
 	public long lastAt() {
 		return lastAt;
 	}

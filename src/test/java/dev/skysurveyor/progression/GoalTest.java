@@ -38,7 +38,6 @@ class GoalTest {
 	private static final long H = 3_600_000L;
 	private static final long M = 60_000L;
 	private static final long DAY = 1_800_000_000_000L;
-	// made up coins
 	private final Map<JournalEntry, ShaftValue> shafts = new HashMap<>();
 	private final Map<MiningEntry, Double> outside = new HashMap<>();
 	private final SessionMoney money = new SessionMoney(Valuer.ofNets(e -> MoneyStats.net(shafts.get(e)), outside::get), Excluded.NONE);
@@ -55,7 +54,6 @@ class GoalTest {
 		return entry;
 	}
 
-	// n shafts of 10 min each w/ net coins, back to back from start
 	private SessionSummary session(long start, int n, double each) {
 		List<JournalEntry> entries = new ArrayList<>();
 		for (int i = 0; i < n; i++) entries.add(shaft(start, start + i * 10 * M, 10 * M, each));
@@ -71,12 +69,10 @@ class GoalTest {
 		SessionSummary before = session(DAY, 6, 1_000_000);
 		SessionSummary after = session(DAY + 5 * H, 3, 2_000_000);
 		assertEquals(6_000_000, Goal.made(money, List.of(before, after), DAY + 2 * H), 1e-6);
-		// set halfway: the 3 shafts that ended after it, mining after it too
 		MiningEntry early = mined(DAY, DAY + 5 * M, 400_000);
 		MiningEntry late = mined(DAY, DAY + 50 * M, 300_000);
 		SessionSummary mixed = new SessionSummary(DAY, before.entries(), List.of(early, late), List.of());
 		assertEquals(3 * 1_000_000 + 300_000, Goal.made(money, List.of(mixed), DAY + 30 * M), 1e-6);
-		// set before it all
 		assertEquals(6_000_000 + 700_000, Goal.made(money, List.of(mixed), DAY - H), 1e-6);
 	}
 
@@ -93,19 +89,16 @@ class GoalTest {
 
 	@Test
 	void timeLeftAtYourRate() {
-		// 6 shafts of 10 min, 3M each: 18M in 1 h
 		SessionSummary s = session(DAY, 6, 3_000_000);
 		Double rate = Goal.perHour(money, List.of(s));
 		assertEquals(18_000_000, rate, 1e-3);
 		Goal.Status status = new Goal.Status(goal(DAY - H, 0), 16_500_000.0, 9_200_000, rate);
 		assertEquals(7_300_000, status.left(), 1e-6);
-		// 7.3M at 18M / h
 		assertEquals(Math.round(7_300_000 / 18_000_000.0 * H), status.timeLeftMillis());
 	}
 
 	@Test
 	void aRareDropCountsForTheBarNotTheRate() {
-		// 18M in 1 h, 6M of it one rare drop that gives 1M on avg
 		SessionSummary s = session(DAY, 6, 3_000_000);
 		SessionMoney rare = new SessionMoney(Valuer.ofNets(e -> MoneyStats.net(shafts.get(e)),
 				e -> e == s.entries().getFirst() ? new RareDrops(6_000_000, 1_000_000) : null, outside::get), Excluded.NONE);
@@ -116,19 +109,15 @@ class GoalTest {
 
 	@Test
 	void rateIsTheNewestFiveHours() {
-		// oldest 3 h at 6M / h, then two 3 h sessions at 12M / h: the newest two make 6 h, the oldest is left out
 		SessionSummary old = session(DAY, 18, 1_000_000);
 		SessionSummary mid = session(DAY + 10 * H, 18, 2_000_000);
 		SessionSummary last = session(DAY + 20 * H, 18, 2_000_000);
 		assertEquals(12_000_000, Goal.perHour(money, List.of(old, mid, last)), 1e-3);
-		// less than 5 h: all of it
 		SessionSummary small = session(DAY + 30 * H, 6, 3_000_000);
 		assertEquals(18_000_000, Goal.perHour(money, List.of(small)), 1e-3);
-		// 3 h + 1 h: both
 		assertEquals((18 * 2_000_000 + 18_000_000) / 4.0, Goal.perHour(money, List.of(mid, small)), 1e-3);
 	}
 
-	// JournalStats gives newest first
 	@Test
 	void rateOrderDoesntMatter() {
 		SessionSummary old = session(DAY, 30, 1_000_000);
@@ -137,7 +126,6 @@ class GoalTest {
 		assertEquals(12_000_000, Goal.perHour(money, List.of(old, last)), 1e-3);
 	}
 
-	// made up: goal set after the last shaft, then paid
 	@Test
 	void aSaleAfterTheSessionsEndCounts() {
 		SessionSummary s = session(DAY, 6, 1_000_000);
@@ -158,7 +146,6 @@ class GoalTest {
 		assertEquals(2_000_000, cheap.left(), 1e-6);
 		assertEquals(8_000_000, dear.left(), 1e-6);
 		assertTrue(cheap.timeLeftMillis() < dear.timeLeftMillis());
-		// reached, then the price goes past it
 		assertTrue(new Goal.Status(g, 7_000_000.0, 8_000_000, null).reached());
 		assertFalse(dear.reached());
 	}
@@ -194,19 +181,16 @@ class GoalTest {
 		gear.goal(new Goal("divan_topaz", 0, DAY, 2_500_000, false).withReached());
 		gear.synced(true);
 		JsonObject json = gear.toJson();
-		// new key at the end
 		assertEquals(List.of("version", "slots", "pages", "perks", "active_pet", "marks", "goal", "tiers", "synced"), List.copyOf(json.keySet()));
 		JsonObject g = json.getAsJsonObject("goal");
 		assertEquals(List.of("id", "tier", "set_at", "saved", "reached"), List.copyOf(g.keySet()));
 		Gear back = Gear.fromJson(json.toString());
 		assertEquals(new Goal("divan_topaz", 0, DAY, 2_500_000, true), back.goal());
 		assertEquals(json, back.toJson());
-		// cleared = no key
 		back.goal(null);
 		assertFalse(back.toJson().has("goal"));
 	}
 
-	// 0.30.0-alpha.51: the tier u had, at the goals end. an older goal has none and saves as it was
 	@Test
 	void fromIsSavedOnlyWhenKnown() {
 		Gear gear = new Gear();
@@ -220,7 +204,6 @@ class GoalTest {
 		assertEquals(Goal.UNKNOWN, old.goal().from());
 		assertFalse(old.toJson().getAsJsonObject("goal").has("from"));
 		assertEquals(Goal.UNKNOWN, old.goal().withSaved(5).withReached().from());
-		// 0.30.0-alpha.73: the gems u had, at the end, power accessories only
 		assertFalse(old.toJson().getAsJsonObject("goal").has("gems"));
 		Goal relic = new Goal("relic_of_power", 3, DAY, 0, false, 2, List.of("relic_topaz")).withSaved(5).withReached();
 		gear.goal(relic);
@@ -228,20 +211,17 @@ class GoalTest {
 		assertEquals(List.of("relic_topaz"), relic.gems());
 	}
 
-	// slice 3 wrote this, w/o a goal (trees added for the slice 7 shots)
 	@Test
 	void olderFileLoadsAsNoGoal() throws IOException {
 		String raw = Files.readString(Path.of("src/gametest/resources/seed/progression.json"));
 		Gear gear = Gear.fromJson(raw);
 		assertNull(gear.goal());
-		// written back the same
 		JsonObject saved = gear.toJson();
 		saved.remove("tiers");
 		saved.remove("synced");
 		assertEquals(JsonParser.parseString(raw), saved);
 	}
 
-	// a goal w/o its keys loads as none, the rest stays
 	@Test
 	void brokenGoalIsNoGoal() {
 		JsonObject json = new Gear().toJson();

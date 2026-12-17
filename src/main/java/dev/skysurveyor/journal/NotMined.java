@@ -6,13 +6,10 @@ import java.util.Map;
 
 import dev.skysurveyor.journal.JournalStats.CorpseCount;
 
-// no gems or metal mined = the Mined column's "-". old shafts w/o mining numbers too
 public final class NotMined {
-	// both parts keep the order they came in (played or sorted)
 	public record Split(int[] mined, int[] fold) {
 	}
 
-	// what the fold row shows. spawn/coins null = none had one
 	public record Sums(int shafts, long firstEntered, Long spawn, long inside, Map<String, CorpseCount> corpses, long powder,
 			Double coins, int campfires, int pristine, int scrap, long blocks) {
 	}
@@ -20,14 +17,12 @@ public final class NotMined {
 	private NotMined() {
 	}
 
-	// old saves have all-0 gem yields, same as none
 	public static boolean of(JournalEntry entry) {
 		boolean gems = entry.gems() != null && entry.gems().fineEquivalent() > 0;
 		boolean metal = entry.metal() != null && entry.metal().raw() + entry.metal().enchanted() + entry.metal().refined() > 0;
 		return !gems && !metal;
 	}
 
-	// null = no fold: off, under 2 not mined or none mined
 	public static Split split(List<JournalEntry> shafts, int[] order, boolean on) {
 		if (!on) return null;
 		List<Integer> mined = new ArrayList<>();
@@ -37,7 +32,6 @@ public final class NotMined {
 		return new Split(ints(mined), ints(fold));
 	}
 
-	// coins in shafts order, null = no price
 	public static Sums sums(List<JournalEntry> shafts, int[] fold, List<Double> coins) {
 		List<JournalEntry> in = new ArrayList<>();
 		long first = Long.MAX_VALUE;

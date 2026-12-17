@@ -5,7 +5,7 @@ import java.util.Locale;
 import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.util.Format;
 
-// keys saved in config.json, never rename
+// saved in config, never rename
 public enum NumberId {
 	SPAWN("spawn", "Average spawn", Segment.PLAY, Kind.SECONDS, Sample.RANGE, Place.PAGE, "Mining time per shaft you spawn. The middle of your spawn times, so a slow session doesn't steer it. The HUD shows the average"),
 	NOT_MINING("not_mining", "Time per skip", Segment.PLAY, Kind.SECONDS, Sample.RANGE, Place.PAGE,
@@ -32,12 +32,10 @@ public enum NumberId {
 			"Ticks an Amber, Sapphire, Amethyst, Jade or Opal block takes you, out of Mining Speed Boost"),
 	TICKS_2500("ticks_2500", "Ticks on Ruby", Segment.GEAR, Kind.TICKS, Sample.MINED, Place.PAGE, "Ticks a Ruby block takes you, out of Mining Speed Boost"),
 	BOOST_TICKS("boost_ticks", "Ticks in boost", Segment.GEAR, Kind.TICKS, Sample.MINED, Place.PAGE, "Ticks a Jasper or BP9 gem block takes you in Mining Speed Boost"),
-	// renamed 12-03, not the stat of that name
 	SPREAD("spread", "Spread blocks", Segment.GEAR, Kind.PERCENT, Sample.MINED, Place.PAGE,
 			"Extra blocks Gemstone Spread breaks for you, as a share of your own. Not the stat: it depends on the veins too"),
 	GEMS_PER_BLOCK("gems_per_block", "Gems per block", Segment.GEAR, Kind.ROUGH, Sample.MINED, Place.PAGE,
 			"Rough gems a block drops for you, before Pristine. Goes up with Mining Fortune and the Mining Fiesta"),
-	// share of gems that drop flawed = pristine (review 12-03)
 	FLAWED("flawed", "Pristine", Segment.GEAR, Kind.PERCENT, Sample.MINED, Place.PAGE,
 			"Your Pristine in a shaft before any corpse is looted: the share of your gems that drop Flawed. Each looted corpse adds Pristine per corpse"),
 	FREEZE("freeze", "Freeze after", Segment.SHAFTS, Kind.SECONDS, Sample.MINED, Place.PAGE, "Time in a shaft until you freeze, no campfire"),
@@ -49,20 +47,17 @@ public enum NumberId {
 			"What an Umber or Tungsten corpse's loot is worth on average, Pristine not counted. Change it in Settings, Journal"),
 	EXTRA_ROLL("extra_roll", "Extra loot roll", Segment.SHAFTS, Kind.PERCENT, Sample.EVERY_SHAFT, Place.PAGE,
 			"Share of your corpses with a +1 bonus drop: Gifts from the Departed and corpse milestones"),
-	// frozen perfection, lvl 100 golem = 1 (golem-pristine-design)
 	PRISTINE_PER_CORPSE("pristine_per_corpse", "Pristine per corpse", Segment.SHAFTS, Kind.POINTS, Sample.MINED, Place.PAGE,
 			"Pristine a looted corpse adds, from your Glacite Golem while you mine"),
-	// in settings since 0.28.0-alpha.41, the key stays
 	CLOSE_CALL("close_call", "Yellow up to", Segment.SHAFTS, Kind.BAND, Sample.TYPED_ONLY, Place.SETTINGS,
 			"A gain from 0 up to this shows yellow: worth a little, mine it or skip it. The HUD's Shaft gain and Campfire gain "
 					+ "use it through {close_call} in their colour rules"),
 	KEY_CLOSE_CALL("key_close_call", "Yellow up to, on keys", Segment.SHAFTS, Kind.COINS, Sample.TYPED_ONLY, Place.SETTINGS, "A key corpse gain from 0 up to this shows yellow"),
-	// perk lvls, 0 = dont have. only move the glossy chance (FiestaScale)
 	REFINED_MIND("refined_mind", "Refined Mind", Segment.GEAR, Kind.LEVEL, Sample.TYPED_ONLY, Place.SETTINGS, "Your level from Doug's shop at the Carnival"),
 	GLOSSY_FORTUNE("glossy_fortune", "Glossy Fortune", Segment.GEAR, Kind.LEVEL, Sample.TYPED_ONLY, Place.SETTINGS, "Your level of the Scatha Shard attribute");
 
 	public enum Segment {
-		// fold id saved in config.json, never rename
+		// saved in config, never rename
 		PLAY("play", "How you play"),
 		GEAR("gear", "Your gear"),
 		SHAFTS("shafts", "Your shafts");
@@ -90,36 +85,23 @@ public enum NumberId {
 		COINS,
 		TICKS,
 		ROUGH,
-		// x a measured number, 0.875
 		FACTOR,
-		// pristine pts, 0.99
 		POINTS,
-		// a perk lvl, whole
 		LEVEL,
-		// up to 1 = share of the shafts coins, over it = coins
 		BAND
 	}
 
-	// where the tracked value comes from
 	public enum Sample {
-		// the range at the top
 		RANGE,
-		// newest mined shafts (Input.minedShafts), else the range. campfire = freeze's
 		MINED,
-		// all time, whatever the range
 		EVERY_SHAFT,
-		// never tracked
 		TYPED_ONLY
 	}
 
-	// where it shows
 	public enum Place {
 		PAGE,
-		// step costs, lapis share: only while typed so u can undo (nick 12-03)
 		PAGE_WHEN_SET,
-		// campfire, in freeze after's hover
 		HOVER,
-		// yellow up to, settings journal
 		SETTINGS
 	}
 
@@ -169,12 +151,10 @@ public enum NumberId {
 		return place;
 	}
 
-	// a row on the calculator page
 	public boolean onPage(boolean typed) {
 		return place == Place.PAGE || place == Place.PAGE_WHEN_SET && typed;
 	}
 
-	// campfire follows the freeze time
 	public boolean typeable() {
 		return this != CAMPFIRE;
 	}
@@ -200,20 +180,17 @@ public enum NumberId {
 		};
 	}
 
-	// 0.875, 0.98, 1
 	private static String trimmed(String format, double value) {
 		String text = String.format(Locale.ROOT, format, value);
 		return text.replaceAll("0+$", "").replaceAll("\\.$", "");
 	}
 
-	// 104 -> "1m 44s", 12:50 for the freeze
 	private String seconds(double value) {
 		long whole = Math.round(value);
 		if (this == FREEZE || this == CAMPFIRE) return whole / 60 + ":" + String.format(Locale.ROOT, "%02d", whole % 60);
 		return Format.duration(whole * 1000);
 	}
 
-	// what parse takes, for the hover on a box it couldnt read
 	public String hint() {
 		return switch (kind) {
 			case SECONDS -> this == FREEZE ? "12:40 or 12m 40s, 1 to 120 minutes" : "1:44, 104 or 1m 44s";
@@ -228,7 +205,6 @@ public enum NumberId {
 		};
 	}
 
-	// null = not a number this takes. "1:44", "104", "64%", "1.4M", "500k"
 	public Double parse(String text) {
 		String t = commas(text.strip().toLowerCase(Locale.ROOT).replace(" ", ""));
 		if (t == null || t.isEmpty()) return null;
@@ -246,13 +222,12 @@ public enum NumberId {
 		}
 	}
 
-	// parseDouble takes 1d, 1e1, 0x1p1, so digits only
+	// parseDouble takes hex and exponents
 	private static double plain(String t) {
 		if (!t.matches("\\d+(\\.\\d*)?|\\.\\d+")) throw new NumberFormatException(t);
 		return Double.parseDouble(t);
 	}
 
-	// "1,500" = 1500, "1,5" = 1.5. null = can't tell
 	static String commas(String t) {
 		if (!t.contains(",")) return t;
 		if (t.matches("[^,]*\\d(,\\d{3}(?!\\d)[^,]*)+")) return t.replace(",", "");
@@ -260,29 +235,23 @@ public enum NumberId {
 		return null;
 	}
 
-	// typed or hand edited in config.json
 	public boolean valid(double value) {
 		return Double.isFinite(value) && value >= 0 && inRange(value);
 	}
 
-	// keeps the model off 0 ticks and such
 	private boolean inRange(double value) {
 		return switch (kind) {
 			case PERCENT -> value <= (this == SPREAD ? 2 : 1);
 			case TICKS -> value >= 1 && value <= 200;
 			case SECONDS -> this == FREEZE ? value >= 60 && value <= 7200 : value <= 7200;
-			// so a typo cant blow the table up. display choice
 			case COINS, BAND -> value <= 1e12;
 			case ROUGH -> value <= 1000;
-			// display choice
 			case FACTOR -> value >= 0.05 && value <= 10;
-			// display choice, lvl 100 golem is 1
 			case POINTS -> value <= 5;
 			case LEVEL -> value == Math.rint(value) && value <= levels();
 		};
 	}
 
-	// most lvls a perk has
 	public double levels() {
 		return GameData.defaults().value(key + "_levels");
 	}
@@ -308,7 +277,6 @@ public enum NumberId {
 		return plain(t);
 	}
 
-	// settings coin boxes, same rules as the calculator: "750,000", "500k", "1.4M". null = not coins
 	public static Double coins(String text) {
 		String t = commas(text.strip().toLowerCase(Locale.ROOT).replace(" ", ""));
 		if (t == null || t.isEmpty()) return null;
@@ -319,12 +287,10 @@ public enum NumberId {
 		}
 	}
 
-	// CLOSE_CALL in config.json: under 1 = share of the coins, from 1 = coins (all of them till 0.30.0-beta.3)
 	public static boolean isShare(double band) {
 		return band < 1;
 	}
 
-	// "5%" or 5 = share, "500k", "0.05k" or 500000 = coins
 	private static Double parseBand(String t) {
 		boolean percent = t.endsWith("%");
 		double value = percent ? plain(t.substring(0, t.length() - 1)) : parseCoins(t);

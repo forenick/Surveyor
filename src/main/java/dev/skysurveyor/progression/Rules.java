@@ -7,23 +7,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
-// stat rules that hang on a total, from upgrades.json rules (progression-rework-design.md s2)
-// "x of gives for every per points of a stat", whole steps or even. a new one is a line in the file, no code
 public final class Rules {
-	// a tier carries a rules level as this stat: rule:freezing_spread = 10
 	public static final String LEVEL = "rule:";
 
 	private Rules() {
 	}
 
-	// per = points a step at level 1.., gives = stats a step (shaft: or tunnel: = only there, and the total is that sides)
-	// whole = only full steps count (the lore says "for every")
 	public record Rule(String id, String name, String of, double[] per, Map<String, Double> gives, boolean whole, String source) {
 		public String levelStat() {
 			return LEVEL + id;
 		}
 
-		// the side its total is read on: all gives on one side = that side, else both
 		String side() {
 			String side = null;
 			for (String key : gives.keySet()) {
@@ -34,7 +28,6 @@ public final class Rules {
 			return side == null ? "" : side;
 		}
 
-		// key of the total it counts: shaft:cold_resistance
 		public String total() {
 			return side() + of;
 		}
@@ -42,7 +35,7 @@ public final class Rules {
 		double steps(double value, int level) {
 			if (level <= 0 || value <= 0) return 0;
 			double each = per[Math.min(level, per.length) - 1];
-			// 139.99999 from float sums is 140
+			// float sums, keep the epsilon
 			return whole ? Math.floor(value / each + 1e-9) : value / each;
 		}
 
@@ -51,8 +44,6 @@ public final class Rules {
 		}
 	}
 
-	// totals: total key -> value -> weight (own blocks at that value). no entry = not known, the rule adds nothing
-	// levels: rule id -> the players level, none = 0. guessed = total keys that arent read off the game
 	public record State(List<Rule> rules, Map<String, Map<Double, Double>> totals, Map<String, Integer> levels, List<String> guessed) {
 		public static final State NONE = new State(List.of(), Map.of(), Map.of(), List.of());
 
@@ -60,7 +51,6 @@ public final class Rules {
 			return levels.getOrDefault(rule.id(), 0);
 		}
 
-		// as it is after a buy: totals moved, levels up
 		public State after(Map<String, Double> step) {
 			Map<String, Map<Double, Double>> moved = new LinkedHashMap<>();
 			totals.forEach((key, dist) -> {
@@ -81,8 +71,6 @@ public final class Rules {
 			return new State(rules, moved, up, guessed);
 		}
 
-		// a consumable that was on for share of ur blocks, taken off: the blocks w/ the most of what it adds go back down (design 8.2)
-		// a guessed total is one avg value, so all of it moves by the share
 		public State off(Map<String, Double> step, double share) {
 			Map<String, Map<Double, Double>> moved = new LinkedHashMap<>();
 			totals.forEach((key, dist) -> {
@@ -106,7 +94,6 @@ public final class Rules {
 					double take = Math.min(weight, left);
 					left -= take;
 					if (take > 0) out.merge(value - delta, take, Double::sum);
-					// float crumbs
 					if (weight - take > weight * 1e-9) out.merge(value, weight - take, Double::sum);
 				}
 				moved.put(key, out);
@@ -114,7 +101,6 @@ public final class Rules {
 			return new State(rules, moved, levels, guessed);
 		}
 
-		// points to the next step for most of ur blocks, null = rule off, total unknown or not in steps
 		public Double missing(Rule rule) {
 			Map<Double, Double> dist = totals.get(rule.total());
 			int level = level(rule);
@@ -125,7 +111,6 @@ public final class Rules {
 			return left < 1e-9 ? each : left;
 		}
 
-		// the value most blocks were mined at
 		static double main(Map<Double, Double> dist) {
 			double best = 0;
 			double weight = -1;
@@ -138,14 +123,12 @@ public final class Rules {
 			return best;
 		}
 
-		// the value at most of ur blocks, null = not known
 		public Double total(String key) {
 			Map<Double, Double> dist = totals.get(key);
 			return dist == null || dist.isEmpty() ? null : main(dist);
 		}
 	}
 
-	// the step w/ what the rules add put in and the level stats taken out, ready for StatMap
 	public static Map<String, Double> expand(Map<String, Double> step, State state) {
 		Map<String, Double> out = new LinkedHashMap<>();
 		step.forEach((key, x) -> {
@@ -156,7 +139,6 @@ public final class Rules {
 		return out;
 	}
 
-	// only what the rules add
 	public static Map<String, Double> derived(Map<String, Double> step, State state) {
 		Map<String, Double> out = new LinkedHashMap<>();
 		for (Rule rule : state.rules()) {
@@ -180,7 +162,6 @@ public final class Rules {
 		return out;
 	}
 
-	// what the rules give at b's totals on top of a's, a's levels. for totals that moved for some blocks only
 	public static Map<String, Double> moved(State a, State b) {
 		Map<String, Double> out = new LinkedHashMap<>();
 		for (Rule rule : a.rules()) {
@@ -193,7 +174,6 @@ public final class Rules {
 		return out;
 	}
 
-	// avg steps over the blocks, null = total not known
 	private static Double mean(Rule rule, Map<Double, Double> dist, int level) {
 		if (dist == null || dist.isEmpty()) return null;
 		double sum = 0;
@@ -205,7 +185,6 @@ public final class Rules {
 		return weight <= 0 ? null : sum / weight;
 	}
 
-	// a guessed total is under this steps rule value
 	public static boolean guessed(Map<String, Double> step, State state) {
 		for (Rule rule : state.rules()) {
 			if (!state.guessed().contains(rule.total())) continue;
@@ -214,7 +193,6 @@ public final class Rules {
 		return false;
 	}
 
-	// what a step adds to a stat on one side. side "" = both: only keys w/o a prefix
 	static double delta(Map<String, Double> step, String stat, String side) {
 		double sum = 0;
 		for (Map.Entry<String, Double> e : step.entrySet()) {

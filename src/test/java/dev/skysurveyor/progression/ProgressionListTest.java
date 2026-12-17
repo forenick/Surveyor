@@ -26,7 +26,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ProgressionListTest {
 	private static final long NOW = 1_800_000_000_000L;
 	private static final Upgrades ALL = Upgrades.defaults();
-	// made up: every item 1M on the bin, so per 1M follows the gain
 	private static final Function<String, ItemPrice> MILLION = id -> new ItemPrice(null, null, 1_000_000.0);
 
 	static Result build(Gear gear, Function<String, ItemPrice> book) {
@@ -45,7 +44,6 @@ class ProgressionListTest {
 				Map.of(), UpgradePrices.of(ALL, MILLION, UpgradePrices.Side.INSTA_BUY), id -> null, id -> null, Map.of());
 	}
 
-	// freezing spread x, every block at one cold res
 	private static Rules.State cold(double coldRes) {
 		return new Rules.State(ALL.rules(), Map.of("shaft:cold_resistance", Map.of(coldRes, 1.0)), Map.of("freezing_spread", 10), List.of());
 	}
@@ -59,11 +57,9 @@ class ProgressionListTest {
 		return ProgressionList.build(in);
 	}
 
-	// made up: the pendant and the handwarmers 1M, the rest out of reach
 	private static final Function<String, ItemPrice> TWO_CHEAP = id -> new ItemPrice(null, null,
 			id.equals("DIVAN_PENDANT") || id.equals("DWARVEN_HANDWARMERS") ? 1_000_000.0 : 1e12);
 
-	// one step b4 the pendant (+10 cold res) and the handwarmers (+5), freezing spread x
 	private static Gear oneStepBelow() {
 		Gear gear = nothing();
 		gear.mark("pendant_base", 1, NOW);
@@ -72,7 +68,6 @@ class ProgressionListTest {
 		return gear;
 	}
 
-	// 127 cold res: the next step is at 140. +10 or +5 alone stays under it, both get there
 	@Test
 	void aBundleCrossesTheStepTogether() {
 		Result r = build(oneStepBelow(), TWO_CHEAP, cold(127));
@@ -88,32 +83,25 @@ class ProgressionListTest {
 		Row gloves = r.row("handwarmers_base");
 		assertTrue(pendant.valued().derived().isEmpty());
 		assertTrue(gloves.valued().derived().isEmpty());
-		// the step is on top of what the two add alone
 		assertTrue(bundle.valued().gain() > pendant.valued().gain() + gloves.valued().gain() + 1000, "bundle adds " + bundle.valued().gain());
-		// its parts read as their own rows
 		assertEquals(pendant.valued().gain(), bundle.bundle().get(0).valued().gain(), 1e-6);
-		// rows keep their own ids
 		Set<String> seen = new HashSet<>();
 		for (Row row : r.list()) assertTrue(seen.add(row.id()), row.id());
 	}
 
-	// 131: the pendant gets to 140 alone, so no bundle, its row has the step
 	@Test
 	void noBundleWhenOneRowGetsThere() {
 		Result r = build(oneStepBelow(), TWO_CHEAP, cold(131));
 		assertNull(r.row("bundle:freezing_spread"));
 		assertEquals(Map.of("shaft:gemstone_spread", 0.5), r.row("pendant_base").valued().derived());
 		assertTrue(r.row("handwarmers_base").valued().derived().isEmpty());
-		// no rule state (the tab list never showed it): no bundle either
 		assertNull(build(oneStepBelow(), TWO_CHEAP).row("bundle:freezing_spread"));
 	}
 
-	// the panel looks it up w/ row(id)
 	@Test
 	void sameAsIsARowId() {
 		Result r = build(oneStepBelow(), TWO_CHEAP);
 		double more = r.row("pendant_base").valued().gain() / r.row("handwarmers_base").valued().gain();
-		// made up: the pendant priced so both pay back about as fast
 		Result even = build(oneStepBelow(), id -> id.equals("DIVAN_PENDANT") ? new ItemPrice(null, null, 1_000_000 * more * 1.05) : TWO_CHEAP.apply(id));
 		Row top = even.list().getFirst();
 		assertEquals("handwarmers_base", top.id());
@@ -121,12 +109,10 @@ class ProgressionListTest {
 		assertEquals("Pendant of Divan", even.row(top.sameAs()).name());
 	}
 
-	// the buy order: each buy on top of the ones b4 it
 	@Test
 	void theBuyOrderStacks() {
 		Result r = build(oneStepBelow(), TWO_CHEAP, cold(127));
 		List<ProgressionList.PlanStep> plan = r.plan();
-		// the pendant is the most per coin, then the handwarmers cross the step alone
 		assertEquals(List.of("pendant_base", "handwarmers_base"), plan.stream().map(s -> s.row().id()).toList());
 		assertTrue(plan.get(0).row().valued().derived().isEmpty());
 		assertEquals(Map.of("shaft:gemstone_spread", 0.5), plan.get(1).row().valued().derived());
@@ -134,7 +120,6 @@ class ProgressionListTest {
 		assertEquals(2_000_000.0, plan.get(1).spent());
 		assertEquals(r.now() + plan.get(0).row().valued().gain(), plan.get(0).then(), 1);
 		assertEquals(plan.get(0).then() + plan.get(1).row().valued().gain(), plan.get(1).then(), 1);
-		// same end as the bundle. the tunnel side keeps its starting numbers between buys, so a hair apart (20 of 620k)
 		assertEquals(r.now() + r.row("bundle:freezing_spread").valued().gain(), plan.get(1).then(), 100);
 	}
 
@@ -156,14 +141,11 @@ class ProgressionListTest {
 			then = s.then();
 			spent += row.valued().price();
 			assertEquals(spent, s.spent(), 1e-6, row.id());
-			// levels of a ladder are one buy
 			if (!row.isBundle() && row.upgrade().steps()) assertTrue(seen.add(row.id()), row.id());
 		}
-		// no prices yet: no order
 		assertTrue(build(nothing(), id -> null, cold(127)).plan().isEmpty());
 	}
 
-	// past 1,000 h stays in the list (nick 12-15: some max their stats), never in the order. not worth it = a loss only
 	@Test
 	void slowOnesStayInTheList() {
 		Result r = build(nothing(), id -> new ItemPrice(null, null, 1e13), cold(127));
@@ -172,14 +154,12 @@ class ProgressionListTest {
 		for (ProgressionList.PlanStep s : r.plan()) assertTrue(s.row().valued().payback() <= ProgressionList.PLAN_MAX_HOURS, s.row().id());
 	}
 
-	// made up: nothing but a dr-x355, so what goes on a drill is in the list
 	private static Gear bareDrill() {
 		Gear gear = nothing();
 		gear.mark("drill_base", 0, NOW);
 		return gear;
 	}
 
-	// flowstate i, then iii right after: straight to iii. the same for gems
 	@Test
 	void noBuyThatsReplacedRightAway() {
 		for (Function<String, ItemPrice> prices : List.of(MILLION, TWO_CHEAP)) {
@@ -196,7 +176,6 @@ class ProgressionListTest {
 		}
 	}
 
-	// made up: sorrow + jaded cost nothing next to divans, so the order goes past both and lands on one jaded
 	@Test
 	void aSkippedPieceTakesItsReforgeAlong() {
 		Function<String, ItemPrice> prices = id -> new ItemPrice(null, null, id.startsWith("SORROW_") ? 10_000.0 : id.equals("DIVAN_HELMET") ? 100_000.0
@@ -214,7 +193,6 @@ class ProgressionListTest {
 		}
 	}
 
-	// divans helmet bought: its gems come up after, the topaz in its price doesnt
 	@Test
 	void aNewPieceOpensItsOwnRows() {
 		Result r = build(nothing(), MILLION, cold(127));
@@ -227,7 +205,6 @@ class ProgressionListTest {
 		assertTrue(piece >= 0, order.toString());
 	}
 
-	// made up: a rare 100 is worth more than the legendary 20, but the legendary is urs
 	@Test
 	void aPetYouOwnIsNoBuy() {
 		Gear gear = OwnedTest.petsMenu("{type:'SCATHA',tier:'LEGENDARY',level:20}", "{type:'SCATHA',tier:'RARE',level:100}");
@@ -239,13 +216,11 @@ class ProgressionListTest {
 		assertTrue(r.plan().stream().noneMatch(s -> s.row().id().equals("scatha_pet")));
 	}
 
-	// same stats since 0.28
 	@Test
 	void anEpicScathaNeedsNoLegendary() {
 		assertNull(build(OwnedTest.petsMenu("{type:'SCATHA',tier:'EPIC',level:100}"), MILLION).row("scatha_pet"));
 	}
 
-	// set in 0.30.0-beta.1, b4 only the top book was a row
 	@Test
 	void aGoalOnALowerBookKeepsItsRow() {
 		assertEquals(2, build(bareDrill(), MILLION).row("drill_flowstate").tier());
@@ -272,17 +247,14 @@ class ProgressionListTest {
 		gear.loadoutAt(place.key, place.key, NOW);
 	}
 
-	// made up: a blazing ancient cloak in shafts, the sapphire while spawning. the blazing only goes in the shaft
 	@Test
 	void theOldReforgeGoesWhereItWas() {
 		Gear gear = new Gear();
 		loadout(gear, Owned.Place.SHAFT, "cloak", "ANCIENT_CLOAK", "blazing");
 		loadout(gear, Owned.Place.TUNNELS, "cloak", "SAPPHIRE_CLOAK", "blazing");
-		// sapphire w/ blazing 30 / 16 - ancient 10 - blazing 6
 		assertEquals(Map.of("shaft:mining_speed", 30.0), build(gear, MILLION).row("cloak_base").valued().step());
 	}
 
-	// made up: recombed sorrow w/o jaded, divans then jaded. the recomb stays on the sorrow
 	@Test
 	void aNewPieceIsNotRecombed() {
 		Gear gear = new Gear();
@@ -294,7 +266,6 @@ class ProgressionListTest {
 		assertEquals(Map.of("mining_fortune", 25.0, "mining_speed", 45.0), plan.get(1).row().valued().step());
 	}
 
-	// made up: mithril drill, then divans, lustrous, recomb, jade. a recombed divans is index 3
 	@Test
 	void gemsAfterARecombAreOneUp() {
 		Gear gear = new Gear();
@@ -314,7 +285,6 @@ class ProgressionListTest {
 		assertEquals(row.upgrade().tiers().get(row.tier()).byRarity().get(3), row.valued().step());
 	}
 
-	// made up: a drill in both places, the rest said "dont have"
 	private static Gear drill(String id, String reforge, boolean recombed, Map<String, Integer> enchants, String... gems) {
 		JsonObject data = new JsonObject();
 		data.addProperty("id", id);
@@ -345,20 +315,16 @@ class ProgressionListTest {
 		return row;
 	}
 
-	// wiki Drills: a forged drill keeps its gems, reforge and recomb. they give more on a rarer one
 	@Test
 	void aForgedDrillTakesItsUpgradesAlong() {
-		// recombed: legendary + 1 to mythic + 1
 		step(Map.of("mining_fortune", 30.0 + 15 + 10, "mining_speed", 200.0 + 15 + 20, "pristine", 0.2),
 				build(drill("TITANIUM_DRILL_4", "lustrous", true, Map.of(), "AMBER", "JADE", "MINING"), MILLION).row("drill_base"));
 		step(Map.of("mining_fortune", 30.0 + 10 + 10, "mining_speed", 200.0 + 10 + 20),
 				build(drill("TITANIUM_DRILL_4", "lustrous", false, Map.of(), "AMBER", "JADE", "MINING"), MILLION).row("drill_base"));
-		// another reforge moves too: ambered 100 to 150
 		step(Map.of("mining_fortune", 30.0, "mining_speed", 200.0 + 50), build(drill("TITANIUM_DRILL_4", "ambered", false, Map.of()), MILLION).row("drill_base"));
 		step(Map.of("mining_fortune", 30.0, "mining_speed", 200.0), build(drill("TITANIUM_DRILL_4", null, false, Map.of()), MILLION).row("drill_base"));
 	}
 
-	// x355 to x655: every forge in between, urs is free
 	@Test
 	void aJumpPaysEveryForge() {
 		Gear loaded = drill("TITANIUM_DRILL_1", "lustrous", false, Map.of());
@@ -372,13 +338,10 @@ class ProgressionListTest {
 		assertEquals(all, row.valued().price(), 1e-3);
 		assertEquals(all, row.parts().stream().mapToDouble(ProgressionList.PricePart::coins).sum(), 1e-3);
 		assertTrue(row.parts().stream().noneMatch(p -> p.id().startsWith("TITANIUM_DRILL")), row.parts().toString());
-		// nothing on it: a new one for 1M does
 		assertEquals(1e6, goal(drill("TITANIUM_DRILL_1", null, false, Map.of()), "drill_base", 3, MILLION).valued().price(), 1e-3);
-		// a part w/o a price: no price, not the drill that loses it all
 		assertFalse(goal(loaded, "drill_base", 3, id -> id.equals("CORLEONITE") ? null : MILLION.apply(id)).priced());
 	}
 
-	// recomb put on since the last look, marked: 1 up on both sides
 	@Test
 	void aMarkedRecombCountsOnTheDrill() {
 		Gear gear = drill("TITANIUM_DRILL_4", "lustrous", false, Map.of(), "JADE");
@@ -386,7 +349,6 @@ class ProgressionListTest {
 		step(Map.of("mining_fortune", 30.0 + 15 + 10, "mining_speed", 200.0 + 15), build(gear, MILLION).row("drill_base"));
 	}
 
-	// x455 made on the way to x655: its coins are in made, so it stays in the price
 	@Test
 	void aDrillGoalKeepsItsPrice() {
 		UpgradePrices prices = input(nothing()).prices();
@@ -399,7 +361,6 @@ class ProgressionListTest {
 		assertEquals(price[0], price[1], 1e-3);
 	}
 
-	// gems bought after the new drill are at its rarity
 	@Test
 	void theOrderPutsGemsOnTheNewDrill() {
 		Set<String> made = Set.of("TITANIUM_DRILL_4", "DIVAN_ALLOY", "FINE_JADE_GEM", "PERFECT_JADE_GEM");
@@ -416,7 +377,6 @@ class ProgressionListTest {
 		assertEquals(Map.of("mining_fortune", 50.0), jade);
 	}
 
-	// enchanting table levels cost nothing, so they come b4 a paid one
 	@Test
 	void freeLevelsComeFirst() {
 		Result r = build(drill("TITANIUM_DRILL_4", null, false, Map.of()), MILLION);
@@ -429,14 +389,11 @@ class ProgressionListTest {
 			assertTrue(row.valued().parts().stream().allMatch(p -> p.pointPrice() == null));
 			assertTrue(r.list().indexOf(row) < 2, row.name());
 		}
-		// the better free one on top, not "about the same"
 		assertTrue(r.list().get(0).valued().gain() >= r.list().get(1).valued().gain());
 		assertNull(r.list().get(0).sameAs());
-		// the paid levels arent joined to the free ones
 		Result cheap = build(drill("TITANIUM_DRILL_4", null, false, Map.of()), id -> new ItemPrice(null, null, id.equals("SIL_EX") ? 1_000.0 : 1e6));
 		List<String> order = cheap.plan().stream().map(s -> s.row().name()).toList();
 		assertTrue(order.indexOf("Efficiency V") >= 0 && order.indexOf("Efficiency V") < order.indexOf("Efficiency X"), order.toString());
-		// has them: the paid one
 		Result later = build(drill("TITANIUM_DRILL_4", null, false, Map.of("efficiency", 5, "fortune", 3)), MILLION);
 		assertEquals("Fortune IV", later.row("drill_fortune").name());
 		assertTrue(later.row("drill_efficiency").tier() > 4);
@@ -445,31 +402,26 @@ class ProgressionListTest {
 		assertEquals(ProgressionText.NONE, ProgressionText.payback(r.row("drill_fortune").valued()));
 	}
 
-	// lore: +5 mining fortune w/ at least 1 book on it
 	@Test
 	void theFirstPolarvoidHasAllTheFortune() {
 		assertEquals(Map.of("mining_speed", 10.0, "mining_fortune", 5.0), ALL.get("drill_polarvoid").stats(0, -1));
 		assertEquals(Map.of("mining_speed", 50.0, "mining_fortune", 5.0), ALL.get("drill_polarvoid").stats(4, -1));
 	}
 
-	// hypixels item list, requirements
 	@Test
 	void rowsKnowTheirHotm() {
 		assertEquals(10, ALL.get("relic_of_power").tiers().get(3).hotm());
 		assertEquals(0, ALL.get("relic_of_power").tiers().get(2).hotm());
 		assertEquals(7, build(drill("TITANIUM_DRILL_4", null, false, Map.of()), MILLION).row("drill_base").hotm());
-		// a bundle: the most of its parts, the pendant
 		assertEquals(10, build(oneStepBelow(), TWO_CHEAP, cold(127)).row("bundle:freezing_spread").hotm());
 	}
 
-	// the +1 pristine is its topaz, so the row says so while ur paying for it
 	@Test
 	void theRelicSaysItsGems() {
 		assertEquals("with Perfect gems", build(bag(power("POWER_ARTIFACT", false)), MILLION).row("relic_of_power").where());
 		assertEquals("Accessory", build(bag(power("POWER_ARTIFACT", false, "TOPAZ", "JADE", "AMBER")), MILLION).row("relic_of_power").where());
 	}
 
-	// made up: a golem w/ only a lvl 1 listing is the cheapest cold res, the order cant use it
 	@Test
 	void aLevelOnePetIsInNoBundle() {
 		Function<String, ItemPrice> prices = id -> id.startsWith("GLACITE_GOLEM;") ? id.contains("+") ? null : new ItemPrice(null, null, 1.0) : TWO_CHEAP.apply(id);
@@ -502,19 +454,15 @@ class ProgressionListTest {
 		want.forEach((key, x) -> assertEquals(x, row.valued().step().get(key), 1e-9, key));
 	}
 
-	// report 7NG7: an artifact w/ a perfect topaz. the relic was +15 fortune, +30 speed, +1 pristine for 233M
 	@Test
 	void anArtifactsGemsComeOffTheRelic() {
 		Result r = build(bag(power("POWER_ARTIFACT", false, "TOPAZ")), MILLION);
 		assertTrue(r.owned().stream().anyMatch(p -> p.name().equals("Artifact of Power")));
 		Row relic = r.row("relic_of_power");
 		assertEquals("Relic of Power", relic.name());
-		// no pristine, he has that. the jade + amber are in its price
 		step(Map.of("mining_fortune", 15.0, "mining_speed", 30.0), relic);
-		// plate, 32 amalgamation, jade, amber. not the artifact or the topaz again
 		assertEquals(35e6, relic.valued().price(), 1e-3);
 		assertEquals(35e6, relic.parts().stream().mapToDouble(ProgressionList.PricePart::coins).sum(), 1e-3);
-		// rare: 20 / 2 and 40 / 2
 		step(Map.of("mining_fortune", 10.0), r.row("relic_jade"));
 		step(Map.of("mining_speed", 20.0), r.row("relic_amber"));
 		assertNull(r.row("relic_topaz"));
@@ -525,16 +473,13 @@ class ProgressionListTest {
 		Row relic = build(bag(power("POWER_ARTIFACT", false, "TOPAZ", "JADE", "AMBER")), MILLION).row("relic_of_power");
 		step(Map.of("mining_fortune", 5.0, "mining_speed", 10.0), relic);
 		assertEquals(33e6, relic.valued().price(), 1e-3);
-		// epic to legendary w/ the recomb still on
 		Row recombed = build(bag(power("POWER_ARTIFACT", true, "TOPAZ", "JADE", "AMBER")), MILLION).row("relic_of_power");
 		step(Map.of("mining_fortune", 5.0, "mining_speed", 10.0), recombed);
-		// by hand, bag never read: same as a full one
 		Gear marked = new Gear();
 		marked.mark("relic_of_power", 2, NOW);
 		step(Map.of("mining_fortune", 5.0, "mining_speed", 10.0), build(marked, MILLION).row("relic_of_power"));
 	}
 
-	// codex 12-16: bag read w/o it, then marked. its gems are in the mark
 	@Test
 	void aMarkBeatsAnOlderLookAtTheBag() {
 		for (Gear gear : List.of(bag(), bag(power("POWER_RING", false, "JADE")))) {
@@ -543,24 +488,20 @@ class ProgressionListTest {
 			step(Map.of("mining_fortune", 5.0, "mining_speed", 10.0), relic);
 			assertEquals(33e6, relic.valued().price(), 1e-3);
 		}
-		// the same one on screen: what it shows counts
 		Gear seen = bag(power("POWER_ARTIFACT", false, "TOPAZ"));
 		seen.mark("relic_of_power", 2, NOW + 1);
 		step(Map.of("mining_fortune", 15.0, "mining_speed", 30.0), build(seen, MILLION).row("relic_of_power"));
 	}
 
-	// made up prices: only the next step in reach
 	private static Row next(Gear gear, String id, String... parts) {
 		return build(gear, item -> new ItemPrice(null, null, List.of(parts).contains(item) ? 1.0 : 1e12)).row(id);
 	}
 
 	@Test
 	void theRecombGoesOnEverySlot() {
-		// no jade slot on a talisman. ring w/ it on = rare: 20 / 2, 40 / 2
 		Row ring = next(bag(power("POWER_TALISMAN", true)), "relic_of_power", "FINE_RUBY_GEM", "GEMSTONE_MIXTURE", "PERFECT_JADE_GEM", "PERFECT_AMBER_GEM");
 		assertEquals("Ring of Power", ring.name());
 		step(Map.of("mining_fortune", 10.0, "mining_speed", 20.0), ring);
-		// put on since the look at the bag, marked: ring at rare to artifact at epic
 		Gear gear = bag(power("POWER_RING", false, "JADE", "AMBER"));
 		gear.mark("relic_recomb", 0, NOW + 1);
 		Row artifact = next(gear, "relic_of_power", "GEMSTONE_MIXTURE", "PERFECT_TOPAZ_GEM");
@@ -568,7 +509,6 @@ class ProgressionListTest {
 		step(Map.of("mining_fortune", 5.0, "mining_speed", 10.0, "pristine", 1.0), artifact);
 	}
 
-	// a gem or an artifact bought on the way stays in the goals price, its coins are in made
 	@Test
 	void aPowerGoalKeepsWhatWasBoughtOnTheWay() {
 		Gear start = bag(power("POWER_ARTIFACT", false, "TOPAZ"));
@@ -579,9 +519,7 @@ class ProgressionListTest {
 		Gear later = bag(power("POWER_ARTIFACT", false, "TOPAZ", "JADE", "AMBER"));
 		assertEquals(35e6, goalPrice(start, goal), 1e-3);
 		assertEquals(35e6, goalPrice(later, goal), 1e-3);
-		// b4 alpha.73: from now
 		assertEquals(33e6, goalPrice(later, new Goal("relic_of_power", 3, NOW, 0, false, -1)), 1e-3);
-		// from nothing
 		assertEquals(121e6, goalPrice(later, new Goal("relic_of_power", 3, NOW, 0, false, -1, List.of())), 1e-3);
 	}
 
@@ -591,7 +529,6 @@ class ProgressionListTest {
 				owned.all(Owned.Place.TUNNELS, NOW), Map.of(), UpgradePrices.of(ALL, MILLION, UpgradePrices.Side.INSTA_BUY), id -> null, id -> null, Map.of(), goal));
 	}
 
-	// an old ring in the bag too: the relics empty slots stay empty
 	@Test
 	void onlyTheBestPowerAccessoryCounts() {
 		Result r = build(bag(power("POWER_RING", false, "JADE", "AMBER"), power("POWER_RELIC", false, "AMBER")), MILLION);
@@ -600,11 +537,9 @@ class ProgressionListTest {
 		step(Map.of("mining_fortune", 15.0), r.row("relic_jade"));
 	}
 
-	// the steps of the order add up to what its last one has, gems counted once
 	@Test
 	void theOrderCarriesTheGemsUp() {
 		Set<String> power = Set.of("relic_of_power", "relic_jade", "relic_amber", "relic_topaz");
-		// made up: only these in reach
 		Function<String, ItemPrice> book = id -> new ItemPrice(null, null, Set.of("FLAWED_RUBY_GEM", "FINE_RUBY_GEM", "GEMSTONE_MIXTURE", "PERFECT_PLATE",
 				"GLACITE_AMALGAMATION", "PERFECT_JADE_GEM", "PERFECT_AMBER_GEM", "PERFECT_TOPAZ_GEM").contains(id) ? 1e5 : 1e14);
 		for (Gear gear : List.of(bag(), bag(power("POWER_TALISMAN", false)), bag(power("POWER_ARTIFACT", false, "TOPAZ")))) {
@@ -621,7 +556,6 @@ class ProgressionListTest {
 		}
 	}
 
-	// marks have no rarity, the relics own then
 	@Test
 	void theRelicsRecombCounts() {
 		Gear gear = nothing();
@@ -631,7 +565,6 @@ class ProgressionListTest {
 		assertTrue(recomb.valued().gain() > 0);
 	}
 
-	// a player w/ nothing: every row said "dont have" by hand
 	private static Gear nothing() {
 		Gear gear = new Gear();
 		for (Upgrades.Upgrade u : ALL.list()) gear.mark(u.id(), -1, NOW);
@@ -652,10 +585,8 @@ class ProgressionListTest {
 			assertTrue(row.priced(), row.id());
 			assertTrue(row.valued().gain() >= 0, row.id());
 		}
-		// a loss only
 		r.notWorth().forEach(row -> assertTrue(row.valued().gain() < 0, row.id()));
 		r.noPrice().forEach(row -> assertFalse(row.priced(), row.id()));
-		// marked by hand: nothing left unseen, nothing owned
 		assertTrue(r.notSeen().isEmpty());
 		assertTrue(r.owned().isEmpty());
 	}
@@ -663,25 +594,18 @@ class ProgressionListTest {
 	@Test
 	void rowsAreTheFirstStep() {
 		Result r = build(bareDrill(), MILLION);
-		// everything 1M here, so the best one, whatever its rung
 		assertEquals(4, r.row("drill_base").tier());
-		// the epic has all the legendary has
 		assertEquals(2, r.row("scatha_pet").tier());
-		// made up: an epic 10x the rare
 		Function<String, ItemPrice> rareFirst = id -> new ItemPrice(null, null, id.startsWith("SCATHA;3") || id.startsWith("SCATHA;4") ? 10_000_000.0 : 1_000_000.0);
 		assertEquals("Scatha Pet (Rare)", build(bareDrill(), rareFirst).row("scatha_pet").name());
-		// "Lustrous Drill" read as a 2nd drill (nick 12-15), the reforge says its one
 		assertEquals("Lustrous reforge", r.row("drill_lustrous").name());
 		assertEquals("Drill", r.row("drill_lustrous").where());
 	}
 
-	// a drill the file has no stats for: its rows cant be valued, the list says next to what
 	@Test
 	void anItemTheFileDoesntKnowIsNamed() {
-		// not nothing(): a mark skips the check
 		Gear gear = new Gear();
 		JsonObject data = new JsonObject();
-		// made up id, only has to be none of the files
 		data.addProperty("id", "SOME_OTHER_DRILL");
 		gear.slot(Owned.Place.SHAFT.key + ".drill", new Gear.Item("Some Other Drill", data), NOW);
 		Upgrades.Upgrade drill = ALL.get("drill_base");
@@ -706,7 +630,6 @@ class ProgressionListTest {
 		assertEquals(blocked.row(), r.plain("drill_base"));
 	}
 
-	// goal prismatic v set w/ prismatic i, then ii bought: still priced from i, ii's coins are in made too
 	@Test
 	void aLadderGoalIsPricedFromWhereItStarted() {
 		Gear gear = new Gear();
@@ -720,21 +643,15 @@ class ProgressionListTest {
 		Double fromI = Valued.price(prismatic, 4, new Valued.Have(0), prices);
 		Double fromII = Valued.price(prismatic, 4, new Valued.Have(1), prices);
 		assertNotNull(fromI);
-		// books: i, i, 2, 4, 8 (design: v = 16 books)
 		assertEquals(15.0 / 14.0, fromI / fromII, 1e-9);
 		assertEquals(fromI, price.apply(new Goal("drill_prismatic", 4, NOW, 0, false, 0)), 1e-6);
-		// set w/ none: i's book in too
 		assertEquals(Valued.price(prismatic, 4, Valued.Have.NONE, prices), price.apply(new Goal("drill_prismatic", 4, NOW, 0, false, -1)), 1e-6);
-		// an older goal, no from: from now like b4
 		assertEquals(fromII, price.apply(new Goal("drill_prismatic", 4, NOW, 0, false)), 1e-6);
-		// reached: none
 		assertNull(price.apply(new Goal("drill_prismatic", 1, NOW, 0, false, 0)));
 		assertNull(price.apply(null));
-		// newer upgrade data w/ fewer tiers: no price, the tab still opens
 		assertNull(price.apply(new Goal("drill_prismatic", 99, NOW, 0, false, 0)));
 	}
 
-	// the data says which gains hang on how u play (ours.json assumed)
 	@Test
 	void assumedRowsGetTheirWhy() {
 		Result r = build(bareDrill(), MILLION);
@@ -770,27 +687,21 @@ class ProgressionListTest {
 			if (last != null) assertTrue(last <= s.perPoint(), s.row().id());
 			last = s.perPoint();
 		}
-		// a chip only for stats something in the list gives
 		for (Chip c : r.chips()) assertFalse(ProgressionList.byStat(r.list(), c).isEmpty(), c.key());
 	}
 
-	// nicks gear from the game logs: end game, so mostly owned
 	@Test
 	void nicksGearFolds() {
 		Result r = build(OwnedTest.nicks(NOW), MILLION);
-		// his only drill has glacial: lustrous is valued as the swap, divine 75 / 75 against 25 + 2 per cold
 		assertTrue(r.leftOut().isEmpty(), r.leftOut().toString());
 		Row lustrous = row(r, "drill_lustrous");
 		assertEquals(Map.of("mining_speed", 75.0, "mining_fortune", 50.0, "fortune_per_cold", -2.0), lustrous.valued().step());
-		// a 2nd drill is the other reforge: lustrous for the tunnels, never a 2nd glacial
 		assertNull(row(r, "glacial_drill"));
 		assertNull(plain(r.notSeen(), "glacial_drill"));
 		Row second = row(r, "lustrous_drill");
 		assertEquals(Map.of("tunnel:mining_speed", 60.0, "tunnel:mining_fortune", 40.0, "tunnel:fortune_per_cold", -1.7), second.valued().step());
 		assertEquals("Assumes you swap drills", second.why());
-		// the sunny side is for a 2nd, glacial drill
 		assertNull(row(r, "drill_sunny_lustrous"));
-		// 12-01 equipment screen: jaded divan set on
 		for (String piece : List.of("divan_helmet", "divan_chestplate", "divan_leggings", "divan_boots")) {
 			assertNull(r.row(piece), piece);
 			assertNotNull(plain(r.owned(), piece), piece);
@@ -800,7 +711,6 @@ class ProgressionListTest {
 		for (Row row : r.notWorth()) assertTrue(seen.add(row.id()), row.id());
 		for (Row row : r.noPrice()) assertTrue(seen.add(row.id()), row.id());
 		for (Plain p : r.notSeen()) assertTrue(seen.add(p.id()), p.id());
-		// Tasks ➜ Essence Shop (log 12-15): cut loose 5/5
 		assertNotNull(plain(r.owned(), "cut_loose"));
 		Plain drill = plain(r.owned(), "drill_base");
 		assertNotNull(drill);
@@ -808,7 +718,6 @@ class ProgressionListTest {
 		assertNull(r.row("drill_base"));
 	}
 
-	// starting level 3 is nicks w/ his blue cheese (upgrades.json): w/o one ur at 2, so the omelette's +1 counts
 	@Test
 	void abilityLevelFollowsYourGear() {
 		Owned mine = Owned.of(ALL, OwnedTest.nicks(NOW));
@@ -821,10 +730,8 @@ class ProgressionListTest {
 		assertTrue(level.gain() > 0, "ability level adds " + level.gain());
 	}
 
-	// one module slot, two omelettes: never offer one while the other says u have it
 	@Test
 	void omelettesAgree() {
-		// one drill: no sunny side row, it would only lose the blue cheese
 		assertNull(row(build(OwnedTest.withModule("goblin_omelette_blue_cheese", NOW), MILLION), "drill_sunny_lustrous"));
 		Result cheese = build(twoDrills("goblin_omelette_blue_cheese"), MILLION);
 		assertNull(cheese.row("drill_blue_cheese"));
@@ -848,7 +755,6 @@ class ProgressionListTest {
 			assertFalse(r.valued().parts().stream().anyMatch(p -> p.points() < 0), id + " from nothing");
 		}
 
-		// marked "dont have" on a drill that shows it: the slot counts as empty for both
 		Gear marked = twoDrills("goblin_omelette_blue_cheese");
 		marked.mark("drill_blue_cheese", -1, NOW);
 		Result m = build(marked, MILLION);
@@ -856,14 +762,12 @@ class ProgressionListTest {
 		assertFalse(row(m, "drill_sunny_lustrous").valued().parts().stream().anyMatch(p -> p.points() < 0));
 	}
 
-	// the 2nd, glacial drill said by hand (fixtures hold no uuid to tell two apart)
 	private static Gear twoDrills(String module) {
 		Gear gear = OwnedTest.withModule(module, NOW);
 		gear.mark("glacial_drill", 0, NOW);
 		return gear;
 	}
 
-	// any list it sits in
 	private static Row row(Result r, String id) {
 		for (List<Row> list : List.of(r.list(), r.notWorth(), r.noPrice())) {
 			for (Row row : list) {
@@ -877,7 +781,6 @@ class ProgressionListTest {
 		return row.valued().parts().stream().filter(p -> p.stat().equals(stat)).findFirst().orElseThrow(() -> new AssertionError(row.id() + " has no " + stat));
 	}
 
-	// an enchant is a book, named like the game names it (enchant id pristine = Prismatic)
 	@Test
 	void booksLookLikeBooks() {
 		Result r = build(bareDrill(), MILLION);
@@ -896,7 +799,6 @@ class ProgressionListTest {
 		assertEquals("Lapidary III", ProgressionList.bookName(lapidary, "ENCHANTMENT_LAPIDARY_3"));
 	}
 
-	// the panel shows the swapped pet item as sold, same total as the price
 	@Test
 	void aSwappedPetItemIsSold() {
 		Upgrades.Upgrade scatha = ALL.get("scatha_pet_item");
@@ -908,17 +810,13 @@ class ProgressionListTest {
 		assertEquals(-1_000_000.0, sold.coins(), 1e-9);
 		Map<String, Double> prices = input(nothing()).prices().prices();
 		assertEquals(Valued.price(scatha, 1, new Valued.Have(0), prices), parts.stream().mapToDouble(ProgressionList.PricePart::coins).sum(), 1e-6);
-		// nothing held: just the relic
 		assertEquals(List.of(), ProgressionList.parts(scatha, 1, Valued.Have.NONE, input(nothing())));
 	}
 
-	// the scatha is the pet u have out while spawning (upgrades.json on.pet.out). w/ another one out its gain is from no pet,
-	// the file has no other pets stats: a ? says so. tab list: [Lvl 100] Glacite Golem
 	@Test
 	void aPetRowWithAnotherPetOutGetsANote() {
 		Upgrades.Upgrade scatha = ALL.get("scatha_pet");
 		assertEquals("tunnels", scatha.on().pet().out());
-		// out for a minute, replaces nothing
 		assertNull(ALL.get("mammoth_pet").on().pet().out());
 		Gear gear = new Gear();
 		assertNull(ProgressionRows.otherPet(gear, scatha, NOW));
@@ -931,7 +829,6 @@ class ProgressionListTest {
 		assertNull(ProgressionRows.otherPet(gear, ALL.get("mammoth_pet"), NOW));
 		assertNull(ProgressionRows.otherPet(gear, ALL.get("scatha_pet_item"), NOW));
 
-		// said "dont have", else it waits in not seen
 		gear.mark("scatha_pet", -1, NOW);
 		Owned owned = Owned.of(ALL, gear);
 		Function<Map<String, String>, Result> with = pets -> ProgressionList.build(new ProgressionList.Input(ProgressionTest.midPlayer(), ALL,
@@ -941,11 +838,9 @@ class ProgressionListTest {
 		Row noted = row(with.apply(Map.of("scatha_pet", "Glacite Golem")), "scatha_pet");
 		assertNull(plain.why(), plain.name());
 		assertEquals("Counted from no pet, yours is a Glacite Golem", noted.why());
-		// the number stays, only the ? is new
 		assertEquals(plain.valued().gain(), noted.valued().gain());
 	}
 
-	// not seen yet: the upgrades name, its place and an icon, never the group
 	@Test
 	void notSeenRowsSayWhatTheyAre() {
 		Result r = build(OwnedTest.nicks(NOW), MILLION);
@@ -953,13 +848,10 @@ class ProgressionListTest {
 			assertFalse(p.name().equals(p.upgrade().group()), p.id());
 			assertNotNull(p.iconName(), p.id());
 		}
-		// nicks leveling read has it maxed, a fresh gear waits for one
 		assertNull(plain(r.notSeen(), "frozen_skin"));
 		Result fresh = build(new Gear(), MILLION);
-		// a gem on a helmet nobody saw waits, the helmet is in the list
 		assertNotNull(plain(fresh.notSeen(), "divan_helmet_topaz"));
 		assertTrue(row(fresh, "divan_helmet").unseen());
-		// never bought on a maybe
 		assertTrue(fresh.plan().isEmpty());
 		assertFalse(row(build(nothing(), MILLION), "divan_helmet").unseen());
 	}
@@ -983,7 +875,6 @@ class ProgressionListTest {
 		Result r = build(new Gear(), MILLION);
 		Row wisp = row(r, "wisp");
 		assertNotNull(wisp);
-		// group name is no upgrade name: the item, then where it goes
 		assertEquals("Will-o'-wisp", wisp.name());
 		assertEquals("Deployable", wisp.where());
 		Result helmet = build(nothing(), MILLION);
@@ -999,7 +890,6 @@ class ProgressionListTest {
 	void pricesFollowTheSetting() {
 		Function<String, ItemPrice> book = id -> switch (id) {
 			case "PERFECT_TOPAZ_GEM" -> new ItemPrice(16_000_000.0, 17_000_000.0, null);
-			// lvl 1 only, prices.json 12-10 has no lvl 100 scatha
 			case "SCATHA;4" -> new ItemPrice(null, null, 8_600_000.0);
 			default -> null;
 		};
@@ -1015,11 +905,9 @@ class ProgressionListTest {
 		assertFalse(full.from().contains("PET_SCATHA;LEGENDARY;100"));
 	}
 
-	// design s10 + mockup v2
 	@Test
 	void formats() {
 		assertEquals("2.3M", ProgressionText.two(2_300_000));
-		// was 1000k
 		assertEquals("1M", ProgressionText.two(997_000));
 		assertEquals("990k", ProgressionText.two(994_000));
 		assertEquals("1.2B", ProgressionText.two(1_234_000_000));
@@ -1050,7 +938,6 @@ class ProgressionListTest {
 		assertEquals(ProgressionText.NONE, ProgressionText.priceText(null));
 	}
 
-	// no item list yet (first start, offline)
 	@Test
 	void partNamesWithoutTheItemList() {
 		Function<String, String> none = id -> null;
@@ -1059,7 +946,6 @@ class ProgressionListTest {
 		assertEquals("Blue Cheese Goblin Omelette", ProgressionList.partName(id -> "Blue Cheese Goblin Omelette", "GOBLIN_OMELETTE_BLUE_CHEESE"));
 	}
 
-	// the goal's row keeps the goal's tier, even when another tier would show
 	@Test
 	void goalRowShowsTheGoalTier() {
 		Result free = build(bareDrill(), MILLION);

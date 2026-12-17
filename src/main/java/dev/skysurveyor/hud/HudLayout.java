@@ -13,22 +13,18 @@ import com.google.gson.JsonParseException;
 
 import dev.skysurveyor.hud.HudValue.Range;
 
-// client thread only, except toJson() copies
 public final class HudLayout {
 	public static final int VERSION = 3;
-	// nicks pick (2026-11-11)
 	public static final int MARGIN = 4;
 	public static final float MIN_SCALE = 0.5f;
 	public static final float MAX_SCALE = 2;
 	public static final String COLOR_CODES = "0123456789abcdef";
-	// rgb of each code above, same order
 	public static final int[] COLOR_RGB = {0x000000, 0x0000AA, 0x00AA00, 0x00AAAA, 0xAA0000, 0xAA00AA, 0xFFAA00, 0xAAAAAA,
 			0x555555, 0x5555FF, 0x55FF55, 0x55FFFF, 0xFF5555, 0xFF55FF, 0xFFFF55, 0xFFFFFF};
 	public static final String TOAST_ID = "toast";
 	public static final String ALERTS_ID = "alerts";
 	public static final String ENTRY_TITLE_ID = "entryTitle";
 
-	// bad or no code = white
 	public static int colorIndex(String code) {
 		int i = code == null || code.isEmpty() ? -1 : COLOR_CODES.indexOf(Character.toLowerCase(code.charAt(0)));
 		return i < 0 ? COLOR_CODES.indexOf('f') : i;
@@ -37,12 +33,9 @@ public final class HudLayout {
 	public static int argb(String code) {
 		return 0xFF000000 | COLOR_RGB[colorIndex(code)];
 	}
-	// shafts (or last ones) colour, yellow w/o one
 	public static final String SHAFT_COLOR = "shaft";
-	// drops line, mockup hud-drops-v1
 	public static final int DEFAULT_ROWS = 5;
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-	// display choice. fixtures: 6 boxes, 6 lines, 66 chars, editor 64 to 512
 	static final int MAX_BOXES = 100;
 	static final int MAX_LINES = 100;
 	static final int MAX_RULES = 100;
@@ -55,7 +48,6 @@ public final class HudLayout {
 	public enum Anchor {
 		START, MIDDLE, END;
 
-		// edge: 0 start, 0.5 middle, 1 end
 		public static Anchor ofEdge(double edge) {
 			return edge == 0 ? START : edge == 1 ? END : MIDDLE;
 		}
@@ -73,7 +65,6 @@ public final class HudLayout {
 			return offsetIn(start, size, MARGIN, screen - 2 * MARGIN);
 		}
 
-		// span = screen inside the margin, or the box this one sticks to
 		public int startIn(int offset, int size, int spanStart, int spanLength) {
 			return switch (this) {
 				case START -> spanStart + offset;
@@ -90,7 +81,6 @@ public final class HudLayout {
 			};
 		}
 
-		// too big for the screen = starts at the margin
 		public static int clamp(int start, int size, int screen) {
 			return Math.max(MARGIN, Math.min(start, screen - MARGIN - size));
 		}
@@ -111,35 +101,24 @@ public final class HudLayout {
 	public static final class Line {
 		public String value;
 		public String prefix;
-		// null = box colour
 		public String labelColor;
-		// null = box colour
 		public String valueColor;
 		public boolean shown = true;
 		public int format;
 		public Range range;
-		// mode, Easy = false. text + colorRules kept in Easy
 		public boolean advanced;
 		public String text;
-		// pre 0.23, read as typed rules till the line is edited
 		public boolean readyRule;
 		public List<ColorRule> rules;
-		// null = false, shaft values show the last shaft outside one
 		public Boolean dashOutside;
-		// typed rules, 1 a line. null = never set (old rules or the preset)
 		public List<String> colorRules;
-		// shaft or corpse type tag, f.e. "jasper". null = the values default
 		public String target;
-		// null = text, "both" or "graph". unknown kept + drawn as text
 		public String showAs;
-		// drops line. null = DEFAULT_ROWS, 0 = all
 		public Integer rows;
-		// drops line, null = shown
 		public Boolean hideAmounts;
-		// row bars gone since 0.25.0-alpha.12, kept so old files load unchanged
+		// kept so old files load unchanged
 		public Boolean hideBars;
 		public Boolean hideSpent;
-		// drops line. null = items, "sources" or "both". unknown kept + drawn as items
 		public String view;
 
 		public Line() {
@@ -155,7 +134,7 @@ public final class HudLayout {
 			this.prefix = prefix == null ? value.defaultPrefix(range) : prefix;
 			this.shown = shown;
 			this.format = format;
-			// not in Line(), gson uses that one
+			// not in Line(), gson uses that
 			this.valueColor = value.defaultColor();
 			if (value.pinsTarget()) this.target = value.defaultTarget();
 		}
@@ -166,13 +145,11 @@ public final class HudLayout {
 			return line;
 		}
 
-		// null = the value has no periods
 		public HudValue.Period period() {
 			HudValue value = hudValue();
 			return value == null ? null : value.period(range());
 		}
 
-		// across the shafts family it swaps the value, saved ids stay
 		public void setPeriod(HudValue.Period period) {
 			HudValue old = hudValue();
 			if (old == null) return;
@@ -182,14 +159,13 @@ public final class HudLayout {
 				return;
 			}
 			if (old.isDefaultPrefix(prefix)) prefix = now.defaultPrefix(period.range(), target);
-			// formats are per kind, an index from another is wrong
 			if (now.kind() != old.kind()) format = 0;
 			if (Objects.equals(valueColor, old.defaultColor(target()))) valueColor = now.defaultColor(target);
 			value = now.id();
 			range = period.range();
 		}
 
-		// null in old files = the default range, kept null so the file stays the same
+		// kept null so old files stay
 		public Range range() {
 			HudValue value = hudValue();
 			if (value == null) return range;
@@ -201,7 +177,6 @@ public final class HudLayout {
 			return value == null ? target : value.targetOrDefault(target);
 		}
 
-		// label + colour nobody picked follow the target
 		public void setTarget(String target) {
 			HudValue value = hudValue();
 			if (value == null) return;
@@ -210,7 +185,6 @@ public final class HudLayout {
 			this.target = !value.pinsTarget() && target.equals(value.defaultTarget()) ? null : target;
 		}
 
-		// drops line, 0 = all
 		public int rowsOrDefault() {
 			return rows == null ? DEFAULT_ROWS : Math.max(0, rows);
 		}
@@ -230,7 +204,6 @@ public final class HudLayout {
 			return Boolean.TRUE.equals(dashOutside);
 		}
 
-		// a label nobody typed follows the range
 		public void setRange(Range range) {
 			HudValue value = hudValue();
 			if (value != null && value.isDefaultPrefix(prefix)) {
@@ -243,7 +216,6 @@ public final class HudLayout {
 			return HudValue.byId(value);
 		}
 
-		// no graph (or not this period) = text, showAs kept
 		public ShowAs showAs() {
 			HudValue value = hudValue();
 			if (value == null || value.graph(range()) == HudValue.Graph.NONE) return ShowAs.TEXT;
@@ -261,7 +233,6 @@ public final class HudLayout {
 			return advanced || oldRules();
 		}
 
-		// pre 0.23 rules on an Easy line show as Advanced
 		private boolean oldRules() {
 			return !advanced && colorRules == null && (rules != null || readyRule);
 		}
@@ -276,11 +247,9 @@ public final class HudLayout {
 			return HudRules.fromOld(hudValue(), HudBoxText.ruleRange(this), rules, readyRule);
 		}
 
-		// 1st edit writes the typed form, just opening changes nothing
 		public void settle(Box box) {
 			boolean old = oldRules();
 			String start = advancedText(box);
-			// preset only when turning Advanced on, old advanced lines had none
 			List<String> typed = colorRules != null || rules != null || readyRule ? advancedRules()
 					: advancedMode() ? List.of() : HudRules.preset(hudValue());
 			text = start;
@@ -290,7 +259,6 @@ public final class HudLayout {
 			if (old) advanced = true;
 		}
 
-		// Easy look + preset rules
 		public void resetAdvanced(Box box) {
 			text = HudBoxText.basicText(box, this);
 			colorRules = new ArrayList<>(HudRules.preset(hudValue()));
@@ -331,9 +299,7 @@ public final class HudLayout {
 		}
 
 		public When when = When.OVER;
-		// seconds for times, not ms
 		public double value;
-		// a value tag like {average_spawn}, beats value. null = value
 		public String than;
 		public String color = "c";
 	}
@@ -354,25 +320,18 @@ public final class HudLayout {
 		public boolean valueBold;
 		public Anchor anchorX = Anchor.START;
 		public Anchor anchorY = Anchor.START;
-		// inwards for START/END, right/down for MIDDLE
 		public int offsetX;
 		public int offsetY;
 		public List<Line> lines = new ArrayList<>();
-		// v1/v2 only, read to convert, never written
+		// old saves only, never written
 		Float x;
 		Float y;
 		Visibility visibility;
-		// null = yellow, nulls stay out of the file. or SHAFT_COLOR
 		public String titleColor;
-		// null = not bold (bold till 0.28.0-alpha.58)
 		public Boolean titleBold;
-		// "(/sv hud)" under the box till the editor opens, new players only. null = none
 		public Boolean hint;
-		// box id this sticks to, null = own anchors
-		// across = against that box, along = the gap (HudPlace)
 		public String stickTo;
 		public HudPlace.Side stickSide;
-		// screen spot when it stuck, for when that box is gone. null before 0.26.0-alpha.28
 		public Anchor freeAnchor;
 		public Integer freeOffset;
 
@@ -388,12 +347,10 @@ public final class HudLayout {
 			return titleBold != null && titleBold;
 		}
 
-		// shaft wins over mines
 		public boolean visible(boolean inMines, boolean inShaft) {
 			return inShaft ? showInShaft : inMines ? showInMines : showElsewhere;
 		}
 
-		// gap 0 = above first, lines.size() = below last
 		public void moveLine(int from, int gap) {
 			if (from < 0 || from >= lines.size() || gap < 0 || gap > lines.size()) return;
 			Line line = lines.remove(from);
@@ -403,15 +360,11 @@ public final class HudLayout {
 
 	public int version = VERSION;
 	public List<Box> boxes = new ArrayList<>();
-	// null = never moved (defaultToast). only position + scale count
 	public Box toast;
-	// same for alert titles + entry title, null = the middle (0.31.0+)
 	public Box alerts;
 	public Box entryTitle;
-	// parts the caps cut on load, never saved
 	transient int cutParts;
 
-	// nicks mockup (2026-11-29): left column stuck to the money box, shaft top right, consumables bottom right
 	public static HudLayout defaults() {
 		HudLayout layout = new HudLayout();
 		Box session = sessionBox();
@@ -430,7 +383,6 @@ public final class HudLayout {
 		return layout;
 	}
 
-	// money box sits mid left. offsetY = rough spot if unstuck
 	private static void stick(Box box, Box parent, HudPlace.Side side, int offsetY) {
 		box.anchorX = Anchor.START;
 		box.offsetX = 0;
@@ -455,7 +407,6 @@ public final class HudLayout {
 		return layout;
 	}
 
-	// editor opened, hints gone for good. false = there were none
 	public boolean dropHints() {
 		boolean had = false;
 		for (Box box : boxes) {
@@ -468,7 +419,6 @@ public final class HudLayout {
 	public record Preset(String name, String description, Supplier<Box> box) {
 	}
 
-	// display choice: top middle, under the boss bar
 	public static Box defaultToast() {
 		Box box = new Box();
 		box.id = TOAST_ID;
@@ -482,12 +432,10 @@ public final class HudLayout {
 		return toast != null ? toast : defaultToast();
 	}
 
-	// toast + titles: no box, nothing sticks
 	public static boolean isSpot(Box box) {
 		return box != null && (TOAST_ID.equals(box.id) || ALERTS_ID.equals(box.id) || ENTRY_TITLE_ID.equals(box.id));
 	}
 
-	// nicks picks (2026-11-12), lines matter more than looks
 	public static List<Preset> presets() {
 		return List.of(
 				new Preset("Spawn", "Spawn timer, average spawn and efficiency", HudLayout::spawnBox),
@@ -514,7 +462,6 @@ public final class HudLayout {
 		spawn.showInShaft = false;
 		spawn.lines.add(new Line(HudValue.SPAWN_TIMER, null, true, 0));
 		spawn.lines.add(new Line(HudValue.AVERAGE_SPAWN, "Avg: ", true, 0));
-		// this tunnel loop here, this shaft in the shaft box (nick, 2026-11-21)
 		spawn.lines.add(graphLine(HudValue.EFFICIENCY));
 		return spawn;
 	}
@@ -529,20 +476,17 @@ public final class HudLayout {
 	}
 
 	private static Box shaftBox() {
-		// layout too, nicks pick (2026-11-27). saved titles stay
 		Box shaft = box("shaft", "{shaft_name}", true, false, Background.FRAME, Align.LEFT, Anchor.END, 0, Anchor.START, 0);
 		shaft.titleColor = SHAFT_COLOR;
 		shaft.scale = 1.1f;
 		shaft.lines.add(new Line(HudValue.SHAFT_TIME, null, true, 0));
 		shaft.lines.add(new Line(HudValue.FREEZE_IN, null, true, 0));
-		// green = worth it, yellow = close (nick's mockup, 2026-11-29)
 		shaft.lines.add(ruledLine(HudValue.SHAFT_GAIN, "Shaft gain: "));
 		shaft.lines.add(ruledLine(HudValue.CAMPFIRE_GAIN, "Campfire: "));
 		Line keys = ruledLine(HudValue.KEY_CORPSES, "Keys: ");
 		keys.colorRules = new ArrayList<>();
 		shaft.lines.add(keys);
 		shaft.lines.add(new Line(HudValue.GAP));
-		// title says the shaft already. no cold, the scoreboard has it (nick, 2026-11-15)
 		shaft.lines.add(rangeLine(HudValue.COINS, "Coins: ", Range.SHAFT));
 		shaft.lines.add(graphLine(HudValue.EFFICIENCY));
 		return shaft;
@@ -566,20 +510,16 @@ public final class HudLayout {
 	private static Box allTimeBox() {
 		Box box = box("all_time", "All-time", true, true, Background.DARK, Align.LEFT, Anchor.START, 0, Anchor.MIDDLE, 0);
 		for (HudValue value : List.of(HudValue.SESSION_SHAFTS, HudValue.SESSION_POWDER, HudValue.SESSION_CORPSE_FINE)) {
-			// box title says all-time already
 			box.lines.add(rangeLine(value, value.defaultPrefix(), Range.ALL_TIME));
 		}
 		return box;
 	}
 
 	private static Box moneyBox() {
-		// under the shaft box + the 4 px snap gap
 		Box box = box("money", "Session profit", true, true, Background.DARK, Align.LEFT, Anchor.START, 0, Anchor.START, 148);
-		// this shaft lives in the shaft box (nick, 2026-11-15)
 		box.lines.add(rangeLine(HudValue.COINS, "Total: ", Range.SESSION));
 		box.lines.add(rangeLine(HudValue.COINS, "Per hour: ", Range.PER_HOUR));
 		box.lines.add(new Line(HudValue.SESSION_TIME, "Time: ", true, 0));
-		// nick, 2026-11-16
 		box.lines.add(rangeLine(HudValue.DROPS, "", Range.SESSION));
 		return box;
 	}
@@ -590,9 +530,7 @@ public final class HudLayout {
 		return line;
 	}
 
-	// no title, so the box takes no room w/o an effect on. mines + shafts (nick, 2026-11-22)
 	private static Box consumablesBox() {
-		// top right = potion icons, right middle = scoreboard
 		Box box = box("consumables", "Consumables", false, true, Background.DARK, Align.LEFT, Anchor.START, 0, Anchor.MIDDLE, 0);
 		for (HudValue value : List.of(HudValue.PRISTINE_POTATO, HudValue.FILET_O_FORTUNE, HudValue.COLD_RESISTANCE, HudValue.FIESTA_FLASK,
 				HudValue.DEPLOYABLE)) {
@@ -644,13 +582,11 @@ public final class HudLayout {
 		layout.cutParts += repairSpot(layout.entryTitle, ENTRY_TITLE_ID);
 		for (Box box : layout.boxes) {
 			layout.cutParts += repair(box);
-			// editor finds boxes by id after undo
 			if (box.id == null || box.id.isBlank() || !ids.add(box.id)) {
 				int n = 1;
 				while (!ids.add("box" + n)) n++;
 				String was = box.id;
 				box.id = "box" + n;
-				// free names b4 0.30: what sticks to it follows
 				if (ALERTS_ID.equals(was) || ENTRY_TITLE_ID.equals(was)) {
 					for (Box other : layout.boxes) if (was.equals(other.stickTo)) other.stickTo = box.id;
 				}
@@ -673,7 +609,6 @@ public final class HudLayout {
 		return cut;
 	}
 
-	// = parts the caps cut
 	private static int repair(Box box) {
 		int cut = 0;
 		if (box.title == null) box.title = "";
@@ -708,9 +643,7 @@ public final class HudLayout {
 			if (!isColor(line.valueColor)) line.valueColor = null;
 			int formats = HudFormat.options(value.kind()).size();
 			if (line.format < 0 || line.format >= formats) line.format = 0;
-			// pre-range files have none, were all session values
 			if (line.range != null && !value.hasRange(line.range)) line.range = value.defaultRange();
-			// pbs come from settings, maybe not loaded yet
 			if (line.target != null && !value.acceptsTarget(line.target)) line.target = null;
 			if (line.prefix == null) line.prefix = value.defaultPrefix(line.range(), line.target());
 			if (HudRules.preset(value).isEmpty()) line.readyRule = false;
@@ -747,7 +680,6 @@ public final class HudLayout {
 		return over;
 	}
 
-	// never half a surrogate pair
 	private static String cut(String text) {
 		int end = Character.isHighSurrogate(text.charAt(MAX_TEXT - 1)) ? MAX_TEXT - 1 : MAX_TEXT;
 		return text.substring(0, end);
@@ -765,7 +697,6 @@ public final class HudLayout {
 		box.visibility = null;
 	}
 
-	// 480×270 = 1080p auto scale. non-edge boxes may be a few px off, oh well
 	private static void convertVersion1(Box box) {
 		float fx = clamp(box.x == null ? 0 : box.x, 0, 1);
 		float fy = clamp(box.y == null ? 0 : box.y, 0, 1);

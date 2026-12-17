@@ -23,14 +23,10 @@ import static dev.skysurveyor.screen.ScreenParts.PANEL;
 import static dev.skysurveyor.screen.ScreenParts.label;
 import static dev.skysurveyor.screen.ScreenParts.tip;
 
-// the range chips of stats + calculator, one look (review 11-27)
 final class RangeBar {
-	// display choices, not game numbers
 	static final String WORD = "Range";
 	static final int GAP = 3;
-	// = the math button beside them
 	static final int CHIP_HEIGHT = 14;
-	// left + right of the bar
 	static final int PADDING = 6;
 	private static final int CHIP_PAD = 6;
 	private static final int WORD_MARGIN = 2;
@@ -39,20 +35,17 @@ final class RangeBar {
 	private RangeBar() {
 	}
 
-	// width = the bar's own. extra = sits right of the chips, null = none
 	static FlowLayout build(Font font, int width, StatsRange picked, List<String> wordTip, Consumer<StatsRange> pick, UIComponent extra,
 			int extraWidth) {
 		return build(font, width, picked, wordTip, null, pick, extra, extraWidth);
 	}
 
-	// wordMark = fixed width, after the word. null = none
 	static FlowLayout build(Font font, int width, StatsRange picked, List<String> wordTip, UIComponent wordMark, Consumer<StatsRange> pick,
 			UIComponent extra, int extraWidth) {
 		int markWidth = wordMark == null ? 0 : MARK_GAP + wordMark.horizontalSizing().get().value;
 		StatsRange[] ranges = StatsRange.values();
 		List<Integer> widths = new ArrayList<>();
 		for (StatsRange range : ranges) widths.add(chipWidth(font, range.displayName()));
-		// spacer sits between 2 gaps
 		RangeFit.Fit fit = RangeFit.fit(width - 2 * PADDING, font.width(WORD) + markWidth + WORD_MARGIN + GAP, widths, GAP,
 				extra == null ? 0 : extraWidth + 2 * GAP);
 		FlowLayout bar = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
@@ -106,7 +99,6 @@ final class RangeBar {
 		return font.width(text) + 2 * CHIP_PAD;
 	}
 
-	// vanilla button, yellow text = picked or open, like the tabs
 	static FlowLayout chip(String text, boolean on, List<String> tip, Runnable click) {
 		FlowLayout chip = new Chip();
 		chip.verticalAlignment(VerticalAlignment.CENTER);
@@ -122,7 +114,6 @@ final class RangeBar {
 		return chip;
 	}
 
-	// a flow, not a ButtonComponent, so callers keep the label + tooltip
 	private static final class Chip extends FlowLayout {
 		Chip() {
 			super(Sizing.content(), Sizing.fixed(CHIP_HEIGHT), Algorithm.HORIZONTAL);
@@ -131,7 +122,6 @@ final class RangeBar {
 
 		@Override
 		public void draw(OwoUIGraphics graphics, int mouseX, int mouseY, float partialTicks, float delta) {
-			// pack sprites, same as PackButton
 			graphics.blitSprite(RenderPipelines.GUI_TEXTURED, PackButton.SPRITES.get(true, isInBoundingBox(mouseX, mouseY)), x, y, width, height);
 			super.draw(graphics, mouseX, mouseY, partialTicks, delta);
 		}

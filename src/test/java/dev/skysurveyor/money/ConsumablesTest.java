@@ -29,7 +29,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// consumables as session costs (design 0.30 s5). prices: potato 240k + filet 155k (market, unused since npc) + potion parts' insta-buy from the 12-09 cache, rest made up
 class ConsumablesTest {
 	private static final Map<String, ItemPrice> TODAY = Map.of(
 			"CHILLED_PRISTINE_POTATO", new ItemPrice(null, null, 250_000.0, 20_000.0),
@@ -50,7 +49,6 @@ class ConsumablesTest {
 		return entry;
 	}
 
-	// 2 shafts, 20M + 10M, 1M outside, ends at +40 min
 	private SessionSummary session() {
 		JournalEntry a = shaft(START, START + 5 * 60_000, 20_000_000);
 		JournalEntry b = shaft(START, START + 30 * 60_000, 10_000_000);
@@ -77,7 +75,6 @@ class ConsumablesTest {
 		file.append(flask);
 		assertEquals("{\"at\":1794754945000,\"id\":\"pristine_potato\",\"price\":240000.0,\"session\":1794754944000}",
 				Files.readAllLines(path).getFirst());
-		// a hand edit w/o its session is skipped, the rest stays
 		Files.writeString(path, Files.readString(path) + "{\"at\":5,\"id\":\"filet_o_fortune\"}\n");
 		JsonLinesFile<ConsumableUse> again = new JsonLinesFile<>(path, ConsumableUse.class, ConsumableUse::complete, Runnable::run);
 		assertEquals(List.of(potato, flask), again.load().join());
@@ -91,14 +88,12 @@ class ConsumablesTest {
 		assertEquals(0, log.waiting());
 	}
 
-	// pick 8: no session, the next one if it starts while the effect runs
 	@Test
 	void usedBeforeASessionGoesToTheNext() {
 		ConsumableLog log = new ConsumableLog();
 		assertNull(log.used(Consumable.PRISTINE_POTATO, 1000, false, 240_000.0, null));
 		assertNull(log.used(Consumable.FIESTA_FLASK, 2000, false, null, null));
 		assertEquals(List.of(), log.tick(null, c -> true), "still no session");
-		// flask ran out before the session
 		List<ConsumableUse> saved = log.tick(START, c -> c == Consumable.PRISTINE_POTATO);
 		assertEquals(List.of(use(1000, Consumable.PRISTINE_POTATO, 240_000.0, START)), saved);
 		assertEquals(0, log.waiting());
@@ -126,8 +121,6 @@ class ConsumablesTest {
 		assertEquals(-today / 3, spend(settings.withOldShafts(OldShafts.TODAY), splash).coins(START), 1e-6);
 	}
 
-	// brynmor's shop log 12-09: flask 2.5M, potato 250k, filet 100k. potion = its parts at insta-buy, splash + gunpowder,
-	// a 3rd of them: one brew = 3 bottles (nick 12-15). the line saves the whole brew
 	@Test
 	void npcPricesPotionFromItsParts() {
 		double drink = 1899.3 + 293.0 + 126_651.5;
@@ -139,7 +132,6 @@ class ConsumablesTest {
 		assertEquals(drink + 3389.3, PriceRules.saved(Consumable.COLD_RESISTANCE, true, TODAY::get), 1e-6);
 		assertEquals(250_000, PriceRules.saved(Consumable.PRISTINE_POTATO, false, id -> null));
 		assertNull(PriceRules.market(Consumable.COLD_RESISTANCE, false, id -> null), "a part w/o price = none");
-		// alpha.6 to alpha.16 lines have no price for these, todays fills in
 		ConsumableUse flask = use(START + 1000, Consumable.FIESTA_FLASK, null, START);
 		ConsumableUse splash = new ConsumableUse(START + 2000, Consumable.COLD_RESISTANCE.id(), null, START, true);
 		assertEquals(-(2_500_000 + (drink + 3389.3) / 3), spend(MoneySettings.DEFAULTS, flask, splash).coins(START), 1e-6);
@@ -176,9 +168,7 @@ class ConsumablesTest {
 		assertEquals(before.shafts(), after.shafts(), "shaft coins stay");
 		assertEquals(before.perShaft(), after.perShaft(), "coins per shaft stays");
 		assertEquals(after.coins() / (before.moneyMillis() / (double) HOUR), after.perHour(), 1e-6);
-		// type pbs: those shafts only
 		assertNull(money.of(session, "JADE").spent());
-		// breakdown, Net = the worth
 		SessionMoney full = new SessionMoney(Valuer.of(e -> new ShaftValue(List.of(new Line(Part.MINED, "Fine Jade Gemstone", 1, nets.get(e))), List.of()),
 				m -> List.of(new Line(Part.MINED, "Flawed Jade Gemstone", 1, 1_000_000.0))), Excluded.NONE, spend);
 		MoneyStats stats = full.breakdown(session);
@@ -198,7 +188,6 @@ class ConsumablesTest {
 		assertNull(empty.spent());
 	}
 
-	// loops cut anywhere still add up, a use before the start counts in the 1st
 	@Test
 	void loopsAddUp() {
 		SessionSummary session = session();

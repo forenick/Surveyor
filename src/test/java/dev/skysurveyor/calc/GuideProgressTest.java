@@ -18,7 +18,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// made up, like LearnerTest
 class GuideProgressTest {
 	private static final GameData DATA = GameData.defaults();
 
@@ -28,7 +27,6 @@ class GuideProgressTest {
 		return GuideProgress.of(in, Learner.learn(in, DATA), DATA);
 	}
 
-	// skipped shafts, every one w/ a spawn time
 	private static List<JournalEntry> skips(int count) {
 		List<JournalEntry> out = new ArrayList<>();
 		for (int i = 0; i < count; i++) {
@@ -38,7 +36,6 @@ class GuideProgressTest {
 		return out;
 	}
 
-	// LearnerTest's mined jasper, no spawn time
 	private static JournalEntry mined(long at) {
 		return EntryBuilder.entry().sessionId(1).enteredAt(at).shaftId("JASP_1").durationMillis(760_000)
 				.corpses(List.of(new Corpse("Lapis", true))).gems(new GemYield("Jasper", 935_000, 165_000, 0, 0, 0))
@@ -85,7 +82,6 @@ class GuideProgressTest {
 		assertEquals(13, progress.shafts());
 	}
 
-	// a mined shaft that isnt 5 min on its own gem doesnt count
 	@Test
 	void miningNeedsAMinedShaft() {
 		List<JournalEntry> entries = new ArrayList<>(skips(12));
@@ -105,7 +101,6 @@ class GuideProgressTest {
 		assertTrue(progress.hover().contains("§7Corpse odds: §eSet by you"));
 	}
 
-	// one of the two corpse numbers typed isnt enough
 	@Test
 	void halfTypedStillMissing() {
 		GuideProgress progress = progress(skips(12), Map.of(NumberId.EFFICIENCY.key(), 70.0));
@@ -118,7 +113,6 @@ class GuideProgressTest {
 		assertFalse(GuideProgress.DONE.shows());
 	}
 
-	// nicks text rules: no dot separators, no em dashes
 	@Test
 	void plainText() {
 		List<GuideProgress> all = List.of(progress(List.of(), Map.of()), progress(skips(3), Map.of()), progress(skips(12), Map.of()),

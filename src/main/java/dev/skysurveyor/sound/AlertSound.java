@@ -2,7 +2,7 @@ package dev.skysurveyor.sound;
 
 import dev.skysurveyor.settings.SettingsList;
 
-// ids permanent (config.json keys). defaults = the sounds before 0.29
+// ids are config keys, never rename
 public enum AlertSound {
 	READY("ready", SettingsList.READY_ALERT, BuiltInSound.PLING),
 	HOLD("hold", SettingsList.HOLD_BOOST, BuiltInSound.BASS),
@@ -14,7 +14,6 @@ public enum AlertSound {
 	COOLDOWN("cooldown", SettingsList.COOLDOWN_ALERT, BuiltInSound.PLING),
 	LEVEL_UP("level_up", SettingsList.LEVEL_UP_ALERT, BuiltInSound.LEVEL_UP);
 
-	// 0.8 before 0.29
 	public static final int DEFAULT_VOLUME = 80;
 
 	private final String id;
@@ -31,7 +30,6 @@ public enum AlertSound {
 		return id;
 	}
 
-	// the settings row it sits on
 	public String setting() {
 		return setting;
 	}
@@ -40,7 +38,6 @@ public enum AlertSound {
 		return fallback;
 	}
 
-	// null = no sound on that row
 	public static AlertSound ofSetting(String name) {
 		for (AlertSound sound : values()) {
 			if (sound.setting.equals(name)) return sound;

@@ -18,19 +18,15 @@ import dev.skysurveyor.detection.CorpseLoot;
 import dev.skysurveyor.detection.ItemCount;
 
 public final class JournalStats {
-	// display choice, not a game number
 	public static final long MIN_RATE_MILLIS = 5 * 60_000L;
 
-	// so 1 lucky spawn isnt a record. display choice, not a game number
 	public static final int MIN_TIMED_FOR_RECORD = 3;
 
-	// nicks pick (11-11), display choice, not a game number
 	public static final int MIN_SHAFTS_FOR_RATE_RECORD = 5;
 
 	private JournalStats() {
 	}
 
-	// null under MIN_RATE_MILLIS
 	public static Double perHour(double amount, long millis) {
 		return millis < MIN_RATE_MILLIS ? null : amount * 3_600_000.0 / millis;
 	}
@@ -38,7 +34,6 @@ public final class JournalStats {
 	public record CorpseCount(int looted, int total) {
 	}
 
-	// mining empty before 0.24.0-alpha.11, breaks before 0.24.0-alpha.18. breakAfter = the setting, per hour leaves out past it
 	public record SessionSummary(long id, List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks, long breakAfter) {
 		public SessionSummary(long id, List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks) {
 			this(id, entries, mining, breaks, Breaks.BREAK_MILLIS);
@@ -60,13 +55,11 @@ public final class JournalStats {
 			return id;
 		}
 
-		// last activity, so mining after the last shaft counts
 		public long end() {
 			long end = Math.max(id, entries.getLast().endedAt());
 			return mining.isEmpty() ? end : Math.max(end, mining.getLast().at());
 		}
 
-		// wall clock, breaks incl
 		public long lengthMillis() {
 			return end() - start();
 		}
@@ -75,12 +68,10 @@ public final class JournalStats {
 			return breakMillis(end());
 		}
 
-		// ended by now
 		public long breakMillis(long now) {
 			return Breaks.counted(breaks, start(), Math.max(end(), now), breakAfter);
 		}
 
-		// every per hour rate divides by this
 		public long rateMillis() {
 			return rateMillis(end());
 		}
@@ -101,7 +92,6 @@ public final class JournalStats {
 			return averageSearch(entries);
 		}
 
-		// null = no timed spawn
 		public Long fastestSearchMillis() {
 			return entries.stream().map(JournalEntry::searchMillis).filter(millis -> millis != null).min(Long::compare).orElse(null);
 		}
@@ -114,7 +104,6 @@ public final class JournalStats {
 			return entries.stream().mapToInt(JournalEntry::pristineProcs).sum();
 		}
 
-		// the stats + reports rule
 		public int minedShafts() {
 			return (int) entries.stream().filter(Learner::mined).count();
 		}
@@ -140,7 +129,6 @@ public final class JournalStats {
 		}
 	}
 
-	// corpses = w/ loot seen, item corpses = ones that dropped it
 	public record Drops(int corpses, Map<String, ItemDrop> items) {
 	}
 
@@ -167,7 +155,6 @@ public final class JournalStats {
 		}
 	}
 
-	// never seen = every shaft
 	public static Map<String, Long> drystreaks(List<JournalEntry> entries, List<String> types) {
 		Map<String, Long> dry = new LinkedHashMap<>();
 		long since = 0;
@@ -180,7 +167,6 @@ public final class JournalStats {
 		return dry;
 	}
 
-	// finished that day
 	public static long shaftsOn(List<JournalEntry> entries, LocalDate day, ZoneId zone) {
 		long count = 0;
 		for (int i = entries.size() - 1; i >= 0; i--) {
@@ -196,12 +182,10 @@ public final class JournalStats {
 		return sessions(entries, List.of(), List.of());
 	}
 
-	// default break after, tests + old callers
 	public static List<SessionSummary> sessions(List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks) {
 		return sessions(entries, mining, breaks, Breaks.BREAK_MILLIS);
 	}
 
-	// no shaft = not shown, its mining + breaks neither
 	public static List<SessionSummary> sessions(List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks, long breakAfter) {
 		Map<Long, List<JournalEntry>> bySession = new LinkedHashMap<>();
 		for (JournalEntry entry : entries) {
@@ -225,7 +209,6 @@ public final class JournalStats {
 		return grouped;
 	}
 
-	// colds only from 0.22.0 on
 	public record Campfires(int placed, List<Integer> colds) {
 		public Double averageCold() {
 			return colds.isEmpty() ? null : colds.stream().mapToInt(Integer::intValue).average().orElseThrow();
@@ -243,7 +226,6 @@ public final class JournalStats {
 		return new Campfires(placed, List.copyOf(colds));
 	}
 
-	// placed or used, whichever saw more
 	public static int campfireCount(JournalEntry entry) {
 		return Math.max(entry.campfiresAt().size(), entry.campfireColds() == null ? 0 : entry.campfireColds().size());
 	}
@@ -260,7 +242,6 @@ public final class JournalStats {
 		return allTime(entries, List.of(), List.of());
 	}
 
-	// timeMillis w/o breaks, avg rates divide by it
 	public static AllTime allTime(List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks) {
 		return allTime(entries, mining, breaks, Breaks.BREAK_MILLIS);
 	}

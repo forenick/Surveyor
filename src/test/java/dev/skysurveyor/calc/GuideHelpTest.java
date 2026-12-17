@@ -22,7 +22,6 @@ class GuideHelpTest {
 		assertEquals(EnumSet.allOf(Source.class), seen);
 	}
 
-	// nicks text rules: no dot separators, no em dashes
 	@Test
 	void plainText() {
 		for (int mined : new int[] {0, 5, 10}) {

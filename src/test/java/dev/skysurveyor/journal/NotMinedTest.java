@@ -41,7 +41,6 @@ class NotMinedTest {
 		assertTrue(NotMined.of(skipped(0)));
 	}
 
-	// 0.28.0-alpha.4 journal line, gems saved but all 0
 	@Test
 	void allZeroGemsFromOldSavesIsNotMined() {
 		GemYield zero = new Gson().fromJson("{\"gem\":\"Aquamarine\",\"rough\":0,\"flawed\":0,\"fine\":0,\"tailRough\":0,\"tailFlawed\":0}",
@@ -50,7 +49,6 @@ class NotMinedTest {
 		assertTrue(NotMined.of(entry().metal(new MetalYield("Umber", 0, 0, 0)).build()));
 	}
 
-	// 0.25.0 save: no mining numbers yet, 127 shafts w/o gems or metal + 1 w/ all-0 gems (python count 12-09)
 	@Test
 	void oldSaveWithoutMiningNumbers() throws Exception {
 		Path path = Path.of(NotMinedTest.class.getResource("/old-saves/0.25.0/journal.jsonl").toURI());
@@ -66,7 +64,6 @@ class NotMinedTest {
 		NotMined.Split split = NotMined.split(shafts, played(shafts), true);
 		assertArrayEquals(new int[] {1, 3}, split.mined());
 		assertArrayEquals(new int[] {0, 2, 4}, split.fold());
-		// a sort sorts inside each part
 		NotMined.Split sorted = NotMined.split(shafts, new int[] {4, 3, 2, 1, 0}, true);
 		assertArrayEquals(new int[] {3, 1}, sorted.mined());
 		assertArrayEquals(new int[] {4, 2, 0}, sorted.fold());
@@ -95,7 +92,6 @@ class NotMinedTest {
 		NotMined.Sums sums = NotMined.sums(shafts, split.fold(), Arrays.asList(1.5e6, 9e6, null, 0.5e6));
 		assertEquals(3, sums.shafts());
 		assertEquals(2_000, sums.firstEntered());
-		// avg of the ones w/ a spawn
 		assertEquals(45_000L, sums.spawn());
 		assertEquals(70_000, sums.inside());
 		assertEquals(3_000, sums.powder());

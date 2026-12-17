@@ -34,11 +34,7 @@ import dev.skysurveyor.detection.ShaftEvent.CorpseLooted;
 import dev.skysurveyor.hud.FossilWaypoint;
 import dev.skysurveyor.settings.WaypointSettings;
 
-// client thread. a box where the pings proved a corpse (through walls ok then), or on a corpse
-// u really see: on screen + nothing in between. no stand read through walls (nick 12-09).
-// small cubes on spots from our own data a corpse can still be on, fine through walls (nick 11-21)
 public final class LiveCorpses {
-	// display choices
 	private static final int LOOK_TICKS = 5;
 	private static final double SEE_RANGE = 64;
 	private static final int FILL_ALPHA = 0x30000000;
@@ -46,7 +42,6 @@ public final class LiveCorpses {
 	private static final double LABEL_ABOVE = 0.5;
 	private static final int MAYBE_ALPHA = 0xA0000000;
 	private static final float MAYBE_WIDTH = 1.5f;
-	// organ donor ping, pitch = distance (log 12-09)
 	private static final String PING = "block.note_block.harp";
 
 	private final Supplier<Shaft> shaft;
@@ -80,7 +75,6 @@ public final class LiveCorpses {
 		maybe = map.possible(now, fixed, confirmed, ruledOut);
 	}
 
-	// stands u really see, nothing read before the see check
 	private void look(Minecraft client, Shaft now, List<Spot> fixed) {
 		LocalPlayer player = client.player;
 		Vec3 eye = player.getEyePosition();
@@ -94,7 +88,7 @@ public final class LiveCorpses {
 			Vec3 to = stand.getBoundingBox().getCenter().subtract(eye);
 			double ahead = to.dot(forward);
 			boolean onScreen = ahead > 0 && Math.abs(to.dot(right)) <= ahead * tanH && Math.abs(to.dot(up)) <= ahead * tanV;
-			// on screen + nothing opaque in between, nothing read before
+			// see check before reading the stand
 			if (!onScreen || !sees(player.level(), eye, stand) || stand.isInvisible()) continue;
 			CorpseType type = CorpseType.ofHelmet(skyblockId(stand.getItemBySlot(EquipmentSlot.HEAD)));
 			if (type == null) continue;
@@ -102,8 +96,7 @@ public final class LiveCorpses {
 		}
 	}
 
-	// corpses sit in ice, packed ice or snow (peridot 2 save), clear ice + glass dont block, opaque blocks do.
-	// vanillas hasLineOfSight counts ice as a wall
+	// vanilla line of sight blocks on ice
 	private static boolean sees(Level level, Vec3 eye, ArmorStand stand) {
 		AABB box = stand.getBoundingBox();
 		for (Vec3 to : List.of(stand.getEyePosition(), box.getCenter(), new Vec3(box.getCenter().x, box.maxY - 0.1, box.getCenter().z))) {
@@ -122,14 +115,12 @@ public final class LiveCorpses {
 		pings.onLoot(now);
 	}
 
-	// packet mixin. logs only have block harps so far, just in case
 	public void onEntitySound(Holder<SoundEvent> sound, float pitch, int entityId) {
 		ClientLevel level = Minecraft.getInstance().level;
 		Entity entity = level == null ? null : level.getEntity(entityId);
 		if (entity != null) onSound(sound, pitch, entity.getX(), entity.getY(), entity.getZ());
 	}
 
-	// packet mixin, after ensureRunningOnSameThread
 	public void onSound(Holder<SoundEvent> sound, float pitch, double x, double y, double z) {
 		Shaft now = shaft.get();
 		if (now == null || !settings.get().isCorpse()) return;
@@ -140,7 +131,6 @@ public final class LiveCorpses {
 		pings.onPing(now, x, y, z, pitch, candidates);
 	}
 
-	// BEFORE_GIZMOS, inside vanillas frame collector
 	public void render() {
 		List<CorpseMap.Box> shown = boxes;
 		List<Spot> spots = maybe;
@@ -148,7 +138,6 @@ public final class LiveCorpses {
 		int plain = settings.get().corpseRgb();
 		Vec3 eye = Minecraft.getInstance().gameRenderer.mainCamera().position();
 		for (Spot at : spots) {
-			// small cube mid corpse, grows a bit w/ distance so u can still spot it
 			Vec3 mid = new Vec3(at.x(), at.y() + CorpseMap.HEIGHT / 2, at.z());
 			double h = Math.max(0.15, eye.distanceTo(mid) * 0.01);
 			Gizmos.cuboid(new AABB(mid.x - h, mid.y - h, mid.z - h, mid.x + h, mid.y + h, mid.z + h), GizmoStyle.stroke(MAYBE_ALPHA | plain, MAYBE_WIDTH))
@@ -159,7 +148,6 @@ public final class LiveCorpses {
 			int rgb = box.rgb() < 0 ? plain : box.rgb();
 			int stroke = 0xFF000000 | rgb;
 			double distance = CorpseMap.distance(at, eye.x, eye.y, eye.z);
-			// fill tints the screen from inside, same as the fossil
 			GizmoStyle style = FossilWaypoint.filled(distance) ? GizmoStyle.strokeAndFill(stroke, WIDTH, FILL_ALPHA | rgb)
 					: GizmoStyle.stroke(stroke, WIDTH);
 			double h = CorpseMap.HALF_WIDTH;
@@ -174,13 +162,11 @@ public final class LiveCorpses {
 		return CorpseSpots.defaults().get(now.id() == null ? null : now.id().id());
 	}
 
-	// null = no skyblock id
 	private static String skyblockId(ItemStack stack) {
 		CustomData data = stack.get(DataComponents.CUSTOM_DATA);
 		return data == null ? null : data.copyTag().getString("id").orElse(null);
 	}
 
-	// -1 = not dyed
 	private static int dye(ItemStack stack) {
 		DyedItemColor color = stack.get(DataComponents.DYED_COLOR);
 		return color == null ? -1 : color.rgb() & 0xFFFFFF;

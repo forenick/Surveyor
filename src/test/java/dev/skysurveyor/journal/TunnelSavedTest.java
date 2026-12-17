@@ -24,11 +24,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-// the progression tabs fields in mining.jsonl + journal.jsonl: last, and older code reads past them
 class TunnelSavedTest {
 	private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
 
-	// a line as 0.30.0 reads it
 	private record OldMiningEntry(int version, long sessionId, long at, Map<String, Long> items, boolean estimated, Map<String, ItemPrice> prices) {
 	}
 
@@ -49,9 +47,7 @@ class TunnelSavedTest {
 		JsonObject json = JsonParser.parseString(line).getAsJsonObject();
 		assertEquals(List.of("version", "sessionId", "at", "items", "estimated", "prices", "blocks", "spread", "cold", "minedMillis", "boostMillis",
 				"ability"), new ArrayList<>(json.keySet()));
-		// back in whole
 		assertEquals(List.of(entry), new JsonLinesFile<>(file, MiningEntry.class, e -> e.items() != null, Runnable::run).read());
-		// the version b4 keeps what it knew
 		OldMiningEntry old = GSON.fromJson(line, OldMiningEntry.class);
 		assertEquals(new OldMiningEntry(entry.version(), entry.sessionId(), entry.at(), entry.items(), entry.estimated(), entry.prices()), old);
 	}
@@ -75,12 +71,10 @@ class TunnelSavedTest {
 		assertEquals(stats, GSON.fromJson(text, MiningStats.class));
 		assertEquals(new OldMiningStats(700_000, 60_000, 1_000, 100, "magenta_stained_glass", 11.0, 4.0, 140_000, 0, 11.0, 200),
 				GSON.fromJson(text, OldMiningStats.class));
-		// no cold line: the key isnt written, like b4
 		assertFalse(GSON.toJsonTree(new MiningStats(700_000, 60_000, 1_000, 100, "magenta_stained_glass", 11.0, 4.0, 140_000, 0, 11.0, 200)).getAsJsonObject()
 				.has("cold"));
 	}
 
-	// every line an older version wrote: the new fields are null, not 0
 	@Test
 	void oldLinesHaveNoTunnelNumbers() throws Exception {
 		int lines = 0;
@@ -103,7 +97,6 @@ class TunnelSavedTest {
 				assertNull(entry.mining().cold());
 			}
 		}
-		// 0.28.0-alpha.4 alone has 523 lines
 		assertFalse(lines < 523 || shafts == 0, lines + " lines, " + shafts + " shafts");
 	}
 }

@@ -9,10 +9,8 @@ import dev.skysurveyor.hud.AlertText;
 import dev.skysurveyor.hud.EntryTitle;
 import dev.skysurveyor.settings.TitleSettings;
 
-// game says nothing when an effect ends, so our timer does (0.28.4 design). memory only, a restart drops it
 public final class RanOutAlert {
 
-	// sound = a fresh title, not one added to the one on screen
 	public record Alert(List<Consumable> ended, boolean sound) {
 	}
 
@@ -23,17 +21,13 @@ public final class RanOutAlert {
 		waiting.addAll(ended);
 	}
 
-	// every tick. inMines = dwarven mines, tunnels or a shaft. running = timers going now. showing = our title still up
-	// (AlertTitle's, another alert or a lobby swap hides it). null = nothing new
 	public Alert tick(boolean inMines, boolean on, Set<Consumable> running, boolean showing) {
 		if (!on) {
 			waiting.clear();
 			return null;
 		}
-		// eaten again before u got back, didnt run out after all
 		waiting.removeAll(running);
 		if (!inMines || waiting.isEmpty()) return null;
-		// potato + filet end seconds apart, one title
 		Set<Consumable> all = new LinkedHashSet<>(showing ? shown : List.of());
 		all.addAll(waiting);
 		waiting.clear();
@@ -41,8 +35,6 @@ public final class RanOutAlert {
 		return new Alert(List.copyOf(shown), !showing);
 	}
 
-	// display choices: one = its name in the title, more = a line each
-	// several w/ own text: names joined in {effect}
 	public static EntryTitle.Text text(List<Consumable> ended, TitleSettings titles) {
 		if (ended.size() > 1 && titles.isDefault(AlertText.EFFECT)) return text(ended);
 		return titles.text(AlertText.EFFECT, String.join(", ", ended.stream().map(Consumable::label).toList()));

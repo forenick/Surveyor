@@ -10,7 +10,6 @@ import dev.skysurveyor.hud.HudLayout.Anchor;
 import dev.skysurveyor.hud.HudLayout.Box;
 import dev.skysurveyor.hud.HudRenderer.Bounds;
 
-// client thread
 public final class HudPlace {
 	public enum Side {
 		BELOW, ABOVE, RIGHT, LEFT;
@@ -26,7 +25,6 @@ public final class HudPlace {
 	private HudPlace() {
 	}
 
-	// null = not stuck, box gone, or a loop
 	public static Box parent(Box box, List<Box> boxes) {
 		Box parent = find(box.stickTo, boxes);
 		if (parent == null || box.stickSide == null) return null;
@@ -39,7 +37,6 @@ public final class HudPlace {
 	}
 
 	public static boolean follows(Box box, Box mover, List<Box> boxes) {
-		// parent() is null on a loop, so this ends
 		for (Box up = parent(box, boxes); up != null; up = parent(up, boxes)) {
 			if (up == mover) return true;
 		}
@@ -54,7 +51,6 @@ public final class HudPlace {
 		return null;
 	}
 
-	// hidden box takes no room, ones stuck to it take its place
 	public static Map<Box, Bounds> place(List<Box> boxes, Function<Box, Size> sizes, Predicate<Box> shown, int screenWidth,
 			int screenHeight) {
 		Map<Box, Bounds> placed = new IdentityHashMap<>();
@@ -96,10 +92,8 @@ public final class HudPlace {
 		return bounds;
 	}
 
-	// across = which edges line up
 	public static void stick(Box box, Box parent, Side side, Anchor across, Bounds parentBounds, Bounds bounds, int screenWidth,
 			int screenHeight) {
-		// along: own anchors kept as the spot w/o the other box
 		free(box, bounds, screenWidth, screenHeight);
 		box.stickTo = parent.id;
 		box.stickSide = side;
@@ -124,7 +118,6 @@ public final class HudPlace {
 		box.offsetY = box.anchorY.offset(bounds.y(), bounds.height(), screenHeight);
 	}
 
-	// across back to the screen spot saved when it stuck
 	static void unlink(Box box) {
 		if (box.stickSide != null && box.freeAnchor != null && box.freeOffset != null) {
 			if (box.stickSide.vertical()) {

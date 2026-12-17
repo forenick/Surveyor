@@ -2,7 +2,6 @@ package dev.skysurveyor.portal;
 
 import dev.skysurveyor.util.Format;
 
-// label template: & codes, {distance} {owner} {age} {despawn} {cooldown}. unknown tags stay as typed
 public final class PortalLabel {
 	private static final String CODES = "0123456789abcdefklmnor";
 	public static final String TAGS = "{distance} {owner} {age} {despawn} {cooldown}";
@@ -14,7 +13,6 @@ public final class PortalLabel {
 		return text(template, distance, owner, ageMillis, despawnMillis, null);
 	}
 
-	// despawn null = not urs, cooldown null = none running. both empty then
 	public static String text(String template, double distance, String owner, long ageMillis, Long despawnMillis, Long cooldownMillis) {
 		StringBuilder out = new StringBuilder();
 		int i = 0;
@@ -48,7 +46,6 @@ public final class PortalLabel {
 		return out.toString();
 	}
 
-	// null = not ours
 	private static String tag(String name, double distance, String owner, long ageMillis, Long despawnMillis, Long cooldownMillis) {
 		return switch (name) {
 			case "distance" -> Math.round(distance) + "m";
@@ -60,7 +57,6 @@ public final class PortalLabel {
 		};
 	}
 
-	// whole s up, so 30s at spawn and 0s only once its due
 	static long up(long millis) {
 		return (Math.max(0, millis) + 999) / 1000 * 1000;
 	}

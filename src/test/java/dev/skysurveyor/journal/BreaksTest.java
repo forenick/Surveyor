@@ -27,7 +27,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-// made up gaps, rec 5 has none over 43s. every gap over 30 s saved since 0.30.0-alpha.5
 class BreaksTest {
 	private static final long MINUTE = 60_000;
 	private final List<BreakEntry> breaks = new ArrayList<>();
@@ -42,7 +41,6 @@ class BreaksTest {
 		hit(MINUTE);
 		hit(6 * MINUTE);
 		assertEquals(List.of(new BreakEntry(1, 0, 0, MINUTE), new BreakEntry(1, 0, MINUTE, 6 * MINUTE)), breaks);
-		// 1st 2 min still count, the 1 min gap adds nothing
 		assertEquals(3 * MINUTE, Breaks.counted(breaks, 0, 6 * MINUTE, Breaks.BREAK_MILLIS));
 	}
 
@@ -73,7 +71,6 @@ class BreaksTest {
 		assertEquals(2 * MINUTE, Breaks.counted(breaks, 0, 4 * MINUTE, MINUTE));
 		assertEquals(MINUTE, Breaks.counted(breaks, 0, 4 * MINUTE, Breaks.BREAK_MILLIS));
 		assertEquals(0, Breaks.counted(breaks, 0, 4 * MINUTE, 3 * MINUTE));
-		// pauses count whole whatever it is
 		BreakEntry pause = new BreakEntry(1, 0, 5 * MINUTE, 6 * MINUTE, Pauses.MANUAL);
 		assertEquals(MINUTE, Breaks.counted(List.of(pause), 0, 6 * MINUTE, 10 * MINUTE));
 		JournalEntry shaft = EntryBuilder.entry().sessionId(0).enteredAt(4 * MINUTE).durationMillis(MINUTE).build();
@@ -111,7 +108,6 @@ class BreaksTest {
 	void timeInAShaftAlwaysCounts() {
 		hit(0);
 		event(30_000, new ShaftEntered(null));
-		// looting, campfire, afk: in a shaft, not mining
 		event(12 * MINUTE, new ShaftLeft(null));
 		hit(12 * MINUTE + 20_000);
 		assertTrue(breaks.isEmpty());
@@ -137,7 +133,6 @@ class BreaksTest {
 	void hitsOutsideTheMinesDontEndABreak() {
 		hit(0);
 		inMines = false;
-		// hub, garden
 		hit(3 * MINUTE);
 		inMines = true;
 		hit(8 * MINUTE);
@@ -175,7 +170,6 @@ class BreaksTest {
 		assertNotNull(before);
 		assertEquals(before, later);
 		assertEquals(1 * 60.0 / 8, later, 1e-9);
-		// w/o breaks it kept falling
 		assertEquals(1 * 60.0 / 14, session.perHour(1, 14 * MINUTE), 1e-9);
 	}
 
@@ -195,7 +189,6 @@ class BreaksTest {
 	void sessionRatesLeaveBreaksOut() {
 		JournalEntry first = EntryBuilder.entry().sessionId(0).enteredAt(10 * MINUTE).durationMillis(5 * MINUTE).build();
 		JournalEntry second = EntryBuilder.entry().sessionId(0).enteredAt(50 * MINUTE).durationMillis(10 * MINUTE).build();
-		// made up: 25 min selling, 23 of it a break
 		BreakEntry selling = new BreakEntry(1, 0, 15 * MINUTE, 40 * MINUTE);
 		SessionSummary session = JournalStats.sessions(List.of(first, second), List.of(), List.of(selling)).getFirst();
 		assertEquals(60 * MINUTE, session.lengthMillis());
@@ -203,7 +196,6 @@ class BreaksTest {
 		assertEquals(37 * MINUTE, session.rateMillis());
 		assertEquals(2 * 60.0 / 37, session.shaftsPerHour(), 1e-9);
 		assertEquals(37 * MINUTE, JournalStats.allTime(List.of(first, second), List.of(), List.of(selling)).timeMillis());
-		// break after the last activity isnt in it
 		BreakEntry after = new BreakEntry(1, 0, 60 * MINUTE, 70 * MINUTE);
 		assertEquals(23 * MINUTE, session.withBreaks(List.of(selling, after)).breakMillis());
 	}
@@ -223,7 +215,6 @@ class BreaksTest {
 		assertEquals(List.of(entry), file.read());
 	}
 
-	// rec 5: no gap over 43s, same rates
 	@Test
 	void recordingFiveHasNoBreaks() throws IOException {
 		Replayed plain = replay(-1);
@@ -236,7 +227,6 @@ class BreaksTest {
 		assertEquals(without.shaftsPerHour(), with.shaftsPerHour());
 	}
 
-	// same + made up 10 min pause after the 10th shaft
 	@Test
 	void recordingFiveWithAMadeUpBreak() throws IOException {
 		Replayed plain = replay(-1);
@@ -251,14 +241,12 @@ class BreaksTest {
 		SessionSummary session = JournalStats.sessions(paused.entries, paused.mining, paused.breaks).getFirst();
 		assertEquals(original.shafts(), session.shafts());
 		assertEquals(original.lengthMillis() + 10 * MINUTE, session.lengthMillis());
-		// only the 1st 2 min of the whole gap count
 		assertEquals(original.rateMillis() + Breaks.BREAK_MILLIS - before, session.rateMillis());
 	}
 
 	private record Replayed(List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks) {
 	}
 
-	// pauseAfter -1 = no pause
 	private static Replayed replay(int pauseAfter) throws IOException {
 		Path recording = RecordingReplay.RECORDINGS.resolve("2026-11-15_16-10-29.jsonl");
 		if (!Files.exists(recording)) return null;
@@ -283,7 +271,6 @@ class BreaksTest {
 		tracker.onBlockHit(at);
 	}
 
-	// no real shaft, session stays up w/o it
 	private void event(long at, ShaftEvent event) {
 		if (!(event instanceof ShaftLeft)) journal.onEvent(event, at);
 		tracker.onEvent(event, at);

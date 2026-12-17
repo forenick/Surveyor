@@ -7,14 +7,11 @@ import java.util.TreeMap;
 import dev.skysurveyor.hud.AlertText;
 import dev.skysurveyor.hud.EntryTitle;
 
-// "titles" in config.json since 0.29.0-alpha.12, only written once one differs. key = <alert id>.title or .line,
-// & codes. missing = default, "" line = no line
 public record TitleSettings(Map<String, String> texts) {
 	public static final TitleSettings DEFAULTS = new TitleSettings(Map.of());
-	// display choice
 	public static final int MAX_LENGTH = 80;
 
-	// sorted, so the file keeps its order
+	// sorted keeps file order
 	public TitleSettings repaired() {
 		Map<String, String> clean = new TreeMap<>();
 		if (texts != null) texts.forEach((k, v) -> {
@@ -39,7 +36,6 @@ public record TitleSettings(Map<String, String> texts) {
 		return text.text(title(text), line(text), name);
 	}
 
-	// blank title or the default = default again
 	public TitleSettings with(AlertText text, boolean line, String value) {
 		Map<String, String> next = new TreeMap<>(texts);
 		String key = text.id() + (line ? ".line" : ".title");

@@ -4,22 +4,16 @@ import java.util.ArrayList;
 import java.util.List;
 
 final class ChartAxis {
-	// display choice
 	static final int MAX_STEPS = 4;
-	// seconds
 	static final double[] SPAWN_STEPS = {5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600};
-	// 1, 2, 5 x 10^n coins
 	static final double[] COIN_STEPS = coinSteps();
-	// display choice
 	static final int BAR_MAX = 24;
 	static final int LEFT = 2;
 
 	private ChartAxis() {
 	}
 
-	// under 0 hangs down from 0
 	record Scale(double step, double top, double bottom) {
-		// bottom up
 		List<Double> ticks() {
 			List<Double> ticks = new ArrayList<>();
 			for (double value = bottom; value <= top + step / 2; value += step) ticks.add(value);
@@ -30,13 +24,11 @@ final class ChartAxis {
 			return Math.abs(tick) < step / 2;
 		}
 
-		// base = bottom pixel row
 		int y(double value, int base, int height) {
 			return base - (int) (height * (value - bottom) / (top - bottom));
 		}
 	}
 
-	// 0 always shows
 	static Scale scale(double highest, double lowest, double[] steps) {
 		highest = Math.max(0, highest);
 		lowest = Math.min(0, lowest);
@@ -53,7 +45,6 @@ final class ChartAxis {
 		return new Scale(step, top, bottom);
 	}
 
-	// newest ones show
 	record Bars(int width, int gap, int max) {
 		int x(int index) {
 			return LEFT + index * (width + gap);

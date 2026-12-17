@@ -27,7 +27,6 @@ class CardNumberTest {
 		assertEquals(List.of("coinRate", "length", "perShaft"), ids(CardNumber.picked(List.of("coinRate", "length", "perShaft"), JournalLayout.CARD)));
 	}
 
-	// a newer jars id
 	@Test
 	void unknownIdsAreSkipped() {
 		assertEquals(List.of("coins"), ids(CardNumber.picked(List.of("someday", "coins"), JournalLayout.CARD)));
@@ -35,7 +34,6 @@ class CardNumberTest {
 		assertNull(CardNumber.of("someday"));
 	}
 
-	// panel.1s card had its lines after Avg spawn and Efficiency
 	@Test
 	void defaultGroupsGiveTwoLines() {
 		List<CardNumber> card = CardNumber.picked(JournalLayout.CARD, JournalLayout.CARD);

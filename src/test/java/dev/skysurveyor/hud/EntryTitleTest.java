@@ -21,7 +21,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-// topaz entry, rec 11-15: id 0.5 s, mayhem 1.5 s, corpses 2.0 s
 class EntryTitleTest {
 	private static final List<String> SCOREBOARD = List.of("§8§711/15/26 §8m88§8§u§8§8CT TOPA_1");
 	private static final String MAYHEM = "§b§lMAYHEM! §7You received a §6 Mining Fortune §7buff from your §aMineshaft Mayhem §7perk!";
@@ -45,7 +44,6 @@ class EntryTitleTest {
 		tracker.onScoreboard(now, SCOREBOARD);
 		EntryTitle.Text first = title.text(now, 5);
 		assertEquals("§eTopaz 1", first.title());
-		// topaz has a fossil
 		assertEquals(List.of("§dFossil"), first.lines());
 		at(1_509);
 		tracker.onChat(now, MAYHEM, List.of());
@@ -98,11 +96,9 @@ class EntryTitleTest {
 		assertEquals(1, title.text(2_000, 5).alpha(), 1e-6);
 		at(4_000);
 		tracker.onTabList(now, TAB);
-		// corpses at 4 s, so up till 9 s
 		assertNotNull(title.text(4_000, 5));
 		assertNotNull(title.text(8_900, 5));
 		assertEquals(0.2f, title.text(8_900, 5).alpha(), 1e-6);
-		// a loot doesnt bring it back
 		at(8_950);
 		tracker.onTabList(now, TAB_LOOTED);
 		assertNull(title.text(9_000, 5));
@@ -115,7 +111,6 @@ class EntryTitleTest {
 		tracker.onChat(0, MAYHEM, List.of());
 		assertNull(title.text(100, 5));
 		tracker.onScoreboard(500, SCOREBOARD);
-		// mayhem came before the id
 		assertEquals(List.of("§dFossil", "§7Mayhem: §fMining Fortune"), title.text(500, 5).lines());
 		tracker.onWorldChange(1_000);
 		assertNull(title.text(1_000, 5));
@@ -137,7 +132,6 @@ class EntryTitleTest {
 		return EntryTemplate.line("{corpse_list}", Map.of(), HudData.of(shaft, ShaftNames.defaults()));
 	}
 
-	// a client side chat line once the lines sat still 1 s, once per shaft
 	@Test
 	void chatOnceSettled() {
 		tracker.onWorldChange(0);
@@ -159,7 +153,6 @@ class EntryTitleTest {
 		assertNull(title.chat(7_000));
 	}
 
-	// every shaft in rec 11-15 gets its corpses + buff title
 	@Test
 	void recording8EveryShaft() throws IOException {
 		Path recording = RecordingReplay.RECORDINGS.resolve("2026-11-15_16-10-29.jsonl");

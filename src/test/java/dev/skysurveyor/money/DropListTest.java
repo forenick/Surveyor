@@ -14,7 +14,6 @@ import dev.skysurveyor.money.ShaftValue.Part;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// made up coins in the small tests, saved prices in the old saves
 class DropListTest {
 	private static final TextPatterns PATTERNS = TextPatterns.defaults();
 
@@ -54,7 +53,6 @@ class DropListTest {
 		assertEquals(842, list.total(), 1e-9);
 	}
 
-	// discord report 12-04: mined umber + corpse umber were 2 rows
 	@Test
 	void minedMetalAndSameItemOneRow() {
 		DropList list = of(List.of(new Line(Part.CORPSES, "Enchanted Umber", 4, 56.0), new Line(Part.MINED_METAL, "Enchanted Umber", 284, 3_900.0)),

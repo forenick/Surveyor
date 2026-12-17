@@ -24,7 +24,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 class LiveCheckTest {
-	// rec 4
 	private static final String PICKOBULUS = "{\"t\":%d,\"type\":\"chat\",\"legacy\":\"§aYou used your §6Pickobulus §aPickaxe Ability!\"}";
 
 	@Test
@@ -62,7 +61,6 @@ class LiveCheckTest {
 		assertEquals(0, check.firstDifference());
 	}
 
-	// /sv debug reload after the 1st ability, 2nd line needs the override
 	@Test
 	void aReloadSwapsThePatternsFromThere() {
 		String reworded = "{\"t\":%d,\"type\":\"chat\",\"legacy\":\"§aYou activated §6Pickobulus§a!\"}";
@@ -77,7 +75,6 @@ class LiveCheckTest {
 		assertEquals(1, check.replayed().size());
 	}
 
-	// live knew the golem b4 the log, the start line says so. no PetOut replayed for the same pet
 	@Test
 	void startLineSeedsThePet() {
 		String golem = "§r §7[Lvl 100] §6Glacite Golem";
@@ -90,7 +87,6 @@ class LiveCheckTest {
 		assertEquals(0, check.replayed().size());
 	}
 
-	// beta.2 is newer than PET_SINCE by semver but has no PetOut lines
 	@Test
 	void betaTwoHasNoPetLines() {
 		String tab = "{\"t\":600,\"type\":\"tablist\",\"lines\":[\"§e§lPet:\",\"§r §7[Lvl 100] §6Glacite Golem\"]}";
@@ -100,7 +96,6 @@ class LiveCheckTest {
 		assertEquals(0, RecordingReplay.liveCheck(records(start.formatted("0.30.0-beta.3"), world, tab)).firstDifference());
 	}
 
-	// rec 6 at 0:55.9, alpha.13, before RareDrop
 	private static final String RARE_DROP = "{\"t\":%d,\"type\":\"chat\","
 			+ "\"legacy\":\"§6§lRARE DROP! §9 Fine Citrine Gemstone §b(§b+103 Magic Find§b)\"}";
 	private static final String RARE_DROP_LIVE = "{\"t\":%d,\"type\":\"live\","
@@ -142,7 +137,6 @@ class LiveCheckTest {
 		assertFalse(RecordingReplay.liveCheck(records("{\"t\":0,\"type\":\"start\"}", "{\"t\":12,\"type\":\"world_change\"}")).hasLive());
 	}
 
-	// every rec w/ live lines must replay the same, events + entries
 	@Test
 	void recordingsMatchLive() throws IOException {
 		List<Path> files = logs();
@@ -163,7 +157,6 @@ class LiveCheckTest {
 		}
 	}
 
-	// ../Recordings + nicks game logs folder (surveyorGameLogs in ~/.gradle/gradle.properties)
 	private static List<Path> logs() throws IOException {
 		List<Path> files = new ArrayList<>();
 		String gameLogs = System.getProperty("skysurveyor.gameLogs");
@@ -179,7 +172,6 @@ class LiveCheckTest {
 	private static final String ENTRY_START = "{\"t\":0,\"type\":\"start\",\"live\":true,\"version\":\"%s\"}";
 	private static final String LIVE_ENTRY = "{\"t\":%d,\"type\":\"live_entry\",\"shaft\":\"%s\",\"entered\":%d,\"search\":%d}";
 
-	// 2 shafts of nicks 12-07 log, replayed 2 ms early + spawn 2 s short on the 1st
 	@Test
 	void entriesMatchWithinTolerance() {
 		List<JsonObject> records = records(ENTRY_START.formatted("0.28.4-alpha.7"), LIVE_ENTRY.formatted(869_708, "JASP_1", 113_714, 109_293),
@@ -201,7 +193,6 @@ class LiveCheckTest {
 		assertFalse(RecordingReplay.checkEntries(records, List.of(entry("JASP_1", 113_714, 109_293L))).get(1).ok());
 	}
 
-	// spawn rule changed in 0.28.1-alpha.4, older live spawn times were that days code
 	@Test
 	void olderLogsSkipTheSpawnTime() {
 		List<JsonObject> records = records(ENTRY_START.formatted("0.28.0-alpha.22"), LIVE_ENTRY.formatted(10, "JASP_1", 1, 1),
@@ -211,7 +202,6 @@ class LiveCheckTest {
 		assertTrue(second.ok());
 	}
 
-	// 12-09 log: rejoined inside ONYX_2, live knew it was entered 105 s before the log
 	@Test
 	void entryBeforeTheLogIsSkipped() {
 		List<JsonObject> records = records(ENTRY_START.formatted("0.30.0-alpha.16"), LIVE_ENTRY.formatted(11_000, "ONYX_2", -105_490, 109_115));

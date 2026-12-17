@@ -16,7 +16,6 @@ import dev.skysurveyor.settings.MoneySettings;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-// made up, every summary line
 class SummaryTextTest {
 	private static final String RULE = "§8§m                                                  ";
 
@@ -37,7 +36,6 @@ class SummaryTextTest {
 				" §d§lJasper 1  §7inside §f4m 12s §7(warped out)",
 				" §7Spawned in §f1m 30s",
 				" §7Corpses §9Lapis 2/2§7, §fUmber 0/1",
-				// 160 flawed + 2 fine
 				" §7Gems §9Fine Jasper Gemstone §8x4.0 §8(12 pristine procs)",
 				" §7Powder §f+11,786 §8(corpses 10,536, exit 1,250)",
 				" §7Campfires §f2",

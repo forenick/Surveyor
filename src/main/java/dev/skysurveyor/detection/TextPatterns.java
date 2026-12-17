@@ -19,7 +19,6 @@ public final class TextPatterns {
 	private static List<String> builtIn;
 	private static List<String> overrides = List.of();
 
-	// swapped whole by useOverrides, every parser holds this same object
 	private volatile Map<String, List<Pattern>> patterns;
 
 	private TextPatterns(Map<String, List<Pattern>> patterns) {
@@ -56,11 +55,9 @@ public final class TextPatterns {
 		return patterns;
 	}
 
-	// overrides 1st per key so they win. a bad line throws + changes nothing
 	private static Map<String, List<Pattern>> merged(List<String> extra) {
 		Map<String, List<Pattern>> merged = read(extra);
 		Map<String, List<Pattern>> builtIn = read(builtIn());
-		// code reads built-in groups, a missing one throws on every match
 		merged.forEach((key, list) -> {
 			List<Pattern> own = builtIn.get(key);
 			if (own == null) return;
@@ -76,7 +73,6 @@ public final class TextPatterns {
 		return merged;
 	}
 
-	// data folder patterns.txt, f.e. a hotfix. returns pattern count
 	public static synchronized int useOverrides(List<String> lines) {
 		Map<String, List<Pattern>> merged = merged(lines);
 		defaults().patterns = merged;
@@ -84,23 +80,19 @@ public final class TextPatterns {
 		return overrides.size();
 	}
 
-	// recordings start line, so replay uses the same
 	public static synchronized List<String> overrides() {
 		return overrides;
 	}
 
-	// replay of a mid recording reload, never on defaults()
 	public void replaceOverrides(List<String> lines) {
 		if (this == defaults) throw new IllegalStateException("replay only");
 		patterns = merged(lines);
 	}
 
-	// replay of a recording made w/ overrides, never touches defaults()
 	public static TextPatterns builtInWith(List<String> lines) {
 		return new TextPatterns(merged(lines));
 	}
 
-	// run text through clean() first
 	public Matcher match(String key, String text) {
 		List<Pattern> candidates = patterns.get(key);
 		if (candidates == null) throw new IllegalArgumentException("No pattern named " + key);
@@ -125,7 +117,6 @@ public final class TextPatterns {
 		return false;
 	}
 
-	// also hypixels junk codes inside scoreboard words
 	public static String strip(String legacy) {
 		return FORMATTING.matcher(legacy).replaceAll("");
 	}

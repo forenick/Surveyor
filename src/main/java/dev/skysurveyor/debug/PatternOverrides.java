@@ -8,18 +8,15 @@ import java.util.List;
 
 import dev.skysurveyor.detection.TextPatterns;
 
-// skysurveyor/patterns.txt on top of the built-in one
 public final class PatternOverrides {
 	public static final String FILE = "patterns.txt";
 
-	// lines null = no file, error = couldnt read it
 	public record Read(List<String> lines, String error) {
 	}
 
 	private PatternOverrides() {
 	}
 
-	// io thread
 	public static Read read(Path folder) {
 		Path file = folder.resolve(FILE);
 		if (!Files.isRegularFile(file)) return new Read(null, null);
@@ -30,7 +27,6 @@ public final class PatternOverrides {
 		}
 	}
 
-	// null = no file + none before. swaps patterns, client thread once chat comes
 	public static String apply(Read read) {
 		boolean had = !TextPatterns.overrides().isEmpty();
 		String kept = had ? "kept the last overrides" : "using the built-in patterns";
@@ -44,12 +40,10 @@ public final class PatternOverrides {
 			int count = TextPatterns.useOverrides(read.lines());
 			return "§e[Surveyor] Using " + count + " pattern override" + (count == 1 ? "" : "s") + " from skysurveyor/" + FILE + ".";
 		} catch (RuntimeException e) {
-			// bad regex, line or missing group: nothing changed
 			return "§c[Surveyor] Could not use skysurveyor/" + FILE + ", " + kept + ": " + e.getMessage();
 		}
 	}
 
-	// at start, before any chat
 	public static String load(Path folder) {
 		return apply(read(folder));
 	}

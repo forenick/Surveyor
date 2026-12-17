@@ -17,7 +17,6 @@ import dev.skysurveyor.money.ShaftValue.Part;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// made up coins
 class CoinBreakdownTest {
 	private static JournalEntry entry(long entered) {
 		return EntryBuilder.entry().enteredAt(entered).build();
@@ -49,7 +48,6 @@ class CoinBreakdownTest {
 	@Test
 	void detailedSharesAndCosts() {
 		List<String> lines = CoinBreakdown.detailed(stats(), null, 0, false, null, 1000);
-		// income 3M + 3.5k + 602k per shaft
 		assertTrue(lines.contains("§fMined gems §6+6.0M §883%"), lines.toString());
 		assertTrue(lines.contains("  §7§9Fine Jade Gemstone §8x201.0 §6+6.0M"), lines.toString());
 		assertTrue(lines.contains("§fOther drops §6+7.0k §8<1%"), lines.toString());
@@ -65,7 +63,6 @@ class CoinBreakdownTest {
 
 	@Test
 	void coinsPerHour() {
-		// 6h 17m
 		long time = (6 * 60 + 17) * 60_000L;
 		String line = "§7Coins / h §6+59.6M §8(6h 17m)";
 		assertTrue(CoinBreakdown.detailed(stats(), 59_600_000.0, time, false, null, 1000).contains(line));
@@ -82,7 +79,6 @@ class CoinBreakdownTest {
 		assertTrue(cut.stream().anyMatch(l -> l.startsWith("  §8") && l.contains(" more ")), cut.toString());
 	}
 
-	// 2 umber corpses w/ loot seen, 3 looted
 	private static Drops drops() {
 		Map<String, ItemDrop> items = new LinkedHashMap<>();
 		items.put("Bejeweled Handle", new ItemDrop(2, 2));
@@ -112,7 +108,6 @@ class CoinBreakdownTest {
 		List<String> lines = CoinBreakdown.corpse("Umber", 2, null, drops(), 1000, false);
 		assertTrue(lines.contains("§8No prices yet"));
 		assertTrue(lines.contains("§fLoot §8drop chance"));
-		// most common first when nothing has a price
 		assertEquals("§7§b100% §fBejeweled Handle §8x2", lines.get(lines.indexOf("§fLoot §8drop chance") + 1));
 		assertEquals("§7§b50% §fEnchanted Umber §8x4", lines.getLast());
 	}
@@ -129,7 +124,6 @@ class CoinBreakdownTest {
 	void shaftTypePerShaft() {
 		MoneyStats.TypeCoins jade = stats().types().get("JADE");
 		assertEquals(2, jade.shafts());
-		// 3M + 3.5k + 602k - 400k per shaft
 		assertEquals(3_205_500, jade.each(), 1e-6);
 		List<String> lines = CoinBreakdown.shaftType("Jade", jade, 0.25, v -> "Type " + v);
 		assertEquals(List.of("§fJade mined shafts", "", "§7Avg §6+3.2M §7per mined shaft §8(2 shafts)", "§7Best §6+3.2M", "§7Total §6+6.4M",

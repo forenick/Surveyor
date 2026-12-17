@@ -42,7 +42,6 @@ final class AdvancedPage {
 	private ValueList list;
 	private String hintSource;
 	private boolean hintNoRoom;
-	// redone only on text, rules or data change
 	private String hintRules;
 	private HudData hintData;
 	private String placeholderSource;
@@ -85,7 +84,7 @@ final class AdvancedPage {
 
 		String start = line.advancedText(box);
 		textArea = new FreeTextArea(Sizing.fill(100), Sizing.fixed(3 * lineHeight + 8), false);
-		// else setValue cuts a hand edit + saves it
+		// else setValue cuts the text
 		textArea.setCharacterLimit(Math.max(TEXT_LIMIT, start.length()));
 		textArea.text(start);
 		textArea.margins(Insets.top(2));
@@ -152,7 +151,6 @@ final class AdvancedPage {
 		line.colorRules = AdvancedText.ruleLines(lead + now + " &c");
 		screen.typingRules(true);
 		screen.rebuildPanel();
-		// rebuilt, new page's field
 		AdvancedPage page = screen.advancedPage();
 		if (page == null) return;
 		page.rulesArea.select(lead.length(), lead.length() + now.length());
@@ -187,7 +185,6 @@ final class AdvancedPage {
 		screen.swallowDrag();
 	}
 
-	// every frame, fields are polled
 	void refresh(UIComponent focused) {
 		if (focused == textArea) screen.typingRules(false);
 		else if (focused == rulesArea) screen.typingRules(true);
@@ -196,7 +193,6 @@ final class AdvancedPage {
 		if (list != null) list.refresh(typingRules, source);
 		if (noRoomFor != null && !noRoomFor.equals(source) && !noRoomFor.equals(rulesArea.getValue())) noRoomFor = null;
 		boolean noRoom = noRoomFor != null;
-		// same object = same text
 		boolean textChanged = source != hintSource;
 		if (textChanged || noRoom != hintNoRoom) {
 			hintSource = source;
@@ -224,7 +220,6 @@ final class AdvancedPage {
 		}
 	}
 
-	// top + bottom = panels visible part
 	void drawPlaceholder(GuiGraphicsExtractor graphics, int top, int bottom) {
 		if (!rulesArea.getValue().isEmpty()) return;
 		int y = rulesArea.y() + 4;

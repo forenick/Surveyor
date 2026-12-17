@@ -42,7 +42,6 @@ public final class Patches {
 		return new Patches(lines);
 	}
 
-	// day only = start of day, utc
 	private static long start(String text) {
 		try {
 			return Instant.parse(text).toEpochMilli();
@@ -51,7 +50,6 @@ public final class Patches {
 		}
 	}
 
-	// null = none
 	public Patch newest() {
 		return patches.stream().max(Comparator.comparingLong(Patch::startMillis)).orElse(null);
 	}

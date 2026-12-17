@@ -24,7 +24,6 @@ import dev.skysurveyor.settings.TitleSettings;
 import dev.skysurveyor.sound.AlertSound;
 import dev.skysurveyor.util.GameText;
 
-// client thread. reads chat + the tab widget, plays a sound on this client only
 public final class LiveAbility {
 	private final AbilityText text = new AbilityText(TextPatterns.defaults());
 	private final AbilityTimer timer = new AbilityTimer();
@@ -35,12 +34,9 @@ public final class LiveAbility {
 	private final BooleanSupplier holdOn;
 	private final AlertTitle title;
 	private final Consumer<String> recorder;
-	// hud reads it on its own thread
 	private volatile boolean holding;
-	// widget line's tab entry, found every 10 ticks, read every tick
 	private PlayerInfo widget;
 	private String lastLine;
-	// lastLine parsed, the line sits still for seconds
 	private AbilityText.Widget lastWidget;
 	private boolean missing;
 	private int tick;
@@ -99,7 +95,6 @@ public final class LiveAbility {
 		if (event instanceof ShaftEntered) timer.onShaftEntered(System.currentTimeMillis());
 	}
 
-	// own hits only, mines + shafts
 	public void onBlockHit() {
 		if (tracker.inMiningArea() || tracker.currentShaft() != null) timer.onHit(System.currentTimeMillis());
 	}
@@ -112,17 +107,14 @@ public final class LiveAbility {
 		return titles.text(AlertText.READY, ability == null ? "Pickaxe ability" : ability);
 	}
 
-	// screenshot test
 	public void showReady() {
 		title.show(AlertText.READY, readyText("Mining Speed Boost", title.titles()), System.currentTimeMillis());
 	}
 
-	// screenshot test
 	public void showHold() {
 		title.show(AlertText.HOLD, BoostHold.text(null, title.titles()), System.currentTimeMillis());
 	}
 
-	// in the mines w/ a tab list but no widget
 	public boolean widgetMissing() {
 		return missing;
 	}

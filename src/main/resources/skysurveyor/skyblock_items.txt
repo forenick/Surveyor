@@ -1,8 +1,5 @@
-# source: NotEnoughUpdates-REPO (MIT), items/<ID>.json, commit f315a139 (2026-11-09)
-# names w/o color codes or hypixels icon prefix
+# source: NotEnoughUpdates-REPO (MIT), commit f315a139
 # format: <item name> = <SKYBLOCK_ID> <hypixel model or -> [glint]
-# custom_data id is what firmament/catharsis packs look for
-# hypixel model only used while hypixels pack is loaded
 Rough Ruby Gemstone        = ROUGH_RUBY_GEM         hypixel_skyblock:item/collections/gemstone/ruby/rough_ruby_gem
 Flawed Ruby Gemstone       = FLAWED_RUBY_GEM        hypixel_skyblock:item/collections/gemstone/ruby/flawed_ruby_gem
 Fine Ruby Gemstone         = FINE_RUBY_GEM          hypixel_skyblock:item/collections/gemstone/ruby/fine_ruby_gem

@@ -13,10 +13,8 @@ import java.util.Map;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
-// the pasted text: head, sections, data parts. writer + reader (./gradlew report)
 public final class ReportText {
 	public static final int SCHEMA = 1;
-	// waypointer's cap, 26.3 clipboard has a limit. utf-8 bytes
 	public static final int MAX_BYTES = 48 * 1024;
 	static final String FENCE = "```";
 	static final String TITLE = "Surveyor report ";
@@ -28,14 +26,12 @@ public final class ReportText {
 	public record Section(String title, List<String> lines) {
 	}
 
-	// json = the raw text, gzip + base64 only in the paste. encoded once, fit + the preview reuse it
 	public record Part(String name, String json, String encoded) {
 		public Part(String name, String json) {
 			this(name, json, encode(json));
 		}
 	}
 
-	// head = "Key: value" lines under the title. dropped = parts left out for size
 	public record Report(String id, List<String> head, List<Section> sections, List<Part> parts, List<String> dropped) {
 	}
 
@@ -58,7 +54,6 @@ public final class ReportText {
 		return text.getBytes(StandardCharsets.UTF_8).length;
 	}
 
-	// parts last in the list go first. then the longest sections lose their tail
 	public static Report fit(Report report, int maxBytes) {
 		List<Part> parts = new ArrayList<>(report.parts());
 		List<String> dropped = new ArrayList<>(report.dropped());
@@ -102,7 +97,6 @@ public final class ReportText {
 		}
 	}
 
-	// broken = parts that didnt decode, cut off paste. whole = the end line came
 	public record Parsed(String id, int schema, Map<String, String> head, List<Section> sections, Map<String, String> parts,
 			List<String> broken, List<String> dropped, boolean whole) {
 		public String head(String key) {
@@ -114,7 +108,6 @@ public final class ReportText {
 		}
 	}
 
-	// anything around it is skipped, discord + github add their own lines
 	public static Parsed parse(String text) {
 		String[] lines = text.replace("\r", "").split("\n");
 		int start = 0;

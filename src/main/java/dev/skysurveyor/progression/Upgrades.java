@@ -17,30 +17,22 @@ import com.google.gson.JsonParser;
 
 import dev.skysurveyor.util.Resources;
 
-// upgrades.json, built by calc-prototype/upgrades_build.py (progression-design.md s5)
-// strict: a key it doesnt know throws, so a new shape in the file fails the test
-// a newer file from main is read loose (rework design s4): it may be written for a later jar
 public final class Upgrades {
-	// the -3 in data/upgrades-3.json. another format = another file name, an old jar never sees it
-	// 2 = rungs came in under old first tiers (added), so saved tiers moved. 3 = same for the relic of power
+	// bump when saved tiers move
 	public static final int FORMAT = 3;
-	// design s4. shaft: or tunnel: in front = only there
 	public static final Set<String> STATS = Set.of("mining_speed", "gem_speed", "mining_fortune", "gemstone_fortune", "fortune_per_cold", "pristine",
 			"gemstone_spread", "cold_resistance", "cold_saved", "msb_level", "cooldown_reduction", "shaft_chance", "extra_corpse_chance");
 	public static final String SHAFT = "shaft:";
 	public static final String TUNNEL = "tunnel:";
 
-	// count = how many, coins = the amount. rarity + level only on pets
 	public record Part(Kind kind, String id, double count, String rarity, Integer level) {
 		public enum Kind {
 			BAZAAR,
 			BIN,
-			// either feed, kokito didnt say
 			ITEM,
 			COINS
 		}
 
-		// key in the prices map. pets: PET_MAMMOTH;LEGENDARY;100, slice 3 maps the feed to it
 		public String key() {
 			if (kind == Kind.COINS) return null;
 			if (rarity == null) return id;
@@ -51,17 +43,12 @@ public final class Upgrades {
 	public record Reforge(Map<String, Double> stats, Map<String, Double> recomb) {
 	}
 
-	// covers = rows it counts as done
 	public record Recombed(Map<String, Double> stats, List<String> covers) {
 	}
 
 	public record OwnedAs(String name, List<String> items, Map<String, Double> stats) {
 	}
 
-	// stats = what u get for the price. bare = the item w/o what "with" says, null = same
-	// byRarity: stats per rarity, recomb = 1 up. recomb: stats once recombobulated, null = none
-	// rarity = a pet rung. assumed = the ? on this tier alone. comesWith: row id -> the tier its price has in it (the topaz)
-	// hotm = the heart of the mountain tier it needs, 0 = none
 	public record Tier(String name, Integer level, String is, String quality, String held, List<String> items, Map<String, Double> stats,
 			Map<String, Double> recomb, List<Map<String, Double>> byRarity, Map<String, Double> bare, String with, List<Part> buy, List<Part> forge,
 			Map<String, Reforge> reforges, Recombed recombed, List<OwnedAs> ownedAs, String rarity, String assumed, Map<String, Integer> comesWith, int hotm) {
@@ -70,43 +57,28 @@ public final class Upgrades {
 	public record Gem(String slot, String gem, boolean universal) {
 	}
 
-	// tier null = any, held null = the pet itself
-	// out = Owned.Place key its the pet u have out in, so it replaces whats out there. null = not that kind
 	public record Pet(String type, String tier, String held, String out) {
 	}
 
-	// how to spot it (slice 2). level = a number at a path, value = a string at a path
-	// item = the tiers items, typed = cant be seen, the player types it. loose = counts in any drill or loose
-	// slot = where it sits (drill, helmet, accessory, pet ..), null on typed
-	// second rows: main = a drill of urs has to have this reforge, without = none of them may. null = dont care
 	public record On(List<String> items, Map<String, Integer> rarity, String level, String value, Gem gem, Pet pet, boolean item, String typed,
 			String path, boolean second, boolean loose, String slot, String main, String without) {
 	}
 
-	// byRarity null = the same at every rarity
 	public record Replace(String name, String is, Map<String, Double> stats, List<Map<String, Double>> byRarity) {
-		// -1 = the top items own
 		public Map<String, Double> stats(int rarity) {
 			if (byRarity == null || rarity < 0) return stats;
 			return byRarity.get(Math.min(rarity, byRarity.size() - 1));
 		}
 	}
 
-	// steps = the price is every tier from urs up (books, shards), else the tier alone
-	// boosts = rows a recomb bumps a rarity. swap = gain assumes u swap drills
-	// partly = stats left out, no rule for them (ours.json). assumed = why its gain gets a ?, null = none
-	// added = tiers that came in later, all at the bottom, in format addedIn. others = item id -> stats of what else can sit there
 	public record Upgrade(String id, String name, String group, On on, List<Tier> tiers, boolean steps, List<Part> unlock, List<String> boosts,
 			List<Replace> replaces, Map<String, List<Tier>> alt, boolean swap, boolean onlyTop, List<String> assumes, List<String> requires,
 			String source, List<String> partly, String note, String assumed, int added, int addedIn, Map<String, Map<String, Double>> others) {
-		// at a rarity, -1 = the top items own
 		public Map<String, Double> stats(int tier, int rarity) {
 			Tier t = tiers.get(tier);
-			// no rarity map: 1 = recombobulated (Owned.rule)
 			return t.byRarity() == null && rarity > 0 && t.recomb() != null ? t.recomb() : at(t, rarity);
 		}
 
-		// a replaced reforge or another gem there, from one rarity to another. the file doesnt know it = the same
 		Map<String, Double> other(Map<String, Double> stats, int from, int to) {
 			for (Replace r : replaces) {
 				if (r.stats(from).equals(stats)) return r.stats(to);
@@ -124,7 +96,6 @@ public final class Upgrades {
 			return t.byRarity().get(Math.min(rarity, t.byRarity().size() - 1));
 		}
 
-		// the tier that item is, -1 = none of them
 		int tierOf(String item) {
 			if (item == null) return -1;
 			for (int i = 0; i < tiers.size(); i++) {
@@ -133,7 +104,6 @@ public final class Upgrades {
 			return -1;
 		}
 
-		// each one forged from the one b4 it. what was on urs stays on (wiki Drills, The_Forge)
 		public boolean forgedUp(int from, int to) {
 			if (from < 0 || from >= to) return false;
 			for (int t = from + 1; t <= to; t++) {
@@ -143,10 +113,8 @@ public final class Upgrades {
 			return true;
 		}
 
-		// recombobulated at that rarity, null = no recomb stats
 		public Map<String, Double> recombStats(int tier, int rarity) {
 			Tier t = tiers.get(tier);
-			// no rarity map: -1 = not recombobulated
 			int at = rarity < 0 && on.rarity().isEmpty() ? 0 : rarity;
 			if (t.byRarity() != null) return at < 0 || at + 1 >= t.byRarity().size() ? null : t.byRarity().get(at + 1);
 			return t.recomb();
@@ -156,14 +124,10 @@ public final class Upgrades {
 	public record LeftOut(String id, String why) {
 	}
 
-	// used up, valued per hour (design 8.2). effect = effects/Consumable id, item null = no skyblock id
-	// buy = parts at the setting, shop = an npcs coins, null = none. shop wins. makes = uses out of one buy (a brew = 3 bottles)
 	public record Use(String id, String name, String effect, String item, Map<String, Double> stats, double minutes, List<Part> buy, Double shop,
 			String source, int makes) {
 	}
 
-	// a hotm perk (design 8.3). level L = stats x L + first, first only from level 1. max = top level
-	// level L >= 2 costs floor((L + offset) ^ exponent) of the powder, level 1 a token. checked on 45 menu costs
 	public record Perk(String id, String name, String powder, int max, Map<String, Double> stats, Map<String, Double> first, double exponent, double offset,
 			String source) {
 		public Map<String, Double> at(int level) {
@@ -174,16 +138,12 @@ public final class Upgrades {
 			return out;
 		}
 
-		// powder for that level
 		public double cost(int level) {
 			return Math.floor(Math.pow(level + offset, exponent));
 		}
 	}
 
-	// the games numbers the engine needs, w/ their source in the file. start = starting values
-	// boostItems = what of starts ability level nicks own gear adds (his blue cheese)
 	public record Game(double baseDrops, double pityFull, double[] boostX, double[] boostSeconds, StatMap.Context start, int boostItems) {
-		// level 1 to 3
 		public double boostX(int level) {
 			return boostX[level - 1];
 		}
@@ -198,12 +158,9 @@ public final class Upgrades {
 	}
 
 	private static Upgrades defaults;
-	// the newest of the jars, the cache and mains (UpgradeFeed). null = the jars
 	private static volatile Upgrades current;
-	// loose = this threads parse skips what it doesnt know
 	private static final ThreadLocal<Boolean> LOOSE = ThreadLocal.withInitial(() -> false);
 
-	// "2026-12-14T18:02" utc, "" = a file from b4 the stamp. newer wins
 	private final String built;
 	private final Game game;
 	private final List<Upgrade> list;
@@ -238,20 +195,18 @@ public final class Upgrades {
 		return defaults;
 	}
 
-	// what the mod reads: the jars until a newer one came in. grab it once per sum, it can change under u
+	// can change, read once per sum
 	public static Upgrades current() {
 		Upgrades c = current;
 		return c != null ? c : defaults();
 	}
 
-	// false = not newer than what there is
 	public static synchronized boolean use(Upgrades newer) {
 		if (newer.built().compareTo(current().built()) <= 0) return false;
 		current = newer;
 		return true;
 	}
 
-	// tests only: back to the jars
 	static synchronized void reset() {
 		current = null;
 	}
@@ -268,7 +223,6 @@ public final class Upgrades {
 		return list;
 	}
 
-	// null = not in the file
 	public Upgrade get(String id) {
 		return byId.get(id);
 	}
@@ -277,12 +231,10 @@ public final class Upgrades {
 		return leftOut;
 	}
 
-	// consumables, not in list()
 	public List<Use> uses() {
 		return uses;
 	}
 
-	// hotm perks, not in list()
 	public List<Perk> perks() {
 		return perks;
 	}
@@ -291,12 +243,10 @@ public final class Upgrades {
 		return perksLeftOut;
 	}
 
-	// stat rules that hang on a total (rework design s2)
 	public List<Rules.Rule> rules() {
 		return rules;
 	}
 
-	// null = no such rule
 	public Rules.Rule rule(String id) {
 		for (Rules.Rule r : rules) {
 			if (r.id().equals(id)) return r;
@@ -308,8 +258,6 @@ public final class Upgrades {
 		return read(json, true);
 	}
 
-	// a file from main: keys this jar doesnt know are skipped, so is an upgrade, consumable, perk or rule it cant read
-	// the format, the numbers and at least one upgrade still have to hold, else it throws like parse
 	public static Upgrades parseLoose(String json) {
 		LOOSE.set(true);
 		try {
@@ -331,7 +279,6 @@ public final class Upgrades {
 		List<Use> uses = each(root, "consumables", Upgrades::use, strict);
 		List<Perk> perks = each(root, "perks", Upgrades::perk, strict);
 		List<LeftOut> perksLeft = each(root, "perks_left_out", o -> new LeftOut(o.get("id").getAsString(), o.get("why").getAsString()), strict);
-		// a level stat w/o its rule would be worth nothing w/o a word
 		Set<String> ruleIds = new HashSet<>();
 		for (Rules.Rule r : rules) ruleIds.add(r.id());
 		for (Iterator<Upgrade> it = list.iterator(); it.hasNext();) {
@@ -346,12 +293,10 @@ public final class Upgrades {
 			if (strict) throw new IllegalArgumentException("upgrades.json " + u.id() + ": no rule for " + missing);
 			it.remove();
 		}
-		// loose: every row skipped = not a file for this jar. strict: tests read a file w/ only consumables
 		if (!strict && list.isEmpty()) throw new IllegalArgumentException("upgrades.json has no upgrade this jar can read");
 		return new Upgrades(root.has("built") ? root.get("built").getAsString() : "", game, list, left, uses, perks, perksLeft, rules);
 	}
 
-	// loose: an entry that doesnt read is left out, the rest stays
 	private static <T> List<T> each(JsonObject root, String key, Function<JsonObject, T> read, boolean strict) {
 		List<T> out = new ArrayList<>();
 		if (!root.has(key)) return out;
@@ -406,7 +351,6 @@ public final class Upgrades {
 		known(o, "id", "name", "effect", "item", "stats", "minutes", "buy", "shop", "source", "sources", "makes");
 		String id = o.get("id").getAsString();
 		try {
-			// no length = 0, the list leaves it out
 			double minutes = o.has("minutes") ? o.get("minutes").getAsDouble() : 0;
 			return new Use(id, o.get("name").getAsString(), text(o, "effect"), text(o, "item"), stats(o.getAsJsonObject("stats")), minutes,
 					parts(o.getAsJsonArray("buy")), o.has("shop") ? o.get("shop").getAsDouble() : null, o.get("source").getAsString(),
@@ -565,19 +509,16 @@ public final class Upgrades {
 		for (Map.Entry<String, JsonElement> e : o.entrySet()) {
 			if (!knownStat(e.getKey())) throw new IllegalArgumentException("unknown stat " + e.getKey());
 			double x = e.getValue().getAsDouble();
-			// gson reads NaN
 			if (!Double.isFinite(x)) throw new IllegalArgumentException(e.getKey() + " is no number");
 			out.put(e.getKey(), x);
 		}
 		return Collections.unmodifiableMap(out);
 	}
 
-	// rule:<id> = a rules level, checked against the rules once the file is read
 	public static boolean knownStat(String key) {
 		return key.startsWith(Rules.LEVEL) || STATS.contains(name(key));
 	}
 
-	// shaft:mining_fortune -> mining_fortune
 	public static String name(String key) {
 		if (key.startsWith(SHAFT)) return key.substring(SHAFT.length());
 		if (key.startsWith(TUNNEL)) return key.substring(TUNNEL.length());

@@ -13,7 +13,6 @@ import dev.skysurveyor.hud.AlertText;
 import dev.skysurveyor.hud.AlertTitle;
 import dev.skysurveyor.sound.AlertSound;
 
-// client thread. title + sound on this client only, sends nothing
 public final class LivePityStall {
 	private final PityStall stall = new PityStall();
 	private final TabListParser tabList = new TabListParser(TextPatterns.defaults());
@@ -54,7 +53,6 @@ public final class LivePityStall {
 		title.sound(client, AlertSound.PITY);
 	}
 
-	// also the screenshot test
 	public void show(long now) {
 		title.show(AlertText.PITY, title.titles().text(AlertText.PITY, null), now);
 	}

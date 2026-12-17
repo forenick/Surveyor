@@ -5,9 +5,7 @@ import java.util.List;
 
 import dev.skysurveyor.util.Format;
 
-// the mod checks itself (reports-design 6). one entry per check, thresholds are display choices
 public final class Checks {
-	// display choices
 	static final int UNMATCHED_WARN = 10;
 	static final int BLOCKS_FOR_SACKS = 100;
 	static final long SACKS_WAIT = 2 * 60_000L;
@@ -18,7 +16,6 @@ public final class Checks {
 	}
 
 	public enum Status {
-		// bad = something on ur side keeps the mod from working, warn = numbers less right, wait = cant tell yet
 		BAD("!!", "§c", 0xFFFF5555),
 		WARN("! ", "§6", 0xFFFFAA00),
 		WAIT("--", "§7", 0xFF777777),
@@ -38,7 +35,6 @@ public final class Checks {
 			return mark;
 		}
 
-		// colour of its line in the report preview
 		public String text() {
 			return text;
 		}
@@ -48,11 +44,9 @@ public final class Checks {
 		}
 	}
 
-	// fix null = nothing to do
 	public record Check(String id, Status status, String name, String line, String fix, String help) {
 	}
 
-	// all since this game start unless said. ages -1 = never
 	public record Input(long sinceStart, boolean skyblockSeen, boolean areaSeen, int shaftsEntered, int shaftsWithCorpses,
 			int blocksBroken, long sinceFirstBlock, int sacksMessages, int unmatched, int overrides, long bazaarAge, long binsAge,
 			String lastPriceFailure, int unpriced, int skippedLines, String saveError, long errors, int errorKinds, boolean autoRecord,
@@ -79,13 +73,11 @@ public final class Checks {
 		return checks;
 	}
 
-	// only when the game crashed last time
 	public static Check lastGame(CrashPickup.Crash crash) {
 		return new Check("crash", Status.WARN, "Last game", crash.line(), "Make a report, its zip gets the crash report.",
 				"Minecraft writes a crash report when the game crashes. Surveyor picks up the newest one from since the last start.");
 	}
 
-	// bad 1st, then warn, wait, ok. same order within
 	public static List<Check> sorted(List<Check> checks) {
 		List<Check> out = new ArrayList<>();
 		for (Status status : Status.values()) {
@@ -96,7 +88,6 @@ public final class Checks {
 		return out;
 	}
 
-	// report lines: "!! Prices: ...", "ok SkyBlock seen, ..."
 	public static List<String> lines(List<Check> checks) {
 		List<String> lines = new ArrayList<>();
 		List<String> fine = new ArrayList<>();
@@ -108,7 +99,6 @@ public final class Checks {
 		return lines;
 	}
 
-	// worst one, for the sidebar dot. null = all ok or waiting
 	public static Status worst(List<Check> checks) {
 		Status worst = null;
 		for (Check check : checks) {
@@ -234,7 +224,6 @@ public final class Checks {
 		return c.is(Status.OK, "None this game", null);
 	}
 
-	// one check's fixed parts
 	private record Of(String id, String name, String help) {
 		Check is(Status status, String line, String fix) {
 			return new Check(id, status, name, line, fix, help);

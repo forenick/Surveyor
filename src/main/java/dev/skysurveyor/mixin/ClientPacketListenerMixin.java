@@ -18,10 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.util.Guard;
 
-// read only, never cancels or edits a packet
-// after ensureRunningOnSameThread (not HEAD) = once, on client thread
-// sees chat before fabric events + chat hud. a cancelling HEAD inject elsewhere still hides it
-// guarded, a throw = vanilla disconnects. chat required, rest require 0 so a moved target cant crash on join
+// after the thread check, not head
 @Mixin(value = ClientPacketListener.class, priority = 500)
 public abstract class ClientPacketListenerMixin {
 	private static final String ENSURE_THREAD =
@@ -43,7 +40,6 @@ public abstract class ClientPacketListenerMixin {
 		Guard.run("recorder title", () -> Surveyor.RECORDER.onTitle(packet.text(), true));
 	}
 
-	// every server switch, even same dimension (keeps the old ClientLevel)
 	@Inject(method = "handleLogin", require = 0, at = @At(value = "INVOKE", target = ENSURE_THREAD, shift = At.Shift.AFTER))
 	private void skysurveyor$onLogin(ClientboundLoginPacket packet, CallbackInfo ci) {
 		Guard.run("server change", () -> Surveyor.HUD.onServerChange());
@@ -58,7 +54,6 @@ public abstract class ClientPacketListenerMixin {
 	private void skysurveyor$onSound(ClientboundSoundPacket packet, CallbackInfo ci) {
 		Guard.run("recorder sound", () -> Surveyor.RECORDER.onSound(packet.getSound(), packet.getSource(), packet.getX(), packet.getY(),
 				packet.getZ(), packet.getVolume(), packet.getPitch(), null));
-		// where the server played it, ur client pos runs ahead when moving
 		Guard.run("corpse ping", () -> Surveyor.CORPSES.onSound(packet.getSound(), packet.getPitch(), packet.getX(), packet.getY(), packet.getZ()));
 	}
 
@@ -69,7 +64,6 @@ public abstract class ClientPacketListenerMixin {
 		Guard.run("corpse ping", () -> Surveyor.CORPSES.onEntitySound(packet.getSound(), packet.getPitch(), packet.getId()));
 	}
 
-	// extra game logs only, near a portal
 	@Inject(method = "handleParticleEvent", require = 0, at = @At(value = "INVOKE", target = ENSURE_THREAD, shift = At.Shift.AFTER))
 	private void skysurveyor$onParticle(ClientboundLevelParticlesPacket packet, CallbackInfo ci) {
 		Guard.run("recorder particle", () -> Surveyor.RECORDER.onParticle(packet.getParticle(), packet.getX(), packet.getY(), packet.getZ(),

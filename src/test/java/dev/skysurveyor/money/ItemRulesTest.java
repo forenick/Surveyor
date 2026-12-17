@@ -28,10 +28,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// nicks real journal + its saved prices (old-saves 0.28.0-alpha.4, 234 shafts)
 class ItemRulesTest {
 	private static final Path NICK = OldSaves.ROOT.resolve("0.28.0-alpha.4/journal.jsonl");
-	// glossy isnt in skyblock_items.txt, name from hypixels item list
 	private static final ItemIds IDS = ItemIds.bundled(Map.of("Glossy Gemstone", "GLOSSY_GEMSTONE"));
 	private static final TextPatterns PATTERNS = TextPatterns.defaults();
 	private static final double TAX = 1 - 1.125 / 100;
@@ -86,7 +84,6 @@ class ItemRulesTest {
 		assertEquals("part:mined_metal", ItemRules.part(Part.MINED_METAL));
 	}
 
-	// same numbers bit for bit w/o rules, and w/ rules that only say what Sell price says
 	@Test
 	void noRulesKeepEveryNumber() {
 		List<JournalEntry> entries = nick();
@@ -103,7 +100,6 @@ class ItemRulesTest {
 		}
 	}
 
-	// Pyr3_: mined gems on sell offer, the rest insta-sell, enchanted glacite npc (npc 1920 > 1826 insta-sell here)
 	@Test
 	void pyr3() {
 		JournalEntry entry = nick().stream().filter(e -> e.gems() != null && e.otherDrops() != null
@@ -132,7 +128,6 @@ class ItemRulesTest {
 		}
 	}
 
-	// Tombhead: ironman, never sells glossies. shaft coins drop by the glossy line, nothing else moves
 	@Test
 	void tombhead() {
 		MoneySettings ironman = MoneySettings.DEFAULTS.withIronman(true);
@@ -143,7 +138,6 @@ class ItemRulesTest {
 				ShaftValue all = value(entry, ironman);
 				ShaftValue without = value(entry, ironman.withItemRules(off));
 				Line glossy = line(all, Part.GLOSSY, ShaftValue.GLOSSY);
-				// ironman = npc 200k (saved)
 				assertEquals(entry.otherDrops().get(ShaftValue.GLOSSY) * 200_000.0, glossy.coins(), 1e-6);
 				priced++;
 				assertEquals(all.net() - glossy.coins(), without.net(), 1e-6);
@@ -158,13 +152,11 @@ class ItemRulesTest {
 		assertEquals(24, priced, "12 glossy shafts, both ways");
 	}
 
-	// enchanted umber on npc: npc in mined metal and in corpse loot (design s4)
 	@Test
 	void ownPickWinsWhereverItDrops() {
 		JournalEntry real = nick().stream().filter(e -> e.prices() != null && e.prices().containsKey("ENCHANTED_UMBER")
 				&& e.loots().stream().anyMatch(l -> l.items().stream().anyMatch(i -> i.item().equals("Enchanted Umber")))).findFirst().orElseThrow();
 		ItemPrice umber = real.prices().get("ENCHANTED_UMBER");
-		// made up umber yield, real saved prices
 		JournalEntry entry = EntryBuilder.from(real).shaftId("UMBE_1").gems(null).metal(new MetalYield("Umber", 0, 100, 0)).build();
 		MoneySettings settings = MoneySettings.DEFAULTS.withItemRules(rules(ItemRules.metal("Umber"), new Rule(Sell.NPC, null)));
 		ShaftValue value = value(entry, settings);
@@ -188,11 +180,9 @@ class ItemRulesTest {
 				without.corpses().stream().mapToInt(ShaftValue.CorpseValue::unpriced).sum());
 	}
 
-	// saved b4 npc prices = todays npc price for an npc pick
 	@Test
 	void npcPickOnAnOldShaft() {
 		Map<String, ItemPrice> saved = new HashMap<>();
-		// glossy as saved in nicks journal (0.28.0-alpha.4), npc left off like a pre npc save. today = same w/ its 200k npc
 		saved.put("GLOSSY_GEMSTONE", new ItemPrice(1_391_854.9, 1_459_581.0, null));
 		ItemPrice today = new ItemPrice(1_391_854.9, 1_459_581.0, null, 200_000.0);
 		JournalEntry entry = EntryBuilder.entry().otherDrops(Map.of(ShaftValue.GLOSSY, 3L)).prices(saved).build();
@@ -202,7 +192,6 @@ class ItemRulesTest {
 		assertNull(line(new Valuation(id -> null, npc, IDS).value(entry), Part.GLOSSY, ShaftValue.GLOSSY).coins(), "no npc anywhere = no price");
 	}
 
-	// rules never change what gets saved
 	@Test
 	void snapshotIgnoresRules() {
 		MoneySettings off = MoneySettings.DEFAULTS.withItemRules(rules(ItemRules.part(Part.MINED), new Rule(Sell.NPC, false),
@@ -215,7 +204,6 @@ class ItemRulesTest {
 		}
 	}
 
-	// calculator asks w/ its own part
 	@Test
 	void calculatorFollowsTheRules() {
 		JournalEntry entry = nick().stream().filter(e -> e.prices() != null && e.prices().containsKey("GLOSSY_GEMSTONE") && e.prices().containsKey("FLAWLESS_JADE_GEM"))
@@ -231,7 +219,6 @@ class ItemRulesTest {
 		assertEquals(plain.sell("GLOSSY_GEMSTONE"), rules.sell("GLOSSY_GEMSTONE"), "costs ignore rules");
 	}
 
-	// drops line + hovers: greyed at the end, out of the sums
 	@Test
 	void notCountedShowsGreyed() {
 		List<Line> lines = new ArrayList<>(List.of(new Line(Part.MINED, "Flawless Jade Gemstone", 2, 4_000_000.0),

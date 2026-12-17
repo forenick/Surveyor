@@ -8,7 +8,6 @@ import net.minecraft.client.input.KeyEvent;
 import org.lwjgl.glfw.GLFW;
 
 public final class FreeTextArea extends TextAreaComponent {
-	// rules = 1 rule a line, text = 1 HUD line
 	private final boolean multiline;
 
 	public FreeTextArea(Sizing horizontal, Sizing vertical, boolean multiline) {
@@ -42,7 +41,7 @@ public final class FreeTextArea extends TextAreaComponent {
 	public boolean keyPressed(KeyEvent input) {
 		if (!multiline && (input.key() == GLFW.GLFW_KEY_ENTER || input.key() == GLFW.GLFW_KEY_KP_ENTER)) return true;
 		if (input.isCycleFocus()) return false;
-		// vanilla paste keeps newlines + \r
+		// vanilla paste keeps newlines
 		if (input.isPaste()) {
 			String paste = Minecraft.getInstance().keyboardHandler.getClipboard().replace("\r", "");
 			editBox.insertText(multiline ? paste : paste.replace('\n', ' '));
@@ -51,7 +50,7 @@ public final class FreeTextArea extends TextAreaComponent {
 		return super.keyPressed(input);
 	}
 
-	// vanilla eats the wheel even w/ nothing to scroll
+	// vanilla eats the wheel
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
 		return maxScrollAmount() > 0 && super.mouseScrolled(mouseX, mouseY, horizontal, vertical);

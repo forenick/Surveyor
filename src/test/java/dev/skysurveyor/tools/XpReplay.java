@@ -16,7 +16,6 @@ import dev.skysurveyor.skills.MiningXp;
 import dev.skysurveyor.skills.SkillLevels;
 import dev.skysurveyor.util.Format;
 
-// mining xp over a rec, like LiveSkills (design 0.32 s2)
 final class XpReplay {
 	private final Consumer<String> out;
 	private final MiningXp xp;

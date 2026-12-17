@@ -1,6 +1,5 @@
-# xp for each skill level 1 to 60, one per line (level 1 first)
-# NEU-REPO constants/leveling.json, leveling_xp, first 60 (MIT, see NOTICE.md). sum = 111,672,425 = level 60
-# past 60: SkyHanni SkillUtil.calculateSkillLevel rule, in SkillLevels.java
+# NEU-REPO constants/leveling.json (MIT, see NOTICE.md)
+# past 60: SkyHanni SkillUtil rule
 50
 125
 200

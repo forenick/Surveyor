@@ -32,7 +32,6 @@ import static dev.skysurveyor.screen.ScreenParts.label;
 import static dev.skysurveyor.screen.ScreenParts.strip;
 
 final class AddLinePage {
-	// display choice
 	private static final int PERIOD_INDENT = 8;
 	private static final int PERIOD_GAP = 3;
 
@@ -41,7 +40,6 @@ final class AddLinePage {
 	private final EditHudScreen screen;
 	private final List<UIComponent> tipped = new ArrayList<>();
 	private String query = "";
-	// null = nothing added on this visit
 	private Line added;
 	private Box box;
 	private FlowLayout results;
@@ -55,7 +53,6 @@ final class AddLinePage {
 		return screen.getFont();
 	}
 
-	// new picker, not after an add
 	void reset() {
 		query = "";
 		added = null;
@@ -65,7 +62,6 @@ final class AddLinePage {
 		return search;
 	}
 
-	// stays open after an add, more lines in a row (player review 12-04)
 	void added(Line line) {
 		added = line;
 	}
@@ -111,7 +107,7 @@ final class AddLinePage {
 		Font font = font();
 		int inner = screen.inner();
 		FlowLayout panel = results;
-		// removed rows keep their bounds, their tips would still show
+		// removed rows keep their tips
 		for (UIComponent tipped : tipped) screen.untip(tipped);
 		tipped.clear();
 		panel.clearChildren();

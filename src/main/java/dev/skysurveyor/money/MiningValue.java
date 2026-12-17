@@ -11,7 +11,6 @@ import dev.skysurveyor.money.ShaftValue.Line;
 import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.settings.MoneySettings.GemTier;
 
-// same prices as a shafts other drops, unpriced = 0
 public final class MiningValue {
 	private MiningValue() {
 	}
@@ -25,7 +24,6 @@ public final class MiningValue {
 		return ShaftValue.net(lines);
 	}
 
-	// gems merged in fine (or flawless), rest per item
 	public static List<Line> lines(MiningEntry entry, ShaftValue.Prices prices, MoneySettings settings, ItemIds ids,
 			TextPatterns patterns) {
 		PriceRules rules = new PriceRules(prices, settings, ids, patterns);
@@ -37,7 +35,6 @@ public final class MiningValue {
 		return List.copyOf(lines);
 	}
 
-	// every gem tier id, so settings can change later. no item rules, like a shafts
 	public static Map<String, ItemPrice> snapshot(MiningEntry entry, ShaftValue.Prices prices, MoneySettings settings,
 			ItemIds ids, TextPatterns patterns) {
 		return ShaftValue.snapshot(prices, (recording, used) -> {

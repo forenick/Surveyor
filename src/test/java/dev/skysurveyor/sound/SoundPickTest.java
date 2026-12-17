@@ -40,7 +40,6 @@ class SoundPickTest {
 		assertTrue(SoundPick.fileName("ding 2.ogg"));
 	}
 
-	// a link out, a folder, too big, not .ogg: only the plain small .ogg files list
 	@Test
 	void folderListsOnlyFilesThatPlay(@TempDir Path dir) throws Exception {
 		assertEquals(java.util.List.of(), SoundFiles.list(dir.resolve("none yet")));
@@ -53,7 +52,6 @@ class SoundPickTest {
 		try {
 			Files.createSymbolicLink(dir.resolve("link.ogg"), outside);
 		} catch (UnsupportedOperationException | java.io.IOException e) {
-			// no links here, rest still counts
 		}
 		assertEquals(java.util.List.of("A.ogg", "b.ogg"), SoundFiles.list(dir));
 		assertNull(SoundFiles.resolve(dir, "link.ogg"));
@@ -62,7 +60,6 @@ class SoundPickTest {
 		Files.delete(outside);
 	}
 
-	// before 0.29 every title played bass and the ready sound pling, both at 0.8
 	@Test
 	void defaultsAreTheOldSounds() {
 		SoundSettings d = SoundSettings.DEFAULTS;
@@ -79,7 +76,6 @@ class SoundPickTest {
 		assertEquals(100, changed.volume(AlertSound.EFFECT));
 	}
 
-	// a renamed row would lose its speaker
 	@Test
 	void everyAlertSitsOnASettingsRow() {
 		java.util.Set<String> toggles = new java.util.HashSet<>();
@@ -94,7 +90,6 @@ class SoundPickTest {
 		assertNull(AlertSound.ofSetting("Fossil waypoints"));
 	}
 
-	// own file names stay out of reports
 	@Test
 	void reportsMaskOwnFiles() {
 		Scrub scrub = new Scrub(NameMask.defaults());
@@ -104,7 +99,6 @@ class SoundPickTest {
 		assertTrue(out.contains("\"bell\""), out);
 	}
 
-	// review 12-08: reset all left them, and stayed grey w/ only a sound changed
 	@Test
 	void resetAllTakesTheSoundsToo() {
 		Settings own = Settings.DEFAULTS.withSounds(SoundSettings.DEFAULTS.withVolume(AlertSound.READY, 40));

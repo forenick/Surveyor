@@ -9,13 +9,12 @@ import java.util.function.Function;
 
 import com.google.gson.JsonObject;
 
-// get() any thread, file io thread only
 public final class LiveSettings {
 	private final List<BiConsumer<Settings, Settings>> listeners = new CopyOnWriteArrayList<>();
 	private volatile ConfigFile config;
 	private Executor io;
 
-	// one thread, saves + reloads stay in order
+	// single thread, order matters
 	public void start(Path folder, Executor io) {
 		this.io = io;
 		config = new ConfigFile(folder);
@@ -25,7 +24,6 @@ public final class LiveSettings {
 		return config == null ? Settings.DEFAULTS : config.get();
 	}
 
-	// memory now, changed sections saved on io thread
 	public Settings change(Function<Settings, Settings> change) {
 		Settings before = get();
 		Settings after = change.apply(before);
@@ -43,7 +41,6 @@ public final class LiveSettings {
 		io.execute(() -> config.save(section, old, value));
 	}
 
-	// on change()s thread. not for hand edits
 	public void onChange(BiConsumer<Settings, Settings> listener) {
 		listeners.add(listener);
 	}
@@ -56,17 +53,14 @@ public final class LiveSettings {
 		return ConfigFile.parse(json);
 	}
 
-	// null = saved fine
 	public String saveError() {
 		return config == null ? null : config.saveError();
 	}
 
-	// io thread, after the load. false = defaults may stand in for what u picked
 	public boolean readCleanly() {
 		return config != null && config.readCleanly();
 	}
 
-	// io thread
 	public void reloadIfChanged() {
 		if (config != null) config.reloadIfChanged();
 	}
