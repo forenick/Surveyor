@@ -19,6 +19,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
 import com.mojang.authlib.GameProfile;
 import io.wispforest.owo.ui.base.BaseOwoScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
@@ -66,6 +68,7 @@ import net.minecraft.world.scores.TeamColor;
 import org.lwjgl.glfw.GLFW;
 
 import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.calc.Learner;
 import dev.skysurveyor.calc.LiveGuide;
 import dev.skysurveyor.calc.NumberId;
 import dev.skysurveyor.data.ShaftNames;
@@ -79,6 +82,7 @@ import dev.skysurveyor.hud.HudRenderer;
 import dev.skysurveyor.hud.HudValue;
 import dev.skysurveyor.hud.ShaftToast;
 import dev.skysurveyor.journal.JournalEntry;
+import dev.skysurveyor.journal.JournalRun;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.StatsRange;
@@ -823,7 +827,10 @@ public class ScreenShots implements FabricClientGameTest {
 			scrollTo(context, "▼ Past shafts");
 			context.takeScreenshot("guide-past-scale" + scale);
 		}
-		if (scale == 2) greyShots(context);
+		if (scale == 2) {
+			greyShots(context);
+			leftOutShots(context);
+		}
 		toTop(context);
 		clickButton(context, "Reset all");
 		context.waitTicks(5);
@@ -853,6 +860,60 @@ public class ScreenShots implements FabricClientGameTest {
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withCalculator(before)));
 		context.waitTicks(20);
 		context.takeScreenshot("guide-after-failed-scale2");
+	}
+
+	private static void leftOutShots(ClientGameTestContext context) {
+		List<JournalEntry> before = context.computeOnClient(mc -> Surveyor.JOURNAL.entries());
+		context.runOnClient(mc -> showShafts(before.stream().map(e -> Learner.mined(e) ? broken(e) : e).toList()));
+		context.waitTicks(20);
+		toTop(context);
+		scrollTo(context, "▼ Your gear");
+		hoverLabel(context, "Pristine");
+		context.waitTicks(5);
+		context.takeScreenshot("guide-left-out-scale2");
+		scrollTo(context, "▼ Efficiency per layout");
+		hoverLabel(context, "Peridot 2");
+		context.waitTicks(5);
+		context.takeScreenshot("guide-left-out-layout-scale2");
+		context.setScreen(() -> new SettingsScreen(null));
+		context.waitTicks(10);
+		clickLabel(context, "Bug reports");
+		context.waitTicks(10);
+		context.takeScreenshot("guide-left-out-check-scale2");
+		context.runOnClient(mc -> showShafts(before));
+		openJournal(context);
+		clickCalculator(context);
+		context.waitTicks(20);
+	}
+
+	private static JournalEntry broken(JournalEntry entry) {
+		Gson gson = new Gson();
+		JsonObject json = gson.toJsonTree(entry).getAsJsonObject();
+		json.remove("sacksRemoved");
+		JsonObject gems = json.getAsJsonObject("gems");
+		gems.addProperty("rough", 17_000);
+		gems.addProperty("flawed", 83_000);
+		gems.addProperty("tailRough", 0);
+		gems.addProperty("tailFlawed", 0);
+		JsonObject mining = json.getAsJsonObject("mining");
+		mining.addProperty("blocks", 2 * mining.get("blocks").getAsInt());
+		return gson.fromJson(json, JournalEntry.class);
+	}
+
+	@SuppressWarnings("unchecked")
+	private static void showShafts(List<JournalEntry> entries) {
+		try {
+			Field shown = JournalRun.class.getDeclaredField("shown");
+			shown.setAccessible(true);
+			List<JournalEntry> list = (List<JournalEntry>) shown.get(Surveyor.JOURNAL);
+			list.clear();
+			list.addAll(entries);
+			Field views = JournalRun.class.getDeclaredField("views");
+			views.setAccessible(true);
+			views.setInt(Surveyor.JOURNAL, views.getInt(Surveyor.JOURNAL) + 1);
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
+		}
 	}
 
 	private static void settingsShots(ClientGameTestContext context, int scale) {

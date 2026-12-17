@@ -232,7 +232,8 @@ public final class LiveGuide {
 		if (own.source() == YourNumbers.Source.SET) return numbers;
 		if (choice == KeyLoot.OWN && own.source() == YourNumbers.Source.TRACKED) return numbers;
 		double value = choice == KeyLoot.PRISTINE_ONLY ? 0 : wiki(rules, numbers.get(NumberId.EXTRA_ROLL), choice == KeyLoot.COMMON);
-		return numbers.withNum(NumberId.KEY_LOOT, new YourNumbers.Num(value, YourNumbers.Source.CALCULATED, own.tracked(), own.basis(), own.basisText()));
+		return numbers.withNum(NumberId.KEY_LOOT, new YourNumbers.Num(value, YourNumbers.Source.CALCULATED, own.tracked(), own.basis(), own.basisText(), null,
+				choice == KeyLoot.OWN ? own.rejected() : null));
 	}
 
 	public static double wiki(PriceRules rules, double extraRoll, boolean common) {

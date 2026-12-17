@@ -34,11 +34,13 @@ public final class CalcView {
 			StringBuilder line = new StringBuilder(id.displayName()).append(": ").append(id.format(num.value())).append(" (").append(num.source().mark().label());
 			if (num.source() != YourNumbers.Source.TRACKED && num.tracked() != null) line.append(", tracked ").append(id.format(num.tracked()));
 			if (num.basis() > 0) line.append(", ").append(num.basis()).append(' ').append(num.unit());
+			if (num.rejected() != null) line.append(", ").append(num.rejected().text(id));
 			lines.add(line.append(')').toString());
 		}
 		if (numbers.level() != null) lines.add("Level against the routes: " + String.format(java.util.Locale.ROOT, "%.3f", numbers.level().value()) + " (" + numbers.level().source().mark().label() + ")");
 		numbers.layouts().forEach((layout, n) -> lines.add("Layout " + layout + ": efficiency " + NumberId.EFFICIENCY.format(n.efficiency().value())
-				+ " (" + n.efficiency().source().mark().label() + ", " + n.seen() + " seen)"));
+				+ " (" + n.efficiency().source().mark().label() + ", " + n.seen() + " seen"
+				+ (n.efficiency().rejected() == null ? "" : ", " + n.efficiency().rejected().text(NumberId.EFFICIENCY)) + ")"));
 		if (guide == null) {
 			lines.add("No list yet (no prices?)");
 			return lines;

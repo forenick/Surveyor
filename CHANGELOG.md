@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.105
+- The Calculator leaves out a tracked number that can't be right, like 83% Pristine, and gives it a red mark.
+- The Calculator check under Bug reports says which number was left out.
+- Fixed one broken shaft or price throwing off your Calculator numbers.
+- Fixed Coins per spawn counting what you mined before a shaft with no spawn time.
+
 ### 0.30.0-alpha.104
 - No changes in game.
 

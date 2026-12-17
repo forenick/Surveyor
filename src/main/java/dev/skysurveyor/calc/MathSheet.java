@@ -1046,7 +1046,7 @@ public final class MathSheet {
 	private static String sourceLine(Num num) {
 		return num.source().mark().line() + switch (num.source()) {
 			case TRACKED -> num.basis() == 0 ? "" : " from " + num.basis() + " " + num.unit();
-			case START -> ", nothing tracked yet";
+			case START -> num.rejected() == null ? ", nothing tracked yet" : "";
 			default -> "";
 		};
 	}

@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 class ChecksTest {
 	private static final Input FINE = new Input(30 * 60_000L, true, true, 4, 4, 600, 20 * 60_000L, 40, 2, 0, 34_000L, 750_000L, null, 0, 0,
-			null, 0, 0, true, null, true);
+			null, 0, 0, true, null, true, null);
 
 	@Test
 	void allFine() {
@@ -25,8 +25,17 @@ class ChecksTest {
 	}
 
 	@Test
+	void aNumberLeftOutWarns() {
+		Input in = new Input(30 * 60_000L, true, true, 4, 4, 600, 20 * 60_000L, 40, 2, 0, 34_000L, 750_000L, null, 0, 0, null, 0, 0, true, null, true,
+				"Pristine: Tracked 83% from 1 shaft, left out");
+		List<Check> checks = Checks.run(in);
+		assertEquals(Status.WARN, status(checks, "calculator"));
+		assertEquals("!  Calculator: Pristine: Tracked 83% from 1 shaft, left out", Checks.lines(checks).getFirst());
+	}
+
+	@Test
 	void justStartedIsWaitingNotBroken() {
-		Input fresh = new Input(5_000L, false, false, 0, 0, 0, 0, 0, 0, 0, -1, -1, null, 0, 0, null, 0, 0, true, null, false);
+		Input fresh = new Input(5_000L, false, false, 0, 0, 0, 0, 0, 0, 0, -1, -1, null, 0, 0, null, 0, 0, true, null, false, null);
 		List<Check> checks = Checks.run(fresh);
 		assertNull(Checks.worst(checks));
 		assertEquals(Status.WAIT, status(checks, "prices"));
@@ -39,7 +48,7 @@ class ChecksTest {
 	@Test
 	void setupProblemsAreBad() {
 		Input broken = new Input(30 * 60_000L, true, false, 3, 0, 400, 10 * 60_000L, 0, 0, 0, 34_000L, 750_000L, null, 0, 0, null, 0, 0, true,
-				null, true);
+				null, true, null);
 		List<Check> checks = Checks.run(broken);
 		assertEquals(Status.BAD, status(checks, "corpses"));
 		assertEquals("No Frozen Corpses lines in 3 shafts", line(checks, "corpses"));
@@ -52,7 +61,7 @@ class ChecksTest {
 	@Test
 	void oldPricesThenWarningsSortedFirst() {
 		Input in = new Input(3 * 60 * 60_000L, true, true, 4, 4, 600, 20 * 60_000L, 40, 12, 1, 3 * 60 * 60_000L, 750_000L,
-				"Bazaar prices failed: ConnectException", 3, 2, null, 5, 2, false, "Starting values until yours are in: 1 of 5 mined shafts", true);
+				"Bazaar prices failed: ConnectException", 3, 2, null, 5, 2, false, "Starting values until yours are in: 1 of 5 mined shafts", true, null);
 		List<Check> checks = Checks.run(in);
 		assertEquals("Bazaar not fetched for 3h 00m, Bazaar prices failed: ConnectException", line(checks, "prices"));
 		assertEquals("12 lines not understood, 1 overrides", line(checks, "text"));

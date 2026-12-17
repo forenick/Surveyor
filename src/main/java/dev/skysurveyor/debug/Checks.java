@@ -50,7 +50,7 @@ public final class Checks {
 	public record Input(long sinceStart, boolean skyblockSeen, boolean areaSeen, int shaftsEntered, int shaftsWithCorpses,
 			int blocksBroken, long sinceFirstBlock, int sacksMessages, int unmatched, int overrides, long bazaarAge, long binsAge,
 			String lastPriceFailure, int unpriced, int skippedLines, String saveError, long errors, int errorKinds, boolean autoRecord,
-			String calculatorMissing, boolean calculatorBuilt) {
+			String calculatorMissing, boolean calculatorBuilt, String calculatorLeftOut) {
 	}
 
 	public static List<Check> run(Input in) {
@@ -136,6 +136,7 @@ public final class Checks {
 				+ "mark on the Calculator tab.";
 		Of c = new Of("calculator", "Calculator", help);
 		if (!in.calculatorBuilt()) return c.is(Status.WAIT, "Not worked out yet", null);
+		if (in.calculatorLeftOut() != null) return c.is(Status.WARN, in.calculatorLeftOut(), "Type your own on the Calculator tab.");
 		if (in.calculatorMissing() != null) {
 			return c.is(Status.WARN, in.calculatorMissing(), "The list is a rough guess until those are yours.");
 		}

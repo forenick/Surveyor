@@ -459,16 +459,16 @@ class LearnerTest {
 
 	@Test
 	void eachFiestaStateFromItsOwnShafts() {
-		List<JournalEntry> entries = List.of(fiesta(0, 1_100_000, false, 0L, 0), fiesta(1_000_000, 1_100_000, false, 0L, 0),
-				fiesta(2_000_000, 1_650_000, true, SHAFT, 4));
+		List<JournalEntry> entries = List.of(fiesta(0, 110_000, false, 0L, 0), fiesta(1_000_000, 110_000, false, 0L, 0),
+				fiesta(2_000_000, 165_000, true, SHAFT, 4));
 		YourNumbers numbers = learn(List.of(new SessionSummary(1, entries)), Map.of(), State.FLASK);
-		assertEquals(1_500, numbers.get(NumberId.GEMS_PER_BLOCK), 1e-6);
+		assertEquals(150, numbers.get(NumberId.GEMS_PER_BLOCK), 1e-6);
 		assertEquals(Source.TRACKED, numbers.num(NumberId.GEMS_PER_BLOCK).source());
 		assertEquals(1, numbers.num(NumberId.GEMS_PER_BLOCK).basis());
 		Map<State, StateNum> gems = numbers.fiesta().of(NumberId.GEMS_PER_BLOCK);
-		assertEquals(1_000, gems.get(State.NONE).num().value(), 1e-6);
+		assertEquals(100, gems.get(State.NONE).num().value(), 1e-6);
 		assertEquals(2, gems.get(State.NONE).num().basis());
-		assertEquals(1_250, gems.get(State.COLE).num().value(), 1e-6);
+		assertEquals(125, gems.get(State.COLE).num().value(), 1e-6);
 		assertEquals(Source.CALCULATED, gems.get(State.COLE).num().source());
 		assertEquals(State.NONE, gems.get(State.COLE).from());
 		assertEquals((760_000 + 4_000_000) / (760 / 60.0), numbers.get(NumberId.OTHER), 1e-6);
@@ -476,7 +476,7 @@ class LearnerTest {
 		assertEquals(760_000 / (760 / 60.0), other.get(State.NONE).num().value(), 1e-6);
 		assertEquals((760_000 + 1_100 * 0.0018 * 1_000_000) / (760 / 60.0), other.get(State.COLE).num().value(), 1e-6);
 		YourNumbers cole = learn(List.of(new SessionSummary(1, entries)), Map.of(), State.COLE);
-		assertEquals(1_250, cole.get(NumberId.GEMS_PER_BLOCK), 1e-6);
+		assertEquals(125, cole.get(NumberId.GEMS_PER_BLOCK), 1e-6);
 		assertEquals(true, cole.ownPace());
 	}
 
@@ -506,10 +506,10 @@ class LearnerTest {
 	@Test
 	void missedFlasksCountForNoState() {
 		List<JournalEntry> entries = new ArrayList<>();
-		for (int i = 0; i < 3; i++) entries.add(procs(fiesta(i * 1_000_000L, 1_650_000, true, SHAFT, 0), 48));
-		for (int i = 3; i < 6; i++) entries.add(procs(fiesta(i * 1_000_000L, 1_650_000, true, 0L, 0), 48));
+		for (int i = 0; i < 3; i++) entries.add(procs(fiesta(i * 1_000_000L, 165_000, true, SHAFT, 0), 48));
+		for (int i = 3; i < 6; i++) entries.add(procs(fiesta(i * 1_000_000L, 165_000, true, 0L, 0), 48));
 		YourNumbers numbers = learn(List.of(new SessionSummary(1, entries)), Map.of(), State.COLE);
-		assertEquals(1_250, numbers.get(NumberId.GEMS_PER_BLOCK), 1e-6);
+		assertEquals(125, numbers.get(NumberId.GEMS_PER_BLOCK), 1e-6);
 		assertEquals(Source.CALCULATED, numbers.num(NumberId.GEMS_PER_BLOCK).source());
 		assertEquals(3, numbers.fiesta().flasks().shafts().size());
 	}
@@ -539,19 +539,19 @@ class LearnerTest {
 
 	@Test
 	void shaftsFromBeforeTheFiestaWasSavedAreAPool() {
-		List<JournalEntry> old = List.of(fiesta(0, 1_100_000, null, null, 0), fiesta(1_000_000, 1_100_000, null, null, 0));
+		List<JournalEntry> old = List.of(fiesta(0, 110_000, null, null, 0), fiesta(1_000_000, 110_000, null, null, 0));
 		YourNumbers numbers = learn(List.of(new SessionSummary(1, old)), Map.of(), State.COLE);
 		StateNum gems = numbers.fiesta().of(NumberId.GEMS_PER_BLOCK).get(State.COLE);
-		assertEquals(1_000, gems.num().value(), 1e-6, "as it is, nobody knows what state they were");
+		assertEquals(100, gems.num().value(), 1e-6, "as it is, nobody knows what state they were");
 		assertEquals(Source.TRACKED, gems.num().source());
 		assertEquals(true, gems.pool());
 		List<JournalEntry> both = new ArrayList<>(old);
-		both.add(fiesta(2_000_000, 1_210_000, false, 0L, 0));
+		both.add(fiesta(2_000_000, 121_000, false, 0L, 0));
 		numbers = learn(List.of(new SessionSummary(1, both)), Map.of(), State.COLE);
-		assertEquals(1_100 * 1.25, numbers.get(NumberId.GEMS_PER_BLOCK), 1e-6);
+		assertEquals(110 * 1.25, numbers.get(NumberId.GEMS_PER_BLOCK), 1e-6);
 		assertEquals(Source.CALCULATED, numbers.num(NumberId.GEMS_PER_BLOCK).source());
 		numbers = learn(List.of(new SessionSummary(1, both)), Map.of(), null);
-		assertEquals(1_000, numbers.get(NumberId.GEMS_PER_BLOCK), 1e-6);
+		assertEquals(100, numbers.get(NumberId.GEMS_PER_BLOCK), 1e-6);
 		assertEquals(3, numbers.num(NumberId.GEMS_PER_BLOCK).basis());
 	}
 

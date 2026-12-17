@@ -11,11 +11,11 @@ import java.util.regex.Pattern;
 
 import dev.skysurveyor.calc.YourNumbers.LayoutNum;
 import dev.skysurveyor.calc.YourNumbers.Num;
+import dev.skysurveyor.calc.YourNumbers.Rejected;
 import dev.skysurveyor.calc.YourNumbers.Source;
 import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.detection.Shaft;
 import dev.skysurveyor.journal.JournalEntry;
-import dev.skysurveyor.mining.Efficiency;
 import dev.skysurveyor.util.Format;
 import dev.skysurveyor.util.Stats;
 
@@ -148,12 +148,13 @@ public final class Layouts {
 	private static Num level(YourNumbers n, List<JournalEntry> mined, Map<String, Double> presets, Double mean, GameData data) {
 		if (mean == null || mean <= 0) return null;
 		if (n.num(NumberId.EFFICIENCY).source() == Source.SET) return new Num(n.get(NumberId.EFFICIENCY) / mean, Source.SET, null, 0, null);
+		if (n.num(NumberId.EFFICIENCY).rejected() != null) return new Num(1, Source.START, null, 0, null);
 		List<Double> found = new ArrayList<>();
 		for (JournalEntry entry : mined) {
-			Double efficiency = Efficiency.shown(entry.mining());
+			Double efficiency = Valid.efficiency(entry.mining(), data);
 			GameData.Layout layout = data.layout(entry.shaftId());
 			Double preset = layout == null ? null : presets.get(layout.id());
-			if (efficiency != null && Double.isFinite(efficiency) && preset != null && preset > 0) found.add(efficiency / preset);
+			if (efficiency != null && preset != null && preset > 0) found.add(efficiency / preset);
 		}
 		if (found.isEmpty()) return new Num(1, Source.START, null, 0, null);
 		double level = Stats.median(found);
@@ -176,7 +177,7 @@ public final class Layouts {
 		Map<String, List<Double>> routes = new HashMap<>();
 		Map<String, List<Double>> cold = new HashMap<>();
 		for (JournalEntry entry : everMined) {
-			Double efficiency = Efficiency.shown(entry.mining());
+			Double efficiency = Valid.efficiency(entry.mining(), data);
 			GameData.Layout layout = data.layout(entry.shaftId());
 			if (layout == null) continue;
 			if (routeDone(entry) && !(layout.route() > 0 && entry.mining().blocks() < ROUTE_FLOOR * layout.route())) {
@@ -184,7 +185,7 @@ public final class Layouts {
 			} else if (coldEnded(entry)) {
 				cold.computeIfAbsent(routeGroup(layout), id -> new ArrayList<>()).add((double) entry.mining().blocks());
 			}
-			if (efficiency != null && Double.isFinite(efficiency)) own.computeIfAbsent(layout.group(), id -> new ArrayList<>()).add(efficiency);
+			if (efficiency != null) own.computeIfAbsent(layout.group(), id -> new ArrayList<>()).add(efficiency);
 		}
 		own.replaceAll((group, list) -> last(list));
 		routes.replaceAll((group, list) -> last(list));
@@ -206,7 +207,13 @@ public final class Layouts {
 			GameData.Gem gem = data.gem(layout.gem());
 			if (gem == null) continue;
 			List<Double> mine = own.get(layout.group());
-			Double tracked = mine == null ? null : Stats.median(mine);
+			Double measured = mine == null ? null : Stats.median(mine);
+			Rejected rejected = null;
+			if (measured != null && !NumberId.EFFICIENCY.validTracked(measured)) {
+				rejected = new Rejected(measured, mine.size(), "shafts");
+				mine = null;
+			}
+			Double tracked = mine == null ? null : measured;
 			int basis = mine == null ? 0 : mine.size();
 			String unit = mine == null ? null : "shafts";
 			Double set = typed.get(typedKey(layout));
@@ -226,7 +233,7 @@ public final class Layouts {
 			int here = seen.getOrDefault(layout.id(), 0);
 			// variant odds unconfirmed
 			double weight = ofGem >= MIN_GEM_SHAFTS ? (double) here / ofGem : 1.0 / data.layoutsOf(layout.gem()).size();
-			out.put(layout.id(), new LayoutNum(num, route(layout, routes.get(routeGroup(layout)), cold.get(routeGroup(layout)), typed), weight, here, ofGem, preset));
+			out.put(layout.id(), new LayoutNum(num.withRejected(typedLevel ? null : rejected), route(layout, routes.get(routeGroup(layout)), cold.get(routeGroup(layout)), typed), weight, here, ofGem, preset));
 		}
 		return n.withLayouts(out, level);
 	}

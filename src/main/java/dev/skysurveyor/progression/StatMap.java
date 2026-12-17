@@ -223,6 +223,6 @@ public final class StatMap {
 	}
 
 	private static Num with(Num num, double value) {
-		return new Num(value, num.source(), num.tracked(), num.basis(), num.basisText(), num.detail());
+		return new Num(value, num.source(), num.tracked(), num.basis(), num.basisText(), num.detail(), num.rejected());
 	}
 }

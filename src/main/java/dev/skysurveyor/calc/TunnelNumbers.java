@@ -39,7 +39,7 @@ public record TunnelNumbers(Double coldShaft, Double coldTunnel, Double gemsPerB
 	}
 	static final int MIN_SPAWNS = Learner.MIN_SPAWNS;
 
-	private static final double MOST_PRISTINE = 0.5;
+	static final double MOST_PRISTINE = 0.5;
 
 	private static final class Gems {
 		long rough;
@@ -128,8 +128,9 @@ public record TunnelNumbers(Double coldShaft, Double coldTunnel, Double gemsPerB
 			}
 		}
 		boolean enough = spawns.size() >= MIN_SPAWNS;
+		List<Double> bases = Learner.bases(mined, in.typed(), data);
 		return new TunnelNumbers(coldBlocks > 0 ? coldSum / coldBlocks : null, enough && tunnelBlocks > 0 ? tunnelCold / tunnelBlocks : null,
-				gemsPerBlock(all, byState, in.state(), mined.isEmpty() ? null : Stats.median(Learner.bases(mined, in.typed(), data)), data), enough && minedMillis > 0 ? (double) boostMillis / minedMillis : null,
+				gemsPerBlock(all, byState, in.state(), bases.isEmpty() ? null : Stats.median(bases), data), enough && minedMillis > 0 ? (double) boostMillis / minedMillis : null,
 				enough ? ability : null, shafts, spawns.size(), (int) Math.min(Integer.MAX_VALUE, tunnelBlocks), Collections.unmodifiableMap(coldRes),
 				Collections.unmodifiableList(mix));
 	}

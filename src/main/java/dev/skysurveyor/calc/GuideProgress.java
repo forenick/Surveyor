@@ -25,7 +25,7 @@ public record GuideProgress(int spawns, boolean spawnsIn, int mined, boolean min
 
 	private static int spawns(Learner.Input in, YourNumbers numbers) {
 		int timed = Learner.spawns(in.sessions());
-		int coined = Learner.coinSpawns(in.sessions(), numbers.fiesta());
+		int coined = Learner.coinSpawns(in, numbers.fiesta());
 		boolean time = numbers.num(NumberId.SPAWN).source() != Source.START;
 		boolean coins = numbers.num(NumberId.COINS_PER_SPAWN).source() != Source.START;
 		return time == coins ? Math.min(timed, coined) : time ? coined : timed;

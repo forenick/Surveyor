@@ -180,6 +180,10 @@ public enum NumberId {
 		};
 	}
 
+	String exact(double value) {
+		return kind == Kind.PERCENT ? trimmed("%.1f", value * 100) + "%" : format(value);
+	}
+
 	private static String trimmed(String format, double value) {
 		String text = String.format(Locale.ROOT, format, value);
 		return text.replaceAll("0+$", "").replaceAll("\\.$", "");
@@ -237,6 +241,10 @@ public enum NumberId {
 
 	public boolean valid(double value) {
 		return Double.isFinite(value) && value >= 0 && inRange(value);
+	}
+
+	public boolean validTracked(double value) {
+		return valid(value) && (this != FLAWED || value <= TunnelNumbers.MOST_PRISTINE);
 	}
 
 	private boolean inRange(double value) {

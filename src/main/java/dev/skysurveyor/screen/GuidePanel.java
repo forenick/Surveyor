@@ -1177,10 +1177,11 @@ final class GuidePanel {
 					lines.add("§8" + (typed ? "The Efficiency you set" : "Your Efficiency over all layouts") + ", at this gem's ticks");
 				}
 				if (typed) lines.add("§8Undo the Efficiency you set to use tracked ones");
-				else lines.add("§8Tracked once you mine a shaft here");
+				else if (num.rejected() == null) lines.add("§8Tracked once you mine a shaft here");
 				if (soFar != null) lines.add(soFar);
 			}
 		}
+		leftOut(lines, num, id);
 		if (Layouts.crystalGroup(layout)) {
 			List<String> gems = GameData.defaults().layouts().stream().filter(l -> l.group().equals(layout.group())).map(l -> names.name(l.gem())).toList();
 			lines.add("§8One map: " + String.join(", ", gems));
@@ -1315,7 +1316,7 @@ final class GuidePanel {
 			value.horizontalSizing(Sizing.fixed(box));
 			row.child(value);
 		}
-		UIComponent mark = iconSlot(num.source());
+		UIComponent mark = iconSlot(num);
 		row.child(mark);
 		if (bad != null) {
 			tip = new ArrayList<>(tip);
@@ -1351,11 +1352,12 @@ final class GuidePanel {
 		return Math.max(BOX_MIN, widest + 10);
 	}
 
-	private static UIComponent iconSlot(Source source) {
+	private static UIComponent iconSlot(Num num) {
 		FlowLayout slot = UIContainers.horizontalFlow(Sizing.fixed(ICON_SLOT), Sizing.fixed(ROW));
 		slot.horizontalAlignment(HorizontalAlignment.CENTER);
 		slot.verticalAlignment(VerticalAlignment.CENTER);
-		slot.child(icon(source));
+		Mark mark = num.source().mark();
+		slot.child(icon(mark.rects(), num.leftOut() ? LEFT_OUT : mark.argb()));
 		return slot;
 	}
 
@@ -1405,7 +1407,8 @@ final class GuidePanel {
 		String value = id.format(num.value());
 		if (fiesta.of(id) != null && fiesta.now() != null) {
 			lines.addAll(stateLines(id, fiesta));
-			if (num.source() == Source.CALCULATED) lines.add("§8" + ownOnce(id, fiesta.now()));
+			if (num.source() == Source.CALCULATED && num.rejected() == null) lines.add("§8" + ownOnce(id, fiesta.now()));
+			leftOut(lines, num, id);
 			if (num.source() == Source.SET) {
 				if (num.tracked() != null) lines.add(sourced(Source.TRACKED, id.format(num.tracked()) + " §8" + basis(num, false)));
 				lines.add(UNDO);
@@ -1446,8 +1449,8 @@ final class GuidePanel {
 			}
 			case START -> {
 				lines.add(sourced(Source.START, value));
-				lines.add("§8" + (id == NumberId.SPAWN_GEM && yours.spawnGem() != null ? "The last block you mine makes its gem's shaft this likely"
-						: startHint(id)));
+				if (num.rejected() == null) lines.add("§8" + (id == NumberId.SPAWN_GEM && yours.spawnGem() != null
+						? "The last block you mine makes its gem's shaft this likely" : startHint(id)));
 			}
 			case CALCULATED -> {
 				lines.add(sourced(Source.CALCULATED, value));
@@ -1476,6 +1479,7 @@ final class GuidePanel {
 				}
 			}
 		}
+		leftOut(lines, num, id);
 		return lines;
 	}
 
@@ -1495,6 +1499,10 @@ final class GuidePanel {
 		};
 	}
 
+	private static void leftOut(List<String> lines, Num num, NumberId id) {
+		if (num.rejected() != null) lines.add("§c" + num.rejected().text(id));
+	}
+
 	private static String sourced(Source source, String value) {
 		return source.mark().line() + " §f" + value;
 	}
@@ -1506,6 +1514,7 @@ final class GuidePanel {
 
 	private static final int[] RANGE_MARK = Mark.rects(".....", "#...#", "#####", "#...#", ".....");
 	private static final int RANGE_GAP = 3;
+	private static final int LEFT_OUT = 0xFFFF5555;
 
 	static UIComponent rangeMark() {
 		return icon(RANGE_MARK, 0xFFAAAAAA);

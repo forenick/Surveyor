@@ -96,6 +96,7 @@ public final class FreezeClock {
 		int froze = 0;
 		for (int i = entries.size() - 1; i >= 0 && found.size() < max; i--) {
 			JournalEntry entry = entries.get(i);
+			if (!Valid.duration(entry)) continue;
 			Integer campfires = fullCampfires(entry);
 			if (campfires == null) continue;
 			Double cold = built(entry, campfires);

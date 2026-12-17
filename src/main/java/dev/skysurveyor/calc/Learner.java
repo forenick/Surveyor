@@ -1,10 +1,12 @@
 package dev.skysurveyor.calc;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -18,6 +20,7 @@ import dev.skysurveyor.calc.YourNumbers.Mixed;
 import dev.skysurveyor.calc.YourNumbers.Num;
 import dev.skysurveyor.calc.YourNumbers.Open;
 import dev.skysurveyor.calc.YourNumbers.PerState;
+import dev.skysurveyor.calc.YourNumbers.Rejected;
 import dev.skysurveyor.calc.YourNumbers.Source;
 import dev.skysurveyor.calc.YourNumbers.Speed;
 import dev.skysurveyor.calc.YourNumbers.StateNum;
@@ -152,11 +155,10 @@ public final class Learner {
 		put(tracked, NumberId.BACK_MINED, backMined(in.sessions(), data.start(NumberId.BACK_MINED.key()), mixes));
 		put(tracked, NumberId.COINS_PER_SPAWN, coinsPerSpawn(in));
 		if (!mined.isEmpty()) {
-			int n = mined.size();
-			put(tracked, NumberId.EFFICIENCY, new Tracked(median(mined, e -> Efficiency.shown(e.mining())), n, "shafts"));
-			put(tracked, NumberId.SETUP, new Tracked(median(mined, e -> e.mining().setupMillis() / 1000.0), n, "shafts"));
-			put(tracked, NumberId.BOOST, new Tracked(median(mined, e -> share(e.mining().boostMillis(), e.mining().millis())), n, "shafts"));
-			put(tracked, NumberId.SPREAD, new Tracked(median(mined, e -> share(e.mining().spread(), e.mining().blocks())), n, "shafts"));
+			put(tracked, NumberId.EFFICIENCY, middle(mined, e -> true, e -> Valid.efficiency(e.mining(), data)));
+			put(tracked, NumberId.SETUP, middle(mined, e -> e.mining().setupMillis() >= 0, e -> e.mining().setupMillis() / 1000.0));
+			put(tracked, NumberId.BOOST, middle(mined, e -> Valid.boost(e.mining()), e -> share(e.mining().boostMillis(), e.mining().millis())));
+			put(tracked, NumberId.SPREAD, middle(mined, e -> Valid.blocks(e.mining()), e -> share(e.mining().spread(), e.mining().blocks())));
 			put(tracked, NumberId.GEMS_PER_BLOCK, roughPerBlock(mined));
 			put(tracked, NumberId.OTHER, otherPerMinute(mined, in.values()));
 		}
@@ -194,10 +196,12 @@ public final class Learner {
 			else out.put(id, resolve(id, tracked.get(id), in.typed(), data.start(id.key())));
 		}
 		Speed speed = ticks(mined, everMined, in.patchStart(), in.typed(), data, out);
-		flawed(mined, in.typed(), data, unknownPet(tracked.get(NumberId.PRISTINE_PER_CORPSE), in.typed(), data), out);
+		flawed(mined, in.typed(), data, unknownPet(usable(NumberId.PRISTINE_PER_CORPSE, tracked.get(NumberId.PRISTINE_PER_CORPSE)), in.typed(), data), out);
 		out.put(NumberId.CAMPFIRE, new Num(ColdModel.campfireSeconds(out.get(NumberId.FREEZE).value(), 1), Source.CALCULATED, null, 0, null));
-		mixes.forEach((id, mix) -> out.put(id, out.get(id).withDetail(mix)));
-		if (prior != null) out.put(NumberId.FREEZE, out.get(NumberId.FREEZE).withDetail(new Cold(prior)));
+		mixes.forEach((id, mix) -> {
+			if (out.get(id).rejected() == null) out.put(id, out.get(id).withDetail(mix));
+		});
+		if (prior != null && out.get(NumberId.FREEZE).rejected() == null) out.put(NumberId.FREEZE, out.get(NumberId.FREEZE).withDetail(new Cold(prior)));
 		YourNumbers numbers = new YourNumbers(out, spawnGem, new PerState(in.state(), states, flasks)).withSpeed(speed);
 		return Layouts.learn(numbers, mined, everMined, allTime, in.typed(), data);
 	}
@@ -230,10 +234,10 @@ public final class Learner {
 		}
 		FiestaScale.Perks perks = perks(in.typed(), data);
 		Map<NumberId, Map<State, StateNum>> out = new EnumMap<>(NumberId.class);
-		out.put(NumberId.GEMS_PER_BLOCK, resolveStates(NumberId.GEMS_PER_BLOCK, gems, finite(roughPerBlock(pool)), in.typed(),
+		out.put(NumberId.GEMS_PER_BLOCK, resolveStates(NumberId.GEMS_PER_BLOCK, gems, roughPerBlock(pool), in.typed(),
 				state -> data.start(NumberId.GEMS_PER_BLOCK.key()) * FiestaScale.fortune(state, data),
 				(from, to, value, typed) -> FiestaScale.byFortune(value, from, to, data)));
-		out.put(NumberId.OTHER, resolveStates(NumberId.OTHER, other, finite(otherPerMinute(pool, in.values())), in.typed(),
+		out.put(NumberId.OTHER, resolveStates(NumberId.OTHER, other, otherPerMinute(pool, in.values()), in.typed(),
 				state -> data.start(NumberId.OTHER.key()), (from, to, value, typed) -> {
 					Tracked scaled = typed ? null : finite(otherScaled(shafts.get(from), in.values(), to, in.glossy(), perks, data));
 					return scaled == null ? value : scaled.value();
@@ -270,8 +274,13 @@ public final class Learner {
 		double to(State from, State to, double value, boolean typed);
 	}
 
-	private static Map<State, StateNum> resolveStates(NumberId id, Map<State, Tracked> own, Tracked pool, Map<String, Double> typed,
+	private static Map<State, StateNum> resolveStates(NumberId id, Map<State, Tracked> tracked, Tracked trackedPool, Map<String, Double> typed,
 			ToDoubleFunction<State> start, Scale scale) {
+		Map<State, Tracked> own = new EnumMap<>(State.class);
+		tracked.forEach((state, value) -> {
+			if (usable(id, value) != null) own.put(state, value);
+		});
+		Tracked pool = usable(id, finite(trackedPool));
 		Map<State, StateNum> out = new EnumMap<>(State.class);
 		for (State state : State.values()) {
 			Tracked mine = own.get(state);
@@ -305,9 +314,14 @@ public final class Learner {
 			} else if (pool != null) {
 				out.put(state, new StateNum(num(pool.value(), Source.TRACKED, pool), null, true));
 			} else {
-				out.put(state, new StateNum(new Num(start.applyAsDouble(state), Source.START, null, 0, null), null, false));
+				out.put(state, new StateNum(new Num(start.applyAsDouble(state), Source.START, null, 0, null).withRejected(rejected(id, finite(trackedPool))), null, false));
 			}
 		}
+		tracked.forEach((state, value) -> {
+			Rejected rejected = rejected(id, value);
+			StateNum num = out.get(state);
+			if (rejected != null) out.put(state, new StateNum(num.num().withRejected(rejected), num.from(), num.pool()));
+		});
 		return out;
 	}
 
@@ -327,6 +341,14 @@ public final class Learner {
 
 	private static Tracked finite(Tracked value) {
 		return value != null && Double.isFinite(value.value()) ? value : null;
+	}
+
+	private static Tracked usable(NumberId id, Tracked value) {
+		return value != null && id.validTracked(value.value()) ? value : null;
+	}
+
+	private static Rejected rejected(NumberId id, Tracked value) {
+		return value == null || id.validTracked(value.value()) ? null : new Rejected(value.value(), value.basis(), value.unit());
 	}
 
 	private static void put(Map<State, Tracked> tracked, State state, Tracked value) {
@@ -353,10 +375,11 @@ public final class Learner {
 	}
 
 	private static Num resolve(NumberId id, Tracked tracked, Map<String, Double> typed, double fallback, Source fallbackSource) {
+		Tracked mine = usable(id, tracked);
 		Double set = typed.get(id.key());
-		if (set != null && Double.isFinite(set)) return num(set, Source.SET, tracked);
-		if (tracked != null) return num(tracked.value(), Source.TRACKED, tracked);
-		return new Num(fallback, fallbackSource, null, 0, null);
+		Num num = set != null && Double.isFinite(set) ? num(set, Source.SET, mine)
+				: mine != null ? num(mine.value(), Source.TRACKED, mine) : new Num(fallback, fallbackSource, null, 0, null);
+		return num.withRejected(rejected(id, tracked));
 	}
 
 	private static Num resolve(NumberId id, Tracked tracked, Map<String, Double> typed, double start) {
@@ -370,7 +393,7 @@ public final class Learner {
 		for (SessionSummary session : sessions) {
 			List<Double> spawns = new ArrayList<>();
 			for (JournalEntry entry : session.entries()) {
-				if (entry.searchMillis() != null) spawns.add(entry.searchMillis() / 1000.0);
+				if (Valid.timed(entry)) spawns.add(entry.searchMillis() / 1000.0);
 			}
 			all.addAll(spawns);
 			if (spawns.size() >= MIN_SESSION_SPAWNS) {
@@ -396,7 +419,7 @@ public final class Learner {
 			for (int i = 1; i < entries.size(); i++) {
 				JournalEntry before = entries.get(i - 1);
 				JournalEntry entry = entries.get(i);
-				if (before.durationMillis() >= SKIPPED_MILLIS || entry.searchMillis() == null) continue;
+				if (before.durationMillis() >= SKIPPED_MILLIS || !Valid.gap(before, entry)) continue;
 				if (paused(session, before.endedAt(), entry.enteredAt())) continue;
 				long cycle = entry.enteredAt() - before.enteredAt();
 				long rest = cycle - entry.searchMillis();
@@ -413,7 +436,7 @@ public final class Learner {
 			for (int i = 1; i < entries.size(); i++) {
 				JournalEntry before = entries.get(i - 1);
 				JournalEntry entry = entries.get(i);
-				if (before.durationMillis() < Efficiency.RECORD_MILLIS || entry.searchMillis() == null) continue;
+				if (before.durationMillis() < Efficiency.RECORD_MILLIS || !Valid.gap(before, entry)) continue;
 				if (paused(session, before.endedAt(), entry.enteredAt())) continue;
 				long rest = entry.enteredAt() - before.endedAt() - entry.searchMillis();
 				if (rest >= 0 && rest <= MAX_CYCLE_MILLIS) found.add(rest / 1000.0);
@@ -423,21 +446,7 @@ public final class Learner {
 	}
 
 	private static Tracked coinsPerSpawn(Input in) {
-		double coins = 0;
-		int spawns = 0;
-		for (SessionSummary session : in.sessions()) {
-			if (session.mining().isEmpty()) continue;
-			long last = session.entries().stream().mapToLong(JournalEntry::enteredAt).max().orElse(Long.MIN_VALUE);
-			for (MiningEntry entry : session.mining()) {
-				if (entry.at() > last) continue;
-				Double value = in.outside().apply(entry);
-				if (value != null) coins += value;
-			}
-			for (JournalEntry entry : session.entries()) {
-				if (entry.searchMillis() != null) spawns++;
-			}
-		}
-		return spawns >= MIN_SPAWNS ? new Tracked(coins / spawns, spawns, "spawns") : null;
+		return coinsPerSpawn(in, entry -> true);
 	}
 
 	private static Tracked coinsPerSpawn(Input in, Predicate<JournalEntry> counts) {
@@ -452,55 +461,61 @@ public final class Learner {
 		};
 	}
 
+	private record SpawnCoins(double coins, int spawns) {
+	}
+
 	private static Tracked coinsPerSpawn(Input in, Predicate<JournalEntry> counts, Function<MiningEntry, Double> outside) {
+		SpawnCoins found = spawnCoins(in, counts, outside);
+		return found.spawns() >= MIN_SPAWNS ? new Tracked(found.coins() / found.spawns(), found.spawns(), "spawns") : null;
+	}
+
+	private static SpawnCoins spawnCoins(Input in, Predicate<JournalEntry> counts, Function<MiningEntry, Double> outside) {
 		double coins = 0;
 		int spawns = 0;
 		for (SessionSummary session : in.sessions()) {
 			if (session.mining().isEmpty() || session.entries().isEmpty()) continue;
 			List<JournalEntry> shafts = session.entries().stream().sorted(Comparator.comparingLong(JournalEntry::enteredAt)).toList();
+			Map<MiningEntry, JournalEntry> ended = new IdentityHashMap<>();
+			Set<JournalEntry> spoiled = Collections.newSetFromMap(new IdentityHashMap<>());
 			for (MiningEntry entry : session.mining()) {
-				JournalEntry ended = null;
-				for (JournalEntry shaft : shafts) {
-					if (shaft.enteredAt() >= entry.at()) {
-						ended = shaft;
-						break;
-					}
-				}
-				if (ended == null || !counts.test(ended)) continue;
-				Double value = outside.apply(entry);
+				JournalEntry shaft = shafts.stream().filter(s -> s.enteredAt() >= entry.at()).findFirst().orElse(null);
+				if (shaft == null) continue;
+				ended.put(entry, shaft);
+				Double value = in.outside().apply(entry);
+				if (value != null && !Valid.atLeastZero(value)) spoiled.add(shaft);
+			}
+			Predicate<JournalEntry> counted = shaft -> Valid.timed(shaft) && !spoiled.contains(shaft) && counts.test(shaft);
+			for (MiningEntry entry : session.mining()) {
+				JournalEntry shaft = ended.get(entry);
+				Double value = shaft == null || !counted.test(shaft) ? null : outside.apply(entry);
 				if (value != null) coins += value;
 			}
-			for (JournalEntry entry : shafts) {
-				if (entry.searchMillis() != null && counts.test(entry)) spawns++;
-			}
+			spawns += (int) shafts.stream().filter(counted).count();
 		}
-		return spawns >= MIN_SPAWNS ? new Tracked(coins / spawns, spawns, "spawns") : null;
+		return new SpawnCoins(coins, spawns);
 	}
 
 	private static Tracked roughPerBlock(List<JournalEntry> mined) {
-		if (mined.isEmpty()) return null;
 		double perTier = GemYield.RECIPE;
-		List<Double> found = new ArrayList<>();
-		for (JournalEntry entry : allGems(mined)) {
-			double p = entry.flawedShare();
+		return middle(allGems(mined), entry -> Valid.blocks(entry.mining()), entry -> {
 			int blocks = entry.mining().blocks() + entry.mining().spread();
-			found.add(entry.gems().fineEquivalent() * perTier * perTier / (blocks * (1 + (perTier - 1) * p)));
-		}
-		return new Tracked(Stats.median(found), found.size(), "shafts");
+			return entry.gems().fineEquivalent() * perTier * perTier / (blocks * (1 + (perTier - 1) * entry.flawedShare()));
+		});
 	}
 
 	static List<JournalEntry> allGems(List<JournalEntry> mined) {
-		List<JournalEntry> whole = mined.stream().filter(e -> !e.sackFull()).toList();
-		return whole.isEmpty() ? mined : whole;
+		List<JournalEntry> valid = mined.stream().filter(Valid::gems).toList();
+		List<JournalEntry> whole = valid.stream().filter(e -> !e.sackFull()).toList();
+		return whole.isEmpty() ? valid : whole;
 	}
 
 	private static Tracked otherPerMinute(List<JournalEntry> mined, Function<JournalEntry, ShaftValue> values) {
 		List<Double> found = new ArrayList<>();
 		for (JournalEntry entry : mined) {
 			ShaftValue value = values.apply(entry);
-			if (value == null) continue;
+			if (value == null || !Valid.duration(entry)) continue;
 			double coins = value.total(Part.OTHER) + value.total(Part.GLOSSY) + value.total(Part.SCRAP) + value.total(Part.FOSSIL);
-			found.add(coins / (entry.durationMillis() / 60_000.0));
+			if (Valid.atLeastZero(coins)) found.add(coins / (entry.durationMillis() / 60_000.0));
 		}
 		return found.isEmpty() ? null : new Tracked(Stats.median(found), found.size(), "shafts");
 	}
@@ -510,13 +525,13 @@ public final class Learner {
 		List<Double> found = new ArrayList<>();
 		for (JournalEntry entry : donor) {
 			ShaftValue value = values.apply(entry);
-			if (value == null) continue;
+			if (value == null || !Valid.duration(entry) || !Valid.blocks(entry.mining())) continue;
 			double coins = value.total(Part.OTHER) + value.total(Part.SCRAP) + value.total(Part.FOSSIL);
 			GameData.Gem gem = data.gem(entry.shaftType());
 			if (gem != null && glossy != null) {
 				coins += (entry.mining().blocks() + entry.mining().spread()) * FiestaScale.glossyPerBlock(gem, to, perks, data) * glossy;
 			}
-			found.add(coins / (entry.durationMillis() / 60_000.0));
+			if (Valid.atLeastZero(coins)) found.add(coins / (entry.durationMillis() / 60_000.0));
 		}
 		return found.isEmpty() ? null : new Tracked(Stats.median(found), found.size(), "shafts");
 	}
@@ -529,7 +544,7 @@ public final class Learner {
 			ShaftValue value = values.apply(entry);
 			if (value == null) continue;
 			for (ShaftValue.CorpseValue corpse : value.corpses()) {
-				if (!type.test(corpse.type())) continue;
+				if (!type.test(corpse.type()) || !Valid.atLeastZero(corpse.loot())) continue;
 				sum += corpse.loot();
 				count++;
 			}
@@ -593,23 +608,18 @@ public final class Learner {
 	static int spawns(List<SessionSummary> sessions) {
 		int count = 0;
 		for (SessionSummary session : sessions) {
-			for (JournalEntry entry : session.entries()) if (entry.searchMillis() != null) count++;
+			for (JournalEntry entry : session.entries()) if (Valid.timed(entry)) count++;
 		}
 		return count;
 	}
 
-	static int coinSpawns(List<SessionSummary> sessions, PerState fiesta) {
-		Map<State, Integer> counts = new HashMap<>();
-		for (SessionSummary session : sessions) {
-			if (session.mining().isEmpty()) continue;
-			for (JournalEntry entry : session.entries()) {
-				if (entry.searchMillis() == null) continue;
-				State state = fiesta.now() == null || entry.fiesta() == null ? null : fiesta.flasks().stateOf(entry);
-				if (state == null && fiesta.now() != null && entry.fiesta() != null) continue;
-				counts.merge(state, 1, Integer::sum);
-			}
+	static int coinSpawns(Input in, PerState fiesta) {
+		if (fiesta.now() == null) return spawnCoins(in, entry -> true, in.outside()).spawns();
+		int most = spawnCoins(in, entry -> entry.fiesta() == null, in.outside()).spawns();
+		for (State state : State.values()) {
+			most = Math.max(most, spawnCoins(in, entry -> entry.fiesta() != null && fiesta.flasks().stateOf(entry) == state, in.outside()).spawns());
 		}
-		return counts.values().stream().mapToInt(Integer::intValue).max().orElse(0);
+		return most;
 	}
 
 	private static void corpseRules(List<JournalEntry> entries, Map<NumberId, Tracked> tracked, GameData data, Map<NumberId, Mixed> mixes) {
@@ -638,29 +648,41 @@ public final class Learner {
 		int strongest = data.strengths().getFirst();
 		List<Double> boost = new ArrayList<>();
 		Set<Integer> inWindow = new HashSet<>();
-		JournalEntry newest = null;
+		List<JournalEntry> withTicks = new ArrayList<>();
 		for (JournalEntry entry : mined) {
 			if (entry.enteredAt() < patchStart) continue;
 			GameData.Gem gem = data.gem(entry.shaftType());
-			if (gem == null || entry.mining().shownTicks() == null) continue;
+			if (gem == null) continue;
+			Double inBoost = entry.mining().boostTicks();
+			// real averages go under min_ticks
+			if (gem.strength() == strongest && inBoost != null && Double.isFinite(inBoost) && inBoost > 0) boost.add(inBoost);
+			if (!Valid.ticks(entry.mining().shownTicks(), data)) continue;
 			inWindow.add(gem.strength());
-			if (newest == null || entry.enteredAt() > newest.enteredAt()) newest = entry;
-			if (gem.strength() == strongest && entry.mining().boostTicks() != null) boost.add(entry.mining().boostTicks());
+			withTicks.add(entry);
 		}
 		Map<Integer, List<Double>> byStrength = new HashMap<>();
-		if (newest != null) {
+		if (!withTicks.isEmpty()) {
 			for (int i = everMined.size() - 1; i >= 0; i--) {
 				JournalEntry entry = everMined.get(i);
 				if (entry.enteredAt() < patchStart) break;
 				GameData.Gem gem = data.gem(entry.shaftType());
 				Double shown = entry.mining().shownTicks();
-				if (gem == null || shown == null) continue;
+				if (gem == null || !Valid.ticks(shown, data)) continue;
 				List<Double> found = byStrength.computeIfAbsent(gem.strength(), s -> new ArrayList<>());
 				if (found.size() < Layouts.LAST_SHAFTS) found.add(shown);
 			}
 		}
 		Map<Integer, Double> medians = new HashMap<>();
 		byStrength.forEach((strength, found) -> medians.put(strength, Stats.median(found)));
+		Map<Integer, Tracked> leftOut = new HashMap<>();
+		medians.forEach((strength, median) -> {
+			if (!YourNumbers.ticksOf(strength).validTracked(median)) leftOut.put(strength, new Tracked(median, byStrength.get(strength).size(), "shafts"));
+		});
+		inWindow.removeAll(leftOut.keySet());
+		byStrength.keySet().removeAll(leftOut.keySet());
+		JournalEntry newest = withTicks.stream().filter(e -> inWindow.contains(data.gem(e.shaftType()).strength()))
+				.max(Comparator.comparingLong(JournalEntry::enteredAt)).orElse(null);
+		if (newest == null) byStrength.clear();
 		Range latest = newest == null ? null : Range.of(data.gem(newest.shaftType()).strength(), newest.mining().shownTicks(), data);
 		List<Range> window = new ArrayList<>();
 		for (int strength : inWindow) {
@@ -694,7 +716,7 @@ public final class Learner {
 		for (int strength : data.strengths()) {
 			NumberId id = YourNumbers.ticksOf(strength);
 			List<Double> found = byStrength.get(strength);
-			Tracked mine = found == null ? null : new Tracked(medians.get(strength), found.size(), "shafts");
+			Tracked mine = found == null ? leftOut.get(strength) : new Tracked(medians.get(strength), found.size(), "shafts");
 			Num num = resolve(id, mine, typed, data.ticks(strength, speed), range == null ? Source.START : Source.CALCULATED);
 			out.put(id, num);
 			if (range == null || num.source() != Source.CALCULATED) continue;
@@ -739,7 +761,7 @@ public final class Learner {
 	}
 
 	private static Tracked perCorpse(List<JournalEntry> mined, int count, GameData data) {
-		List<JournalEntry> known = mined.stream().filter(e -> e.perfection() != null).toList();
+		List<JournalEntry> known = mined.stream().filter(e -> e.perfection() != null && Valid.atLeastZero(e.perfection())).toList();
 		if (count > 0) known = known.subList(Math.max(0, known.size() - count), known.size());
 		if (known.isEmpty()) return null;
 		double avg = known.stream().mapToDouble(JournalEntry::perfection).average().orElseThrow();
@@ -748,7 +770,7 @@ public final class Learner {
 
 	static List<Double> bases(List<JournalEntry> mined, GameData data, double unknown) {
 		return allGems(mined).stream().map(e -> {
-			double each = e.perfection() == null ? unknown : data.sharePerCorpse(e.perfection());
+			double each = e.perfection() == null || !Valid.atLeastZero(e.perfection()) ? unknown : data.sharePerCorpse(e.perfection());
 			return Math.max(0, e.flawedShare() - each / 100 * CorpseCounts.looted(CorpseCounts.of(e)));
 		}).toList();
 	}
@@ -763,11 +785,8 @@ public final class Learner {
 	}
 
 	private static void flawed(List<JournalEntry> mined, Map<String, Double> typed, GameData data, double unknown, Map<NumberId, Num> out) {
-		Tracked base = null;
-		if (!mined.isEmpty()) {
-			List<Double> bases = bases(mined, data, unknown);
-			base = new Tracked(Stats.median(bases), bases.size(), "shafts");
-		}
+		List<Double> bases = bases(mined, data, unknown);
+		Tracked base = bases.isEmpty() ? null : new Tracked(Stats.median(bases), bases.size(), "shafts");
 		out.put(NumberId.FLAWED, resolve(NumberId.FLAWED, base, typed, data.start(NumberId.FLAWED.key())));
 	}
 
@@ -775,12 +794,12 @@ public final class Learner {
 		return of <= 0 ? 0 : part / of;
 	}
 
-	private static double median(List<JournalEntry> entries, Function<JournalEntry, Double> value) {
+	private static Tracked middle(List<JournalEntry> entries, Predicate<JournalEntry> valid, Function<JournalEntry, Double> value) {
 		List<Double> found = new ArrayList<>();
 		for (JournalEntry entry : entries) {
-			Double v = value.apply(entry);
+			Double v = valid.test(entry) ? value.apply(entry) : null;
 			if (v != null && Double.isFinite(v)) found.add(v);
 		}
-		return found.isEmpty() ? Double.NaN : Stats.median(found);
+		return found.isEmpty() ? null : new Tracked(Stats.median(found), found.size(), "shafts");
 	}
 }

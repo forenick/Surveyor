@@ -1,6 +1,11 @@
 package dev.skysurveyor.calc;
 
+import java.util.LinkedHashSet;
+import java.util.Set;
+import java.util.TreeMap;
 import java.util.function.ToDoubleFunction;
+
+import dev.skysurveyor.data.ShaftNames;
 
 public final class GuideText {
 	private GuideText() {
@@ -25,6 +30,20 @@ public final class GuideText {
 
 	public static String yellowUpTo(ShaftModel.Guide guide) {
 		return NumberId.CLOSE_CALL.format(guide.yellowUpTo()) + (NumberId.isShare(guide.yellowUpTo()) ? " of its coins" : "");
+	}
+
+	public static String leftOut(YourNumbers numbers) {
+		Set<String> found = new LinkedHashSet<>();
+		new TreeMap<>(numbers.numbers()).forEach((id, num) -> {
+			if (num.leftOut()) found.add(id.displayName() + ": " + num.rejected().text(id));
+		});
+		GameData data = GameData.defaults();
+		numbers.layouts().forEach((id, layout) -> {
+			if (layout.efficiency().leftOut()) found.add(Layouts.groupName(ShaftNames.defaults(), data.layout(id), data) + " efficiency: "
+					+ layout.efficiency().rejected().text(NumberId.EFFICIENCY));
+		});
+		if (found.isEmpty()) return null;
+		return found.iterator().next() + (found.size() > 1 ? ", and " + (found.size() - 1) + " more" : "");
 	}
 
 	public static String colour(double gain, double band) {

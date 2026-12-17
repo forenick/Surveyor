@@ -21,18 +21,36 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 		}
 	}
 
-	public record Num(double value, Source source, Double tracked, int basis, String basisText, Detail detail) {
+	public record Rejected(double value, int basis, String unit) {
+		public String text(NumberId id) {
+			return "Tracked " + id.exact(value) + " from " + basis + " " + YourNumbers.unit(basis, unit) + ", left out";
+		}
+	}
+
+	private static String unit(int basis, String text) {
+		String unit = text == null ? "" : text;
+		return basis == 1 && unit.endsWith("s") ? unit.substring(0, unit.length() - 1) : unit;
+	}
+
+	public record Num(double value, Source source, Double tracked, int basis, String basisText, Detail detail, Rejected rejected) {
 		public Num(double value, Source source, Double tracked, int basis, String basisText) {
-			this(value, source, tracked, basis, basisText, null);
+			this(value, source, tracked, basis, basisText, null, null);
 		}
 
 		public Num withDetail(Detail value) {
-			return new Num(this.value, source, tracked, basis, basisText, value);
+			return new Num(this.value, source, tracked, basis, basisText, value, rejected);
+		}
+
+		Num withRejected(Rejected value) {
+			return new Num(this.value, source, tracked, basis, basisText, detail, value);
+		}
+
+		public boolean leftOut() {
+			return rejected != null && source != Source.SET;
 		}
 
 		public String unit() {
-			String unit = basisText == null ? "" : basisText;
-			return basis == 1 && unit.endsWith("s") ? unit.substring(0, unit.length() - 1) : unit;
+			return YourNumbers.unit(basis, basisText);
 		}
 
 		public Mixed mixed() {
