@@ -212,6 +212,22 @@ class LiveCheckTest {
 				List.of()).getFirst().ok(), "in the log + not replayed still fails");
 	}
 
+	@Test
+	void perfectionIsCheckedOnceLogsHoldEveryHit() {
+		String live = "{\"t\":728823,\"type\":\"live_entry\",\"shaft\":\"AMBE_1\",\"entered\":719768,\"search\":98193,\"perfection\":0.3}";
+		Entry oneHitShort = new Entry("AMBE_1", 719_768, 98_193L, 2 / 9.0);
+		for (String version : List.of("0.30.0-alpha.121", "0.30.0-beta.3")) {
+			List<JsonObject> records = records(ENTRY_START.formatted(version), live);
+			assertTrue(RecordingReplay.checkEntries(records, List.of(oneHitShort)).getFirst().ok(), version);
+			assertFalse(RecordingReplay.checkEntries(records, List.of(entry("AMBE_1", 719_768, 98_193L))).getFirst().ok(), version);
+		}
+		for (String version : List.of(RecordingReplay.EVERY_HIT_SINCE, "0.30.0-beta.4", "0.30.0")) {
+			List<JsonObject> records = records(ENTRY_START.formatted(version), live);
+			assertFalse(RecordingReplay.checkEntries(records, List.of(oneHitShort)).getFirst().ok(), version);
+			assertTrue(RecordingReplay.checkEntries(records, List.of(new Entry("AMBE_1", 719_768, 98_193L, 0.3))).getFirst().ok(), version);
+		}
+	}
+
 	private static Entry entry(String shaft, long entered, Long search) {
 		return new Entry(shaft, entered, search, null);
 	}

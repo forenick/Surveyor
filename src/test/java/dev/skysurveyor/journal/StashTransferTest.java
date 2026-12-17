@@ -102,7 +102,7 @@ class StashTransferTest {
 
 		JournalEntry entry = entry();
 		assertNull(entry.gems(), "the 2 blocks went to the stash too");
-		assertEquals(Map.of("Enchanted Hard Stone", 3L, "Enchanted Iron Ingot", 2L, "Iron Ingot", 359L), entry.otherDrops());
+		assertEquals(Map.of("Enchanted Hard Stone", 3L, "Enchanted Iron Ingot", 2L, "Iron Ingot", 39L), entry.otherDrops());
 	}
 
 	@Test

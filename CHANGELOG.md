@@ -4,6 +4,13 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.124
+- Fixed game logs leaving out a hit on the same block twice in a row.
+
+### 0.30.0-alpha.122
+- Fixed Titanium and Mithril counting twice once your sacks compact them, also Coal, Iron and Redstone (reported by nainteeth on Discord).
+- Fixed Progression asking for upgrades your armor already has when it has an animated dye (reported by j_d11 on Discord).
+
 ### 0.30.0-alpha.121
 - Refined Minerals from a Mining Fiesta no longer count in the Calculator without one.
 - Small Calculator fixes.

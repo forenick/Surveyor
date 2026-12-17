@@ -85,6 +85,23 @@ class CompactionTest {
 	}
 
 	@Test
+	void compactedOresCountOnce() {
+		SacksChanged sacks = new SacksChanged(30,
+				List.of(new ItemCount("Enchanted Titanium", 2), new ItemCount("Titanium", 330), new ItemCount("Enchanted Mithril", 10),
+						new ItemCount("Mithril", 1_640), new ItemCount("Enchanted Coal", 1), new ItemCount("Coal", 303),
+						new ItemCount("Enchanted Iron Ingot", 3), new ItemCount("Iron Ingot", 497), new ItemCount("Enchanted Redstone Dust", 2),
+						new ItemCount("Redstone Dust", 485)),
+				List.of(new ItemCount("Titanium", 320), new ItemCount("Mithril", 1_600), new ItemCount("Coal", 160), new ItemCount("Iron Ingot", 480),
+						new ItemCount("Redstone Dust", 320)),
+				0, 0);
+		Map<String, Long> net = new Compaction().net(added(sacks), Compaction.of(sacks, Map.of()));
+		assertEquals(Map.of("Enchanted Titanium", 2L, "Titanium", 10L, "Enchanted Mithril", 10L, "Mithril", 40L, "Enchanted Coal", 1L, "Coal", 143L,
+				"Enchanted Iron Ingot", 3L, "Iron Ingot", 17L, "Enchanted Redstone Dust", 2L, "Redstone Dust", 165L), net);
+		assertNull(Ladder.metal("Titanium"));
+		assertNull(Ladder.metalOfItem("Mithril"));
+	}
+
+	@Test
 	void supercraftInputsArentCompaction() {
 		SacksChanged sacks = sacks("§6[Sacks] §a+3,477§e items§e, §c-278,160§e items§e.§8 (Last 7s.)",
 				"§aAdded items:\n§a  +663 §e Fine Jade Gemstone§8 (Gemstones Sack)§a\n"
