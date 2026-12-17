@@ -25,6 +25,7 @@ import dev.skysurveyor.journal.Journal;
 import dev.skysurveyor.journal.Pauses;
 import dev.skysurveyor.journal.StatsRange;
 import dev.skysurveyor.journal.TrackingTimes;
+import dev.skysurveyor.settings.CalculatorSettings.AverageSpawn;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -464,7 +465,8 @@ class OldConfigTest {
 			JournalSettings journal = config.get().journal();
 			config.save(ConfigSection.JOURNAL, journal, journal.withStatsRange(StatsRange.LAST_7_DAYS));
 			CalculatorSettings calculator = config.get().calculator();
-			config.save(ConfigSection.CALCULATOR, calculator, calculator.withRange(StatsRange.SINCE_PATCH));
+			assertEquals(AverageSpawn.AVERAGE, calculator.averageSpawn());
+			config.save(ConfigSection.CALCULATOR, calculator, calculator.withRange(StatsRange.SINCE_PATCH).withAverageSpawn(AverageSpawn.MIDDLE));
 			JsonObject saved = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
 			assertEquals("last_7_days", saved.getAsJsonObject("journal").get("statsRange").getAsString());
 			assertEquals("since_patch", saved.getAsJsonObject("calculator").get("range").getAsString());
@@ -492,6 +494,7 @@ class OldConfigTest {
 			assertEquals(calculator.typed(), reloaded.get().calculator().typed(), "typed numbers stay");
 			assertEquals(calculator.keyLoot(), reloaded.get().calculator().keyLoot());
 			assertEquals(calculator.minedShafts(), reloaded.get().calculator().minedShafts());
+			assertEquals(AverageSpawn.MIDDLE, reloaded.get().calculator().averageSpawn());
 			assertEquals(calculator.folded(), reloaded.get().calculator().folded(), "folds stay");
 			assertEquals(config.get().money(), reloaded.get().money());
 		}));
@@ -563,7 +566,7 @@ class OldConfigTest {
 		config.save(ConfigSection.CALCULATOR, CalculatorSettings.DEFAULTS, picked);
 		JsonObject json = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
 		assertEquals("last_7_days", json.getAsJsonObject("calculator").get("range").getAsString());
-		assertEquals(List.of("typed", "keyLoot", "minedShafts", "range"), List.copyOf(json.getAsJsonObject("calculator").keySet()), "new key last");
+		assertEquals(List.of("typed", "keyLoot", "minedShafts", "range", "averageSpawn"), List.copyOf(json.getAsJsonObject("calculator").keySet()), "new key last");
 		config.save(ConfigSection.CALCULATOR, picked, CalculatorSettings.DEFAULTS);
 		assertFalse(Files.readString(file).contains("calculator"));
 	}

@@ -1,5 +1,6 @@
 package dev.skysurveyor.calc;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -10,6 +11,7 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import dev.skysurveyor.Surveyor;
@@ -20,13 +22,17 @@ import dev.skysurveyor.detection.Shaft;
 import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalRun;
+import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.StatsRange;
 import dev.skysurveyor.money.LiveMoney;
+import dev.skysurveyor.money.MoneyStats;
 import dev.skysurveyor.money.PriceRules;
+import dev.skysurveyor.money.SessionMoney;
 import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.money.Valuer;
 import dev.skysurveyor.settings.CalculatorSettings;
+import dev.skysurveyor.settings.CalculatorSettings.AverageSpawn;
 import dev.skysurveyor.settings.CalculatorSettings.KeyLoot;
 import dev.skysurveyor.util.Guard;
 
@@ -44,6 +50,10 @@ public final class LiveGuide {
 	private boolean pending;
 	private Built last;
 	private int version;
+	private volatile int asked;
+	private Built checking;
+	private Unsure unsure = Unsure.NONE;
+	private int unsureVersion;
 	// worker only, money cache isn't
 	private boolean failed;
 	private final Map<JournalEntry, ShaftValue> values = new IdentityHashMap<>();
@@ -94,6 +104,10 @@ public final class LiveGuide {
 		return last == null ? PastShafts.Check.NONE : last.past;
 	}
 
+	public Double cachedMade() {
+		return last == null ? null : last.made;
+	}
+
 	public Set<String> cachedMeasured() {
 		return last == null ? Set.of() : last.measured;
 	}
@@ -120,6 +134,33 @@ public final class LiveGuide {
 		return last == null ? GuideProgress.DONE : last.progress;
 	}
 
+	public Unsure unsure() {
+		Built of = last;
+		if (failed || of == null || of.redraw == null) return Unsure.NONE;
+		if (checking == of) return unsure;
+		if (pending) return Unsure.NONE;
+		checking = of;
+		unsure = Unsure.NONE;
+		int at = asked;
+		try {
+			CompletableFuture.supplyAsync(() -> Guard.get("calculator unsure", () -> Unsure.find(of.redraw, of.table, () -> asked != at), () -> null), worker)
+					.whenComplete((found, error) -> client.execute(() -> Guard.run("calculator unsure landed", () -> landUnsure(of, found))));
+		} catch (RejectedExecutionException e) {
+			return Unsure.NONE;
+		}
+		return unsure;
+	}
+
+	private void landUnsure(Built of, Unsure found) {
+		if (checking != of || found == null || found.cells().isEmpty()) return;
+		unsure = found;
+		unsureVersion++;
+	}
+
+	public int unsureVersion() {
+		return unsureVersion;
+	}
+
 	public int version() {
 		return version;
 	}
@@ -129,7 +170,8 @@ public final class LiveGuide {
 	}
 
 	record Inputs(int entries, JournalEntry firstEntry, int mining, MiningEntry firstMining, int breaks, BreakEntry firstBreak,
-			int changes, int views, Map<String, Double> typed, KeyLoot keyLoot, StatsRange range, Fiesta.State fiesta, int minedShafts, String spawnGem) {
+			int changes, int views, Map<String, Double> typed, KeyLoot keyLoot, StatsRange range, Fiesta.State fiesta, int minedShafts, String spawnGem,
+			AverageSpawn averageSpawn, int moneyChanges, long breakAfter) {
 	}
 
 	record Snapshot(Inputs inputs, long millis, List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks,
@@ -137,7 +179,7 @@ public final class LiveGuide {
 	}
 
 	record Built(YourNumbers numbers, ShaftModel.Guide guide, PastShafts.Check past, Set<String> measured, GuideProgress progress,
-			Double journalCold, GuideRun.Setup setup, Read read, TunnelNumbers tunnel) {
+			Double journalCold, GuideRun.Setup setup, Read read, TunnelNumbers tunnel, Double made, Redraw redraw, Redraw.Table table) {
 	}
 
 	public record Read(int entries, int mining, int breaks) {
@@ -149,16 +191,18 @@ public final class LiveGuide {
 		CalculatorSettings settings = Surveyor.SETTINGS.get().calculator();
 		Inputs now = new Inputs(journal.entryCount(), journal.firstEntry(), journal.miningCount(), journal.firstMining(), journal.breakCount(),
 				journal.firstBreak(), Surveyor.MONEY.priceChanges(), journal.views(), settings.typed(), settings.keyLoot(), settings.range(), Surveyor.fiestaState(),
-				settings.minedShafts().count(), settings.spawnGem());
+				settings.minedShafts().count(), settings.spawnGem(), settings.averageSpawn(), Surveyor.MONEY.changes(),
+				Surveyor.SETTINGS.get().journal().tracking().breakMillis());
 		long millis = System.currentTimeMillis();
 		boolean aged = settings.range() == StatsRange.LAST_7_DAYS && millis - builtAt >= AGE_MILLIS;
 		if (!aged && now.equals(built)) return;
 		Patches.Patch patch = Patches.defaults().newest();
 		GuideRun.Setup setup = new GuideRun.Setup(now.typed(), now.keyLoot(), now.range(), now.minedShafts(), now.spawnGem(), now.fiesta(), millis,
-				patch == null ? 0 : patch.startMillis());
+				patch == null ? 0 : patch.startMillis(), now.averageSpawn());
 		Snapshot snapshot = new Snapshot(now, millis, journal.entries(), journal.mining(0), journal.breaks(), Surveyor.MONEY.rules(), setup);
 		LiveMoney money = Surveyor.MONEY;
 		pending = true;
+		asked++;
 		try {
 			CompletableFuture.supplyAsync(() -> Guard.get("guide build", () -> build(snapshot, money), () -> null), worker)
 					.whenComplete((result, error) -> client.execute(() -> Guard.run("guide landed", () -> land(snapshot, result))));
@@ -190,17 +234,21 @@ public final class LiveGuide {
 		PriceRules rules = s.rules();
 		Valuer fresh = money.freshValuer();
 		// null values are cached too
-		GuideRun.Result run = GuideRun.run(s.entries(), s.mining(), s.breaks(), s.setup(), entry -> {
+		Function<JournalEntry, ShaftValue> value = entry -> {
 			if (values.containsKey(entry)) return values.get(entry);
-			ShaftValue value = fresh.value(entry);
-			values.put(entry, value);
-			return value;
-		}, entry -> {
+			ShaftValue worth = fresh.value(entry);
+			values.put(entry, worth);
+			return worth;
+		};
+		Set<MiningEntry> saved = Collections.newSetFromMap(new IdentityHashMap<>());
+		saved.addAll(s.mining());
+		Function<MiningEntry, Double> total = entry -> {
 			if (outside.containsKey(entry)) return outside.get(entry);
-			Double value = fresh.total(entry);
-			outside.put(entry, value);
-			return value;
-		}, rules);
+			Double worth = fresh.total(entry);
+			if (saved.contains(entry)) outside.put(entry, worth);
+			return worth;
+		};
+		GuideRun.Result run = GuideRun.run(s.entries(), s.mining(), s.breaks(), s.setup(), value, total, rules);
 		YourNumbers numbers = run.numbers();
 		GuideProgress progress = GuideProgress.of(run.input(), run.learned(), GameData.defaults());
 		ShaftModel.Guide guide = run.guide();
@@ -208,7 +256,21 @@ public final class LiveGuide {
 				.collect(Collectors.toUnmodifiableSet());
 		return new Built(numbers, guide, PastShafts.check(s.entries(), entry -> values.computeIfAbsent(entry, fresh::value), guide, numbers,
 				GameData.defaults()), measured, progress, FreezeClock.prior(s.entries()), s.setup(),
-				new Read(s.entries().size(), s.mining().size(), s.breaks().size()), run.tunnel());
+				new Read(s.entries().size(), s.mining().size(), s.breaks().size()), run.tunnel(),
+				made(s.entries(), s.mining(), s.breaks(), in.breakAfter(), in.range(), s.millis(), money.sessionMoney(valuer(value, total))),
+				new Redraw(run.input(), s.setup().keyLoot(), rules), run.table());
+	}
+
+	static Double made(List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks, long breakAfter, StatsRange range, long millis,
+			SessionMoney money) {
+		return money.of(range.sessions(JournalStats.sessions(entries, mining, breaks, breakAfter), millis)).perHour();
+	}
+
+	static Valuer valuer(Function<JournalEntry, ShaftValue> value, Function<MiningEntry, Double> total) {
+		return Valuer.ofNets(entry -> MoneyStats.net(value.apply(entry)), entry -> {
+			ShaftValue worth = value.apply(entry);
+			return worth == null ? null : worth.rare();
+		}, total);
 	}
 
 	static ShaftModel.Guide run(YourNumbers numbers, PriceRules rules) {

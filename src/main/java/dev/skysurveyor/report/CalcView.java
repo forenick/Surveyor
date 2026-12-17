@@ -21,7 +21,7 @@ public final class CalcView {
 	public static List<String> lines(YourNumbers numbers, ShaftModel.Guide guide, CalculatorSettings settings) {
 		List<String> lines = new ArrayList<>();
 		lines.add("Range: " + settings.range().displayName() + ", mined shafts: " + settings.minedShafts().name().toLowerCase(java.util.Locale.ROOT)
-				+ ", key loot: " + settings.keyLoot().name().toLowerCase(java.util.Locale.ROOT)
+				+ ", average spawn: " + settings.averageSpawn().name().toLowerCase(java.util.Locale.ROOT) + ", key loot: " + settings.keyLoot().name().toLowerCase(java.util.Locale.ROOT)
 				+ (numbers != null && numbers.fiesta() != null && numbers.fiesta().now() != null ? ", Mining Fiesta: " + numbers.fiesta().now().name().toLowerCase(java.util.Locale.ROOT) : ""));
 		if (numbers == null) {
 			lines.add("Not worked out yet");
@@ -45,7 +45,7 @@ public final class CalcView {
 			lines.add("No list yet (no prices?)");
 			return lines;
 		}
-		lines.add("Leaving is worth: " + Coins.format(guide.perHour(guide.leaving())) + " / h, green only " + Coins.format(guide.perHour(guide.greenOnly()))
+		lines.add("Best loop: " + Coins.format(guide.perHour(guide.leaving())) + " / h, Green shafts " + Coins.format(guide.perHour(guide.greenOnly()))
 				+ " / h, skip all " + Coins.format(guide.perHour(guide.skipAll())) + " / h");
 		lines.add("Freeze after " + Math.round(guide.freeze()) + " s, campfire adds " + Math.round(guide.campfire()) + " s, close call "
 				+ GuideText.yellowUpTo(guide));

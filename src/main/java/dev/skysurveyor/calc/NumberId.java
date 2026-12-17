@@ -3,11 +3,13 @@ package dev.skysurveyor.calc;
 import java.util.Locale;
 
 import dev.skysurveyor.money.Coins;
+import dev.skysurveyor.settings.CalculatorSettings.AverageSpawn;
 import dev.skysurveyor.util.Format;
 
 // saved in config, never rename
 public enum NumberId {
-	SPAWN("spawn", "Average spawn", Segment.PLAY, Kind.SECONDS, Sample.RANGE, Place.PAGE, "Mining time per shaft you spawn. The middle of your spawn times, so a slow session doesn't steer it. The HUD shows the average"),
+	SPAWN("spawn", "Average spawn", Segment.PLAY, Kind.SECONDS, Sample.RANGE, Place.PAGE,
+			"Average mining time per shaft you spawn, over the same spawns as Coins per spawn"),
 	NOT_MINING("not_mining", "Time per skip", Segment.PLAY, Kind.SECONDS, Sample.RANGE, Place.PAGE,
 			"What a skipped shaft costs on top of the spawn: going in, looking around and back to your spot"),
 	BACK_MINED("back_mined", "Back after mining", Segment.PLAY, Kind.SECONDS, Sample.RANGE, Place.PAGE,
@@ -105,6 +107,8 @@ public enum NumberId {
 		SETTINGS
 	}
 
+	private static final String MIDDLE_SPAWN = "Mining time per shaft you spawn. The middle of your spawn times, so a slow session doesn't steer it";
+
 	private final String key;
 	private final String displayName;
 	private final Segment segment;
@@ -139,8 +143,8 @@ public enum NumberId {
 		return kind;
 	}
 
-	public String description() {
-		return description;
+	public String description(AverageSpawn averageSpawn) {
+		return this == SPAWN && averageSpawn == AverageSpawn.MIDDLE ? MIDDLE_SPAWN : description;
 	}
 
 	public Sample sample() {

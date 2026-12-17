@@ -15,9 +15,9 @@ import dev.skysurveyor.calc.NumberId;
 import dev.skysurveyor.journal.StatsRange;
 
 public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, MinedShafts minedShafts, StatsRange range, String spawnGem,
-		List<String> folded) {
+		List<String> folded, AverageSpawn averageSpawn) {
 	public static final CalculatorSettings DEFAULTS = new CalculatorSettings(Map.of(), KeyLoot.WIKI, MinedShafts.NEWEST_5,
-			StatsRange.LAST_5_SESSIONS, null, null);
+			StatsRange.LAST_5_SESSIONS, null, null, AverageSpawn.AVERAGE);
 
 	public enum KeyLoot {
 		@SerializedName("wiki")
@@ -49,6 +49,23 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 		}
 	}
 
+	public enum AverageSpawn {
+		@SerializedName("average")
+		AVERAGE("Average"),
+		@SerializedName("middle")
+		MIDDLE("Middle");
+
+		private final String displayName;
+
+		AverageSpawn(String displayName) {
+			this.displayName = displayName;
+		}
+
+		public String displayName() {
+			return displayName;
+		}
+	}
+
 	public CalculatorSettings {
 		// keeps file order, not copyOf
 		typed = Collections.unmodifiableMap(new LinkedHashMap<>(typed));
@@ -57,6 +74,7 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 		if (range == null) range = StatsRange.LAST_5_SESSIONS;
 		// null so gson leaves it out
 		folded = folded == null || folded.isEmpty() ? null : List.copyOf(folded);
+		if (averageSpawn == null) averageSpawn = AverageSpawn.AVERAGE;
 	}
 
 	static CalculatorSettings read(JsonElement json) {
@@ -81,7 +99,8 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 		String spawnGem = gem != null && gem.isJsonPrimitive() && gem.getAsJsonPrimitive().isString() ? gem.getAsString() : null;
 		return new CalculatorSettings(values, pick(json.getAsJsonObject().get("keyLoot"), KeyLoot.class),
 				pick(json.getAsJsonObject().get("minedShafts"), MinedShafts.class),
-				JournalSettings.range(json.getAsJsonObject().get("range"), DEFAULTS.range), spawnGem, folded(json.getAsJsonObject().get("folded")));
+				JournalSettings.range(json.getAsJsonObject().get("range"), DEFAULTS.range), spawnGem, folded(json.getAsJsonObject().get("folded")),
+				pick(json.getAsJsonObject().get("averageSpawn"), AverageSpawn.class));
 	}
 
 	// titles old saves used
@@ -112,7 +131,7 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 		Map<String, Double> map = new LinkedHashMap<>(typed);
 		if (value == null) map.remove(key);
 		else map.put(key, value);
-		return new CalculatorSettings(map, keyLoot, minedShafts, range, spawnGem, folded);
+		return new CalculatorSettings(map, keyLoot, minedShafts, range, spawnGem, folded, averageSpawn);
 	}
 
 	public CalculatorSettings withoutTyped() {
@@ -120,7 +139,7 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 		for (NumberId id : NumberId.values()) {
 			if (id.place() == NumberId.Place.SETTINGS && typed.containsKey(id.key())) kept.put(id.key(), typed.get(id.key()));
 		}
-		return new CalculatorSettings(kept, keyLoot, minedShafts, range, null, folded);
+		return new CalculatorSettings(kept, keyLoot, minedShafts, range, null, folded, averageSpawn);
 	}
 
 	public double typedOr(NumberId id, double start) {
@@ -140,22 +159,26 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 		List<String> ids = folded == null ? new ArrayList<>() : new ArrayList<>(folded);
 		ids.remove(id);
 		if (fold) ids.add(id);
-		return new CalculatorSettings(typed, keyLoot, minedShafts, range, spawnGem, ids);
+		return new CalculatorSettings(typed, keyLoot, minedShafts, range, spawnGem, ids, averageSpawn);
 	}
 
 	public CalculatorSettings withKeyLoot(KeyLoot value) {
-		return new CalculatorSettings(typed, value, minedShafts, range, spawnGem, folded);
+		return new CalculatorSettings(typed, value, minedShafts, range, spawnGem, folded, averageSpawn);
 	}
 
 	public CalculatorSettings withMinedShafts(MinedShafts value) {
-		return new CalculatorSettings(typed, keyLoot, value, range, spawnGem, folded);
+		return new CalculatorSettings(typed, keyLoot, value, range, spawnGem, folded, averageSpawn);
 	}
 
 	public CalculatorSettings withSpawnGem(String value) {
-		return new CalculatorSettings(typed, keyLoot, minedShafts, range, value, folded);
+		return new CalculatorSettings(typed, keyLoot, minedShafts, range, value, folded, averageSpawn);
 	}
 
 	public CalculatorSettings withRange(StatsRange value) {
-		return new CalculatorSettings(typed, keyLoot, minedShafts, value, spawnGem, folded);
+		return new CalculatorSettings(typed, keyLoot, minedShafts, value, spawnGem, folded, averageSpawn);
+	}
+
+	public CalculatorSettings withAverageSpawn(AverageSpawn value) {
+		return new CalculatorSettings(typed, keyLoot, minedShafts, range, spawnGem, folded, value);
 	}
 }

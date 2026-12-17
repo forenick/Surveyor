@@ -4,6 +4,37 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.117
+- A grey ? on Calculator cells your sessions don't agree on, the hover says why ([#8](https://github.com/forenick/Surveyor/issues/8), suggested by @myracull).
+
+### 0.30.0-alpha.116
+- The Calculator's "Leaving is worth" is now called Green shafts (reported by pyr3__ on Discord).
+- The number a cell is measured against is called Best loop.
+- "You made" next to Green shafts: your Coins / h from the Stats tab, over the Calculator's range.
+
+### 0.30.0-alpha.115
+- One shaft with odd ticks no longer changes your mining speed or the ticks on other gems. New gear counts once 3 of your newest 5 mined shafts show it.
+
+### 0.30.0-alpha.114
+- Gems per block, Other drops and Coins per spawn in a new Fiesta state come from all your other states, the ones with more shafts or spawns count for more.
+- Coins per spawn in a Fiesta state is all yours from 10 spawns, was 20.
+- Glossy Gemstones and Refined Minerals in Other drops count as your average over every shaft in that Fiesta state, so one lucky shaft no longer moves the whole table.
+
+### 0.30.0-alpha.113
+- Layouts you haven't mined follow your own shafts from the first one again.
+
+### 0.30.0-alpha.112
+- Mining numbers come from your newest 5 mined shafts that have them, for Gems per block and Other drops in the same Fiesta state.
+- Other drops and Ticks in boost no longer go back to the starting value when their shafts get older.
+- Gems per block, Other drops and Coins per spawn in a new Fiesta state move over from your other ones bit by bit.
+- Time per skip counts from your first skip, the starting value fills the rest until 10.
+- Layout odds move from even to yours over 20 shafts of a gem.
+
+### 0.30.0-alpha.110
+- Average spawn in the Calculator is the average of the same spawns as Coins per spawn.
+- A dropdown on Average spawn puts it back to the middle of your spawn times. Its hover shows both.
+- Coins per spawn counts as yours from 5 spawns with tunnel drops of their own.
+
 ### 0.30.0-alpha.108
 - A shaft where your sack was full never counts for Gems per block, also when it's your only one.
 

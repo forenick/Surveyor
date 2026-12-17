@@ -197,7 +197,8 @@ class ValidObservationsTest {
 				YourNumbers with = Learner.learn(in, DATA);
 				assertSameNumber(NumberId.COINS_PER_SPAWN, without, with);
 				assertEquals(6, Learner.coinSpawns(in, with.fiesta()));
-				assertEquals(7, with.num(NumberId.SPAWN).basis());
+				assertEquals(without.get(NumberId.SPAWN), with.get(NumberId.SPAWN));
+				assertEquals(6, with.num(NumberId.SPAWN).basis());
 			}
 		}
 	}
@@ -297,7 +298,7 @@ class ValidObservationsTest {
 		assertEquals(Source.CALCULATED, gems.source());
 		assertEquals(without.get(NumberId.GEMS_PER_BLOCK), gems.value());
 		assertEquals("Tracked 1818 from 1 shaft, left out", gems.rejected().text(NumberId.GEMS_PER_BLOCK));
-		assertEquals(State.NONE, with.fiesta().of(NumberId.GEMS_PER_BLOCK).get(State.COLE).from());
+		assertEquals(List.of(State.NONE), with.fiesta().of(NumberId.GEMS_PER_BLOCK).get(State.COLE).from());
 		assertEquals(without.fiesta().of(NumberId.GEMS_PER_BLOCK).get(State.FLASK), with.fiesta().of(NumberId.GEMS_PER_BLOCK).get(State.FLASK));
 	}
 
@@ -440,7 +441,7 @@ class ValidObservationsTest {
 		for (int i = 6; i <= 10; i++) all.add(skip(i * 120_000L, 80_000L, false));
 		Function<MiningEntry, Double> outside = e -> priced(1_000_000, e.at() < 6 * 120_000L - 5_000 ? -800_000 : 100_000).apply(e);
 		YourNumbers.StateNum flask = coinsIn(State.FLASK, all, outside);
-		assertEquals(State.NONE, flask.from());
+		assertEquals(List.of(State.NONE), flask.from());
 		assertEquals(coinsIn(State.FLASK, all.subList(5, 10), outside), flask);
 	}
 

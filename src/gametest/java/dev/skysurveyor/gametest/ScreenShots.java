@@ -68,9 +68,12 @@ import net.minecraft.world.scores.TeamColor;
 import org.lwjgl.glfw.GLFW;
 
 import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.calc.Fiesta;
+import dev.skysurveyor.calc.GameData;
 import dev.skysurveyor.calc.Learner;
 import dev.skysurveyor.calc.LiveGuide;
 import dev.skysurveyor.calc.NumberId;
+import dev.skysurveyor.calc.Unsure;
 import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.debug.CrashPickup;
 import dev.skysurveyor.deployable.DeployableAlert;
@@ -714,6 +717,26 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(3);
 	}
 
+	private static void averageSpawnShots(ClientGameTestContext context, int scale) {
+		CalculatorSettings before = context.computeOnClient(mc -> Surveyor.SETTINGS.get().calculator());
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withCalculator(before.withTyped("spawn", null))));
+		context.waitTicks(20);
+		hoverLabel(context, "Average spawn");
+		context.waitTicks(5);
+		context.takeScreenshot("guide-spawn-average-scale" + scale);
+		clickButton(context, "Average ▾");
+		context.waitTicks(5);
+		hover(context, inList("Middle"), "Middle");
+		shot(context, "guide-spawn-list-scale" + scale);
+		click(context, inList("Middle"), "Middle");
+		context.waitTicks(20);
+		hoverLabel(context, "Average spawn");
+		context.waitTicks(5);
+		context.takeScreenshot("guide-spawn-middle-scale" + scale);
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withCalculator(before)));
+		context.waitTicks(20);
+	}
+
 	private static void guideShots(ClientGameTestContext context, int scale) {
 		openJournal(context);
 		clickCalculator(context);
@@ -732,15 +755,19 @@ public class ScreenShots implements FabricClientGameTest {
 		hoverCell(context, "Peridot", 3);
 		context.waitTicks(5);
 		context.takeScreenshot("guide-cell-scale" + scale);
+		unsureShots(context, scale);
 		hoverLabel(context, "Your call");
 		context.waitTicks(5);
 		context.takeScreenshot("guide-legend-scale" + scale);
 		hoverLabel(context, "All-time");
 		context.waitTicks(5);
 		context.takeScreenshot("guide-range-scale" + scale);
-		hoverLabel(context, "Leaving is worth");
+		hoverLabel(context, "Green shafts");
 		context.waitTicks(5);
 		context.takeScreenshot("guide-leaving-scale" + scale);
+		hoverLabel(context, "You made");
+		context.waitTicks(5);
+		context.takeScreenshot("guide-made-scale" + scale);
 		hoverLabel(context, "Peridot");
 		context.waitTicks(5);
 		context.takeScreenshot("guide-gem-scale" + scale);
@@ -758,9 +785,10 @@ public class ScreenShots implements FabricClientGameTest {
 		scrollTo(context, "▼ How you play");
 		context.takeScreenshot("guide-numbers-scale" + scale);
 		if (scale == 2) {
-			hover(context, sibling(label("Average spawn"), 2), "spawn mark");
+			hover(context, sibling(label("Average spawn"), 3), "spawn mark");
 			context.waitTicks(5);
 			context.takeScreenshot("guide-undo-mark-scale" + scale);
+			averageSpawnShots(context, scale);
 			click(context, sibling(label("Setup"), 1), "setup box");
 			context.getInput().pressKey(GLFW.GLFW_KEY_END);
 			backspace(context, 12);
@@ -830,6 +858,7 @@ public class ScreenShots implements FabricClientGameTest {
 		if (scale == 2) {
 			greyShots(context);
 			leftOutShots(context);
+			mixedShots(context);
 		}
 		toTop(context);
 		clickButton(context, "Reset all");
@@ -847,7 +876,7 @@ public class ScreenShots implements FabricClientGameTest {
 		hoverCell(context, "Peridot", 3);
 		context.waitTicks(5);
 		context.takeScreenshot("guide-grey-cell-scale2");
-		hoverLabel(context, "Leaving is worth");
+		hoverLabel(context, "Green shafts");
 		context.waitTicks(5);
 		context.takeScreenshot("guide-grey-leaving-scale2");
 		hoverLabel(context, STARTING);
@@ -899,6 +928,98 @@ public class ScreenShots implements FabricClientGameTest {
 		openJournal(context);
 		clickCalculator(context);
 		context.waitTicks(20);
+	}
+
+	private static void mixedShots(ClientGameTestContext context) {
+		List<JournalEntry> before = context.computeOnClient(mc -> Surveyor.JOURNAL.entries());
+		context.runOnClient(mc -> showShafts(before.subList(before.size() - 8, before.size())));
+		context.waitTicks(20);
+		hoverLabel(context, "Time per skip");
+		shot(context, "guide-mixed-skip-scale2");
+		Fiesta.State now = context.computeOnClient(mc -> Surveyor.fiestaState());
+		if (now == null) {
+			skip("guide-mixed-state-scale2");
+		} else {
+			JournalEntry newest = before.stream().filter(Learner::mined).toList().getLast();
+			boolean on = now != Fiesta.State.NONE;
+			context.runOnClient(mc -> showShafts(before.stream().map(e -> duringFiesta(e, e.enteredAt() >= newest.enteredAt() == on)).toList()));
+			context.waitTicks(20);
+			scrollTo(context, "▼ Your gear");
+			hoverLabel(context, "Gems per block");
+			shot(context, "guide-mixed-state-scale2");
+			hoverLabel(context, "Coins per spawn");
+			shot(context, "guide-mixed-coins-scale2");
+			toTop(context);
+			clickButton(context, "Math");
+			context.waitTicks(10);
+			clickLabel(context, "Your numbers");
+			parkCursor(context);
+			shot(context, "math-mixed-scale2");
+			clickButton(context, "Done");
+			context.waitTicks(10);
+		}
+		fiestaDropShots(context, before);
+		parkCursor(context);
+		context.runOnClient(mc -> showShafts(before));
+		context.waitTicks(20);
+	}
+
+	private static void fiestaDropShots(ClientGameTestContext context, List<JournalEntry> before) {
+		JournalEntry mined = before.stream().filter(Learner::mined).toList().getLast();
+		Object[] election = context.computeOnClient(mc -> setElection(true, System.currentTimeMillis()));
+		for (int own : new int[] {2, 6}) {
+			List<JournalEntry> shafts = new ArrayList<>(before.stream().map(e -> duringFiesta(e, false)).toList());
+			int[] glossy = {2, 0, 1, 4, 0, 0, 3};
+			for (int i = 0; i <= own; i++) shafts.add(glossyShaft(mined, before.getLast().enteredAt() + (i + 1) * 1_200_000L, i == 0, glossy[i]));
+			context.runOnClient(mc -> showShafts(shafts));
+			context.waitTicks(20);
+			toTop(context);
+			scrollTo(context, "Other drops a minute");
+			hoverLabel(context, "Other drops a minute");
+			shot(context, "guide-fiesta-drops-" + own + "-scale2");
+			toTop(context);
+			clickButton(context, "Math");
+			context.waitTicks(10);
+			clickLabel(context, "Your numbers");
+			parkCursor(context);
+			shot(context, "math-fiesta-drops-" + own + "-scale2");
+			clickButton(context, "Done");
+			context.waitTicks(10);
+		}
+		context.runOnClient(mc -> setElection((Boolean) election[0], (Long) election[1]));
+	}
+
+	private static Object[] setElection(Boolean on, long at) {
+		try {
+			Field fiesta = JournalRun.class.getDeclaredField("fiesta");
+			Field election = Fiesta.class.getDeclaredField("election");
+			Field electionAt = Fiesta.class.getDeclaredField("electionAt");
+			for (Field field : List.of(fiesta, election, electionAt)) field.setAccessible(true);
+			Object live = fiesta.get(Surveyor.JOURNAL);
+			Object[] was = {election.get(live), electionAt.get(live)};
+			election.set(live, on);
+			electionAt.set(live, at);
+			return was;
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
+		}
+	}
+
+	private static JournalEntry glossyShaft(JournalEntry entry, long at, boolean flask, int glossy) {
+		Gson gson = new Gson();
+		JsonObject json = gson.toJsonTree(entry.withFiesta(true, flask ? entry.durationMillis() : 0)).getAsJsonObject();
+		JsonObject drops = new JsonObject();
+		drops.addProperty("Glossy Gemstone", glossy);
+		json.add("otherDrops", drops);
+		json.addProperty("enteredAt", at);
+		return gson.fromJson(json, JournalEntry.class);
+	}
+
+	private static JournalEntry duringFiesta(JournalEntry entry, boolean fiesta) {
+		Gson gson = new Gson();
+		JsonObject json = gson.toJsonTree(entry).getAsJsonObject();
+		json.addProperty("fiesta", fiesta);
+		return gson.fromJson(json, JournalEntry.class);
 	}
 
 	private static JournalEntry broken(JournalEntry entry) {
@@ -1292,6 +1413,30 @@ public class ScreenShots implements FabricClientGameTest {
 		context.setScreen(() -> null);
 	}
 
+	private static void unsureShots(ClientGameTestContext context, int scale) {
+		Unsure.Cell cell = context.computeOnClient(mc -> Surveyor.GUIDE.unsure().cells().entrySet().stream()
+				.sorted(Comparator.comparing(e -> e.getKey().toString())).map(Map.Entry::getKey).findFirst().orElse(null));
+		if (cell == null) {
+			skip("guide-unsure-scale" + scale);
+			return;
+		}
+		String gem = GameData.defaults().gem(cell.code()).name();
+		reveal(context, label(gem), gem);
+		parkCursor(context);
+		context.waitTicks(5);
+		context.takeScreenshot("guide-unsure-mark-scale" + scale);
+		hoverCell(context, gem, cell.lapis() + 1);
+		context.waitTicks(5);
+		context.takeScreenshot("guide-unsure-scale" + scale);
+		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		parkCursor(context);
+		context.waitTicks(10);
+		context.takeScreenshot("math-unsure-scale" + scale);
+		clickButton(context, "Done");
+		context.waitTicks(10);
+		toTop(context);
+	}
+
 	private static void mathShots(ClientGameTestContext context, int scale) {
 		clickButton(context, "Math");
 		context.waitTicks(10);
@@ -1315,7 +1460,7 @@ public class ScreenShots implements FabricClientGameTest {
 			hoverLabel(context, "Time away");
 			shot(context, "math-name-scale" + scale);
 			parkCursor(context);
-			clickLabel(context, "Leaving is worth");
+			clickLabel(context, "Best loop");
 			shot(context, "math-leaving-scale" + scale);
 			clickLabel(context, "Coins");
 			shot(context, "math-coins-scale" + scale);

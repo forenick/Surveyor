@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -22,7 +23,8 @@ import dev.skysurveyor.util.Stats;
 public final class Layouts {
 	public static final int MIN_SHAFTS = 1;
 	public static final int LAST_SHAFTS = 5;
-	public static final int MIN_GEM_SHAFTS = 10;
+	// display choice
+	public static final int FULL_GEM_SHAFTS = 20;
 	// config keys, never rename
 	private static final Pattern KEY = Pattern.compile("^" + NumberId.EFFICIENCY.key() + "_([A-Z]{4}_\\w)$");
 
@@ -145,19 +147,20 @@ public final class Layouts {
 		return perRoute.isEmpty() ? null : perRoute.values().stream().mapToDouble(Double::doubleValue).average().orElseThrow();
 	}
 
-	private static Num level(YourNumbers n, List<JournalEntry> mined, Map<String, Double> presets, Double mean, GameData data) {
+	private static Num level(YourNumbers n, Learner.MinedShafts mined, Map<String, Double> presets, Double mean, GameData data) {
 		if (mean == null || mean <= 0) return null;
 		if (n.num(NumberId.EFFICIENCY).source() == Source.SET) return new Num(n.get(NumberId.EFFICIENCY) / mean, Source.SET, null, 0, null);
-		List<Double> found = new ArrayList<>();
-		for (JournalEntry entry : mined) {
+		Function<JournalEntry, Double> ofRoute = entry -> {
 			Double efficiency = Valid.efficiency(entry.mining(), data);
 			GameData.Layout layout = data.layout(entry.shaftId());
 			Double preset = layout == null ? null : presets.get(layout.id());
-			if (efficiency != null && preset != null && preset > 0) found.add(efficiency / preset);
-		}
-		if (found.isEmpty()) return new Num(1, Source.START, null, 0, null);
-		double level = Stats.median(found);
-		return new Num(level, Source.TRACKED, level, found.size(), "shafts");
+			return efficiency != null && preset != null && preset > 0 ? efficiency / preset : null;
+		};
+		Learner.Picked picked = mined.pick(entry -> Learner.teaches(ofRoute.apply(entry)));
+		int count = picked.shafts().size();
+		if (count == 0) return new Num(1, Source.START, null, 0, null);
+		double own = Stats.median(picked.shafts().stream().map(ofRoute).toList());
+		return new Num(own, Source.TRACKED, own, count, "shafts", null, null, picked.older());
 	}
 
 	static Double scaled(Double preset, Num level) {
@@ -169,14 +172,14 @@ public final class Layouts {
 		return Learner.mix(tracked, basis, LAST_SHAFTS, preset);
 	}
 
-	static YourNumbers learn(YourNumbers n, List<JournalEntry> mined, List<JournalEntry> everMined, List<JournalEntry> allTime,
+	static YourNumbers learn(YourNumbers n, Learner.MinedShafts mined, List<JournalEntry> allTime,
 			Map<String, Double> typed, GameData data) {
 		boolean typedLevel = n.num(NumberId.EFFICIENCY).source() == Source.SET;
 		Map<String, List<Double>> own = new HashMap<>();
 		Map<String, List<Double>> cut = new HashMap<>();
 		Map<String, List<Double>> routes = new HashMap<>();
 		Map<String, List<Double>> cold = new HashMap<>();
-		for (JournalEntry entry : everMined) {
+		for (JournalEntry entry : mined.ever()) {
 			Double efficiency = Valid.measured(entry.mining(), data);
 			GameData.Layout layout = data.layout(entry.shaftId());
 			if (layout == null) continue;
@@ -230,7 +233,8 @@ public final class Layouts {
 			int ofGem = perGem.getOrDefault(layout.gem(), 0);
 			int here = seen.getOrDefault(layout.id(), 0);
 			// variant odds unconfirmed
-			double weight = ofGem >= MIN_GEM_SHAFTS ? (double) here / ofGem : 1.0 / data.layoutsOf(layout.gem()).size();
+			double even = 1.0 / data.layoutsOf(layout.gem()).size();
+			double weight = ofGem == 0 ? even : Learner.mix((double) here / ofGem, ofGem, FULL_GEM_SHAFTS, even);
 			out.put(layout.id(), new LayoutNum(num.withRejected(typedLevel ? null : rejected), route(layout, routes.get(routeGroup(layout)), cold.get(routeGroup(layout)), typed), weight, here, ofGem, preset));
 		}
 		return n.withLayouts(out, level);

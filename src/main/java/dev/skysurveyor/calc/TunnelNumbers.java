@@ -64,7 +64,7 @@ public record TunnelNumbers(Double coldShaft, Double coldTunnel, Double gemsPerB
 	static TunnelNumbers of(Learner.Input in, GameData data) {
 		List<JournalEntry> entries = StatsRange.flat(in.sessions(), SessionSummary::entries);
 		List<JournalEntry> allTime = in.allTime() == null ? entries : in.allTime();
-		List<JournalEntry> mined = Learner.minedSample(in, entries, Learner.everMined(allTime, data), data);
+		List<JournalEntry> mined = Learner.minedSample(in, in.teaching(entries), Learner.everMined(in.teaching(allTime), data), data);
 		MissedFlasks flasks = MissedFlasks.find(allTime, data);
 		double coldSum = 0;
 		long coldBlocks = 0;

@@ -190,7 +190,8 @@ public final class Report {
 			System.out.println("Can't: " + String.join("; ", calc.missing()));
 		} else {
 			GuideRun.Setup setup = calc.setup();
-			System.out.println("From " + calc.from() + ". Range " + setup.range().displayName() + ", mined shafts " + setup.minedShafts() + ", key loot "
+			System.out.println("From " + calc.from() + ". Range " + setup.range().displayName() + ", mined shafts " + setup.minedShafts() + ", average spawn "
+					+ setup.averageSpawn().name().toLowerCase(java.util.Locale.ROOT) + ", key loot "
 					+ setup.keyLoot().name().toLowerCase(java.util.Locale.ROOT) + ", Mining Fiesta " + (setup.fiesta() == null ? "unknown"
 							: setup.fiesta().name().toLowerCase(java.util.Locale.ROOT)) + ", typed " + setup.typed().keySet());
 			if (calc.again() == null) {

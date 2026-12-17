@@ -33,6 +33,7 @@ import dev.skysurveyor.recorder.NameMask;
 import dev.skysurveyor.report.ReportText.Part;
 import dev.skysurveyor.report.ReportText.Report;
 import dev.skysurveyor.report.ReportText.Section;
+import dev.skysurveyor.settings.CalculatorSettings.AverageSpawn;
 import dev.skysurveyor.settings.CalculatorSettings.KeyLoot;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.Settings;
@@ -212,6 +213,15 @@ class ReportTest {
 	}
 
 	@Test
+	void anOlderReportRunsOnTheMiddle() {
+		GuideRun.Setup setup = new GuideRun.Setup(Map.of(), KeyLoot.WIKI, StatsRange.LAST_5_SESSIONS, 5, null, null, 0, 0, AverageSpawn.AVERAGE);
+		JsonObject json = ReportParts.GSON.toJsonTree(setup).getAsJsonObject();
+		assertEquals(setup, ReportParts.GSON.fromJson(json, GuideRun.Setup.class));
+		json.remove("averageSpawn");
+		assertEquals(AverageSpawn.MIDDLE, ReportParts.GSON.fromJson(json, GuideRun.Setup.class).averageSpawn());
+	}
+
+	@Test
 	void calcAgainMatchesWhatWasShown() throws IOException {
 		Settings settings = LiveSettings.fromJson(JsonParser.parseString(Files.readString(SAVES.resolve("config.json"))).getAsJsonObject());
 		List<JournalEntry> entries = read("journal.jsonl", JournalEntry.class);
@@ -219,8 +229,8 @@ class ReportTest {
 		List<BreakEntry> breaks = read("breaks.jsonl", BreakEntry.class);
 		List<SessionSummary> sessions = JournalStats.sessions(entries, mining, breaks);
 		long now = entries.getLast().enteredAt() + 3_600_000;
-		for (GuideRun.Setup setup : List.of(new GuideRun.Setup(Map.of(), KeyLoot.WIKI, StatsRange.LAST_5_SESSIONS, 5, null, null, now, 0),
-				new GuideRun.Setup(Map.of("spawn", 92.0), KeyLoot.OWN, StatsRange.ALL_TIME, 0, "JADE", Fiesta.State.COLE, now, 0))) {
+		for (GuideRun.Setup setup : List.of(new GuideRun.Setup(Map.of(), KeyLoot.WIKI, StatsRange.LAST_5_SESSIONS, 5, null, null, now, 0, AverageSpawn.AVERAGE),
+				new GuideRun.Setup(Map.of("spawn", 92.0), KeyLoot.OWN, StatsRange.ALL_TIME, 0, "JADE", Fiesta.State.COLE, now, 0, AverageSpawn.MIDDLE))) {
 			Valuation live = new Valuation(TODAY::get, settings.money(), ItemIds.bundled(FETCHED));
 			PriceRules rules = new PriceRules(TODAY::get, settings.money(), ItemIds.bundled(FETCHED), TextPatterns.defaults());
 			GuideRun.Result shown = GuideRun.run(entries, mining, breaks, setup, live::value, live::value, rules);
@@ -259,7 +269,7 @@ class ReportTest {
 		List<MiningEntry> mining = read("mining.jsonl", MiningEntry.class);
 		List<BreakEntry> breaks = read("breaks.jsonl", BreakEntry.class);
 		GuideRun.Setup setup = new GuideRun.Setup(Map.of(), KeyLoot.WIKI, StatsRange.LAST_5_SESSIONS, 5, null, null,
-				entries.getLast().enteredAt() + 3_600_000, 0);
+				entries.getLast().enteredAt() + 3_600_000, 0, AverageSpawn.AVERAGE);
 		Valuation live = new Valuation(TODAY::get, settings.money(), ItemIds.bundled(FETCHED));
 		PriceRules rules = new PriceRules(TODAY::get, settings.money(), ItemIds.bundled(FETCHED), TextPatterns.defaults());
 		GuideRun.Result run = GuideRun.run(entries, mining, breaks, setup, live::value, live::value, rules);
@@ -288,7 +298,7 @@ class ReportTest {
 		numbers.add("SPAWN", num(150, "SET", 0));
 		numbers.add("SETUP", num(80, "START", 0));
 		shown.add("numbers", numbers);
-		GuideRun.Setup setup = new GuideRun.Setup(Map.of(), KeyLoot.WIKI, StatsRange.LAST_5_SESSIONS, 5, null, null, 0, 0);
+		GuideRun.Setup setup = new GuideRun.Setup(Map.of(), KeyLoot.WIKI, StatsRange.LAST_5_SESSIONS, 5, null, null, 0, 0, AverageSpawn.AVERAGE);
 		List<String> lines = ReportReference.lines(shown, setup);
 		assertEquals(3, lines.size(), lines.toString());
 		assertTrue(lines.get(0).startsWith("Ticks on Jasper and BP9 gems") && lines.get(0).endsWith("Tracked, 5 shafts  far off, see Gear"), lines.get(0));
@@ -303,7 +313,7 @@ class ReportTest {
 		JsonObject numbers = new JsonObject();
 		numbers.add("CLOSE_CALL", num(500_000, "SET", 0));
 		shown.add("numbers", numbers);
-		GuideRun.Setup setup = new GuideRun.Setup(Map.of(), KeyLoot.WIKI, StatsRange.LAST_5_SESSIONS, 5, null, null, 0, 0);
+		GuideRun.Setup setup = new GuideRun.Setup(Map.of(), KeyLoot.WIKI, StatsRange.LAST_5_SESSIONS, 5, null, null, 0, 0, AverageSpawn.AVERAGE);
 		String line = ReportReference.lines(shown, setup).getFirst();
 		assertTrue(line.contains("500.0k") && line.contains("start 5% ") && !line.contains("far off") && line.indexOf('%') == line.lastIndexOf('%'), line);
 	}
@@ -314,7 +324,7 @@ class ReportTest {
 		JsonObject numbers = new JsonObject();
 		numbers.add("PRISTINE_PER_CORPSE", num(0.988, "TRACKED", 5));
 		shown.add("numbers", numbers);
-		GuideRun.Setup setup = new GuideRun.Setup(Map.of(), KeyLoot.WIKI, StatsRange.LAST_5_SESSIONS, 5, null, null, 0, 0);
+		GuideRun.Setup setup = new GuideRun.Setup(Map.of(), KeyLoot.WIKI, StatsRange.LAST_5_SESSIONS, 5, null, null, 0, 0, AverageSpawn.AVERAGE);
 		List<String> lines = ReportReference.lines(shown, setup);
 		assertEquals(1, lines.size(), lines.toString());
 		assertTrue(lines.get(0).matches("Pristine per corpse +0\\.99 +start 1 +-1%  Tracked, 5 shafts"), lines.get(0));
@@ -421,7 +431,7 @@ class ReportTest {
 		List<MiningEntry> mining = read("mining.jsonl", MiningEntry.class);
 		List<BreakEntry> breaks = read("breaks.jsonl", BreakEntry.class);
 		GuideRun.Setup setup = new GuideRun.Setup(Map.of(), KeyLoot.WIKI, StatsRange.LAST_5_SESSIONS, 5, null, null,
-				entries.getLast().enteredAt() + 3_600_000, 0);
+				entries.getLast().enteredAt() + 3_600_000, 0, AverageSpawn.AVERAGE);
 		JsonObject shown = new JsonObject();
 		shown.add("numbers", new JsonObject());
 		Scrub scrub = new Scrub(NameMask.defaults());

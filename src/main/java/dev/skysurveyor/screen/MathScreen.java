@@ -39,6 +39,7 @@ import dev.skysurveyor.journal.CorpseCounts;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.money.CoinBreakdown;
 import dev.skysurveyor.money.ShaftValue;
+import dev.skysurveyor.settings.CalculatorSettings;
 import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.util.Guard;
 
@@ -68,6 +69,7 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 	private MathSheet.Pick pick;
 	private String current = "gain";
 	private int shown = -1;
+	private int shownUnsure = -1;
 	private FlowLayout root;
 	private KeptScroll scroll;
 	private FlowLayout column;
@@ -115,7 +117,7 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 			Surveyor.GUIDE.refresh();
 			boolean inPick = pick != null && pick.code().equals(shaftGem(Surveyor.TRACKER.currentShaft(), Surveyor.GUIDE.cachedGuide()));
 			if (root == null) return;
-			if (Surveyor.GUIDE.version() != shown || inPick != live) rebuild();
+			if (Surveyor.GUIDE.version() != shown || Surveyor.GUIDE.unsureVersion() != shownUnsure || inPick != live) rebuild();
 			else if (live && ++ticks % LIVE_TICKS == 0) refreshLive(moment(Surveyor.TRACKER.currentShaft()));
 		});
 	}
@@ -146,6 +148,7 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 		builtWidth = width;
 		builtHeight = height;
 		shown = Surveyor.GUIDE.version();
+		shownUnsure = Surveyor.GUIDE.unsureVersion();
 		root.clearChildren();
 		sections.clear();
 		indexItems.clear();
@@ -160,7 +163,8 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 			if (pick == null) pick = gem != null ? livePick(guide, shaft) : MathSheet.first(guide);
 			MathSheet.Moment moment = pick.code().equals(gem) ? moment(shaft) : null;
 			live = moment != null;
-			sheet = MathSheet.build(guide, Surveyor.GUIDE.verdictGuide(), numbers, GameData.defaults(), ShaftNames.defaults(), pick, prices(), moment, Surveyor.GUIDE.cachedColdPace(), scope());
+			sheet = MathSheet.build(guide, Surveyor.GUIDE.verdictGuide(), numbers, GameData.defaults(), ShaftNames.defaults(), pick, prices(), moment, Surveyor.GUIDE.cachedColdPace(), scope(),
+					Surveyor.GUIDE.unsure(), System.currentTimeMillis());
 			if (sheet != null) pick = sheet.pick();
 		}
 		root.child(bar(guide));
@@ -226,7 +230,8 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 	}
 
 	private static MathSheet.Scope scope() {
-		return new MathSheet.Scope(LiveGuide.range().displayName(), Surveyor.SETTINGS.get().calculator().minedShafts().count());
+		CalculatorSettings settings = Surveyor.SETTINGS.get().calculator();
+		return new MathSheet.Scope(LiveGuide.range().displayName(), settings.minedShafts().count(), settings.averageSpawn());
 	}
 
 	private static String shaftGem(Shaft shaft, ShaftModel.Guide guide) {

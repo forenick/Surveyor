@@ -19,6 +19,7 @@ import dev.skysurveyor.detection.ShaftId;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.GemYield;
 import dev.skysurveyor.money.Coins;
+import dev.skysurveyor.settings.CalculatorSettings.AverageSpawn;
 import dev.skysurveyor.util.Format;
 
 public final class MathSheet {
@@ -70,7 +71,7 @@ public final class MathSheet {
 	public record Moment(ShaftId id, List<Corpse> corpses, long insideMillis, List<ColdStep> steps, int placed, List<String> keys, boolean mining) {
 	}
 
-	public record Scope(String range, int minedShafts) {
+	public record Scope(String range, int minedShafts, AverageSpawn averageSpawn) {
 	}
 
 	public record Sheet(Pick pick, String heading, List<String> layouts, Fiesta.State fiesta, List<Section> sections) {
@@ -134,9 +135,11 @@ public final class MathSheet {
 	private final Double prior;
 	private final Scope scope;
 	private final boolean grey;
+	private final Unsure unsure;
+	private final long now;
 
 	private MathSheet(ShaftModel.Guide g, ShaftModel.Guide verdicts, YourNumbers n, GameData data, ShaftNames names, Prices prices, Moment moment,
-			Double prior, Scope scope) {
+			Double prior, Scope scope, Unsure unsure, long now) {
 		this.g = g;
 		this.verdicts = verdicts;
 		this.n = n;
@@ -145,7 +148,9 @@ public final class MathSheet {
 		this.prices = prices;
 		this.moment = moment;
 		this.prior = prior;
-		this.scope = scope == null ? new Scope("the range", 0) : scope;
+		this.scope = scope == null ? new Scope("the range", 0, AverageSpawn.AVERAGE) : scope;
+		this.unsure = unsure;
+		this.now = now;
 		grey = verdicts == null || !n.own();
 	}
 
@@ -155,12 +160,17 @@ public final class MathSheet {
 
 	public static Sheet build(ShaftModel.Guide guide, ShaftModel.Guide verdicts, YourNumbers numbers, GameData data, ShaftNames names, Pick pick,
 			Prices prices, Moment moment, Double prior, Scope scope) {
-		return new MathSheet(guide, verdicts, numbers, data, names, prices, moment, prior, scope).sheet(pick);
+		return build(guide, verdicts, numbers, data, names, pick, prices, moment, prior, scope, Unsure.NONE, 0);
+	}
+
+	public static Sheet build(ShaftModel.Guide guide, ShaftModel.Guide verdicts, YourNumbers numbers, GameData data, ShaftNames names, Pick pick,
+			Prices prices, Moment moment, Double prior, Scope scope, Unsure unsure, long now) {
+		return new MathSheet(guide, verdicts, numbers, data, names, prices, moment, prior, scope, unsure, now).sheet(pick);
 	}
 
 	public static Sheet withLive(Sheet onto, ShaftModel.Guide guide, ShaftModel.Guide verdicts, YourNumbers numbers, GameData data, ShaftNames names,
 			Prices prices, Moment moment, Double prior, Scope scope) {
-		return new MathSheet(guide, verdicts, numbers, data, names, prices, moment, prior, scope).withLive(onto);
+		return new MathSheet(guide, verdicts, numbers, data, names, prices, moment, prior, scope, Unsure.NONE, 0).withLive(onto);
 	}
 
 	public static List<GameData.Layout> layouts(ShaftModel.Guide guide, GameData data, String code) {
@@ -307,6 +317,8 @@ public final class MathSheet {
 			lines.add(gainSum(Part.of("Shaft gain"), c.shaft(), true, leaving, g.band(c.shaft())));
 		}
 		if (!grey) lines.add(new Say(List.of(Part.of("§7Green from "), num(NumberId.CLOSE_CALL, GuideText.yellowUpTo(g)), Part.of("§7, yellow from 0, red below 0."))));
+		Unsure.Why why = grey ? null : unsure.of(c.row().gem().code(), c.k());
+		if (why != null) lines.add(new Say(List.of(Part.of("§7" + why.text(now)))));
 		boolean here = moment != null && c.layout() != null && c.layout().id().equals(moment.id().type() + "_" + moment.id().variant())
 				&& c.k() == Verdict.lapis(moment.corpses());
 		String what = here ? strip(c.name()) : c.row().gem().name();
@@ -317,18 +329,18 @@ public final class MathSheet {
 	private Sum gainSum(Part name, ShaftModel.Shaft s, boolean picked, double leaving, double band) {
 		List<Part> nums = List.of(picked ? jump(coins(s.coins()), "coins") : Part.of(coins(s.coins())), Part.of(" − "),
 				picked ? jump(dur(s.away()), "time") : Part.of(dur(s.away())), Part.of(" × "), jump(hour(leaving), "leave"));
-		return Sum.of(name, "Coins − Time away × Leaving is worth", nums, Part.of(signed(s.gain(), band)), s.gain(), x -> x[0] - x[1] * x[2], s.coins(),
+		return Sum.of(name, "Coins − Time away × Best loop", nums, Part.of(signed(s.gain(), band)), s.gain(), x -> x[0] - x[1] * x[2], s.coins(),
 				s.away(), leaving);
 	}
 
 	private Part oddsPart(GameData.Layout layout, String name, String gem, double weight, boolean why) {
 		YourNumbers.LayoutNum num = n.layouts().get(layout.id());
-		boolean tracked = num.gemShafts() >= Layouts.MIN_GEM_SHAFTS;
+		boolean tracked = num.gemShafts() > 0;
 		Mark mark = tracked ? Mark.TRACKED : Mark.CALCULATED;
 		List<String> tip = new ArrayList<>(List.of("§f" + name + " odds", mark.line()));
 		if (why) {
-			tip.add("§7" + (tracked ? num.seen() + " of your " + num.gemShafts() + " " + gem + " shafts"
-					: "Even until " + Layouts.MIN_GEM_SHAFTS + " " + gem + " shafts, you have " + num.gemShafts()));
+			if (tracked) tip.add("§7" + num.seen() + " of your " + num.gemShafts() + " " + gem + " shafts");
+			if (num.gemShafts() < Layouts.FULL_GEM_SHAFTS) tip.add("§7Even odds fill the rest until " + Layouts.FULL_GEM_SHAFTS);
 		}
 		return new Part(Format.percent(weight), mark, List.copyOf(tip), null, -1);
 	}
@@ -475,6 +487,37 @@ public final class MathSheet {
 		return new Section("blocks", 0, "Blocks", c.name(), Part.of(whole(c.blocks())), lines);
 	}
 
+	private Sum scaledGems(Fiesta.State to, List<Fiesta.State> from, Map<Fiesta.State, YourNumbers.StateNum> byState, Part result, double value) {
+		List<Part> parts = new ArrayList<>();
+		double[] inputs = new double[from.size() * 3];
+		int all = 0;
+		for (int i = 0; i < from.size(); i++) {
+			Fiesta.State state = from.get(i);
+			Num num = byState.get(state).num();
+			double own = num.source() == Source.TRACKED ? num.tracked() : num.value();
+			double ratio = FiestaScale.fortune(to, data) / FiestaScale.fortune(state, data);
+			int count = from.size() == 1 ? 1 : num.basis();
+			all += count;
+			inputs[i * 3] = count;
+			inputs[i * 3 + 1] = own;
+			inputs[i * 3 + 2] = ratio;
+			if (from.size() > 1) parts.add(Part.of((i == 0 ? "(" : " + ") + count + " × "));
+			parts.add(numPart(num, whole(own), MathSheet::whole, "Gems per block, " + state.displayName(), ""));
+			parts.add(Part.of(" × " + plainNumber(ratio)));
+		}
+		if (from.size() > 1) parts.add(Part.of(") ÷ " + all));
+		String names = byState.get(to).fromText();
+		return Sum.of(Part.of("Gems per block"), from.size() == 1 ? names + " × fortune" : names + " × fortune, average by shafts", parts, result, value, x -> {
+			double sum = 0;
+			double counts = 0;
+			for (int i = 0; i < x.length; i += 3) {
+				sum += x[i] * x[i + 1] * x[i + 2];
+				counts += x[i];
+			}
+			return sum / counts;
+		}, inputs);
+	}
+
 	private Section coins(Ctx c, Fiesta.State fiesta) {
 		List<Line> lines = new ArrayList<>();
 		ShaftModel.Shaft s = c.shaft();
@@ -493,13 +536,8 @@ public final class MathSheet {
 		Part gpbPart = num(NumberId.GEMS_PER_BLOCK, whole(c.gpb()));
 		Map<Fiesta.State, YourNumbers.StateNum> byState = fiesta == null ? null : n.fiesta().of(NumberId.GEMS_PER_BLOCK);
 		YourNumbers.StateNum scaled = byState == null ? null : byState.get(fiesta);
-		if (scaled != null && scaled.from() != null) {
-			Fiesta.State from = scaled.from();
-			Num donorNum = byState.get(from).num();
-			double donor = donorNum.value();
-			double ratio = FiestaScale.fortune(fiesta, data) / FiestaScale.fortune(from, data);
-			lines.add(Sum.of(Part.of("Gems per block"), from.displayName() + " × fortune",
-					List.of(numPart(donorNum, whole(donor), MathSheet::whole, "Gems per block, " + from.displayName(), ""), Part.of(" × " + plainNumber(ratio))), gpbPart, c.gpb(), x -> x[0] * x[1], donor, ratio));
+		if (scaled != null && scaled.num().source() == Source.CALCULATED) {
+			lines.add(scaledGems(fiesta, scaled.from(), byState, gpbPart, c.gpb()));
 		}
 		double perCorpse = n.get(NumberId.PRISTINE_PER_CORPSE);
 		lines.add(Sum.of(Part.of("Pristine"), "Pristine + Pristine per corpse × looted corpses",
@@ -565,10 +603,10 @@ public final class MathSheet {
 		lines.add(new Walk(walkRows(walk, peak)));
 		double mined = 0;
 		for (int i = 0; i <= peak; i++) mined += walk.get(i).chance();
-		lines.add(Sum.total(Part.of("Leaving is worth"), "the best loop",
+		lines.add(Sum.total(Part.of("Best loop"), "the highest the loop gets",
 				List.of(Part.of((peak + 1) + " of " + walk.size() + " cells, " + Format.percent(mined) + " of shafts")), Part.of("§6" + hour(g.leaving())), g.leaving(), x -> x[0], best));
 		if (Math.abs(g.greenOnly() - g.leaving()) * 3600 >= 50_000) {
-			lines.add(new Say(List.of(Part.of("§7The tab's tile says " + hour(g.greenOnly()) + ": the loop with only the green ones mined."))));
+			lines.add(new Say(List.of(Part.of("§7The Green shafts tile says " + hour(g.greenOnly()) + ": only the green ones mined."))));
 		}
 		String layoutId = c.layout() == null ? null : c.layout().id();
 		int at = -1;
@@ -580,7 +618,7 @@ public final class MathSheet {
 			lines.add(new Say(List.of(Part.of("§7" + strip(c.name()) + ", " + GuideText.lapis(c.k()) + " is number " + (at + 1)
 					+ (at <= peak ? "." : ", past the stop.")))));
 		}
-		return new Section("leave", 0, "Leaving is worth", "", Part.of(hour(g.leaving())), lines);
+		return new Section("leave", 0, "Best loop", "", Part.of(hour(g.leaving())), lines);
 	}
 
 	private List<WalkRow> walkRows(List<ShaftModel.Step> walk, int peak) {
@@ -678,7 +716,7 @@ public final class MathSheet {
 		lines.add(Sum.of(Part.of("Extra rate"), "Gems ÷ Mining time + Other drops",
 				List.of(Part.of(coins(s.gems()) + " ÷ " + dur(c.mining()) + " + " + coins(other) + " a minute")), Part.of(hour(extraRate)), extraRate, x -> x[1] <= 0 ? 0 : x[0] / x[1] + x[2] / 60, s.gems(), c.mining(), other));
 		double earns = c.campfire() * (extraRate - leaving);
-		lines.add(Sum.of(Part.of("Earns"), "(Extra rate − Leaving is worth) × Adds",
+		lines.add(Sum.of(Part.of("Earns"), "(Extra rate − Best loop) × Adds",
 				List.of(Part.of("(" + hour(extraRate) + " − " + hour(leaving) + ") × " + dur(c.campfire()))), Part.of(coins(earns)), earns, x -> (x[0] - x[1]) * x[2], extraRate, leaving, c.campfire()));
 		double cost = g.campfireCost();
 		lines.add(Sum.info(Part.of("Costs"), "Refined Umber + 16 Match Sticks", List.of(),
@@ -807,7 +845,7 @@ public final class MathSheet {
 			double extra = Math.min(ColdModel.campfireSeconds(freeze, placed + 1), after) - Math.min(ColdModel.campfireSeconds(freeze, placed), after);
 			double cost = g.campfireCost();
 			lines.add(Sum.of(Part.of(ordinal(placed + 1) + " campfire"),
-					placed == m.placed() ? "Adds × (Extra rate − Leaving is worth) − Costs" : "same, it adds less",
+					placed == m.placed() ? "Adds × (Extra rate − Best loop) − Costs" : "same, it adds less",
 					List.of(Part.of(dur(extra) + " × " + hour(shaft.extraSecond()) + " − " + coins(cost))), Part.of(signed(gain, g.band(shaft))), gain, x -> x[0] * x[1] - x[2], extra, shaft.extraSecond(), cost));
 		}
 		lines.add(new Sub("Key corpse, looted now"));
@@ -898,24 +936,26 @@ public final class MathSheet {
 		int tier = GemYield.RECIPE;
 		String state = n.fiesta().now() == null ? "" : ", per Fiesta state";
 		lines.add(new Sub("How you play"));
-		yourLine(lines, NumberId.SPAWN, "middle per session with " + Learner.MIN_SESSION_SPAWNS + " spawns, then middle of the sessions", range);
-		yourLine(lines, NumberId.NOT_MINING, "entry to next entry after a skip, minus the spawn, from " + Learner.MIN_SPAWNS, range);
+		yourLine(lines, NumberId.SPAWN, scope.averageSpawn() == AverageSpawn.MIDDLE
+				? "middle per session with " + Learner.MIN_SESSION_SPAWNS + " spawns, then middle of the sessions"
+				: "average, same spawns as Coins per spawn", range);
+		mixLine(lines, NumberId.NOT_MINING, "entry to next entry after a skip, minus the spawn, middle", range, "the starting value");
 		mixLine(lines, NumberId.BACK_MINED, "exit of a mined shaft to next entry, minus the spawn, middle", range, "the starting value");
 		lines.add(new Say(List.of(Part.of("§7Both leave out gaps with a saved break and gaps over " + Learner.MAX_CYCLE_MILLIS / 60_000
 				+ " minutes. A skip is under " + Learner.SKIPPED_MILLIS / 60_000 + " minutes inside."))));
-		yourLine(lines, NumberId.COINS_PER_SPAWN, "coins mined outside shafts ÷ spawns, from " + Learner.MIN_SPAWNS + state, range);
+		stateLine(lines, NumberId.COINS_PER_SPAWN, "coins mined outside shafts ÷ spawns, from " + Learner.MIN_SPAWNS + state, range);
 		yourLine(lines, NumberId.EFFICIENCY, "blocks against nonstop mining, from the 1st gem block, middle", mined);
 		yourLine(lines, NumberId.STEP_CLOSE, "× one player's measured time per close step, for the route's efficiency", "");
 		yourLine(lines, NumberId.STEP_MOVES, "× one player's measured time per move", "");
 		yourLine(lines, NumberId.SETUP, "entry to the 1st gem block, middle", mined);
 		yourLine(lines, NumberId.BOOST, "time in Mining Speed Boost ÷ mining time, middle", mined);
 		yourLine(lines, NumberId.LAPIS_LOOT, "average loot per Lapis corpse, Pristine out, from " + Learner.MIN_CORPSES, every);
-		yourLine(lines, NumberId.OTHER, "Glossy, Scrap, Fossil Essence and the rest ÷ minutes inside, middle" + state, mined);
+		otherLines(lines, state, mined);
 		lines.add(new Sub("Your gear"));
 		for (int strength : data.strengths()) {
 			NumberId id = YourNumbers.ticksOf(strength);
 			YourNumbers.Open open = n.open(id);
-			String how = "middle of your newest " + Layouts.LAST_SHAFTS + " per gem since the newest patch, else from your mining speed";
+			String how = "middle of your newest " + Layouts.LAST_SHAFTS + " per gem since the newest patch that fit your mining speed, else from that speed";
 			if (open == null) yourLine(lines, id, how, mined);
 			else lines.add(Sum.info(Part.of(id.displayName()), how, List.of(Part.of(open.text() + " in your speed range")),
 					num(id, id.format(n.get(id)) + " ?"), n.get(id)));
@@ -931,7 +971,7 @@ public final class MathSheet {
 		}
 		yourLine(lines, NumberId.BOOST_TICKS, "middle on Jasper and BP9 gems since the newest patch", mined);
 		yourLine(lines, NumberId.SPREAD, "spread blocks ÷ own blocks, middle", mined);
-		yourLine(lines, NumberId.GEMS_PER_BLOCK, "Fine × " + tier * tier + " ÷ (blocks × (1 + " + (tier - 1) + " × Pristine)), middle" + state, mined);
+		stateLine(lines, NumberId.GEMS_PER_BLOCK, "Fine × " + tier * tier + " ÷ (blocks × (1 + " + (tier - 1) + " × Pristine)), middle" + state, mined);
 		yourLine(lines, NumberId.FLAWED, "Flawed ÷ (Rough + Flawed) − each shaft's Pristine per corpse × looted, middle", mined);
 		yourLine(lines, NumberId.REFINED_MIND, "+" + plainNumber(data.value("refined_mind_glossy") * 100) + "% Glossy chance per level", "Settings, Journal");
 		yourLine(lines, NumberId.GLOSSY_FORTUNE, "+" + plainNumber(data.value("glossy_fortune_glossy") * 100) + "% Glossy chance per level, × "
@@ -984,11 +1024,33 @@ public final class MathSheet {
 					List.of(Part.of(rests(route, "every mined shaft"))), numPart(route, route.value() > 0 ? Layouts.formatRoute(route.value()) : "no limit", Layouts::formatRoute,
 							Layouts.routeName(names, c.layout()) + " route", routeHint(route)), route.value()));
 			String gem = c.row().gem().name();
-			lines.add(Sum.info(Part.of("Odds"), "share of the " + gem + " shafts, from " + Layouts.MIN_GEM_SHAFTS + ", even until then",
+			lines.add(Sum.info(Part.of("Odds"), "share of the " + gem + " shafts, even odds fill the rest until " + Layouts.FULL_GEM_SHAFTS,
 					List.of(Part.of(ln.seen() + " of " + ln.gemShafts() + " " + gem + " shafts")), oddsPart(c.layout(), strip(c.name()), gem, c.weight(), false),
 					c.weight()));
 		}
 		return new Section("yours", 0, "Your numbers", "", Part.of(""), lines);
+	}
+
+	private void otherLines(List<Line> lines, String state, String from) {
+		Num num = n.num(NumberId.OTHER);
+		YourNumbers.FiestaDrops drops = n.fiesta().drops(NumberId.OTHER);
+		boolean fiesta = n.fiesta().now() == Fiesta.State.COLE || n.fiesta().now() == Fiesta.State.FLASK;
+		String how = fiesta ? "Scrap, Fossil Essence and the rest ÷ minutes inside, middle, + Fiesta drops" : "Glossy, Scrap, Fossil Essence and the rest ÷ minutes inside, middle";
+		if (drops != null) {
+			boolean mixed = num.mixed() != null;
+			String shown = coins(drops.rest()) + " + " + coins(drops.perBlock()) + " a block × " + whole(drops.blocksPerMinute()) + " a minute";
+			lines.add(Sum.of(Part.of(mixed ? "Other drops, yours" : NumberId.OTHER.displayName()), "middle + Fiesta drops, average over "
+					+ drops.shafts() + (drops.shafts() == 1 ? " shaft" : " shafts"), List.of(Part.of(mixed ? shown : shown + ", " + rests(num, ""))),
+					mixed ? Part.of(coins(drops.total())) : num(NumberId.OTHER, NumberId.OTHER.format(num.value())), drops.total(), x -> x[0] + x[1] * x[2],
+					drops.rest(), drops.perBlock(), drops.blocksPerMinute()));
+			if (!mixed) return;
+		}
+		stateLine(lines, NumberId.OTHER, how + state, from);
+	}
+
+	private void stateLine(List<Line> lines, NumberId id, String how, String from) {
+		if (n.fiesta().now() == null) yourLine(lines, id, how, from);
+		else mixLine(lines, id, how, from, "the one scaled from your other states");
 	}
 
 	private void mixLine(List<Line> lines, NumberId id, String how, String from, String start) {
@@ -997,16 +1059,18 @@ public final class MathSheet {
 		YourNumbers.Mixed mix = num.mixed();
 		int full = Learner.full(id);
 		String rule = how + ", " + start + " fills the rest until " + full;
-		if (mix == null || num.source() != Source.TRACKED || num.tracked() == null) {
+		if (mix == null || num.source() == Source.SET || num.tracked() == null) {
 			yourLine(lines, id, rule, from);
 			return;
 		}
 		int count = num.basis();
 		double own = num.tracked();
-		String shown = "(" + count + " × " + id.format(own) + " + " + (full - count) + " × " + id.format(mix.start()) + ") ÷ " + full;
-		lines.add(Sum.of(Part.of(id.displayName()), how + ", (n × yours + (" + full + " − n) × " + start + ") ÷ " + full,
-				List.of(Part.of(from.isEmpty() ? shown : shown + ", " + from)), num(id, id.format(num.value())), num.value(),
-				x -> (x[0] * x[1] + (x[3] - x[0]) * x[2]) / x[3], count, own, mix.start(), full));
+		int all = count + mix.counts();
+		String shown = "(" + count + " × " + id.format(own) + " + " + mix.counts() + " × " + id.format(mix.start()) + ") ÷ " + all;
+		String sum = all == full ? "(n × yours + (" + full + " − n) × " + start + ") ÷ " + full : "(n × yours + m × " + start + ") ÷ (n + m), n + m up to " + full;
+		lines.add(Sum.of(Part.of(id.displayName()), how + ", " + sum,
+				List.of(Part.of(shown + ", " + (num.older() ? "older shafts" : from))), num(id, id.format(num.value())), num.value(),
+				x -> (x[0] * x[1] + x[3] * x[2]) / (x[0] + x[3]), count, own, mix.start(), mix.counts()));
 	}
 
 	private void yourLine(List<Line> lines, NumberId id, String how, String from) {
@@ -1018,6 +1082,7 @@ public final class MathSheet {
 
 	private static String rests(Num num, String from) {
 		if (num.basis() <= 0) return from;
+		if (num.older()) return num.basis() + " older " + num.unit();
 		String what = num.basis() + " " + num.unit();
 		return from.isEmpty() ? what : what + ", " + from;
 	}
