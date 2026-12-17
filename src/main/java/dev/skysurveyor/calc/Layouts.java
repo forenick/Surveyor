@@ -11,7 +11,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import dev.skysurveyor.calc.YourNumbers.LayoutNum;
-import dev.skysurveyor.calc.YourNumbers.Mixed;
 import dev.skysurveyor.calc.YourNumbers.Num;
 import dev.skysurveyor.calc.YourNumbers.Rejected;
 import dev.skysurveyor.calc.YourNumbers.Source;
@@ -161,7 +160,7 @@ public final class Layouts {
 		int count = picked.shafts().size();
 		if (count == 0) return new Num(1, Source.START, null, 0, null);
 		double own = Stats.median(picked.shafts().stream().map(ofRoute).toList());
-		return new Num(blend(own, count, 1), Source.TRACKED, own, count, "shafts", count < LAST_SHAFTS ? new Mixed(1, LAST_SHAFTS) : null, null, picked.older());
+		return new Num(own, Source.TRACKED, own, count, "shafts", null, null, picked.older());
 	}
 
 	static Double scaled(Double preset, Num level) {

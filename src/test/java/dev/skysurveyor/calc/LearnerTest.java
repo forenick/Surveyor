@@ -397,8 +397,8 @@ class LearnerTest {
 	void aSlowPlayerScalesEveryRoute() {
 		List<JournalEntry> quick = new ArrayList<>();
 		List<JournalEntry> slow = new ArrayList<>();
-		for (int i = 0; i < 5; i++) quick.add(mined(i * 1_000_000L, 0, 0.15));
-		for (int i = 0; i < 4; i++) {
+		for (int i = 0; i < 3; i++) {
+			quick.add(mined(i * 1_000_000L, 0, 0.15));
 			slow.add(EntryBuilder.from(mined(i * 1_000_000L, 0, 0.15))
 					.mining(new MiningStats(700_000, 60_000, 500, 50, "magenta_stained_glass", 11.0, 4.0, 140_000, 0, 11.0)).build());
 		}
@@ -409,7 +409,7 @@ class LearnerTest {
 		double route = Layouts.preset(a, DATA.layout("TOPA_1"), DATA);
 		assertEquals(route, Layouts.preset(b, DATA.layout("TOPA_1"), DATA), 1e-9, "same ticks + boost = same route");
 		assertEquals(a.level().value() / 2, b.level().value(), 1e-9);
-		assertEquals(5, b.level().basis());
+		assertEquals(4, b.level().basis());
 		assertEquals(a.layouts().get("TOPA_1").efficiency().value() / 2, b.layouts().get("TOPA_1").efficiency().value(), 1e-9);
 		double own = Efficiency.shown(slow.getLast().mining());
 		double forHim = b.level().value() * Layouts.preset(b, DATA.layout("PERI_1"), DATA);
@@ -457,10 +457,9 @@ class LearnerTest {
 		YourNumbers one = learn(List.of(new SessionSummary(1, entries.subList(0, 1))), Map.of());
 		assertEquals(Source.TRACKED, one.layouts().get("JASP_1").efficiency().source());
 		double jasperPreset = Layouts.preset(one, DATA.layout("JASP_1"), DATA);
-		double young = (shown / jasperPreset + 4) / 5;
-		assertEquals(young, one.level().value(), 1e-9);
-		assertEquals((shown + 4 * young * jasperPreset) / 5, one.layouts().get("JASP_1").efficiency().value(), 1e-9);
-		assertEquals(young * Layouts.preset(one, DATA.layout("TOPA_1"), DATA), one.layouts().get("TOPA_1").efficiency().value(), 1e-9);
+		assertEquals(shown / jasperPreset, one.level().value(), 1e-9);
+		assertEquals(shown, one.layouts().get("JASP_1").efficiency().value(), 1e-9);
+		assertEquals(shown / jasperPreset * Layouts.preset(one, DATA.layout("TOPA_1"), DATA), one.layouts().get("TOPA_1").efficiency().value(), 1e-9);
 		assertEquals(shown, one.layouts().get("JASP_1").efficiency().tracked(), 1e-9);
 		assertEquals(1, one.layouts().get("JASP_1").efficiency().basis());
 		assertEquals(Source.CALCULATED, one.layouts().get("JASP_C").efficiency().source());

@@ -4,12 +4,14 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.113
+- Layouts you haven't mined follow your own shafts from the first one again.
+
 ### 0.30.0-alpha.112
 - Mining numbers come from your newest 5 mined shafts that have them, for Gems per block and Other drops in the same Fiesta state.
 - Other drops and Ticks in boost no longer go back to the starting value when their shafts get older.
 - Gems per block, Other drops and Coins per spawn in a new Fiesta state move over from your other ones bit by bit.
 - Time per skip counts from your first skip, the starting value fills the rest until 10.
-- One slow shaft no longer pulls down every layout.
 - Layout odds move from even to yours over 20 shafts of a gem.
 
 ### 0.30.0-alpha.110

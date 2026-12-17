@@ -181,19 +181,18 @@ class CalmNumbersTest {
 	}
 
 	@Test
-	void oneSlowShaftMovesNoOtherLayoutFar() {
+	void theLevelIsYourOwnFromTheFirstShaft() {
 		double preset = Layouts.preset(newest(List.of(shaft(0, null, 100, 0)), null), DATA.layout("JASP_1"), DATA);
 		double full = preset * (140_000 / 50.0 / 4 + 560_000 / 50.0 / 11);
 		List<JournalEntry> all = new ArrayList<>();
 		for (int i = 0; i < 5; i++) {
 			all.add(EntryBuilder.from(shaft(i, null, 100, 0)).mining(mining((int) Math.round(i == 0 ? full / 2 : full), 60_000, 4.0)).build());
 			YourNumbers numbers = newest(all, null);
-			int n = i + 1;
-			double own = i == 0 ? 0.5 : i == 1 ? 0.75 : 1;
-			assertEquals((n * own + (5 - n)) / 5, numbers.level().value(), 1e-3, "shafts " + n);
-			assertEquals(n < 5, numbers.level().mixed() != null);
+			assertEquals(i == 0 ? 0.5 : i == 1 ? 0.75 : 1, numbers.level().value(), 1e-3, "shafts " + (i + 1));
+			assertEquals(i + 1, numbers.level().basis());
+			assertNull(numbers.level().mixed());
 			YourNumbers.LayoutNum unseen = numbers.layouts().get("PERI_1");
-			assertTrue(unseen.efficiency().value() >= 0.899 * unseen.preset(), "shafts " + n);
+			assertEquals(numbers.level().value() * unseen.preset(), unseen.efficiency().value(), 1e-9);
 		}
 	}
 

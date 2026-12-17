@@ -967,7 +967,7 @@ public final class MathSheet {
 				if (level != null) {
 					String how = switch (level.source()) {
 						case SET -> "the Efficiency you set ÷ the mean route";
-						case TRACKED -> "shaft efficiency ÷ its layout's route, middle, 100% fills the rest until " + Layouts.LAST_SHAFTS;
+						case TRACKED -> "shaft efficiency ÷ its layout's route, middle";
 						default -> "1 until you mine a shaft";
 					};
 					lines.add(Sum.info(Part.of("Your level"), how, level.basis() > 0 ? List.of(Part.of(rests(level, mined))) : List.of(),
