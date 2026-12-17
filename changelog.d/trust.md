@@ -8,4 +8,5 @@
 - Price downloads wait longer after each failure, up to an hour, and longer when a site asks for it.
 - The event log says when a failed price download is tried again.
 - Mining Fiesta turns on at the first Glossy Gemstone or Refined Mineral you mine after a mayor switch.
+- Fixed Glossy Gemstones and Refined Minerals moved from your stash to your sacks turning Mining Fiesta on.
 - Fixed a broken lowest BIN answer replacing the prices you had.

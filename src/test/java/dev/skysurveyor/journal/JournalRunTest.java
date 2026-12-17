@@ -137,6 +137,28 @@ class JournalRunTest {
 		assertEquals(true, fiestaAfterElectionOff());
 	}
 
+	@Test
+	void stashItemsProveNothingWithoutMayorData() {
+		chat(39_000, TRANSFERRED);
+		sacks(39_500);
+		assertNull(new Feed(TextPatterns.defaults()).all(shaft()).entries().getFirst().fiesta());
+	}
+
+	@Test
+	void itemsWithoutMiningProveNothingWithoutMayorData() {
+		sacks(80_000);
+		assertNull(new Feed(TextPatterns.defaults()).all(shaft()).entries().getFirst().fiesta());
+	}
+
+	@Test
+	void oldLogsWithoutBlockHitsStillCountADrop() {
+		sacks(39_500);
+		List<JsonObject> old = shaft();
+		old.removeIf(line -> line.get("type").getAsString().equals("block_hit"));
+		Feed feed = new Feed(TextPatterns.defaults()).all(old);
+		assertEquals(true, feed.run().fiesta(LEFT).on());
+	}
+
 	private Boolean fiestaAfterElectionOff() {
 		Feed feed = new Feed(TextPatterns.defaults());
 		feed.run().onElection(JsonParser.parseString("{\"mayor\":{\"perks\":[]}}").getAsJsonObject(), 1);

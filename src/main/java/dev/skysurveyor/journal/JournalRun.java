@@ -50,6 +50,7 @@ public final class JournalRun {
 	private final Fiesta fiesta;
 	private final MiningClock dropClock;
 	private long transferAt = -1;
+	private boolean hitsKnown;
 	private final BooleanSupplier inMiningArea;
 	private final BooleanSupplier inShaft;
 	private final Pricer pricer;
@@ -96,16 +97,19 @@ public final class JournalRun {
 			dropClock.onEvent(event, now);
 			if (event instanceof ShaftEvent.StashTransfer) transferAt = now;
 			if (event instanceof ShaftEvent.SacksChanged sacks && (inMiningArea.getAsBoolean() || inShaft.getAsBoolean())) {
-				fiesta.onSacks(now, minedFrom(sacks, now), sacks.added());
+				fiestaSacks(sacks, now);
 			}
 			if (event instanceof ShaftEvent.ShaftEntered) fiesta.onShaftEntered();
 		});
 	}
 
-	private long minedFrom(ShaftEvent.SacksChanged sacks, long now) {
+	private void fiestaSacks(ShaftEvent.SacksChanged sacks, long now) {
 		long from = OutsideMining.windowStart(sacks, now);
-		boolean transfer = transferAt >= 0 && transferAt >= from;
-		return !transfer && dropClock.minedSince(from) ? from : -1;
+		boolean mined = dropClock.minedSince(from);
+		if (transferAt >= 0 && transferAt >= from) return;
+		// old logs have no hits
+		if (hitsKnown && !mined) return;
+		fiesta.onSacks(now, mined ? from : -1, sacks.added());
 	}
 
 	public void onTabList(List<String> lines, long now) {
@@ -137,6 +141,7 @@ public final class JournalRun {
 	public void onBlockHit(long now) {
 		Guard.run("journal block hit", () -> journal.onBlockHit(now));
 		Guard.run("outside mining block hit", () -> outside.onBlockHit(now));
+		hitsKnown = true;
 		Guard.run("fiesta block hit", () -> dropClock.onBlockHit(now));
 		Guard.run("stash block hit", () -> stash.onBlockHit(now));
 		Guard.run("breaks block hit", () -> breaks.onBlockHit(now));
