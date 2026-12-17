@@ -86,6 +86,7 @@ final class GuidePanel {
 	private static final Identifier RESET_ALL_ICON = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/reset_red_icon.png");
 
 	private final JournalScreen screen;
+	private final GuideChecks checks;
 	private final List<Field> fields = new ArrayList<>();
 	private boolean needsRehome;
 	private int shown = -1;
@@ -119,6 +120,7 @@ final class GuidePanel {
 
 	GuidePanel(JournalScreen screen) {
 		this.screen = screen;
+		checks = new GuideChecks(screen);
 	}
 
 	YourNumbers numbers() {
@@ -147,6 +149,12 @@ final class GuidePanel {
 		YourNumbers yours = numbers();
 		boolean failed = Surveyor.GUIDE.failed();
 		grey = failed || yours == null || !yours.own();
+		ShaftModel.Guide worth = guide();
+		checks.refresh(grey || worth == null);
+		if (checks.previewing()) {
+			yours = checks.numbers();
+			worth = checks.guide();
+		}
 		FlowLayout column = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		column.gap(GAP);
 		int inner = width - 2 * JournalScreen.PADDING - KeptScroll.GUTTER - 2;
@@ -161,10 +169,11 @@ final class GuidePanel {
 			content.child(column);
 			return;
 		}
-		ShaftModel.Guide worth = guide();
 		if (worth == null) {
 			column.child(tiles(tileList(yours, null), inner));
 			column.child(noPrices());
+			FlowLayout strip = checks.strip(inner);
+			if (strip != null) column.child(strip);
 		} else {
 			column.child(listAndBox(yours, worth, inner));
 		}
@@ -202,7 +211,7 @@ final class GuidePanel {
 		extra.gap(RangeBar.GAP);
 		extra.verticalAlignment(VerticalAlignment.CENTER);
 		int extraWidth = font.width(MATH_CHIP) + 12 + RangeBar.GAP + chipWidth(font, HELP_CHIP);
-		if (yours != null && anyTyped(yours)) {
+		if (yours != null && (anyTyped(yours) || checks.anyLeftOut())) {
 			IconButton reset = resetAll();
 			reset.margins(Insets.right(8));
 			extra.child(reset);
@@ -212,6 +221,7 @@ final class GuidePanel {
 		extra.child(help);
 		return RangeBar.build(font, inner, LiveGuide.range(), wordTip, rangeMark(), range -> {
 			LiveGuide.range(range);
+			checks.close();
 			screen.rebuild(true);
 		}, extra, extraWidth);
 	}
@@ -321,18 +331,21 @@ final class GuidePanel {
 		Tile past = pastTile();
 		if (past != null) rows.add(past);
 		int boxWidth = boxWidth(rows);
-		int tableInner = inner - boxWidth - GAP;
+		int most = inner - GAP - 12 - width(columns(worth, same).cols());
 		FlowLayout wrap;
-		if (width(columns(worth, same).cols()) > tableInner - 12) {
+		if (boxWidth > most) {
 			wrap = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 			wrap.gap(GAP);
-			wrap.child(tiles(tiles, inner));
+			wrap.child(tiles(checks.previewing() ? checks.tiles() : tiles, inner));
+			FlowLayout strip = checks.strip(inner);
+			if (strip != null) wrap.child(strip);
 			wrap.child(table(yours, worth, inner, false));
 			return wrap;
 		}
 		wrap = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		wrap.gap(GAP);
-		wrap.child(table(yours, worth, tableInner, true));
+		boxWidth = Math.min(most, Math.max(boxWidth, 12 + (checks.open() ? checks.openWidth() : checks.rowsWidth())));
+		wrap.child(table(yours, worth, inner - boxWidth - GAP, true));
 		wrap.child(sideBox(tiles, rows, past, worth, boxWidth, tableHeight(worth.rows().size())));
 		return wrap;
 	}
@@ -349,14 +362,15 @@ final class GuidePanel {
 	}
 
 	private FlowLayout sideBox(List<Tile> tiles, List<Tile> rows, Tile past, ShaftModel.Guide worth, int width, int height) {
-		FlowLayout box = panel(Sizing.fixed(width), "At your numbers", null);
-		box.verticalSizing(Sizing.fixed(height));
-		for (int i = 0; i < rows.size(); i++) {
+		FlowLayout box = checks.open() ? checks.openBox(width) : panel(Sizing.fixed(width), "At your numbers", null);
+		box.verticalSizing(Sizing.fixed(Math.max(height, checks.listHeight())));
+		for (int i = 0; !checks.open() && i < rows.size(); i++) {
 			Tile t = rows.get(i);
 			boolean group = i == tiles.size() - 1 || t == past;
 			if (i > 0 && group) box.child(sideDivider());
 			box.child(sideRow(t, t == past ? this::toPast : null));
 		}
+		if (!checks.open()) checks.addRows(box, past == null);
 		if (grey) return box;
 		box.child(UIContainers.verticalFlow(Sizing.fill(100), Sizing.expand()));
 		box.child(sideDivider());
@@ -371,13 +385,13 @@ final class GuidePanel {
 		return box;
 	}
 
-	private static UIComponent sideDivider() {
+	static UIComponent sideDivider() {
 		UIComponent line = JournalScreen.divider();
 		line.margins(Insets.vertical(2));
 		return line;
 	}
 
-	private static FlowLayout sideRow(Tile t, Runnable click) {
+	static FlowLayout sideRow(Tile t, Runnable click) {
 		FlowLayout row = click == null ? UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(ROW))
 				: new HoverFlow(Sizing.fill(100), Sizing.fixed(ROW), HoverFlow.ROW);
 		row.verticalAlignment(VerticalAlignment.CENTER);
@@ -442,6 +456,7 @@ final class GuidePanel {
 		}
 		int lapisWidth = cell + Math.max(0, available - width(cols)) / (ShaftModel.MAX_LAPIS + 1);
 		int slot = Math.min(UNSURE_GAP, lapisWidth - cell) + font().width(UNSURE);
+		if (checks.previewing() && lapisWidth - cell < UNSURE_GAP) slot -= 2;
 
 		FlowLayout panel = UIContainers.verticalFlow(beside ? Sizing.expand() : Sizing.fill(100), Sizing.content());
 		panel.surface(PANEL);
@@ -450,12 +465,13 @@ final class GuidePanel {
 		if (beside) {
 			FlowLayout title = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(ROW));
 			title.padding(Insets.of(0, 4, 2, 2));
-			title.child(label(clip("§7" + CELL_WORDS, available - 4)));
+			UIComponent line = checks.line(true, available - 4);
+			title.child(line == null ? label(clip("§7" + CELL_WORDS, available - 4)) : line);
 			panel.child(title);
 		} else {
 			panel.child(cellLegend(worth, available));
 		}
-		panel.child(lapisHeading(cols, lapisWidth, !beside));
+		panel.child(lapisHeading(cols, lapisWidth, !beside && !checks.previewing()));
 		FlowLayout header = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(ROW));
 		header.gap(COL_GAP);
 		header.verticalAlignment(VerticalAlignment.CENTER);
@@ -471,7 +487,7 @@ final class GuidePanel {
 		}
 		panel.child(header);
 		panel.child(JournalScreen.divider());
-		Unsure unsure = grey ? Unsure.NONE : Surveyor.GUIDE.unsure();
+		Unsure unsure = grey || checks.previewing() ? Unsure.NONE : Surveyor.GUIDE.unsure();
 		int index = 0;
 		for (ShaftModel.Row row : worth.rows()) {
 			FlowLayout line = new HoverFlow(Sizing.fill(100), Sizing.fixed(ROW), HoverFlow.ROW);
@@ -527,12 +543,13 @@ final class GuidePanel {
 						if (row.perFine() == null) {
 							box.child(label("§8-"));
 						} else {
-							if (!grey) box.surface(Surface.flat(state(shaft.gain(), worth.band(shaft))));
+							Surface colour = Surface.flat(state(shaft.gain(), worth.band(shaft)));
+							if (!grey) box.surface(checks.outlined(code, k) ? colour.and(Surface.outline(0xFFFFFFFF)) : colour);
 							box.child(label(gain(shaft.gain(), worth.band(shaft))));
 							Unsure.Why why = unsure.of(code, k);
 							box.child(unsureMark(why, slot));
 							tip(box, cellTip(row, k, worth, names, why));
-							clickable(box, "math open", () -> openMath(new MathSheet.Pick(code, 0, k)));
+							if (!checks.previewing()) clickable(box, "math open", () -> openMath(new MathSheet.Pick(code, 0, k)));
 						}
 					}
 				}
@@ -607,13 +624,13 @@ final class GuidePanel {
 		swatches.gap(10);
 		swatches.verticalAlignment(VerticalAlignment.CENTER);
 		for (FlowLayout s : swatches(worth)) swatches.child(s);
-		LabelComponent words = label("§7" + CELL_WORDS);
 		boolean oneRow = font.width(CELL_WORDS) + 12 + swatchesWidth(font) <= available;
 		FlowLayout legend = oneRow ? UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content()) : UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		legend.gap(oneRow ? 12 : 3);
 		legend.verticalAlignment(VerticalAlignment.CENTER);
 		legend.padding(Insets.of(0, 4, 2, 2));
-		legend.child(oneRow ? words : helpText("§7" + CELL_WORDS, available - 4));
+		UIComponent line = checks.line(false, oneRow ? available - 16 - swatchesWidth(font) : available - 4);
+		legend.child(line != null ? line : oneRow ? label("§7" + CELL_WORDS) : helpText("§7" + CELL_WORDS, available - 4));
 		if (oneRow) legend.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
 		legend.child(swatches);
 		return legend;
@@ -803,8 +820,10 @@ final class GuidePanel {
 			double more = row.lapis().get(k + 1).gain() - shaft.gain();
 			lines.add("§8One more Lapis " + Coins.signed(more));
 		}
-		lines.add("");
-		lines.add("§eClick for the math");
+		if (!checks.previewing()) {
+			lines.add("");
+			lines.add("§eClick for the math");
+		}
 		return lines;
 	}
 
@@ -842,10 +861,11 @@ final class GuidePanel {
 	}
 
 	List<String> footer() {
+		if (checks.previewing()) return List.of("§7Hover a cell for how it adds up", "§7Click a number to type your own");
 		return List.of("§7Hover a cell for how it adds up", "§7Click it for the math", "§7Click a number to type your own");
 	}
 
-	private record Tile(String name, String value, List<String> tip) {
+	record Tile(String name, String value, List<String> tip) {
 	}
 
 	private List<Tile> tileList(YourNumbers yours, ShaftModel.Guide worth) {
@@ -945,8 +965,10 @@ final class GuidePanel {
 			screen.rebuild(true);
 		});
 		reset.verticalSizing(Sizing.fixed(14));
-		tip(reset, resetArmed ? List.of("§fReally reset all?", "§7Click again to undo every number you typed.", "§7This can't be undone")
+		List<String> tip = new ArrayList<>(resetArmed ? List.of("§fReally reset all?", "§7Click again to undo every number you typed", "§7This can't be undone")
 				: List.of("§fReset all", "§7Undo every number you typed", "§8Click a number's " + Mark.SET.colourName() + " mark to undo only that"));
+		if (checks.anyLeftOut()) tip.add(2, "§7and put back what you left out");
+		tip(reset, tip);
 		return reset;
 	}
 
@@ -985,7 +1007,7 @@ final class GuidePanel {
 
 	private static final int LAYOUT_MIN = 170;
 
-	private static FlowLayout panel(Sizing width, String heading, List<String> tip) {
+	static FlowLayout panel(Sizing width, String heading, List<String> tip) {
 		FlowLayout panel = UIContainers.verticalFlow(width, Sizing.content());
 		panel.surface(PANEL);
 		panel.padding(Insets.of(5, 5, 6, 6));
@@ -1702,6 +1724,16 @@ final class GuidePanel {
 		return false;
 	}
 
+
+	boolean stepBack() {
+		if (!checks.close()) return false;
+		screen.rebuild(true);
+		return true;
+	}
+
+	void closeChecks() {
+		checks.close();
+	}
 
 	private static String clip(String text, int max) {
 		return ScreenParts.clip(font(), text, Math.max(10, max));

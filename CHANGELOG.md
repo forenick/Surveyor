@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.120
+- The Calculator says when your last shaft changed 10 or more cells, and which number did it.
+- A `Without Dec 16` row in the Calculator when one session or shaft decides 20 or more cells, click it to see the table without it.
+- Leave a session or shaft out of the Calculator from there, and put it back later. The journal, Stats and You made keep it.
+- Reset all also puts back what you left out.
+
 ### 0.30.0-alpha.119
 - Game logs only hold the game lines Surveyor reads, no position, name tags, held items or menus.
 - Developer log setting under Bug reports for the full log, off by default. /sv log start writes that one too.

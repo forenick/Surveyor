@@ -429,7 +429,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			rebuild(true);
 			return true;
 		}
-		if (!viewing && tab == Tab.GUIDE && guide.enter()) return true;
+		if (!viewing && tab == Tab.GUIDE && (guide.enter() || guide.stepBack())) return true;
 		if (!viewing && tab == Tab.PROGRESSION && (progression.enter() || progression.stepBack())) return true;
 		if (!viewing && tab == Tab.STATS && pbs.stepBack()) {
 			rebuild(true);
@@ -806,6 +806,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			stripOpen = false;
 			touched = true;
 			pbs.closeBuilder();
+			guide.closeChecks();
 			dropdown.close();
 			tab = target;
 			rebuild();

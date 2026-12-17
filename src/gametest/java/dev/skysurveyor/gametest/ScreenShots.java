@@ -88,6 +88,7 @@ import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalRun;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
+import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.StatsRange;
 import dev.skysurveyor.journal.ToastText;
 import dev.skysurveyor.looks.LiveLooks;
@@ -752,6 +753,7 @@ public class ScreenShots implements FabricClientGameTest {
 				toTop(context);
 			}
 		}
+		checksShots(context, scale);
 		hoverCell(context, "Peridot", 3);
 		context.waitTicks(5);
 		context.takeScreenshot("guide-cell-scale" + scale);
@@ -864,6 +866,95 @@ public class ScreenShots implements FabricClientGameTest {
 		clickButton(context, "Reset all");
 		context.waitTicks(5);
 		context.takeScreenshot("guide-reset-scale" + scale);
+	}
+
+	private static void checksShots(ClientGameTestContext context, int scale) {
+		List<JournalEntry> before = context.computeOnClient(mc -> Surveyor.JOURNAL.entries());
+		List<MiningEntry> tunnels = context.computeOnClient(mc -> List.copyOf(shownMining()));
+		CalculatorSettings settings = context.computeOnClient(mc -> Surveyor.SETTINGS.get().calculator());
+		long session = before.getLast().enteredAt() + 86_400_000L;
+		List<JournalEntry> shafts = new ArrayList<>(before);
+		List<MiningEntry> mining = new ArrayList<>(tunnels);
+		for (int i = 1; i <= 6; i++) {
+			long at = session + i * 140_000L;
+			shafts.add(moved(before.getLast(), session, at));
+			mining.add(new MiningEntry(1, session, at - 1_000, Map.of("Flawed Peridot Gemstone", i == 6 ? 65_000L : 4_000L), false, Map.of()));
+		}
+		context.runOnClient(mc -> {
+			shownMining().clear();
+			shownMining().addAll(mining);
+			journalList("entries").addAll(shafts.subList(before.size(), shafts.size()));
+			showShafts(shafts);
+		});
+		context.waitTicks(40);
+		toTop(context);
+		parkCursor(context);
+		shot(context, "guide-checks-flagged-scale" + scale);
+		if (!has(context, label("Without…"))) {
+			skip("guide-checks-scale" + scale);
+		} else {
+			click(context, label("Without…"), "without row");
+			shot(context, "guide-checks-preview-scale" + scale);
+			hoverCell(context, "Peridot", 3);
+			shot(context, "guide-checks-preview-tip-scale" + scale);
+			parkCursor(context);
+			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+			context.waitTicks(5);
+			if (has(context, button("Leave out of calculator"))) throw new AssertionError("Esc kept the preview open");
+			click(context, label("Without…"), "without row");
+			context.waitTicks(5);
+			clickButton(context, "Leave out of calculator");
+			context.waitTicks(40);
+			shot(context, "guide-checks-left-out-scale" + scale);
+			if (scale == 2) {
+				hover(context, button("Reset all"), "Reset all");
+				shot(context, "guide-checks-reset-tip-scale2");
+				parkCursor(context);
+			}
+			click(context, label("1 session left out"), "left out row");
+			shot(context, "guide-checks-list-scale" + scale);
+			List<Long> mined = before.stream().filter(Learner::mined).map(JournalEntry::enteredAt).toList();
+			context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator()
+					.withLeftOut(s.calculator().leftOutOrNone().withShaft(mined.getLast()).withShaft(mined.get(mined.size() - 2))))));
+			context.waitTicks(40);
+			shot(context, "guide-checks-list-more-scale" + scale);
+			clickButton(context, "Put back");
+			context.waitTicks(40);
+			clickButton(context, "Back");
+			shot(context, "guide-checks-put-back-scale" + scale);
+			if (!has(context, label("2 shafts left out"))) throw new AssertionError("Put back left the session out");
+		}
+		context.runOnClient(mc -> {
+			Surveyor.SETTINGS.change(s -> s.withCalculator(settings));
+			shownMining().clear();
+			shownMining().addAll(tunnels);
+			journalList("entries").removeAll(shafts.subList(before.size(), shafts.size()));
+			showShafts(before);
+		});
+		context.waitTicks(40);
+	}
+
+	private static JournalEntry moved(JournalEntry entry, long session, long at) {
+		Gson gson = new Gson();
+		JsonObject json = gson.toJsonTree(entry).getAsJsonObject();
+		json.addProperty("sessionId", session);
+		json.addProperty("enteredAt", at);
+		return gson.fromJson(json, JournalEntry.class);
+	}
+
+	private static List<MiningEntry> shownMining() {
+		return journalList("shownMining");
+	}
+
+	@SuppressWarnings("unchecked")
+	private static <T> List<T> journalList(String name) {
+		try {
+			Field list = JournalRun.class.getDeclaredField(name);
+			list.setAccessible(true);
+			return (List<T>) list.get(Surveyor.JOURNAL);
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
+		}
 	}
 
 	private static void greyShots(ClientGameTestContext context) {
