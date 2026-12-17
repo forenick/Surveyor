@@ -288,7 +288,18 @@ public final class Gear {
 			return l == null || !l.set().containsKey(slot) ? null : new Seen(l.at(), l.set().get(slot));
 		}
 		Seen s = slots.get(key);
-		return s == null || !fresh(s.at(), now) ? null : s;
+		return s == null || !fresh(s.at(), now) ? null : new Seen(s.at(), full(key, s.item(), now));
+	}
+
+	// animated dyes swap in an id only copy
+	public Item full(String key, Item item, long now) {
+		if (item == null || item.data().size() > 1) return item;
+		String slot = key.substring(key.lastIndexOf('.') + 1);
+		for (String other : List.of(key, GearText.MENU + "." + slot, Owned.Place.SHAFT.key + "." + slot, Owned.Place.TUNNELS.key + "." + slot)) {
+			Seen s = slots.get(other);
+			if (s != null && s.item() != null && fresh(s.at(), now) && s.item().data().size() > 1 && s.item().id().equals(item.id())) return s.item();
+		}
+		return item;
 	}
 
 	public List<Item> pageItems(String menu, long now) {

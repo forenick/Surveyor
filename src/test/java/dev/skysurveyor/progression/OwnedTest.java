@@ -6,6 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -644,5 +645,52 @@ class OwnedTest {
 		assertTrue(lines.get(1).contains("Glacial Divan's Drill"), lines.get(1));
 		assertTrue(lines.get(2).contains("drill not seen"), lines.get(2));
 		assertNotNull(lines.stream().filter(l -> l.contains("Not seen") && l.contains("Cut Loose")).findFirst().orElse(null));
+	}
+
+	private static GearText.Slot leggings(String name, String data) {
+		return new GearText.Slot(-1, name, List.of(), JsonParser.parseString(data).getAsJsonObject());
+	}
+
+	private static final GearText.Slot DYED = leggings("✿ Jaded Leggings of Divan", "{\"id\":\"DIVAN_LEGGINGS\",\"uuid\":\"a\",\"modifier\":\"jaded\","
+			+ "\"rarity_upgrades\":1,\"gems\":{\"TOPAZ_0\":\"PERFECT\",\"JADE_0\":{\"quality\":\"PERFECT\"}}}");
+	private static final GearText.Slot BARE = leggings("Leather Pants", "{\"id\":\"DIVAN_LEGGINGS\"}");
+
+	private static List<String> wear(Gear gear, Place place, GearText.Slot leggings, long now) {
+		return TEXT.blockHit(gear, place.key, null, Arrays.asList(null, null, leggings), null, now);
+	}
+
+	private static void dyedLeggings(Gear gear) {
+		has(gear, "divan_leggings_jaded", Place.SHAFT, 0);
+		has(gear, "divan_leggings_recomb", Place.SHAFT, 0);
+		has(gear, "divan_leggings_topaz", Place.SHAFT, 4);
+		has(gear, "divan_leggings_jade_0", Place.SHAFT, 4);
+	}
+
+	@Test
+	void animatedDyeKeepsTheFullArmor() {
+		Gear gear = new Gear();
+		wear(gear, Place.TUNNELS, DYED, NOW - 1_000);
+		assertEquals(List.of(), wear(gear, Place.TUNNELS, BARE, NOW - 400));
+		dyedLeggings(gear);
+		wear(gear, Place.SHAFT, BARE, NOW);
+		dyedLeggings(gear);
+	}
+
+	@Test
+	void savedBareArmorReadsAsTheMenus() {
+		Gear gear = new Gear();
+		gear.slot("shaft.leggings", TEXT.item(BARE), NOW - 1_000);
+		gear.slot("tunnels.leggings", TEXT.item(BARE), NOW);
+		gear.slot("menu.leggings", TEXT.item(DYED), NOW - 5_000);
+		dyedLeggings(Gear.fromJson(gear.toJson().toString()));
+	}
+
+	@Test
+	void bareArmorOfAnotherKindReplaces() {
+		Gear gear = new Gear();
+		wear(gear, Place.SHAFT, DYED, NOW - 1_000);
+		wear(gear, Place.SHAFT, leggings("Leather Pants", "{\"id\":\"SORROW_LEGGINGS\"}"), NOW);
+		assertEquals("SORROW_LEGGINGS", gear.slot("shaft.leggings", NOW).item().id());
+		assertEquals(State.NONE, answer(gear, "divan_leggings_jaded", Place.SHAFT).state());
 	}
 }

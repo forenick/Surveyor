@@ -341,7 +341,7 @@ public final class GearText {
 		}
 		for (int i = 0; i < ARMOR.size() && i < armor.size(); i++) {
 			String key = place + "." + ARMOR.get(i);
-			if (gear.slot(key, armor.get(i) == null ? null : item(armor.get(i)), now)) changed.add(key);
+			if (gear.slot(key, gear.full(key, armor.get(i) == null ? null : item(armor.get(i)), now), now)) changed.add(key);
 		}
 		if (pet != null && gear.activePet(place, pet.name(), pet.level(), now)) changed.add(place + ".pet");
 		return changed;
