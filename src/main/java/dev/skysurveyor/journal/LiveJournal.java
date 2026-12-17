@@ -144,6 +144,10 @@ public final class LiveJournal {
 				run::loadedBreaks);
 	}
 
+	public boolean shaftsLoaded() {
+		return saved.complete;
+	}
+
 	private static final class Saved<T> {
 		boolean complete;
 		private JsonLinesFile<T> file;

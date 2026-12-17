@@ -312,8 +312,7 @@ final class GuideChecks {
 	}
 
 	private void save(UnaryOperator<LeftOut> change) {
-		List<JournalEntry> all = Surveyor.JOURNAL.allEntries();
-		Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withLeftOut(change.apply(s.calculator().leftOutOrNone()).known(all))));
+		Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withLeftOut(change.apply(s.calculator().leftOutOrNone()))));
 		screen.rebuild(true);
 	}
 

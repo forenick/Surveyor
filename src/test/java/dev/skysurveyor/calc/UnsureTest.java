@@ -223,4 +223,33 @@ class UnsureTest {
 		return MathSheet.build(guide, verdicts, numbers, GameData.defaults(), ShaftNames.defaults(), new MathSheet.Pick("PERI", 0, lapis),
 				new MathSheet.Prices("Fine", "sell offer"), null, null, null, unsure, 0).plain();
 	}
+
+	private static JournalEntry shaft(int at, long gems, Boolean fiesta, boolean full) {
+		return EntryBuilder.entry().sessionId(1).enteredAt(at * 1_000_000L).shaftId("JASP_1").durationMillis(760_000).corpses(List.of())
+				.gems(new GemYield("Jasper", gems * 1_100, 0, 0, 0, 0)).pristineItems(full ? Map.of("Flawed Jasper Gemstone", 1_000L) : Map.of())
+				.mining(new MiningStats(700_000, 60_000, 1_000, 100, "magenta_stained_glass", 11.0, 4.0, 140_000, 0, 11.0)).fiesta(fiesta, 0L).build();
+	}
+
+	private static List<Long> candidates(List<JournalEntry> all, Fiesta.State state) {
+		return Learner.sample(new Learner.Input(List.of(new SessionSummary(1, all)), e -> null, e -> null, Map.of(), 0, TextPatterns.defaults(), state, null, all, 5),
+				GameData.defaults()).stream().map(e -> e.enteredAt() / 1_000_000).toList();
+	}
+
+	@Test
+	void candidatesAreTheShaftsTheNumbersRestOn() {
+		List<JournalEntry> all = new ArrayList<>();
+		for (int i = 0; i < 2; i++) all.add(shaft(i, 100, null, false));
+		for (int i = 2; i < 7; i++) all.add(shaft(i, 100, null, true));
+		assertTrue(all.get(3).sackFull());
+		assertEquals(List.of(6L, 5L, 4L, 3L, 2L, 1L, 0L), candidates(all, null), "both that teach gems per block too");
+	}
+
+	@Test
+	void candidatesHoldTheDonorsThatWereUsed() {
+		List<JournalEntry> all = new ArrayList<>();
+		for (int i = 0; i < 3; i++) all.add(shaft(i, 120, true, false));
+		for (int i = 3; i < 9; i++) all.add(shaft(i, 100, false, false));
+		assertEquals(List.of(8L, 7L, 6L, 5L, 4L, 2L, 1L, 0L), candidates(all, Fiesta.State.COLE));
+		assertEquals(List.of(8L, 7L, 6L, 5L, 4L), candidates(all, Fiesta.State.NONE));
+	}
 }

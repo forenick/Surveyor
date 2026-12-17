@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.121
+- Refined Minerals from a Mining Fiesta no longer count in the Calculator without one.
+- Small Calculator fixes.
+
 ### 0.30.0-alpha.120
 - The Calculator says when your last shaft changed 10 or more cells, and which number did it.
 - A `Without Dec 16` row in the Calculator when one session or shaft decides 20 or more cells, click it to see the table without it.

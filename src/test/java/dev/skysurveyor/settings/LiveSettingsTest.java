@@ -11,6 +11,9 @@ import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import dev.skysurveyor.calc.LeftOut;
+import dev.skysurveyor.journal.EntryBuilder;
+import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.PersonalBests;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -130,5 +133,26 @@ class LiveSettingsTest {
 		assertTrue(live.get().journal().byDay(), "memory still changes");
 		assertEquals("{\"money\": {", Files.readString(tmp.resolve("config.json")));
 		assertTrue(live.saveError() != null);
+	}
+
+	@Test
+	void unknownLeftOutIdsGoAtTheNextCalculatorSave(@TempDir Path tmp) throws Exception {
+		String config = "{\"calculator\": {\"leftOut\": {\"sessions\": [7, 8], \"shafts\": [70, 80]}}}";
+		Files.writeString(tmp.resolve("config.json"), config);
+		LiveSettings live = started(tmp);
+		List<JournalEntry> journal = new ArrayList<>();
+		boolean[] loaded = {false};
+		live.tidyCalculator(calculator -> loaded[0] ? calculator.withKnown(journal) : calculator);
+		LeftOut all = new LeftOut(List.of(7L, 8L), List.of(70L, 80L));
+		live.change(s -> s.withCalculator(s.calculator().withFolded("play", true)));
+		assertEquals(all, live.get().calculator().leftOut(), "still loading");
+
+		journal.add(EntryBuilder.entry().sessionId(7).enteredAt(70).build());
+		loaded[0] = true;
+		live.change(s -> s.withJournal(s.journal().withByDay(!s.journal().byDay())));
+		assertEquals(all, live.get().calculator().leftOut(), "not a calculator save");
+		live.change(s -> s.withCalculator(s.calculator().withFolded("play", false)));
+		assertEquals(new LeftOut(List.of(7L), List.of(70L)), live.get().calculator().leftOut());
+		assertEquals("{\"sessions\":[7],\"shafts\":[70]}", file(tmp).getAsJsonObject("calculator").get("leftOut").toString());
 	}
 }

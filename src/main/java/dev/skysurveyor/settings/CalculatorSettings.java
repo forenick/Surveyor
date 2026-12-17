@@ -13,6 +13,7 @@ import dev.skysurveyor.calc.Fiesta;
 import dev.skysurveyor.calc.Layouts;
 import dev.skysurveyor.calc.LeftOut;
 import dev.skysurveyor.calc.NumberId;
+import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.StatsRange;
 
 public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, MinedShafts minedShafts, StatsRange range, String spawnGem,
@@ -85,6 +86,10 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 
 	public CalculatorSettings withLeftOut(LeftOut value) {
 		return new CalculatorSettings(typed, keyLoot, minedShafts, range, spawnGem, folded, averageSpawn, value);
+	}
+
+	public CalculatorSettings withKnown(List<JournalEntry> journal) {
+		return withLeftOut(leftOutOrNone().known(journal));
 	}
 
 	static CalculatorSettings read(JsonElement json) {

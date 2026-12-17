@@ -6,12 +6,14 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executor;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
+import java.util.function.UnaryOperator;
 
 import com.google.gson.JsonObject;
 
 public final class LiveSettings {
 	private final List<BiConsumer<Settings, Settings>> listeners = new CopyOnWriteArrayList<>();
 	private volatile ConfigFile config;
+	private volatile UnaryOperator<CalculatorSettings> tidy = calculator -> calculator;
 	private Executor io;
 
 	// single thread, order matters
@@ -26,11 +28,19 @@ public final class LiveSettings {
 
 	public Settings change(Function<Settings, Settings> change) {
 		Settings before = get();
-		Settings after = change.apply(before);
+		Settings after = tidied(before, change.apply(before));
 		if (config == null || after.equals(before)) return after;
 		for (ConfigSection<?> section : ConfigSection.ALL) apply(section, before, after);
 		for (BiConsumer<Settings, Settings> listener : listeners) listener.accept(before, after);
 		return after;
+	}
+
+	public void tidyCalculator(UnaryOperator<CalculatorSettings> tidy) {
+		this.tidy = tidy;
+	}
+
+	private Settings tidied(Settings before, Settings after) {
+		return after.calculator().equals(before.calculator()) ? after : after.withCalculator(tidy.apply(after.calculator()));
 	}
 
 	private <T> void apply(ConfigSection<T> section, Settings before, Settings after) {

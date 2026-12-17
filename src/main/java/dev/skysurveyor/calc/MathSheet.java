@@ -1093,7 +1093,8 @@ public final class MathSheet {
 		String factor = plainNumber(data.value("tick_factor"));
 		double min = data.value("min_ticks");
 		String text = Format.number(Math.round(speed.value()));
-		List<String> tip = new ArrayList<>(List.of("§fMining speed", speed.source().mark().line(), "§7Between " + speedRange(range)));
+		List<String> tip = new ArrayList<>(List.of("§fMining speed", speed.source().mark().line()));
+		if (range.low() < range.high()) tip.add("§7Between " + speedRange(range));
 		tip.add("§7From your ticks since the newest patch");
 		return Sum.of(Part.of("Mining speed"), "middle of the speeds all your ticks allow, T on strength S: S × " + factor + " ÷ (T + 0.5) to S × " + factor
 				+ " ÷ (T − 0.5), no top at " + (int) min, numbers, new Part(text, speed.source().mark(), List.copyOf(tip), null, -1),
@@ -1102,6 +1103,7 @@ public final class MathSheet {
 
 	private static String speedRange(YourNumbers.Speed range) {
 		String low = Format.number(Math.round(range.low()));
+		if (range.low() == range.high()) return low;
 		return Double.isInfinite(range.high()) ? "over " + low : low + " to " + Format.number(Math.round(range.high()));
 	}
 

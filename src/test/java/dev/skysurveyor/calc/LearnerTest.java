@@ -1192,8 +1192,24 @@ class LearnerTest {
 		assertEquals(Source.TRACKED, numbers.num(NumberId.TICKS_3500).source());
 		assertEquals(7, numbers.get(NumberId.TICKS_2500));
 		assertEquals(Source.TRACKED, numbers.num(NumberId.TICKS_2500).source());
-		assertEquals(105_000 / 11.5, numbers.speed().low(), 1e-6);
-		assertEquals(105_000 / 10.5, numbers.speed().high(), 1e-6);
+		assertEquals(10_000, numbers.speed().low(), 1e-6);
+		assertEquals(10_000, numbers.speed().high(), 1e-6);
+		assertEquals(12, numbers.get(NumberId.TICKS_4000));
+		assertNull(numbers.open(NumberId.TICKS_4000));
+	}
+
+	@Test
+	void oneSharedSpeedInAnyOrder() {
+		JournalEntry seven = ticksShaft(0, "RUBY_1", "red_stained_glass", 7);
+		JournalEntry nine = ticksShaft(0, "RUBY_1", "red_stained_glass", 9);
+		JournalEntry topaz = topaz(0, 11);
+		YourNumbers first = inOrder(Map.of(), topaz, topaz, topaz, seven, nine);
+		assertEquals(10_000, first.speed().num().value(), 1e-6);
+		assertEquals(12, first.get(NumberId.TICKS_4000));
+		assertEquals(9, first.get(NumberId.TICKS_3000));
+		for (List<JournalEntry> order : List.of(List.of(seven, nine, topaz, topaz, topaz), List.of(nine, topaz, seven, topaz, topaz), List.of(topaz, topaz, topaz, nine, seven))) {
+			assertSameTicks(first, inOrder(Map.of(), order.toArray(JournalEntry[]::new)));
+		}
 	}
 
 	@Test

@@ -224,6 +224,7 @@ public class Surveyor implements ClientModInitializer {
 			EVENT_LOG.add(started, EventLog.Kind.START, "Surveyor " + Objects.requireNonNullElse(modVersion(), "dev") + " started");
 			MONEY.onPriceStatus(text -> EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.PRICES, text));
 			SETTINGS.start(folder, MONEY::run);
+			SETTINGS.tidyCalculator(calculator -> LIVE_JOURNAL.shaftsLoaded() ? calculator.withKnown(JOURNAL.allEntries()) : calculator);
 			MONEY.start(folder, Objects.requireNonNullElse(modVersion(), "dev"), () -> ProgressionList.iconIds(Upgrades.current()));
 			SKILLS.start(folder, MONEY::run);
 			MONEY.run(() -> AUTO_RECORD.deleteOld(DataFolder.logs(folder)));

@@ -7,6 +7,9 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
 
 import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
@@ -40,6 +43,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -295,5 +299,36 @@ class TableChecksTest {
 
 	private static TableChecks.Without without(Long session, JournalEntry shaft) {
 		return new TableChecks.Without(session, shaft, 25, List.of(), null);
+	}
+
+	private static LiveGuide.Built priced(Played played, LeftOut leftOut) throws IOException {
+		GuideRun.Result run = played.run(leftOut);
+		return new LiveGuide.Built(run.numbers(), run.guide(), null, null, null, null, played.setup(leftOut), null, null, null,
+				new Redraw(run.input(), KeyLoot.WIKI, rules()), run.table(), () -> null);
+	}
+
+	@Test
+	void checksBelongToTheTableTheyWereMadeFor() throws Exception {
+		Played played = luckySession();
+		LeftOut later = LeftOut.NONE.withShaft(played.entries().getFirst().enteredAt());
+		BlockingQueue<Runnable> client = new LinkedBlockingQueue<>();
+		LiveGuide live = new LiveGuide(client::add);
+		try {
+			live.land(snapshot(played, LeftOut.NONE), priced(played, LeftOut.NONE));
+			assertSame(TableChecks.NONE, live.checks());
+			client.poll(60, TimeUnit.SECONDS).run();
+			TableChecks found = live.checks();
+			assertEquals(1, found.rows().size());
+			int version = live.checksVersion();
+
+			live.land(snapshot(played, later), priced(played, later));
+			assertSame(TableChecks.NONE, live.checks());
+			client.poll(60, TimeUnit.SECONDS).run();
+			assertEquals(version + 1, live.checksVersion());
+			assertEquals(1, live.checks().rows().size());
+			assertNotSame(found, live.checks());
+		} finally {
+			live.close();
+		}
 	}
 }

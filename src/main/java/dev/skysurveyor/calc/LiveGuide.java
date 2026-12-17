@@ -144,7 +144,7 @@ public final class LiveGuide {
 
 	public TableChecks checks() {
 		check();
-		return failed || last == null ? TableChecks.NONE : checks;
+		return failed || checking != last ? TableChecks.NONE : checks;
 	}
 
 	private void check() {
@@ -152,6 +152,7 @@ public final class LiveGuide {
 		if (failed || of == null || of.redraw == null || checking == of || pending) return;
 		checking = of;
 		unsure = Unsure.NONE;
+		checks = TableChecks.NONE;
 		int at = asked;
 		try {
 			CompletableFuture.supplyAsync(() -> Guard.get("calculator checks", () -> checked(of, () -> asked != at), () -> null), worker)
@@ -169,10 +170,9 @@ public final class LiveGuide {
 
 	private void landChecks(Built of, Checked found, boolean stopped) {
 		if (checking != of || stopped) return;
-		boolean had = checks != TableChecks.NONE;
 		unsure = found == null ? Unsure.NONE : found.unsure();
 		checks = found == null ? TableChecks.NONE : found.checks();
-		if (had || !unsure.cells().isEmpty() || checks != TableChecks.NONE) checksVersion++;
+		if (!unsure.cells().isEmpty() || checks != TableChecks.NONE) checksVersion++;
 	}
 
 	public int checksVersion() {

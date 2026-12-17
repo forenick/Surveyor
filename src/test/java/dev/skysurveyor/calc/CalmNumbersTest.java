@@ -1,6 +1,7 @@
 package dev.skysurveyor.calc;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -451,5 +452,34 @@ class CalmNumbersTest {
 		assertEquals((3_600_000 / MINUTES + 4 * game) / 5, numbers.get(NumberId.OTHER), 1e-6);
 		assertEquals(3_600_000 / MINUTES, numbers.fiesta().drops(NumberId.OTHER).total(), 1e-6);
 		assertNull(learn(all, all, State.FLASK, 5, Map.of("other_flask", 1.0), 0).fiesta().drops(NumberId.OTHER));
+	}
+
+	private static Num drawn(int times) {
+		List<JournalEntry> entries = skips(1, 3, true);
+		List<MiningEntry> tunnel = entries.stream().map(e -> new MiningEntry(1, 1, e.enteredAt() - 5_000, Map.of("Rough Jade Gemstone", 1L), false, Map.of())).toList();
+		SessionSummary session = new SessionSummary(1, entries, tunnel, List.of());
+		return Learner.learn(new Learner.Input(Collections.nCopies(times, session), e -> null, e -> 1_000_000.0, Map.of(), 0, TextPatterns.defaults(), State.COLE,
+				null), DATA).num(NumberId.COINS_PER_SPAWN);
+	}
+
+	@Test
+	void aSessionDrawnTwiceCountsTwice() {
+		assertEquals(Source.START, drawn(1).source());
+		assertEquals(Source.TRACKED, drawn(2).source());
+		assertEquals(6, drawn(2).basis());
+		assertEquals(1_000_000, drawn(2).value(), 1e-6);
+	}
+
+	@Test
+	void refinedMineralsStayInTheFiesta() {
+		List<JournalEntry> all = new ArrayList<>(List.of(shaft(0, false, 100, 600_000)));
+		for (int i = 1; i <= 4; i++) all.add(flaskShaft(i, 600_000, 0, i == 1 ? 8 : 0));
+		YourNumbers none = newest(all, State.NONE);
+		assertEquals(600_000 / MINUTES, none.get(NumberId.OTHER), 1e-6);
+		assertEquals(600_000 / MINUTES, none.num(NumberId.OTHER).mixed().start(), 1e-6);
+		double game = 1_100 * DATA.value("glossy_per_power") * DATA.gem("JASP").breakingPower() * 1_000_000;
+		Num cole = newest(all.subList(1, 5), State.COLE).num(NumberId.OTHER);
+		assertEquals((600_000 + 800_000 / 4.0 + game) / MINUTES, cole.value(), 1e-6);
+		assertEquals((600_000 + game) / MINUTES, newest(all.subList(0, 1), State.COLE).get(NumberId.OTHER), 1e-6);
 	}
 }

@@ -318,7 +318,7 @@ class ValidObservationsTest {
 		JournalEntry bad = EntryBuilder.from(mined(1_000_000, NORMAL)).gems(new GemYield("Jasper", 170_000, 830_000, 0, 0, 0)).build();
 		YourNumbers with = learn(good, bad);
 		assertSameNumber(NumberId.GEMS_PER_BLOCK, learn(good), with);
-		assertEquals(2, with.num(NumberId.FLAWED).basis());
+		assertSameNumber(NumberId.FLAWED, learn(good), with);
 
 		YourNumbers alone = learn(bad);
 		assertEquals(learn().get(NumberId.GEMS_PER_BLOCK), alone.get(NumberId.GEMS_PER_BLOCK));
@@ -469,5 +469,18 @@ class ValidObservationsTest {
 		Double usual = FreezeClock.prior(List.of(good));
 		assertEquals(usual, FreezeClock.guidePrior(numbers, usual));
 		assertEquals(ColdModel.perColdAt(700), FreezeClock.guidePrior(learn(List.of(bad), Map.of("freeze", 700.0)), prior));
+	}
+
+	@Test
+	void aPristineOverHalfLiftsNoPristine() {
+		List<JournalEntry> all = List.of(mined(0, NORMAL), mined(1_000_000, NORMAL, 0.83, "JASP_1"));
+		assertEquals(0.15, learn(all, Map.of()).get(NumberId.FLAWED), 1e-9);
+		List<Double> bases = Learner.bases(all, Map.of(), DATA);
+		assertEquals(1, bases.size());
+		assertEquals(0.15, bases.getFirst(), 1e-9);
+		YourNumbers none = learn(List.of(mined(0, NORMAL, 0.83, "JASP_1"), mined(1_000_000, NORMAL, 0.7, "JASP_1")), Map.of());
+		assertEquals(Source.START, none.num(NumberId.FLAWED).source());
+		assertEquals(2, none.num(NumberId.FLAWED).rejected().basis());
+		assertEquals(0.765, none.num(NumberId.FLAWED).rejected().value(), 1e-9);
 	}
 }
