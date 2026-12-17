@@ -635,7 +635,7 @@ public class Surveyor implements ClientModInitializer {
 	// extra = boss bar + sounds, does hypixel use them in the mines?
 	private int startRecording(CommandContext<FabricClientCommandSource> context, boolean extra) {
 		Path file = RECORDER.start(context.getSource().getClient(), null, extra);
-		context.getSource().sendFeedback(Component.literal("§a[Surveyor] Game log started: " + file.getFileName()));
+		context.getSource().sendFeedback(Component.literal("§a[Surveyor] " + RECORDER.logName() + " started: " + file.getFileName()));
 		return 1;
 	}
 
@@ -645,7 +645,7 @@ public class Surveyor implements ClientModInitializer {
 		Path file = RECORDER.stop();
 		context.getSource().sendFeedback(Component.literal(file == null
 				? "§e[Surveyor] No game log running."
-				: "§a[Surveyor] Saved " + file.toAbsolutePath()));
+				: "§a[Surveyor] " + RECORDER.logName() + " saved: " + file.toAbsolutePath()));
 		return 1;
 	}
 

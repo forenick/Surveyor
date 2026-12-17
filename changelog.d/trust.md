@@ -1,0 +1,5 @@
+- Game logs only hold the game lines Surveyor reads, no position, name tags, held items or menus.
+- Developer log setting under Bug reports for the full log, off by default. /sv log start writes that one too.
+- Log screens only counts for the Developer log.
+- Anonymized game logs no longer hold your profile ID or item IDs.
+- Reports say which game logs in the zip are Developer logs.

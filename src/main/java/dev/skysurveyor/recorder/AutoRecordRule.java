@@ -9,10 +9,10 @@ public final class AutoRecordRule {
 	// stopped by hand, no restart till the next session
 	private Long skipped;
 
-	// recordingAuto null = none or manual
-	public Action next(boolean on, boolean recording, Long recordingAuto, Long session, boolean inArea) {
+	// recordingAuto null = none or manual. switched = Developer log turned on or off meanwhile, so a new file
+	public Action next(boolean on, boolean recording, Long recordingAuto, Long session, boolean inArea, boolean switched) {
 		if (recording && recordingAuto == null) return Action.NONE;
-		if (recordingAuto != null) return on && recordingAuto.equals(session) ? Action.NONE : Action.STOP;
+		if (recordingAuto != null) return on && !switched && recordingAuto.equals(session) ? Action.NONE : Action.STOP;
 		if (!on || session == null || !inArea || session.equals(skipped)) return Action.NONE;
 		return Action.START;
 	}

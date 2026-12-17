@@ -87,7 +87,11 @@ public final class ShaftRecorder {
 	private BiConsumer<Long, String> markListener = (at, note) -> {
 	};
 	private final NameMask names = NameMask.defaults();
+	private final UuidMask uuids = new UuidMask();
 	private boolean anonymize;
+	private final SlimLog slimLog = new SlimLog(PATTERNS);
+	// Game log, false = Developer log
+	private boolean slim;
 	private boolean extra;
 	// none = nothing to write at start
 	private String lastBossBars = "[]";
@@ -114,11 +118,8 @@ public final class ShaftRecorder {
 		return writer != null;
 	}
 
-	public Path start(Minecraft client) {
-		return start(client, null, false);
-	}
-
-	// session != null = auto, stops w/ that session. extra = boss bar, sounds + particles near a portal too
+	// session != null = auto, stops w/ that session + slim unless the Developer log is on. by hand is always the full one
+	// extra = boss bar, sounds + particles near a portal too
 	// file opens on the recorder thread, failure shows up in onTick
 	public Path start(Minecraft client, Long session, boolean extra) {
 		stop();
@@ -132,9 +133,12 @@ public final class ShaftRecorder {
 		startMillis = System.currentTimeMillis();
 		autoSession = session;
 		this.extra = extra;
+		slim = session != null && !Surveyor.SETTINGS.get().dev().isFullLog();
+		slimLog.reset();
 		lastBossBars = "[]";
 		marked.clear();
 		names.reset();
+		uuids.reset();
 		anonymize = Surveyor.SETTINGS.get().dev().isAnonymize();
 		skipProfiles = anonymize;
 		lastScreen = null;
@@ -146,6 +150,8 @@ public final class ShaftRecorder {
 		event.addProperty("time", LocalDateTime.now().toString());
 		// has live + live_entry lines (0.24.0+)
 		event.addProperty("live", true);
+		// no line = the full one, older logs too
+		if (slim) event.addProperty("slim", true);
 		// replay skips events added after it (0.25.0-alpha.16+)
 		event.addProperty("version", Surveyor.modVersion());
 		if (session != null) {
@@ -185,6 +191,15 @@ public final class ShaftRecorder {
 	// null = manual or not recording
 	public Long autoSession() {
 		return writer == null ? null : autoSession;
+	}
+
+	// what players call it. the last one after a stop
+	public String logName() {
+		return slim ? "Game log" : "Developer log";
+	}
+
+	public boolean isSlim() {
+		return slim;
 	}
 
 	// 0 = not recording
@@ -416,7 +431,7 @@ public final class ShaftRecorder {
 			failedAuto = autoSession;
 			writer.close();
 			writer = null;
-			client.gui.hud.getChat().addClientSystemMessage(Component.literal("§c[Surveyor] Could not write the game log: " + why));
+			client.gui.hud.getChat().addClientSystemMessage(Component.literal("§c[Surveyor] Could not write the " + logName() + ": " + why));
 		}
 		if (writer == null) return;
 		if (client.level != lastLevel) {
@@ -426,6 +441,14 @@ public final class ShaftRecorder {
 		}
 		if (client.level == null || client.player == null) return;
 
+		// never in the game log, SlimLog would drop them anyway
+		if (slim) {
+			if (tick % 10 == 0) {
+				recordScoreboard(client.level.getScoreboard());
+				recordTabList(client);
+			}
+			return;
+		}
 		// contents come a few ticks after it opens
 		if (tick % 5 == 0) recordScreen(client.gui.screen());
 		if (extra && tick % 10 == 0) recordBossBars(client);
@@ -659,8 +682,11 @@ public final class ShaftRecorder {
 	}
 
 	private void write(JsonObject event) {
+		if (slim && slimLog.keep(event) == null) return;
 		if (anonymize) {
 			updateNames(Minecraft.getInstance());
+			// 1st, a name could sit inside a uuid
+			uuids.apply(event);
 			names.apply(event);
 		}
 		writer.write(event);

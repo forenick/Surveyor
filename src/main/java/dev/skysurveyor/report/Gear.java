@@ -47,7 +47,7 @@ public final class Gear {
 	}
 
 	// "Pet:" and "Stats:" + their lines, as the tab list has them
-	static List<String> widgets(List<String> tabLines, TextPatterns patterns) {
+	public static List<String> widgets(List<String> tabLines, TextPatterns patterns) {
 		List<String> lines = new ArrayList<>();
 		boolean inside = false;
 		for (String raw : tabLines) {

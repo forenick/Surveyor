@@ -85,7 +85,9 @@ final class DeployableReplay {
 		return null;
 	}
 
+	// "" = slim log, no spots. then the next break is it
 	private static String spot(JsonObject record) {
+		if (!record.has("x")) return "";
 		return record.get("x").getAsInt() + "," + record.get("y").getAsInt() + "," + record.get("z").getAsInt();
 	}
 

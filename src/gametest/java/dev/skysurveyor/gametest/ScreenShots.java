@@ -2627,6 +2627,19 @@ public class ScreenShots implements FabricClientGameTest {
 		pick(context, "Auto-log", "Mining areas");
 		context.waitTicks(10);
 		context.takeScreenshot("settings-dev-auto-scale2");
+		// Developer log: its i, then on = log screens counts
+		hoverLabel(context, "Developer log");
+		context.waitTicks(5);
+		hover(context, sibling(nthLabel("Developer log", 1), 1), "developer log info icon");
+		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.waitTicks(5);
+		context.takeScreenshot("settings-dev-log-info-scale2");
+		click(context, r -> firstOf(up(label("Developer log"), 3).find(r), Switch.class), "Developer log switch");
+		context.waitTicks(5);
+		hoverLabel(context, "Log screens");
+		shot(context, "settings-dev-log-on-scale2");
+		click(context, r -> firstOf(up(label("Developer log"), 3).find(r), Switch.class), "Developer log switch off");
+		context.waitTicks(5);
 		pick(context, "Auto-log", "Off");
 		context.waitTicks(10);
 

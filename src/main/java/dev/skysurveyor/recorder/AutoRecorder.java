@@ -36,17 +36,18 @@ public final class AutoRecorder {
 		// no retry every second
 		Long failed = recorder.takeFailedAuto();
 		if (failed != null) rule.stoppedByHand(failed);
-		boolean on = settings.get().dev().autoRecord() == DevSettings.AutoRecord.MINING_AREAS;
+		DevSettings dev = settings.get().dev();
+		boolean on = dev.autoRecord() == DevSettings.AutoRecord.MINING_AREAS;
 		Journal.Session session = activeSession.apply(System.currentTimeMillis());
 		Long id = session == null ? null : session.id();
-		switch (rule.next(on, recorder.isRecording(), recorder.autoSession(), id, inArea.getAsBoolean())) {
+		switch (rule.next(on, recorder.isRecording(), recorder.autoSession(), id, inArea.getAsBoolean(), recorder.isSlim() == dev.isFullLog())) {
 			case START -> {
 				recorder.start(client, id, false);
-				chat(client, "§7[Surveyor] Game log started.");
+				chat(client, "§7[Surveyor] " + recorder.logName() + " started.");
 			}
 			case STOP -> {
 				Path file = recorder.stop();
-				if (file != null) chat(client, "§7[Surveyor] Game log saved: " + file.getFileName());
+				if (file != null) chat(client, "§7[Surveyor] " + recorder.logName() + " saved: " + file.getFileName());
 			}
 			case NONE -> {
 			}

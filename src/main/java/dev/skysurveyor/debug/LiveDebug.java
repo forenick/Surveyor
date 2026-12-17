@@ -21,7 +21,7 @@ public final class LiveDebug {
 
 	public static String recording(ShaftRecorder recorder) {
 		if (!recorder.isRecording()) return "off";
-		return (recorder.autoSession() == null ? "manual, " : "auto, ") + DebugInfo.size(recorder.writtenBytes()) + " written, "
+		return (recorder.isSlim() ? "" : "developer, ") + (recorder.autoSession() == null ? "manual, " : "auto, ") + DebugInfo.size(recorder.writtenBytes()) + " written, "
 				+ String.format(java.util.Locale.ROOT, "%.2f", recorder.tickMillis()) + " ms a tick";
 	}
 

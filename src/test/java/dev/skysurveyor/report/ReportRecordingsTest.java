@@ -53,6 +53,19 @@ class ReportRecordingsTest {
 		assertTrue(pick.lines().get(1).startsWith("left out, zip over 8 MB: "));
 	}
 
+	// the report says which ones hold more than the game lines
+	@Test
+	void fullLogsAreNamed(@TempDir Path folder) throws IOException {
+		Files.writeString(folder.resolve("2026-12-03_21-00-00.jsonl"), "{\"t\":0,\"type\":\"start\",\"live\":true,\"slim\":true}\n");
+		Files.writeString(folder.resolve("2026-12-03_21-20-00.jsonl"), "{\"t\":0,\"type\":\"start\",\"live\":true}\n");
+		for (String name : List.of("2026-12-03_21-00-00.jsonl", "2026-12-03_21-20-00.jsonl")) {
+			Files.setLastModifiedTime(folder.resolve(name), FileTime.fromMillis(T + 30 * 60_000L));
+		}
+		List<String> lines = ReportRecordings.pick(folder, T, T + 60 * 60_000L, UTC).lines();
+		assertTrue(lines.get(0).startsWith("in the zip: 2026-12-03_21-20-00.jsonl") && lines.get(0).endsWith(", Developer log"), lines.get(0));
+		assertTrue(lines.get(1).startsWith("in the zip: 2026-12-03_21-00-00.jsonl") && lines.get(1).endsWith(")"), lines.get(1));
+	}
+
 	@Test
 	void namesAreStartTimes() {
 		assertEquals(T, ReportRecordings.start("2026-12-03_21-00-00_2.jsonl.gz", UTC));
@@ -68,7 +81,7 @@ class ReportRecordingsTest {
 		NameMask mask = NameMask.defaults();
 		mask.update("Steve_42", List.of());
 		ByteArrayOutputStream zip = new ByteArrayOutputStream();
-		ReportRecordings.copy(new ReportRecordings.Recording(file, T, T, Files.size(file)), zip, new Scrub(mask));
+		ReportRecordings.copy(new ReportRecordings.Recording(file, T, T, Files.size(file), true), zip, new Scrub(mask));
 		String text = new String(new GZIPInputStream(new java.io.ByteArrayInputStream(zip.toByteArray())).readAllBytes(), StandardCharsets.UTF_8);
 		assertEquals("{\"type\":\"chat\",\"text\":\"You found a corpse\"}\n", text);
 		assertFalse(text.contains("Steve_42"));

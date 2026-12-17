@@ -71,6 +71,7 @@ public final class LiveChecks {
 				book.bazaarAt() <= 0 ? -1 : now - book.bazaarAt(), book.binsAt() <= 0 ? -1 : now - book.binsAt(), Surveyor.MONEY.lastPriceFailure(), unpriced(),
 				Surveyor.journalSkippedLines().values().stream().mapToInt(Integer::intValue).sum(), Surveyor.SETTINGS.saveError(),
 				Guard.errorCount(), errors.size(), Surveyor.SETTINGS.get().dev().autoRecord() == DevSettings.AutoRecord.MINING_AREAS,
+				Surveyor.SETTINGS.get().dev().isFullLog(),
 				progress.shows() ? TextPatterns.strip(progress.line()) : null, Surveyor.GUIDE.cachedNumbers() != null);
 		List<Checks.Check> checks = new java.util.ArrayList<>(Checks.run(in));
 		CrashPickup.Crash crash = Surveyor.lastCrash;

@@ -15,7 +15,7 @@ public final class ChatWatch {
 	// effect.screen_name alone matches any line ending in II
 	// shaft.event: mines events match it too, so they stay marks
 	private static final List<String> NOT_CHAT = List.of("scoreboard.", "tab.", "effect.", "fossil.", "consumable.duration", "recorder.", "deployable.stand", "deployable.item",
-			"portal.", "shaft.event");
+			"portal.", "shaft.event", "log.");
 
 	private final List<String> words;
 	private final TextPatterns patterns;
