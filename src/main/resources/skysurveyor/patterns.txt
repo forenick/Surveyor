@@ -132,6 +132,8 @@ sacks.other            ^  (?<sign>[+-])(?<count>[\d,]+) other items\.$
 chat.private           ^(?:From|To) \S
 chat.private           ^(?:Guild|Officer|Party|Co-op|Friend) > \S
 chat.private           ^\[\d+\] [^:]+:\s
+chat.sender            ^(?!\[NPC\] )(?:(?:[^\w\s\[\]:]+|\[[^\]\s]+\]) )*\w{1,16}(?: (?:[^\w\s\[\]:]+|\[[^\]]+\]))*:\s
+chat.sender_tagged     ^(?!\[NPC\] )(?:[^\w\s\[\]:]+ )*\[[^\]\s]+\] (?:(?:[^\w\s\[\]:]+|\[[^\]\s]+\]) )*\w{1,16}(?: (?:[^\w\s\[\]:]+|\[[^\]]+\]))*:\s
 # badge spots, docs/badges-design.md: front = (?<front>) or line start, before name = start of <name>,
 # after = (?<at>) or right after <name>. picked in settings, front by default (nick 11-29)
 # all chat w/ level, emblem, rank (rec 11-08:

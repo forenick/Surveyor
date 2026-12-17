@@ -1,12 +1,19 @@
 package dev.skysurveyor.recorder;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
 
+import dev.skysurveyor.ability.AbilityText;
+import dev.skysurveyor.detection.RecordingReplay;
+import dev.skysurveyor.detection.ShaftEvent;
+import dev.skysurveyor.detection.ShaftEvent.FossilEssence;
+import dev.skysurveyor.detection.ShaftTracker;
 import dev.skysurveyor.detection.TextPatterns;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -61,6 +68,82 @@ class SlimLogTest {
 	void playerChatNeverGetsIn() {
 		assertFalse(slim.reads("§8[§d338§8] §b[MVP§c+§b] Steve_42§f: +5 Fossil Essence lol"));
 		assertFalse(slim.reads("§9Party §8> §b[MVP§c+§b] Steve_42§f: +5 Fossil Essence lol"));
+	}
+
+	@Test
+	void playersWithoutALevelStayOut() {
+		for (String chat : List.of("§b[MVP§c+§b] Steve_42§f: +5 Fossil Essence lol", "§7Steve_42§7: +5 Fossil Essence lol")) {
+			assertNull(slim.keep(text("chat", chat)), chat);
+		}
+		assertNotNull(slim.keep(text("chat", "§e[NPC] §bBubu§f: +5 Fossil Essence")));
+	}
+
+	@Test
+	void droppedBarEndsTheKeptOne() {
+		String essence = "§c100 HP §b+5 Fossil Essence";
+		assertNull(slim.keep(text("actionbar", "§c100 HP")), "nothing kept b4 it");
+		assertEquals(essence, slim.keep(text("actionbar", essence)).get("legacy").getAsString());
+		JsonObject gone = slim.keep(text("actionbar", "§c100 HP §b12 Purse"));
+		assertEquals("{\"type\":\"actionbar\",\"text\":\"\",\"legacy\":\"\"}", gone.toString());
+		assertNull(slim.keep(text("actionbar", "§c100 HP")), "once");
+		assertNotNull(slim.keep(text("actionbar", essence)));
+		slim.keep(json("{\"t\":5,\"type\":\"world_change\"}"));
+		assertNull(slim.keep(text("actionbar", "§c100 HP")), "new world starts over");
+	}
+
+	@Test
+	void essenceTwiceReplaysTwice() {
+		List<JsonObject> full = List.of(text("world_change", ""), text("actionbar", "100 HP +5 Fossil Essence"), text("actionbar", "100 HP"),
+				text("actionbar", "100 HP +5 Fossil Essence"), text("actionbar", "100 HP +5 Fossil Essence"));
+		List<JsonObject> kept = full.stream().map(line -> slim.keep(line.deepCopy())).filter(Objects::nonNull).toList();
+		assertEquals(2, essences(full));
+		assertEquals(2, essences(kept));
+	}
+
+	private static int essences(List<JsonObject> lines) {
+		List<ShaftEvent> events = new ArrayList<>();
+		ShaftTracker tracker = new ShaftTracker(TextPatterns.builtInWith(List.of()), events::add);
+		for (JsonObject line : lines) {
+			line.addProperty("t", 1);
+			RecordingReplay.feed(line, tracker, t -> {
+			});
+		}
+		return (int) events.stream().filter(FossilEssence.class::isInstance).count();
+	}
+
+	@Test
+	void abilityRowOnlyWhenItIsOne() {
+		for (String row : List.of("§r §fMining Speed Boost: §aAvailable", "§r §fMining Speed Boost: §c38s", "§r §7None selected!")) {
+			assertEquals(row, slim.keep(ability(row)).get("line").getAsString());
+		}
+		JsonObject other = slim.keep(ability("§r Bank: §6582.4M"));
+		assertEquals("", other.get("line").getAsString());
+		assertNull(new AbilityText(TextPatterns.builtInWith(List.of())).widget(other.get("line").getAsString()));
+	}
+
+	@Test
+	void startPetRowOnlyWhenItIsOne() {
+		String start = "{\"t\":0,\"type\":\"start\",\"pet\":{\"name\":\"Mammoth\",\"level\":100,\"rarity\":\"6\",\"line\":\"%s\"}}";
+		for (String row : List.of("§r §7[Lvl 100] §6Mammoth", "§r §7No pet selected")) {
+			assertEquals(row, slim.keep(json(start.formatted(row))).getAsJsonObject("pet").get("line").getAsString());
+		}
+		JsonObject pet = slim.keep(json(start.formatted("§r Bank: §6582.4M"))).getAsJsonObject("pet");
+		assertEquals("{\"name\":\"Mammoth\",\"level\":100,\"rarity\":\"6\"}", pet.toString());
+	}
+
+	private static JsonObject text(String type, String legacy) {
+		JsonObject json = new JsonObject();
+		json.addProperty("type", type);
+		json.addProperty("text", TextPatterns.clean(legacy));
+		json.addProperty("legacy", legacy);
+		return json;
+	}
+
+	private static JsonObject ability(String row) {
+		JsonObject json = new JsonObject();
+		json.addProperty("type", "ability_widget");
+		json.addProperty("line", row);
+		return json;
 	}
 
 	@Test

@@ -10,15 +10,16 @@ import java.util.Set;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
+import dev.skysurveyor.detection.PlayerChat;
 import dev.skysurveyor.detection.TextPatterns;
 
 // what the Game log keeps of a Developer log line (trust-design s1). game text only if one of our patterns reads it
 public final class SlimLog {
 	// the mod made these. a new line type goes here too or only the Developer log has it
 	private static final Set<String> OURS = Set.of("start", "stop", "settings", "patterns", "world_change", "mark", "error", "live", "live_entry",
-			"ability_widget", "gear_seen", "enter_click", "entry_failed");
+			"gear_seen", "enter_click", "entry_failed");
 	// player chat, badges + the name mask: names, not game text
-	private static final List<String> NAMES = List.of("chat.private", "badge.", "recorder.");
+	private static final List<String> NAMES = List.of("chat.", "badge.", "recorder.");
 	// menu, item + stand names, not in this log. they fit any line w/ "V", "30s" or "[Lvl 1]" in it
 	private static final Set<String> TOO_LOOSE = Set.of("effect.screen_name", "gear.pet_name", "deployable.stand");
 	// display choice, tab lines w/ a countdown keep coming
@@ -28,6 +29,7 @@ public final class SlimLog {
 	// most tab lines stay the same for minutes
 	private final Map<String, Boolean> seen = new HashMap<>();
 	private final Map<String, List<String>> last = new HashMap<>();
+	private boolean barKept;
 
 	public SlimLog(TextPatterns patterns) {
 		this.patterns = patterns;
@@ -37,6 +39,7 @@ public final class SlimLog {
 	public void reset() {
 		seen.clear();
 		last.clear();
+		barKept = false;
 	}
 
 	// changes the line it gets. null = not in the game log
@@ -44,12 +47,25 @@ public final class SlimLog {
 		String type = line.get("type").getAsString();
 		if (OURS.contains(type)) {
 			// same as the recorders own snapshots
-			if (type.equals("world_change")) last.clear();
+			if (type.equals("world_change")) {
+				last.clear();
+				barKept = false;
+			}
 			if (type.equals("patterns")) seen.clear();
+			if (type.equals("start") && line.has("pet")) checkPet(line.getAsJsonObject("pet"));
 			return line;
 		}
 		return switch (type) {
-			case "chat", "actionbar", "title", "subtitle" -> reads(line.get("legacy").getAsString()) ? line : null;
+			case "chat" -> {
+				String legacy = line.get("legacy").getAsString();
+				yield !PlayerChat.anyone(patterns, TextPatterns.clean(legacy)) && reads(legacy) ? line : null;
+			}
+			case "title", "subtitle" -> reads(line.get("legacy").getAsString()) ? line : null;
+			case "actionbar" -> bar(line);
+			case "ability_widget" -> {
+				if (!matches(line.get("line").getAsString(), "tab.ability", "tab.ability_none")) line.addProperty("line", "");
+				yield line;
+			}
 			case "block_hit", "block_break" -> {
 				for (String axis : List.of("x", "y", "z")) line.remove(axis);
 				yield line;
@@ -77,6 +93,27 @@ public final class SlimLog {
 			}
 			default -> null;
 		};
+	}
+
+	private JsonObject bar(JsonObject line) {
+		boolean before = barKept;
+		barKept = reads(line.get("legacy").getAsString());
+		if (barKept) return line;
+		if (!before) return null;
+		// replay skips repeated bars
+		line.addProperty("text", "");
+		line.addProperty("legacy", "");
+		line.remove("hover");
+		return line;
+	}
+
+	private void checkPet(JsonObject pet) {
+		if (pet.has("line") && !matches(pet.get("line").getAsString(), "pet.tab", "pet.tab_none")) pet.remove("line");
+	}
+
+	private boolean matches(String legacy, String... keys) {
+		String text = TextPatterns.clean(legacy);
+		return Arrays.stream(keys).anyMatch(key -> patterns.matches(key, text));
 	}
 
 	private String keptText(JsonObject line, String key) {

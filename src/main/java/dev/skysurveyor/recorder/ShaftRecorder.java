@@ -49,6 +49,7 @@ import dev.skysurveyor.debug.ChatWatch;
 import dev.skysurveyor.debug.ShaftChecks;
 import dev.skysurveyor.detection.EventText;
 import dev.skysurveyor.detection.Pet;
+import dev.skysurveyor.detection.PlayerChat;
 import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.ShaftEvent.ShaftLeft;
 import dev.skysurveyor.detection.TextPatterns;
@@ -398,7 +399,7 @@ public final class ShaftRecorder {
 	public void onGameMessage(Component message, boolean overlay) {
 		if (writer == null) return;
 		String plain = message.getString();
-		if (!overlay && PATTERNS.matches("chat.private", TextPatterns.clean(plain))) return;
+		if (!overlay && PlayerChat.tagged(PATTERNS, TextPatterns.clean(plain))) return;
 		JsonObject event = event(overlay ? "actionbar" : "chat");
 		event.addProperty("text", plain);
 		event.addProperty("legacy", TextUtil.toLegacy(message));

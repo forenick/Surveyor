@@ -24,6 +24,14 @@ class ChatWatchTest {
 		assertNull(watch.unmatched("   "));
 	}
 
+	@Test
+	void playersNeverBecomeAMark() {
+		assertNull(watch.unmatched("§b[MVP§c+§b] Steve_42§f: meet by the shaft at 12 23 34"));
+		assertNull(watch.unmatched("§7Steve_42§7: any corpse left?"));
+		assertNull(watch.unmatched("§b[MVP] Steve_42 §7♲§f: cold here"));
+		assertEquals("[NPC] Gwendolyn: The mineshaft is cold!", watch.unmatched("§e[NPC] §bGwendolyn§f: The mineshaft is cold!"));
+	}
+
 	// made up, screen + lore patterns would match them
 	@Test
 	void screenAndLorePatternsDontCount() {
