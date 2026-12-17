@@ -1,6 +1,7 @@
 package dev.skysurveyor.calc;
 
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 
 import dev.skysurveyor.settings.CalculatorSettings.AverageSpawn;
@@ -79,9 +80,13 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 	public sealed interface Detail permits Mixed, Open, Cold, OtherSpawn {
 	}
 
-	public record Mixed(double start, int full) implements Detail {
+	public record Mixed(double start, int counts, int full) implements Detail {
+		double value(double own, int n) {
+			return (n * own + counts * start) / (n + counts);
+		}
+
 		public double value(Num num) {
-			return Learner.mix(num.tracked(), num.basis(), full, start);
+			return value(num.tracked(), num.basis());
 		}
 	}
 
@@ -122,7 +127,32 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 		}
 	}
 
-	public record StateNum(Num num, Fiesta.State from, boolean pool) {
+	public record FiestaDrops(double rest, double perBlock, double blocksPerMinute, int shafts) {
+		public double total() {
+			return rest + perBlock * blocksPerMinute;
+		}
+	}
+
+	public record StateNum(Num num, List<Fiesta.State> from, boolean pool, FiestaDrops drops) {
+		public StateNum(Num num, List<Fiesta.State> from, boolean pool) {
+			this(num, from, pool, null);
+		}
+
+		public StateNum(Num num) {
+			this(num, List.of(), false);
+		}
+
+		StateNum withNum(Num value) {
+			return new StateNum(value, from, pool, drops);
+		}
+
+		StateNum withDrops(FiestaDrops value) {
+			return new StateNum(num, from, pool, value);
+		}
+
+		public String fromText() {
+			return String.join(" and ", from.stream().map(Fiesta.State::displayName).toList());
+		}
 	}
 
 	public record PerState(Fiesta.State now, Map<NumberId, Map<Fiesta.State, StateNum>> states, MissedFlasks flasks) {
@@ -136,9 +166,14 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 			return states.get(id);
 		}
 
+		public FiestaDrops drops(NumberId id) {
+			Map<Fiesta.State, StateNum> byState = states.get(id);
+			return now == null || byState == null || byState.get(now) == null ? null : byState.get(now).drops();
+		}
+
 		boolean scaled(NumberId id) {
 			Map<Fiesta.State, StateNum> byState = states.get(id);
-			return now != null && byState != null && byState.get(now) != null && byState.get(now).from() != null;
+			return now != null && byState != null && byState.get(now) != null && !byState.get(now).from().isEmpty();
 		}
 	}
 

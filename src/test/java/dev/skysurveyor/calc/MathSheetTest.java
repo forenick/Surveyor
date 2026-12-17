@@ -103,8 +103,8 @@ class MathSheetTest {
 		Map<NumberId, Num> nums = new EnumMap<>(plain.numbers());
 		nums.put(NumberId.GEMS_PER_BLOCK, new Num(cole, Source.CALCULATED, null, 7, "shafts"));
 		Map<Fiesta.State, YourNumbers.StateNum> states = new EnumMap<>(Fiesta.State.class);
-		states.put(Fiesta.State.NONE, new YourNumbers.StateNum(new Num(donor, Source.TRACKED, donor, 7, "shafts"), null, false));
-		states.put(Fiesta.State.COLE, new YourNumbers.StateNum(nums.get(NumberId.GEMS_PER_BLOCK), Fiesta.State.NONE, false));
+		states.put(Fiesta.State.NONE, new YourNumbers.StateNum(new Num(donor, Source.TRACKED, donor, 7, "shafts")));
+		states.put(Fiesta.State.COLE, new YourNumbers.StateNum(nums.get(NumberId.GEMS_PER_BLOCK), List.of(Fiesta.State.NONE), false));
 		YourNumbers n = new YourNumbers(nums, plain.spawnGem(), new YourNumbers.PerState(Fiesta.State.COLE, Map.of(NumberId.GEMS_PER_BLOCK, states)),
 				plain.layouts(), plain.speed());
 		ShaftModel.Guide g = guide(n);
@@ -120,19 +120,61 @@ class MathSheetTest {
 	void aMixedStateShowsItsSum() {
 		YourNumbers plain = seeded();
 		Map<NumberId, Num> nums = new EnumMap<>(plain.numbers());
-		nums.put(NumberId.GEMS_PER_BLOCK, new Num(140, Source.TRACKED, 200.0, 1, "shafts", new YourNumbers.Mixed(125, 5), null));
-		nums.put(NumberId.COINS_PER_SPAWN, new Num(1_250_000, Source.CALCULATED, 2_000_000.0, 5, "spawns", new YourNumbers.Mixed(1_000_000, 20), null));
+		nums.put(NumberId.GEMS_PER_BLOCK, new Num(140, Source.TRACKED, 200.0, 1, "shafts", new YourNumbers.Mixed(125, 4, 5), null));
+		nums.put(NumberId.COINS_PER_SPAWN, new Num(1_500_000, Source.TRACKED, 2_000_000.0, 5, "spawns", new YourNumbers.Mixed(1_000_000, 5, 10), null));
 		Map<NumberId, Map<Fiesta.State, YourNumbers.StateNum>> states = new EnumMap<>(NumberId.class);
 		for (NumberId id : List.of(NumberId.GEMS_PER_BLOCK, NumberId.COINS_PER_SPAWN)) {
-			states.put(id, Map.of(Fiesta.State.COLE, new YourNumbers.StateNum(nums.get(id), Fiesta.State.NONE, false)));
+			states.put(id, Map.of(Fiesta.State.COLE, new YourNumbers.StateNum(nums.get(id), List.of(Fiesta.State.NONE), false)));
 		}
 		YourNumbers n = new YourNumbers(nums, plain.spawnGem(), new YourNumbers.PerState(Fiesta.State.COLE, states), plain.layouts(), plain.speed());
 		MathSheet.Sheet sheet = MathSheet.build(guide(n), n, DATA, NAMES, new MathSheet.Pick("JASP", 0, 2), PRICES);
 		for (NumberId id : List.of(NumberId.GEMS_PER_BLOCK, NumberId.COINS_PER_SPAWN)) {
 			Sum sum = last(sheet, "yours", id.displayName());
 			assertEquals(n.get(id), sum.check().applyAsDouble(sum.inputs()), 1e-6, id.name());
-			assertTrue(sum.formula().contains("scaled from another state"), id.name());
+			assertTrue(sum.formula().contains("scaled from your other states"), id.name());
 		}
+	}
+
+	@Test
+	void fiestaDropsAddUpInOtherDrops() {
+		YourNumbers plain = seeded();
+		YourNumbers.FiestaDrops drops = new YourNumbers.FiestaDrops(100_000, 2_000, 90, 7);
+		for (YourNumbers.Mixed mix : new YourNumbers.Mixed[] {null, new YourNumbers.Mixed(400_000, 2, 5)}) {
+			int own = mix == null ? 5 : 1;
+			double value = mix == null ? 280_000 : 360_000;
+			Map<NumberId, Num> nums = new EnumMap<>(plain.numbers());
+			nums.put(NumberId.OTHER, new Num(value, Source.TRACKED, 280_000.0, own, "shafts", mix, null));
+			Map<Fiesta.State, YourNumbers.StateNum> states = Map.of(Fiesta.State.FLASK,
+					new YourNumbers.StateNum(nums.get(NumberId.OTHER), mix == null ? List.of() : List.of(Fiesta.State.NONE), false, drops));
+			YourNumbers n = new YourNumbers(nums, plain.spawnGem(), new YourNumbers.PerState(Fiesta.State.FLASK, Map.of(NumberId.OTHER, states)), plain.layouts(), plain.speed());
+			MathSheet.Sheet sheet = MathSheet.build(guide(n), n, DATA, NAMES, new MathSheet.Pick("JASP", 0, 2), PRICES);
+			Sum yours = last(sheet, "yours", mix == null ? NumberId.OTHER.displayName() : "Other drops, yours");
+			assertEquals(280_000, yours.value(), 1e-9);
+			assertEquals(280_000, yours.check().applyAsDouble(yours.inputs()), 1e-9);
+			assertTrue(yours.formula().endsWith("average over 7 shafts"));
+			Sum shown = last(sheet, "yours", NumberId.OTHER.displayName());
+			assertEquals(value, shown.value(), 1e-9);
+			assertEquals(value, shown.check().applyAsDouble(shown.inputs()), 1e-6);
+		}
+	}
+
+	@Test
+	void gemsScaledFromTwoStatesAddUp() {
+		YourNumbers plain = seeded();
+		Map<NumberId, Num> nums = new EnumMap<>(plain.numbers());
+		double value = (3 * 100 * 1.5 + 2 * 150 * 1.2) / 5;
+		nums.put(NumberId.GEMS_PER_BLOCK, new Num(value, Source.CALCULATED, null, 5, "shafts"));
+		Map<Fiesta.State, YourNumbers.StateNum> states = Map.of(Fiesta.State.FLASK,
+				new YourNumbers.StateNum(nums.get(NumberId.GEMS_PER_BLOCK), List.of(Fiesta.State.NONE, Fiesta.State.COLE), false),
+				Fiesta.State.NONE, new YourNumbers.StateNum(new Num(108, Source.TRACKED, 100.0, 3, "shafts", new YourNumbers.Mixed(120, 2, 5), null), List.of(Fiesta.State.COLE), false),
+				Fiesta.State.COLE, new YourNumbers.StateNum(new Num(135, Source.TRACKED, 150.0, 2, "shafts", new YourNumbers.Mixed(125, 3, 5), null), List.of(Fiesta.State.NONE), false));
+		YourNumbers n = new YourNumbers(nums, plain.spawnGem(), new YourNumbers.PerState(Fiesta.State.FLASK, Map.of(NumberId.GEMS_PER_BLOCK, states)), plain.layouts(), plain.speed());
+		MathSheet.Sheet sheet = MathSheet.build(guide(n), n, DATA, NAMES, new MathSheet.Pick("JASP", 0, 2), PRICES);
+		Sum gems = (Sum) sheet.sections().stream().filter(s -> s.id().equals("coins")).findFirst().orElseThrow().lines().stream()
+				.filter(l -> l instanceof Sum s && s.name().text().equals("Gems per block")).findFirst().orElseThrow();
+		assertEquals(value, gems.value(), 1e-9);
+		assertEquals(value, gems.check().applyAsDouble(gems.inputs()), 1e-9);
+		assertTrue(sheet.plain().contains("(3 × 100 × 1.5 + 2 × 150 × 1.2) ÷ 5"));
 	}
 
 	@Test

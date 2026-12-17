@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.114
+- Gems per block, Other drops and Coins per spawn in a new Fiesta state come from all your other states, the ones with more shafts or spawns count for more.
+- Coins per spawn in a Fiesta state is all yours from 10 spawns, was 20.
+- Glossy Gemstones and Refined Minerals in Other drops count as your average over every shaft in that Fiesta state, so one lucky shaft no longer moves the whole table.
+
 ### 0.30.0-alpha.113
 - Layouts you haven't mined follow your own shafts from the first one again.
 

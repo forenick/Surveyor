@@ -1413,7 +1413,7 @@ final class GuidePanel {
 				case SET -> "set by you";
 				case TRACKED -> "tracked " + basis(num, stateNum.pool() || num.older());
 				case START -> "starting value";
-				case CALCULATED -> "scaled from " + stateNum.from().displayName();
+				case CALCULATED -> "scaled from " + stateNum.fromText();
 			};
 			lines.add(colour + state.displayName() + " " + colour + id.format(num.value()) + " §8" + how);
 		}
@@ -1445,10 +1445,13 @@ final class GuidePanel {
 			YourNumbers.Mixed mix = num.mixed();
 			if (mix != null && num.source() != Source.SET) {
 				lines.add("§8Yours " + id.format(num.tracked()) + " " + basis(num, num.older()) + ",");
-				lines.add("§8" + id.format(mix.start()) + " scaled from " + fiesta.of(id).get(fiesta.now()).from().displayName() + " fills the rest until " + mix.full());
+				lines.add("§8" + id.format(mix.start()) + " scaled from " + fiesta.of(id).get(fiesta.now()).fromText() + (num.basis() + mix.counts() == mix.full()
+						? " fills the rest until " : " counts as " + mix.counts() + " more until ") + mix.full());
 			} else if (num.source() == Source.CALCULATED && num.rejected() == null) {
 				lines.add("§8" + ownOnce(id, fiesta.now()));
 			}
+			YourNumbers.FiestaDrops drops = fiesta.drops(id);
+			if (drops != null) lines.add("§8Fiesta drops: your average over " + drops.shafts() + (drops.shafts() == 1 ? " shaft" : " shafts"));
 			leftOut(lines, num, id);
 			if (num.source() == Source.SET) {
 				if (num.tracked() != null) lines.add(sourced(Source.TRACKED, id.format(mix != null ? mix.value(num) : num.tracked()) + " §8" + basis(num, num.older())));

@@ -275,8 +275,8 @@ class LearnerTest {
 		assertEquals(1, gems.basis());
 		assertEquals("Tracked 83 from 3 shafts, left out", gems.rejected().text(NumberId.GEMS_PER_BLOCK));
 		Map<State, StateNum> states = numbers.fiesta().of(NumberId.GEMS_PER_BLOCK);
-		assertEquals(State.NONE, states.get(State.COLE).from());
-		assertEquals(State.NONE, states.get(State.FLASK).from());
+		assertEquals(List.of(State.NONE), states.get(State.COLE).from());
+		assertEquals(List.of(State.NONE), states.get(State.FLASK).from());
 		assertNull(states.get(State.FLASK).num().rejected());
 		assertEquals(learn(List.of(new SessionSummary(1, List.of(none))), Map.of(), State.NONE).num(NumberId.GEMS_PER_BLOCK), states.get(State.NONE).num());
 
@@ -567,7 +567,7 @@ class LearnerTest {
 		YourNumbers.Num gpb = numbers.num(NumberId.GEMS_PER_BLOCK);
 		for (boolean pool : new boolean[] {true, false}) {
 			YourNumbers cole = new YourNumbers(numbers.numbers(), numbers.spawnGem(),
-					new YourNumbers.PerState(State.COLE, Map.of(NumberId.GEMS_PER_BLOCK, Map.of(State.COLE, new StateNum(gpb, null, pool)))),
+					new YourNumbers.PerState(State.COLE, Map.of(NumberId.GEMS_PER_BLOCK, Map.of(State.COLE, new StateNum(gpb, List.of(), pool)))),
 					numbers.layouts(), numbers.speed());
 			assertEquals(pool ? 3 : 0, PastShafts.check(entries, made, guide, cole, DATA).lines().size(), "pool " + pool);
 		}
@@ -599,9 +599,9 @@ class LearnerTest {
 		assertEquals(2, gems.get(State.NONE).num().basis());
 		assertEquals(125, gems.get(State.COLE).num().value(), 1e-6);
 		assertEquals(Source.CALCULATED, gems.get(State.COLE).num().source());
-		assertEquals(State.NONE, gems.get(State.COLE).from());
+		assertEquals(List.of(State.NONE, State.FLASK), gems.get(State.COLE).from());
 		double fromNone = 760_000 + 1_100 * 0.0018 * 2 * 1_000_000;
-		assertEquals((760_000 + 4_000_000 + 4 * fromNone) / 5 / (760 / 60.0), numbers.get(NumberId.OTHER), 1e-6);
+		assertEquals((760_000 + 4_000_000 + 2 * fromNone) / 3 / (760 / 60.0), numbers.get(NumberId.OTHER), 1e-6);
 		Map<State, StateNum> other = numbers.fiesta().of(NumberId.OTHER);
 		assertEquals(760_000 / (760 / 60.0), other.get(State.NONE).num().value(), 1e-6);
 		assertEquals((760_000 + 1_100 * 0.0018 * 1_000_000) / (760 / 60.0), other.get(State.COLE).num().value(), 1e-6);
@@ -664,7 +664,7 @@ class LearnerTest {
 		own.add(fiesta(2_000_000, 1_650_000, true, SHAFT, 4));
 		YourNumbers flask = learn(List.of(new SessionSummary(1, own)), perks, State.FLASK);
 		double fromNone = 760_000 + 1_100 * 0.0018 * 2.3 * 1_000_000;
-		assertEquals((760_000 + 4_000_000 + 4 * fromNone) / 5 / (760 / 60.0), flask.get(NumberId.OTHER), 1e-6);
+		assertEquals((760_000 + 4_000_000 + 2 * fromNone) / 3 / (760 / 60.0), flask.get(NumberId.OTHER), 1e-6);
 		assertEquals(Source.SET, flask.num(NumberId.REFINED_MIND).source());
 		assertEquals(10, flask.get(NumberId.GLOSSY_FORTUNE));
 		assertEquals(0, learn(List.of(), Map.of(), State.COLE).get(NumberId.REFINED_MIND));
@@ -727,12 +727,12 @@ class LearnerTest {
 		YourNumbers numbers = learn(sessions, Map.of(), State.COLE);
 		assertEquals(Source.TRACKED, numbers.num(NumberId.COINS_PER_SPAWN).source());
 		assertEquals(200_000, numbers.num(NumberId.COINS_PER_SPAWN).tracked(), 1e-6);
-		assertEquals((5 * 200_000 + 15 * 500_000.0 / 6 * 1.25) / 20, numbers.get(NumberId.COINS_PER_SPAWN), 1e-6);
+		assertEquals((5 * 200_000 + 5 * 500_000.0 / 6 * 1.25) / 10, numbers.get(NumberId.COINS_PER_SPAWN), 1e-6);
 		assertEquals(5, numbers.num(NumberId.COINS_PER_SPAWN).basis());
 		Map<State, StateNum> coins = numbers.fiesta().of(NumberId.COINS_PER_SPAWN);
-		assertEquals((5 * 500_000.0 / 6 + 15 * 200_000 / 1.25) / 20, coins.get(State.NONE).num().value(), 1e-6);
-		assertEquals(240_000, coins.get(State.FLASK).num().value(), 1e-6);
-		assertEquals(State.COLE, coins.get(State.FLASK).from());
+		assertEquals((5 * 500_000.0 / 6 + 5 * 200_000 / 1.25) / 10, coins.get(State.NONE).num().value(), 1e-6);
+		assertEquals((240_000 + 500_000 / 6.0 * 1.5) / 2, coins.get(State.FLASK).num().value(), 1e-6);
+		assertEquals(List.of(State.NONE, State.COLE), coins.get(State.FLASK).from());
 		YourNumbers typed = learn(List.of(), Map.of("coins_per_spawn", 50_000.0, "coins_per_spawn_cole", 200_000.0), State.FLASK);
 		assertEquals(240_000, typed.get(NumberId.COINS_PER_SPAWN), 1e-6);
 		assertEquals(1_500_000.0 / 11, learn(sessions, Map.of(), null).get(NumberId.COINS_PER_SPAWN), 1e-6);

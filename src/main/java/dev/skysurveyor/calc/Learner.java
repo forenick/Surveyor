@@ -17,6 +17,7 @@ import java.util.function.ToDoubleFunction;
 
 import dev.skysurveyor.calc.Fiesta.State;
 import dev.skysurveyor.calc.YourNumbers.Cold;
+import dev.skysurveyor.calc.YourNumbers.FiestaDrops;
 import dev.skysurveyor.calc.YourNumbers.Mixed;
 import dev.skysurveyor.calc.YourNumbers.Num;
 import dev.skysurveyor.calc.YourNumbers.Open;
@@ -56,10 +57,11 @@ public final class Learner {
 	private static final int FULL_LAPIS = 200;
 	private static final int FULL_GAPS = 10;
 	private static final int FULL_STATE_SHAFTS = 5;
-	private static final int FULL_STATE_SPAWNS = 20;
+	private static final int FULL_STATE_SPAWNS = 10;
 	static final int MIN_SESSION_SPAWNS = 5;
 	static final long SKIPPED_MILLIS = 120_000;
 	static final long MAX_CYCLE_MILLIS = 600_000;
+	private static final Set<Part> OTHER_PARTS = EnumSet.of(Part.OTHER, Part.GLOSSY, Part.SCRAP, Part.FOSSIL);
 
 	private Learner() {
 	}
@@ -166,7 +168,7 @@ public final class Learner {
 		if (n <= 0) return null;
 		int full = full(id);
 		double value = mix(own, n, full, start);
-		if (n < full) mixes.put(id, new Mixed(start, full));
+		if (n < full) mixes.put(id, new Mixed(start, full - n, full));
 		return new Tracked(value, n, unit, own);
 	}
 
@@ -285,11 +287,14 @@ public final class Learner {
 		Map<State, Tracked> gems = new EnumMap<>(State.class);
 		Map<State, Tracked> other = new EnumMap<>(State.class);
 		Map<State, Tracked> coins = new EnumMap<>(State.class);
+		Map<State, OtherDrops> drops = new EnumMap<>(State.class);
 		for (State state : State.values()) {
 			Predicate<JournalEntry> here = entry -> entry.fiesta() != null && flasks.stateOf(entry) == state;
 			shafts.put(state, mined.only(here));
 			put(gems, state, roughPerBlock(shafts.get(state)));
-			put(other, state, otherPerMinute(shafts.get(state), in.values()));
+			OtherDrops found = state == State.NONE ? null : fiestaOther(shafts.get(state), in.values());
+			if (found != null) drops.put(state, found);
+			put(other, state, state == State.NONE ? otherPerMinute(shafts.get(state), in.values()) : found == null ? null : found.tracked());
 			put(coins, state, anyCoinsPerSpawn(in, here, in.outside()));
 		}
 		MinedShafts pool = mined.only(entry -> entry.fiesta() == null);
@@ -304,12 +309,16 @@ public final class Learner {
 					Tracked scaled = otherScaled(shafts.get(from), in.values(), to, in.glossy(), perks, data);
 					return scaled == null ? Double.NaN : scaled.value();
 				}));
+		drops.forEach((state, found) -> {
+			StateNum num = out.get(NumberId.OTHER).get(state);
+			if (num.num().source() == Source.TRACKED && !num.pool()) out.get(NumberId.OTHER).put(state, num.withDrops(found.drops()));
+		});
 		out.put(NumberId.COINS_PER_SPAWN, resolveStates(NumberId.COINS_PER_SPAWN, MIN_SPAWNS, coins, coinsPerSpawn(in, entry -> entry.fiesta() == null),
 				in.typed(), state -> data.start(NumberId.COINS_PER_SPAWN.key()) * FiestaScale.fortune(state, data), (from, to, value, typed) -> {
 					if (typed) return FiestaScale.byFortune(value, from, to, data);
 					Predicate<JournalEntry> spawns = entry -> entry.fiesta() != null && flasks.stateOf(entry) == from;
-					double glossy = coinsPerSpawn(in, spawns, only(ShaftValue.GLOSSY, in.outside())).value();
-					double mineral = coinsPerSpawn(in, spawns, only(FiestaScale.MINERAL, in.outside())).value();
+					double glossy = anyCoinsPerSpawn(in, spawns, only(ShaftValue.GLOSSY, in.outside())).value();
+					double mineral = anyCoinsPerSpawn(in, spawns, only(FiestaScale.MINERAL, in.outside())).value();
 					return FiestaScale.coinsPerSpawn(value, glossy, mineral, from, to, perks, data);
 				}));
 		return out;
@@ -336,80 +345,85 @@ public final class Learner {
 		double to(State from, State to, double value, boolean typed);
 	}
 
+	private record Donor(double value, int count, String unit, List<State> from, boolean typed) {
+		Num num() {
+			return new Num(value, Source.CALCULATED, null, count, unit);
+		}
+
+		Mixed beside(int own, int full) {
+			return new Mixed(value, typed ? full - own : Math.min(count, full - own), full);
+		}
+	}
+
 	private static Map<State, StateNum> resolveStates(NumberId id, int min, Map<State, Tracked> tracked, Tracked trackedPool, Map<String, Double> typed,
 			ToDoubleFunction<State> start, Scale scale) {
 		Map<State, Tracked> own = new EnumMap<>(State.class);
 		tracked.forEach((state, value) -> {
-			if (value.covered() >= min && usable(id, value) != null) own.put(state, value);
+			if (usable(id, value) != null) own.put(state, value);
 		});
 		Tracked pool = usable(id, finite(trackedPool));
 		Map<State, StateNum> out = new EnumMap<>(State.class);
 		for (State state : State.values()) {
-			Tracked mine = own.get(state);
-			Tracked few = usable(id, tracked.get(state));
-			StateNum scaled = mine != null && mine.covered() >= full(id) ? null : scaled(id, state, own, typed, scale);
+			Tracked few = own.get(state);
+			Tracked mine = few != null && few.covered() >= min ? few : null;
+			Donor donor = mine != null && mine.covered() >= full(id) ? null : donor(id, state, mine != null ? 1 : min, own, typed, scale);
 			Double set = typed(typed, id, state);
 			if (set != null) {
 				Num num = num(set, Source.SET, mine);
-				out.put(state, new StateNum(mine == null || scaled == null ? num : mixed(id, mine, scaled, Source.SET).withValue(set), null, false));
+				out.put(state, new StateNum(mine == null || donor == null ? num : mixed(id, mine, donor, Source.SET).withValue(set)));
 			} else if (mine != null) {
-				out.put(state, scaled == null ? new StateNum(num(mine.value(), Source.TRACKED, mine), null, false)
-						: new StateNum(mixed(id, mine, scaled, Source.TRACKED), scaled.from(), false));
-			} else if (scaled != null) {
-				out.put(state, few == null ? scaled : new StateNum(mixed(id, few, scaled, Source.CALCULATED), scaled.from(), false));
+				out.put(state, donor == null ? new StateNum(num(mine.value(), Source.TRACKED, mine))
+						: new StateNum(mixed(id, mine, donor, Source.TRACKED), donor.from(), false));
+			} else if (donor != null) {
+				out.put(state, new StateNum(few == null ? donor.num() : mixed(id, few, donor, Source.CALCULATED), donor.from(), false));
 			} else if (pool != null) {
-				out.put(state, new StateNum(num(pool.value(), Source.TRACKED, pool), null, true));
+				out.put(state, new StateNum(num(pool.value(), Source.TRACKED, pool), List.of(), true));
 			} else {
-				out.put(state, new StateNum(new Num(start.applyAsDouble(state), Source.START, null, 0, null).withRejected(rejected(id, finite(trackedPool))), null, false));
+				out.put(state, new StateNum(new Num(start.applyAsDouble(state), Source.START, null, 0, null).withRejected(rejected(id, finite(trackedPool)))));
 			}
 		}
 		tracked.forEach((state, value) -> {
 			Rejected rejected = value.covered() < min ? null : rejected(id, value);
-			StateNum num = out.get(state);
-			if (rejected != null) out.put(state, new StateNum(num.num().withRejected(rejected), num.from(), num.pool()));
+			if (rejected != null) out.put(state, out.get(state).withNum(out.get(state).num().withRejected(rejected)));
 		});
 		return out;
 	}
 
-	private static Num mixed(NumberId id, Tracked own, StateNum scaled, Source source) {
-		Mixed mix = new Mixed(scaled.num().value(), full(id));
-		return new Num(mix(own.value(), own.covered(), mix.full(), mix.start()), source, own.own(), own.covered(), own.unit(), mix, null, own.older());
+	private static Num mixed(NumberId id, Tracked own, Donor donor, Source source) {
+		Mixed mix = donor.beside(own.covered(), full(id));
+		return new Num(mix.value(own.value(), own.covered()), source, own.own(), own.covered(), own.unit(), mix, null, own.older());
 	}
 
-	private static StateNum scaled(NumberId id, State state, Map<State, Tracked> own, Map<String, Double> typed, Scale scale) {
-		Set<State> others = EnumSet.complementOf(EnumSet.of(state));
-		while (true) {
-			State donor = donor(id, state, others, own, typed);
-			if (donor == null) return null;
-			Double set = typed(typed, id, donor);
-			Tracked from = own.get(donor);
-			double value = scale.to(donor, state, set != null ? set : from.value(), set != null);
-			if (set != null ? Valid.atLeastZero(value) : id.validTracked(value)) {
-				return new StateNum(new Num(value, Source.CALCULATED, null, set != null ? 0 : from.basis(), set != null ? null : from.unit()), donor, false);
-			}
-			others.remove(donor);
+	private static Donor donor(NumberId id, State state, int min, Map<State, Tracked> own, Map<String, Double> typed, Scale scale) {
+		Donor set = typedDonor(id, state, typed, scale);
+		if (set != null) return set;
+		double sum = 0;
+		int count = 0;
+		String unit = null;
+		List<State> from = new ArrayList<>();
+		for (State other : State.values()) {
+			Tracked theirs = own.get(other);
+			if (other == state || theirs == null || typed(typed, id, other) != null) continue;
+			double value = scale.to(other, state, theirs.value(), false);
+			if (!id.validTracked(value)) continue;
+			sum += value * theirs.covered();
+			count += theirs.covered();
+			unit = theirs.unit();
+			from.add(other);
 		}
+		return count < min ? null : new Donor(sum / count, count, unit, List.copyOf(from), false);
 	}
 
-	private static State donor(NumberId id, State state, Set<State> others, Map<State, Tracked> own, Map<String, Double> typed) {
-		State donor = null;
-		for (State other : others) {
-			if (typed(typed, id, other) != null && (donor == null || donor == State.NONE && fiestaFirst(id, state))) donor = other;
+	private static Donor typedDonor(NumberId id, State state, Map<String, Double> typed, Scale scale) {
+		Donor found = null;
+		for (State other : State.values()) {
+			Double set = other == state ? null : typed(typed, id, other);
+			if (set == null) continue;
+			double value = scale.to(other, state, set, true);
+			boolean better = found == null || id == NumberId.COINS_PER_SPAWN && state != State.NONE && found.from().contains(State.NONE);
+			if (better && Valid.atLeastZero(value)) found = new Donor(value, 0, null, List.of(other), true);
 		}
-		if (donor != null) return donor;
-		for (State other : others) {
-			if (own.get(other) != null && (donor == null || closer(id, state, other, donor, own))) donor = other;
-		}
-		return donor;
-	}
-
-	private static boolean closer(NumberId id, State state, State other, State donor, Map<State, Tracked> own) {
-		if (fiestaFirst(id, state) && (donor == State.NONE || other == State.NONE)) return donor == State.NONE;
-		return own.get(other).basis() > own.get(donor).basis();
-	}
-
-	private static boolean fiestaFirst(NumberId id, State state) {
-		return id == NumberId.COINS_PER_SPAWN && state != State.NONE;
+		return found;
 	}
 
 	private static Double typed(Map<String, Double> typed, NumberId id, State state) {
@@ -620,8 +634,7 @@ public final class Learner {
 	private static Double roughPerBlock(JournalEntry entry) {
 		if (!Valid.gems(entry) || !Valid.blocks(entry.mining())) return null;
 		double perTier = GemYield.RECIPE;
-		int blocks = entry.mining().blocks() + entry.mining().spread();
-		return entry.gems().fineEquivalent() * perTier * perTier / (blocks * (1 + (perTier - 1) * entry.flawedShare()));
+		return entry.gems().fineEquivalent() * perTier * perTier / (blocks(entry) * (1 + (perTier - 1) * entry.flawedShare()));
 	}
 
 	static List<JournalEntry> allGems(List<JournalEntry> mined) {
@@ -633,8 +646,43 @@ public final class Learner {
 	private static Tracked otherPerMinute(MinedShafts mined, Function<JournalEntry, ShaftValue> values) {
 		return middle(mined, entry -> {
 			ShaftValue value = values.apply(entry);
-			return value == null ? null : perMinute(entry, value.total(Part.OTHER) + value.total(Part.GLOSSY) + value.total(Part.SCRAP) + value.total(Part.FOSSIL));
+			return value == null ? null : perMinute(entry, OTHER_PARTS.stream().mapToDouble(value::total).sum());
 		});
+	}
+
+	private record OtherDrops(Tracked tracked, FiestaDrops drops) {
+	}
+
+	private static OtherDrops fiestaOther(MinedShafts mined, Function<JournalEntry, ShaftValue> values) {
+		Function<JournalEntry, Double> rest = entry -> {
+			ShaftValue value = values.apply(entry);
+			if (value == null || !Valid.blocks(entry.mining()) || !Valid.atLeastZero(otherCoins(value, true))) return null;
+			return perMinute(entry, otherCoins(value, false));
+		};
+		Tracked middle = middle(mined, rest);
+		if (middle == null) return null;
+		double coins = 0;
+		double blocks = 0;
+		int shafts = 0;
+		for (JournalEntry entry : mined.ever()) {
+			if (!teaches(rest.apply(entry))) continue;
+			coins += otherCoins(values.apply(entry), true);
+			blocks += blocks(entry);
+			shafts++;
+		}
+		double pace = middle(mined, entry -> teaches(rest.apply(entry)) ? perMinute(entry, blocks(entry)) : null).value();
+		FiestaDrops drops = new FiestaDrops(middle.value(), coins / blocks, pace, shafts);
+		double value = drops.total();
+		return new OtherDrops(new Tracked(value, middle.basis(), middle.unit(), value).withOlder(middle.older()), drops);
+	}
+
+	private static double otherCoins(ShaftValue value, boolean fiesta) {
+		return value.lines().stream().filter(l -> l.coins() != null && OTHER_PARTS.contains(l.part()))
+				.filter(l -> (l.part() == Part.GLOSSY || l.item().equals(FiestaScale.MINERAL)) == fiesta).mapToDouble(ShaftValue.Line::coins).sum();
+	}
+
+	private static int blocks(JournalEntry entry) {
+		return entry.mining().blocks() + entry.mining().spread();
 	}
 
 	private static Tracked otherScaled(MinedShafts donor, Function<JournalEntry, ShaftValue> values, State to, Double glossy,
@@ -646,7 +694,7 @@ public final class Learner {
 			double coins = value.total(Part.OTHER) + value.total(Part.SCRAP) + value.total(Part.FOSSIL);
 			GameData.Gem gem = data.gem(entry.shaftType());
 			if (gem != null && glossy != null) {
-				coins += (entry.mining().blocks() + entry.mining().spread()) * FiestaScale.glossyPerBlock(gem, to, perks, data) * glossy;
+				coins += blocks(entry) * FiestaScale.glossyPerBlock(gem, to, perks, data) * glossy;
 			}
 			return perMinute(entry, coins);
 		});

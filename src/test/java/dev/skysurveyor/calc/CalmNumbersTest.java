@@ -43,7 +43,9 @@ class CalmNumbersTest {
 	}
 
 	private static ShaftValue value(JournalEntry entry) {
-		return new ShaftValue(List.of(new Line(Part.SCRAP, "Suspicious Scrap", 1, entry.otherDrops().getOrDefault("Suspicious Scrap", 0L) * 1.0)), List.of());
+		return new ShaftValue(List.of(new Line(Part.SCRAP, "Suspicious Scrap", 1, entry.otherDrops().getOrDefault("Suspicious Scrap", 0L) * 1.0),
+				new Line(Part.GLOSSY, ShaftValue.GLOSSY, 1, entry.otherDrops().getOrDefault(ShaftValue.GLOSSY, 0L) * 1_000_000.0),
+				new Line(Part.OTHER, FiestaScale.MINERAL, 1, entry.otherDrops().getOrDefault(FiestaScale.MINERAL, 0L) * 100_000.0)), List.of());
 	}
 
 	private static MiningStats mining(int blocks, long setup, Double boostTicks) {
@@ -86,7 +88,7 @@ class CalmNumbersTest {
 		assertEquals(140, cole.get(NumberId.GEMS_PER_BLOCK), 1e-9);
 		assertEquals(900_000 / MINUTES, cole.get(NumberId.OTHER), 1e-6);
 		assertEquals(Source.TRACKED, cole.num(NumberId.GEMS_PER_BLOCK).source());
-		assertNull(cole.fiesta().of(NumberId.GEMS_PER_BLOCK).get(State.COLE).from());
+		assertEquals(List.of(), cole.fiesta().of(NumberId.GEMS_PER_BLOCK).get(State.COLE).from());
 	}
 
 	@Test
@@ -151,8 +153,8 @@ class CalmNumbersTest {
 			assertEquals((own * 200 + (5 - own) * 125) / 5.0, gems.value(), 1e-9, "shafts " + n);
 			assertEquals(Source.TRACKED, gems.source());
 			assertEquals(200, gems.tracked(), 1e-9);
-			assertEquals(n < 5 ? new YourNumbers.Mixed(125, 5) : null, gems.mixed());
-			assertEquals(n < 5 ? State.NONE : null, numbers.fiesta().of(NumberId.GEMS_PER_BLOCK).get(State.COLE).from());
+			assertEquals(n < 5 ? new YourNumbers.Mixed(125, 5 - n, 5) : null, gems.mixed());
+			assertEquals(n < 5 ? List.of(State.NONE) : List.of(), numbers.fiesta().of(NumberId.GEMS_PER_BLOCK).get(State.COLE).from());
 			double scaled = (600_000 + 1_100 * 0.0018 * 1_000_000) / MINUTES;
 			assertEquals((own * 600_000 / MINUTES + (5 - own) * scaled) / 5, numbers.get(NumberId.OTHER), 1e-6, "shafts " + n);
 			assertTrue(numbers.ownPace());
@@ -225,12 +227,12 @@ class CalmNumbersTest {
 			all.addAll(skips(21, n, true));
 			StateNum cole = coins(all, State.COLE);
 			double now = cole.num().value();
-			assertEquals(n > 20 ? 0 : 750_000 / 20.0, now - before, 1e-6, "spawns " + n);
+			assertEquals(n > 10 ? 0 : 750_000 / 10.0, now - before, 1e-6, "spawns " + n);
 			assertEquals(n < Learner.MIN_SPAWNS ? Source.CALCULATED : Source.TRACKED, cole.num().source(), "spawns " + n);
 			assertEquals(n, cole.num().basis());
 			assertEquals(2_000_000, cole.num().tracked(), 1e-6);
-			assertEquals(n < 20 ? State.NONE : null, cole.from());
-			assertEquals(n < 20, cole.num().mixed() != null);
+			assertEquals(n < 10 ? List.of(State.NONE) : List.of(), cole.from());
+			assertEquals(n < 10, cole.num().mixed() != null);
 			assertEquals(1_000_000, coins(all, State.NONE).num().value(), 1e-6);
 			before = now;
 		}
@@ -288,7 +290,166 @@ class CalmNumbersTest {
 		Map<State, StateNum> gems = newest(all, State.COLE).fiesta().of(NumberId.GEMS_PER_BLOCK);
 		assertEquals(100, gems.get(State.NONE).num().value(), 1e-9);
 		assertNotNull(gems.get(State.COLE).num().mixed());
-		assertEquals(150, gems.get(State.FLASK).num().value(), 1e-9);
+		assertEquals((5 * 150 + 200 * 1.2) / 6, gems.get(State.FLASK).num().value(), 1e-9);
 		assertNull(gems.get(State.FLASK).num().mixed());
+	}
+
+	private static List<JournalEntry> spawns(int from, int count, State state, long coins) {
+		return skips(from, count, state != State.NONE).stream().map(e -> EntryBuilder.from(e).fiesta(state != State.NONE, state == State.FLASK ? 10_000L : 0L)
+				.otherDrops(Map.of("coins", coins)).build()).toList();
+	}
+
+	private static StateNum flaskCoins(int none, int cole, int flask) {
+		List<JournalEntry> all = new ArrayList<>(spawns(1, none, State.NONE, 1_600_000));
+		all.addAll(spawns(1 + none, cole, State.COLE, 3_200_000));
+		all.addAll(spawns(1 + none + cole, flask, State.FLASK, 1_400_000));
+		List<MiningEntry> tunnel = all.stream().map(e -> new MiningEntry(1, 1, e.enteredAt() - 5_000, Map.of("Rough Jade Gemstone", e.otherDrops().get("coins")),
+				false, Map.of())).toList();
+		return Learner.learn(new Learner.Input(List.of(new SessionSummary(1, all, tunnel, List.of())), e -> null, e -> e.items().get("Rough Jade Gemstone") * 1.0,
+				Map.of(), 0, TextPatterns.defaults(), State.FLASK, null), DATA).fiesta().of(NumberId.COINS_PER_SPAWN).get(State.FLASK);
+	}
+
+	@Test
+	void aThinDonorMovesNothingAtItsFifthSpawn() {
+		double before = flaskCoins(11, 0, 0).num().value();
+		assertEquals(2_400_000, before, 1e-6);
+		double lastStep = Double.MAX_VALUE;
+		for (int cole = 1; cole <= 6; cole++) {
+			StateNum flask = flaskCoins(11, cole, 0);
+			assertEquals((11 * 2_400_000.0 + cole * 3_840_000.0) / (11 + cole), flask.num().value(), 1e-6, "Cole spawns " + cole);
+			assertEquals(11 + cole, flask.num().basis());
+			assertEquals(List.of(State.NONE, State.COLE), flask.from());
+			double step = flask.num().value() - before;
+			assertTrue(step > 0 && step < lastStep, "Cole spawns " + cole);
+			before = flask.num().value();
+			lastStep = step;
+		}
+	}
+
+	@Test
+	void ownSpawnsTakeOverFromThinDonorsByTen() {
+		double scaled = (11 * 2_400_000.0 + 5 * 3_840_000.0) / 16;
+		double before = flaskCoins(11, 5, 0).num().value();
+		assertEquals(scaled, before, 1e-6);
+		for (int own = 1; own <= 12; own++) {
+			StateNum flask = flaskCoins(11, 5, own);
+			double now = flask.num().value();
+			assertEquals(own > 10 ? 0 : (scaled - 1_400_000) / 10, before - now, 1e-6, "spawns " + own);
+			assertEquals(own < Learner.MIN_SPAWNS ? Source.CALCULATED : Source.TRACKED, flask.num().source(), "spawns " + own);
+			if (own >= 10) assertEquals(1_400_000, now, 1e-6);
+			before = now;
+		}
+	}
+
+	@Test
+	void fourSpawnsOfAnotherStateAreNotEnough() {
+		assertEquals(Source.START, flaskCoins(4, 0, 0).num().source());
+		assertEquals(Source.START, flaskCoins(4, 0, 4).num().source());
+		assertEquals(2_880_000, flaskCoins(4, 2, 0).num().value(), 1e-6);
+		Num own = flaskCoins(4, 0, 5).num();
+		assertEquals(Source.TRACKED, own.source());
+		assertEquals((5 * 1_400_000 + 4 * 2_400_000) / 9.0, own.value(), 1e-6);
+	}
+
+	@Test
+	void twoDonorsWeighByTheirShafts() {
+		List<JournalEntry> all = new ArrayList<>(shafts(0, 3, false, 100, 0));
+		all.addAll(shafts(3, 2, true, 150, 0));
+		StateNum flask = newest(all, State.FLASK).fiesta().of(NumberId.GEMS_PER_BLOCK).get(State.FLASK);
+		assertEquals((3 * 150 + 2 * 180) / 5.0, flask.num().value(), 1e-9);
+		assertEquals(5, flask.num().basis());
+		assertEquals(Source.CALCULATED, flask.num().source());
+		assertEquals("No Fiesta and Fiesta", flask.fromText());
+	}
+
+	@Test
+	void aDonorCountsOnlyForWhatItHas() {
+		for (int none = 1; none <= 6; none++) {
+			List<JournalEntry> all = new ArrayList<>(shafts(0, none, false, 100, 0));
+			all.addAll(shafts(none, 2, true, 200, 0));
+			Num cole = newest(all, State.COLE).num(NumberId.GEMS_PER_BLOCK);
+			int counts = Math.min(none, 3);
+			assertEquals(new YourNumbers.Mixed(125, counts, 5), cole.mixed());
+			assertEquals((2 * 200 + counts * 125) / (2.0 + counts), cole.value(), 1e-9, "shafts " + none);
+			assertEquals(cole.value(), cole.mixed().value(cole), 1e-9);
+		}
+	}
+
+	@Test
+	void aTypedDonorIsUsedAlone() {
+		List<JournalEntry> all = new ArrayList<>(shafts(0, 2, false, 100, 0));
+		all.add(shaft(2, true, 200, 0));
+		Map<State, StateNum> gems = learn(all, all, State.COLE, 5, Map.of("gems_per_block", 120.0), 0).fiesta().of(NumberId.GEMS_PER_BLOCK);
+		assertEquals(180, gems.get(State.FLASK).num().value(), 1e-9);
+		assertEquals(List.of(State.NONE), gems.get(State.FLASK).from());
+		assertEquals((200 + 4 * 150) / 5.0, gems.get(State.COLE).num().value(), 1e-9);
+		assertEquals(Source.SET, gems.get(State.NONE).num().source());
+		assertEquals(120, gems.get(State.NONE).num().value());
+	}
+
+	private static JournalEntry flaskShaft(int at, long scrap, long glossy, long mineral) {
+		return EntryBuilder.from(shaft(at, true, 150, scrap)).fiesta(true, 760_000L)
+				.otherDrops(Map.of("Suspicious Scrap", scrap, ShaftValue.GLOSSY, glossy, FiestaScale.MINERAL, mineral)).build();
+	}
+
+	private static List<JournalEntry> flaskShafts(int... glossy) {
+		List<JournalEntry> out = new ArrayList<>();
+		for (int i = 0; i < glossy.length; i++) out.add(flaskShaft(i, 600_000, glossy[i], 0));
+		return out;
+	}
+
+	@Test
+	void fiestaDropsAreAnAverageInAnyOrder() {
+		double five = (600_000 + 4_000_000 / 5.0) / MINUTES;
+		for (int[] order : new int[][] {{0, 0, 3, 0, 1}, {3, 1, 0, 0, 0}, {0, 0, 0, 1, 3}, {1, 0, 3, 0, 0}}) {
+			Num other = newest(flaskShafts(order), State.FLASK).num(NumberId.OTHER);
+			assertEquals(five, other.value(), 1e-6);
+			assertEquals(5, other.basis());
+			assertEquals(Source.TRACKED, other.source());
+		}
+		YourNumbers numbers = newest(flaskShafts(0, 0, 3, 0, 1, 6), State.FLASK);
+		assertEquals(five + (6_000_000 - 800_000) / 6.0 / MINUTES, numbers.get(NumberId.OTHER), 1e-6);
+		assertEquals(5, numbers.num(NumberId.OTHER).basis());
+		assertEquals(6, numbers.fiesta().drops(NumberId.OTHER).shafts());
+	}
+
+	@Test
+	void theRestStaysTheMiddleAndRefinedMineralsGoInTheAverage() {
+		List<JournalEntry> all = new ArrayList<>();
+		long[] scrap = {100_000, 900_000, 200_000, 300_000, 5_000_000};
+		for (int i = 0; i < scrap.length; i++) all.add(flaskShaft(i, scrap[i], 0, i == 4 ? 10 : 0));
+		YourNumbers numbers = newest(all, State.FLASK);
+		YourNumbers.FiestaDrops drops = numbers.fiesta().drops(NumberId.OTHER);
+		assertEquals(300_000 / MINUTES, drops.rest(), 1e-6);
+		assertEquals(1_000_000 / 5.0 / 1_100, drops.perBlock(), 1e-9);
+		assertEquals(1_100 / MINUTES, drops.blocksPerMinute(), 1e-9);
+		assertEquals(drops.total(), numbers.get(NumberId.OTHER), 1e-6);
+	}
+
+	@Test
+	void aShaftThatFailsTheChecksStaysOutOfTheAverage() {
+		List<JournalEntry> all = flaskShafts(0, 0, 3, 0, 1, 50);
+		all.set(5, EntryBuilder.from(all.get(5)).durationMillis(1).build());
+		assertEquals(newest(all.subList(0, 5), State.FLASK).num(NumberId.OTHER), newest(all, State.FLASK).num(NumberId.OTHER));
+	}
+
+	@Test
+	void noFiestaKeepsTheMiddleOfEverything() {
+		List<JournalEntry> all = new ArrayList<>();
+		for (long scrap : new long[] {100_000, 900_000, 200_000, 300_000, 5_000_000}) all.add(shaft(all.size(), false, 100, scrap));
+		YourNumbers numbers = newest(all, State.NONE);
+		assertEquals(300_000 / MINUTES, numbers.get(NumberId.OTHER), 1e-6);
+		assertNull(numbers.fiesta().drops(NumberId.OTHER));
+	}
+
+	@Test
+	void fiestaDropsMixWithTheGamesRate() {
+		List<JournalEntry> all = new ArrayList<>(shafts(0, 5, false, 100, 600_000));
+		all.add(flaskShaft(5, 600_000, 3, 0));
+		YourNumbers numbers = newest(all, State.FLASK);
+		double game = (600_000 + 1_100 * 0.0018 * 2 * 1_000_000) / MINUTES;
+		assertEquals((3_600_000 / MINUTES + 4 * game) / 5, numbers.get(NumberId.OTHER), 1e-6);
+		assertEquals(3_600_000 / MINUTES, numbers.fiesta().drops(NumberId.OTHER).total(), 1e-6);
+		assertNull(learn(all, all, State.FLASK, 5, Map.of("other_flask", 1.0), 0).fiesta().drops(NumberId.OTHER));
 	}
 }

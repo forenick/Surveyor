@@ -476,6 +476,37 @@ public final class MathSheet {
 		return new Section("blocks", 0, "Blocks", c.name(), Part.of(whole(c.blocks())), lines);
 	}
 
+	private Sum scaledGems(Fiesta.State to, List<Fiesta.State> from, Map<Fiesta.State, YourNumbers.StateNum> byState, Part result, double value) {
+		List<Part> parts = new ArrayList<>();
+		double[] inputs = new double[from.size() * 3];
+		int all = 0;
+		for (int i = 0; i < from.size(); i++) {
+			Fiesta.State state = from.get(i);
+			Num num = byState.get(state).num();
+			double own = num.source() == Source.TRACKED ? num.tracked() : num.value();
+			double ratio = FiestaScale.fortune(to, data) / FiestaScale.fortune(state, data);
+			int count = from.size() == 1 ? 1 : num.basis();
+			all += count;
+			inputs[i * 3] = count;
+			inputs[i * 3 + 1] = own;
+			inputs[i * 3 + 2] = ratio;
+			if (from.size() > 1) parts.add(Part.of((i == 0 ? "(" : " + ") + count + " × "));
+			parts.add(numPart(num, whole(own), MathSheet::whole, "Gems per block, " + state.displayName(), ""));
+			parts.add(Part.of(" × " + plainNumber(ratio)));
+		}
+		if (from.size() > 1) parts.add(Part.of(") ÷ " + all));
+		String names = byState.get(to).fromText();
+		return Sum.of(Part.of("Gems per block"), from.size() == 1 ? names + " × fortune" : names + " × fortune, average by shafts", parts, result, value, x -> {
+			double sum = 0;
+			double counts = 0;
+			for (int i = 0; i < x.length; i += 3) {
+				sum += x[i] * x[i + 1] * x[i + 2];
+				counts += x[i];
+			}
+			return sum / counts;
+		}, inputs);
+	}
+
 	private Section coins(Ctx c, Fiesta.State fiesta) {
 		List<Line> lines = new ArrayList<>();
 		ShaftModel.Shaft s = c.shaft();
@@ -495,12 +526,7 @@ public final class MathSheet {
 		Map<Fiesta.State, YourNumbers.StateNum> byState = fiesta == null ? null : n.fiesta().of(NumberId.GEMS_PER_BLOCK);
 		YourNumbers.StateNum scaled = byState == null ? null : byState.get(fiesta);
 		if (scaled != null && scaled.num().source() == Source.CALCULATED) {
-			Fiesta.State from = scaled.from();
-			Num donorNum = byState.get(from).num();
-			double donor = donorNum.value();
-			double ratio = FiestaScale.fortune(fiesta, data) / FiestaScale.fortune(from, data);
-			lines.add(Sum.of(Part.of("Gems per block"), from.displayName() + " × fortune",
-					List.of(numPart(donorNum, whole(donor), MathSheet::whole, "Gems per block, " + from.displayName(), ""), Part.of(" × " + plainNumber(ratio))), gpbPart, c.gpb(), x -> x[0] * x[1], donor, ratio));
+			lines.add(scaledGems(fiesta, scaled.from(), byState, gpbPart, c.gpb()));
 		}
 		double perCorpse = n.get(NumberId.PRISTINE_PER_CORPSE);
 		lines.add(Sum.of(Part.of("Pristine"), "Pristine + Pristine per corpse × looted corpses",
@@ -913,7 +939,7 @@ public final class MathSheet {
 		yourLine(lines, NumberId.SETUP, "entry to the 1st gem block, middle", mined);
 		yourLine(lines, NumberId.BOOST, "time in Mining Speed Boost ÷ mining time, middle", mined);
 		yourLine(lines, NumberId.LAPIS_LOOT, "average loot per Lapis corpse, Pristine out, from " + Learner.MIN_CORPSES, every);
-		stateLine(lines, NumberId.OTHER, "Glossy, Scrap, Fossil Essence and the rest ÷ minutes inside, middle" + state, mined);
+		otherLines(lines, state, mined);
 		lines.add(new Sub("Your gear"));
 		for (int strength : data.strengths()) {
 			NumberId id = YourNumbers.ticksOf(strength);
@@ -994,9 +1020,26 @@ public final class MathSheet {
 		return new Section("yours", 0, "Your numbers", "", Part.of(""), lines);
 	}
 
+	private void otherLines(List<Line> lines, String state, String from) {
+		Num num = n.num(NumberId.OTHER);
+		YourNumbers.FiestaDrops drops = n.fiesta().drops(NumberId.OTHER);
+		boolean fiesta = n.fiesta().now() == Fiesta.State.COLE || n.fiesta().now() == Fiesta.State.FLASK;
+		String how = fiesta ? "Scrap, Fossil Essence and the rest ÷ minutes inside, middle, + Fiesta drops" : "Glossy, Scrap, Fossil Essence and the rest ÷ minutes inside, middle";
+		if (drops != null) {
+			boolean mixed = num.mixed() != null;
+			String shown = coins(drops.rest()) + " + " + coins(drops.perBlock()) + " a block × " + whole(drops.blocksPerMinute()) + " a minute";
+			lines.add(Sum.of(Part.of(mixed ? "Other drops, yours" : NumberId.OTHER.displayName()), "middle + Fiesta drops, average over "
+					+ drops.shafts() + (drops.shafts() == 1 ? " shaft" : " shafts"), List.of(Part.of(mixed ? shown : shown + ", " + rests(num, ""))),
+					mixed ? Part.of(coins(drops.total())) : num(NumberId.OTHER, NumberId.OTHER.format(num.value())), drops.total(), x -> x[0] + x[1] * x[2],
+					drops.rest(), drops.perBlock(), drops.blocksPerMinute()));
+			if (!mixed) return;
+		}
+		stateLine(lines, NumberId.OTHER, how + state, from);
+	}
+
 	private void stateLine(List<Line> lines, NumberId id, String how, String from) {
 		if (n.fiesta().now() == null) yourLine(lines, id, how, from);
-		else mixLine(lines, id, how, from, "one scaled from another state");
+		else mixLine(lines, id, how, from, "the one scaled from your other states");
 	}
 
 	private void mixLine(List<Line> lines, NumberId id, String how, String from, String start) {
@@ -1011,10 +1054,12 @@ public final class MathSheet {
 		}
 		int count = num.basis();
 		double own = num.tracked();
-		String shown = "(" + count + " × " + id.format(own) + " + " + (full - count) + " × " + id.format(mix.start()) + ") ÷ " + full;
-		lines.add(Sum.of(Part.of(id.displayName()), how + ", (n × yours + (" + full + " − n) × " + start + ") ÷ " + full,
+		int all = count + mix.counts();
+		String shown = "(" + count + " × " + id.format(own) + " + " + mix.counts() + " × " + id.format(mix.start()) + ") ÷ " + all;
+		String sum = all == full ? "(n × yours + (" + full + " − n) × " + start + ") ÷ " + full : "(n × yours + m × " + start + ") ÷ (n + m), n + m up to " + full;
+		lines.add(Sum.of(Part.of(id.displayName()), how + ", " + sum,
 				List.of(Part.of(shown + ", " + (num.older() ? "older shafts" : from))), num(id, id.format(num.value())), num.value(),
-				x -> (x[0] * x[1] + (x[3] - x[0]) * x[2]) / x[3], count, own, mix.start(), full));
+				x -> (x[0] * x[1] + x[3] * x[2]) / (x[0] + x[3]), count, own, mix.start(), mix.counts()));
 	}
 
 	private void yourLine(List<Line> lines, NumberId id, String how, String from) {

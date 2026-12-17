@@ -57,7 +57,7 @@ class LearnerPlayerTest {
 						num.basis() == 0 ? "" : num.basis() + " " + num.basisText());
 				if (numbers.fiesta().of(id) == null) continue;
 				numbers.fiesta().of(id).forEach((state, n) -> System.out.printf("      %-26s %10s  %-10s %s%s%n", state.displayName(),
-						id.format(n.num().value()), n.num().source(), n.from() == null ? "" : "from " + n.from().displayName(), n.pool() ? "pool" : ""));
+						id.format(n.num().value()), n.num().source(), n.from().isEmpty() ? "" : "from " + n.fromText(), n.pool() ? "pool" : ""));
 			}
 			numbers.layouts().forEach((id, layout) -> System.out.printf("  %-8s %7s  %-10s %s weight %4.0f%% (%d of %d)  own %s from %d  route %s%n", id,
 					NumberId.EFFICIENCY.format(layout.efficiency().value()), layout.efficiency().source(), GameData.defaults().layout(id).group(), layout.weight() * 100,

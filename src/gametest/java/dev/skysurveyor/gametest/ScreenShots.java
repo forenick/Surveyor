@@ -952,9 +952,61 @@ public class ScreenShots implements FabricClientGameTest {
 			clickButton(context, "Done");
 			context.waitTicks(10);
 		}
+		fiestaDropShots(context, before);
 		parkCursor(context);
 		context.runOnClient(mc -> showShafts(before));
 		context.waitTicks(20);
+	}
+
+	private static void fiestaDropShots(ClientGameTestContext context, List<JournalEntry> before) {
+		JournalEntry mined = before.stream().filter(Learner::mined).toList().getLast();
+		Object[] election = context.computeOnClient(mc -> setElection(true, System.currentTimeMillis()));
+		for (int own : new int[] {2, 6}) {
+			List<JournalEntry> shafts = new ArrayList<>(before.stream().map(e -> duringFiesta(e, false)).toList());
+			int[] glossy = {2, 0, 1, 4, 0, 0, 3};
+			for (int i = 0; i <= own; i++) shafts.add(glossyShaft(mined, before.getLast().enteredAt() + (i + 1) * 1_200_000L, i == 0, glossy[i]));
+			context.runOnClient(mc -> showShafts(shafts));
+			context.waitTicks(20);
+			toTop(context);
+			scrollTo(context, "Other drops a minute");
+			hoverLabel(context, "Other drops a minute");
+			shot(context, "guide-fiesta-drops-" + own + "-scale2");
+			toTop(context);
+			clickButton(context, "Math");
+			context.waitTicks(10);
+			clickLabel(context, "Your numbers");
+			parkCursor(context);
+			shot(context, "math-fiesta-drops-" + own + "-scale2");
+			clickButton(context, "Done");
+			context.waitTicks(10);
+		}
+		context.runOnClient(mc -> setElection((Boolean) election[0], (Long) election[1]));
+	}
+
+	private static Object[] setElection(Boolean on, long at) {
+		try {
+			Field fiesta = JournalRun.class.getDeclaredField("fiesta");
+			Field election = Fiesta.class.getDeclaredField("election");
+			Field electionAt = Fiesta.class.getDeclaredField("electionAt");
+			for (Field field : List.of(fiesta, election, electionAt)) field.setAccessible(true);
+			Object live = fiesta.get(Surveyor.JOURNAL);
+			Object[] was = {election.get(live), electionAt.get(live)};
+			election.set(live, on);
+			electionAt.set(live, at);
+			return was;
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
+		}
+	}
+
+	private static JournalEntry glossyShaft(JournalEntry entry, long at, boolean flask, int glossy) {
+		Gson gson = new Gson();
+		JsonObject json = gson.toJsonTree(entry.withFiesta(true, flask ? entry.durationMillis() : 0)).getAsJsonObject();
+		JsonObject drops = new JsonObject();
+		drops.addProperty("Glossy Gemstone", glossy);
+		json.add("otherDrops", drops);
+		json.addProperty("enteredAt", at);
+		return gson.fromJson(json, JournalEntry.class);
 	}
 
 	private static JournalEntry duringFiesta(JournalEntry entry, boolean fiesta) {
