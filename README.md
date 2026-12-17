@@ -218,13 +218,15 @@ it off in Settings, Bug reports.
 
 | In a game log | Not in it |
 |---|---|
-| game messages Surveyor reads (drops, Sacks, shaft and corpse lines) | player chat and every other message |
-| the scoreboard and tab list lines it reads | other players |
-| blocks you mined, your mining gear and pet | your position, menus you open |
+| game messages Surveyor reads (drops, Sacks, shaft and corpse lines, pet swaps) | player chat |
+| messages with a mining word it doesn't know yet | every other message |
+| the scoreboard and tab list lines it reads (cold, server, pet, effects, corpses, stats) | your purse and bank, other players in the tab list |
+| the action bar while it shows Mining XP | |
+| blocks you mined, your mining gear | your position, menus you open |
 | what Surveyor detected, your Surveyor settings | |
 
 The Developer log (Settings, Bug reports, off by default) is the full one for hunting a bug. It adds every game
-message, your position, name tags near you, your held item and menus you open. Player chat is never logged.
+message, your position, name tags near you, your held item and menus you open. Player chat is left out.
 
 ### Bugs and ideas
 For a bug, make a report in game: `/sv bug`, or Settings, Bug reports, Make a report. Pick what it's about, add a
