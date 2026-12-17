@@ -19,6 +19,7 @@ import dev.skysurveyor.detection.ShaftId;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.GemYield;
 import dev.skysurveyor.money.Coins;
+import dev.skysurveyor.settings.CalculatorSettings.AverageSpawn;
 import dev.skysurveyor.util.Format;
 
 public final class MathSheet {
@@ -70,7 +71,7 @@ public final class MathSheet {
 	public record Moment(ShaftId id, List<Corpse> corpses, long insideMillis, List<ColdStep> steps, int placed, List<String> keys, boolean mining) {
 	}
 
-	public record Scope(String range, int minedShafts) {
+	public record Scope(String range, int minedShafts, AverageSpawn averageSpawn) {
 	}
 
 	public record Sheet(Pick pick, String heading, List<String> layouts, Fiesta.State fiesta, List<Section> sections) {
@@ -145,7 +146,7 @@ public final class MathSheet {
 		this.prices = prices;
 		this.moment = moment;
 		this.prior = prior;
-		this.scope = scope == null ? new Scope("the range", 0) : scope;
+		this.scope = scope == null ? new Scope("the range", 0, AverageSpawn.AVERAGE) : scope;
 		grey = verdicts == null || !n.own();
 	}
 
@@ -898,7 +899,9 @@ public final class MathSheet {
 		int tier = GemYield.RECIPE;
 		String state = n.fiesta().now() == null ? "" : ", per Fiesta state";
 		lines.add(new Sub("How you play"));
-		yourLine(lines, NumberId.SPAWN, "middle per session with " + Learner.MIN_SESSION_SPAWNS + " spawns, then middle of the sessions", range);
+		yourLine(lines, NumberId.SPAWN, scope.averageSpawn() == AverageSpawn.MIDDLE
+				? "middle per session with " + Learner.MIN_SESSION_SPAWNS + " spawns, then middle of the sessions"
+				: "average, same spawns as Coins per spawn", range);
 		yourLine(lines, NumberId.NOT_MINING, "entry to next entry after a skip, minus the spawn, from " + Learner.MIN_SPAWNS, range);
 		mixLine(lines, NumberId.BACK_MINED, "exit of a mined shaft to next entry, minus the spawn, middle", range, "the starting value");
 		lines.add(new Say(List.of(Part.of("§7Both leave out gaps with a saved break and gaps over " + Learner.MAX_CYCLE_MILLIS / 60_000

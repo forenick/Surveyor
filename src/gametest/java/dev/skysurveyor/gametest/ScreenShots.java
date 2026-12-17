@@ -714,6 +714,26 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(3);
 	}
 
+	private static void averageSpawnShots(ClientGameTestContext context, int scale) {
+		CalculatorSettings before = context.computeOnClient(mc -> Surveyor.SETTINGS.get().calculator());
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withCalculator(before.withTyped("spawn", null))));
+		context.waitTicks(20);
+		hoverLabel(context, "Average spawn");
+		context.waitTicks(5);
+		context.takeScreenshot("guide-spawn-average-scale" + scale);
+		clickButton(context, "Average ▾");
+		context.waitTicks(5);
+		hover(context, inList("Middle"), "Middle");
+		shot(context, "guide-spawn-list-scale" + scale);
+		click(context, inList("Middle"), "Middle");
+		context.waitTicks(20);
+		hoverLabel(context, "Average spawn");
+		context.waitTicks(5);
+		context.takeScreenshot("guide-spawn-middle-scale" + scale);
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withCalculator(before)));
+		context.waitTicks(20);
+	}
+
 	private static void guideShots(ClientGameTestContext context, int scale) {
 		openJournal(context);
 		clickCalculator(context);
@@ -758,9 +778,10 @@ public class ScreenShots implements FabricClientGameTest {
 		scrollTo(context, "▼ How you play");
 		context.takeScreenshot("guide-numbers-scale" + scale);
 		if (scale == 2) {
-			hover(context, sibling(label("Average spawn"), 2), "spawn mark");
+			hover(context, sibling(label("Average spawn"), 3), "spawn mark");
 			context.waitTicks(5);
 			context.takeScreenshot("guide-undo-mark-scale" + scale);
+			averageSpawnShots(context, scale);
 			click(context, sibling(label("Setup"), 1), "setup box");
 			context.getInput().pressKey(GLFW.GLFW_KEY_END);
 			backspace(context, 12);

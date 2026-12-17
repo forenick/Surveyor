@@ -125,6 +125,21 @@ class CalculatorSettingsTest {
 	}
 
 	@Test
+	void averageSpawnSavesAndLoads() {
+		JsonObject config = JsonParser.parseString(OldSaves.read(OldSaves.ROOT.resolve("0.30.0-beta.3/config.json"))).getAsJsonObject();
+		CalculatorSettings old = CalculatorSettings.read(config.get("calculator"));
+		assertEquals(CalculatorSettings.AverageSpawn.AVERAGE, old.averageSpawn());
+		CalculatorSettings middle = old.withTyped("spawn", 92.0).withAverageSpawn(CalculatorSettings.AverageSpawn.MIDDLE);
+		JsonObject json = ConfigFile.GSON.toJsonTree(middle).getAsJsonObject();
+		assertEquals("middle", json.get("averageSpawn").getAsString());
+		assertEquals(middle, CalculatorSettings.read(json));
+		assertEquals(CalculatorSettings.AverageSpawn.MIDDLE, middle.withoutTyped().withFolded("gear", true).withRange(middle.range()).averageSpawn());
+		json.addProperty("averageSpawn", "mode");
+		assertEquals(CalculatorSettings.AverageSpawn.AVERAGE, CalculatorSettings.read(json).averageSpawn());
+		assertEquals(Map.of("spawn", 92.0), CalculatorSettings.read(json).typed());
+	}
+
+	@Test
 	void commonKeyLootSavesAndLoads() {
 		CalculatorSettings common = CalculatorSettings.DEFAULTS.withKeyLoot(CalculatorSettings.KeyLoot.COMMON);
 		JsonObject json = ConfigFile.GSON.toJsonTree(common).getAsJsonObject();

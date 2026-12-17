@@ -25,6 +25,7 @@ import dev.skysurveyor.mining.MiningStats;
 import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.money.ShaftValue.Line;
 import dev.skysurveyor.money.ShaftValue.Part;
+import dev.skysurveyor.settings.CalculatorSettings.AverageSpawn;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -82,25 +83,99 @@ class LearnerTest {
 		List<SessionSummary> sessions = List.of(new SessionSummary(2_000_000_000L, skips(2_000_000_000L, 6, 90_000)),
 				new SessionSummary(1_000_000_000L, skips(1_000_000_000L, 9, 120_000)),
 				new SessionSummary(500_000_000L, skips(500_000_000L, 3, 30_000)));
-		YourNumbers numbers = learn(sessions, Map.of());
+		YourNumbers numbers = learn(sessions, AverageSpawn.MIDDLE);
 		assertEquals(105, numbers.get(NumberId.SPAWN), 1e-9);
 		assertEquals(15, numbers.num(NumberId.SPAWN).basis());
 		assertEquals(20, numbers.get(NumberId.NOT_MINING), 1e-9);
 		assertEquals(Source.START, numbers.num(NumberId.COINS_PER_SPAWN).source());
 	}
 
+	private static YourNumbers learn(List<SessionSummary> sessions, AverageSpawn how) {
+		return Learner.learn(new Learner.Input(sessions, e -> null, e -> (double) e.items().get(COINS), Map.of(), 0, TextPatterns.defaults(), null, null,
+				null, 0, null, how), DATA);
+	}
+
+	private static final String COINS = "Rough Jade Gemstone";
+	private static final long[][] SPAWNS = {{83_000, 800_000}, {83_000, 800_000}, {83_000, 800_000}, {83_000, 800_000}, {283_000, 2_800_000}};
+
+	private static SessionSummary session(long id, long[]... spawns) {
+		List<JournalEntry> entries = new ArrayList<>();
+		List<MiningEntry> mining = new ArrayList<>();
+		long at = id;
+		for (long[] spawn : spawns) {
+			at += spawn[0] + 20_000;
+			entries.add(EntryBuilder.entry().sessionId(id).enteredAt(at).durationMillis(10_000).searchMillis(spawn[0]).shaftId("PERI_1").build());
+			if (spawn[1] > 0) mining.add(new MiningEntry(1, id, at - 5_000, Map.of(COINS, spawn[1]), false, Map.of()));
+		}
+		return new SessionSummary(id, entries, mining, List.of());
+	}
+
+	@Test
+	void averageSpawnCountsTheSpawnsItsCoinsComeFrom() {
+		List<SessionSummary> sessions = List.of(session(1_000_000_000L, SPAWNS));
+		YourNumbers average = learn(sessions, AverageSpawn.AVERAGE);
+		assertEquals(123, average.get(NumberId.SPAWN), 1e-9);
+		assertEquals(5, average.num(NumberId.SPAWN).basis());
+		assertEquals(1_200_000, average.get(NumberId.COINS_PER_SPAWN), 1e-6);
+		assertEquals(new YourNumbers.OtherSpawn(AverageSpawn.MIDDLE, 83), average.num(NumberId.SPAWN).otherSpawn());
+		YourNumbers middle = learn(sessions, AverageSpawn.MIDDLE);
+		assertEquals(83, middle.get(NumberId.SPAWN), 1e-9);
+		assertEquals(1_200_000, middle.get(NumberId.COINS_PER_SPAWN), 1e-6);
+		assertEquals(new YourNumbers.OtherSpawn(AverageSpawn.AVERAGE, 123), middle.num(NumberId.SPAWN).otherSpawn());
+	}
+
+	@Test
+	void shortSessionsGiveTheSameSpawnNumbers() {
+		long id = 1_000_000_000L;
+		for (List<SessionSummary> sessions : List.of(List.of(session(id, SPAWNS)),
+				List.of(session(2 * id, SPAWNS[4]), session(id, SPAWNS[0], SPAWNS[1], SPAWNS[2], SPAWNS[3])),
+				List.of(session(3 * id, SPAWNS[3], SPAWNS[4]), session(2 * id, SPAWNS[2]), session(id, SPAWNS[0], SPAWNS[1])))) {
+			YourNumbers numbers = learn(sessions, AverageSpawn.AVERAGE);
+			assertEquals(123, numbers.get(NumberId.SPAWN), 1e-9);
+			assertEquals(1_200_000, numbers.get(NumberId.COINS_PER_SPAWN), 1e-6);
+		}
+	}
+
+	@Test
+	void averageSpawnWithoutCoinRecords() {
+		long id = 1_000_000_000L;
+		SessionSummary old = new SessionSummary(id, session(id, SPAWNS).entries());
+		assertEquals(123, learn(List.of(old), AverageSpawn.AVERAGE).get(NumberId.SPAWN), 1e-9);
+		SessionSummary brief = session(2 * id, SPAWNS[0], SPAWNS[1]);
+		YourNumbers few = learn(List.of(brief, old), AverageSpawn.AVERAGE);
+		assertEquals((123 * 5 + 83 * 2) / 7.0, few.get(NumberId.SPAWN), 1e-9);
+		assertEquals(7, few.num(NumberId.SPAWN).basis());
+		assertEquals(Source.START, few.num(NumberId.COINS_PER_SPAWN).source());
+		assertEquals(Source.START, learn(List.of(brief), AverageSpawn.AVERAGE).num(NumberId.SPAWN).source());
+		YourNumbers matched = learn(List.of(session(2 * id, SPAWNS[0], SPAWNS[1], SPAWNS[2], SPAWNS[3], SPAWNS[0]), old), AverageSpawn.AVERAGE);
+		assertEquals(83, matched.get(NumberId.SPAWN), 1e-9);
+		assertEquals(5, matched.num(NumberId.SPAWN).basis());
+	}
+
+	@Test
+	void aQuickSpawnWithoutCoinsStaysInBothSums() {
+		long[] quick = {4_000, 0};
+		YourNumbers five = learn(List.of(session(1_000_000_000L, SPAWNS[0], SPAWNS[1], quick, SPAWNS[2], SPAWNS[3])), AverageSpawn.AVERAGE);
+		assertEquals(Source.START, five.num(NumberId.COINS_PER_SPAWN).source());
+		YourNumbers six = learn(List.of(session(1_000_000_000L, SPAWNS[0], SPAWNS[1], quick, SPAWNS[2], SPAWNS[3], SPAWNS[0])), AverageSpawn.AVERAGE);
+		assertEquals(4_000_000.0 / 6, six.get(NumberId.COINS_PER_SPAWN), 1e-6);
+		assertEquals(6, six.num(NumberId.COINS_PER_SPAWN).basis());
+		assertEquals(419 / 6.0, six.get(NumberId.SPAWN), 1e-9);
+	}
+
 	@Test
 	void corpseRulesAndSpawnGem() {
 		long session = 1_000_000_000L;
 		List<JournalEntry> entries = skips(session, 12, 100_000);
-		List<MiningEntry> mining = List.of(new MiningEntry(1, session, session + 1, Map.of("Rough Peridot Gemstone", 640_000L), false, Map.of()),
-				new MiningEntry(1, session, session + 2, Map.of("Flawed Jade Gemstone", 1_000L), false, Map.of()));
+		List<MiningEntry> mining = new ArrayList<>(List.of(new MiningEntry(1, session, session + 1, Map.of("Rough Peridot Gemstone", 640_000L), false, Map.of()),
+				new MiningEntry(1, session, session + 2, Map.of("Flawed Jade Gemstone", 1_000L), false, Map.of())));
+		for (int i = 1; i < 5; i++) mining.add(new MiningEntry(1, session, entries.get(i).enteredAt() - 5_000, Map.of(), false, Map.of()));
 		YourNumbers numbers = learn(List.of(new SessionSummary(session, entries, mining, List.of())), Map.of());
 		assertEquals("PERI", numbers.spawnGem(), "100 fine of peridot beats 12.5 of jade");
 		assertEquals(4.0 / 12, numbers.get(NumberId.SPAWN_GEM), 1e-9);
 		assertEquals(3.0 / 12, numbers.get(NumberId.EXTRA_CORPSE), 1e-9);
 		assertEquals(0.5, numbers.get(NumberId.LAPIS_SHARE), 1e-9);
-		assertEquals(200_000.0 / 12, numbers.get(NumberId.COINS_PER_SPAWN), 1e-9);
+		assertEquals(600_000.0 / 12, numbers.get(NumberId.COINS_PER_SPAWN), 1e-9);
 	}
 
 	private static JournalEntry mined(long at, int looted, double flawedShare) {
@@ -539,17 +614,20 @@ class LearnerTest {
 		long a = 1_000_000_000L;
 		List<JournalEntry> cole = skips(a, 5, 100_000).stream().map(e -> EntryBuilder.from(e).fiesta(true, 0L).build()).toList();
 		for (String drop : List.of("Glossy Gemstone", "Refined Mineral")) {
-			List<MiningEntry> mining = List.of(new MiningEntry(1, a, a + 1, Map.of("Rough Jade Gemstone", 5L, drop, 5L), false, Map.of()));
+			List<MiningEntry> mining = perSpawn(cole, Map.of("Rough Jade Gemstone", 1L, drop, 1L));
 			Map<State, StateNum> coins = perItem(List.of(new SessionSummary(a, cole, mining, List.of())), Map.of());
 			assertEquals(200_000, coins.get(State.COLE).num().value(), 1e-6);
 			assertEquals(320_000, coins.get(State.FLASK).num().value(), 1e-6, drop);
 			assertEquals(80_000, coins.get(State.NONE).num().value(), 1e-6, "only drops w/ fiesta");
 		}
 		Map<String, Double> perks = Map.of("refined_mind", 5.0, "glossy_fortune", 10.0);
-		List<MiningEntry> both = List.of(
-				new MiningEntry(1, a, a + 1, Map.of("Glossy Gemstone", 5L, "Refined Mineral", 5L), false, Map.of()));
+		List<MiningEntry> both = perSpawn(cole, Map.of("Glossy Gemstone", 1L, "Refined Mineral", 1L));
 		assertEquals(100_000 * (2.3 / 1.2 + 2.1 / 1.1),
 				perItem(List.of(new SessionSummary(a, cole, both, List.of())), perks).get(State.FLASK).num().value(), 1e-6);
+	}
+
+	private static List<MiningEntry> perSpawn(List<JournalEntry> entries, Map<String, Long> items) {
+		return entries.stream().map(e -> new MiningEntry(1, e.sessionId(), e.enteredAt() - 5_000, items, false, Map.of())).toList();
 	}
 
 	private static Map<State, StateNum> perItem(List<SessionSummary> sessions, Map<String, Double> typed) {
@@ -640,21 +718,20 @@ class LearnerTest {
 		long b = 2_000_000_000L;
 		List<JournalEntry> none = skips(a, 6, 100_000).stream().map(e -> EntryBuilder.from(e).fiesta(false, 0L).build()).toList();
 		List<JournalEntry> cole = skips(b, 5, 100_000).stream().map(e -> EntryBuilder.from(e).fiesta(true, 0L).build()).toList();
-		List<MiningEntry> noneMining = new ArrayList<>();
-		for (int i = 0; i < 3; i++) noneMining.add(new MiningEntry(1, a, a + 1 + i, Map.of("Rough Jade Gemstone", 1L), false, Map.of()));
+		List<MiningEntry> noneMining = perSpawn(none.subList(0, 5), Map.of("Rough Jade Gemstone", 1L));
 		List<MiningEntry> coleMining = new ArrayList<>();
-		for (int i = 0; i < 10; i++) coleMining.add(new MiningEntry(1, b, b + 1 + i, Map.of("Rough Jade Gemstone", 1L), false, Map.of()));
+		for (int i = 0; i < 2; i++) coleMining.addAll(perSpawn(cole, Map.of("Rough Jade Gemstone", 1L)));
 		List<SessionSummary> sessions = List.of(new SessionSummary(b, cole, coleMining, List.of()), new SessionSummary(a, none, noneMining, List.of()));
 		YourNumbers numbers = learn(sessions, Map.of(), State.COLE);
 		assertEquals(200_000, numbers.get(NumberId.COINS_PER_SPAWN), 1e-6);
 		assertEquals(5, numbers.num(NumberId.COINS_PER_SPAWN).basis());
 		Map<State, StateNum> coins = numbers.fiesta().of(NumberId.COINS_PER_SPAWN);
-		assertEquals(50_000, coins.get(State.NONE).num().value(), 1e-6);
+		assertEquals(500_000.0 / 6, coins.get(State.NONE).num().value(), 1e-6);
 		assertEquals(240_000, coins.get(State.FLASK).num().value(), 1e-6);
 		assertEquals(State.COLE, coins.get(State.FLASK).from());
 		YourNumbers typed = learn(List.of(), Map.of("coins_per_spawn", 50_000.0, "coins_per_spawn_cole", 200_000.0), State.FLASK);
 		assertEquals(240_000, typed.get(NumberId.COINS_PER_SPAWN), 1e-6);
-		assertEquals(1_300_000.0 / 11, learn(sessions, Map.of(), null).get(NumberId.COINS_PER_SPAWN), 1e-6);
+		assertEquals(1_500_000.0 / 11, learn(sessions, Map.of(), null).get(NumberId.COINS_PER_SPAWN), 1e-6);
 	}
 
 	@Test

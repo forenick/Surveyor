@@ -15,6 +15,7 @@ import dev.skysurveyor.journal.StatsRange;
 import dev.skysurveyor.money.ItemIds;
 import dev.skysurveyor.money.ItemPrice;
 import dev.skysurveyor.money.PriceRules;
+import dev.skysurveyor.settings.CalculatorSettings.AverageSpawn;
 import dev.skysurveyor.settings.CalculatorSettings.KeyLoot;
 import dev.skysurveyor.settings.Settings;
 
@@ -71,7 +72,7 @@ class GuideRunTest {
 	}
 
 	private static GuideRun.Result run(Map<String, Double> typed, PriceRules rules) {
-		GuideRun.Setup setup = new GuideRun.Setup(typed, KeyLoot.PRISTINE_ONLY, StatsRange.ALL_TIME, 0, null, null, 0, 0);
+		GuideRun.Setup setup = new GuideRun.Setup(typed, KeyLoot.PRISTINE_ONLY, StatsRange.ALL_TIME, 0, null, null, 0, 0, AverageSpawn.AVERAGE);
 		return GuideRun.run(List.of(), List.of(), List.of(), setup, e -> null, e -> null, rules);
 	}
 

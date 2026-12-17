@@ -14,6 +14,7 @@ import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.StatsRange;
 import dev.skysurveyor.money.PriceRules;
 import dev.skysurveyor.money.ShaftValue;
+import dev.skysurveyor.settings.CalculatorSettings.AverageSpawn;
 import dev.skysurveyor.settings.CalculatorSettings.KeyLoot;
 
 public final class GuideRun {
@@ -23,7 +24,11 @@ public final class GuideRun {
 	}
 
 	public record Setup(Map<String, Double> typed, KeyLoot keyLoot, StatsRange range, int minedShafts, String spawnGem, Fiesta.State fiesta,
-			long millis, long patchStart) {
+			long millis, long patchStart, AverageSpawn averageSpawn) {
+		public Setup {
+			// older reports used the middle
+			if (averageSpawn == null) averageSpawn = AverageSpawn.MIDDLE;
+		}
 	}
 
 	public record Result(Learner.Input input, YourNumbers learned, YourNumbers numbers, ShaftModel.Guide guide, TunnelNumbers tunnel) {
@@ -33,7 +38,8 @@ public final class GuideRun {
 			Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside, PriceRules rules) {
 		List<JournalStats.SessionSummary> sessions = JournalStats.sessions(entries, mining, breaks);
 		Learner.Input input = new Learner.Input(setup.range().sessions(sessions, setup.millis()), values, outside, setup.typed(), setup.patchStart(),
-				TextPatterns.defaults(), setup.fiesta(), rules == null ? null : rules.sell(ShaftValue.Part.GLOSSY, GLOSSY), entries, setup.minedShafts(), setup.spawnGem());
+				TextPatterns.defaults(), setup.fiesta(), rules == null ? null : rules.sell(ShaftValue.Part.GLOSSY, GLOSSY), entries, setup.minedShafts(), setup.spawnGem(),
+				setup.averageSpawn());
 		YourNumbers learned = Learner.learn(input, GameData.defaults());
 		YourNumbers numbers = rules == null ? learned : LiveGuide.withKeyLoot(learned, rules, setup.keyLoot());
 		ShaftModel.Guide guide = LiveGuide.run(numbers, rules);

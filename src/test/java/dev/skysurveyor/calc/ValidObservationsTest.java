@@ -197,7 +197,8 @@ class ValidObservationsTest {
 				YourNumbers with = Learner.learn(in, DATA);
 				assertSameNumber(NumberId.COINS_PER_SPAWN, without, with);
 				assertEquals(6, Learner.coinSpawns(in, with.fiesta()));
-				assertEquals(7, with.num(NumberId.SPAWN).basis());
+				assertEquals(without.get(NumberId.SPAWN), with.get(NumberId.SPAWN));
+				assertEquals(6, with.num(NumberId.SPAWN).basis());
 			}
 		}
 	}

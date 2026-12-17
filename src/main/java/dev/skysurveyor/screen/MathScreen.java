@@ -39,6 +39,7 @@ import dev.skysurveyor.journal.CorpseCounts;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.money.CoinBreakdown;
 import dev.skysurveyor.money.ShaftValue;
+import dev.skysurveyor.settings.CalculatorSettings;
 import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.util.Guard;
 
@@ -226,7 +227,8 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 	}
 
 	private static MathSheet.Scope scope() {
-		return new MathSheet.Scope(LiveGuide.range().displayName(), Surveyor.SETTINGS.get().calculator().minedShafts().count());
+		CalculatorSettings settings = Surveyor.SETTINGS.get().calculator();
+		return new MathSheet.Scope(LiveGuide.range().displayName(), settings.minedShafts().count(), settings.averageSpawn());
 	}
 
 	private static String shaftGem(Shaft shaft, ShaftModel.Guide guide) {

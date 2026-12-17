@@ -16,6 +16,7 @@ import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.detection.Corpse;
 import dev.skysurveyor.detection.Shaft.ColdStep;
 import dev.skysurveyor.detection.ShaftId;
+import dev.skysurveyor.settings.CalculatorSettings.AverageSpawn;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -148,7 +149,7 @@ class MathSheetTest {
 		List<Corpse> corpses = List.of(new Corpse("Umber", false), new Corpse("Tungsten", false));
 		assertEquals(Verdict.State.SKIP, Verdict.of(g, n, id, corpses).state());
 		MathSheet.Moment moment = new MathSheet.Moment(id, corpses, 5_000, List.of(new ColdStep(2_000, 0)), 0, List.of("Tungsten"), false);
-		MathSheet.Sheet sheet = MathSheet.build(g, g, n, DATA, NAMES, new MathSheet.Pick("RUBY", 2, 0), PRICES, moment, 4.0, new MathSheet.Scope("Last 5 sessions", 5));
+		MathSheet.Sheet sheet = MathSheet.build(g, g, n, DATA, NAMES, new MathSheet.Pick("RUBY", 2, 0), PRICES, moment, 4.0, new MathSheet.Scope("Last 5 sessions", 5, AverageSpawn.AVERAGE));
 		Sum key = last(sheet, "live", "Tungsten key");
 		assertEquals(g.keyGainSkipped("Tungsten"), key.value(), 1e-9);
 		assertEquals(key.value(), key.check().applyAsDouble(key.inputs()), 1e-9);
@@ -171,7 +172,7 @@ class MathSheetTest {
 		long inside = at + 4_000;
 		MathSheet.Moment moment = new MathSheet.Moment(id, corpses, inside, steps, 1, List.of("Tungsten"), true);
 		MathSheet.Sheet sheet = MathSheet.build(g, g, n, DATA, NAMES, new MathSheet.Pick("CITR", 1, 1), PRICES, moment, prior,
-				new MathSheet.Scope("Last 5 sessions", 5));
+				new MathSheet.Scope("Last 5 sessions", 5, AverageSpawn.AVERAGE));
 		Long freezeAt = FreezeClock.freezeAt(steps, prior);
 		assertEquals(freezeAt / 1000.0, last(sheet, "live", "Freeze at").value(), 1e-9);
 		assertEquals(Math.max(0, freezeAt - inside) / 1000.0, last(sheet, "live", "Freeze in").value(), 1e-9);
@@ -185,7 +186,7 @@ class MathSheetTest {
 			if (line instanceof Sum sum && sum.check() != null)
 			assertEquals(sum.value(), sum.check().applyAsDouble(sum.inputs()), 1e-3, sum.name().text());
 		}
-		MathSheet.Scope scope = new MathSheet.Scope("Last 5 sessions", 5);
+		MathSheet.Scope scope = new MathSheet.Scope("Last 5 sessions", 5, AverageSpawn.AVERAGE);
 		MathSheet.Moment later = new MathSheet.Moment(id, corpses, inside + 7_000, steps, 2, List.of("Tungsten"), true);
 		MathSheet.Sheet full = MathSheet.build(g, g, n, DATA, NAMES, new MathSheet.Pick("CITR", 1, 1), PRICES, later, prior, scope);
 		MathSheet.Sheet swapped = MathSheet.withLive(sheet, g, g, n, DATA, NAMES, PRICES, later, prior, scope);
@@ -200,6 +201,20 @@ class MathSheetTest {
 		}
 		assertTrue(sheet.plain().contains("Layout Citrine 2"));
 		assertTrue(sheet.plain().contains("Route's efficiency"));
+	}
+
+	@Test
+	void averageSpawnSaysHowItIsWorkedOut() {
+		YourNumbers n = seeded();
+		ShaftModel.Guide g = guide(n);
+		Map<AverageSpawn, String> says = Map.of(AverageSpawn.AVERAGE, "Average spawn = average, same spawns as Coins per spawn",
+				AverageSpawn.MIDDLE, "Average spawn = middle per session with 5 spawns, then middle of the sessions");
+		says.forEach((how, text) -> {
+			MathSheet.Sheet sheet = MathSheet.build(g, g, n, DATA, NAMES, new MathSheet.Pick("PERI", 1, 2), PRICES, null, null, new MathSheet.Scope("All-time", 5, how));
+			assertTrue(sheet.plain().contains(text), sheet.plain());
+		});
+		assertNotEquals(NumberId.SPAWN.description(AverageSpawn.AVERAGE), NumberId.SPAWN.description(AverageSpawn.MIDDLE));
+		assertEquals(NumberId.SETUP.description(AverageSpawn.AVERAGE), NumberId.SETUP.description(AverageSpawn.MIDDLE));
 	}
 
 	@Test

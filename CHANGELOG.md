@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.110
+- Average spawn in the Calculator is the average of the same spawns as Coins per spawn.
+- A dropdown on Average spawn puts it back to the middle of your spawn times. Its hover shows both.
+- Coins per spawn counts as yours from 5 spawns with tunnel drops of their own.
+
 ### 0.30.0-alpha.108
 - A shaft where your sack was full never counts for Gems per block, also when it's your only one.
 

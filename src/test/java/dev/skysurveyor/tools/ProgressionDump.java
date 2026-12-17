@@ -90,7 +90,7 @@ public final class ProgressionDump {
 		long now = live.now() != null ? live.now() : Math.max(book.bazaarAt(), entries.isEmpty() ? 0 : entries.getLast().enteredAt());
 		Patches.Patch patch = Patches.defaults().newest();
 		GuideRun.Setup setup = new GuideRun.Setup(calc.typed(), calc.keyLoot(), calc.range(), calc.minedShafts().count(), calc.spawnGem(), null, now,
-				patch == null ? 0 : patch.startMillis());
+				patch == null ? 0 : patch.startMillis(), calc.averageSpawn());
 		GuideRun.Result run = GuideRun.run(entries, mining, breaks, setup, valuation::value, valuation::value, rules);
 		dev.skysurveyor.calc.TunnelNumbers t = run.tunnel();
 		dev.skysurveyor.calc.TunnelNumbers tunnel = coldRes == null ? t

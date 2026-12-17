@@ -3,6 +3,8 @@ package dev.skysurveyor.calc;
 import java.util.EnumMap;
 import java.util.Map;
 
+import dev.skysurveyor.settings.CalculatorSettings.AverageSpawn;
+
 public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState fiesta, Map<String, LayoutNum> layouts, Speed speed, Num level) {
 	public enum Source {
 		TRACKED(Mark.TRACKED),
@@ -60,9 +62,13 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 		public FreezeClock.Prior cold() {
 			return detail instanceof Cold c ? c.prior() : null;
 		}
+
+		public OtherSpawn otherSpawn() {
+			return detail instanceof OtherSpawn other ? other : null;
+		}
 	}
 
-	public sealed interface Detail permits Mixed, Open, Cold {
+	public sealed interface Detail permits Mixed, Open, Cold, OtherSpawn {
 	}
 
 	public record Mixed(double start, int full) implements Detail {
@@ -72,6 +78,9 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 	}
 
 	public record Cold(FreezeClock.Prior prior) implements Detail {
+	}
+
+	public record OtherSpawn(AverageSpawn how, double seconds) implements Detail {
 	}
 
 	public record LayoutNum(Num efficiency, Num route, double weight, int seen, int gemShafts, Double preset) {

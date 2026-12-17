@@ -22,6 +22,7 @@ import dev.skysurveyor.calc.YourNumbers.Cold;
 import dev.skysurveyor.calc.YourNumbers.Mixed;
 import dev.skysurveyor.calc.YourNumbers.Num;
 import dev.skysurveyor.calc.YourNumbers.Open;
+import dev.skysurveyor.calc.YourNumbers.OtherSpawn;
 import dev.skysurveyor.calc.YourNumbers.PerState;
 import dev.skysurveyor.calc.YourNumbers.Rejected;
 import dev.skysurveyor.calc.YourNumbers.Source;
@@ -42,6 +43,7 @@ import dev.skysurveyor.mining.Efficiency;
 import dev.skysurveyor.mining.MiningStats;
 import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.money.ShaftValue.Part;
+import dev.skysurveyor.settings.CalculatorSettings.AverageSpawn;
 import dev.skysurveyor.util.Stats;
 
 public final class Learner {
@@ -63,7 +65,13 @@ public final class Learner {
 
 	public record Input(List<SessionSummary> sessions, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside,
 			Map<String, Double> typed, long patchStart, TextPatterns patterns, State state, Double glossy, List<JournalEntry> allTime,
-			int minedShafts, String spawnGem) {
+			int minedShafts, String spawnGem, AverageSpawn averageSpawn) {
+		public Input(List<SessionSummary> sessions, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside,
+				Map<String, Double> typed, long patchStart, TextPatterns patterns, State state, Double glossy, List<JournalEntry> allTime,
+				int minedShafts, String spawnGem) {
+			this(sessions, values, outside, typed, patchStart, patterns, state, glossy, allTime, minedShafts, spawnGem, AverageSpawn.AVERAGE);
+		}
+
 		public Input(List<SessionSummary> sessions, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside,
 				Map<String, Double> typed, long patchStart, TextPatterns patterns, State state, Double glossy, List<JournalEntry> allTime,
 				int minedShafts) {
@@ -162,7 +170,10 @@ public final class Learner {
 		List<JournalEntry> mined = minedSample(in, entries, everMined, data);
 		Map<NumberId, Tracked> tracked = new EnumMap<>(NumberId.class);
 		Map<NumberId, Mixed> mixes = new EnumMap<>(NumberId.class);
-		put(tracked, NumberId.SPAWN, spawn(in.sessions()));
+		boolean middle = in.averageSpawn() == AverageSpawn.MIDDLE;
+		Tracked spawnAverage = averageSpawn(in);
+		Tracked spawnMiddle = middleSpawn(in.sessions());
+		put(tracked, NumberId.SPAWN, middle ? spawnMiddle : spawnAverage);
 		put(tracked, NumberId.NOT_MINING, notMining(in.sessions()));
 		put(tracked, NumberId.BACK_MINED, backMined(in.sessions(), data.start(NumberId.BACK_MINED.key()), mixes));
 		put(tracked, NumberId.COINS_PER_SPAWN, coinsPerSpawn(in));
@@ -214,6 +225,10 @@ public final class Learner {
 			if (out.get(id).rejected() == null) out.put(id, out.get(id).withDetail(mix));
 		});
 		if (prior != null && out.get(NumberId.FREEZE).rejected() == null) out.put(NumberId.FREEZE, out.get(NumberId.FREEZE).withDetail(new Cold(prior)));
+		Tracked otherSpawn = middle ? spawnAverage : spawnMiddle;
+		if (otherSpawn != null && out.get(NumberId.SPAWN).source() == Source.TRACKED) {
+			out.put(NumberId.SPAWN, out.get(NumberId.SPAWN).withDetail(new OtherSpawn(middle ? AverageSpawn.AVERAGE : AverageSpawn.MIDDLE, otherSpawn.value())));
+		}
 		YourNumbers numbers = new YourNumbers(out, spawnGem, new PerState(in.state(), states, flasks)).withSpeed(speed);
 		return Layouts.learn(numbers, mined, everMined, allTime, in.typed(), data);
 	}
@@ -411,7 +426,14 @@ public final class Learner {
 		return resolve(id, tracked, typed, start, Source.START);
 	}
 
-	private static Tracked spawn(List<SessionSummary> sessions) {
+	private static Tracked averageSpawn(Input in) {
+		List<JournalEntry> found = spawns(in).timed();
+		if (found.size() < MIN_SPAWNS) found = StatsRange.flat(in.sessions(), SessionSummary::entries).stream().filter(Valid::timed).toList();
+		if (found.size() < MIN_SPAWNS) return null;
+		return new Tracked(found.stream().mapToLong(JournalEntry::searchMillis).average().orElseThrow() / 1000, found.size(), "spawns");
+	}
+
+	private static Tracked middleSpawn(List<SessionSummary> sessions) {
 		List<Double> perSession = new ArrayList<>();
 		List<Double> all = new ArrayList<>();
 		int counted = 0;
@@ -486,38 +508,54 @@ public final class Learner {
 		};
 	}
 
-	private record SpawnCoins(double coins, int spawns) {
+	private record Tunnel(MiningEntry mined, JournalEntry spawn) {
+	}
+
+	private record Spawns(List<JournalEntry> timed, List<Tunnel> tunnel) {
+	}
+
+	private record SpawnCoins(double coins, int spawns, int covered) {
 	}
 
 	private static Tracked coinsPerSpawn(Input in, Predicate<JournalEntry> counts, Function<MiningEntry, Double> outside) {
 		SpawnCoins found = spawnCoins(in, counts, outside);
-		return found.spawns() >= MIN_SPAWNS ? new Tracked(found.coins() / found.spawns(), found.spawns(), "spawns") : null;
+		return found.covered() >= MIN_SPAWNS ? new Tracked(found.coins() / found.spawns(), found.spawns(), "spawns") : null;
 	}
 
-	private static SpawnCoins spawnCoins(Input in, Predicate<JournalEntry> counts, Function<MiningEntry, Double> outside) {
-		double coins = 0;
-		int spawns = 0;
+	private static Spawns spawns(Input in) {
+		List<JournalEntry> timed = new ArrayList<>();
+		List<Tunnel> tunnel = new ArrayList<>();
 		for (SessionSummary session : in.sessions()) {
 			if (session.mining().isEmpty() || session.entries().isEmpty()) continue;
 			List<JournalEntry> shafts = session.entries().stream().sorted(Comparator.comparingLong(JournalEntry::enteredAt)).toList();
-			Map<MiningEntry, JournalEntry> ended = new IdentityHashMap<>();
+			List<Tunnel> found = new ArrayList<>();
 			Set<JournalEntry> spoiled = Collections.newSetFromMap(new IdentityHashMap<>());
 			for (MiningEntry entry : session.mining()) {
 				JournalEntry shaft = shafts.stream().filter(s -> s.enteredAt() >= entry.at()).findFirst().orElse(null);
 				if (shaft == null) continue;
-				ended.put(entry, shaft);
+				found.add(new Tunnel(entry, shaft));
 				Double value = in.outside().apply(entry);
 				if (value != null && !Valid.atLeastZero(value)) spoiled.add(shaft);
 			}
-			Predicate<JournalEntry> counted = shaft -> Valid.timed(shaft) && !spoiled.contains(shaft) && counts.test(shaft);
-			for (MiningEntry entry : session.mining()) {
-				JournalEntry shaft = ended.get(entry);
-				Double value = shaft == null || !counted.test(shaft) ? null : outside.apply(entry);
-				if (value != null) coins += Valid.atLeastZero(value) ? value : Double.NaN;
-			}
-			spawns += (int) shafts.stream().filter(counted).count();
+			Predicate<JournalEntry> counted = shaft -> Valid.timed(shaft) && !spoiled.contains(shaft);
+			shafts.stream().filter(counted).forEach(timed::add);
+			found.stream().filter(t -> counted.test(t.spawn())).forEach(tunnel::add);
 		}
-		return new SpawnCoins(coins, spawns);
+		return new Spawns(timed, tunnel);
+	}
+
+	private static SpawnCoins spawnCoins(Input in, Predicate<JournalEntry> counts, Function<MiningEntry, Double> outside) {
+		Spawns spawns = spawns(in);
+		double coins = 0;
+		Set<JournalEntry> covered = Collections.newSetFromMap(new IdentityHashMap<>());
+		for (Tunnel tunnel : spawns.tunnel()) {
+			if (!counts.test(tunnel.spawn())) continue;
+			Double value = outside.apply(tunnel.mined());
+			if (value != null) coins += Valid.atLeastZero(value) ? value : Double.NaN;
+			Double all = in.outside().apply(tunnel.mined());
+			if (all != null && all > 0) covered.add(tunnel.spawn());
+		}
+		return new SpawnCoins(coins, (int) spawns.timed().stream().filter(counts).count(), covered.size());
 	}
 
 	private static Tracked efficiency(List<JournalEntry> mined, GameData data) {
@@ -656,10 +694,10 @@ public final class Learner {
 	}
 
 	static int coinSpawns(Input in, PerState fiesta) {
-		if (fiesta.now() == null) return spawnCoins(in, entry -> true, in.outside()).spawns();
-		int most = spawnCoins(in, entry -> entry.fiesta() == null, in.outside()).spawns();
+		if (fiesta.now() == null) return spawnCoins(in, entry -> true, in.outside()).covered();
+		int most = spawnCoins(in, entry -> entry.fiesta() == null, in.outside()).covered();
 		for (State state : State.values()) {
-			most = Math.max(most, spawnCoins(in, entry -> entry.fiesta() != null && fiesta.flasks().stateOf(entry) == state, in.outside()).spawns());
+			most = Math.max(most, spawnCoins(in, entry -> entry.fiesta() != null && fiesta.flasks().stateOf(entry) == state, in.outside()).covered());
 		}
 		return most;
 	}

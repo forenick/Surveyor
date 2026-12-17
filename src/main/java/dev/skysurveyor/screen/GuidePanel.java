@@ -1,10 +1,12 @@
 package dev.skysurveyor.screen;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.LabelComponent;
@@ -51,6 +53,7 @@ import dev.skysurveyor.effects.Consumable;
 import dev.skysurveyor.money.CoinBreakdown;
 import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.money.PriceRules;
+import dev.skysurveyor.settings.CalculatorSettings.AverageSpawn;
 import dev.skysurveyor.settings.CalculatorSettings.KeyLoot;
 import dev.skysurveyor.util.Format;
 
@@ -68,6 +71,7 @@ final class GuidePanel {
 	private static final int ICON = 5;
 	private static final int ICON_SLOT = ICON + 4;
 	private static final String GEMS = "gems";
+	private static final String SPAWNS = "spawns";
 	private static final String UNDO = "§8Click the " + Mark.SET.colourName() + " mark to undo";
 	private static final String[] BOX_SAMPLES = {"888.8k", "8m 88s", "88:88", "88.8%"};
 	private static final int MISS_MIN = 30;
@@ -1207,26 +1211,57 @@ final class GuidePanel {
 			tip.add(at++, gem == null ? "§8No spawn gem mined in this range"
 					: "§7" + id.format(num.value()) + " of your shafts are " + names.colorCode(gem) + names.name(gem));
 			tip.add(at, picked ? "§eSpawn gem picked by you, pick Tracked to undo" : "§8Click the gem to pick your own");
-			ButtonComponent button = gemButton(gem);
-			FlowLayout row = row(name, id.format(num.value()), num, id.typeable() ? id : null, Fiesta.typedKey(id, yours.fiesta().now()), false, ranged,
-					width - button.horizontalSizing().get().value - 4, index, tip);
-			row.child(1, button);
-			return row;
+			return numberRow(id, yours, ranged, width, index, tip, gemButton(gem));
 		}
+		if (id == NumberId.SPAWN) return numberRow(id, yours, ranged, width, index, tip, spawnButton());
 		return row(name, id.format(num.value()), num, id.typeable() ? id : null, Fiesta.typedKey(id, yours.fiesta().now()), yours.open(id) != null,
 				ranged, width, index, tip);
 	}
 
+	private FlowLayout numberRow(NumberId id, YourNumbers yours, boolean ranged, int width, int index, List<String> tip, ButtonComponent button) {
+		Num num = yours.num(id);
+		FlowLayout row = row(id.displayName(), id.format(num.value()), num, id.typeable() ? id : null, Fiesta.typedKey(id, yours.fiesta().now()), false,
+				ranged, width - button.horizontalSizing().get().value - 4, index, tip);
+		row.child(1, button);
+		return row;
+	}
+
+	private static AverageSpawn averageSpawn() {
+		return Surveyor.SETTINGS.get().calculator().averageSpawn();
+	}
+
+	private ButtonComponent spawnButton() {
+		List<String> labels = Stream.of(AverageSpawn.values()).map(AverageSpawn::displayName).toList();
+		return rowButton(SPAWNS, "§f" + averageSpawn().displayName(), labels, this::spawnList);
+	}
+
+	private UIComponent spawnList(UIComponent button) {
+		AverageSpawn picked = averageSpawn();
+		Map<AverageSpawn, String> items = new EnumMap<>(AverageSpawn.class);
+		for (AverageSpawn how : AverageSpawn.values()) items.put(how, Dropdown.itemText(how.displayName(), how == picked, how == AverageSpawn.AVERAGE));
+		int listWidth = Dropdown.width(button.width(), font(), List.copyOf(items.values()));
+		FlowLayout list = UIContainers.verticalFlow(Sizing.content(), Sizing.content());
+		items.forEach((how, text) -> list.child(Dropdown.item(Sizing.fixed(listWidth), Dropdown.ITEM, text, () -> {
+			screen.dropdown.close();
+			if (how != picked) Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withAverageSpawn(how)));
+			screen.rebuild(true);
+		})));
+		return Dropdown.under(list, items.size(), listWidth, Dropdown.Anchor.of(button), screen.height, JournalScreen.PADDING);
+	}
+
+	private ButtonComponent rowButton(String list, String text, List<String> labels, java.util.function.Function<UIComponent, UIComponent> open) {
+		ButtonComponent button = PackButton.button(Component.literal(text + Dropdown.ARROW), b -> screen.dropdown.toggle(list, b, () -> open.apply(b)));
+		button.horizontalSizing(Sizing.fixed(Dropdown.buttonWidth(font(), labels, 10)));
+		button.verticalSizing(Sizing.fixed(ROW - 1));
+		return button;
+	}
+
 	private ButtonComponent gemButton(String gem) {
 		ShaftNames names = ShaftNames.defaults();
-		Font font = Minecraft.getInstance().font;
 		List<String> labels = new ArrayList<>(List.of("Tracked"));
 		for (GameData.Gem g : GameData.defaults().gems()) labels.add(names.name(g.code()));
 		String text = gem == null ? "§fTracked" : names.colorCode(gem) + names.name(gem);
-		ButtonComponent button = PackButton.button(Component.literal(text + Dropdown.ARROW), b -> screen.dropdown.toggle(GEMS, b, () -> gemList(b)));
-		button.horizontalSizing(Sizing.fixed(Dropdown.buttonWidth(font, labels, 10)));
-		button.verticalSizing(Sizing.fixed(ROW - 1));
-		return button;
+		return rowButton(GEMS, text, labels, this::gemList);
 	}
 
 	private UIComponent gemList(UIComponent button) {
@@ -1398,7 +1433,7 @@ final class GuidePanel {
 		YourNumbers.PerState fiesta = yours.fiesta();
 		List<String> lines = new ArrayList<>();
 		lines.add("§f" + id.displayName());
-		lines.addAll(wrap("§7", id.description()));
+		lines.addAll(wrap("§7", id.description(averageSpawn())));
 		if (id == NumberId.FREEZE) {
 			lines.add("§7A campfire adds §f" + NumberId.CAMPFIRE.format(yours.num(NumberId.CAMPFIRE).value()) + "§7, a 2nd less:");
 			lines.add("§7your Cold builds faster later on");
@@ -1434,6 +1469,8 @@ final class GuidePanel {
 			}
 			case TRACKED -> {
 				lines.add(sourced(Source.TRACKED, value + " §8" + basis(num, false)));
+				YourNumbers.OtherSpawn other = num.otherSpawn();
+				if (other != null) lines.add("§7" + other.how().displayName() + " §f" + id.format(other.seconds()));
 				if (mix != null && num.tracked() != null) {
 					lines.add("§8Yours " + id.format(num.tracked()) + " " + basis(num, false) + ",");
 					lines.add("§8the starting value " + id.format(mix.start()) + " fills the rest until " + mix.full());
