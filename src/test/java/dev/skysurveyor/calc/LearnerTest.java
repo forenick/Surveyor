@@ -8,6 +8,7 @@ import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 
 import dev.skysurveyor.calc.Fiesta.State;
+import dev.skysurveyor.calc.YourNumbers.Num;
 import dev.skysurveyor.calc.YourNumbers.Source;
 import dev.skysurveyor.calc.YourNumbers.StateNum;
 import dev.skysurveyor.detection.Corpse;
@@ -170,7 +171,60 @@ class LearnerTest {
 		YourNumbers numbers = learn(List.of(new SessionSummary(1, List.of(full, fine))), Map.of());
 		assertEquals(171_500.0 / 1_185, numbers.get(NumberId.GEMS_PER_BLOCK), 0.1);
 		assertEquals(31_500.0 / 171_500, numbers.get(NumberId.FLAWED), 1e-4);
-		assertEquals(98_718.0 / 1_185, learn(List.of(new SessionSummary(1, List.of(full))), Map.of()).get(NumberId.GEMS_PER_BLOCK), 0.1);
+		YourNumbers alone = learn(List.of(new SessionSummary(1, List.of(full))), Map.of());
+		assertEquals(Source.START, alone.num(NumberId.GEMS_PER_BLOCK).source());
+		assertEquals(learn(List.of(), Map.of()).get(NumberId.GEMS_PER_BLOCK), alone.get(NumberId.GEMS_PER_BLOCK));
+		assertTrue(alone.num(NumberId.GEMS_PER_BLOCK).leftOut());
+		assertEquals(98_718.0 / 1_185, alone.num(NumberId.GEMS_PER_BLOCK).rejected().value(), 0.1);
+		assertEquals("Tracked 83 from 1 shaft, left out", alone.num(NumberId.GEMS_PER_BLOCK).rejected().text(NumberId.GEMS_PER_BLOCK));
+	}
+
+	private static JournalEntry onyx(long at, boolean full, Boolean fiesta) {
+		long rough = full ? 80_623 : 140_000;
+		long flawed = full ? 18_095 : 31_500;
+		return EntryBuilder.entry().sessionId(1).enteredAt(at).shaftId("ONYX_2").durationMillis(760_000).corpses(List.of())
+				.gems(new GemYield("Onyx", rough, flawed, 0, 0, 0)).pristineItems(Map.of("Flawed Onyx Gemstone", 31_333L))
+				.sacksAdded(Map.of("Rough Onyx Gemstone", rough, "Flawed Onyx Gemstone", flawed)).sacksRemoved(Map.of())
+				.mining(new MiningStats(700_000, 60_000, 990, 195, "black_stained_glass", 11.0, 4.0, 140_000, 0, 11.0)).fiesta(fiesta, 0L).build();
+	}
+
+	@Test
+	void aStateOfFullSacksTakesAnotherStates() {
+		JournalEntry none = onyx(0, false, false);
+		List<JournalEntry> entries = new ArrayList<>(List.of(none));
+		for (int i = 1; i <= 3; i++) entries.add(onyx(i * 1_000_000L, true, true));
+		YourNumbers numbers = learn(List.of(new SessionSummary(1, entries)), Map.of(), State.COLE);
+		Num gems = numbers.num(NumberId.GEMS_PER_BLOCK);
+		assertEquals(171_500.0 / 1_185 * 1.25, gems.value(), 0.1);
+		assertEquals(Source.CALCULATED, gems.source());
+		assertEquals(1, gems.basis());
+		assertEquals("Tracked 83 from 3 shafts, left out", gems.rejected().text(NumberId.GEMS_PER_BLOCK));
+		Map<State, StateNum> states = numbers.fiesta().of(NumberId.GEMS_PER_BLOCK);
+		assertEquals(State.NONE, states.get(State.COLE).from());
+		assertEquals(State.NONE, states.get(State.FLASK).from());
+		assertNull(states.get(State.FLASK).num().rejected());
+		assertEquals(learn(List.of(new SessionSummary(1, List.of(none))), Map.of(), State.NONE).num(NumberId.GEMS_PER_BLOCK), states.get(State.NONE).num());
+
+		StateNum pool = learn(List.of(new SessionSummary(1, List.of(onyx(0, true, null)))), Map.of(), State.COLE).fiesta().of(NumberId.GEMS_PER_BLOCK).get(State.COLE);
+		assertEquals(Source.START, pool.num().source());
+		assertFalse(pool.pool());
+		assertTrue(pool.num().leftOut());
+		assertEquals(140, learn(List.of(new SessionSummary(1, List.of(onyx(0, true, true)))), Map.of("gems_per_block_cole", 140.0), State.COLE).get(NumberId.GEMS_PER_BLOCK));
+	}
+
+	@Test
+	void aFullSackShaftTeachesTheRest() {
+		YourNumbers full = learn(List.of(new SessionSummary(1, List.of(onyx(0, true, null)))), Map.of());
+		YourNumbers whole = learn(List.of(new SessionSummary(1, List.of(onyx(0, false, null)))), Map.of());
+		for (NumberId id : NumberId.values()) {
+			if (id != NumberId.GEMS_PER_BLOCK && id != NumberId.FLAWED) assertEquals(whole.num(id), full.num(id), id.name());
+		}
+		assertEquals(Source.TRACKED, full.num(NumberId.TICKS_4000).source());
+		assertEquals(Source.TRACKED, full.num(NumberId.EFFICIENCY).source());
+		assertEquals(18_095.0 / 98_718, full.get(NumberId.FLAWED), 1e-4);
+		assertEquals(whole.layouts(), full.layouts());
+		assertEquals(whole.level(), full.level());
+		assertEquals(whole.speed(), full.speed());
 	}
 
 	@Test
@@ -515,7 +569,8 @@ class LearnerTest {
 	}
 
 	private static JournalEntry procs(JournalEntry entry, long size) {
-		return EntryBuilder.from(entry).pristineProcs(400).pristineItems(Map.of("Flawed Jasper Gemstone", 400 * size)).build();
+		return EntryBuilder.from(entry).pristineProcs(400).pristineItems(Map.of("Flawed Jasper Gemstone", 400 * size))
+				.sacksAdded(Map.of("Flawed Jasper Gemstone", 400 * size)).build();
 	}
 
 	@Test

@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.108
+- A shaft where your sack was full never counts for Gems per block, also when it's your only one.
+
 ### 0.30.0-alpha.107
 - Gems per block gets left out too when the shafts behind it show over 50% Pristine.
 - Fixed the bug report waiting forever when your Calculator numbers can't be worked out.

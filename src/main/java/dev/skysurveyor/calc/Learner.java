@@ -528,17 +528,17 @@ public final class Learner {
 	}
 
 	private static Tracked roughPerBlock(List<JournalEntry> mined) {
-		Map<Boolean, List<JournalEntry>> byPristine = mined.stream()
-				.collect(Collectors.partitioningBy(e -> NumberId.FLAWED.validTracked(e.flawedShare())));
-		Tracked found = roughOf(byPristine.get(true));
+		Map<Boolean, List<JournalEntry>> whole = mined.stream()
+				.collect(Collectors.partitioningBy(e -> !e.sackFull() && NumberId.FLAWED.validTracked(e.flawedShare())));
+		Tracked found = roughOf(whole.get(true));
 		if (found != null) return found;
-		Tracked cut = roughOf(byPristine.get(false));
+		Tracked cut = roughOf(whole.get(false));
 		return cut == null ? null : new Tracked(cut.value(), cut.basis(), cut.unit(), cut.own(), true);
 	}
 
 	private static Tracked roughOf(List<JournalEntry> mined) {
 		double perTier = GemYield.RECIPE;
-		return middle(allGems(mined), entry -> Valid.blocks(entry.mining()), entry -> {
+		return middle(mined, entry -> Valid.gems(entry) && Valid.blocks(entry.mining()), entry -> {
 			int blocks = entry.mining().blocks() + entry.mining().spread();
 			return entry.gems().fineEquivalent() * perTier * perTier / (blocks * (1 + (perTier - 1) * entry.flawedShare()));
 		});
