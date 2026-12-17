@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.115
+- One shaft with odd ticks no longer changes your mining speed or the ticks on other gems. New gear counts once 3 of your newest 5 mined shafts show it.
+
 ### 0.30.0-alpha.114
 - Gems per block, Other drops and Coins per spawn in a new Fiesta state come from all your other states, the ones with more shafts or spawns count for more.
 - Coins per spawn in a Fiesta state is all yours from 10 spawns, was 20.

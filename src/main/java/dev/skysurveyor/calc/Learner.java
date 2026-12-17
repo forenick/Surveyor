@@ -813,50 +813,29 @@ public final class Learner {
 
 	private static Speed ticks(MinedShafts shafts, long patchStart, Map<String, Double> typed, GameData data,
 			Map<NumberId, Num> out) {
-		List<JournalEntry> everMined = shafts.ever();
-		Set<Integer> inWindow = new HashSet<>();
-		List<JournalEntry> withTicks = new ArrayList<>();
-		boolean ticksSeen = false;
-		for (JournalEntry entry : shafts.window()) {
-			if (entry.enteredAt() < patchStart) continue;
-			GameData.Gem gem = data.gem(entry.shaftType());
-			if (gem == null) continue;
-			Double shown = entry.mining().shownTicks();
-			if (!Valid.ticks(shown, data)) continue;
-			ticksSeen = true;
-			if (!YourNumbers.ticksOf(gem.strength()).validTracked(shown)) continue;
-			inWindow.add(gem.strength());
-			withTicks.add(entry);
-		}
+		Function<JournalEntry, TickRead> read = entry -> TickRead.of(entry, patchStart, data);
+		Predicate<JournalEntry> tracked = entry -> read.apply(entry) != null && read.apply(entry).tracked();
+		boolean ticksSeen = shafts.window().stream().anyMatch(entry -> read.apply(entry) != null);
+		List<TickRead> newest = shafts.window().stream().noneMatch(tracked) ? List.of() : shafts.pick(tracked).shafts().stream()
+				.sorted(Comparator.comparingLong(JournalEntry::enteredAt).reversed()).limit(Layouts.LAST_SHAFTS).map(read).toList();
+		List<TickRead> most = TickRead.most(newest);
+		Range now = TickRead.range(most, data);
 		Map<Integer, List<Double>> byStrength = new HashMap<>();
 		Map<Integer, List<Double>> cut = new HashMap<>();
+		Set<Integer> valid = new HashSet<>();
 		if (ticksSeen) {
-			for (int i = everMined.size() - 1; i >= 0; i--) {
-				JournalEntry entry = everMined.get(i);
-				if (entry.enteredAt() < patchStart) break;
-				GameData.Gem gem = data.gem(entry.shaftType());
-				Double shown = entry.mining().shownTicks();
-				if (gem == null || !Valid.ticks(shown, data)) continue;
-				Map<Integer, List<Double>> to = YourNumbers.ticksOf(gem.strength()).validTracked(shown) ? byStrength : cut;
-				List<Double> found = to.computeIfAbsent(gem.strength(), s -> new ArrayList<>());
-				if (found.size() < Layouts.LAST_SHAFTS) found.add(shown);
+			for (int i = shafts.ever().size() - 1; i >= 0; i--) {
+				TickRead found = read.apply(shafts.ever().get(i));
+				if (found == null) continue;
+				if (found.tracked()) valid.add(found.strength());
+				if (found.tracked() && !found.range().touches(now)) continue;
+				List<Double> ticks = (found.tracked() ? byStrength : cut).computeIfAbsent(found.strength(), s -> new ArrayList<>());
+				if (ticks.size() < Layouts.LAST_SHAFTS) ticks.add(found.ticks());
 			}
 		}
+		if (now != null) cut.keySet().removeAll(valid);
 		Map<Integer, Double> medians = new HashMap<>();
 		byStrength.forEach((strength, found) -> medians.put(strength, Stats.median(found)));
-		JournalEntry newest = withTicks.stream().max(Comparator.comparingLong(JournalEntry::enteredAt)).orElse(null);
-		if (newest == null) byStrength.clear();
-		cut.keySet().removeAll(byStrength.keySet());
-		Range latest = newest == null ? null : Range.of(data.gem(newest.shaftType()).strength(), newest.mining().shownTicks(), data);
-		List<Range> window = new ArrayList<>();
-		for (int strength : inWindow) {
-			Double median = medians.get(strength);
-			if (median != null) window.add(Range.of(strength, median, data));
-		}
-		Range now = Range.overlap(window);
-		if (now == null) now = latest;
-		Range near = now;
-		byStrength.keySet().removeIf(strength -> !inWindow.contains(strength) && !Range.of(strength, medians.get(strength), data).touches(near));
 		List<Range> own = new ArrayList<>();
 		int basis = 0;
 		for (int strength : data.strengths()) {
@@ -871,9 +850,9 @@ public final class Learner {
 			}
 		}
 		Range range = Range.overlap(own);
-		if (range == null && latest != null) {
-			range = latest;
-			basis = 1;
+		if (range == null && now != null) {
+			range = now;
+			basis = most.size();
 		}
 		if (range == null && !own.isEmpty()) range = own.getFirst();
 		double speed = range == null ? data.start("speed") : range.middle(data);
@@ -904,6 +883,44 @@ public final class Learner {
 			// real averages go under min_ticks
 			return entry.enteredAt() >= patchStart && gem != null && gem.strength() == strongest && ticks != null && ticks > 0 ? ticks : null;
 		});
+	}
+
+	private record TickRead(int strength, double ticks, Range range, boolean tracked) {
+		static TickRead of(JournalEntry entry, long patchStart, GameData data) {
+			GameData.Gem gem = data.gem(entry.shaftType());
+			Double shown = entry.mining().shownTicks();
+			if (entry.enteredAt() < patchStart || gem == null || !Valid.ticks(shown, data)) return null;
+			return new TickRead(gem.strength(), shown, Range.of(gem.strength(), shown, data), YourNumbers.ticksOf(gem.strength()).validTracked(shown));
+		}
+
+		static List<TickRead> most(List<TickRead> newestFirst) {
+			List<TickRead> best = List.of();
+			int bestNewest = 0;
+			for (TickRead start : newestFirst) {
+				double speed = start.range().low();
+				List<TickRead> group = new ArrayList<>();
+				int newest = 0;
+				for (TickRead read : newestFirst) {
+					boolean in = read.range().low() <= speed && speed <= read.range().high();
+					newest = newest * 2 + (in ? 1 : 0);
+					if (in) group.add(read);
+				}
+				if (group.size() < best.size() || group.size() == best.size() && newest <= bestNewest) continue;
+				best = group;
+				bestNewest = newest;
+			}
+			return best;
+		}
+
+		static Range range(List<TickRead> group, GameData data) {
+			if (group.isEmpty()) return null;
+			Map<Integer, List<Double>> byStrength = new HashMap<>();
+			for (TickRead read : group) byStrength.computeIfAbsent(read.strength(), s -> new ArrayList<>()).add(read.ticks());
+			List<Range> ranges = new ArrayList<>();
+			byStrength.forEach((strength, ticks) -> ranges.add(Range.of(strength, Stats.median(ticks), data)));
+			Range overlap = Range.overlap(ranges);
+			return overlap != null ? overlap : group.getFirst().range();
+		}
 	}
 
 	record Range(double low, double high) {

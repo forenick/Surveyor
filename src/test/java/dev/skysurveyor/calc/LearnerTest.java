@@ -1092,14 +1092,108 @@ class LearnerTest {
 		}
 	}
 
+	private static JournalEntry jasper(long at, double ticks) {
+		return ticksShaft(at, "JASP_1", "magenta_stained_glass", ticks);
+	}
+
+	private static JournalEntry topaz(long at, double ticks) {
+		return ticksShaft(at, "TOPA_1", "yellow_stained_glass", ticks);
+	}
+
+	private static YourNumbers inOrder(Map<String, Double> typed, JournalEntry... shafts) {
+		List<JournalEntry> entries = new ArrayList<>();
+		for (int i = 0; i < shafts.length; i++) entries.add(EntryBuilder.from(shafts[i]).enteredAt(i * 1_000_000L).build());
+		return newest(entries, typed);
+	}
+
+	private static final List<NumberId> TICKS = List.of(NumberId.TICKS_4000, NumberId.TICKS_3500, NumberId.TICKS_3000, NumberId.TICKS_2500);
+
+	private static void assertSameTicks(YourNumbers expected, YourNumbers actual) {
+		for (NumberId id : TICKS) {
+			assertEquals(expected.get(id), actual.get(id), id.name());
+			assertEquals(expected.num(id).source(), actual.num(id).source(), id.name());
+		}
+		assertEquals(expected.speed().low(), actual.speed().low(), 1e-9);
+		assertEquals(expected.speed().high(), actual.speed().high(), 1e-9);
+	}
+
 	@Test
-	void rangesThatDontOverlapTakeTheNewestShaft() {
-		YourNumbers numbers = newest(List.of(jasper(0), jasper(1_000_000L), jade(2_000_000L, 6)), Map.of());
-		assertEquals(90_000 / 6.5, numbers.speed().low(), 1e-6);
-		assertEquals(90_000 / 5.5, numbers.speed().high(), 1e-6);
-		assertEquals(7, numbers.get(NumberId.TICKS_3500));
-		assertEquals(new YourNumbers.Open(6, 8), numbers.open(NumberId.TICKS_3500));
-		assertEquals(11, numbers.get(NumberId.TICKS_4000), "own ticks stay");
+	void oneOddShaftMovesNothing() {
+		YourNumbers calm = inOrder(Map.of(), topaz(0, 10), jasper(0), jasper(0), jasper(0), jasper(0));
+		for (double odd : new double[] {15.5, 18, 6}) {
+			YourNumbers numbers = inOrder(Map.of(), topaz(0, 10), jasper(0), jasper(0), jasper(0), jasper(0), jasper(0, odd));
+			assertSameTicks(calm, numbers);
+			assertEquals(4, numbers.num(NumberId.TICKS_4000).basis());
+		}
+		assertEquals(11, calm.get(NumberId.TICKS_4000));
+		assertEquals(10, calm.get(NumberId.TICKS_3500));
+		assertEquals(8, calm.get(NumberId.TICKS_3000));
+		assertEquals(7, calm.get(NumberId.TICKS_2500));
+		assertSameTicks(inOrder(Map.of(), jade(0, 9), jade(0, 9), jade(0, 9), jade(0, 9)),
+				inOrder(Map.of(), jade(0, 9), jade(0, 9), jade(0, 9), jade(0, 9), jasper(0, 18)));
+	}
+
+	@Test
+	void aNewSpeedNeedsThreeOfTheNewestFive() {
+		YourNumbers two = inOrder(Map.of(), jasper(0), jasper(0), jasper(0), jasper(0, 8), jasper(0, 8));
+		assertEquals(11, two.get(NumberId.TICKS_4000));
+		assertEquals(8, two.get(NumberId.TICKS_3000));
+		YourNumbers three = inOrder(Map.of(), jasper(0), jasper(0), jasper(0), jasper(0, 8), jasper(0, 8), jasper(0, 8));
+		assertEquals(8, three.get(NumberId.TICKS_4000));
+		assertEquals(3, three.num(NumberId.TICKS_4000).basis());
+		assertEquals(6, three.get(NumberId.TICKS_3000));
+		assertEquals(120_000 / 8.5, three.speed().low(), 1e-6);
+		assertEquals(120_000 / 7.5, three.speed().high(), 1e-6);
+	}
+
+	@Test
+	void asManyOnBothSpeedsTakesTheNewest() {
+		YourNumbers numbers = inOrder(Map.of(), jasper(0), jasper(0), jasper(0, 8), jasper(0, 8));
+		assertEquals(8, numbers.get(NumberId.TICKS_4000));
+		numbers = inOrder(Map.of(), jasper(0, 8), jasper(0, 8), jasper(0), jasper(0));
+		assertEquals(11, numbers.get(NumberId.TICKS_4000));
+		numbers = inOrder(Map.of(), jasper(0, 8), jasper(0, 8), jasper(0), jasper(0), jasper(0, 18));
+		assertEquals(11, numbers.get(NumberId.TICKS_4000));
+	}
+
+	@Test
+	void aStrengthThatOnlyDisagreesIsCalculated() {
+		YourNumbers numbers = inOrder(Map.of(), jasper(0), jasper(0), jade(0, 6));
+		assertEquals(120_000 / 11.5, numbers.speed().low(), 1e-6);
+		assertEquals(120_000 / 10.5, numbers.speed().high(), 1e-6);
+		assertEquals(Source.TRACKED, numbers.num(NumberId.TICKS_4000).source());
+		assertEquals(Source.CALCULATED, numbers.num(NumberId.TICKS_3000).source());
+		assertEquals(8, numbers.get(NumberId.TICKS_3000));
+		assertEquals(new YourNumbers.Open(8, 9), numbers.open(NumberId.TICKS_3000));
+	}
+
+	@Test
+	void aTypedCountStaysWhateverTheShaftsSay() {
+		YourNumbers numbers = inOrder(Map.of("ticks_4000", 11.0), topaz(0, 10), jasper(0), jasper(0), jasper(0), jasper(0, 18));
+		assertEquals(Source.SET, numbers.num(NumberId.TICKS_4000).source());
+		assertEquals(11, numbers.get(NumberId.TICKS_4000));
+		assertEquals(11, numbers.num(NumberId.TICKS_4000).tracked());
+		assertEquals(8, numbers.get(NumberId.TICKS_3000));
+	}
+
+	@Test
+	void countsNextToEachOtherAgree() {
+		YourNumbers numbers = inOrder(Map.of(), jade(0, 8), jade(0, 9), jade(0, 9), jasper(0, 6), jasper(0, 6));
+		assertEquals(9, numbers.get(NumberId.TICKS_3000));
+		assertEquals(3, numbers.num(NumberId.TICKS_3000).basis());
+		assertEquals(Source.CALCULATED, numbers.num(NumberId.TICKS_4000).source());
+		assertEquals(12, numbers.get(NumberId.TICKS_4000));
+	}
+
+	@Test
+	void topazAndRubyMeetingAtOneSpeedBothStay() {
+		YourNumbers numbers = inOrder(Map.of(), ticksShaft(0, "RUBY_1", "red_stained_glass", 7), topaz(0, 11));
+		assertEquals(11, numbers.get(NumberId.TICKS_3500));
+		assertEquals(Source.TRACKED, numbers.num(NumberId.TICKS_3500).source());
+		assertEquals(7, numbers.get(NumberId.TICKS_2500));
+		assertEquals(Source.TRACKED, numbers.num(NumberId.TICKS_2500).source());
+		assertEquals(105_000 / 11.5, numbers.speed().low(), 1e-6);
+		assertEquals(105_000 / 10.5, numbers.speed().high(), 1e-6);
 	}
 
 	@Test

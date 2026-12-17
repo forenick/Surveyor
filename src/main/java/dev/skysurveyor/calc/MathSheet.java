@@ -944,7 +944,7 @@ public final class MathSheet {
 		for (int strength : data.strengths()) {
 			NumberId id = YourNumbers.ticksOf(strength);
 			YourNumbers.Open open = n.open(id);
-			String how = "middle of your newest " + Layouts.LAST_SHAFTS + " per gem since the newest patch, else from your mining speed";
+			String how = "middle of your newest " + Layouts.LAST_SHAFTS + " per gem since the newest patch that fit your mining speed, else from that speed";
 			if (open == null) yourLine(lines, id, how, mined);
 			else lines.add(Sum.info(Part.of(id.displayName()), how, List.of(Part.of(open.text() + " in your speed range")),
 					num(id, id.format(n.get(id)) + " ?"), n.get(id)));
