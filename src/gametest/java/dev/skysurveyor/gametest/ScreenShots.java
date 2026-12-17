@@ -69,9 +69,11 @@ import org.lwjgl.glfw.GLFW;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.calc.Fiesta;
+import dev.skysurveyor.calc.GameData;
 import dev.skysurveyor.calc.Learner;
 import dev.skysurveyor.calc.LiveGuide;
 import dev.skysurveyor.calc.NumberId;
+import dev.skysurveyor.calc.Unsure;
 import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.debug.CrashPickup;
 import dev.skysurveyor.deployable.DeployableAlert;
@@ -753,6 +755,7 @@ public class ScreenShots implements FabricClientGameTest {
 		hoverCell(context, "Peridot", 3);
 		context.waitTicks(5);
 		context.takeScreenshot("guide-cell-scale" + scale);
+		unsureShots(context, scale);
 		hoverLabel(context, "Your call");
 		context.waitTicks(5);
 		context.takeScreenshot("guide-legend-scale" + scale);
@@ -1408,6 +1411,30 @@ public class ScreenShots implements FabricClientGameTest {
 		}
 		setScale(context, 2);
 		context.setScreen(() -> null);
+	}
+
+	private static void unsureShots(ClientGameTestContext context, int scale) {
+		Unsure.Cell cell = context.computeOnClient(mc -> Surveyor.GUIDE.unsure().cells().entrySet().stream()
+				.sorted(Comparator.comparing(e -> e.getKey().toString())).map(Map.Entry::getKey).findFirst().orElse(null));
+		if (cell == null) {
+			skip("guide-unsure-scale" + scale);
+			return;
+		}
+		String gem = GameData.defaults().gem(cell.code()).name();
+		reveal(context, label(gem), gem);
+		parkCursor(context);
+		context.waitTicks(5);
+		context.takeScreenshot("guide-unsure-mark-scale" + scale);
+		hoverCell(context, gem, cell.lapis() + 1);
+		context.waitTicks(5);
+		context.takeScreenshot("guide-unsure-scale" + scale);
+		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		parkCursor(context);
+		context.waitTicks(10);
+		context.takeScreenshot("math-unsure-scale" + scale);
+		clickButton(context, "Done");
+		context.waitTicks(10);
+		toTop(context);
 	}
 
 	private static void mathShots(ClientGameTestContext context, int scale) {

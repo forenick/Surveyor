@@ -135,9 +135,11 @@ public final class MathSheet {
 	private final Double prior;
 	private final Scope scope;
 	private final boolean grey;
+	private final Unsure unsure;
+	private final long now;
 
 	private MathSheet(ShaftModel.Guide g, ShaftModel.Guide verdicts, YourNumbers n, GameData data, ShaftNames names, Prices prices, Moment moment,
-			Double prior, Scope scope) {
+			Double prior, Scope scope, Unsure unsure, long now) {
 		this.g = g;
 		this.verdicts = verdicts;
 		this.n = n;
@@ -147,6 +149,8 @@ public final class MathSheet {
 		this.moment = moment;
 		this.prior = prior;
 		this.scope = scope == null ? new Scope("the range", 0, AverageSpawn.AVERAGE) : scope;
+		this.unsure = unsure;
+		this.now = now;
 		grey = verdicts == null || !n.own();
 	}
 
@@ -156,12 +160,17 @@ public final class MathSheet {
 
 	public static Sheet build(ShaftModel.Guide guide, ShaftModel.Guide verdicts, YourNumbers numbers, GameData data, ShaftNames names, Pick pick,
 			Prices prices, Moment moment, Double prior, Scope scope) {
-		return new MathSheet(guide, verdicts, numbers, data, names, prices, moment, prior, scope).sheet(pick);
+		return build(guide, verdicts, numbers, data, names, pick, prices, moment, prior, scope, Unsure.NONE, 0);
+	}
+
+	public static Sheet build(ShaftModel.Guide guide, ShaftModel.Guide verdicts, YourNumbers numbers, GameData data, ShaftNames names, Pick pick,
+			Prices prices, Moment moment, Double prior, Scope scope, Unsure unsure, long now) {
+		return new MathSheet(guide, verdicts, numbers, data, names, prices, moment, prior, scope, unsure, now).sheet(pick);
 	}
 
 	public static Sheet withLive(Sheet onto, ShaftModel.Guide guide, ShaftModel.Guide verdicts, YourNumbers numbers, GameData data, ShaftNames names,
 			Prices prices, Moment moment, Double prior, Scope scope) {
-		return new MathSheet(guide, verdicts, numbers, data, names, prices, moment, prior, scope).withLive(onto);
+		return new MathSheet(guide, verdicts, numbers, data, names, prices, moment, prior, scope, Unsure.NONE, 0).withLive(onto);
 	}
 
 	public static List<GameData.Layout> layouts(ShaftModel.Guide guide, GameData data, String code) {
@@ -308,6 +317,8 @@ public final class MathSheet {
 			lines.add(gainSum(Part.of("Shaft gain"), c.shaft(), true, leaving, g.band(c.shaft())));
 		}
 		if (!grey) lines.add(new Say(List.of(Part.of("§7Green from "), num(NumberId.CLOSE_CALL, GuideText.yellowUpTo(g)), Part.of("§7, yellow from 0, red below 0."))));
+		Unsure.Why why = grey ? null : unsure.of(c.row().gem().code(), c.k());
+		if (why != null) lines.add(new Say(List.of(Part.of("§7" + why.text(now)))));
 		boolean here = moment != null && c.layout() != null && c.layout().id().equals(moment.id().type() + "_" + moment.id().variant())
 				&& c.k() == Verdict.lapis(moment.corpses());
 		String what = here ? strip(c.name()) : c.row().gem().name();

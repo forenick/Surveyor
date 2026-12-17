@@ -68,7 +68,13 @@ public final class Learner {
 
 	public record Input(List<SessionSummary> sessions, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside,
 			Map<String, Double> typed, long patchStart, TextPatterns patterns, State state, Double glossy, List<JournalEntry> allTime,
-			int minedShafts, String spawnGem, AverageSpawn averageSpawn) {
+			int minedShafts, String spawnGem, AverageSpawn averageSpawn, Set<Long> without) {
+		public Input(List<SessionSummary> sessions, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside,
+				Map<String, Double> typed, long patchStart, TextPatterns patterns, State state, Double glossy, List<JournalEntry> allTime,
+				int minedShafts, String spawnGem, AverageSpawn averageSpawn) {
+			this(sessions, values, outside, typed, patchStart, patterns, state, glossy, allTime, minedShafts, spawnGem, averageSpawn, Set.of());
+		}
+
 		public Input(List<SessionSummary> sessions, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside,
 				Map<String, Double> typed, long patchStart, TextPatterns patterns, State state, Double glossy, List<JournalEntry> allTime,
 				int minedShafts, String spawnGem) {
@@ -94,6 +100,14 @@ public final class Learner {
 		public Input(List<SessionSummary> sessions, Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside,
 				Map<String, Double> typed, long patchStart, TextPatterns patterns, State state, Double glossy, List<JournalEntry> allTime) {
 			this(sessions, values, outside, typed, patchStart, patterns, state, glossy, allTime, 0);
+		}
+
+		Input with(List<SessionSummary> sessions, List<JournalEntry> allTime, Set<Long> without) {
+			return new Input(sessions, values, outside, typed, patchStart, patterns, state, glossy, allTime, minedShafts, spawnGem, averageSpawn, without);
+		}
+
+		List<JournalEntry> teaching(List<JournalEntry> shafts) {
+			return without.isEmpty() ? shafts : shafts.stream().filter(shaft -> !without.contains(shaft.enteredAt())).toList();
 		}
 	}
 
@@ -207,8 +221,8 @@ public final class Learner {
 	public static YourNumbers learn(Input in, GameData data) {
 		List<JournalEntry> entries = StatsRange.flat(in.sessions(), SessionSummary::entries);
 		List<JournalEntry> allTime = in.allTime() == null ? entries : in.allTime();
-		List<JournalEntry> everMined = everMined(allTime, data);
-		List<JournalEntry> mined = minedSample(in, entries, everMined, data);
+		List<JournalEntry> everMined = everMined(in.teaching(allTime), data);
+		List<JournalEntry> mined = minedSample(in, in.teaching(entries), everMined, data);
 		MinedShafts shafts = new MinedShafts(mined, everMined, in.minedShafts());
 		Map<NumberId, Tracked> tracked = new EnumMap<>(NumberId.class);
 		Map<NumberId, Mixed> mixes = new EnumMap<>(NumberId.class);
@@ -230,7 +244,7 @@ public final class Learner {
 				type -> type.equals(CorpseType.LAPIS.label()), MIN_CORPSES));
 		put(tracked, NumberId.KEY_LOOT, corpseLoot(sample(NumberId.KEY_LOOT, entries, mined, allTime), in.values(), Learner::isKeyCorpse, MIN_KEY_CORPSES));
 		put(tracked, NumberId.EXTRA_ROLL, extraRoll(sample(NumberId.EXTRA_ROLL, entries, mined, allTime)));
-		FreezeClock.Prior prior = freezePrior(in, entries, allTime);
+		FreezeClock.Prior prior = freezePrior(in, in.teaching(entries), in.teaching(allTime));
 		if (prior != null) {
 			put(tracked, NumberId.FREEZE, new Tracked(ColdModel.secondsUntil(ColdModel.FREEZE_COLD, prior.perCold()), prior.shafts(), "shafts"));
 		}
@@ -280,6 +294,23 @@ public final class Learner {
 	static List<JournalEntry> minedSample(Input in, List<JournalEntry> entries, List<JournalEntry> everMined, GameData data) {
 		return in.minedShafts() > 0 ? everMined.subList(Math.max(0, everMined.size() - in.minedShafts()), everMined.size())
 				: entries.stream().filter(entry -> mined(entry, data)).toList();
+	}
+
+	static List<JournalEntry> sample(Input in, GameData data) {
+		List<JournalEntry> entries = StatsRange.flat(in.sessions(), SessionSummary::entries);
+		List<JournalEntry> allTime = in.allTime() == null ? entries : in.allTime();
+		List<JournalEntry> everMined = everMined(in.teaching(allTime), data);
+		List<JournalEntry> mined = minedSample(in, in.teaching(entries), everMined, data);
+		List<JournalEntry> found = new ArrayList<>(mined);
+		if (in.state() != null) {
+			MissedFlasks flasks = MissedFlasks.find(allTime, data);
+			MinedShafts here = new MinedShafts(mined, everMined, in.minedShafts()).only(entry -> entry.fiesta() != null && flasks.stateOf(entry) == in.state());
+			for (JournalEntry entry : here.pick(entry -> true).shafts()) {
+				if (found.stream().noneMatch(had -> had.enteredAt() == entry.enteredAt())) found.add(entry);
+			}
+		}
+		found.sort(Comparator.comparingLong(JournalEntry::enteredAt).reversed());
+		return List.copyOf(found);
 	}
 
 	private static Map<NumberId, Map<State, StateNum>> perState(Input in, MinedShafts mined, MissedFlasks flasks, GameData data) {

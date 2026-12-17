@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.117
+- A grey ? on Calculator cells your sessions don't agree on, the hover says why ([#8](https://github.com/forenick/Surveyor/issues/8), suggested by @myracull).
+
 ### 0.30.0-alpha.116
 - The Calculator's "Leaving is worth" is now called Green shafts (reported by pyr3__ on Discord).
 - The number a cell is measured against is called Best loop.

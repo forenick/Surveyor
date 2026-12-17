@@ -43,6 +43,7 @@ import dev.skysurveyor.calc.MathSheet;
 import dev.skysurveyor.calc.NumberId;
 import dev.skysurveyor.calc.PastShafts;
 import dev.skysurveyor.calc.ShaftModel;
+import dev.skysurveyor.calc.Unsure;
 import dev.skysurveyor.calc.Verdict;
 import dev.skysurveyor.calc.YourNumbers;
 import dev.skysurveyor.calc.YourNumbers.Num;
@@ -88,6 +89,7 @@ final class GuidePanel {
 	private final List<Field> fields = new ArrayList<>();
 	private boolean needsRehome;
 	private int shown = -1;
+	private int shownUnsure = -1;
 	private boolean grey;
 	private static boolean helpOpen;
 	private boolean resetArmed;
@@ -132,13 +134,14 @@ final class GuidePanel {
 	}
 
 	boolean stale() {
-		return Surveyor.GUIDE.version() != shown;
+		return Surveyor.GUIDE.version() != shown || Surveyor.GUIDE.unsureVersion() != shownUnsure;
 	}
 
 	void build(FlowLayout content, int width) {
 		fields.clear();
 		needsRehome = true;
 		shown = Surveyor.GUIDE.version();
+		shownUnsure = Surveyor.GUIDE.unsureVersion();
 		if (!keepArmed) resetArmed = false;
 		keepArmed = false;
 		YourNumbers yours = numbers();
@@ -304,6 +307,8 @@ final class GuidePanel {
 	private static final int CLOSE = 0x606A5D13;
 	private static final int NO = 0x605E1C1C;
 	private static final int SWATCH = 7;
+	private static final String UNSURE = "?";
+	private static final int UNSURE_GAP = 2;
 	static final String FAILED = "§cCouldn't work out your numbers, the log says why";
 	private static final String DASH = "§8-";
 	private static final String CELL_WORDS = "What mining a shaft makes over leaving it and spawning the next one";
@@ -401,7 +406,7 @@ final class GuidePanel {
 				if (gain != null) keyCell = Math.max(keyCell, font.width(Coins.signed(gain)));
 			}
 		}
-		cell += 6;
+		cell += 1 + font.width(UNSURE);
 		List<Col> cols = new ArrayList<>();
 		cols.add(new Col("name", "Shaft", nameWidth + 4, "Hover a gem for its ticks, price\nand coins per hour inside"));
 		for (int k = 0; k <= ShaftModel.MAX_LAPIS; k++) {
@@ -436,6 +441,7 @@ final class GuidePanel {
 			cols.removeIf(c -> c.key().equals(drop));
 		}
 		int lapisWidth = cell + Math.max(0, available - width(cols)) / (ShaftModel.MAX_LAPIS + 1);
+		int slot = Math.min(UNSURE_GAP, lapisWidth - cell) + font().width(UNSURE);
 
 		FlowLayout panel = UIContainers.verticalFlow(beside ? Sizing.expand() : Sizing.fill(100), Sizing.content());
 		panel.surface(PANEL);
@@ -457,6 +463,7 @@ final class GuidePanel {
 			LabelComponent title = label("§7" + col.title());
 			FlowLayout box = cellBox(col, lapisWidth, !LEFT.contains(col.key()));
 			box.child(title);
+			if (col.key().startsWith("lapis")) box.child(unsureMark(null, slot));
 			List<String> tipLines = new ArrayList<>(List.of("§f" + col.name()));
 			for (String line : col.tip().split("\n")) tipLines.add(line.startsWith("§") ? line : "§7" + line);
 			tip(box, tipLines);
@@ -464,6 +471,7 @@ final class GuidePanel {
 		}
 		panel.child(header);
 		panel.child(JournalScreen.divider());
+		Unsure unsure = grey ? Unsure.NONE : Surveyor.GUIDE.unsure();
 		int index = 0;
 		for (ShaftModel.Row row : worth.rows()) {
 			FlowLayout line = new HoverFlow(Sizing.fill(100), Sizing.fixed(ROW), HoverFlow.ROW);
@@ -521,7 +529,9 @@ final class GuidePanel {
 						} else {
 							if (!grey) box.surface(Surface.flat(state(shaft.gain(), worth.band(shaft))));
 							box.child(label(gain(shaft.gain(), worth.band(shaft))));
-							tip(box, cellTip(row, k, worth, names));
+							Unsure.Why why = unsure.of(code, k);
+							box.child(unsureMark(why, slot));
+							tip(box, cellTip(row, k, worth, names, why));
 							clickable(box, "math open", () -> openMath(new MathSheet.Pick(code, 0, k)));
 						}
 					}
@@ -707,11 +717,19 @@ final class GuidePanel {
 	}
 
 	private static FlowLayout cellBox(Col col, int lapisWidth, boolean right) {
-		int width = col.key().startsWith("lapis") ? lapisWidth : col.width();
+		boolean lapis = col.key().startsWith("lapis");
+		int width = lapis ? lapisWidth : col.width();
 		FlowLayout box = UIContainers.horizontalFlow(Sizing.fixed(width), Sizing.fixed(ROW));
 		box.verticalAlignment(VerticalAlignment.CENTER);
 		box.horizontalAlignment(right ? HorizontalAlignment.RIGHT : HorizontalAlignment.LEFT);
-		box.padding(col.key().equals("from") ? Insets.left(FROM_GAP) : Insets.horizontal(right ? 2 : 0));
+		box.padding(col.key().equals("from") ? Insets.left(FROM_GAP) : Insets.horizontal(right && !lapis ? 2 : 0));
+		return box;
+	}
+
+	private static FlowLayout unsureMark(Unsure.Why why, int slot) {
+		FlowLayout box = UIContainers.horizontalFlow(Sizing.fixed(slot), Sizing.content());
+		box.horizontalAlignment(HorizontalAlignment.RIGHT);
+		if (why != null) box.child(label("§7" + UNSURE));
 		return box;
 	}
 
@@ -759,7 +777,7 @@ final class GuidePanel {
 		return lines;
 	}
 
-	private List<String> cellTip(ShaftModel.Row row, int k, ShaftModel.Guide worth, ShaftNames names) {
+	private List<String> cellTip(ShaftModel.Row row, int k, ShaftModel.Guide worth, ShaftNames names, Unsure.Why why) {
 		ShaftModel.Shaft shaft = row.lapis().get(k);
 		List<String> lines = new ArrayList<>();
 		lines.add("§f" + row.gem().name() + ", " + GuideText.lapis(k));
@@ -773,6 +791,7 @@ final class GuidePanel {
 		lines.add("§8That is your Best loop: green and yellow ones mined");
 		lines.add("");
 		lines.add("§fGain over leaving " + gain(shaft.gain(), worth.band(shaft)));
+		if (why != null) lines.add("§7" + why.text(System.currentTimeMillis()));
 		List<GameData.Layout> layouts = GameData.defaults().layoutsOf(row.gem().code()).stream().filter(l -> worth.layouts().containsKey(l.id())).toList();
 		if (layouts.size() > 1) {
 			for (GameData.Layout layout : layouts) {

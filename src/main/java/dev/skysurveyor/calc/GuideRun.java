@@ -32,6 +32,9 @@ public final class GuideRun {
 	}
 
 	public record Result(Learner.Input input, YourNumbers learned, YourNumbers numbers, ShaftModel.Guide guide, TunnelNumbers tunnel) {
+		public Redraw.Table table() {
+			return new Redraw.Table(learned, numbers, guide);
+		}
 	}
 
 	public static Result run(List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks, Setup setup,
@@ -40,11 +43,16 @@ public final class GuideRun {
 		Learner.Input input = new Learner.Input(setup.range().sessions(sessions, setup.millis()), values, outside, setup.typed(), setup.patchStart(),
 				TextPatterns.defaults(), setup.fiesta(), rules == null ? null : rules.sell(ShaftValue.Part.GLOSSY, GLOSSY), entries, setup.minedShafts(), setup.spawnGem(),
 				setup.averageSpawn());
+		Redraw.Table table = table(input, setup.keyLoot(), rules);
+		return new Result(input, table.learned(), table.numbers(), table.guide(), TunnelNumbers.of(input, GameData.defaults()));
+	}
+
+	static Redraw.Table table(Learner.Input input, KeyLoot keyLoot, PriceRules rules) {
 		YourNumbers learned = Learner.learn(input, GameData.defaults());
-		YourNumbers numbers = rules == null ? learned : LiveGuide.withKeyLoot(learned, rules, setup.keyLoot());
+		YourNumbers numbers = rules == null ? learned : LiveGuide.withKeyLoot(learned, rules, keyLoot);
 		ShaftModel.Guide guide = LiveGuide.run(numbers, rules);
 		if (guide != null) check(guide, numbers);
-		return new Result(input, learned, numbers, guide, TunnelNumbers.of(input, GameData.defaults()));
+		return new Redraw.Table(learned, numbers, guide);
 	}
 
 	static void check(ShaftModel.Guide guide, YourNumbers numbers) {

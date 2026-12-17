@@ -1,5 +1,6 @@
 package dev.skysurveyor.calc;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -49,6 +50,10 @@ public final class LiveGuide {
 	private boolean pending;
 	private Built last;
 	private int version;
+	private volatile int asked;
+	private Built checking;
+	private Unsure unsure = Unsure.NONE;
+	private int unsureVersion;
 	// worker only, money cache isn't
 	private boolean failed;
 	private final Map<JournalEntry, ShaftValue> values = new IdentityHashMap<>();
@@ -129,6 +134,33 @@ public final class LiveGuide {
 		return last == null ? GuideProgress.DONE : last.progress;
 	}
 
+	public Unsure unsure() {
+		Built of = last;
+		if (failed || of == null || of.redraw == null) return Unsure.NONE;
+		if (checking == of) return unsure;
+		if (pending) return Unsure.NONE;
+		checking = of;
+		unsure = Unsure.NONE;
+		int at = asked;
+		try {
+			CompletableFuture.supplyAsync(() -> Guard.get("calculator unsure", () -> Unsure.find(of.redraw, of.table, () -> asked != at), () -> null), worker)
+					.whenComplete((found, error) -> client.execute(() -> Guard.run("calculator unsure landed", () -> landUnsure(of, found))));
+		} catch (RejectedExecutionException e) {
+			return Unsure.NONE;
+		}
+		return unsure;
+	}
+
+	private void landUnsure(Built of, Unsure found) {
+		if (checking != of || found == null || found.cells().isEmpty()) return;
+		unsure = found;
+		unsureVersion++;
+	}
+
+	public int unsureVersion() {
+		return unsureVersion;
+	}
+
 	public int version() {
 		return version;
 	}
@@ -147,7 +179,7 @@ public final class LiveGuide {
 	}
 
 	record Built(YourNumbers numbers, ShaftModel.Guide guide, PastShafts.Check past, Set<String> measured, GuideProgress progress,
-			Double journalCold, GuideRun.Setup setup, Read read, TunnelNumbers tunnel, Double made) {
+			Double journalCold, GuideRun.Setup setup, Read read, TunnelNumbers tunnel, Double made, Redraw redraw, Redraw.Table table) {
 	}
 
 	public record Read(int entries, int mining, int breaks) {
@@ -170,6 +202,7 @@ public final class LiveGuide {
 		Snapshot snapshot = new Snapshot(now, millis, journal.entries(), journal.mining(0), journal.breaks(), Surveyor.MONEY.rules(), setup);
 		LiveMoney money = Surveyor.MONEY;
 		pending = true;
+		asked++;
 		try {
 			CompletableFuture.supplyAsync(() -> Guard.get("guide build", () -> build(snapshot, money), () -> null), worker)
 					.whenComplete((result, error) -> client.execute(() -> Guard.run("guide landed", () -> land(snapshot, result))));
@@ -207,10 +240,12 @@ public final class LiveGuide {
 			values.put(entry, worth);
 			return worth;
 		};
+		Set<MiningEntry> saved = Collections.newSetFromMap(new IdentityHashMap<>());
+		saved.addAll(s.mining());
 		Function<MiningEntry, Double> total = entry -> {
 			if (outside.containsKey(entry)) return outside.get(entry);
 			Double worth = fresh.total(entry);
-			outside.put(entry, worth);
+			if (saved.contains(entry)) outside.put(entry, worth);
 			return worth;
 		};
 		GuideRun.Result run = GuideRun.run(s.entries(), s.mining(), s.breaks(), s.setup(), value, total, rules);
@@ -222,7 +257,8 @@ public final class LiveGuide {
 		return new Built(numbers, guide, PastShafts.check(s.entries(), entry -> values.computeIfAbsent(entry, fresh::value), guide, numbers,
 				GameData.defaults()), measured, progress, FreezeClock.prior(s.entries()), s.setup(),
 				new Read(s.entries().size(), s.mining().size(), s.breaks().size()), run.tunnel(),
-				made(s.entries(), s.mining(), s.breaks(), in.breakAfter(), in.range(), s.millis(), money.sessionMoney(valuer(value, total))));
+				made(s.entries(), s.mining(), s.breaks(), in.breakAfter(), in.range(), s.millis(), money.sessionMoney(valuer(value, total))),
+				new Redraw(run.input(), s.setup().keyLoot(), rules), run.table());
 	}
 
 	static Double made(List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks, long breakAfter, StatsRange range, long millis,
