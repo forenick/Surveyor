@@ -30,7 +30,7 @@ public record Verdict(State state, double gain) {
 	}
 
 	private static ShaftModel.Row row(ShaftModel.Guide guide, YourNumbers numbers, ShaftId id, List<Corpse> corpses) {
-		if (guide == null || numbers == null || !numbers.ownPace() || id == null || id.type() == null || corpses.isEmpty()) return null;
+		if (guide == null || numbers == null || !numbers.own() || id == null || id.type() == null || corpses.isEmpty()) return null;
 		return guide.row(id.type(), id.variant());
 	}
 
@@ -46,9 +46,14 @@ public record Verdict(State state, double gain) {
 		return row == null || row.perFine() == null ? null : guide.band(row.lapis().get(lapis(corpses)));
 	}
 
-	public static boolean waiting(ShaftModel.Guide guide, YourNumbers numbers, ShaftId id, List<Corpse> corpses) {
-		if (guide == null || numbers == null || numbers.ownPace() || id == null || id.type() == null || corpses.isEmpty()) return false;
-		return guide.row(id.type(), id.variant()) != null;
+	public static String waiting(ShaftModel.Guide guide, YourNumbers numbers, ShaftId id, List<Corpse> corpses) {
+		if (guide == null || numbers == null || numbers.own() || id == null || id.type() == null || corpses.isEmpty()) return null;
+		if (guide.row(id.type(), id.variant()) == null) return null;
+		String spawns = Learner.MIN_SPAWNS + " spawns";
+		String minutes = Efficiency.RECORD_MILLIS / 60_000 + " minutes";
+		if (numbers.ownPace()) return WAITING + spawns;
+		if (numbers.ownSpawns()) return WAITING + "you mine a shaft for " + minutes;
+		return WAITING + spawns + " and a shaft mined for " + minutes;
 	}
 
 	public static Double campfire(ShaftModel.Guide guide, YourNumbers numbers, ShaftId id, List<Corpse> corpses, int placed) {
@@ -117,7 +122,7 @@ public record Verdict(State state, double gain) {
 	}
 
 	private static final String OVER = " §7over leaving";
-	public static final String WAITING = "§7Mine or skip: after you mine a shaft for " + Efficiency.RECORD_MILLIS / 60_000 + " minutes";
+	private static final String WAITING = "§7Mine or skip: after ";
 
 	public String text() {
 		return switch (state) {

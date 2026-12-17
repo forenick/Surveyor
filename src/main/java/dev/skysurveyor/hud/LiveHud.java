@@ -357,7 +357,7 @@ public final class LiveHud {
 		HudSums.AllTime coins = sums.allTime();
 		boolean wantPbs = pbsDrawn || data.pbRead() || client.gui.screen() instanceof EditHudScreen;
 		Surveyor.GUIDE.refresh();
-		ShaftModel.Guide guide = shaft == null || shaft.id() == null ? null : Surveyor.GUIDE.cachedGuide();
+		ShaftModel.Guide guide = shaft == null || shaft.id() == null ? null : Surveyor.GUIDE.verdictGuide();
 		YourNumbers numbers = guide == null ? null : Surveyor.GUIDE.cachedNumbers();
 		double yellow = Surveyor.SETTINGS.get().calculator().typedOr(NumberId.CLOSE_CALL, GameData.defaults().start(NumberId.CLOSE_CALL.key()));
 		if (!NumberId.isShare(yellow)) closeCall = yellow;
@@ -460,7 +460,7 @@ public final class LiveHud {
 		if (shaft.corpses().isEmpty() || guide == null) return null;
 		Verdict verdict = Verdict.of(guide, numbers, shaft.id(), shaft.corpses());
 		if (verdict != null) return verdict.text();
-		return Verdict.waiting(guide, numbers, shaft.id(), shaft.corpses()) ? Verdict.WAITING : null;
+		return Verdict.waiting(guide, numbers, shaft.id(), shaft.corpses());
 	}
 
 	private static Double shaftGain(Shaft shaft, ShaftModel.Guide guide, YourNumbers numbers) {

@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.102
+- The Calculator list stays grey, without Mine from, Campfire and key answers, until both your spawn and mining numbers are in.
+- Mine or skip, Shaft gain, Campfire gain and Key corpses wait for your own spawn numbers too.
+- The Starting values line counts spawns for Coins per spawn too.
+- When your numbers can't be worked out the Calculator says so above the old list, and the list turns grey.
+
 ### 0.30.0-alpha.101
 - Coins per spawn counts Glossy Gemstones and Refined Minerals by their own chance when worked out for with or without a Fiesta Flask.
 

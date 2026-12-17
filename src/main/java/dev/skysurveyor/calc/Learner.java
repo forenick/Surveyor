@@ -598,6 +598,20 @@ public final class Learner {
 		return count;
 	}
 
+	static int coinSpawns(List<SessionSummary> sessions, PerState fiesta) {
+		Map<State, Integer> counts = new HashMap<>();
+		for (SessionSummary session : sessions) {
+			if (session.mining().isEmpty()) continue;
+			for (JournalEntry entry : session.entries()) {
+				if (entry.searchMillis() == null) continue;
+				State state = fiesta.now() == null || entry.fiesta() == null ? null : fiesta.flasks().stateOf(entry);
+				if (state == null && fiesta.now() != null && entry.fiesta() != null) continue;
+				counts.merge(state, 1, Integer::sum);
+			}
+		}
+		return counts.values().stream().mapToInt(Integer::intValue).max().orElse(0);
+	}
+
 	private static void corpseRules(List<JournalEntry> entries, Map<NumberId, Tracked> tracked, GameData data, Map<NumberId, Mixed> mixes) {
 		int shafts = 0;
 		int extra = 0;

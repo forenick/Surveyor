@@ -20,8 +20,15 @@ public record GuideProgress(int spawns, boolean spawnsIn, int mined, boolean min
 		int shafts = (int) allTime.stream().filter(Learner::corpseShaft).count();
 		boolean odds = shafts >= Learner.MIN_SHAFTS
 				|| numbers.num(NumberId.EXTRA_CORPSE).source() == Source.SET && numbers.num(NumberId.LAPIS_SHARE).source() == Source.SET;
-		return new GuideProgress(Learner.spawns(in.sessions()), numbers.num(NumberId.SPAWN).source() != Source.START, mined, numbers.ownPace(),
-				shafts, odds);
+		return new GuideProgress(spawns(in, numbers), numbers.ownSpawns(), mined, numbers.ownPace(), shafts, odds);
+	}
+
+	private static int spawns(Learner.Input in, YourNumbers numbers) {
+		int timed = Learner.spawns(in.sessions());
+		int coined = Learner.coinSpawns(in.sessions(), numbers.fiesta());
+		boolean time = numbers.num(NumberId.SPAWN).source() != Source.START;
+		boolean coins = numbers.num(NumberId.COINS_PER_SPAWN).source() != Source.START;
+		return time == coins ? Math.min(timed, coined) : time ? coined : timed;
 	}
 
 	public boolean shows() {
@@ -44,9 +51,9 @@ public record GuideProgress(int spawns, boolean spawnsIn, int mined, boolean min
 				"§7Spawn numbers: " + state(spawnsIn, spawns >= Learner.MIN_SPAWNS, spawnCount()),
 				"§7Mining numbers: " + state(minedIn, mined > 0, minedCount()),
 				"§7Corpse odds: " + state(shaftsIn, shafts >= Learner.MIN_SHAFTS, shaftCount()),
-				"§8Spawns count in the range at the top",
+				"§8Spawns count per Fiesta state, in the range at the top",
 				"§8A mined shaft is " + minutes + " minutes on its own gem",
-				"§8Until mining is in, the entry title says so instead of a verdict",
+				"§8No colours or verdicts until spawns and mining are in",
 				"§8Typing your own number counts too");
 	}
 

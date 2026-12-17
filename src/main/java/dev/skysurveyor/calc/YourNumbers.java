@@ -169,6 +169,14 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 				&& (own(NumberId.TICKS_4000) || own(NumberId.TICKS_3500) || own(NumberId.TICKS_3000) || own(NumberId.TICKS_2500));
 	}
 
+	public boolean ownSpawns() {
+		return num(NumberId.SPAWN).source() != Source.START && num(NumberId.COINS_PER_SPAWN).source() != Source.START;
+	}
+
+	public boolean own() {
+		return ownPace() && ownSpawns();
+	}
+
 	private boolean own(NumberId id) {
 		Source source = num(id).source();
 		return source == Source.TRACKED || source == Source.SET;

@@ -82,6 +82,10 @@ public final class LiveGuide {
 		return last == null ? null : last.guide;
 	}
 
+	public ShaftModel.Guide verdictGuide() {
+		return failed ? null : cachedGuide();
+	}
+
 	public TunnelNumbers cachedTunnel() {
 		return last == null ? TunnelNumbers.NONE : last.tunnel;
 	}
@@ -124,15 +128,15 @@ public final class LiveGuide {
 		return failed;
 	}
 
-	private record Inputs(int entries, JournalEntry firstEntry, int mining, MiningEntry firstMining, int breaks, BreakEntry firstBreak,
+	record Inputs(int entries, JournalEntry firstEntry, int mining, MiningEntry firstMining, int breaks, BreakEntry firstBreak,
 			int changes, int views, Map<String, Double> typed, KeyLoot keyLoot, StatsRange range, Fiesta.State fiesta, int minedShafts, String spawnGem) {
 	}
 
-	private record Snapshot(Inputs inputs, long millis, List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks,
+	record Snapshot(Inputs inputs, long millis, List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks,
 			PriceRules rules, GuideRun.Setup setup) {
 	}
 
-	private record Built(YourNumbers numbers, ShaftModel.Guide guide, PastShafts.Check past, Set<String> measured, GuideProgress progress,
+	record Built(YourNumbers numbers, ShaftModel.Guide guide, PastShafts.Check past, Set<String> measured, GuideProgress progress,
 			Double journalCold, GuideRun.Setup setup, Read read, TunnelNumbers tunnel) {
 	}
 
@@ -163,7 +167,7 @@ public final class LiveGuide {
 		}
 	}
 
-	private void land(Snapshot snapshot, Built result) {
+	void land(Snapshot snapshot, Built result) {
 		pending = false;
 		built = snapshot.inputs();
 		builtAt = snapshot.millis();

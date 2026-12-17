@@ -84,6 +84,7 @@ final class GuidePanel {
 	private final List<Field> fields = new ArrayList<>();
 	private boolean needsRehome;
 	private int shown = -1;
+	private boolean grey;
 	private static boolean helpOpen;
 	private boolean resetArmed;
 	private boolean keepArmed;
@@ -137,15 +138,23 @@ final class GuidePanel {
 		if (!keepArmed) resetArmed = false;
 		keepArmed = false;
 		YourNumbers yours = numbers();
+		boolean failed = Surveyor.GUIDE.failed();
+		grey = failed || yours == null || !yours.own();
 		FlowLayout column = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		column.gap(GAP);
 		int inner = width - 2 * JournalScreen.PADDING - KeptScroll.GUTTER - 2;
 		column.child(rangeRow(inner, yours));
 		GuideProgress progress = Surveyor.GUIDE.cachedProgress();
-		if (progress.shows()) column.child(progressRow(progress, inner));
+		if (failed && yours != null) {
+			FlowLayout row = JournalScreen.panelWith(label(FAILED), Sizing.fill(100), Sizing.content());
+			row.padding(Insets.of(4, 4, 6, 6));
+			column.child(row);
+		} else if (progress.shows()) {
+			column.child(progressRow(progress, inner));
+		}
 		if (helpOpen) column.child(helpPanel(inner));
 		if (yours == null) {
-			String text = Surveyor.GUIDE.failed() ? "§cCouldn't work out your numbers, the log says why" : "§7Working out your numbers";
+			String text = failed ? FAILED : "§7Working out your numbers";
 			column.child(JournalScreen.panelWith(label(text), Sizing.fill(100), Sizing.content()));
 			content.child(column);
 			return;
@@ -290,13 +299,16 @@ final class GuidePanel {
 	private static final int CLOSE = 0x606A5D13;
 	private static final int NO = 0x605E1C1C;
 	private static final int SWATCH = 7;
+	private static final String FAILED = "§cCouldn't work out your numbers, the log says why";
+	private static final String GREY = "§7";
+	private static final String DASH = "§8-";
 	private static final String CELL_WORDS = "What mining a shaft makes over leaving it and spawning the next one";
 
 	private FlowLayout listAndBox(YourNumbers yours, ShaftModel.Guide worth, int inner) {
 		List<Tile> tiles = tileList(yours, worth);
 		String same = sameCampfire(worth);
 		List<Tile> rows = new ArrayList<>(tiles);
-		if (same != null) rows.add(new Tile("Campfire", campfireValue(same), campfireLineTip(worth)));
+		if (same != null) rows.add(new Tile("Campfire", grey ? DASH : campfireValue(same), campfireLineTip(worth)));
 		Tile past = pastTile();
 		if (past != null) rows.add(past);
 		int boxWidth = boxWidth(rows);
@@ -336,6 +348,7 @@ final class GuidePanel {
 			if (i > 0 && group) box.child(sideDivider());
 			box.child(sideRow(t, t == past ? this::toPast : null));
 		}
+		if (grey) return box;
 		box.child(UIContainers.verticalFlow(Sizing.fill(100), Sizing.expand()));
 		box.child(sideDivider());
 		FlowLayout legend = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(ROW));
@@ -474,14 +487,14 @@ final class GuidePanel {
 						}
 						tip(box, lines);
 					}
-					case "from" -> box.child(label(row.perFine() == null ? "§8no price" : GuideText.mineFrom(row)));
+					case "from" -> box.child(label(row.perFine() == null ? "§8no price" : grey ? DASH : GuideText.mineFrom(row)));
 					case "campfire" -> {
 						if (row.perFine() == null) {
 							box.child(label("§8-"));
 						} else if (worth.campfireCost() == null) {
 							box.child(label("§8no price"));
 						} else {
-							box.child(label(GuideText.campfire(row, worth::band)));
+							box.child(label(grey ? DASH : GuideText.campfire(row, worth::band)));
 							tip(box, campfireTip(row, worth));
 						}
 					}
@@ -491,8 +504,8 @@ final class GuidePanel {
 						if (gain == null) {
 							box.child(label("§8-"));
 						} else {
-							box.surface(Surface.flat(state(gain, worth.keyBand())));
-							box.child(label(GuideText.colour(gain, worth.keyBand()) + Coins.signed(gain)));
+							if (!grey) box.surface(Surface.flat(state(gain, worth.keyBand())));
+							box.child(label(grey ? DASH : GuideText.colour(gain, worth.keyBand()) + Coins.signed(gain)));
 							tip(box, keyTip(row, worth, type));
 						}
 					}
@@ -502,8 +515,8 @@ final class GuidePanel {
 						if (row.perFine() == null) {
 							box.child(label("§8-"));
 						} else {
-							box.surface(Surface.flat(state(shaft.gain(), worth.band(shaft))));
-							box.child(label(GuideText.colour(shaft.gain(), worth.band(shaft)) + Coins.signed(shaft.gain())));
+							if (!grey) box.surface(Surface.flat(state(shaft.gain(), worth.band(shaft))));
+							box.child(label(gain(shaft.gain(), worth.band(shaft))));
 							tip(box, cellTip(row, k, worth, names));
 							clickable(box, "math open", () -> openMath(new MathSheet.Pick(code, 0, k)));
 						}
@@ -513,7 +526,7 @@ final class GuidePanel {
 			}
 			panel.child(line);
 		}
-		if (sameCampfire != null && !beside) panel.child(campfireLine(sameCampfire, worth));
+		if (sameCampfire != null && !beside && !grey) panel.child(campfireLine(sameCampfire, worth));
 		return panel;
 	}
 
@@ -529,7 +542,7 @@ final class GuidePanel {
 		return same;
 	}
 
-	private static UIComponent campfireLine(String same, ShaftModel.Guide worth) {
+	private UIComponent campfireLine(String same, ShaftModel.Guide worth) {
 		String plain = ScreenParts.strip(same);
 		String text = plain.equals("Never") ? "§7A campfire never pays at your numbers"
 				: "§7A campfire pays in every shaft from §a" + plain + (plain.equals("Always") ? "" : " looted");
@@ -544,7 +557,7 @@ final class GuidePanel {
 		return plain.equals("Never") ? "§7Never pays" : plain.equals("Always") ? "§aAlways" : "§aFrom " + plain;
 	}
 
-	private static List<String> campfireLineTip(ShaftModel.Guide worth) {
+	private List<String> campfireLineTip(ShaftModel.Guide worth) {
 		List<String> tip = new ArrayList<>();
 		tip.add("§fCampfire");
 		tip.add("§7Adds §f" + NumberId.CAMPFIRE.format(worth.campfire()) + " §7of mining, costs §c" + Coins.format(worth.campfireCost()));
@@ -563,13 +576,18 @@ final class GuidePanel {
 			ShaftModel.Shaft best = bestRow.lapis().get(bestK);
 			double gain = best.campfire();
 			tip.add("§7Best gain over leaving: " + bestRow.gem().name() + " at " + GuideText.lapis(bestK) + " "
-					+ GuideText.colour(gain, worth.band(best)) + Coins.signed(gain));
+					+ gain(gain, worth.band(best)));
 		}
 		tip.add("§8The Campfire column comes back when shafts differ");
 		return tip;
 	}
 
-	private static FlowLayout cellLegend(ShaftModel.Guide worth, int available) {
+	private UIComponent cellLegend(ShaftModel.Guide worth, int available) {
+		if (grey) {
+			LabelComponent only = helpText("§7" + CELL_WORDS, available - 4);
+			only.margins(Insets.of(0, 4, 2, 2));
+			return only;
+		}
 		Font font = font();
 		FlowLayout swatches = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
 		swatches.gap(10);
@@ -693,6 +711,10 @@ final class GuidePanel {
 		return box;
 	}
 
+	private String gain(double gain, double band) {
+		return (grey ? GREY : GuideText.colour(gain, band)) + Coins.signed(gain);
+	}
+
 	private static int state(double gain, double band) {
 		return switch (Verdict.State.of(gain, band)) {
 			case MINE -> YES;
@@ -733,7 +755,7 @@ final class GuidePanel {
 		return lines;
 	}
 
-	private static List<String> cellTip(ShaftModel.Row row, int k, ShaftModel.Guide worth, ShaftNames names) {
+	private List<String> cellTip(ShaftModel.Row row, int k, ShaftModel.Guide worth, ShaftNames names) {
 		ShaftModel.Shaft shaft = row.lapis().get(k);
 		List<String> lines = new ArrayList<>();
 		lines.add("§f" + row.gem().name() + ", " + GuideText.lapis(k));
@@ -746,12 +768,12 @@ final class GuidePanel {
 		lines.add("§8" + NumberId.FREEZE.format(shaft.away()) + " with the way back, at " + Coins.format(worth.perHour(worth.leaving())) + " / h");
 		lines.add("§8That is your loop with the yellow ones mined too");
 		lines.add("");
-		lines.add("§fGain over leaving " + GuideText.colour(shaft.gain(), worth.band(shaft)) + Coins.signed(shaft.gain()));
+		lines.add("§fGain over leaving " + gain(shaft.gain(), worth.band(shaft)));
 		List<GameData.Layout> layouts = GameData.defaults().layoutsOf(row.gem().code()).stream().filter(l -> worth.layouts().containsKey(l.id())).toList();
 		if (layouts.size() > 1) {
 			for (GameData.Layout layout : layouts) {
 				ShaftModel.Shaft own = worth.layouts().get(layout.id()).lapis().get(k);
-				lines.add("§7" + Layouts.name(names, layout) + " " + GuideText.colour(own.gain(), worth.band(own)) + Coins.signed(own.gain()));
+				lines.add("§7" + Layouts.name(names, layout) + " " + gain(own.gain(), worth.band(own)));
 			}
 		}
 		if (k < ShaftModel.MAX_LAPIS) {
@@ -763,7 +785,7 @@ final class GuidePanel {
 		return lines;
 	}
 
-	private static List<String> keyTip(ShaftModel.Row row, ShaftModel.Guide worth, String type) {
+	private List<String> keyTip(ShaftModel.Row row, ShaftModel.Guide worth, String type) {
 		List<String> lines = new ArrayList<>();
 		lines.add("§f" + type + " corpse in " + row.gem().name());
 		lines.add("§7Loot §6+" + Coins.format(worth.keyLoot()));
@@ -772,14 +794,14 @@ final class GuidePanel {
 		lines.add("§7Key §c-" + Coins.format(worth.keyCosts().get(type)));
 		lines.add("");
 		double skipped = worth.keyGainSkipped(type);
-		if (gain != null) lines.add("§fGain " + GuideText.colour(gain, worth.keyBand()) + Coins.signed(gain) + " §7if you mine the shaft");
-		lines.add("§7Skipping it, no Pristine " + GuideText.colour(skipped, worth.keyBand()) + Coins.signed(skipped));
+		if (gain != null) lines.add("§fGain " + gain(gain, worth.keyBand()) + " §7if you mine the shaft");
+		lines.add("§7Skipping it, no Pristine " + gain(skipped, worth.keyBand()));
 		lines.add("§8Same at any Lapis count");
 		lines.add("§8Worth less the later you loot it");
 		return lines;
 	}
 
-	private static List<String> campfireTip(ShaftModel.Row row, ShaftModel.Guide worth) {
+	private List<String> campfireTip(ShaftModel.Row row, ShaftModel.Guide worth) {
 		List<String> lines = new ArrayList<>();
 		lines.add("§fA campfire in " + row.gem().name());
 		lines.add("§7Adds §f" + NumberId.CAMPFIRE.format(worth.campfire()) + " §7of mining, costs §c" + Coins.format(worth.campfireCost()));
@@ -787,7 +809,7 @@ final class GuidePanel {
 		for (int k = 0; k <= ShaftModel.MAX_LAPIS; k++) {
 			ShaftModel.Shaft shaft = row.lapis().get(k);
 			double gain = shaft.campfire();
-			lines.add("§7" + GuideText.lapis(k) + " " + GuideText.colour(gain, worth.band(shaft)) + Coins.signed(gain));
+			lines.add("§7" + GuideText.lapis(k) + " " + gain(gain, worth.band(shaft)));
 		}
 		return lines;
 	}
@@ -803,7 +825,7 @@ final class GuidePanel {
 	private record Tile(String name, String value, List<String> tip) {
 	}
 
-	private static List<Tile> tileList(YourNumbers yours, ShaftModel.Guide worth) {
+	private List<Tile> tileList(YourNumbers yours, ShaftModel.Guide worth) {
 		List<Tile> tiles = new ArrayList<>();
 		if (worth != null) {
 			String leaving = Coins.format(worth.perHour(worth.greenOnly())) + " / h";
@@ -815,15 +837,18 @@ final class GuidePanel {
 			double cycle = yours.get(NumberId.SPAWN) + yours.get(NumberId.NOT_MINING);
 			tip.add("§7A skipped shaft takes §f" + NumberId.SPAWN.format(cycle));
 			tip.add("§7A green one §f" + NumberId.FREEZE.format(worth.away()) + " §7more on average, way back counted");
-			if (!yours.ownPace()) tip.add("§8Starting values until your mining is tracked");
+			if (!yours.own()) {
+				String missing = yours.ownPace() ? "spawns are" : yours.ownSpawns() ? "mining is" : "spawns and mining are";
+				tip.add("§8Starting values until your " + missing + " tracked");
+			}
 			tiles.add(new Tile("Leaving is worth", "§6" + leaving, tip));
-			tiles.add(new Tile("Worth mining", "§f" + Format.percent(worth.minedShare()) + " §7of shafts",
+			tiles.add(new Tile("Worth mining", (grey ? GREY : "§f") + Format.percent(worth.minedShare()) + " §7of shafts",
 					List.of("§fWorth mining " + Format.percent(worth.minedShare()), "§7Share of the shafts you spawn that are green:",
 							"§7each layout by how often you spawn it", "§7with that many Lapis",
 							"§8Yellow ones too " + Format.percent(worth.minedShare() + worth.closeShare()))));
 			double adds = worth.perHour(worth.greenOnly() - worth.skipAll());
 			String addsText = (adds >= 0 ? "+" : "-") + Coins.format(Math.abs(adds)) + " / h";
-			tiles.add(new Tile("Mining adds", (adds > 0 ? "§a" : "§7") + addsText,
+			tiles.add(new Tile("Mining adds", (adds > 0 && !grey ? "§a" : "§7") + addsText,
 					List.of("§fMining adds " + addsText, "§7What mining the green shafts adds per hour", "§7over skipping every shaft", "",
 							"§7Skip all §f" + Coins.format(worth.perHour(worth.skipAll())) + " / h", "§7Green ones mined §f" + Coins.format(worth.perHour(worth.greenOnly())) + " / h")));
 		}
