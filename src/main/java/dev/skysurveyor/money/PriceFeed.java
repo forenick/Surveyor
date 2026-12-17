@@ -45,7 +45,7 @@ final class PriceFeed {
 			URI.create("https://api.eliteskyblock.com/resources/auctions/neu?mode=smooth"),
 			URI.create("https://hysky.de/api/auctions/lowestbins"));
 	private static final URI ITEMS = URI.create("https://api.hypixel.net/v2/resources/skyblock/items");
-	// display choice. not an hour, fiesta state is saved w/ each shaft
+	// not an hour, fiesta state is saved per shaft
 	static final long ELECTION_MAX_AGE = 10 * 60_000L;
 	private static final URI ELECTION = URI.create("https://api.hypixel.net/v2/resources/skyblock/election");
 
