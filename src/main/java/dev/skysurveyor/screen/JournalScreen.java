@@ -687,8 +687,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		if (tab == Tab.OVERVIEW) {
 			return List.of("§fClick §7a session to open it", "§fRight-drag §7over sessions to add them up, §fEsc §7clears", "§fHover §7a column for what it counts");
 		}
-		return List.of("§7Counted from your own shafts", "§fHover §7a row for details",
-				pbs.editing() ? "§fDrag §7the grips to reorder your PBs" : "§fClick §7a PB to open it");
+		return List.of("§fHover §7a row for details", pbs.editing() ? "§fDrag §7the grips to reorder your PBs" : "§fClick §7a PB to open it");
 	}
 
 	private FlowLayout topBar() {

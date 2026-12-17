@@ -15,38 +15,22 @@ public final class GuideHelp {
 		long minutes = Efficiency.RECORD_MILLIS / 60_000;
 		return List.of(
 				block("The list",
-						"A row is a shaft type. The columns are how many Lapis corpses you loot in it, 0 to " + ShaftModel.MAX_LAPIS + ".",
-						"A cell is what mining that shaft makes over leaving it and spawning the next one. The time it takes is counted.",
-						"§aGreen§7: mine it. §eYellow§7: a small gain, your call. §cRed§7: skip it.",
-						"Mine from is the first green count. The key corpses read the same way.",
-						"Click a cell for how it adds up, the shaft's layouts and the math. Hover a gem for its price and coins per hour inside."),
+						"A cell is what mining that shaft makes over leaving it and spawning the next one, time counted. The columns are how many Lapis corpses you loot in it.",
+						"§aGreen§7 mine it. §eYellow§7 a small gain, your call. §cRed§7 skip it."),
 				block("Green shafts",
-						"What you make per hour when you mine only the green ones and leave the rest.",
-						"A cell is measured against your Best loop, the green and yellow ones mined.",
-						"Red doesn't mean a shaft pays badly, only that spawning pays you more."),
+						"What you make per hour mining only the green ones. Your Best loop has the yellow ones too, a cell is measured against that."),
 				block("Your numbers",
-						"The list is worked out from your numbers. From says where each one comes from.",
-						"§fWhite§7: tracked from your own shafts.",
-						"§eYellow§7: typed by you, used until you undo it.",
-						"Grey: a starting value until yours is tracked, or calculated from your other numbers.",
-						minedShafts > 0 ? "Spawn numbers use the range at the top, mining numbers your newest " + minedShafts + " mined shafts."
-								: "Spawn and mining numbers use the range at the top."),
-				block("How long it takes",
-						"Spawn numbers are yours after " + Learner.MIN_SPAWNS + " spawns.",
-						"Mining numbers after the first shaft you mine for " + minutes + " minutes.",
-						"Corpse odds after " + Learner.MIN_SHAFTS + " shafts.",
-						"Until your spawns and mining are tracked the list stays grey and the entry title gives no verdict.",
-						"A line on top of the list says what is still missing.",
-						"Every shaft after that makes them steadier."),
+						"§fWhite§7 is tracked from your own shafts, grey is calculated or a starting value, §eyellow§7 is typed by you."),
 				block("When a number looks wrong",
-						"Hover it in Your numbers for what it is and where it comes from.",
-						"Click it and type your own. The arrow next to it or a right-click undoes that.",
-						"Past shafts compares what your mined shafts made with what the list said.",
+						"Type your own under Your numbers. Past shafts puts what your shafts made next to what the list said."),
+				block("How long it takes",
+						"Spawn numbers after " + Learner.MIN_SPAWNS + " spawns, mining numbers after the first shaft you mine for " + minutes + " minutes, corpse odds after "
+								+ Learner.MIN_SHAFTS + " shafts.",
 						minedShafts > 0 ? "New gear shows after about " + (minedShafts / 2 + 1) + " mined shafts."
 								: "New gear shows once your newer mined shafts outnumber the older ones in the range."),
 				block("In a shaft",
-						"The entry title says Mine, Your call or Skip for the shaft you entered, with its own Lapis count.",
-						"The HUD values Shaft gain, Campfire gain, Key corpses and Freeze in show it live. Add them in Edit HUD."));
+						"The entry title says Mine, Your call or Skip for its Lapis count.",
+						"Shaft gain, Campfire gain, Key corpses and Freeze in show it live, add them in Edit HUD."));
 	}
 
 	private static Block block(String title, String... lines) {

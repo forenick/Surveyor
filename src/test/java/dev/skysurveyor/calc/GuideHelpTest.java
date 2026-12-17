@@ -4,7 +4,6 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -31,9 +30,8 @@ class GuideHelpTest {
 
 	@Test
 	void theGearLineFollowsTheSetting() {
-		String five = GuideHelp.blocks(5).toString();
-		assertEquals(true, five.contains("newest 5 mined shafts") && five.contains("after about 3 mined shafts"));
-		assertEquals(true, GuideHelp.blocks(10).toString().contains("after about 6 mined shafts"));
-		assertEquals(true, GuideHelp.blocks(0).toString().contains("outnumber the older ones in the range"));
+		assertTrue(GuideHelp.blocks(5).toString().contains("after about 3 mined shafts"));
+		assertTrue(GuideHelp.blocks(10).toString().contains("after about 6 mined shafts"));
+		assertTrue(GuideHelp.blocks(0).toString().contains("outnumber the older ones in the range"));
 	}
 }

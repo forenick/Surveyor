@@ -94,6 +94,8 @@ import dev.skysurveyor.journal.ToastText;
 import dev.skysurveyor.looks.LiveLooks;
 import dev.skysurveyor.mixin.AbstractContainerScreenAccessor;
 import dev.skysurveyor.money.ItemRules;
+import dev.skysurveyor.money.LiveMoney;
+import dev.skysurveyor.money.PriceBook;
 import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.progression.Gear;
 import dev.skysurveyor.progression.Menu;
@@ -116,6 +118,7 @@ import dev.skysurveyor.settings.CalculatorSettings;
 import dev.skysurveyor.settings.EntryTitleSettings;
 import dev.skysurveyor.settings.JournalLayout;
 import dev.skysurveyor.settings.LooksSettings;
+import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.settings.PortalSettings;
 import dev.skysurveyor.settings.SummarySettings;
 import dev.skysurveyor.util.Format;
@@ -849,6 +852,7 @@ public class ScreenShots implements FabricClientGameTest {
 			leftOutShots(context);
 			mixedShots(context);
 		}
+		stateShots(context, scale);
 		if (has(context, button("Reset all"))) throw new AssertionError("Reset all outside Your numbers");
 		CalculatorSettings before = context.computeOnClient(mc -> Surveyor.SETTINGS.get().calculator());
 		clickButton(context, "Your numbers");
@@ -937,6 +941,8 @@ public class ScreenShots implements FabricClientGameTest {
 		backspace(context, 12);
 		context.getInput().typeChars("30");
 		shot(context, "guide-number-typing-scale" + scale);
+		context.getInput().pressKey(GLFW.GLFW_KEY_TAB);
+		context.waitTicks(5);
 		context.getInput().pressKey(GLFW.GLFW_KEY_ENTER);
 		context.waitTicks(20);
 		if (!typed(context, "boost")) throw new AssertionError("The typed number is gone");
@@ -1094,6 +1100,62 @@ public class ScreenShots implements FabricClientGameTest {
 			Field list = JournalRun.class.getDeclaredField(name);
 			list.setAccessible(true);
 			return (List<T>) list.get(Surveyor.JOURNAL);
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
+		}
+	}
+
+	private static void stateShots(ClientGameTestContext context, int scale) {
+		MoneySettings money = context.computeOnClient(mc -> Surveyor.SETTINGS.get().money());
+		CalculatorSettings before = context.computeOnClient(mc -> Surveyor.SETTINGS.get().calculator());
+		List<JournalEntry> shafts = context.computeOnClient(mc -> Surveyor.JOURNAL.entries());
+		toTop(context);
+		parkCursor(context);
+		if (scale != 2) {
+			context.runOnClient(mc -> LiveGuide.range(StatsRange.LAST_7_DAYS));
+			context.waitTicks(20);
+			shot(context, "guide-grey-scale" + scale);
+			context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withCalculator(before.withTyped(NumberId.TICKS_4000.key(), 0.0))));
+			context.waitTicks(20);
+			shot(context, "guide-failed-scale" + scale);
+		}
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withCalculator(before).withMoney(money.withOwnMetal(MoneySettings.OwnMetal.DONT_COUNT))));
+		context.waitTicks(20);
+		shot(context, "guide-campfire-column-scale" + scale);
+		clickCell(context, "Peridot", 2);
+		shot(context, "guide-campfire-column-picked-scale" + scale);
+		if (scale != 2) {
+			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+			context.waitTicks(5);
+		}
+		JournalEntry mined = shafts.stream().filter(Learner::mined).toList().getLast();
+		context.runOnClient(mc -> {
+			Surveyor.SETTINGS.change(s -> s.withMoney(money));
+			showShafts(shafts.stream().filter(e -> e == mined || !Learner.mined(e)).toList());
+		});
+		context.waitTicks(20);
+		shot(context, "guide-one-shaft-scale" + scale);
+		Object book = context.computeOnClient(mc -> setBook(PriceBook.EMPTY));
+		context.runOnClient(mc -> showShafts(shafts));
+		context.waitTicks(20);
+		shot(context, "guide-no-prices-scale" + scale);
+		context.runOnClient(mc -> {
+			setBook(book);
+			showShafts(shafts);
+		});
+		context.waitTicks(20);
+	}
+
+	private static Object setBook(Object book) {
+		try {
+			Field feed = LiveMoney.class.getDeclaredField("feed");
+			feed.setAccessible(true);
+			Object live = feed.get(Surveyor.MONEY);
+			Field field = live.getClass().getDeclaredField("book");
+			field.setAccessible(true);
+			Object was = field.get(live);
+			field.set(live, book);
+			return was;
 		} catch (ReflectiveOperationException e) {
 			throw new AssertionError(e);
 		}

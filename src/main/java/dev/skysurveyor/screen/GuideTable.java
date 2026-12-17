@@ -43,7 +43,7 @@ final class GuideTable {
 	static final int ROW_MAX = 22;
 	private static final int GROUP = 13;
 	static final int TITLES = 15;
-	private static final int PAD = 5;
+	static final int PAD = 5;
 	static final int STRIPE = 0x08FFFFFF;
 	private static final int PAD_END = 8;
 	private static final int MINE = 0x991C5A28;
@@ -141,7 +141,7 @@ final class GuideTable {
 		}
 		int answer = Math.max(font.width(GuideText.lapis(ShaftModel.MAX_LAPIS)), font.width("no price"));
 		List<Col> cols = new ArrayList<>();
-		cols.add(new Col(Kind.NAME, 0, "", "Shaft", PAD + name + PAD, List.of("§fShaft", "§7Hover a gem for its price", "§7and coins per hour inside")));
+		cols.add(new Col(Kind.NAME, 0, "", "Shaft", PAD + name + PAD, List.of()));
 		cols.add(new Col(Kind.FROM, 0, "", "Mine from", Math.max(font.width("Mine from"), answer) + 2 * PAD, List.of("§fMine from",
 				"§7Mine it from this many Lapis looted:", "§7the first green cell", "§cSkip §7never green")));
 		if (sameCampfire(worth) == null) {
@@ -178,7 +178,7 @@ final class GuideTable {
 		}
 		groups.child(UIContainers.horizontalFlow(Sizing.fixed(before), Sizing.fixed(1)));
 		groups.child(group(font.width(GROUP_LAPIS) <= lapis ? GROUP_LAPIS : GROUP_LAPIS_SHORT, lapis, List.of("§fGain over leaving", "§7What mining a shaft makes over leaving it",
-				"§7and spawning the next one", "§8Hover a column for how often you get that many Lapis")));
+				"§7and spawning the next one")));
 		if (keys > 0) {
 			groups.child(UIContainers.horizontalFlow(Sizing.fixed(Kind.GAP.wide), Sizing.fixed(1)));
 			groups.child(group(GROUP_KEYS, keys, List.of("§f" + GROUP_KEYS, "§7What looting one first makes after its key")));

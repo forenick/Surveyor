@@ -52,7 +52,8 @@ final class GuidePanel {
 	private static final int COLUMN_GAP = 16;
 	private static final int BUTTON_GAP = 4;
 	private static final int HELP_MIN = 200;
-	private static final int HELP_GAP = 12;
+	private static final int HELP_GAP = 16;
+	private static final int HELP_PAD = 5;
 	private static final Identifier RESET_ALL_ICON = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/reset_red_icon.png");
 
 	private enum View {
@@ -135,17 +136,17 @@ final class GuidePanel {
 		FlowLayout bar = views(grey ? null : table, yours, room);
 		bar.margins(Insets.bottom(under));
 		main.child(bar);
-		int used = 2 * PAD + PageBar.SQUARE + under + notices(main, failed && yours != null, side, room);
+		int used = 2 * PAD + PageBar.SQUARE + under + notices(main, failed && yours != null, side, room, under);
 		FlowLayout page = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		page.padding(Insets.right(KeptScroll.GUTTER));
 		int pageWidth = room - KeptScroll.GUTTER;
 		if (helpOpen) page.child(helpPage(pageWidth));
-		else if (yours == null) page.child(label(failed ? FAILED : "§7Working out your numbers"));
+		else if (yours == null) page.child(line(failed ? FAILED : "§7Working out your numbers"));
 		else switch (view) {
 			case SHAFTS -> {
 				List<FlowLayout> rows = side ? List.of() : checks.previewing() ? checks.changes() : summary(parts, columnWidth(pageWidth));
 				if (table == null) {
-					page.child(label("§7Waiting for Bazaar prices"));
+					page.child(line("§7Waiting for Bazaar prices"));
 				} else {
 					main.child(table.heading());
 					used += GuideTable.HEADING + underHeight(rows, pageWidth);
@@ -162,7 +163,7 @@ final class GuidePanel {
 			case PAST -> {
 				GuidePast list = new GuidePast(Surveyor.GUIDE.cachedPast(), pageWidth);
 				if (list.isEmpty()) {
-					page.child(label("§8No mined shafts yet"));
+					page.child(line("§7No mined shafts yet"));
 				} else {
 					main.child(list.heading());
 					list.rows(page);
@@ -170,7 +171,7 @@ final class GuidePanel {
 			}
 		}
 		KeptScroll scroll = screen.scroll(Sizing.fill(100), Sizing.expand(), page);
-		scroll.tag("guide " + (helpOpen ? PageBar.HELP : view.label));
+		scroll.tag("guide " + (helpOpen ? PageBar.HELP : checks.previewing() ? "preview" : view.label));
 		main.child(scroll);
 
 		FlowLayout body = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.expand());
@@ -187,19 +188,28 @@ final class GuidePanel {
 		content.child(body);
 	}
 
-	private int notices(FlowLayout main, boolean failed, boolean side, int room) {
+	private int notices(FlowLayout main, boolean failed, boolean side, int width, int under) {
 		int used = 0;
+		int room = width - GuideTable.PAD;
+		FlowLayout check = checks.notice(!side, view == View.SHAFTS && !helpOpen, room);
 		GuideProgress progress = Surveyor.GUIDE.cachedProgress();
 		UIComponent line = failed ? label(FAILED) : progress.shows() ? progressLine(progress, room) : null;
 		if (line != null) {
-			line.margins(Insets.vertical(PART_GAP));
+			int below = check == null ? under : 0;
+			line.margins(Insets.of(PART_GAP, PART_GAP + below, GuideTable.PAD, 0));
 			main.child(line);
-			used = (failed ? 1 : Math.ceilDiv(font().width(progress.line()), room - ICON - 4)) * LINE + 2 * PART_GAP;
+			used = (failed ? 1 : Math.ceilDiv(font().width(progress.line()), room - ICON - 4)) * LINE + 2 * PART_GAP + below;
 		}
-		FlowLayout check = checks.notice(!side, view == View.SHAFTS && !helpOpen, room);
 		if (check == null) return used;
+		check.margins(Insets.of(0, under, GuideTable.PAD, 0));
 		main.child(check);
-		return used + GuideChecks.BUTTON;
+		return used + GuideChecks.BUTTON + under;
+	}
+
+	private static LabelComponent line(String text) {
+		LabelComponent line = label(text);
+		line.margins(Insets.of(PART_GAP, PART_GAP, GuideTable.PAD, 0));
+		return line;
 	}
 
 	private static int contentHeight() {
@@ -372,11 +382,12 @@ final class GuidePanel {
 	}
 
 	private static FlowLayout helpPage(int space) {
-		int columns = Math.max(1, Math.min(3, (space + HELP_GAP) / (HELP_MIN + HELP_GAP)));
-		int columnWidth = (space - (columns - 1) * HELP_GAP) / columns;
+		int width = space - 2 * HELP_PAD;
+		int columns = Math.clamp((width + HELP_GAP) / (HELP_MIN + HELP_GAP), 1, 2);
+		int columnWidth = (width - (columns - 1) * HELP_GAP) / columns;
 		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		row.gap(HELP_GAP);
-		row.padding(Insets.of(3, 0, 0, 0));
+		row.padding(Insets.of(3, 0, HELP_PAD, HELP_PAD));
 		List<FlowLayout> flows = new ArrayList<>();
 		for (int i = 0; i < columns; i++) {
 			FlowLayout flow = UIContainers.verticalFlow(Sizing.fixed(columnWidth), Sizing.content());
@@ -391,7 +402,7 @@ final class GuidePanel {
 			box.gap(3);
 			box.child(label("§f" + block.title()));
 			for (String line : block.lines()) box.child(helpText("§7" + line, columnWidth));
-			flows.get(i % columns).child(box);
+			flows.get(i * columns / blocks.size()).child(box);
 		}
 		return row;
 	}
