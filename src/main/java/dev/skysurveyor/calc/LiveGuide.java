@@ -11,7 +11,9 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import dev.skysurveyor.Surveyor;
@@ -53,7 +55,8 @@ public final class LiveGuide {
 	private volatile int asked;
 	private Built checking;
 	private Unsure unsure = Unsure.NONE;
-	private int unsureVersion;
+	private TableChecks checks = TableChecks.NONE;
+	private int checksVersion;
 	// worker only, money cache isn't
 	private boolean failed;
 	private final Map<JournalEntry, ShaftValue> values = new IdentityHashMap<>();
@@ -135,30 +138,45 @@ public final class LiveGuide {
 	}
 
 	public Unsure unsure() {
+		check();
+		return failed || checking != last ? Unsure.NONE : unsure;
+	}
+
+	public TableChecks checks() {
+		check();
+		return failed || last == null ? TableChecks.NONE : checks;
+	}
+
+	private void check() {
 		Built of = last;
-		if (failed || of == null || of.redraw == null) return Unsure.NONE;
-		if (checking == of) return unsure;
-		if (pending) return Unsure.NONE;
+		if (failed || of == null || of.redraw == null || checking == of || pending) return;
 		checking = of;
 		unsure = Unsure.NONE;
 		int at = asked;
 		try {
-			CompletableFuture.supplyAsync(() -> Guard.get("calculator unsure", () -> Unsure.find(of.redraw, of.table, () -> asked != at), () -> null), worker)
-					.whenComplete((found, error) -> client.execute(() -> Guard.run("calculator unsure landed", () -> landUnsure(of, found))));
+			CompletableFuture.supplyAsync(() -> Guard.get("calculator checks", () -> checked(of, () -> asked != at), () -> null), worker)
+					.whenComplete((found, error) -> client.execute(() -> Guard.run("calculator checks landed", () -> landChecks(of, found, asked != at))));
 		} catch (RejectedExecutionException e) {
-			return Unsure.NONE;
+			checks = TableChecks.NONE;
 		}
-		return unsure;
 	}
 
-	private void landUnsure(Built of, Unsure found) {
-		if (checking != of || found == null || found.cells().isEmpty()) return;
-		unsure = found;
-		unsureVersion++;
+	private static Checked checked(Built of, BooleanSupplier stop) {
+		Unsure unsure = Unsure.find(of.redraw, of.table, stop);
+		TableChecks checks = unsure == null ? null : TableChecks.find(of.redraw, of.table, of.before, stop);
+		return checks == null ? null : new Checked(unsure, checks);
 	}
 
-	public int unsureVersion() {
-		return unsureVersion;
+	private void landChecks(Built of, Checked found, boolean stopped) {
+		if (checking != of || stopped) return;
+		boolean had = checks != TableChecks.NONE;
+		unsure = found == null ? Unsure.NONE : found.unsure();
+		checks = found == null ? TableChecks.NONE : found.checks();
+		if (had || !unsure.cells().isEmpty() || checks != TableChecks.NONE) checksVersion++;
+	}
+
+	public int checksVersion() {
+		return checksVersion;
 	}
 
 	public int version() {
@@ -171,7 +189,7 @@ public final class LiveGuide {
 
 	record Inputs(int entries, JournalEntry firstEntry, int mining, MiningEntry firstMining, int breaks, BreakEntry firstBreak,
 			int changes, int views, Map<String, Double> typed, KeyLoot keyLoot, StatsRange range, Fiesta.State fiesta, int minedShafts, String spawnGem,
-			AverageSpawn averageSpawn, int moneyChanges, long breakAfter) {
+			AverageSpawn averageSpawn, int moneyChanges, long breakAfter, LeftOut leftOut) {
 	}
 
 	record Snapshot(Inputs inputs, long millis, List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks,
@@ -179,7 +197,10 @@ public final class LiveGuide {
 	}
 
 	record Built(YourNumbers numbers, ShaftModel.Guide guide, PastShafts.Check past, Set<String> measured, GuideProgress progress,
-			Double journalCold, GuideRun.Setup setup, Read read, TunnelNumbers tunnel, Double made, Redraw redraw, Redraw.Table table) {
+			Double journalCold, GuideRun.Setup setup, Read read, TunnelNumbers tunnel, Double made, Redraw redraw, Redraw.Table table, Supplier<Redraw.Table> before) {
+	}
+
+	private record Checked(Unsure unsure, TableChecks checks) {
 	}
 
 	public record Read(int entries, int mining, int breaks) {
@@ -192,13 +213,13 @@ public final class LiveGuide {
 		Inputs now = new Inputs(journal.entryCount(), journal.firstEntry(), journal.miningCount(), journal.firstMining(), journal.breakCount(),
 				journal.firstBreak(), Surveyor.MONEY.priceChanges(), journal.views(), settings.typed(), settings.keyLoot(), settings.range(), Surveyor.fiestaState(),
 				settings.minedShafts().count(), settings.spawnGem(), settings.averageSpawn(), Surveyor.MONEY.changes(),
-				Surveyor.SETTINGS.get().journal().tracking().breakMillis());
+				Surveyor.SETTINGS.get().journal().tracking().breakMillis(), settings.leftOutOrNone());
 		long millis = System.currentTimeMillis();
 		boolean aged = settings.range() == StatsRange.LAST_7_DAYS && millis - builtAt >= AGE_MILLIS;
 		if (!aged && now.equals(built)) return;
 		Patches.Patch patch = Patches.defaults().newest();
 		GuideRun.Setup setup = new GuideRun.Setup(now.typed(), now.keyLoot(), now.range(), now.minedShafts(), now.spawnGem(), now.fiesta(), millis,
-				patch == null ? 0 : patch.startMillis(), now.averageSpawn());
+				patch == null ? 0 : patch.startMillis(), now.averageSpawn(), now.leftOut());
 		Snapshot snapshot = new Snapshot(now, millis, journal.entries(), journal.mining(0), journal.breaks(), Surveyor.MONEY.rules(), setup);
 		LiveMoney money = Surveyor.MONEY;
 		pending = true;
@@ -220,7 +241,7 @@ public final class LiveGuide {
 		version++;
 	}
 
-	private Built build(Snapshot s, LiveMoney money) {
+	Built build(Snapshot s, LiveMoney money) {
 		Inputs in = s.inputs();
 		JournalEntry first = s.entries().isEmpty() ? null : s.entries().getFirst();
 		MiningEntry firstMining = s.mining().isEmpty() ? null : s.mining().getFirst();
@@ -252,13 +273,15 @@ public final class LiveGuide {
 		YourNumbers numbers = run.numbers();
 		GuideProgress progress = GuideProgress.of(run.input(), run.learned(), GameData.defaults());
 		ShaftModel.Guide guide = run.guide();
-		Set<String> measured = s.entries().stream().filter(e -> Learner.mined(e, GameData.defaults())).map(JournalEntry::shaftType)
+		List<JournalEntry> teaching = in.leftOut().teaching(s.entries());
+		Set<String> measured = teaching.stream().filter(e -> Learner.mined(e, GameData.defaults())).map(JournalEntry::shaftType)
 				.collect(Collectors.toUnmodifiableSet());
 		return new Built(numbers, guide, PastShafts.check(s.entries(), entry -> values.computeIfAbsent(entry, fresh::value), guide, numbers,
-				GameData.defaults()), measured, progress, FreezeClock.prior(s.entries()), s.setup(),
+				GameData.defaults()), measured, progress, FreezeClock.prior(teaching), s.setup(),
 				new Read(s.entries().size(), s.mining().size(), s.breaks().size()), run.tunnel(),
 				made(s.entries(), s.mining(), s.breaks(), in.breakAfter(), in.range(), s.millis(), money.sessionMoney(valuer(value, total))),
-				new Redraw(run.input(), s.setup().keyLoot(), rules), run.table());
+				new Redraw(run.input(), s.setup().keyLoot(), rules), run.table(),
+				() -> GuideRun.beforeNewest(s.entries(), s.mining(), s.breaks(), s.setup(), value, total, rules));
 	}
 
 	static Double made(List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks, long breakAfter, StatsRange range, long millis,

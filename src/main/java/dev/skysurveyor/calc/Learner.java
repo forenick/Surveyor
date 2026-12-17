@@ -106,8 +106,12 @@ public final class Learner {
 			return new Input(sessions, values, outside, typed, patchStart, patterns, state, glossy, allTime, minedShafts, spawnGem, averageSpawn, without);
 		}
 
+		boolean teaches(JournalEntry shaft) {
+			return without.isEmpty() || !without.contains(shaft.enteredAt());
+		}
+
 		List<JournalEntry> teaching(List<JournalEntry> shafts) {
-			return without.isEmpty() ? shafts : shafts.stream().filter(shaft -> !without.contains(shaft.enteredAt())).toList();
+			return without.isEmpty() ? shafts : shafts.stream().filter(this::teaches).toList();
 		}
 	}
 
@@ -219,19 +223,19 @@ public final class Learner {
 	}
 
 	public static YourNumbers learn(Input in, GameData data) {
-		List<JournalEntry> entries = StatsRange.flat(in.sessions(), SessionSummary::entries);
-		List<JournalEntry> allTime = in.allTime() == null ? entries : in.allTime();
-		List<JournalEntry> everMined = everMined(in.teaching(allTime), data);
-		List<JournalEntry> mined = minedSample(in, in.teaching(entries), everMined, data);
+		List<JournalEntry> entries = in.teaching(StatsRange.flat(in.sessions(), SessionSummary::entries));
+		List<JournalEntry> allTime = in.allTime() == null ? entries : in.teaching(in.allTime());
+		List<JournalEntry> everMined = everMined(allTime, data);
+		List<JournalEntry> mined = minedSample(in, entries, everMined, data);
 		MinedShafts shafts = new MinedShafts(mined, everMined, in.minedShafts());
 		Map<NumberId, Tracked> tracked = new EnumMap<>(NumberId.class);
 		Map<NumberId, Mixed> mixes = new EnumMap<>(NumberId.class);
 		boolean middle = in.averageSpawn() == AverageSpawn.MIDDLE;
 		Tracked spawnAverage = averageSpawn(in);
-		Tracked spawnMiddle = middleSpawn(in.sessions());
+		Tracked spawnMiddle = middleSpawn(in);
 		put(tracked, NumberId.SPAWN, middle ? spawnMiddle : spawnAverage);
-		put(tracked, NumberId.NOT_MINING, notMining(in.sessions(), data.start(NumberId.NOT_MINING.key()), mixes));
-		put(tracked, NumberId.BACK_MINED, backMined(in.sessions(), data.start(NumberId.BACK_MINED.key()), mixes));
+		put(tracked, NumberId.NOT_MINING, notMining(in, data.start(NumberId.NOT_MINING.key()), mixes));
+		put(tracked, NumberId.BACK_MINED, backMined(in, data.start(NumberId.BACK_MINED.key()), mixes));
 		put(tracked, NumberId.COINS_PER_SPAWN, coinsPerSpawn(in));
 		put(tracked, NumberId.EFFICIENCY, efficiency(shafts, data));
 		put(tracked, NumberId.SETUP, middle(shafts, e -> e.mining().setupMillis() >= 0 ? e.mining().setupMillis() / 1000.0 : null));
@@ -244,7 +248,7 @@ public final class Learner {
 				type -> type.equals(CorpseType.LAPIS.label()), MIN_CORPSES));
 		put(tracked, NumberId.KEY_LOOT, corpseLoot(sample(NumberId.KEY_LOOT, entries, mined, allTime), in.values(), Learner::isKeyCorpse, MIN_KEY_CORPSES));
 		put(tracked, NumberId.EXTRA_ROLL, extraRoll(sample(NumberId.EXTRA_ROLL, entries, mined, allTime)));
-		FreezeClock.Prior prior = freezePrior(in, in.teaching(entries), in.teaching(allTime));
+		FreezeClock.Prior prior = freezePrior(in, entries, allTime);
 		if (prior != null) {
 			put(tracked, NumberId.FREEZE, new Tracked(ColdModel.secondsUntil(ColdModel.FREEZE_COLD, prior.perCold()), prior.shafts(), "shafts"));
 		}
@@ -262,7 +266,7 @@ public final class Learner {
 		}
 		corpseRules(allTime, tracked, data, mixes);
 
-		MissedFlasks flasks = MissedFlasks.find(allTime, data);
+		MissedFlasks flasks = MissedFlasks.find(in.allTime() == null ? allTime : in.allTime(), data);
 		Map<NumberId, Map<State, StateNum>> states = perState(in, shafts, flasks, data);
 		Map<NumberId, Num> out = new EnumMap<>(NumberId.class);
 		for (NumberId id : NumberId.values()) {
@@ -511,18 +515,18 @@ public final class Learner {
 
 	private static Tracked averageSpawn(Input in) {
 		List<JournalEntry> found = spawns(in).timed();
-		if (found.size() < MIN_SPAWNS) found = StatsRange.flat(in.sessions(), SessionSummary::entries).stream().filter(Valid::timed).toList();
+		if (found.size() < MIN_SPAWNS) found = in.teaching(StatsRange.flat(in.sessions(), SessionSummary::entries)).stream().filter(Valid::timed).toList();
 		if (found.size() < MIN_SPAWNS) return null;
 		return new Tracked(found.stream().mapToLong(JournalEntry::searchMillis).average().orElseThrow() / 1000, found.size(), "spawns");
 	}
 
-	private static Tracked middleSpawn(List<SessionSummary> sessions) {
+	private static Tracked middleSpawn(Input in) {
 		List<Double> perSession = new ArrayList<>();
 		List<Double> all = new ArrayList<>();
 		int counted = 0;
-		for (SessionSummary session : sessions) {
+		for (SessionSummary session : in.sessions()) {
 			List<Double> spawns = new ArrayList<>();
-			for (JournalEntry entry : session.entries()) {
+			for (JournalEntry entry : in.teaching(session.entries())) {
 				if (Valid.timed(entry)) spawns.add(entry.searchMillis() / 1000.0);
 			}
 			all.addAll(spawns);
@@ -542,14 +546,18 @@ public final class Learner {
 		return false;
 	}
 
-	private static Tracked notMining(List<SessionSummary> sessions, double start, Map<NumberId, Mixed> mixes) {
+	private static boolean gap(Input in, JournalEntry before, JournalEntry entry) {
+		return in.teaches(before) && in.teaches(entry) && Valid.gap(before, entry);
+	}
+
+	private static Tracked notMining(Input in, double start, Map<NumberId, Mixed> mixes) {
 		List<Double> found = new ArrayList<>();
-		for (SessionSummary session : sessions) {
+		for (SessionSummary session : in.sessions()) {
 			List<JournalEntry> entries = session.entries();
 			for (int i = 1; i < entries.size(); i++) {
 				JournalEntry before = entries.get(i - 1);
 				JournalEntry entry = entries.get(i);
-				if (before.durationMillis() >= SKIPPED_MILLIS || !Valid.gap(before, entry)) continue;
+				if (before.durationMillis() >= SKIPPED_MILLIS || !gap(in, before, entry)) continue;
 				if (paused(session, before.endedAt(), entry.enteredAt())) continue;
 				long cycle = entry.enteredAt() - before.enteredAt();
 				long rest = cycle - entry.searchMillis();
@@ -559,14 +567,14 @@ public final class Learner {
 		return found.isEmpty() ? null : mixed(NumberId.NOT_MINING, Stats.median(found), found.size(), start, "spawns", mixes);
 	}
 
-	private static Tracked backMined(List<SessionSummary> sessions, double start, Map<NumberId, Mixed> mixes) {
+	private static Tracked backMined(Input in, double start, Map<NumberId, Mixed> mixes) {
 		List<Double> found = new ArrayList<>();
-		for (SessionSummary session : sessions) {
+		for (SessionSummary session : in.sessions()) {
 			List<JournalEntry> entries = session.entries();
 			for (int i = 1; i < entries.size(); i++) {
 				JournalEntry before = entries.get(i - 1);
 				JournalEntry entry = entries.get(i);
-				if (before.durationMillis() < Efficiency.RECORD_MILLIS || !Valid.gap(before, entry)) continue;
+				if (before.durationMillis() < Efficiency.RECORD_MILLIS || !gap(in, before, entry)) continue;
 				if (paused(session, before.endedAt(), entry.enteredAt())) continue;
 				long rest = entry.enteredAt() - before.endedAt() - entry.searchMillis();
 				if (rest >= 0 && rest <= MAX_CYCLE_MILLIS) found.add(rest / 1000.0);
@@ -627,7 +635,7 @@ public final class Learner {
 				Double value = in.outside().apply(entry);
 				if (value != null && !Valid.atLeastZero(value)) spoiled.add(shaft);
 			}
-			Predicate<JournalEntry> counted = shaft -> Valid.timed(shaft) && !spoiled.contains(shaft);
+			Predicate<JournalEntry> counted = shaft -> Valid.timed(shaft) && in.teaches(shaft) && !spoiled.contains(shaft);
 			shafts.stream().filter(counted).forEach(timed::add);
 			found.stream().filter(t -> counted.test(t.spawn())).forEach(tunnel::add);
 		}
@@ -804,10 +812,10 @@ public final class Learner {
 		return type != null && !type.equals("FAIR") && !type.equals("LITT");
 	}
 
-	static int spawns(List<SessionSummary> sessions) {
+	static int timedSpawns(Input in) {
 		int count = 0;
-		for (SessionSummary session : sessions) {
-			for (JournalEntry entry : session.entries()) if (Valid.timed(entry)) count++;
+		for (SessionSummary session : in.sessions()) {
+			for (JournalEntry entry : in.teaching(session.entries())) if (Valid.timed(entry)) count++;
 		}
 		return count;
 	}

@@ -65,6 +65,7 @@ import dev.skysurveyor.hud.HudValue;
 import dev.skysurveyor.journal.Archived;
 import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.CorpseCounts;
+import dev.skysurveyor.journal.DayText;
 import dev.skysurveyor.journal.FiestaUse;
 import dev.skysurveyor.journal.FlaskUse;
 import dev.skysurveyor.journal.GemYield;
@@ -180,10 +181,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private static final int SIDE_PADDING = 3;
 	private static final int RECENT_SESSIONS = 5;
 	private static final ZoneId ZONE = ZoneId.systemDefault();
-	private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT);
 	private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm:ss", Locale.ROOT);
-	private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH);
-	private static final DateTimeFormatter DAY_YEAR = DateTimeFormatter.ofPattern("MMM d yyyy", Locale.ENGLISH);
 
 	private List<JournalEntry> entries;
 	private Long allTimeSpawn;
@@ -2999,7 +2997,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	static String clock(long millis) {
-		return CLOCK.format(Instant.ofEpochMilli(millis).atZone(ZONE));
+		return DayText.clock(millis, ZONE);
 	}
 
 	private static String time(long millis) {
@@ -3007,15 +3005,11 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	private static LocalDate date(long millis) {
-		return Instant.ofEpochMilli(millis).atZone(ZONE).toLocalDate();
+		return DayText.date(millis, ZONE);
 	}
 
 	static String day(long millis) {
-		LocalDate date = date(millis);
-		LocalDate today = LocalDate.now(ZONE);
-		if (date.equals(today)) return "Today";
-		if (date.equals(today.minusDays(1))) return "Yesterday";
-		return (date.getYear() == today.getYear() ? DAY : DAY_YEAR).format(date);
+		return DayText.day(millis, ZONE, System.currentTimeMillis());
 	}
 
 	private String sessionRange(SessionSummary session, int room) {

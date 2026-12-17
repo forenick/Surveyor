@@ -89,7 +89,7 @@ final class GuidePanel {
 	private final List<Field> fields = new ArrayList<>();
 	private boolean needsRehome;
 	private int shown = -1;
-	private int shownUnsure = -1;
+	private int shownChecks = -1;
 	private boolean grey;
 	private static boolean helpOpen;
 	private boolean resetArmed;
@@ -134,14 +134,14 @@ final class GuidePanel {
 	}
 
 	boolean stale() {
-		return Surveyor.GUIDE.version() != shown || Surveyor.GUIDE.unsureVersion() != shownUnsure;
+		return Surveyor.GUIDE.version() != shown || Surveyor.GUIDE.checksVersion() != shownChecks;
 	}
 
 	void build(FlowLayout content, int width) {
 		fields.clear();
 		needsRehome = true;
 		shown = Surveyor.GUIDE.version();
-		shownUnsure = Surveyor.GUIDE.unsureVersion();
+		shownChecks = Surveyor.GUIDE.checksVersion();
 		if (!keepArmed) resetArmed = false;
 		keepArmed = false;
 		YourNumbers yours = numbers();
@@ -941,7 +941,7 @@ final class GuidePanel {
 				return;
 			}
 			fields.clear();
-			Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withoutTyped()));
+			Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().reset()));
 			screen.rebuild(true);
 		});
 		reset.verticalSizing(Sizing.fixed(14));

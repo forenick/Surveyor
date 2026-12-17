@@ -1,8 +1,10 @@
 package dev.skysurveyor.calc;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Function;
 
@@ -24,10 +26,20 @@ public final class GuideRun {
 	}
 
 	public record Setup(Map<String, Double> typed, KeyLoot keyLoot, StatsRange range, int minedShafts, String spawnGem, Fiesta.State fiesta,
-			long millis, long patchStart, AverageSpawn averageSpawn) {
+			long millis, long patchStart, AverageSpawn averageSpawn, LeftOut leftOut) {
 		public Setup {
 			// older reports used the middle
 			if (averageSpawn == null) averageSpawn = AverageSpawn.MIDDLE;
+			if (leftOut == null) leftOut = LeftOut.NONE;
+		}
+
+		public Setup(Map<String, Double> typed, KeyLoot keyLoot, StatsRange range, int minedShafts, String spawnGem, Fiesta.State fiesta,
+				long millis, long patchStart, AverageSpawn averageSpawn) {
+			this(typed, keyLoot, range, minedShafts, spawnGem, fiesta, millis, patchStart, averageSpawn, LeftOut.NONE);
+		}
+
+		public Setup withLeftOut(LeftOut value) {
+			return new Setup(typed, keyLoot, range, minedShafts, spawnGem, fiesta, millis, patchStart, averageSpawn, value);
 		}
 	}
 
@@ -39,12 +51,32 @@ public final class GuideRun {
 
 	public static Result run(List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks, Setup setup,
 			Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside, PriceRules rules) {
-		List<JournalStats.SessionSummary> sessions = JournalStats.sessions(entries, mining, breaks);
-		Learner.Input input = new Learner.Input(setup.range().sessions(sessions, setup.millis()), values, outside, setup.typed(), setup.patchStart(),
-				TextPatterns.defaults(), setup.fiesta(), rules == null ? null : rules.sell(ShaftValue.Part.GLOSSY, GLOSSY), entries, setup.minedShafts(), setup.spawnGem(),
-				setup.averageSpawn());
+		Learner.Input input = input(entries, mining, breaks, setup, values, outside, rules);
 		Redraw.Table table = table(input, setup.keyLoot(), rules);
 		return new Result(input, table.learned(), table.numbers(), table.guide(), TunnelNumbers.of(input, GameData.defaults()));
+	}
+
+	private static Learner.Input input(List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks, Setup setup,
+			Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside, PriceRules rules) {
+		List<JournalStats.SessionSummary> sessions = JournalStats.sessions(entries, mining, breaks);
+		// range first, order matters
+		List<JournalStats.SessionSummary> inRange = setup.leftOut().keptSessions(setup.range().sessions(sessions, setup.millis()));
+		return new Learner.Input(inRange, values, outside, setup.typed(), setup.patchStart(),
+				TextPatterns.defaults(), setup.fiesta(), rules == null ? null : rules.sell(ShaftValue.Part.GLOSSY, GLOSSY), setup.leftOut().keptEntries(entries),
+				setup.minedShafts(), setup.spawnGem(), setup.averageSpawn(), Set.copyOf(setup.leftOut().shafts()));
+	}
+
+	public static Redraw.Table beforeNewest(List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks, Setup setup,
+			Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside, PriceRules rules) {
+		JournalEntry newest = entries.stream().max(Comparator.comparingLong(JournalEntry::enteredAt)).orElse(null);
+		if (newest == null || entries.size() < 2) return null;
+		long until = newest.enteredAt();
+		try {
+			return table(input(entries.stream().filter(entry -> entry != newest).toList(), mining.stream().filter(entry -> entry.at() <= until).toList(),
+					breaks.stream().filter(entry -> entry.from() <= until).toList(), setup, values, outside, rules), setup.keyLoot(), rules);
+		} catch (IllegalStateException e) {
+			return null;
+		}
 	}
 
 	static Redraw.Table table(Learner.Input input, KeyLoot keyLoot, PriceRules rules) {

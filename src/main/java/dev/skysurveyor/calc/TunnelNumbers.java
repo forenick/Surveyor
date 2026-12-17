@@ -106,7 +106,7 @@ public record TunnelNumbers(Double coldShaft, Double coldTunnel, Double gemsPerB
 						break;
 					}
 				}
-				if (ended == null) continue;
+				if (ended == null || !in.teaches(ended)) continue;
 				spawns.add(ended);
 				if (line.cold() != null && line.blocks() > 0) {
 					tunnelCold += line.cold() * line.blocks();

@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.systems.DeviceInfo;
@@ -59,6 +60,7 @@ public final class LiveReport {
 	private static final SecureRandom RANDOM = new SecureRandom();
 
 	private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("MM-dd HH:mm:ss");
+	private static final String CALCULATOR = "Calculator, as shown";
 	private static final int EARLIER_ERRORS = 10;
 	private static final int LAST_MARKS = 20;
 	private static final int LAST_SETTINGS = 20;
@@ -143,7 +145,7 @@ public final class LiveReport {
 					book.bazaarAt(), book.binsAt(), book.isEmpty()), excluded, Surveyor.MONEY.uses(session.id()), Surveyor.MONEY.sales(session.id()), scrub));
 		}
 		sections.add(new Section("Marks", marks(session)));
-		sections.add(new Section("Calculator, as shown",
+		sections.add(new Section(CALCULATOR,
 				CalcView.lines(Surveyor.GUIDE.cachedNumbers(), Surveyor.GUIDE.cachedGuide(), settings.calculator())));
 		ProgressionView.Inputs progressionIn = progressionInputs();
 		ProgressionRows rows = Surveyor.PROGRESSION_ROWS;
@@ -213,8 +215,10 @@ public final class LiveReport {
 		sections.add(versions + 1, scrub(gathered.scrub(), ReportOptions.maybe(gathered.options().recording(), "Game logs", recordings.lines())));
 		List<Part> parts = new ArrayList<>(gathered.parts());
 		Calc in = gathered.calc();
-		Part calc = ReportParts.calc(in.setup(), in.shown(), in.entries(), in.mining(), in.breaks(),
-				new ReportParts.CalcSource(Surveyor.MONEY::recording, Surveyor.MONEY::recordingRules, Surveyor.MONEY.book().isEmpty()), gathered.scrub());
+		ReportParts.CalcSource source = new ReportParts.CalcSource(Surveyor.MONEY::recording, Surveyor.MONEY::recordingRules, Surveyor.MONEY.book().isEmpty());
+		Part calc = ReportParts.calc(in.setup(), in.shown(), in.entries(), in.mining(), in.breaks(), source, gathered.scrub());
+		List<String> checks = ReportParts.checks(in.setup(), in.entries(), in.mining(), in.breaks(), source);
+		sections.replaceAll(sec -> sec.title().equals(CALCULATOR) ? new Section(sec.title(), Stream.concat(sec.lines().stream(), checks.stream()).toList()) : sec);
 		if (calc != null) parts.add(Math.min(parts.size(), indexAfter(parts, "prices")), calc);
 		String hud = read(folder.resolve("hud.json"));
 		if (hud != null) parts.add(new Part("hud", gathered.scrub().json(hud)));

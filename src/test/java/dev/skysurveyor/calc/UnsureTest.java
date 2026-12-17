@@ -148,13 +148,13 @@ class UnsureTest {
 	}
 
 	@Test
-	void aLeftOutShaftStillCountsAsASpawn() throws IOException {
+	void withoutAShaftItTeachesNothing() throws IOException {
 		Run run = played(2, 60, 160);
 		JournalEntry good = run.redraw().mined().getFirst();
 		YourNumbers without = run.redraw().of(run.redraw().sessions(), Set.of(good.enteredAt())).numbers();
 		assertEquals(60, without.get(NumberId.GEMS_PER_BLOCK), 1e-9);
-		for (NumberId id : List.of(NumberId.SPAWN, NumberId.COINS_PER_SPAWN, NumberId.NOT_MINING, NumberId.LAPIS_SHARE)) {
-			assertEquals(run.result().numbers().num(id), without.num(id), id.name());
+		for (NumberId id : List.of(NumberId.SPAWN, NumberId.COINS_PER_SPAWN, NumberId.EXTRA_CORPSE)) {
+			assertEquals(run.result().numbers().num(id).basis() - 1, without.num(id).basis(), id.name());
 		}
 	}
 

@@ -1,16 +1,22 @@
 package dev.skysurveyor.settings;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import dev.skysurveyor.OldSaves;
 import dev.skysurveyor.calc.Fiesta;
 import dev.skysurveyor.calc.Layouts;
+import dev.skysurveyor.calc.LeftOut;
 import dev.skysurveyor.calc.NumberId;
+import dev.skysurveyor.journal.StatsRange;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -46,7 +52,7 @@ class CalculatorSettingsTest {
 		JsonObject json = ConfigFile.GSON.toJsonTree(jade).getAsJsonObject();
 		assertEquals("JADE", json.get("spawnGem").getAsString());
 		assertEquals(jade, CalculatorSettings.read(json));
-		assertNull(jade.withTyped("spawn", 90.0).withoutTyped().spawnGem(), "reset all drops the pick");
+		assertNull(jade.withTyped("spawn", 90.0).reset().spawnGem(), "reset all drops the pick");
 	}
 
 	@Test
@@ -60,7 +66,7 @@ class CalculatorSettingsTest {
 		JsonObject json = ConfigFile.GSON.toJsonTree(folded).getAsJsonObject();
 		assertEquals("routes", json.getAsJsonArray("folded").get(0).getAsString());
 		assertEquals(folded, CalculatorSettings.read(json));
-		assertEquals(folded.folded(), folded.withTyped("spawn", 90.0).withoutTyped().folded(), "reset all keeps folds");
+		assertEquals(folded.folded(), folded.withTyped("spawn", 90.0).reset().folded(), "reset all keeps folds");
 		assertFalse(ConfigFile.GSON.toJsonTree(folded.withFolded("routes", false)).getAsJsonObject().has("folded"));
 	}
 
@@ -79,17 +85,17 @@ class CalculatorSettingsTest {
 	@Test
 	void resetAllKeepsYellowUpTo() {
 		CalculatorSettings typed = CalculatorSettings.DEFAULTS.withTyped("close_call", 800_000.0).withTyped("spawn", 90.0);
-		assertEquals(Map.of("close_call", 800_000.0), typed.withoutTyped().typed());
+		assertEquals(Map.of("close_call", 800_000.0), typed.reset().typed());
 		assertEquals(500_000.0, CalculatorSettings.DEFAULTS.typedOr(NumberId.CLOSE_CALL, 500_000));
-		assertEquals(Map.of(), typed.withSetting(NumberId.CLOSE_CALL, 500_000, 500_000).withoutTyped().typed(), "start = key gone");
+		assertEquals(Map.of(), typed.withSetting(NumberId.CLOSE_CALL, 500_000, 500_000).reset().typed(), "start = key gone");
 	}
 
 	@Test
 	void perkLevelsStayThroughResetAll() {
 		CalculatorSettings typed = CalculatorSettings.DEFAULTS.withSetting(NumberId.REFINED_MIND, 5, 0).withSetting(NumberId.GLOSSY_FORTUNE, 10, 0)
 				.withTyped("spawn", 90.0);
-		assertEquals(Map.of("refined_mind", 5.0, "glossy_fortune", 10.0), typed.withoutTyped().typed());
-		assertEquals(Map.of("glossy_fortune", 10.0), typed.withSetting(NumberId.REFINED_MIND, 0, 0).withoutTyped().typed(), "0 = key gone");
+		assertEquals(Map.of("refined_mind", 5.0, "glossy_fortune", 10.0), typed.reset().typed());
+		assertEquals(Map.of("glossy_fortune", 10.0), typed.withSetting(NumberId.REFINED_MIND, 0, 0).reset().typed(), "0 = key gone");
 		JsonObject json = new JsonObject();
 		JsonObject map = new JsonObject();
 		map.addProperty("refined_mind", 6);
@@ -133,7 +139,7 @@ class CalculatorSettingsTest {
 		JsonObject json = ConfigFile.GSON.toJsonTree(middle).getAsJsonObject();
 		assertEquals("middle", json.get("averageSpawn").getAsString());
 		assertEquals(middle, CalculatorSettings.read(json));
-		assertEquals(CalculatorSettings.AverageSpawn.MIDDLE, middle.withoutTyped().withFolded("gear", true).withRange(middle.range()).averageSpawn());
+		assertEquals(CalculatorSettings.AverageSpawn.MIDDLE, middle.reset().withFolded("gear", true).withRange(middle.range()).averageSpawn());
 		json.addProperty("averageSpawn", "mode");
 		assertEquals(CalculatorSettings.AverageSpawn.AVERAGE, CalculatorSettings.read(json).averageSpawn());
 		assertEquals(Map.of("spawn", 92.0), CalculatorSettings.read(json).typed());
@@ -202,5 +208,42 @@ class CalculatorSettingsTest {
 		assertEquals(0.07, box.parse(box.show(0.07)), 1e-12);
 		assertEquals("7%", box.show(0.07));
 		assertNull(box.parse("lots"));
+	}
+
+	@Test
+	void leftOutSavesLastAndComesBack(@TempDir Path tmp) throws IOException {
+		Path file = tmp.resolve("config.json");
+		Files.copy(OldSaves.ROOT.resolve("0.30.0-alpha.117/config.json"), file);
+		JsonObject before = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+		ConfigFile config = new ConfigFile(tmp);
+		config.reloadIfChanged();
+		CalculatorSettings had = config.get().calculator();
+		assertEquals(Map.of("spawn", 92.0, "close_call", 0.07), had.typed());
+		assertNull(had.leftOut());
+		assertEquals(before.get("calculator"), ConfigFile.GSON.toJsonTree(had), "nothing left out = no key");
+
+		LeftOut leftOut = new LeftOut(List.of(1765500000000L), List.of(1765500123456L, 1765500999999L));
+		config.save(ConfigSection.CALCULATOR, had, had.withLeftOut(leftOut));
+		JsonObject saved = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+		JsonObject calculator = saved.getAsJsonObject("calculator");
+		assertEquals("leftOut", List.copyOf(calculator.keySet()).getLast());
+		assertEquals("{\"sessions\":[1765500000000],\"shafts\":[1765500123456,1765500999999]}", calculator.remove("leftOut").toString());
+		assertEquals(before, saved, "only the new field");
+
+		ConfigFile again = new ConfigFile(tmp);
+		again.reloadIfChanged();
+		assertEquals(leftOut, again.get().calculator().leftOut());
+		assertEquals(had, again.get().calculator().withLeftOut(LeftOut.NONE));
+		assertNull(again.get().calculator().reset().leftOut(), "reset all puts it back");
+		assertEquals(leftOut, again.get().calculator().withTyped("spawn", 90.0).withFolded("play", false).withRange(StatsRange.ALL_TIME).leftOut());
+	}
+
+	@Test
+	void aBrokenLeftOutKeepsTheRest() {
+		for (String bad : List.of("5", "[]", "{\"sessions\": 4}", "{\"shafts\": [\"x\", null, {}]}")) {
+			CalculatorSettings read = CalculatorSettings.read(JsonParser.parseString("{\"typed\": {\"spawn\": 90}, \"leftOut\": " + bad + "}"));
+			assertEquals(90.0, read.typed().get("spawn"));
+			assertNull(read.leftOut(), bad);
+		}
 	}
 }

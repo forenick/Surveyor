@@ -203,6 +203,7 @@ public final class Report {
 				calc.diff().forEach(line -> System.out.println("    " + line));
 				System.out.println("  same version as ours = live state (a build from before a journal or price change). older = changed since");
 			}
+			calc.checks().forEach(line -> System.out.println("  " + line));
 		}
 		if (calc.setup() != null) {
 			System.out.println();

@@ -66,7 +66,7 @@ public record Unsure(Map<Cell, Why> cells) {
 		Map<Cell, Double> furthest = new LinkedHashMap<>();
 		for (JournalEntry shaft : redraw.mined().stream().limit(MOST_SHAFTS).toList()) {
 			if (stop.getAsBoolean()) return null;
-			Redraw.Table table = redraw.of(redraw.sessions(), Set.of(shaft.enteredAt()));
+			Redraw.Table table = redraw.without(shaft);
 			if (table == null || !table.coloured()) continue;
 			flipped(gains, table).forEach((cell, gain) -> {
 				if (furthest.containsKey(cell) && furthest.get(cell) >= Math.abs(gain)) return;

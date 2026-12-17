@@ -69,7 +69,7 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 	private MathSheet.Pick pick;
 	private String current = "gain";
 	private int shown = -1;
-	private int shownUnsure = -1;
+	private int shownChecks = -1;
 	private FlowLayout root;
 	private KeptScroll scroll;
 	private FlowLayout column;
@@ -117,7 +117,7 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 			Surveyor.GUIDE.refresh();
 			boolean inPick = pick != null && pick.code().equals(shaftGem(Surveyor.TRACKER.currentShaft(), Surveyor.GUIDE.cachedGuide()));
 			if (root == null) return;
-			if (Surveyor.GUIDE.version() != shown || Surveyor.GUIDE.unsureVersion() != shownUnsure || inPick != live) rebuild();
+			if (Surveyor.GUIDE.version() != shown || Surveyor.GUIDE.checksVersion() != shownChecks || inPick != live) rebuild();
 			else if (live && ++ticks % LIVE_TICKS == 0) refreshLive(moment(Surveyor.TRACKER.currentShaft()));
 		});
 	}
@@ -148,7 +148,7 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 		builtWidth = width;
 		builtHeight = height;
 		shown = Surveyor.GUIDE.version();
-		shownUnsure = Surveyor.GUIDE.unsureVersion();
+		shownChecks = Surveyor.GUIDE.checksVersion();
 		root.clearChildren();
 		sections.clear();
 		indexItems.clear();

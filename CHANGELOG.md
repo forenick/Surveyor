@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.118
+- Bug reports say which session or shaft changes your Calculator the most.
+- A cell is also Unsure when it changes without one shaft's spawn, corpses or loot.
+
 ### 0.30.0-alpha.117
 - A grey ? on Calculator cells your sessions don't agree on, the hover says why ([#8](https://github.com/forenick/Surveyor/issues/8), suggested by @myracull).
 

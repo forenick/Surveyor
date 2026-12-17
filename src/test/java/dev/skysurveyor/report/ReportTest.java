@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import dev.skysurveyor.calc.Fiesta;
 import dev.skysurveyor.calc.GuideRun;
+import dev.skysurveyor.calc.LeftOut;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.effects.Consumable;
 import dev.skysurveyor.journal.BreakEntry;
@@ -230,7 +231,9 @@ class ReportTest {
 		List<SessionSummary> sessions = JournalStats.sessions(entries, mining, breaks);
 		long now = entries.getLast().enteredAt() + 3_600_000;
 		for (GuideRun.Setup setup : List.of(new GuideRun.Setup(Map.of(), KeyLoot.WIKI, StatsRange.LAST_5_SESSIONS, 5, null, null, now, 0, AverageSpawn.AVERAGE),
-				new GuideRun.Setup(Map.of("spawn", 92.0), KeyLoot.OWN, StatsRange.ALL_TIME, 0, "JADE", Fiesta.State.COLE, now, 0, AverageSpawn.MIDDLE))) {
+				new GuideRun.Setup(Map.of("spawn", 92.0), KeyLoot.OWN, StatsRange.ALL_TIME, 0, "JADE", Fiesta.State.COLE, now, 0, AverageSpawn.MIDDLE),
+				new GuideRun.Setup(Map.of(), KeyLoot.WIKI, StatsRange.ALL_TIME, 0, null, null, now, 0, AverageSpawn.AVERAGE,
+						LeftOut.NONE.withSession(sessions.get(1).id()).withShaft(sessions.getFirst().entries().getFirst().enteredAt())))) {
 			Valuation live = new Valuation(TODAY::get, settings.money(), ItemIds.bundled(FETCHED));
 			PriceRules rules = new PriceRules(TODAY::get, settings.money(), ItemIds.bundled(FETCHED), TextPatterns.defaults());
 			GuideRun.Result shown = GuideRun.run(entries, mining, breaks, setup, live::value, live::value, rules);
@@ -253,6 +256,10 @@ class ReportTest {
 			ReportAgain.Calc again = ReportAgain.calc(parsed, ReportAgain.Files.NONE);
 			assertEquals(List.of(), again.missing());
 			assertEquals(List.of(), again.diff(), setup.toString());
+			assertEquals(setup.leftOut(), again.setup().leftOut());
+			assertEquals(!setup.leftOut().isEmpty(), again.checks().stream().anyMatch(line -> line.startsWith("1 session, 1 shaft left out: ")), again.checks().toString());
+			assertEquals(again.checks(), ReportParts.checks(setup, entries, mining, breaks,
+					new ReportParts.CalcSource((p, n) -> recording(settings, p, n), (p, n) -> recordingRules(settings, p, n), false)));
 			assertTrue(again.again().getAsJsonObject("rows").size() > 3, "the guide has rows");
 			String journal = Files.readString(SAVES.resolve("journal.jsonl")) + ReportParts.GSON.toJson(entries.getLast()) + "\n";
 			ReportAgain.Calc zip = ReportAgain.calc(parsed, new ReportAgain.Files(journal, Files.readString(SAVES.resolve("mining.jsonl")),

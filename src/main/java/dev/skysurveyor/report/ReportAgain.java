@@ -14,9 +14,12 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.reflect.TypeToken;
 
+import dev.skysurveyor.calc.CheckText;
 import dev.skysurveyor.calc.GuideRun;
+import dev.skysurveyor.calc.TableChecks;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.BreakEntry;
+import dev.skysurveyor.journal.DayText;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
@@ -86,7 +89,10 @@ public final class ReportAgain {
 		public static final Files NONE = new Files(null, null, null);
 	}
 
-	public record Calc(List<String> diff, List<String> missing, JsonObject shown, JsonObject again, GuideRun.Setup setup, String from) {
+	public record Calc(List<String> diff, List<String> missing, JsonObject shown, JsonObject again, GuideRun.Setup setup, String from, List<String> checks) {
+		Calc(List<String> diff, List<String> missing, JsonObject shown, JsonObject again, GuideRun.Setup setup, String from) {
+			this(diff, missing, shown, again, setup, from, List.of());
+		}
 	}
 
 	public static Calc calc(ReportText.Parsed report, Files files) {
@@ -133,7 +139,9 @@ public final class ReportAgain {
 		if (theirs != null) diff.add(theirs);
 		if (shown == null) diff.add("not shown: the calculator wasn't worked out yet when the report was made");
 		else diff.addAll(SessionView.diff(shown, again, 1e-9));
-		return new Calc(diff, List.of(), shown, again, setup, from);
+		CheckText text = new CheckText(DayText.Sessions.of(entries, ZoneId.systemDefault(), setup.millis()));
+		List<String> checks = text.lines(TableChecks.of(entries, mining, breaks, setup, valuation::value, valuation::value, saved.rules()), setup.leftOut(), entries);
+		return new Calc(diff, List.of(), shown, again, setup, from, checks);
 	}
 
 	private record Saved(Map<String, ItemPrice> today, ItemIds ids, boolean empty, Settings settings) {

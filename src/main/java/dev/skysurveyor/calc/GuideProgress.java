@@ -14,8 +14,8 @@ public record GuideProgress(int spawns, boolean spawnsIn, int mined, boolean min
 	public static final String TITLE = "Starting values";
 
 	public static GuideProgress of(Learner.Input in, YourNumbers numbers, GameData data) {
-		List<JournalEntry> range = StatsRange.flat(in.sessions(), SessionSummary::entries);
-		List<JournalEntry> allTime = in.allTime() == null ? range : in.allTime();
+		List<JournalEntry> range = in.teaching(StatsRange.flat(in.sessions(), SessionSummary::entries));
+		List<JournalEntry> allTime = in.allTime() == null ? range : in.teaching(in.allTime());
 		int mined = (int) allTime.stream().filter(entry -> Learner.mined(entry, data)).count();
 		int shafts = (int) allTime.stream().filter(Learner::corpseShaft).count();
 		boolean odds = shafts >= Learner.MIN_SHAFTS
@@ -24,7 +24,7 @@ public record GuideProgress(int spawns, boolean spawnsIn, int mined, boolean min
 	}
 
 	private static int spawns(Learner.Input in, YourNumbers numbers) {
-		int timed = Learner.spawns(in.sessions());
+		int timed = Learner.timedSpawns(in);
 		int coined = Learner.coinSpawns(in, numbers.fiesta());
 		boolean time = numbers.num(NumberId.SPAWN).source() != Source.START;
 		boolean coins = numbers.num(NumberId.COINS_PER_SPAWN).source() != Source.START;

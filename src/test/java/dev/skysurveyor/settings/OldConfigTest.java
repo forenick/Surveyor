@@ -472,6 +472,7 @@ class OldConfigTest {
 			JsonObject kept = old.deepCopy();
 			if (kept.has("journal") && kept.getAsJsonObject("journal").has("statsRange")) kept.getAsJsonObject("journal").addProperty("statsRange", "last_7_days");
 			if (kept.has("calculator") && kept.getAsJsonObject("calculator").has("range")) kept.getAsJsonObject("calculator").addProperty("range", "since_patch");
+			if (kept.has("calculator") && kept.getAsJsonObject("calculator").has("averageSpawn")) kept.getAsJsonObject("calculator").addProperty("averageSpawn", "middle");
 			if (kept.has("calculator") && kept.getAsJsonObject("calculator").has("typed")) {
 				JsonObject typed = kept.getAsJsonObject("calculator").getAsJsonObject("typed");
 				for (String key : List.copyOf(typed.keySet())) {

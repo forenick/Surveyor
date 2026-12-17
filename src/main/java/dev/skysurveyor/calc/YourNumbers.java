@@ -104,6 +104,10 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 		public LayoutNum(Num efficiency, double weight, int seen, int gemShafts) {
 			this(efficiency, new Num(0, Source.CALCULATED, null, 0, null), weight, seen, gemShafts);
 		}
+
+		LayoutNum withEfficiency(Num value) {
+			return new LayoutNum(value, route, weight, seen, gemShafts, preset);
+		}
 	}
 
 	public record Speed(Num num, double low, double high) {
@@ -211,6 +215,10 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 		Map<NumberId, Num> map = new EnumMap<>(numbers);
 		map.put(id, num);
 		return new YourNumbers(map, spawnGem, fiesta, layouts, speed, level);
+	}
+
+	YourNumbers withSpawnGem(String value) {
+		return new YourNumbers(numbers, value, fiesta, layouts, speed, level);
 	}
 
 	public Num num(NumberId id) {

@@ -1,5 +1,6 @@
 package dev.skysurveyor.report;
 
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -12,8 +13,11 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 
+import dev.skysurveyor.calc.CheckText;
 import dev.skysurveyor.calc.GuideRun;
+import dev.skysurveyor.calc.TableChecks;
 import dev.skysurveyor.journal.BreakEntry;
+import dev.skysurveyor.journal.DayText;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.MiningEntry;
@@ -155,6 +159,18 @@ public final class ReportParts {
 		if (shown != null) json.add("shown", shown);
 		if (failed != null) json.addProperty("failed", failed);
 		return new Part("calc", scrub.json(GSON.toJson(json)));
+	}
+
+	static List<String> checks(GuideRun.Setup setup, List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks, CalcSource source) {
+		if (setup == null) return List.of();
+		Valuation valuation = source.valuation().apply(new TreeMap<>(), new TreeMap<>());
+		CheckText text = new CheckText(DayText.Sessions.of(entries, ZoneId.systemDefault(), setup.millis()));
+		try {
+			PriceRules rules = source.rules().apply(new TreeMap<>(), new TreeMap<>());
+			return text.lines(TableChecks.of(entries, mining, breaks, setup, valuation::value, valuation::value, rules), setup.leftOut(), entries);
+		} catch (RuntimeException e) {
+			return text.lines(null, setup.leftOut(), entries);
+		}
 	}
 
 	private static Report plus(Report report, Part part) {
