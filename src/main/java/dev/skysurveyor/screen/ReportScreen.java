@@ -256,7 +256,7 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		FlowLayout chips = UIContainers.ltrTextFlow(Sizing.fill(100), Sizing.content());
 		chips.gap(2);
 		for (About about : About.values()) {
-			chips.child(RangeBar.chip(about.displayName(), about == options.about(), List.of("§f" + about.displayName(), "§7Goes on the report's first lines"),
+			chips.child(ChipButton.of(about.displayName(), about == options.about(), List.of("§f" + about.displayName(), "§7Goes on the report's first lines"),
 					() -> Guard.run("report about", () -> change(options.withAbout(about == options.about() ? null : about)))));
 		}
 		left.child(chips);

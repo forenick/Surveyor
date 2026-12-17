@@ -6,7 +6,6 @@ import dev.skysurveyor.calc.YourNumbers.Source;
 import dev.skysurveyor.mining.Efficiency;
 
 public final class GuideHelp {
-	public static final String BUTTON = "How it works";
 	public static final String TITLE = "How the Calculator works";
 
 	private GuideHelp() {
@@ -26,7 +25,7 @@ public final class GuideHelp {
 						"A cell is what mining that shaft makes over leaving it and spawning the next one. The time it takes is counted.",
 						"§aGreen§7: mine it. §eYellow§7: a small gain, your call. §cRed§7: skip it. The line above the list says the same.",
 						"Mine from is the first green count. Campfire and the key columns read the same way.",
-						"Hover a cell for how it adds up, a gem for its ticks, price and coins per hour inside."),
+						"Hover a cell for how it adds up, click it for the math. Hover a gem for its ticks, price and coins per hour inside."),
 				block("Green shafts",
 						"What you make per hour when you mine only the green ones and leave the rest.",
 						"A cell is measured against your Best loop, the green and yellow ones mined.",

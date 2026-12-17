@@ -132,6 +132,7 @@ public class ScreenShots implements FabricClientGameTest {
 	private static final LocalDate CHRISTMAS = LocalDate.of(2026, 12, 24);
 	private static final LocalDate NOT_DECEMBER = LocalDate.of(2026, 11, 20);
 	private static final List<String> SKIPPED = new ArrayList<>();
+	private static final Map<Integer, List<Integer>> BARS = new HashMap<>();
 
 	@FunctionalInterface
 	private interface Finder {
@@ -192,6 +193,15 @@ public class ScreenShots implements FabricClientGameTest {
 					context.setScreen(JournalScreen::new);
 					context.waitTicks(20);
 					context.takeScreenshot("journal-scale" + scale);
+					pageBar(context, "overview", scale);
+					helpShot(context, "journal-help-scale" + scale);
+					clickButton(context, "By session");
+					context.waitTicks(5);
+					parkCursor(context);
+					context.takeScreenshot("journal-by-session-scale" + scale);
+					clickButton(context, "By day");
+					context.waitTicks(5);
+					parkCursor(context);
 					flaskShot(context, scale);
 
 					if (biggest == null) biggest = clock(biggestSession(context).start());
@@ -199,6 +209,7 @@ public class ScreenShots implements FabricClientGameTest {
 					click(context, label(biggest), "session " + biggest);
 					context.waitTicks(10);
 					context.takeScreenshot("session-scale" + scale);
+					helpShot(context, "session-help-scale" + scale);
 					foldShots(context, scale);
 					click(context, label(lastShaftName(context)), "last shaft row");
 					context.waitTicks(5);
@@ -271,11 +282,47 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(20);
 	}
 
+	private static void helpShot(ClientGameTestContext context, String name) {
+		int parts = context.computeOnClient(mc -> ((ParentUIComponent) root(mc)).children().size());
+		clickButton(context, "?");
+		parkCursor(context);
+		context.waitTicks(5);
+		if (context.computeOnClient(mc -> ((ParentUIComponent) root(mc)).children().size()) == parts) throw new AssertionError("No help card for " + name);
+		context.takeScreenshot(name);
+		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+		context.waitTicks(5);
+		if (context.computeOnClient(mc -> ((ParentUIComponent) root(mc)).children().size()) != parts) throw new AssertionError("Esc kept the help card of " + name);
+	}
+
+	private static void pageBar(ClientGameTestContext context, String tab, int scale) {
+		List<Integer> at = context.computeOnClient(mc -> {
+			UIComponent row = need(mc, button("?"), "? button").parent().parent();
+			UIComponent bar = row.parent();
+			UIComponent first = firstOf(bar, ButtonComponent.class);
+			return List.of(bar.x(), bar.y(), bar.width(), bar.height(), first.x(), first.height());
+		});
+		System.out.println("[shots] page bar " + tab + " scale " + scale + ": x, y, width, height, first button x and height " + at);
+		List<Integer> other = BARS.putIfAbsent(scale, at);
+		if (other == null) return;
+		int same = scale == 2 ? at.size() : 4;
+		if (!other.subList(0, same).equals(at.subList(0, same))) throw new AssertionError("The page bar moved on " + tab + " at scale " + scale + ": " + at + ", was " + other);
+	}
+
+	private static Finder menuBar() {
+		return r -> {
+			List<UIComponent> all = new ArrayList<>();
+			allOf(r, ButtonComponent.class, all);
+			return all.stream().filter(b -> b.height() == 16 && buttonText((ButtonComponent) b).contains("Pets")).findFirst().orElse(null);
+		};
+	}
+
 	private static void statsShots(ClientGameTestContext context, int scale) {
 		openJournal(context);
 		clickButton(context, "Stats");
 		context.waitTicks(10);
 		context.takeScreenshot("stats-scale" + scale);
+		pageBar(context, "stats", scale);
+		helpShot(context, "stats-help-scale" + scale);
 		if (has(context, label("Vanguard drystreak"))) {
 			reveal(context, label("Vanguard drystreak"), "last pb row");
 			parkCursor(context);
@@ -307,6 +354,8 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(5);
 		parkCursor(context);
 		context.takeScreenshot("progression-scale" + scale);
+		pageBar(context, "progression", scale);
+		helpShot(context, "progression-help-scale" + scale);
 		click(context, button("All upgrades"), "all chip");
 		context.waitTicks(5);
 		parkCursor(context);
@@ -561,7 +610,7 @@ public class ScreenShots implements FabricClientGameTest {
 	}
 
 	private static void menuShots(ClientGameTestContext context, int scale) {
-		if (!has(context, label("Update from"))) {
+		if (!has(context, menuBar())) {
 			skip("progression-menus-scale" + scale);
 			return;
 		}
@@ -743,6 +792,7 @@ public class ScreenShots implements FabricClientGameTest {
 		clickCalculator(context);
 		context.waitTicks(10);
 		context.takeScreenshot("guide-scale" + scale);
+		pageBar(context, "calculator", scale);
 		if (scale == 2) {
 			maybeHover(context, label("A campfire never pays at your numbers"), "guide-campfire-line-scale2");
 			maybeHover(context, label("Your last…"), "guide-past-line-scale2");
@@ -761,7 +811,7 @@ public class ScreenShots implements FabricClientGameTest {
 		hoverLabel(context, "Your call");
 		context.waitTicks(5);
 		context.takeScreenshot("guide-legend-scale" + scale);
-		hoverLabel(context, "All-time");
+		hover(context, button("All-time"), "All-time");
 		context.waitTicks(5);
 		context.takeScreenshot("guide-range-scale" + scale);
 		hoverLabel(context, "Green shafts");
@@ -779,10 +829,10 @@ public class ScreenShots implements FabricClientGameTest {
 			context.waitTicks(5);
 			context.takeScreenshot("guide-fiesta-scale" + scale);
 		}
-		clickLabel(context, "? How it works");
+		clickButton(context, "?");
 		context.waitTicks(10);
 		context.takeScreenshot("guide-help-scale" + scale);
-		clickLabel(context, "? How it works");
+		clickButton(context, "?");
 		context.waitTicks(5);
 		scrollTo(context, "▼ How you play");
 		context.takeScreenshot("guide-numbers-scale" + scale);
@@ -1618,7 +1668,7 @@ public class ScreenShots implements FabricClientGameTest {
 		rowsBuilt(context);
 		parkCursor(context);
 		context.takeScreenshot("progression-fresh-some-scale2");
-		if (has(context, label("Update from"))) throw new AssertionError("the list shows w/ menus left to read");
+		if (has(context, menuBar())) throw new AssertionError("the list shows w/ menus left to read");
 		context.runOnClient(mc -> {
 			Gear gear = Surveyor.PROGRESSION.gear();
 			long now = System.currentTimeMillis();
@@ -1633,7 +1683,7 @@ public class ScreenShots implements FabricClientGameTest {
 		rowsBuilt(context);
 		parkCursor(context);
 		context.takeScreenshot("progression-fresh-done-scale2");
-		if (!has(context, label("Update from"))) throw new AssertionError("every menu read and still no list");
+		if (!has(context, menuBar())) throw new AssertionError("every menu read and still no list");
 		if (!context.computeOnClient(mc -> Surveyor.PROGRESSION.gear().synced())) throw new AssertionError("not saved as synced");
 		clickButton(context, "Overview");
 		context.waitTicks(10);
@@ -1899,12 +1949,12 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(10);
 		context.takeScreenshot("layout-done-scale" + scale);
 
-		click(context, label("Edit layout"), "Edit layout link");
+		click(context, button("Edit layout"), "Edit layout button");
 		parkCursor(context);
 		context.waitTicks(10);
-		shown(context, label("Not shown"), "layout panel from the footer link");
-		shown(context, label("Done"), "footer link while editing");
+		shown(context, label("Not shown"), "layout panel from the Edit layout button");
 		context.takeScreenshot("layout-link-scale" + scale);
+		helpShot(context, "layout-help-scale" + scale);
 		click(context, button("Reset"), "Reset");
 		context.waitTicks(10);
 		if (!context.computeOnClient(mc -> Surveyor.SETTINGS.get().journalLayout()).equals(JournalLayout.DEFAULTS)) {
@@ -2175,12 +2225,12 @@ public class ScreenShots implements FabricClientGameTest {
 
 		hover(context, label("Range"), "range word");
 		shot(context, "stats-range-tip-scale2");
-		hover(context, label("Since patch 0.27.3"), "since patch chip");
+		hover(context, button("Since patch 0.27.3"), "since patch chip");
 		shot(context, "stats-range-chip-tip-scale2");
-		click(context, label("Last 7 days"), "Last 7 days chip");
+		click(context, button("Last 7 days"), "Last 7 days chip");
 		context.waitTicks(10);
 		context.takeScreenshot("stats-range-next-scale2");
-		click(context, label("All-time"), "All-time chip");
+		click(context, button("All-time"), "All-time chip");
 		context.waitTicks(10);
 
 		hover(context, tallestBar(), "chart bar");
@@ -2268,7 +2318,7 @@ public class ScreenShots implements FabricClientGameTest {
 				clickButton(context, "Archive 3");
 				context.waitTicks(10);
 				context.takeScreenshot("archived-undo-scale2");
-				click(context, label("Show archived (3)"), "show archived");
+				click(context, button("Show archived (3)"), "show archived");
 				context.waitTicks(10);
 				context.takeScreenshot("archived-shown-scale2");
 				drag(context, label(newest.getFirst()), label(newest.getLast()));
@@ -2344,15 +2394,19 @@ public class ScreenShots implements FabricClientGameTest {
 				((JournalScreen) mc.gui.screen()).openSession(all.stream().max(Comparator.comparingInt(SessionSummary::shafts)).orElseThrow());
 			});
 			context.waitTicks(10);
+			click(context, label("▶ …"), "not mined fold");
+			context.waitTicks(5);
 			int at = has(context, label(picks.get(1))) && has(context, label(picks.get(2))) ? 1 : 3;
+			reveal(context, label(picks.get(at + 1)), "last shaft to pick");
+			reveal(context, label(picks.get(at)), "first shaft to pick");
 			drag(context, label(picks.get(at)), label(picks.get(at + 1)));
 			context.waitTicks(10);
 			context.takeScreenshot("shafts-picked-scale" + scale);
 			if (scale == 2) {
-				clickButton(context, "Exclude 6 from money");
+				click(context, buttonStarting("Exclude "), "exclude picked");
 				context.waitTicks(10);
 				context.takeScreenshot("shafts-excluded-scale2");
-				clickButton(context, "Count 6");
+				click(context, buttonStarting("Count "), "count picked");
 				context.waitTicks(10);
 				context.takeScreenshot("shafts-counted-scale2");
 			}

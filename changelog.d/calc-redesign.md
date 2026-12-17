@@ -1,0 +1,5 @@
+- One bar under the tabs, the same on every tab and in a session. It stays in view when you scroll.
+- By day and By session buttons on the Overview.
+- The hints at the bottom of the journal are behind a ? now.
+- Edit layout, Show archived and Undo moved to the new bar, and so did All sessions and the < > of a session.
+- You now on the Progression tab sits next to Upgrades, Consumables, Powder and Owned.

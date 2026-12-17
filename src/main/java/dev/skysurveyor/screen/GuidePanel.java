@@ -81,8 +81,7 @@ final class GuidePanel {
 	private static final int TOGGLE_EDGE = 0x40FFFFFF;
 	private static final int HELP_MIN = 200;
 	private static final int HELP_GAP = 12;
-	private static final String HELP_CHIP = "? " + GuideHelp.BUTTON;
-	private static final String MATH_CHIP = "Math";
+	private static final String MATH = "Math";
 	private static final Identifier RESET_ALL_ICON = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/reset_red_icon.png");
 
 	private final JournalScreen screen;
@@ -158,7 +157,6 @@ final class GuidePanel {
 		FlowLayout column = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		column.gap(GAP);
 		int inner = width - 2 * JournalScreen.PADDING - KeptScroll.GUTTER - 2;
-		column.child(rangeRow(inner, yours));
 		GuideProgress progress = Surveyor.GUIDE.cachedProgress();
 		if (failed && yours != null) column.child(failedRow());
 		else if (progress.shows()) column.child(progressRow(progress, inner));
@@ -192,38 +190,30 @@ final class GuidePanel {
 		content.child(scroll);
 	}
 
-	private FlowLayout rangeRow(int inner, YourNumbers yours) {
-		Font font = font();
+	void ranges(PageBar bar) {
 		int mined = minedShafts();
-		List<String> wordTip = List.of("§f" + RangeBar.WORD, "§7Which sessions your spawn numbers come from,", "§7the rows with this mark", "§7Recent sessions follow how you play now,",
+		bar.word(PageBar.RANGE, List.of("§f" + PageBar.RANGE, "§7Which sessions your spawn numbers come from", "§7Recent sessions follow how you play now,",
 				"§7more sessions give steadier numbers", mined > 0 ? "§8Mining numbers use your newest " + mined + " mined shafts" : "§8Mining numbers use it too",
-				"§8Change that in Settings, Journal", "§8Corpse odds always use every shaft");
-		FlowLayout help = chip(HELP_CHIP, helpOpen,
-				List.of("§f" + GuideHelp.BUTTON, "§7" + (helpOpen ? "Hide" : "Show") + " what this page tells you and", "§7where its numbers come from"), () -> {
-					helpOpen = !helpOpen;
-					screen.rebuild(true);
-				});
-		ButtonComponent math = PackButton.button(Component.literal(MATH_CHIP), b -> openMath(null));
-		math.horizontalSizing(Sizing.fixed(font.width(MATH_CHIP) + 12));
-		math.verticalSizing(Sizing.fixed(14));
-		ScreenParts.applyTooltip(math, List.of(Component.literal("§fEvery sum behind the list")));
-		FlowLayout extra = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
-		extra.gap(RangeBar.GAP);
-		extra.verticalAlignment(VerticalAlignment.CENTER);
-		int extraWidth = font.width(MATH_CHIP) + 12 + RangeBar.GAP + chipWidth(font, HELP_CHIP);
-		if (yours != null && (anyTyped(yours) || checks.anyLeftOut())) {
-			IconButton reset = resetAll();
-			reset.margins(Insets.right(8));
-			extra.child(reset);
-			extraWidth += reset.horizontalSizing().get().value + 8 + RangeBar.GAP;
-		}
-		extra.child(math);
-		extra.child(help);
-		return RangeBar.build(font, inner, LiveGuide.range(), wordTip, rangeMark(), range -> {
+				"§8Change that in Settings, Journal", "§8Corpse odds always use every shaft"));
+		bar.ranges(LiveGuide.range(), range -> {
 			LiveGuide.range(range);
 			checks.close();
 			screen.rebuild(true);
-		}, extra, extraWidth);
+		});
+	}
+
+	void buttons(PageBar bar) {
+		YourNumbers yours = checks.previewing() ? checks.numbers() : numbers();
+		if (yours != null && (anyTyped(yours) || checks.anyLeftOut())) bar.right(resetAll());
+		bar.right(PageBar.button(MATH, List.of("§fEvery sum behind the list"), () -> openMath(null)));
+	}
+
+	ButtonComponent help() {
+		return PageBar.help(() -> helpOpen, b -> {
+			helpOpen = !helpOpen;
+			screen.rebuild(true);
+			if (helpOpen && scroll != null) scroll.offset(0);
+		});
 	}
 
 	private void openMath(MathSheet.Pick pick) {
@@ -247,14 +237,6 @@ final class GuidePanel {
 		row.child(helpText(progress.line(), inner - 12 - ICON - 4));
 		tip(row, progress.hover());
 		return row;
-	}
-
-	private static int chipWidth(Font font, String text) {
-		return RangeBar.chipWidth(font, text);
-	}
-
-	private static FlowLayout chip(String text, boolean on, List<String> tip, Runnable click) {
-		return RangeBar.chip(text, on, tip, click);
 	}
 
 	private FlowLayout helpPanel(int inner) {
@@ -860,11 +842,6 @@ final class GuidePanel {
 		return JournalScreen.panelWith(label("§7Waiting for Bazaar prices"), Sizing.fill(100), Sizing.content());
 	}
 
-	List<String> footer() {
-		if (checks.previewing()) return List.of("§7Hover a cell for how it adds up", "§7Click a number to type your own");
-		return List.of("§7Hover a cell for how it adds up", "§7Click it for the math", "§7Click a number to type your own");
-	}
-
 	record Tile(String name, String value, List<String> tip) {
 	}
 
@@ -953,7 +930,7 @@ final class GuidePanel {
 	}
 
 	private IconButton resetAll() {
-		IconButton reset = new IconButton(Component.literal(resetArmed ? "§cReally reset all?" : "§cReset all"), RESET_ALL_ICON, 8, 8, b -> {
+		IconButton reset = new IconButton(Component.literal("§cReset all"), RESET_ALL_ICON, 8, 8, b -> {
 			if (!resetArmed) {
 				resetArmed = true;
 				keepArmed = true;
@@ -964,7 +941,8 @@ final class GuidePanel {
 			Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().reset()));
 			screen.rebuild(true);
 		});
-		reset.verticalSizing(Sizing.fixed(14));
+		reset.height(PageBar.SQUARE);
+		if (resetArmed) reset.setMessage(Component.literal("§cReally?"));
 		List<String> tip = new ArrayList<>(resetArmed ? List.of("§fReally reset all?", "§7Click again to undo every number you typed", "§7This can't be undone")
 				: List.of("§fReset all", "§7Undo every number you typed", "§8Click a number's " + Mark.SET.colourName() + " mark to undo only that"));
 		if (checks.anyLeftOut()) tip.add(2, "§7and put back what you left out");
@@ -1181,7 +1159,7 @@ final class GuidePanel {
 			lines.add(inside < worth.freeze() - 1 ? "§7Done after §f" + NumberId.FREEZE.format(inside) + "§7, you freeze at " + NumberId.FREEZE.format(worth.freeze())
 					: "§7You freeze before it is done");
 		}
-		return row(name, value, num, Layouts::parseRoute, "a block count, like 784", Layouts.routeKey(layout), false, false, width, index, lines);
+		return row(name, value, num, Layouts::parseRoute, "a block count, like 784", Layouts.routeKey(layout), false, width, index, lines);
 	}
 
 	private static boolean onPage(NumberId id, YourNumbers yours) {
@@ -1252,8 +1230,7 @@ final class GuidePanel {
 	private FlowLayout numberRow(NumberId id, YourNumbers yours, int width, int index) {
 		Num num = yours.num(id);
 		List<String> tip = rowTip(id, num, yours);
-		boolean ranged = !num.older() && Learner.followsRange(id, num.source(), minedShafts());
-		if (ranged) tip.add("§8Follows the range at the top");
+		if (!num.older() && Learner.followsRange(id, num.source(), minedShafts())) tip.add("§8Follows the range at the top");
 		String name = id.displayName();
 		if (id == NumberId.SPAWN_GEM) {
 			ShaftNames names = ShaftNames.defaults();
@@ -1263,17 +1240,17 @@ final class GuidePanel {
 			tip.add(at++, gem == null ? "§8No spawn gem mined in this range"
 					: "§7" + id.format(num.value()) + " of your shafts are " + names.colorCode(gem) + names.name(gem));
 			tip.add(at, picked ? "§eSpawn gem picked by you, pick Tracked to undo" : "§8Click the gem to pick your own");
-			return numberRow(id, yours, ranged, width, index, tip, gemButton(gem));
+			return numberRow(id, yours, width, index, tip, gemButton(gem));
 		}
-		if (id == NumberId.SPAWN) return numberRow(id, yours, ranged, width, index, tip, spawnButton());
+		if (id == NumberId.SPAWN) return numberRow(id, yours, width, index, tip, spawnButton());
 		return row(name, id.format(num.value()), num, id.typeable() ? id : null, Fiesta.typedKey(id, yours.fiesta().now()), yours.open(id) != null,
-				ranged, width, index, tip);
+				width, index, tip);
 	}
 
-	private FlowLayout numberRow(NumberId id, YourNumbers yours, boolean ranged, int width, int index, List<String> tip, ButtonComponent button) {
+	private FlowLayout numberRow(NumberId id, YourNumbers yours, int width, int index, List<String> tip, ButtonComponent button) {
 		Num num = yours.num(id);
 		FlowLayout row = row(id.displayName(), id.format(num.value()), num, id.typeable() ? id : null, Fiesta.typedKey(id, yours.fiesta().now()), false,
-				ranged, width - button.horizontalSizing().get().value - 4, index, tip);
+				width - button.horizontalSizing().get().value - 4, index, tip);
 		row.child(1, button);
 		return row;
 	}
@@ -1341,35 +1318,21 @@ final class GuidePanel {
 	}
 
 	private FlowLayout row(String name, String text, Num num, NumberId parseAs, String key, boolean doubt, int width, int index, List<String> tip) {
-		return row(name, text, num, parseAs, key, doubt, false, width, index, tip);
-	}
-
-	private FlowLayout row(String name, String text, Num num, NumberId parseAs, String key, boolean doubt, boolean ranged, int width, int index,
-			List<String> tip) {
 		return row(name, text, num, parseAs == null ? null : (java.util.function.Function<String, Double>) parseAs::parse,
-				parseAs == null ? null : parseAs.hint(), key, doubt, ranged, width, index, tip);
+				parseAs == null ? null : parseAs.hint(), key, doubt, width, index, tip);
 	}
 
 	private FlowLayout row(String name, String text, Num num, java.util.function.Function<String, Double> parseAs, String hint, String key, boolean doubt,
-			boolean ranged, int width, int index, List<String> tip) {
+			int width, int index, List<String> tip) {
 		FlowLayout row = new HoverFlow(Sizing.fill(100), Sizing.fixed(ROW), HoverFlow.ROW);
 		row.verticalAlignment(VerticalAlignment.CENTER);
 		row.gap(4);
 		row.padding(Insets.horizontal(2));
 		if (index % 2 == 1) row.surface(Surface.flat(0x08FFFFFF));
 		int box = box();
-		LabelComponent title = label(clip(name, width - box - ICON_SLOT - 14 - (ranged ? ICON + RANGE_GAP : 0)));
-		if (ranged) {
-			FlowLayout head = UIContainers.horizontalFlow(Sizing.expand(), Sizing.content());
-			head.gap(RANGE_GAP);
-			head.verticalAlignment(VerticalAlignment.CENTER);
-			head.child(title);
-			head.child(rangeMark());
-			row.child(head);
-		} else {
-			title.horizontalSizing(Sizing.expand());
-			row.child(title);
-		}
+		LabelComponent title = label(clip(name, width - box - ICON_SLOT - 14));
+		title.horizontalSizing(Sizing.expand());
+		row.child(title);
 		String bad = parseAs == null ? null : unread.get(key);
 		boolean asBox = parseAs != null && (key.equals(editingKey) || bad != null);
 		if (parseAs != null && !asBox) {
@@ -1610,13 +1573,7 @@ final class GuidePanel {
 		return "from " + num.basis() + (older ? " older " : " ") + num.unit();
 	}
 
-	private static final int[] RANGE_MARK = Mark.rects(".....", "#...#", "#####", "#...#", ".....");
-	private static final int RANGE_GAP = 3;
 	private static final int LEFT_OUT = 0xFFFF5555;
-
-	static UIComponent rangeMark() {
-		return icon(RANGE_MARK, 0xFFAAAAAA);
-	}
 
 	static UIComponent icon(Source source) {
 		return icon(source.mark());
