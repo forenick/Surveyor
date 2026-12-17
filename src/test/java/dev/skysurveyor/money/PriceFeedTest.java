@@ -6,11 +6,15 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import dev.skysurveyor.util.LocalNet;
 import dev.skysurveyor.util.LocalNet.Answer;
@@ -44,8 +48,8 @@ class PriceFeedTest {
 				{"success":true,"products":{"FINE_JADE_GEM":{"buy_summary":[{"pricePerUnit":20}],"sell_summary":[{"pricePerUnit":10}]}}}"""));
 		answers.put(ITEMS, Answer.ok("{\"items\":[{\"id\":\"FINE_JADE_GEM\",\"name\":\"Fine Jade Gemstone\",\"tier\":\"RARE\",\"npc_sell_price\":3}]}"));
 		answers.put(ELECTION, Answer.ok("{\"mayor\":{\"name\":\"Cole\"}}"));
-		answers.put(ELITE, Answer.ok("{\"GLACITE_JEWEL\":100}"));
-		answers.put(HYSKY, Answer.ok("{\"GLACITE_JEWEL\":90}"));
+		answers.put(ELITE, bins(100));
+		answers.put(HYSKY, bins(90));
 		local = new LocalNet(uri -> answers.get(uri.getHost() + uri.getPath()));
 		feed = new PriceFeed(folder, local.net, () -> now);
 		feed.onStatus(status::add);
@@ -54,6 +58,10 @@ class PriceFeedTest {
 	@AfterEach
 	void stop() {
 		local.close();
+	}
+
+	private static Answer bins(int price) {
+		return Answer.ok(IntStream.range(0, PriceFeed.MIN_BINS).mapToObj(i -> "\"ITEM_" + i + "\":" + price).collect(Collectors.joining(",", "{", "}")));
 	}
 
 	private List<String> fetch() {
@@ -112,10 +120,42 @@ class PriceFeedTest {
 		assertEquals("lowest BIN prices failed: HTTP 500, next try in 1 min", status.get(1));
 		now += MINUTE;
 		assertEquals(List.of(HYSKY), fetch());
-		answers.put(HYSKY, Answer.ok("{\"GLACITE_JEWEL\":90}"));
+		answers.put(HYSKY, bins(90));
 		now += 5 * MINUTE;
 		assertTrue(fetch().contains(HYSKY));
 		assertNull(feed.lastFailure());
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"{\"error\":\"busy\",\"status\":503}", "{\"status\":503,\"retry\":30}", "{}", "[]", "<html>"})
+	void anAnswerThatIsNoPriceListTriesTheFallback(String answer) {
+		fetch();
+		answers.put(ELITE, Answer.ok(answer));
+		now += 30 * MINUTE + 1;
+		assertEquals(List.of(BAZAAR, ELITE, HYSKY), fetch());
+		assertEquals(90, feed.book().get("ITEM_1").lowestBin());
+		assertNull(feed.book().get("status"));
+	}
+
+	@Test
+	void noPriceListAnywhereKeepsTheOldPrices() {
+		fetch();
+		answers.put(ELITE, Answer.ok("{\"error\":\"busy\",\"status\":503}"));
+		answers.put(HYSKY, Answer.ok("{\"error\":\"busy\",\"status\":503}"));
+		now += 30 * MINUTE + 1;
+		fetch();
+		assertEquals(100, feed.book().get("ITEM_1").lowestBin());
+		assertEquals("lowest BIN prices failed: IOException", feed.lastFailure());
+	}
+
+	@Test
+	void aRedirectToABlockedHostWaitsOnBoth() {
+		answers.put(ELITE, Answer.redirect("https://" + HYSKY));
+		answers.put(HYSKY, new Answer(429, Map.of("Retry-After", "7200"), new byte[0]));
+		assertEquals(List.of(BAZAAR, ELITE, HYSKY, ITEMS), fetch());
+		assertEquals("lowest BIN prices failed: HTTP 429, next try in 120 min", status.get(1));
+		now += 119 * MINUTE;
+		assertEquals(List.of(BAZAAR), fetch());
 	}
 
 	@Test

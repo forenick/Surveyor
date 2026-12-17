@@ -124,13 +124,19 @@ public final class Net implements AutoCloseable {
 	}
 
 	public static final class BadStatus extends IOException {
+		private final String host;
 		private final int status;
 		private final String retryAfter;
 
 		BadStatus(String host, int status, String retryAfter) {
 			super(host + " answered " + status);
+			this.host = host;
 			this.status = status;
 			this.retryAfter = retryAfter;
+		}
+
+		public String host() {
+			return host;
 		}
 
 		public int status() {

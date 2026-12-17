@@ -38,6 +38,8 @@ final class PriceFeed {
 	// display choice, rare drops + campfire only
 	static final long BINS_MAX_AGE = 30 * 60_000L;
 	static final long NAMES_MAX_AGE = 7 * 24 * 60 * 60_000L;
+	// our choice, both send 5000+
+	static final int MIN_BINS = 1000;
 	private static final int MAX_BYTES = 64 * 1024 * 1024;
 	private static final URI BAZAAR = URI.create("https://api.hypixel.net/v2/skyblock/bazaar");
 	// skyhanni + firmament use elite, hysky = skyblockers (research/03)
@@ -191,7 +193,8 @@ final class PriceFeed {
 				Backoff wait = binsWait.get(uri);
 				if (!wait.ready(now)) continue;
 				try {
-					Map<String, Double> bins = nonEmpty(PriceBook.parseBins(get(uri)), uri.getHost());
+					Map<String, Double> bins = PriceBook.parseBins(get(uri));
+					if (bins.size() < MIN_BINS) throw new IOException(uri.getHost() + " sent no price list");
 					book = book.withBins(bins, clock.getAsLong());
 					changed = true;
 					wait.worked();
@@ -203,7 +206,10 @@ final class PriceFeed {
 					LOGGER.warn("Could not get lowest BIN prices from {}: {}", uri.getHost(), e.toString());
 					last = e;
 					if (e instanceof Interrupted || e instanceof Net.Closed) break;
-					wait.failed(clock.getAsLong(), e);
+					String answered = e instanceof Net.BadStatus bad ? bad.host() : uri.getHost();
+					binsWait.forEach((bin, its) -> {
+						if (bin.equals(uri) || bin.getHost().equalsIgnoreCase(answered)) its.failed(clock.getAsLong(), e);
+					});
 				}
 			}
 			// a working fallback never pauses

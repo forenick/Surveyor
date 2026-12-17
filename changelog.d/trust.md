@@ -7,4 +7,5 @@
 - Fixed indented settings losing their first letters after a search.
 - Price downloads wait longer after each failure, up to an hour, and longer when a site asks for it.
 - The event log says when a failed price download is tried again.
-- Mining Fiesta turns on at your first Glossy Gemstone or Refined Mineral after a mayor switch.
+- Mining Fiesta turns on at the first Glossy Gemstone or Refined Mineral you mine after a mayor switch.
+- Fixed a broken lowest BIN answer replacing the prices you had.
