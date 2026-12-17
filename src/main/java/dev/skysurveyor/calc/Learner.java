@@ -274,8 +274,14 @@ public final class Learner {
 					return scaled == null ? value : scaled.value();
 				}));
 		out.put(NumberId.COINS_PER_SPAWN, resolveStates(NumberId.COINS_PER_SPAWN, coins, coinsPerSpawn(in, entry -> entry.fiesta() == null),
-				in.typed(), state -> data.start(NumberId.COINS_PER_SPAWN.key()) * FiestaScale.fortune(state, data),
-				(from, to, value, typed) -> FiestaScale.byFortune(value, from, to, data)));
+				in.typed(), state -> data.start(NumberId.COINS_PER_SPAWN.key()) * FiestaScale.fortune(state, data), (from, to, value, typed) -> {
+					// typed has no parts
+					if (typed) return FiestaScale.byFortune(value, from, to, data);
+					Predicate<JournalEntry> spawns = entry -> entry.fiesta() != null && flasks.stateOf(entry) == from;
+					double glossy = coinsPerSpawn(in, spawns, only(ShaftValue.GLOSSY, in.outside())).value();
+					double mineral = coinsPerSpawn(in, spawns, only(FiestaScale.MINERAL, in.outside())).value();
+					return FiestaScale.coinsPerSpawn(value, glossy, mineral, from, to, perks, data);
+				}));
 		return out;
 	}
 
@@ -492,8 +498,21 @@ public final class Learner {
 		return spawns >= MIN_SPAWNS ? new Tracked(coins / spawns, spawns, "spawns") : null;
 	}
 
-	// spawns ending in a counted shaft + coins mined on the way, none after the last shaft
 	private static Tracked coinsPerSpawn(Input in, Predicate<JournalEntry> counts) {
+		return coinsPerSpawn(in, counts, in.outside());
+	}
+
+	// coins of one item
+	private static Function<MiningEntry, Double> only(String item, Function<MiningEntry, Double> outside) {
+		return entry -> {
+			Long count = entry.items().get(item);
+			return count == null ? null : outside.apply(new MiningEntry(entry.version(), entry.sessionId(), entry.at(), Map.of(item, count),
+					entry.estimated(), entry.prices()));
+		};
+	}
+
+	// spawns ending in a counted shaft + coins mined on the way, none after the last shaft
+	private static Tracked coinsPerSpawn(Input in, Predicate<JournalEntry> counts, Function<MiningEntry, Double> outside) {
 		double coins = 0;
 		int spawns = 0;
 		for (SessionSummary session : in.sessions()) {
@@ -508,7 +527,7 @@ public final class Learner {
 					}
 				}
 				if (ended == null || !counts.test(ended)) continue;
-				Double value = in.outside().apply(entry);
+				Double value = outside.apply(entry);
 				if (value != null) coins += value;
 			}
 			for (JournalEntry entry : shafts) {

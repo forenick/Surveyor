@@ -35,6 +35,20 @@ public final class FiestaScale {
 				+ perks.glossyFortune() * data.value("glossy_fortune_glossy") * (flask ? data.value("flask_glossy_fortune") : 1);
 	}
 
+	static final String MINERAL = "Refined Mineral";
+
+	// glossy + refined minerals go by their chance, fortune does nothing for them. both need fiesta
+	// from no fiesta there are none to move, so still low (needs the blocks per spawn)
+	static double coinsPerSpawn(double value, double glossy, double mineral, State from, State to, Perks perks, GameData data) {
+		// the shard is glossy only
+		Perks mind = new Perks(perks.refinedMind(), 0);
+		return byFortune(value - glossy - mineral, from, to, data) + glossy * chance(from, to, perks, data) + mineral * chance(from, to, mind, data);
+	}
+
+	private static double chance(State from, State to, Perks perks, GameData data) {
+		return from == State.NONE || to == State.NONE ? 0 : (1 + glossyBonus(to, perks, data)) / (1 + glossyBonus(from, perks, data));
+	}
+
 	// spread blocks too
 	public static double glossyPerBlock(GameData.Gem gem, State state, Perks perks, GameData data) {
 		if (state == State.NONE) return 0;

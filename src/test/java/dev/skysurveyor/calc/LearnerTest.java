@@ -548,6 +548,32 @@ class LearnerTest {
 		assertEquals(true, cole.ownPace());
 	}
 
+	// codex 12-17: 100k gems + 100k glossy a spawn under cole = 120k + 200k w/ a flask
+	@Test
+	void fiestaDropsInCoinsPerSpawnMoveByTheirChance() {
+		long a = 1_000_000_000L;
+		List<JournalEntry> cole = skips(a, 5, 100_000).stream().map(e -> EntryBuilder.from(e).fiesta(true, 0L).build()).toList();
+		for (String drop : List.of("Glossy Gemstone", "Refined Mineral")) {
+			// 100k an item
+			List<MiningEntry> mining = List.of(new MiningEntry(1, a, a + 1, Map.of("Rough Jade Gemstone", 5L, drop, 5L), false, Map.of()));
+			Map<State, StateNum> coins = perItem(List.of(new SessionSummary(a, cole, mining, List.of())), Map.of());
+			assertEquals(200_000, coins.get(State.COLE).num().value(), 1e-6);
+			assertEquals(320_000, coins.get(State.FLASK).num().value(), 1e-6, drop);
+			assertEquals(80_000, coins.get(State.NONE).num().value(), 1e-6, "only drops w/ fiesta");
+		}
+		// refined mind V + glossy fortune X: x 2.3 / 1.2, the shard does nothing for minerals: x 2.1 / 1.1
+		Map<String, Double> perks = Map.of("refined_mind", 5.0, "glossy_fortune", 10.0);
+		List<MiningEntry> both = List.of(
+				new MiningEntry(1, a, a + 1, Map.of("Glossy Gemstone", 5L, "Refined Mineral", 5L), false, Map.of()));
+		assertEquals(100_000 * (2.3 / 1.2 + 2.1 / 1.1),
+				perItem(List.of(new SessionSummary(a, cole, both, List.of())), perks).get(State.FLASK).num().value(), 1e-6);
+	}
+
+	private static Map<State, StateNum> perItem(List<SessionSummary> sessions, Map<String, Double> typed) {
+		return Learner.learn(new Learner.Input(sessions, e -> null, e -> e.items().values().stream().mapToLong(Long::longValue).sum() * 100_000.0,
+				typed, 0, TextPatterns.defaults(), State.COLE, null), DATA).fiesta().of(NumberId.COINS_PER_SPAWN);
+	}
+
 	// report JZWT: cole comes from the real flask shafts, not the ones saved as cole
 	@Test
 	void missedFlasksCountForNoState() {

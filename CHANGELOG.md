@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.101
+- Coins per spawn counts Glossy Gemstones and Refined Minerals by their own chance when worked out for with or without a Fiesta Flask.
+
 ### 0.30.0-alpha.100
 - Fixed a dropped consumable counting as used right after a click on another item.
 - Fixed switching worlds right after a click counting a consumable as used.
