@@ -4,3 +4,6 @@
 - Anonymized game logs no longer hold your profile ID or item IDs.
 - Reports say which game logs in the zip are Developer logs.
 - Fixed indented settings losing their first letters after a search.
+- Price downloads wait longer after each failure, up to an hour, and longer when a site asks for it.
+- The event log says when a failed price download is tried again.
+- Mayor checked once an hour.
