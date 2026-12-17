@@ -57,8 +57,10 @@ class MissedFlasksTest {
 		JournalEntry missed = cole(99 * MINUTE, 49.7);
 		JournalEntry weakest = cole(116 * MINUTE, 45.5);
 		JournalEntry near = skip(150 * MINUTE);
+		// 11 min shaft at 99, one flask cant cover both
+		JournalEntry before = skip(45 * MINUTE);
 		JournalEntry far = skip(190 * MINUTE);
-		entries.addAll(List.of(missed, weakest, near, far));
+		entries.addAll(List.of(missed, weakest, near, before, far));
 		MissedFlasks flasks = MissedFlasks.find(entries, DATA);
 		assertEquals(Set.of(missed.enteredAt(), weakest.enteredAt(), near.enteredAt()), flasks.shafts());
 		assertNull(flasks.stateOf(missed));
@@ -97,7 +99,7 @@ class MissedFlasksTest {
 		assertEquals(Set.of(), MissedFlasks.find(few, DATA).shafts());
 		// old gear
 		List<JournalEntry> old = new ArrayList<>(jzwt());
-		old.add(cole(9 * DAY, 49.7));
+		old.add(cole(4 * DAY, 49.7));
 		assertEquals(Set.of(), MissedFlasks.find(old, DATA).shafts());
 		// few procs = noise
 		List<JournalEntry> little = new ArrayList<>(jzwt());

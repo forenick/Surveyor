@@ -654,6 +654,9 @@ class LearnerTest {
 		// no flask spawns: cole x 1.2, has glossy in it. not no cole w/ its 6 spawns (report JZWT)
 		assertEquals(240_000, coins.get(State.FLASK).num().value(), 1e-6);
 		assertEquals(State.COLE, coins.get(State.FLASK).from());
+		// typed the same way round
+		YourNumbers typed = learn(List.of(), Map.of("coins_per_spawn", 50_000.0, "coins_per_spawn_cole", 200_000.0), State.FLASK);
+		assertEquals(240_000, typed.get(NumberId.COINS_PER_SPAWN), 1e-6);
 		// unknown: 13 msgs over 11 spawns
 		assertEquals(1_300_000.0 / 11, learn(sessions, Map.of(), null).get(NumberId.COINS_PER_SPAWN), 1e-6);
 	}

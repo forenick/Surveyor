@@ -116,6 +116,23 @@ class EffectTimersTest {
 		assertTrue(timers.swappedSlots().isEmpty());
 	}
 
+	// codex 12-17
+	@Test
+	void backOnTheSlotOrANewPlayerStopsWatching() {
+		timers.onHeld(0, 3, FLASK, 1, () -> FLASK_LORE, false);
+		timers.onHeld(300, 5, null, 0, () -> null, true);
+		timers.onHeld(700, 3, FLASK, 1, () -> FLASK_LORE, false);
+		// Q
+		timers.onSwappedSlot(900, 3, null, 0, true);
+		timers.onHeld(900, 3, null, 0, () -> null, false);
+		assertNull(timers.left(Consumable.FIESTA_FLASK));
+		timers.onHeld(5_000, 3, FLASK, 1, () -> FLASK_LORE, false);
+		timers.onNewPlayer();
+		timers.onHeld(5_050, 5, null, 0, () -> null, true);
+		timers.onSwappedSlot(5_100, 3, null, 0, true);
+		assertNull(timers.left(Consumable.FIESTA_FLASK));
+	}
+
 	@Test
 	void splashStartsFromThePotion() {
 		timers.onHeld(0, 2, SPLASH, 1, () -> SPLASH_LORE, false);

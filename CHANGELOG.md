@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.100
+- Fixed a dropped consumable counting as used right after a click on another item.
+- Fixed switching worlds right after a click counting a consumable as used.
+
 ### 0.30.0-alpha.99
 - The Calculator leaves out shafts saved without a Fiesta Flask when their drops show one was running.
 - Fixed Coins per spawn during Mining Fiesta being too low when worked out from spawns without Fiesta.

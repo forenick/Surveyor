@@ -19,8 +19,8 @@ public record MissedFlasks(Set<Long> shafts) {
 	static final int MIN_PROCS = 100;
 	static final int MIN_KNOWN = 3;
 	static final int NEAREST = 5;
-	// older = maybe other gear
-	static final long KNOWN_MILLIS = 7 * 86_400_000L;
+	// older = maybe other gear. an upgrade of ~10% fortune w/ no known shaft since still fools it
+	static final long KNOWN_MILLIS = 3 * 86_400_000L;
 	// a flask is 60m
 	static final long FLASK_MILLIS = 3_600_000;
 
@@ -42,19 +42,25 @@ public record MissedFlasks(Set<Long> shafts) {
 		}
 		// halfway fiesta and flask
 		double halfway = Math.sqrt(FiestaScale.byFortune(1, State.FLASK, State.COLE, data));
-		List<Long> missed = new ArrayList<>();
+		List<JournalEntry> missed = new ArrayList<>();
 		List<JournalEntry> unsure = new ArrayList<>();
 		for (JournalEntry entry : cole) {
 			Double flask = entry.pristineProcs() < MIN_PROCS ? null : flaskSize(known, entry.enteredAt());
 			if (flask == null) unsure.add(entry);
-			else if (size(entry) > flask * halfway) missed.add(entry.enteredAt());
+			else if (size(entry) > flask * halfway) missed.add(entry);
 		}
-		Set<Long> out = new HashSet<>(missed);
+		Set<Long> out = new HashSet<>();
+		for (JournalEntry entry : missed) out.add(entry.enteredAt());
 		// skips say nothing themself, the same flask may have run
 		for (JournalEntry entry : unsure) {
-			if (missed.stream().anyMatch(at -> Math.abs(at - entry.enteredAt()) <= FLASK_MILLIS)) out.add(entry.enteredAt());
+			if (missed.stream().anyMatch(m -> sameFlask(m, entry.enteredAt()))) out.add(entry.enteredAt());
 		}
 		return new MissedFlasks(Set.copyOf(out));
+	}
+
+	// one flask over all of m could still run at that time
+	private static boolean sameFlask(JournalEntry m, long at) {
+		return at >= m.endedAt() - FLASK_MILLIS && at <= m.enteredAt() + FLASK_MILLIS;
 	}
 
 	// null = not enough known shafts near it

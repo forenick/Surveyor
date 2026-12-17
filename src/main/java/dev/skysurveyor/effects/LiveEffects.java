@@ -51,6 +51,9 @@ public final class LiveEffects {
 	private ItemStack lastStack;
 	private int lastCount;
 	private int lastSlot = -1;
+	// the tick before this slot was picked, a click from before it was on another item
+	private long slotSince;
+	private long lastTickAt;
 	private LocalPlayer lastPlayer;
 	private int savedVersion;
 	private long savedAt;
@@ -142,14 +145,21 @@ public final class LiveEffects {
 		if (client.level == null) onSkyblock = false;
 		timers.tick(now, onSkyblock);
 		LocalPlayer player = client.player;
+		// null too, dont hold the old world
+		if (player != lastPlayer) {
+			lastPlayer = player;
+			timers.onNewPlayer();
+			lastUse = Long.MIN_VALUE / 2;
+			lastStack = null;
+			lastSlot = -1;
+		}
 		if (player != null) {
 			if (client.options.keyUse.isDown()) lastUse = now;
-			if (player != lastPlayer) timers.forgetSwapped();
-			lastPlayer = player;
 			// a click in a menu isnt eating
 			boolean noMenu = client.gui.screen() == null;
 			swapped(player.getInventory(), now, noMenu);
 			held(player.getInventory(), now, noMenu);
+			lastTickAt = now;
 		}
 		if (tick % 10 == 0 && client.level != null) {
 			Component footer = ((PlayerTabOverlayAccessor) client.gui.hud.getTabList()).skysurveyor$getFooter();
@@ -168,11 +178,14 @@ public final class LiveEffects {
 		ItemStack stack = inventory.getSelectedItem();
 		int count = stack.isEmpty() ? 0 : stack.getCount();
 		if (stack == lastStack && count == lastCount && slot == lastSlot) return;
+		boolean used = noMenu && lastUse > slotSince && now - lastUse <= USE_WINDOW_MILLIS;
+		// slot keys run before the click in the same tick (Minecraft.handleKeybinds)
+		if (slot != lastSlot) slotSince = lastTickAt;
 		lastStack = stack;
 		lastCount = count;
 		lastSlot = slot;
 		String name = stack.isEmpty() ? null : TextUtil.toLegacy(stack.getHoverName());
-		timers.onHeld(now, slot, name, count, () -> lore(stack), noMenu && now - lastUse <= USE_WINDOW_MILLIS);
+		timers.onHeld(now, slot, name, count, () -> lore(stack), used);
 	}
 
 	private void swapped(Inventory inventory, long now, boolean noMenu) {

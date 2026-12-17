@@ -323,7 +323,7 @@ public final class Learner {
 			State donor = null;
 			boolean donorTyped = false;
 			for (State other : State.values()) {
-				if (other != state && donor == null && typed(typed, id, other) != null) {
+				if (other != state && typed(typed, id, other) != null && (donor == null || donor == State.NONE && fiestaFirst(id, state))) {
 					donor = other;
 					donorTyped = true;
 				}
@@ -349,9 +349,12 @@ public final class Learner {
 
 	// glossy is in coins a spawn and only drops w/ fiesta, so the other fiesta state goes first. else most shafts
 	private static boolean closer(NumberId id, State state, State other, State donor, Map<State, Tracked> own) {
-		if (id == NumberId.COINS_PER_SPAWN && state != State.NONE && donor == State.NONE) return true;
-		if (id == NumberId.COINS_PER_SPAWN && state != State.NONE && other == State.NONE) return false;
+		if (fiestaFirst(id, state) && (donor == State.NONE || other == State.NONE)) return donor == State.NONE;
 		return own.get(other).basis() > own.get(donor).basis();
+	}
+
+	private static boolean fiestaFirst(NumberId id, State state) {
+		return id == NumberId.COINS_PER_SPAWN && state != State.NONE;
 	}
 
 	private static Double typed(Map<String, Double> typed, NumberId id, State state) {

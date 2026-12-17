@@ -105,6 +105,8 @@ public final class EffectTimers {
 			// eating again resets to full (nick 11-22)
 			if (gone(held, legacyName, count)) start(held.consumable(), held.duration().millis(), now, held.splash());
 		}
+		// back on it = the hand rule again, a Q drop isnt eating
+		swapped.remove(slot);
 		if (held != null && held.consumable() != null && held.duration() != null) {
 			if (held.slot() != slot && used) swapped.put(held.slot(), new Swapped(held, now));
 			seen.put(held.consumable(), new Seen(held.duration(), now));
@@ -134,8 +136,9 @@ public final class EffectTimers {
 	}
 
 	// new player = empty inventory for a moment, not eaten
-	public void forgetSwapped() {
+	public void onNewPlayer() {
 		swapped.clear();
+		held = null;
 	}
 
 	private boolean gone(Held was, String legacyName, int count) {
