@@ -148,7 +148,6 @@ public final class Layouts {
 	private static Num level(YourNumbers n, List<JournalEntry> mined, Map<String, Double> presets, Double mean, GameData data) {
 		if (mean == null || mean <= 0) return null;
 		if (n.num(NumberId.EFFICIENCY).source() == Source.SET) return new Num(n.get(NumberId.EFFICIENCY) / mean, Source.SET, null, 0, null);
-		if (n.num(NumberId.EFFICIENCY).rejected() != null) return new Num(1, Source.START, null, 0, null);
 		List<Double> found = new ArrayList<>();
 		for (JournalEntry entry : mined) {
 			Double efficiency = Valid.efficiency(entry.mining(), data);
@@ -174,10 +173,11 @@ public final class Layouts {
 			Map<String, Double> typed, GameData data) {
 		boolean typedLevel = n.num(NumberId.EFFICIENCY).source() == Source.SET;
 		Map<String, List<Double>> own = new HashMap<>();
+		Map<String, List<Double>> cut = new HashMap<>();
 		Map<String, List<Double>> routes = new HashMap<>();
 		Map<String, List<Double>> cold = new HashMap<>();
 		for (JournalEntry entry : everMined) {
-			Double efficiency = Valid.efficiency(entry.mining(), data);
+			Double efficiency = Valid.measured(entry.mining(), data);
 			GameData.Layout layout = data.layout(entry.shaftId());
 			if (layout == null) continue;
 			if (routeDone(entry) && !(layout.route() > 0 && entry.mining().blocks() < ROUTE_FLOOR * layout.route())) {
@@ -185,9 +185,11 @@ public final class Layouts {
 			} else if (coldEnded(entry)) {
 				cold.computeIfAbsent(routeGroup(layout), id -> new ArrayList<>()).add((double) entry.mining().blocks());
 			}
-			if (efficiency != null) own.computeIfAbsent(layout.group(), id -> new ArrayList<>()).add(efficiency);
+			if (efficiency == null) continue;
+			(NumberId.EFFICIENCY.validTracked(efficiency) ? own : cut).computeIfAbsent(layout.group(), id -> new ArrayList<>()).add(efficiency);
 		}
 		own.replaceAll((group, list) -> last(list));
+		cut.replaceAll((group, list) -> last(list));
 		routes.replaceAll((group, list) -> last(list));
 		cold.replaceAll((group, list) -> last(list));
 
@@ -207,13 +209,9 @@ public final class Layouts {
 			GameData.Gem gem = data.gem(layout.gem());
 			if (gem == null) continue;
 			List<Double> mine = own.get(layout.group());
-			Double measured = mine == null ? null : Stats.median(mine);
-			Rejected rejected = null;
-			if (measured != null && !NumberId.EFFICIENCY.validTracked(measured)) {
-				rejected = new Rejected(measured, mine.size(), "shafts");
-				mine = null;
-			}
-			Double tracked = mine == null ? null : measured;
+			List<Double> over = mine == null ? cut.get(layout.group()) : null;
+			Rejected rejected = over == null ? null : new Rejected(Stats.median(over), over.size(), "shafts");
+			Double tracked = mine == null ? null : Stats.median(mine);
 			int basis = mine == null ? 0 : mine.size();
 			String unit = mine == null ? null : "shafts";
 			Double set = typed.get(typedKey(layout));

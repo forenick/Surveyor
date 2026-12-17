@@ -6,6 +6,8 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Stream;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
@@ -119,10 +121,18 @@ public final class ReportAgain {
 		Settings settings = LiveSettings.fromJson(JsonParser.parseString(report.parts().get("config")).getAsJsonObject());
 		Saved saved = new Saved(calc, settings);
 		Valuation valuation = saved.valuation();
-		GuideRun.Result run = GuideRun.run(entries, mining, breaks, setup, valuation::value, valuation::value, saved.rules());
+		String theirs = calc.has("failed") ? "failed when the report was made: " + calc.get("failed").getAsString() : null;
+		GuideRun.Result run;
+		try {
+			run = GuideRun.run(entries, mining, breaks, setup, valuation::value, valuation::value, saved.rules());
+		} catch (RuntimeException e) {
+			return new Calc(Stream.of(theirs, "fails w/ our code: " + e).filter(Objects::nonNull).toList(), List.of(), shown, null, setup, from);
+		}
 		JsonObject again = CalcView.data(run.numbers(), run.guide());
-		List<String> diff = shown == null ? List.of("not shown: the calculator wasn't worked out yet when the report was made")
-				: SessionView.diff(shown, again, 1e-9);
+		List<String> diff = new ArrayList<>();
+		if (theirs != null) diff.add(theirs);
+		if (shown == null) diff.add("not shown: the calculator wasn't worked out yet when the report was made");
+		else diff.addAll(SessionView.diff(shown, again, 1e-9));
 		return new Calc(diff, List.of(), shown, again, setup, from);
 	}
 

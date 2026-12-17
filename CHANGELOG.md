@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.107
+- Gems per block gets left out too when the shafts behind it show over 50% Pristine.
+- Fixed the bug report waiting forever when your Calculator numbers can't be worked out.
+- Copy on the Math screen says so when your numbers can't be worked out.
+- Small Calculator fixes.
+
 ### 0.30.0-alpha.106
 - The Math screen is grey too until both your spawn and mining numbers are in.
 - The Math screen says so when your numbers can't be worked out, and gives no verdict from the old ones.

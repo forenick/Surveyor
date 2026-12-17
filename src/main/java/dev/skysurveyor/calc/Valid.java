@@ -42,9 +42,14 @@ final class Valid {
 		return entry.gems() != null && atLeastZero(entry.gems().fineEquivalent()) && pristine >= 0 && pristine <= 1;
 	}
 
-	static Double efficiency(MiningStats mining, GameData data) {
+	static Double measured(MiningStats mining, GameData data) {
 		if (mining == null || !boost(mining) || mining.ticks() != null && !ticks(mining.ticks(), data)) return null;
 		Double efficiency = Efficiency.shown(mining);
 		return efficiency != null && Double.isFinite(efficiency) ? efficiency : null;
+	}
+
+	static Double efficiency(MiningStats mining, GameData data) {
+		Double measured = measured(mining, data);
+		return measured != null && NumberId.EFFICIENCY.validTracked(measured) ? measured : null;
 	}
 }

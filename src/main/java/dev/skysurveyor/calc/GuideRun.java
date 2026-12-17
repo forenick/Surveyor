@@ -50,6 +50,11 @@ public final class GuideRun {
 		if (!coins(guide.leaving())) return "leaving " + guide.leaving();
 		if (!Double.isFinite(guide.skipAll())) return "skip all " + guide.skipAll();
 		if (!Double.isFinite(guide.greenOnly())) return "green only " + guide.greenOnly();
+		if (!coins(guide.keyLoot())) return "key loot " + guide.keyLoot();
+		for (Map.Entry<String, Double> key : new TreeMap<>(guide.keyCosts()).entrySet()) {
+			if (!coins(key.getValue())) return key.getKey() + " key price " + key.getValue();
+		}
+		if (guide.campfireCost() != null && !coins(guide.campfireCost())) return "campfire cost " + guide.campfireCost();
 		for (ShaftModel.Row row : guide.rows()) {
 			String bad = firstBad(row.gem().name(), row);
 			if (bad != null) return bad;
@@ -68,6 +73,8 @@ public final class GuideRun {
 			if (!coins(shaft.coins())) return cell + "coins " + shaft.coins();
 			if (!Double.isFinite(shaft.away())) return cell + "away " + shaft.away();
 			if (!Double.isFinite(shaft.gain())) return cell + "gain " + shaft.gain();
+			if (shaft.campfire() != null && !Double.isFinite(shaft.campfire())) return cell + "campfire gain " + shaft.campfire();
+			if (!Double.isFinite(shaft.pristine())) return cell + "key gain " + shaft.pristine();
 		}
 		return null;
 	}

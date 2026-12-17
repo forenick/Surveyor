@@ -268,4 +268,12 @@ class MathSheetTest {
 		assertNotNull(found, section + " has no " + name);
 		return found;
 	}
+
+	@Test
+	void copySaysTheBuildFailed() {
+		YourNumbers n = seeded();
+		MathSheet.Sheet sheet = MathSheet.build(guide(n), n, DATA, NAMES, new MathSheet.Pick("JASP", 0, 2), PRICES);
+		assertEquals(sheet.plain(), sheet.plain(null));
+		assertEquals("Couldn't work out your numbers, the log says why\n" + sheet.plain(), sheet.plain("§cCouldn't work out your numbers, the log says why"));
+	}
 }

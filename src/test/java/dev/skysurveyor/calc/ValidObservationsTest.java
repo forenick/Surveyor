@@ -246,7 +246,7 @@ class ValidObservationsTest {
 		assertEquals(new Rejected(0.83, 1, "shafts"), pristine.rejected());
 		assertTrue(pristine.leftOut());
 		assertEquals("Tracked 83% from 1 shaft, left out", pristine.rejected().text(NumberId.FLAWED));
-		assertEquals("Pristine: Tracked 83% from 1 shaft, left out", GuideText.leftOut(learn(bad)));
+		assertEquals("Gems per block: Tracked 909 from 1 shaft, left out, and 1 more", GuideText.leftOut(learn(bad)));
 
 		Num typed = learn(List.of(bad), Map.of("flawed", 0.14)).num(NumberId.FLAWED);
 		assertEquals(Source.SET, typed.source());
@@ -307,5 +307,166 @@ class ValidObservationsTest {
 		assertEquals(Source.START, numbers.num(NumberId.TICKS_4000).source());
 		assertEquals(new Rejected(300, 1, "shafts"), numbers.num(NumberId.TICKS_4000).rejected());
 		assertEquals(learn().speed(), numbers.speed());
+	}
+
+	private static final MiningStats PERIDOT_OVER = new MiningStats(700_000, 60_000, 2_000, 100, "green_stained_glass", 11.0, 4.0, 140_000, 0, 11.0);
+
+	@Test
+	void aPristineOverHalfTeachesNoGemsPerBlock() {
+		JournalEntry good = mined(0, NORMAL);
+		JournalEntry bad = EntryBuilder.from(mined(1_000_000, NORMAL)).gems(new GemYield("Jasper", 170_000, 830_000, 0, 0, 0)).build();
+		YourNumbers with = learn(good, bad);
+		assertSameNumber(NumberId.GEMS_PER_BLOCK, learn(good), with);
+		assertEquals(2, with.num(NumberId.FLAWED).basis());
+
+		YourNumbers alone = learn(bad);
+		assertEquals(learn().get(NumberId.GEMS_PER_BLOCK), alone.get(NumberId.GEMS_PER_BLOCK));
+		assertEquals(Source.START, alone.num(NumberId.GEMS_PER_BLOCK).source());
+		assertTrue(alone.num(NumberId.GEMS_PER_BLOCK).leftOut());
+		assertTrue(alone.num(NumberId.FLAWED).leftOut());
+		assertFalse(alone.ownPace());
+		assertEquals(Source.SET, learn(List.of(bad), Map.of("gems_per_block", 140.0)).num(NumberId.GEMS_PER_BLOCK).source());
+	}
+
+	private static JournalEntry during(JournalEntry entry, Boolean fiesta) {
+		return EntryBuilder.from(entry).fiesta(fiesta, null).build();
+	}
+
+	@Test
+	void aPristineOverHalfIsNoDonor() {
+		JournalEntry cole = during(mined(0, NORMAL), true);
+		List<JournalEntry> all = new ArrayList<>(List.of(cole));
+		for (int i = 1; i <= 3; i++) all.add(during(mined(i * 1_000_000L, NORMAL, 0.83, "JASP_1"), false));
+		for (State state : State.values()) {
+			Num without = Learner.learn(input(List.of(cole), List.of(), e -> null, e -> null, state, Map.of()), DATA).num(NumberId.GEMS_PER_BLOCK);
+			YourNumbers with = Learner.learn(input(all, List.of(), e -> null, e -> null, state, Map.of()), DATA);
+			Num gems = with.num(NumberId.GEMS_PER_BLOCK);
+			assertEquals(without.value(), gems.value());
+			assertEquals(without.source(), gems.source());
+			assertEquals(state == State.NONE, gems.leftOut());
+		}
+		JournalEntry pool = during(mined(0, NORMAL, 0.83, "JASP_1"), null);
+		Num gems = Learner.learn(input(List.of(pool), List.of(), e -> null, e -> null, State.COLE, Map.of()), DATA).num(NumberId.GEMS_PER_BLOCK);
+		assertEquals(Source.START, gems.source());
+		assertTrue(gems.leftOut());
+	}
+
+	@Test
+	void oneShaftOverNonstopRaisesNoLayout() {
+		JournalEntry good = mined(0, NORMAL);
+		YourNumbers without = learn(good);
+		YourNumbers with = learn(good, mined(1_000_000, PERIDOT_OVER, 0.15, "PERI_1"));
+		assertEquals(0.582, without.get(NumberId.EFFICIENCY), 0.001);
+		assertSameNumber(NumberId.EFFICIENCY, without, with);
+		assertEquals(without.level(), with.level());
+		with.layouts().forEach((id, layout) -> assertEquals(without.layouts().get(id).efficiency(), layout.efficiency().withRejected(null), id));
+		assertEquals("Tracked 116.4% from 1 shaft, left out", with.layouts().get("PERI_1").efficiency().rejected().text(NumberId.EFFICIENCY));
+	}
+
+	@Test
+	void aLayoutKeepsItsShaftsUnderNonstop() {
+		JournalEntry good = mined(0, NORMAL);
+		YourNumbers with = learn(good, mined(1_000_000, mining(2_000, 100, 11, 11, 140_000)));
+		assertEquals(learn(good).layouts().get("JASP_1").efficiency(), with.layouts().get("JASP_1").efficiency());
+		assertNull(GuideText.leftOut(with));
+	}
+
+	private static JournalEntry amber(long at, double ticks) {
+		return EntryBuilder.from(mined(at, NORMAL, 0.15, "AMBE_1"))
+				.mining(new MiningStats(700_000, 60_000, 1_000, 100, "orange_stained_glass", 8.0, 4.0, 140_000, 0, ticks)).build();
+	}
+
+	@Test
+	void oneShaftOverTheTickLimitSetsNoSpeed() {
+		JournalEntry eleven = mined(0, NORMAL);
+		JournalEntry amber = amber(1_000_000, 8);
+		YourNumbers without = learn(eleven, amber);
+		YourNumbers with = learn(eleven, amber, mined(2_000_000, mining(1_000, 100, 11, 300, 140_000)));
+		assertEquals(8, without.get(NumberId.TICKS_3000));
+		assertSameNumber(NumberId.TICKS_4000, without, with);
+		assertSameNumber(NumberId.TICKS_3000, without, with);
+		assertEquals(without.num(NumberId.TICKS_3500), with.num(NumberId.TICKS_3500));
+		assertEquals(without.speed(), with.speed());
+		assertNull(GuideText.leftOut(with));
+	}
+
+	@Test
+	void aStrengthOverTheTickLimitIsLeftOutNextToAGoodOne() {
+		JournalEntry amber = amber(0, 8);
+		YourNumbers with = learn(amber, mined(1_000_000, mining(1_000, 100, 11, 300, 140_000)));
+		assertEquals(learn(amber).get(NumberId.TICKS_4000), with.get(NumberId.TICKS_4000));
+		assertEquals(Source.CALCULATED, with.num(NumberId.TICKS_4000).source());
+		assertEquals(new Rejected(300, 1, "shafts"), with.num(NumberId.TICKS_4000).rejected());
+	}
+
+	@Test
+	void calculatedTicksOverTheLimitAreTheStartingOnes() {
+		YourNumbers slow = learn(amber(0, 200));
+		assertEquals(200, slow.get(NumberId.TICKS_3000));
+		assertEquals(Source.TRACKED, slow.num(NumberId.TICKS_3000).source());
+		assertEquals(learn().num(NumberId.TICKS_4000), slow.num(NumberId.TICKS_4000));
+		assertEquals(Source.CALCULATED, slow.num(NumberId.TICKS_2500).source());
+	}
+
+	private static Function<MiningEntry, Double> priced(double rough, double glossy) {
+		return e -> (e.items().containsKey("Rough Jade Gemstone") ? rough : 0) + (e.items().containsKey(ShaftValue.GLOSSY) ? glossy : 0);
+	}
+
+	private static List<MiningEntry> glossyTunnel(List<JournalEntry> entries) {
+		return entries.stream().map(e -> new MiningEntry(1, 1, e.enteredAt() - 5_000, Map.of("Rough Jade Gemstone", 1L, ShaftValue.GLOSSY, 1L), false, Map.of()))
+				.toList();
+	}
+
+	private static YourNumbers.StateNum coinsIn(State state, List<JournalEntry> entries, Function<MiningEntry, Double> outside) {
+		return Learner.learn(input(entries, glossyTunnel(entries), e -> null, outside, state, Map.of()), DATA).fiesta().of(NumberId.COINS_PER_SPAWN).get(state);
+	}
+
+	@Test
+	void aBrokenPartScalesNoCoins() {
+		List<JournalEntry> cole = skips(5, true);
+		assertEquals(Source.CALCULATED, coinsIn(State.FLASK, cole, priced(1_000_000, 200_000)).num().source());
+		for (Function<MiningEntry, Double> broken : List.of(priced(1_000_000, -800_000), priced(-800_000, 1_000_000))) {
+			assertEquals(200_000, coinsIn(State.COLE, cole, broken).num().value());
+			assertEquals(coinsIn(State.FLASK, List.of(), broken), coinsIn(State.FLASK, cole, broken));
+			assertEquals(Source.START, coinsIn(State.FLASK, cole, broken).num().source());
+		}
+		Function<MiningEntry, Double> once = e -> priced(1_000_000, e.at() < 120_000 ? -800_000 : 900_000).apply(e);
+		assertEquals(Source.START, coinsIn(State.FLASK, cole, once).num().source());
+	}
+
+	@Test
+	void aBrokenDonorMakesRoomForTheNext() {
+		List<JournalEntry> all = new ArrayList<>(skips(5, true));
+		for (int i = 6; i <= 10; i++) all.add(skip(i * 120_000L, 80_000L, false));
+		Function<MiningEntry, Double> outside = e -> priced(1_000_000, e.at() < 6 * 120_000L - 5_000 ? -800_000 : 100_000).apply(e);
+		YourNumbers.StateNum flask = coinsIn(State.FLASK, all, outside);
+		assertEquals(State.NONE, flask.from());
+		assertEquals(coinsIn(State.FLASK, all.subList(5, 10), outside), flask);
+	}
+
+	@Test
+	void aBrokenGlossyPriceScalesNoOtherDrops() {
+		ShaftValue value = new ShaftValue(List.of(new Line(Part.OTHER, "Suspicious Scrap", 1, 700_000.0)), List.of());
+		List<SessionSummary> sessions = List.of(new SessionSummary(1, List.of(during(mined(0, NORMAL), true)), List.of(), List.of()));
+		for (double glossy : new double[] {50_000, -1, Double.NaN}) {
+			Learner.Input in = new Learner.Input(sessions, e -> value, e -> null, Map.of(), 0, TextPatterns.defaults(), State.FLASK, glossy);
+			assertEquals(glossy > 0 ? Source.CALCULATED : Source.START, Learner.learn(in, DATA).num(NumberId.OTHER).source());
+		}
+	}
+
+	@Test
+	void aFreezeLeftOutIsNoPriorForTheHud() {
+		JournalEntry good = EntryBuilder.entry().sessionId(1).enteredAt(1_000_000).shaftId("SAPP_1").durationMillis(700_000).exit("DEATH").coldAtExit(-99).build();
+		JournalEntry bad = EntryBuilder.from(good).durationMillis(30_000).build();
+		Double prior = FreezeClock.prior(List.of(bad));
+		YourNumbers numbers = learn(bad);
+		assertEquals(Source.START, numbers.num(NumberId.FREEZE).source());
+		assertTrue(prior > 0);
+		assertNull(FreezeClock.guidePrior(numbers, prior));
+		assertNull(FreezeClock.guidePrior(null, prior));
+		assertNull(FreezeClock.freezeAt(List.of(), FreezeClock.guidePrior(numbers, prior)));
+		Double usual = FreezeClock.prior(List.of(good));
+		assertEquals(usual, FreezeClock.guidePrior(numbers, usual));
+		assertEquals(ColdModel.perColdAt(700), FreezeClock.guidePrior(learn(List.of(bad), Map.of("freeze", 700.0)), prior));
 	}
 }

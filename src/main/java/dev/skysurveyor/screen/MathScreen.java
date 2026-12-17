@@ -310,7 +310,7 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 		bar.child(copied);
 		if (sheet != null) {
 			bar.child(button("Copy", b -> Guard.run("math copy", () -> {
-				minecraft.keyboardHandler.setClipboard(sheet.plain());
+				minecraft.keyboardHandler.setClipboard(sheet.plain(Surveyor.GUIDE.failed() ? GuidePanel.FAILED : null));
 				copyShown = true;
 				copied.text(Component.literal("§aCopied"));
 			})));

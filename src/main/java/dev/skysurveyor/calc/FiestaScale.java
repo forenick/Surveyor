@@ -32,8 +32,10 @@ public final class FiestaScale {
 	static final String MINERAL = "Refined Mineral";
 
 	static double coinsPerSpawn(double value, double glossy, double mineral, State from, State to, Perks perks, GameData data) {
+		double rest = value - glossy - mineral;
+		if (Math.round(rest) < 0) return Double.NaN;
 		Perks mind = new Perks(perks.refinedMind(), 0);
-		return byFortune(value - glossy - mineral, from, to, data) + glossy * chance(from, to, perks, data) + mineral * chance(from, to, mind, data);
+		return byFortune(Math.max(0, rest), from, to, data) + glossy * chance(from, to, perks, data) + mineral * chance(from, to, mind, data);
 	}
 
 	private static double chance(State from, State to, Perks perks, GameData data) {

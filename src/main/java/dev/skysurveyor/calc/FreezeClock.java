@@ -70,7 +70,9 @@ public final class FreezeClock {
 
 	public static Double guidePrior(YourNumbers numbers, Double journal) {
 		YourNumbers.Num freeze = numbers == null ? null : numbers.num(NumberId.FREEZE);
-		if (freeze == null || freeze.source() == YourNumbers.Source.START) return journal;
+		if (freeze == null || freeze.source() == YourNumbers.Source.START) {
+			return journal != null && NumberId.FREEZE.validTracked(ColdModel.secondsUntil(ColdModel.FREEZE_COLD, journal)) ? journal : null;
+		}
 		return ColdModel.perColdAt(freeze.value());
 	}
 

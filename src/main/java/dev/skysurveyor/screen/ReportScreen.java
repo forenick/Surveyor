@@ -45,6 +45,7 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 	private static final int SESSIONS = 5;
 	private static final int NOTE_WAIT = 10;
 	private static final int METER = 60;
+	private static final String FAILED = "§cCould not make the report, the log says why.";
 	private static final boolean GAMETEST = Boolean.getBoolean("skysurveyor.gametest");
 
 	private final Screen parent;
@@ -69,6 +70,7 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 	private boolean waitingRows = !rowsReady();
 	private LiveReport.Built built;
 	private int builtVersion = -1;
+	private int failedVersion = -1;
 	private Path zip;
 	private int zipVersion = -1;
 	private long zipBytes;
@@ -342,7 +344,7 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		if (sent()) preview.child(line("§7What's in it"));
 		else jumps.child(label("§fWhat goes in the report"));
 		if (built == null) {
-			preview.child(label("§7Working it out..."));
+			preview.child(label(failedVersion == version ? FAILED : "§7Working it out..."));
 			updateBottom();
 			return;
 		}
@@ -457,6 +459,7 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		String text;
 		if (saved) text = "§aSaved";
 		else if (copied) text = "§aText copied";
+		else if (failedVersion == version) text = FAILED;
 		else if (!ready) text = "§7Working it out...";
 		else text = narrow() ? "§eSave it, send the file" : "§eSave it and send the file to @forenick";
 		int room = width - 2 * PADDING - 18 - (narrow() ? 0 : METER + 6 + font.width("00.0 of 48 KB") + 6) - font.width("Copy text") - font.width("Save report")
@@ -487,7 +490,7 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		updateBottom();
 		LiveReport.Gathered gathered = Guard.get("report gather", () -> LiveReport.gather(minecraft, id, options), () -> null);
 		if (gathered == null) {
-			info.text(Component.literal("§cCould not make the report, the log says why."));
+			failed();
 			return;
 		}
 		Path folder = DataFolder.in(minecraft.gameDirectory.toPath());
@@ -495,7 +498,11 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 			if (asked != version) return;
 			LiveReport.Built made = Guard.get("report build", () -> LiveReport.build(gathered, folder), () -> null);
 			minecraft.execute(() -> Guard.run("report shown", () -> {
-				if (asked != version || made == null) return;
+				if (asked != version) return;
+				if (made == null) {
+					failed();
+					return;
+				}
 				built = made;
 				builtVersion = asked;
 				if (preview != null) {
@@ -507,6 +514,14 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 				if (saveWhenBuilt) saveReport();
 			}));
 		});
+	}
+
+	private void failed() {
+		failedVersion = version;
+		copyWhenBuilt = false;
+		saveWhenBuilt = false;
+		if (built == null && preview != null) fillPreview();
+		else updateBottom();
 	}
 
 	private void flushNote() {

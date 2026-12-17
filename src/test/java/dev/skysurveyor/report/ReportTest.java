@@ -40,6 +40,7 @@ import dev.skysurveyor.settings.Settings;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ReportTest {
@@ -370,8 +371,12 @@ class ReportTest {
 	}
 
 	private static Valuation recording(Settings settings, Map<String, ItemPrice> prices, Map<String, String> names) {
+		return recording(TODAY, settings, prices, names);
+	}
+
+	private static Valuation recording(Map<String, ItemPrice> today, Settings settings, Map<String, ItemPrice> prices, Map<String, String> names) {
 		return new Valuation(id -> {
-			ItemPrice price = TODAY.get(id);
+			ItemPrice price = today.get(id);
 			if (price != null) prices.put(id, price);
 			return price;
 		}, settings.money(), ItemIds.bundled(new java.util.AbstractMap<>() {
@@ -390,7 +395,11 @@ class ReportTest {
 	}
 
 	private static PriceRules recordingRules(Settings settings, Map<String, ItemPrice> prices, Map<String, String> names) {
-		Valuation valuation = recording(settings, prices, names);
+		return recordingRules(TODAY, settings, prices, names);
+	}
+
+	private static PriceRules recordingRules(Map<String, ItemPrice> today, Settings settings, Map<String, ItemPrice> prices, Map<String, String> names) {
+		Valuation valuation = recording(today, settings, prices, names);
 		return new PriceRules(valuation.today(), settings.money(), valuation.ids(), TextPatterns.defaults());
 	}
 
@@ -403,5 +412,38 @@ class ReportTest {
 		java.util.Random random = new java.util.Random(1);
 		for (int i = 0; i < length; i++) out.append((char) ('a' + random.nextInt(26)));
 		return out.toString();
+	}
+
+	@Test
+	void aFailedCalculatorStaysInTheReport() throws IOException {
+		Settings settings = Settings.DEFAULTS;
+		List<JournalEntry> entries = read("journal.jsonl", JournalEntry.class);
+		List<MiningEntry> mining = read("mining.jsonl", MiningEntry.class);
+		List<BreakEntry> breaks = read("breaks.jsonl", BreakEntry.class);
+		GuideRun.Setup setup = new GuideRun.Setup(Map.of(), KeyLoot.WIKI, StatsRange.LAST_5_SESSIONS, 5, null, null,
+				entries.getLast().enteredAt() + 3_600_000, 0);
+		JsonObject shown = new JsonObject();
+		shown.add("numbers", new JsonObject());
+		Scrub scrub = new Scrub(NameMask.defaults());
+		for (double broken : new double[] {-41_000, Double.NaN}) {
+			Map<String, ItemPrice> today = new java.util.HashMap<>(TODAY);
+			today.put("UMBER_KEY", new ItemPrice(broken, broken, null));
+			Part calc = ReportParts.calc(setup, shown, entries, mining, breaks,
+					new ReportParts.CalcSource((p, n) -> recording(today, settings, p, n), (p, n) -> recordingRules(today, settings, p, n), false), scrub);
+			JsonObject json = JsonParser.parseString(calc.json()).getAsJsonObject();
+			String failure = json.get("failed").getAsString();
+			assertTrue(failure.contains("Calculator gave " + (broken < 0 ? "Umber key price " : "key loot ") + broken), failure);
+			assertEquals(entries.size(), json.get("shafts").getAsInt());
+			assertTrue(json.getAsJsonObject("prices").has("UMBER_KEY"));
+
+			ReportText.Parsed parsed = ReportText.parse(ReportText.text(new Report("AB12", List.of(), List.of(),
+					List.of(new Part("config", ReportParts.GSON.toJson(LiveSettings.toJson(settings))), calc, new Part("session", ReportParts.lines(scrub, entries)),
+							new Part("mining", ReportParts.lines(scrub, mining)), new Part("breaks", ReportParts.lines(scrub, breaks))), List.of())));
+			ReportAgain.Calc again = ReportAgain.calc(parsed, ReportAgain.Files.NONE);
+			assertEquals(List.of("failed when the report was made: " + failure, "fails w/ our code: " + failure), again.diff());
+			assertEquals(List.of(), again.missing());
+			assertNotNull(again.setup());
+			assertNull(again.again());
+		}
 	}
 }

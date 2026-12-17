@@ -74,6 +74,10 @@ public final class MathSheet {
 	}
 
 	public record Sheet(Pick pick, String heading, List<String> layouts, Fiesta.State fiesta, List<Section> sections) {
+		public String plain(String above) {
+			return above == null ? plain() : strip(above) + "\n" + plain();
+		}
+
 		public String plain() {
 			StringBuilder t = new StringBuilder("Surveyor calculator: " + strip(heading));
 			if (fiesta == Fiesta.State.COLE) t.append(", Cole");

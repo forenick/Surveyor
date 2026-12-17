@@ -125,7 +125,7 @@ public final class Report {
 			List<String> diff = SessionView.diff(part.getAsJsonObject("shown"), ProgressionView.data(again));
 			System.out.println(diff.isEmpty() ? "  same as shown: a wrong row is in the data or the model" : "  differs from what the player saw:");
 			diff.forEach(line -> System.out.println("    " + line));
-		} catch (IOException e) {
+		} catch (IOException | RuntimeException e) {
 			System.out.println("Can't: " + e.getMessage());
 		} finally {
 			if (dir != null) delete(dir);
@@ -193,7 +193,9 @@ public final class Report {
 			System.out.println("From " + calc.from() + ". Range " + setup.range().displayName() + ", mined shafts " + setup.minedShafts() + ", key loot "
 					+ setup.keyLoot().name().toLowerCase(java.util.Locale.ROOT) + ", Mining Fiesta " + (setup.fiesta() == null ? "unknown"
 							: setup.fiesta().name().toLowerCase(java.util.Locale.ROOT)) + ", typed " + setup.typed().keySet());
-			if (calc.diff().isEmpty()) {
+			if (calc.again() == null) {
+				calc.diff().forEach(line -> System.out.println("  " + line));
+			} else if (calc.diff().isEmpty()) {
 				System.out.println("  same as shown: the calculator page shows what the data says. A wrong number is in the data or the model");
 			} else {
 				System.out.println("  differs from what the player saw:");

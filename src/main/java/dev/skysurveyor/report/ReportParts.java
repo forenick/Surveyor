@@ -138,7 +138,12 @@ public final class ReportParts {
 		Map<String, ItemPrice> prices = new TreeMap<>();
 		Map<String, String> names = new TreeMap<>();
 		Valuation valuation = source.valuation().apply(prices, names);
-		GuideRun.run(entries, mining, breaks, setup, valuation::value, valuation::value, source.rules().apply(prices, names));
+		String failed = null;
+		try {
+			GuideRun.run(entries, mining, breaks, setup, valuation::value, valuation::value, source.rules().apply(prices, names));
+		} catch (RuntimeException e) {
+			failed = e.toString();
+		}
 		JsonObject json = new JsonObject();
 		json.add("setup", GSON.toJsonTree(setup));
 		json.addProperty("shafts", entries.size());
@@ -148,6 +153,7 @@ public final class ReportParts {
 		json.add("prices", GSON.toJsonTree(prices));
 		json.add("names", GSON.toJsonTree(names));
 		if (shown != null) json.add("shown", shown);
+		if (failed != null) json.addProperty("failed", failed);
 		return new Part("calc", scrub.json(GSON.toJson(json)));
 	}
 
