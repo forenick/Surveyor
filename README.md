@@ -186,18 +186,45 @@ The journal and the quick calculator can also get a hotkey in Controls, under Su
 ### Is it safe?
 Surveyor only reads what your game already receives and draws its own screens. It never sends chat, commands,
 clicks or packets, and has no ESP or x-ray. The fossil waypoint shows through walls, but its spots come
-from Surveyor's own list of shaft layouts, not from the world. The only things it downloads are
-prices, from Hypixel's API and a lowest BIN list (EliteSkyblock or hysky.de), and the badge list from this repo.
+from Surveyor's own list of shaft layouts, not from the world.
+
+It downloads public lists and sends nothing about you. No API key, no account, no other hosts:
+
+| From | What | How often |
+|---|---|---|
+| api.hypixel.net | Bazaar prices | every 5 min at most |
+| | mayor | once an hour at most |
+| | item list | once a week |
+| api.eliteskyblock.com | lowest BINs (hysky.de when it's down) | every 30 min at most |
+| raw.githubusercontent.com | badge list | once per start |
+| | upgrade data | once a day |
+
+Prices only update while you mine or open a Surveyor screen. Every download goes through one file,
+[Net.java](src/main/java/dev/skysurveyor/util/Net.java).
+
+Release jars are built by GitHub from this source, and each release lists the jar's SHA-256. To check a jar:
+`gh attestation verify skysurveyor-<version>.jar --repo forenick/Surveyor`
 
 ### Badges
 Surveyor's developer, contributors and respected miners get a small badge after their name in chat, the tab list,
 nametags and menus. Where it goes is in Settings, Badges.
 
 ### Your data
-Saved in `.minecraft/skysurveyor/`. Updates keep your old data. BUT, it is never a bad idea to keep a local backup.
+Saved in `.minecraft/skysurveyor/`. Nothing leaves your PC unless you send it. Updates keep your old data. BUT, it
+is never a bad idea to keep a local backup.
 
-Surveyor keeps a week of game logs of your mining (50 MB at most) for bug reports. Names are masked and nothing
-leaves your PC unless you send it. You can turn it off in Settings, Bug reports.
+Surveyor keeps a week of game logs of your mining (50 MB at most) for bug reports. Names are masked. You can turn
+it off in Settings, Bug reports.
+
+| In a game log | Not in it |
+|---|---|
+| game messages Surveyor reads (drops, Sacks, shaft and corpse lines) | player chat and every other message |
+| the scoreboard and tab list lines it reads | other players |
+| blocks you mined, your mining gear and pet | your position, menus you open |
+| what Surveyor detected, your Surveyor settings | |
+
+The Developer log (Settings, Bug reports, off by default) is the full one for hunting a bug. It adds every game
+message, your position, name tags near you, your held item and menus you open. Player chat is never logged.
 
 ### Bugs and ideas
 For a bug, make a report in game: `/sv bug`, or Settings, Bug reports, Make a report. Pick what it's about, add a
