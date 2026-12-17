@@ -1,8 +1,7 @@
-# corpse spots per layout: where a corpse stand stood in his game logs, same spots every visit
-# format: CODE = x y z (stand feet), x y z, ...  # visits, times seen per spot
-# *_C = every crystal shaft, one map (research/21)
-# built by Docs/research/calc-prototype/corpse_spots.py, change the script
-# complete = layouts whose list looks whole, spots there may be proven by count
+# format: CODE = x y z, ...  # visits, seen per spot
+# *_C = every crystal shaft
+# built by a script, don't edit by hand
+# complete = layouts with a whole list
 *_C = -180.5 14.2 -188.5, -161.3 10.2 -154.5, -108.1 7.2 -158.1  # 33 visits, seen 31 31 21
 AMBE_1 = -115.5 9.2 -166.3, -122.3 23.5 -159.2, -191.5 25.9 -160.5, -112.7 17.3 -169.3, -171.8 16.4 -185.4  # 7 visits, seen 5 5 4 4 2
 AMET_1 = -177.2 3.8 -162.5, -157.5 20.3 -164.5, -140.3 17.1 -180.5, -112.6 16.2 -172.8, -183.5 9.3 -177.5  # 9 visits, seen 6 6 5 4 4

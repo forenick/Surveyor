@@ -7,16 +7,11 @@ import java.util.regex.Matcher;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.settings.BadgeSettings.Placement;
 
-// where a players badge goes in a chat, tab or lore line. works on the text pieces of a component,
-// each piece may still hold § codes (hypixel sends both)
 public final class NameFinder {
-	// piece = which text piece, at = char in it, carry = § codes to put before the rest.
-	// lead = badge + space go in front of the rest, else space + badge after what came before
 	public record Spot(String name, int piece, int at, String carry, boolean lead) {
 	}
 
 	private final TextPatterns patterns;
-	// badge.chat, badge.tab, badge.lore, badge.friend, badge.island or badge.member
 	private final String key;
 
 	public NameFinder(TextPatterns patterns, String key) {
@@ -36,12 +31,10 @@ public final class NameFinder {
 		return new NameFinder(patterns, "badge.lore");
 	}
 
-	// /fl lines, a line each under its header
 	public static NameFinder friends(TextPatterns patterns) {
 		return new NameFinder(patterns, "badge.friend");
 	}
 
-	// tab islands header, members follow w/o a level
 	public static NameFinder island(TextPatterns patterns) {
 		return new NameFinder(patterns, "badge.island");
 	}
@@ -58,14 +51,12 @@ public final class NameFinder {
 		return find(pieces, Placement.AFTER);
 	}
 
-	// null = no player name here. (?<front>) + (?<at>) mark the spots, else line start + right after the name
 	public Spot find(List<String> pieces, Placement placement) {
 		Plain plain = plain(pieces);
 		Matcher matcher = patterns.match(key, plain.text());
 		return matcher == null ? null : spot(plain, pieces, matcher, 0, placement);
 	}
 
-	// every line of a list message, only when the whole text matches header. empty = not that list
 	public List<Spot> findLines(List<String> pieces, Placement placement, String header) {
 		Plain plain = plain(pieces);
 		String text = plain.text();
@@ -81,7 +72,6 @@ public final class NameFinder {
 		return spots;
 	}
 
-	// offset = where the matched line starts in the plain text
 	private static Spot spot(Plain plain, List<String> pieces, Matcher matcher, int offset, Placement placement) {
 		String name = matcher.group("name");
 		return switch (placement) {
@@ -91,7 +81,6 @@ public final class NameFinder {
 		};
 	}
 
-	// nametags: in front of the entitys own name as a whole word, null = not in the text
 	public static Spot beforeWord(List<String> pieces, String name) {
 		if (name == null || name.isEmpty()) return null;
 		Plain plain = plain(pieces);
@@ -116,7 +105,6 @@ public final class NameFinder {
 		return c == '_' || c < 128 && Character.isLetterOrDigit(c);
 	}
 
-	// plain char -> its piece + char in it
 	private record Plain(String text, int[] pieceOf, int[] charOf) {
 		Spot after(List<String> pieces, String name, int end) {
 			int piece = pieceOf[end - 1];
@@ -124,7 +112,6 @@ public final class NameFinder {
 			return new Spot(name, piece, at, carry(pieces.get(piece).substring(0, at)), false);
 		}
 
-		// codes right before the char go behind the badge w/ it
 		Spot before(List<String> pieces, String name, int start) {
 			if (start >= text.length()) return after(pieces, name, start);
 			int piece = pieceOf[start];
@@ -135,7 +122,6 @@ public final class NameFinder {
 		}
 	}
 
-	// codes end at a piece, like in game
 	private static Plain plain(List<String> pieces) {
 		int size = 0;
 		for (String text : pieces) size += text.length();
@@ -158,12 +144,10 @@ public final class NameFinder {
 		return new Plain(plain.toString(), pieceOf, charOf);
 	}
 
-	// 0 = no § code here. raw text, so vanillas rule: § eats the next char, no §# hex
 	static int codeLength(String text, int i) {
 		return text.charAt(i) == '§' && i + 1 < text.length() ? 2 : 0;
 	}
 
-	// codes still on at the end of text, a colour resets the formats
 	static String carry(String text) {
 		StringBuilder carry = new StringBuilder();
 		for (int i = 0; i < text.length(); i++) {

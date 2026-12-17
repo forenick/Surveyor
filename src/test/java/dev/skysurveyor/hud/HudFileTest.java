@@ -116,7 +116,6 @@ class HudFileTest {
 		assertEquals(EDITED, read(dir.resolve("hud.json")));
 	}
 
-	// wrong type from a hand edit, gson doesnt wrap it
 	@Test
 	void anyOtherThrowIsMovedAwayToo(@TempDir Path dir) throws IOException {
 		String wrongType = "{\"boxes\": [{\"title\": \"Mine\", \"scale\": \"big\"}]}";
@@ -128,7 +127,6 @@ class HudFileTest {
 		assertEquals(wrongType, read(dir.resolve("hud.json.20261117-120000.bad")));
 	}
 
-	// deep rule before HudExpr had limits
 	@Test
 	void stackOverflowIsMovedAway(@TempDir Path dir) throws IOException {
 		write(dir.resolve("hud.json"), EDITED);

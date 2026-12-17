@@ -19,13 +19,12 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// nicks real journal + its saved prices (old-saves 0.28.0-alpha.4, 234 shafts)
 class ItemPanelTest {
-	private static final Path NICK = OldSaves.ROOT.resolve("0.28.0-alpha.4/journal.jsonl");
+	private static final Path JOURNAL = OldSaves.ROOT.resolve("0.28.0-alpha.4/journal.jsonl");
 	private static final ItemIds IDS = ItemIds.bundled(Map.of("Glossy Gemstone", "GLOSSY_GEMSTONE"));
 
-	private static List<JournalEntry> nick() {
-		return new JournalFile(NICK, Runnable::run).load().join();
+	private static List<JournalEntry> journal() {
+		return new JournalFile(JOURNAL, Runnable::run).load().join();
 	}
 
 	private static MoneyStats money(List<JournalEntry> entries, MoneySettings settings) {
@@ -52,10 +51,9 @@ class ItemPanelTest {
 		assertFalse(row(rows, Part.SCRAP).folds());
 	}
 
-	// item coins add up to the parts, the parts to the shafts coins (costs aside)
 	@Test
 	void sameSumsAsTheJournal() {
-		List<JournalEntry> entries = nick();
+		List<JournalEntry> entries = journal();
 		MoneyStats money = money(entries, MoneySettings.DEFAULTS);
 		List<ItemPanel.Row> rows = rows(money, MoneySettings.DEFAULTS, List.of());
 		for (ItemPanel.Row row : rows) {
@@ -66,17 +64,15 @@ class ItemPanelTest {
 		ItemPanel.Row mined = row(rows, Part.MINED);
 		assertFalse(mined.items().isEmpty());
 		assertTrue(mined.items().stream().allMatch(i -> i.key().startsWith("gem:")));
-		// most coins first
 		for (int i = 1; i < mined.items().size(); i++) assertTrue(mined.items().get(i - 1).coins() >= mined.items().get(i).coins());
 		ItemPanel.Item first = mined.items().getFirst();
 		assertEquals(first.name(), ItemPanel.name(first.key(), "x"));
 		assertTrue(first.icon().endsWith(first.name() + " Gemstone"), first.icon());
 	}
 
-	// a switched off row stays where it was, coins 0
 	@Test
 	void offKeepsItsPlace() {
-		List<JournalEntry> entries = nick();
+		List<JournalEntry> entries = journal();
 		MoneyStats money = money(entries, MoneySettings.DEFAULTS);
 		List<ItemPanel.Row> before = rows(money, MoneySettings.DEFAULTS, List.of());
 		ItemPanel.Item top = row(before, Part.MINED).items().getFirst();

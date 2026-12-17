@@ -16,7 +16,6 @@ import dev.skysurveyor.util.GameText;
 import dev.skysurveyor.util.Guard;
 import dev.skysurveyor.util.TextUtil;
 
-// same data + rate as the recorder, so replays act like live
 public final class LiveTracker {
 	private static final Logger LOGGER = LoggerFactory.getLogger("Surveyor Detection");
 
@@ -33,26 +32,22 @@ public final class LiveTracker {
 		listeners.add(listener);
 	}
 
-	// raw legacy chat, after the tracker
 	public void addChatListener(Consumer<String> listener) {
 		chatListeners.add(listener);
 	}
 
-	// raw legacy action bar, after the tracker
 	public void addActionBarListener(Consumer<String> listener) {
 		actionBarListeners.add(listener);
 	}
 
-	// one look every 10 ticks, same lines the tracker got. scoreboard empty = couldnt read it
 	public record Poll(long at, List<String> scoreboard, List<String> tab) {
 	}
 
-	// after the tracker, client thread
 	public void addPollListener(Consumer<Poll> listener) {
 		pollListeners.add(listener);
 	}
 
-	// after the tracker, so shaft left comes first
+	// after the tracker, order matters
 	public void onWorldChange(Runnable listener) {
 		worldChanges.add(listener);
 	}
@@ -61,7 +56,6 @@ public final class LiveTracker {
 		return tracker.inMiningArea();
 	}
 
-	// null = unknown, client thread
 	public Pet pet() {
 		return tracker.pet();
 	}
@@ -70,12 +64,11 @@ public final class LiveTracker {
 		return tracker.petLine();
 	}
 
-	// client thread only
 	public Shaft currentShaft() {
 		return tracker.current();
 	}
 
-	// each step + listener guarded alone, a throw here hits vanilla
+	// guard each step alone
 	public void onGameMessage(Component message, boolean overlay) {
 		String legacy = Guard.get("chat", () -> TextUtil.toLegacy(message), () -> null);
 		if (legacy == null) return;
@@ -88,17 +81,14 @@ public final class LiveTracker {
 		Guard.each("chat listener", chatListeners, legacy);
 	}
 
-	// client thread
 	public void onBlockHit() {
 		tracker.onBlockHit(System.currentTimeMillis());
 	}
 
-	// BlockWatch, client thread
 	public void onBlockBreak(String block, List<String> gone) {
 		tracker.onBlockBreak(block, gone);
 	}
 
-	// game closed in a shaft, no world change comes
 	public void onQuit() {
 		worldChange(System.currentTimeMillis());
 	}

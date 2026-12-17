@@ -59,62 +59,45 @@ import static dev.skysurveyor.screen.ScreenParts.clickable;
 import static dev.skysurveyor.screen.ScreenParts.label;
 import static dev.skysurveyor.screen.ScreenParts.tip;
 
-// Docs/calculator-design.md, mockups/calculator-v3.html
 final class GuidePanel {
-	// display choices, not game numbers
 	private static final int GAP = 5;
-	// all 4 dont fit
 	private static final int TILES_NARROW = 2;
 	private static final int TILE_MIN = 100;
 	private static final int ROW = 13;
 	private static final int BOX_MIN = 46;
 	private static final int ICON = 5;
-	// click room round the yellow mark
 	private static final int ICON_SLOT = ICON + 4;
 	private static final String GEMS = "gems";
 	private static final String UNDO = "§8Click the " + Mark.SET.colourName() + " mark to undo";
-	// widest values a box shows, bold packs run wider
 	private static final String[] BOX_SAMPLES = {"888.8k", "8m 88s", "88:88", "88.8%"};
 	private static final int MISS_MIN = 30;
-	// narrower = segments stack
 	private static final int SEGMENT_MIN = 230;
 	private static final int TIP_WIDTH = 220;
-	// box around on / off chips, so they dont read as range options
 	private static final int TOGGLE_EDGE = 0x40FFFFFF;
 	private static final int HELP_MIN = 200;
 	private static final int HELP_GAP = 12;
 	private static final String HELP_CHIP = "? " + GuideHelp.BUTTON;
 	private static final String MATH_CHIP = "Math";
-	// same icon as settings' reset all
 	private static final Identifier RESET_ALL_ICON = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/reset_red_icon.png");
 
 	private final JournalScreen screen;
 	private final List<Field> fields = new ArrayList<>();
-	// fields not rehomed since the build
 	private boolean needsRehome;
-	// guide version on show
 	private int shown = -1;
-	// closed till asked for, kept while the game runs. display choice (nick 11-26)
+	private boolean grey;
 	private static boolean helpOpen;
-	// reset all asks twice, like settings. any other rebuild lets go
 	private boolean resetArmed;
 	private boolean keepArmed;
-	// off by more = yellow. display choice
 	private static final double PAST_OFF = 0.10;
-	// the value shown as a box rn, null = all plain
 	private String editingKey;
-	// text a box couldnt read, kept so u see why. key -> text
 	private final Map<String, String> unread = new HashMap<>();
-	// key of the box to focus after the rebuild
 	private String refocus;
-	// for the past line's click. from the last build
 	private KeptScroll scroll;
 	private FlowLayout column;
 	private FlowLayout pastPanel;
 
 	private static final class Field {
 		final java.util.function.Function<String, Double> parse;
-		// config.json key, per fiesta state for 3
 		final String key;
 		final TextBoxComponent box;
 		final String shown;
@@ -136,17 +119,14 @@ final class GuidePanel {
 		return Surveyor.GUIDE.numbers();
 	}
 
-	// 0 = the range
 	private static int minedShafts() {
 		return Surveyor.SETTINGS.get().calculator().minedShafts().count();
 	}
 
-	// null = no prices yet
 	ShaftModel.Guide guide() {
 		return Surveyor.GUIDE.guide();
 	}
 
-	// a newer guide landed
 	boolean stale() {
 		return Surveyor.GUIDE.version() != shown;
 	}
@@ -158,16 +138,18 @@ final class GuidePanel {
 		if (!keepArmed) resetArmed = false;
 		keepArmed = false;
 		YourNumbers yours = numbers();
+		boolean failed = Surveyor.GUIDE.failed();
+		grey = failed || yours == null || !yours.own();
 		FlowLayout column = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		column.gap(GAP);
 		int inner = width - 2 * JournalScreen.PADDING - KeptScroll.GUTTER - 2;
 		column.child(rangeRow(inner, yours));
 		GuideProgress progress = Surveyor.GUIDE.cachedProgress();
-		if (progress.shows()) column.child(progressRow(progress, inner));
+		if (failed && yours != null) column.child(failedRow());
+		else if (progress.shows()) column.child(progressRow(progress, inner));
 		if (helpOpen) column.child(helpPanel(inner));
 		if (yours == null) {
-			// 1st build still running, stale() redraws
-			String text = Surveyor.GUIDE.failed() ? "§cCouldn't work out your numbers, the log says why" : "§7Working out your numbers";
+			String text = failed ? FAILED : "§7Working out your numbers";
 			column.child(JournalScreen.panelWith(label(text), Sizing.fill(100), Sizing.content()));
 			content.child(column);
 			return;
@@ -194,8 +176,6 @@ final class GuidePanel {
 		content.child(scroll);
 	}
 
-	// every range on show, so u see what u can pick. same range as entry title + hud
-	// yours null = still working out
 	private FlowLayout rangeRow(int inner, YourNumbers yours) {
 		Font font = font();
 		int mined = minedShafts();
@@ -207,7 +187,6 @@ final class GuidePanel {
 					helpOpen = !helpOpen;
 					screen.rebuild(true);
 				});
-		// opens a screen, so a button not a chip (ui-system-v1)
 		ButtonComponent math = PackButton.button(Component.literal(MATH_CHIP), b -> openMath(null));
 		math.horizontalSizing(Sizing.fixed(font.width(MATH_CHIP) + 12));
 		math.verticalSizing(Sizing.fixed(14));
@@ -218,7 +197,6 @@ final class GuidePanel {
 		int extraWidth = font.width(MATH_CHIP) + 12 + RangeBar.GAP + chipWidth(font, HELP_CHIP);
 		if (yours != null && anyTyped(yours)) {
 			IconButton reset = resetAll();
-			// apart from the chips
 			reset.margins(Insets.right(8));
 			extra.child(reset);
 			extraWidth += reset.horizontalSizing().get().value + 8 + RangeBar.GAP;
@@ -231,19 +209,22 @@ final class GuidePanel {
 		}, extra, extraWidth);
 	}
 
-	// null = the first row
 	private void openMath(MathSheet.Pick pick) {
 		Minecraft.getInstance().gui.setScreen(new MathScreen(screen, pick));
 	}
 
-	// gone once nothing is missing
+	static FlowLayout failedRow() {
+		FlowLayout row = JournalScreen.panelWith(label(FAILED), Sizing.fill(100), Sizing.content());
+		row.padding(Insets.of(4, 4, 6, 6));
+		return row;
+	}
+
 	static FlowLayout progressRow(GuideProgress progress, int inner) {
 		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		row.surface(PANEL);
 		row.padding(Insets.of(4, 4, 6, 6));
 		row.gap(4);
 		UIComponent icon = icon(Source.START);
-		// level w/ the 1st text line
 		icon.margins(Insets.top(2));
 		row.child(icon);
 		row.child(helpText(progress.line(), inner - 12 - ICON - 4));
@@ -259,7 +240,6 @@ final class GuidePanel {
 		return RangeBar.chip(text, on, tip, click);
 	}
 
-	// GuideHelp's blocks, read across. columns by width
 	private FlowLayout helpPanel(int inner) {
 		FlowLayout panel = panel(Sizing.fill(100), GuideHelp.TITLE, null);
 		int space = inner - 12;
@@ -289,7 +269,6 @@ final class GuidePanel {
 				FlowLayout iconLine = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 				iconLine.gap(4);
 				UIComponent icon = icon(line.icon());
-				// level w/ the 1st text line
 				icon.margins(Insets.top(2));
 				iconLine.child(icon);
 				iconLine.child(helpText(line.icon().mark().line() + "§7: " + line.text(), columnWidth - ICON - 4));
@@ -301,21 +280,18 @@ final class GuidePanel {
 		return panel;
 	}
 
-	// fixed width = owo wraps it
 	private static LabelComponent helpText(String text, int width) {
 		LabelComponent label = label(text);
 		label.horizontalSizing(Sizing.fixed(width));
 		return label;
 	}
 
-	// name = hover title
 	private record Col(String key, String title, int width, String name, String tip) {
 		Col(String key, String title, int width, String tip) {
 			this(key, title, width, title, tip);
 		}
 	}
 
-	// dropped in this order
 	private static final List<String> DROP = List.of("campfire", "umber", "tungsten");
 	private static final List<String> LEFT = List.of("name", "from", "campfire");
 	private static final int COL_GAP = 4;
@@ -324,15 +300,15 @@ final class GuidePanel {
 	private static final int CLOSE = 0x606A5D13;
 	private static final int NO = 0x605E1C1C;
 	private static final int SWATCH = 7;
+	static final String FAILED = "§cCouldn't work out your numbers, the log says why";
+	private static final String DASH = "§8-";
 	private static final String CELL_WORDS = "What mining a shaft makes over leaving it and spawning the next one";
 
-	// the list w/ one box beside it: tiles, campfire, past shafts, legend (mockup calculator-header-v1)
-	// no room for both = tiles on top like before
 	private FlowLayout listAndBox(YourNumbers yours, ShaftModel.Guide worth, int inner) {
 		List<Tile> tiles = tileList(yours, worth);
 		String same = sameCampfire(worth);
 		List<Tile> rows = new ArrayList<>(tiles);
-		if (same != null) rows.add(new Tile("Campfire", campfireValue(same), campfireLineTip(worth)));
+		if (same != null) rows.add(new Tile("Campfire", grey ? DASH : campfireValue(same), campfireLineTip(worth)));
 		Tile past = pastTile();
 		if (past != null) rows.add(past);
 		int boxWidth = boxWidth(rows);
@@ -352,7 +328,6 @@ final class GuidePanel {
 		return wrap;
 	}
 
-	// same sum as table(beside): padding, title, lapis heading, header, divider, rows, 1 px gaps
 	private static int tableHeight(int rows) {
 		return 10 + 3 * ROW + 1 + rows * ROW + (3 + rows);
 	}
@@ -369,18 +344,17 @@ final class GuidePanel {
 		box.verticalSizing(Sizing.fixed(height));
 		for (int i = 0; i < rows.size(); i++) {
 			Tile t = rows.get(i);
-			// money | fiesta + campfire | past shafts
 			boolean group = i == tiles.size() - 1 || t == past;
 			if (i > 0 && group) box.child(sideDivider());
 			box.child(sideRow(t, t == past ? this::toPast : null));
 		}
+		if (grey) return box;
 		box.child(UIContainers.verticalFlow(Sizing.fill(100), Sizing.expand()));
 		box.child(sideDivider());
 		FlowLayout legend = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(ROW));
 		legend.verticalAlignment(VerticalAlignment.CENTER);
 		List<FlowLayout> swatches = swatches(worth);
 		for (int i = 0; i < swatches.size(); i++) {
-			// expand is % of what's left, 2 gaps = 50 each
 			if (i > 0) legend.child(UIContainers.horizontalFlow(Sizing.expand(50), Sizing.fixed(1)));
 			legend.child(swatches.get(i));
 		}
@@ -394,7 +368,6 @@ final class GuidePanel {
 		return line;
 	}
 
-	// click null = only a hover
 	private static FlowLayout sideRow(Tile t, Runnable click) {
 		FlowLayout row = click == null ? UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(ROW))
 				: new HoverFlow(Sizing.fill(100), Sizing.fixed(ROW), HoverFlow.ROW);
@@ -410,12 +383,10 @@ final class GuidePanel {
 	private record Cols(List<Col> cols, int cell) {
 	}
 
-	// every column before any drop out. same null = campfire column
 	private static Cols columns(ShaftModel.Guide worth, String sameCampfire) {
 		Font font = font();
 		int nameWidth = 0;
 		for (ShaftModel.Row row : worth.rows()) nameWidth = Math.max(nameWidth, font.width(row.gem().name()));
-		// "+556.7k" beats "+12.1M", lost its + on scale 3 lol
 		int cell = font.width("+12.1M");
 		int keyCell = font.width("-12.1M");
 		for (ShaftModel.Row row : worth.rows()) {
@@ -434,11 +405,9 @@ final class GuidePanel {
 					+ "§aGreen §7mine, §eyellow §7a small gain, §cred §7skip\n§8Yellow from 0 up to " + GuideText.yellowUpTo(worth) + "\n§8"
 					+ Format.percent(worth.lapisChance()[k]) + " of shafts have " + k + " Lapis"));
 		}
-		// widest answer, not only the title
 		int answer = Math.max(font.width(GuideText.lapis(ShaftModel.MAX_LAPIS)), font.width("no price"));
 		cols.add(new Col("from", "Mine from", Math.max(font.width("Mine from"), answer) + 4 + FROM_GAP,
 				"Mine it from this many Lapis looted:\nthe first green cell\n§cSkip §7never green"));
-		// one answer for every row = one line under the table (review 3.6)
 		if (sameCampfire == null) {
 			cols.add(new Col("campfire", "Campfire", Math.max(font.width("Campfire"), answer) + 4,
 					"Place one from this many Lapis looted:\nthe first green count\n§7Never never green"));
@@ -451,7 +420,6 @@ final class GuidePanel {
 		return new Cols(cols, cell);
 	}
 
-	// beside = the box has the legend, past line + campfire line
 	private FlowLayout table(YourNumbers yours, ShaftModel.Guide worth, int inner, boolean beside) {
 		ShaftNames names = ShaftNames.defaults();
 		String sameCampfire = sameCampfire(worth);
@@ -470,7 +438,6 @@ final class GuidePanel {
 		panel.padding(Insets.of(5, 5, 6, 6));
 		panel.gap(1);
 		if (beside) {
-			// fixed, tableHeight() counts on it
 			FlowLayout title = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(ROW));
 			title.padding(Insets.of(0, 4, 2, 2));
 			title.child(label(clip("§7" + CELL_WORDS, available - 4)));
@@ -504,10 +471,8 @@ final class GuidePanel {
 				FlowLayout box = cellBox(col, lapisWidth, !LEFT.contains(col.key()));
 				switch (col.key()) {
 					case "name" -> {
-						// no mined shaft of it: ticks + efficiency are worked out, not his
 						boolean measured = Surveyor.GUIDE.cachedMeasured().contains(code);
 						box.child(label(names.colorCode(code) + row.gem().name()));
-						// the starting value ring, "?" is only help (review 2.9)
 						if (!measured) {
 							UIComponent ring = icon(Source.START);
 							ring.margins(Insets.left(3));
@@ -522,26 +487,25 @@ final class GuidePanel {
 						}
 						tip(box, lines);
 					}
-					case "from" -> box.child(label(row.perFine() == null ? "§8no price" : GuideText.mineFrom(row)));
+					case "from" -> box.child(label(row.perFine() == null ? "§8no price" : grey ? DASH : GuideText.mineFrom(row)));
 					case "campfire" -> {
 						if (row.perFine() == null) {
 							box.child(label("§8-"));
 						} else if (worth.campfireCost() == null) {
 							box.child(label("§8no price"));
 						} else {
-							box.child(label(GuideText.campfire(row, worth::band)));
+							box.child(label(grey ? DASH : GuideText.campfire(row, worth::band)));
 							tip(box, campfireTip(row, worth));
 						}
 					}
 					case "tungsten", "umber" -> {
 						String type = CorpseType.valueOf(col.key().toUpperCase(Locale.ROOT)).label();
-						// never mined = nothing for pristine
 						Double gain = row.mineFrom() == null ? worth.keyGainSkipped(type) : worth.keyGain(row, 0, type);
 						if (gain == null) {
 							box.child(label("§8-"));
 						} else {
-							box.surface(Surface.flat(state(gain, worth.keyBand())));
-							box.child(label(GuideText.colour(gain, worth.keyBand()) + Coins.signed(gain)));
+							if (!grey) box.surface(Surface.flat(state(gain, worth.keyBand())));
+							box.child(label(grey ? DASH : GuideText.colour(gain, worth.keyBand()) + Coins.signed(gain)));
 							tip(box, keyTip(row, worth, type));
 						}
 					}
@@ -551,8 +515,8 @@ final class GuidePanel {
 						if (row.perFine() == null) {
 							box.child(label("§8-"));
 						} else {
-							box.surface(Surface.flat(state(shaft.gain(), worth.band(shaft))));
-							box.child(label(GuideText.colour(shaft.gain(), worth.band(shaft)) + Coins.signed(shaft.gain())));
+							if (!grey) box.surface(Surface.flat(state(shaft.gain(), worth.band(shaft))));
+							box.child(label(gain(shaft.gain(), worth.band(shaft))));
 							tip(box, cellTip(row, k, worth, names));
 							clickable(box, "math open", () -> openMath(new MathSheet.Pick(code, 0, k)));
 						}
@@ -562,11 +526,10 @@ final class GuidePanel {
 			}
 			panel.child(line);
 		}
-		if (sameCampfire != null && !beside) panel.child(campfireLine(sameCampfire, worth));
+		if (sameCampfire != null && !beside && !grey) panel.child(campfireLine(sameCampfire, worth));
 		return panel;
 	}
 
-	// null = rows differ, no price or nothing priced
 	private static String sameCampfire(ShaftModel.Guide worth) {
 		if (worth.campfireCost() == null) return null;
 		String same = null;
@@ -579,7 +542,7 @@ final class GuidePanel {
 		return same;
 	}
 
-	private static UIComponent campfireLine(String same, ShaftModel.Guide worth) {
+	private UIComponent campfireLine(String same, ShaftModel.Guide worth) {
 		String plain = ScreenParts.strip(same);
 		String text = plain.equals("Never") ? "§7A campfire never pays at your numbers"
 				: "§7A campfire pays in every shaft from §a" + plain + (plain.equals("Always") ? "" : " looted");
@@ -589,13 +552,12 @@ final class GuidePanel {
 		return line;
 	}
 
-	// box value: "Never pays", "Always", "From 2 Lapis"
 	private static String campfireValue(String same) {
 		String plain = ScreenParts.strip(same);
 		return plain.equals("Never") ? "§7Never pays" : plain.equals("Always") ? "§aAlways" : "§aFrom " + plain;
 	}
 
-	private static List<String> campfireLineTip(ShaftModel.Guide worth) {
+	private List<String> campfireLineTip(ShaftModel.Guide worth) {
 		List<String> tip = new ArrayList<>();
 		tip.add("§fCampfire");
 		tip.add("§7Adds §f" + NumberId.CAMPFIRE.format(worth.campfire()) + " §7of mining, costs §c" + Coins.format(worth.campfireCost()));
@@ -614,14 +576,18 @@ final class GuidePanel {
 			ShaftModel.Shaft best = bestRow.lapis().get(bestK);
 			double gain = best.campfire();
 			tip.add("§7Best gain over leaving: " + bestRow.gem().name() + " at " + GuideText.lapis(bestK) + " "
-					+ GuideText.colour(gain, worth.band(best)) + Coins.signed(gain));
+					+ gain(gain, worth.band(best)));
 		}
 		tip.add("§8The Campfire column comes back when shafts differ");
 		return tip;
 	}
 
-	// what a cell is + the colours, always on (review 11-27)
-	private static FlowLayout cellLegend(ShaftModel.Guide worth, int available) {
+	private UIComponent cellLegend(ShaftModel.Guide worth, int available) {
+		if (grey) {
+			LabelComponent only = helpText("§7" + CELL_WORDS, available - 4);
+			only.margins(Insets.of(0, 4, 2, 2));
+			return only;
+		}
 		Font font = font();
 		FlowLayout swatches = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
 		swatches.gap(10);
@@ -664,14 +630,12 @@ final class GuidePanel {
 		return item;
 	}
 
-	// "Lapis corpses" over its 5 columns
 	private FlowLayout lapisHeading(List<Col> cols, int lapisWidth, boolean withPast) {
 		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(ROW));
 		row.gap(COL_GAP);
 		for (int i = 0; i < cols.size(); i++) {
 			Col col = cols.get(i);
 			if (!col.key().startsWith("lapis")) {
-				// right of the lapis group: how the list did on ur past shafts (review 3.7)
 				if (!col.key().equals("name")) {
 					if (!withPast) break;
 					int room = cols.subList(i, cols.size()).stream().mapToInt(Col::width).sum() + (cols.size() - i - 1) * COL_GAP;
@@ -697,7 +661,6 @@ final class GuidePanel {
 		return row;
 	}
 
-	// "Your last 12 shafts: 13% under the list", a click goes to past shafts
 	private UIComponent pastLine(int room) {
 		FlowLayout box = UIContainers.horizontalFlow(Sizing.fixed(room), Sizing.fixed(ROW));
 		box.horizontalAlignment(HorizontalAlignment.RIGHT);
@@ -709,7 +672,6 @@ final class GuidePanel {
 		int count = check.lines().size();
 		String miss = "§f" + Format.percent(Math.abs(off)) + (off >= 0 ? " §7over" : " §7under");
 		String text = "§7Your last " + (count == 1 ? "shaft: " : count + " shafts: ") + miss + " the list ›";
-		// narrow screens
 		if (font().width(text) > room) text = "§7Last " + count + ": " + miss + " ›";
 		LabelComponent label = label(clip(text, room));
 		box.child(label);
@@ -718,7 +680,6 @@ final class GuidePanel {
 		return box;
 	}
 
-	// same as pastLine for the box, null = nothing to say
 	private static Tile pastTile() {
 		PastShafts.Check check = Surveyor.GUIDE.cachedPast();
 		if (check.lines().isEmpty() || check.medianOff() == null) return null;
@@ -730,7 +691,6 @@ final class GuidePanel {
 						+ Format.percent(Math.abs(off)) + (off >= 0 ? " more" : " less"), "§7than the list said", "§8Click for Past shafts"));
 	}
 
-	// open it if folded, scroll its title to the top
 	private void toPast() {
 		if (scroll == null || pastPanel == null || column == null) return;
 		scroll.scrollToChild(pastPanel.y() - column.y());
@@ -747,9 +707,12 @@ final class GuidePanel {
 		FlowLayout box = UIContainers.horizontalFlow(Sizing.fixed(width), Sizing.fixed(ROW));
 		box.verticalAlignment(VerticalAlignment.CENTER);
 		box.horizontalAlignment(right ? HorizontalAlignment.RIGHT : HorizontalAlignment.LEFT);
-		// else "+4.7M Always" reads as one cell
 		box.padding(col.key().equals("from") ? Insets.left(FROM_GAP) : Insets.horizontal(right ? 2 : 0));
 		return box;
+	}
+
+	private String gain(double gain, double band) {
+		return (grey ? GuideText.GREY : GuideText.colour(gain, band)) + Coins.signed(gain);
 	}
 
 	private static int state(double gain, double band) {
@@ -760,7 +723,6 @@ final class GuidePanel {
 		};
 	}
 
-	// null = u freeze b4 the route ends
 	private static String routeEnd(ShaftModel.Guide worth, String layout) {
 		ShaftModel.Row row = worth.layouts().get(layout);
 		if (row == null) return null;
@@ -774,7 +736,6 @@ final class GuidePanel {
 		lines.add("§7" + NumberId.TICKS_4000.format(row.ticks()) + " ticks a block, " + NumberId.TICKS_4000.format(row.boostTicks()) + " in boost");
 		if (row.perFine() == null) lines.add("§8No price for its gems yet");
 		else lines.add("§7Fine at §6" + Coins.format(row.perFine()) + " §7(" + CoinBreakdown.sellName(Surveyor.MONEY.settings()) + ")");
-		// was the Inside / h column
 		if (row.perFine() != null) {
 			lines.add("§7Inside §f" + Coins.format(row.insidePerHour()) + " / h §7with no Lapis looted");
 			lines.add("§8Gems and other drops, setup time counted");
@@ -794,7 +755,7 @@ final class GuidePanel {
 		return lines;
 	}
 
-	private static List<String> cellTip(ShaftModel.Row row, int k, ShaftModel.Guide worth, ShaftNames names) {
+	private List<String> cellTip(ShaftModel.Row row, int k, ShaftModel.Guide worth, ShaftNames names) {
 		ShaftModel.Shaft shaft = row.lapis().get(k);
 		List<String> lines = new ArrayList<>();
 		lines.add("§f" + row.gem().name() + ", " + GuideText.lapis(k));
@@ -807,13 +768,12 @@ final class GuidePanel {
 		lines.add("§8" + NumberId.FREEZE.format(shaft.away()) + " with the way back, at " + Coins.format(worth.perHour(worth.leaving())) + " / h");
 		lines.add("§8That is your loop with the yellow ones mined too");
 		lines.add("");
-		lines.add("§fGain over leaving " + GuideText.colour(shaft.gain(), worth.band(shaft)) + Coins.signed(shaft.gain()));
-		// the hud + entry title go by the layout ur in
+		lines.add("§fGain over leaving " + gain(shaft.gain(), worth.band(shaft)));
 		List<GameData.Layout> layouts = GameData.defaults().layoutsOf(row.gem().code()).stream().filter(l -> worth.layouts().containsKey(l.id())).toList();
 		if (layouts.size() > 1) {
 			for (GameData.Layout layout : layouts) {
 				ShaftModel.Shaft own = worth.layouts().get(layout.id()).lapis().get(k);
-				lines.add("§7" + Layouts.name(names, layout) + " " + GuideText.colour(own.gain(), worth.band(own)) + Coins.signed(own.gain()));
+				lines.add("§7" + Layouts.name(names, layout) + " " + gain(own.gain(), worth.band(own)));
 			}
 		}
 		if (k < ShaftModel.MAX_LAPIS) {
@@ -825,24 +785,23 @@ final class GuidePanel {
 		return lines;
 	}
 
-	private static List<String> keyTip(ShaftModel.Row row, ShaftModel.Guide worth, String type) {
+	private List<String> keyTip(ShaftModel.Row row, ShaftModel.Guide worth, String type) {
 		List<String> lines = new ArrayList<>();
 		lines.add("§f" + type + " corpse in " + row.gem().name());
 		lines.add("§7Loot §6+" + Coins.format(worth.keyLoot()));
-		// no gem price = no pristine
 		Double gain = worth.keyGain(row, 0, type);
 		if (gain != null) lines.add("§7Pristine it adds §6+" + Coins.format(row.lapis().getFirst().pristine()));
 		lines.add("§7Key §c-" + Coins.format(worth.keyCosts().get(type)));
 		lines.add("");
 		double skipped = worth.keyGainSkipped(type);
-		if (gain != null) lines.add("§fGain " + GuideText.colour(gain, worth.keyBand()) + Coins.signed(gain) + " §7if you mine the shaft");
-		lines.add("§7Skipping it, no Pristine " + GuideText.colour(skipped, worth.keyBand()) + Coins.signed(skipped));
+		if (gain != null) lines.add("§fGain " + gain(gain, worth.keyBand()) + " §7if you mine the shaft");
+		lines.add("§7Skipping it, no Pristine " + gain(skipped, worth.keyBand()));
 		lines.add("§8Same at any Lapis count");
 		lines.add("§8Worth less the later you loot it");
 		return lines;
 	}
 
-	private static List<String> campfireTip(ShaftModel.Row row, ShaftModel.Guide worth) {
+	private List<String> campfireTip(ShaftModel.Row row, ShaftModel.Guide worth) {
 		List<String> lines = new ArrayList<>();
 		lines.add("§fA campfire in " + row.gem().name());
 		lines.add("§7Adds §f" + NumberId.CAMPFIRE.format(worth.campfire()) + " §7of mining, costs §c" + Coins.format(worth.campfireCost()));
@@ -850,7 +809,7 @@ final class GuidePanel {
 		for (int k = 0; k <= ShaftModel.MAX_LAPIS; k++) {
 			ShaftModel.Shaft shaft = row.lapis().get(k);
 			double gain = shaft.campfire();
-			lines.add("§7" + GuideText.lapis(k) + " " + GuideText.colour(gain, worth.band(shaft)) + Coins.signed(gain));
+			lines.add("§7" + GuideText.lapis(k) + " " + gain(gain, worth.band(shaft)));
 		}
 		return lines;
 	}
@@ -866,11 +825,9 @@ final class GuidePanel {
 	private record Tile(String name, String value, List<String> tip) {
 	}
 
-	private static List<Tile> tileList(YourNumbers yours, ShaftModel.Guide worth) {
+	private List<Tile> tileList(YourNumbers yours, ShaftModel.Guide worth) {
 		List<Tile> tiles = new ArrayList<>();
-		// freeze, campfire + spawn gem are in your numbers (review 11-27). no prices = fiesta only
 		if (worth != null) {
-			// green only is the headline, cells stay vs the best loop (nick 11-26, research/11 s18)
 			String leaving = Coins.format(worth.perHour(worth.greenOnly())) + " / h";
 			List<String> tip = new ArrayList<>(List.of("§fLeaving is worth " + leaving, "§7What you make per hour if you leave, spawn",
 					"§7again and mine only the green shafts", ""));
@@ -880,15 +837,18 @@ final class GuidePanel {
 			double cycle = yours.get(NumberId.SPAWN) + yours.get(NumberId.NOT_MINING);
 			tip.add("§7A skipped shaft takes §f" + NumberId.SPAWN.format(cycle));
 			tip.add("§7A green one §f" + NumberId.FREEZE.format(worth.away()) + " §7more on average, way back counted");
-			if (!yours.ownPace()) tip.add("§8Starting values until your mining is tracked");
+			if (!yours.own()) {
+				String missing = yours.ownPace() ? "spawns are" : yours.ownSpawns() ? "mining is" : "spawns and mining are";
+				tip.add("§8Starting values until your " + missing + " tracked");
+			}
 			tiles.add(new Tile("Leaving is worth", "§6" + leaving, tip));
-			tiles.add(new Tile("Worth mining", "§f" + Format.percent(worth.minedShare()) + " §7of shafts",
+			tiles.add(new Tile("Worth mining", (grey ? GuideText.GREY : "§f") + Format.percent(worth.minedShare()) + " §7of shafts",
 					List.of("§fWorth mining " + Format.percent(worth.minedShare()), "§7Share of the shafts you spawn that are green:",
 							"§7each layout by how often you spawn it", "§7with that many Lapis",
 							"§8Yellow ones too " + Format.percent(worth.minedShare() + worth.closeShare()))));
 			double adds = worth.perHour(worth.greenOnly() - worth.skipAll());
 			String addsText = (adds >= 0 ? "+" : "-") + Coins.format(Math.abs(adds)) + " / h";
-			tiles.add(new Tile("Mining adds", (adds > 0 ? "§a" : "§7") + addsText,
+			tiles.add(new Tile("Mining adds", (adds > 0 && !grey ? "§a" : "§7") + addsText,
 					List.of("§fMining adds " + addsText, "§7What mining the green shafts adds per hour", "§7over skipping every shaft", "",
 							"§7Skip all §f" + Coins.format(worth.perHour(worth.skipAll())) + " / h", "§7Green ones mined §f" + Coins.format(worth.perHour(worth.greenOnly())) + " / h")));
 		}
@@ -900,7 +860,6 @@ final class GuidePanel {
 	}
 
 	private FlowLayout tiles(List<Tile> tiles, int inner) {
-		// as wide as their text when all fit on one line (review 1.5)
 		int natural = (tiles.size() - 1) * GAP;
 		for (Tile t : tiles) natural += ScreenParts.tileWidth(font(), t.name(), t.value());
 		if (natural <= inner) {
@@ -927,7 +886,6 @@ final class GuidePanel {
 		return rows;
 	}
 
-	// 0 = as wide as its text
 	private FlowLayout tile(int width, String name, String value, List<String> tip) {
 		FlowLayout tile = width == 0 ? ScreenParts.tile(Sizing.content(), name, value)
 				: ScreenParts.tile(Sizing.fixed(width), clip(name, width - 10), clip(value, width - 10));
@@ -936,12 +894,10 @@ final class GuidePanel {
 	}
 
 	private static boolean anyTyped(YourNumbers yours) {
-		// yellow up to lives in settings, reset all keeps it
 		return yours.numbers().entrySet().stream().anyMatch(e -> e.getKey().place() != NumberId.Place.SETTINGS && e.getValue().source() == Source.SET)
 				|| yours.layouts().values().stream().anyMatch(l -> l.efficiency().source() == Source.SET || l.route().source() == Source.SET);
 	}
 
-	// 1st click arms, 2nd wipes every typed number
 	private IconButton resetAll() {
 		IconButton reset = new IconButton(Component.literal(resetArmed ? "§cReally reset all?" : "§cReset all"), RESET_ALL_ICON, 8, 8, b -> {
 			if (!resetArmed) {
@@ -966,7 +922,6 @@ final class GuidePanel {
 				: UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		segments.gap(GAP);
 		int segmentWidth = perRow == 3 ? (inner - 2 * GAP) / 3 : inner;
-		// side by side = all as tall as the longest
 		int most = 0;
 		for (NumberId.Segment segment : NumberId.Segment.values()) {
 			int rows = 0;
@@ -977,7 +932,6 @@ final class GuidePanel {
 		}
 		NumberId.Segment lastSegment = NumberId.Segment.values()[NumberId.Segment.values().length - 1];
 		for (NumberId.Segment segment : NumberId.Segment.values()) {
-			// last takes the leftover px
 			int width = perRow == 3 && segment == lastSegment ? inner - 2 * (segmentWidth + GAP) : segmentWidth;
 			FlowLayout panel = foldPanel(Sizing.fixed(width), segment.foldId(), segment.displayName(), null);
 			if (!open(segment.foldId())) {
@@ -995,10 +949,8 @@ final class GuidePanel {
 		return segments;
 	}
 
-	// name + box + icon
 	private static final int LAYOUT_MIN = 170;
 
-	// heading tip null = none
 	private static FlowLayout panel(Sizing width, String heading, List<String> tip) {
 		FlowLayout panel = UIContainers.verticalFlow(width, Sizing.content());
 		panel.surface(PANEL);
@@ -1012,12 +964,10 @@ final class GuidePanel {
 		return panel;
 	}
 
-	// saved in config.json since 0.28.0-alpha.42 (review 2.8), by id since alpha.51
 	private static boolean open(String id) {
 		return !Surveyor.SETTINGS.get().calculator().isFolded(id);
 	}
 
-	// click the heading to fold it to just that
 	private FlowLayout foldPanel(Sizing width, String id, String heading, List<String> tip) {
 		boolean open = open(id);
 		FlowLayout panel = UIContainers.verticalFlow(width, Sizing.content());
@@ -1041,7 +991,6 @@ final class GuidePanel {
 		return panel;
 	}
 
-	// filled down then across, a gems layouts stay together. crystals last, 1 row per group
 	private FlowLayout layoutPanel(YourNumbers yours, int inner, boolean route) {
 		ShaftNames names = ShaftNames.defaults();
 		FlowLayout panel = route
@@ -1071,9 +1020,7 @@ final class GuidePanel {
 		while (i < layouts.size()) {
 			String gem = layouts.get(i).gem();
 			int end = i;
-			// crystals = 1 block
 			while (end < layouts.size() && (i >= plain || end < plain && layouts.get(end).gem().equals(gem))) end++;
-			// next column if this gem ends further past the even split than it starts short of it
 			if (column == null || made < columns && column.children().size() + (end - i) / 2.0 > perColumn) {
 				column = UIContainers.verticalFlow(Sizing.fixed(columnWidth), Sizing.content());
 				column.gap(1);
@@ -1109,7 +1056,6 @@ final class GuidePanel {
 		}
 		double off = check.medianOff();
 		int count = check.lines().size();
-		// median, said plainly
 		panel.child(label((count == 1 ? "§7Your shaft made §f" : "§7Your middle shaft made §f") + Format.percent(Math.abs(off))
 				+ (off >= 0 ? " more" : " less") + " §7than the list said" + (count == 1 ? "" : " §8(" + count + " shafts)")));
 		int index = 0;
@@ -1174,7 +1120,6 @@ final class GuidePanel {
 		}
 		ShaftModel.Guide worth = guide();
 		ShaftModel.Row row = worth == null ? null : worth.layouts().get(layout.id());
-		// crystals: 1 route, each gem at its own pace
 		if (row != null && num.value() > 0 && !Layouts.crystalGroup(layout)) {
 			double inside = row.lapis().getFirst().seconds();
 			lines.add(inside < worth.freeze() - 1 ? "§7Done after §f" + NumberId.FREEZE.format(inside) + "§7, you freeze at " + NumberId.FREEZE.format(worth.freeze())
@@ -1187,7 +1132,6 @@ final class GuidePanel {
 		return id.onPage(yours.num(id).source() == Source.SET);
 	}
 
-	// "The route's: 70.9% × your 98%", level not his = just the route
 	private static String routeLine(YourNumbers.LayoutNum mine, YourNumbers yours) {
 		Num level = yours.level(mine);
 		String route = "§8The route players use: " + Layouts.format(mine.preset());
@@ -1233,10 +1177,11 @@ final class GuidePanel {
 					lines.add("§8" + (typed ? "The Efficiency you set" : "Your Efficiency over all layouts") + ", at this gem's ticks");
 				}
 				if (typed) lines.add("§8Undo the Efficiency you set to use tracked ones");
-				else lines.add("§8Tracked once you mine a shaft here");
+				else if (num.rejected() == null) lines.add("§8Tracked once you mine a shaft here");
 				if (soFar != null) lines.add(soFar);
 			}
 		}
+		leftOut(lines, num, id);
 		if (Layouts.crystalGroup(layout)) {
 			List<String> gems = GameData.defaults().layouts().stream().filter(l -> l.group().equals(layout.group())).map(l -> names.name(l.gem())).toList();
 			lines.add("§8One map: " + String.join(", ", gems));
@@ -1254,12 +1199,10 @@ final class GuidePanel {
 		boolean ranged = Learner.followsRange(id, num.source(), minedShafts());
 		if (ranged) tip.add("§8Follows the range at the top");
 		String name = id.displayName();
-		// the spawn gem tile named it, now this does (review 11-27)
 		if (id == NumberId.SPAWN_GEM) {
 			ShaftNames names = ShaftNames.defaults();
 			String gem = yours.spawnGem();
 			boolean picked = Surveyor.SETTINGS.get().calculator().spawnGem() != null;
-			// after the description
 			int at = tip.indexOf("");
 			tip.add(at++, gem == null ? "§8No spawn gem mined in this range"
 					: "§7" + id.format(num.value()) + " of your shafts are " + names.colorCode(gem) + names.name(gem));
@@ -1274,13 +1217,11 @@ final class GuidePanel {
 				ranged, width, index, tip);
 	}
 
-	// widest gem so it doesnt jump
 	private ButtonComponent gemButton(String gem) {
 		ShaftNames names = ShaftNames.defaults();
 		Font font = Minecraft.getInstance().font;
 		List<String> labels = new ArrayList<>(List.of("Tracked"));
 		for (GameData.Gem g : GameData.defaults().gems()) labels.add(names.name(g.code()));
-		// gem colour like the list (player review 12-04), picked or not is in the tip
 		String text = gem == null ? "§fTracked" : names.colorCode(gem) + names.name(gem);
 		ButtonComponent button = PackButton.button(Component.literal(text + Dropdown.ARROW), b -> screen.dropdown.toggle(GEMS, b, () -> gemList(b)));
 		button.horizontalSizing(Sizing.fixed(Dropdown.buttonWidth(font, labels, 10)));
@@ -1296,7 +1237,6 @@ final class GuidePanel {
 		items.add(new String[]{null, Dropdown.itemText("Tracked", picked == null, true)});
 		List<GameData.Gem> spawn = GameData.defaults().spawnGems();
 		for (GameData.Gem g : GameData.defaults().gems()) {
-			// old pick from before the list was cut, stays till changed
 			if (!spawn.contains(g) && !g.code().equals(picked)) continue;
 			items.add(new String[]{g.code(), Dropdown.itemText(names.name(g.code()), g.code().equals(picked), false, names.colorCode(g.code()))});
 		}
@@ -1313,7 +1253,6 @@ final class GuidePanel {
 		return Dropdown.under(list, items.size(), listWidth, Dropdown.Anchor.of(button), screen.height, JournalScreen.PADDING);
 	}
 
-	// parseAs null = not typeable, plain text. doubt = grey ? after the number
 	private FlowLayout row(String name, String text, Num num, NumberId parseAs, String key, boolean doubt, int width, int index, List<String> tip) {
 		return row(name, text, num, parseAs, key, doubt, false, width, index, tip);
 	}
@@ -1324,7 +1263,6 @@ final class GuidePanel {
 				parseAs == null ? null : parseAs.hint(), key, doubt, ranged, width, index, tip);
 	}
 
-	// ranged = the range mark after the name
 	private FlowLayout row(String name, String text, Num num, java.util.function.Function<String, Double> parseAs, String hint, String key, boolean doubt,
 			boolean ranged, int width, int index, List<String> tip) {
 		FlowLayout row = new HoverFlow(Sizing.fill(100), Sizing.fixed(ROW), HoverFlow.ROW);
@@ -1335,7 +1273,6 @@ final class GuidePanel {
 		int box = box();
 		LabelComponent title = label(clip(name, width - box - ICON_SLOT - 14 - (ranged ? ICON + RANGE_GAP : 0)));
 		if (ranged) {
-			// name + mark in one child, the spawn gem row adds at index 1
 			FlowLayout head = UIContainers.horizontalFlow(Sizing.expand(), Sizing.content());
 			head.gap(RANGE_GAP);
 			head.verticalAlignment(VerticalAlignment.CENTER);
@@ -1347,11 +1284,9 @@ final class GuidePanel {
 			row.child(title);
 		}
 		String bad = parseAs == null ? null : unread.get(key);
-		// plain text, a box only for the one being typed or one it couldnt read (review 1.1, nick 12-03)
 		boolean asBox = parseAs != null && (key.equals(editingKey) || bad != null);
 		if (parseAs != null && !asBox) {
 			LabelComponent value = label((num.source() == Source.SET ? "§e" : "§f") + text + (doubt ? " §8?" : ""));
-			// edit box text starts 4 px in, so it doesnt jump on click
 			value.margins(Insets.left(4));
 			value.horizontalSizing(Sizing.fixed(box - 4));
 			ScreenParts.clickable(value, "guide edit", () -> edit(key));
@@ -1366,13 +1301,12 @@ final class GuidePanel {
 			field.verticalSizing(Sizing.fixed(ROW - 1));
 			field.setMaxLength(12);
 			field.text(bad != null ? bad : text);
-			// argb in 26.2, w/o alpha its invisible. trust me
+			// needs alpha or invisible
 			field.setTextColor(bad != null ? 0xFFFF5555 : num.source() == Source.SET ? 0xFFFFFF55 : 0xFFFFFFFF);
 			fields.add(new Field(parseAs, key, field, field.getValue()));
 			row.child(doubt && bad == null ? doubt(field, text) : field);
 			row.mouseDown().subscribe((event, doubleClick) -> {
 				if (event.button() != 1 || num.source() != Source.SET && bad == null) return false;
-				// unread text goes first, a 2nd right-click undoes the number
 				if (bad != null) dropUnread(key);
 				else reset(key);
 				return true;
@@ -1382,7 +1316,7 @@ final class GuidePanel {
 			value.horizontalSizing(Sizing.fixed(box));
 			row.child(value);
 		}
-		UIComponent mark = iconSlot(num.source());
+		UIComponent mark = iconSlot(num);
 		row.child(mark);
 		if (bad != null) {
 			tip = new ArrayList<>(tip);
@@ -1399,14 +1333,12 @@ final class GuidePanel {
 		return row;
 	}
 
-	// like the not measured ? on a gem, gone while u type (your-numbers-design.md 4.4)
 	private static UIComponent doubt(TextBoxComponent field, String text) {
 		FlowLayout wrap = new FlowLayout(Sizing.content(), Sizing.content(), FlowLayout.Algorithm.HORIZONTAL) {
 			@Override
 			public void draw(OwoUIGraphics graphics, int mouseX, int mouseY, float partialTicks, float delta) {
 				super.draw(graphics, mouseX, mouseY, partialTicks, delta);
 				if (field.isFocused() || !field.getValue().equals(text)) return;
-				// edit box text starts 4 px in
 				graphics.text(font(), "?", field.x() + 4 + font().width(text) + 3, field.y() + (field.height() - 8) / 2, 0xFF555555, true);
 			}
 		};
@@ -1417,20 +1349,18 @@ final class GuidePanel {
 	private static int box() {
 		int widest = 0;
 		for (String sample : BOX_SAMPLES) widest = Math.max(widest, font().width(sample));
-		// edit box keeps 4 px each side
 		return Math.max(BOX_MIN, widest + 10);
 	}
 
-	// wider than the mark so its easy to click
-	private static UIComponent iconSlot(Source source) {
+	private static UIComponent iconSlot(Num num) {
 		FlowLayout slot = UIContainers.horizontalFlow(Sizing.fixed(ICON_SLOT), Sizing.fixed(ROW));
 		slot.horizontalAlignment(HorizontalAlignment.CENTER);
 		slot.verticalAlignment(VerticalAlignment.CENTER);
-		slot.child(icon(source));
+		Mark mark = num.source().mark();
+		slot.child(icon(mark.rects(), num.leftOut() ? LEFT_OUT : mark.argb()));
 		return slot;
 	}
 
-	// one line if all 3 share the older shafts
 	private static List<String> stateLines(NumberId id, YourNumbers.PerState fiesta) {
 		List<String> lines = new ArrayList<>();
 		Map<Fiesta.State, YourNumbers.StateNum> states = fiesta.of(id);
@@ -1455,7 +1385,6 @@ final class GuidePanel {
 		return lines;
 	}
 
-	// when scaled turns into ur own
 	private static String ownOnce(NumberId id, Fiesta.State state) {
 		String with = switch (state) {
 			case NONE -> "without the Fiesta";
@@ -1470,7 +1399,6 @@ final class GuidePanel {
 		List<String> lines = new ArrayList<>();
 		lines.add("§f" + id.displayName());
 		lines.addAll(wrap("§7", id.description()));
-		// campfire adds was its own row till 0.28.0-alpha.41
 		if (id == NumberId.FREEZE) {
 			lines.add("§7A campfire adds §f" + NumberId.CAMPFIRE.format(yours.num(NumberId.CAMPFIRE).value()) + "§7, a 2nd less:");
 			lines.add("§7your Cold builds faster later on");
@@ -1479,7 +1407,8 @@ final class GuidePanel {
 		String value = id.format(num.value());
 		if (fiesta.of(id) != null && fiesta.now() != null) {
 			lines.addAll(stateLines(id, fiesta));
-			if (num.source() == Source.CALCULATED) lines.add("§8" + ownOnce(id, fiesta.now()));
+			if (num.source() == Source.CALCULATED && num.rejected() == null) lines.add("§8" + ownOnce(id, fiesta.now()));
+			leftOut(lines, num, id);
 			if (num.source() == Source.SET) {
 				if (num.tracked() != null) lines.add(sourced(Source.TRACKED, id.format(num.tracked()) + " §8" + basis(num, false)));
 				lines.add(UNDO);
@@ -1500,7 +1429,6 @@ final class GuidePanel {
 		switch (num.source()) {
 			case SET -> {
 				lines.add(sourced(Source.SET, value));
-				// mixed: what undo gives
 				if (num.tracked() != null) lines.add(sourced(Source.TRACKED, id.format(mix != null ? mix.value(num) : num.tracked()) + " §8" + basis(num, false)));
 				lines.add(UNDO);
 			}
@@ -1521,9 +1449,8 @@ final class GuidePanel {
 			}
 			case START -> {
 				lines.add(sourced(Source.START, value));
-				// a known spawn gem starts at the last block rule (your-numbers-design.md 4.5)
-				lines.add("§8" + (id == NumberId.SPAWN_GEM && yours.spawnGem() != null ? "The last block you mine makes its gem's shaft this likely"
-						: startHint(id)));
+				if (num.rejected() == null) lines.add("§8" + (id == NumberId.SPAWN_GEM && yours.spawnGem() != null
+						? "The last block you mine makes its gem's shaft this likely" : startHint(id)));
 			}
 			case CALCULATED -> {
 				lines.add(sourced(Source.CALCULATED, value));
@@ -1552,10 +1479,10 @@ final class GuidePanel {
 				}
 			}
 		}
+		leftOut(lines, num, id);
 		return lines;
 	}
 
-	// the other wiki figure, so a high average reads right. none w/o prices
 	private static List<String> otherKeyLoot(YourNumbers yours, boolean common) {
 		PriceRules rules = Surveyor.MONEY.rules();
 		if (rules == null) return List.of();
@@ -1572,26 +1499,27 @@ final class GuidePanel {
 		};
 	}
 
-	// "§eSet by you §f1:44"
+	private static void leftOut(List<String> lines, Num num, NumberId id) {
+		if (num.rejected() != null) lines.add("§c" + num.rejected().text(id));
+	}
+
 	private static String sourced(Source source, String value) {
 		return source.mark().line() + " §f" + value;
 	}
 
-	// older = saved before fiesta was
 	private static String basis(Num num, boolean older) {
 		if (num.basis() == 0) return "";
 		return "from " + num.basis() + (older ? " older " : " ") + num.unit();
 	}
 
-	// a span, grey like the range word. display choice
 	private static final int[] RANGE_MARK = Mark.rects(".....", "#...#", "#####", "#...#", ".....");
 	private static final int RANGE_GAP = 3;
+	private static final int LEFT_OUT = 0xFFFF5555;
 
 	static UIComponent rangeMark() {
 		return icon(RANGE_MARK, 0xFFAAAAAA);
 	}
 
-	// drawn, pack fonts can lose a glyph
 	static UIComponent icon(Source source) {
 		return icon(source.mark());
 	}
@@ -1600,7 +1528,6 @@ final class GuidePanel {
 		return icon(mark.rects(), mark.argb());
 	}
 
-	// rects = x0, y, x1 per run, from Mark.rects
 	private static UIComponent icon(int[] rects, int argb) {
 		FlowLayout icon = UIContainers.horizontalFlow(Sizing.fixed(ICON), Sizing.fixed(ICON));
 		icon.surface((graphics, c) -> {
@@ -1609,7 +1536,6 @@ final class GuidePanel {
 		return icon;
 	}
 
-	// that one value becomes a box, focused after the rebuild
 	private void edit(String key) {
 		editingKey = key;
 		refocus = key;
@@ -1617,26 +1543,23 @@ final class GuidePanel {
 	}
 
 	private void dropUnread(String key) {
-		// only its own box, the others still save what was typed
 		fields.removeIf(f -> f.key.equals(key));
 		unread.remove(key);
 		screen.rebuild(true);
 	}
 
 	private void reset(String key) {
-		// else saveTyped puts unsaved text back. only its own box
+		// else saveTyped restores old text
 		fields.removeIf(f -> f.key.equals(key));
 		unread.remove(key);
 		Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withTyped(key, null)));
 		screen.rebuild(true);
 	}
 
-	// boxes on screen, saveTyped lets go of them
 	boolean hasFields() {
 		return !fields.isEmpty();
 	}
 
-	// bad text stays in the box in red, empty puts the number back
 	void saveTyped() {
 		for (Field field : fields) {
 			String text = field.box.getValue();
@@ -1656,7 +1579,7 @@ final class GuidePanel {
 		fields.clear();
 	}
 
-	// caxton scrolls 1st letter out at 0 width. once per build, boxes are laid out by then
+	// caxton scrolls at zero width
 	void rehome() {
 		if (!needsRehome) return;
 		needsRehome = false;
@@ -1670,9 +1593,7 @@ final class GuidePanel {
 		for (Field field : fields) {
 			boolean focused = field.box.isFocused();
 			if (field.wasFocused && !focused) {
-				// clicked from one box to the next: the new one gets focus back after the rebuild
 				refocus = fields.stream().filter(f -> f.box.isFocused()).map(f -> f.key).findFirst().orElse(null);
-				// clicked away = back to plain text
 				editingKey = refocus;
 				screen.rebuild(true);
 				return;
@@ -1681,21 +1602,19 @@ final class GuidePanel {
 		}
 	}
 
-	// after the build is on screen, focus needs the root
 	void refocus(FocusHandler focus) {
 		String key = refocus;
 		refocus = null;
 		if (key == null || focus == null) return;
 		for (Field field : fields) {
 			if (!field.key.equals(key)) continue;
-			// owo only sets an EditBox focused on keyboard cycle
+			// owo focuses only on keyboard cycle
 			focus.focus(field.box, UIComponent.FocusSource.KEYBOARD_CYCLE);
 			field.wasFocused = true;
 			return;
 		}
 	}
 
-	// enter + esc save and let go. true = handled
 	boolean enter() {
 		for (Field field : fields) {
 			if (field.box.isFocused()) {
@@ -1716,7 +1635,6 @@ final class GuidePanel {
 		return Minecraft.getInstance().font;
 	}
 
-	// tooltips dont wrap
 	static List<String> wrap(String color, String text) {
 		return ScreenParts.wrap(font(), TIP_WIDTH, color, text);
 	}

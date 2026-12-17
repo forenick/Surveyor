@@ -36,7 +36,6 @@ class UnusedSettingsTest {
 		return Settings.DEFAULTS.withSummary(SummarySettings.DEFAULTS.withShow(show));
 	}
 
-	// log screens waits for the Developer log, off by default
 	@Test
 	void defaultsUseEverythingElse() {
 		assertEquals(List.of("Log screens"), unused(Settings.DEFAULTS));
@@ -61,7 +60,6 @@ class UnusedSettingsTest {
 		assertEquals("Not used while the toast is off", setting("Toast time").unused(show(Show.OFF)));
 	}
 
-	// made up round prices, a few npc ones so ironman has something to value
 	private static final Map<String, ItemPrice> PRICES = Map.ofEntries(
 			Map.entry("FLAWLESS_JADE_GEM", new ItemPrice(2_400_000.0, 2_600_000.0, null)),
 			Map.entry("FINE_JADE_GEM", new ItemPrice(28_000.0, 30_000.0, null, 19_200.0)),
@@ -104,7 +102,6 @@ class UnusedSettingsTest {
 		return out;
 	}
 
-	// dimmed setting = same coins for every value
 	@Test
 	void dimmedMoneySettingsChangeNothing() {
 		List<Object> base = values(IRONMAN);
@@ -114,13 +111,11 @@ class UnusedSettingsTest {
 		}
 	}
 
-	// w/o ironman they do change coins, so the fixture can tell
 	@Test
 	void fixtureSeesTheSettingsWithoutIronman() {
 		for (Setting setting : SettingsList.CATEGORIES.getFirst().settings()) {
 			if (setting.unused(IRONMAN) == null) continue;
 			List<Settings> variants = variants(setting, Settings.DEFAULTS);
-			// some choice moves a number. insta-sell or npc only differs where an npc pays more
 			List<?> first = values(variants.getFirst());
 			assertTrue(variants.stream().anyMatch(v -> !values(v).equals(first)), setting.name());
 		}

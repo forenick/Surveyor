@@ -15,7 +15,6 @@ import com.google.gson.JsonObject;
 import dev.skysurveyor.data.SkyblockItems;
 import dev.skysurveyor.detection.TextPatterns;
 
-// skyblock_items.txt first, then hypixels item list
 public final class ItemIds {
 	private final Function<String, String> bundled;
 	private final Map<String, String> fetched;
@@ -41,12 +40,10 @@ public final class ItemIds {
 
 	private static final String[] ROMAN = {"I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"};
 
-	// past X just the number
 	public static String roman(int n) {
 		return n >= 1 && n <= ROMAN.length ? ROMAN[n - 1] : Integer.toString(n);
 	}
 
-	// corpse loot says "Enchanted Book (Ice Cold I)", bz id ENCHANTMENT_ICE_COLD_1
 	static String book(String name) {
 		Matcher m = TextPatterns.defaults().match("loot.book", name);
 		if (m == null) return null;
@@ -55,7 +52,6 @@ public final class ItemIds {
 		return "ENCHANTMENT_" + m.group("enchant").toUpperCase(java.util.Locale.ROOT).replaceAll("[^A-Z0-9]+", "_") + "_" + level;
 	}
 
-	// v2/resources/skyblock/items. 2+ ids = dropped, never price the wrong one
 	public static Map<String, String> parseHypixelItems(JsonObject json) {
 		Map<String, String> ids = new HashMap<>();
 		Set<String> ambiguous = new HashSet<>();
@@ -69,7 +65,6 @@ public final class ItemIds {
 		return ids;
 	}
 
-	// no rarity = common, left out
 	public static Map<String, String> parseTiers(JsonObject json) {
 		return texts(json, "tier");
 	}
@@ -86,13 +81,11 @@ public final class ItemIds {
 		return prices;
 	}
 
-	// hypixel_skyblock:item/.. needs their pack, minecraft:.. always loads
 	public static Map<String, String> parseModels(JsonObject json) {
 		return texts(json, "item_model");
 	}
 
 
-	// id -> that key, items w/o it left out
 	private static Map<String, String> texts(JsonObject json, String key) {
 		Map<String, String> out = new HashMap<>();
 		for (JsonElement element : json.getAsJsonArray("items")) {
@@ -102,7 +95,6 @@ public final class ItemIds {
 		return out;
 	}
 
-	// head textures, 3 MB for all so only the ones asked for. value, then signature or null
 	public static Map<String, List<String>> parseSkins(JsonObject json, Set<String> keep) {
 		Map<String, List<String>> skins = new HashMap<>();
 		for (JsonElement element : json.getAsJsonArray("items")) {

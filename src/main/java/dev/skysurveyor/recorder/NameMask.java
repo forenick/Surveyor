@@ -19,23 +19,18 @@ import com.google.gson.JsonPrimitive;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.util.Resources;
 
-// names -> Player1, Player2.., own -> You. same mask all file long
 public final class NameMask {
-	// valid mc names. hypixels fake tab entries (!A-a) + odd npc names fall out
 	private static final Pattern NAME = Pattern.compile("[A-Za-z0-9_]{3,16}");
 	private static final Pattern TOKEN = Pattern.compile("[A-Za-z0-9_]+");
 	private static final Pattern OWN_MASK = Pattern.compile("You|Player\\d+");
-	// line structure, not game text. a player named "mark" would break replay
 	private static final Set<String> STRUCTURE = Set.of("type", "auto", "category", "version", "event", "sound", "source", "color", "item",
 			"block", "particle");
 	private static final List<String> VOCABULARY_FILES = List.of("/skysurveyor/patterns.txt", "/skysurveyor/skyblock_items.txt",
 			"/skysurveyor/shaft_types.txt", "/skysurveyor/item_names.txt", "/skysurveyor/dev_watch.txt");
 
 	private final Set<String> vocabulary;
-	// recorder.ranked, overrides too
 	private final TextPatterns patterns;
 	private final Map<String, String> masks = new HashMap<>();
-	// not names, online list check skips them fast
 	private final Set<String> rejected = new HashSet<>();
 	private int next = 1;
 
@@ -48,7 +43,6 @@ public final class NameMask {
 		this.patterns = patterns;
 	}
 
-	// player named like a game word (Jasper, Umber) keeps it, else "Jasper Gemstone" breaks
 	public static NameMask defaults() {
 		Set<String> words = new HashSet<>();
 		for (String file : VOCABULARY_FILES) {
@@ -69,7 +63,6 @@ public final class NameMask {
 		next = 1;
 	}
 
-	// own null = unknown
 	public void update(String own, Collection<String> names) {
 		if (own != null && !masks.containsKey(own) && usable(own)) masks.put(own, "You");
 		for (String name : names) add(name);
@@ -81,7 +74,6 @@ public final class NameMask {
 		else rejected.add(name);
 	}
 
-	// our own masks arent names, else a masked recording in a report zip gets masked again (Player23 -> Player117)
 	private boolean usable(String name) {
 		return NAME.matcher(name).matches() && !vocabulary.contains(name.toLowerCase(Locale.ROOT)) && !OWN_MASK.matcher(name).matches();
 	}
@@ -94,7 +86,6 @@ public final class NameMask {
 		while (matcher.find()) {
 			int start = matcher.start();
 			String mask = masks.get(matcher.group());
-			// "§bName" is one token, try w/o the code
 			int code = codeLength(text, start);
 			if (mask == null && code > 0 && code < matcher.end() - start) {
 				mask = masks.get(text.substring(start + code, matcher.end()));
@@ -108,7 +99,6 @@ public final class NameMask {
 		return out == null ? text : out.append(text, last, text.length()).toString();
 	}
 
-	// "§b" = 1, "§#a1b2c3" = 6, else 0
 	private static int codeLength(String text, int i) {
 		if (i >= 1 && text.charAt(i - 1) == '§' && "0123456789abcdefklmnorABCDEFKLMNOR".indexOf(text.charAt(i)) >= 0) return 1;
 		if (i >= 2 && text.charAt(i - 1) == '#' && text.charAt(i - 2) == '§' && text.length() >= i + 6
@@ -118,14 +108,12 @@ public final class NameMask {
 		return 0;
 	}
 
-	// keys + structure stay. ranked names 1st so the whole line gets them
 	public void apply(JsonObject json) {
 		learn(json);
 		if (masks.isEmpty()) return;
 		mask(json);
 	}
 
-	// report text lines, apply(String) alone only knows names already seen
 	public void learn(String text) {
 		if (text != null) learn(new JsonPrimitive(text));
 	}

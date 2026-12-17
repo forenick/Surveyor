@@ -26,8 +26,6 @@ import dev.skysurveyor.detection.ScoreboardParser;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.settings.TitleSettings;
 
-// deployable timers over a rec. the recorder logs stands in a 48 block box once a second and the spot every 5 s,
-// live sees every stand the client has 4x a second, so own + set again lines can differ a bit
 final class DeployableReplay {
 	private record Spot(long t, int world, double x, double y, double z) {
 	}
@@ -35,7 +33,6 @@ final class DeployableReplay {
 	private record Break(long t, String block) {
 	}
 
-	// hit lines have no block, the break at that spot after it does. display choice
 	private static final long BREAK_AFTER_HIT_MILLIS = 30_000;
 
 	private final DeployableText text = new DeployableText(TextPatterns.defaults(), Deployables.defaults());
@@ -46,7 +43,6 @@ final class DeployableReplay {
 	private final List<Spot> spots = new ArrayList<>();
 	private final Map<String, List<Break>> breaks = new HashMap<>();
 	private final Consumer<String> out;
-	// held once in this rec = carried, recs dont log the inventory
 	private Deployables.Kind carried;
 	private int world;
 	private int next;
@@ -77,7 +73,6 @@ final class DeployableReplay {
 		if (inMines || inShaft) alert.onHit(now, MinedBlocks.defaults().counts(hitBlock(record, now)));
 	}
 
-	// null = no break there soon after
 	private String hitBlock(JsonObject record, long now) {
 		for (Break b : breaks.getOrDefault(spot(record), List.of())) {
 			if (b.t() >= now && b.t() - now <= BREAK_AFTER_HIT_MILLIS) return b.block();
@@ -85,13 +80,11 @@ final class DeployableReplay {
 		return null;
 	}
 
-	// "" = slim log, no spots. then the next break is it
 	private static String spot(JsonObject record) {
 		if (!record.has("x")) return "";
 		return record.get("x").getAsInt() + "," + record.get("y").getAsInt() + "," + record.get("z").getAsInt();
 	}
 
-	// after the tracker saw the record. inShaft = now, the last record's for a world change
 	void feed(JsonObject record, String type, long now, boolean inShaftNow) {
 		switch (type) {
 			case "world_change" -> {
@@ -141,7 +134,6 @@ final class DeployableReplay {
 		timers.onScan(now, List.copyOf(visible.values()), spot.x(), spot.y(), spot.z());
 	}
 
-	// between the 5 s samples of this world, straight line. time only goes up
 	private Spot spot(long now) {
 		while (next < spots.size() && (spots.get(next).world() < world || spots.get(next).t() <= now && spots.get(next).world() == world)) next++;
 		Spot before = next > 0 && spots.get(next - 1).world() == world ? spots.get(next - 1) : null;
@@ -153,7 +145,6 @@ final class DeployableReplay {
 				before.z() + f * (after.z() - before.z()));
 	}
 
-	// others in the tunnels left out, there are hundreds
 	private void print(Change change, boolean shaft) {
 		switch (change) {
 			case Started s -> {

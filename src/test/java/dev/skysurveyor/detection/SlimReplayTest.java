@@ -23,7 +23,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-// full logs cut down to the game log must replay the same. differs = SlimLog drops a line we read, fix that one
 class SlimReplayTest {
 	@Test
 	void slimReplaysLikeTheFullOne() throws IOException {
@@ -51,7 +50,6 @@ class SlimReplayTest {
 		assumeTrue(checked > 0, "No full logs");
 	}
 
-	// the live readers that arent in a replay: hud, effects, pity, ability, deployables, report Gear
 	private static void readersSeeTheSame(List<JsonObject> full, String name) {
 		TextPatterns patterns = RecordingReplay.patterns(full);
 		SlimLog log = new SlimLog(patterns);
@@ -65,7 +63,6 @@ class SlimReplayTest {
 			switch (type) {
 				case "tablist", "scoreboard" -> {
 					assertEquals(read(patterns, type, lines(line)), read(patterns, type, lines(kept.get(type))), at);
-					// no blank lines in a slim one, so Gear reads on past the last stat
 					assertTrue(Gear.widgets(lines(kept.get(type)), patterns).containsAll(stats(Gear.widgets(lines(line), patterns))), at);
 				}
 				case "tab_header_footer" -> {
@@ -95,7 +92,6 @@ class SlimReplayTest {
 		return line == null ? null : pets.tab(line);
 	}
 
-	// w/o the pets xp line, only a report copies that one
 	private static List<String> stats(List<String> widgets) {
 		int at = widgets.indexOf("Stats:");
 		return at < 0 ? List.of() : widgets.subList(at, widgets.size());
@@ -105,7 +101,6 @@ class SlimReplayTest {
 		return line == null ? List.of() : RecordingReplay.strings(line.getAsJsonArray("lines"));
 	}
 
-	// all 98 logs took 88 s (no difference, 12-17), so the recordings + the newest 3 game logs
 	private static List<Path> files() throws IOException {
 		List<Path> all = new ArrayList<>(LiveCheckTest.logs());
 		all.removeIf(file -> !RecordingFiles.isFull(file));

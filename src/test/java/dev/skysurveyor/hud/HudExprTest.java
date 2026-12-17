@@ -16,7 +16,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// example data: spawn 1:42, avg 1:25, coins 14.82M, 6 shafts, time inside 2:14, ping 42
 class HudExprTest {
 	private static String show(String expr) {
 		return HudBoxText.tagText(HudExpr.parseOrThrow(expr), HudData.EXAMPLE, false);
@@ -103,7 +102,6 @@ class HudExprTest {
 		List<String> tags = new java.util.ArrayList<>();
 		for (HudValue value : HudValue.values()) {
 			assertTrue(value.tag().matches("[a-z_]+"), value.tag());
-			// {corpses:lapis} = not looted, {corpses} the old text. the type picks
 			if (value == HudValue.CORPSES_LEFT) {
 				assertEquals(HudValue.SHAFT_CORPSES, HudValue.byTag("corpses"));
 				assertEquals(value, HudValue.byTag(value.id()));
@@ -202,7 +200,6 @@ class HudExprTest {
 		assertEquals(new HudTyping.Edit("{dry:vanguard}", 14), HudTyping.option("{dry}", 5, HudValue.DRYSTREAK, "vanguard"));
 	}
 
-	// review 11-21: bare pb stuck to its 1st parse
 	@Test
 	void barePbFollowsTheListOrder() {
 		List<PersonalBests.Def> list = PersonalBests.DEFAULTS;
@@ -247,7 +244,6 @@ class HudExprTest {
 		assertEquals(List.of("lapis", "umber", "tungsten", "vanguard"), HudValue.CORPSES_LOOTED.targets());
 	}
 
-	// reviewer probe: both threw StackOverflowError every refresh. oops
 	@Test
 	void tooLongOrDeepIsAMistakeNotACrash() {
 		assertEquals("too long", error("(".repeat(5000) + "coins" + ")".repeat(5000)));
@@ -257,7 +253,6 @@ class HudExprTest {
 		String deepest = "(".repeat(HudExpr.MAX_DEPTH) + "coins" + ")".repeat(HudExpr.MAX_DEPTH);
 		assertEquals(show("coins"), show(deepest));
 		assertEquals("too many ( inside each other", error("(" + deepest + ")"));
-		// coins + 2 tokens a term
 		String longest = "coins" + "+1".repeat((HudExpr.MAX_TOKENS - 1) / 2);
 		assertNull(error(longest));
 		assertEquals("too long", error(longest + "+1"));
@@ -267,7 +262,6 @@ class HudExprTest {
 		assertEquals("coins + 1 + 1", HudExpr.plain(HudExpr.parseOrThrow("coins+1+1")), "long but legal still works");
 	}
 
-	// worst case at the limits, 1/4 of the 1 MB stack
 	@Test
 	void limitsFitASmallStack() throws InterruptedException {
 		List<String> worst = List.of(
@@ -286,7 +280,6 @@ class HudExprTest {
 				HudExpr.values(parsed.node());
 			}
 		};
-		// pattern switch bootstraps here, not on the small stack
 		HudExpr.key(HudExpr.parseOrThrow("-(coins+1)*2"));
 		HudExpr.plain(HudExpr.parseOrThrow("-(coins+1)*2"));
 		Throwable[] thrown = new Throwable[1];

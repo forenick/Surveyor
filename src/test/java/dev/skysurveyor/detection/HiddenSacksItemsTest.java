@@ -10,7 +10,6 @@ import dev.skysurveyor.detection.ShaftEvent.SacksChanged;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-// rec 8 PERI_C: lapis loot w/ flawed citrine x40 + peridot x20, next sacks msg only "+60 other items."
 class HiddenSacksItemsTest {
 	private static Shaft looted() {
 		Shaft shaft = new Shaft(0);
@@ -43,7 +42,6 @@ class HiddenSacksItemsTest {
 		assertEquals(Map.of("Enchanted Glacite", 1L, "Flawed Peridot Gemstone", 20L), shaft.notMinedInSacks());
 	}
 
-	// counts made up: loot msg w/o mining doesnt count, so its loot isnt taken off the mined gems later
 	@Test
 	void lootInAMsgThatDoesntCountIsntTakenOff() {
 		Shaft shaft = new Shaft(0, true, -1, -1);
@@ -56,7 +54,6 @@ class HiddenSacksItemsTest {
 		assertEquals(Map.of("Flawed Peridot Gemstone", 320L), shaft.sacksAdded());
 	}
 
-	// counts made up: spawn block mined just before the world change, 1st msg inside before any hit there
 	@Test
 	void miningBeforeTheWorldChangeCounts() {
 		ShaftTracker tracker = new ShaftTracker(TextPatterns.defaults(), event -> {

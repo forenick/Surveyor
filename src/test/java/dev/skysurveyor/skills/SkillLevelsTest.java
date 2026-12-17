@@ -8,7 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 class SkillLevelsTest {
-	// neu-repo leveling.json sum, design 0.32 measured first
 	@Test
 	void levelSixty() {
 		assertEquals(111_672_425L, SkillLevels.total(60));
@@ -17,7 +16,6 @@ class SkillLevelsTest {
 		assertEquals(7_000_000L, SkillLevels.cost(59));
 	}
 
-	// skyhannis rule worked out by hand in the design doc
 	@Test
 	void overflowTotals() {
 		assertEquals(7_600_000L, SkillLevels.cost(60));
@@ -30,9 +28,8 @@ class SkillLevelsTest {
 		assertEquals(1_480_672_425L, SkillLevels.total(100));
 	}
 
-	// nicks skills menu, "Mining LXXXVI", log 2026-11-27_16-57-59
 	@Test
-	void nicksLevel() {
+	void playerLevel() {
 		assertEquals(new SkillLevels.Level(86, 13_951_515L, 40_000_000L), SkillLevels.of(608_223_940L));
 		assertEquals(26_048_485L, SkillLevels.of(608_223_940L).left());
 	}

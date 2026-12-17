@@ -17,7 +17,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// real api answers 11-12, trimmed
 class PriceBookTest {
 	static JsonObject json(String resource) throws IOException {
 		try (InputStream in = PriceBookTest.class.getResourceAsStream(resource)) {
@@ -28,7 +27,6 @@ class PriceBookTest {
 	@Test
 	void bazaarTopOfTheOrderBook() throws IOException {
 		Map<String, ItemPrice> bazaar = PriceBook.parseBazaar(json("/bazaar-2026-11-12.json"));
-		// sell_summary = buy orders, buy_summary = sell offers
 		assertEquals(new ItemPrice(47420.4, 50872.0, null), bazaar.get("FINE_JASPER_GEM"));
 		assertEquals(new ItemPrice(28.4, 902.5, null), bazaar.get("MATCH_STICKS"));
 		assertEquals(new ItemPrice(null, 902.5, null), bazaar.get("EMPTY_SIDE"), "no buy orders = no insta-sell");

@@ -14,7 +14,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-// hand-worked numbers from research/05 + 06
 class RecordingReplayTest {
 	@Test
 	void recording1() throws IOException {
@@ -26,7 +25,6 @@ class RecordingReplayTest {
 		assertEquals(1260, aqua.exitPowder());
 		assertEquals(List.of(new Corpse("Lapis", true), new Corpse("Tungsten", false)), aqua.corpses());
 		assertEquals(1, aqua.loots().size());
-		// found + 1 owned = given, 2nd click = 2 owned (recs 2, 5, 8)
 		assertEquals(List.of("Aquamarine Crystal"), aqua.crystals());
 
 		Shaft jasper = shafts.get(1);
@@ -34,7 +32,6 @@ class RecordingReplayTest {
 		assertEquals(0, jasper.exitPowder());
 		assertEquals(1, jasper.campfiresPlaced().size());
 		assertEquals(936, jasper.campfiresPlaced().get(0) / 1000);
-		// placed at -94 cold, went to -44 (research/05)
 		assertEquals(List.of(-94), jasper.campfireColds());
 		assertEquals(List.of("Mining Speed"), jasper.mayhemBuffs());
 		assertEquals(682, jasper.pristineProcs());
@@ -49,7 +46,6 @@ class RecordingReplayTest {
 				"TOPA_1", "TOPA_1", "LITT_L", "ONYX_1", "AQUA_1", "RUBY_2", "JADE_1"), ids(shafts));
 		assertEquals(ExitReason.WARP, shafts.get(2).exitReason());
 
-		// research/06 says 4 MORE! shafts, recording has 5
 		assertEquals(45, shafts.stream().mapToInt(shaft -> shaft.corpses().size()).sum());
 		assertEquals(5, shafts.stream().filter(shaft -> shaft.extraCorpses() > 0).count());
 
@@ -59,12 +55,10 @@ class RecordingReplayTest {
 		assertEquals(135_434, jade.sacksAdded().get("Rough Jade Gemstone"));
 		assertEquals(28_635, jade.sacksAdded().get("Flawed Jade Gemstone"));
 		assertEquals(1836, Math.round(jade.lastSacksAt() / 1000.0));
-		// incl unreported tail. research/06 says 25,462, its own 614 msgs add to 25,870 lol
 		assertEquals(25_870, jade.pristineItems().get("Flawed Jade Gemstone"));
 		assertEquals(614, jade.pristineProcs());
 	}
 
-	// rec 3 (11-11), checked vs live log
 	@Test
 	void recording3() throws IOException {
 		List<Shaft> shafts = shafts("2026-11-11_14-13-53.jsonl");

@@ -26,14 +26,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class UnpackTest {
 	private static final Path SAVES = Path.of("src/test/resources/old-saves/0.28.0-alpha.4");
-	// made up
 	private static final String PRICES = "{\"bazaarAt\":5,\"binsAt\":6,\"empty\":false,\"prices\":{\"FINE_JADE_GEM\":[26000.0,28000.0,null,2400.0],"
 			+ "\"DIVAN_POWDER_COATING\":[null,null,9000000.0]},\"names\":{\"Glossy Gemstone\":\"GLOSSY_GEMSTONE\"}}";
 
 	@Test
 	void fromTheText(@TempDir Path dir) throws IOException {
 		List<String> journal = Files.readAllLines(SAVES.resolve("journal.jsonl"));
-		// session in the middle, others around it: the file comes out in time order
 		String session = String.join("\n", journal.subList(100, 110)) + "\n";
 		String others = String.join("\n", journal.subList(0, 100)) + "\n" + String.join("\n", journal.subList(110, journal.size())) + "\n";
 		long id = new com.google.gson.Gson().fromJson(journal.get(100), JournalEntry.class).sessionId();
@@ -74,7 +72,6 @@ class UnpackTest {
 		assertTrue(Files.exists(out.resolve("recordings/2026-12-04_10-00-00.jsonl.gz")));
 		assertFalse(Files.exists(out.resolve("report.txt")), "not data");
 		assertFalse(Files.exists(dir.resolve("outside.txt")), "zip slip");
-		// the zip's own prices.json is the whole book, kept
 		assertEquals("{\"bazaar\":{}}", Files.readString(out.resolve("prices.json")));
 	}
 }

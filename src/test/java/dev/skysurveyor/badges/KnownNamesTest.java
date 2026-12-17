@@ -19,11 +19,9 @@ class KnownNamesTest {
 		assertSame(prinses, known.holder(list, "prinses"));
 		known.learn(PRINSES, "Prinses");
 		assertSame(prinses, known.holder(list, "Prinses"));
-		// renamed: new name badged, old one not (someone else may have it now)
 		known.learn(PRINSES, "Koningin");
 		assertSame(prinses, known.holder(list, "koningin"));
 		assertNull(known.holder(list, "Prinses"));
-		// and back
 		known.learn(PRINSES, "Prinses");
 		assertSame(prinses, known.holder(list, "Prinses"));
 		assertNull(known.holder(list, "Koningin"));

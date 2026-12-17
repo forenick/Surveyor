@@ -1,7 +1,9 @@
 package dev.skysurveyor.calc;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.function.Function;
 
 import dev.skysurveyor.detection.TextPatterns;
@@ -14,24 +16,19 @@ import dev.skysurveyor.money.PriceRules;
 import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.settings.CalculatorSettings.KeyLoot;
 
-// one calculator build w/o the game: LiveGuide's worker and the report reader run this
 public final class GuideRun {
-	// item id, rec 2026-11-22_14-07-41 (held item)
 	static final String GLOSSY = "GLOSSY_GEMSTONE";
 
 	private GuideRun() {
 	}
 
-	// all a build reads besides the journal + prices. fiesta null = unknown
 	public record Setup(Map<String, Double> typed, KeyLoot keyLoot, StatsRange range, int minedShafts, String spawnGem, Fiesta.State fiesta,
 			long millis, long patchStart) {
 	}
 
-	// learned = before key loot, numbers after. guide null = no prices. tunnel = for the progression tab
 	public record Result(Learner.Input input, YourNumbers learned, YourNumbers numbers, ShaftModel.Guide guide, TunnelNumbers tunnel) {
 	}
 
-	// rules null = no prices yet
 	public static Result run(List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks, Setup setup,
 			Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside, PriceRules rules) {
 		List<JournalStats.SessionSummary> sessions = JournalStats.sessions(entries, mining, breaks);
@@ -39,6 +36,66 @@ public final class GuideRun {
 				TextPatterns.defaults(), setup.fiesta(), rules == null ? null : rules.sell(ShaftValue.Part.GLOSSY, GLOSSY), entries, setup.minedShafts(), setup.spawnGem());
 		YourNumbers learned = Learner.learn(input, GameData.defaults());
 		YourNumbers numbers = rules == null ? learned : LiveGuide.withKeyLoot(learned, rules, setup.keyLoot());
-		return new Result(input, learned, numbers, LiveGuide.run(numbers, rules), TunnelNumbers.of(input, GameData.defaults()));
+		ShaftModel.Guide guide = LiveGuide.run(numbers, rules);
+		if (guide != null) check(guide, numbers);
+		return new Result(input, learned, numbers, guide, TunnelNumbers.of(input, GameData.defaults()));
+	}
+
+	static void check(ShaftModel.Guide guide, YourNumbers numbers) {
+		String bad = firstBad(guide);
+		if (bad != null) throw new IllegalStateException("Calculator gave " + bad + ", inputs not finite: " + notFinite(guide, numbers));
+	}
+
+	private static String firstBad(ShaftModel.Guide guide) {
+		if (!coins(guide.leaving())) return "leaving " + guide.leaving();
+		if (!Double.isFinite(guide.skipAll())) return "skip all " + guide.skipAll();
+		if (!Double.isFinite(guide.greenOnly())) return "green only " + guide.greenOnly();
+		if (!coins(guide.keyLoot())) return "key loot " + guide.keyLoot();
+		for (Map.Entry<String, Double> key : new TreeMap<>(guide.keyCosts()).entrySet()) {
+			if (!coins(key.getValue())) return key.getKey() + " key price " + key.getValue();
+		}
+		if (guide.campfireCost() != null && !coins(guide.campfireCost())) return "campfire cost " + guide.campfireCost();
+		for (ShaftModel.Row row : guide.rows()) {
+			String bad = firstBad(row.gem().name(), row);
+			if (bad != null) return bad;
+		}
+		for (Map.Entry<String, ShaftModel.Row> layout : guide.layouts().entrySet()) {
+			String bad = firstBad(layout.getKey(), layout.getValue());
+			if (bad != null) return bad;
+		}
+		return null;
+	}
+
+	private static String firstBad(String name, ShaftModel.Row row) {
+		for (int k = 0; k < row.lapis().size(); k++) {
+			ShaftModel.Shaft shaft = row.lapis().get(k);
+			String cell = name + " " + GuideText.lapis(k) + " ";
+			if (!coins(shaft.coins())) return cell + "coins " + shaft.coins();
+			if (!Double.isFinite(shaft.away())) return cell + "away " + shaft.away();
+			if (!Double.isFinite(shaft.gain())) return cell + "gain " + shaft.gain();
+			if (shaft.campfire() != null && !Double.isFinite(shaft.campfire())) return cell + "campfire gain " + shaft.campfire();
+			if (!Double.isFinite(shaft.pristine())) return cell + "key gain " + shaft.pristine();
+		}
+		return null;
+	}
+
+	private static boolean coins(double value) {
+		return Double.isFinite(value) && value >= 0;
+	}
+
+	private static String notFinite(ShaftModel.Guide guide, YourNumbers numbers) {
+		List<String> out = new ArrayList<>();
+		new TreeMap<>(numbers.numbers()).forEach((id, num) -> {
+			if (!Double.isFinite(num.value())) out.add(id + " " + num.value() + " (" + num.source() + ")");
+		});
+		numbers.layouts().forEach((layout, num) -> {
+			if (!Double.isFinite(num.efficiency().value())) out.add(layout + " efficiency " + num.efficiency().value());
+			if (!Double.isFinite(num.route().value())) out.add(layout + " route " + num.route().value());
+			if (!Double.isFinite(num.weight())) out.add(layout + " weight " + num.weight());
+		});
+		for (ShaftModel.Row row : guide.rows()) {
+			if (row.perFine() != null && !Double.isFinite(row.perFine())) out.add(row.gem().name() + " price " + row.perFine());
+		}
+		return out.isEmpty() ? "none" : String.join(", ", out);
 	}
 }

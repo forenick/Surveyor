@@ -13,7 +13,7 @@ import net.minecraft.resources.Identifier;
 import org.joml.Matrix3x2f;
 import org.joml.Matrix3x2fStack;
 
-// plain sprites from the atlas, no ItemStack (title screen)
+// no ItemStack on the title screen
 public final class ItemSprite {
 	public static final int SIZE = 16;
 	public static final ItemSprite COMPASS = item("compass_16");
@@ -24,14 +24,9 @@ public final class ItemSprite {
 	public static final ItemSprite UPGRADE = item("netherite_upgrade_smithing_template");
 	public static final ItemSprite COMMAND_BLOCK = cube("command_block_side", "command_block_front", "command_block_side");
 
-	// block item in a slot: top, front right, side left. gui transform 30/225, scale 0.625 (block.json)
-	// texel (a,b) -> slot px, {m00, m01, m10, m11, m20, m21}
 	private static final float[] TOP = {-0.44194f, 0.22097f, -0.44194f, -0.22097f, 15.0711f, 3.6699f};
-	// north face, no uv rotation
 	private static final float[] FRONT = {0.44194f, -0.22097f, 0f, 0.54127f, 8f, 7.2054f};
-	// east face, uv rotated 90 (cube_directional)
 	private static final float[] SIDE = {0f, 0.54127f, -0.44194f, -0.22097f, 8f, 7.2054f};
-	// measured off the game's own item render: 1.0, 0.40, 0.65
 	private static final int TOP_SHADE = 0xFFFFFFFF;
 	private static final int FRONT_SHADE = 0xFF666666;
 	private static final int SIDE_SHADE = 0xFFA6A6A6;
@@ -60,7 +55,7 @@ public final class ItemSprite {
 		return Identifier.withDefaultNamespace("block/" + name);
 	}
 
-	// looked up per draw, a pack reload swaps the atlas. unknown id = missing texture
+	// pack reload swaps the atlas
 	public void draw(GuiGraphicsExtractor graphics, int x, int y, int size) {
 		if (flat != null) {
 			graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite(AtlasIds.ITEMS, flat), x, y, size, size);

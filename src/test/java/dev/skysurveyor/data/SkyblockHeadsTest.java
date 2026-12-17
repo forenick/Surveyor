@@ -18,7 +18,6 @@ class SkyblockHeadsTest {
 		assertNotNull(skin);
 		assertNotNull(skin.signature());
 		String json = new String(Base64.getDecoder().decode(skin.value()), StandardCharsets.UTF_8);
-		// texture url from NEU items/FIESTA_FLASK.json
 		assertTrue(json.contains("textures.minecraft.net/texture/f2f917860f0d1065a1eacc1c803808fa938cfb8952caca16ee647c1d38ab175c"));
 	}
 

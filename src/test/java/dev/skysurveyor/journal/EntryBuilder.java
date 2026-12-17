@@ -8,7 +8,6 @@ import dev.skysurveyor.detection.CorpseLoot;
 import dev.skysurveyor.mining.MiningStats;
 import dev.skysurveyor.money.ItemPrice;
 
-// defaults = plain 1 min jade shaft, nothing found
 public final class EntryBuilder {
 	private int version = JournalEntry.VERSION;
 	private long sessionId;

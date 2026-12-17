@@ -13,14 +13,11 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 
-// ids in a json list under one key, other keys kept on save. excluded.json + archived.json
-// immutable so any thread reads it
 public final class KeptIds {
 	private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
 
 	private final String key;
 	private final Set<Long> ids;
-	// unknown keys, kept on save
 	private final JsonObject rest;
 
 	private KeptIds(String key, Set<Long> ids, JsonObject rest) {
@@ -67,14 +64,12 @@ public final class KeptIds {
 		return new KeptIds(key, Collections.unmodifiableSet(now), rest);
 	}
 
-	// throws on a broken file, null = json null. odd items in the list skipped
 	public static KeptIds fromJson(String key, String text) {
 		JsonElement parsed = JsonParser.parseString(text);
 		if (parsed == null || parsed.isJsonNull()) return null;
 		if (!parsed.isJsonObject()) throw new JsonParseException("not an object");
 		JsonObject json = parsed.getAsJsonObject().deepCopy();
 		JsonElement list = json.remove(key);
-		// no list there = broken, moved aside instead of saved over
 		if (list != null && !list.isJsonArray()) throw new JsonParseException(key + " is not a list");
 		Set<Long> ids = new LinkedHashSet<>();
 		if (list != null && list.isJsonArray()) {
@@ -85,7 +80,6 @@ public final class KeptIds {
 		return new KeptIds(key, Collections.unmodifiableSet(ids), json);
 	}
 
-	// list first, then the kept keys
 	public String toJson() {
 		JsonObject json = new JsonObject();
 		JsonArray list = new JsonArray();

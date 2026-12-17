@@ -27,7 +27,6 @@ import dev.skysurveyor.detection.ShaftEvent.Warping;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-// fixtures = real lines from Recordings/
 class ChatParserTest {
 	private static final String BAR = "§a§l" + "▬".repeat(64);
 
@@ -90,8 +89,6 @@ class ChatParserTest {
 		assertNull(parse("§eMaxed the Supercraft to §b2,432x crafts§e!"));
 	}
 
-	// report S7LF 12-04, clean text only (colours unknown)
-	// pickups from rec 11-21 20:02 at 14:02: both went to the inventory, no sacks msg
 	@Test
 	void stashTransfer() {
 		assertEquals(new StashTransfer(), parse("You have successfully transferred your items from this stash to your sacks!"));
@@ -99,7 +96,6 @@ class ChatParserTest {
 		assertNull(parse("§eYou picked up §aall §eitems from your item stash!"));
 	}
 
-	// rec 6 at 0:55.9 (gem, icon) + 12:54.0 (no icon)
 	@Test
 	void rareDrops() {
 		assertEquals(new RareDrop(new ItemCount("Fine Citrine Gemstone", 1)),
@@ -183,7 +179,6 @@ class ChatParserTest {
 				new ItemCount("Flawed Aquamarine Gemstone", 40)), 4111))), events);
 	}
 
-	// rec 1, AQUA_C
 	@Test
 	void crystalFound() {
 		String purple = "§5§l" + "▬".repeat(64);
@@ -217,7 +212,6 @@ class ChatParserTest {
 		return events;
 	}
 
-	// rec 6 AQUA_2, loot block cut after its 1st item (review 2.12)
 	@Test
 	void lootBlockCutOffByAWorldChangeIsDropped() {
 		List<ShaftEvent> events = new ArrayList<>();
@@ -231,7 +225,6 @@ class ChatParserTest {
 		tracker.onChat(2_000, BAR, List.of());
 		assertEquals(List.of(), events.stream().filter(e -> e instanceof CorpseLooted).toList());
 
-		// next block reads fine
 		tracker.onChat(3_000, "§r  §9§lLAPIS §b§lCORPSE LOOT! ", List.of());
 		tracker.onChat(3_000, "§r  §a§lREWARDS", List.of());
 		tracker.onChat(3_000, "§r    §9Yellow Goblin Egg", List.of());
@@ -240,7 +233,6 @@ class ChatParserTest {
 				events.stream().filter(e -> e instanceof CorpseLooted).toList());
 	}
 
-	// lines from crystalFound
 	@Test
 	void crystalNameAfterAWorldChangeIsntACrystal() {
 		ShaftTracker tracker = new ShaftTracker(TextPatterns.defaults(), e -> {

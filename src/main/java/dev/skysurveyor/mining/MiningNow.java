@@ -10,13 +10,9 @@ import dev.skysurveyor.detection.ShaftEvent.PortalSpawned;
 import dev.skysurveyor.detection.ShaftEvent.ShaftEntered;
 import dev.skysurveyor.detection.ShaftEvent.ShaftLeft;
 
-// client thread only
-// loop = 1st block after a shaft till the next, or LOOP_GAP_MILLIS idle
 public final class MiningNow {
-	// display choice, same gap as a journal break
 	public static final int HUD_MIN_BLOCKS = 10;
 	public static final long LOOP_GAP_MILLIS = 2 * 60_000L;
-	// chart, display choices
 	public static final long WINDOW_MILLIS = 60_000;
 	public static final long STEP_MILLIS = 10_000;
 	public static final int MAX_POINTS = 90;
@@ -26,13 +22,10 @@ public final class MiningNow {
 	private final BooleanSupplier inMines;
 	private boolean inShaft;
 	private long enteredAt = -1;
-	// -1 = none yet
 	private long loopFrom = -1;
-	// oldest 1st, 0..1
 	private final List<Double> points = new ArrayList<>();
 	private long pointsKey = -1;
 	private long lastPoint = -1;
-	// kept bc the world change clears the loop
 	private String portalBlock;
 	private String spawnBlock;
 
@@ -62,17 +55,14 @@ public final class MiningNow {
 		}
 	}
 
-	// shaft meter only, the rule is mineshafts only
 	public void onColdResistance(int value) {
 		shaft.onColdResistance(value);
 	}
 
-	// shaft meter only, like cold resistance
 	public void onEffects(Set<String> running) {
 		shaft.onEffects(running);
 	}
 
-	// after the trackers world change
 	public void onWorldChange() {
 		shaft.onWorldChange();
 		loop.onWorldChange();
@@ -91,7 +81,6 @@ public final class MiningNow {
 		if (meter != null) meter.onBreak(now, block, ticks, clean, spread);
 	}
 
-	// null = hub, garden etc
 	private MiningMeter meter(long now) {
 		if (inShaft) return shaft;
 		if (!inMines.getAsBoolean()) return null;
@@ -114,7 +103,6 @@ public final class MiningNow {
 		return shaft.boosting() || loop.boosting();
 	}
 
-	// main block not last, last was stone in 3/39 spawns
 	public String spawnBlock() {
 		return spawnBlock;
 	}
@@ -123,7 +111,6 @@ public final class MiningNow {
 		return shaft.stats(entered, ended);
 	}
 
-	// null = -
 	public MiningStats current(long now) {
 		if (inShaft) return enteredAt < 0 ? null : shaft.stats(enteredAt, now);
 		long last = loop.lastAt();
@@ -131,7 +118,6 @@ public final class MiningNow {
 		return loop.stats(loopFrom, now);
 	}
 
-	// call often, samples itself
 	public List<Double> track(long now) {
 		MiningStats stats = current(now);
 		long key = inShaft ? enteredAt : loopFrom;
@@ -151,7 +137,6 @@ public final class MiningNow {
 		return List.copyOf(points);
 	}
 
-	// null under HUD_MIN_BLOCKS
 	public Long percent(long now) {
 		MiningStats stats = current(now);
 		if (stats == null || stats.blocks() < HUD_MIN_BLOCKS) return null;

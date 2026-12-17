@@ -4,6 +4,37 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.108
+- A shaft where your sack was full never counts for Gems per block, also when it's your only one.
+
+### 0.30.0-alpha.107
+- Gems per block gets left out too when the shafts behind it show over 50% Pristine.
+- Fixed the bug report waiting forever when your Calculator numbers can't be worked out.
+- Copy on the Math screen says so when your numbers can't be worked out.
+- Small Calculator fixes.
+
+### 0.30.0-alpha.106
+- The Math screen is grey too until both your spawn and mining numbers are in.
+- The Math screen says so when your numbers can't be worked out, and gives no verdict from the old ones.
+
+### 0.30.0-alpha.105
+- The Calculator leaves out a tracked number that can't be right, like 83% Pristine, and gives it a red mark.
+- The Calculator check under Bug reports says which number was left out.
+- Fixed one broken shaft or price throwing off your Calculator numbers.
+- Fixed Coins per spawn counting what you mined before a shaft with no spawn time.
+
+### 0.30.0-alpha.104
+- No changes in game.
+
+### 0.30.0-alpha.103
+- No changes in game.
+
+### 0.30.0-alpha.102
+- The Calculator list stays grey, without Mine from, Campfire and key answers, until both your spawn and mining numbers are in.
+- Mine or skip, Shaft gain, Campfire gain and Key corpses wait for your own spawn numbers too.
+- The Starting values line counts spawns for Coins per spawn too.
+- When your numbers can't be worked out the Calculator says so above the old list, and the list turns grey.
+
 ### 0.30.0-alpha.101
 - Coins per spawn counts Glossy Gemstones and Refined Minerals by their own chance when worked out for with or without a Fiesta Flask.
 

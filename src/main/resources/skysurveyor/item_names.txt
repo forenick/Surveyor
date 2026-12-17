@@ -1,7 +1,3 @@
-# hypixels look for item names: rarity colour, gem icon, name, §8x count
-# rarity from hypixels item list (items.json), no tier there = COMMON
-
-# rarity -> § colour, hypixels own
 rarity COMMON       = f
 rarity UNCOMMON     = a
 rarity RARE         = 9
@@ -14,18 +10,15 @@ rarity VERY_SPECIAL = c
 rarity UNOBTAINABLE = 4
 rarity SUPREME      = 4
 
-# gems till the item list loads (hypixel item list, 11-17)
 quality Rough    = COMMON
 quality Flawed   = UNCOMMON
 quality Fine     = RARE
 quality Flawless = EPIC
 quality Perfect  = LEGENDARY
 
-# not items, colour from chat (corpse loot, BYE!)
 color Glacite Powder = b
 
-# gem icon glyphs, private use chars only hypixels pack draws. recs 11-11 to 11-15
-# ruby + opal not seen yet, unknown = no icon
+# ruby and opal unknown
 icon Amber      = e015
 icon Amethyst   = e008
 icon Aquamarine = e00c

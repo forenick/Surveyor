@@ -20,7 +20,6 @@ class FollowsRangeTest {
 
 	@Test
 	void newestMinedShaftsLeaveSpawnNumbers() {
-		// default setting, newest 5 mined
 		assertEquals(EnumSet.of(NumberId.SPAWN, NumberId.NOT_MINING, NumberId.BACK_MINED, NumberId.COINS_PER_SPAWN, NumberId.SPAWN_GEM,
 				NumberId.KEY_LOOT), marked(5));
 	}

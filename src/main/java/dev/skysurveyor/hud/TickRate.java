@@ -2,14 +2,11 @@ package dev.skysurveyor.hud;
 
 import java.util.ArrayDeque;
 
-// skyhanni: 1 ping packet a server tick. unconfirmed in recs, idk
-// client thread only
+// skyhanni's numbers, unconfirmed
 public final class TickRate {
-	// skyhanni's numbers
 	static final long WARMUP_MILLIS = 5_000;
 	static final long STALE_MILLIS = 1_000;
 	static final int GAPS = 100;
-	// display choice, ~1s so the first number isnt noise
 	static final int MIN_GAPS = 20;
 	private static final double MAX_TPS = 20;
 
@@ -18,7 +15,6 @@ public final class TickRate {
 	private int lastId;
 	private boolean hasId;
 
-	// server switch, join burst would read as 20+
 	public void reset(long now) {
 		times.clear();
 		since = now;
@@ -26,7 +22,6 @@ public final class TickRate {
 	}
 
 	public void onPing(int id, long now) {
-		// same id twice = not a new tick
 		if (hasId && id == lastId) return;
 		lastId = id;
 		hasId = true;
@@ -35,7 +30,6 @@ public final class TickRate {
 		if (times.size() > GAPS + 1) times.removeFirst();
 	}
 
-	// null = no ticks seen (not hypixel, warming up), 0 = server stopped sending
 	public Double tps(long now) {
 		if (times.size() < MIN_GAPS + 1) return null;
 		if (now - times.getLast() > STALE_MILLIS) return 0.0;

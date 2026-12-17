@@ -21,13 +21,11 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class JournalRunTest {
-	// lines from nicks 12-07 log
 	private static final String MINES = "§b§lArea: §7Dwarven Mines";
 	private static final String MINESHAFT = "§b§lArea: §7Mineshaft";
 	private static final String FOUND = "§5§lWOW! §aYou found a §bGlacite Mineshaft §aportal!";
 	private static final String SCOREBOARD = "§8§712/07/26 §8m20§8§v§8§8DN JASP_1";
 	private static final String PRIVATE_ISLAND = "§b§lArea: §7Private Island";
-	// rec 11-21 at 6:57, cut to 2 items
 	private static final String SACKS = "§6[Sacks] §a+4,401§e items§e.§8 (Last 30s.)";
 	private static final String GLOSSY = "§aAdded items:\n§a  +4,400 §eGlacite§8 (Mining Sack)§a\n"
 			+ "§a  +1 §eGlossy Gemstone§8 (Mining Sack, Events Sack)§a\n\n§8This message can be disabled in the settings.";
@@ -39,7 +37,6 @@ class JournalRunTest {
 	private final List<JsonObject> lines = new ArrayList<>();
 	private final List<String> outputs = new ArrayList<>();
 
-	// onyx in the tunnels, portal, 10 jasper in JASP_1 (1 took a pane + stone w/ it), out
 	private List<JsonObject> shaft() {
 		line(0, "world_change");
 		tab(500, MINES);
@@ -51,7 +48,6 @@ class JournalRunTest {
 		tab(25_500, MINESHAFT);
 		for (int i = 0; i < 10; i++) mine(30_000 + i * 1_000, JASPER, i == 4 ? List.of(JASPER + "_pane", "stone") : List.of());
 		line(LEFT, "world_change");
-		// extra lines a test added go in by time
 		lines.sort(Comparator.comparingLong(line -> line.get("t").getAsLong()));
 		return lines;
 	}
@@ -65,18 +61,14 @@ class JournalRunTest {
 		JournalEntry entry = feed.entries().getFirst();
 		assertEquals("JASP_1", entry.shaftId());
 		assertNotNull(entry.searchMillis());
-		// last main block b4 the portal
 		assertEquals(ONYX, entry.spawnBlock());
 		assertNotNull(entry.mining());
 		assertEquals(JASPER, entry.mining().block());
 		assertEquals(10, entry.mining().blocks());
-		// spread from gone, stone isnt jasper
 		assertEquals(1, entry.mining().spread());
-		// no pricer = unpriced
 		assertNull(entry.prices());
 	}
 
-	// a world change ends the shaft in the tracker, the meter needs it still there
 	@Test
 	void worldChangeAfterTheTracker() {
 		List<JsonObject> all = shaft();
@@ -95,7 +87,6 @@ class JournalRunTest {
 		assertEquals(Map.of(), feed.entries().getFirst().prices());
 	}
 
-	// each step guarded alone, entry still saved
 	@Test
 	void aThrowingStepKeepsTheEntry() {
 		Feed feed = new Feed(TextPatterns.defaults(), pricer(entry -> {
@@ -116,7 +107,6 @@ class JournalRunTest {
 		Feed feed = new Feed(TextPatterns.defaults()).all(shaft());
 		JournalEntry entry = feed.entries().getFirst();
 		assertEquals(true, entry.fiesta());
-		// no flask
 		assertEquals(0L, entry.flaskMillis());
 	}
 
@@ -153,7 +143,6 @@ class JournalRunTest {
 		return feed.all(shaft()).entries().getFirst().fiesta();
 	}
 
-	// a bazaar claim on ur island isnt a drop
 	@Test
 	void dropsOutsideTheMinesDontCount() {
 		tab(100, PRIVATE_ISLAND);
@@ -162,7 +151,6 @@ class JournalRunTest {
 		assertNull(feed.entries().getFirst().fiesta());
 	}
 
-	// flask time from shaft entry on, a tick per line in a replay
 	@Test
 	void flaskTimeCountsInTheShaft() {
 		Feed feed = new Feed(TextPatterns.defaults()).flask(() -> true).all(shaft());
@@ -170,10 +158,8 @@ class JournalRunTest {
 		assertTrue(flask > 0 && flask <= LEFT - 25_500, "flask " + flask);
 	}
 
-	// a file can load after the 1st shaft of a session
 	@Test
 	void loadedLinesGoInFront() {
-		// marked so the two differ
 		JournalEntry old = new Feed(TextPatterns.defaults()).all(shaft()).entries().getFirst().withSpawnBlock("old");
 		JournalRun run = new Feed(TextPatterns.defaults()).all(lines).run();
 		JournalEntry live = run.entries().getFirst();
@@ -183,7 +169,6 @@ class JournalRunTest {
 		assertEquals(2, run.entryCount());
 	}
 
-	// 0.29 slice 6: readers see visible lists, the raw ones never change
 	@Test
 	void archivedSessionsLeaveTheListsAndComeBack() {
 		JournalRun run = new Feed(TextPatterns.defaults()).all(shaft()).run();
@@ -203,7 +188,6 @@ class JournalRunTest {
 		assertEquals(List.of(old, live), run.allEntries());
 	}
 
-	// resume looks at every line
 	@Test
 	void resumeSeesAnArchivedNewestSession() {
 		JournalEntry old = new Feed(TextPatterns.defaults()).all(shaft()).entries().getFirst();
@@ -214,7 +198,6 @@ class JournalRunTest {
 		assertEquals(old.sessionId(), run.activeSession(old.endedAt() + 60_000).id());
 	}
 
-	// the unarchive rebuild had the new line already, it was added twice
 	@Test
 	void resumedArchivedSessionShowsNewLinesOnce() {
 		JournalEntry old = new Feed(TextPatterns.defaults()).all(shaft()).entries().getFirst();
@@ -246,7 +229,6 @@ class JournalRunTest {
 		return gson.fromJson(json, JournalEntry.class);
 	}
 
-	// restart mid session goes on from the last line
 	@Test
 	void loadingResumesTheSession() {
 		JournalEntry old = new Feed(TextPatterns.defaults()).all(shaft()).entries().getFirst();
@@ -256,7 +238,6 @@ class JournalRunTest {
 		assertEquals(List.of(old), run.sessionEntries(run.activeSession(old.endedAt() + 60_000)));
 	}
 
-	// manual pause ends on mining (0.28.4-alpha.1)
 	@Test
 	void pauseEndsOnTheNextHit() {
 		Feed feed = new Feed(TextPatterns.defaults(), event -> {
@@ -321,7 +302,6 @@ class JournalRunTest {
 		mine(t, block, List.of());
 	}
 
-	// like the real lines: hit, then the break 11 ticks later
 	private void mine(long t, String block, List<String> gone) {
 		lines.add(hit(t));
 		JsonObject broke = line(t + 550, "block_break");
@@ -369,11 +349,9 @@ class JournalRunTest {
 		return array;
 	}
 
-	// real line, rec 2026-12-02_21-08-45 t 539495: an icon char b4 the number
 	@Test
 	void coldResistanceFromTheStatsWidget() {
 		assertEquals(128, JournalRun.coldResistance(List.of("§e§lStats:", "§r Mining Speed: §6\uE01510069", "§r Cold Resistance: §b\uE006128")));
-		// the effects widget isnt it
 		assertEquals(-1, JournalRun.coldResistance(List.of("§r Cold Resistance IV: §r§f13m")));
 		assertEquals(-1, JournalRun.coldResistance(List.of("§r Mining Fortune: §6\uE0532,340")));
 	}

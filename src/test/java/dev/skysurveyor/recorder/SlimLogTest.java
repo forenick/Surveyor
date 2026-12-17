@@ -22,7 +22,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// game text = real lines from the log 2026-12-16_16-35-32, names + uuid made up
 class SlimLogTest {
 	private final SlimLog slim = new SlimLog(TextPatterns.builtInWith(List.of()));
 
@@ -33,7 +32,6 @@ class SlimLogTest {
 				"§aYou used your §6Mining Speed Boost §aPickaxe Ability!",
 				"§r    §bGlacite Powder §8x4,475",
 				"§6[Sacks] §a+3,094§e items§e.§8 (Last 20s.)",
-				// centred, ShaftEventWatch strips it
 				"§f                    §d§lBETTER TOGETHER STARTED!",
 				"§r§f             §7You have §36,729,496 §7materials stashed away!")) {
 			assertTrue(slim.reads(line), line);
@@ -52,7 +50,6 @@ class SlimLogTest {
 		}
 	}
 
-	// loose menu + stand patterns would keep all of these. auction line from 12-12, the last 2 made up
 	@Test
 	void menuPatternsDontLetChatIn() {
 		for (String line : List.of("§6[Auction] §aSteve_42 §ebought §fMole §efor §61,000 coins §lCLICK",
@@ -63,7 +60,6 @@ class SlimLogTest {
 		}
 	}
 
-	// rec 11-08 shape, dropped b4 the other patterns even if one fits
 	@Test
 	void playerChatNeverGetsIn() {
 		assertFalse(slim.reads("§8[§d338§8] §b[MVP§c+§b] Steve_42§f: +5 Fossil Essence lol"));
@@ -157,7 +153,6 @@ class SlimLogTest {
 				+ "\"legacy\":\"§63,862/3,487     §3+181.5 Mining (511,055,355/0)\"}")));
 	}
 
-	// shaft tab list, cut
 	@Test
 	void tabListOnlyWhatIsRead() {
 		List<String> read = List.of("§r               §3§lInfo", "§b§lArea: §7Mineshaft", "§e§lPet:", "§r §7[Lvl 100] §6Mammoth", "§e§lStats:",
@@ -167,7 +162,6 @@ class SlimLogTest {
 				"§r Server: §8mini147DN", "", "§e§lProfile: §aApple", "§r Bank: §6582.4M", "", read.get(2), read.get(3), "§r §b§lMAX LEVEL", "",
 				read.get(4), read.get(5), "", read.get(6), read.get(7), "", read.get(8), read.get(9));
 		assertEquals(read, strings(slim.keep(first)));
-		// another player joined, nothing we read
 		assertNull(slim.keep(lines("tablist", read.toArray(String[]::new))));
 		assertEquals(1, strings(slim.keep(lines("tablist", "§b§lArea: §7Mineshaft", "§8[§d1§8] §6Alex_9"))).size());
 	}
@@ -178,7 +172,6 @@ class SlimLogTest {
 				"§fCold: §b-4❄§b§s", "§fPurse: §6582,400,000");
 		assertEquals(List.of("§e§lSKYBLOCK", "§712/16/26 §8m19§8§y§8§80DM", "§fCold: §b-4❄§b§s"), strings(slim.keep(board.deepCopy())));
 		assertNull(slim.keep(board.deepCopy()), "same lines");
-		// snapshots start over, like the recorders
 		slim.keep(json("{\"t\":5,\"type\":\"world_change\"}"));
 		assertNotNull(slim.keep(board.deepCopy()));
 	}
@@ -212,7 +205,6 @@ class SlimLogTest {
 
 	@Test
 	void neverThese() {
-		// the last one = a line type SlimLog doesnt know yet
 		for (String type : List.of("position", "armor_stand", "armor_stand_gone", "held_item", "screen", "screen_close", "sound", "particle",
 				"bossbar", "something_new")) {
 			assertNull(slim.keep(json("{\"t\":1,\"type\":\"" + type + "\"}")), type);
@@ -222,7 +214,6 @@ class SlimLogTest {
 		}
 	}
 
-	// /sv debug reload: lines already looked at are looked at again
 	@Test
 	void newPatternsCountAtOnce() {
 		TextPatterns patterns = TextPatterns.builtInWith(List.of());

@@ -14,7 +14,6 @@ import static dev.skysurveyor.looks.Pix.mul;
 import static dev.skysurveyor.looks.Pix.q;
 import static dev.skysurveyor.looks.Pix.rgb;
 
-// snowfall + garland, ported from looks-christmas-v2-template.html. t in ms
 public final class XmasPaint {
 	public record Opts(Style style, int accent, double opacity, Snow snow, long t) {
 	}
@@ -25,7 +24,6 @@ public final class XmasPaint {
 	private static final Pal SN = new Pal(rgb(248, 251, 255), rgb(232, 240, 250), rgb(206, 220, 238), rgb(162, 182, 208),
 			rgb(124, 146, 176));
 	private static final double[] WHITE = rgb(255, 255, 255);
-	// mc-ish bulb colours, display choice
 	private static final double[][] BULBS = { rgb(255, 72, 72), rgb(255, 196, 48), rgb(72, 226, 96), rgb(84, 148, 255),
 			rgb(255, 110, 220) };
 	private static final String[] TREE = { "...*...", "...g...", "..gGg..", "..ggg..", ".gGggg.", ".ggggG.", "gGggggg", ".ggGgg.",
@@ -33,31 +31,24 @@ public final class XmasPaint {
 	private static final String[] BOW = { "aa...aa", "aAa.aAa", ".aaKaa.", "..a.a..", ".a...a." };
 	private static final String[] HOLLY = { "gg...gg", "gGg.gGg", ".ggrgg.", "..rRr..", "...r..." };
 	private static final String[] GIFT = { ".y..y.", "..yy..", "ccyycc", "CcyycC", "yyyyyy", "ccyycc", "CcyycC" };
-	// rounded corners, 1 px
 	private static final int[] TAB = { 1 };
-	// links: gap + overlap, display choice
 	private static final int LINK_GAP = 10;
 	private static final int LINK_OVERLAP = 6;
-	// snowman + tree height above the box, display choice
 	private static final int HEADROOM = 16;
 
 	private XmasPaint() {
 	}
 
-	// left, top, right, bottom inside the box past the text padding. village wants 10 at the bottom
 	public static int[] room(Style style, boolean ground) {
 		int bottom = ground ? 10 : 1;
 		return style == Style.GARLAND ? new int[] { 1, 3, 1, bottom } : new int[] { 1, 1, 1, bottom };
 	}
 
-	// outside the box: top, bottom, left, right
 	static int[] margin(Style style) {
 		return style == Style.GARLAND ? new int[] { 26, 4, 3, 3 } : new int[] { 26, 6, 3, 3 };
 	}
 
-	// hero = biggest hud box, links = a box right under another
 	public static void plan(List<El> els) {
-		// a box at the screen top has no room for him or the tree
 		El hero = biggest(els, HEADROOM);
 		if (hero == null) hero = biggest(els, Integer.MIN_VALUE);
 		for (El e : els) {
@@ -104,13 +95,10 @@ public final class XmasPaint {
 		return b;
 	}
 
-	// ---------- styles ----------
-
 	private static void snowfall(Buf b, El e, Opts o) {
 		int w = e.bw;
 		int h = e.bh;
 		slate(b, e, o, rgb(22, 28, 38), rgb(14, 17, 25));
-		// frost in the bottom corners
 		if (!e.ground) {
 			for (int side = 0; side < 2; side++) {
 				for (int i = 0; i < 16; i++) {
@@ -167,7 +155,6 @@ public final class XmasPaint {
 		} else if (e.kind == El.Kind.HUD && !sheltered(e, w - 6)) {
 			stamp(b, HOLLY, w - 10, -2, Map.of('g', rgb(46, 120, 58), 'G', rgb(30, 84, 42), 'r', rgb(220, 40, 40), 'R', rgb(255, 120, 120)));
 		}
-		// garland hangs down the side into the box below
 		if (e.below != null) {
 			int x0 = e.below.x0() + 1;
 			for (int y = h - 1; y < h + e.below.gap() + 1; y++) {
@@ -181,8 +168,6 @@ public final class XmasPaint {
 		flakes(b, e, o, 24);
 		sparkle(b, surf, o.t, e.seed, 2300);
 	}
-
-	// ---------- parts ----------
 
 	private static int inset(int y, int h) {
 		int r = y < TAB.length ? y : y >= h - TAB.length ? h - 1 - y : -1;
@@ -229,7 +214,6 @@ public final class XmasPaint {
 		return e.above != null && x >= e.above.x0() && x < e.above.x1();
 	}
 
-	// drifts on a 19 px screen grid
 	private static int capProf(El e, int x, double d) {
 		int w = e.bw;
 		int n0 = Math.floorDiv(e.x - 40, 19);
@@ -246,7 +230,6 @@ public final class XmasPaint {
 		return (int) Math.max(1, Math.round(h * (0.5 + 0.5 * edge)));
 	}
 
-	// snow on top. leaves surfY for flakes, presents + the snowman
 	private static List<int[]> snowCap(Buf b, El e, double d) {
 		int w = e.bw;
 		List<int[]> surf = new ArrayList<>();
@@ -301,7 +284,6 @@ public final class XmasPaint {
 		}
 	}
 
-	// falls onto the box and lands on the snow
 	private static void flakes(Buf b, El e, Opts o, int top) {
 		if (o.snow == Snow.OFF) return;
 		int w = e.bw;
@@ -331,7 +313,6 @@ public final class XmasPaint {
 		}
 	}
 
-	// under the box, over a stuck box below they freeze down into it
 	private static List<int[]> icicles(Buf b, El e) {
 		int w = e.bw;
 		int h = e.bh;
@@ -350,7 +331,6 @@ public final class XmasPaint {
 		return tips;
 	}
 
-	// little tree w/ lights and a star, stands in the snow
 	private static void tree(Buf b, El e, int x0, long t) {
 		int y0 = e.surf(x0 + 3) - TREE.length + 2;
 		for (int y = 0; y < TREE.length; y++) {
@@ -392,7 +372,6 @@ public final class XmasPaint {
 		}
 	}
 
-	// pine garland in swags on a 26 px screen grid, snow on its top needles
 	private static void garland(Buf b, El e, Opts o) {
 		int w = e.bw;
 		for (int x = -2; x < w + 2; x++) {
@@ -429,7 +408,6 @@ public final class XmasPaint {
 		}
 	}
 
-	// snowy village along the bottom, lit windows on a 17 px screen grid
 	private static void village(Buf b, El e, long t) {
 		int w = e.bw;
 		int base = e.bh - 2;

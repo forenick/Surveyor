@@ -15,12 +15,11 @@ import dev.skysurveyor.settings.MoneySettings;
 
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-// prints only, nicks journal moves w/ every shaft. the apps default: newest 5 mined shafts
-class LearnerNickTest {
+class LearnerPlayerTest {
 	@Test
-	void printNicksNumbers() throws IOException {
-		NickFiles files = NickFiles.load();
-		assumeTrue(files != null, "no journal at " + NickFiles.FOLDER);
+	void printPlayerNumbers() throws IOException {
+		PlayerFiles files = PlayerFiles.load();
+		assumeTrue(files != null, "no journal at " + PlayerFiles.FOLDER);
 		for (StatsRange range : List.of(StatsRange.LAST_5_SESSIONS, StatsRange.SINCE_PATCH, StatsRange.ALL_TIME)) {
 			Learner.Input input = new Learner.Input(range.sessions(files.sessions(), System.currentTimeMillis()),
 					e -> files.value(e, MoneySettings.DEFAULTS), e -> files.outside(e, MoneySettings.DEFAULTS), Map.of(),
@@ -45,7 +44,6 @@ class LearnerNickTest {
 			}, numbers.get(NumberId.EXTRA_ROLL));
 			System.out.printf("  wiki key corpse loot %.0f (%.0f a roll, %.2f rolls), no price: %s%n", wiki.worth(), wiki.perRoll(), wiki.rolls(),
 					wiki.unpriced());
-			// young numbers (your-numbers-design.md 4.5): before = his own count, he's past the old minimums
 			for (NumberId id : List.of(NumberId.SPAWN_GEM, NumberId.EXTRA_CORPSE, NumberId.LAPIS_SHARE, NumberId.BACK_MINED)) {
 				YourNumbers.Num num = numbers.num(id);
 				YourNumbers.Mixed mix = num.mixed();

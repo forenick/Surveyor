@@ -9,17 +9,14 @@ import java.util.List;
 
 import dev.skysurveyor.util.DataFolder;
 
-// did the game crash last time? reads the newest crash report written since the last start (reports-design 9)
-// a stamp file w/ the start time, not a marker deleted on stop: a crash may still run the stop hooks
+// crash may still run stop hooks
 public final class CrashPickup {
 	public static final String STAMP = "last-start.txt";
-	// display choice, the zip has the whole file
 	static final int STACK_LINES = 15;
 
 	private CrashPickup() {
 	}
 
-	// ours = dev.skysurveyor or one of our mixins is in its stack
 	public record Crash(Path file, boolean ours, String description, List<String> stack) {
 		public String name() {
 			return file.getFileName().toString();
@@ -38,7 +35,6 @@ public final class CrashPickup {
 		}
 	}
 
-	// io thread at start. null = no crash or 1st start w/ this. writes the stamp for next time
 	public static Crash check(Path data, Path gameDir, long now) throws IOException {
 		Path stamp = data.resolve(STAMP);
 		Long last = read(stamp);
@@ -59,7 +55,6 @@ public final class CrashPickup {
 			if (line.contains("dev.skysurveyor") || line.contains("$skysurveyor$")) ours = true;
 			if (description == null && line.startsWith("Description: ")) {
 				description = line.substring("Description: ".length());
-				// exception + its frames after one blank line
 				int at = i + 1;
 				while (at < lines.length && lines[at].isBlank()) at++;
 				for (; at < lines.length && !lines[at].isBlank() && stack.size() < STACK_LINES; at++) stack.add(lines[at].strip());
@@ -68,7 +63,6 @@ public final class CrashPickup {
 		return new Crash(file, ours, description, List.copyOf(stack));
 	}
 
-	// newest crash-*.txt written after the last start
 	static Path newest(Path folder, long since, long now) throws IOException {
 		return DataFolder.newest(folder, (f, at) -> f.getFileName().toString().startsWith("crash-") && f.getFileName().toString().endsWith(".txt")
 				&& at > since && at <= now);

@@ -10,7 +10,6 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonPrimitive;
 
-// immutable, swapped whole on refresh
 public final class PriceBook {
 	public static final PriceBook EMPTY = new PriceBook(Map.of(), 0, Map.of(), 0, Map.of());
 
@@ -36,7 +35,6 @@ public final class PriceBook {
 		return new ItemPrice(bz == null ? null : bz.buyOrder(), bz == null ? null : bz.sellOffer(), bin, npcSell);
 	}
 
-	// npc alone doesnt count, only a fallback
 	public boolean isEmpty() {
 		return bazaar.isEmpty() && bins.isEmpty();
 	}
@@ -61,12 +59,11 @@ public final class PriceBook {
 		return new PriceBook(bazaar, bazaarAt, Map.copyOf(prices), at, npc);
 	}
 
-	// cached w/ item names, not in prices.json
 	public PriceBook withNpc(Map<String, Double> prices) {
 		return new PriceBook(bazaar, bazaarAt, bins, binsAt, Map.copyOf(prices));
 	}
 
-	// v2/skyblock/bazaar. sell_summary = buy orders, buy_summary = sell offers (hypixels naming)
+	// hypixel swaps buy and sell names
 	public static Map<String, ItemPrice> parseBazaar(JsonObject json) {
 		if (!json.has("success") || !json.get("success").getAsBoolean()) throw new JsonParseException("bazaar: no success");
 		Map<String, ItemPrice> prices = new HashMap<>();
@@ -85,7 +82,6 @@ public final class PriceBook {
 		return price > 0 ? price : null;
 	}
 
-	// {"ID": price}, elite + hysky
 	public static Map<String, Double> parseBins(JsonObject json) {
 		Map<String, Double> prices = new HashMap<>();
 		for (Map.Entry<String, JsonElement> entry : json.entrySet()) {
@@ -96,7 +92,6 @@ public final class PriceBook {
 		return prices;
 	}
 
-	// prices.json cache
 	public JsonObject toJson() {
 		JsonObject json = new JsonObject();
 		json.addProperty("bazaarAt", bazaarAt);

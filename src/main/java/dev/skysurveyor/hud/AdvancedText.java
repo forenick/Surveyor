@@ -18,19 +18,16 @@ final class AdvancedText {
 		return typed.replace("\r", "").replace('\n', ' ');
 	}
 
-	// trailing empty ones dropped
 	static List<String> ruleLines(String typed) {
 		List<String> lines = new ArrayList<>(List.of(typed.split("\n", -1)));
 		while (!lines.isEmpty() && lines.getLast().isBlank()) lines.removeLast();
 		return lines;
 	}
 
-	// rules + new line up to the compare
 	static String ruleLead(String rules, String tag) {
 		return (rules.isEmpty() || rules.endsWith("\n") ? rules : rules + "\n") + "{" + tag + "} > ";
 	}
 
-	// 1st problem only
 	static String hint(List<String> problems, boolean noRoom) {
 		if (noRoom) return "§cNo room for that, the text is " + TEXT_LIMIT + " and the rules " + RULES_LIMIT + " characters max.";
 		if (problems.isEmpty()) return TEXT_HINT;
@@ -38,7 +35,6 @@ final class AdvancedText {
 		return "§c" + problem + (problem.endsWith("?") ? " " : ". ") + "It shows as typed.";
 	}
 
-	// for the 1st number in the text
 	static String example(String text, HudExpr.Values values) {
 		List<String> tags = HudBoxText.numberTags(text);
 		return tags.isEmpty() ? "{coins} > 2M &a" : "{" + tags.getFirst() + "} > " + typedNumber(tags.getFirst(), values) + " &c";

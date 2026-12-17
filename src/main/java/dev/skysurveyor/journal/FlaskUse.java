@@ -2,7 +2,6 @@ package dev.skysurveyor.journal;
 
 import java.util.List;
 
-// shafts = w/ flask running, known = shafts that track it (0.27.0-alpha.3+)
 public record FlaskUse(int shafts, int known, long millis) {
 	public static FlaskUse of(List<JournalEntry> entries) {
 		int shafts = 0;

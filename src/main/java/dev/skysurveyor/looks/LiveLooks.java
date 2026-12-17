@@ -23,13 +23,9 @@ import dev.skysurveyor.hud.HudLook;
 import dev.skysurveyor.hud.HudPlace;
 import dev.skysurveyor.settings.LooksSettings;
 
-// christmas look on hud boxes + the sidebar. client thread
 public final class LiveLooks implements HudLook {
-	// gametest forces a december day
 	public static volatile Supplier<LocalDate> today = LocalDate::now;
-	// 20 fps, display choice (mockup)
 	private static final int FRAME = 50;
-	// unused textures go after this
 	private static final long KEEP = 5000;
 
 	private final Supplier<LooksSettings> settings;
@@ -37,11 +33,9 @@ public final class LiveLooks implements HudLook {
 	private final Map<String, Tex> textures = new HashMap<>();
 	private final Snowman hudSnowman = new Snowman();
 	private final Snowman previewSnowman = new Snowman();
-	// the editor's per box calls reuse the frame
 	private final Frame hudFrame = new Frame();
 	private final Frame previewFrame = new Frame();
 	private int next;
-	// header fill held back until the lines fill
 	private int[] header;
 	private long dayCheckedAt = Long.MIN_VALUE;
 	private LocalDate day = LocalDate.now();
@@ -68,7 +62,6 @@ public final class LiveLooks implements HudLook {
 
 	private boolean on(LooksSettings s) {
 		long now = Util.getMillis();
-		// a date check a second is plenty
 		if (now - dayCheckedAt > 1000 || now < dayCheckedAt) {
 			dayCheckedAt = now;
 			day = today.get();
@@ -91,7 +84,6 @@ public final class LiveLooks implements HudLook {
 		return XmasPaint.room(s.style(), ground(box));
 	}
 
-	// village only where nothing hangs under it, from stickTo so the room never moves boxes
 	private boolean ground(Box box) {
 		for (Box other : boxes.get()) {
 			if (other != box && other.stickSide == HudPlace.Side.BELOW && box.id != null && box.id.equals(other.stickTo)) return false;
@@ -114,7 +106,6 @@ public final class LiveLooks implements HudLook {
 		hudFrame.paint(graphics, s, els, scales, only == null ? -1 : onlyAt, moving ? hudSnowman : null);
 	}
 
-	// help pane: two boxes, the second stuck under the first. rects x, y, w, h. look on whatever the date
 	public void preview(GuiGraphicsExtractor graphics, LooksSettings s, int[][] rects) {
 		List<El> els = new ArrayList<>();
 		for (int i = 0; i < rects.length; i++) {
@@ -124,13 +115,11 @@ public final class LiveLooks implements HudLook {
 		previewFrame.paint(graphics, s, els, null, -1, previewSnowman);
 	}
 
-	// one painted set of boxes, kept for the 50 ms frame
 	private final class Frame {
 		private String key;
 		private List<El> els = List.of();
 		private final List<Buf> bufs = new ArrayList<>();
 
-		// only = index to draw alone, -1 = all. man null = no snowman
 		void paint(GuiGraphicsExtractor graphics, LooksSettings s, List<El> fresh, float[] scales, int only, Snowman man) {
 			long t = Util.getMillis() / FRAME * FRAME;
 			XmasPaint.Opts opts = opts(s, t);
@@ -166,7 +155,6 @@ public final class LiveLooks implements HudLook {
 		return new XmasPaint.Opts(s.style(), s.accent().rgb, s.opacity() / 100.0, s.snow(), t);
 	}
 
-	// sidebar header fill. true = held back, drawn w/ the lines
 	public boolean boardHeader(int x0, int y0, int x1, int y1, int color) {
 		LooksSettings s = settings.get();
 		header = null;
@@ -175,7 +163,6 @@ public final class LiveLooks implements HudLook {
 		return true;
 	}
 
-	// sidebar lines fill. false = draw vanilla, call headerFallback too
 	public boolean boardLines(GuiGraphicsExtractor graphics, int x0, int y0, int x1, int y1) {
 		int[] head = header;
 		if (head == null) return false;
@@ -195,7 +182,6 @@ public final class LiveLooks implements HudLook {
 		return true;
 	}
 
-	// lines fill went vanilla after the header was held back
 	public void headerFallback(GuiGraphicsExtractor graphics) {
 		int[] head = header;
 		header = null;

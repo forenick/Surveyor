@@ -14,7 +14,6 @@ import dev.skysurveyor.settings.DevSettings;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.Settings;
 
-// deletes old auto recordings on start. local files only
 public final class AutoRecorder {
 	private static final int CHECK_TICKS = 20;
 
@@ -41,7 +40,6 @@ public final class AutoRecorder {
 	}
 
 	private void check(Minecraft client) {
-		// no retry every second
 		Long failed = recorder.takeFailedAuto();
 		if (failed != null) rule.stoppedByHand(failed);
 		DevSettings dev = settings.get().dev();
@@ -70,15 +68,13 @@ public final class AutoRecorder {
 		if (file != null) chat(client, "§7[Surveyor] " + recorder.logName() + " saved: " + file.getFileName());
 	}
 
-	// no new auto recording till the next session
 	public void stoppedByHand() {
 		Journal.Session session = activeSession.apply(System.currentTimeMillis());
 		rule.stoppedByHand(session == null ? null : session.id());
 	}
 
-	// io thread, after config.json loaded (else Forever reads as the default)
+	// only after config loads
 	public void deleteOld(Path folder) {
-		// unread or broken config.json = 7 days by default, could wipe logs kept forever
 		if (!settings.readCleanly()) {
 			ShaftRecorder.LOGGER.warn("config.json not read cleanly, old auto recordings kept");
 			return;
@@ -89,7 +85,6 @@ public final class AutoRecorder {
 				Files.deleteIfExists(file);
 				ShaftRecorder.LOGGER.info("Deleted old auto recording {}", file.getFileName());
 			}
-			// forever = no cap either
 			for (Path file : RecordingFiles.overCap(folder, days < 0 ? -1 : DevSettings.MAX_AUTO_BYTES)) {
 				Files.deleteIfExists(file);
 				ShaftRecorder.LOGGER.info("Deleted auto recording {}, over {} MB", file.getFileName(), DevSettings.MAX_AUTO_BYTES / (1024 * 1024));

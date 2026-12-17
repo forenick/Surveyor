@@ -11,9 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.util.Guard;
 
-// hard rule exception (nick 2026-12-13): swallows a click on Enter Mineshaft in Glacite Mineshaft while the
-// shaft cooldown runs, setting Block early entry, off by default. every other slot + menu untouched.
-// require 0, any error = no cancel. sends nothing, only keeps vanilla from sending that one click
+// only cancels this one click
 @Mixin(AbstractContainerScreen.class)
 public abstract class EntryClickMixin {
 	@Inject(method = "slotClicked", require = 0, cancellable = true, at = @At("HEAD"))

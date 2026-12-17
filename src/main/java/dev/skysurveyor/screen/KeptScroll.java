@@ -10,22 +10,17 @@ import io.wispforest.owo.ui.core.Sizing;
 // owo has no offset getter
 final class KeptScroll extends ScrollContainer<FlowLayout> {
 	static final int BAR = 2;
-	// so text doesnt run under the bar
 	static final int GUTTER = BAR + 1;
-	// null = match by position
 	private String tag;
-	// -1 = none, size unknown till 1st draw
 	private int revealTop = -1;
 	private int revealBottom;
 	private int revealContext;
-	// -1 = none
 	private int pinTop = -1;
 	private boolean laidOut;
 
 	KeptScroll(Sizing horizontalSizing, Sizing verticalSizing, FlowLayout child) {
 		super(ScrollDirection.VERTICAL, horizontalSizing, verticalSizing, child);
 		scrollbarThiccness(BAR);
-		// owos fades out, cut row looked like the end
 		scrollbar((graphics, x, y, w, h, trackX, trackY, trackW, trackH, lastInteract, direction, active) -> {
 			if (active) graphics.fill(x, y, x + w, y + h, 0x80FFFFFF);
 		});
@@ -53,7 +48,6 @@ final class KeptScroll extends ScrollContainer<FlowLayout> {
 		this.tag = tag;
 	}
 
-	// childs pixels, no move if in view
 	void reveal(int top, int bottom, int context) {
 		revealTop = top;
 		revealBottom = bottom;
@@ -61,7 +55,6 @@ final class KeptScroll extends ScrollContainer<FlowLayout> {
 		if (laidOut) applyReveal();
 	}
 
-	// childs pixels to the top, now or once laid out
 	void scrollToChild(int top) {
 		pinTop = top;
 		if (laidOut) applyPin();
@@ -75,14 +68,12 @@ final class KeptScroll extends ScrollContainer<FlowLayout> {
 		if (pinTop >= 0) applyPin();
 	}
 
-	// screen y into the shown part
 	double clampY(double mouseY) {
 		int top = y + padding.get().top();
 		int bottom = y + height - padding.get().bottom();
 		return bottom <= top ? mouseY : Math.clamp(mouseY, top, bottom - 1);
 	}
 
-	// mouse past an edge while picking, faster further out (display choice)
 	boolean nudge(double mouseY) {
 		int top = y + padding.get().top();
 		int bottom = y + height - padding.get().bottom();

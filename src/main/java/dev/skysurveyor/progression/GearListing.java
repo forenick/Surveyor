@@ -9,7 +9,6 @@ import dev.skysurveyor.progression.Owned.Place;
 import dev.skysurveyor.progression.Owned.State;
 import dev.skysurveyor.util.Format;
 
-// /sv debug gear: what was found per place and what was never seen. dev tool, chat lines
 public final class GearListing {
 	private static final List<String> MENU_SLOTS = List.of("necklace", "cloak", "belt", "gloves", "helmet", "chestplate", "leggings", "boots", "pet");
 
@@ -21,11 +20,9 @@ public final class GearListing {
 		out.add("§6[Surveyor] Owned gear");
 		for (Place p : Place.values()) out.add(place(gear, p, now));
 		out.add(menu(gear, now));
-		// 12-14, drills in ur inventory or storage
 		gear.drills(now).values().forEach(d -> out.add("§eDrill§7 in inventory or storage " + Format.ago(now - d.at()) + ": " + d.item().name()));
 		gear.loose(Gear.DEPLOYABLE, now).values()
 				.forEach(d -> out.add("§eDeployable§7 in inventory or storage " + Format.ago(now - d.at()) + ": " + d.item().name()));
-		// slice 8, the loadout on per place + each ones set
 		gear.loadouts().forEach((name, l) -> {
 			if (!Gear.fresh(l.at(), now)) return;
 			List<String> parts = new ArrayList<>();

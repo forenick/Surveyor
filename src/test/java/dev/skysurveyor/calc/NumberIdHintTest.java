@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-// the hover on a box it couldnt read shows these, so they must parse
 class NumberIdHintTest {
 	@Test
 	void hintExamplesParse() {

@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-// real line shapes from nicks logs, uuids made up
 class UuidMaskTest {
 	private static final String PROFILE = "11111111-2222-4333-8444-555555555555";
 	private static final String DRILL = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";

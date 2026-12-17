@@ -7,38 +7,29 @@ import java.util.Map;
 
 import dev.skysurveyor.util.Resources;
 
-// calculator.txt
 public final class GameData {
 	public record Gem(String code, String name, int strength, int breakingPower) {
 	}
 
-	// group: layouts on 1 map share an efficiency. crystals per breaking power (CRYS_9), rest = id
-	// route = own blocks till the route is done, simulated (calculator.txt). 0 = none
-	// card null = no simulated route to get a default from
 	public record Layout(String id, String gem, String variant, String group, double route, Card card) {
 	}
 
-	// lost ticks per own block on the route: close steps, close in boost, moves (research/20 step 3)
 	public record Card(double close, double closeBoost, double moves) {
 	}
 
-	// same as ShaftNames.CRYSTAL
+	// must match ShaftNames
 	static final String CRYSTAL = "C";
-	// config.json keys hold it (efficiency_CRYS_9), never rename
+	// config keys use this, never rename
 	static final String CRYSTAL_GROUP = "CRYS_";
 
 	private static GameData defaults;
 
 	private final List<Gem> gems;
-	// gem codes
 	private final java.util.Set<String> notInTunnels;
 	private final Map<String, Double> values;
-	// vanilla block id -> gem code
 	private final Map<String, String> blocks;
-	// file order
 	private final List<Layout> layouts;
 	private final Map<String, Layout> layoutsById = new HashMap<>();
-	// strongest first
 	private final List<Integer> strengths;
 
 	private GameData(List<Gem> gems, java.util.Set<String> notInTunnels, Map<String, Double> values, Map<String, String> blocks, List<Layout> layouts) {
@@ -85,7 +76,6 @@ public final class GameData {
 				int split = id.indexOf('_');
 				String code = id.substring(0, split);
 				String variant = id.substring(split + 1);
-				// gem lines come 1st in the file
 				Gem gem = gems.stream().filter(g -> g.code().equals(code)).findFirst().orElse(null);
 				boolean crystal = variant.equals(CRYSTAL) && gem != null;
 				String[] parts = value.split(",");
@@ -104,12 +94,10 @@ public final class GameData {
 		return gems;
 	}
 
-	// gems u can mine to spawn a shaft
 	public List<Gem> spawnGems() {
 		return gems.stream().filter(g -> !notInTunnels.contains(g.code())).toList();
 	}
 
-	// null = not a gem shaft
 	public Gem gem(String code) {
 		for (Gem gem : gems) {
 			if (gem.code().equals(code)) return gem;
@@ -117,7 +105,6 @@ public final class GameData {
 		return null;
 	}
 
-	// block or pane, null = not a gem
 	public Gem gemOfBlock(String block) {
 		if (block == null) return null;
 		String code = blocks.get(block.endsWith("_pane") ? block.substring(0, block.length() - "_pane".length()) : block);
@@ -135,7 +122,6 @@ public final class GameData {
 		return layouts;
 	}
 
-	// null = not a gem layout or a new one
 	public Layout layout(String id) {
 		return id == null ? null : layoutsById.get(id);
 	}
@@ -154,12 +140,10 @@ public final class GameData {
 		return value("start." + key);
 	}
 
-	// share pts a looted corpse adds
 	public double sharePerCorpse() {
 		return value("per_corpse");
 	}
 
-	// a shafts own, perfection null = lvl 100 golem (older shafts)
 	public double sharePerCorpse(Double perfection) {
 		return perfection == null ? sharePerCorpse() : perfection * sharePerCorpse();
 	}

@@ -2,9 +2,6 @@ package dev.skysurveyor.settings;
 
 import dev.skysurveyor.sound.AlertSound;
 
-// "sounds" in config.json since 0.29.0-alpha.3, names never rename. pick = none, a built-in id or file:<name>.ogg,
-// an unknown one stays in the file and plays the default. volume 0 to 100. swapDrill since 0.30.0-alpha.4, goal progression slice 4,
-// cooldown + levelUp since 0.32
 public record SoundSettings(String ready, Integer readyVolume, String hold, Integer holdVolume, String pity, Integer pityVolume,
 		String effect, Integer effectVolume, String deployable, Integer deployableVolume, String swapDrill, Integer swapDrillVolume, String goal,
 		Integer goalVolume, String cooldown, Integer cooldownVolume, String levelUp, Integer levelUpVolume) {
@@ -20,7 +17,6 @@ public record SoundSettings(String ready, Integer readyVolume, String hold, Inte
 				null, null, null, null, null);
 	}
 
-	// missing = default
 	public SoundSettings repaired() {
 		SoundSettings d = DEFAULTS;
 		return new SoundSettings(ready == null ? d.ready : ready, readyVolume == null ? d.readyVolume : readyVolume, hold == null ? d.hold : hold,
@@ -47,7 +43,6 @@ public record SoundSettings(String ready, Integer readyVolume, String hold, Inte
 		};
 	}
 
-	// hand edits out of range clamp
 	public int volume(AlertSound sound) {
 		int volume = switch (sound) {
 			case READY -> readyVolume;

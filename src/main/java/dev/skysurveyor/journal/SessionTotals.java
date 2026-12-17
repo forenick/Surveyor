@@ -6,8 +6,6 @@ import java.util.List;
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 
-// sessions added up: an overview day, the picked ones, all time
-// millis = wall clock, rateMillis = w/o breaks, spawn = avg over all their shafts
 public record SessionTotals(long millis, long rateMillis, int shafts, int mined, long powder, int lapis, Long spawn) {
 	public static SessionTotals of(List<SessionSummary> sessions) {
 		long millis = 0;

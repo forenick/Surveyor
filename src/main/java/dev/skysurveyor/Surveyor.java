@@ -123,28 +123,25 @@ import dev.skysurveyor.util.TextUtil;
 
 public class Surveyor implements ClientModInitializer {
 	public static final String MOD_ID = "skysurveyor";
-	// not /st = hypixel /storage. /shaftjournal + /sj from before the rename
+	// /st is hypixel's storage
 	private static final List<String> COMMAND_NAMES = List.of("surveyor", "shaftjournal", "sj", "sv");
 	private static final Logger LOGGER = LoggerFactory.getLogger("Surveyor");
 
 	public static final ShaftRecorder RECORDER = new ShaftRecorder();
 	public static final LiveTracker TRACKER = new LiveTracker();
-	// {event}, client thread
 	public static final ShaftEventWatch SHAFT_EVENTS = new ShaftEventWatch(TextPatterns.defaults());
 	public static final LiveSettings SETTINGS = new LiveSettings();
 	public static final LiveMoney MONEY = new LiveMoney(SETTINGS);
-	// hooks only, readers ask JOURNAL
 	private static final LiveJournal LIVE_JOURNAL = new LiveJournal(TRACKER::inMiningArea, () -> TRACKER.currentShaft() != null, MONEY, SETTINGS);
 	public static final JournalRun JOURNAL = LIVE_JOURNAL.run();
 
-	// screen only, saves archived.json
 	public static void archive(Archived now) {
 		LIVE_JOURNAL.archive(now);
 	}
 	public static final LiveEffects EFFECTS = new LiveEffects();
 	public static final LiveSounds SOUNDS = new LiveSounds(() -> SETTINGS.get().sounds(),
 			(file, why) -> Surveyor.EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.ERROR, "Alert sound " + file + " didn't play: " + why));
-	// before ABILITY, static order
+	// static init order matters
 	private static final AlertTitle ALERT_TITLE = new AlertTitle(() -> SETTINGS.get().titles());
 	public static final LiveAbility ABILITY = new LiveAbility(TRACKER, () -> SETTINGS.get().mining().isReadyAlert(),
 			() -> Surveyor.GUIDE.freezeIn(TRACKER.currentShaft(), System.currentTimeMillis()), () -> SETTINGS.get().mining().isHoldBoostAlert(), ALERT_TITLE,
@@ -154,14 +151,12 @@ public class Surveyor implements ClientModInitializer {
 	public static final LiveBadges BADGES = new LiveBadges(() -> SETTINGS.get().badges().placement());
 	public static final LiveLooks LOOKS = new LiveLooks(() -> SETTINGS.get().looks(), () -> HUD.layout().boxes);
 	public static final LiveGuide GUIDE = new LiveGuide(task -> Minecraft.getInstance().execute(task));
-	// pity + ran out titles, one at a time
 	public static final LivePityStall PITY_STALL = new LivePityStall(TRACKER, () -> SETTINGS.get().mining().isPityAlert(), ALERT_TITLE);
 	public static final LiveRanOut RAN_OUT = new LiveRanOut(EFFECTS, Surveyor::inMines, () -> SETTINGS.get().mining().isEffectAlert(),
 			ALERT_TITLE);
 	public static final LiveSkills SKILLS = new LiveSkills(SETTINGS, ALERT_TITLE);
 	public static final LiveSwapDrill SWAP_DRILL = new LiveSwapDrill(() -> SETTINGS.get().mining().isSwapDrillAlert(),
 			() -> SETTINGS.get().mining().swapDrillCold(), ALERT_TITLE);
-	// name stands the client has, nothing drawn in the world
 	public static final LiveDeployables DEPLOYABLES = new LiveDeployables(TRACKER, () -> SETTINGS.get().mining().isDeployableAlert(),
 			ALERT_TITLE);
 	private static final EntryTitleOverlay ENTRY_TITLE = new EntryTitleOverlay(() -> SETTINGS.get().entryTitle());
@@ -169,7 +164,6 @@ public class Surveyor implements ClientModInitializer {
 			() -> SETTINGS.get().waypoints());
 	public static final LiveEntryCooldown ENTRY_COOLDOWN = new LiveEntryCooldown(() -> SETTINGS.get().mining(), () -> Surveyor.PORTAL.ownLeft() != null,
 			ALERT_TITLE, RECORDER);
-	// portal stands the client has, drawn depth tested
 	public static final LivePortal PORTAL = new LivePortal(() -> SETTINGS.get().portal(), ENTRY_COOLDOWN::left);
 	public static final LiveCorpses CORPSES = new LiveCorpses(TRACKER::currentShaft, () -> SETTINGS.get().waypoints());
 	public static final EventLog EVENT_LOG = new EventLog();
@@ -180,13 +174,11 @@ public class Surveyor implements ClientModInitializer {
 	public static final LiveGoalAlert GOAL_ALERT = new LiveGoalAlert(HUD::goal, LiveHud::modScreenOpen, () -> SETTINGS.get().mining().isGoalAlert(),
 			ALERT_TITLE);
 	public static final ErrorNotice ERROR_NOTICE = new ErrorNotice();
-	// set on the io thread at start, null = no crash last time
 	public static volatile CrashPickup.Crash lastCrash;
 	private static final ChatWatch CHAT_WATCH = ChatWatch.defaults(TextPatterns.defaults());
 	private static final DebugOverlay DEBUG_OVERLAY = new DebugOverlay(EVENT_LOG);
 	private static final AutoRecorder AUTO_RECORD = new AutoRecorder(RECORDER, SETTINGS, JOURNAL::activeSession,
 			Surveyor::inMines);
-	// reads the clients world only
 	private static final BlockWatch BLOCKS = new BlockWatch((pos, block, ticks, clean, gone) -> {
 		Guard.run("recorder block break", () -> RECORDER.onBlockBreak(pos, block, ticks, clean, JOURNAL.boosting(), gone));
 		Guard.run("tracker block break", () -> TRACKER.onBlockBreak(block, gone));
@@ -195,21 +187,16 @@ public class Surveyor implements ClientModInitializer {
 		Guard.run("pity stall break", () -> PITY_STALL.onBreak(block));
 	});
 
-	// unbound, opens our own screen only. old key name, options.txt saves by name
+	// options.txt saves this name
 	private static final KeyMapping JOURNAL_KEY = new KeyMapping("key.shaftjournal.journal", InputConstants.Type.KEYSYM,
 			InputConstants.UNKNOWN.getValue(), KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main")));
 
-	// unbound, only opens our own screen. null = not in controls (MarkKey)
 	private static KeyMapping markKey;
-	// unbound, our own screen only
 	private static final KeyMapping CALC_KEY = new KeyMapping("key.skysurveyor.calculator", InputConstants.Type.KEYSYM,
 			InputConstants.UNKNOWN.getValue(), JOURNAL_KEY.getCategory());
 
-	// next tick, after chat closes. null = none
 	private Supplier<Screen> openNext;
-	// shown once a world is loaded
 	private volatile String pendingChat;
-	// event log, client thread
 	private static Screen lastLogged;
 	private static Long loggedSession;
 	private static int tradeTicks;
@@ -217,7 +204,6 @@ public class Surveyor implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		moveOldDataFolder();
-		// every hook guarded, a throw crashes or disconnects
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("recorder tick", () -> RECORDER.onTick(client)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("tracker tick", () -> TRACKER.onTick(client)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("block watch tick", () -> {
@@ -230,8 +216,7 @@ public class Surveyor implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("open journal", () -> openJournalIfAsked(client)));
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Guard.run("settings + prices start", () -> {
 			Path folder = DataFolder.in(client.gameDirectory.toPath());
-			// moneys io thread, config + price refreshes stay in order
-			// events.jsonl read before the 1st line is added to it, same io thread
+			// same io thread keeps order
 			EventFile events = new EventFile(folder);
 			long started = System.currentTimeMillis();
 			MONEY.run(() -> EVENT_LOG.load(events.load(EventLog.SIZE), started));
@@ -241,7 +226,6 @@ public class Surveyor implements ClientModInitializer {
 			SETTINGS.start(folder, MONEY::run);
 			MONEY.start(folder, Objects.requireNonNullElse(modVersion(), "dev"), () -> ProgressionList.iconIds(Upgrades.current()));
 			SKILLS.start(folder, MONEY::run);
-			// queued behind the config load
 			MONEY.run(() -> AUTO_RECORD.deleteOld(DataFolder.logs(folder)));
 			MONEY.run(() -> pendingChat = PatternOverrides.load(folder));
 			MONEY.run(() -> Guard.run("crash pickup", () -> {
@@ -253,16 +237,14 @@ public class Surveyor implements ClientModInitializer {
 			}));
 			EFFECTS.start(folder, MONEY::run);
 			PROGRESSION.start(folder, MONEY::run);
-			// after the start: a newer file rebuilds what start made from the jars
+			// must run after start
 			UpgradeFeed.start(folder, Objects.requireNonNullElse(modVersion(), "dev"),
 					() -> client.execute(() -> Guard.run("upgrade data", PROGRESSION::upgradesChanged)));
 		}));
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Guard.run("badges start",
 				() -> BADGES.start(DataFolder.in(client.gameDirectory.toPath()), Objects.requireNonNullElse(modVersion(), "dev"))));
-		// chat + menu badges only where drawn, ChatComponentMixin + AbstractContainerScreenMixin
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Guard.run("journal start", () -> LIVE_JOURNAL.start(client)));
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Guard.run("hud start", () -> HUD.start(client)));
-		// before the hud, so it shows this ticks timers
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("effects tick", () -> EFFECTS.onTick(client)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("progression tick", () -> PROGRESSION.onTick(client)));
 		TRACKER.addPollListener(poll -> Guard.run("progression tab", () -> PROGRESSION.onPoll(poll)));
@@ -279,7 +261,6 @@ public class Surveyor implements ClientModInitializer {
 			if (before.equals(after)) return;
 			long now = System.currentTimeMillis();
 			for (String change : DebugInfo.changes(LiveSettings.toJson(before), LiveSettings.toJson(after))) {
-				// xp total, not a setting
 				if (change.startsWith("skills.")) continue;
 				EVENT_LOG.add(now, EventLog.Kind.SETTING, change);
 			}
@@ -287,20 +268,17 @@ public class Surveyor implements ClientModInitializer {
 		RECORDER.onMark((at, note) -> EVENT_LOG.add(at, EventLog.Kind.MARK, note));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("session log", Surveyor::logSession));
 		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> Guard.run("screen log", () -> {
-			// resize inits again, same screen
 			if (!(screen instanceof ModScreen) || screen == lastLogged) return;
 			lastLogged = screen;
 			EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.SCREEN, "opened " + screen.getTitle().getString());
 		}));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("first run hint",
 				() -> LIVE_JOURNAL.onTick(inMines())));
-		// after effects, flask reads them
+		// after effects tick, order matters
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("journal tick", () -> LIVE_JOURNAL.tick(atSpawn(client), flaskRunning())));
-		// after the journal, a new session waits for no tick
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("consumables tick",
 				() -> MONEY.tickConsumables(runningSession(System.currentTimeMillis()), c -> EFFECTS.left(c) != null)));
 		EFFECTS.onUsed(use -> Guard.run("consumable used", () -> MONEY.used(use.consumable(), use.at(), use.splash(), runningSession(use.at()))));
-		// vanguard sales, reads chat + the trade menu only
 		LIVE_JOURNAL.addEntryListener(entry -> Guard.run("vanguard shaft", () -> MONEY.onShaftLeft(entry)));
 		TRACKER.addChatListener(legacy -> Guard.run("vanguard trade chat", () -> MONEY.onTradeChat(legacy, System.currentTimeMillis())));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("vanguard trade menu", () -> tradeMenu(client)));
@@ -337,24 +315,22 @@ public class Surveyor implements ClientModInitializer {
 				(graphics, delta) -> Guard.run("alert title render", () -> ALERT_TITLE.render(graphics)));
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath(MOD_ID, "debug"),
 				(graphics, delta) -> Guard.run("debug overlay render", () -> DEBUG_OVERLAY.render(graphics, delta)));
-		// one failing doesnt skip journal close
 		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
-			// before journal.close, else the shaft ur in is lost
+			// before journal close, order matters
 			Guard.run("quit", TRACKER::onQuit);
-			// after onQuit so the last shaft is recorded. waits, recorder thread dies w/ the game
 			Guard.run("recorder stop", () -> RECORDER.stop(true));
 			Guard.run("journal close", LIVE_JOURNAL::close);
 			Guard.run("hud close", HUD::close);
 			Guard.run("guide close", GUIDE::close);
 			Guard.run("progression rows close", PROGRESSION_ROWS::close);
-			// queues its save, before the io thread closes
+			// before io thread closes
 			Guard.run("effects close", EFFECTS::close);
 			Guard.run("progression close", PROGRESSION::close);
 			Guard.run("money close", MONEY::close);
 		});
 		LIVE_JOURNAL.onToast(HUD::showToast);
 		LIVE_JOURNAL.addEntryListener(RECORDER::onLiveEntry);
-		// 1st, so live lines come before the journals
+		// must stay first listener
 		TRACKER.addListener(RECORDER::onLiveEvent);
 		TRACKER.addListener(LIVE_JOURNAL::onEvent);
 		TRACKER.addListener(event -> Guard.run("shaft event", () -> SHAFT_EVENTS.onEvent(event)));
@@ -387,10 +363,10 @@ public class Surveyor implements ClientModInitializer {
 			String text = ERROR_NOTICE.take();
 			if (text != null) client.gui.hud.getChat().addClientSystemMessage(Component.literal(text));
 		}));
-		// class only, the message can hold the game text it choked on, and this goes to disk now
+		// class only, message holds game text
 		Guard.addListener(failure -> EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.ERROR,
 				failure.what() + ": " + DebugInfo.errorClass(failure.error()) + " at " + failure.frame()));
-		// any thread, recorder client thread only. no guard, would loop
+		// no guard, would loop
 		Guard.addListener(failure -> Minecraft.getInstance().execute(() -> {
 			try {
 				RECORDER.onError(failure);
@@ -406,13 +382,12 @@ public class Surveyor implements ClientModInitializer {
 		TRACKER.onWorldChange(BLOCKS::reset);
 		TRACKER.addPollListener(poll -> HUD.onTabList(poll.tab()));
 		TRACKER.addPollListener(EFFECTS::onPoll);
-		// after the timers read the tab
+		// after effects poll, order matters
 		TRACKER.addPollListener(poll -> Guard.run("journal effects", () -> LIVE_JOURNAL.onEffects(EFFECTS.running())));
 		TRACKER.addPollListener(poll -> Guard.run("pity stall tab", () -> PITY_STALL.onPoll(poll)));
 		TRACKER.addListener(event -> Guard.run("pity stall event", () -> PITY_STALL.onEvent(event)));
 		TRACKER.onWorldChange(PITY_STALL::onWorldChange);
 		TRACKER.addListener(event -> Guard.run("swap drill event", () -> SWAP_DRILL.onEvent(event)));
-		// mining xp, action bar only
 		TRACKER.addActionBarListener(legacy -> Guard.run("mining xp", () -> {
 			long now = System.currentTimeMillis();
 			Shaft shaft = TRACKER.currentShaft();
@@ -422,13 +397,11 @@ public class Surveyor implements ClientModInitializer {
 		TRACKER.onWorldChange(() -> Guard.run("mining xp world", SKILLS::onWorldChange));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("mining xp tick", SKILLS::onTick));
 		TRACKER.onWorldChange(() -> Guard.run("swap drill world", SWAP_DRILL::onWorldChange));
-		// lobby swap hides any alert title
 		TRACKER.onWorldChange(ALERT_TITLE::clear);
 		TRACKER.onWorldChange(() -> Guard.run("deployables world", DEPLOYABLES::onWorldChange));
 		TRACKER.addPollListener(poll -> Guard.run("deployables scoreboard", () -> DEPLOYABLES.onPoll(poll)));
 		TRACKER.onWorldChange(ABILITY::onWorldChange);
 		TRACKER.onWorldChange(HUD::onWorldChange);
-		// own hits only, PASS = never changes the hit
 		AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) -> {
 			if (level.isClientSide()) {
 				Guard.run("tracker block hit", TRACKER::onBlockHit);
@@ -444,7 +417,6 @@ public class Surveyor implements ClientModInitializer {
 			return InteractionResult.PASS;
 		});
 
-		// own right-clicks only, PASS = never changes the use
 		UseItemCallback.EVENT.register((player, level, hand) -> {
 			if (level.isClientSide()) Guard.run("item use", EFFECTS::onUse);
 			return InteractionResult.PASS;
@@ -462,7 +434,6 @@ public class Surveyor implements ClientModInitializer {
 				.then(ClientCommands.literal("settings").executes(this::openSettings))
 				.then(ClientCommands.literal("hud").executes(this::openHud))
 				.then(gameLog("log"))
-				// old name, muscle memory
 				.then(gameLog("record"))
 				.then(ClientCommands.literal("debug")
 						.then(ClientCommands.literal("info").executes(this::openReport))
@@ -476,7 +447,6 @@ public class Surveyor implements ClientModInitializer {
 				.then(ClientCommands.literal("session")
 						.then(ClientCommands.literal("new").executes(this::newSession))
 						.then(ClientCommands.literal("pause").executes(this::togglePause)))
-				// old name, still works
 				.then(ClientCommands.literal("pause").executes(this::togglePause))
 				.then(ClientCommands.literal("mark")
 						.then(ClientCommands.argument("note", StringArgumentType.greedyString())
@@ -500,11 +470,9 @@ public class Surveyor implements ClientModInitializer {
 	}
 
 	private int openSettings(CommandContext<FabricClientCommandSource> context) {
-		// back from settings lands in the journal
 		return open(() -> new SettingsScreen(journal()));
 	}
 
-	// no parent, done goes back to the game
 	private int openHud(CommandContext<FabricClientCommandSource> context) {
 		return open(() -> new EditHudScreen(null, HUD));
 	}
@@ -514,7 +482,7 @@ public class Surveyor implements ClientModInitializer {
 		return new JournalScreen();
 	}
 
-	// only now, fabric throws once Options exists. after the folder move, it reads config.json
+	// fabric throws once options exist
 	private static void registerMarkKey() {
 		Path gameDir = FabricLoader.getInstance().getGameDir();
 		if (!MarkKey.inControls(gameDir, DataFolder.in(gameDir))) return;
@@ -530,7 +498,6 @@ public class Surveyor implements ClientModInitializer {
 		} catch (IOException e) {
 			LOGGER.error("Could not move the old data folder, still using {}", DataFolder.in(gameDir), e);
 		}
-		// before any game log opens
 		Path folder = DataFolder.in(gameDir);
 		try {
 			if (DataFolder.migrateLogs(folder)) LOGGER.info("Moved recordings to {}", DataFolder.logs(folder));
@@ -539,13 +506,11 @@ public class Surveyor implements ClientModInitializer {
 		}
 	}
 
-	// null = none. client thread
 	private static Long runningSession(long now) {
 		Journal.Session session = JOURNAL.activeSession(now);
 		return session == null ? null : session.id();
 	}
 
-	// session start + end in the event log
 	private static void logSession() {
 		long now = System.currentTimeMillis();
 		Journal.Session session = JOURNAL.activeSession(now);
@@ -560,13 +525,11 @@ public class Surveyor implements ClientModInitializer {
 		while (JOURNAL_KEY.consumeClick()) openNext = Surveyor::journal;
 		if (CALC_KEY.consumeClick()) {
 			while (CALC_KEY.consumeClick()) {
-				// one screen per press burst
 			}
 			if (client.gui.screen() == null) client.gui.setScreen(new QuickCalcScreen());
 		}
 		if (markKey != null && markKey.consumeClick()) {
 			while (markKey.consumeClick()) {
-				// one screen per press burst
 			}
 			if (client.gui.screen() == null) client.gui.setScreen(new QuickMarkScreen(System.currentTimeMillis()));
 		}
@@ -576,7 +539,6 @@ public class Surveyor implements ClientModInitializer {
 		client.gui.setScreen(next.get());
 	}
 
-	// every 5 ticks like the recorder, the menu waits for both to confirm anyway
 	private static void tradeMenu(Minecraft client) {
 		if (++tradeTicks % 5 != 0 || !(client.gui.screen() instanceof AbstractContainerScreen<?> shown) || shown instanceof InventoryScreen
 				|| shown instanceof CreativeModeInventoryScreen) {
@@ -594,36 +556,30 @@ public class Surveyor implements ClientModInitializer {
 		MONEY.onTradeMenu(title, items);
 	}
 
-	// base camp spawn, not in a shaft
 	private static boolean atSpawn(Minecraft client) {
 		if (client.player == null || !SETTINGS.get().journal().pauseAtSpawn()) return false;
 		if (!TRACKER.inMiningArea() || TRACKER.currentShaft() != null) return false;
 		return Pauses.nearSpawn(client.player.getX(), client.player.getY(), client.player.getZ());
 	}
 
-	// shaft drill + armour kept apart from the tunnels ones, null = neither
 	private static Owned.Place gearPlace() {
 		if (TRACKER.currentShaft() != null) return Owned.Place.SHAFT;
 		return TRACKER.inMiningArea() ? Owned.Place.TUNNELS : null;
 	}
 
-	// a shaft counts as the mines too
 	private static boolean inMines() {
 		return TRACKER.inMiningArea() || TRACKER.currentShaft() != null;
 	}
 
-	// client thread
 	public static boolean flaskRunning() {
 		Long left = EFFECTS.left(Consumable.FIESTA_FLASK);
 		return left != null && left > 0;
 	}
 
-	// null = unknown. client thread
 	public static Fiesta.State fiestaState() {
 		return JOURNAL.fiestaState(System.currentTimeMillis(), flaskRunning());
 	}
 
-	// file side, for bug reports
 	public static Map<String, Integer> journalSkippedLines() {
 		return LIVE_JOURNAL.skippedLines();
 	}
@@ -633,7 +589,6 @@ public class Surveyor implements ClientModInitializer {
 				.map(mod -> mod.getMetadata().getVersion().getFriendlyString()).orElse(null);
 	}
 
-	// extra = boss bar + sounds, does hypixel use them in the mines?
 	private int startRecording(CommandContext<FabricClientCommandSource> context, boolean extra) {
 		Path file = RECORDER.start(context.getSource().getClient(), null, extra);
 		context.getSource().sendFeedback(Component.literal("§a[Surveyor] " + RECORDER.logName() + " started: " + file.getFileName()));
@@ -641,7 +596,6 @@ public class Surveyor implements ClientModInitializer {
 	}
 
 	private int stopRecording(CommandContext<FabricClientCommandSource> context) {
-		// only auto ones, stopping ur own keeps auto record on
 		if (RECORDER.autoSession() != null) AUTO_RECORD.stoppedByHand();
 		Path file = RECORDER.stop();
 		context.getSource().sendFeedback(Component.literal(file == null
@@ -650,7 +604,6 @@ public class Surveyor implements ClientModInitializer {
 		return 1;
 	}
 
-	// no parent, done goes back to the game
 	private int openReport(CommandContext<FabricClientCommandSource> context) {
 		return open(() -> new ReportScreen(null));
 	}
@@ -660,7 +613,6 @@ public class Surveyor implements ClientModInitializer {
 		Path folder = DataFolder.in(client.gameDirectory.toPath());
 		MONEY.run(() -> {
 			PatternOverrides.Read read = PatternOverrides.read(folder);
-			// swap between two chat lines + in the recording, so replay switches there too
 			client.execute(() -> Guard.run("pattern reload", () -> {
 				List<String> before = TextPatterns.overrides();
 				String text = PatternOverrides.apply(read);
@@ -671,7 +623,6 @@ public class Surveyor implements ClientModInitializer {
 		return 1;
 	}
 
-	// what the progression tab knows u own, chat only
 	private int listGear(CommandContext<FabricClientCommandSource> context) {
 		Guard.run("gear listing", () -> PROGRESSION.listing().forEach(line -> context.getSource().sendFeedback(Component.literal(line))));
 		return 1;

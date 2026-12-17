@@ -14,11 +14,9 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
-// owo only centres text. png icon shadow baked in
 final class IconButton extends PackButton {
 	private static final int GAP = 3;
 	private static final int ITEM_PAD = 3;
-	// owo button default
 	private int tall = 20;
 	private Identifier icon;
 	private final int iconWidth;
@@ -42,13 +40,11 @@ final class IconButton extends PackButton {
 		return new IconButton(message, null, ItemSprite.SIZE, ItemSprite.SIZE, sprite, onPress);
 	}
 
-	// new text, the button grows or shrinks w/ it
 	void text(Component message) {
 		setMessage(message);
 		fitWidth();
 	}
 
-	// use this, not verticalSizing, so the item icon fits
 	IconButton height(int value) {
 		tall = value;
 		verticalSizing(Sizing.fixed(value));
@@ -64,7 +60,6 @@ final class IconButton extends PackButton {
 		icon = value;
 	}
 
-	// 3 px clear of the rim, 12 min so it still reads. display choice
 	private int iconSize() {
 		if (item == null) return iconWidth;
 		return Math.clamp(tall - 2 * ITEM_PAD, 12, ItemSprite.SIZE);
@@ -78,7 +73,6 @@ final class IconButton extends PackButton {
 	protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
 		renderer.draw((OwoUIGraphics) graphics, this, delta);
 		Font font = Minecraft.getInstance().font;
-		// owo label colours
 		int color = active ? 0xFFFFFFFF : 0xFFA0A0A0;
 		int size = iconSize();
 		int x = getX() + (width - size - gap() - font.width(getMessage())) / 2;
@@ -86,7 +80,7 @@ final class IconButton extends PackButton {
 		if (item != null) item.draw(graphics, x, getY() + (height - size) / 2, size);
 		else graphics.blit(RenderPipelines.GUI_TEXTURED, icon, x, y, 0, 0, iconWidth, iconHeight, iconWidth, iconHeight);
 		graphics.text(font, getMessage(), x + size + GAP, y, color, textShadow);
-		// cast via Object, mixin accessor
+		// object cast needed for accessor
 		var tooltip = ((AbstractWidgetAccessor) (Object) this).owo$getTooltip();
 		if (isHovered && tooltip.get() != null) {
 			graphics.setTooltipForNextFrame(font, tooltip.get().toCharSequence(Minecraft.getInstance()), DefaultTooltipPositioner.INSTANCE,

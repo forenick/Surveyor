@@ -58,19 +58,16 @@ final class EditorMenu {
 		menu = UIContainers.verticalFlow(Sizing.content(), Sizing.content());
 		menu.surface(SURFACE);
 		menu.padding(Insets.of(2));
-		// else gaps pass clicks to the panel below
 		menu.mouseDown().subscribe((click, doubled) -> true);
 		menu.mouseScroll().subscribe((x, y, amount) -> true);
 		this.anchor = anchor;
 		fill.accept(this);
 		menu.positioning(Positioning.absolute(anchor.x() - root.x() - EditHudScreen.PADDING,
 				anchor.y() + anchor.height() + 1 - root.y() - EditHudScreen.PADDING));
-		// owo lays out right away, no frame offscreen
 		root.child(menu);
 		fit();
 	}
 
-	// sizes only known after layout
 	void fit() {
 		if (menu == null || menu.width() == 0) return;
 		int pad = EditHudScreen.PADDING;
@@ -89,7 +86,6 @@ final class EditorMenu {
 		anchor = null;
 	}
 
-	// boxColor null = no Box choice
 	void colors(UIComponent anchor, String current, String boxColor, String valueDefault, boolean shaft, Consumer<String> pick) {
 		open(anchor, m -> {
 			if (boxColor != null) {
@@ -108,7 +104,6 @@ final class EditorMenu {
 		});
 	}
 
-	// dark row + light row, code order
 	private void swatchGrid(String selected, Consumer<String> pick) {
 		for (int half = 0; half < 2; half++) {
 			FlowLayout swatches = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());

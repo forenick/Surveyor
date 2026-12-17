@@ -16,7 +16,6 @@ class NameMaskTest {
 	void ownNameIsYouOthersNumbered() {
 		NameMask mask = new NameMask(Set.of());
 		mask.update("Steve_1", List.of("Alex", "Steve_1", "Notch"));
-		// rec 6, name swapped
 		assertEquals("[MVP+] You entered Glacite Mineshafts!", mask.apply("[MVP+] Steve_1 entered Glacite Mineshafts!"));
 		assertEquals("§b[MVP+] You's Mineshaft Portal", mask.apply("§b[MVP+] Steve_1's Mineshaft Portal"));
 		assertEquals("§7[312] §aPlayer1 §7and Player2", mask.apply("§7[312] §aAlex §7and Notch"));
@@ -72,7 +71,6 @@ class NameMaskTest {
 	void rankedNamesFromOtherLobbiesMaskedInTheWholeLine() {
 		NameMask mask = new NameMask(Set.of());
 		mask.update("Steve_1", List.of());
-		// rec 3 line, name swapped. text 1st, legacy after
 		JsonObject line = JsonParser.parseString("{\"type\":\"chat\",\"text\":\"Party > Alex_9 hi\","
 				+ "\"legacy\":\"§9The party leader, §b[MVP§c+§b] Alex_9 §ehas disconnected\"}").getAsJsonObject();
 		mask.apply(line);
@@ -81,7 +79,6 @@ class NameMaskTest {
 		assertEquals("[NPC] Kalhuiki", mask.apply("[NPC] Kalhuiki"), "npcs arent ranks");
 	}
 
-	// made up rank, a patterns.txt override adds it w/o a release
 	@Test
 	void anOverrideAddsARank() {
 		TextPatterns patterns = TextPatterns.builtInWith(List.of("recorder.ranked \\[NEWRANK] (?<name>[A-Za-z0-9_]{3,16})"));

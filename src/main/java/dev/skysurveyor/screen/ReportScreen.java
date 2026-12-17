@@ -41,14 +41,13 @@ import dev.skysurveyor.util.Guard;
 import static dev.skysurveyor.screen.ScreenParts.PANEL;
 import static dev.skysurveyor.screen.ScreenParts.label;
 
-// mockups/reports-v1.html. clipboard + file manager only on a click, nothing is sent
 public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements ModScreen {
 	private static final int PADDING = 8;
 	private static final int BUTTON = 16;
-	// display choices
 	private static final int SESSIONS = 5;
 	private static final int NOTE_WAIT = 10;
 	private static final int METER = 60;
+	private static final String FAILED = "§cCould not make the report, the log says why.";
 	private static final boolean GAMETEST = Boolean.getBoolean("skysurveyor.gametest");
 
 	private final Screen parent;
@@ -68,28 +67,23 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 	private ButtonComponent copy;
 	private ButtonComponent save;
 	private final Map<String, UIComponent> sectionLabels = new LinkedHashMap<>();
-	// client thread only
-	// read on the io thread too, a stale build is skipped there
 	private volatile int version;
-	// the fetch this screen asked for, gathered again once it lands
 	private boolean waitingPrices = true;
 	private int pricesAt;
-	// the tab may not have been open yet, its rows land later
 	private boolean waitingRows = !rowsReady();
 	private LiveReport.Built built;
 	private int builtVersion = -1;
+	private int failedVersion = -1;
 	private Path zip;
 	private int zipVersion = -1;
 	private long zipBytes;
 	private boolean copied;
 	private boolean saved;
-	// close asks twice while nothing's saved or copied, like the resets
 	private boolean closeArmed;
 	private String typedNote = "";
 	private int noteChangedAt = -1;
-	// owo leaves the cursor at the start, typing goes after the row. needs the boxs width first
+	// owo leaves cursor at start
 	private boolean noteToEnd;
-	// copy clicked w/ a note still waiting, copies once that build lands
 	private boolean copyWhenBuilt;
 	private boolean saveWhenBuilt;
 	private int ticks;
@@ -99,7 +93,6 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		this(parent, null);
 	}
 
-	// about = the progression row its on, null = the whole thing
 	public ReportScreen(Screen parent, String about) {
 		super(Component.literal("Surveyor Report"));
 		this.parent = parent;
@@ -146,7 +139,7 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		rebuildReport();
 	}
 
-	// owo calls build() once, so a resize fills again
+	// owo builds once, refill here
 	@Override
 	protected void init() {
 		super.init();
@@ -179,7 +172,6 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 				rebuildReport();
 			}
 		}
-		// 1st gather ran on the old prices, checks said not fetched
 		if (waitingPrices && root != null && !Surveyor.MONEY.refreshing()) {
 			waitingPrices = false;
 			if (Surveyor.MONEY.changes() != pricesAt) {
@@ -258,7 +250,6 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		return bar;
 	}
 
-	// ---- left: what the player picks ----
 	private void fillLeft() {
 		left.clearChildren();
 		left.child(heading("What's it about?", false));
@@ -306,7 +297,6 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		return "§7" + (same ? built.recordings() : ReportRecordings.Pick.NONE).what();
 	}
 
-	// null = none. not picked = running, else the newest
 	private Long pickedSession(List<LiveReport.SessionPick> sessions) {
 		if (!options.wantsSession()) return null;
 		if (options.session() != null) return options.session();
@@ -358,20 +348,18 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		return label;
 	}
 
-	// ---- right: the text as it'll be copied ----
 	private void fillPreview() {
 		preview.clearChildren();
 		jumps.clearChildren();
 		sectionLabels.clear();
 		send.clearChildren();
 		if (sent()) fillSend();
-		// sent: send box goes on top, the heading moves down to the text
 		jumps.padding(sent() ? Insets.none() : Insets.of(5, 4, 7, 7));
 		jumpsRule.verticalSizing(Sizing.fixed(sent() ? 0 : 1));
 		if (sent()) preview.child(line("§7What's in it"));
 		else jumps.child(label("§fWhat goes in the report"));
 		if (built == null) {
-			preview.child(label("§7Working it out..."));
+			preview.child(label(failedVersion == version ? FAILED : "§7Working it out..."));
 			updateBottom();
 			return;
 		}
@@ -398,13 +386,11 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		updateBottom();
 	}
 
-	// nothing leaves the pc by itself, so say how. on top of the text
 	private void fillSend() {
 		FlowLayout steps = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		steps.padding(Insets.of(9, 9, 8, 8));
 		steps.gap(5);
 		steps.child(line("§eSurveyor sends nothing. Send this file to @forenick in a Discord DM or a GitHub issue."));
-		// scale 4: button under the text, beside it squeezes the name
 		FlowLayout zipRow = narrow() ? UIContainers.verticalFlow(Sizing.fill(100), Sizing.content())
 				: UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		zipRow.gap(narrow() ? 3 : 6);
@@ -424,7 +410,6 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		return bytes >= 1024 * 1024 ? Format.decimal(bytes / (1024.0 * 1024)) + " MB" : kb((int) bytes);
 	}
 
-	// once sent the file matters, the text steps back
 	private String dim(String text) {
 		return sent() ? "§8" + ScreenParts.strip(text) : text;
 	}
@@ -433,7 +418,6 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		return copied || saved;
 	}
 
-	// check lines start w/ their mark
 	private static String lineColour(String line) {
 		for (Checks.Status status : Checks.Status.values()) {
 			if (line.startsWith(status.mark() + " ")) return status.text();
@@ -452,7 +436,6 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		return label;
 	}
 
-	// ---- bottom: size, copy, save ----
 	private FlowLayout bottom() {
 		FlowLayout bar = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		bar.surface(PANEL);
@@ -471,7 +454,6 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		infoBox.child(info);
 		copy = button("Copy text", b -> Guard.run("report copy", this::copyReport));
 		save = button("Save report", b -> Guard.run("report save", this::saveReport));
-		// scale 4: two buttons need the meters room
 		if (!narrow()) {
 			bar.child(meter);
 			bar.child(size);
@@ -490,9 +472,9 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		meterShare = (double) bytes / ReportText.MAX_BYTES;
 		size.text(Component.literal("§7" + (built == null ? "-" : Format.decimal(bytes / 1024.0)) + " of " + ReportText.MAX_BYTES / 1024 + " KB"));
 		String text;
-		// short ones at scale 4
 		if (saved) text = "§aSaved";
 		else if (copied) text = "§aText copied";
+		else if (failedVersion == version) text = FAILED;
 		else if (!ready) text = "§7Working it out...";
 		else text = narrow() ? "§eSave it, send the file" : "§eSave it and send the file to @forenick";
 		int room = width - 2 * PADDING - 18 - (narrow() ? 0 : METER + 6 + font.width("00.0 of 48 KB") + 6) - font.width("Copy text") - font.width("Save report")
@@ -506,7 +488,6 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		return built != null && builtVersion == version;
 	}
 
-	// ---- building ----
 	private void change(ReportOptions next) {
 		if (next.equals(options)) return;
 		boolean leftChanged = !next.withNote(options.note()).equals(options);
@@ -514,7 +495,6 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		boolean wasSent = sent();
 		copied = false;
 		saved = false;
-		// send box goes, the section links come back
 		if (wasSent) fill();
 		else if (leftChanged) fillLeft();
 		rebuildReport();
@@ -525,16 +505,19 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		updateBottom();
 		LiveReport.Gathered gathered = Guard.get("report gather", () -> LiveReport.gather(minecraft, id, options), () -> null);
 		if (gathered == null) {
-			info.text(Component.literal("§cCould not make the report, the log says why."));
+			failed();
 			return;
 		}
 		Path folder = DataFolder.in(minecraft.gameDirectory.toPath());
 		Surveyor.MONEY.run(() -> {
-			// a newer one is queued, dont hold up config saves w/ this one
 			if (asked != version) return;
 			LiveReport.Built made = Guard.get("report build", () -> LiveReport.build(gathered, folder), () -> null);
 			minecraft.execute(() -> Guard.run("report shown", () -> {
-				if (asked != version || made == null) return;
+				if (asked != version) return;
+				if (made == null) {
+					failed();
+					return;
+				}
 				built = made;
 				builtVersion = asked;
 				if (logLabel != null) logLabel.text(Component.literal(logText()));
@@ -549,7 +532,14 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		});
 	}
 
-	// typed just now, the debounce hasnt sent it yet
+	private void failed() {
+		failedVersion = version;
+		copyWhenBuilt = false;
+		saveWhenBuilt = false;
+		if (built == null && preview != null) fillPreview();
+		else updateBottom();
+	}
+
 	private void flushNote() {
 		if (noteBox != null && !noteBox.getValue().equals(options.note())) {
 			typedNote = noteBox.getValue();
@@ -564,14 +554,12 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		if (copyWhenBuilt) return;
 		minecraft.keyboardHandler.setClipboard(built.text());
 		copied = true;
-		// the last one pressed shows
 		saved = false;
 		closeArmed = false;
 		fill();
 		saveZip(null);
 	}
 
-	// the file is the report, so the folder opens w/ it
 	private void saveReport() {
 		flushNote();
 		saveWhenBuilt = !ready();
@@ -580,7 +568,6 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		closeArmed = false;
 		fill();
 		saveZip(() -> {
-			// game test: no file manager on the hidden display
 			if (!GAMETEST) Util.getPlatform().openPath(LiveReport.folder(minecraft.gameDirectory.toPath()));
 		});
 	}
@@ -591,16 +578,13 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 			saveZip(() -> Util.getPlatform().openPath(folder));
 			return;
 		}
-		// still working it out, the zip comes w/ the next copy
 		try {
 			Files.createDirectories(folder);
 		} catch (java.io.IOException e) {
-			// file manager says so
 		}
 		Util.getPlatform().openPath(folder);
 	}
 
-	// zip once per version, then: client thread
 	private void saveZip(Runnable then) {
 		if (!ready()) return;
 		if (zip != null && zipVersion == version) {
@@ -633,11 +617,9 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 					if (sent() && preview != null) fillPreview();
 				}
 				if (then != null) {
-					// folder exists even if the zip failed
 					try {
 						Files.createDirectories(LiveReport.folder(gameDir));
 					} catch (java.io.IOException e) {
-						// file manager says so
 					}
 					then.run();
 				}

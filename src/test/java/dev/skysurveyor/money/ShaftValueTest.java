@@ -32,7 +32,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// made up round prices, worked by hand
 class ShaftValueTest {
 	private static final double TAX = 1 - 1.125 / 100;
 	private static final Map<String, ItemPrice> PRICES = Map.ofEntries(
@@ -49,7 +48,6 @@ class ShaftValueTest {
 			Map.entry("MATCH_STICKS", bz(30, 900)),
 			Map.entry("GLOSSY_GEMSTONE", bz(50_000, 55_000)),
 			Map.entry("CAGED_WISP", new ItemPrice(null, null, 60_000_000.0)),
-			// no buy orders, like redstone on 2026-11-12
 			Map.entry("REDSTONE", new ItemPrice(null, 4.0, null, 1.0)),
 			Map.entry("PIXIE_DUST", new ItemPrice(null, null, null, 5.0)));
 	private static final ItemIds IDS = ItemIds.bundled(Map.of("Glossy Gemstone", "GLOSSY_GEMSTONE", "Redstone Dust", "REDSTONE",
@@ -60,7 +58,6 @@ class ShaftValueTest {
 		return new ItemPrice(buyOrder, sellOffer, null);
 	}
 
-	// 800 flawed = 10 fine jade
 	private static JournalEntry entry() {
 		List<CorpseLoot> loots = List.of(
 				new CorpseLoot("Lapis", false, List.of(new ItemCount("Flawed Onyx Gemstone", 20), new ItemCount("Goblin Egg", 4)), 5_000),
@@ -80,19 +77,13 @@ class ShaftValueTest {
 	@Test
 	void everyPartByHand() {
 		ShaftValue value = value(MoneySettings.DEFAULTS);
-		// 10 fine = 1/8 flawless
 		assertEquals(300_000 * TAX, value.total(Part.MINED), 1e-6);
-		// glossy own row, rough sapphire has no flawless price
 		assertEquals(100_000 * TAX, value.total(Part.GLOSSY), 1e-6);
 		assertEquals(0, value.total(Part.OTHER), 1e-6);
-		// 20 flawed onyx = 1/4 fine = 6,250, eggs 12k, tungsten 80k taxed, wisp = lowest bin w/o tax
 		assertEquals((6_250 + 12_000 + 80_000) * TAX + 60_000_000, value.total(Part.CORPSES), 1e-6);
 		assertEquals(280_000 * TAX, value.total(Part.SCRAP), 1e-6);
-		// 15M perfect - 5 x 2.4M flawless
 		assertEquals(3_000_000 * TAX, value.total(Part.CRYSTALS), 1e-6);
-		// insta-buy, no tax
 		assertEquals(-2_800_000, value.total(Part.KEYS), 1e-6);
-		// refined umber + 16 match-sticks at insta-buy
 		assertEquals(-(2_500_000 + 16 * 900), value.total(Part.CAMPFIRES), 1e-6);
 		assertEquals(58_421_344.6875, value.net(), 1e-6);
 
@@ -147,7 +138,6 @@ class ShaftValueTest {
 		JournalEntry withDrops = EntryBuilder.from(e).loots(List.of()).campfiresAt(List.of()).scrapFound(0).gems(null)
 				.crystals(List.of()).otherDrops(drops).build();
 		ShaftValue value = ShaftValue.of(withDrops, PRICES::get, MoneySettings.DEFAULTS, IDS, PATTERNS);
-		// npc, no bazaar tax
 		assertEquals(100 + 10, value.total(Part.OTHER), 1e-6);
 		MoneySettings offer = new MoneySettings(SellPrice.SELL_OFFER, GemTier.FLAWLESS, 1.125, OldShafts.THAT_DAY,
 				Crystals.ZERO, false, MetalTier.ENCHANTED, MoneySettings.OwnMetal.INSTA_BUY);
@@ -158,7 +148,6 @@ class ShaftValueTest {
 	void savedPricesWinOverToday() {
 		JournalEntry entry = entry();
 		Map<String, ItemPrice> saved = ShaftValue.snapshot(entry, PRICES::get, MoneySettings.DEFAULTS.withCrystals(Crystals.ZERO), IDS, PATTERNS);
-		// both gem tiers + perfect even w/ crystals off, nothing the shaft didnt use
 		for (String id : List.of("FINE_JADE_GEM", "FLAWLESS_JADE_GEM", "PERFECT_JADE_GEM", "FLAWLESS_ONYX_GEM", "TUNGSTEN_KEY",
 				"REFINED_UMBER", "MATCH_STICKS", "SUSPICIOUS_SCRAP", "GOBLIN_EGG", "ENCHANTED_TUNGSTEN", "CAGED_WISP",
 				"GLOSSY_GEMSTONE")) {
@@ -187,7 +176,6 @@ class ShaftValueTest {
 	@Test
 	void oldEntriesDropSupercraftInputs() {
 		JournalEntry e = entry();
-		// 160 glacite supercrafted into 1 enchanted, made up counts
 		Map<String, Long> added = Map.of("Glacite", 160L, "Enchanted Glacite", 1L, "Glossy Gemstone", 2L);
 		Map<String, Long> removed = Map.of("Glacite", 160L);
 		JournalEntry old = EntryBuilder.from(e).loots(List.of()).sacksAdded(added).sacksRemoved(removed).crystals(null)
@@ -198,7 +186,6 @@ class ShaftValueTest {
 	@Test
 	void onlyGemCrystalsUseTheCrystalSetting() {
 		JournalEntry e = entry();
-		// made up item + price
 		ItemIds ids = ItemIds.bundled(Map.of("Frozen Crystal", "FROZEN_CRYSTAL"));
 		Map<String, ItemPrice> prices = new HashMap<>(PRICES);
 		prices.put("FROZEN_CRYSTAL", bz(1_000, 1_100));
@@ -219,19 +206,16 @@ class ShaftValueTest {
 		assertFalse(LiveMoney.freshForSnapshot(PriceBook.EMPTY, at));
 	}
 
-	// bins down for days: cached bin isnt saved as that days price
 	@Test
 	void snapshotsLeaveOldBinsOut() {
 		long at = 1_000_000_000L;
 		long end = at + 3 * 24 * 60 * 60_000L + 60_000;
-		// made up npc prices, live book gets them from the item list
 		PriceBook book = PriceBook.EMPTY.withBins(Map.of("CAGED_WISP", 60_000_000.0, "FINE_JADE_GEM", 1.0), at)
 				.withBazaar(Map.of("FINE_JADE_GEM", bz(28_000, 30_000)), at + 3 * 24 * 60 * 60_000L)
 				.withNpc(Map.of("CAGED_WISP", 50_000.0, "FINE_JADE_GEM", 3_000.0));
 		ShaftValue.Prices saved = LiveMoney.forSnapshot(book, end);
 		assertNull(saved.get("CAGED_WISP"), "ah item w/ an npc price isnt saved at npc");
 		assertEquals(new ItemPrice(28_000.0, 30_000.0, null, 3_000.0), saved.get("FINE_JADE_GEM"));
-		// layered = todays bin once it comes back
 		JournalEntry withSaved = entry().withPrices(ShaftValue.snapshot(saved, (prices, used) -> {
 			prices.get("CAGED_WISP");
 			prices.get("FINE_JADE_GEM");
@@ -248,7 +232,6 @@ class ShaftValueTest {
 		assertEquals("[2400000,2600000.5]", gson.toJson(bz(2_400_000, 2_600_000.5)));
 		assertEquals("[null,null,null,5]", gson.toJson(new ItemPrice(null, null, null, 5.0)));
 		assertEquals(new ItemPrice(null, null, 60_000_000.0), gson.fromJson("[null,null,60000000]", ItemPrice.class));
-		// 0.14.0 + 0.14.1 journal entries
 		assertEquals(new ItemPrice(2_400_000.0, 2_600_000.0, null, 1.0),
 				gson.fromJson("{\"buyOrder\":2400000.0,\"sellOffer\":2600000.0,\"npcSell\":1.0}", ItemPrice.class));
 		Map<String, ItemPrice> saved = Map.of("FINE_JADE_GEM", bz(28_000, 30_000));
@@ -274,10 +257,8 @@ class ShaftValueTest {
 		npc.put("GOBLIN_EGG", new ItemPrice(3_000.0, 4_000.0, null, 10.0));
 		MoneySettings ironman = MoneySettings.DEFAULTS.withIronman(true);
 		ShaftValue value = ShaftValue.of(entry(), npc::get, ironman, IDS, PATTERNS);
-		// 10 fine at npc, flawless setting ignored
 		assertEquals(192_000, value.total(Part.MINED), 1e-6);
 		assertTrue(value.lines().stream().anyMatch(l -> l.item().equals("Fine Jade Gemstone") && l.count() == 10));
-		// 20 flawed onyx = 1/4 fine = 6,400 + 4 eggs at 10, no tax. tungsten + wisp have no npc price
 		assertEquals(6_440, value.total(Part.CORPSES), 1e-6);
 		assertEquals(0, value.total(Part.KEYS), 1e-6);
 		assertEquals(0, value.total(Part.CAMPFIRES), 1e-6);
@@ -297,7 +278,6 @@ class ShaftValueTest {
 		assertEquals(List.of(new Line(Part.FOSSIL, "Fossil Essence", 283, 283 * 1_700 * TAX)),
 				value.lines().stream().filter(l -> l.part() == Part.FOSSIL).toList());
 		assertTrue(ShaftValue.snapshot(entry, prices::get, MoneySettings.DEFAULTS, IDS, PATTERNS).containsKey("ESSENCE_FOSSIL"));
-		// no npc price
 		ShaftValue ironman = ShaftValue.of(entry, prices::get, MoneySettings.DEFAULTS.withIronman(true), IDS, PATTERNS);
 		assertTrue(ironman.unpriced().stream().anyMatch(l -> l.part() == Part.FOSSIL));
 		assertTrue(ShaftValue.of(entry(), prices::get, MoneySettings.DEFAULTS, IDS, PATTERNS).lines().stream()
@@ -319,7 +299,6 @@ class ShaftValueTest {
 		assertEquals("§c1 item without a price", CoinBreakdown.unpriced(1, false));
 	}
 
-	// 92 raw + 2 enchanted = 412 raw, corpse loot has 8 enchanted
 	@Test
 	void keysAndCampfiresCraftedFromOwnMetal() {
 		Map<String, ItemPrice> prices = new HashMap<>(PRICES);
@@ -327,9 +306,7 @@ class ShaftValueTest {
 		prices.put("BEJEWELED_HANDLE", bz(450_000, 500_000));
 		MoneySettings craft = MoneySettings.DEFAULTS.withOwnMetal(MoneySettings.OwnMetal.CRAFT);
 		ShaftValue value = ShaftValue.of(entry(), prices::get, craft, IDS, PATTERNS);
-		// 192 enchanted at insta-sell w/ tax + handle at insta-buy
 		assertEquals(-(192 * 10_000 * TAX + 500_000), value.total(Part.KEYS), 1e-6);
-		// refined umber = 160 enchanted umber
 		assertEquals(-(160 * 12_000 * TAX + 16 * 900), value.total(Part.CAMPFIRES), 1e-6);
 		ShaftValue bought = ShaftValue.of(entry(), prices::get, MoneySettings.DEFAULTS, IDS, PATTERNS);
 		assertEquals(-2_800_000, bought.total(Part.KEYS), 1e-6);
@@ -338,7 +315,6 @@ class ShaftValueTest {
 		assertEquals(0, ironman.total(Part.KEYS), 1e-6, "ironman keys still cost nothing");
 		assertEquals(0, ironman.total(Part.CAMPFIRES), 1e-6);
 
-		// insta-buy shafts save craft prices too, setting can change later
 		Map<String, ItemPrice> saved = ShaftValue.snapshot(entry(), prices::get, MoneySettings.DEFAULTS, IDS, PATTERNS);
 		for (String id : List.of("ENCHANTED_UMBER", "BEJEWELED_HANDLE", "ENCHANTED_TUNGSTEN", "TUNGSTEN_KEY", "REFINED_UMBER")) {
 			assertTrue(saved.containsKey(id), id);
@@ -364,7 +340,6 @@ class ShaftValueTest {
 		assertTrue(!PriceRules.free(none.withOwnMetal(MoneySettings.OwnMetal.CRAFT), Part.KEYS));
 	}
 
-	// noiserat 2026-12-07: dont count skipped the skeleton key
 	@Test
 	void skeletonKeyFollowsTheSetting() {
 		Map<String, ItemPrice> prices = new HashMap<>(PRICES);
@@ -426,7 +401,6 @@ class ShaftValueTest {
 		assertEquals(412 * 60 * TAX, metalValue(MoneySettings.DEFAULTS.withMetalTier(MetalTier.RAW)).total(Part.MINED_METAL), 1e-6);
 		assertEquals(412 / 25_600.0 * 1_700_000 * TAX,
 				metalValue(MoneySettings.DEFAULTS.withMetalTier(MetalTier.REFINED)).total(Part.MINED_METAL), 1e-6);
-		// npc 10 per raw, refined setting ignored
 		assertEquals(4_120, metalValue(MoneySettings.DEFAULTS.withIronman(true).withMetalTier(MetalTier.REFINED))
 				.total(Part.MINED_METAL), 1e-6);
 	}
@@ -454,7 +428,6 @@ class ShaftValueTest {
 		assertEquals(metalValue(MoneySettings.DEFAULTS.withMetalTier(MetalTier.REFINED)).net(), layered.net(), 1e-6);
 	}
 
-	// ladders.txt renamed later, saved metal still counts
 	@Test
 	void metalWithoutLadderKeepsEachTier() {
 		JournalEntry entry = EntryBuilder.from(metalEntry()).metal(new MetalYield("Mithril", 5, 2, 0)).build();
@@ -477,7 +450,6 @@ class ShaftValueTest {
 		assertEquals("0.1", CoinBreakdown.count(Part.MINED, "Flawless Jade Gemstone", 0.125));
 	}
 
-	// 412 raw = 92 + 2 enchanted. plate = 640 enchanted = 102,400 raw, minus 1 amalgamation insta-buy, no tax on it
 	private static Map<String, ItemPrice> platePrices(boolean amalgamation) {
 		Map<String, ItemPrice> prices = new HashMap<>(METAL_PRICES);
 		prices.put("TUNGSTEN_PLATE", bz(9_000_000, 9_500_000));
@@ -489,9 +461,7 @@ class ShaftValueTest {
 
 	@Test
 	void minedMetalAsPlates() {
-		// enchanted by hand: 412 / 160 x 10,000 x tax = 25,460.31
 		assertEquals(25_460.3125, metalValue(MoneySettings.DEFAULTS).total(Part.MINED_METAL), 1e-6);
-		// plate by hand: (9M x tax - 1.2M) / 102,400 x 412 = 30,975.44
 		ShaftValue plate = ShaftValue.of(metalEntry(), platePrices(true)::get, PLATE, IDS, PATTERNS);
 		Line line = plate.lines().getFirst();
 		assertEquals("Tungsten Plate", line.item());
@@ -507,7 +477,6 @@ class ShaftValueTest {
 		MoneySettings offer = PLATE.withItemRules(ItemRules.NONE.withSell(ItemRules.metal("Tungsten"), Sell.SELL_OFFER));
 		ShaftValue value = ShaftValue.of(metalEntry(), platePrices(true)::get, offer, IDS, PATTERNS);
 		assertEquals((9_500_000 * TAX - 1_200_000) / 102_400 * 412, value.total(Part.MINED_METAL), 1e-6);
-		// whole sell price setting too
 		ShaftValue all = ShaftValue.of(metalEntry(), platePrices(true)::get, PLATE.withSellPrice(SellPrice.SELL_OFFER), IDS, PATTERNS);
 		assertEquals(value.total(Part.MINED_METAL), all.total(Part.MINED_METAL), 1e-6);
 	}
@@ -534,7 +503,6 @@ class ShaftValueTest {
 		assertEquals(30_975.44, layered.total(Part.MINED_METAL), 0.01);
 	}
 
-	// plate step is bought, no compaction, never mined
 	@Test
 	void plateIsNoCompactionStep() {
 		assertNull(Ladder.compactsInto("Refined Umber"));

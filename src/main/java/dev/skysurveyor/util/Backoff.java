@@ -7,7 +7,6 @@ import java.time.format.DateTimeParseException;
 
 public final class Backoff {
 	private static final long MINUTE = 60_000L;
-	// our choice
 	private static final long[] WAITS = {MINUTE, 5 * MINUTE, 15 * MINUTE, 60 * MINUTE};
 	private static final int BLOCKED_STEP = 2;
 	static final long MAX_RETRY_AFTER = 6 * 60 * MINUTE;

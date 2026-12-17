@@ -10,7 +10,6 @@ import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.mining.EntryCooldown;
 import dev.skysurveyor.util.Format;
 
-// shaft entry cooldown over a rec, at the default length. clicks only in logs from 0.32 on
 final class CooldownReplay {
 	private final EntryCooldown cooldown = new EntryCooldown(TextPatterns.defaults(), () -> EntryCooldown.DEFAULT_SECONDS * 1000L);
 	private final Consumer<String> out;

@@ -23,23 +23,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FiestaTest {
 	private static final long HOUR = 3_600_000L;
-	// rec 5 (11-15), private island
 	private static final List<String> COLE_TAB = List.of("", "§e§lElection: §cOver!", "§r §fMayor: §aMarina", "§r §fMinister: §aCole",
 			"§r §fYear: §d526", "");
-	// rec 5 line w/ cole as mayor, made up
 	private static final List<String> MAYOR_COLE_TAB = List.of("", "§e§lElection: §cOver!", "§r §fMayor: §aCole", "§r §fMinister: §aMarina",
 			"§r §fYear: §d526", "");
-	// rec 2026-11-21_19-12-23, hub
 	private static final List<String> NO_COLE_TAB = List.of("", "§e§lElection: §cOver!", "§r §fMayor: §aAatrox", "§r §fMinister: §aDiaz",
 			"§r §fYear: §d527", "");
-	// mines, no election widget (every rec)
 	private static final List<String> MINES_TAB = List.of("§b§lArea: §7Dwarven Mines", "§r Server: §8mini107F", "§e§lPet:");
-	// rec 2 sacks hover at 417 s: "+1 Glossy Gemstone (Mining Sack, Events Sack)"
 	private static final List<ItemCount> GLOSSY = List.of(new ItemCount("Glacite", 4400), new ItemCount("Glossy Gemstone", 1));
 
 	private final Fiesta fiesta = new Fiesta(TextPatterns.defaults());
 
-	// hypixel api 11-26: mayor diaz, minister diana w/ huntress' intuition
 	private static JsonObject election() throws IOException {
 		return JsonParser.parseString(Files.readString(Path.of("src/test/resources/election/2026-11-26.json"), StandardCharsets.UTF_8))
 				.getAsJsonObject();
@@ -58,7 +52,6 @@ class FiestaTest {
 		assertEquals(State.NONE, fiesta.state(2_000, true), "a flask does nothing w/o the fiesta");
 	}
 
-	// no cole answer saved yet (research/11 s14), real one w/ the perk swapped
 	@Test
 	void aMinisterWithThePerkIsOn() throws IOException {
 		JsonObject json = election();
@@ -75,7 +68,6 @@ class FiestaTest {
 		assertTrue(Fiesta.perk(json, TextPatterns.defaults()));
 	}
 
-	// last elections candidates are in there too, not in office
 	@Test
 	void candidatesDontCount() throws IOException {
 		JsonObject json = election();
@@ -139,7 +131,6 @@ class FiestaTest {
 		fiesta.onSacks(1_500, -1, GLOSSY);
 		fiesta.onElection(2_000, election());
 		assertEquals(Source.ELECTION, fiesta.reading(3_000).source());
-		// refresh failing 2 h+: back to the drop
 		assertEquals(Source.DROP, fiesta.reading(2_000 + Fiesta.ELECTION_MAX_AGE + 1).source());
 	}
 
@@ -196,15 +187,12 @@ class FiestaTest {
 		fiesta.onTick(150, true, true);
 		fiesta.onTick(200, true, false);
 		assertEquals(100, fiesta.flaskMillis());
-		// client freeze isnt flask time
 		fiesta.onTick(30_200, true, true);
 		assertEquals(1_100, fiesta.flaskMillis());
 		fiesta.onShaftEntered();
 		assertEquals(0, fiesta.flaskMillis());
 	}
 
-	// lag is added once, in of(): a flask that ran out at 65% of a skip isnt FLASK
-	// ran out 1 s after the scoreboard id in a 13.8 s skip: ~25%, not cole
 	@Test
 	void entryLagCountsForColeToo() {
 		assertNull(Fiesta.of(true, 1_000L, 13_800));
@@ -222,7 +210,6 @@ class FiestaTest {
 		assertNull(Fiesta.of(null, null, shaft), "before 0.27.0-alpha.3");
 		assertEquals(State.NONE, Fiesta.of(false, shaft, shaft));
 		assertEquals(State.COLE, Fiesta.of(true, 0L, shaft));
-		// w/ the entry lag on top, like the flask test
 		assertEquals(State.COLE, Fiesta.of(true, shaft / 10 - Fiesta.ENTRY_LAG, shaft));
 		assertNull(Fiesta.of(true, shaft / 10, shaft));
 		assertEquals(State.FLASK, Fiesta.of(true, shaft, shaft));
@@ -230,7 +217,6 @@ class FiestaTest {
 		assertNull(Fiesta.of(true, shaft / 2, shaft), "the flask ran out halfway");
 	}
 
-	// report 9B46, saved w/o the entry lag: duration, flaskMillis
 	@Test
 	void shortSkipsUnderAFlaskAreFlask() {
 		assertEquals(State.FLASK, Fiesta.of(true, 11_645L, 13_813));

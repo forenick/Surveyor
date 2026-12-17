@@ -9,20 +9,16 @@ import java.util.regex.Matcher;
 
 import dev.skysurveyor.detection.TextPatterns;
 
-// the report's Gear section: for us to read, the calculator doesnt (your-numbers-design)
 public final class Gear {
 	private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
-	// stats lines have an icon char before the number (your-numbers-design)
 	private static final String ICONS = "\\p{Co}";
 
 	private Gear() {
 	}
 
-	// legacy text. at -1 = held now, no block hit since start
 	public record Item(String name, List<String> lore, long at) {
 	}
 
-	// tool null = empty hand, armor head to feet, null = none
 	public static List<String> lines(Item tool, List<String> armor, List<String> tabLines, TextPatterns patterns, ZoneId zone) {
 		List<String> lines = new ArrayList<>();
 		lines.add("Read when the report was made");
@@ -31,7 +27,6 @@ public final class Gear {
 		} else {
 			lines.add("Tool: " + text(tool.name()) + (tool.at() < 0 ? " (in hand, no block mined since the game started)"
 					: " (last mined w/ at " + TIME.format(Instant.ofEpochMilli(tool.at()).atZone(zone)) + ")"));
-			// blank lore lines dropped, a report section has none
 			for (String line : tool.lore()) {
 				String text = text(line);
 				if (!text.isEmpty()) lines.add("  " + text);
@@ -46,7 +41,6 @@ public final class Gear {
 		return lines;
 	}
 
-	// "Pet:" and "Stats:" + their lines, as the tab list has them
 	public static List<String> widgets(List<String> tabLines, TextPatterns patterns) {
 		List<String> lines = new ArrayList<>();
 		boolean inside = false;
@@ -58,7 +52,6 @@ public final class Gear {
 				lines.add(start.group("name") + ":");
 				continue;
 			}
-			// its lines start w/ a space, blank or next header ends it
 			if (inside && (line.isBlank() || !line.startsWith(" "))) inside = false;
 			if (inside) lines.add("  " + text(line));
 		}

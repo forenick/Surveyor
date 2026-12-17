@@ -1,6 +1,5 @@
 package dev.skysurveyor.detection;
 
-// Shaft(long) is package private
 public final class TestShafts {
 	private TestShafts() {
 	}

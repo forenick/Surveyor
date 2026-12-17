@@ -16,7 +16,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class EntryCooldownTest {
-	// rec 2026-12-02_21-08-45
 	private static final String MENU = "§rGlacite Mineshaft";
 	private static final String ENTER = "§aEnter Mineshaft";
 	private static final String QUEUING = "§8Queuing... (Attempt 1/3)";
@@ -95,17 +94,14 @@ class EntryCooldownTest {
 		c.onEnterClick(1_000);
 		assertNull(c.failed(10_000), "no entry seen, nothing to compare");
 		c.onEntered(0);
-		// click that worked
 		c.onEnterClick(35_000);
 		c.onChat(QUEUING);
 		assertNull(c.failed(40_000));
-		// click w/ no queuing, 20 s in
 		c.onEnterClick(20_000);
 		c.onChat("§aSending to Mineshaft...");
 		assertNull(c.failed(22_999), "waits 3 s");
 		assertEquals(20_000L, c.failed(23_000));
 		assertNull(c.failed(30_000), "once");
-		// just after the end still counts, past 30 s after it doesn't
 		c.onEnterClick(59_000);
 		assertEquals(59_000L, c.failed(62_000));
 		c.onEnterClick(60_001);
@@ -125,7 +121,6 @@ class EntryCooldownTest {
 		assertFalse(c.enterClick(MENU, "§cClose"), "close");
 		assertFalse(c.enterClick(MENU, "§aMineshaft Info!"), "wrong slot");
 		assertFalse(c.enterClick(null, null));
-		// a players broad override moves the cover, never the block
 		EntryCooldown broad = new EntryCooldown(TextPatterns.builtInWith(List.of("entry.menu .*", "entry.enter .*")), () -> 30_000);
 		assertTrue(broad.menu("Chest"));
 		assertFalse(broad.enterClick("Chest", "Stone"));

@@ -28,13 +28,11 @@ import net.minecraft.util.Util;
 import dev.skysurveyor.settings.SoundSettings;
 import dev.skysurveyor.util.DataFolder;
 
-// client thread. surveyors own alert sounds on this client only, ui slider. no game sound is replaced, muted or listened for
 public final class LiveSounds {
-	// sounds.json, stream of fabrics empty sound, getAudioStream feeds the file
+	// fabric empty sound, stream fed here
 	private static final Identifier FILE_SOUND = Identifier.fromNamespaceAndPath("skysurveyor", "alert_file");
 
 	private final Supplier<SoundSettings> settings;
-	// file name, why. event log + checks
 	private final BiConsumer<String, String> broken;
 	private SoundInstance playing;
 	private volatile String lastBroken;
@@ -53,7 +51,6 @@ public final class LiveSounds {
 		play(client, alert, saved.pick(alert), saved.volume(alert));
 	}
 
-	// also the settings page, to hear a pick
 	public void play(Minecraft client, AlertSound alert, String saved, int volume) {
 		SoundPick pick = SoundPick.parse(saved);
 		if (pick == null) pick = new SoundPick.BuiltIn(alert.fallback());
@@ -70,13 +67,11 @@ public final class LiveSounds {
 		start(client, sound);
 	}
 
-	// null = every file played
 	public String lastBroken() {
 		return lastBroken;
 	}
 
 	private void start(Minecraft client, SoundInstance sound) {
-		// a long file cant pile up
 		if (playing != null) client.getSoundManager().stop(playing);
 		playing = sound;
 		client.getSoundManager().play(sound);
@@ -110,7 +105,6 @@ public final class LiveSounds {
 		};
 	}
 
-	// ui sound like forUI: no position, no falloff
 	private static final class FileSound extends AbstractSoundInstance implements FabricSoundInstance {
 		private final Path folder;
 		private final String name;
@@ -129,7 +123,6 @@ public final class LiveSounds {
 
 		@Override
 		public CompletableFuture<AudioStream> getAudioStream(SoundBufferLibrary library, Identifier id, boolean repeatInstantly) {
-			// file checks here, off the client thread
 			return CompletableFuture.supplyAsync(() -> {
 				Path file = SoundFiles.resolve(folder, name);
 				if (file == null) {
@@ -141,7 +134,6 @@ public final class LiveSounds {
 					in = new BufferedInputStream(Files.newInputStream(file));
 					return new JOrbisAudioStream(in);
 				} catch (IOException | RuntimeException e) {
-					// opus in an .ogg wrapper lands here too
 					closeQuietly(in);
 					failed.accept("not Ogg Vorbis or unreadable (" + e.getMessage() + ")");
 					throw new CompletionException(e);
@@ -154,7 +146,6 @@ public final class LiveSounds {
 			try {
 				in.close();
 			} catch (IOException ignored) {
-				// nothing left to do
 			}
 		}
 	}

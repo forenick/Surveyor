@@ -30,24 +30,19 @@ import dev.skysurveyor.util.Backoff;
 import dev.skysurveyor.util.Net;
 import dev.skysurveyor.util.SafeWrite;
 
-// io thread only (LiveMoney). reads public apis, sends nothing about u
 final class PriceFeed {
 	private static final Logger LOGGER = LoggerFactory.getLogger("Surveyor");
-	// hypixel caches bazaar 60-300s i think, no point asking more
 	static final long BAZAAR_MAX_AGE = 5 * 60_000L;
-	// display choice, rare drops + campfire only
 	static final long BINS_MAX_AGE = 30 * 60_000L;
 	static final long NAMES_MAX_AGE = 7 * 24 * 60 * 60_000L;
-	// our choice, both send 5000+
 	static final int MIN_BINS = 1000;
 	private static final int MAX_BYTES = 64 * 1024 * 1024;
 	private static final URI BAZAAR = URI.create("https://api.hypixel.net/v2/skyblock/bazaar");
-	// skyhanni + firmament use elite, hysky = skyblockers (research/03)
 	private static final List<URI> BINS = List.of(
 			URI.create("https://api.eliteskyblock.com/resources/auctions/neu?mode=smooth"),
 			URI.create("https://hysky.de/api/auctions/lowestbins"));
 	private static final URI ITEMS = URI.create("https://api.hypixel.net/v2/resources/skyblock/items");
-	// not an hour, fiesta state is saved per shaft
+	// shafts save this, keep short
 	static final long ELECTION_MAX_AGE = 10 * 60_000L;
 	private static final URI ELECTION = URI.create("https://api.hypixel.net/v2/resources/skyblock/election");
 
@@ -66,9 +61,7 @@ final class PriceFeed {
 
 	private volatile PriceBook book = PriceBook.EMPTY;
 	private volatile Map<String, String> names = Map.of();
-	// id -> rarity
 	private volatile Map<String, String> tiers = Map.of();
-	// id -> item_model, id -> skin value + signature
 	private volatile Map<String, String> models = Map.of();
 	private volatile Map<String, List<String>> skins = Map.of();
 	private volatile Set<String> skinIds = Set.of();
@@ -89,7 +82,6 @@ final class PriceFeed {
 		for (URI uri : BINS) binsWait.put(uri, new Backoff());
 	}
 
-	// any thread. queued config saves still run
 	void close() {
 		net.close();
 	}
@@ -133,7 +125,6 @@ final class PriceFeed {
 				Map<String, String> loaded = map(cached, "names", JsonElement::getAsString);
 				book = book.withNpc(PriceBook.parseBins(cached.getAsJsonObject("npc")));
 				names = loaded;
-				// pre 0.25.0 caches have no rarities, older ones no models, refetch
 				namesAt = cached.has("at") && cached.has("tiers") && cached.has("models") ? cached.get("at").getAsLong() : 0;
 				if (cached.has("tiers")) tiers = map(cached, "tiers", JsonElement::getAsString);
 				if (cached.has("models")) models = map(cached, "models", JsonElement::getAsString);
@@ -168,7 +159,6 @@ final class PriceFeed {
 		return now - namesAt > NAMES_MAX_AGE && itemsWait.ready(now);
 	}
 
-	// "Bazaar fetched, 1234 items", "Bazaar prices failed: IOException"
 	private volatile Consumer<String> status = text -> {
 	};
 
@@ -268,7 +258,7 @@ final class PriceFeed {
 		}
 	}
 
-	// 200 w/ error body parses empty, never wipe the cache
+	// error body parses empty, never wipe cache
 	private static <T extends Map<?, ?>> T nonEmpty(T parsed, String what) throws IOException {
 		if (parsed.isEmpty()) throw new IOException(what + " sent no prices");
 		return parsed;
@@ -297,7 +287,6 @@ final class PriceFeed {
 		return lastFailure;
 	}
 
-	// io thread calls it, event log
 	void onStatus(Consumer<String> value) {
 		status = value;
 	}

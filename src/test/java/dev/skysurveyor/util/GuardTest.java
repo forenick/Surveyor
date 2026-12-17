@@ -74,7 +74,6 @@ class GuardTest {
 		guard.attempt("tick", GuardTest::boom);
 		guard.attempt("tick", GuardTest::boom);
 		guard.attempt("render", GuardTest::boom);
-		// same label, other place in the code
 		guard.attempt("tick", () -> {
 			throw new IllegalStateException("other");
 		});

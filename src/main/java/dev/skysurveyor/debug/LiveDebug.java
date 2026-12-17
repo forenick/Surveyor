@@ -14,7 +14,6 @@ import net.fabricmc.loader.api.ModContainer;
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.recorder.ShaftRecorder;
 
-// version, mod + file bits for the report
 public final class LiveDebug {
 	private LiveDebug() {
 	}
@@ -29,7 +28,6 @@ public final class LiveDebug {
 		return FabricLoader.getInstance().getModContainer(id).map(m -> m.getMetadata().getVersion().getFriendlyString()).orElse("none");
 	}
 
-	// top level only, fabric api modules + jar in jar left out
 	public static List<String> mods() {
 		List<String> mods = new ArrayList<>();
 		for (ModContainer mod : FabricLoader.getInstance().getAllMods()) {
@@ -44,7 +42,6 @@ public final class LiveDebug {
 		return mods;
 	}
 
-	// own files, not recordings or caches
 	public static List<String> files(Path folder) {
 		List<String> files = new ArrayList<>();
 		if (!Files.isDirectory(folder)) return files;

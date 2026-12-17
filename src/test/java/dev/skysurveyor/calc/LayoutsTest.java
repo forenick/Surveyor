@@ -10,7 +10,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class LayoutsTest {
 	private static final GameData DATA = GameData.defaults();
 
-	// the eff% sheets Efficiency column at its defaults (12-01): maxed ticks, 21.2% boost, 4 in boost, 0.875 / 0.985
 	private static final Map<String, Double> SHEET = new LinkedHashMap<>();
 
 	static {
@@ -41,7 +40,7 @@ class LayoutsTest {
 	}
 
 	static YourNumbers sheetPlayer() {
-		Map<NumberId, Double> v = ShaftModelTest.nick();
+		Map<NumberId, Double> v = ShaftModelTest.player();
 		v.put(NumberId.BOOST, 0.212);
 		v.put(NumberId.STEP_CLOSE, DATA.start("step_close"));
 		v.put(NumberId.STEP_MOVES, DATA.start("step_moves"));
@@ -58,14 +57,13 @@ class LayoutsTest {
 	@Test
 	void stepCostsAndTicksMoveThePreset() {
 		YourNumbers n = sheetPlayer();
-		Map<NumberId, Double> v = ShaftModelTest.nick();
+		Map<NumberId, Double> v = ShaftModelTest.player();
 		v.put(NumberId.BOOST, 0.212);
 		v.put(NumberId.STEP_CLOSE, 0.5);
 		v.put(NumberId.STEP_MOVES, 0.5);
 		YourNumbers fast = ShaftModelTest.numbers(v, "JASP");
 		GameData.Layout topaz = DATA.layout("TOPA_1");
 		assertEquals(true, Layouts.preset(fast, topaz, DATA) > Layouts.preset(n, topaz, DATA));
-		// slower ticks = a lost tick weighs less
 		v.put(NumberId.TICKS_3500, 12.0);
 		assertEquals(true, Layouts.preset(ShaftModelTest.numbers(v, "JASP"), topaz, DATA) > Layouts.preset(fast, topaz, DATA));
 	}

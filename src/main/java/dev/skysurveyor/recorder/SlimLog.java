@@ -13,20 +13,14 @@ import com.google.gson.JsonObject;
 import dev.skysurveyor.detection.PlayerChat;
 import dev.skysurveyor.detection.TextPatterns;
 
-// what the Game log keeps of a Developer log line (trust-design s1). game text only if one of our patterns reads it
 public final class SlimLog {
-	// the mod made these. a new line type goes here too or only the Developer log has it
 	private static final Set<String> OURS = Set.of("start", "stop", "settings", "patterns", "world_change", "mark", "error", "live", "live_entry",
 			"gear_seen", "enter_click", "entry_failed");
-	// player chat, badges + the name mask: names, not game text
 	private static final List<String> NAMES = List.of("chat.", "badge.", "recorder.");
-	// menu, item + stand names, not in this log. they fit any line w/ "V", "30s" or "[Lvl 1]" in it
 	private static final Set<String> TOO_LOOSE = Set.of("effect.screen_name", "gear.pet_name", "deployable.stand");
-	// display choice, tab lines w/ a countdown keep coming
 	private static final int MAX_SEEN = 4_000;
 
 	private final TextPatterns patterns;
-	// most tab lines stay the same for minutes
 	private final Map<String, Boolean> seen = new HashMap<>();
 	private final Map<String, List<String>> last = new HashMap<>();
 	private boolean barKept;
@@ -35,18 +29,15 @@ public final class SlimLog {
 		this.patterns = patterns;
 	}
 
-	// new file or other patterns
 	public void reset() {
 		seen.clear();
 		last.clear();
 		barKept = false;
 	}
 
-	// changes the line it gets. null = not in the game log
 	public JsonObject keep(JsonObject line) {
 		String type = line.get("type").getAsString();
 		if (OURS.contains(type)) {
-			// same as the recorders own snapshots
 			if (type.equals("world_change")) {
 				last.clear();
 				barKept = false;
@@ -125,7 +116,6 @@ public final class SlimLog {
 		return lines.stream().filter(l -> seen.computeIfAbsent(l, this::reads)).toList();
 	}
 
-	// legacy. some readers strip the leading spaces 1st, some need them
 	boolean reads(String legacy) {
 		String text = TextPatterns.clean(legacy);
 		if (text.isBlank() || patterns.matches("chat.private", text)) return false;

@@ -26,10 +26,7 @@ import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.data.IconRules;
 import dev.skysurveyor.data.SkyblockItems;
 
-// screen only
-// sb id in custom_data like hypixel, texture mods might find it??
 final class ItemIcons {
-	// per screen, picks up pack changes
 	private final Map<String, ItemStack> cache = new HashMap<>();
 	private final IconRules standIns = IconRules.defaults();
 	private final SkyblockItems items = SkyblockItems.defaults();
@@ -38,19 +35,16 @@ final class ItemIcons {
 		return cache.computeIfAbsent(name, this::create);
 	}
 
-	// by skyblock id: bundled model, then hypixels list (model or head), then a stand-in by name
 	ItemStack byId(String id, String name) {
 		return cache.computeIfAbsent("#" + id, key -> createById(id, name));
 	}
 
-	// signature null = unsigned
 	static ItemStack head(String id, String value, String signature) {
 		ItemStack stack = new ItemStack(Items.PLAYER_HEAD);
 		CompoundTag data = new CompoundTag();
 		data.putString("id", id);
 		stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
 		PropertyMap properties = new PropertyMap(ImmutableMultimap.of("textures", new Property("textures", value, signature)));
-		// name is never shown, uuid stable per id
 		GameProfile profile = new GameProfile(UUID.nameUUIDFromBytes(id.getBytes(StandardCharsets.UTF_8)), "Surveyor", properties);
 		stack.set(DataComponents.PROFILE, ResolvableProfile.createResolved(profile));
 		return stack;

@@ -1,7 +1,6 @@
-# vanilla stand-in icons, only when no pack has the item
-# format: <item name> = <minecraft item id>, * = any text, first match wins
+# format: <item name> = <minecraft item id>, * = any text
+# first match wins
 # a # after a space starts a comment
-# upgrades (progression tab). names as hypixel has them, plus the id spelled out for when the item list isn't loaded yet
 Glossy Gemstone          = minecraft:prismarine_crystals
 Gemstone Mixture         = minecraft:glowstone_dust
 Gemstone Chamber         = minecraft:chest
@@ -103,7 +102,7 @@ Filet O* Fortune         = minecraft:cooked_cod
 Cold Resistance *Potion  = minecraft:splash_potion
 *Century Cake*           = minecraft:cake
 Epoch Cake *             = minecraft:cake
-Heart of the Mountain perk = minecraft:emerald  # the hotm menu's icon for a perk u can level (logs 11-30, 12-01)
+Heart of the Mountain perk = minecraft:emerald
 Enchanted Redstone       = minecraft:redstone
 Enchanted Glowstone      = minecraft:glowstone
 Enchanted Gunpowder      = minecraft:gunpowder

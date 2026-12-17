@@ -57,7 +57,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 class HudTest {
-	// ids saved in hud.json + tags, see HudBoxText TAG
 	@Test
 	void everyValueHasAUsableIdAndExamples() {
 		Set<String> ids = new HashSet<>();
@@ -115,7 +114,7 @@ class HudTest {
 				"§7Efficiency: §f69%"), HudBoxText.lines(boxes.get(2), example, false), "title in the shafts colour");
 		assertEquals(List.of("§eSession profit", "§7Total: §614.8M", "§7Per hour: §646.8M",
 				"§7Time: §f19:02", "§9Fine Jasper Gemstone §8x931", "§fGlossy Gemstone §8x13", "§9Fine Jade Gemstone §8x378",
-				"§fRefined Mineral §8x35", "§9Fine Amber Gemstone §8x83", "§77 more", "§fTungsten Key §8x3"), HudBoxText.lines(boxes.get(3), example, false), "/h once, drops last (nick, 2026-11-16)");
+				"§fRefined Mineral §8x35", "§9Fine Amber Gemstone §8x83", "§77 more", "§fTungsten Key §8x3"), HudBoxText.lines(boxes.get(3), example, false), "/h once, drops last");
 		HudData noShaft = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults());
 		assertEquals("§7Time inside: §f-", HudBoxText.lines(boxes.get(2), noShaft, false).getFirst(), "no title w/o a shaft");
 		Box old = boxes.get(2);
@@ -189,7 +188,6 @@ class HudTest {
 		assertEquals("§7Shaft gain: §f§a+700.0k§f", HudBoxText.line(box, gain, gain(700_000.0, 500_000.0), false));
 		assertEquals("§7Shaft gain: §f§c-10.0k§f", HudBoxText.line(box, gain, gain(-10_000.0, null), false), "red w/o a close call yet");
 		assertEquals("§7Shaft gain: §f+700.0k", HudBoxText.line(box, gain, gain(700_000.0, null), false), "no green or yellow w/o one");
-		// saved before {close_call}
 		gain.colorRules = List.of("{shaft_gain} >= 500000 &a", "{shaft_gain} < 0 &c", "{shaft_gain} < 500000 &e");
 		assertEquals("§7Shaft gain: §f§a+700.0k§f", HudBoxText.line(box, gain, gain(700_000.0, 1_000_000.0), false), "typed numbers stay");
 	}
@@ -208,7 +206,6 @@ class HudTest {
 		assertEquals("§7", HudBoxText.line(box, gap, HudData.EXAMPLE, false), "same as the old blank row");
 		assertNull(HudValue.byTag("gap"), "no {gap}");
 		assertFalse(HudValue.GAP.inAddLine());
-		// older layouts: an fps line w/ empty text
 		Line old = new Line(HudValue.FPS);
 		old.advanced = true;
 		old.text = "";
@@ -335,7 +332,6 @@ class HudTest {
 	@Test
 	void movesLinesToAGap() {
 		Box box = HudLayout.defaults().boxes.get(2);
-		// 4 lines, as when written
 		box.lines.subList(4, box.lines.size()).clear();
 		List<String> start = box.lines.stream().map(l -> l.value).toList();
 		box.moveLine(0, 2);
@@ -371,7 +367,6 @@ class HudTest {
 		assertEquals(HudHistory.LIMIT, steps);
 	}
 
-	// rec 6 AQUA_2: loot 9:53.3, widget 9:53.5 still not looted, never flips
 	@Test
 	void liveShaftCountsALootBeforeTheTabListFlips() throws Exception {
 		Path recording = RecordingReplay.RECORDINGS.resolve("2026-11-17_19-16-17.jsonl");
@@ -406,14 +401,12 @@ class HudTest {
 		assertNull(HudData.corpses(CorpseCounts.of(List.of(), List.of())));
 		assertEquals(HudData.paint('9', "2/2 L") + " " + HudData.paint('8', "0/2 U"), HudData.corpses(CorpseCounts.of(List.of(
 				new Corpse("Umber", false), new Corpse("Lapis", true), new Corpse("Lapis", true), new Corpse("Umber", false)), List.of())));
-		// chat loot before the tab list flips, all four types
 		assertEquals(HudData.paint('9', "1/1 L") + " " + HudData.paint('6', "1/1 U") + " " + HudData.paint('7', "1/2 T") + " "
 				+ HudData.paint('8', "0/1 V"), HudData.corpses(CorpseCounts.of(List.of(new Corpse("Vanguard", false), new Corpse("Tungsten", true),
 						new Corpse("Tungsten", false), new Corpse("Lapis", false)), List.of(new CorpseLoot("Lapis", false, List.of(), 0),
 								new CorpseLoot("Umber", false, List.of(), 0)))));
 	}
 
-	// nicks real session 11-11
 	@Test
 	void sessionValuesFromTheRealJournal() throws Exception {
 		List<JournalEntry> entries = realJournal();
@@ -421,10 +414,8 @@ class HudTest {
 		assertEquals(6L, data.get(HudValue.SESSION_SHAFTS, HudValue.SESSION_SHAFTS.defaultRange()));
 		assertEquals(43_436L, data.get(HudValue.SESSION_POWDER, HudValue.SESSION_POWDER.defaultRange()));
 		assertEquals("19.4", HudFormat.format(Kind.DECIMAL, 0, data.get(HudValue.SHAFTS_PER_HOUR, HudValue.SHAFTS_PER_HOUR.defaultRange())));
-		// (8,889+55,940+38,186+193,848+283,594+185,948) / 6 ms
 		assertEquals("2:07", HudFormat.format(Kind.TIME, 0, data.get(HudValue.AVERAGE_SPAWN, HudValue.AVERAGE_SPAWN.defaultRange())));
 		assertNull(data.get(HudValue.SHAFT_TIME, HudValue.SHAFT_TIME.defaultRange()));
-		// rate counts time since last shaft too, 2x time = half rate
 		long start = entries.getFirst().sessionId();
 		long length = new JournalStats.SessionSummary(start, entries).lengthMillis();
 		HudData later = live(entries, start + 2 * length);
@@ -539,7 +530,6 @@ class HudTest {
 				Totals.of(List.of(entries.getLast()), patterns), null, null, now, ShaftNames.defaults());
 	}
 
-	// made up: all shaft coins on the first shaft in the money, outside as one mining entry at the start
 	private static Worth session(List<JournalEntry> entries, Double shafts, Double outside, long start, List<BreakEntry> breaks, long now,
 			Double inside, Excluded excluded) {
 		JournalEntry first = entries.stream().filter(e -> !excluded.has(e)).findFirst().orElse(null);
@@ -552,7 +542,6 @@ class HudTest {
 		return new Worth(shafts, outside, null, counted, counted, 0, 0, 0);
 	}
 
-	// made up 20 min break after the last shaft, rates stop at 2 min
 	@Test
 	void liveRatesLeaveBreaksOut() throws Exception {
 		List<JournalEntry> entries = realJournal();
@@ -570,7 +559,6 @@ class HudTest {
 		assertEquals(15_000_000.0 * 3_600_000 / counted, (double) data.get(HudValue.COINS, Range.PER_HOUR), 1e-6);
 		assertEquals(entries.size() * 3_600_000.0 / counted, (double) data.get(HudValue.SHAFTS_PER_HOUR, null), 1e-9);
 
-		// session w/o shafts yet: 30 min, 10 of it not counted
 		List<BreakEntry> pause = List.of(new BreakEntry(BreakEntry.VERSION, start, start + 10 * 60_000, start + 20 * 60_000, "manual"));
 		HudData noShafts = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, start + 30 * 60_000, ShaftNames.defaults())
 				.money(new HudData.Money(null, session(List.of(), null, 3_000_000.0, start, pause, start + 30 * 60_000, null, Excluded.NONE),
@@ -578,7 +566,6 @@ class HudTest {
 		assertEquals(9_000_000.0, (double) noShafts.get(HudValue.COINS, Range.PER_HOUR), 1e-6);
 	}
 
-	// excluded shaft: its time off Coins / h + Coins per shaft, Shafts / h + outside / h keep it
 	@Test
 	void excludedShaftTimeOffCoinRate() throws Exception {
 		List<JournalEntry> entries = realJournal();
@@ -591,7 +578,6 @@ class HudTest {
 						Excluded.of(Set.of(entries.getFirst().enteredAt()))), Worth.NONE));
 		long rate = end - start;
 		assertEquals(15_000_000.0 * 3_600_000 / (rate - inside), (double) data.get(HudValue.COINS, Range.PER_HOUR), 1e-6);
-		// outside coins arent excluded, their time stays (review 12-07)
 		assertEquals(3_000_000.0 * 3_600_000 / rate, (double) data.get(HudValue.OUTSIDE_COINS, Range.PER_HOUR), 1e-6);
 		assertEquals(entries.size() * 3_600_000.0 / rate, (double) data.get(HudValue.SHAFTS_PER_HOUR, null), 1e-9);
 		assertEquals(12_000_000.0 / (entries.size() - 1), (double) data.get(HudValue.COINS_PER_SHAFT, Range.SESSION), 1e-6);
@@ -643,10 +629,8 @@ class HudTest {
 	void basicTextLooksTheSame() {
 		for (Box box : HudLayout.defaults().boxes) {
 			box.lines.getFirst().labelColor = "6";
-			// typed labels w/ & and { stay as typed
 			box.lines.getLast().prefix = "R&D &&{spawn_timer} {x: ";
 			for (Line line : box.lines) {
-				// typed already, f.e. the shaft gain rules
 				if (line.advancedMode()) continue;
 				String basic = HudBoxText.line(box, line, HudData.EXAMPLE, false);
 				line.text = HudBoxText.basicText(box, line);
@@ -657,7 +641,6 @@ class HudTest {
 		}
 	}
 
-	// each char w/ its colour + bold, so §7§6a == §6a
 	static String visible(String text) {
 		StringBuilder out = new StringBuilder();
 		char color = 'f';
@@ -710,7 +693,6 @@ class HudTest {
 	@Test
 	void oldRulesShowAsAdvancedAndLookTheSame() {
 		Box box = HudLayout.defaults().boxes.get(1);
-		// bold on, so the rule keeps the styles
 		box.valueBold = true;
 		Line spawn = box.lines.getFirst();
 		assertFalse(spawn.advancedMode());
@@ -835,7 +817,6 @@ class HudTest {
 		assertEquals(read.toJson(), HudLayout.fromJson(read.toJson()).toJson());
 	}
 
-	// reviewer probe threw StackOverflowError every refresh
 	@Test
 	void hostileTagsShowAsTypedAndTheBoxStillDraws() {
 		String chain = "{coins" + "+1".repeat(2000) + "}";
@@ -1194,11 +1175,9 @@ class HudTest {
 		assertEquals(3_000_000.0, data.get(HudValue.OUTSIDE_COINS, Range.SESSION));
 		assertEquals(session.perHour(3_000_000, end), data.get(HudValue.OUTSIDE_COINS, Range.PER_HOUR));
 		assertEquals(9_000_000.0, data.get(HudValue.OUTSIDE_COINS, Range.ALL_TIME));
-		// shafts only
 		assertEquals(12_000_000.0 / entries.size(), data.get(HudValue.COINS_PER_SHAFT, Range.SESSION));
 		assertEquals(2_000_000.0, data.get(HudValue.COINS_PER_SHAFT, Range.ALL_TIME));
 
-		// in a shaft: live coins in session, /h + all-time, not per shaft
 		HudData inside = live(entries, end).money(HudData.Money.live(new SessionMoney(Valuer.ofNets(e -> e == entries.getFirst() ? 12_000_000.0 : 0.0,
 				m -> 3_000_000.0), Excluded.NONE), start, entries, List.of(new MiningEntry(MiningEntry.VERSION, start, start, Map.of(), false, Map.of())),
 				List.of(), Breaks.BREAK_MILLIS, end, 2_000_000.0, 2_000_000.0, allTime(40_000_000.0, 9_000_000.0, 20)));
@@ -1208,7 +1187,6 @@ class HudTest {
 		assertEquals(12_000_000.0 / entries.size(), inside.get(HudValue.COINS_PER_SHAFT, Range.SESSION));
 		assertEquals(2_000_000.0, inside.get(HudValue.COINS_PER_SHAFT, Range.ALL_TIME));
 
-		// session w/o shafts yet, mined for 30 min
 		HudData noShafts = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, start + 30 * 60_000, ShaftNames.defaults())
 				.money(new HudData.Money(null, session(List.of(), null, 3_000_000.0, start, List.of(), start + 30 * 60_000, null, Excluded.NONE),
 						allTime(null, 3_000_000.0, 0)));
@@ -1298,7 +1276,6 @@ class HudTest {
 		assertEquals("mined_metal", HudValue.MINED_METAL.tag());
 		assertNotNull(HudData.EXAMPLE.get(HudValue.MINED_METAL, Range.PER_HOUR));
 
-		// saved lines load back the same, no .old backup
 		HudLayout layout = HudLayout.defaults();
 		for (Range range : HudValue.MINED_METAL.ranges()) {
 			Line line = new Line(HudValue.MINED_METAL);
@@ -1309,7 +1286,6 @@ class HudTest {
 		assertEquals(json, HudLayout.fromJson(json).toJson());
 	}
 
-	// rec 3
 	@Test
 	void shaftTotalsMatchTheSavedEntry() throws Exception {
 		Path recording = RecordingReplay.RECORDINGS.resolve("2026-11-11_14-13-53.jsonl");
@@ -1351,7 +1327,6 @@ class HudTest {
 		assertNull(rate.tps(0));
 		long t = 0;
 		int id = 0;
-		// warm-up pings ignored
 		for (; t < TickRate.WARMUP_MILLIS; t += 50) rate.onPing(id++, t);
 		assertNull(rate.tps(t), "nothing after warm-up yet");
 		for (int i = 0; i <= TickRate.MIN_GAPS; i++, t += 50) {
@@ -1412,7 +1387,6 @@ class HudTest {
 		coins.prefix = "Money: ";
 		coins.setRange(Range.ALL_TIME);
 		assertEquals("Money: ", coins.prefix, "a typed label stays");
-		// saved by 0.22 + alpha.1-2, before the renames
 		Line powder = new Line(HudValue.SESSION_POWDER, "Powder: ", true, 0);
 		powder.setRange(Range.ALL_TIME);
 		assertEquals("Shaft powder all-time: ", powder.prefix, "an old default label follows too");
@@ -1520,7 +1494,6 @@ class HudTest {
 				presets.stream().map(HudLayout.Preset::name).toList());
 		HudLayout defaults = HudLayout.defaults();
 		assertEquals(defaults.boxes.get(1).id, presets.get(0).box().get().id);
-		// default ones are stuck to the money box, presets drop in free
 		assertEquals(HudBoxText.lines(defaults.boxes.get(1), HudData.EXAMPLE, true), HudBoxText.lines(presets.get(0).box().get(), HudData.EXAMPLE, true),
 				"same lines as the default box");
 		Box allTime = presets.get(3).box().get();
@@ -1555,7 +1528,6 @@ class HudTest {
 		Line portal = new Line(HudValue.PORTAL_LEFT);
 		HudData none = HudData.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults(), MetalYield.ENCHANTED);
 		assertNull(HudBoxText.line(box, portal, none.portalLeft(null), false));
-		// log 2026-11-30_19-18-45: stands seen 275 ms after the WOW!
 		assertEquals("§7Portal: §f0:30", HudBoxText.line(box, portal, none.portalLeft(29_725L), false), "rounded up like the label");
 		assertEquals("§7Portal: §f0:00", HudBoxText.line(box, portal, none.portalLeft(0L), false));
 	}
@@ -1637,7 +1609,6 @@ class HudTest {
 		for (Box box : moved.boxes) assertFalse(HudLayout.isSpot(box), "a box cant take a titles id: " + box.id);
 
 		String saved = moved.toJson();
-		// after toast, toast stays null
 		assertFalse(saved.contains("\"toast\""));
 		assertTrue(saved.indexOf("\"alerts\"") < saved.indexOf("\"entryTitle\""));
 		assertEquals(saved, HudLayout.fromJson(saved).toJson());
@@ -1646,7 +1617,6 @@ class HudTest {
 		assertEquals(40, again.alerts.offsetY);
 	}
 
-	// LiveHud only sums pbs while a drawn line reads one
 	@Test
 	void pbReadsAreNoted() {
 		Box plain = new Box();

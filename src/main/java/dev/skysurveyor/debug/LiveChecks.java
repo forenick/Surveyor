@@ -4,6 +4,8 @@ import java.util.List;
 
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.calc.GuideProgress;
+import dev.skysurveyor.calc.GuideText;
+import dev.skysurveyor.calc.YourNumbers;
 import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.JournalEntry;
@@ -15,7 +17,6 @@ import dev.skysurveyor.report.ReportParts;
 import dev.skysurveyor.settings.DevSettings;
 import dev.skysurveyor.util.Guard;
 
-// counts what the checks need since the game started. client thread
 public final class LiveChecks {
 	private final long started = System.currentTimeMillis();
 	private boolean skyblockSeen;
@@ -33,7 +34,6 @@ public final class LiveChecks {
 	public void onEvent(ShaftEvent event) {
 		if (event instanceof ShaftEvent.ShaftEntered entered) {
 			shaftsEntered++;
-			// tab can show them a poll before the scoreboard names the shaft
 			corpsesThisShaft = !entered.shaft().corpses().isEmpty();
 			if (corpsesThisShaft) shaftsWithCorpses++;
 		} else if (event instanceof ShaftEvent.CorpsesChanged && shaftsEntered > 0 && !corpsesThisShaft) {
@@ -44,7 +44,6 @@ public final class LiveChecks {
 		}
 	}
 
-	// tab poll, every 10 ticks
 	public void onTabList(List<String> lines) {
 		if (!skyblockSeen && Surveyor.EFFECTS.onSkyblock()) skyblockSeen = true;
 		if (areaSeen || !skyblockSeen) return;
@@ -66,25 +65,23 @@ public final class LiveChecks {
 		PriceBook book = Surveyor.MONEY.book();
 		List<Guard.Failure> errors = Guard.failures();
 		GuideProgress progress = Surveyor.GUIDE.cachedProgress();
+		YourNumbers numbers = Surveyor.GUIDE.cachedNumbers();
 		Checks.Input in = new Checks.Input(now - started, skyblockSeen, areaSeen, shaftsEntered, shaftsWithCorpses, blocks,
 				firstBlock < 0 ? 0 : now - firstBlock, sacks, Surveyor.EVENT_LOG.unmatched(), TextPatterns.overrides().size(),
 				book.bazaarAt() <= 0 ? -1 : now - book.bazaarAt(), book.binsAt() <= 0 ? -1 : now - book.binsAt(), Surveyor.MONEY.lastPriceFailure(), unpriced(),
 				Surveyor.journalSkippedLines().values().stream().mapToInt(Integer::intValue).sum(), Surveyor.SETTINGS.saveError(),
 				Guard.errorCount(), errors.size(), Surveyor.SETTINGS.get().dev().autoRecord() == DevSettings.AutoRecord.MINING_AREAS,
 				Surveyor.SETTINGS.get().dev().isFullLog(),
-				progress.shows() ? TextPatterns.strip(progress.line()) : null, Surveyor.GUIDE.cachedNumbers() != null);
+				progress.shows() ? TextPatterns.strip(progress.line()) : null, numbers != null,
+				numbers == null ? null : GuideText.leftOut(numbers));
 		List<Checks.Check> checks = new java.util.ArrayList<>(Checks.run(in));
 		CrashPickup.Crash crash = Surveyor.lastCrash;
 		if (crash != null) checks.addFirst(Checks.lastGame(crash));
 		return checks;
 	}
 
-	// items w/o a price in the newest session, as the journal values them
-	// same journal + prices = same count, settings pages ask often
 	private int unpriced() {
-		// views + changes only go up, so their sum does too
 		long key = (long) Surveyor.JOURNAL.entryCount() << 32 | (Surveyor.MONEY.changes() + Surveyor.JOURNAL.views());
-		// entries only get added, a reload swaps the 1st one
 		JournalEntry first = Surveyor.JOURNAL.firstEntry();
 		if (key != unpricedKey || first != unpricedFirst) {
 			unpricedKey = key;

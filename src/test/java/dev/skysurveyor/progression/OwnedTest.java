@@ -32,8 +32,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// owned gear on nicks real items. fixtures: progression/gear-screens.jsonl, screens + held drill + tab lines
-// copied from his game logs (file in _from), lore kept on the hotm screen + Search signs only, skin profiles out
 class OwnedTest {
 	private static final Upgrades UPGRADES = Upgrades.defaults();
 	private static final GearText TEXT = new GearText(TextPatterns.defaults(), UPGRADES);
@@ -52,7 +50,6 @@ class OwnedTest {
 		}
 	}
 
-	// n-th screen whose title has this, from that log
 	static JsonObject screen(String title, String log) {
 		for (JsonObject e : fixtures()) {
 			if (e.get("type").getAsString().equals("screen") && TextPatterns.clean(e.get("title").getAsString()).equals(title)
@@ -67,7 +64,6 @@ class OwnedTest {
 		return fixtures().stream().filter(e -> e.get("type").getAsString().equals(type)).findFirst().orElseThrow();
 	}
 
-	// the same path as the game: snbt -> CompoundTag -> json
 	static JsonObject custom(String snbt) {
 		try {
 			return LiveProgression.json(TagParser.parseCompoundFully(snbt));
@@ -100,7 +96,6 @@ class OwnedTest {
 		return slot(first("held_item").getAsJsonObject("item"), -1);
 	}
 
-	// nicks drill w/ one field changed, for rules his items dont show
 	private static GearText.Slot drillWith(String key, String value) {
 		GearText.Slot real = drill();
 		JsonObject c = real.custom().deepCopy();
@@ -113,7 +108,6 @@ class OwnedTest {
 		return new GearText.Slot(-1, real.name(), real.lore(), c);
 	}
 
-	// only nicks drill, its upgrade module set (null = none)
 	static Gear withModule(String module, long now) {
 		GearText.Slot real = drill();
 		JsonObject c = real.custom().deepCopy();
@@ -134,10 +128,8 @@ class OwnedTest {
 		assertEquals(tier, a.have().tier(), id);
 	}
 
-	// every fixture screen, then a shaft hit w/ his drill + tab pet. the tabs test + gametest gear
-	static Gear nicks(long now) {
+	static Gear playerGear(long now) {
 		Gear gear = new Gear();
-		// oldest log first like in game: 11-22 had empty armour slots, 12-01 the divan set
 		List<JsonObject> screens = new ArrayList<>();
 		for (JsonObject e : fixtures()) {
 			if (e.get("type").getAsString().equals("screen")) screens.add(e);
@@ -160,7 +152,6 @@ class OwnedTest {
 
 	@Test
 	void everyOnTypeInTheFileIsCovered() {
-		// level, value, gem, item, pet, typed (+ loose, second, replaces, alt below)
 		for (Upgrades.Upgrade u : UPGRADES.list()) {
 			Upgrades.On on = u.on();
 			int kinds = (on.level() != null ? 1 : 0) + (on.value() != null ? 1 : 0) + (on.gem() != null ? 1 : 0) + (on.item() ? 1 : 0)
@@ -170,19 +161,16 @@ class OwnedTest {
 		}
 	}
 
-	// stats & equipment, log 12-01: divan armour, pendant, sapphire cloak, jade belt, handwarmers, golem w/ quick claw
 	@Test
 	void equipmentScreen() {
 		Gear gear = new Gear();
 		List<String> changed = feed(gear, screen("Stats & Equipment", "2026-12-01"), NOW);
-		// 9 slots + the held drill (slot 2, since 12-14)
 		assertEquals(10, changed.size(), changed.toString());
 		has(gear, "pendant_base", Place.SHAFT, 2);
 		has(gear, "pendant_blazing", Place.SHAFT, 0);
 		has(gear, "pendant_jade", Place.SHAFT, 4);
 		has(gear, "pendant_amber", Place.SHAFT, 4);
 		has(gear, "pendant_coating", Place.SHAFT, 0);
-		// recombobulated
 		has(gear, "pendant_recomb", Place.SHAFT, 0);
 		assertTrue(answer(gear, "pendant_blazing", Place.SHAFT).recombed());
 		has(gear, "divan_helmet", Place.SHAFT, 3);
@@ -193,21 +181,17 @@ class OwnedTest {
 		has(gear, "cloak_blazing", Place.SHAFT, 0);
 		has(gear, "belt_base", Place.SHAFT, 2);
 		has(gear, "handwarmers_base", Place.SHAFT, 2);
-		// pet w/ a held item
 		has(gear, "glacite_golem_claw", Place.SHAFT, 0);
 		assertEquals("menu.pet", answer(gear, "glacite_golem_claw", Place.SHAFT).from());
-		// the drill held in the menu counts for both places (12-14). bag + pets menu never opened, typed never marked
 		assertEquals("drill.inventory.DIVAN_DRILL", answer(gear, "drill_lapidary", Place.SHAFT).from());
 		assertEquals(State.HAS, answer(gear, "drill_lapidary", Place.TUNNELS).state());
 		assertEquals(State.NOT_SEEN, answer(gear, "haste_artifact", Place.SHAFT).state());
 		assertEquals(State.NOT_SEEN, answer(gear, "scatha_pet", Place.SHAFT).state());
 		assertEquals(State.NOT_SEEN, answer(gear, "cut_loose", Place.SHAFT).state());
 		assertEquals(State.NOT_SEEN, answer(gear, "wisp", Place.SHAFT).state());
-		// same screen again: nothing new, no gear_seen
 		assertEquals(List.of(), feed(gear, screen("Stats & Equipment", "2026-12-01"), NOW + 1000));
 	}
 
-	// log 11-22: no armour on, blazing titanium cloak, safari belt, epic scatha w/ quick claw
 	@Test
 	void olderEquipment() {
 		Gear gear = new Gear();
@@ -216,13 +200,11 @@ class OwnedTest {
 		assertEquals(State.NONE, helmet.state());
 		assertEquals("menu.helmet", helmet.from());
 		assertEquals(State.NONE, answer(gear, "divan_helmet_jaded", Place.SHAFT).state());
-		// titanium cloak + its blazing: the step below the sapphire cloak, w/ the reforge on top
 		Answer cloak = answer(gear, "cloak_base", Place.SHAFT);
 		assertEquals(1, cloak.have().tier());
 		assertEquals(Map.of("mining_fortune", 15.0, "mining_speed", 30.0), cloak.have().stats());
 		assertEquals(State.NONE, answer(gear, "belt_base", Place.SHAFT).state());
 		has(gear, "handwarmers_base", Place.SHAFT, 2);
-		// epic scatha w/ its claw: the epic rung, its own stats. the pets menu wasnt read, so there may be a better one
 		has(gear, "scatha_pet_item", Place.SHAFT, 0);
 		has(gear, "scatha_pet", Place.SHAFT, 2);
 		assertTrue(answer(gear, "scatha_pet", Place.SHAFT).partly());
@@ -258,7 +240,6 @@ class OwnedTest {
 		return Gear.fromJson(root.toString());
 	}
 
-	// made up pets. a lvl 60 has 60% (petnums.json, linear)
 	@Test
 	void aPetCountsAtItsRarityAndLevel() {
 		Upgrades.Upgrade scatha = UPGRADES.get("scatha_pet");
@@ -266,22 +247,18 @@ class OwnedTest {
 		assertEquals(2, epic.have().tier());
 		assertNull(epic.have().stats());
 		assertFalse(epic.partly());
-		// auction tooltips 12-16: infusion 75 rare, 100 epic and legendary
 		assertEquals(Map.of("tunnel:gemstone_fortune", 25.0), Valued.step(scatha.stats(1, -1), scatha.stats(2, -1)));
 		assertEquals(Map.of(), Valued.step(epic.have().statsOf(scatha), scatha.stats(3, -1)), "epic to legendary adds nothing");
 		Answer low = answer(petsMenu("{type:'SCATHA',tier:'LEGENDARY',level:60}"), "scatha_pet", Place.SHAFT);
 		assertEquals(3, low.have().tier());
 		assertEquals(75, low.have().stats().get("tunnel:mining_fortune"), 1e-9);
-		// the one worth more now
 		Answer two = answer(petsMenu("{type:'SCATHA',tier:'LEGENDARY',level:20}", "{type:'SCATHA',tier:'EPIC',level:100}"), "scatha_pet", Place.SHAFT);
 		assertEquals(2, two.have().tier());
 		assertEquals(3, two.highest());
-		// level not read: not sure
 		assertTrue(answer(petsMenu("{type:'SCATHA',tier:'EPIC'}"), "scatha_pet", Place.SHAFT).partly());
 		assertEquals(State.NONE, answer(petsMenu("{type:'BAL',tier:'EPIC',level:100}"), "scatha_pet", Place.SHAFT).state());
 	}
 
-	// "i dont have this", then a later read shows it
 	@Test
 	void aLaterReadBeatsDontHave() {
 		Gear gear = petsMenu("{type:'SCATHA',tier:'EPIC',level:100}");
@@ -291,7 +268,6 @@ class OwnedTest {
 		assertEquals(State.NONE, answer(gear, "scatha_pet", Place.SHAFT).state());
 	}
 
-	// drill held at a block hit, log 12-01. both gem shapes, recomb rarity, parts, levels, a replaced module
 	@Test
 	void drillAtABlockHit() {
 		Gear gear = new Gear();
@@ -309,49 +285,37 @@ class OwnedTest {
 		has(gear, "drill_blue_cheese", Place.SHAFT, 0);
 		has(gear, "drill_engine", Place.SHAFT, tierNamed("drill_engine", "Amber-Polished Drill Engine"));
 		has(gear, "ability_fuel_tank", Place.SHAFT, tierNamed("ability_fuel_tank", "Perfectly-Cut Fuel Tank"));
-		// {quality: PERFECT} shape, divan's mythic + recomb = divine (3)
 		Answer amber = answer(gear, "drill_amber_1", Place.SHAFT);
 		assertEquals(4, amber.have().tier());
 		assertEquals(3, amber.have().rarity());
 		assertTrue(amber.recombed());
-		// "MINING_0": "PERFECT" + "MINING_0_gem": "TOPAZ" shape
 		Answer topaz = answer(gear, "drill_jade_3", Place.SHAFT);
 		assertEquals(4, topaz.have().tier());
 		assertTrue(topaz.have().unlocked());
-		// glacial on it, not lustrous
 		assertEquals(State.NONE, answer(gear, "drill_lustrous", Place.SHAFT).state());
-		// blue cheese sits where the sunny side would go
 		Answer sunny = answer(gear, "drill_sunny_lustrous", Place.SHAFT);
 		assertEquals(State.NONE, sunny.state());
 		assertEquals(UPGRADES.get("drill_sunny_lustrous").replaces().getFirst().stats(), sunny.have().stats());
-		// one drill, no 2nd
 		assertEquals(State.NONE, answer(gear, "glacial_drill", Place.SHAFT).state());
-		// tunnels never seen, but a part in any drill counts
 		assertEquals(State.NOT_SEEN, answer(gear, "drill_lapidary", Place.TUNNELS).state());
 		has(gear, "drill_engine", Place.TUNNELS, tierNamed("drill_engine", "Amber-Polished Drill Engine"));
-		// valued from what it found: sunny side over blue cheese
 		Upgrades.Upgrade sunnyRow = UPGRADES.get("drill_sunny_lustrous");
 		Map<String, Double> step = Valued.step(UPGRADES, sunnyRow, 0, Owned.of(UPGRADES, gear).mine(Place.SHAFT, NOW));
 		assertEquals(Valued.step(sunnyRow.replaces().getFirst().stats(), sunnyRow.tiers().getFirst().stats()), step);
 	}
 
-	// fuel + compact count move on every block, no gear_seen for those
 	@Test
 	void noSpamOnEveryHit() {
 		Gear gear = new Gear();
 		TEXT.blockHit(gear, Place.SHAFT.key, drill(), List.of(), null, NOW);
 		GearText.Slot burnt = drillWith("drill_fuel", "1");
 		assertEquals(List.of(), TEXT.blockHit(gear, Place.SHAFT.key, burnt, List.of(), null, NOW + 50));
-		// an aotv hit keeps the drill
 		GearText.Slot aotv = new GearText.Slot(-1, "§9Heroic Aspect of the Void", List.of(), custom("{id:\"ASPECT_OF_THE_VOID\",modifier:\"heroic\"}"));
 		assertEquals(List.of(), TEXT.blockHit(gear, Place.SHAFT.key, aotv, List.of(), null, NOW + 100));
 		has(gear, "drill_base", Place.SHAFT, 4);
-		// a new reforge is news
 		assertEquals(List.of("shaft.drill"), TEXT.blockHit(gear, Place.SHAFT.key, drillWith("modifier", "lustrous"), List.of(), null, NOW + 150));
 	}
 
-	// shaft drill + tunnel drill kept apart. nick only ever used 1 drill (logs 11-11 to 12-10), so the 2nd is his w/ lustrous + another uuid
-	// made up uuids, the fixture has none (public repo)
 	@Test
 	void twoDrillsKeptApart() {
 		Gear gear = new Gear();
@@ -368,7 +332,6 @@ class OwnedTest {
 		assertEquals(3, second.have().rarity());
 	}
 
-	// nicks wisp sat in Ender Chest (2/9) and showed as not seen (12-15). item data as in log 12-10_20-12, made up uuid
 	private static GearText.Slot wisp() {
 		return new GearText.Slot(20, "§6Will-o'-wisp", List.of(), custom(
 				"{donated_museum:1b,id:\"WILL_O_WISP\",mana_disintegrator_count:10,timestamp:1773525263705L,uuid:\"00000000-0000-0000-0000-000000000002\"}"));
@@ -379,31 +342,23 @@ class OwnedTest {
 		int top = tierNamed("wisp", "Will-o'-wisp");
 		Gear gear = new Gear();
 		assertEquals(State.NOT_SEEN, answer(gear, "wisp", Place.SHAFT).state(), "nothing looked at yet");
-		// ur inventory w/ only a drill: it can sit in a page u didnt open, so its still not seen, not a buy
 		TEXT.inventory(gear, List.of(drill()), NOW);
 		assertEquals(State.NOT_SEEN, answer(gear, "wisp", Place.SHAFT).state());
-		// the ender chest page w/ it
 		assertFalse(TEXT.screen(gear, "§rEnder Chest (2/9)", List.of(wisp()), NOW).isEmpty());
 		has(gear, "wisp", Place.SHAFT, top);
 		has(gear, "wisp", Place.TUNNELS, top);
-		// taken out: the page drops it, ur inventory has it
 		TEXT.screen(gear, "§rEnder Chest (2/9)", List.of(), NOW);
 		has(gear, "wisp", Place.SHAFT, top);
-		// contents in
 		TEXT.screen(gear, "§rEnder Chest (2/9)", List.of(new GearText.Slot(0, "§cClose", List.of(), null)), NOW);
 		assertEquals(State.NOT_SEEN, answer(gear, "wisp", Place.SHAFT).state());
 		TEXT.inventory(gear, List.of(drill(), wisp()), NOW);
 		has(gear, "wisp", Place.SHAFT, top);
 		assertEquals(1, gear.loose(Gear.DEPLOYABLE, NOW).size(), "one item, one place");
-		// survives the file
 		has(Gear.fromJson(gear.toJson().toString()), "wisp", Place.SHAFT, top);
-		// sold or put somewhere the mod cant look
 		TEXT.inventory(gear, List.of(drill()), NOW);
 		assertEquals(State.NOT_SEEN, answer(gear, "wisp", Place.SHAFT).state());
-		// "dont have" is the players to say
 		gear.mark("wisp", -1, NOW);
 		assertEquals(State.NONE, answer(gear, "wisp", Place.SHAFT).state());
-		// a mark still wins
 		gear.mark("wisp", 1, NOW);
 		has(gear, "wisp", Place.SHAFT, 1);
 	}
@@ -420,7 +375,6 @@ class OwnedTest {
 		assertNull(Owned.readFrom(UPGRADES.get("buff_century_cake")).menu());
 	}
 
-	// a jade in the universal slot: not the topaz row, its stats from alt
 	@Test
 	void universalSlotWithAnotherGem() {
 		Gear gear = new Gear();
@@ -431,7 +385,6 @@ class OwnedTest {
 		assertEquals(jade.byRarity().get(3), a.have().stats());
 	}
 
-	// amber necklace counts as the titanium step (owned_as). nick has the pendant, so his w/ another id
 	@Test
 	void ownedAs() {
 		Gear gear = new Gear();
@@ -442,7 +395,6 @@ class OwnedTest {
 		assertEquals(UPGRADES.get("pendant_base").tiers().get(1).ownedAs().getFirst().stats(), a.have().stats());
 	}
 
-	// pets page 1 of 3, log 12-10: legendary scatha w/ hephaestus relic, mammoth, golem w/ claw
 	@Test
 	void petsPage() {
 		Gear gear = new Gear();
@@ -451,17 +403,14 @@ class OwnedTest {
 		has(gear, "scatha_pet_item", Place.SHAFT, tierNamed("scatha_pet_item", "Hephaestus Relic on Scatha"));
 		has(gear, "mammoth_pet", Place.SHAFT, 0);
 		has(gear, "glacite_golem_claw", Place.SHAFT, 0);
-		// level from the name, rest from petInfo
 		Gear.Item scatha = gear.pageItems(Gear.PETS, NOW).stream().filter(i -> i.name().endsWith("Scatha")).findFirst().orElseThrow();
 		assertEquals(100, scatha.data().getAsJsonObject("petInfo").get("level").getAsInt());
 		assertFalse(gear.whole(Gear.PETS, NOW));
-		// the pet sitters menu is plain "Pets" too (lvl 1 pets), not urs
 		Gear other = new Gear();
 		assertEquals(List.of(), feed(other, screen("Pets", "2026-11-22"), NOW));
 		assertTrue(other.pageItems(Gear.PETS, NOW).isEmpty());
 	}
 
-	// all pets on one page: no page in the title (a players log, 12-16)
 	@Test
 	void petsOnOnePage() {
 		Gear gear = new Gear();
@@ -471,11 +420,9 @@ class OwnedTest {
 		assertEquals(MenuList.State.READ, MenuList.row(gear, Menu.PETS, NOW).state());
 		has(gear, "scatha_pet", Place.SHAFT, 3);
 		assertEquals(State.NONE, answer(gear, "mammoth_pet", Place.SHAFT).state());
-		// made up: the same menu w/ a search on
 		JsonObject search = screen("Pets", "2026-12-16");
 		sign(search).add("lore", sign(screen("Accessory Bag", "2026-11-22")).get("lore"));
 		assertEquals(List.of(), feed(new Gear(), search, NOW));
-		// made up: a bag w/ one page, none in a log
 		JsonObject bag = screen("Accessory Bag", "2026-11-22");
 		sign(bag).add("lore", sign(screen("Pets", "2026-12-16")).get("lore"));
 		Gear small = new Gear();
@@ -490,12 +437,10 @@ class OwnedTest {
 		throw new IllegalArgumentException("no search sign");
 	}
 
-	// all 6 bag pages, log 11-22. glossy, haste, titanium relic, relic of power w/ perfect gems
 	@Test
 	void accessoryBag() {
 		Gear gear = new Gear();
 		feed(gear, screen("(1/6) Accessory Bag", "2026-11-22"), NOW);
-		// one page: what it shows only
 		assertEquals(State.NOT_SEEN, answer(gear, "magic_8_ball", Place.SHAFT).state());
 		for (int p = 2; p <= 6; p++) feed(gear, screen("(" + p + "/6) Accessory Bag", "2026-11-22"), NOW);
 		assertTrue(gear.whole(Gear.ACCESSORIES, NOW));
@@ -503,30 +448,24 @@ class OwnedTest {
 		has(gear, "haste_artifact", Place.SHAFT, 1);
 		has(gear, "titanium_relic", Place.SHAFT, 3);
 		has(gear, "relic_of_power", Place.SHAFT, 3);
-		// AMBER_0: "PERFECT", the string shape on a fixed slot too
 		has(gear, "relic_amber", Place.SHAFT, tierNamed("relic_amber", "Perfect Amber"));
 		has(gear, "relic_jade", Place.SHAFT, tierNamed("relic_jade", "Perfect Jade"));
 		has(gear, "relic_recomb", Place.SHAFT, 0);
-		// whole bag w/o it
 		assertEquals(State.NONE, answer(gear, "magic_8_ball", Place.SHAFT).state());
-		// the search page (plain title) adds what it shows, never makes the bag whole
 		Gear search = new Gear();
 		assertEquals(List.of("accessories.0"), feed(search, screen("Accessory Bag", "2026-11-22"), NOW));
 		has(search, "glossy_mineral_talisman", Place.SHAFT, 0);
 		assertFalse(search.whole(Gear.ACCESSORIES, NOW));
-		// then sold, and every page read after: the search is gone
 		search.page(Gear.ACCESSORIES, 1, 2, List.of(), NOW + 1);
 		has(search, "glossy_mineral_talisman", Place.SHAFT, 0);
 		search.page(Gear.ACCESSORIES, 2, 2, List.of(), NOW + 2);
 		assertTrue(search.pageItems(Gear.ACCESSORIES, NOW + 2).isEmpty());
 	}
 
-	// hotm, log 12-01: maxed w/ the omelette's +1, a level of a max, ENABLED, DISABLED, locked
 	@Test
 	void hotmScreen() {
 		Gear gear = new Gear();
 		List<String> changed = feed(gear, screen("Heart of the Mountain", "2026-12-01"), NOW);
-		// 21 perks + the tree (slice 7)
 		assertEquals(22, changed.size(), changed.toString());
 		assertTrue(changed.contains("hotm.Warm Heart"));
 		assertTrue(gear.hotm(5));
@@ -540,19 +479,16 @@ class OwnedTest {
 		assertEquals(42, speedy.level());
 		assertEquals(50, speedy.max());
 		assertTrue(speedy.enabled());
-		// read w/ the omelette held: shown 42, its upgrade part buys 42, so his own is 41
 		assertEquals(42, speedy.next());
 		Gear.Perk warm = gear.perk("Warm Heart", NOW);
 		assertEquals(50, warm.level());
 		assertFalse(warm.enabled());
-		// locked shows "Level 1/50" too
 		Gear.Perk locked = gear.perk("Powder Buff", NOW);
 		assertEquals(0, locked.level());
 		assertEquals(50, locked.max());
 		assertNull(gear.perk("Mining Speed", NOW));
 	}
 
-	// lore of a tier from the log 11-21_20-02. a locked one is made up, no log has it
 	private static GearText.Slot tier(int tier, boolean unlocked) {
 		List<String> lore = unlocked ? List.of("§7You have unlocked this tier. All", "§7perks and abilities on this tier are", "", "§a§lUNLOCKED")
 				: List.of("§7Made up");
@@ -571,7 +507,6 @@ class OwnedTest {
 		Gear gear = new Gear();
 		assertNull(gear.hotm(5));
 		assertTrue(gear.hotm(0));
-		// the menu shows 5 or 6 of them, 7 could still be higher up
 		tiers(gear, 1, 5, 7);
 		assertTrue(gear.hotm(5));
 		assertNull(gear.hotm(6));
@@ -579,7 +514,6 @@ class OwnedTest {
 		assertTrue(gear.hotm(7));
 		assertFalse(gear.hotm(8));
 		assertFalse(gear.hotm(10));
-		// back down: still known
 		tiers(gear, 1, 5, 7);
 		assertFalse(gear.hotm(8));
 		Gear again = Gear.fromJson(gear.toJson().toString());
@@ -587,11 +521,9 @@ class OwnedTest {
 		assertFalse(again.hotm(8));
 		tiers(gear, 5, 10, 10);
 		assertTrue(gear.hotm(10));
-		// another profile
 		tiers(gear, 1, 5, 3);
 		assertTrue(gear.hotm(3));
 		assertFalse(gear.hotm(4));
-		// scrolled up from 1 to 5, the top view starts at 6
 		Gear low = new Gear();
 		tiers(low, 1, 5, 3);
 		tiers(low, 6, 10, 3);
@@ -599,11 +531,9 @@ class OwnedTest {
 		assertFalse(low.hotm(5));
 		tiers(low, 1, 5, 5);
 		assertTrue(low.hotm(5));
-		// never read: nothing saved
 		assertFalse(new Gear().toJson().has("hotm"));
 	}
 
-	// tab Pet widget, log 12-01, kept per place at a block hit
 	@Test
 	void tabPet() {
 		List<String> lines = new ArrayList<>();
@@ -618,7 +548,6 @@ class OwnedTest {
 		assertNull(gear.activePet("shaft", NOW));
 	}
 
-	// worn armour at a hit beats the menu. one set: the last hit counts for both places
 	@Test
 	void oneArmourSet() {
 		Gear gear = new Gear();
@@ -641,22 +570,18 @@ class OwnedTest {
 		has(gear, "cut_loose", Place.SHAFT, 2);
 		gear.mark("frozen_skin", -1, NOW);
 		assertEquals(State.NONE, answer(gear, "frozen_skin", Place.SHAFT).state());
-		// a mark beats what was seen
 		feed(gear, screen("Stats & Equipment", "2026-11-22"), NOW);
 		gear.mark("belt_base", 2, NOW);
 		has(gear, "belt_base", Place.SHAFT, 2);
 		gear.unmark("belt_base");
 		assertEquals(State.NONE, answer(gear, "belt_base", Place.SHAFT).state());
-		// the level box: what u have, not the next one
 		Owned owned = Owned.of(UPGRADES, gear);
 		assertEquals(3, owned.level("cut_loose", NOW));
 		assertEquals(0, owned.level("frozen_skin", NOW));
 		assertNull(owned.level("attr_rotten_pickaxe", NOW));
-		// marks dont age
 		assertEquals(State.HAS, Owned.of(UPGRADES, gear).answer("cut_loose", Place.SHAFT, NOW + 400 * DAY).state());
 	}
 
-	// display choice: 30 days, then not seen again
 	@Test
 	void thirtyDays() {
 		Gear gear = new Gear();
@@ -685,7 +610,6 @@ class OwnedTest {
 		assertEquals("crystaline", back.trees(NOW).shaft());
 	}
 
-	// a newer version's key survives, after ours
 	@Test
 	void unknownKeySurvives() {
 		JsonObject json = new Gear().toJson();

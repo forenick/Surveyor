@@ -44,7 +44,6 @@ import static dev.skysurveyor.screen.ScreenParts.applyTooltip;
 import static dev.skysurveyor.screen.ScreenParts.label;
 
 final class PbPanel {
-	// original null = new, found by value
 	private static final class Draft {
 		final Def original;
 		Stat stat;
@@ -67,11 +66,8 @@ final class PbPanel {
 	}
 
 	private static final Identifier OPEN_ARROW = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/open_arrow.png");
-	// display choice, text 8 + 2 each side
 	private static final int SMALL_BUTTON = 12;
-	// min, measured past it
 	private static final int BUILDER_KEY = 52;
-	// display choices
 	private static final int CARD_MAX = 250;
 	private static final int DROPDOWN_MIN = 90;
 	private static final int DROPDOWN_ITEM = 11;
@@ -79,23 +75,19 @@ final class PbPanel {
 
 	private final JournalScreen screen;
 	private boolean editing;
-	// reset asks twice, one build long
 	private boolean resetArmed;
 	private Draft draft;
 	private TextBoxComponent nameField;
 	private TextBoxComponent homeField;
 	private LabelComponent previewLabel;
 	private String previewName;
-	// only builder rebuild changes it
 	private PersonalBests.Result previewResult;
 	private List<JournalEntry> entries = List.of();
 	private List<SessionSummary> sessions = List.of();
-	// same range + prices = same results
 	private final Map<Def, PersonalBests.Result> cache = new HashMap<>();
 	private List<Object> cacheKey = List.of();
 	private final List<FlowLayout> rows = new ArrayList<>();
 	private final List<FlowLayout> grips = new ArrayList<>();
-	// drag indexes point here
 	private List<Def> shown = List.of();
 	private int drag = -1;
 	private int gap = -1;
@@ -116,12 +108,10 @@ final class PbPanel {
 		return editing;
 	}
 
-	// not under ur hands
 	boolean busy() {
 		return draft != null || drag >= 0;
 	}
 
-	// false = nothing open
 	boolean stepBack() {
 		if (draft != null) {
 			draft = null;
@@ -139,7 +129,6 @@ final class PbPanel {
 		screen.dropdown.close();
 	}
 
-	// before every screen build
 	void beforeBuild() {
 		rows.clear();
 		grips.clear();
@@ -154,7 +143,7 @@ final class PbPanel {
 		previewResult = null;
 	}
 
-	// caxton scrolls 1st letter out at 0 width
+	// caxton scrolls first letter out
 	void rehome() {
 		if (homeField == null) return;
 		ScreenParts.rehome(homeField);
@@ -176,7 +165,6 @@ final class PbPanel {
 	void addTo(FlowLayout totals, List<JournalEntry> entries, List<SessionSummary> sessions) {
 		this.entries = entries;
 		this.sessions = sessions;
-		// both ends, new + older loaded both count
 		List<Object> key = Arrays.asList(entries.size(), entries.isEmpty() ? null : entries.getFirst(),
 				entries.isEmpty() ? null : entries.getLast(), sessions.size(), Surveyor.MONEY.changes());
 		if (!key.equals(cacheKey)) {
@@ -227,7 +215,6 @@ final class PbPanel {
 			boolean armed = resetArmed;
 			resetArmed = false;
 			if (!list.equals(PersonalBests.DEFAULTS)) {
-				// no undo here, so twice like the other resets
 				buttons.child(smallButton(armed ? "§cReally reset?" : "§cReset",
 						armed ? "Click again to bring back the default list. This can't be undone" : "Back to the default list", () -> {
 							if (armed) save(PersonalBests.DEFAULTS);
@@ -239,16 +226,13 @@ final class PbPanel {
 		}
 	}
 
-	// same text as the hud line
 	private String text(Def def, PersonalBests.Result result, String key) {
 		Stat stat = def.type();
 		if (stat == null || result.value() == null) return null;
 		int tier = Surveyor.MONEY.settings().metalTierUsed().tier();
 		String text = HudData.pbText(def, result, tier);
-		// scale 4: tier word would wrap the label to 3 lines
 		int room = screen.statsLeftRoom() - 20;
 		if (stat == Stat.SHAFT_METAL && font().width(key + " " + text) > room) text = result.entry().metal().amount(tier);
-		// scale 4 too, longest goes in the hover
 		if (shortStreak(def, result, key)) text = String.valueOf(result.current());
 		String color = switch (stat) {
 			case SHAFT_COINS, SESSION_COINS, SESSION_COIN_RATE -> Math.round(result.value()) < 0 ? "§c" : "§6";
@@ -341,7 +325,6 @@ final class PbPanel {
 		card.padding(Insets.of(6));
 		card.gap(3);
 		card.positioning(Positioning.relative(50, 35));
-		// clicks on the card stay on it
 		card.mouseDown().subscribe((event, doubleClick) -> true);
 		card.child(label("§f" + (draft.original == null ? "New personal best" : "Edit personal best")));
 
@@ -406,7 +389,6 @@ final class PbPanel {
 		row.gap(3);
 		row.verticalAlignment(VerticalAlignment.CENTER);
 		LabelComponent label = label("§7" + key);
-		// so rows line up
 		int widest = List.of("Value", "Per", "Best is", "Shaft", "Name").stream().mapToInt(font()::width).max().orElse(0);
 		label.horizontalSizing(Sizing.fixed(TableColumns.atLeast(BUILDER_KEY, widest)));
 		row.child(label);
@@ -476,15 +458,14 @@ final class PbPanel {
 		}
 		int listWidth = Math.max(anchor.width(), DROPDOWN_MIN);
 		int pad = JournalScreen.PADDING;
-		// owo cant content-size a vertical scroll, idk why
+		// owo can't content-size scrolls
 		int needed = items.children().stream().mapToInt(c -> c instanceof HoverFlow ? DROPDOWN_ITEM : DROPDOWN_HEADING).sum();
 		int below = screen.height - pad - (anchor.y() + anchor.height());
 		int above = anchor.y() - pad;
-		// up when it doesnt fit below and theres more room up, like the others
 		boolean up = needed + 4 > below && above > below;
 		int listHeight = Math.max(40, Math.min(needed, (up ? above : below) - 4));
 		int top = up ? anchor.y() - listHeight - 4 : anchor.y() + anchor.height();
-		// not in the screens scrolls, a leftover one made the next rebuild drop the column offsets
+		// keep out of screen scrolls
 		KeptScroll scroll = new KeptScroll(Sizing.fixed(listWidth), Sizing.fixed(listHeight), items);
 		FlowLayout panel = Dropdown.panel(scroll);
 		panel.positioning(Positioning.absolute(anchor.x() - pad, top - pad));
@@ -528,7 +509,6 @@ final class PbPanel {
 		rebuild();
 	}
 
-	// true = grabbed one
 	boolean grab(MouseButtonEvent click) {
 		if (!editing || draft != null || click.button() != 0) return false;
 		for (int i = 0; i < grips.size(); i++) {
@@ -581,7 +561,6 @@ final class PbPanel {
 		graphics.fill(from.x(), y - 1, from.x() + from.width(), y + 1, 0xFFFFFF55);
 	}
 
-	// extra null = none
 	private static FlowLayout record(String key, String value, Runnable open, String target, String extra) {
 		FlowLayout row = open == null ? UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content())
 				: new HoverFlow(Sizing.fill(100), Sizing.content(), HoverFlow.ROW);

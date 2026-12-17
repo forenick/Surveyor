@@ -9,9 +9,6 @@ import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.StatsRange;
 import dev.skysurveyor.mining.Efficiency;
 
-// line on top of the guide while starting values run it (nick 11-27). his text to edit
-// spawns in the range, mined = shafts behind the mining numbers, shafts = every shaft w/ corpse odds
-// typed numbers count as in
 public record GuideProgress(int spawns, boolean spawnsIn, int mined, boolean minedIn, int shafts, boolean shaftsIn) {
 	public static final GuideProgress DONE = new GuideProgress(Learner.MIN_SPAWNS, true, 1, true, Learner.MIN_SHAFTS, true);
 	public static final String TITLE = "Starting values";
@@ -19,21 +16,25 @@ public record GuideProgress(int spawns, boolean spawnsIn, int mined, boolean min
 	public static GuideProgress of(Learner.Input in, YourNumbers numbers, GameData data) {
 		List<JournalEntry> range = StatsRange.flat(in.sessions(), SessionSummary::entries);
 		List<JournalEntry> allTime = in.allTime() == null ? range : in.allTime();
-		// same pick as Learner.learn
 		int mined = (int) (in.minedShafts() > 0 ? allTime : range).stream().filter(entry -> Learner.mined(entry, data)).count();
 		int shafts = (int) allTime.stream().filter(Learner::corpseShaft).count();
-		// mixed odds are tracked from 1 shaft, the line keeps its 10 (your-numbers-design.md 4.5)
 		boolean odds = shafts >= Learner.MIN_SHAFTS
 				|| numbers.num(NumberId.EXTRA_CORPSE).source() == Source.SET && numbers.num(NumberId.LAPIS_SHARE).source() == Source.SET;
-		return new GuideProgress(Learner.spawns(in.sessions()), numbers.num(NumberId.SPAWN).source() != Source.START, mined, numbers.ownPace(),
-				shafts, odds);
+		return new GuideProgress(spawns(in, numbers), numbers.ownSpawns(), mined, numbers.ownPace(), shafts, odds);
+	}
+
+	private static int spawns(Learner.Input in, YourNumbers numbers) {
+		int timed = Learner.spawns(in.sessions());
+		int coined = Learner.coinSpawns(in, numbers.fiesta());
+		boolean time = numbers.num(NumberId.SPAWN).source() != Source.START;
+		boolean coins = numbers.num(NumberId.COINS_PER_SPAWN).source() != Source.START;
+		return time == coins ? Math.min(timed, coined) : time ? coined : timed;
 	}
 
 	public boolean shows() {
 		return !spawnsIn || !minedIn || !shaftsIn;
 	}
 
-	// only whats missing
 	public String line() {
 		List<String> missing = new ArrayList<>();
 		if (!spawnsIn) missing.add(spawnCount());
@@ -50,9 +51,9 @@ public record GuideProgress(int spawns, boolean spawnsIn, int mined, boolean min
 				"§7Spawn numbers: " + state(spawnsIn, spawns >= Learner.MIN_SPAWNS, spawnCount()),
 				"§7Mining numbers: " + state(minedIn, mined > 0, minedCount()),
 				"§7Corpse odds: " + state(shaftsIn, shafts >= Learner.MIN_SHAFTS, shaftCount()),
-				"§8Spawns count in the range at the top",
+				"§8Spawns count per Fiesta state, in the range at the top",
 				"§8A mined shaft is " + minutes + " minutes on its own gem",
-				"§8Until mining is in, the entry title says so instead of a verdict",
+				"§8No colours or verdicts until spawns and mining are in",
 				"§8Typing your own number counts too");
 	}
 
@@ -65,7 +66,6 @@ public record GuideProgress(int spawns, boolean spawnsIn, int mined, boolean min
 		return Math.min(spawns, Learner.MIN_SPAWNS) + " of " + Learner.MIN_SPAWNS + " spawns";
 	}
 
-	// ticks need one since the patch, so a not-in shows 0
 	private String minedCount() {
 		return (minedIn ? 1 : 0) + " of 1 mined shaft";
 	}

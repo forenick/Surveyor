@@ -45,9 +45,7 @@ import dev.skysurveyor.skills.SkillLevels;
 import dev.skysurveyor.util.Format;
 
 public final class HudData {
-	// mockup numbers, not game data
 	public static final HudData EXAMPLE = example();
-	// example xp, nicks 12-10 logs (replay of 16-12-07, all 4 logs for all-time)
 	static final long EXAMPLE_XP = 1_033_000L;
 	static final long EXAMPLE_XP_PER_HOUR = 1_038_000L;
 
@@ -55,35 +53,24 @@ public final class HudData {
 	}
 
 	private final Map<Key, Object> values = new HashMap<>();
-	// zeros before 1st shaft, editor shows examples
 	private final Set<Key> placeholders = new HashSet<>();
-	// private use char, HudBoxText swaps for § codes
 	static final char PAINT = '\uE003';
 	static final char BACK = '\uE002';
 
 	private long now;
 	private boolean inShaft;
-	// session time + rates on hold
 	private boolean paused;
-	// past BREAK_MILLIS w/o mining
 	private boolean onBreak;
 	private Set<WidgetNote> notes = Set.of();
-	// null = none
 	private Character shaftColor;
 	private SessionTotals session = SessionTotals.NONE;
-	// f.e. pity widgets 2nd number
 	private final Map<HudValue, Long> maxes = new EnumMap<>(HudValue.class);
-	// oldest 1st, empty = none
 	private List<Spawn> recentSpawns = List.of();
 	private List<Double> efficiencyTrack = List.of();
 	private Double usualEfficiency;
-	// missing = not worked out (no line wants it)
 	private final Map<Range, DropList> drops = new EnumMap<>(Range.class);
-	// LiveHud only works pbs out then. client thread
 	private boolean pbRead;
-	// withShaft copies tell their source, null = none
 	private HudData readFor;
-	// sessions rate time from money(), null = none yet
 	private Long rateMillis;
 
 	public long now() {
@@ -112,7 +99,6 @@ public final class HudData {
 		return this;
 	}
 
-	// tab widgets missing long enough for a note
 	public Set<WidgetNote> notes() {
 		return notes;
 	}
@@ -126,14 +112,12 @@ public final class HudData {
 		return shaftColor;
 	}
 
-	// variant null = type only
 	private HudData shaftType(ShaftNames names, String type, String variant) {
 		shaftColor = names.hudColor(type);
 		put(HudValue.SHAFT_NAME, paint(shaftColor, variant == null ? names.name(type) : names.shaftName(type, variant)));
 		return put(HudValue.SHAFT_TYPE, paint(shaftColor, names.name(type)));
 	}
 
-	// a shafts own values on top of these, for entry title templates
 	public HudData withShaft(EntryShaft shaft, ShaftNames names) {
 		HudData copy = new HudData();
 		copy.values.putAll(values);
@@ -154,14 +138,12 @@ public final class HudData {
 		return copy.shaft(shaft, names);
 	}
 
-	// nothing but the shaft, the titles change check
 	public static HudData of(EntryShaft shaft, ShaftNames names) {
 		HudData data = new HudData();
 		data.inShaft = true;
 		return data.shaft(shaft, names);
 	}
 
-	// the shafts own values, missing ones cleared
 	public HudData shaft(EntryShaft shaft, ShaftNames names) {
 		for (HudValue value : List.of(HudValue.CORPSE_COUNT, HudValue.CORPSE_LIST, HudValue.MAYHEM, HudValue.SHAFT_EVENT, HudValue.FIESTA,
 				HudValue.FOSSIL, HudValue.VERDICT)) {
@@ -182,13 +164,11 @@ public final class HudData {
 		return put(HudValue.VERDICT, paintCodes(shaft.verdict()));
 	}
 
-	// § codes in a value, back to the lines colour after
 	static String paintCodes(String text) {
 		if (text == null) return null;
 		return text.replace('§', PAINT) + BACK;
 	}
 
-	// colour, then back to the value colour
 	static String paint(Character color, String text) {
 		return color == null ? text : PAINT + String.valueOf(color) + text + BACK;
 	}
@@ -230,14 +210,12 @@ public final class HudData {
 		return pbRead;
 	}
 
-	// other targets show the default ones example, pbs differ too much
 	private static Object example(Key key) {
 		Object v = EXAMPLE.values.get(key);
 		if (v != null || key.target() == null || key.value() == HudValue.PERSONAL_BEST) return v;
 		return EXAMPLE.values.get(key(key.value(), key.range(), null));
 	}
 
-	// hand edited files can ask for ranges a value doesnt have
 	private static Key key(HudValue value, Range range, String target) {
 		return new Key(value, value.hasRange(range) ? range : value.defaultRange(), value.targetOrDefault(target));
 	}
@@ -255,7 +233,6 @@ public final class HudData {
 		return this;
 	}
 
-	// spawnMillis / timedSpawns = avg. metal raw. looted = type -> count
 	public record Totals(long shafts, long powder, double fine, long spawnMillis, long timedSpawns, double metal,
 			Map<String, Long> looted, long essence) {
 		public static final Totals NONE = new Totals(0, 0, 0, 0, 0, 0, Map.of(), 0);
@@ -331,7 +308,6 @@ public final class HudData {
 			return summary == null ? null : summary.averageSearchMillis();
 		}
 
-		// live breaks change every refresh, totals dont
 		public SessionTotals withBreaks(List<BreakEntry> breaks) {
 			return summary == null ? this : new SessionTotals(totals, summary.withBreaks(breaks));
 		}
@@ -346,7 +322,6 @@ public final class HudData {
 		}
 	}
 
-	// now = same clock as shaft times. metalTier = MetalYield tier
 	public static HudData live(SessionTotals session, Totals allTime, Totals thisShaft, Long spawnTimer, Shaft shaft,
 			long now, ShaftNames names, int metalTier) {
 		double perTier = MetalYield.rawPer(metalTier);
@@ -359,7 +334,6 @@ public final class HudData {
 		data.put(HudValue.SESSION_CORPSE_FINE, totals.fine());
 		data.put(HudValue.MINED_METAL, totals.metal() / perTier);
 		data.put(HudValue.FOSSIL_ESSENCE, totals.essence());
-		// else examples mixed w/ zeros
 		if (session.summary() == null) data.placeholders(Range.SESSION);
 		data.put(HudValue.SESSION_SHAFTS, Range.ALL_TIME, allTime.shafts());
 		data.put(HudValue.SESSION_POWDER, Range.ALL_TIME, allTime.powder());
@@ -385,7 +359,6 @@ public final class HudData {
 		}
 		data.put(HudValue.AVERAGE_SPAWN, session.averageSpawn());
 		data.put(HudValue.AVERAGE_SPAWN, Range.ALL_TIME, allTime.averageSpawn());
-		// spawn timer stops at the shafts own spawn while inside
 		if (shaft != null) data.put(HudValue.AVERAGE_SPAWN, Range.SHAFT, spawnTimer);
 		if (session.summary() != null) {
 			SessionSummary summary = session.summary();
@@ -411,23 +384,17 @@ public final class HudData {
 		return data;
 	}
 
-	// shaft = own coins of the shaft ur in, else the last one. null = no prices yet
-	// session + allTime = SessionMoney worths, both w/ the shaft ur in
 	public record Money(Double shaft, Worth session, Worth allTime) {
-		// running session up to now. start null = none yet, inside = own coins of the shaft ur in, null = not in one
-		// allTime = saved entries only (HudSums), the running session goes on top
 		public static Money live(SessionMoney money, Long start, List<JournalEntry> saved, List<MiningEntry> mining, List<BreakEntry> breaks,
 				long breakAfter, long now, Double inside, Double shaft, Worth allTime) {
 			return live(money, start, saved, mining, breaks, breakAfter, now, inside, shaft, allTime, Set.of());
 		}
 
-		// withShaft = saved sessions in allTime, for their consumables
 		public static Money live(SessionMoney money, Long start, List<JournalEntry> saved, List<MiningEntry> mining, List<BreakEntry> breaks,
 				long breakAfter, long now, Double inside, Double shaft, Worth allTime, Set<Long> withShaft) {
 			return live(money, start, saved, mining, breaks, breakAfter, now, inside, null, shaft, allTime, withShaft);
 		}
 
-		// insideRare = rare corpse drops of the shaft ur in, null = none
 		public static Money live(SessionMoney money, Long start, List<JournalEntry> saved, List<MiningEntry> mining, List<BreakEntry> breaks,
 				long breakAfter, long now, Double inside, RareDrops insideRare, Double shaft, Worth allTime, Set<Long> withShaft) {
 			Worth session = money.live(start == null ? now : start, saved, mining, breaks, breakAfter, now, inside, insideRare);
@@ -446,13 +413,11 @@ public final class HudData {
 		real(HudValue.OUTSIDE_COINS, Range.ALL_TIME, allTime.outside());
 		real(HudValue.COINS, Range.PER_HOUR, session.perHour());
 		real(HudValue.OUTSIDE_COINS, Range.PER_HOUR, session.outsidePerHour());
-		// shafts only
 		put(HudValue.COINS_PER_SHAFT, Range.SESSION, session.perShaft());
 		put(HudValue.COINS_PER_SHAFT, Range.ALL_TIME, allTime.perShaft());
 		return this;
 	}
 
-	// after money(), xp/h uses its rate time. session null = none seen, level null = unknown
 	public HudData miningXp(Long session, long allTime, SkillLevels.Level level) {
 		put(HudValue.MINING_XP, Range.SESSION, session);
 		if (allTime > 0) put(HudValue.MINING_XP, Range.ALL_TIME, allTime);
@@ -462,13 +427,11 @@ public final class HudData {
 		return put(HudValue.NEXT_LEVEL, nextLevelMillis(level, perHour));
 	}
 
-	// null = no level or no xp/h yet
 	static Long nextLevelMillis(SkillLevels.Level level, Double perHour) {
 		if (level == null || perHour == null || perHour <= 0) return null;
 		return Math.round(level.left() / perHour * 3_600_000);
 	}
 
-	// coins w/o shafts arent an example
 	private void real(HudValue value, Range range, Double v) {
 		put(value, range, v);
 		if (v != null) placeholders.remove(key(value, range, null));
@@ -486,7 +449,6 @@ public final class HudData {
 		return put(HudValue.AVERAGE_SPAWN, Range.SHAFT, last.searchMillis());
 	}
 
-	// dry = type tag -> shafts since. pbs = key -> shown text. null = not known
 	public record Extra(Map<String, Long> dry, Long sessionMillis, Long sinceShaft, Long shaftsToday, Map<String, String> pbs) {
 	}
 
@@ -498,37 +460,30 @@ public final class HudData {
 		return put(HudValue.SHAFTS_TODAY, extra.shaftsToday());
 	}
 
-	// f.e. "Tungsten +0.4M", null = -
 	public HudData keyCorpses(String text) {
 		return put(HudValue.KEY_CORPSES, text);
 	}
 
-	// one more campfire over leaving, null = -
 	public HudData campfireGain(Double coins) {
 		return put(HudValue.CAMPFIRE_GAIN, coins);
 	}
 
-	// null = - (no gem shaft, nothing tracked)
 	public HudData shaftGain(Double coins) {
 		return put(HudValue.SHAFT_GAIN, coins);
 	}
 
-	// null = guide not ready yet
 	public HudData closeCall(Double coins) {
 		return put(HudValue.CLOSE_CALL, coins);
 	}
 
-	// null = - (outside, or cant tell yet)
 	public HudData freezeIn(Long millis) {
 		return put(HudValue.FREEZE_IN, millis);
 	}
 
-	// whole percent, null = -
 	public HudData efficiency(Long percent) {
 		return put(HudValue.EFFICIENCY, percent);
 	}
 
-	// every 10 s, oldest 1st. usual = type median, null = none
 	public HudData efficiencyTrack(List<Double> points, Double usual) {
 		efficiencyTrack = List.copyOf(points);
 		usualEfficiency = usual;
@@ -543,7 +498,6 @@ public final class HudData {
 		return efficiencyTrack.size() < 2 && example ? EXAMPLE.usualEfficiency : usualEfficiency;
 	}
 
-	// ms left per active one, missing = off
 	public HudData consumables(Map<Consumable, Long> left) {
 		for (HudValue value : HudValue.values()) {
 			Long ms = value.consumable() == null ? null : left.get(value.consumable());
@@ -552,36 +506,30 @@ public final class HudData {
 		return this;
 	}
 
-	// null = no portal of urs, no line. whole s up like the label
 	public HudData portalLeft(Long millis) {
 		return millis == null ? this : put(HudValue.PORTAL_LEFT, up(millis) * 1000);
 	}
 
-	// null = none running, no line
 	public HudData cooldownLeft(Long millis) {
 		return millis == null ? this : put(HudValue.SHAFT_COOLDOWN, up(millis) * 1000);
 	}
 
-	// null = none out, no line
 	public HudData deployable(DeployableTimers.Shown shown) {
 		String text = deployableText(shown);
 		return text == null ? this : put(HudValue.DEPLOYABLE, text);
 	}
 
-	// name in the stands colour, display choice
 	static String deployableText(DeployableTimers.Shown shown) {
 		if (shown == null) return null;
 		long seconds = Math.max(0, up(shown.millis()));
 		return paint(shown.kind().color(), shown.kind().name()) + ": " + HudFormat.format(HudValue.Kind.TIME, 0, seconds * 1000);
 	}
 
-	// null = nothing known, no line
 	public HudData ability(AbilityTimer.View view) {
 		String text = abilityText(view);
 		return text == null ? this : put(HudValue.PICKAXE_ABILITY, text);
 	}
 
-	// counts down rounded up, like most timers. colours display choice
 	static String abilityText(AbilityTimer.View view) {
 		if (view == null) return null;
 		Long ms = view.millis();
@@ -598,14 +546,12 @@ public final class HudData {
 		return (ms + 999) / 1000;
 	}
 
-	// null = no pity widget
 	public HudData pity(TabListParser.Pity pity) {
 		if (pity == null) return this;
 		maxes.put(HudValue.PITY, pity.max());
 		return put(HudValue.PITY, pity.now());
 	}
 
-	// progression goal. null = none or no price yet
 	public HudData goal(Goal.Status status) {
 		if (status == null || status.price() == null) return this;
 		maxes.put(HudValue.GOAL, Math.round(status.price()));
@@ -614,20 +560,16 @@ public final class HudData {
 		return put(HudValue.GOAL_TIME, status.timeLeftMillis());
 	}
 
-	// the examples max when the number is the example
 	public Long max(HudValue value, boolean example) {
 		if (values.get(key(value, null, null)) != null) return maxes.get(value);
 		return example ? EXAMPLE.maxes.get(value) : null;
 	}
 
-	// type null = unknown
 	public record Spawn(long millis, String type) {
 	}
 
-	// display choice
 	public static final int RECENT_SHAFTS = 12;
 
-	// last timed shafts, oldest 1st
 	public static List<Spawn> lastSpawns(List<JournalEntry> entries) {
 		List<Spawn> spawns = new ArrayList<>();
 		for (int i = entries.size() - 1; i >= 0 && spawns.size() < RECENT_SHAFTS; i--) {
@@ -642,7 +584,6 @@ public final class HudData {
 		return this;
 	}
 
-	// the examples when there are none yet
 	public List<Spawn> recentSpawns(boolean example) {
 		return recentSpawns.isEmpty() && example ? EXAMPLE.recentSpawns : recentSpawns;
 	}
@@ -652,20 +593,17 @@ public final class HudData {
 		return this;
 	}
 
-	// session example stands in for all-time
 	private HudData drops(List<Range> ranges, DropList list) {
 		for (Range range : ranges) drops(range, list);
 		return this;
 	}
 
-	// example while none. null = not worked out
 	public DropList drops(Range range, boolean example) {
 		DropList real = drops.get(range);
 		if (!example || real != null && !real.isEmpty()) return real;
 		return EXAMPLE.drops.get(range);
 	}
 
-	// null = not known right now
 	public record Game(Integer fps, Long ping, Double tps, String clock, String modVersion, String minecraftVersion) {
 	}
 
@@ -678,7 +616,6 @@ public final class HudData {
 		return put(HudValue.MINECRAFT_VERSION, game.minecraftVersion());
 	}
 
-	// nicks 12-10 numbers
 	private HudData miningXpExample() {
 		SkillLevels.Level level = SkillLevels.of(622_721_426L);
 		put(HudValue.MINING_XP, Range.SESSION, EXAMPLE_XP);
@@ -696,7 +633,6 @@ public final class HudData {
 		}
 	}
 
-	// null until the tab list or a loot msg shows them
 	static String corpses(Map<String, CorpseCount> counts) {
 		if (counts.isEmpty()) return null;
 		List<String> painted = new ArrayList<>();
@@ -738,12 +674,9 @@ public final class HudData {
 				.freezeIn(308_000L)
 				.shaftGain(1_500_000.0)
 				.campfireGain(-2_000_000.0)
-				// 5% of a 14M shaft
 				.closeCall(700_000.0)
 				.keyCorpses("§7Tungsten §a+400.0k")
-				// rec 5, 2nd jasper shaft per min (mockups/efficiency-v1.html)
 				.efficiencyTrack(List.of(0.74, 0.81, 0.78, 0.58, 0.70, 0.68, 0.69, 0.52, 0.62, 0.78, 0.62), 0.68)
-				// mockup hud-graphs-v1, real journal shafts
 				.recentSpawns(List.of(new Spawn(16_000, "UMBE"), new Spawn(4_000, "TITA"), new Spawn(79_000, "FAIR"),
 						new Spawn(81_000, "JASP"), new Spawn(41_000, "TUNG"), new Spawn(42_000, "CITR"), new Spawn(80_000, "ONYX"),
 						new Spawn(93_000, "JADE"), new Spawn(81_000, "UMBE"), new Spawn(91_000, "TITA"), new Spawn(78_000, "SAPP"),
@@ -780,7 +713,6 @@ public final class HudData {
 				.put(HudValue.OUTSIDE_COINS, 4_210_000.0)
 				.put(HudValue.OUTSIDE_COINS, Range.PER_HOUR, 13_300_000.0)
 				.put(HudValue.OUTSIDE_COINS, Range.ALL_TIME, 96_400_000.0)
-				// mockup progression-v2 scene 5
 				.goal(new Goal.Status(new Goal("divan_topaz", 0, 0, 0, false), 16_500_000.0,
 						9_200_000, 19_200_000.0))
 				.drops(List.of(Range.SESSION, Range.ALL_TIME), exampleDrops(List.of(gem("Jasper", 931, 42.7), item("Glossy Gemstone", 13, 18.8), gem("Jade", 378, 11.1),
@@ -805,7 +737,6 @@ public final class HudData {
 				.put(HudValue.TPS, 19.9);
 	}
 
-	// mockup hud-drops-v1, coins in M
 	private static DropList exampleDrops(List<DropList.Row> items, List<DropList.Row> spent, List<DropList.Source> sources) {
 		return new DropList(items, spent, 0, false, false, sources);
 	}
@@ -827,7 +758,6 @@ public final class HudData {
 		return put(HudValue.PERSONAL_BEST, null, key, text);
 	}
 
-	// plain, the lines value colour paints it
 	public static String pbText(PersonalBests.Def def, PersonalBests.Result result, int metalTier) {
 		PersonalBests.Stat stat = def.type();
 		Double v = result.value();
@@ -848,12 +778,10 @@ public final class HudData {
 		};
 	}
 
-	// package private for tests
 	HudData cold(int cold) {
 		return put(HudValue.SHAFT_COLD, (long) cold);
 	}
 
-	// package private for tests
 	HudData set(HudValue value, Range range, Object v) {
 		return put(value, range, v);
 	}

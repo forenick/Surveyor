@@ -14,14 +14,12 @@ import org.spongepowered.asm.mixin.injection.At;
 
 import dev.skysurveyor.gametest.OtherChatSeen;
 
-// stand in for better hypixel chat 0.3.2: wraps the same call at default priority, reads the methods param
 @Mixin(ChatComponent.class)
 public abstract class OtherChatModMixin {
 	@WrapOperation(method = "addMessageToDisplayQueue", at = @At(value = "INVOKE",
 			target = "Lnet/minecraft/client/multiplayer/chat/GuiMessage;splitLines(Lnet/minecraft/client/gui/Font;I)Ljava/util/List;"))
 	private List<FormattedCharSequence> skysurveyorGametest$read(GuiMessage message, Font font, int width, Operation<List<FormattedCharSequence>> original,
 			@Local(argsOnly = true) GuiMessage param) {
-		// bhc reads the methods own param, not the receiver
 		OtherChatSeen.last = param.content().getString();
 		return original.call(message, font, width);
 	}

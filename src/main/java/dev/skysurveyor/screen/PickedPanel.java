@@ -17,13 +17,10 @@ import net.minecraft.network.chat.Component;
 
 import static dev.skysurveyor.screen.ScreenParts.label;
 
-// picked sessions or shafts against the rest, right of the table
 final class PickedPanel {
-	// values carry their colour. better = picked beats the other column, green (display choice)
 	record Row(String name, String picked, String other, boolean better, String tip) {
 	}
 
-	// fraction of the widest bar
 	record Bar(String name, String value, double fraction, Runnable open) {
 	}
 
@@ -33,7 +30,6 @@ final class PickedPanel {
 	record Data(String title, String subtitle, String otherHeader, List<Row> rows, String barsTitle, List<Bar> bars, List<Button> buttons) {
 	}
 
-	// display choices
 	private static final int GAP = 3;
 	private static final int BAR_HEIGHT = 3;
 	private static final int BAR_COLOR = 0xFFFFAA00;
@@ -41,9 +37,7 @@ final class PickedPanel {
 	private PickedPanel() {
 	}
 
-	// scroll = the screens own, so a rebuild keeps the offset
 	static FlowLayout build(Font font, int width, Data data, Runnable close, Function<FlowLayout, KeptScroll> scroll) {
-		// room for the bar
 		int inner = width - 12 - KeptScroll.GUTTER;
 		FlowLayout panel = UIContainers.verticalFlow(Sizing.fixed(width), Sizing.fill(100));
 		panel.surface(ScreenParts.PANEL);
@@ -72,7 +66,6 @@ final class PickedPanel {
 		for (Row r : data.rows()) {
 			FlowLayout line = row(Sizing.fill(100));
 			line.child(fixed("§7" + r.name(), nameWidth, false));
-			// own colour, green when better
 			String picked = r.better() ? "§a" + ScreenParts.strip(r.picked()) : "§f" + r.picked();
 			line.child(fixed(ScreenParts.clip(font, picked, valueWidth), valueWidth, true));
 			line.child(fixed(ScreenParts.clip(font, "§f" + r.other(), valueWidth), valueWidth, true));
@@ -80,7 +73,6 @@ final class PickedPanel {
 			body.child(line);
 		}
 
-		// above the bars, so many picks cant push them off
 		for (Button b : data.buttons()) {
 			body.child(wrap(PackButton.sized(b.text(), 8, pressed -> b.press().run()), b.tip()));
 		}

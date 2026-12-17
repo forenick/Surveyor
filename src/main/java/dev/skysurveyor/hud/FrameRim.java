@@ -9,7 +9,6 @@ import net.minecraft.client.resources.metadata.gui.GuiSpriteScaling;
 import net.minecraft.data.AtlasIds;
 import net.minecraft.resources.Identifier;
 
-// packs retexture, read the loaded sprite
 final class FrameRim {
 	record Rim(int left, int top, int right, int bottom) {
 		int width() {
@@ -22,11 +21,9 @@ final class FrameRim {
 	}
 
 	static final Rim NONE = new Rim(0, 0, 0, 0);
-	// vanilla sprites show 1px past the padding
 	static final Rim VANILLA = new Rim(1, 1, 1, 1);
 	static final Identifier BACKGROUND = Identifier.withDefaultNamespace("tooltip/background");
 	static final Identifier BORDER = Identifier.withDefaultNamespace("tooltip/frame");
-	// client thread. new sprites after a pack reload
 	private static TextureAtlasSprite seenBackground;
 	private static TextureAtlasSprite seenBorder;
 	private static Rim seen = VANILLA;
@@ -34,7 +31,6 @@ final class FrameRim {
 	private FrameRim() {
 	}
 
-	// sprite px past the box edge
 	private static final int REACH = HudRenderer.FRAME_OVERHANG - HudRenderer.PADDING;
 
 	static Rim get() {
@@ -51,7 +47,6 @@ final class FrameRim {
 			}
 			return seen;
 		} catch (RuntimeException e) {
-			// atlas mid reload or image freed
 			return seen;
 		}
 	}
@@ -63,7 +58,6 @@ final class FrameRim {
 	private static Rim measure(TextureAtlasSprite sprite) {
 		SpriteContents contents = sprite.contents();
 		GuiSpriteScaling scaling = contents.getAdditionalMetadata(GuiMetadataSection.TYPE).orElse(GuiMetadataSection.DEFAULT).scaling();
-		// stretched sprites scale w/ the box, no fixed rim
 		if (!(scaling instanceof GuiSpriteScaling.NineSlice slice)) return VANILLA;
 		int w = contents.width();
 		int h = contents.height();
@@ -83,7 +77,6 @@ final class FrameRim {
 			}
 		}
 		if (maxX < 0) return NONE;
-		// texture px -> gui px, corners draw 1:1 in slice units
 		int left = minX * slice.width() / w;
 		int right = slice.width() - 1 - maxX * slice.width() / w;
 		int top = minY * slice.height() / h;

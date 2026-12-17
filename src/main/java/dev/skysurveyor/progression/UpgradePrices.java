@@ -11,15 +11,11 @@ import dev.skysurveyor.progression.Upgrades.Part;
 import dev.skysurveyor.progression.Upgrades.Tier;
 import dev.skysurveyor.progression.Upgrades.Upgrade;
 
-// Part.key -> coins for Valued.price (design s7). bazaar side per the setting, else lowest bin
-// from = pets w/o a lvl 100 listing, priced at lvl 1 (design s7: "from 8.6M")
 public record UpgradePrices(Map<String, Double> prices, Set<String> from) {
 	public static final UpgradePrices NONE = new UpgradePrices(Map.of(), Set.of());
 
 	public enum Side {
-		// lowest sell offer
 		INSTA_BUY,
-		// highest buy order
 		BUY_ORDER
 	}
 
@@ -50,9 +46,7 @@ public record UpgradePrices(Map<String, Double> prices, Set<String> from) {
 		if (price != null) out.put(key, price);
 	}
 
-	// PET_SCATHA + LEGENDARY + 100 -> SCATHA;4+100, else SCATHA;4 as a from price
 	private static void pet(Part part, Function<String, ItemPrice> book, String key, Map<String, Double> out, Set<String> from) {
-		// the bin feed keys pets by its index (SCATHA;4 = legendary, prices.json 12-10)
 		int rarity = Owned.RARITY.indexOf(part.rarity());
 		if (rarity < 0) return;
 		String type = part.id().startsWith("PET_") ? part.id().substring(4) : part.id();

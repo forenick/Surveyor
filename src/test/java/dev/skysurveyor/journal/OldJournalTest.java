@@ -53,7 +53,6 @@ class OldJournalTest {
 		}));
 	}
 
-	// 0.14.0 + 0.14.1 wrote {"buyOrder": ..}, now [buyOrder, sellOffer, lowestBin, npcSell]
 	private static final Map<String, Set<String>> CONVERTED = Map.of("line[]", Set.of("prices"));
 	private static final String[] PRICE_FIELDS = {"buyOrder", "sellOffer", "lowestBin", "npcSell"};
 
@@ -112,7 +111,6 @@ class OldJournalTest {
 		return new Gson().fromJson(json.get("money"), MoneySettings.class).repaired();
 	}
 
-	// saved prices only, todays change every day
 	private static String numbers(List<JournalEntry> entries, MoneySettings settings) {
 		ItemIds ids = ItemIds.bundled(Map.of());
 		TextPatterns patterns = TextPatterns.defaults();
@@ -131,7 +129,6 @@ class OldJournalTest {
 		for (JournalEntry entry : entries) {
 			double coins = ShaftValue.of(entry, ShaftValue.layered(entry.prices(), id -> null), settings, ids, patterns).net();
 			total += coins;
-			// metal only when set, keeps pre 0.23.0 lines the same
 			String metal = entry.metal() == null ? "" : " metal=" + entry.metal();
 			shafts.append(String.format(Locale.ROOT, "%d %s %s powder=%d corpses=%s gems=%s%s coins=%.1f%n", entry.enteredAt(),
 					entry.shaftId(), entry.exit(), JournalStats.powder(entry), CorpseCounts.of(entry),

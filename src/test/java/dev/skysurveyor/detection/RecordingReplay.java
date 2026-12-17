@@ -31,23 +31,15 @@ import dev.skysurveyor.journal.TrackingTimes;
 import dev.skysurveyor.recorder.RecordingFiles;
 
 public final class RecordingReplay {
-	// not in git (player names), tests skip w/o them
 	public static final Path RECORDINGS = Path.of("..", "Recordings");
-	// world change + its live ShaftLeft, same tick
 	private static final long SAME_TICK_MILLIS = 50;
-	// 1st develop jar w/ PetOut lines
 	static final String PET_SINCE = "0.30.0-alpha.95";
-	// betas sort after every alpha, these 2 came out before it
 	private static final List<String> NO_PET = List.of("0.30.0-beta.1", "0.30.0-beta.2");
-	// event -> 1st version writing it, replay skips it in older recs
 	static final Map<Class<? extends ShaftEvent>, String> NEWER_EVENTS = Map.of(RareDrop.class, "0.25.0-alpha.16",
 			AbilityExpired.class, "0.26.0-alpha.1", WarpFailed.class, "0.26.0-alpha.21", FossilEssence.class, "0.26.0-alpha.22",
 			StashTransfer.class, "0.28.1-alpha.4", PetOut.class, PET_SINCE);
-	// spawn timing rule last changed on purpose (aabaa20), bump w/ the next change
 	static final String SPAWN_RULE_SINCE = "0.28.1-alpha.4";
-	// test tolerance, measured 1 ms (journal-run-design.md)
 	static final long ENTRY_MILLIS = 5;
-	// logs have the tab every 10 ticks, so a pet swap lands up to 0.5 s late. measured 0.002 (log 12-16)
 	static final double PERFECTION_OFF = 0.005;
 
 	private RecordingReplay() {
@@ -56,9 +48,7 @@ public final class RecordingReplay {
 	public record Timed(long t, String text) {
 	}
 
-	// live = what the game saw, replayed = code now. both from the 1st world change
 	public record LiveCheck(boolean hasLive, List<Timed> live, List<Timed> replayed) {
-		// -1 = same
 		public int firstDifference() {
 			for (int i = 0; i < Math.max(live.size(), replayed.size()); i++) {
 				if (i >= live.size() || i >= replayed.size() || !live.get(i).text().equals(replayed.get(i).text())) return i;
@@ -67,15 +57,12 @@ public final class RecordingReplay {
 		}
 	}
 
-	// a live_entry line or a replayed entry, entered in rec time like t. perfection null = none or an older log
 	public record Entry(String shaft, long entered, Long search, Double perfection) {
 		static Entry of(JournalEntry entry) {
 			return new Entry(entry.shaftId(), entry.enteredAt(), entry.searchMillis(), entry.perfection());
 		}
 	}
 
-	// replayed null = not in the replay
-	// beforeLog = entered before the log started (rejoined mid shaft), replay cant know when
 	public record EntryRow(Entry live, Entry replayed, boolean spawnChecked, boolean beforeLog) {
 		public boolean ok() {
 			if (beforeLog) return true;
@@ -89,7 +76,6 @@ public final class RecordingReplay {
 		}
 	}
 
-	// one game log line to the tracker, then the journal run. tracker first, like the hooks in Surveyor
 	public static final class Feed {
 		private final TextPatterns patterns;
 		private final ShaftTracker tracker;
@@ -99,7 +85,6 @@ public final class RecordingReplay {
 		private final List<StashEntry> stashed = new ArrayList<>();
 		private final List<BreakEntry> breaks = new ArrayList<>();
 		private long now;
-		// no slot or use key in logs, so a guess
 		private BooleanSupplier flask = () -> false;
 
 		public Feed(TextPatterns patterns) {
@@ -107,7 +92,6 @@ public final class RecordingReplay {
 			}, null);
 		}
 
-		// beforeRun = live's recorder spot, output after the lists like LiveJournal
 		public Feed(TextPatterns patterns, Consumer<ShaftEvent> beforeRun, JournalRun.Output output) {
 			this(patterns, UNPRICED, beforeRun, output);
 		}
@@ -151,7 +135,6 @@ public final class RecordingReplay {
 			}, () -> TrackingTimes.DEFAULTS);
 		}
 
-		// w/ the recs own overrides
 		public static Feed of(List<JsonObject> records) {
 			return new Feed(patterns(records));
 		}
@@ -166,7 +149,6 @@ public final class RecordingReplay {
 			return this;
 		}
 
-		// a tick per line, no at spawn + no still mining in game logs
 		public void accept(JsonObject record) {
 			now = time(record);
 			switch (type(record)) {
@@ -181,7 +163,6 @@ public final class RecordingReplay {
 				case "block_break" -> {
 					feed(record, tracker, t -> {
 					});
-					// ticks + clean since 0.26.0-alpha.16 like the line
 					if (record.has("ticks")) {
 						run.onBlockBreak(record.get("block").getAsString(), record.get("ticks").getAsInt(), record.get("clean").getAsBoolean(),
 								record.has("gone") ? strings(record.getAsJsonArray("gone")) : List.of(), now);
@@ -228,7 +209,6 @@ public final class RecordingReplay {
 		}
 	}
 
-	// no prices in a replay
 	private static final JournalRun.Pricer UNPRICED = new JournalRun.Pricer() {
 		@Override
 		public JournalEntry withPrices(JournalEntry entry) {
@@ -271,7 +251,6 @@ public final class RecordingReplay {
 		return events;
 	}
 
-	// clock set before each record is fed
 	public static void replay(Path file, ShaftTracker tracker, LongConsumer clock, LongConsumer onBlockHit) throws IOException {
 		for (JsonObject record : read(file)) {
 			clock.accept(time(record));
@@ -285,13 +264,11 @@ public final class RecordingReplay {
 		return records;
 	}
 
-	// replay w/ the recs own overrides (0.26.0-alpha.9+)
 	public static TextPatterns patterns(List<JsonObject> records) {
 		for (JsonObject record : records) {
 			if (!type(record).equals("start") || !record.has("patternOverrides")) continue;
 			return TextPatterns.builtInWith(strings(record.getAsJsonArray("patternOverrides")));
 		}
-		// own copy, a patterns line swaps it
 		return TextPatterns.builtInWith(List.of());
 	}
 
@@ -303,7 +280,6 @@ public final class RecordingReplay {
 			case "scoreboard" -> tracker.onScoreboard(t, strings(record.getAsJsonArray("lines")));
 			case "tablist" -> tracker.onTabList(t, strings(record.getAsJsonArray("lines")));
 			case "actionbar" -> tracker.onActionBar(t, record.get("legacy").getAsString());
-			// 0.26.0-alpha.16+, older recs have none
 			case "block_break" -> tracker.onBlockBreak(record.get("block").getAsString(),
 					record.has("gone") ? strings(record.getAsJsonArray("gone")) : List.of());
 			case "block_hit" -> {
@@ -315,7 +291,6 @@ public final class RecordingReplay {
 		}
 	}
 
-	// before the 1st world change live knew stuff replay doesnt
 	public static LiveCheck liveCheck(List<JsonObject> records) {
 		boolean hasLive = records.stream().anyMatch(record -> type(record).equals("start") && record.has("live"));
 		String version = version(records);
@@ -334,12 +309,10 @@ public final class RecordingReplay {
 				case "live" -> {
 					if (!synced[0]) continue;
 					String text = record.get("event").getAsString();
-					// shaft from before the rec, replay never saw it start
 					boolean syncLeft = live.isEmpty() && text.startsWith(ShaftLeft.class.getSimpleName())
 							&& now[0] - syncedAt <= SAME_TICK_MILLIS;
 					if (!syncLeft) live.add(new Timed(now[0], text));
 				}
-				// /sv debug reload mid recording (0.26.0-alpha.21+)
 				case "patterns" -> patterns.replaceOverrides(strings(record.getAsJsonArray("patternOverrides")));
 				case "start" -> knowPet(record, tracker);
 				case "world_change" -> {
@@ -357,8 +330,6 @@ public final class RecordingReplay {
 		return new LiveCheck(hasLive, live, replayed);
 	}
 
-	// each live_entry against the replayed entries. spawn not on the logs 1st shaft (its opening hit isnt logged)
-	// nor before the spawn rule changed
 	public static List<EntryRow> entryCheck(List<JsonObject> records, List<JournalEntry> replayed) {
 		return checkEntries(records, replayed.stream().map(Entry::of).toList());
 	}
@@ -381,7 +352,6 @@ public final class RecordingReplay {
 		return rows;
 	}
 
-	// the pet live knew at the logs start, none in older logs
 	public static void knowPet(JsonObject start, ShaftTracker tracker) {
 		if (!start.has("pet")) return;
 		JsonObject pet = start.getAsJsonObject("pet");
@@ -390,20 +360,17 @@ public final class RecordingReplay {
 				pet.has("line") ? pet.get("line").getAsString() : null);
 	}
 
-	// null = before 0.25.0-alpha.16
 	public static String version(List<JsonObject> records) {
 		return records.stream().filter(record -> type(record).equals("start") && record.has("version")
 				&& !record.get("version").isJsonNull()).map(record -> record.get("version").getAsString()).findFirst().orElse(null);
 	}
 
-	// no version = before 0.25.0-alpha.16
 	static boolean knows(String version, ShaftEvent event) {
 		if (event instanceof PetOut && version != null && NO_PET.contains(version)) return false;
 		String since = NEWER_EVENTS.get(event.getClass());
 		return since == null || version != null && compareVersions(version, since) >= 0;
 	}
 
-	// semver, a release beats its prereleases
 	static int compareVersions(String a, String b) {
 		String[] aParts = a.split("-", 2);
 		String[] bParts = b.split("-", 2);

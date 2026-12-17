@@ -13,30 +13,22 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 
-// read only, sends nothing
-// hypixel breaks server side, no prediction mess
 public final class BlockWatch {
-	// gone = spread i think (unconfirmed)
+	// unconfirmed
 	public interface Listener {
 		void onBreak(BlockPos pos, String block, int ticks, boolean clean, List<String> gone);
 	}
 
-	// server may still finish it. first guess, tune later
 	private static final int LATE_TICKS = 10;
-	// else they count as the next blocks spread
 	private static final int OWN_TICKS = 20;
-	// game min (research/11 s8)
-	// blocks can go faster, hypixel keeps old progress (rec 7)
 	private static final int MIN_TICKS = 4;
 
 	private static final class Target {
 		final BlockPos pos;
 		final Block block;
 		final int since;
-		// refreshed while held, else early neighbours = spread
 		Block[] around;
 		int lastHit;
-		// false = looked away, time useless
 		boolean clean = true;
 
 		Target(BlockPos pos, Block block, int since, Block[] around) {
@@ -62,14 +54,12 @@ public final class BlockWatch {
 		this.listener = listener;
 	}
 
-	// before tick()
 	public void reset() {
 		target = null;
 		left.clear();
 		own.clear();
 	}
 
-	// once per block in survival, every tick in creative
 	public void onAttack(Level level, BlockPos pos) {
 		if (target != null && target.pos.equals(pos)) {
 			target.lastHit = tick;
@@ -77,7 +67,6 @@ public final class BlockWatch {
 		}
 		if (target != null) left.add(target);
 		Block block = level.getBlockState(pos).getBlock();
-		// same target again, else counts twice
 		for (Iterator<Target> it = left.iterator(); it.hasNext();) {
 			Target old = it.next();
 			if (!old.pos.equals(pos)) continue;
@@ -91,14 +80,13 @@ public final class BlockWatch {
 		target = new Target(pos.immutable(), block, tick, around(level, pos));
 	}
 
-	// after packets + attack
 	public void onTick(Minecraft client) {
 		ClientLevel level = client.level;
 		if (level == null) {
 			tick++;
 			return;
 		}
-		// callback wont fire again, use vanillas flag
+		// attack callback fires only once
 		if (target != null && client.gameMode != null && client.gameMode.isDestroying()) target.lastHit = tick;
 		if (target != null && target.lastHit < tick) {
 			left.add(target);
@@ -120,13 +108,12 @@ public final class BlockWatch {
 				it.remove();
 			}
 		}
-		// longest first, else spread counts as ur block
+		// longest first, order matters
 		went.sort((a, b) -> Integer.compare(ticks(b), ticks(a)));
 		List<BlockPos> counted = new ArrayList<>();
 		for (Target old : went) {
 			int ticks = ticks(old);
 			if (ticks < MIN_TICKS && touches(old.pos, counted)) continue;
-			// moved on same tick, still clean
 			report(level, old, ticks, old.clean && ticks >= MIN_TICKS && tick - old.lastHit <= 1);
 			counted.add(old.pos);
 		}
@@ -143,7 +130,6 @@ public final class BlockWatch {
 		return ticks(target) >= MIN_TICKS;
 	}
 
-	// incl the tick it went
 	private static int ticks(Target target) {
 		return target.lastHit - target.since + 1;
 	}
@@ -186,7 +172,6 @@ public final class BlockWatch {
 		return target != null && target.pos.equals(pos);
 	}
 
-	// 26 neighbours, null = air
 	private static Block[] around(Level level, BlockPos center) {
 		Block[] blocks = new Block[26];
 		int i = 0;
@@ -198,7 +183,6 @@ public final class BlockWatch {
 		return blocks;
 	}
 
-	// id w/o namespace
 	public static String id(Block block) {
 		return BuiltInRegistries.BLOCK.getKey(block).getPath();
 	}

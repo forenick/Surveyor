@@ -10,9 +10,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 
-// uuids -> uuid1, uuid2.. same one all file long: profile id chat, items in custom_data + gear_seen
 public final class UuidMask {
-	// w/ or w/o dashes, skin hashes are longer
 	public static final Pattern UUID = Pattern.compile(
 			"(?i)(?:(?<![0-9a-f])|(?<=§[0-9a-f])|(?<=§#[0-9a-f]{6}))(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{32})(?![0-9a-f])");
 
@@ -23,13 +21,11 @@ public final class UuidMask {
 	}
 
 	public String apply(String text) {
-		// shortest uuid, most strings skip the regex
 		if (text.length() < 32) return text;
 		return UUID.matcher(text).replaceAll(m -> masks.computeIfAbsent(m.group().replace("-", "").toLowerCase(Locale.ROOT),
 				id -> "uuid" + (masks.size() + 1)));
 	}
 
-	// values only, keys stay
 	public void apply(JsonObject json) {
 		for (Map.Entry<String, JsonElement> entry : json.entrySet()) entry.setValue(applyTo(entry.getValue()));
 	}

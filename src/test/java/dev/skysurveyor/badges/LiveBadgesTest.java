@@ -26,7 +26,6 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
-// rec 11-08 line rebuilt as hypixel sends it, a piece per style
 class LiveBadgesTest {
 	private final LiveBadges badges = new LiveBadges(() -> Placement.AFTER);
 	private final LiveBadges front = new LiveBadges();
@@ -55,16 +54,13 @@ class LiveBadgesTest {
 	void badgeInGreyBracketsAfterTheNameAndStylesStay() {
 		Component line = prinsesLine("Prinses");
 		Component out = badges.decorate(line);
-		// empty fallback, plain text only gains " [ ]"
 		assertEquals("[338] α [MVP+] Prinses [ ]: fiesta flask", out.getString());
 		assertEquals(TextUtil.toLegacy(line).replace("Prinses§f:", "Prinses§r §8[§f\uFFFC§f §8]§f:"), TextUtil.toLegacy(out));
 		assertEquals(TextUtil.hoverTexts(line).getFirst(), TextUtil.hoverTexts(out).getFirst());
 		List<Component> flat = parts(out);
 		Component badge = flat.stream().filter(c -> c.getContents() instanceof ObjectContents).findFirst().orElseThrow();
-		// "[" holds the icons as siblings
 		Component open = flat.get(flat.indexOf(badge) - 1);
 		assertEquals("[", ((PlainTextContents) open.getContents()).text());
-		// dark grey
 		assertEquals(0x555555, open.getStyle().getColor().getValue());
 		assertEquals(badge.getStyle().getHoverEvent(), open.getStyle().getHoverEvent());
 		Component gap = flat.get(flat.indexOf(badge) + 1);
@@ -75,7 +71,6 @@ class LiveBadgesTest {
 		assertEquals(0xFFFFFF, badge.getStyle().getColor().getValue());
 		HoverEvent.ShowText hover = assertInstanceOf(HoverEvent.ShowText.class, badge.getStyle().getHoverEvent());
 		assertEquals("§cSurveyor Developer\n§7Makes the Surveyor mod.\n\n§8Badge from Surveyor\n\n§c§lSPECIAL BADGE", hover.value().getString());
-		// players click event stays on the name, not on the badge
 		assertEquals(null, badge.getStyle().getClickEvent());
 	}
 
@@ -102,7 +97,6 @@ class LiveBadgesTest {
 
 	@Test
 	void tabNameGetsTheBadgeAfterHypixelsSymbol() {
-		// team formatted entry: prefix, name, suffix (rec 11-08)
 		Component line = Component.empty().withStyle(ChatFormatting.AQUA)
 				.append(Component.literal("§8[§d338§8] §b"))
 				.append(Component.literal("Prinses"))
@@ -112,7 +106,6 @@ class LiveBadgesTest {
 		assertEquals(TextUtil.toLegacy(line) + "§r §8[§f\uFFFC§f §8]", TextUtil.toLegacy(out));
 		Component plain = Component.literal("§8[§d338§8] §bPrinses §6§l⸕");
 		assertEquals("§8[§d338§8] §bPrinses §6§l⸕ [ ]", badges.decorateTab(plain).getString());
-		// chat finder never runs on tab lines + other way round
 		assertSame(plain, badges.decorate(plain));
 		Component other = Component.literal("§8[§5393§8] §bTunnelRat42 §b§lᛝ§7♲");
 		assertSame(other, badges.decorateTab(other));
@@ -121,17 +114,13 @@ class LiveBadgesTest {
 	@Test
 	void nametagByUuidAndLearnsTheName() {
 		UUID prinses = UUID.fromString("a50427ae-48e9-4dfa-b44e-f2814d58eda0");
-		// team prefix + name, like Player.getDisplayName builds it
 		Component tag = Component.empty().withStyle(ChatFormatting.AQUA).append(Component.literal("[MVP§a+§b] ")).append(Component.literal("Koningin"));
 		Component out = badges.decorateNametag(tag, prinses, "Koningin");
 		assertEquals("[MVP§a+§b] Koningin [ ]", out.getString());
-		// learned: chat follows the new name, the old one is dropped
 		assertEquals("[338] α [MVP+] Koningin [ ]: fiesta flask", badges.decorate(prinsesLine("Koningin")).getString());
 		Component old = prinsesLine("Prinses");
 		assertSame(old, badges.decorate(old));
-		// other uuid, same text = no badge
 		assertSame(tag, badges.decorateNametag(tag, UUID.randomUUID(), "Koningin"));
-		// always at the end, name in the tag or not
 		assertEquals("??? [ ]", badges.decorateNametag(Component.literal("???"), prinses, "Koningin").getString());
 		assertNull(badges.decorateNametag(null, prinses, "Koningin"));
 	}
@@ -179,11 +168,9 @@ class LiveBadgesTest {
 		assertEquals("[ ] [338] α [MVP+] Prinses: fiesta flask", front.decorate(prinsesLine("Prinses")).getString());
 		assertEquals("[ ] §8[§d338§8] §7α §b[MVP§a+§b] Prinses§f: fiesta flask",
 				front.decorate(Component.literal("§8[§d338§8] §7α §b[MVP§a+§b] Prinses§f: fiesta flask")).getString());
-		// in front of the channel too (mockup v4 D)
 		assertEquals("[ ] §2Guild > §b[MVP§a+§b] Prinses §3[Officer]§f: hi",
 				front.decorate(Component.literal("§2Guild > §b[MVP§a+§b] Prinses §3[Officer]§f: hi")).getString());
 		assertEquals("[ ] §8[§d338§8] §bPrinses §7α", front.decorateTab(Component.literal("§8[§d338§8] §bPrinses §7α")).getString());
-		// menus: in front of rank + name, not the whole line
 		List<Component> lines = front.decorateLore(List.of(Component.literal("§7Seller: §b[MVP§a+§b] Prinses"),
 				Component.literal("§r §bPrinses§f: §eArcher§b (§e37§b)")));
 		assertEquals("§7Seller: [ ] §7§b[MVP§a+§b] Prinses", lines.get(0).getString());
@@ -197,7 +184,6 @@ class LiveBadgesTest {
 	void beforeTheName() {
 		Component out = beforeName.decorate(prinsesLine("Prinses"));
 		assertEquals("[338] α [MVP+] [ ] Prinses: fiesta flask", out.getString());
-		// players click event stays on the name
 		assertEquals(TextUtil.hoverTexts(prinsesLine("Prinses")).getFirst(), TextUtil.hoverTexts(out).getFirst());
 		assertEquals("§8[§d338§8] [ ] §8§bPrinses §7α", beforeName.decorateTab(Component.literal("§8[§d338§8] §bPrinses §7α")).getString());
 		List<Component> lines = beforeName.decorateLore(List.of(Component.literal("§7Seller: §b[MVP§a+§b] Prinses")));
@@ -205,11 +191,9 @@ class LiveBadgesTest {
 		UUID prinses = UUID.fromString("a50427ae-48e9-4dfa-b44e-f2814d58eda0");
 		Component tag = Component.empty().withStyle(ChatFormatting.AQUA).append(Component.literal("[MVP§a+§b] ")).append(Component.literal("Prinses"));
 		assertEquals("[MVP§a+§b] [ ] Prinses", beforeName.decorateNametag(tag, prinses, "Prinses").getString());
-		// name not in the tag = front
 		assertEquals("[ ] ???", beforeName.decorateNametag(Component.literal("???"), prinses, "Prinses").getString());
 	}
 
-	// rec 12-04 on a co-op island as a guest, other names made up
 	@Test
 	void islandMembersOnlyUnderTheIslandHeader() {
 		Component header = Component.literal("§r           §b§lIsland");
@@ -219,7 +203,6 @@ class LiveBadgesTest {
 		assertSame(offline, badges.decorateTab(offline));
 		assertEquals("§bPrinses §7(Offline 35d+§7) [ ]", badges.decorateTab(Component.literal("§bPrinses §7(Offline 35d+§7)")).getString());
 		badges.decorateTab(Component.literal(""));
-		// real players raw entry, section ended at the blank row
 		Component raw = Component.literal("§0Prinses");
 		assertSame(raw, badges.decorateTab(raw));
 		Component fresh = Component.literal("§rPrinses");
@@ -228,7 +211,6 @@ class LiveBadgesTest {
 		assertEquals("[ ] §aPrinses", front.decorateTab(Component.literal("§aPrinses")).getString());
 	}
 
-	// a sprite another mod put in the line, made up. hypixels emblem is plain text (U+E102, event emblem)
 	@Test
 	void emblemThatIsntText() {
 		Component emblem = Component.object(new AtlasSprite(AtlasIds.ITEMS, Identifier.parse("minecraft:item/red_banner")), Component.literal("\uE102"))
@@ -239,11 +221,9 @@ class LiveBadgesTest {
 		assertEquals(2, parts(out).stream().filter(c -> c.getContents() instanceof ObjectContents).count());
 		assertSame(emblem.getContents(), parts(out).stream().filter(c -> c.getContents() instanceof ObjectContents).findFirst().orElseThrow().getContents());
 		assertEquals("[342] \uFFFC [MVP++] Prinses [\uFFFC ]: now you see?", TextUtil.toLegacy(out).replaceAll("§.", ""));
-		// front: badge before the level, emblem stays
 		assertEquals(2, parts(front.decorate(line)).stream().filter(c -> c.getContents() instanceof ObjectContents).count());
 	}
 
-	// rec 12-06 visiting: the owner loaded w/ a level, the other members bare after it, me under Guests
 	@Test
 	void membersAfterALevelledOneAndGuests() {
 		badges.decorateTab(Component.literal("§r           §b§lIsland"));
@@ -252,24 +232,20 @@ class LiveBadgesTest {
 		badges.decorateTab(Component.literal(""));
 		badges.decorateTab(Component.literal("§r          §5§lGuests §f(1)"));
 		assertEquals("§8[§d342§8] §6Prinses §a[✌] [ ]", badges.decorateTab(Component.literal("§8[§d342§8] §6Prinses §a[✌]")).getString());
-		// raw entry after the blank row stays bare
 		Component raw = Component.literal("§0Prinses");
 		assertSame(raw, badges.decorateTab(raw));
 	}
 
-	// rec 12-04 /fl as one message, other names made up
 	@Test
 	void friendsListLineByLine() {
 		String list = "§9§m-----------------------------------------------------§9\n§9                           §6Friends (Page 1 of 4) §e§l>>§9\n"
 				+ "§9§bMole22 §eis currently Busy§9\n§9§aPrinses §eis in SkyBlock - Garden§9\n§9§bTunnelRat42 §cis currently offline§9\n"
 				+ "§9§aprinses §cis currently offline§9\n§9§m-----------------------------------------------------";
 		Component out = badges.decorate(Component.literal(list));
-		// each bit after a badge starts w/ the codes it had
 		assertEquals(list.replace("§aPrinses ", "§aPrinses [ ]§a ").replace("§aprinses ", "§aprinses [ ]§a "), out.getString());
 		assertEquals(2, parts(out).stream().filter(c -> c.getContents() instanceof ObjectContents).count());
 		assertEquals(list.replace("§9§aPrinses", "[ ] §9§9§aPrinses").replace("§9§aprinses", "[ ] §9§9§aprinses"),
 				front.decorate(Component.literal(list)).getString());
-		// no header = no list
 		Component loose = Component.literal("§aPrinses §eis in SkyBlock - Garden");
 		assertSame(loose, badges.decorate(loose));
 	}

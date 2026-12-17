@@ -14,7 +14,6 @@ import dev.skysurveyor.journal.JournalEntry;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-// procs + gems a proc from report JZWT (2026-12-15 + 16) and nicks journal (12-09 to 12-16)
 class MissedFlasksTest {
 	private static final GameData DATA = GameData.defaults();
 	private static final long MINUTE = 60_000;
@@ -42,7 +41,6 @@ class MissedFlasksTest {
 		return shaft(at, 5_000, true, 0, 0, 0);
 	}
 
-	// 12:31 = 0
 	private static List<JournalEntry> jzwt() {
 		List<JournalEntry> out = new ArrayList<>();
 		for (double size : new double[]{30.5, 32.4, 32.5, 32.4}) out.add(none(-DAY + out.size() * 15 * MINUTE, size));
@@ -57,7 +55,6 @@ class MissedFlasksTest {
 		JournalEntry missed = cole(99 * MINUTE, 49.7);
 		JournalEntry weakest = cole(116 * MINUTE, 45.5);
 		JournalEntry near = skip(150 * MINUTE);
-		// 11 min shaft at 99, one flask cant cover both
 		JournalEntry before = skip(45 * MINUTE);
 		JournalEntry far = skip(190 * MINUTE);
 		entries.addAll(List.of(missed, weakest, near, before, far));
@@ -72,18 +69,16 @@ class MissedFlasksTest {
 	@Test
 	void realShaftsWithoutAFlaskStay() {
 		List<JournalEntry> entries = jzwt();
-		// the 2 where it ran out halfway
 		entries.add(cole(99 * MINUTE, 41.1));
 		entries.add(cole(116 * MINUTE, 39.9));
 		entries.add(skip(130 * MINUTE));
 		assertEquals(Set.of(), MissedFlasks.find(entries, DATA).shafts());
-		List<JournalEntry> nick = new ArrayList<>();
-		for (double size : new double[]{54.5, 52.6, 52.2, 52.0, 55.1, 53.4, 54.9, 52.9}) nick.add(flask(nick.size() * 15 * MINUTE, size));
-		for (double size : new double[]{46.2, 45.8, 43.2}) nick.add(cole(6 * DAY + nick.size() * 15 * MINUTE, size));
-		assertEquals(Set.of(), MissedFlasks.find(nick, DATA).shafts());
+		List<JournalEntry> player = new ArrayList<>();
+		for (double size : new double[]{54.5, 52.6, 52.2, 52.0, 55.1, 53.4, 54.9, 52.9}) player.add(flask(player.size() * 15 * MINUTE, size));
+		for (double size : new double[]{46.2, 45.8, 43.2}) player.add(cole(6 * DAY + player.size() * 15 * MINUTE, size));
+		assertEquals(Set.of(), MissedFlasks.find(player, DATA).shafts());
 	}
 
-	// report JZWT w/o the flasks it did see
 	@Test
 	void shaftsWithoutFiestaAreEnoughToTell() {
 		List<JournalEntry> entries = new ArrayList<>(jzwt().subList(0, 4));
@@ -97,15 +92,12 @@ class MissedFlasksTest {
 	void nothingToCompareWithSaysNothing() {
 		List<JournalEntry> few = List.of(none(0, 32), none(15 * MINUTE, 32), cole(60 * MINUTE, 49.7));
 		assertEquals(Set.of(), MissedFlasks.find(few, DATA).shafts());
-		// old gear
 		List<JournalEntry> old = new ArrayList<>(jzwt());
 		old.add(cole(4 * DAY, 49.7));
 		assertEquals(Set.of(), MissedFlasks.find(old, DATA).shafts());
-		// few procs = noise
 		List<JournalEntry> little = new ArrayList<>(jzwt());
 		little.add(shaft(99 * MINUTE, 2 * MINUTE, true, 0, 40, 55));
 		assertEquals(Set.of(), MissedFlasks.find(little, DATA).shafts());
-		// fiesta not saved
 		assertNull(MissedFlasks.NONE.stateOf(shaft(0, MINED, null, 0, 450, 49.7)));
 	}
 }

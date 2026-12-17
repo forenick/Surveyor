@@ -9,7 +9,6 @@ import dev.skysurveyor.hud.AlertText;
 import dev.skysurveyor.hud.AlertTitle;
 import dev.skysurveyor.sound.AlertSound;
 
-// client thread. title + sound on this client only, sends nothing
 public final class LiveRanOut {
 	private final RanOutAlert alert = new RanOutAlert();
 	private final LiveEffects effects;
@@ -24,7 +23,6 @@ public final class LiveRanOut {
 		this.title = title;
 	}
 
-	// after the effects tick
 	public void onTick(Minecraft client) {
 		long now = System.currentTimeMillis();
 		alert.onRanOut(effects.takeRanOut());
@@ -35,7 +33,6 @@ public final class LiveRanOut {
 		if (shown.sound()) title.sound(client, AlertSound.EFFECT);
 	}
 
-	// screenshot test
 	public void show(List<Consumable> ended) {
 		title.show(AlertText.EFFECT, RanOutAlert.text(ended, title.titles()), System.currentTimeMillis());
 	}

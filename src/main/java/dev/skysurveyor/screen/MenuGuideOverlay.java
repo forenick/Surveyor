@@ -19,10 +19,8 @@ import dev.skysurveyor.progression.MenuGuide;
 import dev.skysurveyor.util.Guard;
 import dev.skysurveyor.util.TextUtil;
 
-// the panel next to a menu opened w/ Open + an outline on Next Page or hotm's scroll arrow (menu-scan-design s4)
-// draws over the menu only: no slot click, no item move, no key sent
+// draws only, never clicks or sends
 public final class MenuGuideOverlay {
-	// display choices
 	private static final int GAP = 4;
 	private static final int PAD = 5;
 	private static final int LINE = 11;
@@ -34,14 +32,13 @@ public final class MenuGuideOverlay {
 
 	public static void register() {
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("menu guide tick", () -> tick(client)));
-		// fabric resets a screens own events on each init
+		// fabric clears these each init
 		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> Guard.run("menu guide init", () -> {
 			if (!(screen instanceof AbstractContainerScreen<?> container)) return;
 			ScreenEvents.afterExtract(screen).register((s, graphics, mouseX, mouseY, delta) -> Guard.run("menu guide", () -> draw(container, graphics)));
 		}));
 	}
 
-	// after a sent Open only
 	public static void started(Menu menu) {
 		GUIDE.start(menu, System.currentTimeMillis());
 	}
@@ -66,7 +63,6 @@ public final class MenuGuideOverlay {
 	}
 
 	private static void draw(AbstractContainerScreen<?> screen, GuiGraphicsExtractor graphics) {
-		// every container, every frame
 		if (GUIDE.menu() == null) return;
 		String title = TextUtil.toLegacy(screen.getTitle());
 		MenuGuide.View view = GUIDE.view(title);
@@ -91,7 +87,6 @@ public final class MenuGuideOverlay {
 		for (String l : lines) width = Math.max(width, font.width(l));
 		int x = left + at.skysurveyor$getImageWidth() + GAP;
 		int height = lines.size() * LINE - 2 + 2 * PAD;
-		// ScreenParts.PANEL's colours
 		graphics.fill(x, top, x + width + 2 * PAD, top + height, 0xE8141414);
 		graphics.outline(x, top, width + 2 * PAD, height, 0x30FFFFFF);
 		int y = top + PAD;

@@ -9,7 +9,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CorpseSpotsTest {
-	// every layout in the world saves (fossil_spots.py CODES)
 	private static final List<String> LAYOUTS = List.of("AMBE_1", "AMET_1", "AQUA_1", "AQUA_2", "CITR_1", "CITR_2", "FAIR_1", "JADE_1",
 			"JASP_1", "LITT_L", "ONYX_1", "ONYX_2", "OPAL_1", "PERI_1", "PERI_2", "RUBY_1", "RUBY_2", "SAPP_1", "TITA_1", "TOPA_1", "TUNG_1",
 			"UMBE_1", "AQUA_C", "CITR_C", "JASP_C", "ONYX_C", "OPAL_C", "PERI_C", "RUBY_C");
@@ -18,9 +17,7 @@ class CorpseSpotsTest {
 	void everyLayoutHasSpots() {
 		CorpseSpots spots = CorpseSpots.defaults();
 		for (String code : LAYOUTS) assertFalse(spots.get(code).isEmpty(), code);
-		// vanguard has one, seen 9 of 9 visits
 		assertEquals(List.of(new CorpseSpots.Spot(-138.5, 3.5, -170.5)), spots.get("FAIR_1"));
-		// crystal shafts share one map
 		assertEquals(spots.get("JASP_C"), spots.get("RUBY_C"));
 		assertEquals(3, spots.get("JASP_C").size());
 		assertTrue(spots.get("LITT_1").isEmpty(), "littlefoot is LITT_L");
@@ -43,7 +40,6 @@ class CorpseSpotsTest {
 		assertTrue(spots.complete("PERI_C"), "crystal map");
 		assertFalse(spots.complete("JADE_1"));
 		assertFalse(spots.complete(null));
-		// thin layouts stay off (3 or 4 visits, a spot seen once)
 		assertFalse(CorpseSpots.defaults().complete("RUBY_1"));
 		assertFalse(CorpseSpots.defaults().complete("JASP_1"));
 		assertTrue(CorpseSpots.defaults().complete("TOPA_1"));

@@ -8,7 +8,6 @@ import java.util.Map;
 
 import dev.skysurveyor.settings.MoneySettings;
 
-// vanguard sales by session (design 0.32 s5), session coins not shaft coins. immutable, any thread
 public final class Sales {
 	public static final Sales NONE = new Sales(Map.of());
 
@@ -18,7 +17,6 @@ public final class Sales {
 		this.bySession = bySession;
 	}
 
-	// setting off = none count, old ones too
 	public static Sales of(List<Sale> sales, MoneySettings settings) {
 		if (sales.isEmpty() || !settings.vanguardSalesOn()) return NONE;
 		Map<Long, List<Sale>> bySession = new HashMap<>();
@@ -27,12 +25,10 @@ public final class Sales {
 		return new Sales(Map.copyOf(bySession));
 	}
 
-	// in file order
 	public List<Sale> sales(long session) {
 		return bySession.getOrDefault(session, List.of());
 	}
 
-	// null = none
 	public Double coins(long session) {
 		return coins(sales(session));
 	}
