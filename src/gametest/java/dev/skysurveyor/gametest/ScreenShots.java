@@ -66,6 +66,8 @@ import net.minecraft.world.scores.TeamColor;
 import org.lwjgl.glfw.GLFW;
 
 import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.calc.LiveGuide;
+import dev.skysurveyor.calc.NumberId;
 import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.debug.CrashPickup;
 import dev.skysurveyor.deployable.DeployableAlert;
@@ -79,6 +81,7 @@ import dev.skysurveyor.hud.ShaftToast;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
+import dev.skysurveyor.journal.StatsRange;
 import dev.skysurveyor.journal.ToastText;
 import dev.skysurveyor.looks.LiveLooks;
 import dev.skysurveyor.mixin.AbstractContainerScreenAccessor;
@@ -101,6 +104,7 @@ import dev.skysurveyor.screen.SettingsScreen;
 import dev.skysurveyor.screen.Switch;
 import dev.skysurveyor.settings.BadgeSettings;
 import dev.skysurveyor.settings.BadgeSettings.Placement;
+import dev.skysurveyor.settings.CalculatorSettings;
 import dev.skysurveyor.settings.EntryTitleSettings;
 import dev.skysurveyor.settings.JournalLayout;
 import dev.skysurveyor.settings.LooksSettings;
@@ -881,11 +885,40 @@ public class ScreenShots implements FabricClientGameTest {
 			scrollTo(context, "▼ Past shafts");
 			context.takeScreenshot("guide-past-scale" + scale);
 		}
+		if (scale == 2) greyShots(context);
 		// reset all sits up top now, asks twice. hover sth on screen to scroll
 		toTop(context);
 		clickButton(context, "Reset all");
 		context.waitTicks(5);
 		context.takeScreenshot("guide-reset-scale" + scale);
+	}
+
+	// no verdict: coins per spawn at its starting value, then a build that fails
+	private static void greyShots(ClientGameTestContext context) {
+		CalculatorSettings before = context.computeOnClient(mc -> Surveyor.SETTINGS.get().calculator());
+		toTop(context);
+		parkCursor(context);
+		// the seed has no spawns this new
+		context.runOnClient(mc -> LiveGuide.range(StatsRange.LAST_7_DAYS));
+		context.waitTicks(20);
+		context.takeScreenshot("guide-grey-scale2");
+		hoverCell(context, "Peridot", 3);
+		context.waitTicks(5);
+		context.takeScreenshot("guide-grey-cell-scale2");
+		hoverLabel(context, "Leaving is worth");
+		context.waitTicks(5);
+		context.takeScreenshot("guide-grey-leaving-scale2");
+		hoverLabel(context, STARTING);
+		context.waitTicks(5);
+		context.takeScreenshot("guide-grey-tip-scale2");
+		parkCursor(context);
+		// 0 ticks, a box doesnt take it
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withCalculator(before.withTyped(NumberId.TICKS_4000.key(), 0.0))));
+		context.waitTicks(20);
+		context.takeScreenshot("guide-failed-scale2");
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withCalculator(before)));
+		context.waitTicks(20);
+		context.takeScreenshot("guide-after-failed-scale2");
 	}
 
 	private static void settingsShots(ClientGameTestContext context, int scale) {

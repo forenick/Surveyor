@@ -223,7 +223,7 @@ public final class EntryTitleScreen extends BaseOwoScreen<FlowLayout> implements
 	private static String savedVerdict(EntryShaft shaft, EntryTitleSettings settings) {
 		if (!settings.isVerdict() || shaft.type() == null || shaft.corpses().isEmpty()) return null;
 		ShaftId id = new ShaftId(shaft.type() + "_" + shaft.variant(), shaft.type(), shaft.variant());
-		Verdict verdict = Verdict.of(Surveyor.GUIDE.cachedGuide(), Surveyor.GUIDE.cachedNumbers(), id, shaft.corpses());
+		Verdict verdict = Verdict.of(Surveyor.GUIDE.verdictGuide(), Surveyor.GUIDE.cachedNumbers(), id, shaft.corpses());
 		return verdict == null ? null : verdict.text();
 	}
 

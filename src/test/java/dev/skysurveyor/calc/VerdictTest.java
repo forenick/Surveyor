@@ -150,11 +150,52 @@ class VerdictTest {
 		EnumMap<NumberId, Num> nums = new EnumMap<>(NICK.numbers());
 		nums.put(NumberId.EFFICIENCY, new Num(0.65, Source.START, null, 0, null));
 		YourNumbers starting = new YourNumbers(nums, "PERI");
-		assertEquals(true, Verdict.waiting(GUIDE, starting, id("PERI"), corpses("Lapis")));
-		assertEquals("§7Mine or skip: after you mine a shaft for 5 minutes", Verdict.WAITING);
-		assertEquals(false, Verdict.waiting(GUIDE, NICK, id("PERI"), corpses("Lapis")), "own pace = a verdict");
-		assertEquals(false, Verdict.waiting(GUIDE, starting, id("TUNG"), corpses("Lapis")), "not a gem shaft");
-		assertEquals(false, Verdict.waiting(GUIDE, starting, id("PERI"), List.of()), "corpses not known yet");
-		assertEquals(false, Verdict.waiting(null, starting, id("PERI"), corpses("Lapis")), "not built or no prices");
+		assertEquals("§7Mine or skip: after you mine a shaft for 5 minutes", Verdict.waiting(GUIDE, starting, id("PERI"), corpses("Lapis")));
+		assertNull(Verdict.waiting(GUIDE, NICK, id("PERI"), corpses("Lapis")), "own numbers = a verdict");
+		assertNull(Verdict.waiting(GUIDE, starting, id("TUNG"), corpses("Lapis")), "not a gem shaft");
+		assertNull(Verdict.waiting(GUIDE, starting, id("PERI"), List.of()), "corpses not known yet");
+		assertNull(Verdict.waiting(null, starting, id("PERI"), corpses("Lapis")), "not built or no prices");
+		YourNumbers nothing = with(starting, NumberId.SPAWN, Source.START);
+		assertEquals("§7Mine or skip: after 5 spawns and a shaft mined for 5 minutes", Verdict.waiting(GUIDE, nothing, id("PERI"), corpses("Lapis")));
+	}
+
+	private static YourNumbers with(YourNumbers numbers, NumberId id, Source source) {
+		return numbers.withNum(id, new Num(numbers.get(id), source, null, 0, null));
+	}
+
+	// review-calc-stability slice 1
+	@Test
+	void ownShaftsVsStartingSpawnsIsNoVerdict() {
+		for (NumberId id : List.of(NumberId.SPAWN, NumberId.COINS_PER_SPAWN)) {
+			YourNumbers mix = with(NICK, id, Source.START);
+			assertEquals(true, mix.ownPace());
+			assertEquals(false, mix.ownSpawns(), id.name());
+			assertNull(Verdict.of(GUIDE, mix, id("PERI"), corpses("Lapis")), id.name());
+			assertNull(Verdict.band(GUIDE, mix, id("PERI"), corpses("Lapis")));
+			assertNull(Verdict.campfire(GUIDE, mix, id("PERI"), corpses("Lapis"), 0));
+			assertNull(Verdict.keyNow(GUIDE, mix, id("PERI"), corpses("Tungsten"), "Tungsten", 10_000, 0, false));
+			assertEquals("§7Mine or skip: after 5 spawns", Verdict.waiting(GUIDE, mix, id("PERI"), corpses("Lapis")));
+		}
+	}
+
+	// report 9B46: 60 red cells
+	@Test
+	void ownSpawnsVsStartingShaftsIsNoVerdict() {
+		YourNumbers mix = with(NICK, NumberId.GEMS_PER_BLOCK, Source.START);
+		assertEquals(true, mix.ownSpawns());
+		assertEquals(false, mix.own());
+		assertNull(Verdict.of(GUIDE, mix, id("PERI"), corpses("Lapis")));
+	}
+
+	@Test
+	void scaledAndTypedSpawnNumbersAreOwn() {
+		for (Source source : List.of(Source.CALCULATED, Source.SET)) {
+			YourNumbers numbers = with(NICK, NumberId.COINS_PER_SPAWN, source);
+			assertEquals(true, numbers.own(), source.name());
+			assertEquals(Verdict.State.CLOSE, Verdict.of(GUIDE, numbers, id("PERI"), corpses("Lapis")).state());
+		}
+		// these 2 may stay starting values
+		YourNumbers rest = with(with(NICK, NumberId.NOT_MINING, Source.START), NumberId.BACK_MINED, Source.START);
+		assertEquals(true, rest.own());
 	}
 }

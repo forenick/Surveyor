@@ -813,8 +813,9 @@ public final class MathSheet {
 		lines.add(new Sub("Entry title and Shaft gain"));
 		Verdict verdict = Verdict.of(g, n, m.id(), m.corpses());
 		if (verdict == null) {
-			lines.add(new Say(List.of(Part.of(n.ownPace() ? "§7No price for its gems yet."
-					: "§7Shows once your own pace is tracked: Efficiency, Gems per block and ticks from a mined shaft."))));
+			lines.add(new Say(List.of(Part.of(n.own() ? "§7No price for its gems yet."
+					: !n.ownPace() ? "§7Shows once your own pace is tracked: Efficiency, Gems per block and ticks from a mined shaft."
+					: "§7Shows once your own spawns are tracked: Average spawn and Coins per spawn."))));
 		} else {
 			double gain = row.lapis().get(lapis).gain();
 			boolean same = row == c.lr() && lapis == c.k();
@@ -831,7 +832,7 @@ public final class MathSheet {
 		for (int placed = m.placed(); placed <= m.placed() + 1; placed++) {
 			Double gain = Verdict.campfire(g, n, m.id(), m.corpses(), placed);
 			if (gain == null) {
-				if (!said) lines.add(new Say(List.of(Part.of("§7Needs your own pace and a campfire price."))));
+				if (!said) lines.add(new Say(List.of(Part.of("§7Needs your own numbers and a campfire price."))));
 				said = true;
 				continue;
 			}
@@ -870,7 +871,7 @@ public final class MathSheet {
 					List.of(Part.of(coins(loot) + " + " + coins(pristine) + " × " + Format.percent(left) + " − " + coins(key))),
 					Part.of(signed(gain, g.keyBand())), gain, x -> x[0] + x[1] * Math.max(0, x[2]) - x[3], loot, pristine, left, key));
 		}
-		if (!any) lines.add(new Say(List.of(Part.of(real && m.keys().isEmpty() ? "§7No key corpse left to loot." : "§7No key price or pace yet."))));
+		if (!any) lines.add(new Say(List.of(Part.of(real && m.keys().isEmpty() ? "§7No key corpse left to loot." : "§7No key price or own numbers yet."))));
 		return new Section("live", 0, "In a shaft", real ? "your shaft now" : "an example moment", result, lines);
 	}
 

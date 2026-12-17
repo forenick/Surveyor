@@ -196,11 +196,21 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 		return numbers.get(id).value();
 	}
 
-	// own pace, so a verdict means something (calculator-design.md)
+	// own pace, half of own() (calculator-design.md)
 	// any gems ticks, rest scale from them like on the guide tab
 	public boolean ownPace() {
 		return own(NumberId.EFFICIENCY) && (own(NumberId.GEMS_PER_BLOCK) || fiesta.scaled(NumberId.GEMS_PER_BLOCK))
 				&& (own(NumberId.TICKS_4000) || own(NumberId.TICKS_3500) || own(NumberId.TICKS_3000) || own(NumberId.TICKS_2500));
+	}
+
+	// a scaled one counts too, like gems per block. skip time + way back may stay starting values
+	public boolean ownSpawns() {
+		return num(NumberId.SPAWN).source() != Source.START && num(NumberId.COINS_PER_SPAWN).source() != Source.START;
+	}
+
+	// both sides of a verdict. own spawns vs starting shafts was all red (report 9B46)
+	public boolean own() {
+		return ownPace() && ownSpawns();
 	}
 
 	private boolean own(NumberId id) {

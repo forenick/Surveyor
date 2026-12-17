@@ -669,6 +669,23 @@ public final class Learner {
 		return count;
 	}
 
+	// what coinsPerSpawn() counts, the state w/ the most: the others scale from it
+	static int coinSpawns(List<SessionSummary> sessions, PerState fiesta) {
+		Map<State, Integer> counts = new HashMap<>();
+		for (SessionSummary session : sessions) {
+			if (session.mining().isEmpty()) continue;
+			for (JournalEntry entry : session.entries()) {
+				if (entry.searchMillis() == null) continue;
+				// null = pre-fiesta, or all of them while its unknown
+				State state = fiesta.now() == null || entry.fiesta() == null ? null : fiesta.flasks().stateOf(entry);
+				// missed flask, counts nowhere
+				if (state == null && fiesta.now() != null && entry.fiesta() != null) continue;
+				counts.merge(state, 1, Integer::sum);
+			}
+		}
+		return counts.values().stream().mapToInt(Integer::intValue).max().orElse(0);
+	}
+
 	// vanguard always 1 corpse, littlefoot never extra (research/11 s10)
 	private static void corpseRules(List<JournalEntry> entries, Map<NumberId, Tracked> tracked, GameData data, Map<NumberId, Mixed> mixes) {
 		int shafts = 0;

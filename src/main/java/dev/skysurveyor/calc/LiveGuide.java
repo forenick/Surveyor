@@ -92,6 +92,11 @@ public final class LiveGuide {
 		return last == null ? null : last.guide;
 	}
 
+	// no rebuild, for hud + entry title. null after a failed build too, whats kept is old
+	public ShaftModel.Guide verdictGuide() {
+		return failed ? null : cachedGuide();
+	}
+
 	// no rebuild. NONE = not built
 	public TunnelNumbers cachedTunnel() {
 		return last == null ? TunnelNumbers.NONE : last.tunnel;
@@ -146,17 +151,17 @@ public final class LiveGuide {
 	}
 
 	// breaks split sessions too
-	private record Inputs(int entries, JournalEntry firstEntry, int mining, MiningEntry firstMining, int breaks, BreakEntry firstBreak,
+	record Inputs(int entries, JournalEntry firstEntry, int mining, MiningEntry firstMining, int breaks, BreakEntry firstBreak,
 			int changes, int views, Map<String, Double> typed, KeyLoot keyLoot, StatsRange range, Fiesta.State fiesta, int minedShafts, String spawnGem) {
 	}
 
 	// all read on the client thread, worker only reads this
-	private record Snapshot(Inputs inputs, long millis, List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks,
+	record Snapshot(Inputs inputs, long millis, List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks,
 			PriceRules rules, GuideRun.Setup setup) {
 	}
 
 	// journalCold = FreezeClock.prior of every entry, null = no cold shafts
-	private record Built(YourNumbers numbers, ShaftModel.Guide guide, PastShafts.Check past, Set<String> measured, GuideProgress progress,
+	record Built(YourNumbers numbers, ShaftModel.Guide guide, PastShafts.Check past, Set<String> measured, GuideProgress progress,
 			Double journalCold, GuideRun.Setup setup, Read read, TunnelNumbers tunnel) {
 	}
 
@@ -193,7 +198,7 @@ public final class LiveGuide {
 	}
 
 	// client thread. null = it threw, marked done anyway, else it retries every tick
-	private void land(Snapshot snapshot, Built result) {
+	void land(Snapshot snapshot, Built result) {
 		pending = false;
 		built = snapshot.inputs();
 		builtAt = snapshot.millis();

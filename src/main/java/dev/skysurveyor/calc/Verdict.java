@@ -31,9 +31,9 @@ public record Verdict(State state, double gain) {
 		}
 	}
 
-	// the row of the shaft u are in, its layouts own efficiency. null = no gem shaft or pace not tracked
+	// the row of the shaft u are in, its layouts own efficiency. null = no gem shaft or not ur own numbers yet
 	private static ShaftModel.Row row(ShaftModel.Guide guide, YourNumbers numbers, ShaftId id, List<Corpse> corpses) {
-		if (guide == null || numbers == null || !numbers.ownPace() || id == null || id.type() == null || corpses.isEmpty()) return null;
+		if (guide == null || numbers == null || !numbers.own() || id == null || id.type() == null || corpses.isEmpty()) return null;
 		return guide.row(id.type(), id.variant());
 	}
 
@@ -51,10 +51,17 @@ public record Verdict(State state, double gain) {
 		return row == null || row.perFine() == null ? null : guide.band(row.lapis().get(lapis(corpses)));
 	}
 
-	// gem shaft w/ corpses, only the pace isnt urs yet. no line at all looked broken (report 9B46)
-	public static boolean waiting(ShaftModel.Guide guide, YourNumbers numbers, ShaftId id, List<Corpse> corpses) {
-		if (guide == null || numbers == null || numbers.ownPace() || id == null || id.type() == null || corpses.isEmpty()) return false;
-		return guide.row(id.type(), id.variant()) != null;
+	// gem shaft w/ corpses, only the numbers arent urs yet: what its waiting for. no line at all looked broken (report 9B46)
+	// null = nothing to say
+	public static String waiting(ShaftModel.Guide guide, YourNumbers numbers, ShaftId id, List<Corpse> corpses) {
+		if (guide == null || numbers == null || numbers.own() || id == null || id.type() == null || corpses.isEmpty()) return null;
+		if (guide.row(id.type(), id.variant()) == null) return null;
+		String spawns = Learner.MIN_SPAWNS + " spawns";
+		String minutes = Efficiency.RECORD_MILLIS / 60_000 + " minutes";
+		// same rule as the calculators hover, a title has none
+		if (numbers.ownPace()) return WAITING + spawns;
+		if (numbers.ownSpawns()) return WAITING + "you mine a shaft for " + minutes;
+		return WAITING + spawns + " and a shaft mined for " + minutes;
 	}
 
 	// coins vs leaving, null = nothing to say. placed = used already, next adds less
@@ -134,8 +141,7 @@ public record Verdict(State state, double gain) {
 	}
 
 	private static final String OVER = " §7over leaving";
-	// same rule as the calculators hover, a title has none
-	public static final String WAITING = "§7Mine or skip: after you mine a shaft for " + Efficiency.RECORD_MILLIS / 60_000 + " minutes";
+	private static final String WAITING = "§7Mine or skip: after ";
 
 	public String text() {
 		return switch (state) {

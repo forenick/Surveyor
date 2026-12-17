@@ -56,9 +56,9 @@ public final class EntryTitleOverlay {
 	public static String verdict(Shaft shaft, EntryTitleSettings shown) {
 		if (!shown.isVerdict()) return null;
 		// cached, rebuild here stalls a frame
-		Verdict verdict = Verdict.of(Surveyor.GUIDE.cachedGuide(), Surveyor.GUIDE.cachedNumbers(), shaft.id(), shaft.corpses());
+		Verdict verdict = Verdict.of(Surveyor.GUIDE.verdictGuide(), Surveyor.GUIDE.cachedNumbers(), shaft.id(), shaft.corpses());
 		if (verdict != null) return verdict.text();
-		return Verdict.waiting(Surveyor.GUIDE.cachedGuide(), Surveyor.GUIDE.cachedNumbers(), shaft.id(), shaft.corpses()) ? Verdict.WAITING : null;
+		return Verdict.waiting(Surveyor.GUIDE.verdictGuide(), Surveyor.GUIDE.cachedNumbers(), shaft.id(), shaft.corpses());
 	}
 
 	public void onEvent(ShaftEvent event) {

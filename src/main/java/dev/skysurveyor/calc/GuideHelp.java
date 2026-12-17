@@ -47,7 +47,7 @@ public final class GuideHelp {
 						"Spawn numbers are yours after " + Learner.MIN_SPAWNS + " spawns.",
 						"Mining numbers after the first shaft you mine for " + minutes + " minutes.",
 						"Corpse odds after " + Learner.MIN_SHAFTS + " shafts.",
-						"Until your mining is tracked the list runs on starting values and the entry title says so instead of a verdict.",
+						"Until your spawns and mining are tracked the list stays grey and the entry title gives no verdict.",
 						"A line on top of the list says what is still missing.",
 						"Every shaft after that makes them steadier."),
 				block("When a number looks wrong",
