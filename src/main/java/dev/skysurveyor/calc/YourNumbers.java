@@ -117,8 +117,12 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 	}
 
 	// now null = fiesta unknown, all shafts together
-	public record PerState(Fiesta.State now, Map<NumberId, Map<Fiesta.State, StateNum>> states) {
+	public record PerState(Fiesta.State now, Map<NumberId, Map<Fiesta.State, StateNum>> states, MissedFlasks flasks) {
 		public static final PerState NONE = new PerState(null, Map.of());
+
+		public PerState(Fiesta.State now, Map<NumberId, Map<Fiesta.State, StateNum>> states) {
+			this(now, states, MissedFlasks.NONE);
+		}
 
 		// null = not per state
 		public Map<Fiesta.State, StateNum> of(NumberId id) {

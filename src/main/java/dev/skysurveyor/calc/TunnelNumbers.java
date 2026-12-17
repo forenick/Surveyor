@@ -80,6 +80,7 @@ public record TunnelNumbers(Double coldShaft, Double coldTunnel, Double gemsPerB
 		List<JournalEntry> entries = StatsRange.flat(in.sessions(), SessionSummary::entries);
 		List<JournalEntry> allTime = in.allTime() == null ? entries : in.allTime();
 		List<JournalEntry> mined = Learner.minedSample(in, entries, Learner.everMined(allTime, data), data);
+		MissedFlasks flasks = MissedFlasks.find(allTime, data);
 		double coldSum = 0;
 		long coldBlocks = 0;
 		int shafts = 0;
@@ -140,7 +141,7 @@ public record TunnelNumbers(Double coldShaft, Double coldTunnel, Double gemsPerB
 				// a tails gems are a guess, a throws blocks arent seen
 				boolean byHand = line.ability() == null || MiningMeter.BOOST.equals(line.ability());
 				if (line.estimated() || !byHand || line.blocks() <= 0) continue;
-				State state = ended.fiesta() == null ? null : Learner.stateOf(ended);
+				State state = ended.fiesta() == null ? null : flasks.stateOf(ended);
 				add(all, line, ended, in.patterns());
 				if (state != null) add(byState.get(state), line, ended, in.patterns());
 			}

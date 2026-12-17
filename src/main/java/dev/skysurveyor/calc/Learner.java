@@ -210,7 +210,8 @@ public final class Learner {
 		}
 		corpseRules(allTime, tracked, data, mixes);
 
-		Map<NumberId, Map<State, StateNum>> states = perState(in, mined, data);
+		MissedFlasks flasks = MissedFlasks.find(allTime, data);
+		Map<NumberId, Map<State, StateNum>> states = perState(in, mined, flasks, data);
 		Map<NumberId, Num> out = new EnumMap<>(NumberId.class);
 		for (NumberId id : NumberId.values()) {
 			// set below
@@ -227,7 +228,7 @@ public final class Learner {
 		out.put(NumberId.CAMPFIRE, new Num(ColdModel.campfireSeconds(out.get(NumberId.FREEZE).value(), 1), Source.CALCULATED, null, 0, null));
 		mixes.forEach((id, mix) -> out.put(id, out.get(id).withDetail(mix)));
 		if (prior != null) out.put(NumberId.FREEZE, out.get(NumberId.FREEZE).withDetail(new Cold(prior)));
-		YourNumbers numbers = new YourNumbers(out, spawnGem, new PerState(in.state(), states)).withSpeed(speed);
+		YourNumbers numbers = new YourNumbers(out, spawnGem, new PerState(in.state(), states, flasks)).withSpeed(speed);
 		return Layouts.learn(numbers, mined, everMined, allTime, in.typed(), data);
 	}
 
@@ -243,13 +244,13 @@ public final class Learner {
 	}
 
 	// per fiesta state (calculator-design.md "Next slice")
-	// pre-fiesta shafts (null) go in the pool, part-flask ones nowhere
-	private static Map<NumberId, Map<State, StateNum>> perState(Input in, List<JournalEntry> mined, GameData data) {
+	// pre-fiesta shafts (null) go in the pool, part-flask + missed flask ones nowhere
+	private static Map<NumberId, Map<State, StateNum>> perState(Input in, List<JournalEntry> mined, MissedFlasks flasks, GameData data) {
 		Map<State, List<JournalEntry>> shafts = new EnumMap<>(State.class);
 		for (State state : State.values()) shafts.put(state, new ArrayList<>());
 		List<JournalEntry> pool = new ArrayList<>();
 		for (JournalEntry entry : mined) {
-			State state = stateOf(entry);
+			State state = flasks.stateOf(entry);
 			if (entry.fiesta() == null) pool.add(entry);
 			else if (state != null) shafts.get(state).add(entry);
 		}
@@ -259,7 +260,7 @@ public final class Learner {
 		for (State state : State.values()) {
 			put(gems, state, roughPerBlock(shafts.get(state)));
 			put(other, state, otherPerMinute(shafts.get(state), in.values()));
-			put(coins, state, coinsPerSpawn(in, entry -> entry.fiesta() != null && stateOf(entry) == state));
+			put(coins, state, coinsPerSpawn(in, entry -> entry.fiesta() != null && flasks.stateOf(entry) == state));
 		}
 		FiestaScale.Perks perks = perks(in.typed(), data);
 		Map<NumberId, Map<State, StateNum>> out = new EnumMap<>(NumberId.class);
@@ -288,16 +289,12 @@ public final class Learner {
 		return set != null && id.valid(set) ? set : data.start(id.key());
 	}
 
-	static State stateOf(JournalEntry entry) {
-		return Fiesta.of(entry.fiesta(), entry.flaskMillis(), entry.durationMillis());
-	}
-
 	// shafts behind a per state number now (perState): the states own, pre-fiesta ones if it took the pool
 	// fiesta unknown = every shaft
 	static boolean behindState(JournalEntry entry, YourNumbers numbers, NumberId id) {
 		State now = numbers.fiesta().now();
 		if (now == null) return true;
-		if (entry.fiesta() != null) return stateOf(entry) == now;
+		if (entry.fiesta() != null) return numbers.fiesta().flasks().stateOf(entry) == now;
 		Map<State, YourNumbers.StateNum> byState = numbers.fiesta().of(id);
 		return byState != null && byState.get(now) != null && byState.get(now).pool();
 	}
@@ -333,7 +330,7 @@ public final class Learner {
 			}
 			if (donor == null) {
 				for (State other : State.values()) {
-					if (other != state && own.get(other) != null && (donor == null || own.get(other).basis() > own.get(donor).basis())) donor = other;
+					if (other != state && own.get(other) != null && (donor == null || closer(id, state, other, donor, own))) donor = other;
 				}
 			}
 			if (donor != null) {
@@ -348,6 +345,13 @@ public final class Learner {
 			}
 		}
 		return out;
+	}
+
+	// glossy is in coins a spawn and only drops w/ fiesta, so the other fiesta state goes first. else most shafts
+	private static boolean closer(NumberId id, State state, State other, State donor, Map<State, Tracked> own) {
+		if (id == NumberId.COINS_PER_SPAWN && state != State.NONE && donor == State.NONE) return true;
+		if (id == NumberId.COINS_PER_SPAWN && state != State.NONE && other == State.NONE) return false;
+		return own.get(other).basis() > own.get(donor).basis();
 	}
 
 	private static Double typed(Map<String, Double> typed, NumberId id, State state) {

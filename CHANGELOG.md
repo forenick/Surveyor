@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.99
+- The Calculator leaves out shafts saved without a Fiesta Flask when their drops show one was running.
+- Fixed Coins per spawn during Mining Fiesta being too low when worked out from spawns without Fiesta.
+
 ### 0.30.0-alpha.98
 - Fixed a Fiesta Flask, potato or filet not counting when you switched slots right after using it.
 - Fixed opening `/effects` not correcting the consumable timers.

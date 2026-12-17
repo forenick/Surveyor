@@ -548,6 +548,22 @@ class LearnerTest {
 		assertEquals(true, cole.ownPace());
 	}
 
+	// report JZWT: cole comes from the real flask shafts, not the ones saved as cole
+	@Test
+	void missedFlasksCountForNoState() {
+		List<JournalEntry> entries = new ArrayList<>();
+		for (int i = 0; i < 3; i++) entries.add(procs(fiesta(i * 1_000_000L, 1_650_000, true, SHAFT, 0), 48));
+		for (int i = 3; i < 6; i++) entries.add(procs(fiesta(i * 1_000_000L, 1_650_000, true, 0L, 0), 48));
+		YourNumbers numbers = learn(List.of(new SessionSummary(1, entries)), Map.of(), State.COLE);
+		assertEquals(1_250, numbers.get(NumberId.GEMS_PER_BLOCK), 1e-6);
+		assertEquals(Source.CALCULATED, numbers.num(NumberId.GEMS_PER_BLOCK).source());
+		assertEquals(3, numbers.fiesta().flasks().shafts().size());
+	}
+
+	private static JournalEntry procs(JournalEntry entry, long size) {
+		return EntryBuilder.from(entry).pristineProcs(400).pristineItems(Map.of("Flawed Jasper Gemstone", 400 * size)).build();
+	}
+
 	// refined mind V + glossy fortune X from settings
 	@Test
 	void perkLevelsMoveOnlyTheGlossyWorkedOut() {
@@ -635,9 +651,9 @@ class LearnerTest {
 		assertEquals(5, numbers.num(NumberId.COINS_PER_SPAWN).basis());
 		Map<State, StateNum> coins = numbers.fiesta().of(NumberId.COINS_PER_SPAWN);
 		assertEquals(50_000, coins.get(State.NONE).num().value(), 1e-6);
-		// no flask spawns: no cole (6 vs 5 spawns) x 1.5
-		assertEquals(75_000, coins.get(State.FLASK).num().value(), 1e-6);
-		assertEquals(State.NONE, coins.get(State.FLASK).from());
+		// no flask spawns: cole x 1.2, has glossy in it. not no cole w/ its 6 spawns (report JZWT)
+		assertEquals(240_000, coins.get(State.FLASK).num().value(), 1e-6);
+		assertEquals(State.COLE, coins.get(State.FLASK).from());
 		// unknown: 13 msgs over 11 spawns
 		assertEquals(1_300_000.0 / 11, learn(sessions, Map.of(), null).get(NumberId.COINS_PER_SPAWN), 1e-6);
 	}
