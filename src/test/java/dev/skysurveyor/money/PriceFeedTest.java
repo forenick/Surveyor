@@ -119,9 +119,9 @@ class PriceFeedTest {
 	}
 
 	@Test
-	void electionOnceAnHour() {
+	void electionOnlyWhenOld() {
 		assertNotNull(feed.fetchElection(now));
-		now += 60 * MINUTE - 1;
+		now += PriceFeed.ELECTION_MAX_AGE - 1;
 		assertNull(feed.fetchElection(now));
 		now++;
 		assertNotNull(feed.fetchElection(now));

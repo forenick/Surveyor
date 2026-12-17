@@ -101,7 +101,7 @@ public final class JournalRun {
 		Guard.run("fiesta", () -> {
 			// mines only, a bazaar claim elsewhere isnt a drop
 			if (event instanceof ShaftEvent.SacksChanged sacks && (inMiningArea.getAsBoolean() || inShaft.getAsBoolean())) {
-				fiesta.onSacks(now, sacks.added());
+				fiesta.onSacks(now, sacks.windowSeconds(), sacks.added());
 			}
 			if (event instanceof ShaftEvent.ShaftEntered) fiesta.onShaftEntered();
 		});

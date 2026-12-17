@@ -59,6 +59,7 @@ public final class Fiesta {
 	private Boolean election;
 	private long electionAt;
 	private long dropAt = -1;
+	private long dropSince = -1;
 	private Boolean tab;
 	private long tabAt;
 	private long flaskMillis;
@@ -98,9 +99,11 @@ public final class Fiesta {
 	}
 
 	// glossy + refined minerals only drop w/ fiesta (CW Glossy_Gemstone, Refined_Mineral). never says off
-	public synchronized void onSacks(long now, List<ItemCount> added) {
+	public synchronized void onSacks(long now, int windowSeconds, List<ItemCount> added) {
 		for (ItemCount item : added) {
-			if (patterns.matches("fiesta.drop", item.item())) dropAt = now;
+			if (!patterns.matches("fiesta.drop", item.item())) continue;
+			dropAt = now;
+			dropSince = now - windowSeconds * 1000L;
 		}
 	}
 
@@ -127,7 +130,8 @@ public final class Fiesta {
 	}
 
 	public synchronized Reading reading(long now) {
-		if (election != null && now - electionAt <= ELECTION_MAX_AGE) return new Reading(election, Source.ELECTION, electionAt);
+		boolean outdated = Boolean.FALSE.equals(election) && dropSince > electionAt;
+		if (election != null && !outdated && now - electionAt <= ELECTION_MAX_AGE) return new Reading(election, Source.ELECTION, electionAt);
 		boolean drop = dropAt >= 0 && now - dropAt <= OTHER_MAX_AGE;
 		boolean tabList = tab != null && now - tabAt <= OTHER_MAX_AGE;
 		// newest wins, a drop also beats an older cole-less tab list
