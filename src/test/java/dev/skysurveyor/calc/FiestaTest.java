@@ -125,18 +125,18 @@ class FiestaTest {
 
 	@Test
 	void aGlossyGemstoneProvesIt() {
-		fiesta.onSacks(1_000, 0, List.of(new ItemCount("Rough Jade Gemstone", 4551)));
+		fiesta.onSacks(1_000, -1, List.of(new ItemCount("Rough Jade Gemstone", 4551)));
 		assertNull(fiesta.reading(2_000).on());
-		fiesta.onSacks(3_000, 0, GLOSSY);
+		fiesta.onSacks(3_000, -1, GLOSSY);
 		assertEquals(new Reading(true, Source.DROP, 3_000), fiesta.reading(4_000));
-		fiesta.onSacks(5_000, 0, List.of(new ItemCount("Refined Mineral", 1)));
+		fiesta.onSacks(5_000, -1, List.of(new ItemCount("Refined Mineral", 1)));
 		assertEquals(5_000, fiesta.reading(6_000).at());
 	}
 
 	@Test
 	void electionBeatsTheRestWhileFresh() throws IOException {
 		fiesta.onTabList(1_000, COLE_TAB);
-		fiesta.onSacks(1_500, 0, GLOSSY);
+		fiesta.onSacks(1_500, -1, GLOSSY);
 		fiesta.onElection(2_000, election());
 		assertEquals(Source.ELECTION, fiesta.reading(3_000).source());
 		// refresh failing 2 h+: back to the drop
@@ -146,7 +146,7 @@ class FiestaTest {
 	@Test
 	void aDropSinceTheElectionAnswerBeatsItsOff() throws IOException {
 		fiesta.onElection(100_000, election());
-		fiesta.onSacks(130_001, 30, GLOSSY);
+		fiesta.onSacks(130_001, 100_001, GLOSSY);
 		assertEquals(new Reading(true, Source.DROP, 130_001), fiesta.reading(140_000));
 		fiesta.onElection(200_000, election());
 		assertEquals(new Reading(false, Source.ELECTION, 200_000), fiesta.reading(201_000));
@@ -155,8 +155,15 @@ class FiestaTest {
 	@Test
 	void aSacksMessageFromBeforeTheAnswerProvesNothing() throws IOException {
 		fiesta.onElection(100_000, election());
-		fiesta.onSacks(120_000, 30, GLOSSY);
+		fiesta.onSacks(120_000, 90_000, GLOSSY);
 		assertFalse(fiesta.reading(121_000).on());
+	}
+
+	@Test
+	void itemsNobodyMinedLeaveAnElectionOffAlone() throws IOException {
+		fiesta.onElection(100_000, election());
+		fiesta.onSacks(140_000, -1, GLOSSY);
+		assertFalse(fiesta.reading(150_000).on());
 	}
 
 	@Test
@@ -164,14 +171,14 @@ class FiestaTest {
 		JsonObject json = election();
 		json.getAsJsonObject("mayor").getAsJsonObject("minister").getAsJsonObject("perk").addProperty("name", "Mining Fiesta");
 		fiesta.onElection(100_000, json);
-		fiesta.onSacks(140_000, 30, GLOSSY);
+		fiesta.onSacks(140_000, 110_000, GLOSSY);
 		assertEquals(new Reading(true, Source.ELECTION, 100_000), fiesta.reading(150_000));
 	}
 
 	@Test
 	void aDropBeatsAnOlderTabListAndTheOtherWayRound() {
 		fiesta.onTabList(1_000, NO_COLE_TAB);
-		fiesta.onSacks(2_000, 0, GLOSSY);
+		fiesta.onSacks(2_000, -1, GLOSSY);
 		assertTrue(fiesta.reading(3_000).on());
 		fiesta.onTabList(4_000, NO_COLE_TAB);
 		assertFalse(fiesta.reading(5_000).on(), "a new term");

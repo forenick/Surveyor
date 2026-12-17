@@ -51,6 +51,8 @@ public final class JournalRun {
 	private final MiningNow meter;
 	// sacks msgs, tab list, election data
 	private final Fiesta fiesta;
+	private final MiningClock dropClock;
+	private long transferAt = -1;
 	private final BooleanSupplier inMiningArea;
 	private final BooleanSupplier inShaft;
 	private final Pricer pricer;
@@ -81,6 +83,7 @@ public final class JournalRun {
 		pauses = new Pauses(inMiningArea, journal::activeSession, this::onBreak, () -> times.get().pauseMillis());
 		meter = new MiningNow(inMiningArea);
 		fiesta = new Fiesta(patterns);
+		dropClock = new MiningClock(MiningClock.Scope.MINES_OR_SHAFT, inMiningArea);
 		this.inMiningArea = inMiningArea;
 		this.inShaft = inShaft;
 		this.pricer = pricer;
@@ -99,12 +102,20 @@ public final class JournalRun {
 		Guard.run("pause", () -> pauseEnded(pauses.onEvent(event, now), event instanceof ShaftEvent.ShaftEntered));
 		// after the journal, like the old listener
 		Guard.run("fiesta", () -> {
+			dropClock.onEvent(event, now);
+			if (event instanceof ShaftEvent.StashTransfer) transferAt = now;
 			// mines only, a bazaar claim elsewhere isnt a drop
 			if (event instanceof ShaftEvent.SacksChanged sacks && (inMiningArea.getAsBoolean() || inShaft.getAsBoolean())) {
-				fiesta.onSacks(now, sacks.windowSeconds(), sacks.added());
+				fiesta.onSacks(now, minedFrom(sacks, now), sacks.added());
 			}
 			if (event instanceof ShaftEvent.ShaftEntered) fiesta.onShaftEntered();
 		});
+	}
+
+	private long minedFrom(ShaftEvent.SacksChanged sacks, long now) {
+		long from = OutsideMining.windowStart(sacks, now);
+		boolean transfer = transferAt >= 0 && transferAt >= from;
+		return !transfer && dropClock.minedSince(from) ? from : -1;
 	}
 
 	// after the trackers poll
@@ -141,6 +152,7 @@ public final class JournalRun {
 	public void onBlockHit(long now) {
 		Guard.run("journal block hit", () -> journal.onBlockHit(now));
 		Guard.run("outside mining block hit", () -> outside.onBlockHit(now));
+		Guard.run("fiesta block hit", () -> dropClock.onBlockHit(now));
 		Guard.run("stash block hit", () -> stash.onBlockHit(now));
 		Guard.run("breaks block hit", () -> breaks.onBlockHit(now));
 		Guard.run("pause block hit", () -> pauseEnded(pauses.onBlockHit(now), false));

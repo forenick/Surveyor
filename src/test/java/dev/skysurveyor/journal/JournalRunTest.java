@@ -8,6 +8,7 @@ import java.util.function.Consumer;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
 
 import dev.skysurveyor.detection.RecordingReplay.Feed;
@@ -30,6 +31,7 @@ class JournalRunTest {
 	private static final String SACKS = "§6[Sacks] §a+4,401§e items§e.§8 (Last 30s.)";
 	private static final String GLOSSY = "§aAdded items:\n§a  +4,400 §eGlacite§8 (Mining Sack)§a\n"
 			+ "§a  +1 §eGlossy Gemstone§8 (Mining Sack, Events Sack)§a\n\n§8This message can be disabled in the settings.";
+	private static final String TRANSFERRED = "§aYou have successfully transferred your items from this stash to your sacks!";
 	private static final String ONYX = "black_stained_glass";
 	private static final String JASPER = "magenta_stained_glass";
 	private static final long LEFT = 90_000;
@@ -116,6 +118,39 @@ class JournalRunTest {
 		assertEquals(true, entry.fiesta());
 		// no flask
 		assertEquals(0L, entry.flaskMillis());
+	}
+
+	@Test
+	void aMinedDropBeatsAnElectionOff() {
+		sacks(39_500);
+		assertEquals(true, fiestaAfterElectionOff());
+	}
+
+	@Test
+	void stashItemsNeverBeatAnElectionOff() {
+		chat(39_000, TRANSFERRED);
+		sacks(39_500);
+		assertEquals(false, fiestaAfterElectionOff());
+	}
+
+	@Test
+	void itemsWithoutMiningNeverBeatAnElectionOff() {
+		sacks(80_000);
+		assertEquals(false, fiestaAfterElectionOff());
+	}
+
+	@Test
+	void aMinedDropStillCountsWithStashItemsAfterIt() {
+		sacks(39_500);
+		chat(80_000, TRANSFERRED);
+		sacks(80_500);
+		assertEquals(true, fiestaAfterElectionOff());
+	}
+
+	private Boolean fiestaAfterElectionOff() {
+		Feed feed = new Feed(TextPatterns.defaults());
+		feed.run().onElection(JsonParser.parseString("{\"mayor\":{\"perks\":[]}}").getAsJsonObject(), 1);
+		return feed.all(shaft()).entries().getFirst().fiesta();
 	}
 
 	// a bazaar claim on ur island isnt a drop
