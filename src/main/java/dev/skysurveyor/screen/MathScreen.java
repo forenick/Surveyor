@@ -160,12 +160,12 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 			if (pick == null) pick = gem != null ? livePick(guide, shaft) : MathSheet.first(guide);
 			MathSheet.Moment moment = pick.code().equals(gem) ? moment(shaft) : null;
 			live = moment != null;
-			sheet = MathSheet.build(guide, numbers, GameData.defaults(), ShaftNames.defaults(), pick, prices(), moment, Surveyor.GUIDE.cachedColdPace(), scope());
+			sheet = MathSheet.build(guide, Surveyor.GUIDE.verdictGuide(), numbers, GameData.defaults(), ShaftNames.defaults(), pick, prices(), moment, Surveyor.GUIDE.cachedColdPace(), scope());
 			if (sheet != null) pick = sheet.pick();
 		}
 		root.child(bar(guide));
 		if (sheet == null) {
-			String text = numbers == null ? "§7Working out your numbers" : "§7Waiting for Bazaar prices";
+			String text = Surveyor.GUIDE.failed() ? GuidePanel.FAILED : numbers == null ? "§7Working out your numbers" : "§7Waiting for Bazaar prices";
 			FlowLayout wait = UIContainers.verticalFlow(Sizing.fill(100), Sizing.expand());
 			wait.surface(PANEL);
 			wait.padding(Insets.of(6));
@@ -174,6 +174,7 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 			root.child(footer());
 			return;
 		}
+		if (Surveyor.GUIDE.failed()) root.child(GuidePanel.failedRow());
 		FlowLayout body = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.expand());
 		body.gap(4);
 		boolean index = width >= INDEX_FROM;
@@ -203,7 +204,7 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 		ShaftModel.Guide guide = Surveyor.GUIDE.cachedGuide();
 		YourNumbers numbers = Surveyor.GUIDE.cachedNumbers();
 		MathSheet.Sheet next = sheet == null || guide == null || numbers == null ? null
-				: MathSheet.withLive(sheet, guide, numbers, GameData.defaults(), ShaftNames.defaults(), prices(), moment, Surveyor.GUIDE.cachedColdPace(), scope());
+				: MathSheet.withLive(sheet, guide, Surveyor.GUIDE.verdictGuide(), numbers, GameData.defaults(), ShaftNames.defaults(), prices(), moment, Surveyor.GUIDE.cachedColdPace(), scope());
 		MathSheet.Section section = next == null ? null : next.section("live");
 		UIComponent old = sections.get("live");
 		IndexItem item = indexItems.get("live");

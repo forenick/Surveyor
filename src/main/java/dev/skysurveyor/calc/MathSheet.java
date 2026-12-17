@@ -121,6 +121,7 @@ public final class MathSheet {
 	}
 
 	private final ShaftModel.Guide g;
+	private final ShaftModel.Guide verdicts;
 	private final YourNumbers n;
 	private final GameData data;
 	private final ShaftNames names;
@@ -128,9 +129,12 @@ public final class MathSheet {
 	private final Moment moment;
 	private final Double prior;
 	private final Scope scope;
+	private final boolean grey;
 
-	private MathSheet(ShaftModel.Guide g, YourNumbers n, GameData data, ShaftNames names, Prices prices, Moment moment, Double prior, Scope scope) {
+	private MathSheet(ShaftModel.Guide g, ShaftModel.Guide verdicts, YourNumbers n, GameData data, ShaftNames names, Prices prices, Moment moment,
+			Double prior, Scope scope) {
 		this.g = g;
+		this.verdicts = verdicts;
 		this.n = n;
 		this.data = data;
 		this.names = names;
@@ -138,20 +142,21 @@ public final class MathSheet {
 		this.moment = moment;
 		this.prior = prior;
 		this.scope = scope == null ? new Scope("the range", 0) : scope;
+		grey = verdicts == null || !n.own();
 	}
 
 	public static Sheet build(ShaftModel.Guide guide, YourNumbers numbers, GameData data, ShaftNames names, Pick pick, Prices prices) {
-		return build(guide, numbers, data, names, pick, prices, null, null, null);
+		return build(guide, guide, numbers, data, names, pick, prices, null, null, null);
 	}
 
-	public static Sheet build(ShaftModel.Guide guide, YourNumbers numbers, GameData data, ShaftNames names, Pick pick, Prices prices, Moment moment,
-			Double prior, Scope scope) {
-		return new MathSheet(guide, numbers, data, names, prices, moment, prior, scope).sheet(pick);
+	public static Sheet build(ShaftModel.Guide guide, ShaftModel.Guide verdicts, YourNumbers numbers, GameData data, ShaftNames names, Pick pick,
+			Prices prices, Moment moment, Double prior, Scope scope) {
+		return new MathSheet(guide, verdicts, numbers, data, names, prices, moment, prior, scope).sheet(pick);
 	}
 
-	public static Sheet withLive(Sheet onto, ShaftModel.Guide guide, YourNumbers numbers, GameData data, ShaftNames names, Prices prices, Moment moment,
-			Double prior, Scope scope) {
-		return new MathSheet(guide, numbers, data, names, prices, moment, prior, scope).withLive(onto);
+	public static Sheet withLive(Sheet onto, ShaftModel.Guide guide, ShaftModel.Guide verdicts, YourNumbers numbers, GameData data, ShaftNames names,
+			Prices prices, Moment moment, Double prior, Scope scope) {
+		return new MathSheet(guide, verdicts, numbers, data, names, prices, moment, prior, scope).withLive(onto);
 	}
 
 	public static List<GameData.Layout> layouts(ShaftModel.Guide guide, GameData data, String code) {
@@ -297,7 +302,7 @@ public final class MathSheet {
 		} else {
 			lines.add(gainSum(Part.of("Shaft gain"), c.shaft(), true, leaving, g.band(c.shaft())));
 		}
-		lines.add(new Say(List.of(Part.of("§7Green from "), num(NumberId.CLOSE_CALL, GuideText.yellowUpTo(g)), Part.of("§7, yellow from 0, red below 0."))));
+		if (!grey) lines.add(new Say(List.of(Part.of("§7Green from "), num(NumberId.CLOSE_CALL, GuideText.yellowUpTo(g)), Part.of("§7, yellow from 0, red below 0."))));
 		boolean here = moment != null && c.layout() != null && c.layout().id().equals(moment.id().type() + "_" + moment.id().variant())
 				&& c.k() == Verdict.lapis(moment.corpses());
 		String what = here ? strip(c.name()) : c.row().gem().name();
@@ -305,7 +310,7 @@ public final class MathSheet {
 				Part.of(here ? signed(c.shaft().gain(), g.band(c.shaft())) : rowText), lines);
 	}
 
-	private static Sum gainSum(Part name, ShaftModel.Shaft s, boolean picked, double leaving, double band) {
+	private Sum gainSum(Part name, ShaftModel.Shaft s, boolean picked, double leaving, double band) {
 		List<Part> nums = List.of(picked ? jump(coins(s.coins()), "coins") : Part.of(coins(s.coins())), Part.of(" − "),
 				picked ? jump(dur(s.away()), "time") : Part.of(dur(s.away())), Part.of(" × "), jump(hour(leaving), "leave"));
 		return Sum.of(name, "Coins − Time away × Leaving is worth", nums, Part.of(signed(s.gain(), band)), s.gain(), x -> x[0] - x[1] * x[2], s.coins(),
@@ -705,10 +710,10 @@ public final class MathSheet {
 					Part.of(signed(gain, g.keyBand())), gain, x -> x[0] + x[1] - x[2], s.pristine(), loot, key));
 		}
 		if (types.isEmpty()) lines.add(new Say(List.of(Part.of("§7No Bazaar price for keys yet"))));
-		if (c.row().mineFrom() == null) {
+		if (c.row().mineFrom() == null && !grey) {
 			lines.add(new Say(List.of(Part.of("§7You skip it at every Lapis count, so the tab shows Loot − Key."))));
 		}
-		lines.add(new Say(List.of(Part.of("§7Green from "), num(NumberId.KEY_CLOSE_CALL, coins(g.keyBand())), Part.of("§7."))));
+		if (!grey) lines.add(new Say(List.of(Part.of("§7Green from "), num(NumberId.KEY_CLOSE_CALL, coins(g.keyBand())), Part.of("§7."))));
 		return new Section("key", 0, "Key corpse", c.name() + ", looted at the start", Part.of(""), lines);
 	}
 
@@ -766,8 +771,10 @@ public final class MathSheet {
 			lines.add(Sum.total(Part.of("Freeze in"), "Freeze at − now", List.of(Part.of(clock(atSeconds) + " − " + clock(inside))), Part.of(dur(in)), in, x -> Math.max(0, x[0] - x[1]), atSeconds, inside));
 			result = Part.of(dur(in));
 		}
+		String what = real ? "your shaft now" : "an example moment";
+		if (verdicts == null) return new Section("live", 0, "In a shaft", what, result, lines);
 		lines.add(new Sub("Entry title and Shaft gain"));
-		Verdict verdict = Verdict.of(g, n, m.id(), m.corpses());
+		Verdict verdict = Verdict.of(verdicts, n, m.id(), m.corpses());
 		if (verdict == null) {
 			lines.add(new Say(List.of(Part.of(n.own() ? "§7No price for its gems yet."
 					: !n.ownPace() ? "§7Shows once your own pace is tracked: Efficiency, Gems per block and ticks from a mined shaft."
@@ -785,7 +792,7 @@ public final class MathSheet {
 		double freezeMining = c.fullMining();
 		boolean said = false;
 		for (int placed = m.placed(); placed <= m.placed() + 1; placed++) {
-			Double gain = Verdict.campfire(g, n, m.id(), m.corpses(), placed);
+			Double gain = Verdict.campfire(verdicts, n, m.id(), m.corpses(), placed);
 			if (gain == null) {
 				if (!said) lines.add(new Say(List.of(Part.of("§7Needs your own numbers and a campfire price."))));
 				said = true;
@@ -808,9 +815,9 @@ public final class MathSheet {
 		lines.add(Sum.of(Part.of("Mining left"), "(Mining time, campfires in − mined so far) ÷ Mining time",
 				List.of(Part.of("(" + dur(until) + " − " + dur(done) + ") ÷ " + dur(mining))), Part.of(Format.percent(left)), left, x -> x[2] <= 0 ? 0 : Math.max(0, (x[0] - x[1]) / x[2]), until, done, mining));
 		boolean any = false;
-		boolean leaving = Verdict.leaving(g, n, m.id(), m.corpses(), m.placed(), m.mining());
+		boolean leaving = Verdict.leaving(verdicts, n, m.id(), m.corpses(), m.placed(), m.mining());
 		for (String type : m.keys()) {
-			Double gain = Verdict.keyNow(g, n, m.id(), m.corpses(), type, m.insideMillis(), m.placed(), m.mining());
+			Double gain = Verdict.keyNow(verdicts, n, m.id(), m.corpses(), type, m.insideMillis(), m.placed(), m.mining());
 			Double key = g.keyCosts().get(type);
 			if (gain == null || key == null) continue;
 			any = true;
@@ -826,7 +833,7 @@ public final class MathSheet {
 					Part.of(signed(gain, g.keyBand())), gain, x -> x[0] + x[1] * Math.max(0, x[2]) - x[3], loot, pristine, left, key));
 		}
 		if (!any) lines.add(new Say(List.of(Part.of(real && m.keys().isEmpty() ? "§7No key corpse left to loot." : "§7No key price or own numbers yet."))));
-		return new Section("live", 0, "In a shaft", real ? "your shaft now" : "an example moment", result, lines);
+		return new Section("live", 0, "In a shaft", what, result, lines);
 	}
 
 	private Moment example(Ctx c, double pace) {
@@ -1073,8 +1080,8 @@ public final class MathSheet {
 		return t.toString();
 	}
 
-	private static String signed(double gain, double band) {
-		return GuideText.colour(gain, band) + Coins.signed(gain);
+	private String signed(double gain, double band) {
+		return (grey ? GuideText.GREY : GuideText.colour(gain, band)) + Coins.signed(gain);
 	}
 
 	private static String coins(double value) {

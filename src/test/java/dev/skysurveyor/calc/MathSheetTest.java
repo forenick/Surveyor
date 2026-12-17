@@ -128,7 +128,7 @@ class MathSheetTest {
 		YourNumbers n = seeded();
 		ShaftModel.Guide g = guide(n);
 		double freeze = n.get(NumberId.FREEZE);
-		MathSheet.Sheet sheet = MathSheet.build(g, n, DATA, NAMES, new MathSheet.Pick("PERI", 1, 2), PRICES, null, null, null);
+		MathSheet.Sheet sheet = MathSheet.build(g, n, DATA, NAMES, new MathSheet.Pick("PERI", 1, 2), PRICES);
 		assertEquals(freeze, last(sheet, "live", "Freeze at").value(), 1.5);
 		ShaftId id = new ShaftId("PERI_2", "PERI", "2");
 		List<Corpse> corpses = List.of(new Corpse("Lapis", true), new Corpse("Lapis", true));
@@ -148,7 +148,7 @@ class MathSheetTest {
 		List<Corpse> corpses = List.of(new Corpse("Umber", false), new Corpse("Tungsten", false));
 		assertEquals(Verdict.State.SKIP, Verdict.of(g, n, id, corpses).state());
 		MathSheet.Moment moment = new MathSheet.Moment(id, corpses, 5_000, List.of(new ColdStep(2_000, 0)), 0, List.of("Tungsten"), false);
-		MathSheet.Sheet sheet = MathSheet.build(g, n, DATA, NAMES, new MathSheet.Pick("RUBY", 2, 0), PRICES, moment, 4.0, new MathSheet.Scope("Last 5 sessions", 5));
+		MathSheet.Sheet sheet = MathSheet.build(g, g, n, DATA, NAMES, new MathSheet.Pick("RUBY", 2, 0), PRICES, moment, 4.0, new MathSheet.Scope("Last 5 sessions", 5));
 		Sum key = last(sheet, "live", "Tungsten key");
 		assertEquals(g.keyGainSkipped("Tungsten"), key.value(), 1e-9);
 		assertEquals(key.value(), key.check().applyAsDouble(key.inputs()), 1e-9);
@@ -170,7 +170,7 @@ class MathSheetTest {
 		List<Corpse> corpses = List.of(new Corpse("Lapis", true), new Corpse("Tungsten", false), new Corpse("Umber", true));
 		long inside = at + 4_000;
 		MathSheet.Moment moment = new MathSheet.Moment(id, corpses, inside, steps, 1, List.of("Tungsten"), true);
-		MathSheet.Sheet sheet = MathSheet.build(g, n, DATA, NAMES, new MathSheet.Pick("CITR", 1, 1), PRICES, moment, prior,
+		MathSheet.Sheet sheet = MathSheet.build(g, g, n, DATA, NAMES, new MathSheet.Pick("CITR", 1, 1), PRICES, moment, prior,
 				new MathSheet.Scope("Last 5 sessions", 5));
 		Long freezeAt = FreezeClock.freezeAt(steps, prior);
 		assertEquals(freezeAt / 1000.0, last(sheet, "live", "Freeze at").value(), 1e-9);
@@ -187,8 +187,8 @@ class MathSheetTest {
 		}
 		MathSheet.Scope scope = new MathSheet.Scope("Last 5 sessions", 5);
 		MathSheet.Moment later = new MathSheet.Moment(id, corpses, inside + 7_000, steps, 2, List.of("Tungsten"), true);
-		MathSheet.Sheet full = MathSheet.build(g, n, DATA, NAMES, new MathSheet.Pick("CITR", 1, 1), PRICES, later, prior, scope);
-		MathSheet.Sheet swapped = MathSheet.withLive(sheet, g, n, DATA, NAMES, PRICES, later, prior, scope);
+		MathSheet.Sheet full = MathSheet.build(g, g, n, DATA, NAMES, new MathSheet.Pick("CITR", 1, 1), PRICES, later, prior, scope);
+		MathSheet.Sheet swapped = MathSheet.withLive(sheet, g, g, n, DATA, NAMES, PRICES, later, prior, scope);
 		assertNotEquals(sheet.plain(), full.plain());
 		assertEquals(full.plain(), swapped.plain());
 		assertEquals(full.sections().stream().map(x -> x.id() + x.number() + x.result().text()).toList(),
@@ -200,6 +200,64 @@ class MathSheetTest {
 		}
 		assertTrue(sheet.plain().contains("Layout Citrine 2"));
 		assertTrue(sheet.plain().contains("Route's efficiency"));
+	}
+
+	@Test
+	void greyWithoutOwnNumbers() {
+		YourNumbers own = seeded();
+		ShaftModel.Guide g = guide(own);
+		assertTrue(verdictText(MathSheet.build(g, own, DATA, NAMES, new MathSheet.Pick("PERI", 1, 2), PRICES)));
+		for (NumberId id : List.of(NumberId.COINS_PER_SPAWN, NumberId.EFFICIENCY)) {
+			YourNumbers n = own.withNum(id, new Num(own.get(id), Source.START, null, 0, null));
+			for (ShaftModel.Row row : g.rows()) {
+				for (int k = 0; k <= ShaftModel.MAX_LAPIS; k++) {
+					MathSheet.Sheet sheet = MathSheet.build(g, n, DATA, NAMES, new MathSheet.Pick(row.gem().code(), 0, k), PRICES);
+					assertFalse(verdictText(sheet), id + " " + row.gem().name() + " " + k);
+					assertTrue(sheet.section("gain").result().text().startsWith("§7"));
+				}
+			}
+		}
+	}
+
+	@Test
+	void noVerdictFromOldNumbersAfterAFailedBuild() {
+		YourNumbers n = seeded();
+		ShaftModel.Guide g = guide(n);
+		ShaftId id = new ShaftId("CITR_2", "CITR", "2");
+		List<Corpse> corpses = List.of(new Corpse("Lapis", true), new Corpse("Tungsten", false));
+		MathSheet.Moment moment = new MathSheet.Moment(id, corpses, 60_000, List.of(new ColdStep(2_000, 0), new ColdStep(11_000, -1)), 0,
+				List.of("Tungsten"), true);
+		MathSheet.Pick pick = new MathSheet.Pick("CITR", 1, 1);
+		MathSheet.Sheet good = MathSheet.build(g, g, n, DATA, NAMES, pick, PRICES, moment, 4.0, null);
+		MathSheet.Sheet failed = MathSheet.build(g, null, n, DATA, NAMES, pick, PRICES, moment, 4.0, null);
+		assertTrue(liveNames(good).containsAll(List.of("Shaft gain", "1st campfire", "Tungsten key")));
+		assertEquals(List.of("Pace", "Freeze at", "Freeze in"), liveNames(failed));
+		assertFalse(verdictText(failed));
+		MathSheet.Sheet swapped = MathSheet.withLive(good, g, null, n, DATA, NAMES, PRICES, moment, 4.0, null);
+		assertEquals(List.of("Pace", "Freeze at", "Freeze in"), liveNames(swapped));
+		assertEquals(last(good, "gain", "Row").value(), last(failed, "gain", "Row").value());
+	}
+
+	private static List<String> liveNames(MathSheet.Sheet sheet) {
+		return sheet.section("live").lines().stream().filter(l -> l instanceof Sum).map(l -> ((Sum) l).name().text()).toList();
+	}
+
+	private static boolean verdictText(MathSheet.Sheet sheet) {
+		for (MathSheet.Section section : sheet.sections()) {
+			List<String> texts = new ArrayList<>(List.of(section.result().text()));
+			for (MathSheet.Line line : section.lines()) {
+				if (line instanceof Sum sum) {
+					texts.add(sum.result().text());
+					sum.numbers().forEach(part -> texts.add(part.text()));
+				} else if (line instanceof MathSheet.Say say) {
+					say.parts().forEach(part -> texts.add(part.text()));
+				}
+			}
+			for (String text : texts) {
+				if (text.matches("(?s).*§[aec][+-].*|.*(Mine: |Your call: |Skip: |Green from|You skip it).*")) return true;
+			}
+		}
+		return false;
 	}
 
 	private static Sum last(MathSheet.Sheet sheet, String section, String name) {

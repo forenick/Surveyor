@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.106
+- The Math screen is grey too until both your spawn and mining numbers are in.
+- The Math screen says so when your numbers can't be worked out, and gives no verdict from the old ones.
+
 ### 0.30.0-alpha.105
 - The Calculator leaves out a tracked number that can't be right, like 83% Pristine, and gives it a red mark.
 - The Calculator check under Bug reports says which number was left out.

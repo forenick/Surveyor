@@ -854,12 +854,27 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(5);
 		context.takeScreenshot("guide-grey-tip-scale2");
 		parkCursor(context);
+		greyMath(context, "math-grey");
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withCalculator(before.withTyped(NumberId.TICKS_4000.key(), 0.0))));
 		context.waitTicks(20);
 		context.takeScreenshot("guide-failed-scale2");
+		greyMath(context, "math-failed");
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withCalculator(before)));
 		context.waitTicks(20);
 		context.takeScreenshot("guide-after-failed-scale2");
+	}
+
+	private static void greyMath(ClientGameTestContext context, String name) {
+		clickButton(context, "Math");
+		parkCursor(context);
+		context.waitTicks(10);
+		context.takeScreenshot(name + "-scale2");
+		clickLabel(context, "In a shaft");
+		parkCursor(context);
+		shot(context, name + "-live-scale2");
+		clickButton(context, "Done");
+		parkCursor(context);
+		context.waitTicks(10);
 	}
 
 	private static void leftOutShots(ClientGameTestContext context) {

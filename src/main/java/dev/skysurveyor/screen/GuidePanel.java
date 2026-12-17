@@ -145,13 +145,8 @@ final class GuidePanel {
 		int inner = width - 2 * JournalScreen.PADDING - KeptScroll.GUTTER - 2;
 		column.child(rangeRow(inner, yours));
 		GuideProgress progress = Surveyor.GUIDE.cachedProgress();
-		if (failed && yours != null) {
-			FlowLayout row = JournalScreen.panelWith(label(FAILED), Sizing.fill(100), Sizing.content());
-			row.padding(Insets.of(4, 4, 6, 6));
-			column.child(row);
-		} else if (progress.shows()) {
-			column.child(progressRow(progress, inner));
-		}
+		if (failed && yours != null) column.child(failedRow());
+		else if (progress.shows()) column.child(progressRow(progress, inner));
 		if (helpOpen) column.child(helpPanel(inner));
 		if (yours == null) {
 			String text = failed ? FAILED : "§7Working out your numbers";
@@ -216,6 +211,12 @@ final class GuidePanel {
 
 	private void openMath(MathSheet.Pick pick) {
 		Minecraft.getInstance().gui.setScreen(new MathScreen(screen, pick));
+	}
+
+	static FlowLayout failedRow() {
+		FlowLayout row = JournalScreen.panelWith(label(FAILED), Sizing.fill(100), Sizing.content());
+		row.padding(Insets.of(4, 4, 6, 6));
+		return row;
 	}
 
 	static FlowLayout progressRow(GuideProgress progress, int inner) {
@@ -299,8 +300,7 @@ final class GuidePanel {
 	private static final int CLOSE = 0x606A5D13;
 	private static final int NO = 0x605E1C1C;
 	private static final int SWATCH = 7;
-	private static final String FAILED = "§cCouldn't work out your numbers, the log says why";
-	private static final String GREY = "§7";
+	static final String FAILED = "§cCouldn't work out your numbers, the log says why";
 	private static final String DASH = "§8-";
 	private static final String CELL_WORDS = "What mining a shaft makes over leaving it and spawning the next one";
 
@@ -712,7 +712,7 @@ final class GuidePanel {
 	}
 
 	private String gain(double gain, double band) {
-		return (grey ? GREY : GuideText.colour(gain, band)) + Coins.signed(gain);
+		return (grey ? GuideText.GREY : GuideText.colour(gain, band)) + Coins.signed(gain);
 	}
 
 	private static int state(double gain, double band) {
@@ -842,7 +842,7 @@ final class GuidePanel {
 				tip.add("§8Starting values until your " + missing + " tracked");
 			}
 			tiles.add(new Tile("Leaving is worth", "§6" + leaving, tip));
-			tiles.add(new Tile("Worth mining", (grey ? GREY : "§f") + Format.percent(worth.minedShare()) + " §7of shafts",
+			tiles.add(new Tile("Worth mining", (grey ? GuideText.GREY : "§f") + Format.percent(worth.minedShare()) + " §7of shafts",
 					List.of("§fWorth mining " + Format.percent(worth.minedShare()), "§7Share of the shafts you spawn that are green:",
 							"§7each layout by how often you spawn it", "§7with that many Lapis",
 							"§8Yellow ones too " + Format.percent(worth.minedShare() + worth.closeShare()))));

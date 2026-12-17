@@ -8,6 +8,8 @@ import java.util.function.ToDoubleFunction;
 import dev.skysurveyor.data.ShaftNames;
 
 public final class GuideText {
+	public static final String GREY = "§7";
+
 	private GuideText() {
 	}
 
