@@ -37,15 +37,16 @@ class UnusedSettingsTest {
 	}
 
 	@Test
-	void defaultsUseEverything() {
-		assertEquals(List.of(), unused(Settings.DEFAULTS));
-		assertEquals(List.of(), unused(show(Show.BOTH)));
+	void defaultsUseEverythingElse() {
+		assertEquals(List.of("Log screens"), unused(Settings.DEFAULTS));
+		assertEquals(List.of("Log screens"), unused(show(Show.BOTH)));
+		assertEquals(List.of(), unused(Settings.DEFAULTS.withDev(DevSettings.DEFAULTS.withFullLog(true))));
 	}
 
 	@Test
 	void ironmanDimsSellingGemsAndMetal() {
-		assertEquals(List.of("Sell price", "Bazaar tax", "Gem tier", "Gemstone Crystals", "Metal tier", "Keys, campfires and consumables"),
-				unused(IRONMAN));
+		assertEquals(List.of("Sell price", "Bazaar tax", "Gem tier", "Gemstone Crystals", "Metal tier", "Keys, campfires and consumables",
+				"Log screens"), unused(IRONMAN));
 		assertEquals("Not used while Ironman is on", setting("Gem tier").unused(IRONMAN));
 		assertNull(setting("Prices for old shafts").unused(IRONMAN), "ironman still picks saved or todays npc prices");
 		assertNull(setting("Ironman").unused(IRONMAN));
@@ -54,7 +55,7 @@ class UnusedSettingsTest {
 	@Test
 	void noToastDimsToastSettings() {
 		for (Show show : List.of(Show.CHAT, Show.OFF)) {
-			assertEquals(List.of("Toast style", "Toast position", "Toast time"), unused(show(show)), show.name());
+			assertEquals(List.of("Toast style", "Toast position", "Toast time", "Log screens"), unused(show(show)), show.name());
 		}
 		assertEquals("Not used while the toast is off", setting("Toast time").unused(show(Show.OFF)));
 	}

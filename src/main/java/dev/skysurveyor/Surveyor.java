@@ -256,6 +256,7 @@ public class Surveyor implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("goal alert tick", () -> GOAL_ALERT.onTick(client, PROGRESSION, PROGRESSION_ROWS)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("auto record", () -> AUTO_RECORD.onTick(client)));
 		SETTINGS.onChange((before, after) -> Guard.run("recorder settings", () -> RECORDER.onSettings(after)));
+		SETTINGS.onChange((before, after) -> Guard.run("auto record settings", () -> AUTO_RECORD.onSettings(before, after)));
 		SETTINGS.onChange((before, after) -> Guard.run("settings log", () -> {
 			if (before.equals(after)) return;
 			long now = System.currentTimeMillis();
@@ -590,7 +591,7 @@ public class Surveyor implements ClientModInitializer {
 
 	private int startRecording(CommandContext<FabricClientCommandSource> context, boolean extra) {
 		Path file = RECORDER.start(context.getSource().getClient(), null, extra);
-		context.getSource().sendFeedback(Component.literal("§a[Surveyor] Game log started: " + file.getFileName()));
+		context.getSource().sendFeedback(Component.literal("§a[Surveyor] " + RECORDER.logName() + " started: " + file.getFileName()));
 		return 1;
 	}
 
@@ -599,7 +600,7 @@ public class Surveyor implements ClientModInitializer {
 		Path file = RECORDER.stop();
 		context.getSource().sendFeedback(Component.literal(file == null
 				? "§e[Surveyor] No game log running."
-				: "§a[Surveyor] Saved " + file.toAbsolutePath()));
+				: "§a[Surveyor] " + RECORDER.logName() + " saved: " + file.toAbsolutePath()));
 		return 1;
 	}
 

@@ -365,7 +365,8 @@ class OldConfigTest {
 				    "keepRecordings": "7_days",
 				    "recordScreens": true,
 				    "anonymize": true,
-				    "debugOverlay": false
+				    "debugOverlay": false,
+				    "fullLog": false
 				  },
 				  "entryTitle": {
 				    "show": true,

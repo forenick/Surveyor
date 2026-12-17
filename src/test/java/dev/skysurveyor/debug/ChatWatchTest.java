@@ -24,6 +24,14 @@ class ChatWatchTest {
 	}
 
 	@Test
+	void playersNeverBecomeAMark() {
+		assertNull(watch.unmatched("§b[MVP§c+§b] Steve_42§f: meet by the shaft at 12 23 34"));
+		assertNull(watch.unmatched("§7Steve_42§7: any corpse left?"));
+		assertNull(watch.unmatched("§b[MVP] Steve_42 §7♲§f: cold here"));
+		assertEquals("[NPC] Gwendolyn: The mineshaft is cold!", watch.unmatched("§e[NPC] §bGwendolyn§f: The mineshaft is cold!"));
+	}
+
+	@Test
 	void screenAndLorePatternsDontCount() {
 		assertEquals("Unlocked Cold Resistance II", watch.unmatched("§aUnlocked §bCold Resistance II"));
 		assertEquals("Cold Resistance IV (51:12)", watch.unmatched("§bCold Resistance IV §7(51:12)"));

@@ -85,6 +85,11 @@ public final class RecordingFiles {
 		return start != null && start.has("auto") && start.get("auto").isJsonPrimitive() && start.get("auto").getAsBoolean();
 	}
 
+	public static boolean isFull(Path file) {
+		JsonObject start = firstLine(file);
+		return start == null || !start.has("slim");
+	}
+
 	public static List<Path> overCap(Path folder, long maxBytes) throws IOException {
 		if (maxBytes < 0 || !Files.isDirectory(folder)) return List.of();
 		List<Path> auto = new ArrayList<>();

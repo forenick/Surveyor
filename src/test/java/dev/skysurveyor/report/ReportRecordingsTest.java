@@ -52,6 +52,45 @@ class ReportRecordingsTest {
 	}
 
 	@Test
+	void fullLogsAreNamed(@TempDir Path folder) throws IOException {
+		Files.writeString(folder.resolve("2026-12-03_21-00-00.jsonl"), "{\"t\":0,\"type\":\"start\",\"live\":true,\"slim\":true}\n");
+		Files.writeString(folder.resolve("2026-12-03_21-20-00.jsonl"), "{\"t\":0,\"type\":\"start\",\"live\":true}\n");
+		for (String name : List.of("2026-12-03_21-00-00.jsonl", "2026-12-03_21-20-00.jsonl")) {
+			Files.setLastModifiedTime(folder.resolve(name), FileTime.fromMillis(T + 30 * 60_000L));
+		}
+		List<String> lines = ReportRecordings.pick(folder, T, T + 60 * 60_000L, UTC).lines();
+		assertTrue(lines.get(0).startsWith("in the zip: 2026-12-03_21-20-00.jsonl") && lines.get(0).endsWith(", Developer log"), lines.get(0));
+		assertTrue(lines.get(1).startsWith("in the zip: 2026-12-03_21-00-00.jsonl") && lines.get(1).endsWith(")"), lines.get(1));
+	}
+
+	@Test
+	void switchSaysWhatIsInTheZip(@TempDir Path folder) throws IOException {
+		assertEquals("Zip only", ReportRecordings.Pick.NONE.what());
+		log(folder, "2026-12-03_21-00-00.jsonl", true);
+		assertEquals("Zip only, lines we read", ReportRecordings.pick(folder, T, T + 60 * 60_000L, UTC).what());
+		log(folder, "2026-12-03_21-20-00.jsonl", false);
+		assertEquals("Zip only, everything logged", ReportRecordings.pick(folder, T, T + 60 * 60_000L, UTC).what());
+		ReportRecordings.Recording slim = new ReportRecordings.Recording(folder.resolve("a"), T, T, 1, false);
+		ReportRecordings.Recording full = new ReportRecordings.Recording(folder.resolve("b"), T, T, 1, true);
+		assertEquals("Zip only, lines we read", new ReportRecordings.Pick(List.of(slim), List.of(full)).what(), "left out of the zip");
+	}
+
+	@Test
+	void copyMasksColouredUuids(@TempDir Path folder) throws IOException {
+		Path file = folder.resolve("2026-12-03_21-00-00.jsonl");
+		Files.writeString(file, "{\"type\":\"chat\",\"legacy\":\"§eProfile ID: §a11111111-2222-4333-8444-555555555555\"}\n");
+		ByteArrayOutputStream zip = new ByteArrayOutputStream();
+		ReportRecordings.copy(new ReportRecordings.Recording(file, T, T, Files.size(file), true), zip, new Scrub(NameMask.defaults()));
+		String text = new String(new GZIPInputStream(new java.io.ByteArrayInputStream(zip.toByteArray())).readAllBytes(), StandardCharsets.UTF_8);
+		assertEquals("{\"type\":\"chat\",\"legacy\":\"§eProfile ID: §a[uuid]\"}\n", text);
+	}
+
+	private static void log(Path folder, String name, boolean slim) throws IOException {
+		Files.writeString(folder.resolve(name), "{\"t\":0,\"type\":\"start\",\"live\":true" + (slim ? ",\"slim\":true" : "") + "}\n");
+		Files.setLastModifiedTime(folder.resolve(name), FileTime.fromMillis(T + 30 * 60_000L));
+	}
+
+	@Test
 	void namesAreStartTimes() {
 		assertEquals(T, ReportRecordings.start("2026-12-03_21-00-00_2.jsonl.gz", UTC));
 		assertNull(ReportRecordings.start("hud.json", UTC));
@@ -66,7 +105,7 @@ class ReportRecordingsTest {
 		NameMask mask = NameMask.defaults();
 		mask.update("Steve_42", List.of());
 		ByteArrayOutputStream zip = new ByteArrayOutputStream();
-		ReportRecordings.copy(new ReportRecordings.Recording(file, T, T, Files.size(file)), zip, new Scrub(mask));
+		ReportRecordings.copy(new ReportRecordings.Recording(file, T, T, Files.size(file), true), zip, new Scrub(mask));
 		String text = new String(new GZIPInputStream(new java.io.ByteArrayInputStream(zip.toByteArray())).readAllBytes(), StandardCharsets.UTF_8);
 		assertEquals("{\"type\":\"chat\",\"text\":\"You found a corpse\"}\n", text);
 		assertFalse(text.contains("Steve_42"));

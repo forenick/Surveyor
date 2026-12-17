@@ -14,9 +14,9 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import dev.skysurveyor.recorder.NameMask;
+import dev.skysurveyor.recorder.UuidMask;
 
 public final class Scrub {
-	private static final Pattern UUID = Pattern.compile("(?i)(?<![0-9a-f])(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{32})(?![0-9a-f])");
 	private static final Pattern HOME = Pattern.compile(
 			"(?i)(/home/|/Users/|/run/media/|/media/|[A-Z]:(?:\\\\\\\\|\\\\|/)Users(?:\\\\\\\\|\\\\|/))[^/\\\\\"\\r\\n]+");
 	private static final Pattern ENTITY_NAME = Pattern.compile("\\['([A-Za-z0-9_]{3,16})'/");
@@ -45,7 +45,7 @@ public final class Scrub {
 	}
 
 	private static String plain(String text) {
-		String out = UUID.matcher(text).replaceAll("[uuid]");
+		String out = UuidMask.UUID.matcher(text).replaceAll("[uuid]");
 		return HOME.matcher(out).replaceAll("$1<name>");
 	}
 
@@ -67,7 +67,7 @@ public final class Scrub {
 
 	public String numbered(String json) {
 		Map<String, String> ids = new LinkedHashMap<>();
-		String out = UUID.matcher(json).replaceAll(m -> ids.computeIfAbsent(m.group().toLowerCase(Locale.ROOT), id -> "item-" + (ids.size() + 1)));
+		String out = UuidMask.UUID.matcher(json).replaceAll(m -> ids.computeIfAbsent(m.group().toLowerCase(Locale.ROOT), id -> "item-" + (ids.size() + 1)));
 		return json(out);
 	}
 

@@ -3,8 +3,8 @@ package dev.skysurveyor.settings;
 import com.google.gson.annotations.SerializedName;
 
 public record DevSettings(AutoRecord autoRecord, KeepRecordings keepRecordings, Boolean recordScreens, Boolean anonymize,
-		Boolean debugOverlay) {
-	public static final DevSettings DEFAULTS = new DevSettings(AutoRecord.MINING_AREAS, KeepRecordings.DAYS_7, true, true, false);
+		Boolean debugOverlay, Boolean fullLog) {
+	public static final DevSettings DEFAULTS = new DevSettings(AutoRecord.MINING_AREAS, KeepRecordings.DAYS_7, true, true, false, false);
 	public static final long MAX_AUTO_BYTES = 50L * 1024 * 1024;
 
 	public enum AutoRecord {
@@ -39,7 +39,8 @@ public record DevSettings(AutoRecord autoRecord, KeepRecordings keepRecordings, 
 		return new DevSettings(autoRecord == null ? DEFAULTS.autoRecord : autoRecord,
 				keepRecordings == null ? DEFAULTS.keepRecordings : keepRecordings,
 				recordScreens == null ? DEFAULTS.recordScreens : recordScreens, anonymize == null ? DEFAULTS.anonymize : anonymize,
-				debugOverlay == null ? DEFAULTS.debugOverlay : debugOverlay);
+				debugOverlay == null ? DEFAULTS.debugOverlay : debugOverlay,
+				fullLog == null ? DEFAULTS.fullLog : fullLog);
 	}
 
 	public boolean isRecordScreens() {
@@ -54,23 +55,31 @@ public record DevSettings(AutoRecord autoRecord, KeepRecordings keepRecordings, 
 		return debugOverlay;
 	}
 
+	public boolean isFullLog() {
+		return fullLog;
+	}
+
 	public DevSettings withAutoRecord(AutoRecord value) {
-		return new DevSettings(value, keepRecordings, recordScreens, anonymize, debugOverlay);
+		return new DevSettings(value, keepRecordings, recordScreens, anonymize, debugOverlay, fullLog);
 	}
 
 	public DevSettings withKeepRecordings(KeepRecordings value) {
-		return new DevSettings(autoRecord, value, recordScreens, anonymize, debugOverlay);
+		return new DevSettings(autoRecord, value, recordScreens, anonymize, debugOverlay, fullLog);
 	}
 
 	public DevSettings withRecordScreens(boolean value) {
-		return new DevSettings(autoRecord, keepRecordings, value, anonymize, debugOverlay);
+		return new DevSettings(autoRecord, keepRecordings, value, anonymize, debugOverlay, fullLog);
 	}
 
 	public DevSettings withAnonymize(boolean value) {
-		return new DevSettings(autoRecord, keepRecordings, recordScreens, value, debugOverlay);
+		return new DevSettings(autoRecord, keepRecordings, recordScreens, value, debugOverlay, fullLog);
 	}
 
 	public DevSettings withDebugOverlay(boolean value) {
-		return new DevSettings(autoRecord, keepRecordings, recordScreens, anonymize, value);
+		return new DevSettings(autoRecord, keepRecordings, recordScreens, anonymize, value, fullLog);
+	}
+
+	public DevSettings withFullLog(boolean value) {
+		return new DevSettings(autoRecord, keepRecordings, recordScreens, anonymize, debugOverlay, value);
 	}
 }

@@ -4,6 +4,20 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.119
+- Game logs only hold the game lines Surveyor reads, no position, name tags, held items or menus.
+- Developer log setting under Bug reports for the full log, off by default. /sv log start writes that one too.
+- Log screens only counts for the Developer log.
+- Anonymized game logs no longer hold your profile ID or item IDs.
+- Reports say which game logs in the zip are Developer logs.
+- Game logs no longer hold player chat without a level in front.
+- Fixed indented settings losing their first letters after a search.
+- Price downloads wait longer after each failure, up to an hour, and longer when a site asks for it.
+- The event log says when a failed price download is tried again.
+- Mining Fiesta turns on at the first Glossy Gemstone or Refined Mineral you mine after a mayor switch.
+- Fixed Glossy Gemstones and Refined Minerals moved from your stash to your sacks turning Mining Fiesta on.
+- Fixed a broken lowest BIN answer replacing the prices you had.
+
 ### 0.30.0-alpha.118
 - Bug reports say which session or shaft changes your Calculator the most.
 - A cell is also Unsure when it changes without one shaft's spawn, corpses or loot.

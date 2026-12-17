@@ -48,6 +48,9 @@ public final class JournalRun {
 	private final Pauses pauses;
 	private final MiningNow meter;
 	private final Fiesta fiesta;
+	private final MiningClock dropClock;
+	private long transferAt = -1;
+	private boolean hitsKnown;
 	private final BooleanSupplier inMiningArea;
 	private final BooleanSupplier inShaft;
 	private final Pricer pricer;
@@ -73,6 +76,7 @@ public final class JournalRun {
 		pauses = new Pauses(inMiningArea, journal::activeSession, this::onBreak, () -> times.get().pauseMillis());
 		meter = new MiningNow(inMiningArea);
 		fiesta = new Fiesta(patterns);
+		dropClock = new MiningClock(MiningClock.Scope.MINES_OR_SHAFT, inMiningArea);
 		this.inMiningArea = inMiningArea;
 		this.inShaft = inShaft;
 		this.pricer = pricer;
@@ -90,11 +94,22 @@ public final class JournalRun {
 		Guard.run("pause", () -> pauseEnded(pauses.onEvent(event, now), event instanceof ShaftEvent.ShaftEntered));
 		// after the journal, order matters
 		Guard.run("fiesta", () -> {
+			dropClock.onEvent(event, now);
+			if (event instanceof ShaftEvent.StashTransfer) transferAt = now;
 			if (event instanceof ShaftEvent.SacksChanged sacks && (inMiningArea.getAsBoolean() || inShaft.getAsBoolean())) {
-				fiesta.onSacks(now, sacks.added());
+				fiestaSacks(sacks, now);
 			}
 			if (event instanceof ShaftEvent.ShaftEntered) fiesta.onShaftEntered();
 		});
+	}
+
+	private void fiestaSacks(ShaftEvent.SacksChanged sacks, long now) {
+		long from = OutsideMining.windowStart(sacks, now);
+		boolean mined = dropClock.minedSince(from);
+		if (transferAt >= 0 && transferAt >= from) return;
+		// old logs have no hits
+		if (hitsKnown && !mined) return;
+		fiesta.onSacks(now, mined ? from : -1, sacks.added());
 	}
 
 	public void onTabList(List<String> lines, long now) {
@@ -126,6 +141,8 @@ public final class JournalRun {
 	public void onBlockHit(long now) {
 		Guard.run("journal block hit", () -> journal.onBlockHit(now));
 		Guard.run("outside mining block hit", () -> outside.onBlockHit(now));
+		hitsKnown = true;
+		Guard.run("fiesta block hit", () -> dropClock.onBlockHit(now));
 		Guard.run("stash block hit", () -> stash.onBlockHit(now));
 		Guard.run("breaks block hit", () -> breaks.onBlockHit(now));
 		Guard.run("pause block hit", () -> pauseEnded(pauses.onBlockHit(now), false));

@@ -93,6 +93,8 @@ sacks.other            ^  (?<sign>[+-])(?<count>[\d,]+) other items\.$
 chat.private           ^(?:From|To) \S
 chat.private           ^(?:Guild|Officer|Party|Co-op|Friend) > \S
 chat.private           ^\[\d+\] [^:]+:\s
+chat.sender            ^(?!\[NPC\] )(?:(?:[^\w\s\[\]:]+|\[[^\]\s]+\]) )*\w{1,16}(?: (?:[^\w\s\[\]:]+|\[[^\]]+\]))*:\s
+chat.sender_tagged     ^(?!\[NPC\] )(?:[^\w\s\[\]:]+ )*\[[^\]\s]+\] (?:(?:[^\w\s\[\]:]+|\[[^\]\s]+\]) )*\w{1,16}(?: (?:[^\w\s\[\]:]+|\[[^\]]+\]))*:\s
 # island ranks from skyhanni patterns
 badge.chat             ^\[\d+\] (?:(?:[^\w\s\[\]:]+|\[[^\]\s]+\]) )*(?<name>\w{1,16})(?: [^\w\s:]+)?(?<at>):\s
 # party, guild, from, to unconfirmed
@@ -195,3 +197,5 @@ trade.coins_out             ^ - (?<amount>\d[\d,]*(?:\.\d+)?[kKmMbB]?) coins$
 trade.menu                  ^You {2,}(?<name>[A-Za-z0-9_]{1,16})$
 trade.menu_coins            ^(?<amount>\d[\d,]*(?:\.\d+)?[kKmMbB]?) coins$
 trade.menu_exact            ^\((?<coins>\d[\d,]*)\)$
+
+log.keep                    ^ [A-Z][A-Za-z ]+: \p{Co}[\d,.]+$

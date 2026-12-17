@@ -28,7 +28,7 @@ public final class ReportRecordings {
 	private ReportRecordings() {
 	}
 
-	public record Recording(Path file, long start, long end, long bytes) {
+	public record Recording(Path file, long start, long end, long bytes, boolean full) {
 		public String name() {
 			return file.getFileName().toString();
 		}
@@ -37,9 +37,14 @@ public final class ReportRecordings {
 	public record Pick(List<Recording> in, List<Recording> out) {
 		public static final Pick NONE = new Pick(List.of(), List.of());
 
+		public String what() {
+			if (in.isEmpty()) return "Zip only";
+			return in.stream().anyMatch(Recording::full) ? "Zip only, everything logged" : "Zip only, lines we read";
+		}
+
 		public List<String> lines() {
 			List<String> lines = new ArrayList<>();
-			for (Recording r : in) lines.add("in the zip: " + r.name() + " (" + DebugInfo.size(r.bytes()) + ")");
+			for (Recording r : in) lines.add("in the zip: " + r.name() + " (" + DebugInfo.size(r.bytes()) + ")" + (r.full() ? ", Developer log" : ""));
 			for (Recording r : out) lines.add("left out, zip over " + BUDGET / (1024 * 1024) + " MB: " + r.name());
 			if (lines.isEmpty()) lines.add("none");
 			return lines;
@@ -70,7 +75,7 @@ public final class ReportRecordings {
 				Long start = start(file.getFileName().toString(), zone);
 				if (start == null) continue;
 				long end = Files.getLastModifiedTime(file).toMillis();
-				if (start <= to + AFTER && end >= from - 60_000L) found.add(new Recording(file, start, end, Files.size(file)));
+				if (start <= to + AFTER && end >= from - 60_000L) found.add(new Recording(file, start, end, Files.size(file), RecordingFiles.isFull(file)));
 			}
 		}
 		found.sort(Comparator.comparingLong(Recording::start).reversed());

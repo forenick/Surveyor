@@ -49,6 +49,7 @@ public final class Fiesta {
 	private Boolean election;
 	private long electionAt;
 	private long dropAt = -1;
+	private long minedDropSince = -1;
 	private Boolean tab;
 	private long tabAt;
 	private long flaskMillis;
@@ -85,9 +86,11 @@ public final class Fiesta {
 		return name != null && name.isJsonPrimitive() && patterns.matches("fiesta.perk", TextPatterns.strip(name.getAsString()));
 	}
 
-	public synchronized void onSacks(long now, List<ItemCount> added) {
+	public synchronized void onSacks(long now, long minedFrom, List<ItemCount> added) {
 		for (ItemCount item : added) {
-			if (patterns.matches("fiesta.drop", item.item())) dropAt = now;
+			if (!patterns.matches("fiesta.drop", item.item())) continue;
+			dropAt = now;
+			minedDropSince = Math.max(minedDropSince, minedFrom);
 		}
 	}
 
@@ -112,7 +115,8 @@ public final class Fiesta {
 	}
 
 	public synchronized Reading reading(long now) {
-		if (election != null && now - electionAt <= ELECTION_MAX_AGE) return new Reading(election, Source.ELECTION, electionAt);
+		boolean outdated = Boolean.FALSE.equals(election) && minedDropSince > electionAt;
+		if (election != null && !outdated && now - electionAt <= ELECTION_MAX_AGE) return new Reading(election, Source.ELECTION, electionAt);
 		boolean drop = dropAt >= 0 && now - dropAt <= OTHER_MAX_AGE;
 		boolean tabList = tab != null && now - tabAt <= OTHER_MAX_AGE;
 		if (drop && (!tabList || dropAt >= tabAt || tab)) return new Reading(true, Source.DROP, dropAt);

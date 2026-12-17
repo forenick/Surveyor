@@ -12,6 +12,7 @@ import net.minecraft.network.chat.Component;
 import dev.skysurveyor.journal.Journal;
 import dev.skysurveyor.settings.DevSettings;
 import dev.skysurveyor.settings.LiveSettings;
+import dev.skysurveyor.settings.Settings;
 
 public final class AutoRecorder {
 	private static final int CHECK_TICKS = 20;
@@ -31,24 +32,40 @@ public final class AutoRecorder {
 	}
 
 	public void onTick(Minecraft client) {
-		if (++tick % CHECK_TICKS != 0) return;
+		if (++tick % CHECK_TICKS == 0) check(client);
+	}
+
+	public void onSettings(Settings before, Settings after) {
+		if (before.dev().isFullLog() != after.dev().isFullLog()) check(Minecraft.getInstance());
+	}
+
+	private void check(Minecraft client) {
 		Long failed = recorder.takeFailedAuto();
 		if (failed != null) rule.stoppedByHand(failed);
-		boolean on = settings.get().dev().autoRecord() == DevSettings.AutoRecord.MINING_AREAS;
+		DevSettings dev = settings.get().dev();
+		boolean on = dev.autoRecord() == DevSettings.AutoRecord.MINING_AREAS;
 		Journal.Session session = activeSession.apply(System.currentTimeMillis());
 		Long id = session == null ? null : session.id();
-		switch (rule.next(on, recorder.isRecording(), recorder.autoSession(), id, inArea.getAsBoolean())) {
-			case START -> {
-				recorder.start(client, id, false);
-				chat(client, "§7[Surveyor] Game log started.");
-			}
-			case STOP -> {
-				Path file = recorder.stop();
-				if (file != null) chat(client, "§7[Surveyor] Game log saved: " + file.getFileName());
+		switch (rule.next(on, recorder.isRecording(), recorder.autoSession(), id, inArea.getAsBoolean(), recorder.isSlim() == dev.isFullLog())) {
+			case START -> start(client, id);
+			case STOP -> stop(client);
+			case ROTATE -> {
+				stop(client);
+				start(client, id);
 			}
 			case NONE -> {
 			}
 		}
+	}
+
+	private void start(Minecraft client, Long session) {
+		recorder.start(client, session, false);
+		chat(client, "§7[Surveyor] " + recorder.logName() + " started.");
+	}
+
+	private void stop(Minecraft client) {
+		Path file = recorder.stop();
+		if (file != null) chat(client, "§7[Surveyor] " + recorder.logName() + " saved: " + file.getFileName());
 	}
 
 	public void stoppedByHand() {

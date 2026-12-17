@@ -81,6 +81,7 @@ final class DeployableReplay {
 	}
 
 	private static String spot(JsonObject record) {
+		if (!record.has("x")) return "";
 		return record.get("x").getAsInt() + "," + record.get("y").getAsInt() + "," + record.get("z").getAsInt();
 	}
 

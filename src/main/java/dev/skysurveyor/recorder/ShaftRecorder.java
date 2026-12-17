@@ -49,6 +49,7 @@ import dev.skysurveyor.debug.ChatWatch;
 import dev.skysurveyor.debug.ShaftChecks;
 import dev.skysurveyor.detection.EventText;
 import dev.skysurveyor.detection.Pet;
+import dev.skysurveyor.detection.PlayerChat;
 import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.ShaftEvent.ShaftLeft;
 import dev.skysurveyor.detection.TextPatterns;
@@ -82,7 +83,10 @@ public final class ShaftRecorder {
 	private BiConsumer<Long, String> markListener = (at, note) -> {
 	};
 	private final NameMask names = NameMask.defaults();
+	private final UuidMask uuids = new UuidMask();
 	private boolean anonymize;
+	private final SlimLog slimLog = new SlimLog(PATTERNS);
+	private boolean slim;
 	private boolean extra;
 	private String lastBossBars = "[]";
 	private Near particlesNear;
@@ -106,10 +110,6 @@ public final class ShaftRecorder {
 		return writer != null;
 	}
 
-	public Path start(Minecraft client) {
-		return start(client, null, false);
-	}
-
 	public Path start(Minecraft client, Long session, boolean extra) {
 		stop();
 		String name = LocalDateTime.now().format(RecordingFiles.NAME_TIME);
@@ -121,9 +121,12 @@ public final class ShaftRecorder {
 		startMillis = System.currentTimeMillis();
 		autoSession = session;
 		this.extra = extra;
+		slim = session != null && !Surveyor.SETTINGS.get().dev().isFullLog();
+		slimLog.reset();
 		lastBossBars = "[]";
 		marked.clear();
 		names.reset();
+		uuids.reset();
 		anonymize = Surveyor.SETTINGS.get().dev().isAnonymize();
 		skipProfiles = anonymize;
 		lastScreen = null;
@@ -133,6 +136,7 @@ public final class ShaftRecorder {
 		JsonObject event = event("start");
 		event.addProperty("time", LocalDateTime.now().toString());
 		event.addProperty("live", true);
+		if (slim) event.addProperty("slim", true);
 		event.addProperty("version", Surveyor.modVersion());
 		if (session != null) {
 			event.addProperty("auto", true);
@@ -167,6 +171,14 @@ public final class ShaftRecorder {
 
 	public Long autoSession() {
 		return writer == null ? null : autoSession;
+	}
+
+	public String logName() {
+		return slim ? "Game log" : "Developer log";
+	}
+
+	public boolean isSlim() {
+		return slim;
 	}
 
 	public long writtenBytes() {
@@ -348,7 +360,7 @@ public final class ShaftRecorder {
 	public void onGameMessage(Component message, boolean overlay) {
 		if (writer == null) return;
 		String plain = message.getString();
-		if (!overlay && PATTERNS.matches("chat.private", TextPatterns.clean(plain))) return;
+		if (!overlay && PlayerChat.tagged(PATTERNS, TextPatterns.clean(plain))) return;
 		JsonObject event = event(overlay ? "actionbar" : "chat");
 		event.addProperty("text", plain);
 		event.addProperty("legacy", TextUtil.toLegacy(message));
@@ -378,7 +390,7 @@ public final class ShaftRecorder {
 			failedAuto = autoSession;
 			writer.close();
 			writer = null;
-			client.gui.hud.getChat().addClientSystemMessage(Component.literal("§c[Surveyor] Could not write the game log: " + why));
+			client.gui.hud.getChat().addClientSystemMessage(Component.literal("§c[Surveyor] Could not write the " + logName() + ": " + why));
 		}
 		if (writer == null) return;
 		if (client.level != lastLevel) {
@@ -388,6 +400,13 @@ public final class ShaftRecorder {
 		}
 		if (client.level == null || client.player == null) return;
 
+		if (slim) {
+			if (tick % 10 == 0) {
+				recordScoreboard(client.level.getScoreboard());
+				recordTabList(client);
+			}
+			return;
+		}
 		if (tick % 5 == 0) recordScreen(client.gui.screen());
 		if (extra && tick % 10 == 0) recordBossBars(client);
 		if (tick % 10 == 0) {
@@ -613,8 +632,11 @@ public final class ShaftRecorder {
 	}
 
 	private void write(JsonObject event) {
+		if (slim && slimLog.keep(event) == null) return;
 		if (anonymize) {
 			updateNames(Minecraft.getInstance());
+			// uuids first, order matters
+			uuids.apply(event);
 			names.apply(event);
 		}
 		writer.write(event);

@@ -157,7 +157,7 @@ class LiveCheckTest {
 		}
 	}
 
-	private static List<Path> logs() throws IOException {
+	static List<Path> logs() throws IOException {
 		List<Path> files = new ArrayList<>();
 		String gameLogs = System.getProperty("skysurveyor.gameLogs");
 		for (Path folder : gameLogs == null ? List.of(RecordingReplay.RECORDINGS) : List.of(RecordingReplay.RECORDINGS, Path.of(gameLogs))) {

@@ -49,7 +49,7 @@ public final class Checks {
 
 	public record Input(long sinceStart, boolean skyblockSeen, boolean areaSeen, int shaftsEntered, int shaftsWithCorpses,
 			int blocksBroken, long sinceFirstBlock, int sacksMessages, int unmatched, int overrides, long bazaarAge, long binsAge,
-			String lastPriceFailure, int unpriced, int skippedLines, String saveError, long errors, int errorKinds, boolean autoRecord,
+			String lastPriceFailure, int unpriced, int skippedLines, String saveError, long errors, int errorKinds, boolean autoRecord, boolean fullLog,
 			String calculatorMissing, boolean calculatorBuilt, String calculatorLeftOut) {
 	}
 
@@ -67,7 +67,7 @@ public final class Checks {
 		checks.add(files(in));
 		checks.add(errors(in));
 		Of recording = new Of("recording", "Game log", null);
-		checks.add(in.autoRecord() ? recording.is(Status.OK, "Auto-log is on", null)
+		checks.add(in.autoRecord() ? recording.is(Status.OK, in.fullLog() ? "Auto-log is on, Developer log" : "Auto-log is on", null)
 				: recording.is(Status.WARN, "Auto-log is off",
 						"A report about something that wasn't noticed needs a game log. Turn Auto-log on below."));
 		return checks;

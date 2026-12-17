@@ -129,6 +129,8 @@ public final class SettingsList {
 	private static final Unused NO_TITLE = new Unused(s -> !s.entryTitle().isShow(), "Not used while the entry title is off", true);
 	private static final Unused NO_LOOK = new Unused(s -> s.looks().look() == Look.OFF, null, true);
 	private static final Unused NO_AUTO = new Unused(s -> s.dev().autoRecord() == AutoRecord.OFF, null, true);
+	private static final Unused AUTO_OFF = new Unused(s -> s.dev().autoRecord() == AutoRecord.OFF, "Not used while Auto-log is off");
+	private static final Unused SLIM = new Unused(s -> !s.dev().isFullLog(), "Not used while the Developer log is off");
 
 	public static final List<Category> CATEGORIES = List.of(
 			new Category(MONEY, "Coins", "gold_nugget", "How your drops count as coins.", List.of(
@@ -367,7 +369,7 @@ public final class SettingsList {
 					new Section("Game log", List.of(
 							new Action(OPEN_LOGS, "Game logs folder", "Opens skysurveyor/logs.",
 									"Where your game logs are.", "Open folder"),
-							new Choice<>("Auto-log", "Logs what the game shows you, for bug reports.", List.of(
+							new Choice<>("Auto-log", "Logs the game lines Surveyor reads, for bug reports.", List.of(
 											new Option<>(AutoRecord.OFF, "Off", "Only /sv log start logs."),
 											new Option<>(AutoRecord.MINING_AREAS, "Mining areas",
 													"From mining in the Dwarven Mines or a shaft to the end of your session.")),
@@ -378,13 +380,16 @@ public final class SettingsList {
 											new Option<>(KeepRecordings.DAYS_90, "90 days", "50 MB at most."),
 											new Option<>(KeepRecordings.FOREVER, "Forever", "No size limit.")),
 									s -> s.dev().keepRecordings(), (s, v) -> s.withDev(s.dev().withKeepRecordings(v)), NO_AUTO),
-							new Toggle("Log screens", "Also logs menus like Sell Sacks.",
-									"Also logs menus like Sell Sacks.",
-									s -> s.dev().isRecordScreens(), (s, v) -> s.withDev(s.dev().withRecordScreens(v))),
 							new Toggle("Anonymize game logs", "Player names become Player1, Player2. Yours becomes You.",
 									"Names become Player1, Player2. Yours becomes You.",
 									s -> s.dev().isAnonymize(), (s, v) -> s.withDev(s.dev().withAnonymize(v))))),
-					new Section("Debug", List.of(
+					new Section("Developer", List.of(
+							new Toggle("Developer log", "Logs everything the game shows you while mining.",
+									"Logs everything the game shows you while mining.",
+									s -> s.dev().isFullLog(), (s, v) -> s.withDev(s.dev().withFullLog(v)), AUTO_OFF),
+							new Toggle("Log screens", "Also logs menus like Sell Sacks.",
+									"Also logs menus like Sell Sacks.",
+									s -> s.dev().isRecordScreens(), (s, v) -> s.withDev(s.dev().withRecordScreens(v)), SLIM),
 							new Toggle("Debug overlay", "A box in the top left with what Surveyor sees.",
 									"A box in the top left with what Surveyor sees right now.",
 									s -> s.dev().isDebugOverlay(), (s, v) -> s.withDev(s.dev().withDebugOverlay(v)))))), true));
@@ -462,6 +467,8 @@ public final class SettingsList {
 			case "Game logs folder" -> "Send the newest one to @forenick on Discord or add it to your GitHub issue.";
 			case "Auto-log" -> "Names are masked and it stays on your PC. While it's on, Controls has a key that marks a moment.";
 			case "Keep game logs" -> "Checked when the game starts. Game logs you started yourself always stay.";
+			case "Developer log" -> "Adds all game messages, your position, name tags near you, your held item and menus you open. Player chat is "
+					+ "left out.";
 			case "Log screens" -> "Never your own inventory.";
 			case "Debug overlay" -> "/sv debug log lists the last events.";
 			case "Christmas look" -> "Auto goes by your computer's date.";

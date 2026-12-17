@@ -195,7 +195,7 @@ class SettingsListTest {
 		for (String name : List.of("Ironman", "Gemstone Crystals", "Metal tier", "Keys, campfires and consumables", "Mine or skip", "Fossil waypoints",
 				"Toast time", "Ability ready alert", "Hold your boost", "Pity stuck alert", "Effect ran out alert",
 				"Deployable alert", "Pause at Base Camp spawn", "Mining numbers from", "Yellow up to", "Badge place", "Make a report",
-				"Game logs folder", "Auto-log", "Keep game logs", "Log screens", "Debug overlay")) {
+				"Game logs folder", "Auto-log", "Keep game logs", "Developer log", "Log screens", "Debug overlay")) {
 			assertTrue(all.contains(name), name);
 			assertNotNull(SettingsList.info(named(name)), name);
 		}
@@ -233,6 +233,10 @@ class SettingsListTest {
 		Settings off = Settings.DEFAULTS.withDev(Settings.DEFAULTS.dev().withAutoRecord(DevSettings.AutoRecord.OFF));
 		assertFalse(shown(SettingsList.DEV, off).contains("Keep game logs"));
 		assertTrue(shown(SettingsList.DEV, Settings.DEFAULTS).contains("Keep game logs"));
+		assertNotNull(named("Developer log").unused(off));
+		assertNull(named("Developer log").unused(Settings.DEFAULTS));
+		assertNotNull(named("Log screens").unused(Settings.DEFAULTS), "off by default");
+		assertNull(named("Log screens").unused(Settings.DEFAULTS.withDev(Settings.DEFAULTS.dev().withFullLog(true))));
 		assertNull(named("Keep game logs").unused(off));
 		assertEquals(money().settings().size(), money().shown(Settings.DEFAULTS).size());
 		assertEquals(money().settings().size(), money().shown(Settings.DEFAULTS.withMoney(MoneySettings.DEFAULTS.withIronman(true))).size());

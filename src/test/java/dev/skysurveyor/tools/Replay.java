@@ -284,7 +284,7 @@ public final class Replay {
 
 	private void printOther(JsonObject record, String type) {
 		switch (type) {
-			case "start" -> line("recording started");
+			case "start" -> line(record.has("slim") ? "recording started, slim: only lines we read" : "recording started");
 			case "stop" -> line("recording stopped");
 			case "world_change" -> line("world change");
 			case "mark" -> line("MARK " + record.get("note").getAsString());

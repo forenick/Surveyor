@@ -2705,9 +2705,31 @@ public class ScreenShots implements FabricClientGameTest {
 
 		clickLabel(context, "Bug reports");
 		context.waitTicks(10);
+		click(context, first(TextBoxComponent.class), "search");
+		context.getInput().typeChars("keep");
+		context.waitTicks(10);
+		context.takeScreenshot("settings-search-keep-scale2");
+		backspace(context, 4);
+		context.waitTicks(5);
+		pick(context, "Auto-log", "Off");
+		context.waitTicks(10);
 		pick(context, "Auto-log", "Mining areas");
 		context.waitTicks(10);
 		context.takeScreenshot("settings-dev-auto-scale2");
+		int indent = context.computeOnClient(mc -> findLabel(root(mc), "Keep game logs").x() - findLabel(root(mc), "Auto-log").x());
+		if (indent != 10) throw new AssertionError("Keep game logs sits " + indent + " px in, not 10");
+		hoverLabel(context, "Developer log");
+		context.waitTicks(5);
+		hover(context, sibling(nthLabel("Developer log", 1), 1), "developer log info icon");
+		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.waitTicks(5);
+		context.takeScreenshot("settings-dev-log-info-scale2");
+		click(context, r -> firstOf(up(label("Developer log"), 3).find(r), Switch.class), "Developer log switch");
+		context.waitTicks(5);
+		hoverLabel(context, "Log screens");
+		shot(context, "settings-dev-log-on-scale2");
+		click(context, r -> firstOf(up(label("Developer log"), 3).find(r), Switch.class), "Developer log switch off");
+		context.waitTicks(5);
 		pick(context, "Auto-log", "Off");
 		context.waitTicks(10);
 
