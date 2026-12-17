@@ -40,7 +40,7 @@ class LayoutsTest {
 	}
 
 	static YourNumbers sheetPlayer() {
-		Map<NumberId, Double> v = ShaftModelTest.nick();
+		Map<NumberId, Double> v = ShaftModelTest.player();
 		v.put(NumberId.BOOST, 0.212);
 		v.put(NumberId.STEP_CLOSE, DATA.start("step_close"));
 		v.put(NumberId.STEP_MOVES, DATA.start("step_moves"));
@@ -57,7 +57,7 @@ class LayoutsTest {
 	@Test
 	void stepCostsAndTicksMoveThePreset() {
 		YourNumbers n = sheetPlayer();
-		Map<NumberId, Double> v = ShaftModelTest.nick();
+		Map<NumberId, Double> v = ShaftModelTest.player();
 		v.put(NumberId.BOOST, 0.212);
 		v.put(NumberId.STEP_CLOSE, 0.5);
 		v.put(NumberId.STEP_MOVES, 0.5);

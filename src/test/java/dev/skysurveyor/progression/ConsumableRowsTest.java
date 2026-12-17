@@ -25,7 +25,7 @@ class ConsumableRowsTest {
 			new ItemPrice(null, null, 140625.0), "ENCHANTED_GLACITE", new ItemPrice(1753.8, 1947.9, null), "ENCHANTED_REDSTONE", new ItemPrice(197.5, 269.4, null),
 			"ENCHANTED_GLOWSTONE", new ItemPrice(105091.9, 130279.6, null), "ENCHANTED_GUNPOWDER", new ItemPrice(3333.5, 4099.7, null));
 
-	static Valued.Player nick() {
+	static Valued.Player player() {
 		return new Valued.Player(ProgressionTest.r19(), ProgressionTest.r19Context(), ProgressionTest.R19_PRICES, ALL.game(), GameData.defaults());
 	}
 
@@ -66,8 +66,8 @@ class ConsumableRowsTest {
 	}
 
 	@Test
-	void netPerHourOnNicksNumbers() {
-		Valued.Player p = nick();
+	void netPerHourOnPlayerNumbers() {
+		Valued.Player p = player();
 		Result r = build(p, BOOK::get, Set.of());
 		assertEquals(3, r.uses().size());
 		for (UseRow u : r.uses()) {
@@ -99,7 +99,7 @@ class ConsumableRowsTest {
 
 	@Test
 	void runningIsNotCountedTwice() {
-		Valued.Player p = nick();
+		Valued.Player p = player();
 		Result off = build(p, BOOK::get, Set.of());
 		Result on = build(p, BOOK::get, Set.of("filet_o_fortune"));
 		UseRow running = on.use("buff_filet");
@@ -145,11 +145,11 @@ class ConsumableRowsTest {
 
 	@Test
 	void noPriceOrNoLengthIsLeftOut() {
-		Result r = build(nick(), id -> null, Set.of());
+		Result r = build(player(), id -> null, Set.of());
 		assertNull(r.use("buff_cold_potion"));
 		assertEquals(100_000, r.use("buff_filet").valued().price());
 		assertEquals(250_000, r.use("buff_pristine_potato").valued().price());
-		Result part = build(nick(), id -> id.equals("ENCHANTED_GLOWSTONE") ? null : BOOK.get(id), Set.of());
+		Result part = build(player(), id -> id.equals("ENCHANTED_GLOWSTONE") ? null : BOOK.get(id), Set.of());
 		assertNull(part.use("buff_cold_potion"));
 		String json = """
 				{"numbers": %s, "upgrades": [], "consumables": [
@@ -159,7 +159,7 @@ class ConsumableRowsTest {
 				""".formatted(numbersJson());
 		Upgrades few = Upgrades.parse(json);
 		Owned owned = Owned.of(few, new Gear());
-		ProgressionList.Input in = new ProgressionList.Input(nick(), few, owned.all(Owned.Place.SHAFT, NOW), owned.all(Owned.Place.TUNNELS, NOW), Map.of(),
+		ProgressionList.Input in = new ProgressionList.Input(player(), few, owned.all(Owned.Place.SHAFT, NOW), owned.all(Owned.Place.TUNNELS, NOW), Map.of(),
 				UpgradePrices.of(few, BOOK::get, UpgradePrices.Side.INSTA_BUY), id -> null, id -> null, Map.of(), null, Set.of());
 		Result small = ProgressionList.build(in);
 		assertEquals(1, small.uses().size());

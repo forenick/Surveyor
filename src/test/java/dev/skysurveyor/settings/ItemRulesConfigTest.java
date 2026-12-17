@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ItemRulesConfigTest {
-	private static final Path NICK = OldSaves.ROOT.resolve("0.30.0-alpha.28/config.json");
+	private static final Path SAVED = OldSaves.ROOT.resolve("0.30.0-alpha.28/config.json");
 
 	private static JsonObject file(Path tmp) throws Exception {
 		return JsonParser.parseString(Files.readString(tmp.resolve("config.json"))).getAsJsonObject();
@@ -39,8 +39,8 @@ class ItemRulesConfigTest {
 	}
 
 	@Test
-	void roundTripOnNicksFile(@TempDir Path tmp) throws Exception {
-		Files.copy(NICK, tmp.resolve("config.json"));
+	void roundTripOnSavedFile(@TempDir Path tmp) throws Exception {
+		Files.copy(SAVED, tmp.resolve("config.json"));
 		JsonObject before = file(tmp);
 		ConfigFile config = load(tmp);
 		MoneySettings plain = config.get().money();

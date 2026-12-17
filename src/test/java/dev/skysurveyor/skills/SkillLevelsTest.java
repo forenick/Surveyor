@@ -29,7 +29,7 @@ class SkillLevelsTest {
 	}
 
 	@Test
-	void nicksLevel() {
+	void playerLevel() {
 		assertEquals(new SkillLevels.Level(86, 13_951_515L, 40_000_000L), SkillLevels.of(608_223_940L));
 		assertEquals(26_048_485L, SkillLevels.of(608_223_940L).left());
 	}

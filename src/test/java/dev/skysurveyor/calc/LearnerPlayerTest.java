@@ -15,11 +15,11 @@ import dev.skysurveyor.settings.MoneySettings;
 
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-class LearnerNickTest {
+class LearnerPlayerTest {
 	@Test
-	void printNicksNumbers() throws IOException {
-		NickFiles files = NickFiles.load();
-		assumeTrue(files != null, "no journal at " + NickFiles.FOLDER);
+	void printPlayerNumbers() throws IOException {
+		PlayerFiles files = PlayerFiles.load();
+		assumeTrue(files != null, "no journal at " + PlayerFiles.FOLDER);
 		for (StatsRange range : List.of(StatsRange.LAST_5_SESSIONS, StatsRange.SINCE_PATCH, StatsRange.ALL_TIME)) {
 			Learner.Input input = new Learner.Input(range.sessions(files.sessions(), System.currentTimeMillis()),
 					e -> files.value(e, MoneySettings.DEFAULTS), e -> files.outside(e, MoneySettings.DEFAULTS), Map.of(),

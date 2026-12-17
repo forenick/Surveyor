@@ -21,7 +21,7 @@ class ShaftModelTest {
 			Map.entry("JADE", 25_600.0), Map.entry("OPAL", 25_600.0), Map.entry("RUBY", 1_700_000 / 80.0));
 	private static final double CAMPFIRE = 2_810_000;
 
-	static Map<NumberId, Double> nick() {
+	static Map<NumberId, Double> player() {
 		Map<NumberId, Double> v = new EnumMap<>(NumberId.class);
 		v.put(NumberId.FREEZE, 755.0);
 		v.put(NumberId.SETUP, 72.0);
@@ -78,7 +78,7 @@ class ShaftModelTest {
 
 	@Test
 	void theWayBackAfterAMinedShaftCounts() {
-		Map<NumberId, Double> v = nick();
+		Map<NumberId, Double> v = player();
 		v.put(NumberId.BACK_MINED, 82.0);
 		ShaftModel.Guide guide = ShaftModel.run(numbers(v, "PERI"), PRICES, CAMPFIRE, DATA);
 		assertEquals(755 + 82 - 27, guide.away(), 1e-9);
@@ -97,7 +97,7 @@ class ShaftModelTest {
 
 	@Test
 	void ownPristinePerCorpse() {
-		Map<NumberId, Double> v = nick();
+		Map<NumberId, Double> v = player();
 		v.put(NumberId.BACK_MINED, 82.0);
 		v.put(NumberId.PRISTINE_PER_CORPSE, 0.988);
 		ShaftModel.Guide guide = ShaftModel.run(numbers(v, "PERI"), PRICES, CAMPFIRE, DATA);
@@ -114,8 +114,8 @@ class ShaftModelTest {
 	}
 
 	@Test
-	void nicksNumbers() {
-		ShaftModel.Guide guide = ShaftModel.run(numbers(nick(), "PERI"), PRICES, CAMPFIRE, DATA);
+	void playerNumbers() {
+		ShaftModel.Guide guide = ShaftModel.run(numbers(player(), "PERI"), PRICES, CAMPFIRE, DATA);
 		assertEquals(57_552_604.3, guide.perHour(guide.leaving()), 1);
 		assertEquals(45_351_257.9, guide.perHour(guide.skipAll()), 1);
 		assertEquals(56_632_051.3, guide.perHour(guide.greenOnly()), 1);
@@ -135,7 +135,7 @@ class ShaftModelTest {
 				new double[] {-3213861.1, -3018946.1, -2824031.1, -2629116.1, -2434201.1});
 		gains(guide, "RUBY", new double[] {-3048473.4, -2549615.9, -2050758.3, -1551900.8, -1053043.3},
 				new double[] {-3512222.3, -3335650.1, -3159077.9, -2982505.7, -2805933.5});
-		ShaftModel.Guide keyed = ShaftModel.run(numbers(nick(), "PERI"), PRICES, CAMPFIRE,
+		ShaftModel.Guide keyed = ShaftModel.run(numbers(player(), "PERI"), PRICES, CAMPFIRE,
 				Map.of("Tungsten", 3_213_703.1, "Umber", 3_705_229.4), DATA);
 		assertEquals(681_990.0, keyed.row("PERI").lapis().get(2).pristine(), 0.5);
 		assertEquals(705_966.3, keyed.row("JASP").lapis().get(0).pristine(), 0.5);
@@ -156,13 +156,13 @@ class ShaftModelTest {
 		assertEquals("3 Lapis", GuideText.from(3));
 		assertEquals("4 Lapis", GuideText.from(4));
 		assertEquals("§7Never", GuideText.campfire(guide.row("JASP"), guide::band));
-		ShaftModel.Guide freeFire = ShaftModel.run(numbers(nick(), "PERI"), PRICES, 0.0, DATA);
+		ShaftModel.Guide freeFire = ShaftModel.run(numbers(player(), "PERI"), PRICES, 0.0, DATA);
 		assertEquals("§a3 Lapis", GuideText.campfire(freeFire.row("JASP"), freeFire::band));
 		assertEquals("§aAlways", GuideText.campfire(freeFire.row("JASP"), s -> 400_000));
 		assertEquals("§a2 Lapis", GuideText.mineFrom(guide.row("PERI")));
 		assertEquals("§a1 Lapis", GuideText.mineFrom(guide.row("JASP")));
 		assertEquals("§cSkip", GuideText.mineFrom(guide.row("JADE")));
-		Map<NumberId, Double> lowBand = nick();
+		Map<NumberId, Double> lowBand = player();
 		lowBand.put(NumberId.CLOSE_CALL, 250_000.0);
 		assertEquals("§aAlways", GuideText.mineFrom(ShaftModel.run(numbers(lowBand, "PERI"), PRICES, CAMPFIRE, DATA).row("JASP")));
 		assertEquals(2_989_000 - 3_213_703.1, keyed.keyGainSkipped("Tungsten"), 0.5);
@@ -170,11 +170,11 @@ class ShaftModelTest {
 		assertEquals("§7Never", GuideText.campfire(freeFire.row("RUBY"), freeFire::band));
 		assertEquals("§7Never", GuideText.campfire(freeFire.row("JASP"), s -> 2_000_000));
 		assertNull(guide.row("JASP").campfireFrom(guide::band));
-		ShaftModel.Guide free = ShaftModel.run(numbers(nick(), "PERI"), PRICES, 0.0, DATA);
+		ShaftModel.Guide free = ShaftModel.run(numbers(player(), "PERI"), PRICES, 0.0, DATA);
 		assertEquals(3, free.row("JASP").campfireFrom(free::band));
 		assertEquals(0, free.row("JASP").campfireFrom(s -> 0));
 		assertEquals(4, free.row("RUBY").campfireFrom(s -> 0));
-		Map<NumberId, Double> noLoop = nick();
+		Map<NumberId, Double> noLoop = player();
 		noLoop.put(NumberId.SPAWN, 0.0);
 		noLoop.put(NumberId.NOT_MINING, 0.0);
 		assertEquals(true, Double.isFinite(ShaftModel.run(numbers(noLoop, "PERI"), PRICES, CAMPFIRE, DATA).leaving()));
@@ -185,7 +185,7 @@ class ShaftModelTest {
 
 	@Test
 	void noSpawnGemIsEvenOdds() {
-		ShaftModel.Guide guide = ShaftModel.run(numbers(nick(), null), PRICES, CAMPFIRE, DATA);
+		ShaftModel.Guide guide = ShaftModel.run(numbers(player(), null), PRICES, CAMPFIRE, DATA);
 		assertEquals(56_567_339.6, guide.perHour(guide.leaving()), 1);
 		assertEquals(45_286_865.6, guide.perHour(guide.skipAll()), 1);
 		assertEquals(55_439_267.7, guide.perHour(guide.greenOnly()), 1);
@@ -197,7 +197,7 @@ class ShaftModelTest {
 
 	@Test
 	void slowPlayer() {
-		Map<NumberId, Double> v = nick();
+		Map<NumberId, Double> v = player();
 		v.put(NumberId.EFFICIENCY, 0.5);
 		v.put(NumberId.TICKS_4000, 14.0);
 		v.put(NumberId.TICKS_3500, 13.0);
@@ -229,7 +229,7 @@ class ShaftModelTest {
 
 	@Test
 	void aGemTakesItsLayoutsByHowOftenTheyCome() {
-		Map<NumberId, Double> v = nick();
+		Map<NumberId, Double> v = player();
 		v.put(NumberId.BACK_MINED, 82.0);
 		YourNumbers yours = numbers(v, "PERI").withLayouts(Map.of("PERI_1", layout(0.61, 0.5), "PERI_2", layout(0.66, 0.25),
 				"PERI_C", layout(0.70, 0.25), "JADE_1", layout(0.70, 1)));
@@ -265,7 +265,7 @@ class ShaftModelTest {
 
 	@Test
 	void aShortRouteEndsTheShaftEarly() {
-		Map<NumberId, Double> v = nick();
+		Map<NumberId, Double> v = player();
 		v.put(NumberId.BACK_MINED, 82.0);
 		YourNumbers yours = numbers(v, "PERI").withLayouts(Map.of("CITR_1", layout(0.65, 0.5, 784), "CITR_2", layout(0.65, 0.5, 556),
 				"PERI_2", layout(0.66, 1, 1394), "JADE_1", layout(0.64, 1, 1100)));
@@ -291,7 +291,7 @@ class ShaftModelTest {
 
 	@Test
 	void everyGemOnALayoutMovesNoCell() {
-		Map<NumberId, Double> v = nick();
+		Map<NumberId, Double> v = player();
 		v.put(NumberId.BACK_MINED, 82.0);
 		Map<String, YourNumbers.LayoutNum> layouts = new HashMap<>();
 		layouts.put("JASP_1", layout(0.66, 0.5));
@@ -349,7 +349,7 @@ class ShaftModelTest {
 	void aGemWithoutAPriceIsLeftOut() {
 		Map<String, Double> prices = new HashMap<>(PRICES);
 		prices.remove("RUBY");
-		ShaftModel.Guide guide = ShaftModel.run(numbers(nick(), "PERI"), prices, CAMPFIRE, DATA);
+		ShaftModel.Guide guide = ShaftModel.run(numbers(player(), "PERI"), prices, CAMPFIRE, DATA);
 		assertNull(guide.row("RUBY").perFine());
 		assertNull(guide.row("RUBY").mineFrom());
 		assertEquals(57_552_604.3, guide.perHour(guide.leaving()), 1);
@@ -357,7 +357,7 @@ class ShaftModelTest {
 
 	@Test
 	void theBandIsAShareOfTheCoins() {
-		Map<NumberId, Double> v = nick();
+		Map<NumberId, Double> v = player();
 		v.put(NumberId.CLOSE_CALL, 0.05);
 		ShaftModel.Guide guide = ShaftModel.run(numbers(v, "PERI"), PRICES, CAMPFIRE, DATA);
 		ShaftModel.Shaft one = guide.row("PERI").lapis().get(1);
@@ -368,7 +368,7 @@ class ShaftModelTest {
 			for (int k = 4; k >= 0; k--) if (row.lapis().get(k).gain() >= 0.05 * row.lapis().get(k).coins()) first = k;
 			assertEquals(first, row.mineFrom(), row.gem().code());
 		}
-		ShaftModel.Guide coins = ShaftModel.run(numbers(nick(), "PERI"), PRICES, CAMPFIRE, DATA);
+		ShaftModel.Guide coins = ShaftModel.run(numbers(player(), "PERI"), PRICES, CAMPFIRE, DATA);
 		assertEquals(coins.leaving(), guide.leaving(), 1e-12);
 		assertEquals(1_000_000, coins.band(one), 1e-9);
 		assertEquals("1.0M", GuideText.yellowUpTo(coins));
@@ -378,7 +378,7 @@ class ShaftModelTest {
 	void theShareCountsEachLayoutLikeTheHud() {
 		Num slow = new Num(0.62, Source.SET, null, 0, null);
 		Num fast = new Num(0.68, Source.SET, null, 0, null);
-		Map<NumberId, Double> v = nick();
+		Map<NumberId, Double> v = player();
 		v.put(NumberId.CLOSE_CALL, 0.05);
 		YourNumbers yours = numbers(v, "PERI").withLayouts(Map.of("PERI_1", new YourNumbers.LayoutNum(slow, 0.5, 0, 0), "PERI_2",
 				new YourNumbers.LayoutNum(fast, 0.5, 0, 0)));

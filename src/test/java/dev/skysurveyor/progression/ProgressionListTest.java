@@ -691,8 +691,8 @@ class ProgressionListTest {
 	}
 
 	@Test
-	void nicksGearFolds() {
-		Result r = build(OwnedTest.nicks(NOW), MILLION);
+	void playerGearFolds() {
+		Result r = build(OwnedTest.playerGear(NOW), MILLION);
 		assertTrue(r.leftOut().isEmpty(), r.leftOut().toString());
 		Row lustrous = row(r, "drill_lustrous");
 		assertEquals(Map.of("mining_speed", 75.0, "mining_fortune", 50.0, "fortune_per_cold", -2.0), lustrous.valued().step());
@@ -720,7 +720,7 @@ class ProgressionListTest {
 
 	@Test
 	void abilityLevelFollowsYourGear() {
-		Owned mine = Owned.of(ALL, OwnedTest.nicks(NOW));
+		Owned mine = Owned.of(ALL, OwnedTest.playerGear(NOW));
 		assertEquals(3, ProgressionList.boostLevel(ALL, mine.all(Owned.Place.SHAFT, NOW)));
 		Owned none = Owned.of(ALL, bareDrill());
 		assertEquals(2, ProgressionList.boostLevel(ALL, none.all(Owned.Place.SHAFT, NOW)));
@@ -843,7 +843,7 @@ class ProgressionListTest {
 
 	@Test
 	void notSeenRowsSayWhatTheyAre() {
-		Result r = build(OwnedTest.nicks(NOW), MILLION);
+		Result r = build(OwnedTest.playerGear(NOW), MILLION);
 		for (Plain p : r.notSeen()) {
 			assertFalse(p.name().equals(p.upgrade().group()), p.id());
 			assertNotNull(p.iconName(), p.id());
@@ -858,7 +858,7 @@ class ProgressionListTest {
 
 	@Test
 	void typedLevelMovesTheRow() {
-		Gear gear = OwnedTest.nicks(NOW);
+		Gear gear = OwnedTest.playerGear(NOW);
 		gear.mark("cut_loose", 1, NOW);
 		Result r = build(gear, MILLION);
 		assertNull(plain(r.notSeen(), "cut_loose"));
@@ -879,7 +879,7 @@ class ProgressionListTest {
 		assertEquals("Deployable", wisp.where());
 		Result helmet = build(nothing(), MILLION);
 		assertEquals("with a Perfect Topaz", helmet.row("divan_helmet").where());
-		assertEquals("", plain(build(OwnedTest.nicks(NOW), MILLION).owned(), "divan_helmet").where());
+		assertEquals("", plain(build(OwnedTest.playerGear(NOW), MILLION).owned(), "divan_helmet").where());
 	}
 
 	private static Plain plain(List<Plain> list, String id) {

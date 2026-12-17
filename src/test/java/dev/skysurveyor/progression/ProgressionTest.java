@@ -300,7 +300,7 @@ class ProgressionTest {
 
 	@Test
 	void glacialRowBeforeAndAfterTracking() {
-		YourNumbers nick = r19().withNum(NumberId.SETUP, new Num(72, Source.TRACKED, 72.0, 5, "shafts"));
+		YourNumbers player = r19().withNum(NumberId.SETUP, new Num(72, Source.TRACKED, 72.0, 5, "shafts"));
 		TunnelNumbers logs = new TunnelNumbers(41.80530592734225, 5.124259292512121, 102.8246073298429, 0.27010582607882283, MiningMeter.BOOST, 55, 159, 27845);
 		StatMap.Context before = ProgressionRows.tracked(GAME.start(), TunnelNumbers.NONE, null);
 		StatMap.Context after = ProgressionRows.tracked(GAME.start(), logs, null);
@@ -312,15 +312,15 @@ class ProgressionTest {
 		assertEquals(1 - 0.27010582607882283, after.handShare());
 		assertNull(after.speedTunnel());
 		assertNull(after.boostRate());
-		Valued.Player was = new Valued.Player(nick, before, R19_PRICES, GAME, DATA);
-		Valued.Player now = new Valued.Player(nick, after, R19_PRICES, GAME, DATA);
+		Valued.Player was = new Valued.Player(player, before, R19_PRICES, GAME, DATA);
+		Valued.Player now = new Valued.Player(player, after, R19_PRICES, GAME, DATA);
 		Map<String, Double> row = Valued.step(UPGRADES, UPGRADES.get("glacial_drill"), 0, i -> new Have(-1, 3, true, null));
 		assertEquals(49155171.64518727, was.leaving(), 0.01);
 		assertEquals(was.leaving(), now.leaving());
 		assertEquals(Map.of("shaft:mining_fortune", -50.0, "shaft:fortune_per_cold", 2.0, "shaft:mining_speed", -75.0), row);
 		assertEquals(368989.27736759186, was.gain(row), 0.5);
 		assertEquals(256741.49093736708, now.gain(row), 0.5);
-		assertEquals(47.368512671356356, StatMap.meanCold(nick), 1e-9);
+		assertEquals(47.368512671356356, StatMap.meanCold(player), 1e-9);
 		assertEquals(-22097.53504382074, was.gain(LUSTROUS), 0.5);
 		assertEquals(90998.99661221355, now.gain(LUSTROUS), 0.5);
 		assertTrue(Math.abs(now.gain(LUSTROUS) / now.leaving()) < 0.004);
@@ -335,7 +335,7 @@ class ProgressionTest {
 	}
 
 	@Test
-	void whatPointsAreWorthForNick() {
+	void whatPointsAreWorthForPlayer() {
 		Valued.Player p = new Valued.Player(r19(), r19Context(), R19_PRICES, GAME, DATA);
 		assertEquals(225971.21338674243, p.gain(Map.of("mining_speed", 100.0)), 0.5);
 		assertEquals(1869666.3148778114, p.gain(Map.of("mining_fortune", 100.0)), 0.5);

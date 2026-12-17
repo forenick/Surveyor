@@ -26,7 +26,7 @@ class GearReplayTest {
 	private static final String LOG = "2026-12-01_11-42-28.jsonl.gz";
 
 	@Test
-	void replayNicksLog() throws IOException {
+	void replayPlayerLog() throws IOException {
 		String logs = System.getProperty("skysurveyor.gameLogs");
 		assumeTrue(logs != null && Files.isRegularFile(Path.of(logs, LOG)), "No game logs");
 		Upgrades upgrades = Upgrades.defaults();

@@ -20,11 +20,11 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ItemPanelTest {
-	private static final Path NICK = OldSaves.ROOT.resolve("0.28.0-alpha.4/journal.jsonl");
+	private static final Path JOURNAL = OldSaves.ROOT.resolve("0.28.0-alpha.4/journal.jsonl");
 	private static final ItemIds IDS = ItemIds.bundled(Map.of("Glossy Gemstone", "GLOSSY_GEMSTONE"));
 
-	private static List<JournalEntry> nick() {
-		return new JournalFile(NICK, Runnable::run).load().join();
+	private static List<JournalEntry> journal() {
+		return new JournalFile(JOURNAL, Runnable::run).load().join();
 	}
 
 	private static MoneyStats money(List<JournalEntry> entries, MoneySettings settings) {
@@ -53,7 +53,7 @@ class ItemPanelTest {
 
 	@Test
 	void sameSumsAsTheJournal() {
-		List<JournalEntry> entries = nick();
+		List<JournalEntry> entries = journal();
 		MoneyStats money = money(entries, MoneySettings.DEFAULTS);
 		List<ItemPanel.Row> rows = rows(money, MoneySettings.DEFAULTS, List.of());
 		for (ItemPanel.Row row : rows) {
@@ -72,7 +72,7 @@ class ItemPanelTest {
 
 	@Test
 	void offKeepsItsPlace() {
-		List<JournalEntry> entries = nick();
+		List<JournalEntry> entries = journal();
 		MoneyStats money = money(entries, MoneySettings.DEFAULTS);
 		List<ItemPanel.Row> before = rows(money, MoneySettings.DEFAULTS, List.of());
 		ItemPanel.Item top = row(before, Part.MINED).items().getFirst();

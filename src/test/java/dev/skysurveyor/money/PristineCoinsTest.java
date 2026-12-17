@@ -31,7 +31,7 @@ class PristineCoinsTest {
 	}
 
 	@Test
-	void nicksJournalSplitsPerType() throws Exception {
+	void playerJournalSplitsPerType() throws Exception {
 		Path dir = OldSaves.newest("journal.jsonl");
 		List<JournalEntry> entries = new JournalFile(dir.resolve("journal.jsonl"), Runnable::run).load().join();
 		List<JournalEntry> mined = entries.stream().filter(Learner::mined).toList();

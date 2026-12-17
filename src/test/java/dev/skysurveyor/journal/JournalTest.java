@@ -342,7 +342,7 @@ class JournalTest {
 		assumeTrue(Files.exists(recording), "Recording not available: " + recording);
 		replay(recording);
 		JournalEntry aqua = entries.get(0);
-		assertNull(aqua.gems(), "Nick can't mine Aquamarine yet, so there are no Aquamarine gems");
+		assertNull(aqua.gems(), "can't mine Aquamarine yet, so there are no Aquamarine gems");
 		assertEquals(5759 + 4791, aqua.corpsePowder());
 
 		String text = String.join("\n", SummaryText.lines(aqua, null, null, MoneySettings.DEFAULTS));

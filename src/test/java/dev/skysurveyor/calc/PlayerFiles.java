@@ -24,10 +24,10 @@ import dev.skysurveyor.money.PriceBook;
 import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.settings.MoneySettings;
 
-record NickFiles(List<JournalEntry> entries, List<MiningEntry> mining, PriceBook prices, List<SessionSummary> sessions, ItemIds ids) {
+record PlayerFiles(List<JournalEntry> entries, List<MiningEntry> mining, PriceBook prices, List<SessionSummary> sessions, ItemIds ids) {
 	static final Path FOLDER = Path.of(System.getProperty("user.home"), ".local/share/PrismLauncher/instances/26.2/minecraft/skysurveyor");
 
-	static NickFiles load() throws IOException {
+	static PlayerFiles load() throws IOException {
 		if (!Files.exists(FOLDER.resolve("journal.jsonl"))) return null;
 		List<JournalEntry> entries = new JournalFile(FOLDER.resolve("journal.jsonl"), Runnable::run).load().join();
 		List<MiningEntry> mining = new JsonLinesFile<>(FOLDER.resolve("mining.jsonl"), MiningEntry.class, e -> e.items() != null, Runnable::run).load().join();
@@ -40,7 +40,7 @@ record NickFiles(List<JournalEntry> entries, List<MiningEntry> mining, PriceBook
 			if (cached.has("names")) cached.getAsJsonObject("names").entrySet().forEach(e -> names.put(e.getKey(), e.getValue().getAsString()));
 			if (cached.has("npc")) book = book.withNpc(PriceBook.parseBins(cached.getAsJsonObject("npc")));
 		}
-		return new NickFiles(entries, mining, book, JournalStats.sessions(entries, mining, List.of()), ItemIds.bundled(names));
+		return new PlayerFiles(entries, mining, book, JournalStats.sessions(entries, mining, List.of()), ItemIds.bundled(names));
 	}
 
 	ShaftValue value(JournalEntry entry, MoneySettings settings) {

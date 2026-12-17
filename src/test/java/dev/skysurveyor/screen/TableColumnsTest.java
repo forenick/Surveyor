@@ -51,7 +51,7 @@ class TableColumnsTest {
 	}
 
 	@Test
-	void dropsInNicksOrder() {
+	void dropsInOrder() {
 		List<String> dropped = new ArrayList<>();
 		List<String> expected = List.of("eff", "number", "powder", "time", "inside", "spawn");
 		for (int step = 1; step <= expected.size(); step++) {
@@ -313,7 +313,7 @@ class TableColumnsTest {
 	}
 
 	@Test
-	void tooNarrowDropsInNicksOrderOnBothSides() {
+	void tooNarrowDropsInOrderOnBothSides() {
 		List<Column> sided = even("number", "shaft", "time", "spawn", "inside", "corpses", "powder", "mined", "right", "eff", "coins");
 		List<String> shown = real(TableColumns.fitAll(sided, DEFAULTS, needed(sided) - 2 * (10 + GAP), GAP).columns());
 		assertEquals(List.of("shaft", "time", "spawn", "inside", "corpses", "powder", "mined", "coins"), shown);

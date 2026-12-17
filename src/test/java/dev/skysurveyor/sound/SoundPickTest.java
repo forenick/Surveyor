@@ -93,9 +93,9 @@ class SoundPickTest {
 	@Test
 	void reportsMaskOwnFiles() {
 		Scrub scrub = new Scrub(NameMask.defaults());
-		String out = scrub.json("{\"sounds\":{\"ready\":\"file:nicks ding.ogg\",\"pity\":\"bell\",\"pityVolume\":40}}");
+		String out = scrub.json("{\"sounds\":{\"ready\":\"file:own ding.ogg\",\"pity\":\"bell\",\"pityVolume\":40}}");
 		assertTrue(out.contains("\"file:(custom)\""), out);
-		assertFalse(out.contains("nicks"), out);
+		assertFalse(out.contains("own ding"), out);
 		assertTrue(out.contains("\"bell\""), out);
 	}
 

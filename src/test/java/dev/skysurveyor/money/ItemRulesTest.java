@@ -29,13 +29,13 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ItemRulesTest {
-	private static final Path NICK = OldSaves.ROOT.resolve("0.28.0-alpha.4/journal.jsonl");
+	private static final Path JOURNAL = OldSaves.ROOT.resolve("0.28.0-alpha.4/journal.jsonl");
 	private static final ItemIds IDS = ItemIds.bundled(Map.of("Glossy Gemstone", "GLOSSY_GEMSTONE"));
 	private static final TextPatterns PATTERNS = TextPatterns.defaults();
 	private static final double TAX = 1 - 1.125 / 100;
 
-	private static List<JournalEntry> nick() {
-		return new JournalFile(NICK, Runnable::run).load().join();
+	private static List<JournalEntry> journal() {
+		return new JournalFile(JOURNAL, Runnable::run).load().join();
 	}
 
 	private static ShaftValue value(JournalEntry entry, MoneySettings settings) {
@@ -86,7 +86,7 @@ class ItemRulesTest {
 
 	@Test
 	void noRulesKeepEveryNumber() {
-		List<JournalEntry> entries = nick();
+		List<JournalEntry> entries = journal();
 		for (MoneySettings base : List.of(MoneySettings.DEFAULTS, MoneySettings.DEFAULTS.withSellPrice(SellPrice.SELL_OFFER),
 				MoneySettings.DEFAULTS.withSellPrice(SellPrice.BEST), MoneySettings.DEFAULTS.withIronman(true))) {
 			ItemRules same = ItemRules.NONE;
@@ -102,7 +102,7 @@ class ItemRulesTest {
 
 	@Test
 	void pyr3() {
-		JournalEntry entry = nick().stream().filter(e -> e.gems() != null && e.otherDrops() != null
+		JournalEntry entry = journal().stream().filter(e -> e.gems() != null && e.otherDrops() != null
 				&& e.otherDrops().containsKey("Enchanted Glacite") && e.prices() != null && e.prices().containsKey("ENCHANTED_GLACITE")).findFirst().orElseThrow();
 		MoneySettings settings = MoneySettings.DEFAULTS.withItemRules(rules(ItemRules.part(Part.MINED), new Rule(Sell.SELL_OFFER, null),
 				"ENCHANTED_GLACITE", new Rule(Sell.NPC, null)));
@@ -133,7 +133,7 @@ class ItemRulesTest {
 		MoneySettings ironman = MoneySettings.DEFAULTS.withIronman(true);
 		int priced = 0;
 		for (ItemRules off : List.of(rules("GLOSSY_GEMSTONE", new Rule(null, false)), rules(ItemRules.part(Part.GLOSSY), new Rule(null, false)))) {
-			for (JournalEntry entry : nick()) {
+			for (JournalEntry entry : journal()) {
 				if (entry.otherDrops() == null || !entry.otherDrops().containsKey(ShaftValue.GLOSSY)) continue;
 				ShaftValue all = value(entry, ironman);
 				ShaftValue without = value(entry, ironman.withItemRules(off));
@@ -154,7 +154,7 @@ class ItemRulesTest {
 
 	@Test
 	void ownPickWinsWhereverItDrops() {
-		JournalEntry real = nick().stream().filter(e -> e.prices() != null && e.prices().containsKey("ENCHANTED_UMBER")
+		JournalEntry real = journal().stream().filter(e -> e.prices() != null && e.prices().containsKey("ENCHANTED_UMBER")
 				&& e.loots().stream().anyMatch(l -> l.items().stream().anyMatch(i -> i.item().equals("Enchanted Umber")))).findFirst().orElseThrow();
 		ItemPrice umber = real.prices().get("ENCHANTED_UMBER");
 		JournalEntry entry = EntryBuilder.from(real).shaftId("UMBE_1").gems(null).metal(new MetalYield("Umber", 0, 100, 0)).build();
@@ -169,7 +169,7 @@ class ItemRulesTest {
 
 	@Test
 	void notCountedCorpseLootLeavesCorpseValues() {
-		JournalEntry entry = nick().stream().filter(e -> e.prices() != null && e.prices().containsKey("ENCHANTED_UMBER") && e.loots().stream()
+		JournalEntry entry = journal().stream().filter(e -> e.prices() != null && e.prices().containsKey("ENCHANTED_UMBER") && e.loots().stream()
 				.anyMatch(l -> l.items().stream().anyMatch(i -> i.item().equals("Enchanted Umber")))).findFirst().orElseThrow();
 		ShaftValue all = value(entry, MoneySettings.DEFAULTS);
 		ShaftValue without = value(entry, MoneySettings.DEFAULTS.withItemRules(rules(ItemRules.metal("Umber"), new Rule(null, false))));
@@ -196,7 +196,7 @@ class ItemRulesTest {
 	void snapshotIgnoresRules() {
 		MoneySettings off = MoneySettings.DEFAULTS.withItemRules(rules(ItemRules.part(Part.MINED), new Rule(Sell.NPC, false),
 				ItemRules.part(Part.CORPSES), new Rule(null, false), ItemRules.part(Part.OTHER), new Rule(null, false)));
-		List<JournalEntry> entries = nick();
+		List<JournalEntry> entries = journal();
 		for (JournalEntry entry : entries.subList(entries.size() - 20, entries.size())) {
 			Map<String, ItemPrice> prices = entry.prices();
 			assertEquals(ShaftValue.snapshot(entry, prices::get, MoneySettings.DEFAULTS, IDS, PATTERNS),
@@ -206,7 +206,7 @@ class ItemRulesTest {
 
 	@Test
 	void calculatorFollowsTheRules() {
-		JournalEntry entry = nick().stream().filter(e -> e.prices() != null && e.prices().containsKey("GLOSSY_GEMSTONE") && e.prices().containsKey("FLAWLESS_JADE_GEM"))
+		JournalEntry entry = journal().stream().filter(e -> e.prices() != null && e.prices().containsKey("GLOSSY_GEMSTONE") && e.prices().containsKey("FLAWLESS_JADE_GEM"))
 				.findFirst().orElseThrow();
 		Map<String, ItemPrice> saved = entry.prices();
 		MoneySettings settings = MoneySettings.DEFAULTS.withItemRules(rules(ItemRules.part(Part.MINED), new Rule(Sell.SELL_OFFER, null),

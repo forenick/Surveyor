@@ -30,7 +30,7 @@ class MathSheetTest {
 	private static final Map<String, Double> KEYS = Map.of("Tungsten", 3_213_703.0, "Umber", 3_705_229.0);
 
 	static YourNumbers seeded() {
-		YourNumbers base = ShaftModelTest.numbers(ShaftModelTest.nick(), "PERI");
+		YourNumbers base = ShaftModelTest.numbers(ShaftModelTest.player(), "PERI");
 		Map<String, LayoutNum> layouts = new LinkedHashMap<>();
 		layouts.put("PERI_1", new LayoutNum(eff(0.64, Source.TRACKED), route(1479, Source.CALCULATED), 31, 31, 76));
 		layouts.put("PERI_2", new LayoutNum(eff(0.61, Source.SET), route(1300, Source.TRACKED), 24, 24, 76));

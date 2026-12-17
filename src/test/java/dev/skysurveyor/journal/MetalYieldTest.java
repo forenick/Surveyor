@@ -30,7 +30,7 @@ class MetalYieldTest {
 	private final ShaftTracker tracker = new ShaftTracker(TextPatterns.defaults(), event -> journal.onEvent(event, now));
 
 	@Test
-	void nicksTungstenShaft() {
+	void playerTungstenShaft() {
 		enter("TUNG_1");
 		lapisLoot("§r    §9Enchanted Tungsten", "§r    §9Yellow Goblin Egg");
 		sacks("§a  +92 §fTungsten§8 (Mining Sack)§a", "§a  +1 §9Enchanted Tungsten§8 (Mining Sack)§a",

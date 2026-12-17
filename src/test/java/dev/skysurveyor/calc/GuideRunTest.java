@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GuideRunTest {
-	private static final YourNumbers NICK = ShaftModelTest.numbers(ShaftModelTest.nick(), "PERI");
+	private static final YourNumbers PLAYER = ShaftModelTest.numbers(ShaftModelTest.player(), "PERI");
 	private static final Map<String, ItemPrice> PRICES = Map.of("FINE_JADE_GEM", new ItemPrice(26_000.0, 28_000.0, null, 2_400.0),
 			"FLAWLESS_JADE_GEM", new ItemPrice(2_100_000.0, 2_400_000.0, null));
 
@@ -35,7 +35,7 @@ class GuideRunTest {
 	}
 
 	private static YourNumbers with(NumberId id, double value) {
-		return NICK.withNum(id, new Num(value, Source.TRACKED, value, 1, "shafts"));
+		return PLAYER.withNum(id, new Num(value, Source.TRACKED, value, 1, "shafts"));
 	}
 
 	private static String failure(YourNumbers numbers) {
@@ -44,8 +44,8 @@ class GuideRunTest {
 
 	@Test
 	void goodNumbersPass() {
-		assertDoesNotThrow(() -> GuideRun.check(model(NICK), NICK));
-		YourNumbers route = NICK.withLayouts(Map.of("PERI_1", new YourNumbers.LayoutNum(new Num(0.55, Source.SET, null, 0, null), 0.5, 0, 0)));
+		assertDoesNotThrow(() -> GuideRun.check(model(PLAYER), PLAYER));
+		YourNumbers route = PLAYER.withLayouts(Map.of("PERI_1", new YourNumbers.LayoutNum(new Num(0.55, Source.SET, null, 0, null), 0.5, 0, 0)));
 		assertDoesNotThrow(() -> GuideRun.check(model(route), route));
 	}
 
@@ -80,7 +80,7 @@ class GuideRunTest {
 		LiveGuide live = new LiveGuide(Runnable::run);
 		try {
 			LiveGuide.Snapshot snapshot = new LiveGuide.Snapshot(null, 0, List.of(), List.of(), List.of(), null, null);
-			LiveGuide.Built good = new LiveGuide.Built(NICK, model(NICK), PastShafts.Check.NONE, Set.of(), GuideProgress.DONE, null, null, null,
+			LiveGuide.Built good = new LiveGuide.Built(PLAYER, model(PLAYER), PastShafts.Check.NONE, Set.of(), GuideProgress.DONE, null, null, null,
 					TunnelNumbers.NONE);
 			live.land(snapshot, good);
 			assertEquals(Verdict.State.CLOSE, verdict(live).state());

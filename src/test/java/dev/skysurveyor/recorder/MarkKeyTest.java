@@ -21,7 +21,7 @@ class MarkKeyTest {
 	@Test
 	void boundKeyStaysInControls() {
 		assertFalse(MarkKey.bound(List.of("version:4790", "key_key.shaftjournal.journal:key.keyboard.grave.accent",
-				"key_key.skysurveyor.mark:key.keyboard.unknown")), "nicks own, unbound");
+				"key_key.skysurveyor.mark:key.keyboard.unknown")), "own key, unbound");
 		assertTrue(MarkKey.bound(List.of("key_key.skysurveyor.mark:key.keyboard.f8")));
 		assertTrue(MarkKey.bound(List.of("key_key.skysurveyor.mark:key.mouse.4")));
 		assertFalse(MarkKey.bound(List.of("key_key.shaftjournal.journal:key.keyboard.f8")), "another key");

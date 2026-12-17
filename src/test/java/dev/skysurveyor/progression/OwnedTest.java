@@ -128,7 +128,7 @@ class OwnedTest {
 		assertEquals(tier, a.have().tier(), id);
 	}
 
-	static Gear nicks(long now) {
+	static Gear playerGear(long now) {
 		Gear gear = new Gear();
 		List<JsonObject> screens = new ArrayList<>();
 		for (JsonObject e : fixtures()) {

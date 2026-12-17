@@ -73,10 +73,10 @@ class MissedFlasksTest {
 		entries.add(cole(116 * MINUTE, 39.9));
 		entries.add(skip(130 * MINUTE));
 		assertEquals(Set.of(), MissedFlasks.find(entries, DATA).shafts());
-		List<JournalEntry> nick = new ArrayList<>();
-		for (double size : new double[]{54.5, 52.6, 52.2, 52.0, 55.1, 53.4, 54.9, 52.9}) nick.add(flask(nick.size() * 15 * MINUTE, size));
-		for (double size : new double[]{46.2, 45.8, 43.2}) nick.add(cole(6 * DAY + nick.size() * 15 * MINUTE, size));
-		assertEquals(Set.of(), MissedFlasks.find(nick, DATA).shafts());
+		List<JournalEntry> player = new ArrayList<>();
+		for (double size : new double[]{54.5, 52.6, 52.2, 52.0, 55.1, 53.4, 54.9, 52.9}) player.add(flask(player.size() * 15 * MINUTE, size));
+		for (double size : new double[]{46.2, 45.8, 43.2}) player.add(cole(6 * DAY + player.size() * 15 * MINUTE, size));
+		assertEquals(Set.of(), MissedFlasks.find(player, DATA).shafts());
 	}
 
 	@Test
