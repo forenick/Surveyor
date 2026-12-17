@@ -159,10 +159,6 @@ public enum NumberId {
 		return place == Place.PAGE || place == Place.PAGE_WHEN_SET && typed;
 	}
 
-	public boolean typeable() {
-		return this != CAMPFIRE;
-	}
-
 	public static NumberId byKey(String key) {
 		for (NumberId id : values()) {
 			if (id.key.equals(key)) return id;

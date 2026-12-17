@@ -605,7 +605,6 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		PageBar bar = new PageBar(font, room);
 		boolean guideTab = !viewing && tab == Tab.GUIDE;
 		if (!viewing && tab == Tab.OVERVIEW) archiveButtons(bar);
-		if (guideTab) guide.buttons(bar);
 		if (!entries.isEmpty() && (viewing || tab == Tab.OVERVIEW)) bar.right(editButton());
 		bar.right(guideTab ? guide.help() : PageBar.help(() -> dropdown.isOpen(PageBar.HELP), b -> {
 			Dropdown.Anchor anchor = Dropdown.Anchor.of(b);

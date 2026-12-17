@@ -826,12 +826,22 @@ public class ScreenShots implements FabricClientGameTest {
 		clickButton(context, "Your numbers");
 		context.waitTicks(10);
 		context.takeScreenshot("guide-numbers-scale" + scale);
-		if (scale == 2) numberShots(context, scale);
+		typeNumber(context, scale);
+		if (scale == 2) {
+			numberShots(context, scale);
+		} else {
+			hover(context, label("Shafts of your spawn gem"), "spawn gem");
+			shot(context, "guide-numbers-scrolled-scale" + scale);
+		}
 		clickButton(context, "Shafts");
 		context.waitTicks(5);
 		click(context, label("Your last…"), "past row");
 		context.waitTicks(10);
 		context.takeScreenshot("guide-past-scale" + scale);
+		hover(context, label("Off by"), "Off by");
+		shot(context, "guide-past-off-scale" + scale);
+		hover(context, label("You made"), "You made");
+		shot(context, "guide-past-made-scale" + scale);
 		clickButton(context, "Shafts");
 		context.waitTicks(5);
 		if (scale == 2) {
@@ -839,18 +849,30 @@ public class ScreenShots implements FabricClientGameTest {
 			leftOutShots(context);
 			mixedShots(context);
 		}
-		toTop(context);
+		if (has(context, button("Reset all"))) throw new AssertionError("Reset all outside Your numbers");
+		CalculatorSettings before = context.computeOnClient(mc -> Surveyor.SETTINGS.get().calculator());
+		clickButton(context, "Your numbers");
+		context.waitTicks(5);
 		clickButton(context, "Reset all");
 		context.waitTicks(5);
 		context.takeScreenshot("guide-reset-scale" + scale);
+		clickButton(context, "Really?");
+		context.waitTicks(20);
+		if (typed(context, "setup") || has(context, button("Reset all"))) throw new AssertionError("Reset all left a typed number");
+		shot(context, "guide-reset-done-scale" + scale);
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withCalculator(before)));
+		clickButton(context, "Shafts");
+		context.waitTicks(20);
 	}
 
 	private static void numberShots(ClientGameTestContext context, int scale) {
-		hover(context, sibling(label("Average spawn"), 3), "spawn mark");
+		hover(context, numberUndo("Average spawn"), "spawn undo");
 		context.waitTicks(5);
 		context.takeScreenshot("guide-undo-mark-scale" + scale);
+		hover(context, button("Reset all"), "Reset all");
+		shot(context, "guide-reset-tip-scale" + scale);
 		averageSpawnShots(context, scale);
-		click(context, sibling(label("Setup"), 1), "setup box");
+		click(context, numberBox("Setup"), "setup box");
 		context.getInput().pressKey(GLFW.GLFW_KEY_END);
 		backspace(context, 12);
 		context.getInput().typeChars("1.5 mil");
@@ -859,7 +881,7 @@ public class ScreenShots implements FabricClientGameTest {
 		hoverLabel(context, "Setup");
 		context.waitTicks(5);
 		context.takeScreenshot("guide-unread-scale" + scale);
-		click(context, sibling(label("Setup"), 1), "setup box");
+		click(context, numberBox("Setup"), "setup box");
 		context.getInput().pressKey(GLFW.GLFW_KEY_END);
 		backspace(context, 12);
 		context.getInput().pressKey(GLFW.GLFW_KEY_ENTER);
@@ -899,6 +921,29 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(5);
 		context.takeScreenshot("guide-open-ticks-scale" + scale);
 		parkCursor(context);
+	}
+
+	private static Finder numberBox(String name) {
+		return child(sibling(label(name), 1), -1);
+	}
+
+	private static Finder numberUndo(String name) {
+		return child(sibling(label(name), 1), 0);
+	}
+
+	private static void typeNumber(ClientGameTestContext context, int scale) {
+		click(context, numberBox("Boost time"), "boost box");
+		context.getInput().pressKey(GLFW.GLFW_KEY_END);
+		backspace(context, 12);
+		context.getInput().typeChars("30");
+		shot(context, "guide-number-typing-scale" + scale);
+		context.getInput().pressKey(GLFW.GLFW_KEY_ENTER);
+		context.waitTicks(20);
+		if (!typed(context, "boost")) throw new AssertionError("The typed number is gone");
+		shot(context, "guide-number-typed-scale" + scale);
+		click(context, numberUndo("Boost time"), "boost undo");
+		context.waitTicks(20);
+		if (typed(context, "boost")) throw new AssertionError("Undo kept the number");
 	}
 
 	private static Finder layoutBox(String layout, int column) {
@@ -987,6 +1032,10 @@ public class ScreenShots implements FabricClientGameTest {
 			shot(context, "guide-checks-preview-scale" + scale);
 			hoverCell(context, "Peridot", 2);
 			shot(context, "guide-checks-preview-tip-scale" + scale);
+			clickButton(context, "Your numbers");
+			shot(context, "guide-checks-preview-numbers-scale" + scale);
+			clickButton(context, "Shafts");
+			context.waitTicks(5);
 			parkCursor(context);
 			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
 			context.waitTicks(5);
@@ -997,9 +1046,12 @@ public class ScreenShots implements FabricClientGameTest {
 			context.waitTicks(40);
 			shot(context, "guide-checks-left-out-scale" + scale);
 			if (scale == 2) {
+				clickButton(context, "Your numbers");
+				context.waitTicks(5);
 				hover(context, button("Reset all"), "Reset all");
 				shot(context, "guide-checks-reset-tip-scale2");
-				parkCursor(context);
+				clickButton(context, "Shafts");
+				context.waitTicks(5);
 			}
 			click(context, label("1 session left out"), "left out row");
 			shot(context, "guide-checks-list-scale" + scale);

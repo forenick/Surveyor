@@ -51,7 +51,6 @@ final class GuideSide {
 	private static final int COL_GAP = 12;
 	private static final int LINE = 0x24FFFFFF;
 	private static final int TIP_WIDTH = 220;
-	private static final String UNDO = "§8Right-click to undo";
 
 	record Tile(String name, String value, List<String> tip) {
 	}
@@ -248,7 +247,7 @@ final class GuideSide {
 		if (layouts.isEmpty()) return;
 		Font font = Minecraft.getInstance().font;
 		body.child(heading("Layouts"));
-		int box = GuideBoxes.width() + 3 + GuideBoxes.ICON;
+		int box = GuideBoxes.slot();
 		int first = Math.max(box, font.width("Efficiency"));
 		int second = Math.max(box, font.width("Route blocks"));
 		FlowLayout titles = line(ROW);
@@ -307,12 +306,12 @@ final class GuideSide {
 		String soFar = num.tracked() == null ? null : "§8Your " + num.basis() + " " + num.unit() + " here: " + Layouts.format(num.tracked());
 		switch (num.source()) {
 			case SET -> {
-				lines.add(GuidePanel.sourced(Source.SET, value));
+				lines.add(GuideNumbers.sourced(Source.SET, value));
 				if (soFar != null) lines.add(soFar);
-				lines.add(UNDO);
+				lines.add(GuideBoxes.UNDO);
 			}
 			case TRACKED -> {
-				lines.add(GuidePanel.sourced(Source.TRACKED, value + " §8" + GuidePanel.basis(num, false)));
+				lines.add(GuideNumbers.sourced(Source.TRACKED, value + " §8" + GuideNumbers.basis(num, false)));
 				if (mine.preset() != null && num.basis() < Layouts.LAST_SHAFTS) {
 					lines.add("§8Your shafts here: " + Layouts.format(num.tracked()) + ", the route's for you: " + Layouts.format(yours.scaled(mine)));
 					lines.add("§8Each shaft counts 1 of " + Layouts.LAST_SHAFTS + ", the route's fills the rest");
@@ -322,7 +321,7 @@ final class GuideSide {
 				}
 			}
 			default -> {
-				lines.add(GuidePanel.sourced(Source.CALCULATED, value));
+				lines.add(GuideNumbers.sourced(Source.CALCULATED, value));
 				boolean typed = yours.num(NumberId.EFFICIENCY).source() == Source.SET;
 				if (mine.preset() != null) {
 					lines.add(routeLine(mine));
@@ -337,7 +336,7 @@ final class GuideSide {
 				if (soFar != null) lines.add(soFar);
 			}
 		}
-		GuidePanel.leftOut(lines, num, NumberId.EFFICIENCY);
+		GuideNumbers.leftOut(lines, num, NumberId.EFFICIENCY);
 		if (Layouts.crystalGroup(layout)) {
 			lines.add("§8Counted as " + Format.percent(mine.weight()) + " of " + names.name(layout.gem()) + " shafts");
 			return lines;
@@ -363,22 +362,22 @@ final class GuideSide {
 		String soFar = num.tracked() == null ? null : "§8Your " + num.basis() + " " + num.unit() + " left early here: " + Layouts.formatRoute(num.tracked());
 		switch (num.source()) {
 			case SET -> {
-				lines.add(GuidePanel.sourced(Source.SET, value));
+				lines.add(GuideNumbers.sourced(Source.SET, value));
 				if (soFar != null) lines.add(soFar);
-				lines.add(UNDO);
+				lines.add(GuideBoxes.UNDO);
 			}
 			case TRACKED -> {
-				lines.add(GuidePanel.sourced(Source.TRACKED, value + " §8" + GuidePanel.basis(num, false)));
+				lines.add(GuideNumbers.sourced(Source.TRACKED, value + " §8" + GuideNumbers.basis(num, false)));
 				lines.add("§8The newest " + Layouts.LAST_SHAFTS + " you left early here, whatever the range,");
 				lines.add("§8or more if you broke more before the cold");
 			}
 			case START -> {
-				lines.add(GuidePanel.sourced(Source.START, value));
+				lines.add(GuideNumbers.sourced(Source.START, value));
 				lines.add("§8No limit, you mine until you freeze");
 				ownRoute(lines, soFar);
 			}
 			default -> {
-				lines.add(GuidePanel.sourced(Source.CALCULATED, value));
+				lines.add(GuideNumbers.sourced(Source.CALCULATED, value));
 				lines.add("§8From the routes players use, simulated,");
 				lines.add("§8or more if you broke more here");
 				ownRoute(lines, soFar);

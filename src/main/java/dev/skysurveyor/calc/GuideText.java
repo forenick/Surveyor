@@ -34,6 +34,18 @@ public final class GuideText {
 		return NumberId.CLOSE_CALL.format(guide.yellowUpTo()) + (NumberId.isShare(guide.yellowUpTo()) ? " of its coins" : "");
 	}
 
+	public static String numberFrom(NumberId id, YourNumbers yours) {
+		YourNumbers.Num num = yours.num(id);
+		String text = num.source().mark().label();
+		if (num.source() == YourNumbers.Source.TRACKED && num.basis() > 0) text += ", " + basis(num, num.older() || yours.fiesta().pooled(id));
+		return num.leftOut() ? text + ", §c" + num.rejected().shortText(id) : text;
+	}
+
+	private static String basis(YourNumbers.Num num, boolean older) {
+		if (older || num.mixed() == null) return num.basis() + (older ? " older " : " ") + num.unit();
+		return num.basis() + " of " + num.mixed().full() + " " + num.basisText();
+	}
+
 	public static String leftOut(YourNumbers numbers) {
 		Set<String> found = new LinkedHashSet<>();
 		new TreeMap<>(numbers.numbers()).forEach((id, num) -> {

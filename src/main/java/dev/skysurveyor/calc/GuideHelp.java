@@ -2,17 +2,13 @@ package dev.skysurveyor.calc;
 
 import java.util.List;
 
-import dev.skysurveyor.calc.YourNumbers.Source;
 import dev.skysurveyor.mining.Efficiency;
 
 public final class GuideHelp {
 	private GuideHelp() {
 	}
 
-	public record Line(Source icon, String text) {
-	}
-
-	public record Block(String title, List<Line> lines) {
+	public record Block(String title, List<String> lines) {
 	}
 
 	public static List<Block> blocks(int minedShafts) {
@@ -28,15 +24,13 @@ public final class GuideHelp {
 						"What you make per hour when you mine only the green ones and leave the rest.",
 						"A cell is measured against your Best loop, the green and yellow ones mined.",
 						"Red doesn't mean a shaft pays badly, only that spawning pays you more."),
-				new Block("Your numbers", List.of(
-						new Line(null, "The list is worked out from your numbers."),
-						new Line(Source.TRACKED, "from your own shafts"),
-						new Line(Source.SET, "typed by you, used until you undo it"),
-						new Line(Source.START, "a general number, used until yours is tracked"),
-						new Line(Source.CALCULATED, "follows from your other numbers"),
-						new Line(null, minedShafts > 0
-								? "Spawn numbers use the range at the top, mining numbers your newest " + minedShafts + " mined shafts."
-								: "Spawn and mining numbers use the range at the top."))),
+				block("Your numbers",
+						"The list is worked out from your numbers. From says where each one comes from.",
+						"§fWhite§7: tracked from your own shafts.",
+						"§eYellow§7: typed by you, used until you undo it.",
+						"Grey: a starting value until yours is tracked, or calculated from your other numbers.",
+						minedShafts > 0 ? "Spawn numbers use the range at the top, mining numbers your newest " + minedShafts + " mined shafts."
+								: "Spawn and mining numbers use the range at the top."),
 				block("How long it takes",
 						"Spawn numbers are yours after " + Learner.MIN_SPAWNS + " spawns.",
 						"Mining numbers after the first shaft you mine for " + minutes + " minutes.",
@@ -45,8 +39,8 @@ public final class GuideHelp {
 						"A line on top of the list says what is still missing.",
 						"Every shaft after that makes them steadier."),
 				block("When a number looks wrong",
-						"Hover it in Your numbers for what it is and how many shafts it comes from.",
-						"Click it and type your own. Click its " + Mark.SET.colourName() + " mark to undo.",
+						"Hover it in Your numbers for what it is and where it comes from.",
+						"Click it and type your own. The arrow next to it or a right-click undoes that.",
 						"Past shafts compares what your mined shafts made with what the list said.",
 						minedShafts > 0 ? "New gear shows after about " + (minedShafts / 2 + 1) + " mined shafts."
 								: "New gear shows once your newer mined shafts outnumber the older ones in the range."),
@@ -56,6 +50,6 @@ public final class GuideHelp {
 	}
 
 	private static Block block(String title, String... lines) {
-		return new Block(title, List.of(lines).stream().map(line -> new Line(null, line)).toList());
+		return new Block(title, List.of(lines));
 	}
 }

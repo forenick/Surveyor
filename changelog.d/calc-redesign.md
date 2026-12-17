@@ -7,4 +7,6 @@
 - Mine from sits next to the shaft's name, and only the cells to mine are coloured in.
 - Click a cell for how it adds up, the shaft's odds and ticks, its layouts and the math, in a panel on the right. On a small screen it opens over the table.
 - Efficiency and Route blocks per layout are typed in that panel.
+- Your numbers has each value next to its name and says in words where it comes from. Reset all sits there now.
+- Past shafts is a table.
 - The ? on the Calculator opens in place of the table.

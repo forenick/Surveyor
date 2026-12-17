@@ -42,8 +42,9 @@ final class GuideTable {
 	static final int ROW_MIN = 13;
 	static final int ROW_MAX = 22;
 	private static final int GROUP = 13;
-	private static final int TITLES = 15;
+	static final int TITLES = 15;
 	private static final int PAD = 5;
+	static final int STRIPE = 0x08FFFFFF;
 	private static final int PAD_END = 8;
 	private static final int MINE = 0x991C5A28;
 	private static final int CALL = 0x4D5E5214;
@@ -162,8 +163,6 @@ final class GuideTable {
 	}
 
 	FlowLayout heading() {
-		FlowLayout heading = UIContainers.verticalFlow(Sizing.fill(100), Sizing.fixed(HEADING));
-		heading.padding(Insets.right(KeptScroll.GUTTER));
 		FlowLayout groups = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(GROUP));
 		int before = 0;
 		int lapis = 0;
@@ -184,7 +183,6 @@ final class GuideTable {
 			groups.child(UIContainers.horizontalFlow(Sizing.fixed(Kind.GAP.wide), Sizing.fixed(1)));
 			groups.child(group(GROUP_KEYS, keys, List.of("§f" + GROUP_KEYS, "§7What looting one first makes after its key")));
 		}
-		heading.child(groups);
 		FlowLayout titles = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(TITLES));
 		for (Col col : cols) {
 			FlowLayout box = box(col, TITLES);
@@ -192,9 +190,23 @@ final class GuideTable {
 			if (!col.tip().isEmpty()) tip(box, col.tip());
 			titles.child(box);
 		}
-		heading.child(titles);
+		return heading(groups, titles);
+	}
+
+	static FlowLayout heading(FlowLayout... lines) {
+		FlowLayout heading = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
+		heading.padding(Insets.right(KeptScroll.GUTTER));
+		for (FlowLayout line : lines) heading.child(line);
 		heading.child(rule());
 		return heading;
+	}
+
+	static FlowLayout cell(int width, int height, boolean left, int pad) {
+		FlowLayout cell = UIContainers.horizontalFlow(Sizing.fixed(width), Sizing.fixed(height));
+		cell.verticalAlignment(VerticalAlignment.CENTER);
+		cell.horizontalAlignment(left ? HorizontalAlignment.LEFT : HorizontalAlignment.RIGHT);
+		cell.padding(left ? Insets.left(pad) : Insets.right(pad));
+		return cell;
 	}
 
 	private static FlowLayout group(String text, int width, List<String> tip) {
@@ -208,16 +220,12 @@ final class GuideTable {
 		return group;
 	}
 
-	private static UIComponent rule() {
+	static UIComponent rule() {
 		return UIComponents.box(Sizing.fill(100), Sizing.fixed(1)).color(Color.ofArgb(RULE)).fill(true);
 	}
 
 	private FlowLayout box(Col col, int height) {
-		FlowLayout box = UIContainers.horizontalFlow(Sizing.fixed(col.width()), Sizing.fixed(height));
-		box.verticalAlignment(VerticalAlignment.CENTER);
-		box.horizontalAlignment(col.kind().left() ? HorizontalAlignment.LEFT : HorizontalAlignment.RIGHT);
-		box.padding(col.kind().left() ? Insets.left(PAD) : Insets.right(end));
-		return box;
+		return cell(col.width(), height, col.kind().left(), col.kind().left() ? PAD : end);
 	}
 
 	private static final class Row extends HoverFlow {

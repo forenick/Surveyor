@@ -34,9 +34,11 @@ import static dev.skysurveyor.screen.ScreenParts.label;
 final class GuideBoxes {
 	static final int HEIGHT = 12;
 	static final int ICON = 8;
+	static final String UNDO = "§8Right-click to undo";
 	private static final int PAD = 4;
+	private static final int GAP = 3;
 	private static final int MIN = 42;
-	private static final String[] SAMPLES = {"88.8%", "88,888"};
+	private static final String[] SAMPLES = {"88.8%", "88,888", "888.8k", "8m 88s"};
 	private static final int FILL = 0x66000000;
 	private static final int EDGE = 0xFF4A4A4A;
 	private static final int EDGE_HOVER = 0xFFA0A0A0;
@@ -102,21 +104,30 @@ final class GuideBoxes {
 		return lines;
 	}
 
-	static int width() {
+	private static int width() {
 		int widest = 0;
-		for (String sample : SAMPLES) widest = Math.max(widest, font().width(sample));
-		return Math.max(MIN, widest + 2 * PAD + 2);
+		for (String sample : SAMPLES) widest = Math.max(widest, width(sample));
+		return Math.max(MIN, widest);
+	}
+
+	private static int width(String text) {
+		return font().width(text) + 2 * PAD + 2;
+	}
+
+	static int slot() {
+		return width() + GAP + ICON;
 	}
 
 	FlowLayout boxed(Spot spot, String text, Num num, int column, List<String> tip) {
 		FlowLayout slot = UIContainers.horizontalFlow(Sizing.fixed(column), Sizing.fixed(HEIGHT));
 		slot.horizontalAlignment(HorizontalAlignment.RIGHT);
 		slot.verticalAlignment(VerticalAlignment.CENTER);
-		slot.gap(3);
+		slot.gap(GAP);
 		boolean set = num.source() == Source.SET;
 		TextureComponent reset = set || unread(spot) ? UIComponents.texture(RESET, 0, 0, ICON, ICON, ICON, ICON) : null;
 		if (reset != null) slot.child(reset.blend(true));
-		slot.child(open(spot) ? field(spot, text, num, width()) : new Box(spot, text, num));
+		int wide = Math.max(width(), width(text));
+		slot.child(open(spot) ? field(spot, text, num, wide) : new Box(spot, text, num, wide));
 		undo(slot, spot, num);
 		ScreenParts.tip(slot, tip(spot, tip));
 		if (reset != null) {
@@ -139,8 +150,8 @@ final class GuideBoxes {
 	}
 
 	private final class Box extends FlowLayout {
-		Box(Spot spot, String text, Num num) {
-			super(Sizing.fixed(GuideBoxes.width()), Sizing.fixed(HEIGHT), Algorithm.HORIZONTAL);
+		Box(Spot spot, String text, Num num, int width) {
+			super(Sizing.fixed(width), Sizing.fixed(HEIGHT), Algorithm.HORIZONTAL);
 			surface(Surface.flat(FILL));
 			padding(Insets.horizontal(PAD));
 			horizontalAlignment(HorizontalAlignment.RIGHT);
