@@ -36,45 +36,34 @@ import dev.skysurveyor.util.RemoteText;
 import dev.skysurveyor.util.Resources;
 import dev.skysurveyor.util.SafeWrite;
 
-// chat, tab list, nametag + menu badges, docs/badges-design.md. only ever reads a public file, sends nothing about u
 public final class LiveBadges {
 	private static final Logger LOGGER = LoggerFactory.getLogger("Surveyor");
-	// repo root badges.json, the jar has the same file built in
 	static final URI SOURCE = URI.create("https://raw.githubusercontent.com/forenick/Surveyor/main/badges.json");
 	private static final String BUILT_IN = "/skysurveyor/badges.json";
 	private static final String CACHE = "badges.json";
-	// display choice, the list is tiny
 	private static final int MAX_CHARS = 256 * 1024;
-	// display choice, tab list + a tooltip + nametags fit
 	private static final int MEMO_SIZE = 512;
-	// own colour, else the rank colour tints the sprite
 	private static final Style BADGE = Style.EMPTY.withColor(ChatFormatting.WHITE).withBold(false).withItalic(false)
 			.withUnderlined(false).withStrikethrough(false).withObfuscated(false);
-	// grey like hypixels level box
 	private static final Style BRACKET = BADGE.withColor(ChatFormatting.DARK_GRAY);
-	// own font, a 1 unit space. sprites have no gap after them, so ] would touch
 	static final Style GAP = BADGE.withFont(new FontDescription.Resource(Identifier.fromNamespaceAndPath("skysurveyor", "gap")));
 
-	// defaults() = shared map, pattern overrides reach it too
 	private final NameFinder chat = NameFinder.chat(TextPatterns.defaults());
 	private final NameFinder tab = NameFinder.tab(TextPatterns.defaults());
 	private final NameFinder lore = NameFinder.lore(TextPatterns.defaults());
 	private final NameFinder friends = NameFinder.friends(TextPatterns.defaults());
 	private final NameFinder island = NameFinder.island(TextPatterns.defaults());
 	private final NameFinder members = NameFinder.member(TextPatterns.defaults());
-	// last tab row was the Island header or a member. client thread, tab asks row by row once a frame
 	private boolean inIsland;
 	private volatile BadgeList list = builtIn();
 	private final KnownNames known = new KnownNames();
 	private final Supplier<Placement> placement;
-	// same line in = same line out, tab + tooltips + nametags ask every frame. client thread
 	private final Map<Memo, Component> memo = new LinkedHashMap<>(64, 0.75f, true) {
 		@Override
 		protected boolean removeEldestEntry(Map.Entry<Memo, Component> eldest) {
 			return size() > MEMO_SIZE;
 		}
 	};
-	// memo value for "line unchanged"
 	private static final Component NO_BADGE = Component.empty();
 	private BadgeList memoList;
 	private Placement memoPlacement;
@@ -92,7 +81,6 @@ public final class LiveBadges {
 		return list;
 	}
 
-	// own thread, a slow github never holds up prices or config saves
 	public void start(Path folder, String version) {
 		Thread thread = new Thread(() -> Guard.run("badges load", () -> load(folder, version)), "Surveyor badges");
 		thread.setDaemon(true);
@@ -115,11 +103,9 @@ public final class LiveBadges {
 		try {
 			fetched = RemoteText.get(SOURCE, version, MAX_CHARS);
 			BadgeList fromMain = BadgeList.parse(fetched);
-			// older than the jar's (an alpha b4 its release), keep the jar's
 			if (fromMain.updated().compareTo(list.updated()) < 0) return;
 			list = fromMain;
 		} catch (IOException | RuntimeException e) {
-			// not on main until a release, quiet
 			LOGGER.info("Badge list not fetched ({}), using {}", e.toString(), cached != null ? "the cache" : "the built-in one");
 			return;
 		} catch (InterruptedException e) {
@@ -145,24 +131,20 @@ public final class LiveBadges {
 		}
 	}
 
-	// same component back when theres no badge. client thread
-	// no memo, a chat line is split once and would only push tab + lore out
 	public Component decorate(Component message) {
 		return message == null ? null : find(message, chat);
 	}
 
-	// every frame while tab is held, ~80 lines. only the drawn name, detection reads its own copy
+	// drawn name only, not detection
 	public Component decorateTab(Component name) {
 		if (list.isEmpty() || name == null) return name;
 		boolean after = inIsland;
 		List<String> texts = pieces(name).texts();
 		boolean member = after && members.matches(texts);
-		// a loaded member has a level, the bare ones after it still count (rec 12-06 visiting)
 		inIsland = island.matches(texts) || member || after && tab.matches(texts);
 		return decorate(name, member ? members : tab);
 	}
 
-	// menu tooltip lines, same list back when theres no badge, else a copy
 	public List<Component> decorateLore(List<Component> lines) {
 		if (list.isEmpty()) return lines;
 		List<Component> copy = null;
@@ -195,7 +177,7 @@ public final class LiveBadges {
 			memo.put(key, out == key.in() ? NO_BADGE : out);
 			return out;
 		}
-		// the callers own object back, they check w/ ==
+		// callers compare with ==
 		return out == NO_BADGE ? key.in() : out;
 	}
 
@@ -225,7 +207,6 @@ public final class LiveBadges {
 	private record Badged(NameFinder.Spot spot, BadgeList.Holder holder) {
 	}
 
-	// above the head, matched by the entitys real uuid. learns its current name for chat + tab
 	public Component decorateNametag(Component tag, UUID uuid, String name) {
 		BadgeList.Holder holder = list.byUuid(uuid);
 		if (holder == null) return tag;
@@ -250,7 +231,6 @@ public final class LiveBadges {
 		return rebuild(pieces, List.of(new Badged(spot, holder)));
 	}
 
-	// whole = a non text part kept as is (null for text)
 	private record Pieces(List<String> texts, List<Style> styles, List<Component> whole) {
 		void add(String text, Style style, Component part) {
 			texts.add(text);
@@ -259,7 +239,6 @@ public final class LiveBadges {
 		}
 	}
 
-	// object replacement char, any symbol works for the emblem slot
 	private static final String PART = "\uFFFC";
 
 	private static Pieces pieces(Component component) {
@@ -268,7 +247,6 @@ public final class LiveBadges {
 		return out;
 	}
 
-	// like Component.visit, but keeps parts that aren't text (another mods icon or head)
 	private static void walk(Component component, Style parent, Pieces out) {
 		Style style = component.getStyle().applyTo(parent);
 		ComponentContents contents = component.getContents();
@@ -281,7 +259,6 @@ public final class LiveBadges {
 		for (Component sibling : component.getSiblings()) walk(sibling, style, out);
 	}
 
-	// flat copy, every piece keeps its full style (hover, click, colour). badges in text order
 	private static Component rebuild(Pieces pieces, List<Badged> badged) {
 		MutableComponent out = Component.empty();
 		int next = 0;
@@ -290,7 +267,6 @@ public final class LiveBadges {
 			Style style = pieces.styles().get(i);
 			Component whole = pieces.whole().get(i);
 			if (whole != null) {
-				// badge goes before or after the whole part
 				boolean added = false;
 				for (; next < badged.size() && badged.get(next).spot().piece() == i; next++) {
 					NameFinder.Spot spot = badged.get(next).spot();
@@ -304,7 +280,6 @@ public final class LiveBadges {
 				if (!added) out.append(whole);
 				continue;
 			}
-			// carry = codes b4 this spot, so each later bit starts w/ the codes it had
 			String carry = "";
 			int from = 0;
 			boolean placed = false;
@@ -324,7 +299,6 @@ public final class LiveBadges {
 		return out;
 	}
 
-	// another mods icon or a translation = leave the line alone
 	private static boolean plainText(Component component) {
 		if (!(component.getContents() instanceof PlainTextContents)) return false;
 		for (Component sibling : component.getSiblings()) {
@@ -333,7 +307,6 @@ public final class LiveBadges {
 		return true;
 	}
 
-	// " [icon icon]", one pair of brackets for every role
 	static MutableComponent badges(BadgeList.Holder holder) {
 		HoverEvent hover = card(holder.roles().getFirst(), holder.note());
 		MutableComponent out = Component.literal("[").setStyle(BRACKET.withHoverEvent(hover));
@@ -355,7 +328,7 @@ public final class LiveBadges {
 	}
 
 	public static MutableComponent badge(Role role, String note) {
-		// empty fallback, only ever on drawn copies so the brackets reach no parser
+		// only on drawn copies
 		return Component.object(new AtlasSprite(AtlasIds.ITEMS, Identifier.parse(role.sprite)), Component.empty())
 				.setStyle(BADGE.withHoverEvent(card(role, note)));
 	}

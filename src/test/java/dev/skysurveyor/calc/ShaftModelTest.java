@@ -13,17 +13,14 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-// vs guide_model.py (11-25, green loop + layouts 11-26), same model in python
 class ShaftModelTest {
 	private static final GameData DATA = GameData.defaults();
-	// guide_model.py PRICES
 	static final Map<String, Double> PRICES = Map.ofEntries(Map.entry("JASP", 3_180_000 / 80.0), Map.entry("ONYX", 38_400.0),
 			Map.entry("PERI", 38_400.0), Map.entry("CITR", 38_400.0), Map.entry("AQUA", 38_400.0), Map.entry("TOPA", 32_000.0),
 			Map.entry("AMBE", 2_220_000 / 80.0), Map.entry("SAPP", 2_150_000 / 80.0), Map.entry("AMET", 2_120_000 / 80.0),
 			Map.entry("JADE", 25_600.0), Map.entry("OPAL", 25_600.0), Map.entry("RUBY", 1_700_000 / 80.0));
 	private static final double CAMPFIRE = 2_810_000;
 
-	// guide_model.py NICK
 	static Map<NumberId, Double> nick() {
 		Map<NumberId, Double> v = new EnumMap<>(NumberId.class);
 		v.put(NumberId.FREEZE, 755.0);
@@ -46,20 +43,15 @@ class ShaftModelTest {
 		v.put(NumberId.LAPIS_LOOT, 174_400.0);
 		v.put(NumberId.SPAWN, 106.0);
 		v.put(NumberId.NOT_MINING, 27.0);
-		// same as a skip = model before the way back, guide_model.py w/o "back"
 		v.put(NumberId.BACK_MINED, 27.0);
 		v.put(NumberId.CLOSE_CALL, 1_000_000.0);
 		v.put(NumberId.KEY_CLOSE_CALL, 300_000.0);
-		// research/16: wiki table at his prices, 5.80 rolls
 		v.put(NumberId.KEY_LOOT, 2_989_000.0);
 		v.put(NumberId.EXTRA_ROLL, 0.302);
-		// log 2026-12-14_10-09-31 (glossy fortune X), research/11 s14 (refined mind V)
 		v.put(NumberId.REFINED_MIND, 5.0);
 		v.put(NumberId.GLOSSY_FORTUNE, 10.0);
-		// not in guide_model.py, layout presets only
 		v.put(NumberId.STEP_CLOSE, 0.875);
 		v.put(NumberId.STEP_MOVES, 0.985);
-		// lvl 100 golem, guide_model.py w/o "per_corpse"
 		v.put(NumberId.PRISTINE_PER_CORPSE, 1.0);
 		return v;
 	}
@@ -84,7 +76,6 @@ class ShaftModelTest {
 		}
 	}
 
-	// guide_model.py "nick, 82 s back" (11-26): mined = inside + 82 s, not 27
 	@Test
 	void theWayBackAfterAMinedShaftCounts() {
 		Map<NumberId, Double> v = nick();
@@ -93,7 +84,6 @@ class ShaftModelTest {
 		assertEquals(755 + 82 - 27, guide.away(), 1e-9);
 		assertEquals(54_825_089.3, guide.perHour(guide.leaving()), 1);
 		assertEquals(45_351_257.9, guide.perHour(guide.skipAll()), 1);
-		// green only = the headline + the share since alpha.14, yellow apart
 		assertEquals(54_168_486.7, guide.perHour(guide.greenOnly()), 1);
 		assertEquals(0.221597, guide.minedShare(), 1e-6);
 		assertEquals(0.157816, guide.closeShare(), 1e-6);
@@ -105,7 +95,6 @@ class ShaftModelTest {
 				new double[] {-3030700.9, -2835785.9, -2640870.9, -2445955.9, -2251040.9});
 	}
 
-	// guide_model.py "nick, golem 0.988" (12-15): his own frozen perfection, slice 2
 	@Test
 	void ownPristinePerCorpse() {
 		Map<NumberId, Double> v = nick();
@@ -132,7 +121,6 @@ class ShaftModelTest {
 		assertEquals(56_632_051.3, guide.perHour(guide.greenOnly()), 1);
 		assertEquals(0.239755, guide.minedShare(), 1e-6);
 		assertEquals(0.139658, guide.closeShare(), 1e-6);
-		// peridot = his spawn gem, 19%. others share the rest
 		assertEquals(0.19, guide.row("PERI").chance(), 1e-9);
 		assertEquals(0.81 / 16, guide.row("JASP").chance(), 1e-9);
 		assertEquals(241.75, guide.campfire(), 1e-4);
@@ -147,7 +135,6 @@ class ShaftModelTest {
 				new double[] {-3213861.1, -3018946.1, -2824031.1, -2629116.1, -2434201.1});
 		gains(guide, "RUBY", new double[] {-3048473.4, -2549615.9, -2050758.3, -1551900.8, -1053043.3},
 				new double[] {-3512222.3, -3335650.1, -3159077.9, -2982505.7, -2805933.5});
-		// key corpse: pristine whole shaft + loot - key at insta-buy (research/16)
 		ShaftModel.Guide keyed = ShaftModel.run(numbers(nick(), "PERI"), PRICES, CAMPFIRE,
 				Map.of("Tungsten", 3_213_703.1, "Umber", 3_705_229.4), DATA);
 		assertEquals(681_990.0, keyed.row("PERI").lapis().get(2).pristine(), 0.5);
@@ -155,51 +142,38 @@ class ShaftModelTest {
 		assertEquals(681_990.0 + 2_989_000 - 3_213_703.1, keyed.keyGain(keyed.row("PERI"), 2, "Tungsten"), 0.5);
 		assertEquals(681_990.0 + 2_989_000 - 3_705_229.4, keyed.keyGain(keyed.row("PERI"), 2, "Umber"), 0.5);
 		assertNull(guide.keyGain(guide.row("PERI"), 2, "Umber"), "no key price");
-		// each corpse adds the same flawed share, so same gain at every count
 		for (int k = 0; k <= 4; k++) assertEquals(keyed.keyGain(keyed.row("PERI"), 2, "Tungsten"), keyed.keyGain(keyed.row("PERI"), k, "Tungsten"), 1e-6);
-		// tungsten +457k green on the 300k key band (yellow on 1M), umber -34k red
 		assertEquals(300_000, keyed.keyBand());
 		assertEquals("§a", GuideText.colour(keyed.keyGain(keyed.row("PERI"), 2, "Tungsten"), keyed.keyBand()));
 		assertEquals("§c", GuideText.colour(keyed.keyGain(keyed.row("PERI"), 2, "Umber"), keyed.keyBand()));
 		assertEquals("§e", GuideText.colour(keyed.keyGain(keyed.row("PERI"), 2, "Tungsten"), keyed.yellowUpTo()));
-		// red < 0, yellow < band, green from band
 		assertEquals("§c", GuideText.colour(-1, 1_000_000));
 		assertEquals("§e", GuideText.colour(0, 1_000_000));
 		assertEquals("§e", GuideText.colour(999_999, 1_000_000));
 		assertEquals("§a", GuideText.colour(1_000_000, 1_000_000));
-		// plain words
 		assertEquals("2 Lapis", GuideText.lapis(2));
 		assertEquals("Always", GuideText.from(0));
 		assertEquals("3 Lapis", GuideText.from(3));
 		assertEquals("4 Lapis", GuideText.from(4));
 		assertEquals("§7Never", GuideText.campfire(guide.row("JASP"), guide::band));
 		ShaftModel.Guide freeFire = ShaftModel.run(numbers(nick(), "PERI"), PRICES, 0.0, DATA);
-		// campfire = 1st green count too (nick 11-26). free one: +483k at 0 is yellow, over 1M from 3 (+1.23M)
 		assertEquals("§a3 Lapis", GuideText.campfire(freeFire.row("JASP"), freeFire::band));
 		assertEquals("§aAlways", GuideText.campfire(freeFire.row("JASP"), s -> 400_000));
-		// mine from = 1st green cell (nick 11-26). peridot +591k at 1 lapis is yellow, +1.27M at 2
 		assertEquals("§a2 Lapis", GuideText.mineFrom(guide.row("PERI")));
 		assertEquals("§a1 Lapis", GuideText.mineFrom(guide.row("JASP")));
 		assertEquals("§cSkip", GuideText.mineFrom(guide.row("JADE")));
 		Map<NumberId, Double> lowBand = nick();
 		lowBand.put(NumberId.CLOSE_CALL, 250_000.0);
 		assertEquals("§aAlways", GuideText.mineFrom(ShaftModel.run(numbers(lowBand, "PERI"), PRICES, CAMPFIRE, DATA).row("JASP")));
-		// key corpse in a skipped shaft: loot - key, no pristine
 		assertEquals(2_989_000 - 3_213_703.1, keyed.keyGainSkipped("Tungsten"), 0.5);
 		assertNull(guide.keyGainSkipped("Tungsten"), "no key price");
-		// ruby w/ a free campfire stays under the band (+4k at 4)
 		assertEquals("§7Never", GuideText.campfire(freeFire.row("RUBY"), freeFire::band));
-		// none over 2M: never green
 		assertEquals("§7Never", GuideText.campfire(freeFire.row("JASP"), s -> 2_000_000));
-		// campfire at 2.81M never pays for him. free: jasper +490k at 0 lapis,
-		// over 1M from 3 (+1.24M), ruby only +4k at 4
 		assertNull(guide.row("JASP").campfireFrom(guide::band));
 		ShaftModel.Guide free = ShaftModel.run(numbers(nick(), "PERI"), PRICES, 0.0, DATA);
 		assertEquals(3, free.row("JASP").campfireFrom(free::band));
 		assertEquals(0, free.row("JASP").campfireFrom(s -> 0));
 		assertEquals(4, free.row("RUBY").campfireFrom(s -> 0));
-		// green from 1st count >= close call band
-		// 0 + 0 typed: no div by 0 (review 1.4)
 		Map<NumberId, Double> noLoop = nick();
 		noLoop.put(NumberId.SPAWN, 0.0);
 		noLoop.put(NumberId.NOT_MINING, 0.0);
@@ -239,7 +213,6 @@ class ShaftModelTest {
 		ShaftModel.Guide guide = ShaftModel.run(numbers(v, null), PRICES, CAMPFIRE, DATA);
 		assertEquals(23_380_642.0, guide.perHour(guide.leaving()), 1);
 		assertEquals(13_488_016.9, guide.perHour(guide.skipAll()), 1);
-		// big gap: most of his cells are yellow
 		assertEquals(18_982_291.3, guide.perHour(guide.greenOnly()), 1);
 		assertEquals(0.133272, guide.minedShare(), 1e-6);
 		assertEquals(0.539062, guide.closeShare(), 1e-6);
@@ -254,7 +227,6 @@ class ShaftModelTest {
 		return new YourNumbers.LayoutNum(new Num(efficiency, Source.TRACKED, efficiency, 3, "shafts"), weight, 0, 0);
 	}
 
-	// guide_model.py "nick w/ layouts": peridot on 3 layouts, jade on its 1, rest on the one efficiency
 	@Test
 	void aGemTakesItsLayoutsByHowOftenTheyCome() {
 		Map<NumberId, Double> v = nick();
@@ -262,7 +234,6 @@ class ShaftModelTest {
 		YourNumbers yours = numbers(v, "PERI").withLayouts(Map.of("PERI_1", layout(0.61, 0.5), "PERI_2", layout(0.66, 0.25),
 				"PERI_C", layout(0.70, 0.25), "JADE_1", layout(0.70, 1)));
 		ShaftModel.Guide guide = ShaftModel.run(yours, PRICES, CAMPFIRE, DATA);
-		// best loop picks per layout since alpha.20 (peridot crystal yes, peridot 1 no)
 		assertEquals(54_814_877.2, guide.perHour(guide.leaving()), 1);
 		assertEquals(53_931_663.8, guide.perHour(guide.greenOnly()), 1);
 		assertEquals(0.185920, guide.minedShare(), 1e-6);
@@ -273,20 +244,16 @@ class ShaftModelTest {
 		for (int i = 0; i < gems.length; i++) {
 			for (int k = 0; k <= 4; k++) assertEquals(expected[i][k], guide.row(gems[i]).lapis().get(k).gain(), 0.5, gems[i] + " " + k);
 		}
-		// the shaft u are in: its own layout, vs the same leaving
 		double[][] own = {{-1015614.0, -375592.6, 264428.9, 904450.3, 1544471.7}, {-162296.4, 530185.8, 1222668.0, 1915150.2, 2607632.4},
 				{520357.7, 1254808.6, 1989259.4, 2723710.2, 3458161.0}};
 		String[] variants = {"1", "2", "C"};
 		for (int i = 0; i < variants.length; i++) {
 			for (int k = 0; k <= 4; k++) assertEquals(own[i][k], guide.row("PERI", variants[i]).lapis().get(k).gain(), 0.5, variants[i] + " " + k);
 		}
-		// 1 layout = the gems row. 70% at 8 ticks, not at jaspers 11
 		assertEquals(guide.row("JADE").lapis().get(3).gain(), guide.row("JADE", "1").lapis().get(3).gain(), 1e-6);
 		assertEquals(0.19 * 0.25, guide.row("PERI", "C").chance(), 1e-9);
-		// no number for the layout = its gem
 		assertEquals(guide.row("JASP"), guide.row("JASP", "1"));
 		assertEquals(guide.row("PERI"), guide.row("PERI", null));
-		// the crystal is green from 1l (+1.23M), type 1 only from 4l (+879k at 3)
 		assertEquals(1, guide.row("PERI", "C").mineFrom());
 		assertEquals(4, guide.row("PERI", "1").mineFrom());
 	}
@@ -296,7 +263,6 @@ class ShaftModelTest {
 				weight, 0, 0);
 	}
 
-	// guide_model.py "routes": u leave when the route is done
 	@Test
 	void aShortRouteEndsTheShaftEarly() {
 		Map<NumberId, Double> v = nick();
@@ -314,20 +280,15 @@ class ShaftModelTest {
 		for (int i = 0; i < gems.length; i++) {
 			for (int k = 0; k <= 4; k++) assertEquals(expected[i][k], guide.row(gems[i]).lapis().get(k).gain(), 0.5, gems[i] + " " + k);
 		}
-		// citrine 1: 784 blocks are done after 9:11, he took 9:45 and 8:21 (research/17 s9)
 		assertEquals(550.978, guide.row("CITR", "1").lapis().getFirst().seconds(), 0.001);
 		assertEquals(411.683, guide.row("CITR", "2").lapis().getFirst().seconds(), 0.001);
 		assertEquals(176234.3, guide.row("CITR", "1").lapis().get(2).gain(), 0.5);
 		assertEquals(-72736.2, guide.row("CITR", "2").lapis().get(3).gain(), 0.5);
-		// a route he never finishes changes nothing
 		assertEquals(755, guide.row("PERI", "2").lapis().getFirst().seconds(), 1e-9);
-		// no campfire on a route thats done b4 the freeze: only its cost
 		assertEquals(-CAMPFIRE, guide.row("CITR").lapis().get(4).campfire(), 1e-6);
 		assertEquals(-1792850.3, guide.row("PERI").lapis().get(4).campfire(), 0.5);
 	}
 
-	// guide_model.py "every gem on a layout", numbers from b4 0.28.0-alpha.34 (lost ticks 2):
-	// ticks lost per block cancel out when every gem has a layout, so no cell moved
 	@Test
 	void everyGemOnALayoutMovesNoCell() {
 		Map<NumberId, Double> v = nick();
@@ -371,7 +332,6 @@ class ShaftModelTest {
 
 	@Test
 	void gemLayouts() {
-		// koenigs public routes (research/20 sheet)
 		assertEquals(1346, DATA.layout("CITR_1").route());
 		assertEquals(1250, DATA.layout("PERI_C").route());
 		assertEquals(1.079, DATA.layout("TOPA_1").card().moves());
@@ -392,11 +352,9 @@ class ShaftModelTest {
 		ShaftModel.Guide guide = ShaftModel.run(numbers(nick(), "PERI"), prices, CAMPFIRE, DATA);
 		assertNull(guide.row("RUBY").perFine());
 		assertNull(guide.row("RUBY").mineFrom());
-		// ruby never worth mining lol, leaving unchanged
 		assertEquals(57_552_604.3, guide.perHour(guide.leaving()), 1);
 	}
 
-	// 12-16: 5% of the shafts coins, an old typed coin value still counts as coins
 	@Test
 	void theBandIsAShareOfTheCoins() {
 		Map<NumberId, Double> v = nick();
@@ -410,14 +368,12 @@ class ShaftModelTest {
 			for (int k = 4; k >= 0; k--) if (row.lapis().get(k).gain() >= 0.05 * row.lapis().get(k).coins()) first = k;
 			assertEquals(first, row.mineFrom(), row.gem().code());
 		}
-		// same loop, the band only moves colours
 		ShaftModel.Guide coins = ShaftModel.run(numbers(nick(), "PERI"), PRICES, CAMPFIRE, DATA);
 		assertEquals(coins.leaving(), guide.leaving(), 1e-12);
 		assertEquals(1_000_000, coins.band(one), 1e-9);
 		assertEquals("1.0M", GuideText.yellowUpTo(coins));
 	}
 
-	// astra 12-16: the tab counted the gems average, the hud the layout u are in
 	@Test
 	void theShareCountsEachLayoutLikeTheHud() {
 		Num slow = new Num(0.62, Source.SET, null, 0, null);

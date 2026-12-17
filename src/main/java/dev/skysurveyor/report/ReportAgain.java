@@ -33,7 +33,6 @@ import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.settings.Settings;
 
-// the reader's side: a reports data parts worked out w/ our code, against what the player saw
 public final class ReportAgain {
 	private static final Gson GSON = ReportParts.GSON;
 	private static final Type PRICES = new TypeToken<Map<String, ItemPrice>>() {
@@ -44,7 +43,6 @@ public final class ReportAgain {
 	private ReportAgain() {
 	}
 
-	// diff empty = same as shown. unpriced = per shaft, items w/o a price. missing = parts it needed
 	public record Result(Settings settings, SessionSummary session, SessionView.Shown again, List<String> diff, List<String> unpriced,
 			List<String> missing) {
 	}
@@ -57,7 +55,6 @@ public final class ReportAgain {
 		if (!missing.isEmpty()) return new Result(null, null, null, List.of(), List.of(), missing);
 		Settings read = LiveSettings.fromJson(JsonParser.parseString(report.parts().get("config")).getAsJsonObject());
 		JsonObject shown = JsonParser.parseString(report.parts().get("view")).getAsJsonObject();
-		// no rareAvg = as dropped, or a report from before 0.32
 		Settings settings = shown.getAsJsonObject("session").has("rareAvg") ? read
 				: read.withMoney(read.money().withRareDrops(MoneySettings.RareDrops.AS_DROPPED));
 		List<JournalEntry> entries = lines(report.parts().get("session"), JournalEntry.class);
@@ -65,17 +62,13 @@ public final class ReportAgain {
 		List<BreakEntry> breaks = lines(report.parts().getOrDefault("breaks", ""), BreakEntry.class);
 		Saved saved = new Saved(JsonParser.parseString(report.parts().get("prices")).getAsJsonObject(), settings);
 		Valuation valuation = saved.valuation();
-		// no part = none used, or a report from before 0.30.0
 		List<ConsumableUse> consumables = lines(report.parts().getOrDefault("consumables", ""), ConsumableUse.class);
-		// no part = none sold, or a report from before 0.32
 		List<Sale> sales = lines(report.parts().getOrDefault("sales", ""), Sale.class);
 		Spend spend = Spend.of(consumables, settings.money(), valuation.today()).withSales(Sales.of(sales, settings.money()));
-		// their own break after, missing in reports b4 0.30.0-alpha.5 = default
 		List<SessionSummary> sessions = JournalStats.sessions(entries, mining, breaks, settings.journal().tracking().breakMillis());
 		long id = shown.getAsJsonObject("session").get("id").getAsLong();
 		SessionSummary session = sessions.stream().filter(s -> s.id() == id).findFirst().orElse(null);
 		if (session == null) return new Result(settings, null, null, List.of("no session in the data"), List.of(), missing);
-		// no part = none excluded, or a report from before 0.28.4-alpha.4
 		Excluded excluded = report.parts().containsKey("excluded") ? Excluded.fromJson(report.parts().get("excluded")) : Excluded.NONE;
 		SessionView.Shown again = SessionView.of(session, valuation, excluded, spend, ZoneId.systemDefault());
 		List<String> unpriced = new ArrayList<>();
@@ -87,12 +80,10 @@ public final class ReportAgain {
 		return new Result(settings, session, again, SessionView.diff(shown, again.view()), unpriced, missing);
 	}
 
-	// files = journal.jsonl etc from a zip, else empty: the text's own parts
 	public record Files(String journal, String mining, String breaks) {
 		public static final Files NONE = new Files(null, null, null);
 	}
 
-	// diff empty = same as shown. missing = why it couldnt run, numbers null then
 	public record Calc(List<String> diff, List<String> missing, JsonObject shown, JsonObject again, GuideRun.Setup setup, String from) {
 	}
 
@@ -112,7 +103,6 @@ public final class ReportAgain {
 		List<BreakEntry> breaks;
 		String from;
 		if (files.journal() != null) {
-			// the zip was written later, the files may have grown since
 			entries = first(lines(files.journal(), JournalEntry.class), shafts);
 			mining = first(lines(files.mining() == null ? "" : files.mining(), MiningEntry.class), miningCount);
 			breaks = first(lines(files.breaks() == null ? "" : files.breaks(), BreakEntry.class), breakCount);
@@ -124,7 +114,6 @@ public final class ReportAgain {
 			from = "the text";
 		}
 		List<String> missing = new ArrayList<>();
-		// mining + breaks of sessions w/o a shaft never reach the calculator, so shafts only
 		if (entries.size() < shafts) missing.add(from + " has " + entries.size() + " of " + shafts + " shafts, the zip has them all");
 		if (!missing.isEmpty()) return new Calc(List.of(), missing, shown, null, setup, from);
 		Settings settings = LiveSettings.fromJson(JsonParser.parseString(report.parts().get("config")).getAsJsonObject());
@@ -137,7 +126,6 @@ public final class ReportAgain {
 		return new Calc(diff, List.of(), shown, again, setup, from);
 	}
 
-	// the prices + names a part saved (ReportParts.prices / calc)
 	private record Saved(Map<String, ItemPrice> today, ItemIds ids, boolean empty, Settings settings) {
 		Saved(JsonObject part, Settings settings) {
 			this(GSON.fromJson(part.get("prices"), PRICES), ItemIds.bundled(GSON.fromJson(part.get("names"), NAMES)),
@@ -148,13 +136,11 @@ public final class ReportAgain {
 			return new Valuation(empty ? null : today::get, settings.money(), ids);
 		}
 
-		// null = no prices yet
 		PriceRules rules() {
 			return empty ? null : new PriceRules(today::get, settings.money(), ids, TextPatterns.defaults());
 		}
 	}
 
-	// sorted by time like the files. others = the sessions besides the picked one
 	private static <T> List<T> joined(ReportText.Parsed report, String others, String own, Class<T> type, Comparator<T> byTime) {
 		List<T> out = new ArrayList<>(lines(report.parts().getOrDefault(others, ""), type));
 		out.addAll(lines(report.parts().getOrDefault(own, ""), type));

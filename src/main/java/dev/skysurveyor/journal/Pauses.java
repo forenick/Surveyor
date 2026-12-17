@@ -8,19 +8,13 @@ import java.util.function.LongSupplier;
 import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.ShaftEvent.ShaftEntered;
 
-// paused time leaves session time + per hour rates, session stays open (nick, 2026-11-28)
-// spawn = on the base camp spawn a while, manual = /sv session pause
-// manual ends on mining or a shaft, profits kept counting while paused (0.28.4-design)
 public final class Pauses {
 	public static final String SPAWN = "spawn";
 	public static final String MANUAL = "manual";
-	// every warp + shaft exit lands here (recs 11-08 to 11-21)
 	public static final double SPAWN_X = 0.5;
 	public static final double SPAWN_Y = 128;
 	public static final double SPAWN_Z = 200.5;
-	// display choice
 	public static final double SPAWN_RADIUS = 3;
-	// display choice, the settings default. u stood 5 to 10 s after landing a few times (recs)
 	public static final long SPAWN_DELAY_MILLIS = 10_000;
 
 	private final MiningClock clock;
@@ -28,11 +22,8 @@ public final class Pauses {
 	private final Consumer<BreakEntry> listener;
 	private final LongSupplier delay;
 	private boolean manual;
-	// the session its in, -1 = none
 	private long sessionId = -1;
-	// -1 = not there
 	private long atSpawnSince = -1;
-	// -1 = not paused
 	private long pausedSince = -1;
 	private String kind;
 
@@ -53,7 +44,6 @@ public final class Pauses {
 		return dx * dx + dz * dz <= SPAWN_RADIUS * SPAWN_RADIUS && Math.abs(y - SPAWN_Y) <= SPAWN_RADIUS;
 	}
 
-	// atSpawn = setting on, in the mines, near the spot
 	public void tick(long now, boolean atSpawn) {
 		if (!atSpawn) atSpawnSince = -1;
 		else if (atSpawnSince < 0) atSpawnSince = now;
@@ -61,7 +51,6 @@ public final class Pauses {
 		update(now);
 	}
 
-	// true = paused now, null = no session to pause
 	public Boolean toggle(long now) {
 		follow(now);
 		if (sessionId < 0) return null;
@@ -70,7 +59,6 @@ public final class Pauses {
 		return manual;
 	}
 
-	// true = ended the manual pause. after the journal, so a new session is there
 	public boolean onBlockHit(long now) {
 		return clock.onBlockHit(now) && endManual(now);
 	}
@@ -80,7 +68,6 @@ public final class Pauses {
 		return (mined || event instanceof ShaftEntered) && endManual(now);
 	}
 
-	// display choice
 	public static String endedText(boolean shaft, boolean stillPaused) {
 		return "§e[Surveyor] " + (shaft ? "You entered a shaft" : "You started mining") + ", so your pause is off."
 				+ (stillPaused ? " Still paused while you stand on the Base Camp spawn." : "");
@@ -90,7 +77,6 @@ public final class Pauses {
 		follow(now);
 		if (!manual) return false;
 		manual = false;
-		// spawn may still hold it, like a toggle
 		update(now);
 		return true;
 	}
@@ -99,7 +85,6 @@ public final class Pauses {
 		return manual;
 	}
 
-	// as of the last tick or toggle
 	public boolean paused() {
 		return pausedSince >= 0;
 	}
@@ -109,7 +94,6 @@ public final class Pauses {
 		return paused();
 	}
 
-	// null = none
 	public BreakEntry current(long now) {
 		follow(now);
 		return open(now);
@@ -121,7 +105,6 @@ public final class Pauses {
 		return now > from ? new BreakEntry(BreakEntry.VERSION, sessionId, from, now, kind) : null;
 	}
 
-	// session ran out: nothing saved, like before. new one: saved in the old. manual never carries over
 	private void follow(long now) {
 		Journal.Session current = session.apply(now);
 		long id = current == null ? -1 : current.id();
@@ -133,7 +116,6 @@ public final class Pauses {
 		sessionId = id;
 	}
 
-	// open pause saved + manual off, f.e. quit
 	public void stop(long now) {
 		follow(now);
 		manual = false;
@@ -145,11 +127,9 @@ public final class Pauses {
 		boolean paused = sessionId >= 0 && (manual || spawn);
 		String want = spawn ? SPAWN : MANUAL;
 		if (paused && pausedSince < 0) {
-			// from landing, the wait only hides the flicker after a shaft
 			pausedSince = spawn ? atSpawnSince : now;
 			kind = want;
 		} else if (paused && !want.equals(kind)) {
-			// other kind took over, own entry from here
 			end(now);
 			pausedSince = now;
 			kind = want;

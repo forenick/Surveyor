@@ -21,7 +21,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ReportZipTest {
-	// shape of nicks prism latest.log, 12-04
 	private static final String LOG = """
 			[10:46:50] [main/INFO]: Loading 60 mods:
 				- skysurveyor 0.28.0-alpha.57
@@ -49,7 +48,6 @@ class ReportZipTest {
 				"\tat dev.skysurveyor.hud.LiveHud.onTick(LiveHud.java:300)", "\tat net.minecraft.client.Minecraft.tick(Minecraft.java:1)"), lines);
 	}
 
-	// two drills by uuid have to stay two, the uuids themselves stay home
 	@Test
 	void gearKeepsItemsApart(@TempDir Path game) throws IOException {
 		Path data = game.resolve("skysurveyor");
@@ -64,7 +62,6 @@ class ReportZipTest {
 		Map<String, String> files = read(ReportZip.write(data, game, "r", "text", null, new Scrub(NameMask.defaults()), List.of(), null, true));
 		assertEquals("{\"slots\":{\"drill.inventory.item-1\":{\"uuid\":\"item-1\"},\"drill.inventory.item-2\":{\"uuid\":\"item-2\"}}}", files.get("progression.json"));
 		assertTrue(files.keySet().containsAll(List.of("consumables.jsonl", "sales.jsonl", "xp.jsonl")));
-		// gear switch off: not the file, not its backup
 		Files.writeString(data.resolve("progression.json.1.bad"), "{}");
 		Set<String> off = read(ReportZip.write(data, game, "r", "text", null, new Scrub(NameMask.defaults()), List.of(), null, false)).keySet();
 		assertTrue(off.stream().noneMatch(f -> f.startsWith("progression.json")), off.toString());

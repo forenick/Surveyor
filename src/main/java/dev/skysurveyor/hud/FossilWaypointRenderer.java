@@ -18,13 +18,11 @@ import dev.skysurveyor.detection.ShaftTracker;
 import dev.skysurveyor.mining.BlockWatch;
 import dev.skysurveyor.settings.WaypointSettings;
 
-// through walls ok: fixed spots only (nicks exception)
+// through walls only for fixed spots
 public final class FossilWaypointRenderer {
-	// display choices
 	private static final int FILL_ALPHA = 0x30000000;
 	private static final float WIDTH = 2.5f;
 	private static final double LABEL_ABOVE = 1.5;
-	// display choice, box read twice a sec
 	private static final int CHECK_TICKS = 10;
 
 	private final Supplier<Shaft> shaft;
@@ -38,7 +36,6 @@ public final class FossilWaypointRenderer {
 		this.settings = settings;
 	}
 
-	// box read only to hide it, spot is from fossil_spots.txt
 	public void tick(Minecraft client) {
 		ClientLevel level = client.level;
 		if (level == null || !settings.get().isFossil() || ticks++ % CHECK_TICKS != 0) return;
@@ -47,7 +44,6 @@ public final class FossilWaypointRenderer {
 				.contains(BlockWatch.id(level.getBlockState(pos.set(x, y, z)).getBlock())));
 	}
 
-	// BEFORE_GIZMOS, inside vanillas frame collector
 	public void render() {
 		WaypointSettings shown = settings.get();
 		if (!shown.isFossil()) return;

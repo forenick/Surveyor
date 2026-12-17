@@ -29,7 +29,6 @@ class RecordingFilesTest {
 	@Test
 	void cutOffGzipKeepsFlushedLines(@TempDir Path tmp) throws Exception {
 		Path file = tmp.resolve("c.jsonl.gz");
-		// crash: sync flushed, never closed
 		try (OutputStream out = Files.newOutputStream(file)) {
 			GZIPOutputStream gz = new GZIPOutputStream(out, true);
 			gz.write("{\"t\":0}\n{\"t\":1}\n".getBytes(StandardCharsets.UTF_8));

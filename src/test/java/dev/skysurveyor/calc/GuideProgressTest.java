@@ -19,11 +19,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// made up, like LearnerTest
 class GuideProgressTest {
 	private static final GameData DATA = GameData.defaults();
 
-	// coins before the 1st shaft, spawn numbers need them too
 	private static final List<MiningEntry> COINS = List.of(new MiningEntry(1, 1, 2, Map.of(), false, Map.of()));
 
 	private static GuideProgress progress(List<JournalEntry> entries, Map<String, Double> typed) {
@@ -32,7 +30,6 @@ class GuideProgressTest {
 		return GuideProgress.of(in, Learner.learn(in, DATA), DATA);
 	}
 
-	// skipped shafts, every one w/ a spawn time
 	private static List<JournalEntry> skips(int count) {
 		List<JournalEntry> out = new ArrayList<>();
 		for (int i = 0; i < count; i++) {
@@ -42,7 +39,6 @@ class GuideProgressTest {
 		return out;
 	}
 
-	// LearnerTest's mined jasper, no spawn time
 	private static JournalEntry mined(long at) {
 		return EntryBuilder.entry().sessionId(1).enteredAt(at).shaftId("JASP_1").durationMillis(760_000)
 				.corpses(List.of(new Corpse("Lapis", true))).gems(new GemYield("Jasper", 935_000, 165_000, 0, 0, 0))
@@ -89,7 +85,6 @@ class GuideProgressTest {
 		assertEquals(13, progress.shafts());
 	}
 
-	// a mined shaft that isnt 5 min on its own gem doesnt count
 	@Test
 	void miningNeedsAMinedShaft() {
 		List<JournalEntry> entries = new ArrayList<>(skips(12));
@@ -109,7 +104,6 @@ class GuideProgressTest {
 		assertTrue(progress.hover().contains("§7Corpse odds: §eSet by you"));
 	}
 
-	// one of the two corpse numbers typed isnt enough
 	@Test
 	void halfTypedStillMissing() {
 		GuideProgress progress = progress(skips(12), Map.of(NumberId.EFFICIENCY.key(), 70.0));
@@ -119,17 +113,14 @@ class GuideProgressTest {
 
 	@Test
 	void coinsPerSpawnCountsToo() {
-		// time typed, no coins yet
 		assertEquals("Starting values until yours are in: 0 of 5 spawns, 0 of 1 mined shaft, 0 of 10 shafts",
 				plain(progress(List.of(), Map.of(NumberId.SPAWN.key(), 90.0)).line()));
-		// saves from before 0.24.0-alpha.11 have no tunnel coins
 		Learner.Input old = new Learner.Input(List.of(new SessionSummary(1, skips(12))), e -> null, e -> 100_000.0, Map.of(), 0,
 				TextPatterns.defaults());
 		GuideProgress progress = GuideProgress.of(old, Learner.learn(old, DATA), DATA);
 		assertEquals("Starting values until yours are in: 0 of 5 spawns, 0 of 1 mined shaft", plain(progress.line()));
 	}
 
-	// 4 + 3 spawns, no state has its 5
 	@Test
 	void spawnsCountPerFiestaState() {
 		List<JournalEntry> entries = new ArrayList<>();
@@ -137,7 +128,6 @@ class GuideProgressTest {
 		for (int i = 0; i < 7; i++) entries.add(EntryBuilder.from(skips.get(i)).fiesta(i >= 4, 0L).build());
 		assertEquals("4 of 5 spawns", spawnsOf(entries));
 		entries.add(EntryBuilder.from(skips.get(7)).fiesta(false, 0L).build());
-		// cole is scaled from the 5 w/o one
 		assertEquals("in", spawnsOf(entries));
 	}
 
@@ -155,7 +145,6 @@ class GuideProgressTest {
 		assertFalse(GuideProgress.DONE.shows());
 	}
 
-	// nicks text rules: no dot separators, no em dashes
 	@Test
 	void plainText() {
 		List<GuideProgress> all = List.of(progress(List.of(), Map.of()), progress(skips(3), Map.of()), progress(skips(12), Map.of()),

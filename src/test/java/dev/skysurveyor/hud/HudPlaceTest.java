@@ -19,7 +19,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// 480x270 (1080p auto gui scale), margin 4. sizes made up
 class HudPlaceTest {
 	private static final int W = 480;
 	private static final int H = 270;
@@ -245,14 +244,12 @@ class HudPlaceTest {
 		HudLayout read = HudLayout.fromJson(layout.toJson());
 		assertNull(read.boxes.get(0).stickTo);
 		assertNull(read.boxes.get(1).stickTo);
-		// loop cut at the 1st box, other link fine
 		assertEquals(Side.ABOVE, read.boxes.get(2).stickSide);
 		assertEquals(layout.boxes.get(0).id, read.boxes.get(3).stickTo);
 		assertEquals(Side.RIGHT, read.boxes.get(3).stickSide);
 		assertEquals(read.toJson(), HudLayout.fromJson(read.toJson()).toJson());
 	}
 
-	// "alerts" was a free id b4 0.30 (hand typed)
 	@Test
 	void aBoxNamedLikeANewSpotKeepsWhatSticksToIt() {
 		HudLayout layout = HudLayout.fromJson("{\"boxes\":[{\"id\":\"alerts\"},{\"id\":\"top\",\"stickTo\":\"alerts\",\"stickSide\":\"ABOVE\"}]}");

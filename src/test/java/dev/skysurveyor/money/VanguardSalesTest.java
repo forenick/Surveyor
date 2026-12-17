@@ -30,16 +30,12 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// vanguard sales (design 0.32 s5). trade lines + menu from game logs 2026-11-21_16-46-12 and 2026-12-10_17-53-45
-// none of nicks vanguard shafts had a trade, so the shaft is made up
 class VanguardSalesTest {
 	private static final TextPatterns PATTERNS = TextPatterns.defaults();
 	private static final long START = 1_794_754_944_000L;
 	private static final long MIN = 60_000;
-	// off by default since nick 12-14
 	private static final MoneySettings ON = MoneySettings.DEFAULTS.withVanguardSales(true);
 
-	// rec 11-21 t=3827621, menu at t=3827326
 	private static final String MENU_TITLE = "§rYou                  Player299";
 	private static final List<VanguardSales.Item> MENU = List.of(
 			new VanguardSales.Item(0, "§610M coins", List.of("§7Lump-sum amount", "", "§6Total Coins Offered:", "§710M", "§8(10,000,000)")),
@@ -51,9 +47,7 @@ class VanguardSalesTest {
 	private static final String DONE = "§6Trade completed with §b[MVP§6+§b] Player299§6!";
 	private static final String IN_67 = "§r §a§l+ §667 coins";
 	private static final String OUT_10M = "§r §c§l- §610M coins";
-	// rec 11-21 t=4744463
 	private static final String OUT_6M = "§r §c§l- §66M coins";
-	// rec 12-10 t=1614928 on, items only
 	private static final String DONE_187 = "§6Trade completed with §b[MVP§6+§b] Player187§6!";
 	private static final String OUT_HIDE = "§r §c§l- §848x §9Enchanted Rabbit Hide";
 	private static final String IN_BOOK = "§r §a§l+ §81x §fEnchanted Book";
@@ -70,7 +64,6 @@ class VanguardSalesTest {
 		return TextPatterns.clean(legacy);
 	}
 
-	// screens + hud redraw on changes()
 	@Test
 	void aSaleMovesChanges(@TempDir Path dir) {
 		LiveSettings settings = new LiveSettings();
@@ -80,7 +73,6 @@ class VanguardSalesTest {
 		money.start(dir, "test", Set::of);
 		JournalEntry vanguard = shaft(START, START, "Vanguard");
 		money.onShaftLeft(vanguard);
-		// the files it loads move changes() too
 		CompletableFuture<Void> loaded = new CompletableFuture<>();
 		money.run(() -> loaded.complete(null));
 		loaded.join();
@@ -102,7 +94,6 @@ class VanguardSalesTest {
 		assertEquals("6M", PATTERNS.match("trade.coins_out", clean(OUT_6M)).group("amount"));
 		assertNull(PATTERNS.match("trade.coins_in", clean(OUT_10M)));
 		assertNull(PATTERNS.match("trade.coins_out", clean(IN_67)));
-		// items never count
 		assertNull(PATTERNS.match("trade.coins_out", clean(OUT_HIDE)));
 		assertNull(PATTERNS.match("trade.coins_in", clean(IN_BOOK)));
 		assertEquals("Player299", PATTERNS.match("trade.menu", clean(MENU_TITLE)).group("name"));
@@ -116,7 +107,6 @@ class VanguardSalesTest {
 		assertEquals(67, VanguardSales.amount("67"));
 		assertEquals(10_000_000, VanguardSales.amount("10M"));
 		assertEquals(6_000_000, VanguardSales.amount("6M"));
-		// unconfirmed, never seen in a log
 		assertEquals(2_500_000, VanguardSales.amount("2.5M"));
 		assertEquals(250_000, VanguardSales.amount("250k"));
 		assertEquals(1_200_000_000, VanguardSales.amount("1.2B"), 1e-3);
@@ -126,7 +116,6 @@ class VanguardSalesTest {
 		assertEquals(1, VanguardSales.step("67"));
 	}
 
-	// the 11-21 trade after a made up vanguard shaft: +67 in, 10,000,000 out exact from the menu
 	@Test
 	void realTradeAfterAVanguard() {
 		VanguardSales sales = new VanguardSales(PATTERNS);
@@ -137,7 +126,6 @@ class VanguardSalesTest {
 		assertNull(sales.onChat(DONE, left + MIN, 3));
 		assertEquals(new Sale(left + MIN + 2, START, 67, START), sales.onChat(IN_67, left + MIN + 2, 3));
 		assertEquals(new Sale(left + MIN + 3, START, -10_000_000, START), sales.onChat(OUT_10M, left + MIN + 3, 3));
-		// the 2nd trade that day came 15 min later, out of the window
 		assertNull(sales.onChat(DONE, left + 16 * MIN, 3));
 		assertNull(sales.onChat(OUT_6M, left + 16 * MIN + 1, 3));
 	}
@@ -167,7 +155,6 @@ class VanguardSalesTest {
 		assertNull(trade(shaft(START, START), left + MIN, 3), "no corpses");
 	}
 
-	// a later shaft w/o a vanguard doesnt close the window
 	@Test
 	void latestVanguardWins() {
 		VanguardSales sales = new VanguardSales(PATTERNS);
@@ -202,19 +189,14 @@ class VanguardSalesTest {
 	void exactOrChatAmount() {
 		JournalEntry vanguard = shaft(START, START, "Vanguard");
 		long at = vanguard.endedAt() + MIN;
-		// no menu seen: chat
 		assertEquals(-10_000_000, sale(vanguard, null, null, OUT_10M, at).coins());
-		// menu of someone else: chat
 		assertEquals(-10_000_000, sale(vanguard, "§rYou                  Player187", MENU, OUT_10M, at).coins());
-		// exact within the chat's rounding
 		List<VanguardSales.Item> exact = List.of(new VanguardSales.Item(5, "§610M coins", List.of("§8(10,420,000)")));
 		assertEquals(10_420_000, sale(vanguard, MENU_TITLE, exact, "§r §a§l+ §610M coins", at).coins());
 		assertEquals(2_549_000, sale(vanguard, MENU_TITLE, List.of(new VanguardSales.Item(6, "§62.5M coins", List.of("§8(2,549,000)"))),
 				"§r §a§l+ §62.5M coins", at).coins());
-		// far off = a menu from before a change, chat
 		List<VanguardSales.Item> off = List.of(new VanguardSales.Item(5, "§65M coins", List.of("§8(5,000,000)")));
 		assertEquals(10_000_000, sale(vanguard, MENU_TITLE, off, "§r §a§l+ §610M coins", at).coins());
-		// their side for coins in, ur side for out
 		assertEquals(67, sale(vanguard, MENU_TITLE, MENU, IN_67, at).coins());
 		assertNull(sale(vanguard, MENU_TITLE, List.of(), "§r §a§l+ §610M coins", at + 10 * MIN));
 	}
@@ -250,7 +232,6 @@ class VanguardSalesTest {
 		assertEquals(1, again.skipped());
 	}
 
-	// 2 shafts, 20M + 10M, ends at +40 min
 	private SessionSummary session() {
 		JournalEntry a = shaft(START, START + 5 * MIN, "Vanguard");
 		JournalEntry b = shaft(START, START + 30 * MIN, "Lapis");
@@ -270,7 +251,6 @@ class VanguardSalesTest {
 	@Test
 	void sessionSums() {
 		SessionSummary session = session();
-		// sold 2 min after leaving the 1st, a refund at the end
 		Spend spend = sold(ON, new Sale(START + 17 * MIN, START + 5 * MIN, 12_000_000, START),
 				new Sale(START + 42 * MIN, START + 5 * MIN, -2_000_000, START));
 		SessionMoney money = new SessionMoney(valuer(), Excluded.NONE, spend);
@@ -279,18 +259,14 @@ class VanguardSalesTest {
 		assertEquals(10_000_000, worth.sold(), 1e-6);
 		assertEquals(plain.coins() + 10_000_000, worth.coins(), 1e-6);
 		assertEquals(plain.perHour() * (40_000_000.0 / 30_000_000), worth.perHour(), 1e-3);
-		// shaft coins stay what was mined
 		assertEquals(plain.shafts(), worth.shafts());
 		assertEquals(plain.perShaft(), worth.perShaft());
-		// a shaft type pb leaves them out
 		assertNull(money.of(session, "TUNG").sold());
 		MoneyStats stats = money.breakdown(session);
 		assertEquals(worth.coins(), stats.total(), 1e-6);
-		// sales net, a refund just takes off
 		assertEquals(30_000_000 + 10_000_000, stats.income(), 1e-6);
 		assertEquals(0, stats.costs(), 1e-6);
 		assertEquals(worth.coins(), money.breakdown(List.of(session), session.entries(), session.mining()).total(), 1e-6);
-		// tax compares mined coins only
 		assertEquals(0, MoneyStats.tax(stats, new SessionMoney(valuer(), Excluded.NONE).breakdown(session.entries(), session.mining())), 1e-6);
 	}
 

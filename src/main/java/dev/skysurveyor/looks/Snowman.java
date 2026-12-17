@@ -12,7 +12,6 @@ import static dev.skysurveyor.looks.Pix.lerp;
 import static dev.skysurveyor.looks.Pix.mul;
 import static dev.skysurveyor.looks.Pix.rgb;
 
-// the snowman on the hud boxes: hop, jump to a near box, wave, throw a snowball. screen gui px
 public final class Snowman {
 	public interface Dots {
 		void dot(int x, int y, int argb);
@@ -20,9 +19,7 @@ public final class Snowman {
 
 	private static final String[] SPRITE = { ".prr.....", "..rrrr...", "..wwwww..", "..WWkWkS.", "..WWWWnn.", "..aaaaaA.", "..WaWkWS.",
 			".WWaWWWWS", ".WWWWkWWS", ".WWWWWWWS", "..SWWWWS." };
-	// one moment per period, display choice (design: 26 s)
 	static final int PERIOD = 26000;
-	// moments replayed to find where he stands now
 	private static final int REPLAY = 8;
 	private static final int[] JUMP_HEIGHTS = { 14, 22, 30, 40, 52 };
 	private static final double[] ARM = rgb(104, 72, 44);
@@ -41,13 +38,11 @@ public final class Snowman {
 	private record Pose(boolean squash, boolean up) {
 	}
 
-	// where he stood after the last finished moment, by box id. client thread
 	private String standId;
 	private int standX;
 	private int standFace = -1;
 	private long doneUpTo = -1;
 
-	// els planned + painted (surfY set). moves off = stands still on the biggest box
 	public void draw(List<El> els, Style style, int accent, boolean moves, long t, Dots dots) {
 		List<El> huds = els.stream().filter(e -> e.kind == El.Kind.HUD).toList();
 		El hero = huds.stream().filter(e -> e.hero).findFirst().orElse(null);
@@ -64,7 +59,6 @@ public final class Snowman {
 		}
 		long n = Math.floorDiv(t, PERIOD);
 		Where state = stand(huds, style);
-		// first frame, box gone or a long pause: back home
 		if (state == null || doneUpTo < 0 || n - doneUpTo > REPLAY || n < doneUpTo) {
 			state = home;
 			doneUpTo = n;
@@ -154,23 +148,19 @@ public final class Snowman {
 		drawChar(dots, a, t, px, py, face, new Pose(squash, up));
 	}
 
-	// null = box gone or no room there now
 	private Where stand(List<El> huds, Style style) {
 		if (standId == null) return null;
 		for (El e : huds) {
 			if (!e.id.equals(standId)) continue;
 			int[] sp = spot(e, style);
-			// box shrank, stay on it
 			return sp == null ? null : new Where(e, Math.clamp(standX, sp[0], sp[1]), standFace);
 		}
 		return null;
 	}
 
-	// where he may stand on a box, x from its left. null = no room
 	static int[] spot(El e, Style style) {
 		int lo = e.aboveScreen != null ? e.aboveScreen.x1() + 6 : 7;
 		int hi = e.w - 9;
-		// clear of the tree or the presents
 		if (e.hero && e.kind == El.Kind.HUD) hi = e.w - (style == Style.GARLAND ? 20 : 15);
 		return hi - lo >= 6 ? new int[] { lo, hi } : null;
 	}
@@ -187,7 +177,6 @@ public final class Snowman {
 		return Math.max(dx, dy);
 	}
 
-	// a jump only when its arc clears every box
 	private static boolean clear(List<El> els, double x0, double y0, double x1, double y1, double hg, El from, El to) {
 		for (int i = 1; i < 24; i++) {
 			double p = i / 24.0;
@@ -234,7 +223,6 @@ public final class Snowman {
 
 	private static void drawChar(Dots dots, double[] accent, long t, double fx, double fy, int face, Pose pose) {
 		List<String> rows = new ArrayList<>(List.of(SPRITE));
-		// blink
 		if (Math.floorMod(t, 4300) < 150) rows.set(3, rows.get(3).replace('k', 'W'));
 		if (pose.squash) rows.remove(8);
 		int x0 = (int) Math.round(fx) - 4;

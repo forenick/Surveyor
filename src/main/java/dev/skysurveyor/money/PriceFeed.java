@@ -37,24 +37,18 @@ import org.slf4j.LoggerFactory;
 
 import dev.skysurveyor.util.SafeWrite;
 
-// io thread only (LiveMoney). reads public apis, sends nothing about u
 final class PriceFeed {
 	private static final Logger LOGGER = LoggerFactory.getLogger("Surveyor");
-	// hypixel caches bazaar 60-300s i think, no point asking more
 	static final long BAZAAR_MAX_AGE = 5 * 60_000L;
-	// display choice, rare drops + campfire only
 	static final long BINS_MAX_AGE = 30 * 60_000L;
 	static final long NAMES_MAX_AGE = 7 * 24 * 60 * 60_000L;
 	static final long RETRY_AFTER = 60_000L;
-	// whole download incl body, request timeout stops at headers
 	static final long DOWNLOAD_TIMEOUT_SECONDS = 60;
 	private static final URI BAZAAR = URI.create("https://api.hypixel.net/v2/skyblock/bazaar");
-	// skyhanni + firmament use elite, hysky = skyblockers (research/03)
 	private static final List<URI> BINS = List.of(
 			URI.create("https://api.eliteskyblock.com/resources/auctions/neu?mode=smooth"),
 			URI.create("https://hysky.de/api/auctions/lowestbins"));
 	private static final URI ITEMS = URI.create("https://api.hypixel.net/v2/resources/skyblock/items");
-	// changes once a term (124 h), display choice
 	static final long ELECTION_MAX_AGE = 10 * 60_000L;
 	private static final URI ELECTION = URI.create("https://api.hypixel.net/v2/resources/skyblock/election");
 
@@ -68,15 +62,12 @@ final class PriceFeed {
 	private volatile CompletableFuture<?> download;
 	private volatile PriceBook book = PriceBook.EMPTY;
 	private volatile Map<String, String> names = Map.of();
-	// id -> rarity
 	private volatile Map<String, String> tiers = Map.of();
-	// id -> item_model, id -> skin value + signature
 	private volatile Map<String, String> models = Map.of();
 	private volatile Map<String, List<String>> skins = Map.of();
 	private volatile Set<String> skinIds = Set.of();
 	private long namesAt;
 	private long failedAt = Long.MIN_VALUE / 2;
-	// failures of the newest fetch, null = none
 	private volatile String lastFailure;
 	private long electionTriedAt = Long.MIN_VALUE / 2;
 
@@ -86,7 +77,6 @@ final class PriceFeed {
 		this.userAgent = "Surveyor/" + version;
 	}
 
-	// any thread. queued config saves still run
 	void close() {
 		closed = true;
 		CompletableFuture<?> running = download;
@@ -132,7 +122,6 @@ final class PriceFeed {
 				Map<String, String> loaded = map(cached, "names", JsonElement::getAsString);
 				book = book.withNpc(PriceBook.parseBins(cached.getAsJsonObject("npc")));
 				names = loaded;
-				// pre 0.25.0 caches have no rarities, older ones no models, refetch
 				namesAt = cached.has("at") && cached.has("tiers") && cached.has("models") ? cached.get("at").getAsLong() : 0;
 				if (cached.has("tiers")) tiers = map(cached, "tiers", JsonElement::getAsString);
 				if (cached.has("models")) models = map(cached, "models", JsonElement::getAsString);
@@ -156,7 +145,6 @@ final class PriceFeed {
 		return now - book.bazaarAt() > BAZAAR_MAX_AGE || now - book.binsAt() > BINS_MAX_AGE || now - namesAt > NAMES_MAX_AGE;
 	}
 
-	// "Bazaar fetched, 1234 items", "Bazaar prices failed: IOException"
 	private volatile Consumer<String> status = text -> {
 	};
 
@@ -189,7 +177,6 @@ final class PriceFeed {
 					if (e instanceof Interrupted || e instanceof Closed) break;
 				}
 			}
-			// only when all failed, working fallback shouldnt pause refreshes
 			if (last != null) failed("lowest BIN", last);
 		}
 		if (changed) writeJson(pricesFile, book.toJson());
@@ -223,7 +210,6 @@ final class PriceFeed {
 		}
 	}
 
-	// null = asked recently or failed. failure doesnt pause prices
 	JsonObject fetchElection(long now) {
 		if (now - electionTriedAt < ELECTION_MAX_AGE) return null;
 		electionTriedAt = now;
@@ -236,7 +222,7 @@ final class PriceFeed {
 		}
 	}
 
-	// 200 w/ error body parses empty, never wipe the cache
+	// error body parses empty, never wipe cache
 	private static <T extends Map<?, ?>> T nonEmpty(T parsed, String what) throws IOException {
 		if (parsed.isEmpty()) throw new IOException(what + " sent no prices");
 		return parsed;
@@ -255,7 +241,6 @@ final class PriceFeed {
 		return lastFailure;
 	}
 
-	// io thread calls it, event log
 	void onStatus(Consumer<String> value) {
 		status = value;
 	}

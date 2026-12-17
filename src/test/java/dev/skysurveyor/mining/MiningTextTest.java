@@ -8,7 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 class MiningTextTest {
-	// nicks jasper 11-22 13:01 as 0.26.0-alpha.28 saved it
 	private static final MiningStats JASPER = new MiningStats(710_457, 50_722, 1255, 210, "magenta_stained_glass", 10.0, 4.0, 155_778, 0, 10.0);
 
 	@Test
@@ -48,7 +47,6 @@ class MiningTextTest {
 
 	@Test
 	void hoverTicksMatchTheNonstopCount() {
-		// pane faster than the block: ticks 9 over both, blockTicks 10 for the block alone
 		MiningText.Lines lines = MiningText.of(new MiningStats(600_000, 0, 900, 0, "x", 9.0, null, 0, 0, 10.0));
 		assertEquals("§7Nonstop mining would break §f1,333", lines.tooltip().get(2));
 		assertEquals("§8At 9 ticks a block", lines.tooltip().get(4));

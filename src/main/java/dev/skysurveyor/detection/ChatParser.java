@@ -28,7 +28,6 @@ import dev.skysurveyor.detection.ShaftEvent.Supercraft;
 import dev.skysurveyor.detection.ShaftEvent.WarpFailed;
 import dev.skysurveyor.detection.ShaftEvent.Warping;
 
-// hypixel sends corpse loot 1 msg per line, hence the state
 public final class ChatParser {
 	private final TextPatterns patterns;
 	private LootBlock loot;
@@ -38,13 +37,11 @@ public final class ChatParser {
 		this.patterns = patterns;
 	}
 
-	// warp or dc cuts a block off, it never finishes
 	void reset() {
 		loot = null;
 		crystalNext = false;
 	}
 
-	// chat only, not action bar. returns the event this msg finishes
 	public ShaftEvent parse(String legacy, List<String> hovers) {
 		String text = TextPatterns.clean(legacy);
 		Matcher m;
@@ -74,7 +71,7 @@ public final class ChatParser {
 				}
 				return null;
 			}
-			// other msgs can land in between
+			// other chat can land between
 		}
 
 		if (crystalNext) {

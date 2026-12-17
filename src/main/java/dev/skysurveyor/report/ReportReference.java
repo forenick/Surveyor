@@ -12,15 +12,12 @@ import dev.skysurveyor.calc.GuideRun;
 import dev.skysurveyor.calc.NumberId;
 import dev.skysurveyor.calc.YourNumbers;
 
-// the reader: a players own numbers beside the starting values, furthest off 1st (reports-design 8)
 public final class ReportReference {
-	// display choice
 	static final double FAR = 0.25;
 
 	private ReportReference() {
 	}
 
-	// shown = CalcView.data. fiesta from the setup, the starts scale w/ it
 	public static List<String> lines(JsonObject shown, GuideRun.Setup setup) {
 		if (shown == null || !shown.has("numbers")) return List.of("not shown: the calculator wasn't worked out yet");
 		GuideRun.Setup fresh = new GuideRun.Setup(Map.of(), setup.keyLoot(), setup.range(), setup.minedShafts(), null, setup.fiesta(), setup.millis(),
@@ -32,12 +29,10 @@ public final class ReportReference {
 			if (!numbers.has(id.name()) || !starts.numbers().containsKey(id)) continue;
 			JsonObject num = numbers.getAsJsonObject(id.name());
 			String source = num.get("source").getAsString();
-			// starting values + calculated ones say nothing about the player
 			if (!source.equals(YourNumbers.Source.TRACKED.name()) && !source.equals(YourNumbers.Source.SET.name())) continue;
 			if (!num.has("value")) continue;
 			double value = num.get("value").getAsDouble();
 			double start = starts.get(id);
-			// 500k against 5% says nothing
 			boolean units = id == NumberId.CLOSE_CALL && NumberId.isShare(value) != NumberId.isShare(start);
 			Double off = start == 0 || units ? null : value / start - 1;
 			int basis = num.has("basis") ? num.get("basis").getAsInt() : 0;
@@ -61,7 +56,6 @@ public final class ReportReference {
 	private record Row(NumberId id, double value, double start, Double off, String from) {
 	}
 
-	// null = close to the start
 	static String hint(Row row) {
 		if (row.off() == null || Math.abs(row.off()) < FAR) return null;
 		NumberId id = row.id();

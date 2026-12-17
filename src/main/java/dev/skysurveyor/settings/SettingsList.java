@@ -34,12 +34,10 @@ import dev.skysurveyor.settings.SummarySettings.Position;
 import dev.skysurveyor.settings.SummarySettings.Show;
 import dev.skysurveyor.settings.SummarySettings.Style;
 
-// new setting = one entry here
 public final class SettingsList {
 	public record Section(String name, List<Setting> settings) {
 	}
 
-	// icon = item sprite name. apart = under the line at the bottom
 	public record Category(String id, String name, String icon, String description, List<Section> sections, boolean apart) {
 		public Category(String id, String name, String icon, String description, List<Section> sections) {
 			this(id, name, icon, description, sections, false);
@@ -49,7 +47,6 @@ public final class SettingsList {
 			return sections.stream().flatMap(s -> s.settings().stream()).toList();
 		}
 
-		// a category or section name finds all of it
 		public Category matching(String query) {
 			String q = query.strip().toLowerCase(Locale.ROOT);
 			boolean all = !q.isEmpty() && name.toLowerCase(Locale.ROOT).contains(q);
@@ -71,7 +68,6 @@ public final class SettingsList {
 			return settings().stream().allMatch(s -> s.isDefault(settings));
 		}
 
-		// what a category page lists: folded ones left out
 		public List<Setting> shown(Settings settings) {
 			return settings().stream().filter(s -> !s.folded(settings)).toList();
 		}
@@ -82,7 +78,6 @@ public final class SettingsList {
 		}
 	}
 
-	// ids, not names. names changed in 0.27.0
 	public static final String MONEY = "money";
 	public static final String SHAFT = "shaft";
 	public static final String MINING = "mining";
@@ -92,10 +87,8 @@ public final class SettingsList {
 	public static final String DEV = "dev";
 	public static final String MAKE_REPORT = "make_report";
 	public static final String OPEN_LOGS = "open_logs";
-	// Edit on its row opens PerItemScreen
 	public static final String PER_ITEM = "per_item";
 
-	// alert rows, AlertSound + AlertText find their row by these
 	public static final String READY_ALERT = "Ability ready alert";
 	public static final String HOLD_BOOST = "Hold your boost";
 	public static final String SWAP_DRILL = "Swap drill alert";
@@ -107,23 +100,19 @@ public final class SettingsList {
 	public static final String BLOCK_EARLY_ENTRY = "Block early entry";
 	public static final String LEVEL_UP_ALERT = "Mining level up";
 	public static final String ENTRY_TITLE = "Entry title";
-	// Edit on its row opens EntryTitleScreen
 	public static final String ENTRY_TITLE_PANEL = "entryTitle";
 	public static final String CORPSE_WAYPOINTS = "Corpse waypoints";
 	public static final String PORTAL_WAYPOINT = "Portal waypoint";
-	// Edit on its row opens PortalScreen
 	public static final String PORTAL_PANEL = "portal";
 	// saved key stays ownMetal
 	public static final String COSTS = "Keys, campfires and consumables";
 
-	// PriceRules: ironman skips these. old shafts still picks saved vs todays npc
-	// was "Your call" on the calculator page (review 12-03). typed map key stays
+	// typed map key unchanged
 	private static Number yellowUpTo(NumberId id, String name, String description, String line) {
 		return new Number(name, description, line, Number.COINS, 0, YELLOW_MAX, s -> s.calculator().typedOr(id, start(id)),
 				(s, v) -> s.withCalculator(s.calculator().withSetting(id, v, start(id))));
 	}
 
-	// perk lvl slider, same typed map
 	private static Number level(NumberId id, String line) {
 		return new Number(id.displayName(), line, line, "", 0, id.levels(), s -> s.calculator().typedOr(id, start(id)),
 				(s, v) -> s.withCalculator(s.calculator().withSetting(id, v, start(id))), null, 1);
@@ -133,15 +122,11 @@ public final class SettingsList {
 		return GameData.defaults().start(id.key());
 	}
 
-	// so a typo cant blow the table up. display choice
 	private static final double YELLOW_MAX = 1e9;
 
 	private static final Unused IRONMAN = new Unused(s -> s.money().isIronman(), "Not used while Ironman is on");
-	// typed prices fold under the costs row
 	private static final Unused NO_TOAST = new Unused(s -> !s.summary().show().toast(), "Not used while the toast is off", true);
 	private static final Unused NO_TITLE = new Unused(s -> !s.entryTitle().isShow(), "Not used while the entry title is off", true);
-	// fold only: old auto recordings still get deleted w/ it off
-	// fold only, the rows mean nothing w/ it off
 	private static final Unused NO_LOOK = new Unused(s -> s.looks().look() == Look.OFF, null, true);
 	private static final Unused NO_AUTO = new Unused(s -> s.dev().autoRecord() == AutoRecord.OFF, null, true);
 
@@ -159,7 +144,6 @@ public final class SettingsList {
 									s -> s.money().sellPrice(), (s, v) -> s.withMoney(s.money().withSellPrice(v)), IRONMAN),
 							new Number("Bazaar tax", "Taken off Bazaar sales, not lowest BIN or NPC.", "Taken off Bazaar sales.", "%", 0, 100,
 									s -> s.money().bazaarTax(), (s, v) -> s.withMoney(s.money().withBazaarTax(v)), IRONMAN),
-							// not greyed w/ ironman, the switches still work
 							new Action(PER_ITEM, "Per item", "Price and counting per drop.", "Price and counting per drop.", "Edit"))),
 					new Section("Gems", List.of(
 							new Choice<>("Gem tier", "Rough, Flawed and Fine count as this tier.", List.of(
@@ -416,7 +400,7 @@ public final class SettingsList {
 		TOAST, TITLE, WAYPOINT, CORPSE, PITY, EFFECT, DEPLOYABLE, HOLD, SWAP, READY, LOOKS, PORTAL, GOAL, COOLDOWN, LEVEL_UP
 	}
 
-	// listed ones only, pbs stay. game logs too, else the next start deletes the ones u kept
+	// keep log settings, else logs deleted
 	public static Settings resetAll(Settings settings) {
 		DevSettings dev = settings.dev();
 		for (Category category : CATEGORIES) settings = category.reset(settings);
@@ -435,7 +419,6 @@ public final class SettingsList {
 		return settings.withDev(settings.dev().withAutoRecord(auto).withKeepRecordings(keep));
 	}
 
-	// behind the i in the help pane. by name, test checks they exist. null = none
 	public static String info(Setting setting) {
 		return switch (setting.name()) {
 			case "Ironman" -> "Gems count as Fine, metal as Tungsten or Umber. Items with no NPC price show no coins. Keys and "
@@ -486,7 +469,6 @@ public final class SettingsList {
 		};
 	}
 
-	// by name, test checks they exist. null = none
 	public static Preview preview(Setting setting) {
 		return switch (setting.name()) {
 			case "Shaft summary", "Toast style", "Toast position", "Toast time" -> Preview.TOAST;

@@ -19,7 +19,6 @@ class ShaftNamesTest {
 		assertEquals(ShaftNames.DEFAULT_RGB, names.rgb("ABCD"));
 	}
 
-	// ids from the scoreboard (research/12 s1)
 	@Test
 	void shaftNameAlwaysHasTheLayout() {
 		ShaftNames names = ShaftNames.defaults();

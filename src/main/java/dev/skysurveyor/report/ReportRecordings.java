@@ -21,24 +21,19 @@ import java.util.zip.GZIPOutputStream;
 import dev.skysurveyor.debug.DebugInfo;
 import dev.skysurveyor.recorder.RecordingFiles;
 
-// the recordings that overlap a session, for the zip. io thread
 public final class ReportRecordings {
-	// display choice, discord's free upload limit is 10 MB
 	public static final long BUDGET = 8L * 1024 * 1024;
-	// session gap, a recording runs on till the session ends
 	static final long AFTER = 15 * 60_000L;
 
 	private ReportRecordings() {
 	}
 
-	// start from the file name, end = last write
 	public record Recording(Path file, long start, long end, long bytes) {
 		public String name() {
 			return file.getFileName().toString();
 		}
 	}
 
-	// in = goes in the zip, newest 1st. out = over the budget
 	public record Pick(List<Recording> in, List<Recording> out) {
 		public static final Pick NONE = new Pick(List.of(), List.of());
 
@@ -67,7 +62,6 @@ public final class ReportRecordings {
 		return new Pick(List.copyOf(in), List.copyOf(out));
 	}
 
-	// newest 1st
 	static List<Recording> overlapping(Path folder, long from, long to, ZoneId zone) throws IOException {
 		if (!Files.isDirectory(folder)) return List.of();
 		List<Recording> found = new ArrayList<>();
@@ -83,7 +77,6 @@ public final class ReportRecordings {
 		return found;
 	}
 
-	// "2026-12-03_21-08-45.jsonl.gz", "_2" after a taken name. null = not ours
 	static Long start(String name, ZoneId zone) {
 		if (name.length() < 19) return null;
 		try {
@@ -93,7 +86,6 @@ public final class ReportRecordings {
 		}
 	}
 
-	// every line scrubbed, gzipped again. a half last line (still being written) is dropped
 	static void copy(Recording recording, OutputStream zip, Scrub scrub) throws IOException {
 		Writer out = new OutputStreamWriter(new GZIPOutputStream(new KeepOpen(zip), 1 << 16), StandardCharsets.UTF_8);
 		try (BufferedReader in = RecordingFiles.open(recording.file())) {
@@ -104,12 +96,10 @@ public final class ReportRecordings {
 				out.write('\n');
 			}
 		} finally {
-			// finishes the gzip, zip entry stays open
 			out.close();
 		}
 	}
 
-	// closing the gzip mustnt close the zip
 	private static final class KeepOpen extends FilterOutputStream {
 		KeepOpen(OutputStream out) {
 			super(out);

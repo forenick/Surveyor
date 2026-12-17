@@ -61,19 +61,15 @@ import dev.skysurveyor.util.GameText;
 import dev.skysurveyor.util.Guard;
 import dev.skysurveyor.util.TextUtil;
 
-// dev tool. read only, never sends anything
 public final class ShaftRecorder {
 	static final Logger LOGGER = LoggerFactory.getLogger("Surveyor Recorder");
 
 	public static final String EXTENSION = ".jsonl.gz";
 	private static final double ENTITY_SCAN_RADIUS = 48;
-	// extra particles, display choices: a few blocks round the box, small files
 	private static final double PARTICLE_RANGE = 4;
 	private static final int PARTICLES_PER_SECOND = 40;
-	// keeps player chat out of recordings
 	private static final TextPatterns PATTERNS = TextPatterns.defaults();
 
-	// display choice, only on game close
 	private static final long CLOSE_WAIT_MILLIS = 5_000;
 
 	private RecordingWriter writer;
@@ -82,20 +78,16 @@ public final class ShaftRecorder {
 	private String lastName;
 	private int sameName;
 	private final Set<String> marked = new HashSet<>();
-	// client thread, moving avg over ~100 ticks
 	private double tickNanos;
 	private BiConsumer<Long, String> markListener = (at, note) -> {
 	};
 	private final NameMask names = NameMask.defaults();
 	private boolean anonymize;
 	private boolean extra;
-	// none = nothing to write at start
 	private String lastBossBars = "[]";
-	// extra mode, particles near a portal only. null = none
 	private Near particlesNear;
 	private long particleSecond = -1;
 	private int particlesThisSecond;
-	// static bc describeItem is. client thread only
 	private static boolean skipProfiles;
 	private long lastBlockHit = Long.MIN_VALUE;
 	private long startMillis;
@@ -118,12 +110,9 @@ public final class ShaftRecorder {
 		return start(client, null, false);
 	}
 
-	// session != null = auto, stops w/ that session. extra = boss bar, sounds + particles near a portal too
-	// file opens on the recorder thread, failure shows up in onTick
 	public Path start(Minecraft client, Long session, boolean extra) {
 		stop();
 		String name = LocalDateTime.now().format(RecordingFiles.NAME_TIME);
-		// 2 starts in 1 sec, so the name in chat is real. writer still skips taken names
 		sameName = name.equals(lastName) ? sameName + 1 : 1;
 		lastName = name;
 		if (sameName > 1) name += "_" + sameName;
@@ -139,14 +128,11 @@ public final class ShaftRecorder {
 		skipProfiles = anonymize;
 		lastScreen = null;
 		lastScreenSignature = "";
-		// only real world changes, live tracker has none here either
 		lastLevel = client.level;
 		resetSnapshots();
 		JsonObject event = event("start");
 		event.addProperty("time", LocalDateTime.now().toString());
-		// has live + live_entry lines (0.24.0+)
 		event.addProperty("live", true);
-		// replay skips events added after it (0.25.0-alpha.16+)
 		event.addProperty("version", Surveyor.modVersion());
 		if (session != null) {
 			event.addProperty("auto", true);
@@ -155,7 +141,6 @@ public final class ShaftRecorder {
 		event.add("settings", LiveSettings.toJson(Surveyor.SETTINGS.get()));
 		if (anonymize) event.addProperty("anonymized", true);
 		if (extra) event.addProperty("extra", true);
-		// replay starts w/ the pet live knew
 		Pet pet = Surveyor.TRACKER.pet();
 		if (pet != null) {
 			JsonObject petJson = new JsonObject();
@@ -165,7 +150,6 @@ public final class ShaftRecorder {
 			if (Surveyor.TRACKER.petLine() != null) petJson.addProperty("line", Surveyor.TRACKER.petLine());
 			event.add("pet", petJson);
 		}
-		// replay needs the same patterns
 		if (!TextPatterns.overrides().isEmpty()) {
 			JsonArray overrides = new JsonArray();
 			TextPatterns.overrides().forEach(overrides::add);
@@ -175,19 +159,16 @@ public final class ShaftRecorder {
 		return writer.file();
 	}
 
-	// auto session whose file failed, once. null = none
 	public Long takeFailedAuto() {
 		Long failed = failedAuto;
 		failedAuto = null;
 		return failed;
 	}
 
-	// null = manual or not recording
 	public Long autoSession() {
 		return writer == null ? null : autoSession;
 	}
 
-	// 0 = not recording
 	public long writtenBytes() {
 		return writer == null ? 0 : writer.written();
 	}
@@ -196,7 +177,6 @@ public final class ShaftRecorder {
 		return writer == null ? null : writer.file();
 	}
 
-	// replay numbers depend on settings
 	public void onSettings(Settings settings) {
 		if (writer == null) return;
 		JsonObject event = event("settings");
@@ -208,7 +188,6 @@ public final class ShaftRecorder {
 		return stop(false);
 	}
 
-	// wait = game closing, else recorder thread finishes on its own
 	public Path stop(boolean wait) {
 		if (writer == null) {
 			return null;
@@ -221,7 +200,6 @@ public final class ShaftRecorder {
 		return file;
 	}
 
-	// once per new target (every tick in creative), only new pos written
 	public void onBlockHit(BlockPos pos) {
 		if (writer == null || pos.asLong() == lastBlockHit) return;
 		lastBlockHit = pos.asLong();
@@ -230,7 +208,6 @@ public final class ShaftRecorder {
 		write(event);
 	}
 
-	// to check block count vs sacks
 	public void onBlockBreak(BlockPos pos, String block, int ticks, boolean clean, boolean boost, List<String> gone) {
 		if (writer == null) return;
 		JsonObject event = event("block_break");
@@ -261,12 +238,10 @@ public final class ShaftRecorder {
 		markListener.accept(System.currentTimeMillis(), note);
 	}
 
-	// players own marks, for the event log. client thread
 	public void onMark(BiConsumer<Long, String> listener) {
 		markListener = listener;
 	}
 
-	// at = key press time
 	public boolean quickMark(String category, String note, long at) {
 		if (writer == null) return false;
 		JsonObject event = new JsonObject();
@@ -280,7 +255,6 @@ public final class ShaftRecorder {
 		return true;
 	}
 
-	// once per kind + key per file, so claude finds the odd spots fast
 	private void autoMark(String kind, String key, String note) {
 		if (writer == null || !marked.add(kind + "|" + key)) return;
 		JsonObject event = event("mark");
@@ -289,7 +263,6 @@ public final class ShaftRecorder {
 		write(event);
 	}
 
-	// client thread
 	public void onError(Guard.Failure failure) {
 		if (writer == null) return;
 		JsonObject event = event("error");
@@ -301,12 +274,10 @@ public final class ShaftRecorder {
 		autoMark("error", failure.what() + "|" + failure.frame(), failure.what() + ": " + failure.error());
 	}
 
-	// ChatWatch flagged, checked once in Surveyor
 	public void onUnmatched(String text) {
 		autoMark("unmatched", ChatWatch.key(text), text);
 	}
 
-	// what live detection made of the lines above, replay checks it
 	public void onLiveEvent(ShaftEvent event) {
 		if (writer == null) return;
 		JsonObject json = event("live");
@@ -317,7 +288,6 @@ public final class ShaftRecorder {
 		}
 	}
 
-	// pickaxe ability widget, each change at tick precision (tablist is every 10 ticks). since 0.28.2-alpha.2
 	public void onAbilityWidget(String line) {
 		if (writer == null) return;
 		JsonObject json = event("ability_widget");
@@ -325,7 +295,6 @@ public final class ShaftRecorder {
 		write(json);
 	}
 
-	// owned gear seen or changed, key like "shaft.drill" or "pets.1" (progression-design.md s6). since 0.30.0-alpha.29
 	public void onGearSeen(String key, JsonElement value) {
 		if (writer == null) return;
 		JsonObject json = event("gear_seen");
@@ -334,7 +303,6 @@ public final class ShaftRecorder {
 		write(json);
 	}
 
-	// a click on Enter Mineshaft. since = ms from the last shaft entry, null = none seen. since 0.32
 	public void onEnterClick(Long since, boolean blocked) {
 		if (writer == null) return;
 		JsonObject json = event("enter_click");
@@ -343,7 +311,6 @@ public final class ShaftRecorder {
 		write(json);
 	}
 
-	// an Enter click w/ no Queuing line after it, so the real cooldown is longer. since 0.32
 	public void onEntryFailed(long since) {
 		if (writer == null) return;
 		JsonObject json = event("entry_failed");
@@ -351,7 +318,6 @@ public final class ShaftRecorder {
 		write(json);
 	}
 
-	// /sv debug reload mid recording, empty = built-in only
 	public void onPatterns(List<String> overrides) {
 		if (writer == null) return;
 		JsonObject json = event("patterns");
@@ -365,7 +331,6 @@ public final class ShaftRecorder {
 		if (writer == null) return;
 		JsonObject json = event("live_entry");
 		json.addProperty("shaft", entry.shaftId());
-		// recording time, like t
 		json.addProperty("entered", entry.enteredAt() - startMillis);
 		if (entry.searchMillis() != null) json.addProperty("search", entry.searchMillis());
 		if (entry.perfection() != null) json.addProperty("perfection", entry.perfection());
@@ -399,17 +364,14 @@ public final class ShaftRecorder {
 	public void onTick(Minecraft client) {
 		long started = System.nanoTime();
 		tickBody(client);
-		// only ticks it recorded, the cost of auto-record for every1
 		if (writer != null) tickNanos = tickNanos == 0 ? System.nanoTime() - started : tickNanos * 0.99 + (System.nanoTime() - started) * 0.01;
 	}
 
-	// avg time a recorded tick takes on the client thread, 0 = none yet
 	public double tickMillis() {
 		return tickNanos / 1_000_000;
 	}
 
 	private void tickBody(Minecraft client) {
-		// counts while off too, same ticks as LiveTracker
 		tick++;
 		if (writer != null && writer.failure() != null) {
 			String why = writer.failure();
@@ -426,7 +388,6 @@ public final class ShaftRecorder {
 		}
 		if (client.level == null || client.player == null) return;
 
-		// contents come a few ticks after it opens
 		if (tick % 5 == 0) recordScreen(client.gui.screen());
 		if (extra && tick % 10 == 0) recordBossBars(client);
 		if (tick % 10 == 0) {
@@ -444,7 +405,6 @@ public final class ShaftRecorder {
 		}
 	}
 
-	// container screens only (sell sacks, sacks, menus), not ur inventory
 	private void recordScreen(Screen screen) {
 		AbstractContainerScreen<?> shown = screen instanceof AbstractContainerScreen<?> container && !(screen instanceof InventoryScreen)
 				&& !(screen instanceof CreativeModeInventoryScreen) && Surveyor.SETTINGS.get().dev().isRecordScreens() ? container : null;
@@ -474,7 +434,6 @@ public final class ShaftRecorder {
 		write(event);
 	}
 
-	// extra mode. idk if the mines have one, this finds out
 	private void recordBossBars(Minecraft client) {
 		JsonArray bars = new JsonArray();
 		for (LerpingBossEvent bar : ((BossHealthOverlayAccessor) client.gui.hud.getBossOverlay()).skysurveyor$getEvents().values()) {
@@ -492,7 +451,6 @@ public final class ShaftRecorder {
 		write(event);
 	}
 
-	// extra mode, packet thread = client thread (after ensureRunningOnSameThread)
 	public void onSound(Holder<SoundEvent> sound, SoundSource source, double x, double y, double z, float volume, float pitch, Integer entity) {
 		if (writer == null || !extra) return;
 		String id = sound.unwrapKey().map(key -> key.identifier().toString()).orElseGet(() -> sound.value().location().toString());
@@ -516,7 +474,6 @@ public final class ShaftRecorder {
 		particlesNear = near;
 	}
 
-	// extra mode, packet thread = client thread. near a portal stand only, for hiding them later (design 0.30 7)
 	public void onParticle(ParticleOptions particle, double x, double y, double z, int count, float dx, float dy, float dz, float speed) {
 		if (writer == null || !extra || particlesNear == null || !particlesNear.near(x, y, z, PARTICLE_RANGE)) return;
 		long second = (System.currentTimeMillis() - startMillis) / 1000;
@@ -535,7 +492,6 @@ public final class ShaftRecorder {
 		write(event);
 	}
 
-	// own name from login, not tab. every write bc a joiners 1st line can beat any tick
 	private void updateNames(Minecraft client) {
 		List<String> online = new ArrayList<>();
 		if (client.getConnection() != null) {
@@ -596,7 +552,6 @@ public final class ShaftRecorder {
 		Set<Integer> seen = new HashSet<>();
 		for (ArmorStand stand : level.getEntitiesOfClass(ArmorStand.class, area)) {
 			JsonObject description = describeArmorStand(stand);
-			// decoration, skip for small files
 			if (!description.has("name") && !description.has("equipment")) continue;
 			seen.add(stand.getId());
 			String signature = description.toString();
@@ -650,7 +605,6 @@ public final class ShaftRecorder {
 			lore.lines().forEach(line -> lines.add(TextUtil.toLegacy(line)));
 			item.add("lore", lines);
 		}
-		// uuid + skin, left out when anonymizing
 		var profile = stack.get(DataComponents.PROFILE);
 		if (profile != null && !skipProfiles) {
 			item.addProperty("profile", profile.toString());

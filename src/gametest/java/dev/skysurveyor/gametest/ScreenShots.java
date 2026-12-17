@@ -114,21 +114,15 @@ import dev.skysurveyor.util.Format;
 import dev.skysurveyor.util.Guard;
 
 public class ScreenShots implements FabricClientGameTest {
-	// 1080p at scale 2, 3, 4 (nick's rule)
-	// -Pshots=settings,hud: only those groups, unset = all
 	private static final List<String> GROUPS = List.of("journal", "stats", "guide", "settings", "hud", "overlays", "badges", "report", "controls",
 			"looks", "portal", "progression", "cooldown", "xp");
 	private static final Set<String> SHOTS = groups();
-	// -Pscales=2: only those gui scales
 	private static final int[] SCALES = scales();
-	// … = starts w/
 	private static final String STARTING = "Starting values until…";
-	// same as the journal's
 	private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT);
 	private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH);
 	private static final LocalDate CHRISTMAS = LocalDate.of(2026, 12, 24);
 	private static final LocalDate NOT_DECEMBER = LocalDate.of(2026, 11, 20);
-	// data dependent shots that found nothing, logged at the end
 	private static final List<String> SKIPPED = new ArrayList<>();
 
 	@FunctionalInterface
@@ -138,12 +132,9 @@ public class ScreenShots implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
-		// not december, so the other shots stay as they were. looks shots set the 24th
 		LiveLooks.today = () -> NOT_DECEMBER;
 		context.getInput().resizeWindow(1920, 1080);
-		// title screen = the panel's flat preview
 		if (wants("portal") && !Boolean.getBoolean("skysurveyor.fresh")) portalFlatShots(context);
-		// item icons need a world
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			world.getConnection().waitForChunksRender();
 			parkCursor(context);
@@ -179,13 +170,11 @@ public class ScreenShots implements FabricClientGameTest {
 			}
 			if (Boolean.getBoolean("skysurveyor.fresh")) {
 				freshShots(context);
-				// new install: auto-record off + unbound, so no mark key
 				controlsShot(context, "controls-scale2");
 				context.setScreen(() -> null);
 				logSkipped();
 				return;
 			}
-			// typed numbers, else no Reset all
 			context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withTyped("spawn", 92.0).withTyped("setup", 30.0))));
 			String biggest = null;
 			for (int scale : SCALES) {
@@ -197,12 +186,10 @@ public class ScreenShots implements FabricClientGameTest {
 					context.takeScreenshot("journal-scale" + scale);
 					flaskShot(context, scale);
 
-					// session w/ the most shafts
 					if (biggest == null) biggest = clock(biggestSession(context).start());
 					overviewShots(context, scale, biggest);
 					click(context, label(biggest), "session " + biggest);
 					context.waitTicks(10);
-					// opens on the session card
 					context.takeScreenshot("session-scale" + scale);
 					foldShots(context, scale);
 					click(context, label(lastShaftName(context)), "last shaft row");
@@ -220,7 +207,6 @@ public class ScreenShots implements FabricClientGameTest {
 				if (wants("hud")) hudShots(context, scale);
 				if (wants("looks")) looksShots(context, world, scale);
 			}
-			// extras are scale 2 only
 			if (Arrays.stream(SCALES).anyMatch(scale -> scale == 2)) {
 				setScale(context, 2);
 				if (wants("journal")) {
@@ -244,7 +230,6 @@ public class ScreenShots implements FabricClientGameTest {
 				reportText(context);
 				crashShots(context);
 			}
-			// seeded config records, so the mark key is listed
 			if (wants("controls")) controlsShot(context, "controls-scale2");
 			context.setScreen(() -> null);
 			logSkipped();
@@ -256,7 +241,6 @@ public class ScreenShots implements FabricClientGameTest {
 		Set<String> out = new LinkedHashSet<>();
 		for (String group : list.split(",")) {
 			if (group.isBlank()) continue;
-			// typo = 0 shots + a green build otherwise
 			if (!GROUPS.contains(group.trim())) throw new AssertionError("Unknown -Pshots group " + group + ", pick from " + GROUPS);
 			out.add(group.trim());
 		}
@@ -273,7 +257,6 @@ public class ScreenShots implements FabricClientGameTest {
 		return SHOTS.isEmpty() || SHOTS.contains(group);
 	}
 
-	// stats + guide click its tabs
 	private static void openJournal(ClientGameTestContext context) {
 		if (context.computeOnClient(mc -> mc.gui.screen() instanceof JournalScreen)) return;
 		context.setScreen(JournalScreen::new);
@@ -285,7 +268,6 @@ public class ScreenShots implements FabricClientGameTest {
 		clickButton(context, "Stats");
 		context.waitTicks(10);
 		context.takeScreenshot("stats-scale" + scale);
-		// the longest pb names, below the fold at scale 4. no hover, its tip covers the rows
 		if (has(context, label("Vanguard drystreak"))) {
 			reveal(context, label("Vanguard drystreak"), "last pb row");
 			parkCursor(context);
@@ -294,7 +276,6 @@ public class ScreenShots implements FabricClientGameTest {
 		} else {
 			skip("stats-pb-list-scale" + scale);
 		}
-		// pb list in edit mode + the builder
 		click(context, button("Edit"), "Edit");
 		context.waitTicks(10);
 		context.takeScreenshot("stats-pb-edit-scale" + scale);
@@ -307,16 +288,13 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(10);
 	}
 
-	// seed gear (progression.json) + seed prices: list, a forged row, by stat, the pages
 	private static void progressionShots(ClientGameTestContext context, int scale) {
 		openJournal(context);
 		clickButton(context, "Progression");
-		// built off thread
 		for (int i = 0; i < 60 && !context.computeOnClient(mc -> Surveyor.PROGRESSION_ROWS.state() == ProgressionRows.State.READY); i++) {
 			context.waitTicks(5);
 		}
 		context.waitTicks(10);
-		// the view is kept for the game: back to the buy order for this scale
 		if (has(context, button("What to buy"))) click(context, button("What to buy"), "buy order chip");
 		context.waitTicks(5);
 		parkCursor(context);
@@ -331,7 +309,6 @@ public class ScreenShots implements FabricClientGameTest {
 			context.waitTicks(5);
 			parkCursor(context);
 			context.takeScreenshot("progression-forged-scale" + scale);
-			// scale 4: over the list, esc closes it. elsewhere esc would close the journal
 			if (scale == 4) {
 				context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
 				context.waitTicks(5);
@@ -339,7 +316,6 @@ public class ScreenShots implements FabricClientGameTest {
 		} else {
 			skip("progression-forged-scale" + scale);
 		}
-		// quick claw on the seed scatha: the relic is priced w/ the claw sold
 		if (has(context, label("Hephaestus Relic…"))) {
 			click(context, label("Hephaestus Relic…"), "sold row");
 			context.waitTicks(5);
@@ -362,7 +338,6 @@ public class ScreenShots implements FabricClientGameTest {
 		} else {
 			skip("progression-stat-scale" + scale);
 		}
-		// view bar (nick 12-15, was folds): not seen + owned pages, then back for the next scale
 		for (String[] page : new String[][] {{"Not seen yet", "notseen"}, {"Owned", "owned"}}) {
 			if (!has(context, buttonStarting(page[0]))) {
 				skip("progression-" + page[1] + "-scale" + scale);
@@ -384,7 +359,6 @@ public class ScreenShots implements FabricClientGameTest {
 		if (scale == 2) blockedShot(context);
 	}
 
-	// a wisp no menu showed: in the list w/ its menu, i dont have this, then report it. unmarked after
 	private static void unseenShots(ClientGameTestContext context, int scale) {
 		Map<String, Gear.Mark> was = new HashMap<>();
 		Map<String, Gear.Seen> slots = new HashMap<>();
@@ -429,9 +403,7 @@ public class ScreenShots implements FabricClientGameTest {
 		});
 	}
 
-	// a drill the file has no stats for: its rows go under Can't be valued w/ its name. the seeds drills are put back after
 	private static void blockedShot(ClientGameTestContext context) {
-		// made up id, only has to be none of the files
 		Map<String, Gear.Seen> was = onlyDrill(context, "SOME_OTHER_DRILL", "Jasper Drill X");
 		openJournal(context);
 		clickButton(context, "Progression");
@@ -452,7 +424,6 @@ public class ScreenShots implements FabricClientGameTest {
 		drillsBack(context, was);
 	}
 
-	// a bare dr-x355 and no power accessory: free enchants, then the relic w/ its gems
 	private static void firstDrillShots(ClientGameTestContext context, int scale) {
 		List<String> power = List.of("relic_of_power", "relic_jade", "relic_amber", "relic_topaz", "relic_recomb");
 		Map<String, Gear.Seen> was = onlyDrill(context, "TITANIUM_DRILL_1", "Titanium Drill DR-X355");
@@ -460,11 +431,9 @@ public class ScreenShots implements FabricClientGameTest {
 		context.runOnClient(mc -> power.forEach(id -> {
 			Gear.Mark mark = Surveyor.PROGRESSION.gear().mark(id);
 			if (mark != null) marks.put(id, mark);
-			// the seed bag was seen in 2100, later than that
 			Surveyor.PROGRESSION.gear().mark(id, -1, 4_200_000_000_000L);
 			Surveyor.PROGRESSION.upgradesChanged();
 		}));
-		// made up: hotm 4, so the drill rows say what they need
 		context.runOnClient(mc -> Surveyor.PROGRESSION.gear().hotm(4, 5, System.currentTimeMillis()));
 		openJournal(context);
 		clickButton(context, "Progression");
@@ -528,7 +497,6 @@ public class ScreenShots implements FabricClientGameTest {
 				boolean held = key.endsWith(".drill");
 				if (!held && !key.startsWith(Gear.DRILL + ".")) continue;
 				was.put(key, gear.slot(key, now));
-				// a loose one w/o an item isnt a drill any more
 				gear.slot(key, held ? new Gear.Item(name, data) : null, now);
 			}
 			Surveyor.PROGRESSION.upgradesChanged();
@@ -546,13 +514,10 @@ public class ScreenShots implements FabricClientGameTest {
 		rowsBuilt(context);
 	}
 
-	// a bundle (rework 12-14): freezing spread X + three cold sources said to be level 1, so two rows make the next 20 together
-	// cold resistance is worked back from the seeds freeze after (127). all unmarked again after
 	private static void bundleShots(ClientGameTestContext context, int scale) {
 		List<String> ids = List.of("attr_freezing_spread", "frozen_skin", "reaper_pepper", "attr_cold_resistance");
 		context.runOnClient(mc -> ids.forEach(id -> Surveyor.PROGRESSION.mark(id, id.equals("attr_freezing_spread") ? 9 : 0)));
 		rowsBuilt(context);
-		// the row starts w/ where it gets u: "To 140 Cold Resistance"
 		String to = context.computeOnClient(mc -> Surveyor.PROGRESSION_ROWS.result().list().stream().filter(r -> r.isBundle())
 				.map(r -> Character.toUpperCase(r.where().charAt(0)) + r.where().substring(1)).findFirst().orElse(null));
 		Finder row = to == null ? r -> null : label(to + "…");
@@ -566,7 +531,6 @@ public class ScreenShots implements FabricClientGameTest {
 				context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
 				context.waitTicks(5);
 			}
-			// the order w/ the step in it
 			click(context, button("What to buy"), "buy order chip");
 			context.waitTicks(5);
 			parkCursor(context);
@@ -580,7 +544,6 @@ public class ScreenShots implements FabricClientGameTest {
 		rowsBuilt(context);
 	}
 
-	// the list is built off thread after a change
 	private static void rowsBuilt(ClientGameTestContext context) {
 		context.waitTicks(20);
 		for (int i = 0; i < 60 && !context.computeOnClient(mc -> Surveyor.PROGRESSION_ROWS.state() == ProgressionRows.State.READY); i++) {
@@ -589,8 +552,6 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(20);
 	}
 
-	// menus strip (rework 12-14, was a fold). seed: pets 1 of 3 pages, loadouts never read, the rest just now
-	// the buttons stay grey: the scoreboard isnt SKYBLOCK + -Dskysurveyor.gametest turns MenuCommands off. nothing is clicked on them
 	private static void menuShots(ClientGameTestContext context, int scale) {
 		if (!has(context, label("Update from"))) {
 			skip("progression-menus-scale" + scale);
@@ -599,7 +560,6 @@ public class ScreenShots implements FabricClientGameTest {
 		parkCursor(context);
 		context.takeScreenshot("progression-menus-scale" + scale);
 		if (scale == 2) {
-			// as on skyblock: lit, the ones left to read red. only for the shot, the tab builds them grey again
 			context.runOnClient(mc -> {
 				for (Menu m : Menu.values()) {
 					for (String text : List.of(m.label, "✔ " + m.label)) {
@@ -610,14 +570,12 @@ public class ScreenShots implements FabricClientGameTest {
 			});
 			context.waitTicks(2);
 			context.takeScreenshot("progression-menus-lit-scale2");
-			// a read 2h ago: not yellow any more. a chip click builds the tab again
 			context.runOnClient(mc -> Surveyor.PROGRESSION.gear().loadoutsRead(System.currentTimeMillis() - 2 * 60 * 60_000L));
 			click(context, button("All upgrades"), "all chip");
 			context.waitTicks(5);
 			parkCursor(context);
 			context.takeScreenshot("progression-menus-read-scale2");
 		}
-		// the panel over a menu opened w/ Open. started by hand here, nothing sent
 		context.runOnClient(mc -> MenuGuideOverlay.started(Menu.PETS));
 		context.setScreen(() -> fakeMenu("(1/3) Pets"));
 		context.waitTicks(10);
@@ -625,7 +583,6 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(10);
 		parkCursor(context);
 		context.takeScreenshot("progression-menu-panel-scale" + scale);
-		// closed: back on the tab
 		context.setScreen(() -> null);
 		context.waitTicks(20);
 		boolean back = context.computeOnClient(mc -> mc.gui.screen() instanceof JournalScreen);
@@ -633,7 +590,6 @@ public class ScreenShots implements FabricClientGameTest {
 		if (scale == 2) {
 			parkCursor(context);
 			context.takeScreenshot("progression-menu-back-scale2");
-			// leveling: 2 steps, the button on the way outlined
 			context.runOnClient(mc -> MenuGuideOverlay.started(Menu.LEVELS));
 			context.setScreen(ScreenShots::fakeLeveling);
 			context.waitTicks(10);
@@ -641,7 +597,6 @@ public class ScreenShots implements FabricClientGameTest {
 			context.takeScreenshot("progression-menu-levels-scale2");
 			context.setScreen(() -> null);
 			context.waitTicks(20);
-			// all pets on one page
 			context.runOnClient(mc -> MenuGuideOverlay.started(Menu.PETS));
 			context.setScreen(() -> fakeMenu("Pets"));
 			context.waitTicks(10);
@@ -649,7 +604,6 @@ public class ScreenShots implements FabricClientGameTest {
 			context.takeScreenshot("progression-menu-one-page-scale2");
 			context.setScreen(() -> null);
 			context.waitTicks(20);
-			// pages turned fast are all read. attributes: no items on a page, the seed stays as it is
 			int reads = context.computeOnClient(mc -> Surveyor.PROGRESSION.gear().reads());
 			for (int page = 9; page <= 12; page++) {
 				String title = "(" + page + "/12) Attribute Menu";
@@ -663,7 +617,6 @@ public class ScreenShots implements FabricClientGameTest {
 		}
 	}
 
-	// SkyBlock Leveling w/ Ways to Level Up at 16 + Close at 49, like log 2026-12-15_11-45-51
 	private static net.minecraft.client.gui.screens.Screen fakeLeveling() {
 		net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
 		net.minecraft.world.SimpleContainer box = new net.minecraft.world.SimpleContainer(54);
@@ -680,7 +633,6 @@ public class ScreenShots implements FabricClientGameTest {
 				mc.player.getInventory(), Component.literal("SkyBlock Leveling"));
 	}
 
-	// a chest made on the client, nothing to do w/ the test world. no Close item, so the gear reader skips it
 	private static net.minecraft.client.gui.screens.Screen fakeMenu(String title) {
 		net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
 		net.minecraft.world.SimpleContainer box = new net.minecraft.world.SimpleContainer(54);
@@ -700,7 +652,6 @@ public class ScreenShots implements FabricClientGameTest {
 				mc.player.getInventory(), Component.literal(title));
 	}
 
-	// powder view (progression slice 7): seed trees, list, the top perk's panel, one that adds nothing
 	private static void powderShots(ClientGameTestContext context, int scale) {
 		List<String> names = context.computeOnClient(mc -> Surveyor.PROGRESSION_ROWS.result().perks().stream().map(p -> p.perk().name()).toList());
 		if (names.isEmpty() || !has(context, buttonStarting("Powder"))) {
@@ -730,7 +681,6 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(3);
 	}
 
-	// consumables view (progression slice 6): seed effects.json runs the potato. list, the running ones panel, a brewed ones parts
 	private static void consumableShots(ClientGameTestContext context, int scale) {
 		List<String> names = context.computeOnClient(mc -> Surveyor.PROGRESSION_ROWS.result().uses().stream().map(u -> u.name()).toList());
 		if (names.isEmpty() || !has(context, buttonStarting("Consumables"))) {
@@ -775,7 +725,6 @@ public class ScreenShots implements FabricClientGameTest {
 				toTop(context);
 			}
 		}
-		// name, then 0 to 4 lapis: 2 lapis
 		hoverCell(context, "Peridot", 3);
 		context.waitTicks(5);
 		context.takeScreenshot("guide-cell-scale" + scale);
@@ -797,22 +746,17 @@ public class ScreenShots implements FabricClientGameTest {
 			context.waitTicks(5);
 			context.takeScreenshot("guide-fiesta-scale" + scale);
 		}
-		// the explanation, closed by default
 		clickLabel(context, "? How it works");
 		context.waitTicks(10);
 		context.takeScreenshot("guide-help-scale" + scale);
 		clickLabel(context, "? How it works");
 		context.waitTicks(5);
-		// numbers always there, under the list
 		scrollTo(context, "▼ How you play");
 		context.takeScreenshot("guide-numbers-scale" + scale);
-		// below the fold on 3 + 4
 		if (scale == 2) {
-			// typed spawn: its yellow mark undoes
 			hover(context, sibling(label("Average spawn"), 2), "spawn mark");
 			context.waitTicks(5);
 			context.takeScreenshot("guide-undo-mark-scale" + scale);
-			// text the box cant read stays, red
 			click(context, sibling(label("Setup"), 1), "setup box");
 			context.getInput().pressKey(GLFW.GLFW_KEY_END);
 			backspace(context, 12);
@@ -823,7 +767,6 @@ public class ScreenShots implements FabricClientGameTest {
 			context.waitTicks(5);
 			context.takeScreenshot("guide-unread-scale" + scale);
 			click(context, sibling(label("Setup"), 1), "setup box");
-			// click puts the cursor mid text
 			context.getInput().pressKey(GLFW.GLFW_KEY_END);
 			backspace(context, 12);
 			context.getInput().pressKey(GLFW.GLFW_KEY_ENTER);
@@ -834,15 +777,12 @@ public class ScreenShots implements FabricClientGameTest {
 			hoverLabel(context, "Shafts of your spawn gem");
 			context.waitTicks(5);
 			context.takeScreenshot("guide-spawn-gem-scale" + scale);
-			// mixed w/ the starting value till 10 gaps (your-numbers-design.md 4.5)
 			hoverLabel(context, "Back after mining");
 			context.waitTicks(5);
 			context.takeScreenshot("guide-back-mined-scale" + scale);
-			// no pet in the seed journal: lvl 100 golem start
 			hoverLabel(context, "Pristine per corpse");
 			context.waitTicks(5);
 			context.takeScreenshot("guide-pristine-per-corpse-scale" + scale);
-			// pick jade, then back to tracked
 			clickButton(context, "Peridot ▾");
 			context.waitTicks(5);
 			hover(context, inList("Jade"), "Jade");
@@ -862,13 +802,11 @@ public class ScreenShots implements FabricClientGameTest {
 			hoverLabel(context, "Freeze after");
 			context.waitTicks(5);
 			context.takeScreenshot("guide-freeze-after-scale" + scale);
-			// ticks ur ticks leave open: ? + both counts
 			hoverLabel(context, "Ticks on Topaz");
 			context.waitTicks(5);
 			context.takeScreenshot("guide-open-ticks-scale" + scale);
 			parkCursor(context);
 		}
-		// fold one to its title, then back
 		scrollTo(context, "▼ How you play");
 		clickLabel(context, "▼ How you play");
 		context.waitTicks(10);
@@ -886,19 +824,16 @@ public class ScreenShots implements FabricClientGameTest {
 			context.takeScreenshot("guide-past-scale" + scale);
 		}
 		if (scale == 2) greyShots(context);
-		// reset all sits up top now, asks twice. hover sth on screen to scroll
 		toTop(context);
 		clickButton(context, "Reset all");
 		context.waitTicks(5);
 		context.takeScreenshot("guide-reset-scale" + scale);
 	}
 
-	// no verdict: coins per spawn at its starting value, then a build that fails
 	private static void greyShots(ClientGameTestContext context) {
 		CalculatorSettings before = context.computeOnClient(mc -> Surveyor.SETTINGS.get().calculator());
 		toTop(context);
 		parkCursor(context);
-		// the seed has no spawns this new
 		context.runOnClient(mc -> LiveGuide.range(StatsRange.LAST_7_DAYS));
 		context.waitTicks(20);
 		context.takeScreenshot("guide-grey-scale2");
@@ -912,7 +847,6 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(5);
 		context.takeScreenshot("guide-grey-tip-scale2");
 		parkCursor(context);
-		// 0 ticks, a box doesnt take it
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withCalculator(before.withTyped(NumberId.TICKS_4000.key(), 0.0))));
 		context.waitTicks(20);
 		context.takeScreenshot("guide-failed-scale2");
@@ -930,7 +864,6 @@ public class ScreenShots implements FabricClientGameTest {
 			context.waitTicks(10);
 			context.takeScreenshot("settings-" + cat[1] + "-scale" + scale);
 		}
-		// scale 2 = help pane, 3 and 4 = the row's hover
 		clickLabel(context, "In a shaft");
 		context.waitTicks(10);
 		hoverLabel(context, "Shaft summary");
@@ -946,12 +879,10 @@ public class ScreenShots implements FabricClientGameTest {
 		perItemShots(context, scale);
 	}
 
-	// per item panel (0.31 s5): folded, mined gems open w/ picks + a switch off, a hover, ironman
 	private static void perItemShots(ClientGameTestContext context, int scale) {
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withMoney(s.money().withItemRules(ItemRules.NONE).withIronman(false))));
 		clickLabel(context, "Coins");
 		context.waitTicks(10);
-		// below the fold at scale 4
 		click(context, button("Edit"), "Per item Edit");
 		context.waitTicks(10);
 		if (!context.computeOnClient(mc -> mc.gui.screen() instanceof PerItemScreen)) throw new AssertionError("Edit didnt open the panel");
@@ -998,7 +929,6 @@ public class ScreenShots implements FabricClientGameTest {
 		context.setScreen(() -> null);
 	}
 
-	// i = chip from the left, 4 of them
 	private static void clickChip(ClientGameTestContext context, Finder chips, int i) {
 		reveal(context, chips, "chips");
 		double[] at = context.computeOnClient(mc -> {
@@ -1012,7 +942,6 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(3);
 	}
 
-	// christmas look on the hud boxes + sidebar, both styles, then off
 	private static void looksShots(ClientGameTestContext context, TestSingleplayerContext world, int scale) {
 		LiveLooks.today = () -> CHRISTMAS;
 		sidebar(world);
@@ -1060,7 +989,6 @@ public class ScreenShots implements FabricClientGameTest {
 		LiveLooks.today = () -> NOT_DECEMBER;
 	}
 
-	// a sidebar like skyblock's, lines from rec 2026-11-21 shortened
 	private static void sidebar(TestSingleplayerContext world) {
 		world.getServer().runCommand("scoreboard objectives add sv dummy \"SKYBLOCK\"");
 		world.getServer().runCommand("scoreboard objectives setdisplay sidebar sv");
@@ -1078,7 +1006,6 @@ public class ScreenShots implements FabricClientGameTest {
 		clickButton(context, "?");
 		context.waitTicks(5);
 		context.takeScreenshot("hud-help-scale" + scale);
-		// scrolls on small screens
 		double[] card = helpCard(context);
 		if (card[4] > 0) {
 			context.getInput().setCursorPos(card[0], card[1]);
@@ -1093,19 +1020,16 @@ public class ScreenShots implements FabricClientGameTest {
 		clickButton(context, "+ Preset");
 		context.waitTicks(5);
 		context.takeScreenshot("hud-preset-scale" + scale);
-		// 1st click outside only closes it
 		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
 		context.waitTicks(5);
 		clickBox(context, "spawn");
 		context.waitTicks(10);
 		context.takeScreenshot("hud-edit-box-scale" + scale);
-		// format buttons say 1:42, not m:ss
 		click(context, sibling(up(label("Lines (…"), 1), 1), "first line");
 		context.waitTicks(10);
 		context.takeScreenshot("hud-line-page-scale" + scale);
 		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
 		context.waitTicks(10);
-		// periods are chips
 		clickButton(context, "+ Add line");
 		context.waitTicks(10);
 		context.takeScreenshot("hud-add-line-scale" + scale);
@@ -1114,7 +1038,6 @@ public class ScreenShots implements FabricClientGameTest {
 		titleShots(context, scale);
 	}
 
-	// alert titles dragged up left + scrolled smaller, then the alert in game there
 	private static void titleShots(ClientGameTestContext context, int scale) {
 		context.setScreen(() -> new EditHudScreen(null, Surveyor.HUD));
 		context.waitTicks(10);
@@ -1148,16 +1071,13 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(2);
 	}
 
-	// bug reports page: a check's help in the pane, then the fine ones opened
 	private static void checkShots(ClientGameTestContext context) {
-		// only a row of its own when not fine, fresh prices fold it in
 		if (context.computeOnClient(mc -> findLabel(root(mc), "Prices") != null)) {
 			hoverLabel(context, "Prices");
 			shot(context, "settings-checks-help-scale2");
 		} else {
 			skip("settings-checks-help (Prices is fine)");
 		}
-		// "4 fine, 4 can't tell yet  Calculator, ..."
 		for (int n = 1; n <= 12; n++) {
 			String fine = n + " fine…";
 			if (context.computeOnClient(mc -> findLabel(root(mc), fine) != null)) {
@@ -1172,7 +1092,6 @@ public class ScreenShots implements FabricClientGameTest {
 		skip("checks: no fine row");
 	}
 
-	// last, they leave an error + a crash behind. the crash report is made up
 	private static void crashShots(ClientGameTestContext context) {
 		setScale(context, 2);
 		context.setScreen(() -> null);
@@ -1194,7 +1113,6 @@ public class ScreenShots implements FabricClientGameTest {
 		context.setScreen(() -> null);
 	}
 
-	// frames for the bug report how-to gif (Docs/tools/report-gif), cursor spots in howto-cursor.txt
 	private static void howtoShots(ClientGameTestContext context) {
 		List<String> cursor = new ArrayList<>();
 		setScale(context, 4);
@@ -1209,7 +1127,6 @@ public class ScreenShots implements FabricClientGameTest {
 			shot(context, "howto-chat-" + (i + 1));
 		}
 		context.getInput().pressKey(GLFW.GLFW_KEY_ENTER);
-		// built on the io thread
 		context.waitTicks(60);
 		parkCursor(context);
 		shot(context, "howto-report");
@@ -1219,7 +1136,6 @@ public class ScreenShots implements FabricClientGameTest {
 		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
 		context.waitTicks(60);
 		shot(context, "howto-picked");
-		// cursor off the chip while it moves to Save
 		parkCursor(context);
 		shot(context, "howto-picked-plain");
 		double[] save = context.computeOnClient(mc -> {
@@ -1244,7 +1160,6 @@ public class ScreenShots implements FabricClientGameTest {
 		context.setScreen(() -> null);
 	}
 
-	// window px of a label's left end, where hoverLabel puts the cursor
 	private static String howtoAt(ClientGameTestContext context, java.util.function.Function<UIComponent, LabelComponent> finder) {
 		return context.computeOnClient(mc -> {
 			LabelComponent label = finder.apply(root(mc));
@@ -1253,7 +1168,6 @@ public class ScreenShots implements FabricClientGameTest {
 		});
 	}
 
-	// the report screen as a player gets there, the copied text saved for ./gradlew report
 	private static void reportText(ClientGameTestContext context) {
 		context.runOnClient(mc -> mc.keyboardHandler.setClipboard(""));
 		for (int scale : SCALES) {
@@ -1263,10 +1177,8 @@ public class ScreenShots implements FabricClientGameTest {
 			clickLabel(context, "Bug reports");
 			context.waitTicks(10);
 			if (scale == 2) checkShots(context);
-			// checks on top push it down
 			reveal(context, button("Make a report"), "Make a report");
 			clickButton(context, "Make a report");
-			// built on the io thread
 			context.waitTicks(40);
 			parkCursor(context);
 			shot(context, "report-scale" + scale);
@@ -1278,7 +1190,6 @@ public class ScreenShots implements FabricClientGameTest {
 				context.waitTicks(40);
 				parkCursor(context);
 				shot(context, "report-picked-scale2");
-				// leaving w/o copying stays open once
 				clickButton(context, "Close");
 				context.waitTicks(5);
 				parkCursor(context);
@@ -1305,8 +1216,6 @@ public class ScreenShots implements FabricClientGameTest {
 		context.setScreen(() -> null);
 	}
 
-	// vanilla controls at its end, where mod keys sit. the mark key is only there for recorders or once bound
-	// calculator math: the chip opens the first row, a cell opens on that cell
 	private static void mathShots(ClientGameTestContext context, int scale) {
 		clickButton(context, "Math");
 		context.waitTicks(10);
@@ -1319,7 +1228,6 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(10);
 		context.takeScreenshot("math-cell-scale" + scale);
 		if (scale == 2) {
-			// a number's hover: time away's 2nd number (back after mining)
 			double[] at = context.computeOnClient(mc -> {
 				LabelComponent name = findLabel(root(mc), "Time away");
 				if (name == null) throw new AssertionError("No Time away on " + mc.gui.screen());
@@ -1385,7 +1293,6 @@ public class ScreenShots implements FabricClientGameTest {
 		System.out.println("[shots] mark key in controls: " + mark);
 	}
 
-	// some menus read: still no list. the last one read: the list
 	private static void firstTimeShots(ClientGameTestContext context) {
 		setScale(context, 2);
 		context.runOnClient(mc -> {
@@ -1420,7 +1327,6 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(10);
 	}
 
-	// -Pfresh, no journal: empty screens + the starting values line on top
 	private static void freshShots(ClientGameTestContext context) {
 		for (int scale : SCALES) {
 			setScale(context, scale);
@@ -1431,7 +1337,6 @@ public class ScreenShots implements FabricClientGameTest {
 			clickButton(context, "Stats");
 			context.waitTicks(10);
 			context.takeScreenshot("stats-scale" + scale);
-			// scale 4 cuts the tab to its name
 			clickCalculator(context);
 			context.waitTicks(20);
 			context.takeScreenshot("guide-fresh-scale" + scale);
@@ -1439,7 +1344,6 @@ public class ScreenShots implements FabricClientGameTest {
 			context.waitTicks(5);
 			context.takeScreenshot("guide-fresh-tip-scale" + scale);
 			parkCursor(context);
-			// show/hide chip went in 0.28.0-alpha.29. a picked gem w/o portals starts at the last block rule
 			if (scale == 2) {
 				clickButton(context, "Tracked ▾");
 				context.waitTicks(5);
@@ -1455,12 +1359,10 @@ public class ScreenShots implements FabricClientGameTest {
 				context.waitTicks(20);
 				parkCursor(context);
 			}
-			// no menu read yet: the menus in place of the list
 			clickButton(context, "Progression");
 			rowsBuilt(context);
 			parkCursor(context);
 			context.takeScreenshot("progression-fresh-scale" + scale);
-			// the journal reopens on the last tab
 			clickButton(context, "Overview");
 			context.waitTicks(10);
 		}
@@ -1473,7 +1375,6 @@ public class ScreenShots implements FabricClientGameTest {
 			placeShots(context, "hud-editor", scale);
 		}
 		setScale(context, 2);
-		// spawn + shaft box share a spot, a click picks the one on top
 		context.setScreen(() -> new EditHudScreen(null, Surveyor.HUD));
 		context.waitTicks(10);
 		clickBox(context, "spawn");
@@ -1485,12 +1386,10 @@ public class ScreenShots implements FabricClientGameTest {
 		clickBox(context, "spawn");
 		context.waitTicks(10);
 		context.takeScreenshot("hud-click-shaft-scale2");
-		// same spot again = the box under it
 		clickBox(context, "spawn");
 		context.waitTicks(10);
 		context.takeScreenshot("hud-click-through-scale2");
 		place(context, null, null);
-		// default shaft box title + shaft name in add line
 		context.setScreen(() -> new EditHudScreen(null, Surveyor.HUD));
 		context.waitTicks(10);
 		place(context, false, true);
@@ -1504,7 +1403,6 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(5);
 		context.takeScreenshot("hud-add-line-shaft-name-scale2");
 		parkCursor(context);
-		// pickaxe ability line, 0.28.2-alpha.2
 		reveal(context, label("Pickaxe ability"), "Pickaxe ability");
 		hoverLabel(context, "Pickaxe ability");
 		context.waitTicks(5);
@@ -1537,19 +1435,16 @@ public class ScreenShots implements FabricClientGameTest {
 	private static void overviewExtras(ClientGameTestContext context, String biggest) {
 		context.setScreen(JournalScreen::new);
 		context.waitTicks(20);
-		// only Lapis has a header tip on the overview
 		if (has(context, label("Lapis"))) {
 			hover(context, label("Lapis"), "Lapis header");
 			shot(context, "overview-header-tip-scale2");
 		} else {
 			skip("overview-header-tip (no Lapis column)");
 		}
-		// every column has one since alpha.30
 		maybeHover(context, label("Avg spawn"), "overview-spawn-tip-scale2");
 		maybeHover(context, label("Coins / h"), "overview-coinrate-tip-scale2");
 		hover(context, label(biggest), "session row");
 		shot(context, "overview-row-hover-scale2");
-		// length cell has the breaks tip
 		hover(context, sibling(label(biggest), 1), "session length");
 		shot(context, "overview-length-tip-scale2");
 		String day = DAY.format(Instant.ofEpochMilli(biggestSession(context).start()).atZone(ZoneId.systemDefault()));
@@ -1563,13 +1458,11 @@ public class ScreenShots implements FabricClientGameTest {
 		}
 		hover(context, button("Settings"), "Settings button");
 		shot(context, "topbar-hover-scale2");
-		// the one tab that says what its for
 		hover(context, button("Calculator (WIP)"), "Calculator tab");
 		shot(context, "topbar-calculator-tip-scale2");
 		parkCursor(context);
 	}
 
-	// edit mode on the open session, a shaft picked. ends on the default layout again
 	private static void layoutShots(ClientGameTestContext context, int scale) {
 		hover(context, label("Shaft"), "Shaft header");
 		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
@@ -1590,7 +1483,6 @@ public class ScreenShots implements FabricClientGameTest {
 		}
 		context.takeScreenshot("layout-changed-scale" + scale);
 
-		// a row held over another one
 		hover(context, lastLabel("Pristine"), "Pristine row");
 		context.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
 		context.waitTicks(2);
@@ -1607,13 +1499,11 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(5);
 		picked = context.computeOnClient(mc -> Surveyor.SETTINGS.get().journalLayout().shaftList());
 		if (picked.indexOf("pristine") != picked.indexOf("corpses") - 1) throw new AssertionError("Pristine not before Corpses: " + picked);
-		// a title over the free room, past its middle: the start of the right side, in front of Coins
 		double[] free = context.computeOnClient(mc -> {
 			UIComponent coins = need(mc, label("Coins"), "Coins header");
 			int guiScale = mc.getWindow().getGuiScale();
 			return new double[]{(coins.x() + 1) * guiScale, (coins.y() + 4) * guiScale};
 		});
-		// corpses never drops, so its a title at every scale
 		hover(context, label("Corpses"), "Corpses header");
 		context.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
 		context.waitTicks(2);
@@ -1625,7 +1515,6 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(5);
 		picked = context.computeOnClient(mc -> Surveyor.SETTINGS.get().journalLayout().shaftList());
 		if (picked.indexOf("corpses") != picked.indexOf("right") + 1) throw new AssertionError("Corpses not on the right: " + picked);
-		// a panel row under the Right heading
 		reveal(context, label("Right"), "Right heading");
 		hover(context, lastLabel("Inside"), "Inside row");
 		context.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
@@ -1658,7 +1547,6 @@ public class ScreenShots implements FabricClientGameTest {
 		} else {
 			skip("layout-no-room-scale" + scale);
 		}
-		// titles: Coins in front of Shaft, Mined off the table. both always have a title
 		double[] shaft = context.computeOnClient(mc -> {
 			UIComponent target = need(mc, label("Shaft"), "Shaft header");
 			int guiScale = mc.getWindow().getGuiScale();
@@ -1687,11 +1575,9 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(5);
 		picked = context.computeOnClient(mc -> Surveyor.SETTINGS.get().journalLayout().shaftList());
 		if (picked.contains("mined")) throw new AssertionError("Mined still shown: " + picked);
-		// a click on a title still sorts
 		click(context, label("Shaft"), "Shaft header in edit mode");
 		context.waitTicks(5);
 		if (scale == 2) context.takeScreenshot("layout-sorted-scale2");
-		// 3rd click = played order again
 		click(context, label("Shaft…"), "Shaft header");
 		context.waitTicks(5);
 		click(context, label("Shaft…"), "Shaft header");
@@ -1701,7 +1587,6 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(10);
 		context.takeScreenshot("layout-done-scale" + scale);
 
-		// back in by the footer link, it reads Done then
 		click(context, label("Edit layout"), "Edit layout link");
 		parkCursor(context);
 		context.waitTicks(10);
@@ -1718,8 +1603,6 @@ public class ScreenShots implements FabricClientGameTest {
 		shown(context, button("< Session"), "shaft details after esc");
 	}
 
-	// edit mode on the overview. ends on the default layout, panel closed
-	// seeded fiesta + flask in nov 19 (build.gradle), session starts 19:03. first 19:03 on the list
 	private static void flaskShot(ClientGameTestContext context, int scale) {
 		if (!has(context, label("19:03"))) {
 			skip("overview-flask (no 19:03 row)");
@@ -1733,8 +1616,6 @@ public class ScreenShots implements FabricClientGameTest {
 	}
 
 	private static void overviewShots(ClientGameTestContext context, int scale, String session) {
-		// a pick gives way to the layout: one panel on the right
-		// below the fold at scale 3 + 4
 		reveal(context, label(session), "session " + session);
 		rightClick(context, label(session));
 		context.waitTicks(10);
@@ -1745,7 +1626,6 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(10);
 		shown(context, label("Not shown"), "layout panel on the overview");
 		if (has(context, button("Stats for these"))) throw new AssertionError("Picked panel next to the layout panel");
-		// nothing picks while editing
 		reveal(context, label(session), "session " + session);
 		rightClick(context, label(session));
 		context.waitTicks(10);
@@ -1762,7 +1642,6 @@ public class ScreenShots implements FabricClientGameTest {
 		if (!picked.equals(List.of("date", "start", "length", "shafts", "spawn", "rate", "powder", "mined", "perShaft", "right", "coins", "coinRate"))) {
 			throw new AssertionError("Overview layout after 3 clicks: " + picked);
 		}
-		// a click on a session samples it, no session opens
 		click(context, label(session), "session " + session + " in edit mode");
 		context.waitTicks(5);
 		shown(context, label("Not shown"), "still the overview after a row click");
@@ -1785,7 +1664,6 @@ public class ScreenShots implements FabricClientGameTest {
 		if (has(context, label("Not shown"))) throw new AssertionError("Esc left the layout panel open");
 	}
 
-	// the session cards numbers. starts + ends on a picked shaft, default layout
 	private static void cardShots(ClientGameTestContext context, int scale) {
 		click(context, button("< Session"), "back to the session card");
 		context.waitTicks(5);
@@ -1828,7 +1706,6 @@ public class ScreenShots implements FabricClientGameTest {
 			shot(context, "session-card-per-shaft-tip-scale2");
 		}
 
-		// a column title opens it on Columns
 		hover(context, label("Shaft"), "Shaft header");
 		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
 		parkCursor(context);
@@ -1842,12 +1719,10 @@ public class ScreenShots implements FabricClientGameTest {
 		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
 		context.waitTicks(10);
 		shown(context, label("Avg spawn"), "session card after esc");
-		// as it was before these shots
 		click(context, label(lastShaftName(context)), "last shaft row");
 		context.waitTicks(5);
 	}
 
-	// 0.32 rare corpse drops at avg: the seeds session w/ the biggest rare drop (4.0M dropped, expected-money-avg.txt)
 	private static void rareDropShot(ClientGameTestContext context) {
 		context.setScreen(JournalScreen::new);
 		context.waitTicks(20);
@@ -1868,7 +1743,6 @@ public class ScreenShots implements FabricClientGameTest {
 		click(context, label(biggest), "session " + biggest);
 		context.waitTicks(10);
 		SessionSummary session = biggestSession(context);
-		// the row shows the name, not the id
 		String other = session.entries().size() > 2 ? ShaftNames.defaults().shaftName(session.entries().get(2).shaftId()) : null;
 		if (other != null && has(context, label(other))) {
 			hover(context, label(other), "shaft row");
@@ -1881,8 +1755,6 @@ public class ScreenShots implements FabricClientGameTest {
 		hover(context, label("Mined"), "Mined header");
 		shot(context, "session-mined-header-tip-scale2");
 		maybeHover(context, label("Shaft"), "session-shaft-header-tip-scale2");
-		// card lines, table's Coins header comes first
-		// seed sales.jsonl, sales off by default
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withMoney(s.money().withVanguardSales(true))));
 		context.waitTicks(20);
 		hover(context, lastLabel("Coins"), "card Coins line");
@@ -1892,7 +1764,6 @@ public class ScreenShots implements FabricClientGameTest {
 		shot(context, "session-coins-shift-scale2");
 		context.getInput().releaseShift();
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withMoney(s.money().withVanguardSales(false))));
-		// item rules (0.31 s4): not counted greyed at the end, then none again
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withMoney(s.money().withItemRules(ItemRules.NONE
 				.withCount(ItemRules.part(ShaftValue.Part.SCRAP), false).withCount(ItemRules.gem("Amethyst"), false)))));
 		context.waitTicks(10);
@@ -1904,7 +1775,6 @@ public class ScreenShots implements FabricClientGameTest {
 		hover(context, label("Shafts / h"), "card Shafts / h line");
 		shot(context, "session-rate-tip-scale2");
 		maybeHover(context, label("Efficiency"), "session-card-efficiency-tip-scale2");
-		// a shaft, then < Session, then the same shaft twice, then esc
 		click(context, label(lastShaftName(context)), "last shaft row");
 		context.waitTicks(5);
 		hover(context, button("< Session"), "< Session button");
@@ -1922,7 +1792,6 @@ public class ScreenShots implements FabricClientGameTest {
 		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
 		context.waitTicks(5);
 		shown(context, label("Shafts / h"), "card after esc");
-		// shaft details below need one picked
 		click(context, label(lastShaftName(context)), "last shaft row");
 		context.waitTicks(5);
 		maybeHover(context, label("Coins …"), "session-detail-coins-tip-scale2");
@@ -1930,7 +1799,6 @@ public class ScreenShots implements FabricClientGameTest {
 		maybeHover(context, label("Efficiency"), "session-detail-efficiency-tip-scale2");
 		maybeHover(context, first(ItemComponent.class), "session-loot-tip-scale2");
 		maybeHover(context, label("Outside shafts"), "session-outside-tip-scale2");
-		// 3rd click = played order again
 		click(context, label("Spawn"), "Spawn header");
 		context.waitTicks(10);
 		context.takeScreenshot("session-sorted-scale2");
@@ -1940,14 +1808,12 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(10);
 		scrollIn(context, label(other != null ? other : "Corpses"), -60);
 		context.takeScreenshot("session-table-scrolled-scale2");
-		// Entered is also a column header
 		scrollIn(context, label("Spawned in"), -60);
 		context.takeScreenshot("session-detail-scrolled-scale2");
 		hover(context, button("‹ All sessions"), "back button");
 		shot(context, "session-back-hover-scale2");
 		parkCursor(context);
 
-		// strip instead of the side list at 480 wide
 		setScale(context, 4);
 		context.setScreen(JournalScreen::new);
 		context.waitTicks(20);
@@ -1986,18 +1852,15 @@ public class ScreenShots implements FabricClientGameTest {
 		maybeHover(context, label("Corpses looted"), "stats-corpse-share-tip-scale2");
 		maybeHover(context, label("Pristine"), "stats-pristine-tip-scale2");
 		maybeHover(context, sibling(up(label("Time shafting"), 1), 1), "stats-time-split-tip-scale2");
-		// right column: efficiency, coins per mined shaft, types seen
 		maybeHover(context, nthLabel("Jade", 0), "stats-type-efficiency-tip-scale2");
 		maybeHover(context, nthLabel("Jade", 1), "stats-type-coins-tip-scale2");
 		maybeHover(context, nthLabel("Jade", 2), "stats-type-tip-scale2");
-		// a type w/ more than 1 layout
 		maybeHover(context, nthLabel("Peridot", 0), "stats-type-layouts-efficiency-tip-scale2");
 		maybeHover(context, nthLabel("Peridot", 1), "stats-type-layouts-coins-tip-scale2");
 		maybeHover(context, nthLabel("Peridot", 2), "stats-type-layouts-tip-scale2");
 		hover(context, label("Gems / shaft"), "Gems PB");
 		shot(context, "stats-pb-hover-scale2");
 
-		// range chips: the word's tip, a chip's tip, then one pick and back
 		hover(context, label("Range"), "range word");
 		shot(context, "stats-range-tip-scale2");
 		hover(context, label("Since patch 0.27.3"), "since patch chip");
@@ -2014,7 +1877,6 @@ public class ScreenShots implements FabricClientGameTest {
 		shot(context, "stats-chart-legend-scale2");
 		hover(context, child(child(up(label("Avg spawn per session"), 1), 1), 1), "line chip");
 		shot(context, "stats-chart-cycler-tip-scale2");
-		// spawn chart as a line, then back to bars
 		click(context, child(child(up(label("Avg spawn per session"), 1), 1), 1), "line chip");
 		context.waitTicks(10);
 		context.takeScreenshot("stats-chart-line-scale2");
@@ -2023,7 +1885,6 @@ public class ScreenShots implements FabricClientGameTest {
 		click(context, child(child(up(label("Avg spawn per session"), 1), 1), 0), "bars chip");
 		context.waitTicks(10);
 
-		// pb opens its shaft
 		click(context, label("Gems / shaft"), "Gems PB");
 		context.waitTicks(10);
 		context.takeScreenshot("stats-pb-open-scale2");
@@ -2036,7 +1897,6 @@ public class ScreenShots implements FabricClientGameTest {
 		shot(context, "stats-pb-edit-hover-scale2");
 		hover(context, label("×"), "pb remove");
 		shot(context, "stats-pb-remove-tip-scale2");
-		// asks twice, the next click lets go of it
 		if (has(context, button("Reset"))) {
 			click(context, button("Reset"), "pb reset");
 			context.waitTicks(10);
@@ -2067,8 +1927,6 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(10);
 	}
 
-	// alert in game + its settings help
-	// drag over the 3 newest sessions
 	private static void pickedShots(ClientGameTestContext context) {
 		List<String> newest = context.computeOnClient(mc -> JournalStats.sessions(Surveyor.JOURNAL.entries(), Surveyor.JOURNAL.mining(0),
 				Surveyor.JOURNAL.breaks()).stream().sorted(Comparator.comparingLong(SessionSummary::start).reversed()).limit(3)
@@ -2082,7 +1940,6 @@ public class ScreenShots implements FabricClientGameTest {
 			context.waitTicks(10);
 			context.takeScreenshot("picked-scale" + scale);
 			if (scale == 2) {
-				// a plain right-click clears, a 2nd picks one
 				rightClick(context, label(newest.get(1)));
 				context.waitTicks(10);
 				context.takeScreenshot("picked-cleared-scale2");
@@ -2092,7 +1949,6 @@ public class ScreenShots implements FabricClientGameTest {
 				clickButton(context, "Stats for these");
 				context.waitTicks(10);
 				context.takeScreenshot("picked-stats-scale2");
-				// archive, undo bar, show archived, restore (slice 6)
 				clickButton(context, "Overview");
 				context.waitTicks(10);
 				drag(context, label(newest.getFirst()), label(newest.getLast()));
@@ -2109,7 +1965,6 @@ public class ScreenShots implements FabricClientGameTest {
 				clickButton(context, "Restore 3");
 				context.waitTicks(10);
 				context.takeScreenshot("restored-scale2");
-				// held under the table: it scrolls and picks on (alpha.8)
 				double[] a = context.computeOnClient(mc -> center(mc, need(mc, label(newest.getFirst()), "scroll start")));
 				double bottom = context.computeOnClient(mc -> (double) mc.getWindow().getHeight() - 4);
 				context.getInput().setCursorPos(a[0], a[1]);
@@ -2127,7 +1982,6 @@ public class ScreenShots implements FabricClientGameTest {
 				context.getInput().releaseControl();
 				context.waitTicks(10);
 				context.takeScreenshot("picked-all-scale2");
-				// panel scrolls to the last bars (alpha.9)
 				double[] side = context.computeOnClient(mc -> new double[]{mc.getWindow().getWidth() - 100.0, mc.getWindow().getHeight() / 2.0});
 				context.getInput().setCursorPos(side[0], side[1]);
 				context.getInput().scroll(-20);
@@ -2142,8 +1996,6 @@ public class ScreenShots implements FabricClientGameTest {
 		context.setScreen(() -> null);
 	}
 
-	// 6 shafts of the longest session (slice 7). by spawn time, a column every scale keeps
-	// times no other label shows, so the finder hits the shaft
 	private static void shaftShots(ClientGameTestContext context) {
 		List<String> picks = context.computeOnClient(mc -> {
 			List<SessionSummary> all = JournalStats.sessions(Surveyor.JOURNAL.entries(), Surveyor.JOURNAL.mining(0), Surveyor.JOURNAL.breaks());
@@ -2152,7 +2004,6 @@ public class ScreenShots implements FabricClientGameTest {
 			big.entries().forEach(e -> taken.add(Format.duration(e.durationMillis())));
 			if (big.averageSearchMillis() != null) taken.add(Format.duration(big.averageSearchMillis()));
 			List<String> spawns = big.entries().stream().map(e -> e.searchMillis() == null ? "-" : Format.duration(e.searchMillis())).toList();
-			// from the end, the table opens scrolled to the last shaft
 			List<String> picks2 = null;
 			for (int a = spawns.size() - 6; a >= 0 && picks2 == null; a--) {
 				String from = spawns.get(a);
@@ -2162,7 +2013,6 @@ public class ScreenShots implements FabricClientGameTest {
 					picks2 = List.of(from, to);
 				}
 			}
-			// scale 4 drops spawn: names seen once, any span
 			List<String> names = big.entries().stream().map(e -> e.shaftId() == null ? "?" : ChatFormatting.stripFormatting(ShaftNames.defaults().coloredName(e.shaftId()))).toList();
 			List<String> picks4 = null;
 			for (int b = names.size() - 1; b > 0 && picks4 == null; b--) {
@@ -2218,7 +2068,6 @@ public class ScreenShots implements FabricClientGameTest {
 		parkCursor(context);
 	}
 
-	// seed prices have fine jade
 	private static void calcShots(ClientGameTestContext context) {
 		for (int scale : SCALES) {
 			setScale(context, scale);
@@ -2250,7 +2099,6 @@ public class ScreenShots implements FabricClientGameTest {
 		context.setScreen(() -> null);
 	}
 
-	// goal (progression slice 4): set from the panel, saved already typed, strip + mark + panel
 	private static void goalShots(ClientGameTestContext context, int scale) {
 		String top = context.computeOnClient(mc -> Surveyor.PROGRESSION_ROWS.result().list().stream()
 				.filter(r -> r.priced() && r.valued().gain() > 0).map(r -> r.name()).findFirst().orElse(null));
@@ -2278,7 +2126,6 @@ public class ScreenShots implements FabricClientGameTest {
 			parkCursor(context);
 			context.takeScreenshot("progression-goal-strip-scale4");
 		}
-		// HUD w/ the three values, the editor shows example numbers
 		if (scale == 2) {
 			String before = context.computeOnClient(mc -> Surveyor.HUD.layout().toJson());
 			context.runOnClient(mc -> {
@@ -2355,9 +2202,6 @@ public class ScreenShots implements FabricClientGameTest {
 		shot(context, "settings-hold-scale2");
 		hoverLabel(context, "Pity stuck alert");
 		shot(context, "settings-pity-scale2");
-		// own title text (alpha.12): type, the pane stays, the preview + the alert follow
-		// the i's (alpha.14): details + colour codes only on a click
-		// no park in between, the cursor would hover another row
 		hover(context, sibling(nthLabel("Pity stuck alert", 1), 1), "pity info icon");
 		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
 		context.waitTicks(5);
@@ -2395,7 +2239,6 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(10);
 		hoverLabel(context, "Effect ran out alert");
 		shot(context, "settings-sounds-scale2");
-		// popup (alpha.13): a pick keeps it open, a click outside only closes it
 		clickLabel(context, "Chime");
 		context.waitTicks(5);
 		shot(context, "settings-sounds-picked-scale2");
@@ -2411,7 +2254,6 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(5);
 		setScale(context, 2);
 		context.waitTicks(10);
-		// consumables preset box, editor shows the example deployable line
 		String before = context.computeOnClient(mc -> Surveyor.HUD.layout().toJson());
 		context.runOnClient(mc -> {
 			HudLayout layout = HudLayout.fromJson(before);
@@ -2425,7 +2267,6 @@ public class ScreenShots implements FabricClientGameTest {
 		context.runOnClient(mc -> Surveyor.HUD.setLayout(HudLayout.fromJson(before)));
 	}
 
-	// changed look: resets show, box folded away
 	private static PortalSettings changedPortal(PortalSettings s) {
 		return s.edit(e -> {
 			e.lineWidth = 3;
@@ -2445,7 +2286,6 @@ public class ScreenShots implements FabricClientGameTest {
 		shot(context, name);
 	}
 
-	// the colour bar right of a key
 	private static Finder swatchOf(String key) {
 		return r -> {
 			UIComponent name = findLabel(r, key);
@@ -2453,7 +2293,6 @@ public class ScreenShots implements FabricClientGameTest {
 		};
 	}
 
-	// before the world, title screen = the flat preview
 	private static void portalFlatShots(ClientGameTestContext context) {
 		for (int scale : SCALES) {
 			setScale(context, scale);
@@ -2472,7 +2311,6 @@ public class ScreenShots implements FabricClientGameTest {
 			return name == null ? null : ((ParentUIComponent) name.parent()).children().get(2);
 		}, "width reset");
 		shot(context, "portal-flat-picker-scale2");
-		// tags list on the text box
 		context.setScreen(() -> new PortalScreen(null));
 		context.waitTicks(10);
 		hover(context, first(TextBoxComponent.class), "label text");
@@ -2481,7 +2319,6 @@ public class ScreenShots implements FabricClientGameTest {
 		context.setScreen(() -> null);
 	}
 
-	// panel over the world. gizmos dont show in game test shots (vanilla chunk borders neither)
 	private static void portalShots(ClientGameTestContext context, TestSingleplayerContext world) {
 		setScale(context, 2);
 		context.setScreen(() -> new SettingsScreen(null));
@@ -2506,7 +2343,6 @@ public class ScreenShots implements FabricClientGameTest {
 		setScale(context, 2);
 	}
 
-	// default, then own w/ a line hidden for the shown shaft (no event in a saved one)
 	private static void entryTitleShots(ClientGameTestContext context) {
 		EntryTemplate own = new EntryTemplate("&e&l{shaft_name}",
 				List.of("&9{corpses:lapis} Lapis &6{corpses:umber} Umber &7{corpses:tungsten} Tungsten &b{corpses:vanguard} Vanguard",
@@ -2549,10 +2385,8 @@ public class ScreenShots implements FabricClientGameTest {
 		openDrop(context, "Sell price");
 		hover(context, inList("Sell offer"), "Sell offer option");
 		shot(context, "settings-dropdown-scale2");
-		// outside click only closes
 		click(context, label("Ironman"), "outside the list");
 		context.waitTicks(5);
-		// 0.32 plate tier
 		reveal(context, label("Metal tier"), "Metal tier row");
 		openDrop(context, "Metal tier");
 		hover(context, inList("Plate"), "Plate option");
@@ -2562,14 +2396,12 @@ public class ScreenShots implements FabricClientGameTest {
 		hover(context, label("Metal tier"), "Metal tier row");
 		shot(context, "settings-metal-plate-scale2");
 		parkCursor(context);
-		// 0.32 rare corpse drops
 		reveal(context, label("Rare corpse drops in Coins / h"), "Rare drops row");
 		openDrop(context, "Rare corpse drops in Coins / h");
 		hover(context, inList("As dropped"), "As dropped option");
 		shot(context, "settings-rare-drops-scale2");
 		click(context, label("Ironman"), "outside the list");
 		context.waitTicks(5);
-		// 0.32 vanguard sales row
 		reveal(context, label("Vanguard sales"), "Vanguard sales row");
 		hover(context, label("Vanguard sales"), "Vanguard sales row");
 		shot(context, "settings-vanguard-sales-scale2");
@@ -2577,7 +2409,6 @@ public class ScreenShots implements FabricClientGameTest {
 		reveal(context, label("Ironman"), "Ironman row");
 		hover(context, first(Switch.class), "Ironman switch");
 		shot(context, "settings-toggle-tip-scale2");
-		// on: selling, gems and metal dim
 		click(context, first(Switch.class), "Ironman switch");
 		context.waitTicks(10);
 		context.takeScreenshot("settings-ironman-on-scale2");
@@ -2589,7 +2420,6 @@ public class ScreenShots implements FabricClientGameTest {
 		shot(context, "settings-reset-all-tip-scale2");
 		click(context, button("Reset all"), "Reset all");
 		context.waitTicks(5);
-		// asks twice in place now
 		hover(context, button("Really reset all?"), "armed reset all");
 		shot(context, "settings-reset-confirm-scale2");
 		click(context, button("Really reset all?"), "Really reset all");
@@ -2605,7 +2435,6 @@ public class ScreenShots implements FabricClientGameTest {
 			hover(context, label(row[0]), row[0]);
 			shot(context, "settings-preview-" + row[1] + "-scale2");
 		}
-		// changed: reset icons, toast + chat preview
 		pick(context, "Shaft summary", "Both");
 		pick(context, "Toast style", "Frame");
 		context.waitTicks(5);
@@ -2613,7 +2442,6 @@ public class ScreenShots implements FabricClientGameTest {
 		shot(context, "settings-changed-both-scale2");
 		hover(context, label("Toast style"), "Toast style");
 		shot(context, "settings-changed-frame-scale2");
-		// chat only folds the toast settings away
 		pick(context, "Shaft summary", "Chat");
 		context.waitTicks(10);
 		hover(context, label("Shaft summary"), "Shaft summary");
@@ -2633,7 +2461,6 @@ public class ScreenShots implements FabricClientGameTest {
 		click(context, swatch, "waypoint swatch");
 		context.waitTicks(5);
 
-		// search finds folded ones too
 		click(context, first(TextBoxComponent.class), "search");
 		context.getInput().typeChars("toast");
 		context.waitTicks(10);
@@ -2671,7 +2498,6 @@ public class ScreenShots implements FabricClientGameTest {
 		context.takeScreenshot("settings-hud-back-scale2");
 	}
 
-	// 0.32 shaft entry cooldown: settings rows, the hud line, titles, a fake Glacite Mineshaft menu w/ the cover + click block
 	private static void cooldownShots(ClientGameTestContext context) {
 		context.setScreen(() -> new SettingsScreen(null));
 		context.waitTicks(10);
@@ -2710,27 +2536,22 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(10);
 		context.takeScreenshot("cooldown-over-title-scale2");
 
-		// 18 s in, 12s left
 		context.runOnClient(mc -> Surveyor.ENTRY_COOLDOWN.onEntered(System.currentTimeMillis() - 18_000));
 		openEntryMenu(context);
 		context.takeScreenshot("cooldown-menu-scale2");
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withMining(s.mining().withBlockEarlyEntry(true))));
 		context.waitTicks(5);
 		context.takeScreenshot("cooldown-menu-blocked-scale2");
-		// just ended: Go
 		context.runOnClient(mc -> Surveyor.ENTRY_COOLDOWN.onEntered(System.currentTimeMillis() - 30_000));
 		context.waitTicks(4);
 		context.takeScreenshot("cooldown-menu-go-scale2");
 		context.runOnClient(mc -> Surveyor.ENTRY_COOLDOWN.onEntered(System.currentTimeMillis() - 18_000));
-		// blocked: the click never reaches the menu, nothing picked up
 		clickEntrySlot(context, 13);
 		if (!carried(context).isEmpty()) throw new AssertionError("Enter click not blocked, carried " + carried(context));
-		// Close is never blocked
 		clickEntrySlot(context, 31);
 		if (!carried(context).is(Items.BARRIER)) throw new AssertionError("Close click blocked, carried " + carried(context));
 		clickEntrySlot(context, 31);
 		openEntryMenu(context);
-		// setting off: goes through
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withMining(s.mining().withBlockEarlyEntry(false))));
 		clickEntrySlot(context, 13);
 		if (!carried(context).is(Items.IRON_PICKAXE)) throw new AssertionError("Enter click blocked w/ the setting off, carried " + carried(context));
@@ -2739,9 +2560,7 @@ public class ScreenShots implements FabricClientGameTest {
 		context.runOnClient(mc -> mc.player.containerMenu = mc.player.inventoryMenu);
 	}
 
-	// 0.32 mining xp: alerts row, a box w/ the four values, the level up title, stats line (seed xp.jsonl)
 	private static void xpShots(ClientGameTestContext context) {
-		// nicks total on 12-10, level 86
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withSkills(s.skills().withMiningTotal(622_721_426L))));
 		context.setScreen(() -> new SettingsScreen(null));
 		context.waitTicks(10);
@@ -2799,7 +2618,6 @@ public class ScreenShots implements FabricClientGameTest {
 		context.setScreen(() -> null);
 	}
 
-	// like the 12-02 log: panes, Enter Mineshaft in 13, Close in 31, Mineshaft Info in 32
 	private static void openEntryMenu(ClientGameTestContext context) {
 		context.runOnClient(mc -> {
 			SimpleContainer items = new SimpleContainer(36);
@@ -2846,7 +2664,6 @@ public class ScreenShots implements FabricClientGameTest {
 		click(context, button("Reset all"), "Reset all");
 		context.waitTicks(5);
 		context.takeScreenshot("hud-reset-armed-scale2");
-		// toolbar click lets go
 		clickLabel(context, "Edit HUD");
 		context.waitTicks(5);
 
@@ -2866,7 +2683,6 @@ public class ScreenShots implements FabricClientGameTest {
 		Finder firstLine = sibling(linesHead, 1);
 		hover(context, child(firstLine, 2), "line text");
 		shot(context, "hud-line-tip-scale2");
-		// 2nd line is per session, tag sits after the text
 		Finder tag = r -> child(sibling(linesHead, 2), 3).find(r) instanceof LabelComponent label
 				&& !"›".equals(ChatFormatting.stripFormatting(label.text().getString())) ? label : null;
 		maybeHover(context, tag, "hud-period-tip-scale2");
@@ -2887,11 +2703,9 @@ public class ScreenShots implements FabricClientGameTest {
 		click(context, child(child(up(linesHead, 1), -1), 0), "Delete box");
 		context.waitTicks(5);
 		context.takeScreenshot("hud-delete-armed-scale2");
-		// any other click lets go
 		click(context, label("Lines (…"), "Lines heading");
 		context.waitTicks(5);
 
-		// line page, easy then advanced
 		click(context, firstLine, "first line");
 		context.waitTicks(10);
 		context.takeScreenshot("hud-line-page-scale2");
@@ -2933,14 +2747,12 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(10);
 		context.takeScreenshot("hud-box-after-advanced-scale2");
 
-		// help beside the panel
 		clickButton(context, "?");
 		context.waitTicks(5);
 		context.takeScreenshot("hud-help-box-scale2");
 		clickButton(context, "?");
 		context.waitTicks(5);
 
-		// new box goes straight to the picker
 		clickButton(context, "+ New box");
 		context.waitTicks(10);
 		context.takeScreenshot("hud-new-box-scale2");
@@ -2950,7 +2762,6 @@ public class ScreenShots implements FabricClientGameTest {
 		context.takeScreenshot("hud-add-line-scrolled-scale2");
 		scrollIn(context, label("Pick a value…"), -300);
 		context.takeScreenshot("hud-add-line-bottom-scale2");
-		// search is focused, an add stays in the picker
 		parkCursor(context);
 		context.getInput().typeChars("pity");
 		context.waitTicks(5);
@@ -2966,7 +2777,6 @@ public class ScreenShots implements FabricClientGameTest {
 		hover(context, sibling(button("+ New box"), -1), "redo");
 		shot(context, "hud-redo-tip-scale2");
 
-		// drops line: Amount + Spent switches
 		String[] drops = context.computeOnClient(mc -> {
 			for (HudLayout.Box box : Surveyor.HUD.layout().boxes) {
 				for (int i = 0; i < box.lines.size(); i++) {
@@ -2989,7 +2799,6 @@ public class ScreenShots implements FabricClientGameTest {
 			skip("hud-drops-page (no drops line)");
 		}
 
-		// movable toast shows in the editor
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withSummary(s.summary().withPosition(SummarySettings.Position.MOVABLE))));
 		clickLabel(context, "HUD");
 		context.waitTicks(10);
@@ -3001,7 +2810,6 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(5);
 	}
 
-	// public api only, no fake game text
 	private static void overlays(ClientGameTestContext context) {
 		context.setScreen(() -> null);
 		context.waitTicks(10);
@@ -3016,7 +2824,6 @@ public class ScreenShots implements FabricClientGameTest {
 			context.takeScreenshot("toast-" + style.name().toLowerCase(Locale.ROOT) + "-scale2");
 		}
 		context.runOnClient(mc -> mc.gui.toastManager().clear());
-		// every box is hidden outside the mines, show them here
 		context.runOnClient(mc -> {
 			HudLayout layout = Surveyor.HUD.layout();
 			layout.boxes.forEach(box -> box.showElsewhere = true);
@@ -3030,7 +2837,6 @@ public class ScreenShots implements FabricClientGameTest {
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withDev(s.dev().withDebugOverlay(false))));
 	}
 
-	// every place per badge placement: front (default) at 2, 3, 4, the others at 2
 	private static void badgeShots(ClientGameTestContext context) {
 		chatModCheck(context);
 		for (int scale : SCALES) {
@@ -3059,8 +2865,6 @@ public class ScreenShots implements FabricClientGameTest {
 		setScale(context, 2);
 	}
 
-	// chat w/ badges. prinses line from rec 11-08, the rest made up
-	// a server line through the real hook, another mod that wraps the same call has to see the badge
 	private static void chatModCheck(ClientGameTestContext context) {
 		context.runOnClient(mc -> {
 			OtherChatSeen.last = null;
@@ -3095,7 +2899,6 @@ public class ScreenShots implements FabricClientGameTest {
 			if (!name.isEmpty()) continue;
 			context.setScreen(() -> new ChatScreen("", false));
 			context.waitTicks(5);
-			// bottom line's badge at the front, gui units measured off the first shot (line centre 44 up)
 			context.runOnClient(mc -> {
 				double x = 4 + mc.font.width("[") + 4;
 				double y = mc.getWindow().getGuiScaledHeight() - 44;
@@ -3111,12 +2914,10 @@ public class ScreenShots implements FabricClientGameTest {
 		context.runOnClient(mc -> mc.gui.hud.getChat().clearMessages(false));
 	}
 
-	// auction item tooltip, lore of a rec 11-21 auction w/ prinses as seller
 	private static void loreShots(ClientGameTestContext context, String name, int[] scales) {
 		loreShots(context, "badges-lore" + name, scales, Items.ROTTEN_FLESH, "§6Digested Mosquito",
 				List.of("§eRight-click to view recipes!", "", "§6§lLEGENDARY", "§8§m-----------------", "§7Seller: §b[MVP§a+§b] Prinses",
 						"§7Buy it now: §623,999,900 coins", "", "§7Ends in: §e3d", "", "§eClick to inspect!"));
-		// party finder, rec 11-29 party lore, other names made up. devonians rewrite on the 2nd member
 		loreShots(context, "badges-pf" + name, scales, Items.PLAYER_HEAD, "§bPrinses's Party",
 				List.of("§7Dungeon: §bMaster Mode The Catacombs", "§7Floor: §bFloor I", "§7Note: §f41", "§7Dungeon Level Required: §b40", "",
 						"§7Members: ", "§r §bPrinses§f: §eArcher§b (§e37§b)",
@@ -3139,7 +2940,6 @@ public class ScreenShots implements FabricClientGameTest {
 			setScale(context, scale);
 			context.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
 			context.waitTicks(5);
-			// hotbar slot 0 centre, gui units
 			context.runOnClient(mc -> {
 				AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) mc.gui.screen();
 				int guiScale = mc.getWindow().getGuiScale();
@@ -3164,8 +2964,6 @@ public class ScreenShots implements FabricClientGameTest {
 		}
 	}
 
-	// fake players in front of the camera, prinses w/ her real uuid. nametags dont follow gui scale, one shot.
-	// rank prefix made up, hypixels nametag format unconfirmed
 	private static void nametagShots(ClientGameTestContext context, String name) {
 		List<RemotePlayer> fakes = new ArrayList<>();
 		context.runOnClient(mc -> {
@@ -3181,7 +2979,6 @@ public class ScreenShots implements FabricClientGameTest {
 			Object[][] players = {{"a50427ae-48e9-4dfa-b44e-f2814d58eda0", "Prinses", mvp, -0.9, 2.6}, {UUID.nameUUIDFromBytes("rat".getBytes()).toString(), "TunnelRat42", vip, 1.2, 4.0}};
 			for (Object[] p : players) {
 				RemotePlayer fake = new RemotePlayer(mc.level, new GameProfile(UUID.fromString((String) p[0]), (String) p[1]));
-				// test only id, far from the worlds own
 				fake.setId(900_000 + fakes.size());
 				fake.snapTo(mc.player.getX() + (double) p[3], mc.player.getY(), mc.player.getZ() + (double) p[4], 180, 0);
 				fake.setYHeadRot(180);
@@ -3195,14 +2992,12 @@ public class ScreenShots implements FabricClientGameTest {
 		context.takeScreenshot("badges-nametag" + name);
 		context.runOnClient(mc -> {
 			for (RemotePlayer fake : fakes) mc.level.removeEntity(fake.getId(), Entity.RemovalReason.DISCARDED);
-			// runs once per placement, teams can't be added twice
 			Scoreboard board = mc.level.getScoreboard();
 			board.removePlayerTeam(board.getPlayerTeam("sv_mvp"));
 			board.removePlayerTeam(board.getPlayerTeam("sv_vip"));
 		});
 	}
 
-	// tab list w/ fake hypixel entries, formats from recs 11-08 to 11-29, names besides prinses made up
 	private static void tabShots(ClientGameTestContext context, String name, int[] scales) {
 		List<String> lines = List.of("§r         §a§lPlayers §f(5)", "§8[§d338§8] §bPrinses §7α", "§8[§5393§8] §bTunnelRat42 §b§lᛝ§7♲",
 				"§8[§6403§8] §bIceCrawler_", "§8[§2180§8] §aGreenGem §7§l⚝§7♲", "§8[§715§8] §7lapislad", "§r               §3§lInfo",
@@ -3244,7 +3039,6 @@ public class ScreenShots implements FabricClientGameTest {
 		}
 	}
 
-	// chat hover reads MouseHandler, not glfw alone
 	private static void setMouse(Minecraft mc, double x, double y) {
 		GLFW.glfwSetCursorPos(mc.getWindow().handle(), x, y);
 		try {
@@ -3268,7 +3062,6 @@ public class ScreenShots implements FabricClientGameTest {
 		}
 	}
 
-	// as hypixel sends it, a piece per style
 	private static Component prinsesAllChat() {
 		Style card = Style.EMPTY.withHoverEvent(new HoverEvent.ShowText(Component.literal("§b[MVP§a+§b] Prinses§f\n\n§7SkyBlock Level: §8[§d338§8]")));
 		return Component.empty()
@@ -3282,7 +3075,6 @@ public class ScreenShots implements FabricClientGameTest {
 				.append(Component.literal(": fiesta flask").withStyle(ChatFormatting.WHITE));
 	}
 
-	// -Preport: a players data from ./gradlew report --unpack, at their window + gui scale
 	private void reportShots(ClientGameTestContext context) {
 		String[] size = System.getProperty("skysurveyor.report").split("x");
 		context.getInput().resizeWindow(Integer.parseInt(size[0]), Integer.parseInt(size[1]));
@@ -3306,7 +3098,6 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(10);
 		context.takeScreenshot("their-stats");
 		clickCalculator(context);
-		// built on its own thread
 		context.waitTicks(40);
 		context.takeScreenshot("their-guide");
 		scrollTo(context, "▼ How you play");
@@ -3317,13 +3108,10 @@ public class ScreenShots implements FabricClientGameTest {
 		context.setScreen(() -> null);
 	}
 
-	// fails the test if its gone
 	private static void shown(ClientGameTestContext context, Finder finder, String what) {
 		context.runOnClient(mc -> need(mc, finder, what));
 	}
 
-	// first row w/ that name gets the click
-	// the not mined row: open, at scale 2 sorted too, then folded again (0.30.0-alpha.3)
 	private static void foldShots(ClientGameTestContext context, int scale) {
 		Finder fold = r -> findEnding(r, " not mined");
 		if (!has(context, fold)) {
@@ -3333,7 +3121,6 @@ public class ScreenShots implements FabricClientGameTest {
 		click(context, fold, "not mined row");
 		shot(context, "session-fold-open-scale" + scale);
 		if (scale == 2) {
-			// biggest first, each part on its own. 3 clicks = played order again. sorted title has an arrow
 			Finder inside = r -> findEnding(r, "Inside");
 			click(context, inside, "Inside header");
 			shot(context, "session-fold-sorted-scale2");
@@ -3344,7 +3131,6 @@ public class ScreenShots implements FabricClientGameTest {
 		click(context, fold, "not mined row");
 		context.waitTicks(5);
 		if (scale != 2) return;
-		// folded row picks as one, a right-click takes them all out and back in
 		drag(context, fold, lastLabel(lastShaftName(context)));
 		shot(context, "session-fold-picked-scale2");
 		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
@@ -3403,8 +3189,6 @@ public class ScreenShots implements FabricClientGameTest {
 		for (int i = 0; i < times; i++) context.getInput().pressKey(GLFW.GLFW_KEY_BACKSPACE);
 	}
 
-	// owo buttons arent screen children
-	// the tab drops its (WIP) when the bar is tight (scale 4)
 	private static void clickCalculator(ClientGameTestContext context) {
 		clickButton(context, has(context, button("Calculator (WIP)")) ? "Calculator (WIP)" : "Calculator");
 	}
@@ -3421,7 +3205,6 @@ public class ScreenShots implements FabricClientGameTest {
 		parkCursor(context);
 	}
 
-	// settings dropdown: row name -> its button
 	private static void openDrop(ClientGameTestContext context, String row) {
 		click(context, child(child(up(label(row), 3), -1), 0), row + " dropdown");
 		context.waitTicks(5);
@@ -3442,7 +3225,6 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(5);
 	}
 
-	// plain minecraft screens, f.e. the confirm
 	private static void clickVanilla(ClientGameTestContext context, String text) {
 		double[] at = context.computeOnClient(mc -> {
 			for (var child : mc.gui.screen().children()) {
@@ -3458,14 +3240,12 @@ public class ScreenShots implements FabricClientGameTest {
 		parkCursor(context);
 	}
 
-	// chips are flows w/ a label
 	private static void clickLabel(ClientGameTestContext context, String text) {
 		hoverLabel(context, text);
 		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
 		parkCursor(context);
 	}
 
-	// mid window is always over the page, a label can be scrolled off
 	private static void toTop(ClientGameTestContext context) {
 		double[] mid = context.computeOnClient(mc -> new double[]{mc.getWindow().getWidth() / 2.0, mc.getWindow().getHeight() / 2.0});
 		context.getInput().setCursorPos(mid[0], mid[1]);
@@ -3473,7 +3253,6 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(5);
 	}
 
-	// down till the label sits in the upper half
 	private static void scrollTo(ClientGameTestContext context, String text) {
 		toTop(context);
 		context.waitTicks(5);
@@ -3503,7 +3282,6 @@ public class ScreenShots implements FabricClientGameTest {
 		context.getInput().setCursorPos(at[0], at[1]);
 	}
 
-	// index = cell in the row, f.e. 2 lapis of a gem
 	private static void hoverCell(ClientGameTestContext context, String rowLabel, int index) {
 		double[] at = context.computeOnClient(mc -> {
 			LabelComponent label = findLabel(root(mc), rowLabel);
@@ -3516,7 +3294,6 @@ public class ScreenShots implements FabricClientGameTest {
 		context.getInput().setCursorPos(at[0], at[1]);
 	}
 
-	// center, scrolled into view first
 	private static void hover(ClientGameTestContext context, Finder finder, String what) {
 		reveal(context, finder, what);
 		double[] at = context.computeOnClient(mc -> center(mc, need(mc, finder, what)));
@@ -3529,7 +3306,6 @@ public class ScreenShots implements FabricClientGameTest {
 		parkCursor(context);
 	}
 
-	// data dependent, skipped not failed
 	private static void maybeHover(ClientGameTestContext context, Finder finder, String name) {
 		if (!has(context, finder)) {
 			skip(name);
@@ -3543,7 +3319,6 @@ public class ScreenShots implements FabricClientGameTest {
 		return context.computeOnClient(mc -> finder.find(root(mc)) != null);
 	}
 
-	// wheel over the scroll holding it
 	private static void scrollIn(ClientGameTestContext context, Finder finder, double amount) {
 		double[] at = context.computeOnClient(mc -> {
 			ScrollContainer<?> scroll = scrollOf(need(mc, finder, "scroll anchor"));
@@ -3557,7 +3332,6 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(5);
 	}
 
-	// one notch at a time till its top shows
 	private static void reveal(ClientGameTestContext context, Finder finder, String what) {
 		for (int i = 0; i < 150; i++) {
 			double[] step = context.computeOnClient(mc -> {
@@ -3623,7 +3397,6 @@ public class ScreenShots implements FabricClientGameTest {
 		return r -> find(r, text);
 	}
 
-	// a page button ends w/ its count
 	private static Finder buttonStarting(String text) {
 		return r -> findStarting(r, text);
 	}
@@ -3643,7 +3416,6 @@ public class ScreenShots implements FabricClientGameTest {
 		return r -> firstOf(r, type);
 	}
 
-	// negative = from the end
 	private static Finder child(Finder of, int index) {
 		return r -> {
 			if (!(of.find(r) instanceof ParentUIComponent parent)) return null;
@@ -3671,12 +3443,10 @@ public class ScreenShots implements FabricClientGameTest {
 		};
 	}
 
-	// menus get added last
 	private static Finder lastRootChild() {
 		return r -> r instanceof ParentUIComponent parent && !parent.children().isEmpty() ? parent.children().getLast() : null;
 	}
 
-	// chart bars + line points
 	private static Finder tallestBar() {
 		return r -> {
 			List<UIComponent> bars = new ArrayList<>();
@@ -3685,13 +3455,11 @@ public class ScreenShots implements FabricClientGameTest {
 		};
 	}
 
-	// null = where the test world is (elsewhere)
 	private static void place(ClientGameTestContext context, Boolean mines, Boolean shaft) {
 		context.runOnClient(mc -> Surveyor.HUD.testPlace(mines, shaft));
 		context.waitTicks(5);
 	}
 
-	// the editor in the mines and in a shaft
 	private static void placeShots(ClientGameTestContext context, String name, int scale) {
 		place(context, true, false);
 		context.takeScreenshot(name + "-mines-scale" + scale);
@@ -3707,7 +3475,6 @@ public class ScreenShots implements FabricClientGameTest {
 		parkCursor(context);
 	}
 
-	// boxes are drawn, not owo parts. window pixels
 	@SuppressWarnings("unchecked")
 	private static double[] boxCenter(ClientGameTestContext context, String id) {
 		return context.computeOnClient(mc -> {
@@ -3729,7 +3496,6 @@ public class ScreenShots implements FabricClientGameTest {
 		});
 	}
 
-	// x, y center, then w, h, hidden part. 0 hidden = no scroll
 	private static double[] helpCard(ClientGameTestContext context) {
 		return context.computeOnClient(mc -> {
 			try {
@@ -3796,7 +3562,6 @@ public class ScreenShots implements FabricClientGameTest {
 		}
 	}
 
-	// so nothing shows hovered
 	private static void parkCursor(ClientGameTestContext context) {
 		context.getInput().setCursorPos(0, 0);
 	}
@@ -3811,7 +3576,6 @@ public class ScreenShots implements FabricClientGameTest {
 		}
 	}
 
-	// drawn buttons have no message, their name is the narration's
 	private static String buttonText(ButtonComponent button) {
 		String message = ChatFormatting.stripFormatting(button.getMessage().getString());
 		if (!message.isEmpty()) return message;

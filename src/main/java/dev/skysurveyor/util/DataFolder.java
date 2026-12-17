@@ -9,23 +9,20 @@ import java.util.stream.Stream;
 
 public final class DataFolder {
 	public static final String NAME = "skysurveyor";
-	// newest first: shaftjournal 0.4.0 to 0.20.x, shafttools before that
+	// order matters, newest first
 	static final List<String> OLD_NAMES = List.of("shaftjournal", "shafttools");
-	// game logs, "recordings" till 0.28.0
 	public static final String LOGS = "logs";
 	static final String OLD_LOGS = "recordings";
 
 	private DataFolder() {
 	}
 
-	// old one if the move failed, logs never split
 	public static Path logs(Path dataFolder) {
 		Path logs = dataFolder.resolve(LOGS);
 		Path old = dataFolder.resolve(OLD_LOGS);
 		return !Files.exists(logs) && Files.isDirectory(old) ? old : logs;
 	}
 
-	// never over a file in logs
 	public static boolean migrateLogs(Path dataFolder) throws IOException {
 		Path logs = dataFolder.resolve(LOGS);
 		Path old = dataFolder.resolve(OLD_LOGS);
@@ -35,7 +32,6 @@ public final class DataFolder {
 			return true;
 		}
 		if (!Files.isDirectory(logs)) return false;
-		// an older jar wrote here again after the move
 		boolean moved = false;
 		try (Stream<Path> files = Files.list(old)) {
 			for (Path file : files.toList()) {
@@ -51,7 +47,6 @@ public final class DataFolder {
 		return moved;
 	}
 
-	// old one if the move failed, data never splits
 	public static Path in(Path gameDir) {
 		Path current = gameDir.resolve(NAME);
 		if (Files.exists(current)) return current;
@@ -59,8 +54,6 @@ public final class DataFolder {
 		return old == null ? current : old;
 	}
 
-	// skip if new exists, never over newer data
-	// one rename, never half copied
 	public static String migrate(Path gameDir) throws IOException {
 		Path current = gameDir.resolve(NAME);
 		Path old = old(gameDir);
@@ -77,7 +70,6 @@ public final class DataFolder {
 		return null;
 	}
 
-	// newest file in folder by mtime that passes the filter, null = none
 	public static Path newest(Path folder, BiPredicate<Path, Long> keep) throws IOException {
 		if (!Files.isDirectory(folder)) return null;
 		Path newest = null;
@@ -94,7 +86,6 @@ public final class DataFolder {
 		return newest;
 	}
 
-	// 0 = gone or unreadable
 	public static long modified(Path file) {
 		try {
 			return Files.getLastModifiedTime(file).toMillis();

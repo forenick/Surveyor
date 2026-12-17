@@ -31,13 +31,10 @@ import dev.skysurveyor.util.Guard;
 import dev.skysurveyor.util.SmallFile;
 import dev.skysurveyor.util.TextUtil;
 
-// client thread
 public final class LiveEffects {
 	private static final String FILE = "effects.json";
 	private static final Gson GSON = new Gson();
-	// count drop comes a server trip after the click. display choice
 	private static final long USE_WINDOW_MILLIS = 2_000;
-	// crash loses at most this much
 	private static final long SAVE_EVERY_MILLIS = 30_000;
 
 	private final EffectText text = new EffectText(TextPatterns.defaults());
@@ -51,7 +48,6 @@ public final class LiveEffects {
 	private ItemStack lastStack;
 	private int lastCount;
 	private int lastSlot = -1;
-	// the tick before this slot was picked, a click from before it was on another item
 	private long slotSince;
 	private long lastTickAt;
 	private LocalPlayer lastPlayer;
@@ -65,7 +61,7 @@ public final class LiveEffects {
 		this.io = io;
 		io.accept(() -> {
 			Map<String, Long> read = read(file);
-			// null = broken file still there, never save over it
+			// broken file, never save over
 			if (read == null) return;
 			Minecraft.getInstance().execute(() -> Guard.run("effects load", () -> {
 				timers.restore(read);
@@ -74,7 +70,6 @@ public final class LiveEffects {
 		});
 	}
 
-	// null = couldnt move a broken file aside
 	private static Map<String, Long> read(Path file) {
 		return SmallFile.read(file, raw -> {
 			JsonObject json = GSON.fromJson(raw, JsonObject.class);
@@ -89,7 +84,6 @@ public final class LiveEffects {
 		return timers.all();
 	}
 
-	// Consumable ids w/ time left
 	public Set<String> running() {
 		Set<String> out = new TreeSet<>();
 		timers.all().forEach((c, ms) -> {
@@ -98,27 +92,22 @@ public final class LiveEffects {
 		return out;
 	}
 
-	// null = not running
 	public Long left(Consumable consumable) {
 		return timers.left(consumable);
 	}
 
-	// for the ran out alert
 	public List<Consumable> takeRanOut() {
 		return timers.takeRanOut();
 	}
 
-	// own use, client thread
 	public void onUsed(Consumer<EffectTimers.Used> listener) {
 		used = listener;
 	}
 
-	// effects widget missing from tab
 	public boolean tabMissing() {
 		return timers.tabMissing();
 	}
 
-	// right-click, PASS always
 	public void onUse() {
 		lastUse = System.currentTimeMillis();
 	}
@@ -127,14 +116,12 @@ public final class LiveEffects {
 		timers.onChat(System.currentTimeMillis(), legacy);
 	}
 
-	// LiveTracker's look, every 10 ticks
 	public void onPoll(LiveTracker.Poll poll) {
 		List<String> board = poll.scoreboard();
 		onSkyblock = !board.isEmpty() && text.skyblock(board.getFirst());
 		timers.onTab(poll.at(), onSkyblock, text.hasWidgets(poll.tab()), text.widget(poll.tab()));
 	}
 
-	// scoreboard said SKYBLOCK at the last look
 	public boolean onSkyblock() {
 		return onSkyblock;
 	}
@@ -145,7 +132,6 @@ public final class LiveEffects {
 		if (client.level == null) onSkyblock = false;
 		timers.tick(now, onSkyblock);
 		LocalPlayer player = client.player;
-		// null too, dont hold the old world
 		if (player != lastPlayer) {
 			lastPlayer = player;
 			timers.onNewPlayer();
@@ -155,7 +141,6 @@ public final class LiveEffects {
 		}
 		if (player != null) {
 			if (client.options.keyUse.isDown()) lastUse = now;
-			// a click in a menu isnt eating
 			boolean noMenu = client.gui.screen() == null;
 			swapped(player.getInventory(), now, noMenu);
 			held(player.getInventory(), now, noMenu);
@@ -166,7 +151,6 @@ public final class LiveEffects {
 			if (footer != null) timers.onFooter(now, text.footer(TextUtil.toLegacy(footer)));
 			screen(client);
 		}
-		// chat starts come between ticks, same list
 		for (EffectTimers.Used use : timers.takeUsed()) used.accept(use);
 		if (loaded && (timers.version() != savedVersion || !timers.isEmpty() && onSkyblock && now - savedAt >= SAVE_EVERY_MILLIS)) {
 			save(now);
@@ -179,7 +163,7 @@ public final class LiveEffects {
 		int count = stack.isEmpty() ? 0 : stack.getCount();
 		if (stack == lastStack && count == lastCount && slot == lastSlot) return;
 		boolean used = noMenu && lastUse > slotSince && now - lastUse <= USE_WINDOW_MILLIS;
-		// slot keys run before the click in the same tick (Minecraft.handleKeybinds)
+		// slot keys run before the click
 		if (slot != lastSlot) slotSince = lastTickAt;
 		lastStack = stack;
 		lastCount = count;
@@ -204,7 +188,6 @@ public final class LiveEffects {
 		return lines;
 	}
 
-	// container screens only, not ur inventory
 	private void screen(Minecraft client) {
 		if (!(client.gui.screen() instanceof AbstractContainerScreen<?> shown) || shown instanceof InventoryScreen
 				|| shown instanceof CreativeModeInventoryScreen) {
@@ -231,7 +214,6 @@ public final class LiveEffects {
 		io.accept(() -> SmallFile.write(target, out));
 	}
 
-	// before the io thread closes
 	public void close() {
 		if (loaded) save(System.currentTimeMillis());
 	}

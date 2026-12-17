@@ -3,9 +3,7 @@ package dev.skysurveyor.skills;
 import java.util.ArrayList;
 import java.util.List;
 
-// the next round levels, f.e. 90 + 100 from 83 (design 0.32 s2)
 public final class XpRoad {
-	// millis null = no xp/h yet
 	public record Step(int level, long xp, Long millis) {
 	}
 

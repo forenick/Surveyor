@@ -10,7 +10,6 @@ import dev.skysurveyor.hud.AlertText;
 import dev.skysurveyor.hud.AlertTitle;
 import dev.skysurveyor.sound.AlertSound;
 
-// client thread. title + sound on this client only, sends nothing
 public final class LiveSwapDrill {
 	private final SwapDrillAlert alert = new SwapDrillAlert();
 	private final BooleanSupplier on;
@@ -36,7 +35,6 @@ public final class LiveSwapDrill {
 		alert.reset();
 	}
 
-	// also the screenshot test
 	public void show(int cold, long now) {
 		title.show(AlertText.SWAP_DRILL, title.titles().text(AlertText.SWAP_DRILL, Integer.toString(cold)), now);
 	}

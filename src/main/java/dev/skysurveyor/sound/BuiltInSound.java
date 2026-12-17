@@ -1,6 +1,6 @@
 package dev.skysurveyor.sound;
 
-// ids permanent (config.json). LiveSounds maps them to SoundEvents, pitch display choice
+// ids are config values, never rename
 public enum BuiltInSound {
 	PLING("pling", "Pling", 1.5f),
 	BASS("bass", "Bass", 0.7f),
@@ -39,7 +39,6 @@ public enum BuiltInSound {
 		return pitch;
 	}
 
-	// null = not a built-in
 	public static BuiltInSound of(String id) {
 		for (BuiltInSound sound : values()) {
 			if (sound.id.equals(id)) return sound;

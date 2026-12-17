@@ -11,7 +11,6 @@ import dev.skysurveyor.detection.ShaftEvent.ShaftLeft;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-// lines from nicks logs 12-06 to 12-14, Recordings/ for summoned + epic scatha
 class PetTest {
 	private static final PetParser PARSER = new PetParser(TextPatterns.defaults());
 	private static final String GOLEM_TAB = "§r §7[Lvl 100] §6Glacite Golem";
@@ -64,13 +63,11 @@ class PetTest {
 		ShaftTracker tracker = new ShaftTracker(TextPatterns.defaults(), events::add);
 		tracker.onWorldChange(0);
 		tracker.onScoreboard(100, List.of("§711/21/26 §8m113BD TUNG_1"));
-		// widget not there yet, these dont count
 		tracker.onBlockHit(200);
 		tracker.onBlockHit(300);
 		tracker.onTabList(500, tab(GOLEM_TAB));
 		for (int t = 1_000; t < 4_000; t += 1_000) tracker.onBlockHit(t);
 		tracker.onChat(4_000, AUTOPET_MAMMOTH, List.of());
-		// widget lags the chat, the old line again changes nothing
 		tracker.onTabList(4_100, tab(GOLEM_TAB));
 		tracker.onBlockHit(4_200);
 		tracker.onTabList(5_000, tab(MAMMOTH_TAB));
@@ -81,7 +78,6 @@ class PetTest {
 		assertEquals(MAMMOTH, tracker.pet(), "kept over the world change");
 	}
 
-	// widget hidden, autopet says it on the last hit only
 	@Test
 	void mostlyUnknownIsNull() {
 		List<ShaftEvent> events = new ArrayList<>();

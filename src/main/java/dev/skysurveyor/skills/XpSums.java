@@ -4,8 +4,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-// xp.jsonl summed by session + shaft, any thread
-// locked: the file loads on the io thread while new lines come in
+// locked, io thread loads too
 final class XpSums {
 	private final Map<Long, Long> bySession = new HashMap<>();
 	private final Map<Long, Long> byShaft = new HashMap<>();
@@ -19,12 +18,10 @@ final class XpSums {
 		}
 	}
 
-	// null = none saved, sessions b4 0.32 too
 	synchronized Long session(long id) {
 		return bySession.get(id);
 	}
 
-	// key = the shafts enteredAt, null = none
 	synchronized Long shaft(long enteredAt) {
 		return byShaft.get(enteredAt);
 	}

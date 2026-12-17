@@ -76,7 +76,6 @@ class DataFolderTest {
 	void failedMoveKeepsOldFolderInUse(@TempDir Path game) throws IOException {
 		Path old = realFolder(game.resolve("shaftjournal"));
 		Map<String, byte[]> before = files(old);
-		// needs posix + non-root, else the folder stays writable
 		assumeTrue(game.getFileSystem().supportedFileAttributeViews().contains("posix"));
 		Files.setPosixFilePermissions(game, PosixFilePermissions.fromString("r-xr-xr-x"));
 		try {
@@ -121,7 +120,6 @@ class DataFolderTest {
 		assertEquals(folder.resolve("logs"), DataFolder.logs(folder));
 	}
 
-	// older jar after the move, then this one again
 	@Test
 	void movesNewRecordingsIntoLogs(@TempDir Path folder) throws IOException {
 		Files.createDirectories(folder.resolve("logs"));
@@ -142,7 +140,6 @@ class DataFolderTest {
 		assertEquals(folder.resolve("logs"), DataFolder.logs(folder));
 	}
 
-	// real 0.20.0 files + a recording
 	private static Path realFolder(Path folder) throws IOException {
 		Path saves = OldSaves.ROOT.resolve("0.20.0");
 		Files.createDirectories(folder.resolve("recordings"));

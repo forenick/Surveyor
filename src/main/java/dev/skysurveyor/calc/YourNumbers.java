@@ -3,17 +3,10 @@ package dev.skysurveyor.calc;
 import java.util.EnumMap;
 import java.util.Map;
 
-// spawnGem = gem code u mine most in tunnels, null = none
-// fiesta = numbers per state, numbers has the one in use
-// layouts: id -> its efficiency, empty = one efficiency for all
-// speed = mining speed the ticks w/o own shafts came from, null = not known (math screen)
-// level = ur efficiency vs the routes, the presets are scaled by it. null = no layout w/ a card
 public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState fiesta, Map<String, LayoutNum> layouts, Speed speed, Num level) {
 	public enum Source {
 		TRACKED(Mark.TRACKED),
-		// typed
 		SET(Mark.SET),
-		// calculator.txt, nothing tracked yet
 		START(Mark.START),
 		CALCULATED(Mark.CALCULATED);
 
@@ -28,8 +21,6 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 		}
 	}
 
-	// tracked kept when typed over. basis = shafts, spawns or corpses
-	// detail = how it was worked out, null = nothing more to say
 	public record Num(double value, Source source, Double tracked, int basis, String basisText, Detail detail) {
 		public Num(double value, Source source, Double tracked, int basis, String basisText) {
 			this(value, source, tracked, basis, basisText, null);
@@ -39,18 +30,15 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 			return new Num(this.value, source, tracked, basis, basisText, value);
 		}
 
-		// "1 shaft"
 		public String unit() {
 			String unit = basisText == null ? "" : basisText;
 			return basis == 1 && unit.endsWith("s") ? unit.substring(0, unit.length() - 1) : unit;
 		}
 
-		// null = not mixed (any more)
 		public Mixed mixed() {
 			return detail instanceof Mixed m ? m : null;
 		}
 
-		// null = no shafts cold enough, or not freeze after
 		public FreezeClock.Prior cold() {
 			return detail instanceof Cold c ? c.prior() : null;
 		}
@@ -59,22 +47,15 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 	public sealed interface Detail permits Mixed, Open, Cold {
 	}
 
-	// own count (basis) of full, start fills the rest (your-numbers-design.md 4.5). kept when typed over
 	public record Mixed(double start, int full) implements Detail {
-		// the mix, also when typed over = what undo gives
 		public double value(Num num) {
 			return Learner.mix(num.tracked(), num.basis(), full, start);
 		}
 	}
 
-	// the shafts behind freeze after
 	public record Cold(FreezeClock.Prior prior) implements Detail {
 	}
 
-	// efficiency on the layouts own gem ticks, like the hud shows in it
-	// weight = share of that gems shafts. seen of gemShafts, every shaft u have
-	// route = own blocks till the route is done, 0 = no limit
-	// preset = the routes simulated efficiency at ur ticks, null = no card
 	public record LayoutNum(Num efficiency, Num route, double weight, int seen, int gemShafts, Double preset) {
 		public LayoutNum(Num efficiency, Num route, double weight, int seen, int gemShafts) {
 			this(efficiency, route, weight, seen, gemShafts, null);
@@ -85,23 +66,17 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 		}
 	}
 
-	// num = the middle. low..high = what ur ticks allow (low not in it), high infinite = no top (4 ticks)
 	public record Speed(Num num, double low, double high) {
-		// starting value, no range
 		public Speed(Num num) {
 			this(num, num.value(), num.value());
 		}
 	}
 
-	// calculated ticks that differ at the 2 ends of ur speed (your-numbers-design.md 4.4)
-	// fast = count at the top of ur speed, slow = at the bottom
 	public record Open(int fast, int slow) implements Detail {
-		// "9 or 10"
 		public String text() {
 			return slow - fast == 1 ? fast + " or " + slow : fast + " to " + slow;
 		}
 
-		// "Mine one Topaz shaft to know"
 		public static String gems(NumberId id) {
 			return switch (id) {
 				case TICKS_4000 -> "Jasper or BP9";
@@ -112,11 +87,9 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 		}
 	}
 
-	// from = scaled from (calculated). pool = pre-fiesta shafts (tracked)
 	public record StateNum(Num num, Fiesta.State from, boolean pool) {
 	}
 
-	// now null = fiesta unknown, all shafts together
 	public record PerState(Fiesta.State now, Map<NumberId, Map<Fiesta.State, StateNum>> states, MissedFlasks flasks) {
 		public static final PerState NONE = new PerState(null, Map.of());
 
@@ -124,12 +97,10 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 			this(now, states, MissedFlasks.NONE);
 		}
 
-		// null = not per state
 		public Map<Fiesta.State, StateNum> of(NumberId id) {
 			return states.get(id);
 		}
 
-		// in use + scaled from another of the players states
 		boolean scaled(NumberId id) {
 			Map<Fiesta.State, StateNum> byState = states.get(id);
 			return now != null && byState != null && byState.get(now) != null && byState.get(now).from() != null;
@@ -176,18 +147,15 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 		return numbers.get(id);
 	}
 
-	// null = settled, typed or tracked
 	public Open open(NumberId id) {
 		Num num = num(id);
 		return speed == null || num.source() != Source.CALCULATED || !(num.detail() instanceof Open open) ? null : open;
 	}
 
-	// the level for this layout, null = no card
 	public Num level(LayoutNum layout) {
 		return layout.preset() == null ? null : level;
 	}
 
-	// the route as it counts for u, null = no card
 	public Double scaled(LayoutNum layout) {
 		return Layouts.scaled(layout.preset(), level(layout));
 	}
@@ -196,19 +164,15 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 		return numbers.get(id).value();
 	}
 
-	// own pace, half of own() (calculator-design.md)
-	// any gems ticks, rest scale from them like on the guide tab
 	public boolean ownPace() {
 		return own(NumberId.EFFICIENCY) && (own(NumberId.GEMS_PER_BLOCK) || fiesta.scaled(NumberId.GEMS_PER_BLOCK))
 				&& (own(NumberId.TICKS_4000) || own(NumberId.TICKS_3500) || own(NumberId.TICKS_3000) || own(NumberId.TICKS_2500));
 	}
 
-	// a scaled one counts too, like gems per block. skip time + way back may stay starting values
 	public boolean ownSpawns() {
 		return num(NumberId.SPAWN).source() != Source.START && num(NumberId.COINS_PER_SPAWN).source() != Source.START;
 	}
 
-	// both sides of a verdict. own spawns vs starting shafts was all red (report 9B46)
 	public boolean own() {
 		return ownPace() && ownSpawns();
 	}

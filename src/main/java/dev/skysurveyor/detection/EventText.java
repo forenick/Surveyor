@@ -3,7 +3,6 @@ package dev.skysurveyor.detection;
 import dev.skysurveyor.detection.ShaftEvent.ShaftEntered;
 import dev.skysurveyor.detection.ShaftEvent.ShaftLeft;
 
-// no times, live + replay differ by a ms
 public final class EventText {
 	private EventText() {
 	}

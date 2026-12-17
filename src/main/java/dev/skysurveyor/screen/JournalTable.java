@@ -27,21 +27,17 @@ import dev.skysurveyor.settings.SettingsList;
 import static dev.skysurveyor.screen.ScreenParts.label;
 
 final class JournalTable {
-	// display choices
 	static final int ROW_HEIGHT = 12;
 	static final int COLUMN_GAP = 6;
 	static final int SPAWN_BAR = 26;
 	private static final Color GREEN = Color.ofArgb(0xCC55FF55);
 	private static final Color GREY = Color.ofArgb(0xCC777777);
-	// null = played order, not saved
 	private static String shaftSort;
 	private static boolean shaftSortFlipped;
 
 	private final Font font;
 	private final Runnable rebuild;
-	// of the table built last, for the title drag
 	private final List<Title> titles = new ArrayList<>();
-	// null = no free room drawn
 	private FlowLayout freeRoom;
 
 	record Title(String key, FlowLayout view) {
@@ -56,7 +52,6 @@ final class JournalTable {
 		return TableColumns.fitAll(columns, defaults, available, COLUMN_GAP, editing);
 	}
 
-	// pack fonts are wider, measure
 	List<Column> measured(List<Column> columns, String key, List<String> texts) {
 		return measured(columns, key, widest(texts));
 	}
@@ -77,13 +72,11 @@ final class JournalTable {
 		return texts.stream().mapToInt(font::width).max().orElse(0);
 	}
 
-	// display row -> entry index
 	static int[] shaftOrder(List<JournalEntry> shafts, List<Double> coins, List<Column> columns) {
 		return TableColumns.shaftOrder(shafts, coins, TableColumns.shownSort(shaftSort, columns), shaftSortFlipped,
 				Surveyor.MONEY.settings().metalTierUsed().tier());
 	}
 
-	// caller owns rows scroll, so it can keep it. edit null = no way in from here (its open)
 	FlowLayout panel(List<Column> columns, KeptScroll rows, boolean sortable, Runnable edit) {
 		FlowLayout table = UIContainers.verticalFlow(Sizing.expand(), Sizing.fill(100));
 		table.surface(ScreenParts.PANEL);
@@ -99,7 +92,6 @@ final class JournalTable {
 			}
 			List<Component> tips = headerTips(column, sortable);
 			FlowLayout cell = sortable ? sortHeader(column) : plainHeader(column);
-			// both, so whole cell shows it
 			if (tips != null) ScreenParts.applyTooltip(cell, tips);
 			cell.mouseDown().subscribe((event, doubleClick) -> {
 				if (event.button() == 1 && edit != null) edit.run();
@@ -118,15 +110,12 @@ final class JournalTable {
 		return table;
 	}
 
-	// dashed + hatched while editing, drag a title over it to switch sides
 	private static FlowLayout freeRoom(Column column, boolean editing) {
 		FlowLayout room = UIContainers.horizontalFlow(Sizing.fixed(column.total()), Sizing.fixed(ROW_HEIGHT));
-		// a sliver reads as a stray line, still a drop target
 		if (editing && column.total() >= 4) room.surface(FREE_ROOM);
 		return room;
 	}
 
-	// display choice, the mockups look
 	private static final Surface FREE_ROOM = (graphics, c) -> {
 		int x0 = c.x();
 		int y0 = c.y();
@@ -152,7 +141,6 @@ final class JournalTable {
 		return cell;
 	}
 
-	// every column, the footer says hover one
 	private static List<Component> headerTips(Column column, boolean shafts) {
 		String underRate = "- under " + JournalStats.MIN_RATE_MILLIS / 60_000 + " minutes";
 		List<String> lines = switch (column.key()) {
@@ -222,7 +210,6 @@ final class JournalTable {
 		return freeRoom;
 	}
 
-	// 3rd click = played order
 	void sortShafts(String key) {
 		if (!key.equals(shaftSort)) {
 			shaftSort = key;
@@ -242,7 +229,6 @@ final class JournalTable {
 		return label;
 	}
 
-	// slowest = full bar. green = faster than ur all-time avg, grey slower (nick 12-03)
 	static FlowLayout barCell(Column column, Long millis, long slowest, Long average) {
 		FlowLayout cell = UIContainers.horizontalFlow(Sizing.fixed(column.total()), Sizing.content());
 		cell.verticalAlignment(VerticalAlignment.CENTER);

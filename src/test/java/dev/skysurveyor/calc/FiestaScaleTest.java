@@ -9,7 +9,6 @@ import dev.skysurveyor.calc.FiestaScale.Perks;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-// vs guide_model.py "== fiesta" lines (11-26)
 class FiestaScaleTest {
 	private static final GameData DATA = GameData.defaults();
 
@@ -32,24 +31,20 @@ class FiestaScaleTest {
 		}
 	}
 
-	// vs guide_model.py "glossy per block, perks" (12-15)
 	@Test
 	void perksAddToTheGlossyChance() {
 		Perks maxed = new Perks(5, 10);
-		// the flask doubles glossy fortune, not refined mind (lore, log 2026-12-14_10-09-31)
 		assertEquals(0.2, FiestaScale.glossyBonus(State.COLE, maxed, DATA), 1e-12);
 		assertEquals(1.3, FiestaScale.glossyBonus(State.FLASK, maxed, DATA), 1e-12);
 		double[] python = {0, 0.00216, 0.00414};
 		for (State state : State.values()) {
 			assertEquals(python[state.ordinal()], FiestaScale.glossyPerBlock(DATA.gem("JASP"), state, maxed, DATA), 1e-12, state.name());
 		}
-		// research/11 s14: jasper w/ a flask + refined mind V 0.378%, jade w/o a flask 0.154%
 		Perks refined = new Perks(5, 0);
 		assertEquals(0.00378, FiestaScale.glossyPerBlock(DATA.gem("JASP"), State.FLASK, refined, DATA), 1e-12);
 		assertEquals(0.00154, FiestaScale.glossyPerBlock(DATA.gem("JADE"), State.COLE, refined, DATA), 1e-12);
 	}
 
-	// nicks ShaftModelTest numbers w/ cole + a flask
 	@Test
 	void nickScaledThroughTheModel() {
 		double[] other = {302_225.8278, 532_351.6556};
@@ -60,7 +55,6 @@ class FiestaScaleTest {
 			Map<NumberId, Double> v = ShaftModelTest.nick();
 			v.put(NumberId.GEMS_PER_BLOCK, FiestaScale.byFortune(110, State.NONE, states[i], DATA));
 			v.put(NumberId.COINS_PER_SPAWN, FiestaScale.byFortune(1_400_000, State.NONE, states[i], DATA));
-			// other drops of a 755 s shaft + glossy on 975 peridot blocks at 1.65M
 			double scaled = (72_100 * 755 / 60.0 + 0.65 * 1500 * FiestaScale.glossyPerBlock(DATA.gem("PERI"), states[i], Perks.NONE, DATA) * 1_650_000) / (755 / 60.0);
 			assertEquals(other[i], scaled, 1e-3);
 			v.put(NumberId.OTHER, scaled);

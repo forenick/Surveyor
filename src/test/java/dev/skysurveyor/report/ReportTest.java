@@ -43,9 +43,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ReportTest {
-	// nicks real files, written by 0.28.0-alpha.4
 	private static final Path SAVES = Path.of("src/test/resources/old-saves/0.28.0-alpha.4");
-	// made up, today's prices for whatever a shaft didnt save
 	private static final Map<String, ItemPrice> TODAY = Map.ofEntries(Map.entry("FINE_JADE_GEM", new ItemPrice(26_000.0, 28_000.0, null, 2_400.0)),
 			Map.entry("FLAWLESS_JADE_GEM", new ItemPrice(2_100_000.0, 2_400_000.0, null)),
 			Map.entry("GLOSSY_GEMSTONE", new ItemPrice(50_000.0, 55_000.0, null)),
@@ -105,7 +103,6 @@ class ReportTest {
 		assertTrue(fitted.sections().getFirst().lines().getLast().endsWith("more lines left out, too big)"));
 	}
 
-	// what the mod writes, read back by ./gradlew report: same numbers on every session of a real journal
 	@Test
 	void againMatchesWhatWasShown() throws IOException {
 		Settings settings = LiveSettings.fromJson(JsonParser.parseString(Files.readString(SAVES.resolve("config.json"))).getAsJsonObject());
@@ -128,7 +125,6 @@ class ReportTest {
 		assertTrue(priced > 30, "most sessions have coins, " + priced);
 	}
 
-	// an excluded shaft rides along in the text, the reader gets the same numbers
 	@Test
 	void againWithAnExcludedShaft() throws IOException {
 		Settings settings = Settings.DEFAULTS;
@@ -151,14 +147,12 @@ class ReportTest {
 		assertEquals(List.of(), again.diff());
 		assertEquals(1, again.again().view().getAsJsonObject("session").get("excluded").getAsInt());
 
-		// the part dropped: the reader sees the difference
 		Map<String, String> without = new java.util.LinkedHashMap<>(parsed.parts());
 		without.remove("excluded");
 		ReportAgain.Result missed = ReportAgain.of(new ReportText.Parsed(parsed.id(), parsed.schema(), parsed.head(), parsed.sections(), without, parsed.broken(), parsed.dropped(), parsed.whole()));
 		assertTrue(missed.diff().stream().anyMatch(d -> d.startsWith("session.coins:")), missed.diff().toString());
 	}
 
-	// own consumables come off the card, the reader takes them off too
 	@Test
 	void againWithConsumables() throws IOException {
 		Settings settings = Settings.DEFAULTS;
@@ -166,7 +160,6 @@ class ReportTest {
 				read("breaks.jsonl", BreakEntry.class));
 		Valuation live = new Valuation(TODAY::get, settings.money(), ItemIds.bundled(FETCHED));
 		SessionSummary session = sessions.stream().filter(s -> s.entries().stream().anyMatch(e -> live.value(e) != null)).findFirst().orElseThrow();
-		// made up price
 		List<ConsumableUse> uses = List.of(new ConsumableUse(session.start() + 1000, Consumable.PRISTINE_POTATO.id(), 250_000.0, session.id(), null));
 		Spend spend = Spend.of(uses, settings.money(), live.today());
 		SessionView.Shown shown = SessionView.of(session, live, Excluded.NONE, spend, java.time.ZoneId.systemDefault());
@@ -212,13 +205,11 @@ class ReportTest {
 		List<JournalEntry> others = ReportAgain.lines(parsed.parts().get("others"), JournalEntry.class);
 		long kept = others.stream().map(JournalEntry::sessionId).distinct().count();
 		assertTrue(kept > 3 && kept < sessions.size(), "newest " + kept + " of " + sessions.size() + " sessions");
-		// whole sessions, the newest
 		assertEquals(sessions.getFirst().entries().size() + sessions.get(1).entries().size(),
 				others.stream().filter(e -> e.sessionId() == sessions.getFirst().id() || e.sessionId() == sessions.get(1).id()).count());
 		assertTrue(parsed.parts().containsKey("others-mining") && parsed.parts().containsKey("others-breaks"));
 	}
 
-	// the calculator, worked out again from the calc part + every shaft: same as shown
 	@Test
 	void calcAgainMatchesWhatWasShown() throws IOException {
 		Settings settings = LiveSettings.fromJson(JsonParser.parseString(Files.readString(SAVES.resolve("config.json"))).getAsJsonObject());
@@ -252,7 +243,6 @@ class ReportTest {
 			assertEquals(List.of(), again.missing());
 			assertEquals(List.of(), again.diff(), setup.toString());
 			assertTrue(again.again().getAsJsonObject("rows").size() > 3, "the guide has rows");
-			// from a zip: files written later have more lines, cut to the counts
 			String journal = Files.readString(SAVES.resolve("journal.jsonl")) + ReportParts.GSON.toJson(entries.getLast()) + "\n";
 			ReportAgain.Calc zip = ReportAgain.calc(parsed, new ReportAgain.Files(journal, Files.readString(SAVES.resolve("mining.jsonl")),
 					Files.readString(SAVES.resolve("breaks.jsonl"))));
@@ -284,7 +274,6 @@ class ReportTest {
 		ReportAgain.Calc zip = ReportAgain.calc(parsed, new ReportAgain.Files(Files.readString(SAVES.resolve("journal.jsonl")),
 				Files.readString(SAVES.resolve("mining.jsonl")), Files.readString(SAVES.resolve("breaks.jsonl"))));
 		assertTrue(zip.diff().stream().anyMatch(line -> line.startsWith("numbers.EFFICIENCY.value: shown 0.9")), zip.missing() + " " + zip.diff() + " " + zip.shown().getAsJsonObject("numbers").get("EFFICIENCY"));
-		// before this version: no calc part
 		ReportText.Parsed old = ReportText.parse(ReportText.text(new Report("AB12", List.of(), List.of(), List.of(parts.getFirst()), List.of())));
 		assertTrue(ReportAgain.calc(old, ReportAgain.Files.NONE).missing().getFirst().startsWith("no calc part"));
 	}
@@ -318,7 +307,6 @@ class ReportTest {
 		assertTrue(line.contains("500.0k") && line.contains("start 5% ") && !line.contains("far off") && line.indexOf('%') == line.lastIndexOf('%'), line);
 	}
 
-	// golem out 98.8% of mining: 0.99 against the start of 1 (golem-pristine slice 3)
 	@Test
 	void referenceHasPristinePerCorpse() {
 		JsonObject shown = new JsonObject();
@@ -352,7 +340,6 @@ class ReportTest {
 		assertEquals(old, ReportParts.pick(sessions, old.id()));
 	}
 
-	// the design's privacy test: a known name, uuid + home folder never get out
 	@Test
 	void noNamesUuidsOrHomeFolders() throws IOException {
 		NameMask mask = NameMask.defaults();
@@ -378,7 +365,6 @@ class ReportTest {
 		JsonParser.parseString(parsed.parts().get("hud"));
 	}
 
-	// LiveMoney.recording w/o the game
 	private static java.util.function.BiFunction<Map<String, ItemPrice>, Map<String, String>, Valuation> recording(Settings settings) {
 		return (prices, names) -> recording(settings, prices, names);
 	}
@@ -403,7 +389,6 @@ class ReportTest {
 		}));
 	}
 
-	// LiveMoney.recordingRules w/o the game
 	private static PriceRules recordingRules(Settings settings, Map<String, ItemPrice> prices, Map<String, String> names) {
 		Valuation valuation = recording(settings, prices, names);
 		return new PriceRules(valuation.today(), settings.money(), valuation.ids(), TextPatterns.defaults());

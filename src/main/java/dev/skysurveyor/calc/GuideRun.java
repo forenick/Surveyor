@@ -16,24 +16,19 @@ import dev.skysurveyor.money.PriceRules;
 import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.settings.CalculatorSettings.KeyLoot;
 
-// one calculator build w/o the game: LiveGuide's worker and the report reader run this
 public final class GuideRun {
-	// item id, rec 2026-11-22_14-07-41 (held item)
 	static final String GLOSSY = "GLOSSY_GEMSTONE";
 
 	private GuideRun() {
 	}
 
-	// all a build reads besides the journal + prices. fiesta null = unknown
 	public record Setup(Map<String, Double> typed, KeyLoot keyLoot, StatsRange range, int minedShafts, String spawnGem, Fiesta.State fiesta,
 			long millis, long patchStart) {
 	}
 
-	// learned = before key loot, numbers after. guide null = no prices. tunnel = for the progression tab
 	public record Result(Learner.Input input, YourNumbers learned, YourNumbers numbers, ShaftModel.Guide guide, TunnelNumbers tunnel) {
 	}
 
-	// rules null = no prices yet
 	public static Result run(List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks, Setup setup,
 			Function<JournalEntry, ShaftValue> values, Function<MiningEntry, Double> outside, PriceRules rules) {
 		List<JournalStats.SessionSummary> sessions = JournalStats.sessions(entries, mining, breaks);
@@ -46,13 +41,11 @@ public final class GuideRun {
 		return new Result(input, learned, numbers, guide, TunnelNumbers.of(input, GameData.defaults()));
 	}
 
-	// NaN was a red cell that read 0. not in ShaftModel, one odd upgrade would take the progression tab down w/ it
 	static void check(ShaftModel.Guide guide, YourNumbers numbers) {
 		String bad = firstBad(guide);
 		if (bad != null) throw new IllegalStateException("Calculator gave " + bad + ", inputs not finite: " + notFinite(guide, numbers));
 	}
 
-	// null = fine
 	private static String firstBad(ShaftModel.Guide guide) {
 		if (!coins(guide.leaving())) return "leaving " + guide.leaving();
 		if (!Double.isFinite(guide.skipAll())) return "skip all " + guide.skipAll();
@@ -61,7 +54,6 @@ public final class GuideRun {
 			String bad = firstBad(row.gem().name(), row);
 			if (bad != null) return bad;
 		}
-		// the hud reads these
 		for (Map.Entry<String, ShaftModel.Row> layout : guide.layouts().entrySet()) {
 			String bad = firstBad(layout.getKey(), layout.getValue());
 			if (bad != null) return bad;

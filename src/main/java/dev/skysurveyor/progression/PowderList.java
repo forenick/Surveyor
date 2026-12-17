@@ -8,14 +8,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-// hotm perks by what their next level adds per 1M powder (progression-design.md s8.3). powder isnt coins: own list, no payback
 public final class PowderList {
 	private PowderList() {
 	}
 
-	// level = urs w/o the omelette's +1, next = level + 1. cost = powder for next
-	// shown = what the next level gives as the menu says it, valued = on ur numbers w/ the place rule (null tree = both places)
-	// perMillion = gain per 1M powder, the sort. toMax = gain + powder all the way up. empty = adds nothing where its tree counts
 	public record PerkRow(Upgrades.Perk perk, String tree, int level, int max, double cost, Map<String, Double> shown, Valued valued, double perMillion,
 			double toMax, double toMaxCost, boolean empty, List<ProgressionList.Change> changes, String why) implements ProgressionList.Picked {
 		@Override
@@ -32,14 +28,12 @@ public final class PowderList {
 		return "hotm:" + perk.id() + (tree == null ? "" : ":" + tree);
 	}
 
-	// most per 1M powder first, the ones that add nothing last
 	public static List<PerkRow> build(Valued.Player player, Upgrades all, Gear.Trees trees) {
 		List<PerkRow> out = new ArrayList<>();
 		if (trees.shaft() == null) return List.of();
 		boolean one = trees.shaft().equals(trees.tunnels());
 		Set<String> names = new LinkedHashSet<>(List.of(trees.shaft(), trees.tunnels()));
 		for (String tree : names) {
-			// one tree: counts in both places, no name needed
 			String side = one ? null : tree.equals(trees.shaft()) ? Upgrades.SHAFT : Upgrades.TUNNEL;
 			Map<String, Gear.Perk> perks = trees.perks().getOrDefault(tree, Map.of());
 			for (Upgrades.Perk perk : all.perks()) {
@@ -51,12 +45,9 @@ public final class PowderList {
 		return List.copyOf(out);
 	}
 
-	// null = not on screen yet, locked, off or maxed
 	static PerkRow row(Valued.Player player, Upgrades.Perk perk, Gear.Perk seen, String tree, String side) {
-		// locked: hotm.json doesnt know what unlocks it. off: its powder does nothing now
 		if (seen == null || seen.level() <= 0 || !seen.enabled() || seen.max() == 0) return null;
-		// "Level 52/200" w/ the omelette held is 51 + 1, the upgrade part says 52 either way (logs 11-30 + 12-01)
-		// no upgrade part (a slice 2 file): taken as shown, so 1 high if read w/ the omelette
+		// shown level has omelette plus one
 		int level = seen.next() > 0 ? seen.next() - 1 : seen.level();
 		int max = seen.max();
 		if (level >= max) return null;
@@ -72,7 +63,6 @@ public final class PowderList {
 				ProgressionList.changes(player, step), ProgressionList.why(step));
 	}
 
-	// a perk counts only where its tree is on: the other sides stats drop. null side = both
 	static Map<String, Double> place(Map<String, Double> stats, String side) {
 		if (side == null) return stats;
 		String other = side.equals(Upgrades.SHAFT) ? Upgrades.TUNNEL : Upgrades.SHAFT;

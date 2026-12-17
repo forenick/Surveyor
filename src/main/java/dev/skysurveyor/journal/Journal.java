@@ -11,13 +11,9 @@ import dev.skysurveyor.detection.ShaftEvent.ShaftEntered;
 import dev.skysurveyor.detection.ShaftEvent.ShaftLeft;
 import dev.skysurveyor.detection.TextPatterns;
 
-// only the finder gets "WOW!", others portals arent timed
 public final class Journal {
-	// the settings default, not a game number
 	public static final long SESSION_GAP_MILLIS = 15 * 60_000L;
 
-	// nicks pick, just > 32s pickobulus cd (research/08)
-	// also how long a found portal can sit
 	public static final long PAUSE_MILLIS = 40_000L;
 
 	public record Session(long id, int shafts, int timedSpawns, long searchMillis) {
@@ -35,14 +31,12 @@ public final class Journal {
 	private final TextPatterns patterns;
 	private final MiningClock clock;
 	private final Consumer<JournalEntry> listener;
-	// read at each gap, so a change only splits from now on. saved sessions keep their ids
 	private final LongSupplier sessionGap;
 	private Session session;
 	private long lastActivity;
 	private boolean searching;
 	private long searchMillis;
 	private long lastMiningAt;
-	// warp isnt searching (rec 8 PERI_C)
 	private boolean warped;
 	private long portalFoundAt = -1;
 	private Long timedSearch;
@@ -66,7 +60,6 @@ public final class Journal {
 		return lastActivity;
 	}
 
-	// session only ends at the next activity
 	public Session activeSession(long now) {
 		return session == null || now - lastActivity > sessionGap.getAsLong() ? null : session;
 	}
@@ -82,8 +75,6 @@ public final class Journal {
 		lastActivity = last.endedAt();
 	}
 
-	// f.e. mining outside shafts
-	// paused counts as activity, session stays open
 	public void keepAlive(long now) {
 		if (activeSession(now) != null) lastActivity = now;
 	}
@@ -96,7 +87,6 @@ public final class Journal {
 		return searching;
 	}
 
-	// null once session ran out
 	public Long spawnTimerMillis(long now) {
 		if (activeSession(now) == null) return null;
 		if (searching) return searchMillis + Math.max(0, gap(now));
@@ -147,19 +137,15 @@ public final class Journal {
 		timedSearch = null;
 	}
 
-	// garden, hub etc dont count, clock skips them
 	private void mining(long now) {
 		touch(now);
-		// spawn timer asks the tab list only
 		if (!clock.inMines()) return;
-		// found to entered = neither search
 		if (portalFoundAt >= 0 && now - portalFoundAt <= PAUSE_MILLIS) return;
 		if (searching) {
 			searchMillis += gap(now);
 		} else {
 			searching = true;
 			searchMillis = 0;
-			// unentered portal isnt part of the next shaft
 			timedSearch = null;
 		}
 		lastMiningAt = now;

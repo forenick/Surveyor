@@ -2,8 +2,7 @@ package dev.skysurveyor.screen;
 
 import java.util.List;
 
-// what the session card can show. ids are saved (journalLayout.card), never rename
-// group: a line is drawn where two neighbours differ. 3 = coins, brings the prices line
+// saved ids, never rename
 record CardNumber(String id, String label, int group) {
 	static final List<CardNumber> ALL = List.of(
 			new CardNumber("length", "Length", 1), new CardNumber("shafts", "Shafts", 1), new CardNumber("mined", "Shafts mined", 1),
@@ -19,7 +18,6 @@ record CardNumber(String id, String label, int group) {
 		return ALL.stream().map(CardNumber::id).toList();
 	}
 
-	// null = not ours
 	static CardNumber of(String id) {
 		for (CardNumber number : ALL) {
 			if (number.id().equals(id)) return number;
@@ -27,7 +25,6 @@ record CardNumber(String id, String label, int group) {
 		return null;
 	}
 
-	// known ids in the lists order, none left = the defaults
 	static List<CardNumber> picked(List<String> ids, List<String> defaults) {
 		return LayoutEdit.shown(ids, ids(), defaults).stream().map(CardNumber::of).toList();
 	}

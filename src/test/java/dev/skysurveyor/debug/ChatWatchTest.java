@@ -17,14 +17,12 @@ class ChatWatchTest {
 
 	@Test
 	void knownLinesAndOtherChatSkipped() {
-		// research/05 campfire msg
 		assertNull(watch.unmatched("§aYou placed a Portable Campfire!"));
 		assertNull(watch.unmatched("§7Welcome to Hypixel SkyBlock!"), "no watch word");
 		assertNull(watch.unmatched("§9Party §8> §bsomeone§f: corpse here"), "player chat");
 		assertNull(watch.unmatched("   "));
 	}
 
-	// made up, screen + lore patterns would match them
 	@Test
 	void screenAndLorePatternsDontCount() {
 		assertEquals("Unlocked Cold Resistance II", watch.unmatched("§aUnlocked §bCold Resistance II"));

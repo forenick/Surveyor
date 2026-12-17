@@ -9,18 +9,13 @@ import dev.skysurveyor.detection.Corpse;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.JournalEntry;
 
-// vanguard sales from trades (design 0.32 s5). u cant trade in a shaft, buyers pay after u left
-// window = up to minutes after leaving a shaft w/ a vanguard corpse. coins in count, coins out take off
-// not a ShaftEvent: recordings w/ live lines never had it. client thread
+// not a shaft event, breaks replay check
 public final class VanguardSales {
-	// display choice, coin lines come 1 to 40 ms after the done line (recs 11-21, 12-10)
 	static final long LINES_MILLIS = 2_000;
 
-	// a coins head in the trade menu, side by column
 	public record Item(int slot, String name, List<String> lore) {
 	}
 
-	// coins put up in the last trade menu, null = none
 	record Menu(String name, Double yours, Double theirs) {
 	}
 
@@ -31,7 +26,6 @@ public final class VanguardSales {
 	}
 
 	private final TextPatterns patterns;
-	// last vanguard shaft left, null = none
 	private Window window;
 	private Menu menu;
 	private Trade trade;
@@ -40,7 +34,6 @@ public final class VanguardSales {
 		this.patterns = patterns;
 	}
 
-	// tab list corpse counts, saved w/ the entry
 	public static boolean hasVanguard(JournalEntry entry) {
 		if (entry.corpses() == null) return false;
 		for (Corpse corpse : entry.corpses()) if (CorpseType.VANGUARD.label().equals(corpse.type())) return true;
@@ -55,7 +48,6 @@ public final class VanguardSales {
 		return patterns.matches("trade.menu", TextPatterns.clean(title));
 	}
 
-	// open menu, read every few ticks. false = not a trade menu
 	public boolean onMenu(String title, List<Item> items) {
 		Matcher m = patterns.match("trade.menu", TextPatterns.clean(title));
 		if (m == null) return false;
@@ -72,7 +64,6 @@ public final class VanguardSales {
 		return true;
 	}
 
-	// exact from "(10,000,000)", else the name ("67 coins")
 	private Double coins(Item item) {
 		Matcher name = patterns.match("trade.menu_coins", TextPatterns.clean(item.name()));
 		if (name == null) return null;
@@ -83,7 +74,6 @@ public final class VanguardSales {
 		return amount(name.group("amount"));
 	}
 
-	// minutes = the setting, 0 = off. a sale to save, null = none
 	public Sale onChat(String legacy, long at, int minutes) {
 		String text = TextPatterns.clean(legacy);
 		Matcher done = patterns.match("trade.done", text);
@@ -107,7 +97,6 @@ public final class VanguardSales {
 		return new Sale(at, open.shaft(), in != null ? coins : -coins, open.session());
 	}
 
-	// "67", "10M", "2.5M", "250k", "1.2B". null = not a number
 	static Double amount(String shown) {
 		String digits = shown.replace(",", "");
 		double times = times(digits);
@@ -119,7 +108,6 @@ public final class VanguardSales {
 		}
 	}
 
-	// one in the last shown digit, chat rounds to it: "10M" 1M, "2.5M" 100k, "67" 1
 	static double step(String shown) {
 		String digits = shown.replace(",", "");
 		double times = times(digits);

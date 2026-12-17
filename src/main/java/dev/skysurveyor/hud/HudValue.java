@@ -9,7 +9,7 @@ import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.effects.Consumable;
 import dev.skysurveyor.journal.PersonalBests;
 
-// ids saved in hud.json, never rename. tags use tag()
+// saved in hud.json, never rename
 public enum HudValue {
 	SESSION_SHAFTS("session_shafts", "Shafts", Group.SESSION, Kind.INTEGER, "Shafts: ", Range.SESSION, Range.ALL_TIME),
 	SHAFTS_PER_HOUR("shafts_per_hour", "Shafts per hour", Group.SESSION, Kind.DECIMAL, "Shafts/h: "),
@@ -18,45 +18,32 @@ public enum HudValue {
 	SESSION_POWDER("session_powder", "Shaft powder", Group.SESSION, Kind.INTEGER, "Shaft powder: ",
 			Range.values()),
 	SESSION_CORPSE_FINE("session_corpse_fine", "Corpse gems (Fine)", Group.SESSION, Kind.DECIMAL, "Corpse Fine: ", Range.values()),
-	// in the metal tier setting
 	MINED_METAL("mined_metal", "Mined metal", Group.SESSION, Kind.DECIMAL, "Mined metal: ", Range.values()),
 	FOSSIL_ESSENCE("fossil_essence", "Fossil Essence", Group.SESSION, Kind.INTEGER, "Fossil Essence: ", Range.values()),
 	SPAWN_TIMER("spawn_timer", "Spawn timer", Group.SPAWN, Kind.TIME, "Spawn: "),
-	// shafts since the lines type
 	DRYSTREAK("drystreak", "Drystreak", Group.SPAWN, Kind.INTEGER, "Jasper drystreak: "),
-	// tab list pity widget, shows now/max
 	PITY("pity", "Shaft pity", Group.SPAWN, Kind.INTEGER, "Pity: "),
 	SINCE_LAST_SHAFT("since_last_shaft", "Time since last shaft", Group.SPAWN, Kind.TIME, "Since last shaft: "),
 	CORPSES_LOOTED("corpses_looted", "Corpses looted", Group.SESSION, Kind.INTEGER, "Lapis corpses: ", Range.values()),
 	SESSION_TIME("session_time", "Session length", Group.OTHER, Kind.TIME, "Session: "),
 	SHAFTS_TODAY("shafts_today", "Shafts today", Group.SESSION, Kind.INTEGER, "Shafts today: "),
-	// from the 1st gem block, or this tunnel loop (efficiency-design)
 	EFFICIENCY("efficiency", "Efficiency", Group.OTHER, Kind.INTEGER, "Efficiency: ", "%"),
-	// one of the Stats tabs personal bests, all-time
 	PERSONAL_BEST("personal_best", "Personal best", Group.OTHER, Kind.TEXT, "PB: "),
 	SHAFT_TYPE("shaft_type", "Shaft type", Group.SHAFT, Kind.TEXT, "Shaft: "),
 	SHAFT_TIME("shaft_time", "Time inside", Group.SHAFT, Kind.TIME, "Time inside: "),
 	SHAFT_CORPSES("shaft_corpses", "Corpses", Group.SHAFT, Kind.TEXT, "Corpses: "),
 	SHAFT_COLD("shaft_cold", "Cold", Group.SHAFT, Kind.COLD, "Cold: "),
 	SHAFT_CAMPFIRES("shaft_campfires", "Campfires", Group.SHAFT, Kind.INTEGER, "Campfires: "),
-	// - outside a shaft (calculator-design slice 1)
 	FREEZE_IN("freeze_in", "Freeze in", Group.GUIDE, Kind.TIME, "Freeze in: "),
-	// vs leaving, from the guide tab. - outside a gem shaft
 	SHAFT_GAIN("shaft_gain", "Shaft gain", Group.GUIDE, Kind.COINS, "Shaft gain: "),
-	// one more campfire against leaving. - outside a gem shaft
 	CAMPFIRE_GAIN("campfire_gain", "Campfire gain", Group.GUIDE, Kind.COINS, "Campfire: "),
-	// each key corpse not looted yet against its key. - w/o one
 	KEY_CORPSES("key_corpses", "Key corpses", Group.GUIDE, Kind.TEXT, "Keys: "),
-	// net, shaft = live while inside
 	COINS("coins", "Coins", Group.MONEY, Kind.COINS, "Coins: ", Range.values()),
 	COINS_PER_SHAFT("coins_per_shaft", "Coins per shaft", Group.MONEY, Kind.COINS, "Coins/shaft: ", Range.SESSION,
 			Range.ALL_TIME),
-	// sacks msgs outside shafts. nicks name pick (2026-11-14)
 	OUTSIDE_COINS("outside_coins", "Coins outside shafts", Group.MONEY, Kind.COINS, "Outside coins: ", Range.SESSION,
 			Range.PER_HOUR, Range.ALL_TIME),
-	// several rows, not a tag. label stays empty
 	DROPS("drops", "Drops", Group.MONEY, Kind.TEXT, "", Range.SHAFT, Range.SESSION, Range.ALL_TIME),
-	// line hides while its off (consumables-design)
 	PRISTINE_POTATO("pristine_potato", "Pristine Potato", Group.CONSUMABLES, Kind.TIME, "Pristine Potato: "),
 	FILET_O_FORTUNE("filet_o_fortune", "Filet O' Fortune", Group.CONSUMABLES, Kind.TIME, "Filet O' Fortune: "),
 	COLD_RESISTANCE("cold_resistance", "Cold Resistance potion", Group.CONSUMABLES, Kind.TIME, "Cold Resistance: "),
@@ -67,50 +54,32 @@ public enum HudValue {
 	CLOCK("clock", "Clock", Group.GAME, Kind.TEXT, "Clock: "),
 	MOD_VERSION("mod_version", "Surveyor version", Group.GAME, Kind.TEXT, "Surveyor "),
 	MINECRAFT_VERSION("minecraft_version", "Minecraft version", Group.GAME, Kind.TEXT, "Minecraft "),
-	// type + layout, f.e. Jade 1
 	SHAFT_NAME("shaft_name", "Shaft name", Group.SHAFT, Kind.TEXT, "Shaft: "),
-	// calculators yellow up to, for colour rules. no add line
 	CLOSE_CALL("close_call", "Yellow up to", Group.GUIDE, Kind.COINS, "Yellow up to: "),
-	// empty row. older layouts use a blank fps line
 	GAP("gap", "Gap", Group.OTHER, Kind.TEXT, ""),
-	// name + cooldown, f.e. Pickobulus: 23s. docs/pickaxe-cooldown-design.md
 	PICKAXE_ABILITY("pickaxe_ability", "Pickaxe ability", Group.OTHER, Kind.TEXT, ""),
-	// name + time left, f.e. Will-o'-wisp: 4:12. 0.28.4 design slice 3
 	DEPLOYABLE("deployable", "Deployable", Group.CONSUMABLES, Kind.TEXT, ""),
-	// not looted yet of one type, {corpses:lapis}. tag shared w/ shaft_corpses, the target picks this one
 	CORPSES_LEFT("corpses_left", "Corpses not looted", Group.SHAFT, Kind.INTEGER, "Corpses left: "),
 	CORPSE_COUNT("corpse_count", "Corpse count", Group.SHAFT, Kind.INTEGER, "Corpses: "),
-	// "3 corpses: 2 Lapis, Umber", the entry titles line
 	CORPSE_LIST("corpse_list", "Corpse list", Group.SHAFT, Kind.TEXT, ""),
 	MAYHEM("mayhem", "Mayhem buff", Group.SHAFT, Kind.TEXT, "Mayhem: "),
-	// banner text from the 12-09 logs (suggestions-0.30 s8)
 	SHAFT_EVENT("event", "Shaft event", Group.SHAFT, Kind.TEXT, "Event: "),
 	FIESTA("fiesta", "Mining Fiesta", Group.SHAFT, Kind.TEXT, ""),
 	FOSSIL("fossil", "Fossil", Group.SHAFT, Kind.TEXT, ""),
-	// the entry titles Mine or skip line
 	VERDICT("verdict", "Mine or skip", Group.GUIDE, Kind.TEXT, ""),
-	// ur own portal only (suggestions-0.31 s3)
 	PORTAL_LEFT("portal_left", "Portal despawns in", Group.SPAWN, Kind.TIME, "Portal: "),
-	// progression tab goal (progression-design s9). made + saved already, max = the price
 	GOAL("goal", "Goal", Group.MONEY, Kind.COINS, "Goal: "),
 	GOAL_LEFT("goal_left", "Goal left", Group.MONEY, Kind.COINS, "Goal left: "),
-	// at ur coins / h, in time shafting
 	GOAL_TIME("goal_time", "Goal time left", Group.MONEY, Kind.TIME, "Goal time left: "),
-	// till u can enter a shaft again (suggestions-0.32 s1)
 	SHAFT_COOLDOWN("shaft_cooldown", "Shaft cooldown", Group.SPAWN, Kind.TIME, "Cooldown: "),
-	// action bar xp the mod saw (suggestions-0.32 s2)
 	MINING_XP("mining_xp", "Mining XP", Group.SKILLS, Kind.INTEGER, "Mining XP: ", Range.SESSION, Range.PER_HOUR, Range.ALL_TIME),
-	// past 60 skyhannis overflow rule
 	MINING_LEVEL("mining_level", "Mining level", Group.SKILLS, Kind.LEVEL, "Mining level: "),
-	// at this sessions xp/h
 	NEXT_LEVEL("next_level", "Next level in", Group.SKILLS, Kind.TIME, "Next level: ");
 
-	// picker headings, display only. SHAFT = followsShaft
 	public enum Group {
 		SPAWN("Spawn"),
 		SESSION("Shafts and loot"),
 		SHAFT("Current shaft"),
-		// this shaft only, nothing after it
 		GUIDE("Calculator (WIP)"),
 		MONEY("Coins"),
 		CONSUMABLES("Consumables"),
@@ -129,9 +98,8 @@ public enum HudValue {
 		}
 	}
 
-	// names saved in hud.json, never rename
+	// saved in hud.json, never rename
 	public enum Range {
-		// or the last one after leaving
 		SHAFT("This shaft", "The shaft you're in. Outside a shaft, the last one"),
 		SESSION("Session", "This session. It ends after a gap without mining in the Dwarven Mines or shafting, set in Journal settings"),
 		PER_HOUR("Per hour", "This session's amount per hour, breaks and paused time left out"),
@@ -165,7 +133,6 @@ public enum HudValue {
 		}
 	}
 
-	// range null = the value has none, f.e. shafts today
 	public record Period(String name, String shortName, String description, HudValue value, Range range) {
 		static Period of(HudValue value, Range range) {
 			String shortName = switch (range) {
@@ -176,7 +143,6 @@ public enum HudValue {
 			return new Period(range.displayName(), shortName, range.description(), value, range);
 		}
 
-		// any target
 		public boolean shows(HudValue value, Range range) {
 			return this.value == value && this.range == range;
 		}
@@ -185,22 +151,17 @@ public enum HudValue {
 	public enum Graph {
 		NONE,
 		BAR,
-		// last shafts as columns
 		CHART,
-		// a value over the last minutes
 		LINE
 	}
 
-	// what a line picks besides the range, f.e. {dry:jasper}
 	public enum Target {
 		NONE,
 		SHAFT_TYPE,
 		CORPSE_TYPE,
-		// a PersonalBests.key, the list can change
 		PERSONAL_BEST
 	}
 
-	// set by LiveHud, defaults till settings load
 	private record PbList(List<PersonalBests.Def> list, List<String> keys) {
 		static PbList of(List<PersonalBests.Def> list) {
 			return new PbList(list, list.stream().map(PersonalBests::key).distinct().toList());
@@ -209,16 +170,14 @@ public enum HudValue {
 
 	private static volatile PbList personalBests = PbList.of(PersonalBests.DEFAULTS);
 
-	// every refresh, keys only redone when the list changes
 	public static void personalBests(List<PersonalBests.Def> list) {
 		if (!list.equals(personalBests.list())) personalBests = PbList.of(list);
 	}
 
-	// built once, enum constants come before static fields
+	// enum constants init before statics
 	private static final class Fixed {
 		static final List<String> SHAFTS = shafts();
 		static final List<String> CORPSES = CorpseType.ORDER.stream().map(HudValue::targetTag).toList();
-		// Add line order, docs/hud-rethink.md
 		static final List<HudValue> LISTED = List.of(SPAWN_TIMER, AVERAGE_SPAWN, EFFICIENCY, PICKAXE_ABILITY, SINCE_LAST_SHAFT, DRYSTREAK, PITY, PORTAL_LEFT, SHAFT_COOLDOWN, SESSION_SHAFTS,
 				SHAFTS_PER_HOUR, SHAFTS_TODAY, SESSION_POWDER, SESSION_CORPSE_FINE, MINED_METAL, FOSSIL_ESSENCE, CORPSES_LOOTED, SHAFT_NAME, SHAFT_TYPE,
 				SHAFT_TIME, SHAFT_CORPSES, CORPSES_LEFT, CORPSE_COUNT, CORPSE_LIST, MAYHEM, SHAFT_EVENT, FIESTA, FOSSIL, SHAFT_COLD, SHAFT_CAMPFIRES,
@@ -240,15 +199,12 @@ public enum HudValue {
 	}
 
 	public enum Kind {
-		// ms, Long
 		TIME,
 		INTEGER,
 		DECIMAL,
 		COLD,
-		// Double, 1.2M
 		COINS,
 		TEXT,
-		// SkillLevels.Level, maths use the level
 		LEVEL
 	}
 
@@ -278,7 +234,6 @@ public enum HudValue {
 		return id;
 	}
 
-	// short name in {tags}, nicks pick (2026-11-14). old ids still read
 	public String tag() {
 		return switch (this) {
 			case SESSION_SHAFTS -> "shafts";
@@ -305,9 +260,7 @@ public enum HudValue {
 		return displayName;
 	}
 
-	// where Add line + the value list put it. group() keeps its meaning (followsShaft)
 	public Group listGroup() {
-		// in both default boxes, a player looks next to the spawn timer
 		return this == EFFICIENCY ? Group.SPAWN : group;
 	}
 
@@ -319,7 +272,6 @@ public enum HudValue {
 		return kind;
 	}
 
-	// shown w/ a + when above 0
 	public boolean signed() {
 		return this == SHAFT_GAIN || this == CAMPFIRE_GAIN;
 	}
@@ -328,17 +280,13 @@ public enum HudValue {
 		return defaultPrefix;
 	}
 
-	// labels older versions gave new lines, still count as untyped
 	private boolean oldDefaultPrefix(String prefix) {
 		List<String> old = switch (this) {
-			// 0.22 + 0.23 alpha.1-2
 			case SESSION_POWDER -> List.of("Powder: ", "All-time powder: ", "All-time shaft powder: ");
 			case SESSION_CORPSE_FINE -> List.of("Fine: ", "All-time corpse Fine: ");
 			case SHAFT_TIME -> List.of("Inside: ");
-			// 0.22, 0.23 alpha.1
 			case COINS_PER_SHAFT -> List.of("Coins/shaft: ", "All-time avg/shaft: ", "Avg coins/shaft: ", "All-time avg coins/shaft: ");
 			case CLOCK -> List.of("Time: ");
-			// till 0.25 periods
 			case SESSION_SHAFTS -> List.of("All-time shafts: ");
 			case AVERAGE_SPAWN -> List.of("All-time avg spawn: ", "This shaft's spawn: ");
 			case MINED_METAL -> List.of("All-time mined metal: ", "Metal this shaft: ");
@@ -365,7 +313,6 @@ public enum HudValue {
 		return false;
 	}
 
-	// any default this value has or had
 	public boolean isDefaultPrefix(String prefix) {
 		if (prefix == null || oldDefaultPrefix(prefix) || prefix.equals(defaultPrefix)) return true;
 		List<String> targets = target() == Target.NONE ? Collections.singletonList(null) : targets();
@@ -382,7 +329,6 @@ public enum HudValue {
 		return defaultPrefix(range, defaultTarget());
 	}
 
-	// noun 1st, period after. /h in the label, HudBoxText drops the values
 	public String defaultPrefix(Range range, String target) {
 		if (target() == Target.NONE && ranges.isEmpty() || multiRow()) return defaultPrefix;
 		String name = targetName(target == null ? defaultTarget() : target);
@@ -390,7 +336,6 @@ public enum HudValue {
 			case PERSONAL_BEST -> "PB " + name;
 			case SHAFT_TYPE -> name + " drystreak";
 			case CORPSE_TYPE -> this == CORPSES_LEFT ? name + " left" : name + " corpses";
-			// all end in ": "
 			case NONE -> defaultPrefix.substring(0, defaultPrefix.length() - 2);
 		};
 		if (!hasRange(range)) return noun + ": ";
@@ -410,7 +355,6 @@ public enum HudValue {
 		return defaultColor(defaultTarget());
 	}
 
-	// colour code for new lines, null = follows the box. display choice
 	public String defaultColor(String target) {
 		switch (target()) {
 			case CORPSE_TYPE -> {
@@ -427,15 +371,10 @@ public enum HudValue {
 		}
 		return switch (this) {
 			case COINS, COINS_PER_SHAFT, OUTSIDE_COINS, SHAFT_CAMPFIRES, GOAL, GOAL_LEFT -> "6";
-			// game's glacite powder + cold colour
 			case SESSION_POWDER, SHAFT_COLD, FREEZE_IN -> "b";
-			// fine = rare
 			case SESSION_CORPSE_FINE -> "9";
-			// games essence colour
 			case FOSSIL_ESSENCE -> "d";
-			// games colour for the pity number
 			case PITY -> "e";
-			// item rarity colours (epic, rare), cold resistance in the games aqua
 			case PRISTINE_POTATO -> "5";
 			case FILET_O_FORTUNE -> "9";
 			case COLD_RESISTANCE -> "b";
@@ -443,16 +382,12 @@ public enum HudValue {
 		};
 	}
 
-	// index into HudFormat.options, consumables count down in whole minutes
 	public int defaultFormat() {
 		if (this == SHAFT_COOLDOWN) return 2;
-		// 34.6M, 1h 12m
 		if (this == MINING_XP || this == NEXT_LEVEL) return 1;
-		// 23m like the mockup, clock under 10 min
 		return consumable() != null || this == GOAL_TIME ? 3 : 0;
 	}
 
-	// null = not a consumable timer
 	public Consumable consumable() {
 		return switch (this) {
 			case PRISTINE_POTATO -> Consumable.PRISTINE_POTATO;
@@ -463,17 +398,14 @@ public enum HudValue {
 		};
 	}
 
-	// no line while its off, a box w/ none takes no room (nick, 2026-11-22)
 	public boolean hidesWhenOff() {
 		return consumable() != null || this == PICKAXE_ABILITY || this == DEPLOYABLE || this == PORTAL_LEFT || this == SHAFT_COOLDOWN;
 	}
 
-	// shows the last shaft outside one, or - if the line asks
 	public boolean followsShaft(Range range) {
 		return group == Group.SHAFT || range == Range.SHAFT;
 	}
 
-	// small numbers, 1,204 vs 1.2k never matters
 	public boolean hasFormatChoice() {
 		return this != SHAFT_CAMPFIRES && this != CORPSES_LEFT && this != CORPSE_COUNT && this != FPS && this != PING && this != SHAFTS_TODAY && this != EFFICIENCY;
 	}
@@ -487,10 +419,8 @@ public enum HudValue {
 		};
 	}
 
-	// tag names, f.e. "jasper". null = none
 	public String defaultTarget() {
 		return switch (target()) {
-			// most wanted shaft, research/Text File
 			case SHAFT_TYPE -> "jasper";
 			case CORPSE_TYPE -> "lapis";
 			case PERSONAL_BEST -> {
@@ -514,7 +444,6 @@ public enum HudValue {
 		return target != null && targets().contains(target);
 	}
 
-	// removed pb stays + shows -, typos still error
 	public boolean acceptsTarget(String target) {
 		if (target() != Target.PERSONAL_BEST) return hasTarget(target);
 		if (target == null) return false;
@@ -524,18 +453,14 @@ public enum HudValue {
 		return false;
 	}
 
-	// pbs: default is just the 1st in the list, so always saved
-	// corpses left: w/o one its {corpses}, another value
 	public boolean pinsTarget() {
 		return target() == Target.PERSONAL_BEST || this == CORPSES_LEFT;
 	}
 
-	// unknown or none = the default
 	public String targetOrDefault(String target) {
 		return acceptsTarget(target) ? target : defaultTarget();
 	}
 
-	// "jasper" -> "Jasper"
 	public String targetName(String target) {
 		if (target == null) return "";
 		return switch (target()) {
@@ -557,7 +482,6 @@ public enum HudValue {
 		};
 	}
 
-	// "jasper" -> "JASP", null = unknown
 	private static String shaftCode(String tag) {
 		ShaftNames names = ShaftNames.defaults();
 		for (String code : names.codes()) {
@@ -656,7 +580,6 @@ public enum HudValue {
 		return ranges;
 	}
 
-	// periods of shafts, add line + line page only. ids + tags stay
 	public HudValue family() {
 		return this == SHAFTS_TODAY || this == SHAFTS_PER_HOUR ? SESSION_SHAFTS : this;
 	}
@@ -665,7 +588,6 @@ public enum HudValue {
 		return family() == this && this != CLOSE_CALL && this != GAP;
 	}
 
-	// in Range order, today after session. none = no periods
 	public List<Period> periods() {
 		if (family() != this) return family().periods();
 		if (this == SESSION_SHAFTS) {
@@ -677,7 +599,6 @@ public enum HudValue {
 		return ranges.stream().map(range -> Period.of(this, range)).toList();
 	}
 
-	// null = not one of this values periods
 	public Period period(Range range) {
 		for (Period period : periods()) {
 			if (period.shows(this, range)) return period;
@@ -685,7 +606,6 @@ public enum HudValue {
 		return null;
 	}
 
-	// page title + tooltips, docs/hud-rethink.md names table
 	public String lineName(Range range, String target) {
 		String name = targetName(target == null ? defaultTarget() : target);
 		String noun = switch (this) {
@@ -713,7 +633,6 @@ public enum HudValue {
 		return range != null && ranges.contains(range);
 	}
 
-	// session so pre-range lines + tags still show the same
 	public Range defaultRange() {
 		return hasRange(Range.SESSION) ? Range.SESSION : ranges.isEmpty() ? null : ranges.getFirst();
 	}
@@ -722,12 +641,10 @@ public enum HudValue {
 		return unit;
 	}
 
-	// range = the lines period
 	public Graph graph(Range range) {
 		return switch (this) {
 			case PITY, GOAL, MINING_LEVEL -> Graph.BAR;
 			case EFFICIENCY -> Graph.LINE;
-			// this shaft is 1 number, no chart
 			case AVERAGE_SPAWN -> range == Range.SESSION || range == Range.ALL_TIME ? Graph.CHART : Graph.NONE;
 			default -> Graph.NONE;
 		};
@@ -737,17 +654,14 @@ public enum HudValue {
 		return kind != Kind.TEXT;
 	}
 
-	// drops draws rows, {drops} stays as typed
 	public boolean isTag() {
 		return !multiRow() && this != GAP;
 	}
 
-	// draws its own rows, no label or tag
 	public boolean multiRow() {
 		return this == DROPS;
 	}
 
-	// tag name, or the old id
 	public static HudValue byTag(String name) {
 		for (HudValue value : values()) {
 			if (value.isTag() && value.tag().equals(name)) return value;

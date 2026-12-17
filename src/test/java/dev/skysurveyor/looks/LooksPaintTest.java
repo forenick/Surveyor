@@ -14,7 +14,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LooksPaintTest {
-	// nick's session box w/ profit stuck 4 px under it, spawn further down
 	private static List<El> boxes() {
 		List<El> els = new ArrayList<>();
 		els.add(new El("hud:session", El.Kind.HUD, 5, 39, 92, 47, 92, 47, false, 0));
@@ -46,7 +45,6 @@ class LooksPaintTest {
 		assertTrue(els.get(1).hero);
 		assertEquals(4, els.get(0).below.gap());
 		assertEquals(4, els.get(1).above.gap());
-		// garland drapes + icicles reach into the box below: buffer is at least that tall
 		Buf b = XmasPaint.paint(els.get(0), new XmasPaint.Opts(Style.GARLAND, 0xFFAA00, 0.85, Snow.LIGHT, 0));
 		assertTrue(b.height() >= 47 + 26 + 4);
 	}
@@ -56,7 +54,6 @@ class LooksPaintTest {
 		El e = new El("hud:a", El.Kind.HUD, 0, 0, 80, 40, 80, 40, false, 0);
 		XmasPaint.plan(List.of(e));
 		Buf b = XmasPaint.paint(e, new XmasPaint.Opts(Style.SNOWFALL, 0xFF5555, 0.5, Snow.OFF, 0));
-		// middle of the box, no snow or rim there
 		int a = b.argb(b.left() + 40, b.top() + 25) >>> 24;
 		assertEquals(128, a, 1);
 	}

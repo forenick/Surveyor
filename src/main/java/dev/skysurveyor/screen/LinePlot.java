@@ -5,7 +5,6 @@ import io.wispforest.owo.ui.core.Color;
 import io.wispforest.owo.ui.core.OwoUIGraphics;
 import io.wispforest.owo.ui.core.Sizing;
 
-// no tooltip, hit boxes on top get the hover
 final class LinePlot extends BaseUIComponent {
 	private static final int DOT = 3;
 	private final int[] xs;

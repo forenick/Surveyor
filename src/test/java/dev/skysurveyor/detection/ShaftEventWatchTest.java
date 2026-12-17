@@ -17,10 +17,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 class ShaftEventWatchTest {
-	// real lines, 12-02 21:08 log: banner 1.0 s after the world change, JADE_1 0.75 s later
 	private static final String FREEZING = "§f                  §b§lFORTUNATE FREEZING STARTED!";
 	private static final String POWDER = "§f                          §b§l2X POWDER STARTED!";
-	// mines event, same banner, 32 s after a world change (12-09 log)
 	private static final String RAID = "§f                        §c§lGOBLIN RAID STARTED!";
 	private static final Shaft SHAFT = new Shaft(0);
 	private final ShaftEventWatch watch = new ShaftEventWatch(TextPatterns.defaults());
@@ -38,13 +36,11 @@ class ShaftEventWatchTest {
 
 	@Test
 	void minesEventsArentTheShafts() {
-		// 12-09: raid 32 s after a world change, shaft 87 s later behind another world change
 		watch.onWorldChange(0);
 		watch.onChat(RAID, 32_477);
 		watch.onWorldChange(118_000);
 		watch.onEvent(new ShaftEvent.ShaftEntered(SHAFT));
 		assertNull(watch.current());
-		// 12-02: 2x powder 9.5 s after a world change, in the tunnels
 		watch.onEvent(new ShaftEvent.ShaftLeft(SHAFT));
 		watch.onWorldChange(200_000);
 		watch.onChat(POWDER, 209_492);
@@ -56,7 +52,6 @@ class ShaftEventWatchTest {
 	void insideCountsToo() {
 		watch.onWorldChange(0);
 		watch.onEvent(new ShaftEvent.ShaftEntered(SHAFT));
-		// made up: no banner inside a shaft in any log yet
 		watch.onChat(POWDER, 60_000);
 		assertEquals("2x Powder", watch.current());
 		watch.onChat("§7You have 2X POWDER STARTED! in a sentence", 61_000);
@@ -70,7 +65,6 @@ class ShaftEventWatchTest {
 		assertEquals("Already Nice", ShaftEventWatch.name("Already Nice"));
 	}
 
-	// nicks game logs, w/ the live shaft lines as truth. 20 shaft events by 12-09, banner 0.74 to 1.79 s after the world change
 	@Test
 	void everyLog() throws Exception {
 		String folder = System.getProperty("skysurveyor.gameLogs");
@@ -112,8 +106,6 @@ class ShaftEventWatchTest {
 			if (!Files.exists(Path.of(folder, one.getKey().substring(0, one.getKey().indexOf(' '))))) continue;
 			assertEquals(one.getValue(), found.get(one.getKey()), one.getKey());
 		}
-		// a newer log may add more, never a mines event
-		// better together is both, a mines event and a shaft one
 		for (String name : found.values()) assertTrue(List.of("Fortunate Freezing", "2x Powder", "Better Together").contains(name), name);
 		assertTrue(found.size() >= 20, "20 by 12-09: " + found.size());
 	}

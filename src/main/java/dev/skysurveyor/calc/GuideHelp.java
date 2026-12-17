@@ -5,7 +5,6 @@ import java.util.List;
 import dev.skysurveyor.calc.YourNumbers.Source;
 import dev.skysurveyor.mining.Efficiency;
 
-// the guide tab explained, behind How it works (nick 11-27). his text to edit
 public final class GuideHelp {
 	public static final String BUTTON = "How it works";
 	public static final String TITLE = "How the Calculator works";
@@ -13,16 +12,13 @@ public final class GuideHelp {
 	private GuideHelp() {
 	}
 
-	// icon null = plain line, else the source's icon + name go in front
 	public record Line(Source icon, String text) {
 	}
 
 	public record Block(String title, List<Line> lines) {
 	}
 
-	// minedShafts = newest mined shafts behind the mining numbers, 0 = the range
 	public static List<Block> blocks(int minedShafts) {
-		// counts from the learner so the text cant drift
 		long minutes = Efficiency.RECORD_MILLIS / 60_000;
 		return List.of(
 				block("The list",
@@ -54,7 +50,6 @@ public final class GuideHelp {
 						"Hover it under the list for what it is and how many shafts it comes from.",
 						"Click it and type your own. Click its " + Mark.SET.colourName() + " mark to undo.",
 						"Past shafts compares what your mined shafts made with what the list said.",
-						// a median flips once the new ones are the bigger half
 						minedShafts > 0 ? "New gear shows after about " + (minedShafts / 2 + 1) + " mined shafts."
 								: "New gear shows once your newer mined shafts outnumber the older ones in the range."),
 				block("In a shaft",

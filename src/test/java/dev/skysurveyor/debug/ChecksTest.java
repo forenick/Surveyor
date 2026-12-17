@@ -12,7 +12,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 class ChecksTest {
-	// a player w/ everything set up, 30 min into a game
 	private static final Input FINE = new Input(30 * 60_000L, true, true, 4, 4, 600, 20 * 60_000L, 40, 2, 0, 34_000L, 750_000L, null, 0, 0,
 			null, 0, 0, true, null, true);
 
@@ -39,7 +38,6 @@ class ChecksTest {
 
 	@Test
 	void setupProblemsAreBad() {
-		// shafts w/o corpse lines, mining w/o sacks, no area line
 		Input broken = new Input(30 * 60_000L, true, false, 3, 0, 400, 10 * 60_000L, 0, 0, 0, 34_000L, 750_000L, null, 0, 0, null, 0, 0, true,
 				null, true);
 		List<Check> checks = Checks.run(broken);

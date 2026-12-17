@@ -12,14 +12,12 @@ public final class HudTyping {
 	private HudTyping() {
 	}
 
-	// inside { } = maths, so no braces
 	public static boolean insideBraces(String text, int cursor) {
 		int open = text.lastIndexOf('{', cursor - 1);
 		int close = text.lastIndexOf('}', cursor - 1);
 		return open > close && (open == 0 || text.charAt(open - 1) != '&');
 	}
 
-	// tag w/o braces f.e. "coins:all_time"
 	public static Edit type(String text, int cursor, String tag) {
 		String typed = insideBraces(text, cursor) ? tag : "{" + tag + "}";
 		return insert(text, cursor, typed);
@@ -36,7 +34,6 @@ public final class HudTyping {
 		Matcher m = Pattern.compile("(?<![a-z_])(" + Pattern.quote(value.tag()) + "|" + Pattern.quote(value.id())
 				+ ")((?::[a-z_]+)*)(}?)$").matcher(before);
 		if (!m.find()) return type(text, cursor, value.tag() + ":" + option);
-		// target, range, then the format
 		String target = value.hasTarget(option) ? option : null;
 		String range = target == null && isRange(value, option) ? option : null;
 		String format = target == null && range == null ? option : null;

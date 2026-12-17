@@ -3,16 +3,13 @@ package dev.skysurveyor.screen;
 import java.util.ArrayList;
 import java.util.List;
 
-// how the range chips sit when one row is too narrow (wide font, scale 4)
 public final class RangeFit {
-	// word = "Range" in front. rows = chips per row. extraBelow = the extra part gets its own row
 	public record Fit(boolean word, List<Integer> rows, boolean extraBelow) {
 	}
 
 	private RangeFit() {
 	}
 
-	// word + extra come w/ their own gaps, 0 = none. chips never drop, they wrap
 	public static Fit fit(int room, int word, List<Integer> chips, int gap, int extra) {
 		int all = -gap;
 		for (int chip : chips) all += chip + gap;
@@ -25,7 +22,6 @@ public final class RangeFit {
 		int count = 0;
 		for (int chip : chips) {
 			int with = count == 0 ? chip : used + gap + chip;
-			// a chip wider than the room still gets its row
 			if (count > 0 && with > room) {
 				rows.add(count);
 				used = chip;

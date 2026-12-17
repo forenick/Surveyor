@@ -9,7 +9,6 @@ import dev.skysurveyor.detection.TextPatterns;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-// tab lines from recs 11-08 to 11-29 (legacy as recorded), other players' names swapped for made up ones
 class TabNamesTest {
 	private final NameFinder names = NameFinder.tab(TextPatterns.defaults());
 
@@ -22,7 +21,6 @@ class TabNamesTest {
 		String line = "§8[§d338§8] §bPrinses §7α";
 		NameFinder.Spot spot = one(line);
 		assertEquals("Prinses", spot.name());
-		// after everything, emblem + ironman included
 		assertEquals(line.length(), spot.at());
 		assertEquals("§7", spot.carry());
 		String spaced = "§8[§3263§8] §bMole22 ";
@@ -37,7 +35,6 @@ class TabNamesTest {
 
 	@Test
 	void realEntriesBelowTheColumn() {
-		// team prefix + name + suffix, the order toLegacy gives
 		String line = "§b§8[§d338§8] §b§bPrinses§b §7α";
 		NameFinder.Spot spot = one(line);
 		assertEquals("Prinses", spot.name());
@@ -48,7 +45,6 @@ class TabNamesTest {
 
 	@Test
 	void asPieces() {
-		// prefix, name, suffix as the team formats it
 		NameFinder.Spot spot = names.find(List.of("[", "338", "] ", "Prinses", " ", "α"));
 		assertEquals("Prinses", spot.name());
 		assertEquals(5, spot.piece());

@@ -21,10 +21,7 @@ import dev.skysurveyor.settings.MiningSettings;
 import dev.skysurveyor.sound.AlertSound;
 import dev.skysurveyor.util.TextUtil;
 
-// client thread. titles, sound + the menu cover on this client only. sends nothing,
-// the one thing it changes is the Enter Mineshaft click (EntryClickMixin)
 public final class LiveEntryCooldown {
-	// display choices
 	private static final int RED = 0xD0B02020;
 	private static final int GREEN = 0xD020A040;
 	private static final int BLOCKED_TEXT = 0xFFFF5555;
@@ -46,7 +43,6 @@ public final class LiveEntryCooldown {
 		cooldown = new EntryCooldown(TextPatterns.defaults(), () -> settings.get().cooldownSeconds() * 1000L);
 	}
 
-	// hud + portal label, null = none running
 	public Long left() {
 		return cooldown.left(System.currentTimeMillis());
 	}
@@ -60,7 +56,6 @@ public final class LiveEntryCooldown {
 		}
 	}
 
-	// also the screenshot test
 	public void onEntered(long at) {
 		cooldown.onEntered(at);
 	}
@@ -79,7 +74,6 @@ public final class LiveEntryCooldown {
 		if (failed != null) recorder.onEntryFailed(failed);
 	}
 
-	// also the screenshot test
 	public void showWait(long left, long now) {
 		title.show(AlertText.COOLDOWN_WAIT, title.titles().text(AlertText.COOLDOWN_WAIT, EntryCooldown.seconds(left)), now);
 	}
@@ -88,7 +82,6 @@ public final class LiveEntryCooldown {
 		title.show(AlertText.COOLDOWN_OVER, title.titles().text(AlertText.COOLDOWN_OVER, null), now);
 	}
 
-	// true = swallow it. only Enter Mineshaft in Glacite Mineshaft, only w/ the setting on + the cooldown running
 	public boolean onSlotClick(Screen screen, Slot slot) {
 		if (slot == null || slot.container instanceof Inventory || !slot.hasItem()) return false;
 		String menu = TextUtil.toLegacy(screen.getTitle());
@@ -105,7 +98,6 @@ public final class LiveEntryCooldown {
 		return screen instanceof AbstractContainerScreen<?> && cooldown.menu(TextUtil.toLegacy(screen.getTitle()));
 	}
 
-	// after the screen drew, under the tooltip. draws only
 	public void renderCover(Screen screen, GuiGraphicsExtractor graphics) {
 		if (!(screen instanceof AbstractContainerScreen<?> shown)) return;
 		EntryCooldown.Cover cover = cooldown.cover(System.currentTimeMillis());
@@ -119,7 +111,6 @@ public final class LiveEntryCooldown {
 		}
 	}
 
-	// x, y = the slot's item corner
 	public static void draw(GuiGraphicsExtractor graphics, Font font, int x, int y, EntryCooldown.Cover cover, boolean blocked) {
 		graphics.nextStratum();
 		graphics.fill(x - 1, y - 1, x + 17, y + 17, cover.go() ? GREEN : RED);

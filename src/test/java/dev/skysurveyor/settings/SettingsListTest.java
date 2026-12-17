@@ -34,7 +34,6 @@ class SettingsListTest {
 		}
 	}
 
-	// typo = missing texture purple
 	@Test
 	void everyCategoryHasAnIcon() {
 		for (Category c : SettingsList.CATEGORIES) {
@@ -51,7 +50,6 @@ class SettingsListTest {
 		assertEquals(SettingsList.CATEGORIES.size(), SettingsList.CATEGORIES.stream().map(Category::id).distinct().count());
 	}
 
-	// every option of every choice round trips through set + get
 	@Test
 	void choicesSetWhatTheyShow() {
 		for (Category c : SettingsList.CATEGORIES) {
@@ -70,7 +68,6 @@ class SettingsListTest {
 		}
 	}
 
-	// tracking rows: seconds and minutes in, ms out
 	@Test
 	void trackingRowsSetTheTimes() {
 		Setting.Number breakAfter = (Setting.Number) named("Break after");
@@ -143,7 +140,6 @@ class SettingsListTest {
 		assertEquals(money().settings().size(), money().matching("  ").settings().size());
 	}
 
-	// "money" or "selling" finds the whole part
 	@Test
 	void searchFindsCategoryAndSectionNames() {
 		assertEquals(money().settings().size(), money().matching("Coins").settings().size());
@@ -171,13 +167,11 @@ class SettingsListTest {
 		return SettingsList.CATEGORIES.stream().filter(c -> c.id().equals(id)).findFirst().orElseThrow();
 	}
 
-	// ids are what code keys on, names can change
 	@Test
 	void categoryIdsAndOrder() {
 		assertEquals(List.of("money", "shaft", "mining", "journal", "badges", "looks", "dev"), SettingsList.CATEGORIES.stream().map(Category::id).toList());
 		assertEquals(List.of("Coins", "In a shaft", "Mining", "Journal", "Badges", "Looks", "Bug reports"),
 				SettingsList.CATEGORIES.stream().map(Category::name).toList());
-		// only bug reports sits under the line
 		assertEquals(List.of("dev"), SettingsList.CATEGORIES.stream().filter(Category::apart).map(Category::id).toList());
 		assertEquals("Make a report", category(SettingsList.DEV).settings().getFirst().name());
 	}
@@ -194,7 +188,6 @@ class SettingsListTest {
 		assertNull(SettingsList.preview(named("Gem tier")));
 	}
 
-	// a renamed setting would lose its i
 	@Test
 	void everyInfoNamesASetting() {
 		Set<String> all = new HashSet<>();
@@ -209,7 +202,6 @@ class SettingsListTest {
 		assertNull(SettingsList.info(named("Gem tier")));
 	}
 
-	// the grey line under a name stays put, on or off
 	@Test
 	void linesDontFollowThePick() {
 		Settings chat = Settings.DEFAULTS.withSummary(SummarySettings.DEFAULTS.withShow(SummarySettings.Show.OFF));
@@ -241,14 +233,11 @@ class SettingsListTest {
 		Settings off = Settings.DEFAULTS.withDev(Settings.DEFAULTS.dev().withAutoRecord(DevSettings.AutoRecord.OFF));
 		assertFalse(shown(SettingsList.DEV, off).contains("Keep game logs"));
 		assertTrue(shown(SettingsList.DEV, Settings.DEFAULTS).contains("Keep game logs"));
-		// fold only, its old files still get deleted, so no dim
 		assertNull(named("Keep game logs").unused(off));
-		// coins: ironman only dims
 		assertEquals(money().settings().size(), money().shown(Settings.DEFAULTS).size());
 		assertEquals(money().settings().size(), money().shown(Settings.DEFAULTS.withMoney(MoneySettings.DEFAULTS.withIronman(true))).size());
 	}
 
-	// a child sits right under its parent or another child
 	@Test
 	void childrenSitUnderAParent() {
 		for (Category c : SettingsList.CATEGORIES) {
@@ -262,7 +251,6 @@ class SettingsListTest {
 		}
 	}
 
-	// search finds folded ones too
 	@Test
 	void searchFindsFoldedSettings() {
 		Settings off = Settings.DEFAULTS.withSummary(SummarySettings.DEFAULTS.withShow(SummarySettings.Show.OFF));

@@ -52,16 +52,13 @@ import dev.skysurveyor.util.Format;
 import dev.skysurveyor.util.GameText;
 import dev.skysurveyor.util.Guard;
 
-// the report screen reads through here. clipboard only on a click, nothing is sent anywhere
 public final class LiveReport {
 	private static final DateTimeFormatter MADE = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm '(UTC'xxx')'");
 	private static final DateTimeFormatter STARTED = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
-	// no 0/O, 1/I
 	private static final String ID_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 	private static final SecureRandom RANDOM = new SecureRandom();
 
 	private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("MM-dd HH:mm:ss");
-	// display choices
 	private static final int EARLIER_ERRORS = 10;
 	private static final int LAST_MARKS = 20;
 	private static final int LAST_SETTINGS = 20;
@@ -77,7 +74,6 @@ public final class LiveReport {
 		return id.toString();
 	}
 
-	// for the session picker, newest 1st
 	public record SessionPick(long id, long start, int shafts, boolean running) {
 	}
 
@@ -91,24 +87,18 @@ public final class LiveReport {
 		return picks;
 	}
 
-	// everything read from the game + the mods live state, client thread
-	// from + to = the picked session, null = none
-	// others = the sessions besides the picked one, newest 1st. setup null = calculator not built
 	public record Gathered(String id, ReportOptions options, List<String> head, List<Section> sections, List<Part> parts, List<SessionSummary> others,
 			Scrub scrub, Long from, Long to, Calc calc) {
 	}
 
-	// what the calculator read + showed
 	public record Calc(GuideRun.Setup setup, JsonObject shown, List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks) {
 	}
 
-	// the text + what fit into it. io thread made it
 	public record Built(Gathered gathered, ReportText.Report report, String text, ReportRecordings.Pick recordings) {
 		public int bytes() {
 			return ReportText.bytes(text);
 		}
 
-		// null = no session
 		public String view() {
 			return report.parts().stream().filter(p -> p.name().equals("view")).map(Part::json).findFirst().orElse(null);
 		}
@@ -178,12 +168,10 @@ public final class LiveReport {
 		List<String> overrides = TextPatterns.overrides();
 		if (!overrides.isEmpty()) parts.add(new Part("patterns", scrub.line(String.join("\n", overrides))));
 		List<SessionSummary> others = sessions.stream().filter(s -> session == null || s.id() != session.id()).toList();
-		// the lines the shown build read, a newer shaft may not be in it yet
 		LiveGuide.Read read = Surveyor.GUIDE.cachedRead();
 		Calc calc = new Calc(Surveyor.GUIDE.cachedSetup(), CalcView.data(Surveyor.GUIDE.cachedNumbers(), Surveyor.GUIDE.cachedGuide()),
 				read == null ? entries : first(entries, read.entries()), read == null ? mining : first(mining, read.mining()),
 				read == null ? breaks : first(breaks, read.breaks()));
-		// every line goes through the scrub here, not per section. ranked names 1st, last events are raw chat
 		sections.forEach(sec -> scrub.learn(sec.lines()));
 		return new Gathered(id, options, scrub(scrub, head), sections.stream().map(sec -> scrub(scrub, sec)).toList(), parts, others, scrub, session == null ? null : session.start(),
 				session == null ? null : session.end(), calc);
@@ -203,7 +191,6 @@ public final class LiveReport {
 		return Gear.lines(Surveyor.GEAR.tool(client.player), LiveGear.armor(client.player), GameText.tabListLines(client), TextPatterns.defaults(), zone);
 	}
 
-	// io thread
 	public static Built build(Gathered gathered, Path folder) {
 		List<Section> sections = new ArrayList<>(gathered.sections());
 		List<String> files = new ArrayList<>(LiveDebug.files(folder));
@@ -213,7 +200,6 @@ public final class LiveReport {
 		ReportRecordings.Pick recordings = ReportRecordings.Pick.NONE;
 		if (gathered.options().recording()) {
 			long now = System.currentTimeMillis();
-			// no session: the last 2 h, a calc or hud bug is usually just now
 			long from = gathered.from() != null ? gathered.from() : now - NO_SESSION_LOGS;
 			long to = gathered.to() != null ? gathered.to() : now;
 			try {
@@ -222,7 +208,6 @@ public final class LiveReport {
 				recordings = ReportRecordings.Pick.NONE;
 			}
 		}
-		// after Game, before Versions
 		int versions = sections.indexOf(sections.stream().filter(sec -> sec.title().equals("Versions")).findFirst().orElseThrow());
 		sections.add(versions, scrub(gathered.scrub(), new Section("Files", files.isEmpty() ? List.of("none") : files)));
 		sections.add(versions + 1, scrub(gathered.scrub(), ReportOptions.maybe(gathered.options().recording(), "Game logs", recordings.lines())));
@@ -230,7 +215,6 @@ public final class LiveReport {
 		Calc in = gathered.calc();
 		Part calc = ReportParts.calc(in.setup(), in.shown(), in.entries(), in.mining(), in.breaks(),
 				new ReportParts.CalcSource(Surveyor.MONEY::recording, Surveyor.MONEY::recordingRules, Surveyor.MONEY.book().isEmpty()), gathered.scrub());
-		// after prices, dropped before them when too big
 		if (calc != null) parts.add(Math.min(parts.size(), indexAfter(parts, "prices")), calc);
 		String hud = read(folder.resolve("hud.json"));
 		if (hud != null) parts.add(new Part("hud", gathered.scrub().json(hud)));
@@ -239,7 +223,6 @@ public final class LiveReport {
 		return new Built(gathered, report, ReportText.text(report), recordings);
 	}
 
-	// 1 past the named part, else past config
 	private static int indexAfter(List<Part> parts, String name) {
 		for (int i = 0; i < parts.size(); i++) {
 			if (parts.get(i).name().equals(name)) return i + 1;
@@ -247,10 +230,8 @@ public final class LiveReport {
 		return parts.isEmpty() ? 0 : 1;
 	}
 
-	// io thread. the zip w/ the files whole, returns it
 	public static Path zip(Built built, Path gameDir) throws IOException {
 		String name = ReportZip.PREFIX + RecordingFiles.NAME_TIME.format(ZonedDateTime.now()) + "-" + built.gathered().id();
-		// a crash report holds the mod list + pc details, only w/ both switches on
 		ReportOptions options = built.gathered().options();
 		boolean crash = Surveyor.lastCrash != null && options.mods() && options.pc();
 		return ReportZip.write(DataFolder.in(gameDir), gameDir, name, built.text(), built.view(), built.gathered().scrub(), built.recordings().in(),
@@ -279,7 +260,6 @@ public final class LiveReport {
 		return new Section(section.title(), scrub(scrub, section.lines()));
 	}
 
-	// newest n, "when  text"
 	private static List<String> tail(List<EventLog.Line> lines, int n, Function<EventLog.Line, String> text, String none) {
 		if (lines.isEmpty()) return List.of(none);
 		return lines.subList(Math.max(0, lines.size() - n), lines.size()).stream().map(l -> when(l.at()) + "  " + text.apply(l)).toList();
@@ -291,13 +271,12 @@ public final class LiveReport {
 		return lines;
 	}
 
-	// this start w/ stacks, then earlier starts from the event log
 	private static List<String> errors() {
 		List<Guard.Failure> failures = Guard.failures();
 		List<String> lines = new ArrayList<>();
 		if (failures.isEmpty()) lines.add("none since start");
 		for (Guard.Failure failure : failures) {
-			// class only, a message can hold the game text it choked on
+			// no message, may hold chat
 			lines.add(failure.what() + " (" + failure.count() + "x): " + DebugInfo.errorClass(failure.error()));
 			if (failure.stack().isEmpty()) lines.add("    at " + failure.frame());
 			for (String frame : failure.stack()) lines.add("    " + frame);
@@ -311,7 +290,6 @@ public final class LiveReport {
 		return lines;
 	}
 
-	// marks made in the session, else the newest few
 	private static List<String> marks(SessionSummary session) {
 		List<EventLog.Line> marks = Surveyor.EVENT_LOG.lines(EventLog.Kind.MARK);
 		if (session != null) {
@@ -322,7 +300,6 @@ public final class LiveReport {
 		return tail(marks, LAST_MARKS, EventLog.Line::text, "none");
 	}
 
-	// newest last, w/o the kinds that have their own section
 	private static List<String> lastEvents() {
 		List<EventLog.Line> events = Surveyor.EVENT_LOG.lines().stream()
 				.filter(l -> l.kind() != EventLog.Kind.MARK && l.kind() != EventLog.Kind.SETTING).toList();
@@ -374,14 +351,12 @@ public final class LiveReport {
 			DeviceInfo info = device.getDeviceInfo();
 			return info.name() + ", " + info.vendorName() + ", " + info.backendName() + " " + info.driverInfo();
 		}, () -> "unknown"));
-		// mods each add a pack, only the players own ones
 		List<String> packs = client.getResourcePackRepository().getSelectedIds().stream().filter(id -> id.startsWith("file/") || id.startsWith("server"))
 				.map(TextPatterns::strip).map(String::strip).toList();
 		lines.add("Resource packs: " + (packs.isEmpty() ? "none" : String.join(", ", packs)));
 		return lines;
 	}
 
-	// null = no file or unreadable
 	private static String read(Path file) {
 		try {
 			return ReportZip.read(file);

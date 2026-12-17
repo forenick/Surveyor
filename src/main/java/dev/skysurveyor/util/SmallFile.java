@@ -9,15 +9,12 @@ import java.util.function.Function;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-// one small json file read whole, io thread only
 public final class SmallFile {
 	private static final Logger LOGGER = LoggerFactory.getLogger("Surveyor");
 
 	private SmallFile() {
 	}
 
-	// missing = none, unreadable = moved aside + none, null = couldnt move it, never save over it
-	// parse throws on a broken file, never returns null. what = whats lost w/o it, for the log
 	public static <T> T read(Path file, Function<String, T> parse, T none, String what) {
 		if (!Files.isRegularFile(file)) return none;
 		try {

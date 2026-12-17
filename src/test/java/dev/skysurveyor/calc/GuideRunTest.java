@@ -25,10 +25,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// review-calc-stability slice 1: a broken build is no table, not a red one
 class GuideRunTest {
 	private static final YourNumbers NICK = ShaftModelTest.numbers(ShaftModelTest.nick(), "PERI");
-	// made up
 	private static final Map<String, ItemPrice> PRICES = Map.of("FINE_JADE_GEM", new ItemPrice(26_000.0, 28_000.0, null, 2_400.0),
 			"FLAWLESS_JADE_GEM", new ItemPrice(2_100_000.0, 2_400_000.0, null));
 
@@ -47,14 +45,12 @@ class GuideRunTest {
 	@Test
 	void goodNumbersPass() {
 		assertDoesNotThrow(() -> GuideRun.check(model(NICK), NICK));
-		// no limit = an infinite route, meant
 		YourNumbers route = NICK.withLayouts(Map.of("PERI_1", new YourNumbers.LayoutNum(new Num(0.55, Source.SET, null, 0, null), 0.5, 0, 0)));
 		assertDoesNotThrow(() -> GuideRun.check(model(route), route));
 	}
 
 	@Test
 	void aNanFailsTheBuildAndSaysWhich() {
-		// was: every cell red, +0
 		assertEquals(Verdict.State.SKIP, Verdict.State.of(model(with(NumberId.EFFICIENCY, Double.NaN)).row("PERI").lapis().getFirst().gain(), 1));
 		assertEquals("Calculator gave leaving NaN, inputs not finite: EFFICIENCY NaN (TRACKED)", failure(with(NumberId.EFFICIENCY, Double.NaN)));
 		assertEquals("Calculator gave leaving NaN, inputs not finite: SPAWN NaN (TRACKED), COINS_PER_SPAWN NaN (TRACKED)",
@@ -66,7 +62,6 @@ class GuideRunTest {
 		assertEquals("Calculator gave Jasper 0 Lapis coins", failure(with(NumberId.GEMS_PER_BLOCK, -110)).replaceAll(" -.*", ""));
 	}
 
-	// whole build: 0 ticks = infinite blocks
 	@Test
 	void theWholeBuildFails() {
 		PriceRules rules = new PriceRules(PRICES::get, Settings.DEFAULTS.money(), ItemIds.bundled(Map.of()), TextPatterns.defaults());
@@ -100,7 +95,6 @@ class GuideRunTest {
 		}
 	}
 
-	// like the hud + entry title
 	private static Verdict verdict(LiveGuide live) {
 		return Verdict.of(live.verdictGuide(), live.cachedNumbers(), new ShaftId("PERI_1", "PERI", "1"), List.of(new Corpse("Lapis", false)));
 	}

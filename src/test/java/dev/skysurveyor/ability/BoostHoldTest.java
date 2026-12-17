@@ -10,7 +10,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// cycle from AbilityTimerTest (rec 11-21 20:37), used in a shaft: ready 97.4 s after the use
 class BoostHoldTest {
 	private static final String BOOST = "Mining Speed Boost";
 	private static final Widget READY = new Widget(BOOST, -1);
@@ -84,7 +83,6 @@ class BoostHoldTest {
 		timer.tick(at + 97_400);
 	}
 
-	// use in a shaft, widget readings, expired msg
 	private void use(long at) {
 		timer.onWidget(at - 500, READY);
 		timer.onUse(at, BOOST, true);

@@ -18,7 +18,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CalculatorSettingsTest {
-	// nicks config.json as 0.27.0-alpha.2 wrote it, before numbers were kept per fiesta state
 	@Test
 	void numbersTypedBeforeTheFiestaStatesStay() {
 		JsonObject config = JsonParser.parseString(OldSaves.read(OldSaves.ROOT.resolve("0.27.0-alpha.2/config.json"))).getAsJsonObject();
@@ -27,7 +26,6 @@ class CalculatorSettingsTest {
 		assertEquals(CalculatorSettings.KeyLoot.WIKI, settings.keyLoot());
 	}
 
-	// nicks config.json as 0.27.0-alpha.22 wrote it, before minedShafts
 	@Test
 	void aFileFromBeforeMinedShaftsGetsTheDefault() {
 		JsonObject config = JsonParser.parseString(OldSaves.read(OldSaves.ROOT.resolve("0.27.0-alpha.22/config.json"))).getAsJsonObject();
@@ -35,12 +33,10 @@ class CalculatorSettingsTest {
 		assertEquals(CalculatorSettings.MinedShafts.NEWEST_5, settings.minedShafts());
 		assertEquals(92.0, settings.typed().get("spawn"));
 		assertEquals(20.0, settings.typed().get("back_mined"));
-		// the old crystal key moved to its bp group
 		assertEquals(0.66, settings.typed().get("efficiency_CRYS_9"));
 		assertEquals(7, settings.typed().size());
 	}
 
-	// alpha.14 file has none, null = tracked + not written
 	@Test
 	void spawnGemSavesAndLoads() {
 		JsonObject config = JsonParser.parseString(OldSaves.read(OldSaves.ROOT.resolve("0.28.0-alpha.14/config.json"))).getAsJsonObject();
@@ -53,8 +49,6 @@ class CalculatorSettingsTest {
 		assertNull(jade.withTyped("spawn", 90.0).withoutTyped().spawnGem(), "reset all drops the pick");
 	}
 
-	// ticks lost per block left in 0.28.0-alpha.34, a typed one stays in the file unread
-	// nicks config.json as 0.28.0-alpha.39 wrote it, before folds were saved
 	@Test
 	void foldsSaveAndOldFilesOpenEverything() {
 		JsonObject config = JsonParser.parseString(OldSaves.read(OldSaves.ROOT.resolve("0.28.0-alpha.39/config.json"))).getAsJsonObject();
@@ -70,7 +64,6 @@ class CalculatorSettingsTest {
 		assertFalse(ConfigFile.GSON.toJsonTree(folded.withFolded("routes", false)).getAsJsonObject().has("folded"));
 	}
 
-	// titles till 0.28.0-alpha.51, ids since alpha.52. unknown kept, odd skipped, a title + its id = once
 	@Test
 	void foldedTitlesComeBackAsIds() {
 		JsonObject json = JsonParser.parseString("{\"folded\": [\"How you play\", \"Your gear\", \"Your shafts\", \"Efficiency per layout\","
@@ -83,7 +76,6 @@ class CalculatorSettingsTest {
 		assertEquals("[\"play\",\"gear\",\"shafts\",\"layouts\",\"routes\",\"Later panel\"]", saved.get("folded").toString());
 	}
 
-	// yellow up to lives in settings since 0.28.0-alpha.41, the calculator's reset all leaves it
 	@Test
 	void resetAllKeepsYellowUpTo() {
 		CalculatorSettings typed = CalculatorSettings.DEFAULTS.withTyped("close_call", 800_000.0).withTyped("spawn", 90.0);
@@ -92,14 +84,12 @@ class CalculatorSettingsTest {
 		assertEquals(Map.of(), typed.withSetting(NumberId.CLOSE_CALL, 500_000, 500_000).withoutTyped().typed(), "start = key gone");
 	}
 
-	// perk lvls live in settings too (0.30.0-alpha.40)
 	@Test
 	void perkLevelsStayThroughResetAll() {
 		CalculatorSettings typed = CalculatorSettings.DEFAULTS.withSetting(NumberId.REFINED_MIND, 5, 0).withSetting(NumberId.GLOSSY_FORTUNE, 10, 0)
 				.withTyped("spawn", 90.0);
 		assertEquals(Map.of("refined_mind", 5.0, "glossy_fortune", 10.0), typed.withoutTyped().typed());
 		assertEquals(Map.of("glossy_fortune", 10.0), typed.withSetting(NumberId.REFINED_MIND, 0, 0).withoutTyped().typed(), "0 = key gone");
-		// refined mind has 5 lvls, glossy fortune 10, whole ones
 		JsonObject json = new JsonObject();
 		JsonObject map = new JsonObject();
 		map.addProperty("refined_mind", 6);
@@ -129,7 +119,6 @@ class CalculatorSettingsTest {
 		assertEquals(ten, CalculatorSettings.read(json));
 		assertEquals(0, CalculatorSettings.MinedShafts.RANGE.count());
 		assertEquals("range", ConfigFile.GSON.toJsonTree(ten.withMinedShafts(CalculatorSettings.MinedShafts.RANGE)).getAsJsonObject().get("minedShafts").getAsString());
-		// typed numbers survive a reset of the choice + a bad value
 		assertEquals(CalculatorSettings.MinedShafts.NEWEST_5,
 				CalculatorSettings.read(JsonParser.parseString("{\"typed\":{\"spawn\":92},\"minedShafts\":\"newest_500\"}")).minedShafts());
 		assertEquals(Map.of("spawn", 92.0), CalculatorSettings.read(JsonParser.parseString("{\"typed\":{\"spawn\":92},\"minedShafts\":{\"x\":1}}")).typed());
@@ -147,10 +136,8 @@ class CalculatorSettingsTest {
 	void keysPerFiestaState() {
 		CalculatorSettings settings = CalculatorSettings.read(JsonParser.parseString("{\"typed\":{\"gems_per_block\":110,"
 				+ "\"gems_per_block_cole\":140,\"other_flask\":-5,\"coins_per_spawn_flask\":2100000,\"ticks_4000\":0,\"some_later_key\":3}}"));
-		// same limits as typing: no negative coins, no 0 ticks. a key from a later version stays
 		assertEquals(Map.of("gems_per_block", 110.0, "gems_per_block_cole", 140.0, "coins_per_spawn_flask", 2_100_000.0, "some_later_key", 3.0),
 				settings.typed());
-		// a typed gems per block from before means no cole
 		assertEquals("gems_per_block", Fiesta.typedKey(NumberId.GEMS_PER_BLOCK, Fiesta.State.NONE));
 		assertEquals(NumberId.OTHER, Fiesta.idOf("other_flask"));
 		assertEquals(null, Fiesta.idOf("efficiency_cole"));
@@ -160,7 +147,6 @@ class CalculatorSettingsTest {
 	void efficiencyPerLayout() {
 		CalculatorSettings settings = CalculatorSettings.read(JsonParser.parseString("{\"typed\":{\"efficiency\":0.6,"
 				+ "\"efficiency_PERI_2\":0.66,\"efficiency_JASP_C\":1.4,\"efficiency_ONYX_C\":-0.1}}"));
-		// a percent like the one efficiency: 140% and under 0 skipped
 		assertEquals(Map.of("efficiency", 0.6, "efficiency_PERI_2", 0.66), settings.typed());
 		assertEquals("efficiency_PERI_2", Layouts.typedKey(dev.skysurveyor.calc.GameData.defaults().layout("PERI_2")));
 		assertEquals("efficiency_CRYS_9", Layouts.typedKey(dev.skysurveyor.calc.GameData.defaults().layout("PERI_C")));
@@ -171,7 +157,6 @@ class CalculatorSettingsTest {
 		assertEquals(null, Layouts.layoutOf("setup_PERI_2"));
 	}
 
-	// alpha.14 to 18 typed crystals per gem, since alpha.19 per bp
 	@Test
 	void oldCrystalKeysMoveToTheirGroup() {
 		assertEquals(Map.of("efficiency_CRYS_9", 0.9), CalculatorSettings.read(JsonParser.parseString("{\"typed\":{\"efficiency_PERI_C\":0.9}}")).typed());
@@ -181,7 +166,6 @@ class CalculatorSettingsTest {
 				CalculatorSettings.read(JsonParser.parseString("{\"typed\":{\"efficiency_CRYS_9\":0.7,\"efficiency_PERI_C\":0.9}}")).typed());
 	}
 
-	// review 4.2 + 4.3
 	@Test
 	void aBadKeyLootKeepsTheTypedNumbersInOrder() {
 		CalculatorSettings settings = CalculatorSettings.read(JsonParser.parseString("{\"typed\":{\"spawn\":100,\"setup\":70,"
@@ -190,7 +174,6 @@ class CalculatorSettingsTest {
 		assertEquals(java.util.List.of("spawn", "setup", "efficiency", "freeze"), java.util.List.copyOf(settings.typed().keySet()));
 	}
 
-	// typed in coins before 0.30.0-beta.4: still coins, also the old default
 	@Test
 	void yellowUpToInCoinsStaysCoins() {
 		Setting.Number box = (Setting.Number) SettingsList.CATEGORIES.stream().flatMap(c -> c.sections().stream()).flatMap(x -> x.settings().stream())

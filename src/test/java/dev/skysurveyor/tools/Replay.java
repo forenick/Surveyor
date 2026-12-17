@@ -50,7 +50,6 @@ import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.util.Format;
 import dev.skysurveyor.util.Guard;
 
-// dev tool, not in the jar. ./gradlew replay --args="<recording> [--raw] [--cold] [--marks]"
 public final class Replay {
 	private static final String INDENT = "          ";
 	private final boolean raw;
@@ -61,7 +60,6 @@ public final class Replay {
 	private JournalRun run;
 	private long now;
 	private long shaftEnteredAt = -1;
-	// runs of pristine procs, one line each
 	private long pristineFrom = -1;
 	private long pristineTo;
 	private int pristineProcs;
@@ -70,15 +68,12 @@ public final class Replay {
 	private final EffectTimers effects = new EffectTimers(effectText);
 	private boolean onSkyblock;
 	private Map<Consumable, Long> effectsBefore = Map.of();
-	// switch on, show time as in game
 	private final RanOutAlert ranOut = new RanOutAlert();
-	// its title's time, no other alert titles here
 	private long ranOutAt = Long.MIN_VALUE;
 	private long effectsAt;
 	private final AbilityText abilityText = new AbilityText(TextPatterns.defaults());
 	private final AbilityTimer ability = new AbilityTimer();
 	private final BoostHold hold = new BoostHold();
-	// ability_widget lines since 0.28.2-alpha.2, older recs only have the 0.5 s tab list
 	private boolean abilityLines;
 	private long abilityShown = -1;
 	private long abilityReady = -1;
@@ -121,7 +116,6 @@ public final class Replay {
 		else new Replay(raw, cold).run(file);
 	}
 
-	// newest in ../Recordings, a name in there, or any path
 	private static Path find(String name) throws IOException {
 		if (name == null) {
 			if (!Files.isDirectory(RecordingReplay.RECORDINGS)) return null;
@@ -147,7 +141,6 @@ public final class Replay {
 		cooldown = new CooldownReplay(this::line, portals::ownUp);
 		xp = new XpReplay(this::line);
 		feed = new Feed(RecordingReplay.patterns(records), this::onEvent, new Printer());
-		// every drop = used, so flaskMillis isnt in the live check
 		feed.flask(() -> {
 			Long left = effects.all().get(Consumable.FIESTA_FLASK);
 			return left != null && left > 0;
@@ -161,7 +154,6 @@ public final class Replay {
 			boolean wasSearching = run.searchRunning();
 			recordEvents.clear();
 			feed.accept(record);
-			// after the run, like the hooks in Surveyor
 			if (type.equals("block_hit")) {
 				if (tracker.inMiningArea() || tracker.current() != null) ability.onHit(now);
 				deployables.onHit(record, now, tracker.inMiningArea());
@@ -171,7 +163,6 @@ public final class Replay {
 			if (type.equals("world_change")) {
 				xp.onWorldChange(now);
 				ability.onWorldChange(now);
-				// lobby swap hides the title
 				ranOutAt = Long.MIN_VALUE;
 			}
 			if (!wasSearching && run.searchRunning()) line("spawn timer started");
@@ -195,7 +186,6 @@ public final class Replay {
 		if (thrown > 0) System.out.println("Errors: " + thrown + " caught while replaying, see the log above");
 	}
 
-	// before the run, like the recorder live
 	private void onEvent(ShaftEvent event) {
 		recordEvents.add(event);
 		print(event);
@@ -265,7 +255,6 @@ public final class Replay {
 		shaftEnteredAt = -1;
 		for (String text : SummaryText.lines(entry, run.session(), null, MoneySettings.DEFAULTS)) {
 			String clean = TextPatterns.clean(text).strip();
-			// no prices in a replay
 			if (!clean.isEmpty() && !clean.startsWith("Coins")) System.out.println(INDENT + "| " + clean);
 		}
 		String spawn = entry.spawnBlock();
@@ -310,7 +299,6 @@ public final class Replay {
 		}
 	}
 
-	// no slot or use key in recs, every drop = used
 	private void feedEffects(JsonObject record, String type) {
 		boolean running = onSkyblock;
 		effects.tick(now, running);
@@ -345,7 +333,6 @@ public final class Replay {
 			Long is = after.get(c);
 			if (was != null && is == null) line(c.id() + " ended");
 			else if (was == null && is != null) line(c.id() + " started, " + Format.duration(is) + " left");
-			// countdown alone moves it by about the time passed
 			else if (was != null && Math.abs(was - passed - is) > 1500) line(c.id() + " set to " + Format.duration(is) + " (was " + Format.duration(Math.max(0, was - passed)) + ")");
 		}
 		effectsBefore = after;
@@ -401,7 +388,6 @@ public final class Replay {
 		}
 		abilityShown = after;
 		Shaft shaft = tracker.current();
-		// no guide in a replay, so the freeze needs a few cold changes first
 		Long at = shaft == null ? null : FreezeClock.freezeAt(shaft.coldSteps(), null);
 		Long left = at == null ? null : Math.max(0, shaft.enteredAt() + at - now);
 		BoostHold.Step step = hold.tick(now, left, ability, true, tracker.inMiningArea() || tracker.current() != null);

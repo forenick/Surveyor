@@ -12,7 +12,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// option lines as in nicks options.txt of 2026-11-27 (26.2)
 class MarkKeyTest {
 	@Test
 	void nameNeverChanges() {
@@ -33,7 +32,6 @@ class MarkKeyTest {
 	void recordersGetTheKey() {
 		assertTrue(MarkKey.records("{\"dev\": {\"autoRecord\": \"mining_areas\", \"debugOverlay\": false}}"));
 		assertFalse(MarkKey.records("{\"dev\": {\"autoRecord\": \"off\"}}"));
-		// missing = the default, on since reports (0.28.0)
 		assertTrue(MarkKey.records("{\"dev\": {\"debugOverlay\": true}}"), "missing = on");
 		assertTrue(MarkKey.records("{\"money\": {}}"));
 		assertTrue(MarkKey.records("{\"dev\": 5}"));
@@ -44,7 +42,6 @@ class MarkKeyTest {
 	@Test
 	void newInstallHasTheMarkKey(@TempDir Path game) throws Exception {
 		Path data = game.resolve("skysurveyor");
-		// auto-record is on by default now
 		assertTrue(MarkKey.inControls(game, data), "no files yet");
 		Files.writeString(game.resolve("options.txt"), "version:4790\nkey_key.skysurveyor.mark:key.keyboard.unknown\n");
 		Files.createDirectories(data);
@@ -62,7 +59,6 @@ class MarkKeyTest {
 		assertTrue(MarkKey.inControls(game, data), "bound, doesnt record: the binding must not get lost");
 	}
 
-	// in doubt it shows, an unregistered key loses its options.txt line on the next save
 	@Test
 	void brokenConfigShowsIt(@TempDir Path game) throws Exception {
 		Path data = Files.createDirectories(game.resolve("skysurveyor"));

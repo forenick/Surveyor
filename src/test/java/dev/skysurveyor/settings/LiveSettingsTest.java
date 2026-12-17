@@ -36,7 +36,6 @@ class LiveSettingsTest {
 		assertEquals(Settings.DEFAULTS, live.get());
 		assertNull(live.saveError());
 		live.reloadIfChanged();
-		// nothing to save to yet, memory stays
 		Settings asked = live.change(s -> s.withJournal(JournalSettings.DEFAULTS.withByDay(true)));
 		assertTrue(asked.journal().byDay());
 		assertEquals(Settings.DEFAULTS, live.get());

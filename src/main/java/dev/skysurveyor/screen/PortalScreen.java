@@ -39,11 +39,9 @@ import dev.skysurveyor.settings.PortalSettings.Whose;
 
 import static dev.skysurveyor.screen.ScreenParts.label;
 
-// panel on the right, the world (or a flat one on the title screen) shows every change. saves as u go
 public final class PortalScreen extends BaseOwoScreen<FlowLayout> implements ModScreen {
 	private static final PortalSettings D = PortalSettings.DEFAULTS;
 	private static final Identifier RESET_ICON = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/reset_icon.png");
-	// one column of controls, all the same width. display choices
 	private static final int PAD = 4;
 	private static final int INNER_PAD = 6;
 	private static final int CONTROL = 132;
@@ -56,7 +54,6 @@ public final class PortalScreen extends BaseOwoScreen<FlowLayout> implements Mod
 	private static final int RESET_GAP = 3;
 	private static final int PICKER_HEIGHT = 50;
 	private static final int CHECKER = 4;
-	// ticks w/o a change before a drag or typing saves
 	private static final int SAVE_DELAY = 10;
 	private static final String[] KEYS = {"Portal", "Colour", "Width", "Style", "Outline", "Fill", "Height", "Text", "Size", "Backing"};
 
@@ -72,7 +69,6 @@ public final class PortalScreen extends BaseOwoScreen<FlowLayout> implements Mod
 	private int keyWidth;
 	private TextBoxComponent text;
 	private String lastText;
-	// open colour picker by its key, null = none
 	private String picking;
 	private boolean unsaved;
 	private int changedAt;
@@ -145,7 +141,6 @@ public final class PortalScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		fillContent();
 	}
 
-	// key column + control column + reset slot
 	private int inner() {
 		return keyWidth + KEY_GAP + CONTROL + RESET_GAP + RESET;
 	}
@@ -154,7 +149,7 @@ public final class PortalScreen extends BaseOwoScreen<FlowLayout> implements Mod
 	public void tick() {
 		super.tick();
 		ticks++;
-		// polled bc caxton cancels onValueChange
+		// caxton cancels onValueChange, poll
 		if (text != null && !text.getValue().equals(lastText)) {
 			lastText = text.getValue();
 			edit(e -> e.labelText = lastText, false);
@@ -181,7 +176,6 @@ public final class PortalScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		Surveyor.PORTAL.preview(null);
 	}
 
-	// the switch on the settings row isnt ours, its saved value stays
 	private void save() {
 		if (!unsaved) return;
 		unsaved = false;
@@ -189,7 +183,6 @@ public final class PortalScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		Surveyor.SETTINGS.change(s -> s.withPortal(shown.withShow(s.portal().isShow())));
 	}
 
-	// rebuild = a switch, chip or reset, not a drag or typing
 	private void edit(Consumer<Edit> change, boolean rebuild) {
 		PortalSettings next = current.edit(change);
 		if (next.equals(current)) return;
@@ -249,7 +242,7 @@ public final class PortalScreen extends BaseOwoScreen<FlowLayout> implements Mod
 
 		heading("Label", s.label(), on -> edit(e -> e.label = on, true), p -> p.label() != D.label(), e -> e.label = D.label());
 		if (s.label()) {
-			// owo draws the box 1 px right of its spot, so 2 px narrower in a holder
+			// owo draws box one px right
 			text = UIComponents.textBox(Sizing.fixed(CONTROL - 2));
 			text.verticalSizing(Sizing.fixed(ROW));
 			text.setMaxLength(PortalSettings.MAX_TEXT);
@@ -268,7 +261,6 @@ public final class PortalScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		scroll.offset(offset);
 	}
 
-	// a reset shows only while its control differs from the default
 	private void refreshResets() {
 		for (Reset reset : resets) {
 			boolean changed = reset.changed.test(current);
@@ -293,7 +285,6 @@ public final class PortalScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		return slot;
 	}
 
-	// switch lines up w/ the controls right edge
 	private void heading(String name, boolean on, Consumer<Boolean> set, Predicate<PortalSettings> changed, Consumer<Edit> toDefault) {
 		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(ROW));
 		row.verticalAlignment(VerticalAlignment.CENTER);
@@ -319,7 +310,6 @@ public final class PortalScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		return row;
 	}
 
-	// one segmented row, as wide as a slider
 	private <T> FlowLayout chips(String key, List<T> options, T picked, Function<T, String> name, Consumer<T> pick,
 			Predicate<PortalSettings> changed, Consumer<Edit> toDefault) {
 		FlowLayout group = UIContainers.horizontalFlow(Sizing.fixed(CONTROL), Sizing.fixed(ROW));
@@ -332,7 +322,6 @@ public final class PortalScreen extends BaseOwoScreen<FlowLayout> implements Mod
 			ButtonComponent chip = PackButton.button(Component.literal((on ? "§e" : "§f") + name.apply(option)), b -> {
 				if (option != picked) pick.accept(option);
 			});
-			// last one takes the leftover px
 			chip.horizontalSizing(Sizing.fixed(i == n - 1 ? CONTROL - (n - 1) * (each + CHIP_GAP) : each));
 			chip.verticalSizing(Sizing.fixed(ROW));
 			group.child(chip);
@@ -346,19 +335,16 @@ public final class PortalScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		slider.verticalSizing(Sizing.fixed(ROW));
 		slider.snap(true);
 		slider.setFromDiscreteValue(value);
-		// saved once the drag ends, not every step
 		slider.slideEnd().subscribe(() -> set.accept((int) Math.round(slider.discreteValue())));
 		return row(key, slider, changed, toDefault);
 	}
 
-	// a bar the width of a slider, click opens its picker under the row
 	private void swatch(String key, String id, boolean alpha, ToIntFunction<PortalSettings> color, Consumer<Integer> set,
 			Predicate<PortalSettings> changed, Consumer<Edit> toDefault) {
 		boolean open = id.equals(picking);
 		FlowLayout bar = UIContainers.horizontalFlow(Sizing.fixed(CONTROL), Sizing.fixed(ROW));
 		bar.cursorStyle(CursorStyle.HAND);
 		bar.surface((graphics, c) -> {
-			// checks under it, so see-through shows
 			for (int cx = 0; cx < c.width(); cx += CHECKER) {
 				for (int cy = 0; cy < c.height(); cy += CHECKER) {
 					int shade = ((cx + cy) / CHECKER) % 2 == 0 ? 0xFF9A9A9A : 0xFF5A5A5A;

@@ -34,7 +34,6 @@ class WaypointSettingsTest {
 		assertFalse(changed.isCorpse());
 		assertEquals(0x123456, changed.corpseRgb());
 		assertEquals(WaypointSettings.DEFAULTS.colorRgb(), changed.colorRgb(), "fossil colour stays");
-		// 0.28.3 file: no corpse keys
 		WaypointSettings old = new WaypointSettings(true, "#FF55FF", null, null).repaired();
 		assertEquals(WaypointSettings.DEFAULTS, old);
 		Setting.Toggle corpse = (Setting.Toggle) SettingsList.CATEGORIES.stream().flatMap(c -> c.settings().stream())

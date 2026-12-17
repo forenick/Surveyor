@@ -35,8 +35,6 @@ import dev.skysurveyor.settings.CalculatorSettings;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.Settings;
 
-// ./gradlew progression --args="<data folder>": the progression tab of a players skysurveyor folder as text
-// same build as the tab (ProgressionRows.build), no game. for checking numbers before + after a change
 public final class ProgressionDump {
 	private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
 
@@ -48,10 +46,8 @@ public final class ProgressionDump {
 			System.err.println("usage: progression <skysurveyor data folder>");
 			System.exit(2);
 		}
-		// --mark id=tier: as if the player said "have it" at that tier (0 = the first, -1 = dont have)
 		Map<String, Integer> marks = new HashMap<>();
 		for (int i = 1; i + 1 < args.length; i += 2) {
-			// --cold-res 128: as if every block was mined at that cold resistance
 			if (args[i].equals("--cold-res")) coldRes = Integer.parseInt(args[i + 1]);
 			if (!args[i].equals("--mark")) continue;
 			String[] kv = args[i + 1].split("=");
@@ -66,7 +62,6 @@ public final class ProgressionDump {
 		return dump(dir, Map.of());
 	}
 
-	// what the tab read that isnt in a file. now null = the files newest time
 	record Live(String ability, Set<String> running, Goal goal, Long now) {
 		static final Live NONE = new Live(null, Set.of(), null, null);
 	}
@@ -75,7 +70,6 @@ public final class ProgressionDump {
 			List<dev.skysurveyor.money.ConsumableUse> uses) {
 	}
 
-	// a players folder through our build, for the report reader
 	static ProgressionList.Result result(Path dir, Live live) throws IOException {
 		return ProgressionRows.build(read(dir, Map.of(), live).snapshot());
 	}
@@ -93,7 +87,6 @@ public final class ProgressionDump {
 		List<MiningEntry> mining = lines(dir.resolve("mining.jsonl"), MiningEntry.class);
 		List<BreakEntry> breaks = lines(dir.resolve("breaks.jsonl"), BreakEntry.class);
 		CalculatorSettings calc = settings.calculator();
-		// the files own newest time, so "last 7 days" means the same on any day
 		long now = live.now() != null ? live.now() : Math.max(book.bazaarAt(), entries.isEmpty() ? 0 : entries.getLast().enteredAt());
 		Patches.Patch patch = Patches.defaults().newest();
 		GuideRun.Setup setup = new GuideRun.Setup(calc.typed(), calc.keyLoot(), calc.range(), calc.minedShafts().count(), calc.spawnGem(), null, now,
@@ -121,13 +114,11 @@ public final class ProgressionDump {
 		dev.skysurveyor.calc.TunnelNumbers tunnel = b.tunnel();
 		ProgressionRows.Snapshot s = b.snapshot();
 		StringBuilder out = new StringBuilder();
-		// the calculator these gains are counted from
 		for (String line : dev.skysurveyor.report.CalcView.lines(run.numbers(), run.guide(), calc)) out.append("calc  ").append(line).append('\n');
 		out.append("tunnel  ").append(tunnel).append('\n');
 		dev.skysurveyor.progression.Rules.State steps = ProgressionRows.rules(s.all(), s.shaft(), tunnel, run.numbers());
 		out.append("rules  totals ").append(steps.totals()).append(" levels ").append(steps.levels()).append(" guessed ").append(steps.guessed()).append("\n\n");
 		ProgressionList.Result built = ProgressionRows.build(s);
-		// part of the measured shafts each consumable was on, none = no shaft knows
 		out.insert(out.length() - 1, "used  " + new java.util.TreeMap<>(ProgressionRows.shares(s.all(), tunnel, b.uses())) + "\n");
 		return out + text(built);
 	}

@@ -25,20 +25,15 @@ import dev.skysurveyor.money.ItemPrice;
 import dev.skysurveyor.money.PriceBook;
 import dev.skysurveyor.report.ReportText;
 
-// --unpack <dir>: their data folder from a report, for replay and the screenshot test
 public final class Unpack {
 	private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().setPrettyPrinting().create();
-	// zip files the game doesnt read
 	private static final List<String> NOT_DATA = List.of("report.txt", "view.json", "log.txt");
-	// "Window: 1920x1080, GUI scale 2" (Game section)
 	private static final Pattern WINDOW = Pattern.compile("^Window: (\\d+)x(\\d+), GUI scale (\\d+)$");
-	// shots.properties, read by build.gradle for -Preport
 	static final String SHOTS = "shots.properties";
 
 	private Unpack() {
 	}
 
-	// zip null = from the text alone. returns what it wrote
 	static List<String> unpack(ReportText.Parsed report, Map<String, byte[]> zip, Path dir) throws IOException {
 		Files.createDirectories(dir);
 		List<String> wrote = new ArrayList<>();
@@ -46,7 +41,6 @@ public final class Unpack {
 			for (Map.Entry<String, byte[]> file : zip.entrySet()) {
 				if (NOT_DATA.contains(file.getKey()) || file.getKey().endsWith("/")) continue;
 				Path out = dir.resolve(file.getKey()).normalize();
-				// zip slip
 				if (!out.startsWith(dir.normalize())) continue;
 				Files.createDirectories(out.getParent());
 				Files.write(out, file.getValue());
@@ -71,7 +65,6 @@ public final class Unpack {
 	private record Prices(JsonObject book, JsonObject items) {
 	}
 
-	// the prices the calc + coins asked for, as prices.json + items.json. only what the report holds
 	static Prices prices(ReportText.Parsed report) {
 		Map<String, ItemPrice> found = new TreeMap<>();
 		Map<String, String> names = new TreeMap<>();
@@ -80,7 +73,6 @@ public final class Unpack {
 		for (String part : List.of("prices", "calc")) {
 			if (!report.parts().containsKey(part)) continue;
 			JsonObject json = JsonParser.parseString(report.parts().get(part)).getAsJsonObject();
-			// ItemPrice writes itself as an array
 			if (json.has("prices")) json.getAsJsonObject("prices").entrySet().forEach(e -> found.put(e.getKey(), GSON.fromJson(e.getValue(), ItemPrice.class)));
 			if (json.has("names")) json.getAsJsonObject("names").entrySet().forEach(e -> names.put(e.getKey(), e.getValue().getAsString()));
 			if (json.has("bazaarAt")) bazaarAt = json.get("bazaarAt").getAsLong();
@@ -94,10 +86,8 @@ public final class Unpack {
 			if (price.lowestBin() != null) bins.put(id, price.lowestBin());
 			if (price.npcSell() != null) npc.addProperty(id, price.npcSell());
 		});
-		// prices.json the way the game writes it
 		JsonObject book = PriceBook.EMPTY.withBazaar(bazaar, bazaarAt).withBins(bins, binsAt).toJson();
 		JsonObject items = new JsonObject();
-		// fresh, so the game doesnt refetch names over them
 		items.addProperty("at", System.currentTimeMillis());
 		JsonObject nameJson = new JsonObject();
 		names.forEach(nameJson::addProperty);
@@ -107,7 +97,6 @@ public final class Unpack {
 		return new Prices(book, items);
 	}
 
-	// window, scale + the picked session for -Preport. null = not in the report
 	static String shots(ReportText.Parsed report) {
 		StringBuilder out = new StringBuilder("# from report " + report.id() + ", for ./gradlew runClientGameTest -Preport=<this folder>\n");
 		ReportText.Section game = report.section("Game");
@@ -126,7 +115,6 @@ public final class Unpack {
 		return out.toString();
 	}
 
-	// both parts, one line each, sorted by time like the file
 	private static String joined(ReportText.Parsed report, String others, String own, String time) {
 		List<String> lines = new ArrayList<>();
 		for (String part : List.of(others, own)) {

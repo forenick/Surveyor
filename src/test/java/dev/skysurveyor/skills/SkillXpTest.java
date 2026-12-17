@@ -12,13 +12,11 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 class SkillXpTest {
 	private static final TextPatterns PATTERNS = TextPatterns.defaults();
-	// real bars, logs 2026-12-10_16-12-07 + 19-04-13
 	private static final long AT_60 = 111_672_425L;
 	private static final String MANA = "§r§c3,822/3,822     §3+13.3 Mining (509,687,060/0)     §b763/941 §3400     §4121/133     ";
 	private static final String FUEL = "§r§c3,475/3,475     §250,174/100k Drill Fuel     §3+2.8 Mining (509,687,105/0)";
 	private static final String LAST = "§r§63,850/3,475     §242,433/100k Drill Fuel     §3+181.5 Mining (511,049,001/0)";
 	private static final String NO_XP = "§r§63,850/3,475     §a841     §b833/833 §3400     §4121/121     ";
-	// real combat % bar, log 2026-11-21_16-46-12
 	private static final String COMBAT = "§r§64,167/3,792     §3+527.4 Combat (88.49%)     §b743/919 §3400     §4120/132     ";
 
 	@Test
@@ -30,7 +28,6 @@ class SkillXpTest {
 		assertNull(SkillXp.parse(PATTERNS, COMBAT), "other skills not tracked");
 	}
 
-	// log 2026-11-27_16-57-59: the bar, then the skills menu w/ 608,223,940.4
 	@Test
 	void maxedBarStartsAtSixty() {
 		SkillXp xp = new SkillXp(PATTERNS);
@@ -39,7 +36,6 @@ class SkillXpTest {
 		assertEquals(86, xp.level().level());
 	}
 
-	// made up bars, the last one under 60 and the first maxed one
 	@Test
 	void sixtyKeepsCounting() {
 		SkillXp xp = new SkillXp(PATTERNS);
@@ -49,7 +45,6 @@ class SkillXpTest {
 		assertEquals(60, gain.levelUp());
 	}
 
-	// made up: not maxed + % mining bars arent in any log yet
 	@Test
 	void unseenFormats() {
 		SkillXp.Reading done = SkillXp.parse(PATTERNS, "§3+181.5 Mining (1,234,567/3,100,000)");
@@ -72,7 +67,6 @@ class SkillXpTest {
 		assertEquals(86, xp.level().level());
 	}
 
-	// 3 bars in a row from log 2026-12-10_19-04-13, +181.5 each
 	@Test
 	void realRunSumsToTheTotals() {
 		SkillXp xp = new SkillXp(PATTERNS);
@@ -92,7 +86,6 @@ class SkillXpTest {
 		assertEquals(100, xp.onReading(new SkillXp.Reading(1, 400_000_000L + SkillXp.MAX_JUMP + 101, null, null, null)).xp());
 	}
 
-	// a profile switch is a world change too. 727 = the most over a warp in the logs
 	@Test
 	void otherProfileAfterAWarp() {
 		SkillXp xp = new SkillXp(PATTERNS);
@@ -119,7 +112,6 @@ class SkillXpTest {
 		assertNull(fresh.onReading(new SkillXp.Reading(1, at84 + 50, null, null, null)).levelUp(), "1st bar isnt a level up");
 	}
 
-	// made up not maxed run, level 24 (need 600,000) to 25 (need 700,000)
 	@Test
 	void notMaxedWrapsAtALevelUp() {
 		SkillXp xp = new SkillXp(PATTERNS);
@@ -130,7 +122,6 @@ class SkillXpTest {
 		assertEquals(24, gain.levelUp(), "under 60 the caller skips the title");
 	}
 
-	// made up need no level has, level unknown, done wraps by the old need
 	@Test
 	void notMaxedWithoutALevel() {
 		SkillXp xp = new SkillXp(PATTERNS);
@@ -214,7 +205,6 @@ class SkillXpTest {
 		assertEquals(List.of(84), levels);
 	}
 
-	// total = level 1 to 60 included
 	private static String bar(long total) {
 		return "§r§63,850/3,475     §3+181.5 Mining (" + String.format("%,d", total - AT_60) + "/0)";
 	}

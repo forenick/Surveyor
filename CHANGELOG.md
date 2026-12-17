@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.103
+- No changes in game.
+
 ### 0.30.0-alpha.102
 - The Calculator list stays grey, without Mine from, Campfire and key answers, until both your spawn and mining numbers are in.
 - Mine or skip, Shaft gain, Campfire gain and Key corpses wait for your own spawn numbers too.

@@ -12,7 +12,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// research/02 (other mods), never recorded, no colour codes
 class KeySavedTest {
 	private static final String LUCKY = "LUCKY! Your Resourceful perk saved your key from being consumed!";
 
