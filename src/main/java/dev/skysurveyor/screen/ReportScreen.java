@@ -5,6 +5,7 @@ import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Consumer;
 
 import io.wispforest.owo.ui.base.BaseOwoScreen;
@@ -31,6 +32,7 @@ import dev.skysurveyor.progression.ProgressionRows;
 import dev.skysurveyor.report.LiveReport;
 import dev.skysurveyor.report.ReportOptions;
 import dev.skysurveyor.report.ReportOptions.About;
+import dev.skysurveyor.report.ReportRecordings;
 import dev.skysurveyor.report.ReportText;
 import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.Format;
@@ -62,6 +64,7 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 	private TextBoxComponent noteBox;
 	private LabelComponent size;
 	private LabelComponent info;
+	private LabelComponent logLabel;
 	private ButtonComponent copy;
 	private ButtonComponent save;
 	private final Map<String, UIComponent> sectionLabels = new LinkedHashMap<>();
@@ -289,11 +292,18 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		left.child(switchRow("Other mods", "Ids and versions", options.mods(), on -> change(options.withMods(on))));
 		left.child(switchRow("PC", "OS, Java, GPU, packs", options.pc(), on -> change(options.withPc(on))));
 		left.child(switchRow("Gear", "Tool, armor, pet, stats lines", options.gear(), on -> change(options.withGear(on))));
-		left.child(switchRow("Game log", Surveyor.SETTINGS.get().dev().isFullLog() ? "Zip only, everything logged"
-				: "Zip only, lines we read", options.recording(), on -> change(options.withRecording(on))));
+		logLabel = label(logText());
+		left.child(switchRow("Game log", logLabel, options.recording(), on -> change(options.withRecording(on))));
 		LabelComponent note = ScreenParts.wrapped("§8Names are masked, nothing is sent.");
 		note.margins(Insets.top(6));
 		left.child(note);
+	}
+
+	private String logText() {
+		boolean same = built != null && built.gathered().options().recording() == options.recording()
+				&& built.gathered().options().wantsSession() == options.wantsSession()
+				&& Objects.equals(built.gathered().options().session(), options.session());
+		return "§7" + (same ? built.recordings() : ReportRecordings.Pick.NONE).what();
 	}
 
 	// null = none. not picked = running, else the newest
@@ -324,6 +334,10 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 	}
 
 	private FlowLayout switchRow(String name, String what, boolean on, Consumer<Boolean> changed) {
+		return switchRow(name, label("§7" + what), on, changed);
+	}
+
+	private FlowLayout switchRow(String name, LabelComponent what, boolean on, Consumer<Boolean> changed) {
 		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		row.verticalAlignment(VerticalAlignment.CENTER);
 		row.padding(Insets.of(1, 1, 2, 2));
@@ -331,7 +345,7 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 		Switch toggle = new Switch(on, false, changed);
 		FlowLayout text = UIContainers.verticalFlow(Sizing.expand(), Sizing.content());
 		text.child(label("§f" + name));
-		if (!narrow()) text.child(label("§7" + what));
+		if (!narrow()) text.child(what);
 		ScreenParts.clickable(text, "report switch", toggle::toggle);
 		row.child(text);
 		row.child(toggle);
@@ -523,6 +537,7 @@ public final class ReportScreen extends BaseOwoScreen<FlowLayout> implements Mod
 				if (asked != version || made == null) return;
 				built = made;
 				builtVersion = asked;
+				if (logLabel != null) logLabel.text(Component.literal(logText()));
 				if (preview != null) {
 					Double offset = previewScroll == null ? null : previewScroll.offset();
 					fillPreview();

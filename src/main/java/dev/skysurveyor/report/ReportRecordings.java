@@ -42,6 +42,11 @@ public final class ReportRecordings {
 	public record Pick(List<Recording> in, List<Recording> out) {
 		public static final Pick NONE = new Pick(List.of(), List.of());
 
+		public String what() {
+			if (in.isEmpty()) return "Zip only";
+			return in.stream().anyMatch(Recording::full) ? "Zip only, everything logged" : "Zip only, lines we read";
+		}
+
 		public List<String> lines() {
 			List<String> lines = new ArrayList<>();
 			for (Recording r : in) lines.add("in the zip: " + r.name() + " (" + DebugInfo.size(r.bytes()) + ")" + (r.full() ? ", Developer log" : ""));

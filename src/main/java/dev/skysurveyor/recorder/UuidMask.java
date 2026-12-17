@@ -14,7 +14,7 @@ import com.google.gson.JsonPrimitive;
 public final class UuidMask {
 	// w/ or w/o dashes, skin hashes are longer
 	public static final Pattern UUID = Pattern.compile(
-			"(?i)(?<![0-9a-f])(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{32})(?![0-9a-f])");
+			"(?i)(?:(?<![0-9a-f])|(?<=§[0-9a-f])|(?<=§#[0-9a-f]{6}))(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{32})(?![0-9a-f])");
 
 	private final Map<String, String> masks = new HashMap<>();
 

@@ -1,5 +1,7 @@
 package dev.skysurveyor.recorder;
 
+import java.util.List;
+
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
@@ -19,6 +21,16 @@ class UuidMaskTest {
 		assertEquals("uuid1", mask.apply(PROFILE.replace("-", "")), "w/o dashes");
 		mask.reset();
 		assertEquals("uuid1", mask.apply(DRILL));
+	}
+
+	@Test
+	void colourCodeRightBeforeIt() {
+		UuidMask mask = new UuidMask();
+		for (String code : List.of("§a", "§r", "§F", "§#12abEF", "§x§1§2§a§b§e§f")) {
+			assertEquals("§eProfile ID: " + code + "uuid1", mask.apply("§eProfile ID: " + code + PROFILE), code);
+			assertEquals(code + "uuid1§r", mask.apply(code + PROFILE.replace("-", "") + "§r"), code);
+		}
+		assertEquals("Profile ID: uuid1", mask.apply("Profile ID: " + PROFILE));
 	}
 
 	@Test
