@@ -93,7 +93,6 @@ public final class ShaftRecorder {
 	private long particleSecond = -1;
 	private int particlesThisSecond;
 	private static boolean skipProfiles;
-	private long lastBlockHit = Long.MIN_VALUE;
 	private long startMillis;
 	private int tick;
 
@@ -213,8 +212,7 @@ public final class ShaftRecorder {
 	}
 
 	public void onBlockHit(BlockPos pos) {
-		if (writer == null || pos.asLong() == lastBlockHit) return;
-		lastBlockHit = pos.asLong();
+		if (writer == null) return;
 		JsonObject event = event("block_hit");
 		writePos(event, pos);
 		write(event);

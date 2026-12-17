@@ -39,6 +39,8 @@ public final class RecordingReplay {
 			AbilityExpired.class, "0.26.0-alpha.1", WarpFailed.class, "0.26.0-alpha.21", FossilEssence.class, "0.26.0-alpha.22",
 			StashTransfer.class, "0.28.1-alpha.4", PetOut.class, PET_SINCE);
 	static final String SPAWN_RULE_SINCE = "0.28.1-alpha.4";
+	static final String EVERY_HIT_SINCE = "0.30.0-alpha.124";
+	private static final String BETA_WITHOUT_EVERY_HIT = "0.30.0-beta.3";
 	static final long ENTRY_MILLIS = 5;
 	static final double PERFECTION_OFF = 0.005;
 
@@ -63,13 +65,12 @@ public final class RecordingReplay {
 		}
 	}
 
-	public record EntryRow(Entry live, Entry replayed, boolean spawnChecked, boolean beforeLog) {
+	public record EntryRow(Entry live, Entry replayed, boolean spawnChecked, boolean perfectionChecked, boolean beforeLog) {
 		public boolean ok() {
 			if (beforeLog) return true;
 			if (replayed == null) return false;
-			if (live.perfection() != null && (replayed.perfection() == null || Math.abs(live.perfection() - replayed.perfection()) > PERFECTION_OFF)) {
-				return false;
-			}
+			if (live.perfection() != null && replayed.perfection() == null) return false;
+			if (perfectionChecked && live.perfection() != null && Math.abs(live.perfection() - replayed.perfection()) > PERFECTION_OFF) return false;
 			if (!spawnChecked) return true;
 			if (live.search() == null || replayed.search() == null) return Objects.equals(live.search(), replayed.search());
 			return Math.abs(live.search() - replayed.search()) <= ENTRY_MILLIS;
@@ -337,6 +338,7 @@ public final class RecordingReplay {
 	static List<EntryRow> checkEntries(List<JsonObject> records, List<Entry> replayed) {
 		String version = version(records);
 		boolean spawnRule = version != null && compareVersions(version, SPAWN_RULE_SINCE) >= 0;
+		boolean everyHit = version != null && !version.equals(BETA_WITHOUT_EVERY_HIT) && compareVersions(version, EVERY_HIT_SINCE) >= 0;
 		List<EntryRow> rows = new ArrayList<>();
 		long logStart = records.isEmpty() ? 0 : time(records.getFirst());
 		for (JsonObject record : records) {
@@ -347,7 +349,7 @@ public final class RecordingReplay {
 			Entry match = replayed.stream()
 					.filter(entry -> Objects.equals(entry.shaft(), live.shaft()) && Math.abs(entry.entered() - live.entered()) <= ENTRY_MILLIS)
 					.findFirst().orElse(null);
-			rows.add(new EntryRow(live, match, spawnRule && !rows.isEmpty(), live.entered() < logStart));
+			rows.add(new EntryRow(live, match, spawnRule && !rows.isEmpty(), everyHit, live.entered() < logStart));
 		}
 		return rows;
 	}
