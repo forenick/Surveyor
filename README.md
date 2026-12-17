@@ -193,7 +193,7 @@ It downloads public lists and sends nothing about you. No API key, no account, n
 | From | What | How often |
 |---|---|---|
 | api.hypixel.net | Bazaar prices | every 5 min at most |
-| | mayor | once an hour at most |
+| | mayor | every 10 min at most |
 | | item list | once a week |
 | api.eliteskyblock.com | lowest BINs (hysky.de when it's down) | every 30 min at most |
 | raw.githubusercontent.com | badge list | once per start |

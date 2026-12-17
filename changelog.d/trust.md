@@ -6,5 +6,4 @@
 - Fixed indented settings losing their first letters after a search.
 - Price downloads wait longer after each failure, up to an hour, and longer when a site asks for it.
 - The event log says when a failed price download is tried again.
-- Mayor checked once an hour.
 - Mining Fiesta turns on at your first Glossy Gemstone or Refined Mineral after a mayor switch.
