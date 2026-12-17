@@ -3,3 +3,8 @@
 - The hints at the bottom of the journal are behind a ? now.
 - Edit layout, Show archived and Undo moved to the new bar, and so did All sessions and the < > of a session.
 - You now on the Progression tab sits next to Upgrades, Consumables, Powder and Owned.
+- The Calculator has three views: Shafts, Your numbers and Past shafts. No more folds.
+- Mine from sits next to the shaft's name, and only the cells to mine are coloured in.
+- Click a cell for how it adds up, the shaft's odds and ticks, its layouts and the math, in a panel on the right. On a small screen it opens over the table.
+- Efficiency and Route blocks per layout are typed in that panel.
+- The ? on the Calculator opens in place of the table.

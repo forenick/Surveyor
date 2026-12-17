@@ -154,6 +154,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private static final int BAR_RED = 0xCCFF5555;
 	private static final int ROW_HEIGHT = JournalTable.ROW_HEIGHT;
 	static final int PADDING = 8;
+	static final int CONTENT_TOP = 68;
 	private static final int GAP = 5;
 	private static final int COLUMN_PADDING = 6;
 	private static final int SECTION_GAP = 6;
@@ -769,7 +770,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			stripOpen = false;
 			touched = true;
 			pbs.closeBuilder();
-			guide.closeChecks();
+			guide.leaveTab();
 			dropdown.close();
 			tab = target;
 			rebuild();

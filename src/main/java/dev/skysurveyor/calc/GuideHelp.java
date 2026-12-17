@@ -6,8 +6,6 @@ import dev.skysurveyor.calc.YourNumbers.Source;
 import dev.skysurveyor.mining.Efficiency;
 
 public final class GuideHelp {
-	public static final String TITLE = "How the Calculator works";
-
 	private GuideHelp() {
 	}
 
@@ -21,17 +19,17 @@ public final class GuideHelp {
 		long minutes = Efficiency.RECORD_MILLIS / 60_000;
 		return List.of(
 				block("The list",
-						"A row is a shaft type. The columns under Lapis corpses are how many it has, 0 to " + ShaftModel.MAX_LAPIS + ".",
+						"A row is a shaft type. The columns are how many Lapis corpses you loot in it, 0 to " + ShaftModel.MAX_LAPIS + ".",
 						"A cell is what mining that shaft makes over leaving it and spawning the next one. The time it takes is counted.",
-						"§aGreen§7: mine it. §eYellow§7: a small gain, your call. §cRed§7: skip it. The line above the list says the same.",
-						"Mine from is the first green count. Campfire and the key columns read the same way.",
-						"Hover a cell for how it adds up, click it for the math. Hover a gem for its ticks, price and coins per hour inside."),
+						"§aGreen§7: mine it. §eYellow§7: a small gain, your call. §cRed§7: skip it.",
+						"Mine from is the first green count. The key corpses read the same way.",
+						"Click a cell for how it adds up, the shaft's layouts and the math. Hover a gem for its price and coins per hour inside."),
 				block("Green shafts",
 						"What you make per hour when you mine only the green ones and leave the rest.",
 						"A cell is measured against your Best loop, the green and yellow ones mined.",
 						"Red doesn't mean a shaft pays badly, only that spawning pays you more."),
 				new Block("Your numbers", List.of(
-						new Line(null, "The list is worked out from your numbers, under it. Click a title to fold it."),
+						new Line(null, "The list is worked out from your numbers."),
 						new Line(Source.TRACKED, "from your own shafts"),
 						new Line(Source.SET, "typed by you, used until you undo it"),
 						new Line(Source.START, "a general number, used until yours is tracked"),
@@ -47,7 +45,7 @@ public final class GuideHelp {
 						"A line on top of the list says what is still missing.",
 						"Every shaft after that makes them steadier."),
 				block("When a number looks wrong",
-						"Hover it under the list for what it is and how many shafts it comes from.",
+						"Hover it in Your numbers for what it is and how many shafts it comes from.",
 						"Click it and type your own. Click its " + Mark.SET.colourName() + " mark to undo.",
 						"Past shafts compares what your mined shafts made with what the list said.",
 						minedShafts > 0 ? "New gear shows after about " + (minedShafts / 2 + 1) + " mined shafts."

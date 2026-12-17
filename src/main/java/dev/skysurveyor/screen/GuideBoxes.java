@@ -1,0 +1,264 @@
+package dev.skysurveyor.screen;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+
+import io.wispforest.owo.ui.component.TextBoxComponent;
+import io.wispforest.owo.ui.component.TextureComponent;
+import io.wispforest.owo.ui.component.UIComponents;
+import io.wispforest.owo.ui.container.FlowLayout;
+import io.wispforest.owo.ui.container.UIContainers;
+import io.wispforest.owo.ui.core.HorizontalAlignment;
+import io.wispforest.owo.ui.core.Insets;
+import io.wispforest.owo.ui.core.OwoUIGraphics;
+import io.wispforest.owo.ui.core.Sizing;
+import io.wispforest.owo.ui.core.Surface;
+import io.wispforest.owo.ui.core.UIComponent;
+import io.wispforest.owo.ui.core.VerticalAlignment;
+import io.wispforest.owo.ui.util.FocusHandler;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+
+import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.calc.YourNumbers.Num;
+import dev.skysurveyor.calc.YourNumbers.Source;
+
+import static dev.skysurveyor.screen.ScreenParts.clickable;
+import static dev.skysurveyor.screen.ScreenParts.label;
+
+final class GuideBoxes {
+	static final int HEIGHT = 12;
+	static final int ICON = 8;
+	private static final int PAD = 4;
+	private static final int MIN = 42;
+	private static final String[] SAMPLES = {"88.8%", "88,888"};
+	private static final int FILL = 0x66000000;
+	private static final int EDGE = 0xFF4A4A4A;
+	private static final int EDGE_HOVER = 0xFFA0A0A0;
+	private static final Identifier RESET = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/reset_icon.png");
+
+	record Spot(String key, Function<String, Double> parse, String hint) {
+	}
+
+	private static final class Field {
+		final Spot spot;
+		final TextBoxComponent box;
+		final String shown;
+		boolean wasFocused;
+
+		Field(Spot spot, TextBoxComponent box) {
+			this.spot = spot;
+			this.box = box;
+			this.shown = box.getValue();
+		}
+	}
+
+	private final JournalScreen screen;
+	private final List<Field> fields = new ArrayList<>();
+	private final Map<String, String> unread = new HashMap<>();
+	private boolean needsRehome;
+	private String editingKey;
+	private String refocus;
+
+	GuideBoxes(JournalScreen screen) {
+		this.screen = screen;
+	}
+
+	void beforeBuild() {
+		fields.clear();
+		needsRehome = true;
+	}
+
+	boolean open(Spot spot) {
+		return spot.key().equals(editingKey) || unread.containsKey(spot.key());
+	}
+
+	boolean unread(Spot spot) {
+		return unread.containsKey(spot.key());
+	}
+
+	TextBoxComponent field(Spot spot, String text, Num num, int width) {
+		String bad = unread.get(spot.key());
+		TextBoxComponent box = UIComponents.textBox(Sizing.fixed(width));
+		box.verticalSizing(Sizing.fixed(HEIGHT));
+		box.setMaxLength(12);
+		box.text(bad != null ? bad : text);
+		// needs alpha or invisible
+		box.setTextColor(bad != null ? 0xFFFF5555 : num.source() == Source.SET ? 0xFFFFFF55 : 0xFFFFFFFF);
+		fields.add(new Field(spot, box));
+		return box;
+	}
+
+	List<String> tip(Spot spot, List<String> tip) {
+		String bad = unread.get(spot.key());
+		if (bad == null) return tip;
+		List<String> lines = new ArrayList<>(List.of("§cCan't read \"" + bad + "\"", "§7Takes " + spot.hint(), "§8Empty it or right-click to put the number back", ""));
+		lines.addAll(tip);
+		return lines;
+	}
+
+	static int width() {
+		int widest = 0;
+		for (String sample : SAMPLES) widest = Math.max(widest, font().width(sample));
+		return Math.max(MIN, widest + 2 * PAD + 2);
+	}
+
+	FlowLayout boxed(Spot spot, String text, Num num, int column, List<String> tip) {
+		FlowLayout slot = UIContainers.horizontalFlow(Sizing.fixed(column), Sizing.fixed(HEIGHT));
+		slot.horizontalAlignment(HorizontalAlignment.RIGHT);
+		slot.verticalAlignment(VerticalAlignment.CENTER);
+		slot.gap(3);
+		boolean set = num.source() == Source.SET;
+		TextureComponent reset = set || unread(spot) ? UIComponents.texture(RESET, 0, 0, ICON, ICON, ICON, ICON) : null;
+		if (reset != null) slot.child(reset.blend(true));
+		slot.child(open(spot) ? field(spot, text, num, width()) : new Box(spot, text, num));
+		undo(slot, spot, num);
+		ScreenParts.tip(slot, tip(spot, tip));
+		if (reset != null) {
+			clickable(reset, "guide undo", () -> {
+				if (set) reset(spot);
+				else dropUnread(spot);
+			});
+			ScreenParts.applyTooltip(reset, List.of(Component.literal("§fClick to undo")));
+		}
+		return slot;
+	}
+
+	void undo(UIComponent row, Spot spot, Num num) {
+		row.mouseDown().subscribe((event, doubleClick) -> {
+			if (event.button() != 1 || num.source() != Source.SET && !unread(spot)) return false;
+			if (unread(spot)) dropUnread(spot);
+			else reset(spot);
+			return true;
+		});
+	}
+
+	private final class Box extends FlowLayout {
+		Box(Spot spot, String text, Num num) {
+			super(Sizing.fixed(GuideBoxes.width()), Sizing.fixed(HEIGHT), Algorithm.HORIZONTAL);
+			surface(Surface.flat(FILL));
+			padding(Insets.horizontal(PAD));
+			horizontalAlignment(HorizontalAlignment.RIGHT);
+			verticalAlignment(VerticalAlignment.CENTER);
+			String colour = switch (num.source()) {
+				case SET -> "§e";
+				case TRACKED -> "§f";
+				default -> "§7";
+			};
+			child(label(colour + text));
+			clickable(this, "guide edit", () -> edit(spot));
+		}
+
+		@Override
+		public void draw(OwoUIGraphics graphics, int mouseX, int mouseY, float partialTicks, float delta) {
+			super.draw(graphics, mouseX, mouseY, partialTicks, delta);
+			graphics.drawRectOutline(x, y, width, height, isInBoundingBox(mouseX, mouseY) ? EDGE_HOVER : EDGE);
+		}
+	}
+
+	void edit(Spot spot) {
+		editingKey = spot.key();
+		refocus = editingKey;
+		screen.rebuild(true);
+	}
+
+	void leave() {
+		editingKey = null;
+	}
+
+	void reset(Spot spot) {
+		Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withTyped(spot.key(), null)));
+		dropUnread(spot);
+	}
+
+	private void dropUnread(Spot spot) {
+		// else saveTyped restores old text
+		fields.removeIf(f -> f.spot.key().equals(spot.key()));
+		unread.remove(spot.key());
+		screen.rebuild(true);
+	}
+
+	void clear() {
+		fields.clear();
+	}
+
+	boolean any() {
+		return !fields.isEmpty();
+	}
+
+	void saveTyped() {
+		for (Field field : fields) {
+			String key = field.spot.key();
+			String text = field.box.getValue();
+			if (text.equals(field.shown)) continue;
+			if (text.isBlank()) {
+				unread.remove(key);
+				continue;
+			}
+			Double value = field.spot.parse().apply(text);
+			if (value == null) {
+				unread.put(key, text);
+				continue;
+			}
+			unread.remove(key);
+			Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withTyped(key, value)));
+		}
+		fields.clear();
+	}
+
+	// caxton scrolls at zero width
+	void rehome() {
+		if (!needsRehome) return;
+		needsRehome = false;
+		for (Field field : fields) {
+			if (!field.box.isFocused()) ScreenParts.rehome(field.box);
+		}
+	}
+
+	// caxton cancels onValueChange, poll
+	void poll() {
+		for (Field field : fields) {
+			boolean focused = field.box.isFocused();
+			if (field.wasFocused && !focused) {
+				refocus = fields.stream().filter(f -> f.box.isFocused()).map(f -> f.spot.key()).findFirst().orElse(null);
+				editingKey = refocus;
+				screen.rebuild(true);
+				return;
+			}
+			field.wasFocused = focused;
+		}
+	}
+
+	void refocus(FocusHandler focus) {
+		String key = refocus;
+		refocus = null;
+		if (key == null || focus == null) return;
+		for (Field field : fields) {
+			if (!field.spot.key().equals(key)) continue;
+			// owo focuses only on keyboard cycle
+			focus.focus(field.box, UIComponent.FocusSource.KEYBOARD_CYCLE);
+			field.wasFocused = true;
+			return;
+		}
+	}
+
+	boolean enter() {
+		for (Field field : fields) {
+			if (field.box.isFocused()) {
+				editingKey = null;
+				screen.rebuild(true);
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static Font font() {
+		return Minecraft.getInstance().font;
+	}
+}
