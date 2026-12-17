@@ -2624,9 +2624,20 @@ public class ScreenShots implements FabricClientGameTest {
 
 		clickLabel(context, "Bug reports");
 		context.waitTicks(10);
+		// a search shows it flush, back on the page its first letters were cut off (till 12-17)
+		click(context, first(TextBoxComponent.class), "search");
+		context.getInput().typeChars("keep");
+		context.waitTicks(10);
+		context.takeScreenshot("settings-search-keep-scale2");
+		backspace(context, 4);
+		context.waitTicks(5);
+		pick(context, "Auto-log", "Off");
+		context.waitTicks(10);
 		pick(context, "Auto-log", "Mining areas");
 		context.waitTicks(10);
 		context.takeScreenshot("settings-dev-auto-scale2");
+		int indent = context.computeOnClient(mc -> findLabel(root(mc), "Keep game logs").x() - findLabel(root(mc), "Auto-log").x());
+		if (indent != 10) throw new AssertionError("Keep game logs sits " + indent + " px in, not 10");
 		// Developer log: its i, then on = log screens counts
 		hoverLabel(context, "Developer log");
 		context.waitTicks(5);

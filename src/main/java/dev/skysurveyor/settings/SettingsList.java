@@ -485,7 +485,7 @@ public final class SettingsList {
 			case "Auto-log" -> "Names are masked and it stays on your PC. While it's on, Controls has a key that marks a moment.";
 			case "Keep game logs" -> "Checked when the game starts. Game logs you started yourself always stay.";
 			case "Developer log" -> "Adds all game messages, your position, name tags near you, your held item and menus you open. Player chat is "
-					+ "never logged.";
+					+ "left out.";
 			case "Log screens" -> "Never your own inventory.";
 			case "Debug overlay" -> "/sv debug log lists the last events.";
 			case "Christmas look" -> "Auto goes by your computer's date.";

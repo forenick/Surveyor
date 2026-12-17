@@ -3,3 +3,4 @@
 - Log screens only counts for the Developer log.
 - Anonymized game logs no longer hold your profile ID or item IDs.
 - Reports say which game logs in the zip are Developer logs.
+- Fixed indented settings losing their first letters after a search.

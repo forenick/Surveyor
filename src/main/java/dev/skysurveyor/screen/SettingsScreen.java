@@ -399,6 +399,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		if (searching()) fillSearch(list);
 		else fillCategory(list, category(category));
 		main.children(list);
+		rows.forEach(Row::place);
 		shown = rows.stream().map(r -> r.setting).toList();
 		fillSide();
 		refreshRows();
@@ -643,7 +644,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 
 	private void addRow(List<UIComponent> list, Setting setting, boolean indented) {
 		Row row = built.computeIfAbsent(setting, Row::new);
-		row.place(indented);
+		row.indented = indented;
 		list.add(row.box);
 		rows.add(row);
 	}
@@ -1139,6 +1140,8 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		private final FlowLayout box;
 		// only while shown, drawTip reads them
 		private final Map<UIComponent, List<FormattedCharSequence>> tips = new IdentityHashMap<>();
+		// what place() makes of it
+		private boolean indented;
 		private int indent;
 		private final FlowLayout text;
 		private final FlowLayout nameRow;
@@ -1241,9 +1244,12 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			if (!pane()) tips.put(text, rowTip());
 		}
 
-		// indented under its parent or flush in search. padding, a resize didnt take
-		void place(boolean indented) {
-			indent = indented ? INDENT : 0;
+		// indented under its parent or flush in search. only once its on the page, owo skips a padding change b4 that
+		// and the text stayed where the last page had it
+		void place() {
+			int next = indented ? INDENT : 0;
+			if (next == indent) return;
+			indent = next;
 			box.padding(Insets.of(ROW_TOP, ROW_TOP, ROW_LEFT + indent, ROW_RIGHT));
 		}
 
