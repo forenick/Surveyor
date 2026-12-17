@@ -16,7 +16,7 @@ public record GuideProgress(int spawns, boolean spawnsIn, int mined, boolean min
 	public static GuideProgress of(Learner.Input in, YourNumbers numbers, GameData data) {
 		List<JournalEntry> range = StatsRange.flat(in.sessions(), SessionSummary::entries);
 		List<JournalEntry> allTime = in.allTime() == null ? range : in.allTime();
-		int mined = (int) (in.minedShafts() > 0 ? allTime : range).stream().filter(entry -> Learner.mined(entry, data)).count();
+		int mined = (int) allTime.stream().filter(entry -> Learner.mined(entry, data)).count();
 		int shafts = (int) allTime.stream().filter(Learner::corpseShaft).count();
 		boolean odds = shafts >= Learner.MIN_SHAFTS
 				|| numbers.num(NumberId.EXTRA_CORPSE).source() == Source.SET && numbers.num(NumberId.LAPIS_SHARE).source() == Source.SET;

@@ -117,6 +117,25 @@ class MathSheetTest {
 	}
 
 	@Test
+	void aMixedStateShowsItsSum() {
+		YourNumbers plain = seeded();
+		Map<NumberId, Num> nums = new EnumMap<>(plain.numbers());
+		nums.put(NumberId.GEMS_PER_BLOCK, new Num(140, Source.TRACKED, 200.0, 1, "shafts", new YourNumbers.Mixed(125, 5), null));
+		nums.put(NumberId.COINS_PER_SPAWN, new Num(1_250_000, Source.CALCULATED, 2_000_000.0, 5, "spawns", new YourNumbers.Mixed(1_000_000, 20), null));
+		Map<NumberId, Map<Fiesta.State, YourNumbers.StateNum>> states = new EnumMap<>(NumberId.class);
+		for (NumberId id : List.of(NumberId.GEMS_PER_BLOCK, NumberId.COINS_PER_SPAWN)) {
+			states.put(id, Map.of(Fiesta.State.COLE, new YourNumbers.StateNum(nums.get(id), Fiesta.State.NONE, false)));
+		}
+		YourNumbers n = new YourNumbers(nums, plain.spawnGem(), new YourNumbers.PerState(Fiesta.State.COLE, states), plain.layouts(), plain.speed());
+		MathSheet.Sheet sheet = MathSheet.build(guide(n), n, DATA, NAMES, new MathSheet.Pick("JASP", 0, 2), PRICES);
+		for (NumberId id : List.of(NumberId.GEMS_PER_BLOCK, NumberId.COINS_PER_SPAWN)) {
+			Sum sum = last(sheet, "yours", id.displayName());
+			assertEquals(n.get(id), sum.check().applyAsDouble(sum.inputs()), 1e-6, id.name());
+			assertTrue(sum.formula().contains("scaled from another state"), id.name());
+		}
+	}
+
+	@Test
 	void walkPeaksAtLeaving() {
 		ShaftModel.Guide g = guide(seeded());
 		double best = g.walk().stream().mapToDouble(ShaftModel.Step::loop).max().orElseThrow();

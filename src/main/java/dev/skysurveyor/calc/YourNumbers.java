@@ -34,17 +34,25 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 		return basis == 1 && unit.endsWith("s") ? unit.substring(0, unit.length() - 1) : unit;
 	}
 
-	public record Num(double value, Source source, Double tracked, int basis, String basisText, Detail detail, Rejected rejected) {
+	public record Num(double value, Source source, Double tracked, int basis, String basisText, Detail detail, Rejected rejected, boolean older) {
 		public Num(double value, Source source, Double tracked, int basis, String basisText) {
 			this(value, source, tracked, basis, basisText, null, null);
 		}
 
+		public Num(double value, Source source, Double tracked, int basis, String basisText, Detail detail, Rejected rejected) {
+			this(value, source, tracked, basis, basisText, detail, rejected, false);
+		}
+
+		Num withValue(double value) {
+			return new Num(value, source, tracked, basis, basisText, detail, rejected, older);
+		}
+
 		public Num withDetail(Detail value) {
-			return new Num(this.value, source, tracked, basis, basisText, value, rejected);
+			return new Num(this.value, source, tracked, basis, basisText, value, rejected, older);
 		}
 
 		Num withRejected(Rejected value) {
-			return new Num(this.value, source, tracked, basis, basisText, detail, value);
+			return new Num(this.value, source, tracked, basis, basisText, detail, value, older);
 		}
 
 		public boolean leftOut() {

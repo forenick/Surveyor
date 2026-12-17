@@ -97,6 +97,17 @@ class GuideProgressTest {
 	}
 
 	@Test
+	void aShaftFromBeforeTheRangeCounts() {
+		List<JournalEntry> all = new ArrayList<>(List.of(mined(0)));
+		all.addAll(skips(12));
+		Learner.Input in = new Learner.Input(List.of(new SessionSummary(1, skips(12), coins(skips(12)), List.of())), e -> null, e -> 100_000.0,
+				Map.of(NumberId.TICKS_4000.key(), 11.0), 0, TextPatterns.defaults(), null, null, all, 0);
+		GuideProgress progress = GuideProgress.of(in, Learner.learn(in, DATA), DATA);
+		assertFalse(progress.shows());
+		assertTrue(progress.hover().contains("§7Mining numbers: §aTracked"));
+	}
+
+	@Test
 	void typedCountsAsIn() {
 		Map<String, Double> typed = Map.of(NumberId.SPAWN.key(), 90.0, NumberId.COINS_PER_SPAWN.key(), 1e6, NumberId.EXTRA_CORPSE.key(), 0.2, NumberId.LAPIS_SHARE.key(), 0.3,
 				NumberId.EFFICIENCY.key(), 70.0, NumberId.GEMS_PER_BLOCK.key(), 100.0, NumberId.TICKS_4000.key(), 11.0);

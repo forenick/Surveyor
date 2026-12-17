@@ -1192,15 +1192,15 @@ final class GuidePanel {
 			return lines;
 		}
 		String gem = names.name(layout.gem());
-		lines.add(mine.gemShafts() >= Layouts.MIN_GEM_SHAFTS ? "§8" + mine.seen() + " of your " + mine.gemShafts() + " " + gem + " shafts"
-				: "§8Counted as " + Format.percent(mine.weight()) + " of " + gem + " shafts until you have " + Layouts.MIN_GEM_SHAFTS);
+		if (mine.gemShafts() > 0) lines.add("§8" + mine.seen() + " of your " + mine.gemShafts() + " " + gem + " shafts");
+		if (mine.gemShafts() < Layouts.FULL_GEM_SHAFTS) lines.add("§8Counted as " + Format.percent(mine.weight()) + ", even odds fill the rest until " + Layouts.FULL_GEM_SHAFTS);
 		return lines;
 	}
 
 	private FlowLayout numberRow(NumberId id, YourNumbers yours, int width, int index) {
 		Num num = yours.num(id);
 		List<String> tip = rowTip(id, num, yours);
-		boolean ranged = Learner.followsRange(id, num.source(), minedShafts());
+		boolean ranged = !num.older() && Learner.followsRange(id, num.source(), minedShafts());
 		if (ranged) tip.add("§8Follows the range at the top");
 		String name = id.displayName();
 		if (id == NumberId.SPAWN_GEM) {
@@ -1411,7 +1411,7 @@ final class GuidePanel {
 			String colour = state == fiesta.now() ? "§f" : "§7";
 			String how = switch (num.source()) {
 				case SET -> "set by you";
-				case TRACKED -> "tracked " + basis(num, stateNum.pool());
+				case TRACKED -> "tracked " + basis(num, stateNum.pool() || num.older());
 				case START -> "starting value";
 				case CALCULATED -> "scaled from " + stateNum.from().displayName();
 			};
@@ -1442,10 +1442,16 @@ final class GuidePanel {
 		String value = id.format(num.value());
 		if (fiesta.of(id) != null && fiesta.now() != null) {
 			lines.addAll(stateLines(id, fiesta));
-			if (num.source() == Source.CALCULATED && num.rejected() == null) lines.add("§8" + ownOnce(id, fiesta.now()));
+			YourNumbers.Mixed mix = num.mixed();
+			if (mix != null && num.source() != Source.SET) {
+				lines.add("§8Yours " + id.format(num.tracked()) + " " + basis(num, num.older()) + ",");
+				lines.add("§8" + id.format(mix.start()) + " scaled from " + fiesta.of(id).get(fiesta.now()).from().displayName() + " fills the rest until " + mix.full());
+			} else if (num.source() == Source.CALCULATED && num.rejected() == null) {
+				lines.add("§8" + ownOnce(id, fiesta.now()));
+			}
 			leftOut(lines, num, id);
 			if (num.source() == Source.SET) {
-				if (num.tracked() != null) lines.add(sourced(Source.TRACKED, id.format(num.tracked()) + " §8" + basis(num, false)));
+				if (num.tracked() != null) lines.add(sourced(Source.TRACKED, id.format(mix != null ? mix.value(num) : num.tracked()) + " §8" + basis(num, num.older())));
 				lines.add(UNDO);
 			}
 			return lines;
@@ -1464,11 +1470,11 @@ final class GuidePanel {
 		switch (num.source()) {
 			case SET -> {
 				lines.add(sourced(Source.SET, value));
-				if (num.tracked() != null) lines.add(sourced(Source.TRACKED, id.format(mix != null ? mix.value(num) : num.tracked()) + " §8" + basis(num, false)));
+				if (num.tracked() != null) lines.add(sourced(Source.TRACKED, id.format(mix != null ? mix.value(num) : num.tracked()) + " §8" + basis(num, num.older())));
 				lines.add(UNDO);
 			}
 			case TRACKED -> {
-				lines.add(sourced(Source.TRACKED, value + " §8" + basis(num, false)));
+				lines.add(sourced(Source.TRACKED, value + " §8" + basis(num, num.older())));
 				YourNumbers.OtherSpawn other = num.otherSpawn();
 				if (other != null) lines.add("§7" + other.how().displayName() + " §f" + id.format(other.seconds()));
 				if (mix != null && num.tracked() != null) {
@@ -1480,7 +1486,7 @@ final class GuidePanel {
 				if (cold != null) {
 					lines.add("§8" + (minedShafts() > 0 ? "Your newest" : "Your") + " shafts that got cold enough:");
 					lines.add("§8" + cold.mix());
-				} else if (id.sample() == NumberId.Sample.MINED && minedShafts() > 0) {
+				} else if (num.older() || id.sample() == NumberId.Sample.MINED && minedShafts() > 0) {
 					lines.add("§8Your newest mined shafts, whatever the range");
 				}
 			}

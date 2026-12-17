@@ -68,6 +68,7 @@ import net.minecraft.world.scores.TeamColor;
 import org.lwjgl.glfw.GLFW;
 
 import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.calc.Fiesta;
 import dev.skysurveyor.calc.Learner;
 import dev.skysurveyor.calc.LiveGuide;
 import dev.skysurveyor.calc.NumberId;
@@ -851,6 +852,7 @@ public class ScreenShots implements FabricClientGameTest {
 		if (scale == 2) {
 			greyShots(context);
 			leftOutShots(context);
+			mixedShots(context);
 		}
 		toTop(context);
 		clickButton(context, "Reset all");
@@ -920,6 +922,46 @@ public class ScreenShots implements FabricClientGameTest {
 		openJournal(context);
 		clickCalculator(context);
 		context.waitTicks(20);
+	}
+
+	private static void mixedShots(ClientGameTestContext context) {
+		List<JournalEntry> before = context.computeOnClient(mc -> Surveyor.JOURNAL.entries());
+		context.runOnClient(mc -> showShafts(before.subList(before.size() - 8, before.size())));
+		context.waitTicks(20);
+		hoverLabel(context, "Time per skip");
+		shot(context, "guide-mixed-skip-scale2");
+		Fiesta.State now = context.computeOnClient(mc -> Surveyor.fiestaState());
+		if (now == null) {
+			skip("guide-mixed-state-scale2");
+		} else {
+			JournalEntry newest = before.stream().filter(Learner::mined).toList().getLast();
+			boolean on = now != Fiesta.State.NONE;
+			context.runOnClient(mc -> showShafts(before.stream().map(e -> duringFiesta(e, e.enteredAt() >= newest.enteredAt() == on)).toList()));
+			context.waitTicks(20);
+			scrollTo(context, "▼ Your gear");
+			hoverLabel(context, "Gems per block");
+			shot(context, "guide-mixed-state-scale2");
+			hoverLabel(context, "Coins per spawn");
+			shot(context, "guide-mixed-coins-scale2");
+			toTop(context);
+			clickButton(context, "Math");
+			context.waitTicks(10);
+			clickLabel(context, "Your numbers");
+			parkCursor(context);
+			shot(context, "math-mixed-scale2");
+			clickButton(context, "Done");
+			context.waitTicks(10);
+		}
+		parkCursor(context);
+		context.runOnClient(mc -> showShafts(before));
+		context.waitTicks(20);
+	}
+
+	private static JournalEntry duringFiesta(JournalEntry entry, boolean fiesta) {
+		Gson gson = new Gson();
+		JsonObject json = gson.toJsonTree(entry).getAsJsonObject();
+		json.addProperty("fiesta", fiesta);
+		return gson.fromJson(json, JournalEntry.class);
 	}
 
 	private static JournalEntry broken(JournalEntry entry) {
