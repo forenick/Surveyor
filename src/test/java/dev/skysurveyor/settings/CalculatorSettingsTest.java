@@ -76,7 +76,7 @@ class CalculatorSettingsTest {
 				+ " \"Route blocks per layout\", \"Past shafts\", \"Later panel\", 3, null, [], \"past\", \"gear\"]}").getAsJsonObject();
 		CalculatorSettings read = CalculatorSettings.read(json);
 		assertEquals(List.of("play", "gear", "shafts", "layouts", "routes", "past", "Later panel"), read.folded());
-		for (NumberId.Segment segment : NumberId.Segment.values()) assertTrue(read.isFolded(segment.foldId()), segment.name());
+		for (String id : List.of("play", "gear", "shafts")) assertTrue(read.isFolded(id), id);
 		assertFalse(read.isFolded("Past shafts"));
 		JsonObject saved = ConfigFile.GSON.toJsonTree(read.withFolded("past", false)).getAsJsonObject();
 		assertEquals("[\"play\",\"gear\",\"shafts\",\"layouts\",\"routes\",\"Later panel\"]", saved.get("folded").toString());

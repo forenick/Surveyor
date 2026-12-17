@@ -154,6 +154,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private static final int BAR_RED = 0xCCFF5555;
 	private static final int ROW_HEIGHT = JournalTable.ROW_HEIGHT;
 	static final int PADDING = 8;
+	static final int CONTENT_TOP = 68;
 	private static final int GAP = 5;
 	private static final int COLUMN_PADDING = 6;
 	private static final int SECTION_GAP = 6;
@@ -165,7 +166,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private static final int NARROW_BAR = KeptScroll.GUTTER;
 	private static final int BAR_PADDING = 4;
 	private static final int BAR_GAP = 4;
-	private static final int ARROW_WIDTH = 16;
+	private static final int TAB_SLACK = 40;
 	private static final int LOGO = 16;
 	private static final String TITLE = "Surveyor /sv";
 	private static final int BAR_NAME = 62;
@@ -175,10 +176,10 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private static final int INDENT = 6;
 	private static final int DAY_GAP = 8;
 	private static final int LINE_GAP = 8;
-	private static final int FOOTER_GAP = 16;
 	private static final int SIDE_MIN_WIDTH = 700;
 	private static final int STRIP_WIDTH = 12;
 	private static final int SIDE_PADDING = 3;
+	private static final String ARCHIVE = "Archive session";
 	private static final int RECENT_SESSIONS = 5;
 	private static final ZoneId ZONE = ZoneId.systemDefault();
 	private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm:ss", Locale.ROOT);
@@ -241,7 +242,6 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private int foldAt = -1;
 	private List<Long> foldKeys = List.of();
 	private Set<Integer> foldIndexes = Set.of();
-	private int statsShafts;
 	private Columns statsColumns;
 	private int statsColumnsWidth = -1;
 	private boolean shiftShown;
@@ -573,7 +573,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		root.child(topBar());
 		FlowLayout content = UIContainers.verticalFlow(Sizing.fill(100), Sizing.expand());
 		content.gap(GAP);
-		content.margins(Insets.vertical(GAP));
+		content.margins(Insets.top(GAP));
 		if (entries.isEmpty() && !viewing && tab == Tab.OVERVIEW && started) {
 			sessionStarted(content);
 		} else if (entries.isEmpty() && tab != Tab.GUIDE && tab != Tab.PROGRESSION) {
@@ -590,17 +590,9 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 				case PROGRESSION -> progression.build(content, width);
 			}
 		}
+		// content first, bar reads it
+		root.child(pageBar());
 		root.child(content);
-		FlowLayout footer = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
-		footer.gap(FOOTER_GAP);
-		List<String> footerLines = footerLines();
-		if (!footerLines.isEmpty() || editText() != null) {
-			footer.surface(PANEL);
-			footer.padding(Insets.of(2, 2, BAR_PADDING, BAR_PADDING));
-		}
-		footerLines.forEach(line -> footer.child(label(line)));
-		archiveFooter(footer);
-		root.child(footer);
 		if (!viewing && tab == Tab.STATS) pbs.buildBuilder(root);
 		if (!viewing && tab == Tab.GUIDE) guide.refocus(root.focusHandler());
 		if (!viewing && tab == Tab.PROGRESSION) progression.refocus(root.focusHandler());
@@ -608,94 +600,94 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		revealSelected = false;
 	}
 
-	private record ArchiveTexts(String undone, String toggle) {
-	}
-
-	private ArchiveTexts archiveTexts() {
-		if (viewing || tab != Tab.OVERVIEW) return new ArchiveTexts(null, null);
-		String undone = undo == null ? null : "Archived " + undo.size() + (undo.size() == 1 ? " session" : " sessions");
-		int count = Surveyor.JOURNAL.archived().sessions().size();
-		String toggle = count == 0 ? null : (showArchived ? "Hide archived (" : "Show archived (") + count + ")";
-		return new ArchiveTexts(undone, toggle);
-	}
-
-	private void archiveFooter(FlowLayout footer) {
-		ArchiveTexts texts = archiveTexts();
-		if (texts.undone() != null) {
-			footer.child(label("§7" + texts.undone()));
-			List<Long> ids = undo;
-			footer.child(footerLink("Undo", () -> archive(Surveyor.JOURNAL.archived().without(ids), null)));
+	private FlowLayout pageBar() {
+		int room = width - 2 * PADDING;
+		PageBar bar = new PageBar(font, room);
+		boolean guideTab = !viewing && tab == Tab.GUIDE;
+		if (!viewing && tab == Tab.OVERVIEW) archiveButtons(bar);
+		if (!entries.isEmpty() && (viewing || tab == Tab.OVERVIEW)) bar.right(editButton());
+		bar.right(guideTab ? guide.help() : PageBar.help(() -> dropdown.isOpen(PageBar.HELP), b -> {
+			Dropdown.Anchor anchor = Dropdown.Anchor.of(b);
+			dropdown.toggle(PageBar.HELP, b, () -> PageBar.helpCard(font, help(), anchor, height));
+		}));
+		if (viewing) {
+			sessionButtons(bar);
+		} else switch (tab) {
+			case OVERVIEW -> {
+				bar.word(PageBar.LIST, null);
+				bar.left(dayChoice("By day", true));
+				bar.left(dayChoice("By session", false));
+			}
+			case STATS -> rangeButtons(bar);
+			case GUIDE -> guide.ranges(bar);
+			case PROGRESSION -> progression.menus(bar);
 		}
-		String edit = editText();
-		if (texts.toggle() == null && edit == null) return;
-		footer.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
-		if (texts.toggle() != null) footer.child(footerLink(texts.toggle(), () -> {
+		FlowLayout built = bar.build();
+		built.margins(Insets.top(GAP));
+		return built;
+	}
+
+	private ButtonComponent dayChoice(String text, boolean value) {
+		return PageBar.choice(text, byDay == value, null, () -> {
+			changeJournal(j -> j.withByDay(value));
+			if (byDayChanged()) rebuild();
+		});
+	}
+
+	private void archiveButtons(PageBar bar) {
+		if (undo != null) {
+			List<Long> ids = undo;
+			bar.right(label("§7Archived " + ids.size()));
+			bar.right(PageBar.button("Undo", null, () -> archive(Surveyor.JOURNAL.archived().without(ids), null)));
+		}
+		int count = Surveyor.JOURNAL.archived().sessions().size();
+		if (count == 0) return;
+		bar.right(PageBar.button((showArchived ? "Hide archived (" : "Show archived (") + count + ")", null, () -> {
 			showArchived = !showArchived;
 			picked.clear();
 			takeChanges();
 			rebuild(true);
 		}));
-		if (edit != null) footer.child(footerLink(edit, () -> {
+	}
+
+	private ButtonComponent editButton() {
+		return PageBar.button((layout.editing() ? "§e" : "§f") + "Edit layout", null, () -> {
 			if (layout.close()) rebuild(true);
 			else editLayout(viewing ? LayoutPanel.Which.CARD : LayoutPanel.Which.SESSIONS);
-		}));
+		});
 	}
 
-	private String editText() {
-		if (entries.isEmpty() || !(viewing || tab == Tab.OVERVIEW)) return null;
-		return layout.editing() ? "Done" : "Edit layout";
+	private void sessionButtons(PageBar bar) {
+		ButtonComponent back = PageBar.button(backText(), null, this::back);
+		bar.left(back);
+		bar.left(arrow("<", sessionIndex < sessions.size() - 1, () -> showSession(sessionIndex + 1)));
+		int room = bar.room() - fixedWidth(back) - 2 * PageBar.SQUARE - 5 * PageBar.GAP;
+		int widest = sessions.stream().mapToInt(s -> font.width(sessionRange(s, room))).max().orElse(0);
+		LabelComponent date = label("§f" + sessionRange(sessions.get(sessionIndex), room));
+		date.horizontalSizing(Sizing.fixed(widest + 4));
+		date.horizontalTextAlignment(HorizontalAlignment.CENTER);
+		bar.left(date);
+		bar.left(arrow(">", sessionIndex > 0, () -> showSession(sessionIndex - 1)));
 	}
 
-	private static FlowLayout footerLink(String text, Runnable click) {
-		FlowLayout link = new HoverFlow(Sizing.content(), Sizing.content(), HoverFlow.SMALL);
-		link.child(label("§e" + text));
-		ScreenParts.clickable(link, "journal footer", click);
-		return link;
+	private static ButtonComponent arrow(String text, boolean active, Runnable click) {
+		ButtonComponent arrow = PageBar.button(text, null, click);
+		arrow.horizontalSizing(Sizing.fixed(PageBar.SQUARE));
+		arrow.active(active);
+		return arrow;
 	}
 
-	private List<String> footerLines() {
-		if (!viewing && tab == Tab.GUIDE) return guide.footer();
-		if (!viewing && tab == Tab.PROGRESSION) return progression.footer();
-		if (entries.isEmpty()) return List.of();
-		List<String> lines = new ArrayList<>();
-		boolean table = viewing || tab == Tab.OVERVIEW;
-		if (layout.editing()) {
-			addIfFits(lines, "§7Drag a title or a name to move it");
-			addIfFits(lines, "§7Over the free room it goes to the other side");
-			return lines;
-		}
+	private List<String> help() {
+		if (!viewing && tab == Tab.PROGRESSION) return progression.help();
+		if (layout.editing()) return List.of("§fDrag §7a title or a name to move it", "§fDrop §7it on the free room to put it on the other side");
 		if (viewing) {
-			addIfFits(lines, "§7Click a shaft for details");
-			addIfFits(lines, pickedShafts.isEmpty() ? "§7Right-drag over shafts to add them up" : "§7Right-click or Esc to clear");
-			addIfFits(lines, "§7< > other sessions");
-		} else switch (tab) {
-			case OVERVIEW -> {
-				addIfFits(lines, "§7Click a session to open it");
-				addIfFits(lines, picked.isEmpty() ? "§7Right-drag over sessions to add them up" : "§7Right-click or Esc to clear");
-			}
-			case STATS -> {
-				if (statsShafts == 0) return List.of();
-				lines.add("§7Counted from your own " + statsShafts + " shafts");
-				lines.add("§7Hover a row for details");
-				lines.add(pbs.editing() ? "§7Drag the grips to reorder" : "§7Click a PB to open it");
-			}
+			return List.of("§fClick §7a shaft for details", "§fRight-drag §7over shafts to add them up, §fEsc §7clears", "§fArrow keys §7for other sessions and shafts",
+					"§fHover §7a column for what it counts");
 		}
-		if (table) addIfFits(lines, "§7Hover a column for what it counts");
-		return lines;
-	}
-
-	private void addIfFits(List<String> lines, String hint) {
-		int used = lines.stream().mapToInt(line -> font.width(line) + FOOTER_GAP).sum() + font.width(hint);
-		if (used <= width - 2 * PADDING - 2 * BAR_PADDING - archiveFooterWidth()) lines.add(hint);
-	}
-
-	private int archiveFooterWidth() {
-		ArchiveTexts texts = archiveTexts();
-		int used = 0;
-		if (texts.undone() != null) used += font.width(texts.undone()) + font.width("Undo") + 2 * FOOTER_GAP;
-		if (texts.toggle() != null) used += font.width(texts.toggle()) + 2 * FOOTER_GAP;
-		if (editText() != null) used += font.width(editText()) + 2 * FOOTER_GAP;
-		return used;
+		if (tab == Tab.OVERVIEW) {
+			return List.of("§fClick §7a session to open it", "§fRight-drag §7over sessions to add them up, §fEsc §7clears", "§fHover §7a column for what it counts");
+		}
+		return List.of("§fHover §7a row for details", pbs.editing() ? "§fDrag §7the grips to reorder your PBs" : "§fClick §7a PB to open it");
 	}
 
 	private FlowLayout topBar() {
@@ -719,48 +711,24 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		List<UIComponent> items = new ArrayList<>(tabs);
 		items.add(settings);
 		items.add(editHud);
-		boolean showTitle = true;
-		if (viewing) {
-			int date = font.width(day(sessions.get(sessionIndex).start()));
-			showTitle = navRoom(withTitle(items, title)) >= date;
-			if (showTitle) items = withTitle(items, title);
-			else if (navRoom(items) < date) {
-				tabs = tabs(false);
-				items = new ArrayList<>(tabs);
-				items.add(settings);
-				items.add(editHud);
-			}
-		} else if (navRoom(withTitle(items, title)) + 2 * ARROW_WIDTH + 2 * BAR_GAP >= 0) {
-			items = withTitle(items, title);
+		if (barRoom(items) >= fixedWidth(title) + BAR_GAP) {
+			bar.child(title);
 		} else {
-			showTitle = false;
-			if (navRoom(items) < 0) {
+			if (barRoom(items) < TAB_SLACK) {
 				tabs = tabs(false);
 				items = new ArrayList<>(tabs);
 				items.add(settings);
 				items.add(editHud);
 			}
-			if (navRoom(items) < 0) {
+			if (barRoom(items) < TAB_SLACK) {
 				settings.text(Component.empty());
 				settings.tooltip(List.of(Component.literal("§fSettings")));
 				editHud.text(Component.empty());
 				editHud.tooltip(List.of(Component.literal("§fEdit HUD")));
 			}
 		}
-		if (showTitle) bar.child(title);
 		tabs.forEach(bar::child);
-
-		FlowLayout nav = UIContainers.horizontalFlow(Sizing.expand(), Sizing.content());
-		nav.horizontalAlignment(HorizontalAlignment.RIGHT);
-		nav.verticalAlignment(VerticalAlignment.CENTER);
-		nav.gap(BAR_GAP);
-		if (viewing) {
-			SessionSummary shown = sessions.get(sessionIndex);
-			nav.child(button("<", sessionIndex < sessions.size() - 1, () -> showSession(sessionIndex + 1)));
-			nav.child(label("§f" + sessionRange(shown, navRoom(items))));
-			nav.child(button(">", sessionIndex > 0, () -> showSession(sessionIndex - 1)));
-		}
-		bar.child(nav);
+		bar.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
 		bar.child(settings);
 		bar.child(editHud);
 		return bar;
@@ -773,12 +741,6 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	private UIComponent logo() {
 		return ItemSprite.SPYGLASS.component();
-	}
-
-	private static List<UIComponent> withTitle(List<UIComponent> items, UIComponent title) {
-		List<UIComponent> all = new ArrayList<>(items);
-		all.addFirst(title);
-		return all;
 	}
 
 	private void back() {
@@ -806,7 +768,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			stripOpen = false;
 			touched = true;
 			pbs.closeBuilder();
-			guide.closeChecks();
+			guide.leaveTab();
 			dropdown.close();
 			tab = target;
 			rebuild();
@@ -839,13 +801,6 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 				.outside();
 		if (coins != null && Math.round(coins) != 0) panel.child(wrapped("§7Mined outside shafts so far " + CoinBreakdown.coins(coins)));
 		content.child(panelWith(panel, Sizing.fill(100), Sizing.content()));
-	}
-
-	private ButtonComponent button(String text, boolean active, Runnable action) {
-		ButtonComponent button = PackButton.button(Component.literal(text), b -> action.run());
-		button.active(active);
-		button.horizontalSizing(Sizing.fixed(ARROW_WIDTH));
-		return button;
 	}
 
 	private void showSession(int index) {
@@ -1230,8 +1185,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		int coins = coinTexts.stream().mapToInt(font::width).max().orElse(0);
 		int days = sessions.stream().mapToInt(s -> font.width(day(s.start()))).max().orElse(0);
 		int row = Math.max(days, INDENT + font.width("00:00") + 6 + shafts + 6 + coins) + 4;
-		int back = font.width(backText()) + 12;
-		return Math.max(row + 3, back) + 2 * SIDE_PADDING;
+		return Math.max(row + 3, font.width(ARCHIVE) + PageBar.BUTTON_PAD) + 2 * SIDE_PADDING;
 	}
 
 	private int sideShaftsWidth() {
@@ -1243,10 +1197,6 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		panel.surface(PANEL);
 		panel.padding(Insets.of(SIDE_PADDING));
 		panel.gap(3);
-		ButtonComponent back = PackButton.button(Component.literal(backText()), b -> back());
-		back.horizontalSizing(Sizing.fill(100));
-		panel.child(back);
-
 		int shaftsWidth = sideShaftsWidth();
 		FlowLayout rows = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		int selectedY = 0;
@@ -1290,7 +1240,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		panel.child(scroll);
 		SessionSummary open = sessions.get(sessionIndex);
 		if (!archived(open) && !Objects.equals(activeId(), open.id())) {
-			ButtonComponent archive = PackButton.button(Component.literal("Archive session"), b -> {
+			ButtonComponent archive = PackButton.button(Component.literal(ARCHIVE), b -> {
 				back();
 				archive(Surveyor.JOURNAL.archived().with(List.of(open.id())), List.of(open.id()));
 			});
@@ -1304,17 +1254,6 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private FlowLayout strip() {
 		FlowLayout strip = UIContainers.verticalFlow(Sizing.fixed(STRIP_WIDTH), Sizing.fill(100));
 		strip.surface(PANEL);
-		FlowLayout backCell = new HoverFlow(Sizing.fill(100), Sizing.fixed(ROW_HEIGHT), HoverFlow.SMALL);
-		backCell.horizontalAlignment(HorizontalAlignment.CENTER);
-		backCell.verticalAlignment(VerticalAlignment.CENTER);
-		backCell.child(label("§f<"));
-		applyTooltip(backCell, List.of(Component.literal("§7Back to " + (tab == Tab.STATS ? "Stats" : "all sessions"))));
-		backCell.mouseDown().subscribe((event, doubleClick) -> {
-			back();
-			return true;
-		});
-		strip.child(backCell);
-		strip.child(UIComponents.box(Sizing.fill(100), Sizing.fixed(1)).color(Color.ofArgb(0x30FFFFFF)).fill(true));
 		FlowLayout open = new HoverFlow(Sizing.fill(100), Sizing.expand(), HoverFlow.ROW, FlowLayout.Algorithm.VERTICAL);
 		open.horizontalAlignment(HorizontalAlignment.CENTER);
 		open.padding(Insets.top(4));
@@ -2233,8 +2172,6 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		StatsData data = statsData();
 		List<SessionSummary> rangeSessions = data.sessions();
 		List<JournalEntry> rangeEntries = data.entries();
-		statsShafts = rangeEntries.size();
-		content.child(rangeBar());
 		FlowLayout totals = column();
 		if (rangeEntries.isEmpty()) {
 			totals.child(wrapped("§8No shafts in this range"));
@@ -2537,19 +2474,19 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		return CoinBreakdown.coins(type.each()) + " §8(" + type.shafts() + ")";
 	}
 
-	private FlowLayout rangeBar() {
-		String pickedText = "Picked (" + picked.size() + ")";
-		UIComponent pickedChip = picked.isEmpty() ? null : RangeBar.chip(pickedText, pickedOn(), List.of("§f" + pickedText,
-				"§7The sessions you picked on the Overview"), () -> {
-					pickedStats = true;
-					rebuild(true);
-				});
-		return RangeBar.build(font, width - 2 * PADDING, pickedOn() ? null : statsRange(),
-				List.of("§f" + RangeBar.WORD, "§7Which sessions the whole Stats tab counts"), range -> {
-					pickedStats = false;
-					changeJournal(j -> j.withStatsRange(range));
-					rebuild(true);
-				}, pickedChip, pickedChip == null ? 0 : RangeBar.chipWidth(font, pickedText));
+	private void rangeButtons(PageBar bar) {
+		bar.word(PageBar.RANGE, List.of("§f" + PageBar.RANGE, "§7Which sessions the whole Stats tab counts"));
+		bar.ranges(pickedOn() ? null : statsRange(), range -> {
+			pickedStats = false;
+			changeJournal(j -> j.withStatsRange(range));
+			rebuild(true);
+		});
+		if (picked.isEmpty()) return;
+		String text = "Picked (" + picked.size() + ")";
+		bar.left(PageBar.choice(text, pickedOn(), List.of("§f" + text, "§7The sessions you picked on the Overview"), () -> {
+			pickedStats = true;
+			rebuild(true);
+		}));
 	}
 
 	private boolean pickedOn() {
@@ -2580,7 +2517,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		FlowLayout chips = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
 		chips.gap(2);
 		for (ChartType option : ChartType.values()) {
-			chips.child(RangeBar.chip(option.displayName(), option == type, List.of("§fShow sessions as " + option.displayName().toLowerCase(Locale.ROOT)),
+			chips.child(ChipButton.of(option.displayName(), option == type, List.of("§fShow sessions as " + option.displayName().toLowerCase(Locale.ROOT)),
 					() -> {
 						if (option == type) return;
 						pick.accept(option);
@@ -3020,8 +2957,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		return font.width(start) <= room ? start : day(session.start());
 	}
 
-	private int navRoom(List<UIComponent> items) {
-		int used = 2 * PADDING + 2 * BAR_PADDING + BAR_GAP * items.size() + 2 * ARROW_WIDTH + 2 * BAR_GAP;
+	private int barRoom(List<UIComponent> items) {
+		int used = 2 * PADDING + 2 * BAR_PADDING + BAR_GAP * items.size();
 		for (UIComponent item : items) used += fixedWidth(item);
 		return width - used;
 	}

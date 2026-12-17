@@ -4,12 +4,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
-import java.util.regex.Pattern;
 
 import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
-import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.CursorStyle;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.ParentUIComponent;
@@ -134,27 +132,6 @@ public final class ScreenParts {
 		if (component instanceof ParentUIComponent parent) {
 			for (UIComponent child : parent.children()) applyTooltip(child, tooltip);
 		}
-	}
-
-	static FlowLayout tile(Sizing width, String key, String value) {
-		FlowLayout tile = UIContainers.verticalFlow(width, Sizing.content());
-		tile.surface(PANEL);
-		tile.padding(Insets.of(5));
-		tile.gap(3);
-		tile.child(label("§7" + key));
-		tile.child(label(bold(value)));
-		return tile;
-	}
-
-	// colour code resets bold
-	private static final Pattern COLOUR = Pattern.compile("(§[0-9a-fr])");
-
-	static String bold(String value) {
-		return "§l" + COLOUR.matcher(value).replaceAll("$1§l");
-	}
-
-	static int tileWidth(Font font, String key, String value) {
-		return Math.max(font.width("§7" + key), font.width(bold(value))) + 10;
 	}
 
 	static List<String> wrap(Font font, int width, String colour, String text) {

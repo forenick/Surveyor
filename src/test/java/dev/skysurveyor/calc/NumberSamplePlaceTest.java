@@ -39,7 +39,7 @@ class NumberSamplePlaceTest {
 	}
 
 	private static boolean onPage(NumberId id, boolean typed) throws Exception {
-		Method m = Class.forName("dev.skysurveyor.screen.GuidePanel").getDeclaredMethod("onPage", NumberId.class, YourNumbers.class);
+		Method m = Class.forName("dev.skysurveyor.screen.GuideNumbers").getDeclaredMethod("onPage", NumberId.class, YourNumbers.class);
 		m.setAccessible(true);
 		Map<NumberId, Num> nums = new EnumMap<>(NumberId.class);
 		nums.put(id, new Num(1, typed ? Source.SET : Source.TRACKED, null, 0, null));

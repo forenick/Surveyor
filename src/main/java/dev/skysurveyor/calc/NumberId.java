@@ -59,21 +59,14 @@ public enum NumberId {
 	GLOSSY_FORTUNE("glossy_fortune", "Glossy Fortune", Segment.GEAR, Kind.LEVEL, Sample.TYPED_ONLY, Place.SETTINGS, "Your level of the Scatha Shard attribute");
 
 	public enum Segment {
-		// saved in config, never rename
-		PLAY("play", "How you play"),
-		GEAR("gear", "Your gear"),
-		SHAFTS("shafts", "Your shafts");
+		PLAY("How you play"),
+		GEAR("Your gear"),
+		SHAFTS("Your shafts");
 
-		private final String foldId;
 		private final String displayName;
 
-		Segment(String foldId, String displayName) {
-			this.foldId = foldId;
+		Segment(String displayName) {
 			this.displayName = displayName;
-		}
-
-		public String foldId() {
-			return foldId;
 		}
 
 		public String displayName() {
@@ -157,10 +150,6 @@ public enum NumberId {
 
 	public boolean onPage(boolean typed) {
 		return place == Place.PAGE || place == Place.PAGE_WHEN_SET && typed;
-	}
-
-	public boolean typeable() {
-		return this != CAMPFIRE;
 	}
 
 	public static NumberId byKey(String key) {

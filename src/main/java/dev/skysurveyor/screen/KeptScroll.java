@@ -36,8 +36,8 @@ final class KeptScroll extends ScrollContainer<FlowLayout> {
 	}
 
 	void offset(double offset) {
-		scrollOffset = offset;
-		currentScrollPosition = offset;
+		scrollOffset = laidOut ? Math.clamp(offset, 0, maxScroll) : offset;
+		currentScrollPosition = scrollOffset;
 	}
 
 	String tag() {
@@ -63,6 +63,7 @@ final class KeptScroll extends ScrollContainer<FlowLayout> {
 	@Override
 	public void layout(Size space) {
 		super.layout(space);
+		if (!laidOut) currentScrollPosition = scrollOffset;
 		laidOut = true;
 		if (revealTop >= 0) applyReveal();
 		if (pinTop >= 0) applyPin();

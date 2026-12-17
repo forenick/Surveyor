@@ -370,7 +370,7 @@ public final class MathScreen extends BaseOwoScreen<FlowLayout> implements ModSc
 	}
 
 	private static FlowLayout chip(String text, boolean on, List<String> tip, Runnable click) {
-		return RangeBar.chip(text, on, tip, () -> Guard.run("math chip", click));
+		return ChipButton.of(text, on, tip, () -> Guard.run("math chip", click));
 	}
 
 	private static ButtonComponent button(String text, Consumer<ButtonComponent> onPress) {

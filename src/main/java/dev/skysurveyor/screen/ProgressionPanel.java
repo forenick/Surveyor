@@ -87,6 +87,7 @@ final class ProgressionPanel {
 	private static final String ALL = "All upgrades";
 	private static final String BLOCKED = "Can't be valued";
 	private static final String POWDER = "Powder";
+	private static final String RED_MENUS = "§cRed menus §7aren't read yet";
 	private static final int BUTTON_PAD = 12;
 	private static final int BUTTON_GAP = 4;
 	private static final String HOTM = "Heart of the Mountain";
@@ -118,7 +119,9 @@ final class ProgressionPanel {
 	private String picked;
 	private int pickedTier = -1;
 	private String goalId;
+	private List<MenuList.Row> barMenus;
 	private boolean briefMenus;
+	private boolean menuPages;
 	private boolean overlay;
 	private int shown = -1;
 	private TextBoxComponent levelBox;
@@ -220,10 +223,9 @@ final class ProgressionPanel {
 		focus.focus(levelBox, UIComponent.FocusSource.KEYBOARD_CYCLE);
 	}
 
-	List<String> footer() {
-		ProgressionRows rows = Surveyor.PROGRESSION_ROWS;
-		if (rows.state() != ProgressionRows.State.READY) return List.of();
-		return List.of("§7You now " + ProgressionText.GOLD + ProgressionText.price(rows.result().now()) + "§7 / h");
+	List<String> help() {
+		if (barMenus == null) return List.of(RED_MENUS);
+		return List.of("§fClick §7a row for details", "§fRight-click §7an upgrade you already have", RED_MENUS);
 	}
 
 	void build(FlowLayout content, int width) {
@@ -246,6 +248,10 @@ final class ProgressionPanel {
 		if (menuRows != null && !gear.synced() && MenuList.synced(menuRows, MenuGuideOverlay::passed)) Surveyor.PROGRESSION.synced();
 		first = menuRows != null && !gear.synced();
 		passedShown = passed();
+		barMenus = first || noMenuRead(menuRows) ? null : menuRows;
+		int barRoom = PageBar.room(inner, PageBar.SQUARE);
+		briefMenus = barMenus != null && menusWidth(barMenus, false, font) > barRoom;
+		menuPages = !briefMenus || menusWidth(barMenus, true, font) <= barRoom;
 		if (first || noMenuRead(menuRows)) {
 			overlay = false;
 			column.child(firstRead(menuRows, now, inner, font));
@@ -278,7 +284,6 @@ final class ProgressionPanel {
 		Goal goal = Surveyor.PROGRESSION.goal();
 		FlowLayout left = UIContainers.verticalFlow(Sizing.fixed(listWidth), Sizing.fill(100));
 		left.gap(GAP);
-		if (menuRows != null) left.child(menus(menuRows, now, listWidth, font));
 		if (goal != null) left.child(strip(goal, result, listWidth, font));
 		FlowLayout list = list(result, v, on, main, listWidth, pick, font, goal == null ? null : goal.id(), plan);
 		list.verticalSizing(Sizing.expand());
@@ -545,9 +550,17 @@ final class ProgressionPanel {
 		for (View v : View.values()) {
 			if (shows(result, v)) shown.add(v);
 		}
+		int names = -BUTTON_GAP;
 		int wide = -BUTTON_GAP;
-		for (View v : shown) wide += font.width(v.label + " " + count(result, v)) + BUTTON_PAD + BUTTON_GAP;
-		boolean counts = wide <= inner;
+		for (View v : shown) {
+			names += font.width(v.label) + BUTTON_PAD + BUTTON_GAP;
+			wide += font.width(v.label + " " + count(result, v)) + BUTTON_PAD + BUTTON_GAP;
+		}
+		String now = "§7You now " + ProgressionText.GOLD + ProgressionText.price(result.now()) + "§7 / h";
+		int end = KeptScroll.GUTTER + ROW_PAD;
+		int nowWidth = 2 * BUTTON_GAP + font.width(now) + end;
+		boolean shows = names + nowWidth <= inner;
+		boolean counts = wide + (shows ? nowWidth : 0) <= inner;
 		FlowLayout bar = buttonLine();
 		for (View v : shown) {
 			String text = (v == on ? "§e" : "§f") + v.label + (counts ? " §7" + count(result, v) : "");
@@ -557,6 +570,12 @@ final class ProgressionPanel {
 				overlay = false;
 				screen.rebuild(true);
 			})));
+		}
+		if (shows) {
+			LabelComponent text = label(now);
+			text.margins(Insets.right(end));
+			bar.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
+			bar.child(text);
 		}
 		return bar;
 	}
@@ -765,34 +784,16 @@ final class ProgressionPanel {
 		return row;
 	}
 
-	private FlowLayout menus(List<MenuList.Row> menus, long now, int width, Font font) {
-		FlowLayout strip = UIContainers.verticalFlow(Sizing.fixed(width), Sizing.content());
-		strip.surface(PANEL);
-		strip.padding(Insets.of(3, 3, PAD, PAD));
-		strip.gap(3);
-		int inner = width - 2 * PAD;
-		String word = "§7Update from";
-		boolean brief = font.width(word) + menusWidth(menus, false, font) > inner;
-		briefMenus = brief;
-		FlowLayout line = buttonLine();
-		line.child(label(word));
-		int used = font.width(word);
-		for (MenuList.Row r : menus) {
-			Menu menu = r.menu();
-			String text = menuText(r, brief);
-			int w = font.width(text) + BUTTON_PAD;
-			if (used + BUTTON_GAP + w > inner) {
-				strip.child(line);
-				line = buttonLine();
-				used = -BUTTON_GAP;
-			}
+	void menus(PageBar bar) {
+		if (barMenus == null) return;
+		long now = System.currentTimeMillis();
+		bar.word(PageBar.UPDATE, null);
+		for (MenuList.Row r : barMenus) {
+			String text = menuPages || r.state() != MenuList.State.PAGES ? menuText(r, briefMenus) : "§f" + menuName(r.menu(), briefMenus);
 			ButtonComponent button = menuButton(r, text, now);
-			if (brief && !text.contains(menu.label)) tip(button, List.of("§f" + menu.label, readText(r, now)));
-			line.child(button);
-			used += BUTTON_GAP + w;
+			if (briefMenus && !text.contains(r.menu().label)) tip(button, List.of("§f" + r.menu().label, readText(r, now)));
+			bar.left(button);
 		}
-		strip.child(line);
-		return strip;
 	}
 
 	private static List<MenuList.Row> menuRows(Gear gear, long now) {
@@ -854,8 +855,8 @@ final class ProgressionPanel {
 	}
 
 	private static int menusWidth(List<MenuList.Row> menus, boolean brief, Font font) {
-		int w = 0;
-		for (MenuList.Row r : menus) w += BUTTON_GAP + font.width(menuText(r, brief)) + BUTTON_PAD;
+		int w = -PageBar.GAP;
+		for (MenuList.Row r : menus) w += PageBar.GAP + font.width(menuText(r, brief)) + BUTTON_PAD;
 		return w;
 	}
 

@@ -4,7 +4,6 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.UnaryOperator;
-import java.util.stream.Stream;
 
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.LabelComponent;
@@ -13,7 +12,6 @@ import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
-import io.wispforest.owo.ui.core.UIComponent;
 import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -22,6 +20,7 @@ import net.minecraft.network.chat.Component;
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.calc.CheckText;
 import dev.skysurveyor.calc.LeftOut;
+import dev.skysurveyor.calc.Moved;
 import dev.skysurveyor.calc.ShaftModel;
 import dev.skysurveyor.calc.TableChecks;
 import dev.skysurveyor.calc.YourNumbers;
@@ -30,7 +29,6 @@ import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.util.Format;
 
-import static dev.skysurveyor.screen.ScreenParts.PANEL;
 import static dev.skysurveyor.screen.ScreenParts.clickable;
 import static dev.skysurveyor.screen.ScreenParts.label;
 
@@ -40,13 +38,13 @@ final class GuideChecks {
 	private static final String PUT_BACK = "Put back";
 	private static final String LIST = "Left out";
 	private static final int ROW = 13;
-	private static final int BUTTON = 14;
+	static final int BUTTON = 16;
 	private static final int SMALL_BUTTON = ROW - 1;
 	private static final int BUTTON_PAD = 12;
 	private static final int BUTTON_GAP = 3;
 	private static final int FLAG = 4;
 	private static final int FLAG_GAP = 3;
-	private static final int STRIP_GAP = 14;
+	private static final int VALUE_GAP = 8;
 
 	private final JournalScreen screen;
 	private TableChecks.Without preview;
@@ -57,9 +55,6 @@ final class GuideChecks {
 	private List<JournalEntry> journal = List.of();
 
 	private record Go(String name, String value, boolean flag, Runnable click) {
-		int width(Font font) {
-			return (flag ? FLAG + FLAG_GAP : 0) + font.width(name) + (value.isEmpty() ? 0 : 6 + font.width(value));
-		}
 	}
 
 	private record Item(String name, UnaryOperator<LeftOut> back) {
@@ -109,15 +104,32 @@ final class GuideChecks {
 		return preview != null && TableChecks.differs(Surveyor.GUIDE.guide(), guide(), code, lapis);
 	}
 
-	UIComponent line(boolean beside, int room) {
+	FlowLayout notice(boolean buttons, boolean table, int room) {
 		Font font = font();
-		if (preview != null && beside) return label(ScreenParts.clip(font, "§e" + text.line(preview), room));
+		if (preview != null) {
+			List<ButtonComponent> parts = buttons ? List.of(leaveOut(), back()) : List.of();
+			int left = room - parts.stream().mapToInt(b -> b.horizontalSizing().get().value + BUTTON_GAP).sum();
+			FlowLayout row = line();
+			row.child(label(ScreenParts.clip(font, "§e" + text.line(preview), left)));
+			row.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
+			parts.forEach(row::child);
+			return row;
+		}
 		TableChecks.Changed changed = found.changed();
-		if (preview != null || changed == null) return null;
+		if (changed == null || !table) return null;
 		String line = "§f" + CheckText.changed(changed);
 		String most = changed.most() == null ? "" : " §7" + changed.most().text();
 		int left = room - FLAG - FLAG_GAP;
-		return flagged(font.width(line + most) <= left ? line + most : ScreenParts.clip(font, line, left));
+		FlowLayout row = line();
+		row.child(flagged(font.width(line + most) <= left ? line + most : ScreenParts.clip(font, line, left)));
+		return row;
+	}
+
+	private static FlowLayout line() {
+		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(BUTTON));
+		row.gap(BUTTON_GAP);
+		row.verticalAlignment(VerticalAlignment.CENTER);
+		return row;
 	}
 
 	private static FlowLayout flagged(String words) {
@@ -131,7 +143,7 @@ final class GuideChecks {
 		return row;
 	}
 
-	private List<Go> rows() {
+	List<FlowLayout> rows(int width) {
 		List<Go> rows = new ArrayList<>();
 		for (TableChecks.Without row : found.rows()) {
 			rows.add(new Go("§f" + text.row(row), "§f" + row.cells() + " cells ›", true, () -> {
@@ -145,133 +157,53 @@ final class GuideChecks {
 				screen.rebuild(true);
 			}));
 		}
-		return rows;
+		return rows.stream().map(go -> row(go, width)).toList();
 	}
 
-	private static FlowLayout row(Go go, Sizing width) {
-		FlowLayout row = new HoverFlow(width, Sizing.fixed(ROW), HoverFlow.ROW);
+	private static FlowLayout row(Go go, int width) {
+		FlowLayout row = new HoverFlow(Sizing.fill(100), Sizing.fixed(ROW), HoverFlow.ROW);
 		row.verticalAlignment(VerticalAlignment.CENTER);
-		row.child(go.flag() ? flagged(go.name()) : label(go.name()));
-		boolean fill = width.method == Sizing.Method.FILL;
-		row.child(UIContainers.horizontalFlow(fill ? Sizing.expand() : Sizing.fixed(6), Sizing.fixed(1)));
+		String name = ScreenParts.clip(font(), go.name(), width - font().width(go.value()) - VALUE_GAP - (go.flag() ? FLAG + FLAG_GAP : 0));
+		row.child(go.flag() ? flagged(name) : label(name));
+		row.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
 		row.child(label(go.value()));
 		clickable(row, "guide check", go.click());
 		return row;
 	}
 
-	int rowsWidth() {
-		return rows().stream().mapToInt(go -> go.width(font()) + 6).max().orElse(0);
-	}
-
-	int openWidth() {
-		Font font = font();
+	void open(FlowLayout box, int width) {
+		LabelComponent title = label(ScreenParts.clip(font(), "§7" + (preview == null ? LIST : text.row(preview)), width));
+		title.margins(Insets.vertical(2));
+		box.child(title);
+		box.child(GuideSide.divider());
 		if (preview == null) {
-			int button = font.width(PUT_BACK) + BUTTON_PAD;
-			return Math.max(font.width(LIST), items().stream().mapToInt(item -> font.width(item.name()) + 12 + button).max().orElse(0));
-		}
-		int most = Math.max(font.width(text.row(preview)), font.width(LEAVE_OUT) + BUTTON_PAD);
-		for (GuidePanel.Tile tile : tiles()) most = Math.max(most, font.width(tile.name()) + 12 + font.width(tile.value()));
-		return most;
-	}
-
-	int listHeight() {
-		return listing ? 10 + 14 + items().size() * (ROW + 1) + 6 + BUTTON + 2 * BUTTON_GAP + 6 + ROW + 1 : 0;
-	}
-
-	void addRows(FlowLayout box, boolean divide) {
-		List<Go> rows = rows();
-		if (divide && !rows.isEmpty()) box.child(GuidePanel.sideDivider());
-		for (Go go : rows) box.child(row(go, Sizing.fill(100)));
-	}
-
-	FlowLayout openBox(int width) {
-		FlowLayout box = GuidePanel.panel(Sizing.fixed(width), ScreenParts.clip(font(), preview == null ? LIST : text.row(preview), width - 12), null);
-		if (preview == null) {
-			for (Item item : items()) box.child(itemRow(item, width - 12 - font().width(PUT_BACK) - BUTTON_PAD - 4));
+			for (Item item : items()) box.child(itemRow(item, width - font().width(PUT_BACK) - BUTTON_PAD - 4));
 		} else {
-			for (GuidePanel.Tile tile : tiles()) box.child(GuidePanel.sideRow(tile, null));
+			for (FlowLayout row : changes()) box.child(row);
 		}
-		box.child(GuidePanel.sideDivider());
+		box.child(GuideSide.divider());
 		FlowLayout buttons = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		buttons.gap(BUTTON_GAP);
-		buttons.margins(Insets.top(BUTTON_GAP));
 		for (ButtonComponent button : preview == null ? List.of(back()) : List.of(leaveOut(), back())) {
 			button.horizontalSizing(Sizing.fill(100));
 			buttons.child(button);
 		}
 		box.child(buttons);
-		return box;
 	}
 
-	List<GuidePanel.Tile> tiles() {
+	List<FlowLayout> changes() {
 		ShaftModel.Guide real = Surveyor.GUIDE.guide();
 		ShaftModel.Guide then = guide();
-		Stream<GuidePanel.Tile> fixed = Stream.of(
-				tile("Green shafts", Coins.format(real.perHour(real.greenOnly())), Coins.format(then.perHour(then.greenOnly()))),
-				tile("Worth mining", Format.percent(real.minedShare()), Format.percent(then.minedShare())),
-				new GuidePanel.Tile("Cells that change", "§f" + preview.cells(), List.of()));
-		return Stream.concat(preview.moved().stream().map(moved -> tile(moved.name(), moved.from(), moved.to())), fixed).toList();
+		List<FlowLayout> rows = new ArrayList<>();
+		for (Moved moved : preview.moved()) rows.add(change(moved.name(), moved.from(), moved.to()));
+		rows.add(change("Green shafts", Coins.format(real.perHour(real.greenOnly())), Coins.format(then.perHour(then.greenOnly()))));
+		rows.add(change("Worth mining", Format.percent(real.minedShare()), Format.percent(then.minedShare())));
+		rows.add(GuideSide.row(new GuideSide.Tile("Cells that change", "§f" + preview.cells(), List.of()), null));
+		return rows;
 	}
 
-	private static GuidePanel.Tile tile(String name, String from, String to) {
-		return new GuidePanel.Tile(name, "§f" + (from.equals(to) ? to : from + " to " + to), List.of());
-	}
-
-	FlowLayout strip(int inner) {
-		if (preview != null) return previewStrip(inner);
-		if (listing) return listStrip();
-		List<Go> rows = rows();
-		if (rows.isEmpty()) return null;
-		FlowLayout panel = stripPanel();
-		FlowLayout current = null;
-		int left = 0;
-		for (Go go : rows) {
-			int width = go.width(font());
-			if (current == null || width > left) {
-				current = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(BUTTON));
-				current.gap(STRIP_GAP);
-				current.verticalAlignment(VerticalAlignment.CENTER);
-				panel.child(current);
-				left = inner - 12;
-			}
-			current.child(row(go, Sizing.content()));
-			left -= width + STRIP_GAP;
-		}
-		return panel;
-	}
-
-	private static FlowLayout stripPanel() {
-		FlowLayout panel = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
-		panel.surface(PANEL);
-		panel.padding(Insets.of(3, 3, 6, 6));
-		panel.gap(1);
-		return panel;
-	}
-
-	private FlowLayout previewStrip(int inner) {
-		ButtonComponent leave = leaveOut();
-		ButtonComponent back = back();
-		int room = inner - 12 - leave.horizontalSizing().get().value - back.horizontalSizing().get().value - 2 * BUTTON_GAP - 6;
-		return stripPanel().child(spread(label(ScreenParts.clip(font(), "§e" + text.line(preview), room)), leave, back));
-	}
-
-	private FlowLayout listStrip() {
-		FlowLayout panel = stripPanel();
-		panel.child(spread(label("§7" + LIST), back()));
-		panel.child(GuidePanel.sideDivider());
-		int names = items().stream().mapToInt(item -> font().width(item.name())).max().orElse(0);
-		for (Item item : items()) panel.child(itemRow(item, names));
-		return panel;
-	}
-
-	private static FlowLayout spread(LabelComponent words, ButtonComponent... buttons) {
-		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
-		row.gap(BUTTON_GAP);
-		row.verticalAlignment(VerticalAlignment.CENTER);
-		row.child(words);
-		row.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
-		for (ButtonComponent button : buttons) row.child(button);
-		return row;
+	private static FlowLayout change(String name, String from, String to) {
+		return GuideSide.row(new GuideSide.Tile(name, "§f" + (from.equals(to) ? to : from + " to " + to), List.of()), null);
 	}
 
 	private List<Item> items() {

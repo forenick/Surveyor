@@ -4,25 +4,23 @@ import java.util.ArrayList;
 import java.util.List;
 
 public enum Mark {
-	TRACKED("Tracked", "§a", 0xFF55FF55, "green", "§f", true, ".###.", "#####", "#####", "#####", ".###."),
-	SET("Set by you", "§e", 0xFFFFFF55, "yellow", "§e", true, "..#..", ".###.", "#####", ".###.", "..#.."),
-	START("Starting value", "§7", 0xFFAAAAAA, "grey", "§f", true, ".###.", "#...#", "#...#", "#...#", ".###."),
-	CALCULATED("Calculated", "§9", 0xFF5599FF, "blue", "§f", true, "#####", ".....", "#####", ".....", "#####"),
-	GAME("Game data", "§b", 0xFF55FFFF, "aqua", "§b", false, "#####", "#...#", "#.#.#", "#...#", "#####");
+	TRACKED("Tracked", "§a", 0xFF55FF55, "§f", true, ".###.", "#####", "#####", "#####", ".###."),
+	SET("Set by you", "§e", 0xFFFFFF55, "§e", true, "..#..", ".###.", "#####", ".###.", "..#.."),
+	START("Starting value", "§7", 0xFFAAAAAA, "§f", true, ".###.", "#...#", "#...#", "#...#", ".###."),
+	CALCULATED("Calculated", "§9", 0xFF5599FF, "§f", true, "#####", ".....", "#####", ".....", "#####"),
+	GAME("Game data", "§b", 0xFF55FFFF, "§b", false, "#####", "#...#", "#.#.#", "#...#", "#####");
 
 	private final String label;
 	private final String colour;
 	private final int argb;
-	private final String colourName;
 	private final String numberColour;
 	private final boolean inSums;
 	private final int[] rects;
 
-	Mark(String label, String colour, int argb, String colourName, String numberColour, boolean inSums, String... shape) {
+	Mark(String label, String colour, int argb, String numberColour, boolean inSums, String... shape) {
 		this.label = label;
 		this.colour = colour;
 		this.argb = argb;
-		this.colourName = colourName;
 		this.numberColour = numberColour;
 		this.inSums = inSums;
 		this.rects = rects(shape);
@@ -38,10 +36,6 @@ public enum Mark {
 
 	public int argb() {
 		return argb;
-	}
-
-	public String colourName() {
-		return colourName;
 	}
 
 	public String numberColour() {

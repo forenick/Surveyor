@@ -4,6 +4,14 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.125
+- The Calculator has three views instead of folds: Shafts, Your numbers and Past shafts.
+- Click a cell for how it adds up, its layouts and the math, in a panel on the right.
+- Mine from sits next to the shaft's name, and only the cells worth mining are filled in.
+- Your numbers says in words where each value comes from.
+- One bar under the tabs, the same on every tab and always in view, with Range, Edit layout, Show archived and the < > of a session.
+- The hints at the bottom and How it works are behind the ? in that bar, a lot shorter.
+
 ### 0.30.0-alpha.124
 - Fixed game logs leaving out a hit on the same block twice in a row.
 

@@ -28,6 +28,10 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 		public String text(NumberId id) {
 			return "Tracked " + id.exact(value) + " from " + basis + " " + YourNumbers.unit(basis, unit) + ", left out";
 		}
+
+		String shortText(NumberId id) {
+			return "tracked " + id.exact(value) + " left out";
+		}
 	}
 
 	private static String unit(int basis, String text) {
@@ -173,6 +177,11 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 		public FiestaDrops drops(NumberId id) {
 			Map<Fiesta.State, StateNum> byState = states.get(id);
 			return now == null || byState == null || byState.get(now) == null ? null : byState.get(now).drops();
+		}
+
+		boolean pooled(NumberId id) {
+			Map<Fiesta.State, StateNum> byState = states.get(id);
+			return now != null && byState != null && byState.get(now) != null && byState.get(now).pool();
 		}
 
 		boolean scaled(NumberId id) {
