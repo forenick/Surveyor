@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.116
+- The Calculator's "Leaving is worth" is now called Green shafts (reported by pyr3__ on Discord).
+- The number a cell is measured against is called Best loop.
+- "You made" next to Green shafts: your Coins / h from the Stats tab, over the Calculator's range.
+
 ### 0.30.0-alpha.115
 - One shaft with odd ticks no longer changes your mining speed or the ticks on other gems. New gear counts once 3 of your newest 5 mined shafts show it.
 

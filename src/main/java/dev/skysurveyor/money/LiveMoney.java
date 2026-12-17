@@ -151,7 +151,11 @@ public final class LiveMoney {
 	}
 
 	public SessionMoney sessionMoney() {
-		return new SessionMoney(cached, excluded, spend());
+		return sessionMoney(cached);
+	}
+
+	public SessionMoney sessionMoney(Valuer valuer) {
+		return new SessionMoney(valuer, excluded, spend());
 	}
 
 	public Spend spend() {

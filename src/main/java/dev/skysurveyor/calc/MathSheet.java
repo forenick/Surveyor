@@ -318,7 +318,7 @@ public final class MathSheet {
 	private Sum gainSum(Part name, ShaftModel.Shaft s, boolean picked, double leaving, double band) {
 		List<Part> nums = List.of(picked ? jump(coins(s.coins()), "coins") : Part.of(coins(s.coins())), Part.of(" − "),
 				picked ? jump(dur(s.away()), "time") : Part.of(dur(s.away())), Part.of(" × "), jump(hour(leaving), "leave"));
-		return Sum.of(name, "Coins − Time away × Leaving is worth", nums, Part.of(signed(s.gain(), band)), s.gain(), x -> x[0] - x[1] * x[2], s.coins(),
+		return Sum.of(name, "Coins − Time away × Best loop", nums, Part.of(signed(s.gain(), band)), s.gain(), x -> x[0] - x[1] * x[2], s.coins(),
 				s.away(), leaving);
 	}
 
@@ -592,10 +592,10 @@ public final class MathSheet {
 		lines.add(new Walk(walkRows(walk, peak)));
 		double mined = 0;
 		for (int i = 0; i <= peak; i++) mined += walk.get(i).chance();
-		lines.add(Sum.total(Part.of("Leaving is worth"), "the best loop",
+		lines.add(Sum.total(Part.of("Best loop"), "the highest the loop gets",
 				List.of(Part.of((peak + 1) + " of " + walk.size() + " cells, " + Format.percent(mined) + " of shafts")), Part.of("§6" + hour(g.leaving())), g.leaving(), x -> x[0], best));
 		if (Math.abs(g.greenOnly() - g.leaving()) * 3600 >= 50_000) {
-			lines.add(new Say(List.of(Part.of("§7The tab's tile says " + hour(g.greenOnly()) + ": the loop with only the green ones mined."))));
+			lines.add(new Say(List.of(Part.of("§7The Green shafts tile says " + hour(g.greenOnly()) + ": only the green ones mined."))));
 		}
 		String layoutId = c.layout() == null ? null : c.layout().id();
 		int at = -1;
@@ -607,7 +607,7 @@ public final class MathSheet {
 			lines.add(new Say(List.of(Part.of("§7" + strip(c.name()) + ", " + GuideText.lapis(c.k()) + " is number " + (at + 1)
 					+ (at <= peak ? "." : ", past the stop.")))));
 		}
-		return new Section("leave", 0, "Leaving is worth", "", Part.of(hour(g.leaving())), lines);
+		return new Section("leave", 0, "Best loop", "", Part.of(hour(g.leaving())), lines);
 	}
 
 	private List<WalkRow> walkRows(List<ShaftModel.Step> walk, int peak) {
@@ -705,7 +705,7 @@ public final class MathSheet {
 		lines.add(Sum.of(Part.of("Extra rate"), "Gems ÷ Mining time + Other drops",
 				List.of(Part.of(coins(s.gems()) + " ÷ " + dur(c.mining()) + " + " + coins(other) + " a minute")), Part.of(hour(extraRate)), extraRate, x -> x[1] <= 0 ? 0 : x[0] / x[1] + x[2] / 60, s.gems(), c.mining(), other));
 		double earns = c.campfire() * (extraRate - leaving);
-		lines.add(Sum.of(Part.of("Earns"), "(Extra rate − Leaving is worth) × Adds",
+		lines.add(Sum.of(Part.of("Earns"), "(Extra rate − Best loop) × Adds",
 				List.of(Part.of("(" + hour(extraRate) + " − " + hour(leaving) + ") × " + dur(c.campfire()))), Part.of(coins(earns)), earns, x -> (x[0] - x[1]) * x[2], extraRate, leaving, c.campfire()));
 		double cost = g.campfireCost();
 		lines.add(Sum.info(Part.of("Costs"), "Refined Umber + 16 Match Sticks", List.of(),
@@ -834,7 +834,7 @@ public final class MathSheet {
 			double extra = Math.min(ColdModel.campfireSeconds(freeze, placed + 1), after) - Math.min(ColdModel.campfireSeconds(freeze, placed), after);
 			double cost = g.campfireCost();
 			lines.add(Sum.of(Part.of(ordinal(placed + 1) + " campfire"),
-					placed == m.placed() ? "Adds × (Extra rate − Leaving is worth) − Costs" : "same, it adds less",
+					placed == m.placed() ? "Adds × (Extra rate − Best loop) − Costs" : "same, it adds less",
 					List.of(Part.of(dur(extra) + " × " + hour(shaft.extraSecond()) + " − " + coins(cost))), Part.of(signed(gain, g.band(shaft))), gain, x -> x[0] * x[1] - x[2], extra, shaft.extraSecond(), cost));
 		}
 		lines.add(new Sub("Key corpse, looted now"));

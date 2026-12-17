@@ -82,7 +82,7 @@ class GuideRunTest {
 		try {
 			LiveGuide.Snapshot snapshot = new LiveGuide.Snapshot(null, 0, List.of(), List.of(), List.of(), null, null);
 			LiveGuide.Built good = new LiveGuide.Built(PLAYER, model(PLAYER), PastShafts.Check.NONE, Set.of(), GuideProgress.DONE, null, null, null,
-					TunnelNumbers.NONE);
+					TunnelNumbers.NONE, null);
 			live.land(snapshot, good);
 			assertEquals(Verdict.State.CLOSE, verdict(live).state());
 			live.land(snapshot, null);

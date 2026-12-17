@@ -45,7 +45,7 @@ public final class CalcView {
 			lines.add("No list yet (no prices?)");
 			return lines;
 		}
-		lines.add("Leaving is worth: " + Coins.format(guide.perHour(guide.leaving())) + " / h, green only " + Coins.format(guide.perHour(guide.greenOnly()))
+		lines.add("Best loop: " + Coins.format(guide.perHour(guide.leaving())) + " / h, Green shafts " + Coins.format(guide.perHour(guide.greenOnly()))
 				+ " / h, skip all " + Coins.format(guide.perHour(guide.skipAll())) + " / h");
 		lines.add("Freeze after " + Math.round(guide.freeze()) + " s, campfire adds " + Math.round(guide.campfire()) + " s, close call "
 				+ GuideText.yellowUpTo(guide));

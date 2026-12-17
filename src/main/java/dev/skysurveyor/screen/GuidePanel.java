@@ -770,7 +770,7 @@ final class GuidePanel {
 		lines.add("§7Other drops §6+" + Coins.format(shaft.other()));
 		lines.add("§7Leaving instead §c-" + Coins.format(shaft.away() * worth.leaving()));
 		lines.add("§8" + NumberId.FREEZE.format(shaft.away()) + " with the way back, at " + Coins.format(worth.perHour(worth.leaving())) + " / h");
-		lines.add("§8That is your loop with the yellow ones mined too");
+		lines.add("§8That is your Best loop: green and yellow ones mined");
 		lines.add("");
 		lines.add("§fGain over leaving " + gain(shaft.gain(), worth.band(shaft)));
 		List<GameData.Layout> layouts = GameData.defaults().layoutsOf(row.gem().code()).stream().filter(l -> worth.layouts().containsKey(l.id())).toList();
@@ -832,11 +832,11 @@ final class GuidePanel {
 	private List<Tile> tileList(YourNumbers yours, ShaftModel.Guide worth) {
 		List<Tile> tiles = new ArrayList<>();
 		if (worth != null) {
-			String leaving = Coins.format(worth.perHour(worth.greenOnly())) + " / h";
-			List<String> tip = new ArrayList<>(List.of("§fLeaving is worth " + leaving, "§7What you make per hour if you leave, spawn",
+			String green = Coins.format(worth.perHour(worth.greenOnly())) + " / h";
+			List<String> tip = new ArrayList<>(List.of("§fGreen shafts " + green, "§7What you make per hour if you leave, spawn",
 					"§7again and mine only the green shafts", ""));
 			tip.add("§7Yellow ones too §f" + Coins.format(worth.perHour(worth.leaving())) + " / h");
-			tip.add("§8A cell's gain is against that one");
+			tip.add("§8That is your Best loop, a cell's gain is against it");
 			tip.add("");
 			double cycle = yours.get(NumberId.SPAWN) + yours.get(NumberId.NOT_MINING);
 			tip.add("§7A skipped shaft takes §f" + NumberId.SPAWN.format(cycle));
@@ -845,7 +845,11 @@ final class GuidePanel {
 				String missing = yours.ownPace() ? "spawns are" : yours.ownSpawns() ? "mining is" : "spawns and mining are";
 				tip.add("§8Starting values until your " + missing + " tracked");
 			}
-			tiles.add(new Tile("Leaving is worth", "§6" + leaving, tip));
+			tiles.add(new Tile("Green shafts", "§6" + green, tip));
+		}
+		Tile made = madeTile();
+		if (made != null) tiles.add(made);
+		if (worth != null) {
 			tiles.add(new Tile("Worth mining", (grey ? GuideText.GREY : "§f") + Format.percent(worth.minedShare()) + " §7of shafts",
 					List.of("§fWorth mining " + Format.percent(worth.minedShare()), "§7Share of the shafts you spawn that are green:",
 							"§7each layout by how often you spawn it", "§7with that many Lapis",
@@ -861,6 +865,13 @@ final class GuidePanel {
 		Long flask = Surveyor.flaskRunning() ? Surveyor.EFFECTS.left().get(Consumable.FIESTA_FLASK) : null;
 		tiles.add(new Tile("Mining Fiesta", FiestaText.tile(fiesta, flask), FiestaText.tip(fiesta, flask, now)));
 		return tiles;
+	}
+
+	private static Tile madeTile() {
+		Double made = Surveyor.GUIDE.cachedMade();
+		if (made == null) return null;
+		String text = Coins.format(made) + " / h";
+		return new Tile("You made", "§6" + text, List.of("§fYou made " + text, "§7" + Surveyor.GUIDE.cachedSetup().range().description()));
 	}
 
 	private FlowLayout tiles(List<Tile> tiles, int inner) {

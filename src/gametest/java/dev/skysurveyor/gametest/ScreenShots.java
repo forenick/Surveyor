@@ -759,9 +759,12 @@ public class ScreenShots implements FabricClientGameTest {
 		hoverLabel(context, "All-time");
 		context.waitTicks(5);
 		context.takeScreenshot("guide-range-scale" + scale);
-		hoverLabel(context, "Leaving is worth");
+		hoverLabel(context, "Green shafts");
 		context.waitTicks(5);
 		context.takeScreenshot("guide-leaving-scale" + scale);
+		hoverLabel(context, "You made");
+		context.waitTicks(5);
+		context.takeScreenshot("guide-made-scale" + scale);
 		hoverLabel(context, "Peridot");
 		context.waitTicks(5);
 		context.takeScreenshot("guide-gem-scale" + scale);
@@ -870,7 +873,7 @@ public class ScreenShots implements FabricClientGameTest {
 		hoverCell(context, "Peridot", 3);
 		context.waitTicks(5);
 		context.takeScreenshot("guide-grey-cell-scale2");
-		hoverLabel(context, "Leaving is worth");
+		hoverLabel(context, "Green shafts");
 		context.waitTicks(5);
 		context.takeScreenshot("guide-grey-leaving-scale2");
 		hoverLabel(context, STARTING);
@@ -1430,7 +1433,7 @@ public class ScreenShots implements FabricClientGameTest {
 			hoverLabel(context, "Time away");
 			shot(context, "math-name-scale" + scale);
 			parkCursor(context);
-			clickLabel(context, "Leaving is worth");
+			clickLabel(context, "Best loop");
 			shot(context, "math-leaving-scale" + scale);
 			clickLabel(context, "Coins");
 			shot(context, "math-coins-scale" + scale);

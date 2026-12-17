@@ -27,9 +27,10 @@ public final class GuideHelp {
 						"§aGreen§7: mine it. §eYellow§7: a small gain, your call. §cRed§7: skip it. The line above the list says the same.",
 						"Mine from is the first green count. Campfire and the key columns read the same way.",
 						"Hover a cell for how it adds up, a gem for its ticks, price and coins per hour inside."),
-				block("Leaving is worth",
-						"What you make per hour when you leave every shaft that isn't green and spawn the next one.",
-						"Every cell is measured against it. Red doesn't mean a shaft pays badly, only that spawning pays you more."),
+				block("Green shafts",
+						"What you make per hour when you mine only the green ones and leave the rest.",
+						"A cell is measured against your Best loop, the green and yellow ones mined.",
+						"Red doesn't mean a shaft pays badly, only that spawning pays you more."),
 				new Block("Your numbers", List.of(
 						new Line(null, "The list is worked out from your numbers, under it. Click a title to fold it."),
 						new Line(Source.TRACKED, "from your own shafts"),

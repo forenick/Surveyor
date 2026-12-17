@@ -72,7 +72,7 @@ class MathSheetTest {
 					ShaftModel.Shaft shaft = lr.lapis().get(k);
 					Sum gain = last(sheet, "gain", layouts.size() > 1 ? "Row" : "Shaft gain");
 					assertEquals(row.lapis().get(k).gain(), gain.value(), 1e-6, what);
-					assertEquals(g.leaving(), last(sheet, "leave", "Leaving is worth").value(), 1e-9, what);
+					assertEquals(g.leaving(), last(sheet, "leave", "Best loop").value(), 1e-9, what);
 					assertEquals(shaft.coins(), last(sheet, "coins", "Coins").value(), 1e-6, what);
 					assertEquals(shaft.campfire(), last(sheet, "campfire", "Campfire gain").value(), 1e-6, what);
 					for (String type : KEYS.keySet()) {
