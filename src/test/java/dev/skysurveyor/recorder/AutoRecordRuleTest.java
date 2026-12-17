@@ -40,12 +40,13 @@ class AutoRecordRuleTest {
 		assertEquals(Action.START, rule.next(true, false, null, 6L, true, false));
 	}
 
-	// Developer log turned on or off mid session: this file ends, the next look starts the other one
 	@Test
-	void switchingLogsStartsANewFile() {
+	void switchingLogsSwapsTheFileAtOnce() {
 		AutoRecordRule rule = new AutoRecordRule();
-		assertEquals(Action.STOP, rule.next(true, true, 5L, 5L, true, true));
-		assertEquals(Action.START, rule.next(true, false, null, 5L, true, true));
+		assertEquals(Action.ROTATE, rule.next(true, true, 5L, 5L, true, true));
+		assertEquals(Action.ROTATE, rule.next(true, true, 5L, 5L, false, true), "outside the area it kept going too");
 		assertEquals(Action.NONE, rule.next(true, true, null, 5L, true, true), "by hand stays");
+		assertEquals(Action.STOP, rule.next(false, true, 5L, 5L, true, true), "Auto-log off");
+		assertEquals(Action.STOP, rule.next(true, true, 5L, null, true, true), "session ended");
 	}
 }

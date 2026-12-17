@@ -274,6 +274,7 @@ public class Surveyor implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("goal alert tick", () -> GOAL_ALERT.onTick(client, PROGRESSION, PROGRESSION_ROWS)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("auto record", () -> AUTO_RECORD.onTick(client)));
 		SETTINGS.onChange((before, after) -> Guard.run("recorder settings", () -> RECORDER.onSettings(after)));
+		SETTINGS.onChange((before, after) -> Guard.run("auto record settings", () -> AUTO_RECORD.onSettings(before, after)));
 		SETTINGS.onChange((before, after) -> Guard.run("settings log", () -> {
 			if (before.equals(after)) return;
 			long now = System.currentTimeMillis();
