@@ -1,6 +1,8 @@
 package dev.skysurveyor.gametest;
 
+import java.io.IOException;
 import java.lang.reflect.Field;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -18,6 +20,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
@@ -34,10 +37,12 @@ import io.wispforest.owo.ui.core.Positioning;
 import io.wispforest.owo.ui.core.UIComponent;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
+import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.screens.ChatScreen;
@@ -93,6 +98,7 @@ import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.SessionBook;
 import dev.skysurveyor.journal.StatsRange;
 import dev.skysurveyor.journal.ToastText;
+import dev.skysurveyor.leap.LeapPath;
 import dev.skysurveyor.looks.LiveLooks;
 import dev.skysurveyor.mixin.AbstractContainerScreenAccessor;
 import dev.skysurveyor.money.ItemRules;
@@ -128,7 +134,7 @@ import dev.skysurveyor.util.Guard;
 
 public class ScreenShots implements FabricClientGameTest {
 	private static final List<String> GROUPS = List.of("journal", "stats", "guide", "settings", "hud", "overlays", "badges", "report", "controls",
-			"looks", "portal", "progression", "cooldown", "xp");
+			"looks", "portal", "progression", "cooldown", "xp", "leap");
 	private static final Set<String> SHOTS = groups();
 	private static final int[] SCALES = scales();
 	private static final String STARTING = "Starting values until…";
@@ -255,6 +261,7 @@ public class ScreenShots implements FabricClientGameTest {
 				if (wants("badges")) badgeShots(context);
 			}
 			if (wants("portal")) portalShots(context, world);
+			if (wants("leap")) leapShots(context, world);
 			if (wants("report")) {
 				reportText(context);
 				crashShots(context);
@@ -3082,6 +3089,136 @@ public class ScreenShots implements FabricClientGameTest {
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withPortal(PortalSettings.DEFAULTS)));
 		context.setScreen(() -> null);
 		setScale(context, 2);
+	}
+
+	private static final double TEST_ALONG = 1.6;
+	private static final double TEST_LIFT = 0.7;
+	private static final float TEST_PITCH = 0;
+	private static final double LEAP_CLOSE = 0.05;
+
+	private static void leapShots(ClientGameTestContext context, TestSingleplayerContext world) {
+		setScale(context, 2);
+		context.setScreen(() -> null);
+		TestServerContext server = world.getServer();
+		server.runCommand("time set noon");
+		server.runCommand("weather clear");
+		server.runCommand("gamemode creative @a");
+		server.runCommand("fill -12 199 -6 12 199 30 minecraft:smooth_stone");
+		server.runCommand("item replace entity @a weapon.mainhand with minecraft:golden_sword[minecraft:custom_data={id:\"LEAPING_SWORD\"}]");
+		leapStart(context, server, TEST_PITCH);
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withWaypoints(s.waypoints().withLeap(true))));
+		context.waitTicks(5);
+		if (context.computeOnClient(mc -> Surveyor.LEAP.shown()) != null) throw new AssertionError("A leap arc before the first leap");
+		worldShot(context, "leap-before-first-scale2");
+
+		leap(context, server);
+		context.waitFor(mc -> Surveyor.LEAP.shown() != null, 40);
+		context.waitTicks(1);
+		worldShot(context, "leap-flying-scale2");
+		land(context);
+		if (context.computeOnClient(mc -> Surveyor.LEAP.book().samples("LEAPING_SWORD").size()) != 1) {
+			throw new AssertionError("The first leap was not learned");
+		}
+
+		leapStart(context, server, TEST_PITCH);
+		LeapPath.Point flat = predicted(context, "open floor");
+		worldShot(context, "leap-arc-scale2");
+		leap(context, server);
+		close(flat, land(context), "open floor");
+
+		leapStart(context, server, -50);
+		LeapPath.Point steep = predicted(context, "steep look");
+		worldShot(context, "leap-arc-steep-scale2");
+		leap(context, server);
+		close(steep, land(context), "steep look");
+
+		server.runCommand("fill -4 200 5 4 201 5 minecraft:stone_bricks");
+		leapStart(context, server, TEST_PITCH);
+		LeapPath.Point over = predicted(context, "over a wall");
+		if (over.z() < 6.5) throw new AssertionError("The test leap doesn't clear the wall: " + over);
+		worldShot(context, "leap-behind-wall-scale2");
+		leap(context, server);
+		close(over, land(context), "over a wall");
+
+		server.runCommand("fill -4 200 5 4 207 5 minecraft:stone_bricks");
+		leapStart(context, server, TEST_PITCH);
+		LeapPath.Point wall = predicted(context, "into a wall");
+		if (wall.z() > 5) throw new AssertionError("The test leap went through the wall: " + wall);
+		worldShot(context, "leap-into-wall-scale2");
+		leap(context, server);
+		close(wall, land(context), "into a wall");
+
+		server.runCommand("fill -4 200 5 4 207 5 minecraft:air");
+		leapStart(context, server, TEST_PITCH);
+		context.getInput().holdKey(options -> options.keyUp);
+		context.waitTicks(3);
+		leap(context, server);
+		context.waitTicks(3);
+		LeapPath.Point held = predicted(context, "forward held");
+		close(held, land(context), "forward held");
+		context.getInput().releaseKey(options -> options.keyUp);
+
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withWaypoints(s.waypoints().withLeap(false))));
+		leapStart(context, server, TEST_PITCH);
+		if (context.computeOnClient(mc -> Surveyor.LEAP.shown()) != null) throw new AssertionError("A leap arc with the setting off");
+		server.runCommand("item replace entity @a weapon.mainhand with minecraft:air");
+		server.runCommand("gamemode survival @a");
+	}
+
+	// takeScreenshot drops gizmos
+	private static void worldShot(ClientGameTestContext context, String name) {
+		CompletableFuture<Void> saved = context.computeOnClient(mc -> {
+			CompletableFuture<Void> done = new CompletableFuture<>();
+			Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(), image -> {
+				try (image) {
+					Path folder = mc.gameDirectory.toPath().resolve(Screenshot.SCREENSHOT_DIR);
+					Files.createDirectories(folder);
+					image.writeToFile(folder.resolve(name + ".png"));
+					done.complete(null);
+				} catch (IOException e) {
+					done.completeExceptionally(e);
+				}
+			});
+			return done;
+		});
+		while (!saved.isDone()) context.waitTicks(1);
+		saved.join();
+	}
+
+	private static void leapStart(ClientGameTestContext context, TestServerContext server,
+			float pitch) {
+		server.runCommand("tp @a 0.5 200 0.5 0 " + pitch);
+		context.waitTicks(15);
+	}
+
+	private static void leap(ClientGameTestContext context, TestServerContext server) {
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(1);
+		server.runOnServer(s -> {
+			var player = s.getPlayerList().getPlayers().getFirst();
+			player.setDeltaMovement(player.getLookAngle().scale(TEST_ALONG).add(0, TEST_LIFT, 0));
+			player.hurtMarked = true;
+		});
+	}
+
+	private static LeapPath.Point predicted(ClientGameTestContext context, String what) {
+		LeapPath.Path path = context.computeOnClient(mc -> Surveyor.LEAP.shown());
+		if (path == null || !path.landed()) throw new AssertionError("No landing ring, " + what);
+		return path.end();
+	}
+
+	private static LeapPath.Point land(ClientGameTestContext context) {
+		context.waitFor(mc -> !mc.player.onGround(), 40);
+		context.waitFor(mc -> mc.player.onGround(), 200);
+		LeapPath.Point at = context.computeOnClient(mc -> new LeapPath.Point(mc.player.getX(), mc.player.getY(), mc.player.getZ()));
+		context.waitTicks(10);
+		return at;
+	}
+
+	private static void close(LeapPath.Point ring, LeapPath.Point landed, String what) {
+		double off = Math.sqrt(Math.pow(ring.x() - landed.x(), 2) + Math.pow(ring.y() - landed.y(), 2) + Math.pow(ring.z() - landed.z(), 2));
+		System.out.println("[leap] " + what + ": ring " + ring + ", landed " + landed + ", off " + off);
+		if (off > LEAP_CLOSE) throw new AssertionError("Leap ring off by " + off + " blocks, " + what + ": ring " + ring + ", landed " + landed);
 	}
 
 	private static void entryTitleShots(ClientGameTestContext context) {

@@ -7,3 +7,4 @@
 - Session groups with a name, colour and note, a click on the group's bar adds them up
 - Flask lines beside a session's shafts, a click adds them up against the rest (suggested by pyr3__ on Discord)
 - Coins / h by setup cost chart over What to buy on the Progression tab
+- Leaping and Silk-Edge Sword landing spot, off by default (suggested by pimentoenjoyer on Discord)

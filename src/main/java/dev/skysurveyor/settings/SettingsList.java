@@ -103,6 +103,7 @@ public final class SettingsList {
 	public static final String ENTRY_TITLE = "Entry title";
 	public static final String ENTRY_TITLE_PANEL = "entryTitle";
 	public static final String CORPSE_WAYPOINTS = "Corpse waypoints";
+	public static final String LEAP_LANDING = "Leap landing";
 	public static final String PORTAL_WAYPOINT = "Portal waypoint";
 	public static final String PORTAL_PANEL = "portal";
 	// saved key stays ownMetal
@@ -223,7 +224,10 @@ public final class SettingsList {
 									"Marks corpses you see or your Organ Donor finds, and spots left to check.",
 									s -> s.waypoints().isCorpse(), (s, v) -> s.withWaypoints(s.waypoints().withCorpse(v)), null,
 									new Setting.Swatch("Box colour", s -> s.waypoints().corpseRgb(),
-											(s, v) -> s.withWaypoints(s.waypoints().withCorpseColor(v)))))),
+											(s, v) -> s.withWaypoints(s.waypoints().withCorpseColor(v)))),
+							new Toggle(LEAP_LANDING, "Where your Leaping or Silk-Edge Sword lands you.",
+									"Where your Leaping or Silk-Edge Sword lands you.",
+									s -> s.waypoints().isLeap(), (s, v) -> s.withWaypoints(s.waypoints().withLeap(v))))),
 					new Section("Leaving", List.of(
 							new Choice<>("Shaft summary", "What you see when you leave a shaft.", List.of(
 									new Option<>(Show.TOAST, "Toast", "A short card."),
@@ -447,6 +451,7 @@ public final class SettingsList {
 					+ "doesn't show. The chat line is only on your screen.";
 			case "Mine or skip" -> "What mining the shaft makes over leaving, from the Calculator tab. Shows once your mining is tracked.";
 			case "Fossil waypoints" -> "Only in shafts whose fossil Surveyor knows. Gone once you mined most of it.";
+			case LEAP_LANDING -> "Shows after your first leap with each sword. Hidden behind blocks.";
 			case "Toast time" -> "Minecraft's Notification Time setting stretches it.";
 			case READY_ALERT -> "Once per cooldown. Outside the mines and shafts it waits until you mine there again. Not while "
 					+ HOLD_BOOST + " holds it.";

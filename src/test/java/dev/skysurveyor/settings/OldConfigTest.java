@@ -379,7 +379,8 @@ class OldConfigTest {
 				    "fossil": true,
 				    "color": "#FF55FF",
 				    "corpse": true,
-				    "corpseColor": "#55FFFF"
+				    "corpseColor": "#55FFFF",
+				    "leap": false
 				  },
 				  "badges": {
 				    "placement": "front"

@@ -78,6 +78,7 @@ import dev.skysurveyor.journal.JournalRun;
 import dev.skysurveyor.journal.LiveJournal;
 import dev.skysurveyor.journal.Pauses;
 import dev.skysurveyor.journal.SessionBook;
+import dev.skysurveyor.leap.LiveLeap;
 import dev.skysurveyor.looks.LiveLooks;
 import dev.skysurveyor.mining.BlockWatch;
 import dev.skysurveyor.mining.LiveEntryCooldown;
@@ -171,6 +172,7 @@ public class Surveyor implements ClientModInitializer {
 			ALERT_TITLE, RECORDER);
 	public static final LivePortal PORTAL = new LivePortal(() -> SETTINGS.get().portal(), ENTRY_COOLDOWN::left);
 	public static final LiveCorpses CORPSES = new LiveCorpses(TRACKER::currentShaft, () -> SETTINGS.get().waypoints());
+	public static final LiveLeap LEAP = new LiveLeap(() -> SETTINGS.get().waypoints().isLeap(), RECORDER::onLeap);
 	public static final EventLog EVENT_LOG = new EventLog();
 	public static final LiveChecks CHECKS = new LiveChecks();
 	public static final LiveGear GEAR = new LiveGear();
@@ -242,6 +244,7 @@ public class Surveyor implements ClientModInitializer {
 				}
 			}));
 			EFFECTS.start(folder, MONEY::run);
+			LEAP.start(folder, MONEY::run);
 			PROGRESSION.start(folder, MONEY::run);
 			// must run after start
 			UpgradeFeed.start(folder, Objects.requireNonNullElse(modVersion(), "dev"),
@@ -315,6 +318,9 @@ public class Surveyor implements ClientModInitializer {
 		}));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("corpses tick", () -> CORPSES.onTick(client)));
 		LevelRenderEvents.BEFORE_GIZMOS.register(context -> Guard.run("corpse waypoints", CORPSES::render));
+		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("leap tick", () -> LEAP.onTick(client)));
+		LevelRenderEvents.BEFORE_GIZMOS.register(context -> Guard.run("leap landing", LEAP::render));
+		TRACKER.onWorldChange(() -> Guard.run("leap world", LEAP::onWorldChange));
 		HudElementRegistry.attachElementAfter(VanillaHudElements.TITLE_AND_SUBTITLE, Identifier.fromNamespaceAndPath(MOD_ID, "entry_title"),
 				(graphics, delta) -> Guard.run("entry title render", () -> ENTRY_TITLE.render(graphics, delta)));
 		HudElementRegistry.attachElementAfter(VanillaHudElements.TITLE_AND_SUBTITLE, Identifier.fromNamespaceAndPath(MOD_ID, "pity_stall"),
@@ -424,7 +430,10 @@ public class Surveyor implements ClientModInitializer {
 		});
 
 		UseItemCallback.EVENT.register((player, level, hand) -> {
-			if (level.isClientSide()) Guard.run("item use", EFFECTS::onUse);
+			if (level.isClientSide()) {
+				Guard.run("item use", EFFECTS::onUse);
+				Guard.run("leap use", () -> LEAP.onUse(player, hand));
+			}
 			return InteractionResult.PASS;
 		});
 
