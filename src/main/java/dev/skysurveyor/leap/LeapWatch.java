@@ -5,6 +5,7 @@ import java.util.Deque;
 
 public final class LeapWatch {
 	static final long WINDOW_MILLIS = 1000;
+	static final long CONFIRM_MILLIS = 500;
 	static final double SAME_LOOK = 2;
 	static final double SIDE_SHARE = 0.05;
 
@@ -18,6 +19,9 @@ public final class LeapWatch {
 	}
 
 	private final Deque<Use> uses = new ArrayDeque<>();
+	private Leap open;
+	private int openUses;
+	private long openAt;
 
 	public void onUse(Use use) {
 		forget(use.at());
@@ -30,6 +34,7 @@ public final class LeapWatch {
 		if (last == null) return null;
 		boolean oneLook = uses.stream().allMatch(use -> use.sword().equals(last.sword())
 				&& Math.abs(wrap(use.yaw() - last.yaw())) <= SAME_LOOK && Math.abs(use.pitch() - last.pitch()) <= SAME_LOOK);
+		int count = uses.size();
 		uses.clear();
 		double radians = Math.toRadians(last.yaw());
 		double forward = -vx * Math.sin(radians) + vz * Math.cos(radians);
@@ -37,11 +42,39 @@ public final class LeapWatch {
 		double speed = Math.sqrt(vx * vx + vy * vy + vz * vz);
 		boolean clean = oneLook && Math.abs(side) <= speed * SIDE_SHARE && last.pitch() >= -LeapBook.STEEP && last.pitch() <= LeapBook.STEEP
 				&& forward > 0;
-		return new Leap(last, vx, vy, vz, now - last.at(), forward, side, clean);
+		Leap leap = new Leap(last, vx, vy, vz, now - last.at(), forward, side, clean);
+		open = clean ? leap : null;
+		openUses = count;
+		openAt = now;
+		return leap;
+	}
+
+	public boolean onCooldown(long now) {
+		forget(now);
+		boolean waiting = open != null && now - openAt < CONFIRM_MILLIS;
+		if (waiting && openUses > 1) {
+			openUses--;
+			return false;
+		}
+		if (!uses.isEmpty()) {
+			uses.removeFirst();
+			return false;
+		}
+		if (!waiting) return false;
+		open = null;
+		return true;
+	}
+
+	public Leap confirmed(long now) {
+		if (open == null || now - openAt < CONFIRM_MILLIS) return null;
+		Leap leap = open;
+		open = null;
+		return leap;
 	}
 
 	public void clear() {
 		uses.clear();
+		open = null;
 	}
 
 	public static double[] velocity(LeapBook.Launch launch, double yaw) {

@@ -105,4 +105,46 @@ class LeapBookTest {
 		assertThrows(RuntimeException.class, () -> LeapBook.read("[1,2"));
 		assertThrows(RuntimeException.class, () -> LeapBook.read("[]"));
 	}
+
+	@Test
+	void oneOddLeapDoesNotReplaceALearnedOne() {
+		Sample learned = new Sample(0, 1.3, 0.9);
+		LeapBook book = LeapBook.EMPTY.learn(SWORD, learned).learn(SWORD, new Sample(0, 0.4, 0.4));
+		assertEquals(List.of(learned), book.samples(SWORD));
+		assertLaunch(1.3, 0.9, book.launch(SWORD, 0));
+	}
+
+	@Test
+	void twoOddLeapsThatAgreeReplaceIt() {
+		Sample changed = new Sample(1, 0.9, 0.6);
+		LeapBook book = LeapBook.EMPTY.learn(SWORD, new Sample(0, 1.3, 0.9)).learn(SWORD, new Sample(0, 0.9, 0.6)).learn(SWORD, changed);
+		assertEquals(List.of(changed), book.samples(SWORD));
+	}
+
+	@Test
+	void twoOddLeapsThatDifferDoNot() {
+		Sample learned = new Sample(0, 1.3, 0.9);
+		LeapBook book = LeapBook.EMPTY.learn(SWORD, learned).learn(SWORD, new Sample(0, 0.4, 0.4)).learn(SWORD, new Sample(0, 2.5, 0.1));
+		assertEquals(List.of(learned), book.samples(SWORD));
+	}
+
+	@Test
+	void aLeapThatAgreesClearsTheDoubt() {
+		Sample again = new Sample(1, 1.31, 0.88);
+		LeapBook book = LeapBook.EMPTY.learn(SWORD, new Sample(0, 1.3, 0.9)).learn(SWORD, new Sample(0, 0.4, 0.4)).learn(SWORD, again)
+				.learn(SWORD, new Sample(0, 0.4, 0.4));
+		assertEquals(List.of(again), book.samples(SWORD));
+	}
+
+	@Test
+	void anOddLeapAtAnotherPitchIsItsOwn() {
+		LeapBook book = LeapBook.EMPTY.learn(SWORD, new Sample(0, 1.3, 0.9)).learn(SWORD, new Sample(-40, 0.4, 0.4));
+		assertEquals(2, book.samples(SWORD).size());
+	}
+
+	@Test
+	void doubtsAreNotSaved() {
+		LeapBook book = LeapBook.EMPTY.learn(SWORD, new Sample(0, 1.3, 0.9));
+		assertEquals(book.json(), book.learn(SWORD, new Sample(0, 0.4, 0.4)).json());
+	}
 }

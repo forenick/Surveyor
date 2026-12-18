@@ -321,6 +321,7 @@ public class Surveyor implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("leap tick", () -> LEAP.onTick(client)));
 		LevelRenderEvents.BEFORE_GIZMOS.register(context -> Guard.run("leap landing", LEAP::render));
 		TRACKER.onWorldChange(() -> Guard.run("leap world", LEAP::onWorldChange));
+		TRACKER.addChatListener(legacy -> Guard.run("leap chat", () -> LEAP.onChat(legacy)));
 		HudElementRegistry.attachElementAfter(VanillaHudElements.TITLE_AND_SUBTITLE, Identifier.fromNamespaceAndPath(MOD_ID, "entry_title"),
 				(graphics, delta) -> Guard.run("entry title render", () -> ENTRY_TITLE.render(graphics, delta)));
 		HudElementRegistry.attachElementAfter(VanillaHudElements.TITLE_AND_SUBTITLE, Identifier.fromNamespaceAndPath(MOD_ID, "pity_stall"),

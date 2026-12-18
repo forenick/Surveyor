@@ -22,6 +22,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.util.Guard;
 import dev.skysurveyor.util.SmallFile;
 
@@ -39,7 +40,10 @@ public final class LiveLeap {
 	private final BooleanSupplier on;
 	private final Consumer<LeapWatch.Leap> log;
 	private final LeapWatch watch = new LeapWatch();
+	private final LeapText text = new LeapText(TextPatterns.defaults());
 	private LeapBook book = LeapBook.EMPTY;
+	private String saved;
+	private String flightSword;
 	private Path file;
 	private Consumer<Runnable> io;
 	private boolean loaded;
@@ -64,10 +68,12 @@ public final class LiveLeap {
 			Minecraft.getInstance().execute(() -> Guard.run("leaps load", () -> {
 				LeapBook merged = read;
 				for (String sword : SWORDS) {
-					for (LeapBook.Sample sample : book.samples(sword)) merged = merged.with(sword, sample);
+					for (LeapBook.Sample sample : book.samples(sword)) merged = merged.learn(sword, sample);
 				}
+				saved = read.json();
 				book = merged;
 				loaded = true;
+				save();
 			}));
 		});
 	}
@@ -78,6 +84,10 @@ public final class LiveLeap {
 
 	public LeapPath.Path shown() {
 		return shown;
+	}
+
+	public boolean flying() {
+		return flying;
 	}
 
 	public void onUse(Player player, InteractionHand hand) {
@@ -93,18 +103,31 @@ public final class LiveLeap {
 		LeapWatch.Leap leap = watch.onMotion(movement.x, movement.y, movement.z, System.currentTimeMillis());
 		if (leap == null) return;
 		log.accept(leap);
-		if (!on.getAsBoolean()) return;
+		if (!leap.clean() || !on.getAsBoolean()) return;
 		flying = true;
+		flightSword = leap.use().sword();
 		flightTicks = 0;
-		if (!leap.clean()) return;
-		book = book.with(leap.use().sword(), leap.sample());
+	}
+
+	public void onChat(String legacy) {
+		if (text.onCooldown(legacy) && watch.onCooldown(System.currentTimeMillis())) flying = false;
+	}
+
+	private void save() {
 		if (!loaded) return;
 		String out = book.json();
+		if (out.equals(saved)) return;
+		saved = out;
 		Path target = file;
 		io.accept(() -> SmallFile.write(target, out));
 	}
 
 	public void onTick(Minecraft client) {
+		LeapWatch.Leap leap = watch.confirmed(System.currentTimeMillis());
+		if (leap != null && on.getAsBoolean()) {
+			book = book.learn(leap.use().sword(), leap.sample());
+			save();
+		}
 		LocalPlayer player = client.player;
 		if (player == null) {
 			flying = false;
@@ -131,6 +154,8 @@ public final class LiveLeap {
 				|| player.isInLava()) {
 			return;
 		}
+		String sword = held(player);
+		if (sword == null || flying && !sword.equals(flightSword)) return;
 		Level level = player.level();
 		float friction = LeapPath.modified(level.getBlockState(player.getBlockPosBelowThatAffectsMyMovement()).getBlock().getFriction(),
 				(float) player.getAttributeValue(Attributes.FRICTION_MODIFIER));
@@ -141,8 +166,7 @@ public final class LiveLeap {
 			Vec3 speed = player.getDeltaMovement();
 			start = new LeapPath.Start(new LeapPath.Point(at.x, at.y, at.z), speed.x, speed.y, speed.z, player.onGround(), friction);
 		} else {
-			String sword = held(player);
-			LeapBook.Launch launch = sword == null ? null : book.launch(sword, player.getViewXRot(partial));
+			LeapBook.Launch launch = book.launch(sword, player.getViewXRot(partial));
 			if (launch == null) return;
 			double[] speed = LeapWatch.velocity(launch, player.getViewYRot(partial));
 			Vec3 at = player.getPosition(partial);

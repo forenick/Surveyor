@@ -3150,6 +3150,34 @@ public class ScreenShots implements FabricClientGameTest {
 
 		server.runCommand("fill -4 200 5 4 207 5 minecraft:air");
 		leapStart(context, server, TEST_PITCH);
+		int learned = context.computeOnClient(mc -> Surveyor.LEAP.book().samples("LEAPING_SWORD").size());
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(1);
+		server.runOnServer(s -> {
+			var player = s.getPlayerList().getPlayers().getFirst();
+			player.setDeltaMovement(TEST_ALONG, TEST_LIFT, 0);
+			player.hurtMarked = true;
+		});
+		context.waitFor(mc -> !mc.player.onGround(), 40);
+		if (context.computeOnClient(mc -> Surveyor.LEAP.flying())) throw new AssertionError("A push from the side counted as a leap");
+		land(context);
+		context.waitTicks(15);
+		if (context.computeOnClient(mc -> Surveyor.LEAP.book().samples("LEAPING_SWORD").size()) != learned) {
+			throw new AssertionError("A push from the side was learned");
+		}
+
+		leapStart(context, server, TEST_PITCH);
+		leap(context, server);
+		context.waitFor(mc -> Surveyor.LEAP.flying() && Surveyor.LEAP.shown() != null, 40);
+		server.runCommand("item replace entity @a weapon.mainhand with minecraft:diamond_pickaxe");
+		context.waitFor(mc -> mc.player.getMainHandItem().is(Items.DIAMOND_PICKAXE), 40);
+		context.waitTicks(1);
+		if (context.computeOnClient(mc -> mc.player.onGround())) throw new AssertionError("Landed before the swap check");
+		if (context.computeOnClient(mc -> Surveyor.LEAP.shown()) != null) throw new AssertionError("A leap arc without the sword in hand");
+		land(context);
+		server.runCommand("item replace entity @a weapon.mainhand with minecraft:golden_sword[minecraft:custom_data={id:\"LEAPING_SWORD\"}]");
+
+		leapStart(context, server, TEST_PITCH);
 		context.getInput().holdKey(options -> options.keyUp);
 		context.waitTicks(3);
 		leap(context, server);

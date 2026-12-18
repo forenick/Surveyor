@@ -12,9 +12,10 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 public final class LeapBook {
-	public static final LeapBook EMPTY = new LeapBook(Map.of());
+	public static final LeapBook EMPTY = new LeapBook(Map.of(), Map.of());
 	static final double BUCKET = 5;
 	static final double STEEP = 85;
+	static final double AGREE = 0.2;
 
 	public record Sample(double pitch, double forward, double up) {
 		double along() {
@@ -29,6 +30,10 @@ public final class LeapBook {
 			return Math.round(pitch / BUCKET);
 		}
 
+		boolean agrees(Sample other) {
+			return Math.hypot(along() - other.along(), lift() - other.lift()) <= Math.hypot(along(), lift()) * AGREE;
+		}
+
 		boolean usable() {
 			return Double.isFinite(pitch) && Double.isFinite(forward) && Double.isFinite(up) && Math.abs(pitch) <= STEEP && forward > 0;
 		}
@@ -38,20 +43,42 @@ public final class LeapBook {
 	}
 
 	private final Map<String, List<Sample>> swords;
+	private final Map<String, List<Sample>> doubts;
 
-	private LeapBook(Map<String, List<Sample>> swords) {
+	private LeapBook(Map<String, List<Sample>> swords, Map<String, List<Sample>> doubts) {
 		this.swords = swords;
+		this.doubts = doubts;
 	}
 
 	public LeapBook with(String sword, Sample sample) {
 		if (!sample.usable()) return this;
-		List<Sample> list = new ArrayList<>(swords.getOrDefault(sword, List.of()));
+		return new LeapBook(put(swords, sword, sample, true), put(doubts, sword, sample, false));
+	}
+
+	public LeapBook learn(String sword, Sample sample) {
+		if (!sample.usable()) return this;
+		Sample known = in(swords, sword, sample.bucket());
+		if (known == null || known.agrees(sample)) return with(sword, sample);
+		Sample doubt = in(doubts, sword, sample.bucket());
+		if (doubt != null && doubt.agrees(sample)) return with(sword, sample);
+		return new LeapBook(swords, put(doubts, sword, sample, true));
+	}
+
+	private static Sample in(Map<String, List<Sample>> map, String sword, long bucket) {
+		for (Sample sample : map.getOrDefault(sword, List.of())) {
+			if (sample.bucket() == bucket) return sample;
+		}
+		return null;
+	}
+
+	private static Map<String, List<Sample>> put(Map<String, List<Sample>> map, String sword, Sample sample, boolean keep) {
+		List<Sample> list = new ArrayList<>(map.getOrDefault(sword, List.of()));
 		list.removeIf(old -> old.bucket() == sample.bucket());
-		list.add(sample);
+		if (keep) list.add(sample);
 		list.sort(Comparator.comparingDouble(Sample::pitch));
-		Map<String, List<Sample>> out = new LinkedHashMap<>(swords);
+		Map<String, List<Sample>> out = new LinkedHashMap<>(map);
 		out.put(sword, List.copyOf(list));
-		return new LeapBook(out);
+		return out;
 	}
 
 	public List<Sample> samples(String sword) {

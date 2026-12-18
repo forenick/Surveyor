@@ -111,4 +111,73 @@ class LeapWatchTest {
 		assertArrayEquals(new double[] {-1.3, 0.9, 0}, LeapWatch.velocity(new LeapBook.Launch(1.3, 0.9), 90), 1e-12);
 		assertArrayEquals(new double[] {1.3, 0.9, 0}, LeapWatch.velocity(new LeapBook.Launch(1.3, 0.9), -90), 1e-12);
 	}
+
+	@Test
+	void aCooldownLineDropsTheUse() {
+		LeapWatch watch = new LeapWatch();
+		watch.onUse(use(SWORD, 0, 0, 0));
+		assertFalse(watch.onCooldown(80));
+		assertNull(watch.onMotion(0, 0.4, 0.4, 200));
+		assertNull(watch.confirmed(5000));
+	}
+
+	@Test
+	void aCooldownLineAfterTheMotionTakesTheLeapBack() {
+		LeapWatch watch = new LeapWatch();
+		watch.onUse(use(SWORD, 0, 0, 0));
+		assertTrue(watch.onMotion(0, 0.4, 0.4, 40).clean());
+		assertNull(watch.confirmed(40 + LeapWatch.CONFIRM_MILLIS - 1));
+		assertTrue(watch.onCooldown(120));
+		assertNull(watch.confirmed(5000));
+	}
+
+	@Test
+	void aSpamClickOnCooldownKeepsTheLeap() {
+		LeapWatch watch = new LeapWatch();
+		watch.onUse(use(SWORD, 0, -20, 0));
+		watch.onUse(use(SWORD, 0, -20, 60));
+		Leap leap = watch.onMotion(0, 0.9, 1.3, 100);
+		assertFalse(watch.onCooldown(130));
+		assertEquals(leap, watch.confirmed(100 + LeapWatch.CONFIRM_MILLIS));
+		assertNull(watch.confirmed(100 + LeapWatch.CONFIRM_MILLIS));
+	}
+
+	@Test
+	void twoFailedClicksTakeTheLeapBack() {
+		LeapWatch watch = new LeapWatch();
+		watch.onUse(use(SWORD, 0, 0, 0));
+		watch.onUse(use(SWORD, 0, 0, 60));
+		watch.onMotion(0, 0.4, 0.4, 100);
+		assertFalse(watch.onCooldown(120));
+		assertTrue(watch.onCooldown(180));
+	}
+
+	@Test
+	void aLateCooldownLineIsForALaterClick() {
+		LeapWatch watch = new LeapWatch();
+		watch.onUse(use(SWORD, 0, -20, 0));
+		Leap leap = watch.onMotion(0, 0.9, 1.3, 100);
+		watch.onUse(use(SWORD, 0, -20, 400));
+		assertFalse(watch.onCooldown(450));
+		assertNull(watch.onMotion(0, 0.4, 0.4, 460));
+		assertEquals(leap, watch.confirmed(100 + LeapWatch.CONFIRM_MILLIS));
+	}
+
+	@Test
+	void anOddMotionIsNeverConfirmed() {
+		LeapWatch watch = new LeapWatch();
+		watch.onUse(use(SWORD, 0, 0, 0));
+		assertFalse(watch.onMotion(0.4, 0.4, 0, 50).clean());
+		assertNull(watch.confirmed(5000));
+		assertFalse(watch.onCooldown(60));
+	}
+
+	@Test
+	void aWorldChangeForgetsTheOpenLeap() {
+		LeapWatch watch = new LeapWatch();
+		watch.onUse(use(SWORD, 0, 0, 0));
+		watch.onMotion(0, 0.9, 1.3, 100);
+		watch.clear();
+		assertNull(watch.confirmed(5000));
+	}
 }
