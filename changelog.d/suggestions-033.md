@@ -5,3 +5,4 @@
 - Session names on the Overview (suggested by blaccex on Discord)
 - Session notes (suggested by pokeflame123 on Discord)
 - Session groups with a name, colour and note, a click on the group's bar adds them up
+- Flask lines beside a session's shafts, a click adds them up against the rest (suggested by pyr3__ on Discord)

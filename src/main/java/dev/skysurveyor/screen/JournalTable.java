@@ -77,11 +77,12 @@ final class JournalTable {
 				Surveyor.MONEY.settings().metalTierUsed().tier());
 	}
 
-	FlowLayout panel(List<Column> columns, KeptScroll rows, boolean sortable, Runnable edit) {
+	FlowLayout panel(List<Column> columns, KeptScroll rows, boolean sortable, Runnable edit, int gutter) {
 		FlowLayout table = UIContainers.verticalFlow(Sizing.expand(), Sizing.fill(100));
 		table.surface(ScreenParts.PANEL);
 		table.padding(Insets.of(5));
 		FlowLayout header = tableRow();
+		FlaskLine.gutter(header, gutter);
 		titles.clear();
 		freeRoom = null;
 		for (Column column : columns) {

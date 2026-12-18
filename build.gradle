@@ -132,7 +132,12 @@ tasks.register('seedGameTestData', Copy) {
 			filter { line ->
 				if (line.contains('"enteredAt":1795287806672') || line.contains('"enteredAt":1795288730666')) {
 					def blocks = (line =~ /"mining":\{[^}]*"blocks":(\d+)/)[0][1]
-					return line.substring(0, line.lastIndexOf('}}')) + ',"effects":{"cold_resistance":' + blocks + '}}}'
+					line = line.substring(0, line.lastIndexOf('}}')) + ',"effects":{"cold_resistance":' + blocks + '}}}'
+				}
+				if (sessionShots && line.contains('"sessionId":1795287371827')) {
+					def on = ['1795287584679', '1795287806672', '1795290105759', '1795290235844', '1795290366354'].any { line.contains('"enteredAt":' + it) }
+					def inside = on ? (line =~ /"durationMillis":(\d+)/)[0][1] : '0'
+					return line.substring(0, line.lastIndexOf('}')) + ',"fiesta":' + on + ',"flaskMillis":' + inside + '}'
 				}
 				if (!line.contains('"sessionId":1795111426658')) return line
 				def inside = line.contains('"enteredAt":1795112921893') ? '0' : (line =~ /"durationMillis":(\d+)/)[0][1]

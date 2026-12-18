@@ -2631,7 +2631,55 @@ public class ScreenShots implements FabricClientGameTest {
 			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
 			context.waitTicks(5);
 		}
+		flaskLineShots(context);
 		context.setScreen(() -> null);
+	}
+
+	private static void flaskLineShots(ClientGameTestContext context) {
+		long flask = 1795287371827L;
+		Finder fold = r -> findEnding(r, " not mined");
+		for (int scale : List.of(2, 3)) {
+			setScale(context, scale);
+			context.setScreen(JournalScreen::new);
+			context.waitTicks(20);
+			context.runOnClient(mc -> {
+				List<SessionSummary> all = JournalStats.sessions(Surveyor.JOURNAL.entries(), Surveyor.JOURNAL.mining(0), Surveyor.JOURNAL.breaks());
+				((JournalScreen) mc.gui.screen()).openSession(all.stream().filter(s -> s.id() == flask).findFirst().orElseThrow());
+			});
+			context.waitTicks(10);
+			click(context, fold, "not mined fold");
+			context.waitTicks(10);
+			int lines = context.computeOnClient(mc -> flaskLines(root(mc)).size());
+			if (lines != 5) throw new AssertionError("Flask line pieces: " + lines);
+			shot(context, "flask-lines-scale" + scale);
+			hover(context, r -> flaskLines(r).getFirst(), "first flask line");
+			shot(context, "flask-line-hover-scale" + scale);
+			click(context, r -> flaskLines(r).getLast(), "last flask line");
+			context.waitTicks(10);
+			shown(context, label("3 shafts"), "picked panel after a flask line click");
+			shot(context, "flask-line-picked-scale" + scale);
+			if (scale == 2) {
+				context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+				context.waitTicks(5);
+				for (int i = 0; i < 3; i++) {
+					click(context, label("Spawn…"), "spawn header");
+					context.waitTicks(5);
+					if (i == 0) {
+						if (has(context, r -> flaskLines(r).isEmpty() ? null : r)) throw new AssertionError("Flask lines drawn while sorted by Spawn");
+						shot(context, "flask-lines-sorted-scale2");
+					}
+				}
+			}
+			context.setScreen(() -> null);
+			context.waitTicks(5);
+		}
+	}
+
+	private static List<UIComponent> flaskLines(UIComponent component) {
+		List<UIComponent> out = new ArrayList<>();
+		if ("flask-line".equals(component.id())) out.add(component);
+		if (component instanceof ParentUIComponent parent) parent.children().forEach(c -> out.addAll(flaskLines(c)));
+		return out;
 	}
 
 	private static Finder groupBar(String rowText) {

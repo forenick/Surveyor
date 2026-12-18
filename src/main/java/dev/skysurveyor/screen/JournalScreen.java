@@ -248,6 +248,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		if (!dropdown.close()) rebuild(true);
 	});
 	private int[] shaftOrder = new int[0];
+	private int shaftGutter;
 	private final Set<Long> openFolds = new HashSet<>();
 	private int foldAt = -1;
 	private List<Long> foldKeys = List.of();
@@ -708,8 +709,10 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		if (!viewing && tab == Tab.PROGRESSION) return progression.help();
 		if (layout.editing()) return List.of("§fDrag §7a title or a name to move it", "§fDrop §7it on the free room to put it on the other side");
 		if (viewing) {
-			return List.of("§fClick §7a shaft for details", "§fRight-drag §7over shafts to add them up, §fEsc §7clears", "§fArrow keys §7for other sessions and shafts",
-					"§fHover §7a column for what it counts");
+			List<String> lines = new ArrayList<>(List.of("§fClick §7a shaft for details", "§fRight-drag §7over shafts to add them up, §fEsc §7clears",
+					"§fArrow keys §7for other sessions and shafts", "§fHover §7a column for what it counts"));
+			if (shaftGutter > 0) lines.add(2, "§fClick §7an orange Flask line to add its shafts up");
+			return lines;
 		}
 		if (tab == Tab.OVERVIEW) {
 			return List.of("§fClick §7a session to open it", "§fRight-drag §7over sessions to add them up, §fEsc §7clears",
@@ -901,6 +904,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		List<String> defaults = JournalLayout.SHAFTS;
 		List<Column> chosen = TableColumns.picked(TableColumns.SHAFTS, journalLayout().shaftList(), defaults);
 		List<JournalEntry> shafts = session.entries();
+		List<FlaskUse.Stretch> stretches = editing ? List.of() : FlaskUse.stretches(shafts);
+		shaftGutter = stretches.isEmpty() ? 0 : FlaskLine.GUTTER;
 		boolean grouped = journalSettings().groupNotMined();
 		NotMined.Split played = NotMined.split(shafts, IntStream.range(0, shafts.size()).toArray(), grouped);
 		NotMined.Sums sums = played == null ? null : NotMined.sums(shafts, played.fold(), shaftCoins);
@@ -924,7 +929,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			measured.add(tables.measure(column, widest));
 			if (!column.key().equals("corpses")) bare.add(tables.measure(column, widest));
 		}
-		int tableRoom = width - 2 * PADDING - 2 * GAP - sideWidth - detailWidth - TABLE_CHROME;
+		int tableRoom = width - 2 * PADDING - 2 * GAP - sideWidth - detailWidth - TABLE_CHROME - shaftGutter;
 		TableColumns.Fit fit = JournalTable.fit(measured, defaults, tableRoom, editing);
 		if (sums != null) {
 			TableColumns.Fit narrow = JournalTable.fit(bare, defaults, tableRoom, editing);
@@ -942,19 +947,27 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		foldIndexes = foldOpen ? Arrays.stream(fold).boxed().collect(Collectors.toSet()) : Set.of();
 		Excluded excluded = Surveyor.MONEY.excluded();
 		shaftRows.startRows();
+		List<FlowLayout> topRows = new ArrayList<>();
+		List<FlowLayout> foldRows = new ArrayList<>();
 		for (int position = 0; position < top.length; position++) {
-			rows.child(shaftRow(columns, session, position, top[position], false, slowest, shaftCoins, excluded));
+			topRows.add(shaftRow(columns, session, position, top[position], false, slowest, shaftCoins, excluded));
 		}
+		topRows.forEach(rows::child);
 		if (split != null) {
 			rows.child(divider());
 			FlowLayout foldRow = foldRow(columns, session, sums, foldOpen, excluded);
 			rows.child(foldRow);
 			for (int k = 0; k < fold.length; k++) {
-				if (foldOpen) rows.child(shaftRow(columns, session, top.length + k, fold[k], true, slowest, shaftCoins, excluded));
+				if (foldOpen) foldRows.add(shaftRow(columns, session, top.length + k, fold[k], true, slowest, shaftCoins, excluded));
 				else shaftRows.add(shafts.get(fold[k]).enteredAt(), foldRow, top.length, FOLD_INDEX);
 			}
+			foldRows.forEach(rows::child);
 		}
 		shaftRows.endRows();
+		if (timeOrder(order)) {
+			flaskLines(topRows, top, stretches, shafts);
+			flaskLines(foldRows, fold, stretches, shafts);
+		}
 		if (!session.mining().isEmpty()) outsideRow(rows, columns, session, sessionMoney);
 		long stashed = Surveyor.JOURNAL.stashed(session.id());
 		if (stashed > 0) {
@@ -962,7 +975,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			note.margins(Insets.of(4, 0, 2, 0));
 			rows.child(note);
 		}
-		main.child(table(columns, rows, true, editing ? null : () -> editLayout(LayoutPanel.Which.SHAFTS)));
+		main.child(table(columns, rows, true, editing ? null : () -> editLayout(LayoutPanel.Which.SHAFTS), shaftGutter));
 		if (editing) layout.table(LayoutPanel.Which.SHAFTS, tables.titles(), tables.freeRoom(), tables::sortShafts);
 		if (revealSelected) revealSelected();
 
@@ -1009,6 +1022,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			List<Double> shaftCoins, Excluded excluded) {
 		JournalEntry entry = session.entries().get(i);
 		FlowLayout row = row(position, i);
+		FlaskLine.gutter(row, shaftGutter);
 		for (Column column : columns) {
 			row.child(switch (column.key()) {
 				case "spawn" -> barCell(column, entry.searchMillis(), slowest, allTimeSpawn);
@@ -1043,8 +1057,41 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		return row;
 	}
 
+	private static boolean timeOrder(int[] order) {
+		boolean up = true;
+		boolean down = true;
+		for (int k = 1; k < order.length; k++) {
+			if (order[k] < order[k - 1]) up = false;
+			else down = false;
+		}
+		return up || down;
+	}
+
+	private void flaskLines(List<FlowLayout> block, int[] indexes, List<FlaskUse.Stretch> stretches, List<JournalEntry> shafts) {
+		for (int p = 0; p < block.size(); p++) {
+			FlaskUse.Stretch stretch = stretchOf(stretches, indexes[p]);
+			if (stretch == null) continue;
+			boolean top = p == 0 || !stretch.has(indexes[p - 1]);
+			boolean bottom = p == block.size() - 1 || !stretch.has(indexes[p + 1]);
+			List<Long> keys = shafts.subList(stretch.first(), stretch.last() + 1).stream().map(JournalEntry::enteredAt).toList();
+			FlaskLine.add(block.get(p), top, bottom, stretch.size(), add -> {
+				pickedShafts.pickAll(keys, add);
+				if (pickedShafts.size() == 1) selected = shaftIndex(pickedShafts.keys().iterator().next());
+				rebuild(true);
+			});
+		}
+	}
+
+	private static FlaskUse.Stretch stretchOf(List<FlaskUse.Stretch> stretches, int index) {
+		for (FlaskUse.Stretch stretch : stretches) {
+			if (stretch.has(index)) return stretch;
+		}
+		return null;
+	}
+
 	private FlowLayout foldRow(List<Column> columns, SessionSummary session, NotMined.Sums sums, boolean open, Excluded excluded) {
 		FlowLayout row = row(foldAt, FOLD_INDEX);
+		FlaskLine.gutter(row, shaftGutter);
 		String labelKey = foldLabelKey(columns);
 		for (Column column : columns) {
 			String text = column.key().equals(labelKey) ? foldLabel(sums, open) : foldText(column.key(), sums);
@@ -1177,6 +1224,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private void outsideRow(FlowLayout rows, List<Column> columns, SessionSummary session, MoneyStats money) {
 		rows.child(divider());
 		FlowLayout row = tableRow();
+		FlaskLine.gutter(row, shaftGutter);
 		int first = 0;
 		while (first < columns.size() && !columns.get(first).key().equals("mined") && !columns.get(first).key().equals("coins")) first++;
 		int span = -JournalTable.COLUMN_GAP;
@@ -1880,7 +1928,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			}
 		}
 		sessionRows.endRows();
-		FlowLayout table = table(columns, rows, false, editing ? null : () -> editLayout(LayoutPanel.Which.SESSIONS));
+		FlowLayout table = table(columns, rows, false, editing ? null : () -> editLayout(LayoutPanel.Which.SESSIONS), 0);
 		if (panelWidth == 0) {
 			content.child(table);
 			return;
@@ -2848,10 +2896,10 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		return track;
 	}
 
-	private FlowLayout table(List<Column> columns, FlowLayout rows, boolean sortable, Runnable edit) {
+	private FlowLayout table(List<Column> columns, FlowLayout rows, boolean sortable, Runnable edit, int gutter) {
 		KeptScroll scroll = scroll(Sizing.fill(100), Sizing.expand(), rows);
 		tableScroll = scroll;
-		return tables.panel(columns, scroll, sortable, edit);
+		return tables.panel(columns, scroll, sortable, edit, gutter);
 	}
 
 	private FlowLayout row(int position, int index) {
