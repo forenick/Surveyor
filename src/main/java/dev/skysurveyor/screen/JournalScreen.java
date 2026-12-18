@@ -1127,7 +1127,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			case "eff" -> efficiency(entry);
 			case "coins" -> coinText(coins);
 			case "campfire" -> campfireCell(entry);
-			case "exit" -> TableColumns.exit(entry);
+			case "exit" -> JournalText.exit(entry);
 			case "mayhem" -> TableColumns.mayhem(entry);
 			case "cold" -> TableColumns.cold(entry);
 			case "pristine" -> TableColumns.pristine(entry);

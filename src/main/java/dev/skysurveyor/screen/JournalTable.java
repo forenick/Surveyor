@@ -243,7 +243,7 @@ final class JournalTable {
 		int barMax = SPAWN_BAR + column.extra();
 		BoxComponent bar = UIComponents.box(Sizing.fixed(Math.max(1, (int) (barMax * millis / Math.max(1, slowest)))), Sizing.fixed(3));
 		bar.fill(true);
-		bar.color(average == null || millis < average ? GREEN : GREY);
+		bar.color(JournalText.fasterSpawn(millis, average) ? GREEN : GREY);
 		cell.child(bar);
 		return cell;
 	}

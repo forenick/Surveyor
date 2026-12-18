@@ -20,7 +20,7 @@ import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.JsonLinesFile;
 import dev.skysurveyor.journal.MiningEntry;
-import dev.skysurveyor.journal.NotMined;
+import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.ItemIds;
 import dev.skysurveyor.money.SessionMoney;
@@ -58,7 +58,8 @@ class ShareCardTest {
 		assertEquals(4_265_024, card.lengthMillis());
 		assertEquals(8, card.shafts());
 		assertEquals(JournalText.coinText(Double.parseDouble(money[0])), card.coins());
-		assertEquals(JournalText.coinText(Double.parseDouble(money[1])), card.perHour());
+		assertEquals("§6" + Coins.format(Double.parseDouble(money[1])), card.perHour());
+		assertEquals(JournalText.coinText(Double.parseDouble(money[0])).substring(0, 3), "§6+");
 		assertTrue(card.fiesta().all());
 		assertEquals(new ShareCard.Use(8, 8), card.fiesta());
 
@@ -71,28 +72,29 @@ class ShareCardTest {
 		assertEquals("§b" + Format.number(session.powder()), cell(card, "powder"));
 
 		Map<Long, String> exits = expectedExits();
-		List<JournalEntry> mined = session.entries().stream().filter(e -> !NotMined.of(e)).toList();
-		assertEquals(5, mined.size());
-		assertEquals(mined.size(), card.rows().size());
+		Long allTimeSpawn = JournalStats.averageSearch(data.entries());
+		assertEquals(8, card.rows().size());
 		assertEquals(0, card.more());
-		for (int i = 0; i < mined.size(); i++) {
-			JournalEntry entry = mined.get(i);
+		for (int i = 0; i < session.entries().size(); i++) {
+			JournalEntry entry = session.entries().get(i);
 			ShareCard.Row row = card.rows().get(i);
-			assertEquals(exits.get(entry.enteredAt()).equals("DEATH"), row.froze(), "froze " + i);
+			assertEquals(exits.get(entry.enteredAt()).equals("DEATH") ? "§bFroze" : null, row.exit(), "exit " + i);
 			assertEquals(JournalText.coinText(VALUER.net(entry)), row.coins());
 			assertEquals(JournalText.corpses(entry), row.corpses());
 			assertTrue(row.fiesta());
-			assertTrue(row.flask());
-			assertEquals(entry.searchMillis() < session.averageSearchMillis(), row.faster());
+			assertEquals(entry.flaskMillis() > 0, row.flask());
+			assertEquals(entry.searchMillis() < allTimeSpawn, row.faster(), "faster " + i);
 		}
+		assertEquals(List.of(false, true, true, true, true, true, true, true), card.rows().stream().map(ShareCard.Row::flask).toList());
 		ShareCard.Row topaz = card.rows().getLast();
 		assertTrue(topaz.name().contains("Topaz"), topaz.name());
-		assertTrue(topaz.froze());
 		assertEquals("§74m 7s", topaz.flaskTime());
 		assertEquals("§f1m 47s", topaz.spawn());
-		assertNull(card.rows().getFirst().flaskTime());
+		assertEquals("§f12s", card.rows().getFirst().inside());
+		assertNull(card.rows().get(1).flaskTime());
+		assertEquals("§710s", card.rows().get(6).flaskTime());
 		double slowest = session.entries().stream().mapToLong(JournalEntry::searchMillis).max().orElseThrow();
-		assertEquals(28_878 / slowest, card.rows().getFirst().bar(), 1e-9);
+		assertEquals(45_236 / slowest, card.rows().getFirst().bar(), 1e-9);
 		assertEquals(1.0, card.rows().stream().mapToDouble(ShareCard.Row::bar).max().orElseThrow(), 1e-9);
 	}
 
@@ -110,8 +112,7 @@ class ShareCardTest {
 		assertEquals(new ShareCard.Use(5, 8), card.fiesta());
 		assertTrue(card.fiesta().any());
 		assertFalse(card.fiesta().all());
-		List<JournalEntry> mined = entries.stream().filter(e -> !NotMined.of(e)).toList();
-		for (int i = 0; i < mined.size(); i++) assertEquals(Boolean.TRUE.equals(mined.get(i).fiesta()), card.rows().get(i).fiesta());
+		for (int i = 0; i < entries.size(); i++) assertEquals(i >= 3, card.rows().get(i).fiesta());
 		assertFalse(card.rows().getFirst().fiesta());
 		assertTrue(card.rows().getLast().fiesta());
 	}
@@ -125,6 +126,7 @@ class ShareCardTest {
 		assertEquals(List.of("spawn", "lapis", "powder"), card.cells().stream().map(ShareCard.Cell::id).toList());
 		assertTrue(card.fiesta().all());
 		assertTrue(card.rows().stream().noneMatch(ShareCard.Row::flask));
+		assertEquals(card(data.session(NO_FLASK), data).shafts(), card.rows().size());
 		assertTrue(card.rows().stream().allMatch(row -> row.flaskTime() == null));
 	}
 
@@ -143,13 +145,11 @@ class ShareCardTest {
 	void manyShaftsShowTheFirstTwelveAndACount() throws Exception {
 		Data data = data(DIR);
 		SessionSummary many = new SessionSummary(1, data.entries().subList(0, 80));
-		long mined = many.entries().stream().filter(e -> !NotMined.of(e)).count();
-		assertTrue(mined > ShareCard.ROWS, "mined " + mined);
 		ShareCard card = card(many, data);
 		assertEquals(ShareCard.ROWS, card.rows().size());
-		assertEquals(mined - ShareCard.ROWS, card.more());
-		JournalEntry first = many.entries().stream().filter(e -> !NotMined.of(e)).findFirst().orElseThrow();
-		assertEquals(JournalText.shaftCell(first), card.rows().getFirst().name());
+		assertEquals(80 - ShareCard.ROWS, card.more());
+		assertEquals(JournalText.shaftCell(many.entries().getFirst()), card.rows().getFirst().name());
+		assertEquals(JournalText.shaftCell(many.entries().get(ShareCard.ROWS - 1)), card.rows().getLast().name());
 	}
 
 	@Test
@@ -162,10 +162,11 @@ class ShareCardTest {
 		assertTrue(m.find());
 		assertEquals(Double.parseDouble(m.group(1)), perHour, 0.05);
 		Worth worth = MONEY.of(session);
-		assertEquals(JournalText.coinText(perHour), ShareCard.of(session, worth, VALUER::net, perHour, 60).allTime());
-		assertEquals(JournalText.coinText(perHour), ShareCard.of(session, worth, VALUER::net, perHour, ShareCard.ALL_TIME_SESSIONS).allTime());
-		assertNull(ShareCard.of(session, worth, VALUER::net, perHour, ShareCard.ALL_TIME_SESSIONS - 1).allTime());
-		assertNull(ShareCard.of(session, worth, VALUER::net, null, 60).allTime());
+		assertEquals("§6" + Coins.format(perHour), ShareCard.of(session, worth, VALUER::net, new ShareCard.Journal(60, perHour, null)).allTime());
+		assertEquals("§6" + Coins.format(perHour),
+				ShareCard.of(session, worth, VALUER::net, new ShareCard.Journal(ShareCard.ALL_TIME_SESSIONS, perHour, null)).allTime());
+		assertNull(ShareCard.of(session, worth, VALUER::net, new ShareCard.Journal(ShareCard.ALL_TIME_SESSIONS - 1, perHour, null)).allTime());
+		assertNull(ShareCard.of(session, worth, VALUER::net, new ShareCard.Journal(60, null, null)).allTime());
 	}
 
 	private record Data(List<JournalEntry> entries, List<MiningEntry> mining, List<SessionSummary> sessions) {
@@ -193,7 +194,8 @@ class ShareCardTest {
 	}
 
 	private static ShareCard card(SessionSummary session, Data data) {
-		return ShareCard.of(session, MONEY.of(session), VALUER::net, null, data.sessions().size());
+		return ShareCard.of(session, MONEY.of(session), VALUER::net,
+				new ShareCard.Journal(data.sessions().size(), null, JournalStats.averageSearch(data.entries())));
 	}
 
 	private static String cell(ShareCard card, String id) {

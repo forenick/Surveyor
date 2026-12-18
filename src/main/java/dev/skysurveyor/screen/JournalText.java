@@ -6,6 +6,7 @@ import java.util.Map;
 
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.data.ShaftNames;
+import dev.skysurveyor.detection.Shaft;
 import dev.skysurveyor.journal.CorpseCounts;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats;
@@ -95,6 +96,27 @@ public final class JournalText {
 		List<String> parts = new ArrayList<>();
 		for (CorpseCounts.Part part : CorpseCounts.parts(counts)) parts.add("§" + part.color() + part.text());
 		return parts.isEmpty() ? "§8-" : String.join(" ", parts);
+	}
+
+	public static String exit(JournalEntry entry) {
+		Shaft.ExitReason exit = entry.exitReason();
+		if (exit == null) return "§8?";
+		return switch (exit) {
+			case BYE -> "§7Left";
+			case WARP -> "§7Warped";
+			case DEATH -> "§bFroze";
+			default -> "§8?";
+		};
+	}
+
+	public static boolean fasterSpawn(long millis, Long average) {
+		return average == null || millis < average;
+	}
+
+	public static String rate(Double coins) {
+		if (coins == null) return "§8-";
+		if (Math.round(coins) == 0) return "§80";
+		return (Math.round(coins) < 0 ? "§c" : "§6") + Coins.format(coins);
 	}
 
 	public static String efficiency(JournalEntry entry) {

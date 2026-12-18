@@ -12,7 +12,6 @@ import dev.skysurveyor.journal.FlaskUse;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats.CorpseCount;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
-import dev.skysurveyor.journal.NotMined;
 import dev.skysurveyor.money.Worth;
 import dev.skysurveyor.screen.JournalText;
 import dev.skysurveyor.util.Format;
@@ -36,11 +35,14 @@ public record ShareCard(long start, long end, long lengthMillis, int shafts, Use
 	public record Cell(String id, String label, String value) {
 	}
 
-	public record Row(String name, Long spawnMillis, String spawn, boolean faster, double bar, String inside, String corpses, String efficiency,
-			String coins, boolean froze, boolean flask, String flaskTime, boolean fiesta) {
+	public record Journal(int sessions, Double coinsPerHour, Long averageSpawn) {
 	}
 
-	public static ShareCard of(SessionSummary session, Worth worth, Function<JournalEntry, Double> shaftCoins, Double allTimePerHour, int sessions) {
+	public record Row(String name, Long spawnMillis, String spawn, boolean faster, double bar, String inside, String corpses, String efficiency,
+			String coins, String exit, boolean flask, String flaskTime, boolean fiesta) {
+	}
+
+	public static ShareCard of(SessionSummary session, Worth worth, Function<JournalEntry, Double> shaftCoins, Journal journal) {
 		JournalText.Card card = JournalText.Card.of(session, worth);
 		FiestaUse fiestaUse = FiestaUse.of(session.entries());
 		FlaskUse flask = FlaskUse.of(session.entries());
@@ -53,19 +55,16 @@ public record ShareCard(long start, long end, long lengthMillis, int shafts, Use
 		if (efficiency != null) cells.add(new Cell("eff", "Efficiency", efficiency));
 		if (flask.any()) cells.add(new Cell("flask", "Flask", "§f" + flask.shafts() + " of " + flask.known()));
 
-		Long average = session.averageSearchMillis();
 		long slowest = JournalText.slowestSpawn(session.entries());
 		List<Row> rows = new ArrayList<>();
-		int mined = 0;
-		for (JournalEntry entry : session.entries()) {
-			if (NotMined.of(entry)) continue;
-			if (mined++ < ROWS) rows.add(row(entry, average, slowest, shaftCoins.apply(entry)));
+		for (JournalEntry entry : session.entries().subList(0, Math.min(ROWS, session.entries().size()))) {
+			rows.add(row(entry, journal.averageSpawn(), slowest, shaftCoins.apply(entry)));
 		}
 
-		String allTime = sessions >= ALL_TIME_SESSIONS && allTimePerHour != null ? JournalText.coinText(allTimePerHour) : null;
+		String allTime = journal.sessions() >= ALL_TIME_SESSIONS && journal.coinsPerHour() != null ? JournalText.rate(journal.coinsPerHour()) : null;
 		return new ShareCard(session.start(), session.end(), session.lengthMillis(), session.shafts(), new Use(fiestaUse.shafts(), fiestaUse.known()),
-				JournalText.cardValue("coins", card), JournalText.cardValue("coinRate", card), allTime, List.copyOf(cells), List.copyOf(rows),
-				Math.max(0, mined - ROWS));
+				JournalText.cardValue("coins", card), JournalText.rate(worth.perHour()), allTime, List.copyOf(cells), List.copyOf(rows),
+				Math.max(0, session.entries().size() - ROWS));
 	}
 
 	private static String lapis(SessionSummary session) {
@@ -75,13 +74,13 @@ public record ShareCard(long start, long end, long lengthMillis, int shafts, Use
 
 	private static Row row(JournalEntry entry, Long average, long slowest, Double coins) {
 		Long spawn = entry.searchMillis();
-		boolean faster = spawn != null && average != null && spawn < average;
+		boolean faster = spawn != null && JournalText.fasterSpawn(spawn, average);
 		double bar = spawn == null ? 0 : spawn / (double) Math.max(1, slowest);
 		Long flaskMillis = entry.flaskMillis();
 		boolean flask = flaskMillis != null && flaskMillis > 0;
 		String flaskTime = flask && flaskMillis < entry.durationMillis() * FLASK_PART ? "§7" + Format.duration(flaskMillis) : null;
 		return new Row(JournalText.shaftCell(entry), spawn, JournalText.spawnCell(spawn), faster, bar, "§f" + Format.duration(entry.durationMillis()),
-				JournalText.corpses(entry), JournalText.efficiency(entry), JournalText.coinText(coins), entry.exitReason() == Shaft.ExitReason.DEATH, flask,
+				JournalText.corpses(entry), JournalText.efficiency(entry), JournalText.coinText(coins), entry.exitReason() == Shaft.ExitReason.DEATH ? JournalText.exit(entry) : null, flask,
 				flaskTime, Boolean.TRUE.equals(entry.fiesta()));
 	}
 }
