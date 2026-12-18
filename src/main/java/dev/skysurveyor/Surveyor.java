@@ -77,6 +77,7 @@ import dev.skysurveyor.journal.Journal;
 import dev.skysurveyor.journal.JournalRun;
 import dev.skysurveyor.journal.LiveJournal;
 import dev.skysurveyor.journal.Pauses;
+import dev.skysurveyor.journal.SessionBook;
 import dev.skysurveyor.looks.LiveLooks;
 import dev.skysurveyor.mining.BlockWatch;
 import dev.skysurveyor.mining.LiveEntryCooldown;
@@ -137,6 +138,10 @@ public class Surveyor implements ClientModInitializer {
 
 	public static void archive(Archived now) {
 		LIVE_JOURNAL.archive(now);
+	}
+
+	public static boolean sessionBook(SessionBook now) {
+		return LIVE_JOURNAL.sessionBook(now);
 	}
 	public static final LiveEffects EFFECTS = new LiveEffects();
 	public static final LiveSounds SOUNDS = new LiveSounds(() -> SETTINGS.get().sounds(),
@@ -447,6 +452,7 @@ public class Surveyor implements ClientModInitializer {
 				.then(ClientCommands.literal("calc").executes(context -> open(QuickCalcScreen::new)))
 				.then(ClientCommands.literal("session")
 						.then(ClientCommands.literal("new").executes(this::newSession))
+						.then(ClientCommands.literal("end").executes(this::endSession))
 						.then(ClientCommands.literal("pause").executes(this::togglePause)))
 				.then(ClientCommands.literal("pause").executes(this::togglePause))
 				.then(ClientCommands.literal("mark")
@@ -632,6 +638,16 @@ public class Surveyor implements ClientModInitializer {
 	private int newSession(CommandContext<FabricClientCommandSource> context) {
 		LIVE_JOURNAL.newSession();
 		context.getSource().sendFeedback(Component.literal("§a[Surveyor] Started a new session."));
+		return 1;
+	}
+
+	private int endSession(CommandContext<FabricClientCommandSource> context) {
+		List<String> summary = LIVE_JOURNAL.endSession();
+		if (summary == null) {
+			context.getSource().sendError(Component.literal("[Surveyor] No session running."));
+			return 0;
+		}
+		summary.forEach(line -> context.getSource().sendFeedback(Component.literal(line)));
 		return 1;
 	}
 

@@ -137,6 +137,16 @@ public final class Journal {
 		timedSearch = null;
 	}
 
+	public Session endSession(long now) {
+		Session ended = activeSession(now);
+		if (ended == null) return null;
+		session = null;
+		searching = false;
+		portalFoundAt = -1;
+		timedSearch = null;
+		return ended;
+	}
+
 	private void mining(long now) {
 		touch(now);
 		if (!clock.inMines()) return;

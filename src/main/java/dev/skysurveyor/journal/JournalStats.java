@@ -56,7 +56,7 @@ public final class JournalStats {
 		}
 
 		public long end() {
-			long end = Math.max(id, entries.getLast().endedAt());
+			long end = entries.isEmpty() ? id : Math.max(id, entries.getLast().endedAt());
 			return mining.isEmpty() ? end : Math.max(end, mining.getLast().at());
 		}
 

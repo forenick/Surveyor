@@ -1,3 +1,4 @@
 - Pickaxe ability line: own colours for the name and the time
 - {ability_name} and {ability_time} for custom text
 - Ability countdown alert: 5, 4, 3, 2, 1 before your pickaxe ability is ready
+- /sv session end ends your session now, with its length, coins and coins / h in chat (suggested by blaccex on Discord)

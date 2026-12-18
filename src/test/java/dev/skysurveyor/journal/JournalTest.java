@@ -208,6 +208,38 @@ class JournalTest {
 	}
 
 	@Test
+	void endedSessionStopsAndTheNextBlockStartsANewOne() {
+		at(0).hit(true);
+		at(30_000).hit(true);
+		assertEquals(0, journal.endSession(MINUTE).id());
+		assertNull(journal.session());
+		assertNull(journal.spawnTimerMillis(MINUTE));
+		assertNull(journal.endSession(MINUTE + 1), "nothing running");
+
+		at(2 * MINUTE).hit(true);
+		at(2 * MINUTE + 20_000).chat(WOW);
+		visitShaft(2 * MINUTE + 23_000, "JADE_1");
+		assertEquals(2 * MINUTE, entries.get(0).sessionId());
+		assertEquals(20_000, entries.get(0).searchMillis(), "the search starts over");
+	}
+
+	@Test
+	void sessionOverItsGapCantBeEnded() {
+		at(0).hit(true);
+		assertNull(journal.endSession(Journal.SESSION_GAP_MILLIS + 1));
+	}
+
+	@Test
+	void shaftLeftAfterTheEndGoesInANewSession() {
+		at(0).hit(true);
+		at(MINUTE).tracker.onWorldChange(now);
+		tracker.onScoreboard(now, List.of("§e§lSKYBLOCK", "§711/11/26 §8m19AB JADE_1"));
+		assertEquals(0, journal.endSession(MINUTE + 5_000).id());
+		at(MINUTE + 15_000).tracker.onWorldChange(now);
+		assertEquals(MINUTE + 15_000, entries.get(0).sessionId());
+	}
+
+	@Test
 	void resumesRecentSessionAfterRestart() {
 		at(0).hit(true);
 		at(MINUTE).chat(WOW);

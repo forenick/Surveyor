@@ -1,5 +1,6 @@
 package dev.skysurveyor.journal;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -10,12 +11,15 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import dev.skysurveyor.detection.RecordingReplay.Feed;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.util.Guard;
+import dev.skysurveyor.util.SmallFile;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -261,6 +265,91 @@ class JournalRunTest {
 	}
 
 	@Test
+	void endedSessionIsntResumedAfterARestart(@TempDir Path dir) {
+		Feed before = new Feed(TextPatterns.defaults(), event -> {
+		}, new JournalRun.Output() {
+			@Override
+			public void onShaft(JournalEntry entry) {
+			}
+
+			@Override
+			public void onMining(MiningEntry entry) {
+			}
+
+			@Override
+			public void onStash(StashEntry entry) {
+			}
+
+			@Override
+			public void onBreak(BreakEntry entry) {
+			}
+
+			@Override
+			public void onPauseEnded(boolean shaft, boolean stillPaused) {
+			}
+
+			@Override
+			public void onSessionBook(SessionBook book) {
+				SmallFile.write(dir.resolve(SessionBook.FILE), book.toJson());
+			}
+		});
+		JournalEntry old = before.all(shaft()).entries().getFirst();
+		assertNotNull(before.run().endSession(old.endedAt() + 1_000));
+
+		JournalRun same = new Feed(TextPatterns.defaults()).run();
+		same.loadedShafts(List.of(old));
+		assertEquals(old.sessionId(), same.activeSession(old.endedAt() + 60_000).id(), "without the file it would go on");
+
+		JournalRun run = new Feed(TextPatterns.defaults()).run();
+		run.sessionBook(SmallFile.read(dir.resolve(SessionBook.FILE), SessionBook::fromJson, SessionBook.NONE, "session names"));
+		run.loadedShafts(List.of(old));
+		run.loadedMining(List.of(new MiningEntry(MiningEntry.VERSION, old.sessionId(), old.endedAt() + 500, Map.of("Glacite", 5L), false, null)));
+		run.loadedBreaks(List.of());
+		assertNull(run.session());
+		assertNull(run.activeSession(old.endedAt() + 60_000));
+		assertEquals(List.of(old), run.entries());
+	}
+
+	@Test
+	void endingASessionSavesTheEndAndTheNextHitStartsANewOne() {
+		Feed feed = new Feed(TextPatterns.defaults(), event -> {
+		}, output());
+		feed.all(shaft());
+		JournalRun run = feed.run();
+		Journal.Session session = run.activeSession(LEFT + 1_000);
+		assertNotNull(session);
+		assertEquals(session, run.endSession(LEFT + 1_000));
+		assertNull(run.activeSession(LEFT + 1_000));
+		assertEquals(LEFT + 1_000, run.sessionBook().endedAt(session.id()));
+		assertEquals("session book " + run.sessionBook().toJson(), outputs.getLast());
+		assertEquals(feed.entries(), run.sessionEntries(session), "the ended session still adds up");
+
+		int said = outputs.size();
+		assertNull(run.endSession(LEFT + 2_000), "nothing running");
+		assertEquals(said, outputs.size());
+
+		lines.clear();
+		tab(LEFT + 4_000, MINES);
+		feed.all(lines);
+		feed.accept(hit(LEFT + 5_000));
+		assertEquals(LEFT + 5_000, run.activeSession(LEFT + 5_000).id());
+		assertFalse(run.sessionBook().ended(LEFT + 5_000));
+	}
+
+	@Test
+	void endingASessionWritesItsPause() {
+		Feed feed = new Feed(TextPatterns.defaults());
+		line(0, "world_change");
+		tab(500, MINES);
+		mine(1_000, ONYX);
+		feed.all(lines);
+		assertEquals(true, feed.run().togglePause(2_000));
+		assertNotNull(feed.run().endSession(9_000));
+		assertEquals(List.of(new BreakEntry(BreakEntry.VERSION, 1_000, 2_000, 9_000, Pauses.MANUAL)), feed.breaks());
+		assertFalse(feed.run().paused(10_000));
+	}
+
+	@Test
 	void pauseEndsOnTheNextHit() {
 		Feed feed = new Feed(TextPatterns.defaults(), event -> {
 		}, output());
@@ -316,6 +405,11 @@ class JournalRunTest {
 			@Override
 			public void onPauseEnded(boolean shaft, boolean stillPaused) {
 				outputs.add("pause ended, shaft " + shaft + ", still " + stillPaused);
+			}
+
+			@Override
+			public void onSessionBook(SessionBook book) {
+				outputs.add("session book " + book.toJson());
 			}
 		};
 	}

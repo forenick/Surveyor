@@ -33,6 +33,9 @@ public final class JournalRun {
 
 		default void onArchived(Archived archived) {
 		}
+
+		default void onSessionBook(SessionBook book) {
+		}
 	}
 
 	public interface Pricer {
@@ -61,6 +64,7 @@ public final class JournalRun {
 	private final List<BreakEntry> paused = new ArrayList<>();
 	private long eventAt;
 	private Archived archived = Archived.NONE;
+	private SessionBook book = SessionBook.NONE;
 	private final List<JournalEntry> shown = new ArrayList<>();
 	private final List<MiningEntry> shownMining = new ArrayList<>();
 	private final List<BreakEntry> shownBreaks = new ArrayList<>();
@@ -184,6 +188,15 @@ public final class JournalRun {
 		journal.newSession(now);
 	}
 
+	public Journal.Session endSession(long now) {
+		if (journal.activeSession(now) == null) return null;
+		Guard.run("pause end", () -> pauses.stop(now));
+		Journal.Session ended = journal.endSession(now);
+		book = book.withEnded(ended.id(), now);
+		output.onSessionBook(book);
+		return ended;
+	}
+
 	public void close(long now) {
 		Guard.run("pause close", () -> pauses.stop(now));
 	}
@@ -191,6 +204,7 @@ public final class JournalRun {
 	public void loadedShafts(List<JournalEntry> loaded) {
 		entries.addAll(0, loaded);
 		show();
+		if (!entries.isEmpty() && book.ended(entries.getLast().sessionId())) return;
 		Guard.run("resume journal", () -> Resume.shafts(journal, breaks, entries, mining, paused));
 	}
 
@@ -218,6 +232,14 @@ public final class JournalRun {
 
 	public Archived archived() {
 		return archived;
+	}
+
+	public void sessionBook(SessionBook now) {
+		book = now;
+	}
+
+	public SessionBook sessionBook() {
+		return book;
 	}
 
 	public int views() {
