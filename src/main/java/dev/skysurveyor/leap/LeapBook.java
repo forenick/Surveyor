@@ -18,20 +18,12 @@ public final class LeapBook {
 	static final double AGREE = 0.2;
 
 	public record Sample(double pitch, double forward, double up) {
-		double along() {
-			return forward / Math.cos(Math.toRadians(pitch));
-		}
-
-		double lift() {
-			return up + along() * Math.sin(Math.toRadians(pitch));
-		}
-
 		long bucket() {
 			return Math.round(pitch / BUCKET);
 		}
 
 		boolean agrees(Sample other) {
-			return Math.hypot(along() - other.along(), lift() - other.lift()) <= Math.hypot(along(), lift()) * AGREE;
+			return Math.hypot(forward - other.forward, up - other.up) <= Math.hypot(forward, up) * AGREE;
 		}
 
 		boolean usable() {
@@ -97,10 +89,7 @@ public final class LeapBook {
 		if (low == null) low = high;
 		if (high == null) high = low;
 		double share = high.pitch() == low.pitch() ? 0 : (pitch - low.pitch()) / (high.pitch() - low.pitch());
-		double along = low.along() + (high.along() - low.along()) * share;
-		double lift = low.lift() + (high.lift() - low.lift()) * share;
-		double radians = Math.toRadians(pitch);
-		return new Launch(along * Math.cos(radians), lift - along * Math.sin(radians));
+		return new Launch(low.forward() + (high.forward() - low.forward()) * share, low.up() + (high.up() - low.up()) * share);
 	}
 
 	public String json() {

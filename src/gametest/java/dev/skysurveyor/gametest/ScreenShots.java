@@ -129,6 +129,7 @@ import dev.skysurveyor.settings.LooksSettings;
 import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.settings.PortalSettings;
 import dev.skysurveyor.settings.SummarySettings;
+import dev.skysurveyor.settings.WaypointSettings;
 import dev.skysurveyor.util.Format;
 import dev.skysurveyor.util.Guard;
 
@@ -3124,8 +3125,9 @@ public class ScreenShots implements FabricClientGameTest {
 		worldShot(context, "leap-before-first-scale2");
 
 		leap(context, server);
-		context.waitFor(mc -> Surveyor.LEAP.shown() != null, 40);
+		context.waitFor(mc -> Surveyor.LEAP.landing() != null, 40);
 		context.waitTicks(1);
+		if (context.computeOnClient(mc -> Surveyor.LEAP.shown()) != null) throw new AssertionError("An aim arc before the leap was learned");
 		worldShot(context, "leap-flying-scale2");
 		land(context);
 		if (context.computeOnClient(mc -> Surveyor.LEAP.book().samples("LEAPING_SWORD").size()) != 1) {
@@ -3138,6 +3140,9 @@ public class ScreenShots implements FabricClientGameTest {
 		leap(context, server);
 		close(flat, land(context), "open floor");
 
+		leapStart(context, server, -50);
+		leap(context, server);
+		land(context);
 		leapStart(context, server, -50);
 		LeapPath.Point steep = predicted(context, "steep look");
 		worldShot(context, "leap-arc-steep-scale2");
@@ -3180,12 +3185,14 @@ public class ScreenShots implements FabricClientGameTest {
 
 		leapStart(context, server, TEST_PITCH);
 		leap(context, server);
-		context.waitFor(mc -> Surveyor.LEAP.flying() && Surveyor.LEAP.shown() != null, 40);
+		context.waitFor(mc -> Surveyor.LEAP.flying() && Surveyor.LEAP.landing() != null && Surveyor.LEAP.shown() != null, 40);
 		server.runCommand("item replace entity @a weapon.mainhand with minecraft:diamond_pickaxe");
 		context.waitFor(mc -> mc.player.getMainHandItem().is(Items.DIAMOND_PICKAXE), 40);
 		context.waitTicks(1);
 		if (context.computeOnClient(mc -> mc.player.onGround())) throw new AssertionError("Landed before the swap check");
-		if (context.computeOnClient(mc -> Surveyor.LEAP.shown()) != null) throw new AssertionError("A leap arc without the sword in hand");
+		if (context.computeOnClient(mc -> Surveyor.LEAP.shown() != null || Surveyor.LEAP.landing() != null)) {
+			throw new AssertionError("A leap arc without the sword in hand");
+		}
 		land(context);
 		server.runCommand("item replace entity @a weapon.mainhand with minecraft:golden_sword[minecraft:custom_data={id:\"LEAPING_SWORD\"}]");
 
@@ -3193,10 +3200,35 @@ public class ScreenShots implements FabricClientGameTest {
 		context.getInput().holdKey(options -> options.keyUp);
 		context.waitTicks(3);
 		leap(context, server);
-		context.waitTicks(3);
-		LeapPath.Point held = predicted(context, "forward held");
+		context.waitFor(mc -> Surveyor.LEAP.landing() != null, 40);
+		context.waitTicks(2);
+		LeapPath.Point held = landing(context, "forward held");
 		close(held, land(context), "forward held");
 		context.getInput().releaseKey(options -> options.keyUp);
+
+		leapStart(context, server, TEST_PITCH);
+		leap(context, server);
+		context.waitFor(mc -> Surveyor.LEAP.landing() != null, 40);
+		context.runOnClient(mc -> mc.player.setYRot(mc.player.getYRot() + 40));
+		context.waitTicks(2);
+		LeapPath.Point flight = landing(context, "mid air");
+		LeapPath.Point aim = predicted(context, "mid air aim");
+		if (Math.abs(aim.x() - flight.x()) < 2) throw new AssertionError("The mid air aim didn't follow the look: " + aim + ", " + flight);
+		worldShot(context, "leap-mid-air-scale2");
+		close(flight, land(context), "mid air");
+
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withWaypoints(s.waypoints().withLeapArc(false).withLeapColor(0x55FF55))));
+		leapStart(context, server, TEST_PITCH);
+		predicted(context, "ring only");
+		worldShot(context, "leap-ring-only-scale2");
+		context.setScreen(() -> new SettingsScreen(null));
+		context.waitTicks(10);
+		clickLabel(context, "In a shaft");
+		context.waitTicks(10);
+		parkCursor(context);
+		shot(context, "leap-settings-scale2");
+		context.setScreen(() -> null);
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withWaypoints(WaypointSettings.DEFAULTS.withLeap(true))));
 
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withWaypoints(s.waypoints().withLeap(false))));
 		leapStart(context, server, TEST_PITCH);
@@ -3244,6 +3276,12 @@ public class ScreenShots implements FabricClientGameTest {
 	private static LeapPath.Point predicted(ClientGameTestContext context, String what) {
 		LeapPath.Path path = context.computeOnClient(mc -> Surveyor.LEAP.shown());
 		if (path == null || !path.landed()) throw new AssertionError("No landing ring, " + what);
+		return path.end();
+	}
+
+	private static LeapPath.Point landing(ClientGameTestContext context, String what) {
+		LeapPath.Path path = context.computeOnClient(mc -> Surveyor.LEAP.landing());
+		if (path == null || !path.landed()) throw new AssertionError("No landing mark, " + what);
 		return path.end();
 	}
 

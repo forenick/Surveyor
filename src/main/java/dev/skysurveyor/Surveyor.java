@@ -172,7 +172,7 @@ public class Surveyor implements ClientModInitializer {
 			ALERT_TITLE, RECORDER);
 	public static final LivePortal PORTAL = new LivePortal(() -> SETTINGS.get().portal(), ENTRY_COOLDOWN::left);
 	public static final LiveCorpses CORPSES = new LiveCorpses(TRACKER::currentShaft, () -> SETTINGS.get().waypoints());
-	public static final LiveLeap LEAP = new LiveLeap(() -> SETTINGS.get().waypoints().isLeap(), RECORDER::onLeap);
+	public static final LiveLeap LEAP = new LiveLeap(() -> SETTINGS.get().waypoints(), RECORDER::onLeap);
 	public static final EventLog EVENT_LOG = new EventLog();
 	public static final LiveChecks CHECKS = new LiveChecks();
 	public static final LiveGear GEAR = new LiveGear();

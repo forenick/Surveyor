@@ -380,7 +380,9 @@ class OldConfigTest {
 				    "color": "#FF55FF",
 				    "corpse": true,
 				    "corpseColor": "#55FFFF",
-				    "leap": false
+				    "leap": false,
+				    "leapColor": "#FFFF55",
+				    "leapArc": true
 				  },
 				  "badges": {
 				    "placement": "front"

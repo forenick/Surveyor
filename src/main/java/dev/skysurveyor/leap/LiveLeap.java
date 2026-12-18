@@ -3,8 +3,8 @@ package dev.skysurveyor.leap;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
-import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -23,6 +23,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import dev.skysurveyor.detection.TextPatterns;
+import dev.skysurveyor.settings.WaypointSettings;
 import dev.skysurveyor.util.Guard;
 import dev.skysurveyor.util.SmallFile;
 
@@ -30,14 +31,15 @@ import dev.skysurveyor.util.SmallFile;
 public final class LiveLeap {
 	private static final String FILE = "leaps.json";
 	private static final Set<String> SWORDS = Set.of("LEAPING_SWORD", "SILK_EDGE_SWORD");
-	private static final int COLOR = 0xFFFFFF55;
+	private static final int OPAQUE = 0xFF000000;
+	private static final int FILL_ALPHA = 0x60000000;
 	private static final float WIDTH = 2.5f;
 	private static final float RING = 0.5f;
 	private static final double RING_ABOVE = 0.02;
 	private static final int LIFT_OFF_TICKS = 2;
 	private static final double HAND_SIDE = 0.35;
 
-	private final BooleanSupplier on;
+	private final Supplier<WaypointSettings> settings;
 	private final Consumer<LeapWatch.Leap> log;
 	private final LeapWatch watch = new LeapWatch();
 	private final LeapText text = new LeapText(TextPatterns.defaults());
@@ -52,9 +54,10 @@ public final class LiveLeap {
 	private ItemStack heldStack;
 	private String heldSword;
 	private LeapPath.Path shown;
+	private LeapPath.Path landing;
 
-	public LiveLeap(BooleanSupplier on, Consumer<LeapWatch.Leap> log) {
-		this.on = on;
+	public LiveLeap(Supplier<WaypointSettings> settings, Consumer<LeapWatch.Leap> log) {
+		this.settings = settings;
 		this.log = log;
 	}
 
@@ -86,6 +89,10 @@ public final class LiveLeap {
 		return shown;
 	}
 
+	public LeapPath.Path landing() {
+		return landing;
+	}
+
 	public boolean flying() {
 		return flying;
 	}
@@ -103,7 +110,7 @@ public final class LiveLeap {
 		LeapWatch.Leap leap = watch.onMotion(movement.x, movement.y, movement.z, System.currentTimeMillis());
 		if (leap == null) return;
 		log.accept(leap);
-		if (!leap.clean() || !on.getAsBoolean()) return;
+		if (!leap.clean() || !settings.get().isLeap()) return;
 		flying = true;
 		flightSword = leap.use().sword();
 		flightTicks = 0;
@@ -124,7 +131,7 @@ public final class LiveLeap {
 
 	public void onTick(Minecraft client) {
 		LeapWatch.Leap leap = watch.confirmed(System.currentTimeMillis());
-		if (leap != null && on.getAsBoolean()) {
+		if (leap != null && settings.get().isLeap()) {
 			book = book.learn(leap.use().sword(), leap.sample());
 			save();
 		}
@@ -147,7 +154,9 @@ public final class LiveLeap {
 
 	public void render() {
 		shown = null;
-		if (!on.getAsBoolean()) return;
+		landing = null;
+		WaypointSettings look = settings.get();
+		if (!look.isLeap()) return;
 		Minecraft client = Minecraft.getInstance();
 		LocalPlayer player = client.player;
 		if (player == null || player.getAbilities().flying || player.isPassenger() || player.isFallFlying() || player.isInWater()
@@ -155,39 +164,46 @@ public final class LiveLeap {
 			return;
 		}
 		String sword = held(player);
-		if (sword == null || flying && !sword.equals(flightSword)) return;
+		if (sword == null) return;
 		Level level = player.level();
 		float friction = LeapPath.modified(level.getBlockState(player.getBlockPosBelowThatAffectsMyMovement()).getBlock().getFriction(),
 				(float) player.getAttributeValue(Attributes.FRICTION_MODIFIER));
-		LeapPath.Start start;
-		float partial = client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-		if (flying) {
-			Vec3 at = player.position();
-			Vec3 speed = player.getDeltaMovement();
-			start = new LeapPath.Start(new LeapPath.Point(at.x, at.y, at.z), speed.x, speed.y, speed.z, player.onGround(), friction);
-		} else {
-			LeapBook.Launch launch = book.launch(sword, player.getViewXRot(partial));
-			if (launch == null) return;
-			double[] speed = LeapWatch.velocity(launch, player.getViewYRot(partial));
-			Vec3 at = player.getPosition(partial);
-			start = new LeapPath.Start(new LeapPath.Point(at.x, at.y, at.z), speed[0], speed[1], speed[2], player.onGround(), friction);
-		}
 		LeapPath.Body body = LeapPath.Body.of(player.getGravity(), (float) player.getAttributeValue(Attributes.AIR_DRAG_MODIFIER));
 		LeapPath.Push push = LeapPath.Push.of(player.xxa, player.zza, player.getYRot(), player.isSprinting(), player.getSpeed(), friction);
-		LeapPath.Path path = LeapPath.simulate(start, body, push, world(player, level), LeapPath.MAX_TICKS);
-		shown = path;
-		List<LeapPath.Point> points = path.points();
-		double radians = Math.toRadians(player.getYRot());
-		double side = client.options.getCameraType().isFirstPerson() ? HAND_SIDE : 0;
-		Vec3 hand = new Vec3(-Math.cos(radians) * side, 0, -Math.sin(radians) * side);
-		int last = points.size() - 1;
-		Vec3 from = player.getPosition(partial).add(hand);
-		for (int i = 1; i <= last; i++) {
-			Vec3 to = vec(points.get(i)).add(hand.scale(1 - (double) i / last));
-			Gizmos.line(from, to, COLOR, WIDTH);
-			from = to;
+		LeapPath.World world = world(player, level);
+		int color = OPAQUE | look.leapRgb();
+		if (flying && sword.equals(flightSword)) {
+			Vec3 at = player.position();
+			Vec3 speed = player.getDeltaMovement();
+			landing = LeapPath.simulate(new LeapPath.Start(new LeapPath.Point(at.x, at.y, at.z), speed.x, speed.y, speed.z, player.onGround(),
+					friction), body, push, world, LeapPath.MAX_TICKS);
+			if (landing.landed()) {
+				Gizmos.circle(vec(landing.end()).add(0, RING_ABOVE, 0), RING,
+						GizmoStyle.strokeAndFill(color, WIDTH, FILL_ALPHA | look.leapRgb()));
+			}
 		}
-		if (path.landed()) Gizmos.circle(vec(path.end()).add(0, RING_ABOVE, 0), RING, GizmoStyle.stroke(COLOR, WIDTH));
+		float partial = client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+		LeapBook.Launch launch = book.launch(sword, player.getViewXRot(partial));
+		if (launch == null) return;
+		double[] speed = LeapWatch.velocity(launch, player.getViewYRot(partial));
+		Vec3 at = player.getPosition(partial);
+		LeapPath.Path path = LeapPath.simulate(new LeapPath.Start(new LeapPath.Point(at.x, at.y, at.z), speed[0], speed[1], speed[2],
+				player.onGround(), friction), body, push, world, LeapPath.MAX_TICKS);
+		shown = path;
+		if (look.isLeapArc()) {
+			List<LeapPath.Point> points = path.points();
+			double radians = Math.toRadians(player.getYRot());
+			double side = client.options.getCameraType().isFirstPerson() ? HAND_SIDE : 0;
+			Vec3 hand = new Vec3(-Math.cos(radians) * side, 0, -Math.sin(radians) * side);
+			int last = points.size() - 1;
+			Vec3 from = at.add(hand);
+			for (int i = 1; i <= last; i++) {
+				Vec3 to = vec(points.get(i)).add(hand.scale(1 - (double) i / last));
+				Gizmos.line(from, to, color, WIDTH);
+				from = to;
+			}
+		}
+		if (path.landed()) Gizmos.circle(vec(path.end()).add(0, RING_ABOVE, 0), RING, GizmoStyle.stroke(color, WIDTH));
 	}
 
 	private static LeapPath.World world(LocalPlayer player, Level level) {

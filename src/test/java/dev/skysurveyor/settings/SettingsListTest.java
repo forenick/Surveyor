@@ -225,6 +225,8 @@ class SettingsListTest {
 		assertEquals(List.of("Entry title", "Fossil waypoints", "Corpse waypoints", "Leap landing", "Shaft summary", "Toast style", "Toast position",
 				"Toast time"),
 				shown(SettingsList.SHAFT, noTitle));
+		Settings leap = Settings.DEFAULTS.withWaypoints(Settings.DEFAULTS.waypoints().withLeap(true));
+		assertEquals(List.of("Corpse waypoints", "Leap landing", "Leap arc", "Shaft summary"), shown(SettingsList.SHAFT, leap).subList(4, 8));
 		for (SummarySettings.Show show : List.of(SummarySettings.Show.CHAT, SummarySettings.Show.OFF)) {
 			Settings noToast = Settings.DEFAULTS.withSummary(SummarySettings.DEFAULTS.withShow(show));
 			assertEquals(List.of("Entry title", "Title time", "Mine or skip", "Fossil waypoints", "Corpse waypoints", "Leap landing", "Shaft summary"),

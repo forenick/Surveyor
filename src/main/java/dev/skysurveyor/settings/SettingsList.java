@@ -104,6 +104,7 @@ public final class SettingsList {
 	public static final String ENTRY_TITLE_PANEL = "entryTitle";
 	public static final String CORPSE_WAYPOINTS = "Corpse waypoints";
 	public static final String LEAP_LANDING = "Leap landing";
+	public static final String LEAP_ARC = "Leap arc";
 	public static final String PORTAL_WAYPOINT = "Portal waypoint";
 	public static final String PORTAL_PANEL = "portal";
 	// saved key stays ownMetal
@@ -129,6 +130,7 @@ public final class SettingsList {
 	private static final Unused IRONMAN = new Unused(s -> s.money().isIronman(), "Not used while Ironman is on");
 	private static final Unused NO_TOAST = new Unused(s -> !s.summary().show().toast(), "Not used while the toast is off", true);
 	private static final Unused NO_TITLE = new Unused(s -> !s.entryTitle().isShow(), "Not used while the entry title is off", true);
+	private static final Unused NO_LEAP = new Unused(s -> !s.waypoints().isLeap(), "Not used while Leap landing is off", true);
 	private static final Unused NO_LOOK = new Unused(s -> s.looks().look() == Look.OFF, null, true);
 	private static final Unused NO_AUTO = new Unused(s -> s.dev().autoRecord() == AutoRecord.OFF, null, true);
 	private static final Unused AUTO_OFF = new Unused(s -> s.dev().autoRecord() == AutoRecord.OFF, "Not used while Auto-log is off");
@@ -227,7 +229,11 @@ public final class SettingsList {
 											(s, v) -> s.withWaypoints(s.waypoints().withCorpseColor(v)))),
 							new Toggle(LEAP_LANDING, "Where your Leaping or Silk-Edge Sword lands you.",
 									"Where your Leaping or Silk-Edge Sword lands you.",
-									s -> s.waypoints().isLeap(), (s, v) -> s.withWaypoints(s.waypoints().withLeap(v))))),
+									s -> s.waypoints().isLeap(), (s, v) -> s.withWaypoints(s.waypoints().withLeap(v)), null,
+									new Setting.Swatch("Line colour", s -> s.waypoints().leapRgb(),
+											(s, v) -> s.withWaypoints(s.waypoints().withLeapColor(v)))),
+							new Toggle(LEAP_ARC, "The line from you to the landing spot.", "The line from you to the landing spot.",
+									s -> s.waypoints().isLeapArc(), (s, v) -> s.withWaypoints(s.waypoints().withLeapArc(v)), NO_LEAP))),
 					new Section("Leaving", List.of(
 							new Choice<>("Shaft summary", "What you see when you leave a shaft.", List.of(
 									new Option<>(Show.TOAST, "Toast", "A short card."),
@@ -451,7 +457,7 @@ public final class SettingsList {
 					+ "doesn't show. The chat line is only on your screen.";
 			case "Mine or skip" -> "What mining the shaft makes over leaving, from the Calculator tab. Shows once your mining is tracked.";
 			case "Fossil waypoints" -> "Only in shafts whose fossil Surveyor knows. Gone once you mined most of it.";
-			case LEAP_LANDING -> "Shows after your first leap with each sword. Hidden behind blocks.";
+			case LEAP_LANDING -> "Shows after your first leap with each sword and learns from every leap. Hidden behind blocks.";
 			case "Toast time" -> "Minecraft's Notification Time setting stretches it.";
 			case READY_ALERT -> "Once per cooldown. Outside the mines and shafts it waits until you mine there again. Not while "
 					+ HOLD_BOOST + " holds it.";

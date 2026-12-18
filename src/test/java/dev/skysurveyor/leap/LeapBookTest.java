@@ -15,11 +15,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class LeapBookTest {
 	private static final String SWORD = "LEAPING_SWORD";
 
-	private static Sample alongLook(double pitch, double along, double lift) {
-		double radians = Math.toRadians(pitch);
-		return new Sample(pitch, along * Math.cos(radians), lift - along * Math.sin(radians));
-	}
-
 	private static void assertLaunch(double forward, double up, Launch launch) {
 		assertEquals(forward, launch.forward(), 1e-9);
 		assertEquals(up, launch.up(), 1e-9);
@@ -38,33 +33,28 @@ class LeapBookTest {
 	}
 
 	@Test
-	void oneLeapAlongTheLookCoversEveryPitch() {
-		LeapBook book = LeapBook.EMPTY.with(SWORD, alongLook(-20, 1.5, 0.4));
-		for (double pitch : List.of(-80.0, -45.0, 0.0, 30.0, 70.0)) {
-			Sample truth = alongLook(pitch, 1.5, 0.4);
-			assertLaunch(truth.forward(), truth.up(), book.launch(SWORD, pitch));
-		}
+	void oneLeapCoversEveryPitch() {
+		LeapBook book = LeapBook.EMPTY.with(SWORD, new Sample(16.1, 2.3999, 0.78));
+		for (double pitch : List.of(-80.0, -45.0, 0.0, 30.0, 70.0)) assertLaunch(2.3999, 0.78, book.launch(SWORD, pitch));
 	}
 
 	@Test
 	void everyLearnedPitchIsExact() {
-		LeapBook book = LeapBook.EMPTY.with(SWORD, new Sample(-40, 1.2, 0.8)).with(SWORD, new Sample(0, 1.2, 0.8))
-				.with(SWORD, new Sample(30, 1.2, 0.8));
-		assertLaunch(1.2, 0.8, book.launch(SWORD, -40));
-		assertLaunch(1.2, 0.8, book.launch(SWORD, 0));
-		assertLaunch(1.2, 0.8, book.launch(SWORD, 30));
-		Launch between = book.launch(SWORD, -20);
-		assertEquals(1.2, between.forward(), 0.1);
-		assertEquals(0.8, between.up(), 0.1);
+		LeapBook book = LeapBook.EMPTY.with(SWORD, new Sample(-77.5, 2.3999, 1.952)).with(SWORD, new Sample(-51.3, 2.3999, 1.561))
+				.with(SWORD, new Sample(-41.9, 2.4, 1.335)).with(SWORD, new Sample(0, 2.3999, 0.78));
+		assertLaunch(2.3999, 1.952, book.launch(SWORD, -77.5));
+		assertLaunch(2.3999, 1.561, book.launch(SWORD, -51.3));
+		assertLaunch(2.4, 1.335, book.launch(SWORD, -41.9));
+		assertLaunch(2.3999, 0.78, book.launch(SWORD, 0));
 	}
 
 	@Test
 	void betweenTwoPitchesItBlends() {
-		LeapBook book = LeapBook.EMPTY.with(SWORD, alongLook(-30, 1, 0.2)).with(SWORD, alongLook(10, 2, 0.6));
-		Sample mid = alongLook(-10, 1.5, 0.4);
-		assertLaunch(mid.forward(), mid.up(), book.launch(SWORD, -10));
-		Sample past = alongLook(40, 2, 0.6);
-		assertLaunch(past.forward(), past.up(), book.launch(SWORD, 40));
+		LeapBook book = LeapBook.EMPTY.with(SWORD, new Sample(-30, 1, 0.2)).with(SWORD, new Sample(10, 2, 0.6));
+		assertLaunch(1.5, 0.4, book.launch(SWORD, -10));
+		assertLaunch(1.25, 0.3, book.launch(SWORD, -20));
+		assertLaunch(2, 0.6, book.launch(SWORD, 40));
+		assertLaunch(1, 0.2, book.launch(SWORD, -70));
 	}
 
 	@Test
