@@ -48,6 +48,7 @@ import dev.skysurveyor.badges.LiveBadges;
 import dev.skysurveyor.calc.Fiesta;
 import dev.skysurveyor.calc.LiveGuide;
 import dev.skysurveyor.card.CardClipboard;
+import dev.skysurveyor.card.OwnRank;
 import dev.skysurveyor.corpse.LiveCorpses;
 import dev.skysurveyor.debug.ChatWatch;
 import dev.skysurveyor.debug.CrashPickup;
@@ -202,6 +203,12 @@ public class Surveyor implements ClientModInitializer {
 	private static Long loggedSession;
 	private static int tradeTicks;
 
+	private static void ownRank(String legacy) {
+		String rank = OwnRank.find(legacy, Minecraft.getInstance().getUser().getName());
+		if (rank == null || rank.equals(SETTINGS.get().badges().ownRank())) return;
+		SETTINGS.change(s -> s.withBadges(s.badges().withOwnRank(rank)));
+	}
+
 	@Override
 	public void onInitializeClient() {
 		// mc forces awt headless
@@ -347,6 +354,7 @@ public class Surveyor implements ClientModInitializer {
 		MONEY.onElection(LIVE_JOURNAL::onElection);
 		TRACKER.addPollListener(poll -> LIVE_JOURNAL.onTabList(poll.tab()));
 		TRACKER.addChatListener(LIVE_JOURNAL::onChat);
+		TRACKER.addChatListener(legacy -> Guard.run("own rank", () -> ownRank(legacy)));
 		TRACKER.addChatListener(EFFECTS::onChat);
 		TRACKER.addChatListener(ABILITY::onChat);
 		TRACKER.addChatListener(legacy -> Guard.run("deployables chat", () -> DEPLOYABLES.onChat(legacy)));

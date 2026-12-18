@@ -72,6 +72,7 @@ import net.minecraft.world.scores.TeamColor;
 import org.lwjgl.glfw.GLFW;
 
 import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.badges.BadgeList;
 import dev.skysurveyor.calc.Fiesta;
 import dev.skysurveyor.calc.GameData;
 import dev.skysurveyor.calc.Learner;
@@ -2226,25 +2227,48 @@ public class ScreenShots implements FabricClientGameTest {
 		click(context, label("19:03"), "flask session");
 		context.waitTicks(10);
 		reveal(context, button("Copy card"), "Copy card");
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withBadges(s.badges().withOwnRank(CARD_RANK))));
 		click(context, button("Copy card"), "Copy card");
 		parkCursor(context);
-		for (int i = 0; i < 400 && context.computeOnClient(mc -> !(mc.gui.screen() instanceof CardScreen card) || card.status() == null); i++) {
-			context.waitTicks(1);
+		cardDone(context, "card-scale" + scale);
+		BadgeList.Holder holder = context.computeOnClient(mc -> Surveyor.BADGES.list().holders().getFirst());
+		String own = context.computeOnClient(mc -> mc.getUser().getName());
+		swapCard(context, CardScreen.nameTag(own, CARD_RANK, holder, null));
+		cardDone(context, "card-badge-scale" + scale);
+		if (scale == 2) {
+			swapCard(context, CardScreen.nameTag("Abcdefghijklmnop", "§6[MVP§c++§6]", holder, null));
+			cardDone(context, "card-long-scale" + scale);
 		}
-		String status = context.computeOnClient(mc -> mc.gui.screen() instanceof CardScreen card ? card.status() : "no card screen");
-		if (!"§aCopied".equals(status)) throw new AssertionError("Card not copied: " + status);
-		context.takeScreenshot("card-scale" + scale);
-		Path saved = context.computeOnClient(mc -> ((CardScreen) mc.gui.screen()).saved());
-		Path shots = context.computeOnClient(mc -> mc.gameDirectory.toPath().resolve("screenshots"));
-		try {
-			Files.copy(saved, shots.resolve("card-png-scale" + scale + ".png"), StandardCopyOption.REPLACE_EXISTING);
-		} catch (IOException e) {
-			throw new UncheckedIOException(e);
-		}
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withBadges(s.badges().withOwnRank(null))));
 		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
 		context.waitTicks(5);
 		shown(context, button("Copy card"), "the session after Esc on the card");
 		context.setScreen(() -> null);
+	}
+
+	private static final String CARD_RANK = "§b[MVP§c+§b]";
+
+	private static void swapCard(ClientGameTestContext context, Component name) {
+		context.setScreen(() -> {
+			CardScreen now = (CardScreen) Minecraft.getInstance().gui.screen();
+			return new CardScreen(now.parent(), now.card(), name);
+		});
+	}
+
+	private static void cardDone(ClientGameTestContext context, String shot) {
+		for (int i = 0; i < 400 && context.computeOnClient(mc -> !(mc.gui.screen() instanceof CardScreen card) || card.status() == null); i++) {
+			context.waitTicks(1);
+		}
+		String status = context.computeOnClient(mc -> mc.gui.screen() instanceof CardScreen card ? card.status() : "no card screen");
+		if (!"§aCopied".equals(status)) throw new AssertionError("Card not copied for " + shot + ": " + status);
+		context.takeScreenshot(shot);
+		Path saved = context.computeOnClient(mc -> ((CardScreen) mc.gui.screen()).saved());
+		Path shots = context.computeOnClient(mc -> mc.gameDirectory.toPath().resolve("screenshots"));
+		try {
+			Files.copy(saved, shots.resolve(shot.replace("card", "card-png") + ".png"), StandardCopyOption.REPLACE_EXISTING);
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
 	}
 
 	private static void cardShots(ClientGameTestContext context, int scale) {

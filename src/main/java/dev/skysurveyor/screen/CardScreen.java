@@ -8,6 +8,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
@@ -17,15 +18,23 @@ import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
 import org.joml.Matrix3x2fStack;
 
+import dev.skysurveyor.Surveyor;
+import dev.skysurveyor.badges.BadgeList;
+import dev.skysurveyor.badges.LiveBadges;
 import dev.skysurveyor.card.CardClipboard;
 import dev.skysurveyor.card.LiveCard;
+import dev.skysurveyor.card.OwnRank;
 import dev.skysurveyor.card.Resample;
 import dev.skysurveyor.card.ShareCard;
 import dev.skysurveyor.card.SkinFill;
@@ -70,7 +79,7 @@ public final class CardScreen extends Screen implements ModScreen {
 
 	private final Screen parent;
 	private final ShareCard card;
-	private final String name;
+	private final Component name;
 	private final ZoneId zone = ZoneId.systemDefault();
 	private Texture figure;
 	private Texture flaskBig;
@@ -86,11 +95,19 @@ public final class CardScreen extends Screen implements ModScreen {
 	private int originY;
 	private int shown;
 
-	public CardScreen(Screen parent, ShareCard card, String name) {
+	public CardScreen(Screen parent, ShareCard card, Component name) {
 		super(Component.literal("Card"));
 		this.parent = parent;
 		this.card = card;
 		this.name = name;
+	}
+
+	public Screen parent() {
+		return parent;
+	}
+
+	public ShareCard card() {
+		return card;
 	}
 
 	public Path saved() {
@@ -282,12 +299,17 @@ public final class CardScreen extends Screen implements ModScreen {
 			int x = M + (LW - figure.width()) / 2;
 			blit(g, figure, x, H - M - 48 - FIG_H);
 		}
-		int size = textWidth(name, 24) + 8 > LW - 6 ? 16 : 24;
-		int tagWidth = textWidth(name, size) + 8;
+		int size = font.width(name) * 3 + 8 > LW - 6 ? 16 : 24;
+		int tagWidth = font.width(name) * size / 8 + 8;
 		int tagX = M + LW / 2 - tagWidth / 2;
 		int tagY = M + 24;
 		g.fill(tagX, tagY, tagX + tagWidth, tagY + size + 5, TAG);
-		text(g, "§7" + name, tagX + 4, tagY + 4, size);
+		Matrix3x2fStack pose = g.pose();
+		pose.pushMatrix();
+		pose.translate(tagX + 4, tagY + 4);
+		pose.scale(size / 8f);
+		g.text(font, name, 0, 0, -1, true);
+		pose.popMatrix();
 		String surveyor = "§8Surveyor";
 		int markWidth = 16 + 8 + textWidth(surveyor, 16);
 		int markX = M + LW / 2 - markWidth / 2;
@@ -434,7 +456,36 @@ public final class CardScreen extends Screen implements ModScreen {
 
 	static void open(Screen parent, ShareCard card) {
 		Minecraft mc = Minecraft.getInstance();
-		mc.gui.setScreen(new CardScreen(parent, card, mc.getUser().getName()));
+		String own = mc.getUser().getName();
+		Component tag = Guard.get("card name",
+				() -> nameTag(own, Surveyor.SETTINGS.get().badges().ownRank(), Surveyor.BADGES.list().byUuid(mc.getUser().getProfileId()), tabName(mc, own)),
+				() -> Component.literal("§7" + own));
+		mc.gui.setScreen(new CardScreen(parent, card, tag));
+	}
+
+	public static Component nameTag(String name, String rank, BadgeList.Holder holder, Component plain) {
+		MutableComponent tag = Component.empty();
+		if (holder != null) tag.append(LiveBadges.badges(holder)).append(Component.literal(" "));
+		if (rank != null) tag.append(Component.literal(rank + " §" + OwnRank.color(rank) + name));
+		else tag.append(plain == null ? Component.literal("§7" + name) : plain);
+		return tag;
+	}
+
+	private static Component tabName(Minecraft mc, String own) {
+		ClientPacketListener connection = mc.getConnection();
+		PlayerInfo info = connection == null ? null : connection.getPlayerInfo(mc.getUser().getProfileId());
+		Component shown = info == null ? null : info.getTabListDisplayName();
+		if (shown == null) return null;
+		return shown.visit((style, text) -> {
+			int at = text.indexOf(own);
+			if (at < 0) return Optional.<Component>empty();
+			for (int i = at - 2; i >= 0; i--) {
+				if (text.charAt(i) == '§' && "0123456789abcdef".indexOf(text.charAt(i + 1)) >= 0) {
+					return Optional.<Component>of(Component.literal("§" + text.charAt(i + 1) + own));
+				}
+			}
+			return Optional.<Component>of(Component.literal(own).withStyle(style.getColor() == null ? Style.EMPTY : Style.EMPTY.withColor(style.getColor())));
+		}, Style.EMPTY).orElse(null);
 	}
 
 	@Override
