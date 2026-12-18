@@ -62,6 +62,7 @@ class OldSessionBookTest {
 					List<JournalEntry> entries = new JournalFile(dir.resolve("journal.jsonl"), Runnable::run).read();
 					JournalRun run = new Feed(TextPatterns.defaults()).run();
 					run.loadedShafts(entries);
+					run.loadedSessionBook(SessionBook.NONE);
 					JournalEntry last = entries.getLast();
 					assertEquals(last.sessionId(), run.activeSession(last.endedAt() + 60_000).id(), "newest session still resumes");
 				}));

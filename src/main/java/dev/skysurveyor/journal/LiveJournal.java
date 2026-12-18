@@ -103,6 +103,11 @@ public final class LiveJournal {
 			}
 
 			@Override
+			public void onSessionEnded(Journal.Session ended, long at) {
+				Guard.run("session end summary", () -> sessionEnded(ended, at));
+			}
+
+			@Override
 			public void onPauseEnded(boolean shaft, boolean stillPaused) {
 				Minecraft.getInstance().gui.hud.getChat().addClientSystemMessage(Component.literal(Pauses.endedText(shaft, stillPaused)));
 			}
@@ -138,14 +143,18 @@ public final class LiveJournal {
 		});
 	}
 
-	public List<String> endSession() {
-		long now = System.currentTimeMillis();
-		Journal.Session ended = run.endSession(now);
-		if (ended == null) return null;
-		SessionSummary summary = new SessionSummary(ended.id(), run.sessionEntries(ended), run.sessionMining(ended), run.sessionBreaks(ended, now),
-				settings.get().journal().tracking().breakMillis());
+	public JournalRun.End endSession() {
+		return run.endSession(System.currentTimeMillis());
+	}
+
+	private void sessionEnded(Journal.Session ended, long at) {
+		SessionSummary summary = new SessionSummary(ended.id(), run.sessionEntries(ended), run.sessionMining(ended), run.sessionBreaks(ended, at),
+				settings.get().journal().tracking().breakMillis(), at);
 		Worth worth = money.sessionMoney().of(summary);
-		return SummaryText.sessionEnded(summary.lengthMillis(), worth.coins(), worth.perHour());
+		var chat = Minecraft.getInstance().gui.hud.getChat();
+		for (String line : SummaryText.sessionEnded(summary.lengthMillis(), worth.coins(), worth.perHour())) {
+			chat.addClientSystemMessage(Component.literal(line));
+		}
 	}
 
 	public JournalRun run() {
@@ -176,7 +185,7 @@ public final class LiveJournal {
 			canSaveSessions = read != null;
 			SessionBook loaded = read == null ? SessionBook.NONE : read;
 			client.execute(() -> Guard.run("load sessions", () -> {
-				run.sessionBook(loaded);
+				run.loadedSessionBook(loaded);
 				sessionsLoaded = true;
 			}));
 		});

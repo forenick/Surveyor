@@ -1,7 +1,7 @@
 - Pickaxe ability line: own colours for the name and the time
 - {ability_name} and {ability_time} for custom text
 - Ability countdown alert: 5, 4, 3, 2, 1 before your pickaxe ability is ready
-- /sv session end ends your session now, with its length, coins and coins / h in chat (suggested by blaccex on Discord)
+- /sv session end ends your session, with its length, coins and coins / h in chat (suggested by blaccex on Discord)
 - Session names on the Overview (suggested by blaccex on Discord)
 - Session notes (suggested by pokeflame123 on Discord)
 - Session groups with a name, colour and note, a click on the group's bar adds them up

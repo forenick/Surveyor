@@ -87,6 +87,10 @@ public final class Journal {
 		return searching;
 	}
 
+	public boolean inShaft() {
+		return clock.inShaft();
+	}
+
 	public Long spawnTimerMillis(long now) {
 		if (activeSession(now) == null) return null;
 		if (searching) return searchMillis + Math.max(0, gap(now));

@@ -19,6 +19,8 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 
+import dev.skysurveyor.util.TextLimit;
+
 public final class SessionBook {
 	public static final String FILE = "sessions.json";
 	public static final int MAX_NAME = 32;
@@ -167,13 +169,14 @@ public final class SessionBook {
 		int[] points = text.codePoints().toArray();
 		for (int i = 0; i < points.length; i++) {
 			int c = points[i];
+			// lone surrogates break the save
+			if (c == '\r' || c >= Character.MIN_SURROGATE && c <= Character.MAX_SURROGATE) continue;
 			if (c == '§') i++;
 			else if (c == '\n' && lines) kept.append('\n');
-			else if (c != '\r' && Character.isISOControl(c)) kept.append(' ');
-			else if (c != '\r') kept.appendCodePoint(c);
+			else if (Character.isISOControl(c)) kept.append(' ');
+			else kept.appendCodePoint(c);
 		}
-		String plain = kept.toString().strip();
-		if (plain.codePointCount(0, plain.length()) > max) plain = plain.substring(0, plain.offsetByCodePoints(0, max)).strip();
+		String plain = TextLimit.cut(kept.toString().strip(), max).strip();
 		return plain.isEmpty() ? null : plain;
 	}
 

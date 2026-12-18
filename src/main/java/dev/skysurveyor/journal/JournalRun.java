@@ -36,6 +36,15 @@ public final class JournalRun {
 
 		default void onSessionBook(SessionBook book) {
 		}
+
+		default void onSessionEnded(Journal.Session ended, long at) {
+		}
+	}
+
+	public enum End {
+		NONE,
+		AFTER_SHAFT,
+		ENDED
 	}
 
 	public interface Pricer {
@@ -65,6 +74,9 @@ public final class JournalRun {
 	private long eventAt;
 	private Archived archived = Archived.NONE;
 	private SessionBook book = SessionBook.NONE;
+	private boolean shaftsLoaded;
+	private boolean bookLoaded;
+	private boolean endAfterShaft;
 	private final List<JournalEntry> shown = new ArrayList<>();
 	private final List<MiningEntry> shownMining = new ArrayList<>();
 	private final List<BreakEntry> shownBreaks = new ArrayList<>();
@@ -105,6 +117,13 @@ public final class JournalRun {
 			}
 			if (event instanceof ShaftEvent.ShaftEntered) fiesta.onShaftEntered();
 		});
+		// after the other listeners
+		if (endAfterShaft && event instanceof ShaftEvent.ShaftLeft) {
+			endAfterShaft = false;
+			Guard.run("session end", () -> {
+				if (journal.activeSession(now) != null) end(now);
+			});
+		}
 	}
 
 	private void fiestaSacks(ShaftEvent.SacksChanged sacks, long now) {
@@ -185,16 +204,31 @@ public final class JournalRun {
 	}
 
 	public void newSession(long now) {
+		endAfterShaft = false;
 		journal.newSession(now);
 	}
 
-	public Journal.Session endSession(long now) {
-		if (journal.activeSession(now) == null) return null;
+	public End endSession(long now) {
+		if (journal.inShaft()) {
+			endAfterShaft = true;
+			return End.AFTER_SHAFT;
+		}
+		if (journal.activeSession(now) == null) return End.NONE;
+		end(now);
+		return End.ENDED;
+	}
+
+	private void end(long now) {
 		Guard.run("pause end", () -> pauses.stop(now));
+		Guard.run("break end", () -> {
+			BreakEntry idle = breaks.current(now);
+			if (idle != null) onBreak(idle);
+		});
 		Journal.Session ended = journal.endSession(now);
+		Guard.run("outside mining end", () -> outside.onSessionEnd(ended, now));
 		book = book.withEnded(ended.id(), now);
 		output.onSessionBook(book);
-		return ended;
+		output.onSessionEnded(ended, now);
 	}
 
 	public void close(long now) {
@@ -204,6 +238,19 @@ public final class JournalRun {
 	public void loadedShafts(List<JournalEntry> loaded) {
 		entries.addAll(0, loaded);
 		show();
+		shaftsLoaded = true;
+		resume();
+	}
+
+	public void loadedSessionBook(SessionBook loaded) {
+		book = loaded;
+		bookLoaded = true;
+		resume();
+	}
+
+	// needs both files loaded
+	private void resume() {
+		if (!shaftsLoaded || !bookLoaded) return;
 		if (!entries.isEmpty() && book.ended(entries.getLast().sessionId())) return;
 		Guard.run("resume journal", () -> Resume.shafts(journal, breaks, entries, mining, paused));
 	}

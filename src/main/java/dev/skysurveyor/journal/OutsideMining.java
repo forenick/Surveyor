@@ -39,6 +39,10 @@ public final class OutsideMining {
 	private long transferAt = -1;
 	private final TunnelMeter tunnel = new TunnelMeter(Journal.PAUSE_MILLIS);
 	private final Predicate<String> gemBlock;
+	private Owed owed;
+
+	private record Owed(Journal.Session session, long at, long minedAt) {
+	}
 
 	public OutsideMining(TextPatterns patterns, BooleanSupplier inMiningArea, LongFunction<Journal.Session> session,
 			Consumer<MiningEntry> listener) {
@@ -62,6 +66,10 @@ public final class OutsideMining {
 		if (clock.inScope() && gemBlock.test(block)) tunnel.onBreak(spread);
 	}
 
+	public void onSessionEnd(Journal.Session ended, long now) {
+		owed = clock.lastAt() < 0 ? null : new Owed(ended, now, clock.lastAt());
+	}
+
 	public void onEvent(ShaftEvent event, long now) {
 		tunnel.onEvent(event, now);
 		if (clock.onEvent(event, now)) {
@@ -72,6 +80,7 @@ public final class OutsideMining {
 			case ShaftEntered entered -> {
 				pristineSinceSacks.clear();
 				crafted.clear();
+				owed = null;
 			}
 			case ShaftLeft left -> {
 				clock.reset();
@@ -101,9 +110,11 @@ public final class OutsideMining {
 	}
 
 	public void onWorldChange(long now) {
+		Owed late = owed;
+		owed = null;
 		if (!clock.inShaft() && !pristineSinceSacks.isEmpty() && clock.minedSince(now - Journal.PAUSE_MILLIS)) {
 			Map<String, Long> tail = tail();
-			if (!tail.isEmpty()) emit(now, tail, true);
+			if (!tail.isEmpty()) emit(now, tail, true, late);
 		}
 		pristineSinceSacks.clear();
 		crafted.clear();
@@ -121,6 +132,8 @@ public final class OutsideMining {
 		crafted.clear();
 		pristineSinceSacks.clear();
 		long from = windowStart(sacks, now);
+		Owed late = owed != null && owed.minedAt() >= from ? owed : null;
+		owed = null;
 		boolean transfer = transferAt >= 0 && transferAt >= from;
 		if (transfer || !clock.minedSince(from)) {
 			compaction.free(Compaction.own(sacks, compacted));
@@ -130,7 +143,7 @@ public final class OutsideMining {
 		if (items.isEmpty()) return;
 		Compaction.beforeCompacting(items, compacted).forEach(this::remember);
 		Map<String, Long> net = compaction.net(items, compacted);
-		if (!net.isEmpty()) emit(now, net, false);
+		if (!net.isEmpty()) emit(now, net, false, late);
 		else tunnel.take();
 	}
 
@@ -138,11 +151,12 @@ public final class OutsideMining {
 		return now - sacks.windowSeconds() * 1000L - SLACK_MILLIS;
 	}
 
-	private void emit(long now, Map<String, Long> items, boolean estimated) {
+	private void emit(long now, Map<String, Long> items, boolean estimated, Owed late) {
 		TunnelMeter.Counts counts = tunnel.take();
-		Journal.Session current = session.apply(now);
+		Journal.Session current = late != null ? late.session() : session.apply(now);
 		if (current == null) return;
-		listener.accept(new MiningEntry(MiningEntry.VERSION, current.id(), now, Collections.unmodifiableMap(new LinkedHashMap<>(items)), estimated,
+		long at = late != null ? late.at() : now;
+		listener.accept(new MiningEntry(MiningEntry.VERSION, current.id(), at, Collections.unmodifiableMap(new LinkedHashMap<>(items)), estimated,
 				null).withTunnel(counts));
 	}
 

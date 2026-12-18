@@ -48,9 +48,22 @@ class SessionBookTest {
 		assertEquals(SessionBook.MAX_NAME, name.length());
 		String note = SessionBook.NONE.withNote(1, "y".repeat(600)).note(1);
 		assertEquals(SessionBook.MAX_NOTE, note.length());
-		String emoji = SessionBook.NONE.withName(1, "💎".repeat(40)).name(1);
-		assertEquals(SessionBook.MAX_NAME, emoji.codePointCount(0, emoji.length()), "no half character");
+		assertEquals("💎".repeat(16), SessionBook.NONE.withName(1, "💎".repeat(40)).name(1), "what the name box holds");
+		assertEquals("x".repeat(31), SessionBook.NONE.withName(1, "x".repeat(31) + "💎").name(1), "no half character");
 		assertEquals("y".repeat(500), SessionBook.fromJson("{\"sessions\":{\"1\":{\"note\":\"" + "y".repeat(600) + "\"}}}").note(1));
+	}
+
+	@Test
+	void halfACharacterNeverReachesTheFile(@TempDir Path dir) throws IOException {
+		String cutByTheEditor = ("y".repeat(499) + "💎").substring(0, 500);
+		SessionBook book = SessionBook.NONE.withNote(1, cutByTheEditor).withName(1, "a\uDC00b\uD83D").withGroup(List.of(1L), "\uD83Dgroup", "a");
+		assertEquals("y".repeat(499), book.note(1));
+		assertEquals("ab", book.name(1));
+		assertEquals("group", book.group(1).name());
+		Path file = dir.resolve(SessionBook.FILE);
+		SmallFile.write(file, book.withEnded(2, 500).toJson());
+		assertTrue(SmallFile.read(file, SessionBook::fromJson, SessionBook.NONE, "session names").ended(2), "the save went through");
+		assertEquals("ok", SessionBook.fromJson("{\"sessions\":{\"1\":{\"name\":\"o\\ud83dk\"}}}").name(1));
 	}
 
 	@Test

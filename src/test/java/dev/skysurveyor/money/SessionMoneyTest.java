@@ -28,6 +28,7 @@ import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.PersonalBests;
+import dev.skysurveyor.journal.SessionBook;
 import dev.skysurveyor.money.ShaftValue.Line;
 import dev.skysurveyor.money.ShaftValue.Part;
 import dev.skysurveyor.report.SessionView;
@@ -191,6 +192,28 @@ class SessionMoneyTest {
 		Worth worth = new SessionMoney(nets, Excluded.NONE).of(JournalStats.sessions(entries).getFirst());
 		assertEquals(540_000, worth.moneyMillis());
 		assertEquals(5_000_000 * 60 / 9.0, worth.perHour(), 1e-6);
+	}
+
+	@Test
+	void sessionEndedByCommandRunsToThatEnd() {
+		JournalEntry only = shaft(0, "JASP_1", 540_000, 60_000, 10_000_000.0);
+		SessionMoney money = new SessionMoney(nets, Excluded.NONE);
+		SessionSummary plain = JournalStats.sessions(List.of(only), List.of(), List.of(), Breaks.BREAK_MILLIS, SessionBook.NONE).getFirst();
+		assertEquals(600_000, plain.lengthMillis());
+		assertEquals(60_000_000, money.of(plain).perHour(), 1e-3);
+
+		SessionSummary ended = JournalStats.sessions(List.of(only), List.of(), List.of(), Breaks.BREAK_MILLIS, SessionBook.NONE.withEnded(0, 690_000))
+				.getFirst();
+		assertEquals(690_000, ended.lengthMillis());
+		assertEquals(10_000_000 * 3_600_000.0 / 690_000, money.of(ended).perHour(), 1e-3);
+
+		List<BreakEntry> idle = List.of(new BreakEntry(BreakEntry.VERSION, 0, 600_000, 1_200_000));
+		SessionSummary late = JournalStats.sessions(List.of(only), List.of(), idle, Breaks.BREAK_MILLIS, SessionBook.NONE.withEnded(0, 1_200_000))
+				.getFirst();
+		assertEquals(1_200_000, late.lengthMillis());
+		assertEquals(720_000, late.rateMillis());
+		assertEquals(720_000, money.of(late).rateMillis());
+		assertEquals(600_000, JournalStats.sessions(List.of(only), List.of(), idle).getFirst().rateMillis(), "the break after the last shaft is not in it");
 	}
 
 	@Test

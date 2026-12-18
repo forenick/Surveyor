@@ -651,12 +651,12 @@ public class Surveyor implements ClientModInitializer {
 	}
 
 	private int endSession(CommandContext<FabricClientCommandSource> context) {
-		List<String> summary = LIVE_JOURNAL.endSession();
-		if (summary == null) {
+		JournalRun.End end = Guard.get("session end command", LIVE_JOURNAL::endSession, () -> JournalRun.End.NONE);
+		if (end == JournalRun.End.NONE) {
 			context.getSource().sendError(Component.literal("[Surveyor] No session running."));
 			return 0;
 		}
-		summary.forEach(line -> context.getSource().sendFeedback(Component.literal(line)));
+		if (end == JournalRun.End.AFTER_SHAFT) context.getSource().sendFeedback(Component.literal("§a[Surveyor] Session ends when you leave this shaft."));
 		return 1;
 	}
 

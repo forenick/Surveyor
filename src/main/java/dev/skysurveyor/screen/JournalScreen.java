@@ -292,7 +292,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		allTimeSpawn = JournalStats.averageSearch(all ? journal.entries() : entries);
 		mining = all ? journal.allMining() : journal.mining(0);
 		breaks = all ? journal.allBreaks() : journal.breaks();
-		sessions = JournalStats.sessions(entries, mining, breaks, seenBreakAfter);
+		sessions = JournalStats.sessions(entries, mining, breaks, seenBreakAfter, journal.sessionBook());
 	}
 
 	private static long breakAfter() {
