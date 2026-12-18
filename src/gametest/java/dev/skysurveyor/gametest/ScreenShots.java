@@ -22,6 +22,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
@@ -79,6 +80,7 @@ import dev.skysurveyor.calc.Learner;
 import dev.skysurveyor.calc.LiveGuide;
 import dev.skysurveyor.calc.NumberId;
 import dev.skysurveyor.calc.Unsure;
+import dev.skysurveyor.card.ShareCard;
 import dev.skysurveyor.data.ShaftNames;
 import dev.skysurveyor.debug.CrashPickup;
 import dev.skysurveyor.deployable.DeployableAlert;
@@ -2227,7 +2229,7 @@ public class ScreenShots implements FabricClientGameTest {
 		click(context, label("19:03"), "flask session");
 		context.waitTicks(10);
 		reveal(context, button("Copy card"), "Copy card");
-		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withBadges(s.badges().withOwnRank(CARD_RANK))));
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withBadges(s.badges().withOwnRank(CARD_RANK, mc.getUser().getProfileId().toString()))));
 		click(context, button("Copy card"), "Copy card");
 		parkCursor(context);
 		cardDone(context, "card-scale" + scale);
@@ -2236,10 +2238,10 @@ public class ScreenShots implements FabricClientGameTest {
 		swapCard(context, CardScreen.nameTag(own, CARD_RANK, holder, null));
 		cardDone(context, "card-badge-scale" + scale);
 		if (scale == 2) {
-			swapCard(context, CardScreen.nameTag("Abcdefghijklmnop", "§6[MVP§c++§6]", holder, null));
+			swapCard(context, CardScreen.nameTag("Abcdefghijklmnop", "§6[MVP§c++§6]", holder, null), ScreenShots::longShaft);
 			cardDone(context, "card-long-scale" + scale);
 		}
-		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withBadges(s.badges().withOwnRank(null))));
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withBadges(s.badges().withOwnRank(null, null))));
 		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
 		context.waitTicks(5);
 		shown(context, button("Copy card"), "the session after Esc on the card");
@@ -2249,10 +2251,23 @@ public class ScreenShots implements FabricClientGameTest {
 	private static final String CARD_RANK = "§b[MVP§c+§b]";
 
 	private static void swapCard(ClientGameTestContext context, Component name) {
+		swapCard(context, name, card -> card);
+	}
+
+	private static void swapCard(ClientGameTestContext context, Component name, UnaryOperator<ShareCard> change) {
 		context.setScreen(() -> {
 			CardScreen now = (CardScreen) Minecraft.getInstance().gui.screen();
-			return new CardScreen(now.parent(), now.card(), name);
+			return new CardScreen(now.parent(), change.apply(now.card()), name);
 		});
+	}
+
+	private static ShareCard longShaft(ShareCard card) {
+		List<ShareCard.Row> rows = new ArrayList<>(card.rows());
+		ShareCard.Row first = rows.getFirst();
+		rows.set(0, new ShareCard.Row("§bAquamarine crystal", first.spawnMillis(), first.spawn(), first.faster(), first.bar(), first.inside(), first.corpses(),
+				first.efficiency(), first.coins(), first.exit(), true, "§74m 7s", first.fiesta()));
+		return new ShareCard(card.start(), card.end(), card.lengthMillis(), card.shafts(), card.fiesta(), card.coins(), card.perHour(), card.allTime(), card.cells(),
+				rows, card.more());
 	}
 
 	private static void cardDone(ClientGameTestContext context, String shot) {

@@ -101,6 +101,7 @@ import dev.skysurveyor.money.SessionMoney;
 import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.money.ShaftValue.Line;
 import dev.skysurveyor.money.ShaftValue.Part;
+import dev.skysurveyor.money.Valuer;
 import dev.skysurveyor.money.Worth;
 import dev.skysurveyor.screen.JournalText.Card;
 import dev.skysurveyor.screen.TableColumns.Column;
@@ -1466,21 +1467,23 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			prices.margins(Insets.top(4));
 			detail.child(prices);
 		}
-		if (session.shafts() > 0 && !Objects.equals(activeId(), session.id())) copyCardButton(session, card.worth());
+		if (session.shafts() > 0 && !Objects.equals(activeId(), session.id())) copyCardButton(session);
 	}
 
-	private void copyCardButton(SessionSummary session, Worth worth) {
-		ButtonComponent button = PackButton.button(Component.literal("Copy card"), b -> CardScreen.open(this, shareCard(session, worth)));
+	private void copyCardButton(SessionSummary session) {
+		ButtonComponent button = PackButton.button(Component.literal("Copy card"), b -> CardScreen.open(this, shareCard(session)));
 		button.horizontalSizing(Sizing.fill(100));
 		button.margins(Insets.top(6));
 		detail.child(button);
 	}
 
-	ShareCard shareCard(SessionSummary session, Worth worth) {
+	ShareCard shareCard(SessionSummary session) {
+		Valuer prices = Surveyor.MONEY.freshValuer();
+		SessionMoney money = Surveyor.MONEY.sessionMoney(prices);
 		List<SessionSummary> all = StatsRange.ALL_TIME.sessions(visible(), System.currentTimeMillis());
 		List<JournalEntry> allEntries = showArchived ? StatsRange.flat(all, SessionSummary::entries) : entries;
-		Double perHour = Surveyor.MONEY.sessionMoney().perHour(all, allEntries, StatsRange.flat(all, SessionSummary::mining));
-		return ShareCard.of(session, worth, Surveyor.MONEY.valuer()::net, new ShareCard.Journal(all.size(), perHour, allTimeSpawn));
+		Double perHour = money.perHour(all, allEntries, StatsRange.flat(all, SessionSummary::mining));
+		return ShareCard.of(session, money.of(session), prices::net, new ShareCard.Journal(all.size(), perHour, allTimeSpawn));
 	}
 
 	private void cardNumber(CardNumber number, String value, Card card) {

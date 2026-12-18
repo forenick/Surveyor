@@ -71,6 +71,10 @@ public final class LiveSettings {
 		return config != null && config.readCleanly();
 	}
 
+	public boolean badgesReadCleanly() {
+		return config != null && config.readCleanly(ConfigSection.BADGES.key());
+	}
+
 	public void reloadIfChanged() {
 		if (config != null) config.reloadIfChanged();
 	}

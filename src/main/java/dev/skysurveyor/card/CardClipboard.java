@@ -9,7 +9,6 @@ import java.awt.datatransfer.UnsupportedFlavorException;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.io.OutputStream;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -96,27 +95,25 @@ public final class CardClipboard {
 	}
 
 	static boolean run(Route route, Path png) {
+		ProcessBuilder builder = new ProcessBuilder(route.command()).redirectOutput(ProcessBuilder.Redirect.DISCARD)
+				.redirectError(ProcessBuilder.Redirect.DISCARD);
+		if (route.kind() == Kind.STDIN) builder.redirectInput(png.toFile());
 		Process process;
 		try {
-			process = new ProcessBuilder(route.command()).redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD)
-					.start();
+			process = builder.start();
 		} catch (IOException e) {
 			return false;
 		}
 		try {
-			try (OutputStream in = process.getOutputStream()) {
-				if (route.kind() == Kind.STDIN) in.write(Files.readAllBytes(png));
-			}
-			if (!process.waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
-				process.destroy();
-				return false;
-			}
-			return process.exitValue() == 0;
+			if (route.kind() != Kind.STDIN) process.getOutputStream().close();
+			if (process.waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS)) return process.exitValue() == 0;
+			process.destroyForcibly().waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+			return false;
 		} catch (IOException e) {
-			process.destroy();
+			process.destroyForcibly();
 			return false;
 		} catch (InterruptedException e) {
-			process.destroy();
+			process.destroyForcibly();
 			Thread.currentThread().interrupt();
 			return false;
 		}

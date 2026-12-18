@@ -4,8 +4,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -71,5 +73,20 @@ class CardClipboardTest {
 		assertFalse(CardClipboard.run(new CardClipboard.Route(CardClipboard.Kind.STDIN, List.of("surveyor-no-such-tool")), png));
 		assertFalse(CardClipboard.run(new CardClipboard.Route(CardClipboard.Kind.COMMAND, List.of("false")), png));
 		assertTrue(CardClipboard.run(new CardClipboard.Route(CardClipboard.Kind.STDIN, List.of("cat")), png));
+	}
+
+	@Test
+	void aBigCardReachesTheTool(@TempDir Path dir) throws Exception {
+		byte[] bytes = new byte[200_000];
+		new Random(7).nextBytes(bytes);
+		Path png = Files.write(dir.resolve("card.png"), bytes);
+		assertTrue(CardClipboard.run(new CardClipboard.Route(CardClipboard.Kind.STDIN, List.of("cmp", "-s", "-", png.toString())), png));
+	}
+
+	@Test
+	@Timeout(20)
+	void aStuckToolIsStopped(@TempDir Path dir) throws Exception {
+		Path png = Files.write(dir.resolve("card.png"), new byte[200_000]);
+		assertFalse(CardClipboard.run(new CardClipboard.Route(CardClipboard.Kind.STDIN, List.of("sleep", "60")), png));
 	}
 }

@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.Optional;
@@ -33,6 +34,8 @@ import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.badges.BadgeList;
 import dev.skysurveyor.badges.LiveBadges;
 import dev.skysurveyor.card.CardClipboard;
+import dev.skysurveyor.card.CardFiles;
+import dev.skysurveyor.card.CardText;
 import dev.skysurveyor.card.LiveCard;
 import dev.skysurveyor.card.OwnRank;
 import dev.skysurveyor.card.Resample;
@@ -66,7 +69,6 @@ public final class CardScreen extends Screen implements ModScreen {
 	private static final int SLOWER = 0xCC777777;
 	private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH);
 	private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT);
-	private static final DateTimeFormatter FILE = DateTimeFormatter.ofPattern("yyyy-MM-dd HH.mm.ss", Locale.ROOT);
 	private static final ItemSprite ROCKET = ItemSprite.item("firework_rocket");
 	private static final ItemSprite HONEY = ItemSprite.item("honey_bottle");
 	private static final Identifier FIGURE = id("figure");
@@ -127,15 +129,16 @@ public final class CardScreen extends Screen implements ModScreen {
 		layout();
 		if (notCopied != null) openFolderButton();
 		if (loading >= 0) return;
-		loading = 3;
-		Guard.run("card load", this::load);
+		boolean flask = card.cells().stream().anyMatch(cell -> cell.id().equals("flask")) || card.rows().stream().anyMatch(ShareCard.Row::flask);
+		loading = flask ? 3 : 2;
+		Guard.run("card load", () -> load(flask));
 	}
 
-	private void load() {
+	private void load(boolean flask) {
 		LiveCard.ownSkin().thenCompose(skin -> skin == null ? CompletableFuture.<SkinFill.Layer>completedFuture(null)
 				: LiveCard.pose(skin.slim() ? "hero-slim" : "hero", true).thenApplyAsync(pose -> pose == null ? null : figure(skin, pose), Util.backgroundExecutor()))
 				.exceptionally(error -> null).thenAccept(layer -> loaded("card figure", () -> figure = upload(FIGURE, layer)));
-		LiveCard.flaskSkin().thenCombine(LiveCard.pose("headicon", false), (skin, pose) -> skin == null || pose == null ? null
+		if (flask) LiveCard.flaskSkin().thenCombine(LiveCard.pose("headicon", false), (skin, pose) -> skin == null || pose == null ? null
 				: Guard.get("card flask fill", () -> Resample.square(SkinFill.fill(skin, pose)), () -> null)).exceptionally(error -> null)
 				.thenAccept(head -> loaded("card flask", () -> {
 					if (head == null) return;
@@ -193,13 +196,22 @@ public final class CardScreen extends Screen implements ModScreen {
 		int windowWidth = minecraft.getWindow().getWidth();
 		int windowHeight = minecraft.getWindow().getHeight();
 		int room = 40 * scale;
-		shown = windowWidth >= W && windowHeight >= H + room ? 2 : 1;
+		int was = shown * 1_000_003 + originX * 1009 + originY;
+		if (windowWidth >= W && windowHeight >= H + room) shown = 2;
+		else if (windowWidth >= W / 2 && windowHeight >= H / 2 + room) shown = 1;
+		else shown = 0;
 		originX = (windowWidth - W * shown / 2) / 2;
 		originY = Math.max(0, (windowHeight - H * shown / 2 - room) / 2);
+		if (was != shown * 1_000_003 + originX * 1009 + originY) readyFrames = 0;
 	}
 
 	private void drawAll(GuiGraphicsExtractor graphics) {
 		layout();
+		if (shown == 0) {
+			String text = captured ? status : "§cWindow too small";
+			if (text != null) graphics.centeredText(font, text, width / 2, height / 2 - 4, -1);
+			return;
+		}
 		int scale = minecraft.getWindow().getGuiScale();
 		int cardHeight = H * shown / 2;
 		Matrix3x2fStack pose = graphics.pose();
@@ -214,9 +226,9 @@ public final class CardScreen extends Screen implements ModScreen {
 
 	@Override
 	public void tick() {
-		if (captured || loading != 0 || readyFrames < 2) return;
+		if (captured || shown == 0 || loading != 0 || readyFrames < 2) return;
 		captured = true;
-		Guard.run("card capture", this::capture);
+		capture();
 	}
 
 	private void capture() {
@@ -224,49 +236,56 @@ public final class CardScreen extends Screen implements ModScreen {
 		int x = originX;
 		int y = originY;
 		int size = shown;
-		Screenshot.takeScreenshot(target, image -> Guard.run("card image", () -> {
-			NativeImage out;
-			try (image) {
-				out = crop(image, x, y, size);
-			}
-			save(out);
-		}));
+		Path gameDir = minecraft.gameDirectory.toPath();
+		ZonedDateTime time = Instant.now().atZone(zone);
+		boolean asked = Guard.run("card capture", () -> Screenshot.takeScreenshot(target,
+				image -> CompletableFuture.supplyAsync(() -> write(image, x, y, size, gameDir, time), Util.nonCriticalIoPool())
+						.whenComplete((file, error) -> minecraft.execute(() -> saved(file, error)))));
+		if (!asked) status = "§cNot saved";
+	}
+
+	private static Path write(NativeImage image, int x, int y, int size, Path gameDir, ZonedDateTime time) {
+		Path file = null;
+		try (image; NativeImage out = crop(image, x, y, size)) {
+			file = CardFiles.reserve(DataFolder.in(gameDir).resolve("cards"), time);
+			out.writeToFile(file);
+			return file;
+		} catch (IOException e) {
+			drop(file);
+			throw new UncheckedIOException(e);
+		} catch (RuntimeException e) {
+			drop(file);
+			throw e;
+		}
+	}
+
+	private static void drop(Path file) {
+		if (file == null) return;
+		try {
+			Files.deleteIfExists(file);
+		} catch (IOException ignored) {
+		}
 	}
 
 	private static NativeImage crop(NativeImage image, int x0, int y0, int shown) {
 		int up = 2 / shown;
 		NativeImage out = new NativeImage(W, H, false);
 		for (int y = 0; y < H; y++) {
-			for (int x = 0; x < W; x++) {
-				int sx = Math.min(image.getWidth() - 1, x0 + x / up);
-				int sy = Math.min(image.getHeight() - 1, y0 + y / up);
-				out.setPixel(x, y, image.getPixel(sx, sy));
-			}
+			for (int x = 0; x < W; x++) out.setPixel(x, y, image.getPixel(x0 + x / up, y0 + y / up));
 		}
 		return out;
 	}
 
-	private void save(NativeImage image) {
-		Path folder = DataFolder.in(minecraft.gameDirectory.toPath()).resolve("cards");
-		Path file = folder.resolve(FILE.format(Instant.now().atZone(zone)) + ".png");
-		CompletableFuture.runAsync(() -> {
-			try (image) {
-				Files.createDirectories(folder);
-				image.writeToFile(file);
-			} catch (IOException e) {
-				throw new UncheckedIOException(e);
-			}
-		}, Util.nonCriticalIoPool()).whenComplete((ok, error) -> minecraft.execute(() -> {
-			if (error != null) {
-				Guard.run("card save", () -> {
-					throw new IllegalStateException("card not saved", error);
-				});
-				status = "§cNot saved";
-				return;
-			}
-			saved = file;
-			copy(file);
-		}));
+	private void saved(Path file, Throwable error) {
+		if (error != null) {
+			Guard.run("card save", () -> {
+				throw new IllegalStateException("card not saved", error);
+			});
+			status = "§cNot saved";
+			return;
+		}
+		saved = file;
+		copy(file);
 	}
 
 	private void copy(Path file) {
@@ -380,9 +399,11 @@ public final class CardScreen extends Screen implements ModScreen {
 
 	private void drawRow(GuiGraphicsExtractor g, ShareCard.Row row, int x, int y) {
 		int ty = y + 8;
-		text(g, row.name(), x, ty, 16);
-		int after = x + textWidth(row.name(), 16);
 		boolean someFiesta = row.fiesta() && !card.fiesta().all();
+		int extras = (someFiesta ? 26 : 0) + (row.flask() ? (someFiesta ? 6 : 10) + 18 : 0) + (row.flaskTime() != null ? 6 + textWidth(row.flaskTime(), 16) : 0);
+		String name = CardText.fit(row.name(), COLUMNS[0] - 12 - extras, value -> textWidth(value, 16));
+		text(g, name, x, ty, 16);
+		int after = x + textWidth(name, 16);
 		if (someFiesta) {
 			ROCKET.draw(g, after + 10, ty, 16);
 			after += 26;
@@ -458,7 +479,7 @@ public final class CardScreen extends Screen implements ModScreen {
 		Minecraft mc = Minecraft.getInstance();
 		String own = mc.getUser().getName();
 		Component tag = Guard.get("card name",
-				() -> nameTag(own, Surveyor.SETTINGS.get().badges().ownRank(), Surveyor.BADGES.list().byUuid(mc.getUser().getProfileId()), tabName(mc, own)),
+				() -> nameTag(own, Surveyor.ownRank(mc.getUser().getProfileId()), Surveyor.BADGES.list().byUuid(mc.getUser().getProfileId()), tabName(mc, own)),
 				() -> Component.literal("§7" + own));
 		mc.gui.setScreen(new CardScreen(parent, card, tag));
 	}

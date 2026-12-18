@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.UUID;
 import java.util.function.Supplier;
 
 import com.mojang.blaze3d.platform.InputConstants;
@@ -29,6 +30,7 @@ import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.User;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
@@ -203,10 +205,26 @@ public class Surveyor implements ClientModInitializer {
 	private static Long loggedSession;
 	private static int tradeTicks;
 
-	private static void ownRank(String legacy) {
-		String rank = OwnRank.find(legacy, Minecraft.getInstance().getUser().getName());
-		if (rank == null || rank.equals(SETTINGS.get().badges().ownRank())) return;
-		SETTINGS.change(s -> s.withBadges(s.badges().withOwnRank(rank)));
+	private record SeenRank(String rank, String uuid) {
+	}
+
+	private static volatile SeenRank seenRank;
+
+	private static void noteOwnRank(String legacy) {
+		User user = Minecraft.getInstance().getUser();
+		String rank = OwnRank.find(legacy, user.getName());
+		if (rank == null) return;
+		String uuid = user.getProfileId().toString();
+		seenRank = new SeenRank(rank, uuid);
+		if (!SETTINGS.badgesReadCleanly() || rank.equals(SETTINGS.get().badges().ownRank(uuid))) return;
+		SETTINGS.change(s -> s.withBadges(s.badges().withOwnRank(rank, uuid)));
+	}
+
+	public static String ownRank(UUID player) {
+		String uuid = player.toString();
+		SeenRank seen = seenRank;
+		if (seen != null && seen.uuid().equals(uuid)) return seen.rank();
+		return SETTINGS.get().badges().ownRank(uuid);
 	}
 
 	@Override
@@ -354,7 +372,7 @@ public class Surveyor implements ClientModInitializer {
 		MONEY.onElection(LIVE_JOURNAL::onElection);
 		TRACKER.addPollListener(poll -> LIVE_JOURNAL.onTabList(poll.tab()));
 		TRACKER.addChatListener(LIVE_JOURNAL::onChat);
-		TRACKER.addChatListener(legacy -> Guard.run("own rank", () -> ownRank(legacy)));
+		TRACKER.addChatListener(legacy -> Guard.run("own rank", () -> noteOwnRank(legacy)));
 		TRACKER.addChatListener(EFFECTS::onChat);
 		TRACKER.addChatListener(ABILITY::onChat);
 		TRACKER.addChatListener(legacy -> Guard.run("deployables chat", () -> DEPLOYABLES.onChat(legacy)));

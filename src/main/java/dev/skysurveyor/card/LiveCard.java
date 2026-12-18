@@ -9,6 +9,7 @@ import java.nio.file.Path;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 
 import com.google.common.collect.ImmutableMultimap;
 import com.mojang.authlib.GameProfile;
@@ -33,6 +34,7 @@ public final class LiveCard {
 
 	private static final String FLASK = "FIESTA_FLASK";
 	private static final String MAPS = "/assets/skysurveyor/textures/card/";
+	private static final long WAIT_SECONDS = 3;
 
 	private LiveCard() {
 	}
@@ -42,7 +44,7 @@ public final class LiveCard {
 			Minecraft mc = Minecraft.getInstance();
 			if (mc.player != null) return skin(mc.player.getSkin(), mc.player.getUUID());
 			GameProfile profile = mc.getGameProfile();
-			return mc.getSkinManager().get(profile).thenCompose(found -> Guard.get("card skin", () -> skin(found.orElseGet(() -> DefaultPlayerSkin.get(profile)), profile.id()), LiveCard::none));
+			return bounded(mc.getSkinManager().get(profile)).thenCompose(found -> Guard.get("card skin", () -> skin(found.orElseGet(() -> DefaultPlayerSkin.get(profile)), profile.id()), LiveCard::none));
 		}, LiveCard::none);
 	}
 
@@ -52,9 +54,14 @@ public final class LiveCard {
 			if (texture == null) return CompletableFuture.<int[]>completedFuture(null);
 			PropertyMap properties = new PropertyMap(ImmutableMultimap.of("textures", new Property("textures", texture.value(), texture.signature())));
 			GameProfile profile = new GameProfile(UUID.nameUUIDFromBytes(FLASK.getBytes(StandardCharsets.UTF_8)), "Surveyor", properties);
-			return Minecraft.getInstance().getSkinManager().get(profile).thenCompose(found -> Guard.get("card flask skin",
+			return bounded(Minecraft.getInstance().getSkinManager().get(profile)).thenCompose(found -> Guard.get("card flask skin",
 					() -> found.map(skin -> pixels(skin.body())).orElseGet(() -> CompletableFuture.completedFuture(null)), () -> CompletableFuture.completedFuture(null)));
 		}, () -> CompletableFuture.completedFuture(null));
+	}
+
+	// skin cache shares this future
+	private static CompletableFuture<Optional<PlayerSkin>> bounded(CompletableFuture<Optional<PlayerSkin>> skin) {
+		return skin.copy().completeOnTimeout(Optional.empty(), WAIT_SECONDS, TimeUnit.SECONDS);
 	}
 
 	public static CompletableFuture<SkinFill.Pose> pose(String name, boolean prop) {
@@ -106,7 +113,7 @@ public final class LiveCard {
 			if (args[i].equals("--assetsDir") && i + 1 < args.length) return Path.of(args[i + 1]);
 			if (args[i].startsWith("--assetsDir=")) return Path.of(args[i].substring("--assetsDir=".length()));
 		}
-		return null;
+		return Minecraft.getInstance().gameDirectory.toPath().resolve("assets");
 	}
 
 	private interface Opener {
