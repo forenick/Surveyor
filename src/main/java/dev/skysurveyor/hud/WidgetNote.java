@@ -27,7 +27,7 @@ public enum WidgetNote {
 		return switch (this) {
 			case EFFECTS -> value.consumable() != null;
 			case PITY -> value == HudValue.PITY;
-			case ABILITY -> value == HudValue.PICKAXE_ABILITY;
+			case ABILITY -> value.ability();
 		};
 	}
 }

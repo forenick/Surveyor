@@ -26,6 +26,7 @@ import dev.skysurveyor.journal.Pauses;
 import dev.skysurveyor.journal.StatsRange;
 import dev.skysurveyor.journal.TrackingTimes;
 import dev.skysurveyor.settings.CalculatorSettings.AverageSpawn;
+import dev.skysurveyor.sound.AlertSound;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -396,7 +397,9 @@ class OldConfigTest {
 				    "cooldownAlert": true,
 				    "cooldownSeconds": 30,
 				    "blockEarlyEntry": false,
-				    "levelUpAlert": true
+				    "levelUpAlert": true,
+				    "countdownAlert": false,
+				    "countdownSeconds": 5
 				  },
 				  "sounds": {
 				    "ready": "pling",
@@ -416,7 +419,9 @@ class OldConfigTest {
 				    "cooldown": "pling",
 				    "cooldownVolume": 80,
 				    "levelUp": "level_up",
-				    "levelUpVolume": 80
+				    "levelUpVolume": 80,
+				    "countdown": "harp",
+				    "countdownVolume": 80
 				  },
 				  "looks": {
 				    "look": "auto",
@@ -726,6 +731,28 @@ class OldConfigTest {
 		assertTrue(reloaded.get().mining().isSwapDrillAlert());
 		assertEquals(35, reloaded.get().mining().swapDrillCold());
 		assertEquals(50, new MiningSettings(null, null, null, null, null, null, null, 500).repaired().swapDrillCold(), "out of range = default");
+	}
+
+	@Test
+	void countdownOffUntilTicked(@TempDir Path tmp) throws Exception {
+		Path file = tmp.resolve("config.json");
+		Files.writeString(file, "{\n  \"mining\": {\n    \"levelUpAlert\": false\n  },\n  \"sounds\": {\n    \"levelUp\": \"bell\"\n  }\n}");
+		ConfigFile config = new ConfigFile(tmp);
+		config.reloadIfChanged();
+		MiningSettings mining = config.get().mining();
+		assertFalse(mining.isCountdownAlert());
+		assertEquals(5, mining.countdownSeconds());
+		assertFalse(mining.isLevelUpAlert(), "older keys kept");
+		assertEquals("harp", config.get().sounds().pick(AlertSound.COUNTDOWN));
+		assertEquals("bell", config.get().sounds().pick(AlertSound.LEVEL_UP));
+		config.save(ConfigSection.MINING, mining, mining.withCountdownAlert(true).withCountdownSeconds(10));
+		ConfigFile reloaded = new ConfigFile(tmp);
+		reloaded.reloadIfChanged();
+		assertTrue(reloaded.get().mining().isCountdownAlert());
+		assertEquals(10, reloaded.get().mining().countdownSeconds());
+		assertFalse(reloaded.get().mining().isLevelUpAlert());
+		assertEquals(5, new MiningSettings(null, null, null, null, null, null, null, null, null, null, null, null, null, true, 7).repaired()
+				.countdownSeconds(), "only 3, 5 or 10");
 	}
 
 	@Test

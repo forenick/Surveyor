@@ -1,0 +1,3 @@
+- Pickaxe ability line: own colours for the name and the time
+- {ability_name} and {ability_time} for custom text
+- Ability countdown alert: 5, 4, 3, 2, 1 before your pickaxe ability is ready

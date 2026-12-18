@@ -16,7 +16,8 @@ public enum AlertText {
 	GOAL("goal", SettingsList.GOAL_ALERT, "", "&6Goal reached", "&f{upgrade}", "{upgrade}"),
 	COOLDOWN_OVER("cooldown_over", SettingsList.COOLDOWN_ALERT, "Over", "&aShaft cooldown over", "", null),
 	COOLDOWN_WAIT("cooldown_wait", SettingsList.COOLDOWN_ALERT, "Wait", "&cWait {time}", "&7Shaft cooldown", "{time}"),
-	LEVEL_UP("level_up", SettingsList.LEVEL_UP_ALERT, "", "&3&lMINING {level}", "", "{level}");
+	LEVEL_UP("level_up", SettingsList.LEVEL_UP_ALERT, "", "&3&lMINING {level}", "", "{level}"),
+	COUNTDOWN("countdown", SettingsList.COUNTDOWN_ALERT, "", "&e{seconds}", "", "{seconds}");
 
 	private final String id;
 	private final String setting;

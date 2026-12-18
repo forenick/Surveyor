@@ -74,7 +74,9 @@ public enum HudValue {
 	SHAFT_COOLDOWN("shaft_cooldown", "Shaft cooldown", Group.SPAWN, Kind.TIME, "Cooldown: "),
 	MINING_XP("mining_xp", "Mining XP", Group.SKILLS, Kind.INTEGER, "Mining XP: ", Range.SESSION, Range.PER_HOUR, Range.ALL_TIME),
 	MINING_LEVEL("mining_level", "Mining level", Group.SKILLS, Kind.LEVEL, "Mining level: "),
-	NEXT_LEVEL("next_level", "Next level in", Group.SKILLS, Kind.TIME, "Next level: ");
+	NEXT_LEVEL("next_level", "Next level in", Group.SKILLS, Kind.TIME, "Next level: "),
+	ABILITY_NAME("ability_name", "Ability name", Group.OTHER, Kind.TEXT, ""),
+	ABILITY_TIME("ability_time", "Ability time", Group.OTHER, Kind.TEXT, "");
 
 	public enum Group {
 		SPAWN("Spawn"),
@@ -178,7 +180,7 @@ public enum HudValue {
 	private static final class Fixed {
 		static final List<String> SHAFTS = shafts();
 		static final List<String> CORPSES = CorpseType.ORDER.stream().map(HudValue::targetTag).toList();
-		static final List<HudValue> LISTED = List.of(SPAWN_TIMER, AVERAGE_SPAWN, EFFICIENCY, PICKAXE_ABILITY, SINCE_LAST_SHAFT, DRYSTREAK, PITY, PORTAL_LEFT, SHAFT_COOLDOWN, SESSION_SHAFTS,
+		static final List<HudValue> LISTED = List.of(SPAWN_TIMER, AVERAGE_SPAWN, EFFICIENCY, PICKAXE_ABILITY, ABILITY_NAME, ABILITY_TIME, SINCE_LAST_SHAFT, DRYSTREAK, PITY, PORTAL_LEFT, SHAFT_COOLDOWN, SESSION_SHAFTS,
 				SHAFTS_PER_HOUR, SHAFTS_TODAY, SESSION_POWDER, SESSION_CORPSE_FINE, MINED_METAL, FOSSIL_ESSENCE, CORPSES_LOOTED, SHAFT_NAME, SHAFT_TYPE,
 				SHAFT_TIME, SHAFT_CORPSES, CORPSES_LEFT, CORPSE_COUNT, CORPSE_LIST, MAYHEM, SHAFT_EVENT, FIESTA, FOSSIL, SHAFT_COLD, SHAFT_CAMPFIRES,
 				FREEZE_IN, SHAFT_GAIN, VERDICT, CAMPFIRE_GAIN, KEY_CORPSES, CLOSE_CALL, COINS, COINS_PER_SHAFT, OUTSIDE_COINS, DROPS, GOAL, GOAL_LEFT, GOAL_TIME, PRISTINE_POTATO, FILET_O_FORTUNE,
@@ -399,7 +401,7 @@ public enum HudValue {
 	}
 
 	public boolean hidesWhenOff() {
-		return consumable() != null || this == PICKAXE_ABILITY || this == DEPLOYABLE || this == PORTAL_LEFT || this == SHAFT_COOLDOWN;
+		return consumable() != null || ability() || this == DEPLOYABLE || this == PORTAL_LEFT || this == SHAFT_COOLDOWN;
 	}
 
 	public boolean followsShaft(Range range) {
@@ -558,6 +560,8 @@ public enum HudValue {
 			case GAP -> "An empty row.";
 			case PICKAXE_ABILITY -> "Your pickaxe ability's cooldown, from the tab list's Pickaxe Ability widget and chat. "
 					+ "Mining Speed Boost shows how long it's active first. Ready counts up in red while you mine with it ready.";
+			case ABILITY_NAME -> "Your pickaxe ability's name, like Mining Speed Boost.";
+			case ABILITY_TIME -> "Your pickaxe ability's time, like 23s or Ready.";
 			case DEPLOYABLE -> "Time left on your Will-o'-wisp or lantern, read from its countdown. In a shaft anyone's Will-o'-wisp "
 					+ "or Glacite Lantern counts, the other lanterns within 30 blocks. Hidden while none is out.";
 			case CORPSES_LEFT -> "Corpses of one type in this shaft (or the last one) you haven't looted yet, like {corpses:lapis}. "
@@ -585,7 +589,11 @@ public enum HudValue {
 	}
 
 	public boolean inAddLine() {
-		return family() == this && this != CLOSE_CALL && this != GAP;
+		return family() == this && this != CLOSE_CALL && this != GAP && this != ABILITY_NAME && this != ABILITY_TIME;
+	}
+
+	public boolean ability() {
+		return this == PICKAXE_ABILITY || this == ABILITY_NAME || this == ABILITY_TIME;
 	}
 
 	public List<Period> periods() {

@@ -91,6 +91,7 @@ public final class SettingsList {
 
 	public static final String READY_ALERT = "Ability ready alert";
 	public static final String HOLD_BOOST = "Hold your boost";
+	public static final String COUNTDOWN_ALERT = "Ability countdown";
 	public static final String SWAP_DRILL = "Swap drill alert";
 	public static final String PITY_ALERT = "Pity stuck alert";
 	public static final String EFFECT_ALERT = "Effect ran out alert";
@@ -247,6 +248,14 @@ public final class SettingsList {
 							new Toggle(READY_ALERT, "A title and sound when your ability is ready.",
 									"A title and sound when your ability is ready.",
 									s -> s.mining().isReadyAlert(), (s, v) -> s.withMining(s.mining().withReadyAlert(v))),
+							new Toggle(COUNTDOWN_ALERT, "Counts down the last seconds before your ability is ready.",
+									"Counts down the last seconds before your ability is ready.",
+									s -> s.mining().isCountdownAlert(), (s, v) -> s.withMining(s.mining().withCountdownAlert(v)), null, null, null, null,
+									new Choice<>("Seconds", "How long it counts down.", List.of(
+											new Option<>(3, "3s", "Counts 3, 2, 1."),
+											new Option<>(5, "5s", "Counts 5 to 1."),
+											new Option<>(10, "10s", "Counts 10 to 1.")),
+											s -> s.mining().countdownSeconds(), (s, v) -> s.withMining(s.mining().withCountdownSeconds(v)))),
 							new Toggle(HOLD_BOOST, "A title when a boost used now won't be back for your next spawn.",
 									"A title when a boost used now won't be back for your next spawn.",
 									s -> s.mining().isHoldBoostAlert(), (s, v) -> s.withMining(s.mining().withHoldBoostAlert(v))))),
@@ -402,7 +411,7 @@ public final class SettingsList {
 	}
 
 	public enum Preview {
-		TOAST, TITLE, WAYPOINT, CORPSE, PITY, EFFECT, DEPLOYABLE, HOLD, SWAP, READY, LOOKS, PORTAL, GOAL, COOLDOWN, LEVEL_UP
+		TOAST, TITLE, WAYPOINT, CORPSE, PITY, EFFECT, DEPLOYABLE, HOLD, SWAP, READY, LOOKS, PORTAL, GOAL, COOLDOWN, LEVEL_UP, COUNTDOWN
 	}
 
 	// keep log settings, else logs deleted
@@ -441,6 +450,7 @@ public final class SettingsList {
 			case "Toast time" -> "Minecraft's Notification Time setting stretches it.";
 			case READY_ALERT -> "Once per cooldown. Outside the mines and shafts it waits until you mine there again. Not while "
 					+ HOLD_BOOST + " holds it.";
+			case COUNTDOWN_ALERT -> "Only in the mines and shafts, and not while " + HOLD_BOOST + " holds it.";
 			case HOLD_BOOST -> "The HUD reads Hold for spawn and no ready alert shows. The cooldown carries over when you "
 					+ "leave, so a late boost is missing at your next spawn. Needs Freeze in and one full cooldown seen in a shaft.";
 			case SWAP_DRILL -> "Once each time Cold goes past it, and again after it dropped back under: a new shaft or a campfire.";
@@ -492,6 +502,7 @@ public final class SettingsList {
 			case GOAL_ALERT -> Preview.GOAL;
 			case COOLDOWN_ALERT -> Preview.COOLDOWN;
 			case LEVEL_UP_ALERT -> Preview.LEVEL_UP;
+			case COUNTDOWN_ALERT -> Preview.COUNTDOWN;
 			case "Christmas look", "Style", "Colour", "Falling snow", "Snowman moves", "Opacity", "HUD boxes", "Scoreboard" -> Preview.LOOKS;
 			default -> null;
 		};

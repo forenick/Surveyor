@@ -1362,6 +1362,12 @@ public class ScreenShots implements FabricClientGameTest {
 			context.waitTicks(10);
 			context.takeScreenshot("settings-" + cat[1] + "-scale" + scale);
 		}
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withMining(s.mining().withCountdownAlert(true))));
+		clickLabel(context, "Mining");
+		context.waitTicks(10);
+		hoverLabel(context, "Ability countdown");
+		shot(context, "settings-countdown-scale" + scale);
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withMining(s.mining().withCountdownAlert(false))));
 		clickLabel(context, "In a shaft");
 		context.waitTicks(10);
 		hoverLabel(context, "Shaft summary");
@@ -1533,7 +1539,20 @@ public class ScreenShots implements FabricClientGameTest {
 		context.takeScreenshot("hud-add-line-scale" + scale);
 		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
 		context.waitTicks(10);
+		abilityLineShot(context, scale);
 		titleShots(context, scale);
+	}
+
+	private static void abilityLineShot(ClientGameTestContext context, int scale) {
+		HudLayout.Line ability = new HudLayout.Line(HudValue.PICKAXE_ABILITY);
+		ability.labelColor = "b";
+		context.runOnClient(mc -> Surveyor.HUD.layout().boxes.getFirst().lines.add(ability));
+		context.setScreen(() -> new EditHudScreen(null, Surveyor.HUD));
+		context.waitTicks(10);
+		context.takeScreenshot("hud-ability-line-scale" + scale);
+		context.runOnClient(mc -> Surveyor.HUD.layout().boxes.getFirst().lines.remove(ability));
+		context.setScreen(() -> null);
+		context.waitTicks(2);
 	}
 
 	private static void titleShots(ClientGameTestContext context, int scale) {

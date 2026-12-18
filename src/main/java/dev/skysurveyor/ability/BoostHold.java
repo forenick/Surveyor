@@ -10,17 +10,22 @@ public final class BoostHold {
 	}
 
 	private boolean titled;
+	private boolean hold;
 
 	public Step tick(long now, Long left, AbilityTimer timer, boolean on, boolean inMines) {
 		AbilityTimer.View view = timer.view(now);
 		Long cooldown = view == null ? null : timer.shaftLength(view.ability());
-		boolean hold = on && left != null && cooldown != null && left < cooldown;
+		hold = on && left != null && cooldown != null && left < cooldown;
 		if (!hold) titled = false;
 		boolean ready = view != null && view.phase() == AbilityTimer.Phase.READY;
 		boolean title = hold && ready && !titled;
 		if (title) titled = true;
 		boolean readyNow = !hold && timer.alert(now, inMines);
 		return new Step(hold && ready, title, readyNow);
+	}
+
+	public boolean holds() {
+		return hold;
 	}
 
 	public static EntryTitle.Text text(String ability, TitleSettings titles) {
