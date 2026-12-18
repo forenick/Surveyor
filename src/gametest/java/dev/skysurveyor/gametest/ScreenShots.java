@@ -795,6 +795,15 @@ public class ScreenShots implements FabricClientGameTest {
 		clickCalculator(context);
 		context.waitTicks(10);
 		context.takeScreenshot("guide-scale" + scale);
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withLegacyCells(true))));
+		openJournal(context);
+		clickCalculator(context);
+		context.waitTicks(10);
+		context.takeScreenshot("guide-legacy-scale" + scale);
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withLegacyCells(false))));
+		openJournal(context);
+		clickCalculator(context);
+		context.waitTicks(10);
 		pageBar(context, "calculator", scale);
 		checksShots(context, scale);
 		unsureShots(context, scale);

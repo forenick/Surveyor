@@ -55,6 +55,9 @@ final class GuidePanel {
 	private static final int HELP_GAP = 16;
 	private static final int HELP_PAD = 5;
 	private static final Identifier RESET_ALL_ICON = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/reset_red_icon.png");
+	private static final Identifier CELLS_ICON = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/cells_icon.png");
+	private static final Identifier CELLS_ON_ICON = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/cells_on_icon.png");
+	private static final int CELLS_BUTTON = 12;
 
 	private enum View {
 		SHAFTS("Shafts"), NUMBERS("Your numbers"), PAST("Past shafts");
@@ -149,7 +152,7 @@ final class GuidePanel {
 					page.child(line("§7Waiting for Bazaar prices"));
 				} else {
 					main.child(table.heading());
-					used += GuideTable.HEADING + underHeight(rows, pageWidth);
+					used += GuideTable.HEADING + underHeight(rows, pageWidth) + CELLS_BUTTON + PART_GAP;
 					int height = Math.clamp((contentHeight() - used) / worth.rows().size(), GuideTable.ROW_MIN, GuideTable.ROW_MAX);
 					table.rows(page, height, pick != null && !checks.open() && (side || overlay) ? pick.gem().code() : null, pickedLapis, this::pick);
 				}
@@ -173,6 +176,7 @@ final class GuidePanel {
 		KeptScroll scroll = screen.scroll(Sizing.fill(100), Sizing.expand(), page);
 		scroll.tag("guide " + (helpOpen ? PageBar.HELP : checks.previewing() ? "preview" : view.label));
 		main.child(scroll);
+		if (table != null && view == View.SHAFTS) main.child(cellsButton());
 
 		FlowLayout body = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.expand());
 		body.gap(GAP);
@@ -416,6 +420,20 @@ final class GuidePanel {
 	private static boolean anyTyped(YourNumbers yours) {
 		return yours.numbers().entrySet().stream().anyMatch(e -> e.getKey().place() != NumberId.Place.SETTINGS && e.getValue().source() == Source.SET)
 				|| yours.layouts().values().stream().anyMatch(l -> l.efficiency().source() == Source.SET || l.route().source() == Source.SET);
+	}
+
+	private FlowLayout cellsButton() {
+		boolean on = Surveyor.SETTINGS.get().calculator().legacy();
+		IconButton button = new IconButton(Component.empty(), on ? CELLS_ON_ICON : CELLS_ICON, 8, 8, b -> Guard.run("legacy cells", () -> {
+			Surveyor.SETTINGS.change(s -> s.withCalculator(s.calculator().withLegacyCells(!on)));
+			screen.rebuild(true);
+		}));
+		button.sizing(Sizing.fixed(CELLS_BUTTON));
+		tip(button, List.of(on ? "§eLegacy cells" : "§fLegacy cells"));
+		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(CELLS_BUTTON));
+		row.margins(Insets.top(PART_GAP));
+		row.child(button);
+		return row;
 	}
 
 	private IconButton resetAll() {

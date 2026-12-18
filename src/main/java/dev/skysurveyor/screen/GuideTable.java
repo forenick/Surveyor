@@ -57,6 +57,10 @@ final class GuideTable {
 	private static final int OUTLINE = 0xFFFFFFFF;
 	private static final int SWATCH = 7;
 	private static final int LEGEND_GAP = 11;
+	private static final int OLD_MINE = 0x601D7A2A;
+	private static final int OLD_CALL = 0x606A5D13;
+	private static final int OLD_SKIP = 0x605E1C1C;
+	private static final int OLD_INSET = 2;
 	private static final String UNSURE = "?";
 	private static final String GROUP_LAPIS = "Gain over leaving, by Lapis corpses looted";
 	private static final String GROUP_LAPIS_SHORT = "Lapis corpses looted";
@@ -84,6 +88,7 @@ final class GuideTable {
 
 	private final ShaftModel.Guide worth;
 	private final boolean grey;
+	private final boolean legacy = Surveyor.SETTINGS.get().calculator().legacy();
 	private final GuideChecks checks;
 	private final Font font = Minecraft.getInstance().font;
 	private final int end = Math.max(PAD_END, font.width(UNSURE) + 2);
@@ -286,7 +291,8 @@ final class GuideTable {
 						if (gain == null) {
 							box.child(label(GuidePanel.DASH));
 						} else {
-							box.child(grey ? label(GuidePanel.DASH) : gain(gain, worth.keyBand(), false));
+							box.child(grey ? label(GuidePanel.DASH) : legacy ? oldGain(gain, worth.keyBand()) : gain(gain, worth.keyBand(), false));
+							if (legacy && !grey) box.surface(tile(Verdict.State.of(gain, worth.keyBand()), false));
 							tip(box, keyTip(worth, row, col.key(), grey));
 						}
 					}
@@ -297,8 +303,10 @@ final class GuideTable {
 						}
 						ShaftModel.Shaft shaft = row.lapis().get(lapis);
 						double band = worth.band(shaft);
-						fill = grey ? null : fill(Verdict.State.of(shaft.gain(), band));
-						box.child(gain(shaft.gain(), band, grey));
+						boolean tiles = legacy && !grey;
+						fill = grey || legacy ? null : fill(Verdict.State.of(shaft.gain(), band));
+						box.child(tiles ? oldGain(shaft.gain(), band) : gain(shaft.gain(), band, grey));
+						if (tiles) box.surface(tile(Verdict.State.of(shaft.gain(), band), checks.outlined(code, lapis) || lit && lapis == pickedLapis));
 						Unsure.Why why = unsure.of(code, lapis);
 						if (why != null) {
 							box.padding(Insets.none());
@@ -308,17 +316,19 @@ final class GuideTable {
 							box.child(mark);
 							tip(box, List.of("§f" + row.gem().name() + ", " + GuideText.lapis(lapis), "§7" + why.text(System.currentTimeMillis())));
 						}
-						if (checks.outlined(code, lapis)) {
+						if (!tiles && checks.outlined(code, lapis)) {
 							line.edges.add(new Row.Edge(box, lapis == ShaftModel.MAX_LAPIS || !checks.outlined(code, lapis + 1),
 									next == null || !checks.outlined(next, lapis)));
 						}
-						if (lit && lapis == pickedLapis) line.edges.add(new Row.Edge(box, true, true));
+						if (!tiles && lit && lapis == pickedLapis) line.edges.add(new Row.Edge(box, true, true));
 					}
 					case GAP -> {
 					}
 				}
+				boolean tiled = legacy && !grey
+						&& (col.kind() == Kind.LAPIS && priced || col.kind() == Kind.KEY && keyGain(worth, row, col.key()) != null || col.kind() == Kind.GAP);
 				if (fill != null) box.surface(Surface.flat(fill));
-				else if (lit) box.surface(Surface.flat(LIT));
+				else if (lit && !tiled) box.surface(Surface.flat(LIT));
 				if (!preview) clickable(box, "guide pick", () -> pick.accept(code, lapis));
 				line.child(box);
 			}
@@ -331,6 +341,25 @@ final class GuideTable {
 		Verdict.State state = Verdict.State.of(gain, band);
 		if (grey) return label(GuideText.GREY + text);
 		return state == Verdict.State.SKIP ? new SafeLabel(Component.literal(text).withColor(RED)) : label(state.colour() + text);
+	}
+
+	private static LabelComponent oldGain(double gain, double band) {
+		return label(GuideText.colour(gain, band) + Coins.signed(gain));
+	}
+
+	private static Surface tile(Verdict.State state, boolean edged) {
+		int colour = switch (state) {
+			case MINE -> OLD_MINE;
+			case CLOSE -> OLD_CALL;
+			case SKIP -> OLD_SKIP;
+		};
+		return (graphics, c) -> {
+			int left = c.x() + OLD_INSET;
+			int right = c.x() + c.width() - OLD_INSET;
+			int bottom = c.y() + c.height() - 1;
+			graphics.fill(left, c.y(), right, bottom, colour);
+			if (edged) graphics.drawRectOutline(left, c.y(), right - left, bottom - c.y(), OUTLINE);
+		};
 	}
 
 	private static Integer fill(Verdict.State state) {

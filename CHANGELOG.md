@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.127
+- A small button at the bottom left of the Calculator brings back the old cell look.
+
 ### 0.30.0-alpha.126
 - Century Cakes are in Progression's consumables, free, and leave the list while you have them on.
 - Eating a Century Cake starts a 48 h timer that runs offline too.
