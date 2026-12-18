@@ -2232,7 +2232,7 @@ public class ScreenShots implements FabricClientGameTest {
 			context.waitTicks(1);
 		}
 		String status = context.computeOnClient(mc -> mc.gui.screen() instanceof CardScreen card ? card.status() : "no card screen");
-		if (!"§aSaved".equals(status)) throw new AssertionError("Card not saved: " + status);
+		if (!"§aCopied".equals(status)) throw new AssertionError("Card not copied: " + status);
 		context.takeScreenshot("card-scale" + scale);
 		Path saved = context.computeOnClient(mc -> ((CardScreen) mc.gui.screen()).saved());
 		Path shots = context.computeOnClient(mc -> mc.gameDirectory.toPath().resolve("screenshots"));

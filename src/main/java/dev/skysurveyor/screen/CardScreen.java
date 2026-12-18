@@ -15,6 +15,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.DynamicTexture;
@@ -23,6 +24,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
 import org.joml.Matrix3x2fStack;
 
+import dev.skysurveyor.card.CardClipboard;
 import dev.skysurveyor.card.LiveCard;
 import dev.skysurveyor.card.Resample;
 import dev.skysurveyor.card.ShareCard;
@@ -79,6 +81,7 @@ public final class CardScreen extends Screen implements ModScreen {
 	private boolean captured;
 	private String status;
 	private Path saved;
+	private Path notCopied;
 	private int originX;
 	private int originY;
 	private int shown;
@@ -104,6 +107,8 @@ public final class CardScreen extends Screen implements ModScreen {
 
 	@Override
 	protected void init() {
+		layout();
+		if (notCopied != null) openFolderButton();
 		if (loading >= 0) return;
 		loading = 3;
 		Guard.run("card load", this::load);
@@ -166,16 +171,20 @@ public final class CardScreen extends Screen implements ModScreen {
 		Guard.run("card draw", () -> drawAll(graphics));
 	}
 
-	private void drawAll(GuiGraphicsExtractor graphics) {
+	private void layout() {
 		int scale = minecraft.getWindow().getGuiScale();
 		int windowWidth = minecraft.getWindow().getWidth();
 		int windowHeight = minecraft.getWindow().getHeight();
-		int room = 14 * scale;
+		int room = 40 * scale;
 		shown = windowWidth >= W && windowHeight >= H + room ? 2 : 1;
-		int cardWidth = W * shown / 2;
+		originX = (windowWidth - W * shown / 2) / 2;
+		originY = Math.max(0, (windowHeight - H * shown / 2 - room) / 2);
+	}
+
+	private void drawAll(GuiGraphicsExtractor graphics) {
+		layout();
+		int scale = minecraft.getWindow().getGuiScale();
 		int cardHeight = H * shown / 2;
-		originX = (windowWidth - cardWidth) / 2;
-		originY = Math.max(0, (windowHeight - cardHeight - room) / 2);
 		Matrix3x2fStack pose = graphics.pose();
 		pose.pushMatrix();
 		pose.translate(originX / (float) scale, originY / (float) scale);
@@ -239,8 +248,25 @@ public final class CardScreen extends Screen implements ModScreen {
 				return;
 			}
 			saved = file;
-			status = "§aSaved";
+			copy(file);
 		}));
+	}
+
+	private void copy(Path file) {
+		CompletableFuture.supplyAsync(() -> CardClipboard.copy(file), Util.nonCriticalIoPool()).exceptionally(error -> false)
+				.thenAccept(copied -> minecraft.execute(() -> {
+					status = copied ? "§aCopied" : "§cSaved, not copied";
+					if (copied) return;
+					notCopied = file.getParent();
+					openFolderButton();
+				}));
+	}
+
+	private void openFolderButton() {
+		Path folder = notCopied;
+		int y = (originY + H * shown / 2) / minecraft.getWindow().getGuiScale() + 16;
+		addRenderableWidget(Button.builder(Component.literal("Open folder"), b -> Guard.run("card folder", () -> Util.getPlatform().openPath(folder)))
+				.bounds(width / 2 - 40, y, 80, 20).build());
 	}
 
 	private void drawCard(GuiGraphicsExtractor g) {

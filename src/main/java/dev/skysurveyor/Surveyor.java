@@ -47,6 +47,7 @@ import dev.skysurveyor.ability.LiveAbility;
 import dev.skysurveyor.badges.LiveBadges;
 import dev.skysurveyor.calc.Fiesta;
 import dev.skysurveyor.calc.LiveGuide;
+import dev.skysurveyor.card.CardClipboard;
 import dev.skysurveyor.corpse.LiveCorpses;
 import dev.skysurveyor.debug.ChatWatch;
 import dev.skysurveyor.debug.CrashPickup;
@@ -203,6 +204,8 @@ public class Surveyor implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
+		// mc forces awt headless
+		CardClipboard.allowAwt(System.getProperty("os.name"));
 		moveOldDataFolder();
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("recorder tick", () -> RECORDER.onTick(client)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("tracker tick", () -> TRACKER.onTick(client)));
