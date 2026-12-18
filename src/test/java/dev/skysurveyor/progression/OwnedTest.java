@@ -373,7 +373,6 @@ class OwnedTest {
 		assertEquals(Menu.PETS, Owned.readFrom(UPGRADES.get("mammoth_pet")).menu());
 		assertEquals(Menu.ACCESSORIES, Owned.readFrom(UPGRADES.get("magic_8_ball")).menu());
 		assertEquals(Menu.STATS, Owned.readFrom(UPGRADES.get("pendant_base")).menu());
-		assertNull(Owned.readFrom(UPGRADES.get("buff_century_cake")).menu());
 	}
 
 	@Test

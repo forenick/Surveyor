@@ -589,6 +589,7 @@ public final class ProgressionList {
 			Double price = usePrice(u, in.prices().prices());
 			if (price == null || !(u.minutes() > 0)) continue;
 			boolean running = u.effect() != null && in.running().contains(u.effect());
+			if (running && price == 0) continue;
 			Double share = u.effect() == null ? null : in.shares().get(u.effect());
 			Valued.Player off = in.player().off(u.stats(), share != null ? share : running ? 1 : 0);
 			Valued v = Valued.of(off, u.stats(), price);

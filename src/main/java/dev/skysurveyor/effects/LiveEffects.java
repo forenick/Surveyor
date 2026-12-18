@@ -39,6 +39,7 @@ public final class LiveEffects {
 
 	private final EffectText text = new EffectText(TextPatterns.defaults());
 	private final EffectTimers timers = new EffectTimers(text);
+	private final CakeTimers cakes = new CakeTimers(TextPatterns.defaults());
 	private Path file;
 	private Consumer<Runnable> io;
 	private boolean loaded;
@@ -52,6 +53,7 @@ public final class LiveEffects {
 	private long lastTickAt;
 	private LocalPlayer lastPlayer;
 	private int savedVersion;
+	private int savedCakes;
 	private long savedAt;
 	private Consumer<EffectTimers.Used> used = u -> {
 	};
@@ -60,24 +62,41 @@ public final class LiveEffects {
 		this.file = folder.resolve(FILE);
 		this.io = io;
 		io.accept(() -> {
-			Map<String, Long> read = read(file);
+			Saved read = read(file);
 			// broken file, never save over
 			if (read == null) return;
 			Minecraft.getInstance().execute(() -> Guard.run("effects load", () -> {
-				timers.restore(read);
+				timers.restore(read.left());
+				cakes.restore(read.cakes(), System.currentTimeMillis());
 				loaded = true;
 			}));
 		});
 	}
 
-	private static Map<String, Long> read(Path file) {
+	private record Saved(Map<String, Long> left, Map<String, Long> cakes) {
+	}
+
+	private static Saved read(Path file) {
 		return SmallFile.read(file, raw -> {
 			JsonObject json = GSON.fromJson(raw, JsonObject.class);
-			Map<String, Long> left = json == null || !json.has("left") ? null
-					: GSON.fromJson(json.get("left"), new TypeToken<LinkedHashMap<String, Long>>() {
-					}.getType());
-			return left == null ? Map.<String, Long>of() : left;
-		}, Map.of(), "consumable timers");
+			return new Saved(times(json, "left"), times(json, "cakes"));
+		}, new Saved(Map.of(), Map.of()), "consumable timers");
+	}
+
+	private static Map<String, Long> times(JsonObject json, String key) {
+		Map<String, Long> out = json == null || !json.has(key) ? null : GSON.fromJson(json.get(key), new TypeToken<LinkedHashMap<String, Long>>() {
+		}.getType());
+		return out == null ? Map.of() : out;
+	}
+
+	public Set<String> cakes() {
+		return cakes.running(System.currentTimeMillis());
+	}
+
+	public Set<String> runningWithCakes() {
+		Set<String> out = new TreeSet<>(running());
+		out.addAll(cakes());
+		return out;
 	}
 
 	public Map<Consumable, Long> left() {
@@ -113,13 +132,16 @@ public final class LiveEffects {
 	}
 
 	public void onChat(String legacy) {
-		timers.onChat(System.currentTimeMillis(), legacy);
+		long now = System.currentTimeMillis();
+		timers.onChat(now, legacy);
+		cakes.onChat(now, legacy);
 	}
 
 	public void onPoll(LiveTracker.Poll poll) {
 		List<String> board = poll.scoreboard();
 		onSkyblock = !board.isEmpty() && text.skyblock(board.getFirst());
 		timers.onTab(poll.at(), onSkyblock, text.hasWidgets(poll.tab()), text.widget(poll.tab()));
+		if (onSkyblock) cakes.onTab(System.currentTimeMillis(), poll.tab());
 	}
 
 	public boolean onSkyblock() {
@@ -152,7 +174,7 @@ public final class LiveEffects {
 			screen(client);
 		}
 		for (EffectTimers.Used use : timers.takeUsed()) used.accept(use);
-		if (loaded && (timers.version() != savedVersion || !timers.isEmpty() && onSkyblock && now - savedAt >= SAVE_EVERY_MILLIS)) {
+		if (loaded && (timers.version() != savedVersion || cakes.version() != savedCakes || !timers.isEmpty() && onSkyblock && now - savedAt >= SAVE_EVERY_MILLIS)) {
 			save(now);
 		}
 	}
@@ -205,10 +227,12 @@ public final class LiveEffects {
 
 	private void save(long now) {
 		savedVersion = timers.version();
+		savedCakes = cakes.version();
 		savedAt = now;
 		if (file == null) return;
 		JsonObject json = new JsonObject();
 		json.add("left", GSON.toJsonTree(timers.saved()));
+		json.add("cakes", GSON.toJsonTree(cakes.saved()));
 		String out = GSON.toJson(json);
 		Path target = file;
 		io.accept(() -> SmallFile.write(target, out));

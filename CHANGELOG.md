@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.126
+- Century Cakes are in Progression's consumables, free, and leave the list while you have them on.
+- Eating a Century Cake starts a 48 h timer that runs offline too.
+
 ### 0.30.0-alpha.125
 - The Calculator has three views instead of folds: Shafts, Your numbers and Past shafts.
 - Click a cell for how it adds up, its layouts and the math, in a panel on the right.

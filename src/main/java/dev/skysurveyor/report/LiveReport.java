@@ -181,7 +181,7 @@ public final class LiveReport {
 
 	private static ProgressionView.Inputs progressionInputs() {
 		AbilityTimer.View ability = Surveyor.ABILITY.view();
-		return new ProgressionView.Inputs(Upgrades.current().built(), ability == null ? null : ability.ability(), Set.copyOf(Surveyor.EFFECTS.running()),
+		return new ProgressionView.Inputs(Upgrades.current().built(), ability == null ? null : ability.ability(), Set.copyOf(Surveyor.EFFECTS.runningWithCakes()),
 				Surveyor.PROGRESSION.goal(), System.currentTimeMillis());
 	}
 

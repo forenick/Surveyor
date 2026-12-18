@@ -8,6 +8,7 @@ import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 
 import dev.skysurveyor.calc.GameData;
+import dev.skysurveyor.effects.CakeTimers;
 import dev.skysurveyor.money.ItemPrice;
 import dev.skysurveyor.progression.ProgressionList.Result;
 import dev.skysurveyor.progression.ProgressionList.UseRow;
@@ -15,6 +16,7 @@ import dev.skysurveyor.progression.ProgressionList.UseRow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -42,8 +44,8 @@ class ConsumableRowsTest {
 	}
 
 	@Test
-	void fileHasTheSourcedThree() {
-		assertEquals(3, ALL.uses().size());
+	void fileHasTheSourcedFive() {
+		assertEquals(5, ALL.uses().size());
 		Upgrades.Use potato = use("buff_pristine_potato");
 		assertEquals(Map.of("shaft:pristine", 0.1), potato.stats());
 		assertEquals(60, potato.minutes());
@@ -57,8 +59,29 @@ class ConsumableRowsTest {
 		assertEquals(51.2, cold.minutes());
 		assertNull(cold.shop());
 		for (Upgrades.Use u : ALL.uses()) assertNull(ALL.get(u.id()), u.id());
-		assertEquals("island", ALL.get("buff_century_cake").on().slot());
-		assertEquals("island", ALL.get("buff_corpse_cake").on().slot());
+		Upgrades.Use hype = use("buff_century_cake");
+		assertEquals(Map.of("mining_fortune", 5.0), hype.stats());
+		assertEquals(2880, hype.minutes());
+		assertEquals(0, hype.shop());
+		assertEquals(CakeTimers.MINING_FORTUNE, hype.effect());
+		Upgrades.Use corpse = use("buff_corpse_cake");
+		assertEquals(Map.of("cold_resistance", 1.0), corpse.stats());
+		assertEquals(0, corpse.shop());
+		assertEquals(CakeTimers.COLD_RESISTANCE, corpse.effect());
+	}
+
+	@Test
+	void anEatenCakeIsLeftOut() {
+		Valued.Player p = player();
+		Result off = build(p, BOOK::get, Set.of());
+		UseRow hype = off.use("buff_century_cake");
+		assertEquals(0, hype.cost());
+		assertEquals(hype.valued().gain(), hype.net(), 1e-6);
+		assertTrue(hype.net() > 0);
+		Result eaten = build(p, BOOK::get, Set.of(CakeTimers.MINING_FORTUNE, "filet_o_fortune"));
+		assertNull(eaten.use("buff_century_cake"));
+		assertNotNull(eaten.use("buff_corpse_cake"));
+		assertTrue(eaten.use("buff_filet").running());
 	}
 
 	private static Upgrades.Use use(String id) {
@@ -69,7 +92,7 @@ class ConsumableRowsTest {
 	void netPerHourOnPlayerNumbers() {
 		Valued.Player p = player();
 		Result r = build(p, BOOK::get, Set.of());
-		assertEquals(3, r.uses().size());
+		assertEquals(5, r.uses().size());
 		for (UseRow u : r.uses()) {
 			assertFalse(u.running(), u.id());
 			double hours = u.use().minutes() / 60;

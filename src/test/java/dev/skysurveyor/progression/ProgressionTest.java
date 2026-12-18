@@ -349,14 +349,14 @@ class ProgressionTest {
 
 	@Test
 	void upgradesJsonLoads() {
-		assertEquals(110, UPGRADES.list().size());
+		assertEquals(108, UPGRADES.list().size());
 		assertEquals("lustrous", UPGRADES.get("glacial_drill").on().main());
 		assertEquals("glacial", UPGRADES.get("lustrous_drill").on().main());
 		assertEquals("lustrous", UPGRADES.get("lustrous_drill").on().without());
 		assertEquals(List.of("glacial_drill"), UPGRADES.get("drill_sunny_lustrous").requires());
 		assertEquals(25, UPGRADES.leftOut().size());
 		assertEquals(1, UPGRADES.rules().size());
-		assertEquals(3, UPGRADES.uses().size());
+		assertEquals(5, UPGRADES.uses().size());
 		for (Upgrade u : UPGRADES.list()) {
 			for (String id : u.requires()) assertNotNull(UPGRADES.get(id), u.id() + " needs " + id);
 			for (Upgrades.Tier t : u.tiers()) {
@@ -367,7 +367,7 @@ class ProgressionTest {
 			}
 		}
 		for (Upgrades.Tier t : UPGRADES.get("relic_of_power").tiers()) assertTrue(t.buy().isEmpty(), "not for sale, its gems alone arent one");
-		assertNotNull(UPGRADES.get("buff_corpse_cake"));
+		assertNull(UPGRADES.get("buff_corpse_cake"));
 		assertTrue(UPGRADES.leftOut().stream().anyMatch(l -> l.id().equals("buff_god_potion")));
 		assertEquals("TOPAZ_0", UPGRADES.get("divan_helmet_topaz").on().gem().slot());
 		assertEquals(List.of("DIVAN_HELMET"), UPGRADES.get("helmet_ice_cold").on().items());

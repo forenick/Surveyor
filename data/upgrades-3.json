@@ -4,7 +4,7 @@
   "Format: Docs/progression-design.md section 5."
  ],
  "format": 3,
- "built": "2026-12-16T11:43",
+ "built": "2026-12-18T19:14",
  "numbers": {
   "base_drops": {
    "value": 4.0,
@@ -7588,33 +7588,6 @@
    "source": "WIKI"
   },
   {
-   "id": "buff_century_cake",
-   "name": "Century Cake of Hype",
-   "group": "Furniture",
-   "on": {
-    "item": true,
-    "slot": "island"
-   },
-   "tiers": [
-    {
-     "name": "Century Cake of Hype",
-     "items": [
-      "EPOCH_CAKE_CYAN"
-     ],
-     "stats": {
-      "mining_fortune": 5
-     },
-     "buy": [
-      {
-       "item": "EPOCH_CAKE_CYAN"
-      }
-     ]
-    }
-   ],
-   "source": "WIKI",
-   "note": "+5 Mining Fortune for 48 h, eat it again to reset (WIKI, Century_Cakes). Placed on your island, never used up."
-  },
-  {
    "id": "divan_helmet_topaz",
    "name": "Topaz Slot",
    "group": "Divan's Helmet",
@@ -8850,33 +8823,6 @@
    ],
    "source": "KOKITO",
    "note": "+1 Cold Resistance. Crafted: Frozen Chicken + 128 Enchanted Blaze Powder + 128 Enchanted Glacite + 256 Fried Feathers. Soulbound, and so is the Frozen Chicken, so it can't be bought."
-  },
-  {
-   "id": "buff_corpse_cake",
-   "name": "Corpse-Flavored Century Cake",
-   "group": "Furniture",
-   "on": {
-    "item": true,
-    "slot": "island"
-   },
-   "tiers": [
-    {
-     "name": "Corpse-Flavored Century Cake",
-     "items": [
-      "EPOCH_CAKE_SILVER"
-     ],
-     "stats": {
-      "cold_resistance": 1
-     },
-     "buy": [
-      {
-       "item": "EPOCH_CAKE_SILVER"
-      }
-     ]
-    }
-   ],
-   "source": "WIKI",
-   "note": "+1 Cold Resistance for 48 h, eat it again to reset (WIKI, Century_Cakes). Placed on your island, never used up."
   },
   {
    "id": "jungle_amulet",
@@ -10326,6 +10272,24 @@
  ],
  "consumables": [
   {
+   "id": "buff_century_cake",
+   "name": "Century Cake of Hype",
+   "effect": "cake_mining_fortune",
+   "item": "EPOCH_CAKE_CYAN",
+   "stats": {
+    "mining_fortune": 5
+   },
+   "minutes": 2880,
+   "buy": [],
+   "shop": 0,
+   "source": "MEASURED",
+   "sources": {
+    "stats": "MEASURED: chat 'Yum! You gain +5 Mining Fortune for 48 hours!', log 2026-11-22_14-07-41",
+    "minutes": "MEASURED: same line; counts down offline too (Nick 12-18)",
+    "shop": "Nick 12-18: eaten for free on other players' islands, nobody buys one"
+   }
+  },
+  {
    "id": "buff_filet",
    "name": "Filet O' Fortune",
    "effect": "filet_o_fortune",
@@ -10372,6 +10336,24 @@
     "minutes": "MEASURED: duration_ticks 61440 (51:12) on the splash Nick used, log 2026-11-08_20-00-11 (BUFF! line 0.4 s later). Brewing changes it: 63840 (53:12) on another of his, 11-26",
     "buy": "Nick 12-09: brewed from these, splash + gunpowder, the same parts as the session costs (money/PriceRules.COLD_POTION + SPLASH)",
     "makes": "Nick 12-15: one set of parts brews three potions (PriceRules.POTIONS_A_BREW)"
+   }
+  },
+  {
+   "id": "buff_corpse_cake",
+   "name": "Corpse-Flavored Century Cake",
+   "effect": "cake_cold_resistance",
+   "item": "EPOCH_CAKE_SILVER",
+   "stats": {
+    "cold_resistance": 1
+   },
+   "minutes": 2880,
+   "buy": [],
+   "shop": 0,
+   "source": "MEASURED",
+   "sources": {
+    "stats": "MEASURED: chat 'Yum! You gain +1 Cold Resistance for 48 hours!', log 2026-11-22_14-07-41",
+    "minutes": "MEASURED: same line; counts down offline too (Nick 12-18)",
+    "shop": "Nick 12-18: eaten for free on other players' islands, nobody buys one"
    }
   },
   {

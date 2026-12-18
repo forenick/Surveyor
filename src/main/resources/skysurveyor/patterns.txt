@@ -142,6 +142,8 @@ effect.screen_name          ^(?<effect>.+) (?<level>[IVX]+)$
 effect.screen_time          ^(?:Remaining|Time left): (?<time>.+)$
 effect.screen_time          ^(?<time>\d+(?::\d\d)+)$
 scoreboard.skyblock         ^SKYBLOCK
+cake.eaten                  ^(?:Big )?Yum! You (?:gain|refresh) \+(?<amount>\d+) (?<stat>.+) for (?<hours>\d+) hours!$
+cake.tab                    ^Century Cakes: (?:(?<inactive>INACTIVE)|(?<time>(?:\d+[dhms] ?)+) \((?<on>\d+)/(?<of>\d+)\))$
 
 deployable.stand            ^(?<name>\S.*?) (?<seconds>\d+)s$
 deployable.removed          ^Your previous (?<name>.+) was removed!$

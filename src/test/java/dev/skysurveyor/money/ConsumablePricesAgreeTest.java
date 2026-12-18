@@ -25,7 +25,10 @@ class ConsumablePricesAgreeTest {
 		UpgradePrices prices = UpgradePrices.of(all, BOOK::get, UpgradePrices.Side.INSTA_BUY);
 		for (Upgrades.Use u : all.uses()) {
 			Consumable c = Consumable.byId(u.effect());
-			assertNotNull(c, u.id());
+			if (c == null) {
+				assertEquals(0.0, u.shop(), u.id());
+				continue;
+			}
 			if (c == Consumable.COLD_RESISTANCE) {
 				List<String> parts = new ArrayList<>(PriceRules.COLD_POTION);
 				parts.add(PriceRules.SPLASH);

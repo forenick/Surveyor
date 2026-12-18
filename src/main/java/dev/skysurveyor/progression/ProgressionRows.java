@@ -124,7 +124,7 @@ public final class ProgressionRows {
 	}
 
 	private static Set<String> running() {
-		return Set.copyOf(Surveyor.EFFECTS.running());
+		return Set.copyOf(Surveyor.EFFECTS.runningWithCakes());
 	}
 
 	public static Snapshot snapshot(Gear gear, YourNumbers numbers, TunnelNumbers tunnel, String ability, Map<String, Double> gems,

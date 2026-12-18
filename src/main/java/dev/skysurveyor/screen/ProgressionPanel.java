@@ -523,13 +523,17 @@ final class ProgressionPanel {
 		List<String> net = new ArrayList<>();
 		List<String> lasts = new ArrayList<>();
 		for (UseRow u : uses) {
-			cost.add(ProgressionText.GOLD + ProgressionText.two(u.cost()));
+			cost.add(costText(u));
 			adds.add(ProgressionText.gain(u.valued().gain()));
 			net.add(ProgressionText.gain(u.net()));
 			lasts.add(ProgressionText.lasts(u.use().minutes()));
 		}
 		return List.of(new Col("price", "Cost / h", cost, 62, 0), new Col("adds", "Adds / h", adds, 62, 0),
 				new Col("pays", "Net / h" + DOWN, net, 62, 0), new Col("then", "Lasts", lasts, 62, 0));
+	}
+
+	private static String costText(UseRow u) {
+		return ProgressionText.GOLD + (u.cost() == 0 ? "Free" : ProgressionText.two(u.cost()));
 	}
 
 	private static List<Col> perkCols(List<PerkRow> perks) {
@@ -1201,7 +1205,7 @@ final class ProgressionPanel {
 			body.child(kv("Brew of " + u.use().makes(), ProgressionText.priceText(v.price() * u.use().makes())));
 		for (ProgressionList.PricePart part : u.parts()) body.child(part(part, inner, font));
 		body.child(kv("Lasts", ProgressionText.lasts(u.use().minutes())));
-		body.child(kv("Cost / h", ProgressionText.GOLD + ProgressionText.two(u.cost())));
+		body.child(kv("Cost / h", costText(u)));
 		body.child(kv("Adds / h", ProgressionText.gain(v.gain())));
 		body.child(kv("Net / h", ProgressionText.gain(u.net())));
 		List<ProgressionText.Gives> gives = ProgressionText.gives(v).stream().filter(g -> g.points() != 0).toList();
