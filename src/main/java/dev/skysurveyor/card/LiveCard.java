@@ -64,6 +64,10 @@ public final class LiveCard {
 		}, () -> null), Util.nonCriticalIoPool());
 	}
 
+	public static CompletableFuture<SkinFill.Layer> resource(String path) {
+		return CompletableFuture.supplyAsync(() -> Guard.get("card image " + path, () -> map(path), () -> null), Util.nonCriticalIoPool());
+	}
+
 	private static CompletableFuture<Skin> skin(PlayerSkin skin, UUID id) {
 		return pixels(skin.body()).thenCompose(argb -> {
 			if (argb != null) return CompletableFuture.completedFuture(new Skin(argb, skin.model() == PlayerModelType.SLIM));

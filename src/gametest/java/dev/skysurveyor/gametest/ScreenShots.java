@@ -1,7 +1,11 @@
 package dev.skysurveyor.gametest;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.lang.reflect.Field;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -103,6 +107,7 @@ import dev.skysurveyor.progression.ProgressionList;
 import dev.skysurveyor.progression.ProgressionRows;
 import dev.skysurveyor.progression.ProgressionText;
 import dev.skysurveyor.recorder.MarkKey;
+import dev.skysurveyor.screen.CardScreen;
 import dev.skysurveyor.screen.EntryTitleScreen;
 import dev.skysurveyor.screen.HoverFlow;
 import dev.skysurveyor.screen.JournalScreen;
@@ -126,7 +131,7 @@ import dev.skysurveyor.util.Guard;
 
 public class ScreenShots implements FabricClientGameTest {
 	private static final List<String> GROUPS = List.of("journal", "stats", "guide", "settings", "hud", "overlays", "badges", "report", "controls",
-			"looks", "portal", "progression", "cooldown", "xp");
+			"looks", "portal", "progression", "cooldown", "xp", "card");
 	private static final Set<String> SHOTS = groups();
 	private static final int[] SCALES = scales();
 	private static final String STARTING = "Starting values until…";
@@ -222,6 +227,7 @@ public class ScreenShots implements FabricClientGameTest {
 					cardShots(context, scale);
 				}
 
+				if (wants("card")) shareCardShots(context, scale);
 				if (wants("stats")) statsShots(context, scale);
 				if (wants("guide")) guideShots(context, scale);
 				if (wants("progression")) progressionShots(context, scale);
@@ -2208,6 +2214,37 @@ public class ScreenShots implements FabricClientGameTest {
 		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
 		context.waitTicks(10);
 		if (has(context, label("Not shown"))) throw new AssertionError("Esc left the layout panel open");
+	}
+
+	private static void shareCardShots(ClientGameTestContext context, int scale) {
+		openJournal(context);
+		if (!has(context, label("19:03"))) {
+			skip("card (no 19:03 row)");
+			return;
+		}
+		reveal(context, label("19:03"), "flask session");
+		click(context, label("19:03"), "flask session");
+		context.waitTicks(10);
+		reveal(context, button("Copy card"), "Copy card");
+		click(context, button("Copy card"), "Copy card");
+		parkCursor(context);
+		for (int i = 0; i < 400 && context.computeOnClient(mc -> !(mc.gui.screen() instanceof CardScreen card) || card.status() == null); i++) {
+			context.waitTicks(1);
+		}
+		String status = context.computeOnClient(mc -> mc.gui.screen() instanceof CardScreen card ? card.status() : "no card screen");
+		if (!"§aSaved".equals(status)) throw new AssertionError("Card not saved: " + status);
+		context.takeScreenshot("card-scale" + scale);
+		Path saved = context.computeOnClient(mc -> ((CardScreen) mc.gui.screen()).saved());
+		Path shots = context.computeOnClient(mc -> mc.gameDirectory.toPath().resolve("screenshots"));
+		try {
+			Files.copy(saved, shots.resolve("card-png-scale" + scale + ".png"), StandardCopyOption.REPLACE_EXISTING);
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+		context.waitTicks(5);
+		shown(context, button("Copy card"), "the session after Esc on the card");
+		context.setScreen(() -> null);
 	}
 
 	private static void cardShots(ClientGameTestContext context, int scale) {

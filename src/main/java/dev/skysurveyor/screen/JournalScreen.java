@@ -53,6 +53,7 @@ import net.minecraft.network.chat.Component;
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.calc.GameData;
 import dev.skysurveyor.calc.Learner;
+import dev.skysurveyor.card.ShareCard;
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.data.ItemNames;
 import dev.skysurveyor.data.ShaftNames;
@@ -1460,10 +1461,26 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			coins |= group == CardNumber.COINS;
 			cardNumber(number, value, card);
 		}
-		if (!coins) return;
-		LabelComponent prices = wrapped("§8" + sessionPrices(session));
-		prices.margins(Insets.top(4));
-		detail.child(prices);
+		if (coins) {
+			LabelComponent prices = wrapped("§8" + sessionPrices(session));
+			prices.margins(Insets.top(4));
+			detail.child(prices);
+		}
+		if (session.shafts() > 0 && !Objects.equals(activeId(), session.id())) copyCardButton(session, card.worth());
+	}
+
+	private void copyCardButton(SessionSummary session, Worth worth) {
+		ButtonComponent button = PackButton.button(Component.literal("Copy card"), b -> CardScreen.open(this, shareCard(session, worth)));
+		button.horizontalSizing(Sizing.fill(100));
+		button.margins(Insets.top(6));
+		detail.child(button);
+	}
+
+	ShareCard shareCard(SessionSummary session, Worth worth) {
+		List<SessionSummary> all = StatsRange.ALL_TIME.sessions(visible(), System.currentTimeMillis());
+		List<JournalEntry> allEntries = showArchived ? StatsRange.flat(all, SessionSummary::entries) : entries;
+		Double perHour = Surveyor.MONEY.sessionMoney().perHour(all, allEntries, StatsRange.flat(all, SessionSummary::mining));
+		return ShareCard.of(session, worth, Surveyor.MONEY.valuer()::net, new ShareCard.Journal(all.size(), perHour, allTimeSpawn));
 	}
 
 	private void cardNumber(CardNumber number, String value, Card card) {

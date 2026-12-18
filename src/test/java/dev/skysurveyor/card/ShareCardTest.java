@@ -142,14 +142,17 @@ class ShareCardTest {
 	}
 
 	@Test
-	void manyShaftsShowTheFirstTwelveAndACount() throws Exception {
+	void tooManyShaftsShowWhatFitsAndACount() throws Exception {
 		Data data = data(DIR);
 		SessionSummary many = new SessionSummary(1, data.entries().subList(0, 80));
 		ShareCard card = card(many, data);
-		assertEquals(ShareCard.ROWS, card.rows().size());
-		assertEquals(80 - ShareCard.ROWS, card.more());
+		assertEquals(ShareCard.ROWS - 1, card.rows().size());
+		assertEquals(80 - ShareCard.ROWS + 1, card.more());
 		assertEquals(JournalText.shaftCell(many.entries().getFirst()), card.rows().getFirst().name());
-		assertEquals(JournalText.shaftCell(many.entries().get(ShareCard.ROWS - 1)), card.rows().getLast().name());
+		assertEquals(JournalText.shaftCell(many.entries().get(ShareCard.ROWS - 2)), card.rows().getLast().name());
+		SessionSummary full = new SessionSummary(1, data.entries().subList(0, ShareCard.ROWS));
+		assertEquals(ShareCard.ROWS, card(full, data).rows().size());
+		assertEquals(0, card(full, data).more());
 	}
 
 	@Test

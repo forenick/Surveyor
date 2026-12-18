@@ -18,7 +18,7 @@ import dev.skysurveyor.util.Format;
 
 public record ShareCard(long start, long end, long lengthMillis, int shafts, Use fiesta, String coins, String perHour, String allTime,
 		List<Cell> cells, List<Row> rows, int more) {
-	public static final int ROWS = 12;
+	public static final int ROWS = 9;
 	public static final int ALL_TIME_SESSIONS = 5;
 	static final double FLASK_PART = 0.9;
 
@@ -57,14 +57,15 @@ public record ShareCard(long start, long end, long lengthMillis, int shafts, Use
 
 		long slowest = JournalText.slowestSpawn(session.entries());
 		List<Row> rows = new ArrayList<>();
-		for (JournalEntry entry : session.entries().subList(0, Math.min(ROWS, session.entries().size()))) {
+		int shown = session.entries().size() <= ROWS ? session.entries().size() : ROWS - 1;
+		for (JournalEntry entry : session.entries().subList(0, shown)) {
 			rows.add(row(entry, journal.averageSpawn(), slowest, shaftCoins.apply(entry)));
 		}
 
 		String allTime = journal.sessions() >= ALL_TIME_SESSIONS && journal.coinsPerHour() != null ? JournalText.rate(journal.coinsPerHour()) : null;
 		return new ShareCard(session.start(), session.end(), session.lengthMillis(), session.shafts(), new Use(fiestaUse.shafts(), fiestaUse.known()),
 				JournalText.cardValue("coins", card), JournalText.rate(worth.perHour()), allTime, List.copyOf(cells), List.copyOf(rows),
-				Math.max(0, session.entries().size() - ROWS));
+				session.entries().size() - shown);
 	}
 
 	private static String lapis(SessionSummary session) {

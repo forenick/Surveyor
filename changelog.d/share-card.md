@@ -1,0 +1,1 @@
+- Copy card on a session: an image of it to share
