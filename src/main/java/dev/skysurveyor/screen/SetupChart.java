@@ -34,6 +34,7 @@ final class SetupChart {
 	private static final int LINE_ARGB = 0xFFFFAA00;
 	private static final int NOW_ARGB = 0xFFFFFFFF;
 	private static final double ZOOM_STEP = 0.25;
+	private static final int REACH = 8;
 	private static double zoom;
 
 	private SetupChart() {
@@ -112,8 +113,8 @@ final class SetupChart {
 		line.positioning(Positioning.absolute(0, 0));
 		plot.child(line);
 		for (int i = 0; i < n; i++) {
-			int left = i == 0 ? 0 : (xs[i - 1] + xs[i] + 1) / 2;
-			int right = i == n - 1 ? plotWidth : (xs[i] + xs[i + 1] + 1) / 2;
+			int left = i == 0 ? Math.max(0, xs[0] - REACH) : (xs[i - 1] + xs[i] + 1) / 2;
+			int right = i == n - 1 ? Math.min(plotWidth, xs[i] + REACH) : (xs[i] + xs[i + 1] + 1) / 2;
 			if (right <= left) continue;
 			BoxComponent hit = new HoverFlow.Box(Sizing.fixed(right - left), Sizing.fixed(plotHeight + 1), HoverFlow.ROW);
 			hit.cursorStyle(CursorStyle.POINTER);
