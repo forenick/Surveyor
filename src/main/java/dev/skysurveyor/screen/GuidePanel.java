@@ -153,7 +153,8 @@ final class GuidePanel {
 				} else {
 					main.child(table.heading());
 					used += GuideTable.HEADING + underHeight(rows, pageWidth) + CELLS_BUTTON + PART_GAP;
-					int height = Math.clamp((contentHeight() - used) / worth.rows().size(), GuideTable.ROW_MIN, GuideTable.ROW_MAX);
+					int height = table.legacy() ? GuideTable.OLD_ROW
+							: Math.clamp((contentHeight() - used) / worth.rows().size(), GuideTable.ROW_MIN, GuideTable.ROW_MAX);
 					table.rows(page, height, pick != null && !checks.open() && (side || overlay) ? pick.gem().code() : null, pickedLapis, this::pick);
 				}
 				under(page, rows, pageWidth);

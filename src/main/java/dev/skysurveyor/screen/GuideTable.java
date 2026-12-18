@@ -41,6 +41,7 @@ final class GuideTable {
 	static final int HEADING = 29;
 	static final int ROW_MIN = 13;
 	static final int ROW_MAX = 22;
+	static final int OLD_ROW = 14;
 	private static final int GROUP = 13;
 	static final int TITLES = 15;
 	static final int PAD = 5;
@@ -99,6 +100,10 @@ final class GuideTable {
 		this.grey = grey;
 		this.checks = checks;
 		cols = fit(columns(), width);
+	}
+
+	boolean legacy() {
+		return legacy && !grey;
 	}
 
 	boolean keys() {
@@ -238,16 +243,18 @@ final class GuideTable {
 		}
 
 		private final List<Edge> edges = new ArrayList<>();
+		private final boolean lined;
 
-		Row(int height, boolean clicks) {
+		Row(int height, boolean clicks, boolean lined) {
 			super(Sizing.fill(100), Sizing.fixed(height), ROW);
+			this.lined = lined;
 			if (!clicks) cursorStyle(CursorStyle.NONE);
 		}
 
 		@Override
 		public void draw(OwoUIGraphics graphics, int mouseX, int mouseY, float partialTicks, float delta) {
 			super.draw(graphics, mouseX, mouseY, partialTicks, delta);
-			graphics.fill(x, y + height - 1, x + width, y + height, LINE);
+			if (lined) graphics.fill(x, y + height - 1, x + width, y + height, LINE);
 			for (Edge edge : edges) {
 				UIComponent c = edge.cell();
 				int right = c.x() + c.width();
@@ -270,7 +277,8 @@ final class GuideTable {
 			String code = row.gem().code();
 			boolean priced = row.perFine() != null;
 			boolean lit = code.equals(litCode);
-			Row line = new Row(height, !preview);
+			Row line = new Row(height, !preview, !legacy());
+			if (legacy() && r % 2 == 1) line.surface(Surface.flat(STRIPE));
 			for (Col col : cols) {
 				FlowLayout box = box(col, height);
 				Integer fill = null;

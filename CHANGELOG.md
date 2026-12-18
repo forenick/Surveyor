@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.128
+- The old cell look has its old row size too.
+
 ### 0.30.0-alpha.127
 - A small button at the bottom left of the Calculator brings back the old cell look.
 
