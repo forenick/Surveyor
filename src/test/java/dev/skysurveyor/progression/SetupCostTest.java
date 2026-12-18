@@ -29,32 +29,65 @@ class SetupCostTest {
 				null, null, false, false);
 	}
 
+	private static Worth worth(Map<String, Double> prices, Plain... owned) {
+		List<Plain> list = List.of(owned);
+		return SetupCost.worth(list, ALL, id -> list.stream().anyMatch(p -> p.id().equals(id)) ? Owned.State.HAS : Owned.State.NONE, prices);
+	}
+
+	private static final Map<String, Double> HELMET = Map.of("DIVAN_HELMET", 10e6, "PERFECT_TOPAZ_GEM", 16e6, "FLAWLESS_TOPAZ_GEM", 3e6, "GEMSTONE_CHAMBER", 5e6);
+
 	@Test
-	void partsAnItemComesWithCountOnce() {
-		Worth helmet = SetupCost.worth(List.of(owned("divan_helmet", 3)), MILLION);
-		Worth topaz = SetupCost.worth(List.of(owned("divan_helmet_topaz", 4)), MILLION);
-		Worth both = SetupCost.worth(List.of(owned("divan_helmet", 3), owned("divan_helmet_topaz", 4)), MILLION);
-		assertTrue(topaz.coins() > 0);
-		assertEquals(helmet.coins(), both.coins());
-		assertEquals(0, both.unpriced());
+	void onlyTheGemThatIsInCounts() {
+		assertEquals(10e6, worth(HELMET, owned("divan_helmet", 3)).coins());
+		assertEquals(31e6, worth(HELMET, owned("divan_helmet", 3), owned("divan_helmet_topaz", 4)).coins());
+		assertEquals(18e6, worth(HELMET, owned("divan_helmet", 3), owned("divan_helmet_topaz", 3)).coins());
+		assertEquals(0, worth(HELMET, owned("divan_helmet", 3), owned("divan_helmet_topaz", 4)).uncounted());
+	}
+
+	@Test
+	void aMissingGemPriceLeavesTheHelmet() {
+		Map<String, Double> noTopaz = Map.of("DIVAN_HELMET", 10e6, "GEMSTONE_CHAMBER", 5e6);
+		Worth w = worth(noTopaz, owned("divan_helmet", 3), owned("divan_helmet_topaz", 4));
+		assertEquals(15e6, w.coins());
+		assertEquals(1, w.uncounted());
+		assertEquals(10e6, worth(noTopaz, owned("divan_helmet", 3)).coins());
+	}
+
+	@Test
+	void anUnseenGemIsNotCounted() {
+		List<Plain> list = List.of(owned("divan_helmet", 3));
+		Worth w = SetupCost.worth(list, ALL, id -> id.equals("divan_helmet") ? Owned.State.HAS : Owned.State.NOT_SEEN, HELMET);
+		assertEquals(10e6, w.coins());
+		assertEquals(1, w.uncounted());
+	}
+
+	@Test
+	void twoDrillsCountTwice() {
+		Map<String, Double> prices = Map.of("DIVAN_DRILL", 1e9, "FRIGID_HUSK", 20e6, "GLEAMING_CRYSTAL", 30e6);
+		double two = 2e9 + 20e6 + 30e6;
+		assertEquals(two, worth(prices, owned("drill_base", 4), owned("glacial_drill", 0), owned("lustrous_drill", 0)).coins());
+		assertEquals(two, worth(prices, owned("drill_base", 4), owned("drill_lustrous", 0), owned("glacial_drill", 0), owned("lustrous_drill", 0)).coins());
+		assertEquals(2e9 + 30e6, worth(prices, owned("drill_base", 4), owned("drill_lustrous", 0), owned("lustrous_drill", 0)).coins());
 	}
 
 	@Test
 	void eachOwnedPieceAddsItsPrice() {
-		Worth drill = SetupCost.worth(List.of(owned("drill_base", 4)), MILLION);
-		Worth engine = SetupCost.worth(List.of(owned("drill_engine", 4)), MILLION);
-		Worth both = SetupCost.worth(List.of(owned("drill_base", 4), owned("drill_engine", 4)), MILLION);
+		Worth drill = worth(MILLION, owned("drill_base", 4));
+		Worth engine = worth(MILLION, owned("drill_engine", 4));
+		Worth both = worth(MILLION, owned("drill_base", 4), owned("drill_engine", 4));
 		assertEquals(drill.coins() + engine.coins(), both.coins());
 	}
 
 	@Test
 	void noPriceCountsZeroAndIsCounted() {
-		Worth w = SetupCost.worth(List.of(owned("drill_base", 4), owned("scatha_pet", 3)), Map.of());
+		Worth w = worth(Map.of(), owned("drill_base", 4), owned("drill_engine", 4));
 		assertEquals(0, w.coins());
-		assertEquals(2, w.unpriced());
-		Worth some = SetupCost.worth(List.of(owned("drill_base", 4), owned("drill_engine", 4)), Map.of("DIVAN_DRILL", 2e9));
+		assertEquals(2, w.uncounted());
+		assertEquals(1, worth(MILLION, owned("organ_donor", 1)).uncounted());
+		assertEquals(1, worth(Map.of(), owned("drill_polarvoid", 4)).uncounted());
+		Worth some = worth(Map.of("DIVAN_DRILL", 2e9), owned("drill_base", 4), owned("drill_engine", 4));
 		assertEquals(2e9, some.coins());
-		assertEquals(1, some.unpriced());
+		assertEquals(1, some.uncounted());
 	}
 
 	@Test

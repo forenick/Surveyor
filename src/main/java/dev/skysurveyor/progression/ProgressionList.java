@@ -326,7 +326,7 @@ public final class ProgressionList {
 		return new Result(in.player().leaving(), List.copyOf(list), List.copyOf(notWorth), List.copyOf(noPrice), List.copyOf(notSeen),
 				List.copyOf(owned), chips(in.player(), list), List.copyOf(leftOut), !in.prices().isEmpty(), uses(in),
 				PowderList.build(in.player(), in.all(), in.trees()), in.trees().shaft() != null, in.prices().isEmpty() ? List.of() : plan(in, eligible, start, cands),
-				goalPrice(in), SetupCost.worth(owned, in.prices().prices()));
+				goalPrice(in), SetupCost.worth(owned, in.all(), id -> answer(in.shaft(), id).state(), in.prices().prices()));
 	}
 
 	static Double goalPrice(Input in) {

@@ -125,7 +125,7 @@ final class SetupChart {
 			out.add("§fYou now");
 			out.add("§7Setup cost " + ProgressionText.GOLD + ProgressionText.price(p.cost()));
 			out.add("§7Coins / h " + ProgressionText.GOLD + ProgressionText.price(p.coinsPerHour()));
-			if (worth.unpriced() > 0) out.add("§8" + worth.unpriced() + (worth.unpriced() == 1 ? " item has" : " items have") + " no price");
+			if (worth.uncounted() > 0) out.add("§8" + worth.uncounted() + (worth.uncounted() == 1 ? " item" : " items") + " not counted");
 			return out;
 		}
 		out.add(ProgressionPanel.title(p.row()));
