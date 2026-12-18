@@ -30,6 +30,7 @@ import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.container.ScrollContainer;
 import io.wispforest.owo.ui.core.OwoUIAdapter;
 import io.wispforest.owo.ui.core.ParentUIComponent;
+import io.wispforest.owo.ui.core.Positioning;
 import io.wispforest.owo.ui.core.UIComponent;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -89,6 +90,7 @@ import dev.skysurveyor.journal.JournalRun;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.MiningEntry;
+import dev.skysurveyor.journal.SessionBook;
 import dev.skysurveyor.journal.StatsRange;
 import dev.skysurveyor.journal.ToastText;
 import dev.skysurveyor.looks.LiveLooks;
@@ -162,6 +164,11 @@ public class ScreenShots implements FabricClientGameTest {
 			}
 			if (Boolean.getBoolean("skysurveyor.picked")) {
 				pickedShots(context);
+				logSkipped();
+				return;
+			}
+			if (Boolean.getBoolean("skysurveyor.sessions")) {
+				sessionShots(context);
 				logSkipped();
 				return;
 			}
@@ -2550,6 +2557,107 @@ public class ScreenShots implements FabricClientGameTest {
 		}
 		shaftShots(context);
 		context.setScreen(() -> null);
+	}
+
+	private static void sessionShots(ClientGameTestContext context) {
+		long grouped = 1795284742981L;
+		String named = "Jade & Amber run";
+		String groupedClock = context.computeOnClient(mc -> JournalStats.sessions(Surveyor.JOURNAL.entries(), Surveyor.JOURNAL.mining(0),
+				Surveyor.JOURNAL.breaks()).stream().filter(s -> s.id() == grouped).map(s -> clock(s.start())).findFirst().orElseThrow());
+		SessionBook seeded = context.computeOnClient(mc -> Surveyor.JOURNAL.sessionBook());
+		for (int scale : SCALES) {
+			setScale(context, scale);
+			Surveyor.MONEY.refresh();
+			context.setScreen(JournalScreen::new);
+			context.waitTicks(20);
+			shown(context, label(named), "named session row");
+			context.takeScreenshot("sessions-scale" + scale);
+			click(context, groupBar(groupedClock), "group bar");
+			context.waitTicks(10);
+			shown(context, label("Flask week"), "group title on the panel");
+			context.takeScreenshot("sessions-group-scale" + scale);
+			rightClick(context, groupBar(groupedClock));
+			context.waitTicks(10);
+			shown(context, button("Ungroup"), "group popup");
+			context.takeScreenshot("sessions-popup-scale" + scale);
+			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+			context.waitTicks(5);
+			if (has(context, button("Ungroup"))) throw new AssertionError("Esc left the group popup open");
+			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+			context.waitTicks(5);
+			rightClick(context, label(named));
+			context.waitTicks(10);
+			shown(context, label("Note"), "note box");
+			context.takeScreenshot("sessions-one-scale" + scale);
+			if (scale == 2) {
+				hover(context, label(named), "named row");
+				context.waitTicks(5);
+				context.takeScreenshot("sessions-hover-scale2");
+				double[] name = context.computeOnClient(mc -> center(mc, need(mc, r -> findBox(r, named), "name box")));
+				context.getInput().setCursorPos(name[0], name[1]);
+				context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+				context.waitTicks(2);
+				context.getInput().pressKey(GLFW.GLFW_KEY_END);
+				for (int i = 0; i < named.length(); i++) context.getInput().pressKey(GLFW.GLFW_KEY_BACKSPACE);
+				context.getInput().typeChars("Renamed");
+				context.getInput().pressKey(GLFW.GLFW_KEY_ENTER);
+				context.waitTicks(10);
+				String saved = context.computeOnClient(mc -> Surveyor.JOURNAL.sessionBook().name(1795287371827L));
+				if (!"Renamed".equals(saved)) throw new AssertionError("Name after Enter: " + saved);
+				shown(context, label("Renamed"), "renamed row");
+				context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+				context.waitTicks(5);
+				drag(context, label("Renamed"), label(groupedClock));
+				context.waitTicks(10);
+				click(context, button("Group"), "Group");
+				context.waitTicks(10);
+				context.takeScreenshot("sessions-new-group-scale2");
+				context.getInput().typeChars("Test run");
+				context.getInput().pressKey(GLFW.GLFW_KEY_ENTER);
+				context.waitTicks(10);
+				SessionBook.Group made = context.computeOnClient(mc -> Surveyor.JOURNAL.sessionBook().group(1795287371827L));
+				if (made == null || !"Test run".equals(made.name()) || !made.has(grouped)) throw new AssertionError("Group after Enter: " + made);
+				context.takeScreenshot("sessions-grouped-scale2");
+				context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+				context.waitTicks(5);
+				clickButton(context, "By session");
+				context.waitTicks(5);
+				parkCursor(context);
+				context.takeScreenshot("sessions-by-session-scale2");
+				clickButton(context, "By day");
+				context.waitTicks(5);
+				context.runOnClient(mc -> Surveyor.sessionBook(seeded));
+			}
+			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+			context.waitTicks(5);
+		}
+		context.setScreen(() -> null);
+	}
+
+	private static Finder groupBar(String rowText) {
+		return r -> {
+			UIComponent at = findLabel(r, rowText);
+			while (at != null) {
+				if (at instanceof ParentUIComponent parent) {
+					for (UIComponent child : parent.children()) {
+						if (child.positioning().get().type == Positioning.Type.ABSOLUTE && child.width() == 3) return child;
+					}
+				}
+				at = at.parent();
+			}
+			return null;
+		};
+	}
+
+	private static TextBoxComponent findBox(UIComponent component, String text) {
+		if (component instanceof TextBoxComponent box && box.getValue().equals(text)) return box;
+		if (component instanceof ParentUIComponent parent) {
+			for (UIComponent child : parent.children()) {
+				TextBoxComponent found = findBox(child, text);
+				if (found != null) return found;
+			}
+		}
+		return null;
 	}
 
 	private static void shaftShots(ClientGameTestContext context) {

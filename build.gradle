@@ -113,6 +113,7 @@ def badgeShots = project.hasProperty('badges')
 def pityShots = project.hasProperty('pity')
 def calcShots = project.hasProperty('calc')
 def pickedShots = project.hasProperty('picked')
+def sessionShots = project.hasProperty('sessions')
 def howtoShots = project.hasProperty('howto')
 // findProperty finds the report task
 def reportDir = providers.gradleProperty('report').orNull
@@ -142,6 +143,7 @@ tasks.register('seedGameTestData', Copy) {
 		from('src/gametest/resources/seed') { include 'xp.jsonl' }
 	}
 	if (!reportDir) from('src/gametest/resources/seed') { include 'prices.json' }
+	if (sessionShots) from('src/gametest/resources/seed') { include 'sessions.json' }
 	if (!reportDir && !freshShots) from('src/gametest/resources/seed') { include 'progression.json' }
 	if (!reportDir && !freshShots) from('src/gametest/resources/seed') { include 'effects.json' }
 	into gameTestData
@@ -157,6 +159,7 @@ tasks.named('runClientGameTest') {
 	if (onlyScales) jvmArgs "-Dskysurveyor.scales=${onlyScales}"
 	if (calcShots) jvmArgs '-Dskysurveyor.calc=true'
 	if (pickedShots) jvmArgs '-Dskysurveyor.picked=true'
+	if (sessionShots) jvmArgs '-Dskysurveyor.sessions=true'
 	if (howtoShots) jvmArgs '-Dskysurveyor.howto=true'
 	if (reportDir) {
 		jvmArgs "-Dskysurveyor.report=${reportShots.getProperty('width', '1920')}x${reportShots.getProperty('height', '1080')}"

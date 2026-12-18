@@ -1,6 +1,7 @@
 package dev.skysurveyor.screen;
 
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 import io.wispforest.owo.ui.component.ButtonComponent;
@@ -11,6 +12,7 @@ import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
+import io.wispforest.owo.ui.core.UIComponent;
 import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
@@ -24,10 +26,14 @@ final class PickedPanel {
 	record Bar(String name, String value, double fraction, Runnable open) {
 	}
 
-	record Button(String text, String tip, Runnable press) {
+	record Button(String text, String tip, Consumer<ButtonComponent> press) {
 	}
 
-	record Data(String title, String subtitle, String otherHeader, List<Row> rows, String barsTitle, List<Bar> bars, List<Button> buttons) {
+	record Data(String title, String subtitle, String otherHeader, List<Row> rows, String barsTitle, List<Bar> bars, List<List<Button>> buttons,
+			UIComponent top, UIComponent afterRows) {
+		Data(String title, String subtitle, String otherHeader, List<Row> rows, String barsTitle, List<Bar> bars, List<List<Button>> buttons) {
+			this(title, subtitle, otherHeader, rows, barsTitle, bars, buttons, null, null);
+		}
 	}
 
 	private static final int GAP = 3;
@@ -55,6 +61,7 @@ final class PickedPanel {
 		head.child(x);
 		body.child(head);
 		if (data.subtitle() != null) body.child(label("§8" + ScreenParts.clip(font, data.subtitle(), inner)));
+		if (data.top() != null) body.child(data.top());
 
 		int nameWidth = data.rows().stream().mapToInt(r -> font.width(r.name())).max().orElse(0);
 		int valueWidth = Math.max(0, (inner - nameWidth - 2 * GAP) / 2);
@@ -73,8 +80,9 @@ final class PickedPanel {
 			body.child(line);
 		}
 
-		for (Button b : data.buttons()) {
-			body.child(wrap(PackButton.sized(b.text(), 8, pressed -> b.press().run()), b.tip()));
+		if (data.afterRows() != null) body.child(data.afterRows());
+		for (List<Button> line : data.buttons()) {
+			if (!line.isEmpty()) body.child(buttons(line));
 		}
 
 		if (!data.bars().isEmpty()) {
@@ -107,12 +115,17 @@ final class PickedPanel {
 		return panel;
 	}
 
-	private static FlowLayout wrap(ButtonComponent button, String tip) {
+	private static FlowLayout buttons(List<Button> buttons) {
 		FlowLayout line = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		line.margins(Insets.top(3));
-		button.horizontalSizing(Sizing.fill(100));
-		if (tip != null) button.tooltip(Component.literal(tip));
-		line.child(button);
+		line.gap(GAP);
+		for (Button b : buttons) {
+			ButtonComponent button = PackButton.sized(b.text(), 8, b.press());
+			// owo expand takes whole rest
+			button.horizontalSizing(Sizing.expand(100 / buttons.size()));
+			if (b.tip() != null) button.tooltip(Component.literal(b.tip()));
+			line.child(button);
+		}
 		return line;
 	}
 

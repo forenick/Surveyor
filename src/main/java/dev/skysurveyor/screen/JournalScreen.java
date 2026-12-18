@@ -25,6 +25,7 @@ import io.wispforest.owo.ui.component.BoxComponent;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.ItemComponent;
 import io.wispforest.owo.ui.component.LabelComponent;
+import io.wispforest.owo.ui.component.TextAreaComponent;
 import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.component.UIComponents;
 import io.wispforest.owo.ui.container.FlowLayout;
@@ -61,6 +62,7 @@ import dev.skysurveyor.detection.ItemCount;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.hud.EditHudScreen;
 import dev.skysurveyor.hud.HudFormat;
+import dev.skysurveyor.hud.HudLayout;
 import dev.skysurveyor.hud.HudValue;
 import dev.skysurveyor.journal.Archived;
 import dev.skysurveyor.journal.BreakEntry;
@@ -80,6 +82,7 @@ import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.NotMined;
 import dev.skysurveyor.journal.OutsideMining;
 import dev.skysurveyor.journal.Picked;
+import dev.skysurveyor.journal.SessionBook;
 import dev.skysurveyor.journal.SessionTotals;
 import dev.skysurveyor.journal.ShaftLoops;
 import dev.skysurveyor.journal.ShaftLoops.Loop;
@@ -174,6 +177,9 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private static final int BAR_ROW_GAP = 4;
 	private static final int BAR_MIN = 24;
 	private static final int INDENT = 6;
+	private static final int NAME_ROOM = 100;
+	private static final int GROUP_BAR = 3;
+	private static final int TIP_WIDTH = 200;
 	private static final int DAY_GAP = 8;
 	private static final int LINE_GAP = 8;
 	private static final int SIDE_MIN_WIDTH = 700;
@@ -237,6 +243,10 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private double dragY = Double.NaN;
 	private boolean showArchived;
 	private List<Long> undo;
+	private final SessionFields fields = new SessionFields();
+	private final GroupPopup groupPopup = new GroupPopup(() -> {
+		if (!dropdown.close()) rebuild(true);
+	});
 	private int[] shaftOrder = new int[0];
 	private final Set<Long> openFolds = new HashSet<>();
 	private int foldAt = -1;
@@ -308,7 +318,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private boolean typing() {
 		FocusHandler focus = root == null ? null : root.focusHandler();
 		UIComponent focused = focus == null ? null : focus.focused();
-		return focused instanceof TextBoxComponent && focused.root() == root;
+		return (focused instanceof TextBoxComponent || focused instanceof TextAreaComponent) && focused.root() == root;
 	}
 
 	private void takeChanges() {
@@ -350,6 +360,10 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		pbs.updatePreview();
 		if (tab == Tab.GUIDE && !viewing) guide.poll();
 		if (tab == Tab.PROGRESSION && !viewing) progression.poll();
+		if (fields.poll()) {
+			rebuild(true);
+			return;
+		}
 		if (byDayChanged()) {
 			rebuild();
 			return;
@@ -383,6 +397,15 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	public boolean keyPressed(KeyEvent key) {
 		if (key.isEscape() && stepBack()) return true;
 		if (key.isSelectAll() && pickAll()) return true;
+		if (key.isConfirmation() && fields.nameFocused()) {
+			rebuild(true);
+			return true;
+		}
+		if (key.isConfirmation() && groupPopup.nameFocused()) {
+			if (groupPopup.editing()) dropdown.close();
+			else groupPopup.group();
+			return true;
+		}
 		if (key.isConfirmation() && tab == Tab.GUIDE && !viewing && guide.enter()) return true;
 		if (key.isConfirmation() && tab == Tab.PROGRESSION && !viewing && progression.enter()) return true;
 		if (arrowKey(key)) return true;
@@ -458,6 +481,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	public void removed() {
 		rebuildOnReturn = guide.hasFields();
 		guide.saveTyped();
+		fields.save();
+		groupPopup.save();
 		super.removed();
 	}
 
@@ -527,6 +552,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	void rebuild(boolean keepScroll) {
 		// save first, rebuild beats poll
 		guide.saveTyped();
+		fields.save();
+		fields.forget();
 		List<KeptScroll> before = keepScroll ? List.copyOf(scrolls) : List.of();
 		List<Double> offsets = before.stream().map(KeptScroll::offset).toList();
 		scrolls.clear();
@@ -685,7 +712,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 					"§fHover §7a column for what it counts");
 		}
 		if (tab == Tab.OVERVIEW) {
-			return List.of("§fClick §7a session to open it", "§fRight-drag §7over sessions to add them up, §fEsc §7clears", "§fHover §7a column for what it counts");
+			return List.of("§fClick §7a session to open it", "§fRight-drag §7over sessions to add them up, §fEsc §7clears",
+					"§fClick §7a group's bar to pick it, §fright-click §7to edit it", "§fHover §7a column for what it counts");
 		}
 		return List.of("§fHover §7a row for details", pbs.editing() ? "§fDrag §7the grips to reorder your PBs" : "§fClick §7a PB to open it");
 	}
@@ -1760,6 +1788,13 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		List<FiestaUse> fiestas = sessions.stream().map(s -> FiestaUse.of(s.entries())).toList();
 		int flaskRoom = (flasks.stream().anyMatch(FlaskUse::any) ? FlaskMark.WIDTH : 0) + (fiestas.stream().anyMatch(FiestaUse::any) ? FlaskMark.WIDTH : 0);
 		boolean editing = layout.editing();
+		SessionBook book = Surveyor.JOURNAL.sessionBook();
+		List<String> names = sessions.stream().map(s -> nameText(book, s)).toList();
+		List<String> clocks = sessionTexts("start", worths);
+		List<String> rowNames = new ArrayList<>();
+		for (int i = 0; i < sessions.size(); i++) rowNames.add(names.get(i) == null ? clocks.get(i) : names.get(i));
+		List<String> dates = new ArrayList<>();
+		for (int i = 0; i < sessions.size(); i++) dates.add(names.get(i) == null ? "§f" + day(sessions.get(i).start()) : names.get(i));
 		List<Column> chosen = TableColumns.picked(TableColumns.SESSIONS, journalLayout().sessionList(), JournalLayout.SESSIONS);
 		List<Column> drawn = chosen.stream().filter(c -> !byDay || !c.key().equals("start")).toList();
 		List<Column> measured = new ArrayList<>();
@@ -1768,8 +1803,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			List<String> rowTexts = sessionTexts(key, worths);
 			List<String> dayTexts = byDay ? days.stream().map(d -> dayText(key, d)).toList() : List.of();
 			int widest = switch (key) {
-				case "date" -> byDay ? Math.max(tables.widest(dayTexts), INDENT + tables.widest(sessionTexts("start", worths)) + flaskRoom)
-						: tables.widest(rowTexts);
+				case "date" -> byDay ? Math.max(tables.widest(dayTexts), INDENT + tables.widest(rowNames) + flaskRoom)
+						: tables.widest(dates);
 				case "start" -> Math.max(tables.widest(rowTexts) + flaskRoom, tables.widest(dayTexts));
 				case "spawn" -> Math.max(tables.widest(dayTexts),
 						tables.barCellWidth(sessions.stream().map(s -> spawnCell(s.averageSearchMillis())).toList()));
@@ -1805,8 +1840,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 				FlowLayout row = row(i, i);
 				for (Column column : columns) {
 					row.child(switch (column.key()) {
-						case "date" -> byDay ? startCell(column, INDENT, fiestas.get(i), flasks.get(i), session) : cell(column, "§f" + day(session.start()));
-						case "start" -> startCell(column, 0, fiestas.get(i), flasks.get(i), session);
+						case "date" -> byDay ? startCell(column, INDENT, fiestas.get(i), flasks.get(i), rowNames.get(i)) : cell(column, dates.get(i));
+						case "start" -> startCell(column, 0, fiestas.get(i), flasks.get(i), clocks.get(i));
 						case "length" -> lengthTooltip(cell(column, "§f" + Format.duration(session.lengthMillis())), session.breakMillis(),
 								session.rateMillis());
 						case "spawn" -> barCell(column, session.averageSearchMillis(), slowest, allTimeSpawn);
@@ -1814,10 +1849,15 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 					});
 				}
 				long id = session.id();
+				List<Component> tip = new ArrayList<>();
+				if (names.get(i) != null) tip.add(Component.literal("§f" + day(session.start()) + " " + clock(session.start())));
 				if (archived(session)) {
 					grey(row);
-					row.tooltip(Component.literal("§7Archived. Pick it and Restore on the panel"));
+					tip.add(Component.literal("§7Archived. Pick it and Restore on the panel"));
 				}
+				if (!tip.isEmpty()) row.tooltip(tip);
+				SessionBook.Group group = book.group(id);
+				if (group != null && !editing) row.child(groupBar(row, group, id));
 				sessionRows.add(id, row, i, i);
 				row.mouseDown().subscribe((event, doubleClick) -> {
 					if (layout.editing()) {
@@ -1858,6 +1898,48 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			}, body -> scroll(Sizing.fill(100), Sizing.fill(100), body)));
 		}
 		content.child(side);
+	}
+
+	private String nameText(SessionBook book, SessionSummary session) {
+		String name = book.name(session.id());
+		return name == null ? null : "§f" + ScreenParts.clip(font, name, NAME_ROOM);
+	}
+
+	private UIComponent groupBar(FlowLayout row, SessionBook.Group group, long id) {
+		FlowLayout bar = UIContainers.horizontalFlow(Sizing.fixed(GROUP_BAR), Sizing.fixed(ROW_HEIGHT));
+		bar.positioning(Positioning.absolute(-row.padding().get().left(), 0));
+		row.allowOverflow(true);
+		bar.surface(Surface.flat(HudLayout.argb(group.color())));
+		bar.cursorStyle(CursorStyle.HAND);
+		List<Component> tip = new ArrayList<>();
+		tip.add(Component.literal("§" + group.color() + (group.name() == null ? (group.sessions().size() == 1 ? "1 session" : group.sessions().size() + " sessions") : group.name())));
+		if (group.note() != null) {
+			for (String line : group.note().split("\n")) ScreenParts.wrap(font, TIP_WIDTH, "§7", line).forEach(l -> tip.add(Component.literal(l)));
+		}
+		bar.tooltip(tip);
+		bar.mouseDown().subscribe((event, doubleClick) -> {
+			if (event.button() == 0) {
+				Set<Long> shown = sessions.stream().map(SessionSummary::id).collect(Collectors.toSet());
+				List<Long> ids = group.sessions().stream().filter(shown::contains).toList();
+				picked.pickAll(ids, event.hasControlDown() || event.hasShiftDown());
+				rebuild(true);
+				return true;
+			}
+			if (event.button() != 1) return false;
+			dropdown.close();
+			groupPopup.startEdit(id, bar);
+			openGroupPopup(bar);
+			return true;
+		});
+		return bar;
+	}
+
+	private void openGroupPopup(UIComponent anchor) {
+		dropdown.toggle(GroupPopup.KEY, anchor, () -> groupPopup.build(width, height, PADDING, () -> {
+			if (groupPopup.editing()) rebuild(true);
+			else dropdown.refresh();
+		}), groupPopup::closed);
+		if (!groupPopup.editing()) groupPopup.focusName(root.focusHandler());
 	}
 
 	private int indexOf(Long id) {
@@ -1926,7 +2008,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		int first = entries.indexOf(pick.getFirst().shaft()) + 1;
 		int last = entries.indexOf(pick.getLast().shaft()) + 1;
 		String subtitle = "#" + first + " to #" + last + ", " + clock(pick.getFirst().shaft().enteredAt()) + " to " + clock(pick.getLast().shaft().endedAt());
-		return new PickedPanel.Data(pick.size() + " shafts", subtitle, "The rest", rows, null, List.of(), excludeButtons(pick));
+		return new PickedPanel.Data(pick.size() + " shafts", subtitle, "The rest", rows, null, List.of(), List.of(excludeButtons(pick)));
 	}
 
 	private List<PickedPanel.Button> excludeButtons(List<Loop> pick) {
@@ -1937,7 +2019,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		boolean out = in > 0;
 		String text = out ? "Exclude " + in + " from money" : "Count " + shafts.size();
 		String tip = out ? "Leaves their coins and time inside out of Coins, Coins / h, Stats, HUD and personal bests" : "Back in the money totals";
-		return List.of(new PickedPanel.Button(text, tip, () -> {
+		return List.of(new PickedPanel.Button(text, tip, b -> {
 			Surveyor.MONEY.setExcluded(shafts, out);
 			moneyChanges = Surveyor.MONEY.changes();
 			rebuild(true);
@@ -1965,17 +2047,29 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 				pickedRow("Lapis looted", p.lapis(), a.lapis(), n -> "§9" + Format.number(n)));
 		double top = pick.stream().map(s -> worths.get(index.get(s.id())).perHour()).filter(Objects::nonNull).mapToDouble(Double::doubleValue).max()
 				.orElse(0);
+		SessionBook book = Surveyor.JOURNAL.sessionBook();
 		List<PickedPanel.Bar> bars = new ArrayList<>();
 		for (SessionSummary s : pick.reversed()) {
 			int at = index.get(s.id());
 			Double perHour = worths.get(at).perHour();
-			bars.add(new PickedPanel.Bar(day(s.start()) + " " + clock(s.start()), coinText(perHour),
+			String name = book.name(s.id());
+			bars.add(new PickedPanel.Bar(name == null ? day(s.start()) + " " + clock(s.start()) : ScreenParts.clip(font, name, NAME_ROOM), coinText(perHour),
 					perHour == null || top <= 0 ? 0 : perHour / top, () -> showSession(at)));
 		}
 		String first = day(pick.getLast().start());
 		String last = day(pick.getFirst().start());
-		return new PickedPanel.Data(pick.size() == 1 ? "1 session" : pick.size() + " sessions", first.equals(last) ? first : first + " to " + last,
-				"All time", rows, "Coins / h per session", bars, buttons(pick));
+		String dates = first.equals(last) ? first : first + " to " + last;
+		String title = pick.size() == 1 ? "1 session" : pick.size() + " sessions";
+		SessionBook.Group group = pickedGroup(book, pick);
+		if (pick.size() == 1) {
+			long id = pick.getFirst().id();
+			return new PickedPanel.Data(title, dates, "All time", rows, "Coins / h per session", bars, buttons(pick, group == null), fields.nameBox(id),
+					fields.noteBox(id));
+		}
+		if (group == null) return new PickedPanel.Data(title, dates, "All time", rows, "Coins / h per session", bars, buttons(pick, true));
+		if (group.name() != null) title = group.name();
+		UIComponent note = group.note() == null ? null : ScreenParts.wrapped("§7" + group.note());
+		return new PickedPanel.Data("§" + group.color() + title, dates, "All time", rows, "Coins / h per session", bars, buttons(pick, false), note, null);
 	}
 
 	private static <T> PickedPanel.Row pickedRow(String name, T picked, T other, Function<T, String> text) {
@@ -1988,16 +2082,32 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		return new PickedPanel.Row(name, text.apply(picked), text.apply(other), better, null);
 	}
 
-	private List<PickedPanel.Button> buttons(List<SessionSummary> pick) {
-		List<PickedPanel.Button> out = new ArrayList<>();
-		out.add(new PickedPanel.Button("Stats for these", "Open the Stats tab on just these sessions", () -> {
+	private SessionBook.Group pickedGroup(SessionBook book, List<SessionSummary> pick) {
+		SessionBook.Group group = book.group(pick.getFirst().id());
+		if (group == null) return null;
+		Set<Long> shown = sessions.stream().map(SessionSummary::id).collect(Collectors.toSet());
+		Set<Long> members = group.sessions().stream().filter(shown::contains).collect(Collectors.toSet());
+		return members.equals(picked.keys()) ? group : null;
+	}
+
+	private List<List<PickedPanel.Button>> buttons(List<SessionSummary> pick, boolean canGroup) {
+		PickedPanel.Button stats = new PickedPanel.Button("Stats for these", "Open the Stats tab on just these sessions", b -> {
 			pickedStats = true;
 			tab = Tab.STATS;
 			rebuild(true);
-		}));
+		});
+		List<PickedPanel.Button> line = new ArrayList<>();
+		if (canGroup) {
+			List<Long> ids = pick.stream().map(SessionSummary::id).toList();
+			line.add(new PickedPanel.Button("Group", null, b -> {
+				dropdown.close();
+				groupPopup.startNew(ids, b);
+				openGroupPopup(b);
+			}));
+		}
 		PickedPanel.Button archive = archiveButton(pick);
-		if (archive != null) out.add(archive);
-		return out;
+		if (archive != null) line.add(archive);
+		return List.of(List.of(stats), line);
 	}
 
 	private static boolean archived(SessionSummary session) {
@@ -2013,12 +2123,12 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		List<Long> visibleIds = pick.stream().filter(s -> !archived(s) && !Objects.equals(active, s.id())).map(SessionSummary::id).toList();
 		List<Long> archivedIds = pick.stream().filter(JournalScreen::archived).map(SessionSummary::id).toList();
 		if (!visibleIds.isEmpty()) {
-			return new PickedPanel.Button("Archive " + visibleIds.size(), "Leaves the list, Stats, personal bests and the HUD. Undo right after", () -> {
+			return new PickedPanel.Button("Archive " + visibleIds.size(), "Leaves the list, Stats, personal bests and the HUD. Undo right after", b -> {
 				archive(Surveyor.JOURNAL.archived().with(visibleIds), visibleIds);
 			});
 		}
 		if (!archivedIds.isEmpty()) {
-			return new PickedPanel.Button("Restore " + archivedIds.size(), "Back in the list, Stats, personal bests and the HUD", () -> {
+			return new PickedPanel.Button("Restore " + archivedIds.size(), "Back in the list, Stats, personal bests and the HUD", b -> {
 				archive(Surveyor.JOURNAL.archived().without(archivedIds), null);
 			});
 		}
@@ -2105,8 +2215,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		return label;
 	}
 
-	private static UIComponent startCell(Column column, int indent, FiestaUse fiesta, FlaskUse flask, SessionSummary session) {
-		String text = "§7" + clock(session.start());
+	private static UIComponent startCell(Column column, int indent, FiestaUse fiesta, FlaskUse flask, String text) {
 		if (!fiesta.any() && !flask.any()) return indent > 0 ? indented(column, text) : cell(column, text);
 		FlowLayout cell = UIContainers.horizontalFlow(Sizing.fixed(Math.max(0, column.total() - indent)), Sizing.content());
 		cell.verticalAlignment(VerticalAlignment.CENTER);
