@@ -302,8 +302,8 @@ public final class CardScreen extends Screen implements ModScreen {
 		int size = font.width(name) * 3 + 8 > LW - 6 ? 16 : 24;
 		int tagWidth = font.width(name) * size / 8 + 8;
 		int tagX = M + LW / 2 - tagWidth / 2;
-		int tagY = M + 24;
-		g.fill(tagX, tagY, tagX + tagWidth, tagY + size + 5, TAG);
+		int tagY = M + 24 + (24 - size) / 2;
+		g.fill(tagX, tagY, tagX + tagWidth, tagY + size + 6, TAG);
 		Matrix3x2fStack pose = g.pose();
 		pose.pushMatrix();
 		pose.translate(tagX + 4, tagY + 4);
