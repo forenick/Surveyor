@@ -71,4 +71,29 @@ class ChartAxisTest {
 		assertEquals("2m", ChartAxis.seconds(120));
 		assertEquals("1m 30s", ChartAxis.seconds(90));
 	}
+
+	@Test
+	void rangeLeavesZeroOut() {
+		ChartAxis.Scale scale = ChartAxis.range(19_900_000, 19_220_000, ChartAxis.COIN_STEPS, 4);
+		assertEquals(new ChartAxis.Scale(200_000, 20_000_000, 19_200_000), scale);
+		assertEquals(5, scale.ticks().size());
+		assertEquals(new ChartAxis.Scale(500_000, 20_000_000, 19_000_000), ChartAxis.range(19_900_000, 19_220_000, ChartAxis.COIN_STEPS, 2));
+	}
+
+	@Test
+	void flatRangeStillHasOneStep() {
+		ChartAxis.Scale scale = ChartAxis.range(5_000_000, 5_000_000, ChartAxis.COIN_STEPS, 4);
+		assertTrue(scale.bottom() < 5_000_000);
+		assertTrue(scale.top() > 5_000_000);
+		assertTrue(scale.ticks().size() <= 5);
+	}
+
+	@Test
+	void coinTicksShowTheirStep() {
+		assertEquals("19.2M", ChartAxis.coins(19_200_000, 200_000));
+		assertEquals("19.25M", ChartAxis.coins(19_250_000, 50_000));
+		assertEquals("20M", ChartAxis.coins(20_000_000, 1_000_000));
+		assertEquals("1.5B", ChartAxis.coins(1_500_000_000, 100_000_000));
+		assertEquals("0", ChartAxis.coins(0, 1_000_000));
+	}
 }

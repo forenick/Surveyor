@@ -364,6 +364,16 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(5);
 		parkCursor(context);
 		context.takeScreenshot("progression-scale" + scale);
+		if (has(context, label("Coins / h by setup cost")) != scale < 4) throw new AssertionError("Setup cost chart shown wrong at scale " + scale);
+		if (scale < 4) {
+			hover(context, withId("setup-point-0"), "you now point");
+			context.waitTicks(3);
+			context.takeScreenshot("progression-setup-now-scale" + scale);
+			hover(context, withId("setup-point-3"), "fourth buy point");
+			context.waitTicks(3);
+			context.takeScreenshot("progression-setup-hover-scale" + scale);
+			parkCursor(context);
+		}
 		pageBar(context, "progression", scale);
 		helpShot(context, "progression-help-scale" + scale);
 		click(context, button("All upgrades"), "all chip");
@@ -2673,6 +2683,21 @@ public class ScreenShots implements FabricClientGameTest {
 			context.setScreen(() -> null);
 			context.waitTicks(5);
 		}
+	}
+
+	private static Finder withId(String id) {
+		return r -> byId(r, id);
+	}
+
+	private static UIComponent byId(UIComponent component, String id) {
+		if (id.equals(component.id())) return component;
+		if (component instanceof ParentUIComponent parent) {
+			for (UIComponent child : parent.children()) {
+				UIComponent found = byId(child, id);
+				if (found != null) return found;
+			}
+		}
+		return null;
 	}
 
 	private static List<UIComponent> flaskLines(UIComponent component) {

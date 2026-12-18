@@ -151,7 +151,7 @@ final class BarChart {
 		return wrapper;
 	}
 
-	private static BoxComponent line(int y, int argb) {
+	static BoxComponent line(int y, int argb) {
 		BoxComponent line = UIComponents.box(Sizing.fill(100), Sizing.fixed(1));
 		line.fill(true);
 		line.color(Color.ofArgb(argb));

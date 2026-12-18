@@ -49,6 +49,7 @@ import dev.skysurveyor.progression.ProgressionList.UpgradeRow;
 import dev.skysurveyor.progression.ProgressionList.UseRow;
 import dev.skysurveyor.progression.ProgressionRows;
 import dev.skysurveyor.progression.ProgressionText;
+import dev.skysurveyor.progression.SetupCost;
 import dev.skysurveyor.progression.Upgrades;
 import dev.skysurveyor.progression.Valued;
 import dev.skysurveyor.util.Guard;
@@ -285,6 +286,7 @@ final class ProgressionPanel {
 		FlowLayout left = UIContainers.verticalFlow(Sizing.fixed(listWidth), Sizing.fill(100));
 		left.gap(GAP);
 		if (goal != null) left.child(strip(goal, result, listWidth, font));
+		if (plan && screen.height >= SetupChart.MIN_SCREEN) left.child(SetupChart.of(font, SetupCost.points(result.worth(), result.now(), result.plan()), result.worth(), listWidth, screen.height));
 		FlowLayout list = list(result, v, on, main, listWidth, pick, font, goal == null ? null : goal.id(), plan);
 		list.verticalSizing(Sizing.expand());
 		left.child(list);
@@ -672,12 +674,15 @@ final class ProgressionPanel {
 
 	private FlowLayout row(Row r, int at, List<Col> cols, int nameRoom, int index, boolean picked, Font font) {
 		String mark = (Boolean.FALSE.equals(hotm(r)) ? " §cHOTM " + r.hotm() : "") + (r.unseen() ? " §8Not seen" : "") + (r.id().equals(goalId) ? " " + ProgressionText.GOLD + "Goal" : "");
-		String title = r.isBundle() ? "§f" + Character.toUpperCase(r.where().charAt(0)) + r.where().substring(1) + " §7" + r.name()
-				: "§f" + r.name() + " §7" + r.where();
+		String title = title(r);
 		FlowLayout row = listRow(icon(r.icon(), r.iconName(), ICON), title, mark, statLine(r.valued(), nameRoom, font), r.why(), at, cols, nameRoom, index,
 				picked, font);
 		hookRow(row, r.id(), r.tier(), r.isBundle() ? null : () -> Surveyor.PROGRESSION.mark(r.id(), r.tier()));
 		return row;
+	}
+
+	static String title(Row r) {
+		return r.isBundle() ? "§f" + Character.toUpperCase(r.where().charAt(0)) + r.where().substring(1) + " §7" + r.name() : "§f" + r.name() + " §7" + r.where();
 	}
 
 	private static FlowLayout listRow(UIComponent icon, String title, String mark, String stats, String why, int at, List<Col> cols, int nameRoom, int index,
