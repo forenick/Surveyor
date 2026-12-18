@@ -96,4 +96,13 @@ class ChartAxisTest {
 		assertEquals("1.5B", ChartAxis.coins(1_500_000_000, 100_000_000));
 		assertEquals("0", ChartAxis.coins(0, 1_000_000));
 	}
+
+	@Test
+	void zoomGoesFromZeroToTheLine() {
+		assertEquals(0, ChartAxis.zoomed(6.4e9, 6.3e9, 0));
+		assertEquals(6.3e9, ChartAxis.zoomed(6.4e9, 6.3e9, 1), 1);
+		double half = ChartAxis.zoomed(6.4e9, 6.3e9, 0.5);
+		assertTrue(half > 0 && half < 6.3e9);
+		assertEquals(6.4e9 - 6.4e9 / 100, ChartAxis.zoomed(6.4e9, 6.395e9, 1), 1);
+	}
 }

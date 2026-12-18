@@ -66,6 +66,12 @@ final class ChartAxis {
 		return new Scale(step, top, bottom);
 	}
 
+	static double zoomed(double far, double near, double zoom) {
+		if (far <= 0) return Math.min(0, near);
+		double closest = Math.max(far - near, far / 100);
+		return Math.max(0, Math.min(near, far - far * Math.pow(closest / far, zoom)));
+	}
+
 	static String coins(double value, double step) {
 		double abs = Math.abs(value);
 		if (abs < 999.5) return Long.toString(Math.round(value));

@@ -16,7 +16,6 @@ import io.wispforest.owo.ui.core.Positioning;
 import io.wispforest.owo.ui.core.Sizing;
 import net.minecraft.client.gui.Font;
 
-import dev.skysurveyor.money.Coins;
 import dev.skysurveyor.progression.ProgressionText;
 import dev.skysurveyor.progression.SetupCost;
 
@@ -34,6 +33,8 @@ final class SetupChart {
 	private static final int LABELS = 10;
 	private static final int LINE_ARGB = 0xFFFFAA00;
 	private static final int NOW_ARGB = 0xFFFFFFFF;
+	private static final double ZOOM_STEP = 0.25;
+	private static double zoom;
 
 	private SetupChart() {
 	}
@@ -43,13 +44,36 @@ final class SetupChart {
 		panel.surface(PANEL);
 		panel.padding(Insets.of(PAD));
 		panel.gap(2);
+		Runnable fill = () -> {
+			panel.clearChildren();
+			fill(panel, font, points, worth, width, screenHeight);
+		};
+		fill.run();
+		panel.mouseScroll().subscribe((mouseX, mouseY, amount) -> {
+			double next = Math.clamp(zoom + Math.signum(amount) * ZOOM_STEP, 0, 1);
+			if (next != zoom) {
+				zoom = next;
+				fill.run();
+			}
+			return true;
+		});
+		panel.mouseDown().subscribe((event, doubleClick) -> {
+			if (event.button() != 1 || zoom == 0) return false;
+			zoom = 0;
+			fill.run();
+			return true;
+		});
+		return panel;
+	}
+
+	private static void fill(FlowLayout panel, Font font, List<SetupCost.Point> points, SetupCost.Worth worth, int width, int screenHeight) {
 		panel.child(label("§7" + TITLE));
 		int chartHeight = Math.clamp(screenHeight / 8, 30, 64);
 		int base = chartHeight - BELOW;
 		int plotHeight = base - TOP;
 		double high = points.stream().mapToDouble(SetupCost.Point::coinsPerHour).max().orElse(0);
 		double low = points.stream().mapToDouble(SetupCost.Point::coinsPerHour).min().orElse(0);
-		ChartAxis.Scale scale = ChartAxis.range(high, low, ChartAxis.COIN_STEPS, Math.clamp(plotHeight / 12, 2, 4));
+		ChartAxis.Scale scale = ChartAxis.range(high, ChartAxis.zoomed(high, low, zoom), ChartAxis.COIN_STEPS, Math.clamp(plotHeight / 12, 2, 4));
 		List<Double> ticks = scale.ticks();
 		int axisWidth = 0;
 		for (double value : ticks) axisWidth = Math.max(axisWidth, font.width(ChartAxis.coins(value, scale.step())));
@@ -70,15 +94,17 @@ final class SetupChart {
 			plot.child(BarChart.line(y, 0x18FFFFFF));
 		}
 
-		double first = points.getFirst().cost();
-		double span = points.getLast().cost() - first;
+		double last = points.getLast().cost();
+		double first = ChartAxis.zoomed(last, points.getFirst().cost(), zoom);
+		double span = last - first;
+		int inner = plotWidth - 2 * SIDE;
 		int n = points.size();
 		int[] xs = new int[n];
 		int[] ys = new int[n];
 		int[] dots = new int[n];
 		for (int i = 0; i < n; i++) {
 			SetupCost.Point p = points.get(i);
-			xs[i] = SIDE + (span <= 0 ? 0 : (int) Math.round((plotWidth - 2 * SIDE) * (p.cost() - first) / span));
+			xs[i] = SIDE + (span <= 0 ? 0 : (int) Math.round(inner * (p.cost() - first) / span));
 			ys[i] = scale.y(p.coinsPerHour(), base, plotHeight);
 			dots[i] = p.now() ? NOW_ARGB : LINE_ARGB;
 		}
@@ -104,19 +130,22 @@ final class SetupChart {
 
 		StackLayout costs = UIContainers.stack(Sizing.fill(100), Sizing.fixed(LABELS));
 		int left = axisWidth + BarChart.AXIS_GAP;
-		String from = "§8" + Coins.whole(first);
-		LabelComponent start = label(from);
-		start.positioning(Positioning.absolute(left, 1));
-		costs.child(start);
-		String to = "§8" + Coins.whole(points.getLast().cost());
-		int toX = left + plotWidth - font.width(to);
-		if (span > 0 && toX > left + font.width(from) + 6) {
-			LabelComponent end = label(to);
-			end.positioning(Positioning.absolute(toX, 1));
-			costs.child(end);
+		int room = font.width("0.00B") + 12;
+		ChartAxis.Scale along = ChartAxis.range(last, first, ChartAxis.COIN_STEPS, Math.clamp(inner / room, 2, 6));
+		int end = -1;
+		for (double value : along.ticks()) {
+			if (span <= 0 || value < first - along.step() / 1e6 || value > last + along.step() / 1e6) continue;
+			String text = "§8" + ChartAxis.coins(value, along.step());
+			int w = font.width(text);
+			int at = left + SIDE + (int) Math.round(inner * (value - first) / span) - w / 2;
+			at = Math.clamp(at, left, left + plotWidth - w);
+			if (at < end + 6) continue;
+			LabelComponent tick = label(text);
+			tick.positioning(Positioning.absolute(at, 1));
+			costs.child(tick);
+			end = at + w;
 		}
 		panel.child(costs);
-		return panel;
 	}
 
 	private static List<String> tip(SetupCost.Point p, SetupCost.Worth worth) {

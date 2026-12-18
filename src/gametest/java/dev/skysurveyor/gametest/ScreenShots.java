@@ -376,9 +376,13 @@ public class ScreenShots implements FabricClientGameTest {
 			hover(context, withId("setup-point-0"), "you now point");
 			context.waitTicks(3);
 			context.takeScreenshot("progression-setup-now-scale" + scale);
+			zoom(context, 2);
+			context.takeScreenshot("progression-setup-half-scale" + scale);
+			zoom(context, 2);
 			hover(context, withId("setup-point-3"), "fourth buy point");
 			context.waitTicks(3);
 			context.takeScreenshot("progression-setup-hover-scale" + scale);
+			zoom(context, -4);
 			parkCursor(context);
 		}
 		pageBar(context, "progression", scale);
@@ -2690,6 +2694,14 @@ public class ScreenShots implements FabricClientGameTest {
 			context.setScreen(() -> null);
 			context.waitTicks(5);
 		}
+	}
+
+	private static void zoom(ClientGameTestContext context, int steps) {
+		for (int i = 0; i < Math.abs(steps); i++) {
+			context.getInput().scroll(Math.signum(steps));
+			context.waitTicks(1);
+		}
+		context.waitTicks(2);
 	}
 
 	private static Finder withId(String id) {

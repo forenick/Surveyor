@@ -226,7 +226,7 @@ final class ProgressionPanel {
 
 	List<String> help() {
 		if (barMenus == null) return List.of(RED_MENUS);
-		return List.of("§fClick §7a row for details", "§fRight-click §7an upgrade you already have", RED_MENUS);
+		return List.of("§fClick §7a row for details", "§fRight-click §7an upgrade you already have", "§fScroll §7the chart to zoom", RED_MENUS);
 	}
 
 	void build(FlowLayout content, int width) {
