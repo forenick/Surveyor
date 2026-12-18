@@ -257,7 +257,7 @@ class TableColumnsTest {
 
 	@Test
 	void efficiencyCells() {
-		assertEquals(List.of("§f50%", "§8-", "§f100%", "§8-"), MINED.stream().map(TableColumns::efficiency).toList());
+		assertEquals(List.of("§f50%", "§8-", "§f100%", "§8-"), MINED.stream().map(JournalText::efficiency).toList());
 	}
 
 	@Test

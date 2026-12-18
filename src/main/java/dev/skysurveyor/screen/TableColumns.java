@@ -202,11 +202,6 @@ final class TableColumns {
 		};
 	}
 
-	static String efficiency(JournalEntry entry) {
-		Double efficiency = Efficiency.shown(entry.mining());
-		return efficiency == null ? "§8-" : "§f" + Format.percent(efficiency);
-	}
-
 	static int campfires(JournalEntry entry) {
 		return JournalStats.campfireCount(entry);
 	}

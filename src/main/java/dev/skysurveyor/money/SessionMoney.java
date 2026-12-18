@@ -10,6 +10,7 @@ import java.util.function.ToDoubleFunction;
 import dev.skysurveyor.journal.BreakEntry;
 import dev.skysurveyor.journal.Breaks;
 import dev.skysurveyor.journal.JournalEntry;
+import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.ShaftLoops.Loop;
@@ -174,6 +175,17 @@ public final class SessionMoney {
 	public MoneyStats breakdown(List<SessionSummary> sessions, List<JournalEntry> entries, List<MiningEntry> mining) {
 		List<Long> ids = sessions.stream().map(SessionSummary::id).toList();
 		return breakdown(entries, mining).withSpent(spend.lines(ids)).withSold(spend.sales().coins(ids));
+	}
+
+	public Double perHour(List<SessionSummary> sessions, List<JournalEntry> entries, List<MiningEntry> mining) {
+		Worth range = of(sessions);
+		return perHour(breakdown(sessions, entries, mining), range.rare(), range.moneyMillis());
+	}
+
+	public static Double perHour(MoneyStats money, RareDrops rare, long moneyMillis) {
+		Double total = money.total();
+		if (total == null) return null;
+		return JournalStats.perHour(rare == null ? total : total + rare.shift(), moneyMillis);
 	}
 
 	public PristineCoins pristine(List<JournalEntry> mined, ToDoubleFunction<JournalEntry> perCorpse) {
