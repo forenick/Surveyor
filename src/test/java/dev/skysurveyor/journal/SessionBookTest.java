@@ -176,7 +176,43 @@ class SessionBookTest {
 		}
 	}
 
+	@Test
+	void fileThatIsntReadFullyIsKeptBeforeTheRewrite(@TempDir Path dir) throws IOException {
+		Path file = dir.resolve(SessionBook.FILE);
+		String odd = "{\"sessions\":{\"1797580800000\":{\"name\":\"Jade & Amber <3\",\"ended\":\"soon\"},\"1797753600000\":{\"ended\":1797760800000}},"
+				+ "\"groups\":[{\"name\":\"Jade week\",\"color\":\"a\",\"sessions\":\"1797580800000\"}]}";
+		Files.writeString(file, odd);
+		SessionBook book = read(file);
+		assertEquals("Jade & Amber <3", book.name(1797580800000L));
+		assertFalse(book.ended(1797580800000L));
+		assertTrue(book.ended(1797753600000L));
+		List<String> names = names(dir);
+		assertEquals(2, names.size(), names.toString());
+		assertTrue(names.getLast().startsWith("sessions.json.") && names.getLast().endsWith(".old"), names.getLast());
+		assertEquals(odd, Files.readString(dir.resolve(names.getLast())), "the end and the group are still there");
+		assertEquals(book.toJson(), Files.readString(file));
+
+		assertEquals(book.toJson(), read(file).toJson());
+		assertEquals(names, names(dir), "one copy, not one per start");
+	}
+
+	@Test
+	void fileThatReadsFullyGetsNoCopy(@TempDir Path dir) throws IOException {
+		Path file = dir.resolve(SessionBook.FILE);
+		String whole = SessionBook.NONE.withName(10, "Jade & Amber <3").withEnded(10, 99).withGroup(List.of(10L, 30L), "Week", "6").toJson();
+		Files.writeString(file, whole);
+		assertEquals(whole, read(file).toJson());
+		assertEquals(List.of(SessionBook.FILE), names(dir));
+		assertEquals(whole, Files.readString(file));
+	}
+
+	private static List<String> names(Path dir) throws IOException {
+		try (var files = Files.list(dir)) {
+			return files.map(f -> f.getFileName().toString()).sorted().toList();
+		}
+	}
+
 	private static SessionBook read(Path file) {
-		return SmallFile.read(file, SessionBook::fromJson, SessionBook.NONE, "session names");
+		return SmallFile.read(file, SessionBook::fromJson, SessionBook::toJson, SessionBook.NONE, "session names");
 	}
 }

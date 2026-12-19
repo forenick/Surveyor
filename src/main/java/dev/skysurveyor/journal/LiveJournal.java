@@ -181,7 +181,7 @@ public final class LiveJournal {
 		});
 		sessionsFile = folder.resolve(SessionBook.FILE);
 		io.execute(() -> {
-			SessionBook read = SmallFile.read(sessionsFile, SessionBook::fromJson, SessionBook.NONE, "session names");
+			SessionBook read = SmallFile.read(sessionsFile, SessionBook::fromJson, SessionBook::toJson, SessionBook.NONE, "session names");
 			canSaveSessions = read != null;
 			SessionBook loaded = read == null ? SessionBook.NONE : read;
 			client.execute(() -> Guard.run("load sessions", () -> {

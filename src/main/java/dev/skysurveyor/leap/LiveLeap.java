@@ -65,7 +65,7 @@ public final class LiveLeap {
 		this.file = folder.resolve(FILE);
 		this.io = io;
 		io.accept(() -> {
-			LeapBook read = SmallFile.read(file, LeapBook::read, LeapBook.EMPTY, "learned leaps");
+			LeapBook read = SmallFile.read(file, LeapBook::read, LeapBook::json, LeapBook.EMPTY, "learned leaps");
 			// broken file, never save over
 			if (read == null) return;
 			Minecraft.getInstance().execute(() -> Guard.run("leaps load", () -> {

@@ -1,16 +1,22 @@
 package dev.skysurveyor.leap;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import dev.skysurveyor.leap.LeapBook.Launch;
 import dev.skysurveyor.leap.LeapBook.Sample;
+import dev.skysurveyor.util.SmallFile;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LeapBookTest {
 	private static final String SWORD = "LEAPING_SWORD";
@@ -88,6 +94,35 @@ class LeapBookTest {
 		assertEquals(List.of(new Sample(0, 1.5, 0.5)), book.samples(SWORD));
 		assertEquals(List.of(), book.samples("SILK_EDGE_SWORD"));
 		assertEquals("{}", LeapBook.read("{}").json());
+	}
+
+	@Test
+	void fileWithOddItemsIsKeptBeforeTheRewrite(@TempDir Path dir) throws IOException {
+		Path file = dir.resolve("leaps.json");
+		String odd = "{\"LEAPING_SWORD\":[[-20.0,1.3,0.9],[15.0,\"1.1\",0.2]],\"SILK_EDGE_SWORD\":[[0.0,1.6,0.7]]}";
+		Files.writeString(file, odd);
+		LeapBook book = SmallFile.read(file, LeapBook::read, LeapBook::json, LeapBook.EMPTY, "learned leaps");
+		assertEquals(List.of(new Sample(-20, 1.3, 0.9)), book.samples(SWORD));
+		List<String> names;
+		try (var files = Files.list(dir)) {
+			names = files.map(f -> f.getFileName().toString()).sorted().toList();
+		}
+		assertEquals(2, names.size(), names.toString());
+		assertTrue(names.getLast().startsWith("leaps.json.") && names.getLast().endsWith(".old"), names.getLast());
+		assertEquals(odd, Files.readString(dir.resolve(names.getLast())));
+		assertEquals("{\"LEAPING_SWORD\":[[-20.0,1.3,0.9]],\"SILK_EDGE_SWORD\":[[0.0,1.6,0.7]]}", Files.readString(file));
+	}
+
+	@Test
+	void wholeFileGetsNoCopy(@TempDir Path dir) throws IOException {
+		Path file = dir.resolve("leaps.json");
+		String whole = LeapBook.EMPTY.with(SWORD, new Sample(-77.5, 2.3999, 1.952)).with(SWORD, new Sample(16.1, 2.3999, 0.78))
+				.with("SILK_EDGE_SWORD", new Sample(0, 1.6, 0.7)).json();
+		Files.writeString(file, whole);
+		assertEquals(whole, SmallFile.read(file, LeapBook::read, LeapBook::json, LeapBook.EMPTY, "learned leaps").json());
+		try (var files = Files.list(dir)) {
+			assertEquals(List.of("leaps.json"), files.map(f -> f.getFileName().toString()).toList());
+		}
 	}
 
 	@Test
