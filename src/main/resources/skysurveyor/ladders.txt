@@ -6,6 +6,7 @@ TUNG = Tungsten, 160 Enchanted Tungsten, 160 Refined Tungsten, 4 Tungsten Plate 
 UMBE = Umber, 160 Enchanted Umber, 160 Refined Umber, 4 Umber Plate + Glacite Amalgamation
 compact.glacite    = Glacite, 160 Enchanted Glacite
 compact.hard_stone = Hard Stone, 576 Enchanted Hard Stone
+made.hard_stone    = Enchanted Hard Stone, 576 Concentrated Stone
 compact.mithril    = Mithril, 160 Enchanted Mithril
 compact.titanium   = Titanium, 160 Enchanted Titanium
 compact.coal       = Coal, 160 Enchanted Coal

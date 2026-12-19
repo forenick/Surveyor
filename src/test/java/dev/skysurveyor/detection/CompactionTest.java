@@ -102,6 +102,21 @@ class CompactionTest {
 	}
 
 	@Test
+	void concentratedStoneIsntNew() {
+		SacksChanged sacks = new SacksChanged(30,
+				List.of(new ItemCount("Concentrated Stone", 1), new ItemCount("Enchanted Hard Stone", 4), new ItemCount("Hard Stone", 2_345)),
+				List.of(new ItemCount("Enchanted Hard Stone", 576), new ItemCount("Hard Stone", 2_304)), 0, 0);
+		Map<String, Long> compacted = Compaction.of(sacks, Map.of());
+		Compaction compaction = new Compaction();
+		assertEquals(Map.of("Enchanted Hard Stone", 4L, "Hard Stone", 41L), compaction.net(added(sacks), compacted));
+		assertEquals(Map.of(), compaction.owed());
+		assertEquals(Map.of("Enchanted Hard Stone", 4L, "Hard Stone", 41L), Compaction.own(sacks, compacted));
+		assertEquals(Map.of("Concentrated Stone", 1L), compaction.net(Map.of("Concentrated Stone", 1L), Map.of()));
+		assertNull(Ladder.metal("Enchanted Hard Stone"));
+		assertNull(Ladder.metalOfItem("Concentrated Stone"));
+	}
+
+	@Test
 	void supercraftInputsArentCompaction() {
 		SacksChanged sacks = sacks("§6[Sacks] §a+3,477§e items§e, §c-278,160§e items§e.§8 (Last 7s.)",
 				"§aAdded items:\n§a  +663 §e Fine Jade Gemstone§8 (Gemstones Sack)§a\n"

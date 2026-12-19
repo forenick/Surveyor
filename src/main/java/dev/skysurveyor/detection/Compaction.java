@@ -43,9 +43,11 @@ public final class Compaction {
 		return made;
 	}
 
-	public static Map<String, Long> own(SacksChanged sacks, Map<String, Long> compacted) {
-		Map<String, Long> added = new LinkedHashMap<>();
-		sacks.added().forEach(item -> added.merge(item.item(), item.count(), Long::sum));
+	public static Map<String, Long> own(SacksChanged sacks, Map<String, Long> allCompacted) {
+		Map<String, Long> all = new LinkedHashMap<>();
+		sacks.added().forEach(item -> all.merge(item.item(), item.count(), Long::sum));
+		Map<String, Long> added = withoutMade(all, allCompacted);
+		Map<String, Long> compacted = moved(allCompacted);
 		Map<String, Long> own = new LinkedHashMap<>();
 		added.forEach((item, count) -> {
 			long left = count - compacted.getOrDefault(item, 0L);
@@ -61,11 +63,30 @@ public final class Compaction {
 		return own;
 	}
 
+	private static boolean keepsInput(String item) {
+		Ladder.Step step = Ladder.compactsInto(item);
+		return step != null && step.keepsInput();
+	}
+
+	private static Map<String, Long> withoutMade(Map<String, Long> added, Map<String, Long> compacted) {
+		Map<String, Long> made = new LinkedHashMap<>(compacted);
+		made.keySet().removeIf(item -> !keepsInput(item));
+		return made.isEmpty() ? added : beforeCompacting(added, made);
+	}
+
+	private static Map<String, Long> moved(Map<String, Long> compacted) {
+		Map<String, Long> moved = new LinkedHashMap<>(compacted);
+		moved.keySet().removeIf(Compaction::keepsInput);
+		return moved;
+	}
+
 	public void free(Map<String, Long> uncounted) {
 		uncounted.forEach((item, count) -> free.merge(item, count, Long::sum));
 	}
 
-	public Map<String, Long> net(Map<String, Long> added, Map<String, Long> compacted) {
+	public Map<String, Long> net(Map<String, Long> allAdded, Map<String, Long> allCompacted) {
+		Map<String, Long> added = withoutMade(allAdded, allCompacted);
+		Map<String, Long> compacted = moved(allCompacted);
 		Set<String> items = new LinkedHashSet<>(added.keySet());
 		items.addAll(compacted.keySet());
 		Map<String, Long> made = fromFree(added, compacted);

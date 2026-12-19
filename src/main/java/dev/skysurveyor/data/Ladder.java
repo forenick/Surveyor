@@ -12,8 +12,12 @@ public record Ladder(String key, List<String> names, List<Long> base, List<Strin
 	public static final String GEM = "gem";
 	private static final String MATERIAL = "{gem}";
 	private static final String COMPACT = "compact.";
+	private static final String MADE = "made.";
 
-	public record Step(String into, long per) {
+	public record Step(String into, long per, boolean keepsInput) {
+		public Step(String into, long per) {
+			this(into, per, false);
+		}
 	}
 
 	private static Map<String, Ladder> defaults;
@@ -89,7 +93,7 @@ public record Ladder(String key, List<String> names, List<Long> base, List<Strin
 	private Step stepUp(String item) {
 		for (int i = 0; i + 1 < names.size() && bought.get(i + 1) == null; i++) {
 			String material = material(i, item);
-			if (material != null) return new Step(name(i + 1, material), base(i + 1) / base(i));
+			if (material != null) return new Step(name(i + 1, material), base(i + 1) / base(i), key.startsWith(MADE));
 		}
 		return null;
 	}
@@ -105,7 +109,7 @@ public record Ladder(String key, List<String> names, List<Long> base, List<Strin
 	}
 
 	private boolean isMetal() {
-		return !key.equals(GEM) && !key.startsWith(COMPACT);
+		return !key.equals(GEM) && !key.startsWith(COMPACT) && !key.startsWith(MADE);
 	}
 
 	public int tiers() {
