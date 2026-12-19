@@ -71,6 +71,8 @@ class JournalFileTest {
 		assertEquals(new ItemPrice(null, 12.5, null, null), entries.get(1).prices().get("JADE"), "text that isnt a number = no price");
 		assertEquals(new ItemPrice(null, 3.0, null, null), entries.get(1).prices().get("ROUGH_JADE_GEM"), "a number as text still reads");
 		assertEquals(text, Files.readString(path, StandardCharsets.UTF_8), "load never changes the file");
+		assertFalse(file.failed());
+		assertFalse(file.allRead(), "shafts are missing, nothing may be tidied by this list");
 
 		file.append(EntryBuilder.from(entries.getFirst().withPrices(null)).shaftId("AMBE_1").enteredAt(1794175000000L).build());
 		String now = Files.readString(path, StandardCharsets.UTF_8);
@@ -84,6 +86,7 @@ class JournalFileTest {
 		Files.writeString(path, JADE + "\n", StandardCharsets.UTF_8);
 		JournalFile file = new JournalFile(path, Runnable::run);
 		JournalEntry old = file.load().join().getFirst();
+		assertTrue(file.allRead());
 		assertEquals(null, old.fiesta());
 		assertEquals(null, old.flaskMillis());
 		assertEquals(null, old.spawnBlock());
@@ -143,11 +146,13 @@ class JournalFileTest {
 		JournalFile missing = new JournalFile(dir.resolve("none.jsonl"), Runnable::run);
 		assertTrue(missing.load().join().isEmpty());
 		assertFalse(missing.failed(), "no file yet = new player");
+		assertTrue(missing.allRead());
 
 		Path folder = Files.createDirectory(dir.resolve("journal.jsonl"));
 		JournalFile broken = new JournalFile(folder, Runnable::run);
 		assertTrue(broken.load().join().isEmpty());
 		assertTrue(broken.failed());
+		assertFalse(broken.allRead());
 	}
 
 	@Test

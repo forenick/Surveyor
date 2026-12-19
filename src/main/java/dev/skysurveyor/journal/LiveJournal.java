@@ -198,8 +198,8 @@ public final class LiveJournal {
 				run::loadedBreaks);
 	}
 
-	public boolean shaftsLoaded() {
-		return saved.complete;
+	public boolean shaftsAllRead() {
+		return saved.complete && saved.file.allRead();
 	}
 
 	private static final class Saved<T> {

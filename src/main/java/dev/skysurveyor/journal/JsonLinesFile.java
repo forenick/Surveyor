@@ -50,6 +50,10 @@ public class JsonLinesFile<T> {
 		return skipped;
 	}
 
+	public boolean allRead() {
+		return !failed && skipped == 0;
+	}
+
 	// catches throwable on purpose
 	public CompletableFuture<List<T>> load() {
 		return CompletableFuture.supplyAsync(() -> {
