@@ -2,6 +2,7 @@ package dev.skysurveyor.screen;
 
 import java.util.List;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.CursorStyle;
 import io.wispforest.owo.ui.core.HorizontalAlignment;
@@ -31,7 +32,7 @@ final class ChipButton extends FlowLayout {
 		chip.child(label((on ? "§e" : "§f") + text));
 		tip(chip, tip);
 		chip.mouseDown().subscribe((event, doubleClick) -> {
-			if (event.button() != 0) return false;
+			if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
 			click.run();
 			return true;
 		});

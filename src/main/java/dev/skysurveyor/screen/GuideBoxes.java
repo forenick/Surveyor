@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.component.TextureComponent;
 import io.wispforest.owo.ui.component.UIComponents;
@@ -142,7 +143,7 @@ final class GuideBoxes {
 
 	void undo(UIComponent row, Spot spot, Num num) {
 		row.mouseDown().subscribe((event, doubleClick) -> {
-			if (event.button() != 1 || num.source() != Source.SET && !unread(spot)) return false;
+			if (event.button() != InputConstants.MOUSE_BUTTON_RIGHT || num.source() != Source.SET && !unread(spot)) return false;
 			if (unread(spot)) dropUnread(spot);
 			else reset(spot);
 			return true;

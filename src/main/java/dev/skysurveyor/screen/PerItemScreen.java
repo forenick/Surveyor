@@ -7,6 +7,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import io.wispforest.owo.ui.base.BaseOwoScreen;
 import io.wispforest.owo.ui.base.BaseUIComponent;
 import io.wispforest.owo.ui.component.ButtonComponent;
@@ -391,7 +392,7 @@ public final class PerItemScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 		@Override
 		public boolean onMouseDown(MouseButtonEvent click, boolean doubled) {
-			if (click.button() != 0) return super.onMouseDown(click, doubled);
+			if (click.button() != InputConstants.MOUSE_BUTTON_LEFT) return super.onMouseDown(click, doubled);
 			int i = at(click.x());
 			UISounds.playButtonSound();
 			pick.accept(i);

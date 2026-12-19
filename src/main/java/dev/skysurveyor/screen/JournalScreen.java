@@ -20,6 +20,7 @@ import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import io.wispforest.owo.ui.base.BaseOwoScreen;
 import io.wispforest.owo.ui.component.BoxComponent;
 import io.wispforest.owo.ui.component.ButtonComponent;
@@ -1046,10 +1047,10 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		shaftRows.add(key, row, position, i);
 		row.mouseDown().subscribe((event, doubleClick) -> {
 			if (layout.editing()) {
-				if (event.button() == 0) select(i);
+				if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) select(i);
 				return true;
 			}
-			if (event.button() == 0) {
+			if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
 				if (pickedShafts.isEmpty()) {
 					select(i);
 				} else {
@@ -1059,7 +1060,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 				}
 				return true;
 			}
-			if (event.button() != 1) return false;
+			if (event.button() != InputConstants.MOUSE_BUTTON_RIGHT) return false;
 			dragY = Double.NaN;
 			shaftRows.down(key, event.hasControlDown(), event.hasShiftDown());
 			return true;
@@ -1113,12 +1114,12 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		if (!in.isEmpty() && in.stream().allMatch(excluded::has)) excludedLook(row, EXCLUDED_FOLD_TIP);
 		long id = session.id();
 		row.mouseDown().subscribe((event, doubleClick) -> {
-			if (event.button() == 0) {
+			if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
 				if (!openFolds.remove(id)) openFolds.add(id);
 				rebuild(true);
 				return true;
 			}
-			if (event.button() != 1) return false;
+			if (event.button() != InputConstants.MOUSE_BUTTON_RIGHT) return false;
 			if (layout.editing()) return true;
 			if (!open) {
 				dragY = Double.NaN;
@@ -1870,7 +1871,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 				List<Long> ids = day.sessions().stream().map(i -> sessions.get(i).id()).toList();
 				if (day.sessions().stream().allMatch(i -> archived(sessions.get(i)))) grey(dayRow);
 				dayRow.mouseDown().subscribe((event, doubleClick) -> {
-					if (event.button() != 1 || layout.editing()) return false;
+					if (event.button() != InputConstants.MOUSE_BUTTON_RIGHT || layout.editing()) return false;
 					if (!picked.isEmpty() && !event.hasControlDown() && !event.hasShiftDown()) picked.clear();
 					else picked.pickAll(ids, event.hasControlDown() || event.hasShiftDown());
 					rebuild(true);
@@ -1904,17 +1905,17 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 				sessionRows.add(id, row, i, i);
 				row.mouseDown().subscribe((event, doubleClick) -> {
 					if (layout.editing()) {
-						if (event.button() == 0) {
+						if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
 							sampleSession = i;
 							rebuild(true);
 						}
 						return true;
 					}
-					if (event.button() == 0) {
+					if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
 						showSession(i);
 						return true;
 					}
-					if (event.button() != 1) return false;
+					if (event.button() != InputConstants.MOUSE_BUTTON_RIGHT) return false;
 					dragY = Double.NaN;
 					sessionRows.down(id, event.hasControlDown(), event.hasShiftDown());
 					return true;
@@ -1961,12 +1962,12 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		}
 		bar.tooltip(tip);
 		bar.mouseDown().subscribe((event, doubleClick) -> {
-			if (event.button() == 0) {
+			if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
 				picked.pickAll(shownMembers(group), event.hasControlDown() || event.hasShiftDown());
 				rebuild(true);
 				return true;
 			}
-			if (event.button() != 1) return false;
+			if (event.button() != InputConstants.MOUSE_BUTTON_RIGHT) return false;
 			dropdown.close();
 			groupPopup.startEdit(id, bar);
 			openGroupPopup(bar);
@@ -2737,7 +2738,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private boolean mouseClickedInner(MouseButtonEvent click, boolean doubled) {
 		if (dropdown.click(click.x(), click.y())) return true;
 		if (layout.grab(click)) return true;
-		if (click.button() == 1 && viewing && detail != null && selected < 0 && detail.isInBoundingBox(click.x(), click.y())) {
+		if (click.button() == InputConstants.MOUSE_BUTTON_RIGHT && viewing && detail != null && selected < 0 && detail.isInBoundingBox(click.x(), click.y())) {
 			editLayout(LayoutPanel.Which.CARD);
 			return true;
 		}
@@ -2773,7 +2774,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			layout.release();
 			return true;
 		}
-		if (pickedShafts.dragging() && release.button() == 1) {
+		if (pickedShafts.dragging() && release.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
 			Picked.Click click = pickedShafts.up();
 			int index = shaftIndex(shaftRows.pressed());
 			if (click == Picked.Click.EMPTY) {
@@ -2786,7 +2787,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			rebuild(true);
 			return true;
 		}
-		if (picked.dragging() && release.button() == 1) {
+		if (picked.dragging() && release.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
 			Long pressed = sessionRows.pressed();
 			if (picked.up() == Picked.Click.EMPTY && indexOf(pressed) >= 0) picked.pickOne(pressed);
 			rebuild(true);

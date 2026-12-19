@@ -3,6 +3,7 @@ package dev.skysurveyor.screen;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import io.wispforest.owo.ui.component.BoxComponent;
 import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
@@ -59,7 +60,7 @@ final class SetupChart {
 			return true;
 		});
 		panel.mouseDown().subscribe((event, doubleClick) -> {
-			if (event.button() != 1 || zoom == 0) return false;
+			if (event.button() != InputConstants.MOUSE_BUTTON_RIGHT || zoom == 0) return false;
 			zoom = 0;
 			fill.run();
 			return true;

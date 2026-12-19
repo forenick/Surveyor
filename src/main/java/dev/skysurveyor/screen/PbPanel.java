@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.component.TextBoxComponent;
@@ -510,7 +511,7 @@ final class PbPanel {
 	}
 
 	boolean grab(MouseButtonEvent click) {
-		if (!editing || draft != null || click.button() != 0) return false;
+		if (!editing || draft != null || click.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
 		for (int i = 0; i < grips.size(); i++) {
 			if (grips.get(i).isInBoundingBox(click.x(), click.y())) {
 				drag = i;

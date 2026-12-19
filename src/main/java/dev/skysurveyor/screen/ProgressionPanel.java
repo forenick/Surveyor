@@ -7,6 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.ItemComponent;
 import io.wispforest.owo.ui.component.LabelComponent;
@@ -717,12 +718,12 @@ final class ProgressionPanel {
 
 	private void hookRow(FlowLayout row, String id, int tier, Runnable have) {
 		row.mouseDown().subscribe((event, doubleClick) -> {
-			if (event.button() == 1) {
+			if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
 				if (have == null) return false;
 				Guard.run("progression have it", have);
 				return true;
 			}
-			if (event.button() != 0) return false;
+			if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
 			picked = id;
 			pickedTier = tier;
 			overlay = true;

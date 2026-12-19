@@ -2,6 +2,7 @@ package dev.skysurveyor.screen;
 
 import java.util.function.Consumer;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.CursorStyle;
@@ -43,7 +44,7 @@ final class FlaskLine {
 		piece.cursorStyle(CursorStyle.HAND);
 		piece.tooltip(Component.literal("§6Flask: §7" + shafts + (shafts == 1 ? " shaft" : " shafts")));
 		piece.mouseDown().subscribe((event, doubleClick) -> {
-			if (event.button() != 0) return false;
+			if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
 			pick.accept(event.hasControlDown() || event.hasShiftDown());
 			return true;
 		});

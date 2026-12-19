@@ -10,6 +10,7 @@ import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import io.wispforest.owo.ui.base.BaseOwoScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.DiscreteSliderComponent;
@@ -551,7 +552,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		recordChanges(true);
 		mouseHeld = true;
 		swallowDrag = false;
-		boolean left = click.button() == 0;
+		boolean left = click.button() == InputConstants.MOUSE_BUTTON_LEFT;
 		boolean rebuilt = rebuiltByClick;
 		rebuiltByClick = false;
 		if (doubled && rebuilt && overPanel(click.x(), click.y())) return true;
