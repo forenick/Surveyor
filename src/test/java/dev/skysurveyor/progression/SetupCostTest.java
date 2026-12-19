@@ -176,4 +176,15 @@ class SetupCostTest {
 		assertTrue(r.down().size() >= 2);
 		assertTrue(r.down().get(r.down().size() - 2).after() < r.now());
 	}
+
+	@Test
+	void aBundledPieceComesOffWithoutItsParts() {
+		Upgrades.Upgrade helmet = ALL.get("divan_helmet");
+		Valued.Have have = new Valued.Have(3);
+		assertEquals(2.0, have.statsOf(helmet).get("pristine"));
+		assertEquals(0.0, ProgressionList.alone(helmet, have).getOrDefault("pristine", 0.0));
+		assertEquals(have.statsOf(helmet).get("mining_speed"), ProgressionList.alone(helmet, have).get("mining_speed"));
+		Upgrades.Upgrade engine = ALL.get("drill_engine");
+		assertEquals(new Valued.Have(4).statsOf(engine), ProgressionList.alone(engine, new Valued.Have(4)));
+	}
 }

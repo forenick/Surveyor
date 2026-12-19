@@ -386,13 +386,25 @@ public final class ProgressionList {
 		return u.on().item() && drill(u) && !u.on().second();
 	}
 
+	static Map<String, Double> alone(Upgrade u, Have have) {
+		Map<String, Double> stats = have.statsOf(u);
+		if (have.tier() < 0 || have.tier() >= u.tiers().size()) return stats;
+		Tier t = u.tiers().get(have.tier());
+		if (t.comesWith().isEmpty() || t.bare() == null) return stats;
+		Map<String, Double> out = new LinkedHashMap<>(stats);
+		t.stats().forEach((key, x) -> {
+			if (out.containsKey(key)) out.merge(key, -(x - t.bare().getOrDefault(key, 0.0)), Double::sum);
+		});
+		return out;
+	}
+
 	private static Buys without(Input in, Map<Upgrade, Upgrade> pieces, Buys now, Upgrade off) {
 		Map<String, Have> bought = new LinkedHashMap<>(now.bought());
 		bought.put(off.id(), Have.NONE);
 		for (String id : off.boosts()) {
 			Upgrade row = in.all().get(id);
 			Have h = now.shaft(in, id);
-			if (row != null && h.tier() >= 0 && h.rarity() > 0) bought.put(id, atRarity(row, h, h.rarity() - 1));
+			if (row != null && !drill(row) && !"accessory".equals(row.on().slot()) && h.tier() >= 0 && h.rarity() > 0) bought.put(id, atRarity(row, h, h.rarity() - 1));
 		}
 		Buys then = new Buys(now.player(), bought);
 		Map<String, Double> step = new LinkedHashMap<>();
@@ -400,8 +412,10 @@ public final class ProgressionList {
 		for (Upgrade u : in.all().list()) {
 			Upgrade on = pieces.get(u);
 			if (u != off && on != off && (base == null || on != base) && !off.boosts().contains(u.id())) continue;
-			Map<String, Double> change = sides(Valued.step(now.shaft(in, u.id()).statsOf(u), then.shaft(in, u.id()).statsOf(u)),
-					Valued.step(now.tunnels(in, u.id()).statsOf(u), then.tunnels(in, u.id()).statsOf(u)));
+			Have shaft = now.shaft(in, u.id());
+			Have tunnels = now.tunnels(in, u.id());
+			Map<String, Double> change = sides(Valued.step(u == off ? alone(u, shaft) : shaft.statsOf(u), then.shaft(in, u.id()).statsOf(u)),
+					Valued.step(u == off ? alone(u, tunnels) : tunnels.statsOf(u), then.tunnels(in, u.id()).statsOf(u)));
 			step = Valued.merge(step, change);
 		}
 		step.values().removeIf(x -> Math.abs(x) < 1e-9);

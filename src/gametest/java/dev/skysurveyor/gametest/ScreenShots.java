@@ -387,7 +387,7 @@ public class ScreenShots implements FabricClientGameTest {
 			zoom(context, 2);
 			context.takeScreenshot("progression-setup-half-scale" + scale);
 			zoom(context, 2);
-			hover(context, withId("setup-point-3"), "fourth point");
+			hover(context, ScreenShots::setupPoint, "a point near you");
 			context.waitTicks(3);
 			context.takeScreenshot("progression-setup-hover-scale" + scale);
 			zoom(context, -4);
@@ -2805,6 +2805,19 @@ public class ScreenShots implements FabricClientGameTest {
 			}
 		}
 		return null;
+	}
+
+	private static UIComponent setupPoint(UIComponent component) {
+		UIComponent out = null;
+		String id = component.id();
+		if (id != null && id.startsWith("setup-point-") && !id.equals("setup-point-now")) out = component;
+		if (component instanceof ParentUIComponent parent) {
+			for (UIComponent child : parent.children()) {
+				UIComponent found = setupPoint(child);
+				if (found != null) out = found;
+			}
+		}
+		return out;
 	}
 
 	private static List<UIComponent> flaskLines(UIComponent component) {

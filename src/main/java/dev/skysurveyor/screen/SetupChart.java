@@ -33,9 +33,9 @@ final class SetupChart {
 	private static final int LABELS = 10;
 	private static final int LINE_ARGB = 0xFFFFAA00;
 	private static final int NOW_ARGB = LinePlot.BIG;
-	private static final double ZOOM_STEP = 0.25;
+	private static final int MAX_ZOOM = 6;
 	private static final int REACH = 8;
-	private static double zoom;
+	private static int zoom;
 
 	private SetupChart() {
 	}
@@ -51,7 +51,7 @@ final class SetupChart {
 		};
 		fill.run();
 		panel.mouseScroll().subscribe((mouseX, mouseY, amount) -> {
-			double next = Math.clamp(zoom + Math.signum(amount) * ZOOM_STEP, 0, 1);
+			int next = Math.clamp(zoom + (int) Math.signum(amount), 0, MAX_ZOOM);
 			if (next != zoom) {
 				zoom = next;
 				fill.run();
@@ -67,14 +67,21 @@ final class SetupChart {
 		return panel;
 	}
 
-	private static void fill(FlowLayout panel, Font font, List<SetupCost.Point> points, SetupCost.Worth worth, int width, int screenHeight) {
+	private static void fill(FlowLayout panel, Font font, List<SetupCost.Point> all, SetupCost.Worth worth, int width, int screenHeight) {
 		panel.child(label("§7" + TITLE));
 		int chartHeight = Math.clamp(screenHeight / 8, 24, 64);
 		int base = chartHeight - BELOW;
 		int plotHeight = base - TOP;
+		double min = all.getFirst().cost();
+		double max = all.getLast().cost();
+		double you = all.stream().filter(SetupCost.Point::now).mapToDouble(SetupCost.Point::cost).findFirst().orElse(min);
+		double part = Math.pow(0.5, zoom);
+		double first = you - (you - min) * part;
+		double last = you + (max - you) * part;
+		List<SetupCost.Point> points = all.stream().filter(p -> p.cost() >= first - 1e-6 && p.cost() <= last + 1e-6).toList();
 		double high = points.stream().mapToDouble(SetupCost.Point::coinsPerHour).max().orElse(0);
 		double low = points.stream().mapToDouble(SetupCost.Point::coinsPerHour).min().orElse(0);
-		ChartAxis.Scale scale = ChartAxis.range(high, ChartAxis.zoomed(high, low, zoom), ChartAxis.COIN_STEPS, Math.clamp(plotHeight / 12, 2, 4));
+		ChartAxis.Scale scale = ChartAxis.range(high, zoom == 0 ? 0 : ChartAxis.zoomed(high, low, 1), ChartAxis.COIN_STEPS, Math.clamp(plotHeight / 12, 2, 4));
 		List<Double> ticks = scale.ticks();
 		int axisWidth = 0;
 		for (double value : ticks) axisWidth = Math.max(axisWidth, font.width(ChartAxis.coins(value, scale.step())));
@@ -95,8 +102,6 @@ final class SetupChart {
 			plot.child(BarChart.line(y, 0x18FFFFFF));
 		}
 
-		double last = points.getLast().cost();
-		double first = ChartAxis.zoomed(last, points.getFirst().cost(), zoom);
 		double span = last - first;
 		int inner = plotWidth - 2 * SIDE;
 		int n = points.size();
@@ -112,16 +117,25 @@ final class SetupChart {
 		LinePlot line = new LinePlot(xs, ys, dots, LINE_ARGB);
 		line.positioning(Positioning.absolute(0, 0));
 		plot.child(line);
+		List<Integer> shown = new ArrayList<>();
 		for (int i = 0; i < n; i++) {
-			int left = i == 0 ? Math.max(0, xs[0] - REACH) : (xs[i - 1] + xs[i] + 1) / 2;
-			int right = i == n - 1 ? Math.min(plotWidth, xs[i] + REACH) : (xs[i] + xs[i + 1] + 1) / 2;
+			if (!shown.isEmpty() && xs[shown.getLast()] == xs[i]) {
+				if (!points.get(shown.getLast()).now()) shown.set(shown.size() - 1, i);
+			} else {
+				shown.add(i);
+			}
+		}
+		for (int k = 0; k < shown.size(); k++) {
+			int i = shown.get(k);
+			int left = k == 0 ? Math.max(0, xs[i] - REACH) : (xs[shown.get(k - 1)] + xs[i] + 1) / 2;
+			int right = k == shown.size() - 1 ? Math.min(plotWidth, xs[i] + REACH) : (xs[i] + xs[shown.get(k + 1)] + 1) / 2;
 			if (right <= left) continue;
 			BoxComponent hit = new HoverFlow.Box(Sizing.fixed(right - left), Sizing.fixed(plotHeight + 1), HoverFlow.ROW);
 			hit.cursorStyle(CursorStyle.POINTER);
 			hit.color(Color.ofArgb(0));
 			hit.fill(true);
 			hit.positioning(Positioning.absolute(left, TOP));
-			hit.id(POINT_ID + "-" + (points.get(i).now() ? "now" : String.valueOf(i)));
+			hit.id(POINT_ID + "-" + (points.get(i).now() ? "now" : String.valueOf(all.indexOf(points.get(i)))));
 			hit.tooltip(TooltipLines.of(tip(points.get(i), worth)));
 			plot.child(hit);
 		}
@@ -154,7 +168,7 @@ final class SetupChart {
 		String perHour = ProgressionText.GOLD + ProgressionText.price(p.coinsPerHour());
 		switch (p.kind()) {
 			case START -> {
-				out.add("§fNo gear");
+				out.add(p.coinsPerHour() == 0 ? "§fNo gear" : "§fOnly gear without a price");
 				out.add("§7Coins / h " + perHour);
 			}
 			case NOW -> {
