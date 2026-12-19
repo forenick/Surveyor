@@ -27,6 +27,7 @@ import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.JsonLinesFile;
 import dev.skysurveyor.journal.MiningEntry;
+import dev.skysurveyor.journal.SessionBook;
 import dev.skysurveyor.journal.StatsRange;
 import dev.skysurveyor.mining.MiningStats;
 import dev.skysurveyor.money.ItemIds;
@@ -268,8 +269,8 @@ class TableChecksTest {
 	private static LiveGuide.Snapshot snapshot(Played p, LeftOut leftOut) throws IOException {
 		GuideRun.Setup setup = p.setup(leftOut);
 		LiveGuide.Inputs inputs = new LiveGuide.Inputs(0, null, 0, null, 0, null, 0, 0, Map.of(), setup.keyLoot(), setup.range(), null, 5, null,
-				setup.averageSpawn(), 0, 120_000, leftOut);
-		return new LiveGuide.Snapshot(inputs, setup.millis(), p.entries(), p.mining(), p.breaks(), rules(), setup);
+				setup.averageSpawn(), 0, 120_000, leftOut, Map.of());
+		return new LiveGuide.Snapshot(inputs, setup.millis(), p.entries(), p.mining(), p.breaks(), rules(), setup, SessionBook.NONE);
 	}
 
 	@Test

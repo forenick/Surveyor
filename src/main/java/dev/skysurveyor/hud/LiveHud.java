@@ -177,7 +177,7 @@ public final class LiveHud {
 		this.money = money;
 		this.settings = settings;
 		sums = new HudSums(new HudSums.Journal(journal::entryCount, journal::firstEntry, journal::entries, journal::miningCount,
-				journal::firstMining, journal::mining, journal::breakCount, journal::breaks),
+				journal::firstMining, journal::mining, journal::breakCount, journal::breaks, journal::sessionBook),
 				new HudSums.Money(money::valuer, money::freshValuer, money::excluded, money::spend), sumsIo,
 				task -> Minecraft.getInstance().execute(task), () -> Surveyor.SETTINGS.get().journal().tracking().breakMillis());
 	}

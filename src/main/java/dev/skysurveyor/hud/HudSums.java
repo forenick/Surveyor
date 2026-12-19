@@ -25,6 +25,7 @@ import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.PersonalBests;
+import dev.skysurveyor.journal.SessionBook;
 import dev.skysurveyor.money.DropList;
 import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.MiningValue;
@@ -42,7 +43,7 @@ public final class HudSums {
 
 	public record Journal(IntSupplier count, Supplier<JournalEntry> first, IntFunction<List<JournalEntry>> from,
 			IntSupplier miningCount, Supplier<MiningEntry> firstMining, IntFunction<List<MiningEntry>> miningFrom,
-			IntSupplier breakCount, Supplier<List<BreakEntry>> breaks) {
+			IntSupplier breakCount, Supplier<List<BreakEntry>> breaks, Supplier<SessionBook> ends) {
 	}
 
 	public record Money(Supplier<Valuer> valuer, Supplier<Valuer> fresh, Supplier<Excluded> excluded, Supplier<Spend> spend) {
@@ -89,6 +90,7 @@ public final class HudSums {
 	private int pbMining = -1;
 	private int pbBreaks = -1;
 	private long pbBreakAfter = -1;
+	private Map<Long, Long> pbEnds;
 	private boolean pbPending;
 	private GoalSums goalSums;
 	private List<Object> goalAt;
@@ -213,9 +215,10 @@ public final class HudSums {
 		if (!wanted || pbPending) return;
 		JournalEntry first = journal.first().get();
 		MiningEntry firstMiningNow = journal.firstMining().get();
+		SessionBook ends = journal.ends().get();
 		if (list.equals(pbList) && journal.count().getAsInt() == pbEntries && changes == pbChanges && first == pbFirst
 				&& firstMiningNow == pbFirstMining && journal.miningCount().getAsInt() == pbMining
-				&& journal.breakCount().getAsInt() == pbBreaks && breakAfter.getAsLong() == pbBreakAfter) {
+				&& journal.breakCount().getAsInt() == pbBreaks && breakAfter.getAsLong() == pbBreakAfter && ends.ends().equals(pbEnds)) {
 			return;
 		}
 		List<JournalEntry> all = journal.from().apply(0);
@@ -230,8 +233,9 @@ public final class HudSums {
 		pbBreaks = journal.breakCount().getAsInt();
 		long after = breakAfter.getAsLong();
 		pbBreakAfter = after;
+		pbEnds = ends.ends();
 		pbPending = true;
-		if (!submit("personal bests", () -> pbs(list, all, mining, breaks, after, changes), (results, error) -> {
+		if (!submit("personal bests", () -> pbs(list, all, mining, breaks, after, ends, changes), (results, error) -> {
 			pbPending = false;
 			if (error == null) pbResults = results;
 		})) {
@@ -241,9 +245,9 @@ public final class HudSums {
 	}
 
 	private Map<String, PersonalBests.Result> pbs(List<PersonalBests.Def> list, List<JournalEntry> all, List<MiningEntry> mining,
-			List<BreakEntry> breaks, long breakAfter, int changes) {
+			List<BreakEntry> breaks, long breakAfter, SessionBook ends, int changes) {
 		keep(all, mining, changes);
-		List<JournalStats.SessionSummary> sessions = JournalStats.sessions(all, mining, breaks, breakAfter);
+		List<JournalStats.SessionSummary> sessions = JournalStats.sessions(all, mining, breaks, breakAfter, ends);
 		Excluded excluded = money.excluded().get();
 		Valuer fresh = money.fresh().get();
 		SessionMoney worth = new SessionMoney(Valuer.ofNets(entry -> net(fresh, entry), entry -> rare(fresh, entry), entry -> outsideNet(fresh, entry)), excluded,
@@ -262,8 +266,9 @@ public final class HudSums {
 
 	public void updateGoal(long setAt, int changes) {
 		if (goalPending) return;
+		SessionBook ends = journal.ends().get();
 		List<Object> at = List.of(setAt, changes, journal.count().getAsInt(), journal.miningCount().getAsInt(), journal.breakCount().getAsInt(),
-				identity(journal.first().get()), identity(journal.firstMining().get()), breakAfter.getAsLong());
+				identity(journal.first().get()), identity(journal.firstMining().get()), breakAfter.getAsLong(), ends.ends());
 		if (at.equals(goalAt)) return;
 		List<JournalEntry> all = journal.from().apply(0);
 		List<MiningEntry> mining = journal.miningFrom().apply(0);
@@ -271,7 +276,7 @@ public final class HudSums {
 		long after = breakAfter.getAsLong();
 		goalAt = at;
 		goalPending = true;
-		if (!submit("goal", () -> goalSums(setAt, all, mining, breaks, after, changes), (result, error) -> {
+		if (!submit("goal", () -> goalSums(setAt, all, mining, breaks, after, ends, changes), (result, error) -> {
 			goalPending = false;
 			if (error == null) goalSums = result;
 		})) {
@@ -284,9 +289,10 @@ public final class HudSums {
 		return System.identityHashCode(o);
 	}
 
-	private GoalSums goalSums(long setAt, List<JournalEntry> all, List<MiningEntry> mining, List<BreakEntry> breaks, long breakAfter, int changes) {
+	private GoalSums goalSums(long setAt, List<JournalEntry> all, List<MiningEntry> mining, List<BreakEntry> breaks, long breakAfter, SessionBook ends,
+			int changes) {
 		keep(all, mining, changes);
-		List<JournalStats.SessionSummary> sessions = JournalStats.sessions(all, mining, breaks, breakAfter);
+		List<JournalStats.SessionSummary> sessions = JournalStats.sessions(all, mining, breaks, breakAfter, ends);
 		Valuer fresh = money.fresh().get();
 		SessionMoney worth = new SessionMoney(Valuer.ofNets(entry -> net(fresh, entry), entry -> rare(fresh, entry), entry -> outsideNet(fresh, entry)), money.excluded().get(),
 				money.spend().get());

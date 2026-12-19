@@ -26,6 +26,7 @@ import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalRun;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.MiningEntry;
+import dev.skysurveyor.journal.SessionBook;
 import dev.skysurveyor.journal.StatsRange;
 import dev.skysurveyor.money.LiveMoney;
 import dev.skysurveyor.money.MoneyStats;
@@ -189,11 +190,11 @@ public final class LiveGuide {
 
 	record Inputs(int entries, JournalEntry firstEntry, int mining, MiningEntry firstMining, int breaks, BreakEntry firstBreak,
 			int changes, int views, Map<String, Double> typed, KeyLoot keyLoot, StatsRange range, Fiesta.State fiesta, int minedShafts, String spawnGem,
-			AverageSpawn averageSpawn, int moneyChanges, long breakAfter, LeftOut leftOut) {
+			AverageSpawn averageSpawn, int moneyChanges, long breakAfter, LeftOut leftOut, Map<Long, Long> ends) {
 	}
 
 	record Snapshot(Inputs inputs, long millis, List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks,
-			PriceRules rules, GuideRun.Setup setup) {
+			PriceRules rules, GuideRun.Setup setup, SessionBook ends) {
 	}
 
 	record Built(YourNumbers numbers, ShaftModel.Guide guide, PastShafts.Check past, Set<String> measured, GuideProgress progress,
@@ -210,17 +211,18 @@ public final class LiveGuide {
 		if (pending) return;
 		JournalRun journal = Surveyor.JOURNAL;
 		CalculatorSettings settings = Surveyor.SETTINGS.get().calculator();
+		SessionBook ends = journal.sessionBook();
 		Inputs now = new Inputs(journal.entryCount(), journal.firstEntry(), journal.miningCount(), journal.firstMining(), journal.breakCount(),
 				journal.firstBreak(), Surveyor.MONEY.priceChanges(), journal.views(), settings.typed(), settings.keyLoot(), settings.range(), Surveyor.fiestaState(),
 				settings.minedShafts().count(), settings.spawnGem(), settings.averageSpawn(), Surveyor.MONEY.changes(),
-				Surveyor.SETTINGS.get().journal().tracking().breakMillis(), settings.leftOutOrNone());
+				Surveyor.SETTINGS.get().journal().tracking().breakMillis(), settings.leftOutOrNone(), ends.ends());
 		long millis = System.currentTimeMillis();
 		boolean aged = settings.range() == StatsRange.LAST_7_DAYS && millis - builtAt >= AGE_MILLIS;
 		if (!aged && now.equals(built)) return;
 		Patches.Patch patch = Patches.defaults().newest();
 		GuideRun.Setup setup = new GuideRun.Setup(now.typed(), now.keyLoot(), now.range(), now.minedShafts(), now.spawnGem(), now.fiesta(), millis,
 				patch == null ? 0 : patch.startMillis(), now.averageSpawn(), now.leftOut());
-		Snapshot snapshot = new Snapshot(now, millis, journal.entries(), journal.mining(0), journal.breaks(), Surveyor.MONEY.rules(), setup);
+		Snapshot snapshot = new Snapshot(now, millis, journal.entries(), journal.mining(0), journal.breaks(), Surveyor.MONEY.rules(), setup, ends);
 		LiveMoney money = Surveyor.MONEY;
 		pending = true;
 		asked++;
@@ -279,14 +281,14 @@ public final class LiveGuide {
 		return new Built(numbers, guide, PastShafts.check(s.entries(), money.todayValuer()::value, guide, numbers,
 				GameData.defaults()), measured, progress, FreezeClock.prior(teaching), s.setup(),
 				new Read(s.entries().size(), s.mining().size(), s.breaks().size()), run.tunnel(),
-				made(s.entries(), s.mining(), s.breaks(), in.breakAfter(), in.range(), s.millis(), money.sessionMoney(valuer(value, total))),
+				made(s.entries(), s.mining(), s.breaks(), in.breakAfter(), s.ends(), in.range(), s.millis(), money.sessionMoney(valuer(value, total))),
 				new Redraw(run.input(), s.setup().keyLoot(), rules), run.table(),
 				() -> GuideRun.beforeNewest(s.entries(), s.mining(), s.breaks(), s.setup(), value, total, rules));
 	}
 
-	static Double made(List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks, long breakAfter, StatsRange range, long millis,
-			SessionMoney money) {
-		return money.of(range.sessions(JournalStats.sessions(entries, mining, breaks, breakAfter), millis)).perHour();
+	static Double made(List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks, long breakAfter, SessionBook ends, StatsRange range,
+			long millis, SessionMoney money) {
+		return money.of(range.sessions(JournalStats.sessions(entries, mining, breaks, breakAfter, ends), millis)).perHour();
 	}
 
 	static Valuer valuer(Function<JournalEntry, ShaftValue> value, Function<MiningEntry, Double> total) {

@@ -3,6 +3,7 @@ package dev.skysurveyor.journal;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -59,11 +60,17 @@ public final class SessionBook {
 	private final Map<Long, Info> sessions;
 	private final List<Group> groups;
 	private final JsonObject rest;
+	private final Map<Long, Long> ends;
 
 	private SessionBook(Map<Long, Info> sessions, List<Group> groups, JsonObject rest) {
 		this.sessions = sessions;
 		this.groups = groups;
 		this.rest = rest;
+		Map<Long, Long> ended = new HashMap<>();
+		sessions.forEach((id, info) -> {
+			if (info.ended() != null) ended.put(id, info.ended());
+		});
+		this.ends = Map.copyOf(ended);
 	}
 
 	public boolean isEmpty() {
@@ -84,6 +91,10 @@ public final class SessionBook {
 
 	public Long endedAt(long sessionId) {
 		return info(sessionId).ended();
+	}
+
+	public Map<Long, Long> ends() {
+		return ends;
 	}
 
 	public Group group(long sessionId) {

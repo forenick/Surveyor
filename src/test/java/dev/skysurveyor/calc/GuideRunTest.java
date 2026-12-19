@@ -11,6 +11,7 @@ import dev.skysurveyor.calc.YourNumbers.Source;
 import dev.skysurveyor.detection.Corpse;
 import dev.skysurveyor.detection.ShaftId;
 import dev.skysurveyor.detection.TextPatterns;
+import dev.skysurveyor.journal.SessionBook;
 import dev.skysurveyor.journal.StatsRange;
 import dev.skysurveyor.money.ItemIds;
 import dev.skysurveyor.money.ItemPrice;
@@ -80,7 +81,7 @@ class GuideRunTest {
 	void noVerdictAfterAFailedBuild() {
 		LiveGuide live = new LiveGuide(Runnable::run);
 		try {
-			LiveGuide.Snapshot snapshot = new LiveGuide.Snapshot(null, 0, List.of(), List.of(), List.of(), null, null);
+			LiveGuide.Snapshot snapshot = new LiveGuide.Snapshot(null, 0, List.of(), List.of(), List.of(), null, null, SessionBook.NONE);
 			LiveGuide.Built good = new LiveGuide.Built(PLAYER, model(PLAYER), PastShafts.Check.NONE, Set.of(), GuideProgress.DONE, null, null, null,
 					TunnelNumbers.NONE, null, null, null, null);
 			live.land(snapshot, good);

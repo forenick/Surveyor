@@ -74,12 +74,15 @@ class BreaksTest {
 		BreakEntry pause = new BreakEntry(1, 0, 5 * MINUTE, 6 * MINUTE, Pauses.MANUAL);
 		assertEquals(MINUTE, Breaks.counted(List.of(pause), 0, 6 * MINUTE, 10 * MINUTE));
 		JournalEntry shaft = EntryBuilder.entry().sessionId(0).enteredAt(4 * MINUTE).durationMillis(MINUTE).build();
-		SessionSummary longer = JournalStats.sessions(List.of(shaft), List.of(), breaks, 10 * MINUTE).getFirst();
-		SessionSummary shorter = JournalStats.sessions(List.of(shaft), List.of(), breaks, MINUTE).getFirst();
+		SessionSummary longer = JournalStats.sessions(List.of(shaft), List.of(), breaks, 10 * MINUTE, SessionBook.NONE).getFirst();
+		SessionSummary shorter = JournalStats.sessions(List.of(shaft), List.of(), breaks, MINUTE, SessionBook.NONE).getFirst();
 		assertEquals(5 * MINUTE, longer.rateMillis());
 		assertEquals(3 * MINUTE, shorter.rateMillis());
 		assertEquals(MINUTE, shorter.withBreaks(breaks, 2 * MINUTE).breakMillis());
-		assertEquals(4 * MINUTE, JournalStats.allTime(List.of(shaft), List.of(), breaks, 2 * MINUTE).timeMillis());
+		assertEquals(4 * MINUTE, JournalStats.allTime(List.of(shaft), List.of(), breaks, 2 * MINUTE, SessionBook.NONE).timeMillis());
+		SessionBook ended = SessionBook.NONE.withEnded(0, 8 * MINUTE);
+		assertEquals(8 * MINUTE, JournalStats.sessions(List.of(shaft), List.of(), breaks, 10 * MINUTE, ended).getFirst().rateMillis());
+		assertEquals(7 * MINUTE, JournalStats.allTime(List.of(shaft), List.of(), breaks, 2 * MINUTE, ended).timeMillis(), "the Stats tab too");
 	}
 
 	@Test

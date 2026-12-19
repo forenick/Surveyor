@@ -192,15 +192,11 @@ public final class JournalStats {
 	}
 
 	public static List<SessionSummary> sessions(List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks) {
-		return sessions(entries, mining, breaks, Breaks.BREAK_MILLIS);
+		return sessions(entries, mining, breaks, Breaks.BREAK_MILLIS, SessionBook.NONE);
 	}
 
 	public static List<SessionSummary> sessions(List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks, long breakAfter,
 			SessionBook ends) {
-		return sessions(entries, mining, breaks, breakAfter).stream().map(session -> session.withEnd(ends.endedAt(session.id()))).toList();
-	}
-
-	public static List<SessionSummary> sessions(List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks, long breakAfter) {
 		Map<Long, List<JournalEntry>> bySession = new LinkedHashMap<>();
 		for (JournalEntry entry : entries) {
 			bySession.computeIfAbsent(entry.sessionId(), id -> new ArrayList<>()).add(entry);
@@ -209,7 +205,7 @@ public final class JournalStats {
 		Map<Long, List<BreakEntry>> paused = bySession(breaks, BreakEntry::sessionId, bySession.keySet());
 		List<SessionSummary> sessions = new ArrayList<>();
 		bySession.forEach((id, list) -> sessions.add(new SessionSummary(id, List.copyOf(list), List.copyOf(outside.getOrDefault(id, List.of())),
-				List.copyOf(paused.getOrDefault(id, List.of())), breakAfter)));
+				List.copyOf(paused.getOrDefault(id, List.of())), breakAfter).withEnd(ends.endedAt(id))));
 		sessions.sort(Comparator.comparingLong(SessionSummary::start).reversed());
 		return sessions;
 	}
@@ -257,11 +253,11 @@ public final class JournalStats {
 	}
 
 	public static AllTime allTime(List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks) {
-		return allTime(entries, mining, breaks, Breaks.BREAK_MILLIS);
+		return allTime(entries, mining, breaks, Breaks.BREAK_MILLIS, SessionBook.NONE);
 	}
 
-	public static AllTime allTime(List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks, long breakAfter) {
-		List<SessionSummary> sessions = sessions(entries, mining, breaks, breakAfter);
+	public static AllTime allTime(List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks, long breakAfter, SessionBook ends) {
+		List<SessionSummary> sessions = sessions(entries, mining, breaks, breakAfter, ends);
 		List<SessionSummary> oldestFirst = new ArrayList<>(sessions);
 		oldestFirst.sort(Comparator.comparingLong(SessionSummary::start));
 

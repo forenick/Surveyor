@@ -22,6 +22,7 @@ import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.MiningEntry;
+import dev.skysurveyor.journal.SessionBook;
 import dev.skysurveyor.journal.StatsRange;
 import dev.skysurveyor.money.ConsumableUse;
 import dev.skysurveyor.money.Excluded;
@@ -154,6 +155,31 @@ class ReportTest {
 		without.remove("excluded");
 		ReportAgain.Result missed = ReportAgain.of(new ReportText.Parsed(parsed.id(), parsed.schema(), parsed.head(), parsed.sections(), without, parsed.broken(), parsed.dropped(), parsed.whole()));
 		assertTrue(missed.diff().stream().anyMatch(d -> d.startsWith("session.coins:")), missed.diff().toString());
+	}
+
+	@Test
+	void againKnowsASessionsEnd() throws IOException {
+		Settings settings = Settings.DEFAULTS;
+		List<JournalEntry> journal = read("journal.jsonl", JournalEntry.class);
+		List<MiningEntry> mining = read("mining.jsonl", MiningEntry.class);
+		List<BreakEntry> breaks = read("breaks.jsonl", BreakEntry.class);
+		Valuation live = new Valuation(TODAY::get, settings.money(), ItemIds.bundled(FETCHED));
+		long breakAfter = settings.journal().tracking().breakMillis();
+		SessionSummary plain = JournalStats.sessions(journal, mining, breaks, breakAfter, SessionBook.NONE).stream()
+				.filter(s -> s.entries().stream().anyMatch(e -> live.value(e) != null)).findFirst().orElseThrow();
+		long end = plain.end() + 3_600_000;
+		SessionSummary session = JournalStats.sessions(journal, mining, breaks, breakAfter, SessionBook.NONE.withEnded(plain.id(), end)).stream()
+				.filter(s -> s.id() == plain.id()).findFirst().orElseThrow();
+		SessionView.Shown shown = ReportParts.shown(session, live);
+		assertEquals(plain.lengthMillis() + 3_600_000, shown.view().getAsJsonObject("session").get("lengthMillis").getAsLong());
+		List<Part> parts = new ArrayList<>();
+		parts.add(new Part("config", ReportParts.GSON.toJson(LiveSettings.toJson(settings))));
+		parts.addAll(ReportParts.session(session, shown, new ReportParts.Prices(recording(settings), 1, 1, false), new Scrub(NameMask.defaults())));
+		ReportAgain.Result again = ReportAgain.of(ReportText.parse(ReportText.text(new Report("AB12", List.of(), List.of(), parts, List.of()))));
+		assertEquals(List.of(), again.missing());
+		assertEquals(List.of(), again.diff());
+		assertEquals(end, again.session().end());
+		assertFalse(ReportParts.shown(plain, live).view().getAsJsonObject("session").has("endedAt"), "only when it was ended");
 	}
 
 	@Test

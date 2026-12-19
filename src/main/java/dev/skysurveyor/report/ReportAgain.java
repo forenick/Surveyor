@@ -10,6 +10,7 @@ import java.util.Objects;
 import java.util.stream.Stream;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.reflect.TypeToken;
@@ -24,6 +25,7 @@ import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.MiningEntry;
+import dev.skysurveyor.journal.SessionBook;
 import dev.skysurveyor.money.ConsumableUse;
 import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.ItemIds;
@@ -70,8 +72,10 @@ public final class ReportAgain {
 		List<ConsumableUse> consumables = lines(report.parts().getOrDefault("consumables", ""), ConsumableUse.class);
 		List<Sale> sales = lines(report.parts().getOrDefault("sales", ""), Sale.class);
 		Spend spend = Spend.of(consumables, settings.money(), valuation.today()).withSales(Sales.of(sales, settings.money()));
-		List<SessionSummary> sessions = JournalStats.sessions(entries, mining, breaks, settings.journal().tracking().breakMillis());
 		long id = shown.getAsJsonObject("session").get("id").getAsLong();
+		JsonElement ended = shown.getAsJsonObject("session").get(SessionView.ENDED_AT);
+		SessionBook ends = ended == null || ended.isJsonNull() ? SessionBook.NONE : SessionBook.NONE.withEnded(id, ended.getAsLong());
+		List<SessionSummary> sessions = JournalStats.sessions(entries, mining, breaks, settings.journal().tracking().breakMillis(), ends);
 		SessionSummary session = sessions.stream().filter(s -> s.id() == id).findFirst().orElse(null);
 		if (session == null) return new Result(settings, null, null, List.of("no session in the data"), List.of(), missing);
 		Excluded excluded = report.parts().containsKey("excluded") ? Excluded.fromJson(report.parts().get("excluded")) : Excluded.NONE;

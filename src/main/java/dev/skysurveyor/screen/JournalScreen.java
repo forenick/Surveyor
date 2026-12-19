@@ -2283,7 +2283,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		List<MiningEntry> rangeMining = StatsRange.flat(rangeSessions, SessionSummary::mining);
 		StatsData data = rangeEntries.isEmpty() ? new StatsData(rangeSessions, rangeEntries, rangeMining, null, null, null, null)
 				: new StatsData(rangeSessions, rangeEntries, rangeMining,
-						JournalStats.allTime(rangeEntries, rangeMining, StatsRange.flat(rangeSessions, SessionSummary::breaks), seenBreakAfter),
+						JournalStats.allTime(rangeEntries, rangeMining, StatsRange.flat(rangeSessions, SessionSummary::breaks), seenBreakAfter,
+								Surveyor.JOURNAL.sessionBook()),
 						JournalStats.campfires(rangeEntries), JournalStats.recentAverage(sessions, RECENT_SESSIONS),
 						JournalStats.averageSearch(entries));
 		statsCache.put(key, data);

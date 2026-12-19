@@ -32,6 +32,7 @@ import dev.skysurveyor.util.Format;
 public final class SessionView {
 	private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm");
 	private static final double SAME = 0.005;
+	static final String ENDED_AT = "endedAt";
 
 	private SessionView() {
 	}
@@ -80,6 +81,7 @@ public final class SessionView {
 			sums.addProperty("rareAvg", rare.avg());
 			sums.addProperty("rareDropped", rare.dropped());
 		}
+		if (session.endedAt() > 0) sums.addProperty(ENDED_AT, session.endedAt());
 		view.add("session", sums);
 
 		List<String> lines = new ArrayList<>();
