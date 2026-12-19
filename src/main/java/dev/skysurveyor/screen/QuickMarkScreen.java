@@ -23,7 +23,6 @@ import dev.skysurveyor.Surveyor;
 
 import static dev.skysurveyor.screen.ScreenParts.label;
 
-// only writes to the recording, sends nothing
 public final class QuickMarkScreen extends BaseOwoScreen<FlowLayout> implements ModScreen {
 	private static final int WIDTH = 220;
 	private static final int BUTTON = 16;
@@ -100,7 +99,7 @@ public final class QuickMarkScreen extends BaseOwoScreen<FlowLayout> implements 
 		return super.keyPressed(key);
 	}
 
-	// caxton cancels onValueChange, read getValue on submit
+	// caxton cancels onValueChange, read here
 	private void mark(String category) {
 		String text = note == null ? "" : note.getValue().strip();
 		boolean written = Surveyor.RECORDER.quickMark(category, text, pressedAt);

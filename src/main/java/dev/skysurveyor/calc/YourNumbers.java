@@ -1,19 +1,15 @@
 package dev.skysurveyor.calc;
 
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 
-// spawnGem = gem code u mine most in tunnels, null = none
-// fiesta = numbers per state, numbers has the one in use
-// layouts: id -> its efficiency, empty = one efficiency for all
-// speed = mining speed the ticks w/o own shafts came from, null = not known (math screen)
-// level = ur efficiency vs the routes, the presets are scaled by it. null = no layout w/ a card
+import dev.skysurveyor.settings.CalculatorSettings.AverageSpawn;
+
 public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState fiesta, Map<String, LayoutNum> layouts, Speed speed, Num level) {
 	public enum Source {
 		TRACKED(Mark.TRACKED),
-		// typed
 		SET(Mark.SET),
-		// calculator.txt, nothing tracked yet
 		START(Mark.START),
 		CALCULATED(Mark.CALCULATED);
 
@@ -28,53 +24,82 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 		}
 	}
 
-	// tracked kept when typed over. basis = shafts, spawns or corpses
-	// detail = how it was worked out, null = nothing more to say
-	public record Num(double value, Source source, Double tracked, int basis, String basisText, Detail detail) {
+	public record Rejected(double value, int basis, String unit) {
+		public String text(NumberId id) {
+			return "Tracked " + id.exact(value) + " from " + basis + " " + YourNumbers.unit(basis, unit) + ", left out";
+		}
+
+		String shortText(NumberId id) {
+			return "tracked " + id.exact(value) + " left out";
+		}
+	}
+
+	private static String unit(int basis, String text) {
+		String unit = text == null ? "" : text;
+		return basis == 1 && unit.endsWith("s") ? unit.substring(0, unit.length() - 1) : unit;
+	}
+
+	public record Num(double value, Source source, Double tracked, int basis, String basisText, Detail detail, Rejected rejected, boolean older) {
 		public Num(double value, Source source, Double tracked, int basis, String basisText) {
-			this(value, source, tracked, basis, basisText, null);
+			this(value, source, tracked, basis, basisText, null, null);
+		}
+
+		public Num(double value, Source source, Double tracked, int basis, String basisText, Detail detail, Rejected rejected) {
+			this(value, source, tracked, basis, basisText, detail, rejected, false);
+		}
+
+		Num withValue(double value) {
+			return new Num(value, source, tracked, basis, basisText, detail, rejected, older);
 		}
 
 		public Num withDetail(Detail value) {
-			return new Num(this.value, source, tracked, basis, basisText, value);
+			return new Num(this.value, source, tracked, basis, basisText, value, rejected, older);
 		}
 
-		// "1 shaft"
+		Num withRejected(Rejected value) {
+			return new Num(this.value, source, tracked, basis, basisText, detail, value, older);
+		}
+
+		public boolean leftOut() {
+			return rejected != null && source != Source.SET;
+		}
+
 		public String unit() {
-			String unit = basisText == null ? "" : basisText;
-			return basis == 1 && unit.endsWith("s") ? unit.substring(0, unit.length() - 1) : unit;
+			return YourNumbers.unit(basis, basisText);
 		}
 
-		// null = not mixed (any more)
 		public Mixed mixed() {
 			return detail instanceof Mixed m ? m : null;
 		}
 
-		// null = no shafts cold enough, or not freeze after
 		public FreezeClock.Prior cold() {
 			return detail instanceof Cold c ? c.prior() : null;
 		}
-	}
 
-	public sealed interface Detail permits Mixed, Open, Cold {
-	}
-
-	// own count (basis) of full, start fills the rest (your-numbers-design.md 4.5). kept when typed over
-	public record Mixed(double start, int full) implements Detail {
-		// the mix, also when typed over = what undo gives
-		public double value(Num num) {
-			return Learner.mix(num.tracked(), num.basis(), full, start);
+		public OtherSpawn otherSpawn() {
+			return detail instanceof OtherSpawn other ? other : null;
 		}
 	}
 
-	// the shafts behind freeze after
+	public sealed interface Detail permits Mixed, Open, Cold, OtherSpawn {
+	}
+
+	public record Mixed(double start, int counts, int full) implements Detail {
+		double value(double own, int n) {
+			return (n * own + counts * start) / (n + counts);
+		}
+
+		public double value(Num num) {
+			return value(num.tracked(), num.basis());
+		}
+	}
+
 	public record Cold(FreezeClock.Prior prior) implements Detail {
 	}
 
-	// efficiency on the layouts own gem ticks, like the hud shows in it
-	// weight = share of that gems shafts. seen of gemShafts, every shaft u have
-	// route = own blocks till the route is done, 0 = no limit
-	// preset = the routes simulated efficiency at ur ticks, null = no card
+	public record OtherSpawn(AverageSpawn how, double seconds) implements Detail {
+	}
+
 	public record LayoutNum(Num efficiency, Num route, double weight, int seen, int gemShafts, Double preset) {
 		public LayoutNum(Num efficiency, Num route, double weight, int seen, int gemShafts) {
 			this(efficiency, route, weight, seen, gemShafts, null);
@@ -83,25 +108,23 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 		public LayoutNum(Num efficiency, double weight, int seen, int gemShafts) {
 			this(efficiency, new Num(0, Source.CALCULATED, null, 0, null), weight, seen, gemShafts);
 		}
+
+		LayoutNum withEfficiency(Num value) {
+			return new LayoutNum(value, route, weight, seen, gemShafts, preset);
+		}
 	}
 
-	// num = the middle. low..high = what ur ticks allow (low not in it), high infinite = no top (4 ticks)
 	public record Speed(Num num, double low, double high) {
-		// starting value, no range
 		public Speed(Num num) {
 			this(num, num.value(), num.value());
 		}
 	}
 
-	// calculated ticks that differ at the 2 ends of ur speed (your-numbers-design.md 4.4)
-	// fast = count at the top of ur speed, slow = at the bottom
 	public record Open(int fast, int slow) implements Detail {
-		// "9 or 10"
 		public String text() {
 			return slow - fast == 1 ? fast + " or " + slow : fast + " to " + slow;
 		}
 
-		// "Mine one Topaz shaft to know"
 		public static String gems(NumberId id) {
 			return switch (id) {
 				case TICKS_4000 -> "Jasper or BP9";
@@ -112,23 +135,58 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 		}
 	}
 
-	// from = scaled from (calculated). pool = pre-fiesta shafts (tracked)
-	public record StateNum(Num num, Fiesta.State from, boolean pool) {
+	public record FiestaDrops(double rest, double perBlock, double blocksPerMinute, int shafts) {
+		public double total() {
+			return rest + perBlock * blocksPerMinute;
+		}
 	}
 
-	// now null = fiesta unknown, all shafts together
-	public record PerState(Fiesta.State now, Map<NumberId, Map<Fiesta.State, StateNum>> states) {
+	public record StateNum(Num num, List<Fiesta.State> from, boolean pool, FiestaDrops drops) {
+		public StateNum(Num num, List<Fiesta.State> from, boolean pool) {
+			this(num, from, pool, null);
+		}
+
+		public StateNum(Num num) {
+			this(num, List.of(), false);
+		}
+
+		StateNum withNum(Num value) {
+			return new StateNum(value, from, pool, drops);
+		}
+
+		StateNum withDrops(FiestaDrops value) {
+			return new StateNum(num, from, pool, value);
+		}
+
+		public String fromText() {
+			return String.join(" and ", from.stream().map(Fiesta.State::displayName).toList());
+		}
+	}
+
+	public record PerState(Fiesta.State now, Map<NumberId, Map<Fiesta.State, StateNum>> states, MissedFlasks flasks) {
 		public static final PerState NONE = new PerState(null, Map.of());
 
-		// null = not per state
+		public PerState(Fiesta.State now, Map<NumberId, Map<Fiesta.State, StateNum>> states) {
+			this(now, states, MissedFlasks.NONE);
+		}
+
 		public Map<Fiesta.State, StateNum> of(NumberId id) {
 			return states.get(id);
 		}
 
-		// in use + scaled from another of the players states
+		public FiestaDrops drops(NumberId id) {
+			Map<Fiesta.State, StateNum> byState = states.get(id);
+			return now == null || byState == null || byState.get(now) == null ? null : byState.get(now).drops();
+		}
+
+		boolean pooled(NumberId id) {
+			Map<Fiesta.State, StateNum> byState = states.get(id);
+			return now != null && byState != null && byState.get(now) != null && byState.get(now).pool();
+		}
+
 		boolean scaled(NumberId id) {
 			Map<Fiesta.State, StateNum> byState = states.get(id);
-			return now != null && byState != null && byState.get(now) != null && byState.get(now).from() != null;
+			return now != null && byState != null && byState.get(now) != null && !byState.get(now).from().isEmpty();
 		}
 	}
 
@@ -168,22 +226,23 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 		return new YourNumbers(map, spawnGem, fiesta, layouts, speed, level);
 	}
 
+	YourNumbers withSpawnGem(String value) {
+		return new YourNumbers(numbers, value, fiesta, layouts, speed, level);
+	}
+
 	public Num num(NumberId id) {
 		return numbers.get(id);
 	}
 
-	// null = settled, typed or tracked
 	public Open open(NumberId id) {
 		Num num = num(id);
 		return speed == null || num.source() != Source.CALCULATED || !(num.detail() instanceof Open open) ? null : open;
 	}
 
-	// the level for this layout, null = no card
 	public Num level(LayoutNum layout) {
 		return layout.preset() == null ? null : level;
 	}
 
-	// the route as it counts for u, null = no card
 	public Double scaled(LayoutNum layout) {
 		return Layouts.scaled(layout.preset(), level(layout));
 	}
@@ -192,11 +251,17 @@ public record YourNumbers(Map<NumberId, Num> numbers, String spawnGem, PerState 
 		return numbers.get(id).value();
 	}
 
-	// own pace, so a verdict means something (calculator-design.md)
-	// any gems ticks, rest scale from them like on the guide tab
 	public boolean ownPace() {
 		return own(NumberId.EFFICIENCY) && (own(NumberId.GEMS_PER_BLOCK) || fiesta.scaled(NumberId.GEMS_PER_BLOCK))
 				&& (own(NumberId.TICKS_4000) || own(NumberId.TICKS_3500) || own(NumberId.TICKS_3000) || own(NumberId.TICKS_2500));
+	}
+
+	public boolean ownSpawns() {
+		return num(NumberId.SPAWN).source() != Source.START && num(NumberId.COINS_PER_SPAWN).source() != Source.START;
+	}
+
+	public boolean own() {
+		return ownPace() && ownSpawns();
 	}
 
 	private boolean own(NumberId id) {

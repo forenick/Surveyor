@@ -15,16 +15,13 @@ import dev.skysurveyor.progression.ProgressionList;
 import dev.skysurveyor.progression.ProgressionList.Row;
 import dev.skysurveyor.progression.Valued;
 
-// the progression tab as text + as data for the reader's diff
 public final class ProgressionView {
 	private ProgressionView() {
 	}
 
-	// what the build read besides the files in the zip. built = the upgrade file's stamp, at = when
 	public record Inputs(String built, String ability, Set<String> running, Goal goal, long at) {
 	}
 
-	// result null = not worked out. full = every row, else the buy order only (48k cap). gear = the reports switch
 	public static List<String> lines(String state, ProgressionList.Result result, Inputs in, boolean full, boolean gear) {
 		List<String> lines = new ArrayList<>();
 		lines.add("Upgrade data: " + in.built() + ", active: " + (in.running().isEmpty() ? "nothing" : String.join(", ", new TreeSet<>(in.running()))));
@@ -64,7 +61,6 @@ public final class ProgressionView {
 				+ (r.unseen() ? " (not seen)" : "") + (r.why() == null ? "" : " (? " + r.why() + ")");
 	}
 
-	// null = not worked out
 	public static JsonObject data(ProgressionList.Result result) {
 		if (result == null) return null;
 		JsonObject json = new JsonObject();
@@ -92,7 +88,6 @@ public final class ProgressionView {
 		return json;
 	}
 
-	// inputs + shown in one part. running + ability only live in the game, so the reader needs them
 	public static JsonObject part(ProgressionList.Result result, Inputs in, boolean gear) {
 		JsonObject json = new JsonObject();
 		json.addProperty("built", in.built());

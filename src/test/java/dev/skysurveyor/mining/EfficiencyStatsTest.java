@@ -17,7 +17,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 class EfficiencyStatsTest {
-	// 13 tick blocks for `seconds` of mining at `percent`
 	private static JournalEntry shaft(String id, int percent, long seconds) {
 		int blocks = (int) Math.round(seconds * 20 / 13.0 * percent / 100);
 		return entry().shaftId(id).mining(new MiningStats(seconds * 1000, 30_000, blocks, 0, "magenta_stained_glass", 13.0, null, 0, 0)).build();
@@ -34,7 +33,6 @@ class EfficiencyStatsTest {
 	@Test
 	void medianOverShaftsWithANumber() {
 		EfficiencyStats.Summary summary = EfficiencyStats.of(ENTRIES);
-		// 40, 62, 66, 68, 70: skipped topaz + the 30 block ruby left out
 		assertEquals(5, summary.all().shafts());
 		assertEquals(0.66, summary.all().median(), 0.005);
 		assertEquals(13.0, summary.all().ticks());
@@ -58,7 +56,6 @@ class EfficiencyStatsTest {
 		PersonalBests.Result best = PersonalBests.best(def, ENTRIES, List.of(), new SessionMoney(Valuer.ofNets(e -> null, m -> null), Excluded.NONE));
 		assertEquals(0.70, best.value(), 0.005);
 		assertEquals("JASP_1", best.entry().shaftId());
-		// the 200 s jade at 40% and the 20 s ruby dont count
 		assertNull(Efficiency.record(ENTRIES.get(6).mining()));
 		assertNull(PersonalBests.best(def, List.of(ENTRIES.get(5), ENTRIES.get(6)), List.of(), new SessionMoney(Valuer.ofNets(e -> null, m -> null), Excluded.NONE)).value());
 		assertEquals("70%", dev.skysurveyor.hud.HudData.pbText(def, best, 1));

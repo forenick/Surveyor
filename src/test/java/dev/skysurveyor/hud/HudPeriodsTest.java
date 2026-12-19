@@ -23,7 +23,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class HudPeriodsTest {
 	private static final HudData OUTSIDE = HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults());
 
-	// hud-periods-plan.md 1a: shaft, session, per hour, all-time. null = no such range
 	private static final Map<HudValue, List<String>> TABLE = Map.ofEntries(
 			Map.entry(HudValue.SESSION_SHAFTS, Arrays.asList(null, "Shafts: ", null, "Shafts all-time: ")),
 			Map.entry(HudValue.AVERAGE_SPAWN, Arrays.asList("Spawn time this shaft: ", "Avg spawn: ", null, "Avg spawn all-time: ")),
@@ -39,7 +38,6 @@ class HudPeriodsTest {
 			Map.entry(HudValue.COINS_PER_SHAFT, Arrays.asList(null, "Coins/shaft: ", null, "Coins/shaft all-time: ")),
 			Map.entry(HudValue.OUTSIDE_COINS, Arrays.asList(null, "Outside coins: ", "Outside coins/h: ", "Outside coins all-time: ")),
 			Map.entry(HudValue.MINING_XP, Arrays.asList(null, "Mining XP: ", "Mining XP/h: ", "Mining XP all-time: ")),
-			// rows, no label
 			Map.entry(HudValue.DROPS, Arrays.asList("", "", null, "")));
 
 	private static final Map<HudValue, String> NO_RANGE = Map.ofEntries(Map.entry(HudValue.SHAFTS_PER_HOUR, "Shafts/h: "),
@@ -47,7 +45,7 @@ class HudPeriodsTest {
 			Map.entry(HudValue.SINCE_LAST_SHAFT, "Since last shaft: "), Map.entry(HudValue.SESSION_TIME, "Session: "),
 			Map.entry(HudValue.SHAFT_TYPE, "Shaft: "), Map.entry(HudValue.SHAFT_NAME, "Shaft: "), Map.entry(HudValue.SHAFT_TIME, "Time inside: "),
 			Map.entry(HudValue.SHAFT_CORPSES, "Corpses: "), Map.entry(HudValue.SHAFT_COLD, "Cold: "),
-			Map.entry(HudValue.SHAFT_CAMPFIRES, "Campfires: "), Map.entry(HudValue.FREEZE_IN, "Freeze in: "), Map.entry(HudValue.SHAFT_GAIN, "Shaft gain: "), Map.entry(HudValue.CAMPFIRE_GAIN, "Campfire: "), Map.entry(HudValue.KEY_CORPSES, "Keys: "), Map.entry(HudValue.CLOSE_CALL, "Yellow up to: "), Map.entry(HudValue.GAP, ""), Map.entry(HudValue.PICKAXE_ABILITY, ""), Map.entry(HudValue.DEPLOYABLE, ""), Map.entry(HudValue.FPS, "FPS: "), Map.entry(HudValue.PING, "Ping: "), Map.entry(HudValue.EFFICIENCY, "Efficiency: "),
+			Map.entry(HudValue.SHAFT_CAMPFIRES, "Campfires: "), Map.entry(HudValue.FREEZE_IN, "Freeze in: "), Map.entry(HudValue.SHAFT_GAIN, "Shaft gain: "), Map.entry(HudValue.CAMPFIRE_GAIN, "Campfire: "), Map.entry(HudValue.KEY_CORPSES, "Keys: "), Map.entry(HudValue.CLOSE_CALL, "Yellow up to: "), Map.entry(HudValue.GAP, ""), Map.entry(HudValue.PICKAXE_ABILITY, ""), Map.entry(HudValue.ABILITY_NAME, ""), Map.entry(HudValue.ABILITY_TIME, ""), Map.entry(HudValue.DEPLOYABLE, ""), Map.entry(HudValue.FPS, "FPS: "), Map.entry(HudValue.PING, "Ping: "), Map.entry(HudValue.EFFICIENCY, "Efficiency: "),
 			Map.entry(HudValue.TPS, "TPS: "), Map.entry(HudValue.CLOCK, "Clock: "), Map.entry(HudValue.MOD_VERSION, "Surveyor "),
 			Map.entry(HudValue.MINECRAFT_VERSION, "Minecraft "), Map.entry(HudValue.PRISTINE_POTATO, "Pristine Potato: "),
 			Map.entry(HudValue.FILET_O_FORTUNE, "Filet O' Fortune: "), Map.entry(HudValue.COLD_RESISTANCE, "Cold Resistance: "),
@@ -106,7 +104,6 @@ class HudPeriodsTest {
 				assertEquals(value.defaultPrefix(Range.ALL_TIME), line.prefix, label + " follows the period");
 			}
 		}
-		// saved as "Coins: " + PER_HOUR before 0.25
 		Line hour = new Line(HudValue.COINS, "Coins: ", true, 0);
 		hour.range = Range.PER_HOUR;
 		hour.setRange(Range.ALL_TIME);
@@ -127,7 +124,6 @@ class HudPeriodsTest {
 			dry.setTarget("ruby");
 			assertEquals("Ruby drystreak: ", dry.prefix, label);
 		}
-		// pb names said "dry" till 0.27.0-alpha.39, hud.json keeps the label as text
 		assertTrue(HudValue.PERSONAL_BEST.isDefaultPrefix("PB Jasper dry: "));
 		assertTrue(HudValue.PERSONAL_BEST.isDefaultPrefix("PB Jasper drystreak: "));
 		assertFalse(HudValue.PERSONAL_BEST.isDefaultPrefix("PB Ruby dry: "), "no such pb");
@@ -190,7 +186,6 @@ class HudPeriodsTest {
 		return text.replaceAll("§.", "");
 	}
 
-	// Advanced on never changes the look, /h rule too
 	@Test
 	void advancedLooksTheSameForEveryDefault() {
 		for (HudValue value : HudValue.values()) {
@@ -212,7 +207,6 @@ class HudPeriodsTest {
 						String easy = HudBoxText.line(box, line, data, true);
 						line.settle(box);
 						line.advanced = true;
-						// preset rules colour on their own
 						line.colorRules = new ArrayList<>();
 						String advanced = HudBoxText.line(box, line, data, true);
 						assertEquals(HudTest.visible(easy), HudTest.visible(advanced), value + " " + range + " " + target + ": " + line.text);
@@ -256,8 +250,8 @@ class HudPeriodsTest {
 				assertEquals(value == HudValue.SESSION_SHAFTS, value.inAddLine(), value + " folds into Shafts");
 				continue;
 			}
-			// rules + the default layout only
-			assertEquals(value != HudValue.CLOSE_CALL && value != HudValue.GAP, value.inAddLine(), value.toString());
+			assertEquals(value != HudValue.CLOSE_CALL && value != HudValue.GAP && value != HudValue.ABILITY_NAME && value != HudValue.ABILITY_TIME, value.inAddLine(),
+					value.toString());
 			if (value.ranges().size() < 2) {
 				assertTrue(periods.isEmpty(), value + " has no periods");
 				continue;
@@ -364,7 +358,6 @@ class HudPeriodsTest {
 		assertEquals(1, coins.format, "same value, format stays");
 		assertEquals("6", coins.valueColor);
 
-		// ctrl+z = whole layout snapshots
 		HudLayout layout = new HudLayout();
 		Box box = new Box();
 		box.id = "b";

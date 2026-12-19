@@ -6,21 +6,15 @@ import java.util.function.Function;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.MiningEntry;
 
-// price input of SessionMoney: a shafts own value + an outside entrys lines
-// own = excluded or not, SessionMoney takes those out
 public interface Valuer {
-	// null = no prices yet
 	ShaftValue value(JournalEntry entry);
 
-	// null = no prices yet
 	List<ShaftValue.Line> lines(MiningEntry entry);
 
-	// overridden where only the net is kept (hud thread)
 	default Double net(JournalEntry entry) {
 		return MoneyStats.net(value(entry));
 	}
 
-	// rare corpse drops, null = as dropped or none
 	default RareDrops rare(JournalEntry entry) {
 		ShaftValue value = value(entry);
 		return value == null ? null : value.rare();
@@ -31,12 +25,10 @@ public interface Valuer {
 		return lines == null ? null : MiningValue.total(lines);
 	}
 
-	// same prices w/o bazaar tax. null = no tax line
 	default Valuer untaxed() {
 		return null;
 	}
 
-	// npc only, for wording
 	default boolean ironman() {
 		return false;
 	}
@@ -55,7 +47,6 @@ public interface Valuer {
 		};
 	}
 
-	// nets only: a worth yes, a breakdown no
 	static Valuer ofNets(Function<JournalEntry, Double> nets, Function<MiningEntry, Double> totals) {
 		return ofNets(nets, entry -> null, totals);
 	}

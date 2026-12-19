@@ -24,8 +24,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// the set, file + toggle. sums w/ it in SessionMoneyTest
-// real journal (0.28.0-alpha.4)
 class ExcludedTest {
 	private static final Gson GSON = new Gson();
 	private static List<JournalEntry> entries;
@@ -47,7 +45,6 @@ class ExcludedTest {
 		assertFalse(back.has(out));
 	}
 
-	// exit null = the shaft ur in. outside mining isnt a JournalEntry
 	@Test
 	void liveShaftCantBeExcluded() {
 		JsonObject json = GSON.toJsonTree(entries.getLast()).getAsJsonObject();
@@ -69,7 +66,6 @@ class ExcludedTest {
 		assertEquals(two.shafts(), read.shafts());
 		assertTrue(read.has(entries.get(3)) && read.has(entries.get(7)) && !read.has(entries.get(4)));
 
-		// newer version's keys + odd items
 		Files.writeString(file, "{\"shafts\":[" + entries.get(3).enteredAt() + ",\"x\",null,{\"a\":1}],\"note\":{\"by\":\"later\"},\"version\":2}");
 		Excluded newer = read(file);
 		assertEquals(Set.of(entries.get(3).enteredAt()), newer.shafts());
@@ -80,7 +76,6 @@ class ExcludedTest {
 		assertEquals(2, saved.getAsJsonArray("shafts").size());
 	}
 
-	// list first, kept keys after, same bytes as before KeptIds
 	@Test
 	void savedTextStaysTheSame() {
 		String text = "{\"note\":{\"by\":\"<later>\"},\"shafts\":[5,6],\"version\":2}";
@@ -100,7 +95,6 @@ class ExcludedTest {
 			assertEquals(1, names.size());
 			assertTrue(names.getFirst().startsWith("excluded.json.") && names.getFirst().endsWith(".bad"), names.getFirst());
 		}
-		// not an object, own folder so the .bad names cant clash
 		Path other = Files.createDirectory(dir.resolve("other")).resolve(Excluded.FILE);
 		Files.writeString(other, "[1,2]");
 		assertSame(Excluded.NONE, read(other));

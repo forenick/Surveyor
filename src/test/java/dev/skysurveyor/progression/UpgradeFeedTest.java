@@ -22,7 +22,6 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// upgrade data from main (progression-rework-design.md s4). no network: the source is a stub
 class UpgradeFeedTest {
 	private static final long NOW = 1_800_000_000_000L;
 	private static final Upgrades JAR = Upgrades.defaults();
@@ -38,7 +37,6 @@ class UpgradeFeedTest {
 		}
 	}
 
-	// the jars file as a later one: a new built stamp, the pendant worth 11 cold res
 	private static String later(String built) throws IOException {
 		JsonObject root = jar();
 		root.addProperty("built", built);
@@ -62,20 +60,16 @@ class UpgradeFeedTest {
 		assertTrue(UpgradeFeed.SOURCE.toString().endsWith("/main/data/upgrades-3.json"));
 	}
 
-	// a file written for a later jar: what this one cant read is skipped, the rest counts
 	@Test
 	void looseSkipsWhatItCantRead() throws IOException {
 		JsonObject root = jar();
 		root.addProperty("a_new_key", true);
 		JsonArray upgrades = root.getAsJsonArray("upgrades");
-		// a key on an upgrade this jar doesnt know: still read
 		upgrades.get(0).getAsJsonObject().addProperty("a_new_flag", true);
 		String kept = upgrades.get(0).getAsJsonObject().get("id").getAsString();
-		// a stat this jar has no rule for: that upgrade is left out, a gain from part of it would be wrong
 		JsonObject odd = upgrades.get(1).getAsJsonObject();
 		String dropped = odd.get("id").getAsString();
 		odd.getAsJsonArray("tiers").get(0).getAsJsonObject().getAsJsonObject("stats").addProperty("a_new_stat", 5);
-		// a rule it cant read goes, and the row that carries its level w/ it
 		root.getAsJsonArray("rules").get(0).getAsJsonObject().addProperty("of", "a_new_stat");
 		String json = root.toString();
 		assertThrows(IllegalArgumentException.class, () -> Upgrades.parse(json));
@@ -118,19 +112,16 @@ class UpgradeFeedTest {
 		assertEquals(10, pendant(JAR));
 		assertEquals(main, Files.readString(cache));
 		assertEquals(1, asked.get());
-		// next start, the same day: the cache, main isnt asked
 		Upgrades.reset();
 		Files.setLastModifiedTime(cache, FileTime.fromMillis(NOW));
 		assertTrue(UpgradeFeed.load(cache, source, NOW + 3_600_000));
 		assertEquals(11, pendant(Upgrades.current()));
 		assertEquals(1, asked.get());
-		// a day on: asked again, nothing newer
 		assertFalse(UpgradeFeed.load(cache, source, NOW + UpgradeFeed.EVERY_MILLIS + 1));
 		assertEquals(2, asked.get());
 		assertEquals(11, pendant(Upgrades.current()));
 	}
 
-	// main rolled back: the newer cache stays, only its age moves
 	@Test
 	void anOlderAnswerKeepsANewerCache(@TempDir Path dir) throws IOException {
 		Path cache = dir.resolve(UpgradeFeed.CACHE);
@@ -143,14 +134,12 @@ class UpgradeFeedTest {
 		assertEquals(11, pendant(Upgrades.current()));
 	}
 
-	// an alpha b4 its release: mains file is older than the jars
 	@Test
 	void anOlderFileIsNeverUsed(@TempDir Path dir) throws IOException {
 		Path cache = dir.resolve(UpgradeFeed.CACHE);
 		String old = later("2020-01-01T00:00");
 		assertFalse(UpgradeFeed.load(cache, () -> old, NOW));
 		assertSame(JAR, Upgrades.current());
-		// kept anyway: its age says when main was asked
 		assertTrue(Files.exists(cache));
 		assertFalse(UpgradeFeed.load(cache, () -> {
 			throw new AssertionError("asked twice a day");
@@ -169,7 +158,6 @@ class UpgradeFeedTest {
 		assertFalse(UpgradeFeed.load(cache, () -> "x".repeat(UpgradeFeed.MAX_CHARS + 1), NOW));
 		assertFalse(Files.exists(cache));
 		assertSame(JAR, Upgrades.current());
-		// a broken cache is skipped and main asked
 		Files.writeString(cache, "{");
 		Files.setLastModifiedTime(cache, FileTime.fromMillis(NOW));
 		assertTrue(UpgradeFeed.load(cache, () -> later("2099-01-01T00:00"), NOW + 1));

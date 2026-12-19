@@ -35,16 +35,13 @@ import dev.skysurveyor.settings.JournalLayout;
 import static dev.skysurveyor.screen.ScreenParts.label;
 import static dev.skysurveyor.screen.ScreenParts.wrapped;
 
-// the journals edit mode: the right panel lists what a table shows (journal-edit-design.md)
 final class LayoutPanel {
-	// one saved list each
 	enum Which {
 		CARD("Session card", JournalLayout.CARD, false), SHAFTS("Columns", JournalLayout.SHAFTS, true),
 		SESSIONS("Columns", JournalLayout.SESSIONS, true);
 
 		final String title;
 		final List<String> defaults;
-		// left and right, the card has no sides
 		final boolean sided;
 
 		Which(String title, List<String> defaults, boolean sided) {
@@ -61,7 +58,6 @@ final class LayoutPanel {
 			};
 		}
 
-		// null = default
 		JournalLayout with(JournalLayout layout, List<String> list) {
 			return switch (this) {
 				case CARD -> layout.withCard(list);
@@ -71,9 +67,7 @@ final class LayoutPanel {
 		}
 	}
 
-	// labels in catalogue order. notes: id -> a few words after the name. fit null = no room bar
 	record Part(Which which, Map<String, String> labels, Map<String, String> samples, Map<String, String> notes, TableColumns.Fit fit) {
-		// one label + sample per catalogue item
 		static <T> Part of(Which which, List<T> catalogue, Function<T, String> id, Function<T, String> label, Function<T, String> sample,
 				Map<String, String> notes, TableColumns.Fit fit) {
 			Map<String, String> labels = new LinkedHashMap<>();
@@ -89,12 +83,10 @@ final class LayoutPanel {
 			return List.copyOf(labels.keySet());
 		}
 
-		// ids this jar knows, the marker too
 		List<String> known() {
 			return which.sided ? LayoutEdit.withSide(catalogue()) : catalogue();
 		}
 
-		// sided: always one marker
 		List<String> shown() {
 			List<String> shown = LayoutEdit.shown(which.saved(layout()), known(), which.defaults);
 			return which.sided ? LayoutEdit.sided(shown) : shown;
@@ -104,7 +96,6 @@ final class LayoutPanel {
 	private record Row(Which which, String id, boolean shown, FlowLayout view) {
 	}
 
-	// display choices
 	private static final int ROW_HEIGHT = JournalTable.ROW_HEIGHT;
 	private static final int PADDING = 6;
 	private static final int LETTER = 6;
@@ -118,32 +109,23 @@ final class LayoutPanel {
 	private boolean editing;
 	private final List<Row> rows = new ArrayList<>();
 	private final Map<Which, UIComponent> notShown = new EnumMap<>(Which.class);
-	// shown rows in list order, the Right heading as the markers place
 	private final Map<Which, List<UIComponent>> places = new EnumMap<>(Which.class);
 	private final Map<Which, Part> parts = new EnumMap<>(Which.class);
 	private final Map<Which, UIComponent> partTitles = new EnumMap<>(Which.class);
-	// part to scroll to once its laid out
 	private Which focus;
 	private KeptScroll scroll;
-	// mouse down on a row, not let go yet
 	private Row pressed;
 	private double pressX;
 	private double pressY;
 	private boolean moved;
-	// place among the shown rows, -1 = not shown
 	private int gap;
-	// the table next to the panel: its titles drag too
 	private Which tableOf;
 	private List<JournalTable.Title> titles = List.of();
-	// null = none drawn, too narrow
 	private FlowLayout freeRoom;
-	// titles on the left side, past the free rooms middle
 	private int leftTitles;
 	private boolean pastMiddle;
-	// null = a click on a title does nothing
 	private Consumer<String> titleClick;
 	private JournalTable.Title pressedTitle;
-	// far off the title row = hide
 	private boolean hide;
 	private int mouseX;
 	private int mouseY;
@@ -169,7 +151,6 @@ final class LayoutPanel {
 		focus = part;
 	}
 
-	// false = wasnt open
 	boolean close() {
 		if (!editing) return false;
 		editing = false;
@@ -178,17 +159,14 @@ final class LayoutPanel {
 		return true;
 	}
 
-	// no rebuild under a held row or title
 	boolean busy() {
 		return pressed != null || pressedTitle != null;
 	}
 
-	// moving, not just held: no hovers under it
 	boolean dragging() {
 		return busy() && moved;
 	}
 
-	// after the table is built
 	void table(Which which, List<JournalTable.Title> titles, FlowLayout freeRoom, Consumer<String> click) {
 		tableOf = which;
 		this.titles = List.copyOf(titles);
@@ -272,7 +250,6 @@ final class LayoutPanel {
 		for (String id : LayoutEdit.hidden(shown, part.catalogue())) content.child(row(part, id, false, inner));
 	}
 
-	// grey name, a line after it
 	private static FlowLayout heading(String text) {
 		FlowLayout heading = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(ROW_HEIGHT));
 		heading.verticalAlignment(VerticalAlignment.CENTER);
@@ -285,7 +262,6 @@ final class LayoutPanel {
 		return heading;
 	}
 
-	// letters at 6 px, display choice
 	private static void roomBar(FlowLayout content, TableColumns.Fit fit) {
 		FlowLayout track = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(3));
 		track.surface(Surface.flat(0x30FFFFFF));
@@ -302,7 +278,6 @@ final class LayoutPanel {
 		content.child(line);
 	}
 
-	// whole row: click flips it, drag moves it. mouse comes from the screen, not owo
 	private FlowLayout row(Part part, String id, boolean shown, int inner) {
 		Font font = font();
 		FlowLayout row = new HoverFlow(Sizing.fill(100), Sizing.fixed(ROW_HEIGHT), HoverFlow.ROW);
@@ -320,7 +295,6 @@ final class LayoutPanel {
 			row.child(label(note));
 			used += font.width(note) + 3;
 		}
-		// dropped if both dont fit
 		String sample = part.samples().get(id);
 		boolean fits = sample != null && used + 6 + font.width(sample) <= inner;
 		LabelComponent value = label(fits ? sample : "");
@@ -354,7 +328,6 @@ final class LayoutPanel {
 		screen.rebuild(true);
 	}
 
-	// true = a row or a title took the click
 	boolean grab(MouseButtonEvent click) {
 		if (!editing || click.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
 		pressX = click.x();
@@ -377,7 +350,7 @@ final class LayoutPanel {
 	void dragTo(double mouseX, double mouseY) {
 		if (!busy()) return;
 		if (!moved && Math.hypot(mouseX - pressX, mouseY - pressY) < DRAG_START) return;
-		// owo draws tips from the real mouse, so they go. back w/ the rebuild on release
+		// owo tips use real mouse
 		if (!moved && pressedTitle != null) titles.forEach(title -> ScreenParts.withTips(title.view(), null));
 		moved = true;
 		this.mouseX = (int) mouseX;
@@ -401,7 +374,6 @@ final class LayoutPanel {
 		gap = LayoutEdit.gap(mouseY, spots(pressed.which()).stream().map(spot -> new int[]{spot.y(), spot.height()}).toList());
 	}
 
-	// past it = the right side. no free room drawn: between the sides
 	private double sidesMiddle() {
 		if (freeRoom != null) return freeRoom.x() + freeRoom.width() / 2.0;
 		if (leftTitles == 0) return Double.NEGATIVE_INFINITY;
@@ -410,12 +382,10 @@ final class LayoutPanel {
 		return (before.x() + before.width() + titles.get(leftTitles).view().x()) / 2.0;
 	}
 
-	// as drawn
 	private List<UIComponent> spots(Which which) {
 		return places.getOrDefault(which, List.of());
 	}
 
-	// no move = a click
 	void release() {
 		if (pressedTitle != null) {
 			releaseTitle();
@@ -434,7 +404,6 @@ final class LayoutPanel {
 		if (!after.equals(shown)) save(part, after);
 	}
 
-	// gap = between the titles on screen, the list also holds what got no room
 	private void releaseTitle() {
 		String key = pressedTitle.key();
 		pressedTitle = null;
@@ -476,7 +445,6 @@ final class LayoutPanel {
 		graphics.text(font, text, x, y, 0xFFFFFFFF, true);
 	}
 
-	// between the sides: end of the left or start of the right, by the free rooms middle
 	private int landingX() {
 		int half = JournalTable.COLUMN_GAP / 2;
 		boolean sided = tableOf != null && tableOf.sided;
@@ -522,7 +490,6 @@ final class LayoutPanel {
 		if (inView(y)) graphics.fill(from.x(), y - 1, from.x() + from.width(), y + 1, MARK);
 	}
 
-	// the list scrolls, rows past its edges still have a place
 	private boolean inView(int y) {
 		return y >= scroll.y() && y <= scroll.y() + scroll.height();
 	}

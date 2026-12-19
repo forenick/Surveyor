@@ -60,7 +60,6 @@ class PityStallTest {
 		stall.onPity(2_000, new Pity(0, 2_000));
 		mine(stall, 2_000, 60, "green_stained_glass");
 		assertFalse(stall.alert(40_000));
-		// portal gone, still stuck
 		mine(stall, 46_000, 30, "green_stained_glass");
 		assertTrue(stall.alert(62_000));
 

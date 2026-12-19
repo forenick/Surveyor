@@ -9,7 +9,6 @@ import dev.skysurveyor.detection.TextPatterns;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-// all chat lines from rec 11-08 (legacy + its text pieces), party/guild/private made up, never recorded
 class NameFinderTest {
 	private final NameFinder names = NameFinder.chat(TextPatterns.defaults());
 
@@ -29,7 +28,6 @@ class NameFinderTest {
 
 	@Test
 	void allChatAsPieces() {
-		// how the component splits, one piece per style
 		List<String> pieces = List.of("[", "338", "] ", "α ", "[MVP", "+", "] Prinses", ": fiesta flask");
 		NameFinder.Spot spot = names.find(pieces);
 		assertEquals("Prinses", spot.name());
@@ -45,7 +43,6 @@ class NameFinderTest {
 		assertEquals("Gusbanan", one("[300] ⌬ §b[MVP§d+§b] Gusbanan§f: but the tita overall is better").name());
 		assertEquals("Matsuro_06", one("[89] ⚝ §b[MVP] Matsuro_06§f: royal mines").name());
 		assertEquals("GoldenFishTank", one("[68] §a[VIP] GoldenFishTank§f: ye i get that but wont a titanium drill").name());
-		// no rank, no emblem (rec 11-11)
 		assertEquals("Chi_Wa_", one("[20] §7Chi_Wa_§7: go to ice wall and then through the gate").name());
 	}
 
@@ -57,7 +54,6 @@ class NameFinderTest {
 
 	@Test
 	void badgeGoesAfterTheIronmanSymbol() {
-		// ♲ after the name like the is-holding lines (rec 11-15), chat w/ it unconfirmed
 		String line = "§8[§f55§8] §6[MVP§5++§6] Scathas§f §7♲§7: hi";
 		NameFinder.Spot spot = one(line);
 		assertEquals("Scathas", spot.name());
@@ -79,7 +75,6 @@ class NameFinderTest {
 
 	@Test
 	void guestAndIslandRankOnAnIsland() {
-		// "§a[✌] " before the rank from skyhanni's guest pattern, island rank made up, never recorded
 		String guest = "§8[§d342§8] §a[✌] §6[MVP§5++§6] Prinses§f: hi";
 		NameFinder.Spot spot = one(guest);
 		assertEquals("Prinses", spot.name());
@@ -91,7 +86,6 @@ class NameFinderTest {
 
 	@Test
 	void privateUseEmblem() {
-		// latest.log 12-06: emblem is a pack glyph now, U+E102
 		assertEquals("Prinses", one("§8[§d342§8] §c\uE102 §6[MVP§5++§6] Prinses§f: now you see?").name());
 	}
 
@@ -116,7 +110,6 @@ class NameFinderTest {
 
 	@Test
 	void codesDontRunAcrossPieces() {
-		// lone § at a piece end eats nothing in game
 		NameFinder.Spot spot = names.find(List.of("[20] Someone§", "b: hi"));
 		assertNull(spot);
 	}

@@ -19,10 +19,8 @@ import com.google.gson.JsonObject;
 
 import dev.skysurveyor.util.DataFolder;
 
-// all io on its own thread, client thread only queues lines
 final class RecordingWriter implements AutoCloseable {
 	private static final Gson GSON = new Gson();
-	// a crash loses at most this much
 	private static final long FLUSH_MILLIS = 1000;
 
 	private final ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor(runnable -> {
@@ -30,14 +28,11 @@ final class RecordingWriter implements AutoCloseable {
 		thread.setDaemon(true);
 		return thread;
 	});
-	// asked name till the file is open, then the real one
 	private volatile Path file;
-	// recorder thread only, null = not open (yet or failed)
 	private BufferedWriter writer;
 	private volatile String failure;
 	private volatile long written;
 
-	// no io here. name taken = _2, _3..
 	RecordingWriter(Path gameDir, String name, String extension) {
 		this.file = gameDir.resolve(DataFolder.NAME).resolve(DataFolder.LOGS).resolve(name + extension);
 		executor.execute(() -> open(gameDir, name, extension));
@@ -58,7 +53,6 @@ final class RecordingWriter implements AutoCloseable {
 					continue;
 				}
 				try {
-					// sync flush, a cut off file still opens up to the last flush
 					writer = new BufferedWriter(new OutputStreamWriter(new GZIPOutputStream(out, 1 << 16, true), StandardCharsets.UTF_8));
 				} catch (IOException e) {
 					out.close();
@@ -77,12 +71,10 @@ final class RecordingWriter implements AutoCloseable {
 		return file;
 	}
 
-	// null = fine so far
 	String failure() {
 		return failure;
 	}
 
-	// uncompressed, recorder thread writes it
 	long written() {
 		return written;
 	}
@@ -113,7 +105,6 @@ final class RecordingWriter implements AutoCloseable {
 		}
 	}
 
-	// returns right away, recorder thread finishes the file
 	@Override
 	public void close() {
 		executor.execute(() -> {
@@ -127,7 +118,6 @@ final class RecordingWriter implements AutoCloseable {
 		executor.shutdown();
 	}
 
-	// game closing only, daemon thread so the gzip end could be cut
 	void awaitClosed(long millis) {
 		try {
 			executor.awaitTermination(millis, TimeUnit.MILLISECONDS);

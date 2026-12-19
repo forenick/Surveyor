@@ -1,5 +1,6 @@
 package dev.skysurveyor.journal;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -8,36 +9,39 @@ import java.util.function.Consumer;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import dev.skysurveyor.detection.RecordingReplay.Feed;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.util.Guard;
+import dev.skysurveyor.util.SmallFile;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class JournalRunTest {
-	// lines from nicks 12-07 log
 	private static final String MINES = "§b§lArea: §7Dwarven Mines";
 	private static final String MINESHAFT = "§b§lArea: §7Mineshaft";
 	private static final String FOUND = "§5§lWOW! §aYou found a §bGlacite Mineshaft §aportal!";
 	private static final String SCOREBOARD = "§8§712/07/26 §8m20§8§v§8§8DN JASP_1";
 	private static final String PRIVATE_ISLAND = "§b§lArea: §7Private Island";
-	// rec 11-21 at 6:57, cut to 2 items
 	private static final String SACKS = "§6[Sacks] §a+4,401§e items§e.§8 (Last 30s.)";
 	private static final String GLOSSY = "§aAdded items:\n§a  +4,400 §eGlacite§8 (Mining Sack)§a\n"
 			+ "§a  +1 §eGlossy Gemstone§8 (Mining Sack, Events Sack)§a\n\n§8This message can be disabled in the settings.";
+	private static final String TRANSFERRED = "§aYou have successfully transferred your items from this stash to your sacks!";
 	private static final String ONYX = "black_stained_glass";
 	private static final String JASPER = "magenta_stained_glass";
 	private static final long LEFT = 90_000;
 
 	private final List<JsonObject> lines = new ArrayList<>();
 	private final List<String> outputs = new ArrayList<>();
+	private final List<JournalStats.SessionSummary> summaries = new ArrayList<>();
 
-	// onyx in the tunnels, portal, 10 jasper in JASP_1 (1 took a pane + stone w/ it), out
 	private List<JsonObject> shaft() {
 		line(0, "world_change");
 		tab(500, MINES);
@@ -49,7 +53,6 @@ class JournalRunTest {
 		tab(25_500, MINESHAFT);
 		for (int i = 0; i < 10; i++) mine(30_000 + i * 1_000, JASPER, i == 4 ? List.of(JASPER + "_pane", "stone") : List.of());
 		line(LEFT, "world_change");
-		// extra lines a test added go in by time
 		lines.sort(Comparator.comparingLong(line -> line.get("t").getAsLong()));
 		return lines;
 	}
@@ -63,18 +66,14 @@ class JournalRunTest {
 		JournalEntry entry = feed.entries().getFirst();
 		assertEquals("JASP_1", entry.shaftId());
 		assertNotNull(entry.searchMillis());
-		// last main block b4 the portal
 		assertEquals(ONYX, entry.spawnBlock());
 		assertNotNull(entry.mining());
 		assertEquals(JASPER, entry.mining().block());
 		assertEquals(10, entry.mining().blocks());
-		// spread from gone, stone isnt jasper
 		assertEquals(1, entry.mining().spread());
-		// no pricer = unpriced
 		assertNull(entry.prices());
 	}
 
-	// a world change ends the shaft in the tracker, the meter needs it still there
 	@Test
 	void worldChangeAfterTheTracker() {
 		List<JsonObject> all = shaft();
@@ -93,7 +92,6 @@ class JournalRunTest {
 		assertEquals(Map.of(), feed.entries().getFirst().prices());
 	}
 
-	// each step guarded alone, entry still saved
 	@Test
 	void aThrowingStepKeepsTheEntry() {
 		Feed feed = new Feed(TextPatterns.defaults(), pricer(entry -> {
@@ -114,11 +112,64 @@ class JournalRunTest {
 		Feed feed = new Feed(TextPatterns.defaults()).all(shaft());
 		JournalEntry entry = feed.entries().getFirst();
 		assertEquals(true, entry.fiesta());
-		// no flask
 		assertEquals(0L, entry.flaskMillis());
 	}
 
-	// a bazaar claim on ur island isnt a drop
+	@Test
+	void aMinedDropBeatsAnElectionOff() {
+		sacks(39_500);
+		assertEquals(true, fiestaAfterElectionOff());
+	}
+
+	@Test
+	void stashItemsNeverBeatAnElectionOff() {
+		chat(39_000, TRANSFERRED);
+		sacks(39_500);
+		assertEquals(false, fiestaAfterElectionOff());
+	}
+
+	@Test
+	void itemsWithoutMiningNeverBeatAnElectionOff() {
+		sacks(80_000);
+		assertEquals(false, fiestaAfterElectionOff());
+	}
+
+	@Test
+	void aMinedDropStillCountsWithStashItemsAfterIt() {
+		sacks(39_500);
+		chat(80_000, TRANSFERRED);
+		sacks(80_500);
+		assertEquals(true, fiestaAfterElectionOff());
+	}
+
+	@Test
+	void stashItemsProveNothingWithoutMayorData() {
+		chat(39_000, TRANSFERRED);
+		sacks(39_500);
+		assertNull(new Feed(TextPatterns.defaults()).all(shaft()).entries().getFirst().fiesta());
+	}
+
+	@Test
+	void itemsWithoutMiningProveNothingWithoutMayorData() {
+		sacks(80_000);
+		assertNull(new Feed(TextPatterns.defaults()).all(shaft()).entries().getFirst().fiesta());
+	}
+
+	@Test
+	void oldLogsWithoutBlockHitsStillCountADrop() {
+		sacks(39_500);
+		List<JsonObject> old = shaft();
+		old.removeIf(line -> line.get("type").getAsString().equals("block_hit"));
+		Feed feed = new Feed(TextPatterns.defaults()).all(old);
+		assertEquals(true, feed.run().fiesta(LEFT).on());
+	}
+
+	private Boolean fiestaAfterElectionOff() {
+		Feed feed = new Feed(TextPatterns.defaults());
+		feed.run().onElection(JsonParser.parseString("{\"mayor\":{\"perks\":[]}}").getAsJsonObject(), 1);
+		return feed.all(shaft()).entries().getFirst().fiesta();
+	}
+
 	@Test
 	void dropsOutsideTheMinesDontCount() {
 		tab(100, PRIVATE_ISLAND);
@@ -127,7 +178,6 @@ class JournalRunTest {
 		assertNull(feed.entries().getFirst().fiesta());
 	}
 
-	// flask time from shaft entry on, a tick per line in a replay
 	@Test
 	void flaskTimeCountsInTheShaft() {
 		Feed feed = new Feed(TextPatterns.defaults()).flask(() -> true).all(shaft());
@@ -135,10 +185,8 @@ class JournalRunTest {
 		assertTrue(flask > 0 && flask <= LEFT - 25_500, "flask " + flask);
 	}
 
-	// a file can load after the 1st shaft of a session
 	@Test
 	void loadedLinesGoInFront() {
-		// marked so the two differ
 		JournalEntry old = new Feed(TextPatterns.defaults()).all(shaft()).entries().getFirst().withSpawnBlock("old");
 		JournalRun run = new Feed(TextPatterns.defaults()).all(lines).run();
 		JournalEntry live = run.entries().getFirst();
@@ -148,7 +196,6 @@ class JournalRunTest {
 		assertEquals(2, run.entryCount());
 	}
 
-	// 0.29 slice 6: readers see visible lists, the raw ones never change
 	@Test
 	void archivedSessionsLeaveTheListsAndComeBack() {
 		JournalRun run = new Feed(TextPatterns.defaults()).all(shaft()).run();
@@ -168,18 +215,17 @@ class JournalRunTest {
 		assertEquals(List.of(old, live), run.allEntries());
 	}
 
-	// resume looks at every line
 	@Test
 	void resumeSeesAnArchivedNewestSession() {
 		JournalEntry old = new Feed(TextPatterns.defaults()).all(shaft()).entries().getFirst();
 		JournalRun run = new Feed(TextPatterns.defaults()).run();
 		run.archive(Archived.NONE.with(List.of(old.sessionId())));
+		run.loadedSessionBook(SessionBook.NONE);
 		run.loadedShafts(List.of(old));
 		assertTrue(run.entries().isEmpty());
 		assertEquals(old.sessionId(), run.activeSession(old.endedAt() + 60_000).id());
 	}
 
-	// the unarchive rebuild had the new line already, it was added twice
 	@Test
 	void resumedArchivedSessionShowsNewLinesOnce() {
 		JournalEntry old = new Feed(TextPatterns.defaults()).all(shaft()).entries().getFirst();
@@ -192,6 +238,7 @@ class JournalRunTest {
 		Feed feed = new Feed(TextPatterns.defaults());
 		JournalRun run = feed.run();
 		run.archive(Archived.NONE.with(List.of(old.sessionId())));
+		run.loadedSessionBook(SessionBook.NONE);
 		run.loadedShafts(List.of(old));
 		feed.all(later);
 		JournalEntry live = feed.entries().getFirst();
@@ -211,17 +258,335 @@ class JournalRunTest {
 		return gson.fromJson(json, JournalEntry.class);
 	}
 
-	// restart mid session goes on from the last line
 	@Test
 	void loadingResumesTheSession() {
 		JournalEntry old = new Feed(TextPatterns.defaults()).all(shaft()).entries().getFirst();
 		JournalRun run = new Feed(TextPatterns.defaults()).run();
+		run.loadedSessionBook(SessionBook.NONE);
 		run.loadedShafts(List.of(old));
 		assertEquals(old.sessionId(), run.activeSession(old.endedAt() + 60_000).id());
 		assertEquals(List.of(old), run.sessionEntries(run.activeSession(old.endedAt() + 60_000)));
 	}
 
-	// manual pause ends on mining (0.28.4-alpha.1)
+	@Test
+	void resumeWaitsForBothFiles() {
+		JournalEntry old = new Feed(TextPatterns.defaults()).all(shaft()).entries().getFirst();
+		SessionBook ended = SessionBook.NONE.withEnded(old.sessionId(), old.endedAt() + 1_000);
+		MiningEntry after = new MiningEntry(MiningEntry.VERSION, old.sessionId(), old.endedAt() + 500, Map.of("Glacite", 5L), false, null);
+
+		JournalRun shaftsFirst = new Feed(TextPatterns.defaults()).run();
+		shaftsFirst.loadedShafts(List.of(old));
+		shaftsFirst.loadedMining(List.of(after));
+		assertNull(shaftsFirst.session(), "the book could still say it ended");
+		shaftsFirst.loadedSessionBook(ended);
+		assertNull(shaftsFirst.session());
+
+		JournalRun bookFirst = new Feed(TextPatterns.defaults()).run();
+		bookFirst.loadedSessionBook(ended);
+		bookFirst.loadedShafts(List.of(old));
+		assertNull(bookFirst.session());
+
+		JournalRun open = new Feed(TextPatterns.defaults()).run();
+		open.loadedShafts(List.of(old));
+		open.loadedMining(List.of(after));
+		assertNull(open.session());
+		open.loadedSessionBook(SessionBook.NONE);
+		assertEquals(old.sessionId(), open.session().id());
+		assertEquals(old.endedAt() + 500, open.lastActivity(), "mining loaded before the book still counts");
+	}
+
+	@Test
+	void endedSessionIsntResumedAfterARestart(@TempDir Path dir) {
+		Feed before = new Feed(TextPatterns.defaults(), event -> {
+		}, new JournalRun.Output() {
+			@Override
+			public void onShaft(JournalEntry entry) {
+			}
+
+			@Override
+			public void onMining(MiningEntry entry) {
+			}
+
+			@Override
+			public void onStash(StashEntry entry) {
+			}
+
+			@Override
+			public void onBreak(BreakEntry entry) {
+			}
+
+			@Override
+			public void onPauseEnded(boolean shaft, boolean stillPaused) {
+			}
+
+			@Override
+			public void onSessionBook(SessionBook book) {
+				SmallFile.write(dir.resolve(SessionBook.FILE), book.toJson());
+			}
+		});
+		JournalEntry old = before.all(shaft()).entries().getFirst();
+		assertEquals(JournalRun.End.ENDED, before.run().endSession(old.endedAt() + 1_000));
+
+		JournalRun same = new Feed(TextPatterns.defaults()).run();
+		same.loadedSessionBook(SessionBook.NONE);
+		same.loadedShafts(List.of(old));
+		assertEquals(old.sessionId(), same.activeSession(old.endedAt() + 60_000).id(), "without the file it would go on");
+
+		JournalRun run = new Feed(TextPatterns.defaults()).run();
+		run.loadedSessionBook(SmallFile.read(dir.resolve(SessionBook.FILE), SessionBook::fromJson, SessionBook.NONE, "session names"));
+		run.loadedShafts(List.of(old));
+		run.loadedMining(List.of(new MiningEntry(MiningEntry.VERSION, old.sessionId(), old.endedAt() + 500, Map.of("Glacite", 5L), false, null)));
+		run.loadedBreaks(List.of());
+		assertNull(run.session());
+		assertNull(run.activeSession(old.endedAt() + 60_000));
+		assertEquals(List.of(old), run.entries());
+	}
+
+	@Test
+	void endingASessionSavesTheEndAndTheNextHitStartsANewOne() {
+		Feed feed = new Feed(TextPatterns.defaults(), event -> {
+		}, output());
+		feed.all(shaft());
+		JournalRun run = feed.run();
+		Journal.Session session = run.activeSession(LEFT + 1_000);
+		assertNotNull(session);
+		assertEquals(JournalRun.End.ENDED, run.endSession(LEFT + 1_000));
+		assertNull(run.activeSession(LEFT + 1_000));
+		assertEquals(LEFT + 1_000, run.sessionBook().endedAt(session.id()));
+		assertEquals(List.of("session book " + run.sessionBook().toJson(), "session ended " + session.id() + " at " + (LEFT + 1_000)),
+				outputs.subList(outputs.size() - 2, outputs.size()));
+		assertEquals(feed.entries(), run.sessionEntries(session), "the ended session still adds up");
+		assertTrue(feed.breaks().isEmpty(), "no break for a second of standing still");
+
+		int said = outputs.size();
+		assertEquals(JournalRun.End.NONE, run.endSession(LEFT + 2_000), "nothing running");
+		assertEquals(said, outputs.size());
+
+		lines.clear();
+		tab(LEFT + 4_000, MINES);
+		feed.all(lines);
+		feed.accept(hit(LEFT + 5_000));
+		assertEquals(LEFT + 5_000, run.activeSession(LEFT + 5_000).id());
+		assertFalse(run.sessionBook().ended(LEFT + 5_000));
+	}
+
+	@Test
+	void anEndBeforeTheBookLoadedIsKept() {
+		Feed feed = new Feed(TextPatterns.defaults(), event -> {
+		}, output());
+		JournalEntry old = feed.all(shaft()).entries().getFirst();
+		JournalRun run = feed.run();
+		assertEquals(JournalRun.End.ENDED, run.endSession(LEFT + 1_000));
+		int said = outputs.size();
+
+		run.loadedSessionBook(SessionBook.NONE.withName(old.sessionId(), "Jade & Amber <3").withEnded(5, 6));
+		assertEquals(LEFT + 1_000, run.sessionBook().endedAt(old.sessionId()));
+		assertEquals("Jade & Amber <3", run.sessionBook().name(old.sessionId()));
+		assertEquals(6L, run.sessionBook().endedAt(5));
+		assertEquals(List.of("session book " + run.sessionBook().toJson()), outputs.subList(said, outputs.size()), "saved with the end in it");
+		run.loadedShafts(List.of());
+		assertNull(run.activeSession(LEFT + 60_000), "not resumed");
+
+		run.loadedSessionBook(run.sessionBook());
+		assertEquals(said + 1, outputs.size(), "nothing new to save");
+	}
+
+	@Test
+	void endingASessionWritesItsPause() {
+		Feed feed = new Feed(TextPatterns.defaults());
+		line(0, "world_change");
+		tab(500, MINES);
+		mine(1_000, ONYX);
+		feed.all(lines);
+		assertEquals(true, feed.run().togglePause(2_000));
+		assertEquals(JournalRun.End.SUMMARY_LATER, feed.run().endSession(9_000));
+		assertEquals(List.of(new BreakEntry(BreakEntry.VERSION, 1_000, 2_000, 9_000, Pauses.MANUAL)), feed.breaks());
+		assertFalse(feed.run().paused(10_000));
+	}
+
+	@Test
+	void endInsideAShaftWaitsForTheExit() {
+		Feed feed = new Feed(TextPatterns.defaults(), event -> {
+		}, output());
+		List<JsonObject> all = shaft();
+		feed.all(all.subList(0, all.size() - 1));
+		JournalRun run = feed.run();
+		Journal.Session session = run.activeSession(60_000);
+		int said = outputs.size();
+		assertEquals(JournalRun.End.AFTER_SHAFT, run.endSession(60_000));
+		assertEquals(JournalRun.End.AFTER_SHAFT, run.endSession(61_000), "still waiting");
+		assertEquals(session.id(), run.activeSession(61_000).id());
+		assertFalse(run.sessionBook().ended(session.id()));
+		assertEquals(said, outputs.size());
+
+		feed.accept(all.getLast());
+		assertEquals(session.id(), feed.entries().getFirst().sessionId(), "the shaft stays in the ending session");
+		assertNull(run.activeSession(LEFT));
+		assertEquals(LEFT, run.sessionBook().endedAt(session.id()));
+		assertEquals(List.of("shaft JASP_1", "session book " + run.sessionBook().toJson(), "session ended " + session.id() + " at " + LEFT),
+				outputs.subList(said, outputs.size()));
+		assertEquals(1, run.sessionEntries(session).size());
+
+		lines.clear();
+		tab(LEFT + 4_000, MINES);
+		feed.all(lines);
+		feed.accept(hit(LEFT + 5_000));
+		assertEquals(LEFT + 5_000, run.activeSession(LEFT + 5_000).id());
+	}
+
+	@Test
+	void aNewSessionCallsOffTheWaitingEnd() {
+		Feed feed = new Feed(TextPatterns.defaults());
+		List<JsonObject> all = shaft();
+		feed.all(all.subList(0, all.size() - 1));
+		JournalRun run = feed.run();
+		assertEquals(JournalRun.End.AFTER_SHAFT, run.endSession(60_000));
+		run.newSession(61_000);
+		feed.accept(all.getLast());
+		assertEquals(61_000, feed.entries().getFirst().sessionId());
+		assertEquals(61_000, run.activeSession(LEFT).id());
+		assertFalse(run.sessionBook().ended(61_000));
+	}
+
+	@Test
+	void sacksAfterTheEndGoToTheEndedSession() {
+		Feed feed = new Feed(TextPatterns.defaults());
+		line(0, "world_change");
+		tab(500, MINES);
+		for (int i = 0; i < 5; i++) mine(1_000 + i * 1_000, ONYX);
+		feed.all(lines);
+		assertEquals(JournalRun.End.SUMMARY_LATER, feed.run().endSession(7_000));
+
+		lines.clear();
+		mine(9_000, ONYX);
+		sacks(12_000);
+		feed.all(lines);
+		assertEquals(9_000, feed.run().activeSession(12_000).id());
+		assertEquals(1, feed.mining().size());
+		assertEquals(1_000, feed.mining().getFirst().sessionId(), "mined before the end");
+		assertEquals(7_000, feed.mining().getFirst().at());
+
+		lines.clear();
+		mine(50_000, ONYX);
+		sacks(52_000);
+		feed.all(lines);
+		assertEquals(9_000, feed.mining().getLast().sessionId());
+		assertEquals(52_000, feed.mining().getLast().at());
+	}
+
+	@Test
+	void sacksAfterTheEndCountWithoutANewSession() {
+		Feed feed = new Feed(TextPatterns.defaults());
+		line(0, "world_change");
+		tab(500, MINES);
+		for (int i = 0; i < 5; i++) mine(1_000 + i * 1_000, ONYX);
+		feed.all(lines);
+		JournalRun run = feed.run();
+		Journal.Session session = run.activeSession(7_000);
+		run.endSession(7_000);
+		lines.clear();
+		sacks(12_000);
+		feed.all(lines);
+		assertNull(run.activeSession(12_000));
+		assertEquals(1, run.sessionMining(session).size());
+		assertEquals(6_000, new JournalStats.SessionSummary(1_000, List.of(), run.sessionMining(session), List.of(), Breaks.BREAK_MILLIS, 7_000).lengthMillis());
+
+		lines.clear();
+		sacks(60_000);
+		feed.all(lines);
+		assertEquals(1, feed.mining().size(), "nothing mined in that window");
+	}
+
+	@Test
+	void endSummaryWaitsForTheLastSacks() {
+		Feed feed = new Feed(TextPatterns.defaults(), event -> {
+		}, output());
+		line(0, "world_change");
+		tab(500, MINES);
+		for (int i = 0; i < 5; i++) mine(1_000 + i * 1_000, ONYX);
+		feed.all(lines);
+		JournalRun run = feed.run();
+		assertEquals(JournalRun.End.SUMMARY_LATER, run.endSession(7_000));
+		assertEquals(7_000, run.sessionBook().endedAt(1_000), "ended right away");
+		assertTrue(summaries.isEmpty(), "the mining isnt in yet");
+
+		lines.clear();
+		sacks(12_000);
+		feed.all(lines);
+		assertEquals(1, summaries.size());
+		assertEquals(feed.mining(), summaries.getFirst().mining());
+		assertEquals(7_000, summaries.getFirst().endedAt());
+		assertEquals(6_000, summaries.getFirst().lengthMillis());
+
+		lines.clear();
+		mine(50_000, ONYX);
+		sacks(52_000);
+		feed.all(lines);
+		assertEquals(1, summaries.size(), "said once");
+	}
+
+	@Test
+	void endSummaryDoesntWaitPastTheLastSacksWindow() {
+		Feed feed = new Feed(TextPatterns.defaults(), event -> {
+		}, output());
+		line(0, "world_change");
+		tab(500, MINES);
+		for (int i = 0; i < 5; i++) mine(1_000 + i * 1_000, ONYX);
+		feed.all(lines);
+		JournalRun run = feed.run();
+		assertEquals(JournalRun.End.SUMMARY_LATER, run.endSession(7_000));
+		run.onTick(false, false, 5_000 + Journal.PAUSE_MILLIS - 1);
+		assertTrue(summaries.isEmpty());
+		run.onTick(false, false, 5_000 + Journal.PAUSE_MILLIS);
+		assertEquals(1, summaries.size());
+		assertTrue(summaries.getFirst().mining().isEmpty());
+		run.onTick(false, false, 5_000 + Journal.PAUSE_MILLIS + 50);
+		assertEquals(1, summaries.size());
+	}
+
+	@Test
+	void endSummaryComesAtOnceWithNothingOwed() {
+		Feed feed = new Feed(TextPatterns.defaults(), event -> {
+		}, output());
+		line(0, "world_change");
+		tab(500, MINES);
+		for (int i = 0; i < 5; i++) mine(1_000 + i * 1_000, ONYX);
+		sacks(6_000);
+		feed.all(lines);
+		assertEquals(JournalRun.End.ENDED, feed.run().endSession(7_000));
+		assertEquals(1, summaries.size());
+		assertEquals(feed.mining(), summaries.getFirst().mining());
+	}
+
+	@Test
+	void endSummaryComesWhenTheOwedMiningIsDropped() {
+		Feed feed = new Feed(TextPatterns.defaults(), event -> {
+		}, output());
+		line(0, "world_change");
+		tab(500, MINES);
+		for (int i = 0; i < 5; i++) mine(1_000 + i * 1_000, ONYX);
+		feed.all(lines);
+		assertEquals(JournalRun.End.SUMMARY_LATER, feed.run().endSession(7_000));
+		feed.run().onWorldChange(8_000);
+		assertEquals(1, summaries.size(), "no Sacks message can come for it now");
+		assertTrue(summaries.getFirst().mining().isEmpty());
+	}
+
+	@Test
+	void standingStillBeforeTheEndIsABreak() {
+		Feed feed = new Feed(TextPatterns.defaults());
+		line(0, "world_change");
+		tab(500, MINES);
+		mine(1_000, ONYX);
+		feed.all(lines);
+		long end = 1_000 + 5 * 60_000;
+		assertEquals(JournalRun.End.ENDED, feed.run().endSession(end));
+		assertEquals(List.of(new BreakEntry(BreakEntry.VERSION, 1_000, 1_000, end)), feed.breaks());
+		JournalStats.SessionSummary session = new JournalStats.SessionSummary(1_000, List.of(), List.of(), feed.breaks(), Breaks.BREAK_MILLIS, end);
+		assertEquals(5 * 60_000, session.lengthMillis());
+		assertEquals(Breaks.BREAK_MILLIS, session.rateMillis());
+	}
+
 	@Test
 	void pauseEndsOnTheNextHit() {
 		Feed feed = new Feed(TextPatterns.defaults(), event -> {
@@ -279,6 +644,17 @@ class JournalRunTest {
 			public void onPauseEnded(boolean shaft, boolean stillPaused) {
 				outputs.add("pause ended, shaft " + shaft + ", still " + stillPaused);
 			}
+
+			@Override
+			public void onSessionBook(SessionBook book) {
+				outputs.add("session book " + book.toJson());
+			}
+
+			@Override
+			public void onSessionEnded(JournalStats.SessionSummary ended) {
+				outputs.add("session ended " + ended.id() + " at " + ended.endedAt());
+				summaries.add(ended);
+			}
 		};
 	}
 
@@ -286,7 +662,6 @@ class JournalRunTest {
 		mine(t, block, List.of());
 	}
 
-	// like the real lines: hit, then the break 11 ticks later
 	private void mine(long t, String block, List<String> gone) {
 		lines.add(hit(t));
 		JsonObject broke = line(t + 550, "block_break");
@@ -334,11 +709,9 @@ class JournalRunTest {
 		return array;
 	}
 
-	// real line, rec 2026-12-02_21-08-45 t 539495: an icon char b4 the number
 	@Test
 	void coldResistanceFromTheStatsWidget() {
 		assertEquals(128, JournalRun.coldResistance(List.of("§e§lStats:", "§r Mining Speed: §6\uE01510069", "§r Cold Resistance: §b\uE006128")));
-		// the effects widget isnt it
 		assertEquals(-1, JournalRun.coldResistance(List.of("§r Cold Resistance IV: §r§f13m")));
 		assertEquals(-1, JournalRun.coldResistance(List.of("§r Mining Fortune: §6\uE0532,340")));
 	}

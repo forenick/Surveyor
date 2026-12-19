@@ -8,16 +8,12 @@ import java.util.function.Function;
 
 import dev.skysurveyor.util.Resources;
 
-// corpse_loot.txt, avg drops (research/16)
 public final class CorpseLootTable {
-	// display choice: under 0.35% a roll = rare (design 0.32 s4 lists, flawless at 25 of 6,640 = 0.38% stays common)
 	static final double RARE_SHARE = 0.0035;
 
-	// weight -1 = the wiki doesnt know (?)
 	public record Row(String id, int amount, int weight, String name) {
 	}
 
-	// totalWeight = rows w/o a weight left out
 	public record Table(int leastRolls, int mostRolls, List<Row> rows, int totalWeight, List<Row> rareRows) {
 		static Table of(int leastRolls, int mostRolls, List<Row> rows) {
 			int total = rows.stream().mapToInt(Row::weight).filter(w -> w > 0).sum();
@@ -32,12 +28,10 @@ public final class CorpseLootTable {
 			return rare(row, totalWeight);
 		}
 
-		// no weight = rare, 0 at avg
 		private static boolean rare(Row row, int total) {
 			return row.weight() < 0 || row.weight() < RARE_SHARE * total;
 		}
 
-		// chat merges an item over rolls. every row of it rare = rare, mixed (lapis handles) = at least the smallest rare amount
 		public boolean rareDrop(String id, long count) {
 			boolean any = false;
 			boolean common = false;
@@ -55,7 +49,6 @@ public final class CorpseLootTable {
 		}
 	}
 
-	// unpriced rows count as 0
 	public record Value(double worth, double perRoll, double rolls, List<String> unpriced) {
 	}
 
@@ -105,7 +98,6 @@ public final class CorpseLootTable {
 		return new CorpseLootTable(tables);
 	}
 
-	// null = no table
 	public Table of(String corpseType) {
 		return switch (corpseType) {
 			case "Umber", "Tungsten" -> tables.get("umber_tungsten");
@@ -115,7 +107,6 @@ public final class CorpseLootTable {
 		};
 	}
 
-	// price null = none. extraRoll = chance of 1 more roll
 	public static Value value(Table table, Function<Row, Double> price, double extraRoll) {
 		double sum = 0;
 		List<String> unpriced = new ArrayList<>();

@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
-// a throwing listener cant stop the next or reach vanilla
 class LiveTrackerTest {
 	private static final String WOW = "§5§lWOW! §aYou found a §bGlacite Mineshaft portal!";
 
@@ -36,6 +35,16 @@ class LiveTrackerTest {
 		tracker.addChatListener(got::add);
 		tracker.onGameMessage(Component.literal("hi"), false);
 		assertEquals(List.of("§rhi"), got);
+	}
+
+	@Test
+	void theJournalGetsTheShaftsOwnTime() {
+		List<Long> got = new ArrayList<>();
+		tracker.onWorldChangeAt(got::add);
+		tracker.onWorldChangeAt(got::add);
+		tracker.onQuit();
+		assertEquals(2, got.size());
+		assertEquals(got.getFirst(), got.getLast());
 	}
 
 	@Test

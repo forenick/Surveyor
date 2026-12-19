@@ -41,27 +41,23 @@ import dev.skysurveyor.util.Stats;
 
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-// prints only: the guide replayed over nicks journal, each mined shaft against what the guide
-// said right before it (numbers from older shafts only). todays prices on both sides
-class GuideBacktestNickTest {
+class GuideBacktestPlayerTest {
 	private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("MM-dd HH:mm").withZone(ZoneId.systemDefault());
-	// nicks money settings, old shafts at todays prices so list + made compare
 	private static final MoneySettings MONEY = new MoneySettings(MoneySettings.SellPrice.BEST, MoneySettings.GemTier.FLAWLESS, 1.125,
 			MoneySettings.OldShafts.TODAY, MoneySettings.Crystals.PERFECT_MINUS_FLAWLESS, false, MoneySettings.MetalTier.ENCHANTED,
 			MoneySettings.OwnMetal.INSTA_BUY);
 	private static final GameData DATA = GameData.defaults();
 
-	// the apps default
 	private int minedShafts = 5;
-	private NickFiles files;
+	private PlayerFiles files;
 	private List<BreakEntry> breaks;
 	private PriceRules rules;
 	private final Map<JournalEntry, ShaftValue> values = new IdentityHashMap<>();
 
 	private boolean load() throws IOException {
-		files = NickFiles.load();
+		files = PlayerFiles.load();
 		if (files == null) return false;
-		breaks = new JsonLinesFile<>(NickFiles.FOLDER.resolve("breaks.jsonl"), BreakEntry.class, e -> e.to() > e.from(), Runnable::run).load().join();
+		breaks = new JsonLinesFile<>(PlayerFiles.FOLDER.resolve("breaks.jsonl"), BreakEntry.class, e -> e.to() > e.from(), Runnable::run).load().join();
 		rules = new PriceRules(files.prices()::get, MONEY, files.ids(), TextPatterns.defaults());
 		return true;
 	}
@@ -76,7 +72,7 @@ class GuideBacktestNickTest {
 
 	private Map<String, Double> typed() throws IOException {
 		Map<String, Double> typed = new LinkedHashMap<>();
-		JsonObject json = JsonParser.parseString(Files.readString(NickFiles.FOLDER.resolve("config.json"), StandardCharsets.UTF_8)).getAsJsonObject();
+		JsonObject json = JsonParser.parseString(Files.readString(PlayerFiles.FOLDER.resolve("config.json"), StandardCharsets.UTF_8)).getAsJsonObject();
 		if (!json.has("calculator")) return typed;
 		for (Map.Entry<String, JsonElement> e : json.getAsJsonObject("calculator").getAsJsonObject("typed").entrySet()) {
 			typed.put(e.getKey(), e.getValue().getAsDouble());
@@ -91,12 +87,10 @@ class GuideBacktestNickTest {
 	private static final Window RANGE = StatsRange.LAST_5_SESSIONS::sessions;
 	private static final Window ALL = StatsRange.ALL_TIME::sessions;
 
-	// the guide as it stood at a moment: only shafts entered before it
 	private YourNumbers numbers(long at, Window window, Map<String, Double> typed, List<JournalEntry> entries, Function<MiningEntry, Double> outside) {
 		return numbers(at, window, typed, entries, outside, minedShafts);
 	}
 
-	// mined = newest mined shafts behind the mining numbers, 0 = the range (the rule till alpha.24)
 	private YourNumbers numbers(long at, Window window, Map<String, Double> typed, List<JournalEntry> entries, Function<MiningEntry, Double> outside,
 			int mined) {
 		List<JournalEntry> before = entries.stream().filter(e -> e.enteredAt() < at).toList();
@@ -124,9 +118,9 @@ class GuideBacktestNickTest {
 
 	@Test
 	void eachShaftAgainstTheGuideBeforeIt() throws IOException {
-		assumeTrue(load(), "no journal at " + NickFiles.FOLDER);
+		assumeTrue(load(), "no journal at " + PlayerFiles.FOLDER);
 		Map<String, Double> typed = typed();
-		System.out.println("== walk forward, numbers from older shafts only. typed = nicks config.json: " + typed);
+		System.out.println("== walk forward, numbers from older shafts only. typed = config.json: " + typed);
 		List<JournalEntry> mined = files.entries().stream().filter(e -> Learner.mined(e, DATA)).toList();
 		List<double[]> errors = new ArrayList<>();
 		for (JournalEntry entry : mined) {
@@ -137,10 +131,9 @@ class GuideBacktestNickTest {
 					entry.shaftId(), looted, entry.exit(), entry.coldAtExit(), fine, made / 1e6));
 			double[] row = new double[6];
 			int i = 0;
-			// the app, the app w/ his typed numbers, the rule till alpha.24
 			for (int rule : new int[] {minedShafts, 0}) {
 				for (Map<String, Double> set : List.of(Map.<String, Double>of(), typed)) {
-					if (rule == 0 && set == typed) continue; // by ref, typed can be empty
+					if (rule == 0 && set == typed) continue;
 					YourNumbers n = numbers(entry.enteredAt(), RANGE, set, files.entries(), this::outside, rule);
 					ShaftModel.Guide guide = LiveGuide.run(n, rules);
 					ShaftModel.Shaft cell = guide.row(entry.shaftType(), entry.variant()).lapis().get(looted);
@@ -167,7 +160,6 @@ class GuideBacktestNickTest {
 		}
 		String[] names = {"newest 5 mined shafts, fine", "newest 5 mined shafts, coins", "newest 5 + typed, fine", "newest 5 + typed, coins",
 				"all from the range (till alpha.24), fine", "all from the range (till alpha.24), coins"};
-		// 1st shaft has no tracked numbers behind it
 		for (int from : new int[] {0, 1}) {
 			System.out.println(from == 0 ? "-- all " + errors.size() + " shafts" : "-- w/o the 1st (starting values)");
 			for (int c = 0; c < 6; c++) {
@@ -185,7 +177,7 @@ class GuideBacktestNickTest {
 
 	@Test
 	void layoutsTrackedPerRule() throws IOException {
-		assumeTrue(load(), "no journal at " + NickFiles.FOLDER);
+		assumeTrue(load(), "no journal at " + PlayerFiles.FOLDER);
 		System.out.println("== layouts w/ a tracked efficiency after each session: last 5 sessions against the last 5 shafts on that layout");
 		List<JournalEntry> mined = files.entries().stream().filter(e -> Learner.mined(e, DATA)).toList();
 		List<SessionSummary> all = JournalStats.sessions(files.entries(), files.mining(), breaks).reversed();
@@ -223,7 +215,6 @@ class GuideBacktestNickTest {
 		double levelAbs = 0;
 		int n = 0;
 		for (JournalEntry entry : mined) {
-			// the rule till alpha.24
 			YourNumbers numbers = numbers(entry.enteredAt(), RANGE, Map.of(), files.entries(), this::outside, 0);
 			YourNumbers.Num used = numbers.layouts().get(entry.shaftId()).efficiency();
 			String group = DATA.layout(entry.shaftId()).group();
@@ -233,7 +224,6 @@ class GuideBacktestNickTest {
 			}
 			List<Double> last = own.subList(Math.max(0, own.size() - 5), own.size());
 			double real = Efficiency.shown(entry.mining());
-			// no shaft on it yet = the level, same under both rules
 			double byLayout = last.isEmpty() ? used.value() : Stats.median(last);
 			System.out.printf("%s %-7s real %.1f%% | range rule %.1f%% %-10s (%d) | last 5 on the layout %.1f%% (%d)%n", TIME.format(Instant.ofEpochMilli(entry.enteredAt())),
 					entry.shaftId(), real * 100, used.value() * 100, used.source(), used.basis(), byLayout * 100, last.size());
@@ -247,7 +237,6 @@ class GuideBacktestNickTest {
 				layoutAbs / n * 100, levelAbs / n * 100);
 	}
 
-	// fiesta = off on every shaft: nicks older ones have none saved + would be a pool the 1st new shaft replaces
 	private static JournalEntry scaled(JournalEntry e, double f) {
 		GemYield g = e.gems();
 		GemYield gems = g == null ? null : new GemYield(g.gem(), Math.round(g.rough() * f), Math.round(g.flawed() * f), Math.round(g.fine() * f),
@@ -258,13 +247,11 @@ class GuideBacktestNickTest {
 				e.fossil(), Boolean.FALSE, 0L, e.spawnBlock(), e.perfection());
 	}
 
-	// pretend his fortune jumped: every gem count x f from one session on, in shafts + tunnels
 	@Test
 	void gearJump() throws IOException {
-		assumeTrue(load(), "no journal at " + NickFiles.FOLDER);
+		assumeTrue(load(), "no journal at " + PlayerFiles.FOLDER);
 		double f = 1.15;
 		List<JournalEntry> mined = files.entries().stream().filter(e -> Learner.mined(e, DATA)).toList();
-		// 1st shaft of the 11-26 23:10 session
 		long jump = files.entries().stream().filter(e -> e.sessionId() == mined.get(mined.size() - 5).sessionId()).findFirst().orElseThrow().enteredAt();
 		System.out.println("== gear jump: gems x" + f + " from " + TIME.format(Instant.ofEpochMilli(jump)) + " on (shafts + tunnels)");
 		List<JournalEntry> lagging = files.entries().stream().map(e -> scaled(e, e.enteredAt() >= jump ? f : 1)).toList();
@@ -319,10 +306,9 @@ class GuideBacktestNickTest {
 					entry.mining().shownTicks(), Efficiency.shown(entry.mining()) * 100, 100.0 * entry.mining().spread() / entry.mining().blocks(), entry.mayhemBuffs());
 		}
 	}
-	// what moves the list from one shaft to the next, nothing typed
 	@Test
 	void playNumbersShaftByShaft() throws IOException {
-		assumeTrue(load(), "no journal at " + NickFiles.FOLDER);
+		assumeTrue(load(), "no journal at " + PlayerFiles.FOLDER);
 		List<JournalEntry> mined = files.entries().stream().filter(e -> Learner.mined(e, DATA)).toList();
 		long from = mined.get(mined.size() - 5).sessionId();
 		System.out.println("== numbers after each shaft, last 5 sessions, nothing typed");

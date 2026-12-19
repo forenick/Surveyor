@@ -3,7 +3,7 @@ package dev.skysurveyor.badges;
 import java.util.ArrayList;
 import java.util.List;
 
-// ids are what badges.json says, never rename. picks + rarities: Nick 2026-11-28
+// badges.json ids, never rename
 public enum Role {
 	DEVELOPER("developer", "minecraft:item/spyglass", "§cSurveyor Developer", "§7Makes the Surveyor mod.", "§c§lSPECIAL BADGE"),
 	CONTRIBUTOR("contributor", "minecraft:item/golden_apple", "§6Surveyor Contributor", "§7Helped make Surveyor.", "§6§lLEGENDARY BADGE"),
@@ -11,7 +11,6 @@ public enum Role {
 			"§6§lLEGENDARY BADGE");
 
 	public final String id;
-	// items atlas
 	public final String sprite;
 	private final String title;
 	private final String lore;
@@ -25,7 +24,6 @@ public enum Role {
 		this.rarity = rarity;
 	}
 
-	// null = unknown, newer list than this mod
 	public static Role of(String id) {
 		for (Role role : values()) {
 			if (role.id.equals(id)) return role;
@@ -33,7 +31,6 @@ public enum Role {
 		return null;
 	}
 
-	// skyblock item tooltip, legacy lines
 	public List<String> card(String note) {
 		List<String> lines = new ArrayList<>();
 		lines.add(title);

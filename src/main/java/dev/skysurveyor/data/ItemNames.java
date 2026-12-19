@@ -9,11 +9,9 @@ import java.util.regex.Matcher;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.util.Resources;
 
-// hypixel look: rarity colour, gem icon, name, §8x count
 public final class ItemNames {
 	private static final char COMMON = 'f';
 
-	// set on client thread when hypixels pack (un)loads
 	private static volatile boolean iconsLoaded;
 	private static Data data;
 
@@ -21,7 +19,6 @@ public final class ItemNames {
 			Map<String, Character> icons) {
 	}
 
-	// null = unknown
 	private final Function<String, String> rarity;
 
 	public ItemNames(Function<String, String> rarity) {
@@ -29,7 +26,6 @@ public final class ItemNames {
 	}
 
 	public static final ItemNames BUNDLED = new ItemNames(name -> null);
-	// swapped once item list loads, any thread
 	private static volatile ItemNames current = BUNDLED;
 
 	public static ItemNames current() {
@@ -96,7 +92,6 @@ public final class ItemNames {
 		return color == null ? COMMON : color;
 	}
 
-	// "" w/o hypixels pack or non gems
 	public String icon(String name) {
 		if (!iconsLoaded) return "";
 		Matcher gem = gem(name);
@@ -113,7 +108,6 @@ public final class ItemNames {
 		return "§" + color(name) + icon(name) + name;
 	}
 
-	// amount "1" left out like hypixel
 	public String styled(String name, String amount) {
 		return styled(name) + amount(amount);
 	}

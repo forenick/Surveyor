@@ -4,13 +4,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
-import java.util.regex.Pattern;
+import java.util.function.ToIntFunction;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
-import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.CursorStyle;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.ParentUIComponent;
@@ -27,11 +26,9 @@ import dev.skysurveyor.util.Guard;
 
 public final class ScreenParts {
 	public static final Surface PANEL = Surface.flat(0xE8141414).and(Surface.outline(0x30FFFFFF));
-	// over other things, boxes bled through
 	public static final Surface OPAQUE_PANEL = Surface.flat(0xFF141414).and(Surface.outline(0x30FFFFFF));
-	// tooltip frame sticks out ~3px i think
 	public static final int TIP_MARGIN = 5;
-	// owos dont stay on screen
+	// owo tooltips leave the screen
 	public static final ClientTooltipPositioner FIT = (screenW, screenH, x, y, w, h) -> new Vector2i(
 			clamp(x + 12 + w <= screenW - TIP_MARGIN ? x + 12 : x - 12 - w, w, screenW), clamp(y - 12, h, screenH));
 	public static final Surface GRIP = (graphics, c) -> {
@@ -59,17 +56,20 @@ public final class ScreenParts {
 		return label;
 	}
 
-	// never mid § code. binary search, caxton shapes every width call
 	public static String clip(Font font, String text, int max) {
-		if (font.width(text) <= max) return text;
+		return clip(font::width, text, max);
+	}
+
+	public static String clip(ToIntFunction<String> width, String text, int max) {
+		if (width.applyAsInt(text) <= max) return text;
 		int low = 0;
 		int high = text.length();
 		while (low < high) {
 			int mid = (low + high + 1) >>> 1;
-			if (font.width(text.substring(0, codeSafe(text, mid)) + "…") <= max) low = mid;
+			if (width.applyAsInt(text.substring(0, codeSafe(text, mid)) + "…") <= max) low = mid;
 			else high = mid - 1;
 		}
-		return text.substring(0, codeSafe(text, low)) + "…";
+		return text.substring(0, codeSafe(text, low)).stripTrailing() + "…";
 	}
 
 	private static int codeSafe(String text, int cut) {
@@ -80,7 +80,6 @@ public final class ScreenParts {
 		return text.replaceAll("§.", "");
 	}
 
-	// smallest hovered wins
 	public static <T> T pick(Map<UIComponent, T> tips, int mouseX, int mouseY, Predicate<UIComponent> shown) {
 		T picked = null;
 		long smallest = Long.MAX_VALUE;
@@ -95,20 +94,18 @@ public final class ScreenParts {
 		return picked;
 	}
 
-	// caxton scrolls 1st letter out at 0 width
+	// caxton scrolls first letter out
 	public static void rehome(TextBoxComponent field) {
 		field.moveCursorToEnd(false);
 		field.moveCursorToStart(false);
 	}
 
-	// same as owo's tooltip(Collection<Component>)
 	static List<ClientTooltipComponent> tips(List<Component> lines) {
 		List<ClientTooltipComponent> tips = new ArrayList<>();
 		for (Component line : lines) tips.add(ClientTooltipComponent.create(line.getVisualOrderText()));
 		return tips;
 	}
 
-	// + children, whole row shows it
 	static FlowLayout withTips(FlowLayout row, List<ClientTooltipComponent> tooltip) {
 		row.tooltip(tooltip);
 		row.children().forEach(child -> child.tooltip(tooltip));
@@ -119,7 +116,6 @@ public final class ScreenParts {
 		applyTooltip(component, lines.stream().map(line -> (Component) Component.literal(line)).toList());
 	}
 
-	// left click, hand cursor
 	static void clickable(UIComponent component, String what, Runnable click) {
 		component.cursorStyle(CursorStyle.HAND);
 		component.mouseDown().subscribe((event, doubleClick) -> {
@@ -129,7 +125,6 @@ public final class ScreenParts {
 		});
 	}
 
-	// a panels close button, the click is left only
 	static FlowLayout closeX(String text, Insets padding, String what, Runnable close) {
 		FlowLayout x = new HoverFlow(Sizing.content(), Sizing.content(), HoverFlow.SMALL);
 		x.padding(padding);
@@ -145,30 +140,6 @@ public final class ScreenParts {
 		}
 	}
 
-	// one tile look for the session view + the calculator (review 1.5)
-	static FlowLayout tile(Sizing width, String key, String value) {
-		FlowLayout tile = UIContainers.verticalFlow(width, Sizing.content());
-		tile.surface(PANEL);
-		tile.padding(Insets.of(5));
-		tile.gap(3);
-		tile.child(label("§7" + key));
-		tile.child(label(bold(value)));
-		return tile;
-	}
-
-	// a colour code resets bold, so bold after every one
-	private static final Pattern COLOUR = Pattern.compile("(§[0-9a-fr])");
-
-	static String bold(String value) {
-		return "§l" + COLOUR.matcher(value).replaceAll("$1§l");
-	}
-
-	// what a tile needs, bold included
-	static int tileWidth(Font font, String key, String value) {
-		return Math.max(font.width("§7" + key), font.width(bold(value))) + 10;
-	}
-
-	// word wrap at width, colour in front of each line
 	static List<String> wrap(Font font, int width, String colour, String text) {
 		List<String> lines = new ArrayList<>();
 		StringBuilder line = new StringBuilder();

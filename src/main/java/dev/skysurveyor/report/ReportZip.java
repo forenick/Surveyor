@@ -15,26 +15,21 @@ import java.util.zip.ZipOutputStream;
 
 import dev.skysurveyor.util.DataFolder;
 
-// skysurveyor/reports/surveyor-report-<time>-<id>.zip, the files whole. io thread
 public final class ReportZip {
 	public static final String FOLDER = "reports";
-	// "report-" before 0.30.0, so it means something in Downloads
 	public static final String PREFIX = "surveyor-report-";
 	private static final String OLD_PREFIX = "report-";
-	// display choices
 	static final int KEEP = 20;
 	static final int LOG_TAIL = 256 * 1024;
 	private static final List<String> JSON_LINES = List.of("journal.jsonl", "mining.jsonl", "breaks.jsonl", "stash.jsonl", "consumables.jsonl", "sales.jsonl",
 			"xp.jsonl", "events.jsonl", "events.old.jsonl");
 	private static final List<String> JSON = List.of("config.json", "hud.json", "effects.json", "excluded.json", "archived.json");
 
-	// items are told apart by uuid in here
 	public static final String GEAR = "progression.json";
 
 	private ReportZip() {
 	}
 
-	// data = skysurveyor/, name w/o .zip. crash null = none. returns the zip
 	public static Path write(Path data, Path gameDir, String name, String text, String view, Scrub scrub,
 			List<ReportRecordings.Recording> recordings, Path crash, boolean withGear) throws IOException {
 		Path folder = data.resolve(FOLDER);
@@ -55,11 +50,9 @@ public final class ReportZip {
 			String gear = withGear ? read(data.resolve(GEAR)) : null;
 			if (gear != null) put(out, GEAR, scrub.numbered(gear));
 			Path backup = newestBackup(data);
-			// progression.json.<time>.bad is gear too
 			if (backup != null && (withGear || !backup.getFileName().toString().startsWith(GEAR))) put(out, backup.getFileName().toString(), scrub.json(read(backup)));
 			String patterns = read(data.resolve("patterns.txt"));
 			if (patterns != null) put(out, "patterns.txt", scrub.line(patterns));
-			// bazaar + bins, no names in it
 			Path prices = data.resolve("prices.json");
 			if (Files.isRegularFile(prices)) {
 				out.putNextEntry(new ZipEntry("prices.json"));
@@ -69,7 +62,6 @@ public final class ReportZip {
 			String log = tail(gameDir.resolve("logs").resolve("latest.log"));
 			if (log != null) put(out, "log.txt", String.join("\n", ReportLog.filter(log).stream().map(scrub::line).toList()) + "\n");
 			String crashText = crash == null ? null : read(crash);
-			// level section names other players
 			if (crashText != null) scrub.learnPlayers(crashText);
 			if (crashText != null) put(out, "crash.txt", String.join("\n", crashText.lines().map(scrub::line).toList()) + "\n");
 			for (ReportRecordings.Recording recording : recordings) {
@@ -93,12 +85,10 @@ public final class ReportZip {
 		out.closeEntry();
 	}
 
-	// hud.json.<time>.old / .bad etc, null = none
 	static Path newestBackup(Path data) throws IOException {
 		return DataFolder.newest(data, (p, at) -> p.getFileName().toString().endsWith(".old") || p.getFileName().toString().endsWith(".bad"));
 	}
 
-	// newest KEEP stay, names sort by time
 	static void prune(Path folder, Path keep) throws IOException {
 		List<Path> zips = new ArrayList<>();
 		try (Stream<Path> files = Files.list(folder)) {
@@ -110,7 +100,6 @@ public final class ReportZip {
 		}
 	}
 
-	// the time + id, both names. null = not a report zip
 	private static String stamp(Path zip) {
 		String name = zip.getFileName().toString();
 		if (!name.endsWith(".zip")) return null;
@@ -118,12 +107,10 @@ public final class ReportZip {
 		return name.startsWith(OLD_PREFIX) ? name.substring(OLD_PREFIX.length()) : null;
 	}
 
-	// null = no file
 	static String read(Path file) throws IOException {
 		return Files.isRegularFile(file) ? new String(Files.readAllBytes(file), StandardCharsets.UTF_8) : null;
 	}
 
-	// last LOG_TAIL bytes, a cut 1st line dropped
 	static String tail(Path file) throws IOException {
 		if (!Files.isRegularFile(file)) return null;
 		long size = Files.size(file);

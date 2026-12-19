@@ -16,7 +16,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// made up times
 class PausesTest {
 	private static final long SECOND = 1000;
 	private static final long MINUTE = 60_000;
@@ -87,7 +86,6 @@ class PausesTest {
 		assertEquals(List.of(new BreakEntry(1, 0, MINUTE, 4 * MINUTE, Pauses.MANUAL)), saved);
 	}
 
-	// "paused, mined w/o unpausing, time stood still" (0.28.4-design)
 	@Test
 	void miningEndsTheManualPause() {
 		journal.newSession(0);
@@ -177,7 +175,6 @@ class PausesTest {
 		pauses.tick(MINUTE, true);
 		pauses.tick(MINUTE + 10 * SECOND, true);
 		pauses.toggle(2 * MINUTE);
-		// spawn still wins, no split
 		assertTrue(saved.isEmpty());
 		pauses.tick(3 * MINUTE, false);
 		assertEquals(List.of(new BreakEntry(1, 0, MINUTE, 3 * MINUTE, Pauses.SPAWN)), saved);
@@ -216,7 +213,6 @@ class PausesTest {
 		journal.newSession(0);
 		pauses.toggle(MINUTE);
 		assertTrue(pauses.paused(2 * MINUTE));
-		// no keepAlive, so the session runs out
 		assertFalse(pauses.paused(20 * MINUTE));
 		assertFalse(pauses.manual());
 		assertTrue(saved.isEmpty(), "no session to put it in");
@@ -256,11 +252,9 @@ class PausesTest {
 
 	@Test
 	void pauseInsideABreakCountsOnce() {
-		// break 1 to 11 min, paused 3 to 8 min inside it
 		BreakEntry gap = new BreakEntry(1, 0, MINUTE, 11 * MINUTE);
 		BreakEntry pause = new BreakEntry(1, 0, 3 * MINUTE, 8 * MINUTE, Pauses.SPAWN);
 		assertEquals(8 * MINUTE, Breaks.counted(List.of(gap, pause), 0, 11 * MINUTE, Breaks.BREAK_MILLIS));
-		// pause over the grace, break part after it
 		BreakEntry early = new BreakEntry(1, 0, MINUTE, 2 * MINUTE, Pauses.MANUAL);
 		assertEquals(9 * MINUTE, Breaks.counted(List.of(gap, early), 0, 11 * MINUTE, Breaks.BREAK_MILLIS));
 		assertEquals(5 * MINUTE, Breaks.paused(List.of(gap, pause), 0, 11 * MINUTE));

@@ -6,16 +6,17 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executor;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
+import java.util.function.UnaryOperator;
 
 import com.google.gson.JsonObject;
 
-// get() any thread, file io thread only
 public final class LiveSettings {
 	private final List<BiConsumer<Settings, Settings>> listeners = new CopyOnWriteArrayList<>();
 	private volatile ConfigFile config;
+	private volatile UnaryOperator<CalculatorSettings> tidy = calculator -> calculator;
 	private Executor io;
 
-	// one thread, saves + reloads stay in order
+	// single thread, order matters
 	public void start(Path folder, Executor io) {
 		this.io = io;
 		config = new ConfigFile(folder);
@@ -25,14 +26,21 @@ public final class LiveSettings {
 		return config == null ? Settings.DEFAULTS : config.get();
 	}
 
-	// memory now, changed sections saved on io thread
 	public Settings change(Function<Settings, Settings> change) {
 		Settings before = get();
-		Settings after = change.apply(before);
+		Settings after = tidied(before, change.apply(before));
 		if (config == null || after.equals(before)) return after;
 		for (ConfigSection<?> section : ConfigSection.ALL) apply(section, before, after);
 		for (BiConsumer<Settings, Settings> listener : listeners) listener.accept(before, after);
 		return after;
+	}
+
+	public void tidyCalculator(UnaryOperator<CalculatorSettings> tidy) {
+		this.tidy = tidy;
+	}
+
+	private Settings tidied(Settings before, Settings after) {
+		return after.calculator().equals(before.calculator()) ? after : after.withCalculator(tidy.apply(after.calculator()));
 	}
 
 	private <T> void apply(ConfigSection<T> section, Settings before, Settings after) {
@@ -43,7 +51,6 @@ public final class LiveSettings {
 		io.execute(() -> config.save(section, old, value));
 	}
 
-	// on change()s thread. not for hand edits
 	public void onChange(BiConsumer<Settings, Settings> listener) {
 		listeners.add(listener);
 	}
@@ -56,17 +63,18 @@ public final class LiveSettings {
 		return ConfigFile.parse(json);
 	}
 
-	// null = saved fine
 	public String saveError() {
 		return config == null ? null : config.saveError();
 	}
 
-	// io thread, after the load. false = defaults may stand in for what u picked
 	public boolean readCleanly() {
 		return config != null && config.readCleanly();
 	}
 
-	// io thread
+	public boolean badgesReadCleanly() {
+		return config != null && config.readCleanly(ConfigSection.BADGES.key());
+	}
+
 	public void reloadIfChanged() {
 		if (config != null) config.reloadIfChanged();
 	}

@@ -2,24 +2,19 @@ package dev.skysurveyor.screen;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 final class ChartAxis {
-	// display choice
 	static final int MAX_STEPS = 4;
-	// seconds
 	static final double[] SPAWN_STEPS = {5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600};
-	// 1, 2, 5 x 10^n coins
 	static final double[] COIN_STEPS = coinSteps();
-	// display choice
 	static final int BAR_MAX = 24;
 	static final int LEFT = 2;
 
 	private ChartAxis() {
 	}
 
-	// under 0 hangs down from 0
 	record Scale(double step, double top, double bottom) {
-		// bottom up
 		List<Double> ticks() {
 			List<Double> ticks = new ArrayList<>();
 			for (double value = bottom; value <= top + step / 2; value += step) ticks.add(value);
@@ -30,30 +25,54 @@ final class ChartAxis {
 			return Math.abs(tick) < step / 2;
 		}
 
-		// base = bottom pixel row
 		int y(double value, int base, int height) {
 			return base - (int) (height * (value - bottom) / (top - bottom));
 		}
 	}
 
-	// 0 always shows
 	static Scale scale(double highest, double lowest, double[] steps) {
-		highest = Math.max(0, highest);
-		lowest = Math.min(0, lowest);
+		return pick(Math.max(0, highest), Math.min(0, lowest), steps, MAX_STEPS);
+	}
+
+	static Scale range(double highest, double lowest, double[] steps, int most) {
+		double least = Math.max(1, Math.abs(highest) / 100);
+		if (highest - lowest < least) {
+			double middle = (highest + lowest) / 2;
+			highest = middle + least / 2;
+			lowest = middle - least / 2;
+		}
+		return pick(highest, lowest, steps, most);
+	}
+
+	private static Scale pick(double highest, double lowest, double[] steps, int most) {
 		double step = steps[steps.length - 1];
 		for (double candidate : steps) {
-			if (Math.ceil(highest / candidate) + Math.ceil(-lowest / candidate) <= MAX_STEPS) {
+			if (Math.ceil(highest / candidate) - Math.floor(lowest / candidate) <= most) {
 				step = candidate;
 				break;
 			}
 		}
 		double top = Math.ceil(highest / step) * step;
-		double bottom = -Math.ceil(-lowest / step) * step;
-		if (top == bottom) top = step;
+		double bottom = Math.floor(lowest / step) * step;
+		if (top == bottom) top = bottom + step;
 		return new Scale(step, top, bottom);
 	}
 
-	// newest ones show
+	static double zoomed(double far, double near, double zoom) {
+		if (far <= 0) return Math.min(0, near);
+		double closest = Math.max(far - near, far / 100);
+		return Math.max(0, Math.min(near, far - far * Math.pow(closest / far, zoom)));
+	}
+
+	static String coins(double value, double step) {
+		double abs = Math.abs(value);
+		if (abs < 999.5) return Long.toString(Math.round(value));
+		double unit = abs >= 999_950_000 ? 1e9 : abs >= 999_950 ? 1e6 : 1e3;
+		String suffix = unit == 1e9 ? "B" : unit == 1e6 ? "M" : "k";
+		int decimals = Math.clamp((int) Math.ceil(Math.log10(unit / step) - 1e-9), 0, 3);
+		return String.format(Locale.ROOT, "%." + decimals + "f", value / unit) + suffix;
+	}
+
 	record Bars(int width, int gap, int max) {
 		int x(int index) {
 			return LEFT + index * (width + gap);

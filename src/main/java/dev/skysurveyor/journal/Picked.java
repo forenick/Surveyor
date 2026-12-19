@@ -7,15 +7,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-// rows picked w/ the right button: drag, ctrl, shift. keys = session ids or shaft entry times, so a sort or rebuild keeps them
 public final class Picked<K> {
-	// what a plain click (no drag, no ctrl or shift) did
 	public enum Click {
-		// a drag or a ctrl/shift click, already applied
 		NONE,
-		// there was a pick, now cleared
 		CLEARED,
-		// nothing picked, the caller decides
 		EMPTY
 	}
 
@@ -26,9 +21,7 @@ public final class Picked<K> {
 	private boolean down;
 	private boolean moved;
 	private boolean modified;
-	// ctrl from a picked row takes away
 	private boolean erase;
-	// keys on one row (the not mined fold), picked as one. set by the table each build
 	private Map<K, List<K>> together = Map.of();
 
 	public Set<K> keys() {
@@ -55,7 +48,6 @@ public final class Picked<K> {
 		together = Map.copyOf(rows);
 	}
 
-	// the keys on the row this key is on
 	public List<K> row(K key) {
 		return together.getOrDefault(key, List.of(key));
 	}
@@ -66,7 +58,6 @@ public final class Picked<K> {
 		down = false;
 	}
 
-	// order = the rows as shown
 	public void down(K key, boolean ctrl, boolean shift, List<K> order) {
 		down = true;
 		moved = false;
@@ -90,10 +81,8 @@ public final class Picked<K> {
 			row.forEach(base::remove);
 			anchor = key;
 		}
-		// plain: nothing changes till it moves, a click may clear
 	}
 
-	// mouse over another row while down
 	public void over(K key, List<K> order) {
 		if (!down || key == null || !moved && row(from).contains(key)) return;
 		moved = true;
@@ -116,19 +105,16 @@ public final class Picked<K> {
 		anchor = key;
 	}
 
-	// a day row or ctrl+a: the whole lot, ctrl adds it
 	public void pickAll(Collection<K> all, boolean ctrl) {
 		keys = ctrl ? with(keys, all) : new LinkedHashSet<>(all);
 		anchor = null;
 	}
 
-	// rows gone after a rebuild
 	public void retain(Collection<K> existing) {
 		keys.retainAll(existing);
 		if (anchor != null && !existing.contains(anchor)) anchor = null;
 	}
 
-	// whole rows at both ends
 	private List<K> range(K a, K b, List<K> order) {
 		int i = order.indexOf(a);
 		int j = order.indexOf(b);

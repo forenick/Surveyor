@@ -9,17 +9,12 @@ import java.util.regex.Matcher;
 import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.TextPatterns;
 
-// full sack = items to stash, no sacks msg (research/09)
-// msg ~once a min while it holds items, no names so count only
-// 1st msg of a session = baseline, pickups never negative
-// not a ShaftEvent: recordings w/ live lines never had it
 public final class Stash {
 	private final TextPatterns patterns;
 	private final MiningClock clock;
 	private final LongFunction<Journal.Session> session;
 	private final Consumer<StashEntry> listener;
 	private long lastCount = -1;
-	// -1 = none
 	private long countSession = -1;
 	private long lastMessageAt = -1;
 
@@ -43,7 +38,6 @@ public final class Stash {
 		clock.onEvent(event, now);
 	}
 
-	// chat only, not action bar
 	public void onChat(long now, String legacy) {
 		Matcher m = patterns.match("stash.count", TextPatterns.clean(legacy));
 		if (m == null) return;

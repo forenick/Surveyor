@@ -31,9 +31,12 @@ jobs:
     needs: build
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
-    # only job w/ write access
+    # only job w/ write access. last 3 = attestation
     permissions:
       contents: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -47,6 +50,7 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           awk -v v="$version" 'index($0, "## " v " ") == 1 {f=1; next} /^## /{f=0} f' CHANGELOG.md > notes.md
           test -s notes.md
+          printf '\nSHA-256: `%s`\n' "$(sha256sum "build/libs/skysurveyor-$version.jar" | cut -d' ' -f1)" >> notes.md
       - name: Release
         uses: softprops/action-gh-release@v2
         with:
@@ -56,3 +60,8 @@ jobs:
           # just the mod jar, not the sources one. fails if the tag doesnt match gradle.properties
           files: build/libs/skysurveyor-${{ steps.notes.outputs.version }}.jar
           fail_on_unmatched_files: true
+      # after the release, a failed attestation never blocks one. check: gh attestation verify <jar> --repo forenick/Surveyor
+      - name: Attest
+        uses: actions/attest@v4
+        with:
+          subject-path: build/libs/skysurveyor-${{ steps.notes.outputs.version }}.jar

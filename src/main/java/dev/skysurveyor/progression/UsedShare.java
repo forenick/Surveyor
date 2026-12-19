@@ -7,15 +7,10 @@ import java.util.Map;
 import dev.skysurveyor.calc.TunnelNumbers;
 import dev.skysurveyor.money.ConsumableUse;
 
-// how much of ur measured shaft mining each consumable was on for (design 8.2)
-// ur numbers hold that share of it already, so a row takes it off b4 it adds the thing
 public final class UsedShare {
 	private UsedShare() {
 	}
 
-	// effect id -> 0..1 of the own blocks in the shafts that know. not in = no shaft knows
-	// a shaft knows from its saved effects, an older one from the uses file if that had begun (by time, not blocks)
-	// minutes: effect id -> how long one use lasts, from the data file
 	public static Map<String, Double> of(List<TunnelNumbers.Shaft> shafts, List<ConsumableUse> uses, Map<String, Double> minutes) {
 		long logFrom = Long.MAX_VALUE;
 		for (ConsumableUse use : uses) logFrom = Math.min(logFrom, use.at());
@@ -41,7 +36,6 @@ public final class UsedShare {
 		return out;
 	}
 
-	// ms of the shaft w/ a use of it running. a 2nd use resets the timer, so spans can overlap
 	private static long covered(TunnelNumbers.Shaft shaft, List<ConsumableUse> uses, String id, long lasts) {
 		long covered = 0;
 		long until = shaft.from();

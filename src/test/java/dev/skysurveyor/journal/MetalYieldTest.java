@@ -29,9 +29,8 @@ class MetalYieldTest {
 	private long now;
 	private final ShaftTracker tracker = new ShaftTracker(TextPatterns.defaults(), event -> journal.onEvent(event, now));
 
-	// nicks TUNG_1 (journal 11-11): 92 tungsten + 1 enchanted from a lapis corpse, iron ingot source unknown
 	@Test
-	void nicksTungstenShaft() {
+	void playerTungstenShaft() {
 		enter("TUNG_1");
 		lapisLoot("§r    §9Enchanted Tungsten", "§r    §9Yellow Goblin Egg");
 		sacks("§a  +92 §fTungsten§8 (Mining Sack)§a", "§a  +1 §9Enchanted Tungsten§8 (Mining Sack)§a",
@@ -111,7 +110,6 @@ class MetalYieldTest {
 		return PersonalBests.best(new PersonalBests.Def(stat, null, null, null), entries, JournalStats.sessions(entries), new SessionMoney(Valuer.ofNets(e -> null, m -> null), Excluded.NONE));
 	}
 
-	// same numbers as before the ladder
 	@Test
 	void gemLadderKeepsItsRatios() {
 		assertEquals(80, GemYield.RECIPE);

@@ -13,19 +13,15 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
-// badges.json: who has which role. roles + icons live in Role
 public final class BadgeList {
 	public static final BadgeList EMPTY = new BadgeList("", List.of());
-	// a minecraft name
 	static final Pattern NAME = Pattern.compile("[A-Za-z0-9_]{1,16}");
 
 	public record Holder(UUID uuid, String name, List<Role> roles, String note) {
 	}
 
-	// yyyy-mm-dd, "" = unknown. newest of cache + built-in wins offline
 	private final String updated;
 	private final List<Holder> holders;
-	// lowercase name
 	private final Map<String, Holder> byName = new HashMap<>();
 	private final Map<UUID, Holder> byUuid = new HashMap<>();
 
@@ -38,7 +34,6 @@ public final class BadgeList {
 		}
 	}
 
-	// throws on a file thats not a list at all, bad entries are skipped
 	public static BadgeList parse(String json) {
 		JsonObject root = JsonParser.parseString(json).getAsJsonObject();
 		JsonArray players = root.getAsJsonArray("players");
@@ -63,7 +58,6 @@ public final class BadgeList {
 			if (ids != null) {
 				for (JsonElement id : ids) {
 					Role role = id.isJsonPrimitive() ? Role.of(id.getAsString()) : null;
-					// unknown = newer list, skip it
 					if (role != null && !roles.contains(role)) roles.add(role);
 				}
 			}
@@ -87,12 +81,10 @@ public final class BadgeList {
 		return holders.isEmpty();
 	}
 
-	// null = no badge
 	public Holder byName(String name) {
 		return name == null ? null : byName.get(name.toLowerCase(Locale.ROOT));
 	}
 
-	// null = no badge
 	public Holder byUuid(UUID uuid) {
 		return uuid == null ? null : byUuid.get(uuid);
 	}

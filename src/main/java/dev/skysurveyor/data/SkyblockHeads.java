@@ -7,7 +7,6 @@ import java.util.Map;
 import dev.skysurveyor.util.Resources;
 
 public final class SkyblockHeads {
-	// signature null = unsigned
 	public record Skin(String value, String signature) {
 	}
 

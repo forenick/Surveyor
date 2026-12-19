@@ -10,7 +10,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// corpse_loot.txt against research/16
 class CorpseLootTableTest {
 	private static final CorpseLootTable.Table TABLE = CorpseLootTable.defaults().of("Umber");
 
@@ -18,7 +17,6 @@ class CorpseLootTableTest {
 	void umberAndTungstenShareTheWikiTable() {
 		assertSame(TABLE, CorpseLootTable.defaults().of("Tungsten"));
 		assertNull(CorpseLootTable.defaults().of("Glacite"));
-		// what the pages own chances use (research/16 s2)
 		assertEquals(6_640, TABLE.totalWeight());
 		assertEquals(38, TABLE.rows().size());
 		assertEquals(5.5, TABLE.averageRolls());
@@ -26,7 +24,6 @@ class CorpseLootTableTest {
 
 	@Test
 	void worthIsRollsTimesTheAverageRoll() {
-		// 1 coin each: weight x amount = 37,090, 5.586 a roll
 		CorpseLootTable.Value value = CorpseLootTable.value(TABLE, row -> 1.0, 0.302);
 		assertEquals(37_090.0 / 6_640, value.perRoll(), 1e-9);
 		assertEquals(5.802, value.rolls(), 1e-9);
@@ -35,7 +32,6 @@ class CorpseLootTableTest {
 
 	@Test
 	void lapisAndVanguardAddUpLikeTheWiki() {
-		// research/16 s3 + s4, chestplate w/o weight left out
 		CorpseLootTable.Table lapis = CorpseLootTable.defaults().of("Lapis");
 		assertEquals(16_750, lapis.totalWeight());
 		assertEquals(48, lapis.rows().size());
@@ -48,7 +44,6 @@ class CorpseLootTableTest {
 
 	@Test
 	void rareRowsPerTable() {
-		// design 0.32 decided 11
 		assertEquals(List.of("Caged Wisp", "Frozen Scute", "Skeleton Key", "Tungsten Plate", "Umber Plate", "Mithril Plate", "Tungsten Key",
 				"Umber Key", "Dwarven O's Metallic Minis", "Glacite Amalgamation", "Refined Tungsten", "Refined Umber"), names(TABLE.rareRows()));
 		assertEquals(List.of("Bejeweled Handle x4", "Glacite Amalgamation", "Refined Tungsten", "Refined Umber", "Tungsten Key", "Umber Key",
@@ -64,7 +59,6 @@ class CorpseLootTableTest {
 		assertFalse(lapis.rareDrop("BEJEWELED_HANDLE", 1));
 		assertTrue(lapis.rareDrop("BEJEWELED_HANDLE", 2));
 		assertFalse(lapis.rareDrop("GOBLIN_EGG", 4));
-		// vanguard keys are common there, x4 too
 		CorpseLootTable.Table vanguard = CorpseLootTable.defaults().of("Vanguard");
 		assertFalse(vanguard.rareDrop("TUNGSTEN_KEY", 4));
 		assertTrue(vanguard.rareDrop("SKELETON_KEY", 1));

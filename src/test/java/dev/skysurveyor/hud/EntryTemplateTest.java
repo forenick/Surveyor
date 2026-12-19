@@ -33,7 +33,6 @@ class EntryTemplateTest {
 	private static final ShaftNames NAMES = ShaftNames.defaults();
 	private static final String VERDICT = "§aMine: +1.2M §7over leaving";
 
-	// the entry title till 0.30.0-alpha.7, line for line
 	private record Old(String title, List<String> lines) {
 		static Old of(String type, String variant, List<Corpse> corpses, boolean fossil, List<String> mayhem, String verdict) {
 			List<String> lines = new ArrayList<>();
@@ -74,7 +73,6 @@ class EntryTemplateTest {
 		return EntryTemplate.line(text, Map.of(), HudData.of(shaft, NAMES));
 	}
 
-	// every saved shaft in the old saves, w/ and w/o a verdict, w/ the huds example values under it
 	@Test
 	void defaultIsTheOldTitleToTheByte() throws Exception {
 		int checked = 0;
@@ -98,7 +96,6 @@ class EntryTemplateTest {
 		assertTrue(checked > 200, "checked " + checked);
 	}
 
-	// whole logs, every step a shaft is known: 2 recordings + the newest 3 game logs (surveyorGameLogs)
 	@Test
 	void defaultIsTheOldTitleThroughWholeLogs() throws Exception {
 		List<Path> logs = new ArrayList<>(List.of(RecordingReplay.RECORDINGS.resolve("2026-11-15_16-10-29.jsonl"),
@@ -162,13 +159,10 @@ class EntryTemplateTest {
 		EntryShaft onyx = shaft("ONYX", "2", List.of("Umber", "Umber"), List.of(), null, null, null);
 		assertNull(line("&9Lapis: &f{corpses:lapis}", onyx));
 		assertEquals("§6Umber: §f2", line("&6Umber: &f{corpses:umber}", onyx));
-		// a colour starts a part, a part w/ only empty values goes
 		assertEquals("§62 U", line("&9{corpses:lapis} L &6{corpses:umber} U &7{corpses:tungsten} T", onyx));
-		// before the tab list: not known, so empty too
 		EntryShaft early = shaft("ONYX", "2", List.of(), List.of(), null, null, null);
 		assertNull(line("&6Umber: &f{corpses:umber}", early));
 		assertNull(line("{corpse_count}", early));
-		// 0 in maths is a real number
 		assertEquals("§f0", line("{corpses:lapis - corpses:lapis}", onyx));
 	}
 
@@ -185,12 +179,10 @@ class EntryTemplateTest {
 		assertEquals("§fFortunate Freezing", line("{event}", fair));
 		assertEquals("§fFiesta + flask", line("{fiesta}", fair));
 		assertEquals("§aMine: +1.2M §7over leaving", line("{verdict}", fair));
-		// value colour comes back after a coloured value
 		assertEquals("§aMine: +1.2M §7over leaving§e!", line("&e{verdict}!", fair));
 		EntryShaft jade = shaft("JADE", "1", List.of(), List.of(), null, null, null);
 		assertEquals("§dFossil", line("&d{fossil}", jade), "jade 1 has one (fossil_spots.txt)");
 		assertEquals("§aJade 1", line("{shaft_name}", jade));
-		// live: loots count, so not looted goes down
 		List<Corpse> corpses = List.of(new Corpse("Lapis", true), new Corpse("Lapis", false));
 		EntryShaft live = new EntryShaft("JADE", "1", corpses, CorpseCounts.of(corpses, List.of()), List.of(), null, null, true, null);
 		assertEquals("§f1", line("{corpses:lapis}", live));

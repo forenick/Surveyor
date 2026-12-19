@@ -29,16 +29,14 @@ import dev.skysurveyor.money.Valuer;
 import dev.skysurveyor.money.Worth;
 import dev.skysurveyor.util.Format;
 
-// one session as the journal shows it. the mod writes it, the reader works it out again + diffs
 public final class SessionView {
 	private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm");
-	// display choice, under this = same number
 	private static final double SAME = 0.005;
+	static final String ENDED_AT = "endedAt";
 
 	private SessionView() {
 	}
 
-	// view = the numbers as data, for the diff
 	public record Shown(List<String> session, List<String> shafts, JsonObject view) {
 	}
 
@@ -46,12 +44,10 @@ public final class SessionView {
 		return of(session, valuer, Excluded.NONE, zone);
 	}
 
-	// valuer = a shafts own, SessionMoney takes the excluded ones out of the sums
 	public static Shown of(SessionSummary session, Valuer valuer, Excluded excluded, ZoneId zone) {
 		return of(session, valuer, excluded, Spend.NONE, zone);
 	}
 
-	// spend = own consumables, the card takes them off too
 	public static Shown of(SessionSummary session, Valuer valuer, Excluded excluded, Spend spend, ZoneId zone) {
 		JsonObject view = new JsonObject();
 		JsonObject sums = new JsonObject();
@@ -76,17 +72,16 @@ public final class SessionView {
 		sums.addProperty("outsideCoins", outsideCoins);
 		sums.addProperty("coins", coins);
 		sums.addProperty("coinsPerHour", perHour);
-		// only when some are, older reports diff clean
 		if (out > 0) {
 			sums.addProperty("excluded", out);
 			sums.addProperty("moneyMillis", worth.moneyMillis());
 		}
-		// only at avg, older reports diff clean + ReportAgain reads those as dropped
 		RareDrops rare = worth.rare();
 		if (rare != null) {
 			sums.addProperty("rareAvg", rare.avg());
 			sums.addProperty("rareDropped", rare.dropped());
 		}
+		if (session.endedAt() > 0) sums.addProperty(ENDED_AT, session.endedAt());
 		view.add("session", sums);
 
 		List<String> lines = new ArrayList<>();
@@ -120,7 +115,6 @@ public final class SessionView {
 		return new Shown(lines, rows, view);
 	}
 
-	// "19:06 JADE_1 mined 12:23 eff 61% 3.4M (gems 2.9M, corpses 0.5M) corpses L 2/2 U 0/1 left: cold"
 	private static String row(JournalEntry entry, ShaftValue value, Double net, ZoneId zone) {
 		StringBuilder out = new StringBuilder(CLOCK.format(Instant.ofEpochMilli(entry.enteredAt()).atZone(zone)));
 		out.append("  ").append(entry.shaftId() == null ? "?" : entry.shaftId());
@@ -151,12 +145,10 @@ public final class SessionView {
 		return coins == null ? "no prices" : Coins.format(coins);
 	}
 
-	// "session.coins: shown 31.2M, again 39.6M". only what differs
 	public static List<String> diff(JsonObject shown, JsonObject again) {
 		return diff(shown, again, 1);
 	}
 
-	// floor = smallest gap that counts: 1 for coins + millis, less for the calculator's shares
 	public static List<String> diff(JsonObject shown, JsonObject again, double floor) {
 		List<String> out = new ArrayList<>();
 		diff("", shown, again, floor, out);
@@ -175,7 +167,6 @@ public final class SessionView {
 				diff(path.isEmpty() ? key : path + "." + key, shown.getAsJsonObject().get(key), again.getAsJsonObject().get(key), floor, out);
 			}
 			for (String key : again.getAsJsonObject().keySet()) {
-				// gson leaves nulls out of the json
 				if (!shown.getAsJsonObject().has(key) && !again.getAsJsonObject().get(key).isJsonNull()) out.add((path.isEmpty() ? key : path + "." + key) + ": not shown, again " + text(again.getAsJsonObject().get(key)));
 			}
 			return;
@@ -202,7 +193,6 @@ public final class SessionView {
 			double number = value.getAsDouble();
 			if (Math.abs(number) >= 10_000) return Coins.format(number);
 			if (number == Math.rint(number)) return Long.toString((long) number);
-			// shares + ticks, 4 digits
 			return Math.abs(number) < 10 ? new java.math.BigDecimal(number).round(new java.math.MathContext(4)).stripTrailingZeros().toPlainString()
 					: Format.decimal(number);
 		}

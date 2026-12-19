@@ -89,74 +89,54 @@ import static dev.skysurveyor.screen.ScreenParts.label;
 import static dev.skysurveyor.screen.ScreenParts.strip;
 
 public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements ModScreen {
-	// no outline, else looks like a field
 	private static final Surface PREVIEW = Surface.flat(0x8C000000)
 			.and((graphics, c) -> graphics.fill(c.x(), c.y(), c.x() + 2, c.y() + c.height(), 0x40FFFFFF));
-	// fits 480x270, grows at scale 2
 	private static final int PANEL_MIN = 204;
 	private static final int PANEL_MAX = 280;
-	// vanilla font mins, build() measures
 	private static final int ROW_LABEL_MIN = 62;
 	private static final int KEY_MIN = 38;
-	// caxton fonts are wider
 	private static final String[] ROW_NAMES = {"Title", "Size", "Background", "Align", "Show in", "Labels", "Values"};
 	private static final String[] KEY_NAMES = {"Mode", "Shaft", "Corpse", "PB", "Period", "Format", "Colour", "Show", "Rows",
 			"Amount", "Spent", "Outside"};
 	private static final int OUTLINE = 0x70FFFFFF;
-	// light, preview stays readable
 	private static final int HIDDEN_SHADE = 0x60000000;
-	// under a box drawn over another, display choice
 	private static final int COVER = 0xE0141414;
 	private static final int GUIDE = 0xFFFF55FF;
 	private static final int DROP_LINE = 0xFFFFFF55;
 	private static final int DRAGGED_LINE = 0x30FFFFFF;
-	// box name min before page name gets cut
 	private static final int CRUMB_MIN = 40;
-	// scroll/nudge spam = 1 undo step
 	private static final long SETTLE_MILLIS = 400;
-	// also the size slider step
 	private static final float SCALE_STEP = 0.1f;
 	static final int PADDING = 4;
 	private static final int[][] TOOLBAR_SPOTS = {{50, 0}, {50, 100}, {0, 0}, {100, 0}, {0, 100}, {100, 100}};
-	// no right middle, hypixels scoreboard
 	private static final Anchor[][] NEW_BOX_SPOTS = {{Anchor.START, Anchor.MIDDLE}, {Anchor.START, Anchor.START},
 			{Anchor.START, Anchor.END}, {Anchor.END, Anchor.END}, {Anchor.MIDDLE, Anchor.END}, {Anchor.MIDDLE, Anchor.MIDDLE}};
 
 	private static final String HIDDEN_NOTE = "hidden";
-	// display choice
 	private static final String GAP_NAME = "(gap)";
 	private static final Identifier RESET_ALL_ICON = EditorParts.icon("reset_red_icon");
 	private static final String TAG = "hidden here";
-	// display choice
 	private static final int LINK = 6;
-	// fits 480 wide (1080p auto scale)
 
 	private static final String FEW_HINT = "§7Click ? in the toolbar for help";
 	private static final int HINT_LINE = 11;
-	// panel colour but see-through
 	private static final int HINT_FILL = 0xC0000000 | (PANEL_FILL & 0xFFFFFF);
-	// display choice
 	private static final int LIST_MIN = 170;
 	private static final int LIST_MAX = 190;
-	// period tag from here, display choice
 	private static final int TAG_MIN_PANEL = 240;
 	private static final int PRESET_WIDTH = 210;
 
 	private final Screen parent;
 	private final LiveHud hud;
 	private final Map<Box, HudRenderer.Bounds> drawn = new IdentityHashMap<>();
-	// last frame's, back to front
 	private List<Box> order = List.of();
-	// dropped on any edit or new data
 	private final Map<Box, HudRenderer.Measured> measured = new IdentityHashMap<>();
 	private HudData measuredData;
 	private int measuredLook;
-	// one instance till moved, drawn is by identity
+	// compared by identity
 	private Box defaultToast;
-	// same for the titles, into the layout once moved
 	private Box defaultAlerts;
 	private Box defaultEntryTitle;
-	// title examples, redone when settings change
 	private TitleSettings alertExampleFor;
 	private EntryTitle.Text alertExample;
 	private EntryTitleSettings entryExampleFor;
@@ -167,9 +147,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private final EditorMenu menu = new EditorMenu(this);
 	private final AddLinePage addLinePage = new AddLinePage(this);
 	private Page page = new Page();
-	// last frame, so a rebuild doesnt flicker
 	private int panelHeight = 200;
-	// box id + page
 	private final Map<String, Double> scrollMemory = new HashMap<>();
 	private int scrollToRow = -1;
 	private ButtonComponent resetButton;
@@ -181,9 +159,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private HudHistory history;
 	private String unsettled;
 	private long unsettledSince;
-	// idle = no json each frame
 	private boolean dirty;
-	// owo's dont wrap, look into it later tho
 	private final Map<UIComponent, List<FormattedCharSequence>> toolbarTips = new IdentityHashMap<>();
 	private int rowLabel = ROW_LABEL_MIN;
 	private int keyWidth = KEY_MIN;
@@ -191,23 +167,18 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private final EditorGuide help = new EditorGuide(this);
 	private ButtonComponent guideButton;
 	private boolean resetArmed;
-	// reset when another box is picked
 	private String pageBox;
 	private boolean picking;
-	// by index bc undo makes new line objects
+	// by index, undo makes new objects
 	private int editedIndex = -1;
-	// value list clicks type here
 	private boolean typingRules;
 	private boolean listOpen = true;
 	private String listSearch = "";
-	// menu picks on press, rest isnt a text drag
 	private boolean swallowDrag;
-	// else 2nd click hits the new page
 	private boolean rebuiltByClick;
 	private int toolbarSpot = -1;
 	private Box selected;
 	private Box dragging;
-	// picked box clicked again, for a click through
 	private Box cycleFrom;
 	private double pressX;
 	private double pressY;
@@ -234,10 +205,8 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		boolean deleteArmed;
 		LabelComponent preview;
 		Line previewLine;
-		// unclipped, so clip only runs on change
 		String previewRaw;
 		AdvancedPage advanced;
-		// box page crumb, follows the title field
 		LabelComponent crumbName;
 		String crumbTitle;
 		int crumbRoom;
@@ -247,7 +216,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		super(Component.literal("Edit HUD"));
 		this.parent = parent;
 		this.hud = hud;
-		// found the editor, saved on close
 		if (hud.layout().dropHints()) hud.setLayout(hud.layout());
 		this.history = new HudHistory(hud.layout().toJson());
 	}
@@ -279,7 +247,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		toolbarTitle.gap(3);
 		toolbarTitle.verticalAlignment(VerticalAlignment.CENTER);
 		toolbarTitle.margins(Insets.of(0, 0, 2, 6));
-		// same icon as the journal's Edit HUD button
 		toolbarTitle.child(ItemSprite.ARMOR_STAND.component());
 		toolbarTitle.child(label("§fEdit §bHUD"));
 		toolbar.child(toolbarTitle);
@@ -310,7 +277,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
 		if (hud.layout() != shownLayout) {
-			// late load only, undo/Reset set it
 			if (shownLayout != null) {
 				selected = null;
 				dragging = null;
@@ -334,13 +300,10 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		Map<Box, HudRenderer.Bounds> placed = placeAll();
 		String hiddenLine = EditorLayers.hiddenLine(hud.layout().boxes, hud.inMines(), hud.inShaft());
 		order = EditorLayers.order(hud.layout().boxes, hud::visible, selected);
-		// all hidden = the hint line says it once. tags before hints, they matter more
 		List<HudRenderer.Bounds> tags = hiddenLine == null ? tagSpots(order, placed) : List.of();
 		List<String> hintLines = new ArrayList<>();
 		HudRenderer.Bounds hintBlock = selected == null && !help.isOpen() ? hintSpot(hintLines, hiddenLine, placed, tags) : null;
-		// before boxes, so it never covers one
 		if (hintBlock != null) drawHintBackdrop(graphics, hintBlock);
-		// under the boxes, picked one on top like a box
 		for (Box title : titleBoxes()) {
 			if (title != selected) drawTitleSpot(graphics, title);
 		}
@@ -351,7 +314,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		for (Box box : order) {
 			HudRenderer.Measured size = measured(box);
 			HudRenderer.Bounds bounds = placed.get(box);
-			// covers the box under it, else both texts mix
 			for (HudRenderer.Bounds under : drawn.values()) cover(graphics, bounds, under);
 			drawn.put(box, bounds);
 			if (size.looked()) {
@@ -383,7 +345,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			graphics.fill(guide.x(), guide.y(), guide.x() + guide.width(), guide.y() + guide.height(), GUIDE);
 			if (guide.label() != null) graphics.text(font, guide.label(), guide.labelX(), guide.labelY(), GUIDE, true);
 		}
-		// help says the same, longer
 		if (hintBlock != null) {
 			int middle = hintBlock.x() + hintBlock.width() / 2;
 			for (int i = 0; i < hintLines.size(); i++) {
@@ -392,7 +353,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			}
 		}
 		placeToolbar();
-		// panel draws over boxes from here
 		graphics.nextStratum();
 		super.extractRenderState(graphics, mouseX, mouseY, delta);
 		fitPanel();
@@ -409,7 +369,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		drawTip(graphics, mouseX, mouseY);
 	}
 
-	// same data + no edit = same rows
 	private HudRenderer.Measured measured(Box box) {
 		HudData data = hud.data();
 		int lookNow = HudRenderer.look().version();
@@ -421,11 +380,9 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		return measured.computeIfAbsent(box, b -> HudRenderer.measure(font, b, rows(b)));
 	}
 
-	// smallest hovered component wins
 	private void drawTip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
 		boolean onGuide = help.isOpen() && help.over(mouseX, mouseY);
 		if (dragging != null || lineDrag >= 0) return;
-		// card wins, else it cant scroll
 		Map<UIComponent, List<FormattedCharSequence>> tips = menu.contains(mouseX, mouseY) ? menu.tips()
 				: onGuide ? Map.of()
 				: inPanel(mouseX, mouseY) || inList(mouseX, mouseY) ? page.tips
@@ -438,7 +395,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		}
 	}
 
-	// clear of boxes, toolbar + hotbar. crowded = one short hint, the help has the rest
 	private HudRenderer.Bounds hintSpot(List<String> lines, String hiddenLine, Map<Box, HudRenderer.Bounds> placed,
 			List<HudRenderer.Bounds> tags) {
 		List<HudRenderer.Bounds> blocked = blocked(placed);
@@ -459,7 +415,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		return widest + 8;
 	}
 
-	// lines 11 apart, text + shadow 9 tall
 	private static int blockHeight(List<String> lines) {
 		return (lines.size() - 1) * HINT_LINE + 9 + 5;
 	}
@@ -477,7 +432,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		graphics.outline(b.x(), b.y(), b.width(), b.height(), PANEL_OUTLINE);
 	}
 
-	// boxes, toast + toolbar
 	private List<HudRenderer.Bounds> blocked(Map<Box, HudRenderer.Bounds> placed) {
 		List<HudRenderer.Bounds> blocked = new ArrayList<>(placed.values());
 		Box toast = toastBox();
@@ -487,7 +441,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		return blocked;
 	}
 
-	// no free spot = shade only
 	private List<HudRenderer.Bounds> tagSpots(List<Box> order, Map<Box, HudRenderer.Bounds> placed) {
 		List<HudRenderer.Bounds> hidden = order.stream().filter(box -> !hud.visible(box)).map(placed::get).toList();
 		if (hidden.isEmpty()) return List.of();
@@ -495,7 +448,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		return tags.stream().filter(Objects::nonNull).toList();
 	}
 
-	// badge, not a dark cover, so edits stay readable
 	private void drawHiddenTags(GuiGraphicsExtractor graphics, List<HudRenderer.Bounds> tags) {
 		for (HudRenderer.Bounds tag : tags) {
 			graphics.fill(tag.x(), tag.y(), tag.x() + tag.width(), tag.y() + tag.height(), 0xC0000000);
@@ -521,7 +473,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		target.put(c, EditorParts.tipLines(font, text));
 	}
 
-	// panel wont scroll itself during a drag
 	private void scrollWhileDragging(int mouseY) {
 		List<FlowLayout> lineRows = page.lineRows;
 		PanelScroll panelScroll = page.scroll;
@@ -529,7 +480,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		int top = panelScroll.y();
 		int bottom = top + panelScroll.height();
 		FlowLayout last = lineRows.getLast();
-		// only as far as the lines go
 		if (mouseY < top + 12 && lineRows.getFirst().y() < top + 4) {
 			panelScroll.offset(Math.max(0, panelScroll.offset() - 3));
 		} else if (mouseY > bottom - 12 && last.y() + last.height() > bottom - 4) {
@@ -545,7 +495,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		}
 	}
 
-	// editor shows every box, so none takes no room
 	private Map<Box, HudRenderer.Bounds> placeAll() {
 		return HudPlace.place(hud.layout().boxes, box -> HudRenderer.size(measured(box), box), box -> true, width, height);
 	}
@@ -559,12 +508,10 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		HudRenderer.Bounds b = drawn.get(box);
 		HudRenderer.Bounds p = parent == null ? null : drawn.get(parent);
 		if (b == null || p == null) return;
-		// overlapping at the screen edge, no gap
 		if (b.overlapArea(p) > 0) return;
 		boolean vertical = box.stickSide.vertical();
 		HudSnap.Rect r = vertical ? rect(box, b).transposed() : rect(box, b);
 		HudSnap.Rect q = vertical ? rect(parent, p).transposed() : rect(parent, p);
-		// else mark floats between them
 		if (Math.max(r.y(), q.y()) >= Math.min(r.y() + r.height(), q.y() + q.height())) return;
 		int from = (int) Math.min(r.x() + r.width(), q.x() + q.width());
 		int to = (int) Math.max(r.x(), q.x());
@@ -581,7 +528,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		graphics.fill(from.x(), from.y(), from.x() + from.width(), from.y() + from.height(), DRAGGED_LINE);
 		if (lineGap == lineDrag || lineGap == lineDrag + 1) return;
 		FlowLayout last = lineRows.getLast();
-		// rows 1px apart, bar covers it +1 each side
 		int y = lineGap < lineRows.size() ? lineRows.get(lineGap).y() - 1 : last.y() + last.height();
 		graphics.fill(from.x(), y - 1, from.x() + from.width(), y + 1, DROP_LINE);
 	}
@@ -601,7 +547,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	private boolean clicked(MouseButtonEvent click, boolean doubled) {
-		// prior typing/scrolling = own undo step
 		syncFields();
 		recordChanges(true);
 		mouseHeld = true;
@@ -611,9 +556,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		rebuiltByClick = false;
 		if (doubled && rebuilt && overPanel(click.x(), click.y())) return true;
 		if (menu.isOpen()) {
-			// rows act on any button, panel left only
 			if (menu.contains(click.x(), click.y())) return !left || super.mouseClicked(click, doubled);
-			// 1st click outside only closes it
 			closeMenu();
 			return true;
 		}
@@ -629,12 +572,10 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		if (overPanel(click.x(), click.y())) return !left || super.mouseClicked(click, doubled);
 		if (!left) return false;
 		root.focusHandler().focus(null, null);
-		// drawn on top = picked
 		Box hit = EditorLayers.hit(order, box -> {
 			HudRenderer.Bounds bounds = drawn.get(box);
 			return bounds != null && bounds.contains(click.x(), click.y());
 		});
-		// same order as drawn: titles under boxes, a picked one on top
 		for (Box title : titleBoxes()) {
 			HudRenderer.Bounds bounds = drawn.get(title);
 			if (bounds == null || !bounds.contains(click.x(), click.y())) continue;
@@ -643,14 +584,12 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		Box toast = toastBox();
 		HudRenderer.Bounds toastBounds = toast == null ? null : drawn.get(toast);
 		if (toastBounds != null && toastBounds.contains(click.x(), click.y())) {
-			// never moved = default spot, real one now
 			if (hud.layout().toast == null) {
 				hud.layout().toast = toast;
 				defaultToast = null;
 			}
 			hit = toast;
 		}
-		// same box again, no drag = the one under it on release (nick 11-27)
 		cycleFrom = hit != null && hit == selected ? hit : null;
 		pressX = click.x();
 		pressY = click.y();
@@ -695,7 +634,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		Box stickTo = null;
 		guides = List.of();
 		if (!minecraft.hasControlDown()) {
-			// boxes hanging on this one move w/ it
 			List<Box> otherBoxes = drawn.keySet().stream()
 					.filter(box -> box != dragging && !HudPlace.follows(box, dragging, hud.layout().boxes)).toList();
 			List<HudSnap.Rect> others = otherBoxes.stream().map(box -> rect(box, drawn.get(box))).toList();
@@ -712,7 +650,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		x = Anchor.clamp(x, bounds.width(), width);
 		y = Anchor.clamp(y, bounds.height(), height);
 		HudRenderer.Bounds at = new HudRenderer.Bounds(x, y, bounds.width(), bounds.height());
-		// toast + titles are no boxes
 		if (stickTo != null && !HudLayout.isSpot(dragging) && !HudLayout.isSpot(stickTo)) {
 			boolean vertical = stick.side().vertical();
 			Anchor across = stick.cross() != null ? stick.cross() : vertical ? stickTo.anchorX : stickTo.anchorY;
@@ -741,7 +678,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	private boolean scrolled(double mouseX, double mouseY, double horizontal, double vertical) {
-		// panel would scroll away from it
 		if (menu.isOpen() && !menu.contains(mouseX, mouseY)) closeMenu();
 		if (vertical != 0 && help.isOpen() && help.over(mouseX, mouseY)) {
 			help.scroll(vertical);
@@ -751,10 +687,9 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		if (vertical == 0 || bounds == null || overPanel(mouseX, mouseY) || !bounds.contains(mouseX, mouseY)) {
 			return super.mouseScrolled(mouseX, mouseY, horizontal, vertical);
 		}
-		// touchpads send tiny amounts, add up to a notch
 		if (Math.signum(vertical) != Math.signum(scrollLeft)) scrollLeft = 0;
 		scrollLeft += vertical;
-		// ten 0.1s = 0.9999999 lol, nudge
+		// float sums drift, keep nudge
 		int steps = (int) (scrollLeft + Math.copySign(1e-6, scrollLeft));
 		if (steps == 0) return true;
 		scrollLeft -= steps;
@@ -776,7 +711,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	private boolean pressed(KeyEvent key) {
-		// esc = back one step, then close
 		if (key.key() == InputConstants.KEY_ESCAPE) {
 			if (menu.isOpen()) {
 				closeMenu();
@@ -791,7 +725,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 				return true;
 			}
 		}
-		// also while typing, title field has no own undo
 		if (key.key() == InputConstants.KEY_Z && key.hasControlDownWithQuirk()) {
 			undo(key.hasShiftDown());
 			return true;
@@ -802,7 +735,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			int dy = key.isUp() ? -step : key.isDown() ? step : 0;
 			if (dx != 0 || dy != 0) {
 				adopt(selected);
-				// measured now, key repeat beats frame rate
 				HudRenderer.Bounds bounds = boundsOf(selected);
 				int x = Anchor.clamp(bounds.x() + dx, bounds.width(), width);
 				int y = Anchor.clamp(bounds.y() + dy, bounds.height(), height);
@@ -812,7 +744,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 					selected.offsetX = selected.anchorX.offset(x, bounds.width(), width);
 					selected.offsetY = selected.anchorY.offset(y, bounds.height(), height);
 				} else if (selected.stickSide.vertical() ? dy == 0 : dx == 0) {
-					// along the other box, stays stuck
 					HudPlace.stick(selected, parent, selected.stickSide, selected.stickSide.vertical() ? selected.anchorX : selected.anchorY,
 							placeAll().get(parent), moved, width, height);
 				} else {
@@ -849,7 +780,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		Box from = cycleFrom;
 		cycleFrom = null;
 		if (from != null && Math.abs(release.x() - pressX) <= 1 && Math.abs(release.y() - pressY) <= 1) {
-			// drawn order w/o the pick on top, else 3 stacked boxes only swap 2
 			Box under = EditorLayers.below(EditorLayers.order(hud.layout().boxes, hud::visible), box -> {
 				HudRenderer.Bounds bounds = drawn.get(box);
 				return bounds != null && bounds.contains(pressX, pressY);
@@ -875,7 +805,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		hud.save();
 	}
 
-	// owo doesnt re-measure a changed label
+	// owo does not remeasure labels
 	private void armReset(boolean armed) {
 		resetArmed = armed;
 		if (resetButton != null) {
@@ -883,7 +813,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			toolbarTips.remove(resetButton);
 			toolbar.removeChild(resetButton);
 		}
-		// red + icon like the other resets
 		resetButton = iconTextButton(font, texture(RESET_ALL_ICON), armed ? "§cReally reset all?" : "§cReset all", null, b -> {
 			if (!resetArmed) {
 				armReset(true);
@@ -891,12 +820,10 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			}
 			armReset(false);
 			HudLayout reset = HudLayout.defaults();
-			// boxes only, toast spot stays
 			reset.toast = hud.layout().toast;
 			reset.alerts = hud.layout().alerts;
 			reset.entryTitle = hud.layout().entryTitle;
 			hud.setLayout(reset);
-			// set here so it doesnt look like a late file load
 			shownLayout = hud.layout();
 			selected = null;
 			rebuildPanel();
@@ -916,7 +843,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		addAndOpen(box, true);
 	}
 
-	// pick = straight to the line picker
 	private void addAndOpen(Box box, boolean pick) {
 		hud.layout().boxes.add(box);
 		selected = box;
@@ -931,7 +857,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private void presetMenu(ButtonComponent anchor) {
 		menu.open(anchor, m -> {
 			m.child(menuTitle("Add a ready-made box"));
-			// fits 480 wide, display choice
 			int w = Math.min(PRESET_WIDTH, width - 2 * PADDING - 4);
 			for (HudLayout.Preset preset : HudLayout.presets()) {
 				m.child(menuEntry("§f" + preset.name(), preset.description(), w, () -> addPreset(preset)));
@@ -944,7 +869,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		closeMenu();
 		Box box = preset.box().get();
 		if (hud.layout().boxes.stream().anyMatch(b -> box.id.equals(b.id))) box.id = newBoxId();
-		// own spot if free
 		if (!free(box)) {
 			box.offsetX = 0;
 			box.offsetY = 0;
@@ -953,7 +877,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		addAndOpen(box, false);
 	}
 
-	// first free spot, else the last one
 	private void placeFree(Box box) {
 		for (Anchor[] spot : NEW_BOX_SPOTS) {
 			box.anchorX = spot[0];
@@ -990,7 +913,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 				return;
 			}
 			page.deleteArmed = false;
-			// boxes stuck to it stay where they are
 			Map<Box, HudRenderer.Bounds> placed = placeAll();
 			for (Box other : hud.layout().boxes) {
 				if (HudPlace.parent(other, hud.layout().boxes) == box) HudPlace.free(other, placed.get(other), width, height);
@@ -1031,9 +953,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		}
 	}
 
-	// waits out drags + typing. now = right away
 	private void recordChanges(boolean now) {
-		// nothing touched since last history match
 		if (!dirty) return;
 		String json = hud.layout().toJson();
 		if (json.equals(history.current())) {
@@ -1057,12 +977,12 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		hud.save();
 	}
 
-	// owo mixins add this, javac cant see it
+	// owo mixin adds this interface
 	private boolean typing() {
 		return root.focusHandler().focused() instanceof GreedyInputUIComponent;
 	}
 
-	// owo keeps removed ones focused, enter would press it
+	// owo keeps removed ones focused
 	void dropFocusIn(UIComponent removed) {
 		for (UIComponent c = root.focusHandler().focused(); c != null; c = c.parent()) {
 			if (c == removed) {
@@ -1095,10 +1015,8 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			if (box.id.equals(selectedId)) selected = box;
 		}
 		if (HudLayout.TOAST_ID.equals(selectedId)) selected = layout.toast;
-		// back to never moved = the middle one
 		if (HudLayout.ALERTS_ID.equals(selectedId)) selected = alertsBox();
 		if (HudLayout.ENTRY_TITLE_ID.equals(selectedId)) selected = entryTitleBox();
-		// lines moved, index may be another line
 		if (selected != null && !lineValues(selected).equals(lineValues)) editedIndex = -1;
 		dragging = null;
 		lineDrag = -1;
@@ -1109,7 +1027,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		edited();
 	}
 
-	// null = toast isnt movable, nothing to place
 	private Box toastBox() {
 		if (!Surveyor.SETTINGS.get().summary().movableToast()) return null;
 		if (hud.layout().toast != null) return hud.layout().toast;
@@ -1127,7 +1044,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		return defaultAlerts;
 	}
 
-	// null = entry title not shown as a title
 	private Box entryTitleBox() {
 		EntryTitleSettings shown = Surveyor.SETTINGS.get().entryTitle();
 		if (!shown.isShow() || !shown.showIn().title()) return null;
@@ -1142,7 +1058,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		return box;
 	}
 
-	// back to front
 	private List<Box> titleBoxes() {
 		Box entry = entryTitleBox();
 		return entry == null ? List.of(alertsBox()) : List.of(entry, alertsBox());
@@ -1165,7 +1080,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		return entryExample;
 	}
 
-	// default one = null spot, the middle
 	private Box titleSpot(Box title) {
 		return title == hud.layout().alerts || title == hud.layout().entryTitle ? title : null;
 	}
@@ -1174,10 +1088,8 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		return EntryTitleOverlay.bounds(font, titleExample(title), titleSpot(title), width, height);
 	}
 
-	// alert over the entry title, grab that one by its lines
 	private void drawTitleSpot(GuiGraphicsExtractor graphics, Box title) {
 		HudRenderer.Bounds bounds = titleBounds(title);
-		// no background, so a whole one under it, half dark looked off
 		if (drawn.values().stream().anyMatch(under -> bounds.overlapArea(under) > 0)) {
 			graphics.fill(bounds.x(), bounds.y(), bounds.x() + bounds.width(), bounds.y() + bounds.height(), COVER);
 		}
@@ -1194,7 +1106,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		else EntryTitleOverlay.drawAt(graphics, font, example, example, spot);
 	}
 
-	// moved, so into the layout. its middle spot first
 	private void adopt(Box box) {
 		if (box == null || box != defaultAlerts && box != defaultEntryTitle) return;
 		HudPlace.free(box, titleBounds(box), width, height);
@@ -1231,7 +1142,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		return rows.isEmpty() ? List.of(HudRow.text("§8(empty)")) : rows;
 	}
 
-	// not while dragging or reset armed
 	private void placeToolbar() {
 		if (dragging != null || resetArmed || toolbar.width() == 0) return;
 		int best = 0;
@@ -1262,7 +1172,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			long covered = area.overlapArea(outlined);
 			cost += covered;
 			if (covered == (long) outlined.width() * outlined.height()) cost += 1_000_000;
-			// avoid the edited box if possible
 			if (covered > 0 && drawnBox.getKey() == selected) cost += 10_000_000;
 		}
 		PanelScroll panelScroll = page.scroll;
@@ -1281,7 +1190,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		return toolbar.isInBoundingBox(x, y) || inPanel(x, y) || inList(x, y) || menu.contains(x, y);
 	}
 
-	// empty part lets boxes show + get clicked
 	private boolean inPanel(double x, double y) {
 		return page.scroll != null && page.scroll.isInBoundingBox(x, y) && y < panelBottom();
 	}
@@ -1290,25 +1198,20 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		return Math.min(page.scroll.y() + page.scroll.height(), page.panel.y() + page.panel.height());
 	}
 
-	// sizes known after layout
 	private void fitPanel() {
 		PanelScroll panelScroll = page.scroll;
 		if (panelScroll == null || panelScroll.width() == 0) return;
-		// gui scale changed w/ the panel open
 		if (page.builtWidth != panelWidth()) {
 			rebuildPanel();
 			return;
 		}
-		// no room beside = leave top for the toolbar
 		int beside = valueList() == null ? 0 : listWidth() + 2;
 		boolean narrow = toolbar.width() + panelScroll.width() + beside + 3 * PADDING > width;
-		// title first, panel keeps full height at 480 wide
 		if (narrow && toolbarTitle.parent() != null) {
 			toolbar.removeChild(toolbarTitle);
 			return;
 		}
 		int reserve = narrow ? toolbar.height() + PADDING : 0;
-		// screen height, content fit jumps around
 		int fit = height - 2 * PADDING - reserve;
 		if (fit != panelHeight || panelScroll.height() != fit) {
 			panelHeight = fit;
@@ -1345,7 +1248,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			currentScrollPosition = offset;
 		}
 
-		// owo only clamps the target, clamp drawn pos too
+		// owo only clamps the target
 		@Override
 		public void layout(Size space) {
 			super.layout(space);
@@ -1354,7 +1257,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		}
 	}
 
-	// equal cells, so options never wrap one by one
 	private final class Grid extends FlowLayout {
 		private final int cell;
 
@@ -1473,7 +1375,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		panelScroll.scrollbar(ScrollContainer.Scrollbar.flat(Color.ofArgb(0x80FFFFFF)));
 		panelScroll.scrollbarThiccness(2);
 		panelScroll.offset(scrollMemory.getOrDefault(page.key, 0.0));
-		// measured now, after undo the box wasnt drawn yet
 		HudRenderer.Bounds bounds = boundsOf(box);
 		boolean boxOnRight = bounds.x() + bounds.width() / 2 > width / 2;
 		panelScroll.positioning(Positioning.relative(boxOnRight ? 0 : 100, 100));
@@ -1482,7 +1383,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		else if (picking) addLinePage.build(panel, box);
 		else if (editedIndex >= 0) buildLinePage(panel, box, editedIndex);
 		else buildBoxPage(panel, box);
-		// after the content, else owo clamps offset to 0. trust me
+		// after content, else owo resets offset
 		root.child(panelScroll);
 		if (picking && !HudLayout.isSpot(box) && addLinePage.search() != null) focus(addLinePage.search());
 		rebuiltByClick = true;
@@ -1559,7 +1460,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 				"Anywhere else: the Hub, other islands, other servers"));
 		FlowLayout shows = row("Show in", places);
 		shows.verticalAlignment(VerticalAlignment.TOP);
-		// label level w/ the 1st switch
 		shows.children().getFirst().margins(Insets.top(2));
 		shows.margins(Insets.top(1));
 		panel.child(shows);
@@ -1606,7 +1506,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		boldButton.verticalSizing(Sizing.fixed(CHOICE));
 		tip(boldButton, "Bold");
 		row.child(boldButton);
-		// custom text lines use their own codes, not these
 		List<Line> own = box.lines.stream().filter(l -> !l.advancedMode() && (labels ? l.labelColor : l.valueColor) != null).toList();
 		if (!own.isEmpty()) {
 			ButtonComponent all = button("All lines", b -> {
@@ -1652,9 +1551,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		if (!line.shown) text = "§8" + strip(text);
 		HudValue.Period period = line.advancedMode() ? null : line.period();
 		boolean ownColor = !line.advancedMode() && (line.labelColor != null || line.valueColor != null);
-		// cramped at 204 px, tooltip only there
 		String tag = period == null || panelWidth() < TAG_MIN_PANEL ? null : "§8" + period.name().toLowerCase(Locale.ROOT);
-		// + slack so it never wraps
 		int room = inner() - 40 - (tag == null ? 0 : font.width(tag) + 4 + (ownColor ? 12 : 0));
 		LabelComponent look = label(clip(text, room));
 		look.horizontalSizing(Sizing.expand());
@@ -1674,7 +1571,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 				int x = c.x();
 				int y = c.y();
 				graphics.fill(x, y, x + 8, y + 8, 0xFF000000);
-				// label left, value right, one colour fills it
 				int left = HudLayout.COLOR_RGB[HudLayout.colorIndex(label != null ? label : value)];
 				int right = HudLayout.COLOR_RGB[HudLayout.colorIndex(value != null ? value : label)];
 				graphics.fill(x + 1, y + 1, x + 4, y + 7, 0xFF000000 | left);
@@ -1774,7 +1670,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	private void buildEasy(FlowLayout panel, Box box, Line line) {
 		HudValue value = line.hudValue();
-		// label row is the tight one
 		boxWord = boxWord();
 
 		panel.child(heading("Label"));
@@ -1788,7 +1683,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			rebuildPanel();
 		});
 		tip(reset, "Use the automatic label: " + auto.strip());
-		// field is polled, button comes + goes as u type
 		TextBoxComponent prefix = textField(line.prefix, 64, typed -> {
 			line.prefix = typed;
 			boolean typedOwn = !value.isDefaultPrefix(typed);
@@ -1809,7 +1703,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		if (!targets.isEmpty()) {
 			HudValue.Target kind = value.target();
 			int widest = targets.stream().mapToInt(t -> font.width(value.targetName(t))).max().orElse(0);
-			// f.e. 2 a row at scale 4
 			int columns = 1;
 			for (int c = kind == HudValue.Target.SHAFT_TYPE ? 3 : 2; c > 1 && columns == 1; c--) {
 				if (widest + 8 <= (inner() - keyWidth - 2 - 2 * (c - 1)) / c) columns = c;
@@ -1870,19 +1763,17 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			tip(rows.add(choice(n == 0 ? "All" : String.valueOf(n), line.rowsOrDefault() == n, () -> line.rows = n)), rowsTip);
 		}
 		panel.child(keyRow("Rows", rows));
-		// "Amounts" wraps in the key column
 		panel.child(showHide("Amount", "The amount after each name", line.hideAmounts, hide -> line.hideAmounts = hide));
 		panel.child(showHide("Spent", "Keys and campfires, with their cost in red", line.hideSpent, hide -> line.hideSpent = hide));
 	}
 
-	// null = shown, never writes false
+	// never writes false
 	private FlowLayout showHide(String name, String tip, Boolean hidden, Consumer<Boolean> set) {
 		Switch shown = new Switch(!Boolean.TRUE.equals(hidden), true, on -> set.accept(on ? null : true));
 		tip(shown, tip);
 		return keyRow(name, shown);
 	}
 
-	// "Show as" doesnt fit the key column
 	FlowLayout showRow(Line line) {
 		ShowAs now = line.showAs();
 		HudValue.Graph kind = line.hudValue().graph(line.range());
@@ -1930,20 +1821,17 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		return Math.clamp(width * 20 / 100, LIST_MIN, LIST_MAX);
 	}
 
-	// click keeps help open while typing
 	private void openGuide(boolean open) {
 		help.open(open);
 		guideButton.setMessage(Component.literal(open ? "§e?" : "?"));
 		guideTip();
 	}
 
-	// its tip hid the help till u moved off (player review 12-04)
 	private void guideTip() {
 		if (help.isOpen()) toolbarTips.remove(guideButton);
 		else tip(toolbarTips, guideButton, "How the editor works (click)");
 	}
 
-	// live, fields are polled
 	private void refreshLinePage() {
 		if (page.preview != null) {
 			Line previewLine = page.previewLine;
@@ -1951,7 +1839,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			if (!previewLine.shown) text = "§8" + strip(text);
 			if (!text.equals(page.previewRaw)) {
 				page.previewRaw = text;
-				// padding, + note and gap if hidden
 				int room = inner() - 8 - (previewLine.shown ? 0 : font.width(HIDDEN_NOTE) + 4);
 				page.preview.text(Component.literal(clip(text, room)));
 			}
@@ -1963,7 +1850,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		}
 	}
 
-	// sizes known after layout
 	private void fitList() {
 		if (valueList() == null || page.scroll == null || page.scroll.width() == 0) return;
 		valueList().fit(page.scroll);
@@ -1980,7 +1866,7 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	TextBoxComponent textField(String text, int maxLength, Consumer<String> apply) {
 		TextBoxComponent field = UIComponents.textBox(Sizing.expand());
 		field.verticalSizing(Sizing.fixed(BUTTON));
-		// else setValue cuts a hand edit + saves it
+		// else setValue saves a cut edit
 		field.setMaxLength(Math.max(maxLength, text.length()));
 		field.text(text);
 		String[] last = {text};
@@ -1989,13 +1875,12 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			last[0] = typed;
 			apply.accept(typed);
 		});
-		// caxton: 0 width scrolls 1st letter out, rehome. dont ask
+		// caxton scrolls zero width fields, rehome
 		page.homeFields.add(field);
 		return field;
 	}
 
 	private int lineHandleAt(double x, double y) {
-		// scrolled out rows keep their bounds
 		if (!inPanel(x, y)) return -1;
 		List<UIComponent> lineHandles = page.lineHandles;
 		for (int i = 0; i < lineHandles.size(); i++) {
@@ -2004,7 +1889,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		return -1;
 	}
 
-	// boxColor null = no Box choice
 	private ButtonComponent colorButton(String current, String boxColor, Consumer<String> setColor) {
 		return colorButton(current, boxColor, null, setColor);
 	}
@@ -2013,7 +1897,6 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		return colorButton(current, boxColor, valueDefault, null, setColor);
 	}
 
-	// shaft null = no Shaft choice, else picked or not
 	private ButtonComponent colorButton(String current, String boxColor, String valueDefault, Boolean shaft,
 			Consumer<String> setColor) {
 		String text = current == null ? boxText(boxWord) : "§7▾";
@@ -2044,12 +1927,10 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		return "§f" + word + " §7▾";
 	}
 
-	// swatch + gaps + padding, as colorButton sizes it
 	private int colorButtonWidth(String text) {
 		return 4 + 8 + 3 + font.width(text) + 4;
 	}
 
-	// Same as box only if it fits the smallest panel
 	private String boxWord() {
 		return EditorFit.sameAsBoxFits(inner(), PANEL_MIN - 10, colorButtonWidth(boxText("Same as box")),
 				colorButtonWidth(boxText("Box"))) ? "Same as box" : "Box";
@@ -2066,14 +1947,12 @@ public final class EditHudScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		return row;
 	}
 
-	// HUD › box › page. here null = the box page
 	FlowLayout crumbs(Box box, String here) {
 		FlowLayout row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		row.verticalAlignment(VerticalAlignment.CENTER);
 		row.margins(Insets.bottom(2));
 		String gap = "§8 › ";
 		String name = crumbName(box);
-		// crumb padding 2px each
 		int room = inner() - font.width("HUD") - font.width(gap) - 4;
 		FlowLayout home = crumb("HUD", () -> {
 			selected = null;

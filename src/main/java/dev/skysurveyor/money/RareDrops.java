@@ -8,12 +8,9 @@ import dev.skysurveyor.detection.ItemCount;
 import dev.skysurveyor.money.ShaftValue.Line;
 import dev.skysurveyor.money.ShaftValue.Part;
 
-// rare corpse rows at their avg in coins / h (design 0.32 s4)
-// dropped = coins of the rare rows a corpse gave, avg = what its type gives on avg. totals keep dropped
 public record RareDrops(double dropped, double avg) {
 	public static final RareDrops NONE = new RareDrops(0, 0);
 
-	// what coins / h adds to the real coins
 	public double shift() {
 		return avg - dropped;
 	}
@@ -22,8 +19,6 @@ public record RareDrops(double dropped, double avg) {
 		return other == null ? this : new RareDrops(dropped + other.dropped, avg + other.avg);
 	}
 
-	// null = no table for the type. items = the corpses lines, same order as its items
-	// today = todays prices, so per-item picks + not counted apply
 	static RareDrops of(CorpseLoot corpse, List<Line> items, PriceRules today, ItemIds ids) {
 		CorpseLootTable.Table table = CorpseLootTable.defaults().of(corpse.type());
 		if (table == null) return null;
@@ -37,7 +32,6 @@ public record RareDrops(double dropped, double avg) {
 		return new RareDrops(dropped, avg(table, today, corpse.bonusDrop()));
 	}
 
-	// avg rolls + the bonus roll this corpse got. no weight or no price = 0
 	static double avg(CorpseLootTable.Table table, PriceRules today, boolean bonus) {
 		double perRoll = 0;
 		int total = table.totalWeight();

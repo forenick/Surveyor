@@ -10,26 +10,21 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
-// the mark key is only in controls for players who record or have it bound (review 11-27)
-// javap 26.2 + fabric key mapping 2.0.5: registering throws once Options exists, so its decided at init, a change needs a restart.
-// Options.save writes only registered keys, an unregistered one loses its line. so a bound key always registers
+// bound key must always register
 public final class MarkKey {
-	// options.txt saves by this name, never rename
+	// options file name, never rename
 	public static final String NAME = "key.skysurveyor.mark";
 	private static final String OPTION = "key_" + NAME + ":";
-	// what an unbound key saves as
 	private static final String UNBOUND = "key.keyboard.unknown";
 
 	private MarkKey() {
 	}
 
-	// init thread, 2 small files, before Options reads the same one. any doubt = show it
 	public static boolean inControls(Path gameDir, Path dataFolder) {
 		try {
 			Path options = gameDir.resolve("options.txt");
 			if (Files.isRegularFile(options) && bound(Files.readAllLines(options, StandardCharsets.UTF_8))) return true;
 			Path config = dataFolder.resolve("config.json");
-			// no config yet = new install = the default, on
 			return !Files.isRegularFile(config) || records(Files.readString(config, StandardCharsets.UTF_8));
 		} catch (IOException | RuntimeException e) {
 			return true;
@@ -43,7 +38,6 @@ public final class MarkKey {
 		return false;
 	}
 
-	// dev.autoRecord, missing = the default (on since reports). broken json throws = show it
 	static boolean records(String config) {
 		JsonElement json = JsonParser.parseString(config);
 		if (!json.isJsonObject()) return true;

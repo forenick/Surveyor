@@ -18,7 +18,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// made up prices + values, not game numbers
 class QuickCalcTest {
 	private static final Map<String, String> IDS = Map.of("Fine Jade Gemstone", "FINE_JADE_GEM", "Flawed Jade Gemstone", "FLAWED_JADE_GEM",
 			"Rough Jade Gemstone", "ROUGH_JADE_GEM", "Glacite Jewel", "GLACITE_JEWEL", "Bejeweled Collar", "BEJEWELED_COLLAR");
@@ -120,7 +119,6 @@ class QuickCalcTest {
 	void badQuotes() {
 		assertEquals("a \" has no end", run("\"Fine Jade").error());
 		assertTrue(run("\"Fine Jade Gemstone\":cheap").error().contains("Try :buy"));
-		// hud lines never read prices
 		assertTrue(HudExpr.parse("\"Fine Jade Gemstone\" * 2").error() != null);
 	}
 

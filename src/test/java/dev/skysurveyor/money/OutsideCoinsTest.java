@@ -31,7 +31,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class OutsideCoinsTest {
 	private static final TextPatterns PATTERNS = TextPatterns.defaults();
-	// made up prices
 	private static final Map<String, ItemPrice> PRICES = Map.of(
 			"FLAWLESS_JADE_GEM", new ItemPrice(8_000_000.0, 8_100_000.0, null),
 			"FINE_JADE_GEM", new ItemPrice(90_000.0, 95_000.0, null),
@@ -45,7 +44,6 @@ class OutsideCoinsTest {
 		return new MiningEntry(MiningEntry.VERSION, session, at, items, false, null);
 	}
 
-	// 800 flawed + 6400 rough = 11 fine jade
 	private static MiningEntry tunnels() {
 		Map<String, Long> items = new LinkedHashMap<>();
 		items.put("Flawed Jade Gemstone", 800L);
@@ -59,7 +57,6 @@ class OutsideCoinsTest {
 	@Test
 	void gemsMergedIntoOneLinePerGem() {
 		List<Line> lines = MiningValue.lines(tunnels(), PRICES::get, NO_TAX, IDS, PATTERNS);
-		// 11 fine = 11/80 flawless at 8M
 		assertEquals(new Line(Part.MINED, "Flawless Jade Gemstone", 11 / 80.0, 1_100_000.0), lines.getFirst());
 		assertEquals(new Line(Part.GLOSSY, "Glossy Gemstone", 2, 100_000.0), lines.get(1));
 		assertEquals(new Line(Part.OTHER, "Glacite", 100, 800.0), lines.get(2));
@@ -71,8 +68,6 @@ class OutsideCoinsTest {
 		assertEquals(Map.of("Jade", 11.0), OutsideMining.fineGems(List.of(tunnels()), PATTERNS));
 	}
 
-	// rec 5 hour (money-tracker-design.md s1): session 16:02:24 to 17:10:37,
-	// shafts 55.58M (55.27M recorded + 0.31M before), outside 24.09M reported + 1.69M tail
 	private static final long START = 1_794_754_944_000L;
 	private static final long LAST_EXIT = START + 68 * 60_000L + 13_000;
 
@@ -91,7 +86,6 @@ class OutsideCoinsTest {
 		return entry;
 	}
 
-	// its coins in SessionMoneyTest.plainSessionAsBefore
 	@Test
 	void recordedHourKeepsItsOwnMining() {
 		List<JournalEntry> entries = List.of(shaft(START + 60_000, 60_000, 30_000_000), shaft(LAST_EXIT - 600_000, 600_000, 25_580_000));
@@ -102,7 +96,6 @@ class OutsideCoinsTest {
 		assertEquals(LAST_EXIT, session.end());
 	}
 
-	// its coins / h in SessionMoneyTest.miningAfterTheLastShaftCounts
 	@Test
 	void sessionEndsAtItsLastActivity() {
 		List<JournalEntry> entries = List.of(shaft(START + 60_000, 60_000, 30_000_000), shaft(LAST_EXIT - 600_000, 600_000, 25_580_000));
@@ -151,7 +144,6 @@ class OutsideCoinsTest {
 				shaftOnly);
 	}
 
-	// made up prices: 11 fine jade 990k, 2 glossy 100k, 100 glacite 800 = 1,090,800 before tax
 	@Test
 	void taxLineAddsUpToBeforeTax() {
 		MoneySettings fine = NO_TAX.withGemTier(GemTier.FINE).withBazaarTax(1.125);
@@ -187,9 +179,7 @@ class OutsideCoinsTest {
 		List<SessionSummary> sessions = JournalStats.sessions(entries, mining, List.of());
 		SessionMoney coins = new SessionMoney(Valuer.ofNets(e -> shafts.get(e).net(), outside::get), Excluded.NONE);
 		assertEquals(9_000_000, best("session_coins", null, entries, sessions, coins).value(), 1e-6);
-		// 9M over 9 min
 		assertEquals(60_000_000, best("session_coin_rate", null, entries, sessions, coins).value(), 1e-6);
-		// one shaft type = only those shafts
 		assertNull(best("session_coins", "JASP", entries, sessions, coins).value());
 		assertEquals(5_000_000, best("session_coins", null, entries, sessions, new SessionMoney(Valuer.ofNets(e -> shafts.get(e).net(), m -> null), Excluded.NONE)).value(), 1e-6);
 	}

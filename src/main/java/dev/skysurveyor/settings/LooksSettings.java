@@ -5,9 +5,7 @@ import java.time.Month;
 
 import com.google.gson.annotations.SerializedName;
 
-// "looks" in config.json, names never rename. since 0.29.0-christmas.1
 public record LooksSettings(Look look, Style style, Accent accent, Snow snow, Boolean moves, Integer opacity, Boolean hud, Boolean board) {
-	// design round 2 (12-08): auto, snowfall, red, light, 85%
 	public static final LooksSettings DEFAULTS = new LooksSettings(Look.AUTO, Style.SNOWFALL, Accent.RED, Snow.LIGHT, true, 85, true, true);
 	public static final int MIN_OPACITY = 40;
 	public static final int MAX_OPACITY = 100;
@@ -28,7 +26,6 @@ public record LooksSettings(Look look, Style style, Accent accent, Snow snow, Bo
 		GARLAND
 	}
 
-	// mc colour codes
 	public enum Accent {
 		@SerializedName("red")
 		RED(0xFF5555),
@@ -59,7 +56,6 @@ public record LooksSettings(Look look, Style style, Accent accent, Snow snow, Bo
 		OFF
 	}
 
-	// missing or a later mods choice = default
 	public LooksSettings repaired() {
 		int op = opacity == null ? DEFAULTS.opacity : Math.clamp(opacity, MIN_OPACITY, MAX_OPACITY);
 		return new LooksSettings(look == null ? DEFAULTS.look : look, style == null ? DEFAULTS.style : style,
@@ -67,7 +63,6 @@ public record LooksSettings(Look look, Style style, Accent accent, Snow snow, Bo
 				hud == null ? DEFAULTS.hud : hud, board == null ? DEFAULTS.board : board);
 	}
 
-	// auto = december
 	public boolean on(LocalDate today) {
 		return switch (look) {
 			case ON -> true;

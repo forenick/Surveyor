@@ -36,9 +36,7 @@ import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.util.Guard;
 import dev.skysurveyor.util.SmallFile;
 
-// refresh on shaft entry + journal open, no timer, no traffic when idle
 public final class LiveMoney {
-	// display choice, older = failed or running, not that days prices
 	static final long SNAPSHOT_MAX_AGE = 60 * 60_000L;
 	public static final long BAZAAR_MAX_AGE = PriceFeed.BAZAAR_MAX_AGE;
 	public static final long BINS_MAX_AGE = PriceFeed.BINS_MAX_AGE;
@@ -50,44 +48,32 @@ public final class LiveMoney {
 	});
 	private final AtomicBoolean refreshing = new AtomicBoolean();
 	private final AtomicInteger changes = new AtomicInteger();
-	// toggles redraw too but keep the value caches
 	private final AtomicInteger excludedChanges = new AtomicInteger();
 	private final LiveSettings config;
-	// io thread
 	private volatile Consumer<JsonObject> election = json -> {
 	};
 	private volatile Consumer<String> priceStatus = text -> {
 	};
-	// read by 3 threads, careful
 	private volatile PriceFeed feed;
-	// client thread only, saved entries only. cleared when changes() moves
 	private final Map<JournalEntry, ShaftValue> values = new IdentityHashMap<>();
 	private final Map<MiningEntry, List<ShaftValue.Line>> miningValues = new IdentityHashMap<>();
 	private final Map<JournalEntry, ShaftValue> untaxedValues = new IdentityHashMap<>();
 	private final Map<MiningEntry, List<ShaftValue.Line>> untaxedMining = new IdentityHashMap<>();
 	private int valuesAt = -1;
-	// client thread only
 	private Shaft liveShaft;
 	private int liveVersion;
 	private int liveAt = -1;
 	private ShaftValue liveValue;
-	// set on the client thread, read anywhere
 	private volatile Excluded excluded = Excluded.NONE;
-	// null = not loaded yet, or a broken file still there
 	private volatile Path excludedFile;
-	// consumables.jsonl, loaded + new ones. null file = not started
 	private final AtomicReference<List<ConsumableUse>> uses = new AtomicReference<>(List.of());
 	private final AtomicInteger usesChanges = new AtomicInteger();
 	private volatile JsonLinesFile<ConsumableUse> usesFile;
-	// client thread
 	private final ConsumableLog log = new ConsumableLog();
-	// sales.jsonl, loaded + new ones (design 0.32 s5)
 	private final AtomicReference<List<Sale>> sales = new AtomicReference<>(List.of());
 	private final AtomicInteger salesChanges = new AtomicInteger();
 	private volatile JsonLinesFile<Sale> salesFile;
-	// client thread
 	private final VanguardSales vanguard = new VanguardSales(TextPatterns.defaults());
-	// key = changes + uses + sales changes, any thread
 	private volatile SpendAt spendAt;
 
 	private record SpendAt(int changes, int uses, int sales, Spend spend) {
@@ -118,13 +104,12 @@ public final class LiveMoney {
 
 	public LiveMoney(LiveSettings config) {
 		this.config = config;
-		// hand edits seen by refresh()
 		config.onChange((before, after) -> {
 			if (!after.money().equals(before.money())) changes.incrementAndGet();
 		});
 	}
 
-	// after config.start, its file loads on this io thread
+	// call after config start
 	public void start(Path folder, String version, Supplier<Set<String>> skinIds) {
 		feed = new PriceFeed(folder, version);
 		feed.onStatus(text -> priceStatus.accept(text));
@@ -138,7 +123,7 @@ public final class LiveMoney {
 		JsonLinesFile<ConsumableUse> consumables = new JsonLinesFile<>(folder.resolve(ConsumableUse.FILE), ConsumableUse.class,
 				ConsumableUse::complete, this::run);
 		usesFile = consumables;
-		// queued 1st, so appends after it arent read twice
+		// queued first, order matters
 		consumables.load().thenAccept(read -> {
 			if (read.isEmpty()) return;
 			uses.updateAndGet(added -> concat(read, added));
@@ -165,12 +150,14 @@ public final class LiveMoney {
 		return excluded;
 	}
 
-	// what a session, day or range is worth. cached values, client thread only
 	public SessionMoney sessionMoney() {
-		return new SessionMoney(cached, excluded, spend());
+		return sessionMoney(cached);
 	}
 
-	// own consumables priced w/ todays settings + vanguard sales, any thread
+	public SessionMoney sessionMoney(Valuer valuer) {
+		return new SessionMoney(valuer, excluded, spend());
+	}
+
 	public Spend spend() {
 		int now = changes.get();
 		int added = usesChanges.get();
@@ -184,27 +171,22 @@ public final class LiveMoney {
 		return spend;
 	}
 
-	// sales of this session, any thread
 	public List<Sale> sales(long session) {
 		return sales.get().stream().filter(sale -> sale.session() == session).toList();
 	}
 
-	// a shaft just saved, client thread
 	public void onShaftLeft(JournalEntry entry) {
 		vanguard.onShaftLeft(entry);
 	}
 
-	// false = its items arent needed
 	public boolean readsTradeMenu(String title) {
 		return settings().vanguardSalesOn() && vanguard.isMenu(title);
 	}
 
-	// open container menu, client thread. false = not a trade menu
 	public boolean onTradeMenu(String title, List<VanguardSales.Item> items) {
 		return vanguard.onMenu(title, items);
 	}
 
-	// chat, client thread
 	public void onTradeChat(String legacy, long at) {
 		MoneySettings settings = settings();
 		Sale sale = vanguard.onChat(legacy, at, settings.vanguardSalesOn() ? settings.vanguardMinutesUsed() : 0);
@@ -215,23 +197,19 @@ public final class LiveMoney {
 		file.append(sale);
 	}
 
-	// every own use on file, any thread
 	public List<ConsumableUse> uses() {
 		return uses.get();
 	}
 
-	// own uses charged to this session, any thread
 	public List<ConsumableUse> uses(long session) {
 		return uses.get().stream().filter(use -> use.session() == session).toList();
 	}
 
-	// own use of a consumable, client thread. session null = none running
 	public void used(Consumable consumable, long at, boolean splash, Long session) {
 		var book = book();
 		save(log.used(consumable, at, splash, PriceRules.saved(consumable, splash, book::get), session));
 	}
 
-	// every tick, client thread. running = its effect timer still on
 	public void tickConsumables(Long session, Predicate<Consumable> running) {
 		for (ConsumableUse use : log.tick(session, running)) save(use);
 	}
@@ -250,27 +228,26 @@ public final class LiveMoney {
 		return List.copyOf(all);
 	}
 
-	// cached, client thread only. saved entries only
 	public Valuer valuer() {
 		return cached;
 	}
 
-	// uncached, any thread
 	public Valuer freshValuer() {
 		return valuation(settings());
 	}
 
-	// false till excluded.json loaded
+	public Valuer todayValuer() {
+		return valuation(settings().withOldShafts(MoneySettings.OldShafts.TODAY));
+	}
+
 	public boolean canExclude(JournalEntry entry) {
 		return excludedFile != null && Excluded.canExclude(entry);
 	}
 
-	// client thread. saved in order on the io thread
 	public void toggleExcluded(JournalEntry entry) {
 		if (Excluded.canExclude(entry)) setExcluded(List.of(entry), !excluded.has(entry));
 	}
 
-	// picked shafts all in or all out, one save
 	public void setExcluded(List<JournalEntry> entries, boolean out) {
 		Path file = excludedFile;
 		if (file == null) return;
@@ -305,18 +282,15 @@ public final class LiveMoney {
 		});
 	}
 
-	// io thread
 	public void onPriceStatus(Consumer<String> listener) {
 		priceStatus = listener;
 	}
 
-	// "Bazaar prices failed: IOException", newest fetch only. null = none
 	public String lastPriceFailure() {
 		PriceFeed now = feed;
 		return now == null ? null : now.lastFailure();
 	}
 
-	// fetched w/ prices, called on the io thread
 	public void onElection(Consumer<JsonObject> listener) {
 		election = listener;
 	}
@@ -325,12 +299,10 @@ public final class LiveMoney {
 		if (event instanceof ShaftEvent.ShaftEntered) refresh();
 	}
 
-	// goes up on price, setting, excluded, consumable or sale change, screens redraw on it
 	public int changes() {
 		return changes.get() + excludedChanges.get() + usesChanges.get() + salesChanges.get();
 	}
 
-	// prices + settings only, for what keeps excluded shafts (calculator)
 	public int priceChanges() {
 		return changes.get();
 	}
@@ -347,30 +319,25 @@ public final class LiveMoney {
 		return feed == null ? PriceBook.EMPTY : feed.book();
 	}
 
-	// null = none yet
 	public PriceRules rules() {
 		PriceBook book = book();
 		return book.isEmpty() ? null : new PriceRules(book::get, settings(), ids(), TextPatterns.defaults());
 	}
 
-	// every name we know, bundled wins
 	public Map<String, String> allItemIds() {
 		Map<String, String> out = new HashMap<>(feed == null ? Map.of() : feed.names());
 		out.putAll(SkyblockItems.defaults().ids());
 		return out;
 	}
 
-	// id -> rarity, empty till the item list is in
 	public Map<String, String> tiers() {
 		return feed == null ? Map.of() : feed.tiers();
 	}
 
-	// id -> item_model from hypixels list
 	public Map<String, String> models() {
 		return feed == null ? Map.of() : feed.models();
 	}
 
-	// id -> head texture value + signature
 	public Map<String, List<String>> skins() {
 		return feed == null ? Map.of() : feed.skins();
 	}
@@ -400,13 +367,11 @@ public final class LiveMoney {
 		return entry.withPrices(MiningValue.snapshot(entry, prices, settings(), ids(), TextPatterns.defaults()));
 	}
 
-	// no bazaar = npc/bin only, would undercut gems for good
 	static boolean freshForSnapshot(PriceBook book, long end) {
 		return book.hasBazaar() && end - book.bazaarAt() <= SNAPSHOT_MAX_AGE;
 	}
 
-	// null = nothing saved. old bins = bazaar items only, rest keep todays price
-	// not just bins dropped: get() would save an npc only price for an ah item
+	// plain get saves npc price for ah items
 	static ShaftValue.Prices forSnapshot(PriceBook book, long end) {
 		if (!freshForSnapshot(book, end)) return null;
 		if (end - book.binsAt() <= SNAPSHOT_MAX_AGE) return book::get;
@@ -416,13 +381,10 @@ public final class LiveMoney {
 		};
 	}
 
-	// null = no prices yet. saved entries only, cached
-	// = valuer().value, gametest ScreenShots still calls it
 	public ShaftValue value(JournalEntry entry) {
 		return cached(values, entry, e -> compute(e, settings()));
 	}
 
-	// cached
 	private ShaftValue untaxed(JournalEntry entry) {
 		MoneySettings untaxed = untaxedSettings();
 		return untaxed == null ? value(entry) : cached(untaxedValues, entry, e -> compute(e, untaxed));
@@ -433,17 +395,15 @@ public final class LiveMoney {
 		return untaxed == null ? lines(entry) : cached(untaxedMining, entry, e -> computeLines(e, untaxed));
 	}
 
-	// false = no tax line
 	private boolean taxed() {
 		return untaxedSettings() != null;
 	}
 
-	// null = no tax
 	private MoneySettings untaxedSettings() {
 		return Valuation.untaxedSettings(settings());
 	}
 
-	// containsKey bc null is cached too
+	// containsKey, null is cached too
 	private <K, V> V cached(Map<K, V> map, K key, Function<K, V> compute) {
 		clearIfChanged();
 		if (map.containsKey(key)) return map.get(key);
@@ -462,7 +422,6 @@ public final class LiveMoney {
 		valuesAt = now;
 	}
 
-	// null = no prices yet. saved entries only, cached
 	private List<ShaftValue.Line> lines(MiningEntry entry) {
 		return cached(miningValues, entry, e -> computeLines(e, settings()));
 	}
@@ -471,7 +430,6 @@ public final class LiveMoney {
 		return valuation(settings).lines(entry);
 	}
 
-	// todays prices
 	public ShaftValue live(Shaft shaft) {
 		int now = changes.get();
 		if (shaft != liveShaft || shaft.version() != liveVersion || now != liveAt) {
@@ -496,13 +454,11 @@ public final class LiveMoney {
 		return new Valuation(book.isEmpty() ? null : book::get, settings, ids());
 	}
 
-	// report: todays prices + fetched names the coins asked for, any thread
 	public Valuation recording(Map<String, ItemPrice> prices, Map<String, String> names) {
 		PriceBook book = book();
 		return new Valuation(book.isEmpty() ? null : recorded(book, prices), settings(), recordedIds(names));
 	}
 
-	// report: same for the calculator. null = no prices yet
 	public PriceRules recordingRules(Map<String, ItemPrice> prices, Map<String, String> names) {
 		PriceBook book = book();
 		return book.isEmpty() ? null : new PriceRules(recorded(book, prices), settings(), recordedIds(names), TextPatterns.defaults());
@@ -537,7 +493,7 @@ public final class LiveMoney {
 		return Valuation.usesSaved(entry.prices(), settings());
 	}
 
-	// not shutdownNow, queued config saves must run
+	// not shutdownNow, queued saves must run
 	public void close() {
 		if (feed != null) feed.close();
 		io.shutdown();
@@ -549,7 +505,6 @@ public final class LiveMoney {
 		}
 	}
 
-	// config saves queue here too, behind a fetch
 	public void run(Runnable task) {
 		try {
 			io.execute(task);

@@ -15,7 +15,6 @@ import dev.skysurveyor.settings.MoneySettings;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class KeyLootWikiTest {
-	// scrap common, wisp + skeleton key rare. report 3DVS prices (12-15)
 	private static final Map<String, ItemPrice> PRICES = Map.of("SUSPICIOUS_SCRAP", new ItemPrice(146_312.1, 158_628.6, null),
 			"CAGED_WISP", new ItemPrice(null, null, 60_000_000.0), "SKELETON_KEY", new ItemPrice(42_747_834.4, 44_201_836.6, null));
 	private static final PriceRules RULES = new PriceRules(PRICES::get, MoneySettings.DEFAULTS, ItemIds.bundled(Map.of()), TextPatterns.defaults());

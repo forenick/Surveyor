@@ -12,14 +12,12 @@ import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.portal.PortalStands;
 import dev.skysurveyor.util.Format;
 
-// portal despawn countdown over a rec. recs mask ur name to You, stands logged once a second
 final class PortalReplay {
 	private static final String OWN = "You";
 
 	private final PortalStands stands = new PortalStands(TextPatterns.defaults());
 	private final Map<Integer, PortalStands.Stand> visible = new LinkedHashMap<>();
 	private final Consumer<String> out;
-	// due = when the countdown hits 0, null = no own portal up
 	private Long due;
 
 	PortalReplay(Consumer<String> out) {

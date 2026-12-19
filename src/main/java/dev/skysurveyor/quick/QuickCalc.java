@@ -15,27 +15,22 @@ import dev.skysurveyor.hud.HudValue;
 import dev.skysurveyor.money.ItemPrice;
 import dev.skysurveyor.money.PriceBook;
 
-// the hud's { } maths w/o the braces, + "item" prices. no tax
 public final class QuickCalc {
-	// what = tag or item, now = its text right now
 	public record Used(String what, String now) {
 	}
 
-	// error != null = no answer. exact = coins in full, for the hover
 	public record Answer(String text, Type type, String exact, List<Used> used, String note, String error) {
 		public boolean ok() {
 			return error == null;
 		}
 	}
 
-	// display choice
 	private static final int SHOWN_MATCHES = 3;
 
 	private final Map<String, String> ids;
 	private final Map<String, String> lower = new LinkedHashMap<>();
 	private final PriceBook book;
 
-	// ids = item name to id
 	public QuickCalc(Map<String, String> ids, PriceBook book) {
 		this.ids = ids;
 		this.book = book;
@@ -104,7 +99,6 @@ public final class QuickCalc {
 		return v == null ? Double.NaN : v;
 	}
 
-	// exact name, else the one item whose name has it
 	String item(String typed) {
 		String key = typed.toLowerCase(Locale.ROOT);
 		String exact = lower.get(key);

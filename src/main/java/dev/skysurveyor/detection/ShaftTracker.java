@@ -12,9 +12,7 @@ import dev.skysurveyor.detection.ShaftEvent.PetOut;
 import dev.skysurveyor.detection.ShaftEvent.ShaftEntered;
 import dev.skysurveyor.detection.ShaftEvent.ShaftLeft;
 
-// candidate per world change, so msgs before its confirmed still count
 public final class ShaftTracker {
-	// wiki Fossil_Essence: quartz block, stairs, slabs
 	public static final Set<String> FOSSIL_BLOCKS = Set.of("quartz_block", "quartz_stairs", "quartz_slab");
 
 	private final ChatParser chat;
@@ -27,14 +25,11 @@ public final class ShaftTracker {
 	private Integer cold;
 	private List<Corpse> corpses = List.of();
 	private boolean inMiningArea;
-	// bar comes ~2x a sec, same text = nothing new
 	private String lastBar;
 	private final TextPatterns patterns;
-	// old recs have no block hits, Shafts mining rule stays off for them
 	private boolean hitsKnown;
-	// null = unknown (widget hidden, no chat yet). kept over world changes
 	private Pet pet;
-	// last widget line, only a change counts: the widget lags autopets chat
+	// widget lags autopet chat
 	private String petLine;
 
 	public ShaftTracker(TextPatterns patterns, Consumer<ShaftEvent> listener) {
@@ -46,7 +41,6 @@ public final class ShaftTracker {
 		this.patterns = patterns;
 	}
 
-	// false right after a world change
 	public boolean inMiningArea() {
 		return inMiningArea;
 	}
@@ -60,7 +54,6 @@ public final class ShaftTracker {
 			shaft.leave(now);
 			listener.accept(new ShaftLeft(shaft));
 		}
-		// transfer or mining right before a world change, msg after it
 		shaft = shaft == null ? new Shaft(now, hitsKnown, -1, -1) : new Shaft(now, hitsKnown, shaft.transferAt(), shaft.minedAt());
 		chat.reset();
 		cold = null;
@@ -80,7 +73,7 @@ public final class ShaftTracker {
 
 	public void onActionBar(long now, String legacy) {
 		boolean same = legacy.equals(lastBar);
-		// resend still samples a pending block, 1st bar beats BlockWatch by a tick
+		// first bar beats block break
 		if (same && (shaft == null || !shaft.essencePending())) return;
 		lastBar = legacy;
 		Matcher m = patterns.match("fossil.essence", TextPatterns.clean(legacy));
@@ -90,13 +83,11 @@ public final class ShaftTracker {
 		if (!same) listener.accept(new FossilEssence(amount));
 	}
 
-	// own hits only (AttackBlockCallback, rec block_hit)
 	public void onBlockHit(long now) {
 		hitsKnown = true;
 		if (shaft != null) shaft.mined(now, pet);
 	}
 
-	// BlockWatch block ids. gone = spread
 	public void onBlockBreak(String block, List<String> gone) {
 		int fossil = FOSSIL_BLOCKS.contains(block) ? 1 : 0;
 		for (String other : gone) {
@@ -115,7 +106,6 @@ public final class ShaftTracker {
 				listener.accept(new ShaftEntered(candidate));
 			}
 		}
-		// cold line can vanish for a sec, keep the last value
 		Integer newCold = scoreboard.cold(lines);
 		if (newCold != null && !newCold.equals(cold)) {
 			cold = newCold;
@@ -125,7 +115,6 @@ public final class ShaftTracker {
 	}
 
 	public void onTabList(long now, List<String> lines) {
-		// empty while loading, says nothing. first, tab listeners read it
 		if (!lines.isEmpty()) inMiningArea = tabList.inMiningArea(lines);
 		if (tabList.inMineshaft(lines)) candidate(now).confirmed = true;
 		String line = pets.tabLine(lines);
@@ -134,7 +123,6 @@ public final class ShaftTracker {
 			Pet shown = pets.tab(line);
 			if (shown != null) setPet(shown);
 		}
-		// widget missing first few secs, empty = not shown
 		List<Corpse> newCorpses = tabList.corpses(lines);
 		if (!newCorpses.isEmpty() && !newCorpses.equals(corpses)) {
 			corpses = newCorpses;
@@ -143,7 +131,6 @@ public final class ShaftTracker {
 		}
 	}
 
-	// null = unknown
 	public Pet pet() {
 		return pet;
 	}
@@ -152,7 +139,6 @@ public final class ShaftTracker {
 		return petLine;
 	}
 
-	// replay: what live knew when the log started, no event
 	public void knowPet(Pet known, String line) {
 		pet = known;
 		petLine = line;

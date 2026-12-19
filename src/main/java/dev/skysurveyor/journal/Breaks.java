@@ -12,14 +12,8 @@ import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.ShaftEvent.ShaftEntered;
 import dev.skysurveyor.detection.ShaftEvent.ShaftLeft;
 
-// per hour rates skip breaks (money-tracker-design 3.8 B)
-// mining = block hit or ability. shaft time always counts
-// 1st breakAfter still counts, so live rate doesnt jump
-// every gap over SAVE_MILLIS saved since 0.30.0-alpha.5, break after applied when summed
 public final class Breaks {
-	// nicks pick (11-15), display choice, not a game number. the default of break after
 	public static final long BREAK_MILLIS = 2 * 60_000L;
-	// break afters min. only gaps over 2 min saved b4 0.30.0-alpha.5
 	public static final long SAVE_MILLIS = 30_000L;
 
 	private final MiningClock clock;
@@ -27,7 +21,6 @@ public final class Breaks {
 	private final Consumer<BreakEntry> listener;
 	private final LongSupplier breakAfter;
 	private long lastActiveAt = -1;
-	// -1 = none
 	private long activeSession = -1;
 
 	public Breaks(BooleanSupplier inMiningArea, LongFunction<Journal.Session> session, Consumer<BreakEntry> listener) {
@@ -41,13 +34,10 @@ public final class Breaks {
 		this.breakAfter = breakAfter;
 	}
 
-	// of breaks ended between from and until. pauses count whole
-	// a pause sits inside a break, so overlap counts once
 	public static long counted(List<BreakEntry> breaks, long from, long until, long breakAfter) {
 		return within(spans(breaks, from, until, breakAfter), Long.MIN_VALUE, Long.MAX_VALUE);
 	}
 
-	// the counted time as spans, sorted, no overlap. a gap under breakAfter adds nothing
 	public static List<long[]> spans(List<BreakEntry> breaks, long from, long until, long breakAfter) {
 		List<long[]> spans = new ArrayList<>();
 		for (BreakEntry entry : breaks) {
@@ -66,7 +56,6 @@ public final class Breaks {
 		return merged;
 	}
 
-	// of the spans inside from-to, so cut parts add up
 	public static long within(List<long[]> spans, long from, long to) {
 		long total = 0;
 		for (long[] span : spans) {
@@ -77,7 +66,6 @@ public final class Breaks {
 		return total;
 	}
 
-	// pauses only, for session time
 	public static long paused(List<BreakEntry> breaks, long from, long until) {
 		return counted(breaks.stream().filter(BreakEntry::paused).toList(), from, until, 0);
 	}
@@ -86,9 +74,8 @@ public final class Breaks {
 		if (clock.onBlockHit(now)) mining(now);
 	}
 
-	// after the journal, so new session is there
 	public void onEvent(ShaftEvent event, long now) {
-		// before the clock flips, call order matters
+		// before the clock flips, order matters
 		if (event instanceof ShaftEntered) active(now);
 		if (clock.onEvent(event, now)) mining(now);
 		if (event instanceof ShaftLeft) mark(now);
@@ -100,13 +87,11 @@ public final class Breaks {
 		lastActiveAt = at;
 	}
 
-	// over break after now, the hud mark
 	public boolean onBreak(long now) {
 		BreakEntry current = current(now);
 		return current != null && now - current.from() > breakAfter.getAsLong();
 	}
 
-	// null = none. any gap thats saved, sums cut it
 	public BreakEntry current(long now) {
 		if (clock.inShaft() || lastActiveAt < 0 || now - lastActiveAt <= SAVE_MILLIS) return null;
 		Journal.Session current = session.apply(now);

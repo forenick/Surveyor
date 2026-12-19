@@ -2,7 +2,6 @@ package dev.skysurveyor.sound;
 
 import java.util.Locale;
 
-// one saved pick: "none", a built-in id or "file:<name>.ogg"
 public sealed interface SoundPick {
 	String NONE = "none";
 	String FILE = "file:";
@@ -16,7 +15,6 @@ public sealed interface SoundPick {
 	record OwnFile(String name) implements SoundPick {
 	}
 
-	// null = unknown, plays the alert's default. kept in the file as is
 	static SoundPick parse(String saved) {
 		if (saved == null) return null;
 		if (saved.equals(NONE)) return new Silent();
@@ -44,7 +42,6 @@ public sealed interface SoundPick {
 		};
 	}
 
-	// one file right in the folder: no folders, no .., no hidden files
 	static boolean fileName(String name) {
 		if (name == null || name.isEmpty() || name.length() > 100 || name.startsWith(".")) return false;
 		if (!name.toLowerCase(Locale.ROOT).endsWith(".ogg") || name.length() == 4) return false;

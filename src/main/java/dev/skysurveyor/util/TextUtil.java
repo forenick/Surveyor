@@ -21,7 +21,6 @@ public final class TextUtil {
 	private TextUtil() {
 	}
 
-	// non legacy hex colors become "§#RRGGBB"
 	public static String toLegacy(Component component) {
 		StringBuilder out = new StringBuilder();
 		component.visit((style, text) -> {

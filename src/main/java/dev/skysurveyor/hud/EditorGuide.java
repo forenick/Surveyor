@@ -14,15 +14,10 @@ import net.minecraft.util.FormattedCharSequence;
 import dev.skysurveyor.screen.ScreenParts;
 
 final class EditorGuide {
-	// display choice, fits beside panel at 960x540
 	private static final int CARD_WIDTH = 330;
-	// display choice
 	private static final int CARD_WIDE = 400;
-	// display choice
 	private static final int GAP = 3;
-	// display choice
 	private static final int SCROLL_STEP = 12;
-	// short on purpose, advanced syntax lives on the Advanced page
 	private static final String TEXT = "§eHow the HUD editor works\n"
 			+ "§fBoxes §7Drag a box to move it. It snaps to edges and other boxes, Ctrl places it freely. Drop it right under or "
 			+ "next to another box and it sticks to it. Scroll on a box to resize it, arrow keys nudge it. Click a box again to "
@@ -40,16 +35,13 @@ final class EditorGuide {
 
 	private final EditHudScreen screen;
 	private boolean open;
-	// null = gap before a heading
 	private List<FormattedCharSequence> lines;
 	private int height;
 	private int scroll;
-	// last drawn card, for the wheel
 	private int x;
 	private int y;
 	private int w;
 	private int h;
-	// what the lines were wrapped for
 	private int wrap;
 	private boolean beside;
 
@@ -67,7 +59,6 @@ final class EditorGuide {
 		h = 0;
 	}
 
-	// kept while a tip hides it
 	boolean over(double mouseX, double mouseY) {
 		return h > 0 && mouseX >= x - 4 && mouseX < x + w + 4 && mouseY >= y - 4 && mouseY < y + h + 4;
 	}
@@ -76,7 +67,6 @@ final class EditorGuide {
 		scroll = EditorFit.clampScroll(scroll - (int) Math.round(vertical * SCROLL_STEP), height, h);
 	}
 
-	// panel null = no panel open
 	void draw(GuiGraphicsExtractor graphics, UIComponent toolbar, UIComponent panel) {
 		Font font = screen.getFont();
 		int width = screen.width;
@@ -114,7 +104,6 @@ final class EditorGuide {
 		for (FormattedCharSequence line : lines) {
 			if (line != null) textWidth = Math.max(textWidth, font.width(line));
 		}
-		// room for the scrollbar
 		int cardW = textWidth + (scrolls ? 4 : 0);
 		int cardX = ScreenParts.clamp(!beside ? (width - cardW) / 2 : panelRight ? px - 8 - cardW : px + 8, cardW, width);
 		int cardY = ScreenParts.clamp(toolbarTop ? top : Math.max(top, bottom - visible), visible, screenHeight);
@@ -132,7 +121,6 @@ final class EditorGuide {
 		}
 		graphics.disableScissor();
 		if (scrolls) {
-			// like the panel's scrollbar
 			int thumb = Math.max(8, visible * visible / height);
 			int thumbY = cardY + (visible - thumb) * scroll / (height - visible);
 			graphics.fill(cardX + cardW - 2, thumbY, cardX + cardW, thumbY + thumb, 0x80FFFFFF);

@@ -17,27 +17,20 @@ import dev.skysurveyor.money.ShaftValue.Line;
 import dev.skysurveyor.money.ShaftValue.Part;
 import dev.skysurveyor.util.Format;
 
-// hud drops line. items + spent = the lines net
-// spent = keys + campfires (negative). unpriced = count, not rows
-// sources = same coins per part, outside as 1. notCounted = item rules, 0 coins, shown greyed last
 public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean ironman, boolean noPrices, List<Source> sources,
 		List<Row> notCounted) {
 	public static final DropList NONE = new DropList(List.of(), List.of(), 0, false, false);
 	public static final DropList NO_PRICES = new DropList(List.of(), List.of(), 0, false, true);
-	// sorted after keys
 	public static final String CAMPFIRE = "Portable Campfire";
-	// journal tooltips name
 	public static final String OUTSIDE = "Outside shafts";
 
 	public enum Kind {
 		GEM, METAL, ITEM, SOURCE, MORE, SPENT
 	}
 
-	// gems in fine, named fine. color = § code char
 	public record Row(Kind kind, String name, double count, double coins, char color) {
 	}
 
-	// gems merged per gem
 	public record Source(Row row, List<Row> items) {
 		public Source {
 			items = List.copyOf(items);
@@ -77,8 +70,11 @@ public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean i
 		}
 	}
 
-	// kept apart for by source later
 	public static DropList of(List<Line> shafts, List<Line> outside, boolean ironman, TextPatterns patterns) {
+		return of(shafts, outside, List.of(), null, ironman, patterns);
+	}
+
+	static DropList of(List<Line> shafts, List<Line> outside, List<Spend.Line> paid, Double sold, boolean ironman, TextPatterns patterns) {
 		Map<String, Sum> sums = new LinkedHashMap<>();
 		Map<String, Sum> notCountedSums = new LinkedHashMap<>();
 		Map<String, Map<String, Sum>> bySource = new LinkedHashMap<>();
@@ -105,17 +101,21 @@ public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean i
 		int unpriced = 0;
 		for (Sum sum : sums.values()) {
 			if (sum.coins == null) {
-				// unpriced keys arent items
 				if (sum.kind != Kind.SPENT) unpriced++;
 				continue;
 			}
 			Row row = sum.row();
 			if (sum.kind != Kind.SPENT) items.add(row);
-			// dont count, ironman: free
 			else if (sum.coins != 0) spent.add(row);
 		}
+		for (Spend.Line line : paid) {
+			if (line.coins() == null || line.coins() == 0) continue;
+			String name = line.consumable().item();
+			spent.add(new Row(Kind.SPENT, name, line.count(), line.coins(), ItemNames.current().color(name)));
+		}
+		Row sales = sold == null || sold == 0 ? null : new Row(Kind.SOURCE, CoinBreakdown.SALES, 0, sold, 'f');
+		if (sales != null) (sold > 0 ? items : spent).add(sales);
 		items.sort(BIGGEST);
-		// keys first, biggest cost first
 		spent.sort(Comparator.comparing((Row r) -> r.name().equals(CAMPFIRE)).thenComparingDouble(Row::coins));
 		List<Source> sources = new ArrayList<>();
 		bySource.forEach((name, sourceSums) -> {
@@ -126,70 +126,87 @@ public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean i
 				sourceItems.add(sum.row());
 				coins += sum.coins;
 			}
-			// earned nothing = no row
 			if (coins == 0) return;
 			sourceItems.sort(BIGGEST);
 			sources.add(new Source(new Row(Kind.SOURCE, name, 0, coins, 'f'), sourceItems));
 		});
+		if (sales != null && sold > 0) sources.add(new Source(sales, List.of()));
 		sources.sort(Comparator.comparing(Source::row, BIGGEST));
 		List<Row> notCounted = new ArrayList<>(notCountedSums.values().stream().map(Sum::row).toList());
 		notCounted.sort(Comparator.comparing(Row::name));
 		return new DropList(items, spent, unpriced, ironman, false, sources, notCounted);
 	}
 
-	// any = something to count, priced = some had prices
 	public static final class Lines {
 		private final List<Line> shafts = new ArrayList<>();
 		private final List<Line> outside = new ArrayList<>();
+		private final List<Spend.Line> paid = new ArrayList<>();
+		private Double sold;
 		private boolean any;
 		private boolean priced;
+		private boolean unpriced;
 
-		// null = no prices yet
 		public Lines shaft(ShaftValue value) {
 			any = true;
 			if (value != null) {
 				priced = true;
 				shafts.addAll(value.lines());
+			} else {
+				unpriced = true;
 			}
 			return this;
 		}
 
-		// null = no prices yet
 		public Lines outside(List<Line> lines) {
 			any = true;
 			if (lines != null) {
 				priced = true;
 				outside.addAll(lines);
+			} else {
+				unpriced = true;
 			}
 			return this;
 		}
 
-		// new object, both kept
+		public Lines paid(List<Spend.Line> spent, Double sales) {
+			any |= sales != null || spent.stream().anyMatch(line -> line.coins() != null);
+			paid.addAll(spent);
+			sold = MoneyStats.plus(sold, sales);
+			return this;
+		}
+
 		public Lines plus(Lines other) {
 			Lines sum = new Lines();
+			sum.paid.addAll(paid);
+			sum.paid.addAll(other.paid);
+			sum.sold = MoneyStats.plus(sold, other.sold);
 			sum.shafts.addAll(shafts);
 			sum.shafts.addAll(other.shafts);
 			sum.outside.addAll(outside);
 			sum.outside.addAll(other.outside);
 			sum.any = any || other.any;
 			sum.priced = priced || other.priced;
+			sum.unpriced = unpriced || other.unpriced;
 			return sum;
 		}
 
-		// 1 line per part + item, keeps all-time small
 		public Lines summed() {
 			Lines sum = new Lines();
+			sum.paid.addAll(paid);
+			sum.sold = sold;
 			sum.shafts.addAll(sum(shafts));
 			sum.outside.addAll(sum(outside));
 			sum.any = any;
 			sum.priced = priced;
+			sum.unpriced = unpriced;
 			return sum;
 		}
 
 		public DropList list(boolean ironman, TextPatterns patterns) {
 			if (!any) return NONE;
-			if (!priced) return NO_PRICES;
-			return of(shafts, outside, ironman, patterns);
+			DropList list = of(shafts, outside, paid, sold, ironman, patterns);
+			if (priced || !unpriced) return list;
+			return new DropList(list.items, list.spent, list.unpriced, ironman, true, list.sources, list.notCounted);
 		}
 	}
 
@@ -215,7 +232,6 @@ public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean i
 			name = line.item();
 		} else if (mined != null || gem != null) {
 			kind = Kind.GEM;
-			// counted in fine, so named fine
 			name = GemYield.fineName(mined != null ? mined : gem.group("gem"));
 			count = mined != null ? ShaftValue.minedFine(line) : count / GemYield.countPerFine(gem.group("quality"));
 		} else {
@@ -223,7 +239,6 @@ public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean i
 			name = line.item();
 		}
 		char color = ItemNames.current().color(name);
-		// mined metal + same item from corpses etc = 1 row
 		String key = (kind == Kind.METAL ? Kind.ITEM : kind) + ":" + name;
 		Sum sum = sums.get(key);
 		if (sum == null) sums.put(key, sum = new Sum(kind, name, color));
@@ -232,12 +247,10 @@ public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean i
 		sum.coins = MoneyStats.plus(sum.coins, line.coins());
 	}
 
-	// 0 = all
 	public List<Source> shownSources(int rows) {
 		return fold(sources, rows, s -> s.row().coins(), more -> new Source(more, List.of()));
 	}
 
-	// 0 = all. 1 left over shows itself, no "1 more"
 	private static <T> List<T> fold(List<T> all, int rows, ToDoubleFunction<T> coins, Function<Row, T> wrap) {
 		if (rows <= 0 || all.size() <= rows + 1) return all;
 		List<T> shown = new ArrayList<>(all.subList(0, rows));
@@ -251,7 +264,6 @@ public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean i
 		return items.isEmpty() && spent.isEmpty() && unpriced == 0 && notCounted.isEmpty();
 	}
 
-	// = the coins line
 	public double total() {
 		double total = 0;
 		for (Row row : items) total += row.coins();
@@ -263,11 +275,9 @@ public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean i
 		return fold(items, rows, Row::coins, more -> more);
 	}
 
-	// 1 decimal under 10, raw metal whole. no amount on more + source rows
 	public static String amount(Row row) {
 		if (row.kind() == Kind.MORE || row.kind() == Kind.SOURCE) return "";
 		boolean decimal = row.kind() == Kind.GEM || row.kind() == Kind.METAL && Ladder.metal(row.name()) == null;
-		// a few rough gems in fine
 		if (decimal && row.count() != 0 && Math.abs(row.count()) < 0.05) return "<0.1";
 		if (decimal && Math.abs(row.count()) < 9.95) return Format.decimal(row.count());
 		return Format.number(Math.round(row.count()));

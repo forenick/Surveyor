@@ -19,7 +19,6 @@ import dev.skysurveyor.detection.TextPatterns;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-// real block_break lines (rec 8, alpha.16), numbers from efficiency_gate.py
 class RecordedBreaksTest {
 	private record Left(String id, MiningStats stats) {
 	}
@@ -30,14 +29,11 @@ class RecordedBreaksTest {
 		Left peri = shafts.stream().filter(s -> s.id().equals("PERI_C")).findFirst().orElseThrow();
 		MiningStats stats = peri.stats();
 		assertEquals("green_stained_glass", stats.block(), "not the hard stone");
-		// 554 blocks + 500 panes, 180 peridot neighbours (gate script)
 		assertEquals(1054, stats.blocks());
 		assertEquals(180, stats.spread());
 		assertEquals(11.0, stats.blockTicks());
 		assertEquals(4.0, stats.boostTicks());
-		// gate script: 60.3%, its boost ends at the expired line too
 		assertEquals(0.60, Efficiency.of(stats), 0.01);
-		// 373 in boost (calc-prototype count, same lines, 11-25)
 		assertEquals(373, stats.boostBlocks());
 	}
 

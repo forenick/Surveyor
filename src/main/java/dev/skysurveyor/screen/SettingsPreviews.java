@@ -33,9 +33,7 @@ import dev.skysurveyor.settings.TitleSettings;
 import dev.skysurveyor.util.Guard;
 
 
-// help pane, drawn w/ the real renderers and made up numbers
 final class SettingsPreviews {
-	// display choices
 	private static final float TITLE_SIZE = 0.5f;
 	private static final int CHAT_BACK = 0x60000000;
 	private static final int TITLE_BACK = 0x40000000;
@@ -63,7 +61,6 @@ final class SettingsPreviews {
 	private SettingsPreviews() {
 	}
 
-	// focus = the hovered setting, its part stays bright
 	static List<UIComponent> of(Preview preview, Settings settings, Font font, int width, String focus) {
 		List<UIComponent> out = new ArrayList<>();
 		switch (preview) {
@@ -86,6 +83,8 @@ final class SettingsPreviews {
 				drawTitle(out, settings.titles().text(AlertText.COOLDOWN_OVER, null), font, width);
 			}
 			case LEVEL_UP -> alert(out, settings.mining().isLevelUpAlert(), settings.titles().text(AlertText.LEVEL_UP, "84"), font, width);
+			case COUNTDOWN -> alert(out, settings.mining().isCountdownAlert(),
+					LiveAbility.countText(settings.mining().countdownSeconds(), settings.titles()), font, width);
 			case LOOKS -> looks(out, settings.looks(), font, width);
 			case READY -> alert(out, settings.mining().isReadyAlert(),
 					LiveAbility.readyText("Mining Speed Boost", settings.titles()), font, width);
@@ -98,7 +97,6 @@ final class SettingsPreviews {
 		return out;
 	}
 
-	// room above the next one, no caption (Nick 12-08)
 	private static void space(List<UIComponent> out) {
 		out.add(UIContainers.verticalFlow(Sizing.fixed(1), Sizing.fixed(out.isEmpty() ? 4 : 2)));
 	}
@@ -141,7 +139,6 @@ final class SettingsPreviews {
 		if (!shown.isShow()) return;
 		boolean verdict = "Mine or skip".equals(focus);
 		space(out);
-		// mine or skip = its line only (player review 12-04)
 		drawTitle(out, EntryTitleOverlay.example(shown, verdict && shown.isVerdict()), font, width);
 	}
 
@@ -186,7 +183,6 @@ final class SettingsPreviews {
 		}));
 	}
 
-	// two made up boxes, profit stuck under session like nick's layout
 	private static final String[][] LOOK_ROWS = { { "§eSession", "§fShafts: §f8", "§fShafts/h: §f9.6" },
 			{ "§eSession profit", "§fTotal: §639.2M", "§fPer hour: §646.9M" } };
 

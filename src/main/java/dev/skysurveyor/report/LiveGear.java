@@ -10,19 +10,16 @@ import net.minecraft.world.item.ItemStack;
 
 import dev.skysurveyor.util.TextUtil;
 
-// the tool u last mined w/, for a report's Gear. client thread
 public final class LiveGear {
 	private static final EquipmentSlot[] ARMOR = { EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET };
 	private ItemStack tool = ItemStack.EMPTY;
 	private long at = -1;
 
-	// copy only when it changed, hits come fast
 	public void onBlockHit(ItemStack held) {
 		if (!ItemStack.isSameItemSameComponents(held, tool)) tool = held.copy();
 		at = System.currentTimeMillis();
 	}
 
-	// null = no tool
 	public Gear.Item tool(Player player) {
 		if (at >= 0 && !tool.isEmpty()) return item(tool, at);
 		ItemStack held = player == null ? ItemStack.EMPTY : player.getMainHandItem();

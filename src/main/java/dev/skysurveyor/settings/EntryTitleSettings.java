@@ -7,14 +7,10 @@ import com.google.gson.annotations.SerializedName;
 
 import dev.skysurveyor.hud.EntryTemplate;
 
-// "entryTitle" in config.json, names never rename. showIn, title, lines, rules since 0.30.0-alpha.8:
-// title + lines + rules null = the Default preset, so old configs show what they did
 public record EntryTitleSettings(Boolean show, Double seconds, Boolean verdict, ShowIn showIn, String title, List<String> lines,
 		String rules) {
 	public static final double MIN_SECONDS = 1;
 	public static final double MAX_SECONDS = 30;
-	// display choice, toast default
-	// verdict on, nicks pick (calculator-design)
 	public static final EntryTitleSettings DEFAULTS = new EntryTitleSettings(true, 5.0, true, ShowIn.TITLE, null, null, null);
 
 	public enum ShowIn {
@@ -46,7 +42,6 @@ public record EntryTitleSettings(Boolean show, Double seconds, Boolean verdict, 
 		this(show, seconds, verdict, ShowIn.TITLE, null, null, null);
 	}
 
-	// missing or weird = default
 	public EntryTitleSettings repaired() {
 		double time = seconds == null || !(seconds >= MIN_SECONDS && seconds <= MAX_SECONDS) ? DEFAULTS.seconds : seconds;
 		return new EntryTitleSettings(show == null ? DEFAULTS.show : show, time, verdict == null ? DEFAULTS.verdict : verdict,
@@ -61,7 +56,6 @@ public record EntryTitleSettings(Boolean show, Double seconds, Boolean verdict, 
 		return verdict;
 	}
 
-	// a missing part = the defaults
 	public EntryTemplate template() {
 		EntryTemplate fallback = EntryTemplate.DEFAULT;
 		return new EntryTemplate(title == null ? fallback.title() : title, lines == null ? fallback.lines() : lines,
@@ -84,7 +78,6 @@ public record EntryTitleSettings(Boolean show, Double seconds, Boolean verdict, 
 		return new EntryTitleSettings(show, seconds, verdict, value, title, lines, rules);
 	}
 
-	// cut to the limits. the default = nulls, so better defaults reach every1
 	public EntryTitleSettings withTemplate(EntryTemplate template) {
 		if (template.equals(EntryTemplate.DEFAULT)) return new EntryTitleSettings(show, seconds, verdict, showIn, null, null, null);
 		List<String> cut = new ArrayList<>();

@@ -34,12 +34,10 @@ import dev.skysurveyor.settings.SummarySettings.Position;
 import dev.skysurveyor.settings.SummarySettings.Show;
 import dev.skysurveyor.settings.SummarySettings.Style;
 
-// new setting = one entry here
 public final class SettingsList {
 	public record Section(String name, List<Setting> settings) {
 	}
 
-	// icon = item sprite name. apart = under the line at the bottom
 	public record Category(String id, String name, String icon, String description, List<Section> sections, boolean apart) {
 		public Category(String id, String name, String icon, String description, List<Section> sections) {
 			this(id, name, icon, description, sections, false);
@@ -49,7 +47,6 @@ public final class SettingsList {
 			return sections.stream().flatMap(s -> s.settings().stream()).toList();
 		}
 
-		// a category or section name finds all of it
 		public Category matching(String query) {
 			String q = query.strip().toLowerCase(Locale.ROOT);
 			boolean all = !q.isEmpty() && name.toLowerCase(Locale.ROOT).contains(q);
@@ -71,7 +68,6 @@ public final class SettingsList {
 			return settings().stream().allMatch(s -> s.isDefault(settings));
 		}
 
-		// what a category page lists: folded ones left out
 		public List<Setting> shown(Settings settings) {
 			return settings().stream().filter(s -> !s.folded(settings)).toList();
 		}
@@ -82,7 +78,6 @@ public final class SettingsList {
 		}
 	}
 
-	// ids, not names. names changed in 0.27.0
 	public static final String MONEY = "money";
 	public static final String SHAFT = "shaft";
 	public static final String MINING = "mining";
@@ -92,12 +87,11 @@ public final class SettingsList {
 	public static final String DEV = "dev";
 	public static final String MAKE_REPORT = "make_report";
 	public static final String OPEN_LOGS = "open_logs";
-	// Edit on its row opens PerItemScreen
 	public static final String PER_ITEM = "per_item";
 
-	// alert rows, AlertSound + AlertText find their row by these
 	public static final String READY_ALERT = "Ability ready alert";
 	public static final String HOLD_BOOST = "Hold your boost";
+	public static final String COUNTDOWN_ALERT = "Ability countdown";
 	public static final String SWAP_DRILL = "Swap drill alert";
 	public static final String PITY_ALERT = "Pity stuck alert";
 	public static final String EFFECT_ALERT = "Effect ran out alert";
@@ -107,23 +101,22 @@ public final class SettingsList {
 	public static final String BLOCK_EARLY_ENTRY = "Block early entry";
 	public static final String LEVEL_UP_ALERT = "Mining level up";
 	public static final String ENTRY_TITLE = "Entry title";
-	// Edit on its row opens EntryTitleScreen
 	public static final String ENTRY_TITLE_PANEL = "entryTitle";
 	public static final String CORPSE_WAYPOINTS = "Corpse waypoints";
+	public static final String LEAP_LANDING = "Leap landing";
+	public static final String LEAP_ARC = "Leap arc";
 	public static final String PORTAL_WAYPOINT = "Portal waypoint";
-	// Edit on its row opens PortalScreen
 	public static final String PORTAL_PANEL = "portal";
-	// saved key stays ownMetal
-	public static final String COSTS = "Keys, campfires and consumables";
+	public static final String KEYS = "Keys";
+	public static final String CAMPFIRES = "Campfires";
+	public static final String CONSUMABLES = "Consumables";
 
-	// PriceRules: ironman skips these. old shafts still picks saved vs todays npc
-	// was "Your call" on the calculator page (review 12-03). typed map key stays
+	// typed map key unchanged
 	private static Number yellowUpTo(NumberId id, String name, String description, String line) {
 		return new Number(name, description, line, Number.COINS, 0, YELLOW_MAX, s -> s.calculator().typedOr(id, start(id)),
 				(s, v) -> s.withCalculator(s.calculator().withSetting(id, v, start(id))));
 	}
 
-	// perk lvl slider, same typed map
 	private static Number level(NumberId id, String line) {
 		return new Number(id.displayName(), line, line, "", 0, id.levels(), s -> s.calculator().typedOr(id, start(id)),
 				(s, v) -> s.withCalculator(s.calculator().withSetting(id, v, start(id))), null, 1);
@@ -133,17 +126,16 @@ public final class SettingsList {
 		return GameData.defaults().start(id.key());
 	}
 
-	// so a typo cant blow the table up. display choice
 	private static final double YELLOW_MAX = 1e9;
 
 	private static final Unused IRONMAN = new Unused(s -> s.money().isIronman(), "Not used while Ironman is on");
-	// typed prices fold under the costs row
 	private static final Unused NO_TOAST = new Unused(s -> !s.summary().show().toast(), "Not used while the toast is off", true);
 	private static final Unused NO_TITLE = new Unused(s -> !s.entryTitle().isShow(), "Not used while the entry title is off", true);
-	// fold only: old auto recordings still get deleted w/ it off
-	// fold only, the rows mean nothing w/ it off
+	private static final Unused NO_LEAP = new Unused(s -> !s.waypoints().isLeap(), "Not used while Leap landing is off", true);
 	private static final Unused NO_LOOK = new Unused(s -> s.looks().look() == Look.OFF, null, true);
 	private static final Unused NO_AUTO = new Unused(s -> s.dev().autoRecord() == AutoRecord.OFF, null, true);
+	private static final Unused AUTO_OFF = new Unused(s -> s.dev().autoRecord() == AutoRecord.OFF, "Not used while Auto-log is off");
+	private static final Unused SLIM = new Unused(s -> !s.dev().isFullLog(), "Not used while the Developer log is off");
 
 	public static final List<Category> CATEGORIES = List.of(
 			new Category(MONEY, "Coins", "gold_nugget", "How your drops count as coins.", List.of(
@@ -159,7 +151,6 @@ public final class SettingsList {
 									s -> s.money().sellPrice(), (s, v) -> s.withMoney(s.money().withSellPrice(v)), IRONMAN),
 							new Number("Bazaar tax", "Taken off Bazaar sales, not lowest BIN or NPC.", "Taken off Bazaar sales.", "%", 0, 100,
 									s -> s.money().bazaarTax(), (s, v) -> s.withMoney(s.money().withBazaarTax(v)), IRONMAN),
-							// not greyed w/ ironman, the switches still work
 							new Action(PER_ITEM, "Per item", "Price and counting per drop.", "Price and counting per drop.", "Edit"))),
 					new Section("Gems", List.of(
 							new Choice<>("Gem tier", "Rough, Flawed and Fine count as this tier.", List.of(
@@ -179,13 +170,21 @@ public final class SettingsList {
 											new Option<>(MetalTier.PLATE, "Plate", "640 Enchanted + 1 Amalgamation count as 1 Plate.")),
 									s -> s.money().metalTier(), (s, v) -> s.withMoney(s.money().withMetalTier(v)), IRONMAN))),
 					new Section("Costs", List.of(
-							new Choice<>(COSTS, "Where their price comes from.", List.of(
+							// saved key stays ownMetal
+							new Choice<>(KEYS, "What a Tungsten or Umber Key costs.", List.of(
 									new Option<>(OwnMetal.INSTA_BUY, "Insta-buy", "Bought on the Bazaar."),
-									new Option<>(OwnMetal.CRAFT, "Craft from your metal",
-											"Keys and campfires made from your own metal at your sell price."),
-									new Option<>(OwnMetal.DONT_COUNT, "Don't count",
-											"They cost nothing.")),
-									s -> s.money().ownMetal(), (s, v) -> s.withMoney(s.money().withOwnMetal(v)), IRONMAN))),
+									new Option<>(OwnMetal.CRAFT, "Craft from your metal", "Made from your own metal at your sell price."),
+									new Option<>(OwnMetal.DONT_COUNT, "Don't count", "They cost nothing.")),
+									s -> s.money().ownMetal(), (s, v) -> s.withMoney(s.money().withOwnMetal(v)), IRONMAN),
+							new Choice<>(CAMPFIRES, "What a Portable Campfire costs.", List.of(
+									new Option<>(OwnMetal.INSTA_BUY, "Insta-buy", "Bought on the Bazaar."),
+									new Option<>(OwnMetal.CRAFT, "Craft from your metal", "Made from your own metal at your sell price."),
+									new Option<>(OwnMetal.DONT_COUNT, "Don't count", "They cost nothing.")),
+									s -> s.money().campfiresUsed(), (s, v) -> s.withMoney(s.money().withCampfires(v)), IRONMAN),
+							new Choice<>(CONSUMABLES, "Potatoes, Filets, potions and Flasks you use.", List.of(
+									new Option<>(OwnMetal.INSTA_BUY, "Count", "Each costs the session it's used in."),
+									new Option<>(OwnMetal.DONT_COUNT, "Don't count", "They cost nothing.")),
+									s -> s.money().consumablesUsed(), (s, v) -> s.withMoney(s.money().withConsumables(v)), IRONMAN))),
 					new Section("Upgrades", List.of(
 							new Choice<>("Upgrade prices", "What the Progression tab pays for an upgrade.", List.of(
 									new Option<>(UpgradePrice.INSTA_BUY, "Insta-buy", "The lowest sell offer."),
@@ -236,7 +235,14 @@ public final class SettingsList {
 									"Marks corpses you see or your Organ Donor finds, and spots left to check.",
 									s -> s.waypoints().isCorpse(), (s, v) -> s.withWaypoints(s.waypoints().withCorpse(v)), null,
 									new Setting.Swatch("Box colour", s -> s.waypoints().corpseRgb(),
-											(s, v) -> s.withWaypoints(s.waypoints().withCorpseColor(v)))))),
+											(s, v) -> s.withWaypoints(s.waypoints().withCorpseColor(v)))),
+							new Toggle(LEAP_LANDING, "Where your Leaping or Silk-Edge Sword lands you.",
+									"Where your Leaping or Silk-Edge Sword lands you.",
+									s -> s.waypoints().isLeap(), (s, v) -> s.withWaypoints(s.waypoints().withLeap(v)), null,
+									new Setting.Swatch("Line colour", s -> s.waypoints().leapRgb(),
+											(s, v) -> s.withWaypoints(s.waypoints().withLeapColor(v)))),
+							new Toggle(LEAP_ARC, "The line from you to the landing spot.", "The line from you to the landing spot.",
+									s -> s.waypoints().isLeapArc(), (s, v) -> s.withWaypoints(s.waypoints().withLeapArc(v)), NO_LEAP))),
 					new Section("Leaving", List.of(
 							new Choice<>("Shaft summary", "What you see when you leave a shaft.", List.of(
 									new Option<>(Show.TOAST, "Toast", "A short card."),
@@ -261,6 +267,14 @@ public final class SettingsList {
 							new Toggle(READY_ALERT, "A title and sound when your ability is ready.",
 									"A title and sound when your ability is ready.",
 									s -> s.mining().isReadyAlert(), (s, v) -> s.withMining(s.mining().withReadyAlert(v))),
+							new Toggle(COUNTDOWN_ALERT, "Counts down the last seconds before your ability is ready.",
+									"Counts down the last seconds before your ability is ready.",
+									s -> s.mining().isCountdownAlert(), (s, v) -> s.withMining(s.mining().withCountdownAlert(v)), null, null, null, null,
+									new Choice<>("Seconds", "How long it counts down.", List.of(
+											new Option<>(3, "3s", "Counts 3, 2, 1."),
+											new Option<>(5, "5s", "Counts 5 to 1."),
+											new Option<>(10, "10s", "Counts 10 to 1.")),
+											s -> s.mining().countdownSeconds(), (s, v) -> s.withMining(s.mining().withCountdownSeconds(v)))),
 							new Toggle(HOLD_BOOST, "A title when a boost used now won't be back for your next spawn.",
 									"A title when a boost used now won't be back for your next spawn.",
 									s -> s.mining().isHoldBoostAlert(), (s, v) -> s.withMining(s.mining().withHoldBoostAlert(v))))),
@@ -330,8 +344,9 @@ public final class SettingsList {
 									new Option<>(MinedShafts.NEWEST_10, "Newest 10", "Steadier, new gear shows after about 6."),
 									new Option<>(MinedShafts.RANGE, "The range", "The range on the Calculator tab.")),
 									s -> s.calculator().minedShafts(), (s, v) -> s.withCalculator(s.calculator().withMinedShafts(v))),
-							yellowUpTo(NumberId.CLOSE_CALL, "Yellow up to", "A shaft making 0 up to this over leaving shows yellow.",
-									"A shaft making less than this over leaving shows yellow."),
+							new Number("Yellow up to", "A shaft making 0 up to this over leaving shows yellow.", "A gain under this share of the shaft's coins shows yellow.", "", 0,
+									YELLOW_MAX, s -> s.calculator().typedOr(NumberId.CLOSE_CALL, start(NumberId.CLOSE_CALL)),
+									(s, v) -> s.withCalculator(s.calculator().withSetting(NumberId.CLOSE_CALL, v, start(NumberId.CLOSE_CALL))), null, 0, NumberId.CLOSE_CALL),
 							yellowUpTo(NumberId.KEY_CLOSE_CALL, "Yellow up to, on keys", "The same for the key corpse columns.", "The same for the key corpse columns."),
 							level(NumberId.REFINED_MIND, "Your level from Doug's shop at the Carnival."),
 							level(NumberId.GLOSSY_FORTUNE, "Your level of the Scatha Shard attribute."))))),
@@ -382,7 +397,7 @@ public final class SettingsList {
 					new Section("Game log", List.of(
 							new Action(OPEN_LOGS, "Game logs folder", "Opens skysurveyor/logs.",
 									"Where your game logs are.", "Open folder"),
-							new Choice<>("Auto-log", "Logs what the game shows you, for bug reports.", List.of(
+							new Choice<>("Auto-log", "Logs the game lines Surveyor reads, for bug reports.", List.of(
 											new Option<>(AutoRecord.OFF, "Off", "Only /sv log start logs."),
 											new Option<>(AutoRecord.MINING_AREAS, "Mining areas",
 													"From mining in the Dwarven Mines or a shaft to the end of your session.")),
@@ -393,13 +408,16 @@ public final class SettingsList {
 											new Option<>(KeepRecordings.DAYS_90, "90 days", "50 MB at most."),
 											new Option<>(KeepRecordings.FOREVER, "Forever", "No size limit.")),
 									s -> s.dev().keepRecordings(), (s, v) -> s.withDev(s.dev().withKeepRecordings(v)), NO_AUTO),
-							new Toggle("Log screens", "Also logs menus like Sell Sacks.",
-									"Also logs menus like Sell Sacks.",
-									s -> s.dev().isRecordScreens(), (s, v) -> s.withDev(s.dev().withRecordScreens(v))),
 							new Toggle("Anonymize game logs", "Player names become Player1, Player2. Yours becomes You.",
 									"Names become Player1, Player2. Yours becomes You.",
 									s -> s.dev().isAnonymize(), (s, v) -> s.withDev(s.dev().withAnonymize(v))))),
-					new Section("Debug", List.of(
+					new Section("Developer", List.of(
+							new Toggle("Developer log", "Logs everything the game shows you while mining.",
+									"Logs everything the game shows you while mining.",
+									s -> s.dev().isFullLog(), (s, v) -> s.withDev(s.dev().withFullLog(v)), AUTO_OFF),
+							new Toggle("Log screens", "Also logs menus like Sell Sacks.",
+									"Also logs menus like Sell Sacks.",
+									s -> s.dev().isRecordScreens(), (s, v) -> s.withDev(s.dev().withRecordScreens(v)), SLIM),
 							new Toggle("Debug overlay", "A box in the top left with what Surveyor sees.",
 									"A box in the top left with what Surveyor sees right now.",
 									s -> s.dev().isDebugOverlay(), (s, v) -> s.withDev(s.dev().withDebugOverlay(v)))))), true));
@@ -412,10 +430,10 @@ public final class SettingsList {
 	}
 
 	public enum Preview {
-		TOAST, TITLE, WAYPOINT, CORPSE, PITY, EFFECT, DEPLOYABLE, HOLD, SWAP, READY, LOOKS, PORTAL, GOAL, COOLDOWN, LEVEL_UP
+		TOAST, TITLE, WAYPOINT, CORPSE, PITY, EFFECT, DEPLOYABLE, HOLD, SWAP, READY, LOOKS, PORTAL, GOAL, COOLDOWN, LEVEL_UP, COUNTDOWN
 	}
 
-	// listed ones only, pbs stay. game logs too, else the next start deletes the ones u kept
+	// keep log settings, else logs deleted
 	public static Settings resetAll(Settings settings) {
 		DevSettings dev = settings.dev();
 		for (Category category : CATEGORIES) settings = category.reset(settings);
@@ -434,24 +452,25 @@ public final class SettingsList {
 		return settings.withDev(settings.dev().withAutoRecord(auto).withKeepRecordings(keep));
 	}
 
-	// behind the i in the help pane. by name, test checks they exist. null = none
 	public static String info(Setting setting) {
 		return switch (setting.name()) {
 			case "Ironman" -> "Gems count as Fine, metal as Tungsten or Umber. Items with no NPC price show no coins. Keys and "
 					+ "campfires cost nothing.";
 			case "Gemstone Crystals" -> "They can't be sold.";
 			case "Metal tier" -> "Metal from corpses keeps its own price.";
-			case COSTS -> "A potato, Filet, potion or Flask you use costs the session it's used in. Crafted: a "
-					+ "Tungsten or Umber Key is 192 Enchanted Tungsten or Umber plus a Bejeweled Handle, a campfire 160 Enchanted Umber plus 16 "
-					+ "Match-Sticks. A Skeleton Key is always bought. A potato, Filet or Flask costs Brynmor's price, a Cold Resistance potion its Enchanted "
-					+ "Glacite, Redstone and Glowstone at its price then, plus Enchanted Gunpowder for a splash one.";
+			case KEYS -> "Crafted: 192 Enchanted Tungsten or Umber plus a Bejeweled Handle. A Skeleton Key is always bought.";
+			case CAMPFIRES -> "Crafted: 160 Enchanted Umber plus 16 Match-Sticks.";
+			case CONSUMABLES -> "A potato, Filet or Flask costs Brynmor's price, a Cold Resistance potion its Enchanted Glacite, Redstone "
+					+ "and Glowstone at its price then, plus Enchanted Gunpowder for a splash one.";
 			case ENTRY_TITLE -> "Edit picks a preset or writes your own lines with HUD values. A line whose values are all empty "
 					+ "doesn't show. The chat line is only on your screen.";
 			case "Mine or skip" -> "What mining the shaft makes over leaving, from the Calculator tab. Shows once your mining is tracked.";
 			case "Fossil waypoints" -> "Only in shafts whose fossil Surveyor knows. Gone once you mined most of it.";
+			case LEAP_LANDING -> "Shows after your first leap with each sword and learns from every leap. Hidden behind blocks.";
 			case "Toast time" -> "Minecraft's Notification Time setting stretches it.";
 			case READY_ALERT -> "Once per cooldown. Outside the mines and shafts it waits until you mine there again. Not while "
 					+ HOLD_BOOST + " holds it.";
+			case COUNTDOWN_ALERT -> "Only in the mines and shafts, and not while " + HOLD_BOOST + " holds it.";
 			case HOLD_BOOST -> "The HUD reads Hold for spawn and no ready alert shows. The cooldown carries over when you "
 					+ "leave, so a late boost is missing at your next spawn. Needs Freeze in and one full cooldown seen in a shaft.";
 			case SWAP_DRILL -> "Once each time Cold goes past it, and again after it dropped back under: a new shaft or a campfire.";
@@ -471,13 +490,15 @@ public final class SettingsList {
 			case "New session after" -> "Sessions you already have stay as they are.";
 			case "Mining numbers from" -> "Efficiency, ticks, Gems per block and the rest. Spawn numbers follow the range on the "
 					+ "Calculator tab.";
-			case "Yellow up to" -> "On the Calculator tab, the entry title and the HUD. More shows green.";
+			case "Yellow up to" -> "On the Calculator tab, the entry title and the HUD. Takes coins too, like 500k.";
 			case "Badge place" -> "Only players with Surveyor see badges.";
 			case "Make a report" -> "Your settings, the calculator, the HUD, errors and mods, plus a session if you pick one. Save it "
 					+ "and send the file to @forenick in a Discord DM or a GitHub issue.";
 			case "Game logs folder" -> "Send the newest one to @forenick on Discord or add it to your GitHub issue.";
 			case "Auto-log" -> "Names are masked and it stays on your PC. While it's on, Controls has a key that marks a moment.";
 			case "Keep game logs" -> "Checked when the game starts. Game logs you started yourself always stay.";
+			case "Developer log" -> "Adds all game messages, your position, name tags near you, your held item and menus you open. Player chat is "
+					+ "left out.";
 			case "Log screens" -> "Never your own inventory.";
 			case "Debug overlay" -> "/sv debug log lists the last events.";
 			case "Christmas look" -> "Auto goes by your computer's date.";
@@ -485,7 +506,6 @@ public final class SettingsList {
 		};
 	}
 
-	// by name, test checks they exist. null = none
 	public static Preview preview(Setting setting) {
 		return switch (setting.name()) {
 			case "Shaft summary", "Toast style", "Toast position", "Toast time" -> Preview.TOAST;
@@ -502,6 +522,7 @@ public final class SettingsList {
 			case GOAL_ALERT -> Preview.GOAL;
 			case COOLDOWN_ALERT -> Preview.COOLDOWN;
 			case LEVEL_UP_ALERT -> Preview.LEVEL_UP;
+			case COUNTDOWN_ALERT -> Preview.COUNTDOWN;
 			case "Christmas look", "Style", "Colour", "Falling snow", "Snowman moves", "Opacity", "HUD boxes", "Scoreboard" -> Preview.LOOKS;
 			default -> null;
 		};

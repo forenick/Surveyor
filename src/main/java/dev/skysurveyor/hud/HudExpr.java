@@ -13,7 +13,6 @@ import dev.skysurveyor.hud.HudValue.Kind;
 import dev.skysurveyor.hud.HudValue.Range;
 import dev.skysurveyor.skills.SkillLevels;
 
-// times count in secs
 public final class HudExpr {
 	public enum Type {
 		TIME, COINS, COLD, INTEGER, DECIMAL, NUMBER, TEXT
@@ -28,11 +27,9 @@ public final class HudExpr {
 	public sealed interface Node permits Num, Val, Group, Neg, Op {
 	}
 
-	// minutes = the secs if its "2m" next to a time. decimals = as typed, for =
 	public record Num(double value, Type type, Integer decimals, Double minutes) implements Node {
 	}
 
-	// target null = values w/o one
 	public record Val(HudValue value, Range range, String format, String target) implements Node {
 		public Val(HudValue value, Range range, String format) {
 			this(value, range, format, value.defaultTarget());
@@ -48,7 +45,6 @@ public final class HudExpr {
 	public record Op(char op, Node a, Node b) implements Node {
 	}
 
-	// null value = missing. waiting = a rate thats not ready yet
 	public record Result(Double value, Type type, String unit, String format, boolean waiting, String text, Double minutes) {
 		Result with(Double v, Type t, String u) {
 			return new Result(v, t, u, null, waiting, null, null);
@@ -62,7 +58,6 @@ public final class HudExpr {
 	public record Parsed(Node node, String error) {
 	}
 
-	// quick calc only, hud lines never get prices. side "" = plain, throws Error on a bad name
 	public interface Prices {
 		double price(String name, String side);
 	}
@@ -79,18 +74,16 @@ public final class HudExpr {
 	private static final Pattern GROUPED = Pattern.compile("\\d{1,3}(,\\d{3})+(\\.\\d+)?");
 	private static final Pattern NAME = Pattern.compile("([a-z_]+)((?::[a-z_]+)*)", Pattern.CASE_INSENSITIVE);
 	private static final Pattern OPTIONS = Pattern.compile("(?::[a-z_]+)+", Pattern.CASE_INSENSITIVE);
-	// display choice, not a game number. real tags are ~25 chars
-	// parse + eval recurse, caps stop a stack overflow
+	// caps stop a stack overflow
 	static final int MAX_CHARS = 500;
 	static final int MAX_TOKENS = 200;
 	static final int MAX_DEPTH = 30;
-	// guesses for ranges, f.e. {coins:hourly}
 	private static final Map<String, String> RANGE_GUESS = Map.ofEntries(Map.entry("hourly", "per_hour"),
 			Map.entry("hour", "per_hour"), Map.entry("h", "per_hour"), Map.entry("perhour", "per_hour"),
 			Map.entry("alltime", "all_time"), Map.entry("total", "all_time"), Map.entry("all", "all_time"),
 			Map.entry("ever", "all_time"), Map.entry("now", "shaft"), Map.entry("this", "shaft"),
 			Map.entry("current", "shaft"), Map.entry("last", "shaft"), Map.entry("sess", "session"));
-	// synced, hud.json repair parses on io too
+	// synced, io thread parses too
 	private static final Map<String, Parsed> CACHE = new LinkedHashMap<>(64, 0.75f, true) {
 		@Override
 		protected boolean removeEldestEntry(Map.Entry<String, Parsed> eldest) {
@@ -119,7 +112,6 @@ public final class HudExpr {
 		return parsed;
 	}
 
-	// bare {pb} = 1st in the list, can change, so in the key
 	static String cacheKey(String src) {
 		return HudValue.PERSONAL_BEST.defaultTarget() + "\n" + src;
 	}
@@ -148,7 +140,6 @@ public final class HudExpr {
 		private final List<Token> tokens = new ArrayList<>();
 		private int p;
 		private int depth;
-		// format + where it was, only the last token may have one
 		private record Format(String name, int at, Node site) {
 		}
 
@@ -229,7 +220,6 @@ public final class HudExpr {
 			if (tokens.size() > MAX_TOKENS) throw new Error("too long");
 		}
 
-		// "name" or "name":buy, a coins number
 		private int price(int i) {
 			int close = src.indexOf('"', i + 1);
 			if (close < 0) throw new Error("a \" has no end");
@@ -273,7 +263,6 @@ public final class HudExpr {
 			if (formats.isEmpty()) return node;
 			String format = formats.getFirst().name();
 			Node site = formats.getFirst().site();
-			// a lone value keeps its own format
 			if (node == site && node instanceof Val v) return new Val(v.value(), v.range(), format, v.target());
 			if (node == site && node instanceof Group g) return new Group(g.inner(), format);
 			return new Group(node, format);
@@ -348,7 +337,6 @@ public final class HudExpr {
 
 		private Node value(Token t, int index) {
 			HudValue value = HudValue.byTag(t.name());
-			// {corpses:lapis} = the not looted count, {corpses} the old text
 			if (value == HudValue.SHAFT_CORPSES && t.options().stream().anyMatch(HudValue.CORPSES_LEFT::acceptsTarget)) value = HudValue.CORPSES_LEFT;
 			if (value == null) {
 				String guess = near(t.name(), tags());
@@ -416,7 +404,6 @@ public final class HudExpr {
 		return guess == null ? "" : ". Did you mean :" + guess + "?";
 	}
 
-	// 2 typos max or the start, first guess
 	static String near(String word, List<String> words) {
 		String best = null;
 		int bestDistance = 3;
@@ -480,7 +467,6 @@ public final class HudExpr {
 			case COLD -> Type.COLD;
 			case COINS -> Type.COINS;
 			case TEXT -> Type.TEXT;
-			// the level, progress is text only
 			case LEVEL -> Type.INTEGER;
 		};
 	}
@@ -489,7 +475,6 @@ public final class HudExpr {
 		return type == Type.INTEGER || type == Type.DECIMAL || type == Type.NUMBER;
 	}
 
-	// a 2m next to a time = 2 minutes
 	static Result asTime(Result r, Result other) {
 		if (r.minutes() == null || other.type() != Type.TIME) return r;
 		return new Result(r.minutes(), Type.TIME, "", null, r.waiting(), null, null);
@@ -527,10 +512,8 @@ public final class HudExpr {
 				if (plain(a.type())) yield base.with(v, b.type(), b.unit());
 				yield base;
 			}
-			// same kind / same kind = a plain number
 			default -> plain(b.type()) ? base.with(v, a.type(), a.unit()) : base;
 		};
-		// counts in maths: whole or decimals, whatever comes out
 		return plain(r.type()) ? r.with(v, Type.NUMBER, r.unit()) : r;
 	}
 
@@ -544,7 +527,6 @@ public final class HudExpr {
 		};
 	}
 
-	// number format on time/coins = plain number, secs
 	static Result format(Result r, String format) {
 		if (r.type() == Type.TEXT) throw new Error("text has no :" + format);
 		List<String> own = switch (r.type()) {
@@ -564,7 +546,6 @@ public final class HudExpr {
 		return new Result(r.value(), type, r.unit(), format, r.waiting(), null, null);
 	}
 
-	// null value = "-", the caller shows waiting dots
 	public static String text(Result r) {
 		if (r.type() == Type.TEXT) return r.text() == null ? HudFormat.MISSING : r.text();
 		if (r.value() == null || r.value().isNaN() || r.value().isInfinite()) return HudFormat.MISSING;
@@ -584,7 +565,6 @@ public final class HudExpr {
 		return format == null ? 0 : Math.max(0, HudFormat.names(kind).indexOf(format));
 	}
 
-	// what a rule matches on, formats + brackets left out
 	public static String key(Node node) {
 		return switch (node) {
 			case Num n -> Double.toString(n.value());
@@ -595,7 +575,6 @@ public final class HudExpr {
 		};
 	}
 
-	// default range + formats left out
 	public static String plain(Node node) {
 		return switch (node) {
 			case Num n -> n.type() == Type.TIME ? HudFormat.thresholdText(Kind.TIME, n.value()) : HudFormat.thresholdText(Kind.COINS, n.value());
@@ -645,7 +624,6 @@ public final class HudExpr {
 		return values(node).isEmpty();
 	}
 
-	// typed decimals of a number on its own, for =
 	static Integer decimals(Node node) {
 		return switch (node) {
 			case Num n -> n.decimals();

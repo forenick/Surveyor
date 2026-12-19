@@ -5,7 +5,6 @@ import java.util.List;
 
 import dev.skysurveyor.util.Resources;
 
-// deployable_blocks.txt, what counts toward "none placed"
 public final class MinedBlocks {
 	private static MinedBlocks defaults;
 
@@ -31,7 +30,6 @@ public final class MinedBlocks {
 		return defaults;
 	}
 
-	// id w/o namespace, null = unknown = no
 	public boolean counts(String block) {
 		if (block == null) return false;
 		if (blocks.contains(block)) return true;

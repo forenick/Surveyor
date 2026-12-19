@@ -16,7 +16,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
-// made up sessions, 1 per day
 class StatsRangeTest {
 	private static final long DAY = 24 * 3_600_000L;
 
@@ -38,7 +37,6 @@ class StatsRangeTest {
 		List<SessionSummary> sessions = tenDays();
 		long now = 9 * DAY + 3_600_000;
 		assertSame(sessions, StatsRange.ALL_TIME.sessions(sessions, now));
-		// days 3 to 9 started in the last 7 days
 		assertEquals(7, StatsRange.LAST_7_DAYS.sessions(sessions, now).size());
 		assertEquals(3 * DAY, StatsRange.LAST_7_DAYS.sessions(sessions, now).getLast().start());
 		List<SessionSummary> recent = StatsRange.LAST_5_SESSIONS.sessions(sessions, now);
@@ -55,7 +53,6 @@ class StatsRangeTest {
 		assertEquals(9 * DAY + 120_000, entries.getLast().enteredAt());
 	}
 
-	// config.json keeps these, never rename
 	@Test
 	void savedNamesStay() {
 		assertEquals(StatsRange.ALL_TIME, StatsRange.ofSaved("all_time"));
@@ -75,15 +72,12 @@ class StatsRangeTest {
 	void patchFileParses() {
 		Patch patch = Patches.defaults().newest();
 		assertEquals("0.27.3", patch.name());
-		// thread post time, 2026-11-17 10:42:53 -05:00
 		assertEquals(Instant.parse("2026-11-17T15:42:53Z").toEpochMilli(), patch.startMillis());
-		// "patch", else it reads like a mod version
 		assertEquals("Since patch 0.27.3", StatsRange.SINCE_PATCH.displayName());
 		assertEquals("Last 5 sessions", StatsRange.LAST_5_SESSIONS.displayName());
 		assertEquals("All-time", StatsRange.ALL_TIME.displayName());
 	}
 
-	// cut at the start of day 5: before, on and after
 	@Test
 	void sinceThePatch() {
 		Patches patches = Patches.parse(List.of("# comment", "0.27.3 1970-01-06"));

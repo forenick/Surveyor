@@ -14,7 +14,6 @@ public final class DeployableText {
 		Kind kind();
 	}
 
-	// a new one placed w/ this one still out on the server
 	public record Removed(Kind kind) implements Chat {
 	}
 
@@ -29,7 +28,6 @@ public final class DeployableText {
 		this.deployables = deployables;
 	}
 
-	// cheap look at a plain name before toLegacy + stand(), never false for a stand. § in it = cant tell
 	public boolean maybeStand(String plain) {
 		if (plain.indexOf('§') >= 0) return true;
 		if (!plain.stripTrailing().endsWith("s")) return false;
@@ -39,7 +37,6 @@ public final class DeployableText {
 		return false;
 	}
 
-	// null = not one of the five
 	public Stand stand(String legacyName) {
 		Matcher m = patterns.match("deployable.stand", TextPatterns.clean(legacyName));
 		if (m == null) return null;
@@ -52,7 +49,6 @@ public final class DeployableText {
 		}
 	}
 
-	// null = not about one of the five
 	public Chat chat(String legacy) {
 		String text = TextPatterns.clean(legacy);
 		Matcher m;
@@ -67,7 +63,6 @@ public final class DeployableText {
 		return null;
 	}
 
-	// null = not a mining deployable, UNKNOWN = one not in the file
 	public Kind item(String legacyName, List<String> lore) {
 		if (lore.isEmpty() || !patterns.matches("deployable.item", TextPatterns.clean(lore.getFirst()))) return null;
 		Kind kind = deployables.byName(TextPatterns.clean(legacyName).strip());

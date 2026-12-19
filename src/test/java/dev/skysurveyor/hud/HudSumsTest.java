@@ -19,6 +19,7 @@ import dev.skysurveyor.journal.JsonLinesFile;
 import dev.skysurveyor.journal.MetalYield;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.PersonalBests;
+import dev.skysurveyor.journal.SessionBook;
 import dev.skysurveyor.money.DropList;
 import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.ItemIds;
@@ -36,7 +37,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// real journal, saved prices only. expected = LiveHud sums before HudSums
 class HudSumsTest {
 	private static final TextPatterns PATTERNS = TextPatterns.defaults();
 	private static final ItemIds IDS = ItemIds.bundled(Map.of());
@@ -54,16 +54,16 @@ class HudSumsTest {
 	private static final class FakeJournal {
 		final List<JournalEntry> shafts = new ArrayList<>();
 		final List<MiningEntry> outside = new ArrayList<>();
+		SessionBook book = SessionBook.NONE;
 
 		HudSums.Journal sums() {
 			return new HudSums.Journal(shafts::size, () -> shafts.isEmpty() ? null : shafts.getFirst(),
 					from -> List.copyOf(shafts.subList(from, shafts.size())), outside::size,
 					() -> outside.isEmpty() ? null : outside.getFirst(), from -> List.copyOf(outside.subList(from, outside.size())),
-					() -> 0, List::of);
+					() -> 0, List::of, () -> book);
 		}
 	}
 
-	// counts uncached values, the slow part
 	private static final class FakeMoney {
 		MoneySettings settings = MoneySettings.DEFAULTS;
 		Excluded excluded = Excluded.NONE;
@@ -89,7 +89,6 @@ class HudSumsTest {
 		return MiningValue.lines(entry, ShaftValue.layered(entry.prices(), id -> null), settings, IDS, PATTERNS);
 	}
 
-	// null = none has a value, in list order like the old sums
 	private static <T> Double sum(List<T> list, Function<T, Double> values) {
 		Double total = null;
 		for (T item : list) total = MoneyStats.plus(total, values.apply(item));
@@ -130,6 +129,26 @@ class HudSumsTest {
 			DropList before = shafts.summed().plus(outside.summed()).list(settings.isIronman(), PATTERNS);
 			assertEquals(before, all.shaftLines().plus(all.outsideLines()).list(settings.isIronman(), PATTERNS));
 		}
+	}
+
+	@Test
+	void anEndedSessionRunsToItsEndInTheGoalRate() {
+		FakeJournal journal = full();
+		HudSums sums = new HudSums(journal.sums(), new FakeMoney().sums(), Runnable::run, Runnable::run);
+		sums.updateGoal(0, 1);
+		Double before = sums.goal(0).perHour();
+		double made = sums.goal(0).made();
+		assertNotNull(before);
+
+		JournalStats.SessionSummary newest = JournalStats.sessions(entries, mining, List.of()).getFirst();
+		journal.book = SessionBook.NONE.withName(newest.id(), "Jade & Amber <3");
+		sums.updateGoal(0, 1);
+		assertEquals(before, sums.goal(0).perHour(), "a name changes nothing");
+
+		journal.book = journal.book.withEnded(newest.id(), newest.end() + 3_600_000);
+		sums.updateGoal(0, 1);
+		assertTrue(sums.goal(0).perHour() < before, "an hour longer, same coins");
+		assertEquals(made, sums.goal(0).made(), 1e-9);
 	}
 
 	@Test
@@ -178,7 +197,6 @@ class HudSumsTest {
 		assertEquals(all.items().size(), added.items().size());
 	}
 
-	// mining before a sessions first shaft waits, comes in w/ that shaft (alpha.16)
 	@Test
 	void miningWaitsForItsSessionsFirstShaft() {
 		long last = mining.getLast().sessionId();
@@ -220,7 +238,6 @@ class HudSumsTest {
 		assertEquals(sum(entries, e -> MoneyStats.net(valueOf(e, MoneySettings.DEFAULTS))), sums.allTime().worth().shafts());
 	}
 
-	// excluded: out of all-time coins + drops (still adding up) + money pbs, back again = as before
 	@Test
 	void excludedShaftLeavesTheMoney() {
 		FakeMoney money = new FakeMoney();
@@ -281,7 +298,6 @@ class HudSumsTest {
 		}
 	}
 
-	// review 4.1: sacks msg outside shafts redid every pb
 	@Test
 	void pbsOnlyWhileALineWantsThem() {
 		FakeJournal journal = full();
@@ -291,24 +307,20 @@ class HudSumsTest {
 		assertEquals(0, money.computed);
 		assertTrue(sums.pbTexts(PersonalBests.DEFAULTS, null, MetalYield.ENCHANTED).isEmpty());
 
-		// a pb line shows up later
 		sums.updatePbs(PersonalBests.DEFAULTS, 1, true);
 		assertEquals(entries.size(), money.computed);
 		String rate = sums.pbTexts(PersonalBests.DEFAULTS, null, MetalYield.ENCHANTED).get("session_coin_rate");
 		assertNotNull(rate);
 
-		// line gone, more mining: nothing redone
 		journal.outside.removeLast();
 		sums.updatePbs(PersonalBests.DEFAULTS, 2, false);
 		assertEquals(entries.size(), money.computed);
 		assertEquals(rate, sums.pbTexts(PersonalBests.DEFAULTS, null, MetalYield.ENCHANTED).get("session_coin_rate"), "old results kept");
 
-		// back: redone w/ what changed meanwhile
 		sums.updatePbs(PersonalBests.DEFAULTS, 2, true);
 		assertEquals(2 * entries.size(), money.computed);
 	}
 
-	// io + client queued like in game: no double sums, results on the client thread
 	@Test
 	void waitsForTheIoThread() {
 		List<Runnable> io = new ArrayList<>();

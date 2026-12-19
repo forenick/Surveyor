@@ -20,10 +20,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// "both" = tab says dwarven mines in a shaft
 class MiningRulesTest {
 	private static final long MINUTE = 60_000;
-	// rec 5
 	private static final List<String> TUNG_1 = List.of("§8§711/15/26 §8m10§8§u§8§88A TUNG_1", "§b §7 §bGlacite M§b§p§b§bineshafts");
 	private static final String STASH = "§r§f             §7You have §37,726,738 §7materials stashed away!";
 
@@ -131,7 +129,6 @@ class MiningRulesTest {
 
 	@Test
 	void clockScopes() {
-		// {in shaft, in mines} -> counts for SHAFT, MINES_OUTSIDE_SHAFT, MINES_OR_SHAFT
 		boolean[][] places = {{false, false}, {false, true}, {true, false}, {true, true}};
 		boolean[][] counts = {{false, false, false}, {false, true, true}, {true, false, true}, {true, false, true}};
 		for (int p = 0; p < places.length; p++) {

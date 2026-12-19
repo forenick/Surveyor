@@ -31,7 +31,6 @@ class DeployableTextTest {
 		assertEquals('6', deployables.byName("Will-o'-wisp").color());
 	}
 
-	// stands from the game logs (12-06 21-51, 11-21 16-46, 11-21 20-37, 11-27 00-24)
 	@Test
 	void nameStandsOfAllFive() {
 		assertStand("§6§lWill-o'-wisp §e300s", "Will-o'-wisp", 300);
@@ -43,7 +42,6 @@ class DeployableTextTest {
 		assertStand("§6§lWill-o'-wisp §e1s", "Will-o'-wisp", 1);
 	}
 
-	// power orbs (12-03) + skyblock timers look alike
 	@Test
 	void powerOrbsAndOtherCountdownsDontCount() {
 		assertNull(text.stand("§5Overflux §e60s"));
@@ -54,7 +52,6 @@ class DeployableTextTest {
 		assertNull(text.stand("§cWill-o'-wisp §e300"));
 	}
 
-	// plain names, the scan skips these before toLegacy
 	@Test
 	void quickLookSkipsOtherNames() {
 		assertFalse(text.maybeStand("Overflux 60s"));
@@ -68,15 +65,12 @@ class DeployableTextTest {
 	void chatLines() {
 		assertEquals(new Removed(deployables.byName("Will-o'-wisp")), text.chat("§eYour previous §6Will-o'-wisp §ewas removed!"));
 		assertEquals(new Despawned(deployables.byName("Will-o'-wisp")), text.chat("§cYour Will-o'-wisp despawned."));
-		// lanterns never logged, same words as the orbs (unconfirmed)
 		assertEquals(new Removed(deployables.byName("Glacite Lantern")), text.chat("§eYour previous §5Glacite Lantern §ewas removed!"));
-		// real orb lines (12-03)
 		assertNull(text.chat("§eYour previous §5Overflux Power Orb §ewas removed!"));
 		assertNull(text.chat("§cYour Overflux Power Orb despawned."));
 		assertNull(text.chat("§cAutopet §eequipped your §7[Lvl 100] §6Glacite Golem§e! §a§lVIEW RULE"));
 	}
 
-	// held item 12-06
 	@Test
 	void carriedItem() {
 		List<String> lore = List.of("§8Mining Deployable", "", "§6Ability: Deploy  §e§lRIGHT CLICK");
@@ -86,7 +80,6 @@ class DeployableTextTest {
 		assertNull(text.item("§6Will-o'-wisp", List.of()));
 	}
 
-	// scoreboard line 2, 12-06
 	@Test
 	void server() {
 		ScoreboardParser scoreboard = new ScoreboardParser(TextPatterns.defaults());

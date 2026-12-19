@@ -18,7 +18,6 @@ import org.slf4j.LoggerFactory;
 
 import dev.skysurveyor.util.SafeWrite;
 
-// unreadable file = backup before any write
 public final class HudFile {
 	private static final Logger LOGGER = LoggerFactory.getLogger("Surveyor");
 	private static final DateTimeFormatter BACKUP_TIME = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
@@ -26,13 +25,11 @@ public final class HudFile {
 	static final String OLD = ".old";
 
 	private final Path file;
-	// single thread = read before first save, saves stay in order
+	// single thread keeps saves in order
 	private final Executor io;
 	private final Supplier<LocalDateTime> clock;
 	private final Function<String, HudLayout> parse;
-	// client thread
 	private boolean loaded;
-	// io thread only. null = no backup, BAD unreadable, OLD older format or cut
 	private String backupSuffix;
 
 	public HudFile(Path file, Executor io) {
@@ -50,17 +47,15 @@ public final class HudFile {
 		return file;
 	}
 
-	// null = defaults. never completes exceptionally
 	public CompletableFuture<HudLayout> load() {
 		return CompletableFuture.supplyAsync(this::read, io);
 	}
 
-	// client thread, once load() is done
 	public void loaded() {
 		loaded = true;
 	}
 
-	// client thread. false = still loading, defaults would overwrite the file
+	// defaults would overwrite the file
 	public boolean save(String json, BooleanSupplier unchanged) {
 		if (!loaded && unchanged.getAsBoolean()) return false;
 		Runnable write = () -> {
@@ -73,34 +68,31 @@ public final class HudFile {
 		try {
 			io.execute(write);
 		} catch (RejectedExecutionException e) {
-			// game closing w/ editor open, io thread already gone
 			write.run();
 		}
 		return true;
 	}
 
-	// io thread. throwable on purpose, hostile file can overflow the stack
+	// throwable on purpose, stack overflow
 	HudLayout read() {
 		String json;
 		try {
 			if (Files.notExists(file)) return null;
 			json = Files.readString(file, StandardCharsets.UTF_8);
 		} catch (Throwable e) {
-			// maybe just locked, keep it, first save backs it up
 			backupSuffix = BAD;
 			LOGGER.warn("Could not read {}, using the default HUD", file, e);
 			return null;
 		}
 		try {
 			HudLayout layout = parse.apply(json);
-			// older format, repaired or cut hand edit, keep the original
 			if (!layout.toJson().equals(json)) backupSuffix = OLD;
 			if (layout.cutParts() > 0) {
 				LOGGER.warn("Cut {} too long parts of {}, the first save keeps the original as a backup", layout.cutParts(), file);
 			}
 			return layout;
 		} catch (Throwable e) {
-			// else the next save overwrites a hand edit
+			// else next save overwrites hand edit
 			try {
 				Path backup = Files.move(file, backupPath(BAD));
 				LOGGER.warn("Could not read {}, moved it to {} and using the default HUD", file, backup, e);
@@ -112,7 +104,6 @@ public final class HudFile {
 		}
 	}
 
-	// io thread. backup fails = no write, try again next save
 	void write(String json) throws IOException {
 		if (backupSuffix != null && !Files.notExists(file)) {
 			Files.copy(file, backupPath(backupSuffix));
@@ -121,7 +112,7 @@ public final class HudFile {
 		SafeWrite.write(file, json);
 	}
 
-	// names have 1 s steps, never copy over an older backup
+	// never overwrite an older backup
 	private Path backupPath(String suffix) {
 		String name = file.getFileName() + "." + clock.get().format(BACKUP_TIME);
 		Path path = file.resolveSibling(name + suffix);

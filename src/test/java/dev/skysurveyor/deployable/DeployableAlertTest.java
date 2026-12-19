@@ -21,7 +21,6 @@ class DeployableAlertTest {
 
 	private final DeployableAlert alert = new DeployableAlert();
 
-	// gem hits every 250 ms from..to, a tick after each
 	private Alert mine(long from, long to, boolean inShaft, boolean on, Kind carried, Shown shown) {
 		return mine(from, to, inShaft, on, carried, shown, "green_stained_glass");
 	}
@@ -74,14 +73,12 @@ class DeployableAlertTest {
 		assertNull(alert.tick(10_100, true, true, null, null, WISP));
 	}
 
-	// 12-06 JASP_1: one hit 3.4 s in, next 14 s later
 	@Test
 	void oneHitIsntThreeSeconds() {
 		alert.onHit(3_400, true);
 		for (long t = 3_400; t <= 8_000; t += 50) assertNull(alert.tick(t, true, true, WISP, null, null));
 	}
 
-	// nick 12-07: stone + wool on the way to the corpses isnt mining for this title
 	@Test
 	void stoneThenGemsTitleThreeSecondsAfterTheFirstGem() {
 		assertNull(mine(0, 20_000, true, true, WISP, null, "stone"));
@@ -102,7 +99,6 @@ class DeployableAlertTest {
 		assertNull(mine(120_250, 240_000, true, true, WISP, null, "packed_ice"), "glacite neither");
 	}
 
-	// metal ids from nick 12-07, no break of them in his logs
 	@Test
 	void tungstenAndUmberCount() {
 		for (String block : java.util.List.of("clay", "infested_cobblestone", "terracotta", "brown_terracotta", "smooth_red_sandstone")) {

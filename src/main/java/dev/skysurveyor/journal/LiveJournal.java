@@ -20,7 +20,9 @@ import org.slf4j.LoggerFactory;
 
 import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.TextPatterns;
+import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.money.LiveMoney;
+import dev.skysurveyor.money.Worth;
 import dev.skysurveyor.settings.DevSettings;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.SummarySettings;
@@ -28,7 +30,6 @@ import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.Guard;
 import dev.skysurveyor.util.SmallFile;
 
-// live adapter of the journal run: clock, files, chat, toast. local chat or toast only, nothing sent
 public final class LiveJournal {
 	private static final Logger LOGGER = LoggerFactory.getLogger("Surveyor");
 
@@ -37,7 +38,6 @@ public final class LiveJournal {
 	private final FirstRunHint firstRun = new FirstRunHint();
 	private final LiveMoney money;
 	private final LiveSettings settings;
-	// every .jsonl write + load, in order per file
 	private final ExecutorService io = Executors.newSingleThreadExecutor(task -> {
 		Thread thread = new Thread(task, "Surveyor journal");
 		thread.setDaemon(true);
@@ -50,9 +50,11 @@ public final class LiveJournal {
 	private Consumer<ToastText> toasts = text -> {
 	};
 	private final List<Consumer<JournalEntry>> entryListeners = new ArrayList<>();
-	// null b4 start. false = file unreadable + not moved, never save over it
 	private Path archivedFile;
 	private volatile boolean canSaveArchived = true;
+	private Path sessionsFile;
+	private boolean sessionsLoaded;
+	private volatile boolean canSaveSessions;
 
 	public LiveJournal(BooleanSupplier inMiningArea, BooleanSupplier inShaft, LiveMoney money, LiveSettings settings) {
 		this.money = money;
@@ -74,7 +76,6 @@ public final class LiveJournal {
 				onEntry(entry);
 			}
 
-			// fetches only whats stale
 			@Override
 			public void onMining(MiningEntry entry) {
 				savedMining.append(entry);
@@ -96,7 +97,16 @@ public final class LiveJournal {
 				saveArchived(archived);
 			}
 
-			// local chat only, nothing sent
+			@Override
+			public void onSessionBook(SessionBook book) {
+				saveSessions(book);
+			}
+
+			@Override
+			public void onSessionEnded(SessionSummary ended) {
+				Guard.run("session end summary", () -> sessionEnded(ended));
+			}
+
 			@Override
 			public void onPauseEnded(boolean shaft, boolean stillPaused) {
 				Minecraft.getInstance().gui.hud.getChat().addClientSystemMessage(Component.literal(Pauses.endedText(shaft, stillPaused)));
@@ -105,7 +115,6 @@ public final class LiveJournal {
 		run = new JournalRun(TextPatterns.defaults(), inMiningArea, inShaft, pricer, output, () -> settings.get().journal().tracking());
 	}
 
-	// client thread. the screen archives + restores here
 	public void archive(Archived now) {
 		run.archive(now);
 		saveArchived(now);
@@ -119,7 +128,33 @@ public final class LiveJournal {
 		});
 	}
 
-	// readers ask this, not the adapter
+	public boolean sessionBook(SessionBook now) {
+		if (!sessionsLoaded) return false;
+		run.sessionBook(now);
+		saveSessions(now);
+		return true;
+	}
+
+	private void saveSessions(SessionBook now) {
+		Path file = sessionsFile;
+		if (file == null || !sessionsLoaded) return;
+		io.execute(() -> {
+			if (canSaveSessions) SmallFile.write(file, now.toJson());
+		});
+	}
+
+	public JournalRun.End endSession() {
+		return run.endSession(System.currentTimeMillis());
+	}
+
+	private void sessionEnded(SessionSummary summary) {
+		Worth worth = money.sessionMoney().of(summary);
+		var chat = Minecraft.getInstance().gui.hud.getChat();
+		for (String line : SummaryText.sessionEnded(summary.lengthMillis(), worth.coins(), worth.perHour())) {
+			chat.addClientSystemMessage(Component.literal(line));
+		}
+	}
+
 	public JournalRun run() {
 		return run;
 	}
@@ -135,12 +170,23 @@ public final class LiveJournal {
 	public void start(Minecraft client) {
 		Path folder = DataFolder.in(client.gameDirectory.toPath());
 		archivedFile = folder.resolve(Archived.FILE);
-		// same io thread, so its handed in b4 the lists
+		// same io thread, order matters
 		io.execute(() -> {
 			Archived read = SmallFile.read(archivedFile, Archived::fromJson, Archived.NONE, "archived sessions");
 			canSaveArchived = read != null;
 			Archived loaded = read == null ? Archived.NONE : read;
 			if (!loaded.isEmpty()) client.execute(() -> Guard.run("load archived", () -> run.archive(loaded)));
+		});
+		sessionsFile = folder.resolve(SessionBook.FILE);
+		io.execute(() -> {
+			SessionBook read = SmallFile.read(sessionsFile, SessionBook::fromJson, SessionBook::toJson, SessionBook.NONE, "session names");
+			canSaveSessions = read != null;
+			SessionBook loaded = read == null ? SessionBook.NONE : read;
+			client.execute(() -> Guard.run("load sessions", () -> {
+				// before the merge, it saves
+				sessionsLoaded = true;
+				run.loadedSessionBook(loaded);
+			}));
 		});
 		saved.load(client, new JournalFile(folder.resolve("journal.jsonl"), io), run::loadedShafts);
 		savedMining.load(client, new JsonLinesFile<>(folder.resolve("mining.jsonl"), MiningEntry.class, entry -> entry.items() != null, io),
@@ -151,8 +197,11 @@ public final class LiveJournal {
 				run::loadedBreaks);
 	}
 
+	public boolean shaftsAllRead() {
+		return saved.complete && saved.file.allRead();
+	}
+
 	private static final class Saved<T> {
-		// client thread
 		boolean complete;
 		private JsonLinesFile<T> file;
 
@@ -165,7 +214,6 @@ public final class LiveJournal {
 			}));
 		}
 
-		// file null b4 start
 		void append(T entry) {
 			if (file != null) file.append(entry);
 		}
@@ -175,7 +223,6 @@ public final class LiveJournal {
 		boolean wasRunning = run.searchRunning();
 		long now = System.currentTimeMillis();
 		run.onEvent(event, now);
-		// prices age in a long shaft too
 		Guard.run("price check", () -> {
 			if (priceCheck.onEvent(event, now)) money.refresh();
 		});
@@ -194,7 +241,6 @@ public final class LiveJournal {
 		logTimerStart(wasRunning);
 	}
 
-	// client thread
 	public void tick(boolean atSpawn, boolean flask) {
 		run.onTick(atSpawn, flask, System.currentTimeMillis());
 	}
@@ -203,22 +249,18 @@ public final class LiveJournal {
 		run.onTabList(lines, System.currentTimeMillis());
 	}
 
-	// client thread, every poll
 	public void onEffects(Set<String> running) {
 		run.onEffects(running);
 	}
 
-	// moneys io thread
 	public void onElection(JsonObject json) {
 		run.onElection(json, System.currentTimeMillis());
 	}
 
-	// client thread
 	public Boolean togglePause() {
 		return run.togglePause(System.currentTimeMillis());
 	}
 
-	// local chat only, nothing sent. client thread
 	public void onTick(boolean inMines) {
 		if (firstRun.check(inMines, saved.complete, run.entryCount())) {
 			Minecraft.getInstance().gui.hud.getChat().addClientSystemMessage(Component.literal(FirstRunHint.TEXT));
@@ -236,15 +278,14 @@ public final class LiveJournal {
 		run.onStillMining(System.currentTimeMillis());
 	}
 
-	public void onWorldChange() {
-		run.onWorldChange(System.currentTimeMillis());
+	public void onWorldChange(long now) {
+		run.onWorldChange(now);
 	}
 
 	private void logTimerStart(boolean wasRunning) {
 		if (!wasRunning && run.searchRunning()) LOGGER.info("Spawn timer started");
 	}
 
-	// for bug reports
 	public Map<String, Integer> skippedLines() {
 		Map<String, Integer> skipped = new LinkedHashMap<>();
 		for (Saved<?> part : List.of(saved, savedMining, savedStash, savedBreaks)) {

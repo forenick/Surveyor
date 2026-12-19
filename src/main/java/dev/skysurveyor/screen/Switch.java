@@ -12,9 +12,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.input.MouseButtonEvent;
 
-// on = green, off = grey, never red (mockups/ui-system-v1.html)
 public final class Switch extends BaseUIComponent {
-	// display choices
 	public static final int TRACK_WIDTH = 20;
 	public static final int TRACK_HEIGHT = 10;
 	private static final int KNOB = TRACK_HEIGHT - 2;
@@ -27,10 +25,8 @@ public final class Switch extends BaseUIComponent {
 	private final boolean labelled;
 	private final Consumer<Boolean> changed;
 	private boolean on;
-	// off = greyed, no clicks (setting not used rn)
 	private boolean active = true;
 
-	// labelled = On / Off left of the track
 	public Switch(boolean on, boolean labelled, Consumer<Boolean> changed) {
 		this.on = on;
 		this.labelled = labelled;
@@ -49,7 +45,6 @@ public final class Switch extends BaseUIComponent {
 		cursorStyle(value ? CursorStyle.HAND : CursorStyle.POINTER);
 	}
 
-	// no event, for a refresh from outside
 	public void on(boolean value) {
 		on = value;
 	}
@@ -72,7 +67,6 @@ public final class Switch extends BaseUIComponent {
 		return TRACK_HEIGHT;
 	}
 
-	// a click, also from its name beside it
 	public void toggle() {
 		if (!active) return;
 		on = !on;
@@ -99,7 +93,6 @@ public final class Switch extends BaseUIComponent {
 		int knobX = on ? trackX + TRACK_WIDTH - 1 - KNOB : trackX + 1;
 		int knobY = trackY + 1;
 		graphics.fill(knobX, knobY, knobX + KNOB, knobY + KNOB, on ? KNOB_ON : KNOB_OFF);
-		// bevel like a button
 		graphics.fill(knobX, knobY, knobX + KNOB, knobY + 1, 0x45FFFFFF);
 		graphics.fill(knobX, knobY + 1, knobX + 1, knobY + KNOB, 0x45FFFFFF);
 		graphics.fill(knobX, knobY + KNOB - 1, knobX + KNOB, knobY + KNOB, 0x70000000);

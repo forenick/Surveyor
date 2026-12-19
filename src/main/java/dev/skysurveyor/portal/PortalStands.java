@@ -12,19 +12,14 @@ import java.util.regex.Matcher;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.settings.PortalSettings.Whose;
 
-// portals from their name stands. client thread
 public final class PortalStands {
-	// forget portals not seen for this long. display choice
 	static final long KEEP_MILLIS = 10 * 60_000;
-	// new stand this close to a spawn msg = that portal. display choice
 	static final long SPAWN_MILLIS = 5_000;
-	// 30.3 to 31.0 s measured, 4 logs. so 0s comes a bit early, never late
 	public static final long LIFE_MILLIS = 30_000;
 
 	public record Stand(int id, String legacyName, double x, double y, double z) {
 	}
 
-	// block = the name stand's block, since = first seen
 	public record Portal(String owner, int x, int y, int z, long since, String key) {
 		public double distance(double fromX, double fromY, double fromZ) {
 			return PortalBox.distance(x, y, z, fromX, fromY, fromZ);
@@ -33,16 +28,12 @@ public final class PortalStands {
 
 	private final TextPatterns patterns;
 	private List<Portal> portals = List.of();
-	// key per stand id, a stand that bobs keeps its portal. cleared on world change
 	private final Map<Integer, String> keyById = new HashMap<>();
 	private final Map<String, Long> firstSeen = new HashMap<>();
 	private final Map<String, Long> lastSeen = new HashMap<>();
-	// seen before a shaft entry
 	private final Set<String> entered = new HashSet<>();
-	// key -> when a new stand id got it, last SPAWN_MILLIS only
 	private final Map<String, Long> newStand = new HashMap<>();
 	private long spawnAt = Long.MIN_VALUE / 2;
-	// key -> ur WOW!, own portals only
 	private final Map<String, Long> spawned = new HashMap<>();
 	private long wowAt = Long.MIN_VALUE / 2;
 
@@ -50,7 +41,6 @@ public final class PortalStands {
 		this.patterns = patterns;
 	}
 
-	// null = not a portal name
 	public String owner(String legacyName) {
 		Matcher matcher = patterns.match("portal.stand", TextPatterns.clean(legacyName));
 		return matcher == null ? null : matcher.group("owner");
@@ -84,26 +74,22 @@ public final class PortalStands {
 		newStand.values().removeIf(at -> now - at > SPAWN_MILLIS);
 	}
 
-	// a new portal on an entered one's block, stand may come before or after the msg. yours = WOW!
 	public void onPortalSpawned(long now, boolean yours) {
 		spawnAt = now;
 		if (yours) wowAt = now;
 		for (Map.Entry<String, Long> stand : newStand.entrySet()) {
 			if (now - stand.getValue() > SPAWN_MILLIS) continue;
 			reopen(stand.getKey(), stand.getValue());
-			// stands come in the msgs tick, a scan sees them later
 			if (yours) spawned.put(stand.getKey(), Math.min(now, stand.getValue()));
 		}
 	}
 
-	// ms till it goes, null = not urs or no WOW! seen
 	public Long left(Portal portal, String own, long now) {
 		if (own == null || !portal.owner().equalsIgnoreCase(own)) return null;
 		Long at = spawned.get(portal.key());
 		return at == null ? null : Math.max(0, at + LIFE_MILLIS - now);
 	}
 
-	// newest of urs still up, null = none
 	public Long ownLeft(String own, long now) {
 		Long most = null;
 		for (Portal portal : shown(own, Whose.YOURS)) {
@@ -117,12 +103,11 @@ public final class PortalStands {
 		if (entered.remove(key)) firstSeen.put(key, since);
 	}
 
-	// every portal seen so far counts as entered
 	public void onShaftEntered() {
 		entered.addAll(firstSeen.keySet());
 	}
 
-	// stand ids start over on a new server
+	// stand ids reset per server
 	public void onWorldChange() {
 		keyById.clear();
 		portals = List.of();
@@ -132,7 +117,6 @@ public final class PortalStands {
 		return portals;
 	}
 
-	// own = ur name, null = unknown (then only Any shows). hidden once u entered the shaft
 	public List<Portal> shown(String own, Whose whose) {
 		List<Portal> out = new ArrayList<>();
 		for (Portal portal : portals) {

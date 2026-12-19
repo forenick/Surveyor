@@ -38,11 +38,8 @@ import dev.skysurveyor.report.ReportOptions;
 import dev.skysurveyor.screen.JournalScreen;
 import dev.skysurveyor.util.DataFolder;
 
-// 0.28.4 slice 4: a shaft out of the money, journal + stats + hud, put back after
-// own class bc ScreenShots changes a lot. -Pshots w/o journal skips it
 public class ExcludedShots implements FabricClientGameTest {
 	private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm");
-	// money box w/ all-time lines, the seed has no running session
 	private static final String BOX = """
 			{"version":3,"boxes":[{"id":"money","title":"Money","showTitle":true,"showInShaft":true,"showInMines":true,"showElsewhere":false,
 			"background":"FRAME","scale":1.0,"align":"LEFT","labelColor":"7","valueColor":"f","anchorX":"START","anchorY":"START",
@@ -67,16 +64,13 @@ public class ExcludedShots implements FabricClientGameTest {
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			world.getConnection().waitForChunksRender();
 			parkCursor(context);
-			// rows found by start time, w/o by day it drops at scale 4. settings shots reset it off
 			context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withJournal(s.journal().withByDay(true))));
 			for (int i = 0; i < 200 && !context.computeOnClient(mc -> Surveyor.MONEY.canExclude(Surveyor.JOURNAL.entries().getLast())); i++) {
 				context.waitTicks(5);
 			}
 			SessionSummary session = biggestSession(context);
-			// most coins, so the change shows
 			JournalEntry entry = context.computeOnClient(mc -> session.entries().stream().filter(e -> Surveyor.MONEY.valuer().value(e) != null)
 					.max(Comparator.comparingDouble(e -> Surveyor.MONEY.valuer().value(e).net())).orElseThrow());
-			// its coin cell finds the row, the time column drops on narrow screens
 			String at = context.computeOnClient(mc -> ChatFormatting.stripFormatting(CoinBreakdown.coins(Surveyor.MONEY.valuer().value(entry).net())));
 			System.out.println("[excluded] shaft " + entry.shaftId() + " entered " + clock(entry.enteredAt()) + ", own coins " + at);
 			HudLayout layout = context.computeOnClient(mc -> Surveyor.HUD.layout());
@@ -111,7 +105,6 @@ public class ExcludedShots implements FabricClientGameTest {
 					press(context, row(at), InputConstants.MOUSE_BUTTON_LEFT, "row " + at);
 					context.waitTicks(10);
 				}
-				// back via the detail button
 				reveal(context, button("Count in money"), "Count in money");
 				press(context, button("Count in money"), InputConstants.MOUSE_BUTTON_LEFT, "Count in money");
 				context.waitTicks(10);
@@ -128,7 +121,6 @@ public class ExcludedShots implements FabricClientGameTest {
 		}
 	}
 
-	// a report w/ the shaft excluded, for ./gradlew report
 	private static void report(ClientGameTestContext context, SessionSummary session) {
 		Path zip = context.computeOnClient(mc -> {
 			LiveReport.Gathered gathered = LiveReport.gather(mc, LiveReport.newId(),
@@ -152,14 +144,12 @@ public class ExcludedShots implements FabricClientGameTest {
 		}
 	}
 
-	// no screen, boxes drawn as in the mines
 	private static void hudShot(ClientGameTestContext context, String name) {
 		context.setScreen(() -> null);
 		context.runOnClient(mc -> {
 			Surveyor.HUD.setLayout(HudLayout.fromJson(BOX));
 			Surveyor.HUD.testPlace(true, false);
 		});
-		// all-time sums land from the hud thread
 		context.waitTicks(60);
 		context.takeScreenshot(name);
 		context.runOnClient(mc -> Surveyor.HUD.testPlace(null, null));
@@ -219,7 +209,6 @@ public class ExcludedShots implements FabricClientGameTest {
 		context.waitTicks(3);
 	}
 
-	// one notch at a time till it shows
 	private static void reveal(ClientGameTestContext context, Finder finder, String what) {
 		for (int i = 0; i < 150; i++) {
 			double[] step = context.computeOnClient(mc -> {
@@ -252,7 +241,6 @@ public class ExcludedShots implements FabricClientGameTest {
 		return c;
 	}
 
-	// the shaft table row by a cell, 4 cells left at scale 4. 2 alike = fail
 	private static Finder row(String cell) {
 		return r -> {
 			List<LabelComponent> all = new ArrayList<>();

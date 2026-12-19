@@ -25,9 +25,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// money.itemRules in config.json (Docs/suggestions-0.31-design.md s4)
 class ItemRulesConfigTest {
-	private static final Path NICK = OldSaves.ROOT.resolve("0.30.0-alpha.28/config.json");
+	private static final Path SAVED = OldSaves.ROOT.resolve("0.30.0-alpha.28/config.json");
 
 	private static JsonObject file(Path tmp) throws Exception {
 		return JsonParser.parseString(Files.readString(tmp.resolve("config.json"))).getAsJsonObject();
@@ -39,10 +38,9 @@ class ItemRulesConfigTest {
 		return config;
 	}
 
-	// nicks real file: rules in as the last money key, out again when the last one follows
 	@Test
-	void roundTripOnNicksFile(@TempDir Path tmp) throws Exception {
-		Files.copy(NICK, tmp.resolve("config.json"));
+	void roundTripOnSavedFile(@TempDir Path tmp) throws Exception {
+		Files.copy(SAVED, tmp.resolve("config.json"));
 		JsonObject before = file(tmp);
 		ConfigFile config = load(tmp);
 		MoneySettings plain = config.get().money();
@@ -92,7 +90,6 @@ class ItemRulesConfigTest {
 		assertEquals(MoneySettings.GemTier.FINE, odd.get().money().gemTier());
 	}
 
-	// a newer versions part or gem: kept in the file, never asked
 	@Test
 	void unknownKeysKeptAndIgnored(@TempDir Path tmp) throws Exception {
 		Files.writeString(tmp.resolve("config.json"), """
@@ -101,7 +98,6 @@ class ItemRulesConfigTest {
 		ConfigFile config = load(tmp);
 		MoneySettings money = config.get().money();
 		assertEquals(3, money.rules().rules().size());
-		// made up price, only the rule matters
 		Map<String, ItemPrice> prices = Map.of("FLAWLESS_JADE_GEM", new ItemPrice(80.0, 160.0, null));
 		PriceRules rules = new PriceRules(prices::get, money, ItemIds.bundled(Map.of()), TextPatterns.defaults());
 		PriceRules none = new PriceRules(prices::get, MoneySettings.DEFAULTS, ItemIds.bundled(Map.of()), TextPatterns.defaults());
@@ -116,7 +112,6 @@ class ItemRulesConfigTest {
 		assertEquals(more, load(tmp).get().money());
 	}
 
-	// settings reset all takes the panel's rules too, like the portal look
 	@Test
 	void resetAllTakesTheRules() {
 		Settings ruled = Settings.DEFAULTS.withMoney(MoneySettings.DEFAULTS.withItemRules(ItemRules.NONE.withCount("GLOSSY_GEMSTONE", false)));

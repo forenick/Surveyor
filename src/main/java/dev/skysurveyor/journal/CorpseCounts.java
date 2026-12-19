@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiFunction;
 
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.detection.Corpse;
@@ -11,8 +12,6 @@ import dev.skysurveyor.detection.CorpseLoot;
 import dev.skysurveyor.detection.Shaft;
 import dev.skysurveyor.journal.JournalStats.CorpseCount;
 
-// tab flips to LOOTED 0.7-3 s after loot msg, loot + leave = saved
-// looted = max(tab, chat), total = max(tab, looted)
 public final class CorpseCounts {
 	private CorpseCounts() {
 	}
@@ -25,7 +24,6 @@ public final class CorpseCounts {
 		return of(shaft.corpses(), shaft.loots());
 	}
 
-	// type order, chat-only types get a row too
 	public static Map<String, CorpseCount> of(List<Corpse> corpses, List<CorpseLoot> loots) {
 		Map<String, int[]> counts = new LinkedHashMap<>();
 		for (Corpse corpse : corpses) {
@@ -43,7 +41,6 @@ public final class CorpseCounts {
 		return result;
 	}
 
-	// per shaft counts added up, type order
 	public static Map<String, CorpseCount> of(List<JournalEntry> entries) {
 		Map<String, int[]> sums = new LinkedHashMap<>();
 		for (JournalEntry entry : entries) {
@@ -58,7 +55,6 @@ public final class CorpseCounts {
 		return result;
 	}
 
-	// w/o building every type
 	public static int looted(JournalEntry entry, String type) {
 		int tab = 0;
 		for (Corpse corpse : entry.corpses()) {
@@ -79,16 +75,23 @@ public final class CorpseCounts {
 		return counts.values().stream().mapToInt(CorpseCount::total).sum();
 	}
 
-	// "1/2 L", journal column + hud line. dark grey till one is looted
 	public record Part(char color, String text) {
 	}
 
 	public static List<Part> parts(Map<String, CorpseCount> counts) {
+		return parts(counts, (count, letter) -> count.looted() + "/" + count.total() + " " + letter);
+	}
+
+	public static List<Part> shortParts(Map<String, CorpseCount> counts) {
+		return parts(counts, (count, letter) -> (count.looted() == count.total() ? String.valueOf(count.looted()) : count.looted() + "/" + count.total()) + letter);
+	}
+
+	private static List<Part> parts(Map<String, CorpseCount> counts, BiFunction<CorpseCount, Character, String> label) {
 		List<Part> parts = new ArrayList<>();
 		for (Map.Entry<String, CorpseCount> e : counts.entrySet()) {
 			CorpseCount count = e.getValue();
 			char color = count.looted() > 0 ? CorpseType.color(e.getKey()).charAt(1) : '8';
-			parts.add(new Part(color, count.looted() + "/" + count.total() + " " + e.getKey().charAt(0)));
+			parts.add(new Part(color, label.apply(count, e.getKey().charAt(0))));
 		}
 		return parts;
 	}

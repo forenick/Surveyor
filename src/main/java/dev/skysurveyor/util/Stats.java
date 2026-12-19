@@ -6,7 +6,6 @@ public final class Stats {
 	private Stats() {
 	}
 
-	// even count = middle two
 	public static double median(List<Double> values) {
 		List<Double> sorted = values.stream().sorted().toList();
 		int n = sorted.size();

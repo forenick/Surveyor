@@ -11,7 +11,6 @@ import dev.skysurveyor.journal.FossilYield;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-// action bar, rec 11-21 (jade fossil, 2:17 to 2:26)
 class FossilEssenceTest {
 	private static final String MIDDLE = "§r§64,167/3,792     §d+4 Fossil Essence     §b811/919 §3400     §4120/132     ";
 	private static final String END = "§r§64,167/3,792     §250,498/100k Drill Fuel     §d+8 Fossil Essence";
@@ -47,11 +46,9 @@ class FossilEssenceTest {
 	@Test
 	void blocksTimesTheAverageBarAfterABreak() {
 		Shaft shaft = enter();
-		// bar before any block: not a sample
 		tracker.onActionBar(1, MIDDLE);
 		tracker.onBlockBreak("quartz_block", List.of("quartz_slab", "stone"));
 		tracker.onActionBar(2, END);
-		// lingering bar, no new block
 		tracker.onActionBar(3, NONE);
 		tracker.onActionBar(4, END);
 		tracker.onBlockBreak("quartz_stairs", List.of());
@@ -60,11 +57,9 @@ class FossilEssenceTest {
 		assertEquals(3, shaft.fossilBlocks());
 		assertEquals(2, shaft.essenceSamples());
 		assertEquals(12, shaft.essenceShown());
-		// 3 x (8 + 4) / 2
 		assertEquals(18, FossilYield.of(shaft).essence());
 	}
 
-	// bar comes a tick before the break, then same-text resends
 	@Test
 	void resendSamplesABlockWhoseBarCameFirst() {
 		Shaft shaft = enter();
@@ -90,7 +85,6 @@ class FossilEssenceTest {
 	@Test
 	void essenceRoundsAndNeedsABar() {
 		assertEquals(0, new FossilYield(5, 0, 0).essence());
-		// 43 x 112 / 17 = 283.3
 		assertEquals(283, new FossilYield(43, 17, 112).essence());
 	}
 }

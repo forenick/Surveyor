@@ -12,7 +12,6 @@ import net.minecraft.resources.Identifier;
 
 import dev.skysurveyor.money.CoinBreakdown;
 
-// "" = small gap, not a full blank line
 final class TooltipLines {
 	private static final Identifier SHIFT_ICON = Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/shift_icon.png");
 	private static final int ICON = 8;
@@ -43,7 +42,6 @@ final class TooltipLines {
 		}
 	}
 
-	// shadow baked in
 	private record IconLine(Identifier icon, String text) implements ClientTooltipComponent {
 		@Override
 		public int getHeight(Font font) {

@@ -11,17 +11,14 @@ import java.util.regex.Pattern;
 
 import dev.skysurveyor.util.Resources;
 
-// corpse_spots.txt: layout code -> where corpses can lie
 public final class CorpseSpots {
 	private static final Pattern LINE = Pattern.compile("^(?<code>\\*_C|[A-Z]{4}_\\w)\\s*=\\s*(?<spots>[^#]+)");
 	private static final Pattern COMPLETE = Pattern.compile("^complete\\s*=\\s*(?<codes>[^#]*)");
 	private static final Pattern SPOT = Pattern.compile("^(-?[\\d.]+)\\s+(-?[\\d.]+)\\s+(-?[\\d.]+)$");
-	// crystal shafts share one map
 	private static final String CRYSTAL = "*_C";
 
 	private static CorpseSpots defaults;
 
-	// stand feet
 	public record Spot(double x, double y, double z) {
 	}
 
@@ -56,7 +53,6 @@ public final class CorpseSpots {
 		return defaults;
 	}
 
-	// empty = none known
 	public List<Spot> get(String code) {
 		if (code == null) return List.of();
 		List<Spot> exact = spots.get(code);
@@ -64,7 +60,6 @@ public final class CorpseSpots {
 		return code.endsWith("_C") ? spots.getOrDefault(CRYSTAL, List.of()) : List.of();
 	}
 
-	// list looks whole, so its spots may be proven by count
 	public boolean complete(String code) {
 		if (code == null) return false;
 		return complete.contains(code) || code.endsWith("_C") && !spots.containsKey(code) && complete.contains(CRYSTAL);

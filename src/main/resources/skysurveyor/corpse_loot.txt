@@ -1,8 +1,7 @@
-# corpse loot tables (Docs/research/16-corpse-loot-tables.md)
-# CW Frozen_Corpses, wikitext read 2026-11-25, page last edited 2026-11-22 09:21. the wiki marks parts stale
-# rolls <table> = least most, each as likely. loot <table> = ID, amount, weight, Name
-# lapis: the wiki says flawed peridot x1 + x2, its fine (485 lapis: fine x1 27, x2 11, flawed never)
-# umber + tungsten share one table. its rows add up to 6,640, the pages header says 6,540 (unconfirmed which)
+# wiki Frozen_Corpses
+# format: rolls <table> = least most
+# format: loot <table> = ID, amount, weight, Name
+# table total unconfirmed
 rolls umber_tungsten = 4 7
 loot umber_tungsten = CAGED_WISP, 1, 2, Caged Wisp
 loot umber_tungsten = FROZEN_SCUTE, 1, 4, Frozen Scute
@@ -43,8 +42,7 @@ loot umber_tungsten = FINE_ONYX_GEM, 4, 700, Fine Onyx Gemstone
 loot umber_tungsten = FINE_PERIDOT_GEM, 4, 700, Fine Peridot Gemstone
 loot umber_tungsten = SUSPICIOUS_SCRAP, 2, 700, Suspicious Scrap
 
-# lapis, research/16 s3, rows add up to 16,750
-# flawed peridot x2 + x1 sit where the other 3 gems have fine, likely a wiki typo (kept as is)
+# flawed peridot as the wiki has it
 rolls lapis = 3 6
 loot lapis = BEJEWELED_HANDLE, 4, 25, Bejeweled Handle
 loot lapis = GLACITE_AMALGAMATION, 1, 25, Glacite Amalgamation
@@ -95,8 +93,7 @@ loot lapis = FLAWED_CITRINE_GEM, 20, 1000, Flawed Citrine Gemstone
 loot lapis = FLAWED_ONYX_GEM, 20, 1000, Flawed Onyx Gemstone
 loot lapis = FLAWED_PERIDOT_GEM, 20, 1000, Flawed Peridot Gemstone
 
-# vanguard, research/16 s4, rows add up to 3,515
-# dead mans chestplate: the wiki has no weight (?), not in the total
+# no weight on the wiki
 rolls vanguard = 5 8
 loot vanguard = DEAD_MANS_CHESTPLATE, 1, ?, Dead Man's Chestplate
 loot vanguard = SHATTERED_PENDANT, 1, 5, Shattered Locket

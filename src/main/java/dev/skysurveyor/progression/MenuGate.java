@@ -1,8 +1,6 @@
 package dev.skysurveyor.progression;
 
-// when MenuCommands may send (hard rules, Nick 2026-12-12). plain java so every check has a test
 public final class MenuGate {
-	// a double click sends once. display choice
 	static final long GAP_MILLIS = 1500;
 
 	public enum No {
@@ -15,7 +13,6 @@ public final class MenuGate {
 
 	private long last = Long.MIN_VALUE;
 
-	// null = may send now, and counts as sent
 	public No check(Menu menu, boolean skyblock, boolean containerOpen, long now) {
 		if (!menu.confirmed) return No.NOT_CONFIRMED;
 		if (!menu.read) return No.NO_READER;

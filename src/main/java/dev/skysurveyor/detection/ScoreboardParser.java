@@ -18,7 +18,6 @@ public final class ScoreboardParser {
 		return null;
 	}
 
-	// null = no server line, or a shafts
 	public String server(List<String> lines) {
 		for (String line : lines) {
 			Matcher m = patterns.match("scoreboard.server", TextPatterns.clean(line));

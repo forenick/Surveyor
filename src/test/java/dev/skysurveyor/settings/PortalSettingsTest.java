@@ -84,7 +84,6 @@ class PortalSettingsTest {
 		assertEquals(PortalSettings.DEFAULTS, SettingsList.resetAll(changed).portal());
 	}
 
-	// alpha.7 to alpha.10 wrote lineFrom + hideAfter, gone since alpha.11
 	@Test
 	void oldKeysLoadAndAreSkipped(@TempDir Path tmp) throws Exception {
 		Path file = tmp.resolve("config.json");
