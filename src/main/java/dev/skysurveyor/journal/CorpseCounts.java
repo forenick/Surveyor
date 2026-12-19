@@ -86,4 +86,15 @@ public final class CorpseCounts {
 		}
 		return parts;
 	}
+
+	public static List<Part> shortParts(Map<String, CorpseCount> counts) {
+		List<Part> parts = new ArrayList<>();
+		for (Map.Entry<String, CorpseCount> e : counts.entrySet()) {
+			CorpseCount count = e.getValue();
+			char color = count.looted() > 0 ? CorpseType.color(e.getKey()).charAt(1) : '8';
+			String looted = count.looted() == count.total() ? String.valueOf(count.looted()) : count.looted() + "/" + count.total();
+			parts.add(new Part(color, looted + e.getKey().charAt(0)));
+		}
+		return parts;
+	}
 }

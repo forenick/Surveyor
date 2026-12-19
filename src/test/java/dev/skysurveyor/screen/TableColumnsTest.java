@@ -154,15 +154,15 @@ class TableColumnsTest {
 				.pristineProcs(1234).scrapFound(2)
 				.mining(new MiningStats(650_000, 0, 1000, 0, "lime_stained_glass", 13.0, null, 0, 0, 13.0, 250)).build();
 		assertEquals(List.of("§bFroze", "§eCooldown", "§b100", "§d1,234", "§f2", "§f1,000", "§f25%"),
-				List.of(TableColumns.exit(full), TableColumns.mayhem(full), TableColumns.cold(full), TableColumns.pristine(full),
+				List.of(JournalText.exit(full), TableColumns.mayhem(full), TableColumns.cold(full), TableColumns.pristine(full),
 						TableColumns.scrap(full), TableColumns.blocks(full), TableColumns.boost(full)));
 		JournalEntry bare = entry().shaftId("JADE_1").exit("BYE").mayhemBuffs(List.of()).build();
 		assertEquals(List.of("§7Left", "§8-", "§8-", "§8-", "§8-", "§8-", "§8-"),
-				List.of(TableColumns.exit(bare), TableColumns.mayhem(bare), TableColumns.cold(bare), TableColumns.pristine(bare),
+				List.of(JournalText.exit(bare), TableColumns.mayhem(bare), TableColumns.cold(bare), TableColumns.pristine(bare),
 						TableColumns.scrap(bare), TableColumns.blocks(bare), TableColumns.boost(bare)));
 		assertEquals("§eSome new buff", TableColumns.mayhem(entry().mayhemBuffs(List.of("Some new buff")).build()));
-		assertEquals("§7Warped", TableColumns.exit(entry().exit("WARP").build()));
-		assertEquals("§8?", TableColumns.exit(entry().exit("LATER_REASON").build()));
+		assertEquals("§7Warped", JournalText.exit(entry().exit("WARP").build()));
+		assertEquals("§8?", JournalText.exit(entry().exit("LATER_REASON").build()));
 	}
 
 	@Test
@@ -257,7 +257,7 @@ class TableColumnsTest {
 
 	@Test
 	void efficiencyCells() {
-		assertEquals(List.of("§f50%", "§8-", "§f100%", "§8-"), MINED.stream().map(TableColumns::efficiency).toList());
+		assertEquals(List.of("§f50%", "§8-", "§f100%", "§8-"), MINED.stream().map(JournalText::efficiency).toList());
 	}
 
 	@Test

@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Map;
 
 import dev.skysurveyor.data.ShaftNames;
-import dev.skysurveyor.detection.Shaft;
 import dev.skysurveyor.journal.CorpseCounts;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats;
@@ -191,7 +190,7 @@ final class TableColumns {
 			case "coins" -> coins;
 			case "eff" -> Efficiency.shown(entry.mining());
 			case "campfire" -> campfires(entry) == 0 ? null : campfires(entry);
-			case "exit" -> exit(entry).substring(2);
+			case "exit" -> JournalText.exit(entry).substring(2);
 			case "mayhem" -> entry.mayhemBuffs().isEmpty() ? null : mayhem(entry).substring(2);
 			case "cold" -> entry.coldAtExit();
 			case "pristine" -> entry.pristineProcs() == 0 ? null : entry.pristineProcs();
@@ -202,24 +201,8 @@ final class TableColumns {
 		};
 	}
 
-	static String efficiency(JournalEntry entry) {
-		Double efficiency = Efficiency.shown(entry.mining());
-		return efficiency == null ? "§8-" : "§f" + Format.percent(efficiency);
-	}
-
 	static int campfires(JournalEntry entry) {
 		return JournalStats.campfireCount(entry);
-	}
-
-	static String exit(JournalEntry entry) {
-		Shaft.ExitReason exit = entry.exitReason();
-		if (exit == null) return "§8?";
-		return switch (exit) {
-			case BYE -> "§7Left";
-			case WARP -> "§7Warped";
-			case DEATH -> "§bFroze";
-			default -> "§8?";
-		};
 	}
 
 	static String mayhem(JournalEntry entry) {
@@ -228,7 +211,7 @@ final class TableColumns {
 	}
 
 	static String cold(JournalEntry entry) {
-		return entry.coldAtExit() == null ? NONE : "§b" + entry.coldAtExit();
+		return JournalText.cold(entry);
 	}
 
 	static String pristine(JournalEntry entry) {

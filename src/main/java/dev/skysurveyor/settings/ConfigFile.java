@@ -5,6 +5,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
@@ -26,6 +28,8 @@ final class ConfigFile {
 	private final AtomicReference<Settings> memory = new AtomicReference<>(Settings.DEFAULTS);
 	private volatile String saveError;
 	private volatile boolean readCleanly;
+	private final Set<String> unread = ConcurrentHashMap.newKeySet();
+	private volatile boolean sectionsRead;
 	private long loadedMtime = Long.MIN_VALUE;
 
 	ConfigFile(Path folder) {
@@ -125,10 +129,12 @@ final class ConfigFile {
 			JsonObject json = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject();
 			boolean clean = true;
 			for (ConfigSection<?> section : ConfigSection.ALL) clean &= load(section, json);
+			sectionsRead = true;
 			readCleanly = clean && !keepUnknown(json);
 			saveError = null;
 		} catch (IOException | RuntimeException e) {
 			readCleanly = false;
+			sectionsRead = false;
 			LOGGER.warn("Could not read {}: {}", file, e.toString());
 		}
 	}
@@ -137,12 +143,18 @@ final class ConfigFile {
 		return readCleanly;
 	}
 
+	boolean readCleanly(String key) {
+		return sectionsRead && !unread.contains(key);
+	}
+
 	private <T> boolean load(ConfigSection<T> section, JsonObject json) {
 		try {
 			T loaded = read(section, json);
 			set(section, loaded == null ? section.of(Settings.DEFAULTS) : loaded);
+			unread.remove(section.key());
 			return true;
 		} catch (RuntimeException e) {
+			unread.add(section.key());
 			LOGGER.warn("Could not read \"{}\" in {}: {}", section.key(), file, e.toString());
 			return false;
 		}

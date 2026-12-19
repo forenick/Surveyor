@@ -307,7 +307,7 @@ public final class LiveBadges {
 		return true;
 	}
 
-	static MutableComponent badges(BadgeList.Holder holder) {
+	public static MutableComponent badges(BadgeList.Holder holder) {
 		HoverEvent hover = card(holder.roles().getFirst(), holder.note());
 		MutableComponent out = Component.literal("[").setStyle(BRACKET.withHoverEvent(hover));
 		for (Role role : holder.roles()) {

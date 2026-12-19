@@ -238,13 +238,13 @@ final class JournalTable {
 			cell.child(label("§8-"));
 			return cell;
 		}
-		LabelComponent text = label(JournalScreen.spawnCell(millis));
+		LabelComponent text = label(JournalText.spawnCell(millis));
 		text.horizontalSizing(Sizing.fixed(column.width() - SPAWN_BAR - 3));
 		cell.child(text);
 		int barMax = SPAWN_BAR + column.extra();
 		BoxComponent bar = UIComponents.box(Sizing.fixed(Math.max(1, (int) (barMax * millis / Math.max(1, slowest)))), Sizing.fixed(3));
 		bar.fill(true);
-		bar.color(average == null || millis < average ? GREEN : GREY);
+		bar.color(JournalText.fasterSpawn(millis, average) ? GREEN : GREY);
 		cell.child(bar);
 		return cell;
 	}

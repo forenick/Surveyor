@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.135
+- Copy card on a session: an image of it to share
+
 ### 0.30.0-alpha.134
 - The pickaxe ability line has its own colours for the name and the time.
 - `{ability_name}` and `{ability_time}` for custom text.

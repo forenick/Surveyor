@@ -54,6 +54,7 @@ import net.minecraft.network.chat.Component;
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.calc.GameData;
 import dev.skysurveyor.calc.Learner;
+import dev.skysurveyor.card.ShareCard;
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.data.ItemNames;
 import dev.skysurveyor.data.ShaftNames;
@@ -103,7 +104,9 @@ import dev.skysurveyor.money.SessionMoney;
 import dev.skysurveyor.money.ShaftValue;
 import dev.skysurveyor.money.ShaftValue.Line;
 import dev.skysurveyor.money.ShaftValue.Part;
+import dev.skysurveyor.money.Valuer;
 import dev.skysurveyor.money.Worth;
+import dev.skysurveyor.screen.JournalText.Card;
 import dev.skysurveyor.screen.TableColumns.Column;
 import dev.skysurveyor.settings.JournalLayout;
 import dev.skysurveyor.settings.JournalSettings;
@@ -119,6 +122,16 @@ import dev.skysurveyor.util.TextUtil;
 import static dev.skysurveyor.screen.JournalTable.barCell;
 import static dev.skysurveyor.screen.JournalTable.cell;
 import static dev.skysurveyor.screen.JournalTable.tableRow;
+import static dev.skysurveyor.screen.JournalText.cardValue;
+import static dev.skysurveyor.screen.JournalText.coinText;
+import static dev.skysurveyor.screen.JournalText.corpses;
+import static dev.skysurveyor.screen.JournalText.efficiency;
+import static dev.skysurveyor.screen.JournalText.minedColor;
+import static dev.skysurveyor.screen.JournalText.sessionNumber;
+import static dev.skysurveyor.screen.JournalText.shaftCell;
+import static dev.skysurveyor.screen.JournalText.slowestSpawn;
+import static dev.skysurveyor.screen.JournalText.spawn;
+import static dev.skysurveyor.screen.JournalText.spawnCell;
 import static dev.skysurveyor.screen.ScreenParts.PANEL;
 import static dev.skysurveyor.screen.ScreenParts.applyTooltip;
 import static dev.skysurveyor.screen.ScreenParts.label;
@@ -135,9 +148,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private record MoneyData(StatsData of, int changes, MoneyStats money, double tax, List<Worth> sessionWorths, MoneyStats mined,
 			long moneyMillis, PristineCoins pristine, RareDrops rare) {
 		Double perHour() {
-			Double total = money.total();
-			if (total == null) return null;
-			return JournalStats.perHour(rare == null ? total : total + rare.shift(), moneyMillis);
+			return SessionMoney.perHour(money, rare, moneyMillis);
 		}
 	}
 
@@ -895,8 +906,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		int sideWidth = side ? sideListWidth(sideCoins) : STRIP_WIDTH;
 		main.child(side ? sideList(sideWidth, sideCoins) : strip());
 
-		long slowest = session.entries().stream().filter(e -> e.searchMillis() != null)
-				.mapToLong(JournalEntry::searchMillis).max().orElse(1);
+		long slowest = slowestSpawn(session.entries());
 		int detailWidth = Math.clamp(width * (side ? 25 : 30) / 100, 140, 230);
 		if (pickedShafts.size() >= 2) detailWidth = Math.max(detailWidth, Math.min(200, width / 2 - PADDING));
 		List<Double> shaftCoins = session.entries().stream().map(Surveyor.MONEY.valuer()::net).toList();
@@ -1192,10 +1202,10 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			case "corpses" -> corpses(entry);
 			case "powder" -> "§f" + Format.number(JournalStats.powder(entry));
 			case "mined" -> minedText(entry);
-			case "eff" -> TableColumns.efficiency(entry);
+			case "eff" -> efficiency(entry);
 			case "coins" -> coinText(coins);
 			case "campfire" -> campfireCell(entry);
-			case "exit" -> TableColumns.exit(entry);
+			case "exit" -> JournalText.exit(entry);
 			case "mayhem" -> TableColumns.mayhem(entry);
 			case "cold" -> TableColumns.cold(entry);
 			case "pristine" -> TableColumns.pristine(entry);
@@ -1510,41 +1520,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		return button;
 	}
 
-	private record Card(SessionSummary session, Worth worth, EfficiencyStats.Group efficiency) {
-	}
-
 	private static Card card(SessionSummary session) {
-		return new Card(session, Surveyor.MONEY.sessionMoney().of(session), EfficiencyStats.of(session.entries()).all());
-	}
-
-	private static String cardValue(String id, Card card) {
-		SessionSummary session = card.session();
-		String shared = sessionNumber(id, session, card.worth());
-		if (shared != null) return shared;
-		return switch (id) {
-			case "fastest" -> spawn(session.fastestSearchMillis());
-			case "inside" -> "§f" + Format.duration(session.insideMillis());
-			case "corpses" -> corpses(CorpseCounts.of(session.entries()));
-			case "pristine" -> "§d" + Format.number(session.pristineProcs());
-			case "eff" -> card.efficiency() == null ? null : "§f" + Format.percent(card.efficiency().median());
-			case "coinRate" -> coinText(card.worth().perHour());
-			case "perShaft" -> coinText(card.worth().perShaft());
-			default -> null;
-		};
-	}
-
-	private static String sessionNumber(String key, SessionSummary session, Worth worth) {
-		return switch (key) {
-			case "length" -> "§f" + Format.duration(session.lengthMillis());
-			case "shafts" -> "§f" + session.shafts();
-			case "mined" -> "§f" + session.minedShafts();
-			case "rate" -> shaftRate(session.shaftsPerHour());
-			case "spawn" -> spawn(session.averageSearchMillis());
-			case "powder" -> "§b" + Format.number(session.powder());
-			case "lapis" -> "§9" + session.looted(CorpseType.LAPIS.label());
-			case "coins" -> coinText(worth.coins());
-			default -> null;
-		};
+		return Card.of(session, Surveyor.MONEY.sessionMoney().of(session));
 	}
 
 	private void sessionCard(SessionSummary session) {
@@ -1562,10 +1539,28 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 			coins |= group == CardNumber.COINS;
 			cardNumber(number, value, card);
 		}
-		if (!coins) return;
-		LabelComponent prices = wrapped("§8" + sessionPrices(session));
-		prices.margins(Insets.top(4));
-		detail.child(prices);
+		if (coins) {
+			LabelComponent prices = wrapped("§8" + sessionPrices(session));
+			prices.margins(Insets.top(4));
+			detail.child(prices);
+		}
+		if (session.shafts() > 0 && !Objects.equals(activeId(), session.id())) copyCardButton(session);
+	}
+
+	private void copyCardButton(SessionSummary session) {
+		ButtonComponent button = PackButton.button(Component.literal("Copy card"), b -> CardScreen.open(this, shareCard(session)));
+		button.horizontalSizing(Sizing.fill(100));
+		button.margins(Insets.top(6));
+		detail.child(button);
+	}
+
+	ShareCard shareCard(SessionSummary session) {
+		Valuer prices = Surveyor.MONEY.freshValuer();
+		SessionMoney money = Surveyor.MONEY.sessionMoney(prices);
+		List<SessionSummary> all = StatsRange.ALL_TIME.sessions(visible(), System.currentTimeMillis());
+		List<JournalEntry> allEntries = showArchived ? StatsRange.flat(all, SessionSummary::entries) : entries;
+		Double perHour = money.perHour(all, allEntries, StatsRange.flat(all, SessionSummary::mining));
+		return ShareCard.of(session, money.of(session), prices::net, new ShareCard.Journal(all.size(), perHour, allTimeSpawn, Surveyor.MONEY.settings().metalTierUsed().tier()));
 	}
 
 	private void cardNumber(CardNumber number, String value, Card card) {
@@ -2044,10 +2039,10 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 				new PickedPanel.Row("Mined", p.minedColor() + Format.decimal(p.mined()), r.minedColor() + Format.decimal(r.mined()), false, "§7Gems mined in Fine, every gem added up"),
 				new PickedPanel.Row("Time", Format.duration(p.worth().rateMillis()), Format.duration(r.worth().rateMillis()), false,
 						"§7From the exit of the shaft before to its own exit, breaks and pauses left out"),
-				pickedRow("Coins", p.worth().coins(), r.worth().coins(), JournalScreen::coinText),
-				pickedRow("Coins / h", p.worth().perHour(), r.worth().perHour(), JournalScreen::coinText, true),
-				pickedRow("Coins / shaft", p.worth().perShaft(), r.worth().perShaft(), JournalScreen::coinText, true),
-				pickedRow("Avg spawn", p.spawn(), r.spawn(), JournalScreen::spawnCell, false),
+				pickedRow("Coins", p.worth().coins(), r.worth().coins(), JournalText::coinText),
+				pickedRow("Coins / h", p.worth().perHour(), r.worth().perHour(), JournalText::coinText, true),
+				pickedRow("Coins / shaft", p.worth().perShaft(), r.worth().perShaft(), JournalText::coinText, true),
+				pickedRow("Avg spawn", p.spawn(), r.spawn(), JournalText::spawnCell, false),
 				pickedRow("Powder", p.powder(), r.powder(), n -> "§b" + Format.number(n)),
 				pickedRow("Lapis looted", p.lapis(), r.lapis(), n -> "§9" + Format.number(n)));
 		List<JournalEntry> entries = session.entries();
@@ -2084,11 +2079,11 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		List<PickedPanel.Row> rows = List.of(
 				pickedRow("Time", p.millis(), a.millis(), n -> Format.duration(n)),
 				pickedRow("Shafts", p.shafts(), a.shafts(), n -> Format.number(n)),
-				pickedRow("Shafts / h", p.shaftsPerHour(), a.shaftsPerHour(), JournalScreen::shaftRate, true),
-				pickedRow("Avg spawn", p.spawn(), a.spawn(), JournalScreen::spawnCell, false),
-				pickedRow("Coins", pw.coins(), aw.coins(), JournalScreen::coinText),
-				pickedRow("Coins / h", pw.perHour(), aw.perHour(), JournalScreen::coinText, true),
-				pickedRow("Coins / shaft", pw.perShaft(), aw.perShaft(), JournalScreen::coinText, true),
+				pickedRow("Shafts / h", p.shaftsPerHour(), a.shaftsPerHour(), JournalText::shaftRate, true),
+				pickedRow("Avg spawn", p.spawn(), a.spawn(), JournalText::spawnCell, false),
+				pickedRow("Coins", pw.coins(), aw.coins(), JournalText::coinText),
+				pickedRow("Coins / h", pw.perHour(), aw.perHour(), JournalText::coinText, true),
+				pickedRow("Coins / shaft", pw.perShaft(), aw.perShaft(), JournalText::coinText, true),
 				pickedRow("Powder", p.powder(), a.powder(), n -> "§b" + Format.number(n)),
 				pickedRow("Lapis looted", p.lapis(), a.lapis(), n -> "§9" + Format.number(n)));
 		double top = pick.stream().map(s -> worths.get(index.get(s.id())).perHour()).filter(Objects::nonNull).mapToDouble(Double::doubleValue).max()
@@ -2722,22 +2717,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		return range.stream().anyMatch(s -> s.id() < first);
 	}
 
-	private static String coinText(Double coins) {
-		return coinText(coins, null);
-	}
-
-	private static String shaftRate(Double rate) {
-		return rate == null ? "§8-" : "§f" + Format.decimal(rate);
-	}
-
 	private static String rateText(Double coins) {
 		return coinText(coins, "§7");
-	}
-
-	private static String coinText(Double coins, String color) {
-		if (coins == null) return "§8-";
-		if (Math.round(coins) == 0) return "§80";
-		return color == null ? CoinBreakdown.coins(coins) : color + Coins.signed(coins);
 	}
 
 	@Override
@@ -2940,27 +2921,12 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	private static String minedText(JournalEntry entry) {
-		if (NotMined.of(entry)) return "§8-";
-		if (entry.gems() != null) return minedColor(entry.gems().gem()) + Format.decimal(entry.gems().fineEquivalent());
-		if (entry.metal() != null) return minedColor(entry.metal().metal()) + entry.metal().amount(Surveyor.MONEY.settings().metalTierUsed().tier());
-		return "§8-";
+		return JournalText.mined(entry, Surveyor.MONEY.settings().metalTierUsed().tier());
 	}
 
 	private static String outsideMined(SessionSummary session) {
 		Map<String, Double> fine = OutsideMining.fineGems(session.mining(), TextPatterns.defaults());
 		return fine.isEmpty() ? "§8-" : "§f" + Format.decimal(fine.values().stream().mapToDouble(Double::doubleValue).sum());
-	}
-
-	private static String shaftCell(JournalEntry entry) {
-		return entry.shaftId() == null ? "§7?" : ShaftNames.defaults().coloredName(entry.shaftId());
-	}
-
-	static String spawnCell(Long millis) {
-		return millis == null ? "§8-" : "§f" + Format.duration(millis);
-	}
-
-	private static String minedColor(String name) {
-		return "§" + ShaftNames.defaults().minedColor(name);
 	}
 
 	private static String minedGems(JournalEntry entry) {
@@ -3073,20 +3039,6 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	private static UIComponent spacer(int height) {
 		return UIComponents.box(Sizing.fixed(1), Sizing.fixed(height)).color(Color.ofArgb(0));
-	}
-
-	private static String corpses(JournalEntry entry) {
-		return corpses(CorpseCounts.of(entry));
-	}
-
-	private static String corpses(Map<String, JournalStats.CorpseCount> counts) {
-		List<String> parts = new ArrayList<>();
-		for (CorpseCounts.Part part : CorpseCounts.parts(counts)) parts.add("§" + part.color() + part.text());
-		return parts.isEmpty() ? "§8-" : String.join(" ", parts);
-	}
-
-	private static String spawn(Long millis) {
-		return millis == null ? "§8-" : "§a" + Format.duration(millis);
 	}
 
 	static String clock(long millis) {

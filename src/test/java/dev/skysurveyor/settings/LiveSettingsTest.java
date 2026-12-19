@@ -155,4 +155,24 @@ class LiveSettingsTest {
 		assertEquals(new LeftOut(List.of(7L), List.of(70L)), live.get().calculator().leftOut());
 		assertEquals("{\"sessions\":[7],\"shafts\":[70]}", file(tmp).getAsJsonObject("calculator").get("leftOut").toString());
 	}
+
+	@Test
+	void anUnreadableBadgesSectionIsKnown(@TempDir Path tmp) throws Exception {
+		assertFalse(new LiveSettings().badgesReadCleanly());
+		Files.writeString(tmp.resolve("config.json"), "{\"badges\": [{\"placement\": \"after\"}]}");
+		assertFalse(started(tmp).badgesReadCleanly());
+		Files.writeString(tmp.resolve("config.json"), "{\"badges\": {\"placement\": \"after\"}}");
+		assertTrue(started(tmp).badgesReadCleanly());
+	}
+
+	@Test
+	void theRankBelongsToOneAccount(@TempDir Path tmp) throws Exception {
+		LiveSettings live = started(tmp);
+		live.change(s -> s.withBadges(s.badges().withOwnRank("§b[MVP§c+§b]", "uuid-a")));
+		LiveSettings restarted = started(tmp);
+		assertEquals("§b[MVP§c+§b]", restarted.get().badges().ownRank("uuid-a"));
+		assertNull(restarted.get().badges().ownRank("uuid-b"));
+		assertNull(restarted.get().badges().ownRank(null));
+		assertEquals("uuid-a", file(tmp).getAsJsonObject("badges").get("ownRankUuid").getAsString());
+	}
 }
