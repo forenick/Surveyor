@@ -101,7 +101,7 @@ public record TunnelNumbers(Double coldShaft, Double coldTunnel, Double gemsPerB
 				if (line.blocks() == null) continue;
 				JournalEntry ended = null;
 				for (JournalEntry shaft : shaftsThen) {
-					if (shaft.enteredAt() >= line.at()) {
+					if (line.before(shaft)) {
 						ended = shaft;
 						break;
 					}

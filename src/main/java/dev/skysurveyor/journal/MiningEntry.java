@@ -9,9 +9,15 @@ import dev.skysurveyor.money.ItemPrice;
 public record MiningEntry(int version, long sessionId, long at, Map<String, Long> items, boolean estimated,
 		Map<String, ItemPrice> prices, Integer blocks, Integer spread, Double cold, Long minedMillis, Long boostMillis, String ability) {
 	public static final int VERSION = 1;
+	private static final long TAIL_SLACK = 50;
 
 	public MiningEntry(int version, long sessionId, long at, Map<String, Long> items, boolean estimated, Map<String, ItemPrice> prices) {
 		this(version, sessionId, at, items, estimated, prices, null, null, null, null, null, null);
+	}
+
+	public boolean before(JournalEntry shaft) {
+		// tail saved at shaft entry
+		return shaft.enteredAt() >= (estimated ? at - TAIL_SLACK : at);
 	}
 
 	public MiningEntry withPrices(Map<String, ItemPrice> prices) {

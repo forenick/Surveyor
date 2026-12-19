@@ -38,6 +38,16 @@ class LiveTrackerTest {
 	}
 
 	@Test
+	void theJournalGetsTheShaftsOwnTime() {
+		List<Long> got = new ArrayList<>();
+		tracker.onWorldChangeAt(got::add);
+		tracker.onWorldChangeAt(got::add);
+		tracker.onQuit();
+		assertEquals(2, got.size());
+		assertEquals(got.getFirst(), got.getLast());
+	}
+
+	@Test
 	void aThrowingWorldChangeListenerDoesntStopTheNextOne() {
 		List<String> got = new ArrayList<>();
 		tracker.onWorldChange(() -> {

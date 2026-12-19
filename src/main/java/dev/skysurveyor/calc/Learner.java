@@ -661,7 +661,7 @@ public final class Learner {
 			List<Tunnel> found = new ArrayList<>();
 			Set<JournalEntry> spoiled = Collections.newSetFromMap(new IdentityHashMap<>());
 			for (MiningEntry entry : session.mining()) {
-				JournalEntry shaft = shafts.stream().filter(s -> s.enteredAt() >= entry.at()).findFirst().orElse(null);
+				JournalEntry shaft = shafts.stream().filter(entry::before).findFirst().orElse(null);
 				if (shaft == null) continue;
 				found.add(new Tunnel(entry, shaft, at));
 				Double value = in.outside().apply(entry);

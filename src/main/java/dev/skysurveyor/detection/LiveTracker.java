@@ -21,7 +21,7 @@ public final class LiveTracker {
 
 	private final ShaftTracker tracker = new ShaftTracker(TextPatterns.defaults(), this::onEvent);
 	private final List<Consumer<ShaftEvent>> listeners = new ArrayList<>();
-	private final List<Runnable> worldChanges = new ArrayList<>();
+	private final List<Consumer<Long>> worldChanges = new ArrayList<>();
 	private final List<Consumer<String>> chatListeners = new ArrayList<>();
 	private final List<Consumer<String>> actionBarListeners = new ArrayList<>();
 	private final List<Consumer<Poll>> pollListeners = new ArrayList<>();
@@ -49,6 +49,10 @@ public final class LiveTracker {
 
 	// after the tracker, order matters
 	public void onWorldChange(Runnable listener) {
+		worldChanges.add(now -> listener.run());
+	}
+
+	public void onWorldChangeAt(Consumer<Long> listener) {
 		worldChanges.add(listener);
 	}
 
@@ -112,7 +116,7 @@ public final class LiveTracker {
 
 	private void worldChange(long now) {
 		Guard.run("world change", () -> tracker.onWorldChange(now));
-		Guard.each("world change listener", worldChanges);
+		Guard.each("world change listener", worldChanges, now);
 	}
 
 	private void onEvent(ShaftEvent event) {

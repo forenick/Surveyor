@@ -225,8 +225,8 @@ public final class LiveJournal {
 		run.onStillMining(System.currentTimeMillis());
 	}
 
-	public void onWorldChange() {
-		run.onWorldChange(System.currentTimeMillis());
+	public void onWorldChange(long now) {
+		run.onWorldChange(now);
 	}
 
 	private void logTimerStart(boolean wasRunning) {

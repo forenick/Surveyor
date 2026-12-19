@@ -17,7 +17,9 @@ import dev.skysurveyor.mining.MiningMeter;
 import dev.skysurveyor.mining.MiningStats;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TunnelNumbersTest {
 	private static final GameData DATA = GameData.defaults();
@@ -91,6 +93,15 @@ class TunnelNumbersTest {
 		assertEquals(4.0, t.coldTunnel());
 		assertEquals(100.0, t.gemsPerBlock(), 1e-9);
 		assertEquals(500, t.blocks());
+	}
+
+	@Test
+	void aTailSavedJustAfterTheEntryIsThatShafts() {
+		JournalEntry shaft = EntryBuilder.entry().enteredAt(10_000).build();
+		assertTrue(line(0, 10_001, 4.0, 11_000, true, MiningMeter.BOOST).before(shaft));
+		assertFalse(line(0, 10_001, 4.0, 11_000, false, MiningMeter.BOOST).before(shaft));
+		assertFalse(line(0, 10_100, 4.0, 11_000, true, MiningMeter.BOOST).before(shaft));
+		assertTrue(line(0, 10_000, 4.0, 11_000, false, MiningMeter.BOOST).before(shaft));
 	}
 
 	@Test

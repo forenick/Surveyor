@@ -378,7 +378,7 @@ public class Surveyor implements ClientModInitializer {
 		TRACKER.addListener(MONEY::onEvent);
 		TRACKER.addListener(event -> Guard.run("checks event", () -> CHECKS.onEvent(event)));
 		TRACKER.addPollListener(poll -> Guard.run("checks tab", () -> CHECKS.onTabList(poll.tab())));
-		TRACKER.onWorldChange(LIVE_JOURNAL::onWorldChange);
+		TRACKER.onWorldChangeAt(LIVE_JOURNAL::onWorldChange);
 		TRACKER.onWorldChange(() -> EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.WORLD, "world change"));
 		TRACKER.onWorldChange(BLOCKS::reset);
 		TRACKER.addPollListener(poll -> HUD.onTabList(poll.tab()));
