@@ -68,6 +68,21 @@ public final class SummaryText {
 				RULE);
 	}
 
+	public static List<String> sessionEnded(long lengthMillis, Double coins, Double perHour) {
+		List<String> lines = new ArrayList<>();
+		lines.add(RULE);
+		lines.add(" §b§lSession ended");
+		lines.add(" §7Length §f" + Format.duration(lengthMillis));
+		if (coins != null) lines.add(" §7Coins " + color(coins) + Coins.signed(coins));
+		if (perHour != null) lines.add(" §7Coins / h " + color(perHour) + Coins.format(perHour));
+		lines.add(RULE);
+		return lines;
+	}
+
+	private static String color(double coins) {
+		return coins < 0 ? "§c" : "§6";
+	}
+
 	static String session(Journal.Session session) {
 		String line = "§f" + session.shafts() + (session.shafts() == 1 ? " shaft" : " shafts");
 		Long average = session.averageSearchMillis();
@@ -79,7 +94,7 @@ public final class SummaryText {
 		if (value == null) return " §7Coins §8no prices yet";
 		if (value.lines().isEmpty()) return null;
 		double net = value.net();
-		String line = " §7Coins " + (net < 0 ? "§c" : "§6") + Coins.signed(net);
+		String line = " §7Coins " + color(net) + Coins.signed(net);
 		List<String> parts = new ArrayList<>();
 		for (Part part : Part.values()) {
 			double total = value.total(part);

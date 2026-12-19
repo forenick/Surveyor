@@ -23,9 +23,11 @@ import dev.skysurveyor.detection.ShaftEvent.ShaftLeft;
 import dev.skysurveyor.detection.ShaftEvent.StashTransfer;
 import dev.skysurveyor.detection.ShaftEvent.WarpFailed;
 import dev.skysurveyor.journal.BreakEntry;
+import dev.skysurveyor.journal.Journal;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalRun;
 import dev.skysurveyor.journal.MiningEntry;
+import dev.skysurveyor.journal.SessionBook;
 import dev.skysurveyor.journal.StashEntry;
 import dev.skysurveyor.journal.TrackingTimes;
 import dev.skysurveyor.recorder.RecordingFiles;
@@ -132,6 +134,16 @@ public final class RecordingReplay {
 				@Override
 				public void onPauseEnded(boolean shaft, boolean stillPaused) {
 					then.onPauseEnded(shaft, stillPaused);
+				}
+
+				@Override
+				public void onSessionBook(SessionBook book) {
+					then.onSessionBook(book);
+				}
+
+				@Override
+				public void onSessionEnded(Journal.Session ended, long at) {
+					then.onSessionEnded(ended, at);
 				}
 			}, () -> TrackingTimes.DEFAULTS);
 		}

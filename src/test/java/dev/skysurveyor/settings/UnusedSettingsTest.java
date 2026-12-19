@@ -38,15 +38,17 @@ class UnusedSettingsTest {
 
 	@Test
 	void defaultsUseEverythingElse() {
-		assertEquals(List.of("Log screens"), unused(Settings.DEFAULTS));
-		assertEquals(List.of("Log screens"), unused(show(Show.BOTH)));
-		assertEquals(List.of(), unused(Settings.DEFAULTS.withDev(DevSettings.DEFAULTS.withFullLog(true))));
+		assertEquals(List.of("Leap arc", "Log screens"), unused(Settings.DEFAULTS));
+		assertEquals(List.of("Leap arc", "Log screens"), unused(show(Show.BOTH)));
+		assertEquals(List.of("Leap arc"), unused(Settings.DEFAULTS.withDev(DevSettings.DEFAULTS.withFullLog(true))));
+		assertEquals(List.of("Log screens"), unused(Settings.DEFAULTS.withWaypoints(WaypointSettings.DEFAULTS.withLeap(true))));
+		assertEquals("Not used while Leap landing is off", setting("Leap arc").unused(Settings.DEFAULTS));
 	}
 
 	@Test
 	void ironmanDimsSellingGemsAndMetal() {
 		assertEquals(List.of("Sell price", "Bazaar tax", "Gem tier", "Gemstone Crystals", "Metal tier", "Keys, campfires and consumables",
-				"Log screens"), unused(IRONMAN));
+				"Leap arc", "Log screens"), unused(IRONMAN));
 		assertEquals("Not used while Ironman is on", setting("Gem tier").unused(IRONMAN));
 		assertNull(setting("Prices for old shafts").unused(IRONMAN), "ironman still picks saved or todays npc prices");
 		assertNull(setting("Ironman").unused(IRONMAN));
@@ -55,7 +57,7 @@ class UnusedSettingsTest {
 	@Test
 	void noToastDimsToastSettings() {
 		for (Show show : List.of(Show.CHAT, Show.OFF)) {
-			assertEquals(List.of("Toast style", "Toast position", "Toast time", "Log screens"), unused(show(show)), show.name());
+			assertEquals(List.of("Leap arc", "Toast style", "Toast position", "Toast time", "Log screens"), unused(show(show)), show.name());
 		}
 		assertEquals("Not used while the toast is off", setting("Toast time").unused(show(Show.OFF)));
 	}

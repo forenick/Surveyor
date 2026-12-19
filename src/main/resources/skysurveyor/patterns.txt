@@ -65,6 +65,7 @@ ability.used           ^You used your (?<ability>.+) Pickaxe Ability!$
 ability.expired        ^Your (?<ability>Mining Speed Boost) has expired!$
 ability.available      ^(?<ability>.+) is now available!$
 ability.on_cooldown    ^Your Pickaxe ability is on cooldown for (?<seconds>\d+)s\.$
+leap.on_cooldown       ^This ability is on cooldown for (?<seconds>\d+)s\.$
 tab.ability_header     ^Pickaxe Ability:$
 tab.ability            ^ (?<ability>.+?): (?:(?<seconds>\d+)s|(?<ready>Available))$
 tab.ability_none       ^ None selected!$

@@ -12,7 +12,8 @@ public enum AlertSound {
 	SWAP_DRILL("swap_drill", SettingsList.SWAP_DRILL, BuiltInSound.PLING),
 	GOAL("goal", SettingsList.GOAL_ALERT, BuiltInSound.PLING),
 	COOLDOWN("cooldown", SettingsList.COOLDOWN_ALERT, BuiltInSound.PLING),
-	LEVEL_UP("level_up", SettingsList.LEVEL_UP_ALERT, BuiltInSound.LEVEL_UP);
+	LEVEL_UP("level_up", SettingsList.LEVEL_UP_ALERT, BuiltInSound.LEVEL_UP),
+	COUNTDOWN("countdown", SettingsList.COUNTDOWN_ALERT, BuiltInSound.HARP);
 
 	public static final int DEFAULT_VOLUME = 80;
 

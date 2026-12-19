@@ -77,6 +77,8 @@ import dev.skysurveyor.journal.Journal;
 import dev.skysurveyor.journal.JournalRun;
 import dev.skysurveyor.journal.LiveJournal;
 import dev.skysurveyor.journal.Pauses;
+import dev.skysurveyor.journal.SessionBook;
+import dev.skysurveyor.leap.LiveLeap;
 import dev.skysurveyor.looks.LiveLooks;
 import dev.skysurveyor.mining.BlockWatch;
 import dev.skysurveyor.mining.LiveEntryCooldown;
@@ -138,6 +140,10 @@ public class Surveyor implements ClientModInitializer {
 	public static void archive(Archived now) {
 		LIVE_JOURNAL.archive(now);
 	}
+
+	public static boolean sessionBook(SessionBook now) {
+		return LIVE_JOURNAL.sessionBook(now);
+	}
 	public static final LiveEffects EFFECTS = new LiveEffects();
 	public static final LiveSounds SOUNDS = new LiveSounds(() -> SETTINGS.get().sounds(),
 			(file, why) -> Surveyor.EVENT_LOG.add(System.currentTimeMillis(), EventLog.Kind.ERROR, "Alert sound " + file + " didn't play: " + why));
@@ -145,7 +151,7 @@ public class Surveyor implements ClientModInitializer {
 	private static final AlertTitle ALERT_TITLE = new AlertTitle(() -> SETTINGS.get().titles());
 	public static final LiveAbility ABILITY = new LiveAbility(TRACKER, () -> SETTINGS.get().mining().isReadyAlert(),
 			() -> Surveyor.GUIDE.freezeIn(TRACKER.currentShaft(), System.currentTimeMillis()), () -> SETTINGS.get().mining().isHoldBoostAlert(), ALERT_TITLE,
-			RECORDER::onAbilityWidget);
+			RECORDER::onAbilityWidget, () -> SETTINGS.get().mining().isCountdownAlert(), () -> SETTINGS.get().mining().countdownSeconds());
 	public static final LiveHud HUD = new LiveHud(TRACKER, JOURNAL, MONEY, SETTINGS, EFFECTS::left, EFFECTS::tabMissing, ABILITY::view,
 			ABILITY::widgetMissing, () -> Surveyor.DEPLOYABLES.view());
 	public static final LiveBadges BADGES = new LiveBadges(() -> SETTINGS.get().badges().placement());
@@ -166,6 +172,7 @@ public class Surveyor implements ClientModInitializer {
 			ALERT_TITLE, RECORDER);
 	public static final LivePortal PORTAL = new LivePortal(() -> SETTINGS.get().portal(), ENTRY_COOLDOWN::left);
 	public static final LiveCorpses CORPSES = new LiveCorpses(TRACKER::currentShaft, () -> SETTINGS.get().waypoints());
+	public static final LiveLeap LEAP = new LiveLeap(() -> SETTINGS.get().waypoints(), RECORDER::onLeap);
 	public static final EventLog EVENT_LOG = new EventLog();
 	public static final LiveChecks CHECKS = new LiveChecks();
 	public static final LiveGear GEAR = new LiveGear();
@@ -237,6 +244,7 @@ public class Surveyor implements ClientModInitializer {
 				}
 			}));
 			EFFECTS.start(folder, MONEY::run);
+			LEAP.start(folder, MONEY::run);
 			PROGRESSION.start(folder, MONEY::run);
 			// must run after start
 			UpgradeFeed.start(folder, Objects.requireNonNullElse(modVersion(), "dev"),
@@ -310,6 +318,10 @@ public class Surveyor implements ClientModInitializer {
 		}));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("corpses tick", () -> CORPSES.onTick(client)));
 		LevelRenderEvents.BEFORE_GIZMOS.register(context -> Guard.run("corpse waypoints", CORPSES::render));
+		ClientTickEvents.END_CLIENT_TICK.register(client -> Guard.run("leap tick", () -> LEAP.onTick(client)));
+		LevelRenderEvents.BEFORE_GIZMOS.register(context -> Guard.run("leap landing", LEAP::render));
+		TRACKER.onWorldChange(() -> Guard.run("leap world", LEAP::onWorldChange));
+		TRACKER.addChatListener(legacy -> Guard.run("leap chat", () -> LEAP.onChat(legacy)));
 		HudElementRegistry.attachElementAfter(VanillaHudElements.TITLE_AND_SUBTITLE, Identifier.fromNamespaceAndPath(MOD_ID, "entry_title"),
 				(graphics, delta) -> Guard.run("entry title render", () -> ENTRY_TITLE.render(graphics, delta)));
 		HudElementRegistry.attachElementAfter(VanillaHudElements.TITLE_AND_SUBTITLE, Identifier.fromNamespaceAndPath(MOD_ID, "pity_stall"),
@@ -419,7 +431,10 @@ public class Surveyor implements ClientModInitializer {
 		});
 
 		UseItemCallback.EVENT.register((player, level, hand) -> {
-			if (level.isClientSide()) Guard.run("item use", EFFECTS::onUse);
+			if (level.isClientSide()) {
+				Guard.run("item use", EFFECTS::onUse);
+				Guard.run("leap use", () -> LEAP.onUse(player, hand));
+			}
 			return InteractionResult.PASS;
 		});
 
@@ -447,6 +462,7 @@ public class Surveyor implements ClientModInitializer {
 				.then(ClientCommands.literal("calc").executes(context -> open(QuickCalcScreen::new)))
 				.then(ClientCommands.literal("session")
 						.then(ClientCommands.literal("new").executes(this::newSession))
+						.then(ClientCommands.literal("end").executes(this::endSession))
 						.then(ClientCommands.literal("pause").executes(this::togglePause)))
 				.then(ClientCommands.literal("pause").executes(this::togglePause))
 				.then(ClientCommands.literal("mark")
@@ -632,6 +648,16 @@ public class Surveyor implements ClientModInitializer {
 	private int newSession(CommandContext<FabricClientCommandSource> context) {
 		LIVE_JOURNAL.newSession();
 		context.getSource().sendFeedback(Component.literal("§a[Surveyor] Started a new session."));
+		return 1;
+	}
+
+	private int endSession(CommandContext<FabricClientCommandSource> context) {
+		JournalRun.End end = Guard.get("session end command", LIVE_JOURNAL::endSession, () -> JournalRun.End.NONE);
+		if (end == JournalRun.End.NONE) {
+			context.getSource().sendError(Component.literal("[Surveyor] No session running."));
+			return 0;
+		}
+		if (end == JournalRun.End.AFTER_SHAFT) context.getSource().sendFeedback(Component.literal("§a[Surveyor] Session ends when you leave this shaft."));
 		return 1;
 	}
 

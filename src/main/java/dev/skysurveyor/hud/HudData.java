@@ -526,20 +526,24 @@ public final class HudData {
 	}
 
 	public HudData ability(AbilityTimer.View view) {
-		String text = abilityText(view);
-		return text == null ? this : put(HudValue.PICKAXE_ABILITY, text);
+		if (view == null) return this;
+		put(HudValue.ABILITY_NAME, view.ability());
+		put(HudValue.ABILITY_TIME, abilityTime(view));
+		return put(HudValue.PICKAXE_ABILITY, abilityText(view));
 	}
 
 	static String abilityText(AbilityTimer.View view) {
-		if (view == null) return null;
+		return view == null ? null : view.ability() + ": " + abilityTime(view);
+	}
+
+	static String abilityTime(AbilityTimer.View view) {
 		Long ms = view.millis();
-		String state = switch (view.phase()) {
+		return switch (view.phase()) {
 			case ACTIVE -> paint('e', ms == null ? "active" : "active " + up(ms) + "s");
 			case COOLDOWN -> ms == null ? "..." : up(ms) + "s";
 			case READY -> ms == null ? paint('a', "Ready") : paint('c', "Ready " + ms / 1000 + "s");
 			case HOLD -> paint('6', "Hold for spawn");
 		};
-		return view.ability() + ": " + state;
 	}
 
 	private static long up(long ms) {
@@ -641,6 +645,8 @@ public final class HudData {
 		return example
 				.put(HudValue.SESSION_SHAFTS, 6L)
 				.put(HudValue.PICKAXE_ABILITY, "Mining Speed Boost: 23s")
+				.put(HudValue.ABILITY_NAME, "Mining Speed Boost")
+				.put(HudValue.ABILITY_TIME, "23s")
 				.put(HudValue.SESSION_SHAFTS, Range.ALL_TIME, 412L)
 				.put(HudValue.SHAFTS_PER_HOUR, 19.4)
 				.put(HudValue.AVERAGE_SPAWN, 85_000L)

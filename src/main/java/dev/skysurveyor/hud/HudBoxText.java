@@ -236,8 +236,14 @@ public final class HudBoxText {
 		String styles = box.valueBold ? "§l" : "";
 		Range range = line.range();
 		String prefix = range == Range.SHAFT && !data.inShaft() ? lastShaft(line.prefix) : line.prefix;
+		HudValue shown = hudValue;
+		if (hudValue == HudValue.PICKAXE_ABILITY) {
+			shown = HudValue.ABILITY_TIME;
+			Object name = value(HudValue.ABILITY_NAME, null, null, data, example);
+			if (line.prefix.isEmpty() && name != null) prefix = name + ": ";
+		}
 		String text = line.dash() && !data.inShaft() && hudValue.followsShaft(range) ? HudFormat.MISSING
-				: oncePerHour(line.prefix, text(hudValue, range, line.target(), line.format, data, example));
+				: oncePerHour(line.prefix, text(shown, range, line.target(), line.format, data, example));
 		return label + prefix + "§" + color + styles + paint(text, color, styles) + paused(line, data, example);
 	}
 
@@ -483,6 +489,10 @@ public final class HudBoxText {
 		String label = line.labelColor == null ? "" : "&" + line.labelColor + (box.labelBold ? "&l" : "");
 		String valueCode = line.valueColor == null ? "&v" : "&" + line.valueColor + (box.valueBold ? "&l" : "");
 		String prefix = line.prefix.replace("&", "&&").replace("{", "&{");
+		if (value == HudValue.PICKAXE_ABILITY) {
+			String name = prefix.isEmpty() ? "{" + HudValue.ABILITY_NAME.tag() + "}: " : prefix;
+			return label + name + valueCode + "{" + HudValue.ABILITY_TIME.tag() + "}";
+		}
 		return label + prefix + valueCode + tag(value, line.range(), line.target(), line.format);
 	}
 

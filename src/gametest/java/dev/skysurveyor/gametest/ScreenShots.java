@@ -1,6 +1,8 @@
 package dev.skysurveyor.gametest;
 
+import java.io.IOException;
 import java.lang.reflect.Field;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -18,6 +20,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
@@ -30,13 +33,16 @@ import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.container.ScrollContainer;
 import io.wispforest.owo.ui.core.OwoUIAdapter;
 import io.wispforest.owo.ui.core.ParentUIComponent;
+import io.wispforest.owo.ui.core.Positioning;
 import io.wispforest.owo.ui.core.UIComponent;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
+import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.screens.ChatScreen;
@@ -89,8 +95,10 @@ import dev.skysurveyor.journal.JournalRun;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.MiningEntry;
+import dev.skysurveyor.journal.SessionBook;
 import dev.skysurveyor.journal.StatsRange;
 import dev.skysurveyor.journal.ToastText;
+import dev.skysurveyor.leap.LeapPath;
 import dev.skysurveyor.looks.LiveLooks;
 import dev.skysurveyor.mixin.AbstractContainerScreenAccessor;
 import dev.skysurveyor.money.ItemRules;
@@ -121,12 +129,13 @@ import dev.skysurveyor.settings.LooksSettings;
 import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.settings.PortalSettings;
 import dev.skysurveyor.settings.SummarySettings;
+import dev.skysurveyor.settings.WaypointSettings;
 import dev.skysurveyor.util.Format;
 import dev.skysurveyor.util.Guard;
 
 public class ScreenShots implements FabricClientGameTest {
 	private static final List<String> GROUPS = List.of("journal", "stats", "guide", "settings", "hud", "overlays", "badges", "report", "controls",
-			"looks", "portal", "progression", "cooldown", "xp");
+			"looks", "portal", "progression", "cooldown", "xp", "leap");
 	private static final Set<String> SHOTS = groups();
 	private static final int[] SCALES = scales();
 	private static final String STARTING = "Starting values until…";
@@ -162,6 +171,11 @@ public class ScreenShots implements FabricClientGameTest {
 			}
 			if (Boolean.getBoolean("skysurveyor.picked")) {
 				pickedShots(context);
+				logSkipped();
+				return;
+			}
+			if (Boolean.getBoolean("skysurveyor.sessions")) {
+				sessionShots(context);
 				logSkipped();
 				return;
 			}
@@ -248,6 +262,7 @@ public class ScreenShots implements FabricClientGameTest {
 				if (wants("badges")) badgeShots(context);
 			}
 			if (wants("portal")) portalShots(context, world);
+			if (wants("leap")) leapShots(context, world);
 			if (wants("report")) {
 				reportText(context);
 				crashShots(context);
@@ -357,6 +372,20 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(5);
 		parkCursor(context);
 		context.takeScreenshot("progression-scale" + scale);
+		if (has(context, label("Coins / h by setup cost")) != scale < 4) throw new AssertionError("Setup cost chart shown wrong at scale " + scale);
+		if (scale < 4) {
+			hover(context, withId("setup-point-0"), "you now point");
+			context.waitTicks(3);
+			context.takeScreenshot("progression-setup-now-scale" + scale);
+			zoom(context, 2);
+			context.takeScreenshot("progression-setup-half-scale" + scale);
+			zoom(context, 2);
+			hover(context, withId("setup-point-3"), "fourth buy point");
+			context.waitTicks(3);
+			context.takeScreenshot("progression-setup-hover-scale" + scale);
+			zoom(context, -4);
+			parkCursor(context);
+		}
 		pageBar(context, "progression", scale);
 		helpShot(context, "progression-help-scale" + scale);
 		click(context, button("All upgrades"), "all chip");
@@ -1371,6 +1400,12 @@ public class ScreenShots implements FabricClientGameTest {
 			context.waitTicks(10);
 			context.takeScreenshot("settings-" + cat[1] + "-scale" + scale);
 		}
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withMining(s.mining().withCountdownAlert(true))));
+		clickLabel(context, "Mining");
+		context.waitTicks(10);
+		hoverLabel(context, "Ability countdown");
+		shot(context, "settings-countdown-scale" + scale);
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withMining(s.mining().withCountdownAlert(false))));
 		clickLabel(context, "In a shaft");
 		context.waitTicks(10);
 		hoverLabel(context, "Shaft summary");
@@ -1542,7 +1577,20 @@ public class ScreenShots implements FabricClientGameTest {
 		context.takeScreenshot("hud-add-line-scale" + scale);
 		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
 		context.waitTicks(10);
+		abilityLineShot(context, scale);
 		titleShots(context, scale);
+	}
+
+	private static void abilityLineShot(ClientGameTestContext context, int scale) {
+		HudLayout.Line ability = new HudLayout.Line(HudValue.PICKAXE_ABILITY);
+		ability.labelColor = "b";
+		context.runOnClient(mc -> Surveyor.HUD.layout().boxes.getFirst().lines.add(ability));
+		context.setScreen(() -> new EditHudScreen(null, Surveyor.HUD));
+		context.waitTicks(10);
+		context.takeScreenshot("hud-ability-line-scale" + scale);
+		context.runOnClient(mc -> Surveyor.HUD.layout().boxes.getFirst().lines.remove(ability));
+		context.setScreen(() -> null);
+		context.waitTicks(2);
 	}
 
 	private static void titleShots(ClientGameTestContext context, int scale) {
@@ -2542,6 +2590,178 @@ public class ScreenShots implements FabricClientGameTest {
 		context.setScreen(() -> null);
 	}
 
+	private static void sessionShots(ClientGameTestContext context) {
+		long grouped = 1795284742981L;
+		String named = "Jade & Amber run";
+		String groupedClock = context.computeOnClient(mc -> JournalStats.sessions(Surveyor.JOURNAL.entries(), Surveyor.JOURNAL.mining(0),
+				Surveyor.JOURNAL.breaks()).stream().filter(s -> s.id() == grouped).map(s -> clock(s.start())).findFirst().orElseThrow());
+		SessionBook seeded = context.computeOnClient(mc -> Surveyor.JOURNAL.sessionBook());
+		for (int scale : SCALES) {
+			setScale(context, scale);
+			Surveyor.MONEY.refresh();
+			context.setScreen(JournalScreen::new);
+			context.waitTicks(20);
+			shown(context, label(named), "named session row");
+			context.takeScreenshot("sessions-scale" + scale);
+			click(context, groupBar(groupedClock), "group bar");
+			context.waitTicks(10);
+			shown(context, label("Flask week"), "group title on the panel");
+			context.takeScreenshot("sessions-group-scale" + scale);
+			rightClick(context, groupBar(groupedClock));
+			context.waitTicks(10);
+			shown(context, button("Ungroup"), "group popup");
+			context.takeScreenshot("sessions-popup-scale" + scale);
+			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+			context.waitTicks(5);
+			if (has(context, button("Ungroup"))) throw new AssertionError("Esc left the group popup open");
+			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+			context.waitTicks(5);
+			rightClick(context, label(named));
+			context.waitTicks(10);
+			shown(context, label("Note"), "note box");
+			context.takeScreenshot("sessions-one-scale" + scale);
+			if (scale == 2) {
+				hover(context, label(named), "named row");
+				context.waitTicks(5);
+				context.takeScreenshot("sessions-hover-scale2");
+				double[] name = context.computeOnClient(mc -> center(mc, need(mc, r -> findBox(r, named), "name box")));
+				context.getInput().setCursorPos(name[0], name[1]);
+				context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+				context.waitTicks(2);
+				context.getInput().pressKey(GLFW.GLFW_KEY_END);
+				for (int i = 0; i < named.length(); i++) context.getInput().pressKey(GLFW.GLFW_KEY_BACKSPACE);
+				context.getInput().typeChars("Renamed");
+				context.getInput().pressKey(GLFW.GLFW_KEY_ENTER);
+				context.waitTicks(10);
+				String saved = context.computeOnClient(mc -> Surveyor.JOURNAL.sessionBook().name(1795287371827L));
+				if (!"Renamed".equals(saved)) throw new AssertionError("Name after Enter: " + saved);
+				shown(context, label("Renamed"), "renamed row");
+				context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+				context.waitTicks(5);
+				drag(context, label("Renamed"), label(groupedClock));
+				context.waitTicks(10);
+				click(context, button("Group"), "Group");
+				context.waitTicks(10);
+				context.takeScreenshot("sessions-new-group-scale2");
+				context.getInput().typeChars("Test run");
+				context.getInput().pressKey(GLFW.GLFW_KEY_ENTER);
+				context.waitTicks(10);
+				SessionBook.Group made = context.computeOnClient(mc -> Surveyor.JOURNAL.sessionBook().group(1795287371827L));
+				if (made == null || !"Test run".equals(made.name()) || !made.has(grouped)) throw new AssertionError("Group after Enter: " + made);
+				context.takeScreenshot("sessions-grouped-scale2");
+				context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+				context.waitTicks(5);
+				clickButton(context, "By session");
+				context.waitTicks(5);
+				parkCursor(context);
+				context.takeScreenshot("sessions-by-session-scale2");
+				clickButton(context, "By day");
+				context.waitTicks(5);
+				context.runOnClient(mc -> Surveyor.sessionBook(seeded));
+			}
+			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+			context.waitTicks(5);
+		}
+		flaskLineShots(context);
+		context.setScreen(() -> null);
+	}
+
+	private static void flaskLineShots(ClientGameTestContext context) {
+		long flask = 1795287371827L;
+		Finder fold = r -> findEnding(r, " not mined");
+		for (int scale : List.of(2, 3)) {
+			setScale(context, scale);
+			context.setScreen(JournalScreen::new);
+			context.waitTicks(20);
+			context.runOnClient(mc -> {
+				List<SessionSummary> all = JournalStats.sessions(Surveyor.JOURNAL.entries(), Surveyor.JOURNAL.mining(0), Surveyor.JOURNAL.breaks());
+				((JournalScreen) mc.gui.screen()).openSession(all.stream().filter(s -> s.id() == flask).findFirst().orElseThrow());
+			});
+			context.waitTicks(10);
+			click(context, fold, "not mined fold");
+			context.waitTicks(10);
+			int lines = context.computeOnClient(mc -> flaskLines(root(mc)).size());
+			if (lines != 5) throw new AssertionError("Flask line pieces: " + lines);
+			shot(context, "flask-lines-scale" + scale);
+			hover(context, r -> flaskLines(r).getFirst(), "first flask line");
+			shot(context, "flask-line-hover-scale" + scale);
+			click(context, r -> flaskLines(r).getLast(), "last flask line");
+			context.waitTicks(10);
+			shown(context, label("3 shafts"), "picked panel after a flask line click");
+			shot(context, "flask-line-picked-scale" + scale);
+			if (scale == 2) {
+				context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+				context.waitTicks(5);
+				for (int i = 0; i < 3; i++) {
+					click(context, label("Spawn…"), "spawn header");
+					context.waitTicks(5);
+					if (i == 0) {
+						if (has(context, r -> flaskLines(r).isEmpty() ? null : r)) throw new AssertionError("Flask lines drawn while sorted by Spawn");
+						shot(context, "flask-lines-sorted-scale2");
+					}
+				}
+			}
+			context.setScreen(() -> null);
+			context.waitTicks(5);
+		}
+	}
+
+	private static void zoom(ClientGameTestContext context, int steps) {
+		for (int i = 0; i < Math.abs(steps); i++) {
+			context.getInput().scroll(Math.signum(steps));
+			context.waitTicks(1);
+		}
+		context.waitTicks(2);
+	}
+
+	private static Finder withId(String id) {
+		return r -> byId(r, id);
+	}
+
+	private static UIComponent byId(UIComponent component, String id) {
+		if (id.equals(component.id())) return component;
+		if (component instanceof ParentUIComponent parent) {
+			for (UIComponent child : parent.children()) {
+				UIComponent found = byId(child, id);
+				if (found != null) return found;
+			}
+		}
+		return null;
+	}
+
+	private static List<UIComponent> flaskLines(UIComponent component) {
+		List<UIComponent> out = new ArrayList<>();
+		if ("flask-line".equals(component.id())) out.add(component);
+		if (component instanceof ParentUIComponent parent) parent.children().forEach(c -> out.addAll(flaskLines(c)));
+		return out;
+	}
+
+	private static Finder groupBar(String rowText) {
+		return r -> {
+			UIComponent at = findLabel(r, rowText);
+			while (at != null) {
+				if (at instanceof ParentUIComponent parent) {
+					for (UIComponent child : parent.children()) {
+						if (child.positioning().get().type == Positioning.Type.ABSOLUTE && child.width() == 3) return child;
+					}
+				}
+				at = at.parent();
+			}
+			return null;
+		};
+	}
+
+	private static TextBoxComponent findBox(UIComponent component, String text) {
+		if (component instanceof TextBoxComponent box && box.getValue().equals(text)) return box;
+		if (component instanceof ParentUIComponent parent) {
+			for (UIComponent child : parent.children()) {
+				TextBoxComponent found = findBox(child, text);
+				if (found != null) return found;
+			}
+		}
+		return null;
+	}
+
 	private static void shaftShots(ClientGameTestContext context) {
 		List<String> picks = context.computeOnClient(mc -> {
 			List<SessionSummary> all = JournalStats.sessions(Surveyor.JOURNAL.entries(), Surveyor.JOURNAL.mining(0), Surveyor.JOURNAL.breaks());
@@ -2891,6 +3111,201 @@ public class ScreenShots implements FabricClientGameTest {
 		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withPortal(PortalSettings.DEFAULTS)));
 		context.setScreen(() -> null);
 		setScale(context, 2);
+	}
+
+	private static final double TEST_ALONG = 1.6;
+	private static final double TEST_LIFT = 0.7;
+	private static final float TEST_PITCH = 0;
+	private static final double LEAP_CLOSE = 0.05;
+
+	private static void leapShots(ClientGameTestContext context, TestSingleplayerContext world) {
+		setScale(context, 2);
+		context.setScreen(() -> null);
+		TestServerContext server = world.getServer();
+		server.runCommand("time set noon");
+		server.runCommand("weather clear");
+		server.runCommand("gamemode creative @a");
+		server.runCommand("fill -12 199 -6 12 199 30 minecraft:smooth_stone");
+		server.runCommand("item replace entity @a weapon.mainhand with minecraft:golden_sword[minecraft:custom_data={id:\"LEAPING_SWORD\"}]");
+		leapStart(context, server, TEST_PITCH);
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withWaypoints(s.waypoints().withLeap(true))));
+		context.waitTicks(5);
+		if (context.computeOnClient(mc -> Surveyor.LEAP.shown()) != null) throw new AssertionError("A leap arc before the first leap");
+		worldShot(context, "leap-before-first-scale2");
+
+		leap(context, server);
+		context.waitFor(mc -> Surveyor.LEAP.landing() != null, 40);
+		context.waitTicks(1);
+		if (context.computeOnClient(mc -> Surveyor.LEAP.shown()) != null) throw new AssertionError("An aim arc before the leap was learned");
+		worldShot(context, "leap-flying-scale2");
+		land(context);
+		if (context.computeOnClient(mc -> Surveyor.LEAP.book().samples("LEAPING_SWORD").size()) != 1) {
+			throw new AssertionError("The first leap was not learned");
+		}
+
+		leapStart(context, server, TEST_PITCH);
+		LeapPath.Point flat = predicted(context, "open floor");
+		worldShot(context, "leap-arc-scale2");
+		leap(context, server);
+		close(flat, land(context), "open floor");
+
+		leapStart(context, server, -50);
+		leap(context, server);
+		land(context);
+		leapStart(context, server, -50);
+		LeapPath.Point steep = predicted(context, "steep look");
+		worldShot(context, "leap-arc-steep-scale2");
+		leap(context, server);
+		close(steep, land(context), "steep look");
+
+		server.runCommand("fill -4 200 5 4 201 5 minecraft:stone_bricks");
+		leapStart(context, server, TEST_PITCH);
+		LeapPath.Point over = predicted(context, "over a wall");
+		if (over.z() < 6.5) throw new AssertionError("The test leap doesn't clear the wall: " + over);
+		worldShot(context, "leap-behind-wall-scale2");
+		leap(context, server);
+		close(over, land(context), "over a wall");
+
+		server.runCommand("fill -4 200 5 4 207 5 minecraft:stone_bricks");
+		leapStart(context, server, TEST_PITCH);
+		LeapPath.Point wall = predicted(context, "into a wall");
+		if (wall.z() > 5) throw new AssertionError("The test leap went through the wall: " + wall);
+		worldShot(context, "leap-into-wall-scale2");
+		leap(context, server);
+		close(wall, land(context), "into a wall");
+
+		server.runCommand("fill -4 200 5 4 207 5 minecraft:air");
+		leapStart(context, server, TEST_PITCH);
+		int learned = context.computeOnClient(mc -> Surveyor.LEAP.book().samples("LEAPING_SWORD").size());
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(1);
+		server.runOnServer(s -> {
+			var player = s.getPlayerList().getPlayers().getFirst();
+			player.setDeltaMovement(TEST_ALONG, TEST_LIFT, 0);
+			player.hurtMarked = true;
+		});
+		context.waitFor(mc -> !mc.player.onGround(), 40);
+		if (context.computeOnClient(mc -> Surveyor.LEAP.flying())) throw new AssertionError("A push from the side counted as a leap");
+		land(context);
+		context.waitTicks(15);
+		if (context.computeOnClient(mc -> Surveyor.LEAP.book().samples("LEAPING_SWORD").size()) != learned) {
+			throw new AssertionError("A push from the side was learned");
+		}
+
+		leapStart(context, server, TEST_PITCH);
+		leap(context, server);
+		context.waitFor(mc -> Surveyor.LEAP.flying() && Surveyor.LEAP.landing() != null && Surveyor.LEAP.shown() != null, 40);
+		server.runCommand("item replace entity @a weapon.mainhand with minecraft:diamond_pickaxe");
+		context.waitFor(mc -> mc.player.getMainHandItem().is(Items.DIAMOND_PICKAXE), 40);
+		context.waitTicks(1);
+		if (context.computeOnClient(mc -> mc.player.onGround())) throw new AssertionError("Landed before the swap check");
+		if (context.computeOnClient(mc -> Surveyor.LEAP.shown() != null || Surveyor.LEAP.landing() != null)) {
+			throw new AssertionError("A leap arc without the sword in hand");
+		}
+		land(context);
+		server.runCommand("item replace entity @a weapon.mainhand with minecraft:golden_sword[minecraft:custom_data={id:\"LEAPING_SWORD\"}]");
+
+		leapStart(context, server, TEST_PITCH);
+		context.getInput().holdKey(options -> options.keyUp);
+		context.waitTicks(3);
+		leap(context, server);
+		context.waitFor(mc -> Surveyor.LEAP.landing() != null, 40);
+		context.waitTicks(2);
+		LeapPath.Point held = landing(context, "forward held");
+		close(held, land(context), "forward held");
+		context.getInput().releaseKey(options -> options.keyUp);
+
+		leapStart(context, server, TEST_PITCH);
+		leap(context, server);
+		context.waitFor(mc -> Surveyor.LEAP.landing() != null, 40);
+		context.runOnClient(mc -> mc.player.setYRot(mc.player.getYRot() + 40));
+		context.waitTicks(2);
+		LeapPath.Point flight = landing(context, "mid air");
+		LeapPath.Point aim = predicted(context, "mid air aim");
+		if (Math.abs(aim.x() - flight.x()) < 2) throw new AssertionError("The mid air aim didn't follow the look: " + aim + ", " + flight);
+		worldShot(context, "leap-mid-air-scale2");
+		close(flight, land(context), "mid air");
+
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withWaypoints(s.waypoints().withLeapArc(false).withLeapColor(0x55FF55))));
+		leapStart(context, server, TEST_PITCH);
+		predicted(context, "ring only");
+		worldShot(context, "leap-ring-only-scale2");
+		context.setScreen(() -> new SettingsScreen(null));
+		context.waitTicks(10);
+		clickLabel(context, "In a shaft");
+		context.waitTicks(10);
+		parkCursor(context);
+		shot(context, "leap-settings-scale2");
+		context.setScreen(() -> null);
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withWaypoints(WaypointSettings.DEFAULTS.withLeap(true))));
+
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withWaypoints(s.waypoints().withLeap(false))));
+		leapStart(context, server, TEST_PITCH);
+		if (context.computeOnClient(mc -> Surveyor.LEAP.shown()) != null) throw new AssertionError("A leap arc with the setting off");
+		server.runCommand("item replace entity @a weapon.mainhand with minecraft:air");
+		server.runCommand("gamemode survival @a");
+	}
+
+	// takeScreenshot drops gizmos
+	private static void worldShot(ClientGameTestContext context, String name) {
+		CompletableFuture<Void> saved = context.computeOnClient(mc -> {
+			CompletableFuture<Void> done = new CompletableFuture<>();
+			Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(), image -> {
+				try (image) {
+					Path folder = mc.gameDirectory.toPath().resolve(Screenshot.SCREENSHOT_DIR);
+					Files.createDirectories(folder);
+					image.writeToFile(folder.resolve(name + ".png"));
+					done.complete(null);
+				} catch (IOException e) {
+					done.completeExceptionally(e);
+				}
+			});
+			return done;
+		});
+		while (!saved.isDone()) context.waitTicks(1);
+		saved.join();
+	}
+
+	private static void leapStart(ClientGameTestContext context, TestServerContext server,
+			float pitch) {
+		server.runCommand("tp @a 0.5 200 0.5 0 " + pitch);
+		context.waitTicks(15);
+	}
+
+	private static void leap(ClientGameTestContext context, TestServerContext server) {
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(1);
+		server.runOnServer(s -> {
+			var player = s.getPlayerList().getPlayers().getFirst();
+			player.setDeltaMovement(player.getLookAngle().scale(TEST_ALONG).add(0, TEST_LIFT, 0));
+			player.hurtMarked = true;
+		});
+	}
+
+	private static LeapPath.Point predicted(ClientGameTestContext context, String what) {
+		LeapPath.Path path = context.computeOnClient(mc -> Surveyor.LEAP.shown());
+		if (path == null || !path.landed()) throw new AssertionError("No landing ring, " + what);
+		return path.end();
+	}
+
+	private static LeapPath.Point landing(ClientGameTestContext context, String what) {
+		LeapPath.Path path = context.computeOnClient(mc -> Surveyor.LEAP.landing());
+		if (path == null || !path.landed()) throw new AssertionError("No landing mark, " + what);
+		return path.end();
+	}
+
+	private static LeapPath.Point land(ClientGameTestContext context) {
+		context.waitFor(mc -> !mc.player.onGround(), 40);
+		context.waitFor(mc -> mc.player.onGround(), 200);
+		LeapPath.Point at = context.computeOnClient(mc -> new LeapPath.Point(mc.player.getX(), mc.player.getY(), mc.player.getZ()));
+		context.waitTicks(10);
+		return at;
+	}
+
+	private static void close(LeapPath.Point ring, LeapPath.Point landed, String what) {
+		double off = Math.sqrt(Math.pow(ring.x() - landed.x(), 2) + Math.pow(ring.y() - landed.y(), 2) + Math.pow(ring.z() - landed.z(), 2));
+		System.out.println("[leap] " + what + ": ring " + ring + ", landed " + landed + ", off " + off);
+		if (off > LEAP_CLOSE) throw new AssertionError("Leap ring off by " + off + " blocks, " + what + ": ring " + ring + ", landed " + landed);
 	}
 
 	private static void entryTitleShots(ClientGameTestContext context) {

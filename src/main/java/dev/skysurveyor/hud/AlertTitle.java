@@ -17,6 +17,7 @@ public final class AlertTitle {
 	private AlertText alert;
 	private EntryTitle.Text text;
 	private long shownAt = Long.MIN_VALUE;
+	private long showFor = SHOW_MILLIS;
 	private TitleSettings exampleFor;
 	private EntryTitle.Text example;
 
@@ -29,13 +30,18 @@ public final class AlertTitle {
 	}
 
 	public void show(AlertText alert, EntryTitle.Text text, long now) {
+		show(alert, text, now, SHOW_MILLIS);
+	}
+
+	public void show(AlertText alert, EntryTitle.Text text, long now, long millis) {
 		this.alert = alert;
 		this.text = text;
 		shownAt = now;
+		showFor = millis;
 	}
 
 	public boolean showing(AlertText alert, long now) {
-		return this.alert == alert && shownAt != Long.MIN_VALUE && now - shownAt < SHOW_MILLIS;
+		return this.alert == alert && shownAt != Long.MIN_VALUE && now - shownAt < showFor;
 	}
 
 	public static EntryTitle.Text example(TitleSettings titles) {
@@ -52,7 +58,7 @@ public final class AlertTitle {
 
 	public void render(GuiGraphicsExtractor graphics) {
 		Minecraft client = Minecraft.getInstance();
-		long left = shownAt == Long.MIN_VALUE || text == null ? 0 : SHOW_MILLIS - (System.currentTimeMillis() - shownAt);
+		long left = shownAt == Long.MIN_VALUE || text == null ? 0 : showFor - (System.currentTimeMillis() - shownAt);
 		if (left <= 0 || client.gui.hud.isHidden() || LiveHud.modScreenOpen()) return;
 		float alpha = Math.min(1, left / (float) FADE_MILLIS);
 		EntryTitle.Text faded = new EntryTitle.Text(text.title(), text.lines(), alpha);

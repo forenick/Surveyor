@@ -87,6 +87,10 @@ public final class Journal {
 		return searching;
 	}
 
+	public boolean inShaft() {
+		return clock.inShaft();
+	}
+
 	public Long spawnTimerMillis(long now) {
 		if (activeSession(now) == null) return null;
 		if (searching) return searchMillis + Math.max(0, gap(now));
@@ -135,6 +139,16 @@ public final class Journal {
 		searching = false;
 		portalFoundAt = -1;
 		timedSearch = null;
+	}
+
+	public Session endSession(long now) {
+		Session ended = activeSession(now);
+		if (ended == null) return null;
+		session = null;
+		searching = false;
+		portalFoundAt = -1;
+		timedSearch = null;
+		return ended;
 	}
 
 	private void mining(long now) {

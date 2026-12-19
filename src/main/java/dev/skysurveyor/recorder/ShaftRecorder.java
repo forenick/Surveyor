@@ -54,6 +54,7 @@ import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.ShaftEvent.ShaftLeft;
 import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.journal.JournalEntry;
+import dev.skysurveyor.leap.LeapWatch;
 import dev.skysurveyor.mixin.BossHealthOverlayAccessor;
 import dev.skysurveyor.mixin.PlayerTabOverlayAccessor;
 import dev.skysurveyor.settings.LiveSettings;
@@ -318,6 +319,21 @@ public final class ShaftRecorder {
 		JsonObject json = event("enter_click");
 		if (since != null) json.addProperty("since", since);
 		if (blocked) json.addProperty("blocked", true);
+		write(json);
+	}
+
+	public void onLeap(LeapWatch.Leap leap) {
+		if (writer == null) return;
+		JsonObject json = event("leap");
+		json.addProperty("sword", leap.use().sword());
+		json.addProperty("yaw", leap.use().yaw());
+		json.addProperty("pitch", leap.use().pitch());
+		json.addProperty("ground", leap.use().onGround());
+		json.addProperty("vx", leap.vx());
+		json.addProperty("vy", leap.vy());
+		json.addProperty("vz", leap.vz());
+		json.addProperty("delay", leap.delay());
+		json.addProperty("clean", leap.clean());
 		write(json);
 	}
 

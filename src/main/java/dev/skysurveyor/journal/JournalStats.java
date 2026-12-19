@@ -34,7 +34,11 @@ public final class JournalStats {
 	public record CorpseCount(int looted, int total) {
 	}
 
-	public record SessionSummary(long id, List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks, long breakAfter) {
+	public record SessionSummary(long id, List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks, long breakAfter, long endedAt) {
+		public SessionSummary(long id, List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks, long breakAfter) {
+			this(id, entries, mining, breaks, breakAfter, 0);
+		}
+
 		public SessionSummary(long id, List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks) {
 			this(id, entries, mining, breaks, Breaks.BREAK_MILLIS);
 		}
@@ -48,7 +52,11 @@ public final class JournalStats {
 		}
 
 		public SessionSummary withBreaks(List<BreakEntry> breaks, long breakAfter) {
-			return new SessionSummary(id, entries, mining, breaks, breakAfter);
+			return new SessionSummary(id, entries, mining, breaks, breakAfter, endedAt);
+		}
+
+		public SessionSummary withEnd(Long endedAt) {
+			return endedAt == null ? this : new SessionSummary(id, entries, mining, breaks, breakAfter, endedAt);
 		}
 
 		public long start() {
@@ -56,7 +64,8 @@ public final class JournalStats {
 		}
 
 		public long end() {
-			long end = Math.max(id, entries.getLast().endedAt());
+			long end = Math.max(id, endedAt);
+			if (!entries.isEmpty()) end = Math.max(end, entries.getLast().endedAt());
 			return mining.isEmpty() ? end : Math.max(end, mining.getLast().at());
 		}
 
@@ -184,6 +193,11 @@ public final class JournalStats {
 
 	public static List<SessionSummary> sessions(List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks) {
 		return sessions(entries, mining, breaks, Breaks.BREAK_MILLIS);
+	}
+
+	public static List<SessionSummary> sessions(List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks, long breakAfter,
+			SessionBook ends) {
+		return sessions(entries, mining, breaks, breakAfter).stream().map(session -> session.withEnd(ends.endedAt(session.id()))).toList();
 	}
 
 	public static List<SessionSummary> sessions(List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks, long breakAfter) {

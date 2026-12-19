@@ -1,0 +1,166 @@
+package dev.skysurveyor.screen;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import io.wispforest.owo.ui.component.BoxComponent;
+import io.wispforest.owo.ui.component.LabelComponent;
+import io.wispforest.owo.ui.container.FlowLayout;
+import io.wispforest.owo.ui.container.StackLayout;
+import io.wispforest.owo.ui.container.UIContainers;
+import io.wispforest.owo.ui.core.Color;
+import io.wispforest.owo.ui.core.CursorStyle;
+import io.wispforest.owo.ui.core.HorizontalAlignment;
+import io.wispforest.owo.ui.core.Insets;
+import io.wispforest.owo.ui.core.Positioning;
+import io.wispforest.owo.ui.core.Sizing;
+import net.minecraft.client.gui.Font;
+
+import dev.skysurveyor.progression.ProgressionText;
+import dev.skysurveyor.progression.SetupCost;
+
+import static dev.skysurveyor.screen.ScreenParts.PANEL;
+import static dev.skysurveyor.screen.ScreenParts.label;
+
+final class SetupChart {
+	static final String TITLE = "Coins / h by setup cost";
+	static final String POINT_ID = "setup-point";
+	static final int MIN_SCREEN = 300;
+	private static final int PAD = 6;
+	private static final int TOP = 4;
+	private static final int BELOW = 3;
+	private static final int SIDE = 3;
+	private static final int LABELS = 10;
+	private static final int LINE_ARGB = 0xFFFFAA00;
+	private static final int NOW_ARGB = 0xFFFFFFFF;
+	private static final double ZOOM_STEP = 0.25;
+	private static final int REACH = 8;
+	private static double zoom;
+
+	private SetupChart() {
+	}
+
+	static FlowLayout of(Font font, List<SetupCost.Point> points, SetupCost.Worth worth, int width, int screenHeight) {
+		FlowLayout panel = UIContainers.verticalFlow(Sizing.fixed(width), Sizing.content());
+		panel.surface(PANEL);
+		panel.padding(Insets.of(PAD));
+		panel.gap(2);
+		Runnable fill = () -> {
+			panel.clearChildren();
+			fill(panel, font, points, worth, width, screenHeight);
+		};
+		fill.run();
+		panel.mouseScroll().subscribe((mouseX, mouseY, amount) -> {
+			double next = Math.clamp(zoom + Math.signum(amount) * ZOOM_STEP, 0, 1);
+			if (next != zoom) {
+				zoom = next;
+				fill.run();
+			}
+			return true;
+		});
+		panel.mouseDown().subscribe((event, doubleClick) -> {
+			if (event.button() != 1 || zoom == 0) return false;
+			zoom = 0;
+			fill.run();
+			return true;
+		});
+		return panel;
+	}
+
+	private static void fill(FlowLayout panel, Font font, List<SetupCost.Point> points, SetupCost.Worth worth, int width, int screenHeight) {
+		panel.child(label("§7" + TITLE));
+		int chartHeight = Math.clamp(screenHeight / 8, 30, 64);
+		int base = chartHeight - BELOW;
+		int plotHeight = base - TOP;
+		double high = points.stream().mapToDouble(SetupCost.Point::coinsPerHour).max().orElse(0);
+		double low = points.stream().mapToDouble(SetupCost.Point::coinsPerHour).min().orElse(0);
+		ChartAxis.Scale scale = ChartAxis.range(high, ChartAxis.zoomed(high, low, zoom), ChartAxis.COIN_STEPS, Math.clamp(plotHeight / 12, 2, 4));
+		List<Double> ticks = scale.ticks();
+		int axisWidth = 0;
+		for (double value : ticks) axisWidth = Math.max(axisWidth, font.width(ChartAxis.coins(value, scale.step())));
+		axisWidth += 2;
+		int plotWidth = width - 2 * PAD - axisWidth - BarChart.AXIS_GAP;
+
+		FlowLayout chart = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(chartHeight));
+		chart.gap(BarChart.AXIS_GAP);
+		StackLayout axis = UIContainers.stack(Sizing.fixed(axisWidth), Sizing.fixed(chartHeight));
+		StackLayout plot = UIContainers.stack(Sizing.fixed(plotWidth), Sizing.fixed(chartHeight));
+		for (double value : ticks) {
+			int y = scale.y(value, base, plotHeight);
+			LabelComponent tick = label("§8" + ChartAxis.coins(value, scale.step()));
+			tick.horizontalSizing(Sizing.fixed(axisWidth));
+			tick.horizontalTextAlignment(HorizontalAlignment.RIGHT);
+			tick.positioning(Positioning.absolute(0, y - 4));
+			axis.child(tick);
+			plot.child(BarChart.line(y, 0x18FFFFFF));
+		}
+
+		double last = points.getLast().cost();
+		double first = ChartAxis.zoomed(last, points.getFirst().cost(), zoom);
+		double span = last - first;
+		int inner = plotWidth - 2 * SIDE;
+		int n = points.size();
+		int[] xs = new int[n];
+		int[] ys = new int[n];
+		int[] dots = new int[n];
+		for (int i = 0; i < n; i++) {
+			SetupCost.Point p = points.get(i);
+			xs[i] = SIDE + (span <= 0 ? 0 : (int) Math.round(inner * (p.cost() - first) / span));
+			ys[i] = scale.y(p.coinsPerHour(), base, plotHeight);
+			dots[i] = p.now() ? NOW_ARGB : LINE_ARGB;
+		}
+		LinePlot line = new LinePlot(xs, ys, dots, LINE_ARGB);
+		line.positioning(Positioning.absolute(0, 0));
+		plot.child(line);
+		for (int i = 0; i < n; i++) {
+			int left = i == 0 ? Math.max(0, xs[0] - REACH) : (xs[i - 1] + xs[i] + 1) / 2;
+			int right = i == n - 1 ? Math.min(plotWidth, xs[i] + REACH) : (xs[i] + xs[i + 1] + 1) / 2;
+			if (right <= left) continue;
+			BoxComponent hit = new HoverFlow.Box(Sizing.fixed(right - left), Sizing.fixed(plotHeight + 1), HoverFlow.ROW);
+			hit.cursorStyle(CursorStyle.POINTER);
+			hit.color(Color.ofArgb(0));
+			hit.fill(true);
+			hit.positioning(Positioning.absolute(left, TOP));
+			hit.id(POINT_ID + "-" + i);
+			hit.tooltip(TooltipLines.of(tip(points.get(i), worth)));
+			plot.child(hit);
+		}
+		chart.child(axis);
+		chart.child(plot);
+		panel.child(chart);
+
+		StackLayout costs = UIContainers.stack(Sizing.fill(100), Sizing.fixed(LABELS));
+		int left = axisWidth + BarChart.AXIS_GAP;
+		int room = font.width("0.00B") + 12;
+		ChartAxis.Scale along = ChartAxis.range(last, first, ChartAxis.COIN_STEPS, Math.clamp(inner / room, 2, 6));
+		int end = -1;
+		for (double value : along.ticks()) {
+			if (span <= 0 || value < first - along.step() / 1e6 || value > last + along.step() / 1e6) continue;
+			String text = "§8" + ChartAxis.coins(value, along.step());
+			int w = font.width(text);
+			int at = left + SIDE + (int) Math.round(inner * (value - first) / span) - w / 2;
+			at = Math.clamp(at, left, left + plotWidth - w);
+			if (at < end + 6) continue;
+			LabelComponent tick = label(text);
+			tick.positioning(Positioning.absolute(at, 1));
+			costs.child(tick);
+			end = at + w;
+		}
+		panel.child(costs);
+	}
+
+	private static List<String> tip(SetupCost.Point p, SetupCost.Worth worth) {
+		List<String> out = new ArrayList<>();
+		if (p.now()) {
+			out.add("§fYou now");
+			out.add("§7Setup cost " + ProgressionText.GOLD + ProgressionText.price(p.cost()));
+			out.add("§7Coins / h " + ProgressionText.GOLD + ProgressionText.price(p.coinsPerHour()));
+			if (worth.uncounted() > 0) out.add("§8" + worth.uncounted() + (worth.uncounted() == 1 ? " item" : " items") + " not counted");
+			return out;
+		}
+		out.add(ProgressionPanel.title(p.row()));
+		out.add("§7Price " + ProgressionText.priceText(p.row().valued().price()));
+		out.add("§7You then " + ProgressionText.GOLD + ProgressionText.price(p.coinsPerHour()) + "§7 / h");
+		return out;
+	}
+}

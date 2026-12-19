@@ -152,9 +152,9 @@ public final class ProgressionList {
 
 	public record Result(double now, List<Row> list, List<Row> notWorth, List<Row> noPrice, List<Plain> notSeen, List<Plain> owned,
 			List<Chip> chips, List<Blocked> leftOut, boolean prices, List<UseRow> uses, List<PowderList.PerkRow> perks, boolean perksSeen,
-			List<PlanStep> plan, Double goalPrice) {
+			List<PlanStep> plan, Double goalPrice, SetupCost.Worth worth) {
 		public static final Result EMPTY = new Result(0, List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), false, List.of(),
-				List.of(), true, List.of(), null);
+				List.of(), true, List.of(), null, SetupCost.Worth.NONE);
 
 		public PowderList.PerkRow perk(String id) {
 			for (PowderList.PerkRow p : perks) {
@@ -326,7 +326,7 @@ public final class ProgressionList {
 		return new Result(in.player().leaving(), List.copyOf(list), List.copyOf(notWorth), List.copyOf(noPrice), List.copyOf(notSeen),
 				List.copyOf(owned), chips(in.player(), list), List.copyOf(leftOut), !in.prices().isEmpty(), uses(in),
 				PowderList.build(in.player(), in.all(), in.trees()), in.trees().shaft() != null, in.prices().isEmpty() ? List.of() : plan(in, eligible, start, cands),
-				goalPrice(in));
+				goalPrice(in), SetupCost.worth(owned, in.all(), id -> answer(in.shaft(), id).state(), in.prices().prices()));
 	}
 
 	static Double goalPrice(Input in) {

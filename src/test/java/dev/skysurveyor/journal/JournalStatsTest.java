@@ -49,6 +49,13 @@ class JournalStatsTest {
 	}
 
 	@Test
+	void sessionWithoutAShaftRunsToItsLastMining() {
+		List<MiningEntry> mining = List.of(new MiningEntry(MiningEntry.VERSION, 1_000, 61_000, Map.of("Glacite", 5L), false, null));
+		assertEquals(60_000, new JournalStats.SessionSummary(1_000, List.of(), mining, List.of()).lengthMillis());
+		assertEquals(0, new JournalStats.SessionSummary(1_000, List.of()).lengthMillis());
+	}
+
+	@Test
 	void cardSumsSkipWhatWasntTimed() {
 		JournalEntry timed = EntryBuilder.entry().searchMillis(40_000L).durationMillis(5_000).pristineProcs(3).build();
 		JournalEntry untimed = EntryBuilder.entry().searchMillis(null).durationMillis(7_000).pristineProcs(4).build();

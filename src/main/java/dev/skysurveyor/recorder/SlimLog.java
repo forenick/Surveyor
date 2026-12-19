@@ -15,7 +15,7 @@ import dev.skysurveyor.detection.TextPatterns;
 
 public final class SlimLog {
 	private static final Set<String> OURS = Set.of("start", "stop", "settings", "patterns", "world_change", "mark", "error", "live", "live_entry",
-			"gear_seen", "enter_click", "entry_failed");
+			"gear_seen", "enter_click", "entry_failed", "leap");
 	private static final List<String> NAMES = List.of("chat.", "badge.", "recorder.");
 	private static final Set<String> TOO_LOOSE = Set.of("effect.screen_name", "gear.pet_name", "deployable.stand");
 	private static final int MAX_SEEN = 4_000;

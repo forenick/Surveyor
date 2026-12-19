@@ -20,7 +20,9 @@ import org.slf4j.LoggerFactory;
 
 import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.TextPatterns;
+import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.money.LiveMoney;
+import dev.skysurveyor.money.Worth;
 import dev.skysurveyor.settings.DevSettings;
 import dev.skysurveyor.settings.LiveSettings;
 import dev.skysurveyor.settings.SummarySettings;
@@ -50,6 +52,9 @@ public final class LiveJournal {
 	private final List<Consumer<JournalEntry>> entryListeners = new ArrayList<>();
 	private Path archivedFile;
 	private volatile boolean canSaveArchived = true;
+	private Path sessionsFile;
+	private boolean sessionsLoaded;
+	private volatile boolean canSaveSessions;
 
 	public LiveJournal(BooleanSupplier inMiningArea, BooleanSupplier inShaft, LiveMoney money, LiveSettings settings) {
 		this.money = money;
@@ -93,6 +98,16 @@ public final class LiveJournal {
 			}
 
 			@Override
+			public void onSessionBook(SessionBook book) {
+				saveSessions(book);
+			}
+
+			@Override
+			public void onSessionEnded(Journal.Session ended, long at) {
+				Guard.run("session end summary", () -> sessionEnded(ended, at));
+			}
+
+			@Override
 			public void onPauseEnded(boolean shaft, boolean stillPaused) {
 				Minecraft.getInstance().gui.hud.getChat().addClientSystemMessage(Component.literal(Pauses.endedText(shaft, stillPaused)));
 			}
@@ -111,6 +126,35 @@ public final class LiveJournal {
 		io.execute(() -> {
 			if (canSaveArchived) SmallFile.write(file, now.toJson());
 		});
+	}
+
+	public boolean sessionBook(SessionBook now) {
+		if (!sessionsLoaded) return false;
+		run.sessionBook(now);
+		saveSessions(now);
+		return true;
+	}
+
+	private void saveSessions(SessionBook now) {
+		Path file = sessionsFile;
+		if (file == null || !sessionsLoaded) return;
+		io.execute(() -> {
+			if (canSaveSessions) SmallFile.write(file, now.toJson());
+		});
+	}
+
+	public JournalRun.End endSession() {
+		return run.endSession(System.currentTimeMillis());
+	}
+
+	private void sessionEnded(Journal.Session ended, long at) {
+		SessionSummary summary = new SessionSummary(ended.id(), run.sessionEntries(ended), run.sessionMining(ended), run.sessionBreaks(ended, at),
+				settings.get().journal().tracking().breakMillis(), at);
+		Worth worth = money.sessionMoney().of(summary);
+		var chat = Minecraft.getInstance().gui.hud.getChat();
+		for (String line : SummaryText.sessionEnded(summary.lengthMillis(), worth.coins(), worth.perHour())) {
+			chat.addClientSystemMessage(Component.literal(line));
+		}
 	}
 
 	public JournalRun run() {
@@ -134,6 +178,16 @@ public final class LiveJournal {
 			canSaveArchived = read != null;
 			Archived loaded = read == null ? Archived.NONE : read;
 			if (!loaded.isEmpty()) client.execute(() -> Guard.run("load archived", () -> run.archive(loaded)));
+		});
+		sessionsFile = folder.resolve(SessionBook.FILE);
+		io.execute(() -> {
+			SessionBook read = SmallFile.read(sessionsFile, SessionBook::fromJson, SessionBook.NONE, "session names");
+			canSaveSessions = read != null;
+			SessionBook loaded = read == null ? SessionBook.NONE : read;
+			client.execute(() -> Guard.run("load sessions", () -> {
+				run.loadedSessionBook(loaded);
+				sessionsLoaded = true;
+			}));
 		});
 		saved.load(client, new JournalFile(folder.resolve("journal.jsonl"), io), run::loadedShafts);
 		savedMining.load(client, new JsonLinesFile<>(folder.resolve("mining.jsonl"), MiningEntry.class, entry -> entry.items() != null, io),

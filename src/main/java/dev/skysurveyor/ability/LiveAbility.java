@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
 import net.minecraft.client.Minecraft;
@@ -28,12 +29,16 @@ public final class LiveAbility {
 	private final AbilityText text = new AbilityText(TextPatterns.defaults());
 	private final AbilityTimer timer = new AbilityTimer();
 	private final BoostHold hold = new BoostHold();
+	private final AbilityCountdown countdown = new AbilityCountdown();
+	public static final long COUNT_MILLIS = 1_000;
 	private final LiveTracker tracker;
 	private final BooleanSupplier ready;
 	private final Supplier<Long> freezeIn;
 	private final BooleanSupplier holdOn;
 	private final AlertTitle title;
 	private final Consumer<String> recorder;
+	private final BooleanSupplier countdownOn;
+	private final IntSupplier countdownSeconds;
 	private volatile boolean holding;
 	private PlayerInfo widget;
 	private String lastLine;
@@ -42,8 +47,10 @@ public final class LiveAbility {
 	private int tick;
 
 	public LiveAbility(LiveTracker tracker, BooleanSupplier ready, Supplier<Long> freezeIn, BooleanSupplier holdOn, AlertTitle title,
-			Consumer<String> recorder) {
+			Consumer<String> recorder, BooleanSupplier countdownOn, IntSupplier countdownSeconds) {
 		this.tracker = tracker;
+		this.countdownOn = countdownOn;
+		this.countdownSeconds = countdownSeconds;
 		this.ready = ready;
 		this.freezeIn = freezeIn;
 		this.holdOn = holdOn;
@@ -60,9 +67,15 @@ public final class LiveAbility {
 			read(client, now);
 		}
 		timer.tick(now);
-		BoostHold.Step step = hold.tick(now, freezeIn.get(), timer, holdOn.getAsBoolean(),
-				tracker.inMiningArea() || tracker.currentShaft() != null);
+		boolean inMines = tracker.inMiningArea() || tracker.currentShaft() != null;
+		BoostHold.Step step = hold.tick(now, freezeIn.get(), timer, holdOn.getAsBoolean(), inMines);
 		holding = step.holding();
+		Integer count = countdown.tick(now, timer.readyAt(), countdownSeconds.getAsInt(),
+				countdownOn.getAsBoolean() && inMines && !hold.holds() && client.gui.screen() == null);
+		if (count != null) {
+			title.show(AlertText.COUNTDOWN, countText(count, title.titles()), now, COUNT_MILLIS);
+			title.sound(client, AlertSound.COUNTDOWN);
+		}
 		if (step.title()) {
 			AbilityTimer.View view = timer.view(now);
 			title.show(AlertText.HOLD, BoostHold.text(view == null ? null : view.ability(), title.titles()), now);
@@ -105,6 +118,10 @@ public final class LiveAbility {
 
 	public static EntryTitle.Text readyText(String ability, TitleSettings titles) {
 		return titles.text(AlertText.READY, ability == null ? "Pickaxe ability" : ability);
+	}
+
+	public static EntryTitle.Text countText(int seconds, TitleSettings titles) {
+		return titles.text(AlertText.COUNTDOWN, Integer.toString(seconds));
 	}
 
 	public void showReady() {

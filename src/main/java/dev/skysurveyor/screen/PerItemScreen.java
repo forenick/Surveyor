@@ -198,7 +198,7 @@ public final class PerItemScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		seenEntries = journal.entryCount();
 		List<JournalEntry> entries = journal.entries();
 		List<SessionSummary> sessions = JournalStats.sessions(entries, journal.mining(0), journal.breaks(),
-				Surveyor.SETTINGS.get().journal().tracking().breakMillis());
+				Surveyor.SETTINGS.get().journal().tracking().breakMillis(), journal.sessionBook());
 		List<MiningEntry> mining = StatsRange.flat(sessions, SessionSummary::mining);
 		MoneyStats money = entries.isEmpty() && mining.isEmpty() ? null
 				: Surveyor.MONEY.sessionMoney().breakdown(sessions, entries, mining);

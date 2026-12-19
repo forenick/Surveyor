@@ -113,6 +113,7 @@ def badgeShots = project.hasProperty('badges')
 def pityShots = project.hasProperty('pity')
 def calcShots = project.hasProperty('calc')
 def pickedShots = project.hasProperty('picked')
+def sessionShots = project.hasProperty('sessions')
 def howtoShots = project.hasProperty('howto')
 // findProperty finds the report task
 def reportDir = providers.gradleProperty('report').orNull
@@ -131,7 +132,12 @@ tasks.register('seedGameTestData', Copy) {
 			filter { line ->
 				if (line.contains('"enteredAt":1795287806672') || line.contains('"enteredAt":1795288730666')) {
 					def blocks = (line =~ /"mining":\{[^}]*"blocks":(\d+)/)[0][1]
-					return line.substring(0, line.lastIndexOf('}}')) + ',"effects":{"cold_resistance":' + blocks + '}}}'
+					line = line.substring(0, line.lastIndexOf('}}')) + ',"effects":{"cold_resistance":' + blocks + '}}}'
+				}
+				if (sessionShots && line.contains('"sessionId":1795287371827')) {
+					def on = ['1795287584679', '1795287806672', '1795290105759', '1795290235844', '1795290366354'].any { line.contains('"enteredAt":' + it) }
+					def inside = on ? (line =~ /"durationMillis":(\d+)/)[0][1] : '0'
+					return line.substring(0, line.lastIndexOf('}')) + ',"fiesta":' + on + ',"flaskMillis":' + inside + '}'
 				}
 				if (!line.contains('"sessionId":1795111426658')) return line
 				def inside = line.contains('"enteredAt":1795112921893') ? '0' : (line =~ /"durationMillis":(\d+)/)[0][1]
@@ -142,6 +148,7 @@ tasks.register('seedGameTestData', Copy) {
 		from('src/gametest/resources/seed') { include 'xp.jsonl' }
 	}
 	if (!reportDir) from('src/gametest/resources/seed') { include 'prices.json' }
+	if (sessionShots) from('src/gametest/resources/seed') { include 'sessions.json' }
 	if (!reportDir && !freshShots) from('src/gametest/resources/seed') { include 'progression.json' }
 	if (!reportDir && !freshShots) from('src/gametest/resources/seed') { include 'effects.json' }
 	into gameTestData
@@ -157,6 +164,7 @@ tasks.named('runClientGameTest') {
 	if (onlyScales) jvmArgs "-Dskysurveyor.scales=${onlyScales}"
 	if (calcShots) jvmArgs '-Dskysurveyor.calc=true'
 	if (pickedShots) jvmArgs '-Dskysurveyor.picked=true'
+	if (sessionShots) jvmArgs '-Dskysurveyor.sessions=true'
 	if (howtoShots) jvmArgs '-Dskysurveyor.howto=true'
 	if (reportDir) {
 		jvmArgs "-Dskysurveyor.report=${reportShots.getProperty('width', '1920')}x${reportShots.getProperty('height', '1080')}"

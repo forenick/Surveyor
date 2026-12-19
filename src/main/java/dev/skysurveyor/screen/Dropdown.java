@@ -29,6 +29,7 @@ final class Dropdown {
 		private int height;
 		private UIComponent catcher;
 		private UIComponent shown;
+		private Runnable onClose;
 
 		boolean isOpen() {
 			return key != null;
@@ -43,12 +44,17 @@ final class Dropdown {
 		}
 
 		void toggle(Object which, UIComponent button, Supplier<UIComponent> list) {
+			toggle(which, button, list, null);
+		}
+
+		void toggle(Object which, UIComponent button, Supplier<UIComponent> list, Runnable onClose) {
 			boolean same = isOpen(which);
 			close();
 			if (same) return;
 			key = Objects.requireNonNull(which);
 			anchor = Anchor.of(button);
 			this.list = list;
+			this.onClose = onClose;
 			show();
 		}
 
@@ -91,6 +97,9 @@ final class Dropdown {
 			list = null;
 			catcher = null;
 			shown = null;
+			Runnable after = onClose;
+			onClose = null;
+			if (after != null) after.run();
 			return true;
 		}
 

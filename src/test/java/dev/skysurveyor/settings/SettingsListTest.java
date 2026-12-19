@@ -193,7 +193,7 @@ class SettingsListTest {
 		Set<String> all = new HashSet<>();
 		for (Category c : SettingsList.CATEGORIES) c.settings().forEach(s -> all.add(s.name()));
 		for (String name : List.of("Ironman", "Gemstone Crystals", "Metal tier", "Keys, campfires and consumables", "Mine or skip", "Fossil waypoints",
-				"Toast time", "Ability ready alert", "Hold your boost", "Pity stuck alert", "Effect ran out alert",
+				"Leap landing", 				"Toast time", "Ability ready alert", "Hold your boost", "Pity stuck alert", "Effect ran out alert",
 				"Deployable alert", "Pause at Base Camp spawn", "Mining numbers from", "Yellow up to", "Badge place", "Make a report",
 				"Game logs folder", "Auto-log", "Keep game logs", "Developer log", "Log screens", "Debug overlay")) {
 			assertTrue(all.contains(name), name);
@@ -219,15 +219,17 @@ class SettingsListTest {
 
 	@Test
 	void childrenFoldWhileTheirParentIsOff() {
-		assertEquals(List.of("Entry title", "Title time", "Mine or skip", "Fossil waypoints", "Corpse waypoints", "Shaft summary",
+		assertEquals(List.of("Entry title", "Title time", "Mine or skip", "Fossil waypoints", "Corpse waypoints", "Leap landing", "Shaft summary",
 				"Toast style", "Toast position", "Toast time"), shown(SettingsList.SHAFT, Settings.DEFAULTS));
 		Settings noTitle = Settings.DEFAULTS.withEntryTitle(Settings.DEFAULTS.entryTitle().withShow(false));
-		assertEquals(List.of("Entry title", "Fossil waypoints", "Corpse waypoints", "Shaft summary", "Toast style", "Toast position",
+		assertEquals(List.of("Entry title", "Fossil waypoints", "Corpse waypoints", "Leap landing", "Shaft summary", "Toast style", "Toast position",
 				"Toast time"),
 				shown(SettingsList.SHAFT, noTitle));
+		Settings leap = Settings.DEFAULTS.withWaypoints(Settings.DEFAULTS.waypoints().withLeap(true));
+		assertEquals(List.of("Corpse waypoints", "Leap landing", "Leap arc", "Shaft summary"), shown(SettingsList.SHAFT, leap).subList(4, 8));
 		for (SummarySettings.Show show : List.of(SummarySettings.Show.CHAT, SummarySettings.Show.OFF)) {
 			Settings noToast = Settings.DEFAULTS.withSummary(SummarySettings.DEFAULTS.withShow(show));
-			assertEquals(List.of("Entry title", "Title time", "Mine or skip", "Fossil waypoints", "Corpse waypoints", "Shaft summary"),
+			assertEquals(List.of("Entry title", "Title time", "Mine or skip", "Fossil waypoints", "Corpse waypoints", "Leap landing", "Shaft summary"),
 					shown(SettingsList.SHAFT, noToast), show.name());
 		}
 		Settings off = Settings.DEFAULTS.withDev(Settings.DEFAULTS.dev().withAutoRecord(DevSettings.AutoRecord.OFF));
