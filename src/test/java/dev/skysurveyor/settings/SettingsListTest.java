@@ -97,15 +97,22 @@ class SettingsListTest {
 				MoneySettings.OwnMetal.CRAFT);
 		Settings all = Settings.DEFAULTS.withMoney(changed);
 		assertFalse(money().isDefault(all));
-		assertEquals(Settings.DEFAULTS, money().reset(all));
+		Settings reset = money().reset(all);
+		assertEquals(Settings.DEFAULTS, reset.withMoney(costsFollowKeys(reset.money())));
 	}
 
 	@Test
 	void resetCategoryLeavesOthers() {
 		Settings changed = Settings.DEFAULTS.withJournal(JournalSettings.DEFAULTS.withByDay(false)).withMoney(MoneySettings.DEFAULTS.withGemTier(MoneySettings.GemTier.FINE));
 		Settings reset = money().reset(changed);
-		assertEquals(MoneySettings.DEFAULTS, reset.money());
+		assertEquals(MoneySettings.DEFAULTS, costsFollowKeys(reset.money()));
 		assertFalse(reset.journal().byDay());
+	}
+
+	private static MoneySettings costsFollowKeys(MoneySettings money) {
+		assertEquals(money.ownMetal(), money.campfiresUsed());
+		assertEquals(money.ownMetal(), money.consumablesUsed());
+		return money.withCampfires(null).withConsumables(null);
 	}
 
 	@Test

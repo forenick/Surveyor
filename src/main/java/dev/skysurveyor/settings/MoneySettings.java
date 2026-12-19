@@ -9,7 +9,7 @@ public record MoneySettings(SellPrice sellPrice, GemTier gemTier, Double bazaarT
 		Boolean vanguardSales, Integer vanguardMinutes, OwnMetal campfires, OwnMetal consumables) {
 	public static final MoneySettings DEFAULTS = new MoneySettings(SellPrice.INSTA_SELL, GemTier.FLAWLESS, 1.125,
 			OldShafts.THAT_DAY, Crystals.PERFECT_MINUS_FLAWLESS, false, MetalTier.ENCHANTED, OwnMetal.INSTA_BUY, UpgradePrice.INSTA_BUY, null,
-			RareDrops.AT_AVG, false, 3, OwnMetal.INSTA_BUY, OwnMetal.INSTA_BUY);
+			RareDrops.AT_AVG, false, 3, null, null);
 	public static final int MIN_VANGUARD_MINUTES = 1;
 	public static final int MAX_VANGUARD_MINUTES = 10;
 

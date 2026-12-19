@@ -342,9 +342,7 @@ class OldConfigTest {
 				    "upgradePrices": "insta_buy",
 				    "rareDrops": "at_avg",
 				    "vanguardSales": false,
-				    "vanguardMinutes": 3,
-				    "campfires": "insta_buy",
-				    "consumables": "insta_buy"
+				    "vanguardMinutes": 3
 				  },
 				  "journal": {
 				    "byDay": false,
@@ -775,6 +773,21 @@ class OldConfigTest {
 		assertEquals(MoneySettings.OwnMetal.DONT_COUNT, reloaded.get().money().campfiresUsed(), "campfires stay");
 		assertEquals(MoneySettings.OwnMetal.DONT_COUNT, reloaded.get().money().consumablesUsed(), "consumables stay");
 		assertTrue(Files.readString(file).contains("\"flaskPrice\": 120000.0"), "old key kept");
+	}
+
+	@Test
+	void keysChangeWithoutMoneySection(@TempDir Path tmp) throws Exception {
+		Path file = tmp.resolve("config.json");
+		Files.writeString(file, "{\"journal\": {\"byDay\": false}}");
+		ConfigFile config = new ConfigFile(tmp);
+		config.reloadIfChanged();
+		MoneySettings money = config.get().money();
+		config.save(ConfigSection.MONEY, money, money.withOwnMetal(MoneySettings.OwnMetal.DONT_COUNT));
+		ConfigFile reloaded = new ConfigFile(tmp);
+		reloaded.reloadIfChanged();
+		assertEquals(MoneySettings.OwnMetal.DONT_COUNT, reloaded.get().money().ownMetal());
+		assertEquals(MoneySettings.OwnMetal.INSTA_BUY, reloaded.get().money().campfiresUsed());
+		assertEquals(MoneySettings.OwnMetal.INSTA_BUY, reloaded.get().money().consumablesUsed());
 	}
 
 	@Test
