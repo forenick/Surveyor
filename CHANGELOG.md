@@ -4,6 +4,15 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.140
+- Fixed pets below level 100 counting at the level 100 price in your setup worth.
+- Fixed two drills with different reforges coming off the setup cost chart as two separate steps.
+- Fixed an item with part of its price unknown getting all its stats for the known part on the setup cost chart.
+- Fixed reforges, gems and drills the setup worth can't price not showing as not counted.
+- Fixed Fortune steps adding up wrong on the setup cost chart and in What to buy.
+- Fixed Amber Necklace, Ancient Cloak and Amethyst Gauntlet counting as their Titanium tier in your setup worth.
+- Fixed your dot on the setup cost chart offering a worth list when there is none.
+
 ### 0.30.0-alpha.139
 - Keys, campfires and consumables each have their own cost setting.
 

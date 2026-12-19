@@ -27,6 +27,9 @@ public record UpgradePrices(Map<String, Double> prices, Set<String> from) {
 			for (Tier t : u.tiers()) {
 				for (Part p : t.buy()) add(p, book, side, out, from);
 				for (Part p : t.forge()) add(p, book, side, out, from);
+				for (Upgrades.OwnedAs a : t.ownedAs()) {
+					for (String id : a.items()) add(new Part(Part.Kind.ITEM, id, 1, null, null), book, side, out, from);
+				}
 			}
 		}
 		for (Upgrades.Use u : all.uses()) {
@@ -52,14 +55,19 @@ public record UpgradePrices(Map<String, Double> prices, Set<String> from) {
 		String type = part.id().startsWith("PET_") ? part.id().substring(4) : part.id();
 		String base = type + ";" + rarity;
 		Double top = part.level() == null ? null : bin(book.apply(base + "+" + part.level()));
+		Double low = bin(book.apply(base));
+		if (low != null) out.putIfAbsent(anyLevel(part).key(), low);
 		if (top != null) {
 			out.put(key, top);
 			return;
 		}
-		Double low = bin(book.apply(base));
 		if (low == null) return;
 		out.put(key, low);
 		if (part.level() != null && part.level() > 1) from.add(key);
+	}
+
+	static Part anyLevel(Part part) {
+		return new Part(part.kind(), part.id(), part.count(), part.rarity(), null);
 	}
 
 	public static Double price(ItemPrice price, Side side) {

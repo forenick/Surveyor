@@ -300,11 +300,12 @@ final class ProgressionPanel {
 		left.gap(GAP);
 		if (goal != null) left.child(strip(goal, result, listWidth, font));
 		List<SetupCost.Point> line = v == View.UPGRADES ? result.line() : List.of();
-		if (!line.isEmpty()) left.child(SetupChart.of(font, line, result.worth(), listWidth, screen.height, () -> Guard.run("progression setup worth", () -> {
+		Runnable onYou = result.breakdown().isEmpty() ? null : () -> Guard.run("progression setup worth", () -> {
 			picked = WORTH;
 			overlay = true;
 			screen.rebuild(true);
-		})));
+		});
+		if (!line.isEmpty()) left.child(SetupChart.of(font, line, result.worth(), listWidth, screen.height, onYou));
 		FlowLayout list = list(result, v, on, main, listWidth, pick, font, goal == null ? null : goal.id(), plan);
 		list.verticalSizing(Sizing.expand());
 		left.child(list);

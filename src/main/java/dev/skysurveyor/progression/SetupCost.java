@@ -40,6 +40,9 @@ public final class SetupCost {
 	public record Group(String name, double coins, List<Item> items) {
 	}
 
+	public record Count(Worth worth, Map<String, Double> each, Set<String> partial) {
+	}
+
 	private static final Map<String, String> KINDS = Map.of("Pet", "Pets", "Pet Item", "Pets", "Attribute", "Attributes", "Consumable", "Consumables",
 			"Accessory", "Accessories", "Equipment", "Equipment", "Deployable", "Deployables");
 
@@ -77,15 +80,29 @@ public final class SetupCost {
 	}
 
 	public static Worth worth(List<Plain> owned, Upgrades all, Function<String, Owned.State> state, Map<String, Double> prices) {
-		Tally tally = tally(owned, all, state, prices);
-		return new Worth(tally.coins, tally.uncounted);
+		return count(owned, all, state, id -> Have.NONE, prices).worth();
 	}
 
 	public static Map<String, Double> each(List<Plain> owned, Upgrades all, Function<String, Owned.State> state, Map<String, Double> prices) {
-		return Map.copyOf(tally(owned, all, state, prices).each);
+		return count(owned, all, state, id -> Have.NONE, prices).each();
 	}
 
-	private static Tally tally(List<Plain> owned, Upgrades all, Function<String, Owned.State> state, Map<String, Double> prices) {
+	public static Count count(List<Plain> owned, Upgrades all, Function<String, Owned.State> state, Function<String, Have> have, Map<String, Double> prices) {
+		Tally tally = tally(owned, all, state, have, prices);
+		Set<String> partial = new HashSet<>(tally.unsure);
+		partial.retainAll(tally.each.keySet());
+		return new Count(new Worth(tally.coins, tally.uncounted), Map.copyOf(tally.each), Set.copyOf(partial));
+	}
+
+	static Upgrades.OwnedAs wornAs(Upgrades.Tier tier, String id) {
+		if (id == null) return null;
+		for (Upgrades.OwnedAs a : tier.ownedAs()) {
+			if (a.items().contains(id)) return a;
+		}
+		return null;
+	}
+
+	private static Tally tally(List<Plain> owned, Upgrades all, Function<String, Owned.State> state, Function<String, Have> have, Map<String, Double> prices) {
 		Tally tally = new Tally(prices);
 		List<Plain> second = new ArrayList<>();
 		Set<String> onMain = new HashSet<>();
@@ -99,6 +116,10 @@ public final class SetupCost {
 				second.add(p);
 				continue;
 			}
+			if (wornAs(u.tiers().get(p.tier()), p.icon()) != null) {
+				tally.add(u.id(), List.of(new Part(Part.Kind.ITEM, p.icon(), 1, null, null)), false);
+				continue;
+			}
 			List<Part> without = new ArrayList<>();
 			for (Map.Entry<String, Integer> e : u.tiers().get(p.tier()).comesWith().entrySet()) {
 				Upgrade part = all.get(e.getKey());
@@ -109,8 +130,10 @@ public final class SetupCost {
 			}
 			if (listed(u, p.tier()).isEmpty()) tally.uncounted++;
 			List<Part> parts = parts(u, p.tier(), without, prices);
+			boolean grown = ProgressionList.growing(u, have.apply(u.id()));
+			if (grown) parts = parts.stream().map(x -> x.rarity() != null && x.level() != null ? UpgradePrices.anyLevel(x) : x).toList();
 			for (Part part : parts) onMain.add(reads(u.on(), part.key()));
-			tally.add(u.id(), parts);
+			tally.add(u.id(), parts, grown);
 		}
 		boolean drill = false;
 		Map<String, Part> reforges = new LinkedHashMap<>();
@@ -119,14 +142,14 @@ public final class SetupCost {
 			On on = p.upgrade().on();
 			for (Part part : parts(p.upgrade(), p.tier(), List.of(), prices)) {
 				if (part.key() == null || on.items().contains(part.id())) {
-					if (!drill) tally.add(p.id(), List.of(part));
+					if (!drill) tally.add(p.id(), List.of(part), false);
 				} else if (!onMain.contains(reads(on, part.key()))) {
 					if (reforges.putIfAbsent(part.key(), part) == null) by.put(part.key(), p.id()); // may be the main drill's
 				}
 			}
 			drill = true;
 		}
-		reforges.forEach((key, part) -> tally.add(by.get(key), List.of(part)));
+		reforges.forEach((key, part) -> tally.add(by.get(key), List.of(part), false));
 		return tally;
 	}
 
@@ -191,6 +214,7 @@ public final class SetupCost {
 	private static final class Tally {
 		private final Map<String, Double> prices;
 		final Map<String, Double> each = new LinkedHashMap<>();
+		final Set<String> unsure = new HashSet<>();
 		double coins;
 		int uncounted;
 
@@ -198,7 +222,7 @@ public final class SetupCost {
 			this.prices = prices;
 		}
 
-		void add(String id, List<Part> parts) {
+		void add(String id, List<Part> parts, boolean low) {
 			boolean missing = false;
 			double sum = 0;
 			for (Part p : parts) {
@@ -212,7 +236,10 @@ public final class SetupCost {
 			}
 			coins += sum;
 			if (sum != 0) this.each.merge(id, sum, Double::sum);
-			if (missing) uncounted++;
+			if (missing || low) {
+				uncounted++;
+				unsure.add(id);
+			}
 		}
 	}
 }

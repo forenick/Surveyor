@@ -474,4 +474,14 @@ class ProgressionTest {
 		assertEquals(220847.79, v.parts().get(0).gain(), 0.01);
 		assertEquals(92630.46, v.parts().get(1).gain(), 0.01);
 	}
+
+	@Test
+	void fortuneTakenOffInStepsAddsUp() {
+		Valued.Player p = new Valued.Player(mid(), GAME.start().withTunnel(null, 0, 50.0, null, null, null, null), PRICES, GAME, DATA);
+		Map<String, Double> one = Map.of("tunnel:mining_fortune", -50.0);
+		double steps = p.after(one).after(one).numbers().get(NumberId.COINS_PER_SPAWN);
+		double once = p.after(Map.of("tunnel:mining_fortune", -100.0)).numbers().get(NumberId.COINS_PER_SPAWN);
+		assertEquals(once, steps, once * 1e-9);
+		assertEquals(mid().get(NumberId.COINS_PER_SPAWN) * (1 - GAME.baseDrops() * 100.0 / 100 / 50), once, once * 1e-9);
+	}
 }

@@ -330,50 +330,114 @@ public final class ProgressionList {
 		if (list.size() >= 2) list.set(0, same(list.get(0), list.get(1)));
 		List<PlanStep> ahead = in.prices().isEmpty() ? List.of() : plan(in, eligible, start, cands);
 		Function<String, Owned.State> state = id -> answer(in.shaft(), id).state();
-		Map<String, Double> each = SetupCost.each(owned, in.all(), state, in.prices().prices());
+		SetupCost.Count count = SetupCost.count(owned, in.all(), state, id -> answer(in.shaft(), id).have(), in.prices().prices());
+		Map<String, Double> each = count.each();
+		SetupCost.Worth worth = new SetupCost.Worth(count.worth().coins(), count.worth().uncounted() + replaced(in));
 		return new Result(in.player().leaving(), List.copyOf(list), List.copyOf(notWorth), List.copyOf(noPrice), List.copyOf(notSeen),
 				List.copyOf(owned), chips(in.player(), list), List.copyOf(leftOut), !in.prices().isEmpty(), uses(in),
 				PowderList.build(in.player(), in.all(), in.trees()), in.trees().shaft() != null,
 				ahead.size() > PLAN_STEPS ? List.copyOf(ahead.subList(0, PLAN_STEPS)) : ahead, goalPrice(in),
-				SetupCost.worth(owned, in.all(), state, in.prices().prices()), ahead, in.prices().isEmpty() ? List.of() : down(in, owned, each, start),
+				worth, ahead, in.prices().isEmpty() ? List.of() : down(in, owned, each, count.partial(), start),
 				SetupCost.breakdown(owned, each, u -> piece(in.all(), u)));
 	}
 
-	private static List<SetupCost.Taken> down(Input in, List<Plain> owned, Map<String, Double> each, Buys start) {
-		List<Plain> left = new ArrayList<>();
-		for (Plain p : owned) {
-			if (each.getOrDefault(p.id(), 0.0) > 0) left.add(p);
-		}
+	private static List<SetupCost.Taken> down(Input in, List<Plain> owned, Map<String, Double> each, Set<String> partial, Buys start) {
 		Map<Upgrade, Upgrade> pieces = new java.util.IdentityHashMap<>();
 		for (Upgrade u : in.all().list()) {
 			Upgrade on = piece(in.all(), u);
 			if (on != null) pieces.put(u, on);
 		}
+		List<Plain> left = new ArrayList<>();
+		List<Plain> unsure = new ArrayList<>();
+		double kept = 0;
+		boolean second = false;
+		for (Plain p : owned) {
+			if (each.getOrDefault(p.id(), 0.0) <= 0) continue;
+			if (p.upgrade().on().second()) {
+				if (second) {
+					kept += each.get(p.id());
+					continue;
+				}
+				second = true;
+			}
+			(partial.contains(p.id()) ? unsure : left).add(p);
+		}
+		Map<Plain, List<Plain>> riders = new java.util.IdentityHashMap<>();
+		List<Plain> orphans = new ArrayList<>();
+		for (Plain p : unsure) {
+			Plain on = left.stream().filter(o -> o.upgrade() == pieces.get(p.upgrade())).findFirst().orElse(null);
+			if (on != null) riders.computeIfAbsent(on, k -> new ArrayList<>()).add(p);
+			else orphans.add(p);
+		}
+		if (left.isEmpty()) {
+			left.addAll(orphans);
+			orphans.clear();
+		}
 		List<SetupCost.Taken> out = new ArrayList<>();
 		Buys now = start;
 		while (!left.isEmpty()) {
 			Plain best = null;
+			List<Plain> bestOff = null;
 			Buys bestAfter = null;
 			double bestPer = 0;
 			for (Plain p : left) {
 				if (under(pieces, p, left) || mainDrill(p.upgrade()) && left.size() > 1) continue;
-				Buys after = without(in, pieces, now, p.upgrade());
-				double per = (now.player().leaving() - after.player().leaving()) / each.get(p.id());
+				List<Plain> off = off(p, riders, left.size() == 1 ? orphans : List.of());
+				Buys after = without(in, pieces, now, off);
+				double per = (now.player().leaving() - after.player().leaving()) / price(off, each);
 				if (best == null || per < bestPer) {
 					best = p;
+					bestOff = off;
 					bestAfter = after;
 					bestPer = per;
 				}
 			}
 			if (best == null) {
 				best = left.getFirst();
-				bestAfter = without(in, pieces, now, best.upgrade());
+				bestOff = off(best, riders, left.size() == 1 ? orphans : List.of());
+				bestAfter = without(in, pieces, now, bestOff);
 			}
 			left.remove(best);
 			now = bestAfter;
-			out.add(new SetupCost.Taken(best, each.get(best.id()), mainDrill(best.upgrade()) ? 0 : now.player().leaving()));
+			double price = price(bestOff, each) + (left.isEmpty() ? kept : 0);
+			out.add(new SetupCost.Taken(best, price, mainDrill(best.upgrade()) ? 0 : now.player().leaving()));
 		}
 		return List.copyOf(out);
+	}
+
+	private static List<Plain> off(Plain p, Map<Plain, List<Plain>> riders, List<Plain> orphans) {
+		List<Plain> out = new ArrayList<>(riders.getOrDefault(p, List.of()));
+		out.addAll(orphans);
+		out.add(p);
+		return out;
+	}
+
+	private static double price(List<Plain> off, Map<String, Double> each) {
+		return off.stream().mapToDouble(p -> each.get(p.id())).sum();
+	}
+
+	private static Buys without(Input in, Map<Upgrade, Upgrade> pieces, Buys now, List<Plain> off) {
+		Buys out = now;
+		for (Plain p : off) out = without(in, pieces, out, p.upgrade());
+		return out;
+	}
+
+	private static int replaced(Input in) {
+		int n = 0;
+		for (Upgrade u : in.all().list()) {
+			Owned.Answer a = answer(in.shaft(), u.id());
+			if (a.state() == Owned.State.NONE && a.have().stats() != null && !"mark".equals(a.from()) && !sameValueOwned(in, u)) n++;
+		}
+		return n;
+	}
+
+	private static boolean sameValueOwned(Input in, Upgrade u) {
+		if (u.on().value() == null) return false;
+		for (Upgrade w : in.all().list()) {
+			if (w != u && u.on().value().equals(w.on().value()) && java.util.Objects.equals(u.on().slot(), w.on().slot())
+					&& answer(in.shaft(), w.id()).state() == Owned.State.HAS) return true;
+		}
+		return false;
 	}
 
 	private static boolean under(Map<Upgrade, Upgrade> pieces, Plain p, List<Plain> left) {
@@ -736,7 +800,7 @@ public final class ProgressionList {
 		return u.on().item() || u.on().pet() != null || u.on().typed() != null;
 	}
 
-	private static boolean growing(Upgrade u, Have have) {
+	static boolean growing(Upgrade u, Have have) {
 		return u.on().pet() != null && have.tier() >= 0 && have.stats() != null && u.tiers().get(have.tier()).held() == null;
 	}
 
@@ -1158,6 +1222,8 @@ public final class ProgressionList {
 		String seen = in.owned().get(u.id());
 		String icon = tier >= 0 && seen != null ? seen : icon(u, shown);
 		String name = tier >= 0 ? u.tiers().get(tier).name() : u.name().equals(u.group()) ? u.tiers().get(shown).name() : u.name();
+		Upgrades.OwnedAs as = tier >= 0 ? SetupCost.wornAs(u.tiers().get(tier), seen) : null;
+		if (as != null) name = as.name();
 		return new Plain(u, tier, name, where(u, name), icon, iconName(in.names(), icon, name), marked);
 	}
 

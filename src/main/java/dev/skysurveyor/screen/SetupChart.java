@@ -131,8 +131,8 @@ final class SetupChart {
 		}
 		for (int i = 0; i < n; i++) {
 			if (!points.get(i).now()) continue;
-			BoxComponent dot = hit(Math.max(0, xs[i] - 3), Math.min(plotWidth, xs[i] + 4), plotHeight, POINT_ID + "-now", now(points.get(i), worth));
-			dot.mouseDown().subscribe((event, doubleClick) -> {
+			BoxComponent dot = hit(Math.max(0, xs[i] - 3), Math.min(plotWidth, xs[i] + 4), plotHeight, POINT_ID + "-now", now(points.get(i), worth, onYou != null));
+			if (onYou != null) dot.mouseDown().subscribe((event, doubleClick) -> {
 				if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
 				onYou.run();
 				return true;
@@ -178,13 +178,13 @@ final class SetupChart {
 		return List.of(p.coinsPerHour() == 0 ? "§fNo gear" : "§fOnly gear without a price", "§7Coins / h " + ProgressionText.GOLD + ProgressionText.price(p.coinsPerHour()));
 	}
 
-	private static List<String> now(SetupCost.Point p, SetupCost.Worth worth) {
+	private static List<String> now(SetupCost.Point p, SetupCost.Worth worth, boolean click) {
 		List<String> out = new ArrayList<>();
 		out.add("§fYou now");
 		out.add("§7Setup cost " + ProgressionText.GOLD + ProgressionText.price(p.cost()));
 		out.add("§7Coins / h " + ProgressionText.GOLD + ProgressionText.price(p.coinsPerHour()));
 		if (worth.uncounted() > 0) out.add("§8" + worth.uncounted() + (worth.uncounted() == 1 ? " item" : " items") + " not counted");
-		out.add("§fClick §7for what it's worth");
+		if (click) out.add("§fClick §7for what it's worth");
 		return out;
 	}
 

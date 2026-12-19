@@ -74,7 +74,8 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 		public Player after(Map<String, Double> stats) {
 			int level = context.boostLevel() + (int) Math.round(StatMap.split(stats).shaft("msb_level"));
 			StatMap.Context next = game.hasLevel(level) ? context.withBoost(level, context.boostGemSpeed()) : context;
-			return new Player(with(stats), next, gemPrices, game, data, rules.after(stats));
+			Map<String, Double> expanded = Rules.expand(stats, rules);
+			return new Player(StatMap.apply(numbers, expanded, context, game, data), next.afterFortune(expanded, game), gemPrices, game, data, rules.after(stats));
 		}
 
 		public double gain(Map<String, Double> stats) {

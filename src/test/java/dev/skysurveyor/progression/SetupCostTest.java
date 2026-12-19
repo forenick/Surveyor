@@ -3,8 +3,10 @@ package dev.skysurveyor.progression;
 import java.util.List;
 import java.util.Map;
 
+import com.google.gson.JsonObject;
 import org.junit.jupiter.api.Test;
 
+import dev.skysurveyor.money.ItemPrice;
 import dev.skysurveyor.progression.ProgressionList.Plain;
 import dev.skysurveyor.progression.ProgressionList.PlanStep;
 import dev.skysurveyor.progression.ProgressionList.Row;
@@ -197,5 +199,124 @@ class SetupCostTest {
 		SetupCost.Group drill = r.breakdown().stream().filter(g -> g.items().stream().anyMatch(it -> it.plain().id().equals("drill_base"))).findFirst().orElseThrow();
 		assertTrue(drill.items().stream().anyMatch(it -> it.plain().id().equals("drill_engine")));
 		assertTrue(r.breakdown().stream().anyMatch(g -> g.name().equals("Pets")));
+	}
+
+	private static final long NOW = 1_800_000_000_000L;
+	private static final java.util.function.Function<String, ItemPrice> BOOK_MILLION = id -> new ItemPrice(null, null, 1_000_000.0);
+
+	private static Gear.Item divan(String reforge, String uuid, String gem) {
+		JsonObject data = new JsonObject();
+		data.addProperty("id", "DIVAN_DRILL");
+		data.addProperty("modifier", reforge);
+		data.addProperty("uuid", uuid);
+		data.addProperty("rarity_upgrades", 1);
+		JsonObject gems = new JsonObject();
+		if (gem != null) {
+			gems.addProperty("MINING_0", "PERFECT");
+			gems.addProperty("MINING_0_gem", gem);
+		}
+		data.add("gems", gems);
+		data.add("enchantments", new JsonObject());
+		return new Gear.Item("DIVAN_DRILL", data);
+	}
+
+	private static Gear drills(Gear.Item shaft, Gear.Item tunnels) {
+		Gear gear = new Gear();
+		for (Upgrades.Upgrade u : ALL.list()) {
+			if (!"drill".equals(u.on().slot())) gear.mark(u.id(), -1, NOW);
+		}
+		gear.slot(Owned.Place.SHAFT.key + ".drill", shaft, NOW);
+		gear.slot(Owned.Place.TUNNELS.key + ".drill", tunnels, NOW);
+		return gear;
+	}
+
+	private static double taken(ProgressionList.Result r) {
+		return r.down().stream().mapToDouble(Taken::price).sum();
+	}
+
+	@Test
+	void aPetBelowItsLevelIsNotPricedAtTheTop() {
+		Map<String, Double> prices = UpgradePrices.of(ALL, id -> switch (id) {
+			case "SCATHA;4" -> new ItemPrice(null, null, 8_600_000.0);
+			case "SCATHA;4+100" -> new ItemPrice(null, null, 400_000_000.0);
+			default -> null;
+		}, UpgradePrices.Side.INSTA_BUY).prices();
+		List<Plain> list = List.of(owned("scatha_pet", 3));
+		Valued.Have grown = new Valued.Have(3, -1, true, Map.of("mining_fortune", 1.0));
+		SetupCost.Count low = SetupCost.count(list, ALL, id -> Owned.State.HAS, id -> grown, prices);
+		assertEquals(8_600_000.0, low.worth().coins());
+		assertEquals(1, low.worth().uncounted());
+		assertTrue(low.partial().contains("scatha_pet"));
+		SetupCost.Count top = SetupCost.count(list, ALL, id -> Owned.State.HAS, id -> new Valued.Have(3), prices);
+		assertEquals(400_000_000.0, top.worth().coins());
+		assertEquals(0, top.worth().uncounted());
+		assertTrue(top.partial().isEmpty());
+	}
+
+	@Test
+	void aPartlyPricedGemComesOffWithWhatItSitsOn() {
+		Map<String, Double> noTopaz = Map.of("DIVAN_HELMET", 10e6, "GEMSTONE_CHAMBER", 5e6);
+		List<Plain> list = List.of(owned("divan_helmet", 3), owned("divan_helmet_topaz", 4));
+		SetupCost.Count c = SetupCost.count(list, ALL, id -> Owned.State.HAS, id -> Valued.Have.NONE, noTopaz);
+		assertEquals(java.util.Set.of("divan_helmet_topaz"), c.partial());
+
+		ProgressionList.Result r = ProgressionListTest.build(OwnedTest.playerGear(NOW),
+				id -> id.equals("PERFECT_TOPAZ_GEM") ? null : new ItemPrice(null, null, 1_000_000.0));
+		assertTrue(r.owned().stream().anyMatch(p -> p.id().equals("divan_helmet_topaz")));
+		assertFalse(r.down().stream().anyMatch(t -> t.plain().id().equals("divan_helmet_topaz")));
+		assertEquals(r.worth().coins(), taken(r), 1);
+		Taken helmet = r.down().stream().filter(t -> t.plain().id().equals("divan_helmet")).findFirst().orElseThrow();
+		double gem = r.breakdown().stream().flatMap(g -> g.items().stream()).filter(i -> i.plain().id().equals("divan_helmet_topaz")).findFirst()
+				.orElseThrow().coins();
+		double alone = r.breakdown().stream().flatMap(g -> g.items().stream()).filter(i -> i.plain().id().equals("divan_helmet")).findFirst()
+				.orElseThrow().coins();
+		assertEquals(alone + gem, helmet.price(), 1);
+	}
+
+	@Test
+	void twoReforgedDrillsComeOffAsOneDrill() {
+		ProgressionList.Result r = ProgressionListTest.build(drills(divan("glacial", "a", null), divan("lustrous", "b", null)), BOOK_MILLION);
+		assertTrue(r.owned().stream().anyMatch(p -> p.id().equals("glacial_drill")));
+		assertTrue(r.owned().stream().anyMatch(p -> p.id().equals("lustrous_drill")));
+		assertEquals(1, r.down().stream().filter(t -> t.plain().upgrade().on().second()).count());
+		assertEquals(r.worth().coins(), taken(r), 1);
+		assertEquals(0, r.down().getLast().after());
+	}
+
+	@Test
+	void whatTakesAnUpgradesPlaceIsNotCounted() {
+		Gear.Item lustrous = divan("lustrous", "a", "TOPAZ");
+		int base = ProgressionListTest.build(drills(lustrous, lustrous), BOOK_MILLION).worth().uncounted();
+		Gear.Item glacial = divan("glacial", "a", "TOPAZ");
+		assertEquals(base + 1, ProgressionListTest.build(drills(glacial, glacial), BOOK_MILLION).worth().uncounted());
+		Gear.Item jade = divan("lustrous", "a", "JADE");
+		assertEquals(base + 1, ProgressionListTest.build(drills(jade, jade), BOOK_MILLION).worth().uncounted());
+		ProgressionList.Result two = ProgressionListTest.build(drills(glacial, divan("lustrous", "b", "TOPAZ")), BOOK_MILLION);
+		assertEquals(base, two.worth().uncounted());
+	}
+
+	@Test
+	void anEquivalentIsPricedAndNamedAsWorn() {
+		java.util.function.Function<String, ItemPrice> book = id -> switch (id) {
+			case "AMBER_NECKLACE" -> new ItemPrice(null, null, 2e6);
+			case "TITANIUM_NECKLACE" -> new ItemPrice(null, null, 50e6);
+			default -> null;
+		};
+		Map<String, Double> prices = UpgradePrices.of(ALL, book, UpgradePrices.Side.INSTA_BUY).prices();
+		Plain worn = new Plain(ALL.get("pendant_base"), 1, "Titanium Necklace", "", "AMBER_NECKLACE", "Amber Necklace", false);
+		assertEquals(2e6, SetupCost.worth(List.of(worn), ALL, id -> Owned.State.HAS, prices).coins());
+
+		JsonObject amber = new JsonObject();
+		amber.addProperty("id", "AMBER_NECKLACE");
+		Gear gear = new Gear();
+		gear.slot("menu.necklace", new Gear.Item("Amber Necklace", amber), NOW);
+		Owned owned = Owned.of(ALL, gear);
+		ProgressionList.Result r = ProgressionList.build(new ProgressionList.Input(ProgressionTest.midPlayer(), ALL, owned.all(Owned.Place.SHAFT, NOW),
+				owned.all(Owned.Place.TUNNELS, NOW), Map.of(), UpgradePrices.of(ALL, book, UpgradePrices.Side.INSTA_BUY), id -> null, id -> null,
+				Map.of("pendant_base", "AMBER_NECKLACE")));
+		Plain pendant = r.owned().stream().filter(p -> p.id().equals("pendant_base")).findFirst().orElseThrow();
+		assertEquals("Amber Necklace", pendant.name());
+		assertEquals(2e6, r.breakdown().stream().flatMap(g -> g.items().stream()).filter(i -> i.plain().id().equals("pendant_base")).findFirst().orElseThrow()
+				.coins());
 	}
 }
