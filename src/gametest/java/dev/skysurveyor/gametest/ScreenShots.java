@@ -2267,6 +2267,10 @@ public class ScreenShots implements FabricClientGameTest {
 
 	private static void shareCardShots(ClientGameTestContext context, int scale) {
 		openJournal(context);
+		if (!has(context, label("19:03")) && has(context, button("‹ All sessions"))) {
+			click(context, button("‹ All sessions"), "All sessions");
+			context.waitTicks(10);
+		}
 		if (!has(context, label("19:03"))) {
 			skip("card (no 19:03 row)");
 			return;
