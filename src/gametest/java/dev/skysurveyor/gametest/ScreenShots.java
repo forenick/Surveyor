@@ -3752,7 +3752,7 @@ public class ScreenShots implements FabricClientGameTest {
 		click(context, sibling(label("Labels"), 1), "labels colour");
 		context.waitTicks(5);
 		context.takeScreenshot("hud-color-menu-scale2");
-		hover(context, child(child(lastRootChild(), -1), 3), "colour swatch");
+		hover(context, child(child(child(lastRootChild(), -1), -1), 3), "colour swatch");
 		shot(context, "hud-color-swatch-tip-scale2");
 		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
 		context.waitTicks(5);
