@@ -49,8 +49,12 @@ public final class SessionMoney {
 	}
 
 	public double paidAfter(SessionSummary session, long at) {
-		Double spent = Spend.coins(spend.uses(session.id()).stream().filter(use -> use.at() > at).toList());
-		Double sold = Sales.coins(spend.sales().sales(session.id()).stream().filter(sale -> sale.at() > at).toList());
+		return paidAfter(session.id(), at);
+	}
+
+	public double paidAfter(long session, long at) {
+		Double spent = Spend.coins(spend.uses(session).stream().filter(use -> use.at() > at).toList());
+		Double sold = Sales.coins(spend.sales().sales(session).stream().filter(sale -> sale.at() > at).toList());
 		return (spent == null ? 0 : spent) + (sold == null ? 0 : sold);
 	}
 
@@ -144,6 +148,14 @@ public final class SessionMoney {
 		return allTime(saved, running, runningMining, inside).plusSpent(spend.coins(sessions)).plusSold(spend.sales().coins(sessions));
 	}
 
+	public List<Spend.Line> spentLines(Collection<Long> sessions) {
+		return spend.lines(sessions);
+	}
+
+	public Double sold(Collection<Long> sessions) {
+		return spend.sales().coins(sessions);
+	}
+
 	public Double spent(Collection<Long> sessions) {
 		return spend.coins(sessions);
 	}
@@ -217,9 +229,13 @@ public final class SessionMoney {
 			RareDrops one = valuer.rare(entry);
 			if (one != null) rare = one.plus(rare);
 		}
+		return new Worth(coins, outside(mining), inside, counted, valued, out, rate, money, null, rare);
+	}
+
+	public Double outside(List<MiningEntry> mining) {
 		Double outside = null;
 		for (MiningEntry entry : mining) outside = MoneyStats.plus(outside, valuer.total(entry));
-		return new Worth(coins, outside, inside, counted, valued, out, rate, money, null, rare);
+		return outside;
 	}
 
 	private static long end(long start, List<JournalEntry> entries, List<MiningEntry> mining) {

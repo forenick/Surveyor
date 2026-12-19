@@ -135,7 +135,7 @@ class HudDropsTest {
 		DropList unpriced = new DropList(List.of(), List.of(), 3, true, false);
 		assertEquals(HudRow.columns("§73 items with no NPC price", "", true),
 				HudBoxText.rows(box, empty().drops(Range.SESSION, unpriced), false).get(1), "nothing else to show");
-		assertEquals(8, HudBoxText.rows(box, empty(), true).size(), "editor shows the mockup rows");
+		assertEquals(9, HudBoxText.rows(box, empty(), true).size(), "editor shows the mockup rows");
 	}
 
 	@Test
@@ -144,7 +144,7 @@ class HudDropsTest {
 		HudRow waiting = HudBoxText.rows(box, empty(), false).get(1);
 		assertTrue(waiting.text().startsWith("§7."), "dots like other all-time values");
 		assertTrue(waiting.rule());
-		assertEquals(8, HudBoxText.rows(box, empty(), true).size(), "editor shows the example");
+		assertEquals(9, HudBoxText.rows(box, empty(), true).size(), "editor shows the example");
 		assertEquals("§9Fine Jasper Gemstone §8x931", HudBoxText.rows(box, empty().drops(Range.ALL_TIME, list(0, 0)).drops(Range.ALL_TIME, withSources()), false)
 				.get(1).text());
 	}

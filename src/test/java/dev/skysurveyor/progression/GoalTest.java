@@ -16,6 +16,7 @@ import dev.skysurveyor.journal.EntryBuilder;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.journal.MiningEntry;
+import dev.skysurveyor.money.ConsumableUse;
 import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.MoneyStats;
 import dev.skysurveyor.money.RareDrops;
@@ -228,5 +229,18 @@ class GoalTest {
 		json.add("goal", new JsonObject());
 		Gear gear = Gear.fromJson(json.toString());
 		assertNull(gear.goal());
+	}
+
+	@Test
+	void beforeTheFirstShaftConsumablesComeOff() {
+		ConsumableUse before = new ConsumableUse(DAY + 10 * M, "fiesta_flask", 1e6, DAY, null);
+		ConsumableUse after = new ConsumableUse(DAY + 30 * M, "fiesta_flask", 2.5e6, DAY, null);
+		Spend spend = Spend.of(List.of(before, after), MoneySettings.DEFAULTS, id -> null);
+		double one = -spend.uses(DAY).getLast().coins();
+		SessionMoney paid = new SessionMoney(Valuer.ofNets(e -> 0.0, outside::get), Excluded.NONE, spend);
+		List<MiningEntry> mining = List.of(mined(DAY, DAY + 5 * M, 1e6), mined(DAY, DAY + 40 * M, 4e6));
+		assertEquals(4e6 - one, Goal.running(paid, DAY, mining, DAY + 20 * M), 1e-6);
+		assertEquals(5e6 - 2 * one, Goal.running(paid, DAY, mining, DAY - M), 1e-6);
+		assertEquals(0, Goal.running(paid, DAY, mining, DAY + 50 * M), 1e-6);
 	}
 }

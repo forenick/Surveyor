@@ -593,11 +593,6 @@ public final class HudData {
 		return this;
 	}
 
-	private HudData drops(List<Range> ranges, DropList list) {
-		for (Range range : ranges) drops(range, list);
-		return this;
-	}
-
 	public DropList drops(Range range, boolean example) {
 		DropList real = drops.get(range);
 		if (!example || real != null && !real.isEmpty()) return real;
@@ -715,19 +710,11 @@ public final class HudData {
 				.put(HudValue.OUTSIDE_COINS, Range.ALL_TIME, 96_400_000.0)
 				.goal(new Goal.Status(new Goal("divan_topaz", 0, 0, 0, false), 16_500_000.0,
 						9_200_000, 19_200_000.0))
-				.drops(List.of(Range.SESSION, Range.ALL_TIME), exampleDrops(List.of(gem("Jasper", 931, 42.7), item("Glossy Gemstone", 13, 18.8), gem("Jade", 378, 11.1),
-						item("Refined Mineral", 35, 3.4), gem("Amber", 83, 2.6), item("Suspicious Scrap", 18, 2.5), gem("Aquamarine", 57, 1.9),
-						gem("Citrine", 52, 1.7), gem("Sapphire", 47, 1.7), gem("Peridot", 26, 0.9), item("Enchanted Umber", 18, 0.6),
-						item("Enchanted Glacite", 176, 0.5)), List.of(new DropList.Row(DropList.Kind.SPENT, "Tungsten Key", 3, -10.4e6, ItemNames.current().color("Tungsten Key"))),
-						List.of(source("Mined gems", 42.7, gem("Jasper", 931, 42.7)),
-								source(DropList.OUTSIDE, 25.8, gem("Jade", 364, 10.4), item("Glossy Gemstone", 5, 6.9), item("Refined Mineral", 35, 3.4)),
-								source("Glossy Gemstones", 11.9, item("Glossy Gemstone", 8, 11.9)),
-								source("Corpse loot", 9.2, gem("Aquamarine", 57, 1.9), gem("Citrine", 52, 1.7), item("Suspicious Scrap", 11, 1.5)),
-								source("Suspicious Scrap", 1.0, item("Suspicious Scrap", 7, 1.0)), source("Other drops", 0.8))))
-				.drops(Range.SHAFT, exampleDrops(List.of(gem("Jasper", 61, 2.8), item("Glossy Gemstone", 1, 1.5), gem("Citrine", 6, 0.2),
-						item("Suspicious Scrap", 1, 0.14)), List.of(),
-						List.of(source("Mined gems", 2.8, gem("Jasper", 61, 2.8)), source("Glossy Gemstones", 1.5, item("Glossy Gemstone", 1, 1.5)),
-								source("Corpse loot", 0.2, gem("Citrine", 6, 0.2)), source("Suspicious Scrap", 0.14, item("Suspicious Scrap", 1, 0.14)))))
+				.drops(Range.SESSION, exampleSession(1))
+				.drops(Range.ALL_TIME, exampleSession(612.3 / 14.82))
+				.drops(Range.SHAFT, exampleDrops(List.of(gem("Jasper", 45, 2.091), gem("Citrine", 6, 0.2), item("Suspicious Scrap", 1, 0.14)), List.of(),
+						List.of(source("Mined gems", 2.091, gem("Jasper", 45, 2.091)), source("Corpse loot", 0.2, gem("Citrine", 6, 0.2)),
+								source("Suspicious Scrap", 0.14, item("Suspicious Scrap", 1, 0.14)))))
 				.consumables(Map.of(Consumable.PRISTINE_POTATO, 2_532_000L, Consumable.FILET_O_FORTUNE, 2_528_000L,
 						Consumable.COLD_RESISTANCE, 1_814_000L, Consumable.FIESTA_FLASK, 712_000L))
 				.deployable(new DeployableTimers.Shown(Deployables.defaults().byName("Will-o'-wisp"), 252_000L, true))
@@ -735,6 +722,23 @@ public final class HudData {
 				.put(HudValue.FPS, 144L)
 				.put(HudValue.PING, 42L)
 				.put(HudValue.TPS, 19.9);
+	}
+
+	private static DropList exampleSession(double times) {
+		DropList one = exampleDrops(List.of(gem("Jasper", 202, 9.27), item("Glossy Gemstone", 2, 2.9), gem("Jade", 78, 2.3), item("Refined Mineral", 7, 0.7),
+				item("Suspicious Scrap", 5, 0.7), gem("Amber", 19, 0.6), gem("Aquamarine", 15, 0.5), gem("Citrine", 15, 0.5), gem("Sapphire", 14, 0.5),
+				gem("Peridot", 9, 0.3), item("Enchanted Umber", 6, 0.2), item("Enchanted Glacite", 35, 0.1)),
+				List.of(spent("Tungsten Key", 1, -3.5), spent(Consumable.PRISTINE_POTATO.item(), 1, -0.25)),
+				List.of(source("Mined gems", 9.27, gem("Jasper", 202, 9.27)),
+						source(DropList.OUTSIDE, 4.21, gem("Jade", 75, 2.2), item("Glossy Gemstone", 1, 1.45), item("Refined Mineral", 6, 0.56)),
+						source("Corpse loot", 3.0, gem("Aquamarine", 15, 0.5), gem("Citrine", 15, 0.5), item("Suspicious Scrap", 3, 0.42)),
+						source("Glossy Gemstones", 1.45, item("Glossy Gemstone", 1, 1.45)), source("Other drops", 0.36),
+						source("Suspicious Scrap", 0.28, item("Suspicious Scrap", 2, 0.28))));
+		return times == 1 ? one : one.times(times);
+	}
+
+	private static DropList.Row spent(String name, double count, double millions) {
+		return new DropList.Row(DropList.Kind.SPENT, name, count, millions * 1e6, ItemNames.current().color(name));
 	}
 
 	private static DropList exampleDrops(List<DropList.Row> items, List<DropList.Row> spent, List<DropList.Source> sources) {

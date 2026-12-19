@@ -5,6 +5,7 @@ import java.util.List;
 
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
+import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.money.SessionMoney;
 import dev.skysurveyor.money.Worth;
 
@@ -45,6 +46,11 @@ public record Goal(String id, int tier, long setAt, double saved, boolean reache
 			if (coins != null) made += coins;
 		}
 		return made;
+	}
+
+	public static double running(SessionMoney money, long session, List<MiningEntry> mining, long setAt) {
+		Double outside = money.outside(mining.stream().filter(entry -> entry.at() > setAt).toList());
+		return (outside == null ? 0 : outside) + money.paidAfter(session, session >= setAt ? Long.MIN_VALUE : setAt);
 	}
 
 	public static Double perHour(SessionMoney money, List<SessionSummary> sessions) {

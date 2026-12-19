@@ -29,6 +29,9 @@ public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean i
 	}
 
 	public record Row(Kind kind, String name, double count, double coins, char color) {
+		Row times(double times) {
+			return new Row(kind, name, count * times, coins * times, color);
+		}
 	}
 
 	public record Source(Row row, List<Row> items) {
@@ -71,6 +74,10 @@ public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean i
 	}
 
 	public static DropList of(List<Line> shafts, List<Line> outside, boolean ironman, TextPatterns patterns) {
+		return of(shafts, outside, List.of(), null, ironman, patterns);
+	}
+
+	static DropList of(List<Line> shafts, List<Line> outside, List<Spend.Line> paid, Double sold, boolean ironman, TextPatterns patterns) {
 		Map<String, Sum> sums = new LinkedHashMap<>();
 		Map<String, Sum> notCountedSums = new LinkedHashMap<>();
 		Map<String, Map<String, Sum>> bySource = new LinkedHashMap<>();
@@ -104,6 +111,13 @@ public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean i
 			if (sum.kind != Kind.SPENT) items.add(row);
 			else if (sum.coins != 0) spent.add(row);
 		}
+		for (Spend.Line line : paid) {
+			if (line.coins() == null || line.coins() == 0) continue;
+			String name = line.consumable().item();
+			spent.add(new Row(Kind.SPENT, name, line.count(), line.coins(), ItemNames.current().color(name)));
+		}
+		Row sales = sold == null || sold == 0 ? null : new Row(Kind.SOURCE, CoinBreakdown.SALES, 0, sold, 'f');
+		if (sales != null) (sold > 0 ? items : spent).add(sales);
 		items.sort(BIGGEST);
 		spent.sort(Comparator.comparing((Row r) -> r.name().equals(CAMPFIRE)).thenComparingDouble(Row::coins));
 		List<Source> sources = new ArrayList<>();
@@ -119,6 +133,7 @@ public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean i
 			sourceItems.sort(BIGGEST);
 			sources.add(new Source(new Row(Kind.SOURCE, name, 0, coins, 'f'), sourceItems));
 		});
+		if (sales != null && sold > 0) sources.add(new Source(sales, List.of()));
 		sources.sort(Comparator.comparing(Source::row, BIGGEST));
 		List<Row> notCounted = new ArrayList<>(notCountedSums.values().stream().map(Sum::row).toList());
 		notCounted.sort(Comparator.comparing(Row::name));
@@ -128,6 +143,8 @@ public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean i
 	public static final class Lines {
 		private final List<Line> shafts = new ArrayList<>();
 		private final List<Line> outside = new ArrayList<>();
+		private final List<Spend.Line> paid = new ArrayList<>();
+		private Double sold;
 		private boolean any;
 		private boolean priced;
 
@@ -149,8 +166,20 @@ public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean i
 			return this;
 		}
 
+		public Lines paid(List<Spend.Line> spent, Double sales) {
+			boolean counts = sales != null || spent.stream().anyMatch(line -> line.coins() != null);
+			any |= counts;
+			priced |= counts;
+			paid.addAll(spent);
+			sold = MoneyStats.plus(sold, sales);
+			return this;
+		}
+
 		public Lines plus(Lines other) {
 			Lines sum = new Lines();
+			sum.paid.addAll(paid);
+			sum.paid.addAll(other.paid);
+			sum.sold = MoneyStats.plus(sold, other.sold);
 			sum.shafts.addAll(shafts);
 			sum.shafts.addAll(other.shafts);
 			sum.outside.addAll(outside);
@@ -162,6 +191,8 @@ public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean i
 
 		public Lines summed() {
 			Lines sum = new Lines();
+			sum.paid.addAll(paid);
+			sum.sold = sold;
 			sum.shafts.addAll(sum(shafts));
 			sum.outside.addAll(sum(outside));
 			sum.any = any;
@@ -172,7 +203,7 @@ public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean i
 		public DropList list(boolean ironman, TextPatterns patterns) {
 			if (!any) return NONE;
 			if (!priced) return NO_PRICES;
-			return of(shafts, outside, ironman, patterns);
+			return of(shafts, outside, paid, sold, ironman, patterns);
 		}
 	}
 
@@ -224,6 +255,15 @@ public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean i
 		for (T t : all.subList(rows, all.size())) rest += coins.applyAsDouble(t);
 		shown.add(wrap.apply(new Row(Kind.MORE, all.size() - rows + " more", 0, rest, '7')));
 		return shown;
+	}
+
+	public DropList times(double times) {
+		return new DropList(times(items, times), times(spent, times), unpriced, ironman, noPrices,
+				sources.stream().map(s -> new Source(s.row().times(times), times(s.items(), times))).toList(), times(notCounted, times));
+	}
+
+	private static List<Row> times(List<Row> rows, double times) {
+		return rows.stream().map(row -> row.times(times)).toList();
 	}
 
 	public boolean isEmpty() {

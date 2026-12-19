@@ -2,6 +2,7 @@ package dev.skysurveyor.hud;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -22,17 +23,22 @@ import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalFile;
 import dev.skysurveyor.journal.JsonLinesFile;
 import dev.skysurveyor.journal.MiningEntry;
+import dev.skysurveyor.money.ConsumableUse;
 import dev.skysurveyor.money.DropList;
 import dev.skysurveyor.money.Excluded;
 import dev.skysurveyor.money.ItemIds;
 import dev.skysurveyor.money.MiningValue;
 import dev.skysurveyor.money.MoneyStats;
+import dev.skysurveyor.money.Sale;
+import dev.skysurveyor.money.Sales;
 import dev.skysurveyor.money.SessionMoney;
 import dev.skysurveyor.money.ShaftValue;
+import dev.skysurveyor.money.Spend;
 import dev.skysurveyor.money.Valuer;
 import dev.skysurveyor.settings.MoneySettings;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class HudLiveMoneyTest {
 	private static final TextPatterns PATTERNS = TextPatterns.defaults();
@@ -42,6 +48,7 @@ class HudLiveMoneyTest {
 	private static List<JournalEntry> entries;
 	private static List<MiningEntry> mining;
 	private static List<BreakEntry> breaks;
+	private static Spend spend = Spend.NONE;
 
 	@BeforeAll
 	static void read() throws Exception {
@@ -90,15 +97,17 @@ class HudLiveMoneyTest {
 		JournalEntry last = saved.isEmpty() ? null : saved.getLast();
 		Double lastShaftCoins = last == null ? null : MoneyStats.net(value(last));
 
-		SessionMoney money = new SessionMoney(Valuer.of(HudLiveMoneyTest::value, HudLiveMoneyTest::lines), excluded);
+		SessionMoney money = new SessionMoney(Valuer.of(HudLiveMoneyTest::value, HudLiveMoneyTest::lines), excluded, spend);
+		Set<Long> sessions = new HashSet<>(coins.withShaft());
+		sessions.add(start);
 		Double shaftCoins = inside != null ? MoneyStats.net(live) : lastShaftCoins;
 		SessionTotals withBreaks = SessionTotals.of(saved, PATTERNS).withBreaks(sessionBreaks);
 		HudData data = HudFixtures.live(withBreaks, Totals.NONE, null, null, null, now, ShaftNames.defaults())
 				.money(HudData.Money.live(money, start, saved, sessionMining, sessionBreaks, Breaks.BREAK_MILLIS, now, inside != null ? shaftCoins : null, shaftCoins,
-						coins.worth()));
-		DropList session = HudSums.sessionLines(money, Valuer.of(HudLiveMoneyTest::value, HudLiveMoneyTest::lines), saved, live, sessionMining)
+						coins.worth(), coins.withShaft()));
+		DropList session = HudSums.sessionLines(money, Valuer.of(HudLiveMoneyTest::value, HudLiveMoneyTest::lines), start, saved, live, sessionMining)
 				.list(false, PATTERNS);
-		DropList allTime = HudSums.allTimeLines(Valuer.of(HudLiveMoneyTest::value, HudLiveMoneyTest::lines), coins.shaftLines().plus(coins.outsideLines()),
+		DropList allTime = HudSums.allTimeLines(money, Valuer.of(HudLiveMoneyTest::value, HudLiveMoneyTest::lines), sessions, coins.shaftLines().plus(coins.outsideLines()),
 				inside != null, live, SessionMoney.runningMining(saved, sessionMining)).list(false, PATTERNS);
 		return new Shown(data, session, allTime);
 	}
@@ -178,5 +187,45 @@ class HudLiveMoneyTest {
 	void breakOverTwoMinutes() {
 		long now = end() + 20 * 60_000;
 		pinned("coins=48007817.693 perHour=59224938.855 outside=9364040.722 outsidePerHour=11551967.280 perShaft=6440629.495 shaft=8947754.062 allTime=691645907.127 allTimeOutside=162311510.272 allTimePerShaft=2262112.807 drops=48007817.693/19 allTimeDrops=691645907.127/32", running(now, List.of(new BreakEntry(BreakEntry.VERSION, RUNNING, end(), now)), Excluded.NONE));
+	}
+
+	private static void addsUp(Shown shown, String what) {
+		assertEquals((Double) shown.data().get(HudValue.COINS, Range.SESSION), shown.session().total(), 1e-3, what + " session");
+		assertEquals((Double) shown.data().get(HudValue.COINS, Range.ALL_TIME), shown.allTime().total(), 1e-3, what + " all-time");
+	}
+
+	@Test
+	void dropsAddUpWithConsumablesAndSales() {
+		MoneySettings settings = MoneySettings.DEFAULTS.withVanguardSales(true);
+		long other = entries.getFirst().sessionId();
+		List<ConsumableUse> uses = List.of(new ConsumableUse(RUNNING + 1000, "fiesta_flask", 2.5e6, RUNNING, null),
+				new ConsumableUse(RUNNING + 2000, "pristine_potato", 250e3, RUNNING, null), new ConsumableUse(RUNNING + 3000, "pristine_potato", 250e3, RUNNING, null),
+				new ConsumableUse(other + 1000, "filet_o_fortune", 100e3, other, null), new ConsumableUse(NO_SHAFT + 1000, "fiesta_flask", 2.5e6, NO_SHAFT, null));
+		for (double sale : new double[] {6e6, -4e6}) {
+			spend = Spend.of(uses, settings, id -> null).withSales(Sales.of(List.of(new Sale(RUNNING + 5000, RUNNING, sale, RUNNING)), settings));
+			try {
+				Shown shown = running(end() + 60_000, List.of(), Excluded.NONE);
+				addsUp(shown, "sale " + sale);
+				assertTrue(shown.session().spent().stream().anyMatch(r -> r.name().equals("Chilled Pristine Potato") && r.count() == 2));
+				assertTrue((sale > 0 ? shown.session().items() : shown.session().spent()).stream().anyMatch(r -> r.name().equals("Vanguard sales")));
+				double sources = shown.session().sources().stream().mapToDouble(s -> s.row().coins()).sum()
+						+ shown.session().spent().stream().mapToDouble(DropList.Row::coins).sum();
+				assertEquals(shown.session().total(), sources, 1e-3);
+				addsUp(hud(NO_SHAFT, List.of(), of(mining, NO_SHAFT), List.of(), of(mining, NO_SHAFT).getLast().at(), null, Excluded.NONE, entries, mining), "no shaft");
+				addsUp(hud(NO_SHAFT, List.of(), List.of(), List.of(), NO_SHAFT + 60_000, null, Excluded.NONE, entries, mining), "only a flask");
+			} finally {
+				spend = Spend.NONE;
+			}
+		}
+	}
+
+	@Test
+	void theExampleAddsUp() {
+		for (Range range : List.of(Range.SHAFT, Range.SESSION, Range.ALL_TIME)) {
+			DropList list = HudData.EXAMPLE.drops(range, true);
+			assertEquals((Double) HudData.EXAMPLE.get(HudValue.COINS, range), list.total(), 1, range.name());
+			double sources = list.sources().stream().mapToDouble(s -> s.row().coins()).sum();
+			assertEquals(list.items().stream().mapToDouble(DropList.Row::coins).sum(), sources, 1, range.name());
+		}
 	}
 }

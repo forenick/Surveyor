@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -395,7 +396,7 @@ public final class LiveHud {
 			data.shaft(EntryShaft.live(shaft, FossilSpots.defaults()::has, Surveyor.SHAFT_EVENTS.current(), EntryTitleOverlay.fiesta(),
 					verdictText(shaft, guide, numbers)), ShaftNames.defaults());
 		}
-		goal = goalStatus(session, sessionEntries, sessionMining, breaks, breakAfter, now, shaft != null ? shaftCoins : null, changes);
+		goal = goalStatus(session, sessionEntries, sessionMining, shaft != null ? shaftCoins : null, changes);
 		data.goal(goal);
 		drops(client, session, shaft, live, changes, miningCount);
 		prepared = null;
@@ -405,8 +406,7 @@ public final class LiveHud {
 		return goal;
 	}
 
-	private Goal.Status goalStatus(Journal.Session session, List<JournalEntry> saved, List<MiningEntry> mining, List<BreakEntry> breaks,
-			long breakAfter, long now, Double inside, int changes) {
+	private Goal.Status goalStatus(Journal.Session session, List<JournalEntry> saved, List<MiningEntry> mining, Double inside, int changes) {
 		Goal g = Surveyor.PROGRESSION.goal();
 		if (g == null) return null;
 		Surveyor.PROGRESSION_ROWS.refresh();
@@ -415,10 +415,7 @@ public final class LiveHud {
 		if (sum == null) return null;
 		double made = sum.made();
 		if (session != null && saved.isEmpty()) {
-			long from = Math.max(session.id(), g.setAt());
-			List<MiningEntry> after = mining.stream().filter(entry -> entry.at() > g.setAt()).toList();
-			Double coins = money.sessionMoney().live(from, List.of(), after, breaks, breakAfter, now, null).coins();
-			if (coins != null) made += coins;
+			made += Goal.running(money.sessionMoney(), session.id(), mining, g.setAt());
 		}
 		if (inside != null) made += inside;
 		ProgressionList.Result rows = Surveyor.PROGRESSION_ROWS.result();
@@ -508,7 +505,8 @@ public final class LiveHud {
 		}
 		if (wantSession) {
 			data.drops(HudValue.Range.SESSION, sessionDrops.get(() -> {
-				return list(HudSums.sessionLines(money.sessionMoney(), money.valuer(), sessionEntries, shaft != null ? live : null, sessionMining));
+				return list(HudSums.sessionLines(money.sessionMoney(), money.valuer(), session == null ? null : session.id(), sessionEntries, shaft != null ? live : null,
+						sessionMining));
 			}, sessionEntries, session, shaft, live, changes, miningCount, journal.firstMining()));
 		}
 		if (wantShaft) {
@@ -522,11 +520,13 @@ public final class LiveHud {
 		if (wantAllTime) {
 			DropList.Lines shafts = sums.allTime().shaftLines();
 			DropList.Lines outside = sums.allTime().outsideLines();
+			Set<Long> sessions = new HashSet<>(sums.allTime().withShaft());
+			if (session != null) sessions.add(session.id());
 			if (shafts != null && outside != null) {
 				List<MiningEntry> running = SessionMoney.runningMining(sessionEntries, sessionMining);
 				data.drops(HudValue.Range.ALL_TIME, allTimeDrops.get(() -> {
-					return list(HudSums.allTimeLines(money.valuer(), shafts.plus(outside), shaft != null, live, running));
-				}, shafts, outside, shaft, live, running, changes));
+					return list(HudSums.allTimeLines(money.sessionMoney(), money.valuer(), sessions, shafts.plus(outside), shaft != null, live, running));
+				}, shafts, outside, session, shaft, live, running, changes));
 			}
 		}
 	}

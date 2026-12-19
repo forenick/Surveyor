@@ -183,21 +183,26 @@ public final class HudSums {
 				shaftLines.summed(), outsideLines.summed());
 	}
 
-	static DropList.Lines sessionLines(SessionMoney money, Valuer valuer, List<JournalEntry> saved, ShaftValue inside,
+	static DropList.Lines sessionLines(SessionMoney money, Valuer valuer, Long session, List<JournalEntry> saved, ShaftValue inside,
 			List<MiningEntry> mining) {
 		DropList.Lines in = new DropList.Lines();
 		for (JournalEntry entry : money.inMoney(saved)) in.shaft(valuer.value(entry));
 		if (inside != null) in.shaft(inside);
 		for (MiningEntry entry : mining) in.outside(valuer.lines(entry));
-		return in;
+		return session == null ? in : paid(in, money, Set.of(session));
 	}
 
-	static DropList.Lines allTimeLines(Valuer valuer, DropList.Lines saved, boolean inShaft, ShaftValue live, List<MiningEntry> running) {
-		DropList.Lines in = inShaft ? saved.plus(new DropList.Lines().shaft(live)) : saved;
+	static DropList.Lines allTimeLines(SessionMoney money, Valuer valuer, Set<Long> sessions, DropList.Lines saved, boolean inShaft, ShaftValue live,
+			List<MiningEntry> running) {
+		DropList.Lines in = paid(inShaft ? saved.plus(new DropList.Lines().shaft(live)) : saved, money, sessions);
 		if (running.isEmpty()) return in;
 		DropList.Lines mined = new DropList.Lines();
 		for (MiningEntry entry : running) mined.outside(valuer.lines(entry));
 		return in.plus(mined);
+	}
+
+	private static DropList.Lines paid(DropList.Lines in, SessionMoney money, Set<Long> sessions) {
+		return in.plus(new DropList.Lines().paid(money.spentLines(sessions), money.sold(sessions)));
 	}
 
 	private static Double total(List<ShaftValue.Line> lines) {
