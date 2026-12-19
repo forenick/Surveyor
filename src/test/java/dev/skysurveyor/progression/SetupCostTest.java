@@ -187,4 +187,15 @@ class SetupCostTest {
 		Upgrades.Upgrade engine = ALL.get("drill_engine");
 		assertEquals(new Valued.Have(4).statsOf(engine), ProgressionList.alone(engine, new Valued.Have(4)));
 	}
+
+	@Test
+	void theBreakdownAddsUpAndGroupsByPiece() {
+		ProgressionList.Result r = ProgressionListTest.build(OwnedTest.playerGear(1_800_000_000_000L), id -> new dev.skysurveyor.money.ItemPrice(null, null, 1_000_000.0));
+		double sum = r.breakdown().stream().mapToDouble(SetupCost.Group::coins).sum();
+		assertEquals(r.worth().coins(), sum, 1);
+		for (int i = 1; i < r.breakdown().size(); i++) assertTrue(r.breakdown().get(i - 1).coins() >= r.breakdown().get(i).coins());
+		SetupCost.Group drill = r.breakdown().stream().filter(g -> g.items().stream().anyMatch(it -> it.plain().id().equals("drill_base"))).findFirst().orElseThrow();
+		assertTrue(drill.items().stream().anyMatch(it -> it.plain().id().equals("drill_engine")));
+		assertTrue(r.breakdown().stream().anyMatch(g -> g.name().equals("Pets")));
+	}
 }

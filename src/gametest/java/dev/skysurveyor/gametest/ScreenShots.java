@@ -384,6 +384,11 @@ public class ScreenShots implements FabricClientGameTest {
 			hover(context, withId("setup-point-now"), "you now point");
 			context.waitTicks(3);
 			context.takeScreenshot("progression-setup-now-scale" + scale);
+			click(context, withId("setup-point-now"), "you now dot");
+			context.waitTicks(3);
+			parkCursor(context);
+			context.takeScreenshot("progression-setup-worth-scale" + scale);
+			hover(context, withId("setup-point-now"), "you now point");
 			zoom(context, 2);
 			context.takeScreenshot("progression-setup-half-scale" + scale);
 			zoom(context, 2);
@@ -1164,7 +1169,7 @@ public class ScreenShots implements FabricClientGameTest {
 			context.waitTicks(20);
 			shot(context, "guide-failed-scale" + scale);
 		}
-		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withCalculator(before).withMoney(money.withOwnMetal(MoneySettings.OwnMetal.DONT_COUNT))));
+		context.runOnClient(mc -> Surveyor.SETTINGS.change(s -> s.withCalculator(before).withMoney(money.withOwnMetal(MoneySettings.OwnMetal.DONT_COUNT).withCampfires(MoneySettings.OwnMetal.DONT_COUNT))));
 		context.waitTicks(20);
 		shot(context, "guide-campfire-column-scale" + scale);
 		clickCell(context, "Peridot", 2);
@@ -3434,7 +3439,7 @@ public class ScreenShots implements FabricClientGameTest {
 		context.waitTicks(10);
 		scrollIn(context, label("Ironman"), -60);
 		context.takeScreenshot("settings-money-bottom-scale2");
-		hover(context, label("Keys, campfires and consumables"), "costs row");
+		hover(context, label("Keys"), "keys row");
 		shot(context, "settings-help-keys-scale2");
 		hover(context, label("Sell price"), "Sell price row");
 		shot(context, "settings-help-choice-scale2");

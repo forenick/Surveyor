@@ -3,9 +3,11 @@ package dev.skysurveyor.screen;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import io.wispforest.owo.ui.component.ButtonComponent;
@@ -16,6 +18,7 @@ import io.wispforest.owo.ui.component.UIComponents;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.Color;
+import io.wispforest.owo.ui.core.CursorStyle;
 import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Positioning;
@@ -125,6 +128,15 @@ final class ProgressionPanel {
 	private boolean briefMenus;
 	private boolean menuPages;
 	private boolean overlay;
+	private static final String WORTH = "setup-worth";
+	private static final Set<String> opened = new HashSet<>();
+
+	private record WorthPick() implements Picked {
+		@Override
+		public String id() {
+			return WORTH;
+		}
+	}
 	private int shown = -1;
 	private TextBoxComponent levelBox;
 	private String levelFor;
@@ -288,7 +300,11 @@ final class ProgressionPanel {
 		left.gap(GAP);
 		if (goal != null) left.child(strip(goal, result, listWidth, font));
 		List<SetupCost.Point> line = v == View.UPGRADES ? result.line() : List.of();
-		if (!line.isEmpty()) left.child(SetupChart.of(font, line, result.worth(), listWidth, screen.height));
+		if (!line.isEmpty()) left.child(SetupChart.of(font, line, result.worth(), listWidth, screen.height, () -> Guard.run("progression setup worth", () -> {
+			picked = WORTH;
+			overlay = true;
+			screen.rebuild(true);
+		})));
 		FlowLayout list = list(result, v, on, main, listWidth, pick, font, goal == null ? null : goal.id(), plan);
 		list.verticalSizing(Sizing.expand());
 		left.child(list);
@@ -341,6 +357,7 @@ final class ProgressionPanel {
 	}
 
 	private Picked pick(ProgressionList.Result result, View v, Chip on, List<Row> main, boolean side, boolean plan) {
+		if (WORTH.equals(picked) && v == View.UPGRADES && !result.breakdown().isEmpty()) return new WorthPick();
 		if (picked != null) {
 			if (plan) {
 				Row first = null;
@@ -1082,6 +1099,7 @@ final class ProgressionPanel {
 	private FlowLayout sidePanel(Picked pick, ProgressionList.Result result, List<MenuList.Row> menus, long now, Sizing width, Font font, boolean overlay) {
 		if (pick instanceof UseRow u) return usePanel(u, width, font, overlay);
 		if (pick instanceof PerkRow p) return perkPanel(p, width, font, overlay);
+		if (pick instanceof WorthPick) return worthPanel(result, width, font, overlay);
 		int inner = width.value - 2 * PAD;
 		UpgradeRow up = (UpgradeRow) pick;
 		Row row = pick instanceof Row r ? r : null;
@@ -1198,6 +1216,41 @@ final class ProgressionPanel {
 		line.child(key);
 		line.child(menuButton(menuRow, menuText(menuRow, briefMenus), now));
 		return line;
+	}
+
+	private FlowLayout worthPanel(ProgressionList.Result result, Sizing width, Font font, boolean overlay) {
+		int inner = width.value - 2 * PAD;
+		int titleWidth = titleWidth(inner, overlay);
+		SetupCost.Worth worth = result.worth();
+		List<String> title = List.of("§fYour setup", ProgressionText.GOLD + ProgressionText.price(worth.coins()));
+		Plain top = result.breakdown().getFirst().items().getFirst().plain();
+		FlowLayout body = panelBody(icon(top.icon(), top.iconName(), BIG_ICON), title, titleWidth, overlay);
+		for (SetupCost.Group g : result.breakdown()) {
+			boolean open = opened.contains(g.name());
+			boolean parts = g.items().size() > 1;
+			String share = worth.coins() > 0 ? " §8" + Math.round(100 * g.coins() / worth.coins()) + "%" : "";
+			String name = parts ? (open ? "▼ " : "▶ ") + g.name() : g.name();
+			FlowLayout row = kv(ScreenParts.clip(font, name, inner - KeptScroll.GUTTER - 70), ProgressionText.GOLD + ProgressionText.price(g.coins()) + share);
+			if (parts) {
+				row.cursorStyle(CursorStyle.POINTER);
+				row.mouseDown().subscribe((event, doubleClick) -> {
+					if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
+					Guard.run("progression worth group", () -> {
+						if (!opened.remove(g.name())) opened.add(g.name());
+						screen.rebuild(true);
+					});
+					return true;
+				});
+			}
+			body.child(row);
+			if (!open || !parts) continue;
+			for (SetupCost.Item item : g.items()) {
+				FlowLayout part = kv(ScreenParts.clip(font, "  " + item.plain().name(), inner - KeptScroll.GUTTER - 50), "§8" + ProgressionText.price(item.coins()));
+				body.child(part);
+			}
+		}
+		if (worth.uncounted() > 0) body.child(label("§8" + worth.uncounted() + (worth.uncounted() == 1 ? " item" : " items") + " not counted"));
+		return frame(body, width, overlay);
 	}
 
 	private FlowLayout usePanel(UseRow u, Sizing width, Font font, boolean overlay) {

@@ -34,6 +34,45 @@ public final class SetupCost {
 	public record Taken(Plain plain, double price, double after) {
 	}
 
+	public record Item(Plain plain, double coins) {
+	}
+
+	public record Group(String name, double coins, List<Item> items) {
+	}
+
+	private static final Map<String, String> KINDS = Map.of("Pet", "Pets", "Pet Item", "Pets", "Attribute", "Attributes", "Consumable", "Consumables",
+			"Accessory", "Accessories", "Equipment", "Equipment", "Deployable", "Deployables");
+
+	public static List<Group> breakdown(List<Plain> owned, Map<String, Double> each, Function<Upgrade, Upgrade> piece) {
+		Map<Upgrade, Plain> mine = new HashMap<>();
+		for (Plain p : owned) mine.put(p.upgrade(), p);
+		Set<Upgrade> parents = new HashSet<>();
+		for (Plain p : owned) {
+			Upgrade on = piece.apply(p.upgrade());
+			if (on != null && mine.containsKey(on)) parents.add(on);
+		}
+		Map<String, List<Item>> groups = new LinkedHashMap<>();
+		for (Plain p : owned) {
+			double coins = each.getOrDefault(p.id(), 0.0);
+			if (coins <= 0) continue;
+			Upgrade u = p.upgrade();
+			Upgrade on = piece.apply(u);
+			String name;
+			if (on != null && mine.containsKey(on)) name = mine.get(on).name();
+			else if (parents.contains(u)) name = p.name();
+			else if (u.group().endsWith("Essence Shop")) name = "Essence perks";
+			else name = KINDS.getOrDefault(u.group(), p.name());
+			groups.computeIfAbsent(name, k -> new ArrayList<>()).add(new Item(p, coins));
+		}
+		List<Group> out = new ArrayList<>();
+		groups.forEach((name, items) -> {
+			items.sort(java.util.Comparator.comparingDouble(Item::coins).reversed());
+			out.add(new Group(name, items.stream().mapToDouble(Item::coins).sum(), List.copyOf(items)));
+		});
+		out.sort(java.util.Comparator.comparingDouble(Group::coins).reversed());
+		return List.copyOf(out);
+	}
+
 	private SetupCost() {
 	}
 

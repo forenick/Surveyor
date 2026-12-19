@@ -34,20 +34,20 @@ final class SetupChart {
 	private static final int LINE_ARGB = 0xFFFFAA00;
 	private static final int NOW_ARGB = LinePlot.BIG;
 	private static final int MAX_ZOOM = 6;
-	private static final int REACH = 8;
+	private static final int LISTED = 6;
 	private static int zoom;
 
 	private SetupChart() {
 	}
 
-	static FlowLayout of(Font font, List<SetupCost.Point> points, SetupCost.Worth worth, int width, int screenHeight) {
+	static FlowLayout of(Font font, List<SetupCost.Point> points, SetupCost.Worth worth, int width, int screenHeight, Runnable onYou) {
 		FlowLayout panel = UIContainers.verticalFlow(Sizing.fixed(width), Sizing.content());
 		panel.surface(PANEL);
 		panel.padding(Insets.of(PAD));
 		panel.gap(2);
 		Runnable fill = () -> {
 			panel.clearChildren();
-			fill(panel, font, points, worth, width, screenHeight);
+			fill(panel, font, points, worth, width, screenHeight, onYou);
 		};
 		fill.run();
 		panel.mouseScroll().subscribe((mouseX, mouseY, amount) -> {
@@ -67,7 +67,7 @@ final class SetupChart {
 		return panel;
 	}
 
-	private static void fill(FlowLayout panel, Font font, List<SetupCost.Point> all, SetupCost.Worth worth, int width, int screenHeight) {
+	private static void fill(FlowLayout panel, Font font, List<SetupCost.Point> all, SetupCost.Worth worth, int width, int screenHeight, Runnable onYou) {
 		panel.child(label("§7" + TITLE));
 		int chartHeight = Math.clamp(screenHeight / 8, 24, 64);
 		int base = chartHeight - BELOW;
@@ -117,27 +117,27 @@ final class SetupChart {
 		LinePlot line = new LinePlot(xs, ys, dots, LINE_ARGB);
 		line.positioning(Positioning.absolute(0, 0));
 		plot.child(line);
-		List<Integer> shown = new ArrayList<>();
-		for (int i = 0; i < n; i++) {
-			if (!shown.isEmpty() && xs[shown.getLast()] == xs[i]) {
-				if (!points.get(shown.getLast()).now()) shown.set(shown.size() - 1, i);
-			} else {
-				shown.add(i);
-			}
+		int k = 1;
+		while (k < n) {
+			int from = k;
+			while (k + 1 < n && xs[k + 1] == xs[from]) k++;
+			int left = xs[from - 1];
+			int right = Math.max(xs[k], left + 1);
+			plot.child(hit(left, right, plotHeight, POINT_ID + "-" + all.indexOf(points.get(k)), step(points.subList(from, k + 1), points.get(from - 1))));
+			k++;
 		}
-		for (int k = 0; k < shown.size(); k++) {
-			int i = shown.get(k);
-			int left = k == 0 ? Math.max(0, xs[i] - REACH) : (xs[shown.get(k - 1)] + xs[i] + 1) / 2;
-			int right = k == shown.size() - 1 ? Math.min(plotWidth, xs[i] + REACH) : (xs[i] + xs[shown.get(k + 1)] + 1) / 2;
-			if (right <= left) continue;
-			BoxComponent hit = new HoverFlow.Box(Sizing.fixed(right - left), Sizing.fixed(plotHeight + 1), HoverFlow.ROW);
-			hit.cursorStyle(CursorStyle.POINTER);
-			hit.color(Color.ofArgb(0));
-			hit.fill(true);
-			hit.positioning(Positioning.absolute(left, TOP));
-			hit.id(POINT_ID + "-" + (points.get(i).now() ? "now" : String.valueOf(all.indexOf(points.get(i)))));
-			hit.tooltip(TooltipLines.of(tip(points.get(i), worth)));
-			plot.child(hit);
+		if (n > 0 && points.getFirst().kind() == SetupCost.Kind.START) {
+			plot.child(hit(Math.max(0, xs[0] - 2), xs[0] + 2, plotHeight, POINT_ID + "-start", start(points.getFirst())));
+		}
+		for (int i = 0; i < n; i++) {
+			if (!points.get(i).now()) continue;
+			BoxComponent dot = hit(Math.max(0, xs[i] - 3), Math.min(plotWidth, xs[i] + 4), plotHeight, POINT_ID + "-now", now(points.get(i), worth));
+			dot.mouseDown().subscribe((event, doubleClick) -> {
+				if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
+				onYou.run();
+				return true;
+			});
+			plot.child(dot);
 		}
 		chart.child(axis);
 		chart.child(plot);
@@ -163,31 +163,51 @@ final class SetupChart {
 		panel.child(costs);
 	}
 
-	private static List<String> tip(SetupCost.Point p, SetupCost.Worth worth) {
+	private static BoxComponent hit(int left, int right, int height, String id, List<String> tip) {
+		BoxComponent hit = new HoverFlow.Box(Sizing.fixed(right - left), Sizing.fixed(height + 1), HoverFlow.ROW);
+		hit.cursorStyle(CursorStyle.POINTER);
+		hit.color(Color.ofArgb(0));
+		hit.fill(true);
+		hit.positioning(Positioning.absolute(left, TOP));
+		hit.id(id);
+		hit.tooltip(TooltipLines.of(tip));
+		return hit;
+	}
+
+	private static List<String> start(SetupCost.Point p) {
+		return List.of(p.coinsPerHour() == 0 ? "§fNo gear" : "§fOnly gear without a price", "§7Coins / h " + ProgressionText.GOLD + ProgressionText.price(p.coinsPerHour()));
+	}
+
+	private static List<String> now(SetupCost.Point p, SetupCost.Worth worth) {
 		List<String> out = new ArrayList<>();
-		String perHour = ProgressionText.GOLD + ProgressionText.price(p.coinsPerHour());
-		switch (p.kind()) {
-			case START -> {
-				out.add(p.coinsPerHour() == 0 ? "§fNo gear" : "§fOnly gear without a price");
-				out.add("§7Coins / h " + perHour);
-			}
-			case NOW -> {
-				out.add("§fYou now");
-				out.add("§7Setup cost " + ProgressionText.GOLD + ProgressionText.price(p.cost()));
-				out.add("§7Coins / h " + perHour);
-				if (worth.uncounted() > 0) out.add("§8" + worth.uncounted() + (worth.uncounted() == 1 ? " item" : " items") + " not counted");
-			}
-			case OWNED -> {
-				out.add(("§f" + p.plain().name() + " §7" + p.plain().where()).strip());
-				out.add("§7Price " + ProgressionText.GOLD + ProgressionText.price(p.price()));
-				out.add("§7Coins / h " + perHour);
-			}
-			case BUY -> {
-				out.add(ProgressionPanel.title(p.row()));
-				out.add("§7Price " + ProgressionText.priceText(p.row().valued().price()));
-				out.add("§7You then " + perHour + "§7 / h");
-			}
-		}
+		out.add("§fYou now");
+		out.add("§7Setup cost " + ProgressionText.GOLD + ProgressionText.price(p.cost()));
+		out.add("§7Coins / h " + ProgressionText.GOLD + ProgressionText.price(p.coinsPerHour()));
+		if (worth.uncounted() > 0) out.add("§8" + worth.uncounted() + (worth.uncounted() == 1 ? " item" : " items") + " not counted");
+		out.add("§fClick §7for what it's worth");
 		return out;
+	}
+
+	private static List<String> step(List<SetupCost.Point> bought, SetupCost.Point before) {
+		List<String> out = new ArrayList<>();
+		boolean buy = bought.getFirst().kind() == SetupCost.Kind.BUY;
+		if (bought.size() == 1) {
+			out.add(name(bought.getFirst()));
+			out.add("§7Price " + ProgressionText.GOLD + ProgressionText.price(bought.getFirst().price()));
+		} else {
+			out.add("§f" + bought.size() + " items " + ProgressionText.GOLD + ProgressionText.price(bought.stream().mapToDouble(SetupCost.Point::price).sum()));
+			for (int i = 0; i < Math.min(bought.size(), LISTED); i++) {
+				out.add(name(bought.get(i)) + " " + ProgressionText.GOLD + ProgressionText.price(bought.get(i).price()));
+			}
+			if (bought.size() > LISTED) out.add("§8" + (bought.size() - LISTED) + " more");
+		}
+		out.add("§7" + (buy ? "You then " : "Coins / h ") + ProgressionText.GOLD + ProgressionText.price(before.coinsPerHour()) + "§7 to " + ProgressionText.GOLD
+				+ ProgressionText.price(bought.getLast().coinsPerHour()) + (buy ? "§7 / h" : ""));
+		return out;
+	}
+
+	private static String name(SetupCost.Point p) {
+		if (p.row() != null) return ProgressionPanel.title(p.row());
+		return ("§f" + p.plain().name() + " §7" + p.plain().where()).strip();
 	}
 }

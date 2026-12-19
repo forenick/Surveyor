@@ -152,9 +152,10 @@ public final class ProgressionList {
 
 	public record Result(double now, List<Row> list, List<Row> notWorth, List<Row> noPrice, List<Plain> notSeen, List<Plain> owned,
 			List<Chip> chips, List<Blocked> leftOut, boolean prices, List<UseRow> uses, List<PowderList.PerkRow> perks, boolean perksSeen,
-			List<PlanStep> plan, Double goalPrice, SetupCost.Worth worth, List<PlanStep> ahead, List<SetupCost.Taken> down) {
+			List<PlanStep> plan, Double goalPrice, SetupCost.Worth worth, List<PlanStep> ahead, List<SetupCost.Taken> down,
+			List<SetupCost.Group> breakdown) {
 		public static final Result EMPTY = new Result(0, List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), false, List.of(),
-				List.of(), true, List.of(), null, SetupCost.Worth.NONE, List.of(), List.of());
+				List.of(), true, List.of(), null, SetupCost.Worth.NONE, List.of(), List.of(), List.of());
 
 		public List<SetupCost.Point> line() {
 			return SetupCost.points(worth, now, down, ahead);
@@ -334,7 +335,8 @@ public final class ProgressionList {
 				List.copyOf(owned), chips(in.player(), list), List.copyOf(leftOut), !in.prices().isEmpty(), uses(in),
 				PowderList.build(in.player(), in.all(), in.trees()), in.trees().shaft() != null,
 				ahead.size() > PLAN_STEPS ? List.copyOf(ahead.subList(0, PLAN_STEPS)) : ahead, goalPrice(in),
-				SetupCost.worth(owned, in.all(), state, in.prices().prices()), ahead, in.prices().isEmpty() ? List.of() : down(in, owned, each, start));
+				SetupCost.worth(owned, in.all(), state, in.prices().prices()), ahead, in.prices().isEmpty() ? List.of() : down(in, owned, each, start),
+				SetupCost.breakdown(owned, each, u -> piece(in.all(), u)));
 	}
 
 	private static List<SetupCost.Taken> down(Input in, List<Plain> owned, Map<String, Double> each, Buys start) {

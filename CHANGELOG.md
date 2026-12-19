@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.138
+- Click your dot on the setup cost chart to see what your setup is worth, by piece.
+- Setup cost chart hover shows what each step buys, and lists items that share a step.
+
 ### 0.30.0-alpha.137
 - Setup cost chart runs from no gear up past your setup, with a dot for you, and always shows on Upgrades.
 
