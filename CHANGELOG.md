@@ -2,194 +2,108 @@
 
 [SemVer](https://semver.org). Betas are `X.Y.Z-beta.N` (GitHub pre-releases).
 
-## Unreleased
+## 0.30.0-beta.4 (2026-12-20)
 
-### 0.30.0-alpha.140
-- Fixed pets below level 100 counting at the level 100 price in your setup worth.
-- Fixed two drills with different reforges coming off the setup cost chart as two separate steps.
-- Fixed an item with part of its price unknown getting all its stats for the known part on the setup cost chart.
-- Fixed reforges, gems and drills the setup worth can't price not showing as not counted.
-- Fixed Fortune steps adding up wrong on the setup cost chart and in What to buy.
-- Fixed Amber Necklace, Ancient Cloak and Amethyst Gauntlet counting as their Titanium tier in your setup worth.
-- Fixed your dot on the setup cost chart offering a worth list when there is none.
+### Features
 
-### 0.30.0-alpha.139
-- Keys, campfires and consumables each have their own cost setting.
+#### Calculator
+- Three views instead of folds: Shafts, Your numbers and Past shafts.
+- Click a cell for how it adds up, its layouts and the math, in a panel on the right.
+- Mine from sits next to the shaft's name, and only the cells worth mining are filled in.
+- Your numbers says in words where each value comes from.
+- One bar under the tabs, the same on every tab, with Range, Edit layout, Show archived and the < > of a session.
+- The hints and How it works are behind the ? in that bar, a lot shorter.
+- A small button at the bottom left brings back the old cell look.
+- A grey ? on cells your sessions don't agree on, the hover says why ([#8](https://github.com/forenick/Surveyor/issues/8), suggested by @myracull).
+- Hover a cell to see each layout of that gem.
+- Says when your last shaft changed 10 or more cells, and which number did it.
+- A `Without Dec 16` row when one session or shaft decides 20 or more cells, click it to see the table without it.
+- Leave a session or shaft out of the Calculator and put it back later. The journal, Stats and You made keep it.
+- "You made" next to Green shafts: your Coins / h from the Stats tab, over the Calculator's range.
+- A dropdown on Average spawn puts it back to the middle of your spawn times.
+- Leaves out a tracked number that can't be right, like 83% Pristine, and gives it a red mark.
 
-### 0.30.0-alpha.138
-- Click your dot on the setup cost chart to see what your setup is worth, by piece.
-- Setup cost chart hover shows what each step buys, and lists items that share a step.
-
-### 0.30.0-alpha.137
-- Setup cost chart runs from no gear up past your setup, with a dot for you, and always shows on Upgrades.
-
-### 0.30.0-alpha.136
-- Fixed a consumable used before you set a goal counting against it.
-
-### 0.30.0-alpha.135
+#### Sessions
 - Copy card on a session: an image of it to share.
-
-### 0.30.0-alpha.134
-- The pickaxe ability line has its own colours for the name and the time.
-- `{ability_name}` and `{ability_time}` for custom text.
-- Ability countdown alert: 5, 4, 3, 2, 1 before your pickaxe ability is ready.
 - `/sv session end` ends your session, with its length, coins and Coins / h in chat (suggested by blaccex on Discord).
 - Session names on the Overview (suggested by blaccex on Discord).
 - Session notes (suggested by pokeflame123 on Discord).
 - Session groups with a name, colour and note, a click on the group's bar adds them up.
 - Flask lines beside a session's shafts, a click adds them up against the rest (suggested by pyr3__ on Discord).
-- Coins / h by setup cost chart over What to buy on the Progression tab.
-- Leaping and Silk-Edge Sword landing spot, off by default (suggested by pimentoenjoyer on Discord).
 
-### 0.30.0-alpha.133
-- The HUD's drop list shows your consumables and Vanguard sales, so it adds up to your coins.
-- Goal progress counts consumables and sales from before your first shaft.
-- The Calculator's Past shafts uses today's prices, like the rest of the Calculator.
-- Fixed mining right before a shaft sometimes counting for that shaft.
-- Fixed Hard Stone counting wrong when your sacks make Concentrated Stone.
-- Fixed left-out shafts counting in the coins of the Not mined row.
-- Fixed picked shafts in a session leaving the time after your last shaft out of the rest.
-
-### 0.30.0-alpha.132
-- Ice Cold in Progression costs the cheapest way to combine lower books, not just the top book (reported by definetlynotray on Discord).
-
-### 0.30.0-alpha.128
-- The old cell look has its old row size too.
-
-### 0.30.0-alpha.127
-- A small button at the bottom left of the Calculator brings back the old cell look.
-
-### 0.30.0-alpha.126
-- Century Cakes are in Progression's consumables, free, and leave the list while you have them on.
+#### Progression
+- Coins / h by setup cost chart on Upgrades, from no gear up past your setup, with a dot for you.
+- Click your dot to see what your setup is worth, by piece.
+- Hover a step on the chart to see what it buys and which items share it.
+- Century Cakes in the consumables, free, and off the list while you have them on.
 - Eating a Century Cake starts a 48 h timer that runs offline too.
 
-### 0.30.0-alpha.125
-- The Calculator has three views instead of folds: Shafts, Your numbers and Past shafts.
-- Click a cell for how it adds up, its layouts and the math, in a panel on the right.
-- Mine from sits next to the shaft's name, and only the cells worth mining are filled in.
-- Your numbers says in words where each value comes from.
-- One bar under the tabs, the same on every tab and always in view, with Range, Edit layout, Show archived and the < > of a session.
-- The hints at the bottom and How it works are behind the ? in that bar, a lot shorter.
+#### HUD and alerts
+- The pickaxe ability line has its own colours for the name and the time.
+- `{ability_name}` and `{ability_time}` for custom text.
+- Ability countdown alert: 5, 4, 3, 2, 1 before your pickaxe ability is ready.
+- Leaping and Silk-Edge Sword landing spot, off by default (suggested by pimentoenjoyer on Discord).
+- The drop list shows your consumables and Vanguard sales, so it adds up to your coins.
 
-### 0.30.0-alpha.124
-- Fixed game logs leaving out a hit on the same block twice in a row.
+#### Bug reports
+- Developer log setting for the full game log, off by default. `/sv log start` writes that one too.
+- Reports say which session or shaft changes your Calculator the most, and which game logs are Developer logs.
 
-### 0.30.0-alpha.122
-- Fixed Titanium and Mithril counting twice once your sacks compact them, also Coal, Iron and Redstone (reported by nainteeth on Discord).
-- Fixed Progression asking for upgrades your armor already has when it has an animated dye (reported by j_d11 on Discord).
+### Changes
 
-### 0.30.0-alpha.121
-- Refined Minerals from a Mining Fiesta no longer count in the Calculator without one.
-- Small Calculator fixes.
-
-### 0.30.0-alpha.120
-- The Calculator says when your last shaft changed 10 or more cells, and which number did it.
-- A `Without Dec 16` row in the Calculator when one session or shaft decides 20 or more cells, click it to see the table without it.
-- Leave a session or shaft out of the Calculator from there, and put it back later. The journal, Stats and You made keep it.
-- Reset all also puts back what you left out.
-
-### 0.30.0-alpha.119
-- Game logs only hold the game lines Surveyor reads, no position, name tags, held items or menus.
-- Developer log setting under Bug reports for the full log, off by default. /sv log start writes that one too.
-- Log screens only counts for the Developer log.
-- Anonymized game logs no longer hold your profile ID or item IDs.
-- Reports say which game logs in the zip are Developer logs.
-- Game logs no longer hold player chat without a level in front.
-- Fixed indented settings losing their first letters after a search.
-- Price downloads wait longer after each failure, up to an hour, and longer when a site asks for it.
-- The event log says when a failed price download is tried again.
-- Mining Fiesta turns on at the first Glossy Gemstone or Refined Mineral you mine after a mayor switch.
-- Fixed Glossy Gemstones and Refined Minerals moved from your stash to your sacks turning Mining Fiesta on.
-- Fixed a broken lowest BIN answer replacing the prices you had.
-
-### 0.30.0-alpha.118
-- Bug reports say which session or shaft changes your Calculator the most.
-- A cell is also Unsure when it changes without one shaft's spawn, corpses or loot.
-
-### 0.30.0-alpha.117
-- A grey ? on Calculator cells your sessions don't agree on, the hover says why ([#8](https://github.com/forenick/Surveyor/issues/8), suggested by @myracull).
-
-### 0.30.0-alpha.116
-- The Calculator's "Leaving is worth" is now called Green shafts (reported by pyr3__ on Discord).
-- The number a cell is measured against is called Best loop.
-- "You made" next to Green shafts: your Coins / h from the Stats tab, over the Calculator's range.
-
-### 0.30.0-alpha.115
-- One shaft with odd ticks no longer changes your mining speed or the ticks on other gems. New gear counts once 3 of your newest 5 mined shafts show it.
-
-### 0.30.0-alpha.114
-- Gems per block, Other drops and Coins per spawn in a new Fiesta state come from all your other states, the ones with more shafts or spawns count for more.
-- Coins per spawn in a Fiesta state is all yours from 10 spawns, was 20.
-- Glossy Gemstones and Refined Minerals in Other drops count as your average over every shaft in that Fiesta state, so one lucky shaft no longer moves the whole table.
-
-### 0.30.0-alpha.113
-- Layouts you haven't mined follow your own shafts from the first one again.
-
-### 0.30.0-alpha.112
-- Mining numbers come from your newest 5 mined shafts that have them, for Gems per block and Other drops in the same Fiesta state.
-- Other drops and Ticks in boost no longer go back to the starting value when their shafts get older.
-- Gems per block, Other drops and Coins per spawn in a new Fiesta state move over from your other ones bit by bit.
+#### Calculator
+- "Leaving is worth" is now called Green shafts, the number a cell is measured against Best loop (reported by pyr3__ on Discord).
+- A shaft shows yellow up to 5% of its coins over leaving, was 500k. Takes coins too, like 500k.
+- Mining numbers come from your newest 5 mined shafts that have them, in the same Fiesta state.
+- A new Fiesta state starts from your other states and moves to its own numbers bit by bit.
+- Glossy Gemstones and Refined Minerals in Other drops count as your average over every shaft in that Fiesta state.
+- Coins per spawn counts as yours from 5 spawns with tunnel drops of their own, in a Fiesta state from 10 (was 20).
+- Coins per spawn counts Glossy Gemstones and Refined Minerals by their own chance, with or without a Fiesta Flask.
+- Average spawn is the average of the same spawns as Coins per spawn.
 - Time per skip counts from your first skip, the starting value fills the rest until 10.
 - Layout odds move from even to yours over 20 shafts of a gem.
+- One shaft with odd ticks no longer changes your mining speed. New gear counts once 3 of your newest 5 mined shafts show it.
+- Shafts with a full sack, over 50% Pristine or a Fiesta Flask that wasn't saved stay out of your numbers.
+- The list and the Math screen stay grey until both your spawn and mining numbers are in, and say so when they can't be worked out.
+- Past shafts uses today's prices, like the rest of the Calculator.
 
-### 0.30.0-alpha.110
-- Average spawn in the Calculator is the average of the same spawns as Coins per spawn.
-- A dropdown on Average spawn puts it back to the middle of your spawn times. Its hover shows both.
-- Coins per spawn counts as yours from 5 spawns with tunnel drops of their own.
+#### Game logs
+- Game logs only hold the game lines Surveyor reads: no position, name tags, held items, menus, player chat, profile ID or item IDs.
+- Log screens only counts for the Developer log.
 
-### 0.30.0-alpha.108
-- A shaft where your sack was full never counts for Gems per block, also when it's your only one.
+#### Prices and Fiesta
+- Price downloads wait longer after each failure, up to an hour.
+- Mining Fiesta turns on at the first Glossy Gemstone or Refined Mineral you mine after a mayor switch.
+- Keys, campfires and consumables each have their own cost setting.
 
-### 0.30.0-alpha.107
-- Gems per block gets left out too when the shafts behind it show over 50% Pristine.
+#### Progression
+- Ice Cold costs the cheapest way to combine lower books (reported by definetlynotray on Discord).
+- Goal progress counts consumables and sales from before your first shaft.
+
+### Fixes
+- Fixed Titanium and Mithril counting twice once your sacks compact them, also Coal, Iron and Redstone (reported by nainteeth on Discord).
+- Fixed Hard Stone counting wrong when your sacks make Concentrated Stone.
+- Fixed mining right before a shaft sometimes counting for that shaft.
+- Fixed a consumable used before you set a goal counting against it.
+- Fixed Progression asking for upgrades your armor already has when it has an animated dye (reported by j_d11 on Discord).
+- Fixed What to buy adding up Fortune upgrades in a row wrong.
+- Fixed Amber Necklace, Ancient Cloak and Amethyst Gauntlet showing as their Titanium tier in Progression.
+- Fixed Glossy Gemstones and Refined Minerals moved from your stash to your sacks turning Mining Fiesta on.
+- Fixed a broken lowest BIN answer replacing the prices you had.
+- Fixed a Fiesta Flask, potato or filet not counting when you switched slots right after using it.
+- Fixed a consumable counting as used after a drop or a world switch right after a click.
+- Fixed opening `/effects` not correcting the consumable timers.
+- Fixed left-out shafts counting in the coins of the Not mined row.
+- Fixed picked shafts in a session leaving the time after your last shaft out of the rest.
 - Fixed the bug report waiting forever when your Calculator numbers can't be worked out.
-- Copy on the Math screen says so when your numbers can't be worked out.
-- Small Calculator fixes.
-
-### 0.30.0-alpha.106
-- The Math screen is grey too until both your spawn and mining numbers are in.
-- The Math screen says so when your numbers can't be worked out, and gives no verdict from the old ones.
-
-### 0.30.0-alpha.105
-- The Calculator leaves out a tracked number that can't be right, like 83% Pristine, and gives it a red mark.
-- The Calculator check under Bug reports says which number was left out.
 - Fixed one broken shaft or price throwing off your Calculator numbers.
 - Fixed Coins per spawn counting what you mined before a shaft with no spawn time.
-
-### 0.30.0-alpha.104
-- No changes in game.
-
-### 0.30.0-alpha.103
-- No changes in game.
-
-### 0.30.0-alpha.102
-- The Calculator list stays grey, without Mine from, Campfire and key answers, until both your spawn and mining numbers are in.
-- Mine or skip, Shaft gain, Campfire gain and Key corpses wait for your own spawn numbers too.
-- The Starting values line counts spawns for Coins per spawn too.
-- When your numbers can't be worked out the Calculator says so above the old list, and the list turns grey.
-
-### 0.30.0-alpha.101
-- Coins per spawn counts Glossy Gemstones and Refined Minerals by their own chance when worked out for with or without a Fiesta Flask.
-
-### 0.30.0-alpha.100
-- Fixed a dropped consumable counting as used right after a click on another item.
-- Fixed switching worlds right after a click counting a consumable as used.
-
-### 0.30.0-alpha.99
-- The Calculator leaves out shafts saved without a Fiesta Flask when their drops show one was running.
 - Fixed Coins per spawn during Mining Fiesta being too low when worked out from spawns without Fiesta.
-
-### 0.30.0-alpha.98
-- Fixed a Fiesta Flask, potato or filet not counting when you switched slots right after using it.
-- Fixed opening `/effects` not correcting the consumable timers.
-
-### 0.30.0-alpha.97
-- Fixed a setting you typed right before closing the screen not saving.
-
-### 0.30.0-alpha.96
-- A shaft shows yellow up to 5% of its coins over leaving, was 500k. Takes coins too, like 500k.
-- Hover a Calculator cell to see each layout of that gem.
 - Fixed the Calculator's share of shafts worth mining going by the gem's average, not by layout like the HUD.
+- Fixed a setting you typed right before closing the screen not saving.
+- Fixed indented settings losing their first letters after a search.
+- Fixed game logs leaving out a hit on the same block twice in a row.
+- Small Calculator fixes.
 
 ## 0.30.0-beta.3 (2026-12-16)
 
