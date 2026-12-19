@@ -518,13 +518,14 @@ public final class LiveHud {
 			}, shaft, live, lastEntry, changes));
 		}
 		if (wantAllTime) {
-			DropList.Lines shafts = sums.allTime().shaftLines();
-			DropList.Lines outside = sums.allTime().outsideLines();
-			Set<Long> sessions = new HashSet<>(sums.allTime().withShaft());
-			if (session != null) sessions.add(session.id());
+			HudSums.AllTime allTime = sums.allTime();
+			DropList.Lines shafts = allTime.shaftLines();
+			DropList.Lines outside = allTime.outsideLines();
 			if (shafts != null && outside != null) {
 				List<MiningEntry> running = SessionMoney.runningMining(sessionEntries, sessionMining);
 				data.drops(HudValue.Range.ALL_TIME, allTimeDrops.get(() -> {
+					Set<Long> sessions = new HashSet<>(allTime.withShaft());
+					if (session != null) sessions.add(session.id());
 					return list(HudSums.allTimeLines(money.sessionMoney(), money.valuer(), sessions, shafts.plus(outside), shaft != null, live, running));
 				}, shafts, outside, session, shaft, live, running, changes));
 			}

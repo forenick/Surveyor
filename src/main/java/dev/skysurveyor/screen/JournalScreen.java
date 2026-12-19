@@ -1962,9 +1962,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		bar.tooltip(tip);
 		bar.mouseDown().subscribe((event, doubleClick) -> {
 			if (event.button() == 0) {
-				Set<Long> shown = sessions.stream().map(SessionSummary::id).collect(Collectors.toSet());
-				List<Long> ids = group.sessions().stream().filter(shown::contains).toList();
-				picked.pickAll(ids, event.hasControlDown() || event.hasShiftDown());
+				picked.pickAll(shownMembers(group), event.hasControlDown() || event.hasShiftDown());
 				rebuild(true);
 				return true;
 			}
@@ -2126,9 +2124,12 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	private SessionBook.Group pickedGroup(SessionBook book, List<SessionSummary> pick) {
 		SessionBook.Group group = book.group(pick.getFirst().id());
 		if (group == null) return null;
+		return Set.copyOf(shownMembers(group)).equals(picked.keys()) ? group : null;
+	}
+
+	private List<Long> shownMembers(SessionBook.Group group) {
 		Set<Long> shown = sessions.stream().map(SessionSummary::id).collect(Collectors.toSet());
-		Set<Long> members = group.sessions().stream().filter(shown::contains).collect(Collectors.toSet());
-		return members.equals(picked.keys()) ? group : null;
+		return group.sessions().stream().filter(shown::contains).toList();
 	}
 
 	private List<List<PickedPanel.Button>> buttons(List<SessionSummary> pick, boolean canGroup) {

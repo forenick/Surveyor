@@ -94,14 +94,16 @@ public final class JournalText {
 	}
 
 	public static String corpses(Map<String, JournalStats.CorpseCount> counts) {
-		List<String> parts = new ArrayList<>();
-		for (CorpseCounts.Part part : CorpseCounts.parts(counts)) parts.add("§" + part.color() + part.text());
-		return parts.isEmpty() ? "§8-" : String.join(" ", parts);
+		return corpses(CorpseCounts.parts(counts));
 	}
 
 	public static String shortCorpses(JournalEntry entry) {
+		return corpses(CorpseCounts.shortParts(CorpseCounts.of(entry)));
+	}
+
+	private static String corpses(List<CorpseCounts.Part> found) {
 		List<String> parts = new ArrayList<>();
-		for (CorpseCounts.Part part : CorpseCounts.shortParts(CorpseCounts.of(entry))) parts.add("§" + part.color() + part.text());
+		for (CorpseCounts.Part part : found) parts.add("§" + part.color() + part.text());
 		return parts.isEmpty() ? "§8-" : String.join(" ", parts);
 	}
 

@@ -5,7 +5,6 @@ import java.util.Objects;
 
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.TextBoxComponent;
-import io.wispforest.owo.ui.component.UIComponents;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.UIContainers;
 import io.wispforest.owo.ui.core.HorizontalAlignment;
@@ -15,7 +14,6 @@ import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.UIComponent;
 import io.wispforest.owo.ui.util.FocusHandler;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
 
 import dev.skysurveyor.Surveyor;
@@ -31,7 +29,6 @@ final class GroupPopup {
 	private static final int PAD = 4;
 	private static final int GAP = 3;
 	private static final int WIDTH = 130;
-	private static final int FIELD = 14;
 	private static final int GRID = 26;
 	private static final int BUTTON = 16;
 
@@ -82,7 +79,7 @@ final class GroupPopup {
 	FlowLayout build(int screenWidth, int screenHeight, int pad, Runnable refresh) {
 		keepTyped();
 		int line = Minecraft.getInstance().font.lineHeight;
-		int noteHeight = 4 * line + 8;
+		int noteHeight = SessionFields.noteHeight();
 		boolean edit = member != null;
 		FlowLayout panel = UIContainers.verticalFlow(Sizing.fixed(WIDTH + 2 * PAD), Sizing.content());
 		panel.surface(JournalScreen.OVERLAY);
@@ -90,12 +87,7 @@ final class GroupPopup {
 		panel.gap(GAP);
 		panel.mouseDown().subscribe((event, doubleClick) -> true);
 
-		name = UIComponents.textBox(Sizing.fill(100));
-		name.verticalSizing(Sizing.fixed(FIELD));
-		name.setMaxLength(SessionBook.MAX_NAME);
-		name.text(typedName);
-		name.setHint(Component.literal("Group name").setStyle(EditBox.SEARCH_HINT_STYLE));
-		ScreenParts.rehome(name);
+		name = SessionFields.nameField(typedName, "Group name");
 		panel.child(name);
 
 		panel.child(ColorGrid.of(color, code -> {
@@ -106,9 +98,7 @@ final class GroupPopup {
 
 		if (edit) {
 			panel.child(label("§7Note"));
-			note = new FreeTextArea(Sizing.fill(100), Sizing.fixed(noteHeight), true);
-			note.setCharacterLimit(SessionBook.MAX_NOTE);
-			note.text(typedNote);
+			note = SessionFields.noteArea(typedNote);
 			panel.child(note);
 		}
 
@@ -118,7 +108,7 @@ final class GroupPopup {
 		buttons.child(button);
 		panel.child(buttons);
 
-		int height = 2 * PAD + FIELD + GAP + GRID + GAP + BUTTON + (edit ? line + GAP + noteHeight + GAP : 0);
+		int height = 2 * PAD + SessionFields.FIELD + GAP + GRID + GAP + BUTTON + (edit ? line + GAP + noteHeight + GAP : 0);
 		int width = WIDTH + 2 * PAD;
 		int x = beside ? anchor.x() + anchor.width() + 2 : anchor.x() + anchor.width() - width;
 		int y = beside ? anchor.y() : anchor.y() + anchor.height() + 1;

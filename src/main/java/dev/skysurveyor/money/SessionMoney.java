@@ -50,10 +50,6 @@ public final class SessionMoney {
 		return between(session, List.of(new Loop(null, from, to))).getFirst();
 	}
 
-	public double paidAfter(SessionSummary session, long at) {
-		return paidAfter(session.id(), at);
-	}
-
 	public double paidAfter(long session, long at) {
 		return paid(session, when -> when > at);
 	}

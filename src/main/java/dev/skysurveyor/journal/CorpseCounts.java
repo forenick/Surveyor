@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiFunction;
 
 import dev.skysurveyor.data.CorpseType;
 import dev.skysurveyor.detection.Corpse;
@@ -78,22 +79,19 @@ public final class CorpseCounts {
 	}
 
 	public static List<Part> parts(Map<String, CorpseCount> counts) {
-		List<Part> parts = new ArrayList<>();
-		for (Map.Entry<String, CorpseCount> e : counts.entrySet()) {
-			CorpseCount count = e.getValue();
-			char color = count.looted() > 0 ? CorpseType.color(e.getKey()).charAt(1) : '8';
-			parts.add(new Part(color, count.looted() + "/" + count.total() + " " + e.getKey().charAt(0)));
-		}
-		return parts;
+		return parts(counts, (count, letter) -> count.looted() + "/" + count.total() + " " + letter);
 	}
 
 	public static List<Part> shortParts(Map<String, CorpseCount> counts) {
+		return parts(counts, (count, letter) -> (count.looted() == count.total() ? String.valueOf(count.looted()) : count.looted() + "/" + count.total()) + letter);
+	}
+
+	private static List<Part> parts(Map<String, CorpseCount> counts, BiFunction<CorpseCount, Character, String> label) {
 		List<Part> parts = new ArrayList<>();
 		for (Map.Entry<String, CorpseCount> e : counts.entrySet()) {
 			CorpseCount count = e.getValue();
 			char color = count.looted() > 0 ? CorpseType.color(e.getKey()).charAt(1) : '8';
-			String looted = count.looted() == count.total() ? String.valueOf(count.looted()) : count.looted() + "/" + count.total();
-			parts.add(new Part(color, looted + e.getKey().charAt(0)));
+			parts.add(new Part(color, label.apply(count, e.getKey().charAt(0))));
 		}
 		return parts;
 	}

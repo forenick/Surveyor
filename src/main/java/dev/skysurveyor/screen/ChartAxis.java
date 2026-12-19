@@ -31,19 +31,7 @@ final class ChartAxis {
 	}
 
 	static Scale scale(double highest, double lowest, double[] steps) {
-		highest = Math.max(0, highest);
-		lowest = Math.min(0, lowest);
-		double step = steps[steps.length - 1];
-		for (double candidate : steps) {
-			if (Math.ceil(highest / candidate) + Math.ceil(-lowest / candidate) <= MAX_STEPS) {
-				step = candidate;
-				break;
-			}
-		}
-		double top = Math.ceil(highest / step) * step;
-		double bottom = -Math.ceil(-lowest / step) * step;
-		if (top == bottom) top = step;
-		return new Scale(step, top, bottom);
+		return pick(Math.max(0, highest), Math.min(0, lowest), steps, MAX_STEPS);
 	}
 
 	static Scale range(double highest, double lowest, double[] steps, int most) {
@@ -53,6 +41,10 @@ final class ChartAxis {
 			highest = middle + least / 2;
 			lowest = middle - least / 2;
 		}
+		return pick(highest, lowest, steps, most);
+	}
+
+	private static Scale pick(double highest, double lowest, double[] steps, int most) {
 		double step = steps[steps.length - 1];
 		for (double candidate : steps) {
 			if (Math.ceil(highest / candidate) - Math.floor(lowest / candidate) <= most) {

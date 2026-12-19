@@ -29,9 +29,6 @@ public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean i
 	}
 
 	public record Row(Kind kind, String name, double count, double coins, char color) {
-		Row times(double times) {
-			return new Row(kind, name, count * times, coins * times, color);
-		}
 	}
 
 	public record Source(Row row, List<Row> items) {
@@ -261,15 +258,6 @@ public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean i
 		for (T t : all.subList(rows, all.size())) rest += coins.applyAsDouble(t);
 		shown.add(wrap.apply(new Row(Kind.MORE, all.size() - rows + " more", 0, rest, '7')));
 		return shown;
-	}
-
-	public DropList times(double times) {
-		return new DropList(times(items, times), times(spent, times), unpriced, ironman, noPrices,
-				sources.stream().map(s -> new Source(s.row().times(times), times(s.items(), times))).toList(), times(notCounted, times));
-	}
-
-	private static List<Row> times(List<Row> rows, double times) {
-		return rows.stream().map(row -> row.times(times)).toList();
 	}
 
 	public boolean isEmpty() {

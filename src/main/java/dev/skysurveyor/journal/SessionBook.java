@@ -20,13 +20,13 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 
+import dev.skysurveyor.hud.HudLayout;
 import dev.skysurveyor.util.TextLimit;
 
 public final class SessionBook {
 	public static final String FILE = "sessions.json";
 	public static final int MAX_NAME = 32;
 	public static final int MAX_NOTE = 500;
-	public static final String COLORS = "0123456789abcdef";
 	public static final String DEFAULT_COLOR = "f";
 	public static final SessionBook NONE = new SessionBook(Map.of(), List.of(), new JsonObject());
 
@@ -171,7 +171,7 @@ public final class SessionBook {
 	static String color(String code) {
 		if (code == null || code.length() != 1) return DEFAULT_COLOR;
 		String lower = code.toLowerCase(Locale.ROOT);
-		return COLORS.contains(lower) ? lower : DEFAULT_COLOR;
+		return HudLayout.COLOR_CODES.contains(lower) ? lower : DEFAULT_COLOR;
 	}
 
 	private static String clean(String text, int max, boolean lines) {

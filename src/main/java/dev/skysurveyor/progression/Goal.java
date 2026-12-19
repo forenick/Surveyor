@@ -38,7 +38,7 @@ public record Goal(String id, int tier, long setAt, double saved, boolean reache
 		double made = 0;
 		for (SessionSummary s : sessions) {
 			if (s.end() <= setAt) {
-				made += money.paidAfter(s, setAt);
+				made += money.paidAfter(s.id(), setAt);
 				continue;
 			}
 			boolean whole = s.start() >= setAt;

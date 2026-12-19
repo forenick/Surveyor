@@ -740,7 +740,20 @@ public final class HudData {
 						source("Corpse loot", 3.0, gem("Aquamarine", 15, 0.5), gem("Citrine", 15, 0.5), item("Suspicious Scrap", 3, 0.42)),
 						source("Glossy Gemstones", 1.45, item("Glossy Gemstone", 1, 1.45)), source("Other drops", 0.36),
 						source("Suspicious Scrap", 0.28, item("Suspicious Scrap", 2, 0.28))));
-		return times == 1 ? one : one.times(times);
+		return times == 1 ? one : times(one, times);
+	}
+
+	private static DropList times(DropList list, double times) {
+		return new DropList(times(list.items(), times), times(list.spent(), times), list.unpriced(), list.ironman(), list.noPrices(),
+				list.sources().stream().map(s -> new DropList.Source(times(s.row(), times), times(s.items(), times))).toList(), times(list.notCounted(), times));
+	}
+
+	private static List<DropList.Row> times(List<DropList.Row> rows, double times) {
+		return rows.stream().map(row -> times(row, times)).toList();
+	}
+
+	private static DropList.Row times(DropList.Row row, double times) {
+		return new DropList.Row(row.kind(), row.name(), row.count() * times, row.coins() * times, row.color());
 	}
 
 	private static DropList.Row spent(String name, double count, double millions) {
