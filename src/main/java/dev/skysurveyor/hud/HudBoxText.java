@@ -106,12 +106,12 @@ public final class HudBoxText {
 		DropList list = data.drops(range, example);
 		if (list == null && range == Range.ALL_TIME && !example) return note(waiting(data.now()));
 		if (list == null) list = DropList.NONE;
-		if (list.noPrices()) {
-			String none = ToastText.NO_PRICES;
-			return note(Character.toUpperCase(none.charAt(0)) + none.substring(1));
-		}
 		int most = line.rowsOrDefault();
 		List<HudRow> rows = new ArrayList<>();
+		if (list.noPrices()) {
+			String none = ToastText.NO_PRICES;
+			rows.addAll(note(Character.toUpperCase(none.charAt(0)) + none.substring(1)));
+		}
 		boolean amounts = !Boolean.TRUE.equals(line.hideAmounts);
 		HudLayout.DropsView view = line.dropsView();
 		if (view == HudLayout.DropsView.ITEMS) {

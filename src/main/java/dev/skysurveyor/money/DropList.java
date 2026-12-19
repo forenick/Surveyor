@@ -147,12 +147,15 @@ public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean i
 		private Double sold;
 		private boolean any;
 		private boolean priced;
+		private boolean unpriced;
 
 		public Lines shaft(ShaftValue value) {
 			any = true;
 			if (value != null) {
 				priced = true;
 				shafts.addAll(value.lines());
+			} else {
+				unpriced = true;
 			}
 			return this;
 		}
@@ -162,14 +165,14 @@ public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean i
 			if (lines != null) {
 				priced = true;
 				outside.addAll(lines);
+			} else {
+				unpriced = true;
 			}
 			return this;
 		}
 
 		public Lines paid(List<Spend.Line> spent, Double sales) {
-			boolean counts = sales != null || spent.stream().anyMatch(line -> line.coins() != null);
-			any |= counts;
-			priced |= counts;
+			any |= sales != null || spent.stream().anyMatch(line -> line.coins() != null);
 			paid.addAll(spent);
 			sold = MoneyStats.plus(sold, sales);
 			return this;
@@ -186,6 +189,7 @@ public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean i
 			sum.outside.addAll(other.outside);
 			sum.any = any || other.any;
 			sum.priced = priced || other.priced;
+			sum.unpriced = unpriced || other.unpriced;
 			return sum;
 		}
 
@@ -197,13 +201,15 @@ public record DropList(List<Row> items, List<Row> spent, int unpriced, boolean i
 			sum.outside.addAll(sum(outside));
 			sum.any = any;
 			sum.priced = priced;
+			sum.unpriced = unpriced;
 			return sum;
 		}
 
 		public DropList list(boolean ironman, TextPatterns patterns) {
 			if (!any) return NONE;
-			if (!priced) return NO_PRICES;
-			return of(shafts, outside, paid, sold, ironman, patterns);
+			DropList list = of(shafts, outside, paid, sold, ironman, patterns);
+			if (priced || !unpriced) return list;
+			return new DropList(list.items, list.spent, list.unpriced, ironman, true, list.sources, list.notCounted);
 		}
 	}
 

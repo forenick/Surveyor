@@ -132,6 +132,15 @@ class HudDropsTest {
 				HudBoxText.rows(box, empty().drops(Range.SESSION, DropList.NONE), false).get(1));
 		assertEquals(HudRow.columns("§7No prices yet", "", true),
 				HudBoxText.rows(box, empty().drops(Range.SESSION, DropList.NO_PRICES), false).get(1));
+		DropList cost = new DropList(List.of(), List.of(new Row(Kind.SPENT, "Fiesta Flask", 1, -2_500_000, 'f')), 0, false, true);
+		List<HudRow> known = HudBoxText.rows(box, empty().drops(Range.SESSION, cost), false);
+		assertEquals(HudRow.columns("§7No prices yet", "", true), known.get(1), "the cost doesnt hide it");
+		assertEquals(3, known.size());
+		Box hidden = box(drops(Range.SESSION));
+		hidden.lines.getFirst().hideSpent = true;
+		assertEquals(List.of(HudRow.columns("§7No prices yet", "", true)),
+				HudBoxText.rows(hidden, empty().drops(Range.SESSION, cost), false).subList(1, 2), "not No drops yet");
+		assertEquals(2, HudBoxText.rows(hidden, empty().drops(Range.SESSION, cost), false).size());
 		DropList unpriced = new DropList(List.of(), List.of(), 3, true, false);
 		assertEquals(HudRow.columns("§73 items with no NPC price", "", true),
 				HudBoxText.rows(box, empty().drops(Range.SESSION, unpriced), false).get(1), "nothing else to show");
