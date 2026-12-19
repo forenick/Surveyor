@@ -276,7 +276,7 @@ public final class LiveGuide {
 		List<JournalEntry> teaching = in.leftOut().teaching(s.entries());
 		Set<String> measured = teaching.stream().filter(e -> Learner.mined(e, GameData.defaults())).map(JournalEntry::shaftType)
 				.collect(Collectors.toUnmodifiableSet());
-		return new Built(numbers, guide, PastShafts.check(s.entries(), entry -> values.computeIfAbsent(entry, fresh::value), guide, numbers,
+		return new Built(numbers, guide, PastShafts.check(s.entries(), money.todayValuer()::value, guide, numbers,
 				GameData.defaults()), measured, progress, FreezeClock.prior(teaching), s.setup(),
 				new Read(s.entries().size(), s.mining().size(), s.breaks().size()), run.tunnel(),
 				made(s.entries(), s.mining(), s.breaks(), in.breakAfter(), in.range(), s.millis(), money.sessionMoney(valuer(value, total))),

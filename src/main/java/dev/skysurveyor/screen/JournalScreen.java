@@ -875,7 +875,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		List<JournalEntry> shafts = session.entries();
 		boolean grouped = journalSettings().groupNotMined();
 		NotMined.Split played = NotMined.split(shafts, IntStream.range(0, shafts.size()).toArray(), grouped);
-		NotMined.Sums sums = played == null ? null : NotMined.sums(shafts, played.fold(), shaftCoins);
+		NotMined.Sums sums = played == null ? null : NotMined.sums(shafts, played.fold(), shaftCoins, Surveyor.MONEY.excluded()::has);
 		boolean foldOpen = played != null && openFolds.contains(session.id());
 		List<Column> measured = new ArrayList<>();
 		List<Column> bare = new ArrayList<>();
@@ -1905,10 +1905,8 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 
 	private PickedPanel.Data shaftsPanel(SessionSummary session) {
 		SessionMoney money = Surveyor.MONEY.sessionMoney();
-		List<Loop> pick = new ArrayList<>();
-		List<Loop> rest = new ArrayList<>();
-		for (Loop loop : ShaftLoops.of(session)) (pickedShafts.contains(loop.shaft().enteredAt()) ? pick : rest).add(loop);
-		if (rest.isEmpty()) rest.add(ShaftLoops.tail(session));
+		List<Loop> pick = ShaftLoops.of(session).stream().filter(loop -> pickedShafts.contains(loop.shaft().enteredAt())).toList();
+		List<Loop> rest = ShaftLoops.rest(session, pickedShafts::contains);
 		Loops p = loops(session, pick, money);
 		Loops r = loops(session, rest, money);
 		List<PickedPanel.Row> rows = List.of(

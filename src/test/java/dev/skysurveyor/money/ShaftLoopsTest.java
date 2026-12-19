@@ -106,6 +106,15 @@ class ShaftLoopsTest {
 					Loop tail = ShaftLoops.tail(session);
 					sum = sum.plus(money.between(session, tail.from(), tail.to()));
 					same(money.of(session), sum, dir.getFileName() + " session " + session.id());
+					for (int size : new int[] {1, 2, session.entries().size()}) {
+						Set<Long> pick = new LinkedHashSet<>();
+						for (JournalEntry entry : session.entries().subList(0, Math.min(size, session.entries().size()))) pick.add(entry.enteredAt());
+						List<Loop> both = new ArrayList<>(ShaftLoops.rest(session, pick::contains));
+						ShaftLoops.of(session).stream().filter(loop -> pick.contains(loop.shaft().enteredAt())).forEach(both::add);
+						Worth whole = Worth.NONE;
+						for (Worth part : money.between(session, both)) whole = whole.plus(part);
+						same(money.of(session), whole, dir.getFileName() + " picked and the rest, session " + session.id());
+					}
 					List<Loop> picked = new ArrayList<>();
 					List<Worth> each = new ArrayList<>();
 					List<Loop> loops = ShaftLoops.of(session);

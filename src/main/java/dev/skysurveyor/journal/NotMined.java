@@ -1,8 +1,10 @@
 package dev.skysurveyor.journal;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 
 import dev.skysurveyor.journal.JournalStats.CorpseCount;
 
@@ -32,7 +34,8 @@ public final class NotMined {
 		return new Split(ints(mined), ints(fold));
 	}
 
-	public static Sums sums(List<JournalEntry> shafts, int[] fold, List<Double> coins) {
+	public static Sums sums(List<JournalEntry> shafts, int[] fold, List<Double> coins, Predicate<JournalEntry> excluded) {
+		boolean allOut = Arrays.stream(fold).allMatch(i -> excluded.test(shafts.get(i)));
 		List<JournalEntry> in = new ArrayList<>();
 		long first = Long.MAX_VALUE;
 		long spawnSum = 0;
@@ -54,7 +57,7 @@ public final class NotMined {
 			}
 			inside += entry.durationMillis();
 			powder += JournalStats.powder(entry);
-			if (coins.get(i) != null) coinSum = (coinSum == null ? 0 : coinSum) + coins.get(i);
+			if (coins.get(i) != null && (allOut || !excluded.test(entry))) coinSum = (coinSum == null ? 0 : coinSum) + coins.get(i);
 			campfires += JournalStats.campfireCount(entry);
 			pristine += entry.pristineProcs();
 			scrap += entry.scrapFound();

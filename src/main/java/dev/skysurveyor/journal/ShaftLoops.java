@@ -2,6 +2,7 @@ package dev.skysurveyor.journal;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
 
@@ -21,6 +22,13 @@ public final class ShaftLoops {
 			from = to;
 		}
 		return loops;
+	}
+
+	public static List<Loop> rest(SessionSummary session, Predicate<Long> picked) {
+		List<Loop> rest = new ArrayList<>(of(session));
+		rest.removeIf(loop -> picked.test(loop.shaft().enteredAt()));
+		rest.add(tail(session));
+		return rest;
 	}
 
 	public static Loop tail(SessionSummary session) {

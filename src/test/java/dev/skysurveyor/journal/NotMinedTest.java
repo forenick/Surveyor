@@ -89,7 +89,7 @@ class NotMinedTest {
 		JournalEntry c = entry().enteredAt(9_000).durationMillis(10_000).exitPowder(500).build();
 		List<JournalEntry> shafts = List.of(a, mined(3_000), b, c);
 		NotMined.Split split = NotMined.split(shafts, played(shafts), true);
-		NotMined.Sums sums = NotMined.sums(shafts, split.fold(), Arrays.asList(1.5e6, 9e6, null, 0.5e6));
+		NotMined.Sums sums = NotMined.sums(shafts, split.fold(), Arrays.asList(1.5e6, 9e6, null, 0.5e6), e -> false);
 		assertEquals(3, sums.shafts());
 		assertEquals(2_000, sums.firstEntered());
 		assertEquals(45_000L, sums.spawn());
@@ -105,9 +105,18 @@ class NotMinedTest {
 	}
 
 	@Test
+	void excludedShaftsStayOutOfTheCoins() {
+		List<JournalEntry> shafts = List.of(skipped(0), mined(1), skipped(2));
+		int[] fold = NotMined.split(shafts, played(shafts), true).fold();
+		List<Double> coins = List.of(2e6, 9e6, 1e6);
+		assertEquals(1e6, NotMined.sums(shafts, fold, coins, e -> e.enteredAt() == 0).coins());
+		assertEquals(3e6, NotMined.sums(shafts, fold, coins, e -> true).coins());
+	}
+
+	@Test
 	void noSpawnOrPriceStaysNull() {
 		List<JournalEntry> shafts = List.of(skipped(0), mined(1), skipped(2));
-		NotMined.Sums sums = NotMined.sums(shafts, NotMined.split(shafts, played(shafts), true).fold(), Arrays.asList(null, 1.0, null));
+		NotMined.Sums sums = NotMined.sums(shafts, NotMined.split(shafts, played(shafts), true).fold(), Arrays.asList(null, 1.0, null), e -> false);
 		assertNull(sums.spawn());
 		assertNull(sums.coins());
 	}

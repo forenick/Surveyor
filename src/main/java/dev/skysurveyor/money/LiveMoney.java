@@ -236,6 +236,10 @@ public final class LiveMoney {
 		return valuation(settings());
 	}
 
+	public Valuer todayValuer() {
+		return valuation(settings().withOldShafts(MoneySettings.OldShafts.TODAY));
+	}
+
 	public boolean canExclude(JournalEntry entry) {
 		return excludedFile != null && Excluded.canExclude(entry);
 	}

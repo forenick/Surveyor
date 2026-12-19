@@ -4,6 +4,15 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.133
+- The HUD's drop list shows your consumables and Vanguard sales, so it adds up to your coins.
+- Goal progress counts consumables and sales from before your first shaft.
+- The Calculator's Past shafts uses today's prices, like the rest of the Calculator.
+- Fixed mining right before a shaft sometimes counting for that shaft.
+- Fixed Hard Stone counting wrong when your sacks make Concentrated Stone.
+- Fixed left-out shafts counting in the coins of the Not mined row.
+- Fixed picked shafts in a session leaving the time after your last shaft out of the rest.
+
 ### 0.30.0-alpha.132
 - Ice Cold in Progression costs the cheapest way to combine lower books, not just the top book (reported by definetlynotray on Discord).
 
