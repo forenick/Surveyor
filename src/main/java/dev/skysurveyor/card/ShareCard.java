@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.function.Function;
 
 import dev.skysurveyor.data.CorpseType;
-import dev.skysurveyor.detection.Shaft;
 import dev.skysurveyor.journal.CorpseCounts;
 import dev.skysurveyor.journal.FiestaUse;
 import dev.skysurveyor.journal.FlaskUse;
@@ -35,11 +34,11 @@ public record ShareCard(long start, long end, long lengthMillis, int shafts, Use
 	public record Cell(String id, String label, String value) {
 	}
 
-	public record Journal(int sessions, Double coinsPerHour, Long averageSpawn) {
+	public record Journal(int sessions, Double coinsPerHour, Long averageSpawn, int metalTier) {
 	}
 
-	public record Row(String name, Long spawnMillis, String spawn, boolean faster, double bar, String inside, String corpses, String efficiency,
-			String coins, String exit, boolean flask, String flaskTime, boolean fiesta) {
+	public record Row(String name, Long spawnMillis, String spawn, boolean faster, double bar, String inside, String corpses, String mined,
+			String efficiency, String coins, String cold, boolean flask, String flaskTime, boolean fiesta) {
 	}
 
 	public static ShareCard of(SessionSummary session, Worth worth, Function<JournalEntry, Double> shaftCoins, Journal journal) {
@@ -59,7 +58,7 @@ public record ShareCard(long start, long end, long lengthMillis, int shafts, Use
 		List<Row> rows = new ArrayList<>();
 		int shown = session.entries().size() <= ROWS ? session.entries().size() : ROWS - 1;
 		for (JournalEntry entry : session.entries().subList(0, shown)) {
-			rows.add(row(entry, journal.averageSpawn(), slowest, shaftCoins.apply(entry)));
+			rows.add(row(entry, journal, slowest, shaftCoins.apply(entry)));
 		}
 
 		String allTime = journal.sessions() >= ALL_TIME_SESSIONS && journal.coinsPerHour() != null ? JournalText.rate(journal.coinsPerHour()) : null;
@@ -73,15 +72,15 @@ public record ShareCard(long start, long end, long lengthMillis, int shafts, Use
 		return lapis == null ? "§8-" : "§9" + lapis.looted() + "/" + lapis.total();
 	}
 
-	private static Row row(JournalEntry entry, Long average, long slowest, Double coins) {
+	private static Row row(JournalEntry entry, Journal journal, long slowest, Double coins) {
 		Long spawn = entry.searchMillis();
-		boolean faster = spawn != null && JournalText.fasterSpawn(spawn, average);
+		boolean faster = spawn != null && JournalText.fasterSpawn(spawn, journal.averageSpawn());
 		double bar = spawn == null ? 0 : spawn / (double) Math.max(1, slowest);
 		Long flaskMillis = entry.flaskMillis();
 		boolean flask = flaskMillis != null && flaskMillis > 0;
 		String flaskTime = flask && flaskMillis < entry.durationMillis() * FLASK_PART ? "§7" + Format.duration(flaskMillis) : null;
 		return new Row(JournalText.shaftCell(entry), spawn, JournalText.spawnCell(spawn), faster, bar, "§f" + Format.duration(entry.durationMillis()),
-				JournalText.corpses(entry), JournalText.efficiency(entry), JournalText.coinText(coins), entry.exitReason() == Shaft.ExitReason.DEATH ? JournalText.exit(entry) : null, flask,
-				flaskTime, Boolean.TRUE.equals(entry.fiesta()));
+				JournalText.shortCorpses(entry), JournalText.mined(entry, journal.metalTier()), JournalText.efficiency(entry), JournalText.coinText(coins),
+				JournalText.coldOrFroze(entry), flask, flaskTime, Boolean.TRUE.equals(entry.fiesta()));
 	}
 }

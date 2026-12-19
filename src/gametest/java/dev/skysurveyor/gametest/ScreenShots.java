@@ -2265,7 +2265,7 @@ public class ScreenShots implements FabricClientGameTest {
 		List<ShareCard.Row> rows = new ArrayList<>(card.rows());
 		ShareCard.Row first = rows.getFirst();
 		rows.set(0, new ShareCard.Row("§bAquamarine crystal", first.spawnMillis(), first.spawn(), first.faster(), first.bar(), first.inside(), first.corpses(),
-				first.efficiency(), first.coins(), first.exit(), true, "§74m 7s", first.fiesta()));
+				first.mined(), first.efficiency(), first.coins(), first.cold(), true, "§74m 7s", first.fiesta()));
 		return new ShareCard(card.start(), card.end(), card.lengthMillis(), card.shafts(), card.fiesta(), card.coins(), card.perHour(), card.allTime(), card.cells(),
 				rows, card.more());
 	}

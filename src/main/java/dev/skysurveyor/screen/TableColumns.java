@@ -211,7 +211,7 @@ final class TableColumns {
 	}
 
 	static String cold(JournalEntry entry) {
-		return entry.coldAtExit() == null ? NONE : "§b" + entry.coldAtExit();
+		return JournalText.cold(entry);
 	}
 
 	static String pristine(JournalEntry entry) {

@@ -11,6 +11,7 @@ import dev.skysurveyor.journal.CorpseCounts;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.JournalStats.SessionSummary;
+import dev.skysurveyor.journal.NotMined;
 import dev.skysurveyor.mining.Efficiency;
 import dev.skysurveyor.mining.EfficiencyStats;
 import dev.skysurveyor.money.CoinBreakdown;
@@ -96,6 +97,31 @@ public final class JournalText {
 		List<String> parts = new ArrayList<>();
 		for (CorpseCounts.Part part : CorpseCounts.parts(counts)) parts.add("§" + part.color() + part.text());
 		return parts.isEmpty() ? "§8-" : String.join(" ", parts);
+	}
+
+	public static String shortCorpses(JournalEntry entry) {
+		List<String> parts = new ArrayList<>();
+		for (CorpseCounts.Part part : CorpseCounts.shortParts(CorpseCounts.of(entry))) parts.add("§" + part.color() + part.text());
+		return parts.isEmpty() ? "§8-" : String.join(" ", parts);
+	}
+
+	public static String mined(JournalEntry entry, int metalTier) {
+		if (NotMined.of(entry)) return "§8-";
+		if (entry.gems() != null) return minedColor(entry.gems().gem()) + Format.decimal(entry.gems().fineEquivalent());
+		if (entry.metal() != null) return minedColor(entry.metal().metal()) + entry.metal().amount(metalTier);
+		return "§8-";
+	}
+
+	public static String minedColor(String name) {
+		return "§" + ShaftNames.defaults().minedColor(name);
+	}
+
+	public static String cold(JournalEntry entry) {
+		return entry.coldAtExit() == null ? "§8-" : "§b" + entry.coldAtExit();
+	}
+
+	public static String coldOrFroze(JournalEntry entry) {
+		return entry.exitReason() == Shaft.ExitReason.DEATH ? exit(entry) : cold(entry);
 	}
 
 	public static String exit(JournalEntry entry) {

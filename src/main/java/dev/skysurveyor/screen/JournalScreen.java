@@ -123,6 +123,7 @@ import static dev.skysurveyor.screen.JournalText.cardValue;
 import static dev.skysurveyor.screen.JournalText.coinText;
 import static dev.skysurveyor.screen.JournalText.corpses;
 import static dev.skysurveyor.screen.JournalText.efficiency;
+import static dev.skysurveyor.screen.JournalText.minedColor;
 import static dev.skysurveyor.screen.JournalText.sessionNumber;
 import static dev.skysurveyor.screen.JournalText.shaftCell;
 import static dev.skysurveyor.screen.JournalText.slowestSpawn;
@@ -1483,7 +1484,7 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 		List<SessionSummary> all = StatsRange.ALL_TIME.sessions(visible(), System.currentTimeMillis());
 		List<JournalEntry> allEntries = showArchived ? StatsRange.flat(all, SessionSummary::entries) : entries;
 		Double perHour = money.perHour(all, allEntries, StatsRange.flat(all, SessionSummary::mining));
-		return ShareCard.of(session, money.of(session), prices::net, new ShareCard.Journal(all.size(), perHour, allTimeSpawn));
+		return ShareCard.of(session, money.of(session), prices::net, new ShareCard.Journal(all.size(), perHour, allTimeSpawn, Surveyor.MONEY.settings().metalTierUsed().tier()));
 	}
 
 	private void cardNumber(CardNumber number, String value, Card card) {
@@ -2765,19 +2766,12 @@ public final class JournalScreen extends BaseOwoScreen<FlowLayout> implements Mo
 	}
 
 	private static String minedText(JournalEntry entry) {
-		if (NotMined.of(entry)) return "§8-";
-		if (entry.gems() != null) return minedColor(entry.gems().gem()) + Format.decimal(entry.gems().fineEquivalent());
-		if (entry.metal() != null) return minedColor(entry.metal().metal()) + entry.metal().amount(Surveyor.MONEY.settings().metalTierUsed().tier());
-		return "§8-";
+		return JournalText.mined(entry, Surveyor.MONEY.settings().metalTierUsed().tier());
 	}
 
 	private static String outsideMined(SessionSummary session) {
 		Map<String, Double> fine = OutsideMining.fineGems(session.mining(), TextPatterns.defaults());
 		return fine.isEmpty() ? "§8-" : "§f" + Format.decimal(fine.values().stream().mapToDouble(Double::doubleValue).sum());
-	}
-
-	private static String minedColor(String name) {
-		return "§" + ShaftNames.defaults().minedColor(name);
 	}
 
 	private static String minedGems(JournalEntry entry) {

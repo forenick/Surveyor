@@ -56,9 +56,9 @@ public final class CardScreen extends Screen implements ModScreen {
 	private static final int FIG_H = 470;
 	private static final int TOP_H = 232;
 	private static final int TABLE_Y = M + TOP_H + G;
-	private static final int[] COLUMNS = {202, 108, 96, 188, 60, 96, 54};
-	private static final String[] TITLES = {"Shaft", "Spawn", "Inside", "Corpses", "Eff.", "Coins", "Exit"};
-	private static final boolean[] RIGHT = {false, false, true, false, true, true, false};
+	private static final int[] COLUMNS = {202, 108, 96, 116, 72, 60, 96, 54};
+	private static final String[] TITLES = {"Shaft", "Spawn", "Inside", "Corpses", "Mined", "Eff.", "Coins", "Cold"};
+	private static final boolean[] RIGHT = {false, false, true, false, true, true, true, false};
 	private static final int BACK = 0xFF1C1D21;
 	private static final int PANEL = 0x80000000;
 	private static final int EDGE = 0x29FFFFFF;
@@ -421,10 +421,11 @@ public final class CardScreen extends Screen implements ModScreen {
 			g.fill(spawnX + 74, y + 13, spawnX + 74 + bar, y + 19, row.faster() ? FASTER : SLOWER);
 		}
 		cellText(g, 2, row.inside(), x, ty);
-		cellText(g, 3, row.corpses(), x, ty);
-		cellText(g, 4, row.efficiency(), x, ty);
-		cellText(g, 5, row.coins(), x, ty);
-		if (row.exit() != null) cellText(g, 6, row.exit(), x, ty);
+		cellText(g, 3, CardText.fit(row.corpses(), COLUMNS[3] - 12, value -> textWidth(value, 16)), x, ty);
+		cellText(g, 4, row.mined(), x, ty);
+		cellText(g, 5, row.efficiency(), x, ty);
+		cellText(g, 6, row.coins(), x, ty);
+		cellText(g, 7, row.cold(), x, ty);
 	}
 
 	private static int columnX(int x, int column) {
