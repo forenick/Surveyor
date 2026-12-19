@@ -1,6 +1,7 @@
 package dev.skysurveyor.journal;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -76,6 +77,7 @@ public final class JournalRun {
 	private SessionBook book = SessionBook.NONE;
 	private boolean shaftsLoaded;
 	private boolean bookLoaded;
+	private final Map<Long, Long> endedBeforeBook = new LinkedHashMap<>();
 	private boolean endAfterShaft;
 	private final List<JournalEntry> shown = new ArrayList<>();
 	private final List<MiningEntry> shownMining = new ArrayList<>();
@@ -227,6 +229,7 @@ public final class JournalRun {
 		Journal.Session ended = journal.endSession(now);
 		Guard.run("outside mining end", () -> outside.onSessionEnd(ended, now));
 		book = book.withEnded(ended.id(), now);
+		if (!bookLoaded) endedBeforeBook.put(ended.id(), now);
 		output.onSessionBook(book);
 		output.onSessionEnded(ended, now);
 	}
@@ -243,8 +246,12 @@ public final class JournalRun {
 	}
 
 	public void loadedSessionBook(SessionBook loaded) {
-		book = loaded;
+		SessionBook merged = loaded;
+		for (Map.Entry<Long, Long> end : endedBeforeBook.entrySet()) merged = merged.withEnded(end.getKey(), end.getValue());
+		book = merged;
 		bookLoaded = true;
+		if (!endedBeforeBook.isEmpty()) output.onSessionBook(book);
+		endedBeforeBook.clear();
 		resume();
 	}
 

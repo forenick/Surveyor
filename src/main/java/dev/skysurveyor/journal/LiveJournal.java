@@ -185,8 +185,9 @@ public final class LiveJournal {
 			canSaveSessions = read != null;
 			SessionBook loaded = read == null ? SessionBook.NONE : read;
 			client.execute(() -> Guard.run("load sessions", () -> {
-				run.loadedSessionBook(loaded);
+				// before the merge, it saves
 				sessionsLoaded = true;
+				run.loadedSessionBook(loaded);
 			}));
 		});
 		saved.load(client, new JournalFile(folder.resolve("journal.jsonl"), io), run::loadedShafts);

@@ -370,6 +370,27 @@ class JournalRunTest {
 	}
 
 	@Test
+	void anEndBeforeTheBookLoadedIsKept() {
+		Feed feed = new Feed(TextPatterns.defaults(), event -> {
+		}, output());
+		JournalEntry old = feed.all(shaft()).entries().getFirst();
+		JournalRun run = feed.run();
+		assertEquals(JournalRun.End.ENDED, run.endSession(LEFT + 1_000));
+		int said = outputs.size();
+
+		run.loadedSessionBook(SessionBook.NONE.withName(old.sessionId(), "Jade & Amber <3").withEnded(5, 6));
+		assertEquals(LEFT + 1_000, run.sessionBook().endedAt(old.sessionId()));
+		assertEquals("Jade & Amber <3", run.sessionBook().name(old.sessionId()));
+		assertEquals(6L, run.sessionBook().endedAt(5));
+		assertEquals(List.of("session book " + run.sessionBook().toJson()), outputs.subList(said, outputs.size()), "saved with the end in it");
+		run.loadedShafts(List.of());
+		assertNull(run.activeSession(LEFT + 60_000), "not resumed");
+
+		run.loadedSessionBook(run.sessionBook());
+		assertEquals(said + 1, outputs.size(), "nothing new to save");
+	}
+
+	@Test
 	void endingASessionWritesItsPause() {
 		Feed feed = new Feed(TextPatterns.defaults());
 		line(0, "world_change");
