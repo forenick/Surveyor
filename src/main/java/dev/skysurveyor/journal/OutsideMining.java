@@ -71,6 +71,10 @@ public final class OutsideMining {
 		owed = clock.lastAt() > sacksAt ? new Owed(ended, now, clock.lastAt(), new LinkedHashMap<>(pristineSinceSacks)) : null;
 	}
 
+	public long owedMinedAt() {
+		return owed == null ? -1 : owed.minedAt();
+	}
+
 	public void onEvent(ShaftEvent event, long now) {
 		tunnel.onEvent(event, now);
 		if (clock.onEvent(event, now)) {

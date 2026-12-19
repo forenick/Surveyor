@@ -23,9 +23,9 @@ import dev.skysurveyor.detection.ShaftEvent.ShaftLeft;
 import dev.skysurveyor.detection.ShaftEvent.StashTransfer;
 import dev.skysurveyor.detection.ShaftEvent.WarpFailed;
 import dev.skysurveyor.journal.BreakEntry;
-import dev.skysurveyor.journal.Journal;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalRun;
+import dev.skysurveyor.journal.JournalStats;
 import dev.skysurveyor.journal.MiningEntry;
 import dev.skysurveyor.journal.SessionBook;
 import dev.skysurveyor.journal.StashEntry;
@@ -142,8 +142,8 @@ public final class RecordingReplay {
 				}
 
 				@Override
-				public void onSessionEnded(Journal.Session ended, long at) {
-					then.onSessionEnded(ended, at);
+				public void onSessionEnded(JournalStats.SessionSummary ended) {
+					then.onSessionEnded(ended);
 				}
 			}, () -> TrackingTimes.DEFAULTS);
 		}

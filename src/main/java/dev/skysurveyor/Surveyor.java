@@ -687,6 +687,7 @@ public class Surveyor implements ClientModInitializer {
 			return 0;
 		}
 		if (end == JournalRun.End.AFTER_SHAFT) context.getSource().sendFeedback(Component.literal("§a[Surveyor] Session ends when you leave this shaft."));
+		if (end == JournalRun.End.SUMMARY_LATER) context.getSource().sendFeedback(Component.literal("§a[Surveyor] Session ended. Summary after your last Sacks message."));
 		return 1;
 	}
 

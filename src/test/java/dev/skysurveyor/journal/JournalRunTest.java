@@ -40,6 +40,7 @@ class JournalRunTest {
 
 	private final List<JsonObject> lines = new ArrayList<>();
 	private final List<String> outputs = new ArrayList<>();
+	private final List<JournalStats.SessionSummary> summaries = new ArrayList<>();
 
 	private List<JsonObject> shaft() {
 		line(0, "world_change");
@@ -398,7 +399,7 @@ class JournalRunTest {
 		mine(1_000, ONYX);
 		feed.all(lines);
 		assertEquals(true, feed.run().togglePause(2_000));
-		assertEquals(JournalRun.End.ENDED, feed.run().endSession(9_000));
+		assertEquals(JournalRun.End.SUMMARY_LATER, feed.run().endSession(9_000));
 		assertEquals(List.of(new BreakEntry(BreakEntry.VERSION, 1_000, 2_000, 9_000, Pauses.MANUAL)), feed.breaks());
 		assertFalse(feed.run().paused(10_000));
 	}
@@ -454,7 +455,7 @@ class JournalRunTest {
 		tab(500, MINES);
 		for (int i = 0; i < 5; i++) mine(1_000 + i * 1_000, ONYX);
 		feed.all(lines);
-		assertEquals(JournalRun.End.ENDED, feed.run().endSession(7_000));
+		assertEquals(JournalRun.End.SUMMARY_LATER, feed.run().endSession(7_000));
 
 		lines.clear();
 		mine(9_000, ONYX);
@@ -494,6 +495,81 @@ class JournalRunTest {
 		sacks(60_000);
 		feed.all(lines);
 		assertEquals(1, feed.mining().size(), "nothing mined in that window");
+	}
+
+	@Test
+	void endSummaryWaitsForTheLastSacks() {
+		Feed feed = new Feed(TextPatterns.defaults(), event -> {
+		}, output());
+		line(0, "world_change");
+		tab(500, MINES);
+		for (int i = 0; i < 5; i++) mine(1_000 + i * 1_000, ONYX);
+		feed.all(lines);
+		JournalRun run = feed.run();
+		assertEquals(JournalRun.End.SUMMARY_LATER, run.endSession(7_000));
+		assertEquals(7_000, run.sessionBook().endedAt(1_000), "ended right away");
+		assertTrue(summaries.isEmpty(), "the mining isnt in yet");
+
+		lines.clear();
+		sacks(12_000);
+		feed.all(lines);
+		assertEquals(1, summaries.size());
+		assertEquals(feed.mining(), summaries.getFirst().mining());
+		assertEquals(7_000, summaries.getFirst().endedAt());
+		assertEquals(6_000, summaries.getFirst().lengthMillis());
+
+		lines.clear();
+		mine(50_000, ONYX);
+		sacks(52_000);
+		feed.all(lines);
+		assertEquals(1, summaries.size(), "said once");
+	}
+
+	@Test
+	void endSummaryDoesntWaitPastTheLastSacksWindow() {
+		Feed feed = new Feed(TextPatterns.defaults(), event -> {
+		}, output());
+		line(0, "world_change");
+		tab(500, MINES);
+		for (int i = 0; i < 5; i++) mine(1_000 + i * 1_000, ONYX);
+		feed.all(lines);
+		JournalRun run = feed.run();
+		assertEquals(JournalRun.End.SUMMARY_LATER, run.endSession(7_000));
+		run.onTick(false, false, 5_000 + Journal.PAUSE_MILLIS - 1);
+		assertTrue(summaries.isEmpty());
+		run.onTick(false, false, 5_000 + Journal.PAUSE_MILLIS);
+		assertEquals(1, summaries.size());
+		assertTrue(summaries.getFirst().mining().isEmpty());
+		run.onTick(false, false, 5_000 + Journal.PAUSE_MILLIS + 50);
+		assertEquals(1, summaries.size());
+	}
+
+	@Test
+	void endSummaryComesAtOnceWithNothingOwed() {
+		Feed feed = new Feed(TextPatterns.defaults(), event -> {
+		}, output());
+		line(0, "world_change");
+		tab(500, MINES);
+		for (int i = 0; i < 5; i++) mine(1_000 + i * 1_000, ONYX);
+		sacks(6_000);
+		feed.all(lines);
+		assertEquals(JournalRun.End.ENDED, feed.run().endSession(7_000));
+		assertEquals(1, summaries.size());
+		assertEquals(feed.mining(), summaries.getFirst().mining());
+	}
+
+	@Test
+	void endSummaryComesWhenTheOwedMiningIsDropped() {
+		Feed feed = new Feed(TextPatterns.defaults(), event -> {
+		}, output());
+		line(0, "world_change");
+		tab(500, MINES);
+		for (int i = 0; i < 5; i++) mine(1_000 + i * 1_000, ONYX);
+		feed.all(lines);
+		assertEquals(JournalRun.End.SUMMARY_LATER, feed.run().endSession(7_000));
+		feed.run().onWorldChange(8_000);
+		assertEquals(1, summaries.size(), "no Sacks message can come for it now");
+		assertTrue(summaries.getFirst().mining().isEmpty());
 	}
 
 	@Test
@@ -575,8 +651,9 @@ class JournalRunTest {
 			}
 
 			@Override
-			public void onSessionEnded(Journal.Session ended, long at) {
-				outputs.add("session ended " + ended.id() + " at " + at);
+			public void onSessionEnded(JournalStats.SessionSummary ended) {
+				outputs.add("session ended " + ended.id() + " at " + ended.endedAt());
+				summaries.add(ended);
 			}
 		};
 	}

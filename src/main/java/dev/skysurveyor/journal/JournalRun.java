@@ -16,6 +16,7 @@ import dev.skysurveyor.calc.Fiesta;
 import dev.skysurveyor.calc.GameData;
 import dev.skysurveyor.detection.ShaftEvent;
 import dev.skysurveyor.detection.TextPatterns;
+import dev.skysurveyor.journal.JournalStats.SessionSummary;
 import dev.skysurveyor.mining.MiningMeter;
 import dev.skysurveyor.mining.MiningNow;
 import dev.skysurveyor.util.Guard;
@@ -38,14 +39,15 @@ public final class JournalRun {
 		default void onSessionBook(SessionBook book) {
 		}
 
-		default void onSessionEnded(Journal.Session ended, long at) {
+		default void onSessionEnded(SessionSummary ended) {
 		}
 	}
 
 	public enum End {
 		NONE,
 		AFTER_SHAFT,
-		ENDED
+		ENDED,
+		SUMMARY_LATER
 	}
 
 	public interface Pricer {
@@ -68,6 +70,7 @@ public final class JournalRun {
 	private final BooleanSupplier inShaft;
 	private final Pricer pricer;
 	private final Output output;
+	private final Supplier<TrackingTimes> times;
 	private final List<JournalEntry> entries = new ArrayList<>();
 	private final List<MiningEntry> mining = new ArrayList<>();
 	private final List<StashEntry> stashed = new ArrayList<>();
@@ -79,6 +82,8 @@ public final class JournalRun {
 	private boolean bookLoaded;
 	private final Map<Long, Long> endedBeforeBook = new LinkedHashMap<>();
 	private boolean endAfterShaft;
+	private SessionSummary ending;
+	private long endingBy;
 	private final List<JournalEntry> shown = new ArrayList<>();
 	private final List<MiningEntry> shownMining = new ArrayList<>();
 	private final List<BreakEntry> shownBreaks = new ArrayList<>();
@@ -99,6 +104,7 @@ public final class JournalRun {
 		this.inShaft = inShaft;
 		this.pricer = pricer;
 		this.output = output;
+		this.times = times;
 	}
 
 	public void onEvent(ShaftEvent event, long now) {
@@ -126,6 +132,7 @@ public final class JournalRun {
 				if (journal.activeSession(now) != null) end(now);
 			});
 		}
+		endingCheck(now);
 	}
 
 	private void fiestaSacks(ShaftEvent.SacksChanged sacks, long now) {
@@ -188,6 +195,7 @@ public final class JournalRun {
 		journal.onWorldChange(now);
 		outside.onWorldChange(now);
 		meter.onWorldChange();
+		endingCheck(now);
 	}
 
 	public void onTick(boolean atSpawn, boolean flask, long now) {
@@ -196,6 +204,7 @@ public final class JournalRun {
 			if (pauses.paused()) journal.keepAlive(now);
 		});
 		Guard.run("fiesta tick", () -> fiesta.onTick(now, inShaft.getAsBoolean(), flask));
+		endingCheck(now);
 	}
 
 	public Boolean togglePause(long now) {
@@ -217,10 +226,11 @@ public final class JournalRun {
 		}
 		if (journal.activeSession(now) == null) return End.NONE;
 		end(now);
-		return End.ENDED;
+		return ending == null ? End.ENDED : End.SUMMARY_LATER;
 	}
 
 	private void end(long now) {
+		sayEnding();
 		Guard.run("pause end", () -> pauses.stop(now));
 		Guard.run("break end", () -> {
 			BreakEntry idle = breaks.current(now);
@@ -231,7 +241,20 @@ public final class JournalRun {
 		book = book.withEnded(ended.id(), now);
 		if (!bookLoaded) endedBeforeBook.put(ended.id(), now);
 		output.onSessionBook(book);
-		output.onSessionEnded(ended, now);
+		ending = new SessionSummary(ended.id(), sessionEntries(ended), sessionMining(ended), sessionBreaks(ended, now), times.get().breakMillis(), now);
+		endingBy = outside.owedMinedAt() < 0 ? now : outside.owedMinedAt() + Journal.PAUSE_MILLIS;
+		endingCheck(now);
+	}
+
+	private void endingCheck(long now) {
+		if (ending != null && (outside.owedMinedAt() < 0 || now >= endingBy)) sayEnding();
+	}
+
+	private void sayEnding() {
+		SessionSummary summary = ending;
+		if (summary == null) return;
+		ending = null;
+		output.onSessionEnded(summary);
 	}
 
 	public void close(long now) {
@@ -327,6 +350,12 @@ public final class JournalRun {
 		MiningEntry entry = Guard.get("mining prices", () -> pricer.withPrices(found), () -> found.withPrices(Map.of()));
 		add(mining, shownMining, entry.sessionId(), entry);
 		output.onMining(entry);
+		if (ending != null && ending.id() == entry.sessionId()) {
+			List<MiningEntry> all = new ArrayList<>(ending.mining());
+			all.add(entry);
+			ending = new SessionSummary(ending.id(), ending.entries(), List.copyOf(all), ending.breaks(), ending.breakAfter(), ending.endedAt());
+			sayEnding();
+		}
 	}
 
 	private void onStash(StashEntry entry) {

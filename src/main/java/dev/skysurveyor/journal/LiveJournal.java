@@ -103,8 +103,8 @@ public final class LiveJournal {
 			}
 
 			@Override
-			public void onSessionEnded(Journal.Session ended, long at) {
-				Guard.run("session end summary", () -> sessionEnded(ended, at));
+			public void onSessionEnded(SessionSummary ended) {
+				Guard.run("session end summary", () -> sessionEnded(ended));
 			}
 
 			@Override
@@ -147,9 +147,7 @@ public final class LiveJournal {
 		return run.endSession(System.currentTimeMillis());
 	}
 
-	private void sessionEnded(Journal.Session ended, long at) {
-		SessionSummary summary = new SessionSummary(ended.id(), run.sessionEntries(ended), run.sessionMining(ended), run.sessionBreaks(ended, at),
-				settings.get().journal().tracking().breakMillis(), at);
+	private void sessionEnded(SessionSummary summary) {
 		Worth worth = money.sessionMoney().of(summary);
 		var chat = Minecraft.getInstance().gui.hud.getChat();
 		for (String line : SummaryText.sessionEnded(summary.lengthMillis(), worth.coins(), worth.perHour())) {
