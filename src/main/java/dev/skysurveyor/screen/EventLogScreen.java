@@ -26,7 +26,6 @@ import dev.skysurveyor.debug.EventLog;
 
 import static dev.skysurveyor.screen.ScreenParts.label;
 
-// copies on click only
 public final class EventLogScreen extends BaseOwoScreen<FlowLayout> implements ModScreen {
 	private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm:ss");
 	private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("MM-dd");
@@ -113,7 +112,6 @@ public final class EventLogScreen extends BaseOwoScreen<FlowLayout> implements M
 		return text.toString();
 	}
 
-	// kept over restarts now, so older days get their date
 	private static String clock(long at) {
 		java.time.LocalDateTime time = java.time.LocalDateTime.ofInstant(Instant.ofEpochMilli(at), ZoneId.systemDefault());
 		String clock = LocalTime.from(time).format(CLOCK);

@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import io.wispforest.owo.ui.base.BaseUIComponent;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.LabelComponent;
@@ -35,23 +36,19 @@ import dev.skysurveyor.screen.Switch;
 import static dev.skysurveyor.screen.ScreenParts.label;
 
 final class EditorParts {
-	// ScreenParts.OPAQUE_PANEL's colours
 	static final int PANEL_FILL = 0xFF141414;
 	static final int PANEL_OUTLINE = 0x30FFFFFF;
 	static final Surface PANEL = ScreenParts.OPAQUE_PANEL;
 	static final Surface DIVIDER = (graphics, c) -> graphics.fill(c.x(), c.y(), c.x() + c.width(), c.y() + 1, 0x1CFFFFFF);
-	// fits 480x270
 	static final int BUTTON = 16;
 	static final int CHOICE = 14;
 	static final int MENU_SWATCH = 10;
-	// display choice
 	static final int TIP_WIDTH = 240;
 	static final int HOVER = 0x20FFFFFF;
 	static final int OUTLINE_SELECTED = 0xFFFFFF55;
 	static final int RANGE_TEXT = 0xAAAAAA;
 	static final String[] COLOR_NAMES = {"Black", "Dark Blue", "Dark Green", "Dark Aqua", "Dark Red",
 			"Dark Purple", "Gold", "Gray", "Dark Gray", "Blue", "Green", "Aqua", "Red", "Light Purple", "Yellow", "White"};
-	// pixel icons, same in every font
 	static final String[] RESET_ICON = {
 			"..XXXX.X",
 			".X....XX",
@@ -85,7 +82,6 @@ final class EditorParts {
 		void draw(GuiGraphicsExtractor graphics, int x, int y, int height);
 	}
 
-	// no font glyph, caxton safe
 	static final Icon REMOVE = (graphics, x, y, h) -> graphics.blitSprite(RenderPipelines.GUI_TEXTURED, REMOVE_ICON, x,
 			y + (h - 7) / 2, 8, 7);
 
@@ -117,7 +113,6 @@ final class EditorParts {
 		return button;
 	}
 
-	// owo draws the msg too, so empty + narrator name
 	static ButtonComponent drawnButton(String name, Consumer<ButtonComponent> action) {
 		ButtonComponent button = new DrawnButton(ScreenParts.strip(name), action);
 		button.horizontalSizing(Sizing.content(4));
@@ -125,7 +120,6 @@ final class EditorParts {
 		return button;
 	}
 
-	// pixels bc fonts ↶ is tiny
 	static ButtonComponent undoButton(boolean redo, Consumer<ButtonComponent> action) {
 		ButtonComponent button = drawnButton(redo ? "Redo" : "Undo", action);
 		button.horizontalSizing(Sizing.fixed(BUTTON + 4));
@@ -137,7 +131,6 @@ final class EditorParts {
 		return button;
 	}
 
-	// text "" = icon only
 	static ButtonComponent iconTextButton(Font font, Icon icon, String text, String name, Consumer<ButtonComponent> action) {
 		ButtonComponent button = drawnButton(text.isEmpty() ? name : text, action);
 		button.horizontalSizing(Sizing.fixed(text.isEmpty() ? CHOICE + 2 : 5 + 8 + 4 + font.width(text) + 5));
@@ -184,7 +177,6 @@ final class EditorParts {
 		return heading;
 	}
 
-	// switch + its name, the name clicks too
 	static FlowLayout toggle(String text, boolean on, Consumer<Boolean> set) {
 		FlowLayout row = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
 		row.gap(4);
@@ -195,7 +187,7 @@ final class EditorParts {
 		LabelComponent name = label(text);
 		name.cursorStyle(CursorStyle.HAND);
 		name.mouseDown().subscribe((click, doubled) -> {
-			if (click.button() != 0) return false;
+			if (click.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
 			toggle.toggle();
 			return true;
 		});
@@ -211,7 +203,6 @@ final class EditorParts {
 		return Identifier.fromNamespaceAndPath("skysurveyor", "textures/gui/" + name + ".png");
 	}
 
-	// small box for the dense line list, green tick = on, never an X
 	static final class TickBox extends BaseUIComponent {
 		static final int SIZE = 10;
 		private final Consumer<Boolean> changed;
@@ -226,7 +217,7 @@ final class EditorParts {
 
 		@Override
 		public boolean onMouseDown(MouseButtonEvent click, boolean doubled) {
-			if (click.button() != 0) return super.onMouseDown(click, doubled);
+			if (click.button() != InputConstants.MOUSE_BUTTON_LEFT) return super.onMouseDown(click, doubled);
 			on = !on;
 			UISounds.playButtonSound();
 			changed.accept(on);
@@ -242,13 +233,12 @@ final class EditorParts {
 		}
 	}
 
-	// left click only
 	static FlowLayout crumb(String text, Runnable action) {
 		FlowLayout crumb = new HoverFlow(Sizing.content(), Sizing.content(), HOVER);
 		crumb.padding(Insets.horizontal(1));
 		crumb.child(label("§7" + text));
 		crumb.mouseDown().subscribe((click, doubled) -> {
-			if (click.button() != 0) return false;
+			if (click.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
 			action.run();
 			return true;
 		});
@@ -278,7 +268,6 @@ final class EditorParts {
 		return option == Align.CENTER ? "Centre" : Character.toUpperCase(lower.charAt(0)) + lower.substring(1);
 	}
 
-	// name, then what it adds in grey, wrapped
 	static FlowLayout menuEntry(String text, String note, int width, Runnable action) {
 		HoverFlow entry = new HoverFlow(Sizing.fixed(width), Sizing.content(), HOVER, FlowLayout.Algorithm.VERTICAL);
 		entry.padding(Insets.of(2, 2, 3, 3));
@@ -303,7 +292,6 @@ final class EditorParts {
 	}
 
 	static final class Chip extends FlowLayout {
-		// faint edge like the calculator's chips, display choice
 		static final int PAD = 3;
 		private static final int EDGE = 0x30FFFFFF;
 		private final LabelComponent label;
@@ -316,7 +304,7 @@ final class EditorParts {
 			color(color);
 			child(label);
 			mouseDown().subscribe((click, doubled) -> {
-				if (click.button() != 0) return false;
+				if (click.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
 				action.run();
 				return true;
 			});
@@ -326,7 +314,6 @@ final class EditorParts {
 			label.color(Color.ofRgb(color));
 		}
 
-		// reads as a button
 		Chip outlined() {
 			outlined = true;
 			padding(Insets.of(2, 1, PAD, PAD));

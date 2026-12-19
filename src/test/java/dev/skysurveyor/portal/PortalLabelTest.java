@@ -20,7 +20,6 @@ class PortalLabelTest {
 
 	@Test
 	void despawnOnlyForYours() {
-		// log 2026-11-30_19-18-45: stands seen 275 ms after the WOW!
 		assertEquals("Portal 30s", PortalLabel.text("Portal {despawn}", 0, "You", 0, 29_725L));
 		assertEquals("0s", PortalLabel.text("{despawn}", 0, "You", 0, 0L));
 		assertEquals("1s", PortalLabel.text("{despawn}", 0, "You", 0, 1L));

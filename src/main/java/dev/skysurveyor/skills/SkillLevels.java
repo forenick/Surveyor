@@ -5,19 +5,15 @@ import java.util.List;
 
 import dev.skysurveyor.util.Resources;
 
-// total xp <-> level. 1 to 60 from skill_levels.txt (NEU-REPO), past 60 SkyHanni's overflow rule
+// past 60 is skyhanni's overflow rule
 public final class SkillLevels {
 	public static final int CAP = 60;
-	// SkyHanni SkillUtil.calculateSkillLevel: 61 costs 7M + slope, each next one + slope,
-	// slope starts 600k and doubles after every level thats a multiple of 10
 	private static final long OVERFLOW_START = 7_000_000;
 	private static final long OVERFLOW_SLOPE = 600_000;
-	// slope doubles every 10, longs run out way before this lol
 	public static final int MAX_LEVEL = 300;
 
 	private static long[] costs;
 
-	// done = xp into this level, need = xp from this level to the next
 	public record Level(int level, long done, long need) {
 		public long left() {
 			return Math.max(0, need - done);
@@ -48,7 +44,6 @@ public final class SkillLevels {
 		return costs;
 	}
 
-	// xp from level to level + 1
 	public static long cost(int level) {
 		long[] c = costs();
 		if (level < 0) return c[0];
@@ -62,7 +57,6 @@ public final class SkillLevels {
 		return need;
 	}
 
-	// total xp at the start of a level
 	public static long total(int level) {
 		long total = 0;
 		for (int at = 0; at < Math.min(level, MAX_LEVEL); at++) total += cost(at);
@@ -73,7 +67,6 @@ public final class SkillLevels {
 		long base = 0;
 		int level = 0;
 		long need = cost(0);
-		// exactly on a level = that level, skyhanni waits for 1 more xp
 		while (level < MAX_LEVEL && total >= base + need) {
 			base += need;
 			level++;
@@ -82,7 +75,6 @@ public final class SkillLevels {
 		return new Level(level, Math.max(0, total - base), need);
 	}
 
-	// not maxed bar shows done/need in the level, every cost up to 60 is different. null = none fits
 	public static Integer levelForNeed(long need) {
 		long[] c = costs();
 		for (int level = 0; level < CAP; level++) {
@@ -91,7 +83,6 @@ public final class SkillLevels {
 		return null;
 	}
 
-	// next multiple of 10 above level
 	public static int nextRound(int level) {
 		return (level / 10 + 1) * 10;
 	}

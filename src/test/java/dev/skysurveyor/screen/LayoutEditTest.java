@@ -7,7 +7,6 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
-// made up ids
 class LayoutEditTest {
 	private static final List<String> CATALOGUE = List.of("a", "b", "c", "d", "e");
 	private static final List<String> DEFAULTS = List.of("a", "b", "c");
@@ -31,13 +30,11 @@ class LayoutEditTest {
 		assertEquals(List.of("a", "b", "c", "e"), LayoutEdit.show(DEFAULTS, "e", 99));
 	}
 
-	// to = the gap as drawn, before the move
 	@Test
 	void showMovesOneThatsThere() {
 		assertEquals(List.of("b", "a", "c"), LayoutEdit.show(DEFAULTS, "a", 2));
 		assertEquals(List.of("b", "c", "a"), LayoutEdit.show(DEFAULTS, "a", 3));
 		assertEquals(List.of("c", "a", "b"), LayoutEdit.show(DEFAULTS, "c", 0));
-		// its own gaps = stays
 		assertEquals(DEFAULTS, LayoutEdit.show(DEFAULTS, "b", 1));
 		assertEquals(DEFAULTS, LayoutEdit.show(DEFAULTS, "b", 2));
 	}
@@ -56,7 +53,6 @@ class LayoutEditTest {
 		assertEquals(List.of("b", "a"), LayoutEdit.saved(List.of("b", "a"), DEFAULTS, CATALOGUE));
 	}
 
-	// rows at y 100, 112, 124, each 12 high
 	@Test
 	void gapByRowMiddles() {
 		List<int[]> rows = List.of(new int[] {100, 12}, new int[] {112, 12}, new int[] {124, 12});
@@ -68,14 +64,12 @@ class LayoutEditTest {
 		assertEquals(3, LayoutEdit.gap(500, rows));
 	}
 
-	// 0.30 sides: "right" marks where the right side starts
 	private static final List<String> SIDED = LayoutEdit.withSide(CATALOGUE);
 
 	@Test
 	void savedListWithoutMarkerIsAllLeft() {
 		List<String> shown = LayoutEdit.sided(LayoutEdit.shown(List.of("c", "a"), SIDED, DEFAULTS));
 		assertEquals(List.of("c", "a", "right"), shown);
-		// nothing moved = file stays as it was
 		assertEquals(List.of("c", "a"), LayoutEdit.saved(shown, List.of("c", "a"), SIDED));
 	}
 
@@ -84,7 +78,6 @@ class LayoutEditTest {
 		List<String> shown = LayoutEdit.sided(LayoutEdit.shown(List.of("a", "right", "c", "b"), SIDED, DEFAULTS));
 		assertEquals(List.of("a", "right", "c", "b"), shown);
 		assertEquals(List.of("a", "right", "c", "b"), LayoutEdit.saved(shown, List.of("a", "right", "c", "b"), SIDED));
-		// only the marker known = defaults
 		assertEquals(DEFAULTS, LayoutEdit.shown(List.of("right", "later"), SIDED, DEFAULTS));
 	}
 
@@ -98,7 +91,6 @@ class LayoutEditTest {
 		assertEquals(List.of("a", "e", "right", "c", "later"), LayoutEdit.saved(LayoutEdit.show(shown, "e"), before, SIDED));
 	}
 
-	// an older jar: marker unknown, kept at the end = all left there
 	@Test
 	void olderJarKeepsTheMarker() {
 		List<String> before = List.of("a", "right", "c");
@@ -110,7 +102,6 @@ class LayoutEditTest {
 	@Test
 	void markerAtTheEndIsNotSaved() {
 		assertEquals(List.of("a", "c"), LayoutEdit.saved(List.of("a", "c", "right"), List.of("a", "c"), SIDED));
-		// the right side moved back left
 		assertEquals(List.of("a", "c"), LayoutEdit.saved(LayoutEdit.show(List.of("a", "right", "c"), "c", 1), List.of("a", "right", "c"), SIDED));
 	}
 
@@ -130,22 +121,18 @@ class LayoutEditTest {
 		assertEquals(List.of("b", "d", "e"), LayoutEdit.hidden(two, SIDED));
 	}
 
-	// shown a b | c d, titles drawn a b c d
 	@Test
 	void titleDragLandsBySide() {
 		List<String> shown = List.of("a", "b", "right", "c", "d");
 		List<String> titles = List.of("a", "b", "c", "d");
 		assertEquals(0, LayoutEdit.titleTo(shown, titles, 0, 2, false));
 		assertEquals(1, LayoutEdit.titleTo(shown, titles, 1, 2, false));
-		// between the sides: the free rooms middle
 		assertEquals(2, LayoutEdit.titleTo(shown, titles, 2, 2, false));
 		assertEquals(3, LayoutEdit.titleTo(shown, titles, 2, 2, true));
 		assertEquals(4, LayoutEdit.titleTo(shown, titles, 3, 2, true));
 		assertEquals(5, LayoutEdit.titleTo(shown, titles, 4, 2, true));
-		// a over to the right, d over to the left
 		assertEquals(List.of("b", "right", "a", "c", "d"), LayoutEdit.show(shown, "a", LayoutEdit.titleTo(shown, titles, 2, 2, true)));
 		assertEquals(List.of("a", "b", "d", "right", "c"), LayoutEdit.show(shown, "d", LayoutEdit.titleTo(shown, titles, 2, 2, false)));
-		// nothing on the right yet: past the middle = right
 		List<String> left = List.of("a", "b", "right");
 		assertEquals(List.of("b", "right", "a"), LayoutEdit.show(left, "a", LayoutEdit.titleTo(left, List.of("a", "b"), 2, 2, true)));
 		assertEquals(List.of("b", "a", "right"), LayoutEdit.show(left, "a", LayoutEdit.titleTo(left, List.of("a", "b"), 2, 2, false)));

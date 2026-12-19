@@ -34,13 +34,9 @@ import dev.skysurveyor.settings.MoneySettings;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-// what every old save is worth, per session, day + range (Docs/session-money-design.md)
-// files written by the code from before SessionMoney (0.28.4-alpha.11)
 class OldMoneyTest {
 	private static final ItemIds IDS = ItemIds.bundled(Map.of());
-	// saved prices only, so no fetch moves it. rare drops as dropped, the files from before 0.32
 	private static final Valuation TAXED = new Valuation(id -> null, MoneySettings.DEFAULTS.withRareDrops(MoneySettings.RareDrops.AS_DROPPED), IDS);
-	// made up round prices, not game ones: todays for the rare rows only, so coins stay saved only
 	private static final Map<String, ItemPrice> RARE_TODAY = Map.ofEntries(Map.entry("SKELETON_KEY", new ItemPrice(null, null, 40_000_000.0)),
 			Map.entry("CAGED_WISP", new ItemPrice(null, null, 30_000_000.0)), Map.entry("FROZEN_SCUTE", new ItemPrice(null, null, 20_000_000.0)),
 			Map.entry("SHATTERED_PENDANT", new ItemPrice(null, null, 50_000_000.0)),
@@ -78,7 +74,6 @@ class OldMoneyTest {
 			StringBuilder out = new StringBuilder();
 			out.append("# nothing excluded\n");
 			money(out, entries, mining, breaks, Excluded.NONE);
-			// made up pick, so the rule is pinned on real shafts
 			Set<Long> third = new LinkedHashSet<>();
 			for (int i = 0; i < entries.size(); i += 3) {
 				if (Excluded.canExclude(entries.get(i))) third.add(entries.get(i).enteredAt());
@@ -87,7 +82,6 @@ class OldMoneyTest {
 			money(out, entries, mining, breaks, Excluded.of(third));
 			OldSaves.assertExpected(dir, "expected-money.txt", out.toString());
 
-			// 0.32: rare corpse drops at their avg, only coins / h moves
 			StringBuilder avg = new StringBuilder("# rare drops at avg, nothing excluded\n");
 			rates(avg, entries, mining, breaks, Excluded.NONE);
 			avg.append("# every 3rd shaft excluded\n");
@@ -129,7 +123,6 @@ class OldMoneyTest {
 					worth.moneyMillis(), n(worth.perHour())));
 		});
 
-		// picked sessions panel (0.29 slice 5): any two add up to their own worths
 		for (int i = 0; i < sessions.size(); i++) {
 			Worth a = money.of(sessions.get(i));
 			for (int j = i + 1; j < sessions.size(); j++) {
@@ -157,7 +150,6 @@ class OldMoneyTest {
 		MoneyStats mined = money.breakdown(entries.stream().filter(Learner::mined).toList(), List.of());
 		out.append(String.format(Locale.ROOT, "mined shaftCoins=%s valued=%d%n", n(mined.coins()), mined.valued()));
 
-		// hud all-time = what stats shows (slice 5)
 		Worth hud = money.allTime(entries, mining);
 		same(all.coins(), hud.coins(), "hud all time");
 		same(all.outside(), hud.outside(), "hud all time outside");
@@ -172,7 +164,6 @@ class OldMoneyTest {
 		}
 	}
 
-	// at avg next to as dropped w/ the same prices: coins the same, rates w/ the rare shift
 	private static void rates(StringBuilder out, List<JournalEntry> entries, List<MiningEntry> mining, List<BreakEntry> breaks, Excluded excluded) {
 		SessionMoney dropped = new SessionMoney(cached(RARE_AS_DROPPED), excluded);
 		Valuer valuer = cached(RARE_AT_AVG);
@@ -207,7 +198,6 @@ class OldMoneyTest {
 		}
 	}
 
-	// values cached for speed, the untaxed twin too
 	private static Valuer cached(Valuation valuation) {
 		Map<JournalEntry, ShaftValue> values = new IdentityHashMap<>();
 		Map<MiningEntry, List<ShaftValue.Line>> lines = new IdentityHashMap<>();

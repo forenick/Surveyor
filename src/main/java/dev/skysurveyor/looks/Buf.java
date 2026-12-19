@@ -1,6 +1,5 @@
 package dev.skysurveyor.looks;
 
-// rgba in floats, ox/oy = where the box's 0,0 sits
 public final class Buf {
 	final int w;
 	final int h;
@@ -24,7 +23,6 @@ public final class Buf {
 		return h;
 	}
 
-	// left + top margin past the box
 	public int left() {
 		return ox;
 	}
@@ -33,7 +31,6 @@ public final class Buf {
 		return oy;
 	}
 
-	// over what's there
 	void put(int x, int y, double[] c, double a) {
 		x += ox;
 		y += oy;
@@ -59,7 +56,6 @@ public final class Buf {
 		d[i + 3] = (float) a;
 	}
 
-	// buffer coords, not box coords
 	public int argb(int x, int y) {
 		int i = (y * w + x) * 4;
 		int a = Math.round(Math.clamp(d[i + 3], 0f, 1f) * 255);

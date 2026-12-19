@@ -7,7 +7,6 @@ import java.util.function.UnaryOperator;
 
 import com.google.gson.JsonElement;
 
-// read: null = default. whole = left out while default, better defaults reach every1
 record ConfigSection<T>(String key, Function<Settings, T> get, BiFunction<Settings, T, Settings> with, Function<JsonElement, T> read,
 		boolean whole) {
 	static final ConfigSection<MoneySettings> MONEY = gson("money", MoneySettings.class, Settings::money, Settings::withMoney,
@@ -27,12 +26,10 @@ record ConfigSection<T>(String key, Function<Settings, T> get, BiFunction<Settin
 			Settings::withCalculator, CalculatorSettings::read, true);
 	static final ConfigSection<BadgeSettings> BADGES = gson("badges", BadgeSettings.class, Settings::badges, Settings::withBadges,
 			BadgeSettings::repaired);
-	// key + load order, new ones last
 	static final ConfigSection<MiningSettings> MINING = gson("mining", MiningSettings.class, Settings::mining, Settings::withMining,
 			MiningSettings::repaired);
 	static final ConfigSection<SoundSettings> SOUNDS = gson("sounds", SoundSettings.class, Settings::sounds, Settings::withSounds,
 			SoundSettings::repaired);
-	// whole: only in the file once a title differs
 	static final ConfigSection<TitleSettings> TITLES = new ConfigSection<>("titles", Settings::titles, Settings::withTitles, json -> {
 		TitleSettings loaded = ConfigFile.GSON.fromJson(json, TitleSettings.class);
 		return loaded == null ? null : loaded.repaired();
@@ -43,12 +40,11 @@ record ConfigSection<T>(String key, Function<Settings, T> get, BiFunction<Settin
 			LooksSettings::repaired);
 	static final ConfigSection<PortalSettings> PORTAL = gson("portal", PortalSettings.class, Settings::portal, Settings::withPortal,
 			PortalSettings::repaired);
-	// whole: only in the file once a total is seen
 	static final ConfigSection<SkillSettings> SKILLS = new ConfigSection<>("skills", Settings::skills, Settings::withSkills, json -> {
 		SkillSettings loaded = ConfigFile.GSON.fromJson(json, SkillSettings.class);
 		return loaded == null ? null : loaded.repaired();
 	}, true);
-	// new ones last
+	// load order, new ones last
 	static final List<ConfigSection<?>> ALL = List.of(MONEY, JOURNAL, SUMMARY, PERSONAL_BESTS, DEV, ENTRY_TITLE, WAYPOINTS, CALCULATOR, BADGES,
 			MINING, SOUNDS, TITLES, JOURNAL_LAYOUT, LOOKS, PORTAL, SKILLS);
 

@@ -31,7 +31,6 @@ import static dev.skysurveyor.hud.EditorParts.section;
 import static dev.skysurveyor.screen.ScreenParts.label;
 
 final class ValueList {
-	// display choice
 	private static final int FORMAT_TEXT = 0x6A6A6A;
 	private static final Identifier SEARCH_ICON = EditorParts.icon("search_icon");
 	private static final int FORMAT_OFF = 0x333333;
@@ -65,7 +64,7 @@ final class ValueList {
 		panel.surface(PANEL);
 		panel.padding(Insets.of(4));
 		panel.gap(2);
-		// headings + gaps would pass clicks to boxes below
+		// stops clicks reaching boxes below
 		panel.mouseDown().subscribe((click, doubled) -> true);
 		FlowLayout head = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		head.child(label("§fValues"));
@@ -110,7 +109,6 @@ final class ValueList {
 		search.verticalSizing(Sizing.fixed(CHOICE));
 		search.setHint(Component.literal("Search"));
 		screen.tip(search, "Search values by name");
-		// magnifier like settings
 		FlowLayout searchRow = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content());
 		searchRow.gap(3);
 		searchRow.verticalAlignment(VerticalAlignment.CENTER);
@@ -136,7 +134,6 @@ final class ValueList {
 		return key;
 	}
 
-	// minus padding + scrollbar
 	private int inner() {
 		return screen.listWidth() - 8 - 3;
 	}
@@ -214,7 +211,6 @@ final class ValueList {
 		return row;
 	}
 
-	// formats greyed while typing rules, "in this line" follows the text
 	void refresh(boolean typingRules, String text) {
 		if (formatsOff != typingRules) {
 			formatsOff = typingRules;
@@ -223,7 +219,6 @@ final class ValueList {
 		if (mineGroup != null && !text.equals(mineSource)) fillMine(text);
 	}
 
-	// tags as written, rules from these always match
 	private void fillMine(String text) {
 		mineSource = text;
 		mineGroup.clearChildren();
@@ -243,7 +238,6 @@ final class ValueList {
 		}
 	}
 
-	// sizes known after layout
 	void fit(UIComponent beside) {
 		int width = screen.width;
 		boolean panelRight = beside.x() > width / 2;

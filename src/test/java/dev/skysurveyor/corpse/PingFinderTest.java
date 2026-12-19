@@ -15,8 +15,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PingFinderTest {
-	// harp pings of log 2026-12-09_21-28-56, ONYX_2: x y z pitch. corpses there: tungsten -133.6 0.3 -169.7,
-	// lapis -136.6 20.3 -178.2, tungsten -191.6 10.8 -197.7 not looted, lapis -162.6 7.6 -161.7 looted
 	private static final double[][] PINGS = { { -151.4, 6.0, -165.2, 1.08 }, { -150.9, 6.0, -173.4, 1.13 }, { -151.7, 6.0, -172.0, 1.06 },
 			{ -132.6, 6.0, -187.7, 1.21 }, { -131.2, 6.4, -189.0, 1.14 }, { -130.5, 6.5, -187.7, 1.19 }, { -129.1, 18.8, -182.0, 1.81 },
 			{ -131.1, 18.0, -186.0, 1.75 }, { -132.4, 18.0, -185.2, 1.81 }, { -132.5, 18.0, -184.5, 1.84 }, { -131.6, 19.3, -175.7, 1.92 },
@@ -44,7 +42,6 @@ class PingFinderTest {
 		return after;
 	}
 
-	// log 2026-12-09_22-12-14, PERI_2 up to the lapis loot: corpses on 4 of 5 spots, -116 21.2 -161.9 empty
 	private static final double[][] PERI_PINGS = {
 			{ -187.7, 12.0, -176.4, 1.22 }, { -189.9, 12.0, -184.7, 1.63 }, { -190.1, 12.0, -183.9, 1.62 }, { -190.4, 12.0, -183.5, 1.6 },
 			{ -182.4, 10.9, -184.7, 1.48 }, { -173.9, 4.6, -178.5, 1.1 }, { -168.6, 5.5, -187.5, 1.79 }, { -160.5, 7.0, -185.1, 1.49 },
@@ -76,7 +73,6 @@ class PingFinderTest {
 		assertEquals(4, finder.confirmed(shaft).size(), finder.confirmed(shaft).toString());
 	}
 
-	// log 2026-12-09_22-36-41, ONYX_2 again up to the lapis loot: umber, tungsten, lapis. 2 spots empty
 	private static final double[][] ONYX_AGAIN = {
 			{ -169.6, 8.0, -175.9, 1.35 }, { -166.9, 8.0, -160.9, 1.94 }, { -160.2, 8.0, -156.9, 1.92 }, { -154.9, 7.0, -157.1, 1.79 },
 			{ -149.6, 6.0, -164.5, 1.54 }, { -151.2, 6.0, -169.2, 1.52 }, { -152.7, 6.0, -176.0, 1.22 }, { -135.0, 4.0, -184.4, 1.22 },
@@ -93,7 +89,6 @@ class PingFinderTest {
 		Shaft shaft = tracker.current();
 		PingFinder finder = new PingFinder();
 		List<Spot> spots = CorpseSpots.defaults().get("ONYX_2");
-		// types differ per visit
 		Spot umber = new Spot(-162.6, 7.5, -161.7);
 		Spot tungsten = new Spot(-136.6, 20.3, -178.2);
 		Spot lapis = new Spot(-105.2, 10.3, -180.9);
@@ -103,13 +98,10 @@ class PingFinderTest {
 		for (double[] p : ONYX_AGAIN) finder.onPing(shaft, p[0], p[1], p[2], (float) p[3], spots);
 		assertEquals(List.of(umber, tungsten, lapis), finder.confirmed(shaft));
 		assertTrue(finder.ruledOut(shaft).contains(empty));
-		// corpses dont come back
 		finder.onLoot(shaft);
 		assertTrue(finder.ruledOut(shaft).contains(empty), "after a loot too");
 	}
 
-	// log 2026-12-10_16-12-07, PERI_C: umber on the 1st crystal spot, looted after the last ping. u stand 1.2 from it at
-	// pitch 1.98, the plain formula said 2.8 and ruled the spot out
 	private static final double[][] RIGHT_ON_IT = { { -184.7, 21.4, -174.2, 1.32 }, { -180.6, 15.0, -176.5, 1.63 },
 			{ -181.0, 15.0, -179.1, 1.78 }, { -177.0, 15.0, -188.2, 1.95 }, { -179.6, 15.0, -188.2, 1.98 }, { -178.0, 15.0, -189.1, 1.97 },
 			{ -177.1, 15.0, -187.7, 1.97 }, { -179.6, 15.0, -190.0, 1.98 } };
@@ -133,11 +125,9 @@ class PingFinderTest {
 
 	@Test
 	void pitchStepIsARange() {
-		// 125/63 rounded down: anything from on it to 2.5 away
 		PingFinder.Ping on = PingFinder.ping(0, 0, 0, 1.98f);
 		assertEquals(0, on.near(), 0.01);
 		assertEquals(2.52, on.far(), 0.01);
-		// 70/63: 18.69 to 18.86, narrow far out
 		PingFinder.Ping out = PingFinder.ping(0, 0, 0, 1.11f);
 		assertEquals(18.69, out.near(), 0.01);
 		assertEquals(18.86, out.far(), 0.01);
@@ -168,7 +158,6 @@ class PingFinderTest {
 	void missingSpotGetsNoBox() {
 		Shaft shaft = shaft();
 		PingFinder finder = new PingFinder();
-		// far tungsten not in the data
 		List<Spot> spots = CorpseSpots.defaults().get("ONYX_2").stream().filter(spot -> !spot.equals(FAR_TUNGSTEN)).toList();
 		List<Spot> end = play(finder, shaft, spots).getLast();
 		assertEquals(2, end.size(), end.toString());
@@ -181,7 +170,6 @@ class PingFinderTest {
 		List<Spot> spots = CorpseSpots.defaults().get("ONYX_2");
 		finder.onPing(shaft, PINGS[0][0], PINGS[0][1], PINGS[0][2], (float) PINGS[0][3], spots);
 		finder.onLoot(shaft);
-		// 19.2 from here: lapis gone from the spot, tungsten still fits
 		assertEquals(List.of(TUNGSTEN), finder.confirmed(shaft), "proven stays");
 		play(finder, shaft, spots);
 		assertTrue(finder.confirmed(shaft()).isEmpty(), "other shaft");

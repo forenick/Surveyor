@@ -15,18 +15,11 @@ import dev.skysurveyor.calc.YourNumbers;
 import dev.skysurveyor.progression.Upgrades.Part;
 import dev.skysurveyor.progression.Upgrades.Upgrade;
 
-// what an upgrade adds for u (progression-design.md s2): gain = leaving w/ it - leaving now, coins/h
-// perMillion = gain per 1M spent (the sort), payback = hours of shafting. null = no price
-// step = the stats it adds on top of what u have. parts = each stat alone
-// derived = what the step rules add on top (freezing spread), in the gain already
 public record Valued(double gain, Double price, Double perMillion, Double payback, Map<String, Double> step, List<StatPart> parts,
 		Map<String, Double> derived) {
-	// points = shaft side, tunnel side if only there. pointPrice = price x its share of the parts / points, null = no price or no gain
 	public record StatPart(String stat, double points, double gain, Double pointPrice) {
 	}
 
-	// what u have in that place now (slice 2 fills it). tier -1 = nothing, rarity -1 = the top items own
-	// stats = whats in that place if not one of the tiers (a replaced part, another gem), null = the tiers
 	public record Have(int tier, int rarity, boolean unlocked, Map<String, Double> stats) {
 		public static final Have NONE = new Have(-1, -1, false, null);
 
@@ -39,7 +32,6 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 		}
 	}
 
-	// one player: ur numbers + what the engine needs. gemPrices = coins per fine like the calculator
 	public static final class Player {
 		private final YourNumbers numbers;
 		private final StatMap.Context context;
@@ -63,7 +55,6 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 			this.leaving = run(numbers);
 		}
 
-		// coins/h of the loop now
 		public double leaving() {
 			return leaving;
 		}
@@ -76,23 +67,21 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 			return rules;
 		}
 
-		// the step rules go in here, so every gain, part and consumable counts them
 		public YourNumbers with(Map<String, Double> stats) {
 			return StatMap.apply(numbers, Rules.expand(stats, rules), context, game, data);
 		}
 
-		// u after buying it: numbers, totals, rule levels and ability level moved. for the buy order
 		public Player after(Map<String, Double> stats) {
 			int level = context.boostLevel() + (int) Math.round(StatMap.split(stats).shaft("msb_level"));
 			StatMap.Context next = game.hasLevel(level) ? context.withBoost(level, context.boostGemSpeed()) : context;
-			return new Player(with(stats), next, gemPrices, game, data, rules.after(stats));
+			Map<String, Double> expanded = Rules.expand(stats, rules);
+			return new Player(StatMap.apply(numbers, expanded, context, game, data), next.afterFortune(expanded, game), gemPrices, game, data, rules.after(stats));
 		}
 
 		public double gain(Map<String, Double> stats) {
 			return run(with(stats)) - leaving;
 		}
 
-		// u as if a consumable was never on. share = part of ur measured blocks it was on (design 8.2). flat stats only, no cooldown cut
 		public Player off(Map<String, Double> stats, double share) {
 			double part = Math.min(1, share);
 			if (!(part > 0)) return this;
@@ -101,12 +90,10 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 			stats.forEach((key, x) -> {
 				if (!key.startsWith(Rules.LEVEL)) minus.put(key, -x * part);
 			});
-			// not expand: only the blocks it was on lose a step
 			Rules.moved(rules, off).forEach((key, x) -> minus.merge(key, x, Double::sum));
 			return new Player(StatMap.apply(numbers, minus, context, game, data), context, gemPrices, game, data, off);
 		}
 
-		// what 1 point of a stat adds, coins/h
 		public double point(String stat) {
 			return gain(Map.of(stat, 1.0));
 		}
@@ -131,7 +118,6 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 			step.forEach((key, x) -> {
 				if (Upgrades.name(key).equals(name)) alone.put(key, x);
 			});
-			// one stat = the whole run, no 2nd run
 			double part = names.size() == 1 ? gain : gainOf.applyAsDouble(alone);
 			StatMap.Sides sides = StatMap.split(alone);
 			double points = sides.shaft(name) != 0 ? sides.shaft(name) : sides.tunnel(name);
@@ -152,19 +138,16 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 		return new Valued(gain, price, perMillion, payback, Map.copyOf(step), List.copyOf(parts), Map.copyOf(derived));
 	}
 
-	// mine = what u have per upgrade id, prices = item id (Part.key) -> coins
 	public static Valued of(Player player, Upgrades all, Upgrade upgrade, int tier, Function<String, Have> mine, Map<String, Double> prices) {
 		return of(player, step(all, upgrade, tier, mine), price(upgrade, tier, mine.apply(upgrade.id()), prices));
 	}
 
-	// the stats going from what u have to that tier
 	public static Map<String, Double> step(Upgrades all, Upgrade upgrade, int tier, Function<String, Have> mine) {
 		Have have = mine.apply(upgrade.id());
 		if (!upgrade.boosts().isEmpty()) return recomb(all, upgrade, mine);
 		return step(have.statsOf(upgrade), upgrade.stats(tier, have.rarity()));
 	}
 
-	// a recomb: every row it bumps that u have, 1 rarity up
 	private static Map<String, Double> recomb(Upgrades all, Upgrade upgrade, Function<String, Have> mine) {
 		Map<String, Double> out = new LinkedHashMap<>();
 		for (String id : upgrade.boosts()) {
@@ -178,7 +161,6 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 		return out;
 	}
 
-	// to - from. cooldown cuts multiply (wiki: tank 10% + abyssal miner 10% = 32.4 s of 40)
 	public static Map<String, Double> step(Map<String, Double> from, Map<String, Double> to) {
 		Map<String, Double> out = new LinkedHashMap<>();
 		Set<String> keys = new LinkedHashSet<>(to.keySet());
@@ -192,7 +174,6 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 		return out;
 	}
 
-	// two steps bought together. cooldown cuts multiply, the rest adds up
 	public static Map<String, Double> merge(Map<String, Double> a, Map<String, Double> b) {
 		Map<String, Double> out = new LinkedHashMap<>(a);
 		b.forEach((key, x) -> out.merge(key, x,
@@ -200,8 +181,6 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 		return out;
 	}
 
-	// null = cant be bought or a part has no price. steps: every tier from urs up, else the cheaper of buy and forge
-	// what u replace isnt sold back, but a swapped pet or pet item is (design s7)
 	public static Double price(Upgrade upgrade, int tier, Have have, Map<String, Double> prices) {
 		return price(upgrade, tier, have, prices, Map.of(), false);
 	}
@@ -220,9 +199,8 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 		return total;
 	}
 
-	// what u pay for, w/o the slots unlock. null = no price
-	// paid = part id -> how many of the forges parts are in what u have. keep = whats on urs has to come along, so only the forge
 	static List<Part> bill(Upgrade upgrade, int tier, Have have, Map<String, Double> prices, Map<String, Double> paid, boolean keep) {
+		if (upgrade.anvil()) return anvil(upgrade, tier, have.tier(), prices);
 		if (!upgrade.steps()) return route(upgrade, tier, have.tier(), prices, paid, keep);
 		List<Part> out = new ArrayList<>();
 		for (int t = Math.max(0, have.tier() + 1); t <= tier; t++) {
@@ -233,7 +211,6 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 		return out;
 	}
 
-	// x355 to x655: urs is free, the ones in between are forged from it too
 	private static List<Part> route(Upgrade upgrade, int tier, int from, Map<String, Double> prices, Map<String, Double> paid, boolean keep) {
 		Upgrades.Tier target = upgrade.tiers().get(tier);
 		List<Part> buy = keep || sum(target.buy(), prices) == null ? null : target.buy();
@@ -250,20 +227,47 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 		return buy != null && cost(buy, prices) <= cost(forge, prices) ? buy : forge;
 	}
 
-	// all of them priced
+	private static List<Part> anvil(Upgrade upgrade, int tier, int from, Map<String, Double> prices) {
+		List<List<Part>> books = new ArrayList<>();
+		for (int t = 0; t <= tier; t++) {
+			List<Part> buy = upgrade.tiers().get(t).buy();
+			books.add(cheaper(sum(buy, prices) == null ? null : buy, t == 0 ? null : join(books.get(t - 1), books.get(t - 1)), prices));
+		}
+		if (from < 0 || from >= tier) return books.get(tier);
+		List<Part> up = List.of();
+		for (int t = from + 1; t <= tier; t++) up = cheaper(books.get(t), join(up, books.get(t - 1)), prices);
+		return up;
+	}
+
+	private static List<Part> join(List<Part> a, List<Part> b) {
+		if (a == null || b == null) return null;
+		Map<String, Part> out = new LinkedHashMap<>();
+		for (Part p : a) out.merge(p.id(), p, Valued::both);
+		for (Part p : b) out.merge(p.id(), p, Valued::both);
+		return List.copyOf(out.values());
+	}
+
+	private static Part both(Part a, Part b) {
+		return new Part(a.kind(), a.id(), a.count() + b.count(), a.rarity(), a.level());
+	}
+
+	private static List<Part> cheaper(List<Part> a, List<Part> b, Map<String, Double> prices) {
+		if (a == null) return b;
+		if (b == null) return a;
+		return cost(b, prices) < cost(a, prices) ? b : a;
+	}
+
 	private static double cost(List<Part> parts, Map<String, Double> prices) {
 		Double total = sum(parts, prices);
 		return total == null ? 0 : total;
 	}
 
-	// a pet or pet item u swap out is still yours to sell. lowest bin, no ah tax. null = nothing sold
 	public static Double soldBack(Upgrade upgrade, int tier, Have have, Map<String, Double> prices) {
 		if (upgrade.steps() || have.tier() < 0 || have.tier() >= tier || have.stats() != null) return null;
 		String sold = sold(upgrade, have.tier());
 		return sold == null || sold.equals(sold(upgrade, tier)) ? null : prices.get(sold);
 	}
 
-	// the price key of what goes, null = not a pet row
 	static String sold(Upgrade upgrade, int tier) {
 		Upgrades.Tier t = upgrade.tiers().get(tier);
 		if (t.held() != null) return t.held();
@@ -280,7 +284,6 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 		return out;
 	}
 
-	// null = a part has no price, or no parts
 	static Double sum(List<Part> parts, Map<String, Double> prices) {
 		if (parts.isEmpty()) return null;
 		double total = 0;

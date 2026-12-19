@@ -25,16 +25,12 @@ import dev.skysurveyor.money.PriceRules;
 import dev.skysurveyor.settings.MoneySettings;
 import dev.skysurveyor.util.Guard;
 
-// the tab's rows, redone when the calculator, prices, gear or a mark moves. built on its own thread like LiveGuide
-// everything the build reads is taken on the client thread first, gear isnt thread safe
+// gear not thread safe, copy first
 public final class ProgressionRows {
 	public enum State {
-		// gear file or the calculator not in yet
 		LOADING,
-		// no gem prices, so no gains
 		NO_PRICES,
 		READY,
-		// the build threw, the log says why
 		FAILED
 	}
 
@@ -44,7 +40,6 @@ public final class ProgressionRows {
 		return thread;
 	});
 	private final Executor client;
-	// client thread from here
 	private Inputs built;
 	private boolean pending;
 	private State state = State.LOADING;
@@ -55,8 +50,6 @@ public final class ProgressionRows {
 		this.client = client;
 	}
 
-	// goal = id + tier only, saved already doesnt move the rows. ability = the timers, null = none yet
-	// running = consumable timers that run, a start or an end redoes the rows
 	private record Inputs(int guide, int prices, int gear, MoneySettings.UpgradePrice side, String goal, int goalTier, String ability, Set<String> running) {
 	}
 
@@ -64,17 +57,14 @@ public final class ProgressionRows {
 		return state;
 	}
 
-	// last built, EMPTY until then
 	public ProgressionList.Result result() {
 		return last;
 	}
 
-	// screens redraw when it moves
 	public int version() {
 		return version;
 	}
 
-	// cheap if nothing moved. client thread
 	public void refresh() {
 		if (pending) return;
 		LiveProgression live = Surveyor.PROGRESSION;
@@ -87,7 +77,6 @@ public final class ProgressionRows {
 		Gear gear = live.gear();
 		YourNumbers numbers = Surveyor.GUIDE.cachedNumbers();
 		if (gear == null || numbers == null) {
-			// guide.version moves when it lands, so this runs again
 			Surveyor.GUIDE.refresh();
 			set(State.LOADING, now);
 			return;
@@ -105,7 +94,6 @@ public final class ProgressionRows {
 			CompletableFuture.supplyAsync(() -> Guard.get("progression rows", () -> build(s), () -> null), worker)
 					.whenComplete((result, error) -> client.execute(() -> Guard.run("progression rows landed", () -> land(now, result))));
 		} catch (RejectedExecutionException e) {
-			// closing
 			pending = false;
 		}
 	}
@@ -135,12 +123,10 @@ public final class ProgressionRows {
 			List<ConsumableUse> uses, Map<String, String> pets) {
 	}
 
-	// effects/Consumable ids w/ time left
 	private static Set<String> running() {
-		return Set.copyOf(Surveyor.EFFECTS.running());
+		return Set.copyOf(Surveyor.EFFECTS.runningWithCakes());
 	}
 
-	// names: item name -> id. uses = consumables.jsonl. the dump tool calls this too
 	public static Snapshot snapshot(Gear gear, YourNumbers numbers, TunnelNumbers tunnel, String ability, Map<String, Double> gems,
 			MoneySettings.UpgradePrice side, Goal goal, Set<String> running, PriceBook book, Map<String, String> names, Map<String, String> tiers,
 			List<ConsumableUse> uses, long now) {
@@ -159,7 +145,6 @@ public final class ProgressionRows {
 			base.put(u.id(), checked.base());
 			String item = checked.inTheWay();
 			if (item != null) other.put(u.id(), item);
-			// ur real item for the icon, when the answer names a slot
 			Owned.Answer a = shaft.get(u.id());
 			if (a == null || a.state() != Owned.State.HAS || !u.on().item() || a.from() == null) continue;
 			Gear.Seen s = gear.slot(a.from(), now);
@@ -170,7 +155,6 @@ public final class ProgressionRows {
 				gear.trees(now), Map.copyOf(other), List.copyOf(uses), Map.copyOf(pets));
 	}
 
-	// another pet out where this one goes (tab list pet widget), null = none seen, the same pet or not that kind of row
 	static String otherPet(Gear gear, Upgrades.Upgrade u, long now) {
 		Upgrades.Pet pet = u.on().pet();
 		if (pet == null || pet.out() == null) return null;
@@ -179,7 +163,6 @@ public final class ProgressionRows {
 		return out.name();
 	}
 
-	// worker
 	public static ProgressionList.Result build(Snapshot s) {
 		GameData data = GameData.defaults();
 		Upgrades.Game game = s.all().game();
@@ -189,7 +172,6 @@ public final class ProgressionRows {
 		Valued.Player player = new Valued.Player(s.numbers(), context, s.gems(), game, data, rules(s.all(), s.shaft(), s.tunnel(), s.numbers()));
 		UpgradePrices prices = UpgradePrices.of(s.all(), s.book()::get, s.side());
 		Map<String, String> byId = new HashMap<>();
-		// first name wins, bundled ones are in too
 		s.names().forEach((name, id) -> byId.putIfAbsent(id, name));
 		ProgressionList.Input in = new ProgressionList.Input(player, s.all(), s.shaft(), s.tunnels(), s.base(), prices, byId::get, s.tiers()::get,
 				s.owned(), s.goal(), s.running(), s.trees(), s.other(), shares(s.all(), s.tunnel(), s.uses()),
@@ -197,7 +179,6 @@ public final class ProgressionRows {
 		return ProgressionList.build(in);
 	}
 
-	// what was on in the shafts ur numbers come from, so a consumable isnt counted on top of itself (design 8.2)
 	public static Map<String, Double> shares(Upgrades all, TunnelNumbers tunnel, List<ConsumableUse> uses) {
 		Map<String, Double> minutes = new LinkedHashMap<>();
 		for (Upgrades.Use u : all.uses()) {
@@ -206,8 +187,6 @@ public final class ProgressionRows {
 		return UsedShare.of(tunnel.mix(), uses, minutes);
 	}
 
-	// what the step rules count on: ur cold resistance at ur blocks in shafts, tab list stats widget (rework design s2)
-	// not in the widget = worked back from freeze after, marked guessed. levels = the rule levels u have
 	public static Rules.State rules(Upgrades all, Map<String, Owned.Answer> shaft, TunnelNumbers tunnel, YourNumbers numbers) {
 		if (all.rules().isEmpty()) return Rules.State.NONE;
 		Map<String, Map<Double, Double>> totals = new LinkedHashMap<>();
@@ -224,18 +203,13 @@ public final class ProgressionRows {
 		return new Rules.State(all.rules(), totals, ProgressionList.ruleLevels(all, shaft), guessed);
 	}
 
-	// ur own tunnel numbers where theres enough, else the fallbacks stay (progression-design.md s4.2)
-	// speed + blocks a sec while spawning arent measured: the shafts
-	// timerAbility = the ability timers name, only asked till ur spawns say it. null = none yet
 	static StatMap.Context tracked(StatMap.Context c, TunnelNumbers t, String timerAbility) {
 		Double boost = t.boost();
-		// another ability = no boost while spawning
 		if (boost == null && timerAbility != null && !MiningMeter.BOOST.equals(timerAbility)) boost = 0.0;
 		return c.withTunnel(t.coldShaft(), t.coldTunnel() == null ? c.coldTunnel() : t.coldTunnel(), t.gemsPerBlock(), boost == null ? null : 1 - boost,
 				null, boost, null);
 	}
 
-	// coins per fine, like the calculator (LiveGuide.run)
 	public static Map<String, Double> gemPrices(PriceRules rules) {
 		Map<String, Double> out = new LinkedHashMap<>();
 		if (rules == null) return out;

@@ -12,7 +12,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// held items, chat + footer: recs 11-08 (potato 284s, filet 287s, splash 293s) + 11-15
 class EffectTimersTest {
 	private static final String POTATO = "§5Chilled Pristine Potato";
 	private static final List<String> POTATO_LORE = List.of("§8Consumable", "", "§7Grants §5+0.1 Pristine §7while in §bGlacite",
@@ -20,6 +19,8 @@ class EffectTimersTest {
 	private static final String FILET = "§9Filet O' Fortune";
 	private static final List<String> FILET_LORE = List.of("§8Consumable", "", "§7Grants §6+20 Mining Fortune.", "§7Duration: §a60m", "",
 			"§eRight-click to consume!", "", "§9§lRARE");
+	private static final String FLASK = "§6Fiesta Flask";
+	private static final List<String> FLASK_LORE = List.of("§8Consumable", "", "§7Duration: §a60m");
 	private static final String SPLASH = "§aCold Resistance IV Splash Potion";
 	private static final List<String> SPLASH_LORE = List.of("", "§bCold Resistance IV §f(51:12)", "§7Gain §b+10 Cold Resistance§7.", "",
 			"§a§lUNCOMMON");
@@ -82,6 +83,52 @@ class EffectTimersTest {
 	}
 
 	@Test
+	void swappingAwayRightAfterTheClickStillCounts() {
+		timers.onHeld(0, 3, FLASK, 1, () -> FLASK_LORE, false);
+		timers.onHeld(300, 4, FILET, 8, () -> FILET_LORE, true);
+		timers.onHeld(500, 5, "§6Will-o'-wisp", 1, () -> List.of(), true);
+		timers.onSwappedSlot(550, 3, FLASK, 1, true);
+		assertNull(timers.left(Consumable.FIESTA_FLASK));
+		timers.onSwappedSlot(600, 3, null, 0, true);
+		timers.onSwappedSlot(700, 4, FILET, 7, true);
+		assertEquals(HOUR, timers.left(Consumable.FIESTA_FLASK));
+		assertEquals(HOUR, timers.left(Consumable.FILET_O_FORTUNE));
+		assertEquals(2, timers.takeUsed().size());
+		assertTrue(timers.swappedSlots().isEmpty());
+	}
+
+	@Test
+	void aSwappedSlotEmptiedLaterOrInAMenuIsNotEating() {
+		timers.onHeld(0, 3, FLASK, 1, () -> FLASK_LORE, false);
+		timers.onHeld(300, 5, null, 0, () -> null, true);
+		timers.onSwappedSlot(2_400, 3, null, 0, true);
+		assertNull(timers.left(Consumable.FIESTA_FLASK));
+		timers.onHeld(5_000, 3, FLASK, 1, () -> FLASK_LORE, false);
+		timers.onHeld(5_300, 5, null, 0, () -> null, true);
+		timers.onSwappedSlot(5_400, 3, null, 0, false);
+		timers.onSwappedSlot(5_500, 3, null, 0, true);
+		assertNull(timers.left(Consumable.FIESTA_FLASK));
+		timers.onHeld(9_000, 3, FLASK, 1, () -> FLASK_LORE, false);
+		timers.onHeld(9_300, 5, null, 0, () -> null, false);
+		assertTrue(timers.swappedSlots().isEmpty());
+	}
+
+	@Test
+	void backOnTheSlotOrANewPlayerStopsWatching() {
+		timers.onHeld(0, 3, FLASK, 1, () -> FLASK_LORE, false);
+		timers.onHeld(300, 5, null, 0, () -> null, true);
+		timers.onHeld(700, 3, FLASK, 1, () -> FLASK_LORE, false);
+		timers.onSwappedSlot(900, 3, null, 0, true);
+		timers.onHeld(900, 3, null, 0, () -> null, false);
+		assertNull(timers.left(Consumable.FIESTA_FLASK));
+		timers.onHeld(5_000, 3, FLASK, 1, () -> FLASK_LORE, false);
+		timers.onNewPlayer();
+		timers.onHeld(5_050, 5, null, 0, () -> null, true);
+		timers.onSwappedSlot(5_100, 3, null, 0, true);
+		assertNull(timers.left(Consumable.FIESTA_FLASK));
+	}
+
+	@Test
 	void splashStartsFromThePotion() {
 		timers.onHeld(0, 2, SPLASH, 1, () -> SPLASH_LORE, false);
 		timers.onChat(357, BUFF);
@@ -91,7 +138,6 @@ class EffectTimersTest {
 	@Test
 	void splashAfterALongHoldStillStarts() {
 		timers.onHeld(0, 2, SPLASH, 1, () -> SPLASH_LORE, false);
-		// count drop missed the use window
 		timers.onHeld(15_000, 2, null, 0, () -> null, false);
 		timers.onChat(15_400, BUFF);
 		assertEquals(3_072_000L, timers.left(Consumable.COLD_RESISTANCE));
@@ -107,7 +153,6 @@ class EffectTimersTest {
 		assertEquals(HOUR, timers.left(Consumable.PRISTINE_POTATO));
 	}
 
-	// consumables.jsonl gets one line per own use
 	@Test
 	void ownUsesTaken() {
 		timers.onHeld(0, 3, POTATO, 6, () -> POTATO_LORE, false);
@@ -116,14 +161,12 @@ class EffectTimersTest {
 		assertEquals(List.of(new EffectTimers.Used(Consumable.PRISTINE_POTATO, 500, false), new EffectTimers.Used(Consumable.PRISTINE_POTATO, 1_802_000, false)),
 				timers.takeUsed());
 		assertEquals(List.of(), timers.takeUsed());
-		// a dropped one, the footer and a load arent uses
 		timers.onHeld(1_803_000, 3, POTATO, 3, () -> POTATO_LORE, false);
 		timers.onFooter(1_900_000, text.footer(FLASK_FOOTER));
 		timers.restore(Map.of("filet_o_fortune", 60_000L));
 		assertEquals(List.of(), timers.takeUsed());
 	}
 
-	// 12-08 log: BUFF! at 19:05.8, count drop 0.1 s later
 	@Test
 	void splashChatThenDropIsOneUse() {
 		timers.onHeld(0, 2, SPLASH, 1, () -> SPLASH_LORE, false);
@@ -168,11 +211,9 @@ class EffectTimersTest {
 		timers.restore(Map.of("pristine_potato", 20_000L, "filet_o_fortune", 90_000L));
 		timers.onFooter(1000, text.footer(footer(3, "§6Fiesta Flask I§r §f54m")));
 		assertNull(timers.left(Consumable.PRISTINE_POTATO));
-		// ours runs fast, 1:30 can still be minutes in game. close enough
 		assertEquals(90_000L, timers.left(Consumable.FILET_O_FORTUNE));
 	}
 
-	// ran out alert takes these
 	@Test
 	void ranOutAtZeroOrByACountDrop() {
 		timers.restore(Map.of("pristine_potato", 3_000L, "filet_o_fortune", 20_000L));
@@ -198,7 +239,6 @@ class EffectTimersTest {
 		assertEquals(List.of(), timers.takeRanOut());
 	}
 
-	// tab widget, rec 11-29 (effect amount 3)
 	private static final List<String> TAB = List.of("§r               §3§lInfo", "§9§lCommissions:", "§r §fUmber Collector: §aDONE", "",
 			"§a§lActive Effects: §f(38)", "§r §dCookie Buff§f: 4d", "§r §eCentury Cakes§f: 20h (20/20)", "§r §cGod Potion§f: 19h",
 			"§r §fChilled Pristine Potato I§f: 18m", "§r §fFilet O' Fortune I§f: 18m", "§r §bCold Resistance IV§f: 23m",
@@ -276,12 +316,22 @@ class EffectTimersTest {
 		assertEquals(Map.of(Consumable.COLD_RESISTANCE, new EffectTime(754_000, 1000)), shown);
 		timers.onScreen(shown);
 		assertEquals(754_500L, timers.left(Consumable.COLD_RESISTANCE));
-		// counts down inside the shown second, no reset per poll
 		timers.tick(0, true);
 		timers.tick(400, true);
 		timers.onScreen(shown);
 		assertEquals(754_100L, timers.left(Consumable.COLD_RESISTANCE));
 		assertNull(text.screen("§rSkyBlock Menu", List.of()));
+	}
+
+	@Test
+	void effectsScreenWithPages() {
+		Map<Consumable, EffectTime> shown = text.screen("§r(1/2) Active Effects", List.of(
+				new EffectText.Item("§6Fiesta Flask I", List.of("", "§7Consume while §bMayor Cole's §6Mining", "§5Gemstones§7.",
+						"§7Duration: §a60m", "", "§7Remaining: §f5:30", "", "§f§lCOMMON")),
+				new EffectText.Item("§fFilet O' Fortune I", List.of("", "§7Grants §6+20 Mining Fortune§7.", "", "§7Remaining: §f5:31", "",
+						"§f§lCOMMON"))));
+		assertEquals(Map.of(Consumable.FIESTA_FLASK, new EffectTime(330_000, 1000), Consumable.FILET_O_FORTUNE,
+				new EffectTime(331_000, 1000)), shown);
 	}
 
 	@Test

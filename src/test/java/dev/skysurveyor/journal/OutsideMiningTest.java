@@ -34,7 +34,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-// counts from rec 5 (research/09)
 class OutsideMiningTest {
 	private final List<JournalEntry> entries = new ArrayList<>();
 	private final List<MiningEntry> mining = new ArrayList<>();
@@ -57,7 +56,6 @@ class OutsideMiningTest {
 		assertEquals(23_300, entry.at());
 	}
 
-	// made up: what a line says about its blocks (progression-design.md s4.3)
 	@Test
 	void aLineCarriesItsBlocksColdAndBoost() {
 		hit(0);
@@ -65,7 +63,6 @@ class OutsideMiningTest {
 		event(5_000, new ColdChanged(-2));
 		hit(5_000);
 		outside.onBlockBreak("lime_stained_glass_pane", 1);
-		// glacite isnt a gem block
 		outside.onBlockBreak("packed_ice", 0);
 		event(10_000, new PickaxeAbility(MiningMeter.BOOST));
 		hit(15_000);
@@ -80,7 +77,6 @@ class OutsideMiningTest {
 		assertEquals(4, line.blocks());
 		assertEquals(3, line.spread());
 		assertEquals((0 + 2 + 4 + 4) / 4.0, line.cold());
-		// to the last hit, the rest is the next lines
 		assertEquals(30_000L, line.minedMillis());
 		assertEquals(15_000L, line.boostMillis());
 		assertEquals(MiningMeter.BOOST, line.ability());
@@ -96,7 +92,6 @@ class OutsideMiningTest {
 		assertEquals(0L, line.boostMillis());
 	}
 
-	// a stash msgs blocks arent the next lines
 	@Test
 	void droppedMsgsDropTheirBlocks() {
 		hit(0);
@@ -114,7 +109,6 @@ class OutsideMiningTest {
 		assertEquals(19_000L, mining.getFirst().minedMillis());
 	}
 
-	// nothing added = the gems come w/ the next msg, blocks wait for them
 	@Test
 	void anEmptyMsgKeepsTheBlocks() {
 		hit(0);
@@ -140,11 +134,9 @@ class OutsideMiningTest {
 		sacks(12_000, 10, item("Rough Jade Gemstone", 200));
 		assertEquals(1, mining.getFirst().blocks());
 		assertEquals(5_000L, mining.getFirst().minedMillis());
-		// no pickaxe ability used yet
 		assertNull(mining.getFirst().ability());
 	}
 
-	// counts made up: the line in a msgs window drops it, even while mining (research/22)
 	@Test
 	void stashTransferIsntMined() {
 		hit(0);
@@ -159,7 +151,6 @@ class OutsideMiningTest {
 		assertEquals(Map.of("Rough Jade Gemstone", 2_000L), mining.getLast().items());
 	}
 
-	// transferred in the shaft, msg came after leaving
 	@Test
 	void stashTransferInAShaftMsgOutside() {
 		hit(0);
@@ -191,7 +182,6 @@ class OutsideMiningTest {
 	@Test
 	void skipsSacksWithoutMiningInTheirWindow() {
 		hit(0);
-		// stash pickup or a craft a minute later
 		sacks(60_000, 30, item("Glacite", 64));
 		assertTrue(mining.isEmpty());
 	}
@@ -219,7 +209,6 @@ class OutsideMiningTest {
 		assertTrue(mining.isEmpty());
 	}
 
-	// synthetic: 140 glacite from before got compacted in the shaft
 	@Test
 	void shaftCompactionShortfallComesOffOutsideAdds() {
 		hit(0);
@@ -243,7 +232,6 @@ class OutsideMiningTest {
 		assertEquals(Map.of("Glacite", 60L), mining.getLast().items());
 	}
 
-	// synthetic: 24 of 412 flawed from compacting rough, tail ratio 2,000 rough to 388 flawed
 	@Test
 	void tailRatioLeavesOutCompactedFlawed() {
 		hit(0);
@@ -253,7 +241,6 @@ class OutsideMiningTest {
 		event(26_000, new Pristine(item("Flawed Jade Gemstone", 97)));
 		now = 30_000;
 		outside.onWorldChange(now);
-		// 97 * 2000 / 388 = 500
 		assertEquals(500L, mining.getLast().items().get("Rough Jade Gemstone"));
 	}
 
@@ -265,7 +252,6 @@ class OutsideMiningTest {
 		assertEquals(Map.of("Flawed Jade Gemstone", 70L), mining.getFirst().items());
 	}
 
-	// 1:59.3 pristine never reported, portal at 2:11.5. rough from the gems ratio so far
 	@Test
 	void estimatesTheTailBeforeAWorldChange() {
 		hit(0);
@@ -279,7 +265,6 @@ class OutsideMiningTest {
 		assertEquals(2, mining.size());
 		MiningEntry tail = mining.getLast();
 		assertTrue(tail.estimated());
-		// 34 * 5370 / 810 = 225.4
 		Map<String, Long> expected = new LinkedHashMap<>();
 		expected.put("Flawed Jade Gemstone", 34L);
 		expected.put("Rough Jade Gemstone", 225L);
@@ -305,6 +290,62 @@ class OutsideMiningTest {
 	}
 
 	@Test
+	void tailAfterAnEndGoesToTheNewSession() {
+		hit(1_000);
+		sacks(23_300, 30, item("Flawed Jade Gemstone", 810), item("Rough Jade Gemstone", 5370));
+		end(24_000);
+		hit(30_000);
+		event(31_000, new Pristine(item("Flawed Jade Gemstone", 34)));
+		now = 34_000;
+		outside.onWorldChange(now);
+
+		assertEquals(2, mining.size());
+		assertEquals(1_000, mining.getFirst().sessionId());
+		assertEquals(30_000, mining.getLast().sessionId(), "the ended session had nothing left to report");
+		assertEquals(34_000, mining.getLast().at());
+		assertEquals(Map.of("Flawed Jade Gemstone", 34L, "Rough Jade Gemstone", 225L), mining.getLast().items());
+	}
+
+	@Test
+	void tailAcrossAnEndIsSplit() {
+		hit(1_000);
+		sacks(23_300, 30, item("Flawed Jade Gemstone", 810), item("Rough Jade Gemstone", 5370));
+		hit(25_000);
+		event(26_000, new Pristine(item("Flawed Jade Gemstone", 34)));
+		end(27_000);
+		hit(30_000);
+		event(31_000, new Pristine(item("Flawed Jade Gemstone", 68)));
+		event(32_000, new Pristine(item("Flawed Sapphire Gemstone", 321)));
+		now = 34_000;
+		outside.onWorldChange(now);
+
+		assertEquals(3, mining.size());
+		MiningEntry old = mining.get(1);
+		assertEquals(1_000, old.sessionId());
+		assertEquals(27_000, old.at());
+		assertEquals(Map.of("Flawed Jade Gemstone", 34L, "Rough Jade Gemstone", 225L), old.items());
+		MiningEntry fresh = mining.get(2);
+		assertEquals(30_000, fresh.sessionId());
+		assertEquals(34_000, fresh.at());
+		assertEquals(Map.of("Flawed Jade Gemstone", 68L, "Rough Jade Gemstone", 451L, "Flawed Sapphire Gemstone", 321L), fresh.items());
+	}
+
+	@Test
+	void sacksAfterAnEndWithNothingOwedGoToTheNewSession() {
+		hit(1_000);
+		hit(5_000);
+		sacks(6_000, 30, item("Glacite", 500));
+		end(7_000);
+		hit(9_000);
+		sacks(12_000, 6, item("Glacite", 200));
+
+		assertEquals(2, mining.size());
+		assertEquals(1_000, mining.getFirst().sessionId());
+		assertEquals(9_000, mining.getLast().sessionId(), "the first msg already reported the old mining");
+		assertEquals(12_000, mining.getLast().at());
+	}
+
+	@Test
 	void fileRoundTrip(@TempDir Path dir) throws IOException {
 		hit(0);
 		sacks(23_300, 30, item("Glossy Gemstone", 1), item("Refined Mineral", 1));
@@ -314,7 +355,6 @@ class OutsideMiningTest {
 		assertEquals(List.of(priced), file.read());
 	}
 
-	// counts made up: stash rough compacted later isnt short, the next msg keeps its mining
 	@Test
 	void compactedStashItemsArentShort() {
 		hit(0);
@@ -329,7 +369,6 @@ class OutsideMiningTest {
 		assertEquals(Map.of("Rough Jade Gemstone", 2_000L), mining.getLast().items());
 	}
 
-	// counts made up: same for mob drops w/o mining in the window
 	@Test
 	void compactedDropsWithoutMiningArentShort() {
 		hit(0);
@@ -343,7 +382,6 @@ class OutsideMiningTest {
 		assertEquals(Map.of("Rough Jade Gemstone", 2_000L), mining.getLast().items());
 	}
 
-	// rec 6 at 0:01.8 + 0:37.4: compacted glacite off, 27 short in the 1st off the 2nd
 	@Test
 	void compactionInSacksIsntCountedTwice() {
 		hit(0);
@@ -354,11 +392,9 @@ class OutsideMiningTest {
 				List.of(item("Glacite", 3_360)), 0, 0));
 
 		assertEquals(Map.of("Enchanted Glacite", 32L, "Enchanted Hard Stone", 1L, "Refined Mineral", 2L), mining.get(0).items());
-		// hard stone still 465 - 329 short
 		assertEquals(Map.of("Enchanted Glacite", 21L, "Glacite", 21L), mining.get(1).items());
 	}
 
-	// rec 6 at 28:21.4, mined in its window so not skipped for that
 	@Test
 	void supercraftWithItsInputsRemovedStillCountsNothing() {
 		hit(0);
@@ -372,8 +408,6 @@ class OutsideMiningTest {
 		assertEquals(Map.of("Flawed Jade Gemstone", 151L, "Rough Jade Gemstone", 513L), mining.getFirst().items());
 	}
 
-	// hand sums outside shafts: glacite 79,666 in, 79,200 out, hard stone 8,761 in, 8,640 out
-	// JADE_1 compacted 453 hard stone more than it got, off the next
 	@Test
 	void recordingSix() throws IOException {
 		Map<String, Long> reported = totals(replayed("2026-11-17_19-16-17.jsonl"), false);
@@ -381,11 +415,9 @@ class OutsideMiningTest {
 		assertEquals(null, reported.get("Hard Stone"));
 		assertEquals(525L, reported.get("Enchanted Glacite"));
 		assertEquals(17L, reported.get("Enchanted Hard Stone"));
-		// jade supercrafts after JADE_1 not mined
 		assertEquals(null, reported.get("Fine Jade Gemstone"));
 	}
 
-	// matches hand sums outside shafts (research/09)
 	@Test
 	void recordingFive() throws IOException {
 		List<MiningEntry> replayed = replayed("2026-11-15_16-10-29.jsonl");
@@ -396,10 +428,8 @@ class OutsideMiningTest {
 		assertEquals(5L, reported.get("Glossy Gemstone"));
 		assertEquals(35L, reported.get("Refined Mineral"));
 		assertEquals(55_749L, reported.get("Glacite"));
-		// nothing from the shafts or the jasper supercrafts
 		assertEquals(null, reported.get("Fine Jasper Gemstone"));
 		assertEquals(null, reported.get("Rough Jasper Gemstone"));
-		// pristine flawed after the last sacks msg before each portal
 		assertEquals(1_497L, tail.get("Flawed Jade Gemstone"));
 		assertEquals(1_312L, tail.get("Flawed Sapphire Gemstone"));
 	}
@@ -414,7 +444,6 @@ class OutsideMiningTest {
 		return replayed;
 	}
 
-	// estimated tails or reported
 	private static Map<String, Long> totals(List<MiningEntry> mining, boolean estimated) {
 		Map<String, Long> totals = new LinkedHashMap<>();
 		for (MiningEntry entry : mining) {
@@ -427,6 +456,11 @@ class OutsideMiningTest {
 		now = at;
 		journal.onBlockHit(at);
 		outside.onBlockHit(at);
+	}
+
+	private void end(long at) {
+		now = at;
+		outside.onSessionEnd(journal.endSession(at), at);
 	}
 
 	private void event(long at, ShaftEvent event) {

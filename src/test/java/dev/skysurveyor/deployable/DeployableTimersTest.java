@@ -21,7 +21,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// stands + chat from game logs 12-06 21-51 and 11-27 16-57. player spots made up next to them unless said
 class DeployableTimersTest {
 	private static final String WISP_300 = "§6§lWill-o'-wisp §e300s";
 	private static final String REMOVED = "§eYour previous §6Will-o'-wisp §ewas removed!";
@@ -42,7 +41,6 @@ class DeployableTimersTest {
 		changes.addAll(timers.tick(now, inShaft));
 	}
 
-	// 12-06 ONYX_1: stands 39527 + 39526 at t=1165999, no chat. player spot from t=1164994, 2 blocks off
 	@Test
 	void firstPlacementWithoutChat() {
 		scan(1_165_999, -174.2, 5.0, -177.1, new Seen(39527, WISP_300, -172.4, 4.0, -176.4), new Seen(39526, "", -172.4, 4.1, -176.4));
@@ -57,7 +55,6 @@ class DeployableTimersTest {
 		assertEquals(250_000, timers.shown(1_215_999, true).millis(), "counts on between scans");
 	}
 
-	// 12-06 JASP_1: old stand 68498 at 278s, removed line t=161342, new 68630 at t=161999, old gone then
 	@Test
 	void replacedWithTheRemovedLine() {
 		scan(160_997, -110.0, 8.1, -182.6, new Seen(68498, wisp(278), -133.4, 10.6, -179.1));
@@ -66,7 +63,6 @@ class DeployableTimersTest {
 		assertNull(timers.shown(160_997, false), "someone elses in the tunnels");
 		assertNotNull(timers.shown(160_997, true), "anyones in a shaft");
 		timers.onChat(161_342, REMOVED);
-		// 10 blocks off, only the line makes it own
 		scan(161_999, -152.8, 22.9, -169.0, new Seen(68630, WISP_300, -151.4, 21.2, -179.6));
 		tick(161_999, false);
 		Shown shown = timers.shown(161_999, false);
@@ -90,8 +86,6 @@ class DeployableTimersTest {
 		assertTrue(changes.contains(new Ended(Deployables.defaults().byName("Will-o'-wisp"), 1, End.REPLACED, true)));
 	}
 
-	// 12-02 JADE_1: own 21287 at 9s t=805997, removed line t=806099, new 22227 t=806996. the old one ended on the line
-	// and the gap gave "No Will-o'-wisp". 1st sighting made up
 	@Test
 	void replacedOwnOneCountsTillTheNewOneShows() {
 		scan(515_000, -146.0, 26.0, -180.0, new Seen(21287, WISP_300, -148.1, 27.6, -181.4));
@@ -123,7 +117,6 @@ class DeployableTimersTest {
 		assertTrue(changes.stream().noneMatch(c -> c instanceof RanOut));
 	}
 
-	// 12-06 ONYX_1: 39527 at 9s t=1457997, out of view 1458995, back at 1s t=1465997, despawn line t=1466281
 	@Test
 	void countsThroughAnOutOfViewGapThenDespawns() {
 		scan(1_165_999, -174.2, 5.0, -177.1, new Seen(39527, WISP_300, -172.4, 4.0, -176.4));
@@ -158,7 +151,6 @@ class DeployableTimersTest {
 		assertTrue(changes.contains(new RanOut(Deployables.defaults().byName("Will-o'-wisp"))));
 	}
 
-	// 11-27 m218F: 900536 first seen 11 blocks off a second after the last spot
 	@Test
 	void useKeyMakesItOwnPastNear() {
 		Deployables.Kind wisp = Deployables.defaults().byName("Will-o'-wisp");
@@ -171,7 +163,6 @@ class DeployableTimersTest {
 		assertFalse(((Started) changes.getLast()).own(), "too long after the use");
 	}
 
-	// 11-26 23-10: the only 600s start in 58 logs
 	@Test
 	void sixHundredStart() {
 		scan(468_995, 1, 0, 0, new Seen(1752081, "§6§lWill-o'-wisp §e600s", 0, 0, 0));
@@ -192,7 +183,6 @@ class DeployableTimersTest {
 		assertEquals(List.of(new Ended(Deployables.defaults().byName("Will-o'-wisp"), 1, End.LEFT, true)), changes);
 	}
 
-	// 11-27: 546951 fresh at 300 but 47 blocks off, Glacite Lantern 481893 first seen at 287
 	@Test
 	void othersInTheTunnelsDontCount() {
 		scan(1_127_999, 0, 0, 0, new Seen(546951, WISP_300, 46, 5, 10));
@@ -202,7 +192,6 @@ class DeployableTimersTest {
 		assertTrue(changes.stream().allMatch(c -> c instanceof Started s && !s.own()));
 	}
 
-	// 11-27 m10AG: 460060 at 81s, 56 blocks off
 	@Test
 	void partyWispInAShaftCounts() {
 		scan(1_293_998, 0, 0, 0, new Seen(460060, wisp(81), 56, 0, 0));
@@ -237,7 +226,6 @@ class DeployableTimersTest {
 		assertTrue(shown.own());
 	}
 
-	// 11-27 m221R: own 546524 placed t=1117000, back on m221R t=1398999 at 21s, removed t=1402247, new 564076 t=1402999
 	@Test
 	void pickedUpOnTheSameTunnelServer() {
 		timers.onServer("m221R");
@@ -264,7 +252,6 @@ class DeployableTimersTest {
 		assertEquals(300_000, shown.millis());
 	}
 
-	// same as above, but the stand loads b4 the scoreboard says the server
 	@Test
 	void pickedUpWhenTheServerComesLate() {
 		timers.onServer("m221R");

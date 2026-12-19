@@ -16,22 +16,18 @@ import dev.skysurveyor.debug.EventLog.Kind;
 import dev.skysurveyor.debug.EventLog.Line;
 import dev.skysurveyor.journal.JsonLinesFile;
 
-// skysurveyor/events.jsonl + one older file. not player data, a version may drop it. io thread only
 public final class EventFile {
 	public static final String FILE = "events.jsonl";
 	public static final String OLD = "events.old.jsonl";
-	// display choice, ~300 KB a file
 	static final int MAX_LINES = 2000;
 
 	private final Path folder;
-	// -1 = not counted yet
 	private int written = -1;
 
 	public EventFile(Path folder) {
 		this.folder = folder;
 	}
 
-	// newest max lines, old file 1st. broken lines skipped
 	public List<Line> load(int max) {
 		List<Line> lines = new ArrayList<>();
 		read(folder.resolve(OLD), lines);
@@ -61,7 +57,7 @@ public final class EventFile {
 			Files.writeString(file, start + json + "\n", StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
 			written++;
 		} catch (IOException | RuntimeException e) {
-			// no guard, its listener would write here again
+			// no guard, it would loop
 			written = -1;
 		}
 	}
@@ -81,11 +77,9 @@ public final class EventFile {
 				if (line != null) into.add(line);
 			}
 		} catch (IOException | RuntimeException e) {
-			// half a log beats none
 		}
 	}
 
-	// null = blank, broken or a kind we dont know
 	static Line parse(String text) {
 		if (text.isBlank()) return null;
 		try {

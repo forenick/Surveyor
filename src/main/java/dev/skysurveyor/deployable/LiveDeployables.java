@@ -25,9 +25,7 @@ import dev.skysurveyor.hud.AlertTitle;
 import dev.skysurveyor.sound.AlertSound;
 import dev.skysurveyor.util.TextUtil;
 
-// client thread. reads name stands the client already has, draws nothing in the world, sends nothing
 public final class LiveDeployables {
-	// countdown moves once a second. display choice
 	private static final int SCAN_TICKS = 5;
 	private static final int BAG_TICKS = 20;
 
@@ -55,7 +53,6 @@ public final class LiveDeployables {
 		if (client.level != null && client.player != null) {
 			if (tick % SCAN_TICKS == 0) scan(client.level, client.player, now);
 			if (tick % BAG_TICKS == 0) carried = carried(client.player.getInventory());
-			// only reads the key, a click in a menu isnt a placement
 			if (client.options.keyUse.isDown() && client.gui.screen() == null) used(client.player.getInventory().getSelectedItem(), now);
 		}
 		Kind ranOut = null;
@@ -76,28 +73,23 @@ public final class LiveDeployables {
 		timers.onServer(scoreboard.server(poll.scoreboard()));
 	}
 
-	// inShaft is still the last ticks
 	public void onWorldChange() {
 		timers.onWorldChange(System.currentTimeMillis(), inShaft);
 		alert.onWorldChange();
 	}
 
-	// own hits only, block = id w/o namespace
 	public void onBlockHit(String block) {
 		if (tracker.inMiningArea() || tracker.currentShaft() != null) alert.onHit(System.currentTimeMillis(), MinedBlocks.defaults().counts(block));
 	}
 
-	// null = none out for u
 	public DeployableTimers.Shown view() {
 		return timers.shown(System.currentTimeMillis(), inShaft);
 	}
 
-	// screenshot test
 	public void show(DeployableAlert.Alert shown) {
 		title.show(shown.title(), DeployableAlert.text(shown, title.titles()), System.currentTimeMillis());
 	}
 
-	// every entity the client has, a shaft wisp counts at any distance
 	private void scan(ClientLevel level, LocalPlayer player, long now) {
 		List<DeployableTimers.Seen> seen = new ArrayList<>();
 		for (Entity entity : level.entitiesForRendering()) {
@@ -114,7 +106,6 @@ public final class LiveDeployables {
 		if (kind != null && kind != Deployables.UNKNOWN) timers.onUse(now, kind);
 	}
 
-	// null = not a mining deployable
 	private Kind kind(ItemStack stack) {
 		if (stack.isEmpty()) return null;
 		ItemLore lore = stack.get(DataComponents.LORE);
@@ -122,7 +113,6 @@ public final class LiveDeployables {
 		return text.item(TextUtil.toLegacy(stack.getHoverName()), List.of(TextUtil.toLegacy(lore.lines().getFirst())));
 	}
 
-	// 1st in file order, the one a title names
 	private Kind carried(Inventory inventory) {
 		Kind found = null;
 		int foundAt = Integer.MAX_VALUE;

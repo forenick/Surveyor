@@ -10,7 +10,6 @@ public final class FiestaText {
 	private FiestaText() {
 	}
 
-	// flaskLeft in ms, null = not running
 	public static String tile(Fiesta.Reading reading, Long flaskLeft) {
 		if (reading.on() == null) return "§eUnknown";
 		if (!reading.on()) return "§7Off";

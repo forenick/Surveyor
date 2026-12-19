@@ -22,7 +22,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class JournalFileTest {
-	// lines 12 and 4 of old-saves/0.22.0-alpha.10/journal.jsonl
 	private static final String JADE = "{\"version\":1,\"sessionId\":1794174082851,\"shaftId\":\"JADE_1\",\"enteredAt\":1794174160153,"
 			+ "\"durationMillis\":7296,\"exit\":\"BYE\",\"exitPowder\":1000,\"searchMillis\":36069,\"corpses\":[{\"type\":\"Umber\","
 			+ "\"looted\":false},{\"type\":\"Tungsten\",\"looted\":false},{\"type\":\"Tungsten\",\"looted\":false},{\"type\":\"Tungsten\","
@@ -35,7 +34,6 @@ class JournalFileTest {
 			+ "\"loots\":[],\"mayhemBuffs\":[\"Suspicious Scrap chance\"],\"campfiresAt\":[],\"coldAtExit\":0,\"scrapFound\":0,"
 			+ "\"pristineProcs\":0,\"pristineItems\":{},\"sacksAdded\":{},\"sacksRemoved\":{},\"crystals\":[],\"otherDrops\":{},"
 			+ "\"prices\":{},\"campfireColds\":[]}";
-	// line 1 of old-saves/0.2.x/journal.jsonl, oldest format
 	private static final String PERIDOT_0_2 = "{\"version\":1,\"sessionId\":1794413789542,\"shaftId\":\"PERI_1\",\"enteredAt\":1794413802805,"
 			+ "\"durationMillis\":6709,\"exit\":\"BYE\",\"exitPowder\":1000,\"searchMillis\":8889,\"corpses\":[{\"type\":\"Umber\","
 			+ "\"looted\":false},{\"type\":\"Umber\",\"looted\":false},{\"type\":\"Umber\",\"looted\":false}],\"extraCorpses\":0,"
@@ -45,7 +43,6 @@ class JournalFileTest {
 	@Test
 	void linesMissingFieldsAreSkippedAndKept(@TempDir Path dir) throws IOException {
 		Path path = dir.resolve("journal.jsonl");
-		// topaz line cut by hand after exitPowder
 		String cut = TOPAZ.substring(0, TOPAZ.indexOf(",\"searchMillis\"")) + "}";
 		String noExit = JADE.replace("\"exit\":\"BYE\",", "");
 		String text = String.join("\n", JADE, "{}", cut, "{\"corpses\":null,\"loots\":[]}", noExit, PERIDOT_0_2, TOPAZ) + "\n";
@@ -53,13 +50,11 @@ class JournalFileTest {
 
 		List<JournalEntry> entries = new JournalFile(path, Runnable::run).read();
 		assertEquals(List.of("JADE_1", "PERI_1", "TOPA_1"), entries.stream().map(JournalEntry::shaftId).toList());
-		// what crashed before: hud refresh + journal open
 		JournalStats.allTime(entries);
 		HudData.Totals.of(entries, TextPatterns.defaults());
 		assertEquals(text, Files.readString(path, StandardCharsets.UTF_8), "read never changes the file");
 	}
 
-	// threw past the per line catch, whole load failed = empty journal
 	@Test
 	void badValuesOnlyLoseTheirOwnLine(@TempDir Path dir) throws IOException {
 		Path path = dir.resolve("journal.jsonl");
@@ -76,6 +71,8 @@ class JournalFileTest {
 		assertEquals(new ItemPrice(null, 12.5, null, null), entries.get(1).prices().get("JADE"), "text that isnt a number = no price");
 		assertEquals(new ItemPrice(null, 3.0, null, null), entries.get(1).prices().get("ROUGH_JADE_GEM"), "a number as text still reads");
 		assertEquals(text, Files.readString(path, StandardCharsets.UTF_8), "load never changes the file");
+		assertFalse(file.failed());
+		assertFalse(file.allRead(), "shafts are missing, nothing may be tidied by this list");
 
 		file.append(EntryBuilder.from(entries.getFirst().withPrices(null)).shaftId("AMBE_1").enteredAt(1794175000000L).build());
 		String now = Files.readString(path, StandardCharsets.UTF_8);
@@ -83,13 +80,13 @@ class JournalFileTest {
 		assertEquals(List.of("JADE_1", "JADE_1", "PERI_1", "AMBE_1"), file.load().join().stream().map(JournalEntry::shaftId).toList());
 	}
 
-	// 0.27.0-alpha.3: fiesta, flaskMillis, spawnBlock behind fossil, boostBlocks last in mining
 	@Test
 	void newFieldsGoLastAndComeBack(@TempDir Path dir) throws IOException {
 		Path path = dir.resolve("journal.jsonl");
 		Files.writeString(path, JADE + "\n", StandardCharsets.UTF_8);
 		JournalFile file = new JournalFile(path, Runnable::run);
 		JournalEntry old = file.load().join().getFirst();
+		assertTrue(file.allRead());
 		assertEquals(null, old.fiesta());
 		assertEquals(null, old.flaskMillis());
 		assertEquals(null, old.spawnBlock());
@@ -105,7 +102,6 @@ class JournalFileTest {
 		assertEquals(380, back.mining().boostBlocks());
 	}
 
-	// 0.30.0-alpha.57: effects last in mining, behind cold + coldRes. a line w/o it (alpha.55) reads as not known
 	@Test
 	void effectsGoLastInMining(@TempDir Path dir) throws IOException {
 		Path path = dir.resolve("journal.jsonl");
@@ -145,23 +141,23 @@ class JournalFileTest {
 		assertFalse(file.failed(), "skipped lines arent a failed read");
 	}
 
-	// first run hint waits on this, never for a player w/ shafts
 	@Test
 	void unreadableFileCountsAsFailed(@TempDir Path dir) throws IOException {
 		JournalFile missing = new JournalFile(dir.resolve("none.jsonl"), Runnable::run);
 		assertTrue(missing.load().join().isEmpty());
 		assertFalse(missing.failed(), "no file yet = new player");
+		assertTrue(missing.allRead());
 
 		Path folder = Files.createDirectory(dir.resolve("journal.jsonl"));
 		JournalFile broken = new JournalFile(folder, Runnable::run);
 		assertTrue(broken.load().join().isEmpty());
 		assertTrue(broken.failed());
+		assertFalse(broken.allRead());
 	}
 
 	@Test
 	void badUtf8OnlyLosesItsOwnLine(@TempDir Path dir) throws IOException {
 		Path path = dir.resolve("journal.jsonl");
-		// write died inside a ❄ (e2 9d 84)
 		byte[] torn = {'{', '"', 'x', '"', ':', '"', (byte) 0xE2, (byte) 0x9D};
 		byte[] jade = (JADE + "\n").getBytes(StandardCharsets.UTF_8);
 		byte[] topaz = ("\n" + TOPAZ + "\n").getBytes(StandardCharsets.UTF_8);
@@ -177,7 +173,6 @@ class JournalFileTest {
 	@Test
 	void appendAfterCutOffLineStartsNewLine(@TempDir Path dir) throws IOException {
 		Path path = dir.resolve("journal.jsonl");
-		// write died halfway through the topaz line
 		String torn = JADE + "\n" + TOPAZ.substring(0, 300);
 		Files.writeString(path, torn, StandardCharsets.UTF_8);
 

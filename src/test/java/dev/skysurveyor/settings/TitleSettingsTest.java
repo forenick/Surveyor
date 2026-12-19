@@ -60,7 +60,6 @@ class TitleSettingsTest {
 		assertEquals("§cWill-o'-wisp ran out", DeployableAlert.text(new DeployableAlert.Alert(DeployableAlert.Type.RAN_OUT, "Will-o'-wisp"), own).title());
 	}
 
-	// whole section: only in the file once one differs, gone again at default
 	@Test
 	void savedOnlyOnceOneDiffers(@TempDir Path tmp) throws Exception {
 		ConfigFile config = new ConfigFile(tmp);

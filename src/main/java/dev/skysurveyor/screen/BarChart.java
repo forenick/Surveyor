@@ -28,12 +28,10 @@ final class BarChart {
 	record Bar(SessionSummary session, double value, int argb, List<Component> tooltip) {
 	}
 
-	// average null = no line
 	record Look(ChartType type, int lineArgb, double[] steps, DoubleFunction<String> axisText, Double average, int averageArgb,
 			String legend, List<String> averageTip, String empty) {
 	}
 
-	// display choices
 	static final int AXIS_GAP = 3;
 	private static final int MIN_PLOT = 60;
 	private static final int PLOT_TOP = 4;
@@ -43,14 +41,12 @@ final class BarChart {
 	private BarChart() {
 	}
 
-	// room = column inner width
 	static FlowLayout of(Font font, List<Bar> all, Look look, int room, int screenHeight, Consumer<SessionSummary> open) {
 		FlowLayout wrapper = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		if (all.isEmpty()) {
 			wrapper.child(label(look.empty()));
 			return wrapper;
 		}
-		// display choice
 		int chartHeight = Math.clamp(screenHeight / 3, 50, 110);
 		ChartAxis.Scale scale = ChartAxis.scale(all.stream().mapToDouble(Bar::value).max().orElse(0),
 				all.stream().mapToDouble(Bar::value).min().orElse(0), look.steps());
@@ -100,7 +96,6 @@ final class BarChart {
 			int barHeight = Math.max(1, Math.abs(zero - end));
 			BoxComponent box;
 			if (look.type() == ChartType.LINE) {
-				// invisible, easy to hover
 				box = new HoverFlow.Box(Sizing.fixed(barWidth + barGap), Sizing.fixed(base - PLOT_TOP + 1), HoverFlow.ROW);
 				box.color(Color.ofArgb(0));
 				box.positioning(Positioning.absolute(bars.x(i) - barGap / 2, PLOT_TOP));
@@ -117,7 +112,6 @@ final class BarChart {
 			});
 			plot.child(box);
 		}
-		// legend went into the hover (review 12-03)
 		List<String> averageLines = new ArrayList<>();
 		averageLines.add(look.legend());
 		averageLines.addAll(look.averageTip());
@@ -127,7 +121,6 @@ final class BarChart {
 			int averageY = scale.y(Math.clamp(average, scale.bottom(), scale.top()), base, plotHeight);
 			plot.child(line(averageY, look.averageArgb()));
 			if (!averageTips.isEmpty()) {
-				// 1 px too thin to hover
 				BoxComponent band = UIComponents.box(Sizing.fill(100), Sizing.fixed(5));
 				band.color(Color.ofArgb(0));
 				band.positioning(Positioning.absolute(0, averageY - 2));
@@ -148,7 +141,6 @@ final class BarChart {
 		if (shown.size() > 1) {
 			String lastText = "§8" + JournalScreen.day(shown.getLast().session().start());
 			int lastX = left + (shown.size() - 1) * (barWidth + barGap) + barWidth - font.width(lastText);
-			// display choice
 			if (lastX > left + font.width(firstText) + 6) {
 				LabelComponent last = label(lastText);
 				last.positioning(Positioning.absolute(lastX, 1));
@@ -159,7 +151,7 @@ final class BarChart {
 		return wrapper;
 	}
 
-	private static BoxComponent line(int y, int argb) {
+	static BoxComponent line(int y, int argb) {
 		BoxComponent line = UIComponents.box(Sizing.fill(100), Sizing.fixed(1));
 		line.fill(true);
 		line.color(Color.ofArgb(argb));

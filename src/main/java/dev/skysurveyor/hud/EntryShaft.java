@@ -15,11 +15,9 @@ import dev.skysurveyor.journal.CorpseCounts;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalStats.CorpseCount;
 
-// a shafts own values for templates + the hud. type null = no id yet. event, fiesta, verdict null = none
 public record EntryShaft(String type, String variant, List<Corpse> corpses, Map<String, CorpseCount> counts, List<String> mayhem,
 		String event, String fiesta, boolean fossil, String verdict) {
 
-	// live, loots count
 	public static EntryShaft live(Shaft shaft, Predicate<String> hasFossil, String event, String fiesta, String verdict) {
 		String type = shaft.id() == null ? null : shaft.id().type();
 		String variant = shaft.id() == null ? null : shaft.id().variant();
@@ -28,12 +26,10 @@ public record EntryShaft(String type, String variant, List<Corpse> corpses, Map<
 				fiesta, fossil, verdict);
 	}
 
-	// as u walked in: nothing looted, so a loot in the title time changes nothing
 	public static EntryShaft atEntry(Shaft shaft, Predicate<String> hasFossil, String event, String fiesta, String verdict) {
 		return live(shaft, hasFossil, event, fiesta, verdict).fresh();
 	}
 
-	// a saved shaft, fresh() for how it was at entry. no event or verdict saved
 	public static EntryShaft of(JournalEntry entry, Predicate<String> hasFossil, String fiesta) {
 		String id = entry.shaftId();
 		int cut = id == null ? -1 : id.indexOf('_');
@@ -52,12 +48,10 @@ public record EntryShaft(String type, String variant, List<Corpse> corpses, Map<
 		return new EntryShaft(type, variant, corpses, counts, mayhem, event, fiesta, fossil, text);
 	}
 
-	// f.e. "Jade 1", null = no id
 	public String name(ShaftNames names) {
 		return type == null ? null : names.shaftName(type, variant);
 	}
 
-	// null = tab list not read yet
 	public Long left(String corpseType) {
 		if (counts.isEmpty()) return null;
 		CorpseCount count = counts.get(corpseType);
@@ -68,7 +62,6 @@ public record EntryShaft(String type, String variant, List<Corpse> corpses, Map<
 		return corpses.isEmpty() ? null : (long) corpses.size();
 	}
 
-	// "3 corpses: 2 Lapis, Umber" in paint codes, the old entry title line. null = none known
 	public String corpseList() {
 		if (corpses.isEmpty()) return null;
 		Map<String, Integer> byType = new LinkedHashMap<>();
@@ -83,12 +76,10 @@ public record EntryShaft(String type, String variant, List<Corpse> corpses, Map<
 		return corpses.size() + (corpses.size() == 1 ? " corpse: " : " corpses: ") + String.join(comma, parts) + HudData.BACK;
 	}
 
-	// never 2 in 302 of nicks shafts, so joined
 	public String mayhemText() {
 		return mayhem.isEmpty() ? null : String.join(", ", mayhem);
 	}
 
-	// made up, for the editor + settings preview. not game data
 	public static List<EntryShaft> examples() {
 		return List.of(
 				made("JADE", "1", List.of("Lapis", "Lapis", "Lapis", "Tungsten"), List.of("Mining Fortune"), "Fortunate Freezing", null,

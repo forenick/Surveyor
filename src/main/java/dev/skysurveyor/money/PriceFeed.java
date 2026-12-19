@@ -2,29 +2,20 @@ package dev.skysurveyor.money;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.CancellationException;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import java.util.function.Consumer;
 import java.util.function.Function;
-import java.util.zip.GZIPInputStream;
+import java.util.function.LongSupplier;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -35,62 +26,64 @@ import com.google.gson.JsonPrimitive;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import dev.skysurveyor.util.Backoff;
+import dev.skysurveyor.util.Net;
 import dev.skysurveyor.util.SafeWrite;
 
-// io thread only (LiveMoney). reads public apis, sends nothing about u
 final class PriceFeed {
 	private static final Logger LOGGER = LoggerFactory.getLogger("Surveyor");
-	// hypixel caches bazaar 60-300s i think, no point asking more
 	static final long BAZAAR_MAX_AGE = 5 * 60_000L;
-	// display choice, rare drops + campfire only
 	static final long BINS_MAX_AGE = 30 * 60_000L;
 	static final long NAMES_MAX_AGE = 7 * 24 * 60 * 60_000L;
-	static final long RETRY_AFTER = 60_000L;
-	// whole download incl body, request timeout stops at headers
-	static final long DOWNLOAD_TIMEOUT_SECONDS = 60;
+	static final int MIN_BINS = 1000;
+	private static final int MAX_BYTES = 64 * 1024 * 1024;
 	private static final URI BAZAAR = URI.create("https://api.hypixel.net/v2/skyblock/bazaar");
-	// skyhanni + firmament use elite, hysky = skyblockers (research/03)
 	private static final List<URI> BINS = List.of(
 			URI.create("https://api.eliteskyblock.com/resources/auctions/neu?mode=smooth"),
 			URI.create("https://hysky.de/api/auctions/lowestbins"));
 	private static final URI ITEMS = URI.create("https://api.hypixel.net/v2/resources/skyblock/items");
-	// changes once a term (124 h), display choice
+	// shafts save this, keep short
 	static final long ELECTION_MAX_AGE = 10 * 60_000L;
 	private static final URI ELECTION = URI.create("https://api.hypixel.net/v2/resources/skyblock/election");
 
+	private static final String BAZAAR_NAME = "Bazaar";
+	private static final String BINS_NAME = "lowest BIN";
+	private static final String ITEMS_NAME = "item names and NPC";
+
 	private final Path pricesFile;
 	private final Path itemsFile;
-	private final String userAgent;
-	private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10))
-			.followRedirects(HttpClient.Redirect.NORMAL).build();
+	private final Net net;
+	private final LongSupplier clock;
+	private final Backoff bazaarWait = new Backoff();
+	private final Map<URI, Backoff> binsWait = new LinkedHashMap<>();
+	private final Backoff itemsWait = new Backoff();
+	private final Backoff electionWait = new Backoff();
 
-	private volatile boolean closed;
-	private volatile CompletableFuture<?> download;
 	private volatile PriceBook book = PriceBook.EMPTY;
 	private volatile Map<String, String> names = Map.of();
-	// id -> rarity
 	private volatile Map<String, String> tiers = Map.of();
-	// id -> item_model, id -> skin value + signature
 	private volatile Map<String, String> models = Map.of();
 	private volatile Map<String, List<String>> skins = Map.of();
 	private volatile Set<String> skinIds = Set.of();
 	private long namesAt;
-	private long failedAt = Long.MIN_VALUE / 2;
-	// failures of the newest fetch, null = none
+	private final Map<String, String> failures = new LinkedHashMap<>();
 	private volatile String lastFailure;
-	private long electionTriedAt = Long.MIN_VALUE / 2;
+	private long electionAt = Long.MIN_VALUE / 2;
 
 	PriceFeed(Path folder, String version) {
-		this.pricesFile = folder.resolve("prices.json");
-		this.itemsFile = folder.resolve("items.json");
-		this.userAgent = "Surveyor/" + version;
+		this(folder, new Net(version), System::currentTimeMillis);
 	}
 
-	// any thread. queued config saves still run
+	PriceFeed(Path folder, Net net, LongSupplier clock) {
+		this.pricesFile = folder.resolve("prices.json");
+		this.itemsFile = folder.resolve("items.json");
+		this.net = net;
+		this.clock = clock;
+		for (URI uri : BINS) binsWait.put(uri, new Backoff());
+	}
+
 	void close() {
-		closed = true;
-		CompletableFuture<?> running = download;
-		if (running != null) running.cancel(true);
+		net.close();
 	}
 
 	PriceBook book() {
@@ -132,7 +125,6 @@ final class PriceFeed {
 				Map<String, String> loaded = map(cached, "names", JsonElement::getAsString);
 				book = book.withNpc(PriceBook.parseBins(cached.getAsJsonObject("npc")));
 				names = loaded;
-				// pre 0.25.0 caches have no rarities, older ones no models, refetch
 				namesAt = cached.has("at") && cached.has("tiers") && cached.has("models") ? cached.get("at").getAsLong() : 0;
 				if (cached.has("tiers")) tiers = map(cached, "tiers", JsonElement::getAsString);
 				if (cached.has("models")) models = map(cached, "models", JsonElement::getAsString);
@@ -152,48 +144,72 @@ final class PriceFeed {
 	}
 
 	boolean stale(long now) {
-		if (now - failedAt < RETRY_AFTER) return false;
-		return now - book.bazaarAt() > BAZAAR_MAX_AGE || now - book.binsAt() > BINS_MAX_AGE || now - namesAt > NAMES_MAX_AGE;
+		return bazaarDue(now) || binsDue(now) || itemsDue(now);
 	}
 
-	// "Bazaar fetched, 1234 items", "Bazaar prices failed: IOException"
+	private boolean bazaarDue(long now) {
+		return now - book.bazaarAt() > BAZAAR_MAX_AGE && bazaarWait.ready(now);
+	}
+
+	private boolean binsDue(long now) {
+		return now - book.binsAt() > BINS_MAX_AGE && binsWait.values().stream().anyMatch(wait -> wait.ready(now));
+	}
+
+	private boolean itemsDue(long now) {
+		return now - namesAt > NAMES_MAX_AGE && itemsWait.ready(now);
+	}
+
 	private volatile Consumer<String> status = text -> {
 	};
 
 	void fetchStale(long now) {
 		boolean changed = false;
-		lastFailure = null;
-		if (now - book.bazaarAt() > BAZAAR_MAX_AGE) {
+		if (bazaarDue(now)) {
 			try {
 				Map<String, ItemPrice> bazaar = nonEmpty(PriceBook.parseBazaar(get(BAZAAR)), "Bazaar");
-				book = book.withBazaar(bazaar, System.currentTimeMillis());
+				book = book.withBazaar(bazaar, clock.getAsLong());
 				changed = true;
+				bazaarWait.worked();
+				worked(BAZAAR_NAME);
 				status.accept("Bazaar fetched, " + bazaar.size() + " items");
 			} catch (IOException | RuntimeException e) {
-				failed("Bazaar", e);
+				bazaarWait.failed(clock.getAsLong(), e);
+				failed(BAZAAR_NAME, e, bazaarWait.left(clock.getAsLong()));
 			}
 		}
-		if (now - book.binsAt() > BINS_MAX_AGE) {
+		if (binsDue(now)) {
 			Exception last = null;
 			for (URI uri : BINS) {
+				Backoff wait = binsWait.get(uri);
+				if (!wait.ready(now)) continue;
 				try {
-					Map<String, Double> bins = nonEmpty(PriceBook.parseBins(get(uri)), uri.getHost());
-					book = book.withBins(bins, System.currentTimeMillis());
+					Map<String, Double> bins = PriceBook.parseBins(get(uri));
+					if (bins.size() < MIN_BINS) throw new IOException(uri.getHost() + " sent no price list");
+					book = book.withBins(bins, clock.getAsLong());
 					changed = true;
+					wait.worked();
+					worked(BINS_NAME);
 					status.accept("lowest BINs fetched from " + uri.getHost() + ", " + bins.size() + " items");
 					last = null;
 					break;
 				} catch (IOException | RuntimeException e) {
 					LOGGER.warn("Could not get lowest BIN prices from {}: {}", uri.getHost(), e.toString());
 					last = e;
-					if (e instanceof Interrupted || e instanceof Closed) break;
+					if (e instanceof Interrupted || e instanceof Net.Closed) break;
+					String answered = e instanceof Net.BadStatus bad ? bad.host() : uri.getHost();
+					binsWait.forEach((bin, its) -> {
+						if (bin.equals(uri) || bin.getHost().equalsIgnoreCase(answered)) its.failed(clock.getAsLong(), e);
+					});
 				}
 			}
-			// only when all failed, working fallback shouldnt pause refreshes
-			if (last != null) failed("lowest BIN", last);
+			// a working fallback never pauses
+			if (last != null) {
+				long at = clock.getAsLong();
+				failed(BINS_NAME, last, binsWait.values().stream().mapToLong(wait -> wait.left(at)).min().orElse(0));
+			}
 		}
 		if (changed) writeJson(pricesFile, book.toJson());
-		if (now - namesAt > NAMES_MAX_AGE) {
+		if (itemsDue(now)) {
 			try {
 				JsonObject items = get(ITEMS);
 				Map<String, Double> npc = ItemIds.parseNpcPrices(items);
@@ -203,7 +219,9 @@ final class PriceFeed {
 				models = Map.copyOf(ItemIds.parseModels(items));
 				skins = Map.copyOf(ItemIds.parseSkins(items, skinIds));
 				book = book.withNpc(npc);
-				namesAt = System.currentTimeMillis();
+				namesAt = clock.getAsLong();
+				itemsWait.worked();
+				worked(ITEMS_NAME);
 				JsonObject json = new JsonObject();
 				json.addProperty("at", namesAt);
 				json.add("names", json(names, JsonPrimitive::new));
@@ -218,77 +236,70 @@ final class PriceFeed {
 				writeJson(itemsFile, json);
 				status.accept("item names fetched, " + names.size() + " items");
 			} catch (IOException | RuntimeException e) {
-				failed("item names and NPC", e);
+				itemsWait.failed(clock.getAsLong(), e);
+				failed(ITEMS_NAME, e, itemsWait.left(clock.getAsLong()));
 			}
 		}
 	}
 
-	// null = asked recently or failed. failure doesnt pause prices
 	JsonObject fetchElection(long now) {
-		if (now - electionTriedAt < ELECTION_MAX_AGE) return null;
-		electionTriedAt = now;
+		if (now - electionAt < ELECTION_MAX_AGE || !electionWait.ready(now)) return null;
 		try {
-			return get(ELECTION);
+			JsonObject json = get(ELECTION);
+			if (!json.has("mayor")) throw new IOException("no mayor in the election data");
+			electionAt = now;
+			electionWait.worked();
+			return json;
 		} catch (IOException | RuntimeException e) {
 			if (e instanceof Interrupted) Thread.currentThread().interrupt();
-			LOGGER.warn("Could not get the election data: {}", e.toString());
+			electionWait.failed(clock.getAsLong(), e);
+			LOGGER.warn("Could not get the election data, next try in {}: {}", minutes(electionWait.left(clock.getAsLong())), e.toString());
 			return null;
 		}
 	}
 
-	// 200 w/ error body parses empty, never wipe the cache
+	// error body parses empty, never wipe cache
 	private static <T extends Map<?, ?>> T nonEmpty(T parsed, String what) throws IOException {
 		if (parsed.isEmpty()) throw new IOException(what + " sent no prices");
 		return parsed;
 	}
 
-	private void failed(String what, Exception e) {
-		failedAt = System.currentTimeMillis();
+	private void worked(String what) {
+		failures.remove(what);
+		lastFailure = failures.isEmpty() ? null : String.join(", ", failures.values());
+	}
+
+	private void failed(String what, Exception e, long wait) {
+		if (e instanceof Net.Closed) return;
 		if (e instanceof Interrupted) Thread.currentThread().interrupt();
-		LOGGER.warn("Could not get {} prices: {}", what, e.toString());
-		String text = what + " prices failed: " + e.getClass().getSimpleName();
-		lastFailure = lastFailure == null ? text : lastFailure + ", " + text;
-		status.accept(text);
+		LOGGER.warn("Could not get {} prices, next try in {}: {}", what, minutes(wait), e.toString());
+		String text = what + " prices failed: " + (e instanceof Net.BadStatus bad ? "HTTP " + bad.status() : e.getClass().getSimpleName());
+		failures.put(what, text);
+		lastFailure = String.join(", ", failures.values());
+		status.accept(text + ", next try in " + minutes(wait));
+	}
+
+	private static String minutes(long millis) {
+		return Math.ceilDiv(millis, 60_000L) + " min";
 	}
 
 	String lastFailure() {
 		return lastFailure;
 	}
 
-	// io thread calls it, event log
 	void onStatus(Consumer<String> value) {
 		status = value;
 	}
 
 	private JsonObject get(URI uri) throws IOException {
-		if (closed) throw new Closed();
-		HttpRequest request = HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(30))
-				.header("User-Agent", userAgent).header("Accept-Encoding", "gzip").GET().build();
-		CompletableFuture<HttpResponse<byte[]>> pending = http.sendAsync(request, HttpResponse.BodyHandlers.ofByteArray());
-		download = pending;
-		HttpResponse<byte[]> response;
+		byte[] body;
 		try {
-			if (closed) throw new Closed();
-			response = pending.get(DOWNLOAD_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+			body = net.get(uri, MAX_BYTES);
 		} catch (InterruptedException e) {
-			pending.cancel(true);
 			throw new Interrupted(e);
-		} catch (TimeoutException e) {
-			pending.cancel(true);
-			throw new IOException(uri.getHost() + " took over " + DOWNLOAD_TIMEOUT_SECONDS + "s", e);
-		} catch (CancellationException e) {
-			throw new Closed();
-		} catch (ExecutionException e) {
-			if (e.getCause() instanceof IOException io) throw io;
-			throw new IOException(uri.getHost() + " failed", e.getCause());
-		} finally {
-			download = null;
 		}
-		if (response.statusCode() != 200) throw new IOException(uri.getHost() + " answered " + response.statusCode());
-		boolean gzip = response.headers().firstValue("Content-Encoding").filter("gzip"::equalsIgnoreCase).isPresent();
-		try (InputStream body = new ByteArrayInputStream(response.body());
-				InputStream in = gzip ? new GZIPInputStream(body) : body) {
-			return JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+		try (InputStreamReader in = new InputStreamReader(new ByteArrayInputStream(body), StandardCharsets.UTF_8)) {
+			return JsonParser.parseReader(in).getAsJsonObject();
 		} catch (JsonParseException | IllegalStateException e) {
 			throw new IOException(uri.getHost() + " sent unreadable json", e);
 		}
@@ -321,12 +332,6 @@ final class PriceFeed {
 			SafeWrite.write(file, json.toString());
 		} catch (IOException e) {
 			LOGGER.warn("Could not write {}: {}", file, e.toString());
-		}
-	}
-
-	private static final class Closed extends IOException {
-		Closed() {
-			super("game closing");
 		}
 	}
 

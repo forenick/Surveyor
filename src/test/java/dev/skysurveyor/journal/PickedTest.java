@@ -139,7 +139,6 @@ class PickedTest {
 		assertEquals(Set.of("a"), picked.keys());
 	}
 
-	// d + e on the folded not mined row
 	private void foldDandE() {
 		picked.together(Map.of("d", List.of("d", "e"), "e", List.of("d", "e")));
 	}
@@ -159,7 +158,6 @@ class PickedTest {
 	void aDragFromTheFoldUpKeepsAllOfIt() {
 		foldDandE();
 		picked.down("d", false, false, ROWS);
-		// still on its own row
 		picked.over("e", ROWS);
 		assertEquals(Set.of(), picked.keys());
 		picked.over("c", ROWS);

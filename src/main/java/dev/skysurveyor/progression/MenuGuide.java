@@ -11,33 +11,24 @@ import java.util.regex.Matcher;
 
 import dev.skysurveyor.detection.TextPatterns;
 
-// a menu opened w/ Open (menu-scan-design s4): which pages were on screen, when to go back to the tab
-// draws + clicks nothing itself. a menu opened by hand never starts one
 public final class MenuGuide {
-	// the menu has this long to show up after Open. display choice
 	static final long WAIT_MILLIS = 60_000;
-	// no screen this long = closed. a page turn swaps the screen in one go, this is slack
 	static final long CLOSED_MILLIS = 250;
-	// not up by then = u cant open it (not unlocked yet). display choice
 	static final long NO_SHOW_MILLIS = 5000;
-	// no button on to the rest this long = there is none. hotms arrow is gone for a moment mid scroll. display choice
 	static final long DEAD_END_MILLIS = 2000;
 
 	public enum Step {
 		NONE,
-		// closed by the player: the progression tab again
 		BACK
 	}
 
 	public record Page(int page, boolean done) {
 	}
 
-	// outline = the arrow to the next page gets one (Next Page, hotm's Scroll Up / Down)
 	public record View(String name, List<Page> pages, boolean done, boolean outline) {
 	}
 
 	private final TextPatterns patterns;
-	// null = none going
 	private Menu menu;
 	private long started;
 	private boolean seen;
@@ -45,12 +36,9 @@ public final class MenuGuide {
 	private int of;
 	private int current;
 	private final Set<Integer> pages = new TreeSet<>();
-	// pages w/ their items in, pages counts the title alone
 	private final Set<Integer> loaded = new TreeSet<>();
 	private long deadSince = -1;
-	// pages of Tasks ➜ Consumables
 	private final Set<Integer> consumables = new TreeSet<>();
-	// this game only: every page was on screen, and clicked but not up yet w/ when
 	private final Set<Menu> whole = EnumSet.noneOf(Menu.class);
 	private final Map<Menu, Long> waiting = new EnumMap<>(Menu.class);
 
@@ -71,7 +59,6 @@ public final class MenuGuide {
 		waiting.put(m, now);
 	}
 
-	// opened w/ Open and nothing more to get from it, also when it never came up
 	public boolean passed(Menu m, long now) {
 		Long at = waiting.get(m);
 		return whole.contains(m) || at != null && now - at >= NO_SHOW_MILLIS;
@@ -85,7 +72,6 @@ public final class MenuGuide {
 		return tick(container, List.of(), screen, now);
 	}
 
-	// every tick. container = the open containers title (legacy), null = none. names = its item names. screen = any screen is open
 	public Step tick(String container, List<String> names, boolean screen, long now) {
 		if (menu == null) return Step.NONE;
 		if (container != null && ours(container, names)) {
@@ -100,7 +86,6 @@ public final class MenuGuide {
 			return Step.NONE;
 		}
 		if (screen) {
-			// another menu or screen: the player went on, no way back
 			menu = null;
 			return Step.NONE;
 		}
@@ -110,13 +95,11 @@ public final class MenuGuide {
 		return Step.BACK;
 	}
 
-	// every page was in, or no way on to the ones left
 	private boolean whole(String container, List<String> names, long now) {
 		if (!any("gear.close", names)) {
 			deadSince = -1;
 			return false;
 		}
-		// these only count w/ their items in
 		boolean byItems = scrolls() || menu == Menu.LEVELS;
 		if (byItems) loaded.addAll(pages);
 		else loaded.add(current);
@@ -129,7 +112,6 @@ public final class MenuGuide {
 		return now - deadSince >= DEAD_END_MILLIS;
 	}
 
-	// the open containers title. true = the guided menu, its page counted
 	private boolean ours(String title, List<String> names) {
 		Matcher m = patterns.match(menu.title, TextPatterns.clean(title).strip());
 		if (m == null) return false;
@@ -145,18 +127,14 @@ public final class MenuGuide {
 			}
 		} else if (scrolls()) {
 			of = 2;
-			// contents not in yet, cant tell the end
 			if (!any("gear.close", names)) return true;
-			// page 1 = the bottom, where it opens
 			if (any("gear.hotm_bottom", names)) pages.add(1);
 			if (any("gear.hotm_top", names)) pages.add(2);
 		} else if (menu.paged) {
-			// no page in the title = all on one, or a search after the pages
 			boolean one = m.group("page") == null;
 			if (one && of > 1) return false;
 			int page = one ? 1 : Integer.parseInt(m.group("page"));
 			int all = one ? 1 : Integer.parseInt(m.group("of"));
-			// the bag grew or shrank, start over
 			if (all != of) {
 				pages.clear();
 				loaded.clear();
@@ -172,7 +150,6 @@ public final class MenuGuide {
 		return true;
 	}
 
-	// null = no panel on this container
 	public View view(String container) {
 		if (menu == null || container == null || patterns.match(menu.title, TextPatterns.clean(container).strip()) == null) return null;
 		List<Page> lines = new ArrayList<>();
@@ -183,13 +160,11 @@ public final class MenuGuide {
 		return new View(menu.label, lines, done, steps() && !done);
 	}
 
-	// what the panel calls a page
 	public String pageName(int page) {
 		if (menu == Menu.LEVELS) return page == Gear.LEVELS_ESSENCE ? "Essence Shop" : "Consumables";
 		return "Page " + page;
 	}
 
-	// the slot to outline on this container: the arrow to the next page, or on leveling the button on the way
 	public boolean outline(String container, String itemName) {
 		if (menu != Menu.LEVELS) return nextPage(itemName);
 		boolean essence = pages.contains(Gear.LEVELS_ESSENCE);
@@ -203,18 +178,15 @@ public final class MenuGuide {
 		return is("gear.go_back", itemName);
 	}
 
-	// more than one page or step to see
 	private boolean steps() {
 		return menu.paged || scrolls() || menu == Menu.LEVELS;
 	}
 
-	// the arrow to outline, by its name. hotm: the one to the end not seen yet
 	public boolean nextPage(String itemName) {
 		if (menu != null && scrolls()) return is(pages.contains(2) ? "gear.scroll_down" : "gear.scroll_up", itemName);
 		return is("gear.next_page", itemName);
 	}
 
-	// hotm scrolls instead of pages
 	private boolean scrolls() {
 		return menu == Menu.HOTM;
 	}

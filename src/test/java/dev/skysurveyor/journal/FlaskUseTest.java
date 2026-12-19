@@ -24,4 +24,13 @@ class FlaskUseTest {
 		assertEquals(new FlaskUse(1, 1, 120_000), use);
 		assertFalse(FlaskUse.of(List.of(entry().build())).any());
 	}
+
+	@Test
+	void stretchesOfShaftsInARow() {
+		List<JournalEntry> shafts = List.of(entry().fiesta(true, 1_000L).build(), entry().fiesta(true, 2_000L).build(), entry().fiesta(false, 0L).build(),
+				entry().fiesta(true, 500L).build(), entry().build(), entry().fiesta(true, 3_000L).build());
+		assertEquals(List.of(new FlaskUse.Stretch(0, 1), new FlaskUse.Stretch(3, 3), new FlaskUse.Stretch(5, 5)), FlaskUse.stretches(shafts));
+		assertEquals(2, FlaskUse.stretches(shafts).getFirst().size());
+		assertEquals(List.of(), FlaskUse.stretches(List.of(entry().build(), entry().fiesta(true, 0L).build())));
+	}
 }

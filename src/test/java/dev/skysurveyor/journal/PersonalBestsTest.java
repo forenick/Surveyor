@@ -19,7 +19,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 class PersonalBestsTest {
-	// made up
 	private static final SessionMoney COINS = new SessionMoney(Valuer.ofNets(entry -> entry.exitPowder() * 1000.0, m -> null), Excluded.NONE);
 
 	private static JournalEntry shaft(long session, int minute, String id, long powder, Long spawn, List<Corpse> corpses) {
@@ -50,7 +49,6 @@ class PersonalBestsTest {
 	@Test
 	void sessionBestsNeedEnoughShaftsForRates() {
 		List<JournalEntry> entries = new ArrayList<>();
-		// 4 quick shafts, too few for a rate record
 		for (int i = 0; i < 4; i++) entries.add(shaft(0, i, "JADE_1", 100, 30_000L, List.of()));
 		long later = 86_400_000L;
 		for (int i = 0; i < 6; i++) entries.add(shaft(later, i * 10, i % 2 == 0 ? "JASP_1" : "JADE_1", 100, 60_000L, List.of()));
@@ -60,7 +58,6 @@ class PersonalBestsTest {
 		assertEquals(0, best("session_spawn", null, null, entries).session().id(), "fastest avg spawn");
 	}
 
-	// coins / h needs 5 shafts in the money, shafts / h every shaft
 	@Test
 	void coinRateCountsShaftsInTheMoney() {
 		List<JournalEntry> entries = new ArrayList<>();
@@ -74,9 +71,7 @@ class PersonalBestsTest {
 		assertEquals(400_000.0, PersonalBests.best(new Def("session_coins", null, null, null), entries, sessions, twoOut).value());
 
 		SessionMoney oneOut = new SessionMoney(valuer, Excluded.of(Set.of(entries.get(0).enteredAt())));
-		// 5 x 100k over 11 min - 1 min inside the excluded one
 		assertEquals(500_000.0 * 6, PersonalBests.best(new Def("session_coin_rate", null, null, null), entries, sessions, oneOut).value(), 1e-6);
-		// any type counts for the 5, only jasper coins
 		assertEquals(200_000.0 * 6, PersonalBests.best(new Def("session_coin_rate", "JASP", null, null), entries, sessions, oneOut).value(), 1e-6);
 	}
 
@@ -117,7 +112,6 @@ class PersonalBestsTest {
 		assertEquals("Shafts / session", PersonalBests.name(new Def("session_shafts", null, null, null), names));
 		assertEquals("Vanguard drystreak", PersonalBests.name(new Def("drystreak", "FAIR", null, null), names));
 		assertEquals("Jasper drystreak", PersonalBests.name(new Def("drystreak", null, null, null), names));
-		// typed names stay, old default only where it was one
 		assertEquals("Jasper dry", PersonalBests.name(new Def("drystreak", null, null, "Jasper dry"), names));
 		assertEquals("Jasper dry", PersonalBests.oldName(new Def("drystreak", null, null, null), names));
 		assertEquals("Vanguard dry", PersonalBests.oldName(new Def("drystreak", "FAIR", null, null), names));

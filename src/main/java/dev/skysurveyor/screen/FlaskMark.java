@@ -21,16 +21,13 @@ import dev.skysurveyor.journal.FlaskUse;
 import dev.skysurveyor.util.Format;
 import dev.skysurveyor.util.Guard;
 
-// overview mark, Docs/suggestions-0.31-design.md 1 v2 A
 final class FlaskMark {
 	static final String ID = "FIESTA_FLASK";
-	// display choice: half an item, 4 px off the time
 	static final int SIZE = 8;
 	static final int GAP = 4;
 	static final int WIDTH = GAP + SIZE;
 	private static final ItemSprite FALLBACK = ItemSprite.item("honey_bottle");
 
-	// null = not made yet, EMPTY = cant (no skin, no world)
 	private static ItemStack head;
 	private static CompletableFuture<Optional<PlayerSkinRenderCache.RenderInfo>> skin;
 
@@ -60,9 +57,8 @@ final class FlaskMark {
 		pose.popMatrix();
 	}
 
-	// head only once its skin is in, else the default skin would show. vanilla downloads it off thread
 	private static ItemStack ready() {
-		// stacks need a world (components bind on join), try again later
+		// stacks need a loaded world
 		if (head == null && Minecraft.getInstance().level == null) return null;
 		if (head == null) head = Guard.get("flask head", FlaskMark::make, () -> ItemStack.EMPTY);
 		if (head.isEmpty() || skin == null || !skin.isDone() || skin.isCompletedExceptionally()) return null;

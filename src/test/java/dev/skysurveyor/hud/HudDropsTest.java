@@ -20,7 +20,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// made up coins
 class HudDropsTest {
 	private static HudData empty() {
 		return HudFixtures.live(SessionTotals.NONE, Totals.NONE, null, null, null, 0, ShaftNames.defaults());
@@ -133,10 +132,19 @@ class HudDropsTest {
 				HudBoxText.rows(box, empty().drops(Range.SESSION, DropList.NONE), false).get(1));
 		assertEquals(HudRow.columns("§7No prices yet", "", true),
 				HudBoxText.rows(box, empty().drops(Range.SESSION, DropList.NO_PRICES), false).get(1));
+		DropList cost = new DropList(List.of(), List.of(new Row(Kind.SPENT, "Fiesta Flask", 1, -2_500_000, 'f')), 0, false, true);
+		List<HudRow> known = HudBoxText.rows(box, empty().drops(Range.SESSION, cost), false);
+		assertEquals(HudRow.columns("§7No prices yet", "", true), known.get(1), "the cost doesnt hide it");
+		assertEquals(3, known.size());
+		Box hidden = box(drops(Range.SESSION));
+		hidden.lines.getFirst().hideSpent = true;
+		assertEquals(List.of(HudRow.columns("§7No prices yet", "", true)),
+				HudBoxText.rows(hidden, empty().drops(Range.SESSION, cost), false).subList(1, 2), "not No drops yet");
+		assertEquals(2, HudBoxText.rows(hidden, empty().drops(Range.SESSION, cost), false).size());
 		DropList unpriced = new DropList(List.of(), List.of(), 3, true, false);
 		assertEquals(HudRow.columns("§73 items with no NPC price", "", true),
 				HudBoxText.rows(box, empty().drops(Range.SESSION, unpriced), false).get(1), "nothing else to show");
-		assertEquals(8, HudBoxText.rows(box, empty(), true).size(), "editor shows the mockup rows");
+		assertEquals(9, HudBoxText.rows(box, empty(), true).size(), "editor shows the mockup rows");
 	}
 
 	@Test
@@ -145,7 +153,7 @@ class HudDropsTest {
 		HudRow waiting = HudBoxText.rows(box, empty(), false).get(1);
 		assertTrue(waiting.text().startsWith("§7."), "dots like other all-time values");
 		assertTrue(waiting.rule());
-		assertEquals(8, HudBoxText.rows(box, empty(), true).size(), "editor shows the example");
+		assertEquals(9, HudBoxText.rows(box, empty(), true).size(), "editor shows the example");
 		assertEquals("§9Fine Jasper Gemstone §8x931", HudBoxText.rows(box, empty().drops(Range.ALL_TIME, list(0, 0)).drops(Range.ALL_TIME, withSources()), false)
 				.get(1).text());
 	}

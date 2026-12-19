@@ -15,22 +15,7 @@ import dev.skysurveyor.detection.TextPatterns;
 import dev.skysurveyor.mining.MiningStats;
 import dev.skysurveyor.money.ItemPrice;
 
-// epoch ms. new fields at the end, bump VERSION if a meaning changes
-// sessionId = session start, campfiresAt relative to enteredAt
-// searchMillis null = not timed (not ur portal or no block mined)
-// crystals, otherDrops, prices null before 0.14.0
-// prices = by skyblock id at shaft end, empty = none
-// campfireColds = cold before each use, null before 0.22.0, null item = no cold line
-// metal = shafts own, null = none or before 0.23.0 (then in otherDrops)
-// keysSaved = loot indexes resourceful saved, null = none or before 0.24.0
-// sacksAdded/Removed = raw msgs. gems, otherDrops, metal net of compaction since 0.25.0
-// otherDrops has chat rare drops since 0.25.0, sacks or not
-// mining = blocks, break times, boost. null = no block broken or before 0.26.0
-// fossil = blocks + essence bars, null = none or before 0.26.0-alpha.22
-// fiesta = on when u left, null = unknown or before 0.27.0-alpha.3
-// flaskMillis = time inside w/ flask running, null = before 0.27.0-alpha.3
-// spawnBlock = loop main block at spawn, f.e. green_stained_glass. null = not ur portal or before 0.27.0-alpha.3
-// perfection = avg frozen perfection over block hits w/ a known pet (lvl 100 legendary golem = 1). null = pet never known or an older shaft
+// saved file, new fields last
 public record JournalEntry(
 		int version,
 		long sessionId,
@@ -69,7 +54,6 @@ public record JournalEntry(
 	public static JournalEntry of(Shaft shaft, long sessionId, Long searchMillis, TextPatterns patterns) {
 		return new JournalEntry(VERSION, sessionId, shaft.id() == null ? null : shaft.id().id(),
 				shaft.enteredAt(), shaft.durationMillis(),
-				// null = still inside (live coins)
 				shaft.exitReason() == null ? null : shaft.exitReason().name(), shaft.exitPowder(), searchMillis,
 				List.copyOf(shaft.corpses()), shaft.extraCorpses(), List.copyOf(shaft.loots()),
 				List.copyOf(shaft.mayhemBuffs()),
@@ -77,7 +61,7 @@ public record JournalEntry(
 				shaft.cold(), shaft.scrapFound(), shaft.pristineProcs(),
 				new LinkedHashMap<>(shaft.pristineItems()), new LinkedHashMap<>(shaft.sacksAdded()), new LinkedHashMap<>(shaft.sacksRemoved()),
 				GemYield.of(shaft, patterns), List.copyOf(shaft.crystals()), otherDrops(shaft, patterns), null,
-				// list.copyOf hates nulls
+				// List.copyOf rejects nulls
 				Collections.unmodifiableList(new ArrayList<>(shaft.campfireColds())), MetalYield.of(shaft),
 				shaft.keysSaved().isEmpty() ? null : List.copyOf(shaft.keysSaved()), null, FossilYield.of(shaft), null, null, null, shaft.perfection());
 	}
@@ -118,8 +102,6 @@ public record JournalEntry(
 		return saved;
 	}
 
-	// sacks net minus corpse loot, rare drops, supercrafts, own gem + metal
-	// plus chat rare drops (since 0.25.0), own gem too bc mob drop
 	static Map<String, Long> otherDrops(Shaft shaft, TextPatterns patterns) {
 		Map<String, Long> drops = new LinkedHashMap<>(shaft.sacksNet());
 		shaft.notMinedInSacks().forEach((item, count) -> drops.merge(item, -count, Long::sum));
@@ -131,20 +113,16 @@ public record JournalEntry(
 		return drops;
 	}
 
-	// null = no id seen
 	public long endedAt() {
 		return enteredAt + durationMillis;
 	}
 
-	// pristine as mined, rough compaction undone. 0 = no gems
 	public double flawedShare() {
 		if (gems == null) return 0;
 		Double compacted = gems.compactedShare(sacksAdded, sacksRemoved);
 		return compacted != null ? compacted : gems.flawedShare();
 	}
 
-	// a full sack: gems go to the stash w/o a msg, so gems is too low
-	// 182 fine shafts kept 1.01+, 4 full ones .58 to .93 (logs 11-18 to 12-10)
 	public boolean sackFull() {
 		Double kept = gems == null ? null : gems.flawedKept(pristineItems, sacksAdded, sacksRemoved);
 		return kept != null && kept < 0.97;
@@ -154,7 +132,6 @@ public record JournalEntry(
 		return idPart("type");
 	}
 
-	// f.e. "1", "2", "C" crystal, "L" littlefoot
 	public String variant() {
 		return idPart("variant");
 	}
@@ -165,7 +142,6 @@ public record JournalEntry(
 		return m == null ? null : m.group(group);
 	}
 
-	// null = still inside, unknown name = UNKNOWN
 	public Shaft.ExitReason exitReason() {
 		if (exit == null) return null;
 		for (Shaft.ExitReason reason : Shaft.ExitReason.values()) {

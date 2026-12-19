@@ -38,9 +38,7 @@ import dev.skysurveyor.quick.QuickCalc.Answer;
 
 import static dev.skysurveyor.screen.ScreenParts.label;
 
-// reads the hud's numbers + prices, types nothing into the game. clipboard on click only
 public final class QuickCalcScreen extends BaseOwoScreen<FlowLayout> implements ModScreen {
-	// display choices
 	private static final int CALC_WIDTH = 230;
 	private static final int LIST_WIDTH = 150;
 	private static final int MAX_HEIGHT = 230;
@@ -51,11 +49,9 @@ public final class QuickCalcScreen extends BaseOwoScreen<FlowLayout> implements 
 	private static final int NOW_TICKS = 10;
 	private static final int KEY_HEIGHT = 14;
 	private static final int KEY_GAP = 2;
-	// ops typed as the parser reads them, shown as on a real calculator
 	private static final String[][] KEYS = {{"C", "(", ")", "Del", "÷"}, {"7", "8", "9", "k", "×"}, {"4", "5", "6", "m", "-"},
 			{"1", "2", "3", "b", "+"}, {"0", "", ".", "=", ""}};
 
-	// this game session only, never saved
 	private static final Deque<String> HISTORY = new ArrayDeque<>();
 
 	private FlowLayout root;
@@ -75,11 +71,9 @@ public final class QuickCalcScreen extends BaseOwoScreen<FlowLayout> implements 
 
 	private QuickCalc calc;
 	private PriceBook calcBook;
-	// what the answer was worked out from
 	private QuickCalc answerCalc;
 	private HudData answerData;
 	private String answerTyped;
-	// bumps on keep(), the kept list shows
 	private int keptCount;
 	private int shownKept;
 	private String shownFor;
@@ -185,7 +179,6 @@ public final class QuickCalcScreen extends BaseOwoScreen<FlowLayout> implements 
 		}
 	}
 
-	// 0 and = take two cells, "" = the cell they took
 	private FlowLayout buildPad(int width) {
 		FlowLayout grid = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content());
 		grid.gap(KEY_GAP);
@@ -218,7 +211,6 @@ public final class QuickCalcScreen extends BaseOwoScreen<FlowLayout> implements 
 		};
 	}
 
-	// after =, an op goes on from the sum, a number starts a new one
 	private void press(String key) {
 		focusInput = true;
 		boolean fresh = afterEquals != null && afterEquals.equals(input.getValue());
@@ -321,7 +313,6 @@ public final class QuickCalcScreen extends BaseOwoScreen<FlowLayout> implements 
 		HudData data = Surveyor.HUD.data();
 		// caxton cancels onValueChange, poll
 		String typed = input.getValue();
-		// hud data is a new object per hud refresh
 		boolean again = answer == null || calc != answerCalc || data != answerData || !typed.equals(answerTyped);
 		if (again) {
 			answer = calc.run(typed, QuickValues.values(data));
@@ -391,7 +382,6 @@ public final class QuickCalcScreen extends BaseOwoScreen<FlowLayout> implements 
 		}
 	}
 
-	// folded list keeps its parents, so up to root
 	private boolean shown(UIComponent c) {
 		UIComponent p = c;
 		while (p.parent() != null) p = p.parent();

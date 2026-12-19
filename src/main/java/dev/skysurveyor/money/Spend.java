@@ -10,16 +10,12 @@ import java.util.Map;
 import dev.skysurveyor.effects.Consumable;
 import dev.skysurveyor.settings.MoneySettings;
 
-// what own consumables cost, by session (design 0.30 s5). immutable, any thread
-// + vanguard sales (design 0.32 s5), so every place that takes this gets them too
 public final class Spend {
 	public static final Spend NONE = new Spend(Map.of(), Sales.NONE);
 
-	// coins = cost, negative. null = no price
 	public record Use(long at, Consumable consumable, Double coins) {
 	}
 
-	// one per consumable, coins null = none of them priced
 	public record Line(Consumable consumable, int count, Double coins) {
 	}
 
@@ -39,7 +35,6 @@ public final class Spend {
 		return sales;
 	}
 
-	// prices null = none yet, saved ones still count
 	public static Spend of(List<ConsumableUse> uses, MoneySettings settings, ShaftValue.Prices prices) {
 		if (uses.isEmpty() || PriceRules.dontCount(settings)) return NONE;
 		Map<Long, List<Use>> bySession = new HashMap<>();
@@ -53,12 +48,10 @@ public final class Spend {
 		return new Spend(Map.copyOf(bySession), Sales.NONE);
 	}
 
-	// in file order
 	public List<Use> uses(long session) {
 		return bySession.getOrDefault(session, List.of());
 	}
 
-	// null = none priced
 	public Double coins(long session) {
 		return coins(uses(session));
 	}
@@ -81,7 +74,6 @@ public final class Spend {
 		return lines(all);
 	}
 
-	// Consumable order
 	public static List<Line> lines(List<Use> uses) {
 		Map<Consumable, Line> lines = new EnumMap<>(Consumable.class);
 		for (Use use : uses) {

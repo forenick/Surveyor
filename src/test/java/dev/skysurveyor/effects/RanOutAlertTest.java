@@ -53,7 +53,6 @@ class RanOutAlertTest {
 		assertFalse(both.sound(), "added to the one on screen");
 	}
 
-	// time up, another alert took it or a lobby swap
 	@Test
 	void afterTheTitleIsGoneANewOne() {
 		alert.onRanOut(List.of(POTATO));
@@ -107,7 +106,6 @@ class RanOutAlertTest {
 				RanOutAlert.text(List.of(POTATO, FILET)));
 	}
 
-	// timers feed the alert like LiveRanOut does
 	@Test
 	void savedTimersNeverAlert() {
 		EffectTimers timers = new EffectTimers(new EffectText(TextPatterns.defaults()));

@@ -24,12 +24,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-// 2 of nicks game logs through the journal like live, then the tunnel numbers (progression-design.md s4.3). skipped w/o his logs
-// numbers = what this code gave on 12-12, cold cross checked w/ calc-prototype/cold_blocks.py
 class TunnelReplayTest {
-	// 14 spawns, 1 mined shaft. fiesta wasnt in logs yet
 	private static final String TUNNELS = "2026-11-27_16-57-59.jsonl.gz";
-	// 3 mined shafts in a fiesta
 	private static final String SHAFTS = "2026-12-10_16-12-07.jsonl.gz";
 
 	private record Replayed(List<JournalEntry> entries, List<MiningEntry> mining) {
@@ -62,15 +58,12 @@ class TunnelReplayTest {
 		TunnelNumbers t = numbers(log.entries(), log.mining(), null);
 		assertEquals(14, t.spawns());
 		assertEquals(2_464, t.blocks());
-		// design quoted 4.7 over 16.6k blocks
 		assertEquals(4.215097402597403, t.coldTunnel(), 1e-12);
 		assertEquals(0.31146917757490805, t.boost(), 1e-12);
 		assertEquals(MiningMeter.BOOST, t.ability());
 		assertEquals(104.68642890226957, t.gemsPerBlock(), 1e-9);
-		// 1 mined shaft, PERI_C: 1,032 blocks
 		assertEquals(1, t.shafts());
 		assertEquals(38.98158914728682, t.coldShaft(), 1e-12);
-		// its shafts have no fiesta state: nothing for a state
 		assertNull(numbers(log.entries(), log.mining(), State.NONE).gemsPerBlock());
 	}
 
@@ -85,16 +78,12 @@ class TunnelReplayTest {
 		assertEquals(42.169681309216195, mined.get(1).mining().cold(), 1e-12);
 		assertEquals(40.56036636136553, mined.get(2).mining().cold(), 1e-12);
 		TunnelNumbers t = numbers(log.entries(), log.mining(), State.COLE);
-		// per block over the 3. design quoted 41.2 over 27.6k blocks
 		assertEquals(44.10546766583403, t.coldShaft(), 1e-12);
 		assertEquals(3, t.shafts());
-		// 4 spawns w/ lines: too few
 		assertEquals(4, t.spawns());
 		assertNull(t.coldTunnel());
 		assertNull(t.boost());
 		assertNull(t.gemsPerBlock());
-		// rework: cold resistance at each block, tab list stats widget
-		// 118 = b4 the last cut loose kills, 138 = a potion on
 		assertEquals(Map.of(118, 54, 128, 1_187), mined.get(0).mining().coldRes());
 		assertEquals(Map.of(118, 4, 128, 1_157), mined.get(1).mining().coldRes());
 		assertEquals(Map.of(128, 7, 138, 1_194), mined.get(2).mining().coldRes());

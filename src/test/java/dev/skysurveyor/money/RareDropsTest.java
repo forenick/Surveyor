@@ -17,10 +17,8 @@ import dev.skysurveyor.settings.MoneySettings.RareDrops;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-// rare corpse drops at their avg in coins / h (design 0.32 s4)
 class RareDropsTest {
 	private static final ItemIds IDS = ItemIds.bundled(Map.of());
-	// made up round prices
 	private static final Map<String, ItemPrice> PRICES = Map.of("SKELETON_KEY", new ItemPrice(null, null, 40_000_000.0), "TUNGSTEN_KEY",
 			new ItemPrice(3_000_000.0, 3_300_000.0, null), "SUSPICIOUS_SCRAP", new ItemPrice(80_000.0, 90_000.0, null), "DEAD_MANS_CHESTPLATE",
 			new ItemPrice(null, null, 50_000.0));
@@ -29,7 +27,6 @@ class RareDropsTest {
 	private static final long START = 1_800_000_000_000L;
 	private static final long TEN_MIN = 600_000;
 	private static final double TAX = 1 - 1.125 / 100;
-	// umber + tungsten, w/o bonus: 5.5 rolls x (4 x 40M + 10 x 3M taxed) / 6,640
 	private static final double TUNGSTEN_AVG = 5.5 * (4 * 40_000_000.0 + 10 * 3_000_000.0 * TAX) / 6_640;
 
 	private static JournalEntry shaft(CorpseLoot... loots) {
@@ -51,7 +48,6 @@ class RareDropsTest {
 		assertEquals(0, value.rare().dropped());
 		assertEquals(TUNGSTEN_AVG, value.rare().avg(), 1e-6);
 		assertEquals(157_099.96, value.rare().avg(), 0.01);
-		// bonus roll = 1 more roll
 		assertEquals(TUNGSTEN_AVG / 5.5 * 6.5, value(shaft(tungsten(true)), AT_AVG).rare().avg(), 1e-6);
 		assertNull(value(entry, AS_DROPPED).rare());
 	}
@@ -81,11 +77,9 @@ class RareDropsTest {
 
 	@Test
 	void vanguardChestplateHasNoWeight() {
-		// dropped counts, at avg its row is 0 (no weight on the wiki)
 		JournalEntry entry = shaft(new CorpseLoot("Vanguard", false, List.of(new ItemCount("Dead Man's Chestplate", 1)), 25_000));
 		ShaftValue value = value(entry, AT_AVG);
 		assertEquals(50_000.0, value.rare().dropped(), 1e-6);
-		// skeleton key only priced rare row: 6.5 rolls x 10 x 40M / 3,515
 		assertEquals(6.5 * 10 * 40_000_000.0 / 3_515, value.rare().avg(), 1e-6);
 	}
 

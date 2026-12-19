@@ -11,7 +11,6 @@ import net.minecraft.client.gui.Font;
 
 import dev.skysurveyor.screen.ScreenParts;
 
-// the editors values list for the quick calculator, live numbers. rows + tips shared w/ the editor
 public final class QuickValues {
 	public record Row(HudValue value, String tag, boolean text) {
 	}
@@ -36,12 +35,10 @@ public final class QuickValues {
 		return now(value, value.defaultRange(), null, data, false);
 	}
 
-	// example = the editors mockup numbers where none yet
 	public static String now(HudValue value, HudValue.Range range, String target, HudData data, boolean example) {
 		return ScreenParts.strip(HudBoxText.paint(HudBoxText.text(value, range, target, 0, data, example), "7", ""));
 	}
 
-	// a values list row: tag left, clipped, now on the right at a third. returns the now label
 	public static LabelComponent row(FlowLayout row, Font font, String tag, String now, int inner) {
 		String shown = clipNow(font, now, inner);
 		row.child(ScreenParts.label(ScreenParts.clip(font, tag, inner - font.width(shown) - 4)));
@@ -55,7 +52,6 @@ public final class QuickValues {
 		return ScreenParts.clip(font, now, inner / 3);
 	}
 
-	// typed = what a click types
 	public static String tip(HudValue value, String typed, boolean text) {
 		return "§f" + value.displayName() + "\n§7" + value.description() + (text ? "\n§8Text, not a number" : "\n§eClick to type " + typed);
 	}

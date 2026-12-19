@@ -14,8 +14,6 @@ import dev.skysurveyor.detection.TextPatterns;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-// report S7LF 12-04 (research/22): sacks msgs + times from its events.jsonl, T0 = the shafts world change
-// the report has no block hits + clean text only, so hit times + colours are made up
 class StashTransferTest {
 	private static final TextPatterns PATTERNS = TextPatterns.defaults();
 	private static final String TRANSFER = "§aYou have successfully transferred your items from this stash to your sacks!";
@@ -31,7 +29,6 @@ class StashTransferTest {
 		return JournalEntry.of(left.getFirst(), 0, null, PATTERNS);
 	}
 
-	// mined in the tunnels first, like every real session
 	private void enter(String id) {
 		tracker.onBlockHit(T0 - 60_000);
 		tracker.onWorldChange(T0);
@@ -50,7 +47,6 @@ class StashTransferTest {
 		tracker.onWorldChange(T0 + now);
 	}
 
-	// "1,536 Rough Peridot Gemstone"
 	private void sacks(long now, int window, List<String> added, List<String> removed) {
 		List<String> hovers = new ArrayList<>();
 		hovers.add("§aAdded items:\n" + String.join("\n", added.stream().map(item -> line("§a  +", item)).toList()));
@@ -63,14 +59,11 @@ class StashTransferTest {
 		return sign + parts[0] + " §e" + parts[1] + "§8 (Gemstones Sack)§a";
 	}
 
-	// AQUA_C: no mining, 1.7M of stash peridot counted as other drops
 	@Test
 	void transferWithoutMiningIsntADrop() {
 		enter("AQUA_C");
-		// magic find + icons unknown, format from RareDropTest
 		chat(11_200, "§6§lRARE DROP! §9\ue054 Fine Aquamarine Gemstone §b(§b+105\ue01a Magic Find§b)");
 		sacks(30_800, 22, List.of("17 Enchanted Glacite", "1 Enchanted Hard Stone", "332 Hard Stone"), List.of("576 Hard Stone"));
-		// 1st batch, 2.3 s before the line
 		sacks(49_800, 10, List.of("4 Fine Peridot Gemstone", "276 Flawed Peridot Gemstone", "1,536 Rough Peridot Gemstone"),
 				List.of("320 Flawed Peridot Gemstone", "1,600 Rough Peridot Gemstone"));
 		chat(52_100, TRANSFER);
@@ -84,15 +77,12 @@ class StashTransferTest {
 		leave(71_000);
 
 		JournalEntry entry = entry();
-		// rare drop from chat stays
 		assertEquals(Map.of("Fine Aquamarine Gemstone", 1L), entry.otherDrops());
 		assertNull(entry.gems());
-		// raw msgs still saved
 		assertEquals(44L, entry.sacksAdded().get("Fine Peridot Gemstone"));
 		assertEquals(Map.of(), left.getFirst().compactionOwed(), "nothing billed to mining outside shafts");
 	}
 
-	// PERI_2: 2 blocks mined before the transfer, 520k of own gem from the stash counted as mined
 	@Test
 	void transferOfTheShaftsOwnGem() {
 		enter("PERI_2");
@@ -104,7 +94,6 @@ class StashTransferTest {
 		chat(27_200, TRANSFER);
 		sacks(44_900, 18, List.of("13 Fine Peridot Gemstone", "1,084 Flawed Peridot Gemstone", "4,965 Rough Peridot Gemstone"),
 				List.of("1,040 Flawed Peridot Gemstone", "4,960 Rough Peridot Gemstone"));
-		// a kill, no mining near it
 		sacks(63_900, 5,
 				List.of("2 Enchanted Glacite", "40 Rough Sapphire Gemstone", "40 Flawed Amethyst Gemstone", "40 Rough Amber Gemstone",
 						"1 Flawed Topaz Gemstone", "40 Rough Topaz Gemstone", "1 Flawed Jade Gemstone", "40 Rough Jade Gemstone"),
@@ -113,10 +102,9 @@ class StashTransferTest {
 
 		JournalEntry entry = entry();
 		assertNull(entry.gems(), "the 2 blocks went to the stash too");
-		assertEquals(Map.of("Enchanted Hard Stone", 3L, "Enchanted Iron Ingot", 2L, "Iron Ingot", 359L), entry.otherDrops());
+		assertEquals(Map.of("Enchanted Hard Stone", 3L, "Enchanted Iron Ingot", 2L, "Iron Ingot", 39L), entry.otherDrops());
 	}
 
-	// counts made up: the line in a msgs window drops it, its procs become the tail
 	@Test
 	void transferWhileMining() {
 		enter("JADE_1");
@@ -135,7 +123,6 @@ class StashTransferTest {
 		assertEquals(new GemYield("Jade", 6_000, 1_000, 0, 300, 50), entry.gems());
 	}
 
-	// transfer in the tunnels, msg after entering
 	@Test
 	void transferRightBeforeEntering() {
 		tracker.onBlockHit(T0 - 60_000);
@@ -150,7 +137,6 @@ class StashTransferTest {
 		assertNull(entry().gems());
 	}
 
-	// rec 12-02 21:08 JADE_1 at 45.9 s: mob drops, last block hit 11.7 s before
 	@Test
 	void mobDropsWithoutMiningArentCounted() {
 		enter("JADE_1");
@@ -177,7 +163,6 @@ class StashTransferTest {
 				"40 Rough Topaz Gemstone", "40 Rough Jade Gemstone"), List.of());
 	}
 
-	// recs before 0.2.0 have no block hits, everything counts like before
 	@Test
 	void noHitsEverSeenCountsEveryMsg() {
 		tracker.onWorldChange(T0);
@@ -187,7 +172,6 @@ class StashTransferTest {
 		assertEquals(new GemYield("Jade", 3_000, 500, 0, 0, 0), entry().gems());
 	}
 
-	// hits before the world change dont count for the shaft
 	@Test
 	void hitsBeforeEnteringDontCount() {
 		tracker.onBlockHit(T0 - 1_000);

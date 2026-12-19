@@ -20,7 +20,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 class StashTest {
-	// rec 5, 16:10:48
 	private static final String REAL = "§r§f             §7You have §37,726,738 §7materials stashed away!";
 
 	private boolean inMines = true;
@@ -103,7 +102,6 @@ class StashTest {
 				Files.readString(dir.resolve("stash.jsonl")).strip());
 	}
 
-	// stash 7,726,738 to 7,916,736 (money-tracker-design.md section 1)
 	@Test
 	void recordingFive() throws IOException {
 		Path recording = RecordingReplay.RECORDINGS.resolve("2026-11-15_16-10-29.jsonl");

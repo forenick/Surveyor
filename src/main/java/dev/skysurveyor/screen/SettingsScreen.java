@@ -75,7 +75,6 @@ import dev.skysurveyor.util.Format;
 import static dev.skysurveyor.screen.ScreenParts.label;
 import static dev.skysurveyor.screen.ScreenParts.wrapped;
 
-// mockup docs/mockups/settings-v3.html
 public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements ModScreen {
 	private static final int ROW_FILL = 0x0CFFFFFF;
 	private static final int ROW_HOVER = 0x18FFFFFF;
@@ -91,31 +90,23 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	private static final int HELP_PADDING = 7;
 	private static final int BUTTON = 16;
 	private static final int FIELD = 44;
-	// display choices
 	private static final int ROW_TOP = 3;
 	private static final int ROW_LEFT = 6;
 	private static final int ROW_RIGHT = 5;
 	private static final int ROW_GAP = 6;
 	private static final int INDENT = 10;
-	// roomy, caxton fonts run wider
 	private static final int DROP_PAD = 18;
 	private static final int SWATCH = 12;
-	// display choices
 	private static final int LIST_SWATCH = 7;
 	private static final int SLIDER = 90;
 	private static final int PICKER_WIDTH = 150;
 	private static final int PICKER_HEIGHT = 60;
-	// display choices, the mockup's popup
 	private static final int SOUND_INNER = 172;
 	private static final Surface SOUND_POPUP = Surface.flat(0xFA0C0C0C).and(Surface.outline(0xFF8A8A8A));
-	// text narrower = control under it
 	private static final int MIN_TEXT = 140;
-	// at or below = every control under its text, like the mockup at scale 4
 	private static final int STACK_WIDTH = 480;
-	// above = help pane on the right
 	private static final int PANE_WIDTH = 640;
 	private static final int TIP_WIDTH = 200;
-	// quiet ticks before a typed number applies
 	private static final int TYPE_DELAY = 10;
 	private static final String EDIT = "Edit";
 	private static final int EDIT_PAD = 12;
@@ -134,17 +125,14 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	private FlowLayout body;
 	private FlowLayout main;
 	private KeptScroll mainScroll;
-	// null = no pane at this size
 	private FlowLayout help;
 	private KeptScroll helpScroll;
 	private TextBoxComponent search;
 	private IconButton resetAll;
 	private static final int OPTION_INDENT = 6;
 	private static final int OPTION_RULE = 0xFF555555;
-	// asks twice in place like the calculator + edit hud (review 12-03). any other click lets go
 	private boolean resetArmed;
 	private final Dropdown.Open dropdown = new Dropdown.Open();
-	// the i's in the help pane, closed again for the next setting
 	private boolean infoOpen;
 	private boolean codesOpen;
 	private final Map<UIComponent, List<FormattedCharSequence>> listTips = new IdentityHashMap<>();
@@ -155,23 +143,16 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	private LabelComponent saveNote;
 	private String saveText;
 	private final List<Row> rows = new ArrayList<>();
-	// title text boxes in the pane, gone w/ it
 	private final List<TitleField> titleFields = new ArrayList<>();
-	// null = no preview shown
 	private FlowLayout previewBox;
-	// what the pane shows, so a refresh keeps its scroll
 	private Object helpFor;
-	// built once per size, a category or search only re-adds them
 	private final Map<Setting, Row> built = new IdentityHashMap<>();
-	// what the page lists now, folding changes it
 	private List<Setting> shown = List.of();
 	private final List<TextBoxComponent> homeFields = new ArrayList<>();
 	private final Map<UIComponent, List<FormattedCharSequence>> tips = new IdentityHashMap<>();
 	private String sideKey;
-	// row under the mouse, row the pane shows
 	private Row hovered;
 	private Setting hot;
-	// bug reports page: the checks block. hotCheck = pane shows it
 	private final Map<UIComponent, Checks.Check> checkRows = new LinkedHashMap<>();
 	private Checks.Check hotCheck;
 	private boolean checksOpen;
@@ -214,11 +195,11 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		dropdown.attach(root, width, height);
 		root.surface(Surface.VANILLA_TRANSLUCENT);
 		root.padding(Insets.of(PADDING));
-		// no gap: owo counts the dropdown in it, the page jumped. margins instead
+		// no gap, owo counts dropdown
 		rebuild();
 	}
 
-	// owo calls build() once, rebuild on resize
+	// owo builds once, refill here
 	@Override
 	protected void init() {
 		super.init();
@@ -237,14 +218,12 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		}
 		for (Row row : List.copyOf(rows)) row.poll();
 		pollTitles();
-		// hand edit picked up on the io thread
 		Settings now = Surveyor.SETTINGS.get();
 		if (!now.equals(settings)) {
 			settings = now;
 			changed();
 		}
 		if (++ticks % 10 == 0) updatePrices();
-		// display choice, checks move slowly. status only, the prices line ticks every second. never under an open list
 		if (ticks % 40 == 0 && !searching() && category.equals(SettingsList.DEV) && dropdown.key() == null
 				&& !statuses(checksNow()).equals(statuses(shownChecks))) {
 			fillBody();
@@ -329,7 +308,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		resetAll.margins(Insets.right(6));
 		updateResetAll();
 		bar.child(resetAll);
-		// same spot as the journal's, not a category (player review 12-04)
 		IconButton editHud = IconButton.item(Component.literal("Edit HUD"), ItemSprite.ARMOR_STAND, b -> {
 			flushTyped();
 			minecraft.gui.setScreen(new EditHudScreen(this, Surveyor.HUD));
@@ -346,18 +324,14 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		search.setHint(Component.literal("Search settings").setStyle(EditBox.SEARCH_HINT_STYLE));
 		homeFields.add(search);
 		bar.child(search);
-		// done = closes, like edit hud
 		ButtonComponent back = PackButton.button(Component.literal("Done"), b -> onClose());
-		// same as owo's content(6)
 		back.horizontalSizing(Sizing.fixed(font.width("Done") + 20));
 		back.margins(Insets.left(2));
 		bar.child(back);
 		return bar;
 	}
 
-	// fits "Bug reports 1" in the vanilla font
 	private int sideWidth() {
-		// +8 for the 16 wide item icons
 		return width <= 640 ? 112 : 124;
 	}
 
@@ -365,7 +339,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		return width > PANE_WIDTH;
 	}
 
-	// mockup 250 at 960
 	private int helpWidth() {
 		return Math.clamp(width * 26 / 100, 200, 340);
 	}
@@ -384,7 +357,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		return !query.isBlank();
 	}
 
-	// added in one go, owo relayouts per child
 	private void fillBody() {
 		flushTyped();
 		dropdown.close();
@@ -399,6 +371,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		if (searching()) fillSearch(list);
 		else fillCategory(list, category(category));
 		main.children(list);
+		rows.forEach(Row::place);
 		shown = rows.stream().map(r -> r.setting).toList();
 		fillSide();
 		refreshRows();
@@ -410,7 +383,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		return SettingsList.CATEGORIES.stream().filter(c -> c.id().equals(id)).findFirst().orElse(SettingsList.CATEGORIES.getFirst());
 	}
 
-	// counts or hits change it, else kept
 	private void fillSide() {
 		Checks.Status worst = Checks.worst(checksNow());
 		StringBuilder key = new StringBuilder(category).append('|').append(query).append('|').append(worst);
@@ -446,9 +418,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			row.gap(4);
 			row.child(ItemSprite.item(c.icon()).component());
 			boolean dim = searching() ? hits == 0 : c.apart() && !on;
-			// search hits only, a changed count read like a notification
 			String number = searching() && hits > 0 ? "§7" + hits : "";
-			// one line, clipped if the count leaves no room
 			int room = sideWidth() - 2 * SIDE_PADDING - 8 - ItemSprite.SIZE - 4 - 4 - (number.isEmpty() ? 0 : 4 + font.width(number));
 			row.child(label((on ? "§e" : dim ? "§8" : "§f") + ScreenParts.clip(font, c.name(), room)));
 			row.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
@@ -476,8 +446,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 
 	private void fillSearch(List<UIComponent> list) {
 		boolean any = false;
-		// edit hud is the button up top now, not a setting
-		// 3+ letters, else "s" or "e" shows it too
 		String typed = query.strip().toLowerCase(Locale.ROOT);
 		if (typed.length() >= 3 && "edit hud /sv hud".contains(typed)) {
 			list.add(wrapped("§7Edit HUD is the button next to search. /sv hud opens it too."));
@@ -489,7 +457,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			LabelComponent head = label("§e" + c.name());
 			head.margins(Insets.of(any ? 10 : 2, 1, 0, 0));
 			list.add(head);
-			// folded ones show too, not indented
 			for (Setting setting : hits.settings()) addRow(list, setting, false);
 			any = true;
 		}
@@ -518,14 +485,12 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		if (c.id().equals(SettingsList.MONEY)) prices(list);
 	}
 
-	// what's off 1st w/ what to do, the fine ones fold into one line (mockups/reports-v1.html)
 	private void checks(List<UIComponent> list) {
 		checkRows.clear();
 		List<Checks.Check> all = checksNow();
 		shownChecks = all;
 		long open = all.stream().filter(ch -> ch.status() == Checks.Status.BAD || ch.status() == Checks.Status.WARN).count();
 		list.add(sectionHead("Checks" + (open > 0 ? "  §7" + open + " to look at" : ""), true));
-		// cant tell yet folds w/ the fine ones, only real problems take room
 		List<Checks.Check> folded = new ArrayList<>();
 		for (Checks.Check check : all) {
 			if (check.status() == Checks.Status.OK || check.status() == Checks.Status.WAIT) folded.add(check);
@@ -544,7 +509,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		}
 	}
 
-	// owo tooltips dont wrap. colour code at the start carries to each piece
+	// owo tooltips don't wrap
 	private List<String> wrap(List<String> lines) {
 		List<String> out = new ArrayList<>();
 		for (String line : lines) {
@@ -558,7 +523,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		return checks.stream().map(c -> c.id() + " " + c.status()).toList();
 	}
 
-	// one run per tick, the sidebar, page + tick all ask
 	private List<Checks.Check> checksNow() {
 		if (checks == null || checksAt != ticks) {
 			checks = Checks.sorted(Surveyor.CHECKS.run());
@@ -579,7 +543,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		row.margins(Insets.top(2));
 		row.verticalAlignment(thin ? VerticalAlignment.CENTER : VerticalAlignment.TOP);
 		FlowLayout dot = dot(check.status());
-		// on the name line
 		if (!thin) dot.margins(Insets.top(2));
 		row.child(dot);
 		int textWidth = mainInner() - ROW_LEFT - ROW_RIGHT - 4 - 6;
@@ -601,7 +564,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		List<String> tip = new ArrayList<>(List.of("§f" + check.name(), "§7Now: " + check.line()));
 		if (check.help() != null) tip.add("§7" + check.help());
 		if (check.fix() != null) tip.add("§f" + check.fix());
-		// pane shows it at scale 2
 		if (!pane()) ScreenParts.tip(row, wrap(tip));
 		checkRows.put(row, check);
 		return row;
@@ -643,7 +605,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 
 	private void addRow(List<UIComponent> list, Setting setting, boolean indented) {
 		Row row = built.computeIfAbsent(setting, Row::new);
-		row.place(indented);
+		row.indented = indented;
 		list.add(row.box);
 		rows.add(row);
 	}
@@ -675,7 +637,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		list.add(box);
 	}
 
-	// pane: the hot setting, else the category
 	private void fillHelp() {
 		if (help == null) return;
 		saveTitles();
@@ -696,7 +657,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		helpFor = now;
 	}
 
-	// typed text shows here, the boxes stay
 	private void fillPreview() {
 		if (previewBox == null || hot == null) return;
 		Preview preview = SettingsList.preview(hot);
@@ -730,7 +690,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		if (!texts.isEmpty()) titleEditor(parts, texts);
 	}
 
-	// own picks, as the panel shows them
 	private void perItemHelp(List<UIComponent> parts) {
 		ItemRules rules = settings.money().rules();
 		if (rules.isEmpty()) {
@@ -757,7 +716,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		}
 	}
 
-	// own title text, the preview above follows
 	private void titleEditor(List<UIComponent> parts, List<AlertText> texts) {
 		FlowLayout head = headWithInfo("§fTitle text", true, codesOpen, open -> codesOpen = open);
 		head.margins(Insets.top(8));
@@ -806,7 +764,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		return false;
 	}
 
-	// polled bc caxton cancels onValueChange
+	// caxton cancels onValueChange, poll
 	private void pollTitles() {
 		for (TitleField field : List.copyOf(titleFields)) {
 			String value = field.box.getValue();
@@ -818,13 +776,11 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			if (field.pending && (!field.box.isFocused() || ticks - field.typedAt >= TYPE_DELAY)) {
 				field.pending = false;
 				apply(s -> s.withTitles(s.titles().with(field.text, field.line, value)));
-				// a rebuild drops the rest, they saved first
 				return;
 			}
 		}
 	}
 
-	// before the pane goes, no rebuild
 	private void saveTitles() {
 		TitleSettings titles = settings.titles();
 		for (TitleField field : titleFields) {
@@ -854,7 +810,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		}
 	}
 
-	// indented under a line, apart from the setting's own text (player review 12-04)
 	private <T> void options(List<UIComponent> parts, Choice<T> choice) {
 		T value = choice.get().apply(settings);
 		FlowLayout group = UIContainers.verticalFlow(Sizing.content(), Sizing.content());
@@ -879,7 +834,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		return headWithInfo(text, info, infoOpen, open -> infoOpen = open);
 	}
 
-	// name + i, a click refills the pane w/ the details
 	private FlowLayout headWithInfo(String text, boolean info, boolean open, Consumer<Boolean> toggled) {
 		FlowLayout head = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
 		head.gap(4);
@@ -920,7 +874,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		}
 		resetArmed = false;
 		Surveyor.SETTINGS.change(SettingsList::resetAll);
-		// tick picks up the change
 		updateResetAll();
 	}
 
@@ -946,10 +899,8 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		return super.keyPressed(key);
 	}
 
-	// row under the mouse lights up and fills the pane. pane keeps it while the mouse is right of the side
 	private void trackHover(int mouseX, int mouseY) {
 		Row over = null;
-		// open list keeps its row, rows under it dont light up
 		if (dropdown.over(mouseX, mouseY)) over = (Row) dropdown.key();
 		else if (mainScroll.isInBoundingBox(mouseX, mouseY)) {
 			for (Row row : rows) {
@@ -960,7 +911,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			}
 		}
 		hovered = over;
-		// typing a title keeps its pane
 		if (help == null || titleTyping()) return;
 		Checks.Check check = null;
 		if (over == null && mainScroll.isInBoundingBox(mouseX, mouseY)) {
@@ -990,18 +940,16 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		long now = System.currentTimeMillis();
 		String bazaar = "§7Bazaar " + age(book.bazaarAt(), LiveMoney.BAZAAR_MAX_AGE, now);
 		String bins = "§7Lowest BIN " + age(book.binsAt(), LiveMoney.BINS_MAX_AGE, now);
-		// .text() relayouts the page even when nothing changed
+		// text() relayouts even unchanged
 		if (!bazaar.equals(bazaarText)) bazaarAge.text(Component.literal(bazaarText = bazaar));
 		if (!bins.equals(binsText)) binsAge.text(Component.literal(binsText = bins));
 	}
 
 	private void updateSaveNote() {
-		// same words as edit hud
 		String text = Surveyor.SETTINGS.saveError() == null ? "" : "§cCouldn't save your settings (config.json). The log says why";
 		if (!text.equals(saveText)) saveNote.text(Component.literal(saveText = text));
 	}
 
-	// gray = waits for next shaft or journal open
 	private static String age(long at, long maxAge, long now) {
 		boolean fresh = at > 0 && now - at <= maxAge;
 		if (!fresh && Surveyor.MONEY.refreshing()) return "§7fetching";
@@ -1009,9 +957,8 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		return (fresh ? "§a" : "§7") + Format.ago(now - at);
 	}
 
-	// true = changed
 	private boolean apply(Function<Settings, Settings> change) {
-		// click lands before the tick
+		// flush first, click beats tick
 		flushTyped();
 		Settings next = Surveyor.SETTINGS.change(change);
 		if (next.equals(settings)) return false;
@@ -1020,9 +967,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		return true;
 	}
 
-	// a fold opened or closed = new list, else refresh in place
 	private void changed() {
-		// f.e. auto-record is a check
 		checks = null;
 		updateResetAll();
 		if (!searching() && !category(category).shown(settings).equals(shown)) {
@@ -1031,7 +976,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		}
 		refreshRows();
 		fillSide();
-		// typing: the boxes stay, only the preview follows
 		if (titleTyping()) fillPreview();
 		else fillHelp();
 	}
@@ -1049,7 +993,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		tips.put(c, font.split(Component.literal(text), TIP_WIDTH));
 	}
 
-	// removed parts keep their old bounds, so hasParent
+	// removed parts keep old bounds
 	private void drawTip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
 		List<FormattedCharSequence> lines = null;
 		if (dropdown.over(mouseX, mouseY)) lines = ScreenParts.pick(listTips, mouseX, mouseY, UIComponent::hasParent);
@@ -1077,7 +1021,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		};
 	}
 
-	// opens a panel: same size as the Edit beside a toggle
 	private static int actionPad(Action action) {
 		return SettingsList.PER_ITEM.equals(action.id()) ? EDIT_PAD : 20;
 	}
@@ -1091,7 +1034,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		return choice.options().stream().anyMatch(o -> o.rgb() != null);
 	}
 
-	// widest pick, so it doesnt jump
 	private int dropWidth(Choice<?> choice) {
 		return Dropdown.buttonWidth(font, choice.options().stream().map(Option::label).toList(), DROP_PAD);
 	}
@@ -1111,7 +1053,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 				try {
 					Files.createDirectories(logs);
 				} catch (IOException e) {
-					// file manager says so
 				}
 				Util.getPlatform().openPath(logs);
 			}
@@ -1120,14 +1061,12 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		}
 	}
 
-	// Edit beside a toggle
 	private void openPanel(String panel) {
 		flushTyped();
 		if (SettingsList.PORTAL_PANEL.equals(panel)) minecraft.gui.setScreen(new PortalScreen(this));
 		if (SettingsList.ENTRY_TITLE_PANEL.equals(panel)) minecraft.gui.setScreen(new EntryTitleScreen(this));
 	}
 
-	// screenshot test
 	public void openSounds(String setting) {
 		for (Row row : rows) {
 			if (row.setting.name().equals(setting) && row.alertSound != null) row.toggleSounds();
@@ -1137,8 +1076,8 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 	private final class Row {
 		private final Setting setting;
 		private final FlowLayout box;
-		// only while shown, drawTip reads them
 		private final Map<UIComponent, List<FormattedCharSequence>> tips = new IdentityHashMap<>();
+		private boolean indented;
 		private int indent;
 		private final FlowLayout text;
 		private final FlowLayout nameRow;
@@ -1147,28 +1086,20 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		private String noteText;
 		private final FlowLayout extra;
 		private final IconButton reset;
-		// null = not a choice
 		private ButtonComponent dropButton;
-		// null = no colours in the choice
 		private FlowLayout choiceSwatch;
 		private DiscreteSliderComponent slider;
 		private Switch toggle;
 		private FlowLayout swatch;
-		// null = no sound on this row
 		private final AlertSound alertSound;
 		private IconButton speaker;
-		// kept over a refresh of the popup, null = fresh
 		private KeptScroll soundScroll;
 		private boolean filesInfo;
-		// null = not read yet
 		private List<String> soundFiles;
-		// null = closed. not in extra, refresh mid drag rebuilds
 		private FlowLayout pickerBox;
 		private LabelComponent pickerHex;
 		private ColorPickerComponent picker;
-		// picker moved by us, not a drag
 		private boolean syncingPicker;
-		// unsaved drag colour
 		private Integer pendingColor;
 		private int colorAt;
 		private TextBoxComponent field;
@@ -1176,7 +1107,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		private boolean pending;
 		private int typedAt;
 		private boolean wasFocused;
-		// the number on a toggle row
 		private TextBoxComponent sideField;
 		private String sideLast;
 		private boolean sidePending;
@@ -1186,9 +1116,8 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		Row(Setting setting) {
 			this.setting = setting;
 			alertSound = AlertSound.ofSetting(setting.name());
-			// text sized for the indented spot, search just has room to spare
 			int content = mainInner() - ROW_LEFT - ROW_RIGHT - (setting.isChild() ? INDENT : 0);
-			// +2 slack, labels measure a px wider than font.width
+			// labels measure one px wider
 			int controlWidth = controlWidth(setting) + 2;
 			boolean beside = builtWidth > STACK_WIDTH && content - controlWidth - ROW_GAP >= MIN_TEXT;
 			int textWidth = beside ? content - controlWidth - ROW_GAP : content;
@@ -1220,14 +1149,13 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 				text.child(pickerBox);
 			}
 			box.child(text);
-			// content sized: owo clips to a fixed parent, labels ran 1 px over and cut the box's left edge
+			// owo clips to fixed parents
 			FlowLayout control = UIContainers.horizontalFlow(Sizing.content(), Sizing.content());
 			control.gap(2);
 			control.verticalAlignment(VerticalAlignment.CENTER);
 			if (beside) {
 				control.horizontalAlignment(HorizontalAlignment.RIGHT);
 				control.margins(Insets.left(ROW_GAP));
-				// search rows are wider, control stays right
 				box.child(UIContainers.horizontalFlow(Sizing.expand(), Sizing.fixed(1)));
 			}
 			control(control);
@@ -1237,13 +1165,13 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			reset.horizontalSizing(Sizing.fixed(12));
 			reset.verticalSizing(Sizing.fixed(12));
 			tips.put(reset, split("§fReset to " + setting.defaultText()));
-			// no pane = the row's hover says it all
 			if (!pane()) tips.put(text, rowTip());
 		}
 
-		// indented under its parent or flush in search. padding, a resize didnt take
-		void place(boolean indented) {
-			indent = indented ? INDENT : 0;
+		void place() {
+			int next = indented ? INDENT : 0;
+			if (next == indent) return;
+			indent = next;
 			box.padding(Insets.of(ROW_TOP, ROW_TOP, ROW_LEFT + indent, ROW_RIGHT));
 		}
 
@@ -1285,7 +1213,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 					slider.snap(true);
 					slider.setFromDiscreteValue(number.get().applyAsDouble(settings));
 					slider.message(text -> Component.literal(text + number.unit()));
-					// saved once the drag ends, not every step
 					slider.slideEnd().subscribe(() -> {
 						double v = Math.round(slider.discreteValue() / number.step()) * number.step();
 						apply(s -> number.set().apply(s, v));
@@ -1294,19 +1221,20 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 					control.child(slider);
 				}
 				case Setting.Number number -> {
-					// room for the biggest value
 					field = UIComponents.textBox(Sizing.fixed(fieldWidth(number)));
 					field.verticalSizing(Sizing.fixed(BUTTON));
 					field.setMaxLength(24);
-					field.text(Setting.Number.format(number.get().applyAsDouble(settings)));
-					// box cuts past max length, compare w/ what it holds
+					field.text(number.show(number.get().applyAsDouble(settings)));
+					// box truncates, compare its value
 					lastText = field.getValue();
 					homeFields.add(field);
 					tips.put(field, split("§f" + setting.name() + "\n§8Default: " + number.defaultText()));
 					control.child(field);
-					LabelComponent unit = label("§f" + number.unit());
-					unit.margins(Insets.left(1));
-					control.child(unit);
+					if (!number.unit().isEmpty()) {
+						LabelComponent unit = label("§f" + number.unit());
+						unit.margins(Insets.left(1));
+						control.child(unit);
+					}
 				}
 				case Setting.Toggle t -> {
 					if (t.beside() != null) {
@@ -1317,7 +1245,7 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 						sideField = UIComponents.textBox(Sizing.fixed(fieldWidth(number)));
 						sideField.verticalSizing(Sizing.fixed(BUTTON));
 						sideField.setMaxLength(24);
-						sideField.text(Setting.Number.format(number.get().applyAsDouble(settings)));
+						sideField.text(number.show(number.get().applyAsDouble(settings)));
 						sideLast = sideField.getValue();
 						homeFields.add(sideField);
 						tips.put(sideField, split("§f" + number.name() + "\n§7" + number.description() + "\n§8Default: " + number.defaultText()));
@@ -1374,7 +1302,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			}
 		}
 
-		// under its button, above if no room. right edges line up
 		FlowLayout dropdownList(ButtonComponent anchor) {
 			Choice<?> choice = setting instanceof Setting.Toggle t ? t.pick() : (Choice<?>) setting;
 			FlowLayout items = UIContainers.verticalFlow(Sizing.content(), Sizing.content());
@@ -1400,7 +1327,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 					square.margins(Insets.right(4));
 					item.child(0, square);
 				}
-				// pane lists them all already
 				if (!pane()) listTips.put(item, split("§f" + option.label() + "\n§7" + option.tip()));
 				items.child(item);
 			}
@@ -1413,7 +1339,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			if (!dropdown.isOpen(this)) return;
 			Minecraft client = Minecraft.getInstance();
 			Path folder = LiveSounds.folder(client);
-			// read off the render thread on every open, files dropped in since show up
 			CompletableFuture.supplyAsync(() -> SoundFiles.list(folder), Util.nonCriticalIoPool()).thenAcceptAsync(files -> {
 				if (files.equals(soundFiles)) return;
 				soundFiles = files;
@@ -1421,14 +1346,12 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			}, client);
 		}
 
-		// under the speaker like the choice lists, scrolls when the screen is short
 		private UIComponent soundPopup() {
 			listTips.clear();
 			String picked = settings.sounds().pick(alertSound);
 			String fallback = alertSound.fallback().id();
 			FlowLayout body = UIContainers.verticalFlow(Sizing.fixed(SOUND_INNER), Sizing.content());
 			int needed = 0;
-			// two columns, one ran past the screen at scale 2
 			List<String[]> sounds = new ArrayList<>();
 			sounds.add(new String[]{"None", SoundPick.NONE});
 			for (BuiltInSound sound : BuiltInSound.values()) sounds.add(new String[]{sound.label(), sound.id()});
@@ -1470,7 +1393,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			volume.verticalSizing(Sizing.fixed(BUTTON));
 			volume.setFromDiscreteValue(settings.sounds().volume(alertSound));
 			volume.message(text -> Component.literal("Volume: " + text + "%"));
-			// saved + heard once the drag ends, not every step
 			volume.slideEnd().subscribe(() -> {
 				int v = (int) Math.round(volume.discreteValue());
 				apply(s -> s.withSounds(s.sounds().withVolume(alertSound, v)));
@@ -1489,12 +1411,10 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			ScreenParts.clickable(x, "close sound panel", dropdown::close);
 			head.child(x);
 
-			// panel = 4 padding + head 12 + gap 2
 			int extra = 8 + 14;
 			Dropdown.Anchor anchor = Dropdown.Anchor.of(speaker);
 			int below = height - PADDING - (anchor.y() + anchor.height() + 2);
 			int above = anchor.y() - 2 - PADDING;
-			// below, else above, else the roomier side scrolled
 			boolean up = needed + extra > below && (needed + extra <= above || above > below);
 			int bodyHeight = Math.max(40, Math.min(needed, (up ? above : below) - extra));
 			UIComponent shown = body;
@@ -1519,7 +1439,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			return panel;
 		}
 
-		// wraps in the popup, returns its height
 		private int popupText(FlowLayout body, String text, int top) {
 			LabelComponent label = label(text);
 			label.horizontalSizing(Sizing.fixed(SOUND_INNER));
@@ -1528,7 +1447,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			return font.split(Component.literal(text), SOUND_INNER).size() * font.lineHeight + top + 1;
 		}
 
-		// click picks + plays it, so picking is trying
 		private FlowLayout soundItem(String label, String id, String picked, String fallback, int width) {
 			String text = Dropdown.itemText(label, id.equals(picked), id.equals(fallback));
 			return Dropdown.item(Sizing.fixed(width), Dropdown.ITEM, text, () -> {
@@ -1588,13 +1506,12 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			apply(s -> t.swatch().set().apply(s, rgb));
 		}
 
-		// copied and the like, till the page is rebuilt
 		void note(String text) {
 			noteText = text;
 			refresh();
 		}
 
-		// polled bc caxton cancels onValueChange
+		// caxton cancels onValueChange, poll
 		void poll() {
 			if (pendingColor != null && ticks - colorAt >= TYPE_DELAY) flushColor();
 			pollSide();
@@ -1607,7 +1524,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 				refresh();
 			}
 			if (pending && (!focused || ticks - typedAt >= TYPE_DELAY)) flush();
-			// bad text, saved value back
 			else if (wasFocused && !focused) refresh();
 			wasFocused = focused;
 		}
@@ -1622,13 +1538,14 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 				refresh();
 			}
 			if (sidePending && (!focused || ticks - sideTypedAt >= TYPE_DELAY)) flushSide();
-			// bad text, saved value back
 			else if (sideWasFocused && !focused) refresh();
 			sideWasFocused = focused;
 		}
 
 		private void flushSide() {
-			if (!sidePending || sideField == null || !(setting instanceof Setting.Toggle t) || t.beside() == null) return;
+			if (sideField == null || !(setting instanceof Setting.Toggle t) || t.beside() == null) return;
+			if (!sidePending && sideField.getValue().equals(sideLast)) return;
+			sideLast = sideField.getValue();
 			sidePending = false;
 			Setting.Number number = t.beside();
 			Double value = number.parse(sideField.getValue());
@@ -1638,7 +1555,9 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 		void flush() {
 			flushColor();
 			flushSide();
-			if (!pending || field == null || !(setting instanceof Setting.Number number)) return;
+			if (field == null || !(setting instanceof Setting.Number number)) return;
+			if (!pending && field.getValue().equals(lastText)) return;
+			lastText = field.getValue();
 			pending = false;
 			Double value = number.parse(field.getValue());
 			if (value == null || !apply(s -> number.set().apply(s, value))) refresh();
@@ -1650,12 +1569,9 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			nameRow.clearChildren();
 			nameRow.child(label((unused == null ? "§f" : "§8") + setting.name()));
 			if (changed) nameRow.child(reset);
-			// why it's unused is in the side panel
 			String text = noteText != null ? noteText : (unused != null ? "§8" : "§7") + setting.line(settings);
-			// .text() relayouts, only on a real change
 			if (!text.equals(lineText)) line.text(Component.literal(lineText = text));
 			extra.clearChildren();
-			// not used = looks and acts off
 			boolean active = unused == null;
 			switch (setting) {
 				case Choice<?> choice -> {
@@ -1665,23 +1581,20 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 				case Setting.Number number when number.slider() -> {
 					slider.active(active);
 					double value = number.get().applyAsDouble(settings);
-					// reset or hand edit
 					if (Math.abs(slider.discreteValue() - value) > 1e-9) slider.setFromDiscreteValue(value);
 				}
 				case Setting.Number number -> {
 					field.setEditable(active);
 					double value = number.get().applyAsDouble(settings);
 					Double typed = number.parse(field.getValue());
-					// reset or hand edit, never while typing
 					if (!field.isFocused() && (typed == null || typed != value)) {
-						field.setValue(Setting.Number.format(value));
+						field.setValue(number.show(value));
 						lastText = field.getValue();
 						pending = false;
 						typed = value;
 					}
 					if (typed == null) {
-						LabelComponent error = label("§cNot a number from " + Setting.Number.format(number.min()) + " to "
-								+ Setting.Number.format(number.max()) + ", still using " + Setting.Number.format(value) + number.unit());
+						LabelComponent error = label("§c" + number.hint() + ", still using " + number.show(value) + number.unit());
 						error.horizontalSizing(Sizing.fill(100));
 						extra.child(error);
 					}
@@ -1706,7 +1619,6 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 					if (swatch != null && pendingColor == null) {
 						int rgb = t.swatch().get().applyAsInt(settings);
 						paintSwatch(rgb);
-						// reset or hand edit while its open
 						if (picker != null && picker.selectedColor().rgb() != rgb) {
 							syncingPicker = true;
 							try {
@@ -1726,16 +1638,14 @@ public final class SettingsScreen extends BaseOwoScreen<FlowLayout> implements M
 			sideField.setEditable(active);
 			double value = number.get().applyAsDouble(settings);
 			Double typed = number.parse(sideField.getValue());
-			// reset or hand edit, never while typing
 			if (!sideField.isFocused() && (typed == null || typed != value)) {
-				sideField.setValue(Setting.Number.format(value));
+				sideField.setValue(number.show(value));
 				sideLast = sideField.getValue();
 				sidePending = false;
 				typed = value;
 			}
 			if (typed == null) {
-				LabelComponent error = label("§cNot a number from " + Setting.Number.format(number.min()) + " to "
-						+ Setting.Number.format(number.max()) + ", still using " + Setting.Number.format(value));
+				LabelComponent error = label("§c" + number.hint() + ", still using " + number.show(value));
 				error.horizontalSizing(Sizing.fill(100));
 				extra.child(error);
 			}

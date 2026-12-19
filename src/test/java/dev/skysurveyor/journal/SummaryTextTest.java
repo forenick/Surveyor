@@ -16,7 +16,6 @@ import dev.skysurveyor.settings.MoneySettings;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-// made up, every summary line
 class SummaryTextTest {
 	private static final String RULE = "§8§m                                                  ";
 
@@ -37,7 +36,6 @@ class SummaryTextTest {
 				" §d§lJasper 1  §7inside §f4m 12s §7(warped out)",
 				" §7Spawned in §f1m 30s",
 				" §7Corpses §9Lapis 2/2§7, §fUmber 0/1",
-				// 160 flawed + 2 fine
 				" §7Gems §9Fine Jasper Gemstone §8x4.0 §8(12 pristine procs)",
 				" §7Powder §f+11,786 §8(corpses 10,536, exit 1,250)",
 				" §7Campfires §f2",
@@ -51,6 +49,15 @@ class SummaryTextTest {
 		JournalEntry entry = EntryBuilder.entry().shaftId(null).exit("DEATH").build();
 		assertEquals(List.of(RULE, " §b§lMineshaft  §7inside §f1m 0s §c(froze)", " §7Spawned in §8not timed", " §7Coins §8no prices yet", RULE),
 				SummaryText.lines(entry, null, null, MoneySettings.DEFAULTS));
+	}
+
+	@Test
+	void sessionEnded() {
+		assertEquals(List.of(RULE, " §b§lSession ended", " §7Length §f1h 04m", " §7Coins §6+12.3M", " §7Coins / h §611.5M", RULE),
+				SummaryText.sessionEnded(3_840_000, 12_300_000.0, 11_500_000.0));
+		assertEquals(List.of(RULE, " §b§lSession ended", " §7Length §f3m 0s", " §7Coins §c-121.0k", RULE),
+				SummaryText.sessionEnded(180_000, -121_000.0, null), "too short for a rate");
+		assertEquals(List.of(RULE, " §b§lSession ended", " §7Length §f0s", RULE), SummaryText.sessionEnded(0, null, null));
 	}
 
 	@Test

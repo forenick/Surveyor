@@ -5,8 +5,8 @@ import io.wispforest.owo.ui.core.Color;
 import io.wispforest.owo.ui.core.OwoUIGraphics;
 import io.wispforest.owo.ui.core.Sizing;
 
-// no tooltip, hit boxes on top get the hover
 final class LinePlot extends BaseUIComponent {
+	static final int BIG = 0xFFFFFFFF;
 	private static final int DOT = 3;
 	private final int[] xs;
 	private final int[] ys;
@@ -26,9 +26,11 @@ final class LinePlot extends BaseUIComponent {
 	public void draw(OwoUIGraphics graphics, int mouseX, int mouseY, float partialTicks, float delta) {
 		for (int i = 1; i < xs.length; i++) graphics.drawLine(x + xs[i - 1], y + ys[i - 1], x + xs[i], y + ys[i], 1, line);
 		for (int i = 0; i < xs.length; i++) {
-			int left = x + xs[i] - DOT / 2;
-			int top = y + ys[i] - DOT / 2;
-			graphics.fill(left, top, left + DOT, top + DOT, dotArgb[i]);
+			if (dotArgb[i] == 0) continue;
+			int size = dotArgb.length > 1 && dotArgb[i] == BIG ? DOT + 2 : DOT;
+			int left = x + xs[i] - size / 2;
+			int top = y + ys[i] - size / 2;
+			graphics.fill(left, top, left + size, top + size, dotArgb[i]);
 		}
 	}
 }

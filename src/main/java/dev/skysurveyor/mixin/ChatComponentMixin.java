@@ -14,23 +14,20 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.util.Guard;
 
-// cosmetic (Nick 2026-11-28): only adds the badge to the chat line drawn, nothing else changes.
-// only the copy split into drawn lines, the stored message + every chat listener keep the line as it came
+// only badges the drawn line copy
 @Mixin(ChatComponent.class)
 public abstract class ChatComponentMixin {
-	// last line in + its badged copy, so the two hooks below decorate once. client thread
 	@Unique private GuiMessage skysurveyor$in;
 	@Unique private GuiMessage skysurveyor$out;
 
-	// the param too, right b4 the split: better hypixel chat reads it + never calls the split on hypixel.
-	// not at HEAD, enhanced chat keys its lines by the original object there. require 0, no badge beats a crash
+	// not at head, other chat mods
 	@ModifyVariable(method = "addMessageToDisplayQueue", argsOnly = true, require = 0, at = @At(value = "INVOKE",
 			target = "Lnet/minecraft/client/multiplayer/chat/GuiMessage;splitLines(Lnet/minecraft/client/gui/Font;I)Ljava/util/List;"))
 	private GuiMessage skysurveyor$badgeParam(GuiMessage message) {
 		return skysurveyor$badged(message);
 	}
 
-	// receiver was loaded b4 the param changed
+	// receiver loaded before param change
 	@ModifyReceiver(method = "addMessageToDisplayQueue", require = 0, at = @At(value = "INVOKE",
 			target = "Lnet/minecraft/client/multiplayer/chat/GuiMessage;splitLines(Lnet/minecraft/client/gui/Font;I)Ljava/util/List;"))
 	private GuiMessage skysurveyor$badge(GuiMessage message, Font font, int width) {
@@ -40,7 +37,6 @@ public abstract class ChatComponentMixin {
 	@Unique private GuiMessage skysurveyor$badged(GuiMessage message) {
 		if (message == skysurveyor$out) return message;
 		if (message == skysurveyor$in) return skysurveyor$out;
-		// server lines only, like the old game msg hook
 		if (message.source() != GuiMessageSource.SYSTEM_SERVER) return message;
 		GuiMessage out = Guard.get("chat badge", () -> {
 			Component badged = Surveyor.BADGES.decorate(message.content());

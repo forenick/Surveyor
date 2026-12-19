@@ -16,13 +16,12 @@ import dev.skysurveyor.util.GameText;
 import dev.skysurveyor.util.Guard;
 import dev.skysurveyor.util.TextUtil;
 
-// same data + rate as the recorder, so replays act like live
 public final class LiveTracker {
 	private static final Logger LOGGER = LoggerFactory.getLogger("Surveyor Detection");
 
 	private final ShaftTracker tracker = new ShaftTracker(TextPatterns.defaults(), this::onEvent);
 	private final List<Consumer<ShaftEvent>> listeners = new ArrayList<>();
-	private final List<Runnable> worldChanges = new ArrayList<>();
+	private final List<Consumer<Long>> worldChanges = new ArrayList<>();
 	private final List<Consumer<String>> chatListeners = new ArrayList<>();
 	private final List<Consumer<String>> actionBarListeners = new ArrayList<>();
 	private final List<Consumer<Poll>> pollListeners = new ArrayList<>();
@@ -33,27 +32,27 @@ public final class LiveTracker {
 		listeners.add(listener);
 	}
 
-	// raw legacy chat, after the tracker
 	public void addChatListener(Consumer<String> listener) {
 		chatListeners.add(listener);
 	}
 
-	// raw legacy action bar, after the tracker
 	public void addActionBarListener(Consumer<String> listener) {
 		actionBarListeners.add(listener);
 	}
 
-	// one look every 10 ticks, same lines the tracker got. scoreboard empty = couldnt read it
 	public record Poll(long at, List<String> scoreboard, List<String> tab) {
 	}
 
-	// after the tracker, client thread
 	public void addPollListener(Consumer<Poll> listener) {
 		pollListeners.add(listener);
 	}
 
-	// after the tracker, so shaft left comes first
+	// after the tracker, order matters
 	public void onWorldChange(Runnable listener) {
+		worldChanges.add(now -> listener.run());
+	}
+
+	public void onWorldChangeAt(Consumer<Long> listener) {
 		worldChanges.add(listener);
 	}
 
@@ -61,7 +60,6 @@ public final class LiveTracker {
 		return tracker.inMiningArea();
 	}
 
-	// null = unknown, client thread
 	public Pet pet() {
 		return tracker.pet();
 	}
@@ -70,12 +68,11 @@ public final class LiveTracker {
 		return tracker.petLine();
 	}
 
-	// client thread only
 	public Shaft currentShaft() {
 		return tracker.current();
 	}
 
-	// each step + listener guarded alone, a throw here hits vanilla
+	// guard each step alone
 	public void onGameMessage(Component message, boolean overlay) {
 		String legacy = Guard.get("chat", () -> TextUtil.toLegacy(message), () -> null);
 		if (legacy == null) return;
@@ -88,17 +85,14 @@ public final class LiveTracker {
 		Guard.each("chat listener", chatListeners, legacy);
 	}
 
-	// client thread
 	public void onBlockHit() {
 		tracker.onBlockHit(System.currentTimeMillis());
 	}
 
-	// BlockWatch, client thread
 	public void onBlockBreak(String block, List<String> gone) {
 		tracker.onBlockBreak(block, gone);
 	}
 
-	// game closed in a shaft, no world change comes
 	public void onQuit() {
 		worldChange(System.currentTimeMillis());
 	}
@@ -122,7 +116,7 @@ public final class LiveTracker {
 
 	private void worldChange(long now) {
 		Guard.run("world change", () -> tracker.onWorldChange(now));
-		Guard.each("world change listener", worldChanges);
+		Guard.each("world change listener", worldChanges, now);
 	}
 
 	private void onEvent(ShaftEvent event) {

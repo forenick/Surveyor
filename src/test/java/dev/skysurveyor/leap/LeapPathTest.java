@@ -1,0 +1,199 @@
+package dev.skysurveyor.leap;
+
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+import dev.skysurveyor.leap.LeapPath.Body;
+import dev.skysurveyor.leap.LeapPath.Path;
+import dev.skysurveyor.leap.LeapPath.Point;
+import dev.skysurveyor.leap.LeapPath.Push;
+import dev.skysurveyor.leap.LeapPath.Start;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class LeapPathTest {
+	private static final Body VANILLA = Body.of(0.08, 1);
+	private static final float STONE = 0.6F;
+	private static final float ICE = 0.98F;
+	private static final LeapPath.World OPEN = room(Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY);
+
+	private static LeapPath.World room(double floor, double ceiling, double wallX) {
+		return new LeapPath.World() {
+			@Override
+			public double[] move(double x, double y, double z, double dx, double dy, double dz) {
+				double toY = Math.max(floor, Math.min(ceiling, y + dy));
+				double toX = Math.min(wallX, x + dx);
+				return new double[] {toX == x + dx ? dx : toX - x, toY == y + dy ? dy : toY - y, dz};
+			}
+
+			@Override
+			public boolean fluid(double x, double y, double z) {
+				return false;
+			}
+		};
+	}
+
+	private static Start from(double vx, double vy, double vz, boolean onGround, float friction) {
+		return new Start(new Point(0, 0, 0), vx, vy, vz, onGround, friction);
+	}
+
+	@Test
+	void vanillaDragAfterModifier() {
+		assertEquals(0.91F, VANILLA.airDrag());
+		assertEquals(0.98F, VANILLA.verticalDrag());
+		assertEquals(1.0F, Body.of(0.08, 0).airDrag());
+		assertEquals(0.82F, Body.of(0.08, 2).airDrag(), 1e-6);
+	}
+
+	@Test
+	void jumpRisesLikeVanilla() {
+		Path path = LeapPath.simulate(from(0, 0.42F, 0, true, STONE), VANILLA, Push.NONE, OPEN, 6);
+		double[] heights = path.points().stream().skip(1).mapToDouble(Point::y).toArray();
+		assertArrayEquals(new double[] {0.41999998688698, 0.75319998052120, 1.00133597911214, 1.16610926093821, 1.24918707874468,
+				1.25220334025373}, heights, 1e-12);
+		assertFalse(path.landed());
+	}
+
+	@Test
+	void jumpLandsAfterTwelveTicks() {
+		Path path = LeapPath.simulate(from(0, 0.42F, 0, true, STONE), VANILLA, Push.NONE, room(0, 100, 100), LeapPath.MAX_TICKS);
+		assertTrue(path.landed());
+		assertEquals(13, path.points().size());
+		assertEquals(0, path.end().y());
+	}
+
+	@Test
+	void groundFrictionOnlyOnTheFirstTick() {
+		Path stone = LeapPath.simulate(from(1, 0.42F, 0, true, STONE), VANILLA, Push.NONE, OPEN, 3);
+		double first = (double) (STONE * 0.91F);
+		assertEquals(1, stone.points().get(1).x());
+		assertEquals(1 + first, stone.points().get(2).x(), 1e-12);
+		assertEquals(1 + first + first * 0.91F, stone.points().get(3).x(), 1e-12);
+		Path ice = LeapPath.simulate(from(1, 0.42F, 0, true, ICE), VANILLA, Push.NONE, OPEN, 2);
+		assertEquals(1 + (double) (ICE * 0.91F), ice.points().get(2).x(), 1e-12);
+		Path air = LeapPath.simulate(from(1, 0.42F, 0, false, STONE), VANILLA, Push.NONE, OPEN, 2);
+		assertEquals(1 + (double) 0.91F, air.points().get(2).x(), 1e-12);
+	}
+
+	@Test
+	void gravityThenVerticalDrag() {
+		Path path = LeapPath.simulate(from(0, 0, 0, false, STONE), VANILLA, Push.NONE, OPEN, 3);
+		double first = -0.08 * 0.98F;
+		double second = (first - 0.08) * 0.98F;
+		assertEquals(List.of(0.0, 0.0, first, first + second), path.points().stream().map(Point::y).toList());
+	}
+
+	@Test
+	void standingStillLandsAtOnce() {
+		Path path = LeapPath.simulate(from(0, -0.0784, 0, true, STONE), VANILLA, Push.NONE, room(0, 100, 100), LeapPath.MAX_TICKS);
+		assertTrue(path.landed());
+		assertEquals(new Point(0, 0, 0), path.end());
+	}
+
+	@Test
+	void wallStopsThatAxisAndTheFallGoesOn() {
+		Path path = LeapPath.simulate(from(1, 0.5, 0.2, false, STONE), VANILLA, Push.NONE, room(0, 100, 2.5), LeapPath.MAX_TICKS);
+		assertTrue(path.landed());
+		assertEquals(2.5, path.end().x());
+		assertEquals(0, path.end().y());
+		assertTrue(path.end().z() > 0.2 * 3);
+		List<Point> points = path.points();
+		assertEquals(2.5, points.get(3).x());
+		assertEquals(points.get(3).x(), points.get(4).x());
+	}
+
+	@Test
+	void ceilingStopsTheRise() {
+		Path path = LeapPath.simulate(from(0, 1, 0, false, STONE), VANILLA, Push.NONE, room(-50, 1.5, 100), 3);
+		assertEquals(1, path.points().get(1).y());
+		assertEquals(1.5, path.points().get(2).y());
+		assertEquals(1.5 - 0.08 * 0.98F, path.points().get(3).y(), 1e-12);
+	}
+
+	@Test
+	void slowDriftStops() {
+		Path path = LeapPath.simulate(from(0.002, 0, 0.002, false, STONE), VANILLA, Push.NONE, OPEN, 1);
+		assertEquals(0, path.end().x());
+		assertEquals(0, path.end().z());
+		Path fast = LeapPath.simulate(from(0.003, 0, 0, false, STONE), VANILLA, Push.NONE, OPEN, 1);
+		assertEquals(0.003, fast.end().x());
+		Path up = LeapPath.simulate(from(0, 0.0029, 0, false, STONE), VANILLA, Push.NONE, OPEN, 1);
+		assertEquals(0, up.end().y());
+	}
+
+	@Test
+	void noLandingWithoutGround() {
+		assertFalse(LeapPath.simulate(from(0, 1, 0, false, STONE), VANILLA, Push.NONE, OPEN, LeapPath.MAX_TICKS).landed());
+		assertEquals(LeapPath.MAX_TICKS + 1, LeapPath.simulate(from(0, 1, 0, false, STONE), VANILLA, Push.NONE, OPEN, LeapPath.MAX_TICKS).points().size());
+	}
+
+	@Test
+	void stopsWhereTheWorldIsNotLoaded() {
+		LeapPath.World edge = new LeapPath.World() {
+			@Override
+			public double[] move(double x, double y, double z, double dx, double dy, double dz) {
+				return x > 3 ? null : new double[] {dx, dy, dz};
+			}
+
+			@Override
+			public boolean fluid(double x, double y, double z) {
+				return false;
+			}
+		};
+		Path path = LeapPath.simulate(from(2, 0.5, 0, false, STONE), VANILLA, Push.NONE, edge, LeapPath.MAX_TICKS);
+		assertFalse(path.landed());
+		assertEquals(3, path.points().size());
+	}
+
+	@Test
+	void waterEndsThePath() {
+		LeapPath.World pond = new LeapPath.World() {
+			@Override
+			public double[] move(double x, double y, double z, double dx, double dy, double dz) {
+				return new double[] {dx, dy, dz};
+			}
+
+			@Override
+			public boolean fluid(double x, double y, double z) {
+				return y < -1;
+			}
+		};
+		Path path = LeapPath.simulate(from(0, 0, 0, false, STONE), VANILLA, Push.NONE, pond, LeapPath.MAX_TICKS);
+		assertTrue(path.landed());
+		assertTrue(path.end().y() < -1 && path.end().y() > -2);
+	}
+
+	@Test
+	void heldKeysTurnWithTheLook() {
+		double step = (double) 0.98F * 0.02F;
+		assertArrayEquals(new double[] {0, step}, LeapPath.input(0, 0.98F, 0, 0.02F), 1e-12);
+		assertArrayEquals(new double[] {-step, 0}, LeapPath.input(0, 0.98F, 90, 0.02F), 1e-12);
+		assertArrayEquals(new double[] {step, 0}, LeapPath.input(0.98F, 0, 0, 0.02F), 1e-12);
+		assertArrayEquals(new double[] {0, 0}, LeapPath.input(0, 0, 45, 0.02F), 0);
+		double[] both = LeapPath.input(2, 2, 0, 0.02F);
+		assertEquals(0.02F, Math.hypot(both[0], both[1]), 1e-12);
+	}
+
+	@Test
+	void pushSpeedsFollowVanilla() {
+		Push walking = Push.of(0, 1, 0, false, 0.1F, STONE);
+		assertEquals(0.02F, walking.airZ(), 1e-12);
+		assertEquals(0.1F * (0.21600002F / (STONE * STONE * STONE)), walking.groundZ(), 1e-9);
+		assertEquals(0.025999999F, Push.of(0, 1, 0, true, 0.1F, STONE).airZ(), 1e-12);
+		assertEquals(0.1F, Push.of(0, 1, 0, false, 0.1F, 0.5F).groundZ(), 1e-12);
+	}
+
+	@Test
+	void heldForwardCarriesFurther() {
+		Path still = LeapPath.simulate(from(0, 0.6, 1, true, STONE), VANILLA, Push.NONE, room(0, 100, 100), LeapPath.MAX_TICKS);
+		Path held = LeapPath.simulate(from(0, 0.6, 1, true, STONE), VANILLA, Push.of(0, 0.98F, 0, true, 0.13F, STONE), room(0, 100, 100),
+				LeapPath.MAX_TICKS);
+		assertEquals(still.points().size(), held.points().size());
+		assertEquals(1 + (double) 0.98F * (0.13F * (0.21600002F / (STONE * STONE * STONE))), held.points().get(1).z(), 1e-12);
+		assertTrue(held.end().z() > still.end().z() + 1);
+	}
+}

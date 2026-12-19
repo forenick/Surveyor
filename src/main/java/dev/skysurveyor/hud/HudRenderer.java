@@ -14,10 +14,8 @@ public final class HudRenderer {
 	private static final int LINE_GAP = 1;
 	private static final int HINT_GAP = 2;
 	private static final int DARK = 0x80000000;
-	// vanilla tooltip sprites overhang the text by 12px
 	static final int FRAME_OVERHANG = 12;
 	private static final String HINT = "§7(/sv hud)";
-	// client thread
 	private static HudLook look = HudLook.NONE;
 
 	public record Bounds(int x, int y, int width, int height) {
@@ -36,9 +34,6 @@ public final class HudRenderer {
 		}
 	}
 
-	// unscaled, w/ padding + hint
-	// rim here so bounds + draw use the same one after a pack reload
-	// looked = the look draws the background
 	public record Measured(List<HudRow> rows, int[] textWidths, int[] rightWidths, int width, int height, float hintScale,
 			int hintWidth, FrameRim.Rim rim, boolean looked) {
 	}
@@ -72,14 +67,12 @@ public final class HudRenderer {
 		return bounds(measure(font, box, rows), box, screenWidth, screenHeight);
 	}
 
-	// own anchors only, stuck boxes go through HudPlace
 	public static Bounds bounds(Measured measured, Box box, int screenWidth, int screenHeight) {
 		HudPlace.Size size = size(measured, box);
 		return new Bounds(box.anchorX.start(box.offsetX, size.width(), screenWidth),
 				box.anchorY.start(box.offsetY, size.height(), screenHeight), size.width(), size.height());
 	}
 
-	// w/ scale + frame rim, so snap + margin use it
 	public static HudPlace.Size size(Measured measured, Box box) {
 		FrameRim.Rim rim = measured.rim();
 		return new HudPlace.Size(Math.round((measured.width() + rim.width()) * box.scale),
@@ -146,7 +139,6 @@ public final class HudRenderer {
 		return look;
 	}
 
-	// looked boxes of a frame, for HudLook.paint
 	public static HudLook.Drawn drawn(Box box, Measured measured, Bounds bounds) {
 		return new HudLook.Drawn(box, bounds, measured.width() + measured.rim().width(), measured.height() + measured.rim().height());
 	}
@@ -194,7 +186,6 @@ public final class HudRenderer {
 						graphics.fill(left + dx, y + usual, left + Math.min(dx + HudGraph.Chart.DASH, w), y + usual + 1, HudGraph.Chart.LINE);
 					}
 				}
-				// 1 px line, steps filled so it never breaks
 				int last = chart.yAt(0);
 				for (int dx = 0; dx < w; dx++) {
 					int now = chart.yAt(dx);
@@ -209,7 +200,7 @@ public final class HudRenderer {
 		return box.background == HudLayout.Background.FRAME ? FrameRim.get() : FrameRim.NONE;
 	}
 
-	// not via TooltipRenderUtil, iconographic recolours that w/ the last hovered item
+	// not TooltipRenderUtil, iconographic recolours it
 	static void drawFrame(GuiGraphicsExtractor graphics, int width, int height, int color) {
 		int x = PADDING - FRAME_OVERHANG;
 		int w = width - 2 * PADDING + 2 * FRAME_OVERHANG;
@@ -230,7 +221,6 @@ public final class HudRenderer {
 		}
 	}
 
-	// ~0.6x, rounded so font pixels stay whole screen pixels
 	private static float hintScale(Box box) {
 		if (!box.hint()) return 0;
 		float pixels = Minecraft.getInstance().getWindow().getGuiScale() * box.scale;
@@ -242,7 +232,6 @@ public final class HudRenderer {
 		return box.hint() ? (int) Math.ceil(font.width(HINT) * scale) : 0;
 	}
 
-	// below the last line, font height w/o the gap under it
 	private static int hintHeight(Font font, Box box, float scale) {
 		return box.hint() ? HINT_GAP + (int) Math.ceil((font.lineHeight - 1) * scale) : 0;
 	}

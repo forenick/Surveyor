@@ -9,7 +9,6 @@ import dev.skysurveyor.detection.TextPatterns;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-// lore from recs 11-08 to 11-29 as recorded, other players' names swapped for made up ones
 class LoreNamesTest {
 	private final NameFinder names = NameFinder.lore(TextPatterns.defaults());
 
@@ -26,7 +25,6 @@ class LoreNamesTest {
 		assertEquals("TunnelRat42", one("§7Seller: §6[MVP§c++§6] TunnelRat42").name());
 		assertEquals("Mole_22", one("§7Seller: §a[VIP§6+§a] Mole_22").name());
 		assertEquals("Mole_22", one("§7Seller: §b[MVP] Mole_22").name());
-		// no rank
 		assertEquals("Steel_Frost", one("§7Seller: §7Steel_Frost").name());
 	}
 

@@ -1,6 +1,5 @@
 package dev.skysurveyor.looks;
 
-// one decorated box. x, y, w, h on screen (gui px), bw + bh in its own px (box scale)
 public final class El {
 	public enum Kind {
 		HUD, BOARD
@@ -17,19 +16,15 @@ public final class El {
 	final int h;
 	final int bw;
 	final int bh;
-	// village along the bottom, room for it is in the size
 	final boolean ground;
-	// board: y of the line under the title, 0 = none
 	final int header;
 
-	// set by plan
 	int seed;
 	boolean hero;
 	Link below;
 	Link above;
 	Link belowScreen;
 	Link aboveScreen;
-	// top of the snow per x, null = not painted yet
 	Integer[] surfY;
 
 	public El(String id, Kind kind, int x, int y, int w, int h, int bw, int bh, boolean ground, int header) {

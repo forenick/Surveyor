@@ -9,7 +9,6 @@ import dev.skysurveyor.hud.ToastClock;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-// expected = corpse loot lines, rec 11-15
 class ItemNamesTest {
 	private static final ItemNames HYPIXEL = new ItemNames(Map.of("Enchanted Tungsten", "RARE", "Tungsten Key", "EPIC", "Fine Jasper Gemstone", "RARE")::get);
 

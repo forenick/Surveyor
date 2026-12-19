@@ -25,12 +25,10 @@ public final class SummaryText {
 	private SummaryText() {
 	}
 
-	// session incl entry, null = no session line. value null = no prices yet
 	public static List<String> lines(JournalEntry entry, Journal.Session session, ShaftValue value, MoneySettings money) {
 		List<String> lines = new ArrayList<>();
 		lines.add(RULE);
 		ShaftNames names = ShaftNames.defaults();
-		// colour before §l, a colour resets bold
 		lines.add(" " + (entry.shaftId() == null ? "§b§lMineshaft" : names.colorCodeOf(entry.shaftId()) + "§l" + names.shaftName(entry.shaftId()))
 				+ "  §7inside §f" + Format.duration(entry.durationMillis()) + exit(entry.exitReason()));
 		lines.add(" §7Spawned in " + (entry.searchMillis() == null ? "§8not timed" : "§f" + Format.duration(entry.searchMillis())));
@@ -59,7 +57,6 @@ public final class SummaryText {
 		return lines;
 	}
 
-	// settings preview, same made up shaft as ToastText.example
 	public static List<String> example() {
 		ShaftNames names = ShaftNames.defaults();
 		return List.of(RULE,
@@ -71,7 +68,21 @@ public final class SummaryText {
 				RULE);
 	}
 
-	// chat + toast
+	public static List<String> sessionEnded(long lengthMillis, Double coins, Double perHour) {
+		List<String> lines = new ArrayList<>();
+		lines.add(RULE);
+		lines.add(" §b§lSession ended");
+		lines.add(" §7Length §f" + Format.duration(lengthMillis));
+		if (coins != null) lines.add(" §7Coins " + CoinBreakdown.coins(coins));
+		if (perHour != null) lines.add(" §7Coins / h " + color(perHour) + Coins.format(perHour));
+		lines.add(RULE);
+		return lines;
+	}
+
+	private static String color(double coins) {
+		return Math.round(coins) < 0 ? "§c" : "§6";
+	}
+
 	static String session(Journal.Session session) {
 		String line = "§f" + session.shafts() + (session.shafts() == 1 ? " shaft" : " shafts");
 		Long average = session.averageSearchMillis();
@@ -83,20 +94,18 @@ public final class SummaryText {
 		if (value == null) return " §7Coins §8no prices yet";
 		if (value.lines().isEmpty()) return null;
 		double net = value.net();
-		String line = " §7Coins " + (net < 0 ? "§c" : "§6") + Coins.signed(net);
+		String line = " §7Coins " + CoinBreakdown.coins(net);
 		List<String> parts = new ArrayList<>();
 		for (Part part : Part.values()) {
 			double total = value.total(part);
 			if (Math.round(total) != 0) parts.add(PART_NAMES.get(part) + " " + Coins.format(total));
 		}
-		// 1 part = same as total
 		if (parts.size() > 1) line += " §8(" + String.join(", ", parts) + ")";
 		int unpriced = value.unpriced().size();
 		if (unpriced > 0) line += " " + CoinBreakdown.unpriced(unpriced, ironman);
 		return line;
 	}
 
-	// null = no corpses seen
 	static String corpses(JournalEntry entry) {
 		List<String> parts = new ArrayList<>();
 		CorpseCounts.of(entry).forEach((type, count) ->
@@ -106,7 +115,6 @@ public final class SummaryText {
 
 	private static String exit(ExitReason exit) {
 		return switch (exit) {
-			// same colours as the toast
 			case DEATH -> " §c(" + exitName(exit).toLowerCase(Locale.ROOT) + ")";
 			case WARP -> " §7(" + exitName(exit).toLowerCase(Locale.ROOT) + ")";
 			default -> "";

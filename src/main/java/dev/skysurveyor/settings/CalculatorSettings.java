@@ -11,22 +11,15 @@ import com.google.gson.annotations.SerializedName;
 
 import dev.skysurveyor.calc.Fiesta;
 import dev.skysurveyor.calc.Layouts;
+import dev.skysurveyor.calc.LeftOut;
 import dev.skysurveyor.calc.NumberId;
+import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.StatsRange;
 
-// "calculator" in config.json, keys never rename
-// gems_per_block, other + coins_per_spawn = no cole, _cole + _flask since 0.27.0-alpha.4
-// efficiency = every layout, efficiency_<LAYOUT> = that one. route_<LAYOUT> = own blocks on its route, 0 = no limit
-// minedShafts since 0.27.0-alpha.25, missing = newest 5
-// range since 0.27.0-alpha.39, missing or odd = last 5 sessions
-// spawnGem since 0.28.0-alpha.22, gem code u picked, missing = tracked
-// folded since 0.28.0-alpha.42, panels folded on the calculator tab. missing or null = all open
-// titles till alpha.51, ids since alpha.52, never rename: play gear shafts layouts routes past
 public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, MinedShafts minedShafts, StatsRange range, String spawnGem,
-		List<String> folded) {
-	// wiki table, nick 11-25 (research/16). newest 5, nick 11-27. ur play changes, so recent sessions
+		List<String> folded, AverageSpawn averageSpawn, LeftOut leftOut, Boolean legacyCells) {
 	public static final CalculatorSettings DEFAULTS = new CalculatorSettings(Map.of(), KeyLoot.WIKI, MinedShafts.NEWEST_5,
-			StatsRange.LAST_5_SESSIONS, null, null);
+			StatsRange.LAST_5_SESSIONS, null, null, AverageSpawn.AVERAGE, null, null);
 
 	public enum KeyLoot {
 		@SerializedName("wiki")
@@ -35,18 +28,15 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 		OWN,
 		@SerializedName("pristine_only")
 		PRISTINE_ONLY,
-		// added 0.30.0, older jars read it as wiki
 		@SerializedName("common")
 		COMMON
 	}
 
-	// mined shafts behind the mining numbers. display choices
 	public enum MinedShafts {
 		@SerializedName("newest_5")
 		NEWEST_5(5),
 		@SerializedName("newest_10")
 		NEWEST_10(10),
-		// what the guide's range holds
 		@SerializedName("range")
 		RANGE(0);
 
@@ -56,23 +46,53 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 			this.count = count;
 		}
 
-		// 0 = the range
 		public int count() {
 			return count;
 		}
 	}
 
+	public enum AverageSpawn {
+		@SerializedName("average")
+		AVERAGE("Average"),
+		@SerializedName("middle")
+		MIDDLE("Middle");
+
+		private final String displayName;
+
+		AverageSpawn(String displayName) {
+			this.displayName = displayName;
+		}
+
+		public String displayName() {
+			return displayName;
+		}
+	}
+
 	public CalculatorSettings {
-		// keeps the file's order, copyOf shuffles it every launch
+		// keeps file order, not copyOf
 		typed = Collections.unmodifiableMap(new LinkedHashMap<>(typed));
 		if (keyLoot == null) keyLoot = KeyLoot.WIKI;
 		if (minedShafts == null) minedShafts = MinedShafts.NEWEST_5;
 		if (range == null) range = StatsRange.LAST_5_SESSIONS;
-		// null not [], so gson leaves it out of the file
+		// null so gson leaves it out
 		folded = folded == null || folded.isEmpty() ? null : List.copyOf(folded);
+		if (averageSpawn == null) averageSpawn = AverageSpawn.AVERAGE;
+		if (leftOut != null && leftOut.isEmpty()) leftOut = null;
+		if (!Boolean.TRUE.equals(legacyCells)) legacyCells = null;
 	}
 
-	// null = default, bad number skipped
+	public LeftOut leftOutOrNone() {
+		return leftOut == null ? LeftOut.NONE : leftOut;
+	}
+
+	public CalculatorSettings withLeftOut(LeftOut value) {
+		return new CalculatorSettings(typed, keyLoot, minedShafts, range, spawnGem, folded, averageSpawn, value, legacyCells);
+	}
+
+	public CalculatorSettings withKnown(List<JournalEntry> journal) {
+		return withLeftOut(leftOutOrNone().known(journal));
+	}
+
 	static CalculatorSettings read(JsonElement json) {
 		if (!json.isJsonObject()) return null;
 		JsonElement typed = json.getAsJsonObject().get("typed");
@@ -80,15 +100,11 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 		if (typed != null && typed.isJsonObject()) {
 			for (Map.Entry<String, JsonElement> e : typed.getAsJsonObject().entrySet()) {
 				JsonElement value = e.getValue();
-				// 0 ticks would divide by 0. unknown keys kept
 				NumberId id = Fiesta.idOf(e.getKey());
-				// efficiency_PERI_2, per layout since 0.27.0-alpha.14
 				if (id == null && Layouts.layoutOf(e.getKey()) != null) id = NumberId.EFFICIENCY;
-				// route_CITR_1, per layout since 0.27.0-alpha.20
 				boolean route = Layouts.isRouteKey(e.getKey());
 				if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber() && Double.isFinite(value.getAsDouble())
 						&& (route ? Layouts.validRoute(value.getAsDouble()) : id == null || id.valid(value.getAsDouble()))) {
-					// crystals per bp since alpha.19, a typed new key wins
 					String moved = Layouts.movedCrystalKey(e.getKey());
 					if (moved != null) values.putIfAbsent(moved, value.getAsDouble());
 					else values.put(e.getKey(), value.getAsDouble());
@@ -96,18 +112,18 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 			}
 		}
 		JsonElement gem = json.getAsJsonObject().get("spawnGem");
-		// unknown codes kept, learner skips them
 		String spawnGem = gem != null && gem.isJsonPrimitive() && gem.getAsJsonPrimitive().isString() ? gem.getAsString() : null;
 		return new CalculatorSettings(values, pick(json.getAsJsonObject().get("keyLoot"), KeyLoot.class),
 				pick(json.getAsJsonObject().get("minedShafts"), MinedShafts.class),
-				JournalSettings.range(json.getAsJsonObject().get("range"), DEFAULTS.range), spawnGem, folded(json.getAsJsonObject().get("folded")));
+				JournalSettings.range(json.getAsJsonObject().get("range"), DEFAULTS.range), spawnGem, folded(json.getAsJsonObject().get("folded")),
+				pick(json.getAsJsonObject().get("averageSpawn"), AverageSpawn.class), LeftOut.read(json.getAsJsonObject().get("leftOut")),
+				pick(json.getAsJsonObject().get("legacyCells"), Boolean.class));
 	}
 
-	// what alpha.42 to alpha.51 saved
+	// titles old saves used
 	private static final Map<String, String> FOLDED_TITLES = Map.of("How you play", "play", "Your gear", "gear", "Your shafts", "shafts",
 			"Efficiency per layout", "layouts", "Route blocks per layout", "routes", "Past shafts", "past");
 
-	// strings only, anything else skipped. unknown ones kept
 	private static List<String> folded(JsonElement json) {
 		if (json == null || !json.isJsonArray()) return null;
 		List<String> ids = new ArrayList<>();
@@ -119,7 +135,7 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 		return ids;
 	}
 
-	// a bad one throws, which would drop the typed numbers on the next save
+	// a throw here drops typed numbers
 	private static <T> T pick(JsonElement json, Class<T> type) {
 		try {
 			return ConfigFile.GSON.fromJson(json, type);
@@ -132,25 +148,22 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 		Map<String, Double> map = new LinkedHashMap<>(typed);
 		if (value == null) map.remove(key);
 		else map.put(key, value);
-		return new CalculatorSettings(map, keyLoot, minedShafts, range, spawnGem, folded);
+		return new CalculatorSettings(map, keyLoot, minedShafts, range, spawnGem, folded, averageSpawn, leftOut, legacyCells);
 	}
 
-	public CalculatorSettings withoutTyped() {
-		// the gem pick is set by you too. yellow up to lives in settings, its own reset
+	public CalculatorSettings reset() {
 		Map<String, Double> kept = new LinkedHashMap<>();
 		for (NumberId id : NumberId.values()) {
 			if (id.place() == NumberId.Place.SETTINGS && typed.containsKey(id.key())) kept.put(id.key(), typed.get(id.key()));
 		}
-		return new CalculatorSettings(kept, keyLoot, minedShafts, range, null, folded);
+		return new CalculatorSettings(kept, keyLoot, minedShafts, range, null, folded, averageSpawn, null, legacyCells);
 	}
 
-	// the start value when not typed
 	public double typedOr(NumberId id, double start) {
 		Double value = typed.get(id.key());
 		return value == null || !id.valid(value) ? start : value;
 	}
 
-	// start = gone from the file, so a better start still reaches u
 	public CalculatorSettings withSetting(NumberId id, double value, double start) {
 		return withTyped(id.key(), value == start ? null : value);
 	}
@@ -163,23 +176,34 @@ public record CalculatorSettings(Map<String, Double> typed, KeyLoot keyLoot, Min
 		List<String> ids = folded == null ? new ArrayList<>() : new ArrayList<>(folded);
 		ids.remove(id);
 		if (fold) ids.add(id);
-		return new CalculatorSettings(typed, keyLoot, minedShafts, range, spawnGem, ids);
+		return new CalculatorSettings(typed, keyLoot, minedShafts, range, spawnGem, ids, averageSpawn, leftOut, legacyCells);
 	}
 
 	public CalculatorSettings withKeyLoot(KeyLoot value) {
-		return new CalculatorSettings(typed, value, minedShafts, range, spawnGem, folded);
+		return new CalculatorSettings(typed, value, minedShafts, range, spawnGem, folded, averageSpawn, leftOut, legacyCells);
 	}
 
 	public CalculatorSettings withMinedShafts(MinedShafts value) {
-		return new CalculatorSettings(typed, keyLoot, value, range, spawnGem, folded);
+		return new CalculatorSettings(typed, keyLoot, value, range, spawnGem, folded, averageSpawn, leftOut, legacyCells);
 	}
 
-	// null = tracked
 	public CalculatorSettings withSpawnGem(String value) {
-		return new CalculatorSettings(typed, keyLoot, minedShafts, range, value, folded);
+		return new CalculatorSettings(typed, keyLoot, minedShafts, range, value, folded, averageSpawn, leftOut, legacyCells);
 	}
 
 	public CalculatorSettings withRange(StatsRange value) {
-		return new CalculatorSettings(typed, keyLoot, minedShafts, value, spawnGem, folded);
+		return new CalculatorSettings(typed, keyLoot, minedShafts, value, spawnGem, folded, averageSpawn, leftOut, legacyCells);
+	}
+
+	public boolean legacy() {
+		return Boolean.TRUE.equals(legacyCells);
+	}
+
+	public CalculatorSettings withLegacyCells(boolean value) {
+		return new CalculatorSettings(typed, keyLoot, minedShafts, range, spawnGem, folded, averageSpawn, leftOut, value);
+	}
+
+	public CalculatorSettings withAverageSpawn(AverageSpawn value) {
+		return new CalculatorSettings(typed, keyLoot, minedShafts, range, spawnGem, folded, value, leftOut, legacyCells);
 	}
 }

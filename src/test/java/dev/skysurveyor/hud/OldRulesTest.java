@@ -20,7 +20,6 @@ import dev.skysurveyor.hud.HudValue.Range;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// pre 0.23 rules as typed ones must colour the same, oracle = old HudColors.color
 class OldRulesTest {
 	@Test
 	void everyOldRuleColoursTheSame() {
@@ -87,7 +86,6 @@ class OldRulesTest {
 		return rule;
 	}
 
-	// around every limit, ms for times
 	private static List<Number> sweep(Line line) {
 		Kind kind = line.hudValue().kind();
 		TreeSet<Double> limits = new TreeSet<>(List.of(0.0, 1.0, -1.0, 85.0, 1_000.0, 2_000_000.0, 1e9));
@@ -111,7 +109,6 @@ class OldRulesTest {
 		return out;
 	}
 
-	// the old HudColors.color, as of 0.23.0-alpha.3
 	private static String oldColor(Line line, Range range, HudData data) {
 		HudValue value = line.hudValue();
 		Double number = data.number(value, range, false);

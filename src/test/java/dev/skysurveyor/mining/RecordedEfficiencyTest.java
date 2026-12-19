@@ -20,12 +20,8 @@ import dev.skysurveyor.detection.TextPatterns;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-// efficiency-design.md s3: research/11 E (spread + whole time inside)
-// blocks from sacks, no breaks in these recs. numbers from efficiency.py
 class RecordedEfficiencyTest {
-	// research/11 s2 (wiki 3 to 5, fits rec 1)
 	private static final double BASE_DROPS = 4;
-	// game min (research/11 s8), shorter = crosshair passing
 	private static final int MIN_TICKS = 4;
 
 	private record Mined(String id, long seconds, long boostSeconds, int ticks, int boostTicks, double blocks, double efficiency) {
@@ -36,7 +32,6 @@ class RecordedEfficiencyTest {
 		List<Mined> shafts = mined("2026-11-15_16-10-29.jsonl");
 		assertEquals(2, shafts.size());
 		check(shafts.get(0), "JASP_C", 763, 159, 13, 4, 1228, 0.711);
-		// 10th boost still ran at the exit, research/11 left it out and got 0.702
 		check(shafts.get(1), "JASP_C", 741, 188, 13, 4, 1231, 0.688);
 	}
 
@@ -57,7 +52,6 @@ class RecordedEfficiencyTest {
 		assertEquals(efficiency, shaft.efficiency(), 0.0015);
 	}
 
-	// gem shafts of 2 min or longer
 	private static List<Mined> mined(String name) throws IOException {
 		Path file = RecordingReplay.RECORDINGS.resolve(name);
 		assumeTrue(Files.exists(file), "no recording " + file);
@@ -101,7 +95,6 @@ class RecordedEfficiencyTest {
 		if (gem == null) return null;
 		long items = shaft.sacksAdded().getOrDefault("Rough " + gem + " Gemstone", 0L) + shaft.sacksAdded().getOrDefault("Flawed " + gem + " Gemstone", 0L);
 		double blocks = items / procSize(procs) / BASE_DROPS;
-		// whole time inside, like research/11
 		long boostMillis = meter.boostMillis(shaft.enteredAt(), shaft.enteredAt() + shaft.durationMillis());
 		double ticks = MiningMeter.mode(gaps.stream().filter(gap -> gap >= MIN_TICKS).toList());
 		double boostTicks = MiningMeter.mode(boostGaps.stream().filter(gap -> gap >= MIN_TICKS).toList());
@@ -110,13 +103,11 @@ class RecordedEfficiencyTest {
 				(int) boostTicks, blocks, blocks / nonstop);
 	}
 
-	// the gem most of the pristine msgs were for
 	private static String gemOf(Shaft shaft) {
 		return shaft.pristineItems().entrySet().stream().max(java.util.Map.Entry.comparingByValue())
 				.map(e -> e.getKey().replace("Flawed ", "").replace(" Gemstone", "")).orElse(null);
 	}
 
-	// proc size: avg of msgs under 1.5x the lower halfs median, trust me
 	private static double procSize(List<Long> procs) {
 		List<Long> sorted = procs.stream().sorted().toList();
 		List<Long> lower = sorted.subList(0, Math.max(1, sorted.size() / 2));

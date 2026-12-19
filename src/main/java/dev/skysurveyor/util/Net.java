@@ -1,0 +1,156 @@
+package dev.skysurveyor.util;
+
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
+import java.util.Locale;
+import java.util.Set;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.zip.GZIPInputStream;
+
+public final class Net implements AutoCloseable {
+	static final Set<String> HOSTS = Set.of("api.hypixel.net", "api.eliteskyblock.com", "hysky.de", "raw.githubusercontent.com");
+	static final int MAX_REDIRECTS = 3;
+	static final Duration WHOLE_DOWNLOAD = Duration.ofSeconds(60);
+	private static final Duration CONNECT = Duration.ofSeconds(10);
+	private static final Duration HEADERS = Duration.ofSeconds(30);
+
+	private final String userAgent;
+	private final HttpClient http;
+	private volatile boolean closed;
+	private volatile CompletableFuture<?> download;
+
+	public Net(String version) {
+		this(version, client());
+	}
+
+	Net(String version, HttpClient http) {
+		this.userAgent = "Surveyor/" + version + " (+https://github.com/forenick/Surveyor)";
+		this.http = http;
+	}
+
+	static HttpClient client() {
+		return HttpClient.newBuilder().connectTimeout(CONNECT).followRedirects(HttpClient.Redirect.NEVER).build();
+	}
+
+	public byte[] get(URI uri, int maxBytes) throws IOException, InterruptedException {
+		long deadline = System.nanoTime() + WHOLE_DOWNLOAD.toNanos();
+		URI at = checked(uri);
+		for (int redirects = 0; ; redirects++) {
+			HttpResponse<byte[]> response = send(at, maxBytes, deadline);
+			int status = response.statusCode();
+			if (status == 200) return unpack(response, maxBytes);
+			if (!isRedirect(status)) {
+				throw new BadStatus(at.getHost(), status, response.headers().firstValue("Retry-After").orElse(null));
+			}
+			if (redirects == MAX_REDIRECTS) throw new IOException(uri.getHost() + " redirected too often");
+			at = redirected(at, response.headers().firstValue("Location").orElse(null));
+		}
+	}
+
+	@Override
+	public void close() {
+		closed = true;
+		CompletableFuture<?> running = download;
+		if (running != null) running.cancel(true);
+		http.shutdownNow();
+	}
+
+	static URI checked(URI uri) throws IOException {
+		String host = uri.getHost();
+		if (!"https".equalsIgnoreCase(uri.getScheme()) || host == null || !HOSTS.contains(host.toLowerCase(Locale.ROOT))
+				|| uri.getPort() != -1 && uri.getPort() != 443 || uri.getRawUserInfo() != null) {
+			throw new IOException("Not on the download list: " + uri.getScheme() + "://" + uri.getRawAuthority());
+		}
+		return uri;
+	}
+
+	static boolean isRedirect(int status) {
+		return status == 301 || status == 302 || status == 303 || status == 307 || status == 308;
+	}
+
+	static URI redirected(URI from, String location) throws IOException {
+		if (location == null) throw new IOException(from.getHost() + " redirected nowhere");
+		URI to;
+		try {
+			to = from.resolve(location);
+		} catch (IllegalArgumentException e) {
+			throw new IOException(from.getHost() + " sent a broken redirect", e);
+		}
+		return checked(to);
+	}
+
+	private HttpResponse<byte[]> send(URI uri, int maxBytes, long deadline) throws IOException, InterruptedException {
+		if (closed) throw new Closed();
+		HttpRequest request = HttpRequest.newBuilder(uri).timeout(HEADERS).header("User-Agent", userAgent)
+				.header("Accept-Encoding", "gzip").GET().build();
+		CompletableFuture<HttpResponse<byte[]>> pending = http.sendAsync(request,
+				HttpResponse.BodyHandlers.limiting(HttpResponse.BodyHandlers.ofByteArray(), maxBytes));
+		download = pending;
+		try {
+			// order matters
+			if (closed) throw new Closed();
+			return pending.get(deadline - System.nanoTime(), TimeUnit.NANOSECONDS);
+		} catch (TimeoutException e) {
+			throw new IOException(uri.getHost() + " took over " + WHOLE_DOWNLOAD.toSeconds() + "s", e);
+		} catch (CancellationException e) {
+			throw new Closed();
+		} catch (ExecutionException e) {
+			if (closed) throw new Closed();
+			if (e.getCause() instanceof IOException io) throw io;
+			throw new IOException(uri.getHost() + " failed", e.getCause());
+		} finally {
+			pending.cancel(true);
+			download = null;
+		}
+	}
+
+	private static byte[] unpack(HttpResponse<byte[]> response, int maxBytes) throws IOException {
+		if (response.headers().firstValue("Content-Encoding").filter("gzip"::equalsIgnoreCase).isEmpty()) return response.body();
+		try (InputStream in = new GZIPInputStream(new ByteArrayInputStream(response.body()))) {
+			byte[] bytes = in.readNBytes(maxBytes);
+			if (in.read() >= 0) throw new IOException("too big");
+			return bytes;
+		}
+	}
+
+	public static final class BadStatus extends IOException {
+		private final String host;
+		private final int status;
+		private final String retryAfter;
+
+		BadStatus(String host, int status, String retryAfter) {
+			super(host + " answered " + status);
+			this.host = host;
+			this.status = status;
+			this.retryAfter = retryAfter;
+		}
+
+		public String host() {
+			return host;
+		}
+
+		public int status() {
+			return status;
+		}
+
+		public String retryAfter() {
+			return retryAfter;
+		}
+	}
+
+	public static final class Closed extends IOException {
+		Closed() {
+			super("game closing");
+		}
+	}
+}

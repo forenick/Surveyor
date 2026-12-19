@@ -30,7 +30,6 @@ import dev.skysurveyor.report.ReportZip;
 import dev.skysurveyor.report.SessionView;
 import dev.skysurveyor.settings.LiveSettings;
 
-// dev tool, not in the jar. ./gradlew report --args="<report zip, message.txt or any file w/ the pasted report> [--unpack <dir>]"
 public final class Report {
 	private Report() {
 	}
@@ -66,7 +65,6 @@ public final class Report {
 			System.out.println("== Unpacked to " + dir + " ==");
 			System.out.println(String.join(", ", wrote));
 			System.out.println("Screens: ./gradlew runClientGameTest -Preport=" + dir + " (on the hidden display at their window size)");
-			// logs/ since 0.28.1, recordings/ before
 			for (String logs : List.of("logs", "recordings")) {
 				if (zip != null && wrote.stream().anyMatch(w -> w.startsWith(logs + "/"))) {
 					System.out.println("Game logs: ./gradlew replay --args=\"" + dir.resolve(logs) + "/<file> --marks\"");
@@ -75,7 +73,6 @@ public final class Report {
 		}
 	}
 
-	// whole zip in memory, its 8 MB at most
 	private static Map<String, byte[]> readZip(Path file) throws IOException {
 		Map<String, byte[]> files = new LinkedHashMap<>();
 		try (ZipInputStream in = new ZipInputStream(Files.newInputStream(file))) {
@@ -91,7 +88,6 @@ public final class Report {
 		return zip == null || !zip.containsKey(name) ? null : new String(zip.get(name), StandardCharsets.UTF_8);
 	}
 
-	// gradle runs in Surveyor/, a path from the project folder works too
 	private static Path find(String name) {
 		for (Path path : List.of(Path.of(name), Path.of("..").resolve(name))) {
 			if (Files.isRegularFile(path)) return path;
@@ -99,7 +95,6 @@ public final class Report {
 		return null;
 	}
 
-	// the tab from their files w/ our code. needs the zip, the text has no gear
 	private static void progression(ReportText.Parsed report, Map<String, byte[]> zip) {
 		String json = report.parts().get("progression");
 		if (json == null) return;
@@ -130,7 +125,7 @@ public final class Report {
 			List<String> diff = SessionView.diff(part.getAsJsonObject("shown"), ProgressionView.data(again));
 			System.out.println(diff.isEmpty() ? "  same as shown: a wrong row is in the data or the model" : "  differs from what the player saw:");
 			diff.forEach(line -> System.out.println("    " + line));
-		} catch (IOException e) {
+		} catch (IOException | RuntimeException e) {
 			System.out.println("Can't: " + e.getMessage());
 		} finally {
 			if (dir != null) delete(dir);
@@ -141,7 +136,6 @@ public final class Report {
 		try (Stream<Path> files = Files.walk(dir)) {
 			files.sorted(Comparator.reverseOrder()).forEach(p -> p.toFile().delete());
 		} catch (IOException e) {
-			// temp, the os clears it
 		}
 	}
 
@@ -170,7 +164,6 @@ public final class Report {
 		} else if (again.session() == null) {
 			again.diff().forEach(line -> System.out.println("  " + line));
 		} else {
-			// config.json's own names, not the enums
 			com.google.gson.JsonObject money = LiveSettings.toJson(again.settings()).getAsJsonObject("money");
 			System.out.println("Session " + again.session().id() + ", " + again.session().shafts() + " shafts. Sell " + money.get("sellPrice")
 					+ ", gem tier " + money.get("gemTier") + ", tax " + money.get("bazaarTax") + "%, old shafts " + money.get("oldShafts")
@@ -197,16 +190,20 @@ public final class Report {
 			System.out.println("Can't: " + String.join("; ", calc.missing()));
 		} else {
 			GuideRun.Setup setup = calc.setup();
-			System.out.println("From " + calc.from() + ". Range " + setup.range().displayName() + ", mined shafts " + setup.minedShafts() + ", key loot "
+			System.out.println("From " + calc.from() + ". Range " + setup.range().displayName() + ", mined shafts " + setup.minedShafts() + ", average spawn "
+					+ setup.averageSpawn().name().toLowerCase(java.util.Locale.ROOT) + ", key loot "
 					+ setup.keyLoot().name().toLowerCase(java.util.Locale.ROOT) + ", Mining Fiesta " + (setup.fiesta() == null ? "unknown"
 							: setup.fiesta().name().toLowerCase(java.util.Locale.ROOT)) + ", typed " + setup.typed().keySet());
-			if (calc.diff().isEmpty()) {
+			if (calc.again() == null) {
+				calc.diff().forEach(line -> System.out.println("  " + line));
+			} else if (calc.diff().isEmpty()) {
 				System.out.println("  same as shown: the calculator page shows what the data says. A wrong number is in the data or the model");
 			} else {
 				System.out.println("  differs from what the player saw:");
 				calc.diff().forEach(line -> System.out.println("    " + line));
 				System.out.println("  same version as ours = live state (a build from before a journal or price change). older = changed since");
 			}
+			calc.checks().forEach(line -> System.out.println("  " + line));
 		}
 		if (calc.setup() != null) {
 			System.out.println();

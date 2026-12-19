@@ -5,8 +5,6 @@ import java.util.Set;
 
 import dev.skysurveyor.util.KeptIds;
 
-// sessions left out of everything but the files (archived.json), immutable so any thread reads it
-// key = sessionId. ids w/o a session stay in the file
 public final class Archived {
 	public static final String FILE = "archived.json";
 	private static final String KEY = "sessions";
@@ -38,7 +36,6 @@ public final class Archived {
 		return new Archived(sessions.without(ids));
 	}
 
-	// throws on a broken file
 	public static Archived fromJson(String text) {
 		KeptIds read = KeptIds.fromJson(KEY, text);
 		return read == null ? NONE : new Archived(read);
