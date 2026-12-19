@@ -39,7 +39,7 @@ class OldSessionBookTest {
 
 	@Test
 	void firstFileShowsWhatWasSaved() {
-		SessionBook book = SessionBook.fromJson(OldSaves.read(OldSaves.ROOT.resolve("suggestions-033").resolve(SessionBook.FILE)));
+		SessionBook book = SessionBook.fromJson(OldSaves.read(OldSaves.ROOT.resolve("0.30.0-alpha.134").resolve(SessionBook.FILE)));
 		assertEquals("Jade & Amber <3", book.name(1797580800000L));
 		assertEquals("Flask on, new drill\nlost 10 min to a restart", book.note(1797580800000L));
 		assertEquals(1797588000000L, book.endedAt(1797580800000L));

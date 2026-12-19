@@ -5,16 +5,16 @@
 ## Unreleased
 
 ### 0.30.0-alpha.134
-- Pickaxe ability line: own colours for the name and the time
-- {ability_name} and {ability_time} for custom text
-- Ability countdown alert: 5, 4, 3, 2, 1 before your pickaxe ability is ready
-- /sv session end ends your session, with its length, coins and coins / h in chat (suggested by blaccex on Discord)
-- Session names on the Overview (suggested by blaccex on Discord)
-- Session notes (suggested by pokeflame123 on Discord)
-- Session groups with a name, colour and note, a click on the group's bar adds them up
-- Flask lines beside a session's shafts, a click adds them up against the rest (suggested by pyr3__ on Discord)
-- Coins / h by setup cost chart over What to buy on the Progression tab
-- Leaping and Silk-Edge Sword landing spot, off by default (suggested by pimentoenjoyer on Discord)
+- The pickaxe ability line has its own colours for the name and the time.
+- `{ability_name}` and `{ability_time}` for custom text.
+- Ability countdown alert: 5, 4, 3, 2, 1 before your pickaxe ability is ready.
+- `/sv session end` ends your session, with its length, coins and Coins / h in chat (suggested by blaccex on Discord).
+- Session names on the Overview (suggested by blaccex on Discord).
+- Session notes (suggested by pokeflame123 on Discord).
+- Session groups with a name, colour and note, a click on the group's bar adds them up.
+- Flask lines beside a session's shafts, a click adds them up against the rest (suggested by pyr3__ on Discord).
+- Coins / h by setup cost chart over What to buy on the Progression tab.
+- Leaping and Silk-Edge Sword landing spot, off by default (suggested by pimentoenjoyer on Discord).
 
 ### 0.30.0-alpha.133
 - The HUD's drop list shows your consumables and Vanguard sales, so it adds up to your coins.
