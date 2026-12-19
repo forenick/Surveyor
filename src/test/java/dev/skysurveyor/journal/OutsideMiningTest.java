@@ -290,6 +290,62 @@ class OutsideMiningTest {
 	}
 
 	@Test
+	void tailAfterAnEndGoesToTheNewSession() {
+		hit(1_000);
+		sacks(23_300, 30, item("Flawed Jade Gemstone", 810), item("Rough Jade Gemstone", 5370));
+		end(24_000);
+		hit(30_000);
+		event(31_000, new Pristine(item("Flawed Jade Gemstone", 34)));
+		now = 34_000;
+		outside.onWorldChange(now);
+
+		assertEquals(2, mining.size());
+		assertEquals(1_000, mining.getFirst().sessionId());
+		assertEquals(30_000, mining.getLast().sessionId(), "the ended session had nothing left to report");
+		assertEquals(34_000, mining.getLast().at());
+		assertEquals(Map.of("Flawed Jade Gemstone", 34L, "Rough Jade Gemstone", 225L), mining.getLast().items());
+	}
+
+	@Test
+	void tailAcrossAnEndIsSplit() {
+		hit(1_000);
+		sacks(23_300, 30, item("Flawed Jade Gemstone", 810), item("Rough Jade Gemstone", 5370));
+		hit(25_000);
+		event(26_000, new Pristine(item("Flawed Jade Gemstone", 34)));
+		end(27_000);
+		hit(30_000);
+		event(31_000, new Pristine(item("Flawed Jade Gemstone", 68)));
+		event(32_000, new Pristine(item("Flawed Sapphire Gemstone", 321)));
+		now = 34_000;
+		outside.onWorldChange(now);
+
+		assertEquals(3, mining.size());
+		MiningEntry old = mining.get(1);
+		assertEquals(1_000, old.sessionId());
+		assertEquals(27_000, old.at());
+		assertEquals(Map.of("Flawed Jade Gemstone", 34L, "Rough Jade Gemstone", 225L), old.items());
+		MiningEntry fresh = mining.get(2);
+		assertEquals(30_000, fresh.sessionId());
+		assertEquals(34_000, fresh.at());
+		assertEquals(Map.of("Flawed Jade Gemstone", 68L, "Rough Jade Gemstone", 451L, "Flawed Sapphire Gemstone", 321L), fresh.items());
+	}
+
+	@Test
+	void sacksAfterAnEndWithNothingOwedGoToTheNewSession() {
+		hit(1_000);
+		hit(5_000);
+		sacks(6_000, 30, item("Glacite", 500));
+		end(7_000);
+		hit(9_000);
+		sacks(12_000, 6, item("Glacite", 200));
+
+		assertEquals(2, mining.size());
+		assertEquals(1_000, mining.getFirst().sessionId());
+		assertEquals(9_000, mining.getLast().sessionId(), "the first msg already reported the old mining");
+		assertEquals(12_000, mining.getLast().at());
+	}
+
+	@Test
 	void fileRoundTrip(@TempDir Path dir) throws IOException {
 		hit(0);
 		sacks(23_300, 30, item("Glossy Gemstone", 1), item("Refined Mineral", 1));
@@ -400,6 +456,11 @@ class OutsideMiningTest {
 		now = at;
 		journal.onBlockHit(at);
 		outside.onBlockHit(at);
+	}
+
+	private void end(long at) {
+		now = at;
+		outside.onSessionEnd(journal.endSession(at), at);
 	}
 
 	private void event(long at, ShaftEvent event) {

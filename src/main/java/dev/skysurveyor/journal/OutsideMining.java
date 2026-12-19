@@ -37,11 +37,12 @@ public final class OutsideMining {
 	private final Compaction compaction = new Compaction();
 	private final Map<String, long[]> reported = new HashMap<>();
 	private long transferAt = -1;
+	private long sacksAt = -1;
 	private final TunnelMeter tunnel = new TunnelMeter(Journal.PAUSE_MILLIS);
 	private final Predicate<String> gemBlock;
 	private Owed owed;
 
-	private record Owed(Journal.Session session, long at, long minedAt) {
+	private record Owed(Journal.Session session, long at, long minedAt, Map<String, Long> pristine) {
 	}
 
 	public OutsideMining(TextPatterns patterns, BooleanSupplier inMiningArea, LongFunction<Journal.Session> session,
@@ -67,7 +68,7 @@ public final class OutsideMining {
 	}
 
 	public void onSessionEnd(Journal.Session ended, long now) {
-		owed = clock.lastAt() < 0 ? null : new Owed(ended, now, clock.lastAt());
+		owed = clock.lastAt() > sacksAt ? new Owed(ended, now, clock.lastAt(), new LinkedHashMap<>(pristineSinceSacks)) : null;
 	}
 
 	public void onEvent(ShaftEvent event, long now) {
@@ -113,8 +114,14 @@ public final class OutsideMining {
 		Owed late = owed;
 		owed = null;
 		if (!clock.inShaft() && !pristineSinceSacks.isEmpty() && clock.minedSince(now - Journal.PAUSE_MILLIS)) {
-			Map<String, Long> tail = tail();
-			if (!tail.isEmpty()) emit(now, tail, true, late);
+			Map<String, Long> before = late == null ? Map.of() : late.pristine();
+			Map<String, Long> after = new LinkedHashMap<>();
+			pristineSinceSacks.forEach((item, count) -> {
+				long left = count - before.getOrDefault(item, 0L);
+				if (left > 0) after.put(item, left);
+			});
+			if (late != null) emitTail(now, before, late);
+			emitTail(now, after, null);
 		}
 		pristineSinceSacks.clear();
 		crafted.clear();
@@ -123,6 +130,7 @@ public final class OutsideMining {
 
 	private void onSacks(SacksChanged sacks, long now) {
 		if (!clock.inScope()) return;
+		sacksAt = now;
 		Map<String, Long> compacted = Compaction.of(sacks, crafted);
 		Map<String, Long> items = new LinkedHashMap<>();
 		for (ItemCount item : sacks.added()) {
@@ -160,9 +168,14 @@ public final class OutsideMining {
 				null).withTunnel(counts));
 	}
 
-	private Map<String, Long> tail() {
+	private void emitTail(long now, Map<String, Long> pristine, Owed late) {
+		Map<String, Long> tail = tail(pristine);
+		if (!tail.isEmpty()) emit(now, tail, true, late);
+	}
+
+	private Map<String, Long> tail(Map<String, Long> pristine) {
 		Map<String, Long> tail = new LinkedHashMap<>();
-		pristineSinceSacks.forEach((item, flawed) -> {
+		pristine.forEach((item, flawed) -> {
 			tail.merge(item, flawed, Long::sum);
 			Matcher m = patterns.match("gem.item", item);
 			if (m == null || !"Flawed".equals(m.group("quality"))) return;
