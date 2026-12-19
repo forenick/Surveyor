@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import dev.skysurveyor.OldSaves;
 import dev.skysurveyor.journal.BreakEntry;
+import dev.skysurveyor.journal.FiestaUse;
 import dev.skysurveyor.journal.JournalEntry;
 import dev.skysurveyor.journal.JournalFile;
 import dev.skysurveyor.journal.JournalStats;
@@ -63,7 +64,7 @@ class ShareCardTest {
 		assertEquals("§6" + Coins.format(Double.parseDouble(money[1])), card.perHour());
 		assertEquals(JournalText.coinText(Double.parseDouble(money[0])).substring(0, 3), "§6+");
 		assertTrue(card.fiesta().all());
-		assertEquals(new ShareCard.Use(8, 8), card.fiesta());
+		assertEquals(new FiestaUse(8, 8), card.fiesta());
 
 		assertEquals(List.of("spawn", "lapis", "powder", "eff", "flask"), card.cells().stream().map(ShareCard.Cell::id).toList());
 		assertEquals(List.of("Avg spawn", "Lapis", "Powder", "Efficiency", "Flask"), card.cells().stream().map(ShareCard.Cell::label).toList());
@@ -117,7 +118,7 @@ class ShareCardTest {
 		}
 		SessionSummary part = new SessionSummary(real.id(), entries, real.mining(), real.breaks(), real.breakAfter());
 		ShareCard card = card(part, data);
-		assertEquals(new ShareCard.Use(5, 8), card.fiesta());
+		assertEquals(new FiestaUse(5, 8), card.fiesta());
 		assertTrue(card.fiesta().any());
 		assertFalse(card.fiesta().all());
 		for (int i = 0; i < entries.size(); i++) assertEquals(i >= 3, card.rows().get(i).fiesta());

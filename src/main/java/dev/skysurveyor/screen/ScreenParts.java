@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
+import java.util.function.ToIntFunction;
 
 import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.component.TextBoxComponent;
@@ -55,15 +56,19 @@ public final class ScreenParts {
 	}
 
 	public static String clip(Font font, String text, int max) {
-		if (font.width(text) <= max) return text;
+		return clip(font::width, text, max);
+	}
+
+	public static String clip(ToIntFunction<String> width, String text, int max) {
+		if (width.applyAsInt(text) <= max) return text;
 		int low = 0;
 		int high = text.length();
 		while (low < high) {
 			int mid = (low + high + 1) >>> 1;
-			if (font.width(text.substring(0, codeSafe(text, mid)) + "…") <= max) low = mid;
+			if (width.applyAsInt(text.substring(0, codeSafe(text, mid)) + "…") <= max) low = mid;
 			else high = mid - 1;
 		}
-		return text.substring(0, codeSafe(text, low)) + "…";
+		return text.substring(0, codeSafe(text, low)).stripTrailing() + "…";
 	}
 
 	private static int codeSafe(String text, int cut) {

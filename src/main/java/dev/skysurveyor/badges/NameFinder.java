@@ -101,7 +101,7 @@ public final class NameFinder {
 		return -1;
 	}
 
-	private static boolean wordChar(char c) {
+	public static boolean wordChar(char c) {
 		return c == '_' || c < 128 && Character.isLetterOrDigit(c);
 	}
 
@@ -148,7 +148,7 @@ public final class NameFinder {
 		return text.charAt(i) == '§' && i + 1 < text.length() ? 2 : 0;
 	}
 
-	static String carry(String text) {
+	public static String carry(String text) {
 		StringBuilder carry = new StringBuilder();
 		for (int i = 0; i < text.length(); i++) {
 			int length = codeLength(text, i);

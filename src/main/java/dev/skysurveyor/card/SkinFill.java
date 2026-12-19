@@ -47,11 +47,7 @@ public final class SkinFill {
 			float lit = (m & 0xFF) / 255f;
 			int c = skin[v * SKIN + u];
 			float k = opaque ? 1f : (c >>> 24) / 255f;
-			float keep = 1 - k;
-			r[i] = r[i] * keep + (c >> 16 & 0xFF) / 255f * lit * k;
-			g[i] = g[i] * keep + (c >> 8 & 0xFF) / 255f * lit * k;
-			b[i] = b[i] * keep + (c & 0xFF) / 255f * lit * k;
-			a[i] = Math.max(a[i], k);
+			blend(i, (c >> 16 & 0xFF) / 255f * lit, (c >> 8 & 0xFF) / 255f * lit, (c & 0xFF) / 255f * lit, k, r, g, b, a);
 		}
 	}
 
@@ -60,12 +56,16 @@ public final class SkinFill {
 			int p = map[i];
 			float k = (p >>> 24) / 255f;
 			if (k <= 0) continue;
-			float keep = 1 - k;
-			r[i] = r[i] * keep + (p >> 16 & 0xFF) / 255f * k;
-			g[i] = g[i] * keep + (p >> 8 & 0xFF) / 255f * k;
-			b[i] = b[i] * keep + (p & 0xFF) / 255f * k;
-			a[i] = Math.max(a[i], k);
+			blend(i, (p >> 16 & 0xFF) / 255f, (p >> 8 & 0xFF) / 255f, (p & 0xFF) / 255f, k, r, g, b, a);
 		}
+	}
+
+	private static void blend(int i, float red, float green, float blue, float k, float[] r, float[] g, float[] b, float[] a) {
+		float keep = 1 - k;
+		r[i] = r[i] * keep + red * k;
+		g[i] = g[i] * keep + green * k;
+		b[i] = b[i] * keep + blue * k;
+		a[i] = Math.max(a[i], k);
 	}
 
 	private static int byteOf(float value) {

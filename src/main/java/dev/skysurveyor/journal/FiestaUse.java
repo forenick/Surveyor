@@ -18,4 +18,8 @@ public record FiestaUse(int shafts, int known) {
 	public boolean any() {
 		return shafts > 0;
 	}
+
+	public boolean all() {
+		return shafts > 0 && shafts == known;
+	}
 }

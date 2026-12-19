@@ -16,21 +16,11 @@ import dev.skysurveyor.money.Worth;
 import dev.skysurveyor.screen.JournalText;
 import dev.skysurveyor.util.Format;
 
-public record ShareCard(long start, long end, long lengthMillis, int shafts, Use fiesta, String coins, String perHour, String allTime,
+public record ShareCard(long start, long end, long lengthMillis, int shafts, FiestaUse fiesta, String coins, String perHour, String allTime,
 		List<Cell> cells, List<Row> rows, int more) {
 	public static final int ROWS = 9;
 	public static final int ALL_TIME_SESSIONS = 5;
 	static final double FLASK_PART = 0.9;
-
-	public record Use(int shafts, int of) {
-		public boolean any() {
-			return shafts > 0;
-		}
-
-		public boolean all() {
-			return shafts > 0 && shafts == of;
-		}
-	}
 
 	public record Cell(String id, String label, String value) {
 	}
@@ -44,7 +34,6 @@ public record ShareCard(long start, long end, long lengthMillis, int shafts, Use
 
 	public static ShareCard of(SessionSummary session, Worth worth, Function<JournalEntry, Double> shaftCoins, Journal journal) {
 		JournalText.Card card = JournalText.Card.of(session, worth);
-		FiestaUse fiestaUse = FiestaUse.of(session.entries());
 		FlaskUse flask = FlaskUse.of(session.entries());
 
 		List<Cell> cells = new ArrayList<>();
@@ -61,7 +50,7 @@ public record ShareCard(long start, long end, long lengthMillis, int shafts, Use
 		for (JournalEntry entry : shown) rows.add(row(entry, journal, slowest, shaftCoins.apply(entry)));
 
 		String allTime = journal.sessions() >= ALL_TIME_SESSIONS && journal.coinsPerHour() != null ? JournalText.rate(journal.coinsPerHour()) : null;
-		return new ShareCard(session.start(), session.end(), session.lengthMillis(), session.shafts(), new Use(fiestaUse.shafts(), fiestaUse.known()),
+		return new ShareCard(session.start(), session.end(), session.lengthMillis(), session.shafts(), FiestaUse.of(session.entries()),
 				JournalText.cardValue("coins", card), JournalText.rate(worth.perHour()), allTime, List.copyOf(cells), List.copyOf(rows),
 				session.entries().size() - shown.size());
 	}
@@ -92,9 +81,8 @@ public record ShareCard(long start, long end, long lengthMillis, int shafts, Use
 		Long spawn = entry.searchMillis();
 		boolean faster = spawn != null && JournalText.fasterSpawn(spawn, journal.averageSpawn());
 		double bar = spawn == null ? 0 : spawn / (double) Math.max(1, slowest);
-		Long flaskMillis = entry.flaskMillis();
-		boolean flask = flaskMillis != null && flaskMillis > 0;
-		String flaskTime = flask && flaskMillis < entry.durationMillis() * FLASK_PART ? "§7" + Format.duration(flaskMillis) : null;
+		boolean flask = FlaskUse.ran(entry);
+		String flaskTime = flask && entry.flaskMillis() < entry.durationMillis() * FLASK_PART ? "§7" + Format.duration(entry.flaskMillis()) : null;
 		return new Row(JournalText.shaftCell(entry), spawn, JournalText.spawnCell(spawn), faster, bar, "§f" + Format.duration(entry.durationMillis()),
 				JournalText.shortCorpses(entry), JournalText.mined(entry, journal.metalTier()), JournalText.efficiency(entry), JournalText.coinText(coins),
 				JournalText.coldOrFroze(entry), flask, flaskTime, Boolean.TRUE.equals(entry.fiesta()));

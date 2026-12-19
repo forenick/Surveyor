@@ -33,14 +33,16 @@ import org.joml.Matrix3x2fStack;
 import dev.skysurveyor.Surveyor;
 import dev.skysurveyor.badges.BadgeList;
 import dev.skysurveyor.badges.LiveBadges;
+import dev.skysurveyor.badges.NameFinder;
 import dev.skysurveyor.card.CardClipboard;
 import dev.skysurveyor.card.CardFiles;
-import dev.skysurveyor.card.CardText;
 import dev.skysurveyor.card.LiveCard;
 import dev.skysurveyor.card.OwnRank;
 import dev.skysurveyor.card.Resample;
 import dev.skysurveyor.card.ShareCard;
 import dev.skysurveyor.card.SkinFill;
+import dev.skysurveyor.journal.DayText;
+import dev.skysurveyor.mixin.ToastManagerAccessor;
 import dev.skysurveyor.util.DataFolder;
 import dev.skysurveyor.util.Format;
 import dev.skysurveyor.util.Guard;
@@ -68,7 +70,6 @@ public final class CardScreen extends Screen implements ModScreen {
 	private static final int FASTER = 0xCC55FF55;
 	private static final int SLOWER = 0xCC777777;
 	private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH);
-	private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT);
 	private static final ItemSprite ROCKET = ItemSprite.item("firework_rocket");
 	private static final ItemSprite HONEY = ItemSprite.item("honey_bottle");
 	private static final Identifier FIGURE = id("figure");
@@ -87,7 +88,8 @@ public final class CardScreen extends Screen implements ModScreen {
 	private Texture flaskBig;
 	private Texture flaskSmall;
 	private Texture mark;
-	private int loading = -1;
+	private boolean loading;
+	private boolean ready;
 	private int readyFrames;
 	private boolean captured;
 	private String status;
@@ -128,25 +130,27 @@ public final class CardScreen extends Screen implements ModScreen {
 	protected void init() {
 		layout();
 		if (notCopied != null) openFolderButton();
-		if (loading >= 0) return;
+		if (loading) return;
+		loading = true;
 		boolean flask = card.cells().stream().anyMatch(cell -> cell.id().equals("flask")) || card.rows().stream().anyMatch(ShareCard.Row::flask);
-		loading = flask ? 3 : 2;
 		Guard.run("card load", () -> load(flask));
 	}
 
 	private void load(boolean flask) {
-		LiveCard.ownSkin().thenCompose(skin -> skin == null ? CompletableFuture.<SkinFill.Layer>completedFuture(null)
+		CompletableFuture<Void> figureLoad = LiveCard.ownSkin().thenCompose(skin -> skin == null ? CompletableFuture.<SkinFill.Layer>completedFuture(null)
 				: LiveCard.pose(skin.slim() ? "hero-slim" : "hero", true).thenApplyAsync(pose -> pose == null ? null : figure(skin, pose), Util.backgroundExecutor()))
 				.exceptionally(error -> null).thenAccept(layer -> loaded("card figure", () -> figure = upload(FIGURE, layer)));
-		if (flask) LiveCard.flaskSkin().thenCombine(LiveCard.pose("headicon", false), (skin, pose) -> skin == null || pose == null ? null
+		CompletableFuture<Void> flaskLoad = !flask ? CompletableFuture.completedFuture(null)
+				: LiveCard.flaskSkin().thenCombine(LiveCard.pose("headicon", false), (skin, pose) -> skin == null || pose == null ? null
 				: Guard.get("card flask fill", () -> Resample.square(SkinFill.fill(skin, pose)), () -> null)).exceptionally(error -> null)
 				.thenAccept(head -> loaded("card flask", () -> {
 					if (head == null) return;
 					flaskBig = upload(FLASK_BIG, Resample.area(head, 24, 24));
 					flaskSmall = upload(FLASK_SMALL, Resample.area(head, 18, 18));
 				}));
-		LiveCard.resource("/assets/skysurveyor/icon.png").exceptionally(error -> null)
+		CompletableFuture<Void> markLoad = LiveCard.resource("/assets/skysurveyor/icon.png").exceptionally(error -> null)
 				.thenAccept(icon -> loaded("card mark", () -> mark = icon == null ? null : upload(MARK, Resample.area(icon, 16, 16))));
+		CompletableFuture.allOf(figureLoad, flaskLoad, markLoad).whenComplete((done, error) -> minecraft.execute(() -> ready = true));
 	}
 
 	private static SkinFill.Layer figure(LiveCard.Skin skin, SkinFill.Pose pose) {
@@ -157,10 +161,7 @@ public final class CardScreen extends Screen implements ModScreen {
 	}
 
 	private void loaded(String what, Runnable apply) {
-		Minecraft.getInstance().execute(() -> {
-			Guard.run(what, apply);
-			loading--;
-		});
+		Minecraft.getInstance().execute(() -> Guard.run(what, apply));
 	}
 
 	private Texture upload(Identifier id, SkinFill.Layer layer) {
@@ -196,13 +197,15 @@ public final class CardScreen extends Screen implements ModScreen {
 		int windowWidth = minecraft.getWindow().getWidth();
 		int windowHeight = minecraft.getWindow().getHeight();
 		int room = 40 * scale;
-		int was = shown * 1_000_003 + originX * 1009 + originY;
+		int wasShown = shown;
+		int wasX = originX;
+		int wasY = originY;
 		if (windowWidth >= W && windowHeight >= H + room) shown = 2;
 		else if (windowWidth >= W / 2 && windowHeight >= H / 2 + room) shown = 1;
 		else shown = 0;
 		originX = (windowWidth - W * shown / 2) / 2;
 		originY = Math.max(0, (windowHeight - H * shown / 2 - room) / 2);
-		if (was != shown * 1_000_003 + originX * 1009 + originY) readyFrames = 0;
+		if (wasShown != shown || wasX != originX || wasY != originY) readyFrames = 0;
 	}
 
 	private void drawAll(GuiGraphicsExtractor graphics) {
@@ -221,14 +224,26 @@ public final class CardScreen extends Screen implements ModScreen {
 		drawCard(graphics);
 		pose.popMatrix();
 		if (status != null) graphics.centeredText(font, status, width / 2, (originY + cardHeight) / scale + 4, -1);
-		if (loading == 0) readyFrames++;
+		if (ready) readyFrames++;
 	}
 
 	@Override
 	public void tick() {
-		if (captured || shown == 0 || loading != 0 || readyFrames < 2) return;
+		if (captured || shown == 0 || !ready) return;
+		boolean debug = !minecraft.debugEntries.getCurrentlyEnabled().isEmpty();
+		if (debug || toasts()) {
+			readyFrames = 0;
+			status = debug ? "§eHide debug info to save" : null;
+			return;
+		}
+		status = null;
+		if (readyFrames < 2) return;
 		captured = true;
 		capture();
+	}
+
+	private boolean toasts() {
+		return Guard.get("card toasts", () -> !((ToastManagerAccessor) minecraft.gui.toastManager()).skysurveyor$getVisibleToasts().isEmpty(), () -> false);
 	}
 
 	private void capture() {
@@ -323,12 +338,7 @@ public final class CardScreen extends Screen implements ModScreen {
 		int tagX = M + LW / 2 - tagWidth / 2;
 		int tagY = M + 24 + (24 - size) / 2;
 		g.fill(tagX, tagY, tagX + tagWidth, tagY + size + 6, TAG);
-		Matrix3x2fStack pose = g.pose();
-		pose.pushMatrix();
-		pose.translate(tagX + 4, tagY + 4);
-		pose.scale(size / 8f);
-		g.text(font, name, 0, 0, -1, true);
-		pose.popMatrix();
+		text(g, name, tagX + 4, tagY + 4, size);
 		String surveyor = "§8Surveyor";
 		int markWidth = 16 + 8 + textWidth(surveyor, 16);
 		int markX = M + LW / 2 - markWidth / 2;
@@ -347,7 +357,7 @@ public final class CardScreen extends Screen implements ModScreen {
 		if (card.fiesta().any()) {
 			int fx = x + 24 + textWidth(line, 16) + 18;
 			ROCKET.draw(g, fx, y + 22, 16);
-			String fiesta = "§6Mining Fiesta" + (card.fiesta().all() ? "" : "§7 " + card.fiesta().shafts() + " of " + card.fiesta().of());
+			String fiesta = "§6Mining Fiesta" + (card.fiesta().all() ? "" : "§7 " + card.fiesta().shafts() + " of " + card.fiesta().known());
 			text(g, fiesta, fx + 22, y + 22, 16);
 		}
 		text(g, card.coins(), x + 24, y + 56, 64);
@@ -400,20 +410,10 @@ public final class CardScreen extends Screen implements ModScreen {
 	private void drawRow(GuiGraphicsExtractor g, ShareCard.Row row, int x, int y) {
 		int ty = y + 8;
 		boolean someFiesta = row.fiesta() && !card.fiesta().all();
-		int extras = (someFiesta ? 26 : 0) + (row.flask() ? (someFiesta ? 6 : 10) + 18 : 0) + (row.flaskTime() != null ? 6 + textWidth(row.flaskTime(), 16) : 0);
-		String name = CardText.fit(row.name(), COLUMNS[0] - 12 - extras, value -> textWidth(value, 16));
+		int extras = icons(null, row, someFiesta, 0, y);
+		String name = ScreenParts.clip(value -> textWidth(value, 16), row.name(), COLUMNS[0] - 12 - extras);
 		text(g, name, x, ty, 16);
-		int after = x + textWidth(name, 16);
-		if (someFiesta) {
-			ROCKET.draw(g, after + 10, ty, 16);
-			after += 26;
-		}
-		if (row.flask()) {
-			after += someFiesta ? 6 : 10;
-			flask(g, flaskSmall, after, y + 7, 18);
-			after += 18;
-			if (row.flaskTime() != null) text(g, row.flaskTime(), after + 6, ty, 16);
-		}
+		icons(g, row, someFiesta, x + textWidth(name, 16), y);
 		int spawnX = columnX(x, 1);
 		text(g, row.spawn(), spawnX, ty, 16);
 		if (row.spawnMillis() != null) {
@@ -421,11 +421,28 @@ public final class CardScreen extends Screen implements ModScreen {
 			g.fill(spawnX + 74, y + 13, spawnX + 74 + bar, y + 19, row.faster() ? FASTER : SLOWER);
 		}
 		cellText(g, 2, row.inside(), x, ty);
-		cellText(g, 3, CardText.fit(row.corpses(), COLUMNS[3] - 12, value -> textWidth(value, 16)), x, ty);
+		cellText(g, 3, ScreenParts.clip(value -> textWidth(value, 16), row.corpses(), COLUMNS[3] - 12), x, ty);
 		cellText(g, 4, row.mined(), x, ty);
 		cellText(g, 5, row.efficiency(), x, ty);
 		cellText(g, 6, row.coins(), x, ty);
 		cellText(g, 7, row.cold(), x, ty);
+	}
+
+	private int icons(GuiGraphicsExtractor g, ShareCard.Row row, boolean someFiesta, int after, int y) {
+		if (someFiesta) {
+			if (g != null) ROCKET.draw(g, after + 10, y + 8, 16);
+			after += 26;
+		}
+		if (row.flask()) {
+			after += someFiesta ? 6 : 10;
+			if (g != null) flask(g, flaskSmall, after, y + 7, 18);
+			after += 18;
+			if (row.flaskTime() != null) {
+				if (g != null) text(g, row.flaskTime(), after + 6, y + 8, 16);
+				after += 6 + textWidth(row.flaskTime(), 16);
+			}
+		}
+		return after;
 	}
 
 	private static int columnX(int x, int column) {
@@ -460,11 +477,19 @@ public final class CardScreen extends Screen implements ModScreen {
 	}
 
 	private void text(GuiGraphicsExtractor g, String value, int x, int y, int size) {
+		scaled(g, x, y, size, () -> g.text(font, value, 0, 0, -1, true));
+	}
+
+	private void text(GuiGraphicsExtractor g, Component value, int x, int y, int size) {
+		scaled(g, x, y, size, () -> g.text(font, value, 0, 0, -1, true));
+	}
+
+	private static void scaled(GuiGraphicsExtractor g, int x, int y, int size, Runnable draw) {
 		Matrix3x2fStack pose = g.pose();
 		pose.pushMatrix();
 		pose.translate(x, y);
 		pose.scale(size / 8f);
-		g.text(font, value, 0, 0, -1, true);
+		draw.run();
 		pose.popMatrix();
 	}
 
@@ -473,7 +498,7 @@ public final class CardScreen extends Screen implements ModScreen {
 	}
 
 	private String clock(long millis) {
-		return CLOCK.format(Instant.ofEpochMilli(millis).atZone(zone));
+		return DayText.clock(millis, zone);
 	}
 
 	static void open(Screen parent, ShareCard card) {
@@ -501,11 +526,8 @@ public final class CardScreen extends Screen implements ModScreen {
 		return shown.visit((style, text) -> {
 			int at = text.indexOf(own);
 			if (at < 0) return Optional.<Component>empty();
-			for (int i = at - 2; i >= 0; i--) {
-				if (text.charAt(i) == '§' && "0123456789abcdef".indexOf(text.charAt(i + 1)) >= 0) {
-					return Optional.<Component>of(Component.literal("§" + text.charAt(i + 1) + own));
-				}
-			}
+			String code = NameFinder.carry(text.substring(0, at));
+			if (!code.isEmpty()) return Optional.<Component>of(Component.literal(code + own));
 			return Optional.<Component>of(Component.literal(own).withStyle(style.getColor() == null ? Style.EMPTY : Style.EMPTY.withColor(style.getColor())));
 		}, Style.EMPTY).orElse(null);
 	}

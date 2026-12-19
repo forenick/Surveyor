@@ -51,12 +51,12 @@ public final class LiveCard {
 	public static CompletableFuture<int[]> flaskSkin() {
 		return Guard.get("card flask skin", () -> {
 			SkyblockHeads.Skin texture = SkyblockHeads.defaults().get(FLASK);
-			if (texture == null) return CompletableFuture.<int[]>completedFuture(null);
+			if (texture == null) return none();
 			PropertyMap properties = new PropertyMap(ImmutableMultimap.of("textures", new Property("textures", texture.value(), texture.signature())));
 			GameProfile profile = new GameProfile(UUID.nameUUIDFromBytes(FLASK.getBytes(StandardCharsets.UTF_8)), "Surveyor", properties);
 			return bounded(Minecraft.getInstance().getSkinManager().get(profile)).thenCompose(found -> Guard.get("card flask skin",
-					() -> found.map(skin -> pixels(skin.body())).orElseGet(() -> CompletableFuture.completedFuture(null)), () -> CompletableFuture.completedFuture(null)));
-		}, () -> CompletableFuture.completedFuture(null));
+					() -> found.map(skin -> pixels(skin.body())).orElseGet(LiveCard::none), LiveCard::none));
+		}, LiveCard::none);
 	}
 
 	// skin cache shares this future
@@ -79,7 +79,7 @@ public final class LiveCard {
 		return pixels(skin.body()).thenCompose(argb -> {
 			if (argb != null) return CompletableFuture.completedFuture(new Skin(argb, skin.model() == PlayerModelType.SLIM));
 			PlayerSkin fallback = DefaultPlayerSkin.get(id);
-			return Guard.<CompletableFuture<int[]>>get("card default skin", () -> pixels(fallback.body()), () -> CompletableFuture.completedFuture(null))
+			return Guard.<CompletableFuture<int[]>>get("card default skin", () -> pixels(fallback.body()), LiveCard::none)
 					.thenApply(pixels -> pixels == null ? null : new Skin(pixels, fallback.model() == PlayerModelType.SLIM));
 		});
 	}
@@ -87,13 +87,14 @@ public final class LiveCard {
 	private static CompletableFuture<int[]> pixels(ClientAsset.Texture body) {
 		if (body instanceof ClientAsset.DownloadedTexture) {
 			Path file = cacheFile(body.texturePath().getPath());
-			if (file == null) return CompletableFuture.completedFuture(null);
+			if (file == null) return none();
 			return CompletableFuture.supplyAsync(() -> Files.isRegularFile(file) ? Guard.get("card skin file", () -> skinPixels(() -> Files.newInputStream(file)), () -> null) : null,
 					Util.nonCriticalIoPool());
 		}
-		Optional<Resource> resource = Minecraft.getInstance().getResourceManager().getResource(body.texturePath());
-		if (resource.isEmpty()) return CompletableFuture.completedFuture(null);
-		return CompletableFuture.supplyAsync(() -> Guard.get("card skin resource", () -> skinPixels(resource.get()::open), () -> null), Util.nonCriticalIoPool());
+		return CompletableFuture.supplyAsync(() -> Guard.get("card skin resource", () -> {
+			Optional<Resource> resource = Minecraft.getInstance().getResourceManager().getResource(body.texturePath());
+			return resource.isEmpty() ? null : skinPixels(resource.get()::open);
+		}, () -> null), Util.nonCriticalIoPool());
 	}
 
 	private static Path cacheFile(String texturePath) {
@@ -139,7 +140,7 @@ public final class LiveCard {
 		}
 	}
 
-	private static CompletableFuture<Skin> none() {
+	private static <T> CompletableFuture<T> none() {
 		return CompletableFuture.completedFuture(null);
 	}
 }

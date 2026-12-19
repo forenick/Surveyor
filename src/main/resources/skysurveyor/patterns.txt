@@ -112,6 +112,7 @@ badge.lore             ^ (?:(?:for|at|worth) .+ )?by (?<front>)(?:\[[A-Z]+\+*\] 
 badge.lore             ^Trading with (?<front>)(?:\[[A-Z]+\+*\] )?(?<name>\w{1,16})\.$
 badge.lore             ^ (?<front>)(?<name>\w{1,16}): [A-Za-z]+ \(\d+\)$
 badge.lore             ^\[[A-Z]\] (?<front>)(?<name>\w{1,16}) \[\d+ \| \d+\]
+badge.own_rank         §[0-9a-f]\[[A-Z]{2,8}(?:§[0-9a-f]\+{1,2})?(?:§[0-9a-f])?\][ ]
 recorder.ranked        \[(?:VIP|MVP|YOUTUBE|ADMIN|GM|MOD|HELPER|OWNER)\+*] (?<name>[A-Za-z0-9_]{3,16})(?![A-Za-z0-9_])
 
 consumable.pristine_potato  ^Chilled Pristine Potato$
