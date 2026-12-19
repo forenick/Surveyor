@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### 0.30.0-alpha.132
+- Ice Cold in Progression costs the cheapest way to combine lower books, not just the top book (reported by definetlynotray on Discord).
+
 ### 0.30.0-alpha.128
 - The old cell look has its old row size too.
 

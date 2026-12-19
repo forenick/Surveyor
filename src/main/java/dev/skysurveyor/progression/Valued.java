@@ -199,6 +199,7 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 	}
 
 	static List<Part> bill(Upgrade upgrade, int tier, Have have, Map<String, Double> prices, Map<String, Double> paid, boolean keep) {
+		if (upgrade.anvil()) return anvil(upgrade, tier, have.tier(), prices);
 		if (!upgrade.steps()) return route(upgrade, tier, have.tier(), prices, paid, keep);
 		List<Part> out = new ArrayList<>();
 		for (int t = Math.max(0, have.tier() + 1); t <= tier; t++) {
@@ -223,6 +224,36 @@ public record Valued(double gain, Double price, Double perMillion, Double paybac
 		}
 		if (parts.isEmpty()) return buy;
 		return buy != null && cost(buy, prices) <= cost(forge, prices) ? buy : forge;
+	}
+
+	private static List<Part> anvil(Upgrade upgrade, int tier, int from, Map<String, Double> prices) {
+		List<List<Part>> books = new ArrayList<>();
+		for (int t = 0; t <= tier; t++) {
+			List<Part> buy = upgrade.tiers().get(t).buy();
+			books.add(cheaper(sum(buy, prices) == null ? null : buy, t == 0 ? null : join(books.get(t - 1), books.get(t - 1)), prices));
+		}
+		if (from < 0 || from >= tier) return books.get(tier);
+		List<Part> up = List.of();
+		for (int t = from + 1; t <= tier; t++) up = cheaper(books.get(t), join(up, books.get(t - 1)), prices);
+		return up;
+	}
+
+	private static List<Part> join(List<Part> a, List<Part> b) {
+		if (a == null || b == null) return null;
+		Map<String, Part> out = new LinkedHashMap<>();
+		for (Part p : a) out.merge(p.id(), p, Valued::both);
+		for (Part p : b) out.merge(p.id(), p, Valued::both);
+		return List.copyOf(out.values());
+	}
+
+	private static Part both(Part a, Part b) {
+		return new Part(a.kind(), a.id(), a.count() + b.count(), a.rarity(), a.level());
+	}
+
+	private static List<Part> cheaper(List<Part> a, List<Part> b, Map<String, Double> prices) {
+		if (a == null) return b;
+		if (b == null) return a;
+		return cost(b, prices) < cost(a, prices) ? b : a;
 	}
 
 	private static double cost(List<Part> parts, Map<String, Double> prices) {

@@ -73,7 +73,8 @@ public final class Upgrades {
 
 	public record Upgrade(String id, String name, String group, On on, List<Tier> tiers, boolean steps, List<Part> unlock, List<String> boosts,
 			List<Replace> replaces, Map<String, List<Tier>> alt, boolean swap, boolean onlyTop, List<String> assumes, List<String> requires,
-			String source, List<String> partly, String note, String assumed, int added, int addedIn, Map<String, Map<String, Double>> others) {
+			String source, List<String> partly, String note, String assumed, int added, int addedIn, Map<String, Map<String, Double>> others,
+			boolean anvil) {
 		public Map<String, Double> stats(int tier, int rarity) {
 			Tier t = tiers.get(tier);
 			return t.byRarity() == null && rarity > 0 && t.recomb() != null ? t.recomb() : at(t, rarity);
@@ -382,7 +383,7 @@ public final class Upgrades {
 
 	private static Upgrade upgrade(JsonObject o) {
 		known(o, "id", "name", "group", "on", "tiers", "steps", "unlock", "boosts", "replaces", "alt", "swap", "only_top", "assumes", "requires", "source",
-				"partly", "note", "assumed", "added", "added_in", "others");
+				"partly", "note", "assumed", "added", "added_in", "others", "anvil");
 		String id = o.get("id").getAsString();
 		try {
 			List<Tier> tiers = new ArrayList<>();
@@ -417,7 +418,7 @@ public final class Upgrades {
 					flag(o, "only_top"), strings(o.getAsJsonArray("assumes")), strings(o.getAsJsonArray("requires")), o.get("source").getAsString(),
 					strings(o.getAsJsonArray("partly")), text(o, "note"), text(o, "assumed"), o.has("added") ? o.get("added").getAsInt() : 0,
 					o.has("added_in") ? o.get("added_in").getAsInt() : 2,
-					Collections.unmodifiableMap(others));
+					Collections.unmodifiableMap(others), flag(o, "anvil"));
 		} catch (RuntimeException e) {
 			throw new IllegalArgumentException("upgrades.json " + id + ": " + e.getMessage(), e);
 		}

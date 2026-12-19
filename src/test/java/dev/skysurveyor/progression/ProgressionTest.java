@@ -17,6 +17,7 @@ import dev.skysurveyor.calc.YourNumbers.LayoutNum;
 import dev.skysurveyor.calc.YourNumbers.Num;
 import dev.skysurveyor.calc.YourNumbers.Source;
 import dev.skysurveyor.mining.MiningMeter;
+import dev.skysurveyor.progression.Upgrades.Part;
 import dev.skysurveyor.progression.Upgrades.Upgrade;
 import dev.skysurveyor.progression.Valued.Have;
 
@@ -447,6 +448,15 @@ class ProgressionTest {
 		assertEquals(10_000_000.0, Valued.price(slot, 4, new Have(-1, -1, true, null), gems));
 		assertEquals(15_000_000.0, Valued.price(slot, 4, Have.NONE, gems));
 		assertEquals(500 * 2.0 + 1000 * 2.0, Valued.price(UPGRADES.get("cut_loose"), 1, Have.NONE, Map.of("ESSENCE_FOSSIL", 2.0)), 1e-9);
+		Upgrade ice = UPGRADES.get("helmet_ice_cold");
+		Map<String, Double> books = Map.of("ENCHANTMENT_ICE_COLD_1", 3e6, "ENCHANTMENT_ICE_COLD_2", 7e6, "ENCHANTMENT_ICE_COLD_3", 20e6,
+				"ENCHANTMENT_ICE_COLD_4", 30e6, "ENCHANTMENT_ICE_COLD_5", 83e6);
+		assertEquals(48e6, Valued.price(ice, 4, Have.NONE, books), 1e-3);
+		assertEquals(List.of(new Part(Part.Kind.BAZAAR, "ENCHANTMENT_ICE_COLD_1", 16, null, null)), Valued.bill(ice, 4, Have.NONE, books, Map.of(), false));
+		assertEquals(24e6, Valued.price(ice, 4, new Have(3), books), 1e-3);
+		assertEquals(9e6, Valued.price(ice, 2, new Have(0), books), 1e-3);
+		assertEquals(40e6, Valued.price(ice, 4, Have.NONE, Map.of("ENCHANTMENT_ICE_COLD_1", 3e6, "ENCHANTMENT_ICE_COLD_5", 40e6)), 1e-3);
+		assertEquals(48e6, Valued.price(ice, 4, Have.NONE, Map.of("ENCHANTMENT_ICE_COLD_1", 3e6)), 1e-3);
 		Upgrade scatha = UPGRADES.get("scatha_pet_item");
 		Map<String, Double> items = Map.of("HEPHAESTUS_RELIC", 99_000_000.0, "PET_ITEM_QUICK_CLAW", 73_000_000.0);
 		assertEquals(26_000_000.0, Valued.price(scatha, 1, new Have(0), items), 1e-3);

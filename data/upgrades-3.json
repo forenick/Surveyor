@@ -4,7 +4,7 @@
   "Format: Docs/progression-design.md section 5."
  ],
  "format": 3,
- "built": "2026-12-18T19:14",
+ "built": "2026-12-19T15:50",
  "numbers": {
   "base_drops": {
    "value": 4.0,
@@ -8313,6 +8313,7 @@
      ]
     }
    ],
+   "anvil": true,
    "source": "KOKITO",
    "note": "Ice Cold on Divan's armor: +1 Cold Resistance per level."
   },
@@ -8389,6 +8390,7 @@
      ]
     }
    ],
+   "anvil": true,
    "source": "KOKITO",
    "note": "Ice Cold on Divan's armor: +1 Cold Resistance per level."
   },
@@ -8465,6 +8467,7 @@
      ]
     }
    ],
+   "anvil": true,
    "source": "KOKITO",
    "note": "Ice Cold on Divan's armor: +1 Cold Resistance per level."
   },
@@ -8541,6 +8544,7 @@
      ]
     }
    ],
+   "anvil": true,
    "source": "KOKITO",
    "note": "Ice Cold on Divan's armor: +1 Cold Resistance per level."
   },
