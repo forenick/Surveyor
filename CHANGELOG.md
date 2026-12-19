@@ -2,9 +2,10 @@
 
 [SemVer](https://semver.org). Betas are `X.Y.Z-beta.N` (GitHub pre-releases).
 
-## 0.30.0-beta.3 (2026-12-16)
+## Unreleased
 
 ### Features
+- `dev.skysurveyor.stats`: Beta-Binomial and Gamma-Poisson posteriors, a bootstrap for ratios like coins/h, and the mine / skip rule with an uncertain state (Chow's rule).
 
 #### Progression
 - Asks you to open each game menu once before it shows your upgrades.
